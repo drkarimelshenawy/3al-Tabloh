@@ -5,7 +5,9 @@
   "description": "Static PWA; built-in Node.js safety tests",
   "scripts": {
     "test": "node --test tests/*.test.cjs",
-    "check": "node --check assets/app.js && node --check assets/core-services.js && node --check assets/data-services.js && node --check assets/pwa.js && node --check assets/telemetry.js && node --check assets/legal.js && node --check install/install.js && node --check sw.js"
+    "check": "node --check assets/app.js && node --check assets/core-services.js && node --check assets/data-services.js && node --check assets/pwa.js && node --check assets/telemetry.js && node --check assets/legal.js && node --check install/install.js && node --check sw.js",
+    "build": "node scripts/build-app.cjs",
+    "verify:bundle": "node scripts/build-app.cjs --check"
   },
   "engines": {
     "node": ">=20"
