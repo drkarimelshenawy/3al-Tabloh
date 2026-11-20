@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - develop/**
+      - deploy/**
   pull_request:
     branches:
       - main
@@ -23,6 +24,15 @@ jobs:
       - run: npm run verify:bundle
       - run: npm run check
       - run: npm test
+      - name: Verify Cloudflare Pages release artifact
+        run: |
+          npm run build:pages
+          test -f dist/index.html
+          test -f dist/sw.js
+          test -f dist/assets/app.js
+          test ! -e dist/src
+          test ! -e dist/tests
+          test ! -e dist/package.json
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
