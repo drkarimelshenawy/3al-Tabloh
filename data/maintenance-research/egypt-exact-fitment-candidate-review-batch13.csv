@@ -1,0 +1,6 @@
+id,make,model,MY,market,verified_official_market_listing,official_manual_found,official_schedule_found,exact_variant_matched,approved_for_reminders,official_market_url
+"eg-b12-volvo-ex30","Volvo","EX30",2026,"EG",true,false,false,false,false,"https://www.volvocars.com/en-eg/cars/ex30-electric/"
+"eg-b12-volvo-ex90","Volvo","EX90",2026,"EG",true,false,false,false,false,"https://www.volvocars.com/en-eg/cars/ex90-electric/"
+"eg-b12-volvo-xc60","Volvo","XC60",2026,"EG",true,false,false,false,false,"https://www.volvocars.com/en-eg/cars/xc60/"
+"eg-b12-volvo-xc90","Volvo","XC90",2026,"EG",true,false,false,false,false,"https://www.volvocars.com/en-eg/cars/xc90/"
+"eg-my-pending-hyundai-elantra-ad","Hyundai","Elantra AD",2025,"EG",true,false,false,false,false,"https://hyundai-egypt.net/models/elantra-ad/"
