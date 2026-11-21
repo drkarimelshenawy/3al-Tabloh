@@ -1,0 +1,132 @@
+/* User-driven, local-only OBD reader. No ECU-write or fault-clear commands. */
+(function(){
+'use strict';
+const core=globalThis.AlTablohOBDCore,transport=globalThis.AlTablohOBDTransport;
+const $=id=>document.getElementById(id);
+const element=(name,cls,value)=>{const el=document.createElement(name);if(cls)el.className=cls;if(value!==undefined)el.textContent=value;return el};
+let arabic=true,connection=null,busy=false,auto=null;
+const t=(ar,en)=>arabic?ar:en;
+function message(text){$('status').textContent=text}
+function errorText(error){
+ const messages={
+  'obd-serial-unavailable':['Web Serial غير متاح في المتصفح الحالي. جرّب Chrome متوافقًا أو نسخة Android لاحقًا.','Web Serial unavailable in this browser. Try supported Chrome or a future Android build.'],
+  'obd-ble-unavailable':['Web Bluetooth غير متاح هنا. تأكد من HTTPS ومتصفح متوافق.','Web Bluetooth unavailable. Check HTTPS and browser compatibility.'],
+  'obd-ble-profile-unsupported':['المحول لا يستخدم أيًا من ملفات BLE المعروفة حاليًا؛ نحتاج مواصفاته.','The adapter uses an unsupported BLE GATT profile; its specifications are required.'],
+  'obd-timeout':['المحول لم يُكمل الرد في المهلة. افصل وأعد الاتصال.','Adapter response timed out. Disconnect and reconnect.'],
+  'obd-disconnected':['انقطع الاتصال بالمحول.','Adapter disconnected.'],
+  'obd-ecu-unavailable':['تعذر الاتصال بوحدة السيارة، افحص الإشعال وتوافق البروتوكول.','Unable to reach the vehicle ECU. Check ignition and protocol compatibility.'],
+  'obd-adapter-rejected':['المحول رفض الأمر؛ قد يكون غير متوافق.','Adapter rejected the command; it may be incompatible.']
+ };
+ const x=messages[String(error?.message||'')];
+ return x?t(...x):t('تعذر إتمام العملية. افحص دعم المتصفح والمحول وحالة الإشعال.','Operation failed. Check browser support, adapter compatibility and ignition.');
+}
+function updateControls(){
+ $('connectSerial').disabled=busy||!!connection||!navigator.serial?.requestPort||!isSecureContext;
+ $('connectBle').disabled=busy||!!connection||!navigator.bluetooth?.requestDevice||!isSecureContext;
+ $('disconnect').disabled=!connection;
+ for(const id of ['readLive','readCodes','auto'])$(id).disabled=!connection||busy;
+ $('auto').textContent=auto?t('إيقاف المتابعة الحية','Stop live updates'):t('متابعة القراءات الحية','Live refresh');
+ $('capSerial').textContent=t('Serial: ','Serial: ')+(navigator.serial?.requestPort&&isSecureContext?t('متاح في المتصفح','Browser API available'):t('غير متاح','Unavailable'));
+ $('capBle').textContent=t('BLE: ','BLE: ')+(navigator.bluetooth?.requestDevice&&isSecureContext?t('متاح في المتصفح','Browser API available'):t('غير متاح','Unavailable'));
+}
+function translate(){
+ document.documentElement.lang=arabic?'ar':'en';
+ document.documentElement.dir=arabic?'rtl':'ltr';
+ document.querySelectorAll('[data-ar][data-en]').forEach(x=>{x.textContent=x.getAttribute(arabic?'data-ar':'data-en')});
+ $('lang').textContent=arabic?'English':'العربية';
+ updateControls();
+}
+function stopAuto(){if(auto){clearInterval(auto);auto=null;updateControls()}}
+async function disconnect(){
+ stopAuto();
+ const old=connection;connection=null;
+ updateControls();
+ if(old)await old.close().catch(()=>{});
+ message(t('غير متصل. لم تتغير أي بيانات في السيارة.','Disconnected. Vehicle data has not been changed.'));
+}
+async function connect(type){
+ if(busy||connection)return;
+ busy=true;updateControls();
+ message(t('اختر محول OBD من نافذة النظام، ثم نتحقق من الاتصال.','Choose the OBD adapter in the system prompt, then we will check its response.'));
+ let link=null;
+ try{
+  link=await transport.connect(type);
+  for(const cmd of ['ATZ','ATE0','ATL0','ATS0','ATH0','ATSP0']){
+   const response=await link.query(cmd,cmd==='ATZ'?6500:4500);
+   if(response.includes('?'))throw Error('obd-adapter-rejected');
+  }
+  const identity=(await link.query('ATI',4500)).trim().slice(0,120);
+  connection=link;
+  $('device').textContent=link.label+' · '+(identity||'ELM-compatible');
+  message(t('تم التواصل مع المحول. اضغط قراءة البيانات للتحقق من اتصال ECU.','Adapter responded. Read vehicle data to check the ECU link.'));
+ }catch(error){
+  if(link)await link.close().catch(()=>{});
+  message(errorText(error));
+ }finally{busy=false;updateControls()}
+}
+function stat(key,value,unit){
+ const def=core.LIVE.find(x=>x.key===key);
+ const card=element('article','reading');
+ card.append(element('span','',arabic?def.ar:def.en),element('strong','',value===null?t('غير متاح','Not available'):String(value)+' '+unit));
+ return card;
+}
+async function readLive(){
+ if(busy||!connection)return;
+ busy=true;updateControls();const out=$('liveResults');out.replaceChildren();
+ message(t('جاري قراءة بيانات المحرك…','Reading vehicle data…'));
+ try{
+  for(const item of core.LIVE){
+   let value=null;
+   try{value=core.parsePid(await connection.query(item.command,5000),item.pid);}
+   catch(error){if(error.message==='obd-ecu-unavailable'||error.message==='obd-response-unrecognized'||error.message==='obd-response-incomplete')value=null;else throw error}
+   out.append(stat(item.key,value,item.unit));
+  }
+  message(t('القراءات لحظية وفق رد ECU، وليست تشخيصًا نهائيًا.','Snapshot received from ECU; this is not a final diagnosis.'));
+ }catch(error){message(errorText(error));if(error.message==='obd-timeout'||error.message==='obd-disconnected')await disconnect()}
+ finally{busy=false;updateControls()}
+}
+async function readCodes(){
+ if(busy||!connection)return;
+ busy=true;updateControls();const out=$('codeResults');out.replaceChildren();
+ const names=[['03',t('الأعطال المخزنة','Stored')],['07',t('الأعطال المعلقة','Pending')],['0A',t('الأعطال الدائمة','Permanent')]];
+ message(t('جاري طلب قراءة الأكواد فقط، بدون مسحها…','Reading trouble codes only. No clearing commands are sent.'));
+ try{
+  for(const [mode,title] of names){
+   const box=element('section','code-group'),heading=element('h3','',title);
+   box.append(heading);
+   try{
+    const result=core.parseDtc(await connection.query(mode,6500),mode);
+    if(result.status!=='ok')box.append(element('p','hint',t('ECU لم يرسل بيانات لهذا الوضع؛ لا يعني عدم وجود أعطال.','No ECU data for this mode; it does not confirm a fault-free vehicle.')));
+    else if(!result.codes.length)box.append(element('p','hint',t('لم يرد كود من هذا الوضع.','No DTC returned for this mode.')));
+    else{
+     const list=element('div','code-list');
+     for(const code of result.codes){const a=element('a','code',code);a.href='../diagnostics/?code='+encodeURIComponent(code);a.title=t('ابحث عن معنى الكود المرجعي','View reference description');list.append(a)}
+     box.append(list);
+    }
+   }catch(error){
+    if(error.message==='obd-ecu-unavailable'||error.message==='obd-response-unrecognized'||error.message==='obd-response-incomplete')box.append(element('p','hint',t('رد غير مكتمل أو غير مدعوم؛ لا تُعتبر النتيجة صفر أعطال.','Incomplete/unsupported response; do not treat this as zero faults.')));
+    else throw error;
+   }
+   out.append(box);
+  }
+  message(t('اكتملت طلبات القراءة. اضغط أي كود للبحث عن وصفه المرجعي.','Read requests completed. Tap a code to look up its reference description.'));
+ }catch(error){message(errorText(error));if(error.message==='obd-timeout'||error.message==='obd-disconnected')await disconnect()}
+ finally{busy=false;updateControls()}
+}
+$('connectSerial').addEventListener('click',()=>connect('serial'));
+$('connectBle').addEventListener('click',()=>connect('ble'));
+$('disconnect').addEventListener('click',()=>disconnect());
+$('readLive').addEventListener('click',()=>readLive());
+$('readCodes').addEventListener('click',()=>readCodes());
+$('auto').addEventListener('click',()=>{
+ if(auto){stopAuto();return}
+ if(!connection)return;
+ auto=setInterval(()=>{if(!document.hidden&&!busy&&connection)readLive()},4000);
+ readLive();updateControls();
+});
+$('lang').addEventListener('click',()=>{arabic=!arabic;translate();if(connection)message(t('متصل بالمحول','Adapter connected'))});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopAuto()});
+window.addEventListener('pagehide',()=>{stopAuto();if(connection)connection.close().catch(()=>{})});
+translate();
+message(t('ابدأ باختيار نوع الاتصال. يلزم منح الإذن من نافذة المتصفح.','Choose a connection type. Browser permission is required.'));
+})();

@@ -1,0 +1,50 @@
+'use strict';
+const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const core=require('../obd/obd-core.js'),tr=require('../obd/obd-transports.js');
+const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
+test('whitelist forbids clear codes, active tests, arbitrary AT, ECU programming and injection',()=>{
+ for(const x of ['04','14','08','2F','22F190','ATSH7E0','ATPP00','ATMA','010C\r04','03\n04'])assert.throws(()=>core.assertCommand(x),/not-allowed/);
+ for(const x of ['ATZ','ATE0','ATL0','ATS0','ATH0','ATSP0','ATI','0100','010C','010D','03','07','0A'])assert.equal(core.assertCommand(x),x);
+});
+test('PID responses decode common real-world ASCII ELM framing without guessing',()=>{
+ assert.equal(core.parsePid('010C\rSEARCHING...\r7E8 04 41 0C 1A F8\r>','0C'),1726);
+ assert.equal(core.parsePid('41 0D 28\r>','0D'),40);
+ assert.equal(core.parsePid('41057B\r>','05'),83);
+ assert.equal(core.parsePid('410F50\r>','0F'),40);
+ assert.equal(core.parsePid('410480\r>','04'),50.2);
+ assert.equal(core.parsePid('NO DATA\r>','0C'),null);
+ assert.throws(()=>core.parsePid('41 0C 1A\r>','0C'),/incomplete/);
+ assert.throws(()=>core.parsePid('CAN ERROR\r>','0C'),/ecu-unavailable/);
+ assert.throws(()=>core.parsePid('410C1AF8','42'),/not-allowed/);
+});
+test('DTC parser distinguishes confirmed empty, unavailable and real fault codes',()=>{
+ assert.deepEqual(core.parseDtc('4301330000\r>','03').codes,['P0133']);
+ assert.deepEqual(core.parseDtc('47 01 33 00 00\r>','07').codes,['P0133']);
+ assert.deepEqual(core.parseDtc('4A C1 23\r>','0A').codes,['U0123']);
+ assert.deepEqual(core.parseDtc('43 00 00\r>','03').codes,[]);
+ assert.equal(core.parseDtc('NO DATA\r>','03').status,'unsupported-or-no-data');
+ assert.throws(()=>core.parseDtc('43 01\r>','03'),/incomplete/);
+ assert.throws(()=>core.parseDtc('430000','04'),/not-allowed/);
+});
+test('prompt channel accumulates serial/BLE fragments and fails closed on unsafe commands',async()=>{
+ const written=[];let bus=null,closed=0;
+ const link={write:async data=>{written.push(new TextDecoder().decode(data));queueMicrotask(()=>{bus.receive('41 0');bus.receive('C 1A F8\r');bus.receive('>')})},close:async()=>{closed++}};
+ bus=new tr.PromptChannel(link);
+ const reply=await bus.query('010C',500);
+ assert.equal(core.parsePid(reply,'0C'),1726);
+ assert.deepEqual(written,['010C\r']);
+ await assert.rejects(bus.query('04'),/not-allowed/);
+ assert.deepEqual(written,['010C\r']);
+ await bus.disconnect();assert.equal(closed,1);
+ await assert.rejects(bus.query('010C'),/disconnected/);
+});
+test('BLE profiles are explicit and network/ECU writing is not present in published page',()=>{
+ assert.ok(tr.BLE_PROFILES.length>=4);
+ const page=read('obd/index.html'),js=read('obd/obd.js'),transport=read('obd/obd-transports.js'),sw=read('sw.js'),build=read('scripts/build-pages.cjs');
+ assert.match(page,/Content-Security-Policy/);assert.match(page,/id="readCodes"/);
+ assert.match(js,/core\.parseDtc/);assert.match(js,/core\.parsePid/);
+ assert.doesNotMatch(js,/\.innerHTML\s*=|fetch\(|localStorage|indexedDB|geolocation/);
+ assert.doesNotMatch(transport,/WebSocket|fetch\(|XMLHttpRequest/);
+ for(const item of ['obd/index.html','obd/obd.css','obd/obd-core.js','obd/obd-transports.js','obd/obd.js'])assert.ok(sw.includes(item),item);
+ assert.match(build,/'obd'/);
+});
