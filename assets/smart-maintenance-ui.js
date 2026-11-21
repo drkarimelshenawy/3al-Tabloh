@@ -1,0 +1,67 @@
+/* Presentation layer for optional smart maintenance; all persistence is injected by the app. */
+(function(root){
+ 'use strict';
+ const smart=()=>root.TablohSmart;
+ const tr=(ar,a,b)=>ar?a:b;
+ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const names=(r,ar)=>ar?r.ar:r.en;
+ function panel(config,count,ar){
+   const on=config?.enabled===true;
+   return `<section class="smart-maint-panel" aria-labelledby="smartTitle"><header><div><h2 id="smartTitle">✦ ${tr(ar,'الصيانة الذكية','Smart Maintenance')}</h2><small>${tr(ar,'جدول تقديري مستقل لكل سيارة؛ لن يغيّر صياناتك المسجلة.','Estimates per car, without changing your recorded services.')}</small></div><label class="smart-switch"><input type="checkbox" id="smartToggle" aria-label="${tr(ar,'تفعيل الصيانة الذكية','Enable smart maintenance')}" ${on?'checked':''}><span>${on?tr(ar,'مفعلة','On'):tr(ar,'متوقفة','Off')}</span></label></header><div class="smart-tools"><span class="smart-summary">${count} ${tr(ar,'اقتراحات','suggestions')}</span><button type="button" id="smartConfigure">⚙ ${tr(ar,'ضبط المواعيد والبنود','Edit schedules & items')}</button></div><p class="smart-warning">${tr(ar,'المدد المقترحة إرشادية وليست جدول الشركة المصنّعة. راجع دليل سيارتك وآخر صيانة قبل الاعتماد عليها.','Suggested intervals are not manufacturer schedules. Check your car manual and previous service history.')}</p></section>`;
+ }
+ function cardEditButton(plan,ar){
+   return plan?.smartKey?`<button type="button" class="smart-edit" data-smart-edit="${esc(plan.smartKey)}" aria-label="${tr(ar,'تعديل موعد','Edit schedule')} ${esc(plan.type)}">${tr(ar,'تعديل','Edit')}</button>`:'';
+ }
+ async function bind(ctx){
+   const {vehicle,config,saveConfig,refresh,showSheet,closeSheet,toast,listRecords,lang}=ctx;
+   const ar=lang==='ar';
+   const toggle=document.getElementById('smartToggle');
+   if(toggle)toggle.onchange=async()=>{
+     toggle.disabled=true;
+     try{
+       const original=await config();
+       const enabled=toggle.checked;
+       const next=original?.baseDay && Number.isSafeInteger(Number(original.baseKm))
+         ?{...original,enabled}
+         :{...smart().initial(vehicle),...original,enabled};
+       if(!next.baseDay)Object.assign(next,smart().initial(vehicle),{enabled});
+       await saveConfig(next);await refresh();
+     }catch{toggle.disabled=false;toggle.checked=!toggle.checked;toast(tr(ar,'تعذر حفظ تفضيلات الصيانة الذكية','Could not save smart maintenance settings'));}
+   };
+   document.getElementById('smartConfigure')?.addEventListener('click',()=>showManager(ctx));
+   document.querySelectorAll('[data-smart-edit]').forEach(b=>b.addEventListener('click',()=>showEditor(ctx,b.dataset.smartEdit)));
+ }
+ async function showManager(ctx){
+   const {config,showSheet,lang}=ctx,ar=lang==='ar',settings=await config();
+   const markup=smart().RULES.map(r=>{
+     const overrides=settings.overrides?.[r.key]||{};
+     return `<button type="button" data-rule="${esc(r.key)}" class="${overrides.disabled?'is-disabled':''}"><span><strong>${esc(names(r,ar))}</strong><small>${overrides.disabled?tr(ar,'معطّل','Disabled'):`${Number.isInteger(overrides.intervalKm)?overrides.intervalKm:r.km} ${tr(ar,'كم','km')} · ${Number.isInteger(overrides.intervalMonths)?overrides.intervalMonths:r.months} ${tr(ar,'شهر','months')}`}</small></span><span aria-hidden="true">‹</span></button>`;
+   }).join('');
+   showSheet(tr(ar,'تعديل الصيانة الذكية','Edit smart maintenance'),`<section class="smart-rule-manager"><p class="smart-editor-note">${tr(ar,'اختر أي بند لتغيير دورته أو موعده، أو إيقافه وحده. الصيانة اليدوية وسجل الصيانات لا يتأثران.','Select an item to change its interval, exact due point or disable it. Manual services and history stay unchanged.')}</p><div class="smart-rule-list">${markup}</div></section>`);
+   document.querySelectorAll('[data-rule]').forEach(b=>b.addEventListener('click',()=>showEditor(ctx,b.dataset.rule)));
+ }
+ async function showEditor(ctx,key){
+   const {vehicle,config,saveConfig,refresh,showSheet,closeSheet,toast,listRecords,lang}=ctx,ar=lang==='ar',r=smart().ruleFor(key);
+   if(!r)return;
+   const cfg=await config(),over=cfg.overrides?.[key]||{},existing=await listRecords(),sample=smart().buildPlans(vehicle,{...smart().initial(vehicle),...cfg,enabled:true},existing).find(p=>p.smartKey===key);
+   const nextSuggested=sample?.nextDueOdometer??'',dateSuggested=sample?.nextDueDate??'';
+   const input=(name,label,value,kind,min,max,placeholder='')=>`<label>${label}<input name="${name}" type="${kind}" ${kind==='number'?`min="${min}" max="${max}" step="1"`:''} value="${esc(value)}" placeholder="${esc(placeholder)}"></label>`;
+   showSheet(tr(ar,'تعديل بند الصيانة','Edit maintenance item'),`<form id="smartRuleForm" class="form sheet-form smart-rule-form"><h3 class="smart-rule-name">${esc(names(r,ar))}</h3><p class="smart-editor-note">${tr(ar,'يمكنك تعديل الفترات أو تحديد موعد قادم يدويًا. اترك الموعد فارغًا لحسابه من آخر صيانة أو تاريخ التفعيل.','Edit intervals or enter an exact next due point. Leave exact values blank to calculate from history or activation date.')}</p><div class="smart-editor-grid">${input('intervalKm',tr(ar,'كل (كم)','Every (km)'),over.intervalKm??r.km,'number',1,500000)}${input('intervalMonths',tr(ar,'كل (شهر)','Every (months)'),over.intervalMonths??r.months,'number',1,120)}${input('nextKm',tr(ar,'العداد القادم (اختياري)','Next due odometer (optional)'),over.nextKm??'','number',0,9999999,nextSuggested)}${input('nextDay',tr(ar,'التاريخ القادم (اختياري)','Next due date (optional)'),over.nextDay??'','date')}</div><p class="smart-editor-note">${tr(ar,'الموعد المقترح حاليًا:','Current estimate:')} ${nextSuggested!==''?Number(nextSuggested).toLocaleString('en-US')+' km':''} ${dateSuggested? ' · '+esc(dateSuggested):''}</p><label class="smart-switch"><input type="checkbox" name="enabled" ${over.disabled?'':'checked'}><span>${tr(ar,'تفعيل هذا البند','Enable this item')}</span></label><div class="smart-editor-actions"><button type="submit" class="primary">${tr(ar,'حفظ التعديلات','Save changes')}</button><button type="button" class="secondary" id="smartRuleReset">${tr(ar,'استعادة الافتراضي','Reset defaults')}</button></div></form>`);
+   const form=document.getElementById('smartRuleForm');if(!form)return;
+   const persist=async entry=>{
+     const current=await config();
+     const next={...smart().initial(vehicle),...current,overrides:{...(current.overrides||{})}};
+     if(entry===null)delete next.overrides[key];else next.overrides[key]=entry;
+     await saveConfig(next);closeSheet();await refresh();
+   };
+   const reset=document.getElementById('smartRuleReset');
+   if(reset)reset.onclick=async()=>{reset.disabled=true;try{await persist(null)}catch{reset.disabled=false;toast(tr(ar,'تعذر إعادة الضبط','Reset failed'))}};
+   form.onsubmit=async e=>{
+     e.preventDefault();const f=new FormData(form),km=Number(f.get('intervalKm')),months=Number(f.get('intervalMonths')),nextKm=String(f.get('nextKm')??'').trim(),nextDay=String(f.get('nextDay')??'').trim();
+     if(!Number.isSafeInteger(km)||km<1||km>500000||!Number.isSafeInteger(months)||months<1||months>120||nextKm!==''&&(!smart().isKm(Number(nextKm)))||nextDay!==''&&!smart().validDay(nextDay))return toast(tr(ar,'راجع المواعيد والمسافات','Check dates and intervals'));
+     const button=form.querySelector('[type=submit]');button.disabled=true;
+     try{await persist({intervalKm:km,intervalMonths:months,disabled:f.get('enabled')!=='on',...(nextKm!==''?{nextKm:Number(nextKm)}:{}),...(nextDay!==''?{nextDay}: {})})}catch{button.disabled=false;toast(tr(ar,'تعذر حفظ التعديلات','Could not save changes'))}
+   };
+ }
+ const API=Object.freeze({panel,cardEditButton,bind,showEditor});root.TablohSmartUI=API;if(typeof module!=='undefined'&&module.exports)module.exports=API;
+})(typeof globalThis!=='undefined'?globalThis:this);

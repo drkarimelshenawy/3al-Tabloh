@@ -1,11 +1,11 @@
 {
   "name": "3al-tabloh-web",
-  "version": "0.9.9.2",
+  "version": "0.9.9.3",
   "private": true,
   "description": "Static PWA; built-in Node.js safety tests",
   "scripts": {
     "test": "node --test tests/*.test.cjs",
-    "check": "node --check assets/app.js && node --check assets/core-services.js && node --check assets/data-services.js && node --check assets/pwa.js && node --check assets/telemetry.js && node --check assets/legal.js && node --check install/install.js && node --check sw.js",
+    "check": "node --check assets/app.js && node --check assets/smart-maintenance.js && node --check assets/smart-maintenance-ui.js && node --check assets/core-services.js && node --check assets/data-services.js && node --check assets/pwa.js && node --check assets/telemetry.js && node --check assets/legal.js && node --check install/install.js && node --check sw.js",
     "build": "node scripts/build-app.cjs",
     "build:pages": "npm run build && npm run check && npm test && node scripts/build-pages.cjs",
     "verify:bundle": "node scripts/build-app.cjs --check"
