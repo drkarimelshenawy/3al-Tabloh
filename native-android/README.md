@@ -39,3 +39,6 @@ References:
 - https://developer.android.com/reference/android/hardware/usb/UsbManager
 - https://developer.android.com/privacy-and-security/local-network-permission
 - https://github.com/mik3y/usb-serial-for-android
+
+## Native build integration helper
+Capacitor 8.6.2 is pinned in package.json. After `npm install`, `npm run build:pages`, and `npx cap add android`, run `npm run prepare:android-obd` to register this plugin and then `npx cap sync android`. The draft debug CI uses these commands in a disposable workspace. Neither CI success nor an APK artifact means hardware compatibility has been proven.
