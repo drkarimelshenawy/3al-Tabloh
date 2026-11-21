@@ -103,3 +103,18 @@ test('Web Serial baud selection is explicit and can only use vetted speeds',()=>
  assert.match(html,/id="webBaud"/);
  assert.match(ui,/baud:Number\(\$\('webBaud'\)\.value\)/);
 });
+
+test('DTC encoding fuzz uses only valid P/B/C/U formats without misidentifying codes',()=>{
+ const virtual=require('../obd/obd-virtual.js');
+ const core=require('../obd/obd-core.js');
+ for(const prefix of ['P','C','B','U']){
+  for(let second=0;second<4;second++){
+   for(let i=0;i<256;i+=11){
+    const code=prefix+second+('00'+i.toString(16).toUpperCase()).slice(-3);
+    const bytes=virtual.encodeCode(code);
+    const raw='43 01 '+bytes.map(x=>x.toString(16).padStart(2,'0')).join(' ')+'\r>';
+    assert.deepEqual(core.parseDtc(raw,'03',true).codes,[code]);
+   }
+  }
+ }
+});

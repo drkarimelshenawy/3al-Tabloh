@@ -66,3 +66,7 @@ User selects an explicit 9600 / 19200 / 38400 / 57600 / 115200 / 230400 baud fro
 
 ## Explicit insecure Classic Bluetooth compatibility fallback
 Some inexpensive SPP devices only accept a lower-security RFCOMM connection. This is **not automatic**: the user must explicitly tick a compatibility checkbox (off by default); the app uses Android `createInsecureRfcommSocketToServiceRecord` only for Bluetooth Classic. Warn about weaker pairing/eavesdropping security and never expand the ECU command allowlist. This fallback requires physical adapter testing and should not be broadly recommended.
+
+
+## Native feature gate
+The Capacitor UI only displays Android-native connection options if `isNativePlatform()` and `isPluginAvailable('ObdNative')` both confirm the real plugin; an Android shell without registration remains in browser-only mode and does not show nonfunctional USB/Wi-Fi buttons. Java/JS command allowlists now have an automated exact parity test.

@@ -2,7 +2,7 @@
 (function(root){
 'use strict';
 const platform=root.Capacitor;
-const installed=Boolean(platform?.isNativePlatform?.() && platform?.getPlatform?.()==='android');
+const installed=Boolean(platform?.isNativePlatform?.() && platform?.getPlatform?.()==='android' && platform?.isPluginAvailable?.('ObdNative'));
 let plugin=null;
 function client(){
  if(!installed)throw Error('obd-native-unavailable');

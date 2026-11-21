@@ -27,7 +27,7 @@ test('Capacitor bridge is unavailable on ordinary web and never calls a native p
  assert.rejects(api.list('classic'),/obd-native-unavailable/);
  const context={
   AlTablohOBDCore:{assertCommand:x=>{if(x==='04')throw Error('not-allowed');return x}},
-  Capacitor:{isNativePlatform:()=>true,getPlatform:()=> 'android',registerPlugin:()=>({connect:async()=>({label:'Mock adapter'}),query:async()=>({response:'410C1AF8'}),disconnect:async()=>({})})}
+  Capacitor:{isNativePlatform:()=>true,getPlatform:()=> 'android',isPluginAvailable:()=>true,registerPlugin:()=>({connect:async()=>({label:'Mock adapter'}),query:async()=>({response:'410C1AF8'}),disconnect:async()=>({})})}
  };
  context.globalThis=context;
  vm.runInNewContext(read('obd/obd-native.js'),context);
@@ -107,4 +107,19 @@ test('RFCOMM insecure mode is explicitly off by default and requires user consen
  assert.match(ui,/opts\.insecure=\$\('nativeInsecure'\)\.checked===true/);
  assert.match(bridge,/insecure:type==='classic'&&opts\.insecure===true/);
  assert.match(html,/أقل أمانًا/);
+});
+
+test('Capacitor shell without ObdNative registration does not expose fake native functionality',()=>{
+ const sandbox={Capacitor:{isNativePlatform:()=>true,getPlatform:()=>'android',isPluginAvailable:()=>false}};
+ sandbox.globalThis=sandbox;
+ vm.runInNewContext(read('obd/obd-native.js'),sandbox);
+ assert.equal(sandbox.AlTablohOBDNative.available(),false);
+ assert.rejects(sandbox.AlTablohOBDNative.connect({type:'usb'}),/obd-native-unavailable/);
+});
+test('Java and JavaScript read-only command policies remain byte-for-byte aligned',()=>{
+ const core=require('../obd/obd-core.js');
+ const group=policy.match(/Arrays\.asList\(([\s\S]*?)\)\)/);
+ assert.ok(group,'Java command list missing');
+ const java=Array.from(group[1].matchAll(/"([^"]+)"/g),m=>m[1]);
+ assert.deepEqual([...java].sort(),[...core.COMMANDS].sort());
 });
