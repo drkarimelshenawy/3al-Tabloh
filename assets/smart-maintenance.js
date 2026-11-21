@@ -64,7 +64,7 @@
   let catalogCache=null, catalogPromise=null;
   async function catalog(){
     if(catalogCache)return catalogCache;
-    if(!catalogPromise)catalogPromise=fetch('assets/car-catalog.json?v=0.9.9.3').then(res=>{
+    if(!catalogPromise)catalogPromise=fetch('assets/car-catalog.json?v=0.9.9.4').then(res=>{
       if(!res.ok)throw new Error('car-catalog-unavailable');return res.json();
     }).then(rows=>{
       if(!Array.isArray(rows)||rows.length<1||rows.length>200||rows.some(x=>!x.id||!x.en||!Array.isArray(x.models)))throw new Error('invalid-car-catalog');
@@ -75,11 +75,32 @@
   function findMake(rows,name){return rows.find(x=>norm(x.en)===norm(name)||norm(x.ar)===norm(name)||norm(x.id)===norm(name));}
   function options(target,values){target.replaceChildren();for(const entry of values){const o=document.createElement('option');o.value=entry.value;o.label=entry.label||entry.value;target.appendChild(o);}}
   // Optional enhancement only. If loading fails, original free-text fields remain usable.
+  // Visible car picker for mobile browsers. Keep free-text fields as a fallback.
   async function bindCatalog(form,lang='ar'){
     const make=form?.querySelector('[name="make"]'),model=form?.querySelector('[name="model"]'),year=form?.querySelector('[name="year"]'),generation=form?.querySelector('[name="generation"]');
     if(!make||!model||!year)return false;
-    let rows;try{rows=await catalog()}catch{return false;}
-    if(!make.isConnected||!model.isConnected)return false;
+    const ar=lang==='ar';
+    const t=(a,b)=>ar?a:b;
+    const catalogButton=document.createElement('button');
+    catalogButton.type='button'; catalogButton.className='car-catalog-launch';
+    catalogButton.setAttribute('aria-label',t('افتح كتالوج السيارات لاختيار الماركة والموديل والجيل','Open vehicle catalog to choose make, model and generation'));
+    const catalogTitle=document.createElement('strong'),catalogDetail=document.createElement('small');
+    catalogTitle.textContent=t('اختر سيارتك من الكتالوج','Choose your car from the catalog');
+    catalogDetail.textContent=t('جاري تحميل قاعدة السيارات...','Loading vehicle catalog...');
+    catalogButton.append(catalogTitle,catalogDetail);
+    catalogButton.disabled=true;
+    const makeLabel=make.closest('label');
+    if(makeLabel)makeLabel.before(catalogButton);
+    else form.prepend(catalogButton);
+    let rows;
+    try{rows=await catalog()}catch{
+      catalogDetail.textContent=t('تعذر تحميل القائمة. يمكنك الكتابة يدويًا','Catalog unavailable. Manual entry remains available');
+      return false;
+    }
+    if(!make.isConnected||!model.isConnected||!catalogButton.isConnected)return false;
+    catalogButton.disabled=false;
+    const numModels=rows.reduce((total,r)=>total+r.models.length,0);
+    catalogDetail.textContent=t(`${rows.length} ماركة • ${numModels.toLocaleString('en-US')} سجل موديل • بحث واختيار`,`Search ${rows.length} makes • ${numModels.toLocaleString('en-US')} model entries`);
     const base=(form.id||'vehicle')+'-catalog',makeName=base+'-makes',modelName=base+'-models',genName=base+'-generations';
     for(const id of [makeName,modelName,genName])form.querySelector('#'+id)?.remove();
     const mk=document.createElement('datalist'),md=document.createElement('datalist'),gd=document.createElement('datalist');
@@ -87,23 +108,92 @@
     form.append(mk,md);if(generation)form.append(gd);
     make.setAttribute('list',makeName);model.setAttribute('list',modelName);
     if(generation)generation.setAttribute('list',genName);
-    options(mk,rows.flatMap(r=>[{value:r[lang==='ar'?'ar':'en'],label:r.en},...(r.ar!==r.en?[{value:r[lang==='ar'?'en':'ar'],label:r.en}]:[])]));
+    options(mk,rows.flatMap(r=>[{value:r[ar?'ar':'en'],label:r.en},...(r.ar!==r.en?[{value:r[ar?'en':'ar'],label:r.en}]:[])]));
     const refresh=()=>{
       const match=findMake(rows,make.value),y=Number(year.value);
-      const models=match?match.models.filter(m=>!Number.isSafeInteger(y)||y<1950||((!m.f||y>=m.f)&&(!m.t||y<=m.t))):[];
-      const names=new Map();
-      for(const item of models)if(!names.has(item.n))names.set(item.n,{value:item.n,label:item.n});
-      options(md,[...names.values()]);
-      if(generation){
-        const found=new Map();
-        for(const item of models.filter(item=>norm(item.n)===norm(model.value)&&item.g)){
-          if(!found.has(item.g))found.set(item.g,{value:item.g,label:(item.f||'')+(item.t?'-'+item.t:'+')});
-        }
-        options(gd,[...found.values()]);
+      const allModels=match?match.models:[];
+      const unique=new Map();
+      // Do not silently hide older models because the default year field is today's year.
+      for(const m of allModels)if(!unique.has(m.n))unique.set(m.n,{value:m.n,label:m.n});
+      options(md,[...unique.values()]);
+      const found=new Map();
+      for(const item of allModels.filter(item=>norm(item.n)===norm(model.value)&&item.g)){
+        if(!found.has(item.g))found.set(item.g,{value:item.g,label:(item.f||'')+(item.t?'-'+item.t:'+')});
       }
+      if(generation)options(gd,[...found.values()]);
     };
     for(const input of [make,model,year])for(const event of ['input','change'])input.addEventListener(event,refresh);
     refresh();
+
+    const openPicker=()=>{
+      if(!catalogButton.isConnected)return;
+      let step='make',selectedMake=findMake(rows,make.value)||null,selectedModel=null,modelEntries=[];
+      const overlay=document.createElement('div');overlay.className='car-catalog-overlay';
+      overlay.setAttribute('role','presentation');
+      overlay.innerHTML=`<div class="car-catalog-shade"></div><section class="car-catalog-sheet" role="dialog" aria-modal="true" aria-label="${t('كتالوج السيارات','Vehicle catalog')}"><header class="car-catalog-head"><button type="button" data-back class="car-catalog-back" aria-label="${t('رجوع','Back')}">‹</button><div><h2>${t('اختيار السيارة','Choose a vehicle')}</h2><p data-crumb></p></div><button type="button" data-close class="car-catalog-close" aria-label="${t('إغلاق','Close')}">×</button></header><label class="car-catalog-search"><span>${t('البحث','Search')}</span><input data-search type="search" autocomplete="off" placeholder="${t('ابحث بالعربي أو الإنجليزي','Search in Arabic or English')}"></label><div class="car-catalog-results" data-results role="list"></div><footer><button type="button" data-manual>${t('الإدخال اليدوي','Enter manually')}</button><small>${t('المواعيد والموديلات الواردة من قاعدة مرجعية وقد تحتاج مراجعة','Catalog labels are reference data; verify your car specification')}</small></footer></section>`;
+      document.body.appendChild(overlay);
+      const search=overlay.querySelector('[data-search]'),result=overlay.querySelector('[data-results]'),crumb=overlay.querySelector('[data-crumb]'),back=overlay.querySelector('[data-back]');
+      const priorOverflow=document.body.style.overflow;document.body.style.overflow='hidden';
+      const close=()=>{document.body.style.overflow=priorOverflow;document.removeEventListener('keydown',keyboard);overlay.remove();catalogButton.focus()};
+      const keyboard=e=>{if(e.key==='Escape')close()};
+      document.addEventListener('keydown',keyboard);
+      overlay.querySelector('[data-close]').onclick=close;
+      overlay.querySelector('[data-manual]').onclick=close;
+      overlay.querySelector('.car-catalog-shade').onclick=close;
+      const rangeLabel=m=>m.f?(m.f+(m.t?'–'+m.t:'+')):'';
+      const apply=(gen)=>{
+        make.value=ar?(selectedMake.ar||selectedMake.en):selectedMake.en;
+        model.value=selectedModel;
+        if(generation)generation.value=gen||'';
+        for(const field of [make,model,generation].filter(Boolean))field.dispatchEvent(new Event('input',{bubbles:true}));
+        close();
+      };
+      const show=(mode='make')=>{step=mode;search.value='';render();search.focus()};
+      const button=(name,detail,onClick)=>{
+        const item=document.createElement('button');item.type='button';item.className='car-catalog-result';
+        const label=document.createElement('strong');label.textContent=name;
+        const sub=document.createElement('small');sub.textContent=detail||'';
+        const arrow=document.createElement('span');arrow.className='car-catalog-arrow';arrow.textContent='‹';
+        item.append(label,sub,arrow);item.onclick=onClick;result.appendChild(item);
+      };
+      const render=()=>{
+        result.replaceChildren();
+        const query=norm(search.value);
+        back.hidden=step==='make';
+        crumb.textContent=step==='make'?t('اختر الماركة','Choose make'):step==='model'?`${selectedMake?.[ar?'ar':'en']||''} / ${t('اختر الموديل','Choose model')}`:`${selectedMake?.[ar?'ar':'en']||''} / ${selectedModel} / ${t('اختر الجيل','Choose generation')}`;
+        const matches=x=>!query||norm(x).includes(query);
+        if(step==='make'){
+          for(const row of rows.filter(x=>matches(x.ar)||matches(x.en)||matches(x.id))){
+            button(ar?(row.ar||row.en):row.en,`${row.en} • ${row.models.length} ${t('موديل','models')}`,()=>{selectedMake=row;show('model')});
+          }
+        }else if(step==='model'){
+          const names=new Map();
+          for(const item of (selectedMake?.models||[])){
+            if(!names.has(item.n))names.set(item.n,[]);
+            names.get(item.n).push(item);
+          }
+          for(const [name,variants] of names){
+            if(!matches(name)&&!variants.some(v=>matches(v.g)))continue;
+            button(name,variants.map(v=>v.g||rangeLabel(v)).filter(Boolean).slice(0,5).join(' • '),()=>{
+              selectedModel=name;modelEntries=variants;const generations=[...new Map(variants.filter(v=>v.g).map(v=>[v.g,v])).values()];
+              if(generation&&generations.length)show('gen');else apply('');
+            });
+          }
+        }else{
+          button(t('بدون تحديد الجيل','Skip generation'),t('يمكن تعديله لاحقًا','You can edit this later'),()=>apply(''));
+          const gens=[...new Map(modelEntries.filter(v=>v.g).map(v=>[v.g,v])).values()];
+          for(const v of gens.filter(v=>matches(v.g)||matches(rangeLabel(v)))){
+            button(v.g,rangeLabel(v),()=>apply(v.g));
+          }
+        }
+        if(!result.children.length){const empty=document.createElement('p');empty.className='car-catalog-empty';empty.textContent=t('لا توجد نتائج. عدّل البحث أو استخدم الإدخال اليدوي','No results. Change the search or enter details manually');result.appendChild(empty)}
+      };
+      back.onclick=()=>show(step==='gen'?'model':'make');
+      search.addEventListener('input',render);
+      // Open at the start of the hierarchy; the selected text fields are not altered until confirmed.
+      render();search.focus();
+    };
+    catalogButton.addEventListener('click',openPicker);
     return true;
   }
   const API=Object.freeze({RULES,ruleFor,initial,buildPlans,plusMonths,isKm,validDay,catalog,bindCatalog});
