@@ -2,7 +2,6 @@
 (function(){'use strict';
  const core=globalThis.TablohCore,transfer=globalThis.AlTablohEncryptedTransfer,model=globalThis.TablohTransferPreview;
  const $=id=>document.getElementById(id);
- let decrypted=null;
  const ar=()=>document.documentElement.lang!=='en';
  const t=(a,b)=>ar()?a:b;
  const maxFile=17*1024*1024;
@@ -20,20 +19,16 @@
   download(output,'3al-tabloh-transfer-'+day()+'.json');
   status('outStatus',t('تم تجهيز الملف المشفّر. احتفظ بكلمة المرور بعيدًا عن الملف.','Encrypted file prepared. Keep the passphrase separate.'));
  }catch(err){status('outStatus',failure(err),true)}finally{button.disabled=false;$('outPassword').value='';$('outConfirm').value=''} }
- function clearIncoming(){decrypted=null;$('restoreActions').hidden=true;$('inSummary').hidden=true;$('ack').checked=false;$('downloadPlain').disabled=true;status('inStatus','')}
+ function clearIncoming(){$('restoreActions').hidden=true;$('inSummary').hidden=true;status('inStatus','')}
  async function decrypt(event){event.preventDefault();const button=$('decrypt');if(button.disabled)return;clearIncoming();button.disabled=true;try{
   const pass=$('inPassword').value,raw=await textFile($('encrypted'));
   const payload=await transfer.decrypt(raw,pass),report=model.inspect(payload,core);
-  decrypted=payload;summary('inSummary',report);$('restoreActions').hidden=false;
-  status('inStatus',t('تم فك التشفير بنجاح. افحص عدد السجلات قبل استيرادها من التطبيق.','Decrypted successfully. Check record counts before importing in the main app.'));
+  summary('inSummary',report);$('restoreActions').hidden=false;
+  status('inStatus',t('تم فك التشفير بنجاح. استورد نفس الملف المشفّر من إعدادات التطبيق ← النسخ الاحتياطي ← استيراد.','Decrypted successfully. Import this encrypted file using App Settings → Backup → Import.'));
  }catch(err){status('inStatus',failure(err),true)}finally{button.disabled=false;$('inPassword').value=''} }
- function downloadPlain(){if(!decrypted||!$('ack').checked)return;if(!confirm(t('سيتم تنزيل ملف يحتوي على بياناتك دون تشفير. هل أنت متأكد؟','Download an unencrypted file containing your data?')))return;
-  download(JSON.stringify(decrypted),'3al-tabloh-restore-'+day()+'.json');
-  status('inStatus',t('تم تنزيل الملف. افتح النسخ الاحتياطي ← استيراد، واحذفه من التنزيلات بعد الاستعادة.','File downloaded. Open Backup → Import, then remove it from Downloads after restoring.'));
- }
  function language(){const en=document.documentElement.lang==='ar';document.documentElement.lang=en?'en':'ar';document.documentElement.dir=en?'ltr':'rtl';document.querySelectorAll('[data-ar][data-en]').forEach(n=>{n.textContent=n.getAttribute(en?'data-en':'data-ar')});$('lang').textContent=en?'AR':'EN';}
  if(!core||!transfer||!model){status('outStatus','Transfer components are unavailable.',true);return}
  $('lang').addEventListener('click',language);
  $('encryptForm').addEventListener('submit',encrypt);$('decryptForm').addEventListener('submit',decrypt);
- $('encrypted').addEventListener('change',clearIncoming);$('ack').addEventListener('change',()=>{$('downloadPlain').disabled=!$('ack').checked||!decrypted});$('downloadPlain').addEventListener('click',downloadPlain);
+ $('encrypted').addEventListener('change',clearIncoming);
 })();

@@ -17,7 +17,7 @@ function validate(record) {
   if (!Number.isInteger(record.yearFrom) || !Number.isInteger(record.yearTo) || record.yearFrom < 1950 || record.yearTo > 2100 || record.yearFrom > record.yearTo) reasons.push('invalid-years');
   if (!safeUrl(record.sourceUrl)) reasons.push('invalid-source');
   if (!allowedLicenses.has(record.license)) reasons.push('unverified-license');
-  if (record.verified !== true || !/^\\d{4}-\\d{2}-\\d{2}$/.test(record.verifiedAt || '') || !Number.isFinite(Date.parse(record.verifiedAt)) || new Date(record.verifiedAt).toISOString().slice(0,10) !== record.verifiedAt || Date.parse(record.verifiedAt) > Date.now()) reasons.push('unverified-evidence');
+  if (record.verified !== true || !/^\d{4}-\d{2}-\d{2}$/.test(record.verifiedAt || '') || !Number.isFinite(Date.parse(record.verifiedAt)) || new Date(record.verifiedAt).toISOString().slice(0,10) !== record.verifiedAt || Date.parse(record.verifiedAt) > Date.now()) reasons.push('unverified-evidence');
   return { approved: reasons.length === 0, reasons };
 }
 function approvedRecords(records) {

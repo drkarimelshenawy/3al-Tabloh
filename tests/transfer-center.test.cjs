@@ -27,11 +27,11 @@ test('secure transfer view never performs storage writes, sends requests or auto
  const page=read('transfer/index.html'),code=read('transfer/transfer.js'),css=read('transfer/transfer.css');
  assert.match(page,/Content-Security-Policy/);assert.match(page,/script-src 'self'/);
  assert.match(page,/encrypted-transfer\.js/);assert.match(page,/transfer-model\.js/);
- assert.match(page,/id="ack"/);assert.match(page,/id="downloadPlain"[^>]*disabled/);
+ assert.doesNotMatch(page,/id="ack"|id="downloadPlain"/);assert.match(page,/استورد نفس ملف النقل المشفّر/);
  assert.doesNotMatch(code,/indexedDB|localStorage|sessionStorage|navigator\.bluetooth|navigator\.geolocation|\bfetch\s*\(|XMLHttpRequest|WebSocket/);
  assert.doesNotMatch(code,/\.innerHTML\s*=/);
  assert.match(code,/model\.inspect\(raw,core\)/);assert.match(code,/model\.inspect\(payload,core\)/);
- assert.match(code,/confirm\(/);assert.match(code,/decrypted=null/);
+ assert.doesNotMatch(code,/downloadPlain|decrypted=null/);
  assert.match(css,/@media\(max-width:690px\)/);
 });
 test('preview is wired from backup settings into build and offline shell',()=>{
@@ -39,5 +39,5 @@ test('preview is wired from backup settings into build and offline shell',()=>{
  const build=read('scripts/build-pages.cjs');const sw=read('sw.js');
  assert.match(settings,/href="transfer\/"/);assert.match(build,/'transfer'/);
  for(const p of ['transfer/index.html','transfer/transfer.js','transfer/transfer.css','transfer/transfer-model.js'])assert.ok(sw.includes(p),p);
- assert.match(sw,/isTransfer=/);
+ assert.match(sw,/isTransfer=/);assert.match(read('index.html'),/assets\/encrypted-transfer\.js/);
 });
