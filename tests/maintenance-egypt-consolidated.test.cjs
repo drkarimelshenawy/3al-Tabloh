@@ -8,8 +8,8 @@ test('Current-scope four-batch coverage totals and provenance',()=>{
  assert.equal(merged.records.length,68);
  assert.equal(merged.summary.model_names_recorded,68);
  assert.equal(merged.summary.official_Egypt_MY2026_names,10);
- assert.equal(merged.summary.official_Egypt_MY2025_names,0);
- assert.equal(merged.summary.year_not_confirmed_names,58);
+ assert.equal(merged.summary.official_Egypt_MY2025_names,1);
+ assert.equal(merged.summary.year_not_confirmed_names,57);
  assert.equal(batch.summary.new_models,8);
  assert.equal(batch.year_confirmed.length,2);
  assert.equal(batch.year_pending.length,6);
@@ -21,7 +21,7 @@ test('Current-scope four-batch coverage totals and provenance',()=>{
   assert.equal(ids.has(row.id),false,'duplicate id: '+row.id);ids.add(row.id);
   const k=(row.make+row.model).toLowerCase().replace(/[^a-z0-9]/g,'');
   assert.equal(names.has(k),false,'duplicate model: '+k);names.add(k);
-  assert.ok(row.model_year===null||row.model_year===2026);
+  assert.ok(row.model_year===null||[2025,2026].includes(row.model_year));
   assert.ok(row.year_evidence_url?.startsWith('https://'));
   assert.equal(row.approved_for_reminders,false);
   assert.equal(row.owner_manual_exact_egypt_match,false);
