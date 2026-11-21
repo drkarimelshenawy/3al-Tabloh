@@ -34,7 +34,8 @@ async function connect(opts){
   host:type==='wifi'?String(opts.host||''):'',
   port:type==='wifi'?Number(opts.port||35000):35000,
   baud:type==='usb'?Number(opts.baud||38400):38400,
-  serialPort:type==='usb'?Number(opts.serialPort||0):0
+  serialPort:type==='usb'?Number(opts.serialPort||0):0,
+  insecure:type==='classic'&&opts.insecure===true
  });
  let closed=false;
  return {

@@ -200,6 +200,7 @@ function nativeMode(){
  const wifi=$('nativeType').value==='wifi';
  $('nativeWifi').hidden=!wifi;
  $('nativeUsb').hidden=$('nativeType').value!=='usb';
+ $('nativeClassicMode').hidden=$('nativeType').value!=='classic';
  $('nativePicker').hidden=wifi;
  nativeDevices=[];
  $('nativeDevice').replaceChildren(element('option','',t('ابحث عن جهاز أولًا','Discover an adapter first')));
@@ -252,6 +253,7 @@ function nativeConnect(){
    opts.baud=Number($('nativeBaud').value);
    opts.serialPort=Number($('nativeUsbPort').value||0);
   }
+  if(type==='classic')opts.insecure=$('nativeInsecure').checked===true;
  }
  connect('native',opts);
 }

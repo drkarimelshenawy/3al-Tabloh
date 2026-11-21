@@ -72,6 +72,6 @@ test('virtual scenario UI is explicitly labelled as simulated and offline cached
  assert.match(ui,/connection\?\.type!=='demo'/);
  assert.match(ui,/core\.supportsPid/);assert.match(ui,/pidSupport\.has\(item\.pid\)/);
  assert.match(html,/id="readReadiness"/);
- assert.match(sw,/obd\/obd-virtual\.js\?v=1/);assert.match(sw,/3al-tabloh-v0\.9\.10\.1-r9/);
+ assert.match(sw,/obd\/obd-virtual\.js\?v=1/);assert.match(sw,/3al-tabloh-v0\.9\.10\.1-r10/);
  assert.match(pkg.scripts.check,/obd-virtual\.js/);
 });

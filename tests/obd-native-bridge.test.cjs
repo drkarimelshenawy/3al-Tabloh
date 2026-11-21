@@ -39,7 +39,7 @@ test('native controls are not displayed to non-native visitors; output is local 
  assert.match(html,/src="obd-native\.js\?v=1"/);
  assert.match(ui,/native\?\.available\(\)/);assert.match(ui,/connect\('native',opts\)/);
  assert.match(sw,/obd\/obd-native\.js\?v=1/);
- assert.match(sw,/3al-tabloh-v0\.9\.10\.1-r9/);
+ assert.match(sw,/3al-tabloh-v0\.9\.10\.1-r10/);
  assert.match(pkg.scripts.check,/node --check obd\/obd-native\.js/);
  assert.equal(JSON.parse(read('capacitor.config.json')).webDir,'dist');
 });
@@ -97,4 +97,14 @@ test('USB multiple-port interface selection propagates and validates port count'
  assert.match(ui,/function updateUsbPorts\(\)/);
  assert.match(bridge,/serialPort:type==='usb'/);
  assert.match(html,/id="nativeUsbPort"/);
+});
+
+test('RFCOMM insecure mode is explicitly off by default and requires user consent',()=>{
+ const ui=read('obd/obd.js'),html=read('obd/index.html'),bridge=read('obd/obd-native.js');
+ assert.match(plugin,/call\.getBoolean\("insecure",false\)/);
+ assert.match(plugin,/createInsecureRfcommSocketToServiceRecord/);
+ assert.match(html,/id="nativeInsecure" type="checkbox"/);
+ assert.match(ui,/opts\.insecure=\$\('nativeInsecure'\)\.checked===true/);
+ assert.match(bridge,/insecure:type==='classic'&&opts\.insecure===true/);
+ assert.match(html,/أقل أمانًا/);
 });

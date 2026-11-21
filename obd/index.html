@@ -33,6 +33,10 @@
 </select>
 <div id="nativePicker"><button id="nativeRefresh" type="button" class="secondary" data-ar="بحث / تحديث الأجهزة" data-en="Discover / refresh adapters">بحث / تحديث الأجهزة</button>
 <label for="nativeDevice" data-ar="المحول" data-en="Adapter">المحول</label><select id="nativeDevice" disabled><option value="" data-ar="ابحث عن جهاز أولًا" data-en="Discover an adapter first">ابحث عن جهاز أولًا</option></select></div>
+<div id="nativeClassicMode" hidden>
+<label><input id="nativeInsecure" type="checkbox"> <span data-ar="وضع توافق Bluetooth Classic أقل أمانًا (اختياري)" data-en="Less secure Bluetooth Classic compatibility mode (optional)">وضع توافق Bluetooth Classic أقل أمانًا (اختياري)</span></label>
+<p class="hint" data-ar="لا تفعّله إلا إذا فشل الاتصال المقترن الطبيعي بالمحول الذي تملكه؛ يقلّ مستوى التوثيق والحماية من التنصّت." data-en="Only enable if normal secure pairing to your own adapter fails; authentication and eavesdropping protection may be weaker.">لا تفعّله إلا إذا فشل الاتصال المقترن الطبيعي بالمحول الذي تملكه؛ يقلّ مستوى التوثيق والحماية من التنصّت.</p>
+</div>
 <div id="nativeUsb" hidden>
 <label for="nativeUsbPort" data-ar="منفذ USB للمحول متعدد المنافذ" data-en="USB port for multi-port adapter">منفذ USB للمحول متعدد المنافذ</label><select id="nativeUsbPort" disabled><option value="0">Port 1</option></select>
 <label for="nativeBaud" data-ar="سرعة اتصال USB Serial" data-en="USB serial baud rate">سرعة اتصال USB Serial</label>

@@ -62,3 +62,7 @@ A deterministic local ELM emulator now exercises the **same** UI command pipelin
 
 ## Browser Web Serial baud rates
 User selects an explicit 9600 / 19200 / 38400 / 57600 / 115200 / 230400 baud from the connection panel; the value is validated before opening Web Serial. The availability of USB Serial or Bluetooth RFCOMM picker depends on browser/OS capabilities. No automatic port scanning is performed.
+
+
+## Explicit insecure Classic Bluetooth compatibility fallback
+Some inexpensive SPP devices only accept a lower-security RFCOMM connection. This is **not automatic**: the user must explicitly tick a compatibility checkbox (off by default); the app uses Android `createInsecureRfcommSocketToServiceRecord` only for Bluetooth Classic. Warn about weaker pairing/eavesdropping security and never expand the ECU command allowlist. This fallback requires physical adapter testing and should not be broadly recommended.

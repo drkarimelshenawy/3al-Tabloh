@@ -362,6 +362,7 @@ public class ObdNativePlugin extends Plugin {
     int port=call.getInt("port",35000);
     int baud=call.getInt("baud",38400);
     int serialPort=call.getInt("serialPort",0);
+    boolean insecure=call.getBoolean("insecure",false);
     try {
       if("wifi".equals(type)){ObdReadPolicy.localIpv4(host);ObdReadPolicy.validPort(port);
         if(Build.VERSION.SDK_INT>=37&&getContext().getApplicationInfo().targetSdkVersion>=37&&getPermissionState("lan")!=PermissionState.GRANTED){call.reject("obd-local-network-permission-required");return;}}
@@ -395,7 +396,9 @@ public class ObdNativePlugin extends Plugin {
           BluetoothAdapter bt=bluetooth();
           if(bt==null)throw new IOException("obd-bluetooth-unavailable");
           BluetoothDevice device=bt.getRemoteDevice(id);
-          BluetoothSocket socket=device.createRfcommSocketToServiceRecord(SPP);
+          // Insecure SPP is opt-in only, never an automatic downgrade.
+          BluetoothSocket socket=insecure?device.createInsecureRfcommSocketToServiceRecord(SPP):
+              device.createRfcommSocketToServiceRecord(SPP);
           pendingClassic=socket;
           final Runnable abort=()->{
             if(pendingClassic==socket)try{socket.close();}catch(IOException ignored){}
