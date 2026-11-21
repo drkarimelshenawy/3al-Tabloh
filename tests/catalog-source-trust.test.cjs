@@ -32,3 +32,12 @@ test('reserved and numeric hosts cannot be used as catalog evidence',()=>{
   assert.ok(assessCatalogEvidence({sourceUrl:'https://example.org/manual.pdf',fitmentEvidenceUrl:'https://example.org/fit',rightsEvidenceUrl:url}).reasons.includes('missing-independent-rights-evidence'),url);
  }
 });
+
+test('URL parser normalization must not hide whitespace or control characters',()=>{
+ const base={sourceUrl:'https://example.org/manual.pdf',fitmentEvidenceUrl:'https://example.org/fit',rightsEvidenceUrl:'https://example.org/rights'};
+ for(const value of ['https://example.org/ma nual.pdf','https://example.org/\tmanual.pdf','https://example.org/manual.pdf\n',' https://example.org/manual.pdf','https://example.org/manual.pdf\r']){
+  assert.ok(assessCatalogEvidence({...base,sourceUrl:value}).reasons.includes('unsafe-source-url'),JSON.stringify(value));
+  assert.ok(assessCatalogEvidence({...base,fitmentEvidenceUrl:value}).reasons.includes('missing-independent-fitment-evidence'),JSON.stringify(value));
+  assert.ok(assessCatalogEvidence({...base,rightsEvidenceUrl:value}).reasons.includes('missing-independent-rights-evidence'),JSON.stringify(value));
+ }
+});
