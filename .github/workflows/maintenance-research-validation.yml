@@ -9,6 +9,7 @@ on:
       - 'tests/maintenance-*.test.cjs'
       - 'scripts/maintenance-research-review-export.cjs'
       - 'scripts/maintenance-db-integrity.cjs'
+      - 'scripts/maintenance-verified-my-priority-gate.cjs'
       - '.github/workflows/maintenance-research-validation.yml'
   workflow_dispatch:
 permissions:
@@ -35,6 +36,10 @@ jobs:
           node scripts/maintenance-research-review-export.cjs --json > maintenance-review-audit/egypt-my2025-2026-review-only.json
           node scripts/maintenance-research-review-export.cjs > maintenance-review-audit/audit-summary.json
           node -e 'const p=require("./maintenance-review-audit/egypt-my2025-2026-review-only.json");if(p.release_status!=="RESEARCH_ONLY_NOT_FOR_CONSUMER_APP"||p.policy.import_into_live_app_allowed||p.policy.reminder_activation_allowed||p.models.some(x=>x.approved_for_reminders||x.exact_maintenance_schedule_egypt_model_year_powertrain_matched))process.exit(1)'
+      - name: Export reviewed MY2025-2026 manufacturer edition decision queue
+        run: |
+          node scripts/maintenance-verified-my-priority-gate.cjs --json > maintenance-review-audit/egypt-verified-MY-priority-research-only.json
+          node -e 'const q=require("./maintenance-review-audit/egypt-verified-MY-priority-research-only.json");if(q.release_status!=="RESEARCH_ONLY__ALL_REMINDERS_BLOCKED"||q.summary.approved_MY_2025_2026_schedules!==0||q.summary.automatic_reminders_enabled!==0||q.rows.some(r=>r.approved_for_reminders||r.production_import_allowed||r.confirmed_all_required_gates)||q.rows[0]?.make!=="Hyundai"||q.rows[1]?.make!=="BYD")process.exit(1)'
       - name: Attach source-only private research review artifact
         uses: actions/upload-artifact@v4
         with:
