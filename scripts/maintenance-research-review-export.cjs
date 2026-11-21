@@ -203,7 +203,7 @@ function readCurrent() {
 if (require.main === module) {
   const preview = readCurrent();
   if (process.argv.includes('--json')) process.stdout.write(JSON.stringify(preview, null, 2) + '\n');
-  else process.stdout.write(JSON.stringify({ schema: preview.schema, release_status: preview.release_status, summary: preview.summary },null,2) + '\n');
+  else process.stdout.write(JSON.stringify({ schema: preview.schema, release_status: preview.release_status, summary: preview.summary, guide_edition_review_summary: { reviewed_models: preview.manual_edition_review.reviewed_model_names, older_links_to_review: preview.manual_edition_review.older_guide_links_requiring_review } }, null, 2) + '\n');
 }
 
 module.exports = Object.freeze({ produceReviewCatalog, readCurrent, validateEvidenceUrl, attachManufacturerGuideWarnings });
