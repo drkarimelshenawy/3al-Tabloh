@@ -22,3 +22,13 @@ test('equivalent normalized URL cannot masquerade as independent evidence',()=>{
  assert.ok(assessCatalogEvidence(base).reasons.includes('missing-independent-fitment-evidence'));
  assert.ok(assessCatalogEvidence({...base,fitmentEvidenceUrl:'https://example.org/fit',rightsEvidenceUrl:'https://EXAMPLE.ORG/fit'}).reasons.includes('missing-independent-rights-evidence'));
 });
+
+test('reserved and numeric hosts cannot be used as catalog evidence',()=>{
+ const hosts=['127.0.0.1','192.168.1.2','10.0.0.1','docs.local','files.internal','manual.test','manual.invalid','manual.example','localhost'];
+ for(const host of hosts){
+  const url='https://'+host+'/evidence.pdf';
+  assert.ok(assessCatalogEvidence({sourceUrl:url}).reasons.includes('unsafe-source-url'),url);
+  assert.ok(assessCatalogEvidence({sourceUrl:'https://example.org/manual.pdf',fitmentEvidenceUrl:url}).reasons.includes('missing-independent-fitment-evidence'),url);
+  assert.ok(assessCatalogEvidence({sourceUrl:'https://example.org/manual.pdf',fitmentEvidenceUrl:'https://example.org/fit',rightsEvidenceUrl:url}).reasons.includes('missing-independent-rights-evidence'),url);
+ }
+});
