@@ -28,7 +28,7 @@ test('Consolidated coverage did not inflate marketed years',()=>{
  assert.equal(coverage.summary.year_not_confirmed_names,57);
  assert.equal(coverage.summary.exact_vehicle_manual_and_Egypt_schedule_matched,0);
  assert.equal(coverage.summary.approved_for_reminders,0);
- assert.equal(coverage.summary.official_Egypt_schedule_model_name_links_only,10);
+ assert.equal(coverage.summary.official_Egypt_schedule_model_name_links_only,18);
  assert.equal(coverage.summary.official_Egypt_owner_manual_model_name_links_only,5);
  assert.equal(coverage.summary.owner_manual_links_count,25);
 });

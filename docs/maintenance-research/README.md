@@ -59,3 +59,9 @@
 - [إثبات سنة الموديل وجدول الجيل](HYUNDAI-ELANTRA-AD-FL-2025-20261121.md)، و[JSON بالبراهين والتسعة بنود](../../data/maintenance-research/egypt-hyundai-elantra-ad-fl-2025-evidence.json)، و[CSV للقواعد](../../data/maintenance-research/egypt-hyundai-elantra-ad-fl-2025-rules.csv).
 - تم التحقق بصريًا من صفحتي جدول الصيانة المصري، لكن **دليل المالك 2025 وكود المحرك/فتيس النسخة وإصدار الجدول المطابق ما زالوا غير مثبتين**؛ الحزمة بحثية وليست تنبيهات معتمدة.
 - فهرس 68 موديلًا أصبح: **10 موديلات 2026 + 1 موديل 2025 + 57 تنتظر إثبات سنة الموديل**.
+
+## دفعة Hyundai Egypt 05 + تعارض Optra 2026/2027
+- [تقرير معاينة PDF ومطابقة الموديلات](EGYPT-MAINTENANCE-BATCH05-20261121.md)، [بيانات 8 روابط و18 قاعدة](../../data/maintenance-research/egypt-hyundai-official-batch05.json)، [CSV](../../data/maintenance-research/egypt-hyundai-official-batch05-rules.csv).
+- جداول الوكيل مرتبطة بأسماء الموديلات فقط. 6 مستندات فُحصت بصريًا، و2 غير مفتوحين في الجولة الحالية؛ ما زالت سنة 2025/2026 والمحركات/الفتايس غير مطابقة.
+- [تعارض Chevrolet Optra 2026/2027](../../data/maintenance-research/egypt-chevrolet-optra-official-2026-2027-conflict.json) سجل مستقل، من غير احتسابها كموديل جديد معروض مؤكد.
+- **68 اسمًا، 10 موديلات MY2026 و1 MY2025 و57 قيد التحقق، صفر قواعد صيانة معتمدة للتذكيرات.**
