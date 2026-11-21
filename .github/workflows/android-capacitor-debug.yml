@@ -20,6 +20,7 @@ on:
       - 'install/**'
       - 'privacy/**'
       - 'terms/**'
+      - 'tests/android-*'
       - 'index.html'
       - 'sw.js'
       - '.github/workflows/android-capacitor-debug.yml'
@@ -67,6 +68,17 @@ jobs:
         run: |
           node --check scripts/prepare-android.cjs
           npm run build:android:web
+
+      - name: Assert packaged APK webview safety and no PWA regressions
+        run: node --test tests/android-native-contract.test.cjs
+
+      - name: Install mobile browser for automated UI smoke tests
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1.56.1
+          npx playwright install --with-deps chromium
+
+      - name: Test Android web bundle on 320px and 390px virtual phones
+        run: node tests/android-web-smoke.cjs
 
       - name: Generate and sync native Android project
         run: |
