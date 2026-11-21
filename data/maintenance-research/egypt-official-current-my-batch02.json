@@ -1,0 +1,197 @@
+{
+  "schema": "egypt-official-current-my-research/1",
+  "batch_id": "egypt-current-years-batch02-20261121",
+  "date": "2026-11-21",
+  "project": "3al-Tabloh Web/PWA",
+  "scope_years": [
+    2025,
+    2026
+  ],
+  "count": 5,
+  "summary": {
+    "official_egypt_market_model_listings": 5,
+    "model_year_2025_or_2026_proven": 0,
+    "regional_manufacturer_manual_links": 3,
+    "egypt_exact_owner_manual_verified": 0,
+    "egypt_exact_schedule_verified": 0,
+    "new_approved_rules": 0
+  },
+  "vehicles": [
+    {
+      "id": "eg-my-pending-b02-1",
+      "make": "MG",
+      "model": "MG5",
+      "market": "EG",
+      "model_year": null,
+      "year_status": "pending_official_2025_2026_year_proof",
+      "official_egypt_listing": "https://www.mgmotor.com.eg/buying-guide/",
+      "official_egypt_sales_brochure_index": "https://www.mgmotor.com.eg/mg-brochures/",
+      "official_owner_manual": {
+        "status": "official_regional_link_uninspected_fitment_pending",
+        "url": "https://media-hub-prod.mgmotor.me/manuals/MG_5_English.pdf",
+        "source_page": "https://www.mgmotor.me/owners/technical-support/",
+        "language": "English",
+        "document_kind": "owner_manual_pdf_link",
+        "pages_checked": 0
+      },
+      "official_maintenance_schedule": {
+        "status": "pending_official_egypt_variant_schedule",
+        "url": null,
+        "inspection_rules": [],
+        "replacement_rules": [],
+        "cleaning_rules": [],
+        "first_service": null,
+        "normal_use": null,
+        "severe_use": null
+      },
+      "engine_evidence": "1.5L listed by Egypt; exact variant unresolved",
+      "transmission_evidence": null,
+      "exact_variant_matched": false,
+      "approved_for_reminders": false,
+      "source_reviewed_on": "2026-11-21",
+      "reason": "Egypt sales listing does not prove official MY2025/MY2026, and neither a matching owner manual nor a full Egypt service schedule was validated"
+    },
+    {
+      "id": "eg-my-pending-b02-2",
+      "make": "MG",
+      "model": "MG GT",
+      "market": "EG",
+      "model_year": null,
+      "year_status": "pending_official_2025_2026_year_proof",
+      "official_egypt_listing": "https://www.mgmotor.com.eg/buying-guide/",
+      "official_egypt_sales_brochure_index": "https://www.mgmotor.com.eg/mg-brochures/",
+      "official_owner_manual": {
+        "status": "official_regional_link_uninspected_fitment_pending",
+        "url": "https://media-hub-prod.mgmotor.me/manuals/MG_GT_English.pdf",
+        "source_page": "https://www.mgmotor.me/owners/technical-support/",
+        "language": "English",
+        "document_kind": "owner_manual_pdf_link",
+        "pages_checked": 0
+      },
+      "official_maintenance_schedule": {
+        "status": "pending_official_egypt_variant_schedule",
+        "url": null,
+        "inspection_rules": [],
+        "replacement_rules": [],
+        "cleaning_rules": [],
+        "first_service": null,
+        "normal_use": null,
+        "severe_use": null
+      },
+      "engine_evidence": "1.5L Turbo listed by Egypt; exact variant unresolved",
+      "transmission_evidence": null,
+      "exact_variant_matched": false,
+      "approved_for_reminders": false,
+      "source_reviewed_on": "2026-11-21",
+      "reason": "Egypt sales listing does not prove official MY2025/MY2026, and neither a matching owner manual nor a full Egypt service schedule was validated"
+    },
+    {
+      "id": "eg-my-pending-b02-3",
+      "make": "MG",
+      "model": "MG RX9",
+      "market": "EG",
+      "model_year": null,
+      "year_status": "pending_official_2025_2026_year_proof",
+      "official_egypt_listing": "https://www.mgmotor.com.eg/buying-guide/",
+      "official_egypt_sales_brochure_index": "https://www.mgmotor.com.eg/mg-brochures/",
+      "official_owner_manual": {
+        "status": "official_regional_link_uninspected_fitment_pending",
+        "url": "https://media-hub-prod.mgmotor.me/manuals/MG_RX9_English.pdf",
+        "source_page": "https://www.mgmotor.me/owners/technical-support/",
+        "language": "English",
+        "document_kind": "owner_manual_pdf_link",
+        "pages_checked": 0
+      },
+      "official_maintenance_schedule": {
+        "status": "pending_official_egypt_variant_schedule",
+        "url": null,
+        "inspection_rules": [],
+        "replacement_rules": [],
+        "cleaning_rules": [],
+        "first_service": null,
+        "normal_use": null,
+        "severe_use": null
+      },
+      "engine_evidence": "1.5T + 24.7 kWh Egypt sales listing; variant unresolved",
+      "transmission_evidence": null,
+      "exact_variant_matched": false,
+      "approved_for_reminders": false,
+      "source_reviewed_on": "2026-11-21",
+      "reason": "Egypt sales listing does not prove official MY2025/MY2026, and neither a matching owner manual nor a full Egypt service schedule was validated"
+    },
+    {
+      "id": "eg-my-pending-b02-4",
+      "make": "Suzuki",
+      "model": "Dzire",
+      "market": "EG",
+      "model_year": null,
+      "year_status": "pending_official_2025_2026_year_proof",
+      "official_egypt_listing": "https://suzukiegypt.net/vehicles/dzire/",
+      "official_egypt_sales_brochure_index": null,
+      "official_owner_manual": {
+        "status": "pending_official_manual",
+        "url": null,
+        "source_page": null,
+        "language": null,
+        "document_kind": "unknown",
+        "pages_checked": 0
+      },
+      "official_maintenance_schedule": {
+        "status": "pending_official_egypt_variant_schedule",
+        "url": null,
+        "inspection_rules": [],
+        "replacement_rules": [],
+        "cleaning_rules": [],
+        "first_service": null,
+        "normal_use": null,
+        "severe_use": null
+      },
+      "engine_evidence": "Z12E 1.2L petrol on Egypt site",
+      "transmission_evidence": "5MT/CVT on Egypt site; sold trim unresolved",
+      "exact_variant_matched": false,
+      "approved_for_reminders": false,
+      "source_reviewed_on": "2026-11-21",
+      "reason": "Egypt sales listing does not prove official MY2025/MY2026, and neither a matching owner manual nor a full Egypt service schedule was validated"
+    },
+    {
+      "id": "eg-my-pending-b02-5",
+      "make": "Suzuki",
+      "model": "Swift",
+      "market": "EG",
+      "model_year": null,
+      "year_status": "pending_official_2025_2026_year_proof",
+      "official_egypt_listing": "https://suzukiegypt.net/vehicles/swift/",
+      "official_egypt_sales_brochure_index": null,
+      "official_owner_manual": {
+        "status": "pending_official_manual",
+        "url": null,
+        "source_page": null,
+        "language": null,
+        "document_kind": "unknown",
+        "pages_checked": 0
+      },
+      "official_maintenance_schedule": {
+        "status": "pending_official_egypt_variant_schedule",
+        "url": null,
+        "inspection_rules": [],
+        "replacement_rules": [],
+        "cleaning_rules": [],
+        "first_service": null,
+        "normal_use": null,
+        "severe_use": null
+      },
+      "engine_evidence": "Z12E 1.2L petrol on Egypt site",
+      "transmission_evidence": "5AMT/CVT on Egypt site; sold trim unresolved",
+      "exact_variant_matched": false,
+      "approved_for_reminders": false,
+      "source_reviewed_on": "2026-11-21",
+      "reason": "Egypt sales listing does not prove official MY2025/MY2026, and neither a matching owner manual nor a full Egypt service schedule was validated"
+    }
+  ],
+  "policy": {
+    "research_only": true,
+    "no_reminders": true,
+    "no_pdf_redistribution": true,
+    "no_main_or_production_changes": true
+  }
+}
