@@ -91,3 +91,19 @@ CI success is build evidence only. It does not prove the app UI works on a devic
 - SHA-256: `0000bf053dcfd0a88cc0df6f967ef6676e014f312b587b27572bd555d421b872`.
 - Physical-device smoke tests, Google sign-in, backup/restore, OBD and Bluetooth:
   **not executed / not certified**. Passing build only establishes that the debug APK compiles.
+
+## Audited Android bootstrap — 2026-11-22 (Cairo)
+
+**CI:** https://github.com/drkarimelshenawy/3al-Tabloh/actions/runs/44960734416
+
+- Based on commit `264b1e4b68e8b1931c312e28136fc9ef162d076a`.
+- **Existing web suite:** 89 passed, 0 failed; 5 generated-Android tests intentionally skipped in the web-only phase.
+- **Android bundle contract:** 5 passed, 0 failed after `dist-android/` generation.
+- **Automated Chromium mobile UI:** passed first-run onboarding, local profile, one test vehicle, IndexedDB persistence after reload, navigation to cars/maintenance/settings/reports/home, no uncaught JS errors, no horizontal overflow at 320/390 CSS pixels.
+- **Measured first launch:** 918 ms on GitHub Actions Chromium emulation (NOT a physical-device benchmark or a guaranteed SLA).
+- **Gradle assembleDebug:** BUILD SUCCESSFUL in 1m 39s, APK uploaded to the run artifacts.
+- APK size: `5,942,036` bytes; SHA-256 `88b85f30f162a2288630127499a32c5d0bc501a6581aae6f505ab24826658859`.
+- Native preview explicitly disables browser-only Google GIS login and Web/PWA notifications, prevents endless waits on unregistered service workers, hides redundant PWA install prompts, and keeps the original web behavior/code assets otherwise preserved.
+- **Not yet validated:** real Android WebView via emulator or physical device, on-device JSON backup/export/import and PDF/file picker, native Google authentication, push notifications, Bluetooth/USB/OBD hardware and production signing. Existing data from website origin is not automatically migrated to app origin.
+
+These results are code/build/Chromium evidence. They do **not** certify a completed production Android release or real hardware compatibility.
