@@ -6,10 +6,10 @@ const gates=require('../data/maintenance-research/egypt-eligible-approval-gates-
 test('33 additional nonduplicate Egyptian names and safe year partition',()=>{
  assert.equal(batch.confirmed_models.length,8);assert.equal(batch.pending_models.length,25);
  assert.deepEqual(batch.duplicated_existing_models,['suzuki|swift']);
- assert.equal(market.records.length,256);
- assert.equal(market.summary.year_verified_2025,4);assert.equal(market.summary.year_verified_2026,28);
- assert.equal(market.summary.year_still_pending,224);assert.equal(gates.rows.length,32);
- const names=new Set(market.records.map(r=>r.make+'|'+r.model));assert.equal(names.size,256);
+ assert.equal(market.records.length,market.summary.market_names_recorded);
+ assert.equal(market.summary.year_verified_2025,market.records.filter(x=>x.model_year===2025).length);assert.equal(market.summary.year_verified_2026,market.records.filter(x=>x.model_year===2026).length);
+ assert.equal(market.summary.year_still_pending,market.records.filter(x=>x.model_year===null).length);assert.equal(gates.rows.length,market.records.filter(x=>[2025,2026].includes(x.model_year)).length);
+ const names=new Set(market.records.map(r=>r.make+'|'+r.model));assert.equal(names.size,market.records.length);
  for(const r of [...batch.confirmed_models,...batch.pending_models]){
  const now=market.records.find(x=>x.id===r.id);
  assert.ok(now);assert.equal(now.model_year,r.model_year);

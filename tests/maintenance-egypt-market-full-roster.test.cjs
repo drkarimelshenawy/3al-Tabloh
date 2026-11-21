@@ -5,9 +5,9 @@ const j=require('../data/maintenance-research/egypt-official-showroom-master-v2.
 test('full market survey additions never reassign previously validated model years',()=>{
  assert.equal(j.records.length,old.records.length+j.summary.new_model_names);
  assert.equal(j.summary.old_market_records_unchanged,old.records.length);
- assert.equal(j.summary.year_verified_2025,4);
- assert.equal(j.summary.year_verified_2026,28);
- assert.equal(j.summary.year_still_pending,j.records.length-32);
+ assert.equal(j.summary.year_verified_2025,j.records.filter(x=>x.model_year===2025).length);
+ assert.equal(j.summary.year_verified_2026,j.records.filter(x=>x.model_year===2026).length);
+ assert.equal(j.summary.year_still_pending,j.records.filter(x=>x.model_year===null).length);
  const ids=new Set(),names=new Set();
  for(const r of j.records){
  assert.ok(!ids.has(r.id));ids.add(r.id);

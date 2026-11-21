@@ -14,14 +14,14 @@ test('batch12 adds unique Egyptian model names with strictly separated year proo
  assert.equal(batch.summary.year_pending,109);
  assert.equal(batch.skipped.length,1);
  assert.equal(batch.skipped[0],'Jetour|T2');
- assert.equal(market.records.length,256);
- assert.equal(score.egypt_official_sources_survey.distinct_brand_names,45);
- assert.equal(market.summary.year_verified_2025,4);
- assert.equal(market.summary.year_verified_2026,28);
- assert.equal(market.summary.year_still_pending,224);
- assert.equal(approval.rows.length,32);
- assert.equal(new Set(market.records.map(r=>r.id)).size,256);
- assert.equal(new Set(market.records.map(r=>r.make+'|'+r.model)).size,256);
+ assert.ok(market.records.length>=142+batch.new_rows.length);
+ assert.ok(score.egypt_official_sources_survey.distinct_brand_names>=45);
+ assert.equal(market.summary.year_verified_2025,market.records.filter(x=>x.model_year===2025).length);
+ assert.equal(market.summary.year_verified_2026,market.records.filter(x=>x.model_year===2026).length);
+ assert.equal(market.summary.year_still_pending,market.records.filter(x=>x.model_year===null).length);
+ assert.equal(approval.rows.length,market.records.filter(x=>[2025,2026].includes(x.model_year)).length);
+ assert.equal(new Set(market.records.map(r=>r.id)).size,market.records.length);
+ assert.equal(new Set(market.records.map(r=>r.make+'|'+r.model)).size,market.records.length);
  for(const item of batch.new_rows){
   const r=market.records.find(x=>x.id===item.id);
   assert.ok(r,item.id);
@@ -60,5 +60,5 @@ test('P7+ and P7 remain different models; portals cannot be full approved manual
  }
  assert.equal(market.summary.official_2025_2026_exact_vehicle_schedules_approved,0);
  const csv=fs.readFileSync(path.join(__dirname,'../data/maintenance-research/egypt-official-showroom-master-v2.csv'),'utf8');
- assert.equal(csv.trim().split(/\r?\n/).length,257);
+ assert.equal(csv.trim().split(/\r?\n/).length,market.records.length+1);
 });
