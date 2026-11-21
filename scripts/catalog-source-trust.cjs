@@ -10,7 +10,7 @@ function assessCatalogEvidence(record) {
   if(!text(value))return false;
   try {
    const u=new URL(value);
-   return u.protocol==='https:'&&!u.username&&!u.password&&!u.hash&&!u.search&&u.hostname.includes('.')&&!u.hostname.endsWith('.')&&!u.hostname.startsWith('.')&&!/\\s/.test(value);
+   return u.protocol==='https:'&&!u.username&&!u.password&&!u.hash&&!u.search&&u.hostname.includes('.')&&!u.hostname.endsWith('.')&&!u.hostname.startsWith('.')&&!/^\d+\.\d+\.\d+\.\d+$/.test(u.hostname)&&!u.hostname.endsWith('.localhost')&&!u.hostname.endsWith('.local')&&!u.hostname.endsWith('.internal')&&!u.hostname.endsWith('.test')&&!u.hostname.endsWith('.invalid')&&!u.hostname.endsWith('.example')&&!/\\s/.test(value);
   }catch{return false;}
  };
  const normalized=(value)=>{try{return new URL(value).href;}catch{return null;}};
