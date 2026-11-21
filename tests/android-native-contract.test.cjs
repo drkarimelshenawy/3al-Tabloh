@@ -26,10 +26,16 @@ nativeTest('bundled Android app contains local assets and native capability mark
 });
 
 nativeTest('Android marker executes under script-src self and makes PWA install unavailable',()=>{
- const sandbox={window:{}};vm.runInNewContext(read(native,'assets/native-platform.js'),sandbox);
+ const sandbox={window:{},document:{querySelector:()=>null},console};
+ vm.runInNewContext(read(native,'assets/native-platform.js'),sandbox);
  assert.equal(sandbox.window.TablohNativeApp,true);
  assert.equal(sandbox.window.TablohPWAInstall.installed,true);
  assert.equal(sandbox.window.TablohPWAInstall.available,false);
+ assert.equal(sandbox.window.TablohPlatform.type,'android-capacitor');
+ assert.equal(sandbox.window.TablohPlatform.supports('localOfflineBundle'),true);
+ for(const capability of ['obdRead','bluetoothClassic','bluetoothLE','usbObd','androidAuto','nativeNotifications','nativeGoogleSignIn']){
+  assert.equal(sandbox.window.TablohPlatform.supports(capability),false,capability+' incorrectly reported as available');
+ }
 });
 
 nativeTest('native-specific changes do not change published PWA build assets',()=>{
@@ -65,4 +71,33 @@ nativeTest('no broken local scripts or styles and no unexpectedly huge app shell
   return sum+fs.statSync(pathname).size;
  },0);
  assert.ok(total<8*1024*1024,'native unpacked web assets exceed 8MiB');
+});
+
+nativeTest('Android back navigation closes overlays, protects saves and respects history',()=>{
+ let clicked=0,back=0,minimize=0,registered=null,hash='#/settings';
+ const widgets={};
+ const doc={querySelector:selector=>{
+  if(selector.includes('data-busy')||selector.includes('data-saving'))return widgets.busy||null;
+  if(selector.includes('sheet-shade'))return widgets.sheet||null;
+  if(selector.includes('notification-layer'))return widgets.layer||null;
+  if(selector.includes('onboarding-v05'))return widgets.entry||null;
+  return null;
+ }};
+ const win={location:{get hash(){return hash},set hash(v){hash=v}},
+  history:{back:()=>{back++}},Capacitor:{Plugins:{App:{
+   addListener:(event,callback)=>{assert.equal(event,'backButton');registered=callback;return Promise.resolve()},
+   minimizeApp:()=>{minimize++;return Promise.resolve()}
+  }}}};
+ const sandbox={window:win,document:doc,console};
+ vm.runInNewContext(read(native,'assets/native-platform.js'),sandbox);
+ assert.equal(typeof registered,'function','missing hardware Back plugin registration');
+ widgets.busy={}; assert.equal(registered({canGoBack:true}),'busy');
+ assert.equal(back,0); widgets.busy=null;
+ widgets.sheet={click:()=>{clicked++}}; assert.equal(registered({canGoBack:true}),'sheet');
+ assert.equal(clicked,1);widgets.sheet=null;
+ widgets.layer={remove:()=>{clicked++}}; assert.equal(registered({canGoBack:true}),'overlay');
+ assert.equal(clicked,2);widgets.layer=null;
+ assert.equal(registered({canGoBack:true}),'navigate');assert.equal(back,1);
+ assert.equal(registered({canGoBack:false}),'navigate');assert.equal(hash,'#/home');
+ assert.equal(registered({canGoBack:false}),'minimize');assert.equal(minimize,1);
 });

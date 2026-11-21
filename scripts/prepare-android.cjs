@@ -41,11 +41,12 @@ const googleScript = /<script\s+[^>]*src=["']https:\/\/accounts\.google\.com\/gs
 if (!googleScript.test(html)) throw Error('Missing Google browser script; review native sign-in gate');
 html = html.replace(googleScript, '');
 
-// Native-only marker: a separate self-hosted script respects script-src 'self'.
-fs.writeFileSync(path.join(target, 'assets', 'native-platform.js'),
-  "'use strict';\nwindow.TablohNativeApp=true;\nwindow.TablohPWAInstall={installed:true,available:false,prompt:async()=> 'installed'};\n");
-fs.writeFileSync(path.join(target, 'assets', 'native-platform.css'),
-  '#obInstall,[data-short="install"]{display:none!important}\n');
+// Version-controlled native-only modules, never copied into hosted PWA.
+for (const name of ['native-platform.js', 'native-platform.css']) {
+  const nativeSource = path.join(root, 'src', 'native', name);
+  if (!fs.existsSync(nativeSource)) throw Error('Missing Android native source ' + name);
+  fs.copyFileSync(nativeSource, path.join(target, 'assets', name));
+}
 const appScript = /<script\s+[^>]*src=["']assets\/app\.js(?:\?[^"']*)?["'][^>]*><\/script>/i;
 if (!appScript.test(html)) throw Error('Missing app.js script; cannot inject native marker');
 html = html.replace(appScript, match => '<script src="assets/native-platform.js"></script>' + match);

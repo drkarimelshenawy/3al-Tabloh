@@ -5,12 +5,14 @@ on:
   push:
     branches:
       - feat/android-capacitor-bootstrap-20261122
+      - feat/android-foundation-hardening-20261122
     paths:
       - 'package.json'
       - 'capacitor.config.json'
       - 'scripts/build-app.cjs'
       - 'scripts/build-pages.cjs'
       - 'scripts/prepare-android.cjs'
+      - 'scripts/brand-android.py'
       - 'src/**'
       - 'assets/**'
       - 'diagnostics/**'
@@ -84,6 +86,19 @@ jobs:
         run: |
           npx cap add android
           npx cap sync android
+
+      - name: Set up Python for image assets
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Restore and verify approved app launcher identity
+        run: |
+          python -m pip install --disable-pip-version-check Pillow==12.3.0
+          python scripts/brand-android.py
+          python scripts/brand-android.py --check
+          test -s android/app/src/main/res/drawable-nodpi/brand_launcher_foreground.png
+          test -s android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
 
       - name: Compile debug APK
         working-directory: android
