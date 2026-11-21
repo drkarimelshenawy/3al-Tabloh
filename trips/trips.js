@@ -26,7 +26,7 @@
    card.append(head,sub,fees);if(row.notes)card.append(el('p','',row.notes));card.append(acts);target.append(card);
   }
  }
- function render(){renderStats();renderRows();$('csv').disabled=!state.rows.length}
+ function render(){renderStats();renderRows();$('csv').disabled=!state.rows.length;$('print').disabled=!state.rows.length}
  function distanceMode(){const mode=document.querySelector('[name="distanceMode"]:checked')?.value||'odo';$('odometerFields').hidden=mode!=='odo';$('estimateFields').hidden=mode!=='estimate';$('form').elements.startOdo.disabled=mode!=='odo';$('form').elements.endOdo.disabled=mode!=='odo';$('form').elements.manualDistanceKm.disabled=mode!=='estimate'}
  function resetForm(){state.editingId=null;$('form').reset();$('form').elements.date.value=nowLocal();$('form').elements.date.max=nowLocal();document.querySelector('[name="distanceMode"][value="odo"]').checked=true;distanceMode();$('submit').textContent=t('حفظ الرحلة','Save trip');$('cancel').hidden=true;message('',true)}
  function beginEdit(row){state.editingId=row.id;const f=$('form').elements;
@@ -65,10 +65,42 @@
  function download(){const rows=state.rows.filter(r=>$('filter').value==='all'||r.purpose===$('filter').value);
   const csv='\ufeff'+core.toCSV(rows),blob=new Blob([csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');
   a.href=url;a.download=`3al-tabloh-trips-${state.vehicleId.slice(0,16)}-${nowLocal()}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+
+ function printReport(){
+  try{
+   const report=core.reportData(state.rows,$('filter').value,state.vehicleId);
+   if(!report.rows.length){message(t('لا توجد رحلات مطابقة لإعدادات الفرز الحالية.','No trips match the selected filter.'));return}
+   const root=$('printReport');root.replaceChildren();
+   const car=$('car').selectedOptions[0]?.textContent||'',filter=$('filter').selectedOptions[0]?.textContent||'';
+   root.append(el('h1','',t('تقرير رحلات السيارة — ع التابلوه','Vehicle trip report — 3al-Tabloh')),
+    el('p','report-meta',`${t('السيارة','Vehicle')}: ${car} · ${t('النوع','Type')}: ${filter} · ${t('تاريخ التقرير','Report date')}: ${nowLocal()}`));
+   const s=report.stats,metrics=[
+    [t('عدد الرحلات','Trips'),fmt(s.count)],
+    [t('كم من العداد','Odometer km'),fmt(s.confirmedKm)],
+    [t('كم تقديري','Estimated km'),fmt(s.estimatedKm)],
+    [t('مسافة غير معروفة','Unknown distance'),fmt(s.unknownCount)],
+    [t('المواقف','Parking'),fmt(s.parkingCost)],
+    [t('الطرق','Tolls'),fmt(s.tollCost)]
+   ],grid=el('div','report-summary');
+   for(const [label,value] of metrics){const box=el('div','report-stat');box.append(el('strong','',value),el('span','',label));grid.append(box)}
+   root.append(grid);
+   const table=el('table','report-table'),thead=el('thead'),header=el('tr');
+   for(const label of [t('التاريخ','Date'),t('الرحلة','Route'),t('الغرض','Purpose'),t('المسافة (كم)','Distance (km)'),t('المصدر','Basis'),t('رسوم الطرق / المواقف','Tolls / parking'),t('ملاحظات','Notes')])header.append(el('th','',label));
+   thead.append(header);const tbody=el('tbody');
+   for(const row of report.rows){
+    const d=core.distance(row),basis=d.quality==='odometer'?t('من العداد','Odometer'):d.quality==='estimated'?t('تقديري','Estimated'):t('غير معروف','Unknown');
+    const values=[row.date,`${row.from} — ${row.to}`,purpose(row.purpose),d.km===null?'—':fmt(d.km),basis,`${fmt(row.tollCost)} / ${fmt(row.parkingCost)}`,row.notes||'—'];
+    const tr=el('tr');for(const value of values)tr.append(el('td','',value));tbody.append(tr);
+   }
+   table.append(thead,tbody);
+   root.append(table,el('p','report-note',t('المسافة من العداد والتقديرية منفصلتان، ولا تُحتسب المسافة المجهولة صفرًا. رسوم الرحلات لا تُضاف تلقائيًا إلى المصروفات. التقرير مبني على مدخلاتك المحلية فقط.','Odometer and estimated distances remain separate; unknown distance is not treated as zero. Trip fees are not duplicated in expenses. This report uses only your local entries.')));
+   window.print();
+  }catch(error){message(describe(error))}
+ }
  async function selectCar(){state.vehicleId=$('car').value;state.editingId=null;resetForm();await refresh()}
  async function start(){switchLanguage();$('language').addEventListener('click',()=>{const next=ar()?'en':'ar';localStorage.setItem('3at-lang',next);switchLanguage();resetForm();render()});
   document.querySelectorAll('[name="distanceMode"]').forEach(x=>x.addEventListener('change',distanceMode));$('form').addEventListener('submit',save);
-  $('cancel').addEventListener('click',resetForm);$('csv').addEventListener('click',download);$('filter').addEventListener('change',renderRows);$('car').addEventListener('change',selectCar);
+  $('cancel').addEventListener('click',resetForm);$('csv').addEventListener('click',download);$('print').addEventListener('click',printReport);$('filter').addEventListener('change',renderRows);$('car').addEventListener('change',selectCar);
   try{state.db=await store.open();const {vehicles,active}=await store.readVehicles(state.db),picker=$('car');picker.replaceChildren();
    for(const car of vehicles){const opt=el('option','',`${car.make||''} ${car.model||''} · ${car.year||''}`);opt.value=car.id;picker.append(opt)}
    if(!vehicles.length){message(t('مفيش عربيات مسجلة؛ ارجع للتطبيق واضف أول عربية.','No cars yet. Add your first car in the main app.'));return}
