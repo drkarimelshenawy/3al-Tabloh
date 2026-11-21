@@ -76,3 +76,9 @@
 - [تقرير موثق لخمسة أسماء موديل 2026 وست نسخ محددة](EGYPT-MERCEDES-MY2026-STOCK-20261121.md)؛ [أدلة XML/JSON المنظمة](../../data/maintenance-research/egypt-mercedes-official-MY2026-stock.json).
 - الفرق الحاسم: CLA 200 موديل 2026 لها C118 1332cc وC178 1499cc؛ ممنوع جدول صيانة واحد للجميع. موديلات MY2027 مستبعدة.
 - سجل السوق الموحد v2 بعد الدفعة: **106 موديلات اسمية، 16 بسنة MY2025/2026 مؤكدة، 90 سنة معلقة**، وجميع التذكيرات غير مفعلة.
+
+## المسح الشامل (21 نوفمبر 2026) — الفرق بين جرد المصادر والاعتماد
+- [التقرير الشامل لجميع ملفات الكتالوج والسوق المصري](EGYPT-FULL-MARKET-CENSUS-20261121.md)؛ 88 ماركة و1,713 سجل جيل تم جردها، منها 879 جيل انتهى نطاقه قبل 2025 بحسب كتالوج المشروع.
+- [فهرس السوق المصري 106 أسماء](../../data/maintenance-research/egypt-official-showroom-master-v2.json)، 16 سنة موديل 2025/2026 مثبتة، 90 قيد إثبات السنة. [ملخص التغطية المصنف](../../data/maintenance-research/egypt-market-coverage-scorecard-v1.json) و[تقرير ماركات CSV](../../data/maintenance-research/egypt-market-coverage-scorecard-v1.csv).
+- [شانجان مصر: 6 مصادر جداول صيانة، 16 بند مراجعة](../../data/maintenance-research/egypt-changan-official-service-batch07.json)، و[مرسيدس MY26: 5 موديلات/6 نسخ مؤكدة من مخزون الشركة](../../data/maintenance-research/egypt-mercedes-official-MY2026-stock.json).
+- **البيانات المفقودة لم تُخترع**؛ لا جداول كاملة معتمدة ولا تذكيرات مفعلة من أي مصادر غير متطابقة مع السنة/المحرك/الفتيس.
