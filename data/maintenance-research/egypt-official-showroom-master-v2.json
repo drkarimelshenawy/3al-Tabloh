@@ -351,7 +351,25 @@
       "maintenance_exact_egypt_match": false,
       "approved_for_reminders": false,
       "source_file": "data/maintenance-research/egypt-market-model-roster-2025-2026-batch01.json",
-      "research_checked_on": "2026-11-21"
+      "research_checked_on": "2026-11-21",
+      "document_variant_research": {
+        "source_research_batch": "egypt-chery-visual-matching-batch10.json",
+        "model_family_code": "T1EFL CKD",
+        "local_product_powertrain": {
+          "engine": "1.5L Turbo",
+          "gearbox": "CVT"
+        },
+        "manufacturer_model_page": "https://www.chery-eg.com/en/car/tiggo-7-pro",
+        "manufacturer_launch_year_not_MY": 2026,
+        "manufacturer_launch_evidence": "https://chery-eg.com/ar/news/gb-auto-launches-locally-assembled-chery-tiggo-7-p",
+        "schedule_pdf_inspection_1based": [
+          1
+        ],
+        "source_match_status": "same_model_and_local_market_but_CVT_fluid_spec_and_MY_pending",
+        "actual_MY2025_2026_confirmed": false,
+        "exact_Fitment_approved": false,
+        "manual_PDF_inspected": false
+      }
     },
     {
       "id": "eg-my-pending-chery-tiggo-9",
@@ -370,7 +388,26 @@
       "maintenance_exact_egypt_match": false,
       "approved_for_reminders": false,
       "source_file": "data/maintenance-research/egypt-market-model-roster-2025-2026-batch01.json",
-      "research_checked_on": "2026-11-21"
+      "research_checked_on": "2026-11-21",
+      "document_variant_research": {
+        "source_research_batch": "egypt-chery-visual-matching-batch10.json",
+        "model_family_code": "T28 PHEV",
+        "local_product_powertrain": {
+          "engine": "1.5T PHEV",
+          "gearbox": "3-speed DHT",
+          "battery_kwh": 19.43
+        },
+        "manufacturer_model_page": "https://www.chery-eg.com/en/car/tiggo-9",
+        "manufacturer_launch_year_not_MY": 2025,
+        "manufacturer_launch_evidence": "https://www.chery-eg.com/ar/news/in-celebration-of-a-successful-10-year-partnership",
+        "schedule_pdf_inspection_1based": [
+          1
+        ],
+        "source_match_status": "PHEV_powertrain_family_matched_DHT_specific_fluid_relevance_and_MY_pending",
+        "actual_MY2025_2026_confirmed": false,
+        "exact_Fitment_approved": false,
+        "manual_PDF_inspected": false
+      }
     },
     {
       "id": "eg-my-pending-chery-tiggo-4-pro",
@@ -408,7 +445,25 @@
       "maintenance_exact_egypt_match": false,
       "approved_for_reminders": false,
       "source_file": "data/maintenance-research/egypt-market-model-roster-2025-2026-batch01.json",
-      "research_checked_on": "2026-11-21"
+      "research_checked_on": "2026-11-21",
+      "document_variant_research": {
+        "source_research_batch": "egypt-chery-visual-matching-batch10.json",
+        "model_family_code": "Pro Max PDF (unnamed generation)",
+        "local_product_powertrain": {
+          "engine": "1.5T 145 hp",
+          "gearbox": "6-speed Wet DCT"
+        },
+        "manufacturer_model_page": "https://www.chery-eg.com/en/car/tiggo-7-pro-max",
+        "manufacturer_launch_year_not_MY": 2025,
+        "manufacturer_launch_evidence": "https://www.chery-eg.com/ar/news/in-celebration-of-a-successful-10-year-partnership",
+        "schedule_pdf_inspection_1based": [
+          1
+        ],
+        "source_match_status": "same_model_and_wet_DCT_family_MY_edition_pending",
+        "actual_MY2025_2026_confirmed": false,
+        "exact_Fitment_approved": false,
+        "manual_PDF_inspected": false
+      }
     },
     {
       "id": "eg-my-pending-chery-tiggo-8",
@@ -446,7 +501,25 @@
       "maintenance_exact_egypt_match": false,
       "approved_for_reminders": false,
       "source_file": "data/maintenance-research/egypt-market-model-roster-2025-2026-batch01.json",
-      "research_checked_on": "2026-11-21"
+      "research_checked_on": "2026-11-21",
+      "document_variant_research": {
+        "source_research_batch": "egypt-chery-visual-matching-batch10.json",
+        "model_family_code": "T18FL3",
+        "local_product_powertrain": {
+          "engine": "1.6T 197 hp",
+          "gearbox": "7-speed DCT (wet not independently confirmed on product page)"
+        },
+        "manufacturer_model_page": "https://www.chery-eg.com/en/car/tiggo-8-pro-max",
+        "manufacturer_launch_year_not_MY": 2025,
+        "manufacturer_launch_evidence": "https://www.chery-eg.com/ar/news/in-celebration-of-a-successful-10-year-partnership",
+        "schedule_pdf_inspection_1based": [
+          1
+        ],
+        "source_match_status": "same_model_DCT_family_MY_and_wet_or_dry_specific_gearbox_pending",
+        "actual_MY2025_2026_confirmed": false,
+        "exact_Fitment_approved": false,
+        "manual_PDF_inspected": false
+      }
     },
     {
       "id": "eg-my-pending-chery-arrizo-6-gt",
@@ -465,7 +538,25 @@
       "maintenance_exact_egypt_match": false,
       "approved_for_reminders": false,
       "source_file": "data/maintenance-research/egypt-market-model-roster-2025-2026-batch01.json",
-      "research_checked_on": "2026-11-21"
+      "research_checked_on": "2026-11-21",
+      "document_variant_research": {
+        "source_research_batch": "egypt-chery-visual-matching-batch10.json",
+        "model_family_code": "M1DFL3",
+        "local_product_powertrain": {
+          "engine": "1.5T 145 hp",
+          "gearbox": "6-speed Wet DCT"
+        },
+        "manufacturer_model_page": "https://www.chery-eg.com/en/car/arrizo-6-gt",
+        "manufacturer_launch_year_not_MY": 2026,
+        "manufacturer_launch_evidence": "https://www.chery-eg.com/en/news/chery-launches-arrizo-6-gt-in-egypt-at-automorrow",
+        "schedule_pdf_inspection_1based": [
+          1
+        ],
+        "source_match_status": "model_and_DCT_family_matched_MY_edition_pending",
+        "actual_MY2025_2026_confirmed": false,
+        "exact_Fitment_approved": false,
+        "manual_PDF_inspected": false
+      }
     },
     {
       "id": "eg-my-pending-chery-arrizo-8",
@@ -484,7 +575,25 @@
       "maintenance_exact_egypt_match": false,
       "approved_for_reminders": false,
       "source_file": "data/maintenance-research/egypt-market-model-roster-2025-2026-batch01.json",
-      "research_checked_on": "2026-11-21"
+      "research_checked_on": "2026-11-21",
+      "document_variant_research": {
+        "source_research_batch": "egypt-chery-visual-matching-batch10.json",
+        "model_family_code": "M1E",
+        "local_product_powertrain": {
+          "engine": "1.6T 197 hp",
+          "gearbox": "7-speed Wet DCT"
+        },
+        "manufacturer_model_page": "https://www.chery-eg.com/en/car/arrizo-8",
+        "manufacturer_launch_year_not_MY": 2025,
+        "manufacturer_launch_evidence": "https://www.chery-eg.com/ar/news/in-celebration-of-a-successful-10-year-partnership",
+        "schedule_pdf_inspection_1based": [
+          1
+        ],
+        "source_match_status": "model_and_wet_DCT_family_matched_MY_edition_pending",
+        "actual_MY2025_2026_confirmed": false,
+        "exact_Fitment_approved": false,
+        "manual_PDF_inspected": false
+      }
     },
     {
       "id": "eg-my-pending-chery-arrizo-5",

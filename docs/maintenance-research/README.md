@@ -90,3 +90,7 @@
 ## قائمة موانع الاعتماد لكل موديل مؤهل MY2025/2026
 - [19 سيارة مؤهلة سنة موديل رسميًا مع موانع الاعتماد مرتبة بالأولوية](EGYPT-ELIGIBLE-APPROVAL-GATES-20261121.md)؛ [JSON](../../data/maintenance-research/egypt-eligible-approval-gates-v1.json) و[CSV](../../data/maintenance-research/egypt-eligible-approval-gates-v1.csv).
 - الفصل الإلزامي بين **دليل مالك رقمي** و**بوابة اختيار دليل** و**جدول صيانة للجيل**، ثم مطابقة MY/المحرك/الفتيس واختبار I/R/C. لا أي تذكيرات آلية.
+
+## دفعة 10 — Chery Egypt: تدقيق بصري للمحركات والجداول
+- [تقرير الست سيارات](EGYPT-CHERY-VISUAL-VARIANT-BATCH10-20261121.md)؛ [JSON](../../data/maintenance-research/egypt-chery-visual-matching-batch10.json)، [CSV لـ18 بندًا بحثيًا](../../data/maintenance-research/egypt-chery-visual-matching-batch10.csv).
+- تمييز **Tiggo 9 T28 PHEV** و**Tiggo 7 Pro CVT** عن **Tiggo 7 Pro Max Wet DCT**. رُوجعت بصريًا ست صفحات جداول صيانة رسمية؛ سنة MY2025/2026 وأدلة المالك الخاصة بالنسخ لم تثبت بعد، والتذكيرات تظل غير مفعلة.
