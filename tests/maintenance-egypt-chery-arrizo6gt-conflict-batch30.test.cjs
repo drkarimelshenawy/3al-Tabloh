@@ -62,6 +62,8 @@ test('existing original Arrizo GT research rules cannot be promoted from candida
   assert.equal(associated.length,5);
   assert.ok(associated.every(x=>x.approved_for_reminders===false));
   mustFail((d,c,i)=>{i.rules.find(x=>x.id==='research-batch01-009').approved_for_reminders=true;},'auto-approved-dated-rule');
+  mustFail((d,c,i)=>{i.summary.approved_for_reminders=1;},'existing-rule-index-not-research-only');
+  mustFail((d,c,i)=>{i.rules.find(x=>x.id==='research-batch01-009').model_year_Egypt_fitment='APPROVED';},'auto-approved-dated-rule');
   mustFail(d=>{d.approval.approved_replacement_rules=1;},'approval-not-blocked');
   mustFail(d=>{d.approval.reminders_enabled=1;},'approval-not-blocked');
 });
