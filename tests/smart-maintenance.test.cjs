@@ -81,3 +81,20 @@ test('smart UI toggles show state and accessible item editor',()=>{
  assert.match(ui.cardEditButton({smartKey:'engineOil',type:'زيت المحرك'},true),/data-smart-edit="engineOil"/);
  assert.equal(ui.cardEditButton({type:'زيت المحرك'},true),'');
 });
+
+test('catalog suggestions include generation without overriding free-text make/model',async()=>{
+ const previousDocument=globalThis.document,previousFetch=globalThis.fetch;
+ const fake=(value='')=>({value,isConnected:true,attributes:{},listeners:{},setAttribute(k,v){this.attributes[k]=v},addEventListener(k,fn){this.listeners[k]=fn}});
+ const mk=fake('هيونداي'),md=fake('Elantra'),yr=fake('2021'),gen=fake('');
+ const fields={make:mk,model:md,year:yr,generation:gen},lists={};
+ const form={id:'catalogTest',querySelector(q){if(q.startsWith('[name='))return fields[q.slice(7,-2)]||null;return lists[q.slice(1)]||null},append(...els){for(const el of els)lists[el.id]=el}};
+ globalThis.document={createElement(tag){return {tag,id:'',children:[],appendChild(o){this.children.push(o)},replaceChildren(){this.children=[]},remove(){}}}};
+ globalThis.fetch=async()=>({ok:true,json:async()=>JSON.parse(fs.readFileSync(path.join(__dirname,'../assets/car-catalog.json'),'utf8'))});
+ try{
+   assert.equal(await smart.bindCatalog(form,'ar'),true);
+   assert.ok(lists['catalogTest-catalog-makes'].children.length>=88);
+   assert.ok(lists['catalogTest-catalog-models'].children.some(x=>x.value==='Elantra'));
+   assert.ok(lists['catalogTest-catalog-generations'].children.some(x=>x.value==='CN7'));
+   assert.equal(md.value,'Elantra');
+ }finally{globalThis.document=previousDocument;globalThis.fetch=previousFetch;}
+});

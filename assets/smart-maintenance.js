@@ -76,23 +76,34 @@
   function options(target,values){target.replaceChildren();for(const entry of values){const o=document.createElement('option');o.value=entry.value;o.label=entry.label||entry.value;target.appendChild(o);}}
   // Optional enhancement only. If loading fails, original free-text fields remain usable.
   async function bindCatalog(form,lang='ar'){
-    const make=form?.querySelector('[name="make"]'),model=form?.querySelector('[name="model"]'),year=form?.querySelector('[name="year"]');
+    const make=form?.querySelector('[name="make"]'),model=form?.querySelector('[name="model"]'),year=form?.querySelector('[name="year"]'),generation=form?.querySelector('[name="generation"]');
     if(!make||!model||!year)return false;
     let rows;try{rows=await catalog()}catch{return false;}
     if(!make.isConnected||!model.isConnected)return false;
-    const name=(form.id||'vehicle')+'-catalog-makes',modelName=(form.id||'vehicle')+'-catalog-models';
-    form.querySelector('#'+name)?.remove();form.querySelector('#'+modelName)?.remove();
-    const mk=document.createElement('datalist'),md=document.createElement('datalist');mk.id=name;md.id=modelName;
-    form.append(mk,md);make.setAttribute('list',name);model.setAttribute('list',modelName);
+    const base=(form.id||'vehicle')+'-catalog',makeName=base+'-makes',modelName=base+'-models',genName=base+'-generations';
+    for(const id of [makeName,modelName,genName])form.querySelector('#'+id)?.remove();
+    const mk=document.createElement('datalist'),md=document.createElement('datalist'),gd=document.createElement('datalist');
+    mk.id=makeName;md.id=modelName;gd.id=genName;
+    form.append(mk,md);if(generation)form.append(gd);
+    make.setAttribute('list',makeName);model.setAttribute('list',modelName);
+    if(generation)generation.setAttribute('list',genName);
     options(mk,rows.flatMap(r=>[{value:r[lang==='ar'?'ar':'en'],label:r.en},...(r.ar!==r.en?[{value:r[lang==='ar'?'en':'ar'],label:r.en}]:[])]));
     const refresh=()=>{
-      const match=findMake(rows,make.value);const y=Number(year.value);
+      const match=findMake(rows,make.value),y=Number(year.value);
       const models=match?match.models.filter(m=>!Number.isSafeInteger(y)||y<1950||((!m.f||y>=m.f)&&(!m.t||y<=m.t))):[];
-      // Label generation/year in browser suggestions without changing stored free-text car names.
-      const unique=new Map();for(const m of models){if(!unique.has(m.n))unique.set(m.n,{value:m.n,label:(m.g?m.g+' · ':'')+(m.f||'')+(m.t?'-'+m.t:'+')});}
-      options(md,[...unique.values()]);
+      const names=new Map();
+      for(const item of models)if(!names.has(item.n))names.set(item.n,{value:item.n,label:item.n});
+      options(md,[...names.values()]);
+      if(generation){
+        const found=new Map();
+        for(const item of models.filter(item=>norm(item.n)===norm(model.value)&&item.g)){
+          if(!found.has(item.g))found.set(item.g,{value:item.g,label:(item.f||'')+(item.t?'-'+item.t:'+')});
+        }
+        options(gd,[...found.values()]);
+      }
     };
-    make.addEventListener('change',refresh);make.addEventListener('input',refresh);year.addEventListener('change',refresh);refresh();
+    for(const input of [make,model,year])for(const event of ['input','change'])input.addEventListener(event,refresh);
+    refresh();
     return true;
   }
   const API=Object.freeze({RULES,ruleFor,initial,buildPlans,plusMonths,isKm,validDay,catalog,bindCatalog});
