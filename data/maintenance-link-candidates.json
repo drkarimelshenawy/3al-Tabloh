@@ -1,0 +1,93 @@
+{
+  "schema": "maintenance-link-candidates/1",
+  "purpose": "research-only; never schedule reminders",
+  "provenance": {
+    "sourceBranch": "data/maintenance-research-20261121",
+    "sourcePath": "data/maintenance-research/egypt-chery-official-document-linkage-v1.json",
+    "sourceBlobSha": "09e4a5db47f82b3f922821c2e48c2de4b018662f",
+    "checkedOn": "2026-11-21"
+  },
+  "records": [
+    {
+      "make": "Chery",
+      "model": "Tiggo 7 Pro",
+      "market": "EG",
+      "sourceUrl": "https://www.chery-eg.com/media/maintenance_schedules/Tiggo7-Pro-T1EFL-CKD_-_PM_Schedule.pdf",
+      "modelYear2025or2026Proven": false,
+      "exactFitmentProven": false,
+      "approvedForReminders": false
+    },
+    {
+      "make": "Chery",
+      "model": "Tiggo 9",
+      "market": "EG",
+      "sourceUrl": "https://www.chery-eg.com/media/maintenance_schedules/Tiggo_9_PHEV_PM.pdf",
+      "modelYear2025or2026Proven": false,
+      "exactFitmentProven": false,
+      "approvedForReminders": false
+    },
+    {
+      "make": "Chery",
+      "model": "Tiggo 4 Pro",
+      "market": "EG",
+      "sourceUrl": "https://www.chery-eg.com/media/maintenance_schedules/Tiggo_4_Pro_PM__v2.pdf",
+      "modelYear2025or2026Proven": false,
+      "exactFitmentProven": false,
+      "approvedForReminders": false
+    },
+    {
+      "make": "Chery",
+      "model": "Tiggo 7 Pro Max",
+      "market": "EG",
+      "sourceUrl": "https://www.chery-eg.com/media/maintenance_schedules/PM_Table_Tiggo_7.pdf",
+      "modelYear2025or2026Proven": false,
+      "exactFitmentProven": false,
+      "approvedForReminders": false
+    },
+    {
+      "make": "Chery",
+      "model": "Tiggo 8",
+      "market": "EG",
+      "sourceUrl": "https://www.chery-eg.com/media/maintenance_schedules/PM_Table_Updated_24.10.2023.pdf",
+      "modelYear2025or2026Proven": false,
+      "exactFitmentProven": false,
+      "approvedForReminders": false
+    },
+    {
+      "make": "Chery",
+      "model": "Tiggo 8 Pro Max",
+      "market": "EG",
+      "sourceUrl": "https://www.chery-eg.com/media/maintenance_schedules/Tiggo_8_PRO_MAX_PM.pdf",
+      "modelYear2025or2026Proven": false,
+      "exactFitmentProven": false,
+      "approvedForReminders": false
+    },
+    {
+      "make": "Chery",
+      "model": "Arrizo 6 GT",
+      "market": "EG",
+      "sourceUrl": "https://www.chery-eg.com/media/maintenance_schedules/PM_Table_Arrizo_GT-2_SB51ijf.pdf",
+      "modelYear2025or2026Proven": false,
+      "exactFitmentProven": false,
+      "approvedForReminders": false
+    },
+    {
+      "make": "Chery",
+      "model": "Arrizo 8",
+      "market": "EG",
+      "sourceUrl": "https://www.chery-eg.com/media/maintenance_schedules/Arrizo_8_PM.pdf",
+      "modelYear2025or2026Proven": false,
+      "exactFitmentProven": false,
+      "approvedForReminders": false
+    },
+    {
+      "make": "Chery",
+      "model": "Arrizo 5",
+      "market": "EG",
+      "sourceUrl": "https://www.chery-eg.com/media/maintenance_schedules/ARRIZO-5.pdf",
+      "modelYear2025or2026Proven": false,
+      "exactFitmentProven": false,
+      "approvedForReminders": false
+    }
+  ]
+}
