@@ -11,7 +11,7 @@ test('full market survey additions never reassign previously validated model yea
  const ids=new Set(),names=new Set();
  for(const r of j.records){
  assert.ok(!ids.has(r.id));ids.add(r.id);
- const k=(r.make+'|'+r.model).toLowerCase().replace(/[^a-z0-9|]+/g,'');
+ const k=(r.make+'|'+r.model).trim().toLowerCase(); // Preserve +: XPENG P7+ is distinct from P7.
  assert.ok(!names.has(k));names.add(k);
  assert.ok(r.model_year===null||[2025,2026].includes(r.model_year));
  assert.equal(r.approved_for_reminders,false);
