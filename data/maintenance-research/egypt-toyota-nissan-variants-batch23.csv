@@ -1,0 +1,10 @@
+id,make,model,trim,displacement_cc_approx,fuel_system,transmission,official_source_url,model_year,approved_for_reminders
+"eg-b23-powertrain-01","Toyota","ACE","Standard H/R","2800","turbo-diesel","manual","https://toyota.com.eg/en/finance/select/toyota-ace?model=20","","false"
+"eg-b23-powertrain-02","Toyota","ACE","Highline H/R","2800","turbo-diesel","manual","https://toyota.com.eg/en/finance/select/toyota-ace?model=20","","false"
+"eg-b23-powertrain-03","Toyota","ACE","Highline Auto H/R","2800","turbo-diesel","automatic","https://toyota.com.eg/en/finance/select/toyota-ace?model=20","","false"
+"eg-b23-powertrain-04","Toyota","Hiace","Standard R","2500","turbo-diesel","5-speed manual","https://toyota.com.eg/en/finance/select/toyota-hiace?is_new=true&model=11","","false"
+"eg-b23-powertrain-05","Toyota","Hiace","Full Option H/R","2500","turbo-diesel","5-speed manual","https://toyota.com.eg/en/finance/select/toyota-hiace?is_new=true&model=11","","false"
+"eg-b23-powertrain-06","Nissan","Sunny","Base MT","1498","petrol","manual","https://en.nissan.com.eg/vehicles/new/sunny/versions-and-specs.html","","false"
+"eg-b23-powertrain-07","Nissan","Sunny","Super Saloon","1498","petrol","4-speed automatic","https://en.nissan.com.eg/vehicles/new/sunny/versions-and-specs.html","","false"
+"eg-b23-powertrain-08","Nissan","Magnite","1.0T Visia CVT","1000","turbo-petrol","CVT","https://en.nissan.com.eg/vehicles/new/magnite.html","","false"
+"eg-b23-powertrain-09","Nissan","Magnite","1.0T Tekna+ CVT","1000","turbo-petrol","CVT","https://en.nissan.com.eg/vehicles/new/magnite.html","","false"

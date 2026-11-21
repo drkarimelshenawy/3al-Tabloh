@@ -133,3 +133,7 @@
 - [التقرير الفني من مواقع الوكلاء](EGYPT-POWERTRAIN-DIFFERENCES-BATCH18-20261121.md)، [JSON](../../data/maintenance-research/egypt-powertrain-differences-batch18.json)، [CSV](../../data/maintenance-research/egypt-powertrain-differences-batch18.csv).
 - أنظمة e-POWER موتور كهربائي بعجلات ومحرك بنزين كمولّد، وMG RX9 بنظام PHEV+DHT، وCyberster كهربائية بالكامل. لا تعميم للزيت والبوجيهات بين المحركات.
 - سنة MY2025/2026 غير مثبتة لهذه الفئات الـ13؛ بيانات النسخ ليست جداول صيانة. مجموع الرصد والأعوام لم يتغير، والتذكيرات صفر.
+
+## Batch 23 — Toyota 3 commercial vehicles + 9 transmission/engine grade records (2026-11-21)
+- [Research & conflict report](EGYPT-TOYOTA-NISSAN-BATCH23-20261121.md), [provenance/variant JSON](../../data/maintenance-research/egypt-toyota-nissan-variants-batch23.json), [grade CSV](../../data/maintenance-research/egypt-toyota-nissan-variants-batch23.csv).
+- Roster: **299 models, 55 makes**, 9 MY2025, 32 MY2026, 258 pending/out-of-scope null. Toyota **ACE / Hiace / Coaster** added from official Egypt new-car listing without guessing year. Nissan Sunny MT vs 4AT, Magnite CVT and Toyota diesel manual vs automatic separate. No new approved schedules or reminders.

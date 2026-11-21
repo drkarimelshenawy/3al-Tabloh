@@ -8,12 +8,12 @@
   ],
   "counting_unit": "distinct_make_model_name_NOT_exact_engine_generation_or_trim",
   "summary": {
-    "market_names_recorded": 296,
+    "market_names_recorded": 299,
     "old_market_records_unchanged": 68,
-    "new_model_names": 228,
+    "new_model_names": 231,
     "year_verified_2025": 9,
     "year_verified_2026": 32,
-    "year_still_pending": 255,
+    "year_still_pending": 258,
     "owner_manual_or_portal_links": 25,
     "maintenance_document_links_model_name_level": 31,
     "official_2025_2026_exact_vehicle_schedules_approved": 0,
@@ -33,12 +33,14 @@
     "batch13_new_model_names": 32,
     "batch13_specific_trim_MY_proven": 3,
     "explicit_out_of_scope_model_year_records": 1,
-    "unresolved_MY_2025_2026": 254,
+    "unresolved_MY_2025_2026": 257,
     "batch16_new_model_names": 8,
     "batch16_new_2025_proven": 2,
     "batch16_source_linked_Egypt_schedules": 2,
     "batch17_Peugeot_MY_evidence": 4,
-    "batch17_Haval_PDFs_added": 4
+    "batch17_Haval_PDFs_added": 4,
+    "batch23_Toyota_new_commercial_models": 3,
+    "batch23_powertrain_variants_checked_without_MY": 9
   },
   "source_groups": [
     {
@@ -654,6 +656,16 @@
       "models": [
         "MG3",
         "MG Whale"
+      ]
+    },
+    {
+      "make": "Toyota",
+      "url": "https://toyota.com.eg/ar/finance",
+      "source_kind": "Egypt_manufacturer_new_car_finance_and_brochure_list_model_year_pending",
+      "models": [
+        "ACE",
+        "Hiace",
+        "Coaster"
       ]
     }
   ],
@@ -7349,6 +7361,69 @@
       "approved_for_reminders": false,
       "notes": "Official MG current Egypt showroom does not list MG Whale; historical launch source, not proof of current showroom.",
       "source_checked_on": "2026-11-21"
+    },
+    {
+      "id": "eg-b23-toyota-ace",
+      "make": "Toyota",
+      "model": "ACE",
+      "market": "EG",
+      "model_year": null,
+      "model_year_status": "official_Egypt_new_vehicle_listing_but_MY2025_MY2026_not_established",
+      "year_evidence_url": null,
+      "official_market_listing_url": "https://toyota.com.eg/en/finance/select/toyota-ace?model=20",
+      "listing_source_kind": "official_Egypt_manufacturer_finance_or_brochure_new_model_range",
+      "vehicle_use_class": "commercial_14_seat_commuter_and_transport",
+      "owner_manual_status": "no_exact_Egypt_2025_2026_owner_manual_verified",
+      "owner_manual_url": null,
+      "owner_manual_exact_egypt_match": false,
+      "maintenance_schedule_status": "no_exact_Egypt_MY_engine_transmission_service_schedule_verified",
+      "maintenance_schedule_url": null,
+      "maintenance_exact_egypt_match": false,
+      "approved_for_reminders": false,
+      "research_checked_on": "2026-11-21",
+      "caveat": "Official Toyota Egypt new-car finance and brochure range. Model year MY2025 or MY2026 not printed on source. ACE automatic must not share manual transmission procedures."
+    },
+    {
+      "id": "eg-b23-toyota-hiace",
+      "make": "Toyota",
+      "model": "Hiace",
+      "market": "EG",
+      "model_year": null,
+      "model_year_status": "official_Egypt_new_vehicle_listing_but_MY2025_MY2026_not_established",
+      "year_evidence_url": null,
+      "official_market_listing_url": "https://toyota.com.eg/en/finance/select/toyota-hiace?is_new=true&model=11",
+      "listing_source_kind": "official_Egypt_manufacturer_finance_or_brochure_new_model_range",
+      "vehicle_use_class": "commercial_van_and_15_seat_commuter",
+      "owner_manual_status": "no_exact_Egypt_2025_2026_owner_manual_verified",
+      "owner_manual_url": null,
+      "owner_manual_exact_egypt_match": false,
+      "maintenance_schedule_status": "no_exact_Egypt_MY_engine_transmission_service_schedule_verified",
+      "maintenance_schedule_url": null,
+      "maintenance_exact_egypt_match": false,
+      "approved_for_reminders": false,
+      "research_checked_on": "2026-11-21",
+      "caveat": "Current official Egypt new-car finance page has 2.5L turbo-diesel 5MT variants. A separate VIP card confusingly says ACE VIP, so do not map it to Hiace."
+    },
+    {
+      "id": "eg-b23-toyota-coaster",
+      "make": "Toyota",
+      "model": "Coaster",
+      "market": "EG",
+      "model_year": null,
+      "model_year_status": "official_Egypt_new_vehicle_listing_but_MY2025_MY2026_not_established",
+      "year_evidence_url": null,
+      "official_market_listing_url": "https://toyota.com.eg/ar/finance",
+      "listing_source_kind": "official_Egypt_manufacturer_finance_or_brochure_new_model_range",
+      "vehicle_use_class": "commercial_bus",
+      "owner_manual_status": "no_exact_Egypt_2025_2026_owner_manual_verified",
+      "owner_manual_url": null,
+      "owner_manual_exact_egypt_match": false,
+      "maintenance_schedule_status": "no_exact_Egypt_MY_engine_transmission_service_schedule_verified",
+      "maintenance_schedule_url": null,
+      "maintenance_exact_egypt_match": false,
+      "approved_for_reminders": false,
+      "research_checked_on": "2026-11-21",
+      "caveat": "Toyota Egypt new-car finance and brochure range lists Coaster; exact 2025/2026 year, engine, gearbox and owner manual still unknown."
     }
   ],
   "policies": {
@@ -7383,7 +7458,10 @@
     "Haval Jolion Facelift 1.5T 7DCT NOT identical to Jolion Pro MY2025; CKD PDF says AT fluid, so no gearbox rule may be auto-applied.",
     "Ford discontinued NEW retail vehicle sales in Egypt effective 2025-02-26, by Ford corporate announcement; aftersales remains. Do not add Ford MY26 official new showroom models from import sites.",
     "Peugeot 408 MY2026 Egypt brochure exists, but a newer MY2027 Egyptian 408 FL brochure is now linked; no confirmed MY26 current stock.",
-    "Haval V7 2-speed HEV and 4-speed PHEV cannot share V7-B26 HEV PDF; H6 HEV 60k/36m DHT fluid differs from H7 HEV 80k/48m."
+    "Haval V7 2-speed HEV and 4-speed PHEV cannot share V7-B26 HEV PDF; H6 HEV 60k/36m DHT fluid differs from H7 HEV 80k/48m.",
+    "Toyota Egypt ACE, Hiace, Coaster are new-car listings without MY2025/MY2026; no automatic schedule assignment. Hiace selection has ACE VIP mislabel.",
+    "Kia Egypt Seltos turbo 1382cc technical-spec row mislabeled Smartstream G1.5 T-GDi versus 1.4 Kappa consumer trim description; engine-code revision pending.",
+    "Nissan Egypt Sunny MT forward gear count anomalous; Nissan e-POWER generic coming-soon page conflicts with X-Trail new-car offering. Neither is a maintenance schedule."
   ],
   "warning_on_dealer_warranty": "Changan warranty/maintenance booklet is not a full owner's manual."
 }
