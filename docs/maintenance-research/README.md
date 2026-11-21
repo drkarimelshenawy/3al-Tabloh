@@ -94,3 +94,6 @@
 ## دفعة 10 — Chery Egypt: تدقيق بصري للمحركات والجداول
 - [تقرير الست سيارات](EGYPT-CHERY-VISUAL-VARIANT-BATCH10-20261121.md)؛ [JSON](../../data/maintenance-research/egypt-chery-visual-matching-batch10.json)، [CSV لـ18 بندًا بحثيًا](../../data/maintenance-research/egypt-chery-visual-matching-batch10.csv).
 - تمييز **Tiggo 9 T28 PHEV** و**Tiggo 7 Pro CVT** عن **Tiggo 7 Pro Max Wet DCT**. رُوجعت بصريًا ست صفحات جداول صيانة رسمية؛ سنة MY2025/2026 وأدلة المالك الخاصة بالنسخ لم تثبت بعد، والتذكيرات تظل غير مفعلة.
+
+## فهرس قواعد الصيانة البحثية الموحد (21 نوفمبر 2026)
+- [تقرير 144 بندًا في 7 مصادر](EGYPT-UNIFIED-RULE-INDEX-20261121.md)، [JSON](../../data/maintenance-research/egypt-maintenance-rule-index-v1.json)، [CSV](../../data/maintenance-research/egypt-maintenance-rule-index-v1.csv). فهرس منفصل عن الواجهة، كل قاعدة `approved_for_reminders:false`، وتبقى الوثيقة الأصلية المرجع لأي تغيير.
