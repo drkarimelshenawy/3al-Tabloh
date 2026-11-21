@@ -48,7 +48,7 @@ fs.writeFileSync(path.join(target, 'assets', 'native-platform.css'),
   '#obInstall,[data-short="install"]{display:none!important}\n');
 const appScript = /<script\s+[^>]*src=["']assets\/app\.js(?:\?[^"']*)?["'][^>]*><\/script>/i;
 if (!appScript.test(html)) throw Error('Missing app.js script; cannot inject native marker');
-html = html.replace(appScript, '<script src="assets/native-platform.js"></script>html = html.replace(webManifest, '');');
+html = html.replace(appScript, match => '<script src="assets/native-platform.js"></script>' + match);
 if (!html.includes('</head>')) throw Error('Missing head closing tag');
 html = html.replace('</head>', '<link rel="stylesheet" href="assets/native-platform.css"></head>');
 
