@@ -31,11 +31,14 @@
       "Peugeot",
       "Jetour"
     ],
-    "official_Egypt_schedule_model_name_links_only": 10,
+    "official_Egypt_schedule_model_name_links_only": 18,
     "official_Egypt_owner_manual_model_name_links_only": 5,
     "Chery_models_with_both_official_links_but_not_fitment_approved": 5,
     "hyundai_AD_FL_2025_official_Egypt_generation_schedule_linked": 1,
-    "hyundai_AD_FL_2025_maintenance_research_rules": 9
+    "hyundai_AD_FL_2025_maintenance_research_rules": 9,
+    "Hyundai_new_PDF_links_b05": 8,
+    "Hyundai_new_research_rules_b05": 18,
+    "Chevrolet_Optra_official_2026_and_2027_year_conflict": 1
   },
   "policy": {
     "do_not_infer_year_from_brochure_publication_date": true,
@@ -381,12 +384,18 @@
       "owner_manual_status": "warranty_booklet_and_schedules_are_not_owner_manual",
       "owner_manual_url": null,
       "owner_manual_exact_egypt_match": false,
-      "maintenance_schedule_status": "official_egypt_service_schedules_catalog_exists_but_no_my_match",
-      "maintenance_schedule_url": null,
+      "maintenance_schedule_status": "official_Egypt_maintenance_pdf_at_model_or_generation_level_MY_and_fitment_pending",
+      "maintenance_schedule_url": "https://hyundai-egypt.net/wp-content/uploads/2026/09/Periodic-Venue-.pdf",
       "maintenance_exact_egypt_match": false,
       "approved_for_reminders": false,
       "source_file": "data/maintenance-research/egypt-market-model-roster-2025-2026-batch01.json",
-      "research_checked_on": "2026-11-21"
+      "research_checked_on": "2026-11-21",
+      "maintenance_link_review": {
+        "source_document_id": "hy-current-venue",
+        "check_status": "pages_1_to_3_reviewed",
+        "review_date": "2026-11-21",
+        "year_2025_or_2026_verified": false
+      }
     },
     {
       "id": "eg-my-pending-hyundai-i30-station-wagon",
@@ -400,12 +409,18 @@
       "owner_manual_status": "warranty_booklet_and_schedules_are_not_owner_manual",
       "owner_manual_url": null,
       "owner_manual_exact_egypt_match": false,
-      "maintenance_schedule_status": "official_egypt_service_schedules_catalog_exists_but_no_my_match",
-      "maintenance_schedule_url": null,
+      "maintenance_schedule_status": "official_Egypt_maintenance_pdf_at_model_or_generation_level_MY_and_fitment_pending",
+      "maintenance_schedule_url": "https://hyundai-egypt.net/wp-content/uploads/2026/04/I30-PDE.pdf",
       "maintenance_exact_egypt_match": false,
       "approved_for_reminders": false,
       "source_file": "data/maintenance-research/egypt-market-model-roster-2025-2026-batch01.json",
-      "research_checked_on": "2026-11-21"
+      "research_checked_on": "2026-11-21",
+      "maintenance_link_review": {
+        "source_document_id": "hy-current-i30-sw",
+        "check_status": "page_1_only_PDE_body_style_unknown",
+        "review_date": "2026-11-21",
+        "year_2025_or_2026_verified": false
+      }
     },
     {
       "id": "eg-my-pending-hyundai-ioniq-9",
@@ -419,12 +434,18 @@
       "owner_manual_status": "warranty_booklet_and_schedules_are_not_owner_manual",
       "owner_manual_url": null,
       "owner_manual_exact_egypt_match": false,
-      "maintenance_schedule_status": "official_egypt_service_schedules_catalog_exists_but_no_my_match",
-      "maintenance_schedule_url": null,
+      "maintenance_schedule_status": "official_Egypt_maintenance_pdf_at_model_or_generation_level_MY_and_fitment_pending",
+      "maintenance_schedule_url": "https://hyundai-egypt.net/wp-content/uploads/2026/02/IONIQ-9-Periodic-maintenance.pdf",
       "maintenance_exact_egypt_match": false,
       "approved_for_reminders": false,
       "source_file": "data/maintenance-research/egypt-market-model-roster-2025-2026-batch01.json",
-      "research_checked_on": "2026-11-21"
+      "research_checked_on": "2026-11-21",
+      "maintenance_link_review": {
+        "source_document_id": "hy-current-ioniq9",
+        "check_status": "official_index_but_pdf_unavailable_in_current_tool",
+        "review_date": "2026-11-21",
+        "year_2025_or_2026_verified": false
+      }
     },
     {
       "id": "eg-my-pending-hyundai-i30-fb",
@@ -476,12 +497,18 @@
       "owner_manual_status": "warranty_booklet_and_schedules_are_not_owner_manual",
       "owner_manual_url": null,
       "owner_manual_exact_egypt_match": false,
-      "maintenance_schedule_status": "official_egypt_service_schedules_catalog_exists_but_no_my_match",
-      "maintenance_schedule_url": null,
+      "maintenance_schedule_status": "official_Egypt_maintenance_pdf_at_model_or_generation_level_MY_and_fitment_pending",
+      "maintenance_schedule_url": "https://hyundai-egypt.net/wp-content/uploads/2025/02/IONIQ5-N-2.pdf",
       "maintenance_exact_egypt_match": false,
       "approved_for_reminders": false,
       "source_file": "data/maintenance-research/egypt-market-model-roster-2025-2026-batch01.json",
-      "research_checked_on": "2026-11-21"
+      "research_checked_on": "2026-11-21",
+      "maintenance_link_review": {
+        "source_document_id": "hy-current-ioniq5n",
+        "check_status": "pages_1_to_3_reviewed",
+        "review_date": "2026-11-21",
+        "year_2025_or_2026_verified": false
+      }
     },
     {
       "id": "eg-my-pending-hyundai-ioniq-6",
@@ -495,12 +522,18 @@
       "owner_manual_status": "warranty_booklet_and_schedules_are_not_owner_manual",
       "owner_manual_url": null,
       "owner_manual_exact_egypt_match": false,
-      "maintenance_schedule_status": "official_egypt_service_schedules_catalog_exists_but_no_my_match",
-      "maintenance_schedule_url": null,
+      "maintenance_schedule_status": "official_Egypt_maintenance_pdf_at_model_or_generation_level_MY_and_fitment_pending",
+      "maintenance_schedule_url": "https://hyundai-egypt.net/wp-content/uploads/2024/12/IONIQ6-1.pdf",
       "maintenance_exact_egypt_match": false,
       "approved_for_reminders": false,
       "source_file": "data/maintenance-research/egypt-market-model-roster-2025-2026-batch01.json",
-      "research_checked_on": "2026-11-21"
+      "research_checked_on": "2026-11-21",
+      "maintenance_link_review": {
+        "source_document_id": "hy-current-ioniq6",
+        "check_status": "pages_1_to_3_reviewed",
+        "review_date": "2026-11-21",
+        "year_2025_or_2026_verified": false
+      }
     },
     {
       "id": "eg-my-pending-hyundai-santa-fe",
@@ -514,12 +547,18 @@
       "owner_manual_status": "warranty_booklet_and_schedules_are_not_owner_manual",
       "owner_manual_url": null,
       "owner_manual_exact_egypt_match": false,
-      "maintenance_schedule_status": "official_egypt_service_schedules_catalog_exists_but_no_my_match",
-      "maintenance_schedule_url": null,
+      "maintenance_schedule_status": "official_Egypt_maintenance_pdf_at_model_or_generation_level_MY_and_fitment_pending",
+      "maintenance_schedule_url": "https://hyundai-egypt.net/wp-content/uploads/2024/08/Santa-FE.pdf",
       "maintenance_exact_egypt_match": false,
       "approved_for_reminders": false,
       "source_file": "data/maintenance-research/egypt-market-model-roster-2025-2026-batch01.json",
-      "research_checked_on": "2026-11-21"
+      "research_checked_on": "2026-11-21",
+      "maintenance_link_review": {
+        "source_document_id": "hy-current-santafe",
+        "check_status": "page_1_reviewed",
+        "review_date": "2026-11-21",
+        "year_2025_or_2026_verified": false
+      }
     },
     {
       "id": "eg-my-pending-hyundai-ioniq-5-fl",
@@ -533,12 +572,18 @@
       "owner_manual_status": "warranty_booklet_and_schedules_are_not_owner_manual",
       "owner_manual_url": null,
       "owner_manual_exact_egypt_match": false,
-      "maintenance_schedule_status": "official_egypt_service_schedules_catalog_exists_but_no_my_match",
-      "maintenance_schedule_url": null,
+      "maintenance_schedule_status": "official_Egypt_maintenance_pdf_at_model_or_generation_level_MY_and_fitment_pending",
+      "maintenance_schedule_url": "https://hyundai-egypt.net/wp-content/uploads/2024/03/IONIQ5-FL.pdf",
       "maintenance_exact_egypt_match": false,
       "approved_for_reminders": false,
       "source_file": "data/maintenance-research/egypt-market-model-roster-2025-2026-batch01.json",
-      "research_checked_on": "2026-11-21"
+      "research_checked_on": "2026-11-21",
+      "maintenance_link_review": {
+        "source_document_id": "hy-current-ioniq5fl",
+        "check_status": "page_1_reviewed",
+        "review_date": "2026-11-21",
+        "year_2025_or_2026_verified": false
+      }
     },
     {
       "id": "eg-my-pending-hyundai-elantra-ad",
@@ -617,12 +662,18 @@
       "owner_manual_status": "warranty_booklet_and_schedules_are_not_owner_manual",
       "owner_manual_url": null,
       "owner_manual_exact_egypt_match": false,
-      "maintenance_schedule_status": "official_egypt_service_schedules_catalog_exists_but_no_my_match",
-      "maintenance_schedule_url": null,
+      "maintenance_schedule_status": "official_Egypt_maintenance_pdf_at_model_or_generation_level_MY_and_fitment_pending",
+      "maintenance_schedule_url": "https://hyundai-egypt.net/services/assets/files/AccentRB-new.pdf",
       "maintenance_exact_egypt_match": false,
       "approved_for_reminders": false,
       "source_file": "data/maintenance-research/egypt-market-model-roster-2025-2026-batch01.json",
-      "research_checked_on": "2026-11-21"
+      "research_checked_on": "2026-11-21",
+      "maintenance_link_review": {
+        "source_document_id": "hy-legacy-accent-rb",
+        "check_status": "official_index_not_reinspected",
+        "review_date": "2026-11-21",
+        "year_2025_or_2026_verified": false
+      }
     },
     {
       "id": "eg-my-pending-nissan-sunny",
@@ -934,18 +985,19 @@
       "model": "Optra",
       "market": "EG",
       "model_year": null,
-      "model_year_status": "pending_MY2025_MY2026",
-      "year_evidence_url": "https://www.chevroletarabia.com/eg-en/cars/optra",
+      "model_year_status": "official_MY2026_brochure_and_specs_but_live_page_MY2027_current_sale_unverified",
+      "year_evidence_url": "https://www.chevroletarabia.com/content/dam/chevrolet/middle-east/egypt/english/index/download-brochure/2026/optra-brochure-2026.pdf",
       "official_market_listing_url": "https://www.chevroletarabia.com/eg-en/cars/optra",
-      "owner_manual_status": "official_owner_manual_selector_not_model_pdf",
+      "owner_manual_status": "official_Egypt_year_selector_only_no_specific_2026_Optra_PDF",
       "owner_manual_url": null,
       "owner_manual_exact_egypt_match": false,
-      "maintenance_schedule_status": "no_verified_detailed_egypt_2025_or_2026_schedule",
+      "maintenance_schedule_status": "no_matching_Egypt_2026_Optra_service_schedule_approved",
       "maintenance_schedule_url": null,
       "maintenance_exact_egypt_match": false,
       "approved_for_reminders": false,
       "source_file": "data/maintenance-research/egypt-market-model-roster-2025-2026-batch01.json",
-      "research_checked_on": "2026-11-21"
+      "research_checked_on": "2026-11-21",
+      "year_evidence_conflict_file": "data/maintenance-research/egypt-chevrolet-optra-official-2026-2027-conflict.json"
     },
     {
       "id": "eg-my-pending-b02-1",

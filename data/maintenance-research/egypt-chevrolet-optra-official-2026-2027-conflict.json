@@ -1,0 +1,47 @@
+{
+  "schema": "egypt-official-MY-conflict/1",
+  "reviewed_on": "2026-11-21",
+  "record_id": "eg-my-pending-chevrolet-optra",
+  "make": "Chevrolet",
+  "model": "Optra",
+  "market": "EG",
+  "documented_year_2026": true,
+  "current_new_sale_of_2026_confirmed": false,
+  "live_product_page_label_year": 2027,
+  "evidence": [
+    {
+      "type": "official_Egypt_2026_brochure_cover_visually_checked",
+      "url": "https://www.chevroletarabia.com/content/dam/chevrolet/middle-east/egypt/english/index/download-brochure/2026/optra-brochure-2026.pdf",
+      "model_year": 2026,
+      "not_an_owner_manual": true
+    },
+    {
+      "type": "official_Egypt_MY2026_specs_page",
+      "url": "https://www.chevroletarabia.com/eg-ar/cars/optra/specs",
+      "model_year": 2026,
+      "specs": {
+        "engine_cc": 1485,
+        "gearbox": "CVT",
+        "trims": [
+          "LS",
+          "LT"
+        ]
+      }
+    },
+    {
+      "type": "official_Egypt_live_product_page",
+      "url": "https://www.chevroletarabia.com/eg-en/cars/optra",
+      "model_year": 2027
+    },
+    {
+      "type": "owner_manual_selector_not_verified_exact_manual",
+      "url": "https://www.chevroletarabia.com/eg-en/owners-manual",
+      "model_year": null
+    }
+  ],
+  "classification": "MY2026_existed_but_current_Egypt_sales_vs_MY2027_page_pending_dealer_confirmation",
+  "manufacturer_owner_manual_2026": null,
+  "manufacturer_service_schedule_2026": null,
+  "approved_for_reminders": false,
+  "pdf_embedded": false
+}

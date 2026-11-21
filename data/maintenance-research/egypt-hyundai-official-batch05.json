@@ -1,0 +1,498 @@
+{
+  "schema": "egypt-official-Hyundai-PDF-match/1",
+  "reviewed_on": "2026-11-21",
+  "project": "3al-Tabloh Web/PWA",
+  "status": "research_only",
+  "summary": {
+    "official_PDF_links_to_existing_records": 8,
+    "visually_inspected_PDFs": 6,
+    "not_inspected_PDFs": 2,
+    "candidate_rules": 18,
+    "approved_rules": 0,
+    "marketed_model_years_confirmed_in_batch": 0
+  },
+  "links": [
+    {
+      "record_id": "eg-my-pending-hyundai-venue",
+      "make": "Hyundai",
+      "model": "Venue",
+      "doc_id": "hy-current-venue",
+      "pdf": "https://hyundai-egypt.net/wp-content/uploads/2026/09/Periodic-Venue-.pdf",
+      "check_status": "pages_1_to_3_reviewed",
+      "model_year_confirmed": false,
+      "owner_manual_matched": false,
+      "maintenance_exact_fitment": false,
+      "reminders_enabled": false
+    },
+    {
+      "record_id": "eg-my-pending-hyundai-i30-station-wagon",
+      "make": "Hyundai",
+      "model": "i30 Station Wagon",
+      "doc_id": "hy-current-i30-sw",
+      "pdf": "https://hyundai-egypt.net/wp-content/uploads/2026/04/I30-PDE.pdf",
+      "check_status": "page_1_only_PDE_body_style_unknown",
+      "model_year_confirmed": false,
+      "owner_manual_matched": false,
+      "maintenance_exact_fitment": false,
+      "reminders_enabled": false
+    },
+    {
+      "record_id": "eg-my-pending-hyundai-ioniq-9",
+      "make": "Hyundai",
+      "model": "IONIQ 9",
+      "doc_id": "hy-current-ioniq9",
+      "pdf": "https://hyundai-egypt.net/wp-content/uploads/2026/02/IONIQ-9-Periodic-maintenance.pdf",
+      "check_status": "official_index_but_pdf_unavailable_in_current_tool",
+      "model_year_confirmed": false,
+      "owner_manual_matched": false,
+      "maintenance_exact_fitment": false,
+      "reminders_enabled": false
+    },
+    {
+      "record_id": "eg-my-pending-hyundai-ioniq-5-n",
+      "make": "Hyundai",
+      "model": "IONIQ 5 N",
+      "doc_id": "hy-current-ioniq5n",
+      "pdf": "https://hyundai-egypt.net/wp-content/uploads/2025/02/IONIQ5-N-2.pdf",
+      "check_status": "pages_1_to_3_reviewed",
+      "model_year_confirmed": false,
+      "owner_manual_matched": false,
+      "maintenance_exact_fitment": false,
+      "reminders_enabled": false
+    },
+    {
+      "record_id": "eg-my-pending-hyundai-ioniq-6",
+      "make": "Hyundai",
+      "model": "IONIQ 6",
+      "doc_id": "hy-current-ioniq6",
+      "pdf": "https://hyundai-egypt.net/wp-content/uploads/2024/12/IONIQ6-1.pdf",
+      "check_status": "pages_1_to_3_reviewed",
+      "model_year_confirmed": false,
+      "owner_manual_matched": false,
+      "maintenance_exact_fitment": false,
+      "reminders_enabled": false
+    },
+    {
+      "record_id": "eg-my-pending-hyundai-santa-fe",
+      "make": "Hyundai",
+      "model": "Santa Fe",
+      "doc_id": "hy-current-santafe",
+      "pdf": "https://hyundai-egypt.net/wp-content/uploads/2024/08/Santa-FE.pdf",
+      "check_status": "page_1_reviewed",
+      "model_year_confirmed": false,
+      "owner_manual_matched": false,
+      "maintenance_exact_fitment": false,
+      "reminders_enabled": false
+    },
+    {
+      "record_id": "eg-my-pending-hyundai-ioniq-5-fl",
+      "make": "Hyundai",
+      "model": "IONIQ 5 FL",
+      "doc_id": "hy-current-ioniq5fl",
+      "pdf": "https://hyundai-egypt.net/wp-content/uploads/2024/03/IONIQ5-FL.pdf",
+      "check_status": "page_1_reviewed",
+      "model_year_confirmed": false,
+      "owner_manual_matched": false,
+      "maintenance_exact_fitment": false,
+      "reminders_enabled": false
+    },
+    {
+      "record_id": "eg-my-pending-hyundai-accent-rb",
+      "make": "Hyundai",
+      "model": "Accent RB",
+      "doc_id": "hy-legacy-accent-rb",
+      "pdf": "https://hyundai-egypt.net/services/assets/files/AccentRB-new.pdf",
+      "check_status": "official_index_not_reinspected",
+      "model_year_confirmed": false,
+      "owner_manual_matched": false,
+      "maintenance_exact_fitment": false,
+      "reminders_enabled": false
+    }
+  ],
+  "rules": [
+    {
+      "id": "hyundai-eg-b05-venue-air",
+      "vehicle_record_id": "eg-my-pending-hyundai-venue",
+      "document_id": "hy-current-venue",
+      "service_item": "engine_air_filter",
+      "operation": "replace",
+      "service_interval": {
+        "mode": "recurring",
+        "km": 20000,
+        "months": 24
+      },
+      "pdf_url": "https://hyundai-egypt.net/wp-content/uploads/2026/09/Periodic-Venue-.pdf",
+      "pdf_page_1_based": 1,
+      "conditions": "unspecified_or_vehicle_dependent",
+      "flags": [
+        "intermediate_visits_inspection_not_replacement"
+      ],
+      "reviewed_on": "2026-11-21",
+      "model_year_verified": false,
+      "exact_egypt_variant_matched": false,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "hyundai-eg-b05-venue-spark",
+      "vehicle_record_id": "eg-my-pending-hyundai-venue",
+      "document_id": "hy-current-venue",
+      "service_item": "spark_plugs",
+      "operation": "replace",
+      "service_interval": {
+        "mode": "recurring",
+        "km": 40000,
+        "months": 48
+      },
+      "pdf_url": "https://hyundai-egypt.net/wp-content/uploads/2026/09/Periodic-Venue-.pdf",
+      "pdf_page_1_based": 1,
+      "conditions": "unspecified_or_vehicle_dependent",
+      "flags": [],
+      "reviewed_on": "2026-11-21",
+      "model_year_verified": false,
+      "exact_egypt_variant_matched": false,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "hyundai-eg-b05-venue-atf",
+      "vehicle_record_id": "eg-my-pending-hyundai-venue",
+      "document_id": "hy-current-venue",
+      "service_item": "automatic_transmission_fluid",
+      "operation": "replace",
+      "service_interval": {
+        "mode": "distance_only",
+        "km": 90000,
+        "months": null
+      },
+      "pdf_url": "https://hyundai-egypt.net/wp-content/uploads/2026/09/Periodic-Venue-.pdf",
+      "pdf_page_1_based": 2,
+      "conditions": "unspecified_or_vehicle_dependent",
+      "flags": [
+        "gearbox_variant_unknown"
+      ],
+      "reviewed_on": "2026-11-21",
+      "model_year_verified": false,
+      "exact_egypt_variant_matched": false,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "hyundai-eg-b05-venue-brake",
+      "vehicle_record_id": "eg-my-pending-hyundai-venue",
+      "document_id": "hy-current-venue",
+      "service_item": "brake_fluid",
+      "operation": "replace",
+      "service_interval": {
+        "mode": "recurring",
+        "km": 30000,
+        "months": 24
+      },
+      "pdf_url": "https://hyundai-egypt.net/wp-content/uploads/2026/09/Periodic-Venue-.pdf",
+      "pdf_page_1_based": 2,
+      "conditions": "unspecified_or_vehicle_dependent",
+      "flags": [],
+      "reviewed_on": "2026-11-21",
+      "model_year_verified": false,
+      "exact_egypt_variant_matched": false,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "hyundai-eg-b05-venue-cabin",
+      "vehicle_record_id": "eg-my-pending-hyundai-venue",
+      "document_id": "hy-current-venue",
+      "service_item": "cabin_air_filter",
+      "operation": "replace",
+      "service_interval": {
+        "mode": "recurring",
+        "km": 20000,
+        "months": 12
+      },
+      "pdf_url": "https://hyundai-egypt.net/wp-content/uploads/2026/09/Periodic-Venue-.pdf",
+      "pdf_page_1_based": 3,
+      "conditions": "unspecified_or_vehicle_dependent",
+      "flags": [
+        "printed_20k_12m_conflicts_with_20k_24m_grid"
+      ],
+      "reviewed_on": "2026-11-21",
+      "model_year_verified": false,
+      "exact_egypt_variant_matched": false,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "hyundai-eg-b05-venue-belt-i",
+      "vehicle_record_id": "eg-my-pending-hyundai-venue",
+      "document_id": "hy-current-venue",
+      "service_item": "accessory_drive_belt",
+      "operation": "inspect",
+      "service_interval": {
+        "mode": "every_periodic_visit",
+        "km": null,
+        "months": null
+      },
+      "pdf_url": "https://hyundai-egypt.net/wp-content/uploads/2026/09/Periodic-Venue-.pdf",
+      "pdf_page_1_based": 1,
+      "conditions": "unspecified_or_vehicle_dependent",
+      "flags": [],
+      "reviewed_on": "2026-11-21",
+      "model_year_verified": false,
+      "exact_egypt_variant_matched": false,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "hyundai-eg-b05-venue-belt-r",
+      "vehicle_record_id": "eg-my-pending-hyundai-venue",
+      "document_id": "hy-current-venue",
+      "service_item": "accessory_drive_belt",
+      "operation": "replace",
+      "service_interval": {
+        "mode": "single_milestone",
+        "km": 80000,
+        "months": 72
+      },
+      "pdf_url": "https://hyundai-egypt.net/wp-content/uploads/2026/09/Periodic-Venue-.pdf",
+      "pdf_page_1_based": 1,
+      "conditions": "unspecified_or_vehicle_dependent",
+      "flags": [
+        "printed_80k_72m_conflicts_with_grid_80k_96m"
+      ],
+      "reviewed_on": "2026-11-21",
+      "model_year_verified": false,
+      "exact_egypt_variant_matched": false,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "hyundai-eg-b05-venue-battery-clean",
+      "vehicle_record_id": "eg-my-pending-hyundai-venue",
+      "document_id": "hy-current-venue",
+      "service_item": "battery_terminals",
+      "operation": "clean",
+      "service_interval": {
+        "mode": "annual_minimum",
+        "km": null,
+        "months": 12
+      },
+      "pdf_url": "https://hyundai-egypt.net/wp-content/uploads/2026/09/Periodic-Venue-.pdf",
+      "pdf_page_1_based": 3,
+      "conditions": "unspecified_or_vehicle_dependent",
+      "flags": [],
+      "reviewed_on": "2026-11-21",
+      "model_year_verified": false,
+      "exact_egypt_variant_matched": false,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "hyundai-eg-b05-ioniq6-brake",
+      "vehicle_record_id": "eg-my-pending-hyundai-ioniq-6",
+      "document_id": "hy-current-ioniq6",
+      "service_item": "brake_fluid",
+      "operation": "replace",
+      "service_interval": {
+        "mode": "recurring",
+        "km": 30000,
+        "months": 24
+      },
+      "pdf_url": "https://hyundai-egypt.net/wp-content/uploads/2024/12/IONIQ6-1.pdf",
+      "pdf_page_1_based": 1,
+      "conditions": "unspecified_or_vehicle_dependent",
+      "flags": [],
+      "reviewed_on": "2026-11-21",
+      "model_year_verified": false,
+      "exact_egypt_variant_matched": false,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "hyundai-eg-b05-ioniq6-cabin",
+      "vehicle_record_id": "eg-my-pending-hyundai-ioniq-6",
+      "document_id": "hy-current-ioniq6",
+      "service_item": "cabin_air_filter",
+      "operation": "replace",
+      "service_interval": {
+        "mode": "recurring",
+        "km": 15000,
+        "months": 12
+      },
+      "pdf_url": "https://hyundai-egypt.net/wp-content/uploads/2024/12/IONIQ6-1.pdf",
+      "pdf_page_1_based": 2,
+      "conditions": "unspecified_or_vehicle_dependent",
+      "flags": [],
+      "reviewed_on": "2026-11-21",
+      "model_year_verified": false,
+      "exact_egypt_variant_matched": false,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "hyundai-eg-b05-ioniq6-reduction",
+      "vehicle_record_id": "eg-my-pending-hyundai-ioniq-6",
+      "document_id": "hy-current-ioniq6",
+      "service_item": "reduction_gear_fluid",
+      "operation": "replace",
+      "service_interval": {
+        "mode": "single_milestone",
+        "km": 120000,
+        "months": 96
+      },
+      "pdf_url": "https://hyundai-egypt.net/wp-content/uploads/2024/12/IONIQ6-1.pdf",
+      "pdf_page_1_based": 1,
+      "conditions": "unspecified_or_vehicle_dependent",
+      "flags": [],
+      "reviewed_on": "2026-11-21",
+      "model_year_verified": false,
+      "exact_egypt_variant_matched": false,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "hyundai-eg-b05-ioniq6-12v",
+      "vehicle_record_id": "eg-my-pending-hyundai-ioniq-6",
+      "document_id": "hy-current-ioniq6",
+      "service_item": "12v_battery",
+      "operation": "inspect",
+      "service_interval": {
+        "mode": "recurring",
+        "km": 15000,
+        "months": 12
+      },
+      "pdf_url": "https://hyundai-egypt.net/wp-content/uploads/2024/12/IONIQ6-1.pdf",
+      "pdf_page_1_based": 2,
+      "conditions": "unspecified_or_vehicle_dependent",
+      "flags": [],
+      "reviewed_on": "2026-11-21",
+      "model_year_verified": false,
+      "exact_egypt_variant_matched": false,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "hyundai-eg-b05-ioniq5n-low-cool",
+      "vehicle_record_id": "eg-my-pending-hyundai-ioniq-5-n",
+      "document_id": "hy-current-ioniq5n",
+      "service_item": "low_conductivity_coolant",
+      "operation": "replace",
+      "service_interval": {
+        "mode": "recurring",
+        "km": 60000,
+        "months": 36
+      },
+      "pdf_url": "https://hyundai-egypt.net/wp-content/uploads/2025/02/IONIQ5-N-2.pdf",
+      "pdf_page_1_based": 1,
+      "conditions": "unspecified_or_vehicle_dependent",
+      "flags": [
+        "EV_coolant_specific"
+      ],
+      "reviewed_on": "2026-11-21",
+      "model_year_verified": false,
+      "exact_egypt_variant_matched": false,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "hyundai-eg-b05-ioniq5n-std-cool",
+      "vehicle_record_id": "eg-my-pending-hyundai-ioniq-5-n",
+      "document_id": "hy-current-ioniq5n",
+      "service_item": "standard_coolant",
+      "operation": "replace",
+      "service_interval": {
+        "mode": "first_then_recurring",
+        "km": 120000,
+        "months": 60,
+        "subsequent_km": 30000,
+        "subsequent_months": 24
+      },
+      "pdf_url": "https://hyundai-egypt.net/wp-content/uploads/2025/02/IONIQ5-N-2.pdf",
+      "pdf_page_1_based": 1,
+      "conditions": "unspecified_or_vehicle_dependent",
+      "flags": [
+        "EV_standard_coolant"
+      ],
+      "reviewed_on": "2026-11-21",
+      "model_year_verified": false,
+      "exact_egypt_variant_matched": false,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "hyundai-eg-b05-ioniq5n-brake",
+      "vehicle_record_id": "eg-my-pending-hyundai-ioniq-5-n",
+      "document_id": "hy-current-ioniq5n",
+      "service_item": "brake_fluid",
+      "operation": "replace",
+      "service_interval": {
+        "mode": "recurring",
+        "km": 30000,
+        "months": 24
+      },
+      "pdf_url": "https://hyundai-egypt.net/wp-content/uploads/2025/02/IONIQ5-N-2.pdf",
+      "pdf_page_1_based": 1,
+      "conditions": "unspecified_or_vehicle_dependent",
+      "flags": [],
+      "reviewed_on": "2026-11-21",
+      "model_year_verified": false,
+      "exact_egypt_variant_matched": false,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "hyundai-eg-b05-ioniq5n-cabin",
+      "vehicle_record_id": "eg-my-pending-hyundai-ioniq-5-n",
+      "document_id": "hy-current-ioniq5n",
+      "service_item": "cabin_air_filter",
+      "operation": "replace",
+      "service_interval": {
+        "mode": "recurring",
+        "km": 15000,
+        "months": 12
+      },
+      "pdf_url": "https://hyundai-egypt.net/wp-content/uploads/2025/02/IONIQ5-N-2.pdf",
+      "pdf_page_1_based": 2,
+      "conditions": "unspecified_or_vehicle_dependent",
+      "flags": [],
+      "reviewed_on": "2026-11-21",
+      "model_year_verified": false,
+      "exact_egypt_variant_matched": false,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "hyundai-eg-b05-ioniq5n-reduction",
+      "vehicle_record_id": "eg-my-pending-hyundai-ioniq-5-n",
+      "document_id": "hy-current-ioniq5n",
+      "service_item": "reduction_gear_fluid",
+      "operation": "replace",
+      "service_interval": {
+        "mode": "single_milestone",
+        "km": 120000,
+        "months": 96
+      },
+      "pdf_url": "https://hyundai-egypt.net/wp-content/uploads/2025/02/IONIQ5-N-2.pdf",
+      "pdf_page_1_based": 1,
+      "conditions": "unspecified_or_vehicle_dependent",
+      "flags": [],
+      "reviewed_on": "2026-11-21",
+      "model_year_verified": false,
+      "exact_egypt_variant_matched": false,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "hyundai-eg-b05-ioniq5n-tire",
+      "vehicle_record_id": "eg-my-pending-hyundai-ioniq-5-n",
+      "document_id": "hy-current-ioniq5n",
+      "service_item": "tire_rotation",
+      "operation": "rotate",
+      "service_interval": {
+        "mode": "distance_only",
+        "km": 15000,
+        "months": null
+      },
+      "pdf_url": "https://hyundai-egypt.net/wp-content/uploads/2025/02/IONIQ5-N-2.pdf",
+      "pdf_page_1_based": 3,
+      "conditions": "unspecified_or_vehicle_dependent",
+      "flags": [
+        "tire_replacement_at_45k_not_auto_recommended"
+      ],
+      "reviewed_on": "2026-11-21",
+      "model_year_verified": false,
+      "exact_egypt_variant_matched": false,
+      "approved_for_reminders": false
+    }
+  ],
+  "caveats": [
+    "All eight model years 2025/2026 unconfirmed; source file publish date is not model year",
+    "i30 Station Wagon has PDE PDF; wagon body confirmation pending",
+    "IONIQ9 PDF link listed in official research batch but opening failed this run",
+    "Venue cabin-filter and drive-belt month axes conflict with printed instructions: review required",
+    "IONIQ5N low-conductivity coolant is model-specific and not copied to IONIQ6",
+    "Official Hyundai PDFs linked only; no redistribution or automatic reminders"
+  ]
+}
