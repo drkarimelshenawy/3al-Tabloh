@@ -1,0 +1,134 @@
+{
+  "schema_version": "egypt-maintenance-evidence-batch/22",
+  "project": "3al-Tabloh Web/PWA",
+  "accessed_on": "2026-11-21",
+  "branch": "data/maintenance-research-20261121",
+  "starting_head": "4b5843735115fe9d9fd399b5655753b75741ee35",
+  "scope_years": [
+    2025,
+    2026
+  ],
+  "record_type": "followup_existing_models_not_new_roster_entries",
+  "source_page": "https://www.renault.com.eg/brochures/brochures.html",
+  "records": [
+    {
+      "id": "renault-duster-my2026-eg-batch22",
+      "make": "Renault",
+      "model": "Duster",
+      "model_year": 2026,
+      "market": "EG",
+      "verified_official_market_listing": true,
+      "official_market_listing_url": "https://www.renault.com.eg/brochures/brochures.html",
+      "official_market_listing_checked_on": "2026-11-21",
+      "official_manual_found": false,
+      "official_schedule_found": false,
+      "exact_variant_matched": false,
+      "approved_for_reminders": false,
+      "owner_manual": {
+        "status": "pending",
+        "direct_url": null,
+        "language": null,
+        "pages_verified": []
+      },
+      "maintenance_schedule": {
+        "status": "pending",
+        "direct_url": null,
+        "pages_verified": [],
+        "intervals": []
+      },
+      "generation": null,
+      "engine": null,
+      "transmission": null,
+      "missing": [
+        "official model-year-specific owner manual URL",
+        "Egyptian detailed maintenance schedule",
+        "exact generation/engine/transmission match"
+      ],
+      "notes": "Official Egypt brochure page explicitly labels model year 2026; sales brochure is not an owner manual; no service intervals extracted."
+    },
+    {
+      "id": "renault-kardian-my2026-eg-batch22",
+      "make": "Renault",
+      "model": "Kardian",
+      "model_year": 2026,
+      "market": "EG",
+      "verified_official_market_listing": true,
+      "official_market_listing_url": "https://www.renault.com.eg/brochures/brochures.html",
+      "official_market_listing_checked_on": "2026-11-21",
+      "official_manual_found": false,
+      "official_schedule_found": false,
+      "exact_variant_matched": false,
+      "approved_for_reminders": false,
+      "owner_manual": {
+        "status": "pending",
+        "direct_url": null,
+        "language": null,
+        "pages_verified": []
+      },
+      "maintenance_schedule": {
+        "status": "pending",
+        "direct_url": null,
+        "pages_verified": [],
+        "intervals": []
+      },
+      "generation": null,
+      "engine": null,
+      "transmission": null,
+      "missing": [
+        "official model-year-specific owner manual URL",
+        "Egyptian detailed maintenance schedule",
+        "exact generation/engine/transmission match"
+      ],
+      "notes": "Official Egypt brochure page explicitly labels model year 2026; sales brochure is not an owner manual; no service intervals extracted."
+    },
+    {
+      "id": "renault-austral-my2026-eg-batch22",
+      "make": "Renault",
+      "model": "Austral",
+      "model_year": 2026,
+      "market": "EG",
+      "verified_official_market_listing": true,
+      "official_market_listing_url": "https://www.renault.com.eg/brochures/brochures.html",
+      "official_market_listing_checked_on": "2026-11-21",
+      "official_manual_found": false,
+      "official_schedule_found": false,
+      "exact_variant_matched": false,
+      "approved_for_reminders": false,
+      "owner_manual": {
+        "status": "pending",
+        "direct_url": null,
+        "language": null,
+        "pages_verified": []
+      },
+      "maintenance_schedule": {
+        "status": "pending",
+        "direct_url": null,
+        "pages_verified": [],
+        "intervals": []
+      },
+      "generation": null,
+      "engine": null,
+      "transmission": null,
+      "missing": [
+        "official model-year-specific owner manual URL",
+        "Egyptian detailed maintenance schedule",
+        "exact generation/engine/transmission match"
+      ],
+      "notes": "Official Egypt brochure page explicitly labels model year 2026; sales brochure is not an owner manual; no service intervals extracted."
+    }
+  ],
+  "quality": {
+    "unique_ids": true,
+    "approved_for_reminders": 0,
+    "maintenance_intervals_extracted": 0,
+    "official_manuals_exact": 0,
+    "official_schedules_exact": 0
+  },
+  "global_roster_reference": {
+    "model_names": 296,
+    "my2025": 9,
+    "my2026": 32,
+    "year_pending": 255,
+    "not_recomputed": true
+  }
+}
