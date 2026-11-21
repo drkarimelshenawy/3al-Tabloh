@@ -21,6 +21,35 @@
     installed: true, available: false, prompt: async () => 'installed'
   });
   const backTarget = () => d.querySelector('.sheet-shade .sheet-close');
+  // Keep Android Back inside the app. Capacitor's canGoBack also counts
+  // navigations to external pages and can accidentally leave the app.
+  const homeRoute = '#/home';
+  const safeHash = value => typeof value === 'string' && /^#\/[a-zA-Z0-9/?=&._%-]+$/.test(value);
+  const routeStack = [safeHash(w.location?.hash) ? w.location.hash : homeRoute];
+  let suppressHash = null;
+  const recordRoute = () => {
+    const route = w.location?.hash;
+    if (!safeHash(route)) return;
+    if (route === suppressHash) { suppressHash = null; return; }
+    suppressHash = null;
+    if (route === routeStack[routeStack.length - 1]) return;
+    if (routeStack.length > 1 && route === routeStack[routeStack.length - 2]) routeStack.pop();
+    else routeStack.push(route);
+    if (routeStack.length > 50) routeStack.shift();
+  };
+  w.addEventListener?.('hashchange', recordRoute);
+  const parentRoute = route =>
+    route.startsWith('#/settings/') ? '#/settings' :
+    route.startsWith('#/cars/') ? '#/cars' : homeRoute;
+  const navigateBack = current => {
+    const index = routeStack.length - 1;
+    const target = routeStack[index] === current && index > 0
+      ? routeStack[index - 1] : parentRoute(current);
+    if (routeStack[index] === current && index > 0) routeStack.pop();
+    suppressHash = target;
+    w.location.hash = safeHash(target) ? target : homeRoute;
+  };
+
   function handleBack({ canGoBack = false } = {}) {
     // Preserve in-flight transactions; the shared app sets these while saving.
     if (d.querySelector('[data-busy="1"],[data-saving="1"]')) return 'busy';
@@ -34,9 +63,8 @@
       return 'minimize';
     }
     const route = w.location?.hash || '#/home';
-    if (route !== '#/home') {
-      if (canGoBack) w.history.back();
-      else w.location.hash = '#/home';
+    if (route !== homeRoute) {
+      navigateBack(route);
       return 'navigate';
     }
     void bridge?.minimizeApp?.();
