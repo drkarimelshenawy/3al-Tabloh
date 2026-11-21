@@ -18,7 +18,9 @@ test('CI review artifact records newly discovered Hyundai Egypt manual candidate
  assert.equal(x.make,'Hyundai');
  assert.equal(x.model_year,2025);
  assert.ok(x.discovered_manufacturer_hosted_owner_manual_url.endsWith('Hyundai-Elantra-AD-CBU-owners-manual-1.pdf'));
- assert.equal(x.manufacturer_pdf_content_inspected,false);
+ assert.equal(x.manufacturer_pdf_content_inspected,true);
+ assert.equal(x.historical_batch31_pdf_was_not_yet_inspected,true);
+ assert.equal(x.source_page_count_verified,555);
  assert.equal(x.manufacturer_pdf_candidate_filename_contains_CBU,true);
  assert.equal(x.egypt_product_page_local_assembly_claim,true);
  assert.equal(x.exact_egypt_CKD_MY2025_engine_transmission_match_proven,false);
