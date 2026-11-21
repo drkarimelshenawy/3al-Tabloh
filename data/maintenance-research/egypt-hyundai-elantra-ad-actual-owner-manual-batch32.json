@@ -35,7 +35,7 @@
       "Sudan",
       "Egypt"
     ],
-    "owner_manual_not_explicitly_2025_CKD": false,
+    "owner_manual_not_explicitly_2025_CKD": true,
     "model_year_exact_applicability_verified": false
   },
   "severe_use_conditions_source": {
