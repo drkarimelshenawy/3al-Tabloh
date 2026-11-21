@@ -1,0 +1,3 @@
+id,make,model,model_year_listed_for_model,grade,gearbox_type,gear_count_confirmed,engine_code_from_older_brochure_candidate,grade_MY2025_explicitly_confirmed,official_schedule_section,exact_MY2025_maintenance_fitment,approved_for_reminders,grade_source_url,maintenance_source_url
+eg-b28-byd-f3-gl-i-mt,BYD,F3,2025,GL-i M/T,manual,5,BYD473QE,false,F3-L3 manual,false,false,https://bydegypt.com/en/cars/,https://bydegypt.com/en/maintenance/
+eg-b28-byd-f3-glx-i-cvt,BYD,F3,2025,GLX-i A/T,CVT,,BYD473QE,false,F3-L3 automatic,false,false,https://bydegypt.com/en/cars/,https://bydegypt.com/en/maintenance/
