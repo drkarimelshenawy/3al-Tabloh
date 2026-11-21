@@ -58,6 +58,17 @@ if (!/<head\b/i.test(html) || !/id=["']app["']/.test(html)) {
 }
 fs.writeFileSync(page, html, 'utf8');
 
+// The encrypted transfer lives in its own HTML page. Inject native bridge
+// there too, without modifying hosted transfer/index.html.
+const transferPage=path.join(target,'transfer','index.html');
+if(!fs.existsSync(transferPage))throw Error('Missing secure-transfer page');
+let transferHtml=fs.readFileSync(transferPage,'utf8');
+const transferScript=/<script\s+src=["']transfer\.js(?:\?[^"']*)?["']\s*><\/script>/i;
+if(!transferScript.test(transferHtml))throw Error('Missing transfer.js in secure-transfer page');
+transferHtml=transferHtml.replace(transferScript,
+  match=>'<script src="../assets/native-platform.js"></script>'+match);
+fs.writeFileSync(transferPage,transferHtml,'utf8');
+
 // Neither artifact is required in the APK; the PWA remains unchanged.
 fs.rmSync(path.join(target, 'sw.js'), { force: true });
 fs.rmSync(path.join(target, 'manifest.webmanifest'), { force: true });
