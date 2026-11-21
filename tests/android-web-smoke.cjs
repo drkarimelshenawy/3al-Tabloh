@@ -37,6 +37,26 @@ const server=http.createServer((req,res)=>{
     if(['localhost','127.0.0.1'].includes(u.hostname))return route.continue();
     return route.abort();
   });
+  // Native-plugin mocks exercise the exact Android export contract without
+  // claiming this Chromium run is a physical Android WebView/SAF test.
+  await context.addInitScript(()=>{
+    window.__nativeWrites=[];
+    window.__nativeShares=[];
+    window.Capacitor={Plugins:{
+      App:{addListener:async()=>({remove:async()=>{}}),minimizeApp:async()=>{}},
+      Filesystem:{
+        readdir:async()=>({files:[]}),
+        writeFile:async opts=>{window.__nativeWrites.push(opts);
+          return {uri:'file:///mock-cache/'+opts.path}},
+        stat:async()=>({size:1000}),
+        deleteFile:async()=>{}
+      },
+      Share:{
+        canShare:async()=>({value:true}),
+        share:async opts=>{window.__nativeShares.push(opts);return {}}
+      }
+    }};
+  });
   const page=await context.newPage();
   page.on('pageerror',e=>errors.push(String(e)));
   const started=Date.now();
@@ -71,6 +91,24 @@ const server=http.createServer((req,res)=>{
   await page.locator('#vehicleHero').waitFor({timeout:12000});
   assert.equal(await count(),1,'vehicle must persist after native asset reload');
   result.persistedAfterReload=true;
+
+  // Regression: exporting from Android must invoke FileProvider/Share, never
+  // assume browser blob:// download saved a user's records.
+  await page.evaluate(()=>{location.hash='#/settings/backup'});
+  await page.locator('#export').waitFor({timeout:12000});
+  await page.locator('#export').click();
+  await page.waitForFunction(()=>window.__nativeShares?.length>=1,null,{timeout:12000});
+  let backed=await page.evaluate(()=>window.__nativeWrites[0].data);
+  assert.equal(JSON.parse(backed).format,'3al-tabloh-backup');
+  assert.equal(JSON.parse(backed).stores.vehicles.length,1);
+  result.nativeBackupShare=true;
+
+  page.once('dialog',dialog=>dialog.accept('safe-passphrase-test-123'));
+  await page.locator('#exportEncrypted').click();
+  await page.waitForFunction(()=>window.__nativeShares?.length>=2,null,{timeout:20000});
+  backed=await page.evaluate(()=>window.__nativeWrites[1].data);
+  assert.equal(JSON.parse(backed).format,'3al-tabloh-encrypted');
+  result.nativeEncryptedBackupShare=true;
 
   for(const hash of ['#/cars','#/maintenance','#/settings','#/reports','#/home']){
     await page.evaluate(h=>{location.hash=h},hash);
