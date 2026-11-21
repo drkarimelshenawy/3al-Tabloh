@@ -37,13 +37,41 @@
     return candidate && typeof candidate==='object' && !Array.isArray(candidate) ? candidate : {};
   }
   function ruleFor(key){return RULES.find(r=>r.key===key)||null;}
+
+  // Versioned verified schedule profiles. Match only cars with explicitly selected market,
+  // model generation and supported model years. Other vehicles stay transparently estimated.
+  const VERIFIED_PROFILES=Object.freeze([
+    {id:'hyundai-eg-elantra-cn7-2021-2024',make:['hyundai','هيونداي'],models:['elantra','النترا','إلنترا'],generation:'CN7',yearFrom:2021,yearTo:2024,market:'EG',
+     provider:'Hyundai Egypt',source:'https://hyundai-egypt.net/wp-content/uploads/2021/09/Elantra-CN7-1.pdf',
+     items:{engineOil:{km:10000,months:12},oilFilter:{km:10000,months:12},airFilter:{km:20000,months:24},brakeInspection:{km:10000,months:12},tires:{km:10000,months:12}}},
+    {id:'hyundai-eg-sonata-g25-2024',make:['hyundai','هيونداي'],models:['sonata','سوناتا'],generation:'',engine:['G2.5 GDi','Smartstream G2.5 GDi'],yearFrom:2024,yearTo:2024,market:'EG',
+     provider:'Hyundai Owners Manual',source:'https://ownersmanual.hyundai.com/full_webhelp/DN8/2024/en_GN/topic_ybb_1yh_lwb.html',
+     items:{engineOil:{km:10000,months:12},oilFilter:{km:10000,months:12}}}
+  ]);
+  function profileFor(vehicle,config={}){
+    const mode=config?.conditions==='severe'?'severe':'normal';
+    const make=norm(vehicle?.make),model=norm(vehicle?.model),gen=norm(vehicle?.generation),year=Number(vehicle?.year),market=String(vehicle?.market||'');
+    if(['bmw','بيامدبليو','بيإمدبليو'].includes(make))return {kind:'condition-based',provider:'BMW Egypt',source:'https://www.bmw-egypt.com/en/topics/offers-and-services/service-workshop/bmw-service-new0.html',items:{},reason:'CBS'};
+    const match=VERIFIED_PROFILES.find(p=>p.make.some(x=>norm(x)===make)&&p.models.some(x=>norm(x)===model)&&norm(p.generation)===gen&&(!p.engine||p.engine.some(x=>norm(x)===norm(vehicle.engineCode)))&&Number.isSafeInteger(year)&&year>=p.yearFrom&&year<=p.yearTo&&p.market===market);
+    if(match){if(mode==='severe')return {kind:'severe-unverified',provider:match.provider,source:match.source,items:{},reason:'severe-use-intervals-not-verified'};
+      return {kind:'verified-partial',id:match.id,provider:match.provider,source:match.source,items:match.items};}
+    return {kind:'estimated',items:{},reason:market?'no-verified-match':'market-not-selected'};
+  }
+  function recommendedRule(vehicle,config,key){
+    const base=ruleFor(key);if(!base)return null;
+    const p=profileFor(vehicle,config),match=p.items[key],o=safeOverrides(config,key),edited=['intervalKm','intervalMonths','nextKm','nextDay'].some(k=>o[k]!==undefined);
+    return {...base,km:match?.km??base.km,months:match?.months??base.months,sourceKind:edited?'manual':match?'manufacturer':'estimated',source:p.source||'',profileId:match?p.id||'':''};
+  }
+
   function buildPlans(vehicle,config,history=[],today=isoDay(new Date())){
     if(!config||config.enabled!==true||!Array.isArray(history))return [];
     const baseKm=isKm(Number(config.baseKm))?Number(config.baseKm):Number(vehicle.currentOdometer||0);
     const baseDay=validDay(config.baseDay)?config.baseDay:today;
-    return RULES.flatMap(rule=>{
+    return RULES.flatMap(original=>{
+      const rule=recommendedRule(vehicle,config,original.key);
       const o=safeOverrides(config,rule.key);
       if(o.disabled===true)return [];
+      if(profileFor(vehicle,config).kind==='condition-based' && !['intervalKm','intervalMonths','nextKm','nextDay'].some(k=>o[k]!==undefined))return [];
       const intervalKm=intervalKmValid(Number(o.intervalKm))?Number(o.intervalKm):rule.km;
       const intervalMonths=period(Number(o.intervalMonths))?Number(o.intervalMonths):rule.months;
       // An existing manual schedule is authoritative; never duplicate it.
@@ -58,7 +86,7 @@
       const nextDay=o.nextDay!==undefined && validDay(o.nextDay)?o.nextDay:plusMonths(startDay,intervalMonths);
       if(nextKm===null && !nextDay)return [];
       return [{id:'smart:'+rule.key,smartKey:rule.key,vehicleId:vehicle.id,type:rule.ar,maintenanceKind:'periodic',status:'smart',dueMode:'both',nextDueOdometer:nextKm,nextDueDate:nextDay,nextKm:intervalKm,nextMonths:intervalMonths,
-        notes:'Estimated schedule. Check the vehicle manual and edit dates to reflect previous services.',estimated:true}];
+        notes:rule.sourceKind==='manufacturer'?'Manufacturer reference for this item; check exact engine and booklet.':'Estimated schedule. Check the vehicle manual and edit dates to reflect previous services.',estimated:rule.sourceKind!=='manufacturer',sourceKind:rule.sourceKind,sourceUrl:rule.source,profileId:rule.profileId}];
     });
   }
   let catalogCache=null, catalogPromise=null;
@@ -149,12 +177,12 @@
         close();
       };
       const show=(mode='make')=>{step=mode;search.value='';render();search.focus()};
-      const button=(name,detail,onClick)=>{
+      const button=(name,detail,onClick,brandName=null)=>{
         const item=document.createElement('button');item.type='button';item.className='car-catalog-result';
         const label=document.createElement('strong');label.textContent=name;
         const sub=document.createElement('small');sub.textContent=detail||'';
         const arrow=document.createElement('span');arrow.className='car-catalog-arrow';arrow.textContent='‹';
-        item.append(label,sub,arrow);item.onclick=onClick;result.appendChild(item);
+        item.append(label,sub,arrow);if(brandName&&globalThis.TablohBrand)item.prepend(TablohBrand.makeElement(brandName));item.onclick=onClick;result.appendChild(item);
       };
       const render=()=>{
         result.replaceChildren();
@@ -164,7 +192,7 @@
         const matches=x=>!query||norm(x).includes(query);
         if(step==='make'){
           for(const row of rows.filter(x=>matches(x.ar)||matches(x.en)||matches(x.id))){
-            button(ar?(row.ar||row.en):row.en,`${row.en} • ${row.models.length} ${t('موديل','models')}`,()=>{selectedMake=row;show('model')});
+            button(ar?(row.ar||row.en):row.en,`${row.en} • ${row.models.length} ${t('موديل','models')}`,()=>{selectedMake=row;show('model')},row.en);
           }
         }else if(step==='model'){
           const names=new Map();
@@ -196,7 +224,7 @@
     catalogButton.addEventListener('click',openPicker);
     return true;
   }
-  const API=Object.freeze({RULES,ruleFor,initial,buildPlans,plusMonths,isKm,validDay,catalog,bindCatalog});
+  const API=Object.freeze({RULES,ruleFor,profileFor,recommendedRule,initial,buildPlans,plusMonths,isKm,validDay,catalog,bindCatalog});
   root.TablohSmart=API;
   if(typeof module!=='undefined'&&module.exports)module.exports=API;
 })(typeof globalThis!=='undefined'?globalThis:this);

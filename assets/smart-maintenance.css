@@ -70,3 +70,10 @@ html[dir="ltr"] .car-catalog-overlay{direction:ltr}
 .car-catalog-sheet footer small{font-size:11px;color:#73869a;display:block;margin-top:7px;line-height:1.45}
 @media(min-width:700px){.car-catalog-overlay{align-items:center}.car-catalog-sheet{border-radius:24px;height:min(78vh,780px)}}
 @media(prefers-reduced-motion:reduce){.car-catalog-launch,.car-catalog-result{transition:none}}
+
+.smart-profile-summary{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between;padding:8px 10px;border-radius:10px;background:rgba(35,92,140,.09);line-height:1.5;font-size:12px}
+.smart-profile-summary a{font-weight:700;white-space:nowrap;display:inline-block;text-decoration:underline}
+.smart-conditions{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 0;font-weight:600;font-size:12px}
+.smart-conditions select{max-width:62%;border:1px solid rgba(80,120,155,.35);border-radius:9px;padding:8px;color:inherit;background:var(--card-bg,#fff);font:inherit}
+.smart-provenance{opacity:.75;font-size:10px;font-style:normal}.smart-provenance.is-verified{color:#087c64;opacity:1;font-weight:700}
+.smart-source-label{color:var(--muted,#63788e);font-size:12px;margin:4px 0}
