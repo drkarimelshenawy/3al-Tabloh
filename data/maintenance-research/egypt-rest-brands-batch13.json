@@ -1,0 +1,412 @@
+{
+  "schema": "egypt-rest-brands-batch13/1",
+  "project": "3al-Tabloh Web/PWA",
+  "checked_on": "2026-11-21",
+  "summary": {
+    "new_egypt_brands": 8,
+    "new_model_names": 32,
+    "verified_specific_2025_model_trims": 2,
+    "verified_specific_2026_model_trims": 1,
+    "pending_year": 29,
+    "exact_owner_manual_service_schedule_matches": 0,
+    "activated_maintenance_reminders": 0
+  },
+  "sources": [
+    {
+      "make": "SOUEAST",
+      "url": "https://www.soueast-egypt.com/",
+      "models": [
+        "S09",
+        "S07",
+        "S06",
+        "S05",
+        "S08 DM"
+      ],
+      "caveat": "S06 DM is PHEV variant of S06, not separate counted model"
+    },
+    {
+      "make": "Genesis",
+      "url": "https://www.genesis.com/eg/en/main.html",
+      "models": [
+        "GV60",
+        "Electrified GV70",
+        "Electrified G80",
+        "G70 Shooting Brake",
+        "G70",
+        "G80",
+        "G90",
+        "GV70",
+        "GV80",
+        "GV80 Coupe"
+      ],
+      "caveat": "Genesis website distinguishes AVAILABLE NOW vs PRE-ORDER; brochures do not imply owner manual"
+    },
+    {
+      "make": "Kaiyi",
+      "url": "https://kaiyimotorsegypt.com/",
+      "models": [
+        "X3 Pro",
+        "X7",
+        "E5",
+        "E-Qute 04"
+      ],
+      "caveat": "X7 I-DM PHEV is a powertrain variant of X7"
+    },
+    {
+      "make": "IM Motors",
+      "url": "https://www.immotorsegypt.com/",
+      "models": [
+        "IM5",
+        "IM6",
+        "IM LS7",
+        "IM LS9"
+      ],
+      "caveat": "2025/2026 model years and stock not proven by landing page"
+    },
+    {
+      "make": "Li Auto",
+      "url": "https://liauto-eg.com/",
+      "models": [
+        "L6",
+        "L7",
+        "L9"
+      ],
+      "caveat": "June 2026 Egypt launch is not MY2026; REEV range extender has fuel engine service needs"
+    },
+    {
+      "make": "DS",
+      "url": "https://www.dsautomobiles-eg.com/",
+      "models": [
+        "DS 4",
+        "DS 7"
+      ],
+      "caveat": "Egypt brand range page year pending"
+    },
+    {
+      "make": "DFSK",
+      "url": "https://www.dfskegypt.com/",
+      "models": [
+        "600"
+      ],
+      "caveat": "Site E5 and E5 Plus explicitly say 2027, therefore excluded from MY2025/2026 scope"
+    },
+    {
+      "make": "Porsche",
+      "url": "https://www.porsche.com/middle-east/_egypt_/models/",
+      "models": [
+        "718",
+        "Macan",
+        "911"
+      ],
+      "caveat": "Only 718 MY2025, Macan petrol MY2026, 911 GT3 RS MY2025; mainstream 911 MY2027 excluded"
+    }
+  ],
+  "new_rows": [
+    {
+      "record_id": "eg-b13-soueast-s09",
+      "make": "SOUEAST",
+      "model": "S09",
+      "model_year": null,
+      "source_url": "https://www.soueast-egypt.com/",
+      "approved_for_reminders": false
+    },
+    {
+      "record_id": "eg-b13-soueast-s07",
+      "make": "SOUEAST",
+      "model": "S07",
+      "model_year": null,
+      "source_url": "https://www.soueast-egypt.com/",
+      "approved_for_reminders": false
+    },
+    {
+      "record_id": "eg-b13-soueast-s06",
+      "make": "SOUEAST",
+      "model": "S06",
+      "model_year": null,
+      "source_url": "https://www.soueast-egypt.com/",
+      "approved_for_reminders": false
+    },
+    {
+      "record_id": "eg-b13-soueast-s05",
+      "make": "SOUEAST",
+      "model": "S05",
+      "model_year": null,
+      "source_url": "https://www.soueast-egypt.com/",
+      "approved_for_reminders": false
+    },
+    {
+      "record_id": "eg-b13-soueast-s08-dm",
+      "make": "SOUEAST",
+      "model": "S08 DM",
+      "model_year": null,
+      "source_url": "https://www.soueast-egypt.com/",
+      "approved_for_reminders": false
+    },
+    {
+      "record_id": "eg-b13-genesis-gv60",
+      "make": "Genesis",
+      "model": "GV60",
+      "model_year": null,
+      "source_url": "https://www.genesis.com/eg/en/main.html",
+      "approved_for_reminders": false
+    },
+    {
+      "record_id": "eg-b13-genesis-electrified-gv70",
+      "make": "Genesis",
+      "model": "Electrified GV70",
+      "model_year": null,
+      "source_url": "https://www.genesis.com/eg/en/main.html",
+      "approved_for_reminders": false
+    },
+    {
+      "record_id": "eg-b13-genesis-electrified-g80",
+      "make": "Genesis",
+      "model": "Electrified G80",
+      "model_year": null,
+      "source_url": "https://www.genesis.com/eg/en/main.html",
+      "approved_for_reminders": false
+    },
+    {
+      "record_id": "eg-b13-genesis-g70-shooting-brake",
+      "make": "Genesis",
+      "model": "G70 Shooting Brake",
+      "model_year": null,
+      "source_url": "https://www.genesis.com/eg/en/main.html",
+      "approved_for_reminders": false
+    },
+    {
+      "record_id": "eg-b13-genesis-g70",
+      "make": "Genesis",
+      "model": "G70",
+      "model_year": null,
+      "source_url": "https://www.genesis.com/eg/en/main.html",
+      "approved_for_reminders": false
+    },
+    {
+      "record_id": "eg-b13-genesis-g80",
+      "make": "Genesis",
+      "model": "G80",
+      "model_year": null,
+      "source_url": "https://www.genesis.com/eg/en/main.html",
+      "approved_for_reminders": false
+    },
+    {
+      "record_id": "eg-b13-genesis-g90",
+      "make": "Genesis",
+      "model": "G90",
+      "model_year": null,
+      "source_url": "https://www.genesis.com/eg/en/main.html",
+      "approved_for_reminders": false
+    },
+    {
+      "record_id": "eg-b13-genesis-gv70",
+      "make": "Genesis",
+      "model": "GV70",
+      "model_year": null,
+      "source_url": "https://www.genesis.com/eg/en/main.html",
+      "approved_for_reminders": false
+    },
+    {
+      "record_id": "eg-b13-genesis-gv80",
+      "make": "Genesis",
+      "model": "GV80",
+      "model_year": null,
+      "source_url": "https://www.genesis.com/eg/en/main.html",
+      "approved_for_reminders": false
+    },
+    {
+      "record_id": "eg-b13-genesis-gv80-coupe",
+      "make": "Genesis",
+      "model": "GV80 Coupe",
+      "model_year": null,
+      "source_url": "https://www.genesis.com/eg/en/main.html",
+      "approved_for_reminders": false
+    },
+    {
+      "record_id": "eg-b13-kaiyi-x3-pro",
+      "make": "Kaiyi",
+      "model": "X3 Pro",
+      "model_year": null,
+      "source_url": "https://kaiyimotorsegypt.com/",
+      "approved_for_reminders": false
+    },
+    {
+      "record_id": "eg-b13-kaiyi-x7",
+      "make": "Kaiyi",
+      "model": "X7",
+      "model_year": null,
+      "source_url": "https://kaiyimotorsegypt.com/",
+      "approved_for_reminders": false
+    },
+    {
+      "record_id": "eg-b13-kaiyi-e5",
+      "make": "Kaiyi",
+      "model": "E5",
+      "model_year": null,
+      "source_url": "https://kaiyimotorsegypt.com/",
+      "approved_for_reminders": false
+    },
+    {
+      "record_id": "eg-b13-kaiyi-e-qute-04",
+      "make": "Kaiyi",
+      "model": "E-Qute 04",
+      "model_year": null,
+      "source_url": "https://kaiyimotorsegypt.com/",
+      "approved_for_reminders": false
+    },
+    {
+      "record_id": "eg-b13-im-motors-im5",
+      "make": "IM Motors",
+      "model": "IM5",
+      "model_year": null,
+      "source_url": "https://www.immotorsegypt.com/",
+      "approved_for_reminders": false
+    },
+    {
+      "record_id": "eg-b13-im-motors-im6",
+      "make": "IM Motors",
+      "model": "IM6",
+      "model_year": null,
+      "source_url": "https://www.immotorsegypt.com/",
+      "approved_for_reminders": false
+    },
+    {
+      "record_id": "eg-b13-im-motors-im-ls7",
+      "make": "IM Motors",
+      "model": "IM LS7",
+      "model_year": null,
+      "source_url": "https://www.immotorsegypt.com/",
+      "approved_for_reminders": false
+    },
+    {
+      "record_id": "eg-b13-im-motors-im-ls9",
+      "make": "IM Motors",
+      "model": "IM LS9",
+      "model_year": null,
+      "source_url": "https://www.immotorsegypt.com/",
+      "approved_for_reminders": false
+    },
+    {
+      "record_id": "eg-b13-li-auto-l6",
+      "make": "Li Auto",
+      "model": "L6",
+      "model_year": null,
+      "source_url": "https://liauto-eg.com/",
+      "approved_for_reminders": false
+    },
+    {
+      "record_id": "eg-b13-li-auto-l7",
+      "make": "Li Auto",
+      "model": "L7",
+      "model_year": null,
+      "source_url": "https://liauto-eg.com/",
+      "approved_for_reminders": false
+    },
+    {
+      "record_id": "eg-b13-li-auto-l9",
+      "make": "Li Auto",
+      "model": "L9",
+      "model_year": null,
+      "source_url": "https://liauto-eg.com/",
+      "approved_for_reminders": false
+    },
+    {
+      "record_id": "eg-b13-ds-ds-4",
+      "make": "DS",
+      "model": "DS 4",
+      "model_year": null,
+      "source_url": "https://www.dsautomobiles-eg.com/",
+      "approved_for_reminders": false
+    },
+    {
+      "record_id": "eg-b13-ds-ds-7",
+      "make": "DS",
+      "model": "DS 7",
+      "model_year": null,
+      "source_url": "https://www.dsautomobiles-eg.com/",
+      "approved_for_reminders": false
+    },
+    {
+      "record_id": "eg-b13-dfsk-600",
+      "make": "DFSK",
+      "model": "600",
+      "model_year": null,
+      "source_url": "https://www.dfskegypt.com/",
+      "approved_for_reminders": false
+    },
+    {
+      "record_id": "eg-b13-porsche-718",
+      "make": "Porsche",
+      "model": "718",
+      "model_year": 2025,
+      "source_url": "https://www.porsche.com/middle-east/_egypt_/models/718/configure/",
+      "approved_for_reminders": false
+    },
+    {
+      "record_id": "eg-b13-porsche-macan",
+      "make": "Porsche",
+      "model": "Macan",
+      "model_year": 2026,
+      "source_url": "https://www.porsche.com/middle-east/_egypt_/models/",
+      "approved_for_reminders": false
+    },
+    {
+      "record_id": "eg-b13-porsche-911",
+      "make": "Porsche",
+      "model": "911",
+      "model_year": 2025,
+      "source_url": "https://www.porsche.com/middle-east/_egypt_/models/",
+      "approved_for_reminders": false
+    }
+  ],
+  "specific_Porsche_MY_evidence": [
+    {
+      "make": "Porsche",
+      "model": "718",
+      "MY": 2025,
+      "url": "https://www.porsche.com/middle-east/_egypt_/models/718/configure/",
+      "exact_trim_limit": "MY2025 718 Cayman/Boxster gas variants, different engine sizes and PDK/manual gearbox"
+    },
+    {
+      "make": "Porsche",
+      "model": "Macan",
+      "MY": 2026,
+      "url": "https://www.porsche.com/middle-east/_egypt_/models/",
+      "exact_trim_limit": "MY2026 Macan gasoline; 2027 Macan Electric is different drivetrain and out of scope"
+    },
+    {
+      "make": "Porsche",
+      "model": "911",
+      "MY": 2025,
+      "url": "https://www.porsche.com/middle-east/_egypt_/models/",
+      "exact_trim_limit": "Only MY2025 911 GT3 RS variant; other regular 911 MY2027 excluded"
+    }
+  ],
+  "explicit_exclusions": [
+    {
+      "make": "DFSK",
+      "model": "E5",
+      "MY": 2027,
+      "official_source": "https://www.dfskegypt.com/"
+    },
+    {
+      "make": "DFSK",
+      "model": "E5 Plus",
+      "MY": 2027,
+      "official_source": "https://www.dfskegypt.com/"
+    },
+    {
+      "make": "Porsche",
+      "model": "Macan Electric",
+      "MY": 2027,
+      "official_source": "https://www.porsche.com/middle-east/_egypt_/models/"
+    },
+    {
+      "make": "Porsche",
+      "model": "911 Carrera",
+      "MY": 2027,
+      "official_source": "https://www.porsche.com/middle-east/_egypt_/models/"
+    }
+  ],
+  "policy": "Research-only. Car model name with one MY2025 variant is not approval for every 911 or 718 trim. No PDF redistribution."
+}
