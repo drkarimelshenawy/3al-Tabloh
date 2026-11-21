@@ -1,10 +1,10 @@
 /* User-driven, local-only OBD reader. No ECU-write or fault-clear commands. */
 (function(){
 'use strict';
-const core=globalThis.AlTablohOBDCore,transport=globalThis.AlTablohOBDTransport,native=globalThis.AlTablohOBDNative;
+const core=globalThis.AlTablohOBDCore,transport=globalThis.AlTablohOBDTransport,native=globalThis.AlTablohOBDNative,virtual=globalThis.AlTablohOBDVirtual;
 const $=id=>document.getElementById(id);
 const element=(name,cls,value)=>{const el=document.createElement(name);if(cls)el.className=cls;if(value!==undefined)el.textContent=value;return el};
-let arabic=true,connection=null,busy=false,auto=null,canProtocol=null,pendingNative=false;
+let arabic=true,connection=null,busy=false,auto=null,canProtocol=null,pendingNative=false,pidSupport=null;
 const t=(ar,en)=>arabic?ar:en;
 function message(text){$('status').textContent=text}
 function errorText(error){
@@ -32,7 +32,9 @@ function updateControls(){
   $('nativeConnect').disabled=busy||!!connection;
   $('nativeRefresh').disabled=busy||!!connection;
  }
- for(const id of ['readLive','readCodes','auto'])$(id).disabled=!connection||busy;
+ for(const id of ['readLive','readReadiness','readCodes','auto'])$(id).disabled=!connection||busy;
+ $('demoConnect').disabled=busy||!!connection;
+ $('demoBanner').hidden=connection?.type!=='demo';
  $('auto').textContent=auto?t('إيقاف المتابعة الحية','Stop live updates'):t('متابعة القراءات الحية','Live refresh');
  $('capSerial').textContent=t('Serial: ','Serial: ')+(navigator.serial?.requestPort&&isSecureContext?t('متاح في المتصفح','Browser API available'):t('غير متاح','Unavailable'));
  $('capBle').textContent=t('BLE: ','BLE: ')+(navigator.bluetooth?.requestDevice&&isSecureContext?t('متاح في المتصفح','Browser API available'):t('غير متاح','Unavailable'));
@@ -52,7 +54,8 @@ async function disconnect(){
   catch(error){message(errorText(error))}
   return;
  }
- const old=connection;connection=null;canProtocol=null;
+ const old=connection;connection=null;canProtocol=null;pidSupport=null;
+ $('capabilityInfo').textContent='';
  updateControls();
  if(old)await old.close().catch(()=>{});
  message(t('غير متصل. لم تتغير أي بيانات في السيارة.','Disconnected. Vehicle data has not been changed.'));
@@ -63,32 +66,59 @@ async function connect(type,options=null){
  message(t('اختر محول OBD من نافذة النظام، ثم نتحقق من الاتصال.','Choose the OBD adapter in the system prompt, then we will check its response.'));
  let link=null;
  try{
-  link=type==='native'?await native.connect(options):await transport.connect(type);
+  link=type==='demo'?virtual.connect(options?.scenario):type==='native'?await native.connect(options):await transport.connect(type);
   for(const cmd of ['ATZ','ATE0','ATL0','ATS0','ATH0','ATSP0']){
    const response=await link.query(cmd,cmd==='ATZ'?6500:4500);
    if(response.includes('?'))throw Error('obd-adapter-rejected');
   }
   const identity=(await link.query('ATI',4500)).trim().slice(0,120);
-  connection=link;
+  connection=link;canProtocol=null;pidSupport=null;
   $('device').textContent=link.label+' · '+(identity||'ELM-compatible');
-  message(t('تم التواصل مع المحول. اضغط قراءة البيانات للتحقق من اتصال ECU.','Adapter responded. Read vehicle data to check the ECU link.'));
+  $('liveResults').replaceChildren();$('codeResults').replaceChildren();$('monitorResults').replaceChildren();
+  message(link.type==='demo'?
+   t('محاكاة محلية فقط — لا يوجد اتصال بسيارة أو محول حقيقي.','LOCAL DEMO ONLY — no real vehicle or adapter is connected.'):
+   t('تم التواصل مع المحول. اضغط قراءة البيانات للتحقق من اتصال ECU.','Adapter responded. Read vehicle data to check the ECU link.'));
  }catch(error){
   if(link)await link.close().catch(()=>{});
   message(errorText(error));
  }finally{busy=false;pendingNative=false;updateControls()}
 }
 async function ensureProtocol(){
- if(canProtocol!==null)return;
+ if(canProtocol!==null&&pidSupport!==null)return;
  const probe=await connection.query('0100',30000);
- if(core.parsePid(probe,'00')===null)throw Error('obd-ecu-unavailable');
+ const mask=core.parsePid(probe,'00');
+ if(mask===null)throw Error('obd-ecu-unavailable');
  const detected=core.parseProtocol(await connection.query('ATDPN',5000));
  if(detected===null)throw Error('obd-protocol-unverified');
- canProtocol=detected;
+ const blocks=new Map([[0,mask]]);
+ if(core.supportsPid(mask,0,'20')){
+  try{
+   const next=core.parsePid(await connection.query('0120',6000),'20');
+   if(next)blocks.set(32,next);
+  }catch(error){
+   if(!['obd-response-unrecognized','obd-response-incomplete','obd-ecu-unavailable'].includes(error.message))throw error;
+  }
+ }
+ if(blocks.has(32)&&core.supportsPid(blocks.get(32),32,'40')){
+  try{
+   const next=core.parsePid(await connection.query('0140',6000),'40');
+   if(next)blocks.set(64,next);
+  }catch(error){
+   if(!['obd-response-unrecognized','obd-response-incomplete','obd-ecu-unavailable'].includes(error.message))throw error;
+  }
+ }
+ const supported=new Set();
+ for(const pid of ['01',...core.LIVE.map(item=>item.pid)]){
+  const n=parseInt(pid,16),base=Math.floor((n-1)/32)*32,section=blocks.get(base);
+  if(section&&core.supportsPid(section,base,pid))supported.add(pid);
+ }
+ canProtocol=detected;pidSupport=supported;
+ $('capabilityInfo').textContent=t('عدد القراءات المدعومة التي أعلنت عنها ECU: ','Reported supported readings: ')+supported.size+' / '+(core.LIVE.length+1);
 }
-function stat(key,value,unit){
+function stat(key,value,unit,notSupported=false){
  const def=core.LIVE.find(x=>x.key===key);
  const card=element('article','reading');
- card.append(element('span','',arabic?def.ar:def.en),element('strong','',value===null?t('غير متاح','Not available'):String(value)+' '+unit));
+ card.append(element('span','',arabic?def.ar:def.en),element('strong','',value===null?(notSupported?t('غير مدعوم','Not supported'):t('لا توجد قراءة','No reading')):String(value)+' '+unit));
  return card;
 }
 async function readLive(){
@@ -98,6 +128,7 @@ async function readLive(){
  try{
   await ensureProtocol();
   for(const item of core.LIVE){
+   if(!pidSupport.has(item.pid)){out.append(stat(item.key,null,item.unit,true));continue}
    let value=null;
    try{value=core.parsePid(await connection.query(item.command,5000),item.pid);}
    catch(error){if(error.message==='obd-ecu-unavailable'||error.message==='obd-response-unrecognized'||error.message==='obd-response-incomplete')value=null;else throw error}
@@ -105,6 +136,30 @@ async function readLive(){
   }
   message(t('القراءات لحظية وفق رد ECU، وليست تشخيصًا نهائيًا.','Snapshot received from ECU; this is not a final diagnosis.'));
  }catch(error){message(errorText(error));if(error.message==='obd-timeout'||error.message==='obd-disconnected')await disconnect()}
+ finally{busy=false;updateControls()}
+}
+async function readReadiness(){
+ if(busy||!connection)return;
+ busy=true;updateControls();
+ const out=$('monitorResults');out.replaceChildren();
+ message(t('جاري قراءة حالة لمبة المحرك وعدد الأكواد المبلغ عنها…','Reading MIL status and ECU-reported trouble code count…'));
+ try{
+  await ensureProtocol();
+  if(!pidSupport.has('01')){
+   out.append(element('p','hint',t('السيارة لم تعلن دعم PID 0101؛ لا نستنتج حالة اللمبة.','ECU does not advertise PID 0101; MIL state is unknown.')));
+   return;
+  }
+  const data=core.parsePid(await connection.query('0101',6000),'01');
+  if(!data){out.append(element('p','hint',t('لم تُرجع ECU بيانات الحالة.','No readiness response from ECU.')));return}
+  const mil=element('article','reading');
+  mil.append(element('span','',t('لمبة فحص المحرك (MIL)','Check Engine Light (MIL)')),
+    element('strong','',data.milOn?t('مضيئة حسب ECU','ON (ECU)'):t('غير مضيئة حسب ECU','OFF (ECU)')));
+  const count=element('article','reading');
+  count.append(element('span','',t('عدد الأكواد المُبلّغ عنها','ECU-reported DTC count')),
+    element('strong','',String(data.reportedDtcCount)));
+  out.append(mil,count);
+  message(t('بيانات الحالة مرجعية ولا تثبت سلامة السيارة أو نجاح اختبار الانبعاثات.','Status is reference data, not proof of vehicle safety or emissions readiness.'));
+ }catch(error){message(errorText(error))}
  finally{busy=false;updateControls()}
 }
 async function readCodes(){
@@ -132,7 +187,9 @@ async function readCodes(){
    }
    out.append(box);
   }
-  message(t('اكتملت طلبات القراءة. اضغط أي كود للبحث عن وصفه المرجعي.','Read requests completed. Tap a code to look up its reference description.'));
+  message(connection?.type==='demo'?
+  t('نتائج محاكاة فقط، وليست قراءة لعربية حقيقية.','SIMULATED results only; no real vehicle was scanned.'):
+  t('اكتملت طلبات القراءة. اضغط أي كود للبحث عن وصفه المرجعي.','Read requests completed. Tap a code to look up its reference description.'));
  }catch(error){message(errorText(error));if(error.message==='obd-timeout'||error.message==='obd-disconnected')await disconnect()}
  finally{busy=false;updateControls()}
 }
@@ -189,6 +246,8 @@ $('nativeType').addEventListener('change',nativeMode);
 $('nativeRefresh').addEventListener('click',nativeDiscover);
 $('nativeConnect').addEventListener('click',nativeConnect);
 $('readLive').addEventListener('click',()=>readLive());
+$('readReadiness').addEventListener('click',()=>readReadiness());
+$('demoConnect').addEventListener('click',()=>connect('demo',{scenario:$('demoScenario').value}));
 $('readCodes').addEventListener('click',()=>readCodes());
 $('auto').addEventListener('click',()=>{
  if(auto){stopAuto();return}

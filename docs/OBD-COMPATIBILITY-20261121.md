@@ -49,3 +49,7 @@ The generated test APK uses a separate Android package `eg.altabloh.obdpreview` 
 
 ## Mode 01 extended safe PID and readiness capability
 The exact same allowlist is enforced by Java and JavaScript: 0100, 0120, 0140 capabilities, 0101 MIL/readiness indicator, RPM, speed, coolant and intake temperatures, manifold pressure, throttle, fuel trims, air-flow, ignition advance, fuel tank level, and ECU module voltage. Values use standard SAE Mode 01 conversion formulas; unsupported PIDs must be checked against ECU bitmasks and reported as unavailable, not invented. There are still no writes, no VIN requests, and no unsupported manufacturer commands.
+
+
+## Device-free end-to-end preview (virtual ELM)
+A deterministic local ELM emulator now exercises the **same** UI command pipeline and decoders, using five synthetic scenarios (healthy CAN, DTC-fault CAN, old ISO, unavailable sensor, malformed DTC). Its banner always states **SIMULATED — NOT A REAL VEHICLE SCAN** and it performs zero Bluetooth, serial, Wi-Fi, USB, storage, location or server requests. Safe PID bitmasks are queried before reading standard engine values, and a separate Mode 01 PID 01 control checks MIL and reported DTC count. This reduces device-lab prerequisites, but does not validate any physical adapter.

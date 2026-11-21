@@ -4,3 +4,8 @@
 #nativePanel label{display:block;margin-top:12px;font-weight:700}
 #nativePanel #nativeConnect{margin-top:8px}
 @media(prefers-color-scheme:dark){#nativePanel select,#nativePanel input{background:#183949;color:#eaf3fa;border-color:#47677a}}
+
+.demo-panel{border:1px solid #e7ad39;background:linear-gradient(120deg,#fff8e9,#ffffff)}
+.demo-panel select{display:block;border:1px solid #ccb97d;border-radius:10px;padding:10px;margin:8px 0;font:inherit;max-width:100%;width:360px}
+.demo-tag{font-weight:800;background:#ffdc8a;color:#532f00;border-radius:10px;padding:12px;margin:12px 0}
+@media(prefers-color-scheme:dark){.demo-panel{background:#2b281e;border-color:#aa7b25}.demo-panel select{background:#243746;color:#fff}.demo-tag{background:#6e4512;color:#ffebbd}}

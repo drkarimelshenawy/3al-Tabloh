@@ -39,7 +39,7 @@ test('native controls are not displayed to non-native visitors; output is local 
  assert.match(html,/src="obd-native\.js\?v=1"/);
  assert.match(ui,/native\?\.available\(\)/);assert.match(ui,/connect\('native',opts\)/);
  assert.match(sw,/obd\/obd-native\.js\?v=1/);
- assert.match(sw,/3al-tabloh-v0\.9\.10\.1-r6/);
+ assert.match(sw,/3al-tabloh-v0\.9\.10\.1-r7/);
  assert.match(pkg.scripts.check,/node --check obd\/obd-native\.js/);
  assert.equal(JSON.parse(read('capacitor.config.json')).webDir,'dist');
 });

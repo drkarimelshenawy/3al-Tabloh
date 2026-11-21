@@ -21,7 +21,10 @@ test('all virtual profiles run the real command parser with zero device access',
   assert.equal(status.reportedDtcCount,virtual.scenarios[name].dtc);
   if(name==='noData')assert.equal(core.parsePid(await link.query('010C'),'0C'),null);
   else assert.equal(core.parsePid(await link.query('010C'),'0C'),1726);
-  if(name==='malformed')assert.throws(()=>core.parseDtc(await link.query('03'),'03',can),/frame-sequence|response-incomplete/);
+  if(name==='malformed'){
+   const dtcRaw=await link.query('03');
+   assert.throws(()=>core.parseDtc(dtcRaw,'03',can),/frame-sequence|response-incomplete/);
+  }
   else {
    const dtc=core.parseDtc(await link.query('03'),'03',can);
    assert.deepEqual(dtc.codes,virtual.scenarios[name].codes);
@@ -60,4 +63,15 @@ test('demo never touches navigator.bluetooth, network, native bridge, storage or
  vm.runInNewContext(read('obd/obd-core.js'),sandbox);
  vm.runInNewContext(src,sandbox);
  assert.ok(sandbox.AlTablohOBDVirtual);
+});
+
+test('virtual scenario UI is explicitly labelled as simulated and offline cached',()=>{
+ const html=read('obd/index.html'),ui=read('obd/obd.js'),sw=read('sw.js'),pkg=require('../package.json');
+ assert.match(html,/id="demoScenario"/);assert.match(html,/id="demoBanner"[^>]*hidden/);
+ assert.match(ui,/virtual\.connect\(options\?\.scenario\)/);
+ assert.match(ui,/connection\?\.type!=='demo'/);
+ assert.match(ui,/core\.supportsPid/);assert.match(ui,/pidSupport\.has\(item\.pid\)/);
+ assert.match(html,/id="readReadiness"/);
+ assert.match(sw,/obd\/obd-virtual\.js\?v=1/);assert.match(sw,/3al-tabloh-v0\.9\.10\.1-r7/);
+ assert.match(pkg.scripts.check,/obd-virtual\.js/);
 });
