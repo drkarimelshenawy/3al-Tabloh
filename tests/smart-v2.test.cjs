@@ -23,9 +23,9 @@ test('Egypt Hyundai Elantra CN7 recognized for supported year and normal conditi
  assert.equal(profile.kind,'verified-partial');
  assert.ok(profile.source.startsWith('https://hyundai-egypt.net/'));
  const oil=byKey(v,cfg,'engineOil'),air=byKey(v,cfg,'airFilter'),trans=byKey(v,cfg,'transmission');
- assert.equal(oil.nextDueOdometer,62000);assert.equal(oil.nextDueDate,'2027-11-21');
- assert.equal(oil.sourceKind,'manufacturer');
- assert.equal(air.nextDueOdometer,72000);assert.equal(air.nextDueDate,'2028-11-21');
+ assert.equal(oil.nextDueOdometer,null);assert.equal(oil.nextDueDate,null);assert.equal(oil.needsCalibration,true);
+ assert.equal(oil.sourceKind,'reference');
+ assert.equal(air.nextDueOdometer,null);assert.equal(air.needsCalibration,true);
  assert.equal(trans.sourceKind,'estimated');
 });
 test('no claim of manufacturer specificity without matching country, generation and year',()=>{
@@ -37,12 +37,12 @@ test('no claim of manufacturer specificity without matching country, generation 
 test('severe conditions are clearly unverified and do not pretend to give official numbers',()=>{
  const c={...cfg,conditions:'severe'};assert.equal(smart.profileFor(v,c).kind,'severe-unverified');
  assert.equal(byKey(v,c,'engineOil').sourceKind,'estimated');
- assert.equal(byKey(v,c,'engineOil').nextDueDate,'2027-05-21');
+ assert.equal(byKey(v,c,'engineOil').nextDueDate,null);
 });
 test('manual edits take precedence and manufacturer label is removed',()=>{
  const c={...cfg,overrides:{engineOil:{intervalKm:7000,intervalMonths:4,nextKm:59000}}};
  const row=byKey(v,c,'engineOil');
- assert.equal(row.sourceKind,'manual');assert.equal(row.nextDueOdometer,59000);assert.equal(row.nextDueDate,'2027-03-21');
+ assert.equal(row.sourceKind,'manual');assert.equal(row.nextDueOdometer,59000);assert.equal(row.nextDueDate,null);assert.equal(row.needsCalibration,false);
  assert.equal(smart.buildPlans(v,{...cfg,enabled:false},[],now).length,0);
 });
 test('planned and completed manual maintenance suppress matching synthetic proposal',()=>{
@@ -72,7 +72,7 @@ test('smart controls and new assets are precached, without migrating existing DB
  assert.match(app,/market:f\.get\('market'\)/);
  assert.match(app,/let fields=\['make','model','trim','generation','market','engineCode'/);
  assert.match(app,/VER=6/);
- assert.match(sw,/0\.9\.9\.5/);
+ assert.match(sw,/0\.9\.9\.6/);
 });
 test('Sonata 2024 Egypt official engine-specific profile requires matching engine code',()=>{
  const sonata={...v,model:'Sonata',generation:'',year:2024,engineCode:'Smartstream G2.5 GDi'};

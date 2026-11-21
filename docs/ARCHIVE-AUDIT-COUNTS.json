@@ -1,0 +1,143 @@
+{
+  "archive": "/mnt/data/tabloh_recovered_archives/tabloh-rebuild-resources.zip",
+  "cars": {
+    "makes": 88,
+    "model_records": 1713,
+    "missing_generation": 1627,
+    "missing_year_bounds": 834,
+    "bad_year_range_count": 0,
+    "bad_year_examples": [],
+    "duplicate_make_model_generation_entries": 0,
+    "images_available": 79
+  },
+  "generic_codes": {
+    "source": "# OBDex (https://github.com/foerbsnavi/obdex), CC0-1.0: code<TAB>English name",
+    "records": 9533,
+    "unique_codes": 9533,
+    "invalid_ids": 0,
+    "empty_descriptions": 0,
+    "max_description_length": 111
+  },
+  "manufacturer_codes": {
+    "rows": 4142,
+    "detailed": 2158,
+    "code_only": 1984,
+    "valid_code_ids": 4142,
+    "unique_codes": 2588,
+    "manufacturer_count": 18,
+    "top_manufacturers": [
+      [
+        "volkswagen",
+        423
+      ],
+      [
+        "ford",
+        393
+      ],
+      [
+        "chrysler",
+        230
+      ],
+      [
+        "mazda",
+        209
+      ],
+      [
+        "bmw",
+        198
+      ],
+      [
+        "dodge",
+        75
+      ],
+      [
+        "jeep",
+        75
+      ],
+      [
+        "acura",
+        70
+      ],
+      [
+        "honda",
+        70
+      ],
+      [
+        "infiniti",
+        70
+      ],
+      [
+        "subaru",
+        68
+      ],
+      [
+        "kia",
+        66
+      ],
+      [
+        "nissan",
+        58
+      ],
+      [
+        "lexus",
+        42
+      ],
+      [
+        "toyota",
+        40
+      ]
+    ],
+    "code_mfr_description_conflicts": 0,
+    "conflict_examples": {}
+  },
+  "towing": {
+    "rows": 62,
+    "distinct_phones": 62,
+    "shared_phone_records": 0,
+    "duplicate_phone_count": 0,
+    "invalid_phone_count": 1,
+    "dated_source_records": 0,
+    "distinct_places": 38,
+    "sample_place_distribution": [
+      [
+        "مدينة نصر، القاهرة",
+        8
+      ],
+      [
+        "القاهرة",
+        6
+      ],
+      [
+        "المقطم، القاهرة",
+        3
+      ],
+      [
+        "السادس من أكتوبر، الجيزة",
+        3
+      ],
+      [
+        "الجيزة",
+        3
+      ],
+      [
+        "زهراء مدينة نصر، القاهرة",
+        2
+      ],
+      [
+        "مصر الجديدة، القاهرة",
+        2
+      ],
+      [
+        "طريق مصر إسكندرية الصحراوي",
+        2
+      ]
+    ]
+  },
+  "obdb": {
+    "source": "OBDb (https://github.com/OBDb), by its contributors",
+    "license": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/)",
+    "vehicle_configurations": 886,
+    "odometer_command_candidates": 2027,
+    "vehicle_configs_with_commands": 514
+  }
+}
