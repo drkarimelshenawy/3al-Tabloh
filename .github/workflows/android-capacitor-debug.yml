@@ -1,0 +1,112 @@
+name: Android Capacitor Debug APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feat/android-capacitor-bootstrap-20261122
+    paths:
+      - 'package.json'
+      - 'capacitor.config.json'
+      - 'scripts/build-app.cjs'
+      - 'scripts/build-pages.cjs'
+      - 'scripts/prepare-android.cjs'
+      - 'src/**'
+      - 'assets/**'
+      - 'diagnostics/**'
+      - 'roadside/**'
+      - 'trips/**'
+      - 'transfer/**'
+      - 'install/**'
+      - 'privacy/**'
+      - 'terms/**'
+      - 'tests/android-*'
+      - 'index.html'
+      - 'sw.js'
+      - '.github/workflows/android-capacitor-debug.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-capacitor-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android-debug:
+    name: Build Android APK (experimental)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Checkout sources
+        uses: actions/checkout@v4
+
+      - name: Set up Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Install Android API 36 using runner SDK
+        run: |
+          echo "ANDROID_HOME=${ANDROID_HOME}"
+          test -d "${ANDROID_HOME}/cmdline-tools"
+          SDKMGR="$(find "${ANDROID_HOME}/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
+          test -n "${SDKMGR}"
+          yes | "${SDKMGR}" --licenses >/dev/null || true
+          "${SDKMGR}" "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Install pinned Capacitor dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Run web validation and prepare native assets
+        run: |
+          node --check scripts/prepare-android.cjs
+          npm run build:android:web
+
+      - name: Assert packaged APK webview safety and no PWA regressions
+        run: node --test tests/android-native-contract.test.cjs
+
+      - name: Install mobile browser for automated UI smoke tests
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1.56.1
+          npx playwright install --with-deps chromium
+
+      - name: Test Android web bundle on 320px and 390px virtual phones
+        run: node tests/android-web-smoke.cjs
+
+      - name: Generate and sync native Android project
+        run: |
+          npx cap add android
+          npx cap sync android
+
+      - name: Compile debug APK
+        working-directory: android
+        run: bash ./gradlew --no-daemon assembleDebug
+
+      - name: Verify APK exists
+        run: |
+          test -s android/app/build/outputs/apk/debug/app-debug.apk
+          sha256sum android/app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: 3al-tabloh-android-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload dependency lockfile for pinning review
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: 3al-tabloh-android-npm-lockfile
+          path: package-lock.json
+          if-no-files-found: ignore
+          retention-days: 14

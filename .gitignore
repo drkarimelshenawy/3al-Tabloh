@@ -1,0 +1,17 @@
+# Install and generated web build outputs
+node_modules/
+dist/
+dist-android/
+.npm/
+*.log
+
+# Android native build caches and local machine configuration
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/.idea/
+android/captures/
+*.jks
+*.keystore
+*.hprof

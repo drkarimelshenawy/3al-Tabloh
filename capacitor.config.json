@@ -1,0 +1,8 @@
+{
+  "appId": "com.drkarimelshenawy.altabloh",
+  "appName": "ع التابلوه",
+  "webDir": "dist-android",
+  "server": {
+    "androidScheme": "https"
+  }
+}

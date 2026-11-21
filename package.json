@@ -8,7 +8,19 @@
     "check": "node --check transfer/transfer-model.js && node --check transfer/transfer.js && node --check assets/encrypted-transfer.js && node --check assets/app.js && node --check assets/smart-maintenance.js && node --check assets/smart-maintenance-ui.js && node --check assets/brand-logos.js && node --check diagnostics/manufacturer-evidence.js && node --check diagnostics/diagnostics.js && node --check diagnostics/catalog-core.js && node --check roadside/roadside.js && node --check trips/trip-core.js && node --check trips/trip-store.js && node --check trips/trips.js && node --check assets/core-services.js && node --check assets/data-services.js && node --check assets/pwa.js && node --check assets/telemetry.js && node --check assets/legal.js && node --check install/install.js && node --check sw.js",
     "build": "node scripts/build-app.cjs",
     "build:pages": "npm run build && npm run check && npm test && node scripts/build-pages.cjs",
-    "verify:bundle": "node scripts/build-app.cjs --check"
+    "verify:bundle": "node scripts/build-app.cjs --check",
+    "build:android:web": "npm run build:pages && node scripts/prepare-android.cjs",
+    "android:add": "npm run build:android:web && cap add android",
+    "android:sync": "npm run build:android:web && cap sync android"
   },
-  "engines": {"node": ">=20"}
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@capacitor/android": "8.6.2",
+    "@capacitor/core": "8.6.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.6.2"
+  }
 }

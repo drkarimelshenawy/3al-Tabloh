@@ -1,0 +1,108 @@
+'use strict';
+/**
+ * Android bundled-web smoke test under Chromium mobile emulation.
+ * This checks UI/data behavior without claiming physical WebView or OBD QA.
+ * Run after npm run build:android:web and npm install --no-save playwright...
+ */
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const http=require('node:http');
+const {chromium}=require('playwright');
+const root=path.resolve(__dirname,'..','dist-android');
+const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.webp':'image/webp','.png':'image/png','.jpg':'image/jpeg','.svg':'image/svg+xml'};
+const errors=[];
+function fail(msg){throw Error(msg)}
+const server=http.createServer((req,res)=>{
+  const name=decodeURIComponent((req.url||'/').split('?')[0]);
+  const target=path.resolve(root,'.'+(name==='/'?'/index.html':name));
+  if(!target.startsWith(root+path.sep)||!fs.existsSync(target)||!fs.statSync(target).isFile()){
+    res.writeHead(404);res.end('Not found');return;
+  }
+  res.writeHead(200,{'Content-Type':mime[path.extname(target)]||'application/octet-stream','Cache-Control':'no-store'});
+  fs.createReadStream(target).pipe(res);
+});
+(async()=>{
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ let browser;
+ const result={};
+ try{
+  const base='http://127.0.0.1:'+server.address().port+'/';
+  browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+  const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,locale:'ar-EG'});
+  // An APK bundles these files locally. Block external resources to exercise its
+  // install-without-network promise without breaking localhost test delivery.
+  await context.route('**/*',route=>{
+    const u=new URL(route.request().url());
+    if(['localhost','127.0.0.1'].includes(u.hostname))return route.continue();
+    return route.abort();
+  });
+  const page=await context.newPage();
+  page.on('pageerror',e=>errors.push(String(e)));
+  const started=Date.now();
+  await page.goto(base,{waitUntil:'domcontentloaded',timeout:20000});
+  await page.locator('#obNext').waitFor({timeout:15000});
+  result.firstLaunchMs=Date.now()-started;
+  assert.ok(result.firstLaunchMs<12000,'First launch exceeded 12 seconds');
+  assert.equal(await page.evaluate(()=>window.TablohNativeApp),true);
+  assert.equal(await page.locator('#obInstall').isVisible(),false,'Web install button must be hidden in Android');
+  assert.equal(await page.evaluate(()=>navigator.serviceWorker?.controller||null),null);
+
+  await page.locator('[data-slide="2"]').click();
+  await page.locator('#obNext').click();
+  await page.locator('#offlineAccess').waitFor({timeout:8000});
+  assert.match((await page.locator('#googleAccess').innerText()),/تسجيل Google|Google sign-in/);
+  await page.locator('#offlineAccess').click();
+  await page.locator('#f').waitFor({timeout:8000});
+  await page.locator('#f input[name=make]').fill('Toyota');
+  await page.locator('#f input[name=model]').fill('Corolla');
+  await page.locator('#f input[name=odometer]').fill('10000');
+  await page.locator('#f button.primary').click();
+  await page.locator('#vehicleHero').waitFor({timeout:12000});
+  result.createdVehicle=true;
+
+  const count=()=>page.evaluate(()=>new Promise((resolve,reject)=>{
+    const r=indexedDB.open('3alTablohDB',6);
+    r.onerror=()=>reject(r.error);
+    r.onsuccess=()=>{const db=r.result,tx=db.transaction('vehicles','readonly'),q=tx.objectStore('vehicles').count();q.onsuccess=()=>{db.close();resolve(q.result)};q.onerror=()=>reject(q.error)};
+  }));
+  assert.equal(await count(),1,'vehicle must be written exactly once');
+  await page.reload({waitUntil:'domcontentloaded'});
+  await page.locator('#vehicleHero').waitFor({timeout:12000});
+  assert.equal(await count(),1,'vehicle must persist after native asset reload');
+  result.persistedAfterReload=true;
+
+  for(const hash of ['#/cars','#/maintenance','#/settings','#/reports','#/home']){
+    await page.evaluate(h=>{location.hash=h},hash);
+    await page.waitForTimeout(250);
+    const text=await page.locator('#app').innerText();
+    assert.ok(text.length>10,hash+' rendered blank content');
+    assert.ok(!/تعذر فتح الصفحة|Could not open page|تعذر تشغيل قاعدة البيانات/.test(text),hash+' rendered a route failure: '+text.slice(0,250));
+  }
+  const size=await page.evaluate(()=>({viewport:innerWidth,scrollWidth:document.documentElement.scrollWidth}));
+  result.responsive390=size;
+  assert.ok(size.scrollWidth<=size.viewport+12,'390px layout overflows horizontally: '+JSON.stringify(size));
+  assert.deepEqual(errors,[],'uncaught browser JS errors');
+
+  // Cold first-launch check on narrower Android form factor, with fresh storage.
+  const narrow=await browser.newContext({viewport:{width:320,height:720},isMobile:true,hasTouch:true,locale:'ar-EG'});
+  await narrow.route('**/*',route=>['127.0.0.1','localhost'].includes(new URL(route.request().url()).hostname)?route.continue():route.abort());
+  const small=await narrow.newPage();
+  small.on('pageerror',e=>errors.push(String(e)));
+  await small.goto(base,{waitUntil:'domcontentloaded'});
+  await small.locator('#obNext').waitFor({timeout:15000});
+  result.responsive320=await small.evaluate(()=>({viewport:innerWidth,scrollWidth:document.documentElement.scrollWidth}));
+  assert.ok(result.responsive320.scrollWidth<=result.responsive320.viewport+12,'320px onboarding overflows horizontally');
+  assert.deepEqual(errors,[],'JS errors during startup / routes');
+  await narrow.close();
+  await context.close();
+  console.log('PASS Android bundled-web Chromium smoke',JSON.stringify(result));
+ }catch(e){
+  console.error('FAIL Android bundled-web Chromium smoke',e.stack||e);
+  if(errors.length)console.error('Page errors:',errors);
+  process.exitCode=1;
+ }finally{
+  if(browser)await browser.close();
+  await new Promise(resolve=>server.close(resolve));
+ }
+})().catch(e=>{console.error(e);process.exitCode=1;});
