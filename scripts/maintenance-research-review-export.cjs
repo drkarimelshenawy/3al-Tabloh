@@ -147,7 +147,7 @@ function attachManufacturerGuideWarnings(preview, evidence) {
     const guide = row.current_manual_edition;
     const currentUrl = validateEvidenceUrl(guide?.url, row.id, 'new-guide');
     if (!currentUrl || new URL(currentUrl).hostname !== 'www.user-manual.renault.com' ||
-        !/^20\\d\\d-\\d\\d-\\d\\d$/.test(guide.edition_start)) {
+        !/^20\d\d-\d\d-\d\d$/.test(guide.edition_start)) {
       throw Error('invalid-new-manufacturer-guide:' + row.id);
     }
     const oldCandidate = model.candidate_links.owner_manual_or_selector;
@@ -156,7 +156,7 @@ function attachManufacturerGuideWarnings(preview, evidence) {
     const olderInCatalog = older.some(edition => {
       const u = validateEvidenceUrl(edition.url, row.id, 'older-guide');
       if (!u || new URL(u).hostname !== 'www.user-manual.renault.com' ||
-          !/^20\\d\\d-\\d\\d-\\d\\d$/.test(edition.edition_end) ||
+          !/^20\d\d-\d\d-\d\d$/.test(edition.edition_end) ||
           edition.edition_end >= guide.edition_start) {
         throw Error('invalid-old-manufacturer-guide:' + row.id);
       }
