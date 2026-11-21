@@ -177,3 +177,8 @@
 - رفض مسافات وأحرف التحكم في عناوين المصدر ودليل المطابقة والحقوق **قبل** تحليل URL؛ لأن محلل URL قد يزيل TAB أو CR/LF ويحوّل الإدخال غير الموثوق إلى رابط يبدو صالحًا.
 - اختبار انحداري يغطي الحقول الثلاثة، مع إبقاء جميع سجلات المطابقة محجوبة حتى مراجعة بشرية مستقلة للمصدر والترخيص.
 - U00/U01/U04/U05/U06 لا تزال IN_PROGRESS، U03 CODE_COMPLETE_NEEDS_DEVICE_QA، U07 BLOCKED_BY_EVIDENCE؛ لا تغيير لـ IndexedDB v6 أو الإنتاج أو سجل الحفر الملغى. نجاح CI لا يثبت مراجعة كتالوج حقيقي أو اختبار هاتف.
+
+## U04 — URL evidence hardening (2026-11-22)
+
+- Reject bidi formatting controls, URL backslashes and non-default HTTPS ports in catalog source, independent fitment and rights evidence. Regression tests cover all three fields. The gate remains research-only and never approves fitment or schedules reminders.
+- Exact-head GitHub Actions and device QA must be checked separately. U03 remains `CODE_COMPLETE_NEEDS_DEVICE_QA`; U04/U05/U06 remain `IN_PROGRESS`; no change to U00–U15 acceptance statuses, IndexedDB v6, production or retired road-notes functionality.
