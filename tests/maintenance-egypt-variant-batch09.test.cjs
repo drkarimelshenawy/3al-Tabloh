@@ -7,9 +7,9 @@ const score=require('../data/maintenance-research/egypt-market-coverage-scorecar
 test('additional Mercedes MY26 records: 3 new model names and 6 distinct variants',()=>{
  assert.equal(extra.summary.verified_Mercedes_Egypt_model_names,3);
  assert.equal(extra.variants.length,6);
- assert.equal(market.summary.market_names_recorded,142);
- assert.equal(market.summary.year_verified_2026,24);
- assert.equal(market.summary.year_still_pending,115);
+ assert.equal(market.summary.market_names_recorded,256);
+ assert.equal(market.summary.year_verified_2026,28);
+ assert.equal(market.summary.year_still_pending,224);
  const merNames=[...new Set(extra.variants.map(v=>v.model))].sort();
  assert.deepEqual(merNames,['GLC','GLE','S-Class']);
  for(const row of extra.variants){

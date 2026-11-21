@@ -5,10 +5,10 @@ const survey=require('../data/maintenance-research/egypt-official-showroom-maste
 test('Five MY2026 confirmed stock model names without six variants double-counted',()=>{
  assert.equal(evidence.trim_variants.length,6);
  assert.equal(evidence.summary.new_unique_make_model_names,5);
- assert.equal(survey.summary.market_names_recorded,142);
- assert.equal(survey.summary.year_verified_2025,3);
- assert.equal(survey.summary.year_verified_2026,24);
- assert.equal(survey.summary.year_still_pending,115);
+ assert.equal(survey.summary.market_names_recorded,256);
+ assert.equal(survey.summary.year_verified_2025,4);
+ assert.equal(survey.summary.year_verified_2026,28);
+ assert.equal(survey.summary.year_still_pending,224);
  const names=new Set(evidence.trim_variants.map(x=>x.model));
  assert.equal(names.size,5);
  const refs=new Set();
