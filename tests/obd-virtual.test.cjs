@@ -53,7 +53,7 @@ test('virtual transcript supports read-only dashboards but never impersonates re
  assert.equal(actual.rpm,1726);assert.equal(actual.speed,40);
  assert.equal(actual.coolant,80);assert.equal(actual.map,101);
  assert.equal(actual.maf,46.6);assert.equal(actual.moduleVoltage,12.35);
- assert.deepEqual(v.requests,core.LIVE.map(item=>item.command));
+ assert.deepEqual(v.requests,['ATI',...core.LIVE.map(item=>item.command)]);
 });
 test('demo never touches navigator.bluetooth, network, native bridge, storage or user location',()=>{
  const src=read('obd/obd-virtual.js');
