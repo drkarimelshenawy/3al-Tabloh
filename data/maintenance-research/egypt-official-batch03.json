@@ -1,0 +1,166 @@
+{
+  "schema_version": "1.0",
+  "batch_id": "egypt-official-batch03-20261121",
+  "reviewed_on": "2026-11-21",
+  "project": "ع التابلوه Web/PWA",
+  "release_gate": "research_only",
+  "notes": [
+    "5 non-overlapping priority Egyptian vehicle targets compared against previous batches",
+    "No model-specific periodic I/R/C table extracted from these pages; no interval fabricated",
+    "A Chevrolet Optra owner manual PDF was visually inspected at its cover; full schedule remains pending",
+    "Toyota 1000 km first inspection is a general warranty/first-service policy, not an oil-change rule or a Corolla-specific schedule"
+  ],
+  "vehicles": [
+    {
+      "id": "eg-toyota-corolla-2026-cvt",
+      "make": "Toyota",
+      "model": "Corolla",
+      "model_year": 2026,
+      "market": "EG",
+      "engine": {
+        "displacement_cc": 1598,
+        "code": null
+      },
+      "transmission": "CVT",
+      "generation": null,
+      "fitment_confidence": "partial_official_eg_specs",
+      "source_urls": [
+        "https://toyota.com.eg/ar/models/corolla",
+        "https://toyota.com.eg/ar/warranty",
+        "https://toyota.com.eg/ar/service-maintenance/schedule-maintenance"
+      ],
+      "owner_manual": {
+        "status": "pending",
+        "reason": "Official Egypt brochure and pricing selector do not provide verified owner-manual PDF"
+      },
+      "maintenance": {
+        "status": "pending",
+        "reason": "Official Egypt first 1000 km inspection confirmed but detailed Corolla-specific I/R/C schedule not publicly extracted",
+        "first_service": {
+          "distance_km": 1000,
+          "operation": "inspect",
+          "model_specific": false,
+          "source_url": "https://toyota.com.eg/ar/warranty"
+        },
+        "normal_rules": [],
+        "severe_rules": []
+      }
+    },
+    {
+      "id": "eg-chevrolet-optra-legacy",
+      "make": "Chevrolet",
+      "model": "Optra",
+      "model_year": null,
+      "market": "EG",
+      "engine": {
+        "displacement_cc": null,
+        "code": null
+      },
+      "transmission": null,
+      "generation": "legacy (not 2026/2027)",
+      "fitment_confidence": "manual_title_only_year_not_proven",
+      "source_urls": [
+        "https://www.chevroletarabia.com/content/dam/chevrolet/middle-east/egypt/english/index/owners-manual/2022/Optra-EN.pdf",
+        "https://www.chevroletarabia.com/eg-en/owners-manual"
+      ],
+      "owner_manual": {
+        "status": "official_pdf_link_verified",
+        "url": "https://www.chevroletarabia.com/content/dam/chevrolet/middle-east/egypt/english/index/owners-manual/2022/Optra-EN.pdf",
+        "visual_check": "cover_page",
+        "copyright": "link_only_no_redistribution"
+      },
+      "maintenance": {
+        "status": "pending",
+        "reason": "Owner manual inspected but no complete periodic I/R/C schedule validated; filename 2022 directory does not prove model year",
+        "normal_rules": [],
+        "severe_rules": []
+      }
+    },
+    {
+      "id": "eg-chevrolet-aveo-2019-brochure",
+      "make": "Chevrolet",
+      "model": "Aveo",
+      "model_year": 2019,
+      "market": "EG",
+      "engine": {
+        "displacement_cc": null,
+        "code": null
+      },
+      "transmission": null,
+      "generation": null,
+      "fitment_confidence": "official_egypt_brochure_only",
+      "source_urls": [
+        "https://www.chevroletarabia.com/content/dam/chevrolet/middle-east/egypt/english/index/cars/2019-aveo/mov/02-pdfs/aveo.pdf",
+        "https://www.chevroletarabia.com/eg-en/owners-manual"
+      ],
+      "owner_manual": {
+        "status": "pending",
+        "reason": "Brochure is not owner manual; owner manual selector requires exact year/vehicle"
+      },
+      "maintenance": {
+        "status": "pending",
+        "reason": "Brochure is not periodic service schedule; no model-specific I/R/C rows validated",
+        "normal_rules": [],
+        "severe_rules": []
+      }
+    },
+    {
+      "id": "eg-renault-duster-16-4x2",
+      "make": "Renault",
+      "model": "Duster",
+      "model_year": null,
+      "market": "EG",
+      "engine": {
+        "displacement_cc": 1600,
+        "code": null
+      },
+      "transmission": "automatic (marketing page)",
+      "generation": null,
+      "fitment_confidence": "partial_egypt_marketing_spec",
+      "source_urls": [
+        "https://www.renault.com.eg/cars/duster/index.html",
+        "https://www.renault.com.eg/services/peace-of-mind.html"
+      ],
+      "owner_manual": {
+        "status": "pending",
+        "reason": "Official model page provides sales brochure, not validated owner manual"
+      },
+      "maintenance": {
+        "status": "pending",
+        "reason": "Official aftersales page advertises maintenance pricing, not detailed I/R/C intervals",
+        "normal_rules": [],
+        "severe_rules": []
+      }
+    },
+    {
+      "id": "eg-renault-logan-sedan",
+      "make": "Renault",
+      "model": "Logan Sedan",
+      "model_year": null,
+      "market": "EG",
+      "engine": {
+        "displacement_cc": null,
+        "code": null
+      },
+      "transmission": null,
+      "generation": null,
+      "fitment_confidence": "official_egypt_model_page_only",
+      "source_urls": [
+        "https://renault.com.eg/ar/cars/logan/index.html",
+        "https://www.renault.com.eg/services/peace-of-mind.html"
+      ],
+      "owner_manual": {
+        "status": "pending",
+        "reason": "Official Egypt model page links sales brochure but not verified owner manual"
+      },
+      "maintenance": {
+        "status": "pending",
+        "reason": "No engine/transmission/year-specific official periodic I/R/C table found in checked official pages",
+        "normal_rules": [],
+        "severe_rules": []
+      }
+    }
+  ],
+  "new_approved_periodic_rules": 0,
+  "automatic_reminders_enabled": false
+}
