@@ -132,3 +132,10 @@
 - **IN_PROGRESS**: إضافة حارس صيانة مستقل واختبارات Node اصطناعية؛ لا تذكيرات ولا تعديل بيانات أو IndexedDB v6. الحارس يتطلب مطابقة دقيقة سنة/جيل/محرك/ناقل/سوق، نسخة وصفحة مصدر، نوع العملية والفترة، وسجل تحقق الحقوق.
 - وثيقة بحث Chery في فرع البيانات تذكر 9 روابط صيانة مصرية مرشحة و0 مطابقة معتمدة لموديلات 2025/2026؛ لا تُنقل إلى قواعد تذكير. لا دمج شامل لفرع البيانات ولا إحياء الوحدة الملغاة.
 - حالات U00/U01/U04/U05/U06/U09/U12/U13/U14: IN_PROGRESS؛ U02/U03/U08/U11: CODE_COMPLETE_NEEDS_DEVICE_QA؛ U07: BLOCKED_BY_EVIDENCE؛ U10/U15: NOT_STARTED. CI واختبار الجهاز الحقيقي لم يثبتا لهذه الدفعة عند كتابة التقرير.
+
+## U05 — Research candidate coverage audit (2026-11-21)
+
+- Added `data/maintenance-link-candidates.json` with **9 Chery Egypt model-level schedule URLs** selectively extracted from `data/maintenance-research/egypt-chery-official-document-linkage-v1.json` (research blob `09e4a5db47f82b3f922821c2e48c2de4b018662f`). This is link metadata, not a copy of manufacturer PDFs or a merger of the research branch.
+- `scripts/maintenance-candidate-coverage.cjs` and `tests/maintenance-candidate-coverage.test.cjs` generate a machine-readable rejection report. Expected: **9 candidates, 0 approved** because model year, exact engine/generation/transmission fitment, schedule page/interval, and rights have not been independently established. The tool intentionally never calculates due dates or changes user data.
+- U00/U01/U04/U05/U06/U09/U12/U13/U14 = `IN_PROGRESS`; U02/U03/U08/U11 = `CODE_COMPLETE_NEEDS_DEVICE_QA`; U07 = `BLOCKED_BY_EVIDENCE`; U10/U15 = `NOT_STARTED`. U03 still needs two real phones and rollback verification. No retired road/pothole journal, no changes to IndexedDB v6, main, production, or reminder activation.
+- CI/Node tests must be verified on this exact HEAD; link indexing is not proof of live URL availability, document rights, or vehicle applicability.
