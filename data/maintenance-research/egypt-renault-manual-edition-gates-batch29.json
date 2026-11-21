@@ -1,0 +1,157 @@
+{
+  "schema": "egypt-renault-2026-official-manual-edition-evidence/1",
+  "project": "3al-Tabloh Web/PWA",
+  "research_checked_on": "2026-11-22",
+  "research_only": true,
+  "scope_market": "EG",
+  "scope_model_years": [
+    2025,
+    2026
+  ],
+  "review_scope": "Five existing Renault Egypt MY2026 marketed model names; official owner-guide publication editions vs Egypt fitment and separate service booklets",
+  "summary": {
+    "existing_MY2026_model_names_reviewed": 5,
+    "existing_model_years_reverified_from_egypt_website": 5,
+    "new_model_names": 0,
+    "new_model_years": 0,
+    "document_edition_conflicts_or_revisions_flagged": 2,
+    "exact_owner_manual_fits_to_egypt_trim": 0,
+    "exact_component_maintenance_schedules_verified": 0,
+    "new_approved_reminder_rules": 0
+  },
+  "guards": {
+    "manual_publication_date_is_not_vehicle_model_year": true,
+    "owner_guide_maintenance_advice_not_automatically_interval_table": true,
+    "service_counter_examples_are_not_scheduled_replacement_rules": true,
+    "avoid_legacy_duster_1_6_as_2026_1_3": true,
+    "do_not_overwrite_old_research_provenance": true,
+    "no_pdf_redistribution": true,
+    "no_main_or_pwa_or_indexeddb_changes": true,
+    "legacy_road_reports_must_not_be_imported": true
+  },
+  "records": [
+    {
+      "market": "EG",
+      "model_year": 2026,
+      "manufacturer_market_model_year_source": "https://renault.com.eg/brochures/brochures.html",
+      "exact_egypt_engine_gearbox_manual_match": false,
+      "exact_egypt_maintenance_schedule_match": false,
+      "model_year_from_guide_dates_proven": false,
+      "approved_for_reminders": false,
+      "id": "eg-2026-renault-duster",
+      "model": "Duster",
+      "current_manual_edition": {
+        "url": "https://www.user-manual.renault.com/en/notice/34057/index",
+        "edition_start": "2026-10-26",
+        "edition_end": null,
+        "document_type": "official_manufacturer_digital_owner_guide_NOT_local_service_booklet"
+      },
+      "earlier_manual_editions": [
+        {
+          "url": "https://www.user-manual.renault.com/en/notice/24320/explore",
+          "edition_start": "2026-04-01",
+          "edition_end": "2026-10-25"
+        }
+      ],
+      "official_egypt_powertrain_page": "https://renault.com.eg/cars/duster-p1311-ph1-en/overview.html",
+      "egypt_powertrain_claim": "1.3-litre turbo petrol, 150 hp, 250 Nm, seven-speed automatic (exact engine/transmission codes unverified)",
+      "legacy_page_guard": "https://renault.com.eg/ar/cars/duster/index.html",
+      "separate_egypt_maintenance_plan_url": null,
+      "blocking_reason": "Two official digital guide edition ranges in 2026 and an older-market Duster page with legacy engine. Neither edition is independently tied to Egypt VIN, 1.3 turbo engine, 7AT gearbox code, or service document."
+    },
+    {
+      "market": "EG",
+      "model_year": 2026,
+      "manufacturer_market_model_year_source": "https://renault.com.eg/brochures/brochures.html",
+      "exact_egypt_engine_gearbox_manual_match": false,
+      "exact_egypt_maintenance_schedule_match": false,
+      "model_year_from_guide_dates_proven": false,
+      "approved_for_reminders": false,
+      "id": "eg-2026-renault-kardian",
+      "model": "Kardian",
+      "current_manual_edition": {
+        "url": "https://www.user-manual.renault.com/en/content/renault-kardian-2/welcome-aboard-your-vehicle",
+        "edition_start": "2026-07-21",
+        "edition_end": null,
+        "document_type": "official_manufacturer_digital_owner_guide_NOT_local_service_booklet"
+      },
+      "earlier_manual_editions": [],
+      "official_separate_service_reference": "https://www.user-manual.renault.com/en/content/renault-kardian-2/driving-0/running",
+      "example_service_counter_url": "https://www.user-manual.renault.com/en/content/renault-kardian-2/getting-know-your-vehicle-0/trip-computer/journey-settings",
+      "example_service_counter_km": 30000,
+      "example_service_counter_months": 12,
+      "example_is_approved_oil_interval": false,
+      "separate_egypt_maintenance_plan_url": null,
+      "blocking_reason": "Manufacturer owner guide explicitly refers service intervals to a distinct vehicle maintenance document; illustrated 30,000 km/12 months onboard display is not a verified Egypt MY2026 oil change rule."
+    },
+    {
+      "market": "EG",
+      "model_year": 2026,
+      "manufacturer_market_model_year_source": "https://renault.com.eg/brochures/brochures.html",
+      "exact_egypt_engine_gearbox_manual_match": false,
+      "exact_egypt_maintenance_schedule_match": false,
+      "model_year_from_guide_dates_proven": false,
+      "approved_for_reminders": false,
+      "id": "eg-2026-renault-austral",
+      "model": "Austral",
+      "current_manual_edition": {
+        "url": "https://www.user-manual.renault.com/ar/content/renault-austral-2/alsyant",
+        "edition_start": "2026-07-13",
+        "edition_end": null,
+        "document_type": "official_manufacturer_digital_owner_guide_Arabic_maintenance_section_NOT_local_schedule"
+      },
+      "earlier_manual_editions": [
+        {
+          "url": "https://www.user-manual.renault.com/en/content/renault-austral",
+          "edition_start": "2025-07-15",
+          "edition_end": "2026-01-11",
+          "is_stored_roster_manual_url": true
+        }
+      ],
+      "previous_roster_guide_is_outdated_for_newer_edition": true,
+      "language_of_current_guide": "ar",
+      "separate_egypt_maintenance_plan_url": null,
+      "blocking_reason": "Current research roster links to an older guide edition that ended 11 Jan 2026; a July 2026 Arabic manufacturer guide exists, but neither proves the exact Egyptian powertrain, trim or parts interval."
+    },
+    {
+      "market": "EG",
+      "model_year": 2026,
+      "manufacturer_market_model_year_source": "https://renault.com.eg/brochures/brochures.html",
+      "exact_egypt_engine_gearbox_manual_match": false,
+      "exact_egypt_maintenance_schedule_match": false,
+      "model_year_from_guide_dates_proven": false,
+      "approved_for_reminders": false,
+      "id": "eg-2026-renault-megane",
+      "model": "Megane",
+      "current_manual_edition": {
+        "url": "https://www.user-manual.renault.com/en/notice/34424/index",
+        "edition_start": "2026-11-04",
+        "edition_end": null,
+        "document_type": "official_manufacturer_digital_owner_guide_Megane_Sedan_NOT_local_service_booklet"
+      },
+      "earlier_manual_editions": [],
+      "separate_egypt_maintenance_plan_url": null,
+      "blocking_reason": "Guide publication on 4 Nov 2026 proves guide edition range only, not that the Egypt MY2026 trim uses this exact guide or has a manufacturer-specific maintenance schedule."
+    },
+    {
+      "market": "EG",
+      "model_year": 2026,
+      "manufacturer_market_model_year_source": "https://renault.com.eg/brochures/brochures.html",
+      "exact_egypt_engine_gearbox_manual_match": false,
+      "exact_egypt_maintenance_schedule_match": false,
+      "model_year_from_guide_dates_proven": false,
+      "approved_for_reminders": false,
+      "id": "eg-2026-renault-taliant",
+      "model": "Taliant",
+      "current_manual_edition": {
+        "url": "https://www.user-manual.renault.com/en/content/renault-taliant-2/welcome-aboard-your-vehicle",
+        "edition_start": "2026-05-26",
+        "edition_end": null,
+        "document_type": "official_manufacturer_digital_owner_guide_NOT_local_service_booklet"
+      },
+      "earlier_manual_editions": [],
+      "separate_egypt_maintenance_plan_url": null,
+      "blocking_reason": "Guide start date in May 2026 is not a model-year or exact Egyptian engine and gearbox match. Schedule for this MY2026 trim remains unverified."
+    }
+  ]
+}
