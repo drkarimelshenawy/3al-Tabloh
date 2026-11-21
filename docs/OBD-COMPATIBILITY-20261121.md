@@ -53,3 +53,8 @@ The exact same allowlist is enforced by Java and JavaScript: 0100, 0120, 0140 ca
 
 ## Device-free end-to-end preview (virtual ELM)
 A deterministic local ELM emulator now exercises the **same** UI command pipeline and decoders, using five synthetic scenarios (healthy CAN, DTC-fault CAN, old ISO, unavailable sensor, malformed DTC). Its banner always states **SIMULATED — NOT A REAL VEHICLE SCAN** and it performs zero Bluetooth, serial, Wi-Fi, USB, storage, location or server requests. Safe PID bitmasks are queried before reading standard engine values, and a separate Mode 01 PID 01 control checks MIL and reported DTC count. This reduces device-lab prerequisites, but does not validate any physical adapter.
+
+
+## Additional transport compatibility
+- Android 8–11 BLE discovery now explicitly requests legacy scanning permission, only at the user's action, with location data never queried or saved. Android 12+ Nearby Devices stays unchanged. Android companion pairing could reduce permissions but is not yet implemented.
+- USB multi-port selection is user-selectable, based on the installed driver's reported ports. Unknown HID and proprietary USB adapters still require vendor SDKs/drivers; the existence of OTG does not make every USB adapter compatible.

@@ -31,7 +31,8 @@ const grants=[
  ['android.permission.BLUETOOTH',' android:maxSdkVersion="30"'],
  ['android.permission.BLUETOOTH_ADMIN',' android:maxSdkVersion="30"'],
  ['android.permission.BLUETOOTH_CONNECT',''],
- ['android.permission.BLUETOOTH_SCAN',' android:usesPermissionFlags="neverForLocation"']
+ ['android.permission.BLUETOOTH_SCAN',' android:usesPermissionFlags="neverForLocation"'],
+ ['android.permission.ACCESS_FINE_LOCATION',' android:maxSdkVersion="30"']
 ];
 const permissions=grants.filter(x=>!manifestXml.includes('android:name="'+x[0]+'"'))
  .map(x=>'    <uses-permission android:name="'+x[0]+'"'+x[1]+'/>').join('\n');

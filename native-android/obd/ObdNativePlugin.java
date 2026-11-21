@@ -64,6 +64,7 @@ import java.util.concurrent.TimeUnit;
 @CapacitorPlugin(name="ObdNative", permissions={
   @Permission(alias="btConnect",strings={Manifest.permission.BLUETOOTH_CONNECT}),
   @Permission(alias="btScan",strings={Manifest.permission.BLUETOOTH_SCAN}),
+  @Permission(alias="legacyLocation",strings={Manifest.permission.ACCESS_FINE_LOCATION}),
   @Permission(alias="lan",strings={"android.permission.ACCESS_LOCAL_NETWORK"})
 })
 public class ObdNativePlugin extends Plugin {
@@ -248,6 +249,18 @@ public class ObdNativePlugin extends Plugin {
     else call.reject("obd-bluetooth-permission-denied");
   }
 
+  @PluginMethod public void requestBleLegacyLocation(PluginCall call){
+    if(Build.VERSION.SDK_INT>=31 || getPermissionState("legacyLocation")==PermissionState.GRANTED){
+      call.resolve(new JSObject().put("granted",true));return;
+    }
+    requestPermissionForAliases(new String[]{"legacyLocation"},call,"legacyLocationResult");
+  }
+  @PermissionCallback private void legacyLocationResult(PluginCall call){
+    if(getPermissionState("legacyLocation")==PermissionState.GRANTED)
+      call.resolve(new JSObject().put("granted",true));
+    else call.reject("obd-legacy-ble-location-permission-denied");
+  }
+
   @PluginMethod public void listDevices(PluginCall call){
     String type=call.getString("type","");
     JSArray entries=new JSArray();
@@ -264,7 +277,8 @@ public class ObdNativePlugin extends Plugin {
           UsbDevice d=driver.getDevice();
           entries.put(new JSObject().put("id",String.valueOf(d.getDeviceId()))
             .put("label","USB VID "+d.getVendorId()+" PID "+d.getProductId())
-            .put("authorized",manager.hasPermission(d)));
+            .put("authorized",manager.hasPermission(d))
+            .put("portCount",driver.getPorts().size()));
         }
       }else throw new IllegalArgumentException("obd-transport-unsupported");
       call.resolve(new JSObject().put("devices",entries));
@@ -272,7 +286,9 @@ public class ObdNativePlugin extends Plugin {
   }
 
   @PluginMethod public void scanBle(PluginCall call){
-    if(Build.VERSION.SDK_INT<31){call.reject("obd-ble-scan-android12-required");return;}
+    if(Build.VERSION.SDK_INT<31&&getPermissionState("legacyLocation")!=PermissionState.GRANTED){
+      call.reject("obd-legacy-ble-location-permission-required");return;
+    }
     if(!btScanAllowed()||!btConnectAllowed()){call.reject("obd-bluetooth-permission-required");return;}
     BluetoothAdapter adapter=bluetooth();
     if(adapter==null||!adapter.isEnabled()){call.reject("obd-bluetooth-disabled");return;}
@@ -345,6 +361,7 @@ public class ObdNativePlugin extends Plugin {
     String host=call.getString("host","");
     int port=call.getInt("port",35000);
     int baud=call.getInt("baud",38400);
+    int serialPort=call.getInt("serialPort",0);
     try {
       if("wifi".equals(type)){ObdReadPolicy.localIpv4(host);ObdReadPolicy.validPort(port);
         if(Build.VERSION.SDK_INT>=37&&getContext().getApplicationInfo().targetSdkVersion>=37&&getPermissionState("lan")!=PermissionState.GRANTED){call.reject("obd-local-network-permission-required");return;}}
@@ -354,6 +371,7 @@ public class ObdNativePlugin extends Plugin {
       }else if("usb".equals(type)){
         if(!id.matches("[0-9]{1,10}"))throw new IllegalArgumentException("obd-invalid-usb-id");
         ObdReadPolicy.validBaud(baud);
+        if(serialPort<0||serialPort>31)throw new IllegalArgumentException("obd-usb-port-unsupported");
       }else throw new IllegalArgumentException("obd-transport-unsupported");
     }catch(Exception e){call.reject(e.getMessage());return;}
     connectCancelled=false;
@@ -404,9 +422,10 @@ public class ObdNativePlugin extends Plugin {
           for(UsbSerialDriver driver:UsbSerialProber.getDefaultProber().findAllDrivers(usb))
             if(driver.getDevice().getDeviceId()==device.getDeviceId()){selected=driver;break;}
           if(selected==null||selected.getPorts().isEmpty())throw new IOException("obd-usb-driver-unsupported");
+          if(serialPort>=selected.getPorts().size())throw new IOException("obd-usb-port-unsupported");
           UsbDeviceConnection usbConnection=usb.openDevice(device);
           if(usbConnection==null)throw new IOException("obd-usb-open-failed");
-          UsbSerialPort serial=selected.getPorts().get(0);
+          UsbSerialPort serial=selected.getPorts().get(serialPort);
           try{serial.open(usbConnection);serial.setParameters(baud,8,UsbSerialPort.STOPBITS_1,UsbSerialPort.PARITY_NONE);}
           catch(Exception e){try{serial.close();}catch(Exception ignored){}usbConnection.close();throw e;}
           created=new UsbEndpoint(serial,usbConnection);

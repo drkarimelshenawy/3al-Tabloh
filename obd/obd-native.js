@@ -16,6 +16,7 @@ async function list(type){
  const p=client();
  if(type==='classic'||type==='ble'){
   await p.requestBluetooth();
+  if(type==='ble')await p.requestBleLegacyLocation();
   return (type==='ble'?p.scanBle():p.listDevices({type})).then(r=>r.devices||[]);
  }
  if(type==='usb')return (await p.listDevices({type})).devices||[];
@@ -32,7 +33,8 @@ async function connect(opts){
   id:(type==='classic'||type==='ble'||type==='usb')?String(opts.id||''):'',
   host:type==='wifi'?String(opts.host||''):'',
   port:type==='wifi'?Number(opts.port||35000):35000,
-  baud:type==='usb'?Number(opts.baud||38400):38400
+  baud:type==='usb'?Number(opts.baud||38400):38400,
+  serialPort:type==='usb'?Number(opts.serialPort||0):0
  });
  let closed=false;
  return {

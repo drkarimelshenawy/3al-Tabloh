@@ -50,3 +50,6 @@ Android 17 local-network permission is only required once targetSdk is upgraded 
 
 ## Test APK identity and signing isolation
 The Android debug shell intentionally has appId `eg.altabloh.obdpreview` and is labelled **ع التابلوه OBD Preview**. It is a separate test app, not the production app ID. GitHub Actions uses an ephemeral Gradle debug keystore; installing different CI builds may require removing an earlier **preview** build first. Never uninstall a production application or assume the preview shares its local IndexedDB data. Real release signing and upgrade tests remain unimplemented.
+
+## Android 8–11 BLE and USB multi-port support
+On Android 8–11, BLE discovery now uses an explicit opt-in `ACCESS_FINE_LOCATION` permission limited by manifest to maxSdkVersion 30. No GPS, geolocation API or storage of location is performed. Android 12+ continues to use nearby Bluetooth permissions. Users can decline, in which case BLE scanning is unavailable; Android's CompanionDeviceManager offers a future location-permission-free alternative. USB drivers now surface the number of serial interfaces and let users select a port explicitly (useful for multi-port FTDI dongles), with native bounds checking.

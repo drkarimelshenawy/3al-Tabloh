@@ -78,3 +78,23 @@ test('OBD debug app has isolated Android application ID, not the eventual produc
  assert.match(installer,/config\.appId\.split\('\.'\)/);
  assert.match(config.appName,/Preview/);
 });
+
+test('Android 8 through 11 BLE scan requires explicit location permission but never reads location',()=>{
+ const installer=read('scripts/install-native-obd.cjs'),js=read('obd/obd-native.js'),html=read('obd/index.html');
+ assert.match(plugin,/@Permission\(alias="legacyLocation"/);
+ assert.match(plugin,/requestBleLegacyLocation\(PluginCall call\)/);
+ assert.match(plugin,/Build.VERSION.SDK_INT<31&&getPermissionState\("legacyLocation"\)/);
+ assert.match(installer,/ACCESS_FINE_LOCATION.*maxSdkVersion="30"/);
+ assert.match(js,/p\.requestBleLegacyLocation\(\)/);
+ assert.match(html,/Android 8/);
+ assert.doesNotMatch(plugin,/getLastKnownLocation|getCurrentLocation|requestLocationUpdates/);
+});
+test('USB multiple-port interface selection propagates and validates port count',()=>{
+ const ui=read('obd/obd.js'),bridge=read('obd/obd-native.js'),html=read('obd/index.html');
+ assert.match(plugin,/portCount",driver\.getPorts\(\)\.size\(\)/);
+ assert.match(plugin,/selected\.getPorts\(\)\.get\(serialPort\)/);
+ assert.match(plugin,/obd-usb-port-unsupported/);
+ assert.match(ui,/function updateUsbPorts\(\)/);
+ assert.match(bridge,/serialPort:type==='usb'/);
+ assert.match(html,/id="nativeUsbPort"/);
+});

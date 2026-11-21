@@ -4,7 +4,7 @@
 const core=globalThis.AlTablohOBDCore,transport=globalThis.AlTablohOBDTransport,native=globalThis.AlTablohOBDNative,virtual=globalThis.AlTablohOBDVirtual;
 const $=id=>document.getElementById(id);
 const element=(name,cls,value)=>{const el=document.createElement(name);if(cls)el.className=cls;if(value!==undefined)el.textContent=value;return el};
-let arabic=true,connection=null,busy=false,auto=null,canProtocol=null,pendingNative=false,pidSupport=null;
+let arabic=true,connection=null,busy=false,auto=null,canProtocol=null,pendingNative=false,pidSupport=null,nativeDevices=[];
 const t=(ar,en)=>arabic?ar:en;
 function message(text){$('status').textContent=text}
 function errorText(error){
@@ -18,7 +18,9 @@ function errorText(error){
   'obd-adapter-rejected':['المحول رفض الأمر؛ قد يكون غير متوافق.','Adapter rejected the command; it may be incompatible.'],
   'obd-protocol-unverified':['لم نتمكن من التحقق من بروتوكول السيارة، لذلك لن نعرض نتائج أعطال قد تكون خاطئة.','Vehicle protocol could not be verified; ambiguous trouble codes will not be shown.'],
   'obd-wifi-not-connected':['اتصل بشبكة Wi-Fi الخاصة بمحول OBD أولًا حتى لو ظهرت بلا إنترنت.','Join the OBD adapter Wi-Fi network first, even if it has no internet.'],
-  'obd-connect-cancelled':['تم إلغاء محاولة الاتصال.','Connection attempt cancelled.']
+  'obd-connect-cancelled':['تم إلغاء محاولة الاتصال.','Connection attempt cancelled.'],
+  'obd-legacy-ble-location-permission-denied':['أندرويد 8–11 يحتاج إذن الموقع لاكتشاف BLE؛ لن نقرأ موقعك ولن نخزنه.','Android 8–11 requires a location permission to discover BLE; location is never read or stored.'],
+  'obd-usb-port-unsupported':['منفذ USB التسلسلي المحدد غير مدعوم.','Selected USB serial port is unavailable.']
  };
  const x=messages[String(error?.message||'')];
  return x?t(...x):t('تعذر إتمام العملية. افحص دعم المتصفح والمحول وحالة الإشعال.','Operation failed. Check browser support, adapter compatibility and ignition.');
@@ -199,9 +201,18 @@ function nativeMode(){
  $('nativeWifi').hidden=!wifi;
  $('nativeUsb').hidden=$('nativeType').value!=='usb';
  $('nativePicker').hidden=wifi;
+ nativeDevices=[];
  $('nativeDevice').replaceChildren(element('option','',t('ابحث عن جهاز أولًا','Discover an adapter first')));
  $('nativeDevice').disabled=true;
+ updateUsbPorts();
  $('nativeStatus').textContent=wifi?t('اتصل بنقطة Wi-Fi الخاصة بالمحول، ثم أدخل عنوانه المحلي.','Join the adapter Wi-Fi hotspot and enter its local address.'):t('اضغط بحث / تحديث الأجهزة.','Tap Discover / refresh adapters.');
+}
+function updateUsbPorts(){
+ const select=$('nativeUsbPort');select.replaceChildren();
+ const selected=nativeDevices.find(x=>String(x.id)===$('nativeDevice').value);
+ const total=$('nativeType').value==='usb'?Math.min(32,Math.max(0,Number(selected?.portCount)||0)):0;
+ for(let i=0;i<total;i++){const option=element('option','',t('منفذ USB ','USB port ')+(i+1));option.value=String(i);select.append(option)}
+ select.disabled=total===0;
 }
 async function nativeDiscover(){
  if(busy||connection||!native?.available())return;
@@ -210,6 +221,7 @@ async function nativeDiscover(){
   const type=$('nativeType').value;
   if(type==='wifi'){nativeMode();return}
   const devices=await native.list(type),select=$('nativeDevice');
+  nativeDevices=devices;
   select.replaceChildren();
   const empty=element('option','',t('اختر المحول','Choose adapter'));empty.value='';select.append(empty);
   for(const device of devices){
@@ -217,6 +229,7 @@ async function nativeDiscover(){
    option.value=String(device.id||'');select.append(option);
   }
   select.disabled=devices.length===0;
+  updateUsbPorts();
   $('nativeStatus').textContent=devices.length?
     t('اختر جهازك من القائمة.','Select your adapter from the list.'):
     t('لم يتم العثور على أجهزة متوافقة حاليًا. افحص الاقتران أو OTG أو أذونات Bluetooth.','No compatible adapters found. Check pairing, OTG and Bluetooth permissions.');
@@ -235,7 +248,10 @@ function nativeConnect(){
  }else{
   opts.id=$('nativeDevice').value;
   if(!opts.id){$('nativeStatus').textContent=t('اختار المحول من القائمة أولًا.','Select an adapter first.');return}
-  if(type==='usb')opts.baud=Number($('nativeBaud').value);
+  if(type==='usb'){
+   opts.baud=Number($('nativeBaud').value);
+   opts.serialPort=Number($('nativeUsbPort').value||0);
+  }
  }
  connect('native',opts);
 }
@@ -243,6 +259,7 @@ $('connectSerial').addEventListener('click',()=>connect('serial'));
 $('connectBle').addEventListener('click',()=>connect('ble'));
 $('disconnect').addEventListener('click',()=>disconnect());
 $('nativeType').addEventListener('change',nativeMode);
+$('nativeDevice').addEventListener('change',updateUsbPorts);
 $('nativeRefresh').addEventListener('click',nativeDiscover);
 $('nativeConnect').addEventListener('click',nativeConnect);
 $('readLive').addEventListener('click',()=>readLive());
