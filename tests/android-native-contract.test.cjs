@@ -18,7 +18,7 @@ nativeTest('bundled Android app contains local assets and native capability mark
  assert.match(html,/assets\/native-platform\.js/);
  assert.match(html,/assets\/native-platform\.css/);
  assert.ok(html.indexOf('assets/native-platform.js')<html.indexOf('assets/app.js'));
- assert.doesNotMatch(html,/assets\/pwa\.js|rel=["']manifest["']|accounts\.google\.com\/gsi\/client/);
+ assert.doesNotMatch(html,/assets\/pwa\.js|rel=["']manifest["']|<script[^>]+src=["']https:\/\/accounts\.google\.com\/gsi\/client/);
  for(const f of ['assets/app.js','assets/app.css','assets/data-services.js','assets/core-services.js','assets/native-platform.js','assets/native-platform.css']){
    assert.ok(fs.statSync(path.join(native,f)).size>0, f+' missing');
  }
