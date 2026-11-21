@@ -1,0 +1,112 @@
+{
+  "schema_version": "egypt-official-document-qa/1",
+  "project": "3al-Tabloh Web/PWA",
+  "checked_on": "2026-11-21",
+  "research_only": true,
+  "records": [
+    {
+      "id": "byd-f3-2025-mt",
+      "make": "BYD",
+      "model": "F3",
+      "model_year": 2025,
+      "market": "EG",
+      "transmission": "5-speed manual",
+      "engine": "1500cc; exact engine code pending",
+      "official_market_listing_url": "https://bydegypt.com/en/byd-f3/",
+      "official_variant_page": "https://bydegypt.com/en/cars/",
+      "schedule_page": "https://bydegypt.com/en/maintenance/",
+      "document_type": "official_dealer_web_schedule_not_pdf",
+      "document_language": "Arabic",
+      "manual_url": null,
+      "manual_language": null,
+      "schedule_url": "https://bydegypt.com/en/maintenance/",
+      "schedule_section": "جدول صيانات السيارة (F3-L3) مانيوال",
+      "verified_official_market_listing": true,
+      "official_manual_found": false,
+      "official_schedule_found": true,
+      "exact_variant_matched": false,
+      "approved_for_reminders": false,
+      "pending": [
+        "official 2025 owner manual",
+        "MY2025 engine/gearbox edition schedule fitment",
+        "schedule publication/version",
+        "normal/severe and month-based intervals"
+      ],
+      "anomalies": [
+        "F3 and L3 grouped in one schedule; no model-year specificity"
+      ]
+    },
+    {
+      "id": "byd-f3-2025-cvt",
+      "make": "BYD",
+      "model": "F3",
+      "model_year": 2025,
+      "market": "EG",
+      "transmission": "CVT (Egypt official cars page)",
+      "engine": "1500cc; exact engine code pending",
+      "official_market_listing_url": "https://bydegypt.com/en/byd-f3/",
+      "official_variant_page": "https://bydegypt.com/en/cars/",
+      "schedule_page": "https://bydegypt.com/en/maintenance/",
+      "document_type": "official_dealer_web_schedule_not_pdf",
+      "document_language": "Arabic",
+      "manual_url": null,
+      "manual_language": null,
+      "schedule_url": "https://bydegypt.com/en/maintenance/",
+      "schedule_section": "جدول صيانات السيارة (F3-L3) أوتوماتيك",
+      "verified_official_market_listing": true,
+      "official_manual_found": false,
+      "official_schedule_found": true,
+      "exact_variant_matched": false,
+      "approved_for_reminders": false,
+      "pending": [
+        "proof automatic schedule covers CVT specifically",
+        "2025 owner manual",
+        "schedule edition",
+        "normal/severe and month-based intervals"
+      ],
+      "anomalies": [
+        "automatic schedule does not name CVT",
+        "80,000 km automatic schedule has repeated تغيير heading for suspension/brake checks; do not interpret as confirmed replacement",
+        "50,000 km gearbox oil replacement is source text but cannot be applied to 2025 CVT without fitment"
+      ]
+    },
+    {
+      "id": "haval-new-h6-year-pending",
+      "make": "Haval",
+      "model": "New H6",
+      "model_year": null,
+      "market": "EG",
+      "transmission": "7DCT",
+      "engine": "1.5T 181 hp; code pending",
+      "official_market_listing_url": "https://greatwall.eg/en/model/new-h6/",
+      "schedule_page": "https://greatwall.eg/en/model/new-h6/",
+      "document_type": "manufacturer_model_page_with_maintenance_schedule_link",
+      "document_language": "English",
+      "manual_url": null,
+      "schedule_url": null,
+      "verified_official_market_listing": true,
+      "official_manual_found": false,
+      "official_schedule_found": false,
+      "exact_variant_matched": false,
+      "approved_for_reminders": false,
+      "pending": [
+        "explicit official MY2025/MY2026",
+        "direct schedule document URL and PDF visual check",
+        "owner manual",
+        "exact engine/gearbox/market fitment"
+      ],
+      "anomalies": [
+        "June 2026 promotional date is not model year"
+      ]
+    }
+  ],
+  "extraction_policy": {
+    "no_new_intervals_approved": true,
+    "inspection_replacement_cleaning_must_remain_separate": true,
+    "first_1000km_is_distinct": true,
+    "normal_severe_not_assumed": true,
+    "month_intervals_not_inferred": true,
+    "older_records_preserved": true,
+    "pdf_redistribution": false
+  }
+}
