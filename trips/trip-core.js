@@ -44,7 +44,7 @@
   }
   function validateJournal(value,vehicleId){
     if(value===null||value===undefined)return{revision:0,entries:[],invalidCount:0};
-    if(typeof value!=='object'||!Array.isArray(value.entries))return{revision:0,entries:[],invalidCount:1};
+    if(typeof value!=='object'||Array.isArray(value)||!Array.isArray(value.entries)||value.version!==1||!Number.isSafeInteger(value.revision)||value.revision<0)return{revision:0,entries:[],invalidCount:1};
     const rows=value.entries,ids=new Set(),entries=[];let invalidCount=Math.max(0,rows.length-MAX_TRIPS);
     for(const row of rows.slice(0,MAX_TRIPS)){
       try{const checked=validate(row);if(checked.vehicleId!==vehicleId||ids.has(checked.id)){invalidCount++;continue}ids.add(checked.id);entries.push(checked)}catch{invalidCount++/* Quarantine corrupt imported rows; block writes until repaired. */}
