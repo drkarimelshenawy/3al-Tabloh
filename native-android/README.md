@@ -47,3 +47,6 @@ Capacitor 8.6.2 is pinned in package.json. After `npm install`, `npm run build:p
 Android may select cellular data when an OBD hotspot has no Internet. The connector now creates its TCP socket specifically on an active Wi-Fi Network using Network.getSocketFactory(), rather than process-wide binding or a default cellular socket. ACCESS_NETWORK_STATE is declared. Users join the adapter network themselves and provide its private IPv4 address/port.
 
 Android 17 local-network permission is only required once targetSdk is upgraded to 37; current Android debug build does not claim targetSdk 37 compatibility.
+
+## Test APK identity and signing isolation
+The Android debug shell intentionally has appId `eg.altabloh.obdpreview` and is labelled **ع التابلوه OBD Preview**. It is a separate test app, not the production app ID. GitHub Actions uses an ephemeral Gradle debug keystore; installing different CI builds may require removing an earlier **preview** build first. Never uninstall a production application or assume the preview shares its local IndexedDB data. Real release signing and upgrade tests remain unimplemented.

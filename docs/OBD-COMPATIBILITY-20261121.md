@@ -41,3 +41,7 @@ References: Chrome Web Serial https://developer.chrome.com/docs/capabilities/ser
 
 ## Wi-Fi adapter hotspot without Internet
 The Android native TCP channel uses the selected Wi-Fi network socket factory, not the mobile-default route when Android has switched cellular data back on. It refuses the connection if no Wi-Fi network is active. Physical Wi-Fi adapter verification remains required.
+
+
+## Debug package isolation
+The generated test APK uses a separate Android package `eg.altabloh.obdpreview` to avoid overwriting any future official application. Ephemeral CI debug signatures may differ between builds; debug upgrade paths are not certified. Do not remove production apps or data to test OBD.

@@ -3,7 +3,9 @@
 const fs=require('node:fs'),path=require('node:path');
 const root=path.resolve(__dirname,'..'),app=path.join(root,'android','app');
 const javaRoot=path.join(app,'src','main','java');
-const main=path.join(javaRoot,'eg','altabloh','app','MainActivity.java');
+const config=JSON.parse(fs.readFileSync(path.join(root,'capacitor.config.json'),'utf8'));
+if(!/^eg\.altabloh\.[a-z][a-z0-9]*$/.test(config.appId))throw Error('Unexpected package id');
+const main=path.join(javaRoot,...config.appId.split('.'),'MainActivity.java');
 const manifest=path.join(app,'src','main','AndroidManifest.xml');
 const appGradle=path.join(app,'build.gradle'),projectGradle=path.join(root,'android','build.gradle');
 const sources=['ObdReadPolicy.java','ObdNativePlugin.java'];

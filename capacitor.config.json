@@ -1,6 +1,6 @@
 {
-  "appId": "eg.altabloh.app",
-  "appName": "ع التابلوه",
+  "appId": "eg.altabloh.obdpreview",
+  "appName": "ع التابلوه OBD Preview",
   "webDir": "dist",
   "server": {
     "androidScheme": "https"

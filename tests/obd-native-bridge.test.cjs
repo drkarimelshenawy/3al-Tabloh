@@ -70,3 +70,11 @@ test('Wi-Fi OBD binds its socket to the connected Wi-Fi network rather than mobi
  assert.match(installer,/android\.permission\.ACCESS_NETWORK_STATE/);
  assert.match(plugin,/targetSdkVersion>=37/);
 });
+
+test('OBD debug app has isolated Android application ID, not the eventual production package',()=>{
+ const config=JSON.parse(read('capacitor.config.json'));
+ const installer=read('scripts/install-native-obd.cjs');
+ assert.equal(config.appId,'eg.altabloh.obdpreview');
+ assert.match(installer,/config\.appId\.split\('\.'\)/);
+ assert.match(config.appName,/Preview/);
+});
