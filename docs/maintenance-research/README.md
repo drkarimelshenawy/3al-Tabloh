@@ -86,3 +86,7 @@
 ## دفعة 09 — MY2026 مرسيدس وتوثيق الفتيس والمحرك في مصر
 - [تقرير ومصادر الدفعة 09](EGYPT-MANUFACTURER-VARIANTS-BATCH09-20261121.md): إضافة GLE وGLC وS-Class إلى موديلات مرسيدس 2026 المصرية المؤكدة. [JSON مرسيدس](../../data/maintenance-research/egypt-mercedes-additional-MY2026-stock.json)؛ [10 نسخ من 8 موديلات شائعة](../../data/maintenance-research/egypt-egyptian-variant-evidence-batch09.json).
 - فهرس 109 أسماء: **18 MY2026 و1 MY2025 و90 معلّقة**. الفئات والمواصفات لا تثبت صلاحية جدول الصيانة ولا تتيح التذكير قبل دليل مطابق.
+
+## قائمة موانع الاعتماد لكل موديل مؤهل MY2025/2026
+- [19 سيارة مؤهلة سنة موديل رسميًا مع موانع الاعتماد مرتبة بالأولوية](EGYPT-ELIGIBLE-APPROVAL-GATES-20261121.md)؛ [JSON](../../data/maintenance-research/egypt-eligible-approval-gates-v1.json) و[CSV](../../data/maintenance-research/egypt-eligible-approval-gates-v1.csv).
+- الفصل الإلزامي بين **دليل مالك رقمي** و**بوابة اختيار دليل** و**جدول صيانة للجيل**، ثم مطابقة MY/المحرك/الفتيس واختبار I/R/C. لا أي تذكيرات آلية.
