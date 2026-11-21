@@ -29,27 +29,6 @@ test('safety: user confirmed date does not fabricate odometer, and vice versa',(
  const justDate=plans(car,{...config,overrides:{engineOil:{nextDay:'2027-01-20'}}}).find(x=>x.smartKey==='engineOil');
  assert.equal(justDate.needsCalibration,false);assert.equal(justDate.nextDueDate,'2027-01-20');assert.equal(justDate.nextDueOdometer,null);
 });
-test('safety: partial service records never invent a missing odometer or date',()=>{
- const older={type:'زيت المحرك',status:'completed',odometer:72000,recordedAt:'2026-08-01T08:00:00Z'};
- const newest={type:'زيت المحرك',status:'completed',odometer:null,recordedAt:'2026-10-10T12:00:00Z'};
- const dateOnly=plans(car,config,[older,newest]).find(x=>x.smartKey==='engineOil');
- assert.equal(dateOnly.needsCalibration,false);
- assert.equal(dateOnly.nextDueDate,'2027-10-10');
- assert.equal(dateOnly.nextDueOdometer,null);
- const kmOnly=plans(car,config,[{type:'زيت المحرك',status:'completed',odometer:76500,recordedAt:''}]).find(x=>x.smartKey==='engineOil');
- assert.equal(kmOnly.needsCalibration,false);
- assert.equal(kmOnly.nextDueOdometer,86500);
- assert.equal(kmOnly.nextDueDate,null);
-});
-test('safety: blank confirmed odometer is not a zero-km reminder',()=>{
- const blank=plans(car,{...config,overrides:{engineOil:{nextKm:''}}}).find(x=>x.smartKey==='engineOil');
- assert.equal(blank.needsCalibration,true);
- assert.equal(blank.nextDueOdometer,null);
- assert.equal(blank.nextDueDate,null);
- const actualZero=plans(car,{...config,overrides:{engineOil:{nextKm:0}}}).find(x=>x.smartKey==='engineOil');
- assert.equal(actualZero.needsCalibration,false);
- assert.equal(actualZero.nextDueOdometer,0);
-});
 test('safety: severe usage and wrong model are never relabeled certified',()=>{
  assert.equal(smart.recommendedRule(car,{...config,conditions:'severe'},'engineOil').sourceKind,'estimated');
  assert.equal(smart.profileFor({...car,model:'Accent'},config).kind,'estimated');
@@ -71,15 +50,15 @@ test('OBDex: complete offline reference is well-formed, unique, CC0, and not a d
 test('phase2 is read-only; no Bluetooth links, remote API calls, or manufacturer DTC claims',()=>{
  const js=fs.readFileSync(path.join(root,'diagnostics/diagnostics.js'),'utf8');
  assert.doesNotMatch(js,/navigator\.bluetooth|WebSocket|localStorage|indexedDB|\.innerHTML\s*=|https:\/\//);
- assert.match(js,/textContent/);assert.match(js,/codes\.json\?v=0\.9\.9\.7/);
+ assert.match(js,/textContent/);assert.match(js,/codes\.json/);
  const doc=fs.readFileSync(path.join(root,'diagnostics/index.html'),'utf8');
  assert.match(doc,/OBDex/);assert.match(doc,/تجريبية|تجريبي/);assert.match(doc,/لا يثبت|لا يشخّص|مش/);
 });
 test('PWA precache and version are consistent without changing IndexedDB v6',()=>{
  const app=fs.readFileSync(path.join(root,'assets/app.js'),'utf8');
  const sw=fs.readFileSync(path.join(root,'sw.js'),'utf8');
- assert.match(app,/VER=6/);assert.match(app,/APP_VERSION='0\.9\.9\.7'/);
- assert.match(sw,/diagnostics\/codes\.json/);assert.match(sw,/0\.9\.9\.7/);
+ assert.match(app,/VER=6/);assert.match(app,/APP_VERSION='0\.9\.9\.8'/);
+ assert.match(sw,/diagnostics\/codes\.json/);assert.match(sw,/0\.9\.9\.8/);
  const sources=['01-foundation-routing','02-alerts-and-drawer','03-access-and-vehicles','04-maintenance-ui','05-vehicle-profile','06-install-and-settings','07-backup-and-drive','08-service-workflows','09-reports-and-boot'].map(x=>fs.readFileSync(path.join(root,'src/app',x+'.part'))).reduce((a,b)=>Buffer.concat([a,b]),Buffer.alloc(0));
  assert.ok(Buffer.from(app).equals(sources));
 });

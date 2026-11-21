@@ -39,7 +39,7 @@ input.addEventListener('input',()=>{clearTimeout(delay);delay=setTimeout(render,
 clear.addEventListener('click',()=>{input.value='';setFilter('all');input.focus()});
 for(const b of document.querySelectorAll('[data-example]'))b.addEventListener('click',()=>{input.value=b.dataset.example;setFilter('all');input.focus()});
 try{const query=new URLSearchParams(location.search).get('code');if(query&&TablohDiagnostics.CODE.test(query.toUpperCase()))input.value=query.toUpperCase()}catch{}
-fetch('codes.json?v=0.9.9.7',{cache:'default'}).then(r=>{if(!r.ok)throw Error('load-failed');return r.json()}).then(data=>{
+fetch('codes.json',{cache:'default'}).then(r=>{if(!r.ok)throw Error('load-failed');return r.json()}).then(data=>{
  entries=TablohDiagnostics.prepare(TablohDiagnostics.validate(data));
  document.getElementById('source-status').textContent=`${entries.length.toLocaleString('en-US')} وصف مرجعي محلي · لم تُراجع جميعها فنيًا`;
  render();

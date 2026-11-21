@@ -42,6 +42,6 @@ test('roadside has no unverified towing contacts, geolocation, calls or automati
 test('new standalone pages are included in offline install and distribution, with unchanged IDB v6',()=>{
  const sw=read('sw.js'),build=read('scripts/build-pages.cjs'),app=read('assets/app.js');
  for(const f of ['roadside/index.html','roadside/roadside.js','roadside/roadside.css','diagnostics/index.html','diagnostics/catalog-core.js','diagnostics/codes.json'])assert.ok(sw.includes(f),f);
- assert.match(build,/'roadside'/);assert.match(app,/VER=6/);assert.match(app,/APP_VERSION='0\.9\.9\.7'/);
+ assert.match(build,/'roadside'/);assert.match(app,/VER=6/);assert.match(app,/APP_VERSION='0\.9\.9\.8'/);
  assert.match(app,/إرشادات السلامة عند تعطل السيارة/);
 });
