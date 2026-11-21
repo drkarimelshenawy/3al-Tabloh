@@ -1,0 +1,177 @@
+{
+  "schema": "egypt-chery-arrizo6gt-document-revision-conflict/1",
+  "project": "3al-Tabloh Web/PWA",
+  "checked_on": "2026-11-22",
+  "market": "EG",
+  "research_scope_MY": [
+    2025,
+    2026
+  ],
+  "vehicle_record_id": "eg-my-pending-chery-arrizo-6-gt",
+  "make": "Chery",
+  "model": "Arrizo 6 GT",
+  "manufacturer_launch_date": "2026-02-05",
+  "manufacturer_launch_year_not_vehicle_MY": true,
+  "official_current_powertrain": {
+    "engine_family": "1.5T petrol",
+    "horsepower": 145,
+    "torque_nm": 210,
+    "transmission_family": "6-speed wet DCT",
+    "transmission_exact_code": null,
+    "engine_exact_code": null,
+    "official_egypt_product_page": "https://www.chery-eg.com/en/car/arrizo-6-gt",
+    "official_egypt_launch_page": "https://www.chery-eg.com/en/news/chery-launches-arrizo-6-gt-in-egypt-at-automorrow"
+  },
+  "official_documents": [
+    {
+      "id": "chery-arrizo6gt-ckd-warranty-with-schedule",
+      "kind": "manufacturer_egypt_warranty_booklet_with_maintenance_grid",
+      "url": "https://www.chery-eg.com/media/warranty_booklets/Arrizo_6_GT_-CKD.pdf",
+      "printed_title": "Arrizo 6 GT - CKD",
+      "visually_checked_pdf_pages_zero_based": [
+        7,
+        8
+      ],
+      "model_year_explicit": null,
+      "transmission_exact_code_explicit": null,
+      "engine_exact_code_explicit": null,
+      "km_visit_grid": [
+        1000,
+        10000,
+        20000,
+        30000,
+        40000,
+        50000,
+        60000,
+        70000,
+        80000,
+        90000,
+        100000
+      ],
+      "month_visit_grid": [
+        6,
+        12,
+        18,
+        24,
+        30,
+        36,
+        42,
+        48,
+        54,
+        60,
+        66
+      ],
+      "includes_owner_warranty": true,
+      "includes_maintenance_schedule": true,
+      "owner_handbook_not_same_as_warranty_booklet": true
+    },
+    {
+      "id": "chery-arrizo6gt-m1dfl3-standalone-maintenance",
+      "kind": "manufacturer_egypt_independent_periodic_maintenance_pdf",
+      "url": "https://www.chery-eg.com/media/maintenance_schedules/PM_Table_Arrizo_GT-2_SB51ijf.pdf",
+      "printed_title": "Chery Arrizo GT M1DFL3 Periodic Maintenance Schedule",
+      "visually_checked_pdf_pages_zero_based": [
+        0
+      ],
+      "model_year_explicit": null,
+      "transmission_exact_code_explicit": null,
+      "engine_exact_code_explicit": null,
+      "km_visit_grid": [
+        1000,
+        10000,
+        20000,
+        30000,
+        40000,
+        50000,
+        60000,
+        70000,
+        80000,
+        90000,
+        100000
+      ],
+      "month_visit_grid": [
+        6,
+        12,
+        24,
+        36,
+        48,
+        60,
+        72,
+        84,
+        96,
+        108,
+        120
+      ],
+      "includes_owner_warranty": false,
+      "includes_maintenance_schedule": true,
+      "owner_handbook_not_same_as_warranty_booklet": true
+    }
+  ],
+  "year_and_manual_gates": {
+    "explicit_egypt_MY2025_or_MY2026_for_this_powertrain": false,
+    "launch_date_only": true,
+    "exact_model_year": null,
+    "manufacturer_owner_manual_exact_found": false,
+    "manufacturer_egypt_owner_manual_selector_url": "https://www.chery-eg.com/en/web/services/owner-manual.html",
+    "product_model_name_level_matched": true,
+    "model_family_code_cross_document_proven": false,
+    "engine_code_fitment_proven": false,
+    "gearbox_code_fitment_proven": false,
+    "document_revision_authoritative_priority_verified": false,
+    "ordinary_vs_severe_conditions_verified": false,
+    "source_republication_rights_proven": false
+  },
+  "document_grid_comparison": {
+    "unit": "calendar_month_corresponding_to_same_odometer_visit",
+    "common_odometer_grid": [
+      1000,
+      10000,
+      20000,
+      30000,
+      40000,
+      50000,
+      60000,
+      70000,
+      80000,
+      90000,
+      100000
+    ],
+    "mismatch_count_expected": 9,
+    "first_mismatch_at_km": 20000,
+    "first_mismatch_booklet_month": 18,
+    "first_mismatch_standalone_month": 24,
+    "interpretation": "Visit month columns differ between two official Egypt PDF schedules; do not choose either date or extrapolate intervals for an exact 2025/2026 car without OEM evidence."
+  },
+  "existing_research_schedule_rules": [
+    "research-batch01-006",
+    "research-batch01-007",
+    "research-batch01-008",
+    "research-batch01-009",
+    "research-batch01-010"
+  ],
+  "approval": {
+    "status": "BLOCKED_BY_MANUFACTURER_DOCUMENT_REVISION_AND_MY_FITMENT",
+    "approved_schedule_variants": 0,
+    "approved_replacement_rules": 0,
+    "reminders_enabled": 0,
+    "all_existing_candidate_rules_remain_unapproved": true
+  },
+  "next_required_evidence": [
+    "Official Egyptian model-year proof MY2025 or MY2026 for exact Arrizo 6 GT trim",
+    "VIN or dealer declaration matching M1DFL3 versus CKD generation and engine/6WetDCT codes",
+    "Manufacturer determination of which document edition/month mapping governs that VIN",
+    "Exact owner handbook and official service booklet or confirmed OEM matching revision",
+    "Normal/severe service treatment, first service and replacements validated with precise source pages",
+    "Rights review before displaying manufacturer PDF bytes"
+  ],
+  "safety_policy": {
+    "research_only": true,
+    "do_not_edit_299_car_roster_or_189_rule_index": true,
+    "no_automatic_schedule_publication": true,
+    "no_automatic_reminders": true,
+    "no_pdf_bytes": true,
+    "no_user_vehicle_data": true,
+    "no_road_reports_revival": true,
+    "no_main_or_IndexedDB_or_PWA_deployment": true
+  }
+}

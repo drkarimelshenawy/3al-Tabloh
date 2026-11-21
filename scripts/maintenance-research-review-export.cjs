@@ -8,6 +8,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { auditResearchDatabase } = require('./maintenance-db-integrity.cjs');
+const { auditOfficialDocumentRevisions } = require('./maintenance-chery-arrizo6gt-revision-gate.cjs');
 
 const ROOT = path.join(__dirname, '..', 'data', 'maintenance-research');
 const SOURCE_FILES = Object.freeze({
@@ -194,16 +195,53 @@ function attachManufacturerGuideWarnings(preview, evidence) {
   };
 }
 
+function attachCheryDocumentConflictWarnings(preview, evidence, roster, index) {
+  const audit = auditOfficialDocumentRevisions(evidence,roster,index);
+  if (!audit.ok) throw Error('blocked-manufacturer-document-evidence:' + audit.problems.join(','));
+  const vehicle = preview.models.find(model => model.id === evidence.vehicle_record_id);
+  if (!vehicle || vehicle.make !== 'Chery' || vehicle.model !== 'Arrizo 6 GT' ||
+      vehicle.observed_model_year !== null || vehicle.approved_for_reminders !== false ||
+      vehicle.exact_maintenance_schedule_egypt_model_year_powertrain_matched !== false ||
+      vehicle.candidate_links.maintenance_schedule !== evidence.official_documents[1].url) {
+    throw Error('chery-conflict-vehicle-not-research-only');
+  }
+  return {
+    ...preview,
+    manufacturer_timetable_conflict_review: {
+      source_file: 'egypt-chery-arrizo6gt-document-conflict-batch30.json',
+      model_record_id: vehicle.id,
+      make: vehicle.make,
+      model: vehicle.model,
+      research_checked_on: evidence.checked_on,
+      official_source_document_urls: evidence.official_documents.map(doc => doc.url),
+      shared_odometer_visit_mismatches: audit.differences.length,
+      first_mismatch_at_km: audit.differences[0].km,
+      first_mismatch_booklet_month: audit.differences[0].booklet_month,
+      first_mismatch_standalone_month: audit.differences[0].standalone_month,
+      mismatched_visit_months: audit.differences.map(x => ({...x})),
+      actual_egypt_MY2025_or_MY2026_confirmed: false,
+      exact_owner_handbook_fitment_verified: false,
+      exact_manufacturer_engine_gearbox_code_fitment_verified: false,
+      authoritative_schedule_edition_verified: false,
+      approved_for_reminders: false,
+      review_only: true,
+      review_status: audit.conclusion
+    }
+  };
+}
+
 function readCurrent() {
   const read = filename => JSON.parse(fs.readFileSync(path.join(ROOT, filename), 'utf8'));
-  const preview = produceReviewCatalog(read(SOURCE_FILES.roster), read(SOURCE_FILES.scorecard), read(SOURCE_FILES.rules));
-  return attachManufacturerGuideWarnings(preview, read('egypt-renault-manual-edition-gates-batch29.json'));
+  const roster = read(SOURCE_FILES.roster), scorecard = read(SOURCE_FILES.scorecard), rules = read(SOURCE_FILES.rules);
+  const preview = produceReviewCatalog(roster, scorecard, rules);
+  const withGuides = attachManufacturerGuideWarnings(preview, read('egypt-renault-manual-edition-gates-batch29.json'));
+  return attachCheryDocumentConflictWarnings(withGuides, read('egypt-chery-arrizo6gt-document-conflict-batch30.json'), roster, rules);
 }
 
 if (require.main === module) {
   const preview = readCurrent();
   if (process.argv.includes('--json')) process.stdout.write(JSON.stringify(preview, null, 2) + '\n');
-  else process.stdout.write(JSON.stringify({ schema: preview.schema, release_status: preview.release_status, summary: preview.summary, guide_edition_review_summary: { reviewed_models: preview.manual_edition_review.reviewed_model_names, older_links_to_review: preview.manual_edition_review.older_guide_links_requiring_review } }, null, 2) + '\n');
+  else process.stdout.write(JSON.stringify({ schema: preview.schema, release_status: preview.release_status, summary: preview.summary, guide_edition_review_summary: { reviewed_models: preview.manual_edition_review.reviewed_model_names, older_links_to_review: preview.manual_edition_review.older_guide_links_requiring_review }, chery_timetable_review_summary: { conflicting_visit_months: preview.manufacturer_timetable_conflict_review.shared_odometer_visit_mismatches, approved_for_reminders: false } }, null, 2) + '\n');
 }
 
-module.exports = Object.freeze({ produceReviewCatalog, readCurrent, validateEvidenceUrl, attachManufacturerGuideWarnings });
+module.exports = Object.freeze({ produceReviewCatalog, readCurrent, validateEvidenceUrl, attachManufacturerGuideWarnings, attachCheryDocumentConflictWarnings });
