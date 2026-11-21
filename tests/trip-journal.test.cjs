@@ -29,9 +29,11 @@ test('bad dates, forged costs, form injection, foreign cars, duplicate ids are r
  assert.throws(()=>trips.validate({...basis,from:'x'.repeat(102)}),/invalid-place/);
  assert.throws(()=>trips.nextJournal(null,{type:'upsert',row:{...basis,vehicleId:'other'}},basis.vehicleId),/vehicle-mismatch/);
  assert.throws(()=>trips.nextJournal(null,{type:'delete',id:'missing'},basis.vehicleId),/trip-not-found/);
- const corrupt={revision:3,entries:[basis,{...basis,from:'duplicate id'},{...basis,id:'foreign',vehicleId:'other'}, {...basis,id:'bad',endOdo:-4}]};
+ const corrupt={version:1,revision:3,entries:[basis,{...basis,from:'duplicate id'},{...basis,id:'foreign',vehicleId:'other'}, {...basis,id:'bad',endOdo:-4}]};
  assert.equal(trips.validateJournal(corrupt,basis.vehicleId).entries.length,1);
  assert.equal(trips.validateJournal(corrupt,basis.vehicleId).invalidCount,3);
+ assert.equal(trips.validateJournal({revision:3,entries:[basis]},basis.vehicleId).invalidCount,1);
+ assert.throws(()=>trips.nextJournal({revision:3,entries:[basis]},{type:'upsert',row:basis},basis.vehicleId),/journal-corrupt/);
  assert.throws(()=>trips.nextJournal(corrupt,{type:'upsert',row:basis},basis.vehicleId),/journal-corrupt/);
 });
 test('editing preserves original creation date, deleting only selected row, revision increments',()=>{
@@ -48,7 +50,7 @@ test('CSV export resists formula injection and escapes unicode, quotes, commas',
  assert.match(csv,/"القاهرة, ""وسط"""/);assert.match(csv,/\r\n/);
 });
 test('one thousand entry bound prevents oversized settings payload',()=>{
- const existing={revision:1,entries:Array.from({length:trips.MAX_TRIPS},(_,i)=>trips.validate({...basis,id:'t-'+i}))};
+ const existing={version:1,revision:1,entries:Array.from({length:trips.MAX_TRIPS},(_,i)=>trips.validate({...basis,id:'t-'+i}))};
  assert.throws(()=>trips.nextJournal(existing,{type:'upsert',row:{...basis,id:'overflow'}},basis.vehicleId),/trip-limit/);
 });
 test('public trips module is shipped safely and backed up via settings store',()=>{
