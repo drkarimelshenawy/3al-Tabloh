@@ -166,3 +166,8 @@
 - إصلاح بوابة `scripts/catalog-source-trust.cjs` بحيث لا يكفي اختلاف النص بين روابط المصدر والمطابقة والحقوق: تُقارن روابط HTTPS بعد التطبيع، وتُرفض روابط الأدلة المستقلة غير الآمنة (HTTP، بيانات الدخول، معاملات الاستعلام، fragment أو رابط غير صالح).
 - أُضيف اختباران انحداريان في `tests/catalog-source-trust.test.cjs`. **الحالة U04: IN_PROGRESS**، وليست اعتمادًا لأي سيارة؛ تظل الأدلة والمراجعة البشرية وحقوق الاستخدام شرطًا قبل أي نشر أو تذكير.
 - حالات U00/U01/U04/U05/U06: IN_PROGRESS؛ U02/U03/U08/U11: CODE_COMPLETE_NEEDS_DEVICE_QA؛ U07: BLOCKED_BY_EVIDENCE؛ U09: IN_PROGRESS ويحتاج أجهزة؛ U10/U15: NOT_STARTED؛ U12/U13/U14: IN_PROGRESS. CI على SHA النهائي مطلوب؛ لا تعديل لـ IndexedDB v6 أو الإنتاج ولا إعادة وحدة الحفر الملغاة.
+
+## U04 — منع روابط الأدلة الداخلية والمحجوزة (2026-11-21)
+
+- بوابة `catalog-source-trust.cjs` ترفض الآن عناوين IP الرقمية ونطاقات `.local` و`.localhost` و`.internal` و`.test` و`.invalid` و`.example` في روابط المصدر وأدلة المطابقة والحقوق. اختبارات انحدار اصطناعية؛ لا يُعد فحص العنوان إثباتًا لصحة مصدر خارجي أو ترخيصه.
+- U00/U01/U04/U05/U06/U09/U12/U13/U14 = `IN_PROGRESS`؛ U02/U03/U08/U11 = `CODE_COMPLETE_NEEDS_DEVICE_QA`؛ U07 = `BLOCKED_BY_EVIDENCE`؛ U10/U15 = `NOT_STARTED`. U03 يحتاج هاتفين؛ U05 وU06 لا اعتماد لمصادرهما البحثية. لا تعديل لـ IndexedDB v6 أو `main` أو الإنتاج ولا إعادة للوظيفة الملغاة.
