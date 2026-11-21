@@ -97,3 +97,9 @@
 
 ## فهرس قواعد الصيانة البحثية الموحد (21 نوفمبر 2026)
 - [تقرير 144 بندًا في 7 مصادر](EGYPT-UNIFIED-RULE-INDEX-20261121.md)، [JSON](../../data/maintenance-research/egypt-maintenance-rule-index-v1.json)، [CSV](../../data/maintenance-research/egypt-maintenance-rule-index-v1.csv). فهرس منفصل عن الواجهة، كل قاعدة `approved_for_reminders:false`، وتبقى الوثيقة الأصلية المرجع لأي تغيير.
+
+## دفعة 11 (21 نوفمبر 2026) — 33 اسمًا جديدًا من Mitsubishi/CUPRA/Volkswagen/SEAT/Opel/Honda/Suzuki
+- [التقرير العربي](EGYPT-MULTIBRAND-BATCH11-20261121.md)، [JSON للمصادر والنسخ](../../data/maintenance-research/egypt-multibrand-models-MY2025-2026-batch11.json).
+- 142 اسمًا مرصودًا و27 اسمًا موديل 2025/2026 مثبَتًا و115 معلقة. 8 أسماء تم إثبات سنة موديلها في هذه الدفعة؛ Swift القديمة لم تتكرر.
+- [قائمة موانع اعتماد الصيانة لكل الـ27](../../data/maintenance-research/egypt-eligible-approval-gates-v1.json). Mitsubishi خدمة اختيار حسب الموديل **وليست جداول PDF مستخرجة**؛ التذكيرات صفر.
+- توثيق خطر ربط Renault Duster MY2026 1.3 Turbo/7AT بصفحة مصرية قديمة 1.6L؛ ممنوع إسناد جداول الجيل القديم.
