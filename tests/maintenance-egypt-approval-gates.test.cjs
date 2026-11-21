@@ -31,7 +31,11 @@ test('manufacturer guide and selector and schedule are classified separately',()
  assert.equal(gate.summary.with_Egypt_shared_model_schedule_link_unapproved,gate.rows.filter(r=>r.service_schedule_reference_status==='official_Egypt_F3_L3_shared_HTML_schedule_transmission_MY2025_fitment_unverified').length);
  assert.equal(gate.summary.without_any_owner_manual_reference,gate.rows.filter(x=>x.owner_manual_reference_status==='missing').length);
  assert.ok(g.find(x=>x.model==='Elantra AD').service_schedule_reference_url.includes('Elantra-AD-FL'));
- assert.ok(g.filter(x=>x.make==='Renault').every(x=>x.owner_manual_reference_status==='manufacturer_digital_guide_Egypt_variant_unmatched'));
+ const existingRenault=['Austral','Duster','Kardian','Megane','Taliant'];
+ assert.ok(g.filter(x=>x.make==='Renault'&&existingRenault.includes(x.model)).every(x=>x.owner_manual_reference_status==='manufacturer_digital_guide_Egypt_variant_unmatched'));
+ const boreal=g.find(x=>x.make==='Renault'&&x.model==='Boreal');
+ assert.ok(boreal&&boreal.owner_manual_reference_status==='missing'&&boreal.owner_manual_reference_url===null);
+ assert.equal(g.filter(x=>x.make==='Renault').length,existingRenault.length+1);
  assert.ok(g.filter(x=>x.make==='Mercedes-Benz').every(x=>x.owner_manual_reference_status==='missing'));
 });
 test('CSV covers each MY-eligible model once',()=>{

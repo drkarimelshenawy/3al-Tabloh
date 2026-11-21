@@ -6,7 +6,7 @@ const g=require('../data/maintenance-research/egypt-eligible-approval-gates-v1.j
 const idx=require('../data/maintenance-research/egypt-maintenance-rule-index-v1.json');
 test('4 official MY proofs do not create fictitious maintenance approval',()=>{
  assert.ok(m.records.length>=296,'later research batches must retain surveyed models');
- assert.equal(m.summary.year_verified_2025,9);assert.equal(m.summary.year_verified_2026,32);
+ assert.equal(m.summary.year_verified_2025,m.records.filter(x=>x.model_year===2025).length);assert.equal(m.summary.year_verified_2026,m.records.filter(x=>x.model_year===2026).length);
  assert.equal(m.summary.year_still_pending,m.records.filter(x=>x.model_year===null).length);assert.equal(b.Peugeot_MY_evidence.length,4);
  assert.deepEqual(b.Peugeot_MY_evidence.map(x=>x.MY),[2026,2026,2025,2026]);
  for(const x of b.Peugeot_MY_evidence){

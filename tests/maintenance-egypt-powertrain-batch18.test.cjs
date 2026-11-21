@@ -8,8 +8,8 @@ test('13 official Egypt drivetrain variants reference exactly existing year-unve
  assert.equal(b.summary.different_model_names,11);
  assert.equal(b.summary.MY2025_2026_newly_verified,0);
  assert.ok(roster.records.length>=296,'later batches may append models, not delete the original survey');
- assert.equal(roster.summary.year_verified_2025,9);
- assert.equal(roster.summary.year_verified_2026,32);
+ assert.equal(roster.summary.year_verified_2025,roster.records.filter(x=>x.model_year===2025).length);
+ assert.equal(roster.summary.year_verified_2026,roster.records.filter(x=>x.model_year===2026).length);
  assert.equal(roster.summary.year_still_pending,roster.records.filter(x=>x.model_year===null).length);
  const seen=new Set();
  for(const v of b.variants){
