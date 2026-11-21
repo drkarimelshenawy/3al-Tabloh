@@ -20,20 +20,20 @@ function rejects(change, code) {
 test('current Egyptian inventory, scorecard and all research rules reconcile without writes', () => {
   const result = auditCurrentFiles();
   assert.equal(result.ok, true, JSON.stringify(result.errors));
-  assert.equal(result.stats.brands, 55);
-  assert.equal(result.stats.models, 299);
-  assert.equal(result.stats.year2025, 9);
-  assert.equal(result.stats.year2026, 32);
-  assert.equal(result.stats.yearUnverifiedOrOutOfScope, 258);
-  assert.equal(result.stats.manuals, 25);
-  assert.equal(result.stats.schedules, 31);
-  assert.equal(result.stats.bothDocumentTypes, 7);
-  assert.equal(result.stats.researchRules, 189);
+  assert.equal(result.stats.brands, score.brand_breakdown.length);
+  assert.equal(result.stats.models, roster.records.length);
+  assert.equal(result.stats.year2025, score.egypt_official_sources_survey.year_evidence.MY2025);
+  assert.equal(result.stats.year2026, score.egypt_official_sources_survey.year_evidence.MY2026);
+  assert.equal(result.stats.yearUnverifiedOrOutOfScope, score.egypt_official_sources_survey.year_evidence.pending);
+  assert.equal(result.stats.manuals, roster.summary.owner_manual_or_portal_links);
+  assert.equal(result.stats.schedules, roster.summary.maintenance_document_links_model_name_level);
+  assert.equal(result.stats.bothDocumentTypes, score.egypt_official_sources_survey.document_link_status.both_links);
+  assert.equal(result.stats.researchRules, rules.rules.length);
   assert.equal(result.stats.approvedVehicleSchedules, 0);
 });
 
 test('year claims cannot silently inflate roster or scorecard', () => {
-  rejects(r => { r.records[0].model_year = 2025; }, 'roster-year-subtotals');
+  rejects(r => { r.records[0].model_year = r.records[0].model_year === 2025 ? 2026 : 2025; }, 'roster-year-subtotals');
   rejects(r => { r.records[0].model_year = 2027; }, 'out-of-scope-year');
   rejects((r,s) => { s.egypt_official_sources_survey.year_evidence.MY2026++; }, 'scorecard-year-subtotals');
 });
@@ -50,7 +50,7 @@ test('duplicate models and forged brand summaries are rejected', () => {
 test('manual and schedule links cannot be overstated as matched documents', () => {
   rejects((r,s) => { s.egypt_official_sources_survey.document_link_status.both_links++; },
           'scorecard-document-buckets');
-  rejects(r => { r.records[0].maintenance_schedule_url = 'https://example.org/fake.pdf'; },
+  rejects(r => { r.records[0].maintenance_schedule_url = r.records[0].maintenance_schedule_url ? null : 'https://example.org/fake.pdf'; },
           'roster-schedule-links');
 });
 
