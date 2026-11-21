@@ -720,6 +720,18 @@
         "same_exact_Egypt_powertrain_manual_fitment_verified": false,
         "status": "block_automatic_legacy_1_6_manual_and_schedule_assignment",
         "approved_for_reminders": false
+      },
+      "egypt_powertrain_evidence_batch34": {
+        "source_file": "data/maintenance-research/egypt-renault-powertrain-evidence-batch34.json",
+        "source_url": "https://www.renault.com.eg/cars/duster-p1311-ph1-en/overview.html",
+        "candidate_variant_ids": [
+          "duster-egypt-1p3t-7at"
+        ],
+        "local_sales_spec_confirmed": true,
+        "exact_technical_codes_and_MY_variant_fitment_approved": false,
+        "owner_manual_fitment_approved": false,
+        "periodic_schedule_fitment_approved": false,
+        "approved_for_reminders": false
       }
     },
     {
@@ -752,7 +764,19 @@
         "transmission": null,
         "source_file": "data/maintenance-research/egypt-official-eligible-my2026-batch06.json"
       },
-      "owner_manual_pdf_direct_url": "https://www.user-manual.renault.com/sites/renault/files/GUI_NU_REN_HJF_1563_5_0_LHD_PRNT-en-GB.pdf"
+      "owner_manual_pdf_direct_url": "https://www.user-manual.renault.com/sites/renault/files/GUI_NU_REN_HJF_1563_5_0_LHD_PRNT-en-GB.pdf",
+      "egypt_powertrain_evidence_batch34": {
+        "source_file": "data/maintenance-research/egypt-renault-powertrain-evidence-batch34.json",
+        "source_url": "https://www.renault.com.eg/cars/hjf-ph1-somaca-en/overview.html",
+        "candidate_variant_ids": [
+          "kardian-egypt-1p0t-xtronic-cvt"
+        ],
+        "local_sales_spec_confirmed": true,
+        "exact_technical_codes_and_MY_variant_fitment_approved": false,
+        "owner_manual_fitment_approved": false,
+        "periodic_schedule_fitment_approved": false,
+        "approved_for_reminders": false
+      }
     },
     {
       "id": "eg-2026-renault-austral",
@@ -790,7 +814,20 @@
       "maintenance_exact_egypt_match": false,
       "approved_for_reminders": false,
       "source_file": "data/maintenance-research/egypt-market-model-roster-2025-2026-batch01.json",
-      "research_checked_on": "2026-11-21"
+      "research_checked_on": "2026-11-21",
+      "egypt_powertrain_evidence_batch34": {
+        "source_file": "data/maintenance-research/egypt-renault-powertrain-evidence-batch34.json",
+        "source_url": "https://renault.com.eg/cars/New-Megane/dimensionsEngines.html",
+        "candidate_variant_ids": [
+          "megane-egypt-1p6-cvt",
+          "megane-egypt-1p3t-wet-dct"
+        ],
+        "local_sales_spec_confirmed": true,
+        "exact_technical_codes_and_MY_variant_fitment_approved": false,
+        "owner_manual_fitment_approved": false,
+        "periodic_schedule_fitment_approved": false,
+        "approved_for_reminders": false
+      }
     },
     {
       "id": "eg-2026-renault-taliant",
@@ -809,7 +846,19 @@
       "maintenance_exact_egypt_match": false,
       "approved_for_reminders": false,
       "source_file": "data/maintenance-research/egypt-market-model-roster-2025-2026-batch01.json",
-      "research_checked_on": "2026-11-21"
+      "research_checked_on": "2026-11-21",
+      "egypt_powertrain_evidence_batch34": {
+        "source_file": "data/maintenance-research/egypt-renault-powertrain-evidence-batch34.json",
+        "source_url": "https://www.renault.com.eg/cars/taliant-ljf-ph1/dimensions-engines.html",
+        "candidate_variant_ids": [
+          "taliant-egypt-1p0t-cvt"
+        ],
+        "local_sales_spec_confirmed": true,
+        "exact_technical_codes_and_MY_variant_fitment_approved": false,
+        "owner_manual_fitment_approved": false,
+        "periodic_schedule_fitment_approved": false,
+        "approved_for_reminders": false
+      }
     },
     {
       "id": "eg-2026-toyota-corolla",
@@ -7452,7 +7501,19 @@
       "approved_for_reminders": false,
       "source_file": "data/maintenance-research/egypt-renault-boreal-locale-discrepancy-batch33.json",
       "research_checked_on": "2026-11-22",
-      "caveat": "Official Renault Egypt English brochure page explicitly lists Boreal model year 2026. Brochure selector is sales literature, not a verified owner manual; Arabic legacy page lists old Duster/Megane 2023 and is not evidence against separate current model listing. No engine, transmission or VIN fitment proven."
+      "caveat": "Official Renault Egypt English brochure page explicitly lists Boreal model year 2026. Brochure selector is sales literature, not a verified owner manual; Arabic legacy page lists old Duster/Megane 2023 and is not evidence against separate current model listing. No engine, transmission or VIN fitment proven.",
+      "egypt_powertrain_evidence_batch34": {
+        "source_file": "data/maintenance-research/egypt-renault-powertrain-evidence-batch34.json",
+        "source_url": "https://renault.com.eg/cars/boreal/overview.html",
+        "candidate_variant_ids": [
+          "boreal-egypt-tce-150-6dct"
+        ],
+        "local_sales_spec_confirmed": true,
+        "exact_technical_codes_and_MY_variant_fitment_approved": false,
+        "owner_manual_fitment_approved": false,
+        "periodic_schedule_fitment_approved": false,
+        "approved_for_reminders": false
+      }
     }
   ],
   "policies": {

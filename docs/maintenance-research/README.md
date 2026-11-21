@@ -141,3 +141,6 @@
 ## الدفعة 33 — Renault Boreal MY2026 ومراجعة تعارضات المصدر
 - [التقرير العربي](EGYPT-RENAULT-BOREAL-BYD-LOCALE-BATCH33-20261122.md) و[البيانات البحثية JSON](../../data/maintenance-research/egypt-renault-boreal-locale-discrepancy-batch33.json).
 - رصد Boreal 2026 جديد: **300 اسم من 55 ماركة، 9 MY2025 و33 MY2026 و258 بدون سنة مثبتة/خارج النطاق**. رصد صفحة رينو العربية القديمة وعنوان BYD F3 80k غير المنسجم؛ **0 موافقات للتذكيرات**.
+
+## الدفعة 34 — محركات وفتايس رينو MY2026
+- [تقرير 5 موديلات و6 نسخ](EGYPT-RENAULT-POWERTRAIN-BATCH34-20261122.md) و[بيانات رسمية بحثية](../../data/maintenance-research/egypt-renault-powertrain-evidence-batch34.json): فصل Boreal 1.3 6DCT عن Duster 1.3 7AT، وKardian/Taliant CVT، وMegane CVT مقابل Wet DCT، مع عزل دليل Boreal Latam عن مصر. المجموع 300 اسم، **صفر تذكيرات معتمدة**.

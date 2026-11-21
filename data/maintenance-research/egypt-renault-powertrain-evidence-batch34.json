@@ -1,0 +1,186 @@
+{
+  "schema": "egypt-renault-2026-engine-transmission-research/1",
+  "project": "3al-Tabloh Web/PWA",
+  "batch": 34,
+  "checked_on": "2026-11-22",
+  "research_only": true,
+  "market": "Egypt",
+  "scope_model_year": 2026,
+  "manufacturer_year_source": "https://renault.com.eg/brochures/brochures.html",
+  "summary": {
+    "existing_2026_model_names_reviewed": 5,
+    "official_egypt_powertrain_variant_candidates": 6,
+    "new_model_names": 0,
+    "owner_guides_fitment_approved": 0,
+    "exact_MY_engine_transmission_fitments_approved": 0,
+    "periodic_service_schedules_approved": 0,
+    "reminders_enabled": 0
+  },
+  "models": [
+    {
+      "id": "eg-2026-renault-boreal",
+      "name": "Boreal",
+      "source_url": "https://renault.com.eg/cars/boreal/overview.html",
+      "variants": [
+        {
+          "id": "boreal-egypt-tce-150-6dct",
+          "engine": "1.3L TCe petrol turbo",
+          "horsepower": 150,
+          "torque_Nm": 250,
+          "transmission": "6-speed automatic dual-clutch",
+          "transmission_family": "DCT",
+          "exact_egypt_MY2026_maintenance_approved": false,
+          "approved_for_reminders": false
+        }
+      ],
+      "source_note": "Egypt product page lists 1.3 TCe 150hp, 250 Nm, six-speed automatic dual clutch, but does not confirm engine/gearbox technical code or owner manual edition.",
+      "MY": 2026,
+      "official_egypt_current_model_page_found": true,
+      "official_engine_transmission_marketing_spec_found": true,
+      "exact_egypt_MY2026_engine_code_matched": false,
+      "exact_egypt_MY2026_transmission_code_matched": false,
+      "official_owner_manual_to_Egypt_variant_matched": false,
+      "official_Egypt_periodic_service_schedule_for_variant_matched": false,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-2026-renault-duster",
+      "name": "Duster",
+      "source_url": "https://www.renault.com.eg/cars/duster-p1311-ph1-en/overview.html",
+      "variants": [
+        {
+          "id": "duster-egypt-1p3t-7at",
+          "engine": "1.3L 4-cylinder petrol turbo",
+          "horsepower": 150,
+          "torque_Nm": 250,
+          "transmission": "7-speed automatic",
+          "transmission_family": "automatic_type_unverified_by_HTML",
+          "exact_egypt_MY2026_maintenance_approved": false,
+          "approved_for_reminders": false
+        }
+      ],
+      "source_note": "Egypt current model page lists 1.3 turbo 150hp 250Nm 7-speed automatic, distinct from legacy Egypt Arabic Duster 1.6L.",
+      "MY": 2026,
+      "official_egypt_current_model_page_found": true,
+      "official_engine_transmission_marketing_spec_found": true,
+      "exact_egypt_MY2026_engine_code_matched": false,
+      "exact_egypt_MY2026_transmission_code_matched": false,
+      "official_owner_manual_to_Egypt_variant_matched": false,
+      "official_Egypt_periodic_service_schedule_for_variant_matched": false,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-2026-renault-kardian",
+      "name": "Kardian",
+      "source_url": "https://www.renault.com.eg/cars/hjf-ph1-somaca-en/overview.html",
+      "variants": [
+        {
+          "id": "kardian-egypt-1p0t-xtronic-cvt",
+          "engine": "1.0L TCe petrol turbo",
+          "horsepower": 100,
+          "torque_Nm": null,
+          "transmission": "X-Tronic CVT",
+          "transmission_family": "CVT",
+          "exact_egypt_MY2026_maintenance_approved": false,
+          "approved_for_reminders": false
+        }
+      ],
+      "source_note": "Official Egypt overview lists 100hp turbocharged 1.0 TCe mated to X-Tronic CVT; trim and technical unit identifiers unverified.",
+      "MY": 2026,
+      "official_egypt_current_model_page_found": true,
+      "official_engine_transmission_marketing_spec_found": true,
+      "exact_egypt_MY2026_engine_code_matched": false,
+      "exact_egypt_MY2026_transmission_code_matched": false,
+      "official_owner_manual_to_Egypt_variant_matched": false,
+      "official_Egypt_periodic_service_schedule_for_variant_matched": false,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-2026-renault-megane",
+      "name": "Megane",
+      "source_url": "https://renault.com.eg/cars/New-Megane/dimensionsEngines.html",
+      "additional_model_year_trim_url": "https://renault.com.eg/cars/New-Megane/overview.html",
+      "variants": [
+        {
+          "id": "megane-egypt-1p6-cvt",
+          "engine": "1.6L naturally aspirated petrol",
+          "horsepower": 115,
+          "torque_Nm": null,
+          "transmission": "CVT automatic",
+          "transmission_family": "CVT",
+          "exact_egypt_MY2026_maintenance_approved": false,
+          "approved_for_reminders": false
+        },
+        {
+          "id": "megane-egypt-1p3t-wet-dct",
+          "engine": "1.3L TCe petrol turbo",
+          "horsepower": 150,
+          "torque_Nm": 250,
+          "transmission": "7-speed wet dual-clutch automatic",
+          "transmission_family": "wet_DCT",
+          "exact_egypt_MY2026_maintenance_approved": false,
+          "approved_for_reminders": false
+        }
+      ],
+      "source_note": "Egypt MY2026 overview identifies MY2026 trims, while Egypt technical page separates 1.6 CVT and 1.3 turbo 7 wet DCT. Do not merge their fluids.",
+      "MY": 2026,
+      "official_egypt_current_model_page_found": true,
+      "official_engine_transmission_marketing_spec_found": true,
+      "exact_egypt_MY2026_engine_code_matched": false,
+      "exact_egypt_MY2026_transmission_code_matched": false,
+      "official_owner_manual_to_Egypt_variant_matched": false,
+      "official_Egypt_periodic_service_schedule_for_variant_matched": false,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-2026-renault-taliant",
+      "name": "Taliant",
+      "source_url": "https://www.renault.com.eg/cars/taliant-ljf-ph1/dimensions-engines.html",
+      "variants": [
+        {
+          "id": "taliant-egypt-1p0t-cvt",
+          "engine": "1.0L petrol turbo",
+          "horsepower": 100,
+          "torque_Nm": 140,
+          "transmission": "automatic CVT",
+          "transmission_family": "CVT",
+          "exact_egypt_MY2026_maintenance_approved": false,
+          "approved_for_reminders": false
+        }
+      ],
+      "source_note": "Egypt current model technical page explicitly shows 1.0 turbo 100hp 140Nm automatic CVT, not a DCT.",
+      "MY": 2026,
+      "official_egypt_current_model_page_found": true,
+      "official_engine_transmission_marketing_spec_found": true,
+      "exact_egypt_MY2026_engine_code_matched": false,
+      "exact_egypt_MY2026_transmission_code_matched": false,
+      "official_owner_manual_to_Egypt_variant_matched": false,
+      "official_Egypt_periodic_service_schedule_for_variant_matched": false,
+      "approved_for_reminders": false
+    }
+  ],
+  "boreal_owner_guide_review": {
+    "record_id": "eg-2026-renault-boreal",
+    "candidate_url": "https://www.user-manual.renault.com/en/notice/31218/index",
+    "candidate_label_on_renault_official_site": "Renault Boreal Latam",
+    "edition_started": "2026-07-21",
+    "listed_manual_reference": "1649-2",
+    "candidate_page": "https://www.user-manual.renault.com/en/content/renault-boreal-0/welcome-aboard-your-vehicle",
+    "candidate_engine_oil_chapter": "https://www.user-manual.renault.com/en/content/renault-boreal-0/maintenance/accessing-engine-levels/engine-oil",
+    "official_maintenance_interval_instruction": "Refer to the maintenance document for your vehicle.",
+    "different_platform_guide_URL": "https://www.user-manual.renault.com/en/content/renault-boreal-1/driving/transmission-4-wheel-drive",
+    "different_platform_guide_edition_started": "2026-04-27",
+    "different_platform_hybrid_4WD_content": true,
+    "Egyptian_Boreal_same_document_variant_verified": false,
+    "actual_Egypt_MY2026_maintenance_document_found": false,
+    "explicit_guard": "Latam label and alternate hybrid 4WD guide cannot establish Egyptian 1.3 TCe 6DCT fitment; guide edition is not MY or service interval.",
+    "approved_for_reminders": false
+  },
+  "safety": {
+    "no_user_notifications": true,
+    "no_auto_approval": true,
+    "no_missing_source_invention": true,
+    "no_pdf_redistribution": true,
+    "no_production_data_changes": true
+  }
+}
