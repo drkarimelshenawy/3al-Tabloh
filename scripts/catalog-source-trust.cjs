@@ -7,10 +7,10 @@ function assessCatalogEvidence(record) {
  for(const key of ['make','model','generation','engine','transmission','market','sourceTitle','sourceVersion','sourcePage','reviewer','licenseEvidence'])if(!text(record[key]))reasons.push('missing-'+key);
  if(!Number.isSafeInteger(record.modelYear)||record.modelYear<1900||record.modelYear>2100)reasons.push('invalid-model-year');
  const safeUrl=(value)=>{
-  if(!text(value)||/[\u0000-\u0020\u007f]/.test(value))return false;
+  if(!text(value)||/[\u0000-\u0020\u007f\u202a-\u202e\u2066-\u2069]/.test(value)||value.includes('\\'))return false;
   try {
    const u=new URL(value);
-   return u.protocol==='https:'&&!u.username&&!u.password&&!u.hash&&!u.search&&u.hostname.includes('.')&&!u.hostname.endsWith('.')&&!u.hostname.startsWith('.')&&!/^\d+\.\d+\.\d+\.\d+$/.test(u.hostname)&&!u.hostname.endsWith('.localhost')&&!u.hostname.endsWith('.local')&&!u.hostname.endsWith('.internal')&&!u.hostname.endsWith('.test')&&!u.hostname.endsWith('.invalid')&&!u.hostname.endsWith('.example')&&!/\\s/.test(value);
+   return u.protocol==='https:'&&!u.username&&!u.password&&!u.hash&&!u.search&&!u.port&&u.hostname.includes('.')&&!u.hostname.endsWith('.')&&!u.hostname.startsWith('.')&&!/^\d+\.\d+\.\d+\.\d+$/.test(u.hostname)&&!u.hostname.endsWith('.localhost')&&!u.hostname.endsWith('.local')&&!u.hostname.endsWith('.internal')&&!u.hostname.endsWith('.test')&&!u.hostname.endsWith('.invalid')&&!u.hostname.endsWith('.example')&&!/\\s/.test(value);
   }catch{return false;}
  };
  const normalized=(value)=>{try{return new URL(value).href;}catch{return null;}};
