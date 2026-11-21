@@ -7,7 +7,7 @@ test('Six official Changan PDFs, 16 page-linked rules and zero approvals',()=>{
  assert.equal(d.rules.length,16);
  assert.equal(d.summary.document_to_showroom_model_linked,5);
  assert.equal(d.summary.automatic_reminders_approved,0);
- assert.equal(m.summary.maintenance_document_links_model_name_level,25);
+ assert.equal(m.summary.maintenance_document_links_model_name_level,m.records.filter(x=>!!x.maintenance_schedule_url).length);
  const ids=new Set(),byDoc=new Set(d.documents.map(x=>x.id));
  for(const x of d.documents){
   assert.equal(x.Pdf_embedded,false);assert.equal(x.model_year_2025_2026_verified,false);

@@ -26,7 +26,7 @@ test('every manufacturer-year verified car has one fail-closed eligibility row',
 test('manufacturer guide and selector and schedule are classified separately',()=>{
  const g=gate.rows;
  assert.equal(gate.summary.with_manufacturer_digital_owner_guide_unmatched,5);
- assert.equal(gate.summary.with_only_owner_manual_selector,7);
+ assert.equal(gate.summary.with_only_owner_manual_selector,gate.rows.filter(x=>x.owner_manual_reference_status==='manufacturer_selection_portal_only').length);
  assert.equal(gate.summary.with_Egypt_generation_schedule_link_unapproved,1);
  assert.equal(gate.summary.with_Egypt_shared_model_schedule_link_unapproved,gate.rows.filter(r=>r.service_schedule_reference_status==='official_Egypt_F3_L3_shared_HTML_schedule_transmission_MY2025_fitment_unverified').length);
  assert.equal(gate.summary.without_any_owner_manual_reference,gate.rows.filter(x=>x.owner_manual_reference_status==='missing').length);

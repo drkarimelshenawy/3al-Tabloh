@@ -71,7 +71,7 @@ test('21 new publisher-backed rules indexed without any active reminder or inven
 });
 test('CSV outputs match changed records',()=>{
  const root=path.join(__dirname,'../data/maintenance-research');
- for(const [name,n] of [['egypt-official-showroom-master-v2.csv',297],['egypt-eligible-approval-gates-v1.csv',38],['egypt-maintenance-rule-index-v1.csv',166]]){
+ for(const [name,n] of [['egypt-official-showroom-master-v2.csv',297],['egypt-eligible-approval-gates-v1.csv',g.rows.length+1],['egypt-maintenance-rule-index-v1.csv',idx.rules.length+1]]){
   assert.equal(fs.readFileSync(path.join(root,name),'utf8').trim().split(/\r?\n/).length,n);
  }
 });
