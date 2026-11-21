@@ -29,6 +29,7 @@
 ## مخرجات GitHub
 
 - [JSON الدفعة 28](../../data/maintenance-research/egypt-byd-f3-transmission-fitment-batch28.json): مصدر كل ادعاء، الفئتان، أربعة أمثلة لمواعيد موثقة كبحث، اختلاف الوصف في البروشور، شروط التعليق.
+- [CSV الفئتين](../../data/maintenance-research/egypt-byd-f3-transmission-fitment-batch28.csv): فهرس صغير قابل للفرز، ويحتفظ بعلامة عدم المطابقة `false` لكل فئة.
 - `tests/maintenance-egypt-byd-f3-transmission-batch28.test.cjs`: خمسة اختبارات تفصل الفئات وجدول الزيت وتمنع تفعيل التذكيرات والخلط مع L3.
 - لا تعديل لفهرس الـ299 موديل ولا لفهرس الـ189 قاعدة: الأرقام لم تتغير لأن السيارة والعمليات موجودة سابقًا، والهدف هنا **تقوية مطابقة البيانات**، لا تضخيم الأعداد.
 
