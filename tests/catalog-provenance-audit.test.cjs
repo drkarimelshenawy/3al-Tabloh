@@ -19,3 +19,28 @@ test('invalid brands and models fail closed',()=>{
  assert.throws(()=>auditCatalog([{id:'x',models:[]},{id:'x',models:[]}]),/invalid-brand-id/);
  assert.throws(()=>auditCatalog([{id:'x',models:[{n:''}]}]),/invalid-model/);
 });
+
+test('overlapping model-year ranges are flagged without altering or approving records',()=>{
+ const catalog=[{id:'brand',ar:'ماركة',en:'Brand',models:[
+  {n:'Model',g:'Gen1',f:2020,t:2023},
+  {n:'Model',g:'Gen1',f:2023,t:2025},
+  {n:'Model',g:'Gen2',f:2023,t:2025},
+  {n:'Model',g:'Gen1',f:2026,t:2028},
+  {n:'Model',g:'Gen1',f:2029},
+ ]}];
+ const before=JSON.stringify(catalog),report=auditCatalog(catalog);
+ assert.equal(report.stats.overlappingModelRanges,1);
+ assert.equal(report.issues.filter(i=>i.reason==='overlapping-model-years').length,1);
+ assert.equal(report.reminderFitmentApproved,0);
+ assert.equal(JSON.stringify(catalog),before);
+});
+test('invalid and open-ended ranges cannot imply verified overlaps',()=>{
+ const report=auditCatalog([{id:'brand',ar:'ماركة',en:'Brand',models:[
+  {n:'M',g:'G',f:2030,t:2020},
+  {n:'M',g:'G',f:2021},
+  {n:'M',g:'G',t:2025},
+ ]}]);
+ assert.equal(report.stats.invalidYearRange,1);
+ assert.equal(report.stats.overlappingModelRanges,0);
+ assert.equal(report.reminderFitmentApproved,0);
+});
