@@ -50,3 +50,7 @@
 - [فهرس موحد للسيارات المرصودة: 68 اسم موديل (10 مثبتة MY2026 و58 بحاجة لسنة معتمدة)](../../data/maintenance-research/egypt-market-maintenance-coverage-v1.json)؛ [CSV](../../data/maintenance-research/egypt-market-maintenance-coverage-v1.csv).
 - [دفعة 04](EGYPT-CURRENT-MY-BATCH04-20261121.md): Chevrolet Spark EUV MY2026 ببروشور رسمي شوهد غلافه، وCaptiva EV 2026 بصفحة الشركة المصرية؛ إضافة ستة موديلات MG مع سنة غير مثبتة، دون خلط EV بالبنزين.
 - [تفصيل ميجان مصر 2026 إلى 3 فئات](../../data/maintenance-research/egypt-renault-megane-2026-trims.json) للمحرك/الفتيس بدون مضاعفة عدد أسماء الموديلات. لا توجد موافقة على التنبيهات الآلية لأي نسخة حتى الآن.
+
+## تصحيح ربط المستندات الرسمية لشيري — 21 نوفمبر 2026
+- [تقرير وصلة المستندات](CHERY-DOCUMENT-LINKAGE-20261121.md): تسعة جداول صيانة من موقع شيري مصر وخمسة كتالوجات مالك رسمية مرتبطة بأسماء موديلات الرصد، مع بقاء السنة والمحرك والفتيس قيد المطابقة.
+- [فهرس الوصلات JSON](../../data/maintenance-research/egypt-chery-official-document-linkage-v1.json). لم تُعتمد أي قاعدة للتذكيرات.

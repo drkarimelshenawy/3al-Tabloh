@@ -1,0 +1,115 @@
+{
+  "schema": "egypt-official-document-linkage-audit/1",
+  "project": "3al-Tabloh Web/PWA",
+  "checked_on": "2026-11-21",
+  "scope_years": [
+    2025,
+    2026
+  ],
+  "make": "Chery",
+  "source_index": "data/maintenance-research/source-index-v1.json",
+  "manual_index": "data/maintenance-research/egypt-official-batch02.json",
+  "summary": {
+    "model_names": 9,
+    "official_egypt_schedule_pdf_links": 9,
+    "official_egypt_owner_manual_pdf_links": 5,
+    "both_links": 5,
+    "eligible_MY2025_2026_confirmed": 0,
+    "approved_schedules": 0,
+    "owner_manual_files_embedded": 0
+  },
+  "status": "candidate_document_links_not_approved_due_to_year_and_fitment_pending",
+  "models": [
+    {
+      "model": "Tiggo 7 Pro",
+      "vehicle_record_id": "eg-my-pending-chery-tiggo-7-pro",
+      "official_Egypt_schedule_pdf": "https://www.chery-eg.com/media/maintenance_schedules/Tiggo7-Pro-T1EFL-CKD_-_PM_Schedule.pdf",
+      "official_Egypt_owner_manual_pdf": null,
+      "model_year_2025_2026_proven": false,
+      "exact_variant_fitment_proven": false,
+      "approved_for_reminders": false,
+      "note": "Manufacturer document only at model-name level; no owner-manual PDF matched"
+    },
+    {
+      "model": "Tiggo 9",
+      "vehicle_record_id": "eg-my-pending-chery-tiggo-9",
+      "official_Egypt_schedule_pdf": "https://www.chery-eg.com/media/maintenance_schedules/Tiggo_9_PHEV_PM.pdf",
+      "official_Egypt_owner_manual_pdf": null,
+      "model_year_2025_2026_proven": false,
+      "exact_variant_fitment_proven": false,
+      "approved_for_reminders": false,
+      "note": "Manufacturer document only at model-name level; no owner-manual PDF matched"
+    },
+    {
+      "model": "Tiggo 4 Pro",
+      "vehicle_record_id": "eg-my-pending-chery-tiggo-4-pro",
+      "official_Egypt_schedule_pdf": "https://www.chery-eg.com/media/maintenance_schedules/Tiggo_4_Pro_PM__v2.pdf",
+      "official_Egypt_owner_manual_pdf": "https://www.chery-eg.com/media/manuals/T19FL_MY_OM_EN-20230222_1.pdf",
+      "model_year_2025_2026_proven": false,
+      "exact_variant_fitment_proven": false,
+      "approved_for_reminders": false,
+      "note": "Both document links indexed at model-name level only; pages, year, engine and gearbox not matched"
+    },
+    {
+      "model": "Tiggo 7 Pro Max",
+      "vehicle_record_id": "eg-my-pending-chery-tiggo-7-pro-max",
+      "official_Egypt_schedule_pdf": "https://www.chery-eg.com/media/maintenance_schedules/PM_Table_Tiggo_7.pdf",
+      "official_Egypt_owner_manual_pdf": "https://www.chery-eg.com/media/manuals/T1EFL_OM_English-20210825-compressed.pdf",
+      "model_year_2025_2026_proven": false,
+      "exact_variant_fitment_proven": false,
+      "approved_for_reminders": false,
+      "note": "Both document links indexed at model-name level only; pages, year, engine and gearbox not matched"
+    },
+    {
+      "model": "Tiggo 8",
+      "vehicle_record_id": "eg-my-pending-chery-tiggo-8",
+      "official_Egypt_schedule_pdf": "https://www.chery-eg.com/media/maintenance_schedules/PM_Table_Updated_24.10.2023.pdf",
+      "official_Egypt_owner_manual_pdf": "https://www.chery-eg.com/media/manuals/T18_OM_English-20210729.pdf",
+      "model_year_2025_2026_proven": false,
+      "exact_variant_fitment_proven": false,
+      "approved_for_reminders": false,
+      "note": "Both document links indexed at model-name level only; pages, year, engine and gearbox not matched"
+    },
+    {
+      "model": "Tiggo 8 Pro Max",
+      "vehicle_record_id": "eg-my-pending-chery-tiggo-8-pro-max",
+      "official_Egypt_schedule_pdf": "https://www.chery-eg.com/media/maintenance_schedules/Tiggo_8_PRO_MAX_PM.pdf",
+      "official_Egypt_owner_manual_pdf": "https://www.chery-eg.com/media/manuals/T1D_OM_EN-202230905_1_1-compressed.pdf",
+      "model_year_2025_2026_proven": false,
+      "exact_variant_fitment_proven": false,
+      "approved_for_reminders": false,
+      "note": "Both document links indexed at model-name level only; pages, year, engine and gearbox not matched"
+    },
+    {
+      "model": "Arrizo 6 GT",
+      "vehicle_record_id": "eg-my-pending-chery-arrizo-6-gt",
+      "official_Egypt_schedule_pdf": "https://www.chery-eg.com/media/maintenance_schedules/PM_Table_Arrizo_GT-2_SB51ijf.pdf",
+      "official_Egypt_owner_manual_pdf": null,
+      "model_year_2025_2026_proven": false,
+      "exact_variant_fitment_proven": false,
+      "approved_for_reminders": false,
+      "note": "Manufacturer document only at model-name level; no owner-manual PDF matched"
+    },
+    {
+      "model": "Arrizo 8",
+      "vehicle_record_id": "eg-my-pending-chery-arrizo-8",
+      "official_Egypt_schedule_pdf": "https://www.chery-eg.com/media/maintenance_schedules/Arrizo_8_PM.pdf",
+      "official_Egypt_owner_manual_pdf": null,
+      "model_year_2025_2026_proven": false,
+      "exact_variant_fitment_proven": false,
+      "approved_for_reminders": false,
+      "note": "Manufacturer document only at model-name level; no owner-manual PDF matched"
+    },
+    {
+      "model": "Arrizo 5",
+      "vehicle_record_id": "eg-my-pending-chery-arrizo-5",
+      "official_Egypt_schedule_pdf": "https://www.chery-eg.com/media/maintenance_schedules/ARRIZO-5.pdf",
+      "official_Egypt_owner_manual_pdf": "https://www.chery-eg.com/media/manuals/Arrizo5.pdf",
+      "model_year_2025_2026_proven": false,
+      "exact_variant_fitment_proven": false,
+      "approved_for_reminders": false,
+      "note": "Both document links indexed at model-name level only; pages, year, engine and gearbox not matched"
+    }
+  ],
+  "excluded_eQ7_note": "Official Chery eQ7 manual and schedule indexed but eQ7 not in market-current-years roster; do not silently count as MY2025/2026."
+}
