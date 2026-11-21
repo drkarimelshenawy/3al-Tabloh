@@ -44,7 +44,7 @@
   }
   // Capacitor's app cache is private and shareable through its FileProvider.
   // Android WebView blob:// anchor downloads are not a reliable backup export.
-  const exportPrefix = '3at-share-export-';
+  const exportPattern = /^3al-tabloh-(?:backup|encrypted|transfer)-\d{4}-\d{2}-\d{2}-(\d{13})-[a-z0-9]{6,20}\.json$/;
   const maxText = 64 * 1024 * 1024;
   const fsPlugin = () => w.Capacitor?.Plugins?.Filesystem;
   const sharePlugin = () => w.Capacitor?.Plugins?.Share;
@@ -67,7 +67,7 @@
       for (const item of files.slice(0, 200)) {
         const name = typeof item === 'string' ? item : item?.name;
         const match = typeof name === 'string'
-          ? /^3at-share-export-(\d{13})-[a-z0-9]{6,20}\.json$/.exec(name) : null;
+          ? exportPattern.exec(name) : null;
         if (match && Number(match[1]) < threshold) await removeExport(name);
       }
     } catch (_) {
@@ -90,7 +90,7 @@
     // Exact filename is user-controlled only through a fixed allowlist above.
     // Randomized private cache name avoids overwriting an earlier export.
     const random = Math.random().toString(36).slice(2, 12).padEnd(6, '0');
-    const path = exportPrefix + Date.now() + '-' + random + '.json';
+    const path = filename.replace(/\.json$/, '-' + Date.now() + '-' + random + '.json');
     let written = false, shared = false;
     try {
       const result = await fs.writeFile({
