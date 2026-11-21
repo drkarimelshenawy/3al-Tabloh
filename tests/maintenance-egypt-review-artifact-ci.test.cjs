@@ -19,6 +19,7 @@ test('maintenance CI publishes a research-only artifact, never an app production
   assert.match(workflow,/name: egypt-maintenance-review-only/);
   assert.match(workflow,/path: \.maintenance-review-audit\/\*/);
   assert.match(workflow,/retention-days: 7/);
+  assert.doesNotMatch(workflow,/path: \\.maintenance-review-audit\\/\\*/);
   assert.ok(workflow.indexOf('npm test') < workflow.indexOf('--json'));
   assert.ok(workflow.indexOf('--json') < workflow.indexOf('actions/upload-artifact@v4'));
   assert.doesNotMatch(workflow,/\b(?:deploy|publish-pages|firebase|wrangler)\b/i);
