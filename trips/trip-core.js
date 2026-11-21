@@ -83,6 +83,17 @@
     for(const key of ['confirmedKm','estimatedKm','parkingCost','tollCost'])result[key]=Math.round(result[key]*100)/100;
     return result;
   }
+
+  // Pure read-only projection. Never merge user estimates into odometer distance.
+  function reportData(rows,filter='all',vehicleId=null){
+    if(!Array.isArray(rows))throw Error('invalid-report-rows');
+    if(filter!=='all'&&!PURPOSES.includes(filter))throw Error('invalid-report-filter');
+    const checked=rows.map(validate);
+    if(vehicleId!==null&&checked.some(row=>row.vehicleId!==vehicleId))throw Error('vehicle-mismatch');
+    const selected=checked.filter(row=>filter==='all'||row.purpose===filter)
+      .sort((a,b)=>b.date.localeCompare(a.date)||b.updatedAt.localeCompare(a.updatedAt));
+    return Object.freeze({rows:Object.freeze(selected),stats:Object.freeze(summary(selected))});
+  }
   const safeCell = x => {let s=String(x??'');if(/^[\s]*[=+@-]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
   function toCSV(rows){
     const headers=['Date','From','To','Purpose','Start odometer (km)','End odometer (km)','User estimated km','Parking cost','Toll cost','Notes'];
@@ -90,7 +101,7 @@
       row.date,row.from,row.to,row.purpose,row.startOdo??'',row.endOdo??'',row.manualDistanceKm??'',row.parkingCost,row.tollCost,row.notes
     ].map(safeCell).join(','))].join('\r\n')+'\r\n';
   }
-  const api=Object.freeze({MAX_TRIPS,PURPOSES,validate,validDate,distance,validateJournal,nextJournal,summary,toCSV});
+  const api=Object.freeze({MAX_TRIPS,PURPOSES,validate,validDate,distance,validateJournal,nextJournal,summary,reportData,toCSV});
   if(typeof module==='object'&&module.exports)module.exports=api;
   root.TablohTripsCore=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
