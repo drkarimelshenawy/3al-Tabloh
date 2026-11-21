@@ -10,14 +10,15 @@
     "confirmed_MY_names": 37,
     "verified_MY2025": 8,
     "verified_MY2026": 29,
-    "with_Egypt_generation_schedule_link_unapproved": 2,
+    "with_Egypt_generation_schedule_link_unapproved": 1,
     "with_manufacturer_digital_owner_guide_unmatched": 5,
     "with_only_owner_manual_selector": 7,
     "without_any_owner_manual_reference": 25,
     "exact_approved_service_schedules": 0,
     "reminders_enabled": 0,
     "unselected_Mitsubishi_model_specific_maintenance_portals": 5,
-    "approved_for_reminders": 0
+    "approved_for_reminders": 0,
+    "with_Egypt_shared_model_schedule_link_unapproved": 1
   },
   "status": "fail_closed_research_only",
   "eligibility_unit": "make+model+model_year; separate engine/transmission trims still require individual approval",

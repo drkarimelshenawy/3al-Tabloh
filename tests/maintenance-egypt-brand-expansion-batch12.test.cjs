@@ -28,7 +28,11 @@ test('batch12 adds unique Egyptian model names with strictly separated year proo
   assert.equal(r.model_year,item.MY);
   assert.equal(r.approved_for_reminders,false);
   assert.equal(r.owner_manual_url,null);
-  assert.equal(r.maintenance_schedule_url,null);
+  if(r.make==='Haval'&&r.model==='Jolion Facelift'){
+   assert.match(r.maintenance_schedule_url,/^https:\/\/www\.greatwall\.eg\/media\/maintenance_schedules\/HAVAL-JOLION-CKD-update_1\.pdf$/);
+  } else {
+   assert.equal(r.maintenance_schedule_url,null);
+  }
   assert.equal(r.owner_manual_exact_egypt_match,false);
   assert.equal(r.maintenance_exact_egypt_match,false);
   assert.ok(item.official_url.startsWith('https://'));
