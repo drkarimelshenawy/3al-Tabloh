@@ -1,0 +1,1378 @@
+{
+  "schema": "Egypt_brand_survey_batch12/1",
+  "researched_on": "2026-11-21",
+  "project": "3al-Tabloh Web/PWA",
+  "scope_MY": [
+    2025,
+    2026
+  ],
+  "summary": {
+    "new_egypt_brands": 22,
+    "official_brand_sources": 23,
+    "new_model_names": 114,
+    "newly_MY2025_proven": 1,
+    "newly_MY2026_proven": 4,
+    "year_pending": 109,
+    "duplicate_skipped": 1,
+    "exact_approved_schedules": 0,
+    "reminders_enabled": 0
+  },
+  "source_groups": [
+    {
+      "make": "BMW",
+      "official_Egypt_url": "https://www.bmw-egypt.com/en/all-models.html",
+      "model_names": [
+        "iX3",
+        "iX2",
+        "iX1",
+        "i5",
+        "i4",
+        "X7",
+        "X6",
+        "X5",
+        "X3",
+        "X2",
+        "X1",
+        "5 Series",
+        "4 Series",
+        "M4",
+        "3 Series",
+        "M3",
+        "2 Series",
+        "1 Series"
+      ],
+      "explicit_2025_2026_year_proven_for_all": false
+    },
+    {
+      "make": "Skoda",
+      "official_Egypt_url": "https://www.skoda-egypt.com/brochures/brochures",
+      "model_names": [
+        "Octavia",
+        "Kodiaq",
+        "Superb",
+        "Karoq"
+      ],
+      "explicit_2025_2026_year_proven_for_all": false
+    },
+    {
+      "make": "Citroen",
+      "official_Egypt_url": "https://www.citroen-eg.com/en/citroen-range.html",
+      "model_names": [
+        "C4",
+        "C5 Aircross"
+      ],
+      "explicit_2025_2026_year_proven_for_all": false
+    },
+    {
+      "make": "JAC",
+      "official_Egypt_url": "https://www.jac-egypt.com/",
+      "model_names": [
+        "JS8Pro",
+        "JS6",
+        "JS2",
+        "JS4",
+        "J7",
+        "RF8"
+      ],
+      "explicit_2025_2026_year_proven_for_all": false
+    },
+    {
+      "make": "EXEED",
+      "official_Egypt_url": "https://www.exeedegypt.com/",
+      "model_names": [
+        "RX",
+        "VX",
+        "LX"
+      ],
+      "explicit_2025_2026_year_proven_for_all": false
+    },
+    {
+      "make": "Deepal",
+      "official_Egypt_url": "https://www.deepal-eg.com/",
+      "model_names": [
+        "G318",
+        "S07",
+        "S05",
+        "S09"
+      ],
+      "explicit_2025_2026_year_proven_for_all": false
+    },
+    {
+      "make": "Volvo",
+      "official_Egypt_url": "https://www.volvocars.com/en-eg/cars/family-cars/",
+      "model_names": [
+        "EX30",
+        "EX90",
+        "XC60",
+        "XC90",
+        "XC40",
+        "ES90",
+        "C40 Recharge"
+      ],
+      "explicit_2025_2026_year_proven_for_all": false
+    },
+    {
+      "make": "Haval",
+      "official_Egypt_url": "https://greatwall.eg/en/",
+      "model_names": [
+        "V7",
+        "H7 HEV",
+        "H6 HEV",
+        "Jolion Facelift",
+        "New H6"
+      ],
+      "explicit_2025_2026_year_proven_for_all": false
+    },
+    {
+      "make": "Jetour",
+      "official_Egypt_url": "https://jetouregypt.com/models/all-models/",
+      "model_names": [
+        "T2",
+        "T2 i-DM",
+        "T1",
+        "Dashing",
+        "X90 Plus",
+        "X70 Plus",
+        "X70 FL"
+      ],
+      "explicit_2025_2026_year_proven_for_all": false
+    },
+    {
+      "make": "ZEEKR",
+      "official_Egypt_url": "https://www.zeekrlife.com/en-eg/",
+      "model_names": [
+        "001",
+        "7X",
+        "X"
+      ],
+      "explicit_2025_2026_year_proven_for_all": false
+    },
+    {
+      "make": "JAECOO",
+      "official_Egypt_url": "https://omodajaecooeg.com/range/",
+      "model_names": [
+        "J7",
+        "J8",
+        "J5"
+      ],
+      "explicit_2025_2026_year_proven_for_all": false
+    },
+    {
+      "make": "XPENG",
+      "official_Egypt_url": "https://www.xpeng.com/eg",
+      "model_names": [
+        "P7",
+        "P7+",
+        "G6",
+        "G9",
+        "X9",
+        "M03"
+      ],
+      "explicit_2025_2026_year_proven_for_all": false
+    },
+    {
+      "make": "Hongqi",
+      "official_Egypt_url": "https://hongqi-eg.com/en/models/",
+      "model_names": [
+        "H5",
+        "New H9",
+        "Ousado",
+        "New HS5",
+        "HS3",
+        "HS7",
+        "E-QM5",
+        "E-HS9"
+      ],
+      "explicit_2025_2026_year_proven_for_all": false
+    },
+    {
+      "make": "Dongfeng",
+      "official_Egypt_url": "https://dongfeng-egypt.com/",
+      "model_names": [
+        "DF Shine",
+        "DF Mage",
+        "DF Box",
+        "DF 007",
+        "DF 008"
+      ],
+      "explicit_2025_2026_year_proven_for_all": false
+    },
+    {
+      "make": "Bestune",
+      "official_Egypt_url": "https://bestune-egypt.com/ourvehicle",
+      "model_names": [
+        "B70",
+        "T33",
+        "T55",
+        "T77 Pro"
+      ],
+      "explicit_2025_2026_year_proven_for_all": false
+    },
+    {
+      "make": "KGM",
+      "official_Egypt_url": "https://www.kgmegypt.com/",
+      "model_names": [
+        "Torres",
+        "Tivoli",
+        "Tivoli XLV"
+      ],
+      "explicit_2025_2026_year_proven_for_all": false
+    },
+    {
+      "make": "Forthing",
+      "official_Egypt_url": "https://forthing-egypt.com/models/",
+      "model_names": [
+        "T5 EVO",
+        "U Tour",
+        "S7",
+        "V9"
+      ],
+      "explicit_2025_2026_year_proven_for_all": false
+    },
+    {
+      "make": "Proton",
+      "official_Egypt_url": "https://proton-egypt.com/about-us/",
+      "model_names": [
+        "Saga"
+      ],
+      "explicit_2025_2026_year_proven_for_all": false
+    },
+    {
+      "make": "Audi",
+      "official_Egypt_url": "https://www.audi-eg.com/en/models/",
+      "model_names": [
+        "A6",
+        "A3",
+        "A5",
+        "Q3",
+        "Q7",
+        "Q8"
+      ],
+      "explicit_2025_2026_year_proven_for_all": false
+    },
+    {
+      "make": "Alfa Romeo",
+      "official_Egypt_url": "https://www.alfaromeo.com.eg/",
+      "model_names": [
+        "Giulia",
+        "Tonale",
+        "Stelvio"
+      ],
+      "explicit_2025_2026_year_proven_for_all": false
+    },
+    {
+      "make": "Lexus",
+      "official_Egypt_url": "https://showroom.lexus.com.eg/ar/",
+      "model_names": [
+        "RZ",
+        "LX",
+        "RX"
+      ],
+      "explicit_2025_2026_year_proven_for_all": false
+    },
+    {
+      "make": "Cadillac",
+      "official_Egypt_url": "https://www.gmegypt.com/en/home/newsroom.detail.html/Pages/news/eg/en/2026/Cadillac-Returns-to-Egypt-with-a-Luxury-Portfolio.html",
+      "model_names": [
+        "OPTIQ",
+        "LYRIQ",
+        "VISTIQ",
+        "ESCALADE IQ",
+        "ESCALADE IQL",
+        "ESCALADE"
+      ],
+      "explicit_2025_2026_year_proven_for_all": false
+    },
+    {
+      "make": "Fiat",
+      "official_Egypt_url": "https://www.fiat.com.eg/ar/models/new-tipo",
+      "model_names": [
+        "Tipo",
+        "500X",
+        "Topolino",
+        "E-Ulysse"
+      ],
+      "explicit_2025_2026_year_proven_for_all": false
+    }
+  ],
+  "explicit_MY_proof": [
+    {
+      "make": "Volvo",
+      "model": "EX30",
+      "MY": 2026,
+      "source": "https://www.volvocars.com/en-eg/cars/ex30-electric/",
+      "current_MY_stock_proven": false
+    },
+    {
+      "make": "Volvo",
+      "model": "EX90",
+      "MY": 2026,
+      "source": "https://www.volvocars.com/en-eg/cars/ex90-electric/",
+      "current_MY_stock_proven": false
+    },
+    {
+      "make": "Volvo",
+      "model": "XC60",
+      "MY": 2026,
+      "source": "https://www.volvocars.com/en-eg/cars/xc60/",
+      "current_MY_stock_proven": false
+    },
+    {
+      "make": "Volvo",
+      "model": "XC90",
+      "MY": 2026,
+      "source": "https://www.volvocars.com/en-eg/cars/xc90/",
+      "current_MY_stock_proven": false
+    },
+    {
+      "make": "Hongqi",
+      "model": "New HS5",
+      "MY": 2025,
+      "source": "https://hongqi-eg.com/",
+      "current_MY_stock_proven": false
+    }
+  ],
+  "new_rows": [
+    {
+      "id": "eg-b12-bmw-ix3",
+      "make": "BMW",
+      "model": "iX3",
+      "MY": null,
+      "official_url": "https://www.bmw-egypt.com/en/all-models.html",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-bmw-ix2",
+      "make": "BMW",
+      "model": "iX2",
+      "MY": null,
+      "official_url": "https://www.bmw-egypt.com/en/all-models.html",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-bmw-ix1",
+      "make": "BMW",
+      "model": "iX1",
+      "MY": null,
+      "official_url": "https://www.bmw-egypt.com/en/all-models.html",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-bmw-i5",
+      "make": "BMW",
+      "model": "i5",
+      "MY": null,
+      "official_url": "https://www.bmw-egypt.com/en/all-models.html",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-bmw-i4",
+      "make": "BMW",
+      "model": "i4",
+      "MY": null,
+      "official_url": "https://www.bmw-egypt.com/en/all-models.html",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-bmw-x7",
+      "make": "BMW",
+      "model": "X7",
+      "MY": null,
+      "official_url": "https://www.bmw-egypt.com/en/all-models.html",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-bmw-x6",
+      "make": "BMW",
+      "model": "X6",
+      "MY": null,
+      "official_url": "https://www.bmw-egypt.com/en/all-models.html",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-bmw-x5",
+      "make": "BMW",
+      "model": "X5",
+      "MY": null,
+      "official_url": "https://www.bmw-egypt.com/en/all-models.html",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-bmw-x3",
+      "make": "BMW",
+      "model": "X3",
+      "MY": null,
+      "official_url": "https://www.bmw-egypt.com/en/all-models.html",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-bmw-x2",
+      "make": "BMW",
+      "model": "X2",
+      "MY": null,
+      "official_url": "https://www.bmw-egypt.com/en/all-models.html",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-bmw-x1",
+      "make": "BMW",
+      "model": "X1",
+      "MY": null,
+      "official_url": "https://www.bmw-egypt.com/en/all-models.html",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-bmw-5-series",
+      "make": "BMW",
+      "model": "5 Series",
+      "MY": null,
+      "official_url": "https://www.bmw-egypt.com/en/all-models.html",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-bmw-4-series",
+      "make": "BMW",
+      "model": "4 Series",
+      "MY": null,
+      "official_url": "https://www.bmw-egypt.com/en/all-models.html",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-bmw-m4",
+      "make": "BMW",
+      "model": "M4",
+      "MY": null,
+      "official_url": "https://www.bmw-egypt.com/en/all-models.html",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-bmw-3-series",
+      "make": "BMW",
+      "model": "3 Series",
+      "MY": null,
+      "official_url": "https://www.bmw-egypt.com/en/all-models.html",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-bmw-m3",
+      "make": "BMW",
+      "model": "M3",
+      "MY": null,
+      "official_url": "https://www.bmw-egypt.com/en/all-models.html",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-bmw-2-series",
+      "make": "BMW",
+      "model": "2 Series",
+      "MY": null,
+      "official_url": "https://www.bmw-egypt.com/en/all-models.html",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-bmw-1-series",
+      "make": "BMW",
+      "model": "1 Series",
+      "MY": null,
+      "official_url": "https://www.bmw-egypt.com/en/all-models.html",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-skoda-octavia",
+      "make": "Skoda",
+      "model": "Octavia",
+      "MY": null,
+      "official_url": "https://www.skoda-egypt.com/brochures/brochures",
+      "owner_manual_portal_url": "https://www.skoda-egypt.com/apps/manuals",
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-skoda-kodiaq",
+      "make": "Skoda",
+      "model": "Kodiaq",
+      "MY": null,
+      "official_url": "https://www.skoda-egypt.com/brochures/brochures",
+      "owner_manual_portal_url": "https://www.skoda-egypt.com/apps/manuals",
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-skoda-superb",
+      "make": "Skoda",
+      "model": "Superb",
+      "MY": null,
+      "official_url": "https://www.skoda-egypt.com/brochures/brochures",
+      "owner_manual_portal_url": "https://www.skoda-egypt.com/apps/manuals",
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-skoda-karoq",
+      "make": "Skoda",
+      "model": "Karoq",
+      "MY": null,
+      "official_url": "https://www.skoda-egypt.com/brochures/brochures",
+      "owner_manual_portal_url": "https://www.skoda-egypt.com/apps/manuals",
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-citroen-c4",
+      "make": "Citroen",
+      "model": "C4",
+      "MY": null,
+      "official_url": "https://www.citroen-eg.com/en/citroen-range.html",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-citroen-c5-aircross",
+      "make": "Citroen",
+      "model": "C5 Aircross",
+      "MY": null,
+      "official_url": "https://www.citroen-eg.com/en/citroen-range.html",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-jac-js8pro",
+      "make": "JAC",
+      "model": "JS8Pro",
+      "MY": null,
+      "official_url": "https://www.jac-egypt.com/",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-jac-js6",
+      "make": "JAC",
+      "model": "JS6",
+      "MY": null,
+      "official_url": "https://www.jac-egypt.com/",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-jac-js2",
+      "make": "JAC",
+      "model": "JS2",
+      "MY": null,
+      "official_url": "https://www.jac-egypt.com/",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-jac-js4",
+      "make": "JAC",
+      "model": "JS4",
+      "MY": null,
+      "official_url": "https://www.jac-egypt.com/",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-jac-j7",
+      "make": "JAC",
+      "model": "J7",
+      "MY": null,
+      "official_url": "https://www.jac-egypt.com/",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-jac-rf8",
+      "make": "JAC",
+      "model": "RF8",
+      "MY": null,
+      "official_url": "https://www.jac-egypt.com/",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-exeed-rx",
+      "make": "EXEED",
+      "model": "RX",
+      "MY": null,
+      "official_url": "https://www.exeedegypt.com/",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-exeed-vx",
+      "make": "EXEED",
+      "model": "VX",
+      "MY": null,
+      "official_url": "https://www.exeedegypt.com/",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-exeed-lx",
+      "make": "EXEED",
+      "model": "LX",
+      "MY": null,
+      "official_url": "https://www.exeedegypt.com/",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-deepal-g318",
+      "make": "Deepal",
+      "model": "G318",
+      "MY": null,
+      "official_url": "https://www.deepal-eg.com/",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-deepal-s07",
+      "make": "Deepal",
+      "model": "S07",
+      "MY": null,
+      "official_url": "https://www.deepal-eg.com/",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-deepal-s05",
+      "make": "Deepal",
+      "model": "S05",
+      "MY": null,
+      "official_url": "https://www.deepal-eg.com/",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-deepal-s09",
+      "make": "Deepal",
+      "model": "S09",
+      "MY": null,
+      "official_url": "https://www.deepal-eg.com/",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-volvo-ex30",
+      "make": "Volvo",
+      "model": "EX30",
+      "MY": 2026,
+      "official_url": "https://www.volvocars.com/en-eg/cars/ex30-electric/",
+      "owner_manual_portal_url": "https://www.volvocars.com/en-eg/support/car/",
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-volvo-ex90",
+      "make": "Volvo",
+      "model": "EX90",
+      "MY": 2026,
+      "official_url": "https://www.volvocars.com/en-eg/cars/ex90-electric/",
+      "owner_manual_portal_url": "https://www.volvocars.com/en-eg/support/car/",
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-volvo-xc60",
+      "make": "Volvo",
+      "model": "XC60",
+      "MY": 2026,
+      "official_url": "https://www.volvocars.com/en-eg/cars/xc60/",
+      "owner_manual_portal_url": "https://www.volvocars.com/en-eg/support/car/",
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-volvo-xc90",
+      "make": "Volvo",
+      "model": "XC90",
+      "MY": 2026,
+      "official_url": "https://www.volvocars.com/en-eg/cars/xc90/",
+      "owner_manual_portal_url": "https://www.volvocars.com/en-eg/support/car/",
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-volvo-xc40",
+      "make": "Volvo",
+      "model": "XC40",
+      "MY": null,
+      "official_url": "https://www.volvocars.com/en-eg/cars/family-cars/",
+      "owner_manual_portal_url": "https://www.volvocars.com/en-eg/support/car/",
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-volvo-es90",
+      "make": "Volvo",
+      "model": "ES90",
+      "MY": null,
+      "official_url": "https://www.volvocars.com/en-eg/cars/family-cars/",
+      "owner_manual_portal_url": "https://www.volvocars.com/en-eg/support/car/",
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-volvo-c40-recharge",
+      "make": "Volvo",
+      "model": "C40 Recharge",
+      "MY": null,
+      "official_url": "https://www.volvocars.com/en-eg/cars/family-cars/",
+      "owner_manual_portal_url": "https://www.volvocars.com/en-eg/support/car/",
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-haval-v7",
+      "make": "Haval",
+      "model": "V7",
+      "MY": null,
+      "official_url": "https://greatwall.eg/en/",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-haval-h7-hev",
+      "make": "Haval",
+      "model": "H7 HEV",
+      "MY": null,
+      "official_url": "https://greatwall.eg/en/",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-haval-h6-hev",
+      "make": "Haval",
+      "model": "H6 HEV",
+      "MY": null,
+      "official_url": "https://greatwall.eg/en/",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-haval-jolion-facelift",
+      "make": "Haval",
+      "model": "Jolion Facelift",
+      "MY": null,
+      "official_url": "https://greatwall.eg/en/",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-haval-new-h6",
+      "make": "Haval",
+      "model": "New H6",
+      "MY": null,
+      "official_url": "https://greatwall.eg/en/",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-jetour-t2-i-dm",
+      "make": "Jetour",
+      "model": "T2 i-DM",
+      "MY": null,
+      "official_url": "https://jetouregypt.com/models/all-models/",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-jetour-t1",
+      "make": "Jetour",
+      "model": "T1",
+      "MY": null,
+      "official_url": "https://jetouregypt.com/models/all-models/",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-jetour-dashing",
+      "make": "Jetour",
+      "model": "Dashing",
+      "MY": null,
+      "official_url": "https://jetouregypt.com/models/all-models/",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-jetour-x90-plus",
+      "make": "Jetour",
+      "model": "X90 Plus",
+      "MY": null,
+      "official_url": "https://jetouregypt.com/models/all-models/",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-jetour-x70-plus",
+      "make": "Jetour",
+      "model": "X70 Plus",
+      "MY": null,
+      "official_url": "https://jetouregypt.com/models/all-models/",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-jetour-x70-fl",
+      "make": "Jetour",
+      "model": "X70 FL",
+      "MY": null,
+      "official_url": "https://jetouregypt.com/models/all-models/",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-zeekr-001",
+      "make": "ZEEKR",
+      "model": "001",
+      "MY": null,
+      "official_url": "https://www.zeekrlife.com/en-eg/",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-zeekr-7x",
+      "make": "ZEEKR",
+      "model": "7X",
+      "MY": null,
+      "official_url": "https://www.zeekrlife.com/en-eg/",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-zeekr-x",
+      "make": "ZEEKR",
+      "model": "X",
+      "MY": null,
+      "official_url": "https://www.zeekrlife.com/en-eg/",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-jaecoo-j7",
+      "make": "JAECOO",
+      "model": "J7",
+      "MY": null,
+      "official_url": "https://omodajaecooeg.com/range/",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-jaecoo-j8",
+      "make": "JAECOO",
+      "model": "J8",
+      "MY": null,
+      "official_url": "https://omodajaecooeg.com/range/",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-jaecoo-j5",
+      "make": "JAECOO",
+      "model": "J5",
+      "MY": null,
+      "official_url": "https://omodajaecooeg.com/range/",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-xpeng-p7",
+      "make": "XPENG",
+      "model": "P7",
+      "MY": null,
+      "official_url": "https://www.xpeng.com/eg",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-xpeng-p7-plus",
+      "make": "XPENG",
+      "model": "P7+",
+      "MY": null,
+      "official_url": "https://www.xpeng.com/eg",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-xpeng-g6",
+      "make": "XPENG",
+      "model": "G6",
+      "MY": null,
+      "official_url": "https://www.xpeng.com/eg",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-xpeng-g9",
+      "make": "XPENG",
+      "model": "G9",
+      "MY": null,
+      "official_url": "https://www.xpeng.com/eg",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-xpeng-x9",
+      "make": "XPENG",
+      "model": "X9",
+      "MY": null,
+      "official_url": "https://www.xpeng.com/eg",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-xpeng-m03",
+      "make": "XPENG",
+      "model": "M03",
+      "MY": null,
+      "official_url": "https://www.xpeng.com/eg",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-hongqi-h5",
+      "make": "Hongqi",
+      "model": "H5",
+      "MY": null,
+      "official_url": "https://hongqi-eg.com/en/models/",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-hongqi-new-h9",
+      "make": "Hongqi",
+      "model": "New H9",
+      "MY": null,
+      "official_url": "https://hongqi-eg.com/en/models/",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-hongqi-ousado",
+      "make": "Hongqi",
+      "model": "Ousado",
+      "MY": null,
+      "official_url": "https://hongqi-eg.com/en/models/",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-hongqi-new-hs5",
+      "make": "Hongqi",
+      "model": "New HS5",
+      "MY": 2025,
+      "official_url": "https://hongqi-eg.com/",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-hongqi-hs3",
+      "make": "Hongqi",
+      "model": "HS3",
+      "MY": null,
+      "official_url": "https://hongqi-eg.com/en/models/",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-hongqi-hs7",
+      "make": "Hongqi",
+      "model": "HS7",
+      "MY": null,
+      "official_url": "https://hongqi-eg.com/en/models/",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-hongqi-e-qm5",
+      "make": "Hongqi",
+      "model": "E-QM5",
+      "MY": null,
+      "official_url": "https://hongqi-eg.com/en/models/",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-hongqi-e-hs9",
+      "make": "Hongqi",
+      "model": "E-HS9",
+      "MY": null,
+      "official_url": "https://hongqi-eg.com/en/models/",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-dongfeng-df-shine",
+      "make": "Dongfeng",
+      "model": "DF Shine",
+      "MY": null,
+      "official_url": "https://dongfeng-egypt.com/",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-dongfeng-df-mage",
+      "make": "Dongfeng",
+      "model": "DF Mage",
+      "MY": null,
+      "official_url": "https://dongfeng-egypt.com/",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-dongfeng-df-box",
+      "make": "Dongfeng",
+      "model": "DF Box",
+      "MY": null,
+      "official_url": "https://dongfeng-egypt.com/",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-dongfeng-df-007",
+      "make": "Dongfeng",
+      "model": "DF 007",
+      "MY": null,
+      "official_url": "https://dongfeng-egypt.com/",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-dongfeng-df-008",
+      "make": "Dongfeng",
+      "model": "DF 008",
+      "MY": null,
+      "official_url": "https://dongfeng-egypt.com/",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-bestune-b70",
+      "make": "Bestune",
+      "model": "B70",
+      "MY": null,
+      "official_url": "https://bestune-egypt.com/ourvehicle",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-bestune-t33",
+      "make": "Bestune",
+      "model": "T33",
+      "MY": null,
+      "official_url": "https://bestune-egypt.com/ourvehicle",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-bestune-t55",
+      "make": "Bestune",
+      "model": "T55",
+      "MY": null,
+      "official_url": "https://bestune-egypt.com/ourvehicle",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-bestune-t77-pro",
+      "make": "Bestune",
+      "model": "T77 Pro",
+      "MY": null,
+      "official_url": "https://bestune-egypt.com/ourvehicle",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-kgm-torres",
+      "make": "KGM",
+      "model": "Torres",
+      "MY": null,
+      "official_url": "https://www.kgmegypt.com/",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-kgm-tivoli",
+      "make": "KGM",
+      "model": "Tivoli",
+      "MY": null,
+      "official_url": "https://www.kgmegypt.com/",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-kgm-tivoli-xlv",
+      "make": "KGM",
+      "model": "Tivoli XLV",
+      "MY": null,
+      "official_url": "https://www.kgmegypt.com/",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-forthing-t5-evo",
+      "make": "Forthing",
+      "model": "T5 EVO",
+      "MY": null,
+      "official_url": "https://forthing-egypt.com/models/",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-forthing-u-tour",
+      "make": "Forthing",
+      "model": "U Tour",
+      "MY": null,
+      "official_url": "https://forthing-egypt.com/models/",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-forthing-s7",
+      "make": "Forthing",
+      "model": "S7",
+      "MY": null,
+      "official_url": "https://forthing-egypt.com/models/",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-forthing-v9",
+      "make": "Forthing",
+      "model": "V9",
+      "MY": null,
+      "official_url": "https://forthing-egypt.com/models/",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-proton-saga",
+      "make": "Proton",
+      "model": "Saga",
+      "MY": null,
+      "official_url": "https://proton-egypt.com/about-us/",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-audi-a6",
+      "make": "Audi",
+      "model": "A6",
+      "MY": null,
+      "official_url": "https://www.audi-eg.com/en/models/",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-audi-a3",
+      "make": "Audi",
+      "model": "A3",
+      "MY": null,
+      "official_url": "https://www.audi-eg.com/en/models/",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-audi-a5",
+      "make": "Audi",
+      "model": "A5",
+      "MY": null,
+      "official_url": "https://www.audi-eg.com/en/models/",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-audi-q3",
+      "make": "Audi",
+      "model": "Q3",
+      "MY": null,
+      "official_url": "https://www.audi-eg.com/en/models/",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-audi-q7",
+      "make": "Audi",
+      "model": "Q7",
+      "MY": null,
+      "official_url": "https://www.audi-eg.com/en/models/",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-audi-q8",
+      "make": "Audi",
+      "model": "Q8",
+      "MY": null,
+      "official_url": "https://www.audi-eg.com/en/models/",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-alfa-romeo-giulia",
+      "make": "Alfa Romeo",
+      "model": "Giulia",
+      "MY": null,
+      "official_url": "https://www.alfaromeo.com.eg/",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-alfa-romeo-tonale",
+      "make": "Alfa Romeo",
+      "model": "Tonale",
+      "MY": null,
+      "official_url": "https://www.alfaromeo.com.eg/",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-alfa-romeo-stelvio",
+      "make": "Alfa Romeo",
+      "model": "Stelvio",
+      "MY": null,
+      "official_url": "https://www.alfaromeo.com.eg/",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-lexus-rz",
+      "make": "Lexus",
+      "model": "RZ",
+      "MY": null,
+      "official_url": "https://showroom.lexus.com.eg/ar/",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-lexus-lx",
+      "make": "Lexus",
+      "model": "LX",
+      "MY": null,
+      "official_url": "https://showroom.lexus.com.eg/ar/",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-lexus-rx",
+      "make": "Lexus",
+      "model": "RX",
+      "MY": null,
+      "official_url": "https://showroom.lexus.com.eg/ar/",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-cadillac-optiq",
+      "make": "Cadillac",
+      "model": "OPTIQ",
+      "MY": null,
+      "official_url": "https://www.gmegypt.com/en/home/newsroom.detail.html/Pages/news/eg/en/2026/Cadillac-Returns-to-Egypt-with-a-Luxury-Portfolio.html",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-cadillac-lyriq",
+      "make": "Cadillac",
+      "model": "LYRIQ",
+      "MY": null,
+      "official_url": "https://www.gmegypt.com/en/home/newsroom.detail.html/Pages/news/eg/en/2026/Cadillac-Returns-to-Egypt-with-a-Luxury-Portfolio.html",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-cadillac-vistiq",
+      "make": "Cadillac",
+      "model": "VISTIQ",
+      "MY": null,
+      "official_url": "https://www.gmegypt.com/en/home/newsroom.detail.html/Pages/news/eg/en/2026/Cadillac-Returns-to-Egypt-with-a-Luxury-Portfolio.html",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-cadillac-escalade-iq",
+      "make": "Cadillac",
+      "model": "ESCALADE IQ",
+      "MY": null,
+      "official_url": "https://www.gmegypt.com/en/home/newsroom.detail.html/Pages/news/eg/en/2026/Cadillac-Returns-to-Egypt-with-a-Luxury-Portfolio.html",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-cadillac-escalade-iql",
+      "make": "Cadillac",
+      "model": "ESCALADE IQL",
+      "MY": null,
+      "official_url": "https://www.gmegypt.com/en/home/newsroom.detail.html/Pages/news/eg/en/2026/Cadillac-Returns-to-Egypt-with-a-Luxury-Portfolio.html",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-cadillac-escalade",
+      "make": "Cadillac",
+      "model": "ESCALADE",
+      "MY": null,
+      "official_url": "https://www.gmegypt.com/en/home/newsroom.detail.html/Pages/news/eg/en/2026/Cadillac-Returns-to-Egypt-with-a-Luxury-Portfolio.html",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-fiat-tipo",
+      "make": "Fiat",
+      "model": "Tipo",
+      "MY": null,
+      "official_url": "https://www.fiat.com.eg/ar/models/new-tipo",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-fiat-500x",
+      "make": "Fiat",
+      "model": "500X",
+      "MY": null,
+      "official_url": "https://www.fiat.com.eg/ar/models/new-tipo",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-fiat-topolino",
+      "make": "Fiat",
+      "model": "Topolino",
+      "MY": null,
+      "official_url": "https://www.fiat.com.eg/ar/models/new-tipo",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b12-fiat-e-ulysse",
+      "make": "Fiat",
+      "model": "E-Ulysse",
+      "MY": null,
+      "official_url": "https://www.fiat.com.eg/ar/models/new-tipo",
+      "owner_manual_portal_url": null,
+      "approved_for_reminders": false
+    }
+  ],
+  "skipped": [
+    "Jetour|T2"
+  ],
+  "owner_manual_portals": {
+    "Skoda": "https://www.skoda-egypt.com/apps/manuals",
+    "Volvo": "https://www.volvocars.com/en-eg/support/car/"
+  },
+  "warnings": [
+    "Volvo XC90 quote form MY2027 vs product page MY2026",
+    "Hongqi legacy 2025 label does not prove 2026 stock",
+    "JAECOO J7 petrol and J7 SHS PHEV need separate intervals",
+    "Dongfeng DF Mage ICE and EV separate",
+    "Forthing T5 EVO ICE BEV REEV separate",
+    "No vehicle is ready for production scheduled reminders"
+  ]
+}

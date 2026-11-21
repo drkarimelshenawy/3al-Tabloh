@@ -7,13 +7,13 @@
     2026
   ],
   "summary": {
-    "confirmed_MY_names": 27,
-    "verified_MY2025": 3,
-    "verified_MY2026": 24,
+    "confirmed_MY_names": 32,
+    "verified_MY2025": 4,
+    "verified_MY2026": 28,
     "with_Egypt_generation_schedule_link_unapproved": 1,
     "with_manufacturer_digital_owner_guide_unmatched": 5,
-    "with_only_owner_manual_selector": 3,
-    "without_any_owner_manual_reference": 19,
+    "with_only_owner_manual_selector": 7,
+    "without_any_owner_manual_reference": 20,
     "exact_approved_service_schedules": 0,
     "reminders_enabled": 0,
     "unselected_Mitsubishi_model_specific_maintenance_portals": 5,
@@ -319,6 +319,31 @@
         "missing_exact_manufacturer_owner_manual",
         "missing_Egypt_exact_variant_periodic_schedule",
         "engine_transmission_usage_MY_fitment_unverified"
+      ]
+    },
+    {
+      "record_id": "eg-b12-hongqi-new-hs5",
+      "make": "Hongqi",
+      "model": "New HS5",
+      "MY": 2025,
+      "market": "EG",
+      "year_proof_status": "official_Egypt_webpage_explicit_MY2025",
+      "year_proof_url": "https://hongqi-eg.com/",
+      "owner_manual_reference_status": "missing",
+      "owner_manual_reference_url": null,
+      "owner_manual_selection_portal_url": null,
+      "service_schedule_reference_status": "no_exact_Egypt_MY_variant_schedule_document_confirmed",
+      "service_schedule_reference_url": null,
+      "engine_gearbox_year_fitment_verified": false,
+      "manual_exact_egypt_MY_variant_matched": false,
+      "schedule_exact_egypt_MY_variant_matched": false,
+      "I_R_C_normal_severe_first_service_approved": false,
+      "production_reminder_enabled": false,
+      "priority": 4,
+      "blockers": [
+        "exact_2025_2026_owner_manual_not_selected",
+        "engine_transmission_and_generation_fitment_missing",
+        "official_Egypt_service_schedule_not_verified"
       ]
     },
     {
@@ -684,6 +709,106 @@
         "missing_exact_manufacturer_owner_manual",
         "missing_Egypt_exact_variant_periodic_schedule",
         "exact_engine_transmission_market_and_usage_fitment_pending"
+      ]
+    },
+    {
+      "record_id": "eg-b12-volvo-ex30",
+      "make": "Volvo",
+      "model": "EX30",
+      "MY": 2026,
+      "market": "EG",
+      "year_proof_status": "official_Egypt_webpage_explicit_MY2026",
+      "year_proof_url": "https://www.volvocars.com/en-eg/cars/ex30-electric/",
+      "owner_manual_reference_status": "manufacturer_selection_portal_only",
+      "owner_manual_reference_url": null,
+      "owner_manual_selection_portal_url": "https://www.volvocars.com/en-eg/support/car/",
+      "service_schedule_reference_status": "no_exact_Egypt_MY_variant_schedule_document_confirmed",
+      "service_schedule_reference_url": null,
+      "engine_gearbox_year_fitment_verified": false,
+      "manual_exact_egypt_MY_variant_matched": false,
+      "schedule_exact_egypt_MY_variant_matched": false,
+      "I_R_C_normal_severe_first_service_approved": false,
+      "production_reminder_enabled": false,
+      "priority": 4,
+      "blockers": [
+        "exact_2025_2026_owner_manual_not_selected",
+        "engine_transmission_and_generation_fitment_missing",
+        "official_Egypt_service_schedule_not_verified"
+      ]
+    },
+    {
+      "record_id": "eg-b12-volvo-ex90",
+      "make": "Volvo",
+      "model": "EX90",
+      "MY": 2026,
+      "market": "EG",
+      "year_proof_status": "official_Egypt_webpage_explicit_MY2026",
+      "year_proof_url": "https://www.volvocars.com/en-eg/cars/ex90-electric/",
+      "owner_manual_reference_status": "manufacturer_selection_portal_only",
+      "owner_manual_reference_url": null,
+      "owner_manual_selection_portal_url": "https://www.volvocars.com/en-eg/support/car/",
+      "service_schedule_reference_status": "no_exact_Egypt_MY_variant_schedule_document_confirmed",
+      "service_schedule_reference_url": null,
+      "engine_gearbox_year_fitment_verified": false,
+      "manual_exact_egypt_MY_variant_matched": false,
+      "schedule_exact_egypt_MY_variant_matched": false,
+      "I_R_C_normal_severe_first_service_approved": false,
+      "production_reminder_enabled": false,
+      "priority": 4,
+      "blockers": [
+        "exact_2025_2026_owner_manual_not_selected",
+        "engine_transmission_and_generation_fitment_missing",
+        "official_Egypt_service_schedule_not_verified"
+      ]
+    },
+    {
+      "record_id": "eg-b12-volvo-xc60",
+      "make": "Volvo",
+      "model": "XC60",
+      "MY": 2026,
+      "market": "EG",
+      "year_proof_status": "official_Egypt_webpage_explicit_MY2026",
+      "year_proof_url": "https://www.volvocars.com/en-eg/cars/xc60/",
+      "owner_manual_reference_status": "manufacturer_selection_portal_only",
+      "owner_manual_reference_url": null,
+      "owner_manual_selection_portal_url": "https://www.volvocars.com/en-eg/support/car/",
+      "service_schedule_reference_status": "no_exact_Egypt_MY_variant_schedule_document_confirmed",
+      "service_schedule_reference_url": null,
+      "engine_gearbox_year_fitment_verified": false,
+      "manual_exact_egypt_MY_variant_matched": false,
+      "schedule_exact_egypt_MY_variant_matched": false,
+      "I_R_C_normal_severe_first_service_approved": false,
+      "production_reminder_enabled": false,
+      "priority": 4,
+      "blockers": [
+        "exact_2025_2026_owner_manual_not_selected",
+        "engine_transmission_and_generation_fitment_missing",
+        "official_Egypt_service_schedule_not_verified"
+      ]
+    },
+    {
+      "record_id": "eg-b12-volvo-xc90",
+      "make": "Volvo",
+      "model": "XC90",
+      "MY": 2026,
+      "market": "EG",
+      "year_proof_status": "official_Egypt_webpage_explicit_MY2026",
+      "year_proof_url": "https://www.volvocars.com/en-eg/cars/xc90/",
+      "owner_manual_reference_status": "manufacturer_selection_portal_only",
+      "owner_manual_reference_url": null,
+      "owner_manual_selection_portal_url": "https://www.volvocars.com/en-eg/support/car/",
+      "service_schedule_reference_status": "no_exact_Egypt_MY_variant_schedule_document_confirmed",
+      "service_schedule_reference_url": null,
+      "engine_gearbox_year_fitment_verified": false,
+      "manual_exact_egypt_MY_variant_matched": false,
+      "schedule_exact_egypt_MY_variant_matched": false,
+      "I_R_C_normal_severe_first_service_approved": false,
+      "production_reminder_enabled": false,
+      "priority": 4,
+      "blockers": [
+        "exact_2025_2026_owner_manual_not_selected",
+        "engine_transmission_and_generation_fitment_missing",
+        "official_Egypt_service_schedule_not_verified"
       ]
     }
   ],
