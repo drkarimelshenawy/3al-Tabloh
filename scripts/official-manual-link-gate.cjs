@@ -1,6 +1,7 @@
 /* U06: document-link candidates only. No downloads, writes, or automatic fitment. */
 'use strict';
 function secureHttps(url){try{const u=new URL(url);return u.protocol==='https:'&&!u.username&&!u.password&&!u.hash&&u.hostname.toLowerCase()==='www.chery-eg.com';}catch{return false}}
+function validDate(s){if(typeof s!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(s))return false;const n=Date.parse(s);return Number.isFinite(n)&&new Date(n).toISOString().slice(0,10)===s&&n<=Date.now()}
 function inspect(entry){
  const reasons=[];
  if(!entry||typeof entry!=='object'||Array.isArray(entry))return {approved:false,linkSafe:false,reasons:['invalid-entry']};
@@ -12,6 +13,12 @@ function inspect(entry){
  if(entry.exactFitmentProven!==true)reasons.push('exact-fitment-unverified');
  if(entry.rightsVerified!==true)reasons.push('rights-unverified');
  if(!/^\d{4}-\d{2}-\d{2}$/.test(entry.reviewedOn||'')||!Number.isFinite(Date.parse(entry.reviewedOn)))reasons.push('review-date-invalid');
+ if(!Number.isInteger(entry.modelYear)||entry.modelYear<1950||entry.modelYear>2100)reasons.push('model-year-missing');
+ for(const field of ['generation','engine','transmission','evidenceUrl','rightsEvidenceUrl'])if(typeof entry[field]!=='string'||!entry[field].trim())reasons.push('missing-'+field);
+ if(!secureHttps(entry.evidenceUrl))reasons.push('invalid-fitment-evidence');
+ if(!secureHttps(entry.rightsEvidenceUrl))reasons.push('invalid-rights-evidence');
+ if(!validDate(entry.evidenceCheckedOn))reasons.push('evidence-date-invalid');
+ if(!validDate(entry.rightsCheckedOn))reasons.push('rights-date-invalid');
  return {approved:reasons.length===0,linkSafe,reasons};
 }
 function audit(entries){
@@ -20,4 +27,4 @@ function audit(entries){
  for(const entry of entries){const x=inspect(entry);if(x.linkSafe)result.safeCandidateLinks++;if(x.approved)result.approved++;else result.blocked++;for(const reason of x.reasons)result.reasons[reason]=(result.reasons[reason]||0)+1}
  return result;
 }
-module.exports={inspect,audit};
+module.exports={inspect,audit,validDate};

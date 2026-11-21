@@ -102,3 +102,8 @@
 - **IN_PROGRESS:** فهرس `data/official-manual-candidates.json` يحتوي 5 روابط مرشحة من وثيقة أبحاث Chery مصر (الفرع `data/maintenance-research-20261121`، المصدر `data/maintenance-research/egypt-chery-official-document-linkage-v1.json`). لم يُنسخ PDF ولم يُدمج فرع الأبحاث أو ملفاته الملغاة.
 - بوابة `scripts/official-manual-link-gate.cjs` ترفض أي ربط تلقائي دون إثبات سنة الموديل والمطابقة الدقيقة والحقوق. **0/5 معتمدة**؛ اختبارات Node تفحص رفض HTTP والنطاقات الأخرى وغياب الأدلة. فحص النطاق وحده لا يثبت حقوق إعادة النشر ولا ملاءمة الكتيب.
 - الحالة: U00/U01/U04/U05/U06 قيد العمل؛ U03 يحتاج اختبار هاتفين؛ U07 محجوب؛ U09/U10 لا يعملان دون أجهزة وموافقات. لا تنبيهات صيانة من هذا الفهرس، ولا أي إعادة لسجل الحفر الملغى.
+
+## تحديث U06 — 21 نوفمبر 2026
+
+- تم تشديد بوابة كتالوجات المالك بفحص التاريخ الفعلي وسنة الموديل والجيل والمحرك والناقل وروابط أدلة المطابقة والحقوق. تظل 5 روابط مرشحة و0 معتمدة؛ لا تعني اختبارات Node التحقق من رابط خارجي أو حق إعادة النشر.
+- حالات الخطة: U00/U01 IN_PROGRESS؛ U02/U03 CODE_COMPLETE_NEEDS_DEVICE_QA؛ U04/U05/U06 IN_PROGRESS؛ U07 BLOCKED_BY_EVIDENCE؛ U08 CODE_COMPLETE_NEEDS_DEVICE_QA؛ U09/U10 NOT_STARTED؛ U11 CODE_COMPLETE_NEEDS_DEVICE_QA؛ U12/U13/U14 IN_PROGRESS؛ U15 حسب الخطة الأصلية. لا تغيير في IndexedDB v6 ولا إعادة للوحدة الملغاة.
