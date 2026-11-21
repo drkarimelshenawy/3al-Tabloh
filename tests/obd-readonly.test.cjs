@@ -48,3 +48,17 @@ test('BLE profiles are explicit and network/ECU writing is not present in publis
  for(const item of ['obd/index.html','obd/obd.css','obd/obd-core.js','obd/obd-transports.js','obd/obd.js'])assert.ok(sw.includes(item),item);
  assert.match(build,/'obd'/);
 });
+
+test('CAN mode03 count and ELM segmented replies are decoded with protocol evidence',()=>{
+ assert.equal(core.parseProtocol('ATDPN\rA6\r>'),true);
+ assert.equal(core.parseProtocol('ATDPN\rA3\r>'),false);
+ assert.equal(core.parseProtocol('ATDPN\rA0\r>'),null);
+ assert.deepEqual(core.parseDtc('43 02 04 20 01 33\r>','03',true).codes,['P0420','P0133']);
+ assert.deepEqual(core.parseDtc('43 00\r>','03',true).codes,[]);
+ assert.deepEqual(core.parseDtc('47 01 01 33\r>','07',true).codes,['P0133']);
+ assert.deepEqual(core.parseDtc('00A\r0: 43 04 04 20 01 33\r1: 03 00 C1 00\r>','03',true).codes,['P0420','P0133','P0300','U0100']);
+ assert.throws(()=>core.parseDtc('00A\r0: 43 04 04 20 01 33\r2: 03 00 C1 00\r>','03',true),/frame-sequence/);
+ assert.throws(()=>core.parseDtc('43 02 04 20\r>','03',true),/incomplete/);
+ assert.throws(()=>core.parseDtc('43\r>','03',true),/incomplete/);
+ assert.throws(()=>core.parseDtc('430204200133\r43010133\r>','03',true),/multiple-ecu/);
+});

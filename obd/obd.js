@@ -4,7 +4,7 @@
 const core=globalThis.AlTablohOBDCore,transport=globalThis.AlTablohOBDTransport;
 const $=id=>document.getElementById(id);
 const element=(name,cls,value)=>{const el=document.createElement(name);if(cls)el.className=cls;if(value!==undefined)el.textContent=value;return el};
-let arabic=true,connection=null,busy=false,auto=null;
+let arabic=true,connection=null,busy=false,auto=null,canProtocol=null;
 const t=(ar,en)=>arabic?ar:en;
 function message(text){$('status').textContent=text}
 function errorText(error){
@@ -15,7 +15,8 @@ function errorText(error){
   'obd-timeout':['المحول لم يُكمل الرد في المهلة. افصل وأعد الاتصال.','Adapter response timed out. Disconnect and reconnect.'],
   'obd-disconnected':['انقطع الاتصال بالمحول.','Adapter disconnected.'],
   'obd-ecu-unavailable':['تعذر الاتصال بوحدة السيارة، افحص الإشعال وتوافق البروتوكول.','Unable to reach the vehicle ECU. Check ignition and protocol compatibility.'],
-  'obd-adapter-rejected':['المحول رفض الأمر؛ قد يكون غير متوافق.','Adapter rejected the command; it may be incompatible.']
+  'obd-adapter-rejected':['المحول رفض الأمر؛ قد يكون غير متوافق.','Adapter rejected the command; it may be incompatible.'],
+  'obd-protocol-unverified':['لم نتمكن من التحقق من بروتوكول السيارة، لذلك لن نعرض نتائج أعطال قد تكون خاطئة.','Vehicle protocol could not be verified; ambiguous trouble codes will not be shown.']
  };
  const x=messages[String(error?.message||'')];
  return x?t(...x):t('تعذر إتمام العملية. افحص دعم المتصفح والمحول وحالة الإشعال.','Operation failed. Check browser support, adapter compatibility and ignition.');
@@ -39,7 +40,7 @@ function translate(){
 function stopAuto(){if(auto){clearInterval(auto);auto=null;updateControls()}}
 async function disconnect(){
  stopAuto();
- const old=connection;connection=null;
+ const old=connection;connection=null;canProtocol=null;
  updateControls();
  if(old)await old.close().catch(()=>{});
  message(t('غير متصل. لم تتغير أي بيانات في السيارة.','Disconnected. Vehicle data has not been changed.'));
@@ -64,6 +65,14 @@ async function connect(type){
   message(errorText(error));
  }finally{busy=false;updateControls()}
 }
+async function ensureProtocol(){
+ if(canProtocol!==null)return;
+ const probe=await connection.query('0100',30000);
+ if(core.parsePid(probe,'00')===null)throw Error('obd-ecu-unavailable');
+ const detected=core.parseProtocol(await connection.query('ATDPN',5000));
+ if(detected===null)throw Error('obd-protocol-unverified');
+ canProtocol=detected;
+}
 function stat(key,value,unit){
  const def=core.LIVE.find(x=>x.key===key);
  const card=element('article','reading');
@@ -75,6 +84,7 @@ async function readLive(){
  busy=true;updateControls();const out=$('liveResults');out.replaceChildren();
  message(t('جاري قراءة بيانات المحرك…','Reading vehicle data…'));
  try{
+  await ensureProtocol();
   for(const item of core.LIVE){
    let value=null;
    try{value=core.parsePid(await connection.query(item.command,5000),item.pid);}
@@ -91,11 +101,12 @@ async function readCodes(){
  const names=[['03',t('الأعطال المخزنة','Stored')],['07',t('الأعطال المعلقة','Pending')],['0A',t('الأعطال الدائمة','Permanent')]];
  message(t('جاري طلب قراءة الأكواد فقط، بدون مسحها…','Reading trouble codes only. No clearing commands are sent.'));
  try{
+  await ensureProtocol();
   for(const [mode,title] of names){
    const box=element('section','code-group'),heading=element('h3','',title);
    box.append(heading);
    try{
-    const result=core.parseDtc(await connection.query(mode,6500),mode);
+    const result=core.parseDtc(await connection.query(mode,6500),mode,canProtocol);
     if(result.status!=='ok')box.append(element('p','hint',t('ECU لم يرسل بيانات لهذا الوضع؛ لا يعني عدم وجود أعطال.','No ECU data for this mode; it does not confirm a fault-free vehicle.')));
     else if(!result.codes.length)box.append(element('p','hint',t('لم يرد كود من هذا الوضع.','No DTC returned for this mode.')));
     else{
@@ -104,7 +115,7 @@ async function readCodes(){
      box.append(list);
     }
    }catch(error){
-    if(error.message==='obd-ecu-unavailable'||error.message==='obd-response-unrecognized'||error.message==='obd-response-incomplete')box.append(element('p','hint',t('رد غير مكتمل أو غير مدعوم؛ لا تُعتبر النتيجة صفر أعطال.','Incomplete/unsupported response; do not treat this as zero faults.')));
+    if(error.message==='obd-ecu-unavailable'||error.message==='obd-response-unrecognized'||error.message==='obd-response-incomplete'||error.message==='obd-multiple-ecu-unresolved'||error.message==='obd-frame-sequence')box.append(element('p','hint',t('رد غير مكتمل أو غير مدعوم؛ لا تُعتبر النتيجة صفر أعطال.','Incomplete/unsupported response; do not treat this as zero faults.')));
     else throw error;
    }
    out.append(box);

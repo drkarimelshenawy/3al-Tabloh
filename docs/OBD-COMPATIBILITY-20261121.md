@@ -27,3 +27,9 @@ OBD reads: 0100, 0104, 0105, 010C, 010D, 010F, 03 (stored DTC), 07 (pending DTC)
 - No production or main merge without acceptance.
 
 References: Chrome Web Serial https://developer.chrome.com/docs/capabilities/serial , Chrome RFCOMM https://developer.chrome.com/blog/serial-over-bluetooth , Web Bluetooth https://developer.chrome.com/articles/bluetooth , Android permissions https://developer.android.com/develop/connectivity/bluetooth/bt-permissions , USB Host https://developer.android.com/develop/connectivity/usb/host .
+
+
+## Protocol-aware DTC decoding hardening
+- Adapter protocol is probed using OBD `0100` and `ATDPN` after the first explicit read request. CAN (6–9) replies include a DTC-count byte; older (1–5) replies do not. Unrecognized protocol numbers fail closed.
+- ELM length-prefixed `0:/1:/...` frames are joined only with declared length and valid frame order; incomplete, ambiguous multi-ECU, or malformed replies do **not** become a false 'no faults'.
+- This is still a browser implementation tested with simulated replies; native transports and hardware validation remain open.

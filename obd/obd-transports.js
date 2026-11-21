@@ -29,7 +29,7 @@ class PromptChannel{
   root.AlTablohOBDCore.assertCommand(cmd);
   if(this.closed)throw Error('obd-disconnected');
   if(this.pending)throw Error('obd-busy');
-  if(!Number.isFinite(timeoutMs)||timeoutMs<500||timeoutMs>12000)throw Error('obd-timeout-invalid');
+  if(!Number.isFinite(timeoutMs)||timeoutMs<500||timeoutMs>35000)throw Error('obd-timeout-invalid');
   const wait=new Promise((resolve,reject)=>{
    const p={resolve,reject,raw:'',timer:null};
    p.timer=setTimeout(()=>this.fail(Error('obd-timeout')),timeoutMs);
