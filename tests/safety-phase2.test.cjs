@@ -50,15 +50,15 @@ test('OBDex: complete offline reference is well-formed, unique, CC0, and not a d
 test('phase2 is read-only; no Bluetooth links, remote API calls, or manufacturer DTC claims',()=>{
  const js=fs.readFileSync(path.join(root,'diagnostics/diagnostics.js'),'utf8');
  assert.doesNotMatch(js,/navigator\.bluetooth|WebSocket|localStorage|indexedDB|\.innerHTML\s*=|https:\/\//);
- assert.match(js,/textContent/);assert.match(js,/codes\.json\?v=0\.9\.9\.6/);
+ assert.match(js,/textContent/);assert.match(js,/codes\.json\?v=0\.9\.9\.7/);
  const doc=fs.readFileSync(path.join(root,'diagnostics/index.html'),'utf8');
- assert.match(doc,/OBDex/);assert.match(doc,/تجريبية|تجريبي/);assert.match(doc,/مش|لا يشخّص/);
+ assert.match(doc,/OBDex/);assert.match(doc,/تجريبية|تجريبي/);assert.match(doc,/لا يثبت|لا يشخّص|مش/);
 });
 test('PWA precache and version are consistent without changing IndexedDB v6',()=>{
  const app=fs.readFileSync(path.join(root,'assets/app.js'),'utf8');
  const sw=fs.readFileSync(path.join(root,'sw.js'),'utf8');
- assert.match(app,/VER=6/);assert.match(app,/APP_VERSION='0\.9\.9\.6'/);
- assert.match(sw,/diagnostics\/codes\.json/);assert.match(sw,/0\.9\.9\.6/);
+ assert.match(app,/VER=6/);assert.match(app,/APP_VERSION='0\.9\.9\.7'/);
+ assert.match(sw,/diagnostics\/codes\.json/);assert.match(sw,/0\.9\.9\.7/);
  const sources=['01-foundation-routing','02-alerts-and-drawer','03-access-and-vehicles','04-maintenance-ui','05-vehicle-profile','06-install-and-settings','07-backup-and-drive','08-service-workflows','09-reports-and-boot'].map(x=>fs.readFileSync(path.join(root,'src/app',x+'.part'))).reduce((a,b)=>Buffer.concat([a,b]),Buffer.alloc(0));
  assert.ok(Buffer.from(app).equals(sources));
 });

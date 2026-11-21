@@ -98,7 +98,7 @@
   let catalogCache=null, catalogPromise=null;
   async function catalog(){
     if(catalogCache)return catalogCache;
-    if(!catalogPromise)catalogPromise=fetch('assets/car-catalog.json?v=0.9.9.6').then(res=>{
+    if(!catalogPromise)catalogPromise=fetch('assets/car-catalog.json?v=0.9.9.7').then(res=>{
       if(!res.ok)throw new Error('car-catalog-unavailable');return res.json();
     }).then(rows=>{
       if(!Array.isArray(rows)||rows.length<1||rows.length>200||rows.some(x=>!x.id||!x.en||!Array.isArray(x.models)))throw new Error('invalid-car-catalog');
