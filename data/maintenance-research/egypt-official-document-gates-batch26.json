@@ -1,0 +1,102 @@
+{
+  "schema": "egypt-official-document-gates/1",
+  "project": "3al-Tabloh Web/PWA",
+  "batch": 26,
+  "access_date": "2026-11-22",
+  "research_only": true,
+  "model_year_scope": [
+    2025,
+    2026
+  ],
+  "counting_note": "Three existing model names rechecked, not three new roster names. Spark EUV model-year evidence strengthened; no automatic change to aggregate counts.",
+  "records": [
+    {
+      "id": "chevrolet-spark-euv-my2026-eg",
+      "make": "Chevrolet",
+      "model": "Spark EUV",
+      "model_year": 2026,
+      "market": "EG",
+      "powertrain": "battery electric",
+      "generation": null,
+      "engine": null,
+      "transmission": null,
+      "verified_official_market_listing": true,
+      "official_manual_found": false,
+      "official_schedule_found": false,
+      "exact_variant_matched": false,
+      "approved_for_reminders": false,
+      "market_page": "https://www.chevroletarabia.com/eg-ar",
+      "year_evidence": "https://news.chevroletarabia.com/en/chevrolet/newsroom.detail.html/Pages/news/me/ar/2025/chevrolet/05-19-first-three-themes-chevrolet-spark-euv.html",
+      "egypt_availability_evidence": "https://news.chevroletarabia.com/en/chevrolet/newsroom.detail.html/Pages/news/me/en/2025/chevrolet/07-14-chevrolet-spark.html",
+      "brochure_url": "https://www.chevroletarabia.com/content/dam/chevrolet/middle-east/egypt/english/index/download-brochure/2026/MY26-Spark-Catalogue-Desktop-AR.pdf",
+      "brochure_kind": "sales_brochure_not_owner_manual",
+      "brochure_language": "Arabic",
+      "owner_manual_url": null,
+      "schedule_url": null,
+      "missing": [
+        "Egypt MY2026 exact owner manual",
+        "Egypt variant-specific periodic maintenance schedule",
+        "generation and motor/transmission fitment"
+      ],
+      "notes": "Manufacturer explicitly calls Spark EUV MY2026 and names Egypt among markets; Egyptian brochure is sales literature, not owner manual. Warranty is not service interval."
+    },
+    {
+      "id": "renault-megane-my2026-eg",
+      "make": "Renault",
+      "model": "Megane",
+      "model_year": 2026,
+      "market": "EG",
+      "powertrain": null,
+      "generation": null,
+      "engine": null,
+      "transmission": null,
+      "verified_official_market_listing": true,
+      "official_manual_found": false,
+      "official_schedule_found": false,
+      "exact_variant_matched": false,
+      "approved_for_reminders": false,
+      "market_page": "https://www.renault.com.eg/brochures/brochures.html",
+      "year_evidence": "https://www.renault.com.eg/brochures/brochures.html",
+      "brochure_url": null,
+      "brochure_kind": "official_brochure_selector",
+      "brochure_language": null,
+      "owner_manual_url": null,
+      "schedule_url": null,
+      "missing": [
+        "Egypt MY2026 exact owner manual",
+        "Egypt variant-specific periodic maintenance schedule",
+        "generation, engine and gearbox matching"
+      ],
+      "notes": "Egypt official brochure listing explicitly says model year 2026; no maintenance intervals inferred."
+    },
+    {
+      "id": "renault-taliant-my2026-eg",
+      "make": "Renault",
+      "model": "Taliant",
+      "model_year": 2026,
+      "market": "EG",
+      "powertrain": null,
+      "generation": null,
+      "engine": null,
+      "transmission": null,
+      "verified_official_market_listing": true,
+      "official_manual_found": false,
+      "official_schedule_found": false,
+      "exact_variant_matched": false,
+      "approved_for_reminders": false,
+      "market_page": "https://www.renault.com.eg/brochures/brochures.html",
+      "year_evidence": "https://www.renault.com.eg/brochures/brochures.html",
+      "brochure_url": null,
+      "brochure_kind": "official_brochure_selector",
+      "brochure_language": null,
+      "owner_manual_url": null,
+      "schedule_url": null,
+      "missing": [
+        "Egypt MY2026 exact owner manual",
+        "Egypt variant-specific periodic maintenance schedule",
+        "generation, engine and gearbox matching"
+      ],
+      "notes": "Egypt official brochure listing explicitly says model year 2026; no maintenance intervals inferred."
+    }
+  ]
+}
