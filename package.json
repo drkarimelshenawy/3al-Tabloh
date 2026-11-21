@@ -9,16 +9,18 @@
     "build": "node scripts/build-app.cjs",
     "build:pages": "npm run build && npm run check && npm test && node scripts/build-pages.cjs",
     "verify:bundle": "node scripts/build-app.cjs --check",
-    "build:android:web": "npm run build:pages && node scripts/prepare-android.cjs",
+    "build:android:web": "npm run check:android:native && npm run build:pages && node scripts/prepare-android.cjs",
     "android:add": "npm run build:android:web && cap add android",
-    "android:sync": "npm run build:android:web && cap sync android"
+    "android:sync": "npm run build:android:web && cap sync android",
+    "check:android:native": "node --check src/native/native-platform.js && node --check scripts/prepare-android.cjs"
   },
   "engines": {
     "node": ">=20"
   },
   "dependencies": {
     "@capacitor/android": "8.6.2",
-    "@capacitor/core": "8.6.2"
+    "@capacitor/core": "8.6.2",
+    "@capacitor/app": "8.1.2"
   },
   "devDependencies": {
     "@capacitor/cli": "8.6.2"
