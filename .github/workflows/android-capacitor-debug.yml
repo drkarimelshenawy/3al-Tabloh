@@ -6,6 +6,7 @@ on:
     branches:
       - feat/android-capacitor-bootstrap-20261122
       - feat/android-foundation-hardening-20261122
+      - fix/v4-android-foundation-regressions-20261122
     paths:
       - 'package.json'
       - 'capacitor.config.json'
