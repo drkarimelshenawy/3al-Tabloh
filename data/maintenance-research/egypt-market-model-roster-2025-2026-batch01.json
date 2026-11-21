@@ -1,0 +1,890 @@
+{
+  "schema": "egypt-current-my-market-roster/1",
+  "project": "3al-Tabloh Web/PWA",
+  "reviewed_on": "2026-11-21",
+  "model_year_scope": [
+    2025,
+    2026
+  ],
+  "definitions": {
+    "eligible": "Egypt official sales materials explicitly confirm 2025 or 2026 model year",
+    "owner_manual_found": "An official manufacturer user guide for the model exists, but Egypt trim/year matching may still be pending",
+    "maintenance_schedule_found": "A complete Egypt official schedule has been linked to a model and variant; a generic warranty/brochure/service-price list is not a schedule",
+    "approved_for_reminders": "Exact model year + market + generation + engine + transmission + usage + verified schedule matching required"
+  },
+  "counts": {
+    "confirmed_2026_models": 8,
+    "confirmed_2025_models": 0,
+    "year_pending_market_models": 39,
+    "official_generic_manufacturer_manual_found": 5,
+    "fully_matched_owner_manual_and_egypt_schedule": 0,
+    "approved_for_reminders": 0
+  },
+  "confirmed_model_year_records": [
+    {
+      "id": "eg-2026-renault-duster",
+      "make": "Renault",
+      "model": "Duster",
+      "model_year": 2026,
+      "market": "EG",
+      "market_year_evidence": "https://www.renault.com.eg/brochures/brochures.html",
+      "manual": {
+        "status": "manufacturer_manual_found_fitment_pending",
+        "url": "https://www.user-manual.renault.com/en/notice/34057/explore"
+      },
+      "schedule": {
+        "status": "no_egypt_model_year_variant_schedule_verified",
+        "url": null,
+        "periodic_rules_approved": 0
+      },
+      "brochure": {
+        "url": null,
+        "role": "sales_brochure_only_not_owner_manual"
+      },
+      "exact_variant_matched": false,
+      "approved_for_reminders": false,
+      "prior_research_id": "eg-renault-duster-16-4x2",
+      "notes": [
+        "2026 EG listing proven",
+        "Renault manufacturer digital manual is a version window, not proof of exact Egyptian powertrain",
+        "Previous Duster research profile has unspecified model year; not the same verified vehicle variant"
+      ],
+      "reviewed_on": "2026-11-21"
+    },
+    {
+      "id": "eg-2026-renault-kardian",
+      "make": "Renault",
+      "model": "Kardian",
+      "model_year": 2026,
+      "market": "EG",
+      "market_year_evidence": "https://www.renault.com.eg/brochures/brochures.html",
+      "manual": {
+        "status": "manufacturer_manual_found_fitment_pending",
+        "url": "https://www.user-manual.renault.com/en/renault-kardian/welcome-aboard-your-vehicle-0"
+      },
+      "schedule": {
+        "status": "no_egypt_model_year_variant_schedule_verified",
+        "url": null,
+        "periodic_rules_approved": 0
+      },
+      "brochure": {
+        "url": null,
+        "role": "sales_brochure_only_not_owner_manual"
+      },
+      "exact_variant_matched": false,
+      "approved_for_reminders": false,
+      "prior_research_id": null,
+      "notes": [
+        "2026 EG listing proven",
+        "Global manufacturer manual requires Egypt variant matching"
+      ],
+      "reviewed_on": "2026-11-21"
+    },
+    {
+      "id": "eg-2026-renault-austral",
+      "make": "Renault",
+      "model": "Austral",
+      "model_year": 2026,
+      "market": "EG",
+      "market_year_evidence": "https://www.renault.com.eg/brochures/brochures.html",
+      "manual": {
+        "status": "manufacturer_manual_found_fitment_pending",
+        "url": "https://www.user-manual.renault.com/en/content/renault-austral"
+      },
+      "schedule": {
+        "status": "no_egypt_model_year_variant_schedule_verified",
+        "url": null,
+        "periodic_rules_approved": 0
+      },
+      "brochure": {
+        "url": null,
+        "role": "sales_brochure_only_not_owner_manual"
+      },
+      "exact_variant_matched": false,
+      "approved_for_reminders": false,
+      "prior_research_id": null,
+      "notes": [
+        "2026 EG listing proven",
+        "Manual version date is not model-year proof or Egyptian specification"
+      ],
+      "reviewed_on": "2026-11-21"
+    },
+    {
+      "id": "eg-2026-renault-megane",
+      "make": "Renault",
+      "model": "Megane",
+      "model_year": 2026,
+      "market": "EG",
+      "market_year_evidence": "https://www.renault.com.eg/brochures/brochures.html",
+      "manual": {
+        "status": "manufacturer_manual_found_fitment_pending",
+        "url": "https://www.user-manual.renault.com/en/notice/34424/index"
+      },
+      "schedule": {
+        "status": "no_egypt_model_year_variant_schedule_verified",
+        "url": null,
+        "periodic_rules_approved": 0
+      },
+      "brochure": {
+        "url": null,
+        "role": "sales_brochure_only_not_owner_manual"
+      },
+      "exact_variant_matched": false,
+      "approved_for_reminders": false,
+      "prior_research_id": null,
+      "notes": [
+        "2026 EG listing proven",
+        "Renault Megane Sedan global manual; EG marketed model/engine matching pending"
+      ],
+      "reviewed_on": "2026-11-21"
+    },
+    {
+      "id": "eg-2026-renault-taliant",
+      "make": "Renault",
+      "model": "Taliant",
+      "model_year": 2026,
+      "market": "EG",
+      "market_year_evidence": "https://www.renault.com.eg/brochures/brochures.html",
+      "manual": {
+        "status": "manufacturer_manual_found_fitment_pending",
+        "url": "https://www.user-manual.renault.com/en/content/renault-taliant-2/welcome-aboard-your-vehicle"
+      },
+      "schedule": {
+        "status": "no_egypt_model_year_variant_schedule_verified",
+        "url": null,
+        "periodic_rules_approved": 0
+      },
+      "brochure": {
+        "url": null,
+        "role": "sales_brochure_only_not_owner_manual"
+      },
+      "exact_variant_matched": false,
+      "approved_for_reminders": false,
+      "prior_research_id": null,
+      "notes": [
+        "2026 EG listing proven",
+        "Global owner-manual version not yet matched to EG engine/transmission"
+      ],
+      "reviewed_on": "2026-11-21"
+    },
+    {
+      "id": "eg-2026-toyota-corolla",
+      "make": "Toyota",
+      "model": "Corolla",
+      "model_year": 2026,
+      "market": "EG",
+      "market_year_evidence": "https://toyota.com.eg/ar/models/corolla",
+      "manual": {
+        "status": "no_model_specific_owner_manual_verified",
+        "url": null
+      },
+      "schedule": {
+        "status": "no_egypt_model_year_variant_schedule_verified",
+        "url": null,
+        "periodic_rules_approved": 0
+      },
+      "brochure": {
+        "url": "https://toyota.com.eg/ar/brochures",
+        "role": "sales_brochure_only_not_owner_manual"
+      },
+      "exact_variant_matched": false,
+      "approved_for_reminders": false,
+      "prior_research_id": "eg-toyota-corolla-2026-cvt",
+      "notes": [
+        "Toyota EG model page titled Corolla 2026",
+        "Egypt warranty page documents 1000 km first inspection; NOT a Corolla-specific replacement schedule"
+      ],
+      "reviewed_on": "2026-11-21"
+    },
+    {
+      "id": "eg-2026-toyota-fortuner",
+      "make": "Toyota",
+      "model": "Fortuner",
+      "model_year": 2026,
+      "market": "EG",
+      "market_year_evidence": "https://toyota.com.eg/storage/54452/Fortuner-Brochure-2026-digital.pdf",
+      "manual": {
+        "status": "no_model_specific_owner_manual_verified",
+        "url": null
+      },
+      "schedule": {
+        "status": "no_egypt_model_year_variant_schedule_verified",
+        "url": null,
+        "periodic_rules_approved": 0
+      },
+      "brochure": {
+        "url": "https://toyota.com.eg/storage/54452/Fortuner-Brochure-2026-digital.pdf",
+        "role": "sales_brochure_only_not_owner_manual"
+      },
+      "exact_variant_matched": false,
+      "approved_for_reminders": false,
+      "prior_research_id": null,
+      "notes": [
+        "Egypt official 2026 brochure; sales brochure not user manual or periodic service schedule"
+      ],
+      "reviewed_on": "2026-11-21"
+    },
+    {
+      "id": "eg-2026-chevrolet-captiva",
+      "make": "Chevrolet",
+      "model": "Captiva",
+      "model_year": 2026,
+      "market": "EG",
+      "market_year_evidence": "https://www.chevroletarabia.com/eg-ar/cars/captiva",
+      "manual": {
+        "status": "no_model_specific_owner_manual_verified",
+        "url": null
+      },
+      "schedule": {
+        "status": "no_egypt_model_year_variant_schedule_verified",
+        "url": null,
+        "periodic_rules_approved": 0
+      },
+      "brochure": {
+        "url": "https://www.chevroletarabia.com/content/dam/chevrolet/middle-east/egypt/english/index/cars/2026-captiva/Captiva-brochure-2026.pdf",
+        "role": "sales_brochure_only_not_owner_manual"
+      },
+      "exact_variant_matched": false,
+      "approved_for_reminders": false,
+      "prior_research_id": null,
+      "notes": [
+        "EG official page explicitly Captiva 2026",
+        "Owners-manual selector exists on official Egypt site but no matching owner PDF selected",
+        "UAE 2021-2025 maintenance schedule must NOT be applied to 2026 Egypt"
+      ],
+      "reviewed_on": "2026-11-21"
+    }
+  ],
+  "market_listed_year_pending": [
+    {
+      "id": "eg-my-pending-chery-tiggo-7-pro",
+      "make": "Chery",
+      "model": "Tiggo 7 Pro",
+      "model_year": null,
+      "year_scope_status": "pending_2025_or_2026_model_year_proof",
+      "market_listing_url": "https://www.chery-eg.com/",
+      "source_checked_on": "2026-11-21",
+      "owner_manual_status": "some_egypt_owner_manual_links_indexed_but_no_my_match",
+      "maintenance_schedule_status": "official_egypt_schedule_document_indexed_but_no_my_match",
+      "fitment_approved": false,
+      "notes": [
+        "Official Egypt sales listing and 10 maintenance PDF index exist; model year 2025/2026 not verified per record",
+        "https://www.chery-eg.com/ar/maintenance"
+      ]
+    },
+    {
+      "id": "eg-my-pending-chery-tiggo-9",
+      "make": "Chery",
+      "model": "Tiggo 9",
+      "model_year": null,
+      "year_scope_status": "pending_2025_or_2026_model_year_proof",
+      "market_listing_url": "https://www.chery-eg.com/",
+      "source_checked_on": "2026-11-21",
+      "owner_manual_status": "some_egypt_owner_manual_links_indexed_but_no_my_match",
+      "maintenance_schedule_status": "official_egypt_schedule_document_indexed_but_no_my_match",
+      "fitment_approved": false,
+      "notes": [
+        "Official Egypt sales listing and 10 maintenance PDF index exist; model year 2025/2026 not verified per record",
+        "https://www.chery-eg.com/ar/maintenance"
+      ]
+    },
+    {
+      "id": "eg-my-pending-chery-tiggo-4-pro",
+      "make": "Chery",
+      "model": "Tiggo 4 Pro",
+      "model_year": null,
+      "year_scope_status": "pending_2025_or_2026_model_year_proof",
+      "market_listing_url": "https://www.chery-eg.com/",
+      "source_checked_on": "2026-11-21",
+      "owner_manual_status": "some_egypt_owner_manual_links_indexed_but_no_my_match",
+      "maintenance_schedule_status": "official_egypt_schedule_document_indexed_but_no_my_match",
+      "fitment_approved": false,
+      "notes": [
+        "Official Egypt sales listing and 10 maintenance PDF index exist; model year 2025/2026 not verified per record",
+        "https://www.chery-eg.com/ar/maintenance"
+      ]
+    },
+    {
+      "id": "eg-my-pending-chery-tiggo-7-pro-max",
+      "make": "Chery",
+      "model": "Tiggo 7 Pro Max",
+      "model_year": null,
+      "year_scope_status": "pending_2025_or_2026_model_year_proof",
+      "market_listing_url": "https://www.chery-eg.com/",
+      "source_checked_on": "2026-11-21",
+      "owner_manual_status": "some_egypt_owner_manual_links_indexed_but_no_my_match",
+      "maintenance_schedule_status": "official_egypt_schedule_document_indexed_but_no_my_match",
+      "fitment_approved": false,
+      "notes": [
+        "Official Egypt sales listing and 10 maintenance PDF index exist; model year 2025/2026 not verified per record",
+        "https://www.chery-eg.com/ar/maintenance"
+      ]
+    },
+    {
+      "id": "eg-my-pending-chery-tiggo-8",
+      "make": "Chery",
+      "model": "Tiggo 8",
+      "model_year": null,
+      "year_scope_status": "pending_2025_or_2026_model_year_proof",
+      "market_listing_url": "https://www.chery-eg.com/",
+      "source_checked_on": "2026-11-21",
+      "owner_manual_status": "some_egypt_owner_manual_links_indexed_but_no_my_match",
+      "maintenance_schedule_status": "official_egypt_schedule_document_indexed_but_no_my_match",
+      "fitment_approved": false,
+      "notes": [
+        "Official Egypt sales listing and 10 maintenance PDF index exist; model year 2025/2026 not verified per record",
+        "https://www.chery-eg.com/ar/maintenance"
+      ]
+    },
+    {
+      "id": "eg-my-pending-chery-tiggo-8-pro-max",
+      "make": "Chery",
+      "model": "Tiggo 8 Pro Max",
+      "model_year": null,
+      "year_scope_status": "pending_2025_or_2026_model_year_proof",
+      "market_listing_url": "https://www.chery-eg.com/",
+      "source_checked_on": "2026-11-21",
+      "owner_manual_status": "some_egypt_owner_manual_links_indexed_but_no_my_match",
+      "maintenance_schedule_status": "official_egypt_schedule_document_indexed_but_no_my_match",
+      "fitment_approved": false,
+      "notes": [
+        "Official Egypt sales listing and 10 maintenance PDF index exist; model year 2025/2026 not verified per record",
+        "https://www.chery-eg.com/ar/maintenance"
+      ]
+    },
+    {
+      "id": "eg-my-pending-chery-arrizo-6-gt",
+      "make": "Chery",
+      "model": "Arrizo 6 GT",
+      "model_year": null,
+      "year_scope_status": "pending_2025_or_2026_model_year_proof",
+      "market_listing_url": "https://www.chery-eg.com/",
+      "source_checked_on": "2026-11-21",
+      "owner_manual_status": "some_egypt_owner_manual_links_indexed_but_no_my_match",
+      "maintenance_schedule_status": "official_egypt_schedule_document_indexed_but_no_my_match",
+      "fitment_approved": false,
+      "notes": [
+        "Official Egypt sales listing and 10 maintenance PDF index exist; model year 2025/2026 not verified per record",
+        "https://www.chery-eg.com/ar/maintenance"
+      ]
+    },
+    {
+      "id": "eg-my-pending-chery-arrizo-8",
+      "make": "Chery",
+      "model": "Arrizo 8",
+      "model_year": null,
+      "year_scope_status": "pending_2025_or_2026_model_year_proof",
+      "market_listing_url": "https://www.chery-eg.com/",
+      "source_checked_on": "2026-11-21",
+      "owner_manual_status": "some_egypt_owner_manual_links_indexed_but_no_my_match",
+      "maintenance_schedule_status": "official_egypt_schedule_document_indexed_but_no_my_match",
+      "fitment_approved": false,
+      "notes": [
+        "Official Egypt sales listing and 10 maintenance PDF index exist; model year 2025/2026 not verified per record",
+        "https://www.chery-eg.com/ar/maintenance"
+      ]
+    },
+    {
+      "id": "eg-my-pending-chery-arrizo-5",
+      "make": "Chery",
+      "model": "Arrizo 5",
+      "model_year": null,
+      "year_scope_status": "pending_2025_or_2026_model_year_proof",
+      "market_listing_url": "https://www.chery-eg.com/",
+      "source_checked_on": "2026-11-21",
+      "owner_manual_status": "some_egypt_owner_manual_links_indexed_but_no_my_match",
+      "maintenance_schedule_status": "official_egypt_schedule_document_indexed_but_no_my_match",
+      "fitment_approved": false,
+      "notes": [
+        "Official Egypt sales listing and 10 maintenance PDF index exist; model year 2025/2026 not verified per record",
+        "https://www.chery-eg.com/ar/maintenance"
+      ]
+    },
+    {
+      "id": "eg-my-pending-hyundai-venue",
+      "make": "Hyundai",
+      "model": "Venue",
+      "model_year": null,
+      "year_scope_status": "pending_2025_or_2026_model_year_proof",
+      "market_listing_url": "https://hyundai-egypt.net/ar/hyundai-models/",
+      "source_checked_on": "2026-11-21",
+      "owner_manual_status": "warranty_booklet_and_schedules_are_not_owner_manual",
+      "maintenance_schedule_status": "official_egypt_service_schedules_catalog_exists_but_no_my_match",
+      "fitment_approved": false,
+      "notes": [
+        "Official Egypt model list and maintenance-warranty schedule page; vehicle MY and engine require verification",
+        "https://hyundai-egypt.net/ar/connect-to-a-service/maintenance-warranty/"
+      ]
+    },
+    {
+      "id": "eg-my-pending-hyundai-i30-station-wagon",
+      "make": "Hyundai",
+      "model": "i30 Station Wagon",
+      "model_year": null,
+      "year_scope_status": "pending_2025_or_2026_model_year_proof",
+      "market_listing_url": "https://hyundai-egypt.net/ar/hyundai-models/",
+      "source_checked_on": "2026-11-21",
+      "owner_manual_status": "warranty_booklet_and_schedules_are_not_owner_manual",
+      "maintenance_schedule_status": "official_egypt_service_schedules_catalog_exists_but_no_my_match",
+      "fitment_approved": false,
+      "notes": [
+        "Official Egypt model list and maintenance-warranty schedule page; vehicle MY and engine require verification",
+        "https://hyundai-egypt.net/ar/connect-to-a-service/maintenance-warranty/"
+      ]
+    },
+    {
+      "id": "eg-my-pending-hyundai-ioniq-9",
+      "make": "Hyundai",
+      "model": "IONIQ 9",
+      "model_year": null,
+      "year_scope_status": "pending_2025_or_2026_model_year_proof",
+      "market_listing_url": "https://hyundai-egypt.net/ar/hyundai-models/",
+      "source_checked_on": "2026-11-21",
+      "owner_manual_status": "warranty_booklet_and_schedules_are_not_owner_manual",
+      "maintenance_schedule_status": "official_egypt_service_schedules_catalog_exists_but_no_my_match",
+      "fitment_approved": false,
+      "notes": [
+        "Official Egypt model list and maintenance-warranty schedule page; vehicle MY and engine require verification",
+        "https://hyundai-egypt.net/ar/connect-to-a-service/maintenance-warranty/"
+      ]
+    },
+    {
+      "id": "eg-my-pending-hyundai-i30-fb",
+      "make": "Hyundai",
+      "model": "i30 FB",
+      "model_year": null,
+      "year_scope_status": "pending_2025_or_2026_model_year_proof",
+      "market_listing_url": "https://hyundai-egypt.net/ar/hyundai-models/",
+      "source_checked_on": "2026-11-21",
+      "owner_manual_status": "warranty_booklet_and_schedules_are_not_owner_manual",
+      "maintenance_schedule_status": "official_egypt_service_schedules_catalog_exists_but_no_my_match",
+      "fitment_approved": false,
+      "notes": [
+        "Official Egypt model list and maintenance-warranty schedule page; vehicle MY and engine require verification",
+        "https://hyundai-egypt.net/ar/connect-to-a-service/maintenance-warranty/"
+      ]
+    },
+    {
+      "id": "eg-my-pending-hyundai-i30-hb",
+      "make": "Hyundai",
+      "model": "i30 HB",
+      "model_year": null,
+      "year_scope_status": "pending_2025_or_2026_model_year_proof",
+      "market_listing_url": "https://hyundai-egypt.net/ar/hyundai-models/",
+      "source_checked_on": "2026-11-21",
+      "owner_manual_status": "warranty_booklet_and_schedules_are_not_owner_manual",
+      "maintenance_schedule_status": "official_egypt_service_schedules_catalog_exists_but_no_my_match",
+      "fitment_approved": false,
+      "notes": [
+        "Official Egypt model list and maintenance-warranty schedule page; vehicle MY and engine require verification",
+        "https://hyundai-egypt.net/ar/connect-to-a-service/maintenance-warranty/"
+      ]
+    },
+    {
+      "id": "eg-my-pending-hyundai-ioniq-5-n",
+      "make": "Hyundai",
+      "model": "IONIQ 5 N",
+      "model_year": null,
+      "year_scope_status": "pending_2025_or_2026_model_year_proof",
+      "market_listing_url": "https://hyundai-egypt.net/ar/hyundai-models/",
+      "source_checked_on": "2026-11-21",
+      "owner_manual_status": "warranty_booklet_and_schedules_are_not_owner_manual",
+      "maintenance_schedule_status": "official_egypt_service_schedules_catalog_exists_but_no_my_match",
+      "fitment_approved": false,
+      "notes": [
+        "Official Egypt model list and maintenance-warranty schedule page; vehicle MY and engine require verification",
+        "https://hyundai-egypt.net/ar/connect-to-a-service/maintenance-warranty/"
+      ]
+    },
+    {
+      "id": "eg-my-pending-hyundai-ioniq-6",
+      "make": "Hyundai",
+      "model": "IONIQ 6",
+      "model_year": null,
+      "year_scope_status": "pending_2025_or_2026_model_year_proof",
+      "market_listing_url": "https://hyundai-egypt.net/ar/hyundai-models/",
+      "source_checked_on": "2026-11-21",
+      "owner_manual_status": "warranty_booklet_and_schedules_are_not_owner_manual",
+      "maintenance_schedule_status": "official_egypt_service_schedules_catalog_exists_but_no_my_match",
+      "fitment_approved": false,
+      "notes": [
+        "Official Egypt model list and maintenance-warranty schedule page; vehicle MY and engine require verification",
+        "https://hyundai-egypt.net/ar/connect-to-a-service/maintenance-warranty/"
+      ]
+    },
+    {
+      "id": "eg-my-pending-hyundai-santa-fe",
+      "make": "Hyundai",
+      "model": "Santa Fe",
+      "model_year": null,
+      "year_scope_status": "pending_2025_or_2026_model_year_proof",
+      "market_listing_url": "https://hyundai-egypt.net/ar/hyundai-models/",
+      "source_checked_on": "2026-11-21",
+      "owner_manual_status": "warranty_booklet_and_schedules_are_not_owner_manual",
+      "maintenance_schedule_status": "official_egypt_service_schedules_catalog_exists_but_no_my_match",
+      "fitment_approved": false,
+      "notes": [
+        "Official Egypt model list and maintenance-warranty schedule page; vehicle MY and engine require verification",
+        "https://hyundai-egypt.net/ar/connect-to-a-service/maintenance-warranty/"
+      ]
+    },
+    {
+      "id": "eg-my-pending-hyundai-ioniq-5-fl",
+      "make": "Hyundai",
+      "model": "IONIQ 5 FL",
+      "model_year": null,
+      "year_scope_status": "pending_2025_or_2026_model_year_proof",
+      "market_listing_url": "https://hyundai-egypt.net/ar/hyundai-models/",
+      "source_checked_on": "2026-11-21",
+      "owner_manual_status": "warranty_booklet_and_schedules_are_not_owner_manual",
+      "maintenance_schedule_status": "official_egypt_service_schedules_catalog_exists_but_no_my_match",
+      "fitment_approved": false,
+      "notes": [
+        "Official Egypt model list and maintenance-warranty schedule page; vehicle MY and engine require verification",
+        "https://hyundai-egypt.net/ar/connect-to-a-service/maintenance-warranty/"
+      ]
+    },
+    {
+      "id": "eg-my-pending-hyundai-elantra-ad",
+      "make": "Hyundai",
+      "model": "Elantra AD",
+      "model_year": null,
+      "year_scope_status": "pending_2025_or_2026_model_year_proof",
+      "market_listing_url": "https://hyundai-egypt.net/ar/hyundai-models/",
+      "source_checked_on": "2026-11-21",
+      "owner_manual_status": "warranty_booklet_and_schedules_are_not_owner_manual",
+      "maintenance_schedule_status": "official_egypt_service_schedules_catalog_exists_but_no_my_match",
+      "fitment_approved": false,
+      "notes": [
+        "Official Egypt model list and maintenance-warranty schedule page; vehicle MY and engine require verification",
+        "https://hyundai-egypt.net/ar/connect-to-a-service/maintenance-warranty/"
+      ]
+    },
+    {
+      "id": "eg-my-pending-hyundai-elantra",
+      "make": "Hyundai",
+      "model": "Elantra",
+      "model_year": null,
+      "year_scope_status": "pending_2025_or_2026_model_year_proof",
+      "market_listing_url": "https://hyundai-egypt.net/ar/hyundai-models/",
+      "source_checked_on": "2026-11-21",
+      "owner_manual_status": "warranty_booklet_and_schedules_are_not_owner_manual",
+      "maintenance_schedule_status": "official_egypt_service_schedules_catalog_exists_but_no_my_match",
+      "fitment_approved": false,
+      "notes": [
+        "Official Egypt model list and maintenance-warranty schedule page; vehicle MY and engine require verification",
+        "https://hyundai-egypt.net/ar/connect-to-a-service/maintenance-warranty/"
+      ]
+    },
+    {
+      "id": "eg-my-pending-hyundai-tucson",
+      "make": "Hyundai",
+      "model": "Tucson",
+      "model_year": null,
+      "year_scope_status": "pending_2025_or_2026_model_year_proof",
+      "market_listing_url": "https://hyundai-egypt.net/ar/hyundai-models/",
+      "source_checked_on": "2026-11-21",
+      "owner_manual_status": "warranty_booklet_and_schedules_are_not_owner_manual",
+      "maintenance_schedule_status": "official_egypt_service_schedules_catalog_exists_but_no_my_match",
+      "fitment_approved": false,
+      "notes": [
+        "Official Egypt model list and maintenance-warranty schedule page; vehicle MY and engine require verification",
+        "https://hyundai-egypt.net/ar/connect-to-a-service/maintenance-warranty/"
+      ]
+    },
+    {
+      "id": "eg-my-pending-hyundai-accent-rb",
+      "make": "Hyundai",
+      "model": "Accent RB",
+      "model_year": null,
+      "year_scope_status": "pending_2025_or_2026_model_year_proof",
+      "market_listing_url": "https://hyundai-egypt.net/ar/hyundai-models/",
+      "source_checked_on": "2026-11-21",
+      "owner_manual_status": "warranty_booklet_and_schedules_are_not_owner_manual",
+      "maintenance_schedule_status": "official_egypt_service_schedules_catalog_exists_but_no_my_match",
+      "fitment_approved": false,
+      "notes": [
+        "Official Egypt model list and maintenance-warranty schedule page; vehicle MY and engine require verification",
+        "https://hyundai-egypt.net/ar/connect-to-a-service/maintenance-warranty/"
+      ]
+    },
+    {
+      "id": "eg-my-pending-nissan-sunny",
+      "make": "Nissan",
+      "model": "Sunny",
+      "model_year": null,
+      "year_scope_status": "pending_2025_or_2026_model_year_proof",
+      "market_listing_url": "https://ar.nissan.com.eg/vehicles/new.html",
+      "source_checked_on": "2026-11-21",
+      "owner_manual_status": "official_brochures_exist_not_owner_manual",
+      "maintenance_schedule_status": "no_verified_detailed_egypt_periodic_schedule",
+      "fitment_approved": false,
+      "notes": [
+        "Brochures are sales documents only; year of current model unverified",
+        "https://ar.nissan.com.eg/vehicles/brochures.html"
+      ]
+    },
+    {
+      "id": "eg-my-pending-nissan-sentra",
+      "make": "Nissan",
+      "model": "Sentra",
+      "model_year": null,
+      "year_scope_status": "pending_2025_or_2026_model_year_proof",
+      "market_listing_url": "https://ar.nissan.com.eg/vehicles/new.html",
+      "source_checked_on": "2026-11-21",
+      "owner_manual_status": "official_brochures_exist_not_owner_manual",
+      "maintenance_schedule_status": "no_verified_detailed_egypt_periodic_schedule",
+      "fitment_approved": false,
+      "notes": [
+        "Brochures are sales documents only; year of current model unverified",
+        "https://ar.nissan.com.eg/vehicles/brochures.html"
+      ]
+    },
+    {
+      "id": "eg-my-pending-nissan-x-trail-e-power",
+      "make": "Nissan",
+      "model": "X-Trail e-POWER",
+      "model_year": null,
+      "year_scope_status": "pending_2025_or_2026_model_year_proof",
+      "market_listing_url": "https://ar.nissan.com.eg/vehicles/new.html",
+      "source_checked_on": "2026-11-21",
+      "owner_manual_status": "official_brochures_exist_not_owner_manual",
+      "maintenance_schedule_status": "no_verified_detailed_egypt_periodic_schedule",
+      "fitment_approved": false,
+      "notes": [
+        "Brochures are sales documents only; year of current model unverified",
+        "https://ar.nissan.com.eg/vehicles/brochures.html"
+      ]
+    },
+    {
+      "id": "eg-my-pending-nissan-magnite",
+      "make": "Nissan",
+      "model": "Magnite",
+      "model_year": null,
+      "year_scope_status": "pending_2025_or_2026_model_year_proof",
+      "market_listing_url": "https://ar.nissan.com.eg/vehicles/new.html",
+      "source_checked_on": "2026-11-21",
+      "owner_manual_status": "official_brochures_exist_not_owner_manual",
+      "maintenance_schedule_status": "no_verified_detailed_egypt_periodic_schedule",
+      "fitment_approved": false,
+      "notes": [
+        "Brochures are sales documents only; year of current model unverified",
+        "https://ar.nissan.com.eg/vehicles/brochures.html"
+      ]
+    },
+    {
+      "id": "eg-my-pending-nissan-juke",
+      "make": "Nissan",
+      "model": "Juke",
+      "model_year": null,
+      "year_scope_status": "pending_2025_or_2026_model_year_proof",
+      "market_listing_url": "https://ar.nissan.com.eg/vehicles/new.html",
+      "source_checked_on": "2026-11-21",
+      "owner_manual_status": "official_brochures_exist_not_owner_manual",
+      "maintenance_schedule_status": "no_verified_detailed_egypt_periodic_schedule",
+      "fitment_approved": false,
+      "notes": [
+        "Brochures are sales documents only; year of current model unverified",
+        "https://ar.nissan.com.eg/vehicles/brochures.html"
+      ]
+    },
+    {
+      "id": "eg-my-pending-nissan-qashqai",
+      "make": "Nissan",
+      "model": "Qashqai",
+      "model_year": null,
+      "year_scope_status": "pending_2025_or_2026_model_year_proof",
+      "market_listing_url": "https://ar.nissan.com.eg/vehicles/new.html",
+      "source_checked_on": "2026-11-21",
+      "owner_manual_status": "official_brochures_exist_not_owner_manual",
+      "maintenance_schedule_status": "no_verified_detailed_egypt_periodic_schedule",
+      "fitment_approved": false,
+      "notes": [
+        "Brochures are sales documents only; year of current model unverified",
+        "https://ar.nissan.com.eg/vehicles/brochures.html"
+      ]
+    },
+    {
+      "id": "eg-my-pending-nissan-patrol",
+      "make": "Nissan",
+      "model": "Patrol",
+      "model_year": null,
+      "year_scope_status": "pending_2025_or_2026_model_year_proof",
+      "market_listing_url": "https://ar.nissan.com.eg/vehicles/new.html",
+      "source_checked_on": "2026-11-21",
+      "owner_manual_status": "official_brochures_exist_not_owner_manual",
+      "maintenance_schedule_status": "no_verified_detailed_egypt_periodic_schedule",
+      "fitment_approved": false,
+      "notes": [
+        "Brochures are sales documents only; year of current model unverified",
+        "https://ar.nissan.com.eg/vehicles/brochures.html"
+      ]
+    },
+    {
+      "id": "eg-my-pending-nissan-navara-single-cab",
+      "make": "Nissan",
+      "model": "Navara Single Cab",
+      "model_year": null,
+      "year_scope_status": "pending_2025_or_2026_model_year_proof",
+      "market_listing_url": "https://ar.nissan.com.eg/vehicles/new.html",
+      "source_checked_on": "2026-11-21",
+      "owner_manual_status": "official_brochures_exist_not_owner_manual",
+      "maintenance_schedule_status": "no_verified_detailed_egypt_periodic_schedule",
+      "fitment_approved": false,
+      "notes": [
+        "Brochures are sales documents only; year of current model unverified",
+        "https://ar.nissan.com.eg/vehicles/brochures.html"
+      ]
+    },
+    {
+      "id": "eg-my-pending-nissan-navara-double-cab",
+      "make": "Nissan",
+      "model": "Navara Double Cab",
+      "model_year": null,
+      "year_scope_status": "pending_2025_or_2026_model_year_proof",
+      "market_listing_url": "https://ar.nissan.com.eg/vehicles/new.html",
+      "source_checked_on": "2026-11-21",
+      "owner_manual_status": "official_brochures_exist_not_owner_manual",
+      "maintenance_schedule_status": "no_verified_detailed_egypt_periodic_schedule",
+      "fitment_approved": false,
+      "notes": [
+        "Brochures are sales documents only; year of current model unverified",
+        "https://ar.nissan.com.eg/vehicles/brochures.html"
+      ]
+    },
+    {
+      "id": "eg-my-pending-toyota-bz4x",
+      "make": "Toyota",
+      "model": "bZ4X",
+      "model_year": null,
+      "year_scope_status": "pending_2025_or_2026_model_year_proof",
+      "market_listing_url": "https://toyota.com.eg/ar/finance/select/corolla",
+      "source_checked_on": "2026-11-21",
+      "owner_manual_status": "egypt_sales_brochure_not_owner_manual",
+      "maintenance_schedule_status": "no_verified_detailed_egypt_periodic_schedule",
+      "fitment_approved": false,
+      "notes": [
+        "Official Toyota Egypt catalog lists model, but exact model-year scope not established",
+        "https://toyota.com.eg/ar/brochures"
+      ]
+    },
+    {
+      "id": "eg-my-pending-toyota-urban-cruiser",
+      "make": "Toyota",
+      "model": "Urban Cruiser",
+      "model_year": null,
+      "year_scope_status": "pending_2025_or_2026_model_year_proof",
+      "market_listing_url": "https://toyota.com.eg/ar/finance/select/corolla",
+      "source_checked_on": "2026-11-21",
+      "owner_manual_status": "egypt_sales_brochure_not_owner_manual",
+      "maintenance_schedule_status": "no_verified_detailed_egypt_periodic_schedule",
+      "fitment_approved": false,
+      "notes": [
+        "Official Toyota Egypt catalog lists model, but exact model-year scope not established",
+        "https://toyota.com.eg/ar/brochures"
+      ]
+    },
+    {
+      "id": "eg-my-pending-toyota-corolla-hybrid",
+      "make": "Toyota",
+      "model": "Corolla Hybrid",
+      "model_year": null,
+      "year_scope_status": "pending_2025_or_2026_model_year_proof",
+      "market_listing_url": "https://toyota.com.eg/ar/finance/select/corolla",
+      "source_checked_on": "2026-11-21",
+      "owner_manual_status": "egypt_sales_brochure_not_owner_manual",
+      "maintenance_schedule_status": "no_verified_detailed_egypt_periodic_schedule",
+      "fitment_approved": false,
+      "notes": [
+        "Official Toyota Egypt catalog lists model, but exact model-year scope not established",
+        "https://toyota.com.eg/ar/brochures"
+      ]
+    },
+    {
+      "id": "eg-my-pending-toyota-camry",
+      "make": "Toyota",
+      "model": "Camry",
+      "model_year": null,
+      "year_scope_status": "pending_2025_or_2026_model_year_proof",
+      "market_listing_url": "https://toyota.com.eg/ar/finance/select/corolla",
+      "source_checked_on": "2026-11-21",
+      "owner_manual_status": "egypt_sales_brochure_not_owner_manual",
+      "maintenance_schedule_status": "no_verified_detailed_egypt_periodic_schedule",
+      "fitment_approved": false,
+      "notes": [
+        "Official Toyota Egypt catalog lists model, but exact model-year scope not established",
+        "https://toyota.com.eg/ar/brochures"
+      ]
+    },
+    {
+      "id": "eg-my-pending-toyota-rav4",
+      "make": "Toyota",
+      "model": "RAV4",
+      "model_year": null,
+      "year_scope_status": "pending_2025_or_2026_model_year_proof",
+      "market_listing_url": "https://toyota.com.eg/ar/finance/select/corolla",
+      "source_checked_on": "2026-11-21",
+      "owner_manual_status": "egypt_sales_brochure_not_owner_manual",
+      "maintenance_schedule_status": "no_verified_detailed_egypt_periodic_schedule",
+      "fitment_approved": false,
+      "notes": [
+        "Official Toyota Egypt catalog lists model, but exact model-year scope not established",
+        "https://toyota.com.eg/ar/brochures"
+      ]
+    },
+    {
+      "id": "eg-my-pending-toyota-land-cruiser-prado",
+      "make": "Toyota",
+      "model": "Land Cruiser Prado",
+      "model_year": null,
+      "year_scope_status": "pending_2025_or_2026_model_year_proof",
+      "market_listing_url": "https://toyota.com.eg/ar/finance/select/corolla",
+      "source_checked_on": "2026-11-21",
+      "owner_manual_status": "egypt_sales_brochure_not_owner_manual",
+      "maintenance_schedule_status": "no_verified_detailed_egypt_periodic_schedule",
+      "fitment_approved": false,
+      "notes": [
+        "Official Toyota Egypt catalog lists model, but exact model-year scope not established",
+        "https://toyota.com.eg/ar/brochures"
+      ]
+    },
+    {
+      "id": "eg-my-pending-toyota-hilux",
+      "make": "Toyota",
+      "model": "Hilux",
+      "model_year": null,
+      "year_scope_status": "pending_2025_or_2026_model_year_proof",
+      "market_listing_url": "https://toyota.com.eg/ar/finance/select/corolla",
+      "source_checked_on": "2026-11-21",
+      "owner_manual_status": "egypt_sales_brochure_not_owner_manual",
+      "maintenance_schedule_status": "no_verified_detailed_egypt_periodic_schedule",
+      "fitment_approved": false,
+      "notes": [
+        "Official Toyota Egypt catalog lists model, but exact model-year scope not established",
+        "https://toyota.com.eg/ar/brochures"
+      ]
+    },
+    {
+      "id": "eg-my-pending-chevrolet-optra",
+      "make": "Chevrolet",
+      "model": "Optra",
+      "model_year": null,
+      "year_scope_status": "conflicting_official_page_2026_and_2027_do_not_assume_2026",
+      "market_listing_url": "https://www.chevroletarabia.com/eg-en/cars/optra",
+      "source_checked_on": "2026-11-21",
+      "owner_manual_status": "official_owner_manual_selector_not_model_pdf",
+      "maintenance_schedule_status": "no_verified_detailed_egypt_2025_or_2026_schedule",
+      "fitment_approved": false,
+      "notes": [
+        "Official Egypt Optra page currently prominently says 2027; separate specs and 2026 brochure exist",
+        "Do not count as 2026 until official dealer confirms current sold model year"
+      ]
+    }
+  ],
+  "policy": {
+    "never_embed_copyrighted_manual_pdf": true,
+    "never_enable_reminders_for_pending": true,
+    "keep_prior_batches_unmodified": true,
+    "no_production_change": true
+  }
+}
