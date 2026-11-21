@@ -15,7 +15,7 @@ test('PID responses decode common real-world ASCII ELM framing without guessing'
  assert.equal(core.parsePid('NO DATA\r>','0C'),null);
  assert.throws(()=>core.parsePid('41 0C 1A\r>','0C'),/incomplete/);
  assert.throws(()=>core.parsePid('CAN ERROR\r>','0C'),/ecu-unavailable/);
- assert.throws(()=>core.parsePid('410C1AF8','42'),/not-allowed/);
+ assert.throws(()=>core.parsePid('410C1AF8','43'),/not-allowed/);
 });
 test('DTC parser distinguishes confirmed empty, unavailable and real fault codes',()=>{
  assert.deepEqual(core.parseDtc('4301330000\r>','03').codes,['P0133']);
@@ -61,4 +61,64 @@ test('CAN mode03 count and ELM segmented replies are decoded with protocol evide
  assert.throws(()=>core.parseDtc('43 02 04 20\r>','03',true),/incomplete/);
  assert.throws(()=>core.parseDtc('43\r>','03',true),/incomplete/);
  assert.throws(()=>core.parseDtc('430204200133\r43010133\r>','03',true),/multiple-ecu/);
+});
+
+test('Mode 01 extended standard PID values and strict allowlist prevent writes',()=>{
+ const cases=[
+  ['01','41 01 83 FF FF 00', {milOn:true,reportedDtcCount:3,readinessBytes:[255,255,0]}],
+  ['0B','41 0B 65',101],
+  ['11','41 11 80',50.2],
+  ['06','41 06 90',12.5],
+  ['07','41 07 70',-12.5],
+  ['0E','41 0E 80',0],
+  ['10','41 10 12 34',46.6],
+  ['2F','41 2F CC',80],
+  ['42','41 42 30 39',12.35],
+  ['20','41 20 80 00 00 01',[128,0,0,1]]
+ ];
+ for(const [pid,response,expected] of cases)assert.deepEqual(core.parsePid(response+'\r>',pid),expected);
+ assert.equal(core.parsePid('NO DATA\r>','42'),null);
+ for(const command of ['0101','010B','0106','0107','010E','0110','0111','0120','012F','0140','0142'])
+  assert.equal(core.assertCommand(command),command);
+ for(const command of ['04','14','2100','2F0100','ATSH7E0','ATCRA7E8','22F190','0902'])
+  assert.throws(()=>core.assertCommand(command),/not-allowed/);
+});
+test('PID discovery bitmasks select supported sensors without guessing unsupported ones',()=>{
+ const mask=core.parsePid('410080000001\r>','00');
+ assert.deepEqual(mask,[128,0,0,1]);
+ assert.equal(core.supportsPid(mask,0,'01'),true);
+ assert.equal(core.supportsPid(mask,0,'20'),true);
+ assert.equal(core.supportsPid(mask,0,'0C'),false);
+ assert.equal(core.supportsPid([128,0,0,1],32,'21'),true);
+ assert.equal(core.supportsPid([128,0,0,1],32,'40'),true);
+ assert.throws(()=>core.supportsPid([256,0,0,0],0,'01'),/mask-invalid/);
+ assert.throws(()=>core.supportsPid([128,0,0,1],12,'01'),/base-invalid/);
+});
+
+test('Web Serial baud selection is explicit and can only use vetted speeds',()=>{
+ const transport=read('obd/obd-transports.js'),html=read('obd/index.html'),ui=read('obd/obd.js');
+ assert.match(transport,/async function serialLink\(baud=38400\)/);
+ assert.match(transport,/port\.open\(\{baudRate:baud\}\)/);
+ assert.match(transport,/obd-invalid-baud-rate/);
+ assert.match(html,/id="webBaud"/);
+ assert.match(ui,/baud:Number\(\$\('webBaud'\)\.value\)/);
+});
+
+test('DTC encoding fuzz uses only valid P/B/C/U formats without misidentifying codes',()=>{
+ const virtual=require('../obd/obd-virtual.js');
+ const core=require('../obd/obd-core.js');
+ for(const prefix of ['P','C','B','U']){
+  for(let second=0;second<4;second++){
+   for(let i=0;i<256;i+=11){
+    const code=prefix+second+('00'+i.toString(16).toUpperCase()).slice(-3);
+    const bytes=virtual.encodeCode(code);
+    const raw='43 01 '+bytes.map(x=>x.toString(16).padStart(2,'0')).join(' ')+'\r>';
+    if(code==='P0000'){
+     assert.throws(()=>core.parseDtc(raw,'03',true),/obd-response-incomplete/);
+     continue;
+    }
+    assert.deepEqual(core.parseDtc(raw,'03',true).codes,[code]);
+   }
+  }
+ }
 });

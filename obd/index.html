@@ -6,15 +6,62 @@
 <header class="hero"><nav><a href="../diagnostics/" data-ar="العودة لدليل الأعطال" data-en="Back to code reference">العودة لدليل الأعطال</a><button type="button" id="lang">English</button></nav>
 <p class="eyebrow">3al-Tabloh · OBD-II</p><h1 data-ar="قارئ أعطال السيارة" data-en="Vehicle diagnostics reader">قارئ أعطال السيارة</h1><p data-ar="اتصال مباشر تجريبي بالمحول وقراءة فقط، دون برمجة أو مسح أعطال." data-en="Experimental direct adapter connection. Read-only: no ECU programming or fault clearing.">اتصال مباشر تجريبي بالمحول وقراءة فقط، دون برمجة أو مسح أعطال.</p></header>
 <section class="warning"><strong data-ar="تنبيه مهم" data-en="Important">تنبيه مهم</strong><p data-ar="أوقف السيارة في مكان آمن قبل توصيل أو اختيار المحول. لا تستخدم الهاتف أثناء القيادة. نتائج المحول وحدها لا تثبت سبب العطل. لا يرسل التطبيق أوامر مسح الأعطال." data-en="Park safely before connecting the adapter. Never use the phone while driving. Scanner readings are not a diagnosis. Fault-clear commands are not sent.">أوقف السيارة في مكان آمن قبل توصيل أو اختيار المحول. لا تستخدم الهاتف أثناء القيادة. نتائج المحول وحدها لا تثبت سبب العطل. لا يرسل التطبيق أوامر مسح الأعطال.</p></section>
+<section class="panel demo-panel"><h2 data-ar="محاكاة كاملة بدون جهاز OBD" data-en="Full diagnostics demo without an OBD adapter">محاكاة كاملة بدون جهاز OBD</h2>
+<p class="hint" data-ar="اختبر الأزرار والشاشات والأكواد محليًا بحالات افتراضية. هذه ليست قراءة لسيارتك، ولا تُرسل أي بيانات." data-en="Test the screens and fault codes with local synthetic vehicles. This is NOT a scan of your car and transmits no data.">اختبر الأزرار والشاشات والأكواد محليًا بحالات افتراضية.</p>
+<label for="demoScenario" data-ar="سيناريو التجربة" data-en="Test scenario">سيناريو التجربة</label>
+<select id="demoScenario"><option value="healthy">CAN · سيارة افتراضية بدون أكواد</option><option value="faults">CAN · أعطال مخزنة ومعلقة ودائمة</option><option value="legacy">ISO · بروتوكول قديم</option><option value="noData">بيانات ناقصة / No data</option><option value="malformed">ردود معطوبة / Malformed</option></select>
+<button id="demoConnect" type="button" class="secondary" data-ar="تشغيل المحاكاة" data-en="Start simulation">تشغيل المحاكاة</button>
+<p class="demo-tag" id="demoBanner" hidden role="status" aria-live="polite">⚠ SIMULATED / محاكاة فقط — لا يوجد اتصال بسيارة حقيقية</p>
+</section>
 <section class="panel"><h2 data-ar="1. اختيار طريقة الاتصال" data-en="1. Connect adapter">1. اختيار طريقة الاتصال</h2>
+<label for="webBaud" data-ar="سرعة Serial / USB من المتصفح" data-en="Browser Serial / USB baud rate">سرعة Serial / USB من المتصفح</label>
+<select id="webBaud" style="margin:7px 0 12px;padding:9px;border-radius:10px"><option value="38400">38400 Default</option><option value="9600">9600</option><option value="19200">19200</option><option value="57600">57600</option><option value="115200">115200</option><option value="230400">230400</option></select>
 <div class="actions"><button id="connectSerial" class="primary" type="button" data-ar="Bluetooth Classic / Serial" data-en="Bluetooth Classic / Serial">Bluetooth Classic / Serial</button><button id="connectBle" class="primary" type="button">Bluetooth BLE</button><button id="disconnect" class="secondary" type="button" disabled data-ar="قطع الاتصال" data-en="Disconnect">قطع الاتصال</button></div>
 <p class="hint" id="capSerial"></p><p class="hint" id="capBle"></p>
 <p class="hint" data-ar="Bluetooth Classic: اختر المحول الذي أقرنته بهاتفك إذا ظهر في نافذة المتصفح. BLE: اختر جهازًا قريبًا لديه خدمة متوافقة. USB عبر Serial متاح فقط على الأجهزة والمتصفحات التي تسمح به." data-en="Bluetooth Classic: select the paired adapter if shown by your browser. BLE: select a nearby compatible device. USB serial depends on platform and browser support.">Bluetooth Classic: اختر المحول الذي أقرنته بهاتفك إذا ظهر في نافذة المتصفح. BLE: اختر جهازًا قريبًا لديه خدمة متوافقة. USB عبر Serial متاح فقط على الأجهزة والمتصفحات التي تسمح به.</p>
-<p class="hint" data-ar="Wi‑Fi TCP وUSB OTG الشامل يحتاجان طبقة Android أصلية، ولم يُفعّلا هنا. لا يوجد وعد بتوافق كل أنواع المحولات." data-en="Wi-Fi TCP and broad USB OTG support require a native Android layer and are not active here. Not every adapter is compatible.">Wi‑Fi TCP وUSB OTG الشامل يحتاجان طبقة Android أصلية، ولم يُفعّلا هنا. لا يوجد وعد بتوافق كل أنواع المحولات.</p>
+<p class="hint" data-ar="Wi‑Fi TCP وUSB OTG مدعومان في كود Android الأصلي التجريبي فقط بعد تجهيز نسخة Android وربط الملحق؛ غير متاحين في الموقع العادي ولم يُختبرا فعليًا بعد." data-en="Wi-Fi TCP and USB OTG have an experimental native Android code path only after packaging the Android plugin; they are not active on the regular website or hardware-verified.">Wi‑Fi TCP وUSB OTG الشامل يحتاجان طبقة Android أصلية، ولم يُفعّلا هنا. لا يوجد وعد بتوافق كل أنواع المحولات.</p>
 <p id="device" class="device" aria-live="polite"></p><p id="status" class="status" role="status" aria-live="polite"></p></section>
+<section id="nativePanel" class="panel" hidden>
+<h2 data-ar="اتصال Android الأصلي (تجريبي)" data-en="Native Android connection (preview)">اتصال Android الأصلي (تجريبي)</h2>
+<p class="hint" data-ar="يظهر فقط داخل تطبيق Android المجهز بملحق ObdNative؛ غير متاح على الموقع العادي. اتصل بمحولك يدويًا بعد التوقف في مكان آمن." data-en="Shown only inside the Android app with ObdNative installed, not on the regular website. Connect manually after parking safely.">يظهر فقط داخل تطبيق Android المجهز بملحق ObdNative؛ غير متاح على الموقع العادي. اتصل بمحولك يدويًا بعد التوقف في مكان آمن.</p>
+<label for="nativeType" data-ar="نوع المحول" data-en="Adapter type">نوع المحول</label>
+<select id="nativeType">
+<option value="classic">Bluetooth Classic (paired)</option>
+<option value="ble">Bluetooth BLE (scan)</option>
+<option value="usb">USB / OTG</option>
+<option value="wifi">Wi-Fi TCP (local)</option>
+</select>
+<div id="nativePicker"><button id="nativeRefresh" type="button" class="secondary" data-ar="بحث / تحديث الأجهزة" data-en="Discover / refresh adapters">بحث / تحديث الأجهزة</button>
+<label for="nativeDevice" data-ar="المحول" data-en="Adapter">المحول</label><select id="nativeDevice" disabled><option value="" data-ar="ابحث عن جهاز أولًا" data-en="Discover an adapter first">ابحث عن جهاز أولًا</option></select></div>
+<div id="nativeClassicMode" hidden>
+<label><input id="nativeInsecure" type="checkbox"> <span data-ar="وضع توافق Bluetooth Classic أقل أمانًا (اختياري)" data-en="Less secure Bluetooth Classic compatibility mode (optional)">وضع توافق Bluetooth Classic أقل أمانًا (اختياري)</span></label>
+<p class="hint" data-ar="لا تفعّله إلا إذا فشل الاتصال المقترن الطبيعي بالمحول الذي تملكه؛ يقلّ مستوى التوثيق والحماية من التنصّت." data-en="Only enable if normal secure pairing to your own adapter fails; authentication and eavesdropping protection may be weaker.">لا تفعّله إلا إذا فشل الاتصال المقترن الطبيعي بالمحول الذي تملكه؛ يقلّ مستوى التوثيق والحماية من التنصّت.</p>
+</div>
+<div id="nativeUsb" hidden>
+<label for="nativeUsbPort" data-ar="منفذ USB للمحول متعدد المنافذ" data-en="USB port for multi-port adapter">منفذ USB للمحول متعدد المنافذ</label><select id="nativeUsbPort" disabled><option value="0">Port 1</option></select>
+<label for="nativeBaud" data-ar="سرعة اتصال USB Serial" data-en="USB serial baud rate">سرعة اتصال USB Serial</label>
+<select id="nativeBaud">
+<option value="38400">38400 (افتراضي / Default)</option>
+<option value="9600">9600</option>
+<option value="19200">19200</option>
+<option value="57600">57600</option>
+<option value="115200">115200</option>
+<option value="230400">230400</option>
+</select></div>
+<div id="nativeWifi" hidden>
+<label for="nativeHost" data-ar="عنوان IP المحلي للمحول" data-en="Adapter local IP address">عنوان IP المحلي للمحول</label><input id="nativeHost" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="192.168.0.10" maxlength="15">
+<label for="nativePort" data-ar="منفذ الاتصال TCP" data-en="TCP port">منفذ الاتصال TCP</label><input id="nativePort" type="number" min="1" max="65535" value="35000">
+</div>
+<div class="actions"><button id="nativeConnect" type="button" class="primary" data-ar="اتصال بالمحول المحدد" data-en="Connect selected adapter">اتصال بالمحول المحدد</button></div>
+<p class="hint" data-ar="على Android 8–11 قد يتطلب اكتشاف BLE إذن الموقع من النظام؛ لا نقرأ الموقع أو نخزنه." data-en="Android 8–11 may require a system location permission for BLE discovery; location is never read or stored.">على Android 8–11 قد يتطلب اكتشاف BLE إذن الموقع من النظام؛ لا نقرأ الموقع أو نخزنه.</p><p class="hint" data-ar="كل الاختيارات تتطلب موافقتك على صلاحيات الهاتف. لا يتم مسح الأعطال ولا تسجيل بيانات السيارة أو نقلها للخارج." data-en="System permissions require your consent. No code clearing, stored vehicle readings or network uploads.">كل الاختيارات تتطلب موافقتك على صلاحيات الهاتف. لا يتم مسح الأعطال ولا تسجيل بيانات السيارة أو نقلها للخارج.</p>
+<p id="nativeStatus" class="status" role="status" aria-live="polite"></p>
+</section>
 <section class="panel"><h2 data-ar="2. القراءات الحية" data-en="2. Live readings">2. القراءات الحية</h2>
 <div class="actions"><button id="readLive" class="primary" disabled data-ar="قراءة الآن" data-en="Read now" type="button">قراءة الآن</button><button id="auto" class="secondary" disabled data-ar="متابعة القراءات الحية" data-en="Live refresh" type="button">متابعة القراءات الحية</button></div>
-<div id="liveResults" class="readings"></div><p class="hint" data-ar="المتابعة تعمل كل أربع ثوانٍ أثناء ظهور الصفحة فقط وتتوقف عند إخفائها. لا يتم حفظ القراءات أو رفعها." data-en="Refresh runs every four seconds while the page is visible and stops when hidden. Readings are not stored or uploaded.">المتابعة تعمل كل أربع ثوانٍ أثناء ظهور الصفحة فقط وتتوقف عند إخفائها. لا يتم حفظ القراءات أو رفعها.</p></section>
-<section class="panel"><h2 data-ar="3. أكواد الأعطال" data-en="3. Trouble codes">3. أكواد الأعطال</h2><button id="readCodes" class="primary" disabled data-ar="قراءة الأكواد" data-en="Read codes" type="button">قراءة الأكواد</button><div id="codeResults"></div><p class="hint" data-ar="أوضاع القراءة: 03 مخزّنة، 07 معلّقة، 0A دائمة. لا نرسل Mode 04 الخاص بالمسح. أي رد ناقص يُعرض كغير مكتمل بدل اعتباره خلوًا من الأعطال." data-en="Read modes: 03 stored, 07 pending, 0A permanent. Mode 04 (clear) is never sent. Incomplete replies are not reported as fault-free.">أوضاع القراءة: 03 مخزّنة، 07 معلّقة، 0A دائمة. لا نرسل Mode 04 الخاص بالمسح. أي رد ناقص يُعرض كغير مكتمل بدل اعتباره خلوًا من الأعطال.</p></section>
+<p id="capabilityInfo" class="hint" aria-live="polite"></p><div id="liveResults" class="readings"></div><p class="hint" data-ar="المتابعة تعمل كل أربع ثوانٍ أثناء ظهور الصفحة فقط وتتوقف عند إخفائها. لا يتم حفظ القراءات أو رفعها." data-en="Refresh runs every four seconds while the page is visible and stops when hidden. Readings are not stored or uploaded.">المتابعة تعمل كل أربع ثوانٍ أثناء ظهور الصفحة فقط وتتوقف عند إخفائها. لا يتم حفظ القراءات أو رفعها.</p></section>
+<section class="panel"><h2 data-ar="3. حالة لمبة المحرك" data-en="3. Engine warning status">3. حالة لمبة المحرك</h2>
+<button id="readReadiness" type="button" class="secondary" disabled data-ar="قراءة حالة المحرك" data-en="Read engine warning status">قراءة حالة المحرك</button>
+<div id="monitorResults" class="readings"></div><p class="hint" data-ar="نقرأ فقط حالة MIL وعدد الأكواد المُبلّغ عنها. لم يتم تفعيل تقرير جاهزية الانبعاثات الكامل أو فحص السلامة." data-en="Only MIL and ECU-reported DTC count are shown. Full emissions readiness and vehicle safety are not certified.">نقرأ فقط حالة MIL وعدد الأكواد المُبلّغ عنها.</p></section>
+<section class="panel"><h2 data-ar="4. أكواد الأعطال" data-en="3. Trouble codes">3. أكواد الأعطال</h2><button id="readCodes" class="primary" disabled data-ar="قراءة الأكواد" data-en="Read codes" type="button">قراءة الأكواد</button><div id="codeResults"></div><p class="hint" data-ar="أوضاع القراءة: 03 مخزّنة، 07 معلّقة، 0A دائمة. لا نرسل Mode 04 الخاص بالمسح. أي رد ناقص يُعرض كغير مكتمل بدل اعتباره خلوًا من الأعطال." data-en="Read modes: 03 stored, 07 pending, 0A permanent. Mode 04 (clear) is never sent. Incomplete replies are not reported as fault-free.">أوضاع القراءة: 03 مخزّنة، 07 معلّقة، 0A دائمة. لا نرسل Mode 04 الخاص بالمسح. أي رد ناقص يُعرض كغير مكتمل بدل اعتباره خلوًا من الأعطال.</p></section>
 <footer data-ar="هذه معاينة تطويرية: يدعم المحرك ELM/STN المتوافق مع الأوامر المحددة فقط. اختبارات الأجهزة والسيارات الحقيقية لازمة قبل اعتماد التوافق. لا يجمع الموقع رقم VIN أو بيانات الموقع." data-en="Development preview: only ELM/STN devices compatible with the listed commands are targeted. Real adapters and cars must be tested. VIN and location are not collected.">هذه معاينة تطويرية: يدعم المحرك ELM/STN المتوافق مع الأوامر المحددة فقط. اختبارات الأجهزة والسيارات الحقيقية لازمة قبل اعتماد التوافق. لا يجمع الموقع رقم VIN أو بيانات الموقع.</footer>
-</main><script src="obd-core.js?v=1"></script><script src="obd-transports.js?v=1"></script><script src="obd.js?v=1"></script></body></html>
+</main><script src="obd-core.js?v=1"></script><script src="obd-transports.js?v=1"></script><script src="obd-native.js?v=1"></script><script src="obd-virtual.js?v=1"></script><script src="obd.js?v=1"></script></body></html>
