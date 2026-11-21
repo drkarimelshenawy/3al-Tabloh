@@ -47,3 +47,20 @@
 `assets/app.js` ناتج عن تسعة ملفات `src/app/*.part`. مناسب للنسخة الحالية لكنه حدّ للتوسع؛ يُفصل مستقبلًا تدريجيًا إلى وحدات domain مستقلة مع اختبارات ومهاجرة دون إعادة كتابة شاملة: `garage`، `maintenance`، `fuel`، `finance`، `diagnostics`، `market`، `notifications`، `integrations`. لا يبدأ فصل جديد دون قياس حجم واعتماد مسار اختبار البيانات والواجهة الحالي أولًا.
 
 **ملاحظة مهمة:** تحويل Capacitor لا يجعل الإشعارات أو OBD أو Google Login أو Android Auto مدعومة تلقائيًا. وتوافق نسخة الويب مع اختبارات Chromium لا يساوي اختبار Android WebView أو هاتف أو سيارة.
+
+## نتائج تدقيق APK الفعلية — 22 نوفمبر 2026
+
+**GitHub Actions:** https://github.com/drkarimelshenawy/3al-Tabloh/actions/runs/44963093989  
+**مصدر APK المختبَر:** commit `0694385464c2f48dc642a75eabe4ba7d72506a90` على فرع hardening.  
+**البناء:** `Gradle assembleDebug` **BUILD SUCCESSFUL**، دون فشل لأي خطوة CI.
+
+- **اختبارات الويب:** 89 نجاحًا و0 فشل؛ 6 اختبارات تعتمد على توليد Android تم تخطيها عمدًا في مرحلة فحص Web-only.
+- **اختبارات APK/Native contract:** 6 نجاحات و0 فشل عند تجهيز حزمة Android.
+- **Chromium mobile UI smoke:** نجاح بدء الاستخدام وإضافة سيارة وحفظ IndexedDB بعد reload والتنقل، بلا أخطاء JS غير مُعالجة أو تجاوز عرض الشاشة على 320 و390 و800×480.
+- **زمن الإقلاع المقاس في بيئة CI:** 1036 ms على Chromium، وليس مقياسًا على هاتف حقيقي ولا ضمان أداء.
+- **الأيقونات:** فحصنا ملف APK المستخرج، وتأكدنا من وجود launcher مخصص لكل كثافة (ldpi إلى xxxhdpi) وموردي adaptive icon وbrand splash؛ تم عرض `res/mipmap-xxxhdpi-v4/ic_launcher.png` بصريًا وتحقق أنه شعار «ع التابلوه» المعتمد.
+- **Plugin:** تأكد وجود `@capacitor/app` في `assets/capacitor.plugins.json` داخل APK، ولا يعني ذلك اختبار زر الرجوع على هاتف فعلي.
+- **APK الفعلي:** الحجم 6,287,200 بايت، SHA-256 `24b0b998d33783f5a524eda07fec72ea83c40ccec2da9e0d499108e83a6d48fb`.
+- **سلامة الإنتاج:** لم يُدمج PR، ولم يُحدّث `main`، ولم تُغيَّر قاعدة الإنتاج أو IndexedDB v6 أو موقع Firebase.
+
+**نتيجة الاعتماد:** `CODE_COMPLETE_NEEDS_DEVICE_QA` — مقبول كبنية اختبار وبناء وحزمة Debug، غير مؤهل للنشر النهائي أو لتفعيل Bluetooth/OBD/Android Auto قبل الأدلة الميدانية. توقيع Debug يتغير بين بيئات CI؛ عدم نجاح التحديث فوق APK سابق لا يبرر إزالة تطبيق يحتوي بيانات مستخدم.
