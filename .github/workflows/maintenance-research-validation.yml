@@ -6,7 +6,7 @@ on:
     paths:
       - 'data/maintenance-research/**'
       - 'docs/maintenance-research/**'
-      - 'tests/maintenance-research-batch01.test.cjs'
+      - 'tests/maintenance-*.test.cjs'
       - '.github/workflows/maintenance-research-validation.yml'
   workflow_dispatch:
 permissions:
