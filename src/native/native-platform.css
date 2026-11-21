@@ -1,0 +1,3 @@
+/* Android builds are already installed; never advertise PWA installation. */
+#obInstall,
+[data-short="install"] { display: none !important; }
