@@ -20,11 +20,12 @@ test('smart maintenance is opt-in and per car',()=>{
  assert.equal(cfg.enabled,true);assert.equal(cfg.baseKm,50000);assert.equal(cfg.baseDay,date);
  assert.equal(smart.buildPlans(car,cfg,[],date).length,smart.RULES.length);
 });
-test('default plans are advisory, virtual and bounded by odometer',()=>{
+test('default plans are advisory and never claim a due date from activation alone',()=>{
  const x=smart.buildPlans(car,smart.initial(car,date),[],date);
- assert.equal(x.find(y=>y.smartKey==='engineOil').nextDueOdometer,60000);
- assert.equal(x.find(y=>y.smartKey==='engineOil').nextDueDate,'2027-05-21');
- assert.equal(x.find(y=>y.smartKey==='brakeFluid').nextDueDate,'2028-11-21');
+ assert.equal(x.find(y=>y.smartKey==='engineOil').nextDueOdometer,null);
+ assert.equal(x.find(y=>y.smartKey==='engineOil').needsCalibration,true);
+ assert.equal(x.find(y=>y.smartKey==='engineOil').nextDueDate,null);
+ assert.equal(x.find(y=>y.smartKey==='brakeFluid').nextDueDate,null);
  assert.ok(x.every(y=>y.status==='smart'&&y.estimated===true&&y.id.startsWith('smart:')));
  assert.equal(smart.buildPlans({...car,currentOdometer:9999995},smart.initial({...car,currentOdometer:9999995},date),[],date)[0].nextDueOdometer,null);
 });
@@ -63,8 +64,9 @@ test('date math handles month-end and leap days',()=>{
 test('unsupported or corrupted config fails to safe defaults',()=>{
  const c=smart.initial(car,date);c.overrides.engineOil={intervalKm:-3,intervalMonths:999,nextKm:-1,nextDay:'2026-02-30'};
  const row=smart.buildPlans(car,c,[],date).find(x=>x.smartKey==='engineOil');
- assert.equal(row.nextDueOdometer,60000);
- assert.equal(row.nextDueDate,'2027-05-21');
+ assert.equal(row.nextDueOdometer,null);
+ assert.equal(row.needsCalibration,true);
+ assert.equal(row.nextDueDate,null);
  assert.equal(smart.buildPlans(car,{enabled:'true'},[],date).length,0);
 });
 test('combined manual plan suppresses duplicate oil + filter suggestions',()=>{
