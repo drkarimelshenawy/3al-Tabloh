@@ -1,0 +1,29 @@
+name: Maintenance research validation
+on:
+  push:
+    branches:
+      - data/maintenance-research-**
+    paths:
+      - 'data/maintenance-research/**'
+      - 'docs/maintenance-research/**'
+      - 'tests/maintenance-research-batch01.test.cjs'
+      - '.github/workflows/maintenance-research-validation.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check official sources and disallow unapproved reminders
+        run: node --test tests/maintenance-research-batch01.test.cjs
+      - name: Validate application safety and existing regression tests
+        run: |
+          npm run verify:bundle
+          npm run check
+          npm test
