@@ -68,7 +68,7 @@ async function connect(type,options=null){
  message(t('اختر محول OBD من نافذة النظام، ثم نتحقق من الاتصال.','Choose the OBD adapter in the system prompt, then we will check its response.'));
  let link=null;
  try{
-  link=type==='demo'?virtual.connect(options?.scenario):type==='native'?await native.connect(options):await transport.connect(type);
+  link=type==='demo'?virtual.connect(options?.scenario):type==='native'?await native.connect(options):await transport.connect(type,options);
   for(const cmd of ['ATZ','ATE0','ATL0','ATS0','ATH0','ATSP0']){
    const response=await link.query(cmd,cmd==='ATZ'?6500:4500);
    if(response.includes('?'))throw Error('obd-adapter-rejected');
@@ -255,7 +255,7 @@ function nativeConnect(){
  }
  connect('native',opts);
 }
-$('connectSerial').addEventListener('click',()=>connect('serial'));
+$('connectSerial').addEventListener('click',()=>connect('serial',{baud:Number($('webBaud').value)}));
 $('connectBle').addEventListener('click',()=>connect('ble'));
 $('disconnect').addEventListener('click',()=>disconnect());
 $('nativeType').addEventListener('change',nativeMode);

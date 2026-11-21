@@ -14,6 +14,8 @@
 <p class="demo-tag" id="demoBanner" hidden role="status" aria-live="polite">⚠ SIMULATED / محاكاة فقط — لا يوجد اتصال بسيارة حقيقية</p>
 </section>
 <section class="panel"><h2 data-ar="1. اختيار طريقة الاتصال" data-en="1. Connect adapter">1. اختيار طريقة الاتصال</h2>
+<label for="webBaud" data-ar="سرعة Serial / USB من المتصفح" data-en="Browser Serial / USB baud rate">سرعة Serial / USB من المتصفح</label>
+<select id="webBaud" style="margin:7px 0 12px;padding:9px;border-radius:10px"><option value="38400">38400 Default</option><option value="9600">9600</option><option value="19200">19200</option><option value="57600">57600</option><option value="115200">115200</option><option value="230400">230400</option></select>
 <div class="actions"><button id="connectSerial" class="primary" type="button" data-ar="Bluetooth Classic / Serial" data-en="Bluetooth Classic / Serial">Bluetooth Classic / Serial</button><button id="connectBle" class="primary" type="button">Bluetooth BLE</button><button id="disconnect" class="secondary" type="button" disabled data-ar="قطع الاتصال" data-en="Disconnect">قطع الاتصال</button></div>
 <p class="hint" id="capSerial"></p><p class="hint" id="capBle"></p>
 <p class="hint" data-ar="Bluetooth Classic: اختر المحول الذي أقرنته بهاتفك إذا ظهر في نافذة المتصفح. BLE: اختر جهازًا قريبًا لديه خدمة متوافقة. USB عبر Serial متاح فقط على الأجهزة والمتصفحات التي تسمح به." data-en="Bluetooth Classic: select the paired adapter if shown by your browser. BLE: select a nearby compatible device. USB serial depends on platform and browser support.">Bluetooth Classic: اختر المحول الذي أقرنته بهاتفك إذا ظهر في نافذة المتصفح. BLE: اختر جهازًا قريبًا لديه خدمة متوافقة. USB عبر Serial متاح فقط على الأجهزة والمتصفحات التي تسمح به.</p>

@@ -43,11 +43,12 @@ class PromptChannel{
   this.fail(Error('obd-disconnected'));
  }
 }
-async function serialLink(){
+async function serialLink(baud=38400){
+ if(![9600,19200,38400,57600,115200,230400].includes(baud))throw Error('obd-invalid-baud-rate');
  if(!root.isSecureContext||!root.navigator?.serial?.requestPort)throw Error('obd-serial-unavailable');
  // Browser picker must remain directly inside an explicit click handler.
  const port=await root.navigator.serial.requestPort();
- try{await port.open({baudRate:38400});}
+ try{await port.open({baudRate:baud});}
  catch(error){try{await port.close();}catch{}throw error;}
  let onData=()=>{},onFailure=()=>{},reader=null,closing=false;
  const pump=(async()=>{
@@ -118,8 +119,8 @@ async function bleLink(){
   throw error;
  }
 }
-async function connect(type){
- const link=type==='serial'?await serialLink():type==='ble'?await bleLink():null;
+async function connect(type,options={}){
+ const link=type==='serial'?await serialLink(options?.baud):type==='ble'?await bleLink():null;
  if(!link)throw Error('obd-transport-unsupported');
  const channel=new PromptChannel(link);
  link.setReceiver(data=>channel.receive(data),error=>channel.fail(error));

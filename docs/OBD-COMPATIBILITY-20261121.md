@@ -58,3 +58,7 @@ A deterministic local ELM emulator now exercises the **same** UI command pipelin
 ## Additional transport compatibility
 - Android 8–11 BLE discovery now explicitly requests legacy scanning permission, only at the user's action, with location data never queried or saved. Android 12+ Nearby Devices stays unchanged. Android companion pairing could reduce permissions but is not yet implemented.
 - USB multi-port selection is user-selectable, based on the installed driver's reported ports. Unknown HID and proprietary USB adapters still require vendor SDKs/drivers; the existence of OTG does not make every USB adapter compatible.
+
+
+## Browser Web Serial baud rates
+User selects an explicit 9600 / 19200 / 38400 / 57600 / 115200 / 230400 baud from the connection panel; the value is validated before opening Web Serial. The availability of USB Serial or Bluetooth RFCOMM picker depends on browser/OS capabilities. No automatic port scanning is performed.

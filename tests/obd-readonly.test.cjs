@@ -94,3 +94,12 @@ test('PID discovery bitmasks select supported sensors without guessing unsupport
  assert.throws(()=>core.supportsPid([256,0,0,0],0,'01'),/mask-invalid/);
  assert.throws(()=>core.supportsPid([128,0,0,1],12,'01'),/base-invalid/);
 });
+
+test('Web Serial baud selection is explicit and can only use vetted speeds',()=>{
+ const transport=read('obd/obd-transports.js'),html=read('obd/index.html'),ui=read('obd/obd.js');
+ assert.match(transport,/async function serialLink\(baud=38400\)/);
+ assert.match(transport,/port\.open\(\{baudRate:baud\}\)/);
+ assert.match(transport,/obd-invalid-baud-rate/);
+ assert.match(html,/id="webBaud"/);
+ assert.match(ui,/baud:Number\(\$\('webBaud'\)\.value\)/);
+});
