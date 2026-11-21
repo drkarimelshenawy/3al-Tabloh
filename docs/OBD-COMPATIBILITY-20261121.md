@@ -45,3 +45,7 @@ The Android native TCP channel uses the selected Wi-Fi network socket factory, n
 
 ## Debug package isolation
 The generated test APK uses a separate Android package `eg.altabloh.obdpreview` to avoid overwriting any future official application. Ephemeral CI debug signatures may differ between builds; debug upgrade paths are not certified. Do not remove production apps or data to test OBD.
+
+
+## Mode 01 extended safe PID and readiness capability
+The exact same allowlist is enforced by Java and JavaScript: 0100, 0120, 0140 capabilities, 0101 MIL/readiness indicator, RPM, speed, coolant and intake temperatures, manifold pressure, throttle, fuel trims, air-flow, ignition advance, fuel tank level, and ECU module voltage. Values use standard SAE Mode 01 conversion formulas; unsupported PIDs must be checked against ECU bitmasks and reported as unavailable, not invented. There are still no writes, no VIN requests, and no unsupported manufacturer commands.

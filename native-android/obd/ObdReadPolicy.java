@@ -7,8 +7,7 @@ import java.util.Set;
 /** Strictly read-only ELM327/STN command allowlist. No pass-through or custom CAN frames. */
 public final class ObdReadPolicy {
   private static final Set<String> COMMANDS = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
-    "ATZ","ATE0","ATL0","ATS0","ATH0","ATSP0","ATI","ATDPN",
-    "0100","0104","0105","010C","010D","010F","03","07","0A"
+    "ATZ","ATE0","ATL0","ATS0","ATH0","ATSP0","ATI","ATDPN","0100","0120","0140","0101","010C","010D","0105","0104","010F","010B","0111","0106","0107","010E","0110","012F","0142","03","07","0A"
   )));
   private ObdReadPolicy() {}
   public static String allow(String command) {

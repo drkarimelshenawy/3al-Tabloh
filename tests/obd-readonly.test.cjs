@@ -62,3 +62,35 @@ test('CAN mode03 count and ELM segmented replies are decoded with protocol evide
  assert.throws(()=>core.parseDtc('43\r>','03',true),/incomplete/);
  assert.throws(()=>core.parseDtc('430204200133\r43010133\r>','03',true),/multiple-ecu/);
 });
+
+test('Mode 01 extended standard PID values and strict allowlist prevent writes',()=>{
+ const cases=[
+  ['01','41 01 83 FF FF 00', {milOn:true,reportedDtcCount:3,readinessBytes:[255,255,0]}],
+  ['0B','41 0B 65',101],
+  ['11','41 11 80',50.2],
+  ['06','41 06 90',12.5],
+  ['07','41 07 70',-12.5],
+  ['0E','41 0E 80',0],
+  ['10','41 10 12 34',46.6],
+  ['2F','41 2F CC',80],
+  ['42','41 42 30 39',12.35],
+  ['20','41 20 80 00 00 01',[128,0,0,1]]
+ ];
+ for(const [pid,response,expected] of cases)assert.deepEqual(core.parsePid(response+'\r>',pid),expected);
+ assert.equal(core.parsePid('NO DATA\r>','42'),null);
+ for(const command of ['0101','010B','0106','0107','010E','0110','0111','0120','012F','0140','0142'])
+  assert.equal(core.assertCommand(command),command);
+ for(const command of ['04','14','2100','2F0100','ATSH7E0','ATCRA7E8','22F190','0902'])
+  assert.throws(()=>core.assertCommand(command),/not-allowed/);
+});
+test('PID discovery bitmasks select supported sensors without guessing unsupported ones',()=>{
+ const mask=core.parsePid('410080000001\r>','00');
+ assert.deepEqual(mask,[128,0,0,1]);
+ assert.equal(core.supportsPid(mask,0,'01'),true);
+ assert.equal(core.supportsPid(mask,0,'20'),true);
+ assert.equal(core.supportsPid(mask,0,'0C'),false);
+ assert.equal(core.supportsPid([128,0,0,1],32,'21'),true);
+ assert.equal(core.supportsPid([128,0,0,1],32,'40'),true);
+ assert.throws(()=>core.supportsPid([256,0,0,0],0,'01'),/mask-invalid/);
+ assert.throws(()=>core.supportsPid([128,0,0,1],12,'01'),/base-invalid/);
+});
