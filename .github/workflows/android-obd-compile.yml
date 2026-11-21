@@ -24,6 +24,11 @@ jobs:
           npm run verify:bundle
           npm run check
           npm test
+      - name: Compile Java read-only policy smoke test
+        run: |
+          mkdir -p "$RUNNER_TEMP/obd-policy"
+          javac -d "$RUNNER_TEMP/obd-policy" native-android/obd/ObdReadPolicy.java native-android/obd/PolicySmoke.java
+          java -cp "$RUNNER_TEMP/obd-policy" eg.altabloh.obd.PolicySmoke
       - name: Build public web assets
         run: npm run build:pages
       - name: Install pinned Capacitor

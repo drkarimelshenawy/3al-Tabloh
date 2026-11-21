@@ -31,7 +31,8 @@ async function connect(opts){
   type,
   id:(type==='classic'||type==='ble'||type==='usb')?String(opts.id||''):'',
   host:type==='wifi'?String(opts.host||''):'',
-  port:type==='wifi'?Number(opts.port||35000):35000
+  port:type==='wifi'?Number(opts.port||35000):35000,
+  baud:type==='usb'?Number(opts.baud||38400):38400
  });
  let closed=false;
  return {
@@ -50,7 +51,11 @@ async function connect(opts){
   }
  };
 }
-const api=Object.freeze({available,list,connect});
+async function cancelConnect(){
+ if(!installed)return;
+ await client().disconnect();
+}
+const api=Object.freeze({available,list,connect,cancelConnect});
 if(typeof module==='object'&&module.exports)module.exports=api;
 root.AlTablohOBDNative=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

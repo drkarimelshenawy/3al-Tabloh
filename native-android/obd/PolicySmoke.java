@@ -8,6 +8,13 @@ public final class PolicySmoke {
    try{ObdReadPolicy.allow(command);throw new AssertionError("unsafe command passed");}
    catch(IllegalArgumentException expected){}
   }
+  for(int speed:new int[]{9600,19200,38400,57600,115200,230400}) {
+    if(ObdReadPolicy.validBaud(speed)!=speed)throw new AssertionError("USB speed denied");
+  }
+  for(int speed:new int[]{0,4800,12345,1000000}) {
+    try{ObdReadPolicy.validBaud(speed);throw new AssertionError("unsupported baud allowed");}
+    catch(IllegalArgumentException expected){}
+  }
   for(String host:new String[]{"192.168.0.10","10.0.0.1","172.16.1.100","169.254.1.10"}) {
    if(!ObdReadPolicy.localIpv4(host).equals(host))throw new AssertionError("private IP denied");
   }

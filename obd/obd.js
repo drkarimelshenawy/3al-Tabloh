@@ -4,7 +4,7 @@
 const core=globalThis.AlTablohOBDCore,transport=globalThis.AlTablohOBDTransport,native=globalThis.AlTablohOBDNative;
 const $=id=>document.getElementById(id);
 const element=(name,cls,value)=>{const el=document.createElement(name);if(cls)el.className=cls;if(value!==undefined)el.textContent=value;return el};
-let arabic=true,connection=null,busy=false,auto=null,canProtocol=null;
+let arabic=true,connection=null,busy=false,auto=null,canProtocol=null,pendingNative=false;
 const t=(ar,en)=>arabic?ar:en;
 function message(text){$('status').textContent=text}
 function errorText(error){
@@ -24,7 +24,7 @@ function errorText(error){
 function updateControls(){
  $('connectSerial').disabled=busy||!!connection||!navigator.serial?.requestPort||!isSecureContext;
  $('connectBle').disabled=busy||!!connection||!navigator.bluetooth?.requestDevice||!isSecureContext;
- $('disconnect').disabled=!connection;
+ $('disconnect').disabled=!connection&&!pendingNative;
  if(native?.available()){
   $('nativePanel').hidden=false;
   $('nativeConnect').disabled=busy||!!connection;
@@ -45,6 +45,11 @@ function translate(){
 function stopAuto(){if(auto){clearInterval(auto);auto=null;updateControls()}}
 async function disconnect(){
  stopAuto();
+ if(pendingNative&&!connection){
+  try{await native.cancelConnect();message(t('تم طلب إلغاء الاتصال.','Connection cancellation requested.'))}
+  catch(error){message(errorText(error))}
+  return;
+ }
  const old=connection;connection=null;canProtocol=null;
  updateControls();
  if(old)await old.close().catch(()=>{});
@@ -52,7 +57,7 @@ async function disconnect(){
 }
 async function connect(type,options=null){
  if(busy||connection)return;
- busy=true;updateControls();
+ busy=true;pendingNative=type==='native';updateControls();
  message(t('اختر محول OBD من نافذة النظام، ثم نتحقق من الاتصال.','Choose the OBD adapter in the system prompt, then we will check its response.'));
  let link=null;
  try{
@@ -68,7 +73,7 @@ async function connect(type,options=null){
  }catch(error){
   if(link)await link.close().catch(()=>{});
   message(errorText(error));
- }finally{busy=false;updateControls()}
+ }finally{busy=false;pendingNative=false;updateControls()}
 }
 async function ensureProtocol(){
  if(canProtocol!==null)return;
@@ -133,6 +138,7 @@ async function readCodes(){
 function nativeMode(){
  const wifi=$('nativeType').value==='wifi';
  $('nativeWifi').hidden=!wifi;
+ $('nativeUsb').hidden=$('nativeType').value!=='usb';
  $('nativePicker').hidden=wifi;
  $('nativeDevice').replaceChildren(element('option','',t('ابحث عن جهاز أولًا','Discover an adapter first')));
  $('nativeDevice').disabled=true;
@@ -170,6 +176,7 @@ function nativeConnect(){
  }else{
   opts.id=$('nativeDevice').value;
   if(!opts.id){$('nativeStatus').textContent=t('اختار المحول من القائمة أولًا.','Select an adapter first.');return}
+  if(type==='usb')opts.baud=Number($('nativeBaud').value);
  }
  connect('native',opts);
 }

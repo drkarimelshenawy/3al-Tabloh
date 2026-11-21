@@ -83,3 +83,9 @@
 - أضيف مصدر Android Capacitor مبدئي لمسارات Bluetooth Classic SPP وBLE GATT وWi-Fi TCP للعناوين المحلية وUSB OTG عبر مكتبة usb-serial-for-android، مع JS bridge وواجهة اكتشاف واختيار. لا تظهر خيارات native على الموقع العادي، ولم يُنتج APK.
 - ضمان قراءة فقط مرتين: في Java عبر ObdReadPolicy وفي JavaScript عبر AlTablohOBDCore. لا كتابة ECU، لا مسح DTC، لا اتصال بخوادم خارجية، لا GPS أو جمع VIN، ولا تغيير IndexedDB.
 - يحتاج الأمر تجهيز مشروع Android الفعلي وربط مصدر Plugin وتبعياته، ثم البناء والتحقق على هاتف ومحول حقيقي. حالة U09 = IN_PROGRESS وليست ACCEPTED. الدليل `native-android/README.md`.
+
+## دفعة H — تأكيد APK وتحسين انقطاع المحولات وUSB (21 نوفمبر 2026)
+- تأكد من GitHub Actions أن build Android رقم `44913124099` نجح ورفع حزمة Debug `14710448735`، لكن ليس شهادة نجاح الاتصال بمحول أو سيارة.
+- أضف اختيار سرعة USB Serial من ست قيم محددة، مع whitelist داخل Java؛ وعدّل RFCOMM لإلغاء discovery قبل الاتصال وإنهاء محاولة Bluetooth المعلّقة بعد 12 ثانية أو بطلب إلغاء المستخدم.
+- أضف اختبار سياسة Java من خلال javac/java داخل CI، واختبارات Node لمسارات UI والجسر، وتحديث PWA Cache إلى r6.
+- اختبار APK على هاتف فعلي + ELM327 Classic/BLE/Wi-Fi/USB ما زال إلزاميًا؛ U09 لا يزال IN_PROGRESS.

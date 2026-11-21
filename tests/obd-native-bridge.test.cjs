@@ -39,7 +39,24 @@ test('native controls are not displayed to non-native visitors; output is local 
  assert.match(html,/src="obd-native\.js\?v=1"/);
  assert.match(ui,/native\?\.available\(\)/);assert.match(ui,/connect\('native',opts\)/);
  assert.match(sw,/obd\/obd-native\.js\?v=1/);
- assert.match(sw,/3al-tabloh-v0\.9\.10\.1-r5/);
+ assert.match(sw,/3al-tabloh-v0\.9\.10\.1-r6/);
  assert.match(pkg.scripts.check,/node --check obd\/obd-native\.js/);
  assert.equal(JSON.parse(read('capacitor.config.json')).webDir,'dist');
+});
+
+test('USB rate is explicitly selected and checked by Android, Bluetooth pending connect can be cancelled',()=>{
+ const html=read('obd/index.html'),ui=read('obd/obd.js'),bridge=read('obd/obd-native.js');
+ assert.match(policy,/validBaud\(int rate\)/);
+ assert.match(plugin,/ObdReadPolicy\.validBaud\(baud\)/);
+ assert.match(plugin,/serial\.setParameters\(baud/);
+ for(const rate of ['9600','19200','38400','57600','115200','230400'])assert.ok(html.includes('value="'+rate+'"'));
+ assert.match(ui,/opts\.baud=Number\(\$\('nativeBaud'\)\.value\)/);
+ assert.match(bridge,/baud:type==='usb'/);
+ assert.match(plugin,/pendingClassic=socket/);
+ assert.match(plugin,/handler\.postDelayed\(abort,12000\)/);
+ assert.match(plugin,/bt\.cancelDiscovery\(\)/);
+ assert.match(plugin,/abortPendingConnections\(\)/);
+ assert.match(bridge,/cancelConnect/);
+ assert.match(ui,/pendingNative/);
+ assert.doesNotMatch(plugin,/Mode04|clearDtc|flashEcu/);
 });

@@ -28,6 +28,10 @@ public final class ObdReadPolicy {
     if(!local || ip[3]==0 || ip[3]==255) throw new IllegalArgumentException("obd-local-ip-required");
     return host;
   }
+  public static int validBaud(int rate) {
+    if(rate==9600||rate==19200||rate==38400||rate==57600||rate==115200||rate==230400)return rate;
+    throw new IllegalArgumentException("obd-invalid-baud-rate");
+  }
   public static int validPort(int port) {
     if(port<1||port>65535) throw new IllegalArgumentException("obd-invalid-port");
     return port;

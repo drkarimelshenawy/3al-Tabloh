@@ -70,6 +70,9 @@ public class ObdNativePlugin extends Plugin {
   private final Handler handler=new Handler(Looper.getMainLooper());
   private volatile Endpoint endpoint;
   private volatile boolean connecting=false;
+  private volatile boolean connectCancelled=false;
+  private volatile BluetoothSocket pendingClassic;
+  private volatile Socket pendingWifi;
   private BroadcastReceiver usbPermissionReceiver;
   private ScanCallback activeBleScan;
   private BluetoothLeScanner scanner;
@@ -327,6 +330,7 @@ public class ObdNativePlugin extends Plugin {
     String id=call.getString("id","");
     String host=call.getString("host","");
     int port=call.getInt("port",35000);
+    int baud=call.getInt("baud",38400);
     try {
       if("wifi".equals(type)){ObdReadPolicy.localIpv4(host);ObdReadPolicy.validPort(port);
         if(Build.VERSION.SDK_INT>=37&&getPermissionState("lan")!=PermissionState.GRANTED){call.reject("obd-local-network-permission-required");return;}}
@@ -335,25 +339,48 @@ public class ObdNativePlugin extends Plugin {
         if(!id.matches("(?:[0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}"))throw new IllegalArgumentException("obd-invalid-address");
       }else if("usb".equals(type)){
         if(!id.matches("[0-9]{1,10}"))throw new IllegalArgumentException("obd-invalid-usb-id");
+        ObdReadPolicy.validBaud(baud);
       }else throw new IllegalArgumentException("obd-transport-unsupported");
     }catch(Exception e){call.reject(e.getMessage());return;}
+    connectCancelled=false;
     connecting=true;
     executor.execute(()->{
       Endpoint created=null;
       try{
         if("wifi".equals(type)){
           Socket socket=new Socket();
-          socket.connect(new InetSocketAddress(host,port),3500);
-          socket.setTcpNoDelay(true);
-          created=new SocketEndpoint("Wi-Fi "+host+":"+port,socket.getInputStream(),socket.getOutputStream(),socket);
+          pendingWifi=socket;
+          try{
+            socket.connect(new InetSocketAddress(host,port),3500);
+            if(connectCancelled)throw new IOException("obd-connect-cancelled");
+            socket.setTcpNoDelay(true);
+            created=new SocketEndpoint("Wi-Fi "+host+":"+port,socket.getInputStream(),socket.getOutputStream(),socket);
+          }finally{
+            pendingWifi=null;
+            if(created==null)try{socket.close();}catch(IOException ignored){}
+          }
         }else if("classic".equals(type)){
           BluetoothAdapter bt=bluetooth();
           if(bt==null)throw new IOException("obd-bluetooth-unavailable");
           BluetoothDevice device=bt.getRemoteDevice(id);
           BluetoothSocket socket=device.createRfcommSocketToServiceRecord(SPP);
-          socket.connect();
-          created=new SocketEndpoint("Bluetooth Classic "+(device.getName()==null?"OBD":device.getName()),
-            socket.getInputStream(),socket.getOutputStream(),socket);
+          pendingClassic=socket;
+          final Runnable abort=()->{
+            if(pendingClassic==socket)try{socket.close();}catch(IOException ignored){}
+          };
+          handler.postDelayed(abort,12000);
+          try{
+            // Android recommends cancelling discovery before RFCOMM connect.
+            bt.cancelDiscovery();
+            socket.connect();
+            if(connectCancelled)throw new IOException("obd-connect-cancelled");
+            created=new SocketEndpoint("Bluetooth Classic "+(device.getName()==null?"OBD":device.getName()),
+              socket.getInputStream(),socket.getOutputStream(),socket);
+          }finally{
+            handler.removeCallbacks(abort);
+            pendingClassic=null;
+            if(created==null)try{socket.close();}catch(IOException ignored){}
+          }
         }else if("usb".equals(type)){
           UsbManager usb=(UsbManager)getContext().getSystemService(Context.USB_SERVICE);
           UsbDevice device=usbDevice(usb,id);
@@ -366,7 +393,7 @@ public class ObdNativePlugin extends Plugin {
           UsbDeviceConnection usbConnection=usb.openDevice(device);
           if(usbConnection==null)throw new IOException("obd-usb-open-failed");
           UsbSerialPort serial=selected.getPorts().get(0);
-          try{serial.open(usbConnection);serial.setParameters(38400,8,UsbSerialPort.STOPBITS_1,UsbSerialPort.PARITY_NONE);}
+          try{serial.open(usbConnection);serial.setParameters(baud,8,UsbSerialPort.STOPBITS_1,UsbSerialPort.PARITY_NONE);}
           catch(Exception e){try{serial.close();}catch(Exception ignored){}usbConnection.close();throw e;}
           created=new UsbEndpoint(serial,usbConnection);
         }else{
@@ -374,12 +401,16 @@ public class ObdNativePlugin extends Plugin {
           BleEndpoint ble=new BleEndpoint(bt.getRemoteDevice(id));
           ble.open();created=ble;
         }
+        if(connectCancelled){
+          if(created!=null)try{created.close();}catch(Exception ignored){}
+          throw new IOException("obd-connect-cancelled");
+        }
         endpoint=created;
         call.resolve(new JSObject().put("label",created.label()).put("type",type));
       }catch(Exception error){
         if(created!=null)try{created.close();}catch(Exception ignored){}
         call.reject(error.getMessage()==null?"obd-connect-failed":error.getMessage());
-      }finally{connecting=false;}
+      }finally{connecting=false;connectCancelled=false;}
     });
   }
 
@@ -417,12 +448,23 @@ public class ObdNativePlugin extends Plugin {
     });
   }
 
+  private void abortPendingConnections(){
+    connectCancelled=true;
+    BluetoothSocket bluetoothSocket=pendingClassic;
+    pendingClassic=null;
+    if(bluetoothSocket!=null)try{bluetoothSocket.close();}catch(Exception ignored){}
+    Socket wifiSocket=pendingWifi;
+    pendingWifi=null;
+    if(wifiSocket!=null)try{wifiSocket.close();}catch(Exception ignored){}
+  }
   @PluginMethod public void disconnect(PluginCall call){
+    abortPendingConnections();
     Endpoint previous=endpoint;endpoint=null;
     if(previous!=null)try{previous.close();}catch(Exception ignored){}
     call.resolve(new JSObject().put("closed",true));
   }
   @Override protected void handleOnDestroy(){
+    abortPendingConnections();
     Endpoint old=endpoint;endpoint=null;
     if(old!=null)try{old.close();}catch(Exception ignored){}
     if(activeBleScan!=null&&scanner!=null)try{scanner.stopScan(activeBleScan);}catch(Exception ignored){}

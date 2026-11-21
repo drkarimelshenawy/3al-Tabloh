@@ -33,3 +33,8 @@ References: Chrome Web Serial https://developer.chrome.com/docs/capabilities/ser
 - Adapter protocol is probed using OBD `0100` and `ATDPN` after the first explicit read request. CAN (6–9) replies include a DTC-count byte; older (1–5) replies do not. Unrecognized protocol numbers fail closed.
 - ELM length-prefixed `0:/1:/...` frames are joined only with declared length and valid frame order; incomplete, ambiguous multi-ECU, or malformed replies do **not** become a false 'no faults'.
 - This is still a browser implementation tested with simulated replies; native transports and hardware validation remain open.
+
+## Native adapter stability patch (U09 H)
+- Explicit USB serial speeds: 9600, 19200, 38400 (default), 57600, 115200, 230400, validated at the native Java boundary.
+- Android Bluetooth Classic cancels active discovery before RFCOMM connection and aborts an outstanding connect via close() after twelve seconds; user may request cancel from the read-only UI.
+- A dedicated policy-only Java smoke test now runs before Android debug compile. No physical compatibility certification or manufacturer ECU support is inferred.
