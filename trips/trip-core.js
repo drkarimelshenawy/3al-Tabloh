@@ -20,7 +20,7 @@
   const optionalNumber = value => {
     if (value === null || value === undefined || value === '') return null;
     if (typeof value === 'number') return value;
-    if (typeof value !== 'string' || !/^(?:\\d+(?:\\.\\d+)?|\\.\\d+)$/.test(value.trim())) return NaN;
+    if (typeof value !== 'string' || !/^(?:\d+(?:\.\d+)?|\.\d+)$/.test(value.trim())) return NaN;
     return Number(value.trim());
   };
   const optionalOdo = optionalNumber;
