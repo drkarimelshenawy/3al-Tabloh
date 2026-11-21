@@ -52,5 +52,5 @@
 - 88 makes / 1,713 model entries recovered from the owner's archive are search suggestions, not manufacturer-certified specifications; free-text make/model remains possible.
 - Opt-in per-vehicle smart schedules use existing IndexedDB v6 settings keys: `smartMaintenance:<vehicle-id>`. No schema migration or automatic maintenance entries.
 - Every item is editable (distance, months, exact next odometer and date), can be disabled/re-enabled, and reset to default. Manual plans are authoritative; completed entries stay in the normal history and accounting flows.
-- On first enable, the current odometer/date serve as an estimate baseline, not the actual last service. Manufacturer recommendations must be checked by the owner.
+- On first enable, the activation odometer/date are stored as non-authoritative metadata, **not** the last actual service. No next-due alert is calculated until an actual maintenance record or a user-confirmed next due point exists. Recorded date and odometer are independent; a missing reading is never treated as zero. Manufacturer recommendations must be checked by the owner.
 - Offline cache includes catalog and smart feature assets; production remains unchanged. Browser/Android PWA, Arabic/English, restore/Drive and user-device testing are still required prior to release.

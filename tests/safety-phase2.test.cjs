@@ -29,6 +29,27 @@ test('safety: user confirmed date does not fabricate odometer, and vice versa',(
  const justDate=plans(car,{...config,overrides:{engineOil:{nextDay:'2027-01-20'}}}).find(x=>x.smartKey==='engineOil');
  assert.equal(justDate.needsCalibration,false);assert.equal(justDate.nextDueDate,'2027-01-20');assert.equal(justDate.nextDueOdometer,null);
 });
+test('safety: partial service records never invent a missing odometer or date',()=>{
+ const older={type:'زيت المحرك',status:'completed',odometer:72000,recordedAt:'2026-08-01T08:00:00Z'};
+ const newest={type:'زيت المحرك',status:'completed',odometer:null,recordedAt:'2026-10-10T12:00:00Z'};
+ const dateOnly=plans(car,config,[older,newest]).find(x=>x.smartKey==='engineOil');
+ assert.equal(dateOnly.needsCalibration,false);
+ assert.equal(dateOnly.nextDueDate,'2027-10-10');
+ assert.equal(dateOnly.nextDueOdometer,null);
+ const kmOnly=plans(car,config,[{type:'زيت المحرك',status:'completed',odometer:76500,recordedAt:''}]).find(x=>x.smartKey==='engineOil');
+ assert.equal(kmOnly.needsCalibration,false);
+ assert.equal(kmOnly.nextDueOdometer,86500);
+ assert.equal(kmOnly.nextDueDate,null);
+});
+test('safety: blank confirmed odometer is not a zero-km reminder',()=>{
+ const blank=plans(car,{...config,overrides:{engineOil:{nextKm:''}}}).find(x=>x.smartKey==='engineOil');
+ assert.equal(blank.needsCalibration,true);
+ assert.equal(blank.nextDueOdometer,null);
+ assert.equal(blank.nextDueDate,null);
+ const actualZero=plans(car,{...config,overrides:{engineOil:{nextKm:0}}}).find(x=>x.smartKey==='engineOil');
+ assert.equal(actualZero.needsCalibration,false);
+ assert.equal(actualZero.nextDueOdometer,0);
+});
 test('safety: severe usage and wrong model are never relabeled certified',()=>{
  assert.equal(smart.recommendedRule(car,{...config,conditions:'severe'},'engineOil').sourceKind,'estimated');
  assert.equal(smart.profileFor({...car,model:'Accent'},config).kind,'estimated');
