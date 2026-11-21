@@ -1,0 +1,112 @@
+{
+  "schema": "egypt-official-service-claims-batch24/1",
+  "project": "3al-Tabloh Web/PWA",
+  "checked_on": "2026-11-22",
+  "research_scope": {
+    "market": "EG",
+    "model_years": [
+      2025,
+      2026
+    ],
+    "purpose": "classify official service claims without converting marketing/coverage information into exact maintenance intervals"
+  },
+  "summary": {
+    "official_manufacturer_pages_checked": 4,
+    "brands_covered": 3,
+    "model_years_verified_from_these_pages": 0,
+    "exact_vehicle_owner_manual_schedule_matches": 0,
+    "additional_approved_replacement_intervals": 0,
+    "reminders_enabled": 0
+  },
+  "observations": [
+    {
+      "id": "eg-b24-toyota-warranty-first-service",
+      "make": "Toyota",
+      "model": null,
+      "model_year": null,
+      "source_url": "https://toyota.com.eg/ar/warranty",
+      "document_kind": "manufacturer_egypt_warranty_FAQ",
+      "claim_kind": "first_service_visit_guidance",
+      "claim": {
+        "first_service_km": 1000,
+        "description": "Toyota Egypt describes the first 1,000 km visit as a periodic inspection of fluids, tyres and brakes; its warranty terms are not a model-specific part replacement table."
+      },
+      "scope_note": "No model-year, engine or transmission is identified by this FAQ.",
+      "model_year_verified": false,
+      "owner_manual_exact_match": false,
+      "periodic_replacement_table_verified": false,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b24-toyota-price-selector",
+      "make": "Toyota",
+      "model": null,
+      "model_year": null,
+      "source_url": "https://toyota.com.eg/ar/service-maintenance/schedule-maintenance",
+      "document_kind": "manufacturer_egypt_dynamic_price_selector",
+      "claim_kind": "service_price_lookup_not_schedule",
+      "claim": {
+        "selector_inputs": [
+          "model",
+          "year",
+          "kilometers"
+        ],
+        "description": "Official page presents model/year/km selectors for indicative maintenance pricing, not a publicly verified part-by-part replacement interval."
+      },
+      "scope_note": "No selector choice or model-specific result was verified; do not import assumed intervals or prices.",
+      "model_year_verified": false,
+      "owner_manual_exact_match": false,
+      "periodic_replacement_table_verified": false,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b24-mg-faq-first-service",
+      "make": "MG",
+      "model": null,
+      "model_year": null,
+      "source_url": "https://www.mgmotor.com.eg/faqs/?lang=ar",
+      "document_kind": "manufacturer_egypt_FAQ",
+      "claim_kind": "first_service_visit_guidance",
+      "claim": {
+        "first_service_km": 10000,
+        "first_service_months": 6,
+        "whichever_comes_first": true,
+        "description": "MG Egypt FAQ says first service after 10,000 km or six months, whichever first; no exact MY2025/2026 model or component is specified."
+      },
+      "scope_note": "Generic FAQ cannot be promoted to any model-specific service-part interval.",
+      "model_year_verified": false,
+      "owner_manual_exact_match": false,
+      "periodic_replacement_table_verified": false,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b24-nissan-xtrail-prepaid",
+      "make": "Nissan",
+      "model": "X-Trail e-POWER",
+      "model_year": null,
+      "source_url": "https://en.nissan.com.eg/owners/prepaid-maintenance.html",
+      "document_kind": "manufacturer_egypt_prepaid_maintenance_program",
+      "claim_kind": "prepaid_coverage_window_not_service_interval",
+      "claim": {
+        "coverage_km": 100000,
+        "coverage_years": 5,
+        "whichever_comes_first": true,
+        "description": "Prepaid maintenance covers prescribed visits up to 100,000 km or five years; 100,000 km is a program coverage ceiling, not a replacement interval."
+      },
+      "scope_note": "Not proof of exact MY2025/2026 engine/gearbox fitment or any specific maintenance task.",
+      "model_year_verified": false,
+      "owner_manual_exact_match": false,
+      "periodic_replacement_table_verified": false,
+      "approved_for_reminders": false
+    }
+  ],
+  "policy": {
+    "research_only": true,
+    "never_use_as_replacement_interval": true,
+    "no_owner_manual_assumed": true,
+    "no_MY_from_live_sales_page": true,
+    "no_exported_pdf": true,
+    "no_production_or_IndexedDB_change": true,
+    "no_revival_of_retired_road_journal": true
+  }
+}
