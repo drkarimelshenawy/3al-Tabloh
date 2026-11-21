@@ -35,6 +35,23 @@ if (!webManifest.test(html)) {
 }
 html = html.replace(webManifest, '');
 
+// Browser-based Google identity cannot be relied on in an Android WebView.
+// The shared UI displays a clear "not yet supported" note in native mode.
+const googleScript = /<script\s+[^>]*src=["']https:\/\/accounts\.google\.com\/gsi\/client["'][^>]*><\/script>/i;
+if (!googleScript.test(html)) throw Error('Missing Google browser script; review native sign-in gate');
+html = html.replace(googleScript, '');
+
+// Native-only marker: a separate self-hosted script respects script-src 'self'.
+fs.writeFileSync(path.join(target, 'assets', 'native-platform.js'),
+  "'use strict';\nwindow.TablohNativeApp=true;\nwindow.TablohPWAInstall={installed:true,available:false,prompt:async()=> 'installed'};\n");
+fs.writeFileSync(path.join(target, 'assets', 'native-platform.css'),
+  '#obInstall,[data-short="install"]{display:none!important}\n');
+const appScript = /<script\s+[^>]*src=["']assets\/app\.js(?:\?[^"']*)?["'][^>]*><\/script>/i;
+if (!appScript.test(html)) throw Error('Missing app.js script; cannot inject native marker');
+html = html.replace(appScript, '<script src="assets/native-platform.js"></script>html = html.replace(webManifest, '');');
+if (!html.includes('</head>')) throw Error('Missing head closing tag');
+html = html.replace('</head>', '<link rel="stylesheet" href="assets/native-platform.css"></head>');
+
 if (!/<head\b/i.test(html) || !/id=["']app["']/.test(html)) {
   throw new Error('Native bundle is missing the required app shell or HTML head');
 }
