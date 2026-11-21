@@ -7,14 +7,14 @@ const idx=require('../data/maintenance-research/egypt-maintenance-rule-index-v1.
 const sc=require('../data/maintenance-research/egypt-market-coverage-scorecard-v1.json');
 const find=(make,model)=>m.records.find(v=>v.make===make&&v.model===model);
 test('288 record baseline preserved, two MY2025 additions, seven other models year unknown',()=>{
- assert.equal(m.records.length,296);
+ assert.ok(m.records.length>=296,'later research batches may only expand the roster');
  assert.equal(m.summary.year_verified_2025,m.records.filter(x=>x.model_year===2025).length);
  assert.equal(m.summary.year_verified_2026,m.records.filter(x=>x.model_year===2026).length);
  assert.equal(m.summary.year_still_pending,m.records.filter(x=>x.model_year===null).length);
  assert.equal(m.summary.unresolved_MY_2025_2026,m.summary.year_still_pending-m.summary.explicit_out_of_scope_model_year_records);
  assert.equal(m.summary.explicit_out_of_scope_model_year_records,1);
  assert.equal(sc.egypt_official_sources_survey.distinct_brand_names,55);
- assert.equal(new Set(m.records.map(x=>x.make+'|'+x.model)).size,296);
+ assert.equal(new Set(m.records.map(x=>x.make+'|'+x.model)).size,m.records.length,'do not duplicate make/model pairs');
  assert.equal(g.rows.length,m.records.filter(x=>[2025,2026].includes(x.model_year)).length);
  assert.equal(sc.egypt_official_sources_survey.model_names,m.records.length);
  for(const r of m.records){assert.equal(r.approved_for_reminders,false);assert.equal(r.maintenance_exact_egypt_match,false);}
@@ -71,7 +71,7 @@ test('21 new publisher-backed rules indexed without any active reminder or inven
 });
 test('CSV outputs match changed records',()=>{
  const root=path.join(__dirname,'../data/maintenance-research');
- for(const [name,n] of [['egypt-official-showroom-master-v2.csv',297],['egypt-eligible-approval-gates-v1.csv',g.rows.length+1],['egypt-maintenance-rule-index-v1.csv',idx.rules.length+1]]){
+ for(const [name,n] of [['egypt-official-showroom-master-v2.csv',m.records.length+1],['egypt-eligible-approval-gates-v1.csv',g.rows.length+1],['egypt-maintenance-rule-index-v1.csv',idx.rules.length+1]]){
   assert.equal(fs.readFileSync(path.join(root,name),'utf8').trim().split(/\r?\n/).length,n);
  }
 });

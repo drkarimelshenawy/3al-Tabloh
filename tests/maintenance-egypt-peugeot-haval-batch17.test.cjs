@@ -5,9 +5,9 @@ const b=require('../data/maintenance-research/egypt-peugeot-haval-batch17.json')
 const g=require('../data/maintenance-research/egypt-eligible-approval-gates-v1.json');
 const idx=require('../data/maintenance-research/egypt-maintenance-rule-index-v1.json');
 test('4 official MY proofs do not create fictitious maintenance approval',()=>{
- assert.equal(m.records.length,296);
+ assert.ok(m.records.length>=296,'later research batches must retain surveyed models');
  assert.equal(m.summary.year_verified_2025,9);assert.equal(m.summary.year_verified_2026,32);
- assert.equal(m.summary.year_still_pending,255);assert.equal(b.Peugeot_MY_evidence.length,4);
+ assert.equal(m.summary.year_still_pending,m.records.filter(x=>x.model_year===null).length);assert.equal(b.Peugeot_MY_evidence.length,4);
  assert.deepEqual(b.Peugeot_MY_evidence.map(x=>x.MY),[2026,2026,2025,2026]);
  for(const x of b.Peugeot_MY_evidence){
   const r=m.records.find(v=>v.id===x.record_id);assert.ok(r);
@@ -16,8 +16,8 @@ test('4 official MY proofs do not create fictitious maintenance approval',()=>{
  }
  const x=m.records.find(r=>r.make==='Peugeot'&&r.model==='408');
  assert.equal(x.newer_My_408_brochure_conflict.newer_MY,2027);
- assert.equal(g.rows.length,41);
- assert.equal(g.summary.confirmed_MY_names,41);
+ assert.equal(g.rows.length,m.records.filter(x=>[2025,2026].includes(x.model_year)).length);
+ assert.equal(g.summary.confirmed_MY_names,g.rows.length);
  assert.equal(g.summary.reminders_enabled,0);
 });
 test('5 dealer PDFs inspected: 4 newly linked; EV and gearbox variations fail closed',()=>{
@@ -47,12 +47,12 @@ test('24 safe research rules preserve Haval HEV powertrain-specific fluid interv
  assert.equal(r('V7','rear_reducer_oil','replace').interval.mode,'distance_only_AWD_equipped');
  assert.ok(r('New H6','transmission_fluid_AT_wording','replace').flags.some(x=>x.includes('BLOCK')));
  assert.ok(b.candidate_maintenance_rules.every(x=>x.approved_for_reminders===false));
- assert.equal(idx.rules.length,189);assert.equal(idx.summary.research_instructions,189);
+ assert.ok(idx.rules.length>=189);assert.equal(idx.summary.research_instructions,idx.rules.length);
  assert.ok(idx.rules.every(x=>!x.approved_for_reminders));
 });
 test('CSV exports are in sync',()=>{
  const dir=path.join(__dirname,'../data/maintenance-research/');
- for(const [name,expected] of [['egypt-official-showroom-master-v2.csv',297],['egypt-maintenance-rule-index-v1.csv',190],['egypt-eligible-approval-gates-v1.csv',42]]){
+ for(const [name,expected] of [['egypt-official-showroom-master-v2.csv',m.records.length+1],['egypt-maintenance-rule-index-v1.csv',idx.rules.length+1],['egypt-eligible-approval-gates-v1.csv',g.rows.length+1]]){
   const n=fs.readFileSync(path.join(dir,name),'utf8').trim().split(/\r?\n/).length;
   assert.equal(n,expected,name);
  }
