@@ -16,7 +16,9 @@ function errorText(error){
   'obd-disconnected':['انقطع الاتصال بالمحول.','Adapter disconnected.'],
   'obd-ecu-unavailable':['تعذر الاتصال بوحدة السيارة، افحص الإشعال وتوافق البروتوكول.','Unable to reach the vehicle ECU. Check ignition and protocol compatibility.'],
   'obd-adapter-rejected':['المحول رفض الأمر؛ قد يكون غير متوافق.','Adapter rejected the command; it may be incompatible.'],
-  'obd-protocol-unverified':['لم نتمكن من التحقق من بروتوكول السيارة، لذلك لن نعرض نتائج أعطال قد تكون خاطئة.','Vehicle protocol could not be verified; ambiguous trouble codes will not be shown.']
+  'obd-protocol-unverified':['لم نتمكن من التحقق من بروتوكول السيارة، لذلك لن نعرض نتائج أعطال قد تكون خاطئة.','Vehicle protocol could not be verified; ambiguous trouble codes will not be shown.'],
+  'obd-wifi-not-connected':['اتصل بشبكة Wi-Fi الخاصة بمحول OBD أولًا حتى لو ظهرت بلا إنترنت.','Join the OBD adapter Wi-Fi network first, even if it has no internet.'],
+  'obd-connect-cancelled':['تم إلغاء محاولة الاتصال.','Connection attempt cancelled.']
  };
  const x=messages[String(error?.message||'')];
  return x?t(...x):t('تعذر إتمام العملية. افحص دعم المتصفح والمحول وحالة الإشعال.','Operation failed. Check browser support, adapter compatibility and ignition.');

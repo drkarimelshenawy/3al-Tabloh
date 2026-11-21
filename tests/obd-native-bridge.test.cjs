@@ -60,3 +60,13 @@ test('USB rate is explicitly selected and checked by Android, Bluetooth pending 
  assert.match(ui,/pendingNative/);
  assert.doesNotMatch(plugin,/Mode04|clearDtc|flashEcu/);
 });
+
+test('Wi-Fi OBD binds its socket to the connected Wi-Fi network rather than mobile data',()=>{
+ const installer=read('scripts/install-native-obd.cjs');
+ assert.match(plugin,/ConnectivityManager manager=/);
+ assert.match(plugin,/NetworkCapabilities\.TRANSPORT_WIFI/);
+ assert.match(plugin,/network\.getSocketFactory\(\)\.createSocket\(\)/);
+ assert.match(plugin,/Socket socket=wifiBoundSocket\(\)/);
+ assert.match(installer,/android\.permission\.ACCESS_NETWORK_STATE/);
+ assert.match(plugin,/targetSdkVersion>=37/);
+});

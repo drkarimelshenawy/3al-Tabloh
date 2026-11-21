@@ -38,3 +38,6 @@ References: Chrome Web Serial https://developer.chrome.com/docs/capabilities/ser
 - Explicit USB serial speeds: 9600, 19200, 38400 (default), 57600, 115200, 230400, validated at the native Java boundary.
 - Android Bluetooth Classic cancels active discovery before RFCOMM connection and aborts an outstanding connect via close() after twelve seconds; user may request cancel from the read-only UI.
 - A dedicated policy-only Java smoke test now runs before Android debug compile. No physical compatibility certification or manufacturer ECU support is inferred.
+
+## Wi-Fi adapter hotspot without Internet
+The Android native TCP channel uses the selected Wi-Fi network socket factory, not the mobile-default route when Android has switched cellular data back on. It refuses the connection if no Wi-Fi network is active. Physical Wi-Fi adapter verification remains required.

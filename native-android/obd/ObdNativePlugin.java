@@ -22,6 +22,9 @@ import android.content.IntentFilter;
 import android.hardware.usb.UsbDevice;
 import android.hardware.usb.UsbDeviceConnection;
 import android.hardware.usb.UsbManager;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
@@ -213,6 +216,17 @@ public class ObdNativePlugin extends Plugin {
   private static UUID uuid16(int n) {
     return UUID.fromString(String.format(java.util.Locale.ROOT,"0000%04x-0000-1000-8000-00805f9b34fb",n));
   }
+  private Socket wifiBoundSocket() throws IOException {
+    // An OBD hotspot normally has no Internet; never route this traffic via cellular.
+    ConnectivityManager manager=(ConnectivityManager)getContext().getSystemService(Context.CONNECTIVITY_SERVICE);
+    if(manager==null)throw new IOException("obd-wifi-not-connected");
+    for(Network network:manager.getAllNetworks()){
+      NetworkCapabilities capabilities=manager.getNetworkCapabilities(network);
+      if(capabilities!=null&&capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI))
+        return network.getSocketFactory().createSocket();
+    }
+    throw new IOException("obd-wifi-not-connected");
+  }
   private BluetoothAdapter bluetooth() {
     BluetoothManager manager=(BluetoothManager)getContext().getSystemService(Context.BLUETOOTH_SERVICE);
     return manager==null?null:manager.getAdapter();
@@ -333,7 +347,7 @@ public class ObdNativePlugin extends Plugin {
     int baud=call.getInt("baud",38400);
     try {
       if("wifi".equals(type)){ObdReadPolicy.localIpv4(host);ObdReadPolicy.validPort(port);
-        if(Build.VERSION.SDK_INT>=37&&getPermissionState("lan")!=PermissionState.GRANTED){call.reject("obd-local-network-permission-required");return;}}
+        if(Build.VERSION.SDK_INT>=37&&getContext().getApplicationInfo().targetSdkVersion>=37&&getPermissionState("lan")!=PermissionState.GRANTED){call.reject("obd-local-network-permission-required");return;}}
       else if("classic".equals(type)||"ble".equals(type)){
         if(!btConnectAllowed())throw new SecurityException("obd-bluetooth-permission-required");
         if(!id.matches("(?:[0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}"))throw new IllegalArgumentException("obd-invalid-address");
@@ -348,7 +362,7 @@ public class ObdNativePlugin extends Plugin {
       Endpoint created=null;
       try{
         if("wifi".equals(type)){
-          Socket socket=new Socket();
+          Socket socket=wifiBoundSocket();
           pendingWifi=socket;
           try{
             socket.connect(new InetSocketAddress(host,port),3500);

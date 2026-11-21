@@ -42,3 +42,8 @@ References:
 
 ## Native build integration helper
 Capacitor 8.6.2 is pinned in package.json. After `npm install`, `npm run build:pages`, and `npx cap add android`, run `npm run prepare:android-obd` to register this plugin and then `npx cap sync android`. The draft debug CI uses these commands in a disposable workspace. Neither CI success nor an APK artifact means hardware compatibility has been proven.
+
+## Wi-Fi adapters without Internet
+Android may select cellular data when an OBD hotspot has no Internet. The connector now creates its TCP socket specifically on an active Wi-Fi Network using Network.getSocketFactory(), rather than process-wide binding or a default cellular socket. ACCESS_NETWORK_STATE is declared. Users join the adapter network themselves and provide its private IPv4 address/port.
+
+Android 17 local-network permission is only required once targetSdk is upgraded to 37; current Android debug build does not claim targetSdk 37 compatibility.

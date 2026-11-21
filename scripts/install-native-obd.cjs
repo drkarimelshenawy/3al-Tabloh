@@ -25,6 +25,7 @@ if(!mainJava.includes('registerPlugin(eg.altabloh.obd.ObdNativePlugin.class)')){
 }
 const grants=[
  ['android.permission.INTERNET',''],
+ ['android.permission.ACCESS_NETWORK_STATE',''],
  ['android.permission.BLUETOOTH',' android:maxSdkVersion="30"'],
  ['android.permission.BLUETOOTH_ADMIN',' android:maxSdkVersion="30"'],
  ['android.permission.BLUETOOTH_CONNECT',''],
