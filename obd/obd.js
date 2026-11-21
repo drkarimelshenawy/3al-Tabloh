@@ -1,7 +1,7 @@
 /* User-driven, local-only OBD reader. No ECU-write or fault-clear commands. */
 (function(){
 'use strict';
-const core=globalThis.AlTablohOBDCore,transport=globalThis.AlTablohOBDTransport;
+const core=globalThis.AlTablohOBDCore,transport=globalThis.AlTablohOBDTransport,native=globalThis.AlTablohOBDNative;
 const $=id=>document.getElementById(id);
 const element=(name,cls,value)=>{const el=document.createElement(name);if(cls)el.className=cls;if(value!==undefined)el.textContent=value;return el};
 let arabic=true,connection=null,busy=false,auto=null,canProtocol=null;
@@ -25,6 +25,11 @@ function updateControls(){
  $('connectSerial').disabled=busy||!!connection||!navigator.serial?.requestPort||!isSecureContext;
  $('connectBle').disabled=busy||!!connection||!navigator.bluetooth?.requestDevice||!isSecureContext;
  $('disconnect').disabled=!connection;
+ if(native?.available()){
+  $('nativePanel').hidden=false;
+  $('nativeConnect').disabled=busy||!!connection;
+  $('nativeRefresh').disabled=busy||!!connection;
+ }
  for(const id of ['readLive','readCodes','auto'])$(id).disabled=!connection||busy;
  $('auto').textContent=auto?t('إيقاف المتابعة الحية','Stop live updates'):t('متابعة القراءات الحية','Live refresh');
  $('capSerial').textContent=t('Serial: ','Serial: ')+(navigator.serial?.requestPort&&isSecureContext?t('متاح في المتصفح','Browser API available'):t('غير متاح','Unavailable'));
@@ -45,13 +50,13 @@ async function disconnect(){
  if(old)await old.close().catch(()=>{});
  message(t('غير متصل. لم تتغير أي بيانات في السيارة.','Disconnected. Vehicle data has not been changed.'));
 }
-async function connect(type){
+async function connect(type,options=null){
  if(busy||connection)return;
  busy=true;updateControls();
  message(t('اختر محول OBD من نافذة النظام، ثم نتحقق من الاتصال.','Choose the OBD adapter in the system prompt, then we will check its response.'));
  let link=null;
  try{
-  link=await transport.connect(type);
+  link=type==='native'?await native.connect(options):await transport.connect(type);
   for(const cmd of ['ATZ','ATE0','ATL0','ATS0','ATH0','ATSP0']){
    const response=await link.query(cmd,cmd==='ATZ'?6500:4500);
    if(response.includes('?'))throw Error('obd-adapter-rejected');
@@ -124,9 +129,56 @@ async function readCodes(){
  }catch(error){message(errorText(error));if(error.message==='obd-timeout'||error.message==='obd-disconnected')await disconnect()}
  finally{busy=false;updateControls()}
 }
+
+function nativeMode(){
+ const wifi=$('nativeType').value==='wifi';
+ $('nativeWifi').hidden=!wifi;
+ $('nativePicker').hidden=wifi;
+ $('nativeDevice').replaceChildren(element('option','',t('ابحث عن جهاز أولًا','Discover an adapter first')));
+ $('nativeDevice').disabled=true;
+ $('nativeStatus').textContent=wifi?t('اتصل بنقطة Wi-Fi الخاصة بالمحول، ثم أدخل عنوانه المحلي.','Join the adapter Wi-Fi hotspot and enter its local address.'):t('اضغط بحث / تحديث الأجهزة.','Tap Discover / refresh adapters.');
+}
+async function nativeDiscover(){
+ if(busy||connection||!native?.available())return;
+ busy=true;updateControls();$('nativeStatus').textContent=t('جاري البحث عن الأجهزة بموافقتك…','Discovering devices with your permission…');
+ try{
+  const type=$('nativeType').value;
+  if(type==='wifi'){nativeMode();return}
+  const devices=await native.list(type),select=$('nativeDevice');
+  select.replaceChildren();
+  const empty=element('option','',t('اختر المحول','Choose adapter'));empty.value='';select.append(empty);
+  for(const device of devices){
+   const option=element('option','',String(device.label||device.id||'OBD'));
+   option.value=String(device.id||'');select.append(option);
+  }
+  select.disabled=devices.length===0;
+  $('nativeStatus').textContent=devices.length?
+    t('اختر جهازك من القائمة.','Select your adapter from the list.'):
+    t('لم يتم العثور على أجهزة متوافقة حاليًا. افحص الاقتران أو OTG أو أذونات Bluetooth.','No compatible adapters found. Check pairing, OTG and Bluetooth permissions.');
+ }catch(error){$('nativeStatus').textContent=errorText(error)}
+ finally{busy=false;updateControls()}
+}
+function nativeConnect(){
+ if(!native?.available()||busy||connection)return;
+ const type=$('nativeType').value,opts={type};
+ if(type==='wifi'){
+  opts.host=$('nativeHost').value.trim();
+  opts.port=Number($('nativePort').value);
+  if(!/^(?:\d{1,3}\.){3}\d{1,3}$/.test(opts.host)||!Number.isInteger(opts.port)||opts.port<1||opts.port>65535){
+   $('nativeStatus').textContent=t('راجع عنوان IP المحلي ورقم المنفذ.','Check the local IP address and port.');return;
+  }
+ }else{
+  opts.id=$('nativeDevice').value;
+  if(!opts.id){$('nativeStatus').textContent=t('اختار المحول من القائمة أولًا.','Select an adapter first.');return}
+ }
+ connect('native',opts);
+}
 $('connectSerial').addEventListener('click',()=>connect('serial'));
 $('connectBle').addEventListener('click',()=>connect('ble'));
 $('disconnect').addEventListener('click',()=>disconnect());
+$('nativeType').addEventListener('change',nativeMode);
+$('nativeRefresh').addEventListener('click',nativeDiscover);
+$('nativeConnect').addEventListener('click',nativeConnect);
 $('readLive').addEventListener('click',()=>readLive());
 $('readCodes').addEventListener('click',()=>readCodes());
 $('auto').addEventListener('click',()=>{
@@ -138,6 +190,6 @@ $('auto').addEventListener('click',()=>{
 $('lang').addEventListener('click',()=>{arabic=!arabic;translate();if(connection)message(t('متصل بالمحول','Adapter connected'))});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopAuto()});
 window.addEventListener('pagehide',()=>{stopAuto();if(connection)connection.close().catch(()=>{})});
-translate();
+translate();nativeMode();
 message(t('ابدأ باختيار نوع الاتصال. يلزم منح الإذن من نافذة المتصفح.','Choose a connection type. Browser permission is required.'));
 })();

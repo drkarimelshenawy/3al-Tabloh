@@ -26,7 +26,7 @@ test('print UI is explicit, localized, safe and uses matching offline asset vers
  assert.match(js,/tr\.append\(el\('td','',value\)\)/);
  assert.doesNotMatch(js,/document\.write\(/);assert.doesNotMatch(js,/innerHTML\s*=/);
  assert.match(css,/@media print/);assert.match(css,/display:table-header-group/);
- assert.match(sw,/3al-tabloh-v0\.9\.10\.1-r4/);
+ assert.match(sw,/3al-tabloh-v0\.9\.10\.1-r5/);
  assert.match(html,/trips\.js\?v=0\.9\.10\.1/);
  assert.match(sw,/trips\/trips\.js\?v=0\.9\.10\.1/);
 });

@@ -1,0 +1,45 @@
+'use strict';
+const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+const root=path.join(__dirname,'..');
+const read=p=>fs.readFileSync(path.join(root,p),'utf8');
+const policy=read('native-android/obd/ObdReadPolicy.java');
+const plugin=read('native-android/obd/ObdNativePlugin.java');
+test('native OBD bridge has independent allowlist and no destructive commands',()=>{
+ assert.match(policy,/Collections\.unmodifiableSet/);
+ for(const cmd of ['"ATZ"','"010C"','"03"','"07"','"0A"'])assert.ok(policy.includes(cmd));
+ for(const forbidden of ['"04"','"14"','"2F"','"ATSH7E0"'])assert.ok(!policy.includes(forbidden));
+ assert.match(plugin,/ObdReadPolicy\.allow\(call\.getString\("command",""\)\)/);
+ assert.doesNotMatch(plugin,/sendRaw|writeFrame|clearDtc|eraseCodes|flashEcu/);
+});
+test('Android transport paths explicitly include Classic, BLE GATT, USB permission, and private Wi-Fi TCP only',()=>{
+ for(const token of ['createRfcommSocketToServiceRecord','connectGatt','UsbSerialProber.getDefaultProber','requestPermission(device,pending)','new InetSocketAddress(host,port)'])assert.ok(plugin.includes(token),token);
+ assert.match(plugin,/ObdReadPolicy\.localIpv4\(host\)/);
+ assert.match(policy,/ip\[0\]==10/);assert.match(policy,/ip\[0\]==192&&ip\[1\]==168/);
+ assert.match(plugin,/obd-bluetooth-permission-required/);
+ assert.match(plugin,/obd-usb-permission-required/);
+ assert.match(plugin,/MAX_RESPONSE=16384/);
+ assert.match(plugin,/getPermissionState\("lan"\)/);
+ assert.match(plugin,/requestPermissionForAliases/);
+});
+test('Capacitor bridge is unavailable on ordinary web and never calls a native plugin there',()=>{
+ const api=require('../obd/obd-native.js');
+ assert.equal(api.available(),false);
+ assert.rejects(api.list('classic'),/obd-native-unavailable/);
+ const context={
+  AlTablohOBDCore:{assertCommand:x=>{if(x==='04')throw Error('not-allowed');return x}},
+  Capacitor:{isNativePlatform:()=>true,getPlatform:()=> 'android',registerPlugin:()=>({connect:async()=>({label:'Mock adapter'}),query:async()=>({response:'410C1AF8'}),disconnect:async()=>({})})}
+ };
+ context.globalThis=context;
+ vm.runInNewContext(read('obd/obd-native.js'),context);
+ assert.equal(context.AlTablohOBDNative.available(),true);
+});
+test('native controls are not displayed to non-native visitors; output is local and offline bundled',()=>{
+ const html=read('obd/index.html'),ui=read('obd/obd.js'),sw=read('sw.js'),pkg=require('../package.json');
+ assert.match(html,/id="nativePanel"[^>]*hidden/);
+ assert.match(html,/src="obd-native\.js\?v=1"/);
+ assert.match(ui,/native\?\.available\(\)/);assert.match(ui,/connect\('native',opts\)/);
+ assert.match(sw,/obd\/obd-native\.js\?v=1/);
+ assert.match(sw,/3al-tabloh-v0\.9\.10\.1-r5/);
+ assert.match(pkg.scripts.check,/node --check obd\/obd-native\.js/);
+ assert.equal(JSON.parse(read('capacitor.config.json')).webDir,'dist');
+});

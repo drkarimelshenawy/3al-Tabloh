@@ -78,3 +78,8 @@
 - أوامر ELM والإطارات مقيدة بقائمة قراءة معروفة: 03/07/0A، و01 00/04/05/0C/0D/0F، مع إعداد المحول فقط. يُمنع Mode 04 وكل أوامر CAN/ECU الكتابية ومسح الأكواد.
 - لا حفظ للمعلومات في التطبيق أو إرسالها للسيرفر، ولا جمع VIN. عدم وجود رد أو رد غير مكتمل لا يُعتبر سيارة سليمة من الأعطال. الاختبارات اصطناعية، ولا يُعلن دعم كل محول أو طراز دون تجارب فعلية.
 - الحالة U09 = IN_PROGRESS (browser-only preview; no hardware acceptance). مرجع توافق مفصل `docs/OBD-COMPATIBILITY-20261121.md`.
+
+## دفعة G — U09 توسيع Android Native Bridge (21 نوفمبر 2026)
+- أضيف مصدر Android Capacitor مبدئي لمسارات Bluetooth Classic SPP وBLE GATT وWi-Fi TCP للعناوين المحلية وUSB OTG عبر مكتبة usb-serial-for-android، مع JS bridge وواجهة اكتشاف واختيار. لا تظهر خيارات native على الموقع العادي، ولم يُنتج APK.
+- ضمان قراءة فقط مرتين: في Java عبر ObdReadPolicy وفي JavaScript عبر AlTablohOBDCore. لا كتابة ECU، لا مسح DTC، لا اتصال بخوادم خارجية، لا GPS أو جمع VIN، ولا تغيير IndexedDB.
+- يحتاج الأمر تجهيز مشروع Android الفعلي وربط مصدر Plugin وتبعياته، ثم البناء والتحقق على هاتف ومحول حقيقي. حالة U09 = IN_PROGRESS وليست ACCEPTED. الدليل `native-android/README.md`.
