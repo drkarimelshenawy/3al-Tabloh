@@ -54,6 +54,8 @@
   function nextJournal(current,action,vehicleId){
     const j=validateJournal(current,vehicleId),rows=[...j.entries];
     if(j.invalidCount>0)throw Error('journal-corrupt');
+    // Never persist a revision that JavaScript cannot represent exactly.
+    if(j.revision>=Number.MAX_SAFE_INTEGER)throw Error('journal-revision-exhausted');
     if(action?.type==='delete'){
       const index=rows.findIndex(x=>x.id===action.id);
       if(index<0)throw Error('trip-not-found');rows.splice(index,1);
