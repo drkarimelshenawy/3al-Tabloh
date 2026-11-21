@@ -23,8 +23,8 @@
        const enabled=toggle.checked;
        const next=original?.baseDay && Number.isSafeInteger(Number(original.baseKm))
          ?{...original,enabled}
-         :{...smart().initial(vehicle),...original,enabled};
-       if(!next.baseDay)Object.assign(next,smart().initial(vehicle),{enabled});
+         :{...smart().initial(vehicle,ctx.today),...original,enabled};
+       if(!next.baseDay)Object.assign(next,smart().initial(vehicle,ctx.today),{enabled});
        await saveConfig(next);await refresh();
      }catch{toggle.disabled=false;toggle.checked=!toggle.checked;toast(tr(ar,'تعذر حفظ تفضيلات الصيانة الذكية','Could not save smart maintenance settings'));}
    };
@@ -43,14 +43,14 @@
  async function showEditor(ctx,key){
    const {vehicle,config,saveConfig,refresh,showSheet,closeSheet,toast,listRecords,lang}=ctx,ar=lang==='ar',r=smart().ruleFor(key);
    if(!r)return;
-   const cfg=await config(),over=cfg.overrides?.[key]||{},existing=await listRecords(),sample=smart().buildPlans(vehicle,{...smart().initial(vehicle),...cfg,enabled:true},existing).find(p=>p.smartKey===key);
+   const cfg=await config(),over=cfg.overrides?.[key]||{},existing=await listRecords(),sample=smart().buildPlans(vehicle,{...smart().initial(vehicle,ctx.today),...cfg,enabled:true},existing).find(p=>p.smartKey===key);
    const nextSuggested=sample?.nextDueOdometer??'',dateSuggested=sample?.nextDueDate??'';
    const input=(name,label,value,kind,min,max,placeholder='')=>`<label>${label}<input name="${name}" type="${kind}" ${kind==='number'?`min="${min}" max="${max}" step="1"`:''} value="${esc(value)}" placeholder="${esc(placeholder)}"></label>`;
    showSheet(tr(ar,'تعديل بند الصيانة','Edit maintenance item'),`<form id="smartRuleForm" class="form sheet-form smart-rule-form"><h3 class="smart-rule-name">${esc(names(r,ar))}</h3><p class="smart-editor-note">${tr(ar,'يمكنك تعديل الفترات أو تحديد موعد قادم يدويًا. اترك الموعد فارغًا لحسابه من آخر صيانة أو تاريخ التفعيل.','Edit intervals or enter an exact next due point. Leave exact values blank to calculate from history or activation date.')}</p><div class="smart-editor-grid">${input('intervalKm',tr(ar,'كل (كم)','Every (km)'),over.intervalKm??r.km,'number',1,500000)}${input('intervalMonths',tr(ar,'كل (شهر)','Every (months)'),over.intervalMonths??r.months,'number',1,120)}${input('nextKm',tr(ar,'العداد القادم (اختياري)','Next due odometer (optional)'),over.nextKm??'','number',0,9999999,nextSuggested)}${input('nextDay',tr(ar,'التاريخ القادم (اختياري)','Next due date (optional)'),over.nextDay??'','date')}</div><p class="smart-editor-note">${tr(ar,'الموعد المقترح حاليًا:','Current estimate:')} ${nextSuggested!==''?Number(nextSuggested).toLocaleString('en-US')+' km':''} ${dateSuggested? ' · '+esc(dateSuggested):''}</p><label class="smart-switch"><input type="checkbox" name="enabled" ${over.disabled?'':'checked'}><span>${tr(ar,'تفعيل هذا البند','Enable this item')}</span></label><div class="smart-editor-actions"><button type="submit" class="primary">${tr(ar,'حفظ التعديلات','Save changes')}</button><button type="button" class="secondary" id="smartRuleReset">${tr(ar,'استعادة الافتراضي','Reset defaults')}</button></div></form>`);
    const form=document.getElementById('smartRuleForm');if(!form)return;
    const persist=async entry=>{
      const current=await config();
-     const next={...smart().initial(vehicle),...current,overrides:{...(current.overrides||{})}};
+     const next={...smart().initial(vehicle,ctx.today),...current,overrides:{...(current.overrides||{})}};
      if(entry===null)delete next.overrides[key];else next.overrides[key]=entry;
      await saveConfig(next);closeSheet();await refresh();
    };

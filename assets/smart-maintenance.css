@@ -29,3 +29,11 @@
 .smart-maint-panel button:focus-visible,.smart-edit:focus-visible,.smart-rule-list button:focus-visible,.smart-switch input:focus-visible{outline:3px solid #58b8ee;outline-offset:3px}
 @media(max-width:400px){.smart-maint-panel{margin-inline:10px;padding:12px}.smart-editor-grid{grid-template-columns:1fr}.smart-maint-panel>header{align-items:center}.smart-switch{font-size:.72rem}}
 @media(prefers-reduced-motion:reduce){.smart-switch input,.smart-switch input::after{transition:none}}
+/* Keep edit controls inside the existing three-column maintenance cards. */
+.maint-row-new.is-smart{grid-template-columns:38px minmax(0,1fr) auto;grid-template-rows:auto auto;gap:5px 9px;min-width:0}
+.maint-row-new.is-smart>.maint-item-icon{grid-column:1;grid-row:1/span 2}
+.maint-row-new.is-smart>.maint-row-copy{grid-column:2;grid-row:1;min-width:0}
+.maint-row-new.is-smart>.smart-edit{grid-column:2;grid-row:2;justify-self:start;font-size:11px;padding:5px 9px}
+.maint-row-new.is-smart>.maint-inline-action{grid-column:3;grid-row:1/span 2}
+.maint-row-new.is-smart .maint-row-copy h3{overflow-wrap:anywhere}
+@media(max-width:360px){.maint-row-new.is-smart{grid-template-columns:30px minmax(0,1fr) auto;padding:9px;gap:5px}.maint-row-new.is-smart>.maint-inline-action{padding:7px 6px;font-size:10px}}

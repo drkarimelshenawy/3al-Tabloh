@@ -47,7 +47,7 @@
       const intervalKm=intervalKmValid(Number(o.intervalKm))?Number(o.intervalKm):rule.km;
       const intervalMonths=period(Number(o.intervalMonths))?Number(o.intervalMonths):rule.months;
       // An existing manual schedule is authoritative; never duplicate it.
-      const matches=history.filter(row=>row && norm(row.type)===norm(rule.ar));
+      const matches=history.filter(row=>row && norm(row.type).includes(norm(rule.ar)));
       if(matches.some(row=>row.status==='planned'||(row.status==='completed' && (row.nextDueOdometer||row.nextDueDate))))return [];
       const last=matches.filter(row=>row.status==='completed' && isKm(Number(row.odometer)) && validDay(String(row.recordedAt||'').slice(0,10)))
         .sort((a,b)=>String(b.recordedAt).localeCompare(String(a.recordedAt)))[0];

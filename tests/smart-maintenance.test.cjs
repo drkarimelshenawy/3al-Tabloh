@@ -67,3 +67,17 @@ test('unsupported or corrupted config fails to safe defaults',()=>{
  assert.equal(row.nextDueDate,'2027-05-21');
  assert.equal(smart.buildPlans(car,{enabled:'true'},[],date).length,0);
 });
+test('combined manual plan suppresses duplicate oil + filter suggestions',()=>{
+ const cfg=smart.initial(car,date);
+ const rows=smart.buildPlans(car,cfg,[{type:'زيت المحرك وفلتر الزيت',status:'planned',nextDueOdometer:61000}],date);
+ assert.equal(rows.some(x=>x.smartKey==='engineOil'),false);
+ assert.equal(rows.some(x=>x.smartKey==='oilFilter'),false);
+});
+test('smart UI toggles show state and accessible item editor',()=>{
+ const ui=require('../assets/smart-maintenance-ui.js');
+ const off=ui.panel({enabled:false},0,true),on=ui.panel({enabled:true},10,false);
+ assert.match(off,/id="smartToggle"/);assert.doesNotMatch(off,/checked/);
+ assert.match(on,/checked/);assert.match(on,/Edit schedules/);
+ assert.match(ui.cardEditButton({smartKey:'engineOil',type:'زيت المحرك'},true),/data-smart-edit="engineOil"/);
+ assert.equal(ui.cardEditButton({type:'زيت المحرك'},true),'');
+});
