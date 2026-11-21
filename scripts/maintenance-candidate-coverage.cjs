@@ -4,14 +4,23 @@ const path=require('node:path');
 function auditCandidates(doc){
  if(!doc||doc.schema!=='maintenance-link-candidates/1'||!Array.isArray(doc.records))throw Error('Invalid candidate catalog');
  const reasons={};let approved=0;
+ const seenModels=new Set(),seenUrls=new Set();
  const records=doc.records.map((r,i)=>{
   const blocked=[];
   if(!r||typeof r!=='object'||Array.isArray(r))throw Error('Invalid record '+i);
-  if(!r.make||!r.model||r.market!=='EG')blocked.push('missing-vehicle-identity');
-  try{const u=new URL(r.sourceUrl);if(u.protocol!=='https:'||u.hostname!=='www.chery-eg.com'||u.username||u.password||u.hash)blocked.push('unverified-source-domain');}catch{blocked.push('invalid-url');}
+  if(typeof r.make!=='string'||!r.make.trim()||typeof r.model!=='string'||!r.model.trim()||r.market!=='EG')blocked.push('missing-vehicle-identity');
+  const modelKey=[r.market,r.make,r.model].map(v=>typeof v==='string'?v.trim().toLocaleLowerCase('en'):String(v)).join('|');
+  if(seenModels.has(modelKey))blocked.push('duplicate-vehicle-candidate');
+  seenModels.add(modelKey);
+  try{
+   const u=new URL(r.sourceUrl);
+   if(u.protocol!=='https:'||u.hostname!=='www.chery-eg.com'||u.username||u.password||u.hash||u.search||u.port||!u.pathname.startsWith('/media/maintenance_schedules/')||!u.pathname.toLowerCase().endsWith('.pdf'))blocked.push('unverified-source-domain');
+   const urlKey=u.href;
+   if(seenUrls.has(urlKey))blocked.push('duplicate-source-url');
+   seenUrls.add(urlKey);
+  }catch{blocked.push('invalid-url');}
   if(r.modelYear2025or2026Proven!==true)blocked.push('model-year-unproven');
   if(r.exactFitmentProven!==true)blocked.push('exact-fitment-unproven');
-  // Research links alone never prove PDF schedule content, page, rights or service intervals.
   blocked.push('source-pages-and-intervals-not-reviewed');
   blocked.push('rights-not-reviewed');
   if(r.approvedForReminders===true)throw Error('Unverified research record claims approval: '+i);

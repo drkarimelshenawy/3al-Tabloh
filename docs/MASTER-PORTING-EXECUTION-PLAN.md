@@ -109,3 +109,9 @@
 - `scripts/maintenance-candidate-coverage.cjs` and `tests/maintenance-candidate-coverage.test.cjs` generate a machine-readable rejection report. Expected: **9 candidates, 0 approved** because model year, exact engine/generation/transmission fitment, schedule page/interval, and rights have not been independently established. The tool intentionally never calculates due dates or changes user data.
 - U00/U01/U04/U05/U06/U09/U12/U13/U14 = `IN_PROGRESS`; U02/U03/U08/U11 = `CODE_COMPLETE_NEEDS_DEVICE_QA`; U07 = `BLOCKED_BY_EVIDENCE`; U10/U15 = `NOT_STARTED`. U03 still needs two real phones and rollback verification. No retired road/pothole journal, no changes to IndexedDB v6, main, production, or reminder activation.
 - CI/Node tests must be verified on this exact HEAD; link indexing is not proof of live URL availability, document rights, or vehicle applicability.
+
+## U05 — فحص تكرار مرشحي الصيانة ونطاق روابطهم (21 نوفمبر 2026)
+
+- تحديث أداة `scripts/maintenance-candidate-coverage.cjs` لتمييز تكرار هوية (السوق/الماركة/الموديل) وتكرار رابط المصدر، والتحقق من HTTPS والنطاق والمسار الرسمي `/media/maintenance_schedules/*.pdf` ورفض query/fragment وبيانات اعتماد URL؛ إضافة اختبارات Node اصطناعية. هذه شروط سلامة للفهرس وليست إثباتًا لملكية الرابط أو صلاحية الملف أو صحة جدول الصيانة.
+- U05 = `IN_PROGRESS`؛ 9 روابط بحثية، صفر جداول معتمدة، ولا تذكيرات. U00/U01/U04/U06/U09/U12/U13/U14 = `IN_PROGRESS`؛ U02/U03/U08/U11 = `CODE_COMPLETE_NEEDS_DEVICE_QA`؛ U07 = `BLOCKED_BY_EVIDENCE`؛ U10/U15 = `NOT_STARTED`. اختبار U03 على هاتفين ما زال مطلوبًا.
+- لا تغيير لـ IndexedDB v6 أو الإنتاج أو `main`؛ لا دمج لفرع أبحاث الصيانة، ولا إعادة لوحدة الحفر والمطبات الملغاة. قبول الحزمة مشروط بنجاح CI على SHA الأخير؛ الاختبارات لا تثبت صحة المصادر أو تجربة Android.
