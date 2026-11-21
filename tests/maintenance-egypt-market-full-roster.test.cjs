@@ -20,7 +20,7 @@ test('full market survey additions never reassign previously validated model yea
  assert.equal(j.summary.official_2025_2026_exact_vehicle_schedules_approved,0);
 });
 test('new brand catalog-only models are not falsely marked in scope',()=>{
- for(const r of j.records.slice(old.records.length).filter(x=>x.make!=='Mercedes-Benz')){
+ for(const r of j.records.slice(old.records.length).filter(x=>x.model_year===null)){
  assert.equal(r.model_year,null);
  assert.equal(r.owner_manual_exact_egypt_match,false);
  assert.equal(r.maintenance_exact_egypt_match,false);

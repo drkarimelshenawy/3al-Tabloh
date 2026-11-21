@@ -8,7 +8,7 @@ test('6 Chery Egypt documents linked to existing model records without model-yea
  assert.equal(batch.summary.official_dealer_PDFs_visually_checked,6);
  assert.equal(batch.summary.verified_new_MY2025_2026,0);
  assert.equal(batch.summary.approved_2025_2026_schedules,0);
- assert.equal(roster.records.length,109);
+ assert.ok(roster.records.length>=109,'future batches must not delete existing model names');
  const ids=new Set();
  for(const doc of batch.model_documents){
   assert.ok(!ids.has(doc.record_id));ids.add(doc.record_id);
