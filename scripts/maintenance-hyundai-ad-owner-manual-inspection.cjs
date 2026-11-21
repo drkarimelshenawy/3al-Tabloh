@@ -58,6 +58,9 @@ const expressions=[
   {id:'EGYPT',re:/Egypt/i},{id:'MODEL_YEAR_2025',re:/2025\s*(?:model|model year)/i},
   {id:'2017_2018',re:/201[678]/i},{id:'OWNER_MANUAL',re:/owner'?s?\s+manual/i}
 ];
+report.selected_technical_pages = [1, 459, 460, 465, 466, 467, 468, 469, 470, 546, 549, 550, 551, 552]
+  .map(n => ({pdf_page_1based:n, extracted_page_characters:(pages[n-1]||'').length,
+    review_text:(pages[n-1]||'').trim().slice(0,4800)}));
 report.keyword_totals={};
 report.keyword_hits=[];
 for(const term of expressions){
