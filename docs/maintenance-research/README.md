@@ -108,3 +108,6 @@
 - [تقرير المصادر والموديلات](EGYPT-BRAND-EXPANSION-BATCH12-20261121.md)، [JSON للأدلة](../../data/maintenance-research/egypt-additional-official-brands-batch12.json).
 - أُضيف **114 اسم موديل جديدًا عبر 23 مصدر شركة مصري**، فصار [فهرس السوق](../../data/maintenance-research/egypt-official-showroom-master-v2.csv) يحتوي 256 اسمًا و45 ماركة. سنة MY2025 مثبتة لـ4 وMY2026 لـ28، و224 اسمًا ما زالت السنة معلقة.
 - بوابات أدلة Skoda وVolvo لا تعتبر ملفات مالك مطابقة حتى اختيار السنة والمحرك؛ 0 جداول معتمدة، 0 تذكيرات مفعلة.
+
+## دفعة 13 — مراجعة 5 سيارات مؤهلة ومصدر Volvo XC60 2026
+- [التقرير](EGYPT-EXACT-FITMENT-CANDIDATE-BATCH13-20261121.md) و[سجل JSON](../../data/maintenance-research/egypt-exact-fitment-candidate-review-batch13.json). دليل XC60 2026 الرسمي البريطاني مرشح فقط، لا يثبت صلاحية مصر؛ صفحة الدعم المصرية لا تحتوي جدولًا تفصيليًا. صفر اعتماد جديد.
