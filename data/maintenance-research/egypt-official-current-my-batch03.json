@@ -1,0 +1,515 @@
+{
+  "schema_version": "egypt-current-years-market-sources/3",
+  "batch_id": "egypt-current-my-batch03-20261121",
+  "project": "3al-Tabloh Web/PWA",
+  "reviewed_on": "2026-11-21",
+  "policy": {
+    "research_only": true,
+    "only_official_market_listings": true,
+    "model_year_2025_or_2026_requires_explicit_egypt_proof": true,
+    "never_merge_main": true,
+    "never_enable_reminders_without_exact_fitment": true,
+    "never_redistribute_manual_pdfs_without_rights": true
+  },
+  "counts": {
+    "new_egypt_showroom_model_names": 8,
+    "new_explicit_2025_2026_egypt_model_years": 0,
+    "model_year_proof_pending": 8,
+    "manufacturer_manual_reference_links": 7,
+    "regional_Kia_2026_schedule_models": 1,
+    "new_research_only_candidate_rules": 6,
+    "new_approved_rules": 0
+  },
+  "vehicles": [
+    {
+      "id": "eg-current-my-pending-b03-kia-k4",
+      "make": "Kia",
+      "model": "K4",
+      "market": "EG",
+      "model_year": null,
+      "scope_years": [
+        2025,
+        2026
+      ],
+      "market_listing": {
+        "status": "official_egypt_current_showroom",
+        "url": "https://www.kia.com.eg/models/The_K4",
+        "verified_on": "2026-11-21"
+      },
+      "year_proof": {
+        "status": "pending_official_MY2025_MY2026_confirmation",
+        "model_year": null
+      },
+      "engine_variants_from_egypt_listing": [
+        "1.6 MPI (Egypt 6AT)",
+        "1.6 Turbo-GDI (Egypt 8AT)"
+      ],
+      "transmissions_from_egypt_listing": [
+        "6AT",
+        "8AT"
+      ],
+      "official_owner_manual": {
+        "status": "manufacturer_2026_digital_manual_US_only_egypt_fitment_pending",
+        "url": "https://ownersmanual.kia.com/full_webhelp/CL4/2026/en_US/index.html",
+        "exact_egypt_MY_fitment_confirmed": false,
+        "pdf_redistributed": false
+      },
+      "official_maintenance_schedule": {
+        "status": "manufacturer_2026_US_schedule_not_applicable_to_Egypt_without_fitment",
+        "url": "https://ownersmanual.kia.com/full_webhelp/CL4/2026/en_US/topics/t00729.html",
+        "exact_variant_matched": false,
+        "normal_use_approved": false,
+        "severe_use_approved": false
+      },
+      "approved_for_reminders": false,
+      "notes": [
+        "Official Egyptian model page splits 1.6 MPI 6AT and 1.6 T-GDI 8AT; never apply US-market 2.0/1.6 specifications to Egypt"
+      ]
+    },
+    {
+      "id": "eg-current-my-pending-b03-kia-seltos",
+      "make": "Kia",
+      "model": "Seltos",
+      "market": "EG",
+      "model_year": null,
+      "scope_years": [
+        2025,
+        2026
+      ],
+      "market_listing": {
+        "status": "official_egypt_current_showroom",
+        "url": "https://www.kia.com.eg/models/The_Seltos",
+        "verified_on": "2026-11-21"
+      },
+      "year_proof": {
+        "status": "pending_official_MY2025_MY2026_confirmation",
+        "model_year": null
+      },
+      "engine_variants_from_egypt_listing": [
+        "Egypt 1.5L Gamma",
+        "Egypt 1.4 Turbo Kappa"
+      ],
+      "transmissions_from_egypt_listing": [
+        "IVT",
+        "7DCT"
+      ],
+      "official_owner_manual": {
+        "status": "manufacturer_digital_portal_only_no_matching_egypt_manual",
+        "url": "https://ownersmanual.kia.com/",
+        "exact_egypt_MY_fitment_confirmed": false,
+        "pdf_redistributed": false
+      },
+      "official_maintenance_schedule": {
+        "status": "pending_exact_Egypt_2025_2026_detailed_schedule",
+        "url": null,
+        "exact_variant_matched": false,
+        "normal_use_approved": false,
+        "severe_use_approved": false
+      },
+      "approved_for_reminders": false,
+      "notes": [
+        "US Seltos SP2 2026 tables are not verified as Egyptian 1.5 IVT / 1.4 Turbo DCT"
+      ]
+    },
+    {
+      "id": "eg-current-my-pending-b03-kia-sportage",
+      "make": "Kia",
+      "model": "Sportage",
+      "market": "EG",
+      "model_year": null,
+      "scope_years": [
+        2025,
+        2026
+      ],
+      "market_listing": {
+        "status": "official_egypt_current_showroom",
+        "url": "https://www.kia.com.eg/models/The_Sportage",
+        "verified_on": "2026-11-21"
+      },
+      "year_proof": {
+        "status": "pending_official_MY2025_MY2026_confirmation",
+        "model_year": null
+      },
+      "engine_variants_from_egypt_listing": [
+        "Egypt 1.6 Turbo-GDI"
+      ],
+      "transmissions_from_egypt_listing": [
+        "7DCT"
+      ],
+      "official_owner_manual": {
+        "status": "manufacturer_2026_regional_digital_manual_requires_exact_variant_match",
+        "url": "https://ownersmanual.kia.com/full_webhelp/NQ5/2026/en_GB/topics/chapter8_4.html",
+        "exact_egypt_MY_fitment_confirmed": false,
+        "pdf_redistributed": false
+      },
+      "official_maintenance_schedule": {
+        "status": "regional_2026_detailed_service_source_found_egypt_fitment_pending",
+        "url": "https://ownersmanual.kia.com/full_webhelp/NQ5/2026/en_GB/topics/chapter8_4.html",
+        "exact_variant_matched": false,
+        "normal_use_approved": false,
+        "severe_use_approved": false
+      },
+      "approved_for_reminders": false,
+      "notes": [
+        "Official Egypt sells 1.6 T-GDI 7DCT; manufacturer regional NQ5 2026 schedule lists Smartstream G1.6 T-GDi but model-year and engine code matching still unverified"
+      ]
+    },
+    {
+      "id": "eg-current-my-pending-b03-kia-sorento",
+      "make": "Kia",
+      "model": "Sorento",
+      "market": "EG",
+      "model_year": null,
+      "scope_years": [
+        2025,
+        2026
+      ],
+      "market_listing": {
+        "status": "official_egypt_current_showroom",
+        "url": "https://www.kia.com.eg/models/The_Sorento",
+        "verified_on": "2026-11-21"
+      },
+      "year_proof": {
+        "status": "pending_official_MY2025_MY2026_confirmation",
+        "model_year": null
+      },
+      "engine_variants_from_egypt_listing": [],
+      "transmissions_from_egypt_listing": [],
+      "official_owner_manual": {
+        "status": "manufacturer_digital_manual_portal_requires_2025_2026_Egypt_variant",
+        "url": "https://ownersmanual.kia.com/",
+        "exact_egypt_MY_fitment_confirmed": false,
+        "pdf_redistributed": false
+      },
+      "official_maintenance_schedule": {
+        "status": "pending_exact_Egypt_2025_2026_detailed_schedule",
+        "url": null,
+        "exact_variant_matched": false,
+        "normal_use_approved": false,
+        "severe_use_approved": false
+      },
+      "approved_for_reminders": false,
+      "notes": [
+        "Official Kia Egypt showroom confirms model, but model year and engine not verified from the inspected page"
+      ]
+    },
+    {
+      "id": "eg-current-my-pending-b03-kia-carnival",
+      "make": "Kia",
+      "model": "Carnival",
+      "market": "EG",
+      "model_year": null,
+      "scope_years": [
+        2025,
+        2026
+      ],
+      "market_listing": {
+        "status": "official_egypt_current_showroom",
+        "url": "https://www.kia.com.eg/models/The_Carnival",
+        "verified_on": "2026-11-21"
+      },
+      "year_proof": {
+        "status": "pending_official_MY2025_MY2026_confirmation",
+        "model_year": null
+      },
+      "engine_variants_from_egypt_listing": [],
+      "transmissions_from_egypt_listing": [],
+      "official_owner_manual": {
+        "status": "manufacturer_digital_manual_portal_requires_2025_2026_Egypt_variant",
+        "url": "https://ownersmanual.kia.com/",
+        "exact_egypt_MY_fitment_confirmed": false,
+        "pdf_redistributed": false
+      },
+      "official_maintenance_schedule": {
+        "status": "pending_exact_Egypt_2025_2026_detailed_schedule",
+        "url": null,
+        "exact_variant_matched": false,
+        "normal_use_approved": false,
+        "severe_use_approved": false
+      },
+      "approved_for_reminders": false,
+      "notes": [
+        "Official Kia Egypt showroom confirms model; owner handbook and schedule require local trim and model year"
+      ]
+    },
+    {
+      "id": "eg-current-my-pending-b03-peugeot-3008",
+      "make": "Peugeot",
+      "model": "3008",
+      "market": "EG",
+      "model_year": null,
+      "scope_years": [
+        2025,
+        2026
+      ],
+      "market_listing": {
+        "status": "official_egypt_current_showroom",
+        "url": "https://www.peugeot-eg.com/ar/our-models/new-peugeot-3008/hybrid.html",
+        "verified_on": "2026-11-21"
+      },
+      "year_proof": {
+        "status": "pending_official_MY2025_MY2026_confirmation",
+        "model_year": null
+      },
+      "engine_variants_from_egypt_listing": [
+        "Egypt new 3008 1.6 THP 180 hp"
+      ],
+      "transmissions_from_egypt_listing": [],
+      "official_owner_manual": {
+        "status": "manufacturer_handbook_selector_found_manual_Egypt_version_pending",
+        "url": "https://public.servicebox.peugeot.com/APddb/index.html?lang=en",
+        "exact_egypt_MY_fitment_confirmed": false,
+        "pdf_redistributed": false
+      },
+      "official_maintenance_schedule": {
+        "status": "pending_manufacturer_egypt_service_plan_for_engine_VIN",
+        "url": null,
+        "exact_variant_matched": false,
+        "normal_use_approved": false,
+        "severe_use_approved": false
+      },
+      "approved_for_reminders": false,
+      "notes": [
+        "Peugeot Egypt marketing brochure is not an owner handbook",
+        "Peugeot official handbook selector lists editions spanning 2025/2026 but edition date is not model year"
+      ]
+    },
+    {
+      "id": "eg-current-my-pending-b03-peugeot-5008",
+      "make": "Peugeot",
+      "model": "5008",
+      "market": "EG",
+      "model_year": null,
+      "scope_years": [
+        2025,
+        2026
+      ],
+      "market_listing": {
+        "status": "official_egypt_current_showroom",
+        "url": "https://www.peugeot-eg.com/ar/our-models/new-peugeot-5008/hybrid.html",
+        "verified_on": "2026-11-21"
+      },
+      "year_proof": {
+        "status": "pending_official_MY2025_MY2026_confirmation",
+        "model_year": null
+      },
+      "engine_variants_from_egypt_listing": [
+        "Egypt 1.6 THP 180 hp"
+      ],
+      "transmissions_from_egypt_listing": [
+        "6AT"
+      ],
+      "official_owner_manual": {
+        "status": "manufacturer_handbook_selector_found_manual_Egypt_version_pending",
+        "url": "https://public.servicebox.peugeot.com/APddb/index.html?lang=en",
+        "exact_egypt_MY_fitment_confirmed": false,
+        "pdf_redistributed": false
+      },
+      "official_maintenance_schedule": {
+        "status": "pending_manufacturer_egypt_service_plan_for_engine_VIN",
+        "url": null,
+        "exact_variant_matched": false,
+        "normal_use_approved": false,
+        "severe_use_approved": false
+      },
+      "approved_for_reminders": false,
+      "notes": [
+        "Official Peugeot Egypt lists 1.6 THP and 6AT; European/EV owner manuals cannot be presumed identical",
+        "Peugeot brochure catalog is a sales brochure, not a service schedule"
+      ]
+    },
+    {
+      "id": "eg-current-my-pending-b03-jetour-t2",
+      "make": "Jetour",
+      "model": "T2",
+      "market": "EG",
+      "model_year": null,
+      "scope_years": [
+        2025,
+        2026
+      ],
+      "market_listing": {
+        "status": "official_egypt_current_showroom",
+        "url": "https://jetouregypt.com/models/T2/",
+        "verified_on": "2026-11-21"
+      },
+      "year_proof": {
+        "status": "pending_official_MY2025_MY2026_confirmation",
+        "model_year": null
+      },
+      "engine_variants_from_egypt_listing": [
+        "Egypt 2.0L Turbo",
+        "Egypt 1.5L Turbo"
+      ],
+      "transmissions_from_egypt_listing": [],
+      "official_owner_manual": {
+        "status": "pending_egypt_or_manufacturer_owner_manual",
+        "url": null,
+        "exact_egypt_MY_fitment_confirmed": false,
+        "pdf_redistributed": false
+      },
+      "official_maintenance_schedule": {
+        "status": "pending_egypt_official_detailed_service_schedule",
+        "url": null,
+        "exact_variant_matched": false,
+        "normal_use_approved": false,
+        "severe_use_approved": false
+      },
+      "approved_for_reminders": false,
+      "notes": [
+        "Egypt official distributor markets 2.0L and 1.5L engine choices; no exact 2025/2026 MY proof on page",
+        "Brochure request exists but is not an owner manual"
+      ]
+    }
+  ],
+  "candidate_maintenance_rules": [
+    {
+      "id": "b03-kia-sportage-16tgdi-oil-normal",
+      "vehicle_record_id": "eg-current-my-pending-b03-kia-sportage",
+      "make": "Kia",
+      "model": "Sportage",
+      "manufacturer_manual_model_code": "NQ5",
+      "manual_model_year": 2026,
+      "market_scope": "manufacturer_regional_including_Egypt_in_parts_of_schedule",
+      "engine": "Smartstream G1.6 T-GDi",
+      "operation": "replace",
+      "item": "engine_oil_and_filter",
+      "usage": "normal",
+      "interval": {
+        "km": 10000,
+        "months": 12,
+        "whichever_first": true
+      },
+      "source_url": "https://ownersmanual.kia.com/full_webhelp/NQ5/2026/en_GB/topics/chapter8_4.html",
+      "source_section": "Scheduled maintenance service / except Europe",
+      "extraction": "manufacturer_html_table",
+      "exact_egypt_variant_matched": false,
+      "approved_for_reminders": false,
+      "notes": "Regional manual; matches manufacturer engine designation, but exact Egypt model year and engine version not proven"
+    },
+    {
+      "id": "b03-kia-sportage-16tgdi-oil-severe",
+      "vehicle_record_id": "eg-current-my-pending-b03-kia-sportage",
+      "make": "Kia",
+      "model": "Sportage",
+      "manufacturer_manual_model_code": "NQ5",
+      "manual_model_year": 2026,
+      "market_scope": "manufacturer_regional_including_Egypt_in_parts_of_schedule",
+      "engine": "Smartstream G1.6 T-GDi",
+      "operation": "replace",
+      "item": "engine_oil_and_filter",
+      "usage": "severe",
+      "interval": {
+        "km": 5000,
+        "months": 6,
+        "whichever_first": true
+      },
+      "source_url": "https://ownersmanual.kia.com/full_webhelp/NQ5/2026/en_GB/topics/chapter8_4.html",
+      "source_section": "Scheduled maintenance service / except Europe",
+      "extraction": "manufacturer_html_table",
+      "exact_egypt_variant_matched": false,
+      "approved_for_reminders": false,
+      "notes": "Do not confuse severe with normal; true severe usage conditions in manual"
+    },
+    {
+      "id": "b03-kia-sportage-16tgdi-spark",
+      "vehicle_record_id": "eg-current-my-pending-b03-kia-sportage",
+      "make": "Kia",
+      "model": "Sportage",
+      "manufacturer_manual_model_code": "NQ5",
+      "manual_model_year": 2026,
+      "market_scope": "manufacturer_regional_including_Egypt_in_parts_of_schedule",
+      "engine": "Smartstream G1.6 T-GDi",
+      "operation": "replace",
+      "item": "spark_plugs",
+      "usage": "normal",
+      "interval": {
+        "km": 70000,
+        "months": null,
+        "whichever_first": false
+      },
+      "source_url": "https://ownersmanual.kia.com/full_webhelp/NQ5/2026/en_GB/topics/chapter8_4.html",
+      "source_section": "Scheduled maintenance service / except Europe",
+      "extraction": "manufacturer_html_table",
+      "exact_egypt_variant_matched": false,
+      "approved_for_reminders": false,
+      "notes": "Manufacturer states distance 70,000 km; no months extrapolated"
+    },
+    {
+      "id": "b03-kia-sportage-coolant-first-after",
+      "vehicle_record_id": "eg-current-my-pending-b03-kia-sportage",
+      "make": "Kia",
+      "model": "Sportage",
+      "manufacturer_manual_model_code": "NQ5",
+      "manual_model_year": 2026,
+      "market_scope": "manufacturer_regional_including_Egypt_in_parts_of_schedule",
+      "engine": "Smartstream G1.6 T-GDi",
+      "operation": "replace",
+      "item": "engine_coolant",
+      "usage": "normal",
+      "interval": {
+        "first_km": 180000,
+        "first_months": 120,
+        "then_every_km": 30000,
+        "then_every_months": 24,
+        "whichever_first": true
+      },
+      "source_url": "https://ownersmanual.kia.com/full_webhelp/NQ5/2026/en_GB/topics/chapter8_4.html",
+      "source_section": "Scheduled maintenance service / except Europe",
+      "extraction": "manufacturer_html_table",
+      "exact_egypt_variant_matched": false,
+      "approved_for_reminders": false,
+      "notes": "Explicit first and subsequent periods; do not flatten into fixed 30,000 km from new"
+    },
+    {
+      "id": "b03-kia-sportage-engine-air-filter-mid-east",
+      "vehicle_record_id": "eg-current-my-pending-b03-kia-sportage",
+      "make": "Kia",
+      "model": "Sportage",
+      "manufacturer_manual_model_code": "NQ5",
+      "manual_model_year": 2026,
+      "market_scope": "manufacturer_regional_including_Egypt_in_parts_of_schedule",
+      "engine": "Smartstream G1.6 T-GDi",
+      "operation": "replace",
+      "item": "engine_air_filter",
+      "usage": "normal",
+      "interval": {
+        "km": 15000,
+        "months": 12,
+        "whichever_first": true
+      },
+      "source_url": "https://ownersmanual.kia.com/full_webhelp/NQ5/2026/en_GB/topics/chapter8_4.html",
+      "source_section": "Scheduled maintenance service / except Europe",
+      "extraction": "manufacturer_html_table",
+      "exact_egypt_variant_matched": false,
+      "approved_for_reminders": false,
+      "notes": "Regional Middle East table lists R at each 15k/12 months; this remains research only"
+    },
+    {
+      "id": "b03-kia-sportage-12v-battery-inspect-mid-east",
+      "vehicle_record_id": "eg-current-my-pending-b03-kia-sportage",
+      "make": "Kia",
+      "model": "Sportage",
+      "manufacturer_manual_model_code": "NQ5",
+      "manual_model_year": 2026,
+      "market_scope": "manufacturer_regional_including_Egypt_in_parts_of_schedule",
+      "engine": "Smartstream G1.6 T-GDi",
+      "operation": "inspect",
+      "item": "12v_battery_condition",
+      "usage": "normal",
+      "interval": {
+        "km": 10000,
+        "months": 6,
+        "whichever_first": true
+      },
+      "source_url": "https://ownersmanual.kia.com/full_webhelp/NQ5/2026/en_GB/topics/chapter8_4.html",
+      "source_section": "Scheduled maintenance service / except Europe",
+      "extraction": "manufacturer_html_table",
+      "exact_egypt_variant_matched": false,
+      "approved_for_reminders": false,
+      "notes": "Manufacturer Middle East inspection; never present as battery replacement"
+    }
+  ],
+  "scope_note": "Current showroom presence alone does not prove MY2025/MY2026. Some owner-manual URLs are foreign-market examples or a selection portal; none are approved as Egyptian fitment. No PDF content copied or stored.",
+  "last_prior_data_file": "data/maintenance-research/egypt-official-current-my-batch02.json"
+}
