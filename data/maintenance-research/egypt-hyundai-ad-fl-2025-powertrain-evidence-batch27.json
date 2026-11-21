@@ -1,0 +1,101 @@
+{
+  "schema": "egypt-hyundai-ad-fl-my2025-cross-document-evidence/1",
+  "project": "3al-Tabloh Web/PWA",
+  "reviewed_on": "2026-11-22",
+  "scope": {
+    "market": "EG",
+    "model_year": 2025,
+    "make": "Hyundai",
+    "model": "Elantra AD FL",
+    "is_model_year_explicit_on_egypt_sales_page": true
+  },
+  "evidence": [
+    {
+      "role": "official_egypt_model_year_listing",
+      "url": "https://hyundai-egypt.net/models/elantra-ad/",
+      "kind": "manufacturer_egypt_current_model_page",
+      "model_year_claim": "Elantra AD FL 2025",
+      "vehicle_engine_claim": null,
+      "transmission_claim": "6SP Auto Transmission",
+      "exact_engine_code_from_page": null,
+      "owner_manual": false,
+      "schedule": false
+    },
+    {
+      "role": "official_egypt_powertrain_brochure",
+      "url": "https://hyundai-egypt.net/wp-content/uploads/2024/08/Elantra-AD-Brochure_updated.pdf",
+      "kind": "manufacturer_egypt_sales_brochure_pdf",
+      "visually_reviewed_page_1_based": 4,
+      "engine_family_label": "1.6 MPI",
+      "rated_power_hp": 127.5,
+      "power_rpm": 6300,
+      "rated_torque_nm": 155,
+      "torque_rpm": 4850,
+      "transmission_type": "6SP-AT",
+      "exact_engine_code": null,
+      "exact_transmission_code": null,
+      "explicit_2025_model_year_on_this_brochure": false,
+      "owner_manual": false,
+      "schedule": false
+    },
+    {
+      "role": "official_egypt_generation_schedule",
+      "url": "https://hyundai-egypt.net/wp-content/uploads/2021/09/Elantra-AD-FL.pdf",
+      "kind": "manufacturer_egypt_AD_FL_maintenance_schedule_pdf",
+      "visually_reviewed_pages_1_based": [
+        1,
+        2
+      ],
+      "generation_title": "Elantra AD FL",
+      "explicit_2025_model_year_on_this_pdf": false,
+      "engine_code_specific": false,
+      "transmission_code_specific": false,
+      "owner_manual": false,
+      "schedule": true
+    },
+    {
+      "role": "official_egypt_warranty_booklet",
+      "url": "https://hyundai-egypt.net/wp-content/uploads/2021/09/AD-Warranty-Booklet-2024-FINAL-002.pdf",
+      "kind": "manufacturer_egypt_warranty_document",
+      "document_title_model": "Elantra AD",
+      "publication_or_filename_year_not_model_year": true,
+      "owner_manual": false,
+      "schedule": false
+    }
+  ],
+  "verified_facts": {
+    "egypt_MY2025_listing": true,
+    "brochure_Egypt_AD_family_engine": "1.6 MPI",
+    "brochure_Egypt_AD_family_transmission": "6-speed automatic",
+    "brochure_Egypt_AD_family_power_hp": 127.5,
+    "brochure_Egypt_AD_family_torque_nm": 155,
+    "schedule_generation_AD_FL_available": true,
+    "owner_manual_MY2025_exact_found": false
+  },
+  "blocking_gates": {
+    "edition_linking_sales_brochure_to_specific_MY2025_variant": "pending",
+    "exact_engine_code": "pending",
+    "exact_gearbox_code": "pending",
+    "2025_owner_manual_egypt_specific": "missing",
+    "schedule_revision_applicable_to_MY2025": "pending",
+    "source_maintenance_schedule_engine_and_transmission_match": "pending",
+    "normal_vs_severe_use_conditions": "pending",
+    "rights_for_full_pdf_republication": "not_established"
+  },
+  "provenance_notes": [
+    "Separate 2025 model-year claim and undated-model-year brochure do not by themselves prove that the listed 1.6 MPI/6SP AT powertrain applies to every 2025 sold trim.",
+    "A 2024 warranty booklet is not a 2025 owner manual or a recurring replacement schedule.",
+    "The AD FL schedule has genuine rows but does not explicitly state MY2025 engine and gearbox fitment. Keep all nine earlier candidate rules unapproved.",
+    "Research keeps only official URLs and descriptive metadata, not copyrighted PDF bytes or private VINs.",
+    "No modification of original research rules, 299 model roster, IndexedDB v6, main, PWA production or cancelled pothole module."
+  ],
+  "summary": {
+    "new_egypt_model_year_verified": 0,
+    "new_owner_manual_exact_matches": 0,
+    "new_approved_schedule_variants": 0,
+    "new_reminders": 0,
+    "previous_candidate_rules_preserved": 9
+  },
+  "approved_for_reminders": false,
+  "release_channel": "research_only"
+}
