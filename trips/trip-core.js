@@ -15,8 +15,16 @@
     if (!validNumber(result,100000000)) throw Error('invalid-cost');
     return Math.round((result+Number.EPSILON)*100)/100;
   };
-  const optionalOdo = value => value === null || value === undefined || value === '' ? null : Number(value);
-  const optionalDistance = value => value === null || value === undefined || value === '' ? null : Number(value);
+  // Form inputs arrive as decimal strings; imported journals must never coerce booleans,
+  // whitespace-only values or hexadecimal strings into legitimate odometer readings.
+  const optionalNumber = value => {
+    if (value === null || value === undefined || value === '') return null;
+    if (typeof value === 'number') return value;
+    if (typeof value !== 'string' || !/^(?:\\d+(?:\\.\\d+)?|\\.\\d+)$/.test(value.trim())) return NaN;
+    return Number(value.trim());
+  };
+  const optionalOdo = optionalNumber;
+  const optionalDistance = optionalNumber;
   function validate(raw){
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw Error('invalid-trip');
     if (!validDate(raw.date)) throw Error('invalid-date');
