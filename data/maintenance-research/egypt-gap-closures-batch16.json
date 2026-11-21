@@ -1,0 +1,749 @@
+{
+  "schema": "egypt-new-coverage-closure-batch16/1",
+  "project": "3al-Tabloh Web/PWA",
+  "research_date": "2026-11-21",
+  "scope_MY": [
+    2025,
+    2026
+  ],
+  "current_HEAD_at_research_start": "4a15e052523a9723d8432711cf3ab5e2fcca296f",
+  "summary": {
+    "new_make_model_names": 8,
+    "new_brands": 2,
+    "existing_MY2025_promoted": 1,
+    "new_MY2025_name": 1,
+    "explicit_old_MY2023_excluded": 1,
+    "new_Egypt_schedule_links": 2,
+    "official_research_operations": 21,
+    "owner_manual_exact_matches": 0,
+    "approved_schedules": 0,
+    "reminders_enabled": 0
+  },
+  "models": {
+    "BYD_F3_2025_record_id": "eg-new-survey-byd-f3",
+    "BYD_L3_2023_record_id": "eg-new-survey-byd-l3",
+    "Haval_Jolion_Facelift_record_id": "eg-b12-haval-jolion-facelift",
+    "Haval_Jolion_Pro_2025_record_id": "eg-b16-haval-jolion-pro"
+  },
+  "new_models": [
+    {
+      "id": "eg-b16-haval-jolion-pro",
+      "make": "Haval",
+      "model": "Jolion Pro",
+      "MY": 2025,
+      "source": "https://ir.gb-corporation.com/media/annual_reports/files/GB_Corp_Annual_Report_2025.pdf",
+      "source_class": "distributor_corporate_annual_report_text_evidence_NOT_current_stock"
+    },
+    {
+      "id": "eg-b16-mazda-mazda3",
+      "make": "Mazda",
+      "model": "Mazda3",
+      "MY": null,
+      "source": "https://www.mazdamisr.com/en/vehicles/all-new-mazda3",
+      "source_class": "market_or_launch_mention_only"
+    },
+    {
+      "id": "eg-b16-mazda-cx-3",
+      "make": "Mazda",
+      "model": "CX-3",
+      "MY": null,
+      "source": "https://www.mazdamisr.com/en/vehicles/mazda-cx-3",
+      "source_class": "market_or_launch_mention_only"
+    },
+    {
+      "id": "eg-b16-avatr-07",
+      "make": "AVATR",
+      "model": "07",
+      "MY": null,
+      "source": "https://avatregypt.com/avatr-07/",
+      "source_class": "market_or_launch_mention_only"
+    },
+    {
+      "id": "eg-b16-avatr-11",
+      "make": "AVATR",
+      "model": "11",
+      "MY": null,
+      "source": "https://avatregypt.com/avatr-11/",
+      "source_class": "market_or_launch_mention_only"
+    },
+    {
+      "id": "eg-b16-avatr-12",
+      "make": "AVATR",
+      "model": "12",
+      "MY": null,
+      "source": "https://avatregypt.com/avatr-12/",
+      "source_class": "market_or_launch_mention_only"
+    },
+    {
+      "id": "eg-b16-mg-mg3",
+      "make": "MG",
+      "model": "MG3",
+      "MY": null,
+      "source": "https://ir.gb-corporation.com/media/annual_reports/files/GB_Corp_Annual_Report_2025.pdf",
+      "source_class": "market_or_launch_mention_only"
+    },
+    {
+      "id": "eg-b16-mg-mg-whale",
+      "make": "MG",
+      "model": "MG Whale",
+      "MY": null,
+      "source": "https://ir.gb-corporation.com/media/annual_reports/files/GB_Corp_Annual_Report_2025.pdf",
+      "source_class": "market_or_launch_mention_only"
+    }
+  ],
+  "sources": {
+    "f3": "https://bydegypt.com/en/byd-f3/",
+    "l3": "https://bydegypt.com/en/byd-l3/",
+    "bydService": "https://bydegypt.com/en/maintenance/",
+    "f3Brochure": "https://bydegypt.com/wp-content/uploads/2022/01/F3_Cataloge.pdf",
+    "havalSale": "https://www.greatwall.eg/en/model/jolion-facelift/",
+    "havalSchedule": "https://www.greatwall.eg/media/maintenance_schedules/HAVAL-JOLION-CKD-update_1.pdf",
+    "havalWarranty": "https://www.greatwall.eg/media/warranty_booklets/HAVAL-JOLION-Warranty-Booklet_r8sw7Lz.pdf",
+    "havalCorporate": "https://ir.gb-corporation.com/media/annual_reports/files/GB_Corp_Annual_Report_2025.pdf",
+    "mazda3": "https://www.mazdamisr.com/en/vehicles/all-new-mazda3",
+    "cx3": "https://www.mazdamisr.com/en/vehicles/mazda-cx-3",
+    "avatr07": "https://avatregypt.com/avatr-07/",
+    "avatr11": "https://avatregypt.com/avatr-11/",
+    "avatr12": "https://avatregypt.com/avatr-12/",
+    "mg": "https://www.mgmotor.com.eg/?lang=ar",
+    "ford": "https://ent.news/2025/2/2570.pdf"
+  },
+  "primary_source_assessment": [
+    {
+      "make": "BYD",
+      "model": "F3",
+      "MY": 2025,
+      "evidence": "https://bydegypt.com/en/byd-f3/",
+      "document_kind": "official_local_product_listing_explicit_MY2025",
+      "sales_brochure": "https://bydegypt.com/wp-content/uploads/2022/01/F3_Cataloge.pdf",
+      "brochure_kind": "marketing_brochure_NOT_owner_manual",
+      "maintenance": "https://bydegypt.com/en/maintenance/",
+      "maintenance_fitment": "shared_F3_L3_manual_and_automatic_revision_not_verified"
+    },
+    {
+      "make": "BYD",
+      "model": "L3",
+      "MY": 2023,
+      "evidence": "https://bydegypt.com/en/byd-l3/",
+      "decision": "exclude_from_MY2025_MY2026_main_scope_retain_audit_row"
+    },
+    {
+      "make": "Haval",
+      "model": "Jolion Facelift",
+      "MY": null,
+      "evidence": "https://www.greatwall.eg/en/model/jolion-facelift/",
+      "maintenance": "https://www.greatwall.eg/media/maintenance_schedules/HAVAL-JOLION-CKD-update_1.pdf",
+      "maintenance_kind": "Jolion_CKD_pdf_directly_linked_from_local_model_page",
+      "warranty_booklet": "https://www.greatwall.eg/media/warranty_booklets/HAVAL-JOLION-Warranty-Booklet_r8sw7Lz.pdf",
+      "booklet_kind": "warranty_NOT_owner_manual",
+      "risk": "PDF AT fluid vs showroom 7DCT"
+    },
+    {
+      "make": "Haval",
+      "model": "Jolion Pro",
+      "MY": 2025,
+      "evidence": "https://ir.gb-corporation.com/media/annual_reports/files/GB_Corp_Annual_Report_2025.pdf",
+      "document_kind": "official_distributor_2025_annual_report_explicit_Jolion_Pro_2025",
+      "pdf_visual_inspection": "attempted_web_screenshot_failed_due_15MB_size",
+      "risk": "current_showroom_has_Jolion_Facelift_not_proven_same_generation"
+    }
+  ],
+  "market_exclusions": [
+    {
+      "make": "Ford",
+      "reason": "OEM ended new-car sales in Egypt effective 2025-02-26, but maintains aftersales",
+      "official_source": "https://ent.news/2025/2/2570.pdf",
+      "status": "do_not_add_unverified_MY2026_Ford_vehicles"
+    }
+  ],
+  "candidate_maintenance_rules": [
+    {
+      "id": "eg-b16-byd-f3-oil-initial",
+      "vehicle_record_id": "eg-new-survey-byd-f3",
+      "make": "BYD",
+      "model": "F3",
+      "item": "engine_oil_and_filter",
+      "operation": "replace",
+      "interval": {
+        "mode": "explicit_mileage_events_only",
+        "events_km": [
+          1000
+        ],
+        "months": null
+      },
+      "transmission_variant": "manual_and_automatic",
+      "source_url": "https://bydegypt.com/en/maintenance/",
+      "source_type": "official_Egypt_HTML_after_sales_table_F3_L3",
+      "approved_for_reminders": false,
+      "fitment_status": "F3_L3_shared_model_name_only_MY2025_gearbox_engine_revision_unverified",
+      "notes": "First 1000km from both official F3/L3 dealer pages; miles only, no time assigned."
+    },
+    {
+      "id": "eg-b16-byd-f3-oil-regular-observed",
+      "vehicle_record_id": "eg-new-survey-byd-f3",
+      "make": "BYD",
+      "model": "F3",
+      "item": "engine_oil_and_filter",
+      "operation": "replace",
+      "interval": {
+        "mode": "explicit_mileage_events_only",
+        "events_km": [
+          10000,
+          20000,
+          30000,
+          40000,
+          50000,
+          60000,
+          70000,
+          80000,
+          90000,
+          100000,
+          110000,
+          120000,
+          130000,
+          140000,
+          150000
+        ],
+        "months": null
+      },
+      "transmission_variant": "manual_and_automatic",
+      "source_url": "https://bydegypt.com/en/maintenance/",
+      "source_type": "official_Egypt_HTML_after_sales_table_F3_L3",
+      "approved_for_reminders": false,
+      "fitment_status": "F3_L3_shared_model_name_only_MY2025_gearbox_engine_revision_unverified",
+      "notes": "Observed at 10k increments in F3/L3 dealer tables up to 150k; no perpetual schedule inferred."
+    },
+    {
+      "id": "eg-b16-byd-f3-engine-air-clean",
+      "vehicle_record_id": "eg-new-survey-byd-f3",
+      "make": "BYD",
+      "model": "F3",
+      "item": "engine_air_filter",
+      "operation": "clean",
+      "interval": {
+        "mode": "explicit_mileage_events_only",
+        "events_km": [
+          1000,
+          10000,
+          30000,
+          50000,
+          70000,
+          90000
+        ],
+        "months": null
+      },
+      "transmission_variant": "manual_and_automatic",
+      "source_url": "https://bydegypt.com/en/maintenance/",
+      "source_type": "official_Egypt_HTML_after_sales_table_F3_L3",
+      "approved_for_reminders": false,
+      "fitment_status": "F3_L3_shared_model_name_only_MY2025_gearbox_engine_revision_unverified",
+      "notes": "Cleaning is not replacement; listed F3/L3 table entries."
+    },
+    {
+      "id": "eg-b16-byd-f3-engine-air-replace",
+      "vehicle_record_id": "eg-new-survey-byd-f3",
+      "make": "BYD",
+      "model": "F3",
+      "item": "engine_air_filter",
+      "operation": "replace",
+      "interval": {
+        "mode": "explicit_mileage_events_only",
+        "events_km": [
+          20000,
+          40000,
+          60000,
+          80000,
+          100000
+        ],
+        "months": null
+      },
+      "transmission_variant": "manual_and_automatic",
+      "source_url": "https://bydegypt.com/en/maintenance/",
+      "source_type": "official_Egypt_HTML_after_sales_table_F3_L3",
+      "approved_for_reminders": false,
+      "fitment_status": "F3_L3_shared_model_name_only_MY2025_gearbox_engine_revision_unverified",
+      "notes": "Explicit F3/L3 replacement milestones."
+    },
+    {
+      "id": "eg-b16-byd-f3-cabin-filter-replace",
+      "vehicle_record_id": "eg-new-survey-byd-f3",
+      "make": "BYD",
+      "model": "F3",
+      "item": "cabin_filter",
+      "operation": "replace",
+      "interval": {
+        "mode": "explicit_mileage_events_only",
+        "events_km": [
+          20000,
+          40000,
+          60000,
+          80000,
+          100000
+        ],
+        "months": null
+      },
+      "transmission_variant": "manual_and_automatic",
+      "source_url": "https://bydegypt.com/en/maintenance/",
+      "source_type": "official_Egypt_HTML_after_sales_table_F3_L3",
+      "approved_for_reminders": false,
+      "fitment_status": "F3_L3_shared_model_name_only_MY2025_gearbox_engine_revision_unverified",
+      "notes": "Do not count inspections/cleanings as replacements."
+    },
+    {
+      "id": "eg-b16-byd-f3-spark-plugs-manual",
+      "vehicle_record_id": "eg-new-survey-byd-f3",
+      "make": "BYD",
+      "model": "F3",
+      "item": "spark_plugs",
+      "operation": "replace",
+      "interval": {
+        "mode": "explicit_mileage_events_only",
+        "events_km": [
+          40000,
+          80000,
+          120000
+        ],
+        "months": null
+      },
+      "transmission_variant": "manual_only",
+      "source_url": "https://bydegypt.com/en/maintenance/",
+      "source_type": "official_Egypt_HTML_after_sales_table_F3_L3",
+      "approved_for_reminders": false,
+      "fitment_status": "F3_L3_shared_model_name_only_MY2025_gearbox_engine_revision_unverified",
+      "notes": "From F3/L3 MANUAL section, engine and MY exact match unresolved."
+    },
+    {
+      "id": "eg-b16-byd-f3-manual-transmission-oil",
+      "vehicle_record_id": "eg-new-survey-byd-f3",
+      "make": "BYD",
+      "model": "F3",
+      "item": "manual_transmission_fluid",
+      "operation": "replace",
+      "interval": {
+        "mode": "explicit_mileage_events_only",
+        "events_km": [
+          40000,
+          80000,
+          120000
+        ],
+        "months": null
+      },
+      "transmission_variant": "manual_only",
+      "source_url": "https://bydegypt.com/en/maintenance/",
+      "source_type": "official_Egypt_HTML_after_sales_table_F3_L3",
+      "approved_for_reminders": false,
+      "fitment_status": "F3_L3_shared_model_name_only_MY2025_gearbox_engine_revision_unverified",
+      "notes": "Gearbox oil change in MANUAL section, never copy to CVT/AT."
+    },
+    {
+      "id": "eg-b16-byd-f3-automatic-transmission-oil",
+      "vehicle_record_id": "eg-new-survey-byd-f3",
+      "make": "BYD",
+      "model": "F3",
+      "item": "automatic_transmission_fluid",
+      "operation": "replace",
+      "interval": {
+        "mode": "explicit_mileage_events_only",
+        "events_km": [
+          50000
+        ],
+        "months": null
+      },
+      "transmission_variant": "automatic_only",
+      "source_url": "https://bydegypt.com/en/maintenance/",
+      "source_type": "official_Egypt_HTML_after_sales_table_F3_L3",
+      "approved_for_reminders": false,
+      "fitment_status": "F3_L3_shared_model_name_only_MY2025_gearbox_engine_revision_unverified",
+      "notes": "Specific 50k event in F3/L3 automatic section, not a generic every-50k interval."
+    },
+    {
+      "id": "eg-b16-byd-f3-brake-fluid-manual",
+      "vehicle_record_id": "eg-new-survey-byd-f3",
+      "make": "BYD",
+      "model": "F3",
+      "item": "brake_fluid",
+      "operation": "replace",
+      "interval": {
+        "mode": "explicit_mileage_events_only",
+        "events_km": [
+          60000,
+          120000
+        ],
+        "months": null
+      },
+      "transmission_variant": "manual_only",
+      "source_url": "https://bydegypt.com/en/maintenance/",
+      "source_type": "official_Egypt_HTML_after_sales_table_F3_L3",
+      "approved_for_reminders": false,
+      "fitment_status": "F3_L3_shared_model_name_only_MY2025_gearbox_engine_revision_unverified",
+      "notes": "Dealer F3/L3 manual table printed 60k & 120k milestones, no months."
+    },
+    {
+      "id": "eg-b16-byd-f3-coolant-manual",
+      "vehicle_record_id": "eg-new-survey-byd-f3",
+      "make": "BYD",
+      "model": "F3",
+      "item": "engine_coolant",
+      "operation": "replace",
+      "interval": {
+        "mode": "explicit_mileage_events_only",
+        "events_km": [
+          40000,
+          80000,
+          120000
+        ],
+        "months": null
+      },
+      "transmission_variant": "manual_only",
+      "source_url": "https://bydegypt.com/en/maintenance/",
+      "source_type": "official_Egypt_HTML_after_sales_table_F3_L3",
+      "approved_for_reminders": false,
+      "fitment_status": "F3_L3_shared_model_name_only_MY2025_gearbox_engine_revision_unverified",
+      "notes": "Dealer F3/L3 manual table, not automatic variant by implication."
+    },
+    {
+      "id": "eg-b16-byd-f3-fuel-filter-clean",
+      "vehicle_record_id": "eg-new-survey-byd-f3",
+      "make": "BYD",
+      "model": "F3",
+      "item": "fuel_filter",
+      "operation": "clean",
+      "interval": {
+        "mode": "explicit_mileage_events_only",
+        "events_km": [
+          1000,
+          10000,
+          30000,
+          50000,
+          70000,
+          90000
+        ],
+        "months": null
+      },
+      "transmission_variant": "manual_and_automatic",
+      "source_url": "https://bydegypt.com/en/maintenance/",
+      "source_type": "official_Egypt_HTML_after_sales_table_F3_L3",
+      "approved_for_reminders": false,
+      "fitment_status": "F3_L3_shared_model_name_only_MY2025_gearbox_engine_revision_unverified",
+      "notes": "Cleaning intervals distinguished from replacement, please check fuel filter design."
+    },
+    {
+      "id": "eg-b16-haval-jolionckd-oil-milestones",
+      "vehicle_record_id": "eg-b12-haval-jolion-facelift",
+      "make": "Haval",
+      "model": "Jolion Facelift",
+      "item": "engine_oil_and_filter",
+      "operation": "replace",
+      "interval": {
+        "mode": "explicit_one_page_grid_milestones",
+        "events_km": [
+          5000,
+          15000,
+          25000,
+          35000,
+          45000,
+          55000,
+          65000,
+          75000,
+          85000,
+          95000,
+          105000,
+          115000,
+          125000,
+          135000,
+          145000,
+          155000,
+          165000,
+          175000,
+          185000,
+          195000,
+          205000
+        ],
+        "months_by_event": [
+          6,
+          18,
+          30,
+          42,
+          54,
+          66,
+          78,
+          90,
+          102,
+          114,
+          126,
+          138,
+          150,
+          162,
+          174,
+          186,
+          198,
+          210,
+          222,
+          234,
+          246
+        ]
+      },
+      "transmission_variant": null,
+      "source_url": "https://www.greatwall.eg/media/maintenance_schedules/HAVAL-JOLION-CKD-update_1.pdf",
+      "source_type": "official_Egypt_dealer_Jolion_CKD_one_page_PDF_visual_reviewed",
+      "source_pdf_page_1_based": 1,
+      "approved_for_reminders": false,
+      "fitment_status": "Jolion_CKD_vs_Facelift_exact_MY2025_2026_DCT_variant_unverified",
+      "notes": "Manufacturer Jolion CKD PDF R in each printed service column."
+    },
+    {
+      "id": "eg-b16-haval-jolionckd-throttle-clean",
+      "vehicle_record_id": "eg-b12-haval-jolion-facelift",
+      "make": "Haval",
+      "model": "Jolion Facelift",
+      "item": "throttle_body",
+      "operation": "clean",
+      "interval": {
+        "mode": "explicit_one_page_grid_milestones",
+        "events_km": [
+          25000,
+          45000,
+          65000,
+          85000,
+          105000,
+          125000,
+          145000,
+          165000,
+          185000,
+          205000
+        ]
+      },
+      "transmission_variant": null,
+      "source_url": "https://www.greatwall.eg/media/maintenance_schedules/HAVAL-JOLION-CKD-update_1.pdf",
+      "source_type": "official_Egypt_dealer_Jolion_CKD_one_page_PDF_visual_reviewed",
+      "source_pdf_page_1_based": 1,
+      "approved_for_reminders": false,
+      "fitment_status": "Jolion_CKD_vs_Facelift_exact_MY2025_2026_DCT_variant_unverified",
+      "notes": "C means clean, not replace throttle body."
+    },
+    {
+      "id": "eg-b16-haval-jolionckd-engine-air-clean",
+      "vehicle_record_id": "eg-b12-haval-jolion-facelift",
+      "make": "Haval",
+      "model": "Jolion Facelift",
+      "item": "engine_air_filter",
+      "operation": "clean",
+      "interval": {
+        "mode": "explicit_one_page_grid_milestones",
+        "events_km": [
+          5000,
+          15000,
+          35000,
+          55000,
+          75000,
+          95000,
+          115000,
+          135000,
+          155000,
+          175000,
+          195000
+        ]
+      },
+      "transmission_variant": null,
+      "source_url": "https://www.greatwall.eg/media/maintenance_schedules/HAVAL-JOLION-CKD-update_1.pdf",
+      "source_type": "official_Egypt_dealer_Jolion_CKD_one_page_PDF_visual_reviewed",
+      "source_pdf_page_1_based": 1,
+      "approved_for_reminders": false,
+      "fitment_status": "Jolion_CKD_vs_Facelift_exact_MY2025_2026_DCT_variant_unverified",
+      "notes": "C at 5k, 15k, then alternating printed columns; verify layout before implementation."
+    },
+    {
+      "id": "eg-b16-haval-jolionckd-engine-air-replace",
+      "vehicle_record_id": "eg-b12-haval-jolion-facelift",
+      "make": "Haval",
+      "model": "Jolion Facelift",
+      "item": "engine_air_filter",
+      "operation": "replace",
+      "interval": {
+        "mode": "explicit_one_page_grid_milestones",
+        "events_km": [
+          25000,
+          45000,
+          65000,
+          85000,
+          105000,
+          125000,
+          145000,
+          165000,
+          185000,
+          205000
+        ]
+      },
+      "transmission_variant": null,
+      "source_url": "https://www.greatwall.eg/media/maintenance_schedules/HAVAL-JOLION-CKD-update_1.pdf",
+      "source_type": "official_Egypt_dealer_Jolion_CKD_one_page_PDF_visual_reviewed",
+      "source_pdf_page_1_based": 1,
+      "approved_for_reminders": false,
+      "fitment_status": "Jolion_CKD_vs_Facelift_exact_MY2025_2026_DCT_variant_unverified",
+      "notes": "R at 25k,45k,... up to 205k, not an arbitrary generic 20k rule."
+    },
+    {
+      "id": "eg-b16-haval-jolionckd-spark-plugs",
+      "vehicle_record_id": "eg-b12-haval-jolion-facelift",
+      "make": "Haval",
+      "model": "Jolion Facelift",
+      "item": "spark_plugs",
+      "operation": "replace",
+      "interval": {
+        "mode": "explicit_one_page_grid_milestones",
+        "events_km": [
+          25000,
+          45000,
+          65000,
+          85000,
+          105000,
+          125000,
+          145000,
+          165000,
+          185000,
+          205000
+        ]
+      },
+      "transmission_variant": null,
+      "source_url": "https://www.greatwall.eg/media/maintenance_schedules/HAVAL-JOLION-CKD-update_1.pdf",
+      "source_type": "official_Egypt_dealer_Jolion_CKD_one_page_PDF_visual_reviewed",
+      "source_pdf_page_1_based": 1,
+      "approved_for_reminders": false,
+      "fitment_status": "Jolion_CKD_vs_Facelift_exact_MY2025_2026_DCT_variant_unverified",
+      "notes": "R spark plugs at specified printed columns."
+    },
+    {
+      "id": "eg-b16-haval-jolionckd-engine-coolant",
+      "vehicle_record_id": "eg-b12-haval-jolion-facelift",
+      "make": "Haval",
+      "model": "Jolion Facelift",
+      "item": "engine_coolant",
+      "operation": "replace",
+      "interval": {
+        "mode": "explicit_clauses",
+        "distance_km": 40000,
+        "months": 24,
+        "whichever_first": true
+      },
+      "transmission_variant": null,
+      "source_url": "https://www.greatwall.eg/media/maintenance_schedules/HAVAL-JOLION-CKD-update_1.pdf",
+      "source_type": "official_Egypt_dealer_Jolion_CKD_one_page_PDF_visual_reviewed",
+      "source_pdf_page_1_based": 1,
+      "approved_for_reminders": false,
+      "fitment_status": "Jolion_CKD_vs_Facelift_exact_MY2025_2026_DCT_variant_unverified",
+      "notes": "Official CKD table states every 2y or 40,000 km; model-year fitment unresolved."
+    },
+    {
+      "id": "eg-b16-haval-jolionckd-brake-fluid",
+      "vehicle_record_id": "eg-b12-haval-jolion-facelift",
+      "make": "Haval",
+      "model": "Jolion Facelift",
+      "item": "brake_fluid",
+      "operation": "replace",
+      "interval": {
+        "mode": "explicit_clauses",
+        "distance_km": 80000,
+        "months": 36,
+        "whichever_first": true
+      },
+      "transmission_variant": null,
+      "source_url": "https://www.greatwall.eg/media/maintenance_schedules/HAVAL-JOLION-CKD-update_1.pdf",
+      "source_type": "official_Egypt_dealer_Jolion_CKD_one_page_PDF_visual_reviewed",
+      "source_pdf_page_1_based": 1,
+      "approved_for_reminders": false,
+      "fitment_status": "Jolion_CKD_vs_Facelift_exact_MY2025_2026_DCT_variant_unverified",
+      "notes": "Official CKD table says 3y or 80k."
+    },
+    {
+      "id": "eg-b16-haval-jolionckd-transmission-oil-conflict",
+      "vehicle_record_id": "eg-b12-haval-jolion-facelift",
+      "make": "Haval",
+      "model": "Jolion Facelift",
+      "item": "transmission_fluid",
+      "operation": "replace",
+      "interval": {
+        "mode": "explicit_clauses",
+        "distance_km": 80000,
+        "months": 48,
+        "whichever_first": true
+      },
+      "transmission_variant": null,
+      "source_url": "https://www.greatwall.eg/media/maintenance_schedules/HAVAL-JOLION-CKD-update_1.pdf",
+      "source_type": "official_Egypt_dealer_Jolion_CKD_one_page_PDF_visual_reviewed",
+      "source_pdf_page_1_based": 1,
+      "approved_for_reminders": false,
+      "fitment_status": "Jolion_CKD_vs_Facelift_exact_MY2025_2026_DCT_variant_unverified",
+      "notes": "HIGH RISK: dealer schedule calls AT fluid, local vehicle is 7DCT. Do not apply without exact gearbox VIN matching."
+    },
+    {
+      "id": "eg-b16-haval-jolionckd-drive-belt-inspect",
+      "vehicle_record_id": "eg-b12-haval-jolion-facelift",
+      "make": "Haval",
+      "model": "Jolion Facelift",
+      "item": "accessory_belt",
+      "operation": "inspect",
+      "interval": {
+        "mode": "each_document_service_visit",
+        "events_km": [
+          5000,
+          15000,
+          25000,
+          35000,
+          45000,
+          55000,
+          65000,
+          75000,
+          85000,
+          95000,
+          105000,
+          115000,
+          125000,
+          135000,
+          145000,
+          155000,
+          165000,
+          175000,
+          185000,
+          195000,
+          205000
+        ]
+      },
+      "transmission_variant": null,
+      "source_url": "https://www.greatwall.eg/media/maintenance_schedules/HAVAL-JOLION-CKD-update_1.pdf",
+      "source_type": "official_Egypt_dealer_Jolion_CKD_one_page_PDF_visual_reviewed",
+      "source_pdf_page_1_based": 1,
+      "approved_for_reminders": false,
+      "fitment_status": "Jolion_CKD_vs_Facelift_exact_MY2025_2026_DCT_variant_unverified",
+      "notes": "Inspection every printed visit is not replacement."
+    },
+    {
+      "id": "eg-b16-haval-jolionckd-drive-belt-replace",
+      "vehicle_record_id": "eg-b12-haval-jolion-facelift",
+      "make": "Haval",
+      "model": "Jolion Facelift",
+      "item": "accessory_belt",
+      "operation": "replace",
+      "interval": {
+        "mode": "distance_clause_only",
+        "distance_km": 80000,
+        "months": null
+      },
+      "transmission_variant": null,
+      "source_url": "https://www.greatwall.eg/media/maintenance_schedules/HAVAL-JOLION-CKD-update_1.pdf",
+      "source_type": "official_Egypt_dealer_Jolion_CKD_one_page_PDF_visual_reviewed",
+      "source_pdf_page_1_based": 1,
+      "approved_for_reminders": false,
+      "fitment_status": "Jolion_CKD_vs_Facelift_exact_MY2025_2026_DCT_variant_unverified",
+      "notes": "Official CKD PDF states replace every 80,000 km; does not state months."
+    }
+  ],
+  "warnings": [
+    "All 21 rules reference official Egypt sources, but model-year/engine/gearbox revision is not certified.",
+    "Bosa Fitness website theme copyright is not a vehicle manual; BYD PDF is explicitly a vehicle SALES catalog only.",
+    "BYD shared F3-L3 table includes ambiguous content (e.g. at 80k a repeat change heading); do not extract questionable items such as suspension replace.",
+    "Jolion CKD schedule is not automatically applicable to MY2025 Jolion Pro.",
+    "Mazda Egypt website includes old promotional 2019 photos and prices in USD; model-year eligibility unverified.",
+    "MG3 and MG Whale present in corporate 2025 launches, absent from current Egyptian MG showroom, not proven currently sold or MY2025/26.",
+    "Ford new-sales discontinuation does not imply existing Ford owners have no aftersales support."
+  ]
+}

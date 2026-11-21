@@ -4,7 +4,7 @@ const merged=require('../data/maintenance-research/egypt-maintenance-rule-index-
 const specs=[
  ['rules-batch01.json','rules'],['egypt-official-batch02.json','candidate_rules'],['egypt-official-current-my-batch03.json','candidate_maintenance_rules'],
  ['egypt-hyundai-elantra-ad-fl-2025-evidence.json','schedule_rules'],['egypt-hyundai-official-batch05.json','rules'],
- ['egypt-changan-official-service-batch07.json','rules'],['egypt-chery-visual-matching-batch10.json','research_rules']
+ ['egypt-changan-official-service-batch07.json','rules'],['egypt-chery-visual-matching-batch10.json','research_rules'],['egypt-gap-closures-batch16.json','candidate_maintenance_rules']
 ];
 test('every original research rule is present once, with exact source JSON interval',()=>{
  const ids=new Set();
@@ -27,14 +27,14 @@ test('every original research rule is present once, with exact source JSON inter
     assert.match(x.official_publisher_url,/^https:\/\//);
    }
  }
- assert.equal(count,144);
+ assert.equal(count,165);
  assert.equal(merged.summary.research_instructions,count);
  assert.equal(merged.summary.unique_research_ids,count);
  assert.equal(merged.summary.approved_for_reminders,0);
 });
 test('record export exactly matches index row count without PDF data',()=>{
  const csv=fs.readFileSync(path.join(__dirname,'../data/maintenance-research/egypt-maintenance-rule-index-v1.csv'),'utf8');
- assert.equal(csv.trim().split(/\r?\n/).length,145);
+ assert.equal(csv.trim().split(/\r?\n/).length,merged.rules.length+1);
  assert.equal(merged.policy.do_not_redistribute_PDF,true);
  assert.ok(merged.rules.every(r=>r.model_year_Egypt_fitment==='NOT_APPROVED'));
 });

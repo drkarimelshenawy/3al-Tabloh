@@ -116,3 +116,9 @@
 - [تقرير أسماء ومصادر الماركات الجديدة](EGYPT-REST-BRANDS-BATCH13-20261121.md) و[بيانات المصدر](../../data/maintenance-research/egypt-rest-brands-batch13.json).
 - إجمالي الرصد وقت الدفعة 288 اسمًا من 53 ماركة، منها 6 MY2025 و29 MY2026، و253 سنة معلّقة. Porsche 911 MY2025 تخص GT3 RS فقط، وMacan MY2026 بنزين فقط؛ DFSK E5/E5 Plus موديل 2027 مستبعدان.
 - الاختبارات تتحقق من عدم تكرار السيارات وتعطيل كل تذكير غير مطابق؛ بيانات الكتالوج ليست دليل صيانة معتمدًا.
+
+## دفعة 16 — BYD F3 2025 وHaval Jolion وماركات Mazda/AVATR (21 نوفمبر 2026)
+- [التقرير العربي والمصادر](EGYPT-GAP-CLOSURES-BATCH16-20261121.md)، [بيانات الفحص و21 قاعدة بحثية](../../data/maintenance-research/egypt-gap-closures-batch16.json).
+- **296** اسمًا من **55** ماركة؛ **8 MY2025** و**29 MY2026**؛ **258 موديلًا سنة مجهولة + BYD L3 MY2023 خارج النطاق**. [الفهرس CSV](../../data/maintenance-research/egypt-official-showroom-master-v2.csv).
+- BYD مصر [F3 MY2025](https://bydegypt.com/en/byd-f3/) ولها [جدول F3/L3 مانيوال/أوتوماتيك](https://bydegypt.com/en/maintenance/) لكن تطابق نسخة 2025 لم يثبت؛ [Haval Jolion CKD PDF](https://www.greatwall.eg/media/maintenance_schedules/HAVAL-JOLION-CKD-update_1.pdf) مربوط بجيل Facelift لا Jolion Pro 2025.
+- **165** عملية بحثية في [الفهرس الموحد](../../data/maintenance-research/egypt-maintenance-rule-index-v1.json)، **صفر معتمد للتذكيرات**.

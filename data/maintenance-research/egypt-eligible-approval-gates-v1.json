@@ -7,13 +7,13 @@
     2026
   ],
   "summary": {
-    "confirmed_MY_names": 35,
-    "verified_MY2025": 6,
+    "confirmed_MY_names": 37,
+    "verified_MY2025": 8,
     "verified_MY2026": 29,
-    "with_Egypt_generation_schedule_link_unapproved": 1,
+    "with_Egypt_generation_schedule_link_unapproved": 2,
     "with_manufacturer_digital_owner_guide_unmatched": 5,
     "with_only_owner_manual_selector": 7,
-    "without_any_owner_manual_reference": 23,
+    "without_any_owner_manual_reference": 25,
     "exact_approved_service_schedules": 0,
     "reminders_enabled": 0,
     "unselected_Mitsubishi_model_specific_maintenance_portals": 5,
@@ -30,6 +30,30 @@
     "fitment_approval_and_tests"
   ],
   "rows": [
+    {
+      "record_id": "eg-new-survey-byd-f3",
+      "make": "BYD",
+      "model": "F3",
+      "MY": 2025,
+      "market": "EG",
+      "year_proof_status": "official_Egypt_product_page_explicit_MY2025",
+      "year_proof_url": "https://bydegypt.com/en/byd-f3/",
+      "owner_manual_reference_status": "missing",
+      "owner_manual_reference_url": null,
+      "service_schedule_reference_status": "official_Egypt_F3_L3_shared_HTML_schedule_transmission_MY2025_fitment_unverified",
+      "service_schedule_reference_url": "https://bydegypt.com/en/maintenance/",
+      "engine_gearbox_year_fitment_verified": false,
+      "manual_exact_egypt_MY_variant_matched": false,
+      "schedule_exact_egypt_MY_variant_matched": false,
+      "I_R_C_normal_severe_first_service_approved": false,
+      "production_reminder_enabled": false,
+      "priority": 1,
+      "blockers": [
+        "missing_exact_2025_Egypt_owner_manual",
+        "manufacturer_schedule_same_model_but_exact_MY_engine_transmission_revision_unproven",
+        "usage_and_I_R_C_not_approved"
+      ]
+    },
     {
       "record_id": "eg-my-pending-hyundai-elantra-ad",
       "make": "Hyundai",
@@ -319,6 +343,30 @@
         "missing_exact_manufacturer_owner_manual",
         "missing_Egypt_exact_variant_periodic_schedule",
         "engine_transmission_usage_MY_fitment_unverified"
+      ]
+    },
+    {
+      "record_id": "eg-b16-haval-jolion-pro",
+      "make": "Haval",
+      "model": "Jolion Pro",
+      "MY": 2025,
+      "market": "EG",
+      "year_proof_status": "official_distributor_corporate_annual_report_explicit_MY2025",
+      "year_proof_url": "https://ir.gb-corporation.com/media/annual_reports/files/GB_Corp_Annual_Report_2025.pdf",
+      "owner_manual_reference_status": "missing",
+      "owner_manual_reference_url": null,
+      "service_schedule_reference_status": "no_exact_Egypt_MY2025_Jolion_Pro_periodic_schedule_verified",
+      "service_schedule_reference_url": null,
+      "engine_gearbox_year_fitment_verified": false,
+      "manual_exact_egypt_MY_variant_matched": false,
+      "schedule_exact_egypt_MY_variant_matched": false,
+      "I_R_C_normal_severe_first_service_approved": false,
+      "production_reminder_enabled": false,
+      "priority": 4,
+      "blockers": [
+        "missing_exact_2025_Egypt_owner_manual",
+        "manufacturer_schedule_same_model_but_exact_MY_engine_transmission_revision_unproven",
+        "usage_and_I_R_C_not_approved"
       ]
     },
     {
