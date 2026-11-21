@@ -8,11 +8,11 @@
   ],
   "counting_unit": "distinct_make_model_name_NOT_exact_engine_generation_or_trim",
   "summary": {
-    "market_names_recorded": 106,
+    "market_names_recorded": 109,
     "old_market_records_unchanged": 68,
-    "new_model_names": 38,
+    "new_model_names": 41,
     "year_verified_2025": 1,
-    "year_verified_2026": 15,
+    "year_verified_2026": 18,
     "year_still_pending": 90,
     "owner_manual_or_portal_links": 25,
     "maintenance_document_links_model_name_level": 25,
@@ -21,7 +21,9 @@
     "changan_added_official_Egypt_document_links": 5,
     "changan_service_rules_unapproved": 16,
     "mercedes_stock_2026_model_names": 5,
-    "mercedes_stock_2026_distinct_class_engine_variants": 6
+    "mercedes_stock_2026_distinct_class_engine_variants": 6,
+    "mercedes_extra_2026_models": 3,
+    "mercedes_extra_2026_variants": 6
   },
   "source_groups": [
     {
@@ -2326,6 +2328,147 @@
       "source_group": "Mercedes-Benz Egypt official new-car inventory",
       "checked_on": "2026-11-21",
       "caveat": "MY26 listed in-stock at official manufacturer Egyptian vehicle store, but no exact 2026 Egyptian manufacturer owner manual or service maintenance schedule was established. In-stock inventory changes over time."
+    },
+    {
+      "id": "eg-confirmed-mercedesbenz-2026-gle",
+      "make": "Mercedes-Benz",
+      "model": "GLE",
+      "market": "EG",
+      "model_year": 2026,
+      "model_year_status": "official_Egypt_in_stock_vehicle_My2026_explicit",
+      "official_market_listing_url": "https://www.mercedes-benz.com.eg/en/passengercars/buy/new-car/product.html/MBNO3K8D4W",
+      "owner_manual_status": "pending_exact_Egypt_MY2026_factory_owner_manual",
+      "owner_manual_url": null,
+      "owner_manual_exact_egypt_match": false,
+      "maintenance_schedule_status": "pending_exact_Baumuster_VIN_based_manufacturer_Egypt_plan",
+      "maintenance_schedule_url": null,
+      "maintenance_exact_egypt_match": false,
+      "approved_for_reminders": false,
+      "research_source_file": "data/maintenance-research/egypt-mercedes-additional-MY2026-stock.json",
+      "variants": [
+        {
+          "trim": "GLE 450 4MATIC FL",
+          "official_url": "https://www.mercedes-benz.com.eg/en/passengercars/buy/new-car/product.html/MBNO3K8D4W",
+          "class_code": "V167",
+          "baumuster": "16715952",
+          "engine": "petrol mild hybrid",
+          "engine_cc": 2999,
+          "transmission": "9G-TRONIC",
+          "owner_manual_matched": false,
+          "service_schedule_matched": false
+        },
+        {
+          "trim": "Mercedes-AMG GLE 53 4MATIC+",
+          "official_url": "https://www.mercedes-benz.com.eg/en/passengercars/buy/new-car/product.html/MB9OSSIUVL",
+          "class_code": "V167",
+          "baumuster": "16716152",
+          "engine": "petrol",
+          "engine_cc": 2999,
+          "transmission": "Automatic (gear count not asserted from product card)",
+          "owner_manual_matched": false,
+          "service_schedule_matched": false
+        }
+      ],
+      "checked_on": "2026-11-21",
+      "notes": [
+        "Manufacturer in-stock Egyptian sales card explicitly gives MY26",
+        "A vehicle listing is not a replacement/inspection schedule",
+        "AMG performance variants are not silently given base model maintenance"
+      ]
+    },
+    {
+      "id": "eg-confirmed-mercedesbenz-2026-glc",
+      "make": "Mercedes-Benz",
+      "model": "GLC",
+      "market": "EG",
+      "model_year": 2026,
+      "model_year_status": "official_Egypt_in_stock_vehicle_My2026_explicit",
+      "official_market_listing_url": "https://www.mercedes-benz.com.eg/en/passengercars/buy/new-car/product.html/MB4UO84OAF",
+      "owner_manual_status": "pending_exact_Egypt_MY2026_factory_owner_manual",
+      "owner_manual_url": null,
+      "owner_manual_exact_egypt_match": false,
+      "maintenance_schedule_status": "pending_exact_Baumuster_VIN_based_manufacturer_Egypt_plan",
+      "maintenance_schedule_url": null,
+      "maintenance_exact_egypt_match": false,
+      "approved_for_reminders": false,
+      "research_source_file": "data/maintenance-research/egypt-mercedes-additional-MY2026-stock.json",
+      "variants": [
+        {
+          "trim": "GLC 200 4MATIC AVA SUV",
+          "official_url": "https://www.mercedes-benz.com.eg/en/passengercars/buy/new-car/product.html/MB4UO84OAF",
+          "class_code": "X254",
+          "baumuster": "25465112",
+          "engine": "petrol",
+          "engine_cc": 1999,
+          "transmission": "Automatic",
+          "owner_manual_matched": false,
+          "service_schedule_matched": false
+        },
+        {
+          "trim": "GLC 200 4MATIC Coupé",
+          "official_url": "https://www.mercedes-benz.com.eg/en/passengercars/buy/new-car/product.html/MBJJSCWAQA",
+          "class_code": "C254",
+          "baumuster": "25435112",
+          "engine": "petrol",
+          "engine_cc": 1999,
+          "transmission": "Automatic",
+          "owner_manual_matched": false,
+          "service_schedule_matched": false
+        },
+        {
+          "trim": "Mercedes-AMG GLC 43 4MATIC Coupé",
+          "official_url": "https://www.mercedes-benz.com.eg/en/passengercars/buy/new-car/product.html/MB685QC4SM",
+          "class_code": "C254",
+          "baumuster": "25438712",
+          "engine": "petrol",
+          "engine_cc": 1999,
+          "transmission": "Automatic",
+          "owner_manual_matched": false,
+          "service_schedule_matched": false
+        }
+      ],
+      "checked_on": "2026-11-21",
+      "notes": [
+        "Manufacturer in-stock Egyptian sales card explicitly gives MY26",
+        "A vehicle listing is not a replacement/inspection schedule",
+        "AMG performance variants are not silently given base model maintenance"
+      ]
+    },
+    {
+      "id": "eg-confirmed-mercedesbenz-2026-s-class",
+      "make": "Mercedes-Benz",
+      "model": "S-Class",
+      "market": "EG",
+      "model_year": 2026,
+      "model_year_status": "official_Egypt_in_stock_vehicle_My2026_explicit",
+      "official_market_listing_url": "https://www.mercedes-benz.com.eg/en/passengercars/buy/new-car/product.html/MBZYKNHDY1",
+      "owner_manual_status": "pending_exact_Egypt_MY2026_factory_owner_manual",
+      "owner_manual_url": null,
+      "owner_manual_exact_egypt_match": false,
+      "maintenance_schedule_status": "pending_exact_Baumuster_VIN_based_manufacturer_Egypt_plan",
+      "maintenance_schedule_url": null,
+      "maintenance_exact_egypt_match": false,
+      "approved_for_reminders": false,
+      "research_source_file": "data/maintenance-research/egypt-mercedes-additional-MY2026-stock.json",
+      "variants": [
+        {
+          "trim": "S 450 4MATIC Sedan Long",
+          "official_url": "https://www.mercedes-benz.com.eg/en/passengercars/buy/new-car/product.html/MBZYKNHDY1",
+          "class_code": "V223",
+          "baumuster": "22316112",
+          "engine": "petrol",
+          "engine_cc": 2999,
+          "transmission": "Automatic",
+          "owner_manual_matched": false,
+          "service_schedule_matched": false
+        }
+      ],
+      "checked_on": "2026-11-21",
+      "notes": [
+        "Manufacturer in-stock Egyptian sales card explicitly gives MY26",
+        "A vehicle listing is not a replacement/inspection schedule",
+        "AMG performance variants are not silently given base model maintenance"
+      ]
     }
   ],
   "policies": {
@@ -2343,7 +2486,8 @@
     "This is a partial official showroom survey, NOT an audited enumeration of every new Egyptian make/model",
     "Six official Changan dealer PDF service sources referenced by direct URL; five showroom model names linked, EADO DT deliberately not linked to generic EADO; no MY2025/26 fitment approval.",
     "Mercedes-Benz CLA 200 MY26 in Egypt has distinct petrol class codes C118 1332cc and C178 1499cc; do not auto-share maintenance schedule between them.",
-    "Mercedes Egypt stock listings also have MY27 models: explicitly EXCLUDED from 2025/2026 research scope."
+    "Mercedes Egypt stock listings also have MY27 models: explicitly EXCLUDED from 2025/2026 research scope.",
+    "Official Mercedes Egypt S 450 4MATIC MY26 offer pages conflict in displayed output power (381 vs 499 hp for Baumuster 22316112). Only one internally consistent offer recorded; engine-output discrepancy requires dealer clarification before technical use."
   ],
   "warning_on_dealer_warranty": "Changan warranty/maintenance booklet is not a full owner's manual."
 }

@@ -82,3 +82,7 @@
 - [فهرس السوق المصري 106 أسماء](../../data/maintenance-research/egypt-official-showroom-master-v2.json)، 16 سنة موديل 2025/2026 مثبتة، 90 قيد إثبات السنة. [ملخص التغطية المصنف](../../data/maintenance-research/egypt-market-coverage-scorecard-v1.json) و[تقرير ماركات CSV](../../data/maintenance-research/egypt-market-coverage-scorecard-v1.csv).
 - [شانجان مصر: 6 مصادر جداول صيانة، 16 بند مراجعة](../../data/maintenance-research/egypt-changan-official-service-batch07.json)، و[مرسيدس MY26: 5 موديلات/6 نسخ مؤكدة من مخزون الشركة](../../data/maintenance-research/egypt-mercedes-official-MY2026-stock.json).
 - **البيانات المفقودة لم تُخترع**؛ لا جداول كاملة معتمدة ولا تذكيرات مفعلة من أي مصادر غير متطابقة مع السنة/المحرك/الفتيس.
+
+## دفعة 09 — MY2026 مرسيدس وتوثيق الفتيس والمحرك في مصر
+- [تقرير ومصادر الدفعة 09](EGYPT-MANUFACTURER-VARIANTS-BATCH09-20261121.md): إضافة GLE وGLC وS-Class إلى موديلات مرسيدس 2026 المصرية المؤكدة. [JSON مرسيدس](../../data/maintenance-research/egypt-mercedes-additional-MY2026-stock.json)؛ [10 نسخ من 8 موديلات شائعة](../../data/maintenance-research/egypt-egyptian-variant-evidence-batch09.json).
+- فهرس 109 أسماء: **18 MY2026 و1 MY2025 و90 معلّقة**. الفئات والمواصفات لا تثبت صلاحية جدول الصيانة ولا تتيح التذكير قبل دليل مطابق.

@@ -14,7 +14,7 @@ test('all 88 maker catalogs and 1713 legacy generations independently enumerated
  assert.ok(audit.records.every(x=>!x.egypt_new_market_2025_2026_proven && !x.approved_for_reminders));
 });
 test('survey status classes partition every model; unknown year never auto-approved',()=>{
- assert.equal(official.records.length,106);
+ assert.equal(official.records.length,109);
  const cats={both_links:0,owner_manual_or_portal_only:0,schedule_link_only:0,no_document_links:0};
  let yrs={MY2025:0,MY2026:0,pending:0};
  const ids=new Set(),models=new Set();
@@ -40,6 +40,6 @@ test('brand rollup and export CSV have accurate record counts',()=>{
  const base=path.join(__dirname,'../data/maintenance-research');
  const n=p=>fs.readFileSync(path.join(base,p),'utf8').trim().split(/\r?\n/).length;
  assert.equal(n('egypt-full-catalog-1713-audit.csv'),1714);
- assert.equal(n('egypt-official-showroom-master-v2.csv'),107);
+ assert.equal(n('egypt-official-showroom-master-v2.csv'),110);
  assert.equal(n('egypt-market-coverage-scorecard-v1.csv'),s.brand_breakdown.length+1);
 });

@@ -6,8 +6,8 @@ test('full market survey additions never reassign previously validated model yea
  assert.equal(j.records.length,old.records.length+j.summary.new_model_names);
  assert.equal(j.summary.old_market_records_unchanged,old.records.length);
  assert.equal(j.summary.year_verified_2025,1);
- assert.equal(j.summary.year_verified_2026,15);
- assert.equal(j.summary.year_still_pending,j.records.length-16);
+ assert.equal(j.summary.year_verified_2026,18);
+ assert.equal(j.summary.year_still_pending,j.records.length-19);
  const ids=new Set(),names=new Set();
  for(const r of j.records){
  assert.ok(!ids.has(r.id));ids.add(r.id);
