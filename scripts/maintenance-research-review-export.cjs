@@ -121,15 +121,89 @@ function produceReviewCatalog(roster, scorecard, rules) {
   };
 }
 
+function attachManufacturerGuideWarnings(preview, evidence) {
+  if (evidence?.schema !== 'egypt-renault-2026-official-manual-edition-evidence/1' ||
+      evidence.research_only !== true ||
+      evidence.summary?.new_approved_reminder_rules !== 0 ||
+      evidence.summary?.exact_component_maintenance_schedules_verified !== 0 ||
+      evidence.guards?.manual_publication_date_is_not_vehicle_model_year !== true ||
+      !Array.isArray(evidence.records) || evidence.records.length !== 5) {
+    throw Error('invalid-manufacturer-guide-research');
+  }
+  const models = new Map(preview.models.map(row => [row.id, row]));
+  const seen = new Set();
+  const items = evidence.records.map(row => {
+    if (seen.has(row.id)) throw Error('duplicate-guide-review:' + row.id);
+    seen.add(row.id);
+    const model = models.get(row.id);
+    if (!model || model.make !== 'Renault' || model.model !== row.model ||
+        model.observed_model_year !== 2026 || row.model_year !== 2026 ||
+        row.exact_egypt_engine_gearbox_manual_match !== false ||
+        row.exact_egypt_maintenance_schedule_match !== false ||
+        row.approved_for_reminders !== false ||
+        row.separate_egypt_maintenance_plan_url !== null) {
+      throw Error('unsupported-guide-fitment:' + row.id);
+    }
+    const guide = row.current_manual_edition;
+    const currentUrl = validateEvidenceUrl(guide?.url, row.id, 'new-guide');
+    if (!currentUrl || new URL(currentUrl).hostname !== 'www.user-manual.renault.com' ||
+        !/^20\d\d-\d\d-\d\d$/.test(guide.edition_start)) {
+      throw Error('invalid-new-manufacturer-guide:' + row.id);
+    }
+    const oldCandidate = model.candidate_links.owner_manual_or_selector;
+    const older = row.earlier_manual_editions || [];
+    if (!Array.isArray(older)) throw Error('invalid-older-guide-list:' + row.id);
+    const olderInCatalog = older.some(edition => {
+      const u = validateEvidenceUrl(edition.url, row.id, 'older-guide');
+      if (!u || new URL(u).hostname !== 'www.user-manual.renault.com' ||
+          !/^20\d\d-\d\d-\d\d$/.test(edition.edition_end) ||
+          edition.edition_end >= guide.edition_start) {
+        throw Error('invalid-old-manufacturer-guide:' + row.id);
+      }
+      return u === oldCandidate;
+    });
+    return {
+      id: row.id, make: model.make, model: model.model,
+      stored_guide_candidate: oldCandidate,
+      current_manufacturer_guide_candidate: currentUrl,
+      current_guide_edition_start: guide.edition_start,
+      stored_link_to_older_edition: olderInCatalog,
+      exact_egypt_vehicle_manual_match: false,
+      exact_egypt_component_service_schedule_match: false,
+      approved_for_reminders: false,
+      review_status: olderInCatalog ? 'OLDER_EDITION_LINK_REQUIRES_REVIEW' :
+        'GUIDE_EXISTS_BUT_EGYPT_TRIM_AND_SCHEDULE_NOT_MATCHED'
+    };
+  });
+  if (items.length !== 5 || items.filter(row => row.stored_link_to_older_edition).length !== 1 ||
+      items.find(row => row.model === 'Austral')?.stored_link_to_older_edition !== true) {
+    throw Error('guide-edition-exceptions-changed-review-required');
+  }
+  return {
+    ...preview,
+    manual_edition_review: {
+      source_file: 'egypt-renault-manual-edition-gates-batch29.json',
+      reviewed_on: evidence.research_checked_on,
+      reviewed_model_names: items.length,
+      older_guide_links_requiring_review: 1,
+      manufacturer_guide_is_not_egypt_VIN_fitment_proof: true,
+      document_is_not_an_approved_parts_schedule: true,
+      review_only: true,
+      items
+    }
+  };
+}
+
 function readCurrent() {
   const read = filename => JSON.parse(fs.readFileSync(path.join(ROOT, filename), 'utf8'));
-  return produceReviewCatalog(read(SOURCE_FILES.roster), read(SOURCE_FILES.scorecard), read(SOURCE_FILES.rules));
+  const preview = produceReviewCatalog(read(SOURCE_FILES.roster), read(SOURCE_FILES.scorecard), read(SOURCE_FILES.rules));
+  return attachManufacturerGuideWarnings(preview, read('egypt-renault-manual-edition-gates-batch29.json'));
 }
 
 if (require.main === module) {
   const preview = readCurrent();
   if (process.argv.includes('--json')) process.stdout.write(JSON.stringify(preview, null, 2) + '\n');
-  else process.stdout.write(JSON.stringify({ schema: preview.schema, release_status: preview.release_status, summary: preview.summary },null,2) + '\n');
+  else process.stdout.write(JSON.stringify({ schema: preview.schema, release_status: preview.release_status, summary: preview.summary, guide_edition_review_summary: { reviewed_models: preview.manual_edition_review.reviewed_model_names, older_links_to_review: preview.manual_edition_review.older_guide_links_requiring_review } }, null, 2) + '\n');
 }
 
-module.exports = Object.freeze({ produceReviewCatalog, readCurrent, validateEvidenceUrl });
+module.exports = Object.freeze({ produceReviewCatalog, readCurrent, validateEvidenceUrl, attachManufacturerGuideWarnings });
