@@ -1,0 +1,59 @@
+{
+  "schema": "3al-official-manual-candidates/1",
+  "sourceBranch": "data/maintenance-research-20261121",
+  "sourceFile": "data/maintenance-research/egypt-chery-official-document-linkage-v1.json",
+  "sourceCheckedOn": "2026-11-21",
+  "rights": "Links only; no PDF copied or redistributed",
+  "entries": [
+    {
+      "make": "Chery",
+      "model": "Tiggo 4 Pro",
+      "market": "EG",
+      "url": "https://www.chery-eg.com/media/manuals/T19FL_MY_OM_EN-20230222_1.pdf",
+      "modelYearProven": false,
+      "exactFitmentProven": false,
+      "rightsVerified": false,
+      "reviewedOn": "2026-11-21"
+    },
+    {
+      "make": "Chery",
+      "model": "Tiggo 7 Pro Max",
+      "market": "EG",
+      "url": "https://www.chery-eg.com/media/manuals/T1EFL_OM_English-20210825-compressed.pdf",
+      "modelYearProven": false,
+      "exactFitmentProven": false,
+      "rightsVerified": false,
+      "reviewedOn": "2026-11-21"
+    },
+    {
+      "make": "Chery",
+      "model": "Tiggo 8",
+      "market": "EG",
+      "url": "https://www.chery-eg.com/media/manuals/T18_OM_English-20210729.pdf",
+      "modelYearProven": false,
+      "exactFitmentProven": false,
+      "rightsVerified": false,
+      "reviewedOn": "2026-11-21"
+    },
+    {
+      "make": "Chery",
+      "model": "Tiggo 8 Pro Max",
+      "market": "EG",
+      "url": "https://www.chery-eg.com/media/manuals/T1D_OM_EN-202230905_1_1-compressed.pdf",
+      "modelYearProven": false,
+      "exactFitmentProven": false,
+      "rightsVerified": false,
+      "reviewedOn": "2026-11-21"
+    },
+    {
+      "make": "Chery",
+      "model": "Arrizo 5",
+      "market": "EG",
+      "url": "https://www.chery-eg.com/media/manuals/Arrizo5.pdf",
+      "modelYearProven": false,
+      "exactFitmentProven": false,
+      "rightsVerified": false,
+      "reviewedOn": "2026-11-21"
+    }
+  ]
+}
