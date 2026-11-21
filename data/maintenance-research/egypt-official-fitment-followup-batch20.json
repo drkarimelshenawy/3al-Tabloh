@@ -1,0 +1,154 @@
+{
+  "schema": "egypt-official-fitment-followup/1",
+  "project": "3al-Tabloh Web/PWA",
+  "batch": 20,
+  "date": "2026-11-21",
+  "base_head": "f1463bfbd43879384735fe4f00eb37cbad92337a",
+  "counting_unit": "three_variant_followups_zero_new_model_names",
+  "records": [
+    {
+      "id": "eg-2025-byd-f3-gl-i-mt-b20",
+      "make": "BYD",
+      "model": "F3",
+      "model_year": 2025,
+      "trim": "GL-i M/T",
+      "market": "EG",
+      "generation": null,
+      "engine": {
+        "brochure_code": "BYD473QE",
+        "displacement_cc": 1497,
+        "verified_for_2025": false
+      },
+      "transmission": "5MT",
+      "official_market_url": "https://bydegypt.com/en/byd-f3/",
+      "official_trim_url": "https://bydegypt.com/en/cars/",
+      "brochure_url": "https://bydegypt.com/wp-content/uploads/2022/01/F3_Cataloge.pdf",
+      "brochure_type": "sales_brochure_not_owner_manual",
+      "brochure_language": "ar/en",
+      "brochure_pdf_page": 3,
+      "schedule_url": "https://bydegypt.com/en/maintenance/",
+      "schedule_type": "dealer_html_maintenance_table",
+      "schedule_section": "F3-L3 manual",
+      "manual_url": null,
+      "conflicts": [
+        "dealer table combines F3 and L3",
+        "80k manual section repeats replacement heading for chassis/brakes/lights",
+        "2025 engine code not proved by undated brochure"
+      ],
+      "pending": [
+        "MY2025 owner manual",
+        "exact engine code and generation",
+        "dealer schedule revision applicable to MY2025",
+        "severe-use and month limits"
+      ],
+      "checked_on": "2026-11-21",
+      "status": {
+        "verified_official_market_listing": true,
+        "official_manual_found": false,
+        "official_schedule_found": true,
+        "exact_variant_matched": false,
+        "approved_for_reminders": false
+      },
+      "schedule_interval_rules_approved": [],
+      "pdf_redistribution_allowed": false
+    },
+    {
+      "id": "eg-2025-byd-f3-glx-i-cvt-b20",
+      "make": "BYD",
+      "model": "F3",
+      "model_year": 2025,
+      "trim": "GLX-i A/T",
+      "market": "EG",
+      "generation": null,
+      "engine": {
+        "brochure_code": "BYD473QE",
+        "displacement_cc": 1497,
+        "verified_for_2025": false
+      },
+      "transmission": "CVT (brochure labels 6 AT CVT)",
+      "official_market_url": "https://bydegypt.com/en/byd-f3/",
+      "official_trim_url": "https://bydegypt.com/en/cars/",
+      "brochure_url": "https://bydegypt.com/wp-content/uploads/2022/01/F3_Cataloge.pdf",
+      "brochure_type": "sales_brochure_not_owner_manual",
+      "brochure_language": "ar/en",
+      "brochure_pdf_page": 3,
+      "schedule_url": "https://bydegypt.com/en/maintenance/",
+      "schedule_type": "dealer_html_maintenance_table",
+      "schedule_section": "F3-L3 automatic",
+      "manual_url": null,
+      "conflicts": [
+        "50k gearbox oil replacement in generic automatic section not explicitly validated for 2025 CVT",
+        "brochure 6 AT (CVT) label ambiguous",
+        "generic F3/L3 combined schedule"
+      ],
+      "pending": [
+        "MY2025 owner manual",
+        "CVT code and oil specification",
+        "MY2025 schedule revision",
+        "month and severe-use intervals"
+      ],
+      "checked_on": "2026-11-21",
+      "status": {
+        "verified_official_market_listing": true,
+        "official_manual_found": false,
+        "official_schedule_found": true,
+        "exact_variant_matched": false,
+        "approved_for_reminders": false
+      },
+      "schedule_interval_rules_approved": [],
+      "pdf_redistribution_allowed": false
+    },
+    {
+      "id": "eg-2025-hyundai-elantra-ad-fl-b20",
+      "make": "Hyundai",
+      "model": "Elantra AD FL",
+      "model_year": 2025,
+      "trim": null,
+      "market": "EG",
+      "generation": "AD FL",
+      "engine": {
+        "brochure_code": null,
+        "displacement_cc": null,
+        "verified_for_2025": false
+      },
+      "transmission": "6-speed automatic (exact code pending)",
+      "official_market_url": "https://hyundai-egypt.net/ar/اكتشف-elantra-ad/",
+      "official_trim_url": "https://hyundai-egypt.net/models/elantra-ad/",
+      "brochure_url": null,
+      "brochure_type": null,
+      "brochure_language": null,
+      "brochure_pdf_page": null,
+      "schedule_url": "https://hyundai-egypt.net/wp-content/uploads/2021/09/Elantra-AD-FL.pdf",
+      "schedule_type": "dealer_pdf_periodic_maintenance_schedule",
+      "schedule_section": "Elantra AD FL grid pages 1-2",
+      "manual_url": null,
+      "conflicts": [
+        "AD FL PDF coolant row action and instruction need manual clarification",
+        "2021/09 URL path is not MY2025 fitment proof",
+        "warranty booklet is not owner manual or maintenance schedule"
+      ],
+      "pending": [
+        "MY2025 owner manual",
+        "exact engine and gearbox codes",
+        "schedule revision fitment to 2025",
+        "severe-use schedule"
+      ],
+      "checked_on": "2026-11-21",
+      "status": {
+        "verified_official_market_listing": true,
+        "official_manual_found": false,
+        "official_schedule_found": true,
+        "exact_variant_matched": false,
+        "approved_for_reminders": false
+      },
+      "schedule_interval_rules_approved": [],
+      "pdf_redistribution_allowed": false
+    }
+  ],
+  "checks": {
+    "unique_ids": true,
+    "years_in_scope": true,
+    "no_reminder_approval": true,
+    "no_redistribution": true
+  }
+}
