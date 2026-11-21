@@ -5,3 +5,20 @@ test('empty and malformed records fail closed',()=>{for(const x of [null,[],{},'
 test('a source URL cannot substitute independent rights or fitment evidence',()=>{const x=assessCatalogEvidence({sourceUrl:'https://example.org/a.pdf',fitmentEvidenceUrl:'https://example.org/a.pdf',rightsEvidenceUrl:'https://example.org/a.pdf'});assert.ok(x.reasons.includes('missing-independent-fitment-evidence'));assert.ok(x.reasons.includes('missing-independent-rights-evidence'));});
 test('unsafe URLs are rejected',()=>{for(const u of ['http://example.org/a','https://u:p@example.org/a','https://example.org/a#frag','not-a-url'])assert.ok(assessCatalogEvidence({sourceUrl:u}).reasons.includes('unsafe-source-url'));});
 test('even complete-looking metadata never automatically approves fitment',()=>{const x=assessCatalogEvidence({make:'A',model:'B',generation:'C',engine:'D',transmission:'E',market:'EG',modelYear:2026,sourceTitle:'S',sourceVersion:'v1',sourcePage:'2',reviewer:'R',licenseEvidence:'L',sourceUrl:'https://example.org/a.pdf',fitmentEvidenceUrl:'https://example.org/fit',rightsEvidenceUrl:'https://example.org/rights',manuallyReviewed:true});assert.deepEqual(x.reasons,[]);assert.equal(x.reminderFitmentApproved,false);assert.equal(x.status,'BLOCKED_BY_EVIDENCE');});
+
+test('independent evidence must use safe HTTPS URLs without credentials, query or fragments',()=>{
+ const base={sourceUrl:'https://example.org/a.pdf',fitmentEvidenceUrl:'https://example.org/fit',rightsEvidenceUrl:'https://example.org/rights'};
+ for(const value of ['http://example.org/fit','https://user:pass@example.org/fit','https://example.org/fit?token=secret','https://example.org/fit#part','javascript:alert(1)','not-a-url']){
+  const x=assessCatalogEvidence({...base,fitmentEvidenceUrl:value});
+  assert.ok(x.reasons.includes('missing-independent-fitment-evidence'),value);
+ }
+ for(const value of ['http://example.org/rights','https://example.org/rights#x','https://user@example.org/rights']){
+  const x=assessCatalogEvidence({...base,rightsEvidenceUrl:value});
+  assert.ok(x.reasons.includes('missing-independent-rights-evidence'),value);
+ }
+});
+test('equivalent normalized URL cannot masquerade as independent evidence',()=>{
+ const base={sourceUrl:'https://example.org/a.pdf',fitmentEvidenceUrl:'https://EXAMPLE.ORG/a.pdf',rightsEvidenceUrl:'https://example.org/rights'};
+ assert.ok(assessCatalogEvidence(base).reasons.includes('missing-independent-fitment-evidence'));
+ assert.ok(assessCatalogEvidence({...base,fitmentEvidenceUrl:'https://example.org/fit',rightsEvidenceUrl:'https://EXAMPLE.ORG/fit'}).reasons.includes('missing-independent-rights-evidence'));
+});
