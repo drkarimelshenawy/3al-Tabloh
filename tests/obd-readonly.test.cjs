@@ -113,6 +113,10 @@ test('DTC encoding fuzz uses only valid P/B/C/U formats without misidentifying c
     const code=prefix+second+('00'+i.toString(16).toUpperCase()).slice(-3);
     const bytes=virtual.encodeCode(code);
     const raw='43 01 '+bytes.map(x=>x.toString(16).padStart(2,'0')).join(' ')+'\r>';
+    if(code==='P0000'){
+     assert.throws(()=>core.parseDtc(raw,'03',true),/obd-response-incomplete/);
+     continue;
+    }
     assert.deepEqual(core.parseDtc(raw,'03',true).codes,[code]);
    }
   }
