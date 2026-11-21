@@ -1,0 +1,151 @@
+{
+  "schema": "egypt-hyundai-elantra-ad-fl-2025-owner-manual-cbu-ckd-review/1",
+  "project": "3al-Tabloh Web/PWA",
+  "reviewed_on": "2026-11-22",
+  "research_only": true,
+  "vehicle": {
+    "record_id": "eg-my-pending-hyundai-elantra-ad",
+    "market": "EG",
+    "make": "Hyundai",
+    "model": "Elantra AD FL",
+    "verified_model_year": 2025,
+    "assembly_claim_from_official_market_page": "locally assembled at GB Auto plant",
+    "engine_family_from_egypt_brochure": "1.6 MPI",
+    "transmission_family_from_egypt_brochure": "6SP-AT",
+    "exact_engine_code": null,
+    "exact_transmission_code": null
+  },
+  "source_evidence": [
+    {
+      "id": "eg-b31-official-eg-my2025",
+      "kind": "manufacturer_egypt_product_page",
+      "url": "https://hyundai-egypt.net/models/elantra-ad/",
+      "model_year_explicit": 2025,
+      "assembly_egypt_CKD": true,
+      "owner_manual": false,
+      "parts_schedule": false
+    },
+    {
+      "id": "eg-b31-official-eg-powertrain",
+      "kind": "manufacturer_egypt_sales_brochure_pdf",
+      "url": "https://hyundai-egypt.net/wp-content/uploads/2024/08/Elantra-AD-Brochure_updated.pdf",
+      "pdf_page_number_1based": 4,
+      "pdf_visual_inspection_completed": true,
+      "year_MY2025_explicit": false,
+      "engine_family": "1.6 MPI",
+      "transmission": "6SP-AT",
+      "owner_manual": false,
+      "parts_schedule": false
+    },
+    {
+      "id": "eg-b31-official-eg-owner-candidate",
+      "kind": "manufacturer_egypt_hosted_owner_manual_pdf_candidate",
+      "url": "https://hyundai-egypt.net/wp-content/uploads/2025/05/Hyundai-Elantra-AD-CBU-owners-manual-1.pdf",
+      "discovered_in_source_page": "https://auto-drives.com/hyundai-elantra/",
+      "manufacturer_host_verified": true,
+      "manufacturer_pdf_content_inspected": false,
+      "reason_uninspected": "PDF fetching returned content-length-too-large (~13.8 MB) and local network download was unavailable",
+      "filename_contains_CBU": true,
+      "market_listing_claims_locally_assembled": true,
+      "document_identity_CKD_MY2025_1_6MPI_6AT_confirmed": false,
+      "owner_manual_candidate": true,
+      "exact_owner_manual_approved": false,
+      "parts_schedule": false
+    },
+    {
+      "id": "eg-b31-official-eg-adfl-periodic",
+      "kind": "manufacturer_egypt_AD_FL_periodic_service_pdf",
+      "url": "https://hyundai-egypt.net/wp-content/uploads/2021/09/Elantra-AD-FL.pdf",
+      "pdf_pages_1based_visually_checked": [
+        1,
+        2
+      ],
+      "printed_year_MY2025_explicit": false,
+      "engine_code_printed": false,
+      "gearbox_code_printed": false,
+      "owner_manual": false,
+      "parts_schedule": true
+    },
+    {
+      "id": "eg-b31-official-eg-ad-warranty",
+      "kind": "manufacturer_egypt_AD_warranty_booklet_pdf",
+      "url": "https://hyundai-egypt.net/wp-content/uploads/2021/09/AD-Warranty-Booklet-2024-FINAL-002.pdf",
+      "pdf_page_number_1based": 1,
+      "pdf_visual_inspection_completed": true,
+      "filename_2024_not_MYevidence": true,
+      "owner_manual": false,
+      "parts_schedule": true
+    }
+  ],
+  "observed_schedule_claims_not_approved": [
+    {
+      "id": "eg-b31-hyundai-first-oil",
+      "claim_kind": "one_time_initial_service",
+      "item": "engine_oil_and_filter",
+      "event_at_odometer_km": 1000,
+      "event_by_calendar_months_from_dealer_pdf": 6,
+      "source_ids": [
+        "eg-b31-official-eg-adfl-periodic",
+        "eg-b31-official-eg-ad-warranty"
+      ],
+      "not_a_recurring_1000km_interval": true,
+      "approval_status": "SOURCE_CLAIM_ONLY_NOT_MY2025_VARIANT_APPROVED"
+    },
+    {
+      "id": "eg-b31-hyundai-dealer-oil-grid",
+      "claim_kind": "dealer_generation_level_periodic_guidance",
+      "item": "engine_oil_and_filter",
+      "nominal_recurring_km": 10000,
+      "nominal_recurring_months": 12,
+      "source_ids": [
+        "eg-b31-official-eg-adfl-periodic"
+      ],
+      "normal_severe_condition_reconciled": false,
+      "approval_status": "SOURCE_CLAIM_ONLY_NOT_MY2025_VARIANT_APPROVED"
+    },
+    {
+      "id": "eg-b31-hyundai-atf",
+      "claim_kind": "dealer_generation_level_gearbox_guidance",
+      "item": "automatic_transmission_fluid",
+      "observed_replacement_km": 100000,
+      "calendar_interval_months": null,
+      "source_ids": [
+        "eg-b31-official-eg-adfl-periodic"
+      ],
+      "gearbox_exact_code_confirmed": false,
+      "approval_status": "SOURCE_CLAIM_ONLY_NOT_MY2025_VARIANT_APPROVED"
+    }
+  ],
+  "risk_gates": {
+    "catalog_label_contains_CBU_but_sales_page_says_egypt_assembly": true,
+    "pdf_owner_manual_candidate_needs_actual_page_inspection": true,
+    "owner_manual_engine_and_gearbox_MY2025_Egypt_applicability_proven": false,
+    "owner_manual_normal_and_severe_intervals_verified": false,
+    "manufacturer_MY2025_schedule_document_edition_confirmed": false,
+    "engine_code_confirmed": false,
+    "automatic_transmission_code_confirmed": false,
+    "deconflict_dealer_and_owner_manual_intervals": false,
+    "coolant_figure_I_vs_R_clarified": false,
+    "rights_for_pdf_redistribution": false
+  },
+  "approval": {
+    "exact_MY2025_owner_manual_matches": 0,
+    "exact_MY2025_schedule_matches": 0,
+    "approved_service_rules": 0,
+    "enabled_reminders": 0,
+    "status": "BLOCKED_UNTIL_CBU_CKD_MANUAL_CONTENT_AND_MY2025_POWERTRAIN_FITMENT_VERIFIED"
+  },
+  "existing_rules": {
+    "research_record": "data/maintenance-research/egypt-hyundai-elantra-ad-fl-2025-evidence.json",
+    "previously_recorded_candidate_count": 9,
+    "change_original_rules": false
+  },
+  "safety": {
+    "no_published_automatic_schedules": true,
+    "do_not_modify_vehicle_roster": true,
+    "do_not_modify_189_rule_index": true,
+    "no_main_or_PWA_or_IndexedDB_v6_edit": true,
+    "no_pdf_bytes_or_private_VIN": true,
+    "no_road_reports_revival": true
+  }
+}
