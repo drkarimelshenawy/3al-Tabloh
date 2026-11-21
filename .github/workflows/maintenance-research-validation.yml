@@ -35,6 +35,10 @@ jobs:
           node scripts/maintenance-research-review-export.cjs --json > maintenance-review-audit/egypt-my2025-2026-review-only.json
           node scripts/maintenance-research-review-export.cjs > maintenance-review-audit/audit-summary.json
           node -e 'const p=require("./maintenance-review-audit/egypt-my2025-2026-review-only.json");if(p.release_status!=="RESEARCH_ONLY_NOT_FOR_CONSUMER_APP"||p.policy.import_into_live_app_allowed||p.policy.reminder_activation_allowed||p.models.some(x=>x.approved_for_reminders||x.exact_maintenance_schedule_egypt_model_year_powertrain_matched))process.exit(1)'
+      - name: Install PDF reader for ephemeral official manual verification
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends poppler-utils
       - name: Probe official Hyundai Egypt owner manual without retaining its PDF
         run: node scripts/maintenance-hyundai-ad-owner-manual-inspection.cjs
       - name: Attach source-only private research review artifact
