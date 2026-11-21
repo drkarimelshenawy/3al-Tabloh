@@ -1,0 +1,4 @@
+id,make,model,model_year,trim,market,market_verified,manual_found,schedule_found,exact_variant_matched,approved_for_reminders,source_schedule
+"eg-2025-byd-f3-gl-i-mt-b20","BYD","F3","2025","GL-i M/T","EG","true","false","true","false","false","https://bydegypt.com/en/maintenance/"
+"eg-2025-byd-f3-glx-i-cvt-b20","BYD","F3","2025","GLX-i A/T","EG","true","false","true","false","false","https://bydegypt.com/en/maintenance/"
+"eg-2025-hyundai-elantra-ad-fl-b20","Hyundai","Elantra AD FL","2025","","EG","true","false","true","false","false","https://hyundai-egypt.net/wp-content/uploads/2021/09/Elantra-AD-FL.pdf"
