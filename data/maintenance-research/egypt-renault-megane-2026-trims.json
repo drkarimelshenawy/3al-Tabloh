@@ -1,0 +1,47 @@
+{
+  "schema": "egypt-trim-variant-research/1",
+  "checked_on": "2026-11-21",
+  "model_ref": "eg-2026-renault-megane",
+  "market": "EG",
+  "make": "Renault",
+  "model": "Megane",
+  "model_year": 2026,
+  "source_url": "https://renault.com.eg/cars/New-Megane/overview.html",
+  "source_kind": "official_Egypt_product_versions_page",
+  "variants": [
+    {
+      "trim": "Dynamic",
+      "engine_cc": null,
+      "engine_power_hp": null,
+      "transmission": null,
+      "year_evidence": "MY2026",
+      "reason": "Official page lists Dynamic MY2026 but engine+gearbox not unambiguously tied in visible version block",
+      "official_owner_manual_fitment_matched": false,
+      "official_maintenance_schedule_matched": false,
+      "approved_for_reminders": false
+    },
+    {
+      "trim": "Signature",
+      "engine_cc": 1600,
+      "engine_power_hp": 115,
+      "transmission": null,
+      "year_evidence": "MY2026",
+      "reason": "Official Egypt page states 1.6L 115hp but gearbox not documented in this trim entry",
+      "official_owner_manual_fitment_matched": false,
+      "official_maintenance_schedule_matched": false,
+      "approved_for_reminders": false
+    },
+    {
+      "trim": "Signature Turbo",
+      "engine_cc": 1300,
+      "engine_power_hp": 150,
+      "transmission": "7-speed automatic",
+      "year_evidence": "MY2026",
+      "reason": "Do not infer DCT unless independently documented by Renault Egypt",
+      "official_owner_manual_fitment_matched": false,
+      "official_maintenance_schedule_matched": false,
+      "approved_for_reminders": false
+    }
+  ],
+  "caution": "One model with three marketed trim variants; do not inflate model name coverage numerator. Manuals and schedules must match each variant."
+}

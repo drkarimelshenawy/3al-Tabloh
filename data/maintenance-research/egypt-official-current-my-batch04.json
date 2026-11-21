@@ -1,0 +1,248 @@
+{
+  "schema": "egypt-current-my-research/4",
+  "batch_id": "egypt-current-my-batch04-20261121",
+  "project": "3al-Tabloh Web/PWA",
+  "checked_on": "2026-11-21",
+  "scope_years": [
+    2025,
+    2026
+  ],
+  "summary": {
+    "new_models": 8,
+    "new_official_Egypt_MY2026": 2,
+    "year_pending": 6,
+    "official_Egypt_brochures_visually_checked": 1,
+    "regional_owner_manual_links_previously_indexed": 3,
+    "new_maintenance_rules": 0,
+    "new_approved_periodic_rules": 0
+  },
+  "year_confirmed": [
+    {
+      "id": "eg-2026-chevrolet-spark-euv",
+      "make": "Chevrolet",
+      "model": "Spark EUV",
+      "model_year": 2026,
+      "market": "EG",
+      "vehicle_type": "BEV",
+      "model_year_evidence": "official_egypt_MY26_brochure_cover_visually_checked",
+      "official_egypt_listing": "https://www.chevroletarabia.com/eg-ar/electric/spark-euv",
+      "year_proof_url": "https://www.chevroletarabia.com/content/dam/chevrolet/middle-east/egypt/english/index/download-brochure/2026/MY26-Spark-Catalogue-Desktop-AR.pdf",
+      "model_year_proof_detail": "Official Egypt MY26 brochure cover reads 2026 Spark EUV; cover visually checked 2026-11-21",
+      "engine_note": "75 kW front electric motor, 42 kWh battery shown in official Egypt brochure; not a periodic maintenance schedule",
+      "owner_manual": {
+        "status": "official_selector_only_no_2026_Egypt_model_specific_PDF",
+        "url": "https://www.chevroletarabia.com/eg-ar/owners-manual",
+        "fitment_matched": false
+      },
+      "maintenance_schedule": {
+        "status": "pending_official_exact_Egypt_EV_schedule",
+        "url": null,
+        "intervals_verified": []
+      },
+      "caution": "Dealer brochure and warranty duration are not a periodic EV inspection/replacement schedule.",
+      "exact_variant_matched": false,
+      "approved_for_reminders": false,
+      "source_checked_on": "2026-11-21"
+    },
+    {
+      "id": "eg-2026-chevrolet-captiva-ev",
+      "make": "Chevrolet",
+      "model": "Captiva EV",
+      "model_year": 2026,
+      "market": "EG",
+      "vehicle_type": "BEV",
+      "model_year_evidence": "official_egypt_page_2026_url_and_2026_product_media",
+      "official_egypt_listing": "https://www.chevroletarabia.com/eg-ar/electric/2026-captiva-ev",
+      "year_proof_url": "https://www.chevroletarabia.com/eg-ar/electric/2026-captiva-ev",
+      "model_year_proof_detail": "Official Egypt manufacturer page path /2026-captiva-ev and product media labelled 2026; page heading itself omits MY, so exact registration/trim remains pending",
+      "engine_note": "Electric 60 kWh battery and single 201 hp motor in official Egypt page, not a service interval",
+      "owner_manual": {
+        "status": "official_selector_only_no_2026_Egypt_model_specific_PDF",
+        "url": "https://www.chevroletarabia.com/eg-ar/owners-manual",
+        "fitment_matched": false
+      },
+      "maintenance_schedule": {
+        "status": "pending_official_exact_Egypt_EV_schedule",
+        "url": null,
+        "intervals_verified": []
+      },
+      "caution": "Do not merge with Chevrolet Captiva 2026 gasoline; drive train differs.",
+      "exact_variant_matched": false,
+      "approved_for_reminders": false,
+      "source_checked_on": "2026-11-21"
+    }
+  ],
+  "year_pending": [
+    {
+      "id": "eg-my-pending-b04-mg-new-zs",
+      "make": "MG",
+      "model": "New ZS",
+      "model_year": null,
+      "market": "EG",
+      "official_egypt_listing": "https://www.mgmotor.com.eg/model/new-zs/?lang=ar",
+      "model_year_evidence": "current_egypt_new_car_listing_only_no_explicit_MY2025_or_MY2026",
+      "variant_from_official_market": "1.5L naturally aspirated / CVT from Egypt 2026 product page",
+      "owner_manual": {
+        "status": "pending_exact_manufacturer_owner_manual",
+        "url": null,
+        "source_page": null,
+        "fitment_matched": false
+      },
+      "maintenance_schedule": {
+        "status": "pending_2025_2026_Egypt_model_engine_transmission_schedule",
+        "url": null,
+        "intervals_verified": []
+      },
+      "notes": [
+        "Official Egyptian showroom confirms model, not model year",
+        "Regional manufacturer manuals may be for a different powertrain or generation"
+      ],
+      "exact_variant_matched": false,
+      "approved_for_reminders": false,
+      "source_checked_on": "2026-11-21"
+    },
+    {
+      "id": "eg-my-pending-b04-mg-mg7",
+      "make": "MG",
+      "model": "MG7",
+      "model_year": null,
+      "market": "EG",
+      "official_egypt_listing": "https://www.mgmotor.com.eg/buying-guide/",
+      "model_year_evidence": "current_egypt_new_car_listing_only_no_explicit_MY2025_or_MY2026",
+      "variant_from_official_market": "1.5L turbo in Egypt current buying guide",
+      "owner_manual": {
+        "status": "manufacturer_regional_owner_manual_link_not_inspected_or_Egypt_variant_matched",
+        "url": "https://media-hub-prod.mgmotor.me/manuals/MG_7_English.pdf",
+        "source_page": "https://www.mgmotor.me/owners/technical-support/",
+        "fitment_matched": false
+      },
+      "maintenance_schedule": {
+        "status": "pending_2025_2026_Egypt_model_engine_transmission_schedule",
+        "url": null,
+        "intervals_verified": []
+      },
+      "notes": [
+        "Official Egyptian showroom confirms model, not model year",
+        "Regional manufacturer manuals may be for a different powertrain or generation"
+      ],
+      "exact_variant_matched": false,
+      "approved_for_reminders": false,
+      "source_checked_on": "2026-11-21"
+    },
+    {
+      "id": "eg-my-pending-b04-mg-mg-one",
+      "make": "MG",
+      "model": "MG ONE",
+      "model_year": null,
+      "market": "EG",
+      "official_egypt_listing": "https://www.mgmotor.com.eg/buying-guide/",
+      "model_year_evidence": "current_egypt_new_car_listing_only_no_explicit_MY2025_or_MY2026",
+      "variant_from_official_market": "1.5L turbo in Egypt current buying guide",
+      "owner_manual": {
+        "status": "manufacturer_regional_owner_manual_link_not_inspected_or_Egypt_variant_matched",
+        "url": "https://media-hub-prod.mgmotor.me/manuals/MG_ONE_English.pdf",
+        "source_page": "https://www.mgmotor.me/owners/technical-support/",
+        "fitment_matched": false
+      },
+      "maintenance_schedule": {
+        "status": "pending_2025_2026_Egypt_model_engine_transmission_schedule",
+        "url": null,
+        "intervals_verified": []
+      },
+      "notes": [
+        "Official Egyptian showroom confirms model, not model year",
+        "Regional manufacturer manuals may be for a different powertrain or generation"
+      ],
+      "exact_variant_matched": false,
+      "approved_for_reminders": false,
+      "source_checked_on": "2026-11-21"
+    },
+    {
+      "id": "eg-my-pending-b04-mg-cyberster",
+      "make": "MG",
+      "model": "Cyberster",
+      "model_year": null,
+      "market": "EG",
+      "official_egypt_listing": "https://www.mgmotor.com.eg/",
+      "model_year_evidence": "current_egypt_new_car_listing_only_no_explicit_MY2025_or_MY2026",
+      "variant_from_official_market": "BEV (no engine-oil interval)",
+      "owner_manual": {
+        "status": "manufacturer_regional_owner_manual_link_not_inspected_or_Egypt_variant_matched",
+        "url": "https://media-hub-prod.mgmotor.me/manuals/MG_Cyberster_English.pdf",
+        "source_page": "https://www.mgmotor.me/owners/technical-support/",
+        "fitment_matched": false
+      },
+      "maintenance_schedule": {
+        "status": "pending_2025_2026_Egypt_model_engine_transmission_schedule",
+        "url": null,
+        "intervals_verified": []
+      },
+      "notes": [
+        "Official Egyptian showroom confirms model, not model year",
+        "Regional manufacturer manuals may be for a different powertrain or generation"
+      ],
+      "exact_variant_matched": false,
+      "approved_for_reminders": false,
+      "source_checked_on": "2026-11-21"
+    },
+    {
+      "id": "eg-my-pending-b04-mg-rx5-plus",
+      "make": "MG",
+      "model": "RX5 Plus",
+      "model_year": null,
+      "market": "EG",
+      "official_egypt_listing": "https://www.mgmotor.com.eg/buying-guide/",
+      "model_year_evidence": "current_egypt_new_car_listing_only_no_explicit_MY2025_or_MY2026",
+      "variant_from_official_market": "1.5L turbo in Egypt buying guide",
+      "owner_manual": {
+        "status": "pending_exact_manufacturer_owner_manual",
+        "url": null,
+        "source_page": null,
+        "fitment_matched": false
+      },
+      "maintenance_schedule": {
+        "status": "pending_2025_2026_Egypt_model_engine_transmission_schedule",
+        "url": null,
+        "intervals_verified": []
+      },
+      "notes": [
+        "Official Egyptian showroom confirms model, not model year",
+        "Regional manufacturer manuals may be for a different powertrain or generation"
+      ],
+      "exact_variant_matched": false,
+      "approved_for_reminders": false,
+      "source_checked_on": "2026-11-21"
+    },
+    {
+      "id": "eg-my-pending-b04-mg-hs",
+      "make": "MG",
+      "model": "HS",
+      "model_year": null,
+      "market": "EG",
+      "official_egypt_listing": "https://www.mgmotor.com.eg/buying-guide/",
+      "model_year_evidence": "current_egypt_new_car_listing_only_no_explicit_MY2025_or_MY2026",
+      "variant_from_official_market": "1.5L turbo in Egypt buying guide (not HS Hybrid+)",
+      "owner_manual": {
+        "status": "pending_exact_manufacturer_owner_manual",
+        "url": null,
+        "source_page": null,
+        "fitment_matched": false
+      },
+      "maintenance_schedule": {
+        "status": "pending_2025_2026_Egypt_model_engine_transmission_schedule",
+        "url": null,
+        "intervals_verified": []
+      },
+      "notes": [
+        "Official Egyptian showroom confirms model, not model year",
+        "Regional manufacturer manuals may be for a different powertrain or generation"
+      ],
+      "exact_variant_matched": false,
+      "approved_for_reminders": false,
+      "source_checked_on": "2026-11-21"
+    }
+  ],
+  "model_year_note": "2026 Captiva EV identification comes from official /2026-captiva-ev page path and images, not an explicit model-year heading; exact trim fitment still pending. Spark EUV cover was visually checked.",
+  "manual_policy": "Brochure is not owner manual; PDF links only, do not redistribute. Generic Chevrolet portal is not a verified vehicle-specific owner manual.",
+  "status": "research_only_do_not_use_for_reminders"
+}
