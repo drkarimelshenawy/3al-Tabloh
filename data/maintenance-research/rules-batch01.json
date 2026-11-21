@@ -1,0 +1,874 @@
+{
+  "schema_version": "maintenance-research-rules/1",
+  "status": "research_only_all_fitments_pending",
+  "created_on": "2026-11-21",
+  "notes": [
+    "All rules are proposed source-grounded data, NOT approved vehicle matches",
+    "For Chery first service at 1k km may apply; never derive first service from recurring rules",
+    "null is unknown/not specified, not 0",
+    "Sources must be rechecked for revised documents before deployment",
+    "No locally embedded manufacturer PDFs"
+  ],
+  "rules": [
+    {
+      "id": "research-batch01-001",
+      "vehicle_profile_id": "chery-eg-tiggo-7-pro-t1efl",
+      "service_item": "engine_oil_and_filter",
+      "operation": "replace",
+      "interval": {
+        "distance_km": 10000,
+        "months": 12
+      },
+      "usage": "normal",
+      "source_url": "https://www.chery-eg.com/media/maintenance_schedules/Tiggo7-Pro-T1EFL-CKD_-_PM_Schedule.pdf",
+      "applicability_status": "year_engine_transmission_confirmation_required",
+      "source_checked_on": "2026-11-21",
+      "auto_reminder_enabled": false
+    },
+    {
+      "id": "research-batch01-002",
+      "vehicle_profile_id": "chery-eg-tiggo-7-pro-t1efl",
+      "service_item": "engine_air_filter",
+      "operation": "replace",
+      "interval": {
+        "distance_km": 20000,
+        "months": null
+      },
+      "usage": "normal",
+      "source_url": "https://www.chery-eg.com/media/maintenance_schedules/Tiggo7-Pro-T1EFL-CKD_-_PM_Schedule.pdf",
+      "applicability_status": "year_engine_transmission_confirmation_required",
+      "source_checked_on": "2026-11-21",
+      "auto_reminder_enabled": false
+    },
+    {
+      "id": "research-batch01-003",
+      "vehicle_profile_id": "chery-eg-tiggo-7-pro-t1efl",
+      "service_item": "engine_coolant",
+      "operation": "replace",
+      "interval": {
+        "distance_km": 40000,
+        "months": 24
+      },
+      "usage": "normal",
+      "source_url": "https://www.chery-eg.com/media/maintenance_schedules/Tiggo7-Pro-T1EFL-CKD_-_PM_Schedule.pdf",
+      "applicability_status": "year_engine_transmission_confirmation_required",
+      "source_checked_on": "2026-11-21",
+      "auto_reminder_enabled": false
+    },
+    {
+      "id": "research-batch01-004",
+      "vehicle_profile_id": "chery-eg-tiggo-7-pro-t1efl",
+      "service_item": "transmission_fluid",
+      "operation": "replace",
+      "interval": {
+        "distance_km": 40000,
+        "months": 24
+      },
+      "usage": "normal",
+      "source_url": "https://www.chery-eg.com/media/maintenance_schedules/Tiggo7-Pro-T1EFL-CKD_-_PM_Schedule.pdf",
+      "applicability_status": "year_engine_transmission_confirmation_required",
+      "source_checked_on": "2026-11-21",
+      "auto_reminder_enabled": false
+    },
+    {
+      "id": "research-batch01-005",
+      "vehicle_profile_id": "chery-eg-tiggo-7-pro-t1efl",
+      "service_item": "brake_fluid",
+      "operation": "replace",
+      "interval": {
+        "distance_km": 40000,
+        "months": 24
+      },
+      "usage": "normal",
+      "source_url": "https://www.chery-eg.com/media/maintenance_schedules/Tiggo7-Pro-T1EFL-CKD_-_PM_Schedule.pdf",
+      "applicability_status": "year_engine_transmission_confirmation_required",
+      "source_checked_on": "2026-11-21",
+      "auto_reminder_enabled": false
+    },
+    {
+      "id": "research-batch01-006",
+      "vehicle_profile_id": "chery-eg-arrizo-6-gt-m1dfl3",
+      "service_item": "engine_oil_and_filter",
+      "operation": "replace",
+      "interval": {
+        "distance_km": 10000,
+        "months": 12
+      },
+      "usage": "normal",
+      "source_url": "https://www.chery-eg.com/media/maintenance_schedules/PM_Table_Arrizo_GT-2_SB51ijf.pdf",
+      "applicability_status": "year_engine_transmission_confirmation_required",
+      "source_checked_on": "2026-11-21",
+      "auto_reminder_enabled": false
+    },
+    {
+      "id": "research-batch01-007",
+      "vehicle_profile_id": "chery-eg-arrizo-6-gt-m1dfl3",
+      "service_item": "engine_air_filter",
+      "operation": "replace",
+      "interval": {
+        "distance_km": 20000,
+        "months": null
+      },
+      "usage": "normal",
+      "source_url": "https://www.chery-eg.com/media/maintenance_schedules/PM_Table_Arrizo_GT-2_SB51ijf.pdf",
+      "applicability_status": "year_engine_transmission_confirmation_required",
+      "source_checked_on": "2026-11-21",
+      "auto_reminder_enabled": false
+    },
+    {
+      "id": "research-batch01-008",
+      "vehicle_profile_id": "chery-eg-arrizo-6-gt-m1dfl3",
+      "service_item": "engine_coolant",
+      "operation": "replace",
+      "interval": {
+        "distance_km": 40000,
+        "months": 24
+      },
+      "usage": "normal",
+      "source_url": "https://www.chery-eg.com/media/maintenance_schedules/PM_Table_Arrizo_GT-2_SB51ijf.pdf",
+      "applicability_status": "year_engine_transmission_confirmation_required",
+      "source_checked_on": "2026-11-21",
+      "auto_reminder_enabled": false
+    },
+    {
+      "id": "research-batch01-009",
+      "vehicle_profile_id": "chery-eg-arrizo-6-gt-m1dfl3",
+      "service_item": "transmission_fluid",
+      "operation": "replace",
+      "interval": {
+        "distance_km": 60000,
+        "months": 36
+      },
+      "usage": "normal",
+      "source_url": "https://www.chery-eg.com/media/maintenance_schedules/PM_Table_Arrizo_GT-2_SB51ijf.pdf",
+      "applicability_status": "year_engine_transmission_confirmation_required",
+      "source_checked_on": "2026-11-21",
+      "auto_reminder_enabled": false
+    },
+    {
+      "id": "research-batch01-010",
+      "vehicle_profile_id": "chery-eg-arrizo-6-gt-m1dfl3",
+      "service_item": "brake_fluid",
+      "operation": "replace",
+      "interval": {
+        "distance_km": 40000,
+        "months": 24
+      },
+      "usage": "normal",
+      "source_url": "https://www.chery-eg.com/media/maintenance_schedules/PM_Table_Arrizo_GT-2_SB51ijf.pdf",
+      "applicability_status": "year_engine_transmission_confirmation_required",
+      "source_checked_on": "2026-11-21",
+      "auto_reminder_enabled": false
+    },
+    {
+      "id": "research-batch01-011",
+      "vehicle_profile_id": "chery-eg-arrizo-8-m1e",
+      "service_item": "engine_oil_and_filter",
+      "operation": "replace",
+      "interval": {
+        "distance_km": 10000,
+        "months": 12
+      },
+      "usage": "normal",
+      "source_url": "https://www.chery-eg.com/media/maintenance_schedules/Arrizo_8_PM.pdf",
+      "applicability_status": "year_engine_transmission_confirmation_required",
+      "source_checked_on": "2026-11-21",
+      "auto_reminder_enabled": false
+    },
+    {
+      "id": "research-batch01-012",
+      "vehicle_profile_id": "chery-eg-arrizo-8-m1e",
+      "service_item": "engine_air_filter",
+      "operation": "replace",
+      "interval": {
+        "distance_km": 20000,
+        "months": 24
+      },
+      "usage": "normal",
+      "source_url": "https://www.chery-eg.com/media/maintenance_schedules/Arrizo_8_PM.pdf",
+      "applicability_status": "year_engine_transmission_confirmation_required",
+      "source_checked_on": "2026-11-21",
+      "auto_reminder_enabled": false
+    },
+    {
+      "id": "research-batch01-013",
+      "vehicle_profile_id": "chery-eg-arrizo-8-m1e",
+      "service_item": "engine_coolant",
+      "operation": "replace",
+      "interval": {
+        "distance_km": 40000,
+        "months": 24
+      },
+      "usage": "normal",
+      "source_url": "https://www.chery-eg.com/media/maintenance_schedules/Arrizo_8_PM.pdf",
+      "applicability_status": "year_engine_transmission_confirmation_required",
+      "source_checked_on": "2026-11-21",
+      "auto_reminder_enabled": false
+    },
+    {
+      "id": "research-batch01-014",
+      "vehicle_profile_id": "chery-eg-arrizo-8-m1e",
+      "service_item": "brake_fluid",
+      "operation": "replace",
+      "interval": {
+        "distance_km": 40000,
+        "months": 24
+      },
+      "usage": "normal",
+      "source_url": "https://www.chery-eg.com/media/maintenance_schedules/Arrizo_8_PM.pdf",
+      "applicability_status": "year_engine_transmission_confirmation_required",
+      "source_checked_on": "2026-11-21",
+      "auto_reminder_enabled": false
+    },
+    {
+      "id": "research-batch01-015",
+      "vehicle_profile_id": "chery-eg-arrizo-8-m1e",
+      "service_item": "transmission_fluid",
+      "operation": "replace",
+      "interval": {
+        "distance_km": 60000,
+        "months": null
+      },
+      "usage": "normal",
+      "source_url": "https://www.chery-eg.com/media/maintenance_schedules/Arrizo_8_PM.pdf",
+      "applicability_status": "year_engine_transmission_confirmation_required",
+      "source_checked_on": "2026-11-21",
+      "auto_reminder_enabled": false,
+      "evidence_note": "Wet DCT only"
+    },
+    {
+      "id": "research-batch01-016",
+      "vehicle_profile_id": "chery-eg-tiggo-9-t28-phev",
+      "service_item": "engine_oil_and_filter",
+      "operation": "replace",
+      "interval": {
+        "distance_km": 10000,
+        "months": 12
+      },
+      "usage": "normal",
+      "source_url": "https://www.chery-eg.com/media/maintenance_schedules/Tiggo_9_PHEV_PM.pdf",
+      "applicability_status": "year_engine_transmission_confirmation_required",
+      "source_checked_on": "2026-11-21",
+      "auto_reminder_enabled": false
+    },
+    {
+      "id": "research-batch01-017",
+      "vehicle_profile_id": "chery-eg-tiggo-9-t28-phev",
+      "service_item": "engine_air_filter",
+      "operation": "replace",
+      "interval": {
+        "distance_km": 10000,
+        "months": 12
+      },
+      "usage": "normal",
+      "source_url": "https://www.chery-eg.com/media/maintenance_schedules/Tiggo_9_PHEV_PM.pdf",
+      "applicability_status": "year_engine_transmission_confirmation_required",
+      "source_checked_on": "2026-11-21",
+      "auto_reminder_enabled": false
+    },
+    {
+      "id": "research-batch01-018",
+      "vehicle_profile_id": "chery-eg-tiggo-9-t28-phev",
+      "service_item": "engine_coolant",
+      "operation": "replace",
+      "interval": {
+        "distance_km": 40000,
+        "months": 24
+      },
+      "usage": "normal",
+      "source_url": "https://www.chery-eg.com/media/maintenance_schedules/Tiggo_9_PHEV_PM.pdf",
+      "applicability_status": "year_engine_transmission_confirmation_required",
+      "source_checked_on": "2026-11-21",
+      "auto_reminder_enabled": false
+    },
+    {
+      "id": "research-batch01-019",
+      "vehicle_profile_id": "chery-eg-tiggo-9-t28-phev",
+      "service_item": "brake_fluid",
+      "operation": "replace",
+      "interval": {
+        "distance_km": 40000,
+        "months": 24
+      },
+      "usage": "normal",
+      "source_url": "https://www.chery-eg.com/media/maintenance_schedules/Tiggo_9_PHEV_PM.pdf",
+      "applicability_status": "year_engine_transmission_confirmation_required",
+      "source_checked_on": "2026-11-21",
+      "auto_reminder_enabled": false
+    },
+    {
+      "id": "research-batch01-020",
+      "vehicle_profile_id": "chery-eg-tiggo-9-t28-phev",
+      "service_item": "transmission_fluid",
+      "operation": "replace",
+      "interval": {
+        "distance_km": 40000,
+        "months": 24
+      },
+      "usage": "normal",
+      "source_url": "https://www.chery-eg.com/media/maintenance_schedules/Tiggo_9_PHEV_PM.pdf",
+      "applicability_status": "year_engine_transmission_confirmation_required",
+      "source_checked_on": "2026-11-21",
+      "auto_reminder_enabled": false
+    },
+    {
+      "id": "research-batch01-021",
+      "vehicle_profile_id": "chery-eg-tiggo-4-pro",
+      "service_item": "engine_oil_and_filter",
+      "operation": "replace",
+      "interval": {
+        "distance_km": 10000,
+        "months": null
+      },
+      "usage": "normal",
+      "source_url": "https://www.chery-eg.com/media/maintenance_schedules/Tiggo_4_Pro_PM__v2.pdf",
+      "applicability_status": "year_engine_transmission_confirmation_required",
+      "source_checked_on": "2026-11-21",
+      "auto_reminder_enabled": false
+    },
+    {
+      "id": "research-batch01-022",
+      "vehicle_profile_id": "chery-eg-tiggo-4-pro",
+      "service_item": "engine_coolant",
+      "operation": "replace",
+      "interval": {
+        "distance_km": 40000,
+        "months": 24
+      },
+      "usage": "normal",
+      "source_url": "https://www.chery-eg.com/media/maintenance_schedules/Tiggo_4_Pro_PM__v2.pdf",
+      "applicability_status": "year_engine_transmission_confirmation_required",
+      "source_checked_on": "2026-11-21",
+      "auto_reminder_enabled": false
+    },
+    {
+      "id": "research-batch01-023",
+      "vehicle_profile_id": "chery-eg-tiggo-4-pro",
+      "service_item": "brake_fluid",
+      "operation": "replace",
+      "interval": {
+        "distance_km": 40000,
+        "months": 24
+      },
+      "usage": "normal",
+      "source_url": "https://www.chery-eg.com/media/maintenance_schedules/Tiggo_4_Pro_PM__v2.pdf",
+      "applicability_status": "year_engine_transmission_confirmation_required",
+      "source_checked_on": "2026-11-21",
+      "auto_reminder_enabled": false
+    },
+    {
+      "id": "research-batch01-024",
+      "vehicle_profile_id": "chery-eg-tiggo-4-pro",
+      "service_item": "transmission_fluid",
+      "operation": "replace",
+      "interval": {
+        "distance_km": 40000,
+        "months": 24
+      },
+      "usage": "normal",
+      "source_url": "https://www.chery-eg.com/media/maintenance_schedules/Tiggo_4_Pro_PM__v2.pdf",
+      "applicability_status": "year_engine_transmission_confirmation_required",
+      "source_checked_on": "2026-11-21",
+      "auto_reminder_enabled": false,
+      "evidence_note": "CVT only"
+    },
+    {
+      "id": "research-batch01-025",
+      "vehicle_profile_id": "chery-eg-tiggo-4-pro",
+      "service_item": "transmission_fluid",
+      "operation": "replace",
+      "interval": {
+        "distance_km": 60000,
+        "months": 36
+      },
+      "usage": "normal",
+      "source_url": "https://www.chery-eg.com/media/maintenance_schedules/Tiggo_4_Pro_PM__v2.pdf",
+      "applicability_status": "year_engine_transmission_confirmation_required",
+      "source_checked_on": "2026-11-21",
+      "auto_reminder_enabled": false,
+      "evidence_note": "Wet DCT only"
+    },
+    {
+      "id": "research-batch01-026",
+      "vehicle_profile_id": "chery-eg-arrizo-5",
+      "service_item": "engine_oil_and_filter",
+      "operation": "replace",
+      "interval": {
+        "distance_km": 10000,
+        "months": null
+      },
+      "usage": "normal",
+      "source_url": "https://www.chery-eg.com/media/maintenance_schedules/ARRIZO-5.pdf",
+      "applicability_status": "year_engine_transmission_confirmation_required",
+      "source_checked_on": "2026-11-21",
+      "auto_reminder_enabled": false
+    },
+    {
+      "id": "research-batch01-027",
+      "vehicle_profile_id": "chery-eg-arrizo-5",
+      "service_item": "engine_coolant",
+      "operation": "replace",
+      "interval": {
+        "distance_km": 40000,
+        "months": 24
+      },
+      "usage": "normal",
+      "source_url": "https://www.chery-eg.com/media/maintenance_schedules/ARRIZO-5.pdf",
+      "applicability_status": "year_engine_transmission_confirmation_required",
+      "source_checked_on": "2026-11-21",
+      "auto_reminder_enabled": false
+    },
+    {
+      "id": "research-batch01-028",
+      "vehicle_profile_id": "chery-eg-arrizo-5",
+      "service_item": "brake_fluid",
+      "operation": "replace",
+      "interval": {
+        "distance_km": 40000,
+        "months": 24
+      },
+      "usage": "normal",
+      "source_url": "https://www.chery-eg.com/media/maintenance_schedules/ARRIZO-5.pdf",
+      "applicability_status": "year_engine_transmission_confirmation_required",
+      "source_checked_on": "2026-11-21",
+      "auto_reminder_enabled": false
+    },
+    {
+      "id": "research-batch01-029",
+      "vehicle_profile_id": "chery-eg-tiggo-7-pro-max",
+      "service_item": "engine_oil_and_filter",
+      "operation": "replace",
+      "interval": {
+        "distance_km": 10000,
+        "months": 12
+      },
+      "usage": "normal",
+      "source_url": "https://www.chery-eg.com/media/maintenance_schedules/PM_Table_Tiggo_7.pdf",
+      "applicability_status": "year_engine_transmission_confirmation_required",
+      "source_checked_on": "2026-11-21",
+      "auto_reminder_enabled": false
+    },
+    {
+      "id": "research-batch01-030",
+      "vehicle_profile_id": "chery-eg-tiggo-7-pro-max",
+      "service_item": "engine_air_filter",
+      "operation": "replace",
+      "interval": {
+        "distance_km": 20000,
+        "months": 24
+      },
+      "usage": "normal",
+      "source_url": "https://www.chery-eg.com/media/maintenance_schedules/PM_Table_Tiggo_7.pdf",
+      "applicability_status": "year_engine_transmission_confirmation_required",
+      "source_checked_on": "2026-11-21",
+      "auto_reminder_enabled": false
+    },
+    {
+      "id": "research-batch01-031",
+      "vehicle_profile_id": "chery-eg-tiggo-7-pro-max",
+      "service_item": "engine_coolant",
+      "operation": "replace",
+      "interval": {
+        "distance_km": 40000,
+        "months": 24
+      },
+      "usage": "normal",
+      "source_url": "https://www.chery-eg.com/media/maintenance_schedules/PM_Table_Tiggo_7.pdf",
+      "applicability_status": "year_engine_transmission_confirmation_required",
+      "source_checked_on": "2026-11-21",
+      "auto_reminder_enabled": false
+    },
+    {
+      "id": "research-batch01-032",
+      "vehicle_profile_id": "chery-eg-tiggo-7-pro-max",
+      "service_item": "brake_fluid",
+      "operation": "replace",
+      "interval": {
+        "distance_km": 40000,
+        "months": 24
+      },
+      "usage": "normal",
+      "source_url": "https://www.chery-eg.com/media/maintenance_schedules/PM_Table_Tiggo_7.pdf",
+      "applicability_status": "year_engine_transmission_confirmation_required",
+      "source_checked_on": "2026-11-21",
+      "auto_reminder_enabled": false
+    },
+    {
+      "id": "research-batch01-033",
+      "vehicle_profile_id": "chery-eg-tiggo-7-pro-max",
+      "service_item": "transmission_fluid",
+      "operation": "replace",
+      "interval": {
+        "distance_km": 60000,
+        "months": null
+      },
+      "usage": "normal",
+      "source_url": "https://www.chery-eg.com/media/maintenance_schedules/PM_Table_Tiggo_7.pdf",
+      "applicability_status": "year_engine_transmission_confirmation_required",
+      "source_checked_on": "2026-11-21",
+      "auto_reminder_enabled": false,
+      "evidence_note": "Wet DCT only"
+    },
+    {
+      "id": "research-batch01-034",
+      "vehicle_profile_id": "chery-eg-tiggo-8-pro-max-t18fl3",
+      "service_item": "engine_oil_and_filter",
+      "operation": "replace",
+      "interval": {
+        "distance_km": 10000,
+        "months": 12
+      },
+      "usage": "normal",
+      "source_url": "https://www.chery-eg.com/media/maintenance_schedules/Tiggo_8_PRO_MAX_PM.pdf",
+      "applicability_status": "year_engine_transmission_confirmation_required",
+      "source_checked_on": "2026-11-21",
+      "auto_reminder_enabled": false
+    },
+    {
+      "id": "research-batch01-035",
+      "vehicle_profile_id": "chery-eg-tiggo-8-pro-max-t18fl3",
+      "service_item": "engine_air_filter",
+      "operation": "replace",
+      "interval": {
+        "distance_km": 20000,
+        "months": 24
+      },
+      "usage": "normal",
+      "source_url": "https://www.chery-eg.com/media/maintenance_schedules/Tiggo_8_PRO_MAX_PM.pdf",
+      "applicability_status": "year_engine_transmission_confirmation_required",
+      "source_checked_on": "2026-11-21",
+      "auto_reminder_enabled": false
+    },
+    {
+      "id": "research-batch01-036",
+      "vehicle_profile_id": "chery-eg-tiggo-8-pro-max-t18fl3",
+      "service_item": "engine_coolant",
+      "operation": "replace",
+      "interval": {
+        "distance_km": 40000,
+        "months": 24
+      },
+      "usage": "normal",
+      "source_url": "https://www.chery-eg.com/media/maintenance_schedules/Tiggo_8_PRO_MAX_PM.pdf",
+      "applicability_status": "year_engine_transmission_confirmation_required",
+      "source_checked_on": "2026-11-21",
+      "auto_reminder_enabled": false
+    },
+    {
+      "id": "research-batch01-037",
+      "vehicle_profile_id": "chery-eg-tiggo-8-pro-max-t18fl3",
+      "service_item": "brake_fluid",
+      "operation": "replace",
+      "interval": {
+        "distance_km": 40000,
+        "months": 24
+      },
+      "usage": "normal",
+      "source_url": "https://www.chery-eg.com/media/maintenance_schedules/Tiggo_8_PRO_MAX_PM.pdf",
+      "applicability_status": "year_engine_transmission_confirmation_required",
+      "source_checked_on": "2026-11-21",
+      "auto_reminder_enabled": false
+    },
+    {
+      "id": "research-batch01-038",
+      "vehicle_profile_id": "chery-eg-tiggo-8-pro-max-t18fl3",
+      "service_item": "transmission_fluid",
+      "operation": "replace",
+      "interval": {
+        "distance_km": 60000,
+        "months": null
+      },
+      "usage": "normal",
+      "source_url": "https://www.chery-eg.com/media/maintenance_schedules/Tiggo_8_PRO_MAX_PM.pdf",
+      "applicability_status": "year_engine_transmission_confirmation_required",
+      "source_checked_on": "2026-11-21",
+      "auto_reminder_enabled": false,
+      "evidence_note": "Wet DCT only"
+    },
+    {
+      "id": "research-batch01-039",
+      "vehicle_profile_id": "chery-eg-tiggo-8-15t",
+      "service_item": "engine_oil_and_filter",
+      "operation": "replace",
+      "interval": {
+        "distance_km": 10000,
+        "months": null
+      },
+      "usage": "normal",
+      "source_url": "https://www.chery-eg.com/media/maintenance_schedules/PM_Table_Updated_24.10.2023.pdf",
+      "applicability_status": "year_engine_transmission_confirmation_required",
+      "source_checked_on": "2026-11-21",
+      "auto_reminder_enabled": false
+    },
+    {
+      "id": "research-batch01-040",
+      "vehicle_profile_id": "chery-eg-tiggo-8-15t",
+      "service_item": "engine_coolant",
+      "operation": "replace",
+      "interval": {
+        "distance_km": 40000,
+        "months": 24
+      },
+      "usage": "normal",
+      "source_url": "https://www.chery-eg.com/media/maintenance_schedules/PM_Table_Updated_24.10.2023.pdf",
+      "applicability_status": "year_engine_transmission_confirmation_required",
+      "source_checked_on": "2026-11-21",
+      "auto_reminder_enabled": false
+    },
+    {
+      "id": "research-batch01-041",
+      "vehicle_profile_id": "chery-eg-tiggo-8-15t",
+      "service_item": "brake_fluid",
+      "operation": "replace",
+      "interval": {
+        "distance_km": 40000,
+        "months": 24
+      },
+      "usage": "normal",
+      "source_url": "https://www.chery-eg.com/media/maintenance_schedules/PM_Table_Updated_24.10.2023.pdf",
+      "applicability_status": "year_engine_transmission_confirmation_required",
+      "source_checked_on": "2026-11-21",
+      "auto_reminder_enabled": false
+    },
+    {
+      "id": "research-batch01-042",
+      "vehicle_profile_id": "chery-eg-tiggo-8-15t",
+      "service_item": "transmission_fluid",
+      "operation": "replace",
+      "interval": {
+        "distance_km": 60000,
+        "months": 36
+      },
+      "usage": "normal",
+      "source_url": "https://www.chery-eg.com/media/maintenance_schedules/PM_Table_Updated_24.10.2023.pdf",
+      "applicability_status": "year_engine_transmission_confirmation_required",
+      "source_checked_on": "2026-11-21",
+      "auto_reminder_enabled": false
+    },
+    {
+      "id": "research-batch01-043",
+      "vehicle_profile_id": "hyundai-elantra-cn7-2025-smartstream-g16-middle-east",
+      "service_item": "engine_oil_and_filter",
+      "operation": "replace",
+      "interval": {
+        "distance_km": 10000,
+        "months": 12
+      },
+      "usage": "normal",
+      "source_url": "https://ownersmanual.hyundai.com/full_webhelp/CN7/2025/en_GN/id08c989cc5d3.html",
+      "applicability_status": "year_engine_transmission_confirmation_required",
+      "source_checked_on": "2026-11-21",
+      "auto_reminder_enabled": false
+    },
+    {
+      "id": "research-batch01-044",
+      "vehicle_profile_id": "hyundai-elantra-cn7-2025-smartstream-g16-middle-east",
+      "service_item": "engine_oil_and_filter",
+      "operation": "replace",
+      "interval": {
+        "distance_km": 5000,
+        "months": 6
+      },
+      "usage": "severe",
+      "source_url": "https://ownersmanual.hyundai.com/full_webhelp/CN7/2025/en_GN/id69bc5aa34c5.html",
+      "applicability_status": "year_engine_transmission_confirmation_required",
+      "source_checked_on": "2026-11-21",
+      "auto_reminder_enabled": false
+    },
+    {
+      "id": "research-batch01-045",
+      "vehicle_profile_id": "hyundai-elantra-cn7-2025-smartstream-g16-middle-east",
+      "service_item": "engine_air_filter",
+      "operation": "replace",
+      "interval": {
+        "distance_km": 15000,
+        "months": 12
+      },
+      "usage": "normal",
+      "source_url": "https://ownersmanual.hyundai.com/full_webhelp/CN7/2025/en_GN/idd5911084414.html",
+      "applicability_status": "year_engine_transmission_confirmation_required",
+      "source_checked_on": "2026-11-21",
+      "auto_reminder_enabled": false
+    },
+    {
+      "id": "research-batch01-046",
+      "vehicle_profile_id": "hyundai-elantra-cn7-2025-smartstream-g16-middle-east",
+      "service_item": "engine_air_filter",
+      "operation": "replace",
+      "interval": {
+        "distance_km": null,
+        "months": null
+      },
+      "usage": "severe",
+      "source_url": "https://ownersmanual.hyundai.com/full_webhelp/CN7/2025/en_GN/id69bc5aa34c5.html",
+      "applicability_status": "year_engine_transmission_confirmation_required",
+      "source_checked_on": "2026-11-21",
+      "auto_reminder_enabled": false,
+      "evidence_note": "Replace more frequently based on conditions; manufacturer gives no numeric interval",
+      "status": "informational_only"
+    },
+    {
+      "id": "research-batch01-047",
+      "vehicle_profile_id": "hyundai-elantra-cn7-2025-smartstream-g16-middle-east",
+      "service_item": "spark_plugs",
+      "operation": "replace",
+      "interval": {
+        "distance_km": 150000,
+        "months": null
+      },
+      "usage": "normal",
+      "source_url": "https://ownersmanual.hyundai.com/full_webhelp/CN7/2025/en_GN/idd5911084414.html",
+      "applicability_status": "year_engine_transmission_confirmation_required",
+      "source_checked_on": "2026-11-21",
+      "auto_reminder_enabled": false,
+      "evidence_note": "Only for specified engine with unleaded fuel"
+    },
+    {
+      "id": "research-batch01-048",
+      "vehicle_profile_id": "hyundai-elantra-cn7-2025-smartstream-g16-middle-east",
+      "service_item": "engine_coolant",
+      "operation": "replace",
+      "interval": {
+        "distance_km": 195000,
+        "months": 120
+      },
+      "usage": "normal",
+      "source_url": "https://ownersmanual.hyundai.com/full_webhelp/CN7/2025/en_GN/id390d633a05f.html",
+      "applicability_status": "year_engine_transmission_confirmation_required",
+      "source_checked_on": "2026-11-21",
+      "auto_reminder_enabled": false,
+      "evidence_note": "First replacement only, subsequent 30k km or 24 months",
+      "interval_kind": "initial_then_recurring",
+      "subsequent_interval": {
+        "distance_km": 30000,
+        "months": 24
+      }
+    },
+    {
+      "id": "research-batch01-049",
+      "vehicle_profile_id": "hyundai-elantra-cn7-2025-smartstream-g16-middle-east",
+      "service_item": "brake_fluid",
+      "operation": "replace",
+      "interval": {
+        "distance_km": 45000,
+        "months": 36
+      },
+      "usage": "normal",
+      "source_url": "https://ownersmanual.hyundai.com/full_webhelp/CN7/2025/en_GN/id390d633a05f.html",
+      "applicability_status": "year_engine_transmission_confirmation_required",
+      "source_checked_on": "2026-11-21",
+      "auto_reminder_enabled": false
+    },
+    {
+      "id": "research-batch01-050",
+      "vehicle_profile_id": "hyundai-elantra-cn7-2025-smartstream-g16-middle-east",
+      "service_item": "cabin_air_filter",
+      "operation": "replace",
+      "interval": {
+        "distance_km": 15000,
+        "months": 12
+      },
+      "usage": "normal",
+      "source_url": "https://ownersmanual.hyundai.com/full_webhelp/CN7/2025/en_GN/idd2e37f9afe2.html",
+      "applicability_status": "year_engine_transmission_confirmation_required",
+      "source_checked_on": "2026-11-21",
+      "auto_reminder_enabled": false
+    },
+    {
+      "id": "research-batch01-051",
+      "vehicle_profile_id": "kia-forte-bdm-2024-16-mpi",
+      "service_item": "engine_oil_and_filter",
+      "operation": "replace",
+      "interval": {
+        "distance_km": 10000,
+        "months": 12
+      },
+      "usage": "normal",
+      "source_url": "https://ownersmanual.kia.com/full_webhelp/BDm/2024/en_US/topics/t00605.html",
+      "applicability_status": "year_engine_transmission_confirmation_required",
+      "source_checked_on": "2026-11-21",
+      "auto_reminder_enabled": false,
+      "evidence_note": "Official schedule explicitly lists Egypt among applicable regions"
+    },
+    {
+      "id": "research-batch01-052",
+      "vehicle_profile_id": "kia-forte-bdm-2024-16-mpi",
+      "service_item": "engine_oil_and_filter",
+      "operation": "replace",
+      "interval": {
+        "distance_km": 5000,
+        "months": 6
+      },
+      "usage": "severe",
+      "source_url": "https://ownersmanual.kia.com/full_webhelp/BDm/2024/en_US/topics/t00605.html",
+      "applicability_status": "year_engine_transmission_confirmation_required",
+      "source_checked_on": "2026-11-21",
+      "auto_reminder_enabled": false,
+      "evidence_note": "Official schedule explicitly lists Egypt among applicable regions"
+    },
+    {
+      "id": "research-batch01-053",
+      "vehicle_profile_id": "kia-forte-bdm-2024-16-tgdi",
+      "service_item": "engine_oil_and_filter",
+      "operation": "replace",
+      "interval": {
+        "distance_km": 10000,
+        "months": 12
+      },
+      "usage": "normal",
+      "source_url": "https://ownersmanual.kia.com/full_webhelp/BDm/2024/en_US/topics/t00605.html",
+      "applicability_status": "year_engine_transmission_confirmation_required",
+      "source_checked_on": "2026-11-21",
+      "auto_reminder_enabled": false,
+      "evidence_note": "Official schedule explicitly lists Egypt among applicable regions"
+    },
+    {
+      "id": "research-batch01-054",
+      "vehicle_profile_id": "kia-forte-bdm-2024-16-tgdi",
+      "service_item": "engine_oil_and_filter",
+      "operation": "replace",
+      "interval": {
+        "distance_km": 5000,
+        "months": 6
+      },
+      "usage": "severe",
+      "source_url": "https://ownersmanual.kia.com/full_webhelp/BDm/2024/en_US/topics/t00605.html",
+      "applicability_status": "year_engine_transmission_confirmation_required",
+      "source_checked_on": "2026-11-21",
+      "auto_reminder_enabled": false,
+      "evidence_note": "Official schedule explicitly lists Egypt among applicable regions"
+    },
+    {
+      "id": "research-batch01-055",
+      "vehicle_profile_id": "kia-niro-sg2-2025-hybrid-16",
+      "service_item": "engine_oil_and_filter",
+      "operation": "replace",
+      "interval": {
+        "distance_km": 10000,
+        "months": 12
+      },
+      "usage": "normal",
+      "source_url": "https://ownersmanual.kia.com/full_webhelp/SG2/2025/en_RG/topics/chapter9_4.html",
+      "applicability_status": "year_engine_transmission_confirmation_required",
+      "source_checked_on": "2026-11-21",
+      "auto_reminder_enabled": false,
+      "evidence_note": "Model HEV/PHEV engine variant to be confirmed"
+    },
+    {
+      "id": "research-batch01-056",
+      "vehicle_profile_id": "kia-niro-sg2-2025-hybrid-16",
+      "service_item": "engine_oil_and_filter",
+      "operation": "replace",
+      "interval": {
+        "distance_km": 5000,
+        "months": 6
+      },
+      "usage": "severe",
+      "source_url": "https://ownersmanual.kia.com/full_webhelp/SG2/2025/en_RG/topics/chapter9_4.html",
+      "applicability_status": "year_engine_transmission_confirmation_required",
+      "source_checked_on": "2026-11-21",
+      "auto_reminder_enabled": false,
+      "evidence_note": "Model HEV/PHEV engine variant to be confirmed"
+    }
+  ]
+}
