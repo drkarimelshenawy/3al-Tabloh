@@ -1,0 +1,317 @@
+{
+  "schema_version": "official_egypt_model_year_variant_schedule_research/1",
+  "project": "3al-Tabloh Web/PWA",
+  "checked_on": "2026-11-21",
+  "vehicle": {
+    "record_id": "eg-my-pending-hyundai-elantra-ad",
+    "make": "Hyundai",
+    "model": "Elantra AD FL",
+    "model_year": 2025,
+    "market": "EG",
+    "generation": "AD FL",
+    "transmission": {
+      "type": "6-speed automatic",
+      "proof_url": "https://hyundai-egypt.net/models/elantra-ad/"
+    },
+    "engine": {
+      "code": null,
+      "displacement_cc": null,
+      "proof_status": "pending_exact_local_engine_code_and_type"
+    },
+    "sales_listing_proof": {
+      "url": "https://hyundai-egypt.net/models/elantra-ad/",
+      "statement": "Official Hyundai Egypt page states 'Elantra AD FL 2025' and features 6SP Auto Transmission."
+    }
+  },
+  "owner_manual": {
+    "status": "missing_exact_2025_egypt_owner_manual",
+    "url": null,
+    "never_substitute_sales_brochure": true
+  },
+  "official_egypt_schedule": {
+    "url": "https://hyundai-egypt.net/wp-content/uploads/2021/09/Elantra-AD-FL___.pdf",
+    "alternate_same_generation_url": "https://hyundai-egypt.net/wp-content/uploads/2021/09/Elantra-AD-FL.pdf",
+    "visual_pages_checked": [
+      1,
+      2
+    ],
+    "generation_name_match": true,
+    "model_year_2025_revision_proven": false,
+    "engine_and_transmission_fitment_proven": false,
+    "published_in_site": "Hyundai Egypt",
+    "published_date_from_path": "not_a_model_year_or_document_revision_proof",
+    "comparison_note": "Two PDF URLs have similar tables; OCR/text extraction may differ from visual layout. Cite the visually inspected PDF, never assume current dealer prices from PDFs."
+  },
+  "counts": {
+    "candidate_rules": 9,
+    "approved_rules": 0,
+    "owner_manual_exact_matches": 0,
+    "engine_confirmed": 0
+  },
+  "risk_notes": [
+    "2025 year verified on live dealer model page; PDF year NOT independently proven from URL dated 2021/09.",
+    "Do not reuse Elantra CN7 or Elantra HD schedules for Elantra AD FL.",
+    "A generic 6-speed AT does not establish the exact engine code, variant-specific parts or severe-use policy.",
+    "PDF calls coolant row a change but says 'inspect' in its interval instruction: fail closed and request dealer clarification.",
+    "No severe-use schedule in the viewed PDF, so no severe intervals are proposed.",
+    "PDF contains old pricing; prices are explicitly excluded from the research database."
+  ],
+  "schedule_rules": [
+    {
+      "id": "eg-hyundai-ad-fl-2025-oil-first",
+      "vehicle_record_id": "eg-my-pending-hyundai-elantra-ad",
+      "make": "Hyundai",
+      "model": "Elantra AD FL",
+      "model_year": 2025,
+      "market": "EG",
+      "operation": "replace",
+      "item": "engine_oil_and_filter",
+      "usage_conditions": "not_specified_in_dealer_pdf",
+      "schedule": {
+        "mode": "first_service",
+        "km": 1000,
+        "months": 6,
+        "whichever_first": true
+      },
+      "source": {
+        "url": "https://hyundai-egypt.net/wp-content/uploads/2021/09/Elantra-AD-FL___.pdf",
+        "visual_page": 1,
+        "kind": "official_Egypt_dealer_schedule_pdf",
+        "text_position": "Hyundai Egypt AD FL maintenance grid"
+      },
+      "applicability_status": "generation_matched_but_MY2025_engine_and_document_revision_pending",
+      "approved_for_reminders": false,
+      "notes": [
+        "First row explicitly R under 1,000 km / 6 months; do not treat as an indefinitely repeating 1,000-km interval."
+      ]
+    },
+    {
+      "id": "eg-hyundai-ad-fl-2025-oil-recurring",
+      "vehicle_record_id": "eg-my-pending-hyundai-elantra-ad",
+      "make": "Hyundai",
+      "model": "Elantra AD FL",
+      "model_year": 2025,
+      "market": "EG",
+      "operation": "replace",
+      "item": "engine_oil_and_filter",
+      "usage_conditions": "not_specified_in_dealer_pdf",
+      "schedule": {
+        "mode": "recurring_after_first",
+        "km": 10000,
+        "months": 12,
+        "whichever_first": true
+      },
+      "source": {
+        "url": "https://hyundai-egypt.net/wp-content/uploads/2021/09/Elantra-AD-FL___.pdf",
+        "visual_page": 1,
+        "kind": "official_Egypt_dealer_schedule_pdf",
+        "text_position": "Hyundai Egypt AD FL maintenance grid"
+      },
+      "applicability_status": "generation_matched_but_MY2025_engine_and_document_revision_pending",
+      "approved_for_reminders": false,
+      "notes": [
+        "Official Arabic row: every 10,000 km or 12 months."
+      ]
+    },
+    {
+      "id": "eg-hyundai-ad-fl-2025-air-filter",
+      "vehicle_record_id": "eg-my-pending-hyundai-elantra-ad",
+      "make": "Hyundai",
+      "model": "Elantra AD FL",
+      "model_year": 2025,
+      "market": "EG",
+      "operation": "replace",
+      "item": "engine_air_filter",
+      "usage_conditions": "not_specified_in_dealer_pdf",
+      "schedule": {
+        "mode": "recurring",
+        "km": 20000,
+        "months": 24,
+        "whichever_first": true
+      },
+      "source": {
+        "url": "https://hyundai-egypt.net/wp-content/uploads/2021/09/Elantra-AD-FL___.pdf",
+        "visual_page": 1,
+        "kind": "official_Egypt_dealer_schedule_pdf",
+        "text_position": "Hyundai Egypt AD FL maintenance grid"
+      },
+      "applicability_status": "generation_matched_but_MY2025_engine_and_document_revision_pending",
+      "approved_for_reminders": false,
+      "notes": [
+        "R marks at 20k/24m, 40k/48m, 60k/72m, 80k/96m and 100k/120m; checkmarks in between are inspections."
+      ]
+    },
+    {
+      "id": "eg-hyundai-ad-fl-2025-spark-plugs",
+      "vehicle_record_id": "eg-my-pending-hyundai-elantra-ad",
+      "make": "Hyundai",
+      "model": "Elantra AD FL",
+      "model_year": 2025,
+      "market": "EG",
+      "operation": "replace",
+      "item": "spark_plugs",
+      "usage_conditions": "not_specified_in_dealer_pdf",
+      "schedule": {
+        "mode": "recurring",
+        "km": 40000,
+        "months": 48,
+        "whichever_first": true
+      },
+      "source": {
+        "url": "https://hyundai-egypt.net/wp-content/uploads/2021/09/Elantra-AD-FL___.pdf",
+        "visual_page": 1,
+        "kind": "official_Egypt_dealer_schedule_pdf",
+        "text_position": "Hyundai Egypt AD FL maintenance grid"
+      },
+      "applicability_status": "generation_matched_but_MY2025_engine_and_document_revision_pending",
+      "approved_for_reminders": false,
+      "notes": [
+        "R at 40k/48m and 80k/96m."
+      ]
+    },
+    {
+      "id": "eg-hyundai-ad-fl-2025-automatic-transmission-fluid",
+      "vehicle_record_id": "eg-my-pending-hyundai-elantra-ad",
+      "make": "Hyundai",
+      "model": "Elantra AD FL",
+      "model_year": 2025,
+      "market": "EG",
+      "operation": "replace",
+      "item": "automatic_transmission_fluid",
+      "usage_conditions": "not_specified_in_dealer_pdf",
+      "schedule": {
+        "mode": "recurring",
+        "km": 100000,
+        "months": null,
+        "whichever_first": false
+      },
+      "source": {
+        "url": "https://hyundai-egypt.net/wp-content/uploads/2021/09/Elantra-AD-FL___.pdf",
+        "visual_page": 1,
+        "kind": "official_Egypt_dealer_schedule_pdf",
+        "text_position": "Hyundai Egypt AD FL maintenance grid"
+      },
+      "applicability_status": "generation_matched_but_MY2025_engine_and_document_revision_pending",
+      "approved_for_reminders": false,
+      "notes": [
+        "Explicit 100,000 km change; no time interval supplied in printed instruction.",
+        "Do not extrapolate to CVT/DCT or manual transmission."
+      ]
+    },
+    {
+      "id": "eg-hyundai-ad-fl-2025-coolant-inspection",
+      "vehicle_record_id": "eg-my-pending-hyundai-elantra-ad",
+      "make": "Hyundai",
+      "model": "Elantra AD FL",
+      "model_year": 2025,
+      "market": "EG",
+      "operation": "inspect",
+      "item": "engine_coolant",
+      "usage_conditions": "not_specified_in_dealer_pdf",
+      "schedule": {
+        "mode": "recurring",
+        "km": 40000,
+        "months": 24,
+        "whichever_first": true
+      },
+      "source": {
+        "url": "https://hyundai-egypt.net/wp-content/uploads/2021/09/Elantra-AD-FL___.pdf",
+        "visual_page": 1,
+        "kind": "official_Egypt_dealer_schedule_pdf",
+        "text_position": "Hyundai Egypt AD FL maintenance grid"
+      },
+      "applicability_status": "generation_matched_but_MY2025_engine_and_document_revision_pending",
+      "approved_for_reminders": false,
+      "notes": [
+        "Document row label says change coolant but explicit narrative says 'يتم الفحص كل ٤٠ ألف كيلومتر أو ٢٤ شهر'; inspection only until manufacturer clarifies."
+      ],
+      "requires_human_source_clarification": true,
+      "conflict": "row_heading_says_change_but_instruction_says_inspect"
+    },
+    {
+      "id": "eg-hyundai-ad-fl-2025-drive-belt-60k",
+      "vehicle_record_id": "eg-my-pending-hyundai-elantra-ad",
+      "make": "Hyundai",
+      "model": "Elantra AD FL",
+      "model_year": 2025,
+      "market": "EG",
+      "operation": "replace",
+      "item": "accessory_drive_belt",
+      "usage_conditions": "not_specified_in_dealer_pdf",
+      "schedule": {
+        "mode": "single_observed_service_milestone",
+        "km": 60000,
+        "months": 72,
+        "whichever_first": true
+      },
+      "source": {
+        "url": "https://hyundai-egypt.net/wp-content/uploads/2021/09/Elantra-AD-FL___.pdf",
+        "visual_page": 1,
+        "kind": "official_Egypt_dealer_schedule_pdf",
+        "text_position": "Hyundai Egypt AD FL maintenance grid"
+      },
+      "applicability_status": "generation_matched_but_MY2025_engine_and_document_revision_pending",
+      "approved_for_reminders": false,
+      "notes": [
+        "R specifically at 60k/72m. No recurrence beyond the last 100k schedule extrapolated."
+      ]
+    },
+    {
+      "id": "eg-hyundai-ad-fl-2025-brake-fluid-60k",
+      "vehicle_record_id": "eg-my-pending-hyundai-elantra-ad",
+      "make": "Hyundai",
+      "model": "Elantra AD FL",
+      "model_year": 2025,
+      "market": "EG",
+      "operation": "replace",
+      "item": "brake_fluid",
+      "usage_conditions": "not_specified_in_dealer_pdf",
+      "schedule": {
+        "mode": "single_observed_service_milestone",
+        "km": 60000,
+        "months": 72,
+        "whichever_first": true
+      },
+      "source": {
+        "url": "https://hyundai-egypt.net/wp-content/uploads/2021/09/Elantra-AD-FL___.pdf",
+        "visual_page": 2,
+        "kind": "official_Egypt_dealer_schedule_pdf",
+        "text_position": "Hyundai Egypt AD FL maintenance grid"
+      },
+      "applicability_status": "generation_matched_but_MY2025_engine_and_document_revision_pending",
+      "approved_for_reminders": false,
+      "notes": [
+        "R at 60k/72m; printed periodic table does not prove arbitrary repeated 60k/72m forever."
+      ]
+    },
+    {
+      "id": "eg-hyundai-ad-fl-2025-cabin-filter",
+      "vehicle_record_id": "eg-my-pending-hyundai-elantra-ad",
+      "make": "Hyundai",
+      "model": "Elantra AD FL",
+      "model_year": 2025,
+      "market": "EG",
+      "operation": "replace",
+      "item": "cabin_air_filter",
+      "usage_conditions": "not_specified_in_dealer_pdf",
+      "schedule": {
+        "mode": "recurring_observed_milestones",
+        "km": 30000,
+        "months": 36,
+        "whichever_first": true
+      },
+      "source": {
+        "url": "https://hyundai-egypt.net/wp-content/uploads/2021/09/Elantra-AD-FL___.pdf",
+        "visual_page": 2,
+        "kind": "official_Egypt_dealer_schedule_pdf",
+        "text_position": "Hyundai Egypt AD FL maintenance grid"
+      },
+      "applicability_status": "generation_matched_but_MY2025_engine_and_document_revision_pending",
+      "approved_for_reminders": false,
+      "notes": [
+        "R at 30k/36m, 60k/72m and 90k/108m; ✓ on other services indicates inspection/cleaning not mandatory replacement."
+      ]
+    }
+  ],
+  "approved_for_reminders": false
+}
