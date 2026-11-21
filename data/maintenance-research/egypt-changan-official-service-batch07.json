@@ -1,0 +1,564 @@
+{
+  "schema": "changan-Egypt-official-schedules-bulk/1",
+  "date": "2026-11-21",
+  "project": "3al-Tabloh Web/PWA",
+  "source_index": "https://changan.com.eg/ar/maintenance-warranty-ar/",
+  "summary": {
+    "document_PDFs_visually_checked": 6,
+    "document_to_showroom_model_linked": 5,
+    "candidate_service_rules": 16,
+    "exact_vehicle_and_model_year_fitment_approved": 0,
+    "owners_manual_exact_match": 0,
+    "automatic_reminders_approved": 0
+  },
+  "documents": [
+    {
+      "id": "changan-eg-document-eadoplus",
+      "make": "Changan",
+      "showroom_model_candidate": "EADO Plus",
+      "document_model_title": "EADO PLUS",
+      "source_url": "https://changan.com.eg/wp-content/uploads/2025/06/Eado-Plus-Maintenance-Booklet-with-cover-1-1.pdf",
+      "official_Egypt_index_page": "https://changan.com.eg/ar/maintenance-warranty-ar/",
+      "document_kind": "dealer_maintenance_warranty_booklet_NOT_owners_manual",
+      "PDF_pages_checked_1based": [
+        9,
+        10
+      ],
+      "manual_type": "maintenance_or_warranty_NOT_owners_manual",
+      "model_year_2025_2026_verified": false,
+      "exact_egypt_engine_and_transmission_fitment": false,
+      "approved_for_reminders": false,
+      "Pdf_embedded": false
+    },
+    {
+      "id": "changan-eg-document-univ",
+      "make": "Changan",
+      "showroom_model_candidate": "UNI-V",
+      "document_model_title": "UNI-V",
+      "source_url": "https://changan.com.eg/wp-content/uploads/2025/06/UNI-V-maintenance-schaduele.pdf",
+      "official_Egypt_index_page": "https://changan.com.eg/ar/maintenance-warranty-ar/",
+      "document_kind": "official_egypt_dealer_periodic_schedule",
+      "PDF_pages_checked_1based": [
+        1
+      ],
+      "manual_type": "maintenance_or_warranty_NOT_owners_manual",
+      "model_year_2025_2026_verified": false,
+      "exact_egypt_engine_and_transmission_fitment": false,
+      "approved_for_reminders": false,
+      "Pdf_embedded": false
+    },
+    {
+      "id": "changan-eg-document-cs75plus",
+      "make": "Changan",
+      "showroom_model_candidate": "CS75 Plus",
+      "document_model_title": "CS75 Plus",
+      "source_url": "https://changan.com.eg/wp-content/uploads/2026/03/Maintenance-Schedule_Cs75-plus.pdf",
+      "official_Egypt_index_page": "https://changan.com.eg/ar/maintenance-warranty-ar/",
+      "document_kind": "official_egypt_dealer_periodic_schedule",
+      "PDF_pages_checked_1based": [
+        1
+      ],
+      "manual_type": "maintenance_or_warranty_NOT_owners_manual",
+      "model_year_2025_2026_verified": false,
+      "exact_egypt_engine_and_transmission_fitment": false,
+      "approved_for_reminders": false,
+      "Pdf_embedded": false
+    },
+    {
+      "id": "changan-eg-document-unit",
+      "make": "Changan",
+      "showroom_model_candidate": "UNI-T",
+      "document_model_title": "UNI-T",
+      "source_url": "https://changan.com.eg/wp-content/uploads/2023/10/Changan_UNI-T_-Periodic-Maintenance-Schedule.pdf",
+      "official_Egypt_index_page": "https://changan.com.eg/ar/maintenance-warranty-ar/",
+      "document_kind": "official_egypt_dealer_periodic_schedule",
+      "PDF_pages_checked_1based": [
+        1
+      ],
+      "manual_type": "maintenance_or_warranty_NOT_owners_manual",
+      "model_year_2025_2026_verified": false,
+      "exact_egypt_engine_and_transmission_fitment": false,
+      "approved_for_reminders": false,
+      "Pdf_embedded": false
+    },
+    {
+      "id": "changan-eg-document-cs35plus",
+      "make": "Changan",
+      "showroom_model_candidate": "CS35 Plus",
+      "document_model_title": "CS35 Plus",
+      "source_url": "https://changan.com.eg/wp-content/uploads/2022/05/Changan_CS35_Plus-Periodic-Maintenance-Schedule.jpg.pdf",
+      "official_Egypt_index_page": "https://changan.com.eg/ar/maintenance-warranty-ar/",
+      "document_kind": "official_egypt_dealer_schedule_irregular_kilometre_axis",
+      "PDF_pages_checked_1based": [
+        1
+      ],
+      "manual_type": "maintenance_or_warranty_NOT_owners_manual",
+      "model_year_2025_2026_verified": false,
+      "exact_egypt_engine_and_transmission_fitment": false,
+      "approved_for_reminders": false,
+      "Pdf_embedded": false
+    },
+    {
+      "id": "changan-eg-document-eadodt",
+      "make": "Changan",
+      "showroom_model_candidate": "EADO",
+      "document_model_title": "EADO DT",
+      "source_url": "https://changan.com.eg/wp-content/uploads/2026/03/Maintenance-Schedule_EADO.pdf",
+      "official_Egypt_index_page": "https://changan.com.eg/ar/maintenance-warranty-ar/",
+      "document_kind": "official_egypt_schedule_EADO_DT_not_generic_EADO",
+      "PDF_pages_checked_1based": [
+        1
+      ],
+      "manual_type": "maintenance_or_warranty_NOT_owners_manual",
+      "model_year_2025_2026_verified": false,
+      "exact_egypt_engine_and_transmission_fitment": false,
+      "approved_for_reminders": false,
+      "Pdf_embedded": false
+    }
+  ],
+  "rules": [
+    {
+      "id": "egypt-changan-bulk-eadoplus-engineoilandfilter-replace",
+      "make": "Changan",
+      "document_model": "EADO PLUS",
+      "document_id": "changan-eg-document-eadoplus",
+      "service_item": "engine_oil_and_filter",
+      "operation": "replace",
+      "interval": {
+        "kind": "explicit_service_milestones",
+        "events": [
+          {
+            "distance_km": 5000,
+            "months": 3
+          },
+          {
+            "distance_km": 15000,
+            "months": 9
+          },
+          {
+            "distance_km": 25000,
+            "months": 15
+          },
+          {
+            "distance_km": 35000,
+            "months": 21
+          },
+          {
+            "distance_km": 45000,
+            "months": 27
+          },
+          {
+            "distance_km": 55000,
+            "months": 33
+          },
+          {
+            "distance_km": 65000,
+            "months": 39
+          },
+          {
+            "distance_km": 75000,
+            "months": 45
+          },
+          {
+            "distance_km": 85000,
+            "months": 51
+          },
+          {
+            "distance_km": 95000,
+            "months": 57
+          },
+          {
+            "distance_km": 105000,
+            "months": 63
+          }
+        ]
+      },
+      "source_url": "https://changan.com.eg/wp-content/uploads/2025/06/Eado-Plus-Maintenance-Booklet-with-cover-1-1.pdf",
+      "source_page_pdf_1based": 9,
+      "manufacturer_evidence": "official_dealer_schedule_PDF_visual_page",
+      "market": "EG",
+      "model_year_fitment": "pending",
+      "engine_gearbox_fitment": "pending",
+      "usage_severity": "not_proven_for_2025_2026",
+      "approved_for_reminders": false,
+      "warning": "Not a claimed perpetual 10k/6m schedule beyond page 9"
+    },
+    {
+      "id": "egypt-changan-bulk-eadoplus-engineairfilter-clean",
+      "make": "Changan",
+      "document_model": "EADO PLUS",
+      "document_id": "changan-eg-document-eadoplus",
+      "service_item": "engine_air_filter",
+      "operation": "clean",
+      "interval": {
+        "kind": "explicit_document_columns_only",
+        "distances_km": [
+          5000,
+          15000,
+          35000,
+          55000,
+          75000,
+          95000
+        ]
+      },
+      "source_url": "https://changan.com.eg/wp-content/uploads/2025/06/Eado-Plus-Maintenance-Booklet-with-cover-1-1.pdf",
+      "source_page_pdf_1based": 9,
+      "manufacturer_evidence": "official_dealer_schedule_PDF_visual_page",
+      "market": "EG",
+      "model_year_fitment": "pending",
+      "engine_gearbox_fitment": "pending",
+      "usage_severity": "not_proven_for_2025_2026",
+      "approved_for_reminders": false,
+      "warning": null
+    },
+    {
+      "id": "egypt-changan-bulk-eadoplus-engineairfilter-replace",
+      "make": "Changan",
+      "document_model": "EADO PLUS",
+      "document_id": "changan-eg-document-eadoplus",
+      "service_item": "engine_air_filter",
+      "operation": "replace",
+      "interval": {
+        "kind": "explicit_document_columns_only",
+        "distances_km": [
+          25000,
+          45000,
+          65000,
+          85000,
+          105000
+        ]
+      },
+      "source_url": "https://changan.com.eg/wp-content/uploads/2025/06/Eado-Plus-Maintenance-Booklet-with-cover-1-1.pdf",
+      "source_page_pdf_1based": 9,
+      "manufacturer_evidence": "official_dealer_schedule_PDF_visual_page",
+      "market": "EG",
+      "model_year_fitment": "pending",
+      "engine_gearbox_fitment": "pending",
+      "usage_severity": "not_proven_for_2025_2026",
+      "approved_for_reminders": false,
+      "warning": null
+    },
+    {
+      "id": "egypt-changan-bulk-eadoplus-automatictransmissionoilandfilter-replace",
+      "make": "Changan",
+      "document_model": "EADO PLUS",
+      "document_id": "changan-eg-document-eadoplus",
+      "service_item": "automatic_transmission_oil_and_filter",
+      "operation": "replace",
+      "interval": {
+        "kind": "manufacturer_clause_recurring",
+        "distance_km": 60000,
+        "months": 36,
+        "whichever_first": true
+      },
+      "source_url": "https://changan.com.eg/wp-content/uploads/2025/06/Eado-Plus-Maintenance-Booklet-with-cover-1-1.pdf",
+      "source_page_pdf_1based": 9,
+      "manufacturer_evidence": "official_dealer_schedule_PDF_visual_page",
+      "market": "EG",
+      "model_year_fitment": "pending",
+      "engine_gearbox_fitment": "pending",
+      "usage_severity": "not_proven_for_2025_2026",
+      "approved_for_reminders": false,
+      "warning": "Gearbox variant not established"
+    },
+    {
+      "id": "egypt-changan-bulk-eadoplus-enginecoolant-replace",
+      "make": "Changan",
+      "document_model": "EADO PLUS",
+      "document_id": "changan-eg-document-eadoplus",
+      "service_item": "engine_coolant",
+      "operation": "replace",
+      "interval": {
+        "kind": "explicit_document_columns_only",
+        "distances_km": [
+          25000,
+          45000,
+          65000,
+          85000,
+          105000
+        ]
+      },
+      "source_url": "https://changan.com.eg/wp-content/uploads/2025/06/Eado-Plus-Maintenance-Booklet-with-cover-1-1.pdf",
+      "source_page_pdf_1based": 9,
+      "manufacturer_evidence": "official_dealer_schedule_PDF_visual_page",
+      "market": "EG",
+      "model_year_fitment": "pending",
+      "engine_gearbox_fitment": "pending",
+      "usage_severity": "not_proven_for_2025_2026",
+      "approved_for_reminders": false,
+      "warning": null
+    },
+    {
+      "id": "egypt-changan-bulk-eadoplus-brakefluid-replace",
+      "make": "Changan",
+      "document_model": "EADO PLUS",
+      "document_id": "changan-eg-document-eadoplus",
+      "service_item": "brake_fluid",
+      "operation": "replace",
+      "interval": {
+        "kind": "explicit_document_columns_only",
+        "distances_km": [
+          35000,
+          65000,
+          95000
+        ]
+      },
+      "source_url": "https://changan.com.eg/wp-content/uploads/2025/06/Eado-Plus-Maintenance-Booklet-with-cover-1-1.pdf",
+      "source_page_pdf_1based": 10,
+      "manufacturer_evidence": "official_dealer_schedule_PDF_visual_page",
+      "market": "EG",
+      "model_year_fitment": "pending",
+      "engine_gearbox_fitment": "pending",
+      "usage_severity": "not_proven_for_2025_2026",
+      "approved_for_reminders": false,
+      "warning": null
+    },
+    {
+      "id": "egypt-changan-bulk-eadoplus-cabinfilter-clean",
+      "make": "Changan",
+      "document_model": "EADO PLUS",
+      "document_id": "changan-eg-document-eadoplus",
+      "service_item": "cabin_filter",
+      "operation": "clean",
+      "interval": {
+        "kind": "explicit_document_columns_only",
+        "distances_km": [
+          5000,
+          15000,
+          35000,
+          55000,
+          75000,
+          95000
+        ]
+      },
+      "source_url": "https://changan.com.eg/wp-content/uploads/2025/06/Eado-Plus-Maintenance-Booklet-with-cover-1-1.pdf",
+      "source_page_pdf_1based": 10,
+      "manufacturer_evidence": "official_dealer_schedule_PDF_visual_page",
+      "market": "EG",
+      "model_year_fitment": "pending",
+      "engine_gearbox_fitment": "pending",
+      "usage_severity": "not_proven_for_2025_2026",
+      "approved_for_reminders": false,
+      "warning": null
+    },
+    {
+      "id": "egypt-changan-bulk-eadoplus-cabinfilter-replace",
+      "make": "Changan",
+      "document_model": "EADO PLUS",
+      "document_id": "changan-eg-document-eadoplus",
+      "service_item": "cabin_filter",
+      "operation": "replace",
+      "interval": {
+        "kind": "explicit_document_columns_only",
+        "distances_km": [
+          25000,
+          45000,
+          65000,
+          85000,
+          105000
+        ]
+      },
+      "source_url": "https://changan.com.eg/wp-content/uploads/2025/06/Eado-Plus-Maintenance-Booklet-with-cover-1-1.pdf",
+      "source_page_pdf_1based": 10,
+      "manufacturer_evidence": "official_dealer_schedule_PDF_visual_page",
+      "market": "EG",
+      "model_year_fitment": "pending",
+      "engine_gearbox_fitment": "pending",
+      "usage_severity": "not_proven_for_2025_2026",
+      "approved_for_reminders": false,
+      "warning": null
+    },
+    {
+      "id": "egypt-changan-bulk-cs75plus-sparkplugs-replace",
+      "make": "Changan",
+      "document_model": "CS75 Plus",
+      "document_id": "changan-eg-document-cs75plus",
+      "service_item": "spark_plugs",
+      "operation": "replace",
+      "interval": {
+        "kind": "manufacturer_clause_recurring",
+        "distance_km": 30000,
+        "months": 36,
+        "whichever_first": true
+      },
+      "source_url": "https://changan.com.eg/wp-content/uploads/2026/03/Maintenance-Schedule_Cs75-plus.pdf",
+      "source_page_pdf_1based": 1,
+      "manufacturer_evidence": "official_dealer_schedule_PDF_visual_page",
+      "market": "EG",
+      "model_year_fitment": "pending",
+      "engine_gearbox_fitment": "pending",
+      "usage_severity": "not_proven_for_2025_2026",
+      "approved_for_reminders": false,
+      "warning": null
+    },
+    {
+      "id": "egypt-changan-bulk-cs75plus-enginecoolant-replace",
+      "make": "Changan",
+      "document_model": "CS75 Plus",
+      "document_id": "changan-eg-document-cs75plus",
+      "service_item": "engine_coolant",
+      "operation": "replace",
+      "interval": {
+        "kind": "manufacturer_clause_recurring",
+        "distance_km": 60000,
+        "months": 24,
+        "whichever_first": true
+      },
+      "source_url": "https://changan.com.eg/wp-content/uploads/2026/03/Maintenance-Schedule_Cs75-plus.pdf",
+      "source_page_pdf_1based": 1,
+      "manufacturer_evidence": "official_dealer_schedule_PDF_visual_page",
+      "market": "EG",
+      "model_year_fitment": "pending",
+      "engine_gearbox_fitment": "pending",
+      "usage_severity": "not_proven_for_2025_2026",
+      "approved_for_reminders": false,
+      "warning": null
+    },
+    {
+      "id": "egypt-changan-bulk-cs75plus-transmissionfluidandfilter-replace",
+      "make": "Changan",
+      "document_model": "CS75 Plus",
+      "document_id": "changan-eg-document-cs75plus",
+      "service_item": "transmission_fluid_and_filter",
+      "operation": "replace",
+      "interval": {
+        "kind": "manufacturer_clause_recurring",
+        "distance_km": 240000,
+        "months": 120,
+        "whichever_first": true
+      },
+      "source_url": "https://changan.com.eg/wp-content/uploads/2026/03/Maintenance-Schedule_Cs75-plus.pdf",
+      "source_page_pdf_1based": 1,
+      "manufacturer_evidence": "official_dealer_schedule_PDF_visual_page",
+      "market": "EG",
+      "model_year_fitment": "pending",
+      "engine_gearbox_fitment": "pending",
+      "usage_severity": "not_proven_for_2025_2026",
+      "approved_for_reminders": false,
+      "warning": "Transmission variant pending"
+    },
+    {
+      "id": "egypt-changan-bulk-univ-attransmissionoil-replace",
+      "make": "Changan",
+      "document_model": "UNI-V",
+      "document_id": "changan-eg-document-univ",
+      "service_item": "AT_transmission_oil",
+      "operation": "replace",
+      "interval": {
+        "kind": "manufacturer_clause_recurring",
+        "distance_km": 60000,
+        "months": 36,
+        "whichever_first": true
+      },
+      "source_url": "https://changan.com.eg/wp-content/uploads/2025/06/UNI-V-maintenance-schaduele.pdf",
+      "source_page_pdf_1based": 1,
+      "manufacturer_evidence": "official_dealer_schedule_PDF_visual_page",
+      "market": "EG",
+      "model_year_fitment": "pending",
+      "engine_gearbox_fitment": "pending",
+      "usage_severity": "not_proven_for_2025_2026",
+      "approved_for_reminders": false,
+      "warning": "AT only"
+    },
+    {
+      "id": "egypt-changan-bulk-univ-dcttransmissionoilandpressurefilter-replace",
+      "make": "Changan",
+      "document_model": "UNI-V",
+      "document_id": "changan-eg-document-univ",
+      "service_item": "DCT_transmission_oil_and_pressure_filter",
+      "operation": "replace",
+      "interval": {
+        "kind": "manufacturer_clause_recurring",
+        "distance_km": 60000,
+        "months": 36,
+        "whichever_first": true
+      },
+      "source_url": "https://changan.com.eg/wp-content/uploads/2025/06/UNI-V-maintenance-schaduele.pdf",
+      "source_page_pdf_1based": 1,
+      "manufacturer_evidence": "official_dealer_schedule_PDF_visual_page",
+      "market": "EG",
+      "model_year_fitment": "pending",
+      "engine_gearbox_fitment": "pending",
+      "usage_severity": "not_proven_for_2025_2026",
+      "approved_for_reminders": false,
+      "warning": "DCT only; mutually exclusive with AT"
+    },
+    {
+      "id": "egypt-changan-bulk-unit-transmissionoil-replace",
+      "make": "Changan",
+      "document_model": "UNI-T",
+      "document_id": "changan-eg-document-unit",
+      "service_item": "transmission_oil",
+      "operation": "replace",
+      "interval": {
+        "kind": "manufacturer_clause_recurring",
+        "distance_km": 60000,
+        "months": 36,
+        "whichever_first": true
+      },
+      "source_url": "https://changan.com.eg/wp-content/uploads/2023/10/Changan_UNI-T_-Periodic-Maintenance-Schedule.pdf",
+      "source_page_pdf_1based": 1,
+      "manufacturer_evidence": "official_dealer_schedule_PDF_visual_page",
+      "market": "EG",
+      "model_year_fitment": "pending",
+      "engine_gearbox_fitment": "pending",
+      "usage_severity": "not_proven_for_2025_2026",
+      "approved_for_reminders": false,
+      "warning": null
+    },
+    {
+      "id": "egypt-changan-bulk-cs35plus-transmissionoil-replace",
+      "make": "Changan",
+      "document_model": "CS35 Plus",
+      "document_id": "changan-eg-document-cs35plus",
+      "service_item": "transmission_oil",
+      "operation": "replace",
+      "interval": {
+        "kind": "manufacturer_clause_recurring",
+        "distance_km": 60000,
+        "months": 36,
+        "whichever_first": true
+      },
+      "source_url": "https://changan.com.eg/wp-content/uploads/2022/05/Changan_CS35_Plus-Periodic-Maintenance-Schedule.jpg.pdf",
+      "source_page_pdf_1based": 1,
+      "manufacturer_evidence": "official_dealer_schedule_PDF_visual_page",
+      "market": "EG",
+      "model_year_fitment": "pending",
+      "engine_gearbox_fitment": "pending",
+      "usage_severity": "not_proven_for_2025_2026",
+      "approved_for_reminders": false,
+      "warning": "Document kilometre grid has 26k/46k irregular axes; explicit clause only"
+    },
+    {
+      "id": "egypt-changan-bulk-eadodt-transmissionoil-replace",
+      "make": "Changan",
+      "document_model": "EADO DT",
+      "document_id": "changan-eg-document-eadodt",
+      "service_item": "transmission_oil",
+      "operation": "replace",
+      "interval": {
+        "kind": "manufacturer_clause_recurring",
+        "distance_km": 55000,
+        "months": 36,
+        "whichever_first": true
+      },
+      "source_url": "https://changan.com.eg/wp-content/uploads/2026/03/Maintenance-Schedule_EADO.pdf",
+      "source_page_pdf_1based": 1,
+      "manufacturer_evidence": "official_dealer_schedule_PDF_visual_page",
+      "market": "EG",
+      "model_year_fitment": "pending",
+      "engine_gearbox_fitment": "pending",
+      "usage_severity": "not_proven_for_2025_2026",
+      "approved_for_reminders": false,
+      "warning": "EADO DT is not proven same as current showroom EADO"
+    }
+  ],
+  "pending": [
+    "Changan CS55 Plus dealer website links maintenance anchor back to listing page, no separately usable direct schedule identified in this pass",
+    "EADO DT PDF is not a validated schedule for generic EADO on showroom page",
+    "Official Changan EADO Plus file is a maintenance and warranty booklet and is not a full owner's manual",
+    "All six PDF publishing dates are distinct from certified Egypt vehicle model year",
+    "CS35 Plus table has inconsistent interval kilometre labels; no automated inference"
+  ],
+  "copyright": "Store official URLs only; do not bundle manufacturer PDF files"
+}

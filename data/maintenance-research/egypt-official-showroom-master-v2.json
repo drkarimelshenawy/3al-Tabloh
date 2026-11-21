@@ -15,9 +15,11 @@
     "year_verified_2026": 10,
     "year_still_pending": 90,
     "owner_manual_or_portal_links": 25,
-    "maintenance_document_links_model_name_level": 20,
+    "maintenance_document_links_model_name_level": 25,
     "official_2025_2026_exact_vehicle_schedules_approved": 0,
-    "reminders_enabled": 0
+    "reminders_enabled": 0,
+    "changan_added_official_Egypt_document_links": 5,
+    "changan_service_rules_unapproved": 16
   },
   "source_groups": [
     {
@@ -1783,8 +1785,8 @@
       "listing_source_kind": "egypt_brand_current_models",
       "owner_manual_status": "pending_model_and_variant_specific_owner_manual",
       "owner_manual_url": null,
-      "maintenance_schedule_status": "pending_Egypt_exact_variant_schedule",
-      "maintenance_schedule_url": null,
+      "maintenance_schedule_status": "official_egypt_dealer_schedule_PDF_model_name_only_year_and_engine_pending",
+      "maintenance_schedule_url": "https://changan.com.eg/wp-content/uploads/2025/06/Eado-Plus-Maintenance-Booklet-with-cover-1-1.pdf",
       "owner_manual_exact_egypt_match": false,
       "maintenance_exact_egypt_match": false,
       "approved_for_reminders": false,
@@ -1802,8 +1804,8 @@
       "listing_source_kind": "egypt_brand_current_models",
       "owner_manual_status": "pending_model_and_variant_specific_owner_manual",
       "owner_manual_url": null,
-      "maintenance_schedule_status": "pending_Egypt_exact_variant_schedule",
-      "maintenance_schedule_url": null,
+      "maintenance_schedule_status": "official_egypt_dealer_schedule_PDF_model_name_only_year_and_engine_pending",
+      "maintenance_schedule_url": "https://changan.com.eg/wp-content/uploads/2022/05/Changan_CS35_Plus-Periodic-Maintenance-Schedule.jpg.pdf",
       "owner_manual_exact_egypt_match": false,
       "maintenance_exact_egypt_match": false,
       "approved_for_reminders": false,
@@ -1840,8 +1842,8 @@
       "listing_source_kind": "egypt_brand_current_models",
       "owner_manual_status": "pending_model_and_variant_specific_owner_manual",
       "owner_manual_url": null,
-      "maintenance_schedule_status": "pending_Egypt_exact_variant_schedule",
-      "maintenance_schedule_url": null,
+      "maintenance_schedule_status": "official_egypt_dealer_schedule_PDF_model_name_only_year_and_engine_pending",
+      "maintenance_schedule_url": "https://changan.com.eg/wp-content/uploads/2025/06/UNI-V-maintenance-schaduele.pdf",
       "owner_manual_exact_egypt_match": false,
       "maintenance_exact_egypt_match": false,
       "approved_for_reminders": false,
@@ -1859,8 +1861,8 @@
       "listing_source_kind": "egypt_brand_current_models",
       "owner_manual_status": "pending_model_and_variant_specific_owner_manual",
       "owner_manual_url": null,
-      "maintenance_schedule_status": "pending_Egypt_exact_variant_schedule",
-      "maintenance_schedule_url": null,
+      "maintenance_schedule_status": "official_egypt_dealer_schedule_PDF_model_name_only_year_and_engine_pending",
+      "maintenance_schedule_url": "https://changan.com.eg/wp-content/uploads/2023/10/Changan_UNI-T_-Periodic-Maintenance-Schedule.pdf",
       "owner_manual_exact_egypt_match": false,
       "maintenance_exact_egypt_match": false,
       "approved_for_reminders": false,
@@ -1878,7 +1880,7 @@
       "listing_source_kind": "egypt_brand_current_models",
       "owner_manual_status": "pending_model_and_variant_specific_owner_manual",
       "owner_manual_url": null,
-      "maintenance_schedule_status": "pending_Egypt_exact_variant_schedule",
+      "maintenance_schedule_status": "EADO_DT_document_found_but_generic_EADO_fitment_NOT_matched",
       "maintenance_schedule_url": null,
       "owner_manual_exact_egypt_match": false,
       "maintenance_exact_egypt_match": false,
@@ -1897,8 +1899,8 @@
       "listing_source_kind": "egypt_brand_current_models",
       "owner_manual_status": "pending_model_and_variant_specific_owner_manual",
       "owner_manual_url": null,
-      "maintenance_schedule_status": "pending_Egypt_exact_variant_schedule",
-      "maintenance_schedule_url": null,
+      "maintenance_schedule_status": "official_egypt_dealer_schedule_PDF_model_name_only_year_and_engine_pending",
+      "maintenance_schedule_url": "https://changan.com.eg/wp-content/uploads/2026/03/Maintenance-Schedule_Cs75-plus.pdf",
       "owner_manual_exact_egypt_match": false,
       "maintenance_exact_egypt_match": false,
       "approved_for_reminders": false,
@@ -2165,6 +2167,8 @@
     "BYD Egypt site includes F3/L3 catalog descriptions but not proof of current new MY2025/2026 sale",
     "GAC official distributor November 2026 GS3 Emzoom news is a 2026 business event, not proof of MY2026 badge",
     "Kia EV/PV5 models listed on the official site may not be purchasable locally in a verified MY2025/MY2026 trim",
-    "This is a partial official showroom survey, NOT an audited enumeration of every new Egyptian make/model"
-  ]
+    "This is a partial official showroom survey, NOT an audited enumeration of every new Egyptian make/model",
+    "Six official Changan dealer PDF service sources referenced by direct URL; five showroom model names linked, EADO DT deliberately not linked to generic EADO; no MY2025/26 fitment approval."
+  ],
+  "warning_on_dealer_warranty": "Changan warranty/maintenance booklet is not a full owner's manual."
 }
