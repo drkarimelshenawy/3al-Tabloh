@@ -31,7 +31,7 @@ function auditOfficialDocumentRevisions(data, cars, rules) {
   insist(data.official_current_powertrain?.transmission_exact_code===null && data.official_current_powertrain?.engine_exact_code===null,'invented-powertrain-code');
   insist(data.approval?.status==='BLOCKED_BY_MANUFACTURER_DOCUMENT_REVISION_AND_MY_FITMENT' &&
     data.approval?.approved_schedule_variants===0 && data.approval?.approved_replacement_rules===0 && data.approval?.reminders_enabled===0,'approval-not-blocked');
-  insist(index.summary.approved_for_reminders===0,'existing-rule-index-not-research-only');
+  insist(rules.summary.approved_for_reminders===0,'existing-rule-index-not-research-only');
 
   const documents = data.official_documents;
   let differences=[];
@@ -84,7 +84,7 @@ function auditOfficialDocumentRevisions(data, cars, rules) {
     cmp?.first_mismatch_booklet_month===differences[0]?.booklet_month &&
     cmp?.first_mismatch_standalone_month===differences[0]?.standalone_month,'conflict-report-out-of-sync');
 
-  const related = index.rules.filter(x=>data.existing_research_schedule_rules.includes(x.id));
+  const related = rules.rules.filter(x=>data.existing_research_schedule_rules.includes(x.id));
   insist(related.length===data.existing_research_schedule_rules.length && related.length===5,'missing-existing-arrizo-rule');
   for(const rule of related){
     insist(rule.approved_for_reminders===false && rule.model_year_Egypt_fitment==='NOT_APPROVED' &&
