@@ -1,0 +1,192 @@
+{
+  "schema": "egypt-byd-f3-2025-transmission-fitment-evidence/1",
+  "project": "3al-Tabloh Web/PWA",
+  "evidence_reviewed_on": "2026-11-22",
+  "market": "EG",
+  "scope_model_years": [
+    2025,
+    2026
+  ],
+  "model_record_id": "eg-new-survey-byd-f3",
+  "make": "BYD",
+  "model": "F3",
+  "model_year_as_stated_on_egypt_product_page": 2025,
+  "model_level_year_evidence_url": "https://bydegypt.com/en/byd-f3/",
+  "grade_evidence_url": "https://bydegypt.com/en/cars/",
+  "brochure_url": "https://bydegypt.com/wp-content/uploads/2022/01/F3_Cataloge.pdf",
+  "maintenance_url": "https://bydegypt.com/en/maintenance/",
+  "evidence": [
+    {
+      "id": "eg-b28-byd-f3-model-my2025",
+      "kind": "official_Egypt_product_listing",
+      "source_url": "https://bydegypt.com/en/byd-f3/",
+      "observed": "F3 page explicitly states model year 2025, engine displacement 1500cc and 108 horsepower",
+      "does_not_prove": "That either listed current gearbox grade is a confirmed MY2025 trim or that the older brochure/schedule revision applies to it"
+    },
+    {
+      "id": "eg-b28-byd-f3-grade-list",
+      "kind": "official_Egypt_current_cars_page",
+      "source_url": "https://bydegypt.com/en/cars/",
+      "observed": "Separate F3 GL-i M/T five-speed manual and F3 GLX-i A/T described as CVT",
+      "does_not_prove": "Exact CVT manufacturer transmission code or MY2025 applicability for each grade"
+    },
+    {
+      "id": "eg-b28-byd-f3-sales-brochure",
+      "kind": "manufacturer_Egypt_sales_brochure_pdf_NOT_owner_manual",
+      "source_url": "https://bydegypt.com/wp-content/uploads/2022/01/F3_Cataloge.pdf",
+      "visually_inspected_pdf_page_zero_based": 2,
+      "document_model_year": null,
+      "document_owner_manual": false,
+      "observed_engine_code": "BYD473QE",
+      "observed_displacement_cc": 1497,
+      "observed_transmission_text": "5 MT / 6 AT (CVT)",
+      "does_not_prove": "2025 revision or physically six discrete automatic gears; the 6 AT (CVT) string conflicts with treating CVT as a conventional 6-speed AT"
+    },
+    {
+      "id": "eg-b28-byd-f3-maintenance-html",
+      "kind": "manufacturer_Egypt_service_schedule_HTML_shared_F3_L3",
+      "source_url": "https://bydegypt.com/en/maintenance/",
+      "two_distinct_sections": [
+        "F3-L3 manual",
+        "F3-L3 automatic"
+      ],
+      "document_model_year": null,
+      "document_owner_manual": false,
+      "does_not_prove": "That either section applies to exact F3 MY2025 engine, transmission code, or latest schedule revision"
+    }
+  ],
+  "trim_candidates": [
+    {
+      "id": "eg-b28-byd-f3-gl-i-mt",
+      "market": "EG",
+      "make": "BYD",
+      "model": "F3",
+      "grade": "GL-i M/T",
+      "official_grade_list_transmission": "manual",
+      "official_grade_list_gears": 5,
+      "engine_code_from_older_brochure_candidate": "BYD473QE",
+      "engine_displacement_cc_from_older_brochure_candidate": 1497,
+      "engine_code_MY2025_grade_match": false,
+      "grade_MY2025_explicitly_confirmed": false,
+      "manufacturer_owner_manual_MY2025_exact": false,
+      "maintenance_section": "F3-L3 manual",
+      "official_Egypt_schedule_section_found": true,
+      "exact_MY2025_maintenance_fitment": false,
+      "approved_for_reminders": false
+    },
+    {
+      "id": "eg-b28-byd-f3-glx-i-cvt",
+      "market": "EG",
+      "make": "BYD",
+      "model": "F3",
+      "grade": "GLX-i A/T",
+      "official_grade_list_transmission": "CVT",
+      "official_grade_list_gears": null,
+      "brochure_ambiguous_transmission_text": "6 AT (CVT)",
+      "engine_code_from_older_brochure_candidate": "BYD473QE",
+      "engine_displacement_cc_from_older_brochure_candidate": 1497,
+      "engine_code_MY2025_grade_match": false,
+      "grade_MY2025_explicitly_confirmed": false,
+      "manufacturer_owner_manual_MY2025_exact": false,
+      "maintenance_section": "F3-L3 automatic",
+      "official_Egypt_schedule_section_found": true,
+      "exact_MY2025_maintenance_fitment": false,
+      "approved_for_reminders": false
+    }
+  ],
+  "witnessed_maintenance_milestones": [
+    {
+      "id": "eg-b28-f3-first-oil-mt",
+      "section": "F3-L3 manual",
+      "at_odometer_km": 1000,
+      "service_item": "engine_oil_and_filter",
+      "operation": "replace",
+      "source_url": "https://bydegypt.com/en/maintenance/",
+      "owner_manual_confirmed": false,
+      "exact_MY2025_approved": false
+    },
+    {
+      "id": "eg-b28-f3-first-oil-auto",
+      "section": "F3-L3 automatic",
+      "at_odometer_km": 1000,
+      "service_item": "engine_oil_and_filter",
+      "operation": "replace",
+      "source_url": "https://bydegypt.com/en/maintenance/",
+      "owner_manual_confirmed": false,
+      "exact_MY2025_approved": false
+    },
+    {
+      "id": "eg-b28-f3-mt-oil-gearbox",
+      "section": "F3-L3 manual",
+      "at_odometer_km": 40000,
+      "service_item": "manual_transmission_fluid",
+      "operation": "replace",
+      "source_url": "https://bydegypt.com/en/maintenance/",
+      "owner_manual_confirmed": false,
+      "exact_MY2025_approved": false
+    },
+    {
+      "id": "eg-b28-f3-auto-oil-gearbox",
+      "section": "F3-L3 automatic",
+      "at_odometer_km": 50000,
+      "service_item": "automatic_transmission_fluid",
+      "operation": "replace",
+      "source_url": "https://bydegypt.com/en/maintenance/",
+      "owner_manual_confirmed": false,
+      "exact_MY2025_approved": false
+    }
+  ],
+  "explicit_conflicts": [
+    {
+      "id": "eg-b28-gearbox-brochure-ambiguity",
+      "risk": "An old sales brochure writes '6 AT (CVT)' while the current official grade page calls GLX-i CVT; do not infer gearbox gear count, fluid family or exact oil schedule from the brochure alone.",
+      "resolution_required": "Manufacturer/dealer technical specification and exact transmission code for F3 MY2025."
+    },
+    {
+      "id": "eg-b28-shared-F3-L3-table",
+      "risk": "The maintenance page groups F3 with L3, while the current site records L3 as MY2023. Shared model-name schedule cannot automatically apply to either F3 2025 grade.",
+      "resolution_required": "Official service schedule revision explicitly listing 2025 F3 grade, engine and gearbox."
+    },
+    {
+      "id": "eg-b28-different-gearbox-milestones",
+      "risk": "Manual table has 40,000 km gearbox-fluid replacement and automatic table has 50,000 km; merging them would create unsafe suggestions.",
+      "resolution_required": "Preserve each table section separately, retain both as research evidence only."
+    }
+  ],
+  "explicitly_out_of_scope": [
+    {
+      "make": "BYD",
+      "model": "L3",
+      "observed_model_year": 2023,
+      "source_url": "https://bydegypt.com/en/byd-l3/",
+      "reason": "outside MY2025/2026; do not reclassify based on shared F3-L3 maintenance table"
+    }
+  ],
+  "missing_gates": [
+    "Exact MY2025 sale and grade identity independent confirmation",
+    "Exact 2025 engine/transmission codes",
+    "Official owner manual for the 2025 Egyptian trim",
+    "Official dealer schedule revision tied to MY2025 powertrain",
+    "Normal/severe use and warranty applicability",
+    "Copyright/republication rights for full PDF"
+  ],
+  "summary": {
+    "new_market_model_names": 0,
+    "new_verified_model_years": 0,
+    "grade_candidates_reviewed": 2,
+    "distinct_Egypt_schedule_sections": 2,
+    "distinct_gearbox_service_milestones": 2,
+    "exact_owner_manual_MY2025_matches": 0,
+    "approved_schedules": 0,
+    "reminders_enabled": 0
+  },
+  "policy": {
+    "research_only": true,
+    "no_cross_transmission_schedule": true,
+    "no_automatic_reminders": true,
+    "retain_old_model_excluded": true,
+    "no_pdf_redistribution": true,
+    "no_production_or_user_data_changes": true,
+    "no_road_reports_revival": true
+  }
+}
