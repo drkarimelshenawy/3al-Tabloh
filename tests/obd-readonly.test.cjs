@@ -15,7 +15,7 @@ test('PID responses decode common real-world ASCII ELM framing without guessing'
  assert.equal(core.parsePid('NO DATA\r>','0C'),null);
  assert.throws(()=>core.parsePid('41 0C 1A\r>','0C'),/incomplete/);
  assert.throws(()=>core.parsePid('CAN ERROR\r>','0C'),/ecu-unavailable/);
- assert.throws(()=>core.parsePid('410C1AF8','42'),/not-allowed/);
+ assert.throws(()=>core.parsePid('410C1AF8','43'),/not-allowed/);
 });
 test('DTC parser distinguishes confirmed empty, unavailable and real fault codes',()=>{
  assert.deepEqual(core.parseDtc('4301330000\r>','03').codes,['P0133']);
