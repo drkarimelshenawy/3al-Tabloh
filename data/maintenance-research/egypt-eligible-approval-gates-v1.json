@@ -7,13 +7,13 @@
     2026
   ],
   "summary": {
-    "confirmed_MY_names": 37,
-    "verified_MY2025": 8,
-    "verified_MY2026": 29,
+    "confirmed_MY_names": 41,
+    "verified_MY2025": 9,
+    "verified_MY2026": 32,
     "with_Egypt_generation_schedule_link_unapproved": 1,
     "with_manufacturer_digital_owner_guide_unmatched": 5,
-    "with_only_owner_manual_selector": 7,
-    "without_any_owner_manual_reference": 25,
+    "with_only_owner_manual_selector": 9,
+    "without_any_owner_manual_reference": 27,
     "exact_approved_service_schedules": 0,
     "reminders_enabled": 0,
     "unselected_Mitsubishi_model_specific_maintenance_portals": 5,
@@ -269,6 +269,56 @@
         "portal_not_selected_model_year_manual",
         "missing_Egypt_exact_variant_periodic_schedule",
         "exact_engine_transmission_market_and_usage_fitment_pending"
+      ]
+    },
+    {
+      "record_id": "eg-current-my-pending-b03-peugeot-3008",
+      "make": "Peugeot",
+      "model": "3008",
+      "MY": 2026,
+      "market": "EG",
+      "year_proof_status": "official_Egypt_brochure_final_page_explicit_Model_Year_2026",
+      "year_proof_url": "https://www.peugeot-eg.com/content/dam/peugeot/egypt/brochures/2025/All-New-3008-Brochure.pdf",
+      "owner_manual_reference_status": "manufacturer_selection_portal_only",
+      "owner_manual_reference_url": "https://public.servicebox.peugeot.com/APddb/index.html?lang=en",
+      "service_schedule_reference_status": "no_exact_Egypt_MY_variant_schedule_document_confirmed",
+      "service_schedule_reference_url": null,
+      "engine_gearbox_year_fitment_verified": false,
+      "manual_exact_egypt_MY_variant_matched": false,
+      "schedule_exact_egypt_MY_variant_matched": false,
+      "I_R_C_normal_severe_first_service_approved": false,
+      "production_reminder_enabled": false,
+      "priority": 3,
+      "blockers": [
+        "owner_manual_selector_not_selected_MY_VIN_manual",
+        "sales_brochure_not_owner_manual",
+        "missing_Egypt_MY_engine_VIN_specific_periodic_schedule",
+        "powertrain_first_service_and_severe_conditions_unverified"
+      ]
+    },
+    {
+      "record_id": "eg-current-my-pending-b03-peugeot-5008",
+      "make": "Peugeot",
+      "model": "5008",
+      "MY": 2025,
+      "market": "EG",
+      "year_proof_status": "official_Egypt_brochure_cover_explicit_Model_Year_2025",
+      "year_proof_url": "https://www.peugeot-eg.com/content/dam/peugeot/egypt/brochures/2025/All-New-5008-Brochure.pdf",
+      "owner_manual_reference_status": "manufacturer_selection_portal_only",
+      "owner_manual_reference_url": "https://public.servicebox.peugeot.com/APddb/index.html?lang=en",
+      "service_schedule_reference_status": "no_exact_Egypt_MY_variant_schedule_document_confirmed",
+      "service_schedule_reference_url": null,
+      "engine_gearbox_year_fitment_verified": false,
+      "manual_exact_egypt_MY_variant_matched": false,
+      "schedule_exact_egypt_MY_variant_matched": false,
+      "I_R_C_normal_severe_first_service_approved": false,
+      "production_reminder_enabled": false,
+      "priority": 3,
+      "blockers": [
+        "owner_manual_selector_not_selected_MY_VIN_manual",
+        "sales_brochure_not_owner_manual",
+        "missing_Egypt_MY_engine_VIN_specific_periodic_schedule",
+        "powertrain_first_service_and_severe_conditions_unverified"
       ]
     },
     {
@@ -710,6 +760,56 @@
         "missing_exact_manufacturer_owner_manual",
         "missing_Egypt_exact_variant_periodic_schedule",
         "engine_transmission_usage_MY_fitment_unverified"
+      ]
+    },
+    {
+      "record_id": "eg-new-survey-peugeot-2008",
+      "make": "Peugeot",
+      "model": "2008",
+      "MY": 2026,
+      "market": "EG",
+      "year_proof_status": "official_Egypt_brochure_cover_explicit_Model_Year_2026",
+      "year_proof_url": "https://www.peugeot-eg.com/content/dam/peugeot/egypt/brochures/2025/2008-Brochure.pdf",
+      "owner_manual_reference_status": "missing",
+      "owner_manual_reference_url": null,
+      "service_schedule_reference_status": "no_exact_Egypt_MY_variant_schedule_document_confirmed",
+      "service_schedule_reference_url": null,
+      "engine_gearbox_year_fitment_verified": false,
+      "manual_exact_egypt_MY_variant_matched": false,
+      "schedule_exact_egypt_MY_variant_matched": false,
+      "I_R_C_normal_severe_first_service_approved": false,
+      "production_reminder_enabled": false,
+      "priority": 4,
+      "blockers": [
+        "missing_exact_2025_2026_owner_manual",
+        "sales_brochure_not_owner_manual",
+        "missing_Egypt_MY_engine_VIN_specific_periodic_schedule",
+        "powertrain_first_service_and_severe_conditions_unverified"
+      ]
+    },
+    {
+      "record_id": "eg-new-survey-peugeot-408",
+      "make": "Peugeot",
+      "model": "408",
+      "MY": 2026,
+      "market": "EG",
+      "year_proof_status": "official_Egypt_earlier_brochure_explicit_Model_Year_2026",
+      "year_proof_url": "https://www.peugeot-eg.com/content/dam/peugeot/egypt/brochures/2025/40-Brochure.pdf",
+      "owner_manual_reference_status": "missing",
+      "owner_manual_reference_url": null,
+      "service_schedule_reference_status": "no_exact_Egypt_MY_variant_schedule_document_confirmed",
+      "service_schedule_reference_url": null,
+      "engine_gearbox_year_fitment_verified": false,
+      "manual_exact_egypt_MY_variant_matched": false,
+      "schedule_exact_egypt_MY_variant_matched": false,
+      "I_R_C_normal_severe_first_service_approved": false,
+      "production_reminder_enabled": false,
+      "priority": 4,
+      "blockers": [
+        "missing_exact_2025_2026_owner_manual",
+        "sales_brochure_not_owner_manual",
+        "missing_Egypt_MY_engine_VIN_specific_periodic_schedule",
+        "powertrain_first_service_and_severe_conditions_unverified"
       ]
     },
     {

@@ -122,3 +122,9 @@
 - **296** اسمًا من **55** ماركة؛ **8 MY2025** و**29 MY2026**؛ **258 موديلًا سنة مجهولة + BYD L3 MY2023 خارج النطاق**. [الفهرس CSV](../../data/maintenance-research/egypt-official-showroom-master-v2.csv).
 - BYD مصر [F3 MY2025](https://bydegypt.com/en/byd-f3/) ولها [جدول F3/L3 مانيوال/أوتوماتيك](https://bydegypt.com/en/maintenance/) لكن تطابق نسخة 2025 لم يثبت؛ [Haval Jolion CKD PDF](https://www.greatwall.eg/media/maintenance_schedules/HAVAL-JOLION-CKD-update_1.pdf) مربوط بجيل Facelift لا Jolion Pro 2025.
 - **165** عملية بحثية في [الفهرس الموحد](../../data/maintenance-research/egypt-maintenance-rule-index-v1.json)، **صفر معتمد للتذكيرات**.
+
+## دفعة 17 — Peugeot MY25/26 و5 جداول Haval Egypt
+- [تقرير الأدلة والمطابقة](EGYPT-PEUGEOT-HAVAL-BATCH17-20261121.md)؛ [بيانات الموديلات و24 قاعدة](../../data/maintenance-research/egypt-peugeot-haval-batch17.json).
+- 4 أسماء Peugeot سنة موثقة دون زيادة العدد، 5 ملفات Haval فُحصت بصريًا منها 4 روابط جديدة في الفهرس؛ **V7 HEV ليست PHEV** و**H6 DHT != H7 DHT**.
+- [فهرس الصيانة الموحد](../../data/maintenance-research/egypt-maintenance-rule-index-v1.json): **189 بندًا بحثيًا، صفر معتمد**.
+- الرصد: 296 اسمًا، **9 MY2025 و32 MY2026 و255 null** (واحد منهم BYD L3 موديل 2023 خارج النطاق). لا تغيير على الموقع المنشور.

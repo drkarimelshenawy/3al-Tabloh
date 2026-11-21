@@ -11,11 +11,11 @@
     "market_names_recorded": 296,
     "old_market_records_unchanged": 68,
     "new_model_names": 228,
-    "year_verified_2025": 8,
-    "year_verified_2026": 29,
-    "year_still_pending": 259,
+    "year_verified_2025": 9,
+    "year_verified_2026": 32,
+    "year_still_pending": 255,
     "owner_manual_or_portal_links": 25,
-    "maintenance_document_links_model_name_level": 25,
+    "maintenance_document_links_model_name_level": 31,
     "official_2025_2026_exact_vehicle_schedules_approved": 0,
     "reminders_enabled": 0,
     "changan_added_official_Egypt_document_links": 5,
@@ -33,10 +33,12 @@
     "batch13_new_model_names": 32,
     "batch13_specific_trim_MY_proven": 3,
     "explicit_out_of_scope_model_year_records": 1,
-    "unresolved_MY_2025_2026": 258,
+    "unresolved_MY_2025_2026": 254,
     "batch16_new_model_names": 8,
     "batch16_new_2025_proven": 2,
-    "batch16_source_linked_Egypt_schedules": 2
+    "batch16_source_linked_Egypt_schedules": 2,
+    "batch17_Peugeot_MY_evidence": 4,
+    "batch17_Haval_PDFs_added": 4
   },
   "source_groups": [
     {
@@ -1960,38 +1962,60 @@
       "make": "Peugeot",
       "model": "3008",
       "market": "EG",
-      "model_year": null,
-      "model_year_status": "pending_MY2025_MY2026",
-      "year_evidence_url": "https://www.peugeot-eg.com/ar/our-models/new-peugeot-3008/hybrid.html",
+      "model_year": 2026,
+      "model_year_status": "official_Egypt_brochure_final_page_explicit_Model_Year_2026",
+      "year_evidence_url": "https://www.peugeot-eg.com/content/dam/peugeot/egypt/brochures/2025/All-New-3008-Brochure.pdf",
       "official_market_listing_url": "https://www.peugeot-eg.com/ar/our-models/new-peugeot-3008/hybrid.html",
-      "owner_manual_status": "manufacturer_handbook_selector_found_manual_Egypt_version_pending",
+      "owner_manual_status": "manufacturer_selector_only_unselected_2025_2026_peugeot_engine_manual",
       "owner_manual_url": "https://public.servicebox.peugeot.com/APddb/index.html?lang=en",
       "owner_manual_exact_egypt_match": false,
-      "maintenance_schedule_status": "pending_manufacturer_egypt_service_plan_for_engine_VIN",
+      "maintenance_schedule_status": "no_exact_Egypt_MY_engine_VIN_replacement_inspection_table_verified",
       "maintenance_schedule_url": null,
       "maintenance_exact_egypt_match": false,
       "approved_for_reminders": false,
       "source_file": "data/maintenance-research/egypt-official-current-my-batch03.json",
-      "research_checked_on": "2026-11-21"
+      "research_checked_on": "2026-11-21",
+      "manufacturer_Egypt_sales_brochure_url": "https://www.peugeot-eg.com/content/dam/peugeot/egypt/brochures/2025/All-New-3008-Brochure.pdf",
+      "manufacturer_sales_brochure_not_owner_manual": true,
+      "egypt_MY_evidence_batch17": {
+        "source": "data/maintenance-research/egypt-peugeot-haval-batch17.json",
+        "year": 2026,
+        "printed_technical_profile": "1.6 THP petrol 180hp",
+        "model_year_explicit": true,
+        "owner_manual_edition_exact_match": false,
+        "first_service_normal_severe_Egypt_approved": false,
+        "checked_on": "2026-11-21"
+      }
     },
     {
       "id": "eg-current-my-pending-b03-peugeot-5008",
       "make": "Peugeot",
       "model": "5008",
       "market": "EG",
-      "model_year": null,
-      "model_year_status": "pending_MY2025_MY2026",
-      "year_evidence_url": "https://www.peugeot-eg.com/ar/our-models/new-peugeot-5008/hybrid.html",
+      "model_year": 2025,
+      "model_year_status": "official_Egypt_brochure_cover_explicit_Model_Year_2025",
+      "year_evidence_url": "https://www.peugeot-eg.com/content/dam/peugeot/egypt/brochures/2025/All-New-5008-Brochure.pdf",
       "official_market_listing_url": "https://www.peugeot-eg.com/ar/our-models/new-peugeot-5008/hybrid.html",
-      "owner_manual_status": "manufacturer_handbook_selector_found_manual_Egypt_version_pending",
+      "owner_manual_status": "manufacturer_selector_only_unselected_2025_2026_peugeot_engine_manual",
       "owner_manual_url": "https://public.servicebox.peugeot.com/APddb/index.html?lang=en",
       "owner_manual_exact_egypt_match": false,
-      "maintenance_schedule_status": "pending_manufacturer_egypt_service_plan_for_engine_VIN",
+      "maintenance_schedule_status": "no_exact_Egypt_MY_engine_VIN_replacement_inspection_table_verified",
       "maintenance_schedule_url": null,
       "maintenance_exact_egypt_match": false,
       "approved_for_reminders": false,
       "source_file": "data/maintenance-research/egypt-official-current-my-batch03.json",
-      "research_checked_on": "2026-11-21"
+      "research_checked_on": "2026-11-21",
+      "manufacturer_Egypt_sales_brochure_url": "https://www.peugeot-eg.com/content/dam/peugeot/egypt/brochures/2025/All-New-5008-Brochure.pdf",
+      "manufacturer_sales_brochure_not_owner_manual": true,
+      "egypt_MY_evidence_batch17": {
+        "source": "data/maintenance-research/egypt-peugeot-haval-batch17.json",
+        "year": 2025,
+        "printed_technical_profile": "engine_and_transmission_not_proven_in_this_batch",
+        "model_year_explicit": true,
+        "owner_manual_edition_exact_match": false,
+        "first_service_normal_severe_Egypt_approved": false,
+        "checked_on": "2026-11-21"
+      }
     },
     {
       "id": "eg-current-my-pending-b03-jetour-t2",
@@ -2713,38 +2737,68 @@
       "make": "Peugeot",
       "model": "2008",
       "market": "EG",
-      "model_year": null,
-      "model_year_status": "pending_official_MY2025_MY2026_proof",
+      "model_year": 2026,
+      "model_year_status": "official_Egypt_brochure_cover_explicit_Model_Year_2026",
       "official_market_listing_url": "https://www.peugeot-eg.com/ar/help-me-choose/peugeot-range.html",
       "listing_source_kind": "egypt_model_lineup",
-      "owner_manual_status": "pending_model_and_variant_specific_owner_manual",
+      "owner_manual_status": "manufacturer_Egypt_specific_MY_owner_manual_not_verified",
       "owner_manual_url": null,
-      "maintenance_schedule_status": "pending_Egypt_exact_variant_schedule",
+      "maintenance_schedule_status": "no_exact_Egypt_MY_engine_VIN_replacement_inspection_table_verified",
       "maintenance_schedule_url": null,
       "owner_manual_exact_egypt_match": false,
       "maintenance_exact_egypt_match": false,
       "approved_for_reminders": false,
       "research_checked_on": "2026-11-21",
-      "caveat": "Official Egypt site lists model but this does not prove the car is sold NEW as MY2025/26, nor any gearbox/engine/manual compatibility."
+      "caveat": "Official Egypt site lists model but this does not prove the car is sold NEW as MY2025/26, nor any gearbox/engine/manual compatibility.",
+      "year_evidence_url": "https://www.peugeot-eg.com/content/dam/peugeot/egypt/brochures/2025/2008-Brochure.pdf",
+      "manufacturer_Egypt_sales_brochure_url": "https://www.peugeot-eg.com/content/dam/peugeot/egypt/brochures/2025/2008-Brochure.pdf",
+      "manufacturer_sales_brochure_not_owner_manual": true,
+      "egypt_MY_evidence_batch17": {
+        "source": "data/maintenance-research/egypt-peugeot-haval-batch17.json",
+        "year": 2026,
+        "printed_technical_profile": "1.2L turbo petrol,130hp,6-speed automatic",
+        "model_year_explicit": true,
+        "owner_manual_edition_exact_match": false,
+        "first_service_normal_severe_Egypt_approved": false,
+        "checked_on": "2026-11-21"
+      }
     },
     {
       "id": "eg-new-survey-peugeot-408",
       "make": "Peugeot",
       "model": "408",
       "market": "EG",
-      "model_year": null,
-      "model_year_status": "pending_official_MY2025_MY2026_proof",
+      "model_year": 2026,
+      "model_year_status": "official_Egypt_earlier_brochure_explicit_Model_Year_2026",
       "official_market_listing_url": "https://www.peugeot-eg.com/ar/help-me-choose/peugeot-range.html",
       "listing_source_kind": "egypt_model_lineup",
-      "owner_manual_status": "pending_model_and_variant_specific_owner_manual",
+      "owner_manual_status": "manufacturer_Egypt_specific_MY_owner_manual_not_verified",
       "owner_manual_url": null,
-      "maintenance_schedule_status": "pending_Egypt_exact_variant_schedule",
+      "maintenance_schedule_status": "no_exact_Egypt_MY_engine_VIN_replacement_inspection_table_verified",
       "maintenance_schedule_url": null,
       "owner_manual_exact_egypt_match": false,
       "maintenance_exact_egypt_match": false,
       "approved_for_reminders": false,
       "research_checked_on": "2026-11-21",
-      "caveat": "Official Egypt site lists model but this does not prove the car is sold NEW as MY2025/26, nor any gearbox/engine/manual compatibility."
+      "caveat": "Official Egypt site lists model but this does not prove the car is sold NEW as MY2025/26, nor any gearbox/engine/manual compatibility.",
+      "year_evidence_url": "https://www.peugeot-eg.com/content/dam/peugeot/egypt/brochures/2025/40-Brochure.pdf",
+      "manufacturer_Egypt_sales_brochure_url": "https://www.peugeot-eg.com/content/dam/peugeot/egypt/brochures/2025/40-Brochure.pdf",
+      "manufacturer_sales_brochure_not_owner_manual": true,
+      "newer_My_408_brochure_conflict": {
+        "url": "https://www.peugeot-eg.com/content/dam/peugeot/egypt/new-408/_NEW408FLBrochure.pdf",
+        "newer_MY": 2027,
+        "printed": "06/26",
+        "status": "later_Egypt_408_FL_MY2027_brochure_available; do_not_treat_2026_as_current_stock_proof"
+      },
+      "egypt_MY_evidence_batch17": {
+        "source": "data/maintenance-research/egypt-peugeot-haval-batch17.json",
+        "year": 2026,
+        "printed_technical_profile": "2026_old_brochure_powertrain_unverified",
+        "model_year_explicit": true,
+        "owner_manual_edition_exact_match": false,
+        "first_service_normal_severe_Egypt_approved": false,
+        "checked_on": "2026-11-21"
+      }
     },
     {
       "id": "eg-new-survey-byd-f3",
@@ -4745,12 +4799,25 @@
       "owner_manual_url": null,
       "owner_manual_portal_url": null,
       "owner_manual_exact_egypt_match": false,
-      "maintenance_schedule_status": "MY_engine_transmission_specific_Egypt_schedule_not_verified",
-      "maintenance_schedule_url": null,
+      "maintenance_schedule_status": "official_Egypt_dealer_PDF_read_visual_for_model_generation_but_MY_and_fitment_pending",
+      "maintenance_schedule_url": "https://greatwall.eg/media/maintenance_schedules/Haval_V7_HEV.pdf",
       "maintenance_exact_egypt_match": false,
       "approved_for_reminders": false,
       "source_researched_on": "2026-11-21",
-      "caution": "Catalog may contain historical or future examples; do not infer 2025/2026 model year or current stock"
+      "caution": "Catalog may contain historical or future examples; do not infer 2025/2026 model year or current stock",
+      "official_model_page_url": "https://greatwall.eg/en/model/v7/",
+      "maintenance_pdf_evidence_batch17": {
+        "research_file": "data/maintenance-research/egypt-peugeot-haval-batch17.json",
+        "printed_document_title": "V7-B26 HEV 4B15M+DHT+2WD/4WD",
+        "PDF_page_visually_inspected_1based": 1,
+        "product_page_transmission_caveat": "HEV_only_not_PHEV",
+        "engines_as_listed_on_Egypt_product": [
+          "1.5T HEV 2-speed DHT",
+          "1.5T PHEV 4-speed DHT"
+        ],
+        "MY2025_MY2026_verified": false,
+        "approved_for_reminders": false
+      }
     },
     {
       "id": "eg-b12-haval-h7-hev",
@@ -4766,12 +4833,24 @@
       "owner_manual_url": null,
       "owner_manual_portal_url": null,
       "owner_manual_exact_egypt_match": false,
-      "maintenance_schedule_status": "MY_engine_transmission_specific_Egypt_schedule_not_verified",
-      "maintenance_schedule_url": null,
+      "maintenance_schedule_status": "official_Egypt_dealer_PDF_read_visual_for_model_generation_but_MY_and_fitment_pending",
+      "maintenance_schedule_url": "https://greatwall.eg/media/maintenance_schedules/H7-HEV...pdf",
       "maintenance_exact_egypt_match": false,
       "approved_for_reminders": false,
       "source_researched_on": "2026-11-21",
-      "caution": "Catalog may contain historical or future examples; do not infer 2025/2026 model year or current stock"
+      "caution": "Catalog may contain historical or future examples; do not infer 2025/2026 model year or current stock",
+      "official_model_page_url": "https://greatwall.eg/en/model/h7-hev/",
+      "maintenance_pdf_evidence_batch17": {
+        "research_file": "data/maintenance-research/egypt-peugeot-haval-batch17.json",
+        "printed_document_title": "H7 HEV",
+        "PDF_page_visually_inspected_1based": 1,
+        "product_page_transmission_caveat": "HEV_only",
+        "engines_as_listed_on_Egypt_product": [
+          "1.5T HEV DHT"
+        ],
+        "MY2025_MY2026_verified": false,
+        "approved_for_reminders": false
+      }
     },
     {
       "id": "eg-b12-haval-h6-hev",
@@ -4787,12 +4866,24 @@
       "owner_manual_url": null,
       "owner_manual_portal_url": null,
       "owner_manual_exact_egypt_match": false,
-      "maintenance_schedule_status": "MY_engine_transmission_specific_Egypt_schedule_not_verified",
-      "maintenance_schedule_url": null,
+      "maintenance_schedule_status": "official_Egypt_dealer_PDF_read_visual_for_model_generation_but_MY_and_fitment_pending",
+      "maintenance_schedule_url": "https://greatwall.eg/media/maintenance_schedules/H6-HEV30.pdf",
       "maintenance_exact_egypt_match": false,
       "approved_for_reminders": false,
       "source_researched_on": "2026-11-21",
-      "caution": "Catalog may contain historical or future examples; do not infer 2025/2026 model year or current stock"
+      "caution": "Catalog may contain historical or future examples; do not infer 2025/2026 model year or current stock",
+      "official_model_page_url": "https://greatwall.eg/en/model/h6-hev/",
+      "maintenance_pdf_evidence_batch17": {
+        "research_file": "data/maintenance-research/egypt-peugeot-haval-batch17.json",
+        "printed_document_title": "H6 HEV",
+        "PDF_page_visually_inspected_1based": 1,
+        "product_page_transmission_caveat": "HEV_only",
+        "engines_as_listed_on_Egypt_product": [
+          "1.5T HEV DHT"
+        ],
+        "MY2025_MY2026_verified": false,
+        "approved_for_reminders": false
+      }
     },
     {
       "id": "eg-b12-haval-jolion-facelift",
@@ -4821,7 +4912,19 @@
         "transmission": "7DCT",
         "url": "https://www.greatwall.eg/en/model/jolion-facelift/"
       },
-      "fitment_warning": "Jolion CKD schedule says AT transmission fluid, showroom transmission is 7DCT; require VIN and dealer verification before applying transmission row; not the Jolion Pro MY2025"
+      "fitment_warning": "Jolion CKD schedule says AT transmission fluid, showroom transmission is 7DCT; require VIN and dealer verification before applying transmission row; not the Jolion Pro MY2025",
+      "official_model_page_url": "https://greatwall.eg/en/model/jolion-facelift/",
+      "maintenance_pdf_evidence_batch17": {
+        "research_file": "data/maintenance-research/egypt-peugeot-haval-batch17.json",
+        "printed_document_title": "JOLION CKD",
+        "PDF_page_visually_inspected_1based": 1,
+        "product_page_transmission_caveat": "CKD_facelift_MY_unconfirmed_AT_vs_7DCT_label_conflict",
+        "engines_as_listed_on_Egypt_product": [
+          "1.5T 7DCT"
+        ],
+        "MY2025_MY2026_verified": false,
+        "approved_for_reminders": false
+      }
     },
     {
       "id": "eg-b12-haval-new-h6",
@@ -4837,12 +4940,24 @@
       "owner_manual_url": null,
       "owner_manual_portal_url": null,
       "owner_manual_exact_egypt_match": false,
-      "maintenance_schedule_status": "MY_engine_transmission_specific_Egypt_schedule_not_verified",
-      "maintenance_schedule_url": null,
+      "maintenance_schedule_status": "official_Egypt_dealer_PDF_read_visual_for_model_generation_but_MY_and_fitment_pending",
+      "maintenance_schedule_url": "https://greatwall.eg/media/maintenance_schedules/HAVAL_NEW_H6.pdf",
       "maintenance_exact_egypt_match": false,
       "approved_for_reminders": false,
       "source_researched_on": "2026-11-21",
-      "caution": "Catalog may contain historical or future examples; do not infer 2025/2026 model year or current stock"
+      "caution": "Catalog may contain historical or future examples; do not infer 2025/2026 model year or current stock",
+      "official_model_page_url": "https://greatwall.eg/en/model/new-h6/",
+      "maintenance_pdf_evidence_batch17": {
+        "research_file": "data/maintenance-research/egypt-peugeot-haval-batch17.json",
+        "printed_document_title": "New H6",
+        "PDF_page_visually_inspected_1based": 1,
+        "product_page_transmission_caveat": "7DCT_site_vs_AT_PDF_wording_unresolved",
+        "engines_as_listed_on_Egypt_product": [
+          "1.5T 7DCT"
+        ],
+        "MY2025_MY2026_verified": false,
+        "approved_for_reminders": false
+      }
     },
     {
       "id": "eg-b12-jetour-t2-i-dm",
@@ -7088,7 +7203,9 @@
     "BYD F3 MY2025 is proven by local product page; shared F3/L3 manual/auto schedules are NOT MY2025 engine/gearbox/edition fitment.",
     "BYD L3 explicitly MY2023 on Egypt manufacturer page: outside scope although retained historically in survey.",
     "Haval Jolion Facelift 1.5T 7DCT NOT identical to Jolion Pro MY2025; CKD PDF says AT fluid, so no gearbox rule may be auto-applied.",
-    "Ford discontinued NEW retail vehicle sales in Egypt effective 2025-02-26, by Ford corporate announcement; aftersales remains. Do not add Ford MY26 official new showroom models from import sites."
+    "Ford discontinued NEW retail vehicle sales in Egypt effective 2025-02-26, by Ford corporate announcement; aftersales remains. Do not add Ford MY26 official new showroom models from import sites.",
+    "Peugeot 408 MY2026 Egypt brochure exists, but a newer MY2027 Egyptian 408 FL brochure is now linked; no confirmed MY26 current stock.",
+    "Haval V7 2-speed HEV and 4-speed PHEV cannot share V7-B26 HEV PDF; H6 HEV 60k/36m DHT fluid differs from H7 HEV 80k/48m."
   ],
   "warning_on_dealer_warranty": "Changan warranty/maintenance booklet is not a full owner's manual."
 }

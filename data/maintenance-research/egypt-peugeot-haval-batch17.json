@@ -1,0 +1,745 @@
+{
+  "schema": "egypt-peugeot-MY-and-Haval-service-batch17/1",
+  "project": "3al-Tabloh Web/PWA",
+  "date": "2026-11-21",
+  "summary": {
+    "existing_Peugeot_model_year_promotions": 4,
+    "Peugeot_MY2025_promotions": 1,
+    "Peugeot_MY2026_promotions": 3,
+    "Haval_PDFs_visual_checked": 5,
+    "new_Haval_dealer_PDF_links": 4,
+    "distinct_Haval_manufacturer_R_I_C_clauses": 24,
+    "confirmed_owner_manual_2025_2026_matches": 0,
+    "approved_for_reminders": 0
+  },
+  "Peugeot_MY_evidence": [
+    {
+      "record_id": "eg-new-survey-peugeot-2008",
+      "model": "2008",
+      "MY": 2026,
+      "year_proof_document": "https://www.peugeot-eg.com/content/dam/peugeot/egypt/brochures/2025/2008-Brochure.pdf",
+      "proof_kind": "official_Egypt_brochure_cover_explicit_Model_Year_2026",
+      "official_Egypt_brochure_not_owner_manual": true,
+      "Egypt_brochure_powertrain_summary": "1.2L turbo petrol,130hp,6-speed automatic",
+      "newer_408_MY_conflict": null,
+      "source_pdf_visual_page_checked": null,
+      "manual_exact_fitment": false,
+      "periodic_schedule_matched": false,
+      "approved_for_reminders": false
+    },
+    {
+      "record_id": "eg-current-my-pending-b03-peugeot-3008",
+      "model": "3008",
+      "MY": 2026,
+      "year_proof_document": "https://www.peugeot-eg.com/content/dam/peugeot/egypt/brochures/2025/All-New-3008-Brochure.pdf",
+      "proof_kind": "official_Egypt_brochure_final_page_explicit_Model_Year_2026",
+      "official_Egypt_brochure_not_owner_manual": true,
+      "Egypt_brochure_powertrain_summary": "1.6 THP petrol 180hp",
+      "newer_408_MY_conflict": null,
+      "source_pdf_visual_page_checked": 8,
+      "manual_exact_fitment": false,
+      "periodic_schedule_matched": false,
+      "approved_for_reminders": false
+    },
+    {
+      "record_id": "eg-current-my-pending-b03-peugeot-5008",
+      "model": "5008",
+      "MY": 2025,
+      "year_proof_document": "https://www.peugeot-eg.com/content/dam/peugeot/egypt/brochures/2025/All-New-5008-Brochure.pdf",
+      "proof_kind": "official_Egypt_brochure_cover_explicit_Model_Year_2025",
+      "official_Egypt_brochure_not_owner_manual": true,
+      "Egypt_brochure_powertrain_summary": "engine_and_transmission_not_proven_in_this_batch",
+      "newer_408_MY_conflict": null,
+      "source_pdf_visual_page_checked": null,
+      "manual_exact_fitment": false,
+      "periodic_schedule_matched": false,
+      "approved_for_reminders": false
+    },
+    {
+      "record_id": "eg-new-survey-peugeot-408",
+      "model": "408",
+      "MY": 2026,
+      "year_proof_document": "https://www.peugeot-eg.com/content/dam/peugeot/egypt/brochures/2025/40-Brochure.pdf",
+      "proof_kind": "official_Egypt_earlier_brochure_explicit_Model_Year_2026",
+      "official_Egypt_brochure_not_owner_manual": true,
+      "Egypt_brochure_powertrain_summary": "2026_old_brochure_powertrain_unverified",
+      "newer_408_MY_conflict": {
+        "url": "https://www.peugeot-eg.com/content/dam/peugeot/egypt/new-408/_NEW408FLBrochure.pdf",
+        "newer_MY": 2027,
+        "printed": "06/26",
+        "status": "later_Egypt_408_FL_MY2027_brochure_available; do_not_treat_2026_as_current_stock_proof"
+      },
+      "source_pdf_visual_page_checked": null,
+      "manual_exact_fitment": false,
+      "periodic_schedule_matched": false,
+      "approved_for_reminders": false
+    }
+  ],
+  "Haval_PDF_matching": [
+    {
+      "record_id": "eg-b12-haval-v7",
+      "model": "V7",
+      "manufacturer_page": "https://greatwall.eg/en/model/v7/",
+      "direct_Egypt_maintenance_pdf": "https://greatwall.eg/media/maintenance_schedules/Haval_V7_HEV.pdf",
+      "printed_PDF_model_or_variant": "V7-B26 HEV 4B15M+DHT+2WD/4WD",
+      "powertrain_or_document_scope": "HEV_only_not_PHEV",
+      "product_page_powertrain_examples": [
+        "1.5T HEV 2-speed DHT",
+        "1.5T PHEV 4-speed DHT"
+      ],
+      "pdf_pages_visually_checked": [
+        1
+      ],
+      "exact_2025_2026_MY_approval": false,
+      "owner_manual_matching": false,
+      "automatic_reminders_approved": false
+    },
+    {
+      "record_id": "eg-b12-haval-h7-hev",
+      "model": "H7 HEV",
+      "manufacturer_page": "https://greatwall.eg/en/model/h7-hev/",
+      "direct_Egypt_maintenance_pdf": "https://greatwall.eg/media/maintenance_schedules/H7-HEV...pdf",
+      "printed_PDF_model_or_variant": "H7 HEV",
+      "powertrain_or_document_scope": "HEV_only",
+      "product_page_powertrain_examples": [
+        "1.5T HEV DHT"
+      ],
+      "pdf_pages_visually_checked": [
+        1
+      ],
+      "exact_2025_2026_MY_approval": false,
+      "owner_manual_matching": false,
+      "automatic_reminders_approved": false
+    },
+    {
+      "record_id": "eg-b12-haval-h6-hev",
+      "model": "H6 HEV",
+      "manufacturer_page": "https://greatwall.eg/en/model/h6-hev/",
+      "direct_Egypt_maintenance_pdf": "https://greatwall.eg/media/maintenance_schedules/H6-HEV30.pdf",
+      "printed_PDF_model_or_variant": "H6 HEV",
+      "powertrain_or_document_scope": "HEV_only",
+      "product_page_powertrain_examples": [
+        "1.5T HEV DHT"
+      ],
+      "pdf_pages_visually_checked": [
+        1
+      ],
+      "exact_2025_2026_MY_approval": false,
+      "owner_manual_matching": false,
+      "automatic_reminders_approved": false
+    },
+    {
+      "record_id": "eg-b12-haval-jolion-facelift",
+      "model": "Jolion Facelift",
+      "manufacturer_page": "https://greatwall.eg/en/model/jolion-facelift/",
+      "direct_Egypt_maintenance_pdf": "https://www.greatwall.eg/media/maintenance_schedules/HAVAL-JOLION-CKD-update_1.pdf",
+      "printed_PDF_model_or_variant": "JOLION CKD",
+      "powertrain_or_document_scope": "CKD_facelift_MY_unconfirmed_AT_vs_7DCT_label_conflict",
+      "product_page_powertrain_examples": [
+        "1.5T 7DCT"
+      ],
+      "pdf_pages_visually_checked": [
+        1
+      ],
+      "exact_2025_2026_MY_approval": false,
+      "owner_manual_matching": false,
+      "automatic_reminders_approved": false
+    },
+    {
+      "record_id": "eg-b12-haval-new-h6",
+      "model": "New H6",
+      "manufacturer_page": "https://greatwall.eg/en/model/new-h6/",
+      "direct_Egypt_maintenance_pdf": "https://greatwall.eg/media/maintenance_schedules/HAVAL_NEW_H6.pdf",
+      "printed_PDF_model_or_variant": "New H6",
+      "powertrain_or_document_scope": "7DCT_site_vs_AT_PDF_wording_unresolved",
+      "product_page_powertrain_examples": [
+        "1.5T 7DCT"
+      ],
+      "pdf_pages_visually_checked": [
+        1
+      ],
+      "exact_2025_2026_MY_approval": false,
+      "owner_manual_matching": false,
+      "automatic_reminders_approved": false
+    }
+  ],
+  "candidate_maintenance_rules": [
+    {
+      "id": "eg-b17-haval-v7-engine_coolant-inspect",
+      "make": "Haval",
+      "model": "V7",
+      "vehicle_record_id": "eg-b12-haval-v7",
+      "service_item": "engine_coolant",
+      "operation": "inspect",
+      "usage": "unapproved_exact_My_and_powertrain",
+      "interval": {
+        "mode": "manufacturer_explicit_maximum",
+        "distance_km": 20000,
+        "months": 12,
+        "whichever_first": true
+      },
+      "source_url": "https://greatwall.eg/media/maintenance_schedules/Haval_V7_HEV.pdf",
+      "source_pdf_page_1based": 1,
+      "source_document_title": "V7-B26 HEV 4B15M+DHT+2WD/4WD",
+      "approved_for_reminders": false,
+      "auto_reminder_enabled": false,
+      "fitment_status": "specific_dealer_PDF_but_Egypt_MY2025_2026_and_VIN_engine_gearbox_not_matched",
+      "flags": [
+        "HEV_4B15M_only"
+      ]
+    },
+    {
+      "id": "eg-b17-haval-v7-engine_coolant-replace",
+      "make": "Haval",
+      "model": "V7",
+      "vehicle_record_id": "eg-b12-haval-v7",
+      "service_item": "engine_coolant",
+      "operation": "replace",
+      "usage": "unapproved_exact_My_and_powertrain",
+      "interval": {
+        "mode": "manufacturer_explicit_maximum",
+        "distance_km": 80000,
+        "months": 48,
+        "whichever_first": true
+      },
+      "source_url": "https://greatwall.eg/media/maintenance_schedules/Haval_V7_HEV.pdf",
+      "source_pdf_page_1based": 1,
+      "source_document_title": "V7-B26 HEV 4B15M+DHT+2WD/4WD",
+      "approved_for_reminders": false,
+      "auto_reminder_enabled": false,
+      "fitment_status": "specific_dealer_PDF_but_Egypt_MY2025_2026_and_VIN_engine_gearbox_not_matched",
+      "flags": [
+        "HEV_4B15M_only"
+      ]
+    },
+    {
+      "id": "eg-b17-haval-v7-electric_drive_coolant-inspect",
+      "make": "Haval",
+      "model": "V7",
+      "vehicle_record_id": "eg-b12-haval-v7",
+      "service_item": "electric_drive_coolant",
+      "operation": "inspect",
+      "usage": "unapproved_exact_My_and_powertrain",
+      "interval": {
+        "mode": "manufacturer_explicit_maximum",
+        "distance_km": 20000,
+        "months": 12,
+        "whichever_first": true
+      },
+      "source_url": "https://greatwall.eg/media/maintenance_schedules/Haval_V7_HEV.pdf",
+      "source_pdf_page_1based": 1,
+      "source_document_title": "V7-B26 HEV 4B15M+DHT+2WD/4WD",
+      "approved_for_reminders": false,
+      "auto_reminder_enabled": false,
+      "fitment_status": "specific_dealer_PDF_but_Egypt_MY2025_2026_and_VIN_engine_gearbox_not_matched",
+      "flags": [
+        "HEV_high_voltage_system_only"
+      ]
+    },
+    {
+      "id": "eg-b17-haval-v7-electric_drive_coolant-replace",
+      "make": "Haval",
+      "model": "V7",
+      "vehicle_record_id": "eg-b12-haval-v7",
+      "service_item": "electric_drive_coolant",
+      "operation": "replace",
+      "usage": "unapproved_exact_My_and_powertrain",
+      "interval": {
+        "mode": "manufacturer_explicit_maximum",
+        "distance_km": 100000,
+        "months": 60,
+        "whichever_first": true
+      },
+      "source_url": "https://greatwall.eg/media/maintenance_schedules/Haval_V7_HEV.pdf",
+      "source_pdf_page_1based": 1,
+      "source_document_title": "V7-B26 HEV 4B15M+DHT+2WD/4WD",
+      "approved_for_reminders": false,
+      "auto_reminder_enabled": false,
+      "fitment_status": "specific_dealer_PDF_but_Egypt_MY2025_2026_and_VIN_engine_gearbox_not_matched",
+      "flags": [
+        "HEV_high_voltage_system_only"
+      ]
+    },
+    {
+      "id": "eg-b17-haval-v7-DHT_transmission_fluid-replace",
+      "make": "Haval",
+      "model": "V7",
+      "vehicle_record_id": "eg-b12-haval-v7",
+      "service_item": "DHT_transmission_fluid",
+      "operation": "replace",
+      "usage": "unapproved_exact_My_and_powertrain",
+      "interval": {
+        "mode": "manufacturer_explicit_maximum",
+        "distance_km": 80000,
+        "months": 48,
+        "whichever_first": true
+      },
+      "source_url": "https://greatwall.eg/media/maintenance_schedules/Haval_V7_HEV.pdf",
+      "source_pdf_page_1based": 1,
+      "source_document_title": "V7-B26 HEV 4B15M+DHT+2WD/4WD",
+      "approved_for_reminders": false,
+      "auto_reminder_enabled": false,
+      "fitment_status": "specific_dealer_PDF_but_Egypt_MY2025_2026_and_VIN_engine_gearbox_not_matched",
+      "flags": [
+        "HEV_only_not_PHEV_4_speed_DHT"
+      ]
+    },
+    {
+      "id": "eg-b17-haval-v7-rear_reducer_oil-replace",
+      "make": "Haval",
+      "model": "V7",
+      "vehicle_record_id": "eg-b12-haval-v7",
+      "service_item": "rear_reducer_oil",
+      "operation": "replace",
+      "usage": "unapproved_exact_My_and_powertrain",
+      "interval": {
+        "mode": "distance_only_AWD_equipped",
+        "distance_km": 50000,
+        "months": null
+      },
+      "source_url": "https://greatwall.eg/media/maintenance_schedules/Haval_V7_HEV.pdf",
+      "source_pdf_page_1based": 1,
+      "source_document_title": "V7-B26 HEV 4B15M+DHT+2WD/4WD",
+      "approved_for_reminders": false,
+      "auto_reminder_enabled": false,
+      "fitment_status": "specific_dealer_PDF_but_Egypt_MY2025_2026_and_VIN_engine_gearbox_not_matched",
+      "flags": [
+        "AWD_if_equipped_not_FWD"
+      ]
+    },
+    {
+      "id": "eg-b17-haval-v7-brake_fluid-replace",
+      "make": "Haval",
+      "model": "V7",
+      "vehicle_record_id": "eg-b12-haval-v7",
+      "service_item": "brake_fluid",
+      "operation": "replace",
+      "usage": "unapproved_exact_My_and_powertrain",
+      "interval": {
+        "mode": "manufacturer_explicit_maximum",
+        "distance_km": 80000,
+        "months": 36,
+        "whichever_first": true
+      },
+      "source_url": "https://greatwall.eg/media/maintenance_schedules/Haval_V7_HEV.pdf",
+      "source_pdf_page_1based": 1,
+      "source_document_title": "V7-B26 HEV 4B15M+DHT+2WD/4WD",
+      "approved_for_reminders": false,
+      "auto_reminder_enabled": false,
+      "fitment_status": "specific_dealer_PDF_but_Egypt_MY2025_2026_and_VIN_engine_gearbox_not_matched",
+      "flags": [
+        "HEV_only"
+      ]
+    },
+    {
+      "id": "eg-b17-haval-h7-hev-engine_coolant-replace",
+      "make": "Haval",
+      "model": "H7 HEV",
+      "vehicle_record_id": "eg-b12-haval-h7-hev",
+      "service_item": "engine_coolant",
+      "operation": "replace",
+      "usage": "unapproved_exact_My_and_powertrain",
+      "interval": {
+        "mode": "first_then_subsequent_manufacturer_clause",
+        "first_distance_km": 80000,
+        "first_months": 48,
+        "subsequent_distance_km": 40000,
+        "subsequent_months": 24,
+        "whichever_first": true
+      },
+      "source_url": "https://greatwall.eg/media/maintenance_schedules/H7-HEV...pdf",
+      "source_pdf_page_1based": 1,
+      "source_document_title": "H7 HEV",
+      "approved_for_reminders": false,
+      "auto_reminder_enabled": false,
+      "fitment_status": "specific_dealer_PDF_but_Egypt_MY2025_2026_and_VIN_engine_gearbox_not_matched",
+      "flags": [
+        "first_replacement_vs_subsequent"
+      ]
+    },
+    {
+      "id": "eg-b17-haval-h7-hev-drive_motor_coolant-inspect",
+      "make": "Haval",
+      "model": "H7 HEV",
+      "vehicle_record_id": "eg-b12-haval-h7-hev",
+      "service_item": "drive_motor_coolant",
+      "operation": "inspect",
+      "usage": "unapproved_exact_My_and_powertrain",
+      "interval": {
+        "mode": "manufacturer_explicit_maximum",
+        "distance_km": 20000,
+        "months": 12,
+        "whichever_first": true
+      },
+      "source_url": "https://greatwall.eg/media/maintenance_schedules/H7-HEV...pdf",
+      "source_pdf_page_1based": 1,
+      "source_document_title": "H7 HEV",
+      "approved_for_reminders": false,
+      "auto_reminder_enabled": false,
+      "fitment_status": "specific_dealer_PDF_but_Egypt_MY2025_2026_and_VIN_engine_gearbox_not_matched",
+      "flags": [
+        "power_battery_and_drive_motor_system"
+      ]
+    },
+    {
+      "id": "eg-b17-haval-h7-hev-drive_motor_coolant-replace",
+      "make": "Haval",
+      "model": "H7 HEV",
+      "vehicle_record_id": "eg-b12-haval-h7-hev",
+      "service_item": "drive_motor_coolant",
+      "operation": "replace",
+      "usage": "unapproved_exact_My_and_powertrain",
+      "interval": {
+        "mode": "manufacturer_explicit_maximum",
+        "distance_km": 100000,
+        "months": 60,
+        "whichever_first": true
+      },
+      "source_url": "https://greatwall.eg/media/maintenance_schedules/H7-HEV...pdf",
+      "source_pdf_page_1based": 1,
+      "source_document_title": "H7 HEV",
+      "approved_for_reminders": false,
+      "auto_reminder_enabled": false,
+      "fitment_status": "specific_dealer_PDF_but_Egypt_MY2025_2026_and_VIN_engine_gearbox_not_matched",
+      "flags": [
+        "power_battery_and_drive_motor_system"
+      ]
+    },
+    {
+      "id": "eg-b17-haval-h7-hev-DHT_transmission_fluid-replace",
+      "make": "Haval",
+      "model": "H7 HEV",
+      "vehicle_record_id": "eg-b12-haval-h7-hev",
+      "service_item": "DHT_transmission_fluid",
+      "operation": "replace",
+      "usage": "unapproved_exact_My_and_powertrain",
+      "interval": {
+        "mode": "manufacturer_explicit_maximum",
+        "distance_km": 80000,
+        "months": 48,
+        "whichever_first": true
+      },
+      "source_url": "https://greatwall.eg/media/maintenance_schedules/H7-HEV...pdf",
+      "source_pdf_page_1based": 1,
+      "source_document_title": "H7 HEV",
+      "approved_for_reminders": false,
+      "auto_reminder_enabled": false,
+      "fitment_status": "specific_dealer_PDF_but_Egypt_MY2025_2026_and_VIN_engine_gearbox_not_matched",
+      "flags": [
+        "not_equivalent_to_H6_HEV_60000"
+      ]
+    },
+    {
+      "id": "eg-b17-haval-h7-hev-brake_fluid-inspect",
+      "make": "Haval",
+      "model": "H7 HEV",
+      "vehicle_record_id": "eg-b12-haval-h7-hev",
+      "service_item": "brake_fluid",
+      "operation": "inspect",
+      "usage": "unapproved_exact_My_and_powertrain",
+      "interval": {
+        "mode": "manufacturer_explicit_maximum",
+        "distance_km": 20000,
+        "months": 12,
+        "whichever_first": true
+      },
+      "source_url": "https://greatwall.eg/media/maintenance_schedules/H7-HEV...pdf",
+      "source_pdf_page_1based": 1,
+      "source_document_title": "H7 HEV",
+      "approved_for_reminders": false,
+      "auto_reminder_enabled": false,
+      "fitment_status": "specific_dealer_PDF_but_Egypt_MY2025_2026_and_VIN_engine_gearbox_not_matched",
+      "flags": []
+    },
+    {
+      "id": "eg-b17-haval-h7-hev-brake_fluid-replace",
+      "make": "Haval",
+      "model": "H7 HEV",
+      "vehicle_record_id": "eg-b12-haval-h7-hev",
+      "service_item": "brake_fluid",
+      "operation": "replace",
+      "usage": "unapproved_exact_My_and_powertrain",
+      "interval": {
+        "mode": "manufacturer_explicit_maximum",
+        "distance_km": 80000,
+        "months": 36,
+        "whichever_first": true
+      },
+      "source_url": "https://greatwall.eg/media/maintenance_schedules/H7-HEV...pdf",
+      "source_pdf_page_1based": 1,
+      "source_document_title": "H7 HEV",
+      "approved_for_reminders": false,
+      "auto_reminder_enabled": false,
+      "fitment_status": "specific_dealer_PDF_but_Egypt_MY2025_2026_and_VIN_engine_gearbox_not_matched",
+      "flags": []
+    },
+    {
+      "id": "eg-b17-haval-h6-hev-engine_coolant-replace",
+      "make": "Haval",
+      "model": "H6 HEV",
+      "vehicle_record_id": "eg-b12-haval-h6-hev",
+      "service_item": "engine_coolant",
+      "operation": "replace",
+      "usage": "unapproved_exact_My_and_powertrain",
+      "interval": {
+        "mode": "manufacturer_explicit_maximum",
+        "distance_km": 40000,
+        "months": 24,
+        "whichever_first": true
+      },
+      "source_url": "https://greatwall.eg/media/maintenance_schedules/H6-HEV30.pdf",
+      "source_pdf_page_1based": 1,
+      "source_document_title": "H6 HEV",
+      "approved_for_reminders": false,
+      "auto_reminder_enabled": false,
+      "fitment_status": "specific_dealer_PDF_but_Egypt_MY2025_2026_and_VIN_engine_gearbox_not_matched",
+      "flags": [
+        "not_H7_HEV_first_80000"
+      ]
+    },
+    {
+      "id": "eg-b17-haval-h6-hev-battery_motor_coolant-replace",
+      "make": "Haval",
+      "model": "H6 HEV",
+      "vehicle_record_id": "eg-b12-haval-h6-hev",
+      "service_item": "battery_motor_coolant",
+      "operation": "replace",
+      "usage": "unapproved_exact_My_and_powertrain",
+      "interval": {
+        "mode": "manufacturer_explicit_maximum",
+        "distance_km": 80000,
+        "months": 48,
+        "whichever_first": true
+      },
+      "source_url": "https://greatwall.eg/media/maintenance_schedules/H6-HEV30.pdf",
+      "source_pdf_page_1based": 1,
+      "source_document_title": "H6 HEV",
+      "approved_for_reminders": false,
+      "auto_reminder_enabled": false,
+      "fitment_status": "specific_dealer_PDF_but_Egypt_MY2025_2026_and_VIN_engine_gearbox_not_matched",
+      "flags": [
+        "high_voltage_coolant_not_engine"
+      ]
+    },
+    {
+      "id": "eg-b17-haval-h6-hev-DHT_transmission_fluid-replace",
+      "make": "Haval",
+      "model": "H6 HEV",
+      "vehicle_record_id": "eg-b12-haval-h6-hev",
+      "service_item": "DHT_transmission_fluid",
+      "operation": "replace",
+      "usage": "unapproved_exact_My_and_powertrain",
+      "interval": {
+        "mode": "manufacturer_explicit_maximum",
+        "distance_km": 60000,
+        "months": 36,
+        "whichever_first": true
+      },
+      "source_url": "https://greatwall.eg/media/maintenance_schedules/H6-HEV30.pdf",
+      "source_pdf_page_1based": 1,
+      "source_document_title": "H6 HEV",
+      "approved_for_reminders": false,
+      "auto_reminder_enabled": false,
+      "fitment_status": "specific_dealer_PDF_but_Egypt_MY2025_2026_and_VIN_engine_gearbox_not_matched",
+      "flags": [
+        "differs_from_H7_HEV_80000_48"
+      ]
+    },
+    {
+      "id": "eg-b17-haval-h6-hev-brake_fluid-replace",
+      "make": "Haval",
+      "model": "H6 HEV",
+      "vehicle_record_id": "eg-b12-haval-h6-hev",
+      "service_item": "brake_fluid",
+      "operation": "replace",
+      "usage": "unapproved_exact_My_and_powertrain",
+      "interval": {
+        "mode": "manufacturer_explicit_maximum",
+        "distance_km": 40000,
+        "months": 24,
+        "whichever_first": true
+      },
+      "source_url": "https://greatwall.eg/media/maintenance_schedules/H6-HEV30.pdf",
+      "source_pdf_page_1based": 1,
+      "source_document_title": "H6 HEV",
+      "approved_for_reminders": false,
+      "auto_reminder_enabled": false,
+      "fitment_status": "specific_dealer_PDF_but_Egypt_MY2025_2026_and_VIN_engine_gearbox_not_matched",
+      "flags": []
+    },
+    {
+      "id": "eg-b17-haval-h6-hev-generator_water_pump_belt-replace",
+      "make": "Haval",
+      "model": "H6 HEV",
+      "vehicle_record_id": "eg-b12-haval-h6-hev",
+      "service_item": "generator_water_pump_belt",
+      "operation": "replace",
+      "usage": "unapproved_exact_My_and_powertrain",
+      "interval": {
+        "mode": "distance_only",
+        "distance_km": 80000,
+        "months": null
+      },
+      "source_url": "https://greatwall.eg/media/maintenance_schedules/H6-HEV30.pdf",
+      "source_pdf_page_1based": 1,
+      "source_document_title": "H6 HEV",
+      "approved_for_reminders": false,
+      "auto_reminder_enabled": false,
+      "fitment_status": "specific_dealer_PDF_but_Egypt_MY2025_2026_and_VIN_engine_gearbox_not_matched",
+      "flags": [
+        "no_months_given_in_explicit_clause"
+      ]
+    },
+    {
+      "id": "eg-b17-haval-new-h6-engine_coolant-replace",
+      "make": "Haval",
+      "model": "New H6",
+      "vehicle_record_id": "eg-b12-haval-new-h6",
+      "service_item": "engine_coolant",
+      "operation": "replace",
+      "usage": "unapproved_exact_My_and_powertrain",
+      "interval": {
+        "mode": "first_then_subsequent_manufacturer_clause",
+        "first_distance_km": 80000,
+        "first_months": 48,
+        "subsequent_distance_km": 40000,
+        "subsequent_months": 24,
+        "whichever_first": true
+      },
+      "source_url": "https://greatwall.eg/media/maintenance_schedules/HAVAL_NEW_H6.pdf",
+      "source_pdf_page_1based": 1,
+      "source_document_title": "New H6",
+      "approved_for_reminders": false,
+      "auto_reminder_enabled": false,
+      "fitment_status": "specific_dealer_PDF_but_Egypt_MY2025_2026_and_VIN_engine_gearbox_not_matched",
+      "flags": []
+    },
+    {
+      "id": "eg-b17-haval-new-h6-transmission_fluid_AT_wording-replace",
+      "make": "Haval",
+      "model": "New H6",
+      "vehicle_record_id": "eg-b12-haval-new-h6",
+      "service_item": "transmission_fluid_AT_wording",
+      "operation": "replace",
+      "usage": "unapproved_exact_My_and_powertrain",
+      "interval": {
+        "mode": "manufacturer_explicit_maximum",
+        "distance_km": 80000,
+        "months": 48,
+        "whichever_first": true
+      },
+      "source_url": "https://greatwall.eg/media/maintenance_schedules/HAVAL_NEW_H6.pdf",
+      "source_pdf_page_1based": 1,
+      "source_document_title": "New H6",
+      "approved_for_reminders": false,
+      "auto_reminder_enabled": false,
+      "fitment_status": "specific_dealer_PDF_but_Egypt_MY2025_2026_and_VIN_engine_gearbox_not_matched",
+      "flags": [
+        "PDF_says_AT_fluid_product_page_says_7DCT_BLOCK_GEARBOX_APPLICATION"
+      ]
+    },
+    {
+      "id": "eg-b17-haval-new-h6-brake_fluid-inspect",
+      "make": "Haval",
+      "model": "New H6",
+      "vehicle_record_id": "eg-b12-haval-new-h6",
+      "service_item": "brake_fluid",
+      "operation": "inspect",
+      "usage": "unapproved_exact_My_and_powertrain",
+      "interval": {
+        "mode": "manufacturer_explicit_maximum",
+        "distance_km": 20000,
+        "months": 12,
+        "whichever_first": true
+      },
+      "source_url": "https://greatwall.eg/media/maintenance_schedules/HAVAL_NEW_H6.pdf",
+      "source_pdf_page_1based": 1,
+      "source_document_title": "New H6",
+      "approved_for_reminders": false,
+      "auto_reminder_enabled": false,
+      "fitment_status": "specific_dealer_PDF_but_Egypt_MY2025_2026_and_VIN_engine_gearbox_not_matched",
+      "flags": []
+    },
+    {
+      "id": "eg-b17-haval-new-h6-brake_fluid-replace",
+      "make": "Haval",
+      "model": "New H6",
+      "vehicle_record_id": "eg-b12-haval-new-h6",
+      "service_item": "brake_fluid",
+      "operation": "replace",
+      "usage": "unapproved_exact_My_and_powertrain",
+      "interval": {
+        "mode": "manufacturer_explicit_maximum",
+        "distance_km": 80000,
+        "months": 36,
+        "whichever_first": true
+      },
+      "source_url": "https://greatwall.eg/media/maintenance_schedules/HAVAL_NEW_H6.pdf",
+      "source_pdf_page_1based": 1,
+      "source_document_title": "New H6",
+      "approved_for_reminders": false,
+      "auto_reminder_enabled": false,
+      "fitment_status": "specific_dealer_PDF_but_Egypt_MY2025_2026_and_VIN_engine_gearbox_not_matched",
+      "flags": []
+    },
+    {
+      "id": "eg-b17-haval-new-h6-engine_air_filter-clean",
+      "make": "Haval",
+      "model": "New H6",
+      "vehicle_record_id": "eg-b12-haval-new-h6",
+      "service_item": "engine_air_filter",
+      "operation": "clean",
+      "usage": "unapproved_exact_My_and_powertrain",
+      "interval": {
+        "mode": "manufacturer_explicit_maximum",
+        "distance_km": 10000,
+        "months": 12,
+        "whichever_first": true
+      },
+      "source_url": "https://greatwall.eg/media/maintenance_schedules/HAVAL_NEW_H6.pdf",
+      "source_pdf_page_1based": 1,
+      "source_document_title": "New H6",
+      "approved_for_reminders": false,
+      "auto_reminder_enabled": false,
+      "fitment_status": "specific_dealer_PDF_but_Egypt_MY2025_2026_and_VIN_engine_gearbox_not_matched",
+      "flags": [
+        "clean_not_replace"
+      ]
+    },
+    {
+      "id": "eg-b17-haval-new-h6-engine_air_filter-replace",
+      "make": "Haval",
+      "model": "New H6",
+      "vehicle_record_id": "eg-b12-haval-new-h6",
+      "service_item": "engine_air_filter",
+      "operation": "replace",
+      "usage": "unapproved_exact_My_and_powertrain",
+      "interval": {
+        "mode": "manufacturer_explicit_maximum",
+        "distance_km": 20000,
+        "months": 24,
+        "whichever_first": true
+      },
+      "source_url": "https://greatwall.eg/media/maintenance_schedules/HAVAL_NEW_H6.pdf",
+      "source_pdf_page_1based": 1,
+      "source_document_title": "New H6",
+      "approved_for_reminders": false,
+      "auto_reminder_enabled": false,
+      "fitment_status": "specific_dealer_PDF_but_Egypt_MY2025_2026_and_VIN_engine_gearbox_not_matched",
+      "flags": [
+        "replace_not_clean"
+      ]
+    }
+  ],
+  "conflicts": [
+    "Peugeot 408 MY2026 brochure is older; latest 408 FL Egyptian brochure is MY2027. Do not infer MY2026 current stock.",
+    "Peugeot brochures are NOT an owner manual and contain NO model-year/VIN-specific maintenance replacement grid.",
+    "Haval V7 showroom lists HEV 2-speed DHT and PHEV 4-speed DHT, but published V7 PDF specifically says V7-B26 HEV 4B15M+DHT 2WD/4WD. Do not cross-apply.",
+    "Haval H6 HEV DHT change 60,000km / 36mo != H7 HEV DHT change 80,000km / 48mo.",
+    "Haval New H6 and Jolion Facelift showroom advertise 7DCT but PDF line says AT fluid; only the manufacturer can confirm fluid applicability.",
+    "Haval Jolion Pro MY2025 is NOT the same record as Jolion Facelift or its CKD PDF.",
+    "Printed maintenance maximum intervals are preserved as research, NOT user notifications. Normal/severe usage proof missing.",
+    "H7 PDF official dealer website URL literally contains three periods (...), as exposed by linked manufacturer document."
+  ],
+  "copyright": "Link only to the manufacturer PDFs, no PDF files distributed"
+}
