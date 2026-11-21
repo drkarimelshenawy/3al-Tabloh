@@ -137,3 +137,7 @@
 ## Batch 23 — Toyota 3 commercial vehicles + 9 transmission/engine grade records (2026-11-21)
 - [Research & conflict report](EGYPT-TOYOTA-NISSAN-BATCH23-20261121.md), [provenance/variant JSON](../../data/maintenance-research/egypt-toyota-nissan-variants-batch23.json), [grade CSV](../../data/maintenance-research/egypt-toyota-nissan-variants-batch23.csv).
 - Roster: **299 models, 55 makes**, 9 MY2025, 32 MY2026, 258 pending/out-of-scope null. Toyota **ACE / Hiace / Coaster** added from official Egypt new-car listing without guessing year. Nissan Sunny MT vs 4AT, Magnite CVT and Toyota diesel manual vs automatic separate. No new approved schedules or reminders.
+
+## الدفعة 33 — Renault Boreal MY2026 ومراجعة تعارضات المصدر
+- [التقرير العربي](EGYPT-RENAULT-BOREAL-BYD-LOCALE-BATCH33-20261122.md) و[البيانات البحثية JSON](../../data/maintenance-research/egypt-renault-boreal-locale-discrepancy-batch33.json).
+- رصد Boreal 2026 جديد: **300 اسم من 55 ماركة، 9 MY2025 و33 MY2026 و258 بدون سنة مثبتة/خارج النطاق**. رصد صفحة رينو العربية القديمة وعنوان BYD F3 80k غير المنسجم؛ **0 موافقات للتذكيرات**.

@@ -4,9 +4,9 @@ const src=require('../data/maintenance-research/egypt-toyota-nissan-variants-bat
 const roster=require('../data/maintenance-research/egypt-official-showroom-master-v2.json');
 const score=require('../data/maintenance-research/egypt-market-coverage-scorecard-v1.json');
 test('three Toyota Egypt new-car catalog models added without model-year guessing',()=>{
- assert.equal(roster.records.length,299);
+ assert.ok(roster.records.length>=299); // Batch23 snapshot; later official models may expand it
  assert.equal(roster.summary.year_verified_2025,9);
- assert.equal(roster.summary.year_verified_2026,32);
+ assert.ok(roster.summary.year_verified_2026>=32);
  assert.equal(roster.summary.year_still_pending,258);
  const ids=new Set();
  for(const name of ['ACE','Hiace','Coaster']){
@@ -19,7 +19,7 @@ test('three Toyota Egypt new-car catalog models added without model-year guessin
   assert.match(r.official_market_listing_url,/^https:\/\/toyota\.com\.eg\//);
  }
  assert.equal(score.egypt_official_sources_survey.distinct_brand_names,55);
- assert.equal(score.egypt_official_sources_survey.model_names,299);
+ assert.equal(score.egypt_official_sources_survey.model_names,roster.records.length);
  assert.equal(score.egypt_official_sources_survey.reminders_enabled,0);
 });
 test('nine real Egyptian grade records carry no auto-fitment or invented maintenance interval',()=>{
@@ -54,7 +54,7 @@ test('manufacturer contradictory specs are preserved as unresolved gates',()=>{
 test('CSV exports have exactly one line per indexed model and grade',()=>{
  const dir=path.join(__dirname,'../data/maintenance-research');
  const count=f=>fs.readFileSync(path.join(dir,f),'utf8').trim().split(/\r?\n/).length;
- assert.equal(count('egypt-official-showroom-master-v2.csv'),300);
+ assert.equal(count('egypt-official-showroom-master-v2.csv'),roster.records.length+1);
  assert.equal(count('egypt-market-coverage-scorecard-v1.csv'),56);
  assert.equal(count('egypt-toyota-nissan-variants-batch23.csv'),10);
 });

@@ -1,0 +1,126 @@
+{
+  "schema": "egypt-batch33-official-source-review/1",
+  "project": "3al-Tabloh Web/PWA",
+  "batch": 33,
+  "checked_on": "2026-11-22",
+  "scope_MY": [
+    2025,
+    2026
+  ],
+  "research_only": true,
+  "source_pages": [
+    {
+      "id": "en",
+      "url": "https://www.renault.com.eg/brochures/brochures.html",
+      "type": "official_Egypt_current_English_brochure_selector",
+      "finding": "Boreal, Duster and Megane explicit MY2026. A sales brochure selector is not an owner manual."
+    },
+    {
+      "id": "ar",
+      "url": "https://renault.com.eg/ar/brochures/brochures.html",
+      "type": "official_Egypt_Arabic_legacy_brochures_page",
+      "finding": "Duster and Megane labelled MY2023, unlike current English MY2026; do not apply legacy documents to newer variants."
+    },
+    {
+      "id": "f3",
+      "url": "https://bydegypt.com/en/byd-f3/",
+      "type": "official_Egypt_model_year",
+      "finding": "F3 MY2025, without proving exact manual or automatic grade match."
+    },
+    {
+      "id": "byd",
+      "url": "https://bydegypt.com/en/maintenance/",
+      "type": "official_Egypt_F3_L3_two_sections_HTML",
+      "finding": "Manual 80k km section repeats change heading before suspension/lights/exhaust, whereas automatic 80k km counterpart is inspect; ambiguous manual list must not create mandatory replacement instructions."
+    }
+  ],
+  "records": [
+    {
+      "id": "eg-2026-renault-boreal",
+      "make": "Renault",
+      "model": "Boreal",
+      "model_year": 2026,
+      "new_market_name": true,
+      "official_year_source": "https://www.renault.com.eg/brochures/brochures.html",
+      "owner_manual_matched": false,
+      "service_schedule_matched": false,
+      "engine_gearbox_matched": false,
+      "approved_for_reminders": false,
+      "blockers": [
+        "actual_Boreal_MY2026_Egypt_owner_manual_missing",
+        "exact_Egypt_Boreal_2026_service_schedule_missing",
+        "trim_engine_gearbox_fitment_missing"
+      ]
+    },
+    {
+      "id": "eg-2026-renault-duster",
+      "make": "Renault",
+      "model": "Duster",
+      "model_year": 2026,
+      "new_market_name": false,
+      "official_year_source": "https://www.renault.com.eg/brochures/brochures.html",
+      "older_arabic_listing_url": "https://renault.com.eg/ar/brochures/brochures.html",
+      "older_arabic_listing_MY": 2023,
+      "owner_manual_matched": false,
+      "service_schedule_matched": false,
+      "engine_gearbox_matched": false,
+      "approved_for_reminders": false,
+      "blockers": [
+        "parallel_arabic_page_2023_is_not_current_2026_service",
+        "Duster_1_3T_7AT_maintenance_fitment_missing"
+      ]
+    },
+    {
+      "id": "eg-2026-renault-megane",
+      "make": "Renault",
+      "model": "Megane",
+      "model_year": 2026,
+      "new_market_name": false,
+      "official_year_source": "https://www.renault.com.eg/brochures/brochures.html",
+      "older_arabic_listing_url": "https://renault.com.eg/ar/brochures/brochures.html",
+      "older_arabic_listing_MY": 2023,
+      "owner_manual_matched": false,
+      "service_schedule_matched": false,
+      "engine_gearbox_matched": false,
+      "approved_for_reminders": false,
+      "blockers": [
+        "parallel_arabic_page_2023_is_not_current_2026_service",
+        "exact_Megane_2026_Egypt_schedule_missing"
+      ]
+    },
+    {
+      "id": "eg-new-survey-byd-f3",
+      "make": "BYD",
+      "model": "F3",
+      "model_year": 2025,
+      "new_market_name": false,
+      "official_year_source": "https://bydegypt.com/en/byd-f3/",
+      "service_source": "https://bydegypt.com/en/maintenance/",
+      "owner_manual_matched": false,
+      "service_schedule_matched": false,
+      "engine_gearbox_matched": false,
+      "approved_for_reminders": false,
+      "unresolved_source_heading_at_km": 80000,
+      "heading_approved_as_replacement": false,
+      "blockers": [
+        "manual_F3_L3_80000_duplicate_replace_header_before_suspension_lights_exhaust",
+        "automatic_80000_equivalent_segment_is_inspect",
+        "exact_F3_MY2025_trim_gearbox_unverified"
+      ]
+    }
+  ],
+  "summary": {
+    "new_model_names": 1,
+    "new_verified_MY2026": 1,
+    "rechecked_existing_models": 3,
+    "new_approved_schedules": 0,
+    "reminders_enabled": 0
+  },
+  "policy": {
+    "no_production_update": true,
+    "no_user_data": true,
+    "no_pdf_redistribution": true,
+    "no_cross_variant_import": true,
+    "no_unverified_replacements": true
+  }
+}

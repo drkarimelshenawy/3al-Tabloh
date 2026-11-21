@@ -8,11 +8,11 @@
   ],
   "counting_unit": "distinct_make_model_name_NOT_exact_engine_generation_or_trim",
   "summary": {
-    "market_names_recorded": 299,
+    "market_names_recorded": 300,
     "old_market_records_unchanged": 68,
-    "new_model_names": 231,
+    "new_model_names": 232,
     "year_verified_2025": 9,
-    "year_verified_2026": 32,
+    "year_verified_2026": 33,
     "year_still_pending": 258,
     "owner_manual_or_portal_links": 25,
     "maintenance_document_links_model_name_level": 31,
@@ -666,6 +666,14 @@
         "ACE",
         "Hiace",
         "Coaster"
+      ]
+    },
+    {
+      "make": "Renault",
+      "url": "https://www.renault.com.eg/brochures/brochures.html",
+      "source_kind": "official_Egypt_English_brochure_current_MY2026_listing_batch33",
+      "models": [
+        "Boreal"
       ]
     }
   ],
@@ -7424,6 +7432,27 @@
       "approved_for_reminders": false,
       "research_checked_on": "2026-11-21",
       "caveat": "Toyota Egypt new-car finance and brochure range lists Coaster; exact 2025/2026 year, engine, gearbox and owner manual still unknown."
+    },
+    {
+      "id": "eg-2026-renault-boreal",
+      "make": "Renault",
+      "model": "Boreal",
+      "market": "EG",
+      "model_year": 2026,
+      "model_year_status": "official_Egypt_English_active_brochures_MY2026_explicit",
+      "year_evidence_url": "https://www.renault.com.eg/brochures/brochures.html",
+      "official_market_listing_url": "https://www.renault.com.eg/brochures/brochures.html",
+      "listing_source_kind": "official_Egypt_passenger_vehicle_current_brochure_MY2026",
+      "owner_manual_status": "no_exact_Egypt_MY2026_Boreal_owner_manual_verified",
+      "owner_manual_url": null,
+      "owner_manual_exact_egypt_match": false,
+      "maintenance_schedule_status": "no_exact_Egypt_MY2026_Boreal_periodic_maintenance_schedule_verified",
+      "maintenance_schedule_url": null,
+      "maintenance_exact_egypt_match": false,
+      "approved_for_reminders": false,
+      "source_file": "data/maintenance-research/egypt-renault-boreal-locale-discrepancy-batch33.json",
+      "research_checked_on": "2026-11-22",
+      "caveat": "Official Renault Egypt English brochure page explicitly lists Boreal model year 2026. Brochure selector is sales literature, not a verified owner manual; Arabic legacy page lists old Duster/Megane 2023 and is not evidence against separate current model listing. No engine, transmission or VIN fitment proven."
     }
   ],
   "policies": {

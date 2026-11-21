@@ -9,9 +9,9 @@
   "source_eligibility_gates": "data/maintenance-research/egypt-eligible-approval-gates-v1.json",
   "policy": "research_only; document links are not proof of a real owner manual, exact vehicle fitment, or approval; never import into consumer app",
   "summary": {
-    "total_models": 299,
+    "total_models": 300,
     "verified_MY2025": 9,
-    "verified_MY2026": 32,
+    "verified_MY2026": 33,
     "year_unproven_or_out_of_scope": 258,
     "explicitly_out_of_scope": 1,
     "with_both_links": 7,
@@ -21,7 +21,7 @@
     "phases": {
       "find_owner_manual": 2,
       "find_schedule": 9,
-      "find_both_documents": 30,
+      "find_both_documents": 31,
       "prove_model_year_first": 7,
       "prove_year_and_find_missing_document": 31,
       "prove_year_and_collect_documents": 219,
@@ -340,6 +340,32 @@
         "portal_not_selected_model_year_manual",
         "missing_Egypt_exact_variant_periodic_schedule",
         "exact_engine_transmission_market_and_usage_fitment_pending"
+      ],
+      "current_approved_for_reminders": false
+    },
+    {
+      "id": "eg-2026-renault-boreal",
+      "make": "Renault",
+      "model": "Boreal",
+      "model_year": 2026,
+      "model_year_status": "official_Egypt_English_active_brochures_MY2026_explicit",
+      "in_2025_2026_proven_scope": true,
+      "official_egypt_listing_url": "https://www.renault.com.eg/brochures/brochures.html",
+      "year_evidence_url": "https://www.renault.com.eg/brochures/brochures.html",
+      "owner_manual_or_portal_link": null,
+      "owner_link_raw_status": "no_exact_Egypt_MY2026_Boreal_owner_manual_verified",
+      "schedule_link": null,
+      "schedule_link_raw_status": "no_exact_Egypt_MY2026_Boreal_periodic_maintenance_schedule_verified",
+      "exact_manual_variant_match": false,
+      "exact_schedule_variant_match": false,
+      "priority": 4,
+      "phase": "find_both_documents",
+      "next_action": "find_actual_owner_manual_and_egypt_service_schedule",
+      "gate_priority": 3,
+      "gate_blocker_codes": [
+        "missing_actual_Egypt_MY2026_Boreal_owner_manual",
+        "missing_official_Egypt_Boreal_MY2026_periodic_maintenance_document",
+        "engine_gearbox_generation_and_market_fitment_unverified"
       ],
       "current_approved_for_reminders": false
     },
