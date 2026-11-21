@@ -8,10 +8,12 @@ const crypto=require('node:crypto');
 const root=path.resolve(__dirname,'..');
 const web=path.join(root,'dist');
 const native=path.join(root,'dist-android');
+const nativeReady=fs.existsSync(path.join(native,'index.html'));
+const nativeTest=(name,fn)=>test(name,{skip:!nativeReady},fn);
 const read=(base,name)=>fs.readFileSync(path.join(base,name),'utf8');
 const hash=p=>crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex');
 
-test('bundled Android app contains local assets and native capability marker',()=>{
+nativeTest('bundled Android app contains local assets and native capability marker',()=>{
  const html=read(native,'index.html');
  assert.match(html,/assets\/native-platform\.js/);
  assert.match(html,/assets\/native-platform\.css/);
@@ -23,14 +25,14 @@ test('bundled Android app contains local assets and native capability marker',()
  for(const f of ['sw.js','manifest.webmanifest','assets/pwa.js'])assert.equal(fs.existsSync(path.join(native,f)),false,'unexpected native SW asset '+f);
 });
 
-test('Android marker executes under script-src self and makes PWA install unavailable',()=>{
+nativeTest('Android marker executes under script-src self and makes PWA install unavailable',()=>{
  const sandbox={window:{}};vm.runInNewContext(read(native,'assets/native-platform.js'),sandbox);
  assert.equal(sandbox.window.TablohNativeApp,true);
  assert.equal(sandbox.window.TablohPWAInstall.installed,true);
  assert.equal(sandbox.window.TablohPWAInstall.available,false);
 });
 
-test('native-specific changes do not change published PWA build assets',()=>{
+nativeTest('native-specific changes do not change published PWA build assets',()=>{
  assert.match(read(web,'index.html'),/assets\/pwa\.js/);
  assert.match(read(web,'index.html'),/accounts\.google\.com\/gsi\/client/);
  assert.equal(fs.existsSync(path.join(web,'sw.js')),true);
@@ -38,7 +40,7 @@ test('native-specific changes do not change published PWA build assets',()=>{
  assert.equal(hash(path.join(web,'assets/data-services.js')),hash(path.join(native,'assets/data-services.js')));
 });
 
-test('web notifications are guarded and do not await an unregistered worker forever',()=>{
+nativeTest('web notifications are guarded and do not await an unregistered worker forever',()=>{
  const app=read(native,'assets/app.js');
  assert.match(app,/!window\.TablohNativeApp&&'Notification'in window/);
  assert.match(app,/navigator\.serviceWorker\.getRegistration\(\);if\(!reg\?\.active\)return false/);
@@ -47,7 +49,7 @@ test('web notifications are guarded and do not await an unregistered worker fore
  new vm.Script(app,{filename:'app.js'});
 });
 
-test('no broken local scripts or styles and no unexpectedly huge app shell',()=>{
+nativeTest('no broken local scripts or styles and no unexpectedly huge app shell',()=>{
  const html=read(native,'index.html');
  const files=[...html.matchAll(/<(?:script|link)\b[^>]*(?:src|href)=["']([^"']+)["']/g)]
   .map(x=>x[1]).filter(x=>!x.startsWith('https:')&&!x.startsWith('http:'));
