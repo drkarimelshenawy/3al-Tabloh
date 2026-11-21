@@ -72,7 +72,7 @@ test('smart controls and new assets are precached, without migrating existing DB
  assert.match(app,/market:f\.get\('market'\)/);
  assert.match(app,/let fields=\['make','model','trim','generation','market','engineCode'/);
  assert.match(app,/VER=6/);
- assert.match(sw,/0\.9\.9\.9/);
+ assert.ok(sw.includes(require('../package.json').version));
 });
 test('Sonata 2024 Egypt official engine-specific profile requires matching engine code',()=>{
  const sonata={...v,model:'Sonata',generation:'',year:2024,engineCode:'Smartstream G2.5 GDi'};
