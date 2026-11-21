@@ -9,6 +9,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { auditResearchDatabase } = require('./maintenance-db-integrity.cjs');
 const { auditHyundaiManualCandidate } = require('./maintenance-hyundai-elantra-manual-candidate-gate.cjs');
+const { auditRegionalOwnerManual } = require('./maintenance-hyundai-ad-owner-regional-evidence-gate.cjs');
 const { auditOfficialDocumentRevisions } = require('./maintenance-chery-arrizo6gt-revision-gate.cjs');
 
 const ROOT = path.join(__dirname, '..', 'data', 'maintenance-research');
@@ -270,21 +271,64 @@ function attachHyundaiManualCandidateWarning(preview, evidence, roster, prior, l
   };
 }
 
+function attachVerifiedRegionalHyundaiManualResearch(preview, evidence, roster, previous) {
+  const result=auditRegionalOwnerManual(evidence, roster, previous);
+  if(!result.ok) throw Error('Hyundai regional manual audit invalid: '+result.errors.join(','));
+  const candidate=preview.owner_manual_candidate_qualification_review;
+  if (!candidate || candidate.record_id!=='eg-my-pending-hyundai-elantra-ad' ||
+      candidate.approved_for_reminders!==false || candidate.manufacturer_pdf_content_inspected!==false ||
+      candidate.discovered_manufacturer_hosted_owner_manual_url!==evidence.source_pdf.official_url) {
+    throw Error('Legacy manual candidate mismatch: stop research export');
+  }
+  return {
+    ...preview,
+    owner_manual_candidate_qualification_review:{
+      ...candidate,
+      historical_batch31_pdf_was_not_yet_inspected:true,
+      manufacturer_pdf_content_inspected:true,
+      source_page_count_verified:555,
+      owner_manual_content_matches_specific_variant:false,
+      exact_egypt_CKD_MY2025_engine_transmission_match_proven:false,
+      review_status:'SOURCE_PDF_FULLY_INSPECTED_REGIONAL_EGYPT__EXACT_MY2025_CKD_FITMENT_PENDING'
+    },
+    verified_owner_manual_source_level_research:{
+      source_file:'egypt-hyundai-elantra-ad-actual-owner-manual-batch32.json',
+      official_document_url:evidence.source_pdf.official_url,
+      full_pdf_page_count:555,
+      source_text_pages_inspected:555,
+      pdf_content_originally_created_2019:true,
+      last_modified_in_2025_does_not_prove_model_year:true,
+      source_manual_includes_Egypt_in_Middle_East:true,
+      owner_manual_1_6_MPI_normal_and_severe_service_sections_verified:true,
+      normal_and_severe_require_separate_driver_classification:true,
+      automatic_transmission_inspection_not_the_same_as_replacement:true,
+      coolant_document_discrepancy_still_unresolved:true,
+      exact_2025_Egypt_CKD_engine_gearbox_owner_manual_fitment:false,
+      approved_service_schedule:false,
+      customer_reminders_enabled:false,
+      original_PDF_or_service_interval_table_embedded_in_preview:false,
+      release_status:'RESEARCH_ONLY__SOURCE_TEXT_VERIFIED__EXACT_VARIANT_UNAPPROVED'
+    }
+  };
+}
+
 function readCurrent() {
   const read = filename => JSON.parse(fs.readFileSync(path.join(ROOT, filename), 'utf8'));
   const roster = read(SOURCE_FILES.roster), scorecard = read(SOURCE_FILES.scorecard), rules = read(SOURCE_FILES.rules);
   const preview = produceReviewCatalog(roster, scorecard, rules);
   const withGuides = attachManufacturerGuideWarnings(preview, read('egypt-renault-manual-edition-gates-batch29.json'));
   const withChery = attachCheryDocumentConflictWarnings(withGuides, read('egypt-chery-arrizo6gt-document-conflict-batch30.json'), roster, rules);
-  return attachHyundaiManualCandidateWarning(withChery, read('egypt-hyundai-elantra-owner-manual-cbu-ckd-batch31.json'), roster,
+  const candidate=read('egypt-hyundai-elantra-owner-manual-cbu-ckd-batch31.json');
+  const withCandidate=attachHyundaiManualCandidateWarning(withChery, candidate, roster,
     read('egypt-hyundai-ad-fl-2025-powertrain-evidence-batch27.json'),
     read('egypt-hyundai-elantra-ad-fl-2025-evidence.json'));
+  return attachVerifiedRegionalHyundaiManualResearch(withCandidate, read('egypt-hyundai-elantra-ad-actual-owner-manual-batch32.json'), roster, candidate);
 }
 
 if (require.main === module) {
   const preview = readCurrent();
   if (process.argv.includes('--json')) process.stdout.write(JSON.stringify(preview, null, 2) + '\n');
-  else process.stdout.write(JSON.stringify({ schema: preview.schema, release_status: preview.release_status, summary: preview.summary, guide_edition_review_summary: { reviewed_models: preview.manual_edition_review.reviewed_model_names, older_links_to_review: preview.manual_edition_review.older_guide_links_requiring_review }, chery_timetable_review_summary: { conflicting_visit_months: preview.manufacturer_timetable_conflict_review.shared_odometer_visit_mismatches, approved_for_reminders: false }, hyundai_manual_review_summary: { candidates_pending_content_inspection: 1, exact_2025_egypt_CKD_owner_manual_matches: 0, approved_for_reminders: false } }, null, 2) + '\n');
+  else process.stdout.write(JSON.stringify({ schema: preview.schema, release_status: preview.release_status, summary: preview.summary, guide_edition_review_summary: { reviewed_models: preview.manual_edition_review.reviewed_model_names, older_links_to_review: preview.manual_edition_review.older_guide_links_requiring_review }, chery_timetable_review_summary: { conflicting_visit_months: preview.manufacturer_timetable_conflict_review.shared_odometer_visit_mismatches, approved_for_reminders: false }, hyundai_manual_review_summary: { candidates_pending_content_inspection: 0, inspected_source_pdf_pages: 555, exact_2025_egypt_CKD_owner_manual_matches: 0, approved_for_reminders: false } }, null, 2) + '\n');
 }
 
-module.exports = Object.freeze({ produceReviewCatalog, readCurrent, validateEvidenceUrl, attachManufacturerGuideWarnings, attachCheryDocumentConflictWarnings, attachHyundaiManualCandidateWarning });
+module.exports = Object.freeze({ produceReviewCatalog, readCurrent, validateEvidenceUrl, attachManufacturerGuideWarnings, attachCheryDocumentConflictWarnings, attachHyundaiManualCandidateWarning, attachVerifiedRegionalHyundaiManualResearch });
