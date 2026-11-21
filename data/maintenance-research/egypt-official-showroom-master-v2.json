@@ -1498,7 +1498,33 @@
       "maintenance_exact_egypt_match": false,
       "approved_for_reminders": false,
       "source_file": "data/maintenance-research/egypt-market-model-roster-2025-2026-batch01.json",
-      "research_checked_on": "2026-11-21"
+      "research_checked_on": "2026-11-21",
+      "powertrain_variant_research": [
+        {
+          "evidence_id": "eg-powertrain-b18-01",
+          "trim": "Acenta Premium",
+          "source_url": "https://ar.nissan.com.eg/vehicles/new/x-trail/specifications.html",
+          "propulsion": "series_hybrid_e-POWER",
+          "engine_or_battery": "petrol_generator_and_electric_drive",
+          "documented_power": 204,
+          "transmission": "electric_motor_drive_no_conventional_drive_gearbox",
+          "drive": "FWD",
+          "year_My_verified": false,
+          "exact_schedule_fitment_verified": false
+        },
+        {
+          "evidence_id": "eg-powertrain-b18-02",
+          "trim": "Tekna e-4ORCE",
+          "source_url": "https://ar.nissan.com.eg/vehicles/new/x-trail/specifications.html",
+          "propulsion": "series_hybrid_e-POWER",
+          "engine_or_battery": "petrol_generator_and_electric_drive",
+          "documented_power": 213,
+          "transmission": "electric_motor_drive_e-4ORCE",
+          "drive": "AWD",
+          "year_My_verified": false,
+          "exact_schedule_fitment_verified": false
+        }
+      ]
     },
     {
       "id": "eg-my-pending-nissan-magnite",
@@ -1555,7 +1581,33 @@
       "maintenance_exact_egypt_match": false,
       "approved_for_reminders": false,
       "source_file": "data/maintenance-research/egypt-market-model-roster-2025-2026-batch01.json",
-      "research_checked_on": "2026-11-21"
+      "research_checked_on": "2026-11-21",
+      "powertrain_variant_research": [
+        {
+          "evidence_id": "eg-powertrain-b18-03",
+          "trim": "petrol FWD variant",
+          "source_url": "https://ar.nissan.com.eg/vehicles/new/qashqai/specifications.html",
+          "propulsion": "petrol",
+          "engine_or_battery": "ICE_powertrain",
+          "documented_power": 150,
+          "transmission": "gearbox_not_verified",
+          "drive": "FWD",
+          "year_My_verified": false,
+          "exact_schedule_fitment_verified": false
+        },
+        {
+          "evidence_id": "eg-powertrain-b18-04",
+          "trim": "N-Design e-PWR",
+          "source_url": "https://ar.nissan.com.eg/vehicles/new/qashqai/specifications.html",
+          "propulsion": "series_hybrid_e-POWER",
+          "engine_or_battery": "petrol_generator_and_electric_drive",
+          "documented_power": 190,
+          "transmission": "electric_motor_drive",
+          "drive": "FWD",
+          "year_My_verified": false,
+          "exact_schedule_fitment_verified": false
+        }
+      ]
     },
     {
       "id": "eg-my-pending-nissan-patrol",
@@ -1803,7 +1855,21 @@
       "maintenance_exact_egypt_match": false,
       "approved_for_reminders": false,
       "source_file": "data/maintenance-research/egypt-official-current-my-batch02.json",
-      "research_checked_on": "2026-11-21"
+      "research_checked_on": "2026-11-21",
+      "powertrain_variant_research": [
+        {
+          "evidence_id": "eg-powertrain-b18-05",
+          "trim": "manufacturer Egypt buying-guide 1.5T",
+          "source_url": "https://www.mgmotor.com.eg/buying-guide/",
+          "propulsion": "petrol_turbo",
+          "engine_or_battery": "1.5L turbo",
+          "documented_power": 170,
+          "transmission": "gearbox_unverified",
+          "drive": null,
+          "year_My_verified": false,
+          "exact_schedule_fitment_verified": false
+        }
+      ]
     },
     {
       "id": "eg-my-pending-b02-3",
@@ -1822,7 +1888,21 @@
       "maintenance_exact_egypt_match": false,
       "approved_for_reminders": false,
       "source_file": "data/maintenance-research/egypt-official-current-my-batch02.json",
-      "research_checked_on": "2026-11-21"
+      "research_checked_on": "2026-11-21",
+      "powertrain_variant_research": [
+        {
+          "evidence_id": "eg-powertrain-b18-06",
+          "trim": "PHEV",
+          "source_url": "https://www.mgmotor.com.eg/model/mg-rx9/phev/",
+          "propulsion": "plug_in_hybrid_PHEV",
+          "engine_or_battery": "1.5T petrol + 24.7kWh battery",
+          "documented_power": 295,
+          "transmission": "DHT",
+          "drive": null,
+          "year_My_verified": false,
+          "exact_schedule_fitment_verified": false
+        }
+      ]
     },
     {
       "id": "eg-my-pending-b02-4",
@@ -2103,7 +2183,21 @@
       "maintenance_exact_egypt_match": false,
       "approved_for_reminders": false,
       "source_file": "data/maintenance-research/egypt-official-current-my-batch04.json",
-      "research_checked_on": "2026-11-21"
+      "research_checked_on": "2026-11-21",
+      "powertrain_variant_research": [
+        {
+          "evidence_id": "eg-powertrain-b18-07",
+          "trim": "manufacturer Egypt 1.5L",
+          "source_url": "https://www.mgmotor.com.eg/buying-guide/",
+          "propulsion": "petrol",
+          "engine_or_battery": "1.5L 118hp",
+          "documented_power": 118,
+          "transmission": "gearbox_unverified",
+          "drive": null,
+          "year_My_verified": false,
+          "exact_schedule_fitment_verified": false
+        }
+      ]
     },
     {
       "id": "eg-my-pending-b04-mg-mg7",
@@ -2141,7 +2235,21 @@
       "maintenance_exact_egypt_match": false,
       "approved_for_reminders": false,
       "source_file": "data/maintenance-research/egypt-official-current-my-batch04.json",
-      "research_checked_on": "2026-11-21"
+      "research_checked_on": "2026-11-21",
+      "powertrain_variant_research": [
+        {
+          "evidence_id": "eg-powertrain-b18-08",
+          "trim": "manufacturer Egypt 1.5T",
+          "source_url": "https://www.mgmotor.com.eg/buying-guide/",
+          "propulsion": "petrol_turbo",
+          "engine_or_battery": "1.5L turbo",
+          "documented_power": 181,
+          "transmission": "gearbox_unverified",
+          "drive": null,
+          "year_My_verified": false,
+          "exact_schedule_fitment_verified": false
+        }
+      ]
     },
     {
       "id": "eg-my-pending-b04-mg-cyberster",
@@ -2160,7 +2268,21 @@
       "maintenance_exact_egypt_match": false,
       "approved_for_reminders": false,
       "source_file": "data/maintenance-research/egypt-official-current-my-batch04.json",
-      "research_checked_on": "2026-11-21"
+      "research_checked_on": "2026-11-21",
+      "powertrain_variant_research": [
+        {
+          "evidence_id": "eg-powertrain-b18-09",
+          "trim": "Luxury Trophy RWD",
+          "source_url": "https://www.mgmotor.com.eg/model/mg-cyberster/",
+          "propulsion": "battery_electric_BE V",
+          "engine_or_battery": "77kWh battery",
+          "documented_power": 340,
+          "transmission": "single_speed_electric_drive_unspecified",
+          "drive": "RWD",
+          "year_My_verified": false,
+          "exact_schedule_fitment_verified": false
+        }
+      ]
     },
     {
       "id": "eg-my-pending-b04-mg-rx5-plus",
@@ -2179,7 +2301,21 @@
       "maintenance_exact_egypt_match": false,
       "approved_for_reminders": false,
       "source_file": "data/maintenance-research/egypt-official-current-my-batch04.json",
-      "research_checked_on": "2026-11-21"
+      "research_checked_on": "2026-11-21",
+      "powertrain_variant_research": [
+        {
+          "evidence_id": "eg-powertrain-b18-10",
+          "trim": "manufacturer Egypt 1.5T",
+          "source_url": "https://www.mgmotor.com.eg/buying-guide/",
+          "propulsion": "petrol_turbo",
+          "engine_or_battery": "1.5L turbo",
+          "documented_power": 171,
+          "transmission": "gearbox_unverified",
+          "drive": null,
+          "year_My_verified": false,
+          "exact_schedule_fitment_verified": false
+        }
+      ]
     },
     {
       "id": "eg-my-pending-b04-mg-hs",
@@ -2198,7 +2334,21 @@
       "maintenance_exact_egypt_match": false,
       "approved_for_reminders": false,
       "source_file": "data/maintenance-research/egypt-official-current-my-batch04.json",
-      "research_checked_on": "2026-11-21"
+      "research_checked_on": "2026-11-21",
+      "powertrain_variant_research": [
+        {
+          "evidence_id": "eg-powertrain-b18-11",
+          "trim": "manufacturer Egypt 1.5T",
+          "source_url": "https://www.mgmotor.com.eg/buying-guide/",
+          "propulsion": "petrol_turbo",
+          "engine_or_battery": "1.5L turbo",
+          "documented_power": 170,
+          "transmission": "gearbox_unverified",
+          "drive": null,
+          "year_My_verified": false,
+          "exact_schedule_fitment_verified": false
+        }
+      ]
     },
     {
       "id": "eg-new-survey-kia-ev3",
@@ -2350,7 +2500,21 @@
       "maintenance_exact_egypt_match": false,
       "approved_for_reminders": false,
       "research_checked_on": "2026-11-21",
-      "caveat": "Official Egypt site lists model but this does not prove the car is sold NEW as MY2025/26, nor any gearbox/engine/manual compatibility."
+      "caveat": "Official Egypt site lists model but this does not prove the car is sold NEW as MY2025/26, nor any gearbox/engine/manual compatibility.",
+      "powertrain_variant_research": [
+        {
+          "evidence_id": "eg-powertrain-b18-12",
+          "trim": "manufacturer Egypt 1.5T",
+          "source_url": "https://www.mgmotor.com.eg/buying-guide/",
+          "propulsion": "petrol_turbo",
+          "engine_or_battery": "1.5L turbo",
+          "documented_power": 170,
+          "transmission": "gearbox_unverified",
+          "drive": null,
+          "year_My_verified": false,
+          "exact_schedule_fitment_verified": false
+        }
+      ]
     },
     {
       "id": "eg-new-survey-geely-coolray",
@@ -4342,7 +4506,21 @@
       "maintenance_exact_egypt_match": false,
       "approved_for_reminders": false,
       "source_researched_on": "2026-11-21",
-      "caution": "Catalog may contain historical or future examples; do not infer 2025/2026 model year or current stock"
+      "caution": "Catalog may contain historical or future examples; do not infer 2025/2026 model year or current stock",
+      "powertrain_variant_research": [
+        {
+          "evidence_id": "eg-powertrain-b18-13",
+          "trim": "official Egypt 1.2 PureTech 8AT",
+          "source_url": "https://www.citroen-eg.com/en/vehicles/c4.html",
+          "propulsion": "petrol_turbo",
+          "engine_or_battery": "1.2L turbo PureTech",
+          "documented_power": 130,
+          "transmission": "8-speed automatic",
+          "drive": "FWD",
+          "year_My_verified": false,
+          "exact_schedule_fitment_verified": false
+        }
+      ]
     },
     {
       "id": "eg-b12-citroen-c5-aircross",

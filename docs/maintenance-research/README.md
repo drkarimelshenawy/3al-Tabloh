@@ -128,3 +128,8 @@
 - 4 أسماء Peugeot سنة موثقة دون زيادة العدد، 5 ملفات Haval فُحصت بصريًا منها 4 روابط جديدة في الفهرس؛ **V7 HEV ليست PHEV** و**H6 DHT != H7 DHT**.
 - [فهرس الصيانة الموحد](../../data/maintenance-research/egypt-maintenance-rule-index-v1.json): **189 بندًا بحثيًا، صفر معتمد**.
 - الرصد: 296 اسمًا، **9 MY2025 و32 MY2026 و255 null** (واحد منهم BYD L3 موديل 2023 خارج النطاق). لا تغيير على الموقع المنشور.
+
+## دفعة 18 — 13 نسخة محرك ونظام دفع من Nissan وMG وCitroën مصر
+- [التقرير الفني من مواقع الوكلاء](EGYPT-POWERTRAIN-DIFFERENCES-BATCH18-20261121.md)، [JSON](../../data/maintenance-research/egypt-powertrain-differences-batch18.json)، [CSV](../../data/maintenance-research/egypt-powertrain-differences-batch18.csv).
+- أنظمة e-POWER موتور كهربائي بعجلات ومحرك بنزين كمولّد، وMG RX9 بنظام PHEV+DHT، وCyberster كهربائية بالكامل. لا تعميم للزيت والبوجيهات بين المحركات.
+- سنة MY2025/2026 غير مثبتة لهذه الفئات الـ13؛ بيانات النسخ ليست جداول صيانة. مجموع الرصد والأعوام لم يتغير، والتذكيرات صفر.
