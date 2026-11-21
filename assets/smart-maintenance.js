@@ -18,6 +18,8 @@
   const isoDay = date => `${date.getUTCFullYear()}-${pad(date.getUTCMonth()+1)}-${pad(date.getUTCDate())}`;
   const norm = v => String(v||'').trim().toLowerCase().replace(/[\s_-]+/g,'').replace(/ة/g,'ه');
   const isKm = v => Number.isSafeInteger(v) && v>=0 && v<=MAX_KM;
+  // Empty/missing meter readings are unknown, not evidence of an odometer at zero.
+  const hasKmValue = v => v!==null && v!==undefined && String(v).trim()!=='' && isKm(Number(v));
   const period = v => Number.isSafeInteger(v) && v>0 && v<=120;
   const intervalKmValid = v => Number.isSafeInteger(v) && v>0 && v<=500000;
   const validDay = d => typeof d==='string' && /^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(Date.parse(d)) && isoDay(new Date(d+'T00:00:00Z'))===d;
@@ -65,8 +67,6 @@
 
   function buildPlans(vehicle,config,history=[],today=isoDay(new Date())){
     if(!config||config.enabled!==true||!Array.isArray(history))return [];
-    const baseKm=isKm(Number(config.baseKm))?Number(config.baseKm):Number(vehicle.currentOdometer||0);
-    const baseDay=validDay(config.baseDay)?config.baseDay:today;
     return RULES.flatMap(original=>{
       const rule=recommendedRule(vehicle,config,original.key);
       const o=safeOverrides(config,rule.key);
@@ -77,17 +77,18 @@
       // An existing manual schedule is authoritative; never duplicate it.
       const matches=history.filter(row=>row && norm(row.type).includes(norm(rule.ar)));
       if(matches.some(row=>row.status==='planned'||(row.status==='completed' && (row.nextDueOdometer||row.nextDueDate))))return [];
-      const last=matches.filter(row=>row.status==='completed' && isKm(Number(row.odometer)) && validDay(String(row.recordedAt||'').slice(0,10)))
-        .sort((a,b)=>String(b.recordedAt).localeCompare(String(a.recordedAt)))[0];
-      const startKm=last?Number(last.odometer):baseKm;
-      const startDay=last?String(last.recordedAt).slice(0,10):baseDay;
-      const predictedKm=startKm+intervalKm<=MAX_KM?startKm+intervalKm:null;
-      const hasExactKm=o.nextKm!==undefined&&o.nextKm!==null&&isKm(Number(o.nextKm));
+      // A completed service can provide a date, an odometer, or both. Never fabricate the missing axis.
+      const last=matches.filter(row=>row.status==='completed' && (hasKmValue(row.odometer) || validDay(String(row.recordedAt||'').slice(0,10))))
+        .sort((a,b)=>String(b.recordedAt||'').localeCompare(String(a.recordedAt||'')))[0];
+      const lastKm=last&&hasKmValue(last.odometer)?Number(last.odometer):null;
+      const lastDay=last&&validDay(String(last.recordedAt||'').slice(0,10))?String(last.recordedAt).slice(0,10):null;
+      const predictedKm=lastKm!==null && lastKm+intervalKm<=MAX_KM?lastKm+intervalKm:null;
+      const hasExactKm=hasKmValue(o.nextKm);
       const hasExactDay=o.nextDay!==undefined&&validDay(o.nextDay);
       // Activation is NOT proof that maintenance was performed. Due alerts require a recorded service or confirmed next due point.
       const calibrated=!!last||hasExactKm||hasExactDay;
-      const nextKm=hasExactKm?Number(o.nextKm):(last?predictedKm:null);
-      const nextDay=hasExactDay?o.nextDay:(last?plusMonths(startDay,intervalMonths):null);
+      const nextKm=hasExactKm?Number(o.nextKm):predictedKm;
+      const nextDay=hasExactDay?o.nextDay:(lastDay?plusMonths(lastDay,intervalMonths):null);
       if(calibrated&&nextKm===null&&!nextDay)return [];
       return [{id:'smart:'+rule.key,smartKey:rule.key,vehicleId:vehicle.id,type:rule.ar,maintenanceKind:'periodic',status:'smart',dueMode:'both',nextDueOdometer:nextKm,nextDueDate:nextDay,nextKm:intervalKm,nextMonths:intervalMonths,
         needsCalibration:!calibrated,serviceAction:rule.action||'replace',

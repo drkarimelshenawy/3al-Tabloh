@@ -4,10 +4,14 @@ on:
     branches:
       - develop/**
       - feat/**
+      - fix/**
       - deploy/**
   pull_request:
     branches:
       - main
+      - develop/**
+      - feat/**
+      - fix/**
   workflow_dispatch:
 permissions:
   contents: read
