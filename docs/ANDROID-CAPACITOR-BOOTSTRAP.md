@@ -79,3 +79,15 @@ A durable release signing key and backup/restore tests are required before real 
 - [ ] Separate validated native OBD implementation delivered if/when requested.
 
 CI success is build evidence only. It does not prove the app UI works on a device.
+
+## First verified GitHub build — 2026-11-22 (Cairo)
+
+- Workflow run: https://github.com/drkarimelshenawy/3al-Tabloh/actions/runs/44959648971
+- Source commit: `13c139dca9729947a8eb5a65b6515761689e3d49`
+- Web validation, native asset preparation, Android project generation/sync: **passed**.
+- Gradle `assembleDebug`: **BUILD SUCCESSFUL**.
+- APK artifact: `3al-tabloh-android-debug-apk` (installable *debug* APK).
+- Exact APK size: `5,941,453` bytes.
+- SHA-256: `0000bf053dcfd0a88cc0df6f967ef6676e014f312b587b27572bd555d421b872`.
+- Physical-device smoke tests, Google sign-in, backup/restore, OBD and Bluetooth:
+  **not executed / not certified**. Passing build only establishes that the debug APK compiles.
