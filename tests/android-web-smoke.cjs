@@ -95,6 +95,25 @@ const server=http.createServer((req,res)=>{
   assert.ok(result.responsive320.scrollWidth<=result.responsive320.viewport+12,'320px onboarding overflows horizontally');
   assert.deepEqual(errors,[],'JS errors during startup / routes');
   await narrow.close();
+
+  // Wide and landscape WebView smoke: an Android tablet / independent vehicle
+  // head unit can use this layout, but this is NOT an Android Auto test.
+  const wide=await browser.newContext({viewport:{width:800,height:480},
+    isMobile:true,hasTouch:true,locale:'ar-EG'});
+  await wide.route('**/*',route=>
+    ['127.0.0.1','localhost'].includes(new URL(route.request().url()).hostname)
+      ?route.continue():route.abort());
+  const widePage=await wide.newPage();
+  widePage.on('pageerror',e=>errors.push(String(e)));
+  await widePage.goto(base,{waitUntil:'domcontentloaded',timeout:20000});
+  await widePage.locator('#obNext').waitFor({timeout:15000});
+  result.responsive800x480=await widePage.evaluate(()=>
+    ({viewport:innerWidth,scrollWidth:document.documentElement.scrollWidth}));
+  assert.ok(result.responsive800x480.scrollWidth<=result.responsive800x480.viewport+12,
+    'landscape layout overflows horizontally');
+  assert.deepEqual(errors,[],'JS errors during landscape startup');
+  await wide.close();
+
   await context.close();
   console.log('PASS Android bundled-web Chromium smoke',JSON.stringify(result));
  }catch(e){
