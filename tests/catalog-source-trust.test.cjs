@@ -41,3 +41,13 @@ test('URL parser normalization must not hide whitespace or control characters',(
   assert.ok(assessCatalogEvidence({...base,rightsEvidenceUrl:value}).reasons.includes('missing-independent-rights-evidence'),JSON.stringify(value));
  }
 });
+
+test('catalog evidence rejects bidi controls, URL backslashes and alternate ports',()=>{
+ const base={sourceUrl:'https://example.org/manual.pdf',fitmentEvidenceUrl:'https://example.org/fit',rightsEvidenceUrl:'https://example.org/rights'};
+ const unsafe=['https://example.org:8443/manual.pdf','https://example.org\\\\manual.pdf','https://example.org/\u202efoo.pdf','https://example.org/\u2066foo.pdf'];
+ for(const url of unsafe){
+  assert.ok(assessCatalogEvidence({...base,sourceUrl:url}).reasons.includes('unsafe-source-url'),JSON.stringify(url));
+  assert.ok(assessCatalogEvidence({...base,fitmentEvidenceUrl:url}).reasons.includes('missing-independent-fitment-evidence'),JSON.stringify(url));
+  assert.ok(assessCatalogEvidence({...base,rightsEvidenceUrl:url}).reasons.includes('missing-independent-rights-evidence'),JSON.stringify(url));
+ }
+});
