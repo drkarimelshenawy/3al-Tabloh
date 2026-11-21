@@ -61,7 +61,7 @@
         60,
         66
       ],
-      "includes_owner_warranty": false,
+      "includes_owner_warranty": true,
       "includes_maintenance_schedule": true,
       "owner_handbook_not_same_as_warranty_booklet": true
     },
