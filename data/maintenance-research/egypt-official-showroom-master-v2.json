@@ -8,18 +8,20 @@
   ],
   "counting_unit": "distinct_make_model_name_NOT_exact_engine_generation_or_trim",
   "summary": {
-    "market_names_recorded": 101,
+    "market_names_recorded": 106,
     "old_market_records_unchanged": 68,
-    "new_model_names": 33,
+    "new_model_names": 38,
     "year_verified_2025": 1,
-    "year_verified_2026": 10,
+    "year_verified_2026": 15,
     "year_still_pending": 90,
     "owner_manual_or_portal_links": 25,
     "maintenance_document_links_model_name_level": 25,
     "official_2025_2026_exact_vehicle_schedules_approved": 0,
     "reminders_enabled": 0,
     "changan_added_official_Egypt_document_links": 5,
-    "changan_service_rules_unapproved": 16
+    "changan_service_rules_unapproved": 16,
+    "mercedes_stock_2026_model_names": 5,
+    "mercedes_stock_2026_distinct_class_engine_variants": 6
   },
   "source_groups": [
     {
@@ -125,6 +127,18 @@
       "source_kind": "official_exclusive_distributor_release_Nov_2026_not_model_year",
       "models": [
         "GS3 Emzoom"
+      ]
+    },
+    {
+      "make": "Mercedes-Benz",
+      "url": "https://www.mercedes-benz.com.eg/en/passengercars/buy/new-car/search-results.html/?emhsort=price-asc&emhvehicleAssortment=vehicles",
+      "source_kind": "official_Egypt_NEW_stock_explicit_MY26_product_pages",
+      "models": [
+        "GLA",
+        "B-Class",
+        "C-Class",
+        "CLA",
+        "EQA"
       ]
     }
   ],
@@ -2153,6 +2167,165 @@
       "approved_for_reminders": false,
       "research_checked_on": "2026-11-21",
       "caveat": "Official Egypt site lists model but this does not prove the car is sold NEW as MY2025/26, nor any gearbox/engine/manual compatibility."
+    },
+    {
+      "id": "eg-confirmed-mercedesbenz-2026-gla",
+      "make": "Mercedes-Benz",
+      "model": "GLA",
+      "market": "EG",
+      "model_year": 2026,
+      "model_year_status": "official_egypt_in_stock_product_page_explicit_MY2026",
+      "official_market_listing_url": "https://www.mercedes-benz.com.eg/en/passengercars/buy/new-car/product.html/MBS7VKJU4E",
+      "sales_variants_2026": [
+        {
+          "trim": "GLA 200 Progressive",
+          "engine_fuel": "petrol",
+          "engine_size_cc": 1332,
+          "manufacturer_type_class": "H247",
+          "baumuster": "24778712",
+          "transmission": "Automatic",
+          "proof_url": "https://www.mercedes-benz.com.eg/en/passengercars/buy/new-car/product.html/MBS7VKJU4E"
+        }
+      ],
+      "owner_manual_status": "pending_exact_2026_Egypt_owner_manual_and_class_revision",
+      "owner_manual_url": null,
+      "owner_manual_exact_egypt_match": false,
+      "maintenance_schedule_status": "pending_manufacturer_Egypt_exact_Baumuster_VIN_service_plan",
+      "maintenance_schedule_url": null,
+      "maintenance_exact_egypt_match": false,
+      "approved_for_reminders": false,
+      "source_group": "Mercedes-Benz Egypt official new-car inventory",
+      "checked_on": "2026-11-21",
+      "caveat": "MY26 listed in-stock at official manufacturer Egyptian vehicle store, but no exact 2026 Egyptian manufacturer owner manual or service maintenance schedule was established. In-stock inventory changes over time."
+    },
+    {
+      "id": "eg-confirmed-mercedesbenz-2026-b-class",
+      "make": "Mercedes-Benz",
+      "model": "B-Class",
+      "market": "EG",
+      "model_year": 2026,
+      "model_year_status": "official_egypt_in_stock_product_page_explicit_MY2026",
+      "official_market_listing_url": "https://www.mercedes-benz.com.eg/en/passengercars/buy/new-car/product.html/MBVCZ74AFC",
+      "sales_variants_2026": [
+        {
+          "trim": "B 200 Standard",
+          "engine_fuel": "petrol",
+          "engine_size_cc": 1332,
+          "manufacturer_type_class": "W247",
+          "baumuster": "24708712",
+          "transmission": "Automatic",
+          "proof_url": "https://www.mercedes-benz.com.eg/en/passengercars/buy/new-car/product.html/MBVCZ74AFC"
+        }
+      ],
+      "owner_manual_status": "pending_exact_2026_Egypt_owner_manual_and_class_revision",
+      "owner_manual_url": null,
+      "owner_manual_exact_egypt_match": false,
+      "maintenance_schedule_status": "pending_manufacturer_Egypt_exact_Baumuster_VIN_service_plan",
+      "maintenance_schedule_url": null,
+      "maintenance_exact_egypt_match": false,
+      "approved_for_reminders": false,
+      "source_group": "Mercedes-Benz Egypt official new-car inventory",
+      "checked_on": "2026-11-21",
+      "caveat": "MY26 listed in-stock at official manufacturer Egyptian vehicle store, but no exact 2026 Egyptian manufacturer owner manual or service maintenance schedule was established. In-stock inventory changes over time."
+    },
+    {
+      "id": "eg-confirmed-mercedesbenz-2026-c-class",
+      "make": "Mercedes-Benz",
+      "model": "C-Class",
+      "market": "EG",
+      "model_year": 2026,
+      "model_year_status": "official_egypt_in_stock_product_page_explicit_MY2026",
+      "official_market_listing_url": "https://www.mercedes-benz.com.eg/en/passengercars/buy/new-car/product.html/MBJFCV0MRB",
+      "sales_variants_2026": [
+        {
+          "trim": "C 180 Sport",
+          "engine_fuel": "petrol",
+          "engine_size_cc": 1496,
+          "manufacturer_type_class": "W206",
+          "baumuster": "20604112",
+          "transmission": "Automatic",
+          "proof_url": "https://www.mercedes-benz.com.eg/en/passengercars/buy/new-car/product.html/MBJFCV0MRB"
+        }
+      ],
+      "owner_manual_status": "pending_exact_2026_Egypt_owner_manual_and_class_revision",
+      "owner_manual_url": null,
+      "owner_manual_exact_egypt_match": false,
+      "maintenance_schedule_status": "pending_manufacturer_Egypt_exact_Baumuster_VIN_service_plan",
+      "maintenance_schedule_url": null,
+      "maintenance_exact_egypt_match": false,
+      "approved_for_reminders": false,
+      "source_group": "Mercedes-Benz Egypt official new-car inventory",
+      "checked_on": "2026-11-21",
+      "caveat": "MY26 listed in-stock at official manufacturer Egyptian vehicle store, but no exact 2026 Egyptian manufacturer owner manual or service maintenance schedule was established. In-stock inventory changes over time."
+    },
+    {
+      "id": "eg-confirmed-mercedesbenz-2026-cla",
+      "make": "Mercedes-Benz",
+      "model": "CLA",
+      "market": "EG",
+      "model_year": 2026,
+      "model_year_status": "official_egypt_in_stock_product_page_explicit_MY2026",
+      "official_market_listing_url": "https://www.mercedes-benz.com.eg/en/passengercars/buy/new-car/product.html/MBU57WYU8E",
+      "sales_variants_2026": [
+        {
+          "trim": "CLA 200 Sport",
+          "engine_fuel": "petrol",
+          "engine_size_cc": 1499,
+          "manufacturer_type_class": "C178",
+          "baumuster": "17834412",
+          "transmission": "Automatic",
+          "proof_url": "https://www.mercedes-benz.com.eg/en/passengercars/buy/new-car/product.html/MBU57WYU8E"
+        },
+        {
+          "trim": "CLA 200 Coupé Progressive",
+          "engine_fuel": "petrol",
+          "engine_size_cc": 1332,
+          "manufacturer_type_class": "C118",
+          "baumuster": "11838712",
+          "transmission": "Automatic",
+          "proof_url": "https://www.mercedes-benz.com.eg/en/passengercars/buy/new-car/product.html/MBC6BEFIGQ"
+        }
+      ],
+      "owner_manual_status": "pending_exact_2026_Egypt_owner_manual_and_class_revision",
+      "owner_manual_url": null,
+      "owner_manual_exact_egypt_match": false,
+      "maintenance_schedule_status": "pending_manufacturer_Egypt_exact_Baumuster_VIN_service_plan",
+      "maintenance_schedule_url": null,
+      "maintenance_exact_egypt_match": false,
+      "approved_for_reminders": false,
+      "source_group": "Mercedes-Benz Egypt official new-car inventory",
+      "checked_on": "2026-11-21",
+      "caveat": "MY26 listed in-stock at official manufacturer Egyptian vehicle store, but no exact 2026 Egyptian manufacturer owner manual or service maintenance schedule was established. In-stock inventory changes over time."
+    },
+    {
+      "id": "eg-confirmed-mercedesbenz-2026-eqa",
+      "make": "Mercedes-Benz",
+      "model": "EQA",
+      "market": "EG",
+      "model_year": 2026,
+      "model_year_status": "official_egypt_in_stock_product_page_explicit_MY2026",
+      "official_market_listing_url": "https://www.mercedes-benz.com.eg/en/passengercars/buy/new-car/product.html/MBIRONKQR4",
+      "sales_variants_2026": [
+        {
+          "trim": "EQA 250+ FL",
+          "engine_fuel": "electric",
+          "engine_size_cc": null,
+          "manufacturer_type_class": "H243",
+          "baumuster": "24370212",
+          "transmission": "Automatic",
+          "proof_url": "https://www.mercedes-benz.com.eg/en/passengercars/buy/new-car/product.html/MBIRONKQR4"
+        }
+      ],
+      "owner_manual_status": "pending_exact_2026_Egypt_owner_manual_and_class_revision",
+      "owner_manual_url": null,
+      "owner_manual_exact_egypt_match": false,
+      "maintenance_schedule_status": "pending_manufacturer_Egypt_exact_Baumuster_VIN_service_plan",
+      "maintenance_schedule_url": null,
+      "maintenance_exact_egypt_match": false,
+      "approved_for_reminders": false,
+      "source_group": "Mercedes-Benz Egypt official new-car inventory",
+      "checked_on": "2026-11-21",
+      "caveat": "MY26 listed in-stock at official manufacturer Egyptian vehicle store, but no exact 2026 Egyptian manufacturer owner manual or service maintenance schedule was established. In-stock inventory changes over time."
     }
   ],
   "policies": {
@@ -2168,7 +2341,9 @@
     "GAC official distributor November 2026 GS3 Emzoom news is a 2026 business event, not proof of MY2026 badge",
     "Kia EV/PV5 models listed on the official site may not be purchasable locally in a verified MY2025/MY2026 trim",
     "This is a partial official showroom survey, NOT an audited enumeration of every new Egyptian make/model",
-    "Six official Changan dealer PDF service sources referenced by direct URL; five showroom model names linked, EADO DT deliberately not linked to generic EADO; no MY2025/26 fitment approval."
+    "Six official Changan dealer PDF service sources referenced by direct URL; five showroom model names linked, EADO DT deliberately not linked to generic EADO; no MY2025/26 fitment approval.",
+    "Mercedes-Benz CLA 200 MY26 in Egypt has distinct petrol class codes C118 1332cc and C178 1499cc; do not auto-share maintenance schedule between them.",
+    "Mercedes Egypt stock listings also have MY27 models: explicitly EXCLUDED from 2025/2026 research scope."
   ],
   "warning_on_dealer_warranty": "Changan warranty/maintenance booklet is not a full owner's manual."
 }
