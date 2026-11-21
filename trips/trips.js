@@ -35,6 +35,7 @@
   $('submit').textContent=t('حفظ التعديل','Save changes');$('cancel').hidden=false;message('',true);$('form').scrollIntoView({behavior:'smooth',block:'start'});f.from.focus()}
  function gather(){const f=$('form').elements,mode=document.querySelector('[name="distanceMode"]:checked').value,old=state.rows.find(x=>x.id===state.editingId);
   if(mode==='estimate'&&!f.manualDistanceKm.value.trim())throw Error('invalid-distance');
+  if(mode==='odo'&&(!f.startOdo.value.trim()||!f.endOdo.value.trim()))throw Error('partial-odometer');
   return core.validate({id:old?.id||crypto.randomUUID(),vehicleId:state.vehicleId,date:f.date.value,purpose:f.purpose.value,
     from:f.from.value,to:f.to.value,notes:f.notes.value,startOdo:mode==='odo'?f.startOdo.value:null,endOdo:mode==='odo'?f.endOdo.value:null,
     manualDistanceKm:mode==='estimate'?f.manualDistanceKm.value:null,tollCost:f.tollCost.value,parkingCost:f.parkingCost.value,
