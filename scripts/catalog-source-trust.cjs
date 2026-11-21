@@ -6,15 +6,18 @@ function assessCatalogEvidence(record) {
  const text=(v)=>typeof v==='string'&&v.trim().length>0;
  for(const key of ['make','model','generation','engine','transmission','market','sourceTitle','sourceVersion','sourcePage','reviewer','licenseEvidence'])if(!text(record[key]))reasons.push('missing-'+key);
  if(!Number.isSafeInteger(record.modelYear)||record.modelYear<1900||record.modelYear>2100)reasons.push('invalid-model-year');
- if(!text(record.sourceUrl))reasons.push('missing-sourceUrl');
- else {
+ const safeUrl=(value)=>{
+  if(!text(value))return false;
   try {
-   const u=new URL(record.sourceUrl);
-   if(u.protocol!=='https:'||u.username||u.password||u.hash||u.search||!u.hostname.includes('.'))reasons.push('unsafe-source-url');
-  }catch{reasons.push('unsafe-source-url');}
- }
- if(!text(record.fitmentEvidenceUrl)||record.fitmentEvidenceUrl===record.sourceUrl)reasons.push('missing-independent-fitment-evidence');
- if(!text(record.rightsEvidenceUrl)||record.rightsEvidenceUrl===record.sourceUrl||record.rightsEvidenceUrl===record.fitmentEvidenceUrl)reasons.push('missing-independent-rights-evidence');
+   const u=new URL(value);
+   return u.protocol==='https:'&&!u.username&&!u.password&&!u.hash&&!u.search&&u.hostname.includes('.')&&!u.hostname.endsWith('.')&&!u.hostname.startsWith('.')&&!/\\s/.test(value);
+  }catch{return false;}
+ };
+ const normalized=(value)=>{try{return new URL(value).href;}catch{return null;}};
+ if(!text(record.sourceUrl))reasons.push('missing-sourceUrl');
+ else if(!safeUrl(record.sourceUrl))reasons.push('unsafe-source-url');
+ if(!safeUrl(record.fitmentEvidenceUrl)||normalized(record.fitmentEvidenceUrl)===normalized(record.sourceUrl))reasons.push('missing-independent-fitment-evidence');
+ if(!safeUrl(record.rightsEvidenceUrl)||normalized(record.rightsEvidenceUrl)===normalized(record.sourceUrl)||normalized(record.rightsEvidenceUrl)===normalized(record.fitmentEvidenceUrl))reasons.push('missing-independent-rights-evidence');
  if(record.manuallyReviewed!==true)reasons.push('not-manually-reviewed');
  // Structural completeness alone never proves the source is authentic or legally reusable.
  return {status:'BLOCKED_BY_EVIDENCE',reasons,requiresHumanVerification:true,reminderFitmentApproved:false};
