@@ -66,7 +66,19 @@
       "maintenance_exact_egypt_match": false,
       "approved_for_reminders": false,
       "source_file": "data/maintenance-research/egypt-market-model-roster-2025-2026-batch01.json",
-      "research_checked_on": "2026-11-21"
+      "research_checked_on": "2026-11-21",
+      "current_batch_review": {
+        "batch": "06",
+        "reviewed_on": "2026-11-21",
+        "verified_official_market_listing": true,
+        "official_manual_found": true,
+        "official_schedule_found": false,
+        "exact_variant_matched": false,
+        "approved_for_reminders": false,
+        "engine": null,
+        "transmission": null,
+        "source_file": "data/maintenance-research/egypt-official-eligible-my2026-batch06.json"
+      }
     },
     {
       "id": "eg-2026-renault-kardian",
@@ -77,15 +89,28 @@
       "model_year_status": "official_Egypt_MY2026_explicit",
       "year_evidence_url": "https://www.renault.com.eg/brochures/brochures.html",
       "official_market_listing_url": "https://www.renault.com.eg/brochures/brochures.html",
-      "owner_manual_status": "manufacturer_manual_found_fitment_pending",
-      "owner_manual_url": "https://www.user-manual.renault.com/en/renault-kardian/welcome-aboard-your-vehicle-0",
+      "owner_manual_status": "official_Kardian_2_2026_edition_found_Egypt_fitment_pending",
+      "owner_manual_url": "https://www.user-manual.renault.com/en/content/renault-kardian-2",
       "owner_manual_exact_egypt_match": false,
-      "maintenance_schedule_status": "no_egypt_model_year_variant_schedule_verified",
+      "maintenance_schedule_status": "manufacturer_refers_to_separate_maintenance_document_not_found_Egypt_2026",
       "maintenance_schedule_url": null,
       "maintenance_exact_egypt_match": false,
       "approved_for_reminders": false,
       "source_file": "data/maintenance-research/egypt-market-model-roster-2025-2026-batch01.json",
-      "research_checked_on": "2026-11-21"
+      "research_checked_on": "2026-11-21",
+      "current_batch_review": {
+        "batch": "06",
+        "reviewed_on": "2026-11-21",
+        "verified_official_market_listing": true,
+        "official_manual_found": true,
+        "official_schedule_found": false,
+        "exact_variant_matched": false,
+        "approved_for_reminders": false,
+        "engine": null,
+        "transmission": null,
+        "source_file": "data/maintenance-research/egypt-official-eligible-my2026-batch06.json"
+      },
+      "owner_manual_pdf_direct_url": "https://www.user-manual.renault.com/sites/renault/files/GUI_NU_REN_HJF_1563_5_0_LHD_PRNT-en-GB.pdf"
     },
     {
       "id": "eg-2026-renault-austral",
@@ -191,15 +216,27 @@
       "model_year_status": "official_Egypt_MY2026_explicit",
       "year_evidence_url": "https://www.chevroletarabia.com/eg-ar/cars/captiva",
       "official_market_listing_url": "https://www.chevroletarabia.com/eg-ar/cars/captiva",
-      "owner_manual_status": "no_model_specific_owner_manual_verified",
+      "owner_manual_status": "manufacturer_selector_only_not_manual_pdf",
       "owner_manual_url": null,
       "owner_manual_exact_egypt_match": false,
-      "maintenance_schedule_status": "no_egypt_model_year_variant_schedule_verified",
+      "maintenance_schedule_status": "no_2026_egypt_exact_schedule_found",
       "maintenance_schedule_url": null,
       "maintenance_exact_egypt_match": false,
       "approved_for_reminders": false,
       "source_file": "data/maintenance-research/egypt-market-model-roster-2025-2026-batch01.json",
-      "research_checked_on": "2026-11-21"
+      "research_checked_on": "2026-11-21",
+      "current_batch_review": {
+        "batch": "06",
+        "reviewed_on": "2026-11-21",
+        "verified_official_market_listing": true,
+        "official_manual_found": false,
+        "official_schedule_found": false,
+        "exact_variant_matched": false,
+        "approved_for_reminders": false,
+        "engine": "1450cc 1.5L DOHC Turbo 4-cylinder 148hp",
+        "transmission": "CVT",
+        "source_file": "data/maintenance-research/egypt-official-eligible-my2026-batch06.json"
+      }
     },
     {
       "id": "eg-my-pending-chery-tiggo-7-pro",
@@ -1274,15 +1311,27 @@
       "model_year_status": "official_egypt_page_2026_url_and_2026_product_media",
       "year_evidence_url": "https://www.chevroletarabia.com/eg-ar/electric/2026-captiva-ev",
       "official_market_listing_url": "https://www.chevroletarabia.com/eg-ar/electric/2026-captiva-ev",
-      "owner_manual_status": "official_selector_only_no_2026_Egypt_model_specific_PDF",
+      "owner_manual_status": "manufacturer_selector_only_not_manual_pdf",
       "owner_manual_url": "https://www.chevroletarabia.com/eg-ar/owners-manual",
       "owner_manual_exact_egypt_match": false,
-      "maintenance_schedule_status": "pending_official_exact_Egypt_EV_schedule",
+      "maintenance_schedule_status": "no_2026_egypt_EV_schedule_found",
       "maintenance_schedule_url": null,
       "maintenance_exact_egypt_match": false,
       "approved_for_reminders": false,
       "source_file": "data/maintenance-research/egypt-official-current-my-batch04.json",
-      "research_checked_on": "2026-11-21"
+      "research_checked_on": "2026-11-21",
+      "current_batch_review": {
+        "batch": "06",
+        "reviewed_on": "2026-11-21",
+        "verified_official_market_listing": true,
+        "official_manual_found": false,
+        "official_schedule_found": false,
+        "exact_variant_matched": false,
+        "approved_for_reminders": false,
+        "engine": "single electric motor 201 hp",
+        "transmission": null,
+        "source_file": "data/maintenance-research/egypt-official-eligible-my2026-batch06.json"
+      }
     },
     {
       "id": "eg-my-pending-b04-mg-new-zs",
