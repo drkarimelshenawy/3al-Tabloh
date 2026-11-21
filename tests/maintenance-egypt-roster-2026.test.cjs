@@ -21,7 +21,7 @@ test('no duplicates or speculative MY on pending listings',()=>{
  for(const r of [...confirmed,...waiting]){
   assert.ok(!seen.has(r.id),'duplicate '+r.id);seen.add(r.id);
   assert.equal(r.market||'EG','EG');
-  assert.equal(r.approved_for_reminders,false);
+  assert.equal(r.model_year === null ? r.fitment_approved : r.approved_for_reminders,false);
   assert.ok(r.make&&r.model);
  }
  for(const r of confirmed){
