@@ -26,7 +26,7 @@ nativeTest('bundled Android app contains local assets and native capability mark
 });
 
 nativeTest('Android marker executes under script-src self and makes PWA install unavailable',()=>{
- const sandbox={window:{},document:{querySelector:()=>null},console};
+ const sandbox={window:{},document:{querySelector:()=>null},console,setTimeout:()=>0};
  vm.runInNewContext(read(native,'assets/native-platform.js'),sandbox);
  assert.equal(sandbox.window.TablohNativeApp,true);
  assert.equal(sandbox.window.TablohPWAInstall.installed,true);
@@ -73,8 +73,9 @@ nativeTest('no broken local scripts or styles and no unexpectedly huge app shell
  assert.ok(total<8*1024*1024,'native unpacked web assets exceed 8MiB');
 });
 
-nativeTest('Android back navigation closes overlays, protects saves and respects history',()=>{
- let clicked=0,back=0,minimize=0,registered=null,hash='#/settings';
+
+nativeTest('Android Back stays within hash navigation and protects transactions',()=>{
+ let clicked=0,back=0,minimize=0,registered=null,hash='#/home',onHash=null;
  const widgets={};
  const doc={querySelector:selector=>{
   if(selector.includes('data-busy')||selector.includes('data-saving'))return widgets.busy||null;
@@ -83,21 +84,72 @@ nativeTest('Android back navigation closes overlays, protects saves and respects
   if(selector.includes('onboarding-v05'))return widgets.entry||null;
   return null;
  }};
- const win={location:{get hash(){return hash},set hash(v){hash=v}},
+ const location={get hash(){return hash},set hash(v){hash=v;if(onHash)onHash()}};
+ const win={location,addEventListener:(event,callback)=>{if(event==='hashchange')onHash=callback},
   history:{back:()=>{back++}},Capacitor:{Plugins:{App:{
    addListener:(event,callback)=>{assert.equal(event,'backButton');registered=callback;return Promise.resolve()},
    minimizeApp:()=>{minimize++;return Promise.resolve()}
   }}}};
- const sandbox={window:win,document:doc,console};
+ const sandbox={window:win,document:doc,console,setTimeout:()=>0};
  vm.runInNewContext(read(native,'assets/native-platform.js'),sandbox);
  assert.equal(typeof registered,'function','missing hardware Back plugin registration');
- widgets.busy={}; assert.equal(registered({canGoBack:true}),'busy');
- assert.equal(back,0); widgets.busy=null;
- widgets.sheet={click:()=>{clicked++}}; assert.equal(registered({canGoBack:true}),'sheet');
- assert.equal(clicked,1);widgets.sheet=null;
- widgets.layer={remove:()=>{clicked++}}; assert.equal(registered({canGoBack:true}),'overlay');
- assert.equal(clicked,2);widgets.layer=null;
- assert.equal(registered({canGoBack:true}),'navigate');assert.equal(back,1);
- assert.equal(registered({canGoBack:false}),'navigate');assert.equal(hash,'#/home');
- assert.equal(registered({canGoBack:false}),'minimize');assert.equal(minimize,1);
+ location.hash='#/settings';location.hash='#/settings/backup';
+ widgets.busy={}; assert.equal(registered({canGoBack:true}),'busy');widgets.busy=null;
+ widgets.sheet={click:()=>clicked++};assert.equal(registered({canGoBack:true}),'sheet');widgets.sheet=null;
+ widgets.layer={remove:()=>clicked++};assert.equal(registered({canGoBack:true}),'overlay');widgets.layer=null;
+ assert.equal(clicked,2);
+ assert.equal(registered({canGoBack:true}),'navigate');assert.equal(hash,'#/settings');
+ assert.equal(registered({canGoBack:true}),'navigate');assert.equal(hash,'#/home');
+ assert.equal(back,0,'Android Back must not navigate browser history or external origins');
+ assert.equal(registered({canGoBack:true}),'minimize');assert.equal(minimize,1);
+});
+
+nativeTest('Native backup share uses private cache and a verifiable chooser, not blob downloads',async()=>{
+ let writes=[],shares=[],deletes=[],cleanups=[],registered;
+ const fs={
+  async readdir(){return {files:[]}},
+  async writeFile(opts){writes.push(opts);return {uri:'file:///data/user/0/demo/cache/'+opts.path}},
+  async stat(){return {size:1224}},
+  async deleteFile(opts){deletes.push(opts)}
+ };
+ const share={async canShare(){return {value:true}},async share(opts){shares.push(opts)}};
+ const win={location:{hash:'#/home'},
+  Capacitor:{Plugins:{Filesystem:fs,Share:share,App:{addListener:()=>Promise.resolve()}}}};
+ const sandbox={window:win,document:{querySelector:()=>null,documentElement:{lang:'ar'}},console,
+  setTimeout:(fn,ms)=>{cleanups.push({fn,ms});return 1}};
+ vm.runInNewContext(read(native,'assets/native-platform.js'),sandbox);
+ const api=win.TablohPlatform;
+ assert.equal(api.supports('nativeFileShare'),true);
+ const filename='3al-tabloh-encrypted-2026-11-22.json';
+ const result=await api.shareBackup('{"format":"3al-tabloh-encrypted"}',filename);
+ assert.equal(result.chooserShown,true);
+ assert.equal(writes.length,1);
+ assert.equal(writes[0].directory,'CACHE');
+ assert.equal(writes[0].encoding,'utf8');
+ assert.match(writes[0].path,/^3al-tabloh-encrypted-2026-11-22-\d{13}-[a-z0-9]{6,20}\.json$/);
+ assert.equal(shares.length,1);
+ assert.equal(shares[0].files[0],'file:///data/user/0/demo/cache/'+writes[0].path);
+ assert.equal(deletes.length,0,'must not delete while chooser app may still read');
+ assert.ok(cleanups.some(x=>x.ms===15*60*1000));
+ await assert.rejects(api.shareBackup('test','../../secrets.json'),/invalid-filename/);
+ await assert.rejects(api.shareBackup('',filename),/invalid-size/);
+ assert.equal(shares.length,1,'invalid data must never open native share chooser');
+ const fail={...share,async share(){throw Error('chooser-denied')}};
+ win.Capacitor.Plugins.Share=fail;
+ await assert.rejects(api.shareBackup('{}',filename),/chooser-denied/);
+ assert.equal(deletes.length,1,'a failed share must immediately clear private file');
+});
+
+nativeTest('Android backup is never marked saved merely because the chooser opened',()=>{
+ const app=read(native,'assets/app.js');
+ assert.match(app,/async function saveJsonBackup\(text,filename\)/);
+ assert.match(app,/await window\.TablohPlatform\.shareBackup\(text,filename\)/);
+ assert.match(app,/return false;\s*\/\/ A share chooser cannot prove/);
+ assert.match(app,/async function exportEncryptedBackup\(\)/);
+ assert.match(app,/await saveJsonBackup\(JSON\.stringify\(out\),filename\)/);
+ const transfer=read(native,'transfer/transfer.js');
+ const html=read(native,'transfer/index.html');
+ assert.match(transfer,/await window\.TablohPlatform\.shareBackup\(text,filename\)/);
+ assert.match(html,/\.\.\/assets\/native-platform\.js/);
+ assert.doesNotMatch(read(web,'transfer/index.html'),/native-platform\.js/);
 });
