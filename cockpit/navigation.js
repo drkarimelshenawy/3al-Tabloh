@@ -47,8 +47,8 @@
    const current=buildDirectionsUrl(input.value,select.value);
    if(!current){refresh();return;}
    if(!root.navigator?.clipboard?.writeText){message.textContent=en?'Copy is unavailable on this device.':'النسخ غير متاح على هذا الجهاز.';return;}
-   try{await root.navigator.clipboard.writeText(current);message.textContent=en?'Directions link copied.':'تم نسخ رابط الاتجاهات.';}
-   catch{message.textContent=en?'Could not copy directions link.':'تعذر نسخ رابط الاتجاهات.';}
+   try{await root.navigator.clipboard.writeText(current);if(buildDirectionsUrl(input.value,select.value)!==current){refresh();return;}message.textContent=en?'Directions link copied.':'تم نسخ رابط الاتجاهات.';}
+   catch{if(buildDirectionsUrl(input.value,select.value)!==current){refresh();return;}message.textContent=en?'Could not copy directions link.':'تعذر نسخ رابط الاتجاهات.';}
   });
   refresh();
  }
