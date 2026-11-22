@@ -99,3 +99,7 @@ html[dir="ltr"] .car-catalog-overlay{direction:ltr}
 .egypt-car-evidence{display:block;font-size:.74rem;line-height:1.55;margin-top:7px;opacity:.85;max-width:400px}
 .smart-maint-panel .smart-profile-summary{margin-top:10px}
 .smart-maint-panel .smart-profile-summary strong{font-size:.84rem;line-height:1.6}
+
+
+.smart-maint-panel .smart-egypt-source{margin:7px 0 0;padding:7px 10px;border-radius:9px;background:rgba(30,137,142,.12);font-size:.76rem;line-height:1.65}
+.smart-maint-panel .smart-egypt-source a{color:#53bde2;text-decoration:underline}
