@@ -173,3 +173,21 @@ nativeTest('Egypt research directory is bundled and Android Back returns to the 
  assert.equal(backHandler({canGoBack:true}),'subpage');
  assert.equal(destination,'../index.html#/home');
 });
+
+nativeTest('isolated cockpit is bundled with native Back and no PWA source mutation',()=>{
+ const webHtml=read(web,'cockpit/index.html');
+ const androidHtml=read(native,'cockpit/index.html');
+ assert.doesNotMatch(webHtml,/native-platform\.js/);
+ assert.match(androidHtml,/src="\.\.\/assets\/native-platform\.js"/);
+ assert.ok(fs.statSync(path.join(native,'cockpit/cockpit.js')).size>1000);
+ let listener=null,destination='';
+ const win={location:{pathname:'/cockpit/',hash:'',replace:v=>{destination=v}},
+   addEventListener:()=>{},Capacitor:{Plugins:{App:{addListener:(name,callback)=>{listener=callback;return Promise.resolve()},
+    minimizeApp:()=>{throw Error('Back should return to home')}}}}};
+ vm.runInNewContext(read(native,'assets/native-platform.js'),{
+  window:win,document:{querySelector:()=>null},console,setTimeout:()=>0
+ });
+ assert.equal(typeof listener,'function');
+ assert.equal(listener({canGoBack:true}),'subpage');
+ assert.equal(destination,'../index.html#/home');
+});

@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#071b2d">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<title>لوحة القيادة | ع التابلوه</title>
+<link rel="stylesheet" href="cockpit.css?v=1">
+<script src="cockpit.js?v=1" defer></script>
+</head>
+<body data-layout="panorama" data-palette="ocean">
+<main class="dashboard" id="cockpit">
+<header class="topbar">
+  <a class="home-link" href="../index.html#/home" aria-label="العودة للتطبيق">‹ <span data-ar="ع التابلوه" data-en="3al Tabloh">ع التابلوه</span></a>
+  <div class="identity"><span class="mark" aria-hidden="true">◈</span><div><strong data-ar="لوحة القيادة" data-en="Car Cockpit">لوحة القيادة</strong><small data-ar="واجهة شاشة السيارة التجريبية" data-en="Car display preview">واجهة شاشة السيارة التجريبية</small></div></div>
+  <span class="status" id="deviceStatus" aria-live="polite" data-ar="غير متصل بحساسات السيارة" data-en="No vehicle sensors connected">غير متصل بحساسات السيارة</span>
+</header>
+<section class="cockpit-grid" aria-label="عرض معلومات القيادة">
+  <article class="tile clock-tile">
+    <span class="eyebrow" data-ar="الوقت المحلي" data-en="Local time">الوقت المحلي</span>
+    <time id="time" class="clock" aria-live="off">--:--</time>
+    <time id="today" class="date"></time>
+  </article>
+  <article class="tile hero-tile">
+    <span class="eyebrow" data-ar="شاشة العدادات" data-en="Instrument preview">شاشة العدادات</span>
+    <div class="dial" aria-label="عداد السرعة غير متاح">
+      <div class="dial-inner"><b aria-hidden="true">—</b><span>km/h</span></div>
+    </div>
+    <p data-ar="لا توجد قراءة سرعة فعلية. يلزم جهاز OBD مدعوم أو صلاحية GPS واختبار حقيقي." data-en="No live speed reading. Verified OBD hardware or GPS and real-device testing are required.">لا توجد قراءة سرعة فعلية. يلزم جهاز OBD مدعوم أو صلاحية GPS واختبار حقيقي.</p>
+  </article>
+  <article class="tile links-tile">
+    <div class="tile-heading"><span class="eyebrow" data-ar="الاختصارات" data-en="Quick shortcuts">الاختصارات</span><span class="mini" data-ar="داخل ع التابلوه" data-en="Within 3al Tabloh">داخل ع التابلوه</span></div>
+    <nav id="shortcuts" class="shortcuts" aria-label="اختصارات داخل التطبيق"></nav>
+  </article>
+</section>
+<details class="config" id="config">
+<summary><span data-ar="تخصيص لوحة القيادة" data-en="Customize dashboard">تخصيص لوحة القيادة</span><span aria-hidden="true">⚙</span></summary>
+<div class="config-inside">
+  <fieldset><legend data-ar="تصميم الواجهة" data-en="Dashboard layout">تصميم الواجهة</legend>
+    <div class="layout-choices" id="layouts" role="group" aria-label="اختيار شكل لوحة القيادة"></div>
+  </fieldset>
+  <fieldset><legend data-ar="ألوان الواجهة" data-en="Color theme">ألوان الواجهة</legend>
+    <div class="palette-choices" id="palettes" role="group" aria-label="اختيار اللون"></div>
+  </fieldset>
+  <fieldset><legend data-ar="تعديل الاختصارات" data-en="Edit shortcuts">تعديل الاختصارات</legend>
+    <div id="shortcutEditors" class="shortcut-editors"></div>
+  </fieldset>
+  <div class="settings-actions">
+    <label class="check"><input id="clock24" type="checkbox" checked><span data-ar="عرض الساعة بنظام 24 ساعة" data-en="Use 24-hour time">عرض الساعة بنظام 24 ساعة</span></label>
+    <button type="button" id="reset" class="reset" data-ar="استعادة إعدادات اللوحة" data-en="Reset cockpit preferences">استعادة إعدادات اللوحة</button>
+  </div>
+</div>
+</details>
+<footer class="disclaimer" data-ar="أداة عرض وتخصيص داخل التطبيق، وليست Launcher للنظام أو Android Auto. تجنب ضبط الواجهة أثناء القيادة." data-en="In-app dashboard preview, not an Android system launcher or Android Auto. Do not adjust settings while driving.">أداة عرض وتخصيص داخل التطبيق، وليست Launcher للنظام أو Android Auto. تجنب ضبط الواجهة أثناء القيادة.</footer>
+<p id="message" role="status" aria-live="polite" class="message"></p>
+</main>
+</body>
+</html>
