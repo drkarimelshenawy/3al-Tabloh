@@ -160,3 +160,38 @@
 - أضيف `scripts/catalog-source-trust.cjs` و`tests/catalog-source-trust.test.cjs`: فحص مستقل للحقول الأساسية والسنة وروابط المصدر وأدلة المطابقة والحقوق، مع رفض استخدام رابط PDF نفسه كدليل مستقل. الاختبارات اصطناعية ولا تثبت المصدر أو الترخيص.
 - جميع السجلات تظل `BLOCKED_BY_EVIDENCE` حتى لو اكتملت الحقول؛ لا اعتماد تلقائي أو تذكيرات. U04/U05/U06 = `IN_PROGRESS`؛ U00/U01/U09/U12/U13/U14 = `IN_PROGRESS`؛ U02/U03/U08/U11 = `CODE_COMPLETE_NEEDS_DEVICE_QA`؛ U07 = `BLOCKED_BY_EVIDENCE`؛ U10/U15 = `NOT_STARTED`.
 - U03 لا يزال يتطلب اختبار هاتفين واستعادة حقيقية؛ 9 مصادر صيانة مرشحة و0 معتمدة، و5 كتالوجات مرشحة و0 معتمدة. لا دمج لفرع البيانات ولا تغيير `main`/الإنتاج/IndexedDB v6، ولا عودة للوحدة الملغاة. قبول هذه الحزمة مشروط بنتيجة CI على HEAD واختبار الجهاز مستقل.
+
+## U04 — تدقيق استقلال روابط الأدلة (2026-11-21)
+
+- إصلاح بوابة `scripts/catalog-source-trust.cjs` بحيث لا يكفي اختلاف النص بين روابط المصدر والمطابقة والحقوق: تُقارن روابط HTTPS بعد التطبيع، وتُرفض روابط الأدلة المستقلة غير الآمنة (HTTP، بيانات الدخول، معاملات الاستعلام، fragment أو رابط غير صالح).
+- أُضيف اختباران انحداريان في `tests/catalog-source-trust.test.cjs`. **الحالة U04: IN_PROGRESS**، وليست اعتمادًا لأي سيارة؛ تظل الأدلة والمراجعة البشرية وحقوق الاستخدام شرطًا قبل أي نشر أو تذكير.
+- حالات U00/U01/U04/U05/U06: IN_PROGRESS؛ U02/U03/U08/U11: CODE_COMPLETE_NEEDS_DEVICE_QA؛ U07: BLOCKED_BY_EVIDENCE؛ U09: IN_PROGRESS ويحتاج أجهزة؛ U10/U15: NOT_STARTED؛ U12/U13/U14: IN_PROGRESS. CI على SHA النهائي مطلوب؛ لا تعديل لـ IndexedDB v6 أو الإنتاج ولا إعادة وحدة الحفر الملغاة.
+
+## U04 — منع روابط الأدلة الداخلية والمحجوزة (2026-11-21)
+
+- بوابة `catalog-source-trust.cjs` ترفض الآن عناوين IP الرقمية ونطاقات `.local` و`.localhost` و`.internal` و`.test` و`.invalid` و`.example` في روابط المصدر وأدلة المطابقة والحقوق. اختبارات انحدار اصطناعية؛ لا يُعد فحص العنوان إثباتًا لصحة مصدر خارجي أو ترخيصه.
+- U00/U01/U04/U05/U06/U09/U12/U13/U14 = `IN_PROGRESS`؛ U02/U03/U08/U11 = `CODE_COMPLETE_NEEDS_DEVICE_QA`؛ U07 = `BLOCKED_BY_EVIDENCE`؛ U10/U15 = `NOT_STARTED`. U03 يحتاج هاتفين؛ U05 وU06 لا اعتماد لمصادرهما البحثية. لا تعديل لـ IndexedDB v6 أو `main` أو الإنتاج ولا إعادة للوظيفة الملغاة.
+
+## U04 — ضبط تطبيع روابط الأدلة (22 نوفمبر 2026)
+
+- رفض مسافات وأحرف التحكم في عناوين المصدر ودليل المطابقة والحقوق **قبل** تحليل URL؛ لأن محلل URL قد يزيل TAB أو CR/LF ويحوّل الإدخال غير الموثوق إلى رابط يبدو صالحًا.
+- اختبار انحداري يغطي الحقول الثلاثة، مع إبقاء جميع سجلات المطابقة محجوبة حتى مراجعة بشرية مستقلة للمصدر والترخيص.
+- U00/U01/U04/U05/U06 لا تزال IN_PROGRESS، U03 CODE_COMPLETE_NEEDS_DEVICE_QA، U07 BLOCKED_BY_EVIDENCE؛ لا تغيير لـ IndexedDB v6 أو الإنتاج أو سجل الحفر الملغى. نجاح CI لا يثبت مراجعة كتالوج حقيقي أو اختبار هاتف.
+
+## U04 — URL evidence hardening (2026-11-22)
+
+- Reject bidi formatting controls, URL backslashes and non-default HTTPS ports in catalog source, independent fitment and rights evidence. Regression tests cover all three fields. The gate remains research-only and never approves fitment or schedules reminders.
+- Exact-head GitHub Actions and device QA must be checked separately. U03 remains `CODE_COMPLETE_NEEDS_DEVICE_QA`; U04/U05/U06 remain `IN_PROGRESS`; no change to U00–U15 acceptance statuses, IndexedDB v6, production or retired road-notes functionality.
+
+## U04 — Unicode URL hardening (2026-11-22)
+
+- Evidence URL validation now rejects invisible Unicode whitespace/formatting characters (including NBSP, zero-width space, directional marks, narrow NBSP, BOM) in source, fitment and rights URLs. Regression coverage added for all three fields. This is input validation only, **not** manufacturer verification or rights clearance.
+- U00/U01/U04/U05/U06 remain IN_PROGRESS; U03 remains CODE_COMPLETE_NEEDS_DEVICE_QA pending two real devices and verified restore. No manufacturer-approved model-specific maintenance intervals have been established by this change; do not enable reminders.
+- No IndexedDB v6 migration, production/main changes, or restoration of the cancelled manual pothole/road journal. CI on the exact latest commit and real device QA must be verified separately.
+
+## U04 — CI regression repair (22 November 2026)
+
+- GitHub Actions run `44966825198` on `e1f55338` failed 1/131 Node tests: a nonbreaking space (`U+00A0`) in a catalog evidence URL was not rejected. The old negated-character-class regex accidentally allowed Unicode whitespace.
+- `scripts/catalog-source-trust.cjs` now rejects Unicode `White_Space` and `Default_Ignorable_Code_Point` in all three evidence URLs, before URL normalization. Existing `tests/catalog-source-trust.test.cjs` covers U+00A0/U+200B/U+200E/U+202F/U+FEFF. No source or fitment is approved by this structural check.
+- Status checkpoint: U00/U01 IN_PROGRESS; U02/U03 CODE_COMPLETE_NEEDS_DEVICE_QA; U04/U05/U06 IN_PROGRESS; U07 BLOCKED_BY_EVIDENCE; U08 CODE_COMPLETE_NEEDS_DEVICE_QA; U09 IN_PROGRESS; U10 NOT_STARTED; U11 CODE_COMPLETE_NEEDS_DEVICE_QA; U12/U13/U14 IN_PROGRESS; U15 NOT_STARTED (Android packaging PRs are proposals, not device acceptance). U03 still requires two-device restore and rollback QA. All model-specific maintenance reminders remain blocked without year/generation/engine/transmission/market and primary-source evidence.
+- CI for the repair commit must be checked separately; Node success does not establish Chrome/Android, real-car, backup/restore, or production acceptance. No IndexedDB v6, main, production, OBD ECU commands, or cancelled manual pothole/road-log functionality changed.
