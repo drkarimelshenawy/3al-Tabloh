@@ -62,6 +62,12 @@
       void bridge?.minimizeApp?.();
       return 'minimize';
     }
+    // The research directory is a bundled app-owned subpage, not a hash route.
+    // Keep Android hardware Back within the main app on this page.
+    if (/\/egypt-market\/(?:index\.html)?$/.test(w.location?.pathname || '')) {
+      w.location.replace('../index.html#/home');
+      return 'subpage';
+    }
     const route = w.location?.hash || '#/home';
     if (route !== homeRoute) {
       navigateBack(route);

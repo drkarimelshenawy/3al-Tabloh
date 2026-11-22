@@ -153,3 +153,23 @@ nativeTest('Android backup is never marked saved merely because the chooser open
  assert.match(html,/\.\.\/assets\/native-platform\.js/);
  assert.doesNotMatch(read(web,'transfer/index.html'),/native-platform\.js/);
 });
+
+nativeTest('Egypt research directory is bundled and Android Back returns to the main app',()=>{
+ const hosted=read(web,'egypt-market/index.html');
+ const installed=read(native,'egypt-market/index.html');
+ assert.match(installed,/\.\.\/assets\/native-platform\.js/);
+ assert.doesNotMatch(hosted,/native-platform\.js/);
+ assert.ok(fs.statSync(path.join(native,'assets/egypt-market-research-v1.json')).size>1000);
+ let backHandler=null,destination='';
+ const win={location:{pathname:'/egypt-market/',hash:'',replace:v=>{destination=v}},
+  addEventListener:()=>{},Capacitor:{Plugins:{App:{
+   addListener:(name,callback)=>{assert.equal(name,'backButton');backHandler=callback;return Promise.resolve()},
+   minimizeApp:()=>{throw Error('Back should not minimize app')}
+  }}}};
+ vm.runInNewContext(read(native,'assets/native-platform.js'),{
+   window:win,document:{querySelector:()=>null},console,setTimeout:()=>0
+ });
+ assert.equal(typeof backHandler,'function');
+ assert.equal(backHandler({canGoBack:true}),'subpage');
+ assert.equal(destination,'../index.html#/home');
+});
