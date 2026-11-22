@@ -3,7 +3,7 @@
 const fs=require('node:fs'),path=require('node:path');
 const root=path.resolve(__dirname,'..'),destination=path.join(root,'dist');
 const publishedFiles=['index.html','sw.js','manifest.webmanifest'];
-const publishedDirectories=['assets','diagnostics','roadside','trips','transfer','install','privacy','terms','egypt-market'];
+const publishedDirectories=['assets','diagnostics','roadside','trips','transfer','install','privacy','terms','egypt-market','cockpit'];
 fs.rmSync(destination,{recursive:true,force:true});fs.mkdirSync(destination,{recursive:true});
 function copyPublic(relativePath){
  const source=path.join(root,relativePath);

@@ -64,7 +64,7 @@
     }
     // The research directory is a bundled app-owned subpage, not a hash route.
     // Keep Android hardware Back within the main app on this page.
-    if (/\/egypt-market\/(?:index\.html)?$/.test(w.location?.pathname || '')) {
+    if (/\/(?:egypt-market|cockpit)\/(?:index\.html)?$/.test(w.location?.pathname || '')) {
       w.location.replace('../index.html#/home');
       return 'subpage';
     }

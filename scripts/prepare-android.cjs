@@ -79,6 +79,16 @@ egyptHtml=egyptHtml.replace(egyptScript,
   '<script src="../assets/native-platform.js"></script>'+egyptScript);
 fs.writeFileSync(egyptPage,egyptHtml,'utf8');
 
+// Native-only Back on cockpit; hosted web stays standalone and unchanged.
+const cockpitPage=path.join(target,'cockpit','index.html');
+if(!fs.existsSync(cockpitPage))throw Error('Missing cockpit page in Android bundle');
+let cockpitHtml=fs.readFileSync(cockpitPage,'utf8');
+const cockpitScript='<script src="cockpit.js?v=1" defer></script>';
+if(!cockpitHtml.includes(cockpitScript))throw Error('Missing cockpit script tag');
+cockpitHtml=cockpitHtml.replace(cockpitScript,
+  '<script src="../assets/native-platform.js"></script>'+cockpitScript);
+fs.writeFileSync(cockpitPage,cockpitHtml,'utf8');
+
 // Neither artifact is required in the APK; the PWA remains unchanged.
 fs.rmSync(path.join(target, 'sw.js'), { force: true });
 fs.rmSync(path.join(target, 'manifest.webmanifest'), { force: true });
