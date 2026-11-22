@@ -52,7 +52,7 @@
    copying=true;copy.disabled=true;
    try{await root.navigator.clipboard.writeText(current);if(buildDirectionsUrl(input.value,select.value)!==current){refresh();return;}message.textContent=en?'Directions link copied.':'تم نسخ رابط الاتجاهات.';}
    catch{if(buildDirectionsUrl(input.value,select.value)!==current){refresh();return;}message.textContent=en?'Could not copy directions link.':'تعذر نسخ رابط الاتجاهات.';}
-   finally{copying=false;refresh();}
+   finally{copying=false;copy.disabled=!buildDirectionsUrl(input.value,select.value);}
   });
   refresh();
  }
