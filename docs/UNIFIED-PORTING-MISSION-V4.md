@@ -115,3 +115,9 @@
 - فرع PR #33 ما زال diverged (11 ahead / 27 behind عند المقارنة). بقية تحسينات UI والنماذج وCSS لم تُنقل بعد؛ يلزم فحصها بندًا بندًا.
 - الاختبارات والبناء وAndroid CI للـHEAD الناتج **بانتظار التحقق**؛ لا تُعد هذه الدفعة ACCEPTED حتى نجاح `verify:bundle`, `check`, `test`, `build:pages`, `build:android:web` وAndroid build. تجربة 320/390px والجهاز الحقيقي غير منفذة.
 - M10 `PARTIAL`، M04/M05 `CODE_COMPLETE_NEEDS_DEVICE_QA`؛ IndexedDB v6 والإنتاج وECU والوحدات الملغاة لم تُمس.
+
+## دورة تكامل واجهة الصيانة والأدوات — 22 نوفمبر 2026
+- تأكد نجاح Web CI للـHEAD السابق `108e747c971fdc5863712340be8c3f3ec484fac5` في run `45007036800`؛ لا يُعد اختبار جهاز.
+- إضافة رابط ثنائي اللغة من شاشة الصيانة مباشرة إلى `#/tools` في `src/app/04-maintenance-ui.part` و`assets/app.js`، دون حذف روابط التشخيص والطوارئ والرحلات القائمة أو استبدال Egypt bridge أو OBD.
+- اختبار انحداري جديد في `tests/v4-unified-integration.test.cjs`. حالة الاعتماد: PARTIAL إلى حين تحقق CI على HEAD الحالي وبناء Android وقياسات 320/390px.
+- PR #33 ما زال منفصلًا، ولا تزال تحسينات النماذج وCSS بحاجة لمقارنة وانتقاء. لا تعديل IndexedDB v6 أو main أو الإنتاج أو وظائف ECU؛ لا استعادة للوحدات الملغاة.
