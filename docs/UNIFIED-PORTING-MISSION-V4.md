@@ -177,3 +177,10 @@
 - حد أقصى 100 MB وفحص نوع `audio/*` وحجم موجب، مع إلغاء `blob:` URL عند الاستبدال والإزالة ومغادرة الصفحة. سماح CSP محصور في `media-src 'self' blob:`، ولا وصول إلى ميكروفون أو مكالمات أو MediaSession. تشغيل الصيغ مرهون بدعم WebView/المتصفح.
 - `sw.js` cache r12 يتضمن `cockpit/local-media.js?v=1`، و`package.json` يفحص syntax، و`tests/cockpit-local-media.test.cjs` يغطي صلاحية الملفات وعقد واجهة/PWA. **M08 = PARTIAL**: لا تحكم في وسائط التطبيقات الأخرى أو MediaSession/الهاتف، ولا اختبار تشغيل فعلي على Android head unit بعد. لا ادعاء دعم Android Auto/CarPlay.
 - جرى تنفيذ التغيير في PR #35 فقط؛ لا تعديل `main` أو IndexedDB v6 أو البيانات أو أي أوامر ECU. نتائج CI للـHEAD الناتج يجب التحقق منها قبل رفع الحالة إلى ACCEPTED.
+
+
+## 2026-11-22 — M08 optional OS media controls (pending CI/device QA)
+- `cockpit/local-media.js`: integrate browser-supported `navigator.mediaSession` play/pause handlers, playback state and file-name metadata for user-selected local audio; degrade gracefully when unavailable. No file scanning, uploads, storage or new Android permission.
+- `cockpit/index.html` uses local-media.js?v=2; `sw.js` caches v2 under r13; `tests/cockpit-local-media.test.cjs` adds static regression guard.
+- Status **PARTIAL** pending same-HEAD Web/Android CI and real Android WebView/head-unit media notification and lifecycle QA. Does not implement other apps' playback, phone calls, Android Auto, or system launcher.
+- Preserve IndexedDB v6, Egyptian vehicle bridge, four read-only OBD transports; no main/production merge.
