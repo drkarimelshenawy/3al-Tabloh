@@ -13,5 +13,13 @@ test('local media has a visible cockpit entry and offline Android/PWA asset',()=
  assert.match(html,/local-media\.js\?v=1/);assert.match(sw,/cockpit\/local-media\.js\?v=1/);
  assert.match(html,/media-src 'self' blob:/);
  assert.match(code,/URL\.revokeObjectURL/);
- assert.doesNotMatch(code,/fetch\s*\(|XMLHttpRequest|localStorage|indexedDB|MediaSession|navigator\.mediaDevices/);
+ assert.doesNotMatch(code,/fetch\s*\(|XMLHttpRequest|localStorage|indexedDB|navigator\.mediaDevices/);
+});
+
+test('optional OS media controls stay local and never request audio-library permissions',()=>{
+ const code=read('cockpit/local-media.js');
+ assert.match(code,/navigator\?\.mediaSession/);
+ assert.match(code,/setActionHandler/);
+ assert.match(code,/resetSession\(\)/);
+ assert.doesNotMatch(code,/getUserMedia|MediaStore|READ_MEDIA_AUDIO|fetch\s*\(/);
 });
