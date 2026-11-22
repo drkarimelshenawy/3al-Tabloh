@@ -10,7 +10,7 @@ test('local media accepts bounded audio only',()=>{
 test('local media has a visible cockpit entry and offline Android/PWA asset',()=>{
  const html=read('cockpit/index.html'),sw=read('sw.js'),code=read('cockpit/local-media.js');
  for(const id of ['mediaLocalFile','mediaPlayer','mediaStatus','mediaClear'])assert.ok(html.includes('id="'+id+'"'));
- assert.match(html,/local-media\.js\?v=1/);assert.match(sw,/cockpit\/local-media\.js\?v=1/);
+ assert.match(html,/local-media\.js\?v=2/);assert.match(sw,/cockpit\/local-media\.js\?v=2/);
  assert.match(html,/media-src 'self' blob:/);
  assert.match(code,/URL\.revokeObjectURL/);
  assert.doesNotMatch(code,/fetch\s*\(|XMLHttpRequest|localStorage|indexedDB|navigator\.mediaDevices/);
