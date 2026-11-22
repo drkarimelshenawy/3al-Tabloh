@@ -61,3 +61,12 @@ test('clipboard feedback is not stale when destination changes during asynchrono
  assert.match(code,/await root\.navigator\.clipboard\.writeText\(current\);if\(buildDirectionsUrl\(input\.value,select\.value\)!==current\)\{refresh\(\);return;\}/);
  assert.match(code,/catch\{if\(buildDirectionsUrl\(input\.value,select\.value\)!==current\)\{refresh\(\);return;\}/);
 });
+
+
+test('copy requests are serialized and button state recovers without erasing feedback',()=>{
+ const code=read('cockpit/navigation.js');
+ assert.match(code,/let copying=false/);
+ assert.match(code,/if\(copying\)return/);
+ assert.match(code,/copying=true;copy.disabled=true/);
+ assert.match(code,/finally\{copying=false;copy.disabled=!buildDirectionsUrl\(input.value,select.value\);\}/);
+});
