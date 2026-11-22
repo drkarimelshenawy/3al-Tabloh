@@ -8,12 +8,17 @@
   const clean=value.trim().replace(/ +/g,' ');
   return clean.length>0&&clean.length<=160?clean:'';
  }
- function buildDirectionsUrl(destination,mode,avoidTolls=false){
+ function buildDirectionsUrl(destination,mode,avoidTolls=false,avoidHighways=false){
   const place=destinationText(destination);
   if(!place)return null;
   const selected=MODES.includes(mode)?mode:'driving';
   const params=new URLSearchParams({api:'1',destination:place,travelmode:selected,dir_action:'navigate'});
-  if(selected==='driving'&&avoidTolls===true)params.set('avoid','tolls');
+  if(selected==='driving'){
+   const avoided=[];
+   if(avoidTolls===true)avoided.push('tolls');
+   if(avoidHighways===true)avoided.push('highways');
+   if(avoided.length)params.set('avoid',avoided.join(','));
+  }
   return BASE+params.toString();
  }
  function init(){
@@ -25,11 +30,12 @@
   const message=doc.getElementById('navMessage');
   const copy=doc.getElementById('navCopy');
   const avoid=doc.getElementById('navAvoidTolls');
+  const highways=doc.getElementById('navAvoidHighways');
   if(!input||!select||!link||!message)return;
   const en=doc.documentElement.lang==='en';
   input.placeholder=en?'Enter a destination':'اكتب الوجهة';
   const refresh=()=>{
-   const url=buildDirectionsUrl(input.value,select.value,avoid?.checked===true);
+   const url=buildDirectionsUrl(input.value,select.value,avoid?.checked===true,highways?.checked===true);
    link.href=url||'#';
    link.setAttribute('aria-disabled',String(!url));
    link.tabIndex=url?0:-1;
@@ -41,21 +47,22 @@
   input.addEventListener('input',refresh);
   select.addEventListener('change',refresh);
   avoid?.addEventListener('change',refresh);
+  highways?.addEventListener('change',refresh);
   link.addEventListener('click',event=>{
-   const current=buildDirectionsUrl(input.value,select.value,avoid?.checked===true);
+   const current=buildDirectionsUrl(input.value,select.value,avoid?.checked===true,highways?.checked===true);
    if(!current){event.preventDefault();refresh();return;}
    link.href=current;
   });
   let copying=false;
   if(copy)copy.addEventListener('click',async()=>{
    if(copying)return;
-   const current=buildDirectionsUrl(input.value,select.value,avoid?.checked===true);
+   const current=buildDirectionsUrl(input.value,select.value,avoid?.checked===true,highways?.checked===true);
    if(!current){refresh();return;}
    if(!root.navigator?.clipboard?.writeText){message.textContent=en?'Copy is unavailable on this device.':'النسخ غير متاح على هذا الجهاز.';return;}
    copying=true;copy.disabled=true;
-   try{await root.navigator.clipboard.writeText(current);if(buildDirectionsUrl(input.value,select.value,avoid?.checked===true)!==current){refresh();return;}message.textContent=en?'Directions link copied.':'تم نسخ رابط الاتجاهات.';}
-   catch{if(buildDirectionsUrl(input.value,select.value,avoid?.checked===true)!==current){refresh();return;}message.textContent=en?'Could not copy directions link.':'تعذر نسخ رابط الاتجاهات.';}
-   finally{copying=false;copy.disabled=!buildDirectionsUrl(input.value,select.value,avoid?.checked===true);}
+   try{await root.navigator.clipboard.writeText(current);if(buildDirectionsUrl(input.value,select.value,avoid?.checked===true,highways?.checked===true)!==current){refresh();return;}message.textContent=en?'Directions link copied.':'تم نسخ رابط الاتجاهات.';}
+   catch{if(buildDirectionsUrl(input.value,select.value,avoid?.checked===true,highways?.checked===true)!==current){refresh();return;}message.textContent=en?'Could not copy directions link.':'تعذر نسخ رابط الاتجاهات.';}
+   finally{copying=false;copy.disabled=!buildDirectionsUrl(input.value,select.value,avoid?.checked===true,highways?.checked===true);}
   });
   refresh();
  }
