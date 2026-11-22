@@ -135,3 +135,10 @@
 - أضيف اختبار `tests/v4-pr33-compact-form-css.test.cjs` لضمان بقاء قواعد الاختصار، Commit `b790251785494037f30e996bedbb4518f5623043`.
 - الحالة PARTIAL: القواعد المنقولة لا تعني أن كل عناصر الحقول الاختيارية موجودة في HTML؛ يجب نقل البنية والربط من PR #33 بعد مراجعة source parts وتوليد bundle، ثم تشغيل `verify:bundle`, `check`, `test`, `build:pages`, `build:android:web` وAndroid assembleDebug/lint، مع فحص بصري 320/390px RTL/LTR.
 - لم تُغيَّر IndexedDB v6 أو main أو الإنتاج أو أوامر ECU؛ لا اعتماد ميداني لوسائط OBD أو ملاحة WebView.
+
+## دفعة استيعاب PR #33 — نموذج السيارة الاختياري (22 نوفمبر 2026)
+- تأكد نجاح Web CI على commit `f9d7fdc87a31351c40cf17ce65bf1f7af567974e`، تشغيل `45022464746`. لا يثبت ذلك التعديلات الأحدث.
+- نُقلت بنية `<details>` الفعلية إلى نموذج إضافة/تعديل السيارة في `src/app/04-maintenance-ui.part` مع ملخصين بالعربية والإنجليزية للبيانات الفنية والشراء/الملكية. تبقى الحقول داخل `FormData` عند الإغلاق، وتفتح الأقسام تلقائيًا عند التحرير (`edit`). قراءة العداد الإلزامية وزر الحفظ خارج الأقسام.
+- حُفظ `TablohEgyptBridge.bindForm` دون استبدال مصدر PR #33 القديم، وزامنت نفس التغيير في `assets/app.js`، وأضيف اختبار `tests/v4-pr33-optional-vehicle-form.test.cjs`. Commits: `0e573e3`، `535f7db`، `6e184e6`.
+- الحالة `PARTIAL` حتى نجاح `verify:bundle` و`check` و`test` و`build:pages` و`build:android:web` وAndroid CI للـHEAD الجديد، ثم فحص بصري RTL/LTR على 320/390px. لم تُختبر أجهزة OBD أو WebView ميدانيًا.
+- ما زال يلزم تدقيق بقية تغييرات PR #33 والتغطية المصدرية التفصيلية؛ لا تغيير في IndexedDB v6 أو `main` أو الإنتاج، ولا إعادة سجل الحفر الملغى.
