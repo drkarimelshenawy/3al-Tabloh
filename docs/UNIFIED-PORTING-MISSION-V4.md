@@ -142,3 +142,11 @@
 - حُفظ `TablohEgyptBridge.bindForm` دون استبدال مصدر PR #33 القديم، وزامنت نفس التغيير في `assets/app.js`، وأضيف اختبار `tests/v4-pr33-optional-vehicle-form.test.cjs`. Commits: `0e573e3`، `535f7db`، `6e184e6`.
 - الحالة `PARTIAL` حتى نجاح `verify:bundle` و`check` و`test` و`build:pages` و`build:android:web` وAndroid CI للـHEAD الجديد، ثم فحص بصري RTL/LTR على 320/390px. لم تُختبر أجهزة OBD أو WebView ميدانيًا.
 - ما زال يلزم تدقيق بقية تغييرات PR #33 والتغطية المصدرية التفصيلية؛ لا تغيير في IndexedDB v6 أو `main` أو الإنتاج، ولا إعادة سجل الحفر الملغى.
+
+## دورة 22 نوفمبر 2026 — ربط الصيانة بلوحة MoCar
+- فُحص فرع PR #35 مقارنة بـ PR #33: التفرع 45 commit متقدمًا و11 متأخرًا وقت الفحص. لا يُفترض أن جميع تحسينات PR #33 مستوعبة.
+- GitHub Actions Web CI للـHEAD السابق `0fd9100e6bb2602a8d474ed7afa02b4e8655b675` ناجح (run 45027427722). هذه النتيجة لا تثبت نجاح الـHEAD الجديد.
+- تنفيذ رابط حقيقي ثنائي اللغة من شاشة الصيانة إلى `cockpit/` (لوحة القيادة وقراءة OBD)، مع الحفاظ على رابط `#/tools` والدليل المرجعي والطوارئ والرحلات. المصدر `src/app/04-maintenance-ui.part` وحزمة `assets/app.js` متطابقان في النص المضاف.
+- اختبار جديد `tests/v4-maintenance-cockpit-entry.test.cjs` للتحقق من الرابط والترجمتين وتطابق المصدر والحزمة؛ نتائج CI الجديدة لم تُتحقق بعد.
+- الحالة `PARTIAL`: مطلوب `verify:bundle` و`check` و`test` و`build:pages` و`build:android:web` وAndroid assembleDebug/lint، وتجربة Android WebView و320/390px. لا دليل عتادي على عمل OBD.
+- لم يُمس IndexedDB v6 أو main أو الإنتاج، ولا إعادة لوظائف سجل الحفر/المطبات ودفتر الطريق الملغاة.
