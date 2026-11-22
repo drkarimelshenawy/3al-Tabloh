@@ -83,3 +83,9 @@
 - عُدّل `cockpit/navigation.js` ليعيد إنشاء الرابط من قيمة الإدخال الحالية عند كل نقرة، ويمنع النقر غير الصالح، ويضبط `href` للوجهة الجديدة. Commit الإصلاح `c9574cdea6d8db974a2228a763935762d050d405`؛ نتيجة CI على هذا الإصلاح غير مؤكدة وقت التوثيق.
 - PR #33 ما زال منفصلًا؛ مقارنة أحدث فرع M10 معه أظهرت تفرعًا (11 ahead/11 behind). لا دمج تلقائي قبل فحص التعارضات والحفاظ على Egypt bridge وOBD الأربعة.
 - M10 `PARTIAL` إلى حين CI جديد واختبار فتح التطبيق الخارجي على Android حقيقي؛ لا تغييرات في IndexedDB v6 أو الإنتاج.
+
+## مراجعة 22 نوفمبر 2026 — ملاحة M10 وتكامل PR #33
+- GitHub Web CI على `d696b43` ناجح: run `44985021496`، لكنه لا يثبت تشغيل Android أو فتح خرائط من WebView.
+- إصلاح إضافي في `cockpit/navigation.js` واختبار `tests/cockpit-navigation.test.cjs`: رفض Unicode U+2028/U+2029 داخل وجهة الاتجاهات الخارجية، بجانب علامات الاتجاه غير المرئية. آخر commit للاختبار `d58aacfa84862df71334924b23fa6df9ec5f85c7`، ويحتاج CI مستقلًا.
+- مقارنة `feat/v4-cockpit-navigation-20261122` مع `fix/v4-mocar-feature-discovery-mobile-ux-20261122`: diverged، فرع PR #33 متقدم 11 ومتأخر 13 commit قبل هذه الدفعة؛ لا تنسخ `assets/app.js` ولا `sw.js` ولا `package.json` بصورة عمياء. النقل التالي: ملفات `src/app/*.part` وCSS لإظهار `#/tools` ثم `npm run verify:bundle` و`npm run check` و`npm test` و`npm run build:pages` و`npm run build:android:web` وبناء Android.
+- M10 = PARTIAL، M04/M05 = CODE_COMPLETE_NEEDS_DEVICE_QA؛ لا اعتماد فعلي لمحولات OBD أو ملاحة WebView، ولا تغيير IndexedDB v6 أو main أو الإنتاج أو استعادة وحدة الحفر الملغاة.
