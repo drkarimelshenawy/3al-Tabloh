@@ -58,3 +58,14 @@ test('dashboard exposes bilingual in-app car tools route in source and synced bu
  }
  assert.equal(source.includes('href="#/tools"'), bundle.includes('href="#/tools"'));
 });
+
+
+test('maintenance offers bilingual in-app tools navigation in source and bundle', () => {
+ const source = read('src/app/04-maintenance-ui.part');
+ const bundle = read('assets/app.js');
+ for (const content of [source, bundle]) {
+  assert.match(content, /class="maintenance-tools-hub-link" href="#\/tools"/);
+  assert.match(content, /كل أدوات السيارة والتشخيص/);
+  assert.match(content, /All car tools & diagnostics/);
+ }
+});
