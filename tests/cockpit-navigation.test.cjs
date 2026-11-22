@@ -46,3 +46,12 @@ test('navigation link is revalidated on click to prevent stale autofilled destin
  assert.match(code,/if\(!current\)\{event\.preventDefault\(\);refresh\(\);return;\}/);
  assert.match(code,/link\.href=current/);
 });
+
+test('copy directions is explicit, validated, and does not silently share destinations',()=>{
+ const html=read('cockpit/index.html'),code=read('cockpit/navigation.js');
+ assert.match(html,/<button id="navCopy"[^>]*disabled/);
+ assert.match(code,/copy\.addEventListener\('click',async\(\)=>\{/);
+ assert.match(code,/const current=buildDirectionsUrl\(input\.value,select\.value\)/);
+ assert.match(code,/navigator\.clipboard\.writeText\(current\)/);
+ assert.doesNotMatch(code,/navigator\.share\(|fetch\s*\(/);
+});
