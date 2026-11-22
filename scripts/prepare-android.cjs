@@ -69,6 +69,16 @@ transferHtml=transferHtml.replace(transferScript,
   match=>'<script src="../assets/native-platform.js"></script>'+match);
 fs.writeFileSync(transferPage,transferHtml,'utf8');
 
+// Add native-only hardware Back support to the public research subpage.
+const egyptPage=path.join(target,'egypt-market','index.html');
+if(!fs.existsSync(egyptPage))throw Error('Missing Egypt market page in Android bundle');
+let egyptHtml=fs.readFileSync(egyptPage,'utf8');
+const egyptScript='<script src="catalog.js?v=1" defer></script>';
+if(!egyptHtml.includes(egyptScript))throw Error('Missing Egypt market script tag');
+egyptHtml=egyptHtml.replace(egyptScript,
+  '<script src="../assets/native-platform.js"></script>'+egyptScript);
+fs.writeFileSync(egyptPage,egyptHtml,'utf8');
+
 // Neither artifact is required in the APK; the PWA remains unchanged.
 fs.rmSync(path.join(target, 'sw.js'), { force: true });
 fs.rmSync(path.join(target, 'manifest.webmanifest'), { force: true });
