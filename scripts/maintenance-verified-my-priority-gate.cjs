@@ -95,7 +95,7 @@ function buildTriage(roster, eligibility, queue, hyundai, byd, aliases) {
     coolant_check_vs_replacement_conflict_pending:true,
     normal_vs_severe_vehicle_use_pending:true,
     no_automatic_customer_intervals:true,
-    next_manufacturer_decision:'Confirm which current Egypt AD FL MY2025 CKD 1.6 MPI/6AT owner manual and schedule revision governs the exact engine/transmission codes and clarify coolant and ATF operations.'
+    next_manufacturer_decision:'The two official dealer schedule URLs are byte-identical; confirm this 2024-created schedule is valid for Egypt AD FL CKD MY2025 1.6 MPI/6AT engine/transmission codes, then reconcile it with the 2019-origin owner guide and clarify coolant and ATF operations.'
    };
   } else if(r.id==='eg-new-survey-byd-f3'){
    if(r.model_year!==2025 || r.make!=='BYD' || r.model!=='F3' ||
