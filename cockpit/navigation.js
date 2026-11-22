@@ -4,7 +4,7 @@
  const MODES=Object.freeze(['driving','walking','transit']);
  const BASE='https://www.google.com/maps/dir/?';
  function destinationText(value){
-  if(typeof value!=='string'||/[\u0000-\u001f\u007f]/.test(value))return '';
+  if(typeof value!=='string'||/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060\u2066-\u2069\ufeff]/u.test(value))return '';
   const clean=value.trim().replace(/ +/g,' ');
   return clean.length>0&&clean.length<=160?clean:'';
  }
