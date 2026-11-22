@@ -39,16 +39,16 @@ transformFile(manifest,text=>{
  let updated=text.replace(/android:allowBackup="(?:true|false)"/,
   'android:allowBackup="false"');
  if(!/android:dataExtractionRules=/.test(updated))
-  updated=updated.replace(/<application\b/,'<application android:dataExtractionRules="@xml/3at_data_extraction_rules"');
+  updated=updated.replace(/<application\b/,'<application android:dataExtractionRules="@xml/tabloh_data_extraction_rules"');
  if(!/android:fullBackupContent=/.test(updated))
-  updated=updated.replace(/<application\b/,'<application android:fullBackupContent="@xml/3at_full_backup_rules"');
+  updated=updated.replace(/<application\b/,'<application android:fullBackupContent="@xml/tabloh_full_backup_rules"');
  return updated;
 });
 const xmlDir=path.join(android,'src','main','res','xml');
 const rules=[
- ['3at_data_extraction_rules.xml',
+ ['tabloh_data_extraction_rules.xml',
  '<?xml version="1.0" encoding="utf-8"?>\n<data-extraction-rules>\n    <cloud-backup><exclude domain="root" path="."/></cloud-backup>\n    <device-transfer><exclude domain="root" path="."/></device-transfer>\n</data-extraction-rules>\n'],
- ['3at_full_backup_rules.xml',
+ ['tabloh_full_backup_rules.xml',
  '<?xml version="1.0" encoding="utf-8"?>\n<full-backup-content>\n    <exclude domain="root" path="."/>\n</full-backup-content>\n']
 ];
 for(const [name,content] of rules){
