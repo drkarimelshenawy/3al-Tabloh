@@ -43,7 +43,8 @@ import java.util.concurrent.TimeUnit;
 /** Explicit short scan and one-shot Mode 01 reads: Nordic UART and HM-10 UART GATT only. */
 @CapacitorPlugin(name="TablohObdBle", permissions={
     @Permission(alias="connect",strings={Manifest.permission.BLUETOOTH_CONNECT}),
-    @Permission(alias="scan",strings={Manifest.permission.BLUETOOTH_SCAN})
+    @Permission(alias="scan",strings={Manifest.permission.BLUETOOTH_SCAN}),
+    @Permission(alias="location",strings={Manifest.permission.ACCESS_FINE_LOCATION})
 })
 public class TablohObdBlePlugin extends Plugin {
     private static final UUID NORDIC=UUID.fromString("6e400001-b5a3-f393-e0a9-e50e24dcca9e");
@@ -75,6 +76,12 @@ public class TablohObdBlePlugin extends Plugin {
             ContextCompat.checkSelfPermission(getContext(),permission)==PackageManager.PERMISSION_GRANTED;
     }
     private boolean permissions(){return allowed(Manifest.permission.BLUETOOTH_CONNECT)&&allowed(Manifest.permission.BLUETOOTH_SCAN);}
+    // Before Android 12, a Bluetooth LE scan requires runtime fine-location permission.
+    // We never obtain device location; the OS permission permits nearby BLE discovery.
+    private boolean legacyScanPermission(){
+        return Build.VERSION.SDK_INT>=31 ||
+            ContextCompat.checkSelfPermission(getContext(),Manifest.permission.ACCESS_FINE_LOCATION)==PackageManager.PERMISSION_GRANTED;
+    }
     private static boolean validPid(String pid){
         return pid!=null&&(pid.equals("05")||pid.equals("0C")||pid.equals("0D")||
             pid.equals("0F")||pid.equals("11")||pid.equals("2F")||pid.equals("42"));
@@ -97,6 +104,10 @@ public class TablohObdBlePlugin extends Plugin {
     }
     @PluginMethod
     public void scan(PluginCall call){
+        if(!legacyScanPermission()){
+            requestPermissionForAlias("location",call,"scanPermission");
+            return;
+        }
         if(!permissions()){requestPermissionForAliases(new String[]{"connect","scan"},call,"scanPermission");return;}
         BluetoothAdapter bt=adapter();
         if(bt==null||!bt.isEnabled()||bt.getBluetoothLeScanner()==null){
@@ -142,7 +153,7 @@ public class TablohObdBlePlugin extends Plugin {
         },7500);
     }
     @PermissionCallback private void scanPermission(PluginCall call){
-        if(permissions())scan(call);else call.reject("obd-ble-permission-denied");
+        if(permissions()&&legacyScanPermission())scan(call);else call.reject("obd-ble-permission-denied");
     }
     @PermissionCallback private void connectPermission(PluginCall call){
         if(permissions())connect(call);else call.reject("obd-ble-permission-denied");
