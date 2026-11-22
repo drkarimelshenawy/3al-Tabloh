@@ -70,3 +70,16 @@ test('copy requests are serialized and button state recovers without erasing fee
  assert.match(code,/copying=true;copy.disabled=true/);
  assert.match(code,/finally\{copying=false;copy.disabled=!buildDirectionsUrl\(input.value,select.value\);\}/);
 });
+
+
+test('toll avoidance is opt-in, only applies to driving, and is never stored',()=>{
+ const driving=new URL(nav.buildDirectionsUrl('Cairo','driving',true));
+ assert.equal(driving.searchParams.get('avoid'),'tolls');
+ for(const mode of ['walking','transit'])assert.equal(new URL(nav.buildDirectionsUrl('Cairo',mode,true)).searchParams.has('avoid'),false);
+ assert.equal(new URL(nav.buildDirectionsUrl('Cairo','driving',false)).searchParams.has('avoid'),false);
+ const html=read('cockpit/index.html'),code=read('cockpit/navigation.js');
+ assert.match(html,/id="navAvoidTolls" type="checkbox"/);
+ assert.match(html,/data-en="Avoid toll roads"/);
+ assert.match(code,/avoid\\?\\.addEventListener\\('change',refresh\\)/);
+ assert.doesNotMatch(code,/localStorage|indexedDB|navigator\\.geolocation/);
+});
