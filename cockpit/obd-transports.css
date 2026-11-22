@@ -1,0 +1,16 @@
+
+.obd-transport-box{display:grid;gap:5px;margin:10px 0 14px;max-width:500px}
+.obd-transport-box label,.obd-device-fields label{color:var(--muted);font-size:.8rem}
+.obd-transport-box select,.obd-device-fields select{background:var(--bg);color:var(--text);
+ border:1px solid var(--line);border-radius:9px;padding:9px;min-height:43px;max-width:100%;width:100%}
+.obd-device-fields{display:grid;grid-template-columns:minmax(125px,.6fr) minmax(0,2fr);
+ gap:9px;align-items:end;margin:9px 0}
+.obd-device-fields>label:not(#obdBaudLabel){grid-column:2;grid-row:1}
+.obd-device-fields #obdDevices{grid-column:2;grid-row:2}
+.obd-device-fields #obdDiscover{grid-column:1;grid-row:2;background:transparent;
+ border:1px solid var(--accent);color:var(--text);border-radius:9px;padding:9px;min-height:43px}
+.obd-device-fields #obdBaudLabel{grid-column:1/-1}
+.obd-device-fields[hidden],.obd-fields[hidden],#obdBaudLabel[hidden]{display:none!important}
+@media(max-width:530px){.obd-device-fields{grid-template-columns:1fr}
+.obd-device-fields #obdDiscover,.obd-device-fields #obdDevices,
+.obd-device-fields>label:not(#obdBaudLabel){grid-column:1;grid-row:auto}}
