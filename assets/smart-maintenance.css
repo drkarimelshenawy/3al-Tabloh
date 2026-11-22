@@ -86,3 +86,32 @@ html[dir="ltr"] .car-catalog-overlay{direction:ltr}
 @media(prefers-color-scheme:dark){.roadside-launch{background:#164237;color:#a6e9d5;border-color:#326d58}}
 
 .trips-launch{display:block;margin:7px 14px 10px;border:1px solid #c0d5e0;background:#f0f8ff;color:#12516d;border-radius:12px;text-decoration:none;font-size:13px;font-weight:700;padding:10px 13px;text-align:center}
+
+/* v4 integration: compact maintenance actions, reduce the stacked giant CTAs. */
+.maintenance-tool-shortcuts{margin:8px 16px 12px;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:8px}
+.maintenance-tool-shortcuts a{min-width:0;text-decoration:none;color:var(--ink,#12344e);border-radius:13px;border:1px solid #d5e4ec;background:var(--surface,#fff);display:flex;align-items:center;gap:9px;padding:11px 12px;min-height:58px;box-sizing:border-box}
+.maintenance-tool-shortcuts .maintenance-tool-main{border-color:#b8cfe6;background:#edf6fd}
+.maintenance-tool-main>span:first-child,.maintenance-tool-alt>span:first-child{font-size:23px;color:#17608d}
+.maintenance-tool-shortcuts strong{display:block;font-size:13px;line-height:1.4}
+.maintenance-tool-shortcuts small{display:block;font-size:10px;color:#537083;margin-top:3px;line-height:1.4}
+.maintenance-tool-alt{justify-content:center;text-align:center;font-size:12px;font-weight:700}
+.maintenance-tool-more{grid-column:1/-1;min-height:34px!important;padding:6px 11px!important;justify-content:center;font-weight:700;font-size:12px;background:transparent!important}
+.smart-maint-panel{margin:10px 16px 9px;padding:12px 13px;border-radius:16px}
+.smart-maint-panel>header{gap:8px}
+.smart-maint-panel h2{font-size:15px}
+.smart-maint-panel>header small{font-size:11px;line-height:1.4}
+.smart-profile-summary{margin-top:9px;font-size:11px;padding:7px 9px}
+.smart-compact-actions{margin-top:8px;display:flex;align-items:center;justify-content:space-between;gap:9px;flex-wrap:wrap}
+.smart-more{min-width:0;flex:1 1 170px;border:1px solid rgba(90,140,185,.38);border-radius:10px;background:rgba(255,255,255,.14)}
+.smart-more summary{list-style:none;cursor:pointer;padding:7px 10px;font-size:12px;font-weight:700;min-height:25px}
+.smart-more summary::-webkit-details-marker{display:none}
+.smart-more summary::after{content:'⌄';float:inline-end}
+.smart-more[open] summary::after{content:'⌃'}
+.smart-more-body{padding:1px 10px 9px;border-top:1px solid rgba(90,140,185,.25)}
+.smart-more-body .smart-conditions{margin:8px 0}
+.smart-more-body .smart-tools{margin-top:6px}
+.smart-more-body .smart-warning{margin:9px 0 0;font-size:11px}
+.smart-maint-panel .smart-summary{font-size:11px}
+@media(max-width:370px){.maintenance-tool-shortcuts{grid-template-columns:1fr;margin-inline:12px}.maintenance-tool-more{grid-column:1}.smart-maint-panel{margin-inline:12px}}
+html.dark .maintenance-tool-shortcuts a{color:#e9f3fc;background:#15334a;border-color:#355770}
+html.dark .maintenance-tool-shortcuts .maintenance-tool-main{background:#143a58}

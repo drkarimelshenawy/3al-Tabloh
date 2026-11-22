@@ -36,6 +36,7 @@ async function route(){
     if(root==='home'){const v=await activeVehicle();return await (v?dashboard(v):render())}
     if(root==='cars'){return await (parts[1]?vehicleProfile(parts[1]):showCars())}
     if(root==='attachments'){return await (attachmentsCenter())}
+    if(root==='tools')return await vehicleToolsHub();
     if(root==='maintenance'){const v=await activeVehicle();return await (v?maintenanceHub(v):render())}
     if(root==='refuel'){const v=await activeVehicle();return await (v?fuelForm(v):routePath('#/home',true))}
     if(root==='odometer'){const v=await activeVehicle();return await (v?odometerPage(v):render())}
