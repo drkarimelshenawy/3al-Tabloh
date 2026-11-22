@@ -1,0 +1,26 @@
+/* Local, opt-in audio playback for the cockpit; no uploads, library scan or persistence. */
+(function(root){
+ 'use strict';
+ const MAX_BYTES=100*1024*1024;
+ function eligible(file){return !!file&&typeof file.size==='number'&&file.size>0&&file.size<=MAX_BYTES&&typeof file.type==='string'&&file.type.startsWith('audio/');}
+ function init(){
+  const doc=root.document;if(!doc)return;
+  const picker=doc.getElementById('mediaLocalFile'),player=doc.getElementById('mediaPlayer'),status=doc.getElementById('mediaStatus'),clear=doc.getElementById('mediaClear');
+  if(!picker||!player||!status||!clear)return;
+  const en=doc.documentElement.lang==='en';let url=null;
+  const release=()=>{player.pause();player.removeAttribute('src');player.load();if(url){root.URL.revokeObjectURL(url);url=null;}};
+  picker.addEventListener('change',()=>{
+   release();const file=picker.files?.[0];
+   if(!file){status.textContent=en?'No audio selected.':'لم يتم اختيار ملف صوتي.';clear.disabled=true;return;}
+   if(!eligible(file)){status.textContent=en?'Choose an audio file up to 100 MB.':'اختر ملفًا صوتيًا حتى 100 ميجابايت.';picker.value='';clear.disabled=true;return;}
+   url=root.URL.createObjectURL(file);player.src=url;clear.disabled=false;
+   status.textContent=(en?'Ready: ':'جاهز: ')+file.name;
+  });
+  clear.addEventListener('click',()=>{release();picker.value='';clear.disabled=true;status.textContent=en?'Audio cleared.':'تم إيقاف الملف وإزالته.';});
+  player.addEventListener('error',()=>{status.textContent=en?'This audio format could not be played.':'تعذر تشغيل صيغة الملف الصوتي.';});
+  root.addEventListener('pagehide',release,{once:true});
+ }
+ const api={eligible,MAX_BYTES};root.TablohLocalMedia=api;
+ if(typeof module!=='undefined'&&module.exports)module.exports=api;
+ if(typeof document!=='undefined')document.addEventListener('DOMContentLoaded',init);
+})(typeof globalThis!=='undefined'?globalThis:this);
