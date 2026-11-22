@@ -51,3 +51,14 @@ test('catalog evidence rejects bidi controls, URL backslashes and alternate port
   assert.ok(assessCatalogEvidence({...base,rightsEvidenceUrl:url}).reasons.includes('missing-independent-rights-evidence'),JSON.stringify(url));
  }
 });
+
+
+test('invisible Unicode spacing cannot pass as a catalog evidence URL',()=>{
+ const base={sourceUrl:'https://example.org/manual.pdf',fitmentEvidenceUrl:'https://example.org/fit',rightsEvidenceUrl:'https://example.org/rights'};
+ for(const char of ['\u00a0','\u200b','\u200e','\u202f','\ufeff']){
+  const url='https://example.org/'+char+'manual.pdf';
+  assert.ok(assessCatalogEvidence({...base,sourceUrl:url}).reasons.includes('unsafe-source-url'),JSON.stringify(url));
+  assert.ok(assessCatalogEvidence({...base,fitmentEvidenceUrl:url}).reasons.includes('missing-independent-fitment-evidence'),JSON.stringify(url));
+  assert.ok(assessCatalogEvidence({...base,rightsEvidenceUrl:url}).reasons.includes('missing-independent-rights-evidence'),JSON.stringify(url));
+ }
+});
