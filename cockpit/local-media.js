@@ -11,7 +11,17 @@
   const session=root.navigator?.mediaSession;
   const resetSession=()=>{if(!session)return;session.playbackState='none';session.metadata=null;};
   const syncPlayback=()=>{if(session)session.playbackState=player.paused?'paused':'playing';};
-  if(session){for(const [action,handler] of [['play',()=>player.play().catch(()=>{})],['pause',()=>player.pause()]]){try{session.setActionHandler(action,handler);}catch{/* Action unsupported by this WebView. */}}}
+  if(session){
+   const seek=(offset)=>{if(Number.isFinite(player.duration)&&player.duration>0)player.currentTime=Math.max(0,Math.min(player.duration,(player.currentTime||0)+offset));};
+   const handlers=[
+    ['play',()=>player.play().catch(()=>{})],
+    ['pause',()=>player.pause()],
+    ['seekbackward',details=>seek(-Math.min(60,Math.max(1,Number(details?.seekOffset)||10)))],
+    ['seekforward',details=>seek(Math.min(60,Math.max(1,Number(details?.seekOffset)||10)))],
+    ['seekto',details=>{if(Number.isFinite(details?.seekTime)&&Number.isFinite(player.duration)&&player.duration>0)player.currentTime=Math.max(0,Math.min(player.duration,details.seekTime));}]
+   ];
+   for(const [action,handler] of handlers){try{session.setActionHandler(action,handler);}catch{/* Action unsupported by this WebView. */}}
+  }
   const release=()=>{player.pause();player.removeAttribute('src');player.load();if(url){root.URL.revokeObjectURL(url);url=null;}resetSession();};
   picker.addEventListener('change',()=>{
    release();const file=picker.files?.[0];
