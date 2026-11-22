@@ -37,10 +37,9 @@
   input.addEventListener('input',refresh);
   select.addEventListener('change',refresh);
   link.addEventListener('click',event=>{
-   if(!buildDirectionsUrl(input.value,select.value)){
-    event.preventDefault();
-    refresh();
-   }
+   const current=buildDirectionsUrl(input.value,select.value);
+   if(!current){event.preventDefault();refresh();return;}
+   link.href=current;
   });
   refresh();
  }
