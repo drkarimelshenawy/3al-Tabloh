@@ -40,11 +40,6 @@ jobs:
         run: |
           node scripts/maintenance-verified-my-priority-gate.cjs --json > maintenance-review-audit/egypt-verified-MY-priority-research-only.json
           node -e 'const q=require("./maintenance-review-audit/egypt-verified-MY-priority-research-only.json");if(q.release_status!=="RESEARCH_ONLY__ALL_REMINDERS_BLOCKED"||q.summary.approved_MY_2025_2026_schedules!==0||q.summary.automatic_reminders_enabled!==0||q.rows.some(r=>r.approved_for_reminders||r.production_import_allowed||r.confirmed_all_required_gates)||q.rows[0]?.make!=="Hyundai"||q.rows[1]?.make!=="BYD")process.exit(1)'
-      - name: Temporarily compare two Hyundai Egypt AD FL official schedule PDFs
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq --no-install-recommends poppler-utils
-          node scripts/maintenance-hyundai-ad-dual-pdf-probe.cjs
       - name: Attach source-only private research review artifact
         uses: actions/upload-artifact@v4
         with:
