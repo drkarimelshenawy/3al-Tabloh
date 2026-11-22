@@ -32,6 +32,8 @@
    link.tabIndex=url?0:-1;
    message.textContent=url?'':(en?'Enter a destination to enable directions.':'اكتب الوجهة أولًا لتفعيل الاتجاهات.');
   };
+  // A destination may be changed by autofill or script without firing input.
+  // Revalidate immediately before the user follows the external link.
   input.addEventListener('input',refresh);
   select.addEventListener('change',refresh);
   link.addEventListener('click',event=>{
