@@ -55,3 +55,9 @@ test('copy directions is explicit, validated, and does not silently share destin
  assert.match(code,/navigator\.clipboard\.writeText\(current\)/);
  assert.doesNotMatch(code,/navigator\.share\(|fetch\s*\(/);
 });
+
+test('clipboard feedback is not stale when destination changes during asynchronous copy',()=>{
+ const code=read('cockpit/navigation.js');
+ assert.match(code,/await root\.navigator\.clipboard\.writeText\(current\);if\(buildDirectionsUrl\(input\.value,select\.value\)!==current\)\{refresh\(\);return;\}/);
+ assert.match(code,/catch\{if\(buildDirectionsUrl\(input\.value,select\.value\)!==current\)\{refresh\(\);return;\}/);
+});
