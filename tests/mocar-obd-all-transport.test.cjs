@@ -17,7 +17,7 @@ test('Classic is bonded only; USB uses supported drivers and user-confirmed OS p
 });
 test('BLE discovery is explicit, bounded, Nordic UART and HM-10 notifications are supported',()=>{
  const java=read('src/native/android/TablohObdBlePlugin.java');
- for(const s of ['postDelayed','7500','startScan','stopScan','getService(NORDIC)','getService(HM_SERVICE)','setCharacteristicNotification','ENABLE_NOTIFICATION_VALUE','writeDescriptor','BluetoothGattCallback','ready.await(12','inbound.poll(400','closeAll()'])
+ for(const s of ['postDelayed','7500','startScan','stopScan','getService(NORDIC)','getService(HM_SERVICE)','setCharacteristicNotification','ENABLE_NOTIFICATION_VALUE','writeDescriptor','BluetoothGattCallback','latch.await(12','inbound.poll(400','closeAll()'])
   assert.ok(java.includes(s),s);
  assert.match(java,/validPid\(pid\)/);
  assert.doesNotMatch(java,/SharedPreferences|Firebase|WebSocket|HttpURLConnection|LocationManager|DtcClear/);
