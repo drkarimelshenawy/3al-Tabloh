@@ -80,5 +80,5 @@ test('PWA offline cache and Pages output include only published Egypt directory 
  assert.match(sw,/isEgyptMarket/);
  assert.match(build,/'egypt-market'/);
  assert.doesNotMatch(build,/'data\/maintenance-research'/);
- assert.match(sw,/const CACHE='3al-tabloh-v0\\.9\\.10\\.1-r([4-9]|[1-9][0-9]+)'/);
+ assert.match(sw,/const CACHE='3al-tabloh-v0\.9\.10\.1-r([4-9]|[1-9][0-9]+)'/);
 });
