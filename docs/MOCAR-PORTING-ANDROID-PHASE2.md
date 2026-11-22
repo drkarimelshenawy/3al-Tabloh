@@ -9,7 +9,7 @@ Explicitly inspected README_AR.md, 03_Port_to_3al_Tabloh/MIGRATION_GUIDE_AR.md,
 Each theme ID and color/car_width/background descriptor is taken from those
 user-provided theme files; the authored JS code is new. The preview image is an
 optimized *mosaic from the six source preview.png files* in order:
-main, drive, circle, garage, modes, tesla, with each tile 160×90 CSS pixels.
+main, drive, circle, garage, modes, tesla, with each tile 96×54 raster pixels (shown at responsive CSS size).
 This is a *reference gallery*, not six complete faithful launcher UIs.
 
 ### Actual behavior
