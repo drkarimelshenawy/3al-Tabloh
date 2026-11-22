@@ -191,3 +191,9 @@
 - Added optional OS media seek-backward, seek-forward and seek-to handlers for the **user-selected local file only**, clamped to known duration and bounded offset (1–60 seconds). Unsupported WebViews silently omit handlers. No background scan, external-player control, location, permissions, persistence or ECU writes.
 - Updated `tests/cockpit-local-media.test.cjs` with a source-level regression guard. **Not a runtime WebView/Android test**. Same-HEAD CI for this change must be checked before marking code verified; Android notification/head-unit controls still require device QA. M08 remains `PARTIAL`.
 - Existing `cockpit/local-media.js?v=2` and PWA cache `r13` remain valid because the asset path/version did not change; offline cache version should be incremented before deployment to guarantee update propagation. No main, production or IndexedDB v6 changes.
+
+## دفعة 23 نوفمبر 2026 — أدوات تشغيل الصوت المحلي
+- PR #35، الفرع feat/v4-cockpit-navigation-20261122؛ قبل التنفيذ HEAD `673ba64aa26daaa8af802578b265b0e001e4263a`، Web CI #45072318417 ناجح لهذا الـHEAD السابق فقط.
+- أضيف اختيار سرعة تشغيل فعلية (0.75×، 1×، 1.25×، 1.5×، 2×) وتكرار الملف عبر `HTMLMediaElement.playbackRate` و`loop` في `cockpit/local-media.js` مع حقول RTL/EN ظاهرة في `cockpit/index.html`، دون أي قراءة مكتبة أو صلاحيات جديدة.
+- اختبار انحداري في `tests/cockpit-local-media.test.cjs`؛ تحديث رابط الوسائط إلى v4 وكاش PWA إلى r15. الحالة M08 = PARTIAL، إذ لم تُثبت بعد CI للـHEAD الجديد ولا QA على Android WebView/شاشة سيارة.
+- لا تغيير IndexedDB v6 أو main أو الإنتاج أو أوامر ECU. تبقى مراجعة PR #33 والجرد التفصيلي للأرشيفات، Android build وQA الأجهزة من الأعمال المفتوحة.
