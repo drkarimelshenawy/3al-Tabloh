@@ -126,9 +126,9 @@ const server=http.createServer((req,res)=>{
   assert.match(await page.locator('.smart-profile-summary').innerText(),/تقديري عام|General estimated/);
   assert.match(await page.locator('.smart-egypt-source').innerText(),/غير معتمد|unapproved/i);
   await page.locator('#smartToggle').check();
-  await page.waitForFunction(()=>document.querySelector('#smartToggle')?.checked===true,null,{timeout:12000});
+  await page.waitForFunction(()=>document.querySelector('#smartToggle')?.checked===true&&!document.querySelector('#smartToggle')?.disabled,null,{timeout:12000});
   await page.locator('#smartToggle').uncheck();
-  await page.waitForFunction(()=>document.querySelector('#smartToggle')?.checked===false,null,{timeout:12000});
+  await page.waitForFunction(()=>document.querySelector('#smartToggle')?.checked===false&&!document.querySelector('#smartToggle')?.disabled,null,{timeout:12000});
   result.smartMaintenanceOnOffPerCar=true;
 
   // Regression: exporting from Android must invoke FileProvider/Share, never
