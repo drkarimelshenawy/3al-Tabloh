@@ -92,8 +92,8 @@
       if(calibrated&&nextKm===null&&!nextDay)return [];
       return [{id:'smart:'+rule.key,smartKey:rule.key,vehicleId:vehicle.id,type:rule.ar,maintenanceKind:'periodic',status:'smart',dueMode:'both',nextDueOdometer:nextKm,nextDueDate:nextDay,nextKm:intervalKm,nextMonths:intervalMonths,
         needsCalibration:!calibrated,serviceAction:rule.action||'replace',
-        notes:calibrated?'Reference only: verify against your booklet.':'Not calibrated: enter an actual last service or confirm an exact next due date/odometer.',
-        estimated:rule.sourceKind!=='manufacturer',sourceKind:rule.sourceKind,sourceUrl:rule.source,profileId:rule.profileId}];
+        notes:calibrated?'Estimated or partial reference only; not an officially approved schedule for this car.':'General estimate only, not manufacturer approved or calibrated; record your actual last service.',
+        estimated:true,officiallyApprovedForVehicle:false,scheduleClassification:rule.sourceKind==='manual'?'USER_CUSTOMIZED_UNAPPROVED':rule.sourceKind==='manufacturer'||rule.sourceKind==='reference'?'PARTIAL_REFERENCE_UNAPPROVED':'GENERAL_ESTIMATE_UNAPPROVED',sourceKind:rule.sourceKind,sourceUrl:rule.source,profileId:rule.profileId}];
     });
   }
   let catalogCache=null, catalogPromise=null;
