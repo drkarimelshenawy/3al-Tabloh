@@ -8,15 +8,23 @@
   const picker=doc.getElementById('mediaLocalFile'),player=doc.getElementById('mediaPlayer'),status=doc.getElementById('mediaStatus'),clear=doc.getElementById('mediaClear');
   if(!picker||!player||!status||!clear)return;
   const en=doc.documentElement.lang==='en';let url=null;
-  const release=()=>{player.pause();player.removeAttribute('src');player.load();if(url){root.URL.revokeObjectURL(url);url=null;}};
+  const session=root.navigator?.mediaSession;
+  const resetSession=()=>{if(!session)return;session.playbackState='none';session.metadata=null;};
+  const syncPlayback=()=>{if(session)session.playbackState=player.paused?'paused':'playing';};
+  if(session){for(const [action,handler] of [['play',()=>player.play().catch(()=>{})],['pause',()=>player.pause()]]){try{session.setActionHandler(action,handler);}catch{/* Action unsupported by this WebView. */}}}
+  const release=()=>{player.pause();player.removeAttribute('src');player.load();if(url){root.URL.revokeObjectURL(url);url=null;}resetSession();};
   picker.addEventListener('change',()=>{
    release();const file=picker.files?.[0];
    if(!file){status.textContent=en?'No audio selected.':'لم يتم اختيار ملف صوتي.';clear.disabled=true;return;}
    if(!eligible(file)){status.textContent=en?'Choose an audio file up to 100 MB.':'اختر ملفًا صوتيًا حتى 100 ميجابايت.';picker.value='';clear.disabled=true;return;}
    url=root.URL.createObjectURL(file);player.src=url;clear.disabled=false;
+   if(session&&typeof root.MediaMetadata==='function')session.metadata=new root.MediaMetadata({title:file.name,artist:en?'Local file':'ملف محلي'});
    status.textContent=(en?'Ready: ':'جاهز: ')+file.name;
   });
   clear.addEventListener('click',()=>{release();picker.value='';clear.disabled=true;status.textContent=en?'Audio cleared.':'تم إيقاف الملف وإزالته.';});
+  player.addEventListener('play',syncPlayback);
+  player.addEventListener('pause',syncPlayback);
+  player.addEventListener('ended',syncPlayback);
   player.addEventListener('error',()=>{status.textContent=en?'This audio format could not be played.':'تعذر تشغيل صيغة الملف الصوتي.';});
   root.addEventListener('pagehide',release,{once:true});
  }
