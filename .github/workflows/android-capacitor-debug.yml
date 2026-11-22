@@ -7,6 +7,7 @@ on:
       - feat/android-capacitor-bootstrap-20261122
       - feat/android-foundation-hardening-20261122
       - fix/v4-android-foundation-regressions-20261122
+      - feat/v4-egypt-market-android-first-20261122
     paths:
       - 'package.json'
       - 'capacitor.config.json'
@@ -17,6 +18,7 @@ on:
       - 'scripts/brand-android.py'
       - 'src/**'
       - 'assets/**'
+      - 'egypt-market/**'
       - 'diagnostics/**'
       - 'roadside/**'
       - 'trips/**'
