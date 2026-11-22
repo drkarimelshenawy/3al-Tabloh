@@ -89,3 +89,9 @@
 - إصلاح إضافي في `cockpit/navigation.js` واختبار `tests/cockpit-navigation.test.cjs`: رفض Unicode U+2028/U+2029 داخل وجهة الاتجاهات الخارجية، بجانب علامات الاتجاه غير المرئية. آخر commit للاختبار `d58aacfa84862df71334924b23fa6df9ec5f85c7`، ويحتاج CI مستقلًا.
 - مقارنة `feat/v4-cockpit-navigation-20261122` مع `fix/v4-mocar-feature-discovery-mobile-ux-20261122`: diverged، فرع PR #33 متقدم 11 ومتأخر 13 commit قبل هذه الدفعة؛ لا تنسخ `assets/app.js` ولا `sw.js` ولا `package.json` بصورة عمياء. النقل التالي: ملفات `src/app/*.part` وCSS لإظهار `#/tools` ثم `npm run verify:bundle` و`npm run check` و`npm test` و`npm run build:pages` و`npm run build:android:web` وبناء Android.
 - M10 = PARTIAL، M04/M05 = CODE_COMPLETE_NEEDS_DEVICE_QA؛ لا اعتماد فعلي لمحولات OBD أو ملاحة WebView، ولا تغيير IndexedDB v6 أو main أو الإنتاج أو استعادة وحدة الحفر الملغاة.
+
+## دفعة M10 — نسخ رابط الاتجاهات عند الطلب (22 نوفمبر 2026)
+- تأكد نجاح Web CI على SHA `7f6d3bef94cd5160002725508f2b096119ad732b` في run `44989329652`؛ لا يعني ذلك اختبار Android حقيقي.
+- أضيف زر نسخ اتجاهات داخل `cockpit/index.html` وربط فعلي في `cockpit/navigation.js`: لا يتاح إلا بعد وجهة صالحة، ويعيد التحقق وقت النقر، ويستخدم Clipboard API بفعل المستخدم فقط مع رسائل نجاح/تعذر بالعربية والإنجليزية؛ لا نقل شبكي تلقائي ولا حفظ للوجهة.
+- اختبار انحداري في `tests/cockpit-navigation.test.cjs`. يلزم تأكيد CI على HEAD الناتج وتجربة Clipboard/فتح الخرائط داخل Android WebView، وتبقى M10 `PARTIAL`.
+- PR #33 ما زال منفصلًا عند المقارنة (11 ahead / 16 behind من فرع الملاحة قبل هذه الدفعة)؛ لا دمج أعمى أو استبدال ملفات Egypt bridge/OBD. لم تتغير IndexedDB v6 أو `main`.
