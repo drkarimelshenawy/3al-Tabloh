@@ -86,3 +86,20 @@ html[dir="ltr"] .car-catalog-overlay{direction:ltr}
 @media(prefers-color-scheme:dark){.roadside-launch{background:#164237;color:#a6e9d5;border-color:#326d58}}
 
 .trips-launch{display:block;margin:7px 14px 10px;border:1px solid #c0d5e0;background:#f0f8ff;color:#12516d;border-radius:12px;text-decoration:none;font-size:13px;font-weight:700;padding:10px 13px;text-align:center}
+
+/* Egypt research model picker — safe secondary lookup in actual vehicle create/edit screens. */
+.egypt-bridge-open{display:flex;flex-direction:column;gap:3px;width:100%;margin:7px 0 8px;padding:12px 14px;border:1px solid rgba(58,170,178,.48);border-radius:13px;background:rgba(33,136,135,.10);color:inherit;font:inherit;cursor:pointer;text-align:start}
+.egypt-bridge-open strong{font-size:.91rem}.egypt-bridge-open small{font-size:.75rem;line-height:1.45;opacity:.85}
+.egypt-bridge-open:disabled{opacity:.55;cursor:default}
+.egypt-bridge-open:focus-visible,.egypt-bridge-overlay button:focus-visible{outline:3px solid #5ccaca;outline-offset:2px}
+.egypt-bridge-status{font-size:.77rem;line-height:1.7;margin:3px 0 12px;padding:8px 10px;border-radius:10px;background:rgba(43,139,166,.10);border-inline-start:3px solid rgba(50,161,161,.75)}
+.egypt-bridge-overlay .egypt-bridge-year{display:block;margin:10px 16px;font-size:.84rem}
+.egypt-bridge-overlay .egypt-bridge-year select{display:block;width:100%;margin-top:5px;min-height:39px;padding:7px;border-radius:8px;background:var(--card,#172b41);color:inherit;border:1px solid rgba(140,160,190,.5)}
+.egypt-bridge-overlay [data-count]{padding:3px 16px;font-size:.75rem;opacity:.8}
+.egypt-car-evidence{display:block;font-size:.74rem;line-height:1.55;margin-top:7px;opacity:.85;max-width:400px}
+.smart-maint-panel .smart-profile-summary{margin-top:10px}
+.smart-maint-panel .smart-profile-summary strong{font-size:.84rem;line-height:1.6}
+
+
+.smart-maint-panel .smart-egypt-source{margin:7px 0 0;padding:7px 10px;border-radius:9px;background:rgba(30,137,142,.12);font-size:.76rem;line-height:1.65}
+.smart-maint-panel .smart-egypt-source a{color:#53bde2;text-decoration:underline}
