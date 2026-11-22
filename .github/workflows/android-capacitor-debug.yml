@@ -11,6 +11,7 @@ on:
       - feat/v4-mocar-cockpit-phase1-20261122
       - feat/v4-mocar-source-themes-obd-core-20261122
       - feat/v4-mocar-obd-wifi-native-20261122
+      - feat/v4-mocar-obd-all-transport-20261122
     paths:
       - 'package.json'
       - 'capacitor.config.json'
