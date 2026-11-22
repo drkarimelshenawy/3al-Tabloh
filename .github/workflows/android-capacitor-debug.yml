@@ -13,6 +13,7 @@ on:
       - 'scripts/build-app.cjs'
       - 'scripts/build-pages.cjs'
       - 'scripts/prepare-android.cjs'
+      - 'scripts/configure-android.cjs'
       - 'scripts/brand-android.py'
       - 'src/**'
       - 'assets/**'
@@ -100,6 +101,11 @@ jobs:
           python scripts/brand-android.py --check
           test -s android/app/src/main/res/drawable-nodpi/brand_launcher_foreground.png
           test -s android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+
+      - name: Fix and verify Android version and backup privacy settings
+        run: |
+          node scripts/configure-android.cjs
+          node scripts/configure-android.cjs --check
 
       - name: Compile debug APK
         working-directory: android
