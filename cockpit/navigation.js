@@ -1,0 +1,49 @@
+/* User-initiated directions handoff; no tracking, map SDK, location read or storage. */
+(function(root){
+ 'use strict';
+ const MODES=Object.freeze(['driving','walking','transit']);
+ const BASE='https://www.google.com/maps/dir/?';
+ function destinationText(value){
+  if(typeof value!=='string'||/[\u0000-\u001f\u007f]/.test(value))return '';
+  const clean=value.trim().replace(/ +/g,' ');
+  return clean.length>0&&clean.length<=160?clean:'';
+ }
+ function buildDirectionsUrl(destination,mode){
+  const place=destinationText(destination);
+  if(!place)return null;
+  const selected=MODES.includes(mode)?mode:'driving';
+  const params=new URLSearchParams({api:'1',destination:place,travelmode:selected,dir_action:'navigate'});
+  return BASE+params.toString();
+ }
+ function init(){
+  const doc=root.document;
+  if(!doc)return;
+  const input=doc.getElementById('navDestination');
+  const select=doc.getElementById('navMode');
+  const link=doc.getElementById('navOpen');
+  const message=doc.getElementById('navMessage');
+  if(!input||!select||!link||!message)return;
+  const en=doc.documentElement.lang==='en';
+  input.placeholder=en?'Enter a destination':'اكتب الوجهة';
+  const refresh=()=>{
+   const url=buildDirectionsUrl(input.value,select.value);
+   link.href=url||'#';
+   link.setAttribute('aria-disabled',String(!url));
+   link.tabIndex=url?0:-1;
+   message.textContent=url?'':(en?'Enter a destination to enable directions.':'اكتب الوجهة أولًا لتفعيل الاتجاهات.');
+  };
+  input.addEventListener('input',refresh);
+  select.addEventListener('change',refresh);
+  link.addEventListener('click',event=>{
+   if(!buildDirectionsUrl(input.value,select.value)){
+    event.preventDefault();
+    refresh();
+   }
+  });
+  refresh();
+ }
+ const api={MODES,destinationText,buildDirectionsUrl};
+ root.TablohNavigation=api;
+ if(typeof module!=='undefined'&&module.exports)module.exports=api;
+ if(typeof document!=='undefined')document.addEventListener('DOMContentLoaded',init);
+})(typeof globalThis!=='undefined'?globalThis:this);

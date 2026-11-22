@@ -1,0 +1,34 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs');
+const nav=require('../cockpit/navigation.js');
+const read=p=>fs.readFileSync(p,'utf8');
+test('directions are generated only for explicit safe destination input',()=>{
+ assert.equal(nav.buildDirectionsUrl('', 'driving'),null);
+ assert.equal(nav.buildDirectionsUrl('  ', 'walking'),null);
+ assert.equal(nav.buildDirectionsUrl('\nCairo','driving'),null);
+ assert.equal(nav.buildDirectionsUrl('X'.repeat(161),'driving'),null);
+ assert.equal(nav.buildDirectionsUrl(null,'driving'),null);
+ const url=new URL(nav.buildDirectionsUrl('  سيدي بشر الإسكندرية  ','driving'));
+ assert.equal(url.origin,'https://www.google.com');
+ assert.equal(url.pathname,'/maps/dir/');
+ assert.equal(url.searchParams.get('api'),'1');
+ assert.equal(url.searchParams.get('destination'),'سيدي بشر الإسكندرية');
+ assert.equal(url.searchParams.get('travelmode'),'driving');
+ assert.equal(url.searchParams.get('dir_action'),'navigate');
+ assert.equal(url.searchParams.has('origin'),false);
+});
+test('allowed travel modes are bounded and untrusted modes are rejected',()=>{
+ assert.deepEqual([...nav.MODES],['driving','walking','transit']);
+ for(const mode of nav.MODES)assert.equal(new URL(nav.buildDirectionsUrl('Cairo',mode)).searchParams.get('travelmode'),mode);
+ assert.equal(new URL(nav.buildDirectionsUrl('Cairo','javascript:alert(1)')).searchParams.get('travelmode'),'driving');
+});
+test('cockpit exposes a usable safe directions link, built into Web/PWA and Android assets',()=>{
+ const html=read('cockpit/index.html'),sw=read('sw.js'),pkg=read('package.json'),pages=read('scripts/build-pages.cjs');
+ for(const needle of ['navigation.js?v=1','navigation.css?v=1','id="navigationPanel"','id="navDestination"','id="navMode"','id="navOpen"','rel="noopener noreferrer"','referrerpolicy="no-referrer"'])assert.ok(html.includes(needle),needle);
+ for(const needle of ['cockpit/navigation.js?v=1','cockpit/navigation.css?v=1','assets/egypt-vehicle-bridge.js','cockpit/obd-transports.js'])assert.ok(sw.includes(needle),needle);
+ assert.match(pkg,/node --check cockpit\/navigation.js/);
+ assert.match(pages,/'cockpit'/);
+ const code=read('cockpit/navigation.js');
+ assert.doesNotMatch(code,/navigator\.geolocation|localStorage|indexedDB|XMLHttpRequest|fetch\s*\(/);
+ assert.doesNotMatch(html,/<script[^>]+src=["']https?:/);
+});
