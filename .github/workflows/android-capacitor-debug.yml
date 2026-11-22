@@ -29,7 +29,7 @@ on:
       - 'install/**'
       - 'privacy/**'
       - 'terms/**'
-      - 'tests/android-*'
+      - 'tests/**'
       - 'index.html'
       - 'sw.js'
       - '.github/workflows/android-capacitor-debug.yml'
