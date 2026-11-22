@@ -235,7 +235,7 @@ public class TablohObdBlePlugin extends Plugin {
                 tx=write;
                 byte[] value=BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE;
                 if(Build.VERSION.SDK_INT>=33){
-                    if(g.writeDescriptor(descriptor,value)!=BluetoothGatt.GATT_SUCCESS)failReady();
+                    if(g.writeDescriptor(descriptor,value)!=android.bluetooth.BluetoothStatusCodes.SUCCESS)failReady();
                 }else{
                     descriptor.setValue(value);
                     if(!g.writeDescriptor(descriptor))failReady();
@@ -269,7 +269,7 @@ public class TablohObdBlePlugin extends Plugin {
             BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT:BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE;
         try{
             if(Build.VERSION.SDK_INT>=33){
-                if(link.writeCharacteristic(write,commandBytes,mode)!=BluetoothGatt.GATT_SUCCESS)
+                if(link.writeCharacteristic(write,commandBytes,mode)!=android.bluetooth.BluetoothStatusCodes.SUCCESS)
                     throw new IOException("ble-write-failed");
             }else{
                 write.setWriteType(mode);write.setValue(commandBytes);

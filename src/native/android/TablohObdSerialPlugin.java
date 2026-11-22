@@ -247,8 +247,9 @@ public class TablohObdSerialPlugin extends Plugin {
         };
         receiver=callback;
         IntentFilter filter=new IntentFilter(USB_PERMISSION);
-        if(Build.VERSION.SDK_INT>=33)getContext().registerReceiver(callback,filter,Context.RECEIVER_NOT_EXPORTED);
-        else getContext().registerReceiver(callback,filter);
+        // AndroidX provides RECEIVER_NOT_EXPORTED consistently on API 24+.
+        // This callback accepts only this app's explicitly requested USB grant.
+        ContextCompat.registerReceiver(getContext(),callback,filter,ContextCompat.RECEIVER_NOT_EXPORTED);
         Intent request=new Intent(USB_PERMISSION).setPackage(getContext().getPackageName());
         PendingIntent pi=PendingIntent.getBroadcast(getContext(),0,request,
             PendingIntent.FLAG_UPDATE_CURRENT|(Build.VERSION.SDK_INT>=31?PendingIntent.FLAG_MUTABLE:0));
