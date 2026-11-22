@@ -39,3 +39,10 @@ test('navigation rejects invisible Unicode direction and control injection',()=>
  }
  assert.ok(nav.buildDirectionsUrl('الإسكندرية، مصر','driving'));
 });
+
+test('navigation link is revalidated on click to prevent stale autofilled destination',()=>{
+ const code=read('cockpit/navigation.js');
+ assert.match(code,/link\.addEventListener\('click',event=>\{[\s\S]*?const current=buildDirectionsUrl\(input\.value,select\.value\)/);
+ assert.match(code,/if\(!current\)\{event\.preventDefault\(\);refresh\(\);return;\}/);
+ assert.match(code,/link\.href=current/);
+});
