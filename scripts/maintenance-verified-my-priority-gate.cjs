@@ -19,10 +19,11 @@ function httpsEvidence(url, id, type) {
  return url;
 }
 
-function buildTriage(roster, eligibility, queue, hyundai, byd) {
+function buildTriage(roster, eligibility, queue, hyundai, byd, aliases) {
  if(!Array.isArray(roster?.records)||!Array.isArray(eligibility?.rows)||
     !Array.isArray(queue?.rows)||!Array.isArray(byd?.trim_candidates)||
-    !Array.isArray(hyundai?.source_level_observations))
+    !Array.isArray(hyundai?.source_level_observations)||
+    aliases?.schema!=='egypt-hyundai-adfl-official-pdf-alias-identity/1')
   throw Error('invalid-input-dataset');
  const seen=new Set(), gated=new Map(), queued=new Map();
  for(const g of eligibility.rows){
@@ -73,6 +74,14 @@ function buildTriage(roster, eligibility, queue, hyundai, byd) {
       !hyundai?.regional_market_proof?.middle_east_footnote_includes?.includes('Egypt') ||
       hyundai?.blocking_gates?.manual_MYEgypt_2025_CKD_trim_declared!==false)
     throw Error('Hyundai-MY2025-revision-gate-not-satisfied');
+   if(aliases.file_identity?.raw_PDF_bytes_identical!==true ||
+      aliases.file_identity?.normalized_text_identical!==true ||
+      aliases.file_identity?.sha256_pdf_bytes_both!=='70679791c0a053171a857f739af05dba8f7dbadebbdfcb03657ef09789500d2c' ||
+      aliases.file_identity?.pdf_pages_each!==3 ||
+      aliases.interpretation?.official_Egypt_MY2025_CKD_vehicle_schedule_edition_fitment_verified!==false ||
+      aliases.interpretation?.customer_reminders_permitted!==false ||
+      !aliases.official_source_aliases?.includes(schedule) ||
+      aliases.official_source_aliases.length!==2)throw Error('Hyundai-official-PDF-alias-proof-invalid');
    rank=1;
    reviewClass='INSPECTED_REGIONAL_OWNER_GUIDE_PLUS_EGYPT_SCHEDULE__OEM_EDITION_DECISION_REQUIRED';
    special={
@@ -81,11 +90,12 @@ function buildTriage(roster, eligibility, queue, hyundai, byd) {
     document_pages_inspected:555,
     local_MY2025_assembly_and_manual_CBU_CKD_proof_pending:true,
     owner_manual_edition_created_in_2019:true,
-    service_schedule_edition_selection_pending:true,
+    official_schedule_two_URL_aliases_same_pdf_verified:true,
+    official_schedule_MY2025_CKD_applicability_pending:true,
     coolant_check_vs_replacement_conflict_pending:true,
     normal_vs_severe_vehicle_use_pending:true,
     no_automatic_customer_intervals:true,
-    next_manufacturer_decision:'Confirm which current Egypt AD FL MY2025 CKD 1.6 MPI/6AT owner manual and schedule revision governs the exact engine/transmission codes and clarify coolant and ATF operations.'
+    next_manufacturer_decision:'The two official dealer schedule URLs are byte-identical; confirm this 2024-created schedule is valid for Egypt AD FL CKD MY2025 1.6 MPI/6AT engine/transmission codes, then reconcile it with the 2019-origin owner guide and clarify coolant and ATF operations.'
    };
   } else if(r.id==='eg-new-survey-byd-f3'){
    if(r.model_year!==2025 || r.make!=='BYD' || r.model!=='F3' ||
@@ -169,6 +179,7 @@ function buildTriage(roster, eligibility, queue, hyundai, byd) {
    with_eligible_manual_or_portal_reference:verified.filter(v=>v.owner_manual_or_portal_link).length,
    with_an_inspected_regional_manual_in_separate_research:1,
    manufacturer_edition_decisions_required:2,
+   Hyundai_identical_official_schedule_URL_alias_pairs_verified:1,
    approved_MY_2025_2026_schedules:0,
    automatic_reminders_enabled:0,
    by_review_class:counts
@@ -184,7 +195,8 @@ function readCurrent(base=ROOT) {
   read('egypt-eligible-approval-gates-v1.json'),
   read('egypt-maintenance-work-queue-v1.json'),
   read('egypt-hyundai-elantra-ad-actual-owner-manual-batch32.json'),
-  read('egypt-byd-f3-transmission-fitment-batch28.json')
+  read('egypt-byd-f3-transmission-fitment-batch28.json'),
+  read('egypt-hyundai-adfl-pdf-alias-identity-batch35.json')
  );
 }
 if(require.main===module){

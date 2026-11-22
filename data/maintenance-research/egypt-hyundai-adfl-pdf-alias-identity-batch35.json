@@ -1,0 +1,47 @@
+{
+  "schema": "egypt-hyundai-adfl-official-pdf-alias-identity/1",
+  "project": "3al-Tabloh Web/PWA",
+  "researched_on": "2026-11-22",
+  "research_only": true,
+  "source_probe_workflow": "https://github.com/drkarimelshenawy/3al-Tabloh/actions/runs/44964613533",
+  "scope_market": "EG",
+  "make": "Hyundai",
+  "model": "Elantra AD FL",
+  "official_source_aliases": [
+    "https://hyundai-egypt.net/wp-content/uploads/2021/09/Elantra-AD-FL.pdf",
+    "https://hyundai-egypt.net/wp-content/uploads/2021/09/Elantra-AD-FL___.pdf"
+  ],
+  "file_identity": {
+    "file_size_bytes_each": 817063,
+    "sha256_pdf_bytes_both": "70679791c0a053171a857f739af05dba8f7dbadebbdfcb03657ef09789500d2c",
+    "sha256_normalized_pdf_text_both": "b6ec5989af3419a2be998b30ae0c27aa61070ee247e02f5561eadc0198836642",
+    "pdf_pages_each": 3,
+    "pdf_metadata_creator": "Adobe Illustrator 29.0 (Windows)",
+    "pdf_metadata_producer": "Adobe PDF library 17.00",
+    "pdf_metadata_created_utc": "2024-10-30",
+    "pdf_metadata_modified_utc": "2024-10-30",
+    "all_three_page_text_hashes_equal": true,
+    "raw_PDF_bytes_identical": true,
+    "normalized_text_identical": true,
+    "different_pdf_versions_found": false
+  },
+  "interpretation": {
+    "url_suffix_difference_only_not_an_edition_difference": true,
+    "alias_links_share_one_single_official_document": true,
+    "the_file_creation_date_is_not_2025_vehicle_MY_proof": true,
+    "official_Egypt_MY2025_CKD_vehicle_schedule_edition_fitment_verified": false,
+    "owner_manual_created_in_2019_different_document_authority_unresolved": true,
+    "exact_engine_and_gearbox_technical_code_match_not_verified": true,
+    "normal_severe_maintenance_reconciliation_pending": true,
+    "coolant_inspection_versus_replacement_ambiguity_pending": true,
+    "customer_reminders_permitted": false,
+    "approved_schedule_variants": 0
+  },
+  "records_not_mutated": [
+    "egypt-official-showroom-master-v2.json",
+    "egypt-maintenance-rule-index-v1.json"
+  ],
+  "source_pdf_content_or_bytes_embedded": false,
+  "no_main_or_production_or_IndexedDB_change": true,
+  "no_road_reports_revival": true
+}
