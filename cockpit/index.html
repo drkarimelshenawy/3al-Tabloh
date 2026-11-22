@@ -16,7 +16,7 @@
 <script src="obd-wifi.js?v=1" defer></script>
 <script src="obd-transports.js?v=1" defer></script>
 <script src="navigation.js?v=3" defer></script>
-<script src="local-media.js?v=3" defer></script>
+<script src="local-media.js?v=4" defer></script>
 </head>
 <body data-layout="panorama" data-palette="ocean">
 <main class="dashboard" id="cockpit">
@@ -64,6 +64,11 @@
 <label for="mediaLocalFile"><span data-ar="اختيار ملف صوتي (حتى 100 ميجابايت)" data-en="Choose audio (up to 100 MB)">اختيار ملف صوتي (حتى 100 ميجابايت)</span></label>
 <input id="mediaLocalFile" type="file" accept="audio/*">
 <audio id="mediaPlayer" controls preload="none" style="display:block;width:100%;max-width:100%;margin-block:12px"></audio>
+<div class="media-options" style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-block:12px">
+<label for="mediaSpeed"><span data-ar="سرعة التشغيل" data-en="Playback speed">سرعة التشغيل</span>
+<select id="mediaSpeed"><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label>
+<label for="mediaRepeat"><input id="mediaRepeat" type="checkbox"><span data-ar="تكرار الملف" data-en="Repeat track">تكرار الملف</span></label>
+</div>
 <button id="mediaClear" type="button" disabled data-ar="إيقاف وإزالة الملف" data-en="Stop and clear audio">إيقاف وإزالة الملف</button>
 <p id="mediaStatus" role="status" aria-live="polite"></p>
 </div></details>
