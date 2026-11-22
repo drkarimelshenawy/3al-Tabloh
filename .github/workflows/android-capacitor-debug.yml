@@ -10,6 +10,7 @@ on:
       - feat/v4-egypt-market-android-first-20261122
       - feat/v4-mocar-cockpit-phase1-20261122
       - feat/v4-mocar-source-themes-obd-core-20261122
+      - feat/v4-mocar-obd-wifi-native-20261122
     paths:
       - 'package.json'
       - 'capacitor.config.json'
@@ -17,6 +18,7 @@ on:
       - 'scripts/build-pages.cjs'
       - 'scripts/prepare-android.cjs'
       - 'scripts/configure-android.cjs'
+      - 'scripts/inject-obd-wifi-native.cjs'
       - 'scripts/brand-android.py'
       - 'src/**'
       - 'assets/**'
@@ -93,6 +95,8 @@ jobs:
         run: |
           npx cap add android
           npx cap sync android
+          node scripts/inject-obd-wifi-native.cjs
+          node scripts/inject-obd-wifi-native.cjs --check
 
       - name: Set up Python for image assets
         uses: actions/setup-python@v5
