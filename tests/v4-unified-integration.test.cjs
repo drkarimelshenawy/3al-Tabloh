@@ -47,3 +47,14 @@ test('unified vehicle tools are visible in the home page and side drawer', () =>
   assert.ok(bundle.includes('./' + item + '/'), 'bundle missing: ' + item);
  }
 });
+
+test('dashboard exposes bilingual in-app car tools route in source and synced bundle', () => {
+ const source = read('src/app/03-access-and-vehicles.part');
+ const bundle = read('assets/app.js');
+ for (const content of [source, bundle]) {
+  assert.match(content, /href="#\/tools" class="unified-feature-link"/);
+  assert.match(content, /أدوات السيارة والتشخيص/);
+  assert.match(content, /Car tools & diagnostics/);
+ }
+ assert.equal(source.includes('href="#/tools"'), bundle.includes('href="#/tools"'));
+});
