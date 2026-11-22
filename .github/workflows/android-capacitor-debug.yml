@@ -9,6 +9,7 @@ on:
       - fix/v4-android-foundation-regressions-20261122
       - feat/v4-egypt-market-android-first-20261122
       - feat/v4-mocar-cockpit-phase1-20261122
+      - feat/v4-mocar-source-themes-obd-core-20261122
     paths:
       - 'package.json'
       - 'capacitor.config.json'
@@ -28,7 +29,7 @@ on:
       - 'install/**'
       - 'privacy/**'
       - 'terms/**'
-      - 'tests/android-*'
+      - 'tests/**'
       - 'index.html'
       - 'sw.js'
       - '.github/workflows/android-capacitor-debug.yml'

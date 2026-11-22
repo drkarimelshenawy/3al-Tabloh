@@ -1,6 +1,7 @@
 /* Original, isolated cockpit preview. Does not import MoCar code or access garage IndexedDB. */
 (function(root){'use strict';
 const KEY='3al-tabloh:cockpit:preferences:v1';
+const SOURCE_THEMES=root.TablohMoCarThemes?.THEMES || (typeof module!=='undefined'?require('./mocar-themes.js').THEMES:[]);
 const LAYOUTS=['panorama','focus','split','compact','retro','zen'];
 const PALETTES=['midnight','ocean','emerald','amber','graphite','rose'];
 const LINKS=[
@@ -11,7 +12,7 @@ const LINKS=[
  {id:'roadside',icon:'✚',ar:'الطوارئ',en:'Roadside',href:'../roadside/index.html'},
  {id:'market',icon:'▦',ar:'دليل السيارات',en:'Car guide',href:'../egypt-market/index.html'}
 ];
-const DEFAULT=Object.freeze({layout:'panorama',palette:'ocean',clock24:true,shortcuts:['home','garage','trips','diagnostics']});
+const DEFAULT=Object.freeze({layout:'panorama',palette:'ocean',clock24:true,sourceTheme:'none',shortcuts:['home','garage','trips','diagnostics']});
 const LABELS={
  panorama:['واسع','Wide'],focus:['العداد','Focus'],split:['مقسم','Split'],
  compact:['مدمج','Compact'],retro:['كلاسيكي','Classic'],zen:['هادئ','Zen'],
@@ -28,7 +29,8 @@ function normalize(value){
  }
  return {layout:LAYOUTS.includes(v.layout)?v.layout:DEFAULT.layout,
   palette:PALETTES.includes(v.palette)?v.palette:DEFAULT.palette,
-  clock24:typeof v.clock24==='boolean'?v.clock24:DEFAULT.clock24,shortcuts};
+  clock24:typeof v.clock24==='boolean'?v.clock24:DEFAULT.clock24,
+  sourceTheme:v.sourceTheme==='none'||SOURCE_THEMES.some(t=>t.id===v.sourceTheme)?v.sourceTheme:'none',shortcuts};
 }
 function read(storage){try{return normalize(JSON.parse(storage.getItem(KEY)||'null'))}catch{return normalize(null)}}
 function save(storage,config){try{storage.setItem(KEY,JSON.stringify(normalize(config)));return true}catch{return false}}
@@ -43,6 +45,7 @@ function init(){
  const status=txt=>{el('message').textContent=txt};
  const render=()=>{
   doc.body.dataset.layout=config.layout;doc.body.dataset.palette=config.palette;
+  doc.body.dataset.sourceTheme=config.sourceTheme;
   el('clock24').checked=config.clock24;
   for(const [kind,choices] of [['layouts',LAYOUTS],['palettes',PALETTES]]){
    const where=el(kind);where.replaceChildren();
@@ -57,6 +60,18 @@ function init(){
     button.addEventListener('click',()=>{config[kind==='layouts'?'layout':'palette']=key;changed()});
     where.append(button);
    }
+  }
+  const themeChoices=el('sourceThemes');themeChoices.replaceChildren();
+  for(const theme of [{id:'none',ar:'بدون ثيم MoCar',en:'Original cockpit',index:-1},...SOURCE_THEMES]){
+    const button=doc.createElement('button');button.type='button';button.className='source-theme-card';
+    button.setAttribute('aria-pressed',String(config.sourceTheme===theme.id));
+    const image=doc.createElement('span');image.className='source-theme-picture';
+    if(theme.index>=0)image.style.setProperty('--preview-position',
+      (theme.index%2===0?'0%':'100%')+' '+(Math.floor(theme.index/2)*50)+'%');
+    const label=doc.createElement('span');label.textContent=theme[lang];
+    button.append(image,label);
+    button.addEventListener('click',()=>{config.sourceTheme=theme.id;changed()});
+    themeChoices.append(button);
   }
   el('shortcuts').replaceChildren();el('shortcutEditors').replaceChildren();
   for(const [i,id] of config.shortcuts.entries()){
@@ -94,7 +109,7 @@ function init(){
  el('reset').addEventListener('click',()=>{config=normalize(null);changed();showTime()});
  render();showTime();root.setInterval(showTime,30*1000);
 }
-const api={KEY,LAYOUTS,PALETTES,LINKS,normalize,read,save};
+const api={KEY,LAYOUTS,PALETTES,LINKS,SOURCE_THEMES,normalize,read,save};
 root.TablohCockpit=api;
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 if(typeof document!=='undefined')document.addEventListener('DOMContentLoaded',init);
