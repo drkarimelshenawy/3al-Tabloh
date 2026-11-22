@@ -1,0 +1,134 @@
+/* Unified read-only OBD transport controller; never connects automatically. */
+(function(root){'use strict';
+ const TRANSPORTS=Object.freeze({wifi:'TablohObdWifi',classic:'TablohObdSerial',ble:'TablohObdBle',usb:'TablohObdSerial'});
+ const PIDS=Object.freeze(['05','0C','0D','0F','11','2F','42']);
+ const LABELS=Object.freeze({'05':['حرارة التبريد','Coolant'],'0C':['دورات المحرك','RPM'],
+  '0D':['السرعة','Speed'],'0F':['حرارة السحب','Intake temperature'],'11':['دواسة البنزين','Throttle'],
+  '2F':['مستوى الوقود','Fuel level'],'42':['جهد النظام','Voltage']});
+ function available(w,kind){return !!(Object.hasOwn(TRANSPORTS,kind)&&w?.TablohNativeApp&&
+   typeof w.Capacitor?.registerPlugin==='function'&&w.Capacitor?.isPluginAvailable?.(TRANSPORTS[kind])===true)}
+ function options(kind,params){
+  if(!Object.hasOwn(TRANSPORTS,kind))throw Error('invalid-transport');
+  if(kind==='wifi'){
+   const helpers=root.TablohObdWifiPreview||(typeof require==='function'?require('./obd-wifi.js'):null);
+   if(!helpers?.validHost(params.host)||!helpers?.validPort(params.port))throw Error('invalid-endpoint');
+   return {host:params.host,port:params.port};
+  }
+  if(typeof params.id!=='string'||!params.id)throw Error('select-device');
+  if(kind==='usb'){
+   if(!/^\d{1,10}$/.test(params.id)||![9600,38400,115200].includes(params.baud))throw Error('invalid-usb');
+   return {transport:'usb',id:params.id,baud:params.baud};
+  }
+  if(!/^(?:[a-fA-F0-9]{2}:){5}[a-fA-F0-9]{2}$/.test(params.id))throw Error('invalid-bt-id');
+  return kind==='classic'?{transport:'classic',id:params.id}:{id:params.id};
+ }
+ async function snapshot(plugin,decoder){
+  if(!plugin?.readPid||typeof decoder?.decode!=='function')throw Error('missing-decoder');
+  const rows=[];
+  for(const pid of PIDS){
+   const raw=await plugin.readPid({pid});
+   if(raw?.pid!==pid||typeof raw.raw!=='string')throw Error('invalid-pid-response');
+   rows.push({pid,reading:decoder.decode(pid,raw.raw)});
+  }
+  return rows;
+ }
+ function init(){
+  const doc=root.document;if(!doc?.getElementById('obdTransport'))return;
+  const el=id=>doc.getElementById(id),mode=el('obdTransport'),devices=el('obdDevices');
+  const scan=el('obdDiscover'),connect=el('obdConnect'),read=el('obdRead'),disconnect=el('obdDisconnect');
+  const results=el('obdResults'),status=el('obdStatus'),wifi=el('obdWifiFields'),other=el('obdDeviceFields'),baud=el('obdBaud');
+  const language=doc.documentElement.lang==='en'?'en':'ar';
+  const t=(a,e)=>language==='ar'?a:e;
+  let plugin=null,connected=false,busy=false,token=0;
+  const announce=s=>{status.textContent=s;el('deviceStatus').textContent=s};
+  const render=rows=>{
+   results.replaceChildren();
+   for(const pid of PIDS){
+    const reading=rows?.find(x=>x.pid===pid)?.reading;
+    const card=doc.createElement('article'),heading=doc.createElement('span'),value=doc.createElement('strong');
+    card.className='obd-reading';heading.textContent=LABELS[pid][language==='ar'?0:1];
+    value.textContent=reading&&Number.isFinite(reading.value)?reading.value+' '+reading.unit:t('— غير متاح','— Unavailable');
+    card.append(heading,value);results.append(card);
+   }
+  };
+  const clearDevices=()=>{
+   devices.replaceChildren();const empty=doc.createElement('option');empty.value='';
+   empty.textContent=t('ابحث أولًا واختر جهازًا','Discover and select an adapter');devices.append(empty);
+  };
+  const controls=()=>{
+   const kind=mode.value,enabled=available(root,kind),onWifi=kind==='wifi';
+   wifi.hidden=!onWifi;other.hidden=onWifi;el('obdBaudLabel').hidden=kind!=='usb';
+   mode.disabled=busy||connected;
+   scan.disabled=busy||connected||!enabled;connect.disabled=busy||connected||!enabled;
+   read.disabled=!connected||busy;disconnect.disabled=!connected&&!busy;
+   devices.disabled=busy||connected;baud.disabled=busy||connected;
+  };
+  const use=kind=>available(root,kind)?root.Capacitor.registerPlugin(TRANSPORTS[kind]):null;
+  async function close(message){
+   token++;const old=plugin;plugin=null;connected=false;busy=false;
+   render(null);controls();
+   try{await old?.disconnect?.()}catch{}
+   if(message)announce(message);
+  }
+  const idle=()=>announce(available(root,mode.value)?
+    t('الوحدة جاهزة للاتصال اليدوي. لا توجد قياسات حية.','Ready for manual connection. No live data.') :
+    t('الوسيلة غير مدعومة في هذه النسخة.','Transport unavailable in this build.'));
+  mode.addEventListener('change',()=>{if(busy||connected){void close();return}clearDevices();controls();idle()});
+  scan.addEventListener('click',async()=>{
+   const kind=mode.value;if(kind==='wifi'||busy||connected)return;
+   const adapter=use(kind);if(!adapter)return idle();
+   const mark=++token;busy=true;clearDevices();controls();
+   announce(t('البحث عن أجهزة OBD…','Discovering OBD devices…'));
+   try {
+    const result=kind==='ble'?await adapter.scan():await adapter.listDevices({transport:kind});
+    if(mark!==token)return;
+    const ids=new Set();
+    for(const item of Array.isArray(result?.devices)?result.devices:[]){
+     if(typeof item?.id!=='string'||!item.id||ids.has(item.id))continue;
+     ids.add(item.id);const option=doc.createElement('option');option.value=item.id;
+     option.textContent=String(item.name||'OBD adapter').slice(0,70)+' · '+item.id;devices.append(option);
+    }
+    if(ids.size===1)devices.selectedIndex=1;
+    announce(ids.size?t('اختر الجهاز واضغط اتصال.','Select adapter and connect.'):
+     t('لم يُعثر على أجهزة؛ راجع الصلاحيات والاقتران وOTG.','No adapters found; check permission, pairing and OTG.'));
+   }catch{if(mark===token)announce(t('تعذر البحث أو رُفضت الصلاحية.','Discovery failed or permission denied.'))}
+   finally{if(mark===token){busy=false;controls()}}
+  });
+  connect.addEventListener('click',async()=>{
+   if(busy||connected)return;
+   const kind=mode.value,adapter=use(kind);if(!adapter)return idle();
+   let opts;
+   try{opts=options(kind,{
+    host:el('obdHost').value.trim(),port:Number(el('obdPort').value),id:devices.value,baud:Number(baud.value)
+   })}catch{announce(t('اختر محولًا أو عنوانًا صحيحًا.','Select a valid adapter or address.'));return}
+   plugin=adapter;busy=true;const mark=++token;controls();
+   announce(t('جارٍ الاتصال… احتفظ بالسيارة متوقفة.','Connecting… Keep vehicle parked.'));
+   try{
+    const r=await adapter.connect(opts);
+    if(mark!==token){await adapter.disconnect();return}
+    if(r?.connected!==true)throw Error('failed');
+    connected=true;busy=false;render(null);controls();
+    announce(t('متصل بالمحول. اضغط قراءة مرة واحدة.','Connected. Press Read once.'));
+   }catch{if(mark===token)void close(t('فشل الاتصال؛ راجع الجهاز والصلاحيات.','Connection failed; check adapter and permissions.'))}
+  });
+  read.addEventListener('click',async()=>{
+   if(!plugin||!connected||busy)return;
+   const adapter=plugin,mark=++token;busy=true;controls();
+   announce(t('قراءة القياسات للعرض فقط…','Requesting read-only measurements…'));
+   try{
+    const rows=await snapshot(adapter,root.TablohObdReadOnly);
+    if(mark!==token)return;
+    render(rows);announce(t('قراءة واحدة؛ — تعني غير متاح.','Single snapshot; — means unavailable.'));
+   }catch{if(mark===token)void close(t('تعذرت القراءة؛ تم الفصل.','Read failed; disconnected.'))}
+   finally{if(mark===token){busy=false;controls()}}
+  });
+  disconnect.addEventListener('click',()=>void close(t('تم فصل الاتصال.','Disconnected.')));
+  doc.addEventListener('visibilitychange',()=>{if(doc.hidden&&(busy||plugin))void close(t('فصل تلقائي عند إخفاء التطبيق.','Disconnected when hidden.'))});
+  root.addEventListener?.('pagehide',()=>{if(busy||plugin)void close()});
+  render(null);clearDevices();controls();idle();
+ }
+ const api=Object.freeze({TRANSPORTS,PIDS,available,options,snapshot});
+ root.TablohObdTransports=api;
+ if(typeof module!=='undefined'&&module.exports)module.exports=api;
+ if(typeof document!=='undefined')document.addEventListener('DOMContentLoaded',init);
+})(typeof globalThis!=='undefined'?globalThis:this);

@@ -11,6 +11,8 @@ on:
       - feat/v4-mocar-cockpit-phase1-20261122
       - feat/v4-mocar-source-themes-obd-core-20261122
       - feat/v4-mocar-obd-wifi-native-20261122
+      - feat/v4-mocar-obd-all-transport-20261122
+      - feat/v4-unified-tabloh-mocar-20261122
     paths:
       - 'package.json'
       - 'capacitor.config.json'
@@ -123,6 +125,12 @@ jobs:
       - name: Run Android lint
         working-directory: android
         run: bash ./gradlew --no-daemon lintDebug
+
+      - name: Print Android lint details after failure
+        if: failure()
+        run: |
+          REPORT=android/app/build/intermediates/lint_intermediate_text_report/debug/lintReportDebug/lint-results-debug.txt
+          if [ -f "$REPORT" ]; then sed -n '1,260p' "$REPORT"; else echo 'Lint text report not found'; fi
 
       - name: Verify APK exists
         run: |
