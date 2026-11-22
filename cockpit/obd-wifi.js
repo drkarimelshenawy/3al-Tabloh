@@ -36,7 +36,7 @@
  }
  function init(){
   const doc=root.document;if(!doc)return;
-  const host=doc.getElementById('obdHost');if(!host)return;
+  const host=doc.getElementById('obdHost');if(!host||doc.getElementById('obdTransport'))return;
   const el=id=>doc.getElementById(id);
   const connect=el('obdConnect'),read=el('obdRead'),disconnect=el('obdDisconnect'),status=el('obdStatus'),results=el('obdResults');
   const lang=doc.documentElement.lang==='en'?'en':'ar';
