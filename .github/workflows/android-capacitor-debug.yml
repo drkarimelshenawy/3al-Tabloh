@@ -6,12 +6,14 @@ on:
     branches:
       - feat/android-capacitor-bootstrap-20261122
       - feat/android-foundation-hardening-20261122
+      - fix/v4-android-foundation-regressions-20261122
     paths:
       - 'package.json'
       - 'capacitor.config.json'
       - 'scripts/build-app.cjs'
       - 'scripts/build-pages.cjs'
       - 'scripts/prepare-android.cjs'
+      - 'scripts/configure-android.cjs'
       - 'scripts/brand-android.py'
       - 'src/**'
       - 'assets/**'
@@ -100,9 +102,18 @@ jobs:
           test -s android/app/src/main/res/drawable-nodpi/brand_launcher_foreground.png
           test -s android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
 
+      - name: Fix and verify Android version and backup privacy settings
+        run: |
+          node scripts/configure-android.cjs
+          node scripts/configure-android.cjs --check
+
       - name: Compile debug APK
         working-directory: android
         run: bash ./gradlew --no-daemon assembleDebug
+
+      - name: Run Android lint
+        working-directory: android
+        run: bash ./gradlew --no-daemon lintDebug
 
       - name: Verify APK exists
         run: |
