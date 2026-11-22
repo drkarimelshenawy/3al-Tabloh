@@ -10,7 +10,7 @@ function assessCatalogEvidence(record) {
   if(!text(value)||/[\u0000-\u0020\u007f\u202a-\u202e\u2066-\u2069]/.test(value)||value.includes('\\'))return false;
   try {
    const u=new URL(value);
-   return u.protocol==='https:'&&!u.username&&!u.password&&!u.hash&&!u.search&&!u.port&&u.hostname.includes('.')&&!u.hostname.endsWith('.')&&!u.hostname.startsWith('.')&&!/^\d+\.\d+\.\d+\.\d+$/.test(u.hostname)&&!u.hostname.endsWith('.localhost')&&!u.hostname.endsWith('.local')&&!u.hostname.endsWith('.internal')&&!u.hostname.endsWith('.test')&&!u.hostname.endsWith('.invalid')&&!u.hostname.endsWith('.example')&&!/\\s/.test(value);
+   return u.protocol==='https:'&&!u.username&&!u.password&&!u.hash&&!u.search&&!u.port&&u.hostname.includes('.')&&!u.hostname.endsWith('.')&&!u.hostname.startsWith('.')&&!/^\d+\.\d+\.\d+\.\d+$/.test(u.hostname)&&!u.hostname.endsWith('.localhost')&&!u.hostname.endsWith('.local')&&!u.hostname.endsWith('.internal')&&!u.hostname.endsWith('.test')&&!u.hostname.endsWith('.invalid')&&!u.hostname.endsWith('.example')&&!/[^\S\r\n\u0000-\u001f\u007f\u00a0\u1680\u2000-\u200f\u2028\u2029\u202f\u205f\u3000\ufeff]/u.test(value);
   }catch{return false;}
  };
  const normalized=(value)=>{try{return new URL(value).href;}catch{return null;}};
