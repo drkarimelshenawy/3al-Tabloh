@@ -43,12 +43,16 @@
    if(!current){event.preventDefault();refresh();return;}
    link.href=current;
   });
+  let copying=false;
   if(copy)copy.addEventListener('click',async()=>{
+   if(copying)return;
    const current=buildDirectionsUrl(input.value,select.value);
    if(!current){refresh();return;}
    if(!root.navigator?.clipboard?.writeText){message.textContent=en?'Copy is unavailable on this device.':'النسخ غير متاح على هذا الجهاز.';return;}
+   copying=true;copy.disabled=true;
    try{await root.navigator.clipboard.writeText(current);if(buildDirectionsUrl(input.value,select.value)!==current){refresh();return;}message.textContent=en?'Directions link copied.':'تم نسخ رابط الاتجاهات.';}
    catch{if(buildDirectionsUrl(input.value,select.value)!==current){refresh();return;}message.textContent=en?'Could not copy directions link.':'تعذر نسخ رابط الاتجاهات.';}
+   finally{copying=false;refresh();}
   });
   refresh();
  }
