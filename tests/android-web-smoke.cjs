@@ -74,8 +74,21 @@ const server=http.createServer((req,res)=>{
   assert.match((await page.locator('#googleAccess').innerText()),/تسجيل Google|Google sign-in/);
   await page.locator('#offlineAccess').click();
   await page.locator('#f').waitFor({timeout:8000});
-  await page.locator('#f input[name=make]').fill('Toyota');
-  await page.locator('#f input[name=model]').fill('Corolla');
+  // The Egypt 300-model research directory is now a real vehicle selector,
+  // not merely a link to a separate page. No OEM interval is authorized.
+  const egyptPicker=page.locator('.egypt-bridge-open');
+  await egyptPicker.waitFor({timeout:12000});
+  await page.waitForFunction(()=>!document.querySelector('.egypt-bridge-open')?.disabled,null,{timeout:12000});
+  await egyptPicker.click();
+  await page.locator('.egypt-bridge-overlay [data-search]').fill('Duster');
+  await page.locator('.egypt-bridge-overlay [data-year]').selectOption('2026');
+  await page.locator('.egypt-bridge-overlay .car-catalog-result').first().click();
+  assert.equal(await page.locator('#f input[name=make]').inputValue(),'Renault');
+  assert.equal(await page.locator('#f input[name=model]').inputValue(),'Duster');
+  assert.equal(await page.locator('#f input[name=year]').inputValue(),'2026');
+  assert.equal(await page.locator('#f [name=market]').inputValue(),'EG');
+  assert.equal(await page.locator('#f input[name=egyptResearchId]').inputValue(),'eg-2026-renault-duster');
+  result.selectedEgyptModel=true;
   await page.locator('#f input[name=odometer]').fill('10000');
   await page.locator('#f button.primary').click();
   await page.locator('#vehicleHero').waitFor({timeout:12000});
@@ -87,10 +100,36 @@ const server=http.createServer((req,res)=>{
     r.onsuccess=()=>{const db=r.result,tx=db.transaction('vehicles','readonly'),q=tx.objectStore('vehicles').count();q.onsuccess=()=>{db.close();resolve(q.result)};q.onerror=()=>reject(q.error)};
   }));
   assert.equal(await count(),1,'vehicle must be written exactly once');
+  const storedEgyptVehicle=await page.evaluate(()=>new Promise((resolve,reject)=>{
+    const request=indexedDB.open('3alTablohDB',6);
+    request.onerror=()=>reject(request.error);
+    request.onsuccess=()=>{
+      const db=request.result,tx=db.transaction('vehicles','readonly'),all=tx.objectStore('vehicles').getAll();
+      all.onsuccess=()=>{db.close();resolve(all.result[0])};all.onerror=()=>reject(all.error);
+    };
+  }));
+  assert.equal(storedEgyptVehicle.egyptResearchId,'eg-2026-renault-duster');
+  assert.equal(storedEgyptVehicle.market,'EG');
+  assert.equal(storedEgyptVehicle.model,'Duster');
+  assert.equal(storedEgyptVehicle.year,2026);
+  result.egyptResearchSelectionPersisted=true;
   await page.reload({waitUntil:'domcontentloaded'});
   await page.locator('#vehicleHero').waitFor({timeout:12000});
   assert.equal(await count(),1,'vehicle must persist after native asset reload');
   result.persistedAfterReload=true;
+
+  // Smart maintenance is optional per vehicle. Turning it on never certifies
+  // a manufacturer schedule for the selected Egypt research car.
+  await page.evaluate(()=>{location.hash='#/maintenance'});
+  await page.locator('#smartToggle').waitFor({timeout:12000});
+  assert.equal(await page.locator('#smartToggle').isChecked(),false);
+  assert.match(await page.locator('.smart-profile-summary').innerText(),/تقديري عام|General estimated/);
+  assert.match(await page.locator('.smart-egypt-source').innerText(),/غير معتمد|unapproved/i);
+  await page.locator('#smartToggle').check();
+  await page.waitForFunction(()=>document.querySelector('#smartToggle')?.checked===true&&!document.querySelector('#smartToggle')?.disabled,null,{timeout:12000});
+  await page.locator('#smartToggle').uncheck();
+  await page.waitForFunction(()=>document.querySelector('#smartToggle')?.checked===false&&!document.querySelector('#smartToggle')?.disabled,null,{timeout:12000});
+  result.smartMaintenanceOnOffPerCar=true;
 
   // Regression: exporting from Android must invoke FileProvider/Share, never
   // assume browser blob:// download saved a user's records.

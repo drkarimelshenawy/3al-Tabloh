@@ -191,3 +191,26 @@ nativeTest('isolated cockpit is bundled with native Back and no PWA source mutat
  assert.equal(listener({canGoBack:true}),'subpage');
  assert.equal(destination,'../index.html#/home');
 });
+
+
+nativeTest('Wi-Fi ELM327 plugin is in Android native assets and never writes a user record',()=>{
+ const java=read(root,'src/native/android/TablohObdWifiPlugin.java');
+ const injector=read(root,'scripts/inject-obd-wifi-native.cjs');
+ const pkg=JSON.parse(read(root,'package.json'));
+ assert.match(java,/@CapacitorPlugin\(name = "TablohObdWifi"\)/);
+ assert.match(java,/NetworkCapabilities\.TRANSPORT_WIFI/);
+ assert.match(java,/privateIpv4/);
+ assert.match(java,/readPid\(PluginCall call\)/);
+ assert.match(java,/allowedPid\(pid\)/);
+ assert.match(java,/handleOnPause\(\)/);
+ assert.match(java,/io\.shutdownNow\(\)/);
+ assert.doesNotMatch(java,/ACTION_CALL|ACTION_DIAL|BluetoothAdapter|writeDtc|clearDtc|0200|0400|MODE_04/);
+ assert.match(injector,/registerPlugin\(TablohObdWifiPlugin\.class\)/);
+ assert.match(injector,/ACCESS_NETWORK_STATE/);
+ assert.match(pkg.scripts['check:android:native'],/inject-obd-wifi-native/);
+ const cockpit=read(native,'cockpit/index.html');
+ assert.match(cockpit,/obd-wifi\.js\?v=1/);
+ assert.match(cockpit,/obd-pid-core\.js\?v=1/);
+ const publicPage=read(web,'cockpit/index.html');
+ assert.doesNotMatch(publicPage,/native-platform\.js/);
+});

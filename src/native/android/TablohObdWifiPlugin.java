@@ -1,0 +1,226 @@
+package com.drkarimelshenawy.altabloh;
+
+import android.content.Context;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
+import com.getcapacitor.JSObject;
+import com.getcapacitor.Plugin;
+import com.getcapacitor.PluginCall;
+import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.CapacitorPlugin;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
+import java.net.Socket;
+import java.nio.charset.StandardCharsets;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
+
+/**
+ * Experimental Wi-Fi ELM327 transport. One on-demand session, only seven
+ * Mode 01 read-only PIDs. No server, persistence, scanning or background work.
+ * No Bluetooth permissions and no ECU writes / clear-DTC commands.
+ */
+@CapacitorPlugin(name = "TablohObdWifi")
+public class TablohObdWifiPlugin extends Plugin {
+    private static final String[] ALLOWED = {"05", "0C", "0D", "0F", "11", "2F", "42"};
+    private final ExecutorService io = Executors.newSingleThreadExecutor();
+    private final Object lock = new Object();
+    private Socket session;
+    private long generation = 0;
+
+    private static boolean allowedPid(String pid) {
+        if (pid == null) return false;
+        for (String allowed : ALLOWED) if (allowed.equals(pid)) return true;
+        return false;
+    }
+
+    /** Numeric RFC1918 IPv4 only; never DNS, public hosts or URL schemes. */
+    private static byte[] privateIpv4(String value) {
+        if (value == null || !value.matches("[0-9.]{7,15}")) return null;
+        String[] parts = value.split("\\.", -1);
+        if (parts.length != 4) return null;
+        byte[] result = new byte[4];
+        int[] num = new int[4];
+        for (int i = 0; i < 4; i++) {
+            if (parts[i].isEmpty() || parts[i].length() > 3 ||
+                (parts[i].length() > 1 && parts[i].startsWith("0"))) return null;
+            try {
+                num[i] = Integer.parseInt(parts[i]);
+            } catch (NumberFormatException invalid) {
+                return null;
+            }
+            if (num[i] < 0 || num[i] > 255) return null;
+            result[i] = (byte) num[i];
+        }
+        if (num[3] == 0 || num[3] == 255) return null;
+        boolean privateIp = num[0] == 10 ||
+            (num[0] == 172 && num[1] >= 16 && num[1] <= 31) ||
+            (num[0] == 192 && num[1] == 168);
+        return privateIp ? result : null;
+    }
+
+    private void closeLocked() {
+        Socket old = session;
+        session = null;
+        if (old != null) {
+            try { old.close(); } catch (IOException ignored) {}
+        }
+    }
+
+    private void stop() {
+        synchronized (lock) {
+            generation++;
+            closeLocked();
+        }
+    }
+
+    private Network localNetwork() throws IOException {
+        ConnectivityManager manager = (ConnectivityManager)
+            getContext().getSystemService(Context.CONNECTIVITY_SERVICE);
+        if (manager == null) throw new IOException("local-network-unavailable");
+        Network ethernet = null;
+        for (Network n : manager.getAllNetworks()) {
+            NetworkCapabilities caps = manager.getNetworkCapabilities(n);
+            if (caps == null) continue;
+            if (caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) return n;
+            if (caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)) ethernet = n;
+        }
+        if (ethernet != null) return ethernet;
+        throw new IOException("wifi-or-ethernet-required");
+    }
+
+    /** Bounded ELM prompt-based exchange; never allow arbitrary user commands. */
+    private static String exchange(Socket socket, String command) throws IOException {
+        OutputStream out = socket.getOutputStream();
+        InputStream in = socket.getInputStream();
+        out.write((command + "\r").getBytes(StandardCharsets.US_ASCII));
+        out.flush();
+        ByteArrayOutputStream buf = new ByteArrayOutputStream();
+        long deadline = System.nanoTime() + 6_000_000_000L;
+        while (buf.size() < 4096 && System.nanoTime() < deadline) {
+            int ch = in.read();  // socket SO_TIMEOUT also bounds a stalled adapter
+            if (ch == -1) throw new IOException("adapter-closed");
+            if (ch == '>') return buf.toString(StandardCharsets.US_ASCII.name());
+            if (ch == '\r' || ch == '\n' || (ch >= 32 && ch <= 126)) buf.write(ch);
+        }
+        throw new IOException("adapter-prompt-unavailable");
+    }
+
+    @PluginMethod
+    public void connect(PluginCall call) {
+        String host = call.getString("host");
+        Integer port = call.getInt("port");
+        byte[] ip = privateIpv4(host);
+        if (ip == null || port == null || port < 1 || port > 65535) {
+            call.reject("obd-wifi-invalid-private-endpoint");
+            return;
+        }
+        // Android 17+ needs an explicit local-network permission integration.
+        if (getContext().getApplicationInfo().targetSdkVersion >= 37) {
+            call.unavailable("obd-wifi-android17-permission-not-implemented");
+            return;
+        }
+        final long ticket;
+        synchronized (lock) {
+            ticket = ++generation;
+            closeLocked();
+        }
+        try {
+            io.execute(() -> {
+                Socket candidate = null;
+                try {
+                    Network network = localNetwork();
+                    candidate = network.getSocketFactory().createSocket();
+                    candidate.setTcpNoDelay(true);
+                    candidate.setSoTimeout(2500);
+                    candidate.connect(new InetSocketAddress(InetAddress.getByAddress(ip), port), 3000);
+                    String adapter = exchange(candidate, "ATI").trim();
+                    if (adapter.isEmpty()) throw new IOException("adapter-no-identity");
+                    exchange(candidate, "ATE0");
+                    exchange(candidate, "ATL0");
+                    exchange(candidate, "ATH0");
+                    exchange(candidate, "ATSP0");
+                    synchronized (lock) {
+                        if (ticket != generation) throw new IOException("session-cancelled");
+                        session = candidate;
+                        candidate = null;
+                    }
+                    JSObject result = new JSObject();
+                    result.put("connected", true);
+                    result.put("adapter", adapter.length() > 80 ? adapter.substring(0, 80) : adapter);
+                    result.put("transport", "wifi-tcp");
+                    call.resolve(result);
+                } catch (Exception failed) {
+                    call.reject("obd-wifi-connect-failed");
+                } finally {
+                    if (candidate != null) {
+                        try { candidate.close(); } catch (IOException ignored) {}
+                    }
+                }
+            });
+        } catch (RejectedExecutionException stopped) {
+            call.reject("obd-wifi-plugin-stopped");
+        }
+    }
+
+    @PluginMethod
+    public void readPid(PluginCall call) {
+        String pid = call.getString("pid");
+        if (!allowedPid(pid)) {
+            call.reject("obd-wifi-readonly-pid-required");
+            return;
+        }
+        try {
+            io.execute(() -> {
+                Socket socket;
+                synchronized (lock) { socket = session; }
+                if (socket == null || socket.isClosed()) {
+                    call.reject("obd-wifi-not-connected");
+                    return;
+                }
+                try {
+                    String raw = exchange(socket, "01" + pid);
+                    JSObject reply = new JSObject();
+                    reply.put("pid", pid);
+                    reply.put("raw", raw);
+                    call.resolve(reply);
+                } catch (Exception failed) {
+                    synchronized (lock) {
+                        if (socket == session) {
+                            generation++;
+                            closeLocked();
+                        }
+                    }
+                    call.reject("obd-wifi-read-failed");
+                }
+            });
+        } catch (RejectedExecutionException stopped) {
+            call.reject("obd-wifi-plugin-stopped");
+        }
+    }
+
+    @PluginMethod
+    public void disconnect(PluginCall call) {
+        stop();
+        call.resolve();
+    }
+
+    @Override
+    protected void handleOnPause() {
+        stop();
+        super.handleOnPause();
+    }
+
+    @Override
+    protected void handleOnDestroy() {
+        stop();
+        io.shutdownNow();
+        super.handleOnDestroy();
+    }
+}
