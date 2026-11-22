@@ -22,6 +22,7 @@
   const select=doc.getElementById('navMode');
   const link=doc.getElementById('navOpen');
   const message=doc.getElementById('navMessage');
+  const copy=doc.getElementById('navCopy');
   if(!input||!select||!link||!message)return;
   const en=doc.documentElement.lang==='en';
   input.placeholder=en?'Enter a destination':'اكتب الوجهة';
@@ -30,6 +31,7 @@
    link.href=url||'#';
    link.setAttribute('aria-disabled',String(!url));
    link.tabIndex=url?0:-1;
+   if(copy)copy.disabled=!url;
    message.textContent=url?'':(en?'Enter a destination to enable directions.':'اكتب الوجهة أولًا لتفعيل الاتجاهات.');
   };
   // A destination may be changed by autofill or script without firing input.
@@ -40,6 +42,13 @@
    const current=buildDirectionsUrl(input.value,select.value);
    if(!current){event.preventDefault();refresh();return;}
    link.href=current;
+  });
+  if(copy)copy.addEventListener('click',async()=>{
+   const current=buildDirectionsUrl(input.value,select.value);
+   if(!current){refresh();return;}
+   if(!root.navigator?.clipboard?.writeText){message.textContent=en?'Copy is unavailable on this device.':'النسخ غير متاح على هذا الجهاز.';return;}
+   try{await root.navigator.clipboard.writeText(current);message.textContent=en?'Directions link copied.':'تم نسخ رابط الاتجاهات.';}
+   catch{message.textContent=en?'Could not copy directions link.':'تعذر نسخ رابط الاتجاهات.';}
   });
   refresh();
  }
