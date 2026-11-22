@@ -34,3 +34,14 @@ Do not declare these successes until their conclusion is success.
 - Performance/battery measurements on real Android hardware and complete Android file chooser tests.
 
 Release gate: preserve the main/production Web/PWA and IndexedDB v6. Keep PR draft and implement future domain modules with explicit migration safety and tests.
+
+## Final verified APK and environment checks (22 November 2026)
+
+- **Android APK and Lint CI successful:** https://github.com/drkarimelshenawy/3al-Tabloh/actions/runs/44964527844 . This is source commit `c1281ca6eff6971815a6b3af6ef3bc31a5d2a70b`; subsequent changes to emulator-smoke script/docs do not change APK application source.
+- APK SHA-256: `32c2e07130da0eda42b2ce99a6f58882126eb55dbc8323bc4c30d0d002c5c186`, 6,420,692 bytes.
+- App packaged three actual native plugins: Capacitor App, Filesystem and Share. Packaged launch logo and adaptive icon verified.
+- CI: 89 web tests passed; 8 Android contract tests passed (native-generated tests skipped only in web-only stage); Chromium mobile mocked backup, encrypted backup, IndexedDB persistence, 320/390/800x480 all passed. Android Lint task passed; the inherited Cordova plugin baseline filtered 6 known issues (not a blanket 'zero warnings' claim).
+- **Android emulator first pass successful:** https://github.com/drkarimelshenawy/3al-Tabloh/actions/runs/44964574346 . Android API35 emulator installed the APK with `versionName=0.9.10.1`, `versionCode=91001`, cold-started and reopened the activity after Back and with Wi-Fi disabled; no crash buffer entry. Screenshots are in `3al-tabloh-emulator-smoke` artifact. This does NOT certify functional onboarding or actual files sharing.
+- **Unresolved UX/boot investigation:** First emulator screenshots still show HTML splash after about 10-12 seconds of startup. This might be an emulator timing/UI issue or stalled rendering, and cannot be reported as successful transition to onboarding. Follow-up emulator diagnostic run https://github.com/drkarimelshenawy/3al-Tabloh/actions/runs/44965858082 gathers late screenshot, UI hierarchy and WebView logs, with timeouts. No root cause/repair validated until reviewed.
+
+**Release verdict:** `CODE_COMPLETE_NEEDS_DEVICE_QA` with a pending onboarding-transition investigation; no merge or public release, and no assertion that OBD/Bluetooth/Android Auto are functional.
