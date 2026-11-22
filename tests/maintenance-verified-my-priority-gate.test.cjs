@@ -7,9 +7,10 @@ const gates=require('../data/maintenance-research/egypt-eligible-approval-gates-
 const queue=require('../data/maintenance-research/egypt-maintenance-work-queue-v1.json');
 const hyundai=require('../data/maintenance-research/egypt-hyundai-elantra-ad-actual-owner-manual-batch32.json');
 const byd=require('../data/maintenance-research/egypt-byd-f3-transmission-fitment-batch28.json');
+const aliases=require('../data/maintenance-research/egypt-hyundai-adfl-pdf-alias-identity-batch35.json');
 
 function altered(fn){
- const data=[roster,gates,queue,hyundai,byd].map(x=>structuredClone(x));
+ const data=[roster,gates,queue,hyundai,byd,aliases].map(x=>structuredClone(x));
  fn(...data);
  return ()=>buildTriage(...data);
 }
@@ -24,6 +25,7 @@ test('all eligible MY2025/26 records are deterministically prioritized without c
  assert.equal(result.summary.approved_MY_2025_2026_schedules,0);
  assert.equal(result.summary.automatic_reminders_enabled,0);
  assert.equal(result.summary.manufacturer_edition_decisions_required,2);
+ assert.equal(result.summary.Hyundai_identical_official_schedule_URL_alias_pairs_verified,1);
  assert.equal(result.summary.with_egypt_service_schedule_reference,2);
  assert.equal(new Set(result.rows.map(x=>x.id)).size,result.rows.length);
  for(const row of result.rows){
@@ -47,7 +49,8 @@ test('Hyundai 2025 leads: inspected 555-page regional source but CKD/manual edit
  assert.ok(first.official_egypt_service_schedule_candidate?.startsWith('https://hyundai-egypt.net/'));
  assert.equal(first.review_class,'INSPECTED_REGIONAL_OWNER_GUIDE_PLUS_EGYPT_SCHEDULE__OEM_EDITION_DECISION_REQUIRED');
  assert.equal(first.evidence_exception.document_pages_inspected,555);
- assert.equal(first.evidence_exception.service_schedule_edition_selection_pending,true);
+ assert.equal(first.evidence_exception.official_schedule_two_URL_aliases_same_pdf_verified,true);
+ assert.equal(first.evidence_exception.official_schedule_MY2025_CKD_applicability_pending,true);
  assert.equal(first.evidence_exception.coolant_check_vs_replacement_conflict_pending,true);
  assert.equal(first.evidence_exception.no_automatic_customer_intervals,true);
  assert.equal(first.exact_service_schedule_fitment_verified,false);
@@ -77,6 +80,9 @@ test('stale or forged manufacturer evidence must fail closed rather than re-prio
  assert.throws(altered((r,g,q,h)=>{h.outcome.approved_customer_reminder_rules=1;}),/Hyundai-MY2025-revision-gate/);
  assert.throws(altered((r,g,q,h,b)=>{b.trim_candidates=[];}),/BYD-MY2025-gearbox-revision-gate/);
  assert.throws(altered((r,g,q,h,b)=>{b.summary.approved_schedules=1;}),/BYD-MY2025-gearbox-revision-gate/);
+ assert.throws(altered((r,g,q,h,b,a)=>{a.file_identity.raw_PDF_bytes_identical=false;}),/Hyundai-official-PDF-alias-proof-invalid/);
+ assert.throws(altered((r,g,q,h,b,a)=>{a.file_identity.sha256_pdf_bytes_both='not-the-known-version';}),/Hyundai-official-PDF-alias-proof-invalid/);
+ assert.throws(altered((r,g,q,h,b,a)=>{a.interpretation.official_Egypt_MY2025_CKD_vehicle_schedule_edition_fitment_verified=true;}),/Hyundai-official-PDF-alias-proof-invalid/);
  assert.throws(altered((r)=>{r.records.find(x=>x.id==='eg-new-survey-byd-f3').owner_manual_url='https://evil.example/manual';}),/BYD-MY2025-gearbox-revision-gate/);
  assert.throws(altered((r)=>{r.records.find(x=>x.id==='eg-new-survey-byd-f3').year_evidence_url='http://untrusted.example';}),/unsafe-evidence-url/);
 });
