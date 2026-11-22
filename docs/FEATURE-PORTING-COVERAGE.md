@@ -188,3 +188,10 @@
 - Evidence URL validation now rejects invisible Unicode whitespace/formatting characters (including NBSP, zero-width space, directional marks, narrow NBSP, BOM) in source, fitment and rights URLs. Regression coverage added for all three fields. This is input validation only, **not** manufacturer verification or rights clearance.
 - U00/U01/U04/U05/U06 remain IN_PROGRESS; U03 remains CODE_COMPLETE_NEEDS_DEVICE_QA pending two real devices and verified restore. No manufacturer-approved model-specific maintenance intervals have been established by this change; do not enable reminders.
 - No IndexedDB v6 migration, production/main changes, or restoration of the cancelled manual pothole/road journal. CI on the exact latest commit and real device QA must be verified separately.
+
+## U04 — CI regression repair (22 November 2026)
+
+- GitHub Actions run `44966825198` on `e1f55338` failed 1/131 Node tests: a nonbreaking space (`U+00A0`) in a catalog evidence URL was not rejected. The old negated-character-class regex accidentally allowed Unicode whitespace.
+- `scripts/catalog-source-trust.cjs` now rejects Unicode `White_Space` and `Default_Ignorable_Code_Point` in all three evidence URLs, before URL normalization. Existing `tests/catalog-source-trust.test.cjs` covers U+00A0/U+200B/U+200E/U+202F/U+FEFF. No source or fitment is approved by this structural check.
+- Status checkpoint: U00/U01 IN_PROGRESS; U02/U03 CODE_COMPLETE_NEEDS_DEVICE_QA; U04/U05/U06 IN_PROGRESS; U07 BLOCKED_BY_EVIDENCE; U08 CODE_COMPLETE_NEEDS_DEVICE_QA; U09 IN_PROGRESS; U10 NOT_STARTED; U11 CODE_COMPLETE_NEEDS_DEVICE_QA; U12/U13/U14 IN_PROGRESS; U15 NOT_STARTED (Android packaging PRs are proposals, not device acceptance). U03 still requires two-device restore and rollback QA. All model-specific maintenance reminders remain blocked without year/generation/engine/transmission/market and primary-source evidence.
+- CI for the repair commit must be checked separately; Node success does not establish Chrome/Android, real-car, backup/restore, or production acceptance. No IndexedDB v6, main, production, OBD ECU commands, or cancelled manual pothole/road-log functionality changed.
