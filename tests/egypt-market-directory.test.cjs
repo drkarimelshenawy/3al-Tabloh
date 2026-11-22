@@ -56,7 +56,7 @@ test('new public directory renders no source snippets via innerHTML and never wr
  assert.ok(!js.includes('innerHTML'));
  assert.doesNotMatch(js,/indexedDB|localStorage|sessionStorage|\.put\(|\.post\(|\.delete\(/);
  assert.match(js,/textContent/);
- assert.match(html,/لا يولّد هذا الدليل أي تنبيه صيانة تلقائي/);
+ assert.match(html,/لن يولّد هذا الدليل أي تنبيه صيانة تلقائي/);
  assert.match(html,/دليل السيارات في مصر/);
  assert.doesNotMatch(html,/<script[^>]*src="https?:/);
  const raw=read('assets/egypt-market-research-v1.json');
