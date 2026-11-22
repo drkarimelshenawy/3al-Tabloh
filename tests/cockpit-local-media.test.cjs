@@ -23,3 +23,12 @@ test('optional OS media controls stay local and never request audio-library perm
  assert.match(code,/resetSession\(\)/);
  assert.doesNotMatch(code,/getUserMedia|MediaStore|READ_MEDIA_AUDIO|fetch\s*\(/);
 });
+
+test('MediaSession seek actions clamp offsets and positions to the selected track',()=>{
+ const code=read('cockpit/local-media.js');
+ for(const action of ['seekbackward','seekforward','seekto'])assert.ok(code.includes("'"+action+"'"));
+ assert.match(code,/Number\.isFinite\(player\.duration\)/);
+ assert.match(code,/Math\.max\(0,Math\.min\(player\.duration/);
+ assert.match(code,/Math\.min\(60,Math\.max\(1/);
+ assert.doesNotMatch(code,/setPositionState|setInterval|navigator\.geolocation/);
+});
