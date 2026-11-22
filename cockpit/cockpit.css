@@ -42,3 +42,26 @@ body[data-layout="zen"] .cockpit-grid{grid-template-columns:1fr 2fr}body[data-la
 @media(max-width:850px){.cockpit-grid{grid-template-columns:1fr 1fr;min-height:0}.hero-tile{grid-column:1/3;grid-row:1}.clock-tile,.links-tile{grid-column:auto;grid-row:2}body[data-layout] .cockpit-grid{grid-template-columns:1fr 1fr}body[data-layout] .hero-tile{grid-column:1/3;grid-row:1}body[data-layout] .clock-tile,body[data-layout] .links-tile{grid-column:auto;grid-row:2}.dial{width:155px}.topbar{flex-wrap:wrap}.status{margin-inline-start:auto}}
 @media(max-width:530px){.dashboard{width:calc(100% - 22px)}.identity small,.status{font-size:.69rem}.cockpit-grid,body[data-layout] .cockpit-grid{grid-template-columns:1fr}.hero-tile,body[data-layout] .hero-tile,.clock-tile,body[data-layout] .clock-tile,.links-tile,body[data-layout] .links-tile{grid-column:1;grid-row:auto}.hero-tile{order:0}.clock{margin:16px 0 0}.shortcuts{margin:14px 0 0}.config-inside{grid-template-columns:1fr}.topbar{gap:8px}.home-link{padding:6px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+
+/* Original cockpit adaptations informed by six sourced MoCar theme.json files.
+   The thumbnail sprite has no executable content and does not run old APK UI. */
+.source-theme-field{grid-column:1/-1}
+.theme-explanation{color:var(--muted);font-size:.78rem;margin:0 0 10px}
+.source-theme-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.source-theme-card{background:#ffffff0a;color:var(--text);border:1px solid var(--line);border-radius:12px;overflow:hidden;cursor:pointer;min-height:93px;padding:6px;text-align:center}
+.source-theme-card[aria-pressed="true"]{border:2px solid var(--accent);color:var(--accent)}
+.source-theme-picture{display:block;height:76px;width:100%;background:#122238;border-radius:7px;margin-bottom:6px}
+.source-theme-card:not(:first-child) .source-theme-picture{background-image:url('./mocar-theme-previews.webp');background-repeat:no-repeat;background-size:200% 300%;background-position:var(--preview-position,0% 0%)}
+.source-theme-card span:last-child{font-size:.76rem;line-height:1.35}
+body[data-source-theme="main"]{--accent:#f46a56}
+body[data-source-theme="drive"]{--accent:#ffb300}
+body[data-source-theme="circle"]{--accent:#fe3211}
+body[data-source-theme="garage"]{--accent:#fe3211;--glow:#ad5fd033}
+body[data-source-theme="modes"]{--accent:#7c9cff}
+body[data-source-theme="tesla"]{--accent:#f46a56}
+body[data-source-theme="circle"] .dial{border-radius:50%;box-shadow:0 0 35px #fe321144}
+body[data-source-theme="drive"] .dial{box-shadow:0 0 30px #ffb30033}
+body[data-source-theme="garage"] .hero-tile{background:radial-gradient(ellipse at 45% 15%,#36214d 0%,var(--tile) 65%)}
+body[data-source-theme="modes"] .hero-tile{background:radial-gradient(ellipse at 40% 20%,#13264c 0%,var(--tile) 70%)}
+body[data-source-theme="tesla"] .hero-tile{border-radius:8px}
+@media(max-width:700px){.source-theme-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}

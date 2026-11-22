@@ -7,6 +7,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <title>لوحة القيادة | ع التابلوه</title>
 <link rel="stylesheet" href="cockpit.css?v=1">
+<script src="mocar-themes.js?v=1" defer></script>
 <script src="cockpit.js?v=1" defer></script>
 </head>
 <body data-layout="panorama" data-palette="ocean">
@@ -37,6 +38,10 @@
 <details class="config" id="config">
 <summary><span data-ar="تخصيص لوحة القيادة" data-en="Customize dashboard">تخصيص لوحة القيادة</span><span aria-hidden="true">⚙</span></summary>
 <div class="config-inside">
+  <fieldset class="source-theme-field"><legend data-ar="ثيمات MoCar المرجعية" data-en="MoCar reference themes">ثيمات MoCar المرجعية</legend>
+    <p class="theme-explanation" data-ar="معاينات مستخرجة من نسختك MoCar 40.43؛ اختيار الثيم يغير ألوان لوحة ع التابلوه الحالية، ولا يفعّل عدادات أو وظائف السيارة الأصلية." data-en="Previews from your MoCar 40.43 archive; selection adapts the existing cockpit colors, not the original gauges or car integrations.">معاينات مستخرجة من نسختك MoCar 40.43؛ اختيار الثيم يغير ألوان لوحة ع التابلوه الحالية، ولا يفعّل عدادات أو وظائف السيارة الأصلية.</p>
+    <div id="sourceThemes" class="source-theme-grid" role="group" aria-label="ثيمات MoCar"></div>
+  </fieldset>
   <fieldset><legend data-ar="تصميم الواجهة" data-en="Dashboard layout">تصميم الواجهة</legend>
     <div class="layout-choices" id="layouts" role="group" aria-label="اختيار شكل لوحة القيادة"></div>
   </fieldset>
