@@ -182,3 +182,9 @@
 
 - Reject bidi formatting controls, URL backslashes and non-default HTTPS ports in catalog source, independent fitment and rights evidence. Regression tests cover all three fields. The gate remains research-only and never approves fitment or schedules reminders.
 - Exact-head GitHub Actions and device QA must be checked separately. U03 remains `CODE_COMPLETE_NEEDS_DEVICE_QA`; U04/U05/U06 remain `IN_PROGRESS`; no change to U00–U15 acceptance statuses, IndexedDB v6, production or retired road-notes functionality.
+
+## U04 — Unicode URL hardening (2026-11-22)
+
+- Evidence URL validation now rejects invisible Unicode whitespace/formatting characters (including NBSP, zero-width space, directional marks, narrow NBSP, BOM) in source, fitment and rights URLs. Regression coverage added for all three fields. This is input validation only, **not** manufacturer verification or rights clearance.
+- U00/U01/U04/U05/U06 remain IN_PROGRESS; U03 remains CODE_COMPLETE_NEEDS_DEVICE_QA pending two real devices and verified restore. No manufacturer-approved model-specific maintenance intervals have been established by this change; do not enable reminders.
+- No IndexedDB v6 migration, production/main changes, or restoration of the cancelled manual pothole/road journal. CI on the exact latest commit and real device QA must be verified separately.
