@@ -164,3 +164,10 @@
 - أضيف خيار ثنائي اللغة `navAvoidTolls` داخل لوحة الملاحة. عند اختيار القيادة فقط، يضاف `avoid=tolls` إلى Google Maps Directions URL؛ لا ينطبق على المشي أو المواصلات، ولا يحفظ الاختيار أو يقرأ GPS. عند تغيير الخيار يُعاد توليد الرابط، ويُستخدم نفس الخيار عند نسخ الرابط أو فتحه.
 - ملفات التغيير: `cockpit/index.html`، `cockpit/navigation.js`، `tests/cockpit-navigation.test.cjs`. يجب التحقق من Web CI على HEAD الجديد ومن اختبار فتح Google Maps على Android WebView وقياسات 320/390px؛ M10 تظل `PARTIAL` حتى ذلك.
 - مقارنة PR #33 مع PR #35 قبل الدفعة: 11 commits متأخرة و53 متقدمة؛ استيعاب بقية الفروقات ليس مثبتًا. لا تغيير في IndexedDB v6 أو main أو الإنتاج، ولا وظائف الطريق الملغاة.
+
+
+## دفعة 22 نوفمبر 2026 — تجنب الطرق السريعة عند فتح Google Maps
+- على فرع `feat/v4-cockpit-navigation-20261122` أضيف خيار مستقل «تجنب الطرق السريعة / Avoid highways» داخل لوحة الملاحة. يستخدم Google Maps Directions URL `avoid=highways` أو `avoid=tolls,highways` عند اختيار القيادة، ولا يضيف `avoid` للمشي/المواصلات. الإجراء يبدأ من المستخدم ولا يقرأ الموقع أو يحفظ الوجهة.
+- الملفات: `cockpit/navigation.js`، `cockpit/index.html`، `tests/cockpit-navigation.test.cjs`، `sw.js` (cache r11، JS v3). اختبار Node يغطي خيارات القيادة، التداخل مع رسوم الطرق، وغياب الخيار لوسائل التنقل الأخرى.
+- الحالة M10 = `PARTIAL`؛ انتظار CI على HEAD النهائي واختبار Android WebView/فتح تطبيق الخرائط الحقيقي. لا GPS داخلي ولا خرائط داخلية ولا ادعاء دعم Android Auto.
+- يظل PR #33 بحاجة إلى مطابقة الفروقات الوظيفية؛ لا تُعد أي وظيفة `ACCEPTED` بناءً على وجود زر فقط. لا تغيير IndexedDB v6 أو main أو الإنتاج أو سجل الحفر الملغى.
