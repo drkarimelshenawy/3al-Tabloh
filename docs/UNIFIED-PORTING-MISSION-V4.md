@@ -184,3 +184,10 @@
 - `cockpit/index.html` uses local-media.js?v=2; `sw.js` caches v2 under r13; `tests/cockpit-local-media.test.cjs` adds static regression guard.
 - Status **PARTIAL** pending same-HEAD Web/Android CI and real Android WebView/head-unit media notification and lifecycle QA. Does not implement other apps' playback, phone calls, Android Auto, or system launcher.
 - Preserve IndexedDB v6, Egyptian vehicle bridge, four read-only OBD transports; no main/production merge.
+
+
+## 2026-11-22 — M08 MediaSession seeking (device QA pending)
+- Verified branch HEAD before editing: `daec885581dc9bbcd1399005f36fe709db5f2653`; same-SHA Web workflow [45066156592](https://github.com/drkarimelshenawy/3al-Tabloh/actions/runs/45066156592) completed successfully.
+- Added optional OS media seek-backward, seek-forward and seek-to handlers for the **user-selected local file only**, clamped to known duration and bounded offset (1–60 seconds). Unsupported WebViews silently omit handlers. No background scan, external-player control, location, permissions, persistence or ECU writes.
+- Updated `tests/cockpit-local-media.test.cjs` with a source-level regression guard. **Not a runtime WebView/Android test**. Same-HEAD CI for this change must be checked before marking code verified; Android notification/head-unit controls still require device QA. M08 remains `PARTIAL`.
+- Existing `cockpit/local-media.js?v=2` and PWA cache `r13` remain valid because the asset path/version did not change; offline cache version should be incremented before deployment to guarantee update propagation. No main, production or IndexedDB v6 changes.
