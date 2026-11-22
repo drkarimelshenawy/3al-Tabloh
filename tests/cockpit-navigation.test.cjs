@@ -32,3 +32,10 @@ test('cockpit exposes a usable safe directions link, built into Web/PWA and Andr
  assert.doesNotMatch(code,/navigator\.geolocation|localStorage|indexedDB|XMLHttpRequest|fetch\s*\(/);
  assert.doesNotMatch(html,/<script[^>]+src=["']https?:/);
 });
+
+test('navigation rejects invisible Unicode direction and control injection',()=>{
+ for(const mark of ['\\u200b','\\u200e','\\u202e','\\u2066','\\u2069','\\ufeff','\\u0085']){
+  assert.equal(nav.buildDirectionsUrl('Cairo'+mark+'Alexandria','driving'),null,JSON.stringify(mark));
+ }
+ assert.ok(nav.buildDirectionsUrl('الإسكندرية، مصر','driving'));
+});
