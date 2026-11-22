@@ -1,7 +1,7 @@
 (()=>{'use strict';
 const DB='3alTablohDB',VER=6,STORES=['vehicles','odometerReadings','fuelEntries','maintenanceEntries','expenseEntries','documents','incidents','settings'];let db;const app=document.getElementById('app');
 
-const APP_VERSION='0.9.10.1';
+const APP_VERSION='0.9.10.2';
 const dataServices=createTablohDataServices({database:()=>db,stores:STORES,uid:()=>uid(),now:()=>now()});
 function telemetryEvent(name,params){try{window.TablohTelemetry?.event(name,params)}catch{}}
 function telemetryScreen(name,slide){try{window.TablohTelemetry?.screen(name,slide)}catch{}}
@@ -36,6 +36,7 @@ async function route(){
     if(root==='home'){const v=await activeVehicle();return await (v?dashboard(v):render())}
     if(root==='cars'){return await (parts[1]?vehicleProfile(parts[1]):showCars())}
     if(root==='attachments'){return await (attachmentsCenter())}
+    if(root==='tools')return await vehicleToolsHub();
     if(root==='maintenance'){const v=await activeVehicle();return await (v?maintenanceHub(v):render())}
     if(root==='refuel'){const v=await activeVehicle();return await (v?fuelForm(v):routePath('#/home',true))}
     if(root==='odometer'){const v=await activeVehicle();return await (v?odometerPage(v):render())}
