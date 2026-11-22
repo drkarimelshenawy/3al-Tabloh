@@ -42,7 +42,7 @@ test('navigation rejects invisible Unicode direction and control injection',()=>
 
 test('navigation link is revalidated on click to prevent stale autofilled destination',()=>{
  const code=read('cockpit/navigation.js');
- assert.match(code,/link\.addEventListener\('click',event=>\{[\s\S]*?const current=buildDirectionsUrl\(input\.value,select\.value\)/);
+ assert.match(code,/link\.addEventListener\('click',event=>\{[\s\S]*?const current=buildDirectionsUrl\(input\.value,select\.value,avoid\?\.checked===true\)/);
  assert.match(code,/if\(!current\)\{event\.preventDefault\(\);refresh\(\);return;\}/);
  assert.match(code,/link\.href=current/);
 });
@@ -51,15 +51,15 @@ test('copy directions is explicit, validated, and does not silently share destin
  const html=read('cockpit/index.html'),code=read('cockpit/navigation.js');
  assert.match(html,/<button id="navCopy"[^>]*disabled/);
  assert.match(code,/copy\.addEventListener\('click',async\(\)=>\{/);
- assert.match(code,/const current=buildDirectionsUrl\(input\.value,select\.value\)/);
+ assert.match(code,/const current=buildDirectionsUrl\(input\.value,select\.value,avoid\?\.checked===true\)/);
  assert.match(code,/navigator\.clipboard\.writeText\(current\)/);
  assert.doesNotMatch(code,/navigator\.share\(|fetch\s*\(/);
 });
 
 test('clipboard feedback is not stale when destination changes during asynchronous copy',()=>{
  const code=read('cockpit/navigation.js');
- assert.match(code,/await root\.navigator\.clipboard\.writeText\(current\);if\(buildDirectionsUrl\(input\.value,select\.value\)!==current\)\{refresh\(\);return;\}/);
- assert.match(code,/catch\{if\(buildDirectionsUrl\(input\.value,select\.value\)!==current\)\{refresh\(\);return;\}/);
+ assert.match(code,/await root\.navigator\.clipboard\.writeText\(current\);if\(buildDirectionsUrl\(input\.value,select\.value,avoid\?\.checked===true\)!==current\)\{refresh\(\);return;\}/);
+ assert.match(code,/catch\{if\(buildDirectionsUrl\(input\.value,select\.value,avoid\?\.checked===true\)!==current\)\{refresh\(\);return;\}/);
 });
 
 
@@ -68,7 +68,7 @@ test('copy requests are serialized and button state recovers without erasing fee
  assert.match(code,/let copying=false/);
  assert.match(code,/if\(copying\)return/);
  assert.match(code,/copying=true;copy.disabled=true/);
- assert.match(code,/finally\{copying=false;copy.disabled=!buildDirectionsUrl\(input.value,select.value\);\}/);
+ assert.match(code,/finally\{copying=false;copy.disabled=!buildDirectionsUrl\(input.value,select.value,avoid\?\.checked===true\);\}/);
 });
 
 
@@ -80,6 +80,6 @@ test('toll avoidance is opt-in, only applies to driving, and is never stored',()
  const html=read('cockpit/index.html'),code=read('cockpit/navigation.js');
  assert.match(html,/id="navAvoidTolls" type="checkbox"/);
  assert.match(html,/data-en="Avoid toll roads"/);
- assert.match(code,/avoid\\?\\.addEventListener\\('change',refresh\\)/);
- assert.doesNotMatch(code,/localStorage|indexedDB|navigator\\.geolocation/);
+ assert.match(code,/avoid\?\.addEventListener\('change',refresh\)/);
+ assert.doesNotMatch(code,/localStorage|indexedDB|navigator\.geolocation/);
 });
