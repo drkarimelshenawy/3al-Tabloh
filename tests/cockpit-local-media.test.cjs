@@ -32,3 +32,10 @@ test('MediaSession seek actions clamp offsets and positions to the selected trac
  assert.match(code,/Math\.min\(60,Math\.max\(1/);
  assert.doesNotMatch(code,/setPositionState|setInterval|navigator\.geolocation/);
 });
+
+test('playback speed and repeat controls are wired to actual audio element',()=>{
+ const html=read('cockpit/index.html'),code=read('cockpit/local-media.js');
+ for(const id of ['mediaSpeed','mediaRepeat'])assert.ok(html.includes('id="'+id+'"'));
+ assert.match(code,/player\.playbackRate=/);assert.match(code,/player\.loop=repeat\.checked/);
+ assert.match(html,/data-ar="سرعة التشغيل"/);assert.match(html,/data-en="Repeat track"/);
+});
