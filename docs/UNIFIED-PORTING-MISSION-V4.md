@@ -150,3 +150,10 @@
 - اختبار جديد `tests/v4-maintenance-cockpit-entry.test.cjs` للتحقق من الرابط والترجمتين وتطابق المصدر والحزمة؛ نتائج CI الجديدة لم تُتحقق بعد.
 - الحالة `PARTIAL`: مطلوب `verify:bundle` و`check` و`test` و`build:pages` و`build:android:web` وAndroid assembleDebug/lint، وتجربة Android WebView و320/390px. لا دليل عتادي على عمل OBD.
 - لم يُمس IndexedDB v6 أو main أو الإنتاج، ولا إعادة لوظائف سجل الحفر/المطبات ودفتر الطريق الملغاة.
+
+## دورة 22 نوفمبر 2026 — ضغط أدوات الصيانة الذكية (PR #35)
+- نقطة البدء المتحققة: HEAD `5b9e4217a4218244d36069c3a716cb49be367366`، وWeb CI ناجح للـSHA نفسه في [run 45032608362](https://github.com/drkarimelshenawy/3al-Tabloh/actions/runs/45032608362).
+- مقارنة PR #33: `11 ahead / 49 behind` بالنسبة لفرع PR #35؛ لا يجوز نسخ ملفات PR #33 بالجملة أو إسقاط دليل مصر/OBD.
+- نقل سلوك ملموس من واجهة PR #33: إظهار عدد الاقتراحات دائمًا، وجمع شروط الاستخدام وضبط البنود وتحذير المعايرة داخل `<details>` ثنائي اللغة في `assets/smart-maintenance-ui.js`؛ مع إبقاء `smartToggle` و`smartConditions` و`smartConfigure` وعقود الحفظ دون تغيير. CSS متجاوب مع 320/390px، حد لمس 44px، وتركيز لوحة مفاتيح مرئي. اختبار انحداري `tests/v4-smart-maintenance-disclosure.test.cjs`.
+- Commits: `ecedac0f` (UI)، `c185e38f` (CSS)، `03df5455` (test). الحالة `PARTIAL` حتى CI للـHEAD النهائي، `verify:bundle`، فحص بصري Android/RTL؛ لم يُنفذ QA على جهاز حقيقي.
+- لا تغيير في IndexedDB v6، `main`، الإنتاج، OBD ECU أو الوظائف الملغاة. ملفات أرشيف MoCar والحقوق تحتاج تحققًا مستقلًا قبل اعتبار الجرد مكتملًا.
