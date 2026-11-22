@@ -37,6 +37,10 @@ jobs:
           test -f dist/index.html
           test -f dist/sw.js
           test -f dist/assets/app.js
+          test -f dist/egypt-market/index.html
+          test -f dist/egypt-market/catalog.js
+          test -f dist/assets/egypt-market-research-v1.json
+          test ! -e dist/data
           test ! -e dist/src
           test ! -e dist/tests
           test ! -e dist/package.json
