@@ -8,3 +8,7 @@
 .nav-card .nav-help,.nav-card #navMessage{font-size:.78rem;color:var(--muted);margin:9px 0 0}
 .nav-card #navMessage{color:var(--accent)}
 @media(max-width:650px){.nav-card .nav-fields{grid-template-columns:1fr}.nav-card .nav-go{width:100%}}
+
+/* Route preference checkboxes remain compact on narrow RTL/LTR layouts. */
+.nav-card label[for="navAvoidTolls"],.nav-card label[for="navAvoidHighways"]{flex-direction:row;align-items:center;justify-content:flex-start;gap:9px;min-height:44px}
+.nav-card input[type="checkbox"]{width:20px;min-width:20px;height:20px;min-height:20px;flex:none;padding:0;accent-color:var(--accent)}
