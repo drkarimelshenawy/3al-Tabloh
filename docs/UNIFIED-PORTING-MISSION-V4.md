@@ -157,3 +157,10 @@
 - نقل سلوك ملموس من واجهة PR #33: إظهار عدد الاقتراحات دائمًا، وجمع شروط الاستخدام وضبط البنود وتحذير المعايرة داخل `<details>` ثنائي اللغة في `assets/smart-maintenance-ui.js`؛ مع إبقاء `smartToggle` و`smartConditions` و`smartConfigure` وعقود الحفظ دون تغيير. CSS متجاوب مع 320/390px، حد لمس 44px، وتركيز لوحة مفاتيح مرئي. اختبار انحداري `tests/v4-smart-maintenance-disclosure.test.cjs`.
 - Commits: `ecedac0f` (UI)، `c185e38f` (CSS)، `03df5455` (test). الحالة `PARTIAL` حتى CI للـHEAD النهائي، `verify:bundle`، فحص بصري Android/RTL؛ لم يُنفذ QA على جهاز حقيقي.
 - لا تغيير في IndexedDB v6، `main`، الإنتاج، OBD ECU أو الوظائف الملغاة. ملفات أرشيف MoCar والحقوق تحتاج تحققًا مستقلًا قبل اعتبار الجرد مكتملًا.
+
+
+## دورة 22 نوفمبر 2026 — اختيار تجنب الطرق برسوم في الملاحة M10
+- تحقق نجاح Web CI على HEAD السابق `4087a7c7f85f2f856e6339bc58aaaa505e6b0c35`: run [45038459824](https://github.com/drkarimelshenawy/3al-Tabloh/actions/runs/45038459824)، job `JavaScript syntax and backup regressions` ناجح؛ لا يمثل Android QA.
+- أضيف خيار ثنائي اللغة `navAvoidTolls` داخل لوحة الملاحة. عند اختيار القيادة فقط، يضاف `avoid=tolls` إلى Google Maps Directions URL؛ لا ينطبق على المشي أو المواصلات، ولا يحفظ الاختيار أو يقرأ GPS. عند تغيير الخيار يُعاد توليد الرابط، ويُستخدم نفس الخيار عند نسخ الرابط أو فتحه.
+- ملفات التغيير: `cockpit/index.html`، `cockpit/navigation.js`، `tests/cockpit-navigation.test.cjs`. يجب التحقق من Web CI على HEAD الجديد ومن اختبار فتح Google Maps على Android WebView وقياسات 320/390px؛ M10 تظل `PARTIAL` حتى ذلك.
+- مقارنة PR #33 مع PR #35 قبل الدفعة: 11 commits متأخرة و53 متقدمة؛ استيعاب بقية الفروقات ليس مثبتًا. لا تغيير في IndexedDB v6 أو main أو الإنتاج، ولا وظائف الطريق الملغاة.
