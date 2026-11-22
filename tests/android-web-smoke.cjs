@@ -110,7 +110,27 @@ const server=http.createServer((req,res)=>{
   assert.equal(JSON.parse(backed).format,'3al-tabloh-encrypted');
   result.nativeEncryptedBackupShare=true;
 
-  for(const hash of ['#/cars','#/maintenance','#/settings','#/reports','#/home']){
+  // Feature discoverability regression: tools must be visible from primary tabs.
+  await page.evaluate(()=>{location.hash='#/home'});
+  await page.locator('.feature-discovery-banner').waitFor({timeout:9000});
+  assert.equal(await page.locator('.feature-discovery-banner').getAttribute('href'),'#/tools');
+  await page.evaluate(()=>{location.hash='#/cars'});
+  await page.locator('.cars-tools-entry').waitFor({timeout:9000});
+  await page.evaluate(()=>{location.hash='#/maintenance'});
+  await page.locator('.maintenance-tool-main').waitFor({timeout:9000});
+  assert.match(await page.locator('.maintenance-tool-main').innerText(),/OBD|القيادة/);
+  assert.equal(await page.locator('.smart-more').getAttribute('open'),null,
+    'Smart maintenance secondary controls should start collapsed, never lose their state');
+  await page.evaluate(()=>{location.hash='#/tools'});
+  await page.locator('.vehicle-tools-hub .tools-primary').waitFor({timeout:9000});
+  assert.match(await page.locator('.vehicle-tools-hub').innerText(),/Bluetooth/);
+  assert.equal(await page.locator('.vehicle-tools-hub .tools-primary').getAttribute('href'),'./cockpit/');
+  result.toolsHubVisible=true;
+  await page.locator('.global-menu').click();
+  await page.locator('.navigation-drawer [data-short="tools"]').waitFor({timeout:9000});
+  assert.equal(await page.locator('.navigation-drawer [data-short="tools"]').isVisible(),true);
+  await page.locator('.close-drawer').click();
+  for(const hash of ['#/cars','#/maintenance','#/tools','#/settings','#/reports','#/home']){
     await page.evaluate(h=>{location.hash=h},hash);
     await page.waitForTimeout(250);
     const text=await page.locator('#app').innerText();
