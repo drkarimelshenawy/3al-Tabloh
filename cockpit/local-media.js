@@ -8,6 +8,9 @@
   const picker=doc.getElementById('mediaLocalFile'),player=doc.getElementById('mediaPlayer'),status=doc.getElementById('mediaStatus'),clear=doc.getElementById('mediaClear');
   if(!picker||!player||!status||!clear)return;
   const en=doc.documentElement.lang==='en';let url=null;
+  const speed=doc.getElementById('mediaSpeed'),repeat=doc.getElementById('mediaRepeat');
+  if(speed){speed.addEventListener('change',()=>{const rate=Number(speed.value);player.playbackRate=[0.75,1,1.25,1.5,2].includes(rate)?rate:1;});}
+  if(repeat){repeat.addEventListener('change',()=>{player.loop=repeat.checked;});}
   const session=root.navigator?.mediaSession;
   const resetSession=()=>{if(!session)return;session.playbackState='none';session.metadata=null;};
   const syncPlayback=()=>{if(session)session.playbackState=player.paused?'paused':'playing';};
