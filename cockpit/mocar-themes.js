@@ -1,4 +1,4 @@
-/* MoCar 40.43 metadata, transcribed from user-supplied theme-packs/*/theme.json.
+/* MoCar 40.43 metadata, transcribed from user-supplied theme JSON files.
    Only layout names/design metadata are imported. No source APK code, server calls,
    fonts, device IDs, or remote configuration. Screenshots are reference previews. */
 (function(root){'use strict';
