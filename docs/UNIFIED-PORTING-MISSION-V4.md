@@ -108,3 +108,10 @@
 - إصلاح وظيفي في `cockpit/navigation.js`: يمنع بدء عمليات Clipboard متزامنة عند الضغط المتكرر، ويعطّل زر النسخ أثناء العملية ثم يعيد حالته بحسب صلاحية الوجهة، مع الحفاظ على رسالة النتيجة. اختبار انحداري في `tests/cockpit-navigation.test.cjs`؛ آخر commit برمجي/اختباري `537c40efae7769748e0fb45daefedf4387079bce`. CI الجديد غير مؤكد بعد.
 - مقارنة PR #33 مع فرع M10: diverged، 11 commits ahead و23 behind قبل الإصلاح؛ لا دمج تلقائي للملفات المتداخلة. ما زال استيعاب تحسينات `#/tools` و320/390px وبناء Android واختبار جهاز فعلي مطلوبًا.
 - M10 = PARTIAL، لا تغييرات في IndexedDB v6 أو main أو الإنتاج أو وحدات الطريق الملغاة.
+
+## دورة دمج واجهة الأدوات — 22 نوفمبر 2026
+- تحقق GitHub Actions للـHEAD السابق `c74b5f700a60440d5a30be708814a5aaa659f812`: Web data safety checks run `45002660477` ناجح. لا يثبت Android أو QA ميداني.
+- استيعاب انتقائي من PR #33: إضافة رابط `#/tools` ظاهر داخل شبكة أدوات السيارة في لوحة الرئيسية بالعربية والإنجليزية في `src/app/03-access-and-vehicles.part`، ومزامنته حرفيًا في `assets/app.js`، واختبار انحداري في `tests/v4-unified-integration.test.cjs`. لم تُستبدل ملفات PR #33 الأخرى أو حزمة Egypt bridge/OBD.
+- فرع PR #33 ما زال diverged (11 ahead / 27 behind عند المقارنة). بقية تحسينات UI والنماذج وCSS لم تُنقل بعد؛ يلزم فحصها بندًا بندًا.
+- الاختبارات والبناء وAndroid CI للـHEAD الناتج **بانتظار التحقق**؛ لا تُعد هذه الدفعة ACCEPTED حتى نجاح `verify:bundle`, `check`, `test`, `build:pages`, `build:android:web` وAndroid build. تجربة 320/390px والجهاز الحقيقي غير منفذة.
+- M10 `PARTIAL`، M04/M05 `CODE_COMPLETE_NEEDS_DEVICE_QA`؛ IndexedDB v6 والإنتاج وECU والوحدات الملغاة لم تُمس.
