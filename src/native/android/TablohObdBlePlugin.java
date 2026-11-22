@@ -1,6 +1,7 @@
 package com.drkarimelshenawy.altabloh;
 
 import android.Manifest;
+import android.annotation.SuppressLint;
 import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothDevice;
 import android.bluetooth.BluetoothGatt;
@@ -41,6 +42,10 @@ import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
 
 /** Explicit short scan and one-shot Mode 01 reads: Nordic UART and HM-10 UART GATT only. */
+// Android Lint cannot infer alias-based Capacitor permissions through async GATT
+// callbacks. Every entry path checks permissions; callbacks also recheck; native
+// SecurityException failures close the connection without reporting live values.
+@SuppressLint("MissingPermission")
 @CapacitorPlugin(name="TablohObdBle", permissions={
     @Permission(alias="connect",strings={Manifest.permission.BLUETOOTH_CONNECT}),
     @Permission(alias="scan",strings={Manifest.permission.BLUETOOTH_SCAN}),
@@ -173,6 +178,7 @@ public class TablohObdBlePlugin extends Plugin {
         }
         try{worker.execute(()->{
             try {
+                if(!permissions())throw new IOException("bluetooth-permission-revoked");
                 BluetoothGatt candidate=device.connectGatt(getContext(),false,callback,BluetoothDevice.TRANSPORT_LE);
                 synchronized(lock){
                     if(ticket!=generation){candidate.close();throw new IOException("cancelled");}
@@ -206,7 +212,7 @@ public class TablohObdBlePlugin extends Plugin {
             }
         }
         @Override public void onServicesDiscovered(BluetoothGatt g,int status){
-            if(status!=BluetoothGatt.GATT_SUCCESS){failReady();return;}
+            if(status!=BluetoothGatt.GATT_SUCCESS||!permissions()){failReady();return;}
             BluetoothGattCharacteristic write=null,notify=null;
             BluetoothGattService nordic=g.getService(NORDIC);
             BluetoothGattService hm=g.getService(HM_SERVICE);
@@ -254,6 +260,7 @@ public class TablohObdBlePlugin extends Plugin {
         CountDownLatch latch=ready;if(latch!=null)latch.countDown();
     }
     private String exchange(String command)throws IOException,InterruptedException{
+        if(!permissions())throw new IOException("bluetooth-permission-revoked");
         BluetoothGatt link=gatt;BluetoothGattCharacteristic write=tx;
         if(link==null||write==null)throw new IOException("ble-not-ready");
         inbound.clear();
@@ -286,6 +293,7 @@ public class TablohObdBlePlugin extends Plugin {
     @PluginMethod public void readPid(PluginCall call){
         String pid=call.getString("pid");
         if(!validPid(pid)){call.reject("obd-ble-readonly-pid-required");return;}
+        if(!permissions()){call.reject("obd-ble-permission-revoked");return;}
         try{worker.execute(()->{
             try {
                 if(!connected)throw new IOException("not-connected");

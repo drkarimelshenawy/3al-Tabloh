@@ -125,6 +125,12 @@ jobs:
         working-directory: android
         run: bash ./gradlew --no-daemon lintDebug
 
+      - name: Print Android lint details after failure
+        if: failure()
+        run: |
+          REPORT=android/app/build/intermediates/lint_intermediate_text_report/debug/lintReportDebug/lint-results-debug.txt
+          if [ -f "$REPORT" ]; then sed -n '1,260p' "$REPORT"; else echo 'Lint text report not found'; fi
+
       - name: Verify APK exists
         run: |
           test -s android/app/build/outputs/apk/debug/app-debug.apk

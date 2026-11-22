@@ -1,6 +1,7 @@
 package com.drkarimelshenawy.altabloh;
 
 import android.Manifest;
+import android.annotation.SuppressLint;
 import android.app.PendingIntent;
 import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothDevice;
@@ -40,6 +41,9 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
 
+// Permission access is guarded in listDevices/connect by btAllowed and rechecked
+// on the worker; lifecycle closes are fail-closed. Lint cannot infer those guards.
+@SuppressLint("MissingPermission")
 @CapacitorPlugin(name="TablohObdSerial", permissions={
     @Permission(alias="connect", strings={Manifest.permission.BLUETOOTH_CONNECT})
 })
@@ -148,6 +152,7 @@ public class TablohObdSerialPlugin extends Plugin {
                 worker.execute(()->{
                     BluetoothSocket candidate=null;
                     try {
+                        if(!btAllowed())throw new IOException("bluetooth-permission-revoked");
                         candidate=adapter.getRemoteDevice(id).createRfcommSocketToServiceRecord(SPP);
                         synchronized(guard){
                             if(ticket!=generation)throw new IOException("cancelled");
@@ -304,7 +309,10 @@ public class TablohObdSerialPlugin extends Plugin {
             try{
                 String raw;
                 synchronized(guard){
-                    if(bluetooth!=null)raw=exchangeBluetooth(bluetooth,"01"+pid);
+                    if(bluetooth!=null){
+                        if(!btAllowed())throw new IOException("bluetooth-permission-revoked");
+                        raw=exchangeBluetooth(bluetooth,"01"+pid);
+                    }
                     else if(port!=null)raw=exchangeUsb(port,"01"+pid);
                     else {call.reject("obd-not-connected");return;}
                 }
