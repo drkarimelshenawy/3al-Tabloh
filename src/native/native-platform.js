@@ -21,6 +21,22 @@
     installed: true, available: false, prompt: async () => 'installed'
   });
   const backTarget = () => d.querySelector('.sheet-shade .sheet-close');
+  // Capacitor's local asset server is given explicit HTML files for bundled
+  // tools; directory URLs may be resolved as an SPA fallback on some WebViews.
+  const modulePath = new RegExp('^/(?:cockpit|diagnostics|roadside|trips|transfer|egypt-market|install|privacy|terms)/$');
+  d.addEventListener?.('click', event => {
+    const link = event.target?.closest?.('a[href]');
+    if (!link || event.defaultPrevented || event.button > 0 ||
+        event.ctrlKey || event.metaKey || event.altKey || event.shiftKey ||
+        link.target === '_blank' || link.hasAttribute('download')) return;
+    let url;
+    try { url = new URL(link.href, w.location.href); } catch { return; }
+    if (url.origin !== w.location.origin || !modulePath.test(url.pathname)) return;
+    event.preventDefault();
+    // Same origin, packaged local page; no permission or external navigation.
+    url.pathname += 'index.html';
+    w.location.assign(url.href);
+  }, true);
   // Keep Android Back inside the app. Capacitor's canGoBack also counts
   // navigations to external pages and can accidentally leave the app.
   const homeRoute = '#/home';
@@ -64,7 +80,7 @@
     }
     // The research directory is a bundled app-owned subpage, not a hash route.
     // Keep Android hardware Back within the main app on this page.
-    if (/\/(?:egypt-market|cockpit)\/(?:index\.html)?$/.test(w.location?.pathname || '')) {
+    if (/\/(?:egypt-market|cockpit|diagnostics|roadside|trips|transfer|install|privacy|terms)\/(?:index\.html)?$/.test(w.location?.pathname || '')) {
       w.location.replace('../index.html#/home');
       return 'subpage';
     }

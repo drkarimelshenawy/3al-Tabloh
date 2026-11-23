@@ -74,6 +74,25 @@ const server=http.createServer((req,res)=>{
   assert.match((await page.locator('#googleAccess').innerText()),/تسجيل Google|Google sign-in/);
   await page.locator('#offlineAccess').click();
   await page.locator('#f').waitFor({timeout:8000});
+  // First-car form must show essentials first and keep research/photo optional.
+  assert.equal(await page.locator('.vehicle-core-fields > label').count(),4);
+  assert.equal(await page.locator('.vehicle-more-details').evaluate(x=>x.open),false);
+  assert.equal(await page.locator('.vehicle-research-details').evaluate(x=>x.open),false);
+  assert.equal(await page.locator('.vehicle-photo-picker').isVisible(),false);
+  assert.equal(await page.locator('.vehicle-catalog-action .car-catalog-launch').count(),1);
+  assert.equal(await page.locator('.vehicle-research-picker .egypt-bridge-open').count(),1);
+  result.compactFirstCarForm=true;
+  // An explicit HTML path is critical for the embedded Android asset server.
+  await page.locator('.vehicle-research-details > summary').click();
+  await page.locator('.vehicle-research-link').click();
+  await page.waitForURL(/egypt-market\/index\.html/,{timeout:10000});
+  assert.ok((await page.locator('body').innerText()).length>70,'Egypt subpage is blank');
+  assert.equal(await page.locator('script[src="../assets/native-platform.js"]').count(),1);
+  await page.evaluate(()=>window.TablohPlatform.handleBack({canGoBack:true}));
+  await page.locator('#f').waitFor({timeout:10000});
+  assert.ok((await page.locator('#app').innerText()).length>50,'Return from directory is blank');
+  await page.locator('.vehicle-research-details > summary').click();
+  result.researchNavigationBack=true;
   // The Egypt 300-model research directory is now a real vehicle selector,
   // not merely a link to a separate page. No OEM interval is authorized.
   const egyptPicker=page.locator('.egypt-bridge-open');
@@ -93,6 +112,22 @@ const server=http.createServer((req,res)=>{
   await page.locator('#f button.primary').click();
   await page.locator('#vehicleHero').waitFor({timeout:12000});
   result.createdVehicle=true;
+  // Navigate through standalone pages and Android hardware Back without
+  // accepting an empty navy screen as a passing view.
+  for(const [moduleId,selector] of [
+    ['cockpit','#cockpit'],['diagnostics','body'],['trips','body'],
+    ['roadside','body'],['egypt-market','body']]){
+    await page.evaluate(()=>{location.hash='#/tools'});
+    await page.locator('.vehicle-tools-hub').waitFor({timeout:12000});
+    await page.locator('.vehicle-tools-hub a[href="./'+moduleId+'/"]').first().click();
+    await page.waitForURL(new RegExp('/'+moduleId+'/index\\.html'),{timeout:10000});
+    assert.equal(await page.locator('script[src="../assets/native-platform.js"]').count(),1,moduleId+' missing Back bridge');
+    const moduleText=await page.locator(selector).innerText();
+    assert.ok(moduleText.length>35,moduleId+' rendered a blank page');
+    await page.evaluate(()=>window.TablohPlatform.handleBack({canGoBack:true}));
+    await page.locator('#vehicleHero').waitFor({timeout:12000});
+  }
+  result.moduleNavigationBack=true;
 
   const count=()=>page.evaluate(()=>new Promise((resolve,reject)=>{
     const r=indexedDB.open('3alTablohDB',6);
