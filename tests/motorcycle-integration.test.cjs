@@ -49,5 +49,5 @@ test('Switching vehicle kind clears electric-only fuel before any model is selec
 test('Changing vehicle kind clears stale motorcycle engine capacity',()=>{
  const ui=fs.readFileSync(path.join(root,'assets/motorcycle-ui.js'),'utf8');
  assert.match(ui,/if\(previousKind!==kind\.value\)\{const capacity=form\.querySelector\('\[name="engineCapacity"\]'\)/);
- assert.match(ui,/if\(capacity&&previousKind!=='car'\)capacity\.value=''/);
+ assert.match(ui,/if\(capacity\)capacity\.value=''/);
 });
