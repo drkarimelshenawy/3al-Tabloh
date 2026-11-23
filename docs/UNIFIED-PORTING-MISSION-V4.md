@@ -197,3 +197,11 @@
 - أضيف اختيار سرعة تشغيل فعلية (0.75×، 1×، 1.25×، 1.5×، 2×) وتكرار الملف عبر `HTMLMediaElement.playbackRate` و`loop` في `cockpit/local-media.js` مع حقول RTL/EN ظاهرة في `cockpit/index.html`، دون أي قراءة مكتبة أو صلاحيات جديدة.
 - اختبار انحداري في `tests/cockpit-local-media.test.cjs`؛ تحديث رابط الوسائط إلى v4 وكاش PWA إلى r15. الحالة M08 = PARTIAL، إذ لم تُثبت بعد CI للـHEAD الجديد ولا QA على Android WebView/شاشة سيارة.
 - لا تغيير IndexedDB v6 أو main أو الإنتاج أو أوامر ECU. تبقى مراجعة PR #33 والجرد التفصيلي للأرشيفات، Android build وQA الأجهزة من الأعمال المفتوحة.
+
+
+## فحص 23 نوفمبر 2026 — سلامة MediaSession
+- تم التحقق من PR #33/#34/#35 على GitHub؛ HEAD قبل التعديل PR #35 = `4539d0137f2f642ddeadaaf4a3471a20214165b8`، وWeb CI run `45083243925` ناجح على هذا SHA فقط.
+- إصلاح فعلي في `cockpit/local-media.js`: منع أوامر MediaSession القديمة من تشغيل/تحريك ملف بعد إزالته، وإلغاء تسجيل معالجات MediaSession عند مغادرة صفحة cockpit؛ اختبار انحداري في `tests/cockpit-local-media.test.cjs`.
+- حالة M08 = PARTIAL إلى أن ينجح CI على HEAD الجديد وتُختبر أوامر النظام على Android WebView حقيقي. لا توجد صلاحيات جديدة، ولا تعديل لقاعدة IndexedDB v6 أو الإنتاج.
+- مقارنة PR #33: متقدم 11 ومتأخر 94 commit قبل الإصلاح، مع تداخل ملفات المصدر والبناء؛ يجب استيعاب تحسينات /tools انتقائيًا مع الحفاظ على Egypt bridge وOBD الأربعة.
+- الجرد الفردي لأرشيفي تابلوه وMoCar لا يزال غير معتمد، لذا لا يجوز احتساب تغطية شاملة أو أرقام ACCEPTED نهائية.
