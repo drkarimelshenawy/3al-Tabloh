@@ -212,3 +212,9 @@
 - Regression test: `tests/cockpit-local-media.test.cjs` exercises non-finite, malformed and valid offsets; existing static assertion updated. GitHub Actions for this exact new HEAD must still pass; Android WebView/real head-unit QA remains unverified. M08 remains `PARTIAL`.
 - No IndexedDB v6 migration, production deployment, main merge, ECU commands, or reintroduction of removed road journals.
 - Next: inspect exact-HEAD CI, reconcile PR #33 UI changes against the unified branch, and verify 320/390px + Android APK/device behavior. Archive-level item-by-item coverage remains incomplete; do not report a definitive ACCEPTED count until source evidence is checked.
+
+### 2026-11-23 — MediaSession stale event hardening
+- Fixed a race: a delayed `pause` event after clearing audio must not change `MediaSession.playbackState` from `none` back to `paused`. `syncPlayback` now checks the selected object URL before setting state.
+- Added regression assertion in `tests/cockpit-local-media.test.cjs`, aligned cockpit asset to `local-media.js?v=5` and PWA cache to `r17`.
+- **Status: PARTIAL / CODE_COMPLETE_NEEDS_QA** until CI on the new HEAD and Android WebView/device behavior are verified. No external media control, ECU writes, data migration, or production change.
+- Outstanding: reconcile PR #33's remaining UI differences, verify 320/390px and Android build, audit source archives and individual feature evidence before marking ACCEPTED.
