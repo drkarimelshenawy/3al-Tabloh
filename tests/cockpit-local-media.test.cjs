@@ -67,3 +67,11 @@ test('MediaSession forward and backward use the same safe offset normalizer',()=
   assert.equal(Math.abs(-n),n);
  }
 });
+
+
+test('stale playback events cannot resurrect cleared MediaSession state',()=>{
+ const code=read('cockpit/local-media.js');
+ assert.match(code,/const syncPlayback=\(\)=>\{if\(session\)session\.playbackState=!url\?'none':player\.paused\?'paused':'playing';\}/);
+ assert.match(code,/player\.addEventListener\('pause',syncPlayback\)/);
+ assert.match(code,/const release=\(\)=>\{player\.pause\(\)/);
+});
