@@ -824,7 +824,7 @@ html.dark .tools-secondary-grid a{background:#102c40;border-color:#34546a;color:
 .sheet-shade.open .bottom-sheet:has(.vehicle-full-form){box-sizing:border-box;min-height:0;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior-y:contain;touch-action:pan-y!important;-webkit-overflow-scrolling:touch;scroll-padding-bottom:90px}
 .vehicle-full-form{min-width:0;padding-bottom:calc(90px + env(safe-area-inset-bottom))!important}
 .vehicle-full-form>label,.vehicle-full-form .two>label{min-width:0}
-.vehicle-full-form .sticky-submit{position:sticky;bottom:0;z-index:2;box-sizing:border-box;width:100%;margin-top:12px}
+.vehicle-full-form .sticky-submit{position:static;box-sizing:border-box;width:100%;margin-top:12px;min-height:48px}
 /* Never allow the save button to obscure the last inputs or the delete action. */
 .vehicle-full-form .danger-button{display:block;position:relative;margin:12px 0 4px;width:100%}
 
