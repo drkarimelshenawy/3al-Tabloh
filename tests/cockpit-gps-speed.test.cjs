@@ -91,3 +91,22 @@ test('GPS Android plugin and UI are packaged but PWA never silently accesses loc
   assert.ok(code.includes(name),name);
  assert.doesNotMatch(code,/fetch\s*\(|XMLHttpRequest|WebSocket|localStorage|indexedDB|navigator\.geolocation|setInterval|ACCESS_BACKGROUND_LOCATION/);
 });
+
+test('GPS watch error remains user-stoppable and does not fabricate a reading',async()=>{
+ let onUpdate,clearId=null;
+ const events=[];
+ const plugin={
+  checkPermissions:async()=>({location:'granted'}),
+  requestPermissions:async()=>({location:'granted'}),
+  watchPosition:async(options,callback)=>{onUpdate=callback;return 'watch-error';},
+  clearWatch:async({id})=>{clearId=id;}
+ };
+ const session=gps.createSession(plugin,e=>events.push(e));
+ assert.equal(await session.start(),true);
+ onUpdate(null,new Error('GPS disabled'));
+ assert.deepEqual(events.at(-1),{phase:'error-active',kmh:null});
+ assert.equal(session.isActive(),true,'error does not silently end an active native watch');
+ await session.stop();
+ assert.equal(clearId,'watch-error');
+ assert.equal(session.isActive(),false);
+});

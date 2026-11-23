@@ -38,7 +38,7 @@
      minimumUpdateInterval:3000,interval:5000,enableLocationFallback:true
     },(position,error)=>{
      if(token!==generation)return;
-     if(error){report('error');return;}
+     if(error){report('error-active');return;}
      const kmh=speedKmh(position,clock());
      report(kmh===null?'weak':'tracking',kmh);
     });
@@ -84,7 +84,8 @@
    weak:['الإشارة أو دقة القراءة غير كافية. لن نعرض سرعة غير موثوقة.','GPS accuracy or speed is unavailable; no unverified speed shown.'],
    tracking:['قراءة GPS فعلية داخل التطبيق — للاسترشاد فقط.','Live GPS speed in this app — informational only.'],
    stopped:['توقف GPS ولم تُحفظ أي قراءة.','GPS stopped; no reading was saved.'],
-   error:['تعذرت قراءة GPS. تحقق من إعدادات الموقع وحاول مجددًا.','GPS could not provide a reading. Check location settings and retry.']
+   error:['تعذرت قراءة GPS. تحقق من إعدادات الموقع وحاول مجددًا.','GPS could not provide a reading. Check location settings and retry.'],
+   'error-active':['انقطعت قراءة GPS. اضغط إيقاف لإغلاق الجلسة، ثم أعد المحاولة.','GPS reading failed. Tap Stop to close the session before retrying.']
   };
   const plugin=root.TablohNativeApp===true?root.Capacitor?.Plugins?.Geolocation:null;
   let session;
@@ -96,7 +97,7 @@
      ?say('القراءة من GPS الهاتف وليست من عداد السيارة. لا تعتمد عليها للقيادة.','Phone GPS estimate, not your car speedometer. Do not rely on it while driving.')
      :say('لا توجد قراءة سرعة موثوقة حاليًا.','No reliable speed reading available.');
    status.textContent=say(...(phrases[phase]||phrases.error));
-   startButton.disabled=!plugin||phase==='request'||phase==='waiting'||phase==='weak'||phase==='tracking';
+   startButton.disabled=!plugin||phase==='request'||phase==='waiting'||phase==='weak'||phase==='tracking'||phase==='error-active';
    stopButton.disabled=!plugin||!(phase==='request'||phase==='waiting'||phase==='weak'||phase==='tracking');
   }
   if(!plugin){update({phase:'unavailable'});return;}
