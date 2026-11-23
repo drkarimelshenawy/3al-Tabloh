@@ -88,3 +88,14 @@ test('Attributed motorcycle preview exposes a safe, explicit Commons licence sou
  assert.ok(ui.includes("مصدر الصورة والترخيص"));
  assert.ok(ui.includes("Photo source and licence"));
 });
+
+
+test('Photo preview links to allowlisted licence terms without unsafe external link attributes',()=>{
+ const ui=fs.readFileSync(path.join(root,'assets/motorcycle-ui.js'),'utf8');
+ assert.ok(ui.includes('creativecommons\\.org\\/licenses'));
+ assert.ok(ui.includes("licence.href=photo.license_url"));
+ assert.ok(ui.includes("licence.rel='noopener noreferrer'"));
+ assert.ok(ui.includes("Photo licence terms"));
+ assert.ok(ui.includes('نص ترخيص الصورة'));
+ for(const p of Object.values(m.photos))assert.match(p.license_url,/^https:\/\/creativecommons\.org\/licenses\/(by|by-sa)\/[0-9.]+\/$/);
+});
