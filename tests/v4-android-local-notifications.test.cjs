@@ -55,7 +55,7 @@ test('Android plugin requests permission, posts alerts and schedules dated notif
  ],[123]);
  assert.equal(ids.length,1);
  assert.equal(ids[0],sent[1].id);
- assert.ok(sent[1].schedule.at instanceof sandbox.Date || typeof sent[1].schedule.at==='object');
+ assert.ok(Number.isFinite(sent[1].schedule.at.getTime()));
  assert.equal(sent[1].schedule.allowWhileIdle,false);
  assert.equal(cancelled[0].id,123);
  const cleared=await platform.localNotifications.replaceScheduled([],ids);
