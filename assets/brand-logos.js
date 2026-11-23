@@ -12,7 +12,7 @@
    node.className='brand-emblem'+(id&&icons[id]!==undefined?' has-brand-logo':' brand-initials');
    node.setAttribute('role','img');node.setAttribute('aria-label',name||'Car manufacturer');
    if(id&&icons[id]!==undefined){const i=icons[id];node.style.backgroundPosition=`-${(i%8)*52}px -${Math.floor(i/8)*36}px`}
-   else{node.textContent=name.trim().slice(0,2).toUpperCase()||'🚘'}
+   else{node.textContent=/^[A-Z0-9]{2,5}$/.test(name.trim())?name.trim():(name.trim().slice(0,2).toUpperCase()||'🚘')}
    return node;
  }
  function html(make){const el=makeElement(make);return el.outerHTML}
