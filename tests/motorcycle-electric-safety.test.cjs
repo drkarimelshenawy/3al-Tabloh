@@ -1,0 +1,40 @@
+'use strict';
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const root=path.join(__dirname,'..');
+const read=name=>fs.readFileSync(path.join(root,name),'utf8');
+test('electric scooters are blocked at every petrol-refuel entry point',()=>{
+ const route=read('src/app/01-foundation-routing.part');
+ const access=read('src/app/03-access-and-vehicles.part');
+ const fuel=read('src/app/08-service-workflows.part');
+ const routeStart=route.indexOf("if(root==='refuel')");
+ assert.ok(routeStart>=0);
+ assert.ok(route.indexOf("vehicleKind==='scooter_electric'",routeStart)>routeStart);
+ const saveStart=access.indexOf('async function saveFuel(');
+ assert.ok(saveStart>=0);
+ const saveGuard=access.indexOf("vehicleKind==='scooter_electric'",saveStart);
+ const createTransaction=access.indexOf('db.transaction(dataServices.odometerStores',saveStart);
+ assert.ok(saveGuard>saveStart && createTransaction>saveGuard,'electric guard must precede database writes');
+ assert.match(access,/function openForm\(t,v\)\{if\(t==='fuel'\)\{if\(v\?\.vehicleKind==='scooter_electric'\)/);
+ assert.match(access,/querySelector\('\[data-fab="fuel"\]'\)\?\.remove\(\)/);
+ assert.match(access,/querySelector\('\[data-act="fuel"\]'\)\?\.remove\(\)/);
+ const fuelStart=fuel.indexOf('async function fuelForm(v)');
+ assert.ok(fuel.indexOf("vehicleKind==='scooter_electric'",fuelStart)>fuelStart);
+ assert.ok(fuel.indexOf('const prices=await fuelPrices()',fuelStart)>fuel.indexOf("vehicleKind==='scooter_electric'",fuelStart));
+});
+test('motorcycle catalogue remains available with images explicitly partial',()=>{
+ const cat=require('../assets/motorcycle-catalog.js');
+ assert.equal(cat.brands.length,30);
+ assert.equal(cat.models.length,181);
+ assert.equal(cat.image_coverage.fully_bundled,0);
+ assert.ok(cat.ofKind('scooter_electric').every(x=>x.powertrain==='electric'));
+});
+test('existing car fallback and native motorcycle image UI remain intact',()=>{
+ const access=read('src/app/02-alerts-and-drawer.part');
+ assert.match(access,/assets\/car-sedan-generic\.jpg/);
+ assert.match(access,/assets\/motorcycle-placeholder\.svg/);
+ assert.match(access,/photoData:v\.photoData\|\|null/);
+ assert.match(access,/motorcycleCatalogId/);
+});
