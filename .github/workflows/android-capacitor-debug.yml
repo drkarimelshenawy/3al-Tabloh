@@ -13,6 +13,7 @@ on:
       - feat/v4-mocar-obd-wifi-native-20261122
       - feat/v4-mocar-obd-all-transport-20261122
       - feat/v4-unified-tabloh-mocar-20261122
+      - feat/v4-cockpit-navigation-20261122
     paths:
       - 'package.json'
       - 'capacitor.config.json'

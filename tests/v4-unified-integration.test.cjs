@@ -47,3 +47,36 @@ test('unified vehicle tools are visible in the home page and side drawer', () =>
   assert.ok(bundle.includes('./' + item + '/'), 'bundle missing: ' + item);
  }
 });
+
+test('dashboard exposes bilingual in-app car tools route in source and synced bundle', () => {
+ const source = read('src/app/03-access-and-vehicles.part');
+ const bundle = read('assets/app.js');
+ for (const content of [source, bundle]) {
+  assert.match(content, /href="#\/tools" class="unified-feature-link"/);
+  assert.match(content, /أدوات السيارة والتشخيص/);
+  assert.match(content, /Car tools & diagnostics/);
+ }
+ assert.equal(source.includes('href="#/tools"'), bundle.includes('href="#/tools"'));
+});
+
+
+test('maintenance offers bilingual in-app tools navigation in source and bundle', () => {
+ const source = read('src/app/04-maintenance-ui.part');
+ const bundle = read('assets/app.js');
+ for (const content of [source, bundle]) {
+  assert.match(content, /class="maintenance-tools-hub-link" href="#\/tools"/);
+  assert.match(content, /كل أدوات السيارة والتشخيص/);
+  assert.match(content, /All car tools & diagnostics/);
+ }
+});
+
+
+test('maintenance tools link retains narrow-screen touch target and keyboard focus styling', () => {
+ const css = read('assets/smart-maintenance.css');
+ const source = read('src/app/04-maintenance-ui.part');
+ assert.match(source, /class="maintenance-tools-hub-link" href="#\/tools"/);
+ assert.match(css, /\.maintenance-tools-hub-link:focus-visible/);
+ assert.match(css, /min-height:44px/);
+ assert.match(css, /max-width:320px/);
+ assert.match(css, /overflow-wrap:anywhere/);
+});

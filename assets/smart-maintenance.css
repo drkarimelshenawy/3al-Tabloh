@@ -103,3 +103,21 @@ html[dir="ltr"] .car-catalog-overlay{direction:ltr}
 
 .smart-maint-panel .smart-egypt-source{margin:7px 0 0;padding:7px 10px;border-radius:9px;background:rgba(30,137,142,.12);font-size:.76rem;line-height:1.65}
 .smart-maint-panel .smart-egypt-source a{color:#53bde2;text-decoration:underline}
+
+/* V4: accessible maintenance-to-tools navigation at narrow phone widths. */
+.maintenance-tools-hub-link{box-sizing:border-box;min-height:44px;max-width:100%;overflow-wrap:anywhere;line-height:1.45}
+.maintenance-tools-hub-link:focus-visible{outline:3px solid #176baf;outline-offset:3px}
+@media(max-width:390px){.maintenance-tools-hub-link{margin-inline:12px!important;padding-inline:10px!important;font-size:13px}}
+@media(max-width:320px){.maintenance-tools-hub-link{font-size:12px;line-height:1.5}}
+
+/* Compact smart-maintenance controls; disclosure keeps existing form IDs and persistence. */
+.smart-compact-actions{margin-top:8px;display:flex;align-items:flex-start;justify-content:space-between;gap:9px;flex-wrap:wrap}
+.smart-compact-actions>.smart-summary{font-size:12px;flex:1 1 110px}
+.smart-more{min-width:0;flex:1 1 180px;border:1px solid rgba(90,140,185,.38);border-radius:10px}
+.smart-more>summary{cursor:pointer;padding:9px 12px;font-size:12px;font-weight:700;min-height:44px;box-sizing:border-box}
+.smart-more>summary:focus-visible{outline:3px solid #e97321;outline-offset:2px}
+.smart-more-body{padding:4px 10px 10px;border-top:1px solid rgba(90,140,185,.25)}
+.smart-more-body .smart-conditions{margin:8px 0}
+.smart-more-body .smart-tools{margin-top:6px}
+.smart-more-body .smart-warning{margin:9px 0 0;font-size:11px}
+@media(max-width:370px){.smart-compact-actions{flex-direction:column}.smart-more{width:100%;flex:auto}}

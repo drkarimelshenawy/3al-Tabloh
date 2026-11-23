@@ -1,0 +1,14 @@
+.nav-card{margin-top:14px}
+.nav-card .nav-inner{padding:0 17px 17px}
+.nav-card .nav-fields{display:grid;grid-template-columns:minmax(0,2fr) minmax(130px,1fr) auto;align-items:end;gap:10px}
+.nav-card label{display:flex;flex-direction:column;gap:6px;color:var(--muted);font-size:.82rem}
+.nav-card input,.nav-card select{width:100%;min-width:0;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);padding:10px;font:inherit}
+.nav-card .nav-go{display:inline-flex;align-items:center;justify-content:center;min-height:44px;border-radius:10px;background:var(--accent);color:var(--bg);font-size:.85rem;font-weight:700;padding:10px 15px}
+.nav-card .nav-go[aria-disabled="true"]{opacity:.42;cursor:not-allowed}
+.nav-card .nav-help,.nav-card #navMessage{font-size:.78rem;color:var(--muted);margin:9px 0 0}
+.nav-card #navMessage{color:var(--accent)}
+@media(max-width:650px){.nav-card .nav-fields{grid-template-columns:1fr}.nav-card .nav-go{width:100%}}
+
+/* Route preference checkboxes remain compact on narrow RTL/LTR layouts. */
+.nav-card label[for="navAvoidTolls"],.nav-card label[for="navAvoidHighways"]{flex-direction:row;align-items:center;justify-content:flex-start;gap:9px;min-height:44px}
+.nav-card input[type="checkbox"]{width:20px;min-width:20px;height:20px;min-height:20px;flex:none;padding:0;accent-color:var(--accent)}
