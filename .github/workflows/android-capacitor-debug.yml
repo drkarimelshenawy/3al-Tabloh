@@ -2,6 +2,9 @@ name: Android Capacitor Debug APK
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches:
+      - feat/v4-motorcycles-egypt-image-catalog-20261123
   push:
     branches:
       - feat/android-capacitor-bootstrap-20261122
