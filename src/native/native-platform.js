@@ -31,10 +31,17 @@
         link.target === '_blank' || link.hasAttribute('download')) return;
     let url;
     try { url = new URL(link.href, w.location.href); } catch { return; }
-    if (url.origin !== w.location.origin || !modulePath.test(url.pathname)) return;
+    if (url.origin !== w.location.origin) return;
+    // Header links from standalone pages sometimes target '../#/module'.
+    // Resolve them to the actual packaged app shell, not the WebView's
+    // directory route (which can render a blank fallback on Android).
+    const isModule = modulePath.test(url.pathname);
+    const fromModule = /^\/(?:cockpit|diagnostics|roadside|trips|transfer|egypt-market|install|privacy|terms)\/(?:index\.html)?$/.test(w.location.pathname || '');
+    const rootHashLink = fromModule && url.pathname === '/' && /^#\/[a-zA-Z0-9/?=&._%-]+$/.test(url.hash);
+    if (!isModule && !rootHashLink) return;
     event.preventDefault();
-    // Same origin, packaged local page; no permission or external navigation.
-    url.pathname += 'index.html';
+    if (rootHashLink) url.pathname = '/index.html';
+    else url.pathname += 'index.html';
     w.location.assign(url.href);
   }, true);
   // Keep Android Back inside the app. Capacitor's canGoBack also counts

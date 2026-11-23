@@ -40,3 +40,12 @@ test('first-car setup shows essential fields first and keeps advanced research o
  assert.ok(css.includes('/* V4 first-car setup: required fields before optional evidence */'));
  assert.ok(css.includes('vehicle-core-fields'));
 });
+
+test('Android standalone header links are rewritten to packaged index.html, not blank root fallback',()=>{
+ const bridge=read('src/native/native-platform.js');
+ assert.match(bridge,/rootHashLink/);
+ assert.match(bridge,/url\.pathname = '\/index\.html'/);
+ assert.match(bridge,/fromModule/);
+ assert.match(bridge,/url\.origin !== w\.location\.origin/);
+ assert.doesNotMatch(bridge,/location\.href\s*=\s*['"]https?:/);
+});
