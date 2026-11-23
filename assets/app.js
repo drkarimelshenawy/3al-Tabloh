@@ -81,23 +81,108 @@ async function notificationReadMap(v){let stored=(await getSetting('notification
 async function refreshAlertBadge(v){v=v||await activeVehicle();let badge=document.querySelector('.alert-badge');if(!badge||!v)return;let alerts=await notificationEngine(v),read=await notificationReadMap(v),unread=alerts.filter(x=>!read[x.id]).length;badge.hidden=!unread;badge.textContent=unread>9?'9+':String(unread)}
 async function markNotificationRead(v,id){let map=(await getSetting('notificationRead:'+v.id))?.value||{},a=(await notificationEngine(v)).find(a=>a.id===id);if(!a)return;map[id]={at:Date.now(),signature:notificationSignature(a)};await saveSetting('notificationRead:'+v.id,map)}
 async function snoozeNotification(id,hours=24){let map=(await getSetting('notificationSnooze'))?.value||{},v=await activeVehicle();map[id]={until:Date.now()+hours*3600000,vehicleId:v?.id};await saveSetting('notificationSnooze',map)}
-async function webNotificationState(){let supported=!window.TablohNativeApp&&'Notification'in window&&'serviceWorker'in navigator;let enabled=(await getSetting('webNotificationsEnabled'))?.value===true;return {supported,enabled,permission:supported?Notification.permission:'unsupported'}}
-async function requestWebNotifications(){let ar=currentLang==='ar',st=await webNotificationState();if(!st.supported){toast(ar?'هذا المتصفح لا يدعم إشعارات الويب':'This browser does not support web notifications');return false}if(!window.isSecureContext){toast(ar?'إشعارات الويب تحتاج HTTPS أو localhost':'Web notifications require HTTPS or localhost');return false}let permission=Notification.permission;if(permission!=='granted')permission=await Notification.requestPermission();let ok=permission==='granted';await saveSetting('webNotificationsEnabled',ok);if(ok){toast(ar?'تم تفعيل إشعارات الموبايل':'Mobile web notifications enabled');await sendWebNotification({id:'web-enabled',title:ar?'تم تفعيل إشعارات عَ التابلوه':'3al-Tabloh notifications enabled',detail:ar?'ستصلك التنبيهات المهمة عند فتح التطبيق أو تحديث بيانات السيارة.':'Important reminders can now appear as browser notifications.',action:'home'},{force:true})}else toast(ar?'لم يتم السماح بالإشعارات':'Notification permission was not granted');return ok}
-async function sendWebNotification(a,{force=false}={}){let st=await webNotificationState();if(!st.supported||st.permission!=='granted'||(!st.enabled&&!force))return false;try{let reg=await navigator.serviceWorker.getRegistration();if(!reg?.active)return false;await reg.showNotification(a.title,{body:a.detail||'',icon:'./assets/notification-icon-192.png',badge:'./assets/notification-icon-192.png',tag:'3at-'+a.id,renotify:false,data:{url:location.origin+location.pathname+(a.action==='maintenance'?'#/maintenance':a.action==='odometer'?'#/odometer':a.action==='vehicle-docs'?'#/cars/'+encodeURIComponent(a.raw.vehicleId)+'?tab=docs':'#/home'),alertId:a.id},dir:currentLang==='ar'?'rtl':'ltr',lang:currentLang==='ar'?'ar':'en'});return true}catch(e){console.warn('web notification failed',e);return false}}
-async function dispatchDueWebNotifications(v){if(!v)return;let state=await webNotificationState();if(!state.enabled||state.permission!=='granted')return;let alerts=await notificationEngine(v),sent=(await getSetting('webNotificationSent:'+v.id))?.value||{},read=await notificationReadMap(v),changed=false;for(let a of alerts){let signature=notificationSignature(a);if(read[a.id]||sent[a.id]?.signature===signature)continue;if(await sendWebNotification(a)){sent[a.id]={at:Date.now(),signature};changed=true}}if(changed)await saveSetting('webNotificationSent:'+v.id,sent)}
-async function resetWebNotificationDelivery(v,id){if(!v)return;let key='webNotificationSent:'+v.id,row=await getSetting(key),map=row?.value||{};if(id)delete map[id];else map={};await saveSetting(key,map)}
+async function webNotificationState(){
+ const enabled=(await getSetting('webNotificationsEnabled'))?.value===true;
+ const native=window.TablohNativeApp&&window.TablohPlatform?.supports('nativeNotifications');
+ if(native){const permission=await window.TablohPlatform.localNotifications.permission();return {supported:true,enabled,permission,mode:'native'}}
+ const supported=!window.TablohNativeApp&&'Notification'in window&&'serviceWorker'in navigator;
+ return {supported,enabled,permission:supported?Notification.permission:'unsupported',mode:'web'};
+}
+async function requestWebNotifications(){return setWebNotificationsEnabled(true)}
+async function sendWebNotification(a,{force=false}={}){
+ const st=await webNotificationState();
+ if(!st.supported||st.permission!=='granted'||(!st.enabled&&!force))return false;
+ try{
+  if(st.mode==='native')return await window.TablohPlatform.localNotifications.notify({
+   key:a.id,title:a.title,body:a.detail||'',route:a.action==='maintenance'?'#/maintenance':
+   a.action==='odometer'?'#/odometer':
+   a.action==='vehicle-docs'?'#/cars/'+encodeURIComponent(a.raw?.vehicleId||'')+'?tab=docs':'#/home'});
+  const reg=await navigator.serviceWorker.getRegistration();if(!reg?.active)return false;
+  await reg.showNotification(a.title,{body:a.detail||'',icon:'./assets/notification-icon-192.png',
+   badge:'./assets/notification-icon-192.png',tag:'3at-'+a.id,renotify:false,
+   data:{url:location.origin+location.pathname+(a.action==='maintenance'?'#/maintenance':
+   a.action==='odometer'?'#/odometer':a.action==='vehicle-docs'?'#/cars/'+encodeURIComponent(a.raw.vehicleId)+'?tab=docs':'#/home'),alertId:a.id},
+   dir:currentLang==='ar'?'rtl':'ltr',lang:currentLang==='ar'?'ar':'en'});
+  return true;
+ }catch(e){console.warn('notification delivery failed',e);return false}
+}
+function reminderDate(value,daysBefore=0){
+ if(typeof value!=='string'||!/^(20\d{2})-(\d{2})-(\d{2})$/.test(value))return null;
+ const y=Number(value.slice(0,4)),m=Number(value.slice(5,7)),d=Number(value.slice(8,10));
+ const check=new Date(y,m-1,d,9,0,0,0);
+ if(check.getFullYear()!==y||check.getMonth()!==m-1||check.getDate()!==d)return null;
+ check.setDate(check.getDate()-daysBefore);
+ return check;
+}
+async function syncNativeReminders(v){
+ if(!v||!window.TablohPlatform?.supports('nativeNotifications'))return;
+ const st=await webNotificationState();
+ if(!st.enabled||st.permission!=='granted')return;
+ const now=Date.now(),plans=await list('maintenanceEntries',v.id),docs=await list('documents',v.id),reminders=[];
+ const routeDocs='#/cars/'+encodeURIComponent(v.id)+'?tab=docs';
+ function add(key,date,title,body,route){
+  for(const lead of [7,1,0]){
+   const when=reminderDate(date,lead);
+   if(!when||when.getTime()<now+60000||when.getTime()>now+365*86400000)continue;
+   reminders.push({key:key+':'+lead,when,title,body,route});
+  }
+ }
+ for(const item of plans){
+  if(item.status!=='planned'&&item.status!=='completed')continue;
+  const due=item.nextDueDate;
+  if(due)add('maint:'+v.id+':'+item.id,due,
+   currentLang==='ar'?'صيانة قادمة: '+maintenanceRecordName(item,true):'Upcoming maintenance: '+maintenanceRecordName(item,false),
+   currentLang==='ar'?'راجع موعد الصيانة للمركبة':'Review your vehicle maintenance due date','#/maintenance');
+ }
+ for(const item of docs.filter(isCurrentDocument)){
+  add('doc:'+v.id+':'+item.id,item.expiryDate,
+   currentLang==='ar'?'تجديد مستند المركبة':'Vehicle document renewal',
+   String(item.type||''),routeDocs);
+ }
+ const old=(await getSetting('nativeScheduledIds'))?.value||[];
+ const ids=await window.TablohPlatform.localNotifications.replaceScheduled(reminders,Array.isArray(old)?old:[]);
+ if(ids)await saveSetting('nativeScheduledIds',ids);
+}
+async function dispatchDueWebNotifications(v){
+ if(!v)return;
+ const state=await webNotificationState();if(!state.enabled||state.permission!=='granted')return;
+ const alerts=await notificationEngine(v),sent=(await getSetting('webNotificationSent:'+v.id))?.value||{},
+ read=await notificationReadMap(v);let changed=false;
+ for(const a of alerts){
+  const signature=notificationSignature(a);
+  if(read[a.id]||sent[a.id]?.signature===signature)continue;
+  if(await sendWebNotification(a)){sent[a.id]={at:Date.now(),signature};changed=true}
+ }
+ if(changed)await saveSetting('webNotificationSent:'+v.id,sent);
+ if(state.mode==='native')await syncNativeReminders(v);
+}
+async function resetWebNotificationDelivery(v,id){
+ if(!v)return;
+ const key='webNotificationSent:'+v.id,row=await getSetting(key),map=row?.value||{};
+ if(id)delete map[id];else await saveSetting(key,{});
+ if(id)await saveSetting(key,map);
+}
 function notificationIcon(kind){return kind==='maintenance'?'🔧':kind==='document'?'▤':'◉'}
 async function setWebNotificationsEnabled(enabled){
- let ar=currentLang==='ar';
- if(!enabled){await saveSetting('webNotificationsEnabled',false);toast(ar?'تم إيقاف إشعارات الموبايل':'Mobile notifications turned off');return false}
- let st=await webNotificationState();
- if(!st.supported){toast(ar?'هذا المتصفح لا يدعم إشعارات الويب':'This browser does not support web notifications');return false}
- if(!window.isSecureContext){toast(ar?'إشعارات الويب تحتاج HTTPS أو localhost':'Web notifications require HTTPS or localhost');return false}
- let permission=Notification.permission;
- if(permission!=='granted')permission=await Notification.requestPermission();
- let ok=permission==='granted';await saveSetting('webNotificationsEnabled',ok);
+ const ar=currentLang==='ar',native=window.TablohPlatform?.supports('nativeNotifications');
+ if(!enabled){
+  await saveSetting('webNotificationsEnabled',false);
+  if(native){
+   const old=(await getSetting('nativeScheduledIds'))?.value||[];
+   const cleared=await window.TablohPlatform.localNotifications.replaceScheduled([],Array.isArray(old)?old:[]);
+   if(cleared)await saveSetting('nativeScheduledIds',[]);
+  }
+  toast(ar?'تم إيقاف إشعارات الموبايل':'Mobile notifications turned off');return false;
+ }
+ const st=await webNotificationState();
+ if(!st.supported){toast(ar?'هذه النسخة لا تدعم إشعارات النظام؛ يلزم تحديث تطبيق أندرويد':'System notifications unavailable; update the Android app');return false}
+ if(st.mode==='web'&&!window.isSecureContext){toast(ar?'إشعارات الويب تحتاج HTTPS أو localhost':'Web notifications require HTTPS or localhost');return false}
+ let permission=st.permission;
+ if(permission!=='granted')permission=st.mode==='native'
+  ?await window.TablohPlatform.localNotifications.request():await Notification.requestPermission();
+ const ok=permission==='granted';await saveSetting('webNotificationsEnabled',ok);
  toast(ok?(ar?'تم تشغيل إشعارات الموبايل':'Mobile notifications turned on'):(ar?'لم يتم السماح بالإشعارات':'Notification permission was not granted'));
- return ok
+ return ok;
 }
 async function showAlerts(v){let ar=currentLang==='ar',alerts=await notificationEngine(v),read=await notificationReadMap(v),web=await webNotificationState();document.querySelector('.notification-layer')?.remove();let checked=web.permission==='granted'&&web.enabled;let layer=document.createElement('div');layer.className='notification-layer';layer.innerHTML=`<div class="notification-backdrop"></div><aside class="notification-center" role="dialog" aria-modal="true"><header><div><h2>${ar?'مركز الإشعارات':'Notification Center'}</h2><p>${esc(v.make)} ${esc(v.model)} ${v.year||''}</p></div><button class="notification-close" aria-label="${ar?'إغلاق':'Close'}">×</button></header><div class="notification-summary"><b>${alerts.filter(x=>x.severity==='overdue').length}</b><span>${ar?'متأخرة':'Overdue'}</span><b>${alerts.filter(x=>x.severity==='urgent'||x.severity==='soon').length}</b><span>${ar?'قريبة':'Upcoming'}</span></div><div class="web-notification-toggle ${checked?'is-on':''} ${!web.supported?'is-disabled':''}" id="webNotificationToggle"><span class="notification-bell">🔔</span><div><b>${ar?'إشعارات الموبايل':'Mobile notifications'}</b><small>${!web.supported?(ar?'غير مدعومة على هذا المتصفح':'Not supported in this browser'):(ar?'تنبيهات المتصفح / PWA':'Browser / PWA notifications')}</small></div><label class="notify-switch"><input type="checkbox" ${checked?'checked':''} ${!web.supported?'disabled':''}><i></i><em>${checked?(ar?'تشغيل':'On'):(ar?'إيقاف':'Off')}</em></label></div><p class="sheet-note">${ar?'يتم فحص الاستحقاقات عند فتح التطبيق وأثناء استخدامه. تنبيه التطبيق المغلق يحتاج خدمة إشعارات خارجية.':'Due dates are checked while the app is open. Closed-app alerts require a push service.'}</p><div class="notification-list">${alerts.length?alerts.map(a=>`<article class="notification-item ${a.severity} ${read[a.id]?'is-read':'is-unread'}" data-alert-id="${esc(a.id)}"><span class="notification-kind">${notificationIcon(a.kind)}</span><div><h3>${esc(a.title)}</h3><p>${esc(a.detail)}</p><small>${a.kind==='odometer'?(ar?'تذكير دوري كل 10 أيام':'10-day periodic reminder'):(a.severity==='overdue'?(ar?'يتطلب انتباه':'Needs attention'):(ar?'تذكير تلقائي':'Automatic reminder'))}</small></div><div class="notification-actions"><button data-alert-open="${esc(a.id)}">${a.kind==='odometer'?(ar?'تحديث':'Update'):(ar?'عرض':'View')}</button><button data-alert-snooze="${esc(a.id)}">${ar?'ذكرني لاحقا':'Remind later'}</button></div></article>`).join(''):`<div class="notification-empty"><b>✓</b><h3>${ar?'لا توجد إشعارات حاليا':'No notifications right now'}</h3><p>${ar?'سنظهر هنا الصيانات والتجديدات والتذكيرات المهمة.':'Maintenance, renewal and important reminders will appear here.'}</p></div>`}</div>${alerts.length?`<footer><button id="markAlertsRead">${ar?'تحديد الكل كمقروء':'Mark all as read'}</button><small>${checked?(ar?'إشعارات الموبايل قيد التشغيل':'Mobile notifications are on'):(ar?'إشعارات الموبايل متوقفة':'Mobile notifications are off')}</small></footer>`:''}</aside>`;document.body.appendChild(layer);let close=()=>{layer.remove();refreshAlertBadge(v)};layer.querySelector('.notification-backdrop').onclick=close;layer.querySelector('.notification-close').onclick=close;let toggle=layer.querySelector('#webNotificationToggle input');toggle?.addEventListener('change',async()=>{toggle.disabled=true;let ok=await setWebNotificationsEnabled(toggle.checked);if(toggle.checked&&ok){await resetWebNotificationDelivery(v);await dispatchDueWebNotifications(v)}close();showAlerts(v)});layer.querySelectorAll('[data-alert-open]').forEach(b=>b.onclick=async()=>{let a=alerts.find(x=>x.id===b.dataset.alertOpen);await markNotificationRead(v,a.id);close();if(a.action==='odometer')routePath('#/odometer');else if(a.action==='maintenance')routePath('#/maintenance');else routePath('#/cars/'+encodeURIComponent(v.id)+'?tab=docs')});layer.querySelectorAll('[data-alert-snooze]').forEach(b=>b.onclick=async()=>{await snoozeNotification(b.dataset.alertSnooze,24);await resetWebNotificationDelivery(v,b.dataset.alertSnooze);layer.querySelector(`[data-alert-id="${CSS.escape(b.dataset.alertSnooze)}"]`)?.remove();toast(ar?'سنذكرك غدا':'We will remind you tomorrow');refreshAlertBadge(v)});layer.querySelector('#markAlertsRead')?.addEventListener('click',async()=>{for(let a of alerts)await markNotificationRead(v,a.id);layer.querySelectorAll('.notification-item').forEach(x=>x.classList.replace('is-unread','is-read'));refreshAlertBadge(v)})}
 function drawerIcon(name){if(['home','cars','maintenance','reports','more'].includes(name))return navIcon(name);const paths={cockpit:'<path d="M4 16a8 8 0 0 1 16 0M12 16l4-5M7 19h10"/>',trips:'<path d="M4 18h16M7 18l2-8h6l2 8M8 6h8"/>',diagnostics:'<path d="M4 6h16v12H4zM8 10h3l2 4 2-3h2"/>','egypt-market':'<path d="M5 3h14v18H5zM8 7h8M8 11h8M8 15h6"/>',roadside:'<path d="M4 18h16M6 18v-4l3-5h6l3 5v4M9 12h6"/>',transfer:'<path d="M5 7h14m-4-4 4 4-4 4M19 17H5m4-4-4 4 4 4"/>',fuel:'<path d="M4 21V4h9v17M4 9h9M2 21h13M13 11h2c1 0 2 1 2 2v4a2 2 0 0 0 4 0V8l-3-3M18 5v4h3"/>',expense:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M16 10h5v5h-5zM7 9h5"/>',documents:'<path d="M6 3h8l4 4v14H6zM14 3v5h4M9 12h6M9 16h6"/>',attachments:'<path d="m9 14 6-6a3 3 0 0 1 4 4l-8 8a5 5 0 0 1-7-7l9-9"/>',moon:'<path d="M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11Z"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5"/>',install:'<path d="M12 3v11m-4-4 4 4 4-4M5 17v4h14v-4"/>',about:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/>',user:'<circle cx="12" cy="8" r="3"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/>'};return `<svg viewBox="0 0 24 24" aria-hidden="true">${paths[name]||paths.about}</svg>`}
