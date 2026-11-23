@@ -38,7 +38,7 @@ async function route(){
     if(root==='attachments'){return await (attachmentsCenter())}
     if(root==='tools')return await vehicleToolsHub();
     if(root==='maintenance'){const v=await activeVehicle();return await (v?maintenanceHub(v):render())}
-    if(root==='refuel'){const v=await activeVehicle();return await (v?fuelForm(v):routePath('#/home',true))}
+    if(root==='refuel'){const v=await activeVehicle();if(v?.vehicleKind==='scooter_electric'){toast(T('السكوتر الكهربائي لا يستخدم تفويل البنزين؛ سجّل تكلفة الشحن ضمن المصروفات.','Electric scooters do not use petrol refills; record charging costs as expenses.'));return routePath('#/home',true)}return await (v?fuelForm(v):routePath('#/home',true))}
     if(root==='odometer'){const v=await activeVehicle();return await (v?odometerPage(v):render())}
     if(root==='activity'){return await (showActivity(parts[1]||undefined))}
     if(root==='log'){return await (showActivity('log'))}
