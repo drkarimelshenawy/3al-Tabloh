@@ -1,0 +1,34 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const root=path.join(__dirname,'..'),m=require('../assets/motorcycle-catalog.js');
+test('Egypt motorcycle catalog retains all 181 unique model IDs and 30 brands',()=>{
+ assert.equal(m.models.length,181);assert.equal(m.brands.length,30);
+ assert.equal(new Set(m.models.map(x=>x.id)).size,181);
+ for(const x of m.models)assert.ok(m.brands.some(b=>b.id===x.brand_id));
+ for(const x of m.models)assert.ok(/^[a-z0-9-]+--[a-z0-9-]+$/.test(x.id));
+});
+test('Differentiates three similarly spelled manufacturers and electric Glide',()=>{
+ assert.ok(m.brands.find(x=>x.id==='haojin'));assert.ok(m.brands.find(x=>x.id==='haojiang'));assert.ok(m.brands.find(x=>x.id==='haojue'));
+ const glide=m.byId('glide--g1');assert.equal(glide.powertrain,'electric');assert.equal(glide.motor_power_w,800);assert.equal(glide.engine_cc,null);
+ assert.ok(m.ofKind('scooter_electric').every(x=>x.powertrain==='electric'));
+ assert.ok(m.ofKind('scooter_petrol').every(x=>x.powertrain==='petrol'));
+ assert.ok(!m.ofKind('motorcycle').some(x=>x.category==='electric_three_wheeler'));
+});
+test('Photos are provenance-linked and incomplete coverage is explicitly reported',()=>{
+ assert.equal(m.image_coverage.verified_source_pages,5);assert.equal(m.image_coverage.fully_bundled,0);
+ for(const [id,p] of Object.entries(m.photos)){assert.ok(m.byId(id));assert.match(p.page,/^https:\/\/commons\.wikimedia\.org\/wiki\/File:/);assert.match(p.license,/^CC /);assert.ok(p.author);const photo=m.photoFor(id);assert.equal(photo.local,false);assert.equal(photo.needs_offline_asset,true)}
+ assert.equal(m.photoFor('glide--g1'),null);
+});
+test('Saved cars stay backward-compatible and main motorcycle image prioritizes user photo',()=>{
+ const src=fs.readFileSync(path.join(root,'src/app/02-alerts-and-drawer.part'),'utf8');
+ assert.match(src,/photoData:v\.photoData\|\|null/);assert.match(src,/vehicleKind:\['car','motorcycle'/);
+ assert.match(src,/let image=safeMedia\(v\?\.photoData\);if\(image\)return/);
+ assert.match(src,/assets\/motorcycle-placeholder\.svg/);
+ assert.match(src,/mot(o|orcycle).*photo/i);
+ const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+ assert.match(html,/assets\/motorcycle-catalog\.js/);assert.match(html,/assets\/motorcycle-ui\.js/);assert.match(html,/assets\/motorcycle\.css/);
+ const sw=fs.readFileSync(path.join(root,'sw.js'),'utf8');assert.match(sw,/motorcycle-placeholder\.svg/);
+ const app=fs.readFileSync(path.join(root,'assets/app.js'),'utf8');
+ const parts=['01-foundation-routing','02-alerts-and-drawer','03-access-and-vehicles','04-maintenance-ui','05-vehicle-profile','06-install-and-settings','07-backup-and-drive','08-service-workflows','09-reports-and-boot'].map(n=>fs.readFileSync(path.join(root,'src/app',n+'.part'),'utf8')).join('');
+ assert.equal(app,parts);
+});
