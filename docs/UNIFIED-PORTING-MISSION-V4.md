@@ -205,3 +205,10 @@
 - حالة M08 = PARTIAL إلى أن ينجح CI على HEAD الجديد وتُختبر أوامر النظام على Android WebView حقيقي. لا توجد صلاحيات جديدة، ولا تعديل لقاعدة IndexedDB v6 أو الإنتاج.
 - مقارنة PR #33: متقدم 11 ومتأخر 94 commit قبل الإصلاح، مع تداخل ملفات المصدر والبناء؛ يجب استيعاب تحسينات /tools انتقائيًا مع الحفاظ على Egypt bridge وOBD الأربعة.
 - الجرد الفردي لأرشيفي تابلوه وMoCar لا يزال غير معتمد، لذا لا يجوز احتساب تغطية شاملة أو أرقام ACCEPTED نهائية.
+
+## 23 نوفمبر 2026 — MediaSession seek-offset hardening
+- Branch: `feat/v4-cockpit-navigation-20261122` (PR #35). Previous HEAD `92617226d2da16b92addf924424f76483feb2f17` had a successful PR workflow run [45088702878](https://github.com/drkarimelshenawy/3al-Tabloh/actions/runs/45088702878).
+- Functional change: `cockpit/local-media.js` now normalizes malformed, negative, zero, non-finite and oversized seek offsets to a finite bounded value (default 10 seconds, valid range 1–60). Prevents a malformed MediaSession seek request from assigning NaN to the HTMLAudioElement currentTime. This is local playback only.
+- Regression test: `tests/cockpit-local-media.test.cjs` exercises non-finite, malformed and valid offsets; existing static assertion updated. GitHub Actions for this exact new HEAD must still pass; Android WebView/real head-unit QA remains unverified. M08 remains `PARTIAL`.
+- No IndexedDB v6 migration, production deployment, main merge, ECU commands, or reintroduction of removed road journals.
+- Next: inspect exact-HEAD CI, reconcile PR #33 UI changes against the unified branch, and verify 320/390px + Android APK/device behavior. Archive-level item-by-item coverage remains incomplete; do not report a definitive ACCEPTED count until source evidence is checked.
