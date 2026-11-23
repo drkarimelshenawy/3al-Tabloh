@@ -21,7 +21,7 @@
     ['play',()=>{if(url)player.play().catch(()=>{});}],
     ['pause',()=>{if(url)player.pause();}],
     ['seekbackward',details=>seek(-safeSeekOffset(details?.seekOffset))],
-    ['seekforward',details=>seek(Math.min(60,Math.max(1,Number(details?.seekOffset)||10)))],
+    ['seekforward',details=>seek(safeSeekOffset(details?.seekOffset))],
     ['seekto',details=>{if(url&&Number.isFinite(details?.seekTime)&&Number.isFinite(player.duration)&&player.duration>0)player.currentTime=Math.max(0,Math.min(player.duration,details.seekTime));}]
    ];
    for(const [action,handler] of handlers){try{session.setActionHandler(action,handler);}catch{/* Action unsupported by this WebView. */}}
