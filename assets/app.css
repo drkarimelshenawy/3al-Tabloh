@@ -818,3 +818,38 @@ html.dark .tools-secondary-grid a{background:#102c40;border-color:#34546a;color:
 .entry .vehicle-create-submit{box-sizing:border-box;width:100%;min-height:49px;margin:3px 0 0;border-radius:12px}
 .entry .vehicle-create-form :is(button,summary,input,select):focus-visible{outline:3px solid #ff910a;outline-offset:2px}
 @media(max-width:350px){.entry .car-entry:has(.vehicle-create-form){width:calc(100% - 16px);padding-inline:12px}.vehicle-core-fields{gap:8px}.entry .vehicle-create-form :is(input:not([type=file]),select){padding-inline:8px}}
+
+/* V4 vehicle UI consistency: keep scrolling inside open vehicle editor, including touch screens. */
+.sheet-shade.open:has(.vehicle-full-form){touch-action:auto!important;overscroll-behavior:contain}
+.sheet-shade.open .bottom-sheet:has(.vehicle-full-form){box-sizing:border-box;min-height:0;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior-y:contain;touch-action:pan-y!important;-webkit-overflow-scrolling:touch;scroll-padding-bottom:90px}
+.vehicle-full-form{min-width:0;padding-bottom:calc(90px + env(safe-area-inset-bottom))!important}
+.vehicle-full-form>label,.vehicle-full-form .two>label{min-width:0}
+.vehicle-full-form .sticky-submit{position:sticky;bottom:0;z-index:2;box-sizing:border-box;width:100%;margin-top:12px}
+/* Never allow the save button to obscure the last inputs or the delete action. */
+.vehicle-full-form .danger-button{display:block;position:relative;margin:12px 0 4px;width:100%}
+
+/* Vehicle garage: one responsive information hierarchy, no clipped model names. */
+.vehicle-list{min-width:0}
+.vehicle-list .vehicle-card{box-sizing:border-box;display:grid!important;grid-template-columns:clamp(90px,27%,130px) minmax(0,1fr)!important;gap:9px 13px;align-items:start;min-width:0;min-height:0;padding:13px;border-radius:18px;overflow:hidden;cursor:pointer}
+.vehicle-card .vehicle-card-media{width:100%;min-width:0}
+.vehicle-card .vehicle-card-media .list-photo{box-sizing:border-box;width:100%;height:112px;max-width:none;min-width:0;margin:0;border-radius:12px;overflow:hidden}
+.vehicle-card .vehicle-card-media .list-photo img{max-width:100%;height:100%;object-fit:contain}
+.vehicle-card .vehicle-info{box-sizing:border-box;min-width:0;padding:0;text-align:start}
+.vehicle-card .vehicle-info span{display:inline-block;margin-bottom:7px}
+.vehicle-card .vehicle-name-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0}
+.vehicle-card .vehicle-name-row .brand-emblem{flex:0 0 auto;max-width:46px;max-height:32px}
+.vehicle-card .vehicle-name-row h3{flex:1 1 105px;min-width:0;max-width:100%;margin:0;line-height:1.45;font-size:clamp(13px,3.5vw,16px);overflow-wrap:anywhere;word-break:normal;white-space:normal;unicode-bidi:plaintext}
+.vehicle-card .vehicle-info p{font-size:11px;line-height:1.6;margin-top:8px}
+.vehicle-card .vehicle-card-actions{grid-column:1 / -1;display:flex;justify-content:flex-end;border-top:1px solid var(--line,#dce6ee);padding-top:8px}
+.vehicle-card .edit-car{font-size:12px;min-height:36px;margin:0;padding:7px 14px}
+.vehicle-card:focus-visible{outline:3px solid var(--orange,#ff7900);outline-offset:2px}
+html.dark .vehicle-card .vehicle-info h3{color:#eaf2f8}
+/* Keep motorcycle image readable in thumbnails without attribution text masking the entire photo. */
+.vehicle-card .motorcycle-photo .moto-photo-disclaimer{display:none}
+.vehicle-card .motorcycle-photo img[data-moto-hero]{object-fit:contain}
+.vehicle-profile-page .profile-title{display:flex;flex-wrap:wrap;gap:9px 12px;align-items:flex-start}
+.vehicle-profile-page .profile-title>div{flex:1 1 100%;min-width:0}
+.vehicle-profile-page .profile-title h2{max-width:100%;overflow-wrap:anywhere;line-height:1.45}
+.vehicle-profile-page .profile-title>.secondary{flex:1 1 auto;max-width:100%;min-height:40px;white-space:normal;line-height:1.4}
+@media(min-width:768px){.vehicle-list .vehicle-card{grid-template-columns:110px minmax(0,1fr)!important}}
+@media(max-width:390px){.vehicle-list .vehicle-card{grid-template-columns:96px minmax(0,1fr)!important;gap:9px;padding:10px}.vehicle-card .vehicle-card-media .list-photo{height:100px}.vehicle-card .vehicle-name-row .brand-emblem{max-width:37px}}
