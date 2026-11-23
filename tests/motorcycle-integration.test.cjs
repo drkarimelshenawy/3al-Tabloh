@@ -38,3 +38,9 @@ test('Changing an electric scooter to a petrol model clears stale electric fuel'
  assert.match(ui,/row\.powertrain==='electric'/);
  assert.match(ui,/else if\(fuel&&fuel\.value==='كهرباء'\)\{fuel\.value=''\}/);
 });
+
+test('Switching vehicle kind clears electric-only fuel before any model is selected',()=>{
+ const ui=fs.readFileSync(path.join(root,'assets/motorcycle-ui.js'),'utf8');
+ assert.match(ui,/function updateKind\(\)\{const moto=kind\.value!=='car';const fuel=form\.querySelector/);
+ assert.match(ui,/kind\.value!=='scooter_electric'&&fuel\.value==='كهرباء'\)fuel\.value=''/);
+});
