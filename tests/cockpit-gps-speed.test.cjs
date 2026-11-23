@@ -110,3 +110,13 @@ test('GPS watch error remains user-stoppable and does not fabricate a reading',a
  assert.equal(clearId,'watch-error');
  assert.equal(session.isActive(),false);
 });
+
+test('generated Android manifest injects foreground precise/coarse GPS permission without excluding head units',()=>{
+ const inject=read('scripts/inject-obd-wifi-native.cjs');
+ assert.ok(inject.includes("'ACCESS_COARSE_LOCATION','ACCESS_FINE_LOCATION'"));
+ assert.ok(inject.includes('android.hardware.location.gps'));
+ assert.ok(inject.includes('android:required="false"'));
+ assert.ok(inject.includes('android\\.permission\\.ACCESS_FINE_LOCATION'));
+ assert.doesNotMatch(inject,/\['android\.permission\.ACCESS_FINE_LOCATION',' android:maxSdkVersion="30"'\]/);
+ assert.doesNotMatch(inject,/ACCESS_BACKGROUND_LOCATION/);
+});

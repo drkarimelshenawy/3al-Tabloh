@@ -227,3 +227,5 @@
 - لا يحفظ الموقع ولا السرعة في `IndexedDB` أو `localStorage`، ولا ينشئ ملف رحلات أو اتصال شبكي. PWA يعرض أن الميزة تحتاج نسخة Android متوافقة ولا يطلب الموقع صامتًا.
 - الاختبارات: `tests/cockpit-gps-speed.test.cjs` تغطي صلاحية البيانات والوقت والدقة والرفض، انقطاع الجلسة أثناء طلب الصلاحية والاتصال، تضمين الواجهة في PWA وAndroid. يلزم تشغيل Web CI وAndroid APK/Lint وتجربة GPS حقيقية بإذن المستخدم قبل ادعاء عملها ميدانيًا.
 - **الحالة: CODE_COMPLETE_NEEDS_DEVICE_QA** إن نجح البناء؛ شاشة سيارة Android Auto أو عداد OBD مستقل غير معتمدين بهذه الدفعة.
+
+- **صلاحيات Android:** راجعنا حقن الـManifest؛ تمت إضافة `ACCESS_COARSE_LOCATION` و`ACCESS_FINE_LOCATION` دون حد Android 11، مع `android.hardware.location.gps required=false` حتى لا يُحجب التطبيق عن شاشات سيارات بلا GPS. الصلاحيات لا تبدأ تتبعًا إلا بتفاعل المستخدم والضغط على زر بدء، ولا يوجد صلاحية خلفية.
