@@ -3,6 +3,7 @@
  'use strict';
  const MAX_BYTES=100*1024*1024;
  function eligible(file){return !!file&&typeof file.size==='number'&&file.size>0&&file.size<=MAX_BYTES&&typeof file.type==='string'&&file.type.startsWith('audio/');}
+ function safeSeekOffset(value){const n=Number(value);return Number.isFinite(n)&&n>0?Math.min(60,Math.max(1,n)):10;}
  function init(){
   const doc=root.document;if(!doc)return;
   const picker=doc.getElementById('mediaLocalFile'),player=doc.getElementById('mediaPlayer'),status=doc.getElementById('mediaStatus'),clear=doc.getElementById('mediaClear');
@@ -19,7 +20,7 @@
    const handlers=[
     ['play',()=>{if(url)player.play().catch(()=>{});}],
     ['pause',()=>{if(url)player.pause();}],
-    ['seekbackward',details=>seek(-Math.min(60,Math.max(1,Number(details?.seekOffset)||10)))],
+    ['seekbackward',details=>seek(-safeSeekOffset(details?.seekOffset))],
     ['seekforward',details=>seek(Math.min(60,Math.max(1,Number(details?.seekOffset)||10)))],
     ['seekto',details=>{if(url&&Number.isFinite(details?.seekTime)&&Number.isFinite(player.duration)&&player.duration>0)player.currentTime=Math.max(0,Math.min(player.duration,details.seekTime));}]
    ];
@@ -41,7 +42,7 @@
   player.addEventListener('error',()=>{status.textContent=en?'This audio format could not be played.':'تعذر تشغيل صيغة الملف الصوتي.';});
   root.addEventListener('pagehide',()=>{release();if(session){for(const action of ['play','pause','seekbackward','seekforward','seekto']){try{session.setActionHandler(action,null);}catch{/* Unsupported action. */}}}},{once:true});
  }
- const api={eligible,MAX_BYTES};root.TablohLocalMedia=api;
+ const api={eligible,safeSeekOffset,MAX_BYTES};root.TablohLocalMedia=api;
  if(typeof module!=='undefined'&&module.exports)module.exports=api;
  if(typeof document!=='undefined')document.addEventListener('DOMContentLoaded',init);
 })(typeof globalThis!=='undefined'?globalThis:this);
