@@ -52,11 +52,12 @@ test('Changing vehicle kind clears stale motorcycle engine capacity',()=>{
  assert.match(ui,/if\(capacity\)capacity\.value=''/);
 });
 
-test('Failed remote model photo removes attribution and explicitly identifies offline fallback',()=>{
+test('Unapproved remote photos are not rendered and fallback is explicit',()=>{
  const ui=fs.readFileSync(path.join(root,'assets/motorcycle-ui.js'),'utf8');
- assert.match(ui,/i\.addEventListener\('error',\(\)=>\{if\(!i\.isConnected\)return;preview\.replaceChildren\(\)/);
- assert.match(ui,/no approved offline model photo/);
- assert.match(ui,/يمكنك إضافة صورتك/);
+ assert.ok(ui.includes('No exact model/year photo approved yet'));
+ assert.ok(ui.includes('external reference is for review only'));
+ assert.ok(ui.includes('يمكنك إضافة صورتك'));
+ assert.ok(!ui.includes("i.src=photo.url"));
 });
 
 test('Clearing motorcycle model also clears stale engine capacity and electric fuel',()=>{
@@ -85,8 +86,8 @@ test('Attributed motorcycle preview exposes a safe, explicit Commons licence sou
  assert.ok(ui.includes("source.href=photo.page"));
  assert.ok(ui.includes("source.target='_blank'"));
  assert.ok(ui.includes("source.rel='noopener noreferrer'"));
- assert.ok(ui.includes("مصدر الصورة والترخيص"));
- assert.ok(ui.includes("Photo source and licence"));
+ assert.ok(ui.includes("راجع مصدر الصورة"));
+ assert.ok(ui.includes("Review photo source"));
 });
 
 
@@ -95,8 +96,8 @@ test('Photo preview links to allowlisted licence terms without unsafe external l
  assert.ok(ui.includes('creativecommons\\.org\\/licenses'));
  assert.ok(ui.includes("licence.href=photo.license_url"));
  assert.ok(ui.includes("licence.rel='noopener noreferrer'"));
- assert.ok(ui.includes("Photo licence terms"));
- assert.ok(ui.includes('نص ترخيص الصورة'));
+ assert.ok(ui.includes("Review licence terms"));
+ assert.ok(ui.includes('راجع شروط الترخيص'));
  for(const p of Object.values(m.photos))assert.match(p.license_url,/^https:\/\/creativecommons\.org\/licenses\/(by|by-sa)\/[0-9.]+\/$/);
 });
 
