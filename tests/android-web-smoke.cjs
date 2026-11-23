@@ -42,6 +42,9 @@ const server=http.createServer((req,res)=>{
   await context.addInitScript(()=>{
     window.__nativeWrites=[];
     window.__nativeShares=[];
+    window.__gpsWatchCount=0;
+    window.__gpsClearCount=0;
+    window.__gpsCallback=null;
     window.Capacitor={Plugins:{
       App:{addListener:async()=>({remove:async()=>{}}),minimizeApp:async()=>{}},
       Filesystem:{
@@ -54,6 +57,12 @@ const server=http.createServer((req,res)=>{
       Share:{
         canShare:async()=>({value:true}),
         share:async opts=>{window.__nativeShares.push(opts);return {}}
+      },
+      Geolocation:{
+        checkPermissions:async()=>({location:'granted'}),
+        requestPermissions:async()=>({location:'granted'}),
+        watchPosition:async(opts,callback)=>{window.__gpsWatchCount++;window.__gpsCallback=callback;return 'gps-test-watch';},
+        clearWatch:async({id})=>{if(id==='gps-test-watch')window.__gpsClearCount++;}
       }
     }};
   });
@@ -124,10 +133,31 @@ const server=http.createServer((req,res)=>{
     assert.equal(await page.locator('script[src="../assets/native-platform.js"]').count(),1,moduleId+' missing Back bridge');
     const moduleText=await page.locator(selector).innerText();
     assert.ok(moduleText.length>35,moduleId+' rendered a blank page');
+    if(moduleId==='cockpit'){
+      // Mocked Capacitor GPS: real Android permission/GPS hardware QA remains open.
+      await page.locator('#gpsPanel > summary').click();
+      await page.locator('#gpsStart').click();
+      await page.waitForFunction(()=>typeof window.__gpsCallback==='function',null,{timeout:10000});
+      await page.evaluate(()=>window.__gpsCallback({timestamp:Date.now(),coords:{speed:10,accuracy:6}}));
+      assert.equal(await page.locator('.hero-tile .dial-inner b').innerText(),'36');
+      await page.locator('#gpsStop').click();
+      assert.equal(await page.locator('.hero-tile .dial-inner b').innerText(),'—');
+      assert.equal(await page.evaluate(()=>window.__gpsClearCount),1);
+      result.gpsOptInSpeedMock=true;
+    }
     await page.evaluate(()=>window.TablohPlatform.handleBack({canGoBack:true}));
     await page.locator('#vehicleHero').waitFor({timeout:12000});
   }
   result.moduleNavigationBack=true;
+  // Test an actual header link with ../#/maintenance from a standalone page.
+  // This must resolve to the packaged index.html, never the blank WebView root.
+  await page.evaluate(()=>{location.hash='#/tools'});
+  await page.locator('.vehicle-tools-hub a[href="./diagnostics/"]').first().click();
+  await page.waitForURL(/\/diagnostics\/index\.html/,{timeout:10000});
+  await page.locator('.back').click();
+  await page.waitForURL(/\/index\.html#\/maintenance/,{timeout:10000});
+  await page.locator('#smartToggle').waitFor({timeout:12000});
+  result.standaloneHeaderReturn=true;
 
   const count=()=>page.evaluate(()=>new Promise((resolve,reject)=>{
     const r=indexedDB.open('3alTablohDB',6);
