@@ -1,0 +1,93 @@
+'use strict';
+const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs');
+const gps=require('../cockpit/gps-speed.js');
+const read=p=>fs.readFileSync(p,'utf8');
+test('GPS speed derives only from fresh, accurate, real sensor speed',()=>{
+ const now=1780000000000;
+ const make=(speed,accuracy=8,timestamp=now)=>({timestamp,coords:{speed,accuracy}});
+ assert.equal(gps.speedKmh(make(0),now),0);
+ assert.equal(gps.speedKmh(make(10),now),36);
+ assert.equal(gps.speedKmh(make(10.25),now),37);
+ for(const value of [null,NaN,-1,Infinity,'10',101])assert.equal(gps.speedKmh(make(value),now),null);
+ for(const accuracy of [-1,NaN,Infinity,50.1])assert.equal(gps.speedKmh(make(20,accuracy),now),null);
+ assert.equal(gps.speedKmh(make(5,8,now-16000),now),null);
+ assert.equal(gps.speedKmh(make(5,8,now+2500),now),null);
+ assert.equal(gps.speedKmh(null,now),null);
+ assert.equal(gps.speedKmh({},now),null);
+});
+test('GPS session is opt-in, requests precise permission and stops active watch',async()=>{
+ const events=[],calls=[];
+ let cb;
+ const mock={
+  async checkPermissions(){calls.push('check');return {location:'prompt'};},
+  async requestPermissions(request){assert.deepEqual(request,{permissions:['location']});calls.push('request');return {location:'granted'};},
+  async watchPosition(options,callback){assert.equal(options.enableHighAccuracy,true);assert.equal(options.maximumAge,0);calls.push('watch');cb=callback;return 'watch-1';},
+  async clearWatch({id}){calls.push('clear:'+id);}
+ };
+ const session=gps.createSession(mock,e=>events.push(e),()=>100000);
+ assert.equal(session.isActive(),false);
+ assert.deepEqual(calls,[]);
+ assert.equal(await session.start(),true);
+ cb({timestamp:100000,coords:{speed:20,accuracy:8}});
+ assert.equal(events.at(-1).kmh,72);
+ assert.equal(session.isActive(),true);
+ await session.stop();
+ assert.equal(events.at(-1).phase,'stopped');
+ cb({timestamp:100000,coords:{speed:90,accuracy:7}});
+ assert.equal(events.at(-1).phase,'stopped','late callback may not re-enable speed');
+ assert.deepEqual(calls,['check','request','watch','clear:watch-1']);
+});
+test('GPS session refuses permission denial and cannot activate while stop occurs during request',async()=>{
+ const events=[];
+ const denied={checkPermissions:async()=>({location:'denied'}),requestPermissions:async()=>({location:'denied'}),watchPosition:async()=>{throw Error('should not watch');},clearWatch:async()=>{}};
+ const deniedSession=gps.createSession(denied,e=>events.push(e));
+ assert.equal(await deniedSession.start(),false);
+ assert.equal(events.at(-1).phase,'denied');
+ let resolvePermission;
+ let watches=0;
+ const pending={
+  checkPermissions:()=>new Promise(resolve=>{resolvePermission=resolve}),
+  requestPermissions:async()=>({location:'granted'}),
+  watchPosition:async()=>{watches++;return 'bad-watch';},
+  clearWatch:async()=>{}
+ };
+ const s=gps.createSession(pending,e=>events.push(e));
+ const waiting=s.start();
+ await s.stop();
+ resolvePermission({location:'granted'});
+ assert.equal(await waiting,false);
+ assert.equal(watches,0,'stopped session must not open a delayed watch');
+});
+test('GPS late watch resolution is immediately cleared after user stop',async()=>{
+ const cleared=[];
+ let resolveWatch;
+ const mock={
+  checkPermissions:async()=>({location:'granted'}),
+  requestPermissions:async()=>({location:'granted'}),
+  watchPosition:()=>new Promise(resolve=>{resolveWatch=resolve}),
+  clearWatch:async({id})=>{cleared.push(id)}
+ };
+ const s=gps.createSession(mock,()=>{});
+ const starting=s.start();
+ // Let permission microtasks reach watchPosition before resolving it.
+ await Promise.resolve();await Promise.resolve();await Promise.resolve();
+ await s.stop();
+ resolveWatch('delayed-id');
+ assert.equal(await starting,false);
+ assert.deepEqual(cleared,['delayed-id']);
+});
+test('GPS Android plugin and UI are packaged but PWA never silently accesses location',()=>{
+ const html=read('cockpit/index.html'),pkg=JSON.parse(read('package.json')),sw=read('sw.js'),ci=read('.github/workflows/android-capacitor-debug.yml');
+ for(const id of ['gpsPanel','gpsStart','gpsStop','gpsStatus','gpsDescription'])assert.match(html,new RegExp('id="'+id+'"'));
+ assert.match(html,/gps-speed\.js\?v=1/);
+ assert.match(html,/gps-speed\.css\?v=1/);
+ assert.equal(pkg.dependencies['@capacitor/geolocation'],'8.2.5');
+ assert.match(pkg.scripts.check,/node --check cockpit\/gps-speed.js/);
+ assert.match(sw,/cockpit\/gps-speed\.js\?v=1/);
+ assert.match(sw,/cockpit\/gps-speed\.css\?v=1/);
+ assert.match(ci,/feat\/v4-cockpit-gps-speed-20261123/);
+ const code=read('cockpit/gps-speed.js');
+ for(const name of ['checkPermissions','requestPermissions','watchPosition','clearWatch','visibilitychange','pagehide'])
+  assert.ok(code.includes(name),name);
+ assert.doesNotMatch(code,/fetch\s*\(|XMLHttpRequest|WebSocket|localStorage|indexedDB|navigator\.geolocation|setInterval|ACCESS_BACKGROUND_LOCATION/);
+});

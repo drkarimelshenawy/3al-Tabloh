@@ -1,0 +1,116 @@
+/* Opt-in Android foreground speed display. No logging, tracking history or uploads. */
+(function(root){
+ 'use strict';
+ const MAX_AGE_MS=15000,MAX_ACCURACY_M=50,MAX_SPEED_MPS=100;
+ function speedKmh(position,now=Date.now()){
+  if(!position||!position.coords||!Number.isFinite(position.timestamp)||
+     !Number.isFinite(now)||position.timestamp>now+2000||
+     now-position.timestamp>MAX_AGE_MS)return null;
+  const {speed,accuracy}=position.coords;
+  if(typeof speed!=='number'||!Number.isFinite(speed)||speed<0||speed>MAX_SPEED_MPS||
+     typeof accuracy!=='number'||!Number.isFinite(accuracy)||accuracy<0||accuracy>MAX_ACCURACY_M)
+    return null;
+  return Math.round(speed*3.6);
+ }
+ function createSession(plugin,notify,clock=()=>Date.now()){
+  let generation=0,watchId=null,pending=false;
+  const report=(phase,kmh=null)=>notify({phase,kmh});
+  async function start(){
+   if(pending||watchId!==null)return false;
+   if(!plugin||typeof plugin.checkPermissions!=='function'||
+      typeof plugin.requestPermissions!=='function'||
+      typeof plugin.watchPosition!=='function'||typeof plugin.clearWatch!=='function'){
+    report('unsupported');return false;
+   }
+   const token=++generation;pending=true;report('request');
+   try{
+    let permission=await plugin.checkPermissions();
+    if(token!==generation)return false;
+    if(permission?.location!=='granted'){
+     permission=await plugin.requestPermissions({permissions:['location']});
+    }
+    if(token!==generation)return false;
+    // Precise location is required for credible speed; coarse alone is insufficient.
+    if(permission?.location!=='granted'){report('denied');return false;}
+    report('waiting');
+    const proposedId=await plugin.watchPosition({
+     enableHighAccuracy:true,timeout:20000,maximumAge:0,
+     minimumUpdateInterval:3000,interval:5000,enableLocationFallback:true
+    },(position,error)=>{
+     if(token!==generation)return;
+     if(error){report('error');return;}
+     const kmh=speedKmh(position,clock());
+     report(kmh===null?'weak':'tracking',kmh);
+    });
+    if(token!==generation){
+     await Promise.resolve(plugin.clearWatch({id:proposedId})).catch(()=>{});
+     return false;
+    }
+    if(typeof proposedId!=='string'||!proposedId){
+     report('error');return false;
+    }
+    watchId=proposedId;
+    return true;
+   }catch{
+    if(token===generation)report('error');
+    return false;
+   }finally{
+    if(token===generation)pending=false;
+   }
+  }
+  function stop(){
+   ++generation;pending=false;
+   const id=watchId;watchId=null;report('stopped');
+   return id!==null
+    ?Promise.resolve().then(()=>plugin.clearWatch({id})).catch(()=>{})
+    :Promise.resolve();
+  }
+  return Object.freeze({start,stop,isActive:()=>watchId!==null,isPending:()=>pending});
+ }
+ function init(){
+  const doc=root.document;
+  if(!doc)return;
+  const startButton=doc.getElementById('gpsStart'),stopButton=doc.getElementById('gpsStop');
+  const status=doc.getElementById('gpsStatus'),dial=doc.querySelector('.hero-tile .dial');
+  const speedNumber=dial?.querySelector('.dial-inner b'),description=doc.getElementById('gpsDescription');
+  if(!startButton||!stopButton||!status||!dial||!speedNumber||!description)return;
+  const english=doc.documentElement.lang==='en';
+  const say=(ar,en)=>english?en:ar;
+  const phrases={
+   unavailable:['GPS هنا يحتاج نسخة Android متوافقة. لا نطلب موقعك في الويب.','GPS speed requires a compatible Android app. No location is requested on the web.'],
+   request:['جارٍ طلب صلاحية الموقع الدقيق…','Requesting precise location permission…'],
+   denied:['الصلاحية غير ممنوحة. فعّل الموقع الدقيق من إعدادات الجهاز إن رغبت.','Precise location not granted. You can enable it in device settings.'],
+   waiting:['جارٍ انتظار قراءة سرعة فعلية من GPS…','Waiting for an actual GPS speed reading…'],
+   weak:['الإشارة أو دقة القراءة غير كافية. لن نعرض سرعة غير موثوقة.','GPS accuracy or speed is unavailable; no unverified speed shown.'],
+   tracking:['قراءة GPS فعلية داخل التطبيق — للاسترشاد فقط.','Live GPS speed in this app — informational only.'],
+   stopped:['توقف GPS ولم تُحفظ أي قراءة.','GPS stopped; no reading was saved.'],
+   error:['تعذرت قراءة GPS. تحقق من إعدادات الموقع وحاول مجددًا.','GPS could not provide a reading. Check location settings and retry.']
+  };
+  const plugin=root.TablohNativeApp===true?root.Capacitor?.Plugins?.Geolocation:null;
+  let session;
+  function update({phase,kmh=null}){
+   const valid=phase==='tracking'&&typeof kmh==='number'&&Number.isFinite(kmh);
+   speedNumber.textContent=valid?String(kmh):'—';
+   dial.setAttribute('aria-label',valid?say('السرعة من GPS: '+kmh+' كم/س','GPS speed: '+kmh+' km/h'):say('سرعة غير متاحة','Speed unavailable'));
+   description.textContent=valid
+     ?say('القراءة من GPS الهاتف وليست من عداد السيارة. لا تعتمد عليها للقيادة.','Phone GPS estimate, not your car speedometer. Do not rely on it while driving.')
+     :say('لا توجد قراءة سرعة موثوقة حاليًا.','No reliable speed reading available.');
+   status.textContent=say(...(phrases[phase]||phrases.error));
+   startButton.disabled=!plugin||phase==='request'||phase==='waiting'||phase==='weak'||phase==='tracking';
+   stopButton.disabled=!plugin||!(phase==='request'||phase==='waiting'||phase==='weak'||phase==='tracking');
+  }
+  if(!plugin){update({phase:'unavailable'});return;}
+  session=createSession(plugin,update);
+  startButton.addEventListener('click',()=>{if(doc.visibilityState!=='hidden')void session.start();});
+  stopButton.addEventListener('click',()=>{void session.stop();});
+  doc.addEventListener('visibilitychange',()=>{
+   if(doc.visibilityState==='hidden')void session.stop();
+  });
+  root.addEventListener('pagehide',()=>{void session.stop();},{once:true});
+  update({phase:'stopped'});
+ }
+ const api=Object.freeze({MAX_AGE_MS,MAX_ACCURACY_M,MAX_SPEED_MPS,speedKmh,createSession});
+ root.TablohGpsSpeed=api;
+ if(typeof module!=='undefined'&&module.exports)module.exports=api;
+ if(typeof document!=='undefined')document.addEventListener('DOMContentLoaded',init);
+})(typeof globalThis!=='undefined'?globalThis:this);

@@ -1,0 +1,10 @@
+.gps-card{margin-top:14px}
+.gps-card .gps-inner{padding:0 17px 17px}
+.gps-card .gps-actions{display:flex;flex-wrap:wrap;align-items:center;gap:9px}
+.gps-card button{font:inherit;border:1px solid var(--line);border-radius:11px;min-height:44px;
+ background:var(--accent);color:var(--bg);font-weight:700;padding:10px 14px}
+.gps-card button.secondary{background:transparent;color:var(--text)}
+.gps-card button:disabled{opacity:.45;cursor:not-allowed}
+.gps-card #gpsStatus{color:var(--accent);font-size:.83rem;margin:12px 0}
+.gps-card .gps-help{color:var(--muted);font-size:.77rem;margin:8px 0 0;line-height:1.6}
+@media(max-width:480px){.gps-card .gps-actions button{flex:1 1 40%}}

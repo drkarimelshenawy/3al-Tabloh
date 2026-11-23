@@ -218,3 +218,12 @@
 - Added regression assertion in `tests/cockpit-local-media.test.cjs`, aligned cockpit asset to `local-media.js?v=5` and PWA cache to `r17`.
 - **Status: PARTIAL / CODE_COMPLETE_NEEDS_QA** until CI on the new HEAD and Android WebView/device behavior are verified. No external media control, ECU writes, data migration, or production change.
 - Outstanding: reconcile PR #33's remaining UI differences, verify 320/390px and Android build, audit source archives and individual feature evidence before marking ACCEPTED.
+
+
+## دفعة M06 — Android GPS foreground speed — 23 نوفمبر 2026
+- **الفرع**: `feat/v4-cockpit-gps-speed-20261123`، قاعدته إصلاحات PR #36 `46f3658efab264333c21feb367592c341b13c583`، ولا مساس بالإنتاج/`main`.
+- شاشة السيارة: إضافة قسم GPS منفصل يُظهر سرعة الهاتف الفعلية فقط بعد ضغط بدء وطلب صلاحية `location` الدقيقة؛ تظهر السرعة في دائرة العداد فقط إن كان `coords.speed` رقمًا سليمًا من قراءة حديثة ودقة أفقية لا تتجاوز 50 مترًا. تعاد الشرطة — عند غياب القراءة، ولا تُستخدم قيم تخمينية أو آخر سرعة محفوظة.
+- يعتمد Android Capacitor 8 Geolocation plugin `@capacitor/geolocation@8.2.5`، مع `checkPermissions`/`requestPermissions`/`watchPosition`/`clearWatch`، ورفض الدقة التقريبية. لا خدمة خلفية أو طلب إذن `ACCESS_BACKGROUND_LOCATION`، والقراءة تتوقف عند إخفاء الصفحة أو `pagehide` أو زر إيقاف، مع حماية سباق صلاحيات/بدء/إيقاف.
+- لا يحفظ الموقع ولا السرعة في `IndexedDB` أو `localStorage`، ولا ينشئ ملف رحلات أو اتصال شبكي. PWA يعرض أن الميزة تحتاج نسخة Android متوافقة ولا يطلب الموقع صامتًا.
+- الاختبارات: `tests/cockpit-gps-speed.test.cjs` تغطي صلاحية البيانات والوقت والدقة والرفض، انقطاع الجلسة أثناء طلب الصلاحية والاتصال، تضمين الواجهة في PWA وAndroid. يلزم تشغيل Web CI وAndroid APK/Lint وتجربة GPS حقيقية بإذن المستخدم قبل ادعاء عملها ميدانيًا.
+- **الحالة: CODE_COMPLETE_NEEDS_DEVICE_QA** إن نجح البناء؛ شاشة سيارة Android Auto أو عداد OBD مستقل غير معتمدين بهذه الدفعة.
