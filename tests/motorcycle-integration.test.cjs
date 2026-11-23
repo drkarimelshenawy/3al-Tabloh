@@ -77,3 +77,14 @@ test('Changing vehicle type invalidates the previous motorcycle catalog selectio
  const ui=fs.readFileSync(path.join(root,'assets/motorcycle-ui.js'),'utf8');
  assert.ok(ui.includes("if(previousKind!==kind.value){form.dataset.motorcycleModelId='';model.value='';"));
 });
+
+
+test('Attributed motorcycle preview exposes a safe, explicit Commons licence source link',()=>{
+ const ui=fs.readFileSync(path.join(root,'assets/motorcycle-ui.js'),'utf8');
+ assert.ok(ui.includes("photo.page||''"));
+ assert.ok(ui.includes("source.href=photo.page"));
+ assert.ok(ui.includes("source.target='_blank'"));
+ assert.ok(ui.includes("source.rel='noopener noreferrer'"));
+ assert.ok(ui.includes("مصدر الصورة والترخيص"));
+ assert.ok(ui.includes("Photo source and licence"));
+});
