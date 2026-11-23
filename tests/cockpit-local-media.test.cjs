@@ -56,3 +56,14 @@ test('non-finite MediaSession seek offsets use a safe default',()=>{
  assert.equal(media.safeSeekOffset(8),8);
  assert.equal(media.safeSeekOffset(999),60);
 });
+
+test('MediaSession forward and backward use the same safe offset normalizer',()=>{
+ const code=read('cockpit/local-media.js');
+ assert.ok(code.includes("['seekbackward',details=>seek(-safeSeekOffset(details?.seekOffset))]"));
+ assert.ok(code.includes("['seekforward',details=>seek(safeSeekOffset(details?.seekOffset))]"));
+ for(const bad of [undefined,NaN,Infinity,-Infinity,'Infinity',-20,0,'bad']){
+  const n=media.safeSeekOffset(bad);
+  assert.equal(n,10);
+  assert.equal(Math.abs(-n),n);
+ }
+});
