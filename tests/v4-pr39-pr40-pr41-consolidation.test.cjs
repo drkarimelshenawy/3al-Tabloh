@@ -8,7 +8,7 @@ test('unified V4 keeps GPS from PR40 and photo fallback from PR41',()=>{
  const p=JSON.parse(read('package.json'));
  assert.equal(p.dependencies['@capacitor/geolocation'],'8.2.5');
  assert.match(read('cockpit/gps-speed.js'),/function speedKmh/);
- assert.match(read('src/native/native-platform.js'),/geolocation|gps|Geolocation/i);
+ assert.match(read('cockpit/index.html'),/gps-speed\.js/);
  assert.match(read('assets/motorcycle-ui.js'),/Model photo unavailable offline; generic illustration only/);
 });
 test('unified V4 imports electric safety and logo assets from PR39',()=>{
