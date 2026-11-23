@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 const gate=require('../data/maintenance-research/egypt-eligible-approval-gates-v1.json');
 const queue=require('../data/maintenance-research/egypt-maintenance-work-queue-v1.json');
 const EVS=['eg-2026-chevrolet-captiva-ev','eg-2026-chevrolet-spark-euv'];
-const forbidden=/middleeast\\/ae\\/|engine[-_ ]?oil|petrol[-_ ]?captiva/i;
+const forbidden=new RegExp('middleeast/ae/|engine[-_ ]?oil|petrol[-_ ]?captiva','i');
 test('Egyptian Chevrolet MY2026 EVs cannot inherit UAE petrol Captiva service schedules',()=>{
  for(const id of EVS){
   const g=gate.rows.find(row=>row.record_id===id);
