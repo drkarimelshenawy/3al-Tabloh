@@ -32,3 +32,9 @@ test('Saved cars stay backward-compatible and main motorcycle image prioritizes 
  const parts=['01-foundation-routing','02-alerts-and-drawer','03-access-and-vehicles','04-maintenance-ui','05-vehicle-profile','06-install-and-settings','07-backup-and-drive','08-service-workflows','09-reports-and-boot'].map(n=>fs.readFileSync(path.join(root,'src/app',n+'.part'),'utf8')).join('');
  assert.equal(app,parts);
 });
+
+test('Changing an electric scooter to a petrol model clears stale electric fuel',()=>{
+ const ui=fs.readFileSync(path.join(root,'assets/motorcycle-ui.js'),'utf8');
+ assert.match(ui,/row\.powertrain==='electric'/);
+ assert.match(ui,/else if\(fuel&&fuel\.value==='كهرباء'\)\{fuel\.value=''\}/);
+});
