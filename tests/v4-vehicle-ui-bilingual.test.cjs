@@ -58,3 +58,9 @@ test('vehicle wording, responsive garage and sheet touch scroll are integrated',
  assert.match(css,/\.vehicle-card \.vehicle-name-row h3\{/);
  assert.match(css,/\.vehicle-card \.motorcycle-photo \.moto-photo-disclaimer\{display:none\}/);
 });
+
+test('vehicle edit save action stays in normal flow so it cannot cover delete or inputs',()=>{
+ const css=read('assets/app.css');
+ assert.match(css,/\\.vehicle-full-form \\.sticky-submit\\{position:static;/);
+ assert.match(css,/\\.vehicle-full-form \\.danger-button\\{display:block;position:relative;/);
+});
