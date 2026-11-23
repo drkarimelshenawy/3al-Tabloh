@@ -58,36 +58,21 @@ if (!/<head\b/i.test(html) || !/id=["']app["']/.test(html)) {
 }
 fs.writeFileSync(page, html, 'utf8');
 
-// The encrypted transfer lives in its own HTML page. Inject native bridge
-// there too, without modifying hosted transfer/index.html.
-const transferPage=path.join(target,'transfer','index.html');
-if(!fs.existsSync(transferPage))throw Error('Missing secure-transfer page');
-let transferHtml=fs.readFileSync(transferPage,'utf8');
-const transferScript=/<script\s+src=["']transfer\.js(?:\?[^"']*)?["']\s*><\/script>/i;
-if(!transferScript.test(transferHtml))throw Error('Missing transfer.js in secure-transfer page');
-transferHtml=transferHtml.replace(transferScript,
-  match=>'<script src="../assets/native-platform.js"></script>'+match);
-fs.writeFileSync(transferPage,transferHtml,'utf8');
-
-// Add native-only hardware Back support to the public research subpage.
-const egyptPage=path.join(target,'egypt-market','index.html');
-if(!fs.existsSync(egyptPage))throw Error('Missing Egypt market page in Android bundle');
-let egyptHtml=fs.readFileSync(egyptPage,'utf8');
-const egyptScript='<script src="catalog.js?v=1" defer></script>';
-if(!egyptHtml.includes(egyptScript))throw Error('Missing Egypt market script tag');
-egyptHtml=egyptHtml.replace(egyptScript,
-  '<script src="../assets/native-platform.js"></script>'+egyptScript);
-fs.writeFileSync(egyptPage,egyptHtml,'utf8');
-
-// Native-only Back on cockpit; hosted web stays standalone and unchanged.
-const cockpitPage=path.join(target,'cockpit','index.html');
-if(!fs.existsSync(cockpitPage))throw Error('Missing cockpit page in Android bundle');
-let cockpitHtml=fs.readFileSync(cockpitPage,'utf8');
-const cockpitScript='<script src="cockpit.js?v=1" defer></script>';
-if(!cockpitHtml.includes(cockpitScript))throw Error('Missing cockpit script tag');
-cockpitHtml=cockpitHtml.replace(cockpitScript,
-  '<script src="../assets/native-platform.js"></script>'+cockpitScript);
-fs.writeFileSync(cockpitPage,cockpitHtml,'utf8');
+// Give every standalone module the native Back bridge. Each standalone
+// document already exists in the packaged asset tree; no remote URL is used.
+const moduleDirectories=['transfer','egypt-market','cockpit','diagnostics','roadside',
+  'trips','install','privacy','terms'];
+for(const directory of moduleDirectories){
+  const targetPage=path.join(target,directory,'index.html');
+  if(!fs.existsSync(targetPage))throw Error('Android module page missing: '+directory);
+  let moduleHtml=fs.readFileSync(targetPage,'utf8');
+  if(!/<\/head>/i.test(moduleHtml))throw Error('Android module missing head: '+directory);
+  if(moduleHtml.includes('native-platform.js'))
+    throw Error('Native bridge injected twice in '+directory);
+  moduleHtml=moduleHtml.replace(/<\/head>/i,
+    '<script src="../assets/native-platform.js"></script></head>');
+  fs.writeFileSync(targetPage,moduleHtml,'utf8');
+}
 
 // Neither artifact is required in the APK; the PWA remains unchanged.
 fs.rmSync(path.join(target, 'sw.js'), { force: true });
