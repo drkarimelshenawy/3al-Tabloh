@@ -15,13 +15,13 @@
   const resetSession=()=>{if(!session)return;session.playbackState='none';session.metadata=null;};
   const syncPlayback=()=>{if(session)session.playbackState=player.paused?'paused':'playing';};
   if(session){
-   const seek=(offset)=>{if(Number.isFinite(player.duration)&&player.duration>0)player.currentTime=Math.max(0,Math.min(player.duration,(player.currentTime||0)+offset));};
+   const seek=(offset)=>{if(url&&Number.isFinite(player.duration)&&player.duration>0)player.currentTime=Math.max(0,Math.min(player.duration,(player.currentTime||0)+offset));};
    const handlers=[
-    ['play',()=>player.play().catch(()=>{})],
-    ['pause',()=>player.pause()],
+    ['play',()=>{if(url)player.play().catch(()=>{});}],
+    ['pause',()=>{if(url)player.pause();}],
     ['seekbackward',details=>seek(-Math.min(60,Math.max(1,Number(details?.seekOffset)||10)))],
     ['seekforward',details=>seek(Math.min(60,Math.max(1,Number(details?.seekOffset)||10)))],
-    ['seekto',details=>{if(Number.isFinite(details?.seekTime)&&Number.isFinite(player.duration)&&player.duration>0)player.currentTime=Math.max(0,Math.min(player.duration,details.seekTime));}]
+    ['seekto',details=>{if(url&&Number.isFinite(details?.seekTime)&&Number.isFinite(player.duration)&&player.duration>0)player.currentTime=Math.max(0,Math.min(player.duration,details.seekTime));}]
    ];
    for(const [action,handler] of handlers){try{session.setActionHandler(action,handler);}catch{/* Action unsupported by this WebView. */}}
   }
@@ -39,7 +39,7 @@
   player.addEventListener('pause',syncPlayback);
   player.addEventListener('ended',syncPlayback);
   player.addEventListener('error',()=>{status.textContent=en?'This audio format could not be played.':'تعذر تشغيل صيغة الملف الصوتي.';});
-  root.addEventListener('pagehide',release,{once:true});
+  root.addEventListener('pagehide',()=>{release();if(session){for(const action of ['play','pause','seekbackward','seekforward','seekto']){try{session.setActionHandler(action,null);}catch{/* Unsupported action. */}}}},{once:true});
  }
  const api={eligible,MAX_BYTES};root.TablohLocalMedia=api;
  if(typeof module!=='undefined'&&module.exports)module.exports=api;
