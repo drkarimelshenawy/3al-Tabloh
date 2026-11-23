@@ -99,3 +99,13 @@ test('Photo preview links to allowlisted licence terms without unsafe external l
  assert.ok(ui.includes('نص ترخيص الصورة'));
  for(const p of Object.values(m.photos))assert.match(p.license_url,/^https:\/\/creativecommons\.org\/licenses\/(by|by-sa)\/[0-9.]+\/$/);
 });
+
+
+test('Failed motorcycle hero reference is explicitly relabelled as generic illustration',()=>{
+ const ui=fs.readFileSync(path.join(root,'assets/motorcycle-ui.js'),'utf8');
+ assert.match(ui,/img\[data-moto-hero\]/);
+ assert.match(ui,/\.closest\('\.motorcycle-photo'\)/);
+ assert.match(ui,/\.moto-photo-disclaimer/);
+ assert.match(ui,/Model photo unavailable offline; generic illustration only/);
+ assert.match(ui,/صورة الموديل غير متاحة؛ المعروض رسم توضيحي عام فقط/);
+});
