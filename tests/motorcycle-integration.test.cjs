@@ -72,3 +72,8 @@ test('Switching a saved motorcycle to car does not reuse motorcycle make/model a
  assert.ok(ui.includes("make.value=initial.kind==='car'?initial.make:''"));
  assert.ok(ui.includes("modelInput.value=initial.kind==='car'?initial.model:''"));
 });
+
+test('Changing vehicle type invalidates the previous motorcycle catalog selection',()=>{
+ const ui=fs.readFileSync(path.join(root,'assets/motorcycle-ui.js'),'utf8');
+ assert.ok(ui.includes("if(previousKind!==kind.value){form.dataset.motorcycleModelId='';model.value='';"));
+});
