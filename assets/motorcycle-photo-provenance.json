@@ -18,13 +18,16 @@
     {
       "model_id": "bajaj--pulsar-180",
       "asset": null,
-      "source_page": null,
-      "license": null,
-      "attribution": null,
+      "source_page": "https://commons.wikimedia.org/wiki/File:Pulsar_180.jpg",
+      "license": "CC BY-SA 3.0",
+      "attribution": "Kunabrj1",
       "model_match": "UNVERIFIED",
       "year_match": "UNVERIFIED",
-      "redistribution": "NOT_CLEARED",
-      "status": "PENDING"
+      "redistribution": "REVIEW_REQUIRED",
+      "status": "REVIEW",
+      "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
+      "reference_file": "Pulsar_180.jpg",
+      "reference_note": "model_family_and_older_generation"
     },
     {
       "model_id": "tvs--hlx-plus",
@@ -106,24 +109,30 @@
     {
       "model_id": "tvs--apache-rtr-160-4v",
       "asset": null,
-      "source_page": null,
-      "license": null,
-      "attribution": null,
-      "model_match": "UNVERIFIED",
+      "source_page": "https://commons.wikimedia.org/wiki/File:TVS_Apache_RTR_160_4V.jpg",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Ganesh Mohan T",
+      "model_match": "REVIEW_REQUIRED",
       "year_match": "UNVERIFIED",
-      "redistribution": "NOT_CLEARED",
-      "status": "PENDING"
+      "redistribution": "REVIEW_REQUIRED",
+      "status": "REVIEW",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "reference_file": "TVS_Apache_RTR_160_4V.jpg",
+      "reference_note": "model_verified_year_variant_not_guaranteed"
     },
     {
       "model_id": "tvs--apache-rtr-200-4v",
       "asset": null,
-      "source_page": null,
-      "license": null,
-      "attribution": null,
-      "model_match": "UNVERIFIED",
+      "source_page": "https://commons.wikimedia.org/wiki/File:TVS_Apache_RTR_200_4V_Front-Right_Profile.jpg",
+      "license": "CC BY-SA 4.0",
+      "attribution": "OffPoynt",
+      "model_match": "REVIEW_REQUIRED",
       "year_match": "UNVERIFIED",
-      "redistribution": "NOT_CLEARED",
-      "status": "PENDING"
+      "redistribution": "REVIEW_REQUIRED",
+      "status": "REVIEW",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "reference_file": "TVS_Apache_RTR_200_4V_Front-Right_Profile.jpg",
+      "reference_note": "model_verified_year_variant_not_guaranteed"
     },
     {
       "model_id": "tvs--ronin-nimbus",
@@ -1140,13 +1149,16 @@
     {
       "model_id": "honda--cbr600rr",
       "asset": null,
-      "source_page": null,
-      "license": null,
-      "attribution": null,
-      "model_match": "UNVERIFIED",
+      "source_page": "https://commons.wikimedia.org/wiki/File:Honda_CBR600RR.jpg",
+      "license": "CC BY 4.0",
+      "attribution": "802xr",
+      "model_match": "REVIEW_REQUIRED",
       "year_match": "UNVERIFIED",
-      "redistribution": "NOT_CLEARED",
-      "status": "PENDING"
+      "redistribution": "REVIEW_REQUIRED",
+      "status": "REVIEW",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "reference_file": "Honda_CBR600RR.jpg",
+      "reference_note": "model_verified_year_variant_not_guaranteed"
     },
     {
       "model_id": "honda--cbr1000rr-r-fireblade-sp",
@@ -1811,13 +1823,16 @@
     {
       "model_id": "ktm--rc-390",
       "asset": null,
-      "source_page": null,
-      "license": null,
-      "attribution": null,
+      "source_page": "https://commons.wikimedia.org/wiki/File:2015_KTM_RC390_right.JPG",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Dennis Bratland",
       "model_match": "UNVERIFIED",
       "year_match": "UNVERIFIED",
-      "redistribution": "NOT_CLEARED",
-      "status": "PENDING"
+      "redistribution": "REVIEW_REQUIRED",
+      "status": "REVIEW",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "reference_file": "2015_KTM_RC390_right.JPG",
+      "reference_note": "2015_variant_only"
     },
     {
       "model_id": "indian--scout-bobber",
