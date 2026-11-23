@@ -1,0 +1,17 @@
+/* Egypt motorcycles: compact selector + hero image. Does not alter vehicle storage schema. */
+.moto-vehicle-picker{margin:5px 0 10px;padding:10px;border:1px solid var(--line,#d5e4ec);background:var(--soft,#f3f8fb);border-radius:13px;color:var(--ink,#15384e)}
+.moto-vehicle-picker label{display:flex;flex-direction:column;gap:5px;min-width:0;font-size:12px;font-weight:750}
+.moto-vehicle-picker select{box-sizing:border-box;width:100%;min-width:0;min-height:44px;max-width:100%;padding:8px 9px;border:1px solid #b9d2e2;border-radius:10px;color:#14344a;background:#fff;font-size:16px}
+.moto-identity-fields{margin-top:10px;display:grid;gap:8px}.moto-identity-fields[hidden],.vehicle-quick-pickers[hidden],.vehicle-research-details[hidden]{display:none!important}
+.moto-identity-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.moto-spec,.moto-source-note{font-size:11px;line-height:1.5;color:var(--muted,#597384)}
+.moto-preview{display:grid;align-items:center;justify-items:center;gap:4px;min-height:45px;font-size:11px;color:var(--muted,#597384);text-align:center;max-width:100%;overflow:hidden}
+.moto-preview img{max-width:100%;width:auto;height:112px;object-fit:contain;border-radius:8px;background:rgba(255,255,255,.8)}
+.moto-preview small{font-size:10px;line-height:1.3}
+.vehicle-photo.motorcycle-photo{position:relative;overflow:hidden;background:#16364b}
+.vehicle-photo.motorcycle-photo img.moto-fallback{display:block;width:100%;height:100%;object-fit:cover}
+.vehicle-photo.motorcycle-photo img[data-moto-hero]{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center;background:#f2f7fa}
+.vehicle-photo.motorcycle-photo img[data-moto-hero][hidden]{display:none!important}
+.motorcycle-photo .moto-photo-disclaimer{position:absolute;inset-inline-start:12px;bottom:9px;z-index:1;max-width:calc(100% - 24px);padding:5px 9px;color:#fff;background:rgba(4,27,41,.7);border-radius:8px;font-size:10px;line-height:1.3}
+html.dark .moto-vehicle-picker{background:#102c40;border-color:#315267;color:#e3f1fa}html.dark .moto-vehicle-picker select{background:#0c2537;color:#e5f4ff;border-color:#40607b}
+@media(max-width:350px){.moto-identity-grid{grid-template-columns:1fr}.moto-vehicle-picker{padding:8px}.moto-preview img{height:92px}}
