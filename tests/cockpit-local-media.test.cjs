@@ -39,3 +39,13 @@ test('playback speed and repeat controls are wired to actual audio element',()=>
  assert.match(code,/player\.playbackRate=/);assert.match(code,/player\.loop=repeat\.checked/);
  assert.match(html,/data-ar="سرعة التشغيل"/);assert.match(html,/data-en="Repeat track"/);
 });
+
+
+test('MediaSession actions do not act on cleared audio and unregister on exit',()=>{
+ const code=read('cockpit/local-media.js');
+ assert.match(code,/\['play',\(\)=>\{if\(url\)player\.play\(\)/);
+ assert.match(code,/const seek=\(offset\)=>\{if\(url&&Number\.isFinite/);
+ assert.match(code,/if\(url&&Number\.isFinite\(details\?\.seekTime\)/);
+ assert.match(code,/session\.setActionHandler\(action,null\)/);
+ assert.match(code,/pagehide/);
+});
