@@ -17,7 +17,7 @@ test('all standalone Android module navigation is explicit and has safe Back sup
  assert.match(native,/url\.pathname \+= 'index\.html'/);
  assert.match(native,/url\.origin !== w\.location\.origin/);
  assert.ok(drawer.includes("(window.TablohNativeApp?'index.html':'')"));
- assert.match(native,/if \(\/\\\/\(\?:egypt-market\|cockpit/);
+ assert.ok(native.includes("egypt-market|cockpit|diagnostics|roadside|trips"));
 });
 
 test('first-car setup shows essential fields first and keeps advanced research optional',()=>{
