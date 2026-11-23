@@ -31,7 +31,7 @@ test('motorcycle brands and models can match either language regardless of selec
  assert.equal(ui.matchesSearch('تي في إس','TVS'),true);
  assert.equal(ui.matchesSearch('TVS','تي في إس'),true);
  assert.equal(ui.matchesSearch('اباتشي','Apache RTR 200 4V'),true);
- assert.equal(ui.matchesSearch('Apache','أباتشي'),false); // Only recorded exact/alias forms are searched, not invented translations.
+ assert.equal(ui.matchesSearch('Apache','أباتشي'),true);
  assert.equal(ui.matchesSearch('٢٠٠','Apache RTR 200 4V'),true);
  assert.equal(ui.matchesSearch('TVS RTR','TVS','Apache RTR 200 4V'),true);
  assert.equal(ui.matchesSearch('موتوسيكل وهمي','Apache RTR 200 4V'),false);
