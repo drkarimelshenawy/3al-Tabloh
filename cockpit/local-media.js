@@ -14,7 +14,7 @@
   if(repeat){repeat.addEventListener('change',()=>{player.loop=repeat.checked;});}
   const session=root.navigator?.mediaSession;
   const resetSession=()=>{if(!session)return;session.playbackState='none';session.metadata=null;};
-  const syncPlayback=()=>{if(session)session.playbackState=player.paused?'paused':'playing';};
+  const syncPlayback=()=>{if(session)session.playbackState=!url?'none':player.paused?'paused':'playing';};
   if(session){
    const seek=(offset)=>{if(url&&Number.isFinite(player.duration)&&player.duration>0)player.currentTime=Math.max(0,Math.min(player.duration,(player.currentTime||0)+offset));};
    const handlers=[
