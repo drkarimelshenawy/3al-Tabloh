@@ -26,6 +26,7 @@ function fuelSvg(name){const paths={pump:'M4 21V4h10v17M2 21h14M6 6h6v6H6zM14 8l
 function fuelDigits(value){const masks={0:'abcdef',1:'bc',2:'abged',3:'abgcd',4:'fgbc',5:'afgcd',6:'afgecd',7:'abc',8:'abcdefg',9:'abcdfg'};return String(value).split('').map(c=>c==='.'?'<i class="fd-dot"></i>':`<i class="fd-digit">${'abcdefg'.split('').map(k=>`<b class="seg-${k} ${(masks[c]||'').includes(k)?'lit':''}"></b>`).join('')}</i>`).join('')}
 function leaveFuel(){let dest=history.state?.fuelReturn||'#/home';if(dest==='#/refuel')dest='#/home';history.replaceState(null,'',dest);render()}
 async function fuelForm(v){
+ if(v?.vehicleKind==='scooter_electric'){toast(T('الشحن الكهربائي يُسجل حاليًا كمصروف، وليس كتفويلة بنزين.','Record electric charging as an expense, not a petrol refill.'));return routePath('#/home',true)}
  const prices=await fuelPrices(),preferred=FUEL_TYPES.includes(v.preferredFuel)?v.preferredFuel:((v.fuelType||'').includes('95')?'بنزين 95':(v.fuelType||'').includes('80')?'بنزين 80':(v.fuelType||'').includes('سولار')?'سولار':'بنزين 92');
  closeSheet();
  const fuelNames={'بنزين 95':'Petrol 95','بنزين 92':'Petrol 92','سولار':'Diesel','بنزين 80':'Petrol 80'};
