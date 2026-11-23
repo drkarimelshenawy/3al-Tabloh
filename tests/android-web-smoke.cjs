@@ -178,6 +178,10 @@ const server=http.createServer((req,res)=>{
   assert.equal(storedEgyptVehicle.model,'Duster');
   assert.equal(storedEgyptVehicle.year,2026);
   result.egyptResearchSelectionPersisted=true;
+  // Previous test intentionally returned via a header link to #/maintenance.
+  // Normalize to Home before testing Home persistence after a reload.
+  await page.evaluate(()=>{location.hash='#/home'});
+  await page.locator('#vehicleHero').waitFor({timeout:12000});
   await page.reload({waitUntil:'domcontentloaded'});
   await page.locator('#vehicleHero').waitFor({timeout:12000});
   assert.equal(await count(),1,'vehicle must persist after native asset reload');
