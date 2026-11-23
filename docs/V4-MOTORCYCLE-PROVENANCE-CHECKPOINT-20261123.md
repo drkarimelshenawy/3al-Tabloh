@@ -22,3 +22,11 @@ The photo provenance improvement is functional: an attributed remote photo previ
 The preceding HEAD `25f637cb1eedf99c8a56154826df3d1a9ab0ccf9` passed Web data safety checks in [run 45165509076](https://github.com/drkarimelshenawy/3al-Tabloh/actions/runs/45165509076). The new commits need their own CI confirmation; Android APK/lint and physical WebView are not certified for this branch.
 
 Next: check latest-HEAD Web/Android CI, investigate any failure; verify licensed exact photos and real logos brand by brand; audit electric-only fuel flows; safely reconcile PR #37 with PR #38 without losing Egypt bridge, OBD, GPS, or navigation.
+
+## 2026-11-23 follow-up: licence transparency
+
+- Verified branch HEAD before work: `99b03c68900f33e6aaf9323e52a6def35cab18e7` (compare identical). Web data safety checks for that SHA succeeded in [run 45173454295](https://github.com/drkarimelshenawy/3al-Tabloh/actions/runs/45173454295).
+- New UI improvement: the motorcycle reference-photo preview now links separately to the original Commons File page **and** to the Creative Commons licence terms, only for allowlisted `https://creativecommons.org/licenses/by[-sa]/.../` URLs. Both links use `noopener noreferrer`, with Arabic/English text; regression assertions added. This does not verify year accuracy or permit automatic offline redistribution.
+- New code/test commits: `d28c4f7d41ede96b5ae021013c7c9ff356601905`, `269ff25c684a4f2b5f67e43f6ebcec3d2bc9b218`. Their CI remains **pending verification**. Do not infer Android QA from previous Web CI.
+- Coverage remains: **181 staged models, 30 research brands, 5 external attributed photo references, 0 locally packaged/approved exact-model photos, 0/30 fully accepted official logos**. No new photos, licences, APK, or field verification in this follow-up.
+- Next action: inspect latest HEAD and CI, resolve any failures, then acquire exact-year photo/logo assets with recorded rights and integrate offline with explicit fallback; reconcile GPS PR #37 and this branch only after reviewing divergent changes.
