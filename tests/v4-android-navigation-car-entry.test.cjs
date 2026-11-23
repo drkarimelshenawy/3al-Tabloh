@@ -13,9 +13,9 @@ test('all standalone Android module navigation is explicit and has safe Back sup
   assert.ok(prepare.includes("'"+name+"'"),name+' not bundled with native Back handler');
   assert.ok(native.includes(name),name+' absent from native subpage return route');
  }
- assert.match(prepare,/src="../assets\/native-platform\.js"/);
- assert.match(native,/url\.pathname \+= 'index\.html'/);
- assert.match(native,/url\.origin !== w\.location\.origin/);
+ assert.ok(prepare.includes('src="../assets/native-platform.js"'));
+ assert.ok(native.includes("url.pathname += 'index.html'"));
+ assert.ok(native.includes('url.origin !== w.location.origin'));
  assert.ok(drawer.includes("(window.TablohNativeApp?'index.html':'')"));
  assert.ok(native.includes("egypt-market|cockpit|diagnostics|roadside|trips"));
 });
@@ -34,9 +34,9 @@ test('first-car setup shows essential fields first and keeps advanced research o
  assert.ok(section.includes('class="vehicle-photo-picker empty-photo"'));
  assert.ok(section.includes('class="vehicle-research-picker"'));
  assert.ok(section.includes("firstCarForm.querySelector('.egypt-bridge-status')"));
- assert.match(section,/TablohEgyptBridge\.bindForm/);
- assert.match(section,/TablohSmart\.bindCatalog/);
+ assert.ok(section.includes('TablohEgyptBridge.bindForm'));
+ assert.ok(section.includes('TablohSmart.bindCatalog'));
  const css=read('assets/app.css');
  assert.ok(css.includes('/* V4 first-car setup: required fields before optional evidence */'));
- assert.match(css,/vehicle-core-fields/);
+ assert.ok(css.includes('vehicle-core-fields'));
 });
