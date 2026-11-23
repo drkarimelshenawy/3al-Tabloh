@@ -78,7 +78,7 @@ if(!gradleApp.includes(USB_DEP)){
 }
 transform(appGradle,gradleApp);
 let xml=fs.readFileSync(manifest,'utf8');
-for(const name of ['INTERNET','ACCESS_NETWORK_STATE']){
+for(const name of ['INTERNET','ACCESS_NETWORK_STATE','ACCESS_COARSE_LOCATION','ACCESS_FINE_LOCATION']){
  const value='android.permission.'+name;
  if(!xml.includes('android:name="'+value+'"')){
   if(!xml.includes('<application'))throw Error('Android manifest missing application');
@@ -89,14 +89,21 @@ for(const [permission,extra] of [
  ['android.permission.BLUETOOTH_CONNECT',''],
  ['android.permission.BLUETOOTH_SCAN',' android:usesPermissionFlags="neverForLocation"'],
  ['android.permission.BLUETOOTH',' android:maxSdkVersion="30"'],
- ['android.permission.BLUETOOTH_ADMIN',' android:maxSdkVersion="30"'],
- ['android.permission.ACCESS_FINE_LOCATION',' android:maxSdkVersion="30"']
+ ['android.permission.BLUETOOTH_ADMIN',' android:maxSdkVersion="30"']
 ]){
  if(!xml.includes('android:name="'+permission+'"')){
   if(!xml.includes('<application'))throw Error('Android manifest missing application');
   xml=xml.replace('<application','<uses-permission android:name="'+permission+'"'+extra+' />\n    <application');
  }
 }
+// GPS is optional; do not exclude head units without satellite receivers.
+if(!xml.includes('android.hardware.location.gps')){
+ xml=xml.replace('<application','<uses-feature android:name="android.hardware.location.gps" android:required="false" />\n    <application');
+}
+// Remove a legacy BLE-only fine-location API cap. GPS speed needs precise
+// foreground permission on Android 12+ as well as Android 11 and below.
+xml=xml.replace(/<uses-permission\b(?=[^>]*android:name="android\.permission\.ACCESS_FINE_LOCATION")(?=[^>]*android:maxSdkVersion="30")[^>]*\/>/g,
+ '<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />');
 if(!xml.includes('android.hardware.usb.host')){
  xml=xml.replace('<application','<uses-feature android:name="android.hardware.usb.host" android:required="false" />\n    <application');
 }

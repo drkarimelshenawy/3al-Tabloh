@@ -69,6 +69,11 @@ for(const directory of moduleDirectories){
   if(!/<\/head>/i.test(moduleHtml))throw Error('Android module missing head: '+directory);
   if(moduleHtml.includes('native-platform.js'))
     throw Error('Native bridge injected twice in '+directory);
+  // Standalone privacy/terms pages still reference the hosted PWA service-worker
+  // helper. It is deliberately absent from APK assets, so remove these tags too.
+  moduleHtml=moduleHtml.replace(/<script\s+[^>]*src=["']\.\.\/assets\/pwa\.js(?:\?[^"']*)?["'][^>]*><\/script>\s*/gi,'');
+  if(/<script\s+[^>]*src=["']\.\.\/assets\/pwa\.js/i.test(moduleHtml))
+    throw Error('PWA service worker script remains in Android module '+directory);
   moduleHtml=moduleHtml.replace(/<\/head>/i,
     '<script src="../assets/native-platform.js"></script></head>');
   fs.writeFileSync(targetPage,moduleHtml,'utf8');

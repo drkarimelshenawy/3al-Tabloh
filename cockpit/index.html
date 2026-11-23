@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="obd-wifi.css?v=1">
 <link rel="stylesheet" href="obd-transports.css?v=1">
 <link rel="stylesheet" href="navigation.css?v=1">
+<link rel="stylesheet" href="gps-speed.css?v=1">
 <script src="mocar-themes.js?v=1" defer></script>
 <script src="cockpit.js?v=1" defer></script>
 <script src="../diagnostics/obd-pid-core.js?v=1" defer></script>
@@ -17,6 +18,7 @@
 <script src="obd-transports.js?v=1" defer></script>
 <script src="navigation.js?v=3" defer></script>
 <script src="local-media.js?v=5" defer></script>
+<script src="gps-speed.js?v=1" defer></script>
 </head>
 <body data-layout="panorama" data-palette="ocean">
 <main class="dashboard" id="cockpit">
@@ -36,13 +38,20 @@
     <div class="dial" aria-label="عداد السرعة غير متاح">
       <div class="dial-inner"><b aria-hidden="true">—</b><span>km/h</span></div>
     </div>
-    <p data-ar="لا توجد قراءة سرعة فعلية. يلزم جهاز OBD مدعوم أو صلاحية GPS واختبار حقيقي." data-en="No live speed reading. Verified OBD hardware or GPS and real-device testing are required.">لا توجد قراءة سرعة فعلية. يلزم جهاز OBD مدعوم أو صلاحية GPS واختبار حقيقي.</p>
+    <p id="gpsDescription" data-ar="لا توجد قراءة سرعة فعلية. يلزم جهاز OBD مدعوم أو صلاحية GPS واختبار حقيقي." data-en="No live speed reading. Verified OBD hardware or GPS and real-device testing are required.">لا توجد قراءة سرعة فعلية. يلزم جهاز OBD مدعوم أو صلاحية GPS واختبار حقيقي.</p>
   </article>
   <article class="tile links-tile">
     <div class="tile-heading"><span class="eyebrow" data-ar="الاختصارات" data-en="Quick shortcuts">الاختصارات</span><span class="mini" data-ar="داخل ع التابلوه" data-en="Within 3al Tabloh">داخل ع التابلوه</span></div>
     <nav id="shortcuts" class="shortcuts" aria-label="اختصارات داخل التطبيق"></nav>
   </article>
 </section>
+<details class="config gps-card" id="gpsPanel">
+<summary><span data-ar="🛰️ عداد سرعة GPS الاختياري" data-en="🛰️ Optional GPS speed">🛰️ عداد سرعة GPS الاختياري</span><span aria-hidden="true">◎</span></summary>
+<div class="gps-inner">
+<p class="gps-help" data-ar="على Android فقط، اضغط بدء للسماح بالموقع الدقيق وقراءة سرعة الهاتف في المقدمة. لا نحفظ إحداثيات أو مسارات أو نرسل بيانات، والقراءة لا تحل محل عداد السيارة. أوقفه والسيارة متوقفة." data-en="On Android only, tap Start to allow precise foreground location and read phone GPS speed. No coordinates, routes or uploads are stored. This never replaces your car speedometer. Configure while parked.">على Android فقط، اضغط بدء للسماح بالموقع الدقيق وقراءة سرعة الهاتف في المقدمة. لا نحفظ إحداثيات أو مسارات أو نرسل بيانات، والقراءة لا تحل محل عداد السيارة. أوقفه والسيارة متوقفة.</p>
+<div class="gps-actions"><button id="gpsStart" type="button" disabled data-ar="بدء قراءة GPS" data-en="Start GPS speed">بدء قراءة GPS</button><button id="gpsStop" type="button" class="secondary" disabled data-ar="إيقاف GPS" data-en="Stop GPS">إيقاف GPS</button></div>
+<p id="gpsStatus" role="status" aria-live="polite"></p>
+</div></details>
 <details class="config nav-card" id="navigationPanel">
 <summary><span data-ar="🧭 الملاحة والاتجاهات" data-en="🧭 Navigation & directions">🧭 الملاحة والاتجاهات</span><span aria-hidden="true">⌄</span></summary>
 <div class="nav-inner">
