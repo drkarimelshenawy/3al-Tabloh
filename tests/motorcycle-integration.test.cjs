@@ -51,3 +51,10 @@ test('Changing vehicle kind clears stale motorcycle engine capacity',()=>{
  assert.match(ui,/if\(previousKind!==kind\.value\)\{const capacity=form\.querySelector\('\[name="engineCapacity"\]'\)/);
  assert.match(ui,/if\(capacity\)capacity\.value=''/);
 });
+
+test('Failed remote model photo removes attribution and explicitly identifies offline fallback',()=>{
+ const ui=fs.readFileSync(path.join(root,'assets/motorcycle-ui.js'),'utf8');
+ assert.match(ui,/i\.addEventListener\('error',\(\)=>\{if\(!i\.isConnected\)return;preview\.replaceChildren\(\)/);
+ assert.match(ui,/no approved offline model photo/);
+ assert.match(ui,/يمكنك إضافة صورتك/);
+});
