@@ -58,3 +58,10 @@ test('Failed remote model photo removes attribution and explicitly identifies of
  assert.match(ui,/no approved offline model photo/);
  assert.match(ui,/يمكنك إضافة صورتك/);
 });
+
+test('Clearing motorcycle model also clears stale engine capacity and electric fuel',()=>{
+ const ui=fs.readFileSync(path.join(root,'assets/motorcycle-ui.js'),'utf8');
+ assert.match(ui,/else\\{make\\.value='';modelInput\\.value='';spec\\.textContent='';preview\\.replaceChildren\\(\\);const capacity=/);
+ assert.match(ui,/if\\(capacity\\)capacity\\.value='';const fuel=/);
+ assert.match(ui,/if\\(fuel&&fuel\\.value==='كهرباء'\\)fuel\\.value=''/);
+});
