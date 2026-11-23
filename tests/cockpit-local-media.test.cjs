@@ -29,7 +29,7 @@ test('MediaSession seek actions clamp offsets and positions to the selected trac
  for(const action of ['seekbackward','seekforward','seekto'])assert.ok(code.includes("'"+action+"'"));
  assert.match(code,/Number\.isFinite\(player\.duration\)/);
  assert.match(code,/Math\.max\(0,Math\.min\(player\.duration/);
- assert.match(code,/Math\.min\(60,Math\.max\(1/);
+ assert.match(code,/safeSeekOffset\(details\?\.seekOffset\)/);
  assert.doesNotMatch(code,/setPositionState|setInterval|navigator\.geolocation/);
 });
 
@@ -48,4 +48,11 @@ test('MediaSession actions do not act on cleared audio and unregister on exit',(
  assert.match(code,/if\(url&&Number\.isFinite\(details\?\.seekTime\)/);
  assert.match(code,/session\.setActionHandler\(action,null\)/);
  assert.match(code,/pagehide/);
+});
+
+test('non-finite MediaSession seek offsets use a safe default',()=>{
+ for(const bad of [undefined,NaN,Infinity,-Infinity,'Infinity',-20,0,'bad'])assert.equal(media.safeSeekOffset(bad),10);
+ assert.equal(media.safeSeekOffset(0.1),1);
+ assert.equal(media.safeSeekOffset(8),8);
+ assert.equal(media.safeSeekOffset(999),60);
 });
