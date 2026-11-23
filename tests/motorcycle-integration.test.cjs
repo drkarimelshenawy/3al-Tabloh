@@ -65,3 +65,10 @@ test('Clearing motorcycle model also clears stale engine capacity and electric f
  assert.ok(ui.includes("if(capacity)capacity.value='';const fuel="));
  assert.ok(ui.includes("if(fuel&&fuel.value==='كهرباء')fuel.value=''"));
 });
+
+test('Switching a saved motorcycle to car does not reuse motorcycle make/model as car identity',()=>{
+ const ui=fs.readFileSync(path.join(root,'assets/motorcycle-ui.js'),'utf8');
+ assert.match(ui,/const initial=\{kind:kind\.value,make:make\.value,model:modelInput\.value/);
+ assert.ok(ui.includes("make.value=initial.kind==='car'?initial.make:''"));
+ assert.ok(ui.includes("modelInput.value=initial.kind==='car'?initial.model:''"));
+});
