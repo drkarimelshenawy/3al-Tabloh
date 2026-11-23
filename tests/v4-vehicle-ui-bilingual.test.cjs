@@ -41,6 +41,13 @@ test('numeric model ordering and Arabic manufacturer collation are deterministic
  const names=['ياماها','تي في إس','بجاج'].sort((a,b)=>ui.sortChoices(a,b,'ar'));
  assert.deepEqual(names,['بجاج','تي في إس','ياماها']);
 });
+test('first motorcycle form hides only duplicate fields and keeps catalog selection mandatory',()=>{
+ const uiCode=read('assets/motorcycle-ui.js'),css=read('assets/motorcycle.css');
+ assert.match(uiCode,/compactFirstEntry=form.id==='f'/);
+ assert.match(uiCode,/make.required=!moto;modelInput.required=!moto;brand.required=moto;model.required=moto/);
+ assert.match(css,/vehicle-create-form\.moto-compact-entry \.vehicle-core-fields>label:nth-child\(-n\+2\)/);
+ assert.match(css,/motorcycle-placeholder\.svg/);
+});
 test('vehicle wording, responsive garage and sheet touch scroll are integrated',()=>{
  const src=read('assets/app.js'),css=read('assets/app.css');
  assert.match(src,/function vehicleKindCopy\(v\)/);
