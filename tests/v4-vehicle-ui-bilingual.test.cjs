@@ -26,6 +26,8 @@ test('Arabic orthography and both digit systems normalize for search',()=>{
  assert.equal(ui.normalizeSearch('إبْتِكار ٢٠٢٦'),'ابتكار 2026');
  assert.equal(ui.normalizeSearch('آر تي آر'),'ار تي ار');
  assert.equal(ui.normalizeSearch('RTR ۲۰۰'),'rtr 200');
+ assert.equal(ui.normalizeSearch('الـمـوتـوسـيـكـل ٢٠٠'),'الموتوسيكل 200');
+ assert.equal(ui.matchesSearch('موتوسيكل','مـوتـوسـيـكـل'),true);
 });
 test('motorcycle brands and models can match either language regardless of selected UI language',()=>{
  assert.equal(ui.matchesSearch('تي في إس','TVS'),true);
