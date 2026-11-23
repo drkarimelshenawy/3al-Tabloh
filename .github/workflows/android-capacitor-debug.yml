@@ -16,6 +16,8 @@ on:
       - feat/v4-cockpit-navigation-20261122
       - fix/v4-android-navigation-car-entry-20261123
       - feat/v4-motorcycles-egypt-image-catalog-20261123
+      - feat/v4-cockpit-gps-speed-20261123
+      - feat/v4-unified-apk-motorcycles-gps-20261123
     paths:
       - 'package.json'
       - 'capacitor.config.json'

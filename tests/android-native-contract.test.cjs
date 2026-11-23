@@ -214,3 +214,21 @@ nativeTest('Wi-Fi ELM327 plugin is in Android native assets and never writes a u
  const publicPage=read(web,'cockpit/index.html');
  assert.doesNotMatch(publicPage,/native-platform\.js/);
 });
+
+nativeTest('all standalone Android pages have a local Back bridge and no dangling packaged scripts/styles',()=>{
+ const sections=['transfer','egypt-market','cockpit','diagnostics','roadside','trips','install','privacy','terms'];
+ for(const name of sections){
+  const html=read(native,name+'/index.html');
+  assert.match(html,/\.\.\/assets\/native-platform\.js/);
+  assert.doesNotMatch(html,/<script[^>]*src=["']\.\.\/assets\/pwa\.js/i,'hosted worker script remains in '+name);
+  const assets=[...html.matchAll(/<(?:script|link)\b[^>]*(?:src|href)=["']([^"']+)["']/gi)].map(x=>x[1]);
+  for(const url of assets){
+   if(/^(?:https?:|data:|#)/i.test(url))continue;
+   const resolved=new URL(url,'https://localhost/'+name+'/index.html');
+   if(resolved.origin!=='https://localhost')continue;
+   const file=path.resolve(native,'.'+decodeURIComponent(resolved.pathname));
+   assert.ok(file.startsWith(native+path.sep),'local file path escapes bundle: '+url);
+   assert.ok(fs.existsSync(file),name+' has missing packaged asset: '+url);
+  }
+ }
+});
