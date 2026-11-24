@@ -859,3 +859,8 @@ html:has(.vehicle-create-form):not(:has(.sheet-shade.open,.car-catalog-overlay,.
 #app:has(.vehicle-create-form) .entry:has(.vehicle-create-form){height:auto!important;max-height:none!important;overflow:visible!important;touch-action:pan-y;overscroll-behavior:auto;}
 .entry .vehicle-create-form{height:auto!important;max-height:none!important;overflow:visible!important;}
 .entry .vehicle-create-submit{position:static!important;}
+
+/* Real parent app chrome around isolated legacy module content. */
+.embedded-module-frame{display:block;width:100%;border:0;background:transparent;height:calc(100dvh - 190px - env(safe-area-inset-top) - env(safe-area-inset-bottom));min-height:180px;margin:0;}
+.screen:has(.embedded-module-frame)>.page-title{margin:4px 0!important;padding:0!important}
+.screen:has(.embedded-module-frame)>.page-title h2{font-size:16px;margin:4px 0}

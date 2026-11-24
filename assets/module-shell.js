@@ -12,3 +12,9 @@ function apply(){
 window.TablohModuleLocale={get:()=>{try{return localStorage.getItem('3at-lang')==='en'?'en':'ar'}catch{return 'ar'}},set:lang=>{try{localStorage.setItem('3at-lang',lang==='en'?'en':'ar')}catch{}apply()}};
 apply();window.addEventListener('pageshow',apply);window.addEventListener('storage',apply);
 })();
+(function(){if(window.parent===window||new URLSearchParams(location.search).get('embedded')!=='1')return;
+ document.documentElement.classList.add('embedded-module');
+ function sync(){document.documentElement.classList.toggle('dark',document.documentElement.dataset.appTheme==='dark');}
+ sync();window.addEventListener('pageshow',sync);
+ document.addEventListener('click',e=>{const a=e.target.closest?.('a[href]');if(!a)return;const u=new URL(a.href,location.href);if(u.origin!==location.origin)return;if(u.hash.startsWith('#/')&&/\/index\.html$/.test(u.pathname)){e.preventDefault();window.parent.location.hash=u.hash;}});
+})();

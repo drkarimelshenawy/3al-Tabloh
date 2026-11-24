@@ -1,7 +1,7 @@
 (()=>{'use strict';
 const DB='3alTablohDB',VER=6,STORES=['vehicles','odometerReadings','fuelEntries','maintenanceEntries','expenseEntries','documents','incidents','settings'];let db;const app=document.getElementById('app');
 
-const APP_VERSION='1.0.0.0';
+const APP_VERSION='1.0.1.0';
 const dataServices=createTablohDataServices({database:()=>db,stores:STORES,uid:()=>uid(),now:()=>now()});
 function telemetryEvent(name,params){try{window.TablohTelemetry?.event(name,params)}catch{}}
 function telemetryScreen(name,slide){try{window.TablohTelemetry?.screen(name,slide)}catch{}}
@@ -27,12 +27,26 @@ function applyLocale(){document.documentElement.lang=currentLang;document.docume
 function applyTheme(){let t=localStorage.getItem('3at-theme');if(!t)t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.classList.toggle('dark',t==='dark');document.querySelector('meta[name=theme-color]')?.setAttribute('content',t==='dark'?'#071522':'#061d35')}
 function toggleTheme(){let dark=!document.documentElement.classList.contains('dark');localStorage.setItem('3at-theme',dark?'dark':'light');applyTheme();route(false)}
 function routePath(path,replace=false){closeSheet();document.querySelector('.notification-layer')?.remove();if(location.hash===path){route(false);return} replace?location.replace(path):location.hash=path}
+
+const embeddedModules={cockpit:['لوحة القيادة','Driving cockpit','maintenance'],trips:['سجل الرحلات','Trips','activity'],diagnostics:['أكواد الأعطال','Fault codes','maintenance'],'egypt-market':['دليل السيارات','Vehicle directory','cars'],roadside:['المساعدة على الطريق','Roadside help','maintenance'],transfer:['نقل البيانات المشفر','Secure transfer','settings']};
+function openEmbeddedModule(id){
+ const m=embeddedModules[id];if(!m)return routePath('#/tools',true);
+ shell(appHeader(T(m[0],m[1]))+'<iframe class="embedded-module-frame" title="'+T(m[0],m[1])+'" src="./'+id+'/index.html?embedded=1"></iframe>',m[2]);
+}
+document.addEventListener('click',e=>{
+ const a=e.target.closest?.('a[href]');if(!a||!app.contains(a)||e.defaultPrevented||e.ctrlKey||e.metaKey)return;
+ const u=new URL(a.href,location.href);if(u.origin!==location.origin)return;
+ const m=u.pathname.match(/\/(cockpit|trips|diagnostics|egypt-market|roadside|transfer)\/(?:index\.html)?$/);
+ if(m){e.preventDefault();routePath('#/module/'+m[1])}
+});
+
 async function route(){
   closeSheet();try{
     const hash=location.hash||'#/home';
     const path=hash.replace(/^#\/?/,'').split('?')[0];
     const parts=path.split('/').filter(Boolean);
     const root=parts[0]||'home';
+    if(root==='module')return openEmbeddedModule(parts[1]);
     if(root==='home'){const v=await activeVehicle();return await (v?dashboard(v):render())}
     if(root==='cars'){return await (parts[1]?vehicleProfile(parts[1]):showCars())}
     if(root==='attachments'){return await (attachmentsCenter())}
