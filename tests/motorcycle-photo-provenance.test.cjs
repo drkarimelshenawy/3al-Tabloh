@@ -22,7 +22,7 @@ test('no model photo can be accepted without a local file and rights evidence', 
     assert.ok(['CLEARED','CC_BY_SA_4_0_WITH_ATTRIBUTION'].includes(entry.redistribution));
     assert.ok(entry.source_page && /^https:\/\//.test(entry.source_page));
     assert.ok(entry.license && entry.attribution && entry.asset);
-    assert.match(entry.asset, /^assets\/motorcycle-photos\/[a-z0-9][a-z0-9/_-]*\.(?:jpg|jpeg|png|webp)$/i, 'invalid or unsafe image path');
+    assert.match(entry.asset, /^assets\/motorcycle-(?:model-)?photos\/[a-z0-9][a-z0-9/_-]*\.(?:jpg|jpeg|png|webp)$/i, 'invalid or unsafe image path');
     const root = path.resolve(__dirname, '..', entry.asset.startsWith('assets/motorcycle-model-photos/')?'assets/motorcycle-model-photos':'assets/motorcycle-photos');
     const file = path.resolve(__dirname, '..', entry.asset);
     assert.ok(file.startsWith(root + path.sep), 'photo escapes approved asset directory');
@@ -37,7 +37,7 @@ test('remote references are not treated as locally bundled photos', () => {
 
 test('review-only photo references must never be treated as approved local assets', () => {
   for (const entry of manifest.entries) {
-    assert.ok(['PENDING', 'REVIEW', 'ACCEPTED'].includes(entry.status));
+    assert.ok(['PENDING', 'REVIEW', 'ACCEPTED', 'BUNDLED_REFERENCE'].includes(entry.status));
     if (['ACCEPTED','BUNDLED_REFERENCE'].includes(entry.status)) continue;
     assert.equal(entry.asset, null, 'unapproved photo must not be shipped: ' + entry.model_id);
   }
