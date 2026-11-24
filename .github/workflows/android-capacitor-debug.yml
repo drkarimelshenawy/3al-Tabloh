@@ -4,9 +4,11 @@ on:
   workflow_dispatch:
   pull_request:
     branches:
+      - fix/v4-unified-vehicle-ui-ux-20261123
       - fix/v4-motorcycle-photo-fallback-20261123-1726
   push:
     branches:
+      - release/v4-single-source-stabilization-20261124
       - feat/android-capacitor-bootstrap-20261122
       - feat/android-foundation-hardening-20261122
       - fix/v4-android-foundation-regressions-20261122
