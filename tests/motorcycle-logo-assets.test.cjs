@@ -25,6 +25,6 @@ test('Honda logo is an actual local SVG mapped for English and Arabic brand name
  const source=fs.readFileSync(path.join(root,'assets/brand-logos.js'),'utf8');
  const svg=fs.readFileSync(path.join(root,'assets/motorcycle-brand-logos/honda.svg'),'utf8');
  assert.match(source,/honda:'honda',هوندا:'honda'/);
- assert.match(svg,/<title>Honda<\\/title>/);
- assert.ok(!/<(?:script|foreignObject)\\b/i.test(svg));
+ assert.ok(svg.includes('<title>Honda</title>'));
+ assert.ok(!svg.includes('<script') && !svg.includes('<foreignObject'));
 });
