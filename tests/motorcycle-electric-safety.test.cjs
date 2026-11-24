@@ -28,7 +28,7 @@ test('motorcycle catalogue remains available with images explicitly partial',()=
  const cat=require('../assets/motorcycle-catalog.js');
  assert.equal(cat.brands.length,30);
  assert.equal(cat.models.length,181);
- assert.equal(cat.image_coverage.fully_bundled,0);
+ assert.equal(cat.image_coverage.fully_bundled,1);
  assert.ok(cat.ofKind('scooter_electric').every(x=>x.powertrain==='electric'));
 });
 test('existing car fallback and native motorcycle image UI remain intact',()=>{
