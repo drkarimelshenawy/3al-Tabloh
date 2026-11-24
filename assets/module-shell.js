@@ -9,5 +9,6 @@ function apply(){
  document.querySelector('.unified-module-nav')?.setAttribute('aria-label',lang==='ar'?'أقسام التطبيق':'App sections');
  document.querySelector('meta[name="theme-color"]')?.setAttribute('content',theme==='dark'?'#071522':'#061d35');
 }
+window.TablohModuleLocale={get:()=>{try{return localStorage.getItem('3at-lang')==='en'?'en':'ar'}catch{return 'ar'}},set:lang=>{try{localStorage.setItem('3at-lang',lang==='en'?'en':'ar')}catch{}apply()}};
 apply();window.addEventListener('pageshow',apply);window.addEventListener('storage',apply);
 })();

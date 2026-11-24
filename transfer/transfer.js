@@ -39,9 +39,9 @@
   summary('inSummary',report);$('restoreActions').hidden=false;
   status('inStatus',t('تم فك التشفير بنجاح. استورد نفس الملف المشفّر من إعدادات التطبيق ← النسخ الاحتياطي ← استيراد.','Decrypted successfully. Import this encrypted file using App Settings → Backup → Import.'));
  }catch(err){status('inStatus',failure(err),true)}finally{button.disabled=false;$('inPassword').value=''} }
- function language(en){if(typeof en!=='boolean'){en=document.documentElement.lang==='ar';try{localStorage.setItem('3at-lang',en?'en':'ar')}catch{}}document.documentElement.lang=en?'en':'ar';document.documentElement.dir=en?'ltr':'rtl';document.querySelectorAll('[data-ar][data-en]').forEach(n=>{n.textContent=n.getAttribute(en?'data-en':'data-ar')});$('lang').textContent=en?'AR':'EN';}
+ function language(en){if(typeof en!=='boolean'){en=document.documentElement.lang==='ar';try{window.TablohModuleLocale?.set(en?'en':'ar')}catch{}}document.documentElement.lang=en?'en':'ar';document.documentElement.dir=en?'ltr':'rtl';document.querySelectorAll('[data-ar][data-en]').forEach(n=>{n.textContent=n.getAttribute(en?'data-en':'data-ar')});$('lang').textContent=en?'AR':'EN';}
  if(!core||!transfer||!model){status('outStatus','Transfer components are unavailable.',true);return}
- $('lang').addEventListener('click',language);try{language(localStorage.getItem('3at-lang')==='en')}catch{language(false)}
+ $('lang').addEventListener('click',language);try{language(window.TablohModuleLocale?.get()==='en')}catch{language(false)}
  $('encryptForm').addEventListener('submit',encrypt);$('decryptForm').addEventListener('submit',decrypt);
  $('encrypted').addEventListener('change',clearIncoming);
 })();
