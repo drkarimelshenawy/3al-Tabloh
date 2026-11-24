@@ -1,7 +1,12 @@
-/* Common navigation chrome for standalone modules. */
-body{padding-bottom:calc(76px + env(safe-area-inset-bottom));padding-top:env(safe-area-inset-top)}
-.unified-module-nav{box-sizing:border-box;position:fixed;inset:auto 0 0;z-index:100;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;background:#092a43;color:#fff;border-top:1px solid #31516b;padding:8px 6px calc(8px + env(safe-area-inset-bottom));font:600 12px/1.4 system-ui,sans-serif;direction:rtl}
-.unified-module-nav a{display:grid;place-items:center;min-height:44px;text-align:center;color:inherit;text-decoration:none}.unified-module-nav a:focus-visible{outline:2px solid #63d3ff;outline-offset:-2px}
+/* Shared module chrome; preserve module-specific content and cockpit palettes. */
+body{padding-bottom:calc(84px + env(safe-area-inset-bottom));padding-top:calc(56px + env(safe-area-inset-top))}
+.module-app-header,.unified-module-nav{box-sizing:border-box;position:fixed;z-index:100;background:#092a43;color:#fff;font:600 12px/1.4 system-ui,sans-serif}
+.module-app-header{inset:0 0 auto;display:flex;align-items:center;justify-content:space-between;padding:calc(6px + env(safe-area-inset-top)) 14px 6px;min-height:56px}
+.module-app-header img{display:block;width:130px;height:40px;object-fit:contain}
+.module-app-header a,.unified-module-nav a{color:inherit;text-decoration:none}
+.unified-module-nav{inset:auto 0 0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;border-top:1px solid #31516b;padding:8px 6px calc(8px + env(safe-area-inset-bottom))}
+.unified-module-nav a{display:grid;place-items:center;min-height:48px;text-align:center;overflow-wrap:anywhere;font-size:11px}
+.unified-module-nav a span:first-child{font-size:19px}
+.unified-module-nav a:focus-visible,.module-app-header a:focus-visible{outline:2px solid #63d3ff;outline-offset:-2px}
+html[data-app-theme="dark"] .module-app-header,html[data-app-theme="dark"] .unified-module-nav{background:#071522;border-color:#31465a}
 .subpage-brand img,.subpage-brand-home img{display:block;max-width:130px;max-height:40px;object-fit:contain}
-
-.unified-module-nav{grid-template-columns:repeat(5,minmax(0,1fr))}.unified-module-nav a{overflow-wrap:anywhere;font-size:11px}

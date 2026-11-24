@@ -1,0 +1,13 @@
+/* Shared chrome preferences; no vehicle data access. */
+(function(){'use strict';
+function apply(){
+ let lang='ar',theme='light';
+ try{lang=localStorage.getItem('3at-lang')==='en'?'en':'ar';theme=localStorage.getItem('3at-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch{}
+ document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';
+ document.documentElement.dataset.appTheme=theme;
+ document.querySelectorAll('.module-app-header [data-ar],.unified-module-nav [data-ar]').forEach(n=>n.textContent=n.dataset[lang]);
+ document.querySelector('.unified-module-nav')?.setAttribute('aria-label',lang==='ar'?'أقسام التطبيق':'App sections');
+ document.querySelector('meta[name="theme-color"]')?.setAttribute('content',theme==='dark'?'#071522':'#061d35');
+}
+apply();window.addEventListener('pageshow',apply);window.addEventListener('storage',apply);
+})();
