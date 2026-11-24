@@ -4,8 +4,8 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const root=path.resolve(__dirname,'..');
-const names=['ducati','ktm','suzuki','bmw','vespa'];
-test('five validated trademark marks are bundled as SVG for offline preview',()=>{
+const names=['ducati','ktm','suzuki','bmw','vespa','honda'];
+test('six source-attributed trademark marks are bundled as SVG for offline preview',()=>{
  const source=fs.readFileSync(path.join(root,'assets/brand-logos.js'),'utf8');
  const sw=fs.readFileSync(path.join(root,'sw.js'),'utf8');
  for(const name of names){
@@ -19,4 +19,12 @@ test('five validated trademark marks are bundled as SVG for offline preview',()=
  assert.match(source,/const motorcycleMarks=Object\.freeze/);
  assert.match(source,/assets\/motorcycle-brand-logos/);
  assert.match(source,/has-motorcycle-logo/);
+});
+
+test('Honda logo is an actual local SVG mapped for English and Arabic brand names',()=>{
+ const source=fs.readFileSync(path.join(root,'assets/brand-logos.js'),'utf8');
+ const svg=fs.readFileSync(path.join(root,'assets/motorcycle-brand-logos/honda.svg'),'utf8');
+ assert.match(source,/honda:'honda',هوندا:'honda'/);
+ assert.match(svg,/<title>Honda<\\/title>/);
+ assert.ok(!/<(?:script|foreignObject)\\b/i.test(svg));
 });
