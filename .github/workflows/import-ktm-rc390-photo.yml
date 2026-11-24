@@ -1,0 +1,44 @@
+name: Import verified 2015 KTM RC390 photograph
+on:
+  push:
+    branches: [fix/v4-unified-vehicle-ui-ux-20261123]
+    paths: [.github/workflows/import-ktm-rc390-photo.yml]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  import-photo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - name: Fetch original from Wikimedia and verify source SHA-1
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p assets/motorcycle-model-photos
+          python3 - <<'PY'
+          import hashlib, pathlib, urllib.request
+          url='https://commons.wikimedia.org/wiki/Special:Redirect/file/2015_KTM_RC390_right.JPG'
+          request=urllib.request.Request(url,headers={'User-Agent':'3al-Tabloh-asset-import/1.0 (github.com/drkarimelshenawy/3al-Tabloh)'})
+          with urllib.request.urlopen(request,timeout=60) as response:
+              data=response.read(4_000_000)
+          expected='15c3eef89429f273ead2410ee0e24e021a4307af'
+          if hashlib.sha1(data).hexdigest()!=expected:
+              raise SystemExit('Commons original SHA-1 mismatch: refusing to commit')
+          if not data.startswith(bytes.fromhex('ffd8ff')):
+              raise SystemExit('Not a JPEG')
+          pathlib.Path('assets/motorcycle-model-photos/ktm-rc390-2015.jpg').write_bytes(data)
+          print('Verified original photo bytes:',len(data))
+          PY
+      - name: Commit verified original image to integration branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          git add assets/motorcycle-model-photos/ktm-rc390-2015.jpg
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'assets: import verified 2015 KTM RC390 Commons original [skip ci]'
+          git push origin HEAD:fix/v4-unified-vehicle-ui-ux-20261123
