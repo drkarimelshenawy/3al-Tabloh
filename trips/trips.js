@@ -7,7 +7,7 @@
  const state={db:null,vehicleId:null,revision:0,rows:[],editingId:null,locked:false};
  const nowLocal=()=>{const d=new Date(),offset=d.getTimezoneOffset()*60000;return new Date(d-offset).toISOString().slice(0,10)};
  function message(value,form=false){$(form?'formStatus':'notice').textContent=value||''}
- function switchLanguage(){const en=!ar();document.documentElement.lang=en?'en':'ar';document.documentElement.dir=en?'ltr':'rtl';document.querySelectorAll('[data-ar][data-en]').forEach(node=>{node.textContent=node.getAttribute(en?'data-en':'data-ar')});document.querySelectorAll('[data-placeholder-ar][data-placeholder-en]').forEach(node=>{node.placeholder=node.getAttribute(en?'data-placeholder-en':'data-placeholder-ar')});$('language').textContent=en?'AR':'EN'}
+ function switchLanguage(){const en=lang()==='en';document.documentElement.lang=en?'en':'ar';document.documentElement.dir=en?'ltr':'rtl';document.querySelectorAll('[data-ar][data-en]').forEach(node=>{node.textContent=node.getAttribute(en?'data-en':'data-ar')});document.querySelectorAll('[data-placeholder-ar][data-placeholder-en]').forEach(node=>{node.placeholder=node.getAttribute(en?'data-placeholder-en':'data-placeholder-ar')});$('language').textContent=en?'AR':'EN'}
  const escapeText=v=>String(v??'');
  const purpose=x=>x==='work'?t('عمل','Work'):x==='personal'?t('شخصية','Personal'):t('أخرى','Other');
  function renderStats(){const x=core.summary(state.rows),data=[

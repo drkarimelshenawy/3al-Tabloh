@@ -131,6 +131,8 @@ const server=http.createServer((req,res)=>{
     await page.locator('.vehicle-tools-hub a[href="./'+moduleId+'/"]').first().click();
     await page.waitForURL(new RegExp('/'+moduleId+'/index\\.html'),{timeout:10000});
     assert.equal(await page.locator('script[src="../assets/native-platform.js"]').count(),1,moduleId+' missing Back bridge');
+    assert.equal(await page.locator('.module-app-header').count(),1,moduleId+' missing shared header');
+    assert.equal(await page.locator('.unified-module-nav a').count(),5,moduleId+' missing navigation destinations');
     const moduleText=await page.locator(selector).innerText();
     assert.ok(moduleText.length>35,moduleId+' rendered a blank page');
     if(moduleId==='cockpit'){

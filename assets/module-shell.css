@@ -10,3 +10,6 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom));padding-top:calc(56
 .unified-module-nav a:focus-visible,.module-app-header a:focus-visible{outline:2px solid #63d3ff;outline-offset:-2px}
 html[data-app-theme="dark"] .module-app-header,html[data-app-theme="dark"] .unified-module-nav{background:#071522;border-color:#31465a}
 .subpage-brand img,.subpage-brand-home img{display:block;max-width:130px;max-height:40px;object-fit:contain}
+
+/* Keep only the shared brand header; retain contextual return links. */
+.module-app-header ~ main .subpage-brand,.module-app-header ~ .subpage-brandbar .subpage-brand-home,.module-app-header ~ main .cockpit-brand{display:none}
