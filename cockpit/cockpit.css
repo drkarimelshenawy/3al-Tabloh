@@ -68,3 +68,5 @@ body[data-source-theme="tesla"] .hero-tile{border-radius:8px}
 
 /* Shared app navigation chrome for cockpit, retaining its instrument palettes. */
 .cockpit-brand img{display:block;object-fit:contain;max-width:100%;background:#fff;border-radius:6px}.cockpit-brand{padding:4px;flex-shrink:0}.dashboard{padding-top:max(16px,env(safe-area-inset-top));padding-bottom:calc(88px + env(safe-area-inset-bottom))}.cockpit-app-nav{position:fixed;inset:auto 0 0;z-index:100;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:#092a43;color:#fff;border-top:1px solid #31516b;padding:8px 6px calc(8px + env(safe-area-inset-bottom));gap:4px}.cockpit-app-nav a{display:grid;place-items:center;min-height:44px;font-size:12px;text-align:center}.cockpit-app-nav a:focus-visible{outline:2px solid #63d3ff}@media(max-width:520px){.topbar{flex-wrap:wrap;gap:8px}.topbar .status{flex-basis:100%;text-align:center}}
+
+.cockpit-app-nav{grid-template-columns:repeat(5,minmax(0,1fr))}.cockpit-app-nav a{overflow-wrap:anywhere;font-size:11px}
