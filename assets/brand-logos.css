@@ -8,7 +8,7 @@
 .profile-title h2 .brand-emblem{margin-inline-end:8px}
 .vehicle-brand-mark{display:inline-flex;align-items:center;gap:6px}
 @media(max-width:420px){.car-catalog-result>.brand-emblem{width:52px;height:36px}.premium-command .brand-emblem{flex-shrink:0}}
-.hero-brand-chip{position:absolute;z-index:4;top:12px;right:12px;padding:3px;border-radius:11px;background:rgba(255,255,255,.9);box-shadow:0 2px 9px rgba(0,0,0,.14)}
+.hero-brand-chip{position:absolute;z-index:4;top:12px;left:12px;right:auto;padding:3px;border-radius:11px;background:rgba(255,255,255,.9);box-shadow:0 2px 9px rgba(0,0,0,.14)}
 .hero-brand-chip .brand-emblem{width:52px;height:36px}
 
 /* Motorcycle marks are local, transparent vector assets with a light contrast plate. */
