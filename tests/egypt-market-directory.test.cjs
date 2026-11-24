@@ -68,8 +68,8 @@ test('new public directory renders no source snippets via innerHTML and never wr
 test('new directory is linked from original car onboarding and compiled app bundle',()=>{
  const source=read('src/app/03-access-and-vehicles.part');
  const compiled=read('assets/app.js');
- assert.match(source,/href="\.\/egypt-market\/"/);
- assert.match(compiled,/href="\.\/egypt-market\/"/);
+ assert.match(source,/href="#\/module\/egypt-market"/);
+ assert.match(compiled,/href="#\/module\/egypt-market"/);
  const pkg=JSON.parse(read('package.json'));
  assert.ok(pkg.scripts.check.includes('egypt-market/catalog.js'));
 });

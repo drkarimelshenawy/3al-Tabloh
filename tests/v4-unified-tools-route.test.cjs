@@ -13,7 +13,7 @@ test('unified app routes #/tools to a real functional hub',()=>{
  assert.ok(source.includes('async function vehicleToolsHub()'));
  assert.ok(drawer.includes("row('tools',"));
  assert.ok(drawer.includes("'attachments','tools'].includes(a)"));
- for(const dest of ['./cockpit/','./diagnostics/','./egypt-market/','./trips/','./roadside/']){
+ for(const dest of ['#/module/cockpit','#/module/diagnostics','#/module/egypt-market','#/module/trips','#/module/roadside']){
   assert.ok(source.includes('href="'+dest+'"'),dest+' missing');
  }
  assert.match(source,/Experimental tools do not guarantee compatibility/);

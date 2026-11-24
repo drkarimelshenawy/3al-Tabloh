@@ -42,7 +42,7 @@ test('unified vehicle tools are visible in the home page and side drawer', () =>
  const drawer = read('src/app/02-alerts-and-drawer.part');
  const bundle = read('assets/app.js');
  for (const item of ['cockpit', 'trips', 'diagnostics', 'egypt-market', 'roadside', 'transfer']) {
-  assert.ok(home.includes('./' + item + '/'), 'home missing: ' + item);
+  assert.ok(home.includes('#/module/' + item), 'home missing: ' + item);
   assert.ok(drawer.includes("row('" + item + "'"), 'drawer missing: ' + item);
   assert.ok(bundle.includes('./' + item + '/'), 'bundle missing: ' + item);
  }
