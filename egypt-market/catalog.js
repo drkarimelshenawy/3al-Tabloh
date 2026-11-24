@@ -11,7 +11,7 @@
   elantra:'النترا',accent:'اكسنت',corolla:'كورولا',civic:'سيفيك',sunny:'صني',
   duster:'داستر',captiva:'كابتيفا',swift:'سويفت',sportage:'سبورتاج',
   tiggo:'تيجو',octavia:'اوكتافيا|اكتافيا',logan:'لوجان',cerato:'سيراتو',
-  fortuner:'فورتشنر',kardian:'كارديان',megane:'ميجان',tucson:'توسان'
+  fortuner:'فورتشنر',kardian:'كارديان',megane:'ميجان',tucson:'توسان',pro:'برو',max:'ماكس',hybrid:'هايبرد'
  });
  function aliasIndex(carCatalog){
   const map=Object.create(null);
