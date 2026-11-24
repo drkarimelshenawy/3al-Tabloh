@@ -10,12 +10,12 @@ const photos=Object.freeze({
  'tvs--apache-rtr-160-4v':{file:'TVS_Apache_RTR_160_4V.jpg',page:'https://commons.wikimedia.org/wiki/File:TVS_Apache_RTR_160_4V.jpg',author:'Ganesh Mohan T',license:'CC BY-SA 4.0',license_url:'https://creativecommons.org/licenses/by-sa/4.0/',match:'model_verified_year_variant_not_guaranteed'},
  'tvs--apache-rtr-200-4v':{file:'TVS_Apache_RTR_200_4V_Front-Right_Profile.jpg',page:'https://commons.wikimedia.org/wiki/File:TVS_Apache_RTR_200_4V_Front-Right_Profile.jpg',author:'OffPoynt',license:'CC BY-SA 4.0',license_url:'https://creativecommons.org/licenses/by-sa/4.0/',match:'model_verified_year_variant_not_guaranteed'},
  'honda--cbr600rr':{file:'Honda_CBR600RR.jpg',page:'https://commons.wikimedia.org/wiki/File:Honda_CBR600RR.jpg',author:'802xr',license:'CC BY 4.0',license_url:'https://creativecommons.org/licenses/by/4.0/',match:'model_verified_year_variant_not_guaranteed'},
- 'ktm--rc-390':{file:'2015_KTM_RC390_right.JPG',page:'https://commons.wikimedia.org/wiki/File:2015_KTM_RC390_right.JPG',author:'Dennis Bratland',license:'CC BY-SA 4.0',license_url:'https://creativecommons.org/licenses/by-sa/4.0/',match:'2015_variant_only'}
+ 'ktm--rc-390':{file:'2015_KTM_RC390_right.JPG',page:'https://commons.wikimedia.org/wiki/File:2015_KTM_RC390_right.JPG',author:'Dennis Bratland',license:'CC BY-SA 4.0',license_url:'https://creativecommons.org/licenses/by-sa/4.0/',match:'2015_variant_only',local_asset:'assets/motorcycle-model-photos/ktm-rc390-2015.jpg',photo_year:2015,sha1:'15c3eef89429f273ead2410ee0e24e021a4307af'}
 });
-function photoFor(id){const p=photos[id];if(!p)return null;return Object.freeze({...p,url:'https://commons.wikimedia.org/wiki/Special:FilePath/'+encodeURIComponent(p.file)+'?width=960',local:false,needs_offline_asset:true})}
+function photoFor(id){const p=photos[id];if(!p)return null;return Object.freeze({...p,url:p.local_asset||'https://commons.wikimedia.org/wiki/Special:FilePath/'+encodeURIComponent(p.file)+'?width=960',local:!!p.local_asset,needs_offline_asset:!p.local_asset})}
 function ofKind(kind){return models.filter(x=>kind==='scooter_electric'?x.category==='scooter_electric':kind==='scooter_petrol'?['scooter_petrol','maxi_scooter_petrol'].includes(x.category):kind==='motorcycle'?!['scooter_petrol','maxi_scooter_petrol','scooter_electric','electric_three_wheeler','tricycle_petrol'].includes(x.category):false)}
 function byId(id){return byIdMap.get(id)||null}
-const api=Object.freeze({dataset:'egypt-motorcycles',version:'2026-11-23-staging',brands:Object.freeze(brands),models:Object.freeze(models),photos,photoFor,byId,ofKind,image_coverage:{verified_source_pages:Object.keys(photos).length,total_models:models.length,fully_bundled:0}});
+const api=Object.freeze({dataset:'egypt-motorcycles',version:'2026-11-23-staging',brands:Object.freeze(brands),models:Object.freeze(models),photos,photoFor,byId,ofKind,image_coverage:{verified_source_pages:Object.keys(photos).length,total_models:models.length,fully_bundled:1}});
 root.TablohMotorcycles=api;
 if(typeof module==='object'&&module.exports)module.exports=api;
 })(typeof globalThis==='object'?globalThis:this);

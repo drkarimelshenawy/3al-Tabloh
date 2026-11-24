@@ -107,6 +107,40 @@
     }).catch(err=>{catalogPromise=null;throw err});
     return catalogPromise;
   }
+
+  // Search aliases extend the catalog's supplied bilingual makes; model identity
+  // remains the source's canonical value. These are lookup hints, never new models.
+  const modelSearchAliases=Object.freeze({
+    elantra:'النترا',accent:'اكسنت',corolla:'كورولا',sunny:'صني',cerato:'سيراتو',
+    optra:'اوبترا',logan:'لوجان',sandero:'سانديرو',lancer:'لانسر',tucson:'توسان',
+    sportage:'سبورتاج',tiggo:'تيجو',octavia:'اوكتافيا|اكتافيا',astra:'استرا',
+    golf:'جولف',swift:'سويفت',polo:'بولو',captiva:'كابتيفا',corsa:'كورسا',
+    civic:'سيفيك',camry:'كامري',yaris:'يارس'
+  });
+  function catalogNormalize(v){
+    return String(v??'').normalize('NFKD').replace(/[\u0300-\u036f\u064b-\u065f\u0670\u0640]/g,'')
+      .replace(/[أإآٱ]/g,'ا').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/ى/g,'ي').replace(/ة/g,'ه')
+      .replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-1632))
+      .replace(/[۰-۹]/g,c=>String(c.charCodeAt(0)-1776)).toLowerCase()
+      .replace(/[^a-z0-9\u0621-\u064a]+/g,' ').trim();
+  }
+  function catalogMatches(query,...values){
+    const q=catalogNormalize(query);
+    if(!q)return true;
+    const raw=catalogNormalize(values.join(' ')),whole=' '+raw+' ',more=[];
+    for(const [en,ar] of Object.entries(modelSearchAliases)){
+      const variants=ar.split('|');
+      if(whole.includes(' '+en+' ')||variants.some(v=>whole.includes(' '+catalogNormalize(v)+' ')))
+        more.push(en,...variants);
+    }
+    const search=catalogNormalize(raw+' '+more.join(' '));
+    return q.split(/\s+/).every(part=>search.includes(part));
+  }
+  const catalogSort=(a,b,lang='ar')=>new Intl.Collator(lang==='en'?'en':'ar',
+    {numeric:true,sensitivity:'base'}).compare(String(a),String(b));
+  const sortCatalogMakes=(items,lang='ar')=>[...items].sort((a,b)=>
+    catalogSort(lang==='ar'?(a.ar||a.en):a.en,lang==='ar'?(b.ar||b.en):b.en,lang));
+  const sortCatalogModels=(items,lang='en')=>[...items].sort((a,b)=>catalogSort(a,b,lang));
   function findMake(rows,name){return rows.find(x=>norm(x.en)===norm(name)||norm(x.ar)===norm(name)||norm(x.id)===norm(name));}
   function options(target,values){target.replaceChildren();for(const entry of values){const o=document.createElement('option');o.value=entry.value;o.label=entry.label||entry.value;target.appendChild(o);}}
   // Optional enhancement only. If loading fails, original free-text fields remain usable.
@@ -143,19 +177,19 @@
     form.append(mk,md);if(generation)form.append(gd);
     make.setAttribute('list',makeName);model.setAttribute('list',modelName);
     if(generation)generation.setAttribute('list',genName);
-    options(mk,rows.flatMap(r=>[{value:r[ar?'ar':'en'],label:r.en},...(r.ar!==r.en?[{value:r[ar?'en':'ar'],label:r.en}]:[])]));
+    options(mk,sortCatalogMakes(rows,lang).flatMap(r=>[{value:r[ar?'ar':'en'],label:r.en},...(r.ar!==r.en?[{value:r[ar?'en':'ar'],label:r.en}]:[])]));
     const refresh=()=>{
       const match=findMake(rows,make.value),y=Number(year.value);
       const allModels=match?match.models:[];
       const unique=new Map();
       // Do not silently hide older models because the default year field is today's year.
       for(const m of allModels)if(!unique.has(m.n))unique.set(m.n,{value:m.n,label:m.n});
-      options(md,[...unique.values()]);
+      options(md,[...unique.values()].sort((a,b)=>catalogSort(a.value,b.value,lang)));
       const found=new Map();
       for(const item of allModels.filter(item=>norm(item.n)===norm(model.value)&&item.g)){
         if(!found.has(item.g))found.set(item.g,{value:item.g,label:(item.f||'')+(item.t?'-'+item.t:'+')});
       }
-      if(generation)options(gd,[...found.values()]);
+      if(generation)options(gd,[...found.values()].sort((a,b)=>catalogSort(a.value,b.value,lang)));
     };
     for(const input of [make,model,year])for(const event of ['input','change'])input.addEventListener(event,refresh);
     refresh();
@@ -193,12 +227,12 @@
       };
       const render=()=>{
         result.replaceChildren();
-        const query=norm(search.value);
+        const query=search.value;
         back.hidden=step==='make';
         crumb.textContent=step==='make'?t('اختر الماركة','Choose make'):step==='model'?`${selectedMake?.[ar?'ar':'en']||''} / ${t('اختر الموديل','Choose model')}`:`${selectedMake?.[ar?'ar':'en']||''} / ${selectedModel} / ${t('اختر الجيل','Choose generation')}`;
-        const matches=x=>!query||norm(x).includes(query);
+        const matches=(...fields)=>catalogMatches(query,...fields);
         if(step==='make'){
-          for(const row of rows.filter(x=>matches(x.ar)||matches(x.en)||matches(x.id))){
+          for(const row of sortCatalogMakes(rows,lang).filter(x=>matches(x.ar,x.en,x.id))){
             button(ar?(row.ar||row.en):row.en,`${row.en} • ${row.models.length} ${t('موديل','models')}`,()=>{selectedMake=row;show('model')},row.en);
           }
         }else if(step==='model'){
@@ -207,16 +241,16 @@
             if(!names.has(item.n))names.set(item.n,[]);
             names.get(item.n).push(item);
           }
-          for(const [name,variants] of names){
-            if(!matches(name)&&!variants.some(v=>matches(v.g)))continue;
+          for(const name of sortCatalogModels(names.keys(),lang)){const variants=names.get(name);
+            if(!matches(name,selectedMake?.ar,selectedMake?.en)&&!variants.some(v=>matches(v.g)))continue;
             button(name,variants.map(v=>v.g||rangeLabel(v)).filter(Boolean).slice(0,5).join(' • '),()=>{
-              selectedModel=name;modelEntries=variants;const generations=[...new Map(variants.filter(v=>v.g).map(v=>[v.g,v])).values()];
+              selectedModel=name;modelEntries=variants;const generations=[...new Map(variants.filter(v=>v.g).map(v=>[v.g,v])).values()].sort((a,b)=>catalogSort(a.g,b.g,lang));
               if(generation&&generations.length)show('gen');else apply('');
             });
           }
         }else{
           button(t('بدون تحديد الجيل','Skip generation'),t('يمكن تعديله لاحقًا','You can edit this later'),()=>apply(''));
-          const gens=[...new Map(modelEntries.filter(v=>v.g).map(v=>[v.g,v])).values()];
+          const gens=[...new Map(modelEntries.filter(v=>v.g).map(v=>[v.g,v])).values()].sort((a,b)=>catalogSort(a.g,b.g,lang));
           for(const v of gens.filter(v=>matches(v.g)||matches(rangeLabel(v)))){
             button(v.g,rangeLabel(v),()=>apply(v.g));
           }
@@ -231,7 +265,7 @@
     catalogButton.addEventListener('click',openPicker);
     return true;
   }
-  const API=Object.freeze({RULES,ruleFor,profileFor,recommendedRule,initial,buildPlans,plusMonths,isKm,validDay,catalog,bindCatalog});
+  const API=Object.freeze({RULES,ruleFor,profileFor,recommendedRule,initial,buildPlans,plusMonths,isKm,validDay,catalog,bindCatalog,catalogNormalize,catalogMatches,catalogSort,sortCatalogMakes,sortCatalogModels});
   root.TablohSmart=API;
   if(typeof module!=='undefined'&&module.exports)module.exports=API;
 })(typeof globalThis!=='undefined'?globalThis:this);

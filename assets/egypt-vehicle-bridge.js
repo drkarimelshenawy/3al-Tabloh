@@ -89,8 +89,25 @@ function bindForm(form,lang='ar',prior=''){
  };
  for(const inp of [make,model,year,market])for(const event of ['input','change'])inp.addEventListener(event,message);
  message();
- load().then(data=>{
+ load().then(async data=>{
   if(!launch.isConnected)return;
+  // Reuse canonical brand names and model aliases from the car picker. The
+  // research row identifiers/fitment claims are never translated or mutated.
+  let allMakes=[];
+  try{allMakes=await root.TablohSmart?.catalog?.()||[];}catch(_){}
+  if(!launch.isConnected)return;
+  const aliases=new Map(allMakes.filter(x=>typeof x?.en==='string'&&typeof x?.ar==='string')
+   .map(x=>[norm(x.en),x.ar]));
+  const collator=new Intl.Collator('ar',{numeric:true,sensitivity:'base'});
+  const rowSearch=(row,q)=>{
+    if(!q.trim())return true;
+    const fields=[row.make,row.model,String(row.model_year||''),aliases.get(norm(row.make))||''];
+    return root.TablohSmart?.catalogMatches
+      ?root.TablohSmart.catalogMatches(q,...fields)
+      :norm(fields.join(' ')).includes(norm(q));
+  };
+  const rowOrder=(a,b)=>collator.compare(aliases.get(norm(a.make))||a.make,aliases.get(norm(b.make))||b.make)
+   ||collator.compare(a.model,b.model)||(Number(b.model_year||0)-Number(a.model_year||0));
   records=data;launch.disabled=false;
   detail.textContent=tr('300 موديل · 55 ماركة · بيانات مصدرية غير معتمدة للصيانة','300 models · 55 makes · research-only service evidence');
   message();
@@ -107,9 +124,9 @@ function bindForm(form,lang='ar',prior=''){
    overlay.querySelector('.car-catalog-shade').onclick=close;
    document.addEventListener('keydown',key);
    const draw=()=>{
-    const q=norm(search.value),v=yr.value;
-    const results=data.models.filter(row=>(v==='all'||v==='unproven'&&row.model_year===null||String(row.model_year)===v)&&
-       (!q||norm(row.make+' '+row.model).includes(q)));
+    const q=search.value,v=yr.value;
+    const results=data.models.filter(row=>(v==='all'||v==='unproven'&&row.model_year===null||String(row.model_year)===v)
+       &&rowSearch(row,q)).sort(rowOrder);
     count.textContent=results.length+' '+tr('نتيجة (عرض أول 80)','results (first 80 shown)');
     list.replaceChildren();
     for(const row of results.slice(0,80)){

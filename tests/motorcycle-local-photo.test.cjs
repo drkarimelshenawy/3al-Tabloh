@@ -1,0 +1,25 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const root=path.resolve(__dirname,'..');
+const db=require('../assets/motorcycle-catalog.js');
+test('KTM 2015 archival image is bundled, locally served, and never claimed as a generic model-year photo',()=>{
+ const p=db.photoFor('ktm--rc-390');
+ assert.equal(p.local,true);
+ assert.equal(p.photo_year,2015);
+ assert.equal(p.url,'assets/motorcycle-model-photos/ktm-rc390-2015.jpg');
+ assert.equal(p.license,'CC BY-SA 4.0');
+ assert.equal(p.author,'Dennis Bratland');
+ const bytes=fs.readFileSync(path.join(root,p.local_asset));
+ assert.equal(bytes.length,1922735);
+ assert.equal(require('node:crypto').createHash('sha1').update(bytes).digest('hex'),p.sha1);
+ const sw=fs.readFileSync(path.join(root,'sw.js'),'utf8');
+ assert.ok(sw.includes("'./"+p.local_asset+"'"));
+ const provenance=JSON.parse(fs.readFileSync(path.join(root,'assets/motorcycle-photo-provenance.json'),'utf8'));
+ const entry=provenance.entries.find(e=>e.model_id==='ktm--rc-390');
+ assert.equal(entry.asset,p.local_asset);
+ assert.equal(entry.year_match,'2015_ONLY');
+ assert.equal(db.image_coverage.fully_bundled,1);
+});

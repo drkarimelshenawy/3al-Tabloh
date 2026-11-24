@@ -15,8 +15,8 @@ test('Differentiates three similarly spelled manufacturers and electric Glide',(
  assert.ok(!m.ofKind('motorcycle').some(x=>x.category==='electric_three_wheeler'));
 });
 test('Photos are provenance-linked and incomplete coverage is explicitly reported',()=>{
- assert.equal(m.image_coverage.verified_source_pages,5);assert.equal(m.image_coverage.fully_bundled,0);
- for(const [id,p] of Object.entries(m.photos)){assert.ok(m.byId(id));assert.match(p.page,/^https:\/\/commons\.wikimedia\.org\/wiki\/File:/);assert.match(p.license,/^CC /);assert.ok(p.author);const photo=m.photoFor(id);assert.equal(photo.local,false);assert.equal(photo.needs_offline_asset,true)}
+ assert.equal(m.image_coverage.verified_source_pages,5);assert.equal(m.image_coverage.fully_bundled,1);
+ for(const [id,p] of Object.entries(m.photos)){assert.ok(m.byId(id));assert.match(p.page,/^https:\/\/commons\.wikimedia\.org\/wiki\/File:/);assert.match(p.license,/^CC /);assert.ok(p.author);const photo=m.photoFor(id);assert.equal(photo.local,id==='ktm--rc-390');assert.equal(photo.needs_offline_asset,id!=='ktm--rc-390')}
  assert.equal(m.photoFor('glide--g1'),null);
 });
 test('Saved cars stay backward-compatible and main motorcycle image prioritizes user photo',()=>{

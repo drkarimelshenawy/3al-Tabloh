@@ -81,21 +81,106 @@ async function notificationReadMap(v){let stored=(await getSetting('notification
 async function refreshAlertBadge(v){v=v||await activeVehicle();let badge=document.querySelector('.alert-badge');if(!badge||!v)return;let alerts=await notificationEngine(v),read=await notificationReadMap(v),unread=alerts.filter(x=>!read[x.id]).length;badge.hidden=!unread;badge.textContent=unread>9?'9+':String(unread)}
 async function markNotificationRead(v,id){let map=(await getSetting('notificationRead:'+v.id))?.value||{},a=(await notificationEngine(v)).find(a=>a.id===id);if(!a)return;map[id]={at:Date.now(),signature:notificationSignature(a)};await saveSetting('notificationRead:'+v.id,map)}
 async function snoozeNotification(id,hours=24){let map=(await getSetting('notificationSnooze'))?.value||{},v=await activeVehicle();map[id]={until:Date.now()+hours*3600000,vehicleId:v?.id};await saveSetting('notificationSnooze',map)}
-async function webNotificationState(){let supported=!window.TablohNativeApp&&'Notification'in window&&'serviceWorker'in navigator;let enabled=(await getSetting('webNotificationsEnabled'))?.value===true;return {supported,enabled,permission:supported?Notification.permission:'unsupported'}}
-async function requestWebNotifications(){let ar=currentLang==='ar',st=await webNotificationState();if(!st.supported){toast(ar?'هذا المتصفح لا يدعم إشعارات الويب':'This browser does not support web notifications');return false}if(!window.isSecureContext){toast(ar?'إشعارات الويب تحتاج HTTPS أو localhost':'Web notifications require HTTPS or localhost');return false}let permission=Notification.permission;if(permission!=='granted')permission=await Notification.requestPermission();let ok=permission==='granted';await saveSetting('webNotificationsEnabled',ok);if(ok){toast(ar?'تم تفعيل إشعارات الموبايل':'Mobile web notifications enabled');await sendWebNotification({id:'web-enabled',title:ar?'تم تفعيل إشعارات عَ التابلوه':'3al-Tabloh notifications enabled',detail:ar?'ستصلك التنبيهات المهمة عند فتح التطبيق أو تحديث بيانات السيارة.':'Important reminders can now appear as browser notifications.',action:'home'},{force:true})}else toast(ar?'لم يتم السماح بالإشعارات':'Notification permission was not granted');return ok}
-async function sendWebNotification(a,{force=false}={}){let st=await webNotificationState();if(!st.supported||st.permission!=='granted'||(!st.enabled&&!force))return false;try{let reg=await navigator.serviceWorker.getRegistration();if(!reg?.active)return false;await reg.showNotification(a.title,{body:a.detail||'',icon:'./assets/notification-icon-192.png',badge:'./assets/notification-icon-192.png',tag:'3at-'+a.id,renotify:false,data:{url:location.origin+location.pathname+(a.action==='maintenance'?'#/maintenance':a.action==='odometer'?'#/odometer':a.action==='vehicle-docs'?'#/cars/'+encodeURIComponent(a.raw.vehicleId)+'?tab=docs':'#/home'),alertId:a.id},dir:currentLang==='ar'?'rtl':'ltr',lang:currentLang==='ar'?'ar':'en'});return true}catch(e){console.warn('web notification failed',e);return false}}
-async function dispatchDueWebNotifications(v){if(!v)return;let state=await webNotificationState();if(!state.enabled||state.permission!=='granted')return;let alerts=await notificationEngine(v),sent=(await getSetting('webNotificationSent:'+v.id))?.value||{},read=await notificationReadMap(v),changed=false;for(let a of alerts){let signature=notificationSignature(a);if(read[a.id]||sent[a.id]?.signature===signature)continue;if(await sendWebNotification(a)){sent[a.id]={at:Date.now(),signature};changed=true}}if(changed)await saveSetting('webNotificationSent:'+v.id,sent)}
-async function resetWebNotificationDelivery(v,id){if(!v)return;let key='webNotificationSent:'+v.id,row=await getSetting(key),map=row?.value||{};if(id)delete map[id];else map={};await saveSetting(key,map)}
+async function webNotificationState(){
+ const enabled=(await getSetting('webNotificationsEnabled'))?.value===true;
+ const native=window.TablohNativeApp&&window.TablohPlatform?.supports('nativeNotifications');
+ if(native){const permission=await window.TablohPlatform.localNotifications.permission();return {supported:true,enabled,permission,mode:'native'}}
+ const supported=!window.TablohNativeApp&&'Notification'in window&&'serviceWorker'in navigator;
+ return {supported,enabled,permission:supported?Notification.permission:'unsupported',mode:'web'};
+}
+async function requestWebNotifications(){return setWebNotificationsEnabled(true)}
+async function sendWebNotification(a,{force=false}={}){
+ const st=await webNotificationState();
+ if(!st.supported||st.permission!=='granted'||(!st.enabled&&!force))return false;
+ try{
+  if(st.mode==='native')return await window.TablohPlatform.localNotifications.notify({
+   key:a.id,title:a.title,body:a.detail||'',route:a.action==='maintenance'?'#/maintenance':
+   a.action==='odometer'?'#/odometer':
+   a.action==='vehicle-docs'?'#/cars/'+encodeURIComponent(a.raw?.vehicleId||'')+'?tab=docs':'#/home'});
+  const reg=await navigator.serviceWorker.getRegistration();if(!reg?.active)return false;
+  await reg.showNotification(a.title,{body:a.detail||'',icon:'./assets/notification-icon-192.png',
+   badge:'./assets/notification-icon-192.png',tag:'3at-'+a.id,renotify:false,
+   data:{url:location.origin+location.pathname+(a.action==='maintenance'?'#/maintenance':
+   a.action==='odometer'?'#/odometer':a.action==='vehicle-docs'?'#/cars/'+encodeURIComponent(a.raw.vehicleId)+'?tab=docs':'#/home'),alertId:a.id},
+   dir:currentLang==='ar'?'rtl':'ltr',lang:currentLang==='ar'?'ar':'en'});
+  return true;
+ }catch(e){console.warn('notification delivery failed',e);return false}
+}
+function reminderDate(value,daysBefore=0){
+ if(typeof value!=='string'||!/^(20\d{2})-(\d{2})-(\d{2})$/.test(value))return null;
+ const y=Number(value.slice(0,4)),m=Number(value.slice(5,7)),d=Number(value.slice(8,10));
+ const check=new Date(y,m-1,d,9,0,0,0);
+ if(check.getFullYear()!==y||check.getMonth()!==m-1||check.getDate()!==d)return null;
+ check.setDate(check.getDate()-daysBefore);
+ return check;
+}
+async function syncNativeReminders(v){
+ if(!v||!window.TablohPlatform?.supports('nativeNotifications'))return;
+ const st=await webNotificationState();
+ if(!st.enabled||st.permission!=='granted')return;
+ const now=Date.now(),plans=await list('maintenanceEntries',v.id),docs=await list('documents',v.id),reminders=[];
+ const routeDocs='#/cars/'+encodeURIComponent(v.id)+'?tab=docs';
+ function add(key,date,title,body,route){
+  for(const lead of [7,1,0]){
+   const when=reminderDate(date,lead);
+   if(!when||when.getTime()<now+60000||when.getTime()>now+365*86400000)continue;
+   reminders.push({key:key+':'+lead,when,title,body,route});
+  }
+ }
+ for(const item of plans){
+  if(item.status!=='planned'&&item.status!=='completed')continue;
+  const due=item.nextDueDate;
+  if(due)add('maint:'+v.id+':'+item.id,due,
+   currentLang==='ar'?'صيانة قادمة: '+maintenanceRecordName(item,true):'Upcoming maintenance: '+maintenanceRecordName(item,false),
+   currentLang==='ar'?'راجع موعد الصيانة للمركبة':'Review your vehicle maintenance due date','#/maintenance');
+ }
+ for(const item of docs.filter(isCurrentDocument)){
+  add('doc:'+v.id+':'+item.id,item.expiryDate,
+   currentLang==='ar'?'تجديد مستند المركبة':'Vehicle document renewal',
+   String(item.type||''),routeDocs);
+ }
+ const old=(await getSetting('nativeScheduledIds'))?.value||[];
+ const ids=await window.TablohPlatform.localNotifications.replaceScheduled(reminders,Array.isArray(old)?old:[]);
+ if(ids)await saveSetting('nativeScheduledIds',ids);
+}
+async function dispatchDueWebNotifications(v){
+ if(!v)return;
+ const state=await webNotificationState();if(!state.enabled||state.permission!=='granted')return;
+ const alerts=await notificationEngine(v),sent=(await getSetting('webNotificationSent:'+v.id))?.value||{},
+ read=await notificationReadMap(v);let changed=false;
+ for(const a of alerts){
+  const signature=notificationSignature(a);
+  if(read[a.id]||sent[a.id]?.signature===signature)continue;
+  if(await sendWebNotification(a)){sent[a.id]={at:Date.now(),signature};changed=true}
+ }
+ if(changed)await saveSetting('webNotificationSent:'+v.id,sent);
+ if(state.mode==='native')await syncNativeReminders(v);
+}
+async function resetWebNotificationDelivery(v,id){
+ if(!v)return;
+ const key='webNotificationSent:'+v.id,row=await getSetting(key),map=row?.value||{};
+ if(id)delete map[id];else await saveSetting(key,{});
+ if(id)await saveSetting(key,map);
+}
 function notificationIcon(kind){return kind==='maintenance'?'🔧':kind==='document'?'▤':'◉'}
 async function setWebNotificationsEnabled(enabled){
- let ar=currentLang==='ar';
- if(!enabled){await saveSetting('webNotificationsEnabled',false);toast(ar?'تم إيقاف إشعارات الموبايل':'Mobile notifications turned off');return false}
- let st=await webNotificationState();
- if(!st.supported){toast(ar?'هذا المتصفح لا يدعم إشعارات الويب':'This browser does not support web notifications');return false}
- if(!window.isSecureContext){toast(ar?'إشعارات الويب تحتاج HTTPS أو localhost':'Web notifications require HTTPS or localhost');return false}
- let permission=Notification.permission;
- if(permission!=='granted')permission=await Notification.requestPermission();
- let ok=permission==='granted';await saveSetting('webNotificationsEnabled',ok);
+ const ar=currentLang==='ar',native=window.TablohPlatform?.supports('nativeNotifications');
+ if(!enabled){
+  await saveSetting('webNotificationsEnabled',false);
+  if(native){
+   const old=(await getSetting('nativeScheduledIds'))?.value||[];
+   const cleared=await window.TablohPlatform.localNotifications.replaceScheduled([],Array.isArray(old)?old:[]);
+   if(cleared)await saveSetting('nativeScheduledIds',[]);
+  }
+  toast(ar?'تم إيقاف إشعارات الموبايل':'Mobile notifications turned off');return false;
+ }
+ const st=await webNotificationState();
+ if(!st.supported){toast(ar?'هذه النسخة لا تدعم إشعارات النظام؛ يلزم تحديث تطبيق أندرويد':'System notifications unavailable; update the Android app');return false}
+ if(st.mode==='web'&&!window.isSecureContext){toast(ar?'إشعارات الويب تحتاج HTTPS أو localhost':'Web notifications require HTTPS or localhost');return false}
+ let permission=st.permission;
+ if(permission!=='granted')permission=st.mode==='native'
+  ?await window.TablohPlatform.localNotifications.request():await Notification.requestPermission();
+ const ok=permission==='granted';await saveSetting('webNotificationsEnabled',ok);
  toast(ok?(ar?'تم تشغيل إشعارات الموبايل':'Mobile notifications turned on'):(ar?'لم يتم السماح بالإشعارات':'Notification permission was not granted'));
- return ok
+ return ok;
 }

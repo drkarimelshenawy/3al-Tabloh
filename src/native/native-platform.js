@@ -13,13 +13,75 @@
     bluetoothLE: false,
     usbObd: false,
     androidAuto: false,
-    nativeNotifications: false,
+    nativeNotifications: true, // Supports() still checks whether the native plugin is present.
     nativeGoogleSignIn: false
   });
   w.TablohNativeApp = true;
   w.TablohPWAInstall = Object.freeze({
     installed: true, available: false, prompt: async () => 'installed'
   });
+  // Local notifications are genuinely available only when the packaged
+  // Capacitor Android plugin is installed; browser Notification is never used.
+  const localPlugin = () => w.Capacitor?.Plugins?.LocalNotifications;
+  const localReady = () => !!(w.Capacitor?.isNativePlatform?.() &&
+    localPlugin()?.checkPermissions && localPlugin()?.requestPermissions &&
+    localPlugin()?.schedule && localPlugin()?.cancel && localPlugin()?.getPending);
+  function localId(key) {
+    let n=2166136261; for(const c of String(key||'')){n^=c.charCodeAt(0);n=Math.imul(n,16777619)}
+    return 100000 + (n>>>0)%1900000000;
+  }
+  const localNotifications = Object.freeze({
+    available: localReady,
+    id: localId,
+    async permission() {
+      if(!localReady())return 'unsupported';
+      try { return (await localPlugin().checkPermissions()).display||'prompt'; }
+      catch { return 'unsupported'; }
+    },
+    async request() {
+      if(!localReady())return 'unsupported';
+      try { return (await localPlugin().requestPermissions()).display||'denied'; }
+      catch { return 'denied'; }
+    },
+    async notify(item) {
+      if(!localReady())return false;
+      try {
+        const id=localId('now:'+item.key);
+        await localPlugin().schedule({notifications:[{
+          id,title:String(item.title||'ع التابلوه').slice(0,120),
+          body:String(item.body||'').slice(0,350),
+          extra:{route: /^#\/[a-zA-Z0-9/?=&._%-]+$/.test(item.route||'')?item.route:'#/home'}
+        }]});
+        return true;
+      }catch(error){console.warn('Android local notification failed',error);return false}
+    },
+    async replaceScheduled(items,oldIds=[]) {
+      if(!localReady())return null;
+      const old=[...new Set(oldIds)].filter(Number.isSafeInteger).map(id=>({id}));
+      try {
+        if(old.length)await localPlugin().cancel({notifications:old});
+        const safe=items.slice(0,48).filter(item=>item?.when instanceof Date&&
+          item.when.getTime()>Date.now()+60000&&item.when.getTime()<Date.now()+366*86400000)
+          .map(item=>({id:localId('future:'+item.key),
+            title:String(item.title||'ع التابلوه').slice(0,120),
+            body:String(item.body||'').slice(0,350),
+            schedule:{at:item.when,allowWhileIdle:false},
+            extra:{route:/^#\/[a-zA-Z0-9/?=&._%-]+$/.test(item.route||'')?item.route:'#/home'}}));
+        if(safe.length)await localPlugin().schedule({notifications:safe});
+        return safe.map(item=>item.id);
+      }catch(error){console.warn('Android reminder scheduling failed',error);return null}
+    }
+  });
+  // Clicking a locally delivered notification returns to the appropriate app tab.
+  if(localReady()&&localPlugin()?.addListener){
+    Promise.resolve(localPlugin().addListener('localNotificationActionPerformed',event=>{
+      const route=event?.notification?.extra?.route;
+      if(typeof route==='string'&&/^#\/[a-zA-Z0-9/?=&._%-]+$/.test(route)){
+        if(/^\/(?:index\.html)?$/.test(w.location.pathname||'/')) w.location.hash=route;
+        else w.location.assign('../index.html'+route);
+      }
+    })).catch(error=>console.warn('Local notification navigation unavailable',error));
+  }
   const backTarget = () => d.querySelector('.sheet-shade .sheet-close');
   // Capacitor's local asset server is given explicit HTML files for bundled
   // tools; directory URLs may be resolved as an SPA fallback on some WebViews.
@@ -182,7 +244,8 @@
   w.TablohPlatform = Object.freeze({
     type: 'android-capacitor',
     capabilities,
-    supports: name => name === 'nativeFileShare' ? shareAvailable() : Object.hasOwn(capabilities, name) && capabilities[name] === true,
+    supports: name => name === 'nativeFileShare' ? shareAvailable() : name === 'nativeNotifications' ? localReady() : Object.hasOwn(capabilities, name) && capabilities[name] === true,
+    localNotifications,
     shareBackup,
     handleBack
   });

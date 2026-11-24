@@ -1822,17 +1822,19 @@
     },
     {
       "model_id": "ktm--rc-390",
-      "asset": null,
+      "asset": "assets/motorcycle-model-photos/ktm-rc390-2015.jpg",
       "source_page": "https://commons.wikimedia.org/wiki/File:2015_KTM_RC390_right.JPG",
       "license": "CC BY-SA 4.0",
       "attribution": "Dennis Bratland",
-      "model_match": "UNVERIFIED",
-      "year_match": "UNVERIFIED",
-      "redistribution": "REVIEW_REQUIRED",
-      "status": "REVIEW",
+      "model_match": "VERIFIED_2015_VARIANT",
+      "year_match": "2015_ONLY",
+      "redistribution": "CC_BY_SA_4_0_WITH_ATTRIBUTION",
+      "status": "BUNDLED_REFERENCE",
       "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
       "reference_file": "2015_KTM_RC390_right.JPG",
-      "reference_note": "2015_variant_only"
+      "reference_note": "2015_variant_only",
+      "sha1": "15c3eef89429f273ead2410ee0e24e021a4307af",
+      "photo_year": 2015
     },
     {
       "model_id": "indian--scout-bobber",
