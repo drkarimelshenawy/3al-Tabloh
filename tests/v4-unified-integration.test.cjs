@@ -65,7 +65,7 @@ test('maintenance offers bilingual in-app tools navigation in source and bundle'
  const bundle = read('assets/app.js');
  for (const content of [source, bundle]) {
   assert.match(content, /class="maintenance-tools-hub-link" href="#\/tools"/);
-  assert.match(content, /كل أدوات السيارة والتشخيص/);
+  assert.match(content, /كل أدوات المركبة والتشخيص/);
   assert.match(content, /All car tools & diagnostics/);
  }
 });
