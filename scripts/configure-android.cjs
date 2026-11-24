@@ -29,8 +29,8 @@ transformFile(gradle,text=>{
  const codeLine=/(\bversionCode\s+)\d+\b/;
  const nameLine=/(\bversionName\s+)["'][^"']+["']/;
  if(!codeLine.test(text)||!nameLine.test(text))throw Error('Capacitor template Gradle version fields changed');
- return text.replace(codeLine,'$1'+versionCode)
-  .replace(nameLine,'$1"'+pkg.version+'"');
+ return text.replace(codeLine,(_,prefix)=>prefix+versionCode)
+  .replace(nameLine,(_,prefix)=>prefix+'"'+pkg.version+'"');
 });
 transformFile(manifest,text=>{
  if(!/<application\b/.test(text))throw Error('App manifest has no application element');

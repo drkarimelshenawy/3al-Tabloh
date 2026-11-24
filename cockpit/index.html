@@ -19,11 +19,11 @@
 <script src="navigation.js?v=3" defer></script>
 <script src="local-media.js?v=5" defer></script>
 <script src="gps-speed.js?v=1" defer></script>
-</head>
-<body data-layout="panorama" data-palette="ocean">
+<link rel="stylesheet" href="../assets/module-shell.css"><script src="../assets/module-shell.js" defer></script></head>
+<body data-layout="panorama" data-palette="ocean"><header class="module-app-header"><a href="../index.html#/home" aria-label="Home"><img src="../assets/logo-horizontal.png" alt="ع التابلوه"></a><a class="module-settings" href="../index.html#/settings" data-ar="الإعدادات" data-en="Settings">الإعدادات</a></header>
 <main class="dashboard" id="cockpit">
 <header class="topbar">
-  <a class="home-link" href="../index.html#/home" aria-label="العودة للتطبيق">‹ <span data-ar="ع التابلوه" data-en="3al Tabloh">ع التابلوه</span></a>
+  <a class="home-link cockpit-brand" href="../index.html#/home" aria-label="العودة للتطبيق"><img src="../assets/logo-horizontal.png" alt="ع التابلوه" width="112" height="36"></a>
   <div class="identity"><span class="mark" aria-hidden="true">◈</span><div><strong data-ar="لوحة القيادة" data-en="Car Cockpit">لوحة القيادة</strong><small data-ar="واجهة شاشة السيارة التجريبية" data-en="Car display preview">واجهة شاشة السيارة التجريبية</small></div></div>
   <span class="status" id="deviceStatus" aria-live="polite" data-ar="غير متصل بحساسات السيارة" data-en="No vehicle sensors connected">غير متصل بحساسات السيارة</span>
 </header>
@@ -136,5 +136,6 @@
 <footer class="disclaimer" data-ar="أداة عرض وتخصيص داخل التطبيق، وليست Launcher للنظام أو Android Auto. تجنب ضبط الواجهة أثناء القيادة." data-en="In-app dashboard preview, not an Android system launcher or Android Auto. Do not adjust settings while driving.">أداة عرض وتخصيص داخل التطبيق، وليست Launcher للنظام أو Android Auto. تجنب ضبط الواجهة أثناء القيادة.</footer>
 <p id="message" role="status" aria-live="polite" class="message"></p>
 </main>
+<nav class="unified-module-nav" aria-label="أقسام التطبيق"><a href="../index.html#/home"><span aria-hidden="true">⌂</span><span data-ar="الرئيسية" data-en="Home">الرئيسية</span></a><a href="../index.html#/cars"><span aria-hidden="true">▣</span><span data-ar="مركباتي" data-en="Vehicles">مركباتي</span></a><a href="../index.html#/maintenance"><span aria-hidden="true">⚒</span><span data-ar="الصيانة" data-en="Maintenance">الصيانة</span></a><a href="../index.html#/activity"><span aria-hidden="true">▤</span><span data-ar="التقارير والسجل" data-en="Reports & history">التقارير والسجل</span></a><a href="../index.html#/settings"><span aria-hidden="true">⚙</span><span data-ar="الإعدادات" data-en="Settings">الإعدادات</span></a></nav>
 </body>
 </html>

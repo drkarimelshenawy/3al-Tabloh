@@ -37,7 +37,7 @@ test('secure transfer view never performs storage writes, sends requests or auto
 test('preview is wired from backup settings into build and offline shell',()=>{
  const settings=read('src/app/06-install-and-settings.part');
  const build=read('scripts/build-pages.cjs');const sw=read('sw.js');
- assert.match(settings,/href="transfer\/"/);assert.match(build,/'transfer'/);
+ assert.match(settings,/href="#\/module\/transfer"/);assert.match(build,/'transfer'/);
  for(const p of ['transfer/index.html','transfer/transfer.js','transfer/transfer.css','transfer/transfer-model.js'])assert.ok(sw.includes(p),p);
  assert.match(sw,/isTransfer=/);assert.match(read('index.html'),/assets\/encrypted-transfer\.js/);
 });

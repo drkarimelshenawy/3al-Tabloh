@@ -1,0 +1,27 @@
+/* Shared module chrome; preserve module-specific content and cockpit palettes. */
+body{padding-bottom:calc(84px + env(safe-area-inset-bottom));padding-top:calc(56px + env(safe-area-inset-top))}
+.module-app-header,.unified-module-nav{box-sizing:border-box;position:fixed;z-index:100;background:#092a43;color:#fff;font:600 12px/1.4 system-ui,sans-serif}
+.module-app-header{inset:0 0 auto;display:flex;align-items:center;justify-content:space-between;padding:calc(6px + env(safe-area-inset-top)) 14px 6px;min-height:56px}
+.module-app-header img{display:block;width:130px;height:40px;object-fit:contain}
+.module-app-header a,.unified-module-nav a{color:inherit;text-decoration:none}
+.unified-module-nav{inset:auto 0 0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;border-top:1px solid #31516b;padding:8px 6px calc(8px + env(safe-area-inset-bottom))}
+.unified-module-nav a{display:grid;place-items:center;min-height:48px;text-align:center;overflow-wrap:anywhere;font-size:11px}
+.unified-module-nav a span:first-child{font-size:19px}
+.unified-module-nav a:focus-visible,.module-app-header a:focus-visible{outline:2px solid #63d3ff;outline-offset:-2px}
+html[data-app-theme="dark"] .module-app-header,html[data-app-theme="dark"] .unified-module-nav{background:#071522;border-color:#31465a}
+.subpage-brand img,.subpage-brand-home img{display:block;max-width:130px;max-height:40px;object-fit:contain}
+
+/* Keep only the shared brand header; retain contextual return links. */
+.module-app-header ~ main .subpage-brand,.module-app-header ~ .subpage-brandbar .subpage-brand-home,.module-app-header ~ main .cockpit-brand{display:none}
+
+html.embedded-module body{padding:0!important;margin:0!important;min-height:100vh!important;background:transparent!important;font-family:system-ui,sans-serif!important}
+html.embedded-module .module-app-header,html.embedded-module .unified-module-nav,html.embedded-module .subpage-brandbar,html.embedded-module .subpage-nav-links,html.embedded-module #language,html.embedded-module #lang,html.embedded-module .subpage-back,html.embedded-module .hero .back,html.embedded-module .topbar .cockpit-brand{display:none!important}
+html.embedded-module main{padding:8px!important;margin:0 auto!important;max-width:100%!important}
+html.embedded-module main h1{font-size:20px!important;line-height:1.4!important;margin:6px 0!important}
+html.embedded-module main h2{font-size:16px!important}
+html.embedded-module main .hero,html.embedded-module main .top{padding:12px!important;margin:0 0 10px!important;border-radius:14px!important}
+html.embedded-module main .hero nav,html.embedded-module main .top nav{display:none!important}
+html.embedded-module main p{line-height:1.6!important}
+html.embedded-module[data-app-theme="light"]{color-scheme:light;background:#f7fafc}
+html.embedded-module[data-app-theme="dark"]{color-scheme:dark;background:#091a29}
+html.embedded-module[data-app-theme="dark"] main :is(.section,.info,.panel,.card){background:#102b40;color:#eff5f8;border-color:#36536a}

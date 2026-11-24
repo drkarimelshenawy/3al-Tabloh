@@ -16,7 +16,7 @@ test('all standalone Android module navigation is explicit and has safe Back sup
  assert.ok(prepare.includes('src="../assets/native-platform.js"'));
  assert.ok(native.includes("url.pathname += 'index.html'"));
  assert.ok(native.includes('url.origin !== w.location.origin'));
- assert.ok(drawer.includes("(window.TablohNativeApp?'index.html':'')"));
+ assert.ok(drawer.includes("routePath('#/module/'+a)"));
  assert.ok(native.includes("egypt-market|cockpit|diagnostics|roadside|trips"));
 });
 

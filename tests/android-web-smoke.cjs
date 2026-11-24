@@ -128,37 +128,31 @@ const server=http.createServer((req,res)=>{
     ['roadside','body'],['egypt-market','body']]){
     await page.evaluate(()=>{location.hash='#/tools'});
     await page.locator('.vehicle-tools-hub').waitFor({timeout:12000});
-    await page.locator('.vehicle-tools-hub a[href="./'+moduleId+'/"]').first().click();
-    await page.waitForURL(new RegExp('/'+moduleId+'/index\\.html'),{timeout:10000});
-    assert.equal(await page.locator('script[src="../assets/native-platform.js"]').count(),1,moduleId+' missing Back bridge');
-    const moduleText=await page.locator(selector).innerText();
-    assert.ok(moduleText.length>35,moduleId+' rendered a blank page');
-    if(moduleId==='cockpit'){
-      // Mocked Capacitor GPS: real Android permission/GPS hardware QA remains open.
-      await page.locator('#gpsPanel > summary').click();
-      await page.locator('#gpsStart').click();
-      await page.waitForFunction(()=>typeof window.__gpsCallback==='function',null,{timeout:10000});
-      await page.evaluate(()=>window.__gpsCallback({timestamp:Date.now(),coords:{speed:10,accuracy:6}}));
-      assert.equal(await page.locator('.hero-tile .dial-inner b').innerText(),'36');
-      await page.locator('#gpsStop').click();
-      assert.equal(await page.locator('.hero-tile .dial-inner b').innerText(),'—');
-      assert.equal(await page.evaluate(()=>window.__gpsClearCount),1);
-      result.gpsOptInSpeedMock=true;
-    }
-    await page.evaluate(()=>window.TablohPlatform.handleBack({canGoBack:true}));
+    await page.locator('.vehicle-tools-hub a[href="#/module/'+moduleId+'"]').first().click();
+    await page.waitForURL(u=>u.hash==='#/module/'+moduleId,{timeout:10000,waitUntil:'domcontentloaded'});
+    assert.equal(await page.locator('#app .app-header').count(),1);
+    assert.equal(await page.locator('#app .screen > nav button').count(),5);
+    const frame=page.frameLocator('.embedded-module-frame');
+    await frame.locator('html.embedded-module').waitFor({state:'attached'});
+    assert.ok((await frame.locator(selector).innerText()).length>35);
+    assert.equal(await frame.locator('.module-app-header').isVisible(),false);
+    await page.locator('[data-nav="home"]').click();
     await page.locator('#vehicleHero').waitFor({timeout:12000});
   }
   result.moduleNavigationBack=true;
-  // Test an actual header link with ../#/maintenance from a standalone page.
-  // This must resolve to the packaged index.html, never the blank WebView root.
-  await page.evaluate(()=>{location.hash='#/tools'});
-  await page.locator('.vehicle-tools-hub a[href="./diagnostics/"]').first().click();
-  await page.waitForURL(/\/diagnostics\/index\.html/,{timeout:10000});
-  await page.locator('.back').click();
-  await page.waitForURL(/\/index\.html#\/maintenance/,{timeout:10000});
-  await page.locator('#smartToggle').waitFor({timeout:12000});
-  result.standaloneHeaderReturn=true;
-
+  // Keep the independent GPS opt-in regression on the standalone compatibility route.
+  await page.goto(base+'cockpit/index.html',{waitUntil:'domcontentloaded'});
+  await page.locator('#gpsPanel > summary').click();
+  await page.locator('#gpsStart').click();
+  await page.waitForFunction(()=>typeof window.__gpsCallback==='function',null,{timeout:10000});
+  await page.evaluate(()=>window.__gpsCallback({timestamp:Date.now(),coords:{speed:10,accuracy:6}}));
+  assert.equal(await page.locator('.hero-tile .dial-inner b').innerText(),'36');
+  await page.locator('#gpsStop').click();
+  assert.equal(await page.locator('.hero-tile .dial-inner b').innerText(),'—');
+  assert.equal(await page.evaluate(()=>window.__gpsClearCount),1);
+  result.gpsOptInSpeedMock=true;
+  await page.goto(base,{waitUntil:'domcontentloaded'});
+  await page.locator('#vehicleHero').waitFor({timeout:12000});
   const count=()=>page.evaluate(()=>new Promise((resolve,reject)=>{
     const r=indexedDB.open('3alTablohDB',6);
     r.onerror=()=>reject(r.error);

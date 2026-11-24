@@ -121,3 +121,5 @@ html[dir="ltr"] .car-catalog-overlay{direction:ltr}
 .smart-more-body .smart-tools{margin-top:6px}
 .smart-more-body .smart-warning{margin:9px 0 0;font-size:11px}
 @media(max-width:370px){.smart-compact-actions{flex-direction:column}.smart-more{width:100%;flex:auto}}
+
+.maint-add-inline{display:block;margin:8px 16px;width:calc(100% - 32px);min-height:44px;border:0;border-radius:12px;background:#a94d00;color:#fff;font:inherit;font-weight:700}.maint-tools-disclosure{margin:12px 16px 20px;border:1px solid #7895a966;border-radius:12px;padding:10px}.maint-tools-disclosure summary{cursor:pointer;font-weight:700;padding:6px}.smart-maint-panel{margin:8px 16px 12px;padding:12px}.smart-maint-panel .smart-more>summary{min-height:40px}.maint-tools-disclosure a{margin:8px 0!important;min-height:44px;box-sizing:border-box}
