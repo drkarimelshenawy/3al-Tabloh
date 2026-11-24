@@ -76,7 +76,7 @@ test('new directory is linked from original car onboarding and compiled app bund
 
 test('PWA offline cache and Pages output include only published Egypt directory data',()=>{
  const sw=read('sw.js'),build=read('scripts/build-pages.cjs');
- for(const link of ["'./egypt-market/index.html'","'./egypt-market/catalog.css?v=2'","'./egypt-market/catalog.js?v=1'","'./assets/egypt-market-research-v1.json?v=1'"])assert.ok(sw.includes(link),link);
+ for(const link of ["'./egypt-market/index.html'","'./egypt-market/catalog.css?v=2'","'./egypt-market/catalog.js?v=2'","'./assets/egypt-market-research-v1.json?v=1'"])assert.ok(sw.includes(link),link);
  assert.match(sw,/isEgyptMarket/);
  assert.match(build,/'egypt-market'/);
  assert.doesNotMatch(build,/'data\/maintenance-research'/);
