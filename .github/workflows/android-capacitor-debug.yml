@@ -31,6 +31,7 @@ on:
       - 'scripts/build-pages.cjs'
       - 'scripts/prepare-android.cjs'
       - 'scripts/configure-android.cjs'
+      - 'scripts/verify-apk-signature.sh'
       - 'scripts/inject-obd-wifi-native.cjs'
       - 'scripts/brand-android.py'
       - 'src/**'
@@ -148,7 +149,35 @@ jobs:
           test -s android/app/build/outputs/apk/debug/app-debug.apk
           sha256sum android/app/build/outputs/apk/debug/app-debug.apk
 
+      - name: Sign and verify update-compatible V1.0 APK
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/release/v4-single-source-stabilization-20261124'
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          EXPECTED_SIGNER_SHA256: ${{ secrets.ANDROID_SIGNER_SHA256 }}
+        run: |
+          set -euo pipefail
+          : "${KEYSTORE_B64:?Original keystore required}" "${KS_PASS:?Missing store password}" "${KEY_PASS:?Missing key password}" "${KEY_ALIAS:?Missing key alias}" "${EXPECTED_SIGNER_SHA256:?Original certificate digest required}"
+          umask 077
+          KS="$(mktemp)"
+          trap 'rm -f "$KS"' EXIT
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > "$KS"
+          export PATH="$ANDROID_HOME/build-tools/36.0.0:$PATH"
+          mkdir -p verified-apk
+          apksigner sign --ks "$KS" --ks-key-alias "$KEY_ALIAS" --ks-pass env:KS_PASS --key-pass env:KEY_PASS --out verified-apk/3al-Tabloh-v1.0.0.apk android/app/build/outputs/apk/debug/app-debug.apk
+          bash scripts/verify-apk-signature.sh verified-apk/3al-Tabloh-v1.0.0.apk
+      - name: Upload verified update APK
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/release/v4-single-source-stabilization-20261124'
+        uses: actions/upload-artifact@v4
+        with:
+          name: 3al-tabloh-v1.0-verified-update
+          path: verified-apk/3al-Tabloh-v1.0.0.apk
+          if-no-files-found: error
+
       - name: Upload debug APK
+        if: github.ref != 'refs/heads/release/v4-single-source-stabilization-20261124' && github.head_ref != 'release/v4-single-source-stabilization-20261124'
         uses: actions/upload-artifact@v4
         with:
           name: 3al-tabloh-android-debug-apk
