@@ -1,8 +1,5 @@
 name: Import verified 2015 KTM RC390 photograph
 on:
-  push:
-    branches: [fix/v4-unified-vehicle-ui-ux-20261123]
-    paths: [.github/workflows/import-ktm-rc390-photo.yml]
   workflow_dispatch:
 permissions:
   contents: write
