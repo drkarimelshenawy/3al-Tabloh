@@ -26,7 +26,7 @@ test('both Arabic and English model searches normalize diacritics, hamza, tatwee
 test('car make sort follows interface language and model sort uses numeric order',()=>{
  const choices=[{en:'Toyota',ar:'تويوتا'},{en:'Kia',ar:'كيا'},{en:'BMW',ar:'بي إم دبليو'}];
  assert.deepEqual(smart.sortCatalogMakes(choices,'en').map(x=>x.en),['BMW','Kia','Toyota']);
- assert.deepEqual(smart.sortCatalogMakes(choices,'ar').map(x=>x.en),['BMW','Kia','Toyota']);
+ assert.deepEqual(smart.sortCatalogMakes(choices,'ar').map(x=>x.en),['BMW','Toyota','Kia']);
  assert.deepEqual(smart.sortCatalogModels(['MG 10','MG 2','MG 5'],'en'),['MG 2','MG 5','MG 10']);
 });
 test('car picker applies locale sorting and bilingual aliases without altering research data',()=>{
