@@ -34,7 +34,7 @@ function openEmbeddedModule(id){
  shell(appHeader(T(m[0],m[1]))+'<iframe class="embedded-module-frame" title="'+T(m[0],m[1])+'" src="./'+id+'/index.html?embedded=1"></iframe>',m[2]);
 }
 document.addEventListener('click',e=>{
- const a=e.target.closest?.('a[href]');if(!a||!app.contains(a)||e.defaultPrevented||e.ctrlKey||e.metaKey)return;
+ const a=e.target.closest?.('a[href]');if(!a||!app.contains(a)||!app.querySelector('.screen')||e.defaultPrevented||e.ctrlKey||e.metaKey)return;
  const u=new URL(a.href,location.href);if(u.origin!==location.origin)return;
  const m=u.pathname.match(/\/(cockpit|trips|diagnostics|egypt-market|roadside|transfer)\/(?:index\.html)?$/);
  if(m){e.preventDefault();routePath('#/module/'+m[1])}

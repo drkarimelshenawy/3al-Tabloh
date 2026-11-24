@@ -129,7 +129,7 @@ const server=http.createServer((req,res)=>{
     await page.evaluate(()=>{location.hash='#/tools'});
     await page.locator('.vehicle-tools-hub').waitFor({timeout:12000});
     await page.locator('.vehicle-tools-hub a[href="./'+moduleId+'/"]').first().click();
-    await page.waitForURL('**/#/module/'+moduleId,{timeout:10000});
+    await page.waitForURL(u=>u.hash==='#/module/'+moduleId,{timeout:10000});
     assert.equal(await page.locator('#app .app-header').count(),1);
     assert.equal(await page.locator('#app .screen > nav button').count(),5);
     const frame=page.frameLocator('.embedded-module-frame');
