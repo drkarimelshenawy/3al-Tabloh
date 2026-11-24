@@ -853,3 +853,9 @@ html.dark .vehicle-card .vehicle-info h3{color:#eaf2f8}
 .vehicle-profile-page .profile-title>.secondary{flex:1 1 auto;max-width:100%;min-height:40px;white-space:normal;line-height:1.4}
 @media(min-width:768px){.vehicle-list .vehicle-card{grid-template-columns:110px minmax(0,1fr)!important}}
 @media(max-width:390px){.vehicle-list .vehicle-card{grid-template-columns:96px minmax(0,1fr)!important;gap:9px;padding:10px}.vehicle-card .vehicle-card-media .list-photo{height:100px}.vehicle-card .vehicle-name-row .brand-emblem{max-width:37px}}
+
+/* V1.0: first vehicle setup uses document scrolling, not nested scroll containers. */
+html:has(.vehicle-create-form):not(:has(.sheet-shade.open,.car-catalog-overlay,.egypt-bridge-overlay)) body:not(.sheet-open){position:static!important;height:auto!important;overflow-y:visible!important;touch-action:pan-y;}
+#app:has(.vehicle-create-form) .entry:has(.vehicle-create-form){height:auto!important;max-height:none!important;overflow:visible!important;touch-action:pan-y;overscroll-behavior:auto;}
+.entry .vehicle-create-form{height:auto!important;max-height:none!important;overflow:visible!important;}
+.entry .vehicle-create-submit{position:static!important;}
