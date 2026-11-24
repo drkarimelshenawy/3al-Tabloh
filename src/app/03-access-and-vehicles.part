@@ -55,12 +55,12 @@ async function dashboard(v){
  <section class="unified-feature-hub" aria-label="${ar?'مركز أدوات السيارة':'Vehicle tools hub'}"><div class="premium-section-title"><h3>${ar?'أدوات سيارتك':'Your vehicle tools'}</h3></div><div class="unified-feature-links">
  <a href="#/tools" class="unified-feature-link" aria-label="${ar?'أدوات السيارة والتشخيص':'Car tools and diagnostics'}"><b>${icon('wrench')}</b><strong>${ar?'أدوات السيارة والتشخيص':'Car tools & diagnostics'}</strong></a>
  
- <a href="./cockpit/" class="unified-feature-link"><b>${icon('gauge')}</b><strong>${ar?'لوحة القيادة':'Car Cockpit'}</strong></a>
- <a href="./trips/" class="unified-feature-link"><b>${icon('car')}</b><strong>${ar?'الرحلات':'Trips'}</strong></a>
- <a href="./diagnostics/" class="unified-feature-link"><b>${icon('wrench')}</b><strong>${ar?'التشخيص':'Diagnostics'}</strong></a>
- <a href="./egypt-market/" class="unified-feature-link"><b>${icon('doc')}</b><strong>${ar?'دليل السيارات':'Car guide'}</strong></a>
- <a href="./roadside/" class="unified-feature-link"><b>${icon('car')}</b><strong>${ar?'الطوارئ':'Roadside help'}</strong></a>
- <a href="./transfer/" class="unified-feature-link"><b>${icon('doc')}</b><strong>${ar?'نقل البيانات':'Data transfer'}</strong></a>
+ <a href="#/module/cockpit" class="unified-feature-link"><b>${icon('gauge')}</b><strong>${ar?'لوحة القيادة':'Car Cockpit'}</strong></a>
+ <a href="#/module/trips" class="unified-feature-link"><b>${icon('car')}</b><strong>${ar?'الرحلات':'Trips'}</strong></a>
+ <a href="#/module/diagnostics" class="unified-feature-link"><b>${icon('wrench')}</b><strong>${ar?'التشخيص':'Diagnostics'}</strong></a>
+ <a href="#/module/egypt-market" class="unified-feature-link"><b>${icon('doc')}</b><strong>${ar?'دليل السيارات':'Car guide'}</strong></a>
+ <a href="#/module/roadside" class="unified-feature-link"><b>${icon('car')}</b><strong>${ar?'الطوارئ':'Roadside help'}</strong></a>
+ <a href="#/module/transfer" class="unified-feature-link"><b>${icon('doc')}</b><strong>${ar?'نقل البيانات':'Data transfer'}</strong></a>
  </div></section>
  <div class="home-fab-wrap"><div class="home-fab-actions" id="fabActions"><button data-fab="fuel"><b>${icon('fuel')}</b><span>${ar?'تفويلة':'Refuel'}</span></button><button data-fab="maintenance"><b>${icon('wrench')}</b><span>${ar?'صيانة':'Maintenance'}</span></button><button data-fab="expense"><b>${icon('money')}</b><span>${ar?'مصروف':'Expense'}</span></button></div><button class="home-fab" id="homeFab" aria-label="${ar?'إضافة عملية':'Add activity'}">+</button></div>`);
  const switchCar=async(step)=>{if(vs.length<2)return;let n=(idx+step+vs.length)%vs.length;await setActiveVehicle(vs[n].id);dashboard(vs[n])};
