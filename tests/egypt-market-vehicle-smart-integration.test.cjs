@@ -109,7 +109,7 @@ test('offline PWA and Android initial pages load Egypt bridge before app logic; 
  const index=file('index.html'),sw=file('sw.js'),build=file('scripts/build-pages.cjs');
  assert.ok(index.includes('assets/egypt-vehicle-bridge.js?v=0.9.10.1'));
  assert.ok(index.indexOf('assets/egypt-vehicle-bridge.js')<index.indexOf('assets/app.js'));
- assert.ok(sw.includes("'./assets/egypt-vehicle-bridge.js?v=0.9.10.1'"));
+ assert.ok(sw.includes("'./assets/egypt-vehicle-bridge.js?v=0.9.10.1-bilingual'"));
  assert.ok(build.includes("'assets'"));
  assert.ok(!index.includes('data/maintenance-research/'));
  assert.ok(!JSON.stringify(raw).includes('road-reports/'));
