@@ -27,6 +27,7 @@ on:
       - feat/v4-consolidate-pr39-pr40-pr41-20261123
     paths:
       - 'package.json'
+      - 'config/**'
       - 'capacitor.config.json'
       - 'scripts/build-app.cjs'
       - 'scripts/build-pages.cjs'
@@ -167,17 +168,17 @@ jobs:
           printf '%s' "$KEYSTORE_B64" | base64 --decode > "$KS"
           export PATH="$ANDROID_HOME/build-tools/36.0.0:$PATH"
           mkdir -p verified-apk
-          apksigner sign --ks "$KS" --ks-key-alias "$KEY_ALIAS" --ks-pass env:KS_PASS --key-pass env:KEY_PASS --out verified-apk/3al-Tabloh-v1.0.2.apk android/app/build/outputs/apk/debug/app-debug.apk
-          bash scripts/verify-apk-signature.sh verified-apk/3al-Tabloh-v1.0.2.apk
+          apksigner sign --ks "$KS" --ks-key-alias "$KEY_ALIAS" --ks-pass env:KS_PASS --key-pass env:KEY_PASS --out verified-apk/3al-Tabloh-v1.0.3.apk android/app/build/outputs/apk/debug/app-debug.apk
+          bash scripts/verify-apk-signature.sh verified-apk/3al-Tabloh-v1.0.3.apk
           if [[ "$GITHUB_REF" == 'refs/heads/feat/official-identity-migration-20261125' ]]; then
-            aapt dump badging verified-apk/3al-Tabloh-v1.0.2.apk | grep -F "package: name='com.altabloh.app' versionCode='1000200' versionName='1.0.2.0'"
+            aapt dump badging verified-apk/3al-Tabloh-v1.0.3.apk | grep -F "package: name='com.altabloh.app' versionCode='1000300' versionName='1.0.3.0'"
           fi
       - name: Upload verified update APK
         if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/release/v4-single-source-stabilization-20261124' || github.ref == 'refs/heads/feat/official-identity-migration-20261125')
         uses: actions/upload-artifact@v4
         with:
-          name: 3al-tabloh-v1.0.2-verified-identity
-          path: verified-apk/3al-Tabloh-v1.0.2.apk
+          name: 3al-tabloh-v1.0.3-verified-identity
+          path: verified-apk/3al-Tabloh-v1.0.3.apk
           if-no-files-found: error
 
       - name: Upload debug APK
