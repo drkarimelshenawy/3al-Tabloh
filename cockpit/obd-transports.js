@@ -22,11 +22,13 @@
   if(!/^(?:[a-fA-F0-9]{2}:){5}[a-fA-F0-9]{2}$/.test(params.id))throw Error('invalid-bt-id');
   return kind==='classic'?{transport:'classic',id:params.id}:{id:params.id};
  }
- async function snapshot(plugin,decoder){
+ async function snapshot(plugin,decoder,active=()=>true){
   if(!plugin?.readPid||typeof decoder?.decode!=='function')throw Error('missing-decoder');
   const rows=[];
   for(const pid of PIDS){
+   if(!active())throw Error('read-cancelled');
    const raw=await plugin.readPid({pid});
+   if(!active())throw Error('read-cancelled');
    if(raw?.pid!==pid||typeof raw.raw!=='string')throw Error('invalid-pid-response');
    rows.push({pid,reading:decoder.decode(pid,raw.raw)});
   }
@@ -59,9 +61,10 @@
    const kind=mode.value,enabled=available(root,kind),onWifi=kind==='wifi';
    wifi.hidden=!onWifi;other.hidden=onWifi;el('obdBaudLabel').hidden=kind!=='usb';
    mode.disabled=busy||connected;
-   scan.disabled=busy||connected||!enabled;connect.disabled=busy||connected||!enabled;
+   scan.disabled=onWifi||busy||connected||!enabled;connect.disabled=busy||connected||!enabled;
    read.disabled=!connected||busy;disconnect.disabled=!connected&&!busy;
    devices.disabled=busy||connected;baud.disabled=busy||connected;
+   el('obdHost').disabled=busy||connected;el('obdPort').disabled=busy||connected;
   };
   const use=kind=>available(root,kind)?root.Capacitor.registerPlugin(TRANSPORTS[kind]):null;
   async function close(message){
@@ -116,7 +119,7 @@
    const adapter=plugin,mark=++token;busy=true;controls();
    announce(t('قراءة القياسات للعرض فقط…','Requesting read-only measurements…'));
    try{
-    const rows=await snapshot(adapter,root.TablohObdReadOnly);
+    const rows=await snapshot(adapter,root.TablohObdReadOnly,()=>mark===token);
     if(mark!==token)return;
     render(rows);announce(t('قراءة واحدة؛ — تعني غير متاح.','Single snapshot; — means unavailable.'));
    }catch{if(mark===token)void close(t('تعذرت القراءة؛ تم الفصل.','Read failed; disconnected.'))}
