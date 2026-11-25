@@ -5,7 +5,7 @@ const fs=require('node:fs'),path=require('node:path');
 const root=path.resolve(__dirname,'..');
 const cfg=JSON.parse(fs.readFileSync(path.join(root,'capacitor.config.json'),'utf8'));
 const appId=cfg.appId;
-if(appId!=='com.drkarimelshenawy.altabloh')throw Error('Unexpected Android application id');
+if(appId!=='com.altabloh.app')throw Error('Unexpected Android application id');
 const base=path.join(root,'android','app','src','main');
 const javaDir=path.join(base,'java',...appId.split('.'));
 const activity=path.join(javaDir,'MainActivity.java');

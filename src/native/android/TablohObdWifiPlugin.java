@@ -1,4 +1,4 @@
-package com.drkarimelshenawy.altabloh;
+package com.altabloh.app;
 
 import android.content.Context;
 import android.net.ConnectivityManager;

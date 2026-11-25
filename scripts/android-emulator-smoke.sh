@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-PKG="com.drkarimelshenawy.altabloh"
+PKG="com.altabloh.app"
 APK="android/app/build/outputs/apk/debug/app-debug.apk"
 mkdir -p emulator-qa
 test -s "$APK"

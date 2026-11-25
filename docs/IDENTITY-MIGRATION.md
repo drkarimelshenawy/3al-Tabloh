@@ -1,0 +1,9 @@
+# Official identity migration
+
+New Android application ID and namespace: `com.altabloh.app`. Previous: `com.drkarimelshenawy.altabloh`. AppCore project ID: `altabloh`. Arabic: ع التابلوه; English: 3al-Tabloh. Hosted origin and PWA manifest ID unchanged. Version 1.0.2.0 (1000200). Permanent signing certificate unchanged.
+
+Android installs the new ID separately. Keep the old app installed. In old app Settings > Backup & sync, export a password-encrypted backup to a user-selected location outside app storage. Confirm the file exists. In new app use the login import option, or Settings > Backup & sync > Import backup. Enter the password, review counts and confirm. Compare vehicles, maintenance, fuel, expenses, documents, attachments and settings. Keep the old app and backup until verified. Do not delete either automatically. The existing schema v6 and backup formats remain unchanged. Google credentials and Drive metadata are deliberately excluded; sign in again where supported. LocalStorage-only preferences are not guaranteed to migrate. Native Google sign-in is not implemented in the baseline. No automatic cross-package access or cloud upload.
+
+Firebase registration of new Android ID and certificate SHA-1/SHA-256 requires authorized Firebase console access. Preserve old registration. No native Firebase SDK/FCM/Crashlytics is configured in the baseline; hosted GA and Sentry are origin-gated and unchanged except version. AppCore server already accepts altabloh as a test notification topic; live registry, release publication, analytics and FCM delivery are not verified. Do not claim them enabled or publish before acceptance.
+
+Acceptance: existing tests, native build/lint, certificate and package checks; real two-app encrypted export/import and device permissions/OBD/GPS/notifications tests remain mandatory before production acceptance.

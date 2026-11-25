@@ -8,6 +8,7 @@ on:
       - fix/v4-motorcycle-photo-fallback-20261123-1726
   push:
     branches:
+      - feat/official-identity-migration-20261125
       - release/v4-single-source-stabilization-20261124
       - feat/android-capacitor-bootstrap-20261122
       - feat/android-foundation-hardening-20261122
@@ -149,8 +150,8 @@ jobs:
           test -s android/app/build/outputs/apk/debug/app-debug.apk
           sha256sum android/app/build/outputs/apk/debug/app-debug.apk
 
-      - name: Sign and verify update-compatible V1.0 APK
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/release/v4-single-source-stabilization-20261124'
+      - name: Sign and verify APK with permanent certificate
+        if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/release/v4-single-source-stabilization-20261124' || github.ref == 'refs/heads/feat/official-identity-migration-20261125')
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -166,18 +167,21 @@ jobs:
           printf '%s' "$KEYSTORE_B64" | base64 --decode > "$KS"
           export PATH="$ANDROID_HOME/build-tools/36.0.0:$PATH"
           mkdir -p verified-apk
-          apksigner sign --ks "$KS" --ks-key-alias "$KEY_ALIAS" --ks-pass env:KS_PASS --key-pass env:KEY_PASS --out verified-apk/3al-Tabloh-v1.0.0.apk android/app/build/outputs/apk/debug/app-debug.apk
-          bash scripts/verify-apk-signature.sh verified-apk/3al-Tabloh-v1.0.0.apk
+          apksigner sign --ks "$KS" --ks-key-alias "$KEY_ALIAS" --ks-pass env:KS_PASS --key-pass env:KEY_PASS --out verified-apk/3al-Tabloh-v1.0.2.apk android/app/build/outputs/apk/debug/app-debug.apk
+          bash scripts/verify-apk-signature.sh verified-apk/3al-Tabloh-v1.0.2.apk
+          if [[ "$GITHUB_REF" == 'refs/heads/feat/official-identity-migration-20261125' ]]; then
+            aapt dump badging verified-apk/3al-Tabloh-v1.0.2.apk | grep -F "package: name='com.altabloh.app' versionCode='1000200' versionName='1.0.2.0'"
+          fi
       - name: Upload verified update APK
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/release/v4-single-source-stabilization-20261124'
+        if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/release/v4-single-source-stabilization-20261124' || github.ref == 'refs/heads/feat/official-identity-migration-20261125')
         uses: actions/upload-artifact@v4
         with:
-          name: 3al-tabloh-v1.0-verified-update
-          path: verified-apk/3al-Tabloh-v1.0.0.apk
+          name: 3al-tabloh-v1.0.2-verified-identity
+          path: verified-apk/3al-Tabloh-v1.0.2.apk
           if-no-files-found: error
 
       - name: Upload debug APK
-        if: github.ref != 'refs/heads/release/v4-single-source-stabilization-20261124' && github.head_ref != 'release/v4-single-source-stabilization-20261124'
+        if: github.ref != 'refs/heads/feat/official-identity-migration-20261125' && github.ref != 'refs/heads/release/v4-single-source-stabilization-20261124' && github.head_ref != 'release/v4-single-source-stabilization-20261124'
         uses: actions/upload-artifact@v4
         with:
           name: 3al-tabloh-android-debug-apk

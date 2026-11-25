@@ -26,6 +26,8 @@ function transformFile(filename,build){
  }else if(updated!==old)fs.writeFileSync(filename,updated,'utf8');
 }
 transformFile(gradle,text=>{
+ const identity='com.altabloh.app';
+ for(const field of ['namespace','applicationId'])if(!new RegExp('\\b'+field+'\\s+["\\\']'+identity.replaceAll('.','\\.')+'["\\\']').test(text))throw Error('Incorrect Android '+field);
  const codeLine=/(\bversionCode\s+)\d+\b/;
  const nameLine=/(\bversionName\s+)["'][^"']+["']/;
  if(!codeLine.test(text)||!nameLine.test(text))throw Error('Capacitor template Gradle version fields changed');

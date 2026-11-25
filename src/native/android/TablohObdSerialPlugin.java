@@ -1,4 +1,4 @@
-package com.drkarimelshenawy.altabloh;
+package com.altabloh.app;
 
 import android.Manifest;
 import android.annotation.SuppressLint;
@@ -49,7 +49,7 @@ import java.util.concurrent.RejectedExecutionException;
 })
 public class TablohObdSerialPlugin extends Plugin {
     private static final UUID SPP=UUID.fromString("00001101-0000-1000-8000-00805F9B34FB");
-    private static final String USB_PERMISSION="com.drkarimelshenawy.altabloh.USB_OBD_PERMISSION";
+    private static final String USB_PERMISSION="com.altabloh.app.USB_OBD_PERMISSION";
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
     private final Object guard=new Object();
     private BluetoothSocket bluetooth;
