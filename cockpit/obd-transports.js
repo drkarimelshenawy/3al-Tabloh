@@ -41,7 +41,9 @@
   const results=el('obdResults'),status=el('obdStatus'),wifi=el('obdWifiFields'),other=el('obdDeviceFields'),baud=el('obdBaud');
   const language=doc.documentElement.lang==='en'?'en':'ar';
   const t=(a,e)=>language==='ar'?a:e;
-  let plugin=null,connected=false,busy=false,token=0;
+  let plugin=null,connected=false,busy=false,token=0,live=false,timer=null;
+  const liveButton=el('obdLive');
+  function stopLive(){live=false;clearTimeout(timer);timer=null;}
   const announce=s=>{status.textContent=s;el('deviceStatus').textContent=s};
   const render=rows=>{
    results.replaceChildren();
@@ -62,13 +64,14 @@
    wifi.hidden=!onWifi;other.hidden=onWifi;el('obdBaudLabel').hidden=kind!=='usb';
    mode.disabled=busy||connected;
    scan.disabled=onWifi||busy||connected||!enabled;connect.disabled=busy||connected||!enabled;
-   read.disabled=!connected||busy;disconnect.disabled=!connected&&!busy;
+   read.disabled=!connected||busy||live;
+   if(liveButton){liveButton.disabled=!connected||(!live&&busy);liveButton.textContent=live?t('إيقاف القراءات الحية','Stop live readings'):t('قراءات حية','Live readings');}disconnect.disabled=!connected&&!busy;
    devices.disabled=busy||connected;baud.disabled=busy||connected;
    el('obdHost').disabled=busy||connected;el('obdPort').disabled=busy||connected;
   };
   const use=kind=>available(root,kind)?root.Capacitor.registerPlugin(TRANSPORTS[kind]):null;
   async function close(message){
-   token++;const old=plugin;plugin=null;connected=false;busy=false;
+   stopLive();token++;const old=plugin;plugin=null;connected=false;busy=false;
    render(null);controls();
    try{await old?.disconnect?.()}catch{}
    if(message)announce(message);
@@ -114,17 +117,20 @@
     announce(t('متصل بالمحول. اضغط قراءة مرة واحدة.','Connected. Press Read once.'));
    }catch{if(mark===token)void close(t('فشل الاتصال؛ راجع الجهاز والصلاحيات.','Connection failed; check adapter and permissions.'))}
   });
-  read.addEventListener('click',async()=>{
+  async function readOnce(){
    if(!plugin||!connected||busy)return;
    const adapter=plugin,mark=++token;busy=true;controls();
    announce(t('قراءة القياسات للعرض فقط…','Requesting read-only measurements…'));
    try{
     const rows=await snapshot(adapter,root.TablohObdReadOnly,()=>mark===token);
     if(mark!==token)return;
-    render(rows);announce(t('قراءة واحدة؛ — تعني غير متاح.','Single snapshot; — means unavailable.'));
+    render(rows);announce(live?t('قراءات حية؛ — تعني غير متاح.','Live readings; — means unavailable.'):t('قراءة واحدة؛ — تعني غير متاح.','Single snapshot; — means unavailable.'));
    }catch{if(mark===token)void close(t('تعذرت القراءة؛ تم الفصل.','Read failed; disconnected.'))}
    finally{if(mark===token){busy=false;controls()}}
-  });
+  }
+  read.addEventListener('click',()=>void readOnce());
+  async function tick(){if(!live||!connected||doc.hidden)return;await readOnce();if(live&&connected&&!doc.hidden)timer=setTimeout(tick,2000);}
+  liveButton?.addEventListener('click',()=>{if(live){stopLive();controls();return;}if(!connected||busy||doc.hidden)return;live=true;controls();void tick();});
   disconnect.addEventListener('click',()=>void close(t('تم فصل الاتصال.','Disconnected.')));
   doc.addEventListener('visibilitychange',()=>{if(doc.hidden&&(busy||plugin))void close(t('فصل تلقائي عند إخفاء التطبيق.','Disconnected when hidden.'))});
   root.addEventListener?.('pagehide',()=>{if(busy||plugin)void close()});
