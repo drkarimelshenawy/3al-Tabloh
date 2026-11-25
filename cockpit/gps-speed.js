@@ -98,7 +98,7 @@
      :say('لا توجد قراءة سرعة موثوقة حاليًا.','No reliable speed reading available.');
    status.textContent=say(...(phrases[phase]||phrases.error));
    startButton.disabled=!plugin||phase==='request'||phase==='waiting'||phase==='weak'||phase==='tracking'||phase==='error-active';
-   stopButton.disabled=!plugin||!(phase==='request'||phase==='waiting'||phase==='weak'||phase==='tracking');
+   stopButton.disabled=!plugin||!(phase==='request'||phase==='waiting'||phase==='weak'||phase==='tracking'||phase==='error-active');
   }
   if(!plugin){update({phase:'unavailable'});return;}
   session=createSession(plugin,update);

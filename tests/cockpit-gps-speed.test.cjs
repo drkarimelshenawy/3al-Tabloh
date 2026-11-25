@@ -120,3 +120,14 @@ test('generated Android manifest injects foreground precise/coarse GPS permissio
  assert.doesNotMatch(inject,/\['android\.permission\.ACCESS_FINE_LOCATION',' android:maxSdkVersion="30"'\]/);
  assert.doesNotMatch(inject,/ACCESS_BACKGROUND_LOCATION/);
 });
+
+test('GPS UI keeps Stop enabled after an active watch error',async()=>{
+ const vm=require('node:vm');let init,callback,cleared;
+ const element=()=>({disabled:false,textContent:'',setAttribute(){},addEventListener(name,fn){this[name]=fn;}});
+ const start=element(),stop=element(),status=element(),description=element(),number=element(),dial=element();dial.querySelector=()=>number;
+ const elements={gpsStart:start,gpsStop:stop,gpsStatus:status,gpsDescription:description};
+ const document={documentElement:{lang:'en'},visibilityState:'visible',getElementById:id=>elements[id],querySelector:()=>dial,addEventListener(name,fn){if(name==='DOMContentLoaded')init=fn;}};
+ const plugin={checkPermissions:async()=>({location:'granted'}),requestPermissions:async()=>({location:'granted'}),watchPosition:async(o,cb)=>{callback=cb;return 'watch-ui';},clearWatch:async({id})=>{cleared=id;}};
+ vm.runInNewContext(read('cockpit/gps-speed.js'),{document,TablohNativeApp:true,Capacitor:{Plugins:{Geolocation:plugin}},addEventListener(){}});init();start.click();await new Promise(resolve=>setImmediate(resolve));
+ callback(null,Error('GPS disabled'));assert.equal(start.disabled,true);assert.equal(stop.disabled,false);assert.equal(number.textContent,'—');stop.click();await new Promise(resolve=>setImmediate(resolve));assert.equal(cleared,'watch-ui');assert.equal(start.disabled,false);
+});
