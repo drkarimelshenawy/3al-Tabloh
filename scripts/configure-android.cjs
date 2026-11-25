@@ -61,3 +61,21 @@ for(const [name,content] of rules){
 }
 console.log('PASS Android version '+pkg.version+' ('+versionCode+
  '), explicit cloud/D2D backup exclusions, and user-managed encrypted export policy');
+
+
+const firebaseConfig=path.join(root,'config','appcore-google-services.json');
+const firebaseTarget=path.join(android,'google-services.json');
+const firebaseJson=fs.readFileSync(firebaseConfig,'utf8');
+if(!JSON.parse(firebaseJson).client.some(c=>c.client_info.android_client_info.package_name==='com.altabloh.app'))throw Error('Firebase identity mismatch');
+if(check){if(!fs.existsSync(firebaseTarget)||fs.readFileSync(firebaseTarget,'utf8')!==firebaseJson)throw Error('Firebase config missing');}else fs.writeFileSync(firebaseTarget,firebaseJson);
+transformFile(path.join(root,'android','build.gradle'),text=>{
+ const dep="classpath 'com.google.firebase:firebase-crashlytics-gradle:3.0.3'";
+ if(text.includes(dep))return text;
+ if(!/dependencies\s*\{/.test(text))throw Error('Missing Gradle dependencies');
+ return text.replace(/dependencies\s*\{/,m=>m+'\n        '+dep);
+});
+transformFile(gradle,text=>{
+ const marker='// AppCore Firebase SDK';
+ if(text.includes(marker))return text;
+ return text+'\n'+marker+'\napply plugin: "com.google.firebase.crashlytics"\ndependencies {\n    implementation platform("com.google.firebase:firebase-bom:33.7.0")\n    implementation "com.google.firebase:firebase-analytics"\n    implementation "com.google.firebase:firebase-messaging"\n    implementation "com.google.firebase:firebase-crashlytics"\n}\n';
+});

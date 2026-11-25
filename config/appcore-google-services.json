@@ -1,0 +1,23 @@
+{
+  "project_info": {
+    "project_number": "316863421809",
+    "project_id": "appcore-2026",
+    "storage_bucket": "appcore-2026.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:316863421809:android:fd62e50bbf0f6da44f2ad0",
+        "android_client_info": {
+          "package_name": "com.altabloh.app"
+        }
+      },
+      "api_key": [
+        {
+          "current_key": "AIzaSyAHAU7L6tX7XlWTFzdlBg2PpyFmkhyPWhY"
+        }
+      ]
+    }
+  ],
+  "configuration_version": "1"
+}
