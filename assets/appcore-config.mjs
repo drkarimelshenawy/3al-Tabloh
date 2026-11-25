@@ -22,4 +22,10 @@ async function load(){
  return config();
 }
 globalThis.AppCoreConfig=Object.freeze({get:config,refresh,maintenance:()=>config().maintenance,flag:key=>Object.hasOwn(config().flags,key)&&config().flags[key]===true});
+// Refresh on foreground return and network recovery without blocking local features.
+function refreshWhenVisible(){
+ if(globalThis.document?.visibilityState==='visible')void refresh();
+}
+globalThis.document?.addEventListener('visibilitychange',refreshWhenVisible);
+globalThis.addEventListener?.('online',refreshWhenVisible);
 void refresh();
