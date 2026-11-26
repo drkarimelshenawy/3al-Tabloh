@@ -15,8 +15,16 @@ async function heartbeat(){
  return r.ok;
  }catch{return false}finally{busy=false}
 }
+export function setPilotToken(token){
+ if(token!==''&&!/^[a-f0-9]{64}$/.test(token))throw Error('Invalid pilot token');
+ if(token)localStorage.setItem(key,token);else localStorage.removeItem(key);
+ last=0;if(typeof document!=='undefined')void heartbeat();
+ return Boolean(token);
+}
+export function isPaired(){try{return /^[a-f0-9]{64}$/.test(localStorage.getItem(key)||'')}catch{return false}}
+globalThis.TablohPilot=Object.freeze({setToken:setPilotToken,isPaired});
 if(typeof document!=='undefined'){
- const button=document.createElement('button');button.textContent='AppCore Pilot';button.style.cssText='position:fixed;bottom:90px;right:8px;z-index:1000';
- button.onclick=()=>{const token=prompt('Owner-issued pilot token (empty to disconnect)');if(token===null)return;if(token&&!/^[a-f0-9]{64}$/.test(token)){alert('Invalid token');return}try{if(token)localStorage.setItem(key,token);else localStorage.removeItem(key);last=0;void heartbeat()}catch{alert('Storage unavailable')}};
- document.body.append(button);document.addEventListener('visibilitychange',heartbeat);globalThis.addEventListener('online',heartbeat);void heartbeat();
+ document.addEventListener('visibilitychange',heartbeat);
+ globalThis.addEventListener('online',heartbeat);
+ void heartbeat();
 }
