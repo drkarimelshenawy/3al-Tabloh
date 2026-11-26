@@ -39,18 +39,19 @@
   const el=id=>doc.getElementById(id),mode=el('obdTransport'),devices=el('obdDevices');
   const scan=el('obdDiscover'),connect=el('obdConnect'),read=el('obdRead'),disconnect=el('obdDisconnect');
   const results=el('obdResults'),status=el('obdStatus'),wifi=el('obdWifiFields'),other=el('obdDeviceFields'),baud=el('obdBaud');
-  const language=doc.documentElement.lang==='en'?'en':'ar';
-  const t=(a,e)=>language==='ar'?a:e;
+  const language=()=>doc.documentElement.lang==='en'?'en':'ar';
+  const t=(a,e)=>language()==='ar'?a:e;
   let plugin=null,connected=false,busy=false,token=0,live=false,timer=null,closing=false;
   const liveButton=el('obdLive');
   function stopLive(){live=false;clearTimeout(timer);timer=null;}
   const announce=s=>{status.textContent=s;el('deviceStatus').textContent=s};
   const render=rows=>{
    results.replaceChildren();
+   const summary=el("obdSummary");if(summary){const speed=rows?.find(x=>x.pid==="0D")?.reading?.value,rpm=rows?.find(x=>x.pid==="0C")?.reading?.value;summary.textContent=t("سرعة OBD: ","OBD speed: ")+(Number.isFinite(speed)?speed+" km/h":"—")+" · RPM: "+(Number.isFinite(rpm)?rpm:"—");}
    for(const pid of PIDS){
     const reading=rows?.find(x=>x.pid===pid)?.reading;
     const card=doc.createElement('article'),heading=doc.createElement('span'),value=doc.createElement('strong');
-    card.className='obd-reading';heading.textContent=LABELS[pid][language==='ar'?0:1];
+    card.className='obd-reading';heading.textContent=LABELS[pid][language()==='ar'?0:1];
     value.textContent=reading&&Number.isFinite(reading.value)?reading.value+' '+reading.unit:t('— غير متاح','— Unavailable');
     card.append(heading,value);results.append(card);
    }

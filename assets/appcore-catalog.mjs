@@ -1,8 +1,10 @@
 export function decodeCatalog(fields,kind){
  if(!['content','database'].includes(kind))throw Error('Invalid kind');
  if(fields?.active?.booleanValue!==true)return null;
- const title=fields.title?.stringValue,body=fields.body?.stringValue,revision=Number(fields.revision?.integerValue);
- if(typeof title!=='string'||title.length>200||typeof body!=='string'||body.length>30000||!Number.isSafeInteger(revision)||revision<1)throw Error('Invalid catalog');
+ const title=fields.title?.stringValue,body=fields.body?.stringValue,rawRevision=fields.revision?.integerValue;
+ if(typeof rawRevision!=='string'||!(/^[1-9][0-9]*$/).test(rawRevision))throw Error('Invalid revision encoding');
+ const revision=Number(rawRevision);
+ if(typeof title!=='string'||!title.trim()||title.length>200||typeof body!=='string'||body.length>30000||!Number.isSafeInteger(revision)||revision<1)throw Error('Invalid catalog');
  if(kind==='database'){const v=JSON.parse(body);if(!['vehicle','maintenance'].includes(v?.type)||typeof v.source!=='string'||!v.source.trim()||!['verified','estimated','unverified'].includes(v.verification))throw Error('Invalid record');}
  return {title,body,revision};
 }

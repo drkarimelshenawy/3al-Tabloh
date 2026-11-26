@@ -66,7 +66,8 @@ console.log('PASS Android version '+pkg.version+' ('+versionCode+
 const firebaseConfig=path.join(root,'config','appcore-google-services.json');
 const firebaseTarget=path.join(android,'google-services.json');
 const firebaseJson=fs.readFileSync(firebaseConfig,'utf8');
-if(!JSON.parse(firebaseJson).client.some(c=>c.client_info.android_client_info.package_name==='com.altabloh.app'))throw Error('Firebase identity mismatch');
+const firebaseParsed=JSON.parse(firebaseJson);
+if(firebaseParsed.project_info?.project_id!=='appcore-2026'||!Array.isArray(firebaseParsed.client)||firebaseParsed.client.filter(c=>c.client_info?.android_client_info?.package_name==='com.altabloh.app').length!==1)throw Error('Firebase identity mismatch');
 if(check){if(!fs.existsSync(firebaseTarget)||fs.readFileSync(firebaseTarget,'utf8')!==firebaseJson)throw Error('Firebase config missing');}else fs.writeFileSync(firebaseTarget,firebaseJson);
 transformFile(path.join(root,'android','build.gradle'),text=>{
  const dep="classpath 'com.google.firebase:firebase-crashlytics-gradle:3.0.3'";
