@@ -1,0 +1,2 @@
+const test=require('node:test'),assert=require('node:assert/strict');const obd=require('../cockpit/obd-transports.js');
+for(const kind of ['wifi','classic','ble','usb'])test('mock sequential read '+kind,async()=>{let active=0,peak=0;const rows=await obd.snapshot({readPid:async({pid})=>{peak=Math.max(peak,++active);await Promise.resolve();active--;return {pid,raw:'NO DATA'}}},{decode:()=>null});assert.equal(peak,1);assert.equal(rows.length,7);assert.ok(rows.every(x=>x.reading===null));});

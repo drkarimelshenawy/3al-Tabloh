@@ -1,0 +1,8 @@
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const source=fs.readFileSync(require('node:path').join(__dirname,'../src/app/06-install-and-settings.part'),'utf8');
+const exp=source.slice(source.indexOf('function backupDisplayPreferences('),source.indexOf('async function makeBackupObject('));
+const imp=source.slice(source.indexOf('async function applyBackupObject('),source.indexOf('async function driveRestore('));
+test('only valid display preferences exported',()=>{const f=vm.runInNewContext(exp+';backupDisplayPreferences',{localStorage:{getItem:k=>({'3at-lang':'en','3at-theme':'invalid',token:'secret'})[k]}});assert.equal(JSON.stringify(f()),'{"3at-lang":"en"}')});
+function context(fail=false){let writes=[],restored=false;const ctx={TablohCore:{validateBackup:()=>({settings:[],vehicles:[]})},STORES:['settings','vehicles'],VER:6,APP_VERSION:'test',currentLang:'ar',T:(a,b)=>b,dataServices:{snapshot:async()=>({settings:[],vehicles:[]}),restore:async()=>{if(fail)throw Error('restore-failed');restored=true}},confirm:()=>true,getSetting:async()=>null,localStorage:{setItem:(k,v)=>{assert.ok(restored);writes.push([k,v])},getItem:()=>null},applyTheme:()=>{}};return {writes,apply:vm.runInNewContext(imp+';applyBackupObject',ctx)}}
+test('restore allowlist after database commit',async()=>{const {writes,apply}=context();assert.equal(await apply({displayPreferences:{'3at-lang':'en','3at-theme':'invalid',token:'secret'}}),true);assert.deepEqual(writes,[['3at-lang','en']])});
+test('failed database restore leaves preferences unchanged',async()=>{const {writes,apply}=context(true);await assert.rejects(apply({displayPreferences:{'3at-lang':'en'}}));assert.deepEqual(writes,[])});

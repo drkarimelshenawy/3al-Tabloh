@@ -41,7 +41,7 @@
   const results=el('obdResults'),status=el('obdStatus'),wifi=el('obdWifiFields'),other=el('obdDeviceFields'),baud=el('obdBaud');
   const language=doc.documentElement.lang==='en'?'en':'ar';
   const t=(a,e)=>language==='ar'?a:e;
-  let plugin=null,connected=false,busy=false,token=0,live=false,timer=null;
+  let plugin=null,connected=false,busy=false,token=0,live=false,timer=null,closing=false;
   const liveButton=el('obdLive');
   function stopLive(){live=false;clearTimeout(timer);timer=null;}
   const announce=s=>{status.textContent=s;el('deviceStatus').textContent=s};
@@ -62,8 +62,8 @@
   const controls=()=>{
    const kind=mode.value,enabled=available(root,kind),onWifi=kind==='wifi';
    wifi.hidden=!onWifi;other.hidden=onWifi;el('obdBaudLabel').hidden=kind!=='usb';
-   mode.disabled=busy||connected;
-   scan.disabled=onWifi||busy||connected||!enabled;connect.disabled=busy||connected||!enabled;
+   mode.disabled=busy||connected||closing;
+   scan.disabled=onWifi||busy||connected||closing||!enabled;connect.disabled=busy||connected||closing||!enabled;
    read.disabled=!connected||busy||live;
    if(liveButton){liveButton.disabled=!connected||(!live&&busy);liveButton.textContent=live?t('إيقاف القراءات الحية','Stop live readings'):t('قراءات حية','Live readings');}disconnect.disabled=!connected&&!busy;
    devices.disabled=busy||connected;baud.disabled=busy||connected;
@@ -71,9 +71,10 @@
   };
   const use=kind=>available(root,kind)?root.Capacitor.registerPlugin(TRANSPORTS[kind]):null;
   async function close(message){
-   stopLive();token++;const old=plugin;plugin=null;connected=false;busy=false;
+   if(closing)return;closing=true;stopLive();token++;const old=plugin;plugin=null;connected=false;busy=false;
    render(null);controls();
    try{await old?.disconnect?.()}catch{}
+   finally{closing=false;controls()}
    if(message)announce(message);
   }
   const idle=()=>announce(available(root,mode.value)?
@@ -81,7 +82,7 @@
     t('الوسيلة غير مدعومة في هذه النسخة.','Transport unavailable in this build.'));
   mode.addEventListener('change',()=>{if(busy||connected){void close();return}clearDevices();controls();idle()});
   scan.addEventListener('click',async()=>{
-   const kind=mode.value;if(kind==='wifi'||busy||connected)return;
+   const kind=mode.value;if(kind==='wifi'||busy||connected||closing)return;
    const adapter=use(kind);if(!adapter)return idle();
    const mark=++token;busy=true;clearDevices();controls();
    announce(t('البحث عن أجهزة OBD…','Discovering OBD devices…'));
@@ -101,7 +102,7 @@
    finally{if(mark===token){busy=false;controls()}}
   });
   connect.addEventListener('click',async()=>{
-   if(busy||connected)return;
+   if(busy||connected||closing)return;
    const kind=mode.value,adapter=use(kind);if(!adapter)return idle();
    let opts;
    try{opts=options(kind,{
