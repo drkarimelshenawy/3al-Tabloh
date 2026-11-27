@@ -65,4 +65,20 @@ public class TablohAppCorePlugin extends Plugin {
             });
         }catch(Exception ex){call.reject("FCM unavailable");}
     }
+    @PluginMethod public void registryHeartbeat(PluginCall call) {
+        try { AppCoreRegistry.heartbeat(getContext(),androidVersion());call.resolve(); }catch(Exception ex){call.reject("Registration unavailable");}
+    }
+    private int androidVersion() throws Exception {
+        android.content.pm.PackageInfo info=getContext().getPackageManager().getPackageInfo(getContext().getPackageName(),0);
+        long v=android.os.Build.VERSION.SDK_INT>=28?info.getLongVersionCode():info.versionCode;
+        if(v<1||v>2100000000L)throw new IllegalStateException();return (int)v;
+    }
+    @PluginMethod public void registryStatus(PluginCall call) {
+        JSObject out=new JSObject();out.put("enabled",AppCoreRegistry.enabled(getContext()));out.put("deletePending",AppCoreRegistry.deletionPending(getContext()));call.resolve(out);
+    }
+    @PluginMethod public void registryConsent(PluginCall call) {
+        Boolean enabled=call.getBoolean("enabled");
+        if(enabled==null||!Boolean.TRUE.equals(call.getBoolean("confirm"))){call.reject("Confirmation required");return;}
+        try{AppCoreRegistry.consent(getContext(),enabled,androidVersion(),result->{JSObject out=new JSObject();out.put("result",result);call.resolve(out);});}catch(Exception ex){call.reject("Registration unavailable");}
+    }
 }

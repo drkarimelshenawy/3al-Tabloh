@@ -249,6 +249,10 @@
     shareBackup,
     handleBack
   });
+  const registryHeartbeat=()=>{try{Promise.resolve(w.Capacitor?.Plugins?.TablohAppCore?.registryHeartbeat?.()).catch(()=>{})}catch{}};
+  w.addEventListener?.('online',registryHeartbeat);
+  d.addEventListener?.('visibilitychange',()=>{if(d.visibilityState==='visible')registryHeartbeat()});
+  setTimeout(registryHeartbeat,1000);
   const app = w.Capacitor?.Plugins?.App;
   if (app?.addListener) {
     Promise.resolve(app.addListener('backButton', handleBack))

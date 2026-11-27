@@ -107,3 +107,16 @@ transformFile(manifest,text=>{
  if(!text.includes('android:name="android.permission.POST_NOTIFICATIONS"'))text=text.replace('<application','<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <application');
  return text;
 });
+// Anonymous installation registration (separate Firebase App; Android only).
+const registrySource=path.join(root,'src','native','android','AppCoreRegistry.java');
+const registryTarget=path.join(javaDir,'AppCoreRegistry.java');
+const registryText=fs.readFileSync(registrySource,'utf8');
+if(!registryText.startsWith('package com.altabloh.app;'))throw Error('Wrong registry identity');
+if(check){if(!fs.existsSync(registryTarget)||fs.readFileSync(registryTarget,'utf8')!==registryText)throw Error('Registry native file missing');}else fs.writeFileSync(registryTarget,registryText);
+transformFile(gradle,text=>{
+ for(const dep of ['firebase-auth','firebase-firestore']){
+  const line='implementation "com.google.firebase:'+dep+'"';
+  if(!text.includes(line)){const anchor='implementation "com.google.firebase:firebase-perf"';if(text.split(anchor).length!==2)throw Error('Missing Firebase anchor');text=text.replace(anchor,anchor+'\n    '+line);}
+ }
+ return text;
+});
