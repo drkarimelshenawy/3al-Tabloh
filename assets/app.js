@@ -417,7 +417,19 @@ function settingsAbout(){let ar=currentLang==='ar';settingsBack(ar?'حول ال�
    if(token===null)return;
    try{const paired=window.TablohPilot.setToken(token.trim());pilotStatus.textContent=paired?(ar?'تم حفظ الربط التجريبي':'Pilot pairing saved'):(ar?'أُلغي الربط':'Pilot pairing removed')}
    catch{pilotStatus.textContent=ar?'رمز غير صالح أو التخزين غير متاح':'Invalid token or storage unavailable'}};
- document.querySelector('.about-card')?.append(pilot,pilotStatus)}
+ document.querySelector('.about-card')?.append(pilot,pilotStatus);
+ const about=document.querySelector('.about-card');const plugin=globalThis.Capacitor?.Plugins?.TablohAppCore;
+ if(about&&globalThis.Capacitor?.isNativePlatform?.()&&plugin?.diagnostics){
+  const note=document.createElement('p');note.textContent=ar?'التشخيص الاختياري: إحصائيات الاستخدام وتقارير الأعطال وقياسات الأداء إلى Firebase؛ لا يضيف AppCore بيانات المركبة أو المواقع إلى التقارير.':'Optional diagnostics: usage, crash and performance reports to Firebase; AppCore does not attach vehicle or location records.';
+  const status=document.createElement('p');status.setAttribute('role','status');about.append(note);
+  const actions=[];
+  for(const [method,enabled,labelAr,labelEn] of [['diagnostics',true,'أوافق على تفعيل التشخيص','Consent and enable diagnostics'],['diagnostics',false,'إيقاف التشخيص','Disable diagnostics'],['testNotifications',true,'تفعيل إشعارات الاختبار','Enable test notifications'],['testNotifications',false,'إلغاء إشعارات الاختبار','Disable test notifications']]){
+   const b=document.createElement('button');b.type='button';b.textContent=ar?labelAr:labelEn;actions.push(b);about.append(b);
+   b.onclick=async()=>{if(!confirm(ar?'تأكيد هذا الاختيار؟':'Confirm this choice?'))return;actions.forEach(x=>x.disabled=true);try{await plugin[method]({enabled,confirm:true});status.textContent=ar?'نجح طلب SDK؛ وصول البيانات أو الإشعار يحتاج تحققاً. قد يلزم إعادة التشغيل بعد إيقاف التشخيص.':'SDK request succeeded; delivery still needs verification. Restart may be required after disabling diagnostics.'}catch{status.textContent=ar?'تعذر الطلب':'Request failed'}finally{actions.forEach(x=>x.disabled=false)}};
+  }
+  about.append(status);
+ }
+}
 
 
 function waitForGoogle(timeout=8000){return new Promise((resolve,reject)=>{if(window.google?.accounts){resolve(window.google);return}let t=Date.now(),iv=setInterval(()=>{if(window.google?.accounts){clearInterval(iv);resolve(window.google)}else if(Date.now()-t>timeout){clearInterval(iv);reject(Error('google-library-unavailable'))}},100)})}

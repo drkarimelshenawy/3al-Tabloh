@@ -80,3 +80,30 @@ transformFile(gradle,text=>{
  if(text.includes(marker))return text;
  return text+'\n'+marker+'\napply plugin: "com.google.firebase.crashlytics"\ndependencies {\n    implementation platform("com.google.firebase:firebase-bom:33.7.0")\n    implementation "com.google.firebase:firebase-analytics"\n    implementation "com.google.firebase:firebase-messaging"\n    implementation "com.google.firebase:firebase-crashlytics"\n}\n';
 });
+
+// AppCore opt-in telemetry and test notification bridge; generated Android only.
+const javaDir=path.join(android,'src','main','java','com','altabloh','app');
+const activity=path.join(javaDir,'MainActivity.java');
+const nativeSource=path.join(root,'src','native','android','TablohAppCorePlugin.java');
+const nativeTarget=path.join(javaDir,'TablohAppCorePlugin.java');
+const nativeText=fs.readFileSync(nativeSource,'utf8');
+if(!nativeText.startsWith('package com.altabloh.app;'))throw Error('AppCore native identity mismatch');
+if(check){if(!fs.existsSync(nativeTarget)||fs.readFileSync(nativeTarget,'utf8')!==nativeText)throw Error('AppCore native plugin missing');}else fs.writeFileSync(nativeTarget,nativeText);
+transformFile(activity,text=>{
+ const call='registerPlugin(TablohAppCorePlugin.class);';if(text.includes(call))return text;
+ const anchor='super.onCreate(savedInstanceState);';if(text.split(anchor).length!==2)throw Error('Unknown MainActivity; run existing OBD injector first');
+ return text.replace(anchor,call+'\n        '+anchor);
+});
+transformFile(gradle,text=>{
+ const dep='implementation "com.google.firebase:firebase-perf"';if(text.includes(dep))return text;
+ const anchor='implementation "com.google.firebase:firebase-crashlytics"';if(text.split(anchor).length!==2)throw Error('Missing Firebase Gradle dependency');
+ return text.replace(anchor,anchor+'\n    '+dep);
+});
+transformFile(manifest,text=>{
+ for(const name of ['firebase_analytics_collection_enabled','firebase_crashlytics_collection_enabled','firebase_messaging_auto_init_enabled','firebase_performance_collection_enabled']){
+  const entry='<meta-data android:name="'+name+'" android:value="false" />';
+  if(text.includes('android:name="'+name+'"')){if(!text.includes(entry))throw Error('Conflicting Firebase default: '+name);}else text=text.replace('</application>','    '+entry+'\n    </application>');
+ }
+ if(!text.includes('android:name="android.permission.POST_NOTIFICATIONS"'))text=text.replace('<application','<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <application');
+ return text;
+});
