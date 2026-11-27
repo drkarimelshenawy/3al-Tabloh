@@ -33,6 +33,14 @@ function settingsAbout(){let ar=currentLang==='ar';settingsBack(ar?'حول ال�
   registryBtn.onclick=async()=>{if(!registryState||!confirm(ar?'تأكيد الاختيار؟':'Confirm choice?'))return;registryBtn.disabled=true;try{const r=await plugin.registryConsent({enabled:!registryState.enabled&&!registryState.deletePending,confirm:true});registryOut.textContent=({accepted:ar?'أكد الخادم التسجيل':'Server accepted registration',removed:ar?'تم حذف التسجيل':'Registration removed',delete_pending:ar?'توقف التسجيل؛ أعد طلب الحذف عند الاتصال':'Registration stopped; retry deletion online'})[r.result]||(ar?'العملية غير مؤكدة':'Not confirmed');await refreshRegistry()}catch{registryOut.textContent=ar?'تعذر الطلب':'Request unavailable'}finally{registryBtn.disabled=false}};
 
  }
+ if(about&&!globalThis.Capacitor?.isNativePlatform?.()){
+  const note=document.createElement('p');note.textContent=ar?'إشعارات Web الاختبارية: اختيارية؛ تُرسل رمز إشعار ومعرفاً عشوائياً إلى AppCore.':'Optional Web test notifications send an FCM token and random account ID to AppCore.';about.append(note);
+  const result=document.createElement('p');result.setAttribute('role','status');
+  const buttons=[];for(const [method,arLabel,enLabel] of [['enable','تفعيل أو تحديث اشتراك Web','Enable or refresh Web subscription'],['disable','حذف اشتراك Web','Delete Web subscription']]){
+   const b=document.createElement('button');b.type='button';b.textContent=ar?arLabel:enLabel;buttons.push(b);about.append(b);
+   b.onclick=async()=>{if(!confirm(ar?'تأكيد اختيارك؟':'Confirm your choice?'))return;buttons.forEach(x=>x.disabled=true);try{if(method==='enable'&&(!globalThis.Notification||await Notification.requestPermission()!=='granted'))throw Error('Permission denied');const m=await import('/assets/appcore-web-push.mjs');await m[method]();result.textContent=ar?(method==='enable'?'سُجل الاشتراك؛ التسليم غير مختبر':'تم حذف الاشتراك'):(method==='enable'?'Registered; delivery not verified':'Subscription removed');}catch{result.textContent=ar?'لم يكتمل الطلب؛ تحقق من إعدادات Firebase والاتصال والأذونات':'Request incomplete; verify Firebase configuration, connectivity and permissions';}finally{buttons.forEach(x=>x.disabled=false)}};
+  }about.append(result);
+ }
 }
 
 

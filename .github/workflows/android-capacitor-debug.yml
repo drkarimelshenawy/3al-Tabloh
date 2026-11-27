@@ -171,7 +171,9 @@ jobs:
           apksigner sign --ks "$KS" --ks-key-alias "$KEY_ALIAS" --ks-pass env:KS_PASS --key-pass env:KEY_PASS --out verified-apk/3al-Tabloh-v1.0.3.apk android/app/build/outputs/apk/debug/app-debug.apk
           bash scripts/verify-apk-signature.sh verified-apk/3al-Tabloh-v1.0.3.apk
           if [[ "$GITHUB_REF" == 'refs/heads/feat/official-identity-migration-20261125' ]]; then
-            aapt dump badging verified-apk/3al-Tabloh-v1.0.3.apk | grep -F "package: name='com.altabloh.app' versionCode='1000300' versionName='1.0.3.0'"
+            VERSION=$(node -p 'require("./package.json").version')
+            CODE=$(node -p 'require("./package.json").version.split(".").reduce((v,n)=>v*100+Number(n),0)')
+            aapt dump badging verified-apk/3al-Tabloh-v1.0.3.apk | grep -F "package: name='com.altabloh.app' versionCode='$CODE' versionName='$VERSION'"
           fi
       - name: Upload verified update APK
         if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/release/v4-single-source-stabilization-20261124' || github.ref == 'refs/heads/feat/official-identity-migration-20261125')
