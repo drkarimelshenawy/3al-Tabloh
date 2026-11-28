@@ -12,10 +12,15 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 import java.util.HashSet;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 @CapacitorPlugin(name = "TablohReminderQueue")
 public class TablohReminderQueuePlugin extends Plugin {
-    @PluginMethod public void replace(PluginCall call) {
+    private final ExecutorService queueExecutor=Executors.newSingleThreadExecutor();
+    @Override protected void handleOnDestroy(){queueExecutor.shutdown();super.handleOnDestroy();}
+    @PluginMethod public void replace(PluginCall call) {queueExecutor.execute(()->replaceInternal(call));}
+    private void replaceInternal(PluginCall call){
         try {
             JSArray supplied=call.getArray("jobs");
             if(supplied==null||supplied.length()>10000)throw new IllegalArgumentException("queue-capacity");
@@ -33,22 +38,24 @@ public class TablohReminderQueuePlugin extends Plugin {
                 if(!TablohReminderWorker.prefs(getContext()).edit().putString("jobs",clean.toString()).putString("delivered",kept.toString())
                     .putString("lang","en".equals(call.getString("lang"))?"en":"ar").commit())throw new IllegalStateException("queue-store");
                 WorkManager.getInstance(getContext()).enqueueUniquePeriodicWork(TablohReminderWorker.WORK,
-                    ExistingPeriodicWorkPolicy.KEEP,new PeriodicWorkRequest.Builder(TablohReminderWorker.class,15,TimeUnit.MINUTES).build());
+                    ExistingPeriodicWorkPolicy.KEEP,new PeriodicWorkRequest.Builder(TablohReminderWorker.class,15,TimeUnit.MINUTES).build()).getResult().get(15,TimeUnit.SECONDS);
                 JSObject result=new JSObject();result.put("accepted",true);result.put("pending",clean.length()-kept.length());call.resolve(result);
             }
         }catch(Exception e){call.reject("Could not persist reminder queue");}
     }
-    @PluginMethod public void clear(PluginCall call){
+    @PluginMethod public void clear(PluginCall call){queueExecutor.execute(()->clearInternal(call));}
+    private void clearInternal(PluginCall call){
         try{
             synchronized(TablohReminderWorker.LOCK){
                 if(!TablohReminderWorker.prefs(getContext()).edit().clear().commit())throw new IllegalStateException("queue-clear");
-                WorkManager.getInstance(getContext()).cancelUniqueWork(TablohReminderWorker.WORK);
+                WorkManager.getInstance(getContext()).cancelUniqueWork(TablohReminderWorker.WORK).getResult().get(15,TimeUnit.SECONDS);
                 TablohReminderWorker.cancelSummary(getContext());
             }
             JSObject result=new JSObject();result.put("cleared",true);call.resolve(result);
         }catch(Exception e){call.reject("Could not clear reminder queue");}
     }
-    @PluginMethod public void status(PluginCall call){
+    @PluginMethod public void status(PluginCall call){queueExecutor.execute(()->statusInternal(call));}
+    private void statusInternal(PluginCall call){
         try{
             synchronized(TablohReminderWorker.LOCK){
                 JSObject out=new JSObject();out.put("pending",TablohReminderWorker.jobs(getContext()).length()-TablohReminderWorker.delivered(getContext()).length());

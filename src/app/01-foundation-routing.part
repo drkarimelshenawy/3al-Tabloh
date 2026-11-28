@@ -1,7 +1,7 @@
 (()=>{'use strict';
 const DB='3alTablohDB',VER=6,STORES=['vehicles','odometerReadings','fuelEntries','maintenanceEntries','expenseEntries','documents','incidents','settings'];let db;const app=document.getElementById('app');
 
-const APP_VERSION='1.0.3.2';
+const APP_VERSION='1.0.4.0';
 const dataServices=createTablohDataServices({database:()=>db,stores:STORES,uid:()=>uid(),now:()=>now()});
 function telemetryEvent(name,params){try{window.TablohTelemetry?.event(name,params)}catch{}}
 function telemetryScreen(name,slide){try{window.TablohTelemetry?.screen(name,slide)}catch{}}
@@ -164,8 +164,18 @@ async function syncNativeReminders(v){
     if(!Array.isArray(cleared))throw Error('legacy-cancel-failed');
     await saveSetting('nativeScheduledIds',[]);
     const result=await queue.replace(jobs,currentLang);
+    if(result?.accepted!==true)throw Error('background-queue-not-accepted');
     await saveSetting('driverReminderQueueStatus',{mode:'background',planned:jobs.length,scheduled:result?.pending??null,deferred:0,failed:result?.accepted!==true,updatedAt:now()});
-   }catch{await saveSetting('driverReminderQueueStatus',{mode:'background',planned:jobs.length,scheduled:null,deferred:null,failed:true,updatedAt:now()})}
+    }catch{
+      await saveSetting('driverReminderQueueStatus',{mode:'background',planned:jobs.length,scheduled:null,deferred:null,failed:true,updatedAt:now()});
+      // If the new engine failed, return to the old engine only after
+      // successful native queue cancellation, avoiding duplicate delivery.
+      try{const cleared=await queue.clear();if(cleared?.cleared===true){
+       const fallback=jobs.filter(x=>x.when.getTime()>Date.now()+60000&&x.when.getTime()<Date.now()+365*86400000).slice(0,48);
+       const ids=await window.TablohPlatform.localNotifications.replaceScheduled(fallback,Array.isArray(old)?old:[]);
+       if(Array.isArray(ids)){await saveSetting('nativeScheduledIds',ids);await saveSetting('driverBackgroundReminders',false);await saveSetting('driverReminderQueueStatus',{mode:'legacy-fallback',planned:jobs.length,scheduled:ids.length,deferred:Math.max(0,jobs.length-ids.length),failed:true,updatedAt:now()})}
+      }}catch{}
+   }
    return;
   }
   if(queue?.available()){try{await queue.clear()}catch{await saveSetting('driverReminderQueueStatus',{mode:'legacy',planned:jobs.length,scheduled:null,deferred:null,failed:true,updatedAt:now()});return}}

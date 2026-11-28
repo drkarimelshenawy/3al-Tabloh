@@ -1,7 +1,7 @@
 (()=>{'use strict';
 const DB='3alTablohDB',VER=6,STORES=['vehicles','odometerReadings','fuelEntries','maintenanceEntries','expenseEntries','documents','incidents','settings'];let db;const app=document.getElementById('app');
 
-const APP_VERSION='1.0.3.2';
+const APP_VERSION='1.0.4.0';
 const dataServices=createTablohDataServices({database:()=>db,stores:STORES,uid:()=>uid(),now:()=>now()});
 function telemetryEvent(name,params){try{window.TablohTelemetry?.event(name,params)}catch{}}
 function telemetryScreen(name,slide){try{window.TablohTelemetry?.screen(name,slide)}catch{}}
@@ -164,8 +164,18 @@ async function syncNativeReminders(v){
     if(!Array.isArray(cleared))throw Error('legacy-cancel-failed');
     await saveSetting('nativeScheduledIds',[]);
     const result=await queue.replace(jobs,currentLang);
+    if(result?.accepted!==true)throw Error('background-queue-not-accepted');
     await saveSetting('driverReminderQueueStatus',{mode:'background',planned:jobs.length,scheduled:result?.pending??null,deferred:0,failed:result?.accepted!==true,updatedAt:now()});
-   }catch{await saveSetting('driverReminderQueueStatus',{mode:'background',planned:jobs.length,scheduled:null,deferred:null,failed:true,updatedAt:now()})}
+    }catch{
+      await saveSetting('driverReminderQueueStatus',{mode:'background',planned:jobs.length,scheduled:null,deferred:null,failed:true,updatedAt:now()});
+      // If the new engine failed, return to the old engine only after
+      // successful native queue cancellation, avoiding duplicate delivery.
+      try{const cleared=await queue.clear();if(cleared?.cleared===true){
+       const fallback=jobs.filter(x=>x.when.getTime()>Date.now()+60000&&x.when.getTime()<Date.now()+365*86400000).slice(0,48);
+       const ids=await window.TablohPlatform.localNotifications.replaceScheduled(fallback,Array.isArray(old)?old:[]);
+       if(Array.isArray(ids)){await saveSetting('nativeScheduledIds',ids);await saveSetting('driverBackgroundReminders',false);await saveSetting('driverReminderQueueStatus',{mode:'legacy-fallback',planned:jobs.length,scheduled:ids.length,deferred:Math.max(0,jobs.length-ids.length),failed:true,updatedAt:now()})}
+      }}catch{}
+   }
    return;
   }
   if(queue?.available()){try{await queue.clear()}catch{await saveSetting('driverReminderQueueStatus',{mode:'legacy',planned:jobs.length,scheduled:null,deferred:null,failed:true,updatedAt:now()});return}}
@@ -447,7 +457,8 @@ async function mutateDriverProfiles(edit,source=null){
 async function settingsDrivers(){
  const ar=currentLang==='ar',data=await getDriverProfiles(),vehicles=await all('vehicles'),docs=(await all('documents')).filter(x=>x.type==='رخصة قيادة'&&isCurrentDocument(x)&&!data.drivers.some(d=>d.sourceDocumentId===x.id));
  const queue=window.TablohPlatform?.reminderQueue,queueSupported=queue?.available()===true,queueEnabled=(await getSetting('driverBackgroundReminders'))?.value===true,status=(await getSetting('driverReminderQueueStatus'))?.value;
- const queuePanel='<section class="panel"><h3>'+T('محرك التذكيرات','Reminder engine')+'</h3><p>'+T('وضع الخلفية التجريبي يحتفظ بالمواعيد محليًا دون حد 48، وقد يتأخر بسبب نظام أندرويد.','Experimental background mode stores dates locally without the 48-alarm limit; Android may delay delivery.')+'</p>'+(queueSupported?'<label class="gpro-check"><input type="checkbox" id="g3Background" '+(queueEnabled?'checked':'')+'>'+T('استخدام مجدول الخلفية التجريبي','Use experimental background scheduler')+'</label>':'<p class="muted">'+T('مجدول الخلفية غير متاح في هذه النسخة.','Background scheduler unavailable in this build.')+'</p>')+(status?'<p>'+esc(T('المخطط: ','Planned: ')+status.planned+' · '+T('المنتظر: ','Pending: ')+(status.scheduled??'—')+' · '+T('المؤجل: ','Deferred: ')+(status.deferred??'—'))+'</p>':'')+(status?.failed?'<p role="alert">'+T('تعذرت الجدولة؛ أعد المحاولة أو ارجع للوضع السابق.','Scheduling failed; retry or return to legacy mode.')+'</p>':'')+'<button id="g3Resync" class="secondary wide">'+T('إعادة حساب التذكيرات','Recalculate reminders')+'</button></section>';
+ const actualQueue=queueSupported&&queueEnabled?await queue.status().catch(()=>null):null;
+ const queuePanel='<section class="panel"><h3>'+T('محرك التذكيرات','Reminder engine')+'</h3><p>'+T('وضع الخلفية التجريبي يحتفظ بالمواعيد محليًا دون حد 48، وقد يتأخر بسبب نظام أندرويد.','Experimental background mode stores dates locally without the 48-alarm limit; Android may delay delivery.')+'</p>'+(queueSupported?'<label class="gpro-check"><input type="checkbox" id="g3Background" '+(queueEnabled?'checked':'')+'>'+T('استخدام مجدول الخلفية التجريبي','Use experimental background scheduler')+'</label>':'<p class="muted">'+T('مجدول الخلفية غير متاح في هذه النسخة.','Background scheduler unavailable in this build.')+'</p>')+(status?'<p>'+esc(T('المخطط: ','Planned: ')+status.planned+' · '+T('المنتظر: ','Pending: ')+(actualQueue?.pending??status.scheduled??'—')+' · '+T('المؤجل: ','Deferred: ')+(status.deferred??'—'))+'</p>':'')+(actualQueue?.lastRun?'<p class="muted">'+esc(T('آخر فحص: ','Last check: ')+new Date(actualQueue.lastRun).toLocaleString(currentLang))+'</p>':'')+(status?.failed?'<p role="alert">'+T('تعذرت الجدولة؛ أعد المحاولة أو ارجع للوضع السابق.','Scheduling failed; retry or return to legacy mode.')+'</p>':'')+'<button id="g3Resync" class="secondary wide">'+T('إعادة حساب التذكيرات','Recalculate reminders')+'</button></section>';
  const panel=data.drivers.map((d,i)=>{const l=d.licence,st=TablohGarajPro.state(l,localDay());return '<article class="panel g3-driver"><h3>'+esc(d.name)+'</h3><p>'+esc(T('رخصة القيادة','Driving licence'))+': '+esc(l.number||'—')+'</p><p>'+esc(T('الانتهاء','Expiry'))+': '+esc(l.expiryDate||'—')+' · '+esc(st.days===null?T('بدون تاريخ','No date'):st.days<0?T('منتهية','Expired'):T('متبقي ','Remaining ')+st.days+T(' يوم',' days'))+'</p>'+TablohGarajProUI.docSummary(l,ar)+'<p class="muted">'+esc(vehicles.filter(v=>d.vehicleIds.includes(v.id)).map(v=>v.make+' '+v.model).join(' • ')||T('غير مرتبطة بمركبة','Not linked to a vehicle'))+'</p><div class="row-actions"><button class="secondary" data-g3-edit="'+i+'">'+T('تعديل','Edit')+'</button><button class="secondary" data-g3-delete="'+i+'">'+T('حذف','Delete')+'</button></div></article>'}).join('');
  settingsBack(T('ملفات السائقين','Driver profiles'),'<section class="panel"><p>'+T('الرخص محفوظة على الجهاز ضمن النسخة الاحتياطية. لا ترتبط بحساب Google أو بمركبة محددة.','Licences are local and included in backups, independent of Google and vehicle records.')+'</p><button id="g3AddDriver" class="primary wide">'+T('إضافة سائق','Add driver')+'</button></section>'+queuePanel+panel+'<section class="panel"><h3>'+T('نقل رخصة مسجلة سابقًا','Move existing licence')+'</h3><p class="muted">'+T('يُحتفظ بسجل المستند وتكاليفه في المركبة، ويُوقف تذكيره القديم عند نسخ الرخصة إلى السائق.','The original document and its costs stay in the vehicle history; its old reminder is disabled when copied to the driver.')+'</p>'+docs.map((d,i)=>'<button class="secondary wide" data-g3-import="'+i+'">'+esc((vehicles.find(v=>v.id===d.vehicleId)?.make||'')+' '+(d.number||'—')+' · '+(d.expiryDate||'—'))+'</button>').join('')+(docs.length?'':'<p>'+T('لا توجد رخص قديمة متاحة للنقل','No legacy licences available')+'</p>')+'</section>');
  document.getElementById('g3Resync').onclick=async()=>{await syncNativeReminders(null);await settingsDrivers()};

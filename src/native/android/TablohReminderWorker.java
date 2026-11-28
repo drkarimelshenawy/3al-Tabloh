@@ -44,11 +44,11 @@ public class TablohReminderWorker extends Worker {
                 int count=due.length();
                 if(count==0){prefs(c).edit().putLong("lastRun",now).apply();return Result.success();}
                 NotificationManager nm=(NotificationManager)c.getSystemService(Context.NOTIFICATION_SERVICE);
-                if(nm==null||!nm.areNotificationsEnabled())return Result.success();
-                if(Build.VERSION.SDK_INT>=33&&c.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED)return Result.success();
+                if(nm==null||(Build.VERSION.SDK_INT>=24&&!nm.areNotificationsEnabled())){prefs(c).edit().putLong("lastRun",now).apply();return Result.success();}
+                if(Build.VERSION.SDK_INT>=33&&c.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED){prefs(c).edit().putLong("lastRun",now).apply();return Result.success();}
                 if(Build.VERSION.SDK_INT>=26){
                     nm.createNotificationChannel(new NotificationChannel(CHANNEL,"Vehicle reminders / تذكيرات المركبات",NotificationManager.IMPORTANCE_DEFAULT));
-                    if(nm.getNotificationChannel(CHANNEL).getImportance()==NotificationManager.IMPORTANCE_NONE)return Result.success();
+                    if(nm.getNotificationChannel(CHANNEL).getImportance()==NotificationManager.IMPORTANCE_NONE){prefs(c).edit().putLong("lastRun",now).apply();return Result.success();}
                 }
                 boolean en="en".equals(prefs(c).getString("lang","ar"));
                 Intent intent=new Intent(c,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP);
@@ -56,7 +56,7 @@ public class TablohReminderWorker extends Worker {
                 Notification.Builder b=Build.VERSION.SDK_INT>=26?new Notification.Builder(c,CHANNEL):new Notification.Builder(c);
                 b.setSmallIcon(android.R.drawable.ic_dialog_info).setContentTitle(en?"AlTabloh reminders":"تذكيرات ع التابلوه")
                     .setContentText(en?count+" due reminders. Open app to review.":"عدد التذكيرات المستحقة: "+count+"، افتح التطبيق للمراجعة.")
-                    .setVisibility(Notification.VISIBILITY_PRIVATE).setContentIntent(pending).setAutoCancel(true).setOnlyAlertOnce(true);
+                    .setVisibility(Notification.VISIBILITY_PRIVATE).setContentIntent(pending).setAutoCancel(true).setOnlyAlertOnce(false);
                 nm.notify(SUMMARY,b.build());
                 for(int i=0;i<due.length();i++)done.put(due.getString(i),true);
                 if(!prefs(c).edit().putString("delivered",done.toString()).putLong("lastRun",now).commit())return Result.retry();
