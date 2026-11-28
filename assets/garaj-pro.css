@@ -45,3 +45,12 @@
 :root[data-gpro-background=glow]{--gpro-texture:url("garaj-pro/backgrounds/glow.jpg")}
 :root[data-gpro-background=titanium]{--gpro-texture:url("garaj-pro/backgrounds/titanium.jpg")}
 :root[data-gpro-background=glow] .screen,:root[data-gpro-background=titanium] .screen{background-image:linear-gradient(color-mix(in srgb,var(--gpro-bg) 87%,transparent),color-mix(in srgb,var(--gpro-bg) 87%,transparent)),var(--gpro-texture);background-position:center;background-size:cover}
+
+/* Pictorial navigation and controls; new extensions use original SVG art. */
+.navico .gpro-icon,.notification-kind .gpro-icon{width:28px;height:28px;object-fit:contain}
+.refuel-page .gpro-icon{width:26px;height:26px;object-fit:contain}
+.rf-title-icon .gpro-icon{width:36px;height:36px}
+.gj-model-evidence{display:grid;gap:5px;font-size:12px;overflow-wrap:anywhere}
+.gj-model-evidence a{color:var(--gpro-text);text-decoration:underline}
+:root[data-gpro-theme] :is(.sheet-shade,.notification-center,.settings-sub) :is(.panel,.document-card,.notification-item,.settings-tile){background-color:var(--gpro-surface);color:var(--gpro-text);border-color:var(--gpro-border)}
+:root[data-gpro-theme] :is(.screen,.sheet-shade,.settings-sub) :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]),select,textarea){border-radius:12px;border-color:var(--gpro-border)}

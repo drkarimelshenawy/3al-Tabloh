@@ -197,7 +197,7 @@ async function resetWebNotificationDelivery(v,id){
  if(id)delete map[id];else await saveSetting(key,{});
  if(id)await saveSetting(key,map);
 }
-function notificationIcon(kind){return kind==='maintenance'?'🔧':kind==='document'?'▤':'◉'}
+function notificationIcon(kind){return TablohGarajProUI.semanticIcon(kind==='maintenance'?'nextservice':kind==='document'?'document':'gauge')}
 async function setWebNotificationsEnabled(enabled){
  const ar=currentLang==='ar',native=window.TablohPlatform?.supports('nativeNotifications');
  if(!enabled){

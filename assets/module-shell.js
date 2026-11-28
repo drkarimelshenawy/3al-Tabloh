@@ -10,6 +10,8 @@ function apply(){
  document.documentElement.dataset.appTheme=theme;
  if(document.documentElement.classList.contains('embedded-module'))document.documentElement.classList.toggle('dark',theme==='dark');
  document.querySelectorAll('.module-app-header [data-ar],.unified-module-nav [data-ar]').forEach(n=>n.textContent=n.dataset[lang]);
+ const icons={home:'icons-v4/home.svg',cars:'icons/gauge.png',maintenance:'icons/nextservice.png',activity:'icons/report.png',reports:'icons/report.png',settings:'icons-v4/settings.svg'};
+ for(const a of document.querySelectorAll('.unified-module-nav a')){const key=a.getAttribute('href')?.split('#/')[1],slot=a.querySelector('span[aria-hidden=true]');if(!icons[key]||!slot||slot.querySelector('img'))continue;const im=document.createElement('img');im.src='../assets/garaj-pro/'+icons[key];im.alt='';im.className='module-semantic-icon';slot.replaceChildren(im)}
  document.querySelector('.unified-module-nav')?.setAttribute('aria-label',lang==='ar'?'أقسام التطبيق':'App sections');
  document.querySelector('meta[name="theme-color"]')?.setAttribute('content',theme==='dark'?'#071522':'#061d35');
 }
