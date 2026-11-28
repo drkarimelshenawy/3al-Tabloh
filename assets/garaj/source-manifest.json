@@ -1,0 +1,43 @@
+{
+  "name": "GARAJ Vehicle Master Pack",
+  "version": "1.0.0",
+  "source_apk_sha256": "47c4d6a4c898e6e0abe74c56f4536ef963b4393b8a27d74ce8c726f9a46ea5d6",
+  "source_apk_size": 66901912,
+  "hermes_version": 98,
+  "assets_original": 240,
+  "logos": 142,
+  "vehicle_shapes": 8,
+  "vehicle_3d_images": 3,
+  "brands": 347,
+  "models": 610,
+  "aliases": 33,
+  "palette_colors": 12,
+  "plate_types": 6,
+  "summary": {
+    "car": {
+      "brands": 289,
+      "models": 292,
+      "empty_model_lists": 220,
+      "with_logo": 128
+    },
+    "motorcycle": {
+      "brands": 31,
+      "models": 191,
+      "empty_model_lists": 5,
+      "with_logo": 18
+    },
+    "truck": {
+      "brands": 27,
+      "models": 127,
+      "empty_model_lists": 0,
+      "with_logo": 18
+    }
+  },
+  "scope": "Offline bundled catalog and assets only. No remote database contacted; no original JS source recovery claim.",
+  "rights": "User states ownership of applications; third-party assets and trademarks not independently cleared.",
+  "derived_previews": 96,
+  "integration_tests_passed": 13,
+  "missing_logo_records": 183,
+  "empty_model_lists": 225,
+  "unique_brand_ids_across_types": 324
+}

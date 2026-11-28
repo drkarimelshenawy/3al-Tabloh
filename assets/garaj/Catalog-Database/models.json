@@ -1,0 +1,6102 @@
+[
+  {
+    "brand_key": "motorcycle:bajaj",
+    "kind": "motorcycle",
+    "brand_id": "bajaj",
+    "model": "Boxer 150",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1070940
+  },
+  {
+    "brand_key": "motorcycle:bajaj",
+    "kind": "motorcycle",
+    "brand_id": "bajaj",
+    "model": "Boxer 100",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1070940
+  },
+  {
+    "brand_key": "motorcycle:bajaj",
+    "kind": "motorcycle",
+    "brand_id": "bajaj",
+    "model": "Pulsar 150",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1070940
+  },
+  {
+    "brand_key": "motorcycle:bajaj",
+    "kind": "motorcycle",
+    "brand_id": "bajaj",
+    "model": "Pulsar 180",
+    "source_order": 3,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1070940
+  },
+  {
+    "brand_key": "motorcycle:bajaj",
+    "kind": "motorcycle",
+    "brand_id": "bajaj",
+    "model": "Pulsar NS200",
+    "source_order": 4,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1070940
+  },
+  {
+    "brand_key": "motorcycle:bajaj",
+    "kind": "motorcycle",
+    "brand_id": "bajaj",
+    "model": "Pulsar N250",
+    "source_order": 5,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1070940
+  },
+  {
+    "brand_key": "motorcycle:bajaj",
+    "kind": "motorcycle",
+    "brand_id": "bajaj",
+    "model": "Discover 125",
+    "source_order": 6,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1070940
+  },
+  {
+    "brand_key": "motorcycle:bajaj",
+    "kind": "motorcycle",
+    "brand_id": "bajaj",
+    "model": "Platina 100",
+    "source_order": 7,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1070940
+  },
+  {
+    "brand_key": "motorcycle:bajaj",
+    "kind": "motorcycle",
+    "brand_id": "bajaj",
+    "model": "Avenger 160",
+    "source_order": 8,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1070940
+  },
+  {
+    "brand_key": "motorcycle:bajaj",
+    "kind": "motorcycle",
+    "brand_id": "bajaj",
+    "model": "Dominar 250",
+    "source_order": 9,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1070940
+  },
+  {
+    "brand_key": "motorcycle:bajaj",
+    "kind": "motorcycle",
+    "brand_id": "bajaj",
+    "model": "Dominar 400",
+    "source_order": 10,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1070940
+  },
+  {
+    "brand_key": "motorcycle:tvs",
+    "kind": "motorcycle",
+    "brand_id": "tvs",
+    "model": "Apache RTR 160",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1070962
+  },
+  {
+    "brand_key": "motorcycle:tvs",
+    "kind": "motorcycle",
+    "brand_id": "tvs",
+    "model": "Apache RTR 180",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1070962
+  },
+  {
+    "brand_key": "motorcycle:tvs",
+    "kind": "motorcycle",
+    "brand_id": "tvs",
+    "model": "Apache RTR 200",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1070962
+  },
+  {
+    "brand_key": "motorcycle:tvs",
+    "kind": "motorcycle",
+    "brand_id": "tvs",
+    "model": "Star HLX 125",
+    "source_order": 3,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1070962
+  },
+  {
+    "brand_key": "motorcycle:tvs",
+    "kind": "motorcycle",
+    "brand_id": "tvs",
+    "model": "Star HLX 150",
+    "source_order": 4,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1070962
+  },
+  {
+    "brand_key": "motorcycle:tvs",
+    "kind": "motorcycle",
+    "brand_id": "tvs",
+    "model": "Sport 100",
+    "source_order": 5,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1070962
+  },
+  {
+    "brand_key": "motorcycle:tvs",
+    "kind": "motorcycle",
+    "brand_id": "tvs",
+    "model": "Ntorq 125",
+    "source_order": 6,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1070962
+  },
+  {
+    "brand_key": "motorcycle:tvs",
+    "kind": "motorcycle",
+    "brand_id": "tvs",
+    "model": "Jupiter 125",
+    "source_order": 7,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1070962
+  },
+  {
+    "brand_key": "motorcycle:tvs",
+    "kind": "motorcycle",
+    "brand_id": "tvs",
+    "model": "Raider 125",
+    "source_order": 8,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1070962
+  },
+  {
+    "brand_key": "motorcycle:tvs",
+    "kind": "motorcycle",
+    "brand_id": "tvs",
+    "model": "Neo 110",
+    "source_order": 9,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1070962
+  },
+  {
+    "brand_key": "motorcycle:dayun",
+    "kind": "motorcycle",
+    "brand_id": "dayun",
+    "model": "Dayun 6 150",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1070984
+  },
+  {
+    "brand_key": "motorcycle:dayun",
+    "kind": "motorcycle",
+    "brand_id": "dayun",
+    "model": "Dayun 6 Max 200",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1070984
+  },
+  {
+    "brand_key": "motorcycle:dayun",
+    "kind": "motorcycle",
+    "brand_id": "dayun",
+    "model": "DY150",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1070984
+  },
+  {
+    "brand_key": "motorcycle:dayun",
+    "kind": "motorcycle",
+    "brand_id": "dayun",
+    "model": "DY150-12",
+    "source_order": 3,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1070984
+  },
+  {
+    "brand_key": "motorcycle:dayun",
+    "kind": "motorcycle",
+    "brand_id": "dayun",
+    "model": "DY200",
+    "source_order": 4,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1070984
+  },
+  {
+    "brand_key": "motorcycle:dayun",
+    "kind": "motorcycle",
+    "brand_id": "dayun",
+    "model": "DY125",
+    "source_order": 5,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1070984
+  },
+  {
+    "brand_key": "motorcycle:dayun",
+    "kind": "motorcycle",
+    "brand_id": "dayun",
+    "model": "Rider 150",
+    "source_order": 6,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1070984
+  },
+  {
+    "brand_key": "motorcycle:dayun",
+    "kind": "motorcycle",
+    "brand_id": "dayun",
+    "model": "Trinity 150",
+    "source_order": 7,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1070984
+  },
+  {
+    "brand_key": "motorcycle:haojue",
+    "kind": "motorcycle",
+    "brand_id": "haojue",
+    "model": "DR160",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071006
+  },
+  {
+    "brand_key": "motorcycle:haojue",
+    "kind": "motorcycle",
+    "brand_id": "haojue",
+    "model": "DK150",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071006
+  },
+  {
+    "brand_key": "motorcycle:haojue",
+    "kind": "motorcycle",
+    "brand_id": "haojue",
+    "model": "HJ125",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071006
+  },
+  {
+    "brand_key": "motorcycle:haojue",
+    "kind": "motorcycle",
+    "brand_id": "haojue",
+    "model": "VF125",
+    "source_order": 3,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071006
+  },
+  {
+    "brand_key": "motorcycle:haojue",
+    "kind": "motorcycle",
+    "brand_id": "haojue",
+    "model": "KA150",
+    "source_order": 4,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071006
+  },
+  {
+    "brand_key": "motorcycle:haojue",
+    "kind": "motorcycle",
+    "brand_id": "haojue",
+    "model": "TR300",
+    "source_order": 5,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071006
+  },
+  {
+    "brand_key": "motorcycle:haojue",
+    "kind": "motorcycle",
+    "brand_id": "haojue",
+    "model": "UHR150",
+    "source_order": 6,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071006
+  },
+  {
+    "brand_key": "motorcycle:honda",
+    "kind": "motorcycle",
+    "brand_id": "honda",
+    "model": "Wave 110",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071028
+  },
+  {
+    "brand_key": "motorcycle:honda",
+    "kind": "motorcycle",
+    "brand_id": "honda",
+    "model": "Wave 125",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071028
+  },
+  {
+    "brand_key": "motorcycle:honda",
+    "kind": "motorcycle",
+    "brand_id": "honda",
+    "model": "CG 125",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071028
+  },
+  {
+    "brand_key": "motorcycle:honda",
+    "kind": "motorcycle",
+    "brand_id": "honda",
+    "model": "CB150R",
+    "source_order": 3,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071028
+  },
+  {
+    "brand_key": "motorcycle:honda",
+    "kind": "motorcycle",
+    "brand_id": "honda",
+    "model": "CBR 150R",
+    "source_order": 4,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071028
+  },
+  {
+    "brand_key": "motorcycle:honda",
+    "kind": "motorcycle",
+    "brand_id": "honda",
+    "model": "CB300R",
+    "source_order": 5,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071028
+  },
+  {
+    "brand_key": "motorcycle:honda",
+    "kind": "motorcycle",
+    "brand_id": "honda",
+    "model": "PCX 160",
+    "source_order": 6,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071028
+  },
+  {
+    "brand_key": "motorcycle:honda",
+    "kind": "motorcycle",
+    "brand_id": "honda",
+    "model": "ADV 160",
+    "source_order": 7,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071028
+  },
+  {
+    "brand_key": "motorcycle:honda",
+    "kind": "motorcycle",
+    "brand_id": "honda",
+    "model": "Dio 110",
+    "source_order": 8,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071028
+  },
+  {
+    "brand_key": "motorcycle:honda",
+    "kind": "motorcycle",
+    "brand_id": "honda",
+    "model": "Click 160",
+    "source_order": 9,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071028
+  },
+  {
+    "brand_key": "motorcycle:honda",
+    "kind": "motorcycle",
+    "brand_id": "honda",
+    "model": "Forza 350",
+    "source_order": 10,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071028
+  },
+  {
+    "brand_key": "motorcycle:honda",
+    "kind": "motorcycle",
+    "brand_id": "honda",
+    "model": "Africa Twin",
+    "source_order": 11,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071028
+  },
+  {
+    "brand_key": "motorcycle:yamaha",
+    "kind": "motorcycle",
+    "brand_id": "yamaha",
+    "model": "NMAX 155",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071050
+  },
+  {
+    "brand_key": "motorcycle:yamaha",
+    "kind": "motorcycle",
+    "brand_id": "yamaha",
+    "model": "XMAX 300",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071050
+  },
+  {
+    "brand_key": "motorcycle:yamaha",
+    "kind": "motorcycle",
+    "brand_id": "yamaha",
+    "model": "Aerox 155",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071050
+  },
+  {
+    "brand_key": "motorcycle:yamaha",
+    "kind": "motorcycle",
+    "brand_id": "yamaha",
+    "model": "YBR 125",
+    "source_order": 3,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071050
+  },
+  {
+    "brand_key": "motorcycle:yamaha",
+    "kind": "motorcycle",
+    "brand_id": "yamaha",
+    "model": "Crypton 115",
+    "source_order": 4,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071050
+  },
+  {
+    "brand_key": "motorcycle:yamaha",
+    "kind": "motorcycle",
+    "brand_id": "yamaha",
+    "model": "FZ 150",
+    "source_order": 5,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071050
+  },
+  {
+    "brand_key": "motorcycle:yamaha",
+    "kind": "motorcycle",
+    "brand_id": "yamaha",
+    "model": "MT-15",
+    "source_order": 6,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071050
+  },
+  {
+    "brand_key": "motorcycle:yamaha",
+    "kind": "motorcycle",
+    "brand_id": "yamaha",
+    "model": "R15",
+    "source_order": 7,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071050
+  },
+  {
+    "brand_key": "motorcycle:yamaha",
+    "kind": "motorcycle",
+    "brand_id": "yamaha",
+    "model": "MT-07",
+    "source_order": 8,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071050
+  },
+  {
+    "brand_key": "motorcycle:yamaha",
+    "kind": "motorcycle",
+    "brand_id": "yamaha",
+    "model": "Tenere 700",
+    "source_order": 9,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071050
+  },
+  {
+    "brand_key": "motorcycle:suzuki",
+    "kind": "motorcycle",
+    "brand_id": "suzuki",
+    "model": "Gixxer 150",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071072
+  },
+  {
+    "brand_key": "motorcycle:suzuki",
+    "kind": "motorcycle",
+    "brand_id": "suzuki",
+    "model": "GSX-R150",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071072
+  },
+  {
+    "brand_key": "motorcycle:suzuki",
+    "kind": "motorcycle",
+    "brand_id": "suzuki",
+    "model": "GSX-S150",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071072
+  },
+  {
+    "brand_key": "motorcycle:suzuki",
+    "kind": "motorcycle",
+    "brand_id": "suzuki",
+    "model": "Burgman 125",
+    "source_order": 3,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071072
+  },
+  {
+    "brand_key": "motorcycle:suzuki",
+    "kind": "motorcycle",
+    "brand_id": "suzuki",
+    "model": "Burgman 200",
+    "source_order": 4,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071072
+  },
+  {
+    "brand_key": "motorcycle:suzuki",
+    "kind": "motorcycle",
+    "brand_id": "suzuki",
+    "model": "Address 110",
+    "source_order": 5,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071072
+  },
+  {
+    "brand_key": "motorcycle:suzuki",
+    "kind": "motorcycle",
+    "brand_id": "suzuki",
+    "model": "Avenis 125",
+    "source_order": 6,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071072
+  },
+  {
+    "brand_key": "motorcycle:suzuki",
+    "kind": "motorcycle",
+    "brand_id": "suzuki",
+    "model": "V-Strom 250",
+    "source_order": 7,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071072
+  },
+  {
+    "brand_key": "motorcycle:suzuki",
+    "kind": "motorcycle",
+    "brand_id": "suzuki",
+    "model": "GN 125",
+    "source_order": 8,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071072
+  },
+  {
+    "brand_key": "motorcycle:sym",
+    "kind": "motorcycle",
+    "brand_id": "sym",
+    "model": "Jet 14",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071094
+  },
+  {
+    "brand_key": "motorcycle:sym",
+    "kind": "motorcycle",
+    "brand_id": "sym",
+    "model": "Jet X 150",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071094
+  },
+  {
+    "brand_key": "motorcycle:sym",
+    "kind": "motorcycle",
+    "brand_id": "sym",
+    "model": "Symphony ST 200",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071094
+  },
+  {
+    "brand_key": "motorcycle:sym",
+    "kind": "motorcycle",
+    "brand_id": "sym",
+    "model": "Orbit 125",
+    "source_order": 3,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071094
+  },
+  {
+    "brand_key": "motorcycle:sym",
+    "kind": "motorcycle",
+    "brand_id": "sym",
+    "model": "Fiddle 125",
+    "source_order": 4,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071094
+  },
+  {
+    "brand_key": "motorcycle:sym",
+    "kind": "motorcycle",
+    "brand_id": "sym",
+    "model": "Crox 125",
+    "source_order": 5,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071094
+  },
+  {
+    "brand_key": "motorcycle:sym",
+    "kind": "motorcycle",
+    "brand_id": "sym",
+    "model": "Cruisym 300",
+    "source_order": 6,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071094
+  },
+  {
+    "brand_key": "motorcycle:sym",
+    "kind": "motorcycle",
+    "brand_id": "sym",
+    "model": "ADXTG 400",
+    "source_order": 7,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071094
+  },
+  {
+    "brand_key": "motorcycle:sym",
+    "kind": "motorcycle",
+    "brand_id": "sym",
+    "model": "Husky 150",
+    "source_order": 8,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071094
+  },
+  {
+    "brand_key": "motorcycle:sym",
+    "kind": "motorcycle",
+    "brand_id": "sym",
+    "model": "NH-T 200",
+    "source_order": 9,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071094
+  },
+  {
+    "brand_key": "motorcycle:kymco",
+    "kind": "motorcycle",
+    "brand_id": "kymco",
+    "model": "Agility 125",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071116
+  },
+  {
+    "brand_key": "motorcycle:kymco",
+    "kind": "motorcycle",
+    "brand_id": "kymco",
+    "model": "Like 150",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071116
+  },
+  {
+    "brand_key": "motorcycle:kymco",
+    "kind": "motorcycle",
+    "brand_id": "kymco",
+    "model": "People S 150",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071116
+  },
+  {
+    "brand_key": "motorcycle:kymco",
+    "kind": "motorcycle",
+    "brand_id": "kymco",
+    "model": "X-Town 300",
+    "source_order": 3,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071116
+  },
+  {
+    "brand_key": "motorcycle:kymco",
+    "kind": "motorcycle",
+    "brand_id": "kymco",
+    "model": "Downtown 350",
+    "source_order": 4,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071116
+  },
+  {
+    "brand_key": "motorcycle:kymco",
+    "kind": "motorcycle",
+    "brand_id": "kymco",
+    "model": "AK 550",
+    "source_order": 5,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071116
+  },
+  {
+    "brand_key": "motorcycle:kymco",
+    "kind": "motorcycle",
+    "brand_id": "kymco",
+    "model": "Super 8",
+    "source_order": 6,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071116
+  },
+  {
+    "brand_key": "motorcycle:kymco",
+    "kind": "motorcycle",
+    "brand_id": "kymco",
+    "model": "DTX 360",
+    "source_order": 7,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071116
+  },
+  {
+    "brand_key": "motorcycle:benelli",
+    "kind": "motorcycle",
+    "brand_id": "benelli",
+    "model": "VLM 200",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071138
+  },
+  {
+    "brand_key": "motorcycle:benelli",
+    "kind": "motorcycle",
+    "brand_id": "benelli",
+    "model": "VLM 150",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071138
+  },
+  {
+    "brand_key": "motorcycle:benelli",
+    "kind": "motorcycle",
+    "brand_id": "benelli",
+    "model": "VLC 200",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071138
+  },
+  {
+    "brand_key": "motorcycle:benelli",
+    "kind": "motorcycle",
+    "brand_id": "benelli",
+    "model": "VLX 200",
+    "source_order": 3,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071138
+  },
+  {
+    "brand_key": "motorcycle:benelli",
+    "kind": "motorcycle",
+    "brand_id": "benelli",
+    "model": "VLR 200 Super Sport",
+    "source_order": 4,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071138
+  },
+  {
+    "brand_key": "motorcycle:benelli",
+    "kind": "motorcycle",
+    "brand_id": "benelli",
+    "model": "VLR 200 Sports",
+    "source_order": 5,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071138
+  },
+  {
+    "brand_key": "motorcycle:benelli",
+    "kind": "motorcycle",
+    "brand_id": "benelli",
+    "model": "VLR 150",
+    "source_order": 6,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071138
+  },
+  {
+    "brand_key": "motorcycle:benelli",
+    "kind": "motorcycle",
+    "brand_id": "benelli",
+    "model": "TNT 250",
+    "source_order": 7,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071138
+  },
+  {
+    "brand_key": "motorcycle:benelli",
+    "kind": "motorcycle",
+    "brand_id": "benelli",
+    "model": "TNT 150",
+    "source_order": 8,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071138
+  },
+  {
+    "brand_key": "motorcycle:benelli",
+    "kind": "motorcycle",
+    "brand_id": "benelli",
+    "model": "TNT 125",
+    "source_order": 9,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071138
+  },
+  {
+    "brand_key": "motorcycle:benelli",
+    "kind": "motorcycle",
+    "brand_id": "benelli",
+    "model": "TNT 25",
+    "source_order": 10,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071138
+  },
+  {
+    "brand_key": "motorcycle:benelli",
+    "kind": "motorcycle",
+    "brand_id": "benelli",
+    "model": "Leoncino 250",
+    "source_order": 11,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071138
+  },
+  {
+    "brand_key": "motorcycle:benelli",
+    "kind": "motorcycle",
+    "brand_id": "benelli",
+    "model": "Leoncino 500",
+    "source_order": 12,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071138
+  },
+  {
+    "brand_key": "motorcycle:benelli",
+    "kind": "motorcycle",
+    "brand_id": "benelli",
+    "model": "TRK 251",
+    "source_order": 13,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071138
+  },
+  {
+    "brand_key": "motorcycle:benelli",
+    "kind": "motorcycle",
+    "brand_id": "benelli",
+    "model": "TRK 502",
+    "source_order": 14,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071138
+  },
+  {
+    "brand_key": "motorcycle:benelli",
+    "kind": "motorcycle",
+    "brand_id": "benelli",
+    "model": "VLX 150",
+    "source_order": 15,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071138
+  },
+  {
+    "brand_key": "motorcycle:benelli",
+    "kind": "motorcycle",
+    "brand_id": "benelli",
+    "model": "Imperiale 400",
+    "source_order": 16,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071138
+  },
+  {
+    "brand_key": "motorcycle:keeway",
+    "kind": "motorcycle",
+    "brand_id": "keeway",
+    "model": "RKF 125",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071160
+  },
+  {
+    "brand_key": "motorcycle:keeway",
+    "kind": "motorcycle",
+    "brand_id": "keeway",
+    "model": "RKS 150",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071160
+  },
+  {
+    "brand_key": "motorcycle:keeway",
+    "kind": "motorcycle",
+    "brand_id": "keeway",
+    "model": "Superlight 150",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071160
+  },
+  {
+    "brand_key": "motorcycle:keeway",
+    "kind": "motorcycle",
+    "brand_id": "keeway",
+    "model": "Vieste 300",
+    "source_order": 3,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071160
+  },
+  {
+    "brand_key": "motorcycle:keeway",
+    "kind": "motorcycle",
+    "brand_id": "keeway",
+    "model": "K-Light 202",
+    "source_order": 4,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071160
+  },
+  {
+    "brand_key": "motorcycle:keeway",
+    "kind": "motorcycle",
+    "brand_id": "keeway",
+    "model": "Cityblade 150",
+    "source_order": 5,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071160
+  },
+  {
+    "brand_key": "motorcycle:hero",
+    "kind": "motorcycle",
+    "brand_id": "hero",
+    "model": "Hunk 160R",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071182
+  },
+  {
+    "brand_key": "motorcycle:hero",
+    "kind": "motorcycle",
+    "brand_id": "hero",
+    "model": "Hunk 150",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071182
+  },
+  {
+    "brand_key": "motorcycle:hero",
+    "kind": "motorcycle",
+    "brand_id": "hero",
+    "model": "Xpulse 200",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071182
+  },
+  {
+    "brand_key": "motorcycle:hero",
+    "kind": "motorcycle",
+    "brand_id": "hero",
+    "model": "Splendor Plus",
+    "source_order": 3,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071182
+  },
+  {
+    "brand_key": "motorcycle:hero",
+    "kind": "motorcycle",
+    "brand_id": "hero",
+    "model": "Glamour 125",
+    "source_order": 4,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071182
+  },
+  {
+    "brand_key": "motorcycle:hero",
+    "kind": "motorcycle",
+    "brand_id": "hero",
+    "model": "Maestro Edge 125",
+    "source_order": 5,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071182
+  },
+  {
+    "brand_key": "motorcycle:lifan",
+    "kind": "motorcycle",
+    "brand_id": "lifan",
+    "model": "KPR 200",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071204
+  },
+  {
+    "brand_key": "motorcycle:lifan",
+    "kind": "motorcycle",
+    "brand_id": "lifan",
+    "model": "KPR 150",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071204
+  },
+  {
+    "brand_key": "motorcycle:lifan",
+    "kind": "motorcycle",
+    "brand_id": "lifan",
+    "model": "LF150",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071204
+  },
+  {
+    "brand_key": "motorcycle:lifan",
+    "kind": "motorcycle",
+    "brand_id": "lifan",
+    "model": "KP Mini 150",
+    "source_order": 3,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071204
+  },
+  {
+    "brand_key": "motorcycle:lifan",
+    "kind": "motorcycle",
+    "brand_id": "lifan",
+    "model": "V16",
+    "source_order": 4,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071204
+  },
+  {
+    "brand_key": "motorcycle:cfmoto",
+    "kind": "motorcycle",
+    "brand_id": "cfmoto",
+    "model": "150NK",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071226
+  },
+  {
+    "brand_key": "motorcycle:cfmoto",
+    "kind": "motorcycle",
+    "brand_id": "cfmoto",
+    "model": "250NK",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071226
+  },
+  {
+    "brand_key": "motorcycle:cfmoto",
+    "kind": "motorcycle",
+    "brand_id": "cfmoto",
+    "model": "300SR",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071226
+  },
+  {
+    "brand_key": "motorcycle:cfmoto",
+    "kind": "motorcycle",
+    "brand_id": "cfmoto",
+    "model": "450SR",
+    "source_order": 3,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071226
+  },
+  {
+    "brand_key": "motorcycle:cfmoto",
+    "kind": "motorcycle",
+    "brand_id": "cfmoto",
+    "model": "650MT",
+    "source_order": 4,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071226
+  },
+  {
+    "brand_key": "motorcycle:cfmoto",
+    "kind": "motorcycle",
+    "brand_id": "cfmoto",
+    "model": "800MT",
+    "source_order": 5,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071226
+  },
+  {
+    "brand_key": "motorcycle:ktm",
+    "kind": "motorcycle",
+    "brand_id": "ktm",
+    "model": "Duke 200",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071248
+  },
+  {
+    "brand_key": "motorcycle:ktm",
+    "kind": "motorcycle",
+    "brand_id": "ktm",
+    "model": "Duke 250",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071248
+  },
+  {
+    "brand_key": "motorcycle:ktm",
+    "kind": "motorcycle",
+    "brand_id": "ktm",
+    "model": "Duke 390",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071248
+  },
+  {
+    "brand_key": "motorcycle:ktm",
+    "kind": "motorcycle",
+    "brand_id": "ktm",
+    "model": "RC 200",
+    "source_order": 3,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071248
+  },
+  {
+    "brand_key": "motorcycle:ktm",
+    "kind": "motorcycle",
+    "brand_id": "ktm",
+    "model": "RC 390",
+    "source_order": 4,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071248
+  },
+  {
+    "brand_key": "motorcycle:ktm",
+    "kind": "motorcycle",
+    "brand_id": "ktm",
+    "model": "390 Adventure",
+    "source_order": 5,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071248
+  },
+  {
+    "brand_key": "motorcycle:ktm",
+    "kind": "motorcycle",
+    "brand_id": "ktm",
+    "model": "790 Duke",
+    "source_order": 6,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071248
+  },
+  {
+    "brand_key": "motorcycle:kawasaki",
+    "kind": "motorcycle",
+    "brand_id": "kawasaki",
+    "model": "Ninja 400",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071270
+  },
+  {
+    "brand_key": "motorcycle:kawasaki",
+    "kind": "motorcycle",
+    "brand_id": "kawasaki",
+    "model": "Z400",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071270
+  },
+  {
+    "brand_key": "motorcycle:kawasaki",
+    "kind": "motorcycle",
+    "brand_id": "kawasaki",
+    "model": "Ninja 650",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071270
+  },
+  {
+    "brand_key": "motorcycle:kawasaki",
+    "kind": "motorcycle",
+    "brand_id": "kawasaki",
+    "model": "Z650",
+    "source_order": 3,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071270
+  },
+  {
+    "brand_key": "motorcycle:kawasaki",
+    "kind": "motorcycle",
+    "brand_id": "kawasaki",
+    "model": "Z900",
+    "source_order": 4,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071270
+  },
+  {
+    "brand_key": "motorcycle:kawasaki",
+    "kind": "motorcycle",
+    "brand_id": "kawasaki",
+    "model": "Versys 650",
+    "source_order": 5,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071270
+  },
+  {
+    "brand_key": "motorcycle:kawasaki",
+    "kind": "motorcycle",
+    "brand_id": "kawasaki",
+    "model": "Vulcan S",
+    "source_order": 6,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071270
+  },
+  {
+    "brand_key": "motorcycle:vespa",
+    "kind": "motorcycle",
+    "brand_id": "vespa",
+    "model": "Primavera 150",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071292
+  },
+  {
+    "brand_key": "motorcycle:vespa",
+    "kind": "motorcycle",
+    "brand_id": "vespa",
+    "model": "Sprint 150",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071292
+  },
+  {
+    "brand_key": "motorcycle:vespa",
+    "kind": "motorcycle",
+    "brand_id": "vespa",
+    "model": "GTS 300",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071292
+  },
+  {
+    "brand_key": "motorcycle:vespa",
+    "kind": "motorcycle",
+    "brand_id": "vespa",
+    "model": "LX 125",
+    "source_order": 3,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071292
+  },
+  {
+    "brand_key": "motorcycle:vespa",
+    "kind": "motorcycle",
+    "brand_id": "vespa",
+    "model": "Elettrica",
+    "source_order": 4,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071292
+  },
+  {
+    "brand_key": "motorcycle:royal-enfield",
+    "kind": "motorcycle",
+    "brand_id": "royal-enfield",
+    "model": "Classic 350",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071314
+  },
+  {
+    "brand_key": "motorcycle:royal-enfield",
+    "kind": "motorcycle",
+    "brand_id": "royal-enfield",
+    "model": "Meteor 350",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071314
+  },
+  {
+    "brand_key": "motorcycle:royal-enfield",
+    "kind": "motorcycle",
+    "brand_id": "royal-enfield",
+    "model": "Hunter 350",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071314
+  },
+  {
+    "brand_key": "motorcycle:royal-enfield",
+    "kind": "motorcycle",
+    "brand_id": "royal-enfield",
+    "model": "Himalayan 450",
+    "source_order": 3,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071314
+  },
+  {
+    "brand_key": "motorcycle:royal-enfield",
+    "kind": "motorcycle",
+    "brand_id": "royal-enfield",
+    "model": "Interceptor 650",
+    "source_order": 4,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071314
+  },
+  {
+    "brand_key": "motorcycle:royal-enfield",
+    "kind": "motorcycle",
+    "brand_id": "royal-enfield",
+    "model": "Continental GT 650",
+    "source_order": 5,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071314
+  },
+  {
+    "brand_key": "motorcycle:bmw",
+    "kind": "motorcycle",
+    "brand_id": "bmw",
+    "model": "G 310 R",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071336
+  },
+  {
+    "brand_key": "motorcycle:bmw",
+    "kind": "motorcycle",
+    "brand_id": "bmw",
+    "model": "G 310 GS",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071336
+  },
+  {
+    "brand_key": "motorcycle:bmw",
+    "kind": "motorcycle",
+    "brand_id": "bmw",
+    "model": "F 900 R",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071336
+  },
+  {
+    "brand_key": "motorcycle:bmw",
+    "kind": "motorcycle",
+    "brand_id": "bmw",
+    "model": "R 1250 GS",
+    "source_order": 3,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071336
+  },
+  {
+    "brand_key": "motorcycle:bmw",
+    "kind": "motorcycle",
+    "brand_id": "bmw",
+    "model": "R 1300 GS",
+    "source_order": 4,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071336
+  },
+  {
+    "brand_key": "motorcycle:bmw",
+    "kind": "motorcycle",
+    "brand_id": "bmw",
+    "model": "S 1000 RR",
+    "source_order": 5,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071336
+  },
+  {
+    "brand_key": "motorcycle:bmw",
+    "kind": "motorcycle",
+    "brand_id": "bmw",
+    "model": "C 400 X",
+    "source_order": 6,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071336
+  },
+  {
+    "brand_key": "motorcycle:harley-davidson",
+    "kind": "motorcycle",
+    "brand_id": "harley-davidson",
+    "model": "Iron 883",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071358
+  },
+  {
+    "brand_key": "motorcycle:harley-davidson",
+    "kind": "motorcycle",
+    "brand_id": "harley-davidson",
+    "model": "Street Bob",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071358
+  },
+  {
+    "brand_key": "motorcycle:harley-davidson",
+    "kind": "motorcycle",
+    "brand_id": "harley-davidson",
+    "model": "Fat Boy",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071358
+  },
+  {
+    "brand_key": "motorcycle:harley-davidson",
+    "kind": "motorcycle",
+    "brand_id": "harley-davidson",
+    "model": "Sportster S",
+    "source_order": 3,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071358
+  },
+  {
+    "brand_key": "motorcycle:harley-davidson",
+    "kind": "motorcycle",
+    "brand_id": "harley-davidson",
+    "model": "Pan America",
+    "source_order": 4,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071358
+  },
+  {
+    "brand_key": "motorcycle:harley-davidson",
+    "kind": "motorcycle",
+    "brand_id": "harley-davidson",
+    "model": "X 350",
+    "source_order": 5,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071358
+  },
+  {
+    "brand_key": "motorcycle:ducati",
+    "kind": "motorcycle",
+    "brand_id": "ducati",
+    "model": "Monster",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071380
+  },
+  {
+    "brand_key": "motorcycle:ducati",
+    "kind": "motorcycle",
+    "brand_id": "ducati",
+    "model": "Scrambler Icon",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071380
+  },
+  {
+    "brand_key": "motorcycle:ducati",
+    "kind": "motorcycle",
+    "brand_id": "ducati",
+    "model": "Panigale V2",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071380
+  },
+  {
+    "brand_key": "motorcycle:ducati",
+    "kind": "motorcycle",
+    "brand_id": "ducati",
+    "model": "Multistrada V2",
+    "source_order": 3,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071380
+  },
+  {
+    "brand_key": "motorcycle:ducati",
+    "kind": "motorcycle",
+    "brand_id": "ducati",
+    "model": "Diavel V4",
+    "source_order": 4,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071380
+  },
+  {
+    "brand_key": "motorcycle:zontes",
+    "kind": "motorcycle",
+    "brand_id": "zontes",
+    "model": "ZT125-U",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071402
+  },
+  {
+    "brand_key": "motorcycle:zontes",
+    "kind": "motorcycle",
+    "brand_id": "zontes",
+    "model": "ZT310-R",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071402
+  },
+  {
+    "brand_key": "motorcycle:zontes",
+    "kind": "motorcycle",
+    "brand_id": "zontes",
+    "model": "ZT350-T",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071402
+  },
+  {
+    "brand_key": "motorcycle:zontes",
+    "kind": "motorcycle",
+    "brand_id": "zontes",
+    "model": "ZT350-D",
+    "source_order": 3,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071402
+  },
+  {
+    "brand_key": "motorcycle:qj-motor",
+    "kind": "motorcycle",
+    "brand_id": "qj-motor",
+    "model": "SRK 250",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071424
+  },
+  {
+    "brand_key": "motorcycle:qj-motor",
+    "kind": "motorcycle",
+    "brand_id": "qj-motor",
+    "model": "SRK 400",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071424
+  },
+  {
+    "brand_key": "motorcycle:qj-motor",
+    "kind": "motorcycle",
+    "brand_id": "qj-motor",
+    "model": "SRT 550",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071424
+  },
+  {
+    "brand_key": "motorcycle:qj-motor",
+    "kind": "motorcycle",
+    "brand_id": "qj-motor",
+    "model": "Fort 350",
+    "source_order": 3,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071424
+  },
+  {
+    "brand_key": "motorcycle:niu",
+    "kind": "motorcycle",
+    "brand_id": "niu",
+    "model": "NQi",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071446
+  },
+  {
+    "brand_key": "motorcycle:niu",
+    "kind": "motorcycle",
+    "brand_id": "niu",
+    "model": "MQi+",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071446
+  },
+  {
+    "brand_key": "motorcycle:niu",
+    "kind": "motorcycle",
+    "brand_id": "niu",
+    "model": "UQi",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071446
+  },
+  {
+    "brand_key": "motorcycle:niu",
+    "kind": "motorcycle",
+    "brand_id": "niu",
+    "model": "RQi",
+    "source_order": 3,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071446
+  },
+  {
+    "brand_key": "motorcycle:yadea",
+    "kind": "motorcycle",
+    "brand_id": "yadea",
+    "model": "G5",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071468
+  },
+  {
+    "brand_key": "motorcycle:yadea",
+    "kind": "motorcycle",
+    "brand_id": "yadea",
+    "model": "C1S",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071468
+  },
+  {
+    "brand_key": "motorcycle:yadea",
+    "kind": "motorcycle",
+    "brand_id": "yadea",
+    "model": "DT3",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071468
+  },
+  {
+    "brand_key": "motorcycle:yadea",
+    "kind": "motorcycle",
+    "brand_id": "yadea",
+    "model": "Elite Prime",
+    "source_order": 3,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071468
+  },
+  {
+    "brand_key": "motorcycle:yadea",
+    "kind": "motorcycle",
+    "brand_id": "yadea",
+    "model": "Velax",
+    "source_order": 4,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071468
+  },
+  {
+    "brand_key": "motorcycle:haojiang",
+    "kind": "motorcycle",
+    "brand_id": "haojiang",
+    "model": "F250",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071490
+  },
+  {
+    "brand_key": "motorcycle:haojiang",
+    "kind": "motorcycle",
+    "brand_id": "haojiang",
+    "model": "L250",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071490
+  },
+  {
+    "brand_key": "motorcycle:haojiang",
+    "kind": "motorcycle",
+    "brand_id": "haojiang",
+    "model": "V250",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071490
+  },
+  {
+    "brand_key": "motorcycle:haojiang",
+    "kind": "motorcycle",
+    "brand_id": "haojiang",
+    "model": "H250",
+    "source_order": 3,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071490
+  },
+  {
+    "brand_key": "motorcycle:haojiang",
+    "kind": "motorcycle",
+    "brand_id": "haojiang",
+    "model": "Z250",
+    "source_order": 4,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071490
+  },
+  {
+    "brand_key": "motorcycle:haojiang",
+    "kind": "motorcycle",
+    "brand_id": "haojiang",
+    "model": "TX 250",
+    "source_order": 5,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071490
+  },
+  {
+    "brand_key": "truck:isuzu",
+    "kind": "truck",
+    "brand_id": "isuzu",
+    "model": "D-Max",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071614
+  },
+  {
+    "brand_key": "truck:isuzu",
+    "kind": "truck",
+    "brand_id": "isuzu",
+    "model": "NPR",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071614
+  },
+  {
+    "brand_key": "truck:isuzu",
+    "kind": "truck",
+    "brand_id": "isuzu",
+    "model": "NKR",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071614
+  },
+  {
+    "brand_key": "truck:isuzu",
+    "kind": "truck",
+    "brand_id": "isuzu",
+    "model": "NQR",
+    "source_order": 3,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071614
+  },
+  {
+    "brand_key": "truck:isuzu",
+    "kind": "truck",
+    "brand_id": "isuzu",
+    "model": "NMR",
+    "source_order": 4,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071614
+  },
+  {
+    "brand_key": "truck:isuzu",
+    "kind": "truck",
+    "brand_id": "isuzu",
+    "model": "FVR",
+    "source_order": 5,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071614
+  },
+  {
+    "brand_key": "truck:isuzu",
+    "kind": "truck",
+    "brand_id": "isuzu",
+    "model": "FTR",
+    "source_order": 6,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071614
+  },
+  {
+    "brand_key": "truck:isuzu",
+    "kind": "truck",
+    "brand_id": "isuzu",
+    "model": "Elf",
+    "source_order": 7,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071614
+  },
+  {
+    "brand_key": "truck:chevrolet",
+    "kind": "truck",
+    "brand_id": "chevrolet",
+    "model": "N300",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071636
+  },
+  {
+    "brand_key": "truck:chevrolet",
+    "kind": "truck",
+    "brand_id": "chevrolet",
+    "model": "N400",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071636
+  },
+  {
+    "brand_key": "truck:chevrolet",
+    "kind": "truck",
+    "brand_id": "chevrolet",
+    "model": "Dimax",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071636
+  },
+  {
+    "brand_key": "truck:chevrolet",
+    "kind": "truck",
+    "brand_id": "chevrolet",
+    "model": "NPR",
+    "source_order": 3,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071636
+  },
+  {
+    "brand_key": "truck:chevrolet",
+    "kind": "truck",
+    "brand_id": "chevrolet",
+    "model": "NKR",
+    "source_order": 4,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071636
+  },
+  {
+    "brand_key": "truck:chevrolet",
+    "kind": "truck",
+    "brand_id": "chevrolet",
+    "model": "NQR",
+    "source_order": 5,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071636
+  },
+  {
+    "brand_key": "truck:chevrolet",
+    "kind": "truck",
+    "brand_id": "chevrolet",
+    "model": "FTR",
+    "source_order": 6,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071636
+  },
+  {
+    "brand_key": "truck:chevrolet",
+    "kind": "truck",
+    "brand_id": "chevrolet",
+    "model": "FVR",
+    "source_order": 7,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071636
+  },
+  {
+    "brand_key": "truck:chevrolet",
+    "kind": "truck",
+    "brand_id": "chevrolet",
+    "model": "T-Series",
+    "source_order": 8,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071636
+  },
+  {
+    "brand_key": "truck:toyota",
+    "kind": "truck",
+    "brand_id": "toyota",
+    "model": "Hilux",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071658
+  },
+  {
+    "brand_key": "truck:toyota",
+    "kind": "truck",
+    "brand_id": "toyota",
+    "model": "Land Cruiser Pickup",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071658
+  },
+  {
+    "brand_key": "truck:toyota",
+    "kind": "truck",
+    "brand_id": "toyota",
+    "model": "Hiace",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071658
+  },
+  {
+    "brand_key": "truck:toyota",
+    "kind": "truck",
+    "brand_id": "toyota",
+    "model": "Dyna",
+    "source_order": 3,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071658
+  },
+  {
+    "brand_key": "truck:toyota",
+    "kind": "truck",
+    "brand_id": "toyota",
+    "model": "Coaster",
+    "source_order": 4,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071658
+  },
+  {
+    "brand_key": "truck:nissan",
+    "kind": "truck",
+    "brand_id": "nissan",
+    "model": "Navara",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071680
+  },
+  {
+    "brand_key": "truck:nissan",
+    "kind": "truck",
+    "brand_id": "nissan",
+    "model": "Pickup Hardbody",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071680
+  },
+  {
+    "brand_key": "truck:nissan",
+    "kind": "truck",
+    "brand_id": "nissan",
+    "model": "Urvan",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071680
+  },
+  {
+    "brand_key": "truck:nissan",
+    "kind": "truck",
+    "brand_id": "nissan",
+    "model": "Cabstar",
+    "source_order": 3,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071680
+  },
+  {
+    "brand_key": "truck:nissan",
+    "kind": "truck",
+    "brand_id": "nissan",
+    "model": "NV350",
+    "source_order": 4,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071680
+  },
+  {
+    "brand_key": "truck:mitsubishi",
+    "kind": "truck",
+    "brand_id": "mitsubishi",
+    "model": "L200",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071702
+  },
+  {
+    "brand_key": "truck:mitsubishi",
+    "kind": "truck",
+    "brand_id": "mitsubishi",
+    "model": "Canter",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071702
+  },
+  {
+    "brand_key": "truck:mitsubishi",
+    "kind": "truck",
+    "brand_id": "mitsubishi",
+    "model": "Fuso",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071702
+  },
+  {
+    "brand_key": "truck:mitsubishi",
+    "kind": "truck",
+    "brand_id": "mitsubishi",
+    "model": "L300",
+    "source_order": 3,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071702
+  },
+  {
+    "brand_key": "truck:hyundai",
+    "kind": "truck",
+    "brand_id": "hyundai",
+    "model": "H100",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071724
+  },
+  {
+    "brand_key": "truck:hyundai",
+    "kind": "truck",
+    "brand_id": "hyundai",
+    "model": "H1",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071724
+  },
+  {
+    "brand_key": "truck:hyundai",
+    "kind": "truck",
+    "brand_id": "hyundai",
+    "model": "HD65",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071724
+  },
+  {
+    "brand_key": "truck:hyundai",
+    "kind": "truck",
+    "brand_id": "hyundai",
+    "model": "HD72",
+    "source_order": 3,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071724
+  },
+  {
+    "brand_key": "truck:hyundai",
+    "kind": "truck",
+    "brand_id": "hyundai",
+    "model": "HD78",
+    "source_order": 4,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071724
+  },
+  {
+    "brand_key": "truck:hyundai",
+    "kind": "truck",
+    "brand_id": "hyundai",
+    "model": "Mighty",
+    "source_order": 5,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071724
+  },
+  {
+    "brand_key": "truck:hyundai",
+    "kind": "truck",
+    "brand_id": "hyundai",
+    "model": "Porter",
+    "source_order": 6,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071724
+  },
+  {
+    "brand_key": "truck:hyundai",
+    "kind": "truck",
+    "brand_id": "hyundai",
+    "model": "Xcient",
+    "source_order": 7,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071724
+  },
+  {
+    "brand_key": "truck:kia",
+    "kind": "truck",
+    "brand_id": "kia",
+    "model": "K2700",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071746
+  },
+  {
+    "brand_key": "truck:kia",
+    "kind": "truck",
+    "brand_id": "kia",
+    "model": "K3000",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071746
+  },
+  {
+    "brand_key": "truck:kia",
+    "kind": "truck",
+    "brand_id": "kia",
+    "model": "Bongo",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071746
+  },
+  {
+    "brand_key": "truck:kia",
+    "kind": "truck",
+    "brand_id": "kia",
+    "model": "K4000",
+    "source_order": 3,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071746
+  },
+  {
+    "brand_key": "truck:kia",
+    "kind": "truck",
+    "brand_id": "kia",
+    "model": "Frontier",
+    "source_order": 4,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071746
+  },
+  {
+    "brand_key": "truck:mercedes-benz",
+    "kind": "truck",
+    "brand_id": "mercedes-benz",
+    "model": "Sprinter",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071768
+  },
+  {
+    "brand_key": "truck:mercedes-benz",
+    "kind": "truck",
+    "brand_id": "mercedes-benz",
+    "model": "Vito",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071768
+  },
+  {
+    "brand_key": "truck:mercedes-benz",
+    "kind": "truck",
+    "brand_id": "mercedes-benz",
+    "model": "Atego",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071768
+  },
+  {
+    "brand_key": "truck:mercedes-benz",
+    "kind": "truck",
+    "brand_id": "mercedes-benz",
+    "model": "Axor",
+    "source_order": 3,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071768
+  },
+  {
+    "brand_key": "truck:mercedes-benz",
+    "kind": "truck",
+    "brand_id": "mercedes-benz",
+    "model": "Actros",
+    "source_order": 4,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071768
+  },
+  {
+    "brand_key": "truck:mercedes-benz",
+    "kind": "truck",
+    "brand_id": "mercedes-benz",
+    "model": "Arocs",
+    "source_order": 5,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071768
+  },
+  {
+    "brand_key": "truck:mercedes-benz",
+    "kind": "truck",
+    "brand_id": "mercedes-benz",
+    "model": "Unimog",
+    "source_order": 6,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071768
+  },
+  {
+    "brand_key": "truck:man",
+    "kind": "truck",
+    "brand_id": "man",
+    "model": "TGL",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071790
+  },
+  {
+    "brand_key": "truck:man",
+    "kind": "truck",
+    "brand_id": "man",
+    "model": "TGM",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071790
+  },
+  {
+    "brand_key": "truck:man",
+    "kind": "truck",
+    "brand_id": "man",
+    "model": "TGS",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071790
+  },
+  {
+    "brand_key": "truck:man",
+    "kind": "truck",
+    "brand_id": "man",
+    "model": "TGX",
+    "source_order": 3,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071790
+  },
+  {
+    "brand_key": "truck:volvo",
+    "kind": "truck",
+    "brand_id": "volvo",
+    "model": "FL",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071812
+  },
+  {
+    "brand_key": "truck:volvo",
+    "kind": "truck",
+    "brand_id": "volvo",
+    "model": "FM",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071812
+  },
+  {
+    "brand_key": "truck:volvo",
+    "kind": "truck",
+    "brand_id": "volvo",
+    "model": "FMX",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071812
+  },
+  {
+    "brand_key": "truck:volvo",
+    "kind": "truck",
+    "brand_id": "volvo",
+    "model": "FH",
+    "source_order": 3,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071812
+  },
+  {
+    "brand_key": "truck:scania",
+    "kind": "truck",
+    "brand_id": "scania",
+    "model": "P Series",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071834
+  },
+  {
+    "brand_key": "truck:scania",
+    "kind": "truck",
+    "brand_id": "scania",
+    "model": "G Series",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071834
+  },
+  {
+    "brand_key": "truck:scania",
+    "kind": "truck",
+    "brand_id": "scania",
+    "model": "R Series",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071834
+  },
+  {
+    "brand_key": "truck:scania",
+    "kind": "truck",
+    "brand_id": "scania",
+    "model": "S Series",
+    "source_order": 3,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071834
+  },
+  {
+    "brand_key": "truck:iveco",
+    "kind": "truck",
+    "brand_id": "iveco",
+    "model": "Daily",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071856
+  },
+  {
+    "brand_key": "truck:iveco",
+    "kind": "truck",
+    "brand_id": "iveco",
+    "model": "Eurocargo",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071856
+  },
+  {
+    "brand_key": "truck:iveco",
+    "kind": "truck",
+    "brand_id": "iveco",
+    "model": "Stralis",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071856
+  },
+  {
+    "brand_key": "truck:iveco",
+    "kind": "truck",
+    "brand_id": "iveco",
+    "model": "Trakker",
+    "source_order": 3,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071856
+  },
+  {
+    "brand_key": "truck:hino",
+    "kind": "truck",
+    "brand_id": "hino",
+    "model": "300 Series",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071878
+  },
+  {
+    "brand_key": "truck:hino",
+    "kind": "truck",
+    "brand_id": "hino",
+    "model": "500 Series",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071878
+  },
+  {
+    "brand_key": "truck:hino",
+    "kind": "truck",
+    "brand_id": "hino",
+    "model": "700 Series",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071878
+  },
+  {
+    "brand_key": "truck:dfsk",
+    "kind": "truck",
+    "brand_id": "dfsk",
+    "model": "C31",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071900
+  },
+  {
+    "brand_key": "truck:dfsk",
+    "kind": "truck",
+    "brand_id": "dfsk",
+    "model": "C32",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071900
+  },
+  {
+    "brand_key": "truck:dfsk",
+    "kind": "truck",
+    "brand_id": "dfsk",
+    "model": "C35",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071900
+  },
+  {
+    "brand_key": "truck:dfsk",
+    "kind": "truck",
+    "brand_id": "dfsk",
+    "model": "C37",
+    "source_order": 3,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071900
+  },
+  {
+    "brand_key": "truck:dfsk",
+    "kind": "truck",
+    "brand_id": "dfsk",
+    "model": "K01",
+    "source_order": 4,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071900
+  },
+  {
+    "brand_key": "truck:dfsk",
+    "kind": "truck",
+    "brand_id": "dfsk",
+    "model": "K05",
+    "source_order": 5,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071900
+  },
+  {
+    "brand_key": "truck:dfsk",
+    "kind": "truck",
+    "brand_id": "dfsk",
+    "model": "EC35",
+    "source_order": 6,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071900
+  },
+  {
+    "brand_key": "truck:jac",
+    "kind": "truck",
+    "brand_id": "jac",
+    "model": "X200",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071922
+  },
+  {
+    "brand_key": "truck:jac",
+    "kind": "truck",
+    "brand_id": "jac",
+    "model": "T6",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071922
+  },
+  {
+    "brand_key": "truck:jac",
+    "kind": "truck",
+    "brand_id": "jac",
+    "model": "T8",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071922
+  },
+  {
+    "brand_key": "truck:jac",
+    "kind": "truck",
+    "brand_id": "jac",
+    "model": "N25",
+    "source_order": 3,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071922
+  },
+  {
+    "brand_key": "truck:jac",
+    "kind": "truck",
+    "brand_id": "jac",
+    "model": "N35",
+    "source_order": 4,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071922
+  },
+  {
+    "brand_key": "truck:jac",
+    "kind": "truck",
+    "brand_id": "jac",
+    "model": "N56",
+    "source_order": 5,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071922
+  },
+  {
+    "brand_key": "truck:jac",
+    "kind": "truck",
+    "brand_id": "jac",
+    "model": "N75",
+    "source_order": 6,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071922
+  },
+  {
+    "brand_key": "truck:jac",
+    "kind": "truck",
+    "brand_id": "jac",
+    "model": "N120",
+    "source_order": 7,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071922
+  },
+  {
+    "brand_key": "truck:foton",
+    "kind": "truck",
+    "brand_id": "foton",
+    "model": "Tunland",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071944
+  },
+  {
+    "brand_key": "truck:foton",
+    "kind": "truck",
+    "brand_id": "foton",
+    "model": "Aumark",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071944
+  },
+  {
+    "brand_key": "truck:foton",
+    "kind": "truck",
+    "brand_id": "foton",
+    "model": "View",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071944
+  },
+  {
+    "brand_key": "truck:foton",
+    "kind": "truck",
+    "brand_id": "foton",
+    "model": "Gratour",
+    "source_order": 3,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071944
+  },
+  {
+    "brand_key": "truck:foton",
+    "kind": "truck",
+    "brand_id": "foton",
+    "model": "Auman",
+    "source_order": 4,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071944
+  },
+  {
+    "brand_key": "truck:dongfeng",
+    "kind": "truck",
+    "brand_id": "dongfeng",
+    "model": "Captain",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071966
+  },
+  {
+    "brand_key": "truck:dongfeng",
+    "kind": "truck",
+    "brand_id": "dongfeng",
+    "model": "Rich 6",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071966
+  },
+  {
+    "brand_key": "truck:dongfeng",
+    "kind": "truck",
+    "brand_id": "dongfeng",
+    "model": "Duolika",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071966
+  },
+  {
+    "brand_key": "truck:dongfeng",
+    "kind": "truck",
+    "brand_id": "dongfeng",
+    "model": "KR",
+    "source_order": 3,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071966
+  },
+  {
+    "brand_key": "truck:dongfeng",
+    "kind": "truck",
+    "brand_id": "dongfeng",
+    "model": "KL",
+    "source_order": 4,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071966
+  },
+  {
+    "brand_key": "truck:suzuki",
+    "kind": "truck",
+    "brand_id": "suzuki",
+    "model": "Carry",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071988
+  },
+  {
+    "brand_key": "truck:suzuki",
+    "kind": "truck",
+    "brand_id": "suzuki",
+    "model": "Super Carry",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071988
+  },
+  {
+    "brand_key": "truck:suzuki",
+    "kind": "truck",
+    "brand_id": "suzuki",
+    "model": "APV",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1071988
+  },
+  {
+    "brand_key": "truck:ford",
+    "kind": "truck",
+    "brand_id": "ford",
+    "model": "Ranger",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1072010
+  },
+  {
+    "brand_key": "truck:ford",
+    "kind": "truck",
+    "brand_id": "ford",
+    "model": "Transit",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1072010
+  },
+  {
+    "brand_key": "truck:ford",
+    "kind": "truck",
+    "brand_id": "ford",
+    "model": "F-150",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1072010
+  },
+  {
+    "brand_key": "truck:peugeot",
+    "kind": "truck",
+    "brand_id": "peugeot",
+    "model": "Landtrek",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1072032
+  },
+  {
+    "brand_key": "truck:peugeot",
+    "kind": "truck",
+    "brand_id": "peugeot",
+    "model": "Boxer",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1072032
+  },
+  {
+    "brand_key": "truck:peugeot",
+    "kind": "truck",
+    "brand_id": "peugeot",
+    "model": "Partner",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1072032
+  },
+  {
+    "brand_key": "truck:peugeot",
+    "kind": "truck",
+    "brand_id": "peugeot",
+    "model": "Expert",
+    "source_order": 3,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1072032
+  },
+  {
+    "brand_key": "truck:mazda",
+    "kind": "truck",
+    "brand_id": "mazda",
+    "model": "BT-50",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1072054
+  },
+  {
+    "brand_key": "truck:tata",
+    "kind": "truck",
+    "brand_id": "tata",
+    "model": "Xenon",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1072076
+  },
+  {
+    "brand_key": "truck:tata",
+    "kind": "truck",
+    "brand_id": "tata",
+    "model": "Super Ace",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1072076
+  },
+  {
+    "brand_key": "truck:tata",
+    "kind": "truck",
+    "brand_id": "tata",
+    "model": "LPT 613",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1072076
+  },
+  {
+    "brand_key": "truck:tata",
+    "kind": "truck",
+    "brand_id": "tata",
+    "model": "LPT 1618",
+    "source_order": 3,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1072076
+  },
+  {
+    "brand_key": "truck:tata",
+    "kind": "truck",
+    "brand_id": "tata",
+    "model": "Ultra",
+    "source_order": 4,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1072076
+  },
+  {
+    "brand_key": "truck:jmc",
+    "kind": "truck",
+    "brand_id": "jmc",
+    "model": "Vigus",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1072098
+  },
+  {
+    "brand_key": "truck:jmc",
+    "kind": "truck",
+    "brand_id": "jmc",
+    "model": "Boarding",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1072098
+  },
+  {
+    "brand_key": "truck:jmc",
+    "kind": "truck",
+    "brand_id": "jmc",
+    "model": "N800",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1072098
+  },
+  {
+    "brand_key": "truck:jmc",
+    "kind": "truck",
+    "brand_id": "jmc",
+    "model": "Carrying",
+    "source_order": 3,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1072098
+  },
+  {
+    "brand_key": "truck:changan",
+    "kind": "truck",
+    "brand_id": "changan",
+    "model": "Hunter",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1072120
+  },
+  {
+    "brand_key": "truck:changan",
+    "kind": "truck",
+    "brand_id": "changan",
+    "model": "Kaicene F70",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1072120
+  },
+  {
+    "brand_key": "truck:changan",
+    "kind": "truck",
+    "brand_id": "changan",
+    "model": "Star Truck",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1072120
+  },
+  {
+    "brand_key": "truck:king-long",
+    "kind": "truck",
+    "brand_id": "king-long",
+    "model": "Kingo",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1072142
+  },
+  {
+    "brand_key": "truck:king-long",
+    "kind": "truck",
+    "brand_id": "king-long",
+    "model": "Mini Bus",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1072142
+  },
+  {
+    "brand_key": "truck:king-long",
+    "kind": "truck",
+    "brand_id": "king-long",
+    "model": "Coaster",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1072142
+  },
+  {
+    "brand_key": "truck:renault",
+    "kind": "truck",
+    "brand_id": "renault",
+    "model": "Master",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1072164
+  },
+  {
+    "brand_key": "truck:renault",
+    "kind": "truck",
+    "brand_id": "renault",
+    "model": "Kangoo",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1072164
+  },
+  {
+    "brand_key": "truck:renault",
+    "kind": "truck",
+    "brand_id": "renault",
+    "model": "Trafic",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1072164
+  },
+  {
+    "brand_key": "truck:fiat",
+    "kind": "truck",
+    "brand_id": "fiat",
+    "model": "Ducato",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1072186
+  },
+  {
+    "brand_key": "truck:fiat",
+    "kind": "truck",
+    "brand_id": "fiat",
+    "model": "Doblo Cargo",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1072186
+  },
+  {
+    "brand_key": "truck:fiat",
+    "kind": "truck",
+    "brand_id": "fiat",
+    "model": "Fiorino",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1072186
+  },
+  {
+    "brand_key": "car:jaguar",
+    "kind": "car",
+    "brand_id": "jaguar",
+    "model": "XE",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1084910
+  },
+  {
+    "brand_key": "car:jaguar",
+    "kind": "car",
+    "brand_id": "jaguar",
+    "model": "XF",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1084910
+  },
+  {
+    "brand_key": "car:jaguar",
+    "kind": "car",
+    "brand_id": "jaguar",
+    "model": "F-Pace",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1084910
+  },
+  {
+    "brand_key": "car:jaguar",
+    "kind": "car",
+    "brand_id": "jaguar",
+    "model": "E-Pace",
+    "source_order": 3,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1084910
+  },
+  {
+    "brand_key": "car:maserati",
+    "kind": "car",
+    "brand_id": "maserati",
+    "model": "Ghibli",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1084932
+  },
+  {
+    "brand_key": "car:maserati",
+    "kind": "car",
+    "brand_id": "maserati",
+    "model": "Levante",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1084932
+  },
+  {
+    "brand_key": "car:maserati",
+    "kind": "car",
+    "brand_id": "maserati",
+    "model": "Grecale",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1084932
+  },
+  {
+    "brand_key": "car:toyota",
+    "kind": "car",
+    "brand_id": "toyota",
+    "model": "Corolla",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1084972
+  },
+  {
+    "brand_key": "car:toyota",
+    "kind": "car",
+    "brand_id": "toyota",
+    "model": "Yaris",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1084972
+  },
+  {
+    "brand_key": "car:toyota",
+    "kind": "car",
+    "brand_id": "toyota",
+    "model": "Fortuner",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1084972
+  },
+  {
+    "brand_key": "car:toyota",
+    "kind": "car",
+    "brand_id": "toyota",
+    "model": "Camry",
+    "source_order": 3,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1084972
+  },
+  {
+    "brand_key": "car:toyota",
+    "kind": "car",
+    "brand_id": "toyota",
+    "model": "RAV4",
+    "source_order": 4,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1084972
+  },
+  {
+    "brand_key": "car:mercedes-benz",
+    "kind": "car",
+    "brand_id": "mercedes-benz",
+    "model": "C-Class",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1084994
+  },
+  {
+    "brand_key": "car:mercedes-benz",
+    "kind": "car",
+    "brand_id": "mercedes-benz",
+    "model": "E-Class",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1084994
+  },
+  {
+    "brand_key": "car:mercedes-benz",
+    "kind": "car",
+    "brand_id": "mercedes-benz",
+    "model": "S-Class",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1084994
+  },
+  {
+    "brand_key": "car:mercedes-benz",
+    "kind": "car",
+    "brand_id": "mercedes-benz",
+    "model": "GLA",
+    "source_order": 3,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1084994
+  },
+  {
+    "brand_key": "car:bmw",
+    "kind": "car",
+    "brand_id": "bmw",
+    "model": "3 Series",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085016
+  },
+  {
+    "brand_key": "car:bmw",
+    "kind": "car",
+    "brand_id": "bmw",
+    "model": "5 Series",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085016
+  },
+  {
+    "brand_key": "car:bmw",
+    "kind": "car",
+    "brand_id": "bmw",
+    "model": "X1",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085016
+  },
+  {
+    "brand_key": "car:bmw",
+    "kind": "car",
+    "brand_id": "bmw",
+    "model": "X3",
+    "source_order": 3,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085016
+  },
+  {
+    "brand_key": "car:bmw",
+    "kind": "car",
+    "brand_id": "bmw",
+    "model": "X5",
+    "source_order": 4,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085016
+  },
+  {
+    "brand_key": "car:mini",
+    "kind": "car",
+    "brand_id": "mini",
+    "model": "Cooper",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085056
+  },
+  {
+    "brand_key": "car:mini",
+    "kind": "car",
+    "brand_id": "mini",
+    "model": "Countryman",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085056
+  },
+  {
+    "brand_key": "car:mini",
+    "kind": "car",
+    "brand_id": "mini",
+    "model": "Clubman",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085056
+  },
+  {
+    "brand_key": "car:chevrolet",
+    "kind": "car",
+    "brand_id": "chevrolet",
+    "model": "Optra",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085150
+  },
+  {
+    "brand_key": "car:chevrolet",
+    "kind": "car",
+    "brand_id": "chevrolet",
+    "model": "Aveo",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085150
+  },
+  {
+    "brand_key": "car:chevrolet",
+    "kind": "car",
+    "brand_id": "chevrolet",
+    "model": "Cruze",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085150
+  },
+  {
+    "brand_key": "car:chevrolet",
+    "kind": "car",
+    "brand_id": "chevrolet",
+    "model": "Lanos",
+    "source_order": 3,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085150
+  },
+  {
+    "brand_key": "car:chevrolet",
+    "kind": "car",
+    "brand_id": "chevrolet",
+    "model": "Captiva",
+    "source_order": 4,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085150
+  },
+  {
+    "brand_key": "car:cadillac",
+    "kind": "car",
+    "brand_id": "cadillac",
+    "model": "Escalade",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085190
+  },
+  {
+    "brand_key": "car:cadillac",
+    "kind": "car",
+    "brand_id": "cadillac",
+    "model": "XT4",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085190
+  },
+  {
+    "brand_key": "car:cadillac",
+    "kind": "car",
+    "brand_id": "cadillac",
+    "model": "XT5",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085190
+  },
+  {
+    "brand_key": "car:cadillac",
+    "kind": "car",
+    "brand_id": "cadillac",
+    "model": "CT5",
+    "source_order": 3,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085190
+  },
+  {
+    "brand_key": "car:opel",
+    "kind": "car",
+    "brand_id": "opel",
+    "model": "Astra",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085230
+  },
+  {
+    "brand_key": "car:opel",
+    "kind": "car",
+    "brand_id": "opel",
+    "model": "Corsa",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085230
+  },
+  {
+    "brand_key": "car:opel",
+    "kind": "car",
+    "brand_id": "opel",
+    "model": "Insignia",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085230
+  },
+  {
+    "brand_key": "car:opel",
+    "kind": "car",
+    "brand_id": "opel",
+    "model": "Grandland",
+    "source_order": 3,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085230
+  },
+  {
+    "brand_key": "car:mazda",
+    "kind": "car",
+    "brand_id": "mazda",
+    "model": "3",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085270
+  },
+  {
+    "brand_key": "car:mazda",
+    "kind": "car",
+    "brand_id": "mazda",
+    "model": "6",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085270
+  },
+  {
+    "brand_key": "car:mazda",
+    "kind": "car",
+    "brand_id": "mazda",
+    "model": "CX-3",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085270
+  },
+  {
+    "brand_key": "car:mazda",
+    "kind": "car",
+    "brand_id": "mazda",
+    "model": "CX-5",
+    "source_order": 3,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085270
+  },
+  {
+    "brand_key": "car:mazda",
+    "kind": "car",
+    "brand_id": "mazda",
+    "model": "CX-30",
+    "source_order": 4,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085270
+  },
+  {
+    "brand_key": "car:mazda",
+    "kind": "car",
+    "brand_id": "mazda",
+    "model": "CX-9",
+    "source_order": 5,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085270
+  },
+  {
+    "brand_key": "car:mazda",
+    "kind": "car",
+    "brand_id": "mazda",
+    "model": "2",
+    "source_order": 6,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085270
+  },
+  {
+    "brand_key": "car:honda",
+    "kind": "car",
+    "brand_id": "honda",
+    "model": "Civic",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085292
+  },
+  {
+    "brand_key": "car:honda",
+    "kind": "car",
+    "brand_id": "honda",
+    "model": "City",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085292
+  },
+  {
+    "brand_key": "car:honda",
+    "kind": "car",
+    "brand_id": "honda",
+    "model": "Accord",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085292
+  },
+  {
+    "brand_key": "car:honda",
+    "kind": "car",
+    "brand_id": "honda",
+    "model": "CR-V",
+    "source_order": 3,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085292
+  },
+  {
+    "brand_key": "car:honda",
+    "kind": "car",
+    "brand_id": "honda",
+    "model": "HR-V",
+    "source_order": 4,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085292
+  },
+  {
+    "brand_key": "car:honda",
+    "kind": "car",
+    "brand_id": "honda",
+    "model": "Jazz",
+    "source_order": 5,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085292
+  },
+  {
+    "brand_key": "car:honda",
+    "kind": "car",
+    "brand_id": "honda",
+    "model": "Pilot",
+    "source_order": 6,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085292
+  },
+  {
+    "brand_key": "car:nissan",
+    "kind": "car",
+    "brand_id": "nissan",
+    "model": "Sunny",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085368
+  },
+  {
+    "brand_key": "car:nissan",
+    "kind": "car",
+    "brand_id": "nissan",
+    "model": "Sentra",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085368
+  },
+  {
+    "brand_key": "car:nissan",
+    "kind": "car",
+    "brand_id": "nissan",
+    "model": "Qashqai",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085368
+  },
+  {
+    "brand_key": "car:nissan",
+    "kind": "car",
+    "brand_id": "nissan",
+    "model": "Juke",
+    "source_order": 3,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085368
+  },
+  {
+    "brand_key": "car:nissan",
+    "kind": "car",
+    "brand_id": "nissan",
+    "model": "Tiida",
+    "source_order": 4,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085368
+  },
+  {
+    "brand_key": "car:mitsubishi",
+    "kind": "car",
+    "brand_id": "mitsubishi",
+    "model": "Lancer",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085408
+  },
+  {
+    "brand_key": "car:mitsubishi",
+    "kind": "car",
+    "brand_id": "mitsubishi",
+    "model": "Attrage",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085408
+  },
+  {
+    "brand_key": "car:mitsubishi",
+    "kind": "car",
+    "brand_id": "mitsubishi",
+    "model": "Eclipse Cross",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085408
+  },
+  {
+    "brand_key": "car:volkswagen",
+    "kind": "car",
+    "brand_id": "volkswagen",
+    "model": "Golf",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085430
+  },
+  {
+    "brand_key": "car:volkswagen",
+    "kind": "car",
+    "brand_id": "volkswagen",
+    "model": "Passat",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085430
+  },
+  {
+    "brand_key": "car:volkswagen",
+    "kind": "car",
+    "brand_id": "volkswagen",
+    "model": "Jetta",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085430
+  },
+  {
+    "brand_key": "car:volkswagen",
+    "kind": "car",
+    "brand_id": "volkswagen",
+    "model": "Tiguan",
+    "source_order": 3,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085430
+  },
+  {
+    "brand_key": "car:volvo",
+    "kind": "car",
+    "brand_id": "volvo",
+    "model": "XC40",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085452
+  },
+  {
+    "brand_key": "car:volvo",
+    "kind": "car",
+    "brand_id": "volvo",
+    "model": "XC60",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085452
+  },
+  {
+    "brand_key": "car:volvo",
+    "kind": "car",
+    "brand_id": "volvo",
+    "model": "XC90",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085452
+  },
+  {
+    "brand_key": "car:volvo",
+    "kind": "car",
+    "brand_id": "volvo",
+    "model": "S60",
+    "source_order": 3,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085452
+  },
+  {
+    "brand_key": "car:volvo",
+    "kind": "car",
+    "brand_id": "volvo",
+    "model": "S90",
+    "source_order": 4,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085452
+  },
+  {
+    "brand_key": "car:fiat",
+    "kind": "car",
+    "brand_id": "fiat",
+    "model": "Tipo",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085474
+  },
+  {
+    "brand_key": "car:fiat",
+    "kind": "car",
+    "brand_id": "fiat",
+    "model": "500",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085474
+  },
+  {
+    "brand_key": "car:fiat",
+    "kind": "car",
+    "brand_id": "fiat",
+    "model": "Punto",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085474
+  },
+  {
+    "brand_key": "car:fiat",
+    "kind": "car",
+    "brand_id": "fiat",
+    "model": "Uno",
+    "source_order": 3,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085474
+  },
+  {
+    "brand_key": "car:alfa-romeo",
+    "kind": "car",
+    "brand_id": "alfa-romeo",
+    "model": "Giulia",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085496
+  },
+  {
+    "brand_key": "car:alfa-romeo",
+    "kind": "car",
+    "brand_id": "alfa-romeo",
+    "model": "Stelvio",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085496
+  },
+  {
+    "brand_key": "car:alfa-romeo",
+    "kind": "car",
+    "brand_id": "alfa-romeo",
+    "model": "Tonale",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085496
+  },
+  {
+    "brand_key": "car:hyundai",
+    "kind": "car",
+    "brand_id": "hyundai",
+    "model": "Elantra",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085536
+  },
+  {
+    "brand_key": "car:hyundai",
+    "kind": "car",
+    "brand_id": "hyundai",
+    "model": "Accent",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085536
+  },
+  {
+    "brand_key": "car:hyundai",
+    "kind": "car",
+    "brand_id": "hyundai",
+    "model": "Tucson",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085536
+  },
+  {
+    "brand_key": "car:hyundai",
+    "kind": "car",
+    "brand_id": "hyundai",
+    "model": "Verna",
+    "source_order": 3,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085536
+  },
+  {
+    "brand_key": "car:hyundai",
+    "kind": "car",
+    "brand_id": "hyundai",
+    "model": "Matrix",
+    "source_order": 4,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085536
+  },
+  {
+    "brand_key": "car:hyundai",
+    "kind": "car",
+    "brand_id": "hyundai",
+    "model": "i10",
+    "source_order": 5,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085536
+  },
+  {
+    "brand_key": "car:hyundai",
+    "kind": "car",
+    "brand_id": "hyundai",
+    "model": "i20",
+    "source_order": 6,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085536
+  },
+  {
+    "brand_key": "car:hyundai",
+    "kind": "car",
+    "brand_id": "hyundai",
+    "model": "Creta",
+    "source_order": 7,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085536
+  },
+  {
+    "brand_key": "car:kia",
+    "kind": "car",
+    "brand_id": "kia",
+    "model": "Cerato",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085558
+  },
+  {
+    "brand_key": "car:kia",
+    "kind": "car",
+    "brand_id": "kia",
+    "model": "Sportage",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085558
+  },
+  {
+    "brand_key": "car:kia",
+    "kind": "car",
+    "brand_id": "kia",
+    "model": "Picanto",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085558
+  },
+  {
+    "brand_key": "car:kia",
+    "kind": "car",
+    "brand_id": "kia",
+    "model": "Rio",
+    "source_order": 3,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085558
+  },
+  {
+    "brand_key": "car:kia",
+    "kind": "car",
+    "brand_id": "kia",
+    "model": "Carens",
+    "source_order": 4,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085558
+  },
+  {
+    "brand_key": "car:smart",
+    "kind": "car",
+    "brand_id": "smart",
+    "model": "#1",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085598
+  },
+  {
+    "brand_key": "car:smart",
+    "kind": "car",
+    "brand_id": "smart",
+    "model": "#3",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085598
+  },
+  {
+    "brand_key": "car:smart",
+    "kind": "car",
+    "brand_id": "smart",
+    "model": "ForTwo",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085598
+  },
+  {
+    "brand_key": "car:suzuki",
+    "kind": "car",
+    "brand_id": "suzuki",
+    "model": "Swift",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085620
+  },
+  {
+    "brand_key": "car:suzuki",
+    "kind": "car",
+    "brand_id": "suzuki",
+    "model": "Alto",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085620
+  },
+  {
+    "brand_key": "car:suzuki",
+    "kind": "car",
+    "brand_id": "suzuki",
+    "model": "Celerio",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085620
+  },
+  {
+    "brand_key": "car:suzuki",
+    "kind": "car",
+    "brand_id": "suzuki",
+    "model": "Ertiga",
+    "source_order": 3,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085620
+  },
+  {
+    "brand_key": "car:suzuki",
+    "kind": "car",
+    "brand_id": "suzuki",
+    "model": "Dzire",
+    "source_order": 4,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085620
+  },
+  {
+    "brand_key": "car:lexus",
+    "kind": "car",
+    "brand_id": "lexus",
+    "model": "ES",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085642
+  },
+  {
+    "brand_key": "car:lexus",
+    "kind": "car",
+    "brand_id": "lexus",
+    "model": "IS",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085642
+  },
+  {
+    "brand_key": "car:lexus",
+    "kind": "car",
+    "brand_id": "lexus",
+    "model": "NX",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085642
+  },
+  {
+    "brand_key": "car:lexus",
+    "kind": "car",
+    "brand_id": "lexus",
+    "model": "RX",
+    "source_order": 3,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085642
+  },
+  {
+    "brand_key": "car:lexus",
+    "kind": "car",
+    "brand_id": "lexus",
+    "model": "LX",
+    "source_order": 4,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085642
+  },
+  {
+    "brand_key": "car:subaru",
+    "kind": "car",
+    "brand_id": "subaru",
+    "model": "Forester",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085664
+  },
+  {
+    "brand_key": "car:subaru",
+    "kind": "car",
+    "brand_id": "subaru",
+    "model": "XV",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085664
+  },
+  {
+    "brand_key": "car:subaru",
+    "kind": "car",
+    "brand_id": "subaru",
+    "model": "Outback",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085664
+  },
+  {
+    "brand_key": "car:subaru",
+    "kind": "car",
+    "brand_id": "subaru",
+    "model": "Impreza",
+    "source_order": 3,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085664
+  },
+  {
+    "brand_key": "car:audi",
+    "kind": "car",
+    "brand_id": "audi",
+    "model": "A3",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085794
+  },
+  {
+    "brand_key": "car:audi",
+    "kind": "car",
+    "brand_id": "audi",
+    "model": "A4",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085794
+  },
+  {
+    "brand_key": "car:audi",
+    "kind": "car",
+    "brand_id": "audi",
+    "model": "A5",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085794
+  },
+  {
+    "brand_key": "car:audi",
+    "kind": "car",
+    "brand_id": "audi",
+    "model": "A6",
+    "source_order": 3,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085794
+  },
+  {
+    "brand_key": "car:audi",
+    "kind": "car",
+    "brand_id": "audi",
+    "model": "Q3",
+    "source_order": 4,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085794
+  },
+  {
+    "brand_key": "car:audi",
+    "kind": "car",
+    "brand_id": "audi",
+    "model": "Q5",
+    "source_order": 5,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085794
+  },
+  {
+    "brand_key": "car:audi",
+    "kind": "car",
+    "brand_id": "audi",
+    "model": "Q7",
+    "source_order": 6,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085794
+  },
+  {
+    "brand_key": "car:audi",
+    "kind": "car",
+    "brand_id": "audi",
+    "model": "Q8",
+    "source_order": 7,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085794
+  },
+  {
+    "brand_key": "car:audi",
+    "kind": "car",
+    "brand_id": "audi",
+    "model": "e-tron",
+    "source_order": 8,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085794
+  },
+  {
+    "brand_key": "car:porsche",
+    "kind": "car",
+    "brand_id": "porsche",
+    "model": "Cayenne",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085834
+  },
+  {
+    "brand_key": "car:porsche",
+    "kind": "car",
+    "brand_id": "porsche",
+    "model": "Macan",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085834
+  },
+  {
+    "brand_key": "car:porsche",
+    "kind": "car",
+    "brand_id": "porsche",
+    "model": "Panamera",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085834
+  },
+  {
+    "brand_key": "car:porsche",
+    "kind": "car",
+    "brand_id": "porsche",
+    "model": "911",
+    "source_order": 3,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085834
+  },
+  {
+    "brand_key": "car:porsche",
+    "kind": "car",
+    "brand_id": "porsche",
+    "model": "Taycan",
+    "source_order": 4,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1085834
+  },
+  {
+    "brand_key": "car:daewoo",
+    "kind": "car",
+    "brand_id": "daewoo",
+    "model": "Lanos",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1086018
+  },
+  {
+    "brand_key": "car:daewoo",
+    "kind": "car",
+    "brand_id": "daewoo",
+    "model": "Nubira",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1086018
+  },
+  {
+    "brand_key": "car:daewoo",
+    "kind": "car",
+    "brand_id": "daewoo",
+    "model": "Matiz",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1086018
+  },
+  {
+    "brand_key": "car:byd",
+    "kind": "car",
+    "brand_id": "byd",
+    "model": "F3",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1086274
+  },
+  {
+    "brand_key": "car:byd",
+    "kind": "car",
+    "brand_id": "byd",
+    "model": "Seal",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1086274
+  },
+  {
+    "brand_key": "car:byd",
+    "kind": "car",
+    "brand_id": "byd",
+    "model": "Atto 3",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1086274
+  },
+  {
+    "brand_key": "car:byd",
+    "kind": "car",
+    "brand_id": "byd",
+    "model": "Dolphin",
+    "source_order": 3,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1086274
+  },
+  {
+    "brand_key": "car:byd",
+    "kind": "car",
+    "brand_id": "byd",
+    "model": "Song Plus",
+    "source_order": 4,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1086274
+  },
+  {
+    "brand_key": "car:byd",
+    "kind": "car",
+    "brand_id": "byd",
+    "model": "Han",
+    "source_order": 5,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1086274
+  },
+  {
+    "brand_key": "car:byd",
+    "kind": "car",
+    "brand_id": "byd",
+    "model": "Tang",
+    "source_order": 6,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1086274
+  },
+  {
+    "brand_key": "car:byd",
+    "kind": "car",
+    "brand_id": "byd",
+    "model": "Qin Plus",
+    "source_order": 7,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1086274
+  },
+  {
+    "brand_key": "car:peugeot",
+    "kind": "car",
+    "brand_id": "peugeot",
+    "model": "301",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1086962
+  },
+  {
+    "brand_key": "car:peugeot",
+    "kind": "car",
+    "brand_id": "peugeot",
+    "model": "308",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1086962
+  },
+  {
+    "brand_key": "car:peugeot",
+    "kind": "car",
+    "brand_id": "peugeot",
+    "model": "508",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1086962
+  },
+  {
+    "brand_key": "car:peugeot",
+    "kind": "car",
+    "brand_id": "peugeot",
+    "model": "2008",
+    "source_order": 3,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1086962
+  },
+  {
+    "brand_key": "car:peugeot",
+    "kind": "car",
+    "brand_id": "peugeot",
+    "model": "3008",
+    "source_order": 4,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1086962
+  },
+  {
+    "brand_key": "car:peugeot",
+    "kind": "car",
+    "brand_id": "peugeot",
+    "model": "5008",
+    "source_order": 5,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1086962
+  },
+  {
+    "brand_key": "car:dongfeng",
+    "kind": "car",
+    "brand_id": "dongfeng",
+    "model": "AX7",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1087920
+  },
+  {
+    "brand_key": "car:dongfeng",
+    "kind": "car",
+    "brand_id": "dongfeng",
+    "model": "Aeolus Shine",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1087920
+  },
+  {
+    "brand_key": "car:dongfeng",
+    "kind": "car",
+    "brand_id": "dongfeng",
+    "model": "Mage",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1087920
+  },
+  {
+    "brand_key": "car:dongfeng",
+    "kind": "car",
+    "brand_id": "dongfeng",
+    "model": "S50",
+    "source_order": 3,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1087920
+  },
+  {
+    "brand_key": "car:dongfeng",
+    "kind": "car",
+    "brand_id": "dongfeng",
+    "model": "Fengon 580",
+    "source_order": 4,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1087920
+  },
+  {
+    "brand_key": "car:zeekr",
+    "kind": "car",
+    "brand_id": "zeekr",
+    "model": "001",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1088392
+  },
+  {
+    "brand_key": "car:zeekr",
+    "kind": "car",
+    "brand_id": "zeekr",
+    "model": "007",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1088392
+  },
+  {
+    "brand_key": "car:zeekr",
+    "kind": "car",
+    "brand_id": "zeekr",
+    "model": "X",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1088392
+  },
+  {
+    "brand_key": "car:renault",
+    "kind": "car",
+    "brand_id": "renault",
+    "model": "Logan",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1088468
+  },
+  {
+    "brand_key": "car:renault",
+    "kind": "car",
+    "brand_id": "renault",
+    "model": "Sandero",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1088468
+  },
+  {
+    "brand_key": "car:renault",
+    "kind": "car",
+    "brand_id": "renault",
+    "model": "Duster",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1088468
+  },
+  {
+    "brand_key": "car:renault",
+    "kind": "car",
+    "brand_id": "renault",
+    "model": "Megane",
+    "source_order": 3,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1088468
+  },
+  {
+    "brand_key": "car:land-rover",
+    "kind": "car",
+    "brand_id": "land-rover",
+    "model": "Defender",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1088508
+  },
+  {
+    "brand_key": "car:land-rover",
+    "kind": "car",
+    "brand_id": "land-rover",
+    "model": "Discovery",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1088508
+  },
+  {
+    "brand_key": "car:land-rover",
+    "kind": "car",
+    "brand_id": "land-rover",
+    "model": "Discovery Sport",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1088508
+  },
+  {
+    "brand_key": "car:land-rover",
+    "kind": "car",
+    "brand_id": "land-rover",
+    "model": "Range Rover",
+    "source_order": 3,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1088508
+  },
+  {
+    "brand_key": "car:land-rover",
+    "kind": "car",
+    "brand_id": "land-rover",
+    "model": "Range Rover Sport",
+    "source_order": 4,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1088508
+  },
+  {
+    "brand_key": "car:land-rover",
+    "kind": "car",
+    "brand_id": "land-rover",
+    "model": "Evoque",
+    "source_order": 5,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1088508
+  },
+  {
+    "brand_key": "car:land-rover",
+    "kind": "car",
+    "brand_id": "land-rover",
+    "model": "Velar",
+    "source_order": 6,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1088508
+  },
+  {
+    "brand_key": "car:jeep",
+    "kind": "car",
+    "brand_id": "jeep",
+    "model": "Wrangler",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1088548
+  },
+  {
+    "brand_key": "car:jeep",
+    "kind": "car",
+    "brand_id": "jeep",
+    "model": "Grand Cherokee",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1088548
+  },
+  {
+    "brand_key": "car:jeep",
+    "kind": "car",
+    "brand_id": "jeep",
+    "model": "Cherokee",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1088548
+  },
+  {
+    "brand_key": "car:jeep",
+    "kind": "car",
+    "brand_id": "jeep",
+    "model": "Compass",
+    "source_order": 3,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1088548
+  },
+  {
+    "brand_key": "car:jeep",
+    "kind": "car",
+    "brand_id": "jeep",
+    "model": "Renegade",
+    "source_order": 4,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1088548
+  },
+  {
+    "brand_key": "car:chery",
+    "kind": "car",
+    "brand_id": "chery",
+    "model": "Arrizo 5",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1089452
+  },
+  {
+    "brand_key": "car:chery",
+    "kind": "car",
+    "brand_id": "chery",
+    "model": "Tiggo 3",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1089452
+  },
+  {
+    "brand_key": "car:chery",
+    "kind": "car",
+    "brand_id": "chery",
+    "model": "Tiggo 4 Pro",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1089452
+  },
+  {
+    "brand_key": "car:chery",
+    "kind": "car",
+    "brand_id": "chery",
+    "model": "Tiggo 7",
+    "source_order": 3,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1089452
+  },
+  {
+    "brand_key": "car:chery",
+    "kind": "car",
+    "brand_id": "chery",
+    "model": "Tiggo 8",
+    "source_order": 4,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1089452
+  },
+  {
+    "brand_key": "car:mg",
+    "kind": "car",
+    "brand_id": "mg",
+    "model": "5",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1089474
+  },
+  {
+    "brand_key": "car:mg",
+    "kind": "car",
+    "brand_id": "mg",
+    "model": "6",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1089474
+  },
+  {
+    "brand_key": "car:mg",
+    "kind": "car",
+    "brand_id": "mg",
+    "model": "ZS",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1089474
+  },
+  {
+    "brand_key": "car:mg",
+    "kind": "car",
+    "brand_id": "mg",
+    "model": "HS",
+    "source_order": 3,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1089474
+  },
+  {
+    "brand_key": "car:mg",
+    "kind": "car",
+    "brand_id": "mg",
+    "model": "RX5",
+    "source_order": 4,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1089474
+  },
+  {
+    "brand_key": "car:geely",
+    "kind": "car",
+    "brand_id": "geely",
+    "model": "Emgrand",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1089496
+  },
+  {
+    "brand_key": "car:geely",
+    "kind": "car",
+    "brand_id": "geely",
+    "model": "Coolray",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1089496
+  },
+  {
+    "brand_key": "car:geely",
+    "kind": "car",
+    "brand_id": "geely",
+    "model": "Monjaro",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1089496
+  },
+  {
+    "brand_key": "car:jetour",
+    "kind": "car",
+    "brand_id": "jetour",
+    "model": "X70",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1089518
+  },
+  {
+    "brand_key": "car:jetour",
+    "kind": "car",
+    "brand_id": "jetour",
+    "model": "X90",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1089518
+  },
+  {
+    "brand_key": "car:jetour",
+    "kind": "car",
+    "brand_id": "jetour",
+    "model": "Dashing",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1089518
+  },
+  {
+    "brand_key": "car:jetour",
+    "kind": "car",
+    "brand_id": "jetour",
+    "model": "T2",
+    "source_order": 3,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1089518
+  },
+  {
+    "brand_key": "car:changan",
+    "kind": "car",
+    "brand_id": "changan",
+    "model": "Alsvin",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1089540
+  },
+  {
+    "brand_key": "car:changan",
+    "kind": "car",
+    "brand_id": "changan",
+    "model": "Eado",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1089540
+  },
+  {
+    "brand_key": "car:changan",
+    "kind": "car",
+    "brand_id": "changan",
+    "model": "CS35",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1089540
+  },
+  {
+    "brand_key": "car:changan",
+    "kind": "car",
+    "brand_id": "changan",
+    "model": "CS55",
+    "source_order": 3,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1089540
+  },
+  {
+    "brand_key": "car:baic",
+    "kind": "car",
+    "brand_id": "baic",
+    "model": "U5",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1089562
+  },
+  {
+    "brand_key": "car:baic",
+    "kind": "car",
+    "brand_id": "baic",
+    "model": "X35",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1089562
+  },
+  {
+    "brand_key": "car:baic",
+    "kind": "car",
+    "brand_id": "baic",
+    "model": "X55",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1089562
+  },
+  {
+    "brand_key": "car:dfsk",
+    "kind": "car",
+    "brand_id": "dfsk",
+    "model": "Glory 330",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1089584
+  },
+  {
+    "brand_key": "car:dfsk",
+    "kind": "car",
+    "brand_id": "dfsk",
+    "model": "Glory 580",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1089584
+  },
+  {
+    "brand_key": "car:citroen",
+    "kind": "car",
+    "brand_id": "citroen",
+    "model": "C3",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1089606
+  },
+  {
+    "brand_key": "car:citroen",
+    "kind": "car",
+    "brand_id": "citroen",
+    "model": "C4",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1089606
+  },
+  {
+    "brand_key": "car:citroen",
+    "kind": "car",
+    "brand_id": "citroen",
+    "model": "C5",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1089606
+  },
+  {
+    "brand_key": "car:citroen",
+    "kind": "car",
+    "brand_id": "citroen",
+    "model": "C-Elysee",
+    "source_order": 3,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1089606
+  },
+  {
+    "brand_key": "car:skoda",
+    "kind": "car",
+    "brand_id": "skoda",
+    "model": "Octavia",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1089628
+  },
+  {
+    "brand_key": "car:skoda",
+    "kind": "car",
+    "brand_id": "skoda",
+    "model": "Superb",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1089628
+  },
+  {
+    "brand_key": "car:skoda",
+    "kind": "car",
+    "brand_id": "skoda",
+    "model": "Fabia",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1089628
+  },
+  {
+    "brand_key": "car:skoda",
+    "kind": "car",
+    "brand_id": "skoda",
+    "model": "Kodiaq",
+    "source_order": 3,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1089628
+  },
+  {
+    "brand_key": "car:seat",
+    "kind": "car",
+    "brand_id": "seat",
+    "model": "Ibiza",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1089651
+  },
+  {
+    "brand_key": "car:seat",
+    "kind": "car",
+    "brand_id": "seat",
+    "model": "Leon",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1089651
+  },
+  {
+    "brand_key": "car:seat",
+    "kind": "car",
+    "brand_id": "seat",
+    "model": "Arona",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1089651
+  },
+  {
+    "brand_key": "car:seat",
+    "kind": "car",
+    "brand_id": "seat",
+    "model": "Ateca",
+    "source_order": 3,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1089651
+  },
+  {
+    "brand_key": "car:proton",
+    "kind": "car",
+    "brand_id": "proton",
+    "model": "Saga",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1089674
+  },
+  {
+    "brand_key": "car:proton",
+    "kind": "car",
+    "brand_id": "proton",
+    "model": "Persona",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1089674
+  },
+  {
+    "brand_key": "car:haval",
+    "kind": "car",
+    "brand_id": "haval",
+    "model": "H6",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1089697
+  },
+  {
+    "brand_key": "car:haval",
+    "kind": "car",
+    "brand_id": "haval",
+    "model": "Jolion",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1089697
+  },
+  {
+    "brand_key": "car:haval",
+    "kind": "car",
+    "brand_id": "haval",
+    "model": "H9",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1089697
+  },
+  {
+    "brand_key": "car:haval",
+    "kind": "car",
+    "brand_id": "haval",
+    "model": "Dargo",
+    "source_order": 3,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1089697
+  },
+  {
+    "brand_key": "car:haval",
+    "kind": "car",
+    "brand_id": "haval",
+    "model": "H2",
+    "source_order": 4,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1089697
+  },
+  {
+    "brand_key": "car:jac",
+    "kind": "car",
+    "brand_id": "jac",
+    "model": "J7",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1089720
+  },
+  {
+    "brand_key": "car:jac",
+    "kind": "car",
+    "brand_id": "jac",
+    "model": "JS4",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1089720
+  },
+  {
+    "brand_key": "car:jac",
+    "kind": "car",
+    "brand_id": "jac",
+    "model": "S3",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1089720
+  },
+  {
+    "brand_key": "car:jac",
+    "kind": "car",
+    "brand_id": "jac",
+    "model": "S4",
+    "source_order": 3,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1089720
+  },
+  {
+    "brand_key": "car:jac",
+    "kind": "car",
+    "brand_id": "jac",
+    "model": "JS3",
+    "source_order": 4,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1089720
+  },
+  {
+    "brand_key": "car:jac",
+    "kind": "car",
+    "brand_id": "jac",
+    "model": "T8",
+    "source_order": 5,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1089720
+  },
+  {
+    "brand_key": "car:jac",
+    "kind": "car",
+    "brand_id": "jac",
+    "model": "J5",
+    "source_order": 6,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1089720
+  },
+  {
+    "brand_key": "car:exeed",
+    "kind": "car",
+    "brand_id": "exeed",
+    "model": "LX",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1089762
+  },
+  {
+    "brand_key": "car:exeed",
+    "kind": "car",
+    "brand_id": "exeed",
+    "model": "TXL",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1089762
+  },
+  {
+    "brand_key": "car:exeed",
+    "kind": "car",
+    "brand_id": "exeed",
+    "model": "VX",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1089762
+  },
+  {
+    "brand_key": "car:exeed",
+    "kind": "car",
+    "brand_id": "exeed",
+    "model": "RX",
+    "source_order": 3,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1089762
+  },
+  {
+    "brand_key": "car:omoda",
+    "kind": "car",
+    "brand_id": "omoda",
+    "model": "C5",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1089785
+  },
+  {
+    "brand_key": "car:omoda",
+    "kind": "car",
+    "brand_id": "omoda",
+    "model": "E5",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1089785
+  },
+  {
+    "brand_key": "car:omoda",
+    "kind": "car",
+    "brand_id": "omoda",
+    "model": "5",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1089785
+  },
+  {
+    "brand_key": "car:ssangyong",
+    "kind": "car",
+    "brand_id": "ssangyong",
+    "model": "Torres",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1089884
+  },
+  {
+    "brand_key": "car:ssangyong",
+    "kind": "car",
+    "brand_id": "ssangyong",
+    "model": "Tivoli",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1089884
+  },
+  {
+    "brand_key": "car:ssangyong",
+    "kind": "car",
+    "brand_id": "ssangyong",
+    "model": "Korando",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1089884
+  },
+  {
+    "brand_key": "car:ssangyong",
+    "kind": "car",
+    "brand_id": "ssangyong",
+    "model": "Rexton",
+    "source_order": 3,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1089884
+  },
+  {
+    "brand_key": "car:hongqi",
+    "kind": "car",
+    "brand_id": "hongqi",
+    "model": "H5",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1089926
+  },
+  {
+    "brand_key": "car:hongqi",
+    "kind": "car",
+    "brand_id": "hongqi",
+    "model": "HS5",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1089926
+  },
+  {
+    "brand_key": "car:hongqi",
+    "kind": "car",
+    "brand_id": "hongqi",
+    "model": "H9",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1089926
+  },
+  {
+    "brand_key": "car:hongqi",
+    "kind": "car",
+    "brand_id": "hongqi",
+    "model": "E-HS9",
+    "source_order": 3,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1089926
+  },
+  {
+    "brand_key": "car:hongqi",
+    "kind": "car",
+    "brand_id": "hongqi",
+    "model": "HS3",
+    "source_order": 4,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1089926
+  },
+  {
+    "brand_key": "car:cupra",
+    "kind": "car",
+    "brand_id": "cupra",
+    "model": "Formentor",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1089949
+  },
+  {
+    "brand_key": "car:cupra",
+    "kind": "car",
+    "brand_id": "cupra",
+    "model": "Leon",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1089949
+  },
+  {
+    "brand_key": "car:cupra",
+    "kind": "car",
+    "brand_id": "cupra",
+    "model": "Born",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1089949
+  },
+  {
+    "brand_key": "car:cupra",
+    "kind": "car",
+    "brand_id": "cupra",
+    "model": "Ateca",
+    "source_order": 3,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1089949
+  },
+  {
+    "brand_key": "car:kaiyi",
+    "kind": "car",
+    "brand_id": "kaiyi",
+    "model": "X3 Pro",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1089972
+  },
+  {
+    "brand_key": "car:kaiyi",
+    "kind": "car",
+    "brand_id": "kaiyi",
+    "model": "X7",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1089972
+  },
+  {
+    "brand_key": "car:kaiyi",
+    "kind": "car",
+    "brand_id": "kaiyi",
+    "model": "E5",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1089972
+  },
+  {
+    "brand_key": "car:kaiyi",
+    "kind": "car",
+    "brand_id": "kaiyi",
+    "model": "Showjet",
+    "source_order": 3,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1089972
+  },
+  {
+    "brand_key": "car:lynk-co",
+    "kind": "car",
+    "brand_id": "lynk-co",
+    "model": "01",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1089995
+  },
+  {
+    "brand_key": "car:lynk-co",
+    "kind": "car",
+    "brand_id": "lynk-co",
+    "model": "03",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1089995
+  },
+  {
+    "brand_key": "car:lynk-co",
+    "kind": "car",
+    "brand_id": "lynk-co",
+    "model": "05",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1089995
+  },
+  {
+    "brand_key": "car:lynk-co",
+    "kind": "car",
+    "brand_id": "lynk-co",
+    "model": "06",
+    "source_order": 3,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1089995
+  },
+  {
+    "brand_key": "car:lynk-co",
+    "kind": "car",
+    "brand_id": "lynk-co",
+    "model": "09",
+    "source_order": 4,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1089995
+  },
+  {
+    "brand_key": "car:li-auto",
+    "kind": "car",
+    "brand_id": "li-auto",
+    "model": "L7",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1090018
+  },
+  {
+    "brand_key": "car:li-auto",
+    "kind": "car",
+    "brand_id": "li-auto",
+    "model": "L8",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1090018
+  },
+  {
+    "brand_key": "car:li-auto",
+    "kind": "car",
+    "brand_id": "li-auto",
+    "model": "L9",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1090018
+  },
+  {
+    "brand_key": "car:forthing",
+    "kind": "car",
+    "brand_id": "forthing",
+    "model": "T5 EVO",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1090041
+  },
+  {
+    "brand_key": "car:forthing",
+    "kind": "car",
+    "brand_id": "forthing",
+    "model": "U-Tour",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1090041
+  },
+  {
+    "brand_key": "car:forthing",
+    "kind": "car",
+    "brand_id": "forthing",
+    "model": "Friday",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1090041
+  },
+  {
+    "brand_key": "car:rox",
+    "kind": "car",
+    "brand_id": "rox",
+    "model": "01",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1090064
+  },
+  {
+    "brand_key": "car:deepal",
+    "kind": "car",
+    "brand_id": "deepal",
+    "model": "S07",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1090087
+  },
+  {
+    "brand_key": "car:deepal",
+    "kind": "car",
+    "brand_id": "deepal",
+    "model": "L07",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1090087
+  },
+  {
+    "brand_key": "car:deepal",
+    "kind": "car",
+    "brand_id": "deepal",
+    "model": "SL03",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1090087
+  },
+  {
+    "brand_key": "car:jaecoo",
+    "kind": "car",
+    "brand_id": "jaecoo",
+    "model": "J7",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1090110
+  },
+  {
+    "brand_key": "car:jaecoo",
+    "kind": "car",
+    "brand_id": "jaecoo",
+    "model": "J8",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1090110
+  },
+  {
+    "brand_key": "car:geely-galaxy",
+    "kind": "car",
+    "brand_id": "geely-galaxy",
+    "model": "L7",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1090133
+  },
+  {
+    "brand_key": "car:geely-galaxy",
+    "kind": "car",
+    "brand_id": "geely-galaxy",
+    "model": "E5",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1090133
+  },
+  {
+    "brand_key": "car:geely-galaxy",
+    "kind": "car",
+    "brand_id": "geely-galaxy",
+    "model": "Starship 7",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1090133
+  },
+  {
+    "brand_key": "car:gac",
+    "kind": "car",
+    "brand_id": "gac",
+    "model": "GS3",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1090156
+  },
+  {
+    "brand_key": "car:gac",
+    "kind": "car",
+    "brand_id": "gac",
+    "model": "GS4",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1090156
+  },
+  {
+    "brand_key": "car:gac",
+    "kind": "car",
+    "brand_id": "gac",
+    "model": "GS8",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1090156
+  },
+  {
+    "brand_key": "car:gac",
+    "kind": "car",
+    "brand_id": "gac",
+    "model": "Empow",
+    "source_order": 3,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1090156
+  },
+  {
+    "brand_key": "car:gac",
+    "kind": "car",
+    "brand_id": "gac",
+    "model": "M8",
+    "source_order": 4,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1090156
+  },
+  {
+    "brand_key": "car:gac",
+    "kind": "car",
+    "brand_id": "gac",
+    "model": "GN6",
+    "source_order": 5,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1090156
+  },
+  {
+    "brand_key": "car:ds",
+    "kind": "car",
+    "brand_id": "ds",
+    "model": "DS 3",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1090179
+  },
+  {
+    "brand_key": "car:ds",
+    "kind": "car",
+    "brand_id": "ds",
+    "model": "DS 4",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1090179
+  },
+  {
+    "brand_key": "car:ds",
+    "kind": "car",
+    "brand_id": "ds",
+    "model": "DS 7",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1090179
+  },
+  {
+    "brand_key": "car:ds",
+    "kind": "car",
+    "brand_id": "ds",
+    "model": "DS 9",
+    "source_order": 3,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1090179
+  },
+  {
+    "brand_key": "car:bestune",
+    "kind": "car",
+    "brand_id": "bestune",
+    "model": "T77",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1090202
+  },
+  {
+    "brand_key": "car:bestune",
+    "kind": "car",
+    "brand_id": "bestune",
+    "model": "T99",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1090202
+  },
+  {
+    "brand_key": "car:bestune",
+    "kind": "car",
+    "brand_id": "bestune",
+    "model": "B70",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1090202
+  },
+  {
+    "brand_key": "car:bestune",
+    "kind": "car",
+    "brand_id": "bestune",
+    "model": "NAT",
+    "source_order": 3,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1090202
+  },
+  {
+    "brand_key": "car:im",
+    "kind": "car",
+    "brand_id": "im",
+    "model": "LS6",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1090225
+  },
+  {
+    "brand_key": "car:im",
+    "kind": "car",
+    "brand_id": "im",
+    "model": "L6",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1090225
+  },
+  {
+    "brand_key": "car:arcfox",
+    "kind": "car",
+    "brand_id": "arcfox",
+    "model": "Alpha S",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1090248
+  },
+  {
+    "brand_key": "car:arcfox",
+    "kind": "car",
+    "brand_id": "arcfox",
+    "model": "Alpha T",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1090248
+  },
+  {
+    "brand_key": "car:icar",
+    "kind": "car",
+    "brand_id": "icar",
+    "model": "03",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1090271
+  },
+  {
+    "brand_key": "car:icar",
+    "kind": "car",
+    "brand_id": "icar",
+    "model": "V23",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1090271
+  },
+  {
+    "brand_key": "car:xpeng",
+    "kind": "car",
+    "brand_id": "xpeng",
+    "model": "G6",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1090294
+  },
+  {
+    "brand_key": "car:xpeng",
+    "kind": "car",
+    "brand_id": "xpeng",
+    "model": "G9",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1090294
+  },
+  {
+    "brand_key": "car:xpeng",
+    "kind": "car",
+    "brand_id": "xpeng",
+    "model": "P7",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1090294
+  },
+  {
+    "brand_key": "car:avatr",
+    "kind": "car",
+    "brand_id": "avatr",
+    "model": "11",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1090317
+  },
+  {
+    "brand_key": "car:avatr",
+    "kind": "car",
+    "brand_id": "avatr",
+    "model": "12",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1090317
+  },
+  {
+    "brand_key": "car:speranza",
+    "kind": "car",
+    "brand_id": "speranza",
+    "model": "A113",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1090340
+  },
+  {
+    "brand_key": "car:speranza",
+    "kind": "car",
+    "brand_id": "speranza",
+    "model": "A516",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1090340
+  },
+  {
+    "brand_key": "car:speranza",
+    "kind": "car",
+    "brand_id": "speranza",
+    "model": "M11",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1090340
+  },
+  {
+    "brand_key": "car:speranza",
+    "kind": "car",
+    "brand_id": "speranza",
+    "model": "Tiggo",
+    "source_order": 3,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1090340
+  },
+  {
+    "brand_key": "car:speranza",
+    "kind": "car",
+    "brand_id": "speranza",
+    "model": "V5",
+    "source_order": 4,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1090340
+  },
+  {
+    "brand_key": "car:nasr",
+    "kind": "car",
+    "brand_id": "nasr",
+    "model": "128",
+    "source_order": 0,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1090363
+  },
+  {
+    "brand_key": "car:nasr",
+    "kind": "car",
+    "brand_id": "nasr",
+    "model": "131",
+    "source_order": 1,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1090363
+  },
+  {
+    "brand_key": "car:nasr",
+    "kind": "car",
+    "brand_id": "nasr",
+    "model": "133",
+    "source_order": 2,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1090363
+  },
+  {
+    "brand_key": "car:nasr",
+    "kind": "car",
+    "brand_id": "nasr",
+    "model": "Shahin",
+    "source_order": 3,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1090363
+  },
+  {
+    "brand_key": "car:nasr",
+    "kind": "car",
+    "brand_id": "nasr",
+    "model": "Polonez",
+    "source_order": 4,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1090363
+  },
+  {
+    "brand_key": "car:nasr",
+    "kind": "car",
+    "brand_id": "nasr",
+    "model": "Florida",
+    "source_order": 5,
+    "year": null,
+    "engine_cc": null,
+    "source_offset": 1090363
+  }
+]

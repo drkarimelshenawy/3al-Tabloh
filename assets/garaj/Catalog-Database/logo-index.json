@@ -1,0 +1,996 @@
+[
+  {
+    "brand_id": "acura",
+    "path": "Brand-Logos/acura.png",
+    "asset_slug": "acura",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "alfa-romeo",
+    "path": "Brand-Logos/alfaromeo.png",
+    "asset_slug": "alfaromeo",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "aston-martin",
+    "path": "Brand-Logos/astonmartin.png",
+    "asset_slug": "astonmartin",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "audi",
+    "path": "Brand-Logos/audi.png",
+    "asset_slug": "audi",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "baic",
+    "path": "Brand-Logos/baic.png",
+    "asset_slug": "baic",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "bentley",
+    "path": "Brand-Logos/bentley.png",
+    "asset_slug": "bentley",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "bertone",
+    "path": "Brand-Logos/bertone.png",
+    "asset_slug": "bertone",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "bmw",
+    "path": "Brand-Logos/bmw.png",
+    "asset_slug": "bmw",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "brilliance",
+    "path": "Brand-Logos/brilliance.png",
+    "asset_slug": "brilliance",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "bugatti",
+    "path": "Brand-Logos/bugatti.png",
+    "asset_slug": "bugatti",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "buick",
+    "path": "Brand-Logos/buick.png",
+    "asset_slug": "buick",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "byd",
+    "path": "Brand-Logos/byd.png",
+    "asset_slug": "byd",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "cadillac",
+    "path": "Brand-Logos/cadillac.png",
+    "asset_slug": "cadillac",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "canoo",
+    "path": "Brand-Logos/canoo.png",
+    "asset_slug": "canoo",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "changan",
+    "path": "Brand-Logos/changan.png",
+    "asset_slug": "changan",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "chery",
+    "path": "Brand-Logos/chery.png",
+    "asset_slug": "chery",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "chevrolet",
+    "path": "Brand-Logos/chevrolet.png",
+    "asset_slug": "chevrolet",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "chrysler",
+    "path": "Brand-Logos/chrysler.png",
+    "asset_slug": "chrysler",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "citroen",
+    "path": "Brand-Logos/citroen.png",
+    "asset_slug": "citroen",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "daewoo",
+    "path": "Brand-Logos/daewoo.png",
+    "asset_slug": "daewoo",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "daihatsu",
+    "path": "Brand-Logos/daihatsu.png",
+    "asset_slug": "daihatsu",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "datsun",
+    "path": "Brand-Logos/datsun.png",
+    "asset_slug": "datsun",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "dodge",
+    "path": "Brand-Logos/dodge.png",
+    "asset_slug": "dodge",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "dongfeng",
+    "path": "Brand-Logos/dongfeng.png",
+    "asset_slug": "dongfeng",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "eagle",
+    "path": "Brand-Logos/eagle.png",
+    "asset_slug": "eagle",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "exeed",
+    "path": "Brand-Logos/exeed.png",
+    "asset_slug": "exeed",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "faw",
+    "path": "Brand-Logos/faw.png",
+    "asset_slug": "faw",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "ferrari",
+    "path": "Brand-Logos/ferrari.png",
+    "asset_slug": "ferrari",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "fiat",
+    "path": "Brand-Logos/fiat.png",
+    "asset_slug": "fiat",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "fisker",
+    "path": "Brand-Logos/fisker.png",
+    "asset_slug": "fisker",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "ford",
+    "path": "Brand-Logos/ford.png",
+    "asset_slug": "ford",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "freightliner",
+    "path": "Brand-Logos/freightliner.png",
+    "asset_slug": "freightliner",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "geely",
+    "path": "Brand-Logos/geely.png",
+    "asset_slug": "geely",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "genesis",
+    "path": "Brand-Logos/genesis.png",
+    "asset_slug": "genesis",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "geo",
+    "path": "Brand-Logos/geo.png",
+    "asset_slug": "geo",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "gmc",
+    "path": "Brand-Logos/gmc.png",
+    "asset_slug": "gmc",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "haval",
+    "path": "Brand-Logos/haval.png",
+    "asset_slug": "haval",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "holden",
+    "path": "Brand-Logos/holden.png",
+    "asset_slug": "holden",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "honda",
+    "path": "Brand-Logos/honda.png",
+    "asset_slug": "honda",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "hummer",
+    "path": "Brand-Logos/hummer.png",
+    "asset_slug": "hummer",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "hyundai",
+    "path": "Brand-Logos/hyundai.png",
+    "asset_slug": "hyundai",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "infiniti",
+    "path": "Brand-Logos/infiniti.png",
+    "asset_slug": "infiniti",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "isuzu",
+    "path": "Brand-Logos/isuzu.png",
+    "asset_slug": "isuzu",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "jac",
+    "path": "Brand-Logos/jac.png",
+    "asset_slug": "jac",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "jaguar",
+    "path": "Brand-Logos/jaguar.png",
+    "asset_slug": "jaguar",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "jeep",
+    "path": "Brand-Logos/jeep.png",
+    "asset_slug": "jeep",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "jetour",
+    "path": "Brand-Logos/jetour.png",
+    "asset_slug": "jetour",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "karma",
+    "path": "Brand-Logos/karma.png",
+    "asset_slug": "karma",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "kia",
+    "path": "Brand-Logos/kia.png",
+    "asset_slug": "kia",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "koenigsegg",
+    "path": "Brand-Logos/koenigsegg.png",
+    "asset_slug": "koenigsegg",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "lada",
+    "path": "Brand-Logos/lada.png",
+    "asset_slug": "lada",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "lamborghini",
+    "path": "Brand-Logos/lamborghini.png",
+    "asset_slug": "lamborghini",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "lancia",
+    "path": "Brand-Logos/lancia.png",
+    "asset_slug": "lancia",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "land-rover",
+    "path": "Brand-Logos/landrover.png",
+    "asset_slug": "landrover",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "lexus",
+    "path": "Brand-Logos/lexus.png",
+    "asset_slug": "lexus",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "lifan",
+    "path": "Brand-Logos/lifan.png",
+    "asset_slug": "lifan",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "lincoln",
+    "path": "Brand-Logos/lincoln.png",
+    "asset_slug": "lincoln",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "lotus",
+    "path": "Brand-Logos/lotus.png",
+    "asset_slug": "lotus",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "lucid",
+    "path": "Brand-Logos/lucid.png",
+    "asset_slug": "lucid",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "mahindra",
+    "path": "Brand-Logos/mahindra.png",
+    "asset_slug": "mahindra",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "maserati",
+    "path": "Brand-Logos/maserati.png",
+    "asset_slug": "maserati",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "maybach",
+    "path": "Brand-Logos/maybach.png",
+    "asset_slug": "maybach",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "mazda",
+    "path": "Brand-Logos/mazda.png",
+    "asset_slug": "mazda",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "mclaren",
+    "path": "Brand-Logos/mclaren.png",
+    "asset_slug": "mclaren",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "mercedes-benz",
+    "path": "Brand-Logos/mercedesbenz.png",
+    "asset_slug": "mercedesbenz",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "mercury",
+    "path": "Brand-Logos/mercury.png",
+    "asset_slug": "mercury",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "merkur",
+    "path": "Brand-Logos/merkur.png",
+    "asset_slug": "merkur",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "mg",
+    "path": "Brand-Logos/mg.png",
+    "asset_slug": "mg",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "mini",
+    "path": "Brand-Logos/mini.png",
+    "asset_slug": "mini",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "mitsubishi",
+    "path": "Brand-Logos/mitsubishi.png",
+    "asset_slug": "mitsubishi",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "morgan",
+    "path": "Brand-Logos/morgan.png",
+    "asset_slug": "morgan",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "mosler",
+    "path": "Brand-Logos/mosler.png",
+    "asset_slug": "mosler",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "nissan",
+    "path": "Brand-Logos/nissan.png",
+    "asset_slug": "nissan",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "oldsmobile",
+    "path": "Brand-Logos/oldsmobile.png",
+    "asset_slug": "oldsmobile",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "omoda",
+    "path": "Brand-Logos/omoda.png",
+    "asset_slug": "omoda",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "opel",
+    "path": "Brand-Logos/opel.png",
+    "asset_slug": "opel",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "pagani",
+    "path": "Brand-Logos/pagani.png",
+    "asset_slug": "pagani",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "panoz",
+    "path": "Brand-Logos/panoz.png",
+    "asset_slug": "panoz",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "peugeot",
+    "path": "Brand-Logos/peugeot.png",
+    "asset_slug": "peugeot",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "pininfarina",
+    "path": "Brand-Logos/pininfarina.png",
+    "asset_slug": "pininfarina",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "plymouth",
+    "path": "Brand-Logos/plymouth.png",
+    "asset_slug": "plymouth",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "polestar",
+    "path": "Brand-Logos/polestar.png",
+    "asset_slug": "polestar",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "pontiac",
+    "path": "Brand-Logos/pontiac.png",
+    "asset_slug": "pontiac",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "porsche",
+    "path": "Brand-Logos/porsche.png",
+    "asset_slug": "porsche",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "proton",
+    "path": "Brand-Logos/proton.png",
+    "asset_slug": "proton",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "ram",
+    "path": "Brand-Logos/ram.png",
+    "asset_slug": "ram",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "renault",
+    "path": "Brand-Logos/renault.png",
+    "asset_slug": "renault",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "rimac",
+    "path": "Brand-Logos/rimac.png",
+    "asset_slug": "rimac",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "rivian",
+    "path": "Brand-Logos/rivian.png",
+    "asset_slug": "rivian",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "rolls-royce",
+    "path": "Brand-Logos/rollsroyce.png",
+    "asset_slug": "rollsroyce",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "ruf",
+    "path": "Brand-Logos/ruf.png",
+    "asset_slug": "ruf",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "saab",
+    "path": "Brand-Logos/saab.png",
+    "asset_slug": "saab",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "saleen",
+    "path": "Brand-Logos/saleen.png",
+    "asset_slug": "saleen",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "saturn",
+    "path": "Brand-Logos/saturn.png",
+    "asset_slug": "saturn",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "seat",
+    "path": "Brand-Logos/seat.png",
+    "asset_slug": "seat",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "skoda",
+    "path": "Brand-Logos/skoda.png",
+    "asset_slug": "skoda",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "smart",
+    "path": "Brand-Logos/smart.png",
+    "asset_slug": "smart",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "soueast",
+    "path": "Brand-Logos/soueast.png",
+    "asset_slug": "soueast",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "spyker",
+    "path": "Brand-Logos/spyker.png",
+    "asset_slug": "spyker",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "ssangyong",
+    "path": "Brand-Logos/ssangyong.png",
+    "asset_slug": "ssangyong",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "subaru",
+    "path": "Brand-Logos/subaru.png",
+    "asset_slug": "subaru",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "suzuki",
+    "path": "Brand-Logos/suzuki.png",
+    "asset_slug": "suzuki",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "tesla",
+    "path": "Brand-Logos/tesla.png",
+    "asset_slug": "tesla",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "toyota",
+    "path": "Brand-Logos/toyota.png",
+    "asset_slug": "toyota",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "triumph",
+    "path": "Brand-Logos/triumph.png",
+    "asset_slug": "triumph",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "vinfast",
+    "path": "Brand-Logos/vinfast.png",
+    "asset_slug": "vinfast",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "volkswagen",
+    "path": "Brand-Logos/volkswagen.png",
+    "asset_slug": "volkswagen",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "volvo",
+    "path": "Brand-Logos/volvo.png",
+    "asset_slug": "volvo",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "zeekr",
+    "path": "Brand-Logos/zeekr.png",
+    "asset_slug": "zeekr",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "zotye",
+    "path": "Brand-Logos/zotye.png",
+    "asset_slug": "zotye",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "hongqi",
+    "path": "Brand-Logos/hongqi.png",
+    "asset_slug": "hongqi",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "cupra",
+    "path": "Brand-Logos/cupra.png",
+    "asset_slug": "cupra",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "kaiyi",
+    "path": "Brand-Logos/kaiyi.png",
+    "asset_slug": "kaiyi",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "lynk-co",
+    "path": "Brand-Logos/lynkco.png",
+    "asset_slug": "lynkco",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "li-auto",
+    "path": "Brand-Logos/liauto.png",
+    "asset_slug": "liauto",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "forthing",
+    "path": "Brand-Logos/forthing.png",
+    "asset_slug": "forthing",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "rox",
+    "path": "Brand-Logos/rox.png",
+    "asset_slug": "rox",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "deepal",
+    "path": "Brand-Logos/deepal.png",
+    "asset_slug": "deepal",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "jaecoo",
+    "path": "Brand-Logos/jaecoo.png",
+    "asset_slug": "jaecoo",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "geely-galaxy",
+    "path": "Brand-Logos/geelygalaxy.png",
+    "asset_slug": "geelygalaxy",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "gac",
+    "path": "Brand-Logos/gac.png",
+    "asset_slug": "gac",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "ds",
+    "path": "Brand-Logos/ds.png",
+    "asset_slug": "ds",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "im",
+    "path": "Brand-Logos/im.png",
+    "asset_slug": "im",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "arcfox",
+    "path": "Brand-Logos/arcfox.png",
+    "asset_slug": "arcfox",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "icar",
+    "path": "Brand-Logos/icar.png",
+    "asset_slug": "icar",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "xpeng",
+    "path": "Brand-Logos/xpeng.png",
+    "asset_slug": "xpeng",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "avatr",
+    "path": "Brand-Logos/avatr.png",
+    "asset_slug": "avatr",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "bestune",
+    "path": "Brand-Logos/bestune.png",
+    "asset_slug": "bestune",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "bajaj",
+    "path": "Brand-Logos/motobajaj.png",
+    "asset_slug": "motobajaj",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "pullman",
+    "path": "Brand-Logos/motopullman.png",
+    "asset_slug": "motopullman",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "hawa",
+    "path": "Brand-Logos/motohawa.png",
+    "asset_slug": "motohawa",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "keeway",
+    "path": "Brand-Logos/motokeeway.png",
+    "asset_slug": "motokeeway",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "kymco",
+    "path": "Brand-Logos/motokymco.png",
+    "asset_slug": "motokymco",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "halawa",
+    "path": "Brand-Logos/motohalawa.png",
+    "asset_slug": "motohalawa",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "glide",
+    "path": "Brand-Logos/motoglide.png",
+    "asset_slug": "motoglide",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "wuyang",
+    "path": "Brand-Logos/motowuyang.png",
+    "asset_slug": "motowuyang",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "tvs",
+    "path": "Brand-Logos/mototvs.png",
+    "asset_slug": "mototvs",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "sym",
+    "path": "Brand-Logos/motosym.png",
+    "asset_slug": "motosym",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "haojiang",
+    "path": "Brand-Logos/motohaojiang.png",
+    "asset_slug": "motohaojiang",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "haojue",
+    "path": "Brand-Logos/motohaojue.png",
+    "asset_slug": "motohaojue",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "benelli",
+    "path": "Brand-Logos/motobenelli.png",
+    "asset_slug": "motobenelli",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  },
+  {
+    "brand_id": "dayun",
+    "path": "Brand-Logos/motodayun.png",
+    "asset_slug": "motodayun",
+    "source": "HBC shape 385 key + exact normalized APK resource filename",
+    "rights": "third-party trademark / asset rights not verified"
+  }
+]

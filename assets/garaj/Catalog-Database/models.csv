@@ -1,0 +1,611 @@
+﻿brand_key,kind,brand_id,model,source_order,year,engine_cc,source_offset
+motorcycle:bajaj,motorcycle,bajaj,Boxer 150,0,,,1070940
+motorcycle:bajaj,motorcycle,bajaj,Boxer 100,1,,,1070940
+motorcycle:bajaj,motorcycle,bajaj,Pulsar 150,2,,,1070940
+motorcycle:bajaj,motorcycle,bajaj,Pulsar 180,3,,,1070940
+motorcycle:bajaj,motorcycle,bajaj,Pulsar NS200,4,,,1070940
+motorcycle:bajaj,motorcycle,bajaj,Pulsar N250,5,,,1070940
+motorcycle:bajaj,motorcycle,bajaj,Discover 125,6,,,1070940
+motorcycle:bajaj,motorcycle,bajaj,Platina 100,7,,,1070940
+motorcycle:bajaj,motorcycle,bajaj,Avenger 160,8,,,1070940
+motorcycle:bajaj,motorcycle,bajaj,Dominar 250,9,,,1070940
+motorcycle:bajaj,motorcycle,bajaj,Dominar 400,10,,,1070940
+motorcycle:tvs,motorcycle,tvs,Apache RTR 160,0,,,1070962
+motorcycle:tvs,motorcycle,tvs,Apache RTR 180,1,,,1070962
+motorcycle:tvs,motorcycle,tvs,Apache RTR 200,2,,,1070962
+motorcycle:tvs,motorcycle,tvs,Star HLX 125,3,,,1070962
+motorcycle:tvs,motorcycle,tvs,Star HLX 150,4,,,1070962
+motorcycle:tvs,motorcycle,tvs,Sport 100,5,,,1070962
+motorcycle:tvs,motorcycle,tvs,Ntorq 125,6,,,1070962
+motorcycle:tvs,motorcycle,tvs,Jupiter 125,7,,,1070962
+motorcycle:tvs,motorcycle,tvs,Raider 125,8,,,1070962
+motorcycle:tvs,motorcycle,tvs,Neo 110,9,,,1070962
+motorcycle:dayun,motorcycle,dayun,Dayun 6 150,0,,,1070984
+motorcycle:dayun,motorcycle,dayun,Dayun 6 Max 200,1,,,1070984
+motorcycle:dayun,motorcycle,dayun,DY150,2,,,1070984
+motorcycle:dayun,motorcycle,dayun,DY150-12,3,,,1070984
+motorcycle:dayun,motorcycle,dayun,DY200,4,,,1070984
+motorcycle:dayun,motorcycle,dayun,DY125,5,,,1070984
+motorcycle:dayun,motorcycle,dayun,Rider 150,6,,,1070984
+motorcycle:dayun,motorcycle,dayun,Trinity 150,7,,,1070984
+motorcycle:haojue,motorcycle,haojue,DR160,0,,,1071006
+motorcycle:haojue,motorcycle,haojue,DK150,1,,,1071006
+motorcycle:haojue,motorcycle,haojue,HJ125,2,,,1071006
+motorcycle:haojue,motorcycle,haojue,VF125,3,,,1071006
+motorcycle:haojue,motorcycle,haojue,KA150,4,,,1071006
+motorcycle:haojue,motorcycle,haojue,TR300,5,,,1071006
+motorcycle:haojue,motorcycle,haojue,UHR150,6,,,1071006
+motorcycle:honda,motorcycle,honda,Wave 110,0,,,1071028
+motorcycle:honda,motorcycle,honda,Wave 125,1,,,1071028
+motorcycle:honda,motorcycle,honda,CG 125,2,,,1071028
+motorcycle:honda,motorcycle,honda,CB150R,3,,,1071028
+motorcycle:honda,motorcycle,honda,CBR 150R,4,,,1071028
+motorcycle:honda,motorcycle,honda,CB300R,5,,,1071028
+motorcycle:honda,motorcycle,honda,PCX 160,6,,,1071028
+motorcycle:honda,motorcycle,honda,ADV 160,7,,,1071028
+motorcycle:honda,motorcycle,honda,Dio 110,8,,,1071028
+motorcycle:honda,motorcycle,honda,Click 160,9,,,1071028
+motorcycle:honda,motorcycle,honda,Forza 350,10,,,1071028
+motorcycle:honda,motorcycle,honda,Africa Twin,11,,,1071028
+motorcycle:yamaha,motorcycle,yamaha,NMAX 155,0,,,1071050
+motorcycle:yamaha,motorcycle,yamaha,XMAX 300,1,,,1071050
+motorcycle:yamaha,motorcycle,yamaha,Aerox 155,2,,,1071050
+motorcycle:yamaha,motorcycle,yamaha,YBR 125,3,,,1071050
+motorcycle:yamaha,motorcycle,yamaha,Crypton 115,4,,,1071050
+motorcycle:yamaha,motorcycle,yamaha,FZ 150,5,,,1071050
+motorcycle:yamaha,motorcycle,yamaha,MT-15,6,,,1071050
+motorcycle:yamaha,motorcycle,yamaha,R15,7,,,1071050
+motorcycle:yamaha,motorcycle,yamaha,MT-07,8,,,1071050
+motorcycle:yamaha,motorcycle,yamaha,Tenere 700,9,,,1071050
+motorcycle:suzuki,motorcycle,suzuki,Gixxer 150,0,,,1071072
+motorcycle:suzuki,motorcycle,suzuki,GSX-R150,1,,,1071072
+motorcycle:suzuki,motorcycle,suzuki,GSX-S150,2,,,1071072
+motorcycle:suzuki,motorcycle,suzuki,Burgman 125,3,,,1071072
+motorcycle:suzuki,motorcycle,suzuki,Burgman 200,4,,,1071072
+motorcycle:suzuki,motorcycle,suzuki,Address 110,5,,,1071072
+motorcycle:suzuki,motorcycle,suzuki,Avenis 125,6,,,1071072
+motorcycle:suzuki,motorcycle,suzuki,V-Strom 250,7,,,1071072
+motorcycle:suzuki,motorcycle,suzuki,GN 125,8,,,1071072
+motorcycle:sym,motorcycle,sym,Jet 14,0,,,1071094
+motorcycle:sym,motorcycle,sym,Jet X 150,1,,,1071094
+motorcycle:sym,motorcycle,sym,Symphony ST 200,2,,,1071094
+motorcycle:sym,motorcycle,sym,Orbit 125,3,,,1071094
+motorcycle:sym,motorcycle,sym,Fiddle 125,4,,,1071094
+motorcycle:sym,motorcycle,sym,Crox 125,5,,,1071094
+motorcycle:sym,motorcycle,sym,Cruisym 300,6,,,1071094
+motorcycle:sym,motorcycle,sym,ADXTG 400,7,,,1071094
+motorcycle:sym,motorcycle,sym,Husky 150,8,,,1071094
+motorcycle:sym,motorcycle,sym,NH-T 200,9,,,1071094
+motorcycle:kymco,motorcycle,kymco,Agility 125,0,,,1071116
+motorcycle:kymco,motorcycle,kymco,Like 150,1,,,1071116
+motorcycle:kymco,motorcycle,kymco,People S 150,2,,,1071116
+motorcycle:kymco,motorcycle,kymco,X-Town 300,3,,,1071116
+motorcycle:kymco,motorcycle,kymco,Downtown 350,4,,,1071116
+motorcycle:kymco,motorcycle,kymco,AK 550,5,,,1071116
+motorcycle:kymco,motorcycle,kymco,Super 8,6,,,1071116
+motorcycle:kymco,motorcycle,kymco,DTX 360,7,,,1071116
+motorcycle:benelli,motorcycle,benelli,VLM 200,0,,,1071138
+motorcycle:benelli,motorcycle,benelli,VLM 150,1,,,1071138
+motorcycle:benelli,motorcycle,benelli,VLC 200,2,,,1071138
+motorcycle:benelli,motorcycle,benelli,VLX 200,3,,,1071138
+motorcycle:benelli,motorcycle,benelli,VLR 200 Super Sport,4,,,1071138
+motorcycle:benelli,motorcycle,benelli,VLR 200 Sports,5,,,1071138
+motorcycle:benelli,motorcycle,benelli,VLR 150,6,,,1071138
+motorcycle:benelli,motorcycle,benelli,TNT 250,7,,,1071138
+motorcycle:benelli,motorcycle,benelli,TNT 150,8,,,1071138
+motorcycle:benelli,motorcycle,benelli,TNT 125,9,,,1071138
+motorcycle:benelli,motorcycle,benelli,TNT 25,10,,,1071138
+motorcycle:benelli,motorcycle,benelli,Leoncino 250,11,,,1071138
+motorcycle:benelli,motorcycle,benelli,Leoncino 500,12,,,1071138
+motorcycle:benelli,motorcycle,benelli,TRK 251,13,,,1071138
+motorcycle:benelli,motorcycle,benelli,TRK 502,14,,,1071138
+motorcycle:benelli,motorcycle,benelli,VLX 150,15,,,1071138
+motorcycle:benelli,motorcycle,benelli,Imperiale 400,16,,,1071138
+motorcycle:keeway,motorcycle,keeway,RKF 125,0,,,1071160
+motorcycle:keeway,motorcycle,keeway,RKS 150,1,,,1071160
+motorcycle:keeway,motorcycle,keeway,Superlight 150,2,,,1071160
+motorcycle:keeway,motorcycle,keeway,Vieste 300,3,,,1071160
+motorcycle:keeway,motorcycle,keeway,K-Light 202,4,,,1071160
+motorcycle:keeway,motorcycle,keeway,Cityblade 150,5,,,1071160
+motorcycle:hero,motorcycle,hero,Hunk 160R,0,,,1071182
+motorcycle:hero,motorcycle,hero,Hunk 150,1,,,1071182
+motorcycle:hero,motorcycle,hero,Xpulse 200,2,,,1071182
+motorcycle:hero,motorcycle,hero,Splendor Plus,3,,,1071182
+motorcycle:hero,motorcycle,hero,Glamour 125,4,,,1071182
+motorcycle:hero,motorcycle,hero,Maestro Edge 125,5,,,1071182
+motorcycle:lifan,motorcycle,lifan,KPR 200,0,,,1071204
+motorcycle:lifan,motorcycle,lifan,KPR 150,1,,,1071204
+motorcycle:lifan,motorcycle,lifan,LF150,2,,,1071204
+motorcycle:lifan,motorcycle,lifan,KP Mini 150,3,,,1071204
+motorcycle:lifan,motorcycle,lifan,V16,4,,,1071204
+motorcycle:cfmoto,motorcycle,cfmoto,150NK,0,,,1071226
+motorcycle:cfmoto,motorcycle,cfmoto,250NK,1,,,1071226
+motorcycle:cfmoto,motorcycle,cfmoto,300SR,2,,,1071226
+motorcycle:cfmoto,motorcycle,cfmoto,450SR,3,,,1071226
+motorcycle:cfmoto,motorcycle,cfmoto,650MT,4,,,1071226
+motorcycle:cfmoto,motorcycle,cfmoto,800MT,5,,,1071226
+motorcycle:ktm,motorcycle,ktm,Duke 200,0,,,1071248
+motorcycle:ktm,motorcycle,ktm,Duke 250,1,,,1071248
+motorcycle:ktm,motorcycle,ktm,Duke 390,2,,,1071248
+motorcycle:ktm,motorcycle,ktm,RC 200,3,,,1071248
+motorcycle:ktm,motorcycle,ktm,RC 390,4,,,1071248
+motorcycle:ktm,motorcycle,ktm,390 Adventure,5,,,1071248
+motorcycle:ktm,motorcycle,ktm,790 Duke,6,,,1071248
+motorcycle:kawasaki,motorcycle,kawasaki,Ninja 400,0,,,1071270
+motorcycle:kawasaki,motorcycle,kawasaki,Z400,1,,,1071270
+motorcycle:kawasaki,motorcycle,kawasaki,Ninja 650,2,,,1071270
+motorcycle:kawasaki,motorcycle,kawasaki,Z650,3,,,1071270
+motorcycle:kawasaki,motorcycle,kawasaki,Z900,4,,,1071270
+motorcycle:kawasaki,motorcycle,kawasaki,Versys 650,5,,,1071270
+motorcycle:kawasaki,motorcycle,kawasaki,Vulcan S,6,,,1071270
+motorcycle:vespa,motorcycle,vespa,Primavera 150,0,,,1071292
+motorcycle:vespa,motorcycle,vespa,Sprint 150,1,,,1071292
+motorcycle:vespa,motorcycle,vespa,GTS 300,2,,,1071292
+motorcycle:vespa,motorcycle,vespa,LX 125,3,,,1071292
+motorcycle:vespa,motorcycle,vespa,Elettrica,4,,,1071292
+motorcycle:royal-enfield,motorcycle,royal-enfield,Classic 350,0,,,1071314
+motorcycle:royal-enfield,motorcycle,royal-enfield,Meteor 350,1,,,1071314
+motorcycle:royal-enfield,motorcycle,royal-enfield,Hunter 350,2,,,1071314
+motorcycle:royal-enfield,motorcycle,royal-enfield,Himalayan 450,3,,,1071314
+motorcycle:royal-enfield,motorcycle,royal-enfield,Interceptor 650,4,,,1071314
+motorcycle:royal-enfield,motorcycle,royal-enfield,Continental GT 650,5,,,1071314
+motorcycle:bmw,motorcycle,bmw,G 310 R,0,,,1071336
+motorcycle:bmw,motorcycle,bmw,G 310 GS,1,,,1071336
+motorcycle:bmw,motorcycle,bmw,F 900 R,2,,,1071336
+motorcycle:bmw,motorcycle,bmw,R 1250 GS,3,,,1071336
+motorcycle:bmw,motorcycle,bmw,R 1300 GS,4,,,1071336
+motorcycle:bmw,motorcycle,bmw,S 1000 RR,5,,,1071336
+motorcycle:bmw,motorcycle,bmw,C 400 X,6,,,1071336
+motorcycle:harley-davidson,motorcycle,harley-davidson,Iron 883,0,,,1071358
+motorcycle:harley-davidson,motorcycle,harley-davidson,Street Bob,1,,,1071358
+motorcycle:harley-davidson,motorcycle,harley-davidson,Fat Boy,2,,,1071358
+motorcycle:harley-davidson,motorcycle,harley-davidson,Sportster S,3,,,1071358
+motorcycle:harley-davidson,motorcycle,harley-davidson,Pan America,4,,,1071358
+motorcycle:harley-davidson,motorcycle,harley-davidson,X 350,5,,,1071358
+motorcycle:ducati,motorcycle,ducati,Monster,0,,,1071380
+motorcycle:ducati,motorcycle,ducati,Scrambler Icon,1,,,1071380
+motorcycle:ducati,motorcycle,ducati,Panigale V2,2,,,1071380
+motorcycle:ducati,motorcycle,ducati,Multistrada V2,3,,,1071380
+motorcycle:ducati,motorcycle,ducati,Diavel V4,4,,,1071380
+motorcycle:zontes,motorcycle,zontes,ZT125-U,0,,,1071402
+motorcycle:zontes,motorcycle,zontes,ZT310-R,1,,,1071402
+motorcycle:zontes,motorcycle,zontes,ZT350-T,2,,,1071402
+motorcycle:zontes,motorcycle,zontes,ZT350-D,3,,,1071402
+motorcycle:qj-motor,motorcycle,qj-motor,SRK 250,0,,,1071424
+motorcycle:qj-motor,motorcycle,qj-motor,SRK 400,1,,,1071424
+motorcycle:qj-motor,motorcycle,qj-motor,SRT 550,2,,,1071424
+motorcycle:qj-motor,motorcycle,qj-motor,Fort 350,3,,,1071424
+motorcycle:niu,motorcycle,niu,NQi,0,,,1071446
+motorcycle:niu,motorcycle,niu,MQi+,1,,,1071446
+motorcycle:niu,motorcycle,niu,UQi,2,,,1071446
+motorcycle:niu,motorcycle,niu,RQi,3,,,1071446
+motorcycle:yadea,motorcycle,yadea,G5,0,,,1071468
+motorcycle:yadea,motorcycle,yadea,C1S,1,,,1071468
+motorcycle:yadea,motorcycle,yadea,DT3,2,,,1071468
+motorcycle:yadea,motorcycle,yadea,Elite Prime,3,,,1071468
+motorcycle:yadea,motorcycle,yadea,Velax,4,,,1071468
+motorcycle:haojiang,motorcycle,haojiang,F250,0,,,1071490
+motorcycle:haojiang,motorcycle,haojiang,L250,1,,,1071490
+motorcycle:haojiang,motorcycle,haojiang,V250,2,,,1071490
+motorcycle:haojiang,motorcycle,haojiang,H250,3,,,1071490
+motorcycle:haojiang,motorcycle,haojiang,Z250,4,,,1071490
+motorcycle:haojiang,motorcycle,haojiang,TX 250,5,,,1071490
+truck:isuzu,truck,isuzu,D-Max,0,,,1071614
+truck:isuzu,truck,isuzu,NPR,1,,,1071614
+truck:isuzu,truck,isuzu,NKR,2,,,1071614
+truck:isuzu,truck,isuzu,NQR,3,,,1071614
+truck:isuzu,truck,isuzu,NMR,4,,,1071614
+truck:isuzu,truck,isuzu,FVR,5,,,1071614
+truck:isuzu,truck,isuzu,FTR,6,,,1071614
+truck:isuzu,truck,isuzu,Elf,7,,,1071614
+truck:chevrolet,truck,chevrolet,N300,0,,,1071636
+truck:chevrolet,truck,chevrolet,N400,1,,,1071636
+truck:chevrolet,truck,chevrolet,Dimax,2,,,1071636
+truck:chevrolet,truck,chevrolet,NPR,3,,,1071636
+truck:chevrolet,truck,chevrolet,NKR,4,,,1071636
+truck:chevrolet,truck,chevrolet,NQR,5,,,1071636
+truck:chevrolet,truck,chevrolet,FTR,6,,,1071636
+truck:chevrolet,truck,chevrolet,FVR,7,,,1071636
+truck:chevrolet,truck,chevrolet,T-Series,8,,,1071636
+truck:toyota,truck,toyota,Hilux,0,,,1071658
+truck:toyota,truck,toyota,Land Cruiser Pickup,1,,,1071658
+truck:toyota,truck,toyota,Hiace,2,,,1071658
+truck:toyota,truck,toyota,Dyna,3,,,1071658
+truck:toyota,truck,toyota,Coaster,4,,,1071658
+truck:nissan,truck,nissan,Navara,0,,,1071680
+truck:nissan,truck,nissan,Pickup Hardbody,1,,,1071680
+truck:nissan,truck,nissan,Urvan,2,,,1071680
+truck:nissan,truck,nissan,Cabstar,3,,,1071680
+truck:nissan,truck,nissan,NV350,4,,,1071680
+truck:mitsubishi,truck,mitsubishi,L200,0,,,1071702
+truck:mitsubishi,truck,mitsubishi,Canter,1,,,1071702
+truck:mitsubishi,truck,mitsubishi,Fuso,2,,,1071702
+truck:mitsubishi,truck,mitsubishi,L300,3,,,1071702
+truck:hyundai,truck,hyundai,H100,0,,,1071724
+truck:hyundai,truck,hyundai,H1,1,,,1071724
+truck:hyundai,truck,hyundai,HD65,2,,,1071724
+truck:hyundai,truck,hyundai,HD72,3,,,1071724
+truck:hyundai,truck,hyundai,HD78,4,,,1071724
+truck:hyundai,truck,hyundai,Mighty,5,,,1071724
+truck:hyundai,truck,hyundai,Porter,6,,,1071724
+truck:hyundai,truck,hyundai,Xcient,7,,,1071724
+truck:kia,truck,kia,K2700,0,,,1071746
+truck:kia,truck,kia,K3000,1,,,1071746
+truck:kia,truck,kia,Bongo,2,,,1071746
+truck:kia,truck,kia,K4000,3,,,1071746
+truck:kia,truck,kia,Frontier,4,,,1071746
+truck:mercedes-benz,truck,mercedes-benz,Sprinter,0,,,1071768
+truck:mercedes-benz,truck,mercedes-benz,Vito,1,,,1071768
+truck:mercedes-benz,truck,mercedes-benz,Atego,2,,,1071768
+truck:mercedes-benz,truck,mercedes-benz,Axor,3,,,1071768
+truck:mercedes-benz,truck,mercedes-benz,Actros,4,,,1071768
+truck:mercedes-benz,truck,mercedes-benz,Arocs,5,,,1071768
+truck:mercedes-benz,truck,mercedes-benz,Unimog,6,,,1071768
+truck:man,truck,man,TGL,0,,,1071790
+truck:man,truck,man,TGM,1,,,1071790
+truck:man,truck,man,TGS,2,,,1071790
+truck:man,truck,man,TGX,3,,,1071790
+truck:volvo,truck,volvo,FL,0,,,1071812
+truck:volvo,truck,volvo,FM,1,,,1071812
+truck:volvo,truck,volvo,FMX,2,,,1071812
+truck:volvo,truck,volvo,FH,3,,,1071812
+truck:scania,truck,scania,P Series,0,,,1071834
+truck:scania,truck,scania,G Series,1,,,1071834
+truck:scania,truck,scania,R Series,2,,,1071834
+truck:scania,truck,scania,S Series,3,,,1071834
+truck:iveco,truck,iveco,Daily,0,,,1071856
+truck:iveco,truck,iveco,Eurocargo,1,,,1071856
+truck:iveco,truck,iveco,Stralis,2,,,1071856
+truck:iveco,truck,iveco,Trakker,3,,,1071856
+truck:hino,truck,hino,300 Series,0,,,1071878
+truck:hino,truck,hino,500 Series,1,,,1071878
+truck:hino,truck,hino,700 Series,2,,,1071878
+truck:dfsk,truck,dfsk,C31,0,,,1071900
+truck:dfsk,truck,dfsk,C32,1,,,1071900
+truck:dfsk,truck,dfsk,C35,2,,,1071900
+truck:dfsk,truck,dfsk,C37,3,,,1071900
+truck:dfsk,truck,dfsk,K01,4,,,1071900
+truck:dfsk,truck,dfsk,K05,5,,,1071900
+truck:dfsk,truck,dfsk,EC35,6,,,1071900
+truck:jac,truck,jac,X200,0,,,1071922
+truck:jac,truck,jac,T6,1,,,1071922
+truck:jac,truck,jac,T8,2,,,1071922
+truck:jac,truck,jac,N25,3,,,1071922
+truck:jac,truck,jac,N35,4,,,1071922
+truck:jac,truck,jac,N56,5,,,1071922
+truck:jac,truck,jac,N75,6,,,1071922
+truck:jac,truck,jac,N120,7,,,1071922
+truck:foton,truck,foton,Tunland,0,,,1071944
+truck:foton,truck,foton,Aumark,1,,,1071944
+truck:foton,truck,foton,View,2,,,1071944
+truck:foton,truck,foton,Gratour,3,,,1071944
+truck:foton,truck,foton,Auman,4,,,1071944
+truck:dongfeng,truck,dongfeng,Captain,0,,,1071966
+truck:dongfeng,truck,dongfeng,Rich 6,1,,,1071966
+truck:dongfeng,truck,dongfeng,Duolika,2,,,1071966
+truck:dongfeng,truck,dongfeng,KR,3,,,1071966
+truck:dongfeng,truck,dongfeng,KL,4,,,1071966
+truck:suzuki,truck,suzuki,Carry,0,,,1071988
+truck:suzuki,truck,suzuki,Super Carry,1,,,1071988
+truck:suzuki,truck,suzuki,APV,2,,,1071988
+truck:ford,truck,ford,Ranger,0,,,1072010
+truck:ford,truck,ford,Transit,1,,,1072010
+truck:ford,truck,ford,F-150,2,,,1072010
+truck:peugeot,truck,peugeot,Landtrek,0,,,1072032
+truck:peugeot,truck,peugeot,Boxer,1,,,1072032
+truck:peugeot,truck,peugeot,Partner,2,,,1072032
+truck:peugeot,truck,peugeot,Expert,3,,,1072032
+truck:mazda,truck,mazda,BT-50,0,,,1072054
+truck:tata,truck,tata,Xenon,0,,,1072076
+truck:tata,truck,tata,Super Ace,1,,,1072076
+truck:tata,truck,tata,LPT 613,2,,,1072076
+truck:tata,truck,tata,LPT 1618,3,,,1072076
+truck:tata,truck,tata,Ultra,4,,,1072076
+truck:jmc,truck,jmc,Vigus,0,,,1072098
+truck:jmc,truck,jmc,Boarding,1,,,1072098
+truck:jmc,truck,jmc,N800,2,,,1072098
+truck:jmc,truck,jmc,Carrying,3,,,1072098
+truck:changan,truck,changan,Hunter,0,,,1072120
+truck:changan,truck,changan,Kaicene F70,1,,,1072120
+truck:changan,truck,changan,Star Truck,2,,,1072120
+truck:king-long,truck,king-long,Kingo,0,,,1072142
+truck:king-long,truck,king-long,Mini Bus,1,,,1072142
+truck:king-long,truck,king-long,Coaster,2,,,1072142
+truck:renault,truck,renault,Master,0,,,1072164
+truck:renault,truck,renault,Kangoo,1,,,1072164
+truck:renault,truck,renault,Trafic,2,,,1072164
+truck:fiat,truck,fiat,Ducato,0,,,1072186
+truck:fiat,truck,fiat,Doblo Cargo,1,,,1072186
+truck:fiat,truck,fiat,Fiorino,2,,,1072186
+car:jaguar,car,jaguar,XE,0,,,1084910
+car:jaguar,car,jaguar,XF,1,,,1084910
+car:jaguar,car,jaguar,F-Pace,2,,,1084910
+car:jaguar,car,jaguar,E-Pace,3,,,1084910
+car:maserati,car,maserati,Ghibli,0,,,1084932
+car:maserati,car,maserati,Levante,1,,,1084932
+car:maserati,car,maserati,Grecale,2,,,1084932
+car:toyota,car,toyota,Corolla,0,,,1084972
+car:toyota,car,toyota,Yaris,1,,,1084972
+car:toyota,car,toyota,Fortuner,2,,,1084972
+car:toyota,car,toyota,Camry,3,,,1084972
+car:toyota,car,toyota,RAV4,4,,,1084972
+car:mercedes-benz,car,mercedes-benz,C-Class,0,,,1084994
+car:mercedes-benz,car,mercedes-benz,E-Class,1,,,1084994
+car:mercedes-benz,car,mercedes-benz,S-Class,2,,,1084994
+car:mercedes-benz,car,mercedes-benz,GLA,3,,,1084994
+car:bmw,car,bmw,3 Series,0,,,1085016
+car:bmw,car,bmw,5 Series,1,,,1085016
+car:bmw,car,bmw,X1,2,,,1085016
+car:bmw,car,bmw,X3,3,,,1085016
+car:bmw,car,bmw,X5,4,,,1085016
+car:mini,car,mini,Cooper,0,,,1085056
+car:mini,car,mini,Countryman,1,,,1085056
+car:mini,car,mini,Clubman,2,,,1085056
+car:chevrolet,car,chevrolet,Optra,0,,,1085150
+car:chevrolet,car,chevrolet,Aveo,1,,,1085150
+car:chevrolet,car,chevrolet,Cruze,2,,,1085150
+car:chevrolet,car,chevrolet,Lanos,3,,,1085150
+car:chevrolet,car,chevrolet,Captiva,4,,,1085150
+car:cadillac,car,cadillac,Escalade,0,,,1085190
+car:cadillac,car,cadillac,XT4,1,,,1085190
+car:cadillac,car,cadillac,XT5,2,,,1085190
+car:cadillac,car,cadillac,CT5,3,,,1085190
+car:opel,car,opel,Astra,0,,,1085230
+car:opel,car,opel,Corsa,1,,,1085230
+car:opel,car,opel,Insignia,2,,,1085230
+car:opel,car,opel,Grandland,3,,,1085230
+car:mazda,car,mazda,3,0,,,1085270
+car:mazda,car,mazda,6,1,,,1085270
+car:mazda,car,mazda,CX-3,2,,,1085270
+car:mazda,car,mazda,CX-5,3,,,1085270
+car:mazda,car,mazda,CX-30,4,,,1085270
+car:mazda,car,mazda,CX-9,5,,,1085270
+car:mazda,car,mazda,2,6,,,1085270
+car:honda,car,honda,Civic,0,,,1085292
+car:honda,car,honda,City,1,,,1085292
+car:honda,car,honda,Accord,2,,,1085292
+car:honda,car,honda,CR-V,3,,,1085292
+car:honda,car,honda,HR-V,4,,,1085292
+car:honda,car,honda,Jazz,5,,,1085292
+car:honda,car,honda,Pilot,6,,,1085292
+car:nissan,car,nissan,Sunny,0,,,1085368
+car:nissan,car,nissan,Sentra,1,,,1085368
+car:nissan,car,nissan,Qashqai,2,,,1085368
+car:nissan,car,nissan,Juke,3,,,1085368
+car:nissan,car,nissan,Tiida,4,,,1085368
+car:mitsubishi,car,mitsubishi,Lancer,0,,,1085408
+car:mitsubishi,car,mitsubishi,Attrage,1,,,1085408
+car:mitsubishi,car,mitsubishi,Eclipse Cross,2,,,1085408
+car:volkswagen,car,volkswagen,Golf,0,,,1085430
+car:volkswagen,car,volkswagen,Passat,1,,,1085430
+car:volkswagen,car,volkswagen,Jetta,2,,,1085430
+car:volkswagen,car,volkswagen,Tiguan,3,,,1085430
+car:volvo,car,volvo,XC40,0,,,1085452
+car:volvo,car,volvo,XC60,1,,,1085452
+car:volvo,car,volvo,XC90,2,,,1085452
+car:volvo,car,volvo,S60,3,,,1085452
+car:volvo,car,volvo,S90,4,,,1085452
+car:fiat,car,fiat,Tipo,0,,,1085474
+car:fiat,car,fiat,500,1,,,1085474
+car:fiat,car,fiat,Punto,2,,,1085474
+car:fiat,car,fiat,Uno,3,,,1085474
+car:alfa-romeo,car,alfa-romeo,Giulia,0,,,1085496
+car:alfa-romeo,car,alfa-romeo,Stelvio,1,,,1085496
+car:alfa-romeo,car,alfa-romeo,Tonale,2,,,1085496
+car:hyundai,car,hyundai,Elantra,0,,,1085536
+car:hyundai,car,hyundai,Accent,1,,,1085536
+car:hyundai,car,hyundai,Tucson,2,,,1085536
+car:hyundai,car,hyundai,Verna,3,,,1085536
+car:hyundai,car,hyundai,Matrix,4,,,1085536
+car:hyundai,car,hyundai,i10,5,,,1085536
+car:hyundai,car,hyundai,i20,6,,,1085536
+car:hyundai,car,hyundai,Creta,7,,,1085536
+car:kia,car,kia,Cerato,0,,,1085558
+car:kia,car,kia,Sportage,1,,,1085558
+car:kia,car,kia,Picanto,2,,,1085558
+car:kia,car,kia,Rio,3,,,1085558
+car:kia,car,kia,Carens,4,,,1085558
+car:smart,car,smart,#1,0,,,1085598
+car:smart,car,smart,#3,1,,,1085598
+car:smart,car,smart,ForTwo,2,,,1085598
+car:suzuki,car,suzuki,Swift,0,,,1085620
+car:suzuki,car,suzuki,Alto,1,,,1085620
+car:suzuki,car,suzuki,Celerio,2,,,1085620
+car:suzuki,car,suzuki,Ertiga,3,,,1085620
+car:suzuki,car,suzuki,Dzire,4,,,1085620
+car:lexus,car,lexus,ES,0,,,1085642
+car:lexus,car,lexus,IS,1,,,1085642
+car:lexus,car,lexus,NX,2,,,1085642
+car:lexus,car,lexus,RX,3,,,1085642
+car:lexus,car,lexus,LX,4,,,1085642
+car:subaru,car,subaru,Forester,0,,,1085664
+car:subaru,car,subaru,XV,1,,,1085664
+car:subaru,car,subaru,Outback,2,,,1085664
+car:subaru,car,subaru,Impreza,3,,,1085664
+car:audi,car,audi,A3,0,,,1085794
+car:audi,car,audi,A4,1,,,1085794
+car:audi,car,audi,A5,2,,,1085794
+car:audi,car,audi,A6,3,,,1085794
+car:audi,car,audi,Q3,4,,,1085794
+car:audi,car,audi,Q5,5,,,1085794
+car:audi,car,audi,Q7,6,,,1085794
+car:audi,car,audi,Q8,7,,,1085794
+car:audi,car,audi,e-tron,8,,,1085794
+car:porsche,car,porsche,Cayenne,0,,,1085834
+car:porsche,car,porsche,Macan,1,,,1085834
+car:porsche,car,porsche,Panamera,2,,,1085834
+car:porsche,car,porsche,911,3,,,1085834
+car:porsche,car,porsche,Taycan,4,,,1085834
+car:daewoo,car,daewoo,Lanos,0,,,1086018
+car:daewoo,car,daewoo,Nubira,1,,,1086018
+car:daewoo,car,daewoo,Matiz,2,,,1086018
+car:byd,car,byd,F3,0,,,1086274
+car:byd,car,byd,Seal,1,,,1086274
+car:byd,car,byd,Atto 3,2,,,1086274
+car:byd,car,byd,Dolphin,3,,,1086274
+car:byd,car,byd,Song Plus,4,,,1086274
+car:byd,car,byd,Han,5,,,1086274
+car:byd,car,byd,Tang,6,,,1086274
+car:byd,car,byd,Qin Plus,7,,,1086274
+car:peugeot,car,peugeot,301,0,,,1086962
+car:peugeot,car,peugeot,308,1,,,1086962
+car:peugeot,car,peugeot,508,2,,,1086962
+car:peugeot,car,peugeot,2008,3,,,1086962
+car:peugeot,car,peugeot,3008,4,,,1086962
+car:peugeot,car,peugeot,5008,5,,,1086962
+car:dongfeng,car,dongfeng,AX7,0,,,1087920
+car:dongfeng,car,dongfeng,Aeolus Shine,1,,,1087920
+car:dongfeng,car,dongfeng,Mage,2,,,1087920
+car:dongfeng,car,dongfeng,S50,3,,,1087920
+car:dongfeng,car,dongfeng,Fengon 580,4,,,1087920
+car:zeekr,car,zeekr,001,0,,,1088392
+car:zeekr,car,zeekr,007,1,,,1088392
+car:zeekr,car,zeekr,X,2,,,1088392
+car:renault,car,renault,Logan,0,,,1088468
+car:renault,car,renault,Sandero,1,,,1088468
+car:renault,car,renault,Duster,2,,,1088468
+car:renault,car,renault,Megane,3,,,1088468
+car:land-rover,car,land-rover,Defender,0,,,1088508
+car:land-rover,car,land-rover,Discovery,1,,,1088508
+car:land-rover,car,land-rover,Discovery Sport,2,,,1088508
+car:land-rover,car,land-rover,Range Rover,3,,,1088508
+car:land-rover,car,land-rover,Range Rover Sport,4,,,1088508
+car:land-rover,car,land-rover,Evoque,5,,,1088508
+car:land-rover,car,land-rover,Velar,6,,,1088508
+car:jeep,car,jeep,Wrangler,0,,,1088548
+car:jeep,car,jeep,Grand Cherokee,1,,,1088548
+car:jeep,car,jeep,Cherokee,2,,,1088548
+car:jeep,car,jeep,Compass,3,,,1088548
+car:jeep,car,jeep,Renegade,4,,,1088548
+car:chery,car,chery,Arrizo 5,0,,,1089452
+car:chery,car,chery,Tiggo 3,1,,,1089452
+car:chery,car,chery,Tiggo 4 Pro,2,,,1089452
+car:chery,car,chery,Tiggo 7,3,,,1089452
+car:chery,car,chery,Tiggo 8,4,,,1089452
+car:mg,car,mg,5,0,,,1089474
+car:mg,car,mg,6,1,,,1089474
+car:mg,car,mg,ZS,2,,,1089474
+car:mg,car,mg,HS,3,,,1089474
+car:mg,car,mg,RX5,4,,,1089474
+car:geely,car,geely,Emgrand,0,,,1089496
+car:geely,car,geely,Coolray,1,,,1089496
+car:geely,car,geely,Monjaro,2,,,1089496
+car:jetour,car,jetour,X70,0,,,1089518
+car:jetour,car,jetour,X90,1,,,1089518
+car:jetour,car,jetour,Dashing,2,,,1089518
+car:jetour,car,jetour,T2,3,,,1089518
+car:changan,car,changan,Alsvin,0,,,1089540
+car:changan,car,changan,Eado,1,,,1089540
+car:changan,car,changan,CS35,2,,,1089540
+car:changan,car,changan,CS55,3,,,1089540
+car:baic,car,baic,U5,0,,,1089562
+car:baic,car,baic,X35,1,,,1089562
+car:baic,car,baic,X55,2,,,1089562
+car:dfsk,car,dfsk,Glory 330,0,,,1089584
+car:dfsk,car,dfsk,Glory 580,1,,,1089584
+car:citroen,car,citroen,C3,0,,,1089606
+car:citroen,car,citroen,C4,1,,,1089606
+car:citroen,car,citroen,C5,2,,,1089606
+car:citroen,car,citroen,C-Elysee,3,,,1089606
+car:skoda,car,skoda,Octavia,0,,,1089628
+car:skoda,car,skoda,Superb,1,,,1089628
+car:skoda,car,skoda,Fabia,2,,,1089628
+car:skoda,car,skoda,Kodiaq,3,,,1089628
+car:seat,car,seat,Ibiza,0,,,1089651
+car:seat,car,seat,Leon,1,,,1089651
+car:seat,car,seat,Arona,2,,,1089651
+car:seat,car,seat,Ateca,3,,,1089651
+car:proton,car,proton,Saga,0,,,1089674
+car:proton,car,proton,Persona,1,,,1089674
+car:haval,car,haval,H6,0,,,1089697
+car:haval,car,haval,Jolion,1,,,1089697
+car:haval,car,haval,H9,2,,,1089697
+car:haval,car,haval,Dargo,3,,,1089697
+car:haval,car,haval,H2,4,,,1089697
+car:jac,car,jac,J7,0,,,1089720
+car:jac,car,jac,JS4,1,,,1089720
+car:jac,car,jac,S3,2,,,1089720
+car:jac,car,jac,S4,3,,,1089720
+car:jac,car,jac,JS3,4,,,1089720
+car:jac,car,jac,T8,5,,,1089720
+car:jac,car,jac,J5,6,,,1089720
+car:exeed,car,exeed,LX,0,,,1089762
+car:exeed,car,exeed,TXL,1,,,1089762
+car:exeed,car,exeed,VX,2,,,1089762
+car:exeed,car,exeed,RX,3,,,1089762
+car:omoda,car,omoda,C5,0,,,1089785
+car:omoda,car,omoda,E5,1,,,1089785
+car:omoda,car,omoda,5,2,,,1089785
+car:ssangyong,car,ssangyong,Torres,0,,,1089884
+car:ssangyong,car,ssangyong,Tivoli,1,,,1089884
+car:ssangyong,car,ssangyong,Korando,2,,,1089884
+car:ssangyong,car,ssangyong,Rexton,3,,,1089884
+car:hongqi,car,hongqi,H5,0,,,1089926
+car:hongqi,car,hongqi,HS5,1,,,1089926
+car:hongqi,car,hongqi,H9,2,,,1089926
+car:hongqi,car,hongqi,E-HS9,3,,,1089926
+car:hongqi,car,hongqi,HS3,4,,,1089926
+car:cupra,car,cupra,Formentor,0,,,1089949
+car:cupra,car,cupra,Leon,1,,,1089949
+car:cupra,car,cupra,Born,2,,,1089949
+car:cupra,car,cupra,Ateca,3,,,1089949
+car:kaiyi,car,kaiyi,X3 Pro,0,,,1089972
+car:kaiyi,car,kaiyi,X7,1,,,1089972
+car:kaiyi,car,kaiyi,E5,2,,,1089972
+car:kaiyi,car,kaiyi,Showjet,3,,,1089972
+car:lynk-co,car,lynk-co,01,0,,,1089995
+car:lynk-co,car,lynk-co,03,1,,,1089995
+car:lynk-co,car,lynk-co,05,2,,,1089995
+car:lynk-co,car,lynk-co,06,3,,,1089995
+car:lynk-co,car,lynk-co,09,4,,,1089995
+car:li-auto,car,li-auto,L7,0,,,1090018
+car:li-auto,car,li-auto,L8,1,,,1090018
+car:li-auto,car,li-auto,L9,2,,,1090018
+car:forthing,car,forthing,T5 EVO,0,,,1090041
+car:forthing,car,forthing,U-Tour,1,,,1090041
+car:forthing,car,forthing,Friday,2,,,1090041
+car:rox,car,rox,01,0,,,1090064
+car:deepal,car,deepal,S07,0,,,1090087
+car:deepal,car,deepal,L07,1,,,1090087
+car:deepal,car,deepal,SL03,2,,,1090087
+car:jaecoo,car,jaecoo,J7,0,,,1090110
+car:jaecoo,car,jaecoo,J8,1,,,1090110
+car:geely-galaxy,car,geely-galaxy,L7,0,,,1090133
+car:geely-galaxy,car,geely-galaxy,E5,1,,,1090133
+car:geely-galaxy,car,geely-galaxy,Starship 7,2,,,1090133
+car:gac,car,gac,GS3,0,,,1090156
+car:gac,car,gac,GS4,1,,,1090156
+car:gac,car,gac,GS8,2,,,1090156
+car:gac,car,gac,Empow,3,,,1090156
+car:gac,car,gac,M8,4,,,1090156
+car:gac,car,gac,GN6,5,,,1090156
+car:ds,car,ds,DS 3,0,,,1090179
+car:ds,car,ds,DS 4,1,,,1090179
+car:ds,car,ds,DS 7,2,,,1090179
+car:ds,car,ds,DS 9,3,,,1090179
+car:bestune,car,bestune,T77,0,,,1090202
+car:bestune,car,bestune,T99,1,,,1090202
+car:bestune,car,bestune,B70,2,,,1090202
+car:bestune,car,bestune,NAT,3,,,1090202
+car:im,car,im,LS6,0,,,1090225
+car:im,car,im,L6,1,,,1090225
+car:arcfox,car,arcfox,Alpha S,0,,,1090248
+car:arcfox,car,arcfox,Alpha T,1,,,1090248
+car:icar,car,icar,03,0,,,1090271
+car:icar,car,icar,V23,1,,,1090271
+car:xpeng,car,xpeng,G6,0,,,1090294
+car:xpeng,car,xpeng,G9,1,,,1090294
+car:xpeng,car,xpeng,P7,2,,,1090294
+car:avatr,car,avatr,11,0,,,1090317
+car:avatr,car,avatr,12,1,,,1090317
+car:speranza,car,speranza,A113,0,,,1090340
+car:speranza,car,speranza,A516,1,,,1090340
+car:speranza,car,speranza,M11,2,,,1090340
+car:speranza,car,speranza,Tiggo,3,,,1090340
+car:speranza,car,speranza,V5,4,,,1090340
+car:nasr,car,nasr,128,0,,,1090363
+car:nasr,car,nasr,131,1,,,1090363
+car:nasr,car,nasr,133,2,,,1090363
+car:nasr,car,nasr,Shahin,3,,,1090363
+car:nasr,car,nasr,Polonez,4,,,1090363
+car:nasr,car,nasr,Florida,5,,,1090363

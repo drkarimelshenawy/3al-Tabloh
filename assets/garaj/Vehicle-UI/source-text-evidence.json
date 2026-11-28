@@ -1,0 +1,150 @@
+[
+  {
+    "string_id": 1753,
+    "text": "Picking a brand now shows its models right under it"
+  },
+  {
+    "string_id": 3102,
+    "text": "Plate letters: 1 to 3 Egyptian plate letters."
+  },
+  {
+    "string_id": 3710,
+    "text": "plate.t."
+  },
+  {
+    "string_id": 5629,
+    "text": "Add plate number"
+  },
+  {
+    "string_id": 6011,
+    "text": "Brands you typed by hand are now linked to the catalog with their logo and models"
+  },
+  {
+    "string_id": 8096,
+    "text": "Your plate number"
+  },
+  {
+    "string_id": 8297,
+    "text": "Plate numbers: 1 to 4 digits."
+  },
+  {
+    "string_id": 10755,
+    "text": "أرقام اللوحة"
+  },
+  {
+    "string_id": 10795,
+    "text": "ماركة تانية — اكتب اسمها"
+  },
+  {
+    "string_id": 11240,
+    "text": "حروف اللوحة"
+  },
+  {
+    "string_id": 11630,
+    "text": "دوّر على الماركة والموديل. لو الموتوسيكل مش موجودة، اختار ماركة تانية واكتبها بنفسك."
+  },
+  {
+    "string_id": 11631,
+    "text": "ماركة تانية"
+  },
+  {
+    "string_id": 11632,
+    "text": "دوّر على الماركة والموديل. لو عربية النقل مش موجودة، اختار ماركة تانية واكتبها بنفسك."
+  },
+  {
+    "string_id": 11633,
+    "text": "دوّر على الماركة والموديل. لو عربيتك مش موجودة، اختار ماركة تانية واكتبها بنفسك."
+  },
+  {
+    "string_id": 12668,
+    "text": "plate.erase"
+  },
+  {
+    "string_id": 13162,
+    "text": "plate.t.taxi"
+  },
+  {
+    "string_id": 13794,
+    "text": "plate.t.gov"
+  },
+  {
+    "string_id": 14025,
+    "text": "plate.remove"
+  },
+  {
+    "string_id": 14422,
+    "text": "plate.t.transport"
+  },
+  {
+    "string_id": 14945,
+    "text": "plate.hint"
+  },
+  {
+    "string_id": 14979,
+    "text": "plate.t.private"
+  },
+  {
+    "string_id": 15064,
+    "text": "plate.t.other"
+  },
+  {
+    "string_id": 16060,
+    "text": "plate.numbers"
+  },
+  {
+    "string_id": 16321,
+    "text": "plate.type"
+  },
+  {
+    "string_id": 16532,
+    "text": "plate.later"
+  },
+  {
+    "string_id": 16556,
+    "text": "plate.letters"
+  },
+  {
+    "string_id": 16635,
+    "text": "plate.a11y"
+  },
+  {
+    "string_id": 16762,
+    "text": "plate.t.motorcycle"
+  },
+  {
+    "string_id": 16858,
+    "text": "plate.add"
+  },
+  {
+    "string_id": 16981,
+    "text": "plate.privacy"
+  },
+  {
+    "string_id": 17023,
+    "text": "plate.color"
+  },
+  {
+    "string_id": 17400,
+    "text": "plate.save"
+  },
+  {
+    "string_id": 17401,
+    "text": "plate.saved"
+  },
+  {
+    "string_id": 18017,
+    "text": "plate.tapHint"
+  },
+  {
+    "string_id": 18026,
+    "text": "plate.title"
+  },
+  {
+    "string_id": 21102,
+    "text": "أرقام اللوحة من 1 لـ 4 أرقام."
+  },
+  {
+    "string_id": 21121,
+    "text": "حروف اللوحة من 1 لـ 3 من حروف اللوحات المصرية."
+  }
+]

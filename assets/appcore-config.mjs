@@ -32,4 +32,4 @@ function refreshWhenVisible(){
 globalThis.document?.addEventListener('visibilitychange',refreshWhenVisible);
 globalThis.addEventListener?.('online',refreshWhenVisible);
 globalThis.addEventListener?.('appcore-pilot-change',()=>{current=defaults();currentPilot=null;void refresh()});
-void refresh();
+if(typeof document!=='undefined')void refresh();

@@ -1,0 +1,348 @@
+﻿key,kind,id,name,english,vpicId,model_count,logo,source_offset,source_index
+motorcycle:bajaj,motorcycle,bajaj,باجاج,BAJAJ,,11,Brand-Logos/motobajaj.png,1070940,1
+motorcycle:tvs,motorcycle,tvs,تي في إس,TVS,,10,Brand-Logos/mototvs.png,1070962,2
+motorcycle:dayun,motorcycle,dayun,دايون,DAYUN,,8,Brand-Logos/motodayun.png,1070984,3
+motorcycle:haojue,motorcycle,haojue,هوجي (هاوجوي),HAOJUE,,7,Brand-Logos/motohaojue.png,1071006,4
+motorcycle:honda,motorcycle,honda,هوندا,HONDA,,12,Brand-Logos/honda.png,1071028,5
+motorcycle:yamaha,motorcycle,yamaha,ياماها,YAMAHA,,10,,1071050,6
+motorcycle:suzuki,motorcycle,suzuki,سوزوكي,SUZUKI,,9,Brand-Logos/suzuki.png,1071072,7
+motorcycle:sym,motorcycle,sym,إس واي إم,SYM,,10,Brand-Logos/motosym.png,1071094,8
+motorcycle:kymco,motorcycle,kymco,كيمكو,KYMCO,,8,Brand-Logos/motokymco.png,1071116,9
+motorcycle:benelli,motorcycle,benelli,بينيلي,BENELLI,,17,Brand-Logos/motobenelli.png,1071138,10
+motorcycle:keeway,motorcycle,keeway,كيواي,KEEWAY,,6,Brand-Logos/motokeeway.png,1071160,11
+motorcycle:hero,motorcycle,hero,هيرو,HERO,,6,,1071182,12
+motorcycle:lifan,motorcycle,lifan,ليفان,LIFAN,,5,Brand-Logos/lifan.png,1071204,13
+motorcycle:cfmoto,motorcycle,cfmoto,سي إف موتو,CFMOTO,,6,,1071226,14
+motorcycle:ktm,motorcycle,ktm,كي تي إم,KTM,,7,,1071248,15
+motorcycle:kawasaki,motorcycle,kawasaki,كاواساكي,KAWASAKI,,7,,1071270,16
+motorcycle:vespa,motorcycle,vespa,فيسبا,VESPA,,5,,1071292,17
+motorcycle:royal-enfield,motorcycle,royal-enfield,رويال إنفيلد,ROYAL ENFIELD,,6,,1071314,18
+motorcycle:bmw,motorcycle,bmw,بي إم دبليو,BMW MOTORRAD,,7,Brand-Logos/bmw.png,1071336,19
+motorcycle:harley-davidson,motorcycle,harley-davidson,هارلي ديفيدسون,HARLEY-DAVIDSON,,6,,1071358,20
+motorcycle:ducati,motorcycle,ducati,دوكاتي,DUCATI,,5,,1071380,21
+motorcycle:zontes,motorcycle,zontes,زونتس,ZONTES,,4,,1071402,22
+motorcycle:qj-motor,motorcycle,qj-motor,كيو جي موتور,QJ MOTOR,,4,,1071424,23
+motorcycle:niu,motorcycle,niu,نيو (كهرباء),NIU,,4,,1071446,24
+motorcycle:yadea,motorcycle,yadea,ياديا (كهرباء),YADEA,,5,,1071468,25
+motorcycle:haojiang,motorcycle,haojiang,هوجن,HAOJIANG,,6,Brand-Logos/motohaojiang.png,1071490,26
+motorcycle:glide,motorcycle,glide,جلايد,GLIDE,,0,Brand-Logos/motoglide.png,1071512,27
+motorcycle:hawa,motorcycle,hawa,حوا,HAWA,,0,Brand-Logos/motohawa.png,1071530,28
+motorcycle:pullman,motorcycle,pullman,بولمان,PULLMAN,,0,Brand-Logos/motopullman.png,1071548,29
+motorcycle:halawa,motorcycle,halawa,حلاوة,HALAWA,,0,Brand-Logos/motohalawa.png,1071566,30
+motorcycle:wuyang,motorcycle,wuyang,وويانج,WUYANG,,0,Brand-Logos/motowuyang.png,1071584,31
+truck:isuzu,truck,isuzu,إيسوزو,ISUZU,,8,Brand-Logos/isuzu.png,1071614,1
+truck:chevrolet,truck,chevrolet,شيفروليه,CHEVROLET,,9,Brand-Logos/chevrolet.png,1071636,2
+truck:toyota,truck,toyota,تويوتا,TOYOTA,,5,Brand-Logos/toyota.png,1071658,3
+truck:nissan,truck,nissan,نيسان,NISSAN,,5,Brand-Logos/nissan.png,1071680,4
+truck:mitsubishi,truck,mitsubishi,ميتسوبيشي,MITSUBISHI,,4,Brand-Logos/mitsubishi.png,1071702,5
+truck:hyundai,truck,hyundai,هيونداي,HYUNDAI,,8,Brand-Logos/hyundai.png,1071724,6
+truck:kia,truck,kia,كيا,KIA,,5,Brand-Logos/kia.png,1071746,7
+truck:mercedes-benz,truck,mercedes-benz,مرسيدس,MERCEDES-BENZ,,7,Brand-Logos/mercedesbenz.png,1071768,8
+truck:man,truck,man,مان,MAN,,4,,1071790,9
+truck:volvo,truck,volvo,فولفو,VOLVO,,4,Brand-Logos/volvo.png,1071812,10
+truck:scania,truck,scania,سكانيا,SCANIA,,4,,1071834,11
+truck:iveco,truck,iveco,إيفيكو,IVECO,,4,,1071856,12
+truck:hino,truck,hino,هينو,HINO,,3,,1071878,13
+truck:dfsk,truck,dfsk,دي إف إس كيه,DFSK,,7,,1071900,14
+truck:jac,truck,jac,جاك,JAC,,8,Brand-Logos/jac.png,1071922,15
+truck:foton,truck,foton,فوتون,FOTON,,5,,1071944,16
+truck:dongfeng,truck,dongfeng,دونج فينج,DONGFENG,,5,Brand-Logos/dongfeng.png,1071966,17
+truck:suzuki,truck,suzuki,سوزوكي,SUZUKI,,3,Brand-Logos/suzuki.png,1071988,18
+truck:ford,truck,ford,فورد,FORD,,3,Brand-Logos/ford.png,1072010,19
+truck:peugeot,truck,peugeot,بيجو,PEUGEOT,,4,Brand-Logos/peugeot.png,1072032,20
+truck:mazda,truck,mazda,مازدا,MAZDA,,1,Brand-Logos/mazda.png,1072054,21
+truck:tata,truck,tata,تاتا,TATA,,5,,1072076,22
+truck:jmc,truck,jmc,جي إم سي,JMC,,4,,1072098,23
+truck:changan,truck,changan,شانجان,CHANGAN,,3,Brand-Logos/changan.png,1072120,24
+truck:king-long,truck,king-long,كينج لونج,KING LONG,,3,,1072142,25
+truck:renault,truck,renault,رينو,RENAULT,,3,Brand-Logos/renault.png,1072164,26
+truck:fiat,truck,fiat,فيات,FIAT,,3,Brand-Logos/fiat.png,1072186,27
+car:aston-martin,car,aston-martin,ASTON MARTIN,ASTON MARTIN,440,0,Brand-Logos/astonmartin.png,1084874,1
+car:tesla,car,tesla,TESLA,TESLA,441,0,Brand-Logos/tesla.png,1084892,2
+car:jaguar,car,jaguar,جاكوار,JAGUAR,442,4,Brand-Logos/jaguar.png,1084910,3
+car:maserati,car,maserati,مازيراتي,MASERATI,443,3,Brand-Logos/maserati.png,1084932,4
+car:rolls-royce,car,rolls-royce,ROLLS-ROYCE,ROLLS-ROYCE,445,0,Brand-Logos/rollsroyce.png,1084954,5
+car:toyota,car,toyota,تويوتا,TOYOTA,448,5,Brand-Logos/toyota.png,1084972,6
+car:mercedes-benz,car,mercedes-benz,مرسيدس,MERCEDES-BENZ,449,4,Brand-Logos/mercedesbenz.png,1084994,7
+car:bmw,car,bmw,بي إم دبليو,BMW,452,5,Brand-Logos/bmw.png,1085016,8
+car:bugatti,car,bugatti,BUGATTI,BUGATTI,454,0,Brand-Logos/bugatti.png,1085038,9
+car:mini,car,mini,ميني,MINI,456,3,Brand-Logos/mini.png,1085056,10
+car:ford,car,ford,فورد,FORD,460,0,Brand-Logos/ford.png,1085078,11
+car:lincoln,car,lincoln,LINCOLN,LINCOLN,464,0,Brand-Logos/lincoln.png,1085096,12
+car:mercury,car,mercury,MERCURY,MERCURY,465,0,Brand-Logos/mercury.png,1085114,13
+car:lotus,car,lotus,لوتس,LOTUS,466,0,Brand-Logos/lotus.png,1085132,14
+car:chevrolet,car,chevrolet,شيفروليه,CHEVROLET,467,5,Brand-Logos/chevrolet.png,1085150,15
+car:buick,car,buick,BUICK,BUICK,468,0,Brand-Logos/buick.png,1085172,16
+car:cadillac,car,cadillac,كاديلاك,CADILLAC,469,4,Brand-Logos/cadillac.png,1085190,17
+car:holden,car,holden,HOLDEN,HOLDEN,470,0,Brand-Logos/holden.png,1085212,18
+car:opel,car,opel,أوبل,OPEL,471,4,Brand-Logos/opel.png,1085230,19
+car:gmc,car,gmc,GMC,GMC,472,0,Brand-Logos/gmc.png,1085252,20
+car:mazda,car,mazda,مازدا,MAZDA,473,7,Brand-Logos/mazda.png,1085270,21
+car:honda,car,honda,هوندا,HONDA,474,7,Brand-Logos/honda.png,1085292,22
+car:acura,car,acura,ACURA,ACURA,475,0,Brand-Logos/acura.png,1085314,23
+car:dodge,car,dodge,DODGE,DODGE,476,0,Brand-Logos/dodge.png,1085332,24
+car:chrysler,car,chrysler,CHRYSLER,CHRYSLER,477,0,Brand-Logos/chrysler.png,1085350,25
+car:nissan,car,nissan,نيسان,NISSAN,478,5,Brand-Logos/nissan.png,1085368,26
+car:infiniti,car,infiniti,INFINITI,INFINITI,480,0,Brand-Logos/infiniti.png,1085390,27
+car:mitsubishi,car,mitsubishi,ميتسوبيشي,MITSUBISHI,481,3,Brand-Logos/mitsubishi.png,1085408,28
+car:volkswagen,car,volkswagen,فولكس فاجن,VOLKSWAGEN,482,4,Brand-Logos/volkswagen.png,1085430,29
+car:volvo,car,volvo,فولفو,VOLVO,485,5,Brand-Logos/volvo.png,1085452,30
+car:fiat,car,fiat,فيات,FIAT,492,4,Brand-Logos/fiat.png,1085474,31
+car:alfa-romeo,car,alfa-romeo,ألفا روميو,ALFA ROMEO,493,3,Brand-Logos/alfaromeo.png,1085496,32
+car:lancia,car,lancia,LANCIA,LANCIA,497,0,Brand-Logos/lancia.png,1085518,33
+car:hyundai,car,hyundai,هيونداي,HYUNDAI,498,8,Brand-Logos/hyundai.png,1085536,34
+car:kia,car,kia,كيا,KIA,499,5,Brand-Logos/kia.png,1085558,35
+car:lamborghini,car,lamborghini,LAMBORGHINI,LAMBORGHINI,502,0,Brand-Logos/lamborghini.png,1085580,36
+car:smart,car,smart,سمارت,SMART,504,3,Brand-Logos/smart.png,1085598,37
+car:suzuki,car,suzuki,سوزوكي,SUZUKI,509,5,Brand-Logos/suzuki.png,1085620,38
+car:lexus,car,lexus,لكزس,LEXUS,515,5,Brand-Logos/lexus.png,1085642,39
+car:subaru,car,subaru,سوبارو,SUBARU,523,4,Brand-Logos/subaru.png,1085664,40
+car:maybach,car,maybach,MAYBACH,MAYBACH,533,0,Brand-Logos/maybach.png,1085686,41
+car:pontiac,car,pontiac,PONTIAC,PONTIAC,536,0,Brand-Logos/pontiac.png,1085704,42
+car:morgan,car,morgan,MORGAN,MORGAN,539,0,Brand-Logos/morgan.png,1085722,43
+car:isuzu,car,isuzu,إيسوزو,ISUZU,542,0,Brand-Logos/isuzu.png,1085740,44
+car:triumph,car,triumph,TRIUMPH,TRIUMPH,565,0,Brand-Logos/triumph.png,1085758,45
+car:saab,car,saab,SAAB,SAAB,572,0,Brand-Logos/saab.png,1085776,46
+car:audi,car,audi,أودي,AUDI,582,9,Brand-Logos/audi.png,1085794,47
+car:bentley,car,bentley,BENTLEY,BENTLEY,583,0,Brand-Logos/bentley.png,1085816,48
+car:porsche,car,porsche,بورش,PORSCHE,584,5,Brand-Logos/porsche.png,1085834,49
+car:ferrari,car,ferrari,FERRARI,FERRARI,603,0,Brand-Logos/ferrari.png,1085856,50
+car:am-general,car,am-general,AM GENERAL,AM GENERAL,606,0,,1085874,51
+car:creative-coachworks,car,creative-coachworks,CREATIVE COACHWORKS,CREATIVE COACHWORKS,629,0,,1085892,52
+car:ac-propulsion,car,ac-propulsion,AC PROPULSION,AC PROPULSION,771,0,,1085910,53
+car:daihatsu,car,daihatsu,دايهاتسو,DAIHATSU,847,0,Brand-Logos/daihatsu.png,1085928,54
+car:falcon,car,falcon,FALCON,FALCON,972,0,,1085946,55
+car:ev-innovations,car,ev-innovations,EV INNOVATIONS,EV INNOVATIONS,986,0,,1085964,56
+car:faw-jiaxing-happy-messenger,car,faw-jiaxing-happy-messenger,FAW JIAXING HAPPY MESSENGER,FAW JIAXING HAPPY MESSENGER,992,0,,1085982,57
+car:saturn,car,saturn,SATURN,SATURN,1056,0,Brand-Logos/saturn.png,1086000,58
+car:daewoo,car,daewoo,دايو,DAEWOO,1077,3,Brand-Logos/daewoo.png,1086018,59
+car:american-motors,car,american-motors,AMERICAN MOTORS,AMERICAN MOTORS,1124,0,,1086040,60
+car:formula-1-street-com,car,formula-1-street-com,FORMULA 1 STREET COM,FORMULA 1 STREET COM,1142,0,,1086058,61
+car:geo,car,geo,GEO,GEO,1146,0,Brand-Logos/geo.png,1086076,62
+car:fortunesport-ves,car,fortunesport-ves,FORTUNESPORT VES,FORTUNESPORT VES,1151,0,,1086094,63
+car:aas,car,aas,AAS,AAS,1288,0,,1086112,64
+car:equus-automotive,car,equus-automotive,EQUUS AUTOMOTIVE,EQUUS AUTOMOTIVE,1292,0,,1086130,65
+car:electric-mobile-cars,car,electric-mobile-cars,ELECTRIC MOBILE CARS,ELECTRIC MOBILE CARS,1393,0,,1086148,66
+car:avera-motors,car,avera-motors,AVERA MOTORS,AVERA MOTORS,1498,0,,1086166,67
+car:bakkura-mobility,car,bakkura-mobility,BAKKURA MOBILITY,BAKKURA MOBILITY,1683,0,,1086184,68
+car:th-nk,car,th-nk,TH!NK,TH!NK,1755,0,,1086202,69
+car:coda,car,coda,CODA,CODA,1777,0,,1086220,70
+car:contemporary-classic-cars-ccc,car,contemporary-classic-cars-ccc,CONTEMPORARY CLASSIC CARS (CCC),CONTEMPORARY CLASSIC CARS (CCC),1869,0,,1086238,71
+car:koenigsegg,car,koenigsegg,KOENIGSEGG,KOENIGSEGG,1896,0,Brand-Logos/koenigsegg.png,1086256,72
+car:byd,car,byd,بي واي دي,BYD,1991,8,Brand-Logos/byd.png,1086274,73
+car:kandi,car,kandi,KANDI,KANDI,2018,0,,1086296,74
+car:kepler-motors,car,kepler-motors,KEPLER MOTORS,KEPLER MOTORS,2049,0,,1086314,75
+car:making-you-mobile,car,making-you-mobile,MAKING YOU MOBILE,MAKING YOU MOBILE,2131,0,,1086332,76
+car:mclaren,car,mclaren,MCLAREN,MCLAREN,2236,0,Brand-Logos/mclaren.png,1086350,77
+car:mycar,car,mycar,MYCAR,MYCAR,2376,0,,1086368,78
+car:eagle,car,eagle,EAGLE,EAGLE,2408,0,Brand-Logos/eagle.png,1086386,79
+car:plymouth,car,plymouth,PLYMOUTH,PLYMOUTH,2409,0,Brand-Logos/plymouth.png,1086404,80
+car:njd-automotive-llc,car,njd-automotive-llc,NJD AUTOMOTIVE LLC,NJD AUTOMOTIVE LLC,2665,0,,1086422,81
+car:phoenix-motorcars,car,phoenix-motorcars,PHOENIX MOTORCARS,PHOENIX MOTORCARS,2745,0,,1086440,82
+car:rocket-sled-motors,car,rocket-sled-motors,ROCKET SLED MOTORS,ROCKET SLED MOTORS,3176,0,,1086458,83
+car:vision-industries,car,vision-industries,VISION INDUSTRIES,VISION INDUSTRIES,3440,0,,1086476,84
+car:warhawk-performance,car,warhawk-performance,WARHAWK PERFORMANCE,WARHAWK PERFORMANCE,3540,0,,1086494,85
+car:ukeycheyma,car,ukeycheyma,UKEYCHEYMA,UKEYCHEYMA,3583,0,,1086512,86
+car:total-electric-vehicles,car,total-electric-vehicles,TOTAL ELECTRIC VEHICLES,TOTAL ELECTRIC VEHICLES,3706,0,,1086530,87
+car:spyker,car,spyker,SPYKER,SPYKER,3766,0,Brand-Logos/spyker.png,1086548,88
+car:oldsmobile,car,oldsmobile,OLDSMOBILE,OLDSMOBILE,4162,0,Brand-Logos/oldsmobile.png,1086566,89
+car:panoz,car,panoz,PANOZ,PANOZ,4220,0,Brand-Logos/panoz.png,1086584,90
+car:saleen,car,saleen,SALEEN,SALEEN,4355,0,Brand-Logos/saleen.png,1086602,91
+car:solectria,car,solectria,SOLECTRIA,SOLECTRIA,4410,0,,1086620,92
+car:yester-year-auto,car,yester-year-auto,YESTER YEAR AUTO,YESTER YEAR AUTO,4451,0,,1086638,93
+car:bxr,car,bxr,BXR,BXR,4596,0,,1086656,94
+car:engine-connection,car,engine-connection,ENGINE CONNECTION,ENGINE CONNECTION,4634,0,,1086674,95
+car:bluecar,car,bluecar,BLUECAR,BLUECAR,4644,0,,1086692,96
+car:mosler,car,mosler,MOSLER,MOSLER,4764,0,Brand-Logos/mosler.png,1086710,97
+car:pagani,car,pagani,PAGANI,PAGANI,4767,0,Brand-Logos/pagani.png,1086728,98
+car:revology,car,revology,REVOLOGY,REVOLOGY,4859,0,,1086746,99
+car:ema,car,ema,EMA,EMA,5015,0,,1086764,100
+car:costin-sports-car,car,costin-sports-car,COSTIN SPORTS CAR,COSTIN SPORTS CAR,5042,0,,1086782,101
+car:genesis,car,genesis,GENESIS,GENESIS,5083,0,Brand-Logos/genesis.png,1086800,102
+car:karma,car,karma,KARMA,KARMA,5122,0,Brand-Logos/karma.png,1086818,103
+car:matrix-motor-company,car,matrix-motor-company,MATRIX MOTOR COMPANY,MATRIX MOTOR COMPANY,5208,0,,1086836,104
+car:armbruster-stageway,car,armbruster-stageway,ARMBRUSTER STAGEWAY,ARMBRUSTER STAGEWAY,5367,0,,1086854,105
+car:lumen,car,lumen,LUMEN,LUMEN,5381,0,,1086872,106
+car:asuna,car,asuna,ASUNA,ASUNA,5464,0,,1086890,107
+car:merkur,car,merkur,MERKUR,MERKUR,5468,0,Brand-Logos/merkur.png,1086908,108
+car:avanti,car,avanti,AVANTI,AVANTI,5552,0,,1086926,109
+car:yugo,car,yugo,YUGO,YUGO,5553,0,,1086944,110
+car:peugeot,car,peugeot,بيجو,PEUGEOT,5554,6,Brand-Logos/peugeot.png,1086962,111
+car:sterling-motor-car,car,sterling-motor-car,STERLING MOTOR CAR,STERLING MOTOR CAR,5555,0,,1086984,112
+car:consulier-gtp,car,consulier-gtp,CONSULIER GTP,CONSULIER GTP,5557,0,,1087002,113
+car:datsun,car,datsun,DATSUN,DATSUN,5657,0,Brand-Logos/datsun.png,1087020,114
+car:pininfarina,car,pininfarina,PININFARINA,PININFARINA,5661,0,Brand-Logos/pininfarina.png,1087038,115
+car:vintage-auto,car,vintage-auto,VINTAGE AUTO,VINTAGE AUTO,5760,0,,1087056,116
+car:londoncoach-inc,car,londoncoach-inc,LONDONCOACH INC,LONDONCOACH INC,5767,0,,1087074,117
+car:mgs-grand-sport-mardikian,car,mgs-grand-sport-mardikian,MGS GRAND SPORT (MARDIKIAN),MGS GRAND SPORT (MARDIKIAN),5848,0,,1087092,118
+car:sebring,car,sebring,SEBRING,SEBRING,5901,0,,1087110,119
+car:panther,car,panther,PANTHER,PANTHER,5938,0,,1087128,120
+car:daytona-coach-builders,car,daytona-coach-builders,DAYTONA COACH BUILDERS,DAYTONA COACH BUILDERS,6018,0,,1087146,121
+car:ucc,car,ucc,UCC,UCC,6069,0,,1087164,122
+car:rs-spider,car,rs-spider,RS SPIDER,RS SPIDER,6263,0,,1087182,123
+car:gruppe-b,car,gruppe-b,GRUPPE B,GRUPPE B,6264,0,,1087200,124
+car:rally-sport,car,rally-sport,RALLY SPORT,RALLY SPORT,6265,0,,1087218,125
+car:renaissance,car,renaissance,RENAISSANCE,RENAISSANCE,6313,0,,1087236,126
+car:jac-427,car,jac-427,JAC 427,JAC 427,6364,0,,1087254,127
+car:hunter-design-group-llc,car,hunter-design-group-llc,"HUNTER DESIGN GROUP, LLC","HUNTER DESIGN GROUP, LLC",6408,0,,1087272,128
+car:blackwater,car,blackwater,BLACKWATER,BLACKWATER,6473,0,,1087290,129
+car:gullwing-international-motors-ltd,car,gullwing-international-motors-ltd,"GULLWING INTERNATIONAL MOTORS, LTD.","GULLWING INTERNATIONAL MOTORS, LTD.",6663,0,,1087308,130
+car:ameritech-corporation,car,ameritech-corporation,AMERITECH CORPORATION,AMERITECH CORPORATION,6759,0,,1087326,131
+car:stanford-customs,car,stanford-customs,STANFORD CUSTOMS,STANFORD CUSTOMS,6792,0,,1087344,132
+car:classic-roadsters,car,classic-roadsters,CLASSIC ROADSTERS,CLASSIC ROADSTERS,6880,0,,1087362,133
+car:heritage,car,heritage,HERITAGE,HERITAGE,6986,0,,1087380,134
+car:cobra-cars,car,cobra-cars,COBRA CARS,COBRA CARS,7099,0,,1087398,135
+car:c-r-cheetah-race-cars,car,c-r-cheetah-race-cars,C-R CHEETAH RACE CARS,C-R CHEETAH RACE CARS,7207,0,,1087416,136
+car:pas,car,pas,PAS,PAS,7225,0,,1087434,137
+car:bug-motors,car,bug-motors,BUG MOTORS,BUG MOTORS,7425,0,,1087452,138
+car:excalibur-automobile-corporation,car,excalibur-automobile-corporation,EXCALIBUR AUTOMOBILE CORPORATION,EXCALIBUR AUTOMOBILE CORPORATION,7477,0,,1087470,139
+car:ives-motors-corporation-imc,car,ives-motors-corporation-imc,IVES MOTORS CORPORATION (IMC),IVES MOTORS CORPORATION (IMC),7765,0,,1087488,140
+car:autodelta-usa-inc,car,autodelta-usa-inc,AUTODELTA USA INC,AUTODELTA USA INC,7836,0,,1087506,141
+car:autocar-ltd,car,autocar-ltd,AUTOCAR LTD,AUTOCAR LTD,8395,0,,1087524,142
+car:moke,car,moke,MOKE,MOKE,8549,0,,1087542,143
+car:bbc,car,bbc,BBC,BBC,8605,0,,1087560,144
+car:phoenix-sports-cars-inc,car,phoenix-sports-cars-inc,"PHOENIX SPORTS CARS, INC.","PHOENIX SPORTS CARS, INC.",8785,0,,1087578,145
+car:vector-aeromotive-corporation,car,vector-aeromotive-corporation,VECTOR AEROMOTIVE CORPORATION,VECTOR AEROMOTIVE CORPORATION,9250,0,,1087596,146
+car:carbodies,car,carbodies,CARBODIES,CARBODIES,9326,0,,1087614,147
+car:creative-coachworks-inc,car,creative-coachworks-inc,CREATIVE COACHWORKS INC.,CREATIVE COACHWORKS INC.,9364,0,,1087632,148
+car:westfall-motors-corp,car,westfall-motors-corp,WESTFALL MOTORS CORP.,WESTFALL MOTORS CORP.,9376,0,,1087650,149
+car:clenet,car,clenet,CLENET,CLENET,9401,0,,1087668,150
+car:electric-car-company,car,electric-car-company,ELECTRIC CAR COMPANY,ELECTRIC CAR COMPANY,9448,0,,1087686,151
+car:cx-automotive,car,cx-automotive,CX AUTOMOTIVE,CX AUTOMOTIVE,9458,0,,1087704,152
+car:la-exotics,car,la-exotics,LA EXOTICS,LA EXOTICS,9533,0,,1087722,153
+car:classic-sports-cars,car,classic-sports-cars,CLASSIC SPORTS CARS,CLASSIC SPORTS CARS,9572,0,,1087740,154
+car:sf-motors-inc,car,sf-motors-inc,SF MOTORS INC.,SF MOTORS INC.,9720,0,,1087758,155
+car:scuderia-cameron-glickenhaus-scg,car,scuderia-cameron-glickenhaus-scg,SCUDERIA CAMERON GLICKENHAUS (SCG),SCUDERIA CAMERON GLICKENHAUS (SCG),9759,0,,1087776,156
+car:vintage-cruiser,car,vintage-cruiser,VINTAGE CRUISER,VINTAGE CRUISER,10029,0,,1087794,157
+car:vintage-microbus,car,vintage-microbus,VINTAGE MICROBUS,VINTAGE MICROBUS,10030,0,,1087812,158
+car:vintage-rover,car,vintage-rover,VINTAGE ROVER,VINTAGE ROVER,10031,0,,1087830,159
+car:lite-car,car,lite-car,LITE CAR,LITE CAR,10047,0,,1087848,160
+car:polestar,car,polestar,POLESTAR,POLESTAR,10224,0,Brand-Logos/polestar.png,1087866,161
+car:czinger,car,czinger,CZINGER,CZINGER,10256,0,,1087884,162
+car:glickenhaus,car,glickenhaus,GLICKENHAUS,GLICKENHAUS,10393,0,,1087902,163
+car:dongfeng,car,dongfeng,دونج فينج,DONGFENG,10623,5,Brand-Logos/dongfeng.png,1087920,164
+car:cruise,car,cruise,CRUISE,CRUISE,10647,0,,1087942,165
+car:lucid,car,lucid,LUCID,LUCID,10919,0,Brand-Logos/lucid.png,1087960,166
+car:calmotors,car,calmotors,CALMOTORS,CALMOTORS,11076,0,,1087978,167
+car:automobili-pininfarina,car,automobili-pininfarina,AUTOMOBILI PININFARINA,AUTOMOBILI PININFARINA,11346,0,,1087996,168
+car:allard-motor-works,car,allard-motor-works,ALLARD MOTOR WORKS,ALLARD MOTOR WORKS,11792,0,,1088014,169
+car:shelby,car,shelby,SHELBY,SHELBY,11832,0,,1088032,170
+car:fisker,car,fisker,FISKER,FISKER,11856,0,Brand-Logos/fisker.png,1088050,171
+car:rimac,car,rimac,RIMAC,RIMAC,11921,0,Brand-Logos/rimac.png,1088068,172
+car:zoox,car,zoox,ZOOX,ZOOX,11938,0,,1088086,173
+car:ecocar,car,ecocar,ECOCAR,ECOCAR,12074,0,,1088104,174
+car:supercar-system,car,supercar-system,SUPERCAR SYSTEM,SUPERCAR SYSTEM,12400,0,,1088122,175
+car:ruf,car,ruf,RUF,RUF,12550,0,Brand-Logos/ruf.png,1088140,176
+car:kindig,car,kindig,KINDIG,KINDIG,12706,0,,1088158,177
+car:ssc-north-america,car,ssc-north-america,SSC NORTH AMERICA,SSC NORTH AMERICA,12771,0,,1088176,178
+car:ballistic,car,ballistic,BALLISTIC,BALLISTIC,12783,0,,1088194,179
+car:meyers-manx,car,meyers-manx,MEYERS MANX,MEYERS MANX,12894,0,,1088212,180
+car:1955-custom-belair,car,1955-custom-belair,1955 CUSTOM BELAIR,1955 CUSTOM BELAIR,12948,0,,1088230,181
+car:elkington,car,elkington,ELKINGTON,ELKINGTON,12980,0,,1088248,182
+car:mk-sportscars,car,mk-sportscars,MK SPORTSCARS,MK SPORTSCARS,12991,0,,1088266,183
+car:shay-reproduction,car,shay-reproduction,SHAY REPRODUCTION,SHAY REPRODUCTION,13018,0,,1088284,184
+car:delorean,car,delorean,DELOREAN,DELOREAN,13022,0,,1088302,185
+car:clenet-coachworks,car,clenet-coachworks,CLENET COACHWORKS,CLENET COACHWORKS,13024,0,,1088320,186
+car:checker,car,checker,CHECKER,CHECKER,13025,0,,1088338,187
+car:bertone,car,bertone,BERTONE,BERTONE,13026,0,Brand-Logos/bertone.png,1088356,188
+car:camelot,car,camelot,CAMELOT,CAMELOT,13028,0,,1088374,189
+car:zeekr,car,zeekr,زيكر,ZEEKR,13271,3,Brand-Logos/zeekr.png,1088392,190
+car:backdraft,car,backdraft,BACKDRAFT,BACKDRAFT,13380,0,,1088414,191
+car:falcon-motors,car,falcon-motors,FALCON MOTORS,FALCON MOTORS,13391,0,,1088432,192
+car:mayhem-autoworkz,car,mayhem-autoworkz,MAYHEM AUTOWORKZ,MAYHEM AUTOWORKZ,13585,0,,1088450,193
+car:renault,car,renault,رينو,RENAULT,13647,4,Brand-Logos/renault.png,1088468,194
+car:hedley-studios,car,hedley-studios,HEDLEY STUDIOS,HEDLEY STUDIOS,13887,0,,1088490,195
+car:land-rover,car,land-rover,لاند روفر,LAND ROVER,444,7,Brand-Logos/landrover.png,1088508,196
+car:freightliner,car,freightliner,FREIGHTLINER,FREIGHTLINER,450,0,Brand-Logos/freightliner.png,1088530,197
+car:jeep,car,jeep,جيب,JEEP,483,5,Brand-Logos/jeep.png,1088548,198
+car:coachworks,car,coachworks,COACHWORKS,COACHWORKS,489,0,,1088570,199
+car:ram,car,ram,RAM,RAM,496,0,Brand-Logos/ram.png,1088588,200
+car:blue-bird,car,blue-bird,BLUE BIRD,BLUE BIRD,505,0,,1088606,201
+car:sprinter-dodge-or-freightliner,car,sprinter-dodge-or-freightliner,SPRINTER (DODGE OR FREIGHTLINER),SPRINTER (DODGE OR FREIGHTLINER),580,0,,1088624,202
+car:hummer,car,hummer,HUMMER,HUMMER,951,0,Brand-Logos/hummer.png,1088642,203
+car:beyond-roads,car,beyond-roads,BEYOND ROADS,BEYOND ROADS,1014,0,,1088660,204
+car:autokad,car,autokad,AUTOKAD,AUTOKAD,1483,0,,1088678,205
+car:cami,car,cami,CAMI,CAMI,1885,0,,1088696,206
+car:mahindra,car,mahindra,MAHINDRA,MAHINDRA,2146,0,Brand-Logos/mahindra.png,1088714,207
+car:california,car,california,CALIFORNIA,CALIFORNIA,2940,0,,1088732,208
+car:spv,car,spv,SPV,SPV,3108,0,,1088750,209
+car:terrafugia,car,terrafugia,TERRAFUGIA,TERRAFUGIA,3378,0,,1088768,210
+car:the-vehicle-production-group,car,the-vehicle-production-group,THE VEHICLE PRODUCTION GROUP,THE VEHICLE PRODUCTION GROUP,3394,0,,1088786,211
+car:world-transport-authority,car,world-transport-authority,WORLD TRANSPORT AUTHORITY,WORLD TRANSPORT AUTHORITY,4442,0,,1088804,212
+car:winnebago,car,winnebago,WINNEBAGO,WINNEBAGO,4543,0,,1088822,213
+car:rpm,car,rpm,RPM,RPM,5299,0,,1088840,214
+car:inzuro,car,inzuro,INZURO,INZURO,5472,0,,1088858,215
+car:execucoach-inc,car,execucoach-inc,EXECUCOACH INC,EXECUCOACH INC,5545,0,,1088876,216
+car:hmc,car,hmc,HMC,HMC,5714,0,,1088894,217
+car:orion-bus,car,orion-bus,ORION BUS,ORION BUS,6005,0,,1088912,218
+car:amphi-ranger,car,amphi-ranger,AMPHI-RANGER,AMPHI-RANGER,6081,0,,1088930,219
+car:laforza,car,laforza,LAFORZA,LAFORZA,6307,0,,1088948,220
+car:general-purpose-vehicles,car,general-purpose-vehicles,GENERAL PURPOSE VEHICLES,GENERAL PURPOSE VEHICLES,7525,0,,1088966,221
+car:korando,car,korando,KORANDO,KORANDO,7860,0,,1088984,222
+car:chanje,car,chanje,CHANJE,CHANJE,8365,0,,1089002,223
+car:hunter-automotive-group-inc,car,hunter-automotive-group-inc,"HUNTER AUTOMOTIVE GROUP, INC","HUNTER AUTOMOTIVE GROUP, INC",8380,0,,1089020,224
+car:iron-guru-customs,car,iron-guru-customs,IRON GURU CUSTOMS,IRON GURU CUSTOMS,9739,0,,1089038,225
+car:humvee,car,humvee,HUMVEE,HUMVEE,9760,0,,1089056,226
+car:ff,car,ff,FF,FF,9762,0,,1089074,227
+car:us-specialty-vehicles-llc,car,us-specialty-vehicles-llc,US SPECIALTY VEHICLES LLC,US SPECIALTY VEHICLES LLC,9776,0,,1089092,228
+car:rage,car,rage,RAGE,RAGE,9961,0,,1089110,229
+car:osprey-custom-4x4,car,osprey-custom-4x4,OSPREY CUSTOM 4X4,OSPREY CUSTOM 4X4,10094,0,,1089128,230
+car:consulier,car,consulier,CONSULIER,CONSULIER,10249,0,,1089146,231
+car:rivian,car,rivian,RIVIAN,RIVIAN,10887,0,Brand-Logos/rivian.png,1089164,232
+car:bremach,car,bremach,BREMACH,BREMACH,10918,0,,1089182,233
+car:vinfast,car,vinfast,VINFAST,VINFAST,11366,0,Brand-Logos/vinfast.png,1089200,234
+car:desert-power-wagon,car,desert-power-wagon,DESERT POWER WAGON,DESERT POWER WAGON,12049,0,,1089218,235
+car:canoo,car,canoo,CANOO,CANOO,12144,0,Brand-Logos/canoo.png,1089236,236
+car:usa-mpv-co,car,usa-mpv-co,USA MPV CO,USA MPV CO,12329,0,,1089254,237
+car:ineos,car,ineos,INEOS,INEOS,12360,0,,1089272,238
+car:scout,car,scout,SCOUT,SCOUT,12642,0,,1089290,239
+car:veolectra,car,veolectra,VEOLECTRA,VEOLECTRA,12740,0,,1089308,240
+car:telo,car,telo,TELO,TELO,13150,0,,1089326,241
+car:phoenix-cruiser,car,phoenix-cruiser,PHOENIX CRUISER,PHOENIX CRUISER,13577,0,,1089344,242
+car:phoenix-trx,car,phoenix-trx,PHOENIX TRX,PHOENIX TRX,13578,0,,1089362,243
+car:santana,car,santana,SANTANA,SANTANA,13765,0,,1089380,244
+car:land-rover-santana,car,land-rover-santana,LAND ROVER SANTANA,LAND ROVER SANTANA,13766,0,,1089398,245
+car:slate,car,slate,SLATE,SLATE,13771,0,,1089416,246
+car:a-o,car,a-o,A & O,A & O,13972,0,,1089434,247
+car:chery,car,chery,شيري,chery,,5,Brand-Logos/chery.png,1089452,248
+car:mg,car,mg,إم جي,mg,,5,Brand-Logos/mg.png,1089474,249
+car:geely,car,geely,جيلي,geely,,3,Brand-Logos/geely.png,1089496,250
+car:jetour,car,jetour,جيتور,jetour,,4,Brand-Logos/jetour.png,1089518,251
+car:changan,car,changan,شانجان,changan,,4,Brand-Logos/changan.png,1089540,252
+car:baic,car,baic,بايك,baic,,3,Brand-Logos/baic.png,1089562,253
+car:dfsk,car,dfsk,دي إف إس كيه,dfsk,,2,,1089584,254
+car:citroen,car,citroen,ستروين,citroen,,4,Brand-Logos/citroen.png,1089606,255
+car:skoda,car,skoda,سكودا,skoda,,4,Brand-Logos/skoda.png,1089628,256
+car:seat,car,seat,سيات,seat,,4,Brand-Logos/seat.png,1089651,257
+car:proton,car,proton,بروتون,proton,,2,Brand-Logos/proton.png,1089674,258
+car:haval,car,haval,هافال,Haval,,5,Brand-Logos/haval.png,1089697,259
+car:jac,car,jac,جاك,JAC,,7,Brand-Logos/jac.png,1089720,260
+car:faw,car,faw,فاو,FAW,,0,Brand-Logos/faw.png,1089743,261
+car:exeed,car,exeed,إكسيد,Exeed,,4,Brand-Logos/exeed.png,1089762,262
+car:omoda,car,omoda,أومودا,Omoda,,3,Brand-Logos/omoda.png,1089785,263
+car:soueast,car,soueast,ساوإيست,Soueast,,0,Brand-Logos/soueast.png,1089808,264
+car:zotye,car,zotye,زوتي,Zotye,,0,Brand-Logos/zotye.png,1089827,265
+car:lifan,car,lifan,ليفان,Lifan,,0,Brand-Logos/lifan.png,1089846,266
+car:brilliance,car,brilliance,بريليانس,Brilliance,,0,Brand-Logos/brilliance.png,1089865,267
+car:ssangyong,car,ssangyong,كي جي إم (سانج يونج),SsangYong,,4,Brand-Logos/ssangyong.png,1089884,268
+car:lada,car,lada,لادا,Lada,,0,Brand-Logos/lada.png,1089907,269
+car:hongqi,car,hongqi,هونشي,HONGQI,,5,Brand-Logos/hongqi.png,1089926,270
+car:cupra,car,cupra,كوبرا,CUPRA,,4,Brand-Logos/cupra.png,1089949,271
+car:kaiyi,car,kaiyi,كايي,KAIYI,,4,Brand-Logos/kaiyi.png,1089972,272
+car:lynk-co,car,lynk-co,لينك أند كو,LYNK & CO,,5,Brand-Logos/lynkco.png,1089995,273
+car:li-auto,car,li-auto,لي أوتو,LI AUTO,,3,Brand-Logos/liauto.png,1090018,274
+car:forthing,car,forthing,فورثينج,FORTHING,,3,Brand-Logos/forthing.png,1090041,275
+car:rox,car,rox,روكس,ROX,,1,Brand-Logos/rox.png,1090064,276
+car:deepal,car,deepal,ديبال,DEEPAL,,3,Brand-Logos/deepal.png,1090087,277
+car:jaecoo,car,jaecoo,جايكو,JAECOO,,2,Brand-Logos/jaecoo.png,1090110,278
+car:geely-galaxy,car,geely-galaxy,جيلي جالاكسي,GEELY GALAXY,,3,Brand-Logos/geelygalaxy.png,1090133,279
+car:gac,car,gac,جي إيه سي,GAC,,6,Brand-Logos/gac.png,1090156,280
+car:ds,car,ds,دي إس,DS,,4,Brand-Logos/ds.png,1090179,281
+car:bestune,car,bestune,بستيون,BESTUNE,,4,Brand-Logos/bestune.png,1090202,282
+car:im,car,im,آي إم,IM MOTORS,,2,Brand-Logos/im.png,1090225,283
+car:arcfox,car,arcfox,آرك فوكس,ARCFOX,,2,Brand-Logos/arcfox.png,1090248,284
+car:icar,car,icar,آي كار,ICAR,,2,Brand-Logos/icar.png,1090271,285
+car:xpeng,car,xpeng,إكس بنج,XPENG,,3,Brand-Logos/xpeng.png,1090294,286
+car:avatr,car,avatr,أفاتار,AVATR,,2,Brand-Logos/avatr.png,1090317,287
+car:speranza,car,speranza,سبيرانزا,SPERANZA,,5,,1090340,288
+car:nasr,car,nasr,نصر,NASR,,6,,1090363,289
