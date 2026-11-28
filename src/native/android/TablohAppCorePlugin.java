@@ -65,6 +65,10 @@ public class TablohAppCorePlugin extends Plugin {
             });
         }catch(Exception ex){call.reject("FCM unavailable");}
     }
+    @PluginMethod public void checkAttestation(PluginCall call) {
+        if(!Boolean.TRUE.equals(call.getBoolean("confirm"))){call.reject("Confirmation required");return;}
+        try{AppCoreRegistry.checkAttestation(getContext(),result->{JSObject out=new JSObject();out.put("result",result);call.resolve(out);});}catch(Exception ex){call.reject("App Check unavailable");}
+    }
     @PluginMethod public void registryHeartbeat(PluginCall call) {
         try { AppCoreRegistry.heartbeat(getContext(),androidVersion());call.resolve(); }catch(Exception ex){call.reject("Registration unavailable");}
     }

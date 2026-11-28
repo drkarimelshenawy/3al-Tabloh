@@ -8,13 +8,15 @@ export function decodeCatalog(fields,kind){
  if(kind==='database'){const v=JSON.parse(body);if(!['vehicle','maintenance'].includes(v?.type)||typeof v.source!=='string'||!v.source.trim()||!['verified','estimated','unverified'].includes(v.verification))throw Error('Invalid record');}
  return {title,body,revision};
 }
-export async function readCatalog(kind,id){
+async function readScopedCatalog(collection,kind,id,{fetchImpl=globalThis.fetch}={}){
  if(!['content','database'].includes(kind)||!/^[a-z0-9][a-z0-9_-]{0,79}$/.test(id))throw Error('Invalid key');
  const c=new AbortController(),t=setTimeout(()=>c.abort(),5000);
- try{const r=await fetch('https://firestore.googleapis.com/v1/projects/appcore-2026/databases/(default)/documents/publicCatalog/'+kind+'/items/'+id,{signal:c.signal,credentials:'omit',redirect:'error',cache:'no-store'});if(r.status===404)return null;if(!r.ok)throw Error('HTTP '+r.status);const raw=await r.text();if(raw.length>200000)throw Error('Oversized response');return decodeCatalog(JSON.parse(raw).fields,kind)}finally{clearTimeout(t)}
+ try{const r=await fetchImpl('https://firestore.googleapis.com/v1/projects/appcore-2026/databases/(default)/documents/'+collection+'/'+kind+'/items/'+id,{signal:c.signal,credentials:'omit',redirect:'error',cache:'no-store'});if(r.status===404)return null;if(!r.ok)throw Error('HTTP '+r.status);const raw=await r.text();if(raw.length>200000)throw Error('Oversized response');return decodeCatalog(JSON.parse(raw).fields,kind)}finally{clearTimeout(t)}
 }
+export function readCatalog(kind,id,options){return readScopedCatalog('publicCatalog',kind,id,options)}
+export function readPilotCatalog(kind,id,options){return readScopedCatalog('pilotCatalog',kind,id,options)}
 // Explicit paired-device read-only inspection; never merge remote records into local vehicle data.
-export function mountInspector(parent,{ar=false,read=readCatalog,doc=parent.ownerDocument}={}){
+export function mountInspector(parent,{ar=false,read=readPilotCatalog,doc=parent.ownerDocument}={}){
  const section=doc.createElement('section'),heading=doc.createElement('h3'),kind=doc.createElement('select'),key=doc.createElement('input'),button=doc.createElement('button'),out=doc.createElement('pre');
  heading.textContent=ar?'معاينة محتوى AppCore (اختبار)':'AppCore content preview (pilot)';
  for(const value of ['content','database']){const option=doc.createElement('option');option.value=value;option.textContent=value==='content'?(ar?'المحتوى':'Content'):(ar?'الكتالوج':'Catalog');kind.append(option)}
@@ -36,4 +38,4 @@ export function mountInspector(parent,{ar=false,read=readCatalog,doc=parent.owne
  };
  section.append(heading,kind,key,button,out);parent.append(section);return section;
 }
-if(typeof document!=='undefined')globalThis.AppCoreCatalog=Object.freeze({read:readCatalog,mountInspector});
+if(typeof document!=='undefined')globalThis.AppCoreCatalog=Object.freeze({read:readCatalog,readPilot:readPilotCatalog,mountInspector});

@@ -19,6 +19,11 @@ function settingsAbout(){let ar=currentLang==='ar';settingsBack(ar?'حول ال�
   globalThis.AppCoreCatalog?.mountInspector?.(about,{ar});
  }
 
+ if(about&&globalThis.Capacitor?.isNativePlatform?.()&&plugin?.checkAttestation&&window.TablohPilot?.isPaired?.()){
+   const b=document.createElement('button'),out=document.createElement('p');b.type='button';b.textContent=ar?'اختبار App Check':'Test App Check';out.setAttribute('role','status');
+   b.onclick=async()=>{if(!confirm(ar?'طلب رمز تحقق من Firebase؟':'Request an integrity token from Firebase?'))return;b.disabled=true;try{const r=await plugin.checkAttestation({confirm:true});out.textContent=r.result==='token_received'?(ar?'استلم SDK رمز تحقق؛ فرض الحماية غير مختبر':'SDK returned a token; enforcement not verified'):(ar?'لم يتأكد الرمز؛ راجع إعدادات App Check':'Token not confirmed; check App Check settings')}catch{out.textContent=ar?'تعذر الاختبار':'Test unavailable'}finally{b.disabled=false}};
+   about.append(b,out);
+ }
  if(about&&globalThis.Capacitor?.isNativePlatform?.()&&plugin?.diagnostics){
   const note=document.createElement('p');note.textContent=ar?'التشخيص الاختياري: إحصائيات الاستخدام وتقارير الأعطال وقياسات الأداء إلى Firebase؛ لا يضيف AppCore بيانات المركبة أو المواقع إلى التقارير.':'Optional diagnostics: usage, crash and performance reports to Firebase; AppCore does not attach vehicle or location records.';
   const status=document.createElement('p');status.setAttribute('role','status');about.append(note);
