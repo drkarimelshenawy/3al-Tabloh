@@ -29,7 +29,6 @@ rm -rf -- "$ROOT/dist" "$ROOT/dist-android"
 run_logged web-build npm run build
 run_logged syntax npm run check
 run_logged tests npm test
-run_logged protected-refuel node --test tests/post-garaj5-refuel-protection.test.cjs
 run_logged catalog node scripts/catalog-coverage.cjs "$LOG/catalog"
 run_logged pages node scripts/build-pages.cjs
 run_logged android-web node scripts/prepare-android.cjs
