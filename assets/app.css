@@ -890,3 +890,14 @@ html.dark .screen>.refuel-page{background:linear-gradient(145deg,#10283b,#0b1d2c
 @media(max-width:420px){.screen{padding-inline:8px}.app-header{margin-inline:-8px}.module-page-header{margin-inline:8px}.screen>.refuel-page{padding-inline:4px;border-radius:0}.embedded-module-frame{margin-inline:-8px;width:calc(100% + 16px)}}
 
 .notification-settings-v5{display:grid;gap:12px;margin:0 14px 104px}.notification-settings-v5 .settings-card{background:var(--card,#fff);border:1px solid var(--line,#dfe7ed);border-radius:18px;padding:15px;display:grid;gap:11px}.notification-settings-v5 h3,.notification-settings-v5 p{margin:0}.notification-settings-v5 button{min-height:48px}.reminder-choice-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.reminder-choice-grid label{min-height:48px;border:1px solid var(--line,#dce5eb);border-radius:13px;padding:9px;display:flex;align-items:center;gap:7px}.reminder-choice-grid input{accent-color:var(--pg5-accent)}.diagnostics-card dl{margin:0;display:grid;grid-template-columns:1fr 1fr;gap:8px}.diagnostics-card dl div{background:color-mix(in srgb,var(--pg5-accent) 7%,transparent);border-radius:12px;padding:9px}.diagnostics-card dt{font-size:11px;color:#6c7d89}.diagnostics-card dd{margin:3px 0 0;font-weight:800;overflow-wrap:anywhere}html.dark .notification-settings-v5 .settings-card{--card:#142b3d;--line:#29475b;color:#e8f1f7}@media(max-width:370px){.reminder-choice-grid{grid-template-columns:repeat(2,1fr)}}
+
+/* Post GARAJ 5 — progressive vehicle setup */
+.vehicle-create-form{display:grid;gap:14px}
+.vehicle-wizard-progress{position:sticky;top:calc(var(--app-header-height,72px) + env(safe-area-inset-top));z-index:3;background:var(--surface,#fff);border:1px solid color-mix(in srgb,var(--accent,#ef6c00) 25%,transparent);border-radius:999px;padding:8px 14px;width:max-content;max-width:100%}
+.vehicle-wizard-step{display:grid;gap:14px;animation:pg5StepIn .18s ease-out}
+.vehicle-wizard-step[hidden]{display:none!important}
+.vehicle-wizard-step>h2{margin:0;color:var(--accent,#ef6c00);font-size:1.08rem}
+.vehicle-wizard-actions{display:flex;gap:10px;position:sticky;bottom:calc(10px + env(safe-area-inset-bottom));z-index:4;background:color-mix(in srgb,var(--surface,#fff) 92%,transparent);padding:10px;border-radius:16px;box-shadow:0 8px 28px #07182d26;backdrop-filter:blur(12px)}
+.vehicle-wizard-actions button,.vehicle-create-submit{min-height:48px;flex:1}
+@keyframes pg5StepIn{from{opacity:.25;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.vehicle-wizard-step{animation:none}}
