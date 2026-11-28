@@ -82,7 +82,8 @@
       }
     })).catch(error=>console.warn('Local notification navigation unavailable',error));
   }
-  const queuePlugin=()=>w.Capacitor?.Plugins?.TablohReminderQueue;
+  let registeredQueue;
+  const queuePlugin=()=>{const cap=w.Capacitor;if(cap?.Plugins?.TablohReminderQueue)return cap.Plugins.TablohReminderQueue;if(cap?.isPluginAvailable?.('TablohReminderQueue')===true&&typeof cap.registerPlugin==='function')return registeredQueue||(registeredQueue=cap.registerPlugin('TablohReminderQueue'));return null};
   const queueReady=()=>!!(w.Capacitor?.isNativePlatform?.()&&queuePlugin()?.replace&&queuePlugin()?.clear&&queuePlugin()?.status);
   const reminderQueue=Object.freeze({
     available:queueReady,

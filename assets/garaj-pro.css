@@ -40,3 +40,8 @@
 :root[data-gpro-accent=blue] .refuel-page .rf-save{color:white}
 :root[data-gpro-theme=dark] .premium-up-icon{background-color:var(--gpro-surface)}
 .gpro-icon{vertical-align:middle}
+
+/* Both supplied background textures are opt-in and subdued for contrast. */
+:root[data-gpro-background=glow]{--gpro-texture:url("garaj-pro/backgrounds/glow.jpg")}
+:root[data-gpro-background=titanium]{--gpro-texture:url("garaj-pro/backgrounds/titanium.jpg")}
+:root[data-gpro-background=glow] .screen,:root[data-gpro-background=titanium] .screen{background-image:linear-gradient(color-mix(in srgb,var(--gpro-bg) 87%,transparent),color-mix(in srgb,var(--gpro-bg) 87%,transparent)),var(--gpro-texture);background-position:center;background-size:cover}
