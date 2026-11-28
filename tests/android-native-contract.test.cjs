@@ -9,6 +9,7 @@ const root=path.resolve(__dirname,'..');
 const web=path.join(root,'dist');
 const native=path.join(root,'dist-android');
 const nativeReady=fs.existsSync(path.join(native,'index.html'));
+if(process.env.TABLOH_REQUIRE_NATIVE_BUNDLE==='1'&&!nativeReady)throw Error('Native bundle required; run npm run build:android:web');
 const nativeTest=(name,fn)=>test(name,{skip:!nativeReady},fn);
 const read=(base,name)=>fs.readFileSync(path.join(base,name),'utf8');
 const hash=p=>crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex');
@@ -66,11 +67,18 @@ nativeTest('no broken local scripts or styles and no unexpectedly huge app shell
  const bytes=(file)=>fs.statSync(path.join(native,file)).size;
  assert.ok(bytes('assets/app.js')<400*1024,'main JS grew beyond reasonable envelope');
  assert.ok(bytes('assets/app.css')<320*1024,'main CSS grew beyond reasonable envelope');
- const total=fs.readdirSync(native,{recursive:true,withFileTypes:true}).filter(x=>x.isFile()).reduce((sum,x)=>{
+ // Preserve the original core budget. Explicitly budget the newly bundled offline
+ // GARAJ catalogs, brand art and color previews separately; do not waive size checks.
+ const totals={core:0,garaj:0};
+ for(const x of fs.readdirSync(native,{recursive:true,withFileTypes:true}).filter(x=>x.isFile())){
   const pathname=path.join(x.parentPath||x.path,x.name);
-  return sum+fs.statSync(pathname).size;
- },0);
- assert.ok(total<8*1024*1024,'native unpacked web assets exceed 8MiB');
+  const rel=path.relative(native,pathname).split(path.sep).join('/');
+  totals[/^assets\/(?:garaj|garaj-pro)\//.test(rel)?'garaj':'core']+=fs.statSync(pathname).size;
+ }
+ assert.ok(totals.core<8*1024*1024,'native core assets exceed 8MiB: '+totals.core);
+ assert.ok(totals.garaj>0&&totals.garaj<25*1024*1024,'offline GARAJ assets missing or exceed 25MiB: '+totals.garaj);
+ assert.ok(totals.core+totals.garaj<33*1024*1024,'native assets exceed combined 33MiB budget');
+ console.log('Native payload bytes:',JSON.stringify(totals));
 });
 
 
