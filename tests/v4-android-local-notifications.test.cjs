@@ -67,7 +67,15 @@ test('Android reminder date parser rejects invalid or nonexistent dates',()=>{
  const code=read('src/app/01-foundation-routing.part');
  assert.match(code,/function reminderDate\(value,daysBefore=0\)/);
  assert.match(code,/check\.getFullYear\(\)!==y/);
- assert.match(code,/for\(const lead of \[7,1,0\]\)/);
+ assert.match(code,/getSetting\('reminderLeadDays'\)/);
+ assert.match(code,/\[30,15,7,3,1,0\]\.includes\(Number\(x\)\)/);
+ assert.match(code,/:\[7,1,0\],reminders=\[\]/);
+ assert.match(code,/for\(const lead of leadDays\)/);
+ const start=code.indexOf('function reminderDate('),end=code.indexOf('let gproReminderQueue=',start);
+ const parse=vm.runInNewContext(code.slice(start,end)+';reminderDate');
+ for(const invalid of ['2026-02-29','2026-04-31','2026-00-10','2026-13-01','2026-11-00','2026-1-01','garbage'])assert.equal(parse(invalid),null,invalid);
+ const leap=parse('2028-02-29');assert.equal(leap.getDate(),29);assert.equal(leap.getMonth(),1);assert.equal(leap.getHours(),9);
+ const lead=parse('2026-12-01',7);assert.equal(lead.getMonth(),10);assert.equal(lead.getDate(),24);
  assert.match(code,/plans=await list\('maintenanceEntries',v\.id\)/);
  assert.match(code,/docs=await list\('documents',v\.id\)/);
 });

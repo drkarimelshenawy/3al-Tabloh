@@ -6,8 +6,8 @@ BRANCH="feat/post-garaj-5-20261128"
 VERSION="1.0.4.1"
 VERSION_CODE="1000401"
 EXPECTED_SIGNER="d37d7e20cddce4324f0f6f5d88b0995773fbacf4f1d898351d06887e3194eda3"
-test "$(git branch --show-current)" = "$BRANCH"
-git diff --quiet && git diff --cached --quiet
+if [ "$(git branch --show-current)" != "$BRANCH" ]; then echo "ERROR: switch to $BRANCH before building"; exit 1; fi
+if ! git diff --quiet || ! git diff --cached --quiet; then echo "ERROR: tracked source changes; preserve or commit them before building"; git status --short; exit 1; fi
 test "$(node -p 'require("./package.json").version')" = "$VERSION"
 test "$(node -p 'require("./capacitor.config.json").appId')" = "com.altabloh.app"
 export JAVA_HOME="$PREFIX/lib/jvm/java-21-openjdk"
@@ -28,11 +28,12 @@ run_logged dependencies npm install --no-audit --no-fund
 rm -rf -- "$ROOT/dist" "$ROOT/dist-android"
 run_logged web-build npm run build
 run_logged syntax npm run check
-run_logged tests npm test
 run_logged catalog node scripts/catalog-coverage.cjs "$LOG/catalog"
 run_logged pages node scripts/build-pages.cjs
 run_logged android-web node scripts/prepare-android.cjs
 run_logged bundle-contract node scripts/verify-native-bundle.cjs
+run_logged tests npm test
+run_logged source-check npm run verify:bundle
 if [ ! -d android ]; then run_logged cap-add npx --no-install cap add android; fi
 run_logged cap-sync npx --no-install cap sync android
 node scripts/inject-obd-wifi-native.cjs

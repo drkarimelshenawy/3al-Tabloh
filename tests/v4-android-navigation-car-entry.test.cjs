@@ -24,13 +24,21 @@ test('first-car setup shows essential fields first and keeps advanced research o
  const src=read('src/app/03-access-and-vehicles.part');
  const section=src.slice(src.indexOf('function addScreen(){'),src.indexOf('async function fuelConsumptionMetrics'));
  assert.ok(section.length>1000);
- const essential=section.indexOf('<div class="vehicle-core-fields">');
- const extra=section.indexOf('<details class="vehicle-more-details">');
- const research=section.indexOf('<details class="vehicle-research-details">');
- assert.ok(essential>0&&extra>essential&&research>extra);
- const first=section.slice(essential,extra);
- for(const field of ['make','model','year','odometer'])assert.ok(first.includes('name="'+field+'"'),field+' missing');
- for(const field of ['generation','engineCode','market'])assert.ok(!first.includes('name="'+field+'"'),field+' leaked into essentials');
+ const steps=[...section.matchAll(/<section class="vehicle-wizard-step[^"]*" data-wizard-step="(\d+)"[^>]*>([\s\S]*?)<\/section>/g)];
+ assert.deepEqual(steps.map(x=>Number(x[1])),[0,1,2,3,4]);
+ for(const [step,fields] of [[1,['make']],[2,['model','year']],[3,['odometer']]])for(const field of fields)
+  assert.match(steps[step][2],new RegExp('<input name="'+field+'"[^>]*\\brequired\\b'),field+' missing or optional');
+ for(const field of ['generation','engineCode','market']){
+  const control=section.match(new RegExp('<(?:input|select) name="'+field+'"[^>]*>'));
+  assert.ok(control,field+' missing');
+  assert.doesNotMatch(control[0],/\brequired\b/);
+ }
+ assert.match(steps[4][2],/<details class="vehicle-more-details">/);
+ assert.match(steps[4][2],/<details class="vehicle-research-details">/);
+ assert.match(section,/if\(validateWizardStep\(\)\)showWizardStep\(wizardStep\+1\)/);
+ assert.match(section,/field\.reportValidity\(\)/);
+ assert.match(section,/wizardBack\.onclick=\(\)=>showWizardStep\(wizardStep-1\)/);
+ assert.match(section,/wizardSubmit\.hidden=wizardStep!==wizardSteps\.length-1/);
  assert.ok(section.includes('class="vehicle-photo-picker empty-photo"'));
  assert.ok(section.includes('class="vehicle-research-picker"'));
  assert.ok(section.includes("firstCarForm.querySelector('.egypt-bridge-status')"));

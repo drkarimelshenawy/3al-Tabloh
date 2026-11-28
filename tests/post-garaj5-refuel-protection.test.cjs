@@ -1,7 +1,7 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs');
 const source=fs.readFileSync('src/app/08-service-workflows.part','utf8');
-const workflows=fs.readFileSync('src/app/06-forms-and-helpers.part','utf8');
+const workflows=fs.readFileSync('src/app/03-access-and-vehicles.part','utf8');
 const css=fs.readFileSync('assets/app.css','utf8');
 test('protected refuel machine remains structurally and functionally intact',()=>{
  for(const token of ['function fuelDigits(value)','class="rf-machine"','class="rf-display"','id="rfDigits"','class="rf-entry"','class="rf-nozzle"','class="rf-results"','id="fuelTotal"','id="fuelLiters"'])
