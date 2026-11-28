@@ -33,7 +33,7 @@ const runner=createPilotHeartbeat({
 export function setPilotToken(token){
  if(typeof token!=='string'||(token!==''&&!pattern.test(token)))throw Error('Invalid pilot token');
  if(token)localStorage.setItem(key,token);else localStorage.removeItem(key);
- runner.reset();if(typeof document!=='undefined')void runner.run();
+ runner.reset();if(typeof document!=='undefined'){globalThis.dispatchEvent(new Event('appcore-pilot-change'));void runner.run()}
  return Boolean(token);
 }
 export function isPaired(){try{return pattern.test(localStorage.getItem(key)||'')}catch{return false}}
