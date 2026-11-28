@@ -864,3 +864,27 @@ html:has(.vehicle-create-form):not(:has(.sheet-shade.open,.car-catalog-overlay,.
 .embedded-module-frame{display:block;width:100%;border:0;background:transparent;height:calc(100dvh - 190px - env(safe-area-inset-top) - env(safe-area-inset-bottom));min-height:180px;margin:0;}
 .screen:has(.embedded-module-frame)>.page-title{margin:4px 0!important;padding:0!important}
 .screen:has(.embedded-module-frame)>.page-title h2{font-size:16px;margin:4px 0}
+
+
+/* Post GARAJ 5 — unified frame and scoped professional surfaces.
+   The protected .rf-machine subtree is intentionally excluded. */
+:root{--pg5-accent:var(--accent,#f47b20);--pg5-safe-top:env(safe-area-inset-top,0px);--pg5-safe-bottom:env(safe-area-inset-bottom,0px)}
+.screen{min-height:100dvh;padding-top:var(--pg5-safe-top);padding-bottom:max(92px,calc(76px + var(--pg5-safe-bottom)));overflow-x:hidden;overscroll-behavior-y:contain}
+.app-header{top:var(--pg5-safe-top);z-index:120;isolation:isolate}
+.screen>nav{padding-bottom:max(8px,var(--pg5-safe-bottom));z-index:130}
+.embedded-module-frame{display:block;width:100%;height:calc(100dvh - 64px - 76px - var(--pg5-safe-top) - var(--pg5-safe-bottom));min-height:520px;border:0;background:var(--bg,#f5f8fb)}
+.module-page-header,.settings-home,.maint-page,.vehicles-page,.report-mobile{scroll-margin-top:82px}
+.panel,.settings-tile,.maintenance-card,.vehicle-list-card,.premium-month,.premium-last{border-color:color-mix(in srgb,var(--pg5-accent) 14%,#dce5eb)}
+.primary,.module-fab,.home-fab,.maint-tabs-new button.active,.report-periods button.active{background:var(--pg5-accent)!important}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:3px solid color-mix(in srgb,var(--pg5-accent) 36%,transparent);outline-offset:2px}
+.universal-date{direction:ltr;text-align:center;font-variant-numeric:tabular-nums;min-height:48px}
+html[data-gpro-accent="blue"]{--pg5-accent:#1677d2}html[data-gpro-accent="teal"]{--pg5-accent:#008f89}html[data-gpro-accent="purple"]{--pg5-accent:#7a4fd4}html[data-gpro-accent="orange"]{--pg5-accent:#f47b20}
+html[data-gpro-background="glow"] .screen{background:linear-gradient(rgba(247,251,254,.92),rgba(247,251,254,.92)),url('garaj/Vehicle-UI/backgrounds/assets_backgrounds_glow.jpg') center/cover fixed}
+html[data-gpro-background="titanium"] .screen{background:linear-gradient(rgba(247,251,254,.90),rgba(247,251,254,.90)),url('garaj/Vehicle-UI/backgrounds/assets_backgrounds_titanium.jpg') center/cover fixed}
+html.dark[data-gpro-background="glow"] .screen,html.dark[data-gpro-background="titanium"] .screen{background-blend-mode:multiply;color:#e8f1f7}
+.screen>.refuel-page{max-width:710px;width:100%;min-height:0;margin:0 auto 18px;padding:10px 12px 26px;background:linear-gradient(115deg,#f8fbff,#f4f8fc);border-radius:0 0 24px 24px}
+.screen>.refuel-page .rf-header{padding-top:8px}
+.screen>.refuel-page .rf-date{position:relative}
+.screen>.refuel-page .rf-date svg+svg{display:none}
+html.dark .screen>.refuel-page{background:linear-gradient(145deg,#10283b,#0b1d2c);color:#e7f1f7}
+@media(max-width:420px){.screen{padding-inline:8px}.app-header{margin-inline:-8px}.module-page-header{margin-inline:8px}.screen>.refuel-page{padding-inline:4px;border-radius:0}.embedded-module-frame{margin-inline:-8px;width:calc(100% + 16px)}}
