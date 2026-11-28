@@ -421,6 +421,9 @@ function settingsAbout(){let ar=currentLang==='ar';settingsBack(ar?'حول ال�
  const about=document.querySelector('.about-card');const plugin=globalThis.Capacitor?.Plugins?.TablohAppCore;
  if(about&&globalThis.Capacitor?.isNativePlatform?.()&&window.TablohPilot?.isPaired?.()){
   globalThis.AppCoreCatalog?.mountInspector?.(about,{ar});
+  const b=document.createElement('button'),out=document.createElement('p');b.type='button';b.textContent=ar?'اختبار التحديث المعزول':'Test isolated update';out.setAttribute('role','status');
+  b.onclick=async()=>{b.disabled=true;try{const r=await globalThis.TablohAppCoreUpdate.checkPilot();out.textContent=r?(ar?'سجل تجريبي فقط: ':'Synthetic fixture only: ')+r.version:(ar?'لا يوجد سجل تجريبي أحدث':'No newer pilot fixture')}catch{out.textContent=ar?'تعذر اختبار التحديث':'Pilot lookup unavailable'}finally{b.disabled=false}};
+  about.append(b,out);
  }
 
  if(about&&globalThis.Capacitor?.isNativePlatform?.()&&plugin?.checkAttestation&&window.TablohPilot?.isPaired?.()){
