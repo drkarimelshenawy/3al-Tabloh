@@ -12,3 +12,5 @@
 .top{padding-top:8px}.top .eyebrow{margin-top:6px}
 .top h1{overflow-wrap:anywhere;line-height:1.35}
 @media(max-width:390px){.subpage-brandbar{padding-inline:12px;gap:8px}.subpage-brand-home img{width:132px;height:40px}.subpage-section-link{padding-inline:9px;font-size:12px}}
+
+.appcore-feed-body{white-space:pre-wrap;overflow-wrap:anywhere;font-family:inherit;margin:0;font-size:.9rem}.appcore-feed-body:empty{display:none}#appcore-catalog-feed button,#appcore-catalog-feed label{margin-block:8px}#appcore-catalog-feed input,#appcore-catalog-feed select{max-width:100%}

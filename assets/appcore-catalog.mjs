@@ -15,6 +15,31 @@ async function readScopedCatalog(collection,kind,id,{fetchImpl=globalThis.fetch}
 }
 export function readCatalog(kind,id,options){return readScopedCatalog('publicCatalog',kind,id,options)}
 export function readPilotCatalog(kind,id,options){return readScopedCatalog('pilotCatalog',kind,id,options)}
+const keyPattern=/^[a-z0-9][a-z0-9_-]{0,79}$/;
+export function decodeIndex(fields){
+ const values=fields?.keys?.arrayValue?.values??[],revision=Number(fields?.revision?.integerValue);
+ if(!fields?.keys?.arrayValue||!Array.isArray(values)||values.length>200||!Number.isSafeInteger(revision)||revision<1)throw Error('Invalid index');
+ const keys=values.map(v=>v?.stringValue);
+ if(keys.some(k=>typeof k!=='string'||!keyPattern.test(k))||new Set(keys).size!==keys.length)throw Error('Invalid index keys');
+ return {keys,revision};
+}
+export async function readIndex(scope,kind,{fetchImpl=globalThis.fetch}={}){
+ if(!['pilot','production'].includes(scope)||!['content','database'].includes(kind))throw Error('Invalid index scope');
+ const c=new AbortController(),timer=setTimeout(()=>c.abort(),5000);
+ try{
+  const r=await fetchImpl('https://firestore.googleapis.com/v1/projects/appcore-2026/databases/(default)/documents/catalogIndexes/'+scope+'_'+kind,{signal:c.signal,credentials:'omit',redirect:'error',cache:'no-store'});
+  if(r.status===404)return {keys:[],revision:0};
+  if(!r.ok)throw Error('Index unavailable');
+  const raw=await r.text();if(raw.length>50000)throw Error('Oversized index');
+  return decodeIndex(JSON.parse(raw).fields);
+ }finally{clearTimeout(timer)}
+}
+export async function readCatalogPage(scope,kind,index,offset=0,{fetchImpl=globalThis.fetch,pageSize=10}={}){
+ if(!['pilot','production'].includes(scope)||!['content','database'].includes(kind)||!Array.isArray(index?.keys)||index.keys.length>200||index.keys.some(k=>typeof k!=='string'||!keyPattern.test(k))||!Number.isSafeInteger(offset)||offset<0||offset>index.keys.length||!Number.isSafeInteger(pageSize)||pageSize<1||pageSize>10)throw Error('Invalid page');
+ const read=scope==='pilot'?readPilotCatalog:readCatalog,keys=index.keys.slice(offset,offset+pageSize);
+ const rows=await Promise.allSettled(keys.map(async id=>({id,record:await read(kind,id,{fetchImpl})})));
+ return {items:rows.filter(r=>r.status==='fulfilled'&&r.value.record!==null).map(r=>({id:r.value.id,...r.value.record})),failed:rows.filter(r=>r.status==='rejected').length,next:offset+keys.length<index.keys.length?offset+keys.length:null};
+}
 // Explicit paired-device read-only inspection; never merge remote records into local vehicle data.
 export function mountInspector(parent,{ar=false,read=readPilotCatalog,doc=parent.ownerDocument}={}){
  const section=doc.createElement('section'),heading=doc.createElement('h3'),kind=doc.createElement('select'),key=doc.createElement('input'),button=doc.createElement('button'),out=doc.createElement('pre');
