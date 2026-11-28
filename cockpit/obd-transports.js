@@ -34,6 +34,17 @@
   }
   return rows;
  }
+
+ // Explicit offline decoder fixture. Never touches the real transport, never
+ // renders synthetic values in the live OBD cards and never persists results.
+ async function selfTest(decoder){
+  const examples={'05':['41 05 7B',83],'0C':['41 0C 1F 40',2000],'0D':['41 0D 5A',90],'0F':['41 0F 50',40],'11':['41 11 80',50.2],'2F':['41 2F 40',25.1],'42':['41 42 36 B0',14]};
+  const rows=await snapshot({readPid:async({pid})=>({pid,raw:examples[pid][0]})},decoder);
+  const cases=rows.map(x=>({pid:x.pid,pass:x.reading?.value===examples[x.pid][1]}));
+  cases.push({pid:'NO DATA',pass:decoder.decode('0D','NO DATA')===null});
+  cases.push({pid:'truncated',pass:decoder.decode('0C','41 0C 1F')===null});
+  return {passed:cases.filter(x=>x.pass).length,total:cases.length,simulation:true,cases};
+ }
  function init(){
   const doc=root.document;if(!doc?.getElementById('obdTransport'))return;
   const el=id=>doc.getElementById(id),mode=el('obdTransport'),devices=el('obdDevices');
@@ -42,7 +53,12 @@
   const language=()=>doc.documentElement.lang==='en'?'en':'ar';
   const t=(a,e)=>language()==='ar'?a:e;
   let plugin=null,connected=false,busy=false,token=0,live=false,timer=null,closing=false;
-  const liveButton=el('obdLive');
+  const liveButton=el('obdLive'),selfButton=el('obdSelfTest'),selfResult=el('obdSelfResult');
+  selfButton?.addEventListener('click',async()=>{
+   selfButton.disabled=true;try{const result=await selfTest(root.TablohObdReadOnly),ready=Object.keys(TRANSPORTS).map(k=>k+': '+(available(root,k)?t('وحدة متاحة','plugin ready'):t('غير متاحة','unavailable'))).join(' · ');
+    if(selfResult)selfResult.textContent=t('اختبار محاكاة فقط: ','Simulation only: ')+result.passed+'/'+result.total+' · '+ready+' · '+t('لم يتم اختبار محول حقيقي.','No real adapter was tested.');
+   }catch{if(selfResult)selfResult.textContent=t('فشل الاختبار البرمجي','Software self-test failed')}finally{selfButton.disabled=false}
+  });
   function stopLive(){live=false;clearTimeout(timer);timer=null;}
   const announce=s=>{status.textContent=s;el('deviceStatus').textContent=s};
   const render=rows=>{
@@ -138,7 +154,7 @@
   root.addEventListener?.('pagehide',()=>{if(busy||plugin)void close()});
   render(null);clearDevices();controls();idle();
  }
- const api=Object.freeze({TRANSPORTS,PIDS,available,options,snapshot});
+ const api=Object.freeze({TRANSPORTS,PIDS,available,options,snapshot,selfTest});
  root.TablohObdTransports=api;
  if(typeof module!=='undefined'&&module.exports)module.exports=api;
  if(typeof document!=='undefined')document.addEventListener('DOMContentLoaded',init);

@@ -1,10 +1,12 @@
 /* Shared chrome preferences; no vehicle data access. */
 (function(){'use strict';
 function apply(){
- let lang='ar',theme='light';
+ let lang='ar',theme='light',accent='orange';
  try{lang=localStorage.getItem('3at-lang')==='en'?'en':'ar';theme=localStorage.getItem('3at-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch{}
  document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';
  theme=theme==='dark'?'dark':'light';
+ try{const stored=localStorage.getItem('3at-gpro-accent');if(['orange','teal','blue','purple'].includes(stored))accent=stored}catch{}
+ document.documentElement.dataset.appAccent=accent;
  document.documentElement.dataset.appTheme=theme;
  if(document.documentElement.classList.contains('embedded-module'))document.documentElement.classList.toggle('dark',theme==='dark');
  document.querySelectorAll('.module-app-header [data-ar],.unified-module-nav [data-ar]').forEach(n=>n.textContent=n.dataset[lang]);

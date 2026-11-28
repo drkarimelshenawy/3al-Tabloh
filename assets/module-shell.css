@@ -25,3 +25,18 @@ html.embedded-module main p{line-height:1.6!important}
 html.embedded-module[data-app-theme="light"]{color-scheme:light;background:#f7fafc}
 html.embedded-module[data-app-theme="dark"]{color-scheme:dark;background:#091a29}
 html.embedded-module[data-app-theme="dark"] main :is(.section,.info,.panel,.card){background:#102b40;color:#eff5f8;border-color:#36536a}
+
+/* Shared GARAJ accent and surfaces; cockpit-specific gauge palettes retained. */
+html[data-app-accent=orange]{--module-accent:#ff941f}
+html[data-app-accent=teal]{--module-accent:#65ddc6}
+html[data-app-accent=blue]{--module-accent:#2b6cb0}
+html[data-app-accent=purple]{--module-accent:#c7a1ff}
+html[data-app-theme=light]{--module-bg:#f2f2f0;--module-card:#fff;--module-text:#1b1c1f;--module-border:#c9ccd1}
+html[data-app-theme=dark]{--module-bg:#0b0c0e;--module-card:#1b1c20;--module-text:#f2f2f0;--module-border:#34373d}
+html[data-app-theme] .module-app-header,html[data-app-theme] .unified-module-nav{border-color:var(--module-accent)}
+html[data-app-theme] :is(.module-app-header,.unified-module-nav) a:focus-visible{outline-color:var(--module-accent)}
+html[data-app-theme].embedded-module{background:var(--module-bg)}
+html[data-app-theme] body:not([data-layout]) main :is(.panel,.section,.card,.info){background-color:var(--module-card);color:var(--module-text);border-color:var(--module-border);border-radius:16px}
+html[data-app-theme] body:not([data-layout]) main :is(.panel,.section,.card,.info) :is(h2,h3,strong){color:var(--module-text)}
+html[data-app-theme] body:not([data-layout]) main :is(button,a,input,select,textarea):focus-visible{outline:2px solid var(--module-accent);outline-offset:2px}
+#obdSelfResult{overflow-wrap:anywhere}
