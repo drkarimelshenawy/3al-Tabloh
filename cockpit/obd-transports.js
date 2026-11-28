@@ -5,8 +5,8 @@
  const LABELS=Object.freeze({'05':['حرارة التبريد','Coolant'],'0C':['دورات المحرك','RPM'],
   '0D':['السرعة','Speed'],'0F':['حرارة السحب','Intake temperature'],'11':['دواسة البنزين','Throttle'],
   '2F':['مستوى الوقود','Fuel level'],'42':['جهد النظام','Voltage']});
- function available(w,kind){return !!(Object.hasOwn(TRANSPORTS,kind)&&w?.TablohNativeApp&&
-   typeof w.Capacitor?.registerPlugin==='function'&&w.Capacitor?.isPluginAvailable?.(TRANSPORTS[kind])===true)}
+ function nativeHost(w){if(w?.TablohNativeApp&&typeof w.Capacitor?.registerPlugin==='function')return w;try{const p=w?.parent;if(p&&p!==w&&p.location.origin===w.location.origin&&p.TablohNativeApp&&typeof p.Capacitor?.registerPlugin==='function')return p}catch{}return null}
+ function available(w,kind){const host=nativeHost(w);return !!(Object.hasOwn(TRANSPORTS,kind)&&host?.Capacitor?.isPluginAvailable?.(TRANSPORTS[kind])===true)}
  function options(kind,params){
   if(!Object.hasOwn(TRANSPORTS,kind))throw Error('invalid-transport');
   if(kind==='wifi'){
@@ -86,7 +86,7 @@
    devices.disabled=busy||connected;baud.disabled=busy||connected;
    el('obdHost').disabled=busy||connected;el('obdPort').disabled=busy||connected;
   };
-  const use=kind=>available(root,kind)?root.Capacitor.registerPlugin(TRANSPORTS[kind]):null;
+  const use=kind=>{const host=nativeHost(root);return available(root,kind)?host.Capacitor.registerPlugin(TRANSPORTS[kind]):null};
   async function close(message){
    if(closing)return;closing=true;stopLive();token++;const old=plugin;plugin=null;connected=false;busy=false;
    render(null);controls();
