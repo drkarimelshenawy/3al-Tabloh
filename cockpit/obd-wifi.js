@@ -21,9 +21,8 @@
    (a[0]===192&&a[1]===168);
  }
  function validPort(port){return Number.isInteger(port)&&port>=1&&port<=65535}
- function available(w){return !!(w.TablohNativeApp&&
-   typeof w.Capacitor?.registerPlugin==='function'&&
-   w.Capacitor?.isPluginAvailable?.('TablohObdWifi')===true)}
+ function nativeHost(w){if(w?.TablohNativeApp&&typeof w.Capacitor?.registerPlugin==='function')return w;try{const p=w?.parent;if(p&&p!==w&&p.location.origin===w.location.origin&&p.TablohNativeApp&&typeof p.Capacitor?.registerPlugin==='function')return p}catch{}return null}
+ function available(w){const host=nativeHost(w);return !!(host?.Capacitor?.isPluginAvailable?.('TablohObdWifi')===true)}
  async function snapshot(plugin,decoder){
   if(!plugin||!decoder||typeof decoder.decode!=='function')throw Error('obd-plugin-unavailable');
   const rows=[];
@@ -43,7 +42,7 @@
   const t=(ar,en)=>lang==='ar'?ar:en;
   let plugin=null,connected=false,busy=false,nonce=0;
   const canUse=available(root);
-  if(canUse)plugin=root.Capacitor.registerPlugin('TablohObdWifi');
+  if(canUse)plugin=nativeHost(root).Capacitor.registerPlugin('TablohObdWifi');
   const announce=msg=>{status.textContent=msg};
   const updateButtons=()=>{
    connect.disabled=!canUse||busy||connected;
