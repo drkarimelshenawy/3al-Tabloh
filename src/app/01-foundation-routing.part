@@ -24,7 +24,7 @@ const EN_REPL=[[' جنيه',' EGP'],[' كم/لتر',' km/L'],[' لتر',' L'],['
 function localizeTree(root=document){if(currentLang!=='en')return;root.querySelectorAll?.('option:not([value])').forEach(o=>o.setAttribute('value',o.textContent));const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode()){if(n.parentElement?.closest('script,style,input,textarea,[data-user-text],.vehicle-info h3,.vehicle-title h2,.profile-title,.document-card dd,.doc-detail,.attachment-center-info,.saved-attachments,.upcoming-row b'))continue;let x=n.nodeValue,trim=x.trim();if(!trim)continue;if(UI_EN[trim]) n.nodeValue=x.replace(trim,UI_EN[trim]);}root.querySelectorAll?.('[placeholder],[aria-label],[alt]').forEach(el=>{for(const a of ['placeholder','aria-label','alt']){let v=el.getAttribute(a);if(!v)continue;if(UI_EN[v])el.setAttribute(a,UI_EN[v]);}})}
 function finalizeUI(){applyLocale();localizeTree(app)}
 function applyLocale(){document.documentElement.lang=currentLang;document.documentElement.dir=currentLang==='ar'?'rtl':'ltr';document.body.dir=currentLang==='ar'?'rtl':'ltr';document.body.classList.toggle('lang-en',currentLang==='en')}
-function applyTheme(){let t=localStorage.getItem('3at-theme');if(!t)t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.classList.toggle('dark',t==='dark');document.querySelector('meta[name=theme-color]')?.setAttribute('content',t==='dark'?'#071522':'#061d35')}
+function applyTheme(){let t=localStorage.getItem('3at-theme');if(!t)t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.classList.toggle('dark',t==='dark');TablohGarajProUI.apply(TablohGarajPro.resolveTheme(t,localStorage.getItem('3at-gpro-accent')||'orange',t==='dark'));document.querySelector('meta[name=theme-color]')?.setAttribute('content',t==='dark'?'#071522':'#061d35')}
 function toggleTheme(){let dark=!document.documentElement.classList.contains('dark');localStorage.setItem('3at-theme',dark?'dark':'light');applyTheme();route(false)}
 function routePath(path,replace=false){closeSheet();document.querySelector('.notification-layer')?.remove();if(location.hash===path){route(false);return} replace?location.replace(path):location.hash=path}
 
@@ -87,7 +87,7 @@ async function notificationEngine(v){
  let plans=[];for(let m of allm){if(m.status==='planned')plans.push(m);else if(m.status==='completed'&&(m.nextDueOdometer||m.nextDueDate))plans.push({...m,id:'next-'+m.id,originId:m.id,status:'generated'})}
  plans.push(...await smartMaintenancePlans(v,allm));
  for(let m of plans){if(m.smartKey&&m.needsCalibration)continue;let km=m.nextDueOdometer!=null?Number(m.nextDueOdometer)-Number(v.currentOdometer||0):null,days=alertDays(m.nextDueDate);let dueKm=km!=null&&km<=1000,dueDate=days!=null&&days<=30;if(!dueKm&&!dueDate)continue;let overdue=(km!=null&&km<0)||(days!=null&&days<0),urgent=!overdue&&((km!=null&&km<=250)||(days!=null&&days<=7));let detail=[];if(km!=null)detail.push(km<0?(ar?`متأخرة ${Math.abs(km)} كم`:`${Math.abs(km)} km overdue`):km===0?(ar?'حان موعدها':'Due now'):(ar?`متبقي ${km} كم`:`${km} km remaining`));if(days!=null)detail.push(days<0?(ar?`متأخرة ${Math.abs(days)} يوم`:`${Math.abs(days)} days overdue`):days===0?(ar?'موعدها اليوم':'Due today'):(ar?`بعد ${days} يوم`:`in ${days} days`));items.push({id:`maint:${m.originId||m.id}`,kind:'maintenance',severity:overdue?'overdue':urgent?'urgent':'soon',title:maintenanceRecordName(m,ar),detail:detail.join(' • '),action:'maintenance',raw:m})}
- for(let d of docs.filter(isCurrentDocument)){let days=alertDays(d.expiryDate);if(days==null||days>30)continue;let overdue=days<0,urgent=!overdue&&days<=7;items.push({id:`doc:${esc(d.id)}`,kind:'document',severity:overdue?'overdue':urgent?'urgent':'soon',title:ar?`${d.type||'مستند'} السيارة`:`Vehicle ${d.type||'document'}`,detail:days<0?(ar?`انتهى منذ ${Math.abs(days)} يوم`:`Expired ${Math.abs(days)} days ago`):days===0?(ar?'ينتهي اليوم':'Expires today'):(ar?`ينتهي بعد ${days} يوم`:`Expires in ${days} days`),action:'vehicle-docs',raw:d})}
+ for(let d of docs.filter(isCurrentDocument)){let status=TablohGarajPro.state(d,localDay()),days=status.days;if(!status.alert)continue;let overdue=days<0,urgent=!overdue&&days<=7;items.push({id:`doc:${esc(d.id)}`,kind:'document',severity:overdue?'overdue':urgent?'urgent':'soon',title:T(d.type||'مستند',UI_EN[d.type]||({'رخصة قيادة':'Driving licence','ضمان':'Warranty'}[d.type])||d.type||'Document'),detail:days<0?(ar?`انتهى منذ ${Math.abs(days)} يوم`:`Expired ${Math.abs(days)} days ago`):days===0?(ar?'ينتهي اليوم':'Expires today'):(ar?`ينتهي بعد ${days} يوم`:`Expires in ${days} days`),action:'vehicle-docs',raw:d})}
  let latest=odos.sort((a,b)=>String(b.recordedAt||'').localeCompare(String(a.recordedAt||'')))[0],lastDate=latest?.recordedAt||v.updatedAt||v.createdAt;if(lastDate){let days=Math.floor((Date.now()-new Date(lastDate).getTime())/864e5);if(days>=10)items.push({id:`odo:${esc(v.id)}:${String(lastDate).slice(0,10)}`,kind:'odometer',severity:days>=20?'urgent':'info',title:ar?'تحديث قراءة العداد':'Update odometer reading',detail:ar?`مر ${days} يوم منذ آخر تحديث للعداد`:`${days} days since the last odometer update`,action:'odometer'})}
  let snooze=(await getSetting('notificationSnooze'))?.value||{},nowMs=Date.now();items=items.filter(x=>!snooze[x.id]||Number(snooze[x.id]?.until||snooze[x.id])<=nowMs);items.sort((a,b)=>alertPriority(a)-alertPriority(b));return items
 }
@@ -128,38 +128,31 @@ function reminderDate(value,daysBefore=0){
  check.setDate(check.getDate()-daysBefore);
  return check;
 }
+let gproReminderQueue=Promise.resolve();
 async function syncNativeReminders(v){
- if(!v||!window.TablohPlatform?.supports('nativeNotifications'))return;
- const st=await webNotificationState();
- if(!st.enabled||st.permission!=='granted')return;
- const now=Date.now(),plans=await list('maintenanceEntries',v.id),docs=await list('documents',v.id),reminders=[];
- const routeDocs='#/cars/'+encodeURIComponent(v.id)+'?tab=docs';
- function add(key,date,title,body,route){
-  for(const lead of [7,1,0]){
-   const when=reminderDate(date,lead);
-   if(!when||when.getTime()<now+60000||when.getTime()>now+365*86400000)continue;
-   reminders.push({key:key+':'+lead,when,title,body,route});
+ const run=async()=>{
+  if(!window.TablohPlatform?.supports('nativeNotifications'))return;
+  const st=await webNotificationState(),old=(await getSetting('nativeScheduledIds'))?.value||[],reminders=[];
+  if(st.enabled&&st.permission==='granted'){
+   const now=Date.now(),today=localDay(),active=await activeVehicle(),vehicles=await all('vehicles');
+   let plans=[]; {const v=active;if(v)plans=await list('maintenanceEntries',v.id);}
+   for(const item of plans){if(item.status!=='planned'&&item.status!=='completed')continue;
+    for(const lead of [7,1,0]){const when=reminderDate(item.nextDueDate,lead);if(!when||when.getTime()<now+60000||when.getTime()>now+365*86400000)continue;
+     reminders.push({key:'maint:'+active.id+':'+item.id+':'+lead,when,title:T('صيانة قادمة: ','Upcoming maintenance: ')+maintenanceRecordName(item,currentLang==='ar'),body:T('راجع موعد الصيانة للمركبة','Review your vehicle maintenance due date'),route:'#/maintenance'});}
+   }
+   for(const v of vehicles){const docs=await list('documents',v.id);
+   for(const item of docs.filter(isCurrentDocument)){if(item.vehicleId!==v.id)continue;
+    for(const job of TablohGarajPro.future(item,today,now))reminders.push({...job,title:T('تجديد مستند المركبة','Vehicle document renewal'),body:T(item.type||'مستند',UI_EN[item.type]||item.type||'Document'),route:'#/cars/'+encodeURIComponent(item.vehicleId)+'?tab=docs'});
+   }}
   }
- }
- for(const item of plans){
-  if(item.status!=='planned'&&item.status!=='completed')continue;
-  const due=item.nextDueDate;
-  if(due)add('maint:'+v.id+':'+item.id,due,
-   currentLang==='ar'?'صيانة قادمة: '+maintenanceRecordName(item,true):'Upcoming maintenance: '+maintenanceRecordName(item,false),
-   currentLang==='ar'?'راجع موعد الصيانة للمركبة':'Review your vehicle maintenance due date','#/maintenance');
- }
- for(const item of docs.filter(isCurrentDocument)){
-  add('doc:'+v.id+':'+item.id,item.expiryDate,
-   currentLang==='ar'?'تجديد مستند المركبة':'Vehicle document renewal',
-   String(item.type||''),routeDocs);
- }
- const old=(await getSetting('nativeScheduledIds'))?.value||[];
- const ids=await window.TablohPlatform.localNotifications.replaceScheduled(reminders,Array.isArray(old)?old:[]);
- if(ids)await saveSetting('nativeScheduledIds',ids);
+  const ids=await window.TablohPlatform.localNotifications.replaceScheduled(TablohGarajPro.uniqueSchedule(reminders),Array.isArray(old)?old:[]);
+  if(ids)await saveSetting('nativeScheduledIds',ids);
+ };
+ const result=gproReminderQueue.then(run,run);gproReminderQueue=result.catch(()=>{});return result;
 }
 async function dispatchDueWebNotifications(v){
  if(!v)return;
- const state=await webNotificationState();if(!state.enabled||state.permission!=='granted')return;
+ const state=await webNotificationState();if(!state.enabled||state.permission!=='granted'){if(state.mode==='native')await syncNativeReminders(v);return;}
  const alerts=await notificationEngine(v),sent=(await getSetting('webNotificationSent:'+v.id))?.value||{},
  read=await notificationReadMap(v);let changed=false;
  for(const a of alerts){
@@ -181,11 +174,7 @@ async function setWebNotificationsEnabled(enabled){
  const ar=currentLang==='ar',native=window.TablohPlatform?.supports('nativeNotifications');
  if(!enabled){
   await saveSetting('webNotificationsEnabled',false);
-  if(native){
-   const old=(await getSetting('nativeScheduledIds'))?.value||[];
-   const cleared=await window.TablohPlatform.localNotifications.replaceScheduled([],Array.isArray(old)?old:[]);
-   if(cleared)await saveSetting('nativeScheduledIds',[]);
-  }
+  if(native)await syncNativeReminders(null);
   toast(ar?'تم إيقاف إشعارات الموبايل':'Mobile notifications turned off');return false;
  }
  const st=await webNotificationState();
@@ -194,7 +183,7 @@ async function setWebNotificationsEnabled(enabled){
  let permission=st.permission;
  if(permission!=='granted')permission=st.mode==='native'
   ?await window.TablohPlatform.localNotifications.request():await Notification.requestPermission();
- const ok=permission==='granted';await saveSetting('webNotificationsEnabled',ok);
+ const ok=permission==='granted';await saveSetting('webNotificationsEnabled',ok);if(native)await syncNativeReminders(null);
  toast(ok?(ar?'تم تشغيل إشعارات الموبايل':'Mobile notifications turned on'):(ar?'لم يتم السماح بالإشعارات':'Notification permission was not granted'));
  return ok;
 }

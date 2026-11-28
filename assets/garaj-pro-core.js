@@ -1,0 +1,15 @@
+/* Post GARAJ 2 — civil-date reminders and design settings. Adapted from supplied PRO cores. */
+(function(root){'use strict';
+const DAY=86400000,defaults=Object.freeze([30,7,1,0]);
+const accents=Object.freeze({orange:'#ff941f',teal:'#65ddc6',blue:'#2b6cb0',purple:'#c7a1ff'});
+const palette=Object.freeze({light:{bg:'#f2f2f0',surface:'#ffffff',text:'#1b1c1f',muted:'#5b6068',border:'#c9ccd1'},dark:{bg:'#0b0c0e',surface:'#1b1c20',text:'#f2f2f0',muted:'#b9c2d3',border:'#34373d'}});
+function ordinal(s){if(typeof s!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(s))return null;const t=Date.parse(s+'T00:00:00Z');return Number.isFinite(t)&&new Date(t).toISOString().slice(0,10)===s?Math.floor(t/DAY):null}
+function prefs(doc){const raw=doc?.reminderLeadDays;return {enabled:doc?.reminderEnabled!==false,days:Array.isArray(raw)&&raw.every(n=>Number.isInteger(n)&&n>=0&&n<=365)?[...new Set(raw)].sort((a,b)=>b-a):[...defaults]}}
+function parseDays(value){const s=String(value??'').trim().replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-1632)).replace(/[۰-۹]/g,c=>String(c.charCodeAt(0)-1776));if(!s)return [];const pieces=s.split(/[,،\s]+/);if(pieces.some(x=>!/^\d{1,3}$/.test(x)||Number(x)>365)||pieces.length>20)throw Error('invalid-lead-days');return [...new Set(pieces.map(Number))].sort((a,b)=>b-a)}
+function state(doc,today){const e=ordinal(doc?.expiryDate),n=ordinal(today),p=prefs(doc);if(e===null||n===null)return {state:'none',days:null,alert:false};const d=e-n;return {days:d,state:d<0?'expired':d===0?'today':d<=30?'soon':'valid',alert:p.enabled&&p.days.length>0&&d<=Math.max(...p.days)}}
+function future(doc,today,now=Date.now()){const e=ordinal(doc?.expiryDate),n=ordinal(today),p=prefs(doc);if(e===null||n===null||!p.enabled||!doc?.id||!doc?.vehicleId)return [];return p.days.map(lead=>{const day=new Date((e-lead)*DAY).toISOString().slice(0,10);const [y,m,d]=day.split('-').map(Number),when=new Date(y,m-1,d,9,0,0,0);return {key:'doc:'+doc.vehicleId+':'+doc.id+':'+doc.expiryDate+':'+lead,when,lead,day}}).filter(x=>x.when.getTime()>now+60000&&x.when.getTime()<now+365*DAY)}
+function stage(doc,today){const s=state(doc,today);if(!s.alert)return null;if(s.days<0)return 'expired';const lead=prefs(doc).days.filter(n=>n>=s.days).sort((a,b)=>a-b)[0];return String(lead)}
+function resolveTheme(mode,accent,systemDark){const m=['light','dark','auto'].includes(mode)?mode:'auto',a=Object.hasOwn(accents,accent)?accent:'orange',chosen=m==='auto'?(systemDark?'dark':'light'):m;return {...palette[chosen],accent:accents[a],mode:chosen,accentKey:a}}
+function uniqueSchedule(items,limit=48){const by=new Map();for(const i of items){if(i?.key&&i.when instanceof Date&&Number.isFinite(i.when.getTime())&&!by.has(i.key))by.set(i.key,i)}return [...by.values()].sort((a,b)=>a.when-b.when||a.key.localeCompare(b.key)).slice(0,limit)}
+const api=Object.freeze({defaults,accents,ordinal,prefs,parseDays,state,future,stage,resolveTheme,uniqueSchedule});root.TablohGarajPro=api;if(typeof module==='object'&&module.exports)module.exports=api;
+})(typeof globalThis==='object'?globalThis:this);

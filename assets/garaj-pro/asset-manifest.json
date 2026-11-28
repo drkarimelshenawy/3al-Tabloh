@@ -1,0 +1,254 @@
+[
+  {
+    "file": "backgrounds/glow.jpg",
+    "sha256": "892182e98da22e914b62a2f235806182a8602991db390a55422f24e8a04d960c"
+  },
+  {
+    "file": "backgrounds/titanium.jpg",
+    "sha256": "053a2ff75c61e0b0f49f769a0aa5406f0b283353650830e092feeb644f05e998"
+  },
+  {
+    "file": "icons/ac.png",
+    "sha256": "fb2c49c7fab8f4140040ed53a15f07bd73c6594ae68eaadaf32c5d91b6817775"
+  },
+  {
+    "file": "icons/alignment.png",
+    "sha256": "dd5228e22618ab9005e086540f52d4bf02d365479440c34ec06eecb2991df09c"
+  },
+  {
+    "file": "icons/battery.png",
+    "sha256": "9daf77cce0f27c6a592e552727187b61374d350087b9a9086298a17629ecdfe1"
+  },
+  {
+    "file": "icons/bell.png",
+    "sha256": "5fdf415de67bd7611f7e314c4d6741806f3c603ab4244a32866d96e272f4f2d1"
+  },
+  {
+    "file": "icons/belts.png",
+    "sha256": "bb9dcaf1ab58788616f683d8498356b97a38fa9c78c330a45824e3b00e63059f"
+  },
+  {
+    "file": "icons/brakes.png",
+    "sha256": "b059ddee7e68b3ea88db542ba232e75a2ae000adac2d482d8508ee4bfa138599"
+  },
+  {
+    "file": "icons/camera.png",
+    "sha256": "ebb346e6e06bab7f31e085d7ed828b425728ca3699ed74f807b48b26cebfbfec"
+  },
+  {
+    "file": "icons/chain.png",
+    "sha256": "18eaedb1f444970f3ce17d408cc90fad084c3efbc6ec1817a369ffbd2aef01a7"
+  },
+  {
+    "file": "icons/clutch.png",
+    "sha256": "bd95365a4c963b0c147922127a793378a91ecd640e1fef2724ee13337b6d0b5b"
+  },
+  {
+    "file": "icons/cng.png",
+    "sha256": "454b05f56fac5a8b469da2bf353bba8739ccac248699f79a105db0cb8251b5e5"
+  },
+  {
+    "file": "icons/directory.png",
+    "sha256": "a62c2ec58ebe9f603d7bbfeb80c75c52c887620201744209643d673401230e9c"
+  },
+  {
+    "file": "icons/document.png",
+    "sha256": "16343523b3c6155a904e299ca74a7fc939ac670a7d84f38cc23c00a6153cd758"
+  },
+  {
+    "file": "icons/edit.png",
+    "sha256": "899c3686bc63e17b28feda7d5212b215616b50e69256b07b2c6b1391635cc812"
+  },
+  {
+    "file": "icons/expense.png",
+    "sha256": "7e0aac3e83743c2681cc28d7f8a509c7639fa78eecc6abe5a3eb53297d0bd46a"
+  },
+  {
+    "file": "icons/filter.png",
+    "sha256": "4a877b29ae4054e7d79f2ae46ca1a3e310a919b41db22db593d8c57e1c4ad63f"
+  },
+  {
+    "file": "icons/fluids.png",
+    "sha256": "66df1dee32d5798aa4bbac45c930f836366b93ea4ae909661eaa75b7ffdf00c1"
+  },
+  {
+    "file": "icons/fuel.png",
+    "sha256": "f6fcbe49e29796e6177ec68cdcf8b954a20dd044fa3db7e3b2f0551b20500a3a"
+  },
+  {
+    "file": "icons/gauge.png",
+    "sha256": "f264594eb5dc2f6ae3ded5d141e3f4f0ebf54fd4ccf44ac8e72f854adefe1dcd"
+  },
+  {
+    "file": "icons/grease.png",
+    "sha256": "d0843883db1342194b9a6c539552bb26a850373552d810d9a00dd8d056e569d3"
+  },
+  {
+    "file": "icons/inspection.png",
+    "sha256": "f4ab6969ab1a14c8730e9f886319c4da37054b1120474d96f516aefeb85c9dd9"
+  },
+  {
+    "file": "icons/lights.png",
+    "sha256": "d361c72e5ee2b004aafed50a555caa9de7f27aae156d03c0b9081e9b305fcdee"
+  },
+  {
+    "file": "icons/nextservice.png",
+    "sha256": "a2df447463e22d4d6ccd6acc1a3c0fb7aaf18b110d1d1e6668dfe2d5a93548a8"
+  },
+  {
+    "file": "icons/oil.png",
+    "sha256": "a352dd3a5a60894466925aa240ddc53839c4badaf3b730fb24d6425186b78c25"
+  },
+  {
+    "file": "icons/other.png",
+    "sha256": "27411f02df5fd953701d770da54d97a7e8e7e323a7d8f2d270bdb3832c530097"
+  },
+  {
+    "file": "icons/parking.png",
+    "sha256": "9d06486417a281460735a5d4ebc16f7de9238b4d2aef3caa12949f3ce72cab24"
+  },
+  {
+    "file": "icons/plugs.png",
+    "sha256": "41131f187377a7090b9d0f0993b4318f14167311f201f01f758e344a95da0d96"
+  },
+  {
+    "file": "icons/rain.png",
+    "sha256": "233c4789e15bcb378e534647d534c26e838840353a41941c487c39070c07c302"
+  },
+  {
+    "file": "icons/report.png",
+    "sha256": "a7a3e25f37ed197f2ede99cd11b72f281fd896fa3ace53432d34853b3af144ee"
+  },
+  {
+    "file": "icons/share.png",
+    "sha256": "d09d2421ee4c6e8328e91a0bd8fbc369660acce134464de2f6cd6d41110d45ed"
+  },
+  {
+    "file": "icons/sos.png",
+    "sha256": "5ecb3b7bb2398eba24524f5c502b159e40eb1a45d7ad73ce4cc478ae951a67fb"
+  },
+  {
+    "file": "icons/sun.png",
+    "sha256": "5f99d6e0cc0b692616692ea69ae4a1fb9d0756ce48635aaffbf0e73b81ba419f"
+  },
+  {
+    "file": "icons/suspension.png",
+    "sha256": "1b76bc2488d4c4efc4285c13f38b503835a48305e9e9a1ba708d7c58ea4e8ae5"
+  },
+  {
+    "file": "icons/transmission.png",
+    "sha256": "def7937b0b529ba6bc33c5e3432ab2116970d86f2948275e5d458bb9964d277e"
+  },
+  {
+    "file": "icons/trip.png",
+    "sha256": "bd9469b225abe99ff02255359f09c21e446ae428055254fc0e50a9970b9d018b"
+  },
+  {
+    "file": "icons/tyres.png",
+    "sha256": "a715f3c3af9dbae29665a47f9d617fc20cd0ea514ba34d442236d19e77d9f225"
+  },
+  {
+    "file": "icons/wallet.png",
+    "sha256": "dc83b54f3b23b6b5ec46b95a0032b911d6b073cc915d5174fef9dc05a5f7701d"
+  },
+  {
+    "file": "icons/wash.png",
+    "sha256": "e30ea9caee4f11d0b178b7f098efeaa5e88bae7478fb85c7efcf5f3624577d61"
+  },
+  {
+    "file": "icons/wipers.png",
+    "sha256": "998eee1912e630a94478d4ca962bfcecce7295a34c665edc5abdaec0dd967eee"
+  },
+  {
+    "file": "illustrations/emptydocuments.png",
+    "sha256": "d9cc4e691770a55b0deaa389d8b5954e07210269e2878c2301e5b0c503e25dae"
+  },
+  {
+    "file": "illustrations/emptyfuel.png",
+    "sha256": "0a5069b55381d79e9c0b1cb9a7a4113f693f3e871b6bd717e82132f4d14beca8"
+  },
+  {
+    "file": "illustrations/emptygarage.png",
+    "sha256": "fb9b8c37a7072796357b32ebfeafa285fb902f98d6fd3dff75c3cf451e9129e8"
+  },
+  {
+    "file": "illustrations/emptyparking.png",
+    "sha256": "b3f99593bfd6ee8dabf0c2f48079a2b28bd46bfcf170acf671c282c792ece9f6"
+  },
+  {
+    "file": "illustrations/emptyservices.png",
+    "sha256": "b4ee130cbfa73a4757195b58f870baa5085a0e9d464e1d8d225079b7188a58a5"
+  },
+  {
+    "file": "illustrations/emptytyres.png",
+    "sha256": "8d530eae22beae9d05d135b32ad178380fe3ee90f3e73b52064b149a705d5db0"
+  },
+  {
+    "file": "illustrations/fuelheader.png",
+    "sha256": "cbc68050acb2b90756f06ee64e980dfd7125332bee6514e28adfa45d31ecea59"
+  },
+  {
+    "file": "indicators/battery.png",
+    "sha256": "6c02977536a896ecc803e1c1b39d1053346957311d52eb47612d3813a17a5fe7"
+  },
+  {
+    "file": "indicators/batteryoff.png",
+    "sha256": "dc19d75d3ff6950fd6385ca98c8f5c4dfb72465215f5c2d8d69002a39f6db970"
+  },
+  {
+    "file": "indicators/chain.png",
+    "sha256": "d1a3b4ae65ddee7b967deac6bdea5b8ecdbacf25afa942f36eb7a27368b6f3bd"
+  },
+  {
+    "file": "indicators/chainoff.png",
+    "sha256": "9fb73cc23f5c6d4cfa270ce237aa4756a36f92d3bbdc9cc8ffb63d686d79ef28"
+  },
+  {
+    "file": "indicators/engine.png",
+    "sha256": "8a826debf326b617b144633da1b1b79359a2f5768b3773588c9c835bb3528ee4"
+  },
+  {
+    "file": "indicators/engineoff.png",
+    "sha256": "127bf6f466a990847938931ff1f48005b7936e6550f8bc746e99dc3ca4355a75"
+  },
+  {
+    "file": "indicators/insurance.png",
+    "sha256": "a5d7e748091bbac6ffb051d9a623bad5bbb7285dc2151b81c9ed84a6f00829be"
+  },
+  {
+    "file": "indicators/insuranceoff.png",
+    "sha256": "f8680981f55f0544e2bc61369fb1a9b4474a5ca0096600750d3344bd6f47f8c2"
+  },
+  {
+    "file": "indicators/license.png",
+    "sha256": "359e7785edf0b1268abcba52543b5aa6c8761eef49d836a1394091d5bd2c1c3b"
+  },
+  {
+    "file": "indicators/licenseoff.png",
+    "sha256": "2c55b7eb644beac0848b659c57d459ce497ecbca8fc7bae965cfb3b6b3753121"
+  },
+  {
+    "file": "indicators/oil.png",
+    "sha256": "9828ef434a16b611602fdb9fd461bca069056c5ddff796566e1ab83967b34a61"
+  },
+  {
+    "file": "indicators/oiloff.png",
+    "sha256": "f6c546c5e8c65f40b1895840ce947ae366f25510fbc1c894274de997f602ec94"
+  },
+  {
+    "file": "indicators/service.png",
+    "sha256": "7069f72e1364aaef60853dc5dfab5c9eb51587786085054db7e7eeacc08ef382"
+  },
+  {
+    "file": "indicators/serviceoff.png",
+    "sha256": "544937ffb00f09e5043b775e4fabf8d81893ef419ff3d334b6aeb96c6238de2e"
+  },
+  {
+    "file": "indicators/tyres.png",
+    "sha256": "3081d275bfbb11c356c03c45a2f53ace4dafbe55761525e2dbf3afe4e5fb6d36"
+  },
+  {
+    "file": "indicators/tyresoff.png",
+    "sha256": "c544663917124dbb0da90b44110340d8559cdd6e68fc7bb3a593a3aa93110dde"
+  }
+]
