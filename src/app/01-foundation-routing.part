@@ -148,7 +148,7 @@ async function syncNativeReminders(v){
    for(const v of vehicles){
     const plans=await list('maintenanceEntries',v.id);
     for(const item of plans){if(item.status!=='planned'&&item.status!=='completed')continue;
-     for(const lead of leadDays{const when=reminderDate(item.nextDueDate,lead);if(!when||when.getTime()<(background?now-7*86400000:now+60000)||(!background&&when.getTime()>now+365*86400000))continue;
+     for(const lead of leadDays){const when=reminderDate(item.nextDueDate,lead);if(!when||when.getTime()<(background?now-7*86400000:now+60000)||(!background&&when.getTime()>now+365*86400000))continue;
       reminders.push({key:'maint:'+v.id+':'+item.id+':'+item.nextDueDate+':'+lead,when,title:T('صيانة قادمة: ','Upcoming maintenance: ')+maintenanceRecordName(item,currentLang==='ar'),body:T('راجع موعد الصيانة للمركبة','Review your vehicle maintenance due date'),route:'#/maintenance'});}
     }
     const docs=await list('documents',v.id);
