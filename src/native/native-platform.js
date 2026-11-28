@@ -82,6 +82,22 @@
       }
     })).catch(error=>console.warn('Local notification navigation unavailable',error));
   }
+  const queuePlugin=()=>w.Capacitor?.Plugins?.TablohReminderQueue;
+  const queueReady=()=>!!(w.Capacitor?.isNativePlatform?.()&&queuePlugin()?.replace&&queuePlugin()?.clear&&queuePlugin()?.status);
+  const reminderQueue=Object.freeze({
+    available:queueReady,
+    async replace(items,lang){
+      if(!queueReady()||!Array.isArray(items)||items.length>10000)throw Error('background-reminder-capacity-or-unavailable');
+      const jobs=items.map(item=>{
+        if(!(item.when instanceof Date)||!Number.isFinite(item.when.getTime()))throw Error('invalid-reminder-day');
+        const d=item.when,day=String(d.getFullYear()).padStart(4,'0')+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+        return {key:String(item.key),day,kind:item.route==='#/settings/drivers'?'driver':String(item.key).startsWith('maint:')?'maintenance':'document'};
+      });
+      return queuePlugin().replace({jobs,lang:lang==='en'?'en':'ar'});
+    },
+    async clear(){if(!queueReady())return null;return queuePlugin().clear()},
+    async status(){if(!queueReady())return null;return queuePlugin().status()}
+  });
   const backTarget = () => d.querySelector('.sheet-shade .sheet-close');
   // Capacitor's local asset server is given explicit HTML files for bundled
   // tools; directory URLs may be resolved as an SPA fallback on some WebViews.
@@ -246,6 +262,7 @@
     capabilities,
     supports: name => name === 'nativeFileShare' ? shareAvailable() : name === 'nativeNotifications' ? localReady() : Object.hasOwn(capabilities, name) && capabilities[name] === true,
     localNotifications,
+    reminderQueue,
     shareBackup,
     handleBack
   });

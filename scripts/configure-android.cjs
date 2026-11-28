@@ -120,3 +120,21 @@ transformFile(gradle,text=>{
  }
  return text;
 });
+
+// Optional WorkManager queue, generated native project only.
+for(const name of ['TablohReminderQueuePlugin.java','TablohReminderWorker.java']){
+ const source=path.join(root,'src','native','android',name),target=path.join(javaDir,name),content=fs.readFileSync(source,'utf8');
+ if(!content.startsWith('package com.altabloh.app;'))throw Error('Reminder identity mismatch');
+ if(check){if(!fs.existsSync(target)||fs.readFileSync(target,'utf8')!==content)throw Error('Reminder native file missing '+name)}
+ else fs.writeFileSync(target,content);
+}
+transformFile(activity,text=>{
+ const call='registerPlugin(TablohReminderQueuePlugin.class);';if(text.includes(call))return text;
+ const anchor='super.onCreate(savedInstanceState);';if(text.split(anchor).length!==2)throw Error('Unknown MainActivity');
+ return text.replace(anchor,call+'\n        '+anchor);
+});
+transformFile(gradle,text=>{
+ const dep='implementation "androidx.work:work-runtime:2.10.2"';if(text.includes(dep))return text;
+ const anchor='implementation "com.google.firebase:firebase-perf"';if(text.split(anchor).length!==2)throw Error('Missing Gradle anchor');
+ return text.replace(anchor,anchor+'\n    '+dep);
+});

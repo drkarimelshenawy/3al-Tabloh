@@ -134,24 +134,37 @@ async function syncNativeReminders(v){
  const run=async()=>{
   if(!window.TablohPlatform?.supports('nativeNotifications'))return;
   const st=await webNotificationState(),old=(await getSetting('nativeScheduledIds'))?.value||[],reminders=[];
+  const queue=window.TablohPlatform.reminderQueue,background=queue?.available()&&(await getSetting('driverBackgroundReminders'))?.value===true&&st.enabled&&st.permission==='granted';
   if(st.enabled&&st.permission==='granted'){
    const now=Date.now(),today=localDay(),vehicles=await all('vehicles');
    for(const v of vehicles){
     const plans=await list('maintenanceEntries',v.id);
     for(const item of plans){if(item.status!=='planned'&&item.status!=='completed')continue;
-     for(const lead of [7,1,0]){const when=reminderDate(item.nextDueDate,lead);if(!when||when.getTime()<now+60000||when.getTime()>now+365*86400000)continue;
-      reminders.push({key:'maint:'+v.id+':'+item.id+':'+lead,when,title:T('صيانة قادمة: ','Upcoming maintenance: ')+maintenanceRecordName(item,currentLang==='ar'),body:T('راجع موعد الصيانة للمركبة','Review your vehicle maintenance due date'),route:'#/maintenance'});}
+     for(const lead of [7,1,0]){const when=reminderDate(item.nextDueDate,lead);if(!when||when.getTime()<(background?now-7*86400000:now+60000)||(!background&&when.getTime()>now+365*86400000))continue;
+      reminders.push({key:'maint:'+v.id+':'+item.id+':'+item.nextDueDate+':'+lead,when,title:T('صيانة قادمة: ','Upcoming maintenance: ')+maintenanceRecordName(item,currentLang==='ar'),body:T('راجع موعد الصيانة للمركبة','Review your vehicle maintenance due date'),route:'#/maintenance'});}
     }
     const docs=await list('documents',v.id);
     for(const item of docs.filter(isCurrentDocument)){if(item.vehicleId!==v.id)continue;
-     for(const job of TablohGarajPro.future(item,today,now))reminders.push({...job,title:T('تجديد مستند المركبة','Vehicle document renewal'),body:T(item.type||'مستند',UI_EN[item.type]||item.type||'Document'),route:'#/cars/'+encodeURIComponent(item.vehicleId)+'?tab=docs'});
+     for(const job of TablohGarajPro.future(item,today,now,{background}))reminders.push({...job,title:T('تجديد مستند المركبة','Vehicle document renewal'),body:T(item.type||'مستند',UI_EN[item.type]||item.type||'Document'),route:'#/cars/'+encodeURIComponent(item.vehicleId)+'?tab=docs'});
     }
    }
    for(const d of (await getDriverProfiles()).drivers){
-    for(const job of TablohGarajPro.future({...d.licence,id:d.id,vehicleId:'driver'},today,now))reminders.push({...job,title:T('تجديد رخصة القيادة','Driving licence renewal'),body:T('راجع ملف السائق','Review your driver profile'),route:'#/settings/drivers'});
+    for(const job of TablohGarajPro.future({...d.licence,id:d.id,vehicleId:'driver'},today,now,{background}))reminders.push({...job,title:T('تجديد رخصة القيادة','Driving licence renewal'),body:T('راجع ملف السائق','Review your driver profile'),route:'#/settings/drivers'});
    }
   }
   const jobs=TablohGarajPro.uniqueSchedule(reminders,Number.MAX_SAFE_INTEGER);
+  if(background){
+   try{
+    if(jobs.length>10000)throw Error('background-reminder-capacity');
+    const cleared=await window.TablohPlatform.localNotifications.replaceScheduled([],Array.isArray(old)?old:[]);
+    if(!Array.isArray(cleared))throw Error('legacy-cancel-failed');
+    await saveSetting('nativeScheduledIds',[]);
+    const result=await queue.replace(jobs,currentLang);
+    await saveSetting('driverReminderQueueStatus',{mode:'background',planned:jobs.length,scheduled:result?.pending??null,deferred:0,failed:result?.accepted!==true,updatedAt:now()});
+   }catch{await saveSetting('driverReminderQueueStatus',{mode:'background',planned:jobs.length,scheduled:null,deferred:null,failed:true,updatedAt:now()})}
+   return;
+  }
+  if(queue?.available()){try{await queue.clear()}catch{await saveSetting('driverReminderQueueStatus',{mode:'legacy',planned:jobs.length,scheduled:null,deferred:null,failed:true,updatedAt:now()});return}}
   const ids=await window.TablohPlatform.localNotifications.replaceScheduled(jobs.slice(0,48),Array.isArray(old)?old:[]);
   if(ids){await saveSetting('nativeScheduledIds',ids);await saveSetting('driverReminderQueueStatus',{planned:jobs.length,scheduled:ids.length,deferred:Math.max(0,jobs.length-ids.length),updatedAt:now()})}
   else await saveSetting('driverReminderQueueStatus',{planned:jobs.length,scheduled:null,deferred:null,failed:true,updatedAt:now()});
@@ -161,9 +174,11 @@ async function syncNativeReminders(v){
 async function dispatchDueWebNotifications(v){
  if(!v)return;
  const state=await webNotificationState();if(!state.enabled||state.permission!=='granted'){if(state.mode==='native')await syncNativeReminders(v);return;}
+ const background=state.mode==='native'&&window.TablohPlatform.reminderQueue?.available()&&(await getSetting('driverBackgroundReminders'))?.value===true;
  const alerts=await notificationEngine(v),sent=(await getSetting('webNotificationSent:'+v.id))?.value||{},
  read=await notificationReadMap(v);let changed=false;
  for(const a of alerts){
+  if(background&&(a.kind==='document'||(a.kind==='maintenance'&&a.raw?.nextDueDate&&!(a.raw.nextDueOdometer!=null&&Number(a.raw.nextDueOdometer)-Number(v.currentOdometer||0)<=1000))))continue;
   const signature=notificationSignature(a);
   if(read[a.id]||sent[a.id]?.signature===signature)continue;
   if(await sendWebNotification(a)){sent[a.id]={at:Date.now(),signature};changed=true}
