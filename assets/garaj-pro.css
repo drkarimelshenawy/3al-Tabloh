@@ -26,3 +26,17 @@
 
 /* Independent driver page uses existing shared card and form system. */
 .g3-driver{display:grid;gap:8px;margin-block:12px;overflow-wrap:anywhere}.g3-driver p{margin:0}.g3-driver .row-actions{display:flex;flex-wrap:wrap;gap:8px}#g3DriverForm fieldset{min-width:0;border:1px solid var(--gpro-border);border-radius:14px;padding:12px}#g3DriverForm .gpro-check{display:flex;flex-direction:row;align-items:center;gap:10px}#g3DriverForm .gpro-check input{width:20px;min-height:20px}
+
+/* Stage 3: semantic graphics and shared surfaces, retaining the existing forms. */
+.gj-logo .brand-emblem{flex:none}.gj-logo .brand-emblem.has-brand-logo{width:52px;height:36px;max-width:none}
+.gj-logo .brand-emblem.has-motorcycle-logo{width:48px;height:36px}
+.maint-item-icon .gpro-icon,.premium-up-icon .gpro-icon,.rf-title-icon .gpro-icon{width:32px;height:32px;object-fit:contain}
+:root[data-gpro-theme] .screen :is(.maint-list-new article,.maint-completed-row,.logitem,.tools-primary,.tools-secondary-grid a,.detail-grid>*,.account-card,.stats-costs article,.premium-up-row){background-color:var(--gpro-surface);border-color:var(--gpro-border);color:var(--gpro-text);border-radius:16px}
+:root[data-gpro-theme] .screen :is(.maint-list-new article,.maint-completed-row,.logitem,.tools-primary,.tools-secondary-grid a,.account-card,.stats-costs article,.premium-up-row) :is(h2,h3,strong,b){color:var(--gpro-text)}
+:root[data-gpro-theme] .screen :is(.maint-list-new article,.maint-completed-row,.logitem,.tools-primary,.tools-secondary-grid a,.account-card,.stats-costs article,.premium-up-row) small{color:var(--gpro-muted)}
+:root[data-gpro-theme] .refuel-page{background:var(--gpro-bg);color:var(--gpro-text)}
+:root[data-gpro-theme] .refuel-page :is(.rf-car,.rf-lower){background:var(--gpro-surface);border-color:var(--gpro-border);color:var(--gpro-text)}
+:root[data-gpro-theme] .refuel-page .rf-save{background:var(--gpro-accent);color:#111}
+:root[data-gpro-accent=blue] .refuel-page .rf-save{color:white}
+:root[data-gpro-theme=dark] .premium-up-icon{background-color:var(--gpro-surface)}
+.gpro-icon{vertical-align:middle}
