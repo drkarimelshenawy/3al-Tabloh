@@ -14,7 +14,7 @@ async function lookupRelease(currentCode,{fetchImpl=globalThis.fetch,timeoutMs=5
      !Number.isSafeInteger(code)||code<1||code>2100000000||
      typeof version!=='string'||!version.trim()||version.length>50||
      link.protocol!=='https:'||link.username||link.password)throw Error('Invalid release');
-  if(pilot&&(version!=='PILOT-ONLY'||link.href!=='https://appcore-2026.web.app/'))throw Error('Invalid pilot fixture');
+  if(pilot&&(code!==2100000000||version!=='PILOT-ONLY'||link.href!=='https://appcore-2026.web.app/'))throw Error('Invalid pilot fixture');
   return code>currentCode?{code,version,url:link.href}:null;
  }finally{clearTimeout(timer);}
 }

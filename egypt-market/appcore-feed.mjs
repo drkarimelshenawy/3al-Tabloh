@@ -1,11 +1,13 @@
 import {readIndex,readCatalogPage} from '../assets/appcore-catalog.mjs';
+import {controlScope} from '../assets/appcore-scope.mjs';
 const $=id=>document.getElementById(id),section=$('appcore-catalog-feed');
-function pilotAllowed(){try{const p=window.parent;return p.Capacitor?.isNativePlatform?.()===true&&p.TablohPilot?.isPaired?.()===true}catch{return false}}
+function currentScope(){try{const p=window.parent;if(p.Capacitor?.isNativePlatform?.()===true)return controlScope({native:true,storage:p.localStorage})}catch{}return controlScope()}
+function pilotAllowed(){return currentScope()==='pilot'}
 function localLabel(ar,en){try{return localStorage.getItem('3at-lang')==='en'?en:ar}catch{return ar}}
 if(section){
  const kind=$('appcore-feed-kind'),load=$('appcore-feed-load'),pilot=$('appcore-feed-pilot'),more=$('appcore-feed-more'),search=$('appcore-feed-search'),status=$('appcore-feed-status'),results=$('appcore-feed-results');
- let scope='production',selected='database',index=null,offset=null,records=[],failed=0,busy=false;
- pilot.hidden=!pilotAllowed();
+ let scope=currentScope(),selected='database',index=null,offset=null,records=[],failed=0,busy=false;
+ pilot.hidden=!pilotAllowed();if(pilotAllowed())load.hidden=true;
  function draw(){
   const q=search.value.trim().toLocaleLowerCase();
   const filtered=records.filter(r=>(r.title+' '+r.body).toLocaleLowerCase().includes(q));
@@ -26,20 +28,20 @@ if(section){
  }
  function controls(disabled){busy=disabled;kind.disabled=load.disabled=pilot.disabled=more.disabled=disabled}
  async function nextPage(){
-  if(!index||offset===null)return;
+  if(!index||offset===null||scope!==currentScope())return;
   const page=await readCatalogPage(scope,selected,index,offset);
-  records.push(...page.items);failed+=page.failed;offset=page.next;draw();
+  if(scope!==currentScope())throw Error('Scope changed');records.push(...page.items);failed+=page.failed;offset=page.next;draw();
  }
  async function start(target){
-  if(busy||target==='pilot'&&!pilotAllowed())return;
+  if(busy||target!==currentScope())return;
   controls(true);scope=target;selected=kind.value;index=null;offset=null;records=[];failed=0;results.replaceChildren();more.hidden=true;
   status.textContent=localLabel('جارٍ التحميل…','Loading…');
   try{index=await readIndex(scope,selected);offset=index.keys.length?0:null;if(offset===null)draw();else await nextPage()}
   catch{status.textContent=localLabel('تعذر تحميل الإضافات؛ الدليل المحلي لم يتغير','Additions unavailable; local directory unchanged')}
   finally{controls(false)}
  }
- load.onclick=()=>start('production');pilot.onclick=()=>start('pilot');
- more.onclick=async()=>{if(busy||scope==='pilot'&&!pilotAllowed())return;controls(true);try{await nextPage()}catch{status.textContent=localLabel('تعذر التحميل؛ أعد المحاولة','Load failed; retry')}finally{controls(false)}};
- search.addEventListener('input',()=>{if(index)draw()});
+ load.onclick=()=>start(currentScope());pilot.onclick=()=>start('pilot');
+ more.onclick=async()=>{if(busy||scope!==currentScope())return;controls(true);try{await nextPage()}catch{status.textContent=localLabel('تعذر التحميل؛ أعد المحاولة','Load failed; retry')}finally{controls(false)}};
+ search.addEventListener('input',()=>{if(index&&scope===currentScope())draw()});
  kind.addEventListener('change',()=>{index=null;offset=null;records=[];results.replaceChildren();more.hidden=true;status.textContent=''});
 }

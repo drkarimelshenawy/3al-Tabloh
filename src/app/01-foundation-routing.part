@@ -66,6 +66,7 @@ async function route(){
       if(sub==='backup')return await (settingsBackup());
       if(sub==='data')return await (settingsData());
       if(sub==='about')return await (settingsAbout());
+      if(sub==='inbox')return await settingsAppCoreInbox();
       if(sub==='install')return await (settingsInstall());
       if(sub==='cars')return await (showCars());
       return await (showMore());

@@ -1,3 +1,4 @@
+import {previewWeb} from './appcore-scope.mjs';
 const key='appcore:pilot:token';
 const pattern=/^[a-f0-9]{64}$/;
 export function heartbeatRequest(token,code){
@@ -26,17 +27,18 @@ export function createPilotHeartbeat({getToken,getCode,send,visible=()=>true,clo
 // This marker is synchronized with package.json by the guarded installation script.
 const webVersion='1.0.3.1';
 const runner=createPilotHeartbeat({
- getToken:()=>localStorage.getItem(key),visible:()=>document.visibilityState==='visible',
+ getToken:()=>previewWeb()?null:localStorage.getItem(key),visible:()=>document.visibilityState==='visible',
  getCode:async()=>globalThis.Capacitor?.isNativePlatform?.()?Number((await globalThis.Capacitor.Plugins.App.getInfo()).build):versionCode(webVersion),
  send:async body=>{const r=await fetch('https://firestore.googleapis.com/v1/projects/appcore-2026/databases/(default)/documents:commit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),credentials:'omit',redirect:'error',signal:AbortSignal.timeout(8000)});return r.ok}
 });
 export function setPilotToken(token){
+ if(previewWeb())throw Error('Pairing is disabled on Web preview');
  if(typeof token!=='string'||(token!==''&&!pattern.test(token)))throw Error('Invalid pilot token');
  if(token)localStorage.setItem(key,token);else localStorage.removeItem(key);
  runner.reset();if(typeof document!=='undefined'){globalThis.dispatchEvent(new Event('appcore-pilot-change'));void runner.run()}
  return Boolean(token);
 }
-export function isPaired(){try{return pattern.test(localStorage.getItem(key)||'')}catch{return false}}
+export function isPaired(){try{return !previewWeb()&&pattern.test(localStorage.getItem(key)||'')}catch{return false}}
 globalThis.TablohPilot=Object.freeze({setToken:setPilotToken,isPaired,status:runner.status});
 if(typeof document!=='undefined'){
  document.addEventListener('visibilitychange',runner.run);

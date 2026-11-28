@@ -1,6 +1,7 @@
+import {controlScope} from './appcore-scope.mjs';
 const platform=globalThis.Capacitor?.isNativePlatform?.()?'android':'web';
 const baseKey='appcore:v1:altabloh:'+platform;
-export function pilotScope(){try{return platform==='android'&&/^[a-f0-9]{64}$/.test(localStorage.getItem('appcore:pilot:token')||'')}catch{return false}}
+export function pilotScope(){return controlScope({native:platform==='android'})==='pilot'}
 const storageKey=pilot=>baseKey+(pilot?':pilot':'');
 const defaults=()=>({revision:0,maintenance:false,flags:{},source:'local'});
 function validate(v,now=Date.now()){
