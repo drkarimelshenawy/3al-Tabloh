@@ -19,7 +19,8 @@ async function check(){
  const r=await fetch('https://firestore.googleapis.com/v1/projects/appcore-2026/databases/(default)/documents/'+(pilot?'pilotBulletins':'publicBulletins')+'/3al-tabloh',{signal:controller.signal,credentials:'omit',redirect:'error',cache:'no-store'});
  if(!r.ok)return;const raw=await r.text();if(raw.length>16384)return;
  const d=decodeBulletin(JSON.parse(raw).fields);if(!d||ticket!==epoch||scopeNow()!==scope)return;
- const inbox=createInbox();if(inbox.receive(scope,d))globalThis.dispatchEvent(new Event('appcore-inbox-change'));
+ const inbox=createInbox();if(inbox.hasReceived(scope,d.revision))return;
+ if(inbox.receive(scope,d))globalThis.dispatchEvent(new Event('appcore-inbox-change'));
  try{seen[scope]=Math.max(seen[scope],Number(localStorage.getItem(key))||0)}catch{}
  if(ticket!==epoch||pilotScope()!==pilot||d.revision<=seen[scope]||document.visibilityState!=='visible'||activeDialog)return;
  const dialog=document.createElement('dialog'),h=document.createElement('h2'),p=document.createElement('p'),b=document.createElement('button');

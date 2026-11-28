@@ -12,6 +12,7 @@ export function createInbox(storage=defaultStorage(),now=()=>Date.now()){
  return Object.freeze({
  list:(scope,{archived=false}={})=>load(scope).rows.filter(r=>r.archived===archived),
  unread:scope=>load(scope).rows.filter(r=>!r.archived&&!r.read).length,
+ hasReceived:(scope,rev)=>revision(rev)&&rev<=load(scope).high,
  receive(scope,b){if(!valid(b))return false;const s=load(scope);if(b.revision<=s.high)return false;s.high=b.revision;s.rows.unshift({revision:b.revision,title:b.title,body:b.body,read:false,archived:false,receivedAt:now()});return save(scope,s)},
  markRead(scope,rev){const s=load(scope),r=s.rows.find(r=>r.revision===rev);if(!r)return false;r.read=true;return save(scope,s)},
  archive(scope,rev,archived=true){const s=load(scope),r=s.rows.find(r=>r.revision===rev);if(!r)return false;r.archived=archived===true;if(r.archived)r.read=true;return save(scope,s)},
