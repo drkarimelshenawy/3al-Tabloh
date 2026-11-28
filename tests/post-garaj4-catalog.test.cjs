@@ -1,0 +1,7 @@
+'use strict';
+const {test}=require('node:test'),assert=require('node:assert/strict');
+require('../assets/garaj/data.js');const core=require('../assets/garaj-core.js'),moto=require('../assets/motorcycle-catalog.js'),car=require('../assets/car-catalog.json'),egypt=require('../assets/egypt-market-research-v1.json');
+const pack=globalThis.TablohGarajData,merged=core.merge(pack,car,moto,egypt.models);
+test('KGM source records resolve without duplicate brands, retaining source IDs',()=>{assert.equal(merged.conflicts.length,0);const b=merged.rows.find(x=>x.id==='ssangyong'&&x.kind==='car');assert.ok(b.aliases.includes('kgm'));for(const n of ['Torres','Tivoli','Tivoli XLV'])assert.ok(b.models.find(x=>x.name===n).refs.some(x=>x.source==='egypt-research'));assert.equal(merged.rows.filter(x=>x.kind==='car'&&x.id==='kgm').length,0)});
+test('official model references add names without inventing Egypt fitment',()=>{const b=merged.rows.find(x=>x.id==='lincoln');assert.ok(b.models.find(x=>x.name==='Navigator').refs.some(x=>x.source==='official-model-reference'&&x.marketVerified===false&&x.maintenanceApproved===false));assert.equal(pack.brands.length,347);assert.equal(pack.brands.reduce((a,b)=>a+b.models.length,0),610)});
+test('reference photos are not shipped or represented as exact model year',()=>{for(const p of pack.photoReferences){assert.equal(p.localAsset,null);assert.equal(p.status,'reference-only');assert.equal(p.modelYear,null);assert.match(p.license,/^https:\/\/creativecommons.org\/licenses\//)}});

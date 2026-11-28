@@ -37,17 +37,18 @@ async function load(){
  if(!inflight)inflight=fetch(SOURCE,{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('egypt-research-unavailable');return r.json()}).then(data=>(cached=validate(data))).catch(err=>{inflight=null;throw err});
  return inflight;
 }
+function makeKey(value){const key=norm(value).replace(/[^\p{L}\p{N}]/gu,'');return ['kgm','kgmobility','ssangyong','سانجيونج','سانغيونغ','كيجيام','كيجيامسانجيونج'].includes(key)?'kgm':norm(value)}
 function selectedFor(data,vehicle,{allowUnselected=false}={}){
- const make=norm(vehicle?.make),model=norm(vehicle?.model),year=Number(vehicle?.year);
+ const make=makeKey(vehicle?.make),model=norm(vehicle?.model),year=Number(vehicle?.year);
  if(String(vehicle?.market)!=='EG'||!make||!model||!Number.isSafeInteger(year))return null;
  const target=vehicle?.egyptResearchId;
  if(target){
   const row=data.models.find(x=>x.id===target);
-  return row&&norm(row.make)===make&&norm(row.model)===model&&
+  return row&&makeKey(row.make)===make&&norm(row.model)===model&&
    (row.model_year===null||row.model_year===year)?row:null;
  }
  if(!allowUnselected)return null;
- const possibilities=data.models.filter(x=>norm(x.make)===make&&norm(x.model)===model&&x.model_year===year);
+ const possibilities=data.models.filter(x=>makeKey(x.make)===make&&norm(x.model)===model&&x.model_year===year);
  return possibilities.length===1?possibilities[0]:null;
 }
 function statusText(row,lang='ar',explicit=false){
