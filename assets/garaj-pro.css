@@ -23,3 +23,6 @@
 :root[data-gpro-theme] .screen .document-card.expired{border-inline-start:4px solid #d55450}
 :root[data-gpro-theme] .screen .document-card.soon{border-inline-start:4px solid #e69420}
 :root[data-gpro-theme] .screen .document-card.ok{border-inline-start:4px solid #30946b}
+
+/* Independent driver page uses existing shared card and form system. */
+.g3-driver{display:grid;gap:8px;margin-block:12px;overflow-wrap:anywhere}.g3-driver p{margin:0}.g3-driver .row-actions{display:flex;flex-wrap:wrap;gap:8px}#g3DriverForm fieldset{min-width:0;border:1px solid var(--gpro-border);border-radius:14px;padding:12px}#g3DriverForm .gpro-check{display:flex;flex-direction:row;align-items:center;gap:10px}#g3DriverForm .gpro-check input{width:20px;min-height:20px}

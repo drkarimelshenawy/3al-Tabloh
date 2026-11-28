@@ -1,0 +1,6 @@
+# Post GARAJ 3 — driver and reminder planning checkpoint
+Base f3658342e1697d92c091ea1d076593995f500032, version remains 1.0.3.2 pending QA. This is not an APK.
+- Local multi-driver records in existing settings store; no IDB schema upgrade, independent licence dates/number, attachments, reminders, optional vehicle links. Legacy licence copy requires explicit confirmation and updates settings and original reminder atomically; original documents and financial history retained. Duplicate normalized licence numbers rejected. Deleting a driver does not reactivate old reminder.
+- All-vehicle maintenance and driver expiry now participate in Android reminder planning. The 48-job native cap is intentionally retained until a tested background replenishment implementation exists. Deferred count tracked locally, not synced in backups.
+- Driver page accessible from Settings; uses existing theme. Physical-device delivery, migration on device, browser rendering, all-page redesign, licensed model photos/logos, OBD hardware, and independent background scheduler are outstanding. Do not claim full GARAJ recovery.
+- Verify with npm run qa:android:bundle && npm test. Existing integration tests must remain green.
