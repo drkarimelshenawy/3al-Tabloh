@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {createPilotHeartbeat,versionCode,heartbeatRequest} from '../assets/appcore-pair.mjs';
 test('web identity uses real versionCode rather than constant one',()=>{
  assert.equal(versionCode('1.0.3.1'),1000301);
+ assert.equal(versionCode('1.0.3.2'),1000302);
  assert.throws(()=>versionCode('1.0.3'));assert.throws(()=>versionCode('0.0.0.0'));
 });
 test('failed request retries after a minute; success waits over an hour',async()=>{

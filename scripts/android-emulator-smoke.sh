@@ -10,8 +10,10 @@ adb shell logcat -c || true
 
 echo "Checking installed Android version"
 adb shell dumpsys package "$PKG" > emulator-qa/package-dump.txt
-grep -F "versionName=0.9.10.1" emulator-qa/package-dump.txt
-grep -E "versionCode=91001" emulator-qa/package-dump.txt
+VERSION="$(node -p 'require("./package.json").version')"
+CODE="$(node -p 'require("./package.json").version.split(".").reduce((v,n)=>v*100+Number(n),0)')"
+grep -F "versionName=$VERSION" emulator-qa/package-dump.txt
+grep -E "versionCode=${CODE}([[:space:]]|$)" emulator-qa/package-dump.txt
 
 echo "Cold launch in the Android emulator"
 adb shell am force-stop "$PKG"
