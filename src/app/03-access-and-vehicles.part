@@ -39,7 +39,7 @@ function carArt(){return `<svg class="car-svg" viewBox="0 0 320 150" aria-hidden
 async function dashboard(v){
  const s=await data(v),vs=await all('vehicles'),ar=currentLang==='ar',idx=Math.max(0,vs.findIndex(x=>x.id===v.id));
  const planned=[...s.maint,...(s.smartMaint||[])].filter(x=>!(x.smartKey&&x.needsCalibration)&&(x.nextDueOdometer||x.nextDueDate)).map(x=>({kind:'maint',title:x.type||'صيانة',km:x.nextDueOdometer?Number(x.nextDueOdometer)-Number(v.currentOdometer||0):null,days:x.nextDueDate?Math.ceil((new Date(x.nextDueDate)-new Date())/864e5):null,raw:x}));
- const docDue=s.docs.filter(isCurrentDocument).filter(x=>x.expiryDate).map(x=>({kind:'doc',title:x.type||'مستند',days:Math.ceil((new Date(x.expiryDate)-new Date())/864e5),raw:x}));
+ const docDue=s.docs.filter(isCurrentDocument).filter(x=>x.expiryDate&&!x.driverProfileId).map(x=>({kind:'doc',title:x.type||'مستند',days:Math.ceil((new Date(x.expiryDate)-new Date())/864e5),raw:x}));
  const upcoming=[...planned,...docDue].sort((a,b)=>Math.min(a.km==null?1e9:a.km/50,a.days==null?1e9:a.days)-Math.min(b.km==null?1e9:b.km/50,b.days==null?1e9:b.days)).slice(0,3);
  const overdue=upcoming.filter(x=>(x.km!=null&&x.km<0)||(x.days!=null&&x.days<0)).length,attention=upcoming.filter(x=>(x.km!=null&&x.km<=1500)||(x.days!=null&&x.days<=30)).length;
  const last=[...s.maint].sort((a,b)=>String(b.recordedAt||'').localeCompare(String(a.recordedAt||'')))[0],fuel=[...s.fuels].sort((a,b)=>String(b.recordedAt||'').localeCompare(String(a.recordedAt||'')))[0];

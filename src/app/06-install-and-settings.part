@@ -19,7 +19,7 @@ async function mutateDriverProfiles(edit,source=null){
   }
   const next=TablohCore.validateDrivers({version:1,drivers:edit(current.drivers,original)});
   settings.put({id:DRIVER_STORE,value:next,updatedAt:now()});
-  if(original){const row={...original,reminderEnabled:false,updatedAt:now()};TablohCore.validateRow('documents',row);tx.objectStore('documents').put(row)}
+  if(original){const row={...original,reminderEnabled:false,driverProfileId:next.drivers.find(d=>d.sourceDocumentId===original.id).id,updatedAt:now()};TablohCore.validateRow('documents',row);tx.objectStore('documents').put(row)}
   await done;return next;
  }catch(e){try{tx.abort()}catch{}await done.catch(()=>{});throw e}
 }
