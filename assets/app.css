@@ -901,3 +901,55 @@ html.dark .screen>.refuel-page{background:linear-gradient(145deg,#10283b,#0b1d2c
 .vehicle-wizard-actions button,.vehicle-create-submit{min-height:48px;flex:1}
 @keyframes pg5StepIn{from{opacity:.25;transform:translateY(6px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.vehicle-wizard-step{animation:none}}
+
+/* PG6 fixed app frame: chrome is outside the sole scrolling content viewport.
+   Native Capacitor CSS inset variables are preferred when WebView env() is missing.
+   Never style the fuel machine or its controls here. */
+:root{
+ --tabloh-safe-top:max(var(--safe-area-inset-top,0px),env(safe-area-inset-top,0px));
+ --tabloh-safe-bottom:max(var(--safe-area-inset-bottom,0px),env(safe-area-inset-bottom,0px));
+ --tabloh-safe-left:max(var(--safe-area-inset-left,0px),env(safe-area-inset-left,0px));
+ --tabloh-safe-right:max(var(--safe-area-inset-right,0px),env(safe-area-inset-right,0px));
+}
+html:has(#app>.app-frame),body:has(#app>.app-frame),#app:has(>.app-frame){
+ height:100%!important;min-height:0!important;max-height:none!important;overflow:hidden!important;
+}
+#app>.app-frame{
+ width:min(520px,100%);height:100vh;height:100dvh;min-height:0;
+ margin-inline:auto;display:grid;grid-template-rows:auto minmax(0,1fr) auto;
+ padding:var(--tabloh-safe-top) var(--tabloh-safe-right) var(--tabloh-safe-bottom) var(--tabloh-safe-left);
+ box-sizing:border-box;overflow:clip;background:var(--surface,#fff);
+}
+@media(min-width:768px){#app>.app-frame{width:min(760px,100%)}}
+@media(min-width:1024px){#app>.app-frame{width:min(1100px,100%)}}
+#app>.app-frame>.app-header{
+ position:relative!important;top:auto!important;inset:auto!important;
+ width:100%;margin:0!important;z-index:120;flex-shrink:0;
+}
+#app>.app-frame>.screen.app-scroll{
+ width:100%!important;height:100%!important;min-height:0!important;max-height:100%!important;
+ margin:0!important;padding-top:0!important;padding-bottom:16px!important;
+ overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior-y:contain!important;
+ touch-action:pan-y;-webkit-overflow-scrolling:touch;scroll-padding-block:12px 24px;
+}
+#app>.app-frame>nav{
+ position:relative!important;inset:auto!important;transform:none!important;
+ width:100%!important;max-width:none!important;height:78px;min-height:78px;
+ margin:0!important;padding:4px 5px 6px!important;z-index:130;border-radius:0;
+}
+#app>.app-frame .side-drawer{
+ top:var(--tabloh-safe-top)!important;
+ height:calc(100dvh - var(--tabloh-safe-top) - var(--tabloh-safe-bottom))!important;
+}
+#app>.app-frame>.screen.app-scroll:has(>.embedded-module-frame){
+ display:flex;flex-direction:column;padding-bottom:0!important;
+}
+#app>.app-frame>.screen.app-scroll>.embedded-module-frame{
+ flex:1 1 0;height:auto;min-height:0;max-height:100%;border:0;
+}
+.sheet-shade.open .bottom-sheet{
+ max-height:min(90dvh,calc(100dvh - var(--tabloh-safe-top) - 12px))!important;
+ padding-bottom:calc(24px + var(--tabloh-safe-bottom))!important;
+}
+@media(max-width:420px){#app>.app-frame>nav span{font-size:9px}}
+@media(max-width:370px){#app>.app-frame>nav span{font-size:9px}}

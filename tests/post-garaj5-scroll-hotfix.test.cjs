@@ -20,3 +20,16 @@ test('modal sheets retain local scrolling while background is locked',()=>{
  assert.doesNotMatch(css,/\.sheet-shade\.open\{touch-action:none/);
  assert.match(css,/\.bottom-sheet\{touch-action:pan-y;overscroll-behavior-y:contain!important/);
 });
+
+test('app frame owns its chrome separately from the bounded page scroll area',()=>{
+ const source=fs.readFileSync('src/app/02-alerts-and-drawer.part','utf8');
+ assert.match(source,/frame\.append\(header,screen,nav\)/);
+ assert.match(source,/screen\.classList\.add\('app-scroll'\)/);
+ assert.match(source,/mountFixedAppFrame\(\);document\.querySelectorAll/);
+ assert.match(css,/grid-template-rows:auto minmax\(0,1fr\) auto/);
+ assert.match(css,/#app>\.app-frame>\.screen\.app-scroll\{[^}]+min-height:0!important[^}]+overflow-y:auto!important/);
+ assert.match(css,/#app>\.app-frame>\.app-header\{[^}]+position:relative!important/);
+ assert.match(css,/#app>\.app-frame>nav\{[^}]+position:relative!important/);
+ for(const side of ['top','bottom','left','right'])assert.ok(css.includes('--safe-area-inset-'+side));
+ assert.equal(JSON.parse(fs.readFileSync('capacitor.config.json','utf8')).plugins.SystemBars.insetsHandling,'css');
+});

@@ -1,7 +1,7 @@
 (()=>{'use strict';
 const DB='3alTablohDB',VER=6,STORES=['vehicles','odometerReadings','fuelEntries','maintenanceEntries','expenseEntries','documents','incidents','settings'];let db;const app=document.getElementById('app');
 
-const APP_VERSION='1.0.4.2';
+const APP_VERSION='1.0.4.3';
 const dataServices=createTablohDataServices({database:()=>db,stores:STORES,uid:()=>uid(),now:()=>now()});
 function telemetryEvent(name,params){try{window.TablohTelemetry?.event(name,params)}catch{}}
 function telemetryScreen(name,slide){try{window.TablohTelemetry?.screen(name,slide)}catch{}}
@@ -248,7 +248,21 @@ async function activeVehicle(){const vs=await all('vehicles'),sel=await getSetti
 async function setActiveVehicle(id){await dataServices.active(id)} async function list(n,id){return dataServices.list(n,id)}
 function toast(m){const e=document.createElement('div');e.className='toast';e.textContent=m;document.body.appendChild(e);setTimeout(()=>e.remove(),2200)}
 function navIcon(name){const map={home:'home',cars:'gauge',log:'history',reports:'report',activity:'report',maintenance:'nextservice',more:'settings',settings:'settings'};return '<b class="navico">'+TablohGarajProUI.semanticIcon(map[name]||'other')+'</b>'}
-function shell(body,active='home'){telemetryScreen('app');app.innerHTML=`<main class="screen">${body}${drawerHtml()}<nav><button data-nav="home" class="${active==='home'?'active':''}">${navIcon('home')}<span>${tr('home')}</span></button><button data-nav="cars" class="${active==='cars'?'active':''}">${navIcon('cars')}<span>${tr('cars')}</span></button><button data-nav="maintenance" class="${active==='maintenance'?'active':''}">${navIcon('maintenance')}<span>${currentLang==='ar'?'الصيانات':'Maintenance'}</span></button><button data-nav="activity" class="${active==='activity'?'active':''}">${navIcon('reports')}<span>${currentLang==='ar'?'التقارير والسجل':'Reports & history'}</span></button><button data-nav="settings" class="${active==='settings'?'active':''}">${navIcon('more')}<span>${tr('settings')}</span></button></nav></main>`;document.querySelectorAll('[data-nav]').forEach(b=>b.onclick=()=>routePath('#/'+b.dataset.nav));bindGlobalChrome();finalizeUI();TablohGarajProUI.decorate(app)}
+// Keep existing page DOM and selectors intact; only move app chrome out of the scroll viewport.
+function mountFixedAppFrame(){
+ const screen=app.querySelector(':scope > .screen');
+ if(!screen)return;
+ let header=screen.querySelector(':scope > .app-header');
+ if(!header){screen.insertAdjacentHTML('afterbegin',appHeader());header=screen.querySelector(':scope > .app-header')}
+ const nav=screen.querySelector(':scope > nav');
+ const shade=screen.querySelector(':scope > .drawer-shade'),drawer=screen.querySelector(':scope > .side-drawer');
+ if(!header||!nav)return;
+ const frame=document.createElement('div');frame.className='app-frame';
+ screen.before(frame);frame.append(header,screen,nav);
+ if(shade)frame.append(shade);if(drawer)frame.append(drawer);
+ screen.classList.add('app-scroll');screen.scrollTop=0;
+}
+function shell(body,active='home'){telemetryScreen('app');app.innerHTML=`<main class="screen">${body}${drawerHtml()}<nav><button data-nav="home" class="${active==='home'?'active':''}">${navIcon('home')}<span>${tr('home')}</span></button><button data-nav="cars" class="${active==='cars'?'active':''}">${navIcon('cars')}<span>${tr('cars')}</span></button><button data-nav="maintenance" class="${active==='maintenance'?'active':''}">${navIcon('maintenance')}<span>${currentLang==='ar'?'الصيانات':'Maintenance'}</span></button><button data-nav="activity" class="${active==='activity'?'active':''}">${navIcon('reports')}<span>${currentLang==='ar'?'التقارير والسجل':'Reports & history'}</span></button><button data-nav="settings" class="${active==='settings'?'active':''}">${navIcon('more')}<span>${tr('settings')}</span></button></nav></main>`;mountFixedAppFrame();document.querySelectorAll('[data-nav]').forEach(b=>b.onclick=()=>routePath('#/'+b.dataset.nav));bindGlobalChrome();finalizeUI();TablohGarajProUI.decorate(app)}
 function wrap(title,html,back=render){shell(`<section class="panel"><div class="form-head"><button id="back" class="textbtn">رجوع</button><h2>${title}</h2></div>${html}</section>`);document.getElementById('back').onclick=back}
 async function addVehicle(v){const t=now(),x={id:uid(),make:v.make,model:v.model,year:+v.year,currentOdometer:+v.odometer,photoData:v.photoData||null,garajShape:TablohGarajCore.validAppearance(v.vehicleKind||'car',v.garajShape,v.garajColor)?v.garajShape:'',garajColor:TablohGarajCore.validAppearance(v.vehicleKind||'car',v.garajShape,v.garajColor)?v.garajColor:'',vehicleKind:['car','motorcycle','scooter_petrol','scooter_electric'].includes(v.vehicleKind)?v.vehicleKind:'car',motorcycleCatalogId:window.TablohMotorcycles?.byId(v.motorcycleCatalogId)?.id||'',motorcycleEngineCc:window.TablohMotorcycles?.byId(v.motorcycleCatalogId)?.engine_cc??null,motorPowerW:window.TablohMotorcycles?.byId(v.motorcycleCatalogId)?.motor_power_w??null,trim:v.trim||'',generation:v.generation||'',market:v.market||'',engineCode:v.engineCode||'',egyptResearchId:/^eg-[a-zA-Z0-9-]{1,180}$/.test(v.egyptResearchId||'')?v.egyptResearchId:'',preferredFuel:v.vehicleKind==='scooter_electric'?'كهرباء':v.preferredFuel||'بنزين 92',status:'active',createdAt:t,updatedAt:t};TablohCore.validateRow('vehicles',x);if(!Number.isSafeInteger(x.currentOdometer)||x.currentOdometer<0||x.currentOdometer>9999999)throw Error('invalid-odometer');const tx=db.transaction(['vehicles','odometerReadings'],'readwrite');tx.objectStore('vehicles').add(x);tx.objectStore('odometerReadings').add({id:uid(),vehicleId:x.id,reading:+v.odometer,recordedAt:t,source:'vehicle_create',createdAt:t});return new Promise((r,j)=>{tx.oncomplete=async()=>{await setActiveVehicle(x.id);telemetryAdded('vehicle');r(x)};tx.onerror=()=>j(tx.error)})}
 function recordOdo(tx,v,n,source,t,fields=null){dataServices.recordOdometer(tx,v.id,n,source,t,fields)}

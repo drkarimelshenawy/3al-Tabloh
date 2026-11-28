@@ -3,8 +3,8 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 ROOT="$(pwd)"
 BRANCH="feat/post-garaj-5-20261128"
-VERSION="1.0.4.2"
-VERSION_CODE="1000402"
+VERSION="1.0.4.3"
+VERSION_CODE="1000403"
 EXPECTED_SIGNER="d37d7e20cddce4324f0f6f5d88b0995773fbacf4f1d898351d06887e3194eda3"
 if [ "$(git branch --show-current)" != "$BRANCH" ]; then echo "ERROR: switch to $BRANCH before building"; exit 1; fi
 if ! git diff --quiet || ! git diff --cached --quiet; then echo "ERROR: tracked source changes; preserve or commit them before building"; git status --short; exit 1; fi
