@@ -123,3 +123,21 @@ html[dir="ltr"] .car-catalog-overlay{direction:ltr}
 @media(max-width:370px){.smart-compact-actions{flex-direction:column}.smart-more{width:100%;flex:auto}}
 
 .maint-add-inline{display:block;margin:8px 16px;width:calc(100% - 32px);min-height:44px;border:0;border-radius:12px;background:#a94d00;color:#fff;font:inherit;font-weight:700}.maint-tools-disclosure{margin:12px 16px 20px;border:1px solid #7895a966;border-radius:12px;padding:10px}.maint-tools-disclosure summary{cursor:pointer;font-weight:700;padding:6px}.smart-maint-panel{margin:8px 16px 12px;padding:12px}.smart-maint-panel .smart-more>summary{min-height:40px}.maint-tools-disclosure a{margin:8px 0!important;min-height:44px;box-sizing:border-box}
+
+/* PG6 maintenance overview: compact summary, full-width disclosure and no large empty blocks. */
+.smart-maint-panel{display:grid!important;gap:8px;margin:8px 12px 12px!important;padding:12px!important;background:var(--gpro-surface,#fff)!important;border-color:var(--gpro-border,#dce6ee)!important}
+.smart-maint-panel>header{align-items:center;gap:8px}
+.smart-maint-panel>header>div{min-width:0}
+.smart-maint-panel small{line-height:1.45}
+.smart-maint-panel .smart-profile-summary{display:grid!important;gap:5px;margin-top:0;padding:8px;border-radius:10px;background:color-mix(in srgb,var(--gpro-accent,#f47b20) 8%,transparent)}
+.smart-maint-panel .smart-egypt-source{margin:0;padding:4px 0;background:none}
+.smart-maint-panel .smart-egypt-source a{color:inherit;text-decoration:underline}
+.smart-maint-panel .smart-compact-actions{display:grid!important;grid-template-columns:minmax(0,1fr);gap:6px;margin:0;align-items:start}
+.smart-maint-panel .smart-summary{display:flex!important;min-height:32px;height:auto!important;max-height:none!important;padding:6px 8px!important;align-items:center;justify-content:flex-start;flex:initial!important;gap:6px;line-height:1.4}
+.smart-maint-panel .smart-more{width:100%;min-height:0;flex:initial!important}
+.maint-section-new .gpro-empty{padding:10px 8px!important;gap:3px;min-height:0!important}
+.maint-section-new .gpro-empty .gpro-empty-art{width:64px!important;height:54px!important}
+.maint-section-new .gpro-empty p{margin:0;font-size:13px}
+.maint-section-new{margin-block:8px 12px}
+.maint-tabs-new{margin-inline:12px!important}
+.maint-tools-disclosure{margin-inline:12px!important}

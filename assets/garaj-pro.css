@@ -58,3 +58,69 @@
 .g4-action{display:inline-flex;align-items:center;justify-content:center;gap:6px}.g4-action .gpro-icon{width:22px;height:22px}
 :root[dir=rtl] .g4-action .gpro-icon[src$="/back.svg"]{transform:scaleX(-1)}
 .head-bell .gpro-icon,.circle-add .gpro-icon,.close-drawer .gpro-icon,.notification-close .gpro-icon{width:28px;height:28px;object-fit:contain}
+
+/* PG6: shared compact presentation. The approved app-frame and refuel machine are untouched. */
+.pg6-attachment-select{position:relative;display:flex!important;flex-direction:row!important;align-items:center;justify-content:center;gap:10px;padding:16px!important;border:1px dashed var(--gpro-border);border-radius:14px;background:var(--gpro-surface);cursor:pointer;color:var(--gpro-text)}
+.pg6-attachment-select>input[type=file]{position:absolute;inset:0;width:100%!important;height:100%;opacity:0;cursor:pointer}
+.pg6-attachment-select:focus-within{outline:2px solid var(--gpro-accent)}
+.civil-date-control{display:grid;grid-template-columns:minmax(0,1fr) 48px;gap:8px;width:100%;align-items:stretch;min-width:0}
+.civil-date-control .date-visible{min-width:0;max-width:100%;width:100%;direction:ltr}
+.civil-date-calendar{position:relative;display:grid;place-items:center;min-height:48px;border:1px solid var(--gpro-border);border-radius:12px;background:var(--gpro-surface);overflow:hidden}
+.civil-date-calendar input.civil-date-native{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;min-width:0!important;margin:0!important;padding:0!important;opacity:0!important;cursor:pointer}
+.civil-date-calendar input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;cursor:pointer}
+.civil-date-calendar:focus-within{outline:2px solid var(--gpro-accent)}
+.pg6-reminder-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.pg6-reminder-options label{border:1px solid var(--gpro-border);border-radius:10px;padding:8px;font-size:13px}
+.gpro-appearance>summary{display:flex;align-items:center;gap:10px;min-height:48px;cursor:pointer;list-style:none}
+.gpro-appearance>summary:after{content:'›';margin-inline-start:auto;transform:rotate(90deg)}
+.gpro-appearance[open]>summary:after{transform:rotate(-90deg)}
+.gpro-appearance:not([open])>.pg6-theme-controls{display:none}
+.pg6-theme-controls{display:grid;gap:10px;margin-top:12px}
+.pg6-theme-controls label{gap:5px}
+.settings-home{padding-bottom:24px!important;gap:8px!important}
+.settings-home>.settings-tile{padding:10px 12px!important;min-height:64px;grid-template-columns:40px minmax(0,1fr) 16px;gap:9px}
+.settings-home>.settings-tile>b{width:40px;height:40px}
+.settings-home>.settings-tile span{min-width:0}
+.settings-home>.settings-tile small{overflow-wrap:anywhere}
+.settings-home>.gpro-appearance{padding:10px 12px;margin:0}
+.pg6-garage-wizard{gap:10px!important}
+.pg6-garage-wizard .pg6-progress{position:static;margin:0}
+.pg6-garage-wizard .vehicle-wizard-actions{position:sticky;bottom:0;z-index:6;display:flex;flex-wrap:wrap;gap:8px;background:var(--gpro-surface);padding:8px}
+.pg6-garage-wizard .vehicle-wizard-actions button{flex:1 1 42%;width:auto!important;min-width:0}
+.pg6-garage-wizard .vehicle-wizard-actions [hidden]{display:none!important}
+.pg6-garage-wizard .vehicle-wizard-step[hidden]{display:none!important}
+.pg6-garage-wizard .vehicle-wizard-step{min-width:0}
+.pg6-review{padding:10px;border-radius:10px;background:var(--gpro-surface);color:var(--gpro-text);overflow-wrap:anywhere}
+.gj-form .gj-brand{min-height:72px!important;padding:6px 3px!important;gap:4px}
+.gj-form .gj-brand .gj-logo{width:43px;height:43px}
+.gj-form .gj-brand>span:last-child{font-size:11px}
+.gj-form .gj-grid{gap:6px;margin-block:6px}
+.gj-form .gj-paint{padding:10px;gap:8px}
+.gj-form .gj-preview{height:126px}
+.vehicle-list .gj-garage-card{grid-template-columns:1fr!important;padding:12px!important;gap:9px!important}
+.vehicle-list .gj-garage-card .vehicle-card-media{height:auto!important;aspect-ratio:16/8;position:relative;overflow:hidden}
+.vehicle-list .gj-garage-card .vehicle-card-media .list-photo{height:100%!important;width:100%!important;background-size:cover;background-position:center}
+.vehicle-list .gj-garage-card .vehicle-card-media .list-photo img{width:100%;height:100%;object-fit:cover}
+.vehicle-list .gj-garage-card .vehicle-card-media .gj-vehicle-render img{object-fit:contain}
+.vehicle-list .gj-garage-card .vehicle-info{display:grid;gap:5px;width:100%}
+.vehicle-list .gj-garage-card .vehicle-info>span{justify-self:start;font-size:11px}
+.vehicle-list .gj-garage-card .vehicle-info p{margin:0}
+.vehicle-list .gj-garage-card .vehicle-name-row{display:flex;align-items:center;gap:8px}
+.vehicle-list .gj-garage-card .vehicle-card-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-top:8px}
+.vehicle-list .gj-garage-card .vehicle-card-actions button{background:var(--gpro-surface);border:1px solid var(--gpro-border);color:var(--gpro-text)}
+.vehicle-list .gj-garage-card .vehicle-card-actions [data-gj-obd]{border-color:var(--gpro-accent);color:var(--gpro-text)}
+.premium-car-card{height:clamp(218px,56vw,315px)}
+.premium-car-card .hero-brand-chip .gj-logo{width:44px;height:36px;padding:3px}
+.premium-command strong,.premium-command small{overflow-wrap:anywhere;white-space:normal}
+.premium-summary{gap:6px}
+.premium-summary article{min-width:0}
+.premium-summary article span{overflow-wrap:anywhere}
+.home-fab-wrap{bottom:calc(84px + var(--tabloh-safe-bottom,0px))}
+:root[data-gpro-theme] #app>.app-frame>nav button.active{color:var(--gpro-accent)!important;background:color-mix(in srgb,var(--gpro-accent) 15%,var(--gpro-surface))!important}
+:root[data-gpro-theme] .module-page-header:after{background:var(--gpro-accent)}
+:root[data-gpro-theme] .screen:not(:has(>.refuel-page)) :is(.primary,.maint-add-inline,.maint-tabs-new button.active,.report-periods button.active){background:var(--gpro-accent)!important;color:var(--gpro-action-ink,#111)!important}
+:root[data-gpro-accent=blue]{--gpro-action-ink:#fff}
+:root[data-gpro-theme] .screen:not(:has(>.refuel-page)) :is(.primary,.maint-add-inline,.maint-tabs-new button.active){box-shadow:none}
+:root[data-gpro-background=glow] #app>.app-frame>.screen:not(:has(>.refuel-page)),:root[data-gpro-background=titanium] #app>.app-frame>.screen:not(:has(>.refuel-page)){background-image:linear-gradient(color-mix(in srgb,var(--gpro-bg) 58%,transparent),color-mix(in srgb,var(--gpro-bg) 72%,transparent)),var(--gpro-texture);background-size:cover;background-position:center;background-blend-mode:normal}
+:root[data-gpro-theme] .egypt-bridge-overlay .egypt-bridge-year select{background:var(--gpro-surface);color:var(--gpro-text)}
+@media(max-width:360px){.pg6-reminder-options{grid-template-columns:1fr}.settings-home>.settings-tile{padding-inline:8px!important}}
