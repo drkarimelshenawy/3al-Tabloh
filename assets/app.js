@@ -419,6 +419,10 @@ function settingsAbout(){let ar=currentLang==='ar';settingsBack(ar?'حول ال�
    catch{pilotStatus.textContent=ar?'رمز غير صالح أو التخزين غير متاح':'Invalid token or storage unavailable'}};
  document.querySelector('.about-card')?.append(pilot,pilotStatus);
  const about=document.querySelector('.about-card');const plugin=globalThis.Capacitor?.Plugins?.TablohAppCore;
+ if(about&&globalThis.Capacitor?.isNativePlatform?.()&&window.TablohPilot?.isPaired?.()){
+  globalThis.AppCoreCatalog?.mountInspector?.(about,{ar});
+ }
+
  if(about&&globalThis.Capacitor?.isNativePlatform?.()&&plugin?.diagnostics){
   const note=document.createElement('p');note.textContent=ar?'التشخيص الاختياري: إحصائيات الاستخدام وتقارير الأعطال وقياسات الأداء إلى Firebase؛ لا يضيف AppCore بيانات المركبة أو المواقع إلى التقارير.':'Optional diagnostics: usage, crash and performance reports to Firebase; AppCore does not attach vehicle or location records.';
   const status=document.createElement('p');status.setAttribute('role','status');about.append(note);

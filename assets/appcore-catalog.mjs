@@ -13,4 +13,27 @@ export async function readCatalog(kind,id){
  const c=new AbortController(),t=setTimeout(()=>c.abort(),5000);
  try{const r=await fetch('https://firestore.googleapis.com/v1/projects/appcore-2026/databases/(default)/documents/publicCatalog/'+kind+'/items/'+id,{signal:c.signal,credentials:'omit',redirect:'error',cache:'no-store'});if(r.status===404)return null;if(!r.ok)throw Error('HTTP '+r.status);const raw=await r.text();if(raw.length>200000)throw Error('Oversized response');return decodeCatalog(JSON.parse(raw).fields,kind)}finally{clearTimeout(t)}
 }
-if(typeof document!=='undefined')globalThis.AppCoreCatalog=Object.freeze({read:readCatalog});
+// Explicit paired-device read-only inspection; never merge remote records into local vehicle data.
+export function mountInspector(parent,{ar=false,read=readCatalog,doc=parent.ownerDocument}={}){
+ const section=doc.createElement('section'),heading=doc.createElement('h3'),kind=doc.createElement('select'),key=doc.createElement('input'),button=doc.createElement('button'),out=doc.createElement('pre');
+ heading.textContent=ar?'معاينة محتوى AppCore (اختبار)':'AppCore content preview (pilot)';
+ for(const value of ['content','database']){const option=doc.createElement('option');option.value=value;option.textContent=value==='content'?(ar?'المحتوى':'Content'):(ar?'الكتالوج':'Catalog');kind.append(option)}
+ kind.setAttribute('aria-label',ar?'نوع المحتوى':'Content type');
+ key.type='text';key.maxLength=80;key.autocomplete='off';key.placeholder=ar?'معرف السجل المنشور':'Published record ID';key.setAttribute('aria-label',key.placeholder);
+ button.type='button';button.textContent=ar?'قراءة ومعاينة فقط':'Read and preview only';out.setAttribute('role','status');out.style.whiteSpace='pre-wrap';out.style.overflowWrap='anywhere';
+ button.onclick=async()=>{
+  if(button.disabled)return;
+  const id=key.value.trim(),selected=kind.value;
+  out.textContent='';
+  if(!/^[a-z0-9][a-z0-9_-]{0,79}$/.test(id)){out.textContent=ar?'معرف غير صالح':'Invalid record ID';return}
+  button.disabled=kind.disabled=key.disabled=true;
+  try{
+   const record=await read(selected,id);
+   if(!record){out.textContent=ar?'لا يوجد سجل منشور':'No active published record';return}
+   out.textContent=record.title+' | r'+record.revision+'\n'+(selected==='database'?JSON.stringify(JSON.parse(record.body),null,2):record.body);
+  }catch{out.textContent=ar?'تعذر قراءة السجل؛ البيانات المحلية لم تتغير':'Read failed; local data unchanged'}
+  finally{button.disabled=kind.disabled=key.disabled=false}
+ };
+ section.append(heading,kind,key,button,out);parent.append(section);return section;
+}
+if(typeof document!=='undefined')globalThis.AppCoreCatalog=Object.freeze({read:readCatalog,mountInspector});
