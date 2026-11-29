@@ -59,3 +59,4 @@ test('dark-mode art lifted without inversion, scoped to navigation and settings'
  assert.doesNotMatch(pg,/filter:invert/);
  assert.doesNotMatch(pg,/\.rf-machine|\.rf-display|\.rf-results|\.rf-entry/);
 });
+test('foreground Web Push routes only its own marked notification click',()=>{const sw=read('assets/appcore-push/sw.js'),client=read('assets/appcore-web-push.mjs');assert.match(sw,/tablohLocalPush!==true/);assert.match(sw,/\/settings\/notifications/);assert.match(client,/tablohLocalPush:true/);});
