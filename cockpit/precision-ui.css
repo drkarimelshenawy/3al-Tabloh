@@ -423,3 +423,19 @@ html[lang=en] .precision-ui .auto-stage > * {direction:ltr}
  }
  .precision-ui .auto-vehicle .auto-brand-logo{width:32px;height:24px}
 }
+
+
+/* Enlarged central instrument, while its container still caps the dial by cell height. */
+@media (orientation:landscape) and (min-width:1000px) and (min-height:480px){
+ .precision-ui[data-runtime=drive] .auto-stage{
+  grid-template-columns:minmax(0,1fr) minmax(0,min(40%,72dvh)) minmax(0,1fr);
+ }
+}
+.precision-ui[data-runtime=drive] .hero-tile .dial{
+ box-shadow:inset 0 0 0 1px #9eb3bf,inset 0 0 0 3px #1c2831,
+ inset 0 0 5px 5px #cbb79199,0 0 10px #26dfff25,0 3px 12px #01060bc4;
+}
+.precision-ui .smart-media-dialog p{
+ font-size:clamp(.8rem,1.25vw,1rem);line-height:1.6;color:#c8dbe5;
+}
+.precision-ui .smart-media-status{min-height:1.2em;color:#e4c58e}
