@@ -43,6 +43,9 @@ function patchedGradle(text){
 }
 function writeOrCheck(file,next,check){
  const previous=fs.existsSync(file)?fs.readFileSync(file,'utf8'):null;
+ // Never overwrite an unrelated developer-maintained debug manifest.
+ if(file===DEBUG_MANIFEST&&previous!==null&&previous!==next&&!previous.includes('3al-Tabloh QA AutoHome'))
+  throw Error('Existing custom debug manifest found; manual merge required');
  if(check){
   if(previous!==next)throw Error('QA configuration out of date: '+path.relative(ROOT,file));
  }else if(previous!==next){
