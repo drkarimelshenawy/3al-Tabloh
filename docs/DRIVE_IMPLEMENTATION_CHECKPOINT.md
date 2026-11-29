@@ -16,8 +16,19 @@
 5. The native patch runs as part of `scripts/configure-android.cjs`, supports `--check`, and is idempotent.
 6. Focused source tests in `tests/drive-launcher.test.cjs`.
 7. Original responsive Drive Hub with GPS/OBD status mirrored from existing elements, direct controls for navigation, media, OBD and GPS, and safe links to trips, roadside, vehicles and maintenance. Source in `cockpit/drive-hub.js` / `.css`; test in `tests/drive-hub.test.cjs`.
-8. Offline service-worker precache includes every new Cockpit resource; cache revision advances from r56 to r57 without raising APK version.
+8. Offline service-worker precache includes every new Cockpit resource; current cache revision is r58 without raising APK version.
 9. Native on-device app drawer displays only packages exposing MAIN/LAUNCHER, with local search, user-initiated launch, no QUERY_ALL_PACKAGES, and a clear Web fallback. Native plugin, `cockpit/drive-apps.js`, Hub shortcut and scoped manifest visibility are version-controlled.
+
+## Design Edition v1.0 — 2026-11-29
+- Eight **original** premium CSS visual identities: Sovereign Navy, Carbon RS, Pearl Day, Aurora EV, Heritage Analog, Desert Rally, Pure OLED, Nebula Glass. See `docs/DRIVE_THEME_BIBLE.md`.
+- Eight **spatial** layout scenes: Horizon, Navigator, Pilot, City, Heritage, Minimal, Portrait, Ultra-wide.
+- `cockpit/drive-design-studio.js` is an opt-in local-only theme and layout selector using scoped `3al-tabloh:drive:design:v1` preferences. Missing/invalid value keeps prior Cockpit look. No legacy data migration or clearing.
+- `cockpit/drive-design-studio.css` adds original decorative miniature previews, layout geometry, wide-short head-unit split layout and reduced-motion support.
+- `cockpit/index.html` now exposes Drive Studio and `drive-hub.js` opens its panel. Existing six layout and six palette controls remain available.
+- `tests/drive-studio.test.cjs` verifies 8+8 presets, data isolation, source/CSS/offline references.
+- `sw.js` precaches the two new files, cacheRevision **58** and package version remains **1.0.5.0**.
+- `scripts/drive-termux-qa.sh` / `docs/DRIVE_TERMUX_RUNBOOK.md`: QA-only local build instructions, no production release/sign/install.
+- Connector-based checks confirmed parseable new JS, 8+8 unique presets, scoped preference reads/writes, all four new cockpit assets and service worker revision consistency. **This is not a full runtime/CI PASS.**
 
 ## Deliberately not represented as complete
 - Android Auto integration, Android Automotive OS, automatic boot/background location, embedded navigation, cross-app media control and customized third-party app icons.
@@ -25,7 +36,7 @@
 - New APK or a signed release; no Web production deployment.
 
 ## Verification observed
-- GitHub connector file review and JavaScript syntax parsing succeeded for new JS source and tests. Direct source checks confirmed HTML and service-worker references for all four new cockpit assets, and matching cache revision r57. Manual source checks confirmed app-internal routes, opt-in HOME settings, and no fictional sensor readings in Drive Hub.
+- GitHub connector file review and JavaScript syntax parsing succeeded for new JS source and tests. Direct source checks confirmed HTML and service-worker references for all four new cockpit assets, and matching cache revision r58. Manual source checks confirmed app-internal routes, opt-in HOME settings, and no fictional sensor readings in Drive Hub.
 - GitHub Actions check for the earlier commit reported failure; job-step list returned empty and job log download failed. Root cause **unknown**. No full `npm test`, `npm run build:android:web`, Java compilation or signed APK verified. Do not present this PR as release-ready.
 
 ## QA / release gates
