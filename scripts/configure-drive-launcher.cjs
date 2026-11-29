@@ -49,6 +49,24 @@ if(!xml.includes(queriesMark)){
  if(!xml.includes('<application'))throw Error('Manifest application tag missing');
  xml=xml.replace('<application',queries+'    <application');
 }
+// MediaSession access is opt-in: the user explicitly enables the listener in Android.
+// No notification callback is implemented; the service is a local session-access token.
+const mediaMarker='<!-- 3al-Tabloh optional media session access -->';
+if(!xml.includes(mediaMarker)){
+ const service=`    ${mediaMarker}
+    <service
+        android:name=".TablohMediaListenerService"
+        android:label="3al-Tabloh Media Control"
+        android:exported="false"
+        android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+        <intent-filter>
+            <action android:name="android.service.notification.NotificationListenerService" />
+        </intent-filter>
+    </service>
+`;
+ if(!xml.includes('</application>'))throw Error('Unknown Android manifest for MediaSession');
+ xml=xml.replace('</application>',service+'    </application>');
+}
 verifyOrWrite(manifest,xml);
 let java=fs.readFileSync(activity,'utf8').replaceAll('https://localhost/cockpit/index.html"','https://localhost/cockpit/index.html?mode=autohome"');
 const begin='// 3al-Tabloh AutoHome HOME intent dispatch';
@@ -71,6 +89,15 @@ const plugin=fs.readFileSync(pluginSource,'utf8');
 if(!plugin.startsWith('package com.altabloh.app;'))throw Error('Drive plugin package mismatch');
 if(check){if(!fs.existsSync(pluginTarget)||fs.readFileSync(pluginTarget,'utf8')!==plugin)throw Error('Drive plugin missing from native build');}
 else fs.writeFileSync(pluginTarget,plugin);
+const mediaServiceSource=path.resolve(__dirname,'..','src','native','android','TablohMediaListenerService.java');
+const mediaServiceTarget=path.join(base,'java','com','altabloh','app','TablohMediaListenerService.java');
+if(!fs.existsSync(mediaServiceSource))throw Error('Android media listener source missing');
+const mediaSource=fs.readFileSync(mediaServiceSource,'utf8');
+if(!mediaSource.startsWith('package com.altabloh.app;'))throw Error('Media listener package mismatch');
+if(check){
+ if(!fs.existsSync(mediaServiceTarget)||fs.readFileSync(mediaServiceTarget,'utf8')!==mediaSource)
+  throw Error('Media listener missing from native build');
+}else fs.writeFileSync(mediaServiceTarget,mediaSource);
 const call='registerPlugin(TablohDrivePlugin.class);';
 if(!java.includes(call)){
  if(!java.includes('super.onCreate(savedInstanceState);'))throw Error('Cannot register Drive plugin');
