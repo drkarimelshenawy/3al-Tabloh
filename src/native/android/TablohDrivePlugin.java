@@ -245,4 +245,134 @@ public class TablohDrivePlugin extends Plugin {
         }
     }
 
+    /**
+     * User-authorized local MediaSession inspection. Never reads notification
+     * content and never exports artwork, app inventory or media metadata.
+     * No MEDIA_CONTENT_CONTROL privileged permission is requested.
+     */
+    private java.util.List<android.media.session.MediaController> activeMediaControllers() {
+        android.media.session.MediaSessionManager manager =
+            (android.media.session.MediaSessionManager) getContext().getSystemService(
+                android.content.Context.MEDIA_SESSION_SERVICE);
+        if (manager == null) return java.util.Collections.emptyList();
+        return manager.getActiveSessions(new android.content.ComponentName(
+            getContext(), TablohMediaListenerService.class));
+    }
+
+    @PluginMethod
+    public void mediaSessions(PluginCall call) {
+        JSObject result = new JSObject();
+        JSArray sessions = new JSArray();
+        try {
+            for (android.media.session.MediaController controller : activeMediaControllers()) {
+                if (sessions.length() >= 12) break;
+                android.media.session.PlaybackState state = controller.getPlaybackState();
+                android.media.MediaMetadata metadata = controller.getMetadata();
+                JSObject item = new JSObject();
+                item.put("packageName", controller.getPackageName());
+                item.put("playing", state != null &&
+                    state.getState() == android.media.session.PlaybackState.STATE_PLAYING);
+                long actions = state == null ? 0 : state.getActions();
+                item.put("canPlay", (actions & (android.media.session.PlaybackState.ACTION_PLAY |
+                        android.media.session.PlaybackState.ACTION_PLAY_PAUSE)) != 0);
+                item.put("canPause", (actions & (android.media.session.PlaybackState.ACTION_PAUSE |
+                        android.media.session.PlaybackState.ACTION_PLAY_PAUSE)) != 0);
+                item.put("canNext", (actions & android.media.session.PlaybackState.ACTION_SKIP_TO_NEXT) != 0);
+                item.put("canPrevious", (actions & android.media.session.PlaybackState.ACTION_SKIP_TO_PREVIOUS) != 0);
+                item.put("canSeek", (actions & android.media.session.PlaybackState.ACTION_SEEK_TO) != 0);
+                item.put("position", state == null ? -1 : state.getPosition());
+                if (metadata != null) {
+                    String title = metadata.getString(android.media.MediaMetadata.METADATA_KEY_DISPLAY_TITLE);
+                    if (title == null) title = metadata.getString(android.media.MediaMetadata.METADATA_KEY_TITLE);
+                    String artist = metadata.getString(android.media.MediaMetadata.METADATA_KEY_ARTIST);
+                    item.put("title", title == null ? "" : title);
+                    item.put("artist", artist == null ? "" : artist);
+                    item.put("duration", metadata.getLong(android.media.MediaMetadata.METADATA_KEY_DURATION));
+                }
+                sessions.put(item);
+            }
+            result.put("access", true);
+        } catch (SecurityException denied) {
+            result.put("access", false);
+        } catch (Exception unexpected) {
+            call.reject("MEDIA_SESSION_UNAVAILABLE");
+            return;
+        }
+        result.put("sessions", sessions);
+        call.resolve(result);
+    }
+
+    /** A real session action is sent only to a currently active package. */
+    @PluginMethod
+    public void controlMedia(PluginCall call) {
+        String requested = call.getString("packageName");
+        String action = call.getString("action");
+        if (requested == null || requested.length() == 0 || requested.length() > 180 ||
+                action == null) { call.reject("INVALID_MEDIA_ACTION"); return; }
+        try {
+            android.media.session.MediaController selected = null;
+            for (android.media.session.MediaController controller : activeMediaControllers()) {
+                if (requested.equals(controller.getPackageName())) {
+                    selected = controller;
+                    break;
+                }
+            }
+            if (selected == null) { call.reject("MEDIA_SESSION_NOT_ACTIVE"); return; }
+            android.media.session.PlaybackState state = selected.getPlaybackState();
+            if (state == null) { call.reject("MEDIA_STATE_UNAVAILABLE"); return; }
+            long supported = state.getActions();
+            android.media.session.MediaController.TransportControls controls = selected.getTransportControls();
+            switch (action) {
+                case "playPause":
+                    if (state.getState() == android.media.session.PlaybackState.STATE_PLAYING) {
+                        if ((supported & (android.media.session.PlaybackState.ACTION_PAUSE |
+                                android.media.session.PlaybackState.ACTION_PLAY_PAUSE)) == 0)
+                            { call.reject("UNSUPPORTED_MEDIA_ACTION"); return; }
+                        controls.pause();
+                    } else {
+                        if ((supported & (android.media.session.PlaybackState.ACTION_PLAY |
+                                android.media.session.PlaybackState.ACTION_PLAY_PAUSE)) == 0)
+                            { call.reject("UNSUPPORTED_MEDIA_ACTION"); return; }
+                        controls.play();
+                    }
+                    break;
+                case "next":
+                    if ((supported & android.media.session.PlaybackState.ACTION_SKIP_TO_NEXT) == 0)
+                        { call.reject("UNSUPPORTED_MEDIA_ACTION"); return; }
+                    controls.skipToNext();
+                    break;
+                case "previous":
+                    if ((supported & android.media.session.PlaybackState.ACTION_SKIP_TO_PREVIOUS) == 0)
+                        { call.reject("UNSUPPORTED_MEDIA_ACTION"); return; }
+                    controls.skipToPrevious();
+                    break;
+                case "seek":
+                    if ((supported & android.media.session.PlaybackState.ACTION_SEEK_TO) == 0)
+                        { call.reject("UNSUPPORTED_MEDIA_ACTION"); return; }
+                    Long ms = call.getLong("position");
+                    if (ms == null || ms < 0) { call.reject("INVALID_MEDIA_POSITION"); return; }
+                    controls.seekTo(ms);
+                    break;
+                default:
+                    call.reject("UNSUPPORTED_MEDIA_ACTION");
+                    return;
+            }
+            call.resolve();
+        } catch (SecurityException denied) {
+            call.reject("MEDIA_ACCESS_REQUIRED");
+        } catch (Exception e) {
+            call.reject("MEDIA_CONTROL_FAILED");
+        }
+    }
+
+    /** User action only; never enables notification access automatically. */
+    @PluginMethod
+    public void openMediaAccessSettings(PluginCall call) {
+        try {
+            getActivity().startActivity(new Intent(
+                android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
+            call.resolve();
+        } catch (Exception e) { call.reject("MEDIA_SETTINGS_UNAVAILABLE"); }
+    }
+
 }
