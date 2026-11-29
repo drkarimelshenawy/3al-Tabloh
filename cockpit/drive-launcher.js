@@ -1,4 +1,4 @@
-/* 3al-Tabloh Drive HOME configuration; Android system remains sole authority. */
+/* 3al-Tabloh AutoHome is the optional launcher; 3al-Tabloh Drive Mode remains in-app. */
 (function(root){
  'use strict';
  const plugin=()=>root.Capacitor?.Plugins?.TablohDrive;
@@ -20,7 +20,7 @@
    status.textContent=say('جارٍ قراءة الواجهة الحالية…','Checking selected HOME app…');
    try{
     const result=await plugin().status();
-    status.textContent=result?.isDefault?say('ع التابلوه هو الواجهة الرئيسية الحالية.','3al-Tabloh is currently the selected HOME app.'):say('يمكنك اختيار ع التابلوه Drive من إعدادات الواجهة الرئيسية للجهاز.','You can choose 3al-Tabloh Drive in the device HOME settings.');
+    status.textContent=result?.isDefault?say('3al-Tabloh AutoHome هي الواجهة الرئيسية الحالية.','3al-Tabloh AutoHome is currently the selected HOME app.'):say('اختر 3al-Tabloh AutoHome من إعدادات الواجهة الرئيسية للجهاز.','Choose 3al-Tabloh AutoHome in the device HOME settings.');
    }catch{
     status.textContent=say('تعذر معرفة الواجهة الحالية؛ يمكنك فتح إعدادات Android.','Could not determine the current HOME app. Open Android settings to check.');
    }
