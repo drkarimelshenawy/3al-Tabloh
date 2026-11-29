@@ -141,3 +141,15 @@ html[dir="ltr"] .car-catalog-overlay{direction:ltr}
 .maint-section-new{margin-block:8px 12px}
 .maint-tabs-new{margin-inline:12px!important}
 .maint-tools-disclosure{margin-inline:12px!important}
+
+/* PG7: one row, no explanatory card, no inline settings. */
+.pg7-smart-row{margin:4px 12px 8px;padding:2px 0;display:flex;align-items:center;gap:8px;min-height:40px;color:var(--gpro-text,#182b38)}
+.pg7-smart-row .smart-switch{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:650;white-space:normal;min-width:0}
+.pg7-smart-row .smart-switch input{flex-shrink:0;width:36px;height:22px}
+.pg7-smart-row .smart-switch input:after{width:16px;height:16px}
+.pg7-smart-row .smart-switch input:checked:after{inset-inline-start:16px}
+.pg7-smart-row>small{color:var(--gpro-muted,#5b6068);font-size:11px}
+.pg7-smart-actions{margin-inline-start:auto;display:flex;gap:2px}
+.pg7-smart-actions button{width:40px;height:40px;border:0;background:transparent;color:var(--gpro-text,#182b38);font-size:20px;border-radius:10px;padding:0}
+.pg7-smart-actions button:focus-visible{outline:2px solid var(--gpro-accent,#f47b20)}
+@media(max-width:340px){.pg7-smart-row{gap:4px}.pg7-smart-row .smart-switch{font-size:12px}.pg7-smart-actions button{width:36px}}
