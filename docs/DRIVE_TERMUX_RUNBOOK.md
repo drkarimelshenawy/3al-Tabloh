@@ -32,7 +32,9 @@ Both scripts fail on a dirty tracked working tree or unexpected branch. `--web-o
 ## First installation of the separate QA app
 After a green build, open **Files → Downloads** and select the generated `3al-Tabloh-QA-*.apk`. The app should appear as **3al-Tabloh QA**, while the existing **3al-Tabloh** remains installed. Test `3al-Tabloh Drive Mode` inside QA before selecting **3al-Tabloh QA AutoHome** in Android's HOME picker, and check how to restore the OEM Home before changing it.
 
-**QA limitations:** local storage is isolated by Android application ID, but any online Firebase/AppCore services, authentication, backend endpoints or catalog feeds may still connect to their existing environments. Avoid real-account writes and production notification tests. Native Google/Firebase features tied to the official app ID may be unavailable under the QA package until a separately configured test backend is supplied. No such backend is created by this QA package suffix.
+**QA Firebase build fix (2026-11-29):** Debug uses generated `android/app/src/debug/google-services.json` containing an intentionally **nonexistent** Firebase project `tabloh-qa-offline-invalid` and matching `com.altabloh.app.qa` client. This is for compiling and UI testing only, **not a registered Firebase app**. The production `config/appcore-google-services.json`, normal `android/google-services.json` and signed release are unchanged. Native Firebase/Auth/FCM/AppCore services should be treated as **unavailable** in this QA build. If the system requests those services, do not test with real users or production accounts.
+
+**QA limitations:** local storage is isolated by Android application ID, but **Web JavaScript in the shared UI, AppCore endpoints, hosted catalogs, login and other network integrations may still contact their normal production services**. The dummy native Firebase JSON does not block WebView network requests. For a fully disconnected test, disable internet access during the UI testing session. Do not test sign-in, notifications or remote writes with production data.  Avoid real-account writes and production notification tests. Native Google/Firebase features tied to the official app ID may be unavailable under the QA package until a separately configured test backend is supplied. No such backend is created by this QA package suffix.
 
 If Gradle, manifest merging, aapt2 or the QA package verification fails, read the named step's log under `$HOME/AlTabloh-Drive-*-QA/` and **do not install the earlier same-package debug APK**.
 
@@ -45,6 +47,10 @@ If Gradle, manifest merging, aapt2 or the QA package verification fails, read th
 6. GPS and OBD show unavailable state before hardware connection; no fake readings.
 7. Confirm existing Garage, maintenance, trips, backups, Web/PWA, AppCore and storage retained.
 8. Only then plan a new `versionName` and increased `versionCode`, verify original signer against the actually installed APK, build/sign with the existing legitimate key and issue a release.
+
+## Last Termux evidence
+- Prior isolated Debug attempt failed at `app:processDebugGoogleServices`: production JSON had no `com.altabloh.app.qa` client. This build-time mismatch is the reason for adding the dedicated debug JSON.
+- This code has not yet been compiled or installed on the user's phone after the fix; rerun the existing Termux script and check its logs. The generated QA JSON is deliberately not usable for real Firebase services.
 
 ## Known blockers at this checkpoint
 - GitHub Actions reported a failed workflow; its job logs were not readable through the current connector, so root cause remains unknown.
