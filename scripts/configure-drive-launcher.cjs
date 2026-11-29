@@ -1,7 +1,7 @@
 'use strict';
 /* Optional Android HOME alias for 3al-Tabloh Drive.
  * The standard LAUNCHER activity remains unchanged; users select HOME in Android.
- * Run AFTER configure-android.cjs on a generated Capacitor Android project.
+ * Called from configure-android.cjs on a generated Capacitor Android project.
  */
 const fs=require('node:fs'),path=require('node:path');
 const base=path.resolve(__dirname,'..','android','app','src','main');
@@ -15,14 +15,14 @@ function verifyOrWrite(file,updated){
  else if(old!==updated)fs.writeFileSync(file,updated);
 }
 let xml=fs.readFileSync(manifest,'utf8');
-const marker='<!-- 3al-Tabloh Drive optional HOME -->';
+const marker='<!-- 3al-Tabloh AutoHome optional HOME -->';
 const alias=`    ${marker}
     <activity-alias
         android:name=".DriveHome"
         android:targetActivity=".MainActivity"
         android:enabled="true"
         android:exported="true"
-        android:label="ع التابلوه Drive">
+        android:label="3al-Tabloh AutoHome">
         <intent-filter>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.HOME" />
@@ -36,7 +36,7 @@ if(!xml.includes(marker)){
  xml=xml.replace('</application>',alias+'    </application>');
 }
 // Android 11+ visibility: only apps with a standard launcher entry, no QUERY_ALL_PACKAGES.
-const queriesMark='<!-- 3al-Tabloh Drive launcher app visibility -->';
+const queriesMark='<!-- 3al-Tabloh AutoHome launcher app visibility -->';
 if(!xml.includes(queriesMark)){
  const queries=`    ${queriesMark}
     <queries>
@@ -51,7 +51,7 @@ if(!xml.includes(queriesMark)){
 }
 verifyOrWrite(manifest,xml);
 let java=fs.readFileSync(activity,'utf8');
-const begin='// 3al-Tabloh Drive HOME intent dispatch';
+const begin='// 3al-Tabloh AutoHome HOME intent dispatch';
 const dispatch=`
         ${begin}
         if (getIntent() != null && getIntent().hasCategory(android.content.Intent.CATEGORY_HOME)
@@ -76,7 +76,7 @@ if(!java.includes(call)){
  if(!java.includes('super.onCreate(savedInstanceState);'))throw Error('Cannot register Drive plugin');
  java=java.replace('super.onCreate(savedInstanceState);',call+'\n        super.onCreate(savedInstanceState);');
 }
-const newIntentMarker='// 3al-Tabloh Drive HOME onNewIntent';
+const newIntentMarker='// 3al-Tabloh AutoHome HOME onNewIntent';
 if(!java.includes(newIntentMarker)){
  const last=java.lastIndexOf('}');
  if(last<0)throw Error('MainActivity Java closing brace not found');
