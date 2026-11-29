@@ -84,7 +84,7 @@ public class TablohDrivePlugin extends Plugin {
     @PluginMethod
     public void getAppIcon(PluginCall call) {
         String requested = call.getString("packageName");
-        if (requested == null || !requested.matches("[a-zA-Z0-9_]+(?:\\\\.[a-zA-Z0-9_]+)+")
+        if (requested == null || !requested.matches("[a-zA-Z0-9_]+(?:\\.[a-zA-Z0-9_]+)+")
                 || requested.equals(getContext().getPackageName())) {
             call.reject("INVALID_APP");
             return;
@@ -118,42 +118,78 @@ public class TablohDrivePlugin extends Plugin {
         }
     }
 
-    /** Keep Android status bar icons legible over the dark driving surface.
-     * Restore the previous window appearance when the driving document exits.
+    /** Configure immersive chrome only for the active cockpit document.
+     * The user can reveal transient bars with Android system gestures.
+     * Original status-bar appearance and visible states are restored on exit.
      */
     private Boolean previousLightStatusBar;
+    private Boolean previousStatusVisible;
+    private Boolean previousNavigationVisible;
+    private Integer previousLegacyUiFlags;
 
-    private void applyStatusBar(boolean driving) {
+    private void applyStatusBar(boolean driving, boolean immersive) {
         android.view.Window window = getActivity().getWindow();
+        android.view.View decor = window.getDecorView();
         if (android.os.Build.VERSION.SDK_INT >= 30) {
             android.view.WindowInsetsController controller = window.getInsetsController();
             if (controller == null) return;
             int mask = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS;
             if (driving && previousLightStatusBar == null) {
                 previousLightStatusBar = (controller.getSystemBarsAppearance() & mask) != 0;
+                android.view.WindowInsets insets = decor.getRootWindowInsets();
+                previousStatusVisible = insets == null || insets.isVisible(android.view.WindowInsets.Type.statusBars());
+                previousNavigationVisible = insets == null || insets.isVisible(android.view.WindowInsets.Type.navigationBars());
             }
             if (previousLightStatusBar != null) {
                 controller.setSystemBarsAppearance(!driving && previousLightStatusBar ? mask : 0, mask);
             }
-        } else if (android.os.Build.VERSION.SDK_INT >= 23) {
-            android.view.View decor = window.getDecorView();
+            final int status = android.view.WindowInsets.Type.statusBars();
+            final int navigation = android.view.WindowInsets.Type.navigationBars();
+            if (driving && immersive) {
+                controller.setSystemBarsBehavior(
+                    android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                controller.hide(status | navigation);
+            } else if (driving) {
+                controller.show(status | navigation);
+            } else {
+                if (Boolean.FALSE.equals(previousStatusVisible)) controller.hide(status);
+                else controller.show(status);
+                if (Boolean.FALSE.equals(previousNavigationVisible)) controller.hide(navigation);
+                else controller.show(navigation);
+            }
+        } else {
             int flags = decor.getSystemUiVisibility();
-            int mask = android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
-            if (driving && previousLightStatusBar == null) previousLightStatusBar = (flags & mask) != 0;
-            if (previousLightStatusBar != null) {
-                decor.setSystemUiVisibility(!driving && previousLightStatusBar ? flags | mask : flags & ~mask);
+            if (driving && previousLegacyUiFlags == null) previousLegacyUiFlags = flags;
+            int light = android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+            if (driving && previousLightStatusBar == null)
+                previousLightStatusBar = (flags & light) != 0;
+            if (!driving && previousLegacyUiFlags != null) {
+                decor.setSystemUiVisibility(previousLegacyUiFlags);
+            } else if (driving) {
+                int next = flags & ~light;
+                final int immersiveFlags = android.view.View.SYSTEM_UI_FLAG_FULLSCREEN
+                        | android.view.View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                        | android.view.View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY;
+                next = immersive ? (next | immersiveFlags) : (next & ~immersiveFlags);
+                decor.setSystemUiVisibility(next);
             }
         }
-        if (!driving) previousLightStatusBar = null;
+        if (!driving) {
+            previousLightStatusBar = null;
+            previousStatusVisible = null;
+            previousNavigationVisible = null;
+            previousLegacyUiFlags = null;
+        }
     }
 
     @PluginMethod
     public void setChrome(PluginCall call) {
         Boolean driving = call.getBoolean("driving");
+        Boolean immersive = call.getBoolean("immersive");
         if (driving == null) { call.reject("INVALID_CHROME_STATE"); return; }
         getActivity().runOnUiThread(() -> {
             try {
-                applyStatusBar(driving);
+                applyStatusBar(driving, Boolean.TRUE.equals(immersive));
                 call.resolve();
             } catch (Exception e) { call.reject("CHROME_UNAVAILABLE"); }
         });
