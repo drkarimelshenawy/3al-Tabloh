@@ -15,11 +15,17 @@
 4. An Arabic/English settings panel appears in the *existing* cockpit. On browsers it explicitly says HOME selection is unsupported; the cockpit continues to work in-app.
 5. The native patch runs as part of `scripts/configure-android.cjs`, supports `--check`, and is idempotent.
 6. Focused source tests in `tests/drive-launcher.test.cjs`.
+7. Original responsive Drive Hub with GPS/OBD status mirrored from existing elements, direct controls for navigation, media, OBD and GPS, and safe links to trips, roadside, vehicles and maintenance. Source in `cockpit/drive-hub.js` / `.css`; test in `tests/drive-hub.test.cjs`.
+8. Offline service-worker precache includes every new Cockpit resource; cache revision advances from r56 to r57 without raising APK version.
 
 ## Deliberately not represented as complete
 - Android Auto integration, Android Automotive OS, automatic boot/background location, embedded navigation, cross-app media control and full app drawer.
 - Real-device HOME picker availability, Activity recreation and session restoration, Android 16 head-unit compatibility, GPS/OBD hardware readings, safety gating.
 - New APK or a signed release; no Web production deployment.
+
+## Verification observed
+- GitHub connector file review and JavaScript syntax parsing succeeded for new JS source and tests. Manual source checks confirmed app-internal routes, opt-in HOME settings, and no fictional sensor readings in Drive Hub.
+- GitHub Actions check for the earlier commit reported failure; job-step list returned empty and job log download failed. Root cause **unknown**. No full `npm test`, `npm run build:android:web`, Java compilation or signed APK verified. Do not present this PR as release-ready.
 
 ## QA / release gates
 1. Run `npm run check && npm test && npm run build:android:web`.
