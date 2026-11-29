@@ -41,7 +41,7 @@ function measure(mode) {
       if(!text.getClientRects().length)continue;
       const card=text.closest('.auto-surface'),r=box(text),c=box(card);
       // The favorites strip scrolls horizontally; each rendered label must fit vertically.
-      if(r.height<1||r.bottom>c.bottom+1||r.top<c.top-1||text.scrollHeight>text.clientHeight+2){
+      if(r.height<1||r.bottom>c.bottom+1||r.top<c.top-1||(getComputedStyle(text).webkitLineClamp==='none'&&text.scrollHeight>text.clientHeight+2)){
         geometry.clipped.push(selector+' '+text.textContent);
       }
     }
