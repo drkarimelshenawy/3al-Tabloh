@@ -12,17 +12,36 @@
   const en=localStorage.getItem('3at-lang')==='en',say=(ar,enText)=>en?enText:ar;
   document.documentElement.lang=en?'en':'ar';document.documentElement.dir=en?'ltr':'rtl';
   document.body.dataset.runtime=mode;
-  // No location, notification or accessibility privileges: only status icon contrast.
+  // Launcher personalization is display-only: never changes Android package/HOME identity.
+  const PREF_KEY='3al-tabloh:autohome:display:v1';
+  const getPrefs=()=>{try{const p=JSON.parse(localStorage.getItem(PREF_KEY)||'{}');return p&&typeof p==='object'?p:{}}catch{return {}}};
+  const displayTitle=()=>{
+   if(mode!=='autohome')return 'DRIVE MODE';
+   const p=getPrefs(),v=String(p.title||'AutoHome');
+   if(v==='custom')return String(p.custom||'AutoHome').trim().slice(0,28)||'AutoHome';
+   if(v==='auto')return en?'3al-Tabloh':'عَ التابلوه';
+   return ['3al-Tabloh','عَ التابلوه','AutoHome'].includes(v)?v:'AutoHome';
+  };
+  function writePrefs(patch){
+   const next={...getPrefs(),...patch};
+   try{localStorage.setItem(PREF_KEY,JSON.stringify(next))}catch{}
+   root.dispatchEvent(new Event('tabloh-autohome-prefs'));
+  }
+  root.TablohAutoHomePrefs={read:getPrefs,write:writePrefs,title:displayTitle};
+  // Native system bars remain available through system gestures and a user-visible setting.
   let visible=true, frame=0;
   function chrome(driving){
    const native=root.TablohDriveNative.plugin('TablohDrive');
-   if(native?.setChrome)void native.setChrome({driving}).catch(()=>{});
+   if(native?.setChrome)void native.setChrome({driving,immersive:driving&&getPrefs().showAndroidBars!==true}).catch(()=>{});
   }
   function refreshChrome(){
    if(!visible || document.hidden || frame)return;
    frame=root.requestAnimationFrame(()=>{frame=0;if(visible)chrome(true)});
   }
   chrome(true);
+  root.addEventListener('tabloh-autohome-prefs',()=>{
+   if(visible){chrome(true);document.querySelector('.runtime-bar>strong')?.replaceChildren(document.createTextNode(displayTitle()))}
+  });
   root.addEventListener('pageshow',()=>{visible=true;refreshChrome()});
   root.addEventListener('resize',refreshChrome);
   root.addEventListener('focus',refreshChrome);
@@ -33,7 +52,7 @@
   document.title=title;
   const dashboard=document.getElementById('cockpit');
   const bar=document.createElement('header');bar.className='runtime-bar';
-  const label=document.createElement('strong');label.textContent=title;bar.append(label);
+  const label=document.createElement('strong');label.textContent=displayTitle();bar.append(label);
   const exit=document.createElement('button');exit.textContent=say('فتح التطبيق','Open app');exit.onclick=()=>location.assign('../index.html#/home');bar.append(exit);
   if(mode==='drive'){exit.textContent=say('خروج من وضع القيادة','Exit Drive Mode');exit.onclick=()=>{if(root.confirm(say('إنهاء وضع القيادة؟','Exit Drive Mode?')))location.replace('../index.html#/home')};}
   document.body.prepend(bar);
