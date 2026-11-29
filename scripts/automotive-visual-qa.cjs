@@ -4,7 +4,7 @@ const {chromium}=require('playwright');
 const fs=require('node:fs');
 const path=require('node:path');
 const assert=require('node:assert/strict');
-const SIZES=[[360,800],[393,873],[800,480],[1024,600],[1280,720],[1920,720]];
+const SIZES=[[1536,864],[360,800],[393,873],[800,480],[1024,600],[1280,720],[1920,720]];
 const URL_BASE=process.env.QA_URL||'http://127.0.0.1:8765';
 (async()=>{
  const browser=await chromium.launch({
@@ -24,9 +24,9 @@ const URL_BASE=process.env.QA_URL||'http://127.0.0.1:8765';
     const name=[mode,lang,width+'x'+height].join('-');
     try{
      await page.goto(URL_BASE+'/cockpit/index.html?mode='+mode,{waitUntil:'load'});
-     await page.locator('.sovereign-ui .auto-dock').waitFor({timeout:12000});
+     await page.locator(mode==='autohome'?'.precision-sidebar':'.sovereign-ui .auto-dock').waitFor({timeout:12000});
      const geometry=await page.evaluate(()=>{
-      const names=['.runtime-bar','.auto-stage','.auto-nav','.auto-cluster','.auto-media','.auto-vehicle','.auto-favorites','.auto-dock'];
+      const names=['.runtime-bar','.auto-stage','.auto-nav','.auto-cluster','.auto-media','.auto-vehicle','.auto-favorites','.auto-dock','.precision-sidebar','.precision-home-clock','.precision-trip'];
       const rects={};
       for(const selector of names){
        const el=document.querySelector(selector);
@@ -54,7 +54,7 @@ const URL_BASE=process.env.QA_URL||'http://127.0.0.1:8765';
       };
      });
      await page.screenshot({path:path.join(folder,name+'.png'),fullPage:false});
-     const stage=geometry.rects['.auto-stage'],dock=geometry.rects['.auto-dock'];
+     const stage=geometry.rects['.auto-stage'],dock=geometry.rects[mode==='autohome'?'.precision-sidebar':'.auto-dock'];
      assert(stage&&dock,'Missing active cockpit stage/dock');
      assert.equal(errors.length,0,'JavaScript errors: '+errors.join('; '));
      assert(geometry.scroll[0]<=width+1,'Document horizontal overflow');
@@ -62,7 +62,7 @@ const URL_BASE=process.env.QA_URL||'http://127.0.0.1:8765';
      assert(dock.bottom<=height+1,'Dock below viewport');
      assert.equal(geometry.conflicts.length,0,'Overlapping cards: '+JSON.stringify(geometry.conflicts));
      assert.equal(geometry.clipped.length,0,'Clipped card content: '+geometry.clipped.join(', '));
-     await page.locator('.auto-dock [data-auto-action="navigation"]').click();
+     await page.locator((mode==='autohome'?'.precision-sidebar':'.auto-dock')+' [data-auto-action="navigation"]').click();
      assert(await page.locator('#navigationPanel').evaluate(el=>el.open),'Navigation overlay not opening');
      results.push({name,pass:true,geometry,errors});
      console.log('PASS '+name);
@@ -79,3 +79,4 @@ const URL_BASE=process.env.QA_URL||'http://127.0.0.1:8765';
  if(failures){console.error('FAILED '+failures+' viewport cases. Review screenshots and results.json');process.exitCode=1}
  else console.log('PASS visual geometry: '+results.length+' actual rendered viewports');
 })().catch(e=>{console.error(e);process.exitCode=1});
+
