@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="obd-transports.css?v=1">
 <link rel="stylesheet" href="navigation.css?v=1">
 <link rel="stylesheet" href="gps-speed.css?v=1">
+<link rel="stylesheet" href="drive-hub.css?v=1">
 <script src="mocar-themes.js?v=1" defer></script>
 <script src="cockpit.js?v=1" defer></script>
 <script src="../diagnostics/obd-pid-core.js?v=1" defer></script>
@@ -20,6 +21,7 @@
 <script src="local-media.js?v=5" defer></script>
 <script src="gps-speed.js?v=1" defer></script>
 <script src="drive-launcher.js?v=1" defer></script>
+<script src="drive-hub.js?v=1" defer></script>
 <link rel="stylesheet" href="../assets/module-shell.css"><script src="../assets/module-shell.js" defer></script><script src="../assets/garaj-obd-context.js" defer></script></head>
 <body data-layout="panorama" data-palette="ocean"><header class="module-app-header"><a href="../index.html#/home" aria-label="Home"><img src="../assets/logo-horizontal.png" alt="ع التابلوه"></a><a class="module-settings" href="../index.html#/settings" data-ar="الإعدادات" data-en="Settings">الإعدادات</a></header>
 <main class="dashboard" id="cockpit">
@@ -45,6 +47,34 @@
     <div class="tile-heading"><span class="eyebrow" data-ar="الاختصارات" data-en="Quick shortcuts">الاختصارات</span><span class="mini" data-ar="داخل ع التابلوه" data-en="Within 3al Tabloh">داخل ع التابلوه</span></div>
     <nav id="shortcuts" class="shortcuts" aria-label="اختصارات داخل التطبيق"></nav>
   </article>
+</section>
+<section class="drive-hub" id="driveHub" aria-label="3al-Tabloh Drive Hub">
+ <header class="drive-hub-head">
+  <div class="drive-hub-title">
+   <span class="drive-hub-mark" aria-hidden="true">◈</span>
+   <div><h2 data-ar="ع التابلوه Drive" data-en="3al-Tabloh Drive">ع التابلوه Drive</h2>
+   <p data-ar="اختصارات القيادة — كل خدمات مركبتك في مكان واحد" data-en="Driving shortcuts — your vehicle services in one place">اختصارات القيادة — كل خدمات مركبتك في مكان واحد</p></div>
+  </div><time id="driveHubTime" class="drive-hub-clock" aria-label="الوقت الحالي">--:--</time>
+ </header>
+ <div class="drive-hub-actions">
+  <button type="button" class="drive-hub-action" data-drive-panel="navigation"><span aria-hidden="true">🧭</span><span data-ar="الملاحة" data-en="Navigation">الملاحة</span></button>
+  <button type="button" class="drive-hub-action" data-drive-panel="media"><span aria-hidden="true">♫</span><span data-ar="الوسائط" data-en="Media">الوسائط</span></button>
+  <button type="button" class="drive-hub-action" data-drive-panel="obd"><span aria-hidden="true">◉</span><span data-ar="عدادات OBD" data-en="OBD gauges">عدادات OBD</span></button>
+  <button type="button" class="drive-hub-action" data-drive-panel="gps"><span aria-hidden="true">◎</span><span data-ar="سرعة GPS" data-en="GPS speed">سرعة GPS</span></button>
+ </div>
+ <div class="drive-hub-status" aria-label="حالة مستشعرات القيادة">
+  <div class="drive-hub-state"><span aria-hidden="true">🛰️</span><div><strong data-ar="حالة GPS" data-en="GPS status">حالة GPS</strong><small id="driveGpsState" role="status" data-ar="غير نشط" data-en="Inactive">غير نشط</small></div></div>
+  <div class="drive-hub-state"><span aria-hidden="true">🔌</span><div><strong data-ar="اتصال OBD" data-en="OBD connection">اتصال OBD</strong><small id="driveObdState" role="status" data-ar="غير متصل" data-en="Not connected">غير متصل</small></div></div>
+ </div>
+ <nav class="drive-hub-secondary" aria-label="وصول سريع">
+  <a href="../trips/index.html" data-ar="↗ الرحلات" data-en="↗ Trips">↗ الرحلات</a>
+  <a href="../roadside/index.html" data-ar="✚ الطوارئ" data-en="✚ Roadside">✚ الطوارئ</a>
+  <a href="../index.html#/maintenance" data-ar="⚒ الصيانة" data-en="⚒ Maintenance">⚒ الصيانة</a>
+  <a href="../index.html#/cars" data-ar="▣ مركباتي" data-en="▣ My vehicles">▣ مركباتي</a>
+  <button type="button" data-drive-panel="design" data-ar="⚙ تخصيص Drive" data-en="⚙ Customize Drive">⚙ تخصيص Drive</button>
+  <button type="button" data-drive-panel="launcher" data-ar="⌂ اختيار اللانشر" data-en="⌂ Select launcher">⌂ اختيار اللانشر</button>
+ </nav>
+ <p class="drive-hub-footnote" data-ar="القراءات تظهر فقط بعد الاتصال الفعلي. استخدم الإعدادات والسيارة متوقفة." data-en="Measurements appear only after a real connection. Configure while parked.">القراءات تظهر فقط بعد الاتصال الفعلي. استخدم الإعدادات والسيارة متوقفة.</p>
 </section>
 <details class="config gps-card" id="gpsPanel">
 <summary><span data-ar="🛰️ عداد سرعة GPS الاختياري" data-en="🛰️ Optional GPS speed">🛰️ عداد سرعة GPS الاختياري</span><span aria-hidden="true">◎</span></summary>
