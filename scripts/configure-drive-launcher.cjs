@@ -60,7 +60,7 @@ else fs.writeFileSync(pluginTarget,plugin);
 const call='registerPlugin(TablohDrivePlugin.class);';
 if(!java.includes(call)){
  if(!java.includes('super.onCreate(savedInstanceState);'))throw Error('Cannot register Drive plugin');
- java=java.replace('super.onCreate(savedInstanceState);',call+'\\n        super.onCreate(savedInstanceState);');
+ java=java.replace('super.onCreate(savedInstanceState);',call+'\n        super.onCreate(savedInstanceState);');
 }
 const newIntentMarker='// 3al-Tabloh Drive HOME onNewIntent';
 if(!java.includes(newIntentMarker)){
