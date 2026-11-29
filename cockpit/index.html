@@ -19,6 +19,7 @@
 <script src="navigation.js?v=3" defer></script>
 <script src="local-media.js?v=5" defer></script>
 <script src="gps-speed.js?v=1" defer></script>
+<script src="drive-launcher.js?v=1" defer></script>
 <link rel="stylesheet" href="../assets/module-shell.css"><script src="../assets/module-shell.js" defer></script><script src="../assets/garaj-obd-context.js" defer></script></head>
 <body data-layout="panorama" data-palette="ocean"><header class="module-app-header"><a href="../index.html#/home" aria-label="Home"><img src="../assets/logo-horizontal.png" alt="ع التابلوه"></a><a class="module-settings" href="../index.html#/settings" data-ar="الإعدادات" data-en="Settings">الإعدادات</a></header>
 <main class="dashboard" id="cockpit">
@@ -135,7 +136,18 @@
 <div class="obd-results" id="obdResults" aria-label="قراءات المحرك من المحول"></div>
 </div>
 </details>
-<footer class="disclaimer" data-ar="أداة عرض وتخصيص داخل التطبيق، وليست Launcher للنظام أو Android Auto. تجنب ضبط الواجهة أثناء القيادة." data-en="In-app dashboard preview, not an Android system launcher or Android Auto. Do not adjust settings while driving.">أداة عرض وتخصيص داخل التطبيق، وليست Launcher للنظام أو Android Auto. تجنب ضبط الواجهة أثناء القيادة.</footer>
+<details class="config" id="driveLauncherPanel">
+<summary><span data-ar="🚘 ع التابلوه Drive — الواجهة الرئيسية" data-en="🚘 3al-Tabloh Drive — HOME launcher">🚘 ع التابلوه Drive — الواجهة الرئيسية</span><span aria-hidden="true">⚙</span></summary>
+<div class="config-inside">
+<p data-ar="وضع القيادة يعمل داخل ع التابلوه دون أي تغيير في النظام. على شاشات Android المتوافقة يمكنك اختيار ع التابلوه Drive كواجهة HOME من إعدادات النظام، وإلغاء الاختيار في أي وقت." data-en="Driving works within 3al-Tabloh without changing the system. On compatible Android head units you may select 3al-Tabloh Drive as HOME in system settings and undo your choice at any time.">وضع القيادة يعمل داخل ع التابلوه دون أي تغيير في النظام. على شاشات Android المتوافقة يمكنك اختيار ع التابلوه Drive كواجهة HOME من إعدادات النظام، وإلغاء الاختيار في أي وقت.</p>
+<p data-drive-status role="status" aria-live="polite"></p>
+<div class="settings-actions">
+<button type="button" data-drive-open disabled data-ar="فتح إعدادات واجهة Home" data-en="Open Android HOME settings">فتح إعدادات واجهة Home</button>
+<button type="button" data-drive-refresh data-ar="تحديث الحالة" data-en="Refresh status">تحديث الحالة</button>
+</div>
+<p data-ar="قد تمنع الشركة المصنّعة تغيير واجهة Home على بعض شاشات السيارات. اختيار اللانشر لا يمنح التطبيق صلاحيات نظام إضافية." data-en="Some manufacturers restrict HOME replacement. Choosing the launcher does not grant privileged system access.">قد تمنع الشركة المصنّعة تغيير واجهة Home على بعض شاشات السيارات. اختيار اللانشر لا يمنح التطبيق صلاحيات نظام إضافية.</p>
+</div></details>
+<footer class="disclaimer" data-ar="واجهة قيادة داخل التطبيق، مع اختيار HOME اختياري على أجهزة Android المتوافقة. ليست Android Auto. اضبط الإعدادات والسيارة متوقفة." data-en="In-app drive cockpit with optional Android HOME selection on compatible devices; not Android Auto. Configure while parked.">أداة عرض وتخصيص داخل التطبيق، وليست Launcher للنظام أو Android Auto. تجنب ضبط الواجهة أثناء القيادة.</footer>
 <p id="message" role="status" aria-live="polite" class="message"></p>
 </main>
 <nav class="unified-module-nav" aria-label="أقسام التطبيق"><a href="../index.html#/home"><span aria-hidden="true">⌂</span><span data-ar="الرئيسية" data-en="Home">الرئيسية</span></a><a href="../index.html#/cars"><span aria-hidden="true">▣</span><span data-ar="مركباتي" data-en="Vehicles">مركباتي</span></a><a href="../index.html#/maintenance"><span aria-hidden="true">⚒</span><span data-ar="الصيانة" data-en="Maintenance">الصيانة</span></a><a href="../index.html#/activity"><span aria-hidden="true">▤</span><span data-ar="التقارير والسجل" data-en="Reports & history">التقارير والسجل</span></a><a href="../index.html#/settings"><span aria-hidden="true">⚙</span><span data-ar="الإعدادات" data-en="Settings">الإعدادات</span></a></nav>
