@@ -22,3 +22,12 @@
 .drive-hub-footnote{margin:10px 0 0;color:var(--muted);font-size:.74rem}
 @media(max-width:760px){.drive-hub-actions{grid-template-columns:repeat(2,minmax(0,1fr))}.drive-hub-action{min-height:84px}.drive-hub-status{grid-template-columns:1fr}}
 @media(max-width:370px){.drive-hub-actions{gap:7px}.drive-hub-action{font-size:.8rem}.drive-hub{padding:11px}}
+
+/* Device app drawer: system supplied labels, not embedded app icons. */
+.drive-apps-inner{grid-template-columns:1fr}
+.drive-apps-inner input,.drive-apps-inner button{background:#10293c;border:1px solid var(--line);color:var(--text);border-radius:12px;min-height:48px;padding:10px 12px}
+.drive-apps-inner button:disabled{opacity:.52}
+.drive-apps-inner p{margin:2px 0;color:var(--muted)}
+.drive-apps-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.drive-app-button{font-weight:600;text-align:center;overflow-wrap:anywhere}
+.drive-app-button:hover,.drive-app-button:focus-visible{border-color:var(--accent);color:var(--accent)}
