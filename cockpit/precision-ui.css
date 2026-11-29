@@ -276,3 +276,111 @@ html[lang=en] .precision-ui .auto-stage > * {direction:ltr}
   .precision-ui[data-runtime=autohome] .auto-favorites button {grid-template:1fr / 24px minmax(0,1fr);width:clamp(100px,14vw,150px)}
   .precision-ui[data-runtime=autohome] .precision-home-clock {gap:0}
 }
+
+
+/* Owner-approved UI controls: preserve reference geometry, accessibility and safe areas. */
+.precision-ui .auto-status > strong {
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  padding-inline:clamp(6px,1.5vw,22px);
+}
+.precision-ui .auto-media{position:relative;overflow:hidden}
+.precision-ui .auto-transport{
+  display:flex;align-items:center;justify-content:space-evenly;
+  gap:clamp(1px,.4vw,8px);width:100%;min-width:0;
+}
+.precision-ui .auto-transport button{
+  display:grid;place-items:center;flex:0 1 auto;
+  width:clamp(32px,4.2vmin,52px);height:clamp(32px,4.2vmin,52px);
+  min-width:0;min-height:0;border:0;border-radius:15px;
+  background:transparent;color:#e8d9b8;box-shadow:none;
+}
+.precision-ui .auto-transport button svg {width:65%;height:65%}
+.precision-ui .auto-transport [data-auto-action="play"]{
+  width:clamp(43px,6vmin,67px);height:clamp(43px,6vmin,67px);
+  border:2px solid #efcb88;border-radius:50%;
+  box-shadow:0 0 13px #d6ad6480,inset 0 0 8px #d6ad6435;
+  color:#f7dfb2;flex-shrink:0;
+}
+.precision-ui .auto-transport button:last-child:not([data-auto-action="play"]){
+  width:clamp(32px,4.2vmin,52px);height:clamp(32px,4.2vmin,52px);
+  border:0;border-radius:15px;box-shadow:none;
+}
+.precision-ui .auto-transport button:disabled {opacity:.3;cursor:not-allowed}
+.precision-ui .auto-transport button[aria-pressed="true"] {color:#63e0ff}
+.precision-ui .auto-media .precision-media-source {
+  position:absolute;inset-block-start:5px;inset-inline-end:7px;
+  display:grid;place-items:center;min-width:28px;min-height:28px;
+  width:clamp(28px,3.1vmin,38px);height:clamp(28px,3.1vmin,38px);
+  padding:4px;border:1px solid #65899a;background:#071c2ccf;
+  border-radius:10px;color:#dfc494;z-index:2;
+}
+.precision-ui .precision-media-source svg{width:100%;height:100%}
+.precision-ui .precision-media-source span{display:none}
+.precision-ui .auto-media #autoTrack{
+  padding-inline-end:clamp(5px,2.7vmin,34px);
+}
+.precision-action-dialog{
+  position:fixed;inset:0;margin:auto;box-sizing:border-box;
+  width:min(92vw,450px);max-height:min(86dvh,730px);overflow:auto;
+  border-radius:clamp(18px,3vmin,30px);border:1px solid #bd9b6d;
+  padding:clamp(18px,3vw,30px);color:#f7f0e3;text-align:start;
+  background:linear-gradient(140deg,#1a3442,#081822 50%,#020b12);
+  box-shadow:0 18px 80px #000d,inset 0 2px 3px #6e9caa77;
+  font:inherit;direction:inherit;
+}
+.precision-action-dialog::backdrop{background:#000b;backdrop-filter:blur(5px)}
+.precision-action-dialog h2{margin:0 0 14px;font-size:clamp(1rem,2vw,1.45rem);color:#f0d6a1}
+.precision-action-dialog button,.precision-action-dialog input,.precision-action-dialog select{
+  font:inherit;max-width:100%;box-sizing:border-box;
+}
+.precision-action-dialog .precision-action-close{
+  margin:0 0 14px;border:1px solid #536c77;border-radius:12px;
+  background:#0c2230;color:#fff;padding:10px 14px;
+}
+.precision-action-dialog .precision-choice{
+  display:flex;flex-direction:column;gap:8px;text-align:start;
+  width:100%;min-height:70px;margin-block:10px;border:1px solid #597381;
+  border-radius:16px;padding:14px 16px;
+  background:linear-gradient(145deg,#28414b,#081622);color:#fff;
+}
+.precision-action-dialog .precision-choice strong{color:#ecd4a4}
+.precision-action-dialog .precision-choice small{color:#b8cfda;line-height:1.5}
+.precision-action-dialog .precision-choice:focus-visible,
+.precision-action-dialog button:focus-visible,
+.precision-action-dialog input:focus-visible,
+.precision-action-dialog select:focus-visible{
+  outline:2px solid #63dfff;outline-offset:3px;
+}
+.precision-action-dialog .precision-pref-select,
+.precision-action-dialog .precision-pref-custom{
+  display:block;width:100%;padding:12px;margin-block:12px;
+  color:#f7f0e3;background:#091e2b;border:1px solid #637f8f;border-radius:12px;
+}
+.precision-action-dialog .precision-pref-custom[hidden]{display:none}
+.precision-action-dialog .precision-pref-toggle{
+  display:flex;align-items:center;gap:12px;padding-block:10px;
+  color:#d9e7ea;
+}
+.precision-action-dialog .precision-pref-toggle input{accent-color:#cda76e;min-width:20px;min-height:20px}
+.precision-action-dialog .precision-pref-save,
+.precision-ui .precision-pref-open{
+  min-height:44px;padding:10px 16px;border:1px solid #bf9a60;
+  border-radius:14px;color:#f4d8a6;
+  background:linear-gradient(145deg,#30434e,#0b1b29);
+}
+.precision-action-dialog .precision-pref-save{width:100%;margin-block-start:12px}
+.precision-ui .precision-pref-open{display:block;width:100%;margin-bottom:12px}
+@media (max-width:650px){
+  .precision-ui .auto-media .precision-media-source{width:36px;height:36px}
+  .precision-ui .auto-transport button{width:clamp(34px,9vw,48px);height:clamp(34px,9vw,48px)}
+  .precision-ui .auto-transport button:last-child:not([data-auto-action="play"]){width:clamp(34px,9vw,48px);height:clamp(34px,9vw,48px)}
+  .precision-ui .auto-transport [data-auto-action="play"]{width:clamp(46px,11vw,62px);height:clamp(46px,11vw,62px)}
+}
+@media (max-height:520px) and (min-width:651px){
+ .precision-ui .auto-transport button,
+ .precision-ui .auto-transport button:last-child:not([data-auto-action="play"]){width:clamp(26px,4vh,39px);height:clamp(26px,4vh,39px)}
+ .precision-ui .auto-transport [data-auto-action="play"]{width:clamp(36px,6vh,49px);height:clamp(36px,6vh,49px)}
+}
+@media (prefers-reduced-motion:reduce){
+ .precision-ui .auto-media *, .precision-action-dialog *{animation:none!important;transition-duration:0s!important}
+}
