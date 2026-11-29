@@ -25,6 +25,14 @@
    close.onclick=()=>{panel.open=false};panel.prepend(close);
    panel.addEventListener('toggle',()=>{if(panel.open)dashboard.querySelectorAll(':scope>details').forEach(other=>{if(other!==panel)other.open=false})});
   });
+  // The app's AutoHome configuration link opens the real HOME preferences panel;
+  // it never silently changes Android's default launcher.
+  if(mode==='autohome'&&new URLSearchParams(location.search).get('panel')==='launcher'){
+   root.requestAnimationFrame?.(()=>{
+    const options=document.getElementById('driveLauncherPanel');
+    if(options){options.open=true;options.querySelector('[data-drive-refresh]')?.click();}
+   });
+  }
   const dock=document.querySelector('.drive-hub-actions');
   for(const [id,ar,english] of [['apps','التطبيقات','Apps'],['design','التخصيص','Customize'],['launcher','AutoHome','AutoHome']]){
    const b=document.createElement('button');b.type='button';b.textContent=say(ar,english);b.onclick=()=>{const p=document.getElementById({apps:'driveAppsPanel',design:'driveStudio',launcher:'driveLauncherPanel'}[id]);if(p)p.open=true};dock?.append(b);
