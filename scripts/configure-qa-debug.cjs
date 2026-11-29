@@ -23,7 +23,7 @@ const QA_FIREBASE=JSON.stringify({
   api_key:[{current_key:'QA_OFFLINE_NO_REAL_FIREBASE_API_KEY'}]
  }],
  configuration_version:'1'
-},null,2)+'\\n';
+},null,2)+'\n';
 const MARK='// 3al-Tabloh isolated QA debug build';
 const PROD='com.altabloh.app';
 const QA='com.altabloh.app.qa';
