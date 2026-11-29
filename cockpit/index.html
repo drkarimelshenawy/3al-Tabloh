@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="navigation.css?v=1">
 <link rel="stylesheet" href="gps-speed.css?v=1">
 <link rel="stylesheet" href="drive-hub.css?v=1">
+<link rel="stylesheet" href="drive-design-studio.css?v=1">
 <script src="mocar-themes.js?v=1" defer></script>
 <script src="cockpit.js?v=1" defer></script>
 <script src="../diagnostics/obd-pid-core.js?v=1" defer></script>
@@ -22,6 +23,7 @@
 <script src="gps-speed.js?v=1" defer></script>
 <script src="drive-launcher.js?v=1" defer></script>
 <script src="drive-hub.js?v=1" defer></script>
+<script src="drive-design-studio.js?v=1" defer></script>
 <script src="drive-apps.js?v=1" defer></script>
 <link rel="stylesheet" href="../assets/module-shell.css"><script src="../assets/module-shell.js" defer></script><script src="../assets/garaj-obd-context.js" defer></script></head>
 <body data-layout="panorama" data-palette="ocean"><header class="module-app-header"><a href="../index.html#/home" aria-label="Home"><img src="../assets/logo-horizontal.png" alt="ع التابلوه"></a><a class="module-settings" href="../index.html#/settings" data-ar="الإعدادات" data-en="Settings">الإعدادات</a></header>
@@ -114,6 +116,26 @@
 <button id="mediaClear" type="button" disabled data-ar="إيقاف وإزالة الملف" data-en="Stop and clear audio">إيقاف وإزالة الملف</button>
 <p id="mediaStatus" role="status" aria-live="polite"></p>
 </div></details>
+<details class="config" id="driveStudio">
+<summary><span data-ar="✦ استوديو Drive — الثيمات والتصميمات الفاخرة" data-en="✦ Drive Studio — Premium themes and layouts">✦ استوديو Drive — الثيمات والتصميمات الفاخرة</span><span aria-hidden="true">✦</span></summary>
+<div class="config-inside drive-studio-inner">
+ <p data-ar="ثمانية ثيمات أصلية وثمانية تخطيطات للشاشات. جميع الاختيارات معاينة تصميمية فقط، ولا تغيّر قراءة الحساسات ولا إعدادات الجراج. اضبط الواجهة والسيارة متوقفة." data-en="Eight original themes and eight display layouts. These are visual choices only; no vehicle readings or Garage settings are changed. Customize while parked.">ثمانية ثيمات أصلية وثمانية تخطيطات للشاشات. جميع الاختيارات معاينة تصميمية فقط، ولا تغيّر قراءة الحساسات ولا إعدادات الجراج. اضبط الواجهة والسيارة متوقفة.</p>
+ <p id="driveStudioCurrent" role="status" aria-live="polite"></p>
+ <section class="drive-studio-group" aria-labelledby="driveStudioSkinsHeading">
+  <h3 class="drive-studio-heading" id="driveStudioSkinsHeading" data-ar="١ — الهوية البصرية" data-en="1 — Visual identity">١ — الهوية البصرية</h3>
+  <div class="drive-studio-choices" id="driveStudioSkins" role="group" aria-label="Drive design themes"></div>
+ </section>
+ <section class="drive-studio-group" aria-labelledby="driveStudioScenesHeading">
+  <h3 class="drive-studio-heading" id="driveStudioScenesHeading" data-ar="٢ — شكل وتوزيع الشاشة" data-en="2 — Screen composition">٢ — شكل وتوزيع الشاشة</h3>
+  <div class="drive-studio-choices" id="driveStudioScenes" role="group" aria-label="Drive screen layouts"></div>
+ </section>
+ <div class="drive-studio-bottom">
+  <button type="button" id="driveStudioReset" data-ar="↺ العودة إلى التصميم الأصلي" data-en="↺ Restore original design">↺ العودة إلى التصميم الأصلي</button>
+  <p data-ar="بيانات الجراج والثيمات القديمة محفوظة كما هي." data-en="Garage data and legacy Cockpit preferences remain untouched.">بيانات الجراج والثيمات القديمة محفوظة كما هي.</p>
+ </div>
+ <p id="driveStudioStatus" role="status" aria-live="polite"></p>
+</div>
+</details>
 <details class="config" id="config">
 <summary><span data-ar="تخصيص لوحة القيادة" data-en="Customize dashboard">تخصيص لوحة القيادة</span><span aria-hidden="true">⚙</span></summary>
 <div class="config-inside">
