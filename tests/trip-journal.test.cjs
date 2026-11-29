@@ -56,7 +56,9 @@ test('one thousand entry bound prevents oversized settings payload',()=>{
 test('public trips module is shipped safely and backed up via settings store',()=>{
  const root=path.resolve(__dirname,'..'),read=p=>fs.readFileSync(path.join(root,p),'utf8');
  assert.match(read('assets/data-services.js'),/'tripJournal:'/);
- assert.match(read('src/app/04-maintenance-ui.part'),/href="#\/module\/trips/);
+ const profile=read('src/app/05-vehicle-profile.part');
+ assert.ok(profile.includes('href="#/module/trips"'));
+ assert.match(profile,/الرحلات والتكاليف/);
  assert.match(read('src/app/06-install-and-settings.part'),/snapshot\.settings/);
  assert.match(read('scripts/build-pages.cjs'),/'trips'/);
  assert.match(read('sw.js'),/trips\/index\.html/);

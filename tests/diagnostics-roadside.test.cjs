@@ -43,5 +43,7 @@ test('new standalone pages are included in offline install and distribution, wit
  const sw=read('sw.js'),build=read('scripts/build-pages.cjs'),app=read('assets/app.js');
  for(const f of ['roadside/index.html','roadside/roadside.js','roadside/roadside.css','diagnostics/index.html','diagnostics/catalog-core.js','diagnostics/codes.json'])assert.ok(sw.includes(f),f);
  assert.match(build,/'roadside'/);assert.match(app,/VER=6/);assert.ok(app.includes("APP_VERSION='"+require('../package.json').version+"'"));
- assert.match(app,/إرشادات السلامة عند تعطل المركبة/);
+ assert.ok(app.includes('href="#/module/roadside"'));
+ assert.match(app,/السلامة على الطريق/);
+ assert.match(read('roadside/index.html'),/تعطلت السيارة؟/);
 });
