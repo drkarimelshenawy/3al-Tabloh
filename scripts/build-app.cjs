@@ -19,7 +19,8 @@ const sourceParts = [
   "src/app/09-reports-and-boot.part"
 ];
 // package.json is the release authority; check mode rejects stale tracked values.
-const version = require('../package.json').version;
+const {version, cacheRevision} = require('../package.json');
+if (!Number.isSafeInteger(cacheRevision) || cacheRevision < 4) throw Error('Invalid cache revision');
 if (!/^(?:0|[1-9]\d?)(?:\.(?:0|[1-9]\d?)){3}$/.test(version)) throw Error('Invalid four-part version');
 function syncVersion(file, pattern, replacement) {
   const p = path.join(root, file), old = fs.readFileSync(p, 'utf8');
@@ -33,7 +34,7 @@ function syncVersion(file, pattern, replacement) {
 syncVersion(sourceParts[0], /const APP_VERSION='[\d.]+';/, "const APP_VERSION='"+version+"';");
 syncVersion('assets/appcore-pair.mjs', /const webVersion='[\d.]+';/, "const webVersion='"+version+"';");
 syncVersion('assets/telemetry.js', /const VERSION='[\d.]+',/, "const VERSION='"+version+"',");
-syncVersion('sw.js', /const CACHE='3al-tabloh-v[\d.]+(?:-r\d+)?'/, "const CACHE='3al-tabloh-v"+version+"'");
+syncVersion('sw.js', /const CACHE='3al-tabloh-v[\d.]+(?:-r\d+)?'/, "const CACHE='3al-tabloh-v"+version+"-r"+cacheRevision+"'");
 syncVersion('sw.js', /\/\* v[\d.]+:/, '/* v'+version+':');
 const generated = Buffer.concat(sourceParts.map(p=>fs.readFileSync(path.join(root,p))));
 const outputPath = path.join(root, 'assets/app.js');

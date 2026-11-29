@@ -1,10 +1,11 @@
 'use strict';const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs');
 test('release version and identity are consistent',()=>{
- const version=require('../package.json').version;
+ const {version,cacheRevision}=require('../package.json');
+ assert.ok(Number.isSafeInteger(cacheRevision)&&cacheRevision>=4);
  assert.match(version,/^\d{1,2}(?:\.\d{1,2}){3}$/);
  assert.ok(fs.readFileSync('assets/app.js','utf8').includes("const APP_VERSION='"+version+"'"));
  assert.ok(fs.readFileSync('assets/appcore-pair.mjs','utf8').includes("const webVersion='"+version+"'"));
- assert.ok(fs.readFileSync('sw.js','utf8').includes("const CACHE='3al-tabloh-v"+version+"'"));
+ assert.ok(fs.readFileSync('sw.js','utf8').includes("const CACHE='3al-tabloh-v"+version+"-r"+cacheRevision+"'"));
  assert.ok(fs.readFileSync('assets/telemetry.js','utf8').includes("const VERSION='"+version+"',"));
  assert.equal(JSON.parse(fs.readFileSync('capacitor.config.json','utf8')).appId,'com.altabloh.app');
 });
