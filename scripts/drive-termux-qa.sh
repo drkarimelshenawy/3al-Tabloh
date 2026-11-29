@@ -5,12 +5,12 @@ cd "$(dirname "$0")/.."
 ROOT="$(pwd)"
 EXPECTED_BRANCH="feat/3al-tabloh-drive-launcher-20261129"
 git diff --quiet && git diff --cached --quiet || { echo "ERROR: dirty tracked source"; exit 2; }
+[ "$(git branch --show-current)" = "$EXPECTED_BRANCH" ] || { echo "ERROR: switch to $EXPECTED_BRANCH"; exit 2; }
 git fetch origin "$EXPECTED_BRANCH"
 git merge --ff-only "origin/$EXPECTED_BRANCH"
 [ -z "${EXPECTED_COMMIT:-}" ] || [ "$(git rev-parse HEAD)" = "$EXPECTED_COMMIT" ] || { echo "ERROR: commit mismatch"; exit 2; }
 VERSION="$(node -p "require('./package.json').version")"
 APP_ID="$(node -p "require('./capacitor.config.json').appId")"
-[ "$(git branch --show-current)" = "$EXPECTED_BRANCH" ] || { echo "ERROR: switch to $EXPECTED_BRANCH"; exit 2; }
 [ "$APP_ID" = "com.altabloh.app" ] || { echo "ERROR: unexpected applicationId $APP_ID"; exit 2; }
 # Version follows package.json; the source bundle checker validates its four-part format.
 if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
