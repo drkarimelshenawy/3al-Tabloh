@@ -12,6 +12,13 @@
   const en=localStorage.getItem('3at-lang')==='en',say=(ar,enText)=>en?enText:ar;
   document.documentElement.lang=en?'en':'ar';document.documentElement.dir=en?'ltr':'rtl';
   document.body.dataset.runtime=mode;
+  // No location, notification or accessibility privileges: only status icon contrast.
+  const native=root.TablohDriveNative?.plugin('TablohDrive');
+  const chrome=driving=>{if(native?.setChrome)void native.setChrome({driving}).catch(()=>{})};
+  chrome(true);
+  root.addEventListener('pageshow',()=>chrome(true));
+  root.addEventListener('pagehide',()=>chrome(false));
+
   const title=mode==='autohome'?'3al-Tabloh AutoHome':'3al-Tabloh Drive Mode';
   document.title=title;
   const dashboard=document.getElementById('cockpit');
