@@ -16,6 +16,7 @@ const OVERLAY=`<?xml version="1.0" encoding="utf-8"?>
     <application android:label="3al-Tabloh QA"
                  tools:replace="android:label">
         <activity-alias android:name="com.altabloh.app.DriveHome"
+                        android:targetActivity="com.altabloh.app.MainActivity"
                         android:label="3al-Tabloh QA AutoHome"
                         tools:replace="android:label" />
     </application>
