@@ -30,9 +30,9 @@ const normalize=value=>{
 const read=storage=>{try{return normalize(JSON.parse(storage.getItem(KEY)||'null'))}catch{return normalize(null)}};
 const save=(storage,value)=>{try{storage.setItem(KEY,JSON.stringify(normalize(value)));return true}catch{return false}};
 function apply(doc,state){
- if(state.skin==='original')delete doc.body.dataset.driveSkin;
+ if(state.skin==='original'){if(doc.body.dataset.runtime)doc.body.dataset.driveSkin='sovereign';else delete doc.body.dataset.driveSkin;}
  else doc.body.dataset.driveSkin=state.skin;
- if(state.scene==='original')delete doc.body.dataset.driveScene;
+ if(state.scene==='original'){if(doc.body.dataset.runtime)doc.body.dataset.driveScene=doc.body.dataset.runtime==='autohome'?'city':'horizon';else delete doc.body.dataset.driveScene;}
  else doc.body.dataset.driveScene=state.scene;
 }
 function init(){

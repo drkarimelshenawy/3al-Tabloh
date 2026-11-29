@@ -29,7 +29,11 @@ function init(){
     catch{status.textContent=say('تعذر فتح التطبيق المحدد على الجهاز.','Could not launch this app on the device.');}
     finally{button.disabled=false;}
    });
-   listing.append(button);
+   const row=doc.createElement('div');row.className='drive-app-row';
+   const favorite=doc.createElement('button');favorite.type='button';
+   favorite.textContent='☆';favorite.setAttribute('aria-label',say('تبديل المفضلة: ','Toggle favorite: ')+app.label);
+   favorite.addEventListener('click',()=>root.dispatchEvent(new CustomEvent('tabloh-favorite',{detail:{packageName:app.packageName,label:app.label}})));
+   row.append(button,favorite);listing.append(row);
   }
   if(apps.length&&!visible.length)status.textContent=say('لا توجد تطبيقات تطابق البحث.','No apps match your search.');
   else if(apps.length)status.textContent=say('التطبيقات القابلة للتشغيل على هذا الجهاز: ','Launchable apps on this device: ')+apps.length;
@@ -57,3 +61,4 @@ function init(){
 }
 if(typeof document!=='undefined')document.addEventListener('DOMContentLoaded',init);
 })(typeof globalThis!=='undefined'?globalThis:this);
+
