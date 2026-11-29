@@ -1,0 +1,62 @@
+'use strict';
+// Generated Android Debug-only QA identity. Never alters the official app ID.
+const fs=require('node:fs');
+const path=require('node:path');
+const ROOT=path.resolve(__dirname,'..');
+const APP=path.join(ROOT,'android','app');
+const GRADLE=path.join(APP,'build.gradle');
+const DEBUG_MANIFEST=path.join(APP,'src','debug','AndroidManifest.xml');
+const MARK='// 3al-Tabloh isolated QA debug build';
+const PROD='com.altabloh.app';
+const QA='com.altabloh.app.qa';
+const OVERLAY=`<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+          xmlns:tools="http://schemas.android.com/tools">
+    <!-- Debug only. The official application and HOME stay unchanged. -->
+    <application android:label="3al-Tabloh QA"
+                 tools:replace="android:label">
+        <activity-alias android:name="com.altabloh.app.DriveHome"
+                        android:label="3al-Tabloh QA AutoHome"
+                        tools:replace="android:label" />
+    </application>
+</manifest>
+`;
+function patchedGradle(text){
+ if(typeof text!=='string'||!/\bapplicationId\s*(?:=\s*)?['"]com\.altabloh\.app['"]/.test(text))throw Error('Unexpected original Android applicationId; QA patch refused');
+ if(!/\bnamespace\s*(?:=\s*)?['"]com\.altabloh\.app['"]/.test(text))throw Error('Unexpected Android namespace; QA patch refused');
+ if(text.includes(MARK)){
+  if(!/applicationIdSuffix\s*(?:=\s*)?['"]\.qa['"]/.test(text))throw Error('Invalid existing QA applicationIdSuffix');
+  return text;
+ }
+ if(/\bdebug\s*\{/.test(text))throw Error('Existing debug build type requires review before adding QA suffix');
+ const match=/\bbuildTypes\s*\{/.exec(text);
+ if(!match)throw Error('Generated Android Gradle buildTypes block not found');
+ const start=match.index+match[0].length;
+ const debug=`
+        debug {
+            ${MARK}
+            applicationIdSuffix ".qa"
+        }
+`;
+ return text.slice(0,start)+debug+text.slice(start);
+}
+function writeOrCheck(file,next,check){
+ const previous=fs.existsSync(file)?fs.readFileSync(file,'utf8'):null;
+ if(check){
+  if(previous!==next)throw Error('QA configuration out of date: '+path.relative(ROOT,file));
+ }else if(previous!==next){
+  fs.mkdirSync(path.dirname(file),{recursive:true});
+  fs.writeFileSync(file,next,'utf8');
+ }
+}
+function main(){
+ const check=process.argv.includes('--check');
+ const capacitor=JSON.parse(fs.readFileSync(path.join(ROOT,'capacitor.config.json'),'utf8'));
+ if(capacitor.appId!==PROD)throw Error('Capacitor application identity changed');
+ if(!fs.existsSync(GRADLE))throw Error('Generate Android project before QA configuration');
+ writeOrCheck(GRADLE,patchedGradle(fs.readFileSync(GRADLE,'utf8')),check);
+ writeOrCheck(DEBUG_MANIFEST,OVERLAY,check);
+ console.log('PASS: '+(check?'verified':'configured')+' '+QA+' debug identity; official app '+PROD+' untouched');
+}
+if(require.main===module)main();
+module.exports=Object.freeze({PROD,QA,MARK,OVERLAY,patchedGradle});
