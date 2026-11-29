@@ -127,23 +127,14 @@ public class TablohDrivePlugin extends Plugin {
     private Boolean previousNavigationVisible;
     private Integer previousLegacyUiFlags;
     private Integer previousCutoutMode;
+    private Integer previousBarsBehavior;
 
     private void applyStatusBar(boolean driving, boolean immersive) {
         android.view.Window window = getActivity().getWindow();
         android.view.View decor = window.getDecorView();
-        // Layout into the space released by hidden bars, retaining the display cutout safe area.
+        if (!driving && previousLightStatusBar == null) return;
         if (driving && previousLegacyUiFlags == null)
             previousLegacyUiFlags = decor.getSystemUiVisibility();
-        if (driving) {
-            int layout = android.view.View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                    | android.view.View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-                    | android.view.View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION;
-            decor.setSystemUiVisibility(immersive
-                    ? decor.getSystemUiVisibility() | layout
-                    : previousLegacyUiFlags);
-        } else if (previousLegacyUiFlags != null) {
-            decor.setSystemUiVisibility(previousLegacyUiFlags);
-        }
         if (android.os.Build.VERSION.SDK_INT >= 28) {
             android.view.WindowManager.LayoutParams attributes = window.getAttributes();
             if (driving && previousCutoutMode == null)
@@ -156,16 +147,20 @@ public class TablohDrivePlugin extends Plugin {
             window.setAttributes(attributes);
         }
         if (android.os.Build.VERSION.SDK_INT >= 30) {
-            window.setDecorFitsSystemWindows(!(driving && immersive));
             android.view.WindowInsetsController controller = window.getInsetsController();
             if (controller == null) return;
             int mask = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS;
             if (driving && previousLightStatusBar == null) {
                 previousLightStatusBar = (controller.getSystemBarsAppearance() & mask) != 0;
+                previousBarsBehavior = controller.getSystemBarsBehavior();
                 android.view.WindowInsets insets = decor.getRootWindowInsets();
                 previousStatusVisible = insets == null || insets.isVisible(android.view.WindowInsets.Type.statusBars());
                 previousNavigationVisible = insets == null || insets.isVisible(android.view.WindowInsets.Type.navigationBars());
             }
+            // Let Capacitor dispatch current visible bar and cutout insets to the cockpit.
+            window.setDecorFitsSystemWindows(!driving);
+            if (!driving && previousLegacyUiFlags != null)
+                decor.setSystemUiVisibility(previousLegacyUiFlags);
             if (previousLightStatusBar != null) {
                 controller.setSystemBarsAppearance(!driving && previousLightStatusBar ? mask : 0, mask);
             }
@@ -176,8 +171,10 @@ public class TablohDrivePlugin extends Plugin {
                     android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
                 controller.hide(status | navigation);
             } else if (driving) {
+                if (previousBarsBehavior != null) controller.setSystemBarsBehavior(previousBarsBehavior);
                 controller.show(status | navigation);
             } else {
+                if (previousBarsBehavior != null) controller.setSystemBarsBehavior(previousBarsBehavior);
                 if (Boolean.FALSE.equals(previousStatusVisible)) controller.hide(status);
                 else controller.show(status);
                 if (Boolean.FALSE.equals(previousNavigationVisible)) controller.hide(navigation);
@@ -196,18 +193,24 @@ public class TablohDrivePlugin extends Plugin {
                 final int immersiveFlags = android.view.View.SYSTEM_UI_FLAG_FULLSCREEN
                         | android.view.View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
                         | android.view.View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY;
-                next = immersive ? (next | immersiveFlags) : (next & ~immersiveFlags);
+                final int layoutFlags = android.view.View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                        | android.view.View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION;
+                next = immersive ? (next | immersiveFlags | layoutFlags)
+                        : (previousLegacyUiFlags & ~light & ~immersiveFlags);
                 decor.setSystemUiVisibility(next);
             }
         }
         decor.requestApplyInsets();
         decor.requestLayout();
+        if (getBridge() != null && getBridge().getWebView() != null)
+            getBridge().getWebView().requestApplyInsets();
         if (!driving) {
             previousLightStatusBar = null;
             previousStatusVisible = null;
             previousNavigationVisible = null;
             previousLegacyUiFlags = null;
             previousCutoutMode = null;
+            previousBarsBehavior = null;
         }
     }
 

@@ -69,7 +69,7 @@ test('manufacturer PNG is not recolored and favorites order is persisted',()=>{
 });
 test('viewport adaptive geometry preserves dial limits and media controls',()=>{
  const css=read('cockpit/precision-ui.css'),html=read('cockpit/index.html');
- assert.match(css,/grid-template-columns:minmax\(0,1fr\) minmax\(0,min\(36%,72dvh\)\)/);
+ assert.match(css,/grid-template-columns:minmax\(0,1fr\) minmax\(0,min\(39%,78dvh\)\)/);
  assert.match(css,/@media \(orientation:portrait\)/);
  assert.match(css,/auto-transport/);
  assert.match(html,/smart-media\.js/);
