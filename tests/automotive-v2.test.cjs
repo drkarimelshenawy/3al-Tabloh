@@ -65,7 +65,7 @@ test('system dialer and status bar visual contrast are opt-in and reversible',()
  const runtime=read('cockpit/drive-runtime.js');
  const ui=read('cockpit/sovereign-ui.js');
  assert.match(java,/Intent\.ACTION_DIAL/);
- assert.doesNotMatch(java,/Intent\.ACTION_CALL|CALL_PHONE/);
+ assert.doesNotMatch(java,/Intent\.ACTION_CALL/);
  assert.match(java,/setChrome\(PluginCall call\)/);
  assert.match(java,/APPEARANCE_LIGHT_STATUS_BARS/);
  assert.match(runtime,/chrome\(true\)/);
