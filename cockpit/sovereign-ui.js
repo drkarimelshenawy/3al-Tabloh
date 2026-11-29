@@ -16,6 +16,23 @@ document.addEventListener('DOMContentLoaded',()=>queueMicrotask(()=>{
  const signals=doc.createElement('div');signals.className='auto-signals';bar.insertBefore(signals,bar.lastElementChild);
  for(const [id,label] of [['gpsStatus','GPS'],['obdStatus','OBD']]){const source=doc.getElementById(id),b=doc.createElement('button');b.type='button';b.textContent=label;b.onclick=()=>open(label.toLowerCase());signals.append(b);if(source){const sync=()=>{b.title=source.textContent||say('غير نشط','Inactive');b.setAttribute('aria-label',label+': '+b.title)};const observer=new MutationObserver(sync);observer.observe(source,{childList:true,subtree:true,characterData:true});sync();root.addEventListener('pagehide',()=>observer.disconnect(),{once:true})}}
  doc.getElementById('autoCluster').append(hero);hero.querySelector('.eyebrow').textContent=say('السرعة الفعلية','LIVE SPEED');
+ // AutoHome is a HOME launcher, not a speedometer-first Drive Mode clone.
+ // HOME actions invoke the SAME real controllers as the original Dock.
+ if(mode==='autohome'){
+  const welcome=doc.createElement('section');welcome.className='auto-home-welcome';
+  welcome.setAttribute('aria-label',say('3al-Tabloh AutoHome — الوصول السريع','3al-Tabloh AutoHome — quick access'));
+  welcome.innerHTML=icon('car').replace('<svg ','<svg class="auto-home-glyph" ')+
+   '<h2>3al-Tabloh AutoHome</h2>'+
+   '<p>'+say('تطبيقاتك وملاحتك ووسائطك في مكان واحد','Apps, directions and media within reach')+'</p>'+
+   '<div class="auto-home-actions">'+
+   button('apps','apps',say('التطبيقات','Apps'))+
+   button('navigation','nav',say('الملاحة','Navigation'))+
+   button('media','media',say('الوسائط','Media'))+
+   '</div>';
+  doc.getElementById('autoCluster').append(welcome);
+  const appsButton=doc.querySelector('.auto-dock [data-auto-action="apps"]');
+  if(appsButton)appsButton.parentElement.prepend(appsButton);
+ }
  hero.querySelector('.dial').insertAdjacentHTML('beforeend','<svg class="auto-scale" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44" fill="none" stroke="currentColor" stroke-width="3" stroke-dasharray=".4 4.2"/></svg>');
  const ids={navigation:'navigationPanel',media:'localMediaPanel',apps:'driveAppsPanel',gps:'gpsPanel',obd:'obdWifi',design:'driveStudio',launcher:'driveLauncherPanel'};
  const closeAll=()=>panels.forEach(p=>p.open=false);
