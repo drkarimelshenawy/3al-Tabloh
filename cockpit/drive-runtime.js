@@ -13,11 +13,21 @@
   document.documentElement.lang=en?'en':'ar';document.documentElement.dir=en?'ltr':'rtl';
   document.body.dataset.runtime=mode;
   // No location, notification or accessibility privileges: only status icon contrast.
-  const native=root.TablohDriveNative?.plugin('TablohDrive');
-  const chrome=driving=>{if(native?.setChrome)void native.setChrome({driving}).catch(()=>{})};
+  let visible=true, frame=0;
+  function chrome(driving){
+   const native=root.TablohDriveNative.plugin('TablohDrive');
+   if(native?.setChrome)void native.setChrome({driving}).catch(()=>{});
+  }
+  function refreshChrome(){
+   if(!visible || document.hidden || frame)return;
+   frame=root.requestAnimationFrame(()=>{frame=0;if(visible)chrome(true)});
+  }
   chrome(true);
-  root.addEventListener('pageshow',()=>chrome(true));
-  root.addEventListener('pagehide',()=>chrome(false));
+  root.addEventListener('pageshow',()=>{visible=true;refreshChrome()});
+  root.addEventListener('resize',refreshChrome);
+  root.addEventListener('focus',refreshChrome);
+  document.addEventListener('visibilitychange',refreshChrome);
+  root.addEventListener('pagehide',()=>{visible=false;if(frame)root.cancelAnimationFrame(frame);frame=0;chrome(false)});
 
   const title=mode==='autohome'?'3al-Tabloh AutoHome':'3al-Tabloh Drive Mode';
   document.title=title;

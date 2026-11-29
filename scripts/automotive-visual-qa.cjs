@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
 
-const sizes = [[1536,864],[360,800],[393,873],[800,480],[1024,600],[1280,720],[1920,720]];
+const sizes = [[1536,864],[360,800],[393,873],[800,480],[1024,600],[1280,720],[1920,720],[740,320],[915,412],[600,760],[1180,532]];
 const folder = process.env.QA_OUTPUT || 'automotive-qa';
 const base = process.env.QA_URL || 'http://127.0.0.1:8765';
 
@@ -36,6 +36,16 @@ function measure(mode) {
     const r=box(el), hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
     if (!el.contains(hit) || r.height < 43 || r.width < 39) geometry.clipped.push(el.getAttribute('aria-label')||el.textContent);
   }
+  for(const selector of ['#autoTrack','.auto-vehicle b','.auto-favorites button span:not(.auto-fav-icon)']){
+    for(const text of document.querySelectorAll(selector)){
+      if(!text.getClientRects().length)continue;
+      const card=text.closest('.auto-surface'),r=box(text),c=box(card);
+      // The favorites strip scrolls horizontally; each rendered label must fit vertically.
+      if(r.height<1||r.bottom>c.bottom+1||r.top<c.top-1||text.scrollHeight>text.clientHeight+2){
+        geometry.clipped.push(selector+' '+text.textContent);
+      }
+    }
+  }
   return geometry;
 }
 
@@ -51,6 +61,26 @@ async function check(page, mode, name, results) {
   if (mode==='drive') assert(geometry.instrument>=Math.min(width,height)*.35,'Instrument is missing or too small');
 }
 
+// Simulate larger text while leaving the viewport and touch targets at the same density.
+async function enlargeText(page,scale){
+  const rules=await page.evaluate(factor=>{
+    const nodes=document.querySelectorAll('.runtime-bar *, .auto-stage *, .precision-sidebar *, .auto-dock *');
+    return Array.from(nodes).filter(el=>el instanceof HTMLElement && el.getClientRects().length &&
+      Array.from(el.childNodes).some(node=>node.nodeType===Node.TEXT_NODE && node.textContent.trim()))
+      .map((el,index)=>{
+        el.dataset.qaText=String(index);
+        return '[data-qa-text="'+index+'"]{font-size:'+parseFloat(getComputedStyle(el).fontSize)*factor+'px!important}';
+      }).join('\n');
+  },scale);
+  const session=await page.context().newCDPSession(page);
+  {
+    await session.send('DOM.enable');await session.send('CSS.enable');
+    const {frameTree}=await session.send('Page.getFrameTree');
+    const {styleSheetId}=await session.send('CSS.createStyleSheet',{frameId:frameTree.frame.id});
+    await session.send('CSS.setStyleSheetText',{styleSheetId,text:rules});
+  }
+}
+
 (async()=>{
   fs.mkdirSync(folder,{recursive:true});
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:['--no-sandbox']});
@@ -64,11 +94,22 @@ async function check(page, mode, name, results) {
       page.on('pageerror',e=>errors.push({name,error:e.message}));
       page.on('response',res=>{if(res.status()>=400)errors.push({name,error:res.status()+' '+res.url()})});
       try {
-        await page.addInitScript(value=>localStorage.setItem('3at-lang',value),lang);
+        const stress=[740,915,600,1180].includes(width);
+        const count=stress?({740:1,915:3,600:6,1180:6})[width]:0;
+        await page.addInitScript(({lang,count})=>{
+          localStorage.setItem('3at-lang',lang);
+          const labels=lang==='ar'?['خدمة الملاحة','مشغل الموسيقى','مساعد الرحلات','جهات الاتصال','دليل المركبة','الراديو']:['Route planner','Music player','Trip assistant','Contacts','Vehicle guide','Radio'];
+          const apps=labels.slice(0,count).map((label,i)=>({label,packageName:'qa.preview.app'+i}));
+          localStorage.setItem('3al-tabloh:drive:favorites:v1',JSON.stringify(apps));
+        },{lang,count});
         await page.goto(base+'/cockpit/index.html?mode='+mode);
         const nav=page.locator((mode==='drive'?'.auto-dock':'.precision-sidebar')+' [data-auto-action="navigation"]');
         await nav.waitFor();
         assert.equal(await page.locator('html').getAttribute('lang'),lang);
+        if(stress){
+          await enlargeText(page,1.25);
+          if(mode==='autohome')assert.equal(await page.locator('.precision-favorite-list button').count(),count+1);
+        }
         await check(page,mode,name,results);
         if(phone) {
           const cdp=await context.newCDPSession(page);

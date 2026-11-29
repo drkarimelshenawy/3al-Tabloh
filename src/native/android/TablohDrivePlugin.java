@@ -119,29 +119,41 @@ public class TablohDrivePlugin extends Plugin {
     }
 
     /** Keep Android status bar icons legible over the dark driving surface.
-     * The regular light app restores dark icons after this page closes.
+     * Restore the previous window appearance when the driving document exits.
      */
+    private Boolean previousLightStatusBar;
+
+    private void applyStatusBar(boolean driving) {
+        android.view.Window window = getActivity().getWindow();
+        if (android.os.Build.VERSION.SDK_INT >= 30) {
+            android.view.WindowInsetsController controller = window.getInsetsController();
+            if (controller == null) return;
+            int mask = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS;
+            if (driving && previousLightStatusBar == null) {
+                previousLightStatusBar = (controller.getSystemBarsAppearance() & mask) != 0;
+            }
+            if (previousLightStatusBar != null) {
+                controller.setSystemBarsAppearance(!driving && previousLightStatusBar ? mask : 0, mask);
+            }
+        } else if (android.os.Build.VERSION.SDK_INT >= 23) {
+            android.view.View decor = window.getDecorView();
+            int flags = decor.getSystemUiVisibility();
+            int mask = android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+            if (driving && previousLightStatusBar == null) previousLightStatusBar = (flags & mask) != 0;
+            if (previousLightStatusBar != null) {
+                decor.setSystemUiVisibility(!driving && previousLightStatusBar ? flags | mask : flags & ~mask);
+            }
+        }
+        if (!driving) previousLightStatusBar = null;
+    }
+
     @PluginMethod
     public void setChrome(PluginCall call) {
         Boolean driving = call.getBoolean("driving");
         if (driving == null) { call.reject("INVALID_CHROME_STATE"); return; }
         getActivity().runOnUiThread(() -> {
             try {
-                android.view.Window window = getActivity().getWindow();
-                if (android.os.Build.VERSION.SDK_INT >= 30) {
-                    android.view.WindowInsetsController controller = window.getInsetsController();
-                    if (controller != null) {
-                        int mask = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS;
-                        controller.setSystemBarsAppearance(driving ? 0 : mask, mask);
-                    }
-                } else if (android.os.Build.VERSION.SDK_INT >= 23) {
-                    android.view.View decor = window.getDecorView();
-                    int flags = decor.getSystemUiVisibility();
-                    flags = driving
-                        ? flags & ~android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
-                        : flags | android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
-                    decor.setSystemUiVisibility(flags);
-                }
+                applyStatusBar(driving);
                 call.resolve();
             } catch (Exception e) { call.reject("CHROME_UNAVAILABLE"); }
         });
