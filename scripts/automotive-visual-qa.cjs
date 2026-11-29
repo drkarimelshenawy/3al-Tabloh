@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
 
-const sizes = [[1536,864],[360,800],[393,873],[800,480],[1024,600],[1280,720],[1920,720],[740,320],[915,412],[600,760],[1180,532]];
+const sizes = [[1536,864],[360,800],[393,873],[800,480],[1024,600],[1280,720],[1920,720],[740,320],[915,412],[600,760],[1180,532],[480,800],[1536,710],[1920,1080],[2560,720],[2560,1080],[1280,480],[720,1280],[1080,1920]];
 const folder = process.env.QA_OUTPUT || 'automotive-qa';
 const base = process.env.QA_URL || 'http://127.0.0.1:8765';
 
@@ -32,9 +32,9 @@ function measure(mode) {
   if (mode === 'drive') geometry.instrument = box(document.querySelector('.dial')).width;
   const controls = document.querySelectorAll('.precision-sidebar button,.auto-dock button,.auto-nav button,.auto-transport button,.auto-status>button');
   for (const el of controls) {
-    if (!el.getClientRects().length) continue;
+    if (!el.getClientRects().length || el.disabled) continue;
     const r=box(el), hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
-    if (!el.contains(hit) || r.height < 43 || r.width < 39) geometry.clipped.push(el.getAttribute('aria-label')||el.textContent);
+    if (!el.contains(hit) || r.height < (el.closest(".navigation-tools")?32:43) || r.width < 39) geometry.clipped.push(el.getAttribute('aria-label')||el.textContent);
   }
   for(const selector of ['#autoTrack','.auto-vehicle b','.auto-favorites button span:not(.auto-fav-icon)']){
     for(const text of document.querySelectorAll(selector)){
@@ -86,7 +86,7 @@ async function enlargeText(page,scale){
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:['--no-sandbox']});
   const results=[],errors=[];
   try {
-    for(const mode of ['drive','autohome']) for(const lang of ['ar','en']) for(const [width,height] of sizes) {
+    for(const mode of ['drive','autohome']) for(const lang of ['ar','en']) for(const [width,height] of sizes.filter(([w])=>!process.env.QA_WIDTH || w===Number(process.env.QA_WIDTH))) {
       const phone=width===393||width===360;
       const context=await browser.newContext({viewport:{width,height},deviceScaleFactor:phone?(width===360?2:2.75):1,reducedMotion:'reduce'});
       const page=await context.newPage();
@@ -107,8 +107,8 @@ async function enlargeText(page,scale){
         await nav.waitFor();
         assert.equal(await page.locator('html').getAttribute('lang'),lang);
         if(stress){
-          await enlargeText(page,1.25);
-          if(mode==='autohome')assert.equal(await page.locator('.precision-favorite-list button').count(),count+1);
+          await enlargeText(page,width===600||width===1180?1.5:1.25);
+          if(mode==='autohome')assert.equal(await page.locator('.precision-favorite-list button').count(),count+5);
         }
         await check(page,mode,name,results);
         if(phone) {

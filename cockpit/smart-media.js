@@ -27,6 +27,7 @@ function init(){
   title.textContent=(session.title&&session.title.trim())||labels.get(session.packageName)||session.packageName;
   detail.textContent=[session.artist,labels.get(session.packageName)||session.packageName].filter(Boolean).join(' • ');
   detail.hidden=false;
+  title.dataset.source=detail.textContent;
   seek.dataset.external='true';
   const duration=Number(session.duration),position=Number(session.position);
   const canSeek=session.canSeek&&Number.isFinite(duration)&&duration>0;

@@ -27,6 +27,21 @@ document.addEventListener('DOMContentLoaded',()=>queueMicrotask(()=>queueMicrota
   slot.append(dial);
  }
  const nav=document.querySelector('.auto-nav');nav.querySelector('.nav-compass').classList.add('precision-nav-art');
+ nav.querySelector('.nav-compass').dataset.preview=say('معاينة','Preview');
+ const destination=nav.querySelector('[data-auto-action="navigation"]');
+ const tools=document.createElement('div');
+ tools.className='navigation-tools';
+ for(const [id,label,shape] of [
+  ['navDestination',say('بحث','Search'),'<circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/>'],
+  ['navMode',say('خيارات الاتجاهات','Directions options'),'<path d="M3 7h18M3 17h18"/><circle cx="8" cy="7" r="2"/><circle cx="16" cy="17" r="2"/>']
+ ]){
+  const key=document.createElement('button');key.type='button';key.setAttribute('aria-label',label);key.title=label;
+  key.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">'+shape+'</svg>';
+  key.onclick=()=>{destination.click();document.getElementById(id)?.focus()};
+  tools.append(key);
+ }
+ nav.append(tools);
+ tools.prepend(destination);
  const pointer=nav.querySelector('.nav-compass svg');
  pointer.innerHTML='<path d="M12 2 2 22l10-5 10 5Z" fill="#e3bf80" stroke="#ffedcc" stroke-width=".7"/><path d="m12 2 0 15 10 5Z" fill="#a37b4d" stroke="none"/><path d="m12 2-.7 14.9.7.4Z" fill="#fff3d5" stroke="none"/>';
  nav.querySelector('h2').textContent=say('اختر وجهتك','Choose your destination');
@@ -75,7 +90,8 @@ document.addEventListener('DOMContentLoaded',()=>queueMicrotask(()=>queueMicrota
  const car=vehicle.querySelector(':scope > svg');
  car.setAttribute('viewBox','0 0 64 40');
  car.innerHTML='<defs><linearGradient id="bodywork" x2="0" y2="1"><stop stop-color="#b3edff"/><stop offset=".22" stop-color="#1781ac"/><stop offset=".52" stop-color="#082b42"/><stop offset=".8" stop-color="#12618a"/><stop offset="1" stop-color="#03121e"/></linearGradient></defs><path d="m5 20 5-4 6-10q15-6 32 0l6 10 5 4 1 13-4 3h-6l-1-3H15l-1 3H7l-4-3Z" fill="url(#bodywork)" stroke="#62b5d1" stroke-width=".8"/><path d="m14 15 5-8q13-4 26 0l5 8Z" fill="#051825" stroke="#408da6" stroke-width=".7"/><path d="m7 20 12 2-3 2-9-1m50-3-12 2 3 2 9-1" fill="#8ceaff" stroke="none"/><path d="m22 28 20 0-2 3H24Z" fill="#041019" stroke="none"/>';
- const info=document.createElement('div');info.className='precision-telemetry';info.innerHTML='<span>'+say('الوقود','Fuel')+' <b>—</b></span><span>'+say('الحرارة','Temp')+' <b>—</b></span><span>'+say('البطارية','Battery')+' <b>—</b></span>';info.setAttribute('aria-label',say('لا توجد قراءات للمركبة','No vehicle readings available'));vehicle.append(info);
+ const garage=vehicle.querySelector('[data-auto-action="vehicle"]');
+ garage.classList.add('vehicle-open');
  const trip=document.createElement('button');trip.type='button';trip.className='precision-trip';trip.textContent=say('الرحلة','Trip');trip.onclick=()=>location.assign('../trips/index.html');document.querySelector('.auto-stage').append(trip);
  if(mode==='autohome'){
   const glass=document.createElement('section');glass.className='precision-home-clock';glass.append(document.getElementById('time'),document.getElementById('today'));document.querySelector('.auto-stage').append(glass);
