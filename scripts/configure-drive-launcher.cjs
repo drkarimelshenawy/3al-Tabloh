@@ -62,5 +62,23 @@ if(!java.includes(call)){
  if(!java.includes('super.onCreate(savedInstanceState);'))throw Error('Cannot register Drive plugin');
  java=java.replace('super.onCreate(savedInstanceState);',call+'\\n        super.onCreate(savedInstanceState);');
 }
+const newIntentMarker='// 3al-Tabloh Drive HOME onNewIntent';
+if(!java.includes(newIntentMarker)){
+ const last=java.lastIndexOf('}');
+ if(last<0)throw Error('MainActivity Java closing brace not found');
+ const method=\`
+    \${newIntentMarker}
+    @Override public void onNewIntent(android.content.Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        if (intent != null && intent.hasCategory(android.content.Intent.CATEGORY_HOME)
+                && getBridge() != null && getBridge().getWebView() != null) {
+            getBridge().getWebView().post(() ->
+                getBridge().getWebView().loadUrl("https://localhost/cockpit/index.html"));
+        }
+    }
+\`;
+ java=java.slice(0,last)+method+java.slice(last);
+}
 verifyOrWrite(activity,java);
 console.log('PASS: optional HOME alias and cockpit launch handling installed; standard app LAUNCHER preserved.');
