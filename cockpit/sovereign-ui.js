@@ -48,19 +48,108 @@ document.addEventListener('DOMContentLoaded',()=>queueMicrotask(()=>{
  const player=doc.getElementById('mediaPlayer'),picker=doc.getElementById('mediaLocalFile');
  const sync=()=>{doc.getElementById('autoTrack').textContent=picker?.files?.[0]?.name||say('لا توجد وسائط مختارة','No media selected');doc.getElementById('autoPlayback').textContent=player?.getAttribute('src')?(player.paused?say('متوقف مؤقتًا','Paused'):say('قيد التشغيل','Playing')):say('تشغيل محلي من جهازك','Local playback from your device')};
  ['play','pause','ended','emptied','loadedmetadata'].forEach(e=>player?.addEventListener(e,sync));picker?.addEventListener('change',sync);
- let favorites=[];try{favorites=JSON.parse(localStorage.getItem('3al-tabloh:drive:favorites:v1')||'[]');if(!Array.isArray(favorites))favorites=[]}catch{}
- function draw(){const box=doc.getElementById('autoFavorites');box.replaceChildren();const title=doc.createElement('small');title.textContent=say('المفضلة','FAVORITES');box.append(title);const list=doc.createElement('div');list.className='precision-favorite-list';box.append(list);favorites.slice(0,24).forEach(app=>{if(typeof app?.packageName!=='string'||typeof app.label!=='string')return;const b=doc.createElement('button');
- const badge=doc.createElement('span');badge.className='auto-fav-icon';badge.innerHTML=icon('apps');
- b.append(badge);
- const plugin=root.TablohDriveNative?.plugin('TablohDrive');
- if(plugin?.getAppIcon)void plugin.getAppIcon({packageName:app.packageName}).then(result=>{
-  const src=result?.dataUrl;
-  if(b.isConnected&&typeof src==='string'&&src.startsWith('data:image/png;base64,')&&src.length<=70000){
-   const image=doc.createElement('img');image.src=src;image.alt='';image.decoding='async';
-   badge.replaceChildren(image);
+
+ const FAVORITES_KEY='3al-tabloh:drive:favorites:v1';
+ const ORDER_KEY='3al-tabloh:autohome:favorite-order:v1';
+ const shortcutSpecs=[
+  ['navigation','nav',say('الملاحة','Navigation')],
+  ['media','media',say('الميديا','Media')],
+  ['phone','phone',say('الهاتف','Phone')],
+  ['apps','apps',say('التطبيقات','Apps')]
+ ];
+ let favorites=[];
+ try{favorites=JSON.parse(localStorage.getItem(FAVORITES_KEY)||'[]');if(!Array.isArray(favorites))favorites=[]}catch{}
+ let orderedIds=null;
+ try{const saved=JSON.parse(localStorage.getItem(ORDER_KEY)||'null');
+  if(Array.isArray(saved))orderedIds=saved.filter(v=>typeof v==='string').slice(0,32);
+ }catch{}
+ function entries(){
+  const actions=shortcutSpecs.map(([action,glyph,label])=>({id:'action:'+action,action,glyph,label}));
+  const pinned=favorites.filter(a=>typeof a?.packageName==='string'&&typeof a.label==='string')
+   .map(app=>({id:'app:'+app.packageName,app,label:app.label,glyph:'apps'}));
+  const all=[...actions,...pinned];
+  if(!orderedIds)return all;
+  const m=new Map(all.map(entry=>[entry.id,entry]));
+  const used=new Set(),out=[];
+  for(const id of orderedIds){const entry=m.get(id);if(entry&&!used.has(id)){out.push(entry);used.add(id)}}
+  // Newly pinned apps are appended; removed built-in actions stay removed.
+  for(const entry of pinned)if(!used.has(entry.id))out.push(entry);
+  return out;
+ }
+ function saveOrder(items){
+  orderedIds=items.map(v=>v.id).slice(0,32);
+  try{localStorage.setItem(ORDER_KEY,JSON.stringify(orderedIds))}catch{}
+  draw();
+ }
+ const manager=doc.createElement('dialog');
+ manager.className='precision-action-dialog precision-favorites-dialog';
+ manager.setAttribute('aria-label',say('ترتيب المفضلة','Reorder favorites'));
+ doc.body.append(manager);
+ function manageFavorites(){
+  manager.replaceChildren();
+  const heading=doc.createElement('h2');heading.textContent=say('تخصيص المفضلة','Customize favorites');manager.append(heading);
+  const items=entries();
+  items.forEach((entry,i)=>{
+   const line=doc.createElement('div');line.className='precision-favorite-editor';
+   const name=doc.createElement('span');name.textContent=entry.label;name.dir='auto';line.append(name);
+   for(const [arrow,label,delta] of [['↑',say('تحريك لأعلى','Move up'),-1],['↓',say('تحريك لأسفل','Move down'),1]]){
+    const b=doc.createElement('button');b.type='button';b.textContent=arrow;b.setAttribute('aria-label',label+' '+entry.label);
+    b.disabled=i+delta<0||i+delta>=items.length;
+    b.onclick=()=>{const target=i+delta;[items[i],items[target]]=[items[target],items[i]];saveOrder(items);manageFavorites()};
+    line.append(b);
+   }
+   const remove=doc.createElement('button');remove.type='button';remove.textContent='×';
+   remove.setAttribute('aria-label',say('إزالة ','Remove ')+entry.label);
+   remove.onclick=()=>{
+    if(entry.app){
+     favorites=favorites.filter(a=>a.packageName!==entry.app.packageName);
+     try{localStorage.setItem(FAVORITES_KEY,JSON.stringify(favorites))}catch{}
+    }
+    saveOrder(items.filter(x=>x.id!==entry.id));manageFavorites();
+   };line.append(remove);manager.append(line);
+  });
+  const reset=doc.createElement('button');reset.type='button';reset.className='precision-pref-save';
+  reset.textContent=say('استعادة الاختصارات الأساسية','Restore default shortcuts');
+  reset.onclick=()=>{const pinned=entries().filter(x=>x.app);orderedIds=null;saveOrder([...shortcutSpecs.map(([action,glyph,label])=>({id:'action:'+action,action,glyph,label})),...pinned]);manageFavorites()};
+  manager.append(reset);
+  const close=doc.createElement('button');close.type='button';close.className='precision-action-close';
+  close.textContent=say('تم','Done');close.onclick=()=>manager.close();manager.append(close);
+ }
+ manager.addEventListener('click',e=>{if(e.target===manager)manager.close()});
+ function draw(){
+  const box=doc.getElementById('autoFavorites');box.replaceChildren();
+  const title=doc.createElement('small');title.textContent=say('المفضلة','FAVORITES');
+  const edit=doc.createElement('button');edit.type='button';edit.className='precision-fav-edit';
+  edit.textContent=say('ترتيب','Reorder');edit.onclick=()=>{manageFavorites();manager.showModal()};
+  title.append(edit);box.append(title);
+  const list=doc.createElement('div');list.className='precision-favorite-list';box.append(list);
+  const items=entries().slice(0,24);
+  for(const entry of items){
+   const b=doc.createElement('button');b.type='button';
+   const badge=doc.createElement('span');badge.className='auto-fav-icon';badge.innerHTML=icon(entry.glyph);
+   b.append(badge);
+   if(entry.action){
+    b.dataset.autoAction=entry.action;
+   }else if(entry.app){
+    const plugin=root.TablohDriveNative?.plugin('TablohDrive');
+    if(plugin?.getAppIcon)void plugin.getAppIcon({packageName:entry.app.packageName}).then(result=>{
+     const src=result?.dataUrl;
+     if(b.isConnected&&typeof src==='string'&&src.startsWith('data:image/png;base64,')&&src.length<=70000){
+      const image=doc.createElement('img');image.src=src;image.alt='';image.decoding='async';
+      badge.replaceChildren(image);
+     }
+    }).catch(()=>{});
+    b.onclick=async()=>{try{const plugin=root.TablohDriveNative?.plugin('TablohDrive');
+     if(!plugin)return open('apps');await plugin.launchApp({packageName:entry.app.packageName});
+    }catch{open('apps')}};
+   }
+   const name=doc.createElement('span');name.textContent=entry.label;name.dir='auto';
+   b.title=entry.label;b.append(name);list.append(b);
   }
- }).catch(()=>{});
- const label=doc.createElement('span');label.textContent=app.label;label.dir='auto';b.title=app.label;b.append(label);b.onclick=async()=>{try{const plugin=root.TablohDriveNative.plugin('TablohDrive');if(!plugin)return open('apps');await plugin.launchApp({packageName:app.packageName})}catch{open('apps')}};list.append(b)});const add=doc.createElement('button');add.innerHTML=icon('apps');const label=doc.createElement('span');label.textContent=say('إضافة تطبيق','Add app');add.append(label);add.onclick=()=>open('apps');list.append(add)}
+  const add=doc.createElement('button');add.type='button';add.innerHTML=icon('apps');
+  const label=doc.createElement('span');label.textContent=say('إضافة تطبيق','Add app');
+  add.append(label);add.onclick=()=>open('apps');list.append(add);
+ }
  async function vehicleSummary(){try{if(!root.indexedDB?.databases)return;const names=await indexedDB.databases();if(!names.some(x=>x.name==='3alTablohDB'))return;const request=indexedDB.open('3alTablohDB');request.onupgradeneeded=()=>request.transaction.abort();request.onsuccess=()=>{const db=request.result;if(!db.objectStoreNames.contains('vehicles')||!db.objectStoreNames.contains('settings')){db.close();return}const tx=db.transaction(['vehicles','settings'],'readonly'),vs=tx.objectStore('vehicles').getAll(),selected=tx.objectStore('settings').get('activeVehicleId');tx.oncomplete=()=>{const rows=vs.result||[],v=rows.find(x=>x.id===selected.result?.value)||rows.find(x=>x.status==='active')||rows[0];if(v){const label=doc.querySelector('.auto-vehicle b');const year=/^[0-9]{4}$/.test(String(v.year))?new Intl.NumberFormat(en?'en-GB':'ar-EG',{useGrouping:false}).format(Number(v.year)):v.year;
  label.textContent=[v.make,v.model,year].filter(Boolean).join(' ');
  label.dir='auto';
