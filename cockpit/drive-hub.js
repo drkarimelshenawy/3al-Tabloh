@@ -4,7 +4,7 @@
 (function(root){
 'use strict';
 const PANELS=Object.freeze({
- navigation:'navigationPanel',apps:'driveAppsPanel',media:'localMediaPanel',obd:'obdWifi',gps:'gpsPanel',design:'config',launcher:'driveLauncherPanel'
+ navigation:'navigationPanel',apps:'driveAppsPanel',media:'localMediaPanel',obd:'obdWifi',gps:'gpsPanel',design:'driveStudio',legacyDesign:'config',launcher:'driveLauncherPanel'
 });
 function init(){
  const doc=root.document;
