@@ -1,6 +1,6 @@
 # ع التابلوه — 3al-Tabloh
 
-Private source repository for the 3al-Tabloh web app (PWA).
+Unified source repository for 3al-Tabloh Web/PWA and Android (Capacitor). See [architecture and release instructions](docs/UNIFIED_SOURCE.md).
 
 ## Baseline
 

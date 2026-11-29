@@ -1,19 +1,44 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const root=path.resolve(__dirname,'..'),version=require('../package.json').version;
-if(version!=='1.0.5.0')throw Error('Release version mismatch');
 const code=version.split('.').reduce((v,n)=>v*100+Number(n),0);
-const apk=process.argv[2];
-if(!apk||!fs.statSync(apk).isFile())throw Error('Verified signed APK required');
-const web=path.join(root,'dist'),native=path.join(root,'dist-android');
-for(const dir of [web,native])if(!fs.existsSync(path.join(dir,'index.html')))throw Error('Missing bundle '+dir);
 const hash=file=>crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
-const shared=['assets/app.js','assets/app.css','assets/data-services.js'];
-for(const p of shared)if(hash(path.join(web,p))!==hash(path.join(native,p)))throw Error('Shared bundle mismatch: '+p);
-const sha=process.env.GITHUB_SHA||'local';
-const files=[apk,...shared.map(p=>path.join(web,p))];
-const manifest={version,versionCode:code,applicationId:'com.altabloh.app',appCoreProjectId:'altabloh',commit:sha,webBundle:'dist',androidBundle:'dist-android',apk:path.basename(apk),shared:shared.map(p=>({path:p,sha256:hash(path.join(web,p))})),apkSha256:hash(apk)};
-fs.mkdirSync(path.join(root,'release'),{recursive:true});
-fs.writeFileSync(path.join(root,'release','build-manifest.json'),JSON.stringify(manifest,null,2)+'\n');
-fs.writeFileSync(path.join(root,'release','SHA256SUMS'),files.map(f=>hash(f)+'  '+path.relative(root,f)).join('\n')+'\n');
-console.log('PASS release manifest',version,code,sha);
+function inventory(dir){
+ const result=new Map();
+ function visit(base){for(const e of fs.readdirSync(base,{withFileTypes:true})){
+ const p=path.join(base,e.name);
+ if(e.isDirectory())visit(p);else if(e.isFile())result.set(path.relative(dir,p).split(path.sep).join('/'),hash(p));else throw Error('Unexpected bundle entry '+p);
+ }}
+ visit(dir);return result;
+}
+function parity(web,native){
+ const w=inventory(web),n=inventory(native);
+ const removed=new Set(['sw.js','manifest.webmanifest','assets/pwa.js']);
+ const added=new Set(['assets/native-platform.js','assets/native-platform.css']);
+ const changed=new Set(['index.html',...['transfer','egypt-market','cockpit','diagnostics','roadside','trips','install','privacy','terms'].map(x=>x+'/index.html')]);
+ const shared=[];
+ for(const [p,h] of w){
+  if(removed.has(p)){if(n.has(p))throw Error('Unexpected Android PWA asset '+p);continue}
+  if(!n.has(p))throw Error('Missing Android asset '+p);
+  if(changed.has(p)){if(h===n.get(p))throw Error('Missing Android HTML adaptation '+p);continue}
+  if(h!==n.get(p))throw Error('Shared bundle mismatch '+p);
+  shared.push({path:p,sha256:h});
+ }
+ for(const p of n.keys())if(!w.has(p)&&!added.has(p))throw Error('Unexpected Android asset '+p);
+ for(const p of [...added,...changed])if(!n.has(p))throw Error('Missing Android adapter '+p);
+ for(const p of removed)if(!w.has(p))throw Error('Missing Web PWA asset '+p);
+ return {shared,web:Object.fromEntries(w),android:Object.fromEntries(n)};
+}
+if(require.main===module){
+ const apk=process.argv[2],sha=process.env.GITHUB_SHA;
+ if(!apk||!fs.statSync(apk).isFile())throw Error('Signed APK required');
+ if(!/^[a-f0-9]{40}$/.test(sha||''))throw Error('Exact source commit required');
+ const bundles=parity(path.join(root,'dist'),path.join(root,'dist-android'));
+ const manifest={version,versionCode:code,applicationId:'com.altabloh.app',appCoreProjectId:'altabloh',commit:sha,apk:path.basename(apk),apkSha256:hash(apk),...bundles};
+ fs.mkdirSync(path.join(root,'release'),{recursive:true});
+ fs.writeFileSync(path.join(root,'release','build-manifest.json'),JSON.stringify(manifest,null,2)+'\n');
+ const sums=[hash(apk)+'  '+path.relative(root,apk),...Object.entries(bundles.web).map(([p,h])=>h+'  dist/'+p),...Object.entries(bundles.android).map(([p,h])=>h+'  dist-android/'+p)];
+ fs.writeFileSync(path.join(root,'release','SHA256SUMS'),sums.join('\n')+'\n');
+ console.log('PASS release manifest',version,code,sha,'shared files:',bundles.shared.length);
+}
+module.exports={parity};

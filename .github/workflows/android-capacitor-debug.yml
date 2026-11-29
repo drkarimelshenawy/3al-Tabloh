@@ -28,7 +28,7 @@ on:
       - 'docs/**'
       - 'config/**'
       - 'capacitor.config.json'
-      - 'scripts/build-app.cjs'
+      - 'scripts/**'
       - 'scripts/build-pages.cjs'
       - 'scripts/prepare-android.cjs'
       - 'scripts/configure-android.cjs'
@@ -93,14 +93,13 @@ jobs:
       - name: Run web validation and prepare native assets
         run: |
           node --check scripts/prepare-android.cjs
-          npm run build
+          npm run verify:bundle
+          npm run check
           npm run check:android:native
           node scripts/build-pages.cjs
           node scripts/prepare-android.cjs
+          npm test
           node scripts/verify-native-bundle.cjs
-
-      - name: Assert packaged APK webview safety and no PWA regressions
-        run: node --test tests/android-native-contract.test.cjs
 
       - name: Install mobile browser for automated UI smoke tests
         run: |
@@ -171,17 +170,18 @@ jobs:
           printf '%s' "$KEYSTORE_B64" | base64 --decode > "$KS"
           export PATH="$ANDROID_HOME/build-tools/36.0.0:$PATH"
           mkdir -p verified-apk
-          apksigner sign --ks "$KS" --ks-key-alias "$KEY_ALIAS" --ks-pass env:KS_PASS --key-pass env:KEY_PASS --out verified-apk/AlTabloh-1.0.5.0.apk android/app/build/outputs/apk/debug/app-debug.apk
-          bash scripts/verify-apk-signature.sh verified-apk/AlTabloh-1.0.5.0.apk
+          VERSION=$(node -p 'require("./package.json").version')
+          apksigner sign --ks "$KS" --ks-key-alias "$KEY_ALIAS" --ks-pass env:KS_PASS --key-pass env:KEY_PASS --out verified-apk/AlTabloh-${VERSION}.apk android/app/build/outputs/apk/debug/app-debug.apk
+          bash scripts/verify-apk-signature.sh verified-apk/AlTabloh-${VERSION}.apk
             VERSION=$(node -p 'require("./package.json").version')
             CODE=$(node -p 'require("./package.json").version.split(".").reduce((v,n)=>v*100+Number(n),0)')
-            aapt dump badging verified-apk/AlTabloh-1.0.5.0.apk | grep -F "package: name='com.altabloh.app' versionCode='$CODE' versionName='$VERSION'"
+            aapt dump badging verified-apk/AlTabloh-${VERSION}.apk | grep -F "package: name='com.altabloh.app' versionCode='$CODE' versionName='$VERSION'"
       - name: Upload verified update APK
         if: github.ref == 'refs/heads/feat/unified-source-foundation'
         uses: actions/upload-artifact@v4
         with:
-          name: AlTabloh-1.0.5.0-verified
-          path: verified-apk/AlTabloh-1.0.5.0.apk
+          name: AlTabloh-verified
+          path: verified-apk/AlTabloh-*.apk
           if-no-files-found: error
 
       - name: Upload debug APK
@@ -195,13 +195,13 @@ jobs:
 
       - name: Produce build manifest and hashes
         if: github.ref == 'refs/heads/feat/unified-source-foundation'
-        run: node scripts/release-manifest.cjs verified-apk/AlTabloh-1.0.5.0.apk
+        run: node scripts/release-manifest.cjs verified-apk/AlTabloh-*.apk
 
       - name: Upload release evidence and Web production bundle
         if: github.ref == 'refs/heads/feat/unified-source-foundation'
         uses: actions/upload-artifact@v4
         with:
-          name: AlTabloh-1.0.5.0-web-and-manifest
+          name: AlTabloh-web-and-manifest
           path: |
             dist/
             release/build-manifest.json

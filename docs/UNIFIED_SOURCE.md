@@ -9,3 +9,6 @@ Web and Android share application logic and backup formats. Web uses its browser
 
 ## Release gates
 Compare installed 1.0.4.5 signer SHA-256 to the verified APK and assert versionCode 1000500 before installing over it. Test upgrade and data retention on a real device; CI alone cannot prove them. Deploy Web to a preview channel and test SW updates, offline access, RTL/LTR, light/dark, and AppCore availability before any production release. A successful generated bundle is not proof of these runtime behaviors.
+
+## Termux release fallback
+Run `bash scripts/unified-source-termux-release.sh` from a clean checkout of the unified branch. This reuses the existing Post GARAJ 7 Termux Android SDK, aapt2 override and original PKCS12 signing setup, checks the previously recorded signer, and exports APK, Web ZIP and reports to Downloads. Compare that signer to the actual installed APK before upgrading. No production deployment or sync is implied. `npm run build` synchronizes tracked version markers; `npm run verify:bundle` rejects mismatches.

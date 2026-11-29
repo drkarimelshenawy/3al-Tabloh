@@ -4,6 +4,7 @@ on:
     branches:
       - develop/**
       - feat/**
+      - '!feat/unified-source-foundation' # unified workflow runs the release checks
       - fix/**
       - refactor/**
       - deploy/**

@@ -18,6 +18,23 @@ const sourceParts = [
   "src/app/08-service-workflows.part",
   "src/app/09-reports-and-boot.part"
 ];
+// package.json is the release authority; check mode rejects stale tracked values.
+const version = require('../package.json').version;
+if (!/^(?:0|[1-9]\d?)(?:\.(?:0|[1-9]\d?)){3}$/.test(version)) throw Error('Invalid four-part version');
+function syncVersion(file, pattern, replacement) {
+  const p = path.join(root, file), old = fs.readFileSync(p, 'utf8');
+  if (!pattern.test(old)) throw Error('Missing version marker in '+file);
+  const next = old.replace(pattern, replacement);
+  if (next !== old) {
+    if (process.argv.includes('--check')) throw Error('Stale version in '+file+'; run npm run build');
+    fs.writeFileSync(p, next);
+  }
+}
+syncVersion(sourceParts[0], /const APP_VERSION='[\d.]+';/, "const APP_VERSION='"+version+"';");
+syncVersion('assets/appcore-pair.mjs', /const webVersion='[\d.]+';/, "const webVersion='"+version+"';");
+syncVersion('assets/telemetry.js', /const VERSION='[\d.]+',/, "const VERSION='"+version+"',");
+syncVersion('sw.js', /const CACHE='3al-tabloh-v[\d.]+(?:-r\d+)?'/, "const CACHE='3al-tabloh-v"+version+"'");
+syncVersion('sw.js', /\/\* v[\d.]+:/, '/* v'+version+':');
 const generated = Buffer.concat(sourceParts.map(p=>fs.readFileSync(path.join(root,p))));
 const outputPath = path.join(root, 'assets/app.js');
 if (process.argv.includes('--check')) {

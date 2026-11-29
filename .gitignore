@@ -15,3 +15,8 @@ android/captures/
 *.jks
 *.keystore
 *.hprof
+
+# Generated release products and native template
+/android/
+/verified-apk/
+/release/
