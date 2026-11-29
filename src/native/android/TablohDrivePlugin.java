@@ -1,6 +1,12 @@
 package com.altabloh.app;
 
 import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.drawable.Drawable;
+import android.util.Base64;
+import java.io.ByteArrayOutputStream;
+
 import android.content.pm.ResolveInfo;
 import android.content.pm.PackageManager;
 import com.getcapacitor.JSArray;
@@ -69,6 +75,46 @@ public class TablohDrivePlugin extends Plugin {
             call.resolve(result);
         } catch (Exception e) {
             call.reject("APP_LIST_UNAVAILABLE");
+        }
+    }
+
+    /** Return a tiny on-device icon for an app already visible as a launcher.
+     * No icon cache or app inventory is uploaded to any service.
+     */
+    @PluginMethod
+    public void getAppIcon(PluginCall call) {
+        String requested = call.getString("packageName");
+        if (requested == null || !requested.matches("[a-zA-Z0-9_]+(?:\\\\.[a-zA-Z0-9_]+)+")
+                || requested.equals(getContext().getPackageName())) {
+            call.reject("INVALID_APP");
+            return;
+        }
+        try {
+            PackageManager pm = getContext().getPackageManager();
+            Intent listing = new Intent(Intent.ACTION_MAIN);
+            listing.addCategory(Intent.CATEGORY_LAUNCHER);
+            Drawable icon = null;
+            for (ResolveInfo info : pm.queryIntentActivities(listing, 0)) {
+                if (info.activityInfo != null && requested.equals(info.activityInfo.packageName)) {
+                    icon = info.loadIcon(pm);
+                    break;
+                }
+            }
+            if (icon == null) { call.reject("APP_UNAVAILABLE"); return; }
+            Bitmap bitmap = Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888);
+            Canvas canvas = new Canvas(bitmap);
+            icon.setBounds(0, 0, 64, 64);
+            icon.draw(canvas);
+            ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+            bitmap.compress(Bitmap.CompressFormat.PNG, 85, bytes);
+            bitmap.recycle();
+            if (bytes.size() > 48000) { call.reject("ICON_TOO_LARGE"); return; }
+            JSObject value = new JSObject();
+            value.put("dataUrl", "data:image/png;base64," +
+                    Base64.encodeToString(bytes.toByteArray(), Base64.NO_WRAP));
+            call.resolve(value);
+        } catch (Exception e) {
+            call.reject("ICON_UNAVAILABLE");
         }
     }
 
