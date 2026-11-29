@@ -69,3 +69,15 @@ test('Termux QA copies verified isolated APK into Downloads, never auto-installs
  assert.match(sh,/storage\/downloads/);
  assert.doesNotMatch(sh,/\b(?:adb install|pm install|am start)\b/);
 });
+
+test('debug Google Services config is QA-only and cannot point to AppCore production',()=>{
+ const config=JSON.parse(qa.QA_FIREBASE);
+ assert.equal(config.client.length,1);
+ assert.equal(config.client[0].client_info.android_client_info.package_name,qa.QA);
+ assert.equal(config.project_info.project_id,'tabloh-qa-offline-invalid');
+ assert.notEqual(config.project_info.project_id,'appcore-2026');
+ assert.doesNotMatch(qa.QA_FIREBASE,/appcore-2026|com\.exmore\.app|firebasestorage\.app|appcore_google_services/);
+ assert.match(qa.DEBUG_FIREBASE,/android[\\/]app[\\/]src[\\/]debug[\\/]google-services\.json$/);
+ assert.match(read('scripts/drive-termux-qa.sh'),/configure-qa-debug\.cjs/);
+ assert.equal(JSON.parse(read('capacitor.config.json')).appId,qa.PROD);
+});
