@@ -66,8 +66,8 @@ const newIntentMarker='// 3al-Tabloh Drive HOME onNewIntent';
 if(!java.includes(newIntentMarker)){
  const last=java.lastIndexOf('}');
  if(last<0)throw Error('MainActivity Java closing brace not found');
- const method=\`
-    \${newIntentMarker}
+ const method=`
+    ${newIntentMarker}
     @Override public void onNewIntent(android.content.Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
@@ -77,7 +77,7 @@ if(!java.includes(newIntentMarker)){
                 getBridge().getWebView().loadUrl("https://localhost/cockpit/index.html"));
         }
     }
-\`;
+`;
  java=java.slice(0,last)+method+java.slice(last);
 }
 verifyOrWrite(activity,java);
