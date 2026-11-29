@@ -118,6 +118,35 @@ public class TablohDrivePlugin extends Plugin {
         }
     }
 
+    /** Keep Android status bar icons legible over the dark driving surface.
+     * The regular light app restores dark icons after this page closes.
+     */
+    @PluginMethod
+    public void setChrome(PluginCall call) {
+        Boolean driving = call.getBoolean("driving");
+        if (driving == null) { call.reject("INVALID_CHROME_STATE"); return; }
+        getActivity().runOnUiThread(() -> {
+            try {
+                android.view.Window window = getActivity().getWindow();
+                if (android.os.Build.VERSION.SDK_INT >= 30) {
+                    android.view.WindowInsetsController controller = window.getInsetsController();
+                    if (controller != null) {
+                        int mask = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS;
+                        controller.setSystemBarsAppearance(driving ? 0 : mask, mask);
+                    }
+                } else if (android.os.Build.VERSION.SDK_INT >= 23) {
+                    android.view.View decor = window.getDecorView();
+                    int flags = decor.getSystemUiVisibility();
+                    flags = driving
+                        ? flags & ~android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
+                        : flags | android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+                    decor.setSystemUiVisibility(flags);
+                }
+                call.resolve();
+            } catch (Exception e) { call.reject("CHROME_UNAVAILABLE"); }
+        });
+    }
+
     /** Open the system dialer on user action. No CALL_PHONE or contact permission. */
     @PluginMethod
     public void openDialer(PluginCall call) {
