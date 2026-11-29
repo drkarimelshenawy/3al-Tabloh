@@ -1,6 +1,6 @@
 /* Original Sovereign Automotive presentation. Existing sensor and media controllers own data. */
 (function(root){'use strict';
-const paths={nav:'M12 3 3 21l9-5 9 5Z',media:'M9 18V5l12-2v13M9 8l12-2M9 18a3 3 0 1 1-3-3c2 0 3 1 3 3Zm12-2a3 3 0 1 1-3-3c2 0 3 1 3 3Z',apps:'M3 3h7v7H3Zm11 0h7v7h-7ZM3 14h7v7H3Zm11 0h7v7h-7Z',gps:'M12 3v3m0 12v3M3 12h3m12 0h3M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10Z',obd:'M7 5h10v4h3v10H4V9h3Zm1 8h8m-4-3v6',settings:'M4 7h16M4 17h16M8 4v6m8 4v6',back:'m14 5-7 7 7 7M7 12h14',car:'m4 11 2-6h12l2 6M3 11h18v8H3Zm3 8v2m12-2v2M6 14h2m8 0h2',play:'m9 5 11 7-11 7Z',trip:'m7 3-4 18M17 3l4 18M12 3v3m0 4v4m0 4v3',home:'m3 11 9-8 9 8M6 9v12h12V9'};
+const paths={nav:'M12 3 3 21l9-5 9 5Z',media:'M9 18V5l12-2v13M9 8l12-2M9 18a3 3 0 1 1-3-3c2 0 3 1 3 3Zm12-2a3 3 0 1 1-3-3c2 0 3 1 3 3Z',apps:'M3 3h7v7H3Zm11 0h7v7h-7ZM3 14h7v7H3Zm11 0h7v7h-7Z',gps:'M12 3v3m0 12v3M3 12h3m12 0h3M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10Z',obd:'M7 5h10v4h3v10H4V9h3Zm1 8h8m-4-3v6',settings:'M4 7h16M4 17h16M8 4v6m8 4v6',back:'m14 5-7 7 7 7M7 12h14',phone:'M22 16.9v3a2 2 0 0 1-2.2 2A19 19 0 0 1 2 4.2 2 2 0 0 1 4 2h3a2 2 0 0 1 2 1.6l.5 3a2 2 0 0 1-.6 1.8l-1.6 1.5a15 15 0 0 0 6.8 6.8l1.5-1.6a2 2 0 0 1 1.8-.6l3 .5a2 2 0 0 1 1.6 1.9Z',car:'m4 11 2-6h12l2 6M3 11h18v8H3Zm3 8v2m12-2v2M6 14h2m8 0h2',play:'m9 5 11 7-11 7Z',trip:'m7 3-4 18M17 3l4 18M12 3v3m0 4v4m0 4v3',home:'m3 11 9-8 9 8M6 9v12h12V9'};
 const icon=n=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+(paths[n]||paths.settings)+'"/></svg>';
 document.addEventListener('DOMContentLoaded',()=>queueMicrotask(()=>{
  if(!document.body.dataset.runtime)return;
@@ -28,6 +28,7 @@ document.addEventListener('DOMContentLoaded',()=>queueMicrotask(()=>{
    button('apps','apps',say('التطبيقات','Apps'))+
    button('navigation','nav',say('الملاحة','Navigation'))+
    button('media','media',say('الوسائط','Media'))+
+   button('phone','phone',say('الهاتف','Phone'))+
    '</div>';
   doc.getElementById('autoCluster').append(welcome);
   const appsButton=doc.querySelector('.auto-dock [data-auto-action="apps"]');
@@ -38,7 +39,11 @@ document.addEventListener('DOMContentLoaded',()=>queueMicrotask(()=>{
  const closeAll=()=>panels.forEach(p=>p.open=false);
  const open=action=>{const p=doc.getElementById(ids[action]);if(p){closeAll();p.open=true;p.querySelector('button:not([disabled]),input:not([disabled])')?.focus()}};
  panels.forEach(p=>main.append(p));
- main.addEventListener('click',e=>{const b=e.target.closest('[data-auto-action]');if(!b)return;const a=b.dataset.autoAction;if(ids[a])return open(a);if(a==='vehicle')location.assign('../index.html#/cars');if(a==='trips')location.assign('../trips/index.html');if(a==='play'){const p=doc.getElementById('mediaPlayer');if(!p?.getAttribute('src'))return open('media');if(p.paused)void p.play().catch(()=>open('media'));else p.pause()}});
+ main.addEventListener('click',e=>{const b=e.target.closest('[data-auto-action]');if(!b)return;const a=b.dataset.autoAction;if(ids[a])return open(a);if(a==='phone'){
+   const native=root.TablohDriveNative?.plugin('TablohDrive');
+   if(native?.openDialer)void native.openDialer().catch(()=>root.alert(say('لا يوجد تطبيق هاتف متاح على هذا الجهاز.','No dialer available on this device.')));
+   else root.alert(say('فتح الهاتف متاح على أجهزة Android المدعومة.','Phone shortcut requires compatible Android.'));
+  }if(a==='vehicle')location.assign('../index.html#/cars');if(a==='trips')location.assign('../trips/index.html');if(a==='play'){const p=doc.getElementById('mediaPlayer');if(!p?.getAttribute('src'))return open('media');if(p.paused)void p.play().catch(()=>open('media'));else p.pause()}});
  doc.addEventListener('keydown',e=>{if(e.key==='Escape')closeAll()});
  const player=doc.getElementById('mediaPlayer'),picker=doc.getElementById('mediaLocalFile');
  const sync=()=>{doc.getElementById('autoTrack').textContent=picker?.files?.[0]?.name||say('لا توجد وسائط مختارة','No media selected');doc.getElementById('autoPlayback').textContent=player?.getAttribute('src')?(player.paused?say('متوقف مؤقتًا','Paused'):say('قيد التشغيل','Playing')):say('تشغيل محلي من جهازك','Local playback from your device')};
