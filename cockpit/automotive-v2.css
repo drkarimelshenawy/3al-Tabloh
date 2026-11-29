@@ -211,3 +211,17 @@ html[lang=en] .sovereign-ui .auto-stage>*{direction:ltr}
 @media(prefers-reduced-motion:reduce){
  .sovereign-ui *, .sovereign-ui *::before, .sovereign-ui *::after{animation:none!important;transition:none!important}
 }
+
+/* Actual Android launcher icons for the six favorite application shortcuts. */
+.sovereign-ui .auto-fav-icon{
+ display:grid;place-items:center;
+ width:clamp(28px,3vw,42px);height:clamp(28px,3vw,42px);
+ overflow:hidden;border-radius:10px;color:var(--instrument);
+ background:color-mix(in srgb,var(--instrument) 9%,var(--tile));
+}
+.sovereign-ui .auto-fav-icon svg,.sovereign-ui .auto-fav-icon img{
+ width:100%;height:100%;object-fit:contain;
+}
+.sovereign-ui .auto-favorites button:focus-visible,.sovereign-ui .auto-dock button:focus-visible{
+ outline:3px solid var(--instrument);outline-offset:1px;
+}
