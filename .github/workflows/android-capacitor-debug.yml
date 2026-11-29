@@ -66,6 +66,8 @@ jobs:
     steps:
       - name: Checkout sources
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Set up Node 22
         uses: actions/setup-node@v4
@@ -98,8 +100,9 @@ jobs:
           npm run check:android:native
           node scripts/build-pages.cjs
           node scripts/prepare-android.cjs
-          npm test
-          node scripts/verify-native-bundle.cjs
+          test -f dist/index.html && test -f dist/sw.js && test -f dist/assets/app.js
+          test ! -e dist/src && test ! -e dist/tests && test ! -e dist/package.json
+          TABLOH_REQUIRE_NATIVE_BUNDLE=1 npm test
 
       - name: Install mobile browser for automated UI smoke tests
         run: |
@@ -128,6 +131,9 @@ jobs:
           python scripts/brand-android.py --check
           test -s android/app/src/main/res/drawable-nodpi/brand_launcher_foreground.png
           test -s android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+
+      - name: Verify original brand image quality
+        run: python scripts/optimize_logos.py --verify
 
       - name: Fix and verify Android version and backup privacy settings
         run: |
@@ -176,6 +182,10 @@ jobs:
             VERSION=$(node -p 'require("./package.json").version')
             CODE=$(node -p 'require("./package.json").version.split(".").reduce((v,n)=>v*100+Number(n),0)')
             aapt dump badging verified-apk/AlTabloh-${VERSION}.apk | grep -F "package: name='com.altabloh.app' versionCode='$CODE' versionName='$VERSION'"
+      - name: Produce build manifest and hashes
+        if: github.ref == 'refs/heads/feat/unified-source-foundation'
+        run: node scripts/release-manifest.cjs verified-apk/AlTabloh-*.apk
+
       - name: Upload verified update APK
         if: github.ref == 'refs/heads/feat/unified-source-foundation'
         uses: actions/upload-artifact@v4
@@ -193,10 +203,6 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-      - name: Produce build manifest and hashes
-        if: github.ref == 'refs/heads/feat/unified-source-foundation'
-        run: node scripts/release-manifest.cjs verified-apk/AlTabloh-*.apk
-
       - name: Upload release evidence and Web production bundle
         if: github.ref == 'refs/heads/feat/unified-source-foundation'
         uses: actions/upload-artifact@v4
@@ -204,6 +210,7 @@ jobs:
           name: AlTabloh-web-and-manifest
           path: |
             dist/
+            dist-android/
             release/build-manifest.json
             release/SHA256SUMS
           if-no-files-found: error

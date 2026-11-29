@@ -12,3 +12,5 @@ Compare installed 1.0.4.5 signer SHA-256 to the verified APK and assert versionC
 
 ## Termux release fallback
 Run `bash scripts/unified-source-termux-release.sh` from a clean checkout of the unified branch. This reuses the existing Post GARAJ 7 Termux Android SDK, aapt2 override and original PKCS12 signing setup, checks the previously recorded signer, and exports APK, Web ZIP and reports to Downloads. Compare that signer to the actual installed APK before upgrading. No production deployment or sync is implied. `npm run build` synchronizes tracked version markers; `npm run verify:bundle` rejects mismatches.
+
+The release workflow for the unified branch performs the full Node suite with mandatory native bundle tests before compilation and signature verification. Full bundle inventories are included in the manifest; the CI evidence artifact includes both bundles. Local release verification checks the previous APK certificate if the previous APK is available in Downloads. This does not prove the certificate of the installed application.

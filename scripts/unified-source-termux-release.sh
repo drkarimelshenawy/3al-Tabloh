@@ -20,6 +20,13 @@ SIGNER="$(command -v apksigner || true)"
 [ -n "$SIGNER" ] || SIGNER="$ANDROID_HOME/build-tools/36.0.0/apksigner"
 for file in "$KS" "$PASSFILE"; do test -s "$file"; done
 for tool in "$SIGNER" "$PREFIX/bin/aapt2" "$JAVA_HOME/bin/java"; do test -x "$tool"; done
+command -v zip >/dev/null || { echo 'Install zip in Termux (pkg install zip)'; exit 1; }
+test -d "$HOME/storage/downloads"
+PREVIOUS="$HOME/storage/downloads/AlTabloh-1.0.4.5.apk"
+if [ -s "$PREVIOUS" ]; then
+  PREVIOUS_SIGNER="$("$SIGNER" verify --print-certs "$PREVIOUS" | sed -n 's/^Signer #[0-9]* certificate SHA-256 digest: //p' | tr '[:upper:]' '[:lower:]' | tr -d '\r')"
+  test "$PREVIOUS_SIGNER" = "$EXPECTED_SIGNER" || { echo 'Previous APK signer differs: do not upgrade'; exit 1; }
+fi
 LOG="$(mktemp -d "$HOME/AlTabloh-$VERSION-QA-XXXXXX")"
 run_logged(){ local name="$1"; shift; printf '\n=== %s ===\n' "$name"; if "$@" >"$LOG/$name.log" 2>&1; then tail -n 18 "$LOG/$name.log"; else tail -n 120 "$LOG/$name.log"; echo "FAILED: $LOG/$name.log"; return 1; fi; }
 run_logged dependencies npm install --no-audit --no-fund
@@ -30,8 +37,7 @@ run_logged syntax npm run check
 run_logged catalog node scripts/catalog-coverage.cjs "$LOG/catalog"
 run_logged pages node scripts/build-pages.cjs
 run_logged android-web node scripts/prepare-android.cjs
-run_logged bundle-contract node scripts/verify-native-bundle.cjs
-run_logged tests npm test
+run_logged tests env TABLOH_REQUIRE_NATIVE_BUNDLE=1 npm test
 if [ ! -d android ]; then run_logged cap-add npx --no-install cap add android; fi
 run_logged cap-sync npx --no-install cap sync android
 node scripts/inject-obd-wifi-native.cjs
@@ -69,5 +75,5 @@ command -v zip >/dev/null || { echo 'Install zip in Termux (pkg install zip)'; e
 test -d "$HOME/storage/downloads"
 cp "$OUT" "$HOME/storage/downloads/AlTabloh-$VERSION.apk"
 cp "$LOG/AlTabloh-$VERSION-Web.zip" "$HOME/storage/downloads/"
-(cd "$LOG" && zip -qr "$HOME/storage/downloads/AlTabloh-$VERSION-Reports.zip" . -x '*.apk' '*-Web.zip')
 printf 'SUCCESS\nbranch=%s\ncommit=%s\napk=%s\n' "$BRANCH" "$(git rev-parse HEAD)" "$HOME/storage/downloads/AlTabloh-$VERSION.apk" | tee "$LOG/summary.txt"
+(cd "$LOG" && zip -qr "$HOME/storage/downloads/AlTabloh-$VERSION-Reports.zip" . -x '*.apk' '*-Web.zip')
