@@ -2,12 +2,9 @@ name: Android Capacitor Debug APK
 
 on:
   workflow_dispatch:
-  pull_request:
-    branches:
-      - fix/v4-unified-vehicle-ui-ux-20261123
-      - fix/v4-motorcycle-photo-fallback-20261123-1726
   push:
     branches:
+      - feat/unified-source-foundation
       - feat/official-identity-migration-20261125
       - release/v4-single-source-stabilization-20261124
       - feat/android-capacitor-bootstrap-20261122
@@ -27,6 +24,8 @@ on:
       - feat/v4-consolidate-pr39-pr40-pr41-20261123
     paths:
       - 'package.json'
+      - 'sw.js'
+      - 'docs/**'
       - 'config/**'
       - 'capacitor.config.json'
       - 'scripts/build-app.cjs'
@@ -61,7 +60,7 @@ concurrency:
 
 jobs:
   android-debug:
-    name: Build Android APK (experimental)
+    name: Build Android APK
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -94,7 +93,11 @@ jobs:
       - name: Run web validation and prepare native assets
         run: |
           node --check scripts/prepare-android.cjs
-          npm run build:android:web
+          npm run build
+          npm run check:android:native
+          node scripts/build-pages.cjs
+          node scripts/prepare-android.cjs
+          node scripts/verify-native-bundle.cjs
 
       - name: Assert packaged APK webview safety and no PWA regressions
         run: node --test tests/android-native-contract.test.cjs
@@ -152,7 +155,7 @@ jobs:
           sha256sum android/app/build/outputs/apk/debug/app-debug.apk
 
       - name: Sign and verify APK with permanent certificate
-        if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/release/v4-single-source-stabilization-20261124' || github.ref == 'refs/heads/feat/official-identity-migration-20261125')
+        if: github.ref == 'refs/heads/feat/unified-source-foundation'
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -168,29 +171,42 @@ jobs:
           printf '%s' "$KEYSTORE_B64" | base64 --decode > "$KS"
           export PATH="$ANDROID_HOME/build-tools/36.0.0:$PATH"
           mkdir -p verified-apk
-          apksigner sign --ks "$KS" --ks-key-alias "$KEY_ALIAS" --ks-pass env:KS_PASS --key-pass env:KEY_PASS --out verified-apk/3al-Tabloh-v1.0.3.apk android/app/build/outputs/apk/debug/app-debug.apk
-          bash scripts/verify-apk-signature.sh verified-apk/3al-Tabloh-v1.0.3.apk
-          if [[ "$GITHUB_REF" == 'refs/heads/feat/official-identity-migration-20261125' ]]; then
+          apksigner sign --ks "$KS" --ks-key-alias "$KEY_ALIAS" --ks-pass env:KS_PASS --key-pass env:KEY_PASS --out verified-apk/AlTabloh-1.0.5.0.apk android/app/build/outputs/apk/debug/app-debug.apk
+          bash scripts/verify-apk-signature.sh verified-apk/AlTabloh-1.0.5.0.apk
             VERSION=$(node -p 'require("./package.json").version')
             CODE=$(node -p 'require("./package.json").version.split(".").reduce((v,n)=>v*100+Number(n),0)')
-            aapt dump badging verified-apk/3al-Tabloh-v1.0.3.apk | grep -F "package: name='com.altabloh.app' versionCode='$CODE' versionName='$VERSION'"
-          fi
+            aapt dump badging verified-apk/AlTabloh-1.0.5.0.apk | grep -F "package: name='com.altabloh.app' versionCode='$CODE' versionName='$VERSION'"
       - name: Upload verified update APK
-        if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/release/v4-single-source-stabilization-20261124' || github.ref == 'refs/heads/feat/official-identity-migration-20261125')
+        if: github.ref == 'refs/heads/feat/unified-source-foundation'
         uses: actions/upload-artifact@v4
         with:
-          name: 3al-tabloh-v1.0.3-verified-identity
-          path: verified-apk/3al-Tabloh-v1.0.3.apk
+          name: AlTabloh-1.0.5.0-verified
+          path: verified-apk/AlTabloh-1.0.5.0.apk
           if-no-files-found: error
 
       - name: Upload debug APK
-        if: github.ref != 'refs/heads/feat/official-identity-migration-20261125' && github.ref != 'refs/heads/release/v4-single-source-stabilization-20261124' && github.head_ref != 'release/v4-single-source-stabilization-20261124'
+        if: github.ref != 'refs/heads/feat/unified-source-foundation'
         uses: actions/upload-artifact@v4
         with:
           name: 3al-tabloh-android-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
+
+      - name: Produce build manifest and hashes
+        if: github.ref == 'refs/heads/feat/unified-source-foundation'
+        run: node scripts/release-manifest.cjs verified-apk/AlTabloh-1.0.5.0.apk
+
+      - name: Upload release evidence and Web production bundle
+        if: github.ref == 'refs/heads/feat/unified-source-foundation'
+        uses: actions/upload-artifact@v4
+        with:
+          name: AlTabloh-1.0.5.0-web-and-manifest
+          path: |
+            dist/
+            release/build-manifest.json
+            release/SHA256SUMS
+          if-no-files-found: error
 
       - name: Upload dependency lockfile for pinning review
         uses: actions/upload-artifact@v4
