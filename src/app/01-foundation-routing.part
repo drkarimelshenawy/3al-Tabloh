@@ -75,6 +75,7 @@ async function route(){
       if(sub==='user')return await (settingsUser());
       if(sub==='drivers')return await (settingsDrivers());
       if(sub==='notifications')return await (settingsNotifications());
+      if(sub==='appearance')return settingsAppearance();
       if(sub==='fuel')return await (settingsFuel());
       if(sub==='language')return await (settingsLanguage());
       if(sub==='backup')return await (settingsBackup());
