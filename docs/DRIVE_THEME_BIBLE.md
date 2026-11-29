@@ -1,8 +1,8 @@
-# 3al-Tabloh Drive — Theme Bible v1.0
+# 3al-Tabloh Drive Mode — Theme Bible v1.0
 _Original Design System • 29 November 2026 • Product 1.0.5.0 branch feat/3al-tabloh-drive-launcher-20261129_
 
 ## Principle
-Drive is an optional HOME launcher and an in-app dashboard inside the **same** `com.altabloh.app` app. Keep Garage/maintenance/trips/OBD source of truth unchanged. The premium visual system layers onto the **existing** `cockpit/` UI and 6 legacy themes/layouts. Do not migrate or erase old preferences. New palettes and scenes remain opt-in.
+3al-Tabloh Drive Mode is the in-app dashboard and 3al-Tabloh AutoHome is the optional Android HOME launcher inside the **same** `com.altabloh.app` app. Keep Garage/maintenance/trips/OBD source of truth unchanged. The premium visual system layers onto the **existing** `cockpit/` UI and 6 legacy themes/layouts. Do not migrate or erase old preferences. New palettes and scenes remain opt-in.
 
 All 8 styles below are *original CSS tokens and compositions*, not copied MoCar screens, copyrighted artwork, fonts, or code. Dark/light palettes use accessible text contrast and semantic danger hues independent of decorative accents. Never render fictitious speed, RPM, GPS or OBD values as readings.
 
