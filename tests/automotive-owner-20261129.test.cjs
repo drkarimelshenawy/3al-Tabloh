@@ -23,13 +23,13 @@ test('smart media preferences safely fall back',()=>{
 test('media controller uses local-only active session access and user authorization',()=>{
  const java=read('src/native/android/TablohDrivePlugin.java'),listener=read('src/native/android/TablohMediaListenerService.java');
  assert.match(java,/getActiveSessions\(/);
- assert.match(java,/NotificationListenerService/);
+ assert.match(java,/TablohMediaListenerService/);
  assert.match(java,/controlMedia\(PluginCall call\)/);
  assert.match(java,/UNSUPPORTED_MEDIA_ACTION/);
  assert.match(java,/ACTION_NOTIFICATION_LISTENER_SETTINGS/);
  assert.match(listener,/extends NotificationListenerService/);
  assert.doesNotMatch(listener,/onNotificationPosted|onNotificationRemoved|http:|https:/);
- assert.doesNotMatch(java,/MEDIA_CONTENT_CONTROL/);
+ assert.doesNotMatch(read('scripts/configure-drive-launcher.cjs'),/<uses-permission[^>]*MEDIA_CONTENT_CONTROL/);
 });
 test('generated Android manifest includes opt-in guarded listener',()=>{
  const s=read('scripts/configure-drive-launcher.cjs');
