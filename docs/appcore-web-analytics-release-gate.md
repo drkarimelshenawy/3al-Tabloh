@@ -1,0 +1,2 @@
+# AppCore Web analytics source alignment
+Verified GA4 property 565755286, Web stream 16432238318, measurement G-6VGR8KB5PE. Development source only: replace obsolete tracking ID, align version string with package 1.0.3.1, bump cache, retain canonical production origin gate. No live hosting deployment, Android release or tracking request was initiated by this change. Tests use a synthetic browser VM without network. Actual GA receipt requires a separately approved production release and observed traffic. Preview intentionally sends no production GA or Sentry events.
