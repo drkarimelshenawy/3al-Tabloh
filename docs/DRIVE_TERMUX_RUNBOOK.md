@@ -1,5 +1,8 @@
-# 3al-Tabloh Drive — Termux QA Runbook
+# 3al-Tabloh Drive Mode / AutoHome — Termux QA Runbook
 29 November 2026 · opt-in Drive design branch · no production deployment
+
+## Official names
+Primary app: **3al-Tabloh**. In-app driving interface: **3al-Tabloh Drive Mode**. Optional Android HOME launcher: **3al-Tabloh AutoHome**. Android identity remains `com.altabloh.app`.
 
 ## Goal
 Build **only a QA Debug APK** from the same shared Web/Android source. Do not replace the installed official APK, silently install, recreate the signing key, import production data or publish the site. The Android package remains `com.altabloh.app`. Driver Mode and Android HOME are separate choices.
