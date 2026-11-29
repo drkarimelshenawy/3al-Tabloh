@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+# 3al-Tabloh Drive — local QA on Termux; never installs/overwrites production.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+ROOT="$(pwd)"
+EXPECTED_BRANCH="feat/3al-tabloh-drive-launcher-20261129"
+VERSION="$(node -p "require('./package.json').version")"
+APP_ID="$(node -p "require('./capacitor.config.json').appId")"
+[ "$(git branch --show-current)" = "$EXPECTED_BRANCH" ] || { echo "ERROR: switch to $EXPECTED_BRANCH"; exit 2; }
+[ "$APP_ID" = "com.altabloh.app" ] || { echo "ERROR: unexpected applicationId $APP_ID"; exit 2; }
+[ "$VERSION" = "1.0.5.0" ] || { echo "ERROR: unexpected version $VERSION; review release versioning first"; exit 2; }
+if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
+  echo "ERROR: tracked source is dirty; commit or stash before QA"; git status --short; exit 2
+fi
+command -v node >/dev/null && command -v npm >/dev/null && command -v git >/dev/null || { echo "Install Node.js / npm / git before QA"; exit 2; }
+if [ "${1:-}" != "" ] && [ "$1" != "--web-only" ]; then echo "Usage: bash scripts/drive-termux-qa.sh [--web-only]"; exit 2; fi
+MODE="${1:---android}"
+STAMP="$(date -u +%Y%m%d-%H%M%S)"
+OUT="$HOME/AlTabloh-Drive-$STAMP-QA"
+mkdir -p "$OUT"
+printf 'branch=%s\ncommit=%s\nversion=%s\nmode=%s\n' "$EXPECTED_BRANCH" "$(git rev-parse HEAD)" "$VERSION" "$MODE" >"$OUT/manifest.txt"
+run(){
+  local title="$1"; shift
+  echo "=== $title ==="
+  if "$@" >"$OUT/$title.log" 2>&1; then
+    tail -n 8 "$OUT/$title.log"
+  else
+    echo "FAILED: $title"; tail -n 70 "$OUT/$title.log"; echo "Logs: $OUT"; return 1
+  fi
+}
+trap 'echo "QA logs: $OUT"' EXIT
+if [ -f package-lock.json ]; then run npm-deps npm ci --no-audit --no-fund
+else run npm-deps npm install --no-audit --no-fund; fi
+run source-check npm run verify:bundle
+run js-check npm run check
+run tests npm test
+run web-bundle npm run build:android:web
+run native-bundle node scripts/verify-native-bundle.cjs
+if [ "$MODE" = "--web-only" ]; then
+  echo "PASS WEB QA — Android compilation was intentionally skipped." | tee "$OUT/result.txt"
+  exit 0
+fi
+[ -n "${PREFIX:-}" ] || { echo "ERROR: run under Termux (PREFIX not set)"; exit 2; }
+export JAVA_HOME="${JAVA_HOME:-$PREFIX/lib/jvm/java-21-openjdk}"
+export ANDROID_HOME="${ANDROID_HOME:-$HOME/android-sdk}"
+export ANDROID_SDK_ROOT="$ANDROID_HOME"
+export PATH="$JAVA_HOME/bin:$PATH"
+[ -x "$JAVA_HOME/bin/java" ] || { echo "ERROR: Java 21 is required in Termux"; exit 2; }
+[ -d "$ANDROID_HOME" ] || { echo "ERROR: Android SDK not found at $ANDROID_HOME"; exit 2; }
+if [ ! -d android ]; then run cap-add npx --no-install cap add android; fi
+run cap-sync npx --no-install cap sync android
+run obd-inject node scripts/inject-obd-wifi-native.cjs
+run obd-check node scripts/inject-obd-wifi-native.cjs --check
+run brand python scripts/brand-android.py
+run brand-check python scripts/brand-android.py --check
+run configure-android node scripts/configure-android.cjs
+run configure-check node scripts/configure-android.cjs --check
+run drive-launcher-check node scripts/configure-drive-launcher.cjs --check
+if [ -x "$PREFIX/bin/aapt2" ]; then
+  run android-debug bash -c 'cd android && bash ./gradlew --no-daemon --console=plain -Pandroid.aapt2FromMavenOverride="$PREFIX/bin/aapt2" assembleDebug'
+else
+  run android-debug bash -c 'cd android && bash ./gradlew --no-daemon --console=plain assembleDebug'
+fi
+APK="$ROOT/android/app/build/outputs/apk/debug/app-debug.apk"
+[ -s "$APK" ] || { echo "ERROR: debug APK not produced"; exit 1; }
+cp "$APK" "$OUT/AlTabloh-Drive-$VERSION-DEBUG-TEST-ONLY.apk"
+sha256sum "$APK" >"$OUT/debug-apk-sha256.txt"
+echo "PASS QA DEBUG — NOT a signed upgrade. Do not install over the existing release." | tee "$OUT/result.txt"
+echo "Artifact: $OUT/AlTabloh-Drive-$VERSION-DEBUG-TEST-ONLY.apk"
+echo "Use production signing only after certificate, versionCode and real device data-retention gates pass."
