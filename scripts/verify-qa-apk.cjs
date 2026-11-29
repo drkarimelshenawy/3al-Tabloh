@@ -28,7 +28,9 @@ function main(){
   const output=execFileSync(termuxAapt2,['dump','badging',apk],{encoding:'utf8',maxBuffer:2*1024*1024});
   const match=output.match(/package:\s+name='([^']+)'/);
   if(!match||match[1]!==QA)throw Error('AAPT verified an unexpected APK package: '+(match?.[1]||'unknown'));
-  console.log('PASS: Android package manifest confirms '+QA);
+  const label=output.match(/^application-label:'([^']+)'/m);
+  if(label&&label[1]!=='3al-Tabloh QA')throw Error('QA APK label is not isolated: '+label[1]);
+  console.log('PASS: Android package manifest confirms '+QA+(label?' and 3al-Tabloh QA label':''));
  }else{
   console.log('NOTE: aapt2 absent; Gradle metadata confirms QA applicationId but the APK manifest was not independently inspected.');
  }
