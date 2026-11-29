@@ -22,6 +22,7 @@
 <script src="gps-speed.js?v=1" defer></script>
 <script src="drive-launcher.js?v=1" defer></script>
 <script src="drive-hub.js?v=1" defer></script>
+<script src="drive-apps.js?v=1" defer></script>
 <link rel="stylesheet" href="../assets/module-shell.css"><script src="../assets/module-shell.js" defer></script><script src="../assets/garaj-obd-context.js" defer></script></head>
 <body data-layout="panorama" data-palette="ocean"><header class="module-app-header"><a href="../index.html#/home" aria-label="Home"><img src="../assets/logo-horizontal.png" alt="ع التابلوه"></a><a class="module-settings" href="../index.html#/settings" data-ar="الإعدادات" data-en="Settings">الإعدادات</a></header>
 <main class="dashboard" id="cockpit">
@@ -71,6 +72,7 @@
   <a href="../roadside/index.html" data-ar="✚ الطوارئ" data-en="✚ Roadside">✚ الطوارئ</a>
   <a href="../index.html#/maintenance" data-ar="⚒ الصيانة" data-en="⚒ Maintenance">⚒ الصيانة</a>
   <a href="../index.html#/cars" data-ar="▣ مركباتي" data-en="▣ My vehicles">▣ مركباتي</a>
+  <button type="button" data-drive-panel="apps" data-ar="▦ التطبيقات" data-en="▦ Apps">▦ التطبيقات</button>
   <button type="button" data-drive-panel="design" data-ar="⚙ تخصيص Drive" data-en="⚙ Customize Drive">⚙ تخصيص Drive</button>
   <button type="button" data-drive-panel="launcher" data-ar="⌂ اختيار اللانشر" data-en="⌂ Select launcher">⌂ اختيار اللانشر</button>
  </nav>
@@ -166,6 +168,15 @@
 <div class="obd-results" id="obdResults" aria-label="قراءات المحرك من المحول"></div>
 </div>
 </details>
+<details class="config" id="driveAppsPanel">
+<summary><span data-ar="▦ تطبيقات شاشة العربية" data-en="▦ Device applications">▦ تطبيقات شاشة العربية</span><span aria-hidden="true">▦</span></summary>
+<div class="config-inside drive-apps-inner">
+ <p data-ar="التطبيقات القابلة للتشغيل على هذا الجهاز فقط. لا تُرسل قائمتها إلى أي خادم. استخدم القائمة والسيارة متوقفة." data-en="Only apps launchable on this device. The list is never uploaded. Use while parked.">التطبيقات القابلة للتشغيل على هذا الجهاز فقط. لا تُرسل قائمتها إلى أي خادم. استخدم القائمة والسيارة متوقفة.</p>
+ <input type="search" id="driveAppsSearch" disabled maxlength="80" autocomplete="off" placeholder="ابحث عن تطبيق / Search apps" aria-label="Search installed apps">
+ <button type="button" id="driveAppsRefresh" disabled data-ar="عرض التطبيقات" data-en="Show apps">عرض التطبيقات</button>
+ <p id="driveAppsStatus" role="status" aria-live="polite"></p>
+ <div class="drive-apps-list" id="driveAppsList" aria-label="التطبيقات المتاحة"></div>
+</div></details>
 <details class="config" id="driveLauncherPanel">
 <summary><span data-ar="🚘 ع التابلوه Drive — الواجهة الرئيسية" data-en="🚘 3al-Tabloh Drive — HOME launcher">🚘 ع التابلوه Drive — الواجهة الرئيسية</span><span aria-hidden="true">⚙</span></summary>
 <div class="config-inside">
