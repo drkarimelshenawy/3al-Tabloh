@@ -46,3 +46,37 @@ test('modified visual scripts parse',()=>{
  for(const p of ['cockpit/sovereign-ui.js','cockpit/drive-apps.js'])
   assert.doesNotThrow(()=>execFileSync(process.execPath,['--check',path.join(root,p)]));
 });
+
+test('combined app entry separates Drive confirmation from AutoHome preferences',()=>{
+ const app=read('assets/app.js');
+ const drawer=read('src/app/02-alerts-and-drawer.part');
+ const runtime=read('cockpit/drive-runtime.js');
+ assert.match(drawer,/row\('cockpit','AutoHome & Drive Mode','cockpit'\)/);
+ assert.match(app,/id="driveOpenConfirm"/);
+ assert.match(app,/id="driveConfirm"/);
+ assert.match(app,/\.showModal\(/);
+ assert.match(app,/mode=drive/);
+ assert.match(app,/mode=autohome&panel=launcher/);
+ assert.match(app,/module\/cockpit\?garage=1/);
+ assert.match(runtime,/get\('panel'\)==='launcher'/);
+});
+test('system dialer and status bar visual contrast are opt-in and reversible',()=>{
+ const java=read('src/native/android/TablohDrivePlugin.java');
+ const runtime=read('cockpit/drive-runtime.js');
+ const ui=read('cockpit/sovereign-ui.js');
+ assert.match(java,/Intent\.ACTION_DIAL/);
+ assert.doesNotMatch(java,/Intent\.ACTION_CALL|CALL_PHONE/);
+ assert.match(java,/setChrome\(PluginCall call\)/);
+ assert.match(java,/APPEARANCE_LIGHT_STATUS_BARS/);
+ assert.match(runtime,/chrome\(true\)/);
+ assert.match(runtime,/chrome\(false\)/);
+ assert.match(ui,/native\.openDialer\(\)/);
+});
+test('visual matrix reports rendered collisions and clipping instead of DOM-only pass',()=>{
+ const js=read('scripts/automotive-visual-qa.cjs');
+ assert.match(js,/geometry\.conflicts/);
+ assert.match(js,/geometry\.clipped/);
+ assert.match(js,/geometry\.scroll/);
+ assert.match(js,/page\.screenshot/);
+ assert.match(js,/1920,720/);
+});
