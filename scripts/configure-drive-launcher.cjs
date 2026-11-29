@@ -35,6 +35,20 @@ if(!xml.includes(marker)){
  if(!/android:name="\.MainActivity"/.test(xml))throw Error('MainActivity not found in manifest');
  xml=xml.replace('</application>',alias+'    </application>');
 }
+// Android 11+ visibility: only apps with a standard launcher entry, no QUERY_ALL_PACKAGES.
+const queriesMark='<!-- 3al-Tabloh Drive launcher app visibility -->';
+if(!xml.includes(queriesMark)){
+ const queries=`    ${queriesMark}
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </queries>
+`;
+ if(!xml.includes('<application'))throw Error('Manifest application tag missing');
+ xml=xml.replace('<application',queries+'    <application');
+}
 verifyOrWrite(manifest,xml);
 let java=fs.readFileSync(activity,'utf8');
 const begin='// 3al-Tabloh Drive HOME intent dispatch';
