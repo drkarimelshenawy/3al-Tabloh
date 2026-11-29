@@ -56,15 +56,27 @@ run brand-check python scripts/brand-android.py --check
 run configure-android node scripts/configure-android.cjs
 run configure-check node scripts/configure-android.cjs --check
 run drive-launcher-check node scripts/configure-drive-launcher.cjs --check
+# Apply ONLY to the generated Android debug variant; release and user data stay intact.
+run qa-config node scripts/configure-qa-debug.cjs
+run qa-config-check node scripts/configure-qa-debug.cjs --check
 if [ -x "$PREFIX/bin/aapt2" ]; then
   run android-debug bash -c 'cd android && bash ./gradlew --no-daemon --console=plain -Pandroid.aapt2FromMavenOverride="$PREFIX/bin/aapt2" assembleDebug'
 else
   run android-debug bash -c 'cd android && bash ./gradlew --no-daemon --console=plain assembleDebug'
 fi
+# Refuse to copy a package that could conflict with the official installation.
+run qa-apk-verify node scripts/verify-qa-apk.cjs
 APK="$ROOT/android/app/build/outputs/apk/debug/app-debug.apk"
 [ -s "$APK" ] || { echo "ERROR: debug APK not produced"; exit 1; }
-cp "$APK" "$OUT/AlTabloh-Drive-$VERSION-DEBUG-TEST-ONLY.apk"
+NAME="3al-Tabloh-QA-$VERSION-$STAMP.apk"
+cp "$APK" "$OUT/$NAME"
 sha256sum "$APK" >"$OUT/debug-apk-sha256.txt"
-echo "PASS QA DEBUG — NOT a signed upgrade. Do not install over the existing release." | tee "$OUT/result.txt"
-echo "Artifact: $OUT/AlTabloh-Drive-$VERSION-DEBUG-TEST-ONLY.apk"
-echo "Use production signing only after certificate, versionCode and real device data-retention gates pass."
+if [ -d "$HOME/storage/downloads" ] && [ -w "$HOME/storage/downloads" ]; then
+  cp "$OUT/$NAME" "$HOME/storage/downloads/$NAME"
+  echo "DOWNLOADS_APK=$HOME/storage/downloads/$NAME" | tee "$OUT/result.txt"
+else
+  echo "NOTE: Downloads not mounted or writable. Run termux-setup-storage to enable copying."
+fi
+echo "PASS QA DEBUG — package com.altabloh.app.qa, installed alongside 3al-Tabloh." | tee -a "$OUT/result.txt"
+echo "Artifact: $OUT/$NAME"
+echo "No auto-install and no production signing. Device data and installed original app untouched."
