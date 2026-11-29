@@ -26,7 +26,11 @@ test('viewport-first layout spans orientations without hiding broken content',()
  assert.match(html,/automotive-v2\.css\?v=1/);
  assert.ok(html.indexOf('sovereign-ui.css')<html.indexOf('automotive-v2.css'));
  assert.match(read('sw.js'),/cockpit\/automotive-v2\.css\?v=1/);
- assert.equal(JSON.parse(read('package.json')).cacheRevision,62);
+ const pkg=JSON.parse(read('package.json'));
+ assert.ok(
+  read('sw.js').includes('3al-tabloh-v'+pkg.version+'-r'+pkg.cacheRevision),
+  'Service Worker cache must match package.json'
+ );
 });
 test('native app icon bridge exposes only visible local launchable packages',()=>{
  const java=read('src/native/android/TablohDrivePlugin.java');
