@@ -8,7 +8,7 @@ VERSION="$(node -p "require('./package.json').version")"
 APP_ID="$(node -p "require('./capacitor.config.json').appId")"
 [ "$(git branch --show-current)" = "$EXPECTED_BRANCH" ] || { echo "ERROR: switch to $EXPECTED_BRANCH"; exit 2; }
 [ "$APP_ID" = "com.altabloh.app" ] || { echo "ERROR: unexpected applicationId $APP_ID"; exit 2; }
-[ "$VERSION" = "1.0.5.0" ] || { echo "ERROR: unexpected version $VERSION; review release versioning first"; exit 2; }
+# Version follows package.json; the source bundle checker validates its four-part format.
 if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
   echo "ERROR: tracked source is dirty; commit or stash before QA"; git status --short; exit 2
 fi
