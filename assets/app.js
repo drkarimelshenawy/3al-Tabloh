@@ -42,6 +42,7 @@ function routePath(path,replace=false){closeSheet();document.querySelector('.not
 const embeddedModules={cockpit:['لوحة القيادة','Driving cockpit','maintenance'],trips:['سجل الرحلات','Trips','activity'],diagnostics:['أكواد الأعطال','Fault codes','maintenance'],'egypt-market':['دليل السيارات','Vehicle directory','cars'],roadside:['المساعدة على الطريق','Roadside help','maintenance'],transfer:['نقل البيانات المشفر','Secure transfer','settings']};
 function openEmbeddedModule(id){
  const m=embeddedModules[id];if(!m)return routePath('#/tools',true);
+ if(id==='cockpit'&&!new URLSearchParams(location.hash.split('?')[1]||'').has('garage')){app.innerHTML='<main class="screen"><section class="panel"><h1>3al-Tabloh Drive Mode</h1><p>'+T('تجربة قيادة مستقلة. اضبط الإعدادات والسيارة متوقفة.','Independent driving experience. Configure while parked.')+'</p><button id="startDrive" class="primary">'+T('بدء وضع القيادة','Start Drive Mode')+'</button><button id="cancelDrive" class="secondary">'+T('إلغاء','Cancel')+'</button></section></main>';document.getElementById('startDrive').onclick=()=>location.assign('./cockpit/index.html?mode=drive');document.getElementById('cancelDrive').onclick=()=>routePath('#/home',true);return}
  const garage=id==='cockpit'&&new URLSearchParams(location.hash.split('?')[1]||'').get('garage')==='1';
  shell(appHeader(T(m[0],m[1]))+'<iframe class="embedded-module-frame" title="'+T(m[0],m[1])+'" src="./'+id+'/index.html?embedded=1'+(garage?'&garage=1#obdWifi':'')+'"></iframe>',m[2]);
 }

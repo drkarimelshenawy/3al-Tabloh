@@ -1,7 +1,7 @@
 /* 3al-Tabloh AutoHome is the optional launcher; 3al-Tabloh Drive Mode remains in-app. */
 (function(root){
  'use strict';
- const plugin=()=>root.Capacitor?.Plugins?.TablohDrive;
+ const plugin=()=>root.TablohDriveNative?.plugin('TablohDrive')||root.Capacitor?.Plugins?.TablohDrive;
  async function init(){
   const panel=root.document?.getElementById('driveLauncherPanel');
   if(!panel)return;
@@ -27,6 +27,7 @@
   }
   action.addEventListener('click',async()=>{
    if(!supported())return;
+   if(!root.confirm(say('فتح اختيار واجهة Home في Android؟ يمكنك استعادة اللانشر السابق من الشاشة نفسها.','Open Android HOME selection? You can restore your previous launcher there.')))return;
    action.disabled=true;
    try{await plugin().openHomeSettings();}
    catch{status.textContent=say('الجهاز لا يوفر شاشة اختيار Home القياسية. افتح إعدادات التطبيقات يدويًا.','Device HOME settings are unavailable. Check Android app settings manually.');}

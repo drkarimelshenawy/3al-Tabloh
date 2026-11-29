@@ -25,7 +25,7 @@ public class TablohDrivePlugin extends Plugin {
         String selected = info != null && info.activityInfo != null
                 ? info.activityInfo.packageName : "";
         JSObject result = new JSObject();
-        result.put("supported", true);
+        result.put("supported", new Intent(Settings.ACTION_HOME_SETTINGS).resolveActivity(getContext().getPackageManager()) != null);
         result.put("isDefault", getContext().getPackageName().equals(selected));
         call.resolve(result);
     }
@@ -76,7 +76,7 @@ public class TablohDrivePlugin extends Plugin {
     @PluginMethod
     public void launchApp(PluginCall call) {
         String requested = call.getString("packageName");
-        if (requested == null || !requested.matches("[a-zA-Z0-9_]+(?:\\\\.[a-zA-Z0-9_]+)+")
+        if (requested == null || !requested.matches("[a-zA-Z0-9_]+(?:\\.[a-zA-Z0-9_]+)+")
                 || requested.equals(getContext().getPackageName())) {
             call.reject("INVALID_APP");
             return;

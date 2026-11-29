@@ -87,7 +87,7 @@
    error:['تعذرت قراءة GPS. تحقق من إعدادات الموقع وحاول مجددًا.','GPS could not provide a reading. Check location settings and retry.'],
    'error-active':['انقطعت قراءة GPS. اضغط إيقاف لإغلاق الجلسة، ثم أعد المحاولة.','GPS reading failed. Tap Stop to close the session before retrying.']
   };
-  const plugin=root.TablohNativeApp===true?root.Capacitor?.Plugins?.Geolocation:null;
+  const plugin=root.TablohNativeApp===true?(root.TablohDriveNative?.plugin('Geolocation')||root.Capacitor?.Plugins?.Geolocation):null;
   let session;
   function update({phase,kmh=null}){
    const valid=phase==='tracking'&&typeof kmh==='number'&&Number.isFinite(kmh);

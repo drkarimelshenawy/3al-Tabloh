@@ -11,7 +11,7 @@ function init(){
  const search=doc.getElementById('driveAppsSearch');
  const en=doc.documentElement.lang==='en';
  const say=(ar,english)=>en?english:ar;
- const plugin=()=>root.Capacitor?.Plugins?.TablohDrive;
+ const plugin=()=>root.TablohDriveNative?.plugin('TablohDrive')||root.Capacitor?.Plugins?.TablohDrive;
  const supported=()=>!!(root.Capacitor?.isNativePlatform?.()&&plugin()?.listApps&&plugin()?.launchApp);
  let apps=[],loading=false;
  function render(){

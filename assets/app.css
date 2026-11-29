@@ -953,3 +953,15 @@ html:has(#app>.app-frame),body:has(#app>.app-frame),#app:has(>.app-frame){
 }
 @media(max-width:420px){#app>.app-frame>nav span{font-size:9px}}
 @media(max-width:370px){#app>.app-frame>nav span{font-size:9px}}
+
+/* First vehicle: constrain intrinsic grid and flex widths, keep natural vertical flow. */
+#app>.entry:has(.car-entry){display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;padding:calc(18px + var(--tabloh-safe-top,0px)) 12px calc(24px + var(--tabloh-safe-bottom,0px));}
+.car-entry,.car-entry *{box-sizing:border-box;min-width:0}
+#app .car-entry{width:100%;max-width:640px;margin-inline:auto;padding:20px;transform:none}
+.car-entry .vehicle-create-form,.car-entry .vehicle-wizard-step{width:100%;max-width:100%}
+.car-entry input,.car-entry select,.car-entry textarea,.car-entry img{max-width:100%}
+.car-entry .vehicle-core-fields,.car-entry .vehicle-extra-fields{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+.car-entry .vehicle-wizard-actions{position:relative;inset:auto;width:100%;max-width:100%;display:flex;flex-wrap:wrap;margin:0}
+.car-entry .vehicle-wizard-actions button{width:auto;min-width:0;flex:1 1 120px}
+.car-entry .vehicle-wizard-progress{position:static}
+.car-entry label{overflow-wrap:anywhere}

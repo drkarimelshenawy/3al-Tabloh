@@ -4,6 +4,10 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 ROOT="$(pwd)"
 EXPECTED_BRANCH="feat/3al-tabloh-drive-launcher-20261129"
+git diff --quiet && git diff --cached --quiet || { echo "ERROR: dirty tracked source"; exit 2; }
+git fetch origin "$EXPECTED_BRANCH"
+git merge --ff-only "origin/$EXPECTED_BRANCH"
+[ -z "${EXPECTED_COMMIT:-}" ] || [ "$(git rev-parse HEAD)" = "$EXPECTED_COMMIT" ] || { echo "ERROR: commit mismatch"; exit 2; }
 VERSION="$(node -p "require('./package.json').version")"
 APP_ID="$(node -p "require('./capacitor.config.json').appId")"
 [ "$(git branch --show-current)" = "$EXPECTED_BRANCH" ] || { echo "ERROR: switch to $EXPECTED_BRANCH"; exit 2; }
@@ -28,13 +32,16 @@ run(){
     echo "FAILED: $title"; tail -n 70 "$OUT/$title.log"; echo "Logs: $OUT"; return 1
   fi
 }
-trap 'echo "QA logs: $OUT"' EXIT
+trap 'rc=$?; printf "exit=%s\\n" "$rc" >>"$OUT/result.txt"; echo "QA logs: $OUT"' EXIT
 if [ -f package-lock.json ]; then run npm-deps npm ci --no-audit --no-fund
 else run npm-deps npm install --no-audit --no-fund; fi
+run generate npm run build
 run source-check npm run verify:bundle
 run js-check npm run check
 run tests npm test
-run web-bundle npm run build:android:web
+run native-syntax npm run check:android:native
+run pages node scripts/build-pages.cjs
+run web-bundle node scripts/prepare-android.cjs
 run native-bundle node scripts/verify-native-bundle.cjs
 if [ "$MODE" = "--web-only" ]; then
   echo "PASS WEB QA — Android compilation was intentionally skipped." | tee "$OUT/result.txt"
@@ -77,6 +84,6 @@ if [ -d "$HOME/storage/downloads" ] && [ -w "$HOME/storage/downloads" ]; then
 else
   echo "NOTE: Downloads not mounted or writable. Run termux-setup-storage to enable copying."
 fi
-echo "PASS QA DEBUG — package com.altabloh.app.qa, installed alongside 3al-Tabloh." | tee -a "$OUT/result.txt"
+echo "PASS QA DEBUG — package com.altabloh.app.qa, ready for side-by-side installation; not installed." | tee -a "$OUT/result.txt"
 echo "Artifact: $OUT/$NAME"
 echo "No auto-install and no production signing. Device data and installed original app untouched."

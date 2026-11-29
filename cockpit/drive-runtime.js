@@ -1,0 +1,34 @@
+/* Shared standalone driving surface; mode belongs to this document, not Garage. */
+(function(root){'use strict';
+ const cache={};
+ root.TablohDriveNative={plugin(name){
+  if(!['TablohDrive','Geolocation','TablohObdWifi','TablohObdSerial','TablohObdBle'].includes(name))return null;
+  const cap=root.Capacitor;
+  if(!cap?.isNativePlatform?.())return null;
+  return cap.Plugins?.[name]||(cap.isPluginAvailable?.(name)&&typeof cap.registerPlugin==='function'?(cache[name]||(cache[name]=cap.registerPlugin(name))):null);
+ }};
+ document.addEventListener('DOMContentLoaded',()=>{
+  const mode=new URLSearchParams(location.search).get('mode');if(!['drive','autohome'].includes(mode))return;
+  const en=localStorage.getItem('3at-lang')==='en',say=(ar,enText)=>en?enText:ar;
+  document.documentElement.lang=en?'en':'ar';document.documentElement.dir=en?'ltr':'rtl';
+  document.body.dataset.runtime=mode;
+  const title=mode==='autohome'?'3al-Tabloh AutoHome':'3al-Tabloh Drive Mode';
+  document.title=title;
+  const dashboard=document.getElementById('cockpit');
+  const bar=document.createElement('header');bar.className='runtime-bar';
+  const label=document.createElement('strong');label.textContent=title;bar.append(label);
+  const exit=document.createElement('button');exit.textContent=say('فتح التطبيق','Open app');exit.onclick=()=>location.assign('../index.html#/home');bar.append(exit);
+  if(mode==='drive'){exit.textContent=say('خروج من وضع القيادة','Exit Drive Mode');exit.onclick=()=>{if(root.confirm(say('إنهاء وضع القيادة؟','Exit Drive Mode?')))location.replace('../index.html#/home')};}
+  document.body.prepend(bar);
+  dashboard.querySelectorAll(':scope>details').forEach(panel=>{
+   const close=document.createElement('button');close.type='button';close.className='runtime-close';close.textContent=say('إغلاق','Close');
+   close.onclick=()=>{panel.open=false};panel.prepend(close);
+   panel.addEventListener('toggle',()=>{if(panel.open)dashboard.querySelectorAll(':scope>details').forEach(other=>{if(other!==panel)other.open=false})});
+  });
+  const dock=document.querySelector('.drive-hub-actions');
+  for(const [id,ar,english] of [['apps','التطبيقات','Apps'],['design','التخصيص','Customize'],['launcher','AutoHome','AutoHome']]){
+   const b=document.createElement('button');b.type='button';b.textContent=say(ar,english);b.onclick=()=>{const p=document.getElementById({apps:'driveAppsPanel',design:'driveStudio',launcher:'driveLauncherPanel'}[id]);if(p)p.open=true};dock?.append(b);
+  }
+  root.addEventListener('popstate',()=>{if(mode==='drive')location.replace('../index.html#/home')});
+ });
+})(globalThis);

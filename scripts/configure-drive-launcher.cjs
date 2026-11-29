@@ -50,14 +50,14 @@ if(!xml.includes(queriesMark)){
  xml=xml.replace('<application',queries+'    <application');
 }
 verifyOrWrite(manifest,xml);
-let java=fs.readFileSync(activity,'utf8');
+let java=fs.readFileSync(activity,'utf8').replaceAll('https://localhost/cockpit/index.html"','https://localhost/cockpit/index.html?mode=autohome"');
 const begin='// 3al-Tabloh AutoHome HOME intent dispatch';
 const dispatch=`
         ${begin}
         if (getIntent() != null && getIntent().hasCategory(android.content.Intent.CATEGORY_HOME)
                 && getBridge() != null && getBridge().getWebView() != null) {
             getBridge().getWebView().post(() ->
-                getBridge().getWebView().loadUrl("https://localhost/cockpit/index.html"));
+                getBridge().getWebView().loadUrl("https://localhost/cockpit/index.html?mode=autohome"));
         }
 `;
 if(!java.includes(begin)){
@@ -88,7 +88,7 @@ if(!java.includes(newIntentMarker)){
         if (intent != null && intent.hasCategory(android.content.Intent.CATEGORY_HOME)
                 && getBridge() != null && getBridge().getWebView() != null) {
             getBridge().getWebView().post(() ->
-                getBridge().getWebView().loadUrl("https://localhost/cockpit/index.html"));
+                getBridge().getWebView().loadUrl("https://localhost/cockpit/index.html?mode=autohome"));
         }
     }
 `;
