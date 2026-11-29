@@ -69,7 +69,11 @@ test('manufacturer PNG is not recolored and favorites order is persisted',()=>{
 });
 test('viewport adaptive geometry preserves dial limits and media controls',()=>{
  const css=read('cockpit/precision-ui.css'),html=read('cockpit/index.html');
- assert.match(css,/grid-template-columns:minmax\(0,1fr\) minmax\(0,min\(40%,72dvh\)\)/);
+ const dialColumns=css.match(/grid-template-columns:\s*minmax\(0,1fr\)\s+minmax\(0,min\((\d+)%,72dvh\)\)\s+minmax\(0,1fr\)/);
+ assert.ok(dialColumns,'Drive dial must retain a viewport-limited central column');
+ const share=Number(dialColumns[1]);
+ assert.ok(share>=30&&share<=45,'Drive dial width must remain within a comfortable responsive range');
+ assert.match(css,/width:min\(100cqw,100cqh\)/);
  assert.match(css,/@media \(orientation:portrait\)/);
  assert.match(css,/auto-transport/);
  assert.match(html,/smart-media\.js/);
