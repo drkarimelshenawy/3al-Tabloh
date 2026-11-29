@@ -1,4 +1,4 @@
-/* 3al-Tabloh Drive Hub: accessible shortcuts into pre-existing modules.
+/* 3al-Tabloh Drive Mode Hub: accessible shortcuts into pre-existing modules.
  * No synthetic sensor readings, permissions or background polling.
  */
 (function(root){
