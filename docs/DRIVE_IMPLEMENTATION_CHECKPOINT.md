@@ -17,14 +17,15 @@
 6. Focused source tests in `tests/drive-launcher.test.cjs`.
 7. Original responsive Drive Hub with GPS/OBD status mirrored from existing elements, direct controls for navigation, media, OBD and GPS, and safe links to trips, roadside, vehicles and maintenance. Source in `cockpit/drive-hub.js` / `.css`; test in `tests/drive-hub.test.cjs`.
 8. Offline service-worker precache includes every new Cockpit resource; cache revision advances from r56 to r57 without raising APK version.
+9. Native on-device app drawer displays only packages exposing MAIN/LAUNCHER, with local search, user-initiated launch, no QUERY_ALL_PACKAGES, and a clear Web fallback. Native plugin, `cockpit/drive-apps.js`, Hub shortcut and scoped manifest visibility are version-controlled.
 
 ## Deliberately not represented as complete
-- Android Auto integration, Android Automotive OS, automatic boot/background location, embedded navigation, cross-app media control and full app drawer.
+- Android Auto integration, Android Automotive OS, automatic boot/background location, embedded navigation, cross-app media control and customized third-party app icons.
 - Real-device HOME picker availability, Activity recreation and session restoration, Android 16 head-unit compatibility, GPS/OBD hardware readings, safety gating.
 - New APK or a signed release; no Web production deployment.
 
 ## Verification observed
-- GitHub connector file review and JavaScript syntax parsing succeeded for new JS source and tests. Manual source checks confirmed app-internal routes, opt-in HOME settings, and no fictional sensor readings in Drive Hub.
+- GitHub connector file review and JavaScript syntax parsing succeeded for new JS source and tests. Direct source checks confirmed HTML and service-worker references for all four new cockpit assets, and matching cache revision r57. Manual source checks confirmed app-internal routes, opt-in HOME settings, and no fictional sensor readings in Drive Hub.
 - GitHub Actions check for the earlier commit reported failure; job-step list returned empty and job log download failed. Root cause **unknown**. No full `npm test`, `npm run build:android:web`, Java compilation or signed APK verified. Do not present this PR as release-ready.
 
 ## QA / release gates
