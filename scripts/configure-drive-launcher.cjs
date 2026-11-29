@@ -50,5 +50,17 @@ if(!java.includes(begin)){
  if(!java.includes('super.onCreate(savedInstanceState);'))throw Error('Capacitor MainActivity onCreate not found');
  java=java.replace('super.onCreate(savedInstanceState);','super.onCreate(savedInstanceState);'+dispatch);
 }
+const pluginSource=path.resolve(__dirname,'..','src','native','android','TablohDrivePlugin.java');
+const pluginTarget=path.join(base,'java','com','altabloh','app','TablohDrivePlugin.java');
+if(!fs.existsSync(pluginSource))throw Error('Drive native plugin source missing');
+const plugin=fs.readFileSync(pluginSource,'utf8');
+if(!plugin.startsWith('package com.altabloh.app;'))throw Error('Drive plugin package mismatch');
+if(check){if(!fs.existsSync(pluginTarget)||fs.readFileSync(pluginTarget,'utf8')!==plugin)throw Error('Drive plugin missing from native build');}
+else fs.writeFileSync(pluginTarget,plugin);
+const call='registerPlugin(TablohDrivePlugin.class);';
+if(!java.includes(call)){
+ if(!java.includes('super.onCreate(savedInstanceState);'))throw Error('Cannot register Drive plugin');
+ java=java.replace('super.onCreate(savedInstanceState);',call+'\\n        super.onCreate(savedInstanceState);');
+}
 verifyOrWrite(activity,java);
 console.log('PASS: optional HOME alias and cockpit launch handling installed; standard app LAUNCHER preserved.');
