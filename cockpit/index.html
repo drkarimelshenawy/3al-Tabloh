@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#071b2d">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; media-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
-<title>لوحة القيادة | ع التابلوه</title>
+<title>3al-Tabloh Drive Mode | 3al-Tabloh</title>
 <link rel="stylesheet" href="cockpit.css?v=1">
 <link rel="stylesheet" href="obd-wifi.css?v=1">
 <link rel="stylesheet" href="obd-transports.css?v=1">
@@ -30,7 +30,7 @@
 <main class="dashboard" id="cockpit">
 <header class="topbar">
   <a class="home-link cockpit-brand" href="../index.html#/home" aria-label="العودة للتطبيق"><img src="../assets/logo-horizontal.png" alt="ع التابلوه" width="112" height="36"></a>
-  <div class="identity"><span class="mark" aria-hidden="true">◈</span><div><strong data-ar="لوحة القيادة" data-en="Car Cockpit">لوحة القيادة</strong><small data-ar="واجهة شاشة السيارة التجريبية" data-en="Car display preview">واجهة شاشة السيارة التجريبية</small></div></div>
+  <div class="identity"><span class="mark" aria-hidden="true">◈</span><div><strong data-ar="3al-Tabloh Drive Mode" data-en="3al-Tabloh Drive Mode">3al-Tabloh Drive Mode</strong><small data-ar="وضع القيادة داخل التطبيق — تجريبي" data-en="In-app driving mode — preview">وضع القيادة داخل التطبيق — تجريبي</small></div></div>
   <span class="status" id="deviceStatus" aria-live="polite" data-ar="غير متصل بحساسات السيارة" data-en="No vehicle sensors connected">غير متصل بحساسات السيارة</span>
 </header>
 <section class="cockpit-grid" aria-label="عرض معلومات القيادة">
@@ -51,11 +51,11 @@
     <nav id="shortcuts" class="shortcuts" aria-label="اختصارات داخل التطبيق"></nav>
   </article>
 </section>
-<section class="drive-hub" id="driveHub" aria-label="3al-Tabloh Drive Hub">
+<section class="drive-hub" id="driveHub" aria-label="3al-Tabloh Drive Mode Hub">
  <header class="drive-hub-head">
   <div class="drive-hub-title">
    <span class="drive-hub-mark" aria-hidden="true">◈</span>
-   <div><h2 data-ar="ع التابلوه Drive" data-en="3al-Tabloh Drive">ع التابلوه Drive</h2>
+   <div><h2 data-ar="3al-Tabloh Drive Mode" data-en="3al-Tabloh Drive Mode">3al-Tabloh Drive Mode</h2>
    <p data-ar="اختصارات القيادة — كل خدمات مركبتك في مكان واحد" data-en="Driving shortcuts — your vehicle services in one place">اختصارات القيادة — كل خدمات مركبتك في مكان واحد</p></div>
   </div><time id="driveHubTime" class="drive-hub-clock" aria-label="الوقت الحالي">--:--</time>
  </header>
@@ -76,7 +76,7 @@
   <a href="../index.html#/cars" data-ar="▣ مركباتي" data-en="▣ My vehicles">▣ مركباتي</a>
   <button type="button" data-drive-panel="apps" data-ar="▦ التطبيقات" data-en="▦ Apps">▦ التطبيقات</button>
   <button type="button" data-drive-panel="design" data-ar="⚙ تخصيص Drive" data-en="⚙ Customize Drive">⚙ تخصيص Drive</button>
-  <button type="button" data-drive-panel="launcher" data-ar="⌂ اختيار اللانشر" data-en="⌂ Select launcher">⌂ اختيار اللانشر</button>
+  <button type="button" data-drive-panel="launcher" data-ar="⌂ إعداد 3al-Tabloh AutoHome" data-en="⌂ Set up 3al-Tabloh AutoHome">⌂ إعداد 3al-Tabloh AutoHome</button>
  </nav>
  <p class="drive-hub-footnote" data-ar="القراءات تظهر فقط بعد الاتصال الفعلي. استخدم الإعدادات والسيارة متوقفة." data-en="Measurements appear only after a real connection. Configure while parked.">القراءات تظهر فقط بعد الاتصال الفعلي. استخدم الإعدادات والسيارة متوقفة.</p>
 </section>
@@ -200,9 +200,9 @@
  <div class="drive-apps-list" id="driveAppsList" aria-label="التطبيقات المتاحة"></div>
 </div></details>
 <details class="config" id="driveLauncherPanel">
-<summary><span data-ar="🚘 ع التابلوه Drive — الواجهة الرئيسية" data-en="🚘 3al-Tabloh Drive — HOME launcher">🚘 ع التابلوه Drive — الواجهة الرئيسية</span><span aria-hidden="true">⚙</span></summary>
+<summary><span data-ar="🚘 3al-Tabloh AutoHome — الواجهة الرئيسية" data-en="🚘 3al-Tabloh AutoHome — HOME launcher">🚘 3al-Tabloh AutoHome — الواجهة الرئيسية</span><span aria-hidden="true">⚙</span></summary>
 <div class="config-inside">
-<p data-ar="وضع القيادة يعمل داخل ع التابلوه دون أي تغيير في النظام. على شاشات Android المتوافقة يمكنك اختيار ع التابلوه Drive كواجهة HOME من إعدادات النظام، وإلغاء الاختيار في أي وقت." data-en="Driving works within 3al-Tabloh without changing the system. On compatible Android head units you may select 3al-Tabloh Drive as HOME in system settings and undo your choice at any time.">وضع القيادة يعمل داخل ع التابلوه دون أي تغيير في النظام. على شاشات Android المتوافقة يمكنك اختيار ع التابلوه Drive كواجهة HOME من إعدادات النظام، وإلغاء الاختيار في أي وقت.</p>
+<p data-ar="3al-Tabloh Drive Mode يعمل داخل التطبيق بدون تغيير الواجهة الرئيسية. لتعيين اللانشر، اختر 3al-Tabloh AutoHome من إعدادات Android على الأجهزة المتوافقة، ويمكنك إلغاء الاختيار لاحقًا." data-en="3al-Tabloh Drive Mode works in-app without changing the system launcher. To use the optional launcher, select 3al-Tabloh AutoHome in Android HOME settings on a compatible device. You can switch back anytime.">3al-Tabloh Drive Mode يعمل داخل التطبيق بدون تغيير الواجهة الرئيسية. لتعيين اللانشر، اختر 3al-Tabloh AutoHome من إعدادات Android على الأجهزة المتوافقة، ويمكنك إلغاء الاختيار لاحقًا.</p>
 <p data-drive-status role="status" aria-live="polite"></p>
 <div class="settings-actions">
 <button type="button" data-drive-open disabled data-ar="فتح إعدادات واجهة Home" data-en="Open Android HOME settings">فتح إعدادات واجهة Home</button>
@@ -210,7 +210,7 @@
 </div>
 <p data-ar="قد تمنع الشركة المصنّعة تغيير واجهة Home على بعض شاشات السيارات. اختيار اللانشر لا يمنح التطبيق صلاحيات نظام إضافية." data-en="Some manufacturers restrict HOME replacement. Choosing the launcher does not grant privileged system access.">قد تمنع الشركة المصنّعة تغيير واجهة Home على بعض شاشات السيارات. اختيار اللانشر لا يمنح التطبيق صلاحيات نظام إضافية.</p>
 </div></details>
-<footer class="disclaimer" data-ar="واجهة قيادة داخل التطبيق، مع اختيار HOME اختياري على أجهزة Android المتوافقة. ليست Android Auto. اضبط الإعدادات والسيارة متوقفة." data-en="In-app drive cockpit with optional Android HOME selection on compatible devices; not Android Auto. Configure while parked.">أداة عرض وتخصيص داخل التطبيق، وليست Launcher للنظام أو Android Auto. تجنب ضبط الواجهة أثناء القيادة.</footer>
+<footer class="disclaimer" data-ar="3al-Tabloh Drive Mode داخل التطبيق، و3al-Tabloh AutoHome كلانشر اختياري على أجهزة Android المتوافقة. مش Android Auto. اضبط الإعدادات والسيارة متوقفة." data-en="3al-Tabloh Drive Mode is in-app; 3al-Tabloh AutoHome is an optional Android HOME launcher on compatible devices. Not Android Auto. Configure while parked.">3al-Tabloh Drive Mode داخل التطبيق، و3al-Tabloh AutoHome كلانشر اختياري على أجهزة Android المتوافقة. مش Android Auto. اضبط الإعدادات والسيارة متوقفة.</footer>
 <p id="message" role="status" aria-live="polite" class="message"></p>
 </main>
 <nav class="unified-module-nav" aria-label="أقسام التطبيق"><a href="../index.html#/home"><span aria-hidden="true">⌂</span><span data-ar="الرئيسية" data-en="Home">الرئيسية</span></a><a href="../index.html#/cars"><span aria-hidden="true">▣</span><span data-ar="مركباتي" data-en="Vehicles">مركباتي</span></a><a href="../index.html#/maintenance"><span aria-hidden="true">⚒</span><span data-ar="الصيانة" data-en="Maintenance">الصيانة</span></a><a href="../index.html#/activity"><span aria-hidden="true">▤</span><span data-ar="التقارير والسجل" data-en="Reports & history">التقارير والسجل</span></a><a href="../index.html#/settings"><span aria-hidden="true">⚙</span><span data-ar="الإعدادات" data-en="Settings">الإعدادات</span></a></nav>
