@@ -152,10 +152,8 @@ public class TablohDrivePlugin extends Plugin {
     public void openDialer(PluginCall call) {
         try {
             Intent dial = new Intent(Intent.ACTION_DIAL, android.net.Uri.parse("tel:"));
-            if (dial.resolveActivity(getContext().getPackageManager()) == null) {
-                call.reject("DIALER_UNAVAILABLE");
-                return;
-            }
+            // Android 11+ visibility can hide the handler from resolveActivity;
+            // explicit user action can still start the system dialer safely.
             getActivity().startActivity(dial);
             call.resolve();
         } catch (Exception e) {
