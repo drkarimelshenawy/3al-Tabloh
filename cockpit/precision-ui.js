@@ -5,7 +5,7 @@ document.addEventListener('DOMContentLoaded',()=>queueMicrotask(()=>queueMicrota
  body.classList.add('precision-ui');
  const en=document.documentElement.lang==='en',say=(ar,enText)=>en?enText:ar,mode=body.dataset.runtime;
  const main=document.getElementById('cockpit'),bar=document.querySelector('.auto-status'),cluster=document.getElementById('autoCluster');
- bar.querySelector('strong').textContent=mode==='autohome'?'AUTOHOME':'DRIVE MODE';
+ bar.querySelector('strong').textContent=mode==='autohome'?(window.TablohAutoHomePrefs?.title()||'AutoHome'):'DRIVE MODE';
  const dial=cluster.querySelector('.dial');
  if(dial){
   // Only the graduated bezel is decorative. The controller retains the live speed nodes.
@@ -37,6 +37,40 @@ document.addEventListener('DOMContentLoaded',()=>queueMicrotask(()=>queueMicrota
  const seek=document.createElement('input');seek.type='range';seek.min='0';seek.max='100';seek.value='0';seek.disabled=true;seek.className='precision-seek';seek.setAttribute('aria-label',say('موضع تشغيل الوسائط','Media playback position'));media.insertBefore(seek,transport);
  player.removeAttribute('controls');
  const update=()=>{const valid=Number.isFinite(player.duration)&&player.duration>0;seek.disabled=!valid;seek.value=valid?String(player.currentTime/player.duration*100):'0';const button=transport.querySelector('[data-auto-action="play"]');button.setAttribute('aria-pressed',String(!player.paused));button.setAttribute('aria-label',player.paused?say('تشغيل','Play'):say('إيقاف مؤقت','Pause'));const path=button.querySelector('path');if(path)path.setAttribute('d',player.paused?'m9 5 11 7-11 7Z':'M8 5v14M16 5v14')};['timeupdate','loadedmetadata','emptied','play','pause'].forEach(e=>player.addEventListener(e,update));seek.addEventListener('input',()=>{if(Number.isFinite(player.duration)&&player.duration>0)player.currentTime=+seek.value/100*player.duration});update();
+
+ // A single-file local playback controller: unsupported playlist buttons remain disabled.
+ // External Android MediaSession sources are a separate native bridge, never simulated.
+ const sourceButton=transport.querySelector('[data-auto-action="media"]');
+ if(sourceButton){
+  sourceButton.classList.add('precision-media-source');
+  sourceButton.title=say('اختيار المصدر','Choose media source');
+  media.append(sourceButton);
+ }
+ const playButton=transport.querySelector('[data-auto-action="play"]');
+ const mediaControl=(name,ar,eng,path)=>{
+  const button=document.createElement('button');button.type='button';
+  button.className='precision-media-'+name;button.disabled=true;
+  button.title=button.setAttribute('aria-label',say(ar,eng))||say(ar,eng);
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');
+  svg.setAttribute('fill','none');svg.setAttribute('stroke','currentColor');svg.setAttribute('stroke-width','1.8');
+  const line=document.createElementNS('http://www.w3.org/2000/svg','path');line.setAttribute('d',path);svg.append(line);
+  button.append(svg);return button;
+ };
+ const shuffle=mediaControl('shuffle','عشوائي','Shuffle','M4 6h3c5 0 5 12 10 12h3m-4-4 4 4-4 4M4 18h3c2 0 3-2 4-4m2-4c1-2 2-4 4-4h3m-4-4 4 4-4 4');
+ const previous=mediaControl('previous','السابق','Previous','M6 5v14m12-14L8 12l10 7Z');
+ const next=mediaControl('next','التالي','Next','M18 5v14M6 5l10 7-10 7Z');
+ const repeat=mediaControl('repeat','تكرار','Repeat','M4 8V6a2 2 0 0 1 2-2h12l-3-3m3 3-3 3M20 16v2a2 2 0 0 1-2 2H6l3 3m-3-3 3-3');
+ transport.replaceChildren(shuffle,previous,playButton,next,repeat);
+ const refreshMedia=()=>{
+  const ready=!!player.getAttribute('src');
+  repeat.disabled=!ready;
+  repeat.setAttribute('aria-pressed',String(ready&&player.loop));
+  playButton?.classList.toggle('media-ready',ready);
+ };
+ repeat.addEventListener('click',()=>{player.loop=!player.loop;refreshMedia()});
+ document.getElementById('mediaLocalFile')?.addEventListener('change',refreshMedia);
+ player.addEventListener('emptied',refreshMedia);player.addEventListener('loadedmetadata',refreshMedia);refreshMedia();
+
  const vehicle=document.querySelector('.auto-vehicle');
  const car=vehicle.querySelector(':scope > svg');
  car.setAttribute('viewBox','0 0 64 40');
@@ -49,6 +83,70 @@ document.addEventListener('DOMContentLoaded',()=>queueMicrotask(()=>queueMicrota
   for(const action of ['launcher','navigation','media','phone','apps','design']){const original=document.querySelector('.auto-dock [data-auto-action="'+action+'"]')||document.querySelector('.auto-home-actions [data-auto-action="'+action+'"]');if(original){const b=original.cloneNode(true);side.append(b)}}
   main.append(side);
   const welcome=document.querySelector('.auto-home-welcome');if(welcome)welcome.hidden=true;
+ }
+ // Small HOME selector: it does not change the Android default launcher role.
+ function makeDialog(name,heading){
+  const dialog=document.createElement('dialog');dialog.className='precision-action-dialog';dialog.id=name;
+  const title=document.createElement('h2');title.textContent=heading;dialog.append(title);
+  const close=document.createElement('button');close.type='button';close.className='precision-action-close';
+  close.textContent=say('إغلاق','Close');close.addEventListener('click',()=>dialog.close());dialog.append(close);
+  dialog.addEventListener('click',event=>{if(event.target===dialog)dialog.close()});
+  document.body.append(dialog);return dialog;
+ }
+ if(mode==='drive'){
+  const home=makeDialog('precisionHomeChoice',say('الانتقال إلى','Go to'));
+  const choice=(label,detail,url)=>{
+   const button=document.createElement('button');button.type='button';button.className='precision-choice';
+   const name=document.createElement('strong');name.textContent=label;
+   const sub=document.createElement('small');sub.textContent=detail;button.append(name,sub);
+   button.addEventListener('click',()=>{home.close();location.assign(url)});home.append(button);
+  };
+  choice(say('الرئيسية — عَ التابلوه','3al-Tabloh — Home'),say('العودة إلى التطبيق العادي','Return to the main app'),'../index.html#/home');
+  choice('AutoHome',say('فتح واجهة اللانشر دون تغيير HOME الافتراضي','Open launcher without changing Android HOME'),'index.html?mode=autohome');
+  main.addEventListener('click',event=>{
+   const b=event.target.closest('[data-auto-action="launcher"]');if(!b)return;
+   event.preventDefault();event.stopImmediatePropagation();home.showModal();
+  },true);
+ }
+ if(mode==='autohome'){
+  const prefs=window.TablohAutoHomePrefs;
+  if(prefs){
+   const settings=makeDialog('precisionAutoHomeSettings',say('تخصيص AutoHome','Personalize AutoHome'));
+   const field=document.createElement('label');field.textContent=say('اسم اللانشر','Launcher title');settings.append(field);
+   const select=document.createElement('select');select.className='precision-pref-select';
+   for(const [value,label] of [['AutoHome','AutoHome'],['3al-Tabloh','3al-Tabloh'],['عَ التابلوه','عَ التابلوه'],['auto',say('تلقائي حسب اللغة','Follow language')],['custom',say('اسم مخصص','Custom title')]]){
+    const opt=document.createElement('option');opt.value=value;opt.textContent=label;select.append(opt);
+   }
+   settings.append(select);
+   const custom=document.createElement('input');custom.type='text';custom.maxLength=28;
+   custom.className='precision-pref-custom';custom.setAttribute('aria-label',say('اسمك المخصص','Custom launcher title'));settings.append(custom);
+   const systemLabel=document.createElement('label');systemLabel.className='precision-pref-toggle';
+   const showBars=document.createElement('input');showBars.type='checkbox';
+   systemLabel.append(showBars,document.createTextNode(say(' إظهار أشرطة Android دائمًا',' Always show Android system bars')));
+   settings.append(systemLabel);
+   const save=document.createElement('button');save.type='button';save.className='precision-pref-save';save.textContent=say('حفظ','Save');settings.append(save);
+   const openPrefs=()=>{
+    const p=prefs.read();select.value=p.title||'AutoHome';custom.value=p.custom||'';
+    custom.hidden=select.value!=='custom';showBars.checked=p.showAndroidBars===true;settings.showModal();
+   };
+   select.addEventListener('change',()=>{custom.hidden=select.value!=='custom'});
+   save.addEventListener('click',()=>{
+    prefs.write({title:select.value,custom:custom.value.trim().slice(0,28),showAndroidBars:showBars.checked});
+    bar.querySelector('strong').textContent=prefs.title();settings.close();
+   });
+   const studio=document.getElementById('driveStudio');
+   const customize=document.createElement('button');customize.type='button';customize.className='precision-pref-open';
+   customize.textContent=say('اسم AutoHome ووضع الشاشة','AutoHome title and screen mode');
+   customize.addEventListener('click',()=>{if(studio)studio.open=false;openPrefs()});
+   studio?.querySelector('.config-inside')?.prepend(customize);
+   const sidebarHome=document.querySelector('.precision-sidebar [data-auto-action="launcher"]');
+   // HOME on the launcher returns to its stage; don't open Android HOME settings.
+   main.addEventListener('click',event=>{
+    const btn=event.target.closest('.precision-sidebar [data-auto-action="launcher"]');
+    if(!btn)return;event.preventDefault();event.stopImmediatePropagation();
+    main.querySelectorAll(':scope > details[open]').forEach(panel=>{panel.open=false});
+   },true);
+  }
  }
 })));
 })();
