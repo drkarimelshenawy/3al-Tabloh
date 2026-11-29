@@ -5,6 +5,9 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.os.Build;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.content.Intent;
 import androidx.core.content.ContextCompat;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
@@ -22,6 +25,37 @@ import com.google.firebase.perf.metrics.Trace;
 
 @CapacitorPlugin(name="TablohAppCore", permissions={@Permission(alias="notifications",strings={Manifest.permission.POST_NOTIFICATIONS})})
 public class TablohAppCorePlugin extends Plugin {
+    @Override public void load() {
+        if(Build.VERSION.SDK_INT>=26){
+            NotificationManager nm=(NotificationManager)getContext().getSystemService(Context.NOTIFICATION_SERVICE);
+            if(nm!=null){
+                String[] ids={"tabloh-maintenance-v1","tabloh-reminders-v1","tabloh-alerts-v1","tabloh-updates-v1"};
+                String[] names={"الصيانة / Maintenance","التذكيرات / Reminders","التنبيهات / Alerts","التحديثات / Updates"};
+                for(int i=0;i<ids.length;i++){
+                    NotificationChannel ch=new NotificationChannel(ids[i],names[i],i==2?NotificationManager.IMPORTANCE_HIGH:i==3?NotificationManager.IMPORTANCE_LOW:NotificationManager.IMPORTANCE_DEFAULT);
+                    ch.enableVibration(i!=3);ch.setDescription("3al-Tabloh · "+names[i]);nm.createNotificationChannel(ch);
+                }
+            }
+        }
+    }
+    private String takeNotificationRoute(Intent intent) {
+        if(intent==null)return null;
+        String route=intent.getStringExtra("tabloh_notification_route");
+        if(route==null)route=intent.getStringExtra("route");
+        intent.removeExtra("tabloh_notification_route");intent.removeExtra("route");
+        if(route==null||route.length()>240)return null;
+        if(route.matches("#/(home|maintenance|odometer|cars|tools|settings/(drivers|notifications|about)|module/cockpit)")||route.matches("#/cars/[a-zA-Z0-9._%-]+(\\?tab=docs)?"))return route;
+        return null;
+    }
+    @PluginMethod public void consumeNotificationRoute(PluginCall call) {
+        String route=takeNotificationRoute(getActivity().getIntent());JSObject out=new JSObject();if(route!=null)out.put("route",route);call.resolve(out);
+    }
+    @Override protected void handleOnNewIntent(Intent intent) {
+        super.handleOnNewIntent(intent);
+        String route=takeNotificationRoute(intent);
+        if(route!=null){JSObject data=new JSObject();data.put("route",route);notifyListeners("notificationRoute",data,true);}
+    }
+
     private SharedPreferences prefs() { return getContext().getSharedPreferences("appcore_diagnostics_v1",Context.MODE_PRIVATE); }
     private boolean correctProject() { return "appcore-2026".equals(FirebaseApp.getInstance().getOptions().getProjectId()); }
     @PluginMethod public void diagnosticsStatus(PluginCall call) {

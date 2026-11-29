@@ -125,17 +125,11 @@ async function requestWebNotifications(){return setWebNotificationsEnabled(true)
 async function sendWebNotification(a,{force=false}={}){
  const st=await webNotificationState();
  if(!st.supported||st.permission!=='granted'||(!st.enabled&&!force))return false;
+ const route=a.action==='maintenance'?'#/maintenance':a.action==='odometer'?'#/odometer':a.action==='driver-docs'?'#/settings/drivers':a.action==='vehicle-docs'&&a.raw?.vehicleId?'#/cars/'+encodeURIComponent(a.raw.vehicleId)+'?tab=docs':force?'#/settings/notifications':'#/home';
  try{
-  if(st.mode==='native')return await window.TablohPlatform.localNotifications.notify({
-   key:a.id,title:a.title,body:a.detail||'',route:a.action==='maintenance'?'#/maintenance':
-   a.action==='odometer'?'#/odometer':
-   a.action==='vehicle-docs'?'#/cars/'+encodeURIComponent(a.raw?.vehicleId||'')+'?tab=docs':'#/home'});
+  if(st.mode==='native')return await window.TablohPlatform.localNotifications.notify({key:a.id,title:a.title,body:a.detail||'',route});
   const reg=await navigator.serviceWorker.getRegistration();if(!reg?.active)return false;
-  await reg.showNotification(a.title,{body:a.detail||'',icon:'./assets/notification-icon-192.png',
-   badge:'./assets/notification-icon-192.png',tag:'3at-'+a.id,renotify:false,
-   data:{url:location.origin+location.pathname+(a.action==='maintenance'?'#/maintenance':
-   a.action==='odometer'?'#/odometer':a.action==='vehicle-docs'?'#/cars/'+encodeURIComponent(a.raw.vehicleId)+'?tab=docs':'#/home'),alertId:a.id},
-   dir:currentLang==='ar'?'rtl':'ltr',lang:currentLang==='ar'?'ar':'en'});
+  await reg.showNotification(a.title,{body:a.detail||'',icon:'./assets/notification-icon-192.png',badge:'./assets/notification-icon-192.png',tag:'3at-'+a.id,renotify:false,data:{url:location.origin+location.pathname+route,alertId:a.id},dir:currentLang==='ar'?'rtl':'ltr',lang:currentLang==='ar'?'ar':'en'});
   return true;
  }catch(e){console.warn('notification delivery failed',e);return false}
 }

@@ -8,6 +8,10 @@
   "plugins": {
     "SystemBars": {
       "insetsHandling": "css"
+    },
+    "LocalNotifications": {
+      "smallIcon": "tabloh_notification_small",
+      "iconColor": "#F49A28"
     }
   }
 }

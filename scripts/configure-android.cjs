@@ -138,3 +138,26 @@ transformFile(gradle,text=>{
  const anchor='implementation "com.google.firebase:firebase-perf"';if(text.split(anchor).length!==2)throw Error('Missing Gradle anchor');
  return text.replace(anchor,anchor+'\n    '+dep);
 });
+
+ // Notification identity resources: preserve launcher and user-selected channel settings.
+ const notificationArt=path.join(root,'src','native','android','tabloh_notification_small.xml');
+ const notificationDrawable=path.join(android,'src','main','res','drawable','tabloh_notification_small.xml');
+ const notificationXML=fs.readFileSync(notificationArt,'utf8');
+ if(check){if(!fs.existsSync(notificationDrawable)||fs.readFileSync(notificationDrawable,'utf8')!==notificationXML)throw Error('Notification icon missing');}
+ else{fs.mkdirSync(path.dirname(notificationDrawable),{recursive:true});fs.writeFileSync(notificationDrawable,notificationXML);}
+ transformFile(manifest,text=>{
+  const metadata={
+   'com.google.firebase.messaging.default_notification_icon':'android:resource="@drawable/tabloh_notification_small"',
+   'com.google.firebase.messaging.default_notification_color':'android:resource="@color/tabloh_notification_accent"',
+   'com.google.firebase.messaging.default_notification_channel_id':'android:value="tabloh-alerts-v1"'
+  };
+  for(const [name,attr] of Object.entries(metadata)){
+   const entry='<meta-data android:name="'+name+'" '+attr+' />';
+   if(!text.includes('android:name="'+name+'"'))text=text.replace('</application>','    '+entry+'\n    </application>');
+   else if(!text.includes(entry))throw Error('Conflicting notification metadata: '+name);
+  }
+  return text;
+ });
+ const colorPath=path.join(android,'src','main','res','values','tabloh_notification_colors.xml');
+ const colorXML='<?xml version="1.0" encoding="utf-8"?>\n<resources><color name="tabloh_notification_accent">#F49A28</color></resources>\n';
+ if(check){if(!fs.existsSync(colorPath)||fs.readFileSync(colorPath,'utf8')!==colorXML)throw Error('Notification color missing');}else fs.writeFileSync(colorPath,colorXML);

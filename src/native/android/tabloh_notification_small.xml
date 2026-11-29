@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <!-- Original small-size adaptation of the car/gauge motif, white alpha mask. -->
+    <path android:fillColor="#FFFFFFFF" android:pathData="M12,2A8,8 0,0 0,4.4 7H6.7A6,6 0,0 1,17.3 7H19.6A8,8 0,0 0,12 2ZM11,6.7L16.3,4.9L13.1,9.1Z"/>
+    <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd" android:pathData="M5,9L3,13L2,14V19H4V21H7V19H17V21H20V19H22V14L21,13L19,9ZM7,11H17L18.5,14H5.5ZM5,15.5A1.5,1.5 0,1 0,8 15.5A1.5,1.5 0,1 0,5 15.5ZM16,15.5A1.5,1.5 0,1 0,19 15.5A1.5,1.5 0,1 0,16 15.5Z"/>
+</vector>

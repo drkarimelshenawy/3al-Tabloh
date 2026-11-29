@@ -30,6 +30,13 @@
     let n=2166136261; for(const c of String(key||'')){n^=c.charCodeAt(0);n=Math.imul(n,16777619)}
     return 100000 + (n>>>0)%1900000000;
   }
+  // Shared notification categories; native channels are created by TablohAppCore.load().
+  const notificationRoute=route=>typeof route==='string'&&(/^#\/(?:home|maintenance|odometer|cars|tools|settings\/(?:drivers|notifications|about)|module\/cockpit)$/.test(route)||/^#\/cars\/[a-zA-Z0-9._%-]+(?:\?tab=docs)?$/.test(route))?route:'#/home';
+  function notificationAppearance(item){
+    const route=notificationRoute(item.route);
+    const category=route==='#/maintenance'?'maintenance':route==='#/settings/drivers'||route.includes('?tab=docs')?'reminders':item.category==='updates'?'updates':'alerts';
+    return {smallIcon:'tabloh_notification_small',largeIcon:'brand_splash_logo',iconColor:'#F49A28',channelId:'tabloh-'+category+'-v1',extra:{route},...(String(item.body||'').length>80?{largeBody:String(item.body).slice(0,350)}:{})};
+  }
   const localNotifications = Object.freeze({
     available: localReady,
     id: localId,
@@ -50,7 +57,7 @@
         await localPlugin().schedule({notifications:[{
           id,title:String(item.title||'ع التابلوه').slice(0,120),
           body:String(item.body||'').slice(0,350),
-          extra:{route: /^#\/[a-zA-Z0-9/?=&._%-]+$/.test(item.route||'')?item.route:'#/home'}
+          ...notificationAppearance(item)
         }]});
         return true;
       }catch(error){console.warn('Android local notification failed',error);return false}
@@ -66,7 +73,7 @@
             title:String(item.title||'ع التابلوه').slice(0,120),
             body:String(item.body||'').slice(0,350),
             schedule:{at:item.when,allowWhileIdle:false},
-            extra:{route:/^#\/[a-zA-Z0-9/?=&._%-]+$/.test(item.route||'')?item.route:'#/home'}}));
+            ...notificationAppearance(item)}));
         if(safe.length)await localPlugin().schedule({notifications:safe});
         return safe.map(item=>item.id);
       }catch(error){console.warn('Android reminder scheduling failed',error);return null}
@@ -82,6 +89,13 @@
       }
     })).catch(error=>console.warn('Local notification navigation unavailable',error));
   }
+  // Native/FCM notification taps, including a cold launch, consume an allow-listed route once.
+  const corePlugin=()=>w.Capacitor?.Plugins?.TablohAppCore;
+  const deliverRoute=event=>{if(typeof event?.route==='string'&&event.route===notificationRoute(event.route))w.location.hash=event.route};
+  const consumeRoute=()=>{try{Promise.resolve(corePlugin()?.consumeNotificationRoute?.()).then(deliverRoute).catch(()=>{})}catch{}};
+  if(corePlugin()?.addListener)Promise.resolve(corePlugin().addListener('notificationRoute',deliverRoute)).catch(()=>{});
+  w.addEventListener?.('load',consumeRoute);
+  d.addEventListener?.('visibilitychange',()=>{if(d.visibilityState==='visible')consumeRoute()});
   let registeredQueue;
   const queuePlugin=()=>{const cap=w.Capacitor;if(cap?.Plugins?.TablohReminderQueue)return cap.Plugins.TablohReminderQueue;if(cap?.isPluginAvailable?.('TablohReminderQueue')===true&&typeof cap.registerPlugin==='function')return registeredQueue||(registeredQueue=cap.registerPlugin('TablohReminderQueue'));return null};
   const queueReady=()=>!!(w.Capacitor?.isNativePlatform?.()&&queuePlugin()?.replace&&queuePlugin()?.clear&&queuePlugin()?.status);

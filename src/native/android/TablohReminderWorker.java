@@ -7,6 +7,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Build;
+import android.graphics.BitmapFactory;
 import androidx.annotation.NonNull;
 import androidx.work.Worker;
 import androidx.work.WorkerParameters;
@@ -51,12 +52,18 @@ public class TablohReminderWorker extends Worker {
                     if(nm.getNotificationChannel(CHANNEL).getImportance()==NotificationManager.IMPORTANCE_NONE){prefs(c).edit().putLong("lastRun",now).apply();return Result.success();}
                 }
                 boolean en="en".equals(prefs(c).getString("lang","ar"));
-                Intent intent=new Intent(c,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                String route="#/settings/notifications";
+                java.util.HashSet<String> dueKeys=new java.util.HashSet<>();for(int j=0;j<due.length();j++)dueKeys.add(due.getString(j));
+                String kind=null;boolean mixed=false;
+                for(int i=0;i<rows.length();i++){JSONObject row=rows.getJSONObject(i);String key=row.getString("key");if(!dueKeys.contains(key))continue;String next=row.optString("kind");if(kind==null)kind=next;else if(!kind.equals(next))mixed=true;}
+                if(!mixed){if("maintenance".equals(kind))route="#/maintenance";else if("driver".equals(kind))route="#/settings/drivers";else if("document".equals(kind))route="#/cars";}
+                Intent intent=new Intent(c,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP).putExtra("tabloh_notification_route",route);
                 PendingIntent pending=PendingIntent.getActivity(c,SUMMARY,intent,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
                 Notification.Builder b=Build.VERSION.SDK_INT>=26?new Notification.Builder(c,CHANNEL):new Notification.Builder(c);
-                b.setSmallIcon(android.R.drawable.ic_dialog_info).setContentTitle(en?"AlTabloh reminders":"تذكيرات ع التابلوه")
+                b.setSmallIcon(R.drawable.tabloh_notification_small).setLargeIcon(BitmapFactory.decodeResource(c.getResources(),R.drawable.brand_splash_logo)).setColor(0xFFF49A28).setContentTitle(en?"AlTabloh reminders":"تذكيرات ع التابلوه")
                     .setContentText(en?count+" due reminders. Open app to review.":"عدد التذكيرات المستحقة: "+count+"، افتح التطبيق للمراجعة.")
                     .setVisibility(Notification.VISIBILITY_PRIVATE).setContentIntent(pending).setAutoCancel(true).setOnlyAlertOnce(false);
+                b.setStyle(new Notification.BigTextStyle().bigText(en?count+" due reminders. Open app to review.":"عدد التذكيرات المستحقة: "+count+"، افتح التطبيق للمراجعة."));
                 nm.notify(SUMMARY,b.build());
                 for(int i=0;i<due.length();i++)done.put(due.getString(i),true);
                 if(!prefs(c).edit().putString("delivered",done.toString()).putLong("lastRun",now).commit())return Result.retry();

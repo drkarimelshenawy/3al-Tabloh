@@ -28,7 +28,7 @@ export async function enable(){
   if(typeof token!=='string'||token.length<20||token.length>4096)throw Error('Invalid token');
   await c.db.setDoc(c.db.doc(c.store,'webPushSubscriptions',user.uid),{token,updatedAt:c.db.serverTimestamp()});
   try{localStorage.setItem('appcore-web-push-enabled','1')}catch{}
-  if(!listener)listener=c.msg.onMessage(c.messaging,p=>{const n=p.notification;if(Notification.permission==='granted'&&typeof n?.title==='string'&&typeof n?.body==='string')registration.showNotification(n.title.slice(0,100),{body:n.body.slice(0,1000)}).catch(()=>{});});
+  if(!listener)listener=c.msg.onMessage(c.messaging,p=>{const n=p.notification;if(Notification.permission==='granted'&&typeof n?.title==='string'&&typeof n?.body==='string')registration.showNotification(n.title.slice(0,100),{body:n.body.slice(0,1000),icon:'/assets/notification-icon-192.png',badge:'/assets/notification-icon-192.png',data:{url:origin+'/#/settings/notifications'}}).catch(()=>{});});
   return 'registered';
  }finally{busy=false}
 }
@@ -38,4 +38,4 @@ export async function disable(){
 }
 
 // Restore only the foreground listener for previously consenting browsers. No automatic writes.
-if(typeof window!=='undefined'&&location.origin===origin){try{if(localStorage.getItem('appcore-web-push-enabled')==='1'&&Notification.permission==='granted'){void init().then(async c=>{const registration=await activeWorker();if(!listener)listener=c.msg.onMessage(c.messaging,p=>{const n=p.notification;if(Notification.permission==='granted'&&typeof n?.title==='string'&&typeof n?.body==='string')registration.showNotification(n.title.slice(0,100),{body:n.body.slice(0,1000)}).catch(()=>{});});}).catch(()=>{})}}catch{}}
+if(typeof window!=='undefined'&&location.origin===origin){try{if(localStorage.getItem('appcore-web-push-enabled')==='1'&&Notification.permission==='granted'){void init().then(async c=>{const registration=await activeWorker();if(!listener)listener=c.msg.onMessage(c.messaging,p=>{const n=p.notification;if(Notification.permission==='granted'&&typeof n?.title==='string'&&typeof n?.body==='string')registration.showNotification(n.title.slice(0,100),{body:n.body.slice(0,1000),icon:'/assets/notification-icon-192.png',badge:'/assets/notification-icon-192.png',data:{url:origin+'/#/settings/notifications'}}).catch(()=>{});});}).catch(()=>{})}}catch{}}
