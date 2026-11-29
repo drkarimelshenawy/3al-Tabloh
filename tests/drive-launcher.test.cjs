@@ -13,7 +13,11 @@ test('HOME role is opt-in and ordinary LAUNCHER remains unmodified',()=>{
  assert.match(s,/android.intent.category.HOME/);
  assert.match(s,/android.intent.category.DEFAULT/);
  assert.match(s,/android:targetActivity=".MainActivity"/);
- assert.doesNotMatch(s,/android.intent.category.LAUNCHER/);
+ const homeAlias=s.slice(s.indexOf('const alias='),s.indexOf('if(!xml.includes(marker))'));
+ assert.doesNotMatch(homeAlias,/android.intent.category.LAUNCHER/);
+ // MAIN/LAUNCHER also legitimately appears in the separate package-visibility query.
+ assert.match(s,/android.intent.category.LAUNCHER/);
+ assert.match(homeAlias,/3al-Tabloh AutoHome/);
  assert.match(s,/getIntent\(\).*hasCategory/);
  assert.match(s,/onNewIntent/);
  assert.match(read('scripts/configure-android.cjs'),/configure-drive-launcher\.cjs/);
