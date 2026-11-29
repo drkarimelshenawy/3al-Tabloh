@@ -24,8 +24,7 @@ command -v zip >/dev/null || { echo 'Install zip in Termux (pkg install zip)'; e
 test -d "$HOME/storage/downloads"
 PREVIOUS="$HOME/storage/downloads/AlTabloh-1.0.4.5.apk"
 if [ -s "$PREVIOUS" ]; then
-  PREVIOUS_SIGNER="$("$SIGNER" verify --print-certs "$PREVIOUS" | sed -n 's/^Signer #[0-9]* certificate SHA-256 digest: //p' | tr '[:upper:]' '[:lower:]' | tr -d '\r')"
-  test "$PREVIOUS_SIGNER" = "$EXPECTED_SIGNER" || { echo 'Previous APK signer differs: do not upgrade'; exit 1; }
+  EXPECTED_SIGNER_SHA256="$EXPECTED_SIGNER" APKSIGNER="$SIGNER" bash scripts/verify-apk-signature.sh "$PREVIOUS"
 fi
 LOG="$(mktemp -d "$HOME/AlTabloh-$VERSION-QA-XXXXXX")"
 run_logged(){ local name="$1"; shift; printf '\n=== %s ===\n' "$name"; if "$@" >"$LOG/$name.log" 2>&1; then tail -n 18 "$LOG/$name.log"; else tail -n 120 "$LOG/$name.log"; echo "FAILED: $LOG/$name.log"; return 1; fi; }
@@ -60,8 +59,7 @@ trap 'unset KS_PASS' EXIT
 unset KS_PASS
 RESULT="$("$SIGNER" verify --verbose --print-certs "$OUT")"
 printf '%s\n' "$RESULT" | tee "$LOG/signature.txt"
-ACTUAL="$(printf '%s\n' "$RESULT" | sed -n 's/^.*Signer.*certificate SHA-256 digest: //p' | tr '[:upper:]' '[:lower:]' | tr -d '\r' | sort -u)"
-test "$ACTUAL" = "$EXPECTED_SIGNER"
+EXPECTED_SIGNER_SHA256="$EXPECTED_SIGNER" APKSIGNER="$SIGNER" bash scripts/verify-apk-signature.sh "$OUT"
 "$PREFIX/bin/aapt2" dump badging "$OUT" >"$LOG/badging.txt"
 grep -F "package: name='com.altabloh.app' versionCode='$VERSION_CODE' versionName='$VERSION'" "$LOG/badging.txt"
 sha256sum "$OUT" | tee "$LOG/apk-sha256.txt"
