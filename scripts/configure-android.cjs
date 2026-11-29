@@ -161,3 +161,6 @@ transformFile(gradle,text=>{
  const colorPath=path.join(android,'src','main','res','values','tabloh_notification_colors.xml');
  const colorXML='<?xml version="1.0" encoding="utf-8"?>\n<resources><color name="tabloh_notification_accent">#F49A28</color></resources>\n';
  if(check){if(!fs.existsSync(colorPath)||fs.readFileSync(colorPath,'utf8')!==colorXML)throw Error('Notification color missing');}else fs.writeFileSync(colorPath,colorXML);
+
+// Optional Android HOME entry for 3al-Tabloh Drive; keeps normal app launch intact.
+require('./configure-drive-launcher.cjs');
