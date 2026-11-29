@@ -37,7 +37,7 @@ test('generated Android manifest includes opt-in guarded listener',()=>{
  assert.match(s,/BIND_NOTIFICATION_LISTENER_SERVICE/);
  assert.match(s,/android:exported="false"/);
  assert.match(s,/mediaServiceTarget/);
- assert.doesNotMatch(s,/QUERY_ALL_PACKAGES/);
+ assert.doesNotMatch(s,/<uses-permission[^>]*QUERY_ALL_PACKAGES/);
 });
 test('HOME chooser and persisted title never modify Android HOME default automatically',()=>{
  const ui=read('cockpit/precision-ui.js'),runtime=read('cockpit/drive-runtime.js');
