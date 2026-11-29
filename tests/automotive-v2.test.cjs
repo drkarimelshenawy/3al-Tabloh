@@ -1,0 +1,48 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');
+const fs=require('node:fs'),path=require('node:path');
+const {execFileSync}=require('node:child_process');
+const root=path.resolve(__dirname,'..');
+const read=p=>fs.readFileSync(path.join(root,p),'utf8');
+
+test('separate AutoHome presentation and Drive instrumentation stay mode specific',()=>{
+ const ui=read('cockpit/sovereign-ui.js'),css=read('cockpit/automotive-v2.css');
+ assert.match(ui,/mode==='autohome'/);
+ assert.match(ui,/auto-home-welcome/);
+ assert.match(css,/data-runtime=autohome/);
+ assert.match(css,/\.auto-cluster \.hero-tile\{display:none!important\}/);
+ assert.match(ui,/data-auto-action/);
+ assert.doesNotMatch(css,/\.auto-dock\{position:fixed/);
+});
+test('viewport-first layout spans orientations without hiding broken content',()=>{
+ const css=read('cockpit/automotive-v2.css'),html=read('cockpit/index.html');
+ assert.match(css,/grid-template-areas:"navigation cluster media"/);
+ assert.match(css,/grid-template-areas:"home home"/);
+ assert.match(css,/@media\(max-width:650px\)/);
+ assert.match(css,/@media\(min-width:651px\) and \(max-height:620px\)/);
+ assert.match(css,/min-height:0/);
+ assert.match(css,/auto-dock/);
+ assert.match(css,/automotive>details\[open\]/);
+ assert.match(html,/automotive-v2\.css\?v=1/);
+ assert.ok(html.indexOf('sovereign-ui.css')<html.indexOf('automotive-v2.css'));
+ assert.match(read('sw.js'),/cockpit\/automotive-v2\.css\?v=1/);
+ assert.equal(JSON.parse(read('package.json')).cacheRevision,62);
+});
+test('native app icon bridge exposes only visible local launchable packages',()=>{
+ const java=read('src/native/android/TablohDrivePlugin.java');
+ const apps=read('cockpit/drive-apps.js');
+ assert.match(java,/getAppIcon\(PluginCall call\)/);
+ assert.match(java,/queryIntentActivities/);
+ assert.match(java,/info\.loadIcon\(pm\)/);
+ assert.match(java,/Base64\.NO_WRAP/);
+ assert.match(apps,/IntersectionObserver/);
+ assert.match(apps,/const PAGE=36/);
+ assert.match(apps,/slice\(0,limit\)/);
+ assert.match(apps,/data:image\/png;base64,/);
+ assert.match(apps,/launchApp\(\{packageName:app\.packageName\}\)/);
+ assert.doesNotMatch(apps,/fetch\(|XMLHttpRequest|sendBeacon/);
+});
+test('modified visual scripts parse',()=>{
+ for(const p of ['cockpit/sovereign-ui.js','cockpit/drive-apps.js'])
+  assert.doesNotThrow(()=>execFileSync(process.execPath,['--check',path.join(root,p)]));
+});
