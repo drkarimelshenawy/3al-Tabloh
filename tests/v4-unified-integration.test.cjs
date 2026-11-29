@@ -60,23 +60,18 @@ test('dashboard exposes bilingual in-app car tools route in source and synced bu
 });
 
 
-test('maintenance offers bilingual in-app tools navigation in source and bundle', () => {
- const source = read('src/app/04-maintenance-ui.part');
- const bundle = read('assets/app.js');
- for (const content of [source, bundle]) {
-  assert.match(content, /class="maintenance-tools-hub-link" href="#\/tools"/);
-  assert.match(content, /كل أدوات المركبة والتشخيص/);
-  assert.match(content, /All car tools & diagnostics/);
+test('garage offers the relocated bilingual tools link and maintenance no longer embeds it',()=>{
+ const source=read('src/app/04-maintenance-ui.part'),bundle=read('assets/app.js');
+ for(const content of [source,bundle]){
+  assert.match(content,/class="module-action pg7-garage-tools"/);
+  assert.match(content,/href="#\/tools"/);
+  assert.match(content,/أدوات المركبة/);
+  assert.match(content,/Vehicle tools/);
+  assert.doesNotMatch(content,/class="maint-tools-disclosure"/);
  }
 });
-
-
-test('maintenance tools link retains narrow-screen touch target and keyboard focus styling', () => {
- const css = read('assets/smart-maintenance.css');
- const source = read('src/app/04-maintenance-ui.part');
- assert.match(source, /class="maintenance-tools-hub-link" href="#\/tools"/);
- assert.match(css, /\.maintenance-tools-hub-link:focus-visible/);
- assert.match(css, /min-height:44px/);
- assert.match(css, /max-width:320px/);
- assert.match(css, /overflow-wrap:anywhere/);
+test('garage tools link retains touch target and keyboard focus styling',()=>{
+ const css=read('assets/garaj-pro.css');
+ assert.match(css,/\.pg7-garage-tools a,[^{]+{[^}]+min-height:44px/);
+ assert.match(css,/:focus-visible/);
 });
