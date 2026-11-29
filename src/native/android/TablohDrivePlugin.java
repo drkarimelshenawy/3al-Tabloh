@@ -118,6 +118,22 @@ public class TablohDrivePlugin extends Plugin {
         }
     }
 
+    /** Open the system dialer on user action. No CALL_PHONE or contact permission. */
+    @PluginMethod
+    public void openDialer(PluginCall call) {
+        try {
+            Intent dial = new Intent(Intent.ACTION_DIAL, android.net.Uri.parse("tel:"));
+            if (dial.resolveActivity(getContext().getPackageManager()) == null) {
+                call.reject("DIALER_UNAVAILABLE");
+                return;
+            }
+            getActivity().startActivity(dial);
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("DIALER_UNAVAILABLE");
+        }
+    }
+
     /** Launch user-selected, actually visible apps only. Never accepts arbitrary URLs. */
     @PluginMethod
     public void launchApp(PluginCall call) {
