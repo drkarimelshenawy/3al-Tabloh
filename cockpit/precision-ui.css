@@ -384,3 +384,42 @@ html[lang=en] .precision-ui .auto-stage > * {direction:ltr}
 @media (prefers-reduced-motion:reduce){
  .precision-ui .auto-media *, .precision-action-dialog *{animation:none!important;transition-duration:0s!important}
 }
+
+
+/* Actual Garage manufacturer mark: transparent pixels, colors and aspect ratio retained. */
+.precision-ui .auto-vehicle .auto-brand-logo{
+ display:block;object-fit:contain;object-position:center;
+ width:clamp(28px,4.3vmin,58px);height:clamp(20px,3.7vmin,48px);
+ max-width:100%;max-height:48px;margin:0 0 3px;
+ background:transparent;border:0;filter:none;
+}
+.precision-ui .auto-favorites > small .precision-fav-edit{
+ flex:0 0 auto;display:inline-flex;align-items:center;
+ width:auto;max-width:none;min-height:26px;height:26px;
+ padding:2px 8px;margin-inline-start:8px;border-radius:8px;
+ background:#0a2430;border:1px solid #5f8b9f;
+ color:#e9d4aa;font-size:clamp(10px,1vw,13px);
+}
+.precision-favorites-dialog .precision-favorite-editor{
+ display:grid;grid-template-columns:minmax(0,1fr) 42px 42px 42px;
+ align-items:center;gap:5px;margin:8px 0;
+ padding:6px 7px;border:1px solid #385e6b;border-radius:12px;
+ background:#102735;color:#f0f7fb;
+}
+.precision-favorites-dialog .precision-favorite-editor span{
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.precision-favorites-dialog .precision-favorite-editor button{
+ min-height:38px;border:1px solid #6b8794;border-radius:8px;
+ background:#152d3b;color:#f1d6a5;
+}
+.precision-favorites-dialog .precision-favorite-editor button:disabled{opacity:.3}
+.precision-ui[data-runtime=autohome] .auto-media{
+ grid-template-areas:"art track" "art seek" "controls controls";
+}
+@media (max-width:650px){
+ .precision-ui[data-runtime=autohome] .auto-media{
+  grid-template-areas:"art" "track" "seek" "controls";
+ }
+ .precision-ui .auto-vehicle .auto-brand-logo{width:32px;height:24px}
+}
