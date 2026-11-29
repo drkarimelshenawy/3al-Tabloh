@@ -1,4 +1,10 @@
-# 3al-Tabloh Drive — implementation checkpoint (2026-11-29)
+# 3al-Tabloh Drive Mode / AutoHome — implementation checkpoint (2026-11-29)
+
+## Canonical names
+- Main application: **3al-Tabloh**.
+- Optional Android HOME alias: **3al-Tabloh AutoHome**.
+- In-app driving experience: **3al-Tabloh Drive Mode**.
+- Name changes never change Android application ID, signatures or garage data.
 
 ## Baseline verified from GitHub
 - Branch: `feat/unified-source-foundation`, package `1.0.5.0`, Android ID `com.altabloh.app`.
