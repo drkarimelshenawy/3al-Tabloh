@@ -5,7 +5,8 @@ const {execFileSync}=require('node:child_process');
 const root=path.resolve(__dirname,'..');
 const read=p=>fs.readFileSync(path.join(root,p),'utf8');
 test('Drive Hub scripts have valid syntax',()=>{
- assert.doesNotThrow(()=>execFileSync(process.execPath,['--check',path.join(root,'cockpit/drive-hub.js')]));
+ for(const name of ['cockpit/drive-hub.js','cockpit/drive-apps.js'])
+  assert.doesNotThrow(()=>execFileSync(process.execPath,['--check',path.join(root,name)]));
 });
 test('Drive Hub reuses existing modules without inventing vehicle sensor data',()=>{
  const page=read('cockpit/index.html'),logic=read('cockpit/drive-hub.js');
@@ -25,4 +26,23 @@ test('Drive Hub and launcher preserve safe offline home selection',()=>{
  assert.match(native,/intent\.hasCategory\(android\.content\.Intent\.CATEGORY_HOME\)/);
  assert.match(native,/cockpit\/index\.html/);
  assert.ok(!read('cockpit/drive-hub.js').includes('https://'));
+});
+
+test('Native app drawer uses only visible user-selected launcher apps',()=>{
+ const java=read('src/native/android/TablohDrivePlugin.java');
+ const script=read('cockpit/drive-apps.js');
+ const configure=read('scripts/configure-drive-launcher.cjs');
+ const page=read('cockpit/index.html');
+ assert.match(java,/queryIntentActivities/);
+ assert.match(java,/CATEGORY_LAUNCHER/);
+ assert.match(java,/getLaunchIntentForPackage/);
+ assert.match(java,/INVALID_APP/);
+ assert.match(configure,/queriesMark/);
+ assert.doesNotMatch(configure,/QUERY_ALL_PACKAGES.*android:name/);
+ assert.match(script,/textContent=app\.label/);
+ assert.match(script,/isNativePlatform/);
+ assert.match(script,/launchApp\(\{packageName:app\.packageName\}\)/);
+ assert.match(page,/id="driveAppsPanel"/);
+ assert.match(page,/drive-apps\.js\?v=1/);
+ assert.match(read('sw.js'),/cockpit\/drive-apps\.js\?v=1/);
 });
