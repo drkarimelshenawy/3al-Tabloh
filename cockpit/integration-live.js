@@ -64,6 +64,7 @@
    provider=el('select');provider.className='precision-pref-select';provider.setAttribute('aria-label',t('تطبيق الخرائط','Map app'));
    for(const [value,label] of [['maps','Google Maps'],['waze','Waze'],['device',t('خرائط الجهاز','Device maps')]]){const o=el('option',label);o.value=value;provider.append(o)}
    dialog.append(provider);status=el('p');status.setAttribute('role','status');
+   root.TablohCockpitV4?.addMapControls(dialog);
    dialog.append(button(t('افتح الملاحة','Open navigation'),async()=>{
     if(!safe()||doc.hidden||!dest.value.trim())return;
     try{await action('navigate',{provider:provider.value,destination:dest.value});preferred=provider.value==='maps'?'com.google.android.apps.maps':provider.value==='waze'?'com.waze':'';close()}catch{status.textContent=t('تعذر فتح التطبيق أو الوجهة غير صالحة','App unavailable or invalid destination')}
@@ -73,7 +74,7 @@
   function openDialog(){if(!safe())return;if(!dialog)makeDialog();status.textContent='';if(!dialog.open)dialog.showModal()}
   doc.addEventListener('click',event=>{
    const target=event.target?.closest?.('.auto-nav .nav-compass,.auto-nav .navigation-tools button,[data-auto-action="navigation"]');
-   if(!target||target.closest('#navigationPanel')||target.closest('#tabloh-integration-nav'))return;
+   if(!target||target.closest('#navigationPanel')||target.closest('#tabloh-integration-nav')||event.target.closest('.cockpit-v4-map,.cockpit-v4-map-control'))return;
    event.preventDefault();event.stopImmediatePropagation();
    if(target===preview&&current){
     const id=current.packageName==='com.waze'?'waze':'maps';

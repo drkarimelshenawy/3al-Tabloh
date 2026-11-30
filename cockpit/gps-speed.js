@@ -12,6 +12,16 @@
     return null;
   return Math.round(speed*3.6);
  }
+ // A valid position can exist even when the device cannot report speed.
+ function locationFix(position,now=Date.now()){
+  const c=position?.coords,t=position?.timestamp;
+  if(!c||!Number.isFinite(t)||!Number.isFinite(now)||t>now+2000||now-t>MAX_AGE_MS||
+   !Number.isFinite(c.latitude)||Math.abs(c.latitude)>85.05112878||
+   !Number.isFinite(c.longitude)||Math.abs(c.longitude)>180||
+   !Number.isFinite(c.accuracy)||c.accuracy<0||c.accuracy>MAX_ACCURACY_M)return null;
+  const heading=Number.isFinite(c.heading)&&c.heading>=0&&c.heading<360&&Number.isFinite(c.speed)&&c.speed>=1?c.heading:null;
+  return {lat:c.latitude,lon:c.longitude,accuracy:c.accuracy,heading,timestamp:t};
+ }
  function createSession(plugin,notify,clock=()=>Date.now()){
   let generation=0,watchId=null,pending=false;
   const report=(phase,kmh=null)=>notify({phase,kmh});
@@ -40,7 +50,7 @@
      if(token!==generation)return;
      if(error){report('error-active');return;}
      const kmh=speedKmh(position,clock());
-     notify({phase:kmh===null?'weak':'tracking',kmh,timestamp:position?.timestamp});
+     notify({phase:kmh===null?'weak':'tracking',kmh,timestamp:position?.timestamp,fix:locationFix(position,clock())});
     });
     if(token!==generation){
      await Promise.resolve(plugin.clearWatch({id:proposedId})).catch(()=>{});
@@ -89,8 +99,10 @@
   };
   const plugin=(root.Capacitor?.isNativePlatform?.()===true||root.TablohNativeApp===true)?(root.TablohDriveNative?.plugin('Geolocation')||root.Capacitor?.Plugins?.Geolocation):null;
   let session,wanted=false,permissionPending=false;
-  function update({phase,kmh=null,timestamp=0}){
+  function update({phase,kmh=null,timestamp=0,fix=null}){
    permissionPending=phase==='request';
+   // In-memory, foreground-only map input. No second watch, persistence or upload.
+   if(!doc.hidden||phase==='stopped')root.dispatchEvent(new CustomEvent('tabloh-gps-fix',{detail:{phase,fix:doc.hidden?null:fix}}));
    if(phase==='waiting'&&doc.hidden){queueMicrotask(()=>{if(doc.hidden&&session)void session.stop()})}
    if(['denied','error','unsupported','unavailable'].includes(phase))wanted=false;
    const valid=phase==='tracking'&&typeof kmh==='number'&&Number.isFinite(kmh);
@@ -115,7 +127,7 @@
   root.addEventListener('pagehide',()=>{void session.stop();},{once:true});
   update({phase:'stopped'});
  }
- const api=Object.freeze({MAX_AGE_MS,MAX_ACCURACY_M,MAX_SPEED_MPS,speedKmh,createSession});
+ const api=Object.freeze({MAX_AGE_MS,MAX_ACCURACY_M,MAX_SPEED_MPS,speedKmh,locationFix,createSession});
  root.TablohGpsSpeed=api;
  if(typeof module!=='undefined'&&module.exports)module.exports=api;
  if(typeof document!=='undefined')document.addEventListener('DOMContentLoaded',init);
