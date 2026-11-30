@@ -21,7 +21,7 @@
    (a[0]===192&&a[1]===168);
  }
  function validPort(port){return Number.isInteger(port)&&port>=1&&port<=65535}
- function nativeHost(w){if(w?.TablohNativeApp&&typeof w.Capacitor?.registerPlugin==='function')return w;try{const p=w?.parent;if(p&&p!==w&&p.location.origin===w.location.origin&&p.TablohNativeApp&&typeof p.Capacitor?.registerPlugin==='function')return p}catch{}return null}
+ function nativeHost(w){if((w?.TablohNativeApp||w?.Capacitor?.isNativePlatform?.()===true)&&typeof w.Capacitor?.registerPlugin==='function')return w;try{const p=w?.parent;if(p&&p!==w&&p.location.origin===w.location.origin&&p.TablohNativeApp&&typeof p.Capacitor?.registerPlugin==='function')return p}catch{}return null}
  function available(w){const host=nativeHost(w);return !!(host?.Capacitor?.isPluginAvailable?.('TablohObdWifi')===true)}
  async function snapshot(plugin,decoder,onReading=null){
   if(!plugin||!decoder||typeof decoder.decode!=='function')throw Error('obd-plugin-unavailable');

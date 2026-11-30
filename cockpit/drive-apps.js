@@ -17,7 +17,7 @@ function init(){
  const supported=()=>!!(root.Capacitor?.isNativePlatform?.()&&plugin()?.listApps&&plugin()?.launchApp);
  const PAGE=36,icons=new Map();
  const favKey='3al-tabloh:drive:favorites:v1';
- let apps=[],limit=PAGE,loading=false,activeLoad=0;
+ let apps=[],limit=PAGE,loading=false,activeLoad=0,reloadPending=false;
  let observer=null;
  const foldersKey='3al-tabloh:autohome:folders:v1';
  let folders={automatic:true,names:[],assignments:{},autoNames:{},order:[],disabledAuto:[]};
@@ -141,7 +141,7 @@ function init(){
    (visible.length>limit?say(' — المعروض ',' — shown ')+limit:'');
  }
  async function load(){
-  if(loading)return;
+  if(loading){reloadPending=true;return}
   if(!supported()){
    status.textContent=say('قائمة التطبيقات متاحة في Android فقط.','The device app drawer is available on Android only.');
    refresh.disabled=true;search.disabled=true;return;
@@ -158,7 +158,7 @@ function init(){
   }catch{
    apps=[];listing.replaceChildren();
    status.textContent=say('تعذر قراءة تطبيقات الجهاز.','Unable to read device apps.');
-  }finally{loading=false;refresh.disabled=false}
+  }finally{loading=false;refresh.disabled=false;if(reloadPending){reloadPending=false;if(panel.open&&!doc.hidden)void load()}}
  }
  search.addEventListener('input',()=>{limit=PAGE;render()});
  root.addEventListener('tabloh-hidden-apps',render);

@@ -50,6 +50,7 @@ public class TablohDrivePlugin extends Plugin {
     }
     @PluginMethod public void authenticateHidden(PluginCall call){
         getActivity().runOnUiThread(()->{
+            hiddenUnlockedAt=0;
             android.app.KeyguardManager guard=(android.app.KeyguardManager)getContext().getSystemService(android.content.Context.KEYGUARD_SERVICE);
             if(guard==null||!guard.isDeviceSecure()){call.reject("device-lock-unavailable");return;}
             if(android.os.Build.VERSION.SDK_INT>=30){

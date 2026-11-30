@@ -88,8 +88,11 @@
    'error-active':['انقطعت قراءة GPS. اضغط إيقاف لإغلاق الجلسة، ثم أعد المحاولة.','GPS reading failed. Tap Stop to close the session before retrying.']
   };
   const plugin=(root.Capacitor?.isNativePlatform?.()===true||root.TablohNativeApp===true)?(root.TablohDriveNative?.plugin('Geolocation')||root.Capacitor?.Plugins?.Geolocation):null;
-  let session;
+  let session,wanted=false,permissionPending=false;
   function update({phase,kmh=null,timestamp=0}){
+   permissionPending=phase==='request';
+   if(phase==='waiting'&&doc.hidden){queueMicrotask(()=>{if(doc.hidden&&session)void session.stop()})}
+   if(['denied','error','unsupported','unavailable'].includes(phase))wanted=false;
    const valid=phase==='tracking'&&typeof kmh==='number'&&Number.isFinite(kmh);
    if(root.TablohSpeedSource)root.dispatchEvent(new CustomEvent('tabloh-speed-reading',{detail:{source:'gps',producer:'watch',kmh:valid?kmh:null,timestamp}}));
    else speedNumber.textContent=valid?String(kmh):'—';
@@ -103,10 +106,11 @@
   }
   if(!plugin){update({phase:'unavailable'});return;}
   session=createSession(plugin,update);
-  startButton.addEventListener('click',()=>{if(doc.visibilityState!=='hidden')void session.start();});
-  stopButton.addEventListener('click',()=>{void session.stop();});
+  startButton.addEventListener('click',()=>{if(doc.visibilityState!=='hidden'){wanted=true;void session.start();}});
+  stopButton.addEventListener('click',()=>{wanted=false;void session.stop();});
   doc.addEventListener('visibilitychange',()=>{
-   if(doc.visibilityState==='hidden')void session.stop();
+   if(doc.visibilityState==='hidden'){if(!permissionPending)void session.stop();}
+   else if(wanted&&!session.isActive()&&!session.isPending())void session.start();
   });
   root.addEventListener('pagehide',()=>{void session.stop();},{once:true});
   update({phase:'stopped'});

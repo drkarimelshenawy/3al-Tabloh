@@ -62,7 +62,7 @@
   const liveButton=el('obdLive'),selfButton=el('obdSelfTest'),selfResult=el('obdSelfResult');
   let sessionVehicle=null,retryCount=0,retryTimer=null,retrying=false,profileGeneration=0;
   const reconnect=doc.createElement('input'),reconnectLabel=doc.createElement('label');reconnect.type='checkbox';reconnectLabel.append(reconnect,doc.createTextNode(t('إعادة اتصال اختيارية، 3 محاولات بحد أقصى','Optional reconnect, maximum 3 attempts')));el('obdWifi').append(reconnectLabel);
-  async function loadProfile(){const mark=++profileGeneration;if(connected||busy)return;try{const store=root.TablohObdProfiles;if(!store)return;const id=await store.current(),p=await store.read(id);if(mark!==profileGeneration||busy||connected||!p)return;mode.value=p.kind;el('obdHost').value=p.host;el('obdPort').value=p.port;baud.value=p.baud;if(p.id){const option=doc.createElement('option');option.value=p.id;option.textContent=p.label||p.id;devices.append(option);devices.value=p.id}reconnect.checked=p.reconnect===true;controls()}catch{/* No saved adapter yet. */}}
+  async function loadProfile(){const mark=++profileGeneration;if(connected||busy)return;try{const store=root.TablohObdProfiles;if(!store)return;const id=await store.current(),p=await store.read(id);if(mark!==profileGeneration||busy||connected||closing)return;clearDevices();reconnect.checked=false;mode.value='wifi';el('obdHost').value='';el('obdPort').value='35000';if(!p){controls();idle();return}mode.value=p.kind;el('obdHost').value=p.host;el('obdPort').value=p.port;baud.value=p.baud;if(p.id){const option=doc.createElement('option');option.value=p.id;option.textContent=p.label||p.id;devices.append(option);devices.value=p.id}reconnect.checked=p.reconnect===true;controls()}catch{/* No saved adapter yet. */}}
   function scheduleReconnect(){if(!reconnect.checked||doc.hidden||retryCount>=3||!sessionVehicle)return;clearTimeout(retryTimer);retryTimer=setTimeout(async()=>{try{if(await root.TablohObdProfiles.current()!==sessionVehicle)return;if(doc.hidden||!reconnect.checked)return;retryCount++;retrying=true;connect.click()}catch{}},[2000,5000,10000][retryCount]);}
   root.addEventListener('tabloh-active-vehicle',()=>{clearTimeout(retryTimer);retryCount=0;sessionVehicle=null;void loadProfile()});
 
@@ -145,6 +145,7 @@
    wifi.hidden=!onWifi;other.hidden=false;el('obdBaudLabel').hidden=kind!=='usb';
    mode.disabled=busy||connected||closing;
    scan.disabled=busy||connected||closing||!enabled;connect.disabled=busy||connected||closing||!enabled;
+   diagnosticButton.disabled=clearButton.disabled=!connected||busy||live||closing;
    rawRead.disabled=!connected||busy||live||!rawPid.options.length;rawPid.disabled=rawRead.disabled;
    read.disabled=!connected||busy||live;
    if(liveButton){liveButton.disabled=!connected||(!live&&busy);liveButton.textContent=live?t('إيقاف القراءات الحية','Stop live readings'):t('قراءات حية','Live readings');}disconnect.disabled=!connected&&!busy;
@@ -162,7 +163,9 @@
   const idle=()=>announce(available(root,mode.value)?
     t('الوحدة جاهزة للاتصال اليدوي. لا توجد قياسات حية.','Ready for manual connection. No live data.') :
     t('الوسيلة غير مدعومة في هذه النسخة.','Transport unavailable in this build.'));
-  mode.addEventListener('change',()=>{if(busy||connected){void close();return}clearDevices();controls();idle()});
+  function cancelPendingRetry(){clearTimeout(retryTimer);retryCount=0;retrying=false;profileGeneration++}
+  mode.addEventListener('change',()=>{cancelPendingRetry();if(busy||connected){void close();return}clearDevices();controls();idle()});
+  for(const field of [devices,el('obdHost'),el('obdPort'),baud,reconnect])field.addEventListener('input',cancelPendingRetry);
   scan.addEventListener('click',async()=>{
    const kind=mode.value;if(busy||connected||closing)return;
    const adapter=use(kind);if(!adapter)return idle();
@@ -186,6 +189,7 @@
   devices.addEventListener('change',()=>{if(mode.value!=='wifi')return;const option=devices.selectedOptions?.[0];if(option?.dataset.host){el('obdHost').value=option.dataset.host;el('obdPort').value=option.dataset.port}});
   connect.addEventListener('click',async()=>{
    const automatic=retrying;retrying=false;if(!automatic){retryCount=0;clearTimeout(retryTimer)}
+   profileGeneration++;
    if(busy||connected||closing)return;
    const kind=mode.value,adapter=use(kind);if(!adapter)return idle();
    let opts;
