@@ -190,7 +190,7 @@ function init(){
    apps.replaceChildren(blank);
    for(const app of entries){
     if(typeof app?.packageName!=='string'||typeof app?.label!=='string'||
-      !/^[a-zA-Z0-9_]+(?:\\.[a-zA-Z0-9_]+)+$/.test(app.packageName)||
+      !/^[a-zA-Z0-9_]+(?:\.[a-zA-Z0-9_]+)+$/.test(app.packageName)||
       seen.has(app.packageName))continue;
     seen.add(app.packageName);labels.set(app.packageName,app.label);
     const kind=app.kind;
