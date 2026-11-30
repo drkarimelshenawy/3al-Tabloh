@@ -1,0 +1,9 @@
+/* AppCore v1 geometry, no changes to vehicle brand, gauges or launcher. */
+:root{--ac-space-1:4px;--ac-space-2:8px;--ac-space-3:12px;--ac-space-4:16px;--ac-space-5:24px;--ac-control:44px;--ac-control-radius:10px;--ac-card-radius:16px}
+@media screen{
+.screen :is(button.primary,button.secondary),.entry :is(button.primary,button.secondary){min-height:var(--ac-control);border-radius:var(--ac-control-radius);font-weight:700;line-height:1.5}
+.screen :is(button.primary,button.secondary):focus-visible,.entry :is(button.primary,button.secondary):focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+.screen .card,.screen .panel{border-radius:var(--ac-card-radius)}
+.screen :is(input,select,textarea):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]){border-radius:var(--ac-control-radius)}
+@media(max-width:480px){.screen :is(button.primary,button.secondary),.entry :is(button.primary,button.secondary){min-height:48px}}
+}

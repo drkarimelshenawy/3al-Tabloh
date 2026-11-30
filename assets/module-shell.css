@@ -42,3 +42,7 @@ html[data-app-theme] body:not([data-layout]) main :is(button,a,input,select,text
 #obdSelfResult{overflow-wrap:anywhere}
 
 .unified-module-nav .module-semantic-icon{width:28px;height:28px;object-fit:contain;display:block}.unified-module-nav a{min-width:0}
+
+/* Common geometry for standalone and embedded module surfaces; cockpit gauges untouched. */
+.unified-module-nav a{border-radius:10px}.module-app-header a:focus-visible,.unified-module-nav a:focus-visible{outline-offset:2px}
+html[data-app-theme] body:not([data-layout]) main :is(button.primary,button.secondary){min-height:44px;border-radius:10px;line-height:1.5;font-weight:700}
