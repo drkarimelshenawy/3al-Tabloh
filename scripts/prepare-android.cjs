@@ -78,8 +78,8 @@ for(const directory of moduleDirectories){
     '<script src="../assets/native-platform.js"></script></head>');
   // Android-only experimental lab entry. Existing hosted cockpit HTML and CSS are unchanged.
   if(directory==='cockpit'){
-    for(const file of ['integration-lab.js','integration-lab.css'])if(!fs.existsSync(path.join(target,directory,file)))throw Error('Missing integration lab '+file);
-    moduleHtml=moduleHtml.replace(/<\/head>/i,'<link rel="stylesheet" href="integration-lab.css"><script src="integration-lab.js" defer></script></head>');
+    for(const file of ['integration-lab.js','integration-lab.css','integration-live.js','integration-live.css'])if(!fs.existsSync(path.join(target,directory,file)))throw Error('Missing integration lab '+file);
+    moduleHtml=moduleHtml.replace(/<\/head>/i,'<link rel="stylesheet" href="integration-lab.css"><link rel="stylesheet" href="integration-live.css"><script src="integration-lab.js" defer></script><script src="integration-live.js" defer></script></head>');
   }
   fs.writeFileSync(targetPage,moduleHtml,'utf8');
 }

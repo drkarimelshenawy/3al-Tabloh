@@ -21,6 +21,13 @@ function init(){
  const native=()=>root.TablohDriveNative?.plugin('TablohDrive');
  const supported=()=>!!(root.Capacitor?.isNativePlatform?.()&&native()?.mediaSessions&&native()?.controlMedia);
  const title=doc.getElementById('autoTrack'),detail=doc.getElementById('autoPlayback');
+ const live=root.TablohIntegrationLive?.available()?root.TablohIntegrationLive:null;
+ let artKey='',artSeq=0;
+ const art=media.querySelector('.media-art'),artSvg=art?.querySelector('svg');
+ let artImg=null;
+ function clearArt(){artKey='';artSeq++;if(artImg){artImg.removeAttribute('src');artImg.hidden=true}if(artSvg)artSvg.style.visibility=''}
+ function updateArt(session){if(!live||!art)return;const key=JSON.stringify([session.id,session.title,session.artist]);if(key===artKey)return;clearArt();artKey=key;const mark=artSeq;void live.artwork(session.id).then(r=>{if(mark!==artSeq||disposed||doc.hidden||!selected||selected.id!==session.id)return;const src=r?.dataUrl;if(typeof src!=='string'||!src.startsWith('data:image/jpeg;base64,')||src.length>90000)return;if(!artImg){artImg=doc.createElement('img');artImg.alt='';artImg.className='integration-live-art';art.append(artImg)}artImg.src=src;artImg.hidden=false;if(artSvg)artSvg.style.visibility='hidden'}).catch(()=>{})}
+ function chooseLive(sessions){const valid=Array.isArray(sessions)?sessions:[];if(prefs.mode==='fixed')return valid.find(s=>s.packageName===prefs.defaultApp&&s.playing)||valid.find(s=>s.packageName===prefs.defaultApp)||null;return valid.find(s=>s.playing&&s.id===selected?.id)||valid.find(s=>s.playing)||valid.find(s=>s.id===selected?.id)||valid.find(s=>s.packageName===prefs.defaultApp)||valid.find(s=>s.paused)||valid[0]||null}
  let prefs=safePrefs(root.localStorage),selected=null,access=null,ticking=false,labels=new Map();
  let source='local',resuming=false,feedback='',feedbackUntil=0;
  function feedbackMessage(text){
@@ -31,6 +38,7 @@ function init(){
  function save(){try{root.localStorage.setItem(KEY,JSON.stringify(prefs))}catch{}}
  function describeSession(session){
   source='remote';feedback='';feedbackUntil=0;
+  if(live){labels.set(session.packageName,session.label||session.packageName);updateArt(session)}
   title.textContent=(session.title&&session.title.trim())||labels.get(session.packageName)||session.packageName;
   detail.textContent=[session.artist,labels.get(session.packageName)||session.packageName].filter(Boolean).join(' • ');
   detail.hidden=false;
@@ -39,7 +47,7 @@ function init(){
   const duration=Number(session.duration),position=Number(session.position);
   const canSeek=session.canSeek&&Number.isFinite(duration)&&duration>0;
   seek.disabled=!canSeek;
-  seek.value=canSeek&&Number.isFinite(position)&&position>=0?String(Math.min(100,position/duration*100)): '0';
+  if(doc.activeElement!==seek)seek.value=Number.isFinite(duration)&&duration>0&&Number.isFinite(position)&&position>=0?String(Math.min(100,position/duration*100)): '0';
   for(const [name,can] of [['previous',session.canPrevious],['next',session.canNext]]){
    const button=media.querySelector('.precision-media-'+name);if(button)button.disabled=!can;
   }
@@ -55,7 +63,7 @@ function init(){
   play.querySelector('path')?.setAttribute('d',session.playing?'M8 5v14M16 5v14':'m9 5 11 7-11 7Z');
  }
  function showLocal(){
-  source='local';selected=null;seek.dataset.external='false';
+  clearArt();source='local';selected=null;seek.dataset.external='false';
   const file=doc.getElementById('mediaLocalFile')?.files?.[0],available=!!player.getAttribute('src');
   title.textContent=file?.name||say('لا توجد وسائط مختارة','No media selected');
   detail.textContent=available?(player.paused?say('متوقف مؤقتًا • الجهاز','Paused • local'):say('تشغيل محلي','Local playback')):
@@ -70,11 +78,12 @@ function init(){
   if(rep){rep.disabled=!available;rep.setAttribute('aria-pressed',String(player.loop))}
  }
  function showFallback(){
-  source='fallback';selected=null;seek.dataset.external='false';seek.disabled=true;seek.value='0';
+  clearArt();source='fallback';selected=null;seek.dataset.external='true';seek.disabled=true;seek.value='0';
+  play.setAttribute('aria-pressed','false');play.querySelector('path')?.setAttribute('d','m9 5 11 7-11 7Z');
   title.textContent=labels.get(prefs.defaultApp)||say('لا يوجد تشغيل نشط','No active media');
-  detail.hidden=false;detail.textContent=Date.now()<feedbackUntil?feedback:(prefs.defaultApp?
+  detail.hidden=false;detail.textContent=Date.now()<feedbackUntil?feedback:(live&&access===false?say('فعّل صلاحية الميديا من زر المصدر','Enable media access via source button'):prefs.defaultApp?
    say('اضغط تشغيل لمحاولة استئناف المشغّل الافتراضي','Tap Play to resume/open the default player'):
-   say('اختر مشغّل موسيقى أو ملفًا صوتيًا','Choose a music player or local audio'));
+   live?say('شغّل الميديا في تطبيقك المفضل','Start media in your preferred app'):say('اختر مشغّل موسيقى أو ملفًا صوتيًا','Choose a music player or local audio'));
   play.disabled=!(true); // Empty Play opens the source picker.
   play.setAttribute('aria-label',say('تشغيل من المشغّل الافتراضي','Resume default player'));
   for(const name of ['previous','next','shuffle','repeat']){
@@ -85,12 +94,13 @@ function init(){
   if(disposed||doc.hidden||ticking)return;
   ticking=true;
   try{
-   if(prefs.mode==='local'){showLocal();return}
+   // Keep explicit local files available; an old empty local preference must not hide external media.
+   if(prefs.mode==='local'&&(!live||player.getAttribute('src'))){showLocal();return}
    if(!supported()){access=false;player.getAttribute('src')?showLocal():showFallback();return}
-   const response=await native().mediaSessions();
+   const response=live?await live.snapshot():await native().mediaSessions();
    if(disposed||doc.hidden)return;
    access=response?.access===true;
-   const session=access?selectSession(response?.sessions,prefs.mode||'auto',prefs.defaultApp):null;
+   const session=access?(live?chooseLive(response?.sessions):selectSession(response?.sessions,prefs.mode||'auto',prefs.defaultApp)):null;
    if(session){
     selected=session;describeSession(session);
    }else if(player.getAttribute('src')&&prefs.mode!=='fixed'){
@@ -105,7 +115,7 @@ function init(){
   if(!selected||!supported())return;
   const pkg=selected.packageName;const args={packageName:pkg,action};
   if(action==='seek')args.position=position;
-  try{await native().controlMedia(args);await refresh()}
+  try{if(live&&selected.id){await live.control({id:selected.id,action:action==='playPause'?(selected.playing?'pause':'play'):action,...(action==='seek'?{position}:{})})}else await native().controlMedia(args);await refresh()}
   catch{
    const message=say('هذا المشغّل لا يدعم الأمر، أو انتهت جلسة تشغيله.','Player rejected this command or its media session ended.');
    status.textContent=message;feedbackMessage(message);void refresh();
@@ -138,12 +148,14 @@ function init(){
    event.preventDefault();event.stopImmediatePropagation();
    const actionable=selected.playing?selected.canPause:selected.canPlay;
    if(actionable)void send('playPause');
+   else if(live&&selected.id)void live.control({id:selected.id,action:'open'}).catch(()=>feedbackMessage(say('تعذر فتح المشغل','Could not open player')));
    else void resumePackage(selected.packageName);
    return;
   }
   if(source==='fallback'){
    event.preventDefault();event.stopImmediatePropagation();
-   if(prefs.defaultApp&&supported()&&native()?.resumeMedia)void resumeDefault();
+   if(live&&access===false)openDialog();
+   else if(prefs.defaultApp&&supported()&&native()?.resumeMedia)void resumeDefault();
    else openDialog();
   }
  },true);
@@ -161,8 +173,8 @@ function init(){
  const dialog=doc.createElement('dialog');dialog.className='precision-action-dialog smart-media-dialog';
  const heading=doc.createElement('h2');heading.textContent=say('مصدر الوسائط','Media source');dialog.append(heading);
  const explanation=doc.createElement('p');explanation.textContent=say(
-  'المصدر الذكي يختار جلسة تشغيل نشطة، ثم تطبيقك الافتراضي. وصول الإشعارات صلاحية واسعة يمنحها Android باختيارك، ولا يستخدم التطبيق محتوى الإشعارات أو يرفعه.',
-  'Auto mode selects an active session then your default app. Android notification access is a broad optional permission; this app does not inspect or upload notification contents.');
+  'المصدر الذكي يختار جلسة تشغيل نشطة، ثم تطبيقك الافتراضي. وصول الإشعارات صلاحية واسعة اختيارية؛ تُقرأ جلسات الميديا وإشعارات الملاحة المتوافقة محليًا فقط دون رفعها.',
+  'Auto selects an active session then your default app. Optional notification access reads media sessions and supported navigation notifications locally, without upload.');
  dialog.append(explanation);
  const modeLabel=doc.createElement('label');modeLabel.textContent=say('طريقة اختيار المصدر','Source selection');dialog.append(modeLabel);
  const mode=doc.createElement('select');mode.className='precision-pref-select';
@@ -226,7 +238,7 @@ function init(){
   apps.value=prefs.defaultApp||'';
  }
  function openDialog(){
-  mode.value=prefs.mode||'auto';status.textContent='';
+  mode.value=live&&prefs.mode==='local'&&!player.getAttribute('src')?'auto':prefs.mode||'auto';status.textContent='';
   apps.value=prefs.defaultApp||'';
   if(!dialog.open)dialog.showModal();void loadApps();
  }
@@ -258,19 +270,19 @@ function init(){
  permission.onclick=async()=>{
   if(!supported())return;
   if(!root.confirm(say(
-   'Android يمنح صلاحية واسعة للوصول للإشعارات عند تفعيل Media Control. الخدمة هنا لا تقرأ محتوى الإشعارات. هل تريد فتح إعدادات Android؟',
-   'Android notification access is broad. This media-only service does not read notification content. Open Android Settings?'
+   'Android يمنح صلاحية واسعة للوصول للإشعارات. تُقرأ جلسات الميديا وإشعارات الملاحة المتوافقة محليًا فقط. هل تريد فتح إعدادات Android؟',
+   'Android notification access is broad. Media sessions and supported navigation notifications are read locally only. Open Android Settings?'
   )))return;
   try{await native().openMediaAccessSettings()}
   catch{status.textContent=say('تعذر فتح إعدادات Android.','Cannot open Android settings.')}
  };
  // Avoid background polling while in another app; cleanly release callbacks.
- const timer=root.setInterval(()=>{void refresh()},3000);
- doc.addEventListener('visibilitychange',()=>{if(!doc.hidden)void refresh()});
+ const timer=root.setInterval(()=>{void refresh()},live?1500:3000);
+ doc.addEventListener('visibilitychange',()=>{if(!doc.hidden)void refresh();else if(live)clearArt()});
  for(const evt of ['play','pause','ended','loadedmetadata','emptied']){
   player.addEventListener(evt,()=>{if(!selected)showLocal();void refresh()});
  }
- root.addEventListener('pagehide',()=>{disposed=true;root.clearInterval(timer)},{once:true});
+ root.addEventListener('pagehide',()=>{disposed=true;root.clearInterval(timer);clearArt()},{once:true});
  void refresh();
 }
 if(typeof module==='object'&&module.exports)module.exports={safePrefs,selectSession};

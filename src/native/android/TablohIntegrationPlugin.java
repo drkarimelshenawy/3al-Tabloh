@@ -33,20 +33,26 @@ import java.util.UUID;
 @CapacitorPlugin(name="TablohIntegration")
 public final class TablohIntegrationPlugin extends Plugin {
     // All operations below execute on the activity UI thread.
-    private boolean enabled;
+    private boolean enabled, liveEnabled;
     private final Map<String, MediaSession.Token> tokens = new HashMap<>();
 
     @PluginMethod public void startLab(PluginCall call) {
-        getActivity().runOnUiThread(() -> { enabled=true; tokens.clear(); call.resolve(); });
+        getActivity().runOnUiThread(() -> { enabled=true; call.resolve(); });
     }
     @PluginMethod public void stopLab(PluginCall call) {
-        getActivity().runOnUiThread(() -> { enabled=false; tokens.clear(); call.resolve(); });
+        getActivity().runOnUiThread(() -> { enabled=false; if(!liveEnabled)tokens.clear(); call.resolve(); });
+    }
+    @PluginMethod public void startLive(PluginCall call) {
+        getActivity().runOnUiThread(() -> { liveEnabled=true; call.resolve(); });
+    }
+    @PluginMethod public void stopLive(PluginCall call) {
+        getActivity().runOnUiThread(() -> { liveEnabled=false; if(!enabled)tokens.clear(); call.resolve(); });
     }
     @Override protected void handleOnDestroy() {
-        enabled=false; tokens.clear(); super.handleOnDestroy();
+        enabled=false; liveEnabled=false; tokens.clear(); super.handleOnDestroy();
     }
     private boolean ready(PluginCall call) {
-        if (!enabled) { call.reject("LAB_NOT_STARTED"); return false; }
+        if (!enabled && !liveEnabled) { call.reject("INTEGRATION_NOT_STARTED"); return false; }
         return true;
     }
     private List<MediaController> controllers() {
@@ -238,6 +244,20 @@ public final class TablohIntegrationPlugin extends Plugin {
             if(!ready(call)) return;
             try {getActivity().startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));call.resolve();}
             catch(Exception e){call.reject("SETTINGS_UNAVAILABLE");}
+        });
+    }
+    @PluginMethod public void openNavigation(PluginCall call) {
+        getActivity().runOnUiThread(() -> {
+            if(!ready(call)) return;
+            String provider=call.getString("provider","");
+            String pkg="maps".equals(provider)?TablohIntegrationPolicy.MAPS:
+                "waze".equals(provider)?TablohIntegrationPolicy.WAZE:null;
+            if(pkg==null){call.reject("UNSUPPORTED_PROVIDER");return;}
+            try {
+                Intent intent=getContext().getPackageManager().getLaunchIntentForPackage(pkg);
+                if(intent==null){call.reject("NAVIGATION_APP_UNAVAILABLE");return;}
+                getActivity().startActivity(intent);call.resolve();
+            } catch(Exception e){call.reject("NAVIGATION_APP_UNAVAILABLE");}
         });
     }
     @PluginMethod public void navigate(PluginCall call) {
