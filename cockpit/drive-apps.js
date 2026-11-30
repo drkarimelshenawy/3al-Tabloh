@@ -20,27 +20,32 @@ function init(){
  let apps=[],limit=PAGE,loading=false,activeLoad=0;
  let observer=null;
  const foldersKey='3al-tabloh:autohome:folders:v1';
- let folders={automatic:true,names:[],assignments:{}};
- try{const saved=JSON.parse(root.localStorage.getItem(foldersKey)||'null');if(saved&&Array.isArray(saved.names)&&saved.assignments&&typeof saved.assignments==='object')folders={automatic:saved.automatic!==false,names:saved.names.filter(x=>typeof x==='string'&&x.length<=40).slice(0,50),assignments:saved.assignments}}catch{}
+ let folders={automatic:true,names:[],assignments:{},autoNames:{},order:[],disabledAuto:[]};
+ try{const saved=JSON.parse(root.localStorage.getItem(foldersKey)||'null');if(saved&&Array.isArray(saved.names)&&saved.assignments&&typeof saved.assignments==='object')folders={automatic:saved.automatic!==false,names:saved.names.filter(x=>typeof x==='string'&&x.length<=40).slice(0,50),assignments:saved.assignments,autoNames:saved.autoNames&&typeof saved.autoNames==='object'?saved.autoNames:{},order:Array.isArray(saved.order)?saved.order.filter(x=>typeof x==='string').slice(0,60):[],disabledAuto:Array.isArray(saved.disabledAuto)?saved.disabledAuto.filter(x=>typeof x==='string'):[]}}catch{}
  const folderSelect=doc.createElement('select');folderSelect.setAttribute('aria-label',say('المجلد','Folder'));
  const folderTools=doc.createElement('div');folderTools.className='drive-folder-tools';
  const autoLabel=doc.createElement('label'),auto=doc.createElement('input');auto.type='checkbox';auto.checked=folders.automatic;autoLabel.append(auto,doc.createTextNode(say('تنظيم تلقائي','Automatic organization')));
  folderTools.append(autoLabel,folderSelect);panel.insertBefore(folderTools,listing);
+ const autoLabels={media:say('ميديا','Media'),navigation:say('ملاحة','Navigation'),communication:say('تواصل','Communication'),games:say('ألعاب','Games'),other:say('أدوات وأخرى','Tools and other')};
+ const autoName=id=>typeof folders.autoNames[id]==='string'&&folders.autoNames[id].trim()?folders.autoNames[id].trim().slice(0,40):autoLabels[id];
+ const categorized=id=>folders.disabledAuto.includes(id)?'':autoName(id);
  const category=app=>{
   if(Object.hasOwn(folders.assignments,app.packageName)&&folders.names.includes(folders.assignments[app.packageName]))return folders.assignments[app.packageName];
   if(!folders.automatic)return '';
+  if(['media','navigation','communication','games'].includes(app.category))return categorized(app.category);
   const text=(app.packageName+' '+app.label).toLowerCase();
-  if(/music|spotify|youtube|media|player|موسيقى|اغاني/.test(text))return say('ميديا','Media');
-  if(/maps|waze|navigation|خرائط|ملاحة/.test(text))return say('ملاحة','Navigation');
-  if(/whatsapp|telegram|phone|dialer|messag|تواصل|رسائل/.test(text))return say('تواصل','Communication');
-  return say('أدوات وأخرى','Tools and other');
+  if(/music|spotify|youtube|media|player|موسيقى|اغاني/.test(text))return categorized('media');
+  if(/maps|waze|navigation|خرائط|ملاحة/.test(text))return categorized('navigation');
+  if(/whatsapp|telegram|phone|dialer|messag|تواصل|رسائل/.test(text))return categorized('communication');
+  return categorized('other');
  };
  function saveFolders(){try{root.localStorage.setItem(foldersKey,JSON.stringify(folders));render()}catch{status.textContent=say('تعذر حفظ المجلدات.','Could not save folders.')}}
  auto.onchange=()=>{folders.automatic=auto.checked;saveFolders()};
  function tool(text,action){const b=doc.createElement('button');b.type='button';b.textContent=text;b.onclick=()=>{if(doc.body.dataset.drivingSafety==='active')return;action()};folderTools.append(b)}
  tool(say('مجلد جديد','New folder'),()=>{const name=root.prompt(say('اسم المجلد','Folder name'))?.trim().slice(0,40);if(name&&!folders.names.includes(name)){folders.names.push(name);saveFolders()}});
- tool(say('إعادة تسمية','Rename'),()=>{const old=folderSelect.value;if(!folders.names.includes(old))return;const name=root.prompt(say('الاسم الجديد','New name'),old)?.trim().slice(0,40);if(!name||folders.names.includes(name))return;folders.names=folders.names.map(x=>x===old?name:x);for(const pkg of Object.keys(folders.assignments))if(folders.assignments[pkg]===old)folders.assignments[pkg]=name;folderSelect.value='';saveFolders()});
- tool(say('تقديم المجلد','Move folder first'),()=>{const name=folderSelect.value;if(!folders.names.includes(name))return;folders.names=[name,...folders.names.filter(x=>x!==name)];saveFolders()});
+ tool(say('إعادة تسمية','Rename'),()=>{const old=folderSelect.value;if(!old)return;const name=root.prompt(say('الاسم الجديد','New name'),old)?.trim().slice(0,40);if(!name||name===old||folders.names.includes(name))return;const autoId=Object.keys(autoLabels).find(id=>autoName(id)===old);if(autoId)folders.autoNames[autoId]=name;folders.names=folders.names.map(x=>x===old?name:x);for(const pkg of Object.keys(folders.assignments))if(folders.assignments[pkg]===old)folders.assignments[pkg]=name;folders.order=folders.order.map(x=>x===old?name:x);folderSelect.value='';saveFolders()});
+ tool(say('تقديم المجلد','Move folder first'),()=>{const name=folderSelect.value;if(!name)return;folders.order=[name,...folders.order.filter(x=>x!==name)];saveFolders()});
+ tool(say('حذف المجلد','Delete folder'),()=>{const name=folderSelect.value;if(!name||!root.confirm(say('حذف المجلد فقط؟ ستبقى التطبيقات مثبتة.','Delete only the folder? Apps remain installed.')))return;folders.names=folders.names.filter(x=>x!==name);folders.order=folders.order.filter(x=>x!==name);for(const pkg of Object.keys(folders.assignments))if(folders.assignments[pkg]===name)delete folders.assignments[pkg];const autoId=Object.keys(autoLabels).find(id=>autoName(id)===name);if(autoId&&!folders.disabledAuto.includes(autoId))folders.disabledAuto.push(autoId);saveFolders()});
  folderSelect.onchange=()=>{limit=PAGE;render()};
 
  function favorites(){
@@ -85,11 +90,11 @@ function init(){
   listing.replaceChildren();
   const term=(search.value||'').trim().toLocaleLowerCase();
   const chosen=folderSelect.value;
-  const groups=[...folders.names,...new Set(apps.map(category).filter(Boolean))];
+  const allGroups=[...new Set([...folders.names,...apps.map(category).filter(Boolean)])],groups=[...folders.order.filter(name=>allGroups.includes(name)),...allGroups.filter(name=>!folders.order.includes(name))];
   folderSelect.replaceChildren();
   for(const name of ['',...new Set(groups)]){const option=doc.createElement('option');option.value=name;option.textContent=name||say('كل التطبيقات','All apps');folderSelect.append(option)}
   folderSelect.value=groups.includes(chosen)?chosen:'';
-  const visible=apps.filter(app=>!root.TablohHiddenApps?.has(app.packageName)&&(!folderSelect.value||category(app)===folderSelect.value)&&app.label.toLocaleLowerCase().includes(term));
+  const visible=apps.filter(app=>!root.TablohHiddenApps?.has(app.packageName)&&(!folderSelect.value||category(app)===folderSelect.value)&&(app.label.toLocaleLowerCase().includes(term)||app.packageName.toLocaleLowerCase().includes(term)));
   const starred=new Set(favorites().map(a=>a.packageName));
   for(const app of visible.slice(0,limit)){
    const row=doc.createElement('div');row.className='drive-app-row';
@@ -118,9 +123,9 @@ function init(){
     favorite.setAttribute('aria-pressed',String(value));
    });
    const assign=doc.createElement('select');assign.setAttribute('aria-label',say('نقل إلى مجلد: ','Move to folder: ')+app.label);
-   for(const name of ['',...folders.names]){const option=doc.createElement('option');option.value=name;option.textContent=name||say('تلقائي / بدون مجلد','Automatic / no folder');assign.append(option)}
+   for(const name of ['',...new Set([...folders.names,...Object.keys(autoLabels).filter(id=>!folders.disabledAuto.includes(id)).map(autoName)])]){const option=doc.createElement('option');option.value=name;option.textContent=name||say('تلقائي / بدون مجلد','Automatic / no folder');assign.append(option)}
    assign.value=Object.hasOwn(folders.assignments,app.packageName)?folders.assignments[app.packageName]:'';
-   assign.onchange=()=>{if(doc.body.dataset.drivingSafety==='active'){render();return}if(assign.value)folders.assignments[app.packageName]=assign.value;else delete folders.assignments[app.packageName];saveFolders()};
+   assign.onchange=()=>{if(doc.body.dataset.drivingSafety==='active'){render();return}if(assign.value){if(!folders.names.includes(assign.value))folders.names.push(assign.value);folders.assignments[app.packageName]=assign.value;}else delete folders.assignments[app.packageName];saveFolders()};
    row.append(button,favorite,assign);listing.append(row);
    if(observer)observer.observe(icon);
    else if(listing.childElementCount<=12)void loadIcon(app.packageName,icon);
@@ -160,7 +165,9 @@ function init(){
  refresh.addEventListener('click',()=>{void load()});
  panel.addEventListener('toggle',()=>{if(panel.open)void load()});
  doc.addEventListener('visibilitychange',()=>{if(!doc.hidden&&panel.open){icons.clear();void load()}});
- root.addEventListener('pagehide',()=>{observer?.disconnect();activeLoad++},{once:true});
+ let packageListener=null;
+ if(supported()&&plugin()?.addListener)Promise.resolve(plugin().addListener('appsChanged',()=>{icons.clear();if(panel.open&&!doc.hidden)void load();else apps=[]})).then(handle=>{packageListener=handle}).catch(()=>{});
+ root.addEventListener('pagehide',()=>{observer?.disconnect();activeLoad++;void packageListener?.remove?.()},{once:true});
  if(!supported()){refresh.disabled=true;search.disabled=true}
 }
 if(typeof document!=='undefined')document.addEventListener('DOMContentLoaded',init);

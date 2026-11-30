@@ -8,9 +8,17 @@
   let sum=0;const cumulative=[0];for(let i=1;i<coords.length;i++){sum+=meters(coords[i-1],coords[i]);cumulative.push(sum)}
   return {...raw,steps,cumulative,length:sum};
  }
- function progress(r,point){if(!valid(point))throw Error('invalid-position');let index=0,away=Infinity;for(let i=0;i<r.geometry.coordinates.length;i++){const d=meters(point,r.geometry.coordinates[i]);if(d<away){away=d;index=i}}
-  const remaining=Math.max(0,r.length-r.cumulative[index]),seconds=r.length?remaining/r.length*r.duration:0;return {index,away,remaining,seconds};
+ function progress(r,point){
+  if(!valid(point))throw Error('invalid-position');let index=0,away=Infinity,along=0;const coords=r.geometry.coordinates;
+  for(let i=0;i<coords.length-1;i++){
+   const a=coords[i],b=coords[i+1],scale=Math.cos(point[1]*Math.PI/180),dx=(b[0]-a[0])*scale,dy=b[1]-a[1],px=(point[0]-a[0])*scale,py=point[1]-a[1];
+   const denominator=dx*dx+dy*dy,t=denominator?Math.max(0,Math.min(1,(px*dx+py*dy)/denominator)):0;
+   const projected=[a[0]+t*(b[0]-a[0]),a[1]+t*(b[1]-a[1])],d=meters(point,projected);
+   if(d<away){away=d;index=i;along=r.cumulative[i]+t*(r.cumulative[i+1]-r.cumulative[i])}
+  }
+  const remaining=Math.max(0,r.length-along),seconds=r.length?remaining/r.length*r.duration:0;return {index,away,remaining,seconds};
  }
+
  function instruction(step,lang){const en=lang==='en',m=step.maneuver||{},modifier=m.modifier||'',words={left:['يسارًا','left'],right:['يمينًا','right'],'slight left':['قليلًا لليسار','slight left'],'slight right':['قليلًا لليمين','slight right'],'sharp left':['يسارًا بحدة','sharp left'],'sharp right':['يمينًا بحدة','sharp right'],straight:['مباشرة','straight'],uturn:['ارجع للخلف','make a U-turn']};
   const direction=words[modifier]?.[en?1:0]||modifier,name=String(step.name||'').slice(0,100);
   if(m.type==='arrive')return en?'Arrive at destination':'وصلت إلى الوجهة';

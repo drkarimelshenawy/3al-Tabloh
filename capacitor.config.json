@@ -13,5 +13,6 @@
       "smallIcon": "tabloh_notification_small",
       "iconColor": "#F49A28"
     }
-  }
+  },
+  "appendUserAgent": " 3al-Tabloh (+https://github.com/drkarimelshenawy/3al-Tabloh)"
 }

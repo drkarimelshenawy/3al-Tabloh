@@ -11,13 +11,15 @@
   status.textContent=say('الإخفاء من AutoHome فقط؛ لا يمنع فتح التطبيق خارجه. يمكن تفعيل الحماية بقفل الجهاز عند توفره.','Hiding affects AutoHome only. Apps can still open elsewhere. Device lock protection can be enabled when available.');
   details.append(summary,status,list);panel.append(details);
   let loading=false;
-  const protect=doc.createElement('button');protect.type='button';protect.textContent=say('تبديل حماية المخفي بقفل الجهاز','Toggle hidden-app protection');panel.append(protect);
+  const protect=doc.createElement('button'),protectionInfo=doc.createElement('p');protect.type='button';protect.textContent=say('تبديل حماية المخفي بقفل الجهاز','Toggle hidden-app protection');protectionInfo.setAttribute('role','status');panel.append(protect,protectionInfo);
+  const showProtection=value=>{protectionInfo.textContent=value.enabled?say('حماية المخفي مفعّلة.','Hidden-app protection is enabled.'):say('حماية المخفي غير مفعّلة.','Hidden-app protection is off.')};
+  const native=root.TablohDriveNative?.plugin('TablohDrive');if(native?.hiddenProtectionStatus)Promise.resolve(native.hiddenProtectionStatus()).then(showProtection).catch(()=>{protectionInfo.textContent=say('الحماية تحتاج جسر Android متوافقًا.','Protection requires a compatible Android bridge.')});
   protect.onclick=async()=>{
    if(doc.body.dataset.drivingSafety==='active')return;
    try{const plugin=root.TablohDriveNative?.plugin('TablohDrive');if(!plugin?.hiddenProtectionStatus||!plugin?.authenticateHidden||!plugin?.setHiddenProtection)throw Error('unavailable');
     const value=await plugin.hiddenProtectionStatus();if(!value.available)throw Error('device-lock-unavailable');
-    await plugin.authenticateHidden();await plugin.setHiddenProtection({enabled:!value.enabled});details.open=false;list.replaceChildren();status.textContent=!value.enabled?say('حماية المخفي مفعلة','Hidden-app protection enabled'):say('حماية المخفي متوقفة','Hidden-app protection disabled');
-   }catch{status.textContent=say('تعذر تغيير الحماية. يلزم قفل جهاز متاح ومصادقة ناجحة.','Could not change protection. A device lock and successful authentication are required.')}
+    await plugin.authenticateHidden();await plugin.setHiddenProtection({enabled:!value.enabled});showProtection({enabled:!value.enabled});details.open=false;list.replaceChildren();status.textContent=!value.enabled?say('حماية المخفي مفعلة','Hidden-app protection enabled'):say('حماية المخفي متوقفة','Hidden-app protection disabled');
+   }catch{protectionInfo.textContent=status.textContent=say('تعذر تغيير الحماية. يلزم قفل جهاز متاح ومصادقة ناجحة.','Could not change protection. A device lock and successful authentication are required.')}
   };
   doc.addEventListener('visibilitychange',()=>{if(doc.hidden){details.open=false;list.replaceChildren()}});
 

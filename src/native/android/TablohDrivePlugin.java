@@ -23,6 +23,21 @@ import com.getcapacitor.JSObject;
 /** User-controlled HOME settings. No privileged writes, no automatic role changes. */
 @CapacitorPlugin(name = "TablohDrive")
 public class TablohDrivePlugin extends Plugin {
+    private final android.util.LruCache<String,String> launcherIcons=new android.util.LruCache<>(120);
+    private android.content.BroadcastReceiver packageReceiver;
+    @Override public void load(){
+        packageReceiver=new android.content.BroadcastReceiver(){@Override public void onReceive(android.content.Context context,Intent intent){
+            String pkg=intent.getData()==null?null:intent.getData().getSchemeSpecificPart();if(pkg!=null)launcherIcons.remove(pkg);else launcherIcons.evictAll();
+            JSObject change=new JSObject();change.put("packageName",pkg==null?"":pkg);notifyListeners("appsChanged",change);
+        }};
+        android.content.IntentFilter filter=new android.content.IntentFilter();filter.addAction(Intent.ACTION_PACKAGE_ADDED);filter.addAction(Intent.ACTION_PACKAGE_REMOVED);filter.addAction(Intent.ACTION_PACKAGE_CHANGED);filter.addDataScheme("package");
+        if(android.os.Build.VERSION.SDK_INT>=33)getContext().registerReceiver(packageReceiver,filter,android.content.Context.RECEIVER_NOT_EXPORTED);else getContext().registerReceiver(packageReceiver,filter);
+    }
+    @Override protected void handleOnDestroy(){
+        if(packageReceiver!=null){try{getContext().unregisterReceiver(packageReceiver);}catch(Exception ignored){}packageReceiver=null;}
+        launcherIcons.evictAll();hiddenUnlockedAt=0;super.handleOnDestroy();
+    }
+
     private long hiddenUnlockedAt=0;
     private android.content.SharedPreferences hiddenPrefs(){return getContext().getSharedPreferences("autohome-hidden-protection",0);}
     @PluginMethod public void hiddenProtectionStatus(PluginCall call){
@@ -102,8 +117,14 @@ public class TablohDrivePlugin extends Plugin {
                 JSObject item = new JSObject();
                 item.put("packageName", pkg);
                 item.put("label", label == null ? pkg : label.toString());
+                if(android.os.Build.VERSION.SDK_INT>=26&&info.activityInfo.applicationInfo!=null){
+                    int category=info.activityInfo.applicationInfo.category;
+                    String kind=category==android.content.pm.ApplicationInfo.CATEGORY_AUDIO||category==android.content.pm.ApplicationInfo.CATEGORY_VIDEO?"media":category==android.content.pm.ApplicationInfo.CATEGORY_MAPS?"navigation":category==android.content.pm.ApplicationInfo.CATEGORY_SOCIAL?"communication":category==android.content.pm.ApplicationInfo.CATEGORY_GAME?"games":"other";
+                    item.put("category",kind);
+                }
+
                 rows.add(item);
-                if (rows.size() >= 250) break;
+                if (rows.size() >= 2000) break;
             }
             rows.sort(Comparator.comparing(o -> o.optString("label", ""), String.CASE_INSENSITIVE_ORDER));
             JSArray apps = new JSArray();
@@ -128,17 +149,12 @@ public class TablohDrivePlugin extends Plugin {
             return;
         }
         try {
+            String cached=launcherIcons.get(requested);if(cached!=null){JSObject hit=new JSObject();hit.put("dataUrl",cached);call.resolve(hit);return;}
             PackageManager pm = getContext().getPackageManager();
             Intent listing = new Intent(Intent.ACTION_MAIN);
             listing.addCategory(Intent.CATEGORY_LAUNCHER);
-            Drawable icon = null;
-            for (ResolveInfo info : pm.queryIntentActivities(listing, 0)) {
-                if (info.activityInfo != null && requested.equals(info.activityInfo.packageName)) {
-                    icon = info.loadIcon(pm);
-                    break;
-                }
-            }
-            if (icon == null) { call.reject("APP_UNAVAILABLE"); return; }
+            if(pm.getLaunchIntentForPackage(requested)==null){call.reject("APP_UNAVAILABLE");return;}
+            Drawable icon=pm.getApplicationIcon(requested);
             Bitmap bitmap = Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888);
             Canvas canvas = new Canvas(bitmap);
             icon.setBounds(0, 0, 64, 64);
@@ -150,6 +166,7 @@ public class TablohDrivePlugin extends Plugin {
             JSObject value = new JSObject();
             value.put("dataUrl", "data:image/png;base64," +
                     Base64.encodeToString(bytes.toByteArray(), Base64.NO_WRAP));
+            launcherIcons.put(requested,value.optString("dataUrl"));
             call.resolve(value);
         } catch (Exception e) {
             call.reject("ICON_UNAVAILABLE");

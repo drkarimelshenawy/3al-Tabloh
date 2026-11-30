@@ -40,7 +40,7 @@ function fakeDB(seed){
      const req={},keys=data[name].map(row=>row.id);let ix=0;
      const step=()=>{if(ix>=keys.length){req.onsuccess?.({target:{result:null}});return}
       const key=keys[ix++];
-      const c={key,delete(){data[name]=data[name].filter(x=>x.id!==key)},continue(){queueMicrotask(step)}};
+      const c={key,value:data[name].find(row=>row.id===key),delete(){data[name]=data[name].filter(x=>x.id!==key)},continue(){queueMicrotask(step)}};
       req.onsuccess?.({target:{result:c}});
      };
      queueMicrotask(step);return req;
@@ -87,4 +87,14 @@ test('new backups and restores exclude removed observations',async()=>{
  assert.equal(db.data.settings.some(x=>x.id.startsWith(retired)),false);
  assert.ok(db.data.settings.some(x=>x.id==='smartMaintenance:car-1'));
  assert.equal(db.data.vehicles.length,1);
+});
+
+test('backups retain manual/GPS trips and adapter settings but omit replaceable public map packages',async()=>{
+ const db=fakeDB({vehicles:[{id:'car-1',status:'active'}],settings:[
+  {id:'tripJournal:car-1',value:{version:1,entries:[]}},
+  {id:'trackedTrip:trip-1',value:{id:'trip-1',vehicleId:'car-1',points:[{lat:30,lon:31}]}},
+  {id:'obdAdapter:car-1',value:{kind:'wifi',host:'192.168.0.10'}},
+  {id:'offlineRoads:test-region',value:{nodes:[[31,30]]}}
+ ]});
+ const snapshot=await make(db).snapshot();assert.equal(snapshot.settings.length,3);assert.ok(snapshot.settings.some(x=>x.id==='trackedTrip:trip-1'));assert.ok(snapshot.settings.some(x=>x.id==='obdAdapter:car-1'));assert.equal(db.data.settings.length,4,'export must not delete any stored maps or records');
 });

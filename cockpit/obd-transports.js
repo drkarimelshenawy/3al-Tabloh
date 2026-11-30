@@ -22,11 +22,12 @@
   if(!/^(?:[a-fA-F0-9]{2}:){5}[a-fA-F0-9]{2}$/.test(params.id))throw Error('invalid-bt-id');
   return kind==='classic'?{transport:'classic',id:params.id}:{id:params.id};
  }
- async function snapshot(plugin,decoder,active=()=>true){
+ async function snapshot(plugin,decoder,active=()=>true,supported=null){
   if(!plugin?.readPid||typeof decoder?.decode!=='function')throw Error('missing-decoder');
   const rows=[];
   for(const pid of PIDS){
    if(!active())throw Error('read-cancelled');
+   if(supported&&!supported.has(pid)){rows.push({pid,reading:null,timestamp:Date.now()});continue}
    const raw=await plugin.readPid({pid});
    if(!active())throw Error('read-cancelled');
    if(raw?.pid!==pid||typeof raw.raw!=='string')throw Error('invalid-pid-response');
@@ -52,7 +53,7 @@
   const results=el('obdResults'),status=el('obdStatus'),wifi=el('obdWifiFields'),other=el('obdDeviceFields'),baud=el('obdBaud');
   const language=()=>doc.documentElement.lang==='en'?'en':'ar';
   const t=(a,e)=>language()==='ar'?a:e;
-  let plugin=null,connected=false,busy=false,token=0,live=false,timer=null,closing=false,freshness=null;
+  let plugin=null,connected=false,busy=false,token=0,live=false,timer=null,closing=false,freshness=null,supportedSet=null;
   root.addEventListener('tabloh-before-vehicle-change',event=>{
    if(!connected&&!busy&&!closing)return;
    event.preventDefault();
@@ -79,12 +80,20 @@
    try{
     const decoder=root.TablohAdvancedObd;if(!decoder)throw Error('decoder-unavailable');
     const report={supportedPids:[],readiness:null,storedDtc:null,pendingDtc:null,permanentDtc:null,freezeFrame:{}};
-    for(const base of [0,32,64]){const rows=decoder.supported(await diagnostic('01'+base.toString(16).padStart(2,'0').toUpperCase()),base);if(!rows)break;report.supportedPids.push(...rows);if(!rows.includes((base+32).toString(16).padStart(2,'0').toUpperCase()))break}
+    let discovered=false;for(const base of [0,32,64]){const rows=decoder.supported(await diagnostic('01'+base.toString(16).padStart(2,'0').toUpperCase()),base);if(!rows)break;discovered=true;report.supportedPids.push(...rows);if(!rows.includes((base+32).toString(16).padStart(2,'0').toUpperCase()))break}
+    if(discovered)supportedSet=new Set(report.supportedPids);
     report.readiness=decoder.readiness(await diagnostic('0101'));
     for(const [key,command,response] of [['storedDtc','03','43'],['pendingDtc','07','47'],['permanentDtc','0A','4A']])report[key]=decoder.dtc(await diagnostic(command),response);
-    for(const pid of ['02','05','0C','0D'])report.freezeFrame[pid]=decoder.payload(await diagnostic('02'+pid+'00'),'42'+pid+'00')??null;
-    advancedResults.textContent=JSON.stringify(report,null,2);advancedStatus.textContent=t('قراءات فعلية. null تعني ردًا غير متاح أو غير مدعوم؛ [] تعني عدم وجود أكواد في رد صالح.','Actual responses. null means unavailable/unsupported; [] means no codes in a valid response.');
-   }catch(error){advancedStatus.textContent=t('تعذر الفحص: ','Diagnostic failed: ')+error.message}
+    for(const pid of ['02','05','0C','0D'])report.freezeFrame[pid]=decoder.freeze(pid,await diagnostic('02'+pid+'00'));
+    const unavailable=t('غير متاح / غير مدعوم','Unavailable / unsupported'),empty=t('لا توجد أكواد في الرد','No codes in response');
+    const summary=[report.readiness?'MIL: '+(report.readiness.mil?'ON':'OFF')+' · DTC '+(report.readiness.reportedDtcCounts?report.readiness.reportedDtcCounts.join(' / '):report.readiness.dtcCount):'MIL: '+unavailable,
+     t('أكواد محفوظة: ','Stored codes: ')+(report.storedDtc===null?unavailable:report.storedDtc.join(', ')||empty),
+     t('أكواد معلقة: ','Pending codes: ')+(report.pendingDtc===null?unavailable:report.pendingDtc.join(', ')||empty),
+     t('أكواد دائمة: ','Permanent codes: ')+(report.permanentDtc===null?unavailable:report.permanentDtc.join(', ')||empty),
+     ...(report.readiness?.monitors||[]).map(m=>m.name+': '+(!m.supported?unavailable:m.complete?t('جاهز','Ready'):t('غير مكتمل','Incomplete'))),
+     t('اللقطة المجمدة: ','Freeze Frame: ')+JSON.stringify(report.freezeFrame),
+     'PID: '+report.supportedPids.join(', ')];advancedResults.textContent=summary.join('\n');advancedStatus.textContent=t('قراءات فعلية. null تعني ردًا غير متاح أو غير مدعوم؛ [] تعني عدم وجود أكواد في رد صالح.','Actual responses. null means unavailable/unsupported; [] means no codes in a valid response.');
+   }catch(error){await close();advancedStatus.textContent=t('تعذر الفحص: ','Diagnostic failed: ')+error.message}
    finally{busy=false;diagnosticButton.disabled=clearButton.disabled=false;controls()}
   };
   clearButton.onclick=async()=>{
@@ -103,9 +112,15 @@
   });
   function stopLive(){live=false;clearTimeout(timer);timer=null;}
   const announce=s=>{status.textContent=s;el('deviceStatus').textContent=s};
+  const chart=doc.createElementNS('http://www.w3.org/2000/svg','svg'),line=doc.createElementNS('http://www.w3.org/2000/svg','polyline'),series=[];
+  chart.setAttribute('viewBox','0 0 300 100');chart.setAttribute('role','img');chart.setAttribute('aria-label',t('سجل آخر قراءات السرعة في هذه الجلسة؛ ليس قراءة حية','Recent speed history for this session; not a live reading'));line.setAttribute('fill','none');line.setAttribute('stroke','currentColor');line.setAttribute('stroke-width','2');chart.append(line);el('obdWifi').append(chart);
+  const chartMetric=doc.createElement('select'),chartLabel=doc.createElement('p');chartMetric.setAttribute('aria-label',t('قراءة الرسم البياني','Chart metric'));
+  for(const pid of PIDS){const option=doc.createElement('option');option.value=pid;option.textContent=LABELS[pid][language()==='ar'?0:1];chartMetric.append(option)}chartMetric.value='0D';el('obdWifi').append(chartMetric,chartLabel);chartMetric.onchange=()=>{series.length=0;line.setAttribute('points','');chartLabel.textContent=t('انتظار قياسات حديثة للرسم المختار','Waiting for fresh samples for this chart')};
   const render=rows=>{
+   root.dispatchEvent?.(new CustomEvent('tabloh-obd-readings',{detail:{rows:rows||[],connected}}));
    clearTimeout(freshness);if(rows)freshness=setTimeout(()=>{render(null);announce(t('انتهت صلاحية القياسات؛ اطلب قراءة حديثة.','Measurements expired; request a fresh reading.'))},5000);
    const speed=rows?.find(x=>x.pid==='0D');
+   const sample=rows?.find(x=>x.pid===chartMetric.value)?.reading;if(Number.isFinite(sample?.value)){series.push(sample.value);if(series.length>120)series.shift();const min=Math.min(...series),max=Math.max(...series),range=Math.max(1,max-min);line.setAttribute('points',series.map((v,i)=>(i*300/Math.max(1,series.length-1)).toFixed(2)+','+(100-(v-min)*100/range).toFixed(2)).join(' '));chartLabel.textContent=t('سجل الجلسة: ','Session history: ')+min+' — '+max+' '+sample.unit}
    root.dispatchEvent?.(new CustomEvent('tabloh-speed-reading',{detail:{source:'obd',kmh:speed?.reading?.value??null,timestamp:speed?.timestamp??0}}));
    results.replaceChildren();
    const summary=el("obdSummary");if(summary){const speed=rows?.find(x=>x.pid==="0D")?.reading?.value,rpm=rows?.find(x=>x.pid==="0C")?.reading?.value;summary.textContent=t("سرعة OBD: ","OBD speed: ")+(Number.isFinite(speed)?speed+" km/h":"—")+" · RPM: "+(Number.isFinite(rpm)?rpm:"—");}
@@ -123,9 +138,9 @@
   };
   const controls=()=>{
    const kind=mode.value,enabled=available(root,kind),onWifi=kind==='wifi';
-   wifi.hidden=!onWifi;other.hidden=onWifi;el('obdBaudLabel').hidden=kind!=='usb';
+   wifi.hidden=!onWifi;other.hidden=false;el('obdBaudLabel').hidden=kind!=='usb';
    mode.disabled=busy||connected||closing;
-   scan.disabled=onWifi||busy||connected||closing||!enabled;connect.disabled=busy||connected||closing||!enabled;
+   scan.disabled=busy||connected||closing||!enabled;connect.disabled=busy||connected||closing||!enabled;
    read.disabled=!connected||busy||live;
    if(liveButton){liveButton.disabled=!connected||(!live&&busy);liveButton.textContent=live?t('إيقاف القراءات الحية','Stop live readings'):t('قراءات حية','Live readings');}disconnect.disabled=!connected&&!busy;
    devices.disabled=busy||connected;baud.disabled=busy||connected;
@@ -133,7 +148,7 @@
   };
   const use=kind=>{const host=nativeHost(root);return available(root,kind)?host.Capacitor.registerPlugin(TRANSPORTS[kind]):null};
   async function close(message){
-   if(closing)return;closing=true;stopLive();token++;const old=plugin;plugin=null;connected=false;busy=false;
+   if(closing)return;closing=true;supportedSet=null;series.length=0;line.setAttribute('points','');stopLive();token++;const old=plugin;plugin=null;connected=false;busy=false;
    render(null);controls();
    try{await old?.disconnect?.()}catch{}
    finally{closing=false;controls()}
@@ -144,25 +159,26 @@
     t('الوسيلة غير مدعومة في هذه النسخة.','Transport unavailable in this build.'));
   mode.addEventListener('change',()=>{if(busy||connected){void close();return}clearDevices();controls();idle()});
   scan.addEventListener('click',async()=>{
-   const kind=mode.value;if(kind==='wifi'||busy||connected||closing)return;
+   const kind=mode.value;if(busy||connected||closing)return;
    const adapter=use(kind);if(!adapter)return idle();
-   const mark=++token;busy=true;clearDevices();controls();
+   const mark=++token;plugin=adapter;busy=true;clearDevices();controls();
    announce(t('البحث عن أجهزة OBD…','Discovering OBD devices…'));
    try {
-    const result=kind==='ble'?await adapter.scan():await adapter.listDevices({transport:kind});
+    const result=kind==='wifi'?await adapter.discover():kind==='ble'?await adapter.scan():await adapter.listDevices({transport:kind});
     if(mark!==token)return;
     const ids=new Set();
     for(const item of Array.isArray(result?.devices)?result.devices:[]){
      if(typeof item?.id!=='string'||!item.id||ids.has(item.id))continue;
      ids.add(item.id);const option=doc.createElement('option');option.value=item.id;
-     option.textContent=String(item.name||'OBD adapter').slice(0,70)+' · '+item.id;devices.append(option);
+     option.textContent=String(item.name||'OBD adapter').slice(0,70)+' · '+item.id;if(kind==='wifi'&&root.TablohObdWifiPreview.validHost(item.host)&&root.TablohObdWifiPreview.validPort(item.port)){option.dataset.host=item.host;option.dataset.port=String(item.port)}devices.append(option);
     }
-    if(ids.size===1)devices.selectedIndex=1;
+    if(ids.size===1){devices.selectedIndex=1;devices.dispatchEvent(new Event('change'))}
     announce(ids.size?t('اختر الجهاز واضغط اتصال.','Select adapter and connect.'):
-     t('لم يُعثر على أجهزة؛ راجع الصلاحيات والاقتران وOTG.','No adapters found; check permission, pairing and OTG.'));
+     kind==='wifi'?t('لم يظهر محول يعلن mDNS ELM327. أدخل العنوان والمنفذ يدويًا؛ كثير من المحولات لا تعلن خدمة اكتشاف.','No mDNS ELM327 advertiser found. Enter host/port manually; many adapters do not advertise discovery.'):t('لم يُعثر على أجهزة؛ راجع الصلاحيات والاقتران وOTG.','No adapters found; check permission, pairing and OTG.'));
    }catch{if(mark===token)announce(t('تعذر البحث أو رُفضت الصلاحية.','Discovery failed or permission denied.'))}
-   finally{if(mark===token){busy=false;controls()}}
+   finally{if(mark===token){busy=false;if(!connected)plugin=null;controls()}}
   });
+  devices.addEventListener('change',()=>{if(mode.value!=='wifi')return;const option=devices.selectedOptions?.[0];if(option?.dataset.host){el('obdHost').value=option.dataset.host;el('obdPort').value=option.dataset.port}});
   connect.addEventListener('click',async()=>{
    const automatic=retrying;retrying=false;if(!automatic){retryCount=0;clearTimeout(retryTimer)}
    if(busy||connected||closing)return;
@@ -188,7 +204,7 @@
    const adapter=plugin,mark=++token;busy=true;controls();
    announce(t('قراءة القياسات للعرض فقط…','Requesting read-only measurements…'));
    try{
-    const rows=await snapshot(adapter,root.TablohObdReadOnly,()=>mark===token);
+    const rows=await snapshot(adapter,root.TablohObdReadOnly,()=>mark===token,supportedSet);
     if(mark!==token)return;
     render(rows);announce(live?t('قراءات حية؛ — تعني غير متاح.','Live readings; — means unavailable.'):t('قراءة واحدة؛ — تعني غير متاح.','Single snapshot; — means unavailable.'));
    }catch{if(mark===token)void close(t('تعذرت القراءة؛ تم الفصل.','Read failed; disconnected.')).then(scheduleReconnect)}

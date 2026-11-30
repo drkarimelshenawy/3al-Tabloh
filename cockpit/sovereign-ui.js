@@ -170,12 +170,13 @@ document.addEventListener('DOMContentLoaded',()=>queueMicrotask(()=>{
    if(!oldPicker){
     card.querySelector('div')?.append(picker);
     picker.addEventListener('change',async()=>{
+     let notice=card.querySelector('[data-vehicle-notice]');if(!notice){notice=doc.createElement('small');notice.dataset.vehicleNotice='';notice.setAttribute('role','status');card.querySelector('div')?.append(notice)}notice.textContent='';
      const next=picker.value,prior=picker.dataset.current;
      if(next===prior)return;
      // OBD sessions carry vehicle-specific data; the transport cancels a live switch.
      const event=new CustomEvent('tabloh-before-vehicle-change',{cancelable:true,detail:{from:prior,to:next}});
      if(!root.dispatchEvent(event)){
-      picker.value=prior;
+      picker.value=prior;notice.textContent=say('افصل OBD قبل تبديل المركبة.','Disconnect OBD before switching vehicle.');
       return;
      }
      picker.disabled=true;
@@ -185,7 +186,8 @@ document.addEventListener('DOMContentLoaded',()=>queueMicrotask(()=>{
       await api.select(connection,next);
       picker.dataset.current=next;
       await vehicleSummary();
-     }catch{
+     }catch(error){
+      notice.textContent=error.message==='active-trip-vehicle-locked'?say('أنهِ الرحلة النشطة قبل تبديل المركبة.','Finish the active trip before changing vehicle.'):error.message==='active-obd-vehicle-locked'?say('افصل OBD قبل تبديل المركبة.','Disconnect OBD before changing vehicle.'):say('تعذر حفظ المركبة النشطة.','Could not save active vehicle.');
       picker.value=prior;
       picker.dataset.current=prior;
      }finally{connection?.close();picker.disabled=false}

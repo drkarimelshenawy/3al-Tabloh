@@ -4,7 +4,7 @@
  const lang=()=>localStorage.getItem('3at-lang')==='en'?'en':'ar',ar=()=>lang()==='ar';
  const t=(arabic,english)=>ar()?arabic:english;
  const fmt=n=>Number(n).toLocaleString(ar()?'ar-EG':'en-US',{maximumFractionDigits:2});
- const state={db:null,vehicleId:null,revision:0,rows:[],editingId:null,locked:false};
+ const state={db:null,vehicleId:null,revision:0,rows:[],editingId:null,locked:false,switching:false};
  const nowLocal=()=>{const d=new Date(),offset=d.getTimezoneOffset()*60000;return new Date(d-offset).toISOString().slice(0,10)};
  function message(value,form=false){$(form?'formStatus':'notice').textContent=value||''}
  function switchLanguage(){const en=lang()==='en';document.documentElement.lang=en?'en':'ar';document.documentElement.dir=en?'ltr':'rtl';document.querySelectorAll('[data-ar][data-en]').forEach(node=>{node.textContent=node.getAttribute(en?'data-en':'data-ar')});document.querySelectorAll('[data-placeholder-ar][data-placeholder-en]').forEach(node=>{node.placeholder=node.getAttribute(en?'data-placeholder-en':'data-placeholder-ar')});$('language').textContent=en?'AR':'EN'}
@@ -50,33 +50,40 @@
   'edit-conflict':t('تم تعديل الرحلات من نافذة أخرى. تم تحديث القائمة، راجع التعديلات قبل الحفظ.','Trips changed in another tab. Review the refreshed list before saving.'),
   'journal-corrupt':t('بعض الرحلات المستعادة تالفة. تم إيقاف الكتابة لحماية النسخة القديمة. صدّر نسخة احتياطية قبل إصلاح البيانات.','Some restored trips are corrupt. Saving is blocked to protect original data; export a backup before repair.'),
   'trip-limit':t('وصلت للحد الآمن 1000 رحلة لهذه السيارة. صدّر نسخة CSV قبل تحرير السجل.','This car reached the 1000-trip safety limit. Export a CSV before editing.'),
+  'active-trip-vehicle-locked':t('أنهِ الرحلة النشطة أولًا قبل تبديل المركبة.','Finish the active trip before changing vehicle.'),
+  'active-obd-vehicle-locked':t('افصل محول OBD قبل تبديل المركبة.','Disconnect the OBD adapter before changing vehicle.'),
   'vehicle-missing':t('السيارة لم تعد موجودة. افتح التطبيق الأساسي.','Car no longer exists. Return to the main app.'),
   'initialize-main-app':t('ابدأ بإضافة سيارة من التطبيق الأساسي أولًا.','Add a car in the main app first.')};
   return values[key]||t('تعذر إتمام العملية. بياناتك القديمة محفوظة.','Could not complete the operation. Existing data was not changed.')}
  async function refresh(){const j=await store.readJournal(state.db,state.vehicleId);state.rows=j.entries;state.revision=j.revision;render();if(j.invalidCount>0)message(describe(Error('journal-corrupt')))}
- async function save(event){event.preventDefault();if(state.locked)return;
+ async function save(event){event.preventDefault();if(state.locked||state.switching)return;
   let row;try{row=gather()}catch(error){message(describe(error),true);return}
   state.locked=true;$('submit').disabled=true;
   try{await store.change(state.db,state.vehicleId,state.revision,{type:'upsert',row});await refresh();resetForm();message(t('اتحفظت الرحلة بنجاح.','Trip saved successfully.'),true)}
   catch(error){if(error.message==='edit-conflict'){await refresh();resetForm()}message(describe(error),true)}
   finally{state.locked=false;$('submit').disabled=false}}
- async function removeRow(row){if(state.locked)return;if(!confirm(t(`حذف رحلة ${row.from} ← ${row.to}؟ لا يمكن التراجع.`,`Delete ${row.from} to ${row.to}? This cannot be undone.`)))return;
+ async function removeRow(row){if(state.locked||state.switching)return;if(!confirm(t(`حذف رحلة ${row.from} ← ${row.to}؟ لا يمكن التراجع.`,`Delete ${row.from} to ${row.to}? This cannot be undone.`)))return;
   state.locked=true;try{await store.change(state.db,state.vehicleId,state.revision,{type:'delete',id:row.id});await refresh();if(state.editingId===row.id)resetForm();message(t('تم حذف الرحلة.','Trip deleted.'))}catch(error){if(error.message==='edit-conflict')await refresh();message(describe(error))}finally{state.locked=false}}
  function download(){const rows=state.rows.filter(r=>$('filter').value==='all'||r.purpose===$('filter').value);
   const csv='\ufeff'+core.toCSV(rows),blob=new Blob([csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');
   a.href=url;a.download=`3al-tabloh-trips-${state.vehicleId.slice(0,16)}-${nowLocal()}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
  async function selectCar(){
   const requested=$('car').value,previous=state.vehicleId;
-  if(state.locked||!requested||requested===previous){$('car').value=previous;return}
-  $('car').disabled=true;
+  if(state.locked||state.switching||!requested||requested===previous){$('car').value=previous;return}
+  state.switching=true;$('car').disabled=true;
   let selected=false;
   try{
    await window.TablohActiveVehicle.select(state.db,requested);
    selected=true;
    state.vehicleId=requested;state.editingId=null;resetForm();await refresh();message('');
   }catch(error){if(!selected)$('car').value=previous;message(describe(error))}
-  finally{$('car').disabled=false}
+  finally{state.switching=false;$('car').disabled=false}
  }
+ window.addEventListener('tabloh-active-vehicle',async()=>{
+  if(!state.db||state.locked||state.switching)return;state.switching=true;
+  try{const {vehicles,active}=await store.readVehicles(state.db);if(active&&active!==state.vehicleId&&vehicles.some(x=>x.id===active)){state.vehicleId=active;$('car').value=active;resetForm();await refresh()}}
+  catch(error){message(describe(error))}finally{state.switching=false}
+ });
  async function start(){switchLanguage();$('language').addEventListener('click',()=>{const next=ar()?'en':'ar';localStorage.setItem('3at-lang',next);switchLanguage();resetForm();render()});
   document.querySelectorAll('[name="distanceMode"]').forEach(x=>x.addEventListener('change',distanceMode));$('form').addEventListener('submit',save);
   $('cancel').addEventListener('click',resetForm);$('csv').addEventListener('click',download);$('filter').addEventListener('change',renderRows);$('car').addEventListener('change',selectCar);

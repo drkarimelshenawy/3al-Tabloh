@@ -23,12 +23,12 @@
 <script src="../diagnostics/advanced-core.js" defer></script><script src="../assets/obd-profile-store.js" defer></script><script src="obd-transports.js?v=1" defer></script>
 <script src="navigation.js?v=3" defer></script>
 <script src="local-media.js?v=5" defer></script>
-<script src="../assets/trip-session.js" defer></script><script src="hidden-apps.js" defer></script><script src="driving-safety.js" defer></script><script src="speed-source.js" defer></script><script src="gps-speed.js?v=1" defer></script>
+<script src="../assets/trip-session.js" defer></script><script src="hidden-apps.js" defer></script><script src="driving-safety.js" defer></script><script src="sensor-summary.js" defer></script><script src="speed-source.js" defer></script><script src="gps-speed.js?v=1" defer></script>
 <script src="drive-launcher.js?v=1" defer></script>
 <script src="drive-hub.js?v=1" defer></script>
 <script src="drive-design-studio.js?v=1" defer></script>
 <script src="drive-apps.js?v=1" defer></script>
-<link rel="stylesheet" href="../assets/module-shell.css"><script src="../assets/module-shell.js" defer></script><script src="../assets/garaj-obd-context.js" defer></script><link rel="stylesheet" href="../assets/vendor/leaflet/leaflet.css"><link rel="stylesheet" href="hybrid-navigation.css"><script src="../assets/vendor/leaflet/leaflet.js" defer></script><script src="navigation-core.js" defer></script><script src="offline-routing.js" defer></script><script src="hybrid-navigation.js" defer></script></head>
+<link rel="stylesheet" href="../assets/module-shell.css"><script src="../assets/module-shell.js" defer></script><script src="../assets/garaj-obd-context.js" defer></script><link rel="stylesheet" href="../assets/vendor/leaflet/leaflet.css"><link rel="stylesheet" href="hybrid-navigation.css"><script src="../assets/vendor/leaflet/leaflet.js" defer></script><script src="navigation-core.js" defer></script><script src="offline-routing.js" defer></script><script src="../assets/offline-region-download.js" defer></script><script src="hybrid-navigation.js" defer></script></head>
 <body data-layout="panorama" data-palette="ocean"><header class="module-app-header"><a href="../index.html#/home" aria-label="Home"><img src="../assets/logo-horizontal.png" alt="ع التابلوه"></a><a class="module-settings" href="../index.html#/settings" data-ar="الإعدادات" data-en="Settings">الإعدادات</a></header>
 <main class="dashboard" id="cockpit">
 <header class="topbar">
@@ -164,7 +164,7 @@
 <details class="config obd-panel" id="obdWifi">
 <summary><span data-ar="اتصال OBD: Wi-Fi وBluetooth وUSB — تجريبي" data-en="OBD: Wi-Fi, Bluetooth and USB — experimental">اتصال OBD: Wi-Fi وBluetooth وUSB — تجريبي</span><span aria-hidden="true">◎</span></summary>
 <div class="obd-inner">
-<p class="obd-warning">اختر وسيلة اتصال ELM327 والسيارة متوقفة. جميع الوسائل للقراءة فقط، بدون مسح للأعطال أو تعديل وحدة التحكم، وبدون حفظ القراءات أو رفعها. Bluetooth Classic يتطلب اقترانًا مسبقًا؛ BLE يدعم UART محددًا؛ وUSB يحتاج OTG.</p>
+<p class="obd-warning">اختر وسيلة اتصال ELM327 والسيارة متوقفة. القراءات لا تُرفع إلى خادم. مسح أكواد الأعطال متاح فقط بطلب صريح وتأكيد واضح من قسم التشخيص المتقدم. Bluetooth Classic يتطلب اقترانًا مسبقًا؛ BLE يدعم UART محددًا؛ وUSB يحتاج OTG.</p>
 <div class="obd-transport-box"><label for="obdTransport">وسيلة الاتصال</label>
 <select id="obdTransport"><option value="wifi">Wi-Fi TCP</option>
 <option value="classic">Bluetooth Classic (SPP)</option>

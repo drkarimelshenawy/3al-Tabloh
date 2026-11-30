@@ -37,7 +37,8 @@ test('native app icon bridge exposes only visible local launchable packages',()=
  const apps=read('cockpit/drive-apps.js');
  assert.match(java,/getAppIcon\(PluginCall call\)/);
  assert.match(java,/queryIntentActivities/);
- assert.match(java,/info\.loadIcon\(pm\)/);
+ assert.match(java,/getLaunchIntentForPackage\(requested\)==null/);
+ assert.match(java,/getApplicationIcon\(requested\)/);
  assert.match(java,/Base64\.NO_WRAP/);
  assert.match(apps,/IntersectionObserver/);
  assert.match(apps,/const PAGE=36/);

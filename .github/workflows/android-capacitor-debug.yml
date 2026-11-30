@@ -140,6 +140,10 @@ jobs:
           node scripts/configure-android.cjs
           node scripts/configure-android.cjs --check
 
+      - name: Verify trip lifecycle and explicit OBD diagnostic consent
+        working-directory: android
+        run: bash ./gradlew --no-daemon :app:testDebugUnitTest --tests com.altabloh.app.TripServiceTest --tests com.altabloh.app.ObdDiagnosticPolicyTest
+
       - name: Compile debug APK
         working-directory: android
         run: bash ./gradlew --no-daemon assembleDebug

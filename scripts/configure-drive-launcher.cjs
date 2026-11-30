@@ -129,6 +129,5 @@ if(!java.includes(newIntentMarker)){
  java=java.slice(0,last)+method+java.slice(last);
 }
 verifyOrWrite(activity,java);
-console.log('PASS: optional HOME alias and cockpit launch handling installed; standard app LAUNCHER preserved.');
-
 require('./configure-trip-native.cjs');
+console.log('PASS: optional HOME, trips and navigation native bridges configured.');
