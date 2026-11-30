@@ -83,7 +83,7 @@
    waiting:['جارٍ انتظار قراءة سرعة فعلية من GPS…','Waiting for an actual GPS speed reading…'],
    weak:['الإشارة أو دقة القراءة غير كافية. لن نعرض سرعة غير موثوقة.','GPS accuracy or speed is unavailable; no unverified speed shown.'],
    tracking:['قراءة GPS فعلية داخل التطبيق — للاسترشاد فقط.','Live GPS speed in this app — informational only.'],
-   stopped:['توقف GPS ولم تُحفظ أي قراءة.','GPS stopped; no reading was saved.'],
+   stopped:['توقف مراقب سرعة GPS لهذه الشاشة. قد تستمر خدمة رحلة مفعّلة.','Screen GPS speed watcher stopped. An enabled trip service may continue.'],
    error:['تعذرت قراءة GPS. تحقق من إعدادات الموقع وحاول مجددًا.','GPS could not provide a reading. Check location settings and retry.'],
    'error-active':['انقطعت قراءة GPS. اضغط إيقاف لإغلاق الجلسة، ثم أعد المحاولة.','GPS reading failed. Tap Stop to close the session before retrying.']
   };

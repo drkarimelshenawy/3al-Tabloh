@@ -25,7 +25,7 @@ function init(){
  const folderSelect=doc.createElement('select');folderSelect.setAttribute('aria-label',say('المجلد','Folder'));
  const folderTools=doc.createElement('div');folderTools.className='drive-folder-tools';
  const autoLabel=doc.createElement('label'),auto=doc.createElement('input');auto.type='checkbox';auto.checked=folders.automatic;autoLabel.append(auto,doc.createTextNode(say('تنظيم تلقائي','Automatic organization')));
- folderTools.append(autoLabel,folderSelect);panel.insertBefore(folderTools,listing);
+ folderTools.append(autoLabel,folderSelect);listing.parentElement.insertBefore(folderTools,listing);
  const autoLabels={media:say('ميديا','Media'),navigation:say('ملاحة','Navigation'),communication:say('تواصل','Communication'),games:say('ألعاب','Games'),other:say('أدوات وأخرى','Tools and other')};
  const autoName=id=>typeof folders.autoNames[id]==='string'&&folders.autoNames[id].trim()?folders.autoNames[id].trim().slice(0,40):autoLabels[id];
  const categorized=id=>folders.disabledAuto.includes(id)?'':autoName(id);

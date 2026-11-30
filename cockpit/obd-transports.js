@@ -22,7 +22,7 @@
   if(!/^(?:[a-fA-F0-9]{2}:){5}[a-fA-F0-9]{2}$/.test(params.id))throw Error('invalid-bt-id');
   return kind==='classic'?{transport:'classic',id:params.id}:{id:params.id};
  }
- async function snapshot(plugin,decoder,active=()=>true,supported=null){
+ async function snapshot(plugin,decoder,active=()=>true,supported=null,onReading=null){
   if(!plugin?.readPid||typeof decoder?.decode!=='function')throw Error('missing-decoder');
   const rows=[];
   for(const pid of PIDS){
@@ -31,7 +31,7 @@
    const raw=await plugin.readPid({pid});
    if(!active())throw Error('read-cancelled');
    if(raw?.pid!==pid||typeof raw.raw!=='string')throw Error('invalid-pid-response');
-   rows.push({pid,reading:decoder.decode(pid,raw.raw),timestamp:Date.now()});
+   rows.push({pid,reading:decoder.decode(pid,raw.raw),timestamp:Date.now()});if(onReading)onReading([...rows]);
   }
   return rows;
  }
@@ -53,7 +53,7 @@
   const results=el('obdResults'),status=el('obdStatus'),wifi=el('obdWifiFields'),other=el('obdDeviceFields'),baud=el('obdBaud');
   const language=()=>doc.documentElement.lang==='en'?'en':'ar';
   const t=(a,e)=>language()==='ar'?a:e;
-  let plugin=null,connected=false,busy=false,token=0,live=false,timer=null,closing=false,freshness=null,supportedSet=null;
+  let plugin=null,connected=false,busy=false,token=0,live=false,timer=null,closing=false,freshness=null,supportedSet=null,lastChartStamp=null;
   root.addEventListener('tabloh-before-vehicle-change',event=>{
    if(!connected&&!busy&&!closing)return;
    event.preventDefault();
@@ -69,7 +69,9 @@
   const advanced=doc.createElement('section'),advancedStatus=doc.createElement('p'),advancedResults=doc.createElement('pre');
   const diagnosticButton=doc.createElement('button'),clearButton=doc.createElement('button');
   diagnosticButton.type=clearButton.type='button';diagnosticButton.textContent=t('فحص التشخيص المتقدم','Read advanced diagnostics');clearButton.textContent=t('مسح أكواد الأعطال…','Clear DTCs…');
-  advanced.append(diagnosticButton,clearButton,advancedStatus,advancedResults);el('obdWifi').append(advanced);
+  const rawPid=doc.createElement('select'),rawRead=doc.createElement('button');rawPid.setAttribute('aria-label',t('PID مدعوم','Supported PID'));rawRead.type='button';rawRead.textContent=t('قراءة PID المختار (رد خام)','Read selected PID (raw response)');
+  rawRead.onclick=async()=>{const pid=rawPid.value;if(busy||live||!connected||!supportedSet?.has(pid))return;busy=true;controls();try{const raw=await diagnostic('01'+pid),valid=root.TablohAdvancedObd?.payload(raw,'41'+pid);advancedStatus.textContent=valid?('PID '+pid+' · '+t('رد خام موثّق؛ لا تخمين للوحدات: ','Raw response; units are not inferred: ')+String(raw).slice(0,4096)):t('لا يوجد رد صالح لهذا PID','No valid response for this PID')}catch(error){await close();advancedStatus.textContent=error.message}finally{busy=false;controls()}};
+  advanced.append(diagnosticButton,clearButton,rawPid,rawRead,advancedStatus,advancedResults);el('obdWifi').append(advanced);
   async function diagnostic(command,confirmed=false){
    if(!plugin?.diagnostic||!connected)throw Error('diagnostic-unavailable');
    const mark=token,result=await plugin.diagnostic({command,confirmed});
@@ -80,8 +82,9 @@
    try{
     const decoder=root.TablohAdvancedObd;if(!decoder)throw Error('decoder-unavailable');
     const report={supportedPids:[],readiness:null,storedDtc:null,pendingDtc:null,permanentDtc:null,freezeFrame:{}};
-    let discovered=false;for(const base of [0,32,64]){const rows=decoder.supported(await diagnostic('01'+base.toString(16).padStart(2,'0').toUpperCase()),base);if(!rows)break;discovered=true;report.supportedPids.push(...rows);if(!rows.includes((base+32).toString(16).padStart(2,'0').toUpperCase()))break}
+    let discovered=false;for(const base of [0,32,64,96,128,160,192,224]){const rows=decoder.supported(await diagnostic('01'+base.toString(16).padStart(2,'0').toUpperCase()),base);if(!rows)break;discovered=true;report.supportedPids.push(...rows);if(!rows.includes((base+32).toString(16).padStart(2,'0').toUpperCase()))break}
     if(discovered)supportedSet=new Set(report.supportedPids);
+    rawPid.replaceChildren();for(const pid of report.supportedPids.filter(p=>parseInt(p,16)%32)){const option=doc.createElement('option');option.value=option.textContent=pid;rawPid.append(option)}
     report.readiness=decoder.readiness(await diagnostic('0101'));
     for(const [key,command,response] of [['storedDtc','03','43'],['pendingDtc','07','47'],['permanentDtc','0A','4A']])report[key]=decoder.dtc(await diagnostic(command),response);
     for(const pid of ['02','05','0C','0D'])report.freezeFrame[pid]=decoder.freeze(pid,await diagnostic('02'+pid+'00'));
@@ -115,12 +118,13 @@
   const chart=doc.createElementNS('http://www.w3.org/2000/svg','svg'),line=doc.createElementNS('http://www.w3.org/2000/svg','polyline'),series=[];
   chart.setAttribute('viewBox','0 0 300 100');chart.setAttribute('role','img');chart.setAttribute('aria-label',t('سجل آخر قراءات السرعة في هذه الجلسة؛ ليس قراءة حية','Recent speed history for this session; not a live reading'));line.setAttribute('fill','none');line.setAttribute('stroke','currentColor');line.setAttribute('stroke-width','2');chart.append(line);el('obdWifi').append(chart);
   const chartMetric=doc.createElement('select'),chartLabel=doc.createElement('p');chartMetric.setAttribute('aria-label',t('قراءة الرسم البياني','Chart metric'));
-  for(const pid of PIDS){const option=doc.createElement('option');option.value=pid;option.textContent=LABELS[pid][language()==='ar'?0:1];chartMetric.append(option)}chartMetric.value='0D';el('obdWifi').append(chartMetric,chartLabel);chartMetric.onchange=()=>{series.length=0;line.setAttribute('points','');chartLabel.textContent=t('انتظار قياسات حديثة للرسم المختار','Waiting for fresh samples for this chart')};
+  for(const pid of PIDS){const option=doc.createElement('option');option.value=pid;option.textContent=LABELS[pid][language()==='ar'?0:1];chartMetric.append(option)}chartMetric.value='0D';el('obdWifi').append(chartMetric,chartLabel);chartMetric.onchange=()=>{series.length=0;lastChartStamp=null;line.setAttribute('points','');chartLabel.textContent=t('انتظار قياسات حديثة للرسم المختار','Waiting for fresh samples for this chart')};
   const render=rows=>{
+   const now=Date.now();rows=rows?.map(row=>now-row.timestamp>=0&&now-row.timestamp<=5000?row:{...row,reading:null});
    root.dispatchEvent?.(new CustomEvent('tabloh-obd-readings',{detail:{rows:rows||[],connected}}));
-   clearTimeout(freshness);if(rows)freshness=setTimeout(()=>{render(null);announce(t('انتهت صلاحية القياسات؛ اطلب قراءة حديثة.','Measurements expired; request a fresh reading.'))},5000);
+   clearTimeout(freshness);const expiries=(rows||[]).filter(row=>row.reading&&Number.isFinite(row.timestamp)).map(row=>row.timestamp+5000);if(expiries.length){const held=rows;freshness=setTimeout(()=>{render(held);announce(t('بعض القياسات انتهت صلاحيتها؛ اطلب قراءة حديثة.','Some readings expired; request a fresh sample.'))},Math.max(1,Math.min(...expiries)-now+1));}
    const speed=rows?.find(x=>x.pid==='0D');
-   const sample=rows?.find(x=>x.pid===chartMetric.value)?.reading;if(Number.isFinite(sample?.value)){series.push(sample.value);if(series.length>120)series.shift();const min=Math.min(...series),max=Math.max(...series),range=Math.max(1,max-min);line.setAttribute('points',series.map((v,i)=>(i*300/Math.max(1,series.length-1)).toFixed(2)+','+(100-(v-min)*100/range).toFixed(2)).join(' '));chartLabel.textContent=t('سجل الجلسة: ','Session history: ')+min+' — '+max+' '+sample.unit}
+   const chartRow=rows?.find(x=>x.pid===chartMetric.value),sample=chartRow?.reading;if(Number.isFinite(sample?.value)&&lastChartStamp!==chartRow.timestamp){lastChartStamp=chartRow.timestamp;series.push(sample.value);if(series.length>120)series.shift();const min=Math.min(...series),max=Math.max(...series),range=Math.max(1,max-min);line.setAttribute('points',series.map((v,i)=>(i*300/Math.max(1,series.length-1)).toFixed(2)+','+(100-(v-min)*100/range).toFixed(2)).join(' '));chartLabel.textContent=t('سجل الجلسة: ','Session history: ')+min+' — '+max+' '+sample.unit}
    root.dispatchEvent?.(new CustomEvent('tabloh-speed-reading',{detail:{source:'obd',kmh:speed?.reading?.value??null,timestamp:speed?.timestamp??0}}));
    results.replaceChildren();
    const summary=el("obdSummary");if(summary){const speed=rows?.find(x=>x.pid==="0D")?.reading?.value,rpm=rows?.find(x=>x.pid==="0C")?.reading?.value;summary.textContent=t("سرعة OBD: ","OBD speed: ")+(Number.isFinite(speed)?speed+" km/h":"—")+" · RPM: "+(Number.isFinite(rpm)?rpm:"—");}
@@ -141,6 +145,7 @@
    wifi.hidden=!onWifi;other.hidden=false;el('obdBaudLabel').hidden=kind!=='usb';
    mode.disabled=busy||connected||closing;
    scan.disabled=busy||connected||closing||!enabled;connect.disabled=busy||connected||closing||!enabled;
+   rawRead.disabled=!connected||busy||live||!rawPid.options.length;rawPid.disabled=rawRead.disabled;
    read.disabled=!connected||busy||live;
    if(liveButton){liveButton.disabled=!connected||(!live&&busy);liveButton.textContent=live?t('إيقاف القراءات الحية','Stop live readings'):t('قراءات حية','Live readings');}disconnect.disabled=!connected&&!busy;
    devices.disabled=busy||connected;baud.disabled=busy||connected;
@@ -148,7 +153,7 @@
   };
   const use=kind=>{const host=nativeHost(root);return available(root,kind)?host.Capacitor.registerPlugin(TRANSPORTS[kind]):null};
   async function close(message){
-   if(closing)return;closing=true;supportedSet=null;series.length=0;line.setAttribute('points','');stopLive();token++;const old=plugin;plugin=null;connected=false;busy=false;
+   if(closing)return;closing=true;rawPid.replaceChildren();supportedSet=null;lastChartStamp=null;series.length=0;line.setAttribute('points','');stopLive();token++;const old=plugin;plugin=null;connected=false;busy=false;
    render(null);controls();
    try{await old?.disconnect?.()}catch{}
    finally{closing=false;controls()}
@@ -204,7 +209,7 @@
    const adapter=plugin,mark=++token;busy=true;controls();
    announce(t('قراءة القياسات للعرض فقط…','Requesting read-only measurements…'));
    try{
-    const rows=await snapshot(adapter,root.TablohObdReadOnly,()=>mark===token,supportedSet);
+    const rows=await snapshot(adapter,root.TablohObdReadOnly,()=>mark===token,supportedSet,partial=>{if(mark===token)render(partial)});
     if(mark!==token)return;
     render(rows);announce(live?t('قراءات حية؛ — تعني غير متاح.','Live readings; — means unavailable.'):t('قراءة واحدة؛ — تعني غير متاح.','Single snapshot; — means unavailable.'));
    }catch{if(mark===token)void close(t('تعذرت القراءة؛ تم الفصل.','Read failed; disconnected.')).then(scheduleReconnect)}

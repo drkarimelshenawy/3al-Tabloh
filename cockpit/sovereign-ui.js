@@ -209,12 +209,15 @@ document.addEventListener('DOMContentLoaded',()=>queueMicrotask(()=>{
    }else if(oldPhoto){
     const fallback=doc.createElement('span');fallback.innerHTML=icon('car');oldPhoto.replaceWith(fallback);
    }
-   const slug=String(active.make||'').toLowerCase().replace(/[^a-z0-9]/g,'');
    card.querySelector('.auto-brand-logo')?.remove();
-   if(slug&&slug.length<=35){
-    const logo=doc.createElement('img');logo.className='auto-brand-logo';logo.alt=String(active.make);
-    logo.decoding='async';logo.loading='lazy';logo.src='../assets/garaj/Brand-Logos/'+slug+'.png';
-    logo.onerror=()=>logo.remove();card.querySelector('div')?.prepend(logo);
+   const catalog=root.TablohGarajData,garaj=root.TablohGarajCore;
+   const normal=garaj?.norm||((s)=>String(s||'').toLowerCase());
+   const aliases=catalog?.aliases||{},wanted=normal(aliases[active.make]||active.make);
+   const brand=(catalog?.brands||[]).find(b=>b.kind===(garaj?.group(active.vehicleKind||'car')||'car')&&[b.id,b.name,b.english,...(b.aliases||[])].some(name=>normal(name)===wanted));
+   if(brand?.logo&&/^Brand-Logos\/[a-z0-9_-]+\.png$/i.test(brand.logo)){
+    const logo=doc.createElement('img');logo.className='auto-brand-logo';logo.alt=String(active.make);logo.decoding='async';logo.loading='lazy';logo.src='../assets/garaj/'+brand.logo;logo.onerror=()=>logo.remove();card.querySelector('div')?.prepend(logo);
+   }else if(root.TablohBrand?.hasLogo?.(active.make)){
+    const logo=root.TablohBrand.makeElement(active.make);if(logo.style.backgroundImage)logo.style.backgroundImage=logo.style.backgroundImage.replace(/(["'])?assets\//g,'$1../assets/');logo.classList.add('auto-brand-logo');card.querySelector('div')?.prepend(logo);
    }
    bar.querySelector('strong').title=label.textContent;
   }catch{/* Garage is not initialized or storage is unavailable. */}

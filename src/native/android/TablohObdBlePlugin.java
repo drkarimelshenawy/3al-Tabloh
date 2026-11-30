@@ -54,7 +54,7 @@ import java.util.concurrent.TimeUnit;
 public class TablohObdBlePlugin extends Plugin {
     private static boolean diagnosticAllowed(String command,boolean confirmed){
         if("04".equals(command))return confirmed;
-        return java.util.Arrays.asList("0100","0120","0140","0101","03","07","0A","020200","020500","020C00","020D00").contains(command);
+        return (command!=null&&command.matches("01[0-9A-F]{2}"))||java.util.Arrays.asList("0100","0120","0140","0101","03","07","0A","020200","020500","020C00","020D00").contains(command);
     }
 
     private static final UUID NORDIC=UUID.fromString("6e400001-b5a3-f393-e0a9-e50e24dcca9e");

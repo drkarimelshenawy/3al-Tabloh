@@ -15,6 +15,7 @@ function verifyOrWrite(file,updated){
  else if(old!==updated)fs.writeFileSync(file,updated);
 }
 let xml=fs.readFileSync(manifest,'utf8');
+if(!xml.includes('android.permission.USE_BIOMETRIC'))xml=xml.replace('<application','<uses-permission android:name="android.permission.USE_BIOMETRIC" />\n    <application');
 const marker='<!-- 3al-Tabloh AutoHome optional HOME -->';
 const alias=`    ${marker}
     <activity-alias

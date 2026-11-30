@@ -14,7 +14,8 @@
  }
  function payload(raw,prefix,bytes){return payloads(raw,prefix,bytes)[0]??null}
 
- function supported(raw,base=0){const p=payload(raw,'41'+base.toString(16).padStart(2,'0').toUpperCase(),4);if(!p)return null;const out=[];for(let i=0;i<32;i++)if(p[Math.floor(i/8)]&(1<<(7-i%8)))out.push((base+i+1).toString(16).padStart(2,'0').toUpperCase());return out}
+ function supported(raw,base=0){if(!Number.isInteger(base)||base<0||base>224||base%32)return null;const responses=payloads(raw,'41'+base.toString(16).padStart(2,'0').toUpperCase(),4);if(!responses.length)return null;const out=[];for(let i=0;i<32;i++)if(responses.some(p=>p[Math.floor(i/8)]&(1<<(7-i%8))))out.push((base+i+1).toString(16).padStart(2,'0').toUpperCase());return out}
+
  function dtc(raw,mode='43'){
   const responses=payloads(raw,mode);if(!responses.length)return null;const codes=[];
   for(const p of responses)for(let i=0;i+1<p.length;i+=2){const a=p[i],b=p[i+1];if(a===0&&b===0)continue;codes.push('PCBU'[a>>6]+((a>>4)&3).toString()+((a&15)*256+b).toString(16).toUpperCase().padStart(3,'0'))}

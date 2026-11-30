@@ -961,7 +961,7 @@ html:has(#app>.app-frame),body:has(#app>.app-frame),#app:has(>.app-frame){
 .car-entry .vehicle-create-form,.car-entry .vehicle-wizard-step{width:100%;max-width:100%}
 .car-entry input,.car-entry select,.car-entry textarea,.car-entry img{max-width:100%}
 .car-entry .vehicle-core-fields,.car-entry .vehicle-extra-fields{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
-.car-entry .vehicle-wizard-actions{position:relative;inset:auto;width:100%;max-width:100%;display:flex;flex-wrap:wrap;margin:0}
+.car-entry .vehicle-wizard-actions{position:relative;inset:auto;transform:none;height:auto;width:100%;max-width:100%;display:flex;flex-wrap:wrap;margin:0}
 .car-entry .vehicle-wizard-actions button{width:auto;min-width:0;flex:1 1 120px}
 .car-entry .vehicle-wizard-progress{position:static}
 .car-entry label{overflow-wrap:anywhere}
@@ -998,3 +998,5 @@ html.dark .drive-confirm-content h2{color:#f6fbff}
 html.dark .drive-confirm-content p{color:#b9d4e5}
 @media(min-width:580px){.drive-access{max-width:970px}.drive-access-grid{grid-template-columns:1fr 1fr}}
 @media(max-width:390px){.drive-access-heading{padding:17px 13px;gap:10px}.drive-access-emblem{width:44px;height:44px;flex-basis:44px}.drive-access-card{padding:17px 14px}}
+
+.car-entry .vehicle-wizard-actions button[hidden],.car-entry .vehicle-create-submit[hidden]{display:none!important}

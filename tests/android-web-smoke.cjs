@@ -28,7 +28,7 @@ const server=http.createServer((req,res)=>{
  const result={};
  try{
   const base='http://127.0.0.1:'+server.address().port+'/';
-  browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+  browser=await chromium.launch({headless:true,args:['--no-sandbox'],...(process.env.TABLOH_CHROMIUM_EXECUTABLE?{executablePath:process.env.TABLOH_CHROMIUM_EXECUTABLE}:{})});
   const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,locale:'ar-EG'});
   // An APK bundles these files locally. Block external resources to exercise its
   // install-without-network promise without breaking localhost test delivery.
@@ -67,7 +67,7 @@ const server=http.createServer((req,res)=>{
     }};
   });
   const page=await context.newPage();
-  page.on('pageerror',e=>errors.push(String(e)));
+  page.on('pageerror',e=>errors.push(e.stack||String(e)));
   const started=Date.now();
   await page.goto(base,{waitUntil:'domcontentloaded',timeout:20000});
   await page.locator('#obNext').waitFor({timeout:15000});
@@ -84,13 +84,23 @@ const server=http.createServer((req,res)=>{
   await page.locator('#offlineAccess').click();
   await page.locator('#f').waitFor({timeout:8000});
   // First-car form must show essentials first and keep research/photo optional.
-  assert.equal(await page.locator('.vehicle-core-fields > label').count(),4);
+  assert.equal(await page.locator('.vehicle-core-fields > label').count(),3);
+  const reachReview=async()=>{
+    await page.locator('#vehicleWizardNext').click();
+    await page.locator('#f input[name=make]').fill('Toyota');
+    await page.locator('#vehicleWizardNext').click();
+    await page.locator('#f input[name=model]').fill('Corolla');
+    await page.locator('#vehicleWizardNext').click();
+    await page.locator('#f input[name=odometer]').fill('10000');
+    await page.locator('#vehicleWizardNext').click();
+  };
   assert.equal(await page.locator('.vehicle-more-details').evaluate(x=>x.open),false);
   assert.equal(await page.locator('.vehicle-research-details').evaluate(x=>x.open),false);
   assert.equal(await page.locator('.vehicle-photo-picker').isVisible(),false);
   assert.equal(await page.locator('.vehicle-catalog-action .car-catalog-launch').count(),1);
   assert.equal(await page.locator('.vehicle-research-picker .egypt-bridge-open').count(),1);
   result.compactFirstCarForm=true;
+  await reachReview();
   // An explicit HTML path is critical for the embedded Android asset server.
   await page.locator('.vehicle-research-details > summary').click();
   await page.locator('.vehicle-research-link').click();
@@ -100,6 +110,7 @@ const server=http.createServer((req,res)=>{
   await page.evaluate(()=>window.TablohPlatform.handleBack({canGoBack:true}));
   await page.locator('#f').waitFor({timeout:10000});
   assert.ok((await page.locator('#app').innerText()).length>50,'Return from directory is blank');
+  await reachReview();
   await page.locator('.vehicle-research-details > summary').click();
   result.researchNavigationBack=true;
   // The Egypt 300-model research directory is now a real vehicle selector,
@@ -117,21 +128,20 @@ const server=http.createServer((req,res)=>{
   assert.equal(await page.locator('#f [name=market]').inputValue(),'EG');
   assert.equal(await page.locator('#f input[name=egyptResearchId]').inputValue(),'eg-2026-renault-duster');
   result.selectedEgyptModel=true;
-  await page.locator('#f input[name=odometer]').fill('10000');
-  await page.locator('#f button.primary').click();
+  await page.locator('#f .vehicle-create-submit').click();
   await page.locator('#vehicleHero').waitFor({timeout:12000});
   result.createdVehicle=true;
   // Navigate through standalone pages and Android hardware Back without
   // accepting an empty navy screen as a passing view.
   for(const [moduleId,selector] of [
-    ['cockpit','#cockpit'],['diagnostics','body'],['trips','body'],
+    ['cockpit?garage=1','#cockpit'],['diagnostics','body'],['trips','body'],
     ['roadside','body'],['egypt-market','body']]){
     await page.evaluate(()=>{location.hash='#/tools'});
     await page.locator('.vehicle-tools-hub').waitFor({timeout:12000});
     await page.locator('.vehicle-tools-hub a[href="#/module/'+moduleId+'"]').first().click();
     await page.waitForURL(u=>u.hash==='#/module/'+moduleId,{timeout:10000,waitUntil:'domcontentloaded'});
     assert.equal(await page.locator('#app .app-header').count(),1);
-    assert.equal(await page.locator('#app .screen > nav button').count(),5);
+    assert.equal(await page.locator('#app nav button[data-nav]').count(),5);
     const frame=page.frameLocator('.embedded-module-frame');
     await frame.locator('html.embedded-module').waitFor({state:'attached'});
     assert.ok((await frame.locator(selector).innerText()).length>35);
@@ -186,8 +196,10 @@ const server=http.createServer((req,res)=>{
   await page.evaluate(()=>{location.hash='#/maintenance'});
   await page.locator('#smartToggle').waitFor({timeout:12000});
   assert.equal(await page.locator('#smartToggle').isChecked(),false);
+  await page.locator('#smartInfo').click();
   assert.match(await page.locator('.smart-profile-summary').innerText(),/تقديري عام|General estimated/);
   assert.match(await page.locator('.smart-egypt-source').innerText(),/غير معتمد|unapproved/i);
+  await page.locator('.sheet-close').click();
   await page.locator('#smartToggle').check();
   await page.waitForFunction(()=>document.querySelector('#smartToggle')?.checked===true&&!document.querySelector('#smartToggle')?.disabled,null,{timeout:12000});
   await page.locator('#smartToggle').uncheck();
@@ -228,7 +240,7 @@ const server=http.createServer((req,res)=>{
   const narrow=await browser.newContext({viewport:{width:320,height:720},isMobile:true,hasTouch:true,locale:'ar-EG'});
   await narrow.route('**/*',route=>['127.0.0.1','localhost'].includes(new URL(route.request().url()).hostname)?route.continue():route.abort());
   const small=await narrow.newPage();
-  small.on('pageerror',e=>errors.push(String(e)));
+  small.on('pageerror',e=>errors.push(e.stack||String(e)));
   await small.goto(base,{waitUntil:'domcontentloaded'});
   await small.locator('#obNext').waitFor({timeout:15000});
   result.responsive320=await small.evaluate(()=>({viewport:innerWidth,scrollWidth:document.documentElement.scrollWidth}));
@@ -244,7 +256,7 @@ const server=http.createServer((req,res)=>{
     ['127.0.0.1','localhost'].includes(new URL(route.request().url()).hostname)
       ?route.continue():route.abort());
   const widePage=await wide.newPage();
-  widePage.on('pageerror',e=>errors.push(String(e)));
+  widePage.on('pageerror',e=>errors.push(e.stack||String(e)));
   await widePage.goto(base,{waitUntil:'domcontentloaded',timeout:20000});
   await widePage.locator('#obNext').waitFor({timeout:15000});
   result.responsive800x480=await widePage.evaluate(()=>

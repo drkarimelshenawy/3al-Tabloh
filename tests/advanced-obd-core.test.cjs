@@ -15,3 +15,5 @@ test('multiple ECU responses cannot conceal an illuminated MIL or an incomplete 
  assert.equal(core.payload('7F 03 43','43'),null);
  assert.deepEqual(core.freeze('0C','42 0C 00 1F 40'),{value:2000,unit:'rpm'});
 });
+
+test('supported PID discovery merges ECU bitmaps and validates block alignment',()=>{assert.deepEqual(core.supported('41 00 80 00 00 00\r41 00 40 00 00 01'),['01','02','20']);assert.equal(core.supported('41 01 FF FF FF FF',1),null)});
