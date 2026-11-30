@@ -552,3 +552,13 @@ html[lang=en] .precision-ui .auto-stage > * {direction:ltr}
  .precision-ui .auto-vehicle .vehicle-open {min-width:30px;min-height:30px}
  .precision-ui .auto-vehicle [data-active-vehicle] {min-height:26px}
 }
+
+/* QA follow-up: actual media status and reachable controls. */
+.precision-ui .precision-media-metadata {grid-area:track;min-width:0;min-height:0;align-self:center;overflow:hidden;display:grid;gap:2px}
+.precision-ui .precision-media-metadata #autoTrack {margin:0;max-height:2.5em}
+.precision-ui .precision-media-metadata #autoPlayback {display:block;margin:0;font-size:clamp(10px,1vw,13px);line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#b8cdd8}
+.precision-ui .precision-media-metadata #autoPlayback[hidden] {display:none}
+.precision-ui .auto-transport button:disabled {opacity:.48}
+.precision-ui .nav-compass[role=button] {cursor:pointer}
+.precision-ui .nav-compass[role=button]:focus-visible {outline:2px solid var(--ice);outline-offset:-3px}
+.precision-ui .auto-vehicle > .vehicle-fallback svg {width:100%;height:auto}

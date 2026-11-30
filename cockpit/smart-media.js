@@ -75,7 +75,7 @@ function init(){
   detail.hidden=false;detail.textContent=Date.now()<feedbackUntil?feedback:(prefs.defaultApp?
    say('اضغط تشغيل لمحاولة استئناف المشغّل الافتراضي','Tap Play to resume/open the default player'):
    say('اختر مشغّل موسيقى أو ملفًا صوتيًا','Choose a music player or local audio'));
-  play.disabled=!(prefs.defaultApp&&supported()&&native()?.resumeMedia);
+  play.disabled=!(true); // Empty Play opens the source picker.
   play.setAttribute('aria-label',say('تشغيل من المشغّل الافتراضي','Resume default player'));
   for(const name of ['previous','next','shuffle','repeat']){
    const b=media.querySelector('.precision-media-'+name);if(b)b.disabled=true;
@@ -119,6 +119,7 @@ function init(){
    if(result?.status==='opened')feedbackMessage(say(
     'فتحنا مشغّل الموسيقى. اختر مقطعًا داخله ثم ارجع للتابلوه للتحكم إن كان مدعومًا.',
     'Music player opened. Start a track there, then return to control it if supported.'));
+   else if(result?.status==='already-playing')feedbackMessage(say('المشغّل يعمل بالفعل؛ ننتظر تحديث الجلسة.','Player already playing; waiting for session refresh.'));
    else if(result?.status==='play-requested')feedbackMessage(say(
     'تم إرسال أمر التشغيل؛ ننتظر تأكيد جلسة الميديا.',
     'Play requested; waiting for media session confirmation.'));
@@ -142,7 +143,7 @@ function init(){
   }
   if(source==='fallback'){
    event.preventDefault();event.stopImmediatePropagation();
-   if(prefs.defaultApp)void resumeDefault();
+   if(prefs.defaultApp&&supported()&&native()?.resumeMedia)void resumeDefault();
    else openDialog();
   }
  },true);
@@ -227,14 +228,14 @@ function init(){
  function openDialog(){
   mode.value=prefs.mode||'auto';status.textContent='';
   apps.value=prefs.defaultApp||'';
-  dialog.showModal();void loadApps();
+  if(!dialog.open)dialog.showModal();void loadApps();
  }
  pick.addEventListener('click',event=>{
   event.preventDefault();event.stopImmediatePropagation();openDialog();
  },true);
  // Prevent original "open local picker" handler when choosing a source.
  main.addEventListener('click',event=>{
-  if(!event.target.closest('.auto-media .precision-media-source'))return;
+  if(!event.target.closest('[data-auto-action="media"]'))return;
   event.preventDefault();event.stopImmediatePropagation();openDialog();
  },true);
  saveButton.onclick=()=>{
@@ -251,7 +252,7 @@ function init(){
  local.onclick=()=>{
   prefs={...prefs,mode:'local'};save();showLocal();
   dialog.close();const panel=doc.getElementById('localMediaPanel');
-  if(panel){panel.open=true;panel.querySelector('input[type=file]')?.focus()}
+  if(panel){main.querySelectorAll(':scope > details[open]').forEach(p=>{if(p!==panel)p.open=false});panel.open=true;panel.querySelector('input[type=file]')?.focus()}
  };
  permission.disabled=!supported()||!native()?.openMediaAccessSettings;
  permission.onclick=async()=>{

@@ -47,6 +47,8 @@ document.addEventListener('DOMContentLoaded',()=>queueMicrotask(()=>queueMicrota
  nav.querySelector('h2').textContent=say('اختر وجهتك','Choose your destination');
  nav.querySelector('p').textContent=say('تُفتح الملاحة عند اختيار الوجهة','Navigation opens after choosing a destination');
  const media=document.querySelector('.auto-media'),transport=media.querySelector('.auto-transport'),player=document.getElementById('mediaPlayer');
+ const track=document.getElementById('autoTrack'),detail=document.getElementById('autoPlayback');
+ if(track&&detail){const metadata=document.createElement('div');metadata.className='precision-media-metadata';track.before(metadata);metadata.append(track,detail);detail.setAttribute('role','status')}
  // Static album artwork, independent of playback state and audio samples.
  media.querySelector('.media-art svg').innerHTML='<g fill="none" stroke-linecap="round" stroke-width="1.6"><path stroke="#49d8ed" d="M3 10v4m3-8v12m3-9v6m3-12v18"/><path stroke="#a59cf5" d="M15 7v10m3-8v6m3-4v2"/></g>';
  const seek=document.createElement('input');seek.type='range';seek.min='0';seek.max='100';seek.value='0';seek.disabled=true;seek.className='precision-seek';seek.setAttribute('aria-label',say('موضع تشغيل الوسائط','Media playback position'));media.insertBefore(seek,transport);
@@ -87,16 +89,20 @@ document.addEventListener('DOMContentLoaded',()=>queueMicrotask(()=>queueMicrota
  player.addEventListener('emptied',refreshMedia);player.addEventListener('loadedmetadata',refreshMedia);refreshMedia();
 
  const vehicle=document.querySelector('.auto-vehicle');
- const car=vehicle.querySelector(':scope > svg');
- car.setAttribute('viewBox','0 0 64 40');
- car.innerHTML='<defs><linearGradient id="bodywork" x2="0" y2="1"><stop stop-color="#b3edff"/><stop offset=".22" stop-color="#1781ac"/><stop offset=".52" stop-color="#082b42"/><stop offset=".8" stop-color="#12618a"/><stop offset="1" stop-color="#03121e"/></linearGradient></defs><path d="m5 20 5-4 6-10q15-6 32 0l6 10 5 4 1 13-4 3h-6l-1-3H15l-1 3H7l-4-3Z" fill="url(#bodywork)" stroke="#62b5d1" stroke-width=".8"/><path d="m14 15 5-8q13-4 26 0l5 8Z" fill="#051825" stroke="#408da6" stroke-width=".7"/><path d="m7 20 12 2-3 2-9-1m50-3-12 2 3 2 9-1" fill="#8ceaff" stroke="none"/><path d="m22 28 20 0-2 3H24Z" fill="#041019" stroke="none"/>';
+ const car=vehicle.querySelector(':scope > svg')||vehicle.querySelector('.vehicle-fallback svg');
+ if(car){car.setAttribute('viewBox','0 0 64 40');
+ car.innerHTML='<defs><linearGradient id="bodywork" x2="0" y2="1"><stop stop-color="#b3edff"/><stop offset=".22" stop-color="#1781ac"/><stop offset=".52" stop-color="#082b42"/><stop offset=".8" stop-color="#12618a"/><stop offset="1" stop-color="#03121e"/></linearGradient></defs><path d="m5 20 5-4 6-10q15-6 32 0l6 10 5 4 1 13-4 3h-6l-1-3H15l-1 3H7l-4-3Z" fill="url(#bodywork)" stroke="#62b5d1" stroke-width=".8"/><path d="m14 15 5-8q13-4 26 0l5 8Z" fill="#051825" stroke="#408da6" stroke-width=".7"/><path d="m7 20 12 2-3 2-9-1m50-3-12 2 3 2 9-1" fill="#8ceaff" stroke="none"/><path d="m22 28 20 0-2 3H24Z" fill="#041019" stroke="none"/>';} 
  const garage=vehicle.querySelector('[data-auto-action="vehicle"]');
+ const settingsPanel=document.getElementById('driveLauncherPanel');
+ const settingsTarget=document.querySelector('.auto-dock [data-auto-action="design"]');
+ if(settingsTarget){settingsTarget.dataset.autoAction='settings';settingsTarget.setAttribute('aria-label',say('إعدادات القيادة واللانشر','Driving and launcher settings'));settingsTarget.title=settingsTarget.getAttribute('aria-label')}
+ if(settingsPanel){const design=document.createElement('button');design.type='button';design.dataset.autoAction='design';design.textContent=say('تخصيص التصميم','Customize design');settingsPanel.append(design);const trips=document.createElement('button');trips.type='button';trips.dataset.autoAction='trips';trips.textContent=say('إدارة الرحلة','Trip manager');settingsPanel.append(trips)}
  garage.classList.add('vehicle-open');garage.title=say('فتح الجراج','Open Garage');
  const trip=document.createElement('button');trip.type='button';trip.className='precision-trip';trip.textContent=say('الرحلة','Trip');trip.onclick=()=>{const panel=document.getElementById('tripTrackingPanel');if(panel){main.querySelectorAll(':scope > details[open]').forEach(p=>p.open=false);panel.open=true;panel.querySelector('button:not([disabled])')?.focus({preventScroll:true})}else location.assign('../trips/index.html')};document.querySelector('.auto-stage').append(trip);
  if(mode==='autohome'){
   const glass=document.createElement('section');glass.className='precision-home-clock';glass.append(document.getElementById('time'),document.getElementById('today'));document.querySelector('.auto-stage').append(glass);
   const side=document.createElement('nav');side.className='precision-sidebar';side.setAttribute('aria-label',say('تنقل AutoHome','AutoHome navigation'));
-  for(const action of ['launcher','navigation','media','phone','apps','design']){const original=document.querySelector('.auto-dock [data-auto-action="'+action+'"]')||document.querySelector('.auto-home-actions [data-auto-action="'+action+'"]');if(original){const b=original.cloneNode(true);side.append(b)}}
+  for(const action of ['launcher','navigation','media','phone','apps','settings']){const original=document.querySelector('.auto-dock [data-auto-action="'+action+'"]')||document.querySelector('.auto-home-actions [data-auto-action="'+action+'"]');if(original){const b=original.cloneNode(true);side.append(b)}}
   main.append(side);
   const welcome=document.querySelector('.auto-home-welcome');if(welcome)welcome.hidden=true;
  }

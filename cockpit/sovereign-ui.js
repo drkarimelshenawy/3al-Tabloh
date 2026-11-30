@@ -35,8 +35,8 @@ document.addEventListener('DOMContentLoaded',()=>queueMicrotask(()=>{
   if(appsButton)appsButton.parentElement.prepend(appsButton);
  }
  hero.querySelector('.dial').insertAdjacentHTML('beforeend','<svg class="auto-scale" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44" fill="none" stroke="currentColor" stroke-width="3" stroke-dasharray=".4 4.2"/></svg>');
- const ids={navigation:'navigationPanel',media:'localMediaPanel',apps:'driveAppsPanel',gps:'gpsPanel',obd:'obdWifi',design:'driveStudio',launcher:'driveLauncherPanel',trips:'tripTrackingPanel'};
- const closeAll=()=>panels.forEach(p=>p.open=false);
+ const ids={navigation:'navigationPanel',media:'localMediaPanel',apps:'driveAppsPanel',gps:'gpsPanel',obd:'obdWifi',design:'driveStudio',launcher:'driveLauncherPanel',settings:'driveLauncherPanel',trips:'tripTrackingPanel'};
+ const closeAll=()=>main.querySelectorAll(':scope > details[open]').forEach(p=>p.open=false);
  const open=action=>{const p=doc.getElementById(ids[action]);if(p){closeAll();p.open=true;p.querySelector('button:not([disabled]),input:not([disabled])')?.focus()}};
  panels.forEach(p=>main.append(p));
  main.addEventListener('click',e=>{const b=e.target.closest('[data-auto-action]');if(!b)return;const a=b.dataset.autoAction;if(ids[a])return open(a);if(a==='phone'){
@@ -196,7 +196,7 @@ document.addEventListener('DOMContentLoaded',()=>queueMicrotask(()=>{
      }finally{connection?.close();picker.disabled=false}
     });
    }
-   if(!active){picker.disabled=true;card.querySelector('b').textContent=say('اختر مركبة من الجراج','Choose a Garage vehicle');return}
+   if(!active){picker.disabled=true;card.querySelector('b').textContent=say('اختر مركبة من الجراج','Choose a Garage vehicle');delete card.querySelector('[data-auto-action=vehicle]').dataset.vehicleId;card.querySelector('.auto-brand-logo')?.remove();const prior=card.querySelector('.garage-photo');if(prior){const fallback=doc.createElement('span');fallback.className='vehicle-fallback';fallback.innerHTML=icon('car');prior.replaceWith(fallback)}return}
    picker.disabled=false;
    picker.value=active.id;picker.dataset.current=active.id;
    const label=card.querySelector('b');
