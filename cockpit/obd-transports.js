@@ -62,8 +62,8 @@
   const liveButton=el('obdLive'),selfButton=el('obdSelfTest'),selfResult=el('obdSelfResult');
   let sessionVehicle=null,retryCount=0,retryTimer=null,retrying=false,profileGeneration=0;
   const reconnect=doc.createElement('input'),reconnectLabel=doc.createElement('label');reconnect.type='checkbox';reconnectLabel.append(reconnect,doc.createTextNode(t('إعادة اتصال اختيارية، 3 محاولات بحد أقصى','Optional reconnect, maximum 3 attempts')));el('obdWifi').append(reconnectLabel);
-  async function loadProfile(){const mark=++profileGeneration;if(connected||busy)return;try{const store=root.TablohObdProfiles;if(!store)return;const id=await store.current(),p=await store.read(id);if(mark!==profileGeneration||busy||connected||closing)return;clearDevices();reconnect.checked=false;mode.value='wifi';el('obdHost').value='';el('obdPort').value='35000';if(!p){controls();idle();return}mode.value=p.kind;el('obdHost').value=p.host;el('obdPort').value=p.port;baud.value=p.baud;if(p.id){const option=doc.createElement('option');option.value=p.id;option.textContent=p.label||p.id;devices.append(option);devices.value=p.id}reconnect.checked=p.reconnect===true;controls()}catch{/* No saved adapter yet. */}}
-  function scheduleReconnect(){if(!reconnect.checked||doc.hidden||retryCount>=3||!sessionVehicle)return;clearTimeout(retryTimer);retryTimer=setTimeout(async()=>{try{if(await root.TablohObdProfiles.current()!==sessionVehicle)return;if(doc.hidden||!reconnect.checked)return;retryCount++;retrying=true;connect.click()}catch{}},[2000,5000,10000][retryCount]);}
+  async function loadProfile(){const mark=++profileGeneration;if(connected||busy||closing)return;clearDevices();reconnect.checked=false;mode.value='wifi';el('obdHost').value='';el('obdPort').value='35000';controls();idle();try{const store=root.TablohObdProfiles;if(!store)return;const id=await store.current(),p=await store.read(id);if(mark!==profileGeneration||busy||connected||closing)return;if(!p)return;mode.value=p.kind;el('obdHost').value=p.host;el('obdPort').value=p.port;baud.value=p.baud;if(p.id){const option=doc.createElement('option');option.value=p.id;option.textContent=p.label||p.id;devices.append(option);devices.value=p.id}reconnect.checked=p.reconnect===true;controls()}catch{/* No saved adapter yet. */}}
+  function scheduleReconnect(){if(!reconnect.checked||doc.hidden||retryCount>=3||!sessionVehicle)return;clearTimeout(retryTimer);const vehicle=sessionVehicle,mark=profileGeneration;retryTimer=setTimeout(async()=>{try{if(await root.TablohObdProfiles.current()!==vehicle)return;if(mark!==profileGeneration||sessionVehicle!==vehicle||doc.hidden||!reconnect.checked||busy||connected||closing)return;retryCount++;retrying=true;connect.click()}catch{}},[2000,5000,10000][retryCount]);}
   root.addEventListener('tabloh-active-vehicle',()=>{clearTimeout(retryTimer);retryCount=0;sessionVehicle=null;void loadProfile()});
 
   const advanced=doc.createElement('section'),advancedStatus=doc.createElement('p'),advancedResults=doc.createElement('pre');
@@ -167,7 +167,7 @@
   mode.addEventListener('change',()=>{cancelPendingRetry();if(busy||connected){void close();return}clearDevices();controls();idle()});
   for(const field of [devices,el('obdHost'),el('obdPort'),baud,reconnect])field.addEventListener('input',cancelPendingRetry);
   scan.addEventListener('click',async()=>{
-   const kind=mode.value;if(busy||connected||closing)return;
+   const kind=mode.value;if(busy||connected||closing)return;cancelPendingRetry();
    const adapter=use(kind);if(!adapter)return idle();
    const mark=++token;plugin=adapter;busy=true;clearDevices();controls();
    announce(t('البحث عن أجهزة OBD…','Discovering OBD devices…'));
@@ -200,6 +200,7 @@
    announce(t('جارٍ الاتصال… احتفظ بالسيارة متوقفة.','Connecting… Keep vehicle parked.'));
    try{
     sessionVehicle=await root.TablohObdProfiles.current();
+    if(mark!==token||doc.hidden)return;
     const r=await adapter.connect(opts);
     if(mark!==token){await adapter.disconnect();return}
     if(r?.connected!==true)throw Error('failed');

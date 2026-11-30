@@ -15,22 +15,22 @@
   const en=doc.documentElement.lang==='en',say=(a,b)=>en?b:a,key='3al-tabloh:driving-safety:v1';
   let prefs={enabled:false,automatic:false},state={active:false,stoppedAt:null};
   try{const p=JSON.parse(root.localStorage.getItem(key));if(p&&typeof p==='object')prefs={enabled:p.enabled===true,automatic:p.automatic===true}}catch{}
-  state.active=prefs.enabled;
+  const active=()=>prefs.enabled|| (prefs.automatic&&state.active);
   const section=doc.createElement('section'),status=doc.createElement('p');status.setAttribute('role','status');
   const checkbox=(text,value,change)=>{const label=doc.createElement('label'),input=doc.createElement('input');input.type='checkbox';input.checked=value;input.onchange=()=>change(input.checked);label.append(input,doc.createTextNode(text));section.append(label);return input};
   function save(){try{root.localStorage.setItem(key,JSON.stringify(prefs))}catch{}render()}
-  const enabled=checkbox(say('وضع سلامة القيادة','Driving Safety Mode'),prefs.enabled,value=>{prefs.enabled=value;state={active:value,stoppedAt:null};save()});
-  checkbox(say('تفعيل تلقائي بقراءة سرعة موثوقة','Activate automatically with reliable speed'),prefs.automatic,value=>{prefs.automatic=value;save()});
-  function render(){enabled.checked=prefs.enabled;doc.body.dataset.drivingSafety=prefs.enabled?'active':'off';status.textContent=prefs.enabled?say('سلامة القيادة مفعّلة؛ أوقف الوضع للتخصيص وإدارة التطبيقات.','Driving safety active. Turn it off to customize or manage apps.'):say('سلامة القيادة غير مفعّلة.','Driving safety is off.')}
+  const enabled=checkbox(say('تفعيل يدوي لوضع سلامة القيادة','Manually enable Driving Safety Mode'),prefs.enabled,value=>{prefs.enabled=value;save()});
+  checkbox(say('تفعيل تلقائي بقراءة سرعة موثوقة','Activate automatically with reliable speed'),prefs.automatic,value=>{prefs.automatic=value;if(!value)state={active:false,stoppedAt:null};save()});
+  function render(){enabled.checked=prefs.enabled;doc.body.dataset.drivingSafety=active()?'active':'off';status.textContent=active()?say('سلامة القيادة مفعّلة؛ أوقف الوضع للتخصيص وإدارة التطبيقات.','Driving safety active. Turn it off to customize or manage apps.'):say('سلامة القيادة غير مفعّلة.','Driving safety is off.')}
   section.append(status);panel.append(section);render();
   root.addEventListener('tabloh-speed',event=>{
    if(!prefs.automatic)return;
-   state=next(state,event.detail,Date.now());if(state.active!==prefs.enabled){prefs.enabled=state.active;save()}
+   const was=state.active;state=next(state,event.detail,Date.now());if(state.active!==was)render()
   });
   doc.addEventListener('click',event=>{
-   if(!prefs.enabled)return;
+   if(!active())return;
    const target=event.target?.closest?.('[data-auto-action="design"],[data-drive-panel="design"],#driveStudio button,#driveStudio input,#driveStudio select,#config button,#config input,#config select,.precision-fav-edit,.drive-app-favorite,.precision-favorite-editor button');
-   if(target){event.preventDefault();event.stopImmediatePropagation();status.textContent=say('أوقف وضع السلامة من إعدادات AutoHome قبل التخصيص.','Turn off safety in AutoHome settings before customizing.')}
+   if(target){event.preventDefault();event.stopImmediatePropagation();status.textContent=say('أوقف وضع السلامة من إعدادات AutoHome قبل التخصيص.','Turn off manual and automatic safety in settings before customizing.')}
   },true);
  });
 })(typeof globalThis!=='undefined'?globalThis:this);
