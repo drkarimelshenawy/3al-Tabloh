@@ -76,6 +76,11 @@ for(const directory of moduleDirectories){
     throw Error('PWA service worker script remains in Android module '+directory);
   moduleHtml=moduleHtml.replace(/<\/head>/i,
     '<script src="../assets/native-platform.js"></script></head>');
+  // Android-only experimental lab entry. Existing hosted cockpit HTML and CSS are unchanged.
+  if(directory==='cockpit'){
+    for(const file of ['integration-lab.js','integration-lab.css'])if(!fs.existsSync(path.join(target,directory,file)))throw Error('Missing integration lab '+file);
+    moduleHtml=moduleHtml.replace(/<\/head>/i,'<link rel="stylesheet" href="integration-lab.css"><script src="integration-lab.js" defer></script></head>');
+  }
   fs.writeFileSync(targetPage,moduleHtml,'utf8');
 }
 
