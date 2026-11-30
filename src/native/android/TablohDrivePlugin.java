@@ -498,7 +498,9 @@ public class TablohDrivePlugin extends Plugin {
 
     private void connectOrOpenMediaApp(String pkg, PluginCall call) {
         PackageManager pm = getContext().getPackageManager();
-        java.util.List<ResolveInfo> services = pm.queryIntentServices(new Intent(MEDIA_BROWSER_ACTION), 0);
+        java.util.List<ResolveInfo> services;
+        try { services = pm.queryIntentServices(new Intent(MEDIA_BROWSER_ACTION), 0); }
+        catch (Exception unavailable) { openSelectedMediaApp(pkg, call); return; }
         android.content.ComponentName target = null;
         for (ResolveInfo info : services) {
             if (info.serviceInfo != null && info.serviceInfo.exported &&
