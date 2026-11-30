@@ -58,7 +58,7 @@ if(!xml.includes(mediaQueriesMarker)){
  xml=xml.replace('</queries>',additions+'    </queries>');
 }
 // MediaSession access is opt-in: the user explicitly enables the listener in Android.
-// No notification callback is implemented; the service is a local session-access token.
+// Same existing opt-in listener; the experimental lab can pull filtered navigation snapshots.
 const mediaMarker='<!-- 3al-Tabloh optional media session access -->';
 if(!xml.includes(mediaMarker)){
  const service=`    ${mediaMarker}
@@ -129,6 +129,17 @@ if(!java.includes(newIntentMarker)){
 `;
  java=java.slice(0,last)+method+java.slice(last);
 }
+// Optional experimental bridge; existing Drive, HOME and trip registration remain unchanged.
+for(const name of ['TablohIntegrationPlugin.java','TablohIntegrationPolicy.java']){
+ const source=path.resolve(__dirname,'..','src','native','android',name);
+ const target=path.join(base,'java','com','altabloh','app',name);
+ const content=fs.readFileSync(source,'utf8');
+ if(!content.startsWith('package com.altabloh.app;'))throw Error('Integration package mismatch');
+ if(check){if(!fs.existsSync(target)||fs.readFileSync(target,'utf8')!==content)throw Error('Integration bridge missing '+name);}
+ else fs.writeFileSync(target,content);
+}
+const integrationCall='registerPlugin(TablohIntegrationPlugin.class);';
+if(!java.includes(integrationCall))java=java.replace('super.onCreate(savedInstanceState);',integrationCall+'\n        super.onCreate(savedInstanceState);');
 verifyOrWrite(activity,java);
 require('./configure-trip-native.cjs');
 console.log('PASS: optional HOME, trips and navigation native bridges configured.');

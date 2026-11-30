@@ -1,14 +1,31 @@
 package com.altabloh.app;
 
 import android.service.notification.NotificationListenerService;
+import android.service.notification.StatusBarNotification;
 
 /**
- * Optional Android media-session access token.
- * The user must explicitly enable notification access in Android Settings.
- * This service intentionally processes no notifications, logs no content,
- * and sends no notification or playback metadata to a server.
+ * One explicitly authorized notification listener shared by the existing
+ * MediaSession access and optional Integration Lab. No notification callbacks,
+ * collection, logging, storage or network transmission. The lab pulls a snapshot
+ * only while open; unrelated notifications are discarded before reading extras.
  */
 public final class TablohMediaListenerService extends NotificationListenerService {
-    // No notification callbacks: the class is only passed as a ComponentName
-    // to MediaSessionManager.getActiveSessions after user authorization.
+    private static volatile TablohMediaListenerService connected;
+
+    @Override public void onListenerConnected() {
+        super.onListenerConnected();
+        connected = this;
+    }
+    @Override public void onListenerDisconnected() {
+        if (connected == this) connected = null;
+        super.onListenerDisconnected();
+    }
+    @Override public void onDestroy() {
+        if (connected == this) connected = null;
+        super.onDestroy();
+    }
+    static StatusBarNotification[] activeForLab() {
+        TablohMediaListenerService listener = connected;
+        return listener == null ? null : listener.getActiveNotifications();
+    }
 }
