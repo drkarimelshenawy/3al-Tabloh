@@ -104,9 +104,12 @@ public final class TablohIntegrationPlugin extends Plugin {
         out.put("playing",phase==PlaybackState.STATE_PLAYING);
         out.put("paused",phase==PlaybackState.STATE_PAUSED);
         out.put("state",phase);out.put("duration",duration>0?duration:-1);out.put("position",position);
-        // Only advertise explicit supported actions, never emulate an uncertain toggle.
-        out.put("canPlay",flag(actions,PlaybackState.ACTION_PLAY));
-        out.put("canPause",flag(actions,PlaybackState.ACTION_PAUSE));
+        // A toggle-only session is actionable only from a known, matching state.
+        boolean toggle=flag(actions,PlaybackState.ACTION_PLAY_PAUSE);
+        out.put("canPlay",flag(actions,PlaybackState.ACTION_PLAY) ||
+                (toggle && (phase==PlaybackState.STATE_PAUSED || phase==PlaybackState.STATE_STOPPED)));
+        out.put("canPause",flag(actions,PlaybackState.ACTION_PAUSE) ||
+                (toggle && phase==PlaybackState.STATE_PLAYING));
         out.put("canNext",flag(actions,PlaybackState.ACTION_SKIP_TO_NEXT));
         out.put("canPrevious",flag(actions,PlaybackState.ACTION_SKIP_TO_PREVIOUS));
         out.put("canSeek",duration>0&&flag(actions,PlaybackState.ACTION_SEEK_TO));
@@ -182,6 +185,13 @@ public final class TablohIntegrationPlugin extends Plugin {
             } catch(Exception e) {call.reject("ARTWORK_UNAVAILABLE");}
         });
     }
+    private static boolean toggle(MediaController c) {
+        android.view.KeyEvent down=new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN,android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE);
+        android.view.KeyEvent up=new android.view.KeyEvent(android.view.KeyEvent.ACTION_UP,android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE);
+        boolean accepted=c.dispatchMediaButtonEvent(down);
+        c.dispatchMediaButtonEvent(up);
+        return accepted;
+    }
     @PluginMethod public void control(PluginCall call) {
         getActivity().runOnUiThread(() -> {
             if(!ready(call)) return;
@@ -198,8 +208,17 @@ public final class TablohIntegrationPlugin extends Plugin {
                 if(state==null){call.reject("STATE_UNAVAILABLE");return;}
                 long flags=state.getActions();MediaController.TransportControls ctrl=c.getTransportControls();
                 switch(action) {
-                    case "play": if(!flag(flags,PlaybackState.ACTION_PLAY)){call.reject("UNSUPPORTED_ACTION");return;}ctrl.play();break;
-                    case "pause": if(!flag(flags,PlaybackState.ACTION_PAUSE)){call.reject("UNSUPPORTED_ACTION");return;}ctrl.pause();break;
+                    case "play":
+                        if(state.getState()==PlaybackState.STATE_PLAYING){JSObject result=new JSObject();result.put("already",true);call.resolve(result);return;}
+                        if(flag(flags,PlaybackState.ACTION_PLAY))ctrl.play();
+                        else if(!(flag(flags,PlaybackState.ACTION_PLAY_PAUSE) &&
+                                (state.getState()==PlaybackState.STATE_PAUSED || state.getState()==PlaybackState.STATE_STOPPED) && toggle(c))){call.reject("UNSUPPORTED_ACTION");return;}
+                        break;
+                    case "pause":
+                        if(state.getState()==PlaybackState.STATE_PAUSED){JSObject result=new JSObject();result.put("already",true);call.resolve(result);return;}
+                        if(flag(flags,PlaybackState.ACTION_PAUSE))ctrl.pause();
+                        else if(!(flag(flags,PlaybackState.ACTION_PLAY_PAUSE) && state.getState()==PlaybackState.STATE_PLAYING && toggle(c))){call.reject("UNSUPPORTED_ACTION");return;}
+                        break;
                     case "next": if(!flag(flags,PlaybackState.ACTION_SKIP_TO_NEXT)){call.reject("UNSUPPORTED_ACTION");return;}ctrl.skipToNext();break;
                     case "previous": if(!flag(flags,PlaybackState.ACTION_SKIP_TO_PREVIOUS)){call.reject("UNSUPPORTED_ACTION");return;}ctrl.skipToPrevious();break;
                     case "seek":

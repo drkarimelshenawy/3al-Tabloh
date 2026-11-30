@@ -8,7 +8,7 @@
  function normalizeSnapshot(value){
   if(value?.access!==true)return {access:false,sessions:[],navigation:[],navigationStatus:'permission-required'};
   const sessions=(Array.isArray(value.sessions)?value.sessions:[]).filter(s=>selectSession([s],null,null)).slice(0,16);
-  const navigation=(Array.isArray(value.navigation)?value.navigation:[]).filter(n=>n&&['com.google.android.apps.maps','com.waze'].includes(n.packageName)).slice(0,4);
+  const navigation=(value.navigationStatus==='candidate-notifications'&&Array.isArray(value.navigation)?value.navigation:[]).filter(n=>n&&['com.google.android.apps.maps','com.waze'].includes(n.packageName)).slice(0,4);
   return {access:true,sessions,navigation,navigationStatus:typeof value.navigationStatus==='string'?value.navigationStatus:'read-unavailable'};
  }
  function formatTime(ms){if(!Number.isFinite(ms)||ms<0)return '—';const seconds=Math.floor(ms/1000);return Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')}
@@ -55,7 +55,7 @@
     ui.actions.next.disabled=commandBusy||s.canNext!==true;
     ui.actions.previous.disabled=commandBusy||s.canPrevious!==true;
     ui.actions.open.disabled=commandBusy;
-    ui.seek.disabled=commandBusy||s.canSeek!==true||!Number.isFinite(s.duration)||s.duration<=0;
+    ui.seek.disabled=commandBusy||s.canSeek!==true||!Number.isFinite(s.duration)||s.duration<=0||!Number.isFinite(s.position)||s.position<0;
     if(doc.activeElement!==ui.seek){ui.seek.max=String(Math.max(1,s.duration));ui.seek.value=String(Math.max(0,Math.min(s.duration,s.position)))}
     const key=JSON.stringify([s.id,s.title,s.artist]);
     if(key!==artKey){
@@ -85,7 +85,7 @@
    if(!safe()||!started||doc.hidden||commandBusy||!selected)return;
    const id=selected.id,mark=generation;commandBusy=true;
    for(const b of Object.values(ui.actions))b.disabled=true;ui.seek.disabled=true;
-   try{await api.control({id,action,...(action==='seek'?{position}:{})});if(mark===generation&&dialog.open)ui.feedback.textContent=action==='open'?t('تم طلب فتح التطبيق','Open requested'):t('تم إرسال الأمر؛ التأكيد من حالة المشغل الفعلية','Command requested; verify actual playback state')}
+   try{const result=await api.control({id,action,...(action==='seek'?{position}:{})});if(mark===generation&&dialog.open)ui.feedback.textContent=result?.already===true?t('المشغل بالفعل في الحالة المطلوبة','Player is already in the requested state'):action==='open'?t('تم طلب فتح التطبيق','Open requested'):t('تم إرسال الأمر؛ التأكيد من حالة المشغل الفعلية','Command requested; verify actual playback state')}
    catch{if(mark===generation&&dialog.open)ui.feedback.textContent=t('الأمر غير متاح أو انتهت الجلسة','Action unavailable or session ended')}
    finally{commandBusy=false;if(mark===generation)void refresh()}
   }
@@ -119,7 +119,7 @@
    const navFeedback=el('p'),navigation=el('p','—'),navRows=el('div');navigation.setAttribute('role','status');nav.append(dest,launch,navFeedback,navigation,navRows);
    dialog.append(heading,notice,access,settings,media,nav);doc.body.append(dialog);
    ui={access,session,art,track,artist,time,seek,actions,feedback,dest,navFeedback,navigation,navRows};
-   dialog.addEventListener('close',stop);clearAll();
+   dialog.addEventListener('close',()=>{if(!dialog.open)stop()});clearAll();
   }
   async function open(){
    if(dialog?.open||!safe())return;
@@ -130,7 +130,7 @@
   }
   doc.addEventListener('visibilitychange',()=>{if(!dialog?.open)return;if(doc.hidden){clearInterval(timer);timer=null;clearAll();ui.navigation.textContent='—'}else schedule()});
   root.addEventListener('tabloh-speed',()=>{if(dialog?.open&&!safe())dialog.close()});
-  root.addEventListener('pagehide',()=>{if(dialog?.open){dialog.close();stop()}});
+  root.addEventListener('pagehide',()=>{if(dialog?.open){dialog.close();if(started)stop()}});
  }
  if(typeof module==='object'&&module.exports)module.exports={selectSession,normalizeSnapshot,formatTime};
  if(root.document)root.document.addEventListener('DOMContentLoaded',init);
