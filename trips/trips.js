@@ -69,10 +69,12 @@
   const requested=$('car').value,previous=state.vehicleId;
   if(state.locked||!requested||requested===previous){$('car').value=previous;return}
   $('car').disabled=true;
+  let selected=false;
   try{
    await window.TablohActiveVehicle.select(state.db,requested);
+   selected=true;
    state.vehicleId=requested;state.editingId=null;resetForm();await refresh();message('');
-  }catch(error){$('car').value=previous;message(describe(error))}
+  }catch(error){if(!selected)$('car').value=previous;message(describe(error))}
   finally{$('car').disabled=false}
  }
  async function start(){switchLanguage();$('language').addEventListener('click',()=>{const next=ar()?'en':'ar';localStorage.setItem('3at-lang',next);switchLanguage();resetForm();render()});

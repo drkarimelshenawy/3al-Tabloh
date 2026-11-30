@@ -202,7 +202,7 @@ document.addEventListener('DOMContentLoaded',()=>queueMicrotask(()=>{
    const oldPhoto=card.querySelector('.garage-photo');
    if(photoData||appearance){
     const photo=doc.createElement('img');photo.className='garage-photo';photo.alt='';photo.decoding='async';
-    photo.onload=()=>{const prior=card.querySelector('.garage-photo')||card.querySelector(':scope > svg');prior?.replaceWith(photo)};
+    photo.onload=()=>{const prior=card.querySelector('.garage-photo')||card.querySelector(':scope > svg');if(prior)prior.replaceWith(photo);else card.prepend(photo)};
     photo.src=photoData||'../'+appearance;
    }else if(oldPhoto){
     const fallback=doc.createElement('span');fallback.innerHTML=icon('car');oldPhoto.replaceWith(fallback);
