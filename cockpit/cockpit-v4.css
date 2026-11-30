@@ -1,0 +1,19 @@
+/* All rules are content-local to the existing card. Existing grid and dimensions remain unchanged. */
+.precision-ui .nav-compass .cockpit-v4-map{position:absolute;inset:0;width:100%;height:100%;border-radius:inherit;overflow:hidden;z-index:0;background:#102637;direction:ltr;isolation:isolate}
+.precision-ui .nav-compass[data-live-map=true]::after{z-index:2;bottom:19px;pointer-events:none;font-size:clamp(9px,1.6vmin,12px)}
+.precision-ui .nav-compass[data-live-map=true] .integration-nav-live{z-index:2;inset:4px 32px auto 32px;max-height:46%;padding:4px;background:#071825dc;pointer-events:auto}
+.precision-ui .nav-compass .cockpit-v4-map-hint{position:absolute;inset:auto 5px 32px;z-index:3;pointer-events:none;background:#071825dc;color:#f0dfbb;border-radius:4px;text-align:center;font-size:clamp(9px,1.7vmin,13px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.precision-ui .nav-compass .cockpit-v4-map-hint[hidden]{display:none}
+.precision-ui .cockpit-v4-map .leaflet-control-attribution{font-size:9px;max-width:100%;background:#f4f4f4d9;color:#172d3e}
+.precision-ui .cockpit-v4-map .leaflet-control-attribution a{color:#123b64}
+.precision-ui .cockpit-v4-map .leaflet-control-zoom a{width:26px;height:26px;line-height:26px}
+.precision-ui .cockpit-v4-map .cockpit-v4-map-control{position:absolute;z-index:850;right:4px;bottom:17px;min-height:28px;max-width:70%;width:auto;font-size:10px;padding:2px 5px}
+.precision-ui .cockpit-v4-map.cockpit-v4-locked .leaflet-control-zoom,.precision-ui .cockpit-v4-map.cockpit-v4-locked .cockpit-v4-map-control{display:none}
+.precision-ui .cockpit-v4-map .cockpit-v4-position span{display:block;width:20px;height:20px;border-radius:50%;border:3px solid #fff;background:#1582e6;box-sizing:border-box;box-shadow:0 0 0 5px #1582e65a}
+.precision-ui .cockpit-v4-map .cockpit-v4-position span.heading{border-radius:0;clip-path:polygon(50% 0,100% 100%,50% 73%,0 100%);background:#e5bc79;border:0;box-shadow:none}
+.precision-ui .precision-trip{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.precision-ui .precision-media-metadata .cockpit-v4-media-line{display:flex;align-items:center;gap:4px;min-width:0;overflow:hidden}
+.precision-ui .cockpit-v4-media-line .cockpit-v4-media-text{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.precision-ui .cockpit-v4-media-line .cockpit-v4-media-time{flex:none;direction:ltr;font-size:.86em;font-variant-numeric:tabular-nums}
+.precision-ui .precision-seek[data-external=true]{direction:ltr}
+.precision-ui .media-art[role=button]{cursor:pointer}

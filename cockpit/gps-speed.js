@@ -102,7 +102,7 @@
   function update({phase,kmh=null,timestamp=0,fix=null}){
    permissionPending=phase==='request';
    // In-memory, foreground-only map input. No second watch, persistence or upload.
-   if(!doc.hidden||phase==='stopped')root.dispatchEvent(new CustomEvent('tabloh-gps-fix',{detail:{phase,fix:doc.hidden?null:fix}}));
+   if(!doc.hidden||phase==='stopped')root.dispatchEvent?.(new CustomEvent('tabloh-gps-fix',{detail:{phase,fix:doc.hidden?null:fix}}));
    if(phase==='waiting'&&doc.hidden){queueMicrotask(()=>{if(doc.hidden&&session)void session.stop()})}
    if(['denied','error','unsupported','unavailable'].includes(phase))wanted=false;
    const valid=phase==='tracking'&&typeof kmh==='number'&&Number.isFinite(kmh);
