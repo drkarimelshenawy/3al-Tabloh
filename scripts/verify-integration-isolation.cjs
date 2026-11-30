@@ -2,10 +2,16 @@
 // Opt-in release gate: existing tracked files outside the allowlist must stay byte-identical.
 const {execFileSync}=require('node:child_process');
 const BASE='ff6e3221aa0a7704d820fcf12125b197f6711866';
-const allowed=new Set(['src/native/android/TablohMediaListenerService.java','src/native/android/TablohIntegrationPolicy.java','src/native/android/TablohIntegrationPlugin.java','scripts/configure-drive-launcher.cjs','cockpit/integration-lab.js','cockpit/integration-lab.css','scripts/prepare-android.cjs','tests/integration-v3.test.cjs','tests/IntegrationPolicyHostTest.java','scripts/verify-integration-isolation.cjs','docs/smart-integration-v3-lab.md','package.json','sw.js','src/app/01-foundation-routing.part','assets/app.js','assets/appcore-pair.mjs','assets/telemetry.js']);
+const allowed=new Set(['src/native/android/TablohMediaListenerService.java','src/native/android/TablohIntegrationPolicy.java','src/native/android/TablohIntegrationPlugin.java','scripts/configure-drive-launcher.cjs','src/native/native-platform.js','cockpit/integration-lab.js','cockpit/integration-lab.css','scripts/prepare-android.cjs','tests/integration-v3.test.cjs','tests/IntegrationPolicyHostTest.java','scripts/verify-integration-isolation.cjs','docs/smart-integration-v3-lab.md','package.json','sw.js','src/app/01-foundation-routing.part','assets/app.js','assets/appcore-pair.mjs','assets/telemetry.js']);
 const changed=execFileSync('git',['diff','--name-only','--no-renames',BASE,'--'],{encoding:'utf8'}).trim().split('\n').filter(Boolean);
 const rejected=changed.filter(p=>!allowed.has(p));
 if(rejected.length)throw Error('Unexpected change outside Integration V3 isolation: '+rejected.join(', '));
+// Only the exact new-dialog Android Back guard may differ in the native platform layer.
+const nativeFile='src/native/native-platform.js';
+const originalNative=execFileSync('git',['show',BASE+':'+nativeFile],{encoding:'utf8'});
+const currentNative=require('node:fs').readFileSync(nativeFile,'utf8');
+const expectedNative=originalNative.replace('    const close = backTarget();',"    // Experimental Integration V3 dialog only; leave every existing Back path unchanged.\n    const labClose = d.querySelector('#tabloh-integration-lab[open] header button');\n    if (labClose) { labClose.click(); return 'integration-lab'; }\n    const close = backTarget();");
+if(currentNative!==expectedNative)throw Error('Unexpected changes in native platform layer');
 // Release metadata may change only in the approved markers, never other logic.
 const markers={
  'package.json':s=>s.replace(/"version": "[\d.]+"/,'"version": "VERSION"').replace(/"cacheRevision": \d+/,'"cacheRevision": REVISION'),

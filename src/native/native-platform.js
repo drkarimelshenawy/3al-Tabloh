@@ -169,6 +169,9 @@
   function handleBack({ canGoBack = false } = {}) {
     // Preserve in-flight transactions; the shared app sets these while saving.
     if (d.querySelector('[data-busy="1"],[data-saving="1"]')) return 'busy';
+    // Experimental Integration V3 dialog only; leave every existing Back path unchanged.
+    const labClose = d.querySelector('#tabloh-integration-lab[open] header button');
+    if (labClose) { labClose.click(); return 'integration-lab'; }
     const close = backTarget();
     if (close) { close.click(); return 'sheet'; }
     const layer = d.querySelector('.notification-layer');

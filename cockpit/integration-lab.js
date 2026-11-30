@@ -75,7 +75,7 @@
   }
   async function refresh(){
    if(!dialog?.open||!started||doc.hidden||pending)return;
-   if(!safe()){dialog.close();return}
+   if(!safe()){closeLab();return}
    pending=true;const mark=generation;
    try{const value=await api.snapshot();if(mark===generation&&dialog.open&&!doc.hidden)render(value)}
    catch{if(mark===generation&&dialog.open){clearAll();ui.access.textContent=t('تعذر قراءة الجسر؛ حاول مجددًا','Bridge unavailable; retry');ui.navigation.textContent='—'}}
@@ -99,9 +99,10 @@
   function stop(){
    generation++;started=false;clearInterval(timer);timer=null;preferred='';clearAll();ui.dest.value='';ui.feedback.textContent='';ui.navFeedback.textContent='';ui.navigation.textContent='—';void api.stopLab().catch(()=>{});
   }
+  function closeLab(){if(dialog?.open){stop();dialog.close()}}
   function create(){
    dialog=el('dialog');dialog.id='tabloh-integration-lab';dialog.dir=en?'ltr':'rtl';dialog.setAttribute('aria-label','Smart Integration V3 — QA');
-   const heading=el('header');heading.append(el('h2','Smart Integration V3 — QA'),btn(t('إغلاق','Close'),()=>dialog.close()));
+   const heading=el('header');heading.append(el('h2','Smart Integration V3 — QA'),btn(t('إغلاق','Close'),closeLab));
    const notice=el('p',t('اختبار معزول والسيارة متوقفة. يعرض جلسات الميديا وإشعارات الملاحة المتوافقة فقط، محليًا دون حفظ أو إرسال.','Isolated parked-only test. Reads supported media sessions and navigation notifications locally; no storage or upload.'));
    const access=el('p','—');access.setAttribute('role','status');
    const settings=btn(t('صلاحية الوصول للإشعارات','Notification access settings'),()=>{if(safe()&&started)void api.permissionSettings().catch(()=>{access.textContent=t('تعذر فتح الإعدادات','Settings unavailable')})});
@@ -119,7 +120,8 @@
    const navFeedback=el('p'),navigation=el('p','—'),navRows=el('div');navigation.setAttribute('role','status');nav.append(dest,launch,navFeedback,navigation,navRows);
    dialog.append(heading,notice,access,settings,media,nav);doc.body.append(dialog);
    ui={access,session,art,track,artist,time,seek,actions,feedback,dest,navFeedback,navigation,navRows};
-   dialog.addEventListener('close',()=>{if(!dialog.open)stop()});clearAll();
+   dialog.addEventListener('cancel',event=>{event.preventDefault();closeLab()});
+   dialog.addEventListener('close',()=>{if(!dialog.open&&started)stop()});clearAll();
   }
   async function open(){
    if(dialog?.open||!safe())return;
@@ -129,9 +131,9 @@
    catch{if(mark===generation&&dialog.open)ui.access.textContent=t('الجسر غير متاح؛ أغلق المختبر وأعد المحاولة','Bridge unavailable; close and retry')}
   }
   doc.addEventListener('visibilitychange',()=>{if(!dialog?.open)return;if(doc.hidden){clearInterval(timer);timer=null;clearAll();ui.navigation.textContent='—'}else schedule()});
-  root.addEventListener('tabloh-speed',()=>{if(dialog?.open&&!safe())dialog.close()});
-  root.addEventListener('pagehide',()=>{if(dialog?.open){dialog.close();if(started)stop()}});
+  root.addEventListener('tabloh-speed',()=>{if(dialog?.open&&!safe())closeLab()});
+  root.addEventListener('pagehide',closeLab);
  }
  if(typeof module==='object'&&module.exports)module.exports={selectSession,normalizeSnapshot,formatTime};
- if(root.document)root.document.addEventListener('DOMContentLoaded',init);
+ if(root.document)root.document.addEventListener('DOMContentLoaded',()=>queueMicrotask(init));
 })(typeof globalThis!=='undefined'?globalThis:this);
