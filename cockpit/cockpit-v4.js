@@ -13,8 +13,7 @@
   if(!s||s.error||s.statistics!==true||!['running','paused'].includes(s.phase)||!Number.isFinite(s.distanceM)||s.distanceM<0||!Number.isFinite(s.durationMs)||s.durationMs<0)return null;
   return {km:(s.distanceM/1000).toFixed(1),minutes:Math.floor(s.durationMs/60000),paused:s.phase==='paused'};
  }
- function mediaTime(ms){if(!Number.isFinite(ms)||ms<0)return '—';const sec=Math.floor(ms/1000);return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')}
- if(typeof module==='object'&&module.exports)module.exports={validFix,tilePermission,tripSummary,mediaTime};
+ if(typeof module==='object'&&module.exports)module.exports={validFix,tilePermission,tripSummary};
  const doc=root.document;if(!doc)return;
  function init(){
   if(!root.Capacitor?.isNativePlatform?.()||!['drive','autohome'].includes(doc.body.dataset.runtime))return;
@@ -71,7 +70,7 @@
    }catch{stopMap();message(t('تعذر عرض الخريطة؛ الملاحة الخارجية متاحة','Map unavailable; external navigation remains available'))}
   }
   function draw(){
-   if(!allowed()||!L){stopMap();status();return}
+   if(!allowed()||!L){if(map||canvas)stopMap();status();return}
    if(!map)createMap();
    if(!map||!marker)return;
    const point=[lastFix.lat,lastFix.lon];marker.setLatLng(point);

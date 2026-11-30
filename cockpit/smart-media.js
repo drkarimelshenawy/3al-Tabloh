@@ -30,7 +30,7 @@ function init(){
  let artKey='',artSeq=0;
  const art=media.querySelector('.media-art'),artSvg=art?.querySelector('svg');
  let artImg=null;
- function clearArt(){artKey='';artSeq++;if(artImg){artImg.removeAttribute('src');artImg.hidden=true}if(artSvg)artSvg.style.visibility=''}
+ function clearArt(){artKey='';artSeq++;if(artImg){artImg.removeAttribute('src');artImg.hidden=true}if(artSvg)artSvg.style.visibility='';art?.removeAttribute('role');art?.removeAttribute('tabindex');art?.removeAttribute('aria-label')}
  function updateArt(session){if(!live||!art)return;const key=JSON.stringify([session.id,session.title,session.artist]);if(key===artKey)return;clearArt();artKey=key;const mark=artSeq;void live.artwork(session.id).then(r=>{if(mark!==artSeq||disposed||doc.hidden||!selected||selected.id!==session.id)return;const src=r?.dataUrl;if(typeof src!=='string'||!src.startsWith('data:image/jpeg;base64,')||src.length>90000)return;if(!artImg){artImg=doc.createElement('img');artImg.alt='';artImg.className='integration-live-art';art.append(artImg)}artImg.src=src;artImg.hidden=false;if(artSvg)artSvg.style.visibility='hidden'}).catch(()=>{})}
  function chooseLive(sessions){return selectLiveSession(sessions,prefs,selected?.id)}
  let prefs=safePrefs(root.localStorage),selected=null,access=null,ticking=false,labels=new Map();
@@ -45,11 +45,12 @@ function init(){
   source='remote';feedback='';feedbackUntil=0;
   if(live){labels.set(session.packageName,session.label||session.packageName);updateArt(session)}
   title.textContent=(session.title&&session.title.trim())||labels.get(session.packageName)||session.packageName;
-  detail.textContent=[session.artist,labels.get(session.packageName)||session.packageName].filter(Boolean).join(' • ');
-  detail.hidden=false;
-  title.dataset.source=detail.textContent;
+  const metadata=[session.artist,labels.get(session.packageName)||session.packageName].filter(Boolean).join(' • ');
+  detail.textContent=metadata;detail.hidden=false;title.dataset.source=metadata;
+  if(live){title.dir='auto';title.title=title.textContent;detail.title=metadata;art?.setAttribute('role','button');art?.setAttribute('tabindex','0');art?.setAttribute('aria-label',say('فتح المشغل النشط','Open active player'));}
   seek.dataset.external='true';
   const duration=Number(session.duration),position=Number(session.position);
+  if(live){const fmt=ms=>{if(!Number.isFinite(ms)||ms<0)return '—';const sec=Math.floor(ms/1000);return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')};const line=doc.createElement('span');line.className='cockpit-v4-media-line';const text=doc.createElement('span');text.className='cockpit-v4-media-text';text.dir='auto';text.textContent=metadata;const time=doc.createElement('span');time.className='cockpit-v4-media-time';time.textContent=fmt(position)+' / '+fmt(duration);line.append(text,time);detail.replaceChildren(line);detail.title=metadata+' · '+time.textContent;}
   const canSeek=session.canSeek&&Number.isFinite(duration)&&duration>0&&(!live||(Number.isFinite(position)&&position>=0));
   seek.disabled=!canSeek;
   if(doc.activeElement!==seek)seek.value=Number.isFinite(duration)&&duration>0&&Number.isFinite(position)&&position>=0?String(Math.min(100,position/duration*100)): '0';
@@ -68,7 +69,7 @@ function init(){
   play.querySelector('path')?.setAttribute('d',session.playing?'M8 5v14M16 5v14':'m9 5 11 7-11 7Z');
  }
  function showLocal(){
-  clearArt();source='local';selected=null;seek.dataset.external='false';
+  clearArt();title.removeAttribute('dir');title.removeAttribute('title');detail.removeAttribute('title');source='local';selected=null;seek.dataset.external='false';
   const file=doc.getElementById('mediaLocalFile')?.files?.[0],available=!!player.getAttribute('src');
   title.textContent=file?.name||say('لا توجد وسائط مختارة','No media selected');
   detail.textContent=available?(player.paused?say('متوقف مؤقتًا • الجهاز','Paused • local'):say('تشغيل محلي','Local playback')):
@@ -83,7 +84,7 @@ function init(){
   if(rep){rep.disabled=!available;rep.setAttribute('aria-pressed',String(player.loop))}
  }
  function showFallback(){
-  clearArt();source='fallback';selected=null;seek.dataset.external='true';seek.disabled=true;seek.value='0';
+  clearArt();title.removeAttribute('dir');title.removeAttribute('title');detail.removeAttribute('title');source='fallback';selected=null;seek.dataset.external='true';seek.disabled=true;seek.value='0';
   play.setAttribute('aria-pressed','false');play.querySelector('path')?.setAttribute('d','m9 5 11 7-11 7Z');
   title.textContent=labels.get(prefs.defaultApp)||say('لا يوجد تشغيل نشط','No active media');
   detail.hidden=false;detail.textContent=Date.now()<feedbackUntil?feedback:(live&&access===false?say('فعّل صلاحية الميديا من زر المصدر','Enable media access via source button'):prefs.defaultApp?
@@ -146,6 +147,8 @@ function init(){
   }finally{resuming=false;void refresh()}
  }
  function resumeDefault(){return resumePackage(prefs.defaultApp)}
+ // Album art opens only the currently selected native session, on explicit action.
+ if(live&&art){const openActive=()=>{if(selected?.id&&!doc.hidden&&doc.body.dataset.drivingSafety!=='active')void live.control({id:selected.id,action:'open'}).catch(()=>feedbackMessage(say('تعذر فتح المشغل','Could not open player')))};art.addEventListener('click',e=>{if(selected?.id){e.preventDefault();e.stopPropagation();openActive()}});art.addEventListener('keydown',e=>{if(selected?.id&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openActive()}})}
  // Keep the local player independent from remote Android sessions.
  main.addEventListener('click',event=>{
   const b=event.target.closest('.auto-media [data-auto-action="play"]');
