@@ -40,7 +40,7 @@
      if(token!==generation)return;
      if(error){report('error-active');return;}
      const kmh=speedKmh(position,clock());
-     report(kmh===null?'weak':'tracking',kmh);
+     notify({phase:kmh===null?'weak':'tracking',kmh,timestamp:position?.timestamp});
     });
     if(token!==generation){
      await Promise.resolve(plugin.clearWatch({id:proposedId})).catch(()=>{});
@@ -89,10 +89,11 @@
   };
   const plugin=root.TablohNativeApp===true?(root.TablohDriveNative?.plugin('Geolocation')||root.Capacitor?.Plugins?.Geolocation):null;
   let session;
-  function update({phase,kmh=null}){
+  function update({phase,kmh=null,timestamp=0}){
    const valid=phase==='tracking'&&typeof kmh==='number'&&Number.isFinite(kmh);
-   speedNumber.textContent=valid?String(kmh):'—';
-   dial.setAttribute('aria-label',valid?say('السرعة من GPS: '+kmh+' كم/س','GPS speed: '+kmh+' km/h'):say('سرعة غير متاحة','Speed unavailable'));
+   if(root.TablohSpeedSource)root.dispatchEvent(new CustomEvent('tabloh-speed-reading',{detail:{source:'gps',kmh:valid?kmh:null,timestamp}}));
+   else speedNumber.textContent=valid?String(kmh):'—';
+   if(!root.TablohSpeedSource)dial.setAttribute('aria-label',valid?say('السرعة من GPS: '+kmh+' كم/س','GPS speed: '+kmh+' km/h'):say('سرعة غير متاحة','Speed unavailable'));
    description.textContent=valid
      ?say('القراءة من GPS الهاتف وليست من عداد السيارة. لا تعتمد عليها للقيادة.','Phone GPS estimate, not your car speedometer. Do not rely on it while driving.')
      :say('لا توجد قراءة سرعة موثوقة حاليًا.','No reliable speed reading available.');

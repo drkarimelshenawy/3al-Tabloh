@@ -65,7 +65,7 @@ document.addEventListener('DOMContentLoaded',()=>queueMicrotask(()=>{
  }catch{}
  function entries(){
   const actions=shortcutSpecs.map(([action,glyph,label])=>({id:'action:'+action,action,glyph,label}));
-  const pinned=favorites.filter(a=>typeof a?.packageName==='string'&&typeof a.label==='string')
+  const pinned=favorites.filter(a=>typeof a?.packageName==='string'&&typeof a.label==='string'&&!root.TablohHiddenApps?.has(a.packageName))
    .map(app=>({id:'app:'+app.packageName,app,label:app.label,glyph:'apps'}));
   const all=[...actions,...pinned];
   if(!orderedIds)return all;
@@ -218,6 +218,7 @@ document.addEventListener('DOMContentLoaded',()=>queueMicrotask(()=>{
   }catch{/* Garage is not initialized or storage is unavailable. */}
   finally{db?.close()}
  }
+ root.addEventListener('tabloh-hidden-apps',draw);
  void vehicleSummary();
  doc.addEventListener('visibilitychange',()=>{if(!doc.hidden)void vehicleSummary()});
  root.addEventListener('tabloh-active-vehicle',()=>{void vehicleSummary()});

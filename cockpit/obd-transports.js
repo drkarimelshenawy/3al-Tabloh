@@ -30,7 +30,7 @@
    const raw=await plugin.readPid({pid});
    if(!active())throw Error('read-cancelled');
    if(raw?.pid!==pid||typeof raw.raw!=='string')throw Error('invalid-pid-response');
-   rows.push({pid,reading:decoder.decode(pid,raw.raw)});
+   rows.push({pid,reading:decoder.decode(pid,raw.raw),timestamp:Date.now()});
   }
   return rows;
  }
@@ -67,6 +67,8 @@
   function stopLive(){live=false;clearTimeout(timer);timer=null;}
   const announce=s=>{status.textContent=s;el('deviceStatus').textContent=s};
   const render=rows=>{
+   const speed=rows?.find(x=>x.pid==='0D');
+   root.dispatchEvent?.(new CustomEvent('tabloh-speed-reading',{detail:{source:'obd',kmh:speed?.reading?.value??null,timestamp:speed?.timestamp??0}}));
    results.replaceChildren();
    const summary=el("obdSummary");if(summary){const speed=rows?.find(x=>x.pid==="0D")?.reading?.value,rpm=rows?.find(x=>x.pid==="0C")?.reading?.value;summary.textContent=t("سرعة OBD: ","OBD speed: ")+(Number.isFinite(speed)?speed+" km/h":"—")+" · RPM: "+(Number.isFinite(rpm)?rpm:"—");}
    for(const pid of PIDS){

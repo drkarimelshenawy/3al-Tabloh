@@ -29,7 +29,7 @@
   for(const pid of PIDS){
    const response=await plugin.readPid({pid});
    if(response?.pid!==pid||typeof response.raw!=='string')throw Error('obd-response-mismatch');
-   rows.push({pid,reading:decoder.decode(pid,response.raw)});
+   rows.push({pid,reading:decoder.decode(pid,response.raw),timestamp:Date.now()});
   }
   return rows;
  }
@@ -55,6 +55,8 @@
    disconnect.disabled=!connected&&!busy;
   };
   const draw=rows=>{
+   const speed=rows?.find(x=>x.pid==='0D');
+   root.dispatchEvent?.(new CustomEvent('tabloh-speed-reading',{detail:{source:'obd',kmh:speed?.reading?.value??null,timestamp:speed?.timestamp??0}}));
    results.replaceChildren();
    for(const pid of PIDS){
     const reading=rows?.find(x=>x.pid===pid)?.reading||null;

@@ -19,6 +19,30 @@ function init(){
  const favKey='3al-tabloh:drive:favorites:v1';
  let apps=[],limit=PAGE,loading=false,activeLoad=0;
  let observer=null;
+ const foldersKey='3al-tabloh:autohome:folders:v1';
+ let folders={automatic:true,names:[],assignments:{}};
+ try{const saved=JSON.parse(root.localStorage.getItem(foldersKey)||'null');if(saved&&Array.isArray(saved.names)&&saved.assignments&&typeof saved.assignments==='object')folders={automatic:saved.automatic!==false,names:saved.names.filter(x=>typeof x==='string'&&x.length<=40).slice(0,50),assignments:saved.assignments}}catch{}
+ const folderSelect=doc.createElement('select');folderSelect.setAttribute('aria-label',say('المجلد','Folder'));
+ const folderTools=doc.createElement('div');folderTools.className='drive-folder-tools';
+ const autoLabel=doc.createElement('label'),auto=doc.createElement('input');auto.type='checkbox';auto.checked=folders.automatic;autoLabel.append(auto,doc.createTextNode(say('تنظيم تلقائي','Automatic organization')));
+ folderTools.append(autoLabel,folderSelect);panel.insertBefore(folderTools,listing);
+ const category=app=>{
+  if(Object.hasOwn(folders.assignments,app.packageName)&&folders.names.includes(folders.assignments[app.packageName]))return folders.assignments[app.packageName];
+  if(!folders.automatic)return '';
+  const text=(app.packageName+' '+app.label).toLowerCase();
+  if(/music|spotify|youtube|media|player|موسيقى|اغاني/.test(text))return say('ميديا','Media');
+  if(/maps|waze|navigation|خرائط|ملاحة/.test(text))return say('ملاحة','Navigation');
+  if(/whatsapp|telegram|phone|dialer|messag|تواصل|رسائل/.test(text))return say('تواصل','Communication');
+  return say('أدوات وأخرى','Tools and other');
+ };
+ function saveFolders(){try{root.localStorage.setItem(foldersKey,JSON.stringify(folders));render()}catch{status.textContent=say('تعذر حفظ المجلدات.','Could not save folders.')}}
+ auto.onchange=()=>{folders.automatic=auto.checked;saveFolders()};
+ function tool(text,action){const b=doc.createElement('button');b.type='button';b.textContent=text;b.onclick=()=>{if(doc.body.dataset.drivingSafety==='active')return;action()};folderTools.append(b)}
+ tool(say('مجلد جديد','New folder'),()=>{const name=root.prompt(say('اسم المجلد','Folder name'))?.trim().slice(0,40);if(name&&!folders.names.includes(name)){folders.names.push(name);saveFolders()}});
+ tool(say('إعادة تسمية','Rename'),()=>{const old=folderSelect.value;if(!folders.names.includes(old))return;const name=root.prompt(say('الاسم الجديد','New name'),old)?.trim().slice(0,40);if(!name||folders.names.includes(name))return;folders.names=folders.names.map(x=>x===old?name:x);for(const pkg of Object.keys(folders.assignments))if(folders.assignments[pkg]===old)folders.assignments[pkg]=name;folderSelect.value='';saveFolders()});
+ tool(say('تقديم المجلد','Move folder first'),()=>{const name=folderSelect.value;if(!folders.names.includes(name))return;folders.names=[name,...folders.names.filter(x=>x!==name)];saveFolders()});
+ folderSelect.onchange=()=>{limit=PAGE;render()};
+
  function favorites(){
   try{const x=JSON.parse(root.localStorage.getItem(favKey)||'[]');return Array.isArray(x)?x:[]}catch{return []}
  }
@@ -57,9 +81,15 @@ function init(){
   },{root:panel,rootMargin:'100px'});
  }
  function render(){
+  observer?.disconnect();
   listing.replaceChildren();
   const term=(search.value||'').trim().toLocaleLowerCase();
-  const visible=apps.filter(app=>app.label.toLocaleLowerCase().includes(term));
+  const chosen=folderSelect.value;
+  const groups=[...folders.names,...new Set(apps.map(category).filter(Boolean))];
+  folderSelect.replaceChildren();
+  for(const name of ['',...new Set(groups)]){const option=doc.createElement('option');option.value=name;option.textContent=name||say('كل التطبيقات','All apps');folderSelect.append(option)}
+  folderSelect.value=groups.includes(chosen)?chosen:'';
+  const visible=apps.filter(app=>!root.TablohHiddenApps?.has(app.packageName)&&(!folderSelect.value||category(app)===folderSelect.value)&&app.label.toLocaleLowerCase().includes(term));
   const starred=new Set(favorites().map(a=>a.packageName));
   for(const app of visible.slice(0,limit)){
    const row=doc.createElement('div');row.className='drive-app-row';
@@ -87,7 +117,11 @@ function init(){
     favorite.textContent=value?'★':'☆';
     favorite.setAttribute('aria-pressed',String(value));
    });
-   row.append(button,favorite);listing.append(row);
+   const assign=doc.createElement('select');assign.setAttribute('aria-label',say('نقل إلى مجلد: ','Move to folder: ')+app.label);
+   for(const name of ['',...folders.names]){const option=doc.createElement('option');option.value=name;option.textContent=name||say('تلقائي / بدون مجلد','Automatic / no folder');assign.append(option)}
+   assign.value=Object.hasOwn(folders.assignments,app.packageName)?folders.assignments[app.packageName]:'';
+   assign.onchange=()=>{if(doc.body.dataset.drivingSafety==='active'){render();return}if(assign.value)folders.assignments[app.packageName]=assign.value;else delete folders.assignments[app.packageName];saveFolders()};
+   row.append(button,favorite,assign);listing.append(row);
    if(observer)observer.observe(icon);
    else if(listing.childElementCount<=12)void loadIcon(app.packageName,icon);
   }
@@ -122,8 +156,10 @@ function init(){
   }finally{loading=false;refresh.disabled=false}
  }
  search.addEventListener('input',()=>{limit=PAGE;render()});
+ root.addEventListener('tabloh-hidden-apps',render);
  refresh.addEventListener('click',()=>{void load()});
- panel.addEventListener('toggle',()=>{if(panel.open&&!apps.length)void load()});
+ panel.addEventListener('toggle',()=>{if(panel.open)void load()});
+ doc.addEventListener('visibilitychange',()=>{if(!doc.hidden&&panel.open){icons.clear();void load()}});
  root.addEventListener('pagehide',()=>{observer?.disconnect();activeLoad++},{once:true});
  if(!supported()){refresh.disabled=true;search.disabled=true}
 }
