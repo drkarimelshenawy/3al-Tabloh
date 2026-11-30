@@ -90,7 +90,7 @@ test('Play UI is untouched in local mode and both cockpits share the same contro
  assert.match(js,/player\.getAttribute\('src'\)/);
  assert.match(js,/prefs=\{\.\.\.prefs,mode:'local'\}/);
  assert.match(html,/smart-media\.js/);
- assert.match(html,/mode=autohome/);
+ assert.match(read('cockpit/sovereign-ui.js'),/mode==='autohome'/);
 });
 
 test('Offline bundle knows its newly changed Smart Media source',()=>{
