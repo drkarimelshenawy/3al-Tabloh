@@ -12,6 +12,11 @@ function selectSession(sessions,mode,defaultApp){
  if(mode==='fixed')return valid.find(s=>s.packageName===defaultApp)||null;
  return valid.find(s=>s.playing)||valid.find(s=>s.packageName===defaultApp)||null;
 }
+function selectLiveSession(sessions,prefs,previous){
+ const valid=Array.isArray(sessions)?sessions.filter(s=>s&&typeof s.id==='string'&&s.id&&typeof s.packageName==='string'&&!['com.altabloh.app','com.altabloh.app.qa'].includes(s.packageName)):[];
+ if(prefs?.mode==='fixed')return valid.find(s=>s.packageName===prefs.defaultApp&&s.playing)||valid.find(s=>s.packageName===prefs.defaultApp)||null;
+ return valid.find(s=>s.playing&&s.id===previous)||valid.find(s=>s.playing)||valid.find(s=>s.id===previous)||valid.find(s=>s.packageName===prefs?.defaultApp)||valid.find(s=>s.paused)||valid[0]||null;
+}
 function init(){
  const doc=root.document,media=doc.querySelector('.auto-media'),main=doc.querySelector('.automotive');
  const play=media?.querySelector('[data-auto-action="play"]'),pick=media?.querySelector('.precision-media-source');
@@ -27,9 +32,9 @@ function init(){
  let artImg=null;
  function clearArt(){artKey='';artSeq++;if(artImg){artImg.removeAttribute('src');artImg.hidden=true}if(artSvg)artSvg.style.visibility=''}
  function updateArt(session){if(!live||!art)return;const key=JSON.stringify([session.id,session.title,session.artist]);if(key===artKey)return;clearArt();artKey=key;const mark=artSeq;void live.artwork(session.id).then(r=>{if(mark!==artSeq||disposed||doc.hidden||!selected||selected.id!==session.id)return;const src=r?.dataUrl;if(typeof src!=='string'||!src.startsWith('data:image/jpeg;base64,')||src.length>90000)return;if(!artImg){artImg=doc.createElement('img');artImg.alt='';artImg.className='integration-live-art';art.append(artImg)}artImg.src=src;artImg.hidden=false;if(artSvg)artSvg.style.visibility='hidden'}).catch(()=>{})}
- function chooseLive(sessions){const valid=Array.isArray(sessions)?sessions:[];if(prefs.mode==='fixed')return valid.find(s=>s.packageName===prefs.defaultApp&&s.playing)||valid.find(s=>s.packageName===prefs.defaultApp)||null;return valid.find(s=>s.playing&&s.id===selected?.id)||valid.find(s=>s.playing)||valid.find(s=>s.id===selected?.id)||valid.find(s=>s.packageName===prefs.defaultApp)||valid.find(s=>s.paused)||valid[0]||null}
+ function chooseLive(sessions){return selectLiveSession(sessions,prefs,selected?.id)}
  let prefs=safePrefs(root.localStorage),selected=null,access=null,ticking=false,labels=new Map();
- let source='local',resuming=false,feedback='',feedbackUntil=0;
+ let source=live?'fallback':'local',resuming=false,feedback='',feedbackUntil=0,commandBusy=false;
  function feedbackMessage(text){
   feedback=text;feedbackUntil=Date.now()+15000;
   if(detail)detail.textContent=text;
@@ -45,7 +50,7 @@ function init(){
   title.dataset.source=detail.textContent;
   seek.dataset.external='true';
   const duration=Number(session.duration),position=Number(session.position);
-  const canSeek=session.canSeek&&Number.isFinite(duration)&&duration>0;
+  const canSeek=session.canSeek&&Number.isFinite(duration)&&duration>0&&(!live||(Number.isFinite(position)&&position>=0));
   seek.disabled=!canSeek;
   if(doc.activeElement!==seek)seek.value=Number.isFinite(duration)&&duration>0&&Number.isFinite(position)&&position>=0?String(Math.min(100,position/duration*100)): '0';
   for(const [name,can] of [['previous',session.canPrevious],['next',session.canNext]]){
@@ -112,14 +117,15 @@ function init(){
   finally{ticking=false}
  }
  async function send(action,position){
-  if(!selected||!supported())return;
-  const pkg=selected.packageName;const args={packageName:pkg,action};
+  if(!selected||!supported()||commandBusy||doc.hidden)return;
+  commandBusy=true;const target=selected;
+  const pkg=target.packageName;const args={packageName:pkg,action};
   if(action==='seek')args.position=position;
-  try{if(live&&selected.id){await live.control({id:selected.id,action:action==='playPause'?(selected.playing?'pause':'play'):action,...(action==='seek'?{position}:{})})}else await native().controlMedia(args);await refresh()}
+  try{if(live&&target.id){await live.control({id:target.id,action:action==='playPause'?(target.playing?'pause':'play'):action,...(action==='seek'?{position}:{})})}else await native().controlMedia(args);await refresh()}
   catch{
    const message=say('هذا المشغّل لا يدعم الأمر، أو انتهت جلسة تشغيله.','Player rejected this command or its media session ended.');
    status.textContent=message;feedbackMessage(message);void refresh();
-  }
+  }finally{commandBusy=false}
  }
  async function resumePackage(packageName){
   if(!packageName||!supported()||!native()?.resumeMedia||resuming)return;
@@ -239,6 +245,7 @@ function init(){
  }
  function openDialog(){
   mode.value=live&&prefs.mode==='local'&&!player.getAttribute('src')?'auto':prefs.mode||'auto';status.textContent='';
+  if(live){heading.textContent=say('مشغّل الميديا','Media player');explanation.textContent=say('يظهر المشغّل النشط تلقائيًا. يمكنك اختيار مشغّل احتياطي أو ملف محلي عند الحاجة.','Active playback appears automatically. Optionally choose a fallback player or local file.');modeLabel.textContent=say('وضع التشغيل (اختياري)','Playback mode (optional)');}
   apps.value=prefs.defaultApp||'';
   if(!dialog.open)dialog.showModal();void loadApps();
  }
@@ -285,7 +292,7 @@ function init(){
  root.addEventListener('pagehide',()=>{disposed=true;root.clearInterval(timer);clearArt()},{once:true});
  void refresh();
 }
-if(typeof module==='object'&&module.exports)module.exports={safePrefs,selectSession};
+if(typeof module==='object'&&module.exports)module.exports={safePrefs,selectSession,selectLiveSession};
 if(typeof document!=='undefined')document.addEventListener('DOMContentLoaded',()=>{
  root.requestAnimationFrame(()=>root.requestAnimationFrame(init));
 });

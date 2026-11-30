@@ -1,10 +1,11 @@
 /* V3 live bridge: native Android only; preserve existing card geometry. */
 (function(root){'use strict';
  const doc=root.document;
+ let proxy=null;
  let started=false,starting=null,pending=null,cached=null,cacheAt=0,epoch=0;
  function plugin(){
   const c=root.Capacitor;if(!c?.isNativePlatform?.()||c.isPluginAvailable?.('TablohIntegration')!==true)return null;
-  return c.Plugins?.TablohIntegration||(typeof c.registerPlugin==='function'?c.registerPlugin('TablohIntegration'):null);
+  return c.Plugins?.TablohIntegration||(proxy||(typeof c.registerPlugin==='function'?(proxy=c.registerPlugin('TablohIntegration')):null));
  }
  const available=()=>!!plugin();
  async function ensure(){
