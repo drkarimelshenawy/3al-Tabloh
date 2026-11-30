@@ -6,7 +6,8 @@ function safePrefs(store){
 }
 function selectSession(sessions,mode,defaultApp){
  if(!Array.isArray(sessions))return null;
- const valid=sessions.filter(s=>s&&typeof s.packageName==='string');
+ const valid=sessions.filter(s=>s&&typeof s.packageName==='string'&&
+  s.packageName!=='com.altabloh.app'&&s.packageName!=='com.altabloh.app.qa');
  if(mode==='local')return null;
  if(mode==='fixed')return valid.find(s=>s.packageName===defaultApp)||null;
  return valid.find(s=>s.playing)||valid.find(s=>s.packageName===defaultApp)||null;
@@ -21,9 +22,15 @@ function init(){
  const supported=()=>!!(root.Capacitor?.isNativePlatform?.()&&native()?.mediaSessions&&native()?.controlMedia);
  const title=doc.getElementById('autoTrack'),detail=doc.getElementById('autoPlayback');
  let prefs=safePrefs(root.localStorage),selected=null,access=null,ticking=false,labels=new Map();
+ let source='local',resuming=false,feedback='',feedbackUntil=0;
+ function feedbackMessage(text){
+  feedback=text;feedbackUntil=Date.now()+15000;
+  if(detail)detail.textContent=text;
+ }
  let disposed=false;
  function save(){try{root.localStorage.setItem(KEY,JSON.stringify(prefs))}catch{}}
  function describeSession(session){
+  source='remote';feedback='';feedbackUntil=0;
   title.textContent=(session.title&&session.title.trim())||labels.get(session.packageName)||session.packageName;
   detail.textContent=[session.artist,labels.get(session.packageName)||session.packageName].filter(Boolean).join(' • ');
   detail.hidden=false;
@@ -46,7 +53,7 @@ function init(){
   play.querySelector('path')?.setAttribute('d',session.playing?'M8 5v14M16 5v14':'m9 5 11 7-11 7Z');
  }
  function showLocal(){
-  selected=null;seek.dataset.external='false';
+  source='local';selected=null;seek.dataset.external='false';
   const file=doc.getElementById('mediaLocalFile')?.files?.[0],available=!!player.getAttribute('src');
   title.textContent=file?.name||say('لا توجد وسائط مختارة','No media selected');
   detail.textContent=available?(player.paused?say('متوقف مؤقتًا • الجهاز','Paused • local'):say('تشغيل محلي','Local playback')):
@@ -61,12 +68,13 @@ function init(){
   if(rep){rep.disabled=!available;rep.setAttribute('aria-pressed',String(player.loop))}
  }
  function showFallback(){
-  selected=null;seek.dataset.external='false';seek.disabled=true;seek.value='0';
+  source='fallback';selected=null;seek.dataset.external='false';seek.disabled=true;seek.value='0';
   title.textContent=labels.get(prefs.defaultApp)||say('لا يوجد تشغيل نشط','No active media');
-  detail.hidden=false;detail.textContent=prefs.defaultApp?
-   say('اضغط على اختيار المصدر لفتح التطبيق الافتراضي','Use source menu to open the default app'):
-   say('حدد تطبيقًا افتراضيًا أو ملفًا محليًا','Choose a default app or local audio');
-  play.disabled=true;
+  detail.hidden=false;detail.textContent=Date.now()<feedbackUntil?feedback:(prefs.defaultApp?
+   say('اضغط تشغيل لمحاولة استئناف المشغّل الافتراضي','Tap Play to resume/open the default player'):
+   say('اختر مشغّل موسيقى أو ملفًا صوتيًا','Choose a music player or local audio'));
+  play.disabled=!(prefs.defaultApp&&supported()&&native()?.resumeMedia);
+  play.setAttribute('aria-label',say('تشغيل من المشغّل الافتراضي','Resume default player'));
   for(const name of ['previous','next','shuffle','repeat']){
    const b=media.querySelector('.precision-media-'+name);if(b)b.disabled=true;
   }
@@ -75,7 +83,8 @@ function init(){
   if(disposed||doc.hidden||ticking)return;
   ticking=true;
   try{
-   if(!supported()){access=false;showLocal();return}
+   if(prefs.mode==='local'){showLocal();return}
+   if(!supported()){access=false;player.getAttribute('src')?showLocal():showFallback();return}
    const response=await native().mediaSessions();
    if(disposed||doc.hidden)return;
    access=response?.access===true;
@@ -95,13 +104,40 @@ function init(){
   const pkg=selected.packageName;const args={packageName:pkg,action};
   if(action==='seek')args.position=position;
   try{await native().controlMedia(args);await refresh()}
-  catch{status.textContent=say('هذا التطبيق لا يدعم الأمر أو توقفت جلسة تشغيله.','This command is unavailable or the media session ended.')}
+  catch{
+   const message=say('هذا المشغّل لا يدعم الأمر، أو انتهت جلسة تشغيله.','Player rejected this command or its media session ended.');
+   status.textContent=message;feedbackMessage(message);void refresh();
+  }
  }
- // Stop the previous local player from acting on a remote session.
+ async function resumeDefault(){
+  if(!prefs.defaultApp||!supported()||!native()?.resumeMedia||resuming)return;
+  resuming=true;play.disabled=true;
+  try{
+   const result=await native().resumeMedia({packageName:prefs.defaultApp});
+   if(result?.status==='opened')feedbackMessage(say(
+    'فتحنا مشغّل الموسيقى. اختر مقطعًا داخله ثم ارجع للتابلوه للتحكم إن كان مدعومًا.',
+    'Music player opened. Start a track there, then return to control it if supported.'));
+   else if(result?.status==='play-requested')feedbackMessage(say(
+    'تم إرسال أمر التشغيل؛ ننتظر تأكيد جلسة الميديا.',
+    'Play requested; waiting for media session confirmation.'));
+   else feedbackMessage(say('لا يوجد مقطع قيد التشغيل في المصدر المختار.','No active playback in selected source.'));
+  }catch{
+   feedbackMessage(say('تعذر تشغيل المصدر. افتح المشغّل وشغّل مقطعًا منه أولًا.',
+     'Could not resume this player. Open it and start a track first.'));
+  }finally{resuming=false;void refresh()}
+ }
+ // Keep the local player independent from remote Android sessions.
  main.addEventListener('click',event=>{
   const b=event.target.closest('.auto-media [data-auto-action="play"]');
-  if(!b||!selected)return;
-  event.preventDefault();event.stopImmediatePropagation();void send('playPause');
+  if(!b)return;
+  if(source==='remote'&&selected){
+   event.preventDefault();event.stopImmediatePropagation();void send('playPause');return;
+  }
+  if(source==='fallback'){
+   event.preventDefault();event.stopImmediatePropagation();
+   if(prefs.defaultApp)void resumeDefault();
+   else openDialog();
+  }
  },true);
  for(const action of ['previous','next']){
   media.querySelector('.precision-media-'+action)?.addEventListener('click',()=>{
@@ -142,19 +178,40 @@ function init(){
  doc.body.append(dialog);
  dialog.addEventListener('click',event=>{if(event.target===dialog)dialog.close()});
  async function loadApps(){
-  if(!native()?.listApps||!supported())return;
-  try{
-   const result=await native().listApps();
-   for(const app of result?.apps||[]){
-    if(typeof app?.packageName!=='string'||typeof app?.label!=='string')continue;
-    labels.set(app.packageName,app.label);
-    if(apps.querySelector('option[value="'+app.packageName+'"]'))continue;
-    const opt=doc.createElement('option');opt.value=app.packageName;opt.textContent=app.label;apps.append(opt);
-   }
-  }catch{status.textContent=say('تعذر قراءة التطبيقات المتاحة.','Could not list installed apps.')}
-  if(prefs.defaultApp&&!apps.querySelector('option[value="'+prefs.defaultApp+'"]')){
-   const opt=doc.createElement('option');opt.value=prefs.defaultApp;opt.textContent=prefs.defaultApp;apps.append(opt);
+  if(!native()?.listMediaApps||!supported()){
+   status.textContent=say('اختيار المشغّلات متاح في نسخة Android المحدثة فقط.',
+    'Music-player discovery requires the updated Android app.');
+   return;
   }
+  try{
+   const result=await native().listMediaApps();
+   const entries=Array.isArray(result?.apps)?result.apps:[];
+   const seen=new Set(['']);
+   apps.replaceChildren(blank);
+   for(const app of entries){
+    if(typeof app?.packageName!=='string'||typeof app?.label!=='string'||
+      !/^[a-zA-Z0-9_]+(?:\\.[a-zA-Z0-9_]+)+$/.test(app.packageName)||
+      seen.has(app.packageName))continue;
+    seen.add(app.packageName);labels.set(app.packageName,app.label);
+    const kind=app.kind;
+    const suffix=kind==='active-session'?say(' — يعمل الآن',' — active'):
+      kind==='media-library'?say(' — يدعم مكتبة الميديا',' — media library'):
+      kind==='launch-only'?say(' — فتح التطبيق فقط',' — launch only'):'';
+    const option=doc.createElement('option');option.value=app.packageName;
+    option.textContent=app.label+suffix;apps.append(option);
+   }
+   if(prefs.defaultApp&&!seen.has(prefs.defaultApp)){
+    const option=doc.createElement('option');option.value=prefs.defaultApp;
+    option.textContent=(labels.get(prefs.defaultApp)||prefs.defaultApp)+
+       say(' — محفوظ؛ غير مكتشف الآن',' — saved, not currently discovered');
+    apps.append(option);
+   }
+   status.textContent=entries.length?say(
+    'القائمة تعرض مشغّلات الموسيقى فقط؛ التحكم يعتمد على دعم كل تطبيق.',
+    'Only music-player candidates are listed; playback control depends on each app.')
+    :say('لم يُكتشف مشغّل متوافق. ما زالت ملفات الجهاز متاحة.',
+      'No compatible player discovered. Local audio remains available.');
+  }catch{status.textContent=say('تعذر اكتشاف مشغّلات الموسيقى.','Could not discover music players.')}
   apps.value=prefs.defaultApp||'';
  }
  function openDialog(){
@@ -170,16 +227,23 @@ function init(){
   if(!event.target.closest('.auto-media .precision-media-source'))return;
   event.preventDefault();event.stopImmediatePropagation();openDialog();
  },true);
- saveButton.onclick=()=>{prefs={mode:mode.value,defaultApp:apps.value||''};save();dialog.close();void refresh()};
+ saveButton.onclick=()=>{
+  prefs={mode:mode.value,defaultApp:apps.value||''};
+  feedback='';feedbackUntil=0;save();dialog.close();
+  selected=null;source=prefs.mode==='local'?'local':'fallback';
+  void refresh();
+ };
  openApp.onclick=async()=>{
   const app=apps.value;if(!app||!native()?.launchApp)return;
   try{await native().launchApp({packageName:app})}
   catch{status.textContent=say('تعذر فتح التطبيق.','Cannot open the selected app.')}
  };
- local.onclick=()=>{dialog.close();const panel=doc.getElementById('localMediaPanel');
+ local.onclick=()=>{
+  prefs={...prefs,mode:'local'};save();showLocal();
+  dialog.close();const panel=doc.getElementById('localMediaPanel');
   if(panel){panel.open=true;panel.querySelector('input[type=file]')?.focus()}
  };
- permission.disabled=!supported();
+ permission.disabled=!supported()||!native()?.openMediaAccessSettings;
  permission.onclick=async()=>{
   if(!supported())return;
   if(!root.confirm(say(
