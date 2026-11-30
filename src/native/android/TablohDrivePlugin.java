@@ -290,7 +290,23 @@ public class TablohDrivePlugin extends Plugin {
                 "com.miui.player", "com.oppo.music", "com.coloros.music",
                 "com.vivo.music", "com.amazon.mp3",
                 "com.soundcloud.android", "com.apple.android.music",
-                "com.google.android.music"));
+                "com.google.android.music",
+                "com.huawei.android.music", "com.hihonor.android.mediacenter",
+                "com.huawei.mediacenter", "com.netease.cloudmusic",
+                "com.deezer.android.app", "com.anghami",
+                "com.pandora.android", "com.aspiro.tidal"));
+
+    private static boolean recognizableMusicName(CharSequence label) {
+        if (label == null) return false;
+        String name = label.toString().trim().toLowerCase(java.util.Locale.ROOT);
+        return name.equals("music") || name.equals("music player") ||
+                name.equals("audio player") || name.equals("موسيقى") ||
+                name.equals("مشغل الموسيقى") || name.equals("مشغل موسيقى") ||
+                name.contains("youtube music") || name.equals("spotify") ||
+                name.equals("anghami") || name.equals("أنغامي") ||
+                name.equals("deezer") || name.equals("tidal") ||
+                name.equals("soundcloud");
+    }
 
     private static boolean validMediaPackage(String pkg) {
         return pkg != null && pkg.length() <= 180 &&
@@ -368,7 +384,8 @@ public class TablohDrivePlugin extends Plugin {
             for (ResolveInfo info : pm.queryIntentActivities(launcher, 0)) {
                 if (info.activityInfo == null) continue;
                 String pkg = info.activityInfo.packageName;
-                if (KNOWN_MUSIC_PACKAGES.contains(pkg))
+                if (KNOWN_MUSIC_PACKAGES.contains(pkg) ||
+                        recognizableMusicName(info.loadLabel(pm)))
                     registerMediaCandidate(candidates, pm, pkg, "launch-only", null);
             }
             boolean access = false;
@@ -432,6 +449,28 @@ public class TablohDrivePlugin extends Plugin {
         });
     }
 
+    private static void sendMediaToggle(android.media.session.MediaController controller) {
+        android.view.KeyEvent down = new android.view.KeyEvent(
+            android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE);
+        android.view.KeyEvent up = new android.view.KeyEvent(
+            android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE);
+        controller.dispatchMediaButtonEvent(down);
+        controller.dispatchMediaButtonEvent(up);
+    }
+
+    private static boolean requestControllerPause(android.media.session.MediaController controller) {
+        android.media.session.PlaybackState state = controller.getPlaybackState();
+        if (state == null) return false;
+        long flags = state.getActions();
+        if ((flags & android.media.session.PlaybackState.ACTION_PAUSE) != 0) {
+            controller.getTransportControls().pause(); return true;
+        }
+        if ((flags & android.media.session.PlaybackState.ACTION_PLAY_PAUSE) != 0) {
+            sendMediaToggle(controller); return true;
+        }
+        return false;
+    }
+
     private static boolean requestControllerPlay(android.media.session.MediaController controller) {
         android.media.session.PlaybackState state = controller.getPlaybackState();
         if (state == null) return false;
@@ -440,13 +479,7 @@ public class TablohDrivePlugin extends Plugin {
             controller.getTransportControls().play(); return true;
         }
         if ((flags & android.media.session.PlaybackState.ACTION_PLAY_PAUSE) != 0) {
-            android.view.KeyEvent down = new android.view.KeyEvent(
-                android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE);
-            android.view.KeyEvent up = new android.view.KeyEvent(
-                android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE);
-            controller.dispatchMediaButtonEvent(down);
-            controller.dispatchMediaButtonEvent(up);
-            return true;
+            sendMediaToggle(controller); return true;
         }
         return false;
     }
@@ -600,17 +633,10 @@ public class TablohDrivePlugin extends Plugin {
             android.media.session.MediaController.TransportControls controls = selected.getTransportControls();
             switch (action) {
                 case "playPause":
-                    if (state.getState() == android.media.session.PlaybackState.STATE_PLAYING) {
-                        if ((supported & (android.media.session.PlaybackState.ACTION_PAUSE |
-                                android.media.session.PlaybackState.ACTION_PLAY_PAUSE)) == 0)
-                            { call.reject("UNSUPPORTED_MEDIA_ACTION"); return; }
-                        controls.pause();
-                    } else {
-                        if ((supported & (android.media.session.PlaybackState.ACTION_PLAY |
-                                android.media.session.PlaybackState.ACTION_PLAY_PAUSE)) == 0)
-                            { call.reject("UNSUPPORTED_MEDIA_ACTION"); return; }
-                        controls.play();
-                    }
+                    boolean success =
+                        state.getState() == android.media.session.PlaybackState.STATE_PLAYING
+                        ? requestControllerPause(selected) : requestControllerPlay(selected);
+                    if (!success) { call.reject("UNSUPPORTED_MEDIA_ACTION"); return; }
                     break;
                 case "next":
                     if ((supported & android.media.session.PlaybackState.ACTION_SKIP_TO_NEXT) == 0)
