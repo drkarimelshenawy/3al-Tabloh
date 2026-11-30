@@ -15,3 +15,8 @@ test('all seven read-only PIDs retain unavailable readings instead of fake zeros
  const rows=await snapshot({readPid:async({pid})=>({pid,raw:'NO DATA'})},decoder);
  assert.equal(rows.length,7);assert.ok(rows.every(x=>x.reading===null));
 });
+
+test('PID snapshots publish each acquired sample before the remaining requests finish',async()=>{
+ const progress=[];const rows=await snapshot({readPid:async({pid})=>({pid,raw:'NO DATA'})},{decode:()=>null},()=>true,null,partial=>progress.push(partial.length));
+ assert.deepEqual(progress,[1,2,3,4,5,6,7]);assert.equal(rows.length,7);
+});

@@ -52,6 +52,11 @@ import java.util.concurrent.TimeUnit;
     @Permission(alias="location",strings={Manifest.permission.ACCESS_FINE_LOCATION})
 })
 public class TablohObdBlePlugin extends Plugin {
+    private static boolean diagnosticAllowed(String command,boolean confirmed){
+        if("04".equals(command))return confirmed;
+        return (command!=null&&command.matches("01[0-9A-F]{2}"))||java.util.Arrays.asList("0100","0120","0140","0101","03","07","0A","020200","020500","020C00","020D00").contains(command);
+    }
+
     private static final UUID NORDIC=UUID.fromString("6e400001-b5a3-f393-e0a9-e50e24dcca9e");
     private static final UUID NORDIC_TX=UUID.fromString("6e400002-b5a3-f393-e0a9-e50e24dcca9e");
     private static final UUID NORDIC_RX=UUID.fromString("6e400003-b5a3-f393-e0a9-e50e24dcca9e");
@@ -106,6 +111,12 @@ public class TablohObdBlePlugin extends Plugin {
             if(ready!=null)ready.countDown();
             ready=null;
         }
+    }
+    @PluginMethod public void connectionStatus(PluginCall call){JSObject out=new JSObject();out.put("connected",connected);call.resolve(out);}
+    @PluginMethod public void diagnostic(PluginCall call){
+        final String command=call.getString("command");
+        if(command==null||!diagnosticAllowed(command,Boolean.TRUE.equals(call.getBoolean("confirmed",false)))){call.reject("diagnostic-command-not-allowed-or-confirmation-required");return;}
+        if(!permissions()){call.reject("permission-required");return;}try{worker.execute(()->{try{if(!connected)throw new IOException("not-connected");String raw=exchange(command);JSObject out=new JSObject();out.put("command",command);out.put("raw",raw);call.resolve(out);}catch(Exception e){closeAll();call.reject("diagnostic-read-failed");}});}catch(RejectedExecutionException e){call.reject("plugin-stopped");}
     }
     @PluginMethod
     public void scan(PluginCall call){

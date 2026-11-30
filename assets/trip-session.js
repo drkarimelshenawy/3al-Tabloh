@@ -1,0 +1,107 @@
+/* Native trip session adapter shared by app, cockpit and journal. */
+(function(root){'use strict';
+ let registered,current={},busy=false,navigation=null;
+ try{const saved=JSON.parse(root.sessionStorage?.getItem('3al-tabloh:trip-navigation:v1')||'null');if(saved&&Date.now()-saved.at<300000)navigation=saved}catch{}
+ function plugin(){const cap=root.Capacitor;if(!cap?.isNativePlatform?.())return null;return cap.Plugins?.TablohTrip||(cap.isPluginAvailable?.('TablohTrip')?registered||(registered=cap.registerPlugin('TablohTrip')):null)}
+ async function status(){const api=plugin();if(!api)return {};current=await api.status();return current}
+ async function assertVehicle(id){const s=await status();if(s.error)throw Error(s.error);if(['running','paused'].includes(s.phase)&&s.vehicleId!==id)throw Error('active-trip-vehicle-locked')}
+ async function assertIdle(){const s=await status();if(s.error)throw Error(s.error);if(['running','paused'].includes(s.phase))throw Error('active-trip-vehicle-locked')}
+ async function control(command,extra={}){if(!plugin())throw Error('android-trip-unavailable');return plugin().control({command,...extra})}
+ root.TablohTripSession=Object.freeze({plugin,status,control,assertVehicle,assertIdle});
+ root.addEventListener?.('tabloh-navigation-route',event=>{
+  const p=event.detail?.destination;if(!Array.isArray(p)||p.length!==2||!p.every(Number.isFinite)||Math.abs(p[0])>180||Math.abs(p[1])>90)return;
+  navigation={destinationLat:p[1],destinationLon:p[0],at:Date.now()};try{root.sessionStorage?.setItem('3al-tabloh:trip-navigation:v1',JSON.stringify(navigation))}catch{}
+  if(plugin()&&['running','paused'].includes(current.phase))void control('navigation',navigation).catch(()=>{});
+ });
+
+ if(!root.document)return;
+ root.document.addEventListener('DOMContentLoaded',()=>{
+  const doc=root.document;
+  const en=doc.documentElement.lang==='en',say=(a,b)=>en?b:a;
+  let mount=doc.getElementById('content');
+  const cockpit=doc.getElementById('cockpit');
+  if(cockpit){mount=doc.createElement('details');mount.id='tripTrackingPanel';mount.className='config';const title=doc.createElement('summary');title.textContent=say('إدارة الرحلة','Trip manager');const close=doc.createElement('button');close.type='button';close.className='runtime-close';close.textContent=say('إغلاق','Close');close.onclick=()=>{mount.open=false};mount.append(title,close);cockpit.append(mount);mount.addEventListener('toggle',()=>{if(mount.open)cockpit.querySelectorAll(':scope > details[open]').forEach(p=>{if(p!==mount)p.open=false})});const journal=doc.createElement('a');journal.href='../trips/index.html';journal.textContent=say('فتح سجل الرحلات','Open trip journal');mount.append(journal)}
+  if(!mount)return;
+  const section=doc.createElement('section');section.className='section';const title=doc.createElement('h2');title.textContent=say('تتبع الرحلة','Trip tracking');
+  const text=doc.createElement('p'),errorBox=doc.createElement('p');text.setAttribute('role','status');errorBox.setAttribute('role','alert');section.append(title,text,errorBox);
+  const autoStopKey='3al-tabloh:trip-auto-stop:v1';let autoArmed=true,standstillAt=null,observedFinish=null;try{autoArmed=!root.localStorage.getItem(autoStopKey)}catch{}
+  const key='3al-tabloh:trip-preferences:v1';let prefs={statistics:true,route:false,background:false,extraNotifications:false,autoStart:false};
+  try{const saved=JSON.parse(root.localStorage.getItem(key)||'{}');for(const name of Object.keys(prefs))if(typeof saved[name]==='boolean')prefs[name]=saved[name]}catch{}
+  for(const [name,label] of [['statistics',say('عرض إحصائيات الرحلة','Display trip statistics')],['route',say('تسجيل المسار','Record route')],['background',say('استمرار الرحلة عند قفل الشاشة أو ترك التطبيق','Continue when screen locks or app is left')],['extraNotifications',say('إشعارات إضافية (إشعار الخدمة إلزامي)','Extra notifications (service notification is required)')],['autoStart',say('بدء تلقائي عند سرعة موثوقة أثناء فتح وضع القيادة','Auto start at reliable speed while Drive is open')]]){
+   const labelEl=doc.createElement('label'),input=doc.createElement('input');input.type='checkbox';input.checked=prefs[name];labelEl.append(input,doc.createTextNode(label));section.append(labelEl);input.onchange=()=>{prefs[name]=input.checked;if(name==='autoStart'&&input.checked){autoArmed=true;try{root.localStorage.removeItem(autoStopKey)}catch{}}try{root.localStorage.setItem(key,JSON.stringify(prefs))}catch{text.textContent=say('تعذر حفظ الخيارات','Could not save preferences')}if(['running','paused'].includes(current.phase)&&plugin())void control('options',{recordRoute:prefs.route,background:prefs.background,extraNotifications:prefs.extraNotifications}).catch(()=>{text.textContent=say('تعذر تطبيق الخيارات على الرحلة النشطة؛ حاول مجددًا.','Could not apply preferences to the active trip; retry.')})};
+  }
+  const buttons={};for(const [command,label] of [['start',say('بدء رحلة','Start trip')],['pause',say('توقف مؤقت','Pause')],['resume',say('استئناف','Resume')],['finish',say('إنهاء','Finish')]]){
+   const b=doc.createElement('button');b.type='button';b.dataset.tripCommand=command;b.textContent=label;buttons[command]=b;section.append(b);b.onclick=()=>void request(command);
+  }
+  const battery=doc.createElement('button');battery.type='button';battery.textContent=say('إعدادات بطارية Android','Android battery settings');battery.onclick=async()=>{try{if(!plugin()?.openBatterySettings)throw Error('unavailable');await plugin().openBatterySettings()}catch{text.textContent=say('إعدادات البطارية غير متاحة هنا.','Battery settings are unavailable here.')}};section.append(battery);
+  const batteryNotice=doc.createElement('p');batteryNotice.textContent=say('قد يوقف النظام أو الشركة المصنّعة الخدمة. عند انقطاع العملية تُستعاد البيانات المحفوظة كرحلة متوقفة مؤقتًا؛ راجعها قبل الاستئناف.','Android or the device vendor may stop the service. After interruption, saved data is restored paused; review it before resuming.');section.append(batteryNotice);
+  const history=doc.createElement('div');section.append(history);mount.append(section);
+  async function render(){
+   if(!plugin()){text.textContent=say('التتبع يحتاج نسخة Android متوافقة. السجل اليدوي متاح.','Tracking requires compatible Android. The manual journal is available.');Object.values(buttons).forEach(b=>b.disabled=true);return}
+   try{
+    const s=await status(),active=['running','paused'].includes(s.phase);
+    if(s.phase==='finished'&&observedFinish!==(s.id||s.endedAt||'finished')){observedFinish=s.id||s.endedAt||'finished';autoArmed=false;try{root.localStorage.setItem(autoStopKey,String(Date.now()))}catch{}}
+    if(s.phase==='running'&&Number.isFinite(s.lastSpeedKmh))root.dispatchEvent(new CustomEvent('tabloh-speed-reading',{detail:{source:'gps',producer:'trip',kmh:s.lastSpeedKmh,timestamp:s.locationAt}}));
+    buttons.start.disabled=busy||active;buttons.pause.disabled=busy||s.phase!=='running';buttons.resume.disabled=busy||s.phase!=='paused';buttons.finish.disabled=busy||!active;
+    const minutes=Math.floor((s.durationMs||0)/60000),km=(s.distanceM||0)/1000;
+    const locationNotice=s.phase==='running'&&(!Number.isFinite(s.locationAt)||Date.now()-s.locationAt>15000)?say(' · انتظار موقع موثوق؛ الزمن يستمر',' · Waiting for a reliable fix; duration continues'):'';
+    text.textContent=s.error?String(s.error):active?`${s.vehicleLabel||s.vehicleId} · ${s.phase} · ${prefs.statistics?km.toFixed(2)+' km · '+minutes+' min · '+((s.durationMs||0)>0?(km*3600000/s.durationMs).toFixed(1):'0')+' km/h':''}${locationNotice}`:say('لا توجد رحلة نشطة. البدء يدوي افتراضيًا.','No active trip. Manual start is the default.');
+   }catch{text.textContent=say('تعذرت قراءة حالة الرحلة','Could not read trip state')}
+  }
+  async function request(command,automatic=false){
+   if(busy)return;if(command==='finish'&&!root.confirm(say('إنهاء الرحلة وحفظها؟','Finish and save this trip?')))return;
+   errorBox.textContent='';busy=true;Object.values(buttons).forEach(b=>b.disabled=true);
+   try{
+    let extra={};
+    if(command==='start'){
+     const api=root.TablohActiveVehicle;if(!api)throw Error('garage-unavailable');const db=await api.open();let selected;try{selected=await api.list(db)}finally{db.close()}
+     if(!selected.active)throw Error('vehicle-required');
+     let geo=root.TablohDriveNative?.plugin('Geolocation')||root.Capacitor?.Plugins?.Geolocation;
+     if(!geo&&root.Capacitor?.isPluginAvailable?.('Geolocation'))geo=root.Capacitor.registerPlugin('Geolocation');
+     if(!geo)throw Error('precise-location-required');const locationPermission=automatic?await geo.checkPermissions():await geo.requestPermissions({permissions:['location']});if(locationPermission.location!=='granted')throw Error('precise-location-required');
+     const notices=root.Capacitor?.Plugins?.LocalNotifications;if(notices?.requestPermissions&&(await (automatic?notices.checkPermissions():notices.requestPermissions())).display!=='granted')throw Error('notification-permission-required');
+     extra={...(navigation||{}),vehicleId:selected.active.id,vehicleLabel:[selected.active.make,selected.active.model].filter(Boolean).join(' '),recordRoute:prefs.route,statistics:prefs.statistics,background:prefs.background,extraNotifications:prefs.extraNotifications};
+    }
+    await control(command,extra);if(command==='finish'){autoArmed=false;standstillAt=null;try{root.localStorage.setItem(autoStopKey,String(Date.now()))}catch{}}text.textContent=say('طُلب الأمر؛ جارٍ التحقق من حالة الخدمة…','Command requested; checking service state…');
+    setTimeout(()=>{void render();void refreshHistory()},500);
+   }catch(error){const reasons={'precise-location-required':say('يلزم السماح بالموقع الدقيق.','Precise location permission is required.'),'notification-permission-required':say('يلزم السماح بإشعار الرحلة.','Trip notification permission is required.'),'vehicle-required':say('اختر مركبة من الجراج أولًا.','Choose a Garage vehicle first.'),'trip-already-active':say('توجد رحلة نشطة؛ أنهِها قبل بدء أخرى.','A trip is active; finish it before starting another.')};errorBox.textContent=say('تعذر تنفيذ الأمر: ','Could not execute: ')+(reasons[error.message]||error.message)}
+   finally{busy=false}
+  }
+  async function refreshHistory(){
+   try{const received=plugin()?(await plugin().history()).trips||[]:[],unreadable=received.filter(row=>row.unavailable),nativeRows=received.filter(row=>!row.unavailable);let rows=nativeRows;
+    let db;
+    try{db=await root.TablohActiveVehicle.open();
+     const saved=await new Promise((resolve,reject)=>{const tx=db.transaction('settings','readonly'),req=tx.objectStore('settings').openCursor(IDBKeyRange.bound('trackedTrip:','trackedTrip:\uffff')),summaries=[];req.onsuccess=()=>{const cursor=req.result;if(!cursor)return;const {points,...summary}=cursor.value.value||{};summaries.push({value:{...summary,pointCount:Array.isArray(points)?points.length:0}});cursor.continue()};tx.oncomplete=()=>resolve(summaries);tx.onabort=()=>reject(tx.error)});
+     const known=new Map(saved.map(x=>[x.value.id,x.value]));
+     for(const item of nativeRows){if(known.get(item.id)?.updatedAt===item.updatedAt)continue;const full=await plugin().trip({id:item.id});await new Promise((resolve,reject)=>{const tx=db.transaction('settings','readwrite');tx.objectStore('settings').put({id:'trackedTrip:'+full.id,value:full,updatedAt:new Date().toISOString()});tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error)});const {points,...summary}=full;known.set(full.id,{...summary,pointCount:Array.isArray(points)?points.length:0})}
+     const active=(await root.TablohActiveVehicle.list(db)).active;rows=[...known.values()].filter(row=>row.vehicleId===active?.id).sort((a,b)=>b.startedAt-a.startedAt);
+    }catch{rows=nativeRows;}finally{db?.close()}
+    history.replaceChildren();if(unreadable.length){const warning=doc.createElement('p');warning.textContent=say('تعذرت قراءة بعض ملفات الرحلات، ولم تُحذف: ','Some trip files could not be read and were not deleted: ')+unreadable.length;history.append(warning)}for(const row of rows.slice(0,100)){
+    const p=doc.createElement('p');p.textContent=`${new Date(row.startedAt).toLocaleString()} · ${row.vehicleLabel||row.vehicleId} · ${((row.distanceM||0)/1000).toFixed(2)} km · ${Math.floor((row.durationMs||0)/60000)} min`;
+    if(row.recordRoute||row.pointCount>=2){const view=doc.createElement('button');view.type='button';view.textContent=row.routeTruncated?say('عرض المسار المسجل (محدود)','View recorded route (truncated)'):say('عرض مسار GPS المسجل','View recorded GPS route');view.onclick=()=>void viewRoute(row.id);p.append(view)}history.append(p);
+   }}catch{/* History remains on device; do not overwrite on read failure. */}
+  }
+  async function viewRoute(id){
+   let db,record;
+   try{
+    db=await root.TablohActiveVehicle.open();record=await new Promise((resolve,reject)=>{const tx=db.transaction('settings'),request=tx.objectStore('settings').get('trackedTrip:'+id);tx.oncomplete=()=>resolve(request.result?.value);tx.onabort=()=>reject(tx.error)});
+    if(!record&&plugin())record=await plugin().trip({id});
+    const points=Array.isArray(record?.points)?record.points.filter(p=>Number.isFinite(p.lat)&&Number.isFinite(p.lon)&&Math.abs(p.lat)<=90&&Math.abs(p.lon)<=180).slice(0,20000):[];
+    if(points.length<2)throw Error('route-points-unavailable');
+    if(!root.L){await new Promise((resolve,reject)=>{const script=doc.createElement('script');script.src='../assets/vendor/leaflet/leaflet.js';script.onload=resolve;script.onerror=()=>reject(Error('map-library-unavailable'));doc.head.append(script)});const css=doc.createElement('link');css.rel='stylesheet';css.href='../assets/vendor/leaflet/leaflet.css';doc.head.append(css)}
+    const dialog=doc.createElement('dialog'),label=doc.createElement('p'),canvas=doc.createElement('div'),close=doc.createElement('button');
+    label.textContent=say('مسار GPS تاريخي. لا تُرسل النقاط إلى خادم ولا تُحمّل خريطة خارجية.','Historical GPS path. Points are not sent to a server and no external basemap is downloaded.');
+    canvas.style.height='360px';canvas.style.width='100%';dialog.style.width='min(90vw,800px)';close.type='button';close.textContent=say('إغلاق','Close');close.onclick=()=>dialog.close();dialog.append(label,canvas,close);doc.body.append(dialog);dialog.showModal();
+    const map=root.L.map(canvas),line=root.L.polyline(points.map(p=>[p.lat,p.lon])).addTo(map);map.fitBounds(line.getBounds());dialog.addEventListener('close',()=>{map.remove();dialog.remove()},{once:true});
+   }catch(error){text.textContent=say('تعذر عرض المسار: ','Could not display route: ')+error.message}finally{db?.close()}
+  }
+  let timer=setInterval(()=>{if(!doc.hidden)void render()},2000);
+  doc.addEventListener('visibilitychange',()=>{if(doc.hidden){if(!prefs.background&&current.phase==='running')void control('pause').catch(()=>{})}else{void render();void refreshHistory()}});
+  root.addEventListener('pagehide',()=>{clearInterval(timer);timer=null;if(!prefs.background&&current.phase==='running')void control('pause').catch(()=>{})});
+  root.addEventListener('pageshow',()=>{if(!timer)timer=setInterval(()=>{if(!doc.hidden)void render()},2000)});
+  let lastAutoAttempt=0;
+  root.addEventListener('tabloh-speed',event=>{if(!autoArmed){if(event.detail&&event.detail.kmh<=2){standstillAt=standstillAt??Date.now();if(Date.now()-standstillAt>=30000){autoArmed=true;try{root.localStorage.removeItem(autoStopKey)}catch{}}}else standstillAt=null;}if(autoArmed&&Date.now()-lastAutoAttempt>60000&&prefs.autoStart&&!doc.hidden&&!busy&&plugin()&&!['running','paused'].includes(current.phase)&&event.detail?.kmh>=10){lastAutoAttempt=Date.now();void request('start',true)}});
+  root.addEventListener('tabloh-active-vehicle',()=>{void render();void refreshHistory()});
+  void render();void refreshHistory();
+ });
+})(typeof globalThis!=='undefined'?globalThis:this);

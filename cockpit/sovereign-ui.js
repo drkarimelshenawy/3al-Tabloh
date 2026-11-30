@@ -1,0 +1,236 @@
+/* Original Sovereign Automotive presentation. Existing sensor and media controllers own data. */
+(function(root){'use strict';
+const paths={nav:'M12 3 3 21l9-5 9 5Z',media:'M9 18V5l12-2v13M9 8l12-2M9 18a3 3 0 1 1-3-3c2 0 3 1 3 3Zm12-2a3 3 0 1 1-3-3c2 0 3 1 3 3Z',apps:'M3 3h7v7H3Zm11 0h7v7h-7ZM3 14h7v7H3Zm11 0h7v7h-7Z',gps:'M12 3v3m0 12v3M3 12h3m12 0h3M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10Z',obd:'M7 5h10v4h3v10H4V9h3Zm1 8h8m-4-3v6',settings:'M4 7h16M4 17h16M8 4v6m8 4v6',back:'m14 5-7 7 7 7M7 12h14',phone:'M22 16.9v3a2 2 0 0 1-2.2 2A19 19 0 0 1 2 4.2 2 2 0 0 1 4 2h3a2 2 0 0 1 2 1.6l.5 3a2 2 0 0 1-.6 1.8l-1.6 1.5a15 15 0 0 0 6.8 6.8l1.5-1.6a2 2 0 0 1 1.8-.6l3 .5a2 2 0 0 1 1.6 1.9Z',car:'m4 11 2-6h12l2 6M3 11h18v8H3Zm3 8v2m12-2v2M6 14h2m8 0h2',play:'m9 5 11 7-11 7Z',trip:'m7 3-4 18M17 3l4 18M12 3v3m0 4v4m0 4v3',home:'m3 11 9-8 9 8M6 9v12h12V9'};
+const icon=n=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+(paths[n]||paths.settings)+'"/></svg>';
+document.addEventListener('DOMContentLoaded',()=>queueMicrotask(()=>{
+ if(!document.body.dataset.runtime)return;
+ const mode=document.body.dataset.runtime,en=document.documentElement.lang==='en',say=(ar,english)=>en?english:ar,doc=document;
+ if(!doc.body.dataset.driveSkin)doc.body.dataset.driveSkin='sovereign';
+ if(!doc.body.dataset.driveScene)doc.body.dataset.driveScene=mode==='autohome'?'city':'horizon';
+ doc.body.classList.add('sovereign-ui');
+ const main=doc.getElementById('cockpit'),hero=main.querySelector('.hero-tile'),clock=doc.getElementById('time'),date=doc.getElementById('today'),panels=[...main.querySelectorAll(':scope>details')];
+ const source=doc.createElement('div');source.hidden=true;while(main.firstChild)source.append(main.firstChild);main.append(source);main.className='automotive';
+ const button=(a,n,label)=>'<button type="button" data-auto-action="'+a+'" aria-label="'+label+'">'+icon(n)+'<span>'+label+'</span></button>';
+ main.insertAdjacentHTML('beforeend','<section class="auto-stage"><article class="auto-nav auto-surface"><header>'+icon('nav')+'<b>'+say('الملاحة','NAVIGATION')+'</b></header><div class="nav-compass">'+icon('nav')+'</div><h2>'+say('إلى أين تتجه؟','Where to next?')+'</h2><p>'+say('حدد الوجهة وافتح تطبيق الخرائط','Set your destination and open Maps')+'</p>'+button('navigation','nav',say('اختيار الوجهة','Choose destination'))+'</article><section class="auto-cluster" id="autoCluster"></section><article class="auto-media auto-surface"><header>'+icon('media')+'<b>'+say('الوسائط','MEDIA')+'</b></header><div class="media-art">'+icon('media')+'</div><h2 id="autoTrack">'+say('لا توجد وسائط مختارة','No media selected')+'</h2><p id="autoPlayback">'+say('تشغيل محلي من جهازك','Local playback from your device')+'</p><div class="auto-transport">'+button('media','media',say('اختيار ملف','Choose file'))+button('play','play',say('تشغيل / إيقاف','Play / pause'))+'</div></article><article class="auto-vehicle auto-surface">'+icon('car')+'<div><small>'+say('المركبة والرحلة','VEHICLE & TRIP')+'</small><b>'+say('فتح الجراج','Open Garage')+'</b></div>'+button('vehicle','car',say('الجراج','Garage'))+button('trips','trip',say('الرحلات','Trips'))+'</article><section class="auto-favorites auto-surface" id="autoFavorites"></section></section><nav class="auto-dock">'+[['navigation','nav',say('الملاحة','Navigate')],['media','media',say('الوسائط','Media')],['apps','apps',say('التطبيقات','Apps')],['gps','gps','GPS'],['obd','obd','OBD'],['design','settings',say('التصميم','Design')],['launcher','home','Home']].map(x=>button(...x)).join('')+'</nav>');
+ const bar=doc.querySelector('.runtime-bar');bar.classList.add('auto-status');const clockBox=doc.createElement('div');clockBox.className='auto-clock';clockBox.append(clock,date);bar.insertBefore(clockBox,bar.lastElementChild);
+ const signals=doc.createElement('div');signals.className='auto-signals';bar.insertBefore(signals,bar.lastElementChild);
+ for(const [id,label] of [['gpsStatus','GPS'],['obdStatus','OBD']]){const source=doc.getElementById(id),b=doc.createElement('button');b.type='button';b.textContent=label;b.onclick=()=>open(label.toLowerCase());signals.append(b);if(source){const sync=()=>{b.title=source.textContent||say('غير نشط','Inactive');b.setAttribute('aria-label',label+': '+b.title)};const observer=new MutationObserver(sync);observer.observe(source,{childList:true,subtree:true,characterData:true});sync();root.addEventListener('pagehide',()=>observer.disconnect(),{once:true})}}
+ doc.getElementById('autoCluster').append(hero);hero.querySelector('.eyebrow').textContent=say('السرعة الفعلية','LIVE SPEED');
+ // AutoHome is a HOME launcher, not a speedometer-first Drive Mode clone.
+ // HOME actions invoke the SAME real controllers as the original Dock.
+ if(mode==='autohome'){
+  const welcome=doc.createElement('section');welcome.className='auto-home-welcome';
+  welcome.setAttribute('aria-label',say('3al-Tabloh AutoHome — الوصول السريع','3al-Tabloh AutoHome — quick access'));
+  welcome.innerHTML=icon('car').replace('<svg ','<svg class="auto-home-glyph" ')+
+   '<h2>3al-Tabloh AutoHome</h2>'+
+   '<p>'+say('تطبيقاتك وملاحتك ووسائطك في مكان واحد','Apps, directions and media within reach')+'</p>'+
+   '<div class="auto-home-actions">'+
+   button('apps','apps',say('التطبيقات','Apps'))+
+   button('navigation','nav',say('الملاحة','Navigation'))+
+   button('media','media',say('الوسائط','Media'))+
+   button('phone','phone',say('الهاتف','Phone'))+
+   '</div>';
+  doc.getElementById('autoCluster').append(welcome);
+  const appsButton=doc.querySelector('.auto-dock [data-auto-action="apps"]');
+  if(appsButton)appsButton.parentElement.prepend(appsButton);
+ }
+ hero.querySelector('.dial').insertAdjacentHTML('beforeend','<svg class="auto-scale" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44" fill="none" stroke="currentColor" stroke-width="3" stroke-dasharray=".4 4.2"/></svg>');
+ const ids={navigation:'navigationPanel',media:'localMediaPanel',apps:'driveAppsPanel',gps:'gpsPanel',obd:'obdWifi',design:'driveStudio',launcher:'driveLauncherPanel',settings:'driveLauncherPanel',trips:'tripTrackingPanel'};
+ const closeAll=()=>main.querySelectorAll(':scope > details[open]').forEach(p=>p.open=false);
+ const open=action=>{const p=doc.getElementById(ids[action]);if(p){closeAll();p.open=true;p.querySelector('button:not([disabled]),input:not([disabled])')?.focus()}};
+ panels.forEach(p=>main.append(p));
+ main.addEventListener('click',e=>{const b=e.target.closest('[data-auto-action]');if(!b)return;const a=b.dataset.autoAction;if(ids[a])return open(a);if(a==='phone'){
+   const native=root.TablohDriveNative?.plugin('TablohDrive');
+   if(native?.openDialer)void native.openDialer().catch(()=>root.alert(say('لا يوجد تطبيق هاتف متاح على هذا الجهاز.','No dialer available on this device.')));
+   else root.alert(say('فتح الهاتف متاح على أجهزة Android المدعومة.','Phone shortcut requires compatible Android.'));
+  }if(a==='vehicle')location.assign('../index.html#/cars'+(b.dataset.vehicleId?'/'+encodeURIComponent(b.dataset.vehicleId):''));if(a==='trips')location.assign('../trips/index.html');if(a==='play'){const p=doc.getElementById('mediaPlayer');if(!p?.getAttribute('src'))return open('media');if(p.paused)void p.play().catch(()=>open('media'));else p.pause()}});
+ doc.addEventListener('keydown',e=>{if(e.key==='Escape')closeAll()});
+ const player=doc.getElementById('mediaPlayer'),picker=doc.getElementById('mediaLocalFile');
+ const sync=()=>{doc.getElementById('autoTrack').textContent=picker?.files?.[0]?.name||say('لا توجد وسائط مختارة','No media selected');doc.getElementById('autoPlayback').textContent=player?.getAttribute('src')?(player.paused?say('متوقف مؤقتًا','Paused'):say('قيد التشغيل','Playing')):say('تشغيل محلي من جهازك','Local playback from your device')};
+ ['play','pause','ended','emptied','loadedmetadata'].forEach(e=>player?.addEventListener(e,sync));picker?.addEventListener('change',sync);
+
+ const FAVORITES_KEY='3al-tabloh:drive:favorites:v1';
+ const ORDER_KEY='3al-tabloh:autohome:favorite-order:v1';
+ const shortcutSpecs=[
+  ['navigation','nav',say('الملاحة','Navigation')],
+  ['media','media',say('الميديا','Media')],
+  ['phone','phone',say('الهاتف','Phone')],
+  ['apps','apps',say('التطبيقات','Apps')]
+ ];
+ let favorites=[];
+ try{favorites=JSON.parse(localStorage.getItem(FAVORITES_KEY)||'[]');if(!Array.isArray(favorites))favorites=[]}catch{}
+ let orderedIds=null;
+ try{const saved=JSON.parse(localStorage.getItem(ORDER_KEY)||'null');
+  if(Array.isArray(saved))orderedIds=saved.filter(v=>typeof v==='string').slice(0,32);
+ }catch{}
+ function entries(){
+  const actions=shortcutSpecs.map(([action,glyph,label])=>({id:'action:'+action,action,glyph,label}));
+  const pinned=favorites.filter(a=>typeof a?.packageName==='string'&&typeof a.label==='string'&&!root.TablohHiddenApps?.has(a.packageName))
+   .map(app=>({id:'app:'+app.packageName,app,label:app.label,glyph:'apps'}));
+  const all=[...actions,...pinned];
+  if(!orderedIds)return all;
+  const m=new Map(all.map(entry=>[entry.id,entry]));
+  const used=new Set(),out=[];
+  for(const id of orderedIds){const entry=m.get(id);if(entry&&!used.has(id)){out.push(entry);used.add(id)}}
+  // Newly pinned apps are appended; removed built-in actions stay removed.
+  for(const entry of pinned)if(!used.has(entry.id))out.push(entry);
+  return out;
+ }
+ function saveOrder(items){
+  orderedIds=items.map(v=>v.id).slice(0,32);
+  try{localStorage.setItem(ORDER_KEY,JSON.stringify(orderedIds))}catch{}
+  draw();
+ }
+ const manager=doc.createElement('dialog');
+ manager.className='precision-action-dialog precision-favorites-dialog';
+ manager.setAttribute('aria-label',say('ترتيب المفضلة','Reorder favorites'));
+ doc.body.append(manager);
+ function manageFavorites(){
+  manager.replaceChildren();
+  const heading=doc.createElement('h2');heading.textContent=say('تخصيص المفضلة','Customize favorites');manager.append(heading);
+  const items=entries();
+  items.forEach((entry,i)=>{
+   const line=doc.createElement('div');line.className='precision-favorite-editor';
+   const name=doc.createElement('span');name.textContent=entry.label;name.dir='auto';line.append(name);
+   for(const [arrow,label,delta] of [['↑',say('تحريك لأعلى','Move up'),-1],['↓',say('تحريك لأسفل','Move down'),1]]){
+    const b=doc.createElement('button');b.type='button';b.textContent=arrow;b.setAttribute('aria-label',label+' '+entry.label);
+    b.disabled=i+delta<0||i+delta>=items.length;
+    b.onclick=()=>{const target=i+delta;[items[i],items[target]]=[items[target],items[i]];saveOrder(items);manageFavorites()};
+    line.append(b);
+   }
+   const remove=doc.createElement('button');remove.type='button';remove.textContent='×';
+   remove.setAttribute('aria-label',say('إزالة ','Remove ')+entry.label);
+   remove.onclick=()=>{
+    if(entry.app){
+     favorites=favorites.filter(a=>a.packageName!==entry.app.packageName);
+     try{localStorage.setItem(FAVORITES_KEY,JSON.stringify(favorites))}catch{}
+    }
+    saveOrder(items.filter(x=>x.id!==entry.id));manageFavorites();
+   };line.append(remove);manager.append(line);
+  });
+  const reset=doc.createElement('button');reset.type='button';reset.className='precision-pref-save';
+  reset.textContent=say('استعادة الاختصارات الأساسية','Restore default shortcuts');
+  reset.onclick=()=>{const pinned=entries().filter(x=>x.app);orderedIds=null;saveOrder([...shortcutSpecs.map(([action,glyph,label])=>({id:'action:'+action,action,glyph,label})),...pinned]);manageFavorites()};
+  manager.append(reset);
+  const close=doc.createElement('button');close.type='button';close.className='precision-action-close';
+  close.textContent=say('تم','Done');close.onclick=()=>manager.close();manager.append(close);
+ }
+ manager.addEventListener('click',e=>{if(e.target===manager)manager.close()});
+ function draw(){
+  const box=doc.getElementById('autoFavorites');box.replaceChildren();
+  const title=doc.createElement('small');title.textContent=say('المفضلة','FAVORITES');
+  const edit=doc.createElement('button');edit.type='button';edit.className='precision-fav-edit';
+  edit.textContent=say('ترتيب','Reorder');edit.onclick=()=>{manageFavorites();manager.showModal()};
+  title.append(edit);box.append(title);
+  const list=doc.createElement('div');list.className='precision-favorite-list';box.append(list);
+  const items=entries().slice(0,24);
+  for(const entry of items){
+   const b=doc.createElement('button');b.type='button';
+   const badge=doc.createElement('span');badge.className='auto-fav-icon';badge.innerHTML=icon(entry.glyph);
+   b.append(badge);
+   if(entry.action){
+    b.dataset.autoAction=entry.action;
+   }else if(entry.app){
+    const plugin=root.TablohDriveNative?.plugin('TablohDrive');
+    if(plugin?.getAppIcon)void plugin.getAppIcon({packageName:entry.app.packageName}).then(result=>{
+     const src=result?.dataUrl;
+     if(b.isConnected&&typeof src==='string'&&src.startsWith('data:image/png;base64,')&&src.length<=70000){
+      const image=doc.createElement('img');image.src=src;image.alt='';image.decoding='async';
+      badge.replaceChildren(image);
+     }
+    }).catch(()=>{});
+    b.onclick=async()=>{try{const plugin=root.TablohDriveNative?.plugin('TablohDrive');
+     if(!plugin)return open('apps');await plugin.launchApp({packageName:entry.app.packageName});
+    }catch{open('apps')}};
+   }
+   const name=doc.createElement('span');name.textContent=entry.label;name.dir='auto';
+   b.title=entry.label;b.append(name);list.append(b);
+  }
+  const add=doc.createElement('button');add.type='button';add.innerHTML=icon('apps');
+  const label=doc.createElement('span');label.textContent=say('إضافة تطبيق','Add app');
+  add.append(label);add.onclick=()=>open('apps');list.append(add);
+ }
+ let vehicleGeneration=0;
+ async function vehicleSummary(){
+  const generation=++vehicleGeneration;
+  const api=root.TablohActiveVehicle,card=doc.querySelector('.auto-vehicle');
+  if(!api||!card)return;
+  let db;
+  try{
+   db=await api.open();
+   const {vehicles,active}=await api.list(db);
+   if(generation!==vehicleGeneration)return;
+   const oldPicker=card.querySelector('[data-active-vehicle]');
+   const picker=oldPicker||doc.createElement('select');
+   picker.dataset.activeVehicle='';
+   picker.setAttribute('aria-label',say('المركبة النشطة','Active vehicle'));
+   picker.replaceChildren();
+   for(const v of vehicles){
+    const option=doc.createElement('option');option.value=v.id;
+    option.textContent=[v.make,v.model,v.year].filter(Boolean).join(' ')||v.id;
+    picker.append(option);
+   }
+   if(!oldPicker){
+    card.querySelector('div')?.append(picker);
+    picker.addEventListener('change',async()=>{
+     let notice=card.querySelector('[data-vehicle-notice]');if(!notice){notice=doc.createElement('small');notice.dataset.vehicleNotice='';notice.setAttribute('role','status');card.querySelector('div')?.append(notice)}notice.textContent='';
+     const next=picker.value,prior=picker.dataset.current;
+     if(next===prior)return;
+     // OBD sessions carry vehicle-specific data; the transport cancels a live switch.
+     const event=new CustomEvent('tabloh-before-vehicle-change',{cancelable:true,detail:{from:prior,to:next}});
+     if(!root.dispatchEvent(event)){
+      picker.value=prior;notice.textContent=say('افصل OBD قبل تبديل المركبة.','Disconnect OBD before switching vehicle.');
+      return;
+     }
+     picker.disabled=true;
+     let connection;
+     try{
+      connection=await api.open();
+      await api.select(connection,next);
+      picker.dataset.current=next;
+      await vehicleSummary();
+     }catch(error){
+      notice.textContent=error.message==='active-trip-vehicle-locked'?say('أنهِ الرحلة النشطة قبل تبديل المركبة.','Finish the active trip before changing vehicle.'):error.message==='active-obd-vehicle-locked'?say('افصل OBD قبل تبديل المركبة.','Disconnect OBD before changing vehicle.'):say('تعذر حفظ المركبة النشطة.','Could not save active vehicle.');
+      picker.value=prior;
+      picker.dataset.current=prior;
+     }finally{connection?.close();picker.disabled=false}
+    });
+   }
+   if(!active){picker.disabled=true;card.querySelector('b').textContent=say('اختر مركبة من الجراج','Choose a Garage vehicle');delete card.querySelector('[data-auto-action=vehicle]').dataset.vehicleId;card.querySelector('.auto-brand-logo')?.remove();const prior=card.querySelector('.garage-photo');if(prior){const fallback=doc.createElement('span');fallback.className='vehicle-fallback';fallback.innerHTML=icon('car');prior.replaceWith(fallback)}return}
+   picker.disabled=false;
+   picker.value=active.id;picker.dataset.current=active.id;
+   const label=card.querySelector('b');
+   label.textContent=[active.make,active.model,active.year].filter(Boolean).join(' ');
+   label.dir='auto';
+   card.querySelector('[data-auto-action=vehicle]').dataset.vehicleId=active.id;
+   const appearance=root.TablohGarajCore?.imageFor(active);
+   const photoData=typeof active.photoData==='string'&&/^data:image\/(?:jpeg|png|webp);base64,/i.test(active.photoData)?active.photoData:null;
+   const oldPhoto=card.querySelector('.garage-photo');
+   if(photoData||appearance){
+    const photo=doc.createElement('img');photo.className='garage-photo';photo.alt='';photo.decoding='async';
+    photo.onload=()=>{if(generation!==vehicleGeneration)return;const prior=card.querySelector('.garage-photo,.vehicle-fallback')||card.querySelector(':scope > svg');if(prior)prior.replaceWith(photo);else card.prepend(photo)};
+    photo.src=photoData||'../'+appearance;
+   }else if(oldPhoto){
+    const fallback=doc.createElement('span');fallback.className='vehicle-fallback';fallback.innerHTML=icon('car');oldPhoto.replaceWith(fallback);
+   }
+   card.querySelector('.auto-brand-logo')?.remove();
+   const catalog=root.TablohGarajData,garaj=root.TablohGarajCore;
+   const normal=garaj?.norm||((s)=>String(s||'').toLowerCase());
+   const aliases=catalog?.aliases||{},wanted=normal(aliases[active.make]||active.make);
+   const brand=(catalog?.brands||[]).find(b=>b.kind===(garaj?.group(active.vehicleKind||'car')||'car')&&[b.id,b.name,b.english,...(b.aliases||[])].some(name=>normal(name)===wanted));
+   if(brand?.logo&&/^Brand-Logos\/[a-z0-9_-]+\.png$/i.test(brand.logo)){
+    const logo=doc.createElement('img');logo.className='auto-brand-logo';logo.alt=String(active.make);logo.decoding='async';logo.loading='lazy';logo.src='../assets/garaj/'+brand.logo;logo.onerror=()=>logo.remove();card.querySelector('div')?.prepend(logo);
+   }else if(root.TablohBrand?.hasLogo?.(active.make)){
+    const logo=root.TablohBrand.makeElement(active.make);if(logo.style.backgroundImage)logo.style.backgroundImage=logo.style.backgroundImage.replace(/(["'])?assets\//g,'$1../assets/');logo.classList.add('auto-brand-logo');card.querySelector('div')?.prepend(logo);
+   }
+   bar.querySelector('strong').title=label.textContent;
+  }catch{if(generation===vehicleGeneration){let notice=card.querySelector('[data-vehicle-notice]');if(!notice){notice=doc.createElement('small');notice.dataset.vehicleNotice='';notice.setAttribute('role','status');card.querySelector('div')?.append(notice)}notice.textContent=say('تعذرت قراءة الجراج؛ افتح الجراج وحاول مجددًا.','Garage could not be read; open Garage and retry.')}}
+  finally{db?.close()}
+ }
+ root.addEventListener('tabloh-hidden-apps',draw);
+ void vehicleSummary();
+ doc.addEventListener('visibilitychange',()=>{if(!doc.hidden)void vehicleSummary()});
+ root.addEventListener('tabloh-active-vehicle',()=>{void vehicleSummary()});
+ root.addEventListener('tabloh-favorite',e=>{const app=e.detail;if(typeof app?.packageName!=='string'||typeof app.label!=='string')return;const exists=favorites.some(x=>x.packageName===app.packageName);favorites=favorites.filter(x=>x.packageName!==app.packageName);if(!exists)favorites.push({packageName:app.packageName,label:app.label});favorites=favorites.slice(-24);try{localStorage.setItem('3al-tabloh:drive:favorites:v1',JSON.stringify(favorites))}catch{}draw()});draw();
+}));
+})(globalThis);

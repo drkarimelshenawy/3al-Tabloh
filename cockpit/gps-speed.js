@@ -40,7 +40,7 @@
      if(token!==generation)return;
      if(error){report('error-active');return;}
      const kmh=speedKmh(position,clock());
-     report(kmh===null?'weak':'tracking',kmh);
+     notify({phase:kmh===null?'weak':'tracking',kmh,timestamp:position?.timestamp});
     });
     if(token!==generation){
      await Promise.resolve(plugin.clearWatch({id:proposedId})).catch(()=>{});
@@ -83,17 +83,21 @@
    waiting:['جارٍ انتظار قراءة سرعة فعلية من GPS…','Waiting for an actual GPS speed reading…'],
    weak:['الإشارة أو دقة القراءة غير كافية. لن نعرض سرعة غير موثوقة.','GPS accuracy or speed is unavailable; no unverified speed shown.'],
    tracking:['قراءة GPS فعلية داخل التطبيق — للاسترشاد فقط.','Live GPS speed in this app — informational only.'],
-   stopped:['توقف GPS ولم تُحفظ أي قراءة.','GPS stopped; no reading was saved.'],
+   stopped:['توقف مراقب سرعة GPS لهذه الشاشة. قد تستمر خدمة رحلة مفعّلة.','Screen GPS speed watcher stopped. An enabled trip service may continue.'],
    error:['تعذرت قراءة GPS. تحقق من إعدادات الموقع وحاول مجددًا.','GPS could not provide a reading. Check location settings and retry.'],
    'error-active':['انقطعت قراءة GPS. اضغط إيقاف لإغلاق الجلسة، ثم أعد المحاولة.','GPS reading failed. Tap Stop to close the session before retrying.']
   };
-  const plugin=root.TablohNativeApp===true?root.Capacitor?.Plugins?.Geolocation:null;
-  let session;
-  function update({phase,kmh=null}){
+  const plugin=(root.Capacitor?.isNativePlatform?.()===true||root.TablohNativeApp===true)?(root.TablohDriveNative?.plugin('Geolocation')||root.Capacitor?.Plugins?.Geolocation):null;
+  let session,wanted=false,permissionPending=false;
+  function update({phase,kmh=null,timestamp=0}){
+   permissionPending=phase==='request';
+   if(phase==='waiting'&&doc.hidden){queueMicrotask(()=>{if(doc.hidden&&session)void session.stop()})}
+   if(['denied','error','unsupported','unavailable'].includes(phase))wanted=false;
    const valid=phase==='tracking'&&typeof kmh==='number'&&Number.isFinite(kmh);
-   speedNumber.textContent=valid?String(kmh):'—';
-   dial.setAttribute('aria-label',valid?say('السرعة من GPS: '+kmh+' كم/س','GPS speed: '+kmh+' km/h'):say('سرعة غير متاحة','Speed unavailable'));
-   description.textContent=valid
+   if(root.TablohSpeedSource)root.dispatchEvent(new CustomEvent('tabloh-speed-reading',{detail:{source:'gps',producer:'watch',kmh:valid?kmh:null,timestamp}}));
+   else speedNumber.textContent=valid?String(kmh):'—';
+   if(!root.TablohSpeedSource)dial.setAttribute('aria-label',valid?say('السرعة من GPS: '+kmh+' كم/س','GPS speed: '+kmh+' km/h'):say('سرعة غير متاحة','Speed unavailable'));
+   if(!root.TablohSpeedSource)description.textContent=valid
      ?say('القراءة من GPS الهاتف وليست من عداد السيارة. لا تعتمد عليها للقيادة.','Phone GPS estimate, not your car speedometer. Do not rely on it while driving.')
      :say('لا توجد قراءة سرعة موثوقة حاليًا.','No reliable speed reading available.');
    status.textContent=say(...(phrases[phase]||phrases.error));
@@ -102,10 +106,11 @@
   }
   if(!plugin){update({phase:'unavailable'});return;}
   session=createSession(plugin,update);
-  startButton.addEventListener('click',()=>{if(doc.visibilityState!=='hidden')void session.start();});
-  stopButton.addEventListener('click',()=>{void session.stop();});
+  startButton.addEventListener('click',()=>{if(doc.visibilityState!=='hidden'){wanted=true;void session.start();}});
+  stopButton.addEventListener('click',()=>{wanted=false;void session.stop();});
   doc.addEventListener('visibilitychange',()=>{
-   if(doc.visibilityState==='hidden')void session.stop();
+   if(doc.visibilityState==='hidden'){if(!permissionPending)void session.stop();}
+   else if(wanted&&!session.isActive()&&!session.isPending())void session.start();
   });
   root.addEventListener('pagehide',()=>{void session.stop();},{once:true});
   update({phase:'stopped'});

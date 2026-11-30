@@ -1,0 +1,19 @@
+'use strict';
+const {test}=require('node:test'),assert=require('node:assert/strict'),core=require('../diagnostics/advanced-core.js');
+test('DTC distinguishes unsupported, valid empty and actual stored codes',()=>{
+ assert.equal(core.dtc('NO DATA'),null);assert.deepEqual(core.dtc('43 00 00'),[]);assert.deepEqual(core.dtc('43 01 33 C1 23'),['P0133','U0123']);
+ assert.deepEqual(core.payload('44','44'),[]);assert.equal(core.payload('7F 04 22','44'),null);
+});
+test('readiness reports MIL and actual monitor support rather than assuming readiness',()=>{
+ const r=core.readiness('41 01 82 17 01 01');assert.equal(r.mil,true);assert.equal(r.dtcCount,2);assert.equal(r.monitors[0].supported,true);assert.equal(r.monitors[0].complete,false);assert.equal(r.monitors.find(x=>x.name==='Catalyst').complete,false);
+ assert.equal(core.readiness('41 01 00'),null);assert.deepEqual(core.supported('41 00 80 00 00 01'),['01','20']);
+});
+
+test('multiple ECU responses cannot conceal an illuminated MIL or an incomplete monitor',()=>{
+ const r=core.readiness('41 01 00 07 01 00\r41 01 82 17 01 01');assert.equal(r.mil,true);assert.equal(r.monitors.find(x=>x.name==='Catalyst').complete,false);assert.deepEqual(r.reportedDtcCounts,[0,2]);
+ assert.deepEqual(core.dtc('0: 43 01\r1: 33 00 00\r43 C1 23'),['P0133','U0123']);
+ assert.equal(core.payload('7F 03 43','43'),null);
+ assert.deepEqual(core.freeze('0C','42 0C 00 1F 40'),{value:2000,unit:'rpm'});
+});
+
+test('supported PID discovery merges ECU bitmaps and validates block alignment',()=>{assert.deepEqual(core.supported('41 00 80 00 00 00\r41 00 40 00 00 01'),['01','02','20']);assert.equal(core.supported('41 01 FF FF FF FF',1),null)});

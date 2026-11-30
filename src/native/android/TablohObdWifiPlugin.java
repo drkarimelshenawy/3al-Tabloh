@@ -24,10 +24,15 @@ import java.util.concurrent.RejectedExecutionException;
 /**
  * Experimental Wi-Fi ELM327 transport. One on-demand session, only seven
  * Mode 01 read-only PIDs. No server, persistence, scanning or background work.
- * No Bluetooth permissions and no ECU writes / clear-DTC commands.
+ * No Bluetooth permissions. Optional diagnostic Mode 04 requires explicit confirmed=true.
  */
 @CapacitorPlugin(name = "TablohObdWifi")
 public class TablohObdWifiPlugin extends Plugin {
+    private static boolean diagnosticAllowed(String command,boolean confirmed){
+        if("04".equals(command))return confirmed;
+        return (command!=null&&command.matches("01[0-9A-F]{2}"))||java.util.Arrays.asList("0100","0120","0140","0101","03","07","0A","020200","020500","020C00","020D00").contains(command);
+    }
+
     private static final String[] ALLOWED = {"05", "0C", "0D", "0F", "11", "2F", "42"};
     private final ExecutorService io = Executors.newSingleThreadExecutor();
     private final Object lock = new Object();
@@ -74,6 +79,7 @@ public class TablohObdWifiPlugin extends Plugin {
     }
 
     private void stop() {
+        finishDiscovery("mdns-discovery-cancelled");
         synchronized (lock) {
             generation++;
             closeLocked();
@@ -112,6 +118,51 @@ public class TablohObdWifiPlugin extends Plugin {
         throw new IOException("adapter-prompt-unavailable");
     }
 
+    private android.net.nsd.NsdManager discoveryManager;
+    private android.net.nsd.NsdManager.DiscoveryListener discoveryListener;
+    private PluginCall discoveryCall;
+    private com.getcapacitor.JSArray discovered=new com.getcapacitor.JSArray();
+    private int discoveryGeneration;
+    private void finishDiscovery(String error){
+        android.net.nsd.NsdManager manager;android.net.nsd.NsdManager.DiscoveryListener listener;PluginCall call;com.getcapacitor.JSArray rows;
+        synchronized(lock){manager=discoveryManager;listener=discoveryListener;call=discoveryCall;rows=discovered;discoveryManager=null;discoveryListener=null;discoveryCall=null;discoveryGeneration++;}
+        if(manager!=null&&listener!=null)try{manager.stopServiceDiscovery(listener);}catch(Exception ignored){}
+        if(call!=null){if(error==null){JSObject result=new JSObject();result.put("devices",rows);result.put("discovery","mdns-advertised-elm327-only");call.resolve(result);}else call.reject(error);}
+    }
+    @PluginMethod public void discover(PluginCall call){
+        synchronized(lock){if(discoveryCall!=null||session!=null){call.reject("obd-busy");return;}}
+        try{localNetwork();}catch(Exception e){call.reject("wifi-or-ethernet-required");return;}
+        final int mark;synchronized(lock){discoveryCall=call;discovered=new com.getcapacitor.JSArray();mark=++discoveryGeneration;}
+        android.net.nsd.NsdManager manager=(android.net.nsd.NsdManager)getContext().getSystemService(Context.NSD_SERVICE);
+        if(manager==null){finishDiscovery("mdns-unavailable");return;}
+        android.net.nsd.NsdManager.DiscoveryListener listener=new android.net.nsd.NsdManager.DiscoveryListener(){
+            public void onDiscoveryStarted(String type){}
+            public void onDiscoveryStopped(String type){}
+            public void onStartDiscoveryFailed(String type,int error){synchronized(lock){if(mark!=discoveryGeneration)return;}finishDiscovery("mdns-discovery-failed");}
+            public void onStopDiscoveryFailed(String type,int error){}
+            public void onServiceLost(android.net.nsd.NsdServiceInfo service){}
+            public void onServiceFound(android.net.nsd.NsdServiceInfo service){
+                synchronized(lock){if(mark!=discoveryGeneration)return;}
+                try{manager.resolveService(service,new android.net.nsd.NsdManager.ResolveListener(){
+                    public void onResolveFailed(android.net.nsd.NsdServiceInfo info,int error){}
+                    public void onServiceResolved(android.net.nsd.NsdServiceInfo info){
+                        if(!(info.getHost() instanceof java.net.Inet4Address)||info.getPort()<1||info.getPort()>65535)return;
+                        String host=info.getHost().getHostAddress();if(privateIpv4(host)==null)return;
+                        synchronized(lock){if(mark!=discoveryGeneration||discovered.length()>=32)return;JSObject row=new JSObject();row.put("host",host);row.put("port",info.getPort());row.put("id",host+":"+info.getPort());row.put("name",info.getServiceName());discovered.put(row);}
+                    }
+                });}catch(Exception ignored){}
+            }
+        };
+        synchronized(lock){discoveryManager=manager;discoveryListener=listener;}
+        try{manager.discoverServices("_elm327._tcp.",android.net.nsd.NsdManager.PROTOCOL_DNS_SD,listener);new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(()->{synchronized(lock){if(mark!=discoveryGeneration)return;}finishDiscovery(null);},8000);}
+        catch(Exception e){finishDiscovery("mdns-discovery-unavailable");}
+    }
+    @PluginMethod public void connectionStatus(PluginCall call){JSObject out=new JSObject();synchronized(lock){out.put("connected",session!=null&&!session.isClosed());}call.resolve(out);}
+    @PluginMethod public void diagnostic(PluginCall call){
+        final String command=call.getString("command");
+        if(command==null||!diagnosticAllowed(command,Boolean.TRUE.equals(call.getBoolean("confirmed",false)))){call.reject("diagnostic-command-not-allowed-or-confirmation-required");return;}
+        try{io.execute(()->{Socket socket;synchronized(lock){socket=session;}if(socket==null||socket.isClosed()){call.reject("not-connected");return;}try{String raw=exchange(socket,command);JSObject out=new JSObject();out.put("command",command);out.put("raw",raw);call.resolve(out);}catch(Exception e){synchronized(lock){generation++;closeLocked();}call.reject("diagnostic-read-failed");}});}catch(RejectedExecutionException e){call.reject("plugin-stopped");}
+    }
     @PluginMethod
     public void connect(PluginCall call) {
         String host = call.getString("host");

@@ -1,0 +1,144 @@
+/* 3al-Tabloh Drive — Original premium skins, 8 unique spatial scenes, opt-in. */
+/* Loaded AFTER the existing cockpit.css so legacy preferences remain intact. */
+.drive-studio-inner{display:block}
+.drive-studio-inner>p{color:var(--muted);font-size:.85rem;margin:4px 0 12px}
+.drive-studio-group{margin:12px 0 22px}
+.drive-studio-heading{font-size:1rem;font-weight:750;margin:0 0 10px;color:var(--text)}
+.drive-studio-choices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px}
+.drive-studio-option{display:flex;flex-direction:column;gap:7px;text-align:start;min-width:0;min-height:155px;padding:9px;background:color-mix(in srgb,var(--tile),#fff 4%);color:var(--text);border:1px solid var(--line);border-radius:15px;cursor:pointer;font:inherit}
+.drive-studio-option[aria-pressed="true"]{border:2px solid var(--accent);outline:1px solid color-mix(in srgb,var(--accent),transparent 55%);background:color-mix(in srgb,var(--tile),var(--accent) 11%)}
+.drive-studio-option:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.drive-studio-option strong{font-size:.83rem;line-height:1.4}
+.drive-studio-option small{font-size:.68rem;color:var(--muted);line-height:1.35}
+.drive-skin-mini,.drive-scene-mini{height:67px;min-height:67px;width:100%;border-radius:9px;overflow:hidden;display:grid;gap:5px;padding:9px;position:relative;border:1px solid #ffffff36}
+.drive-skin-mini{grid-template-columns:1fr 1.4fr 1fr;align-items:stretch;background:linear-gradient(135deg,var(--skin-bg),var(--skin-tile))}
+.drive-skin-mini i{display:block;border-radius:5px;background:var(--skin-tile);border:1px solid var(--skin-accent);opacity:.85}
+.drive-skin-mini i:nth-child(2){border-radius:42%;background:radial-gradient(circle at center,var(--skin-bg) 42%,var(--skin-accent) 45%,var(--skin-tile) 55%)}
+.drive-skin-mini i:nth-child(3){background:linear-gradient(var(--skin-tile) 30%,var(--skin-accent) 31%,var(--skin-tile) 36%)}
+.drive-scene-mini{background:linear-gradient(130deg,#172b44,#10203a);grid-template-columns:1fr 1.4fr 1fr}
+.drive-scene-mini i{display:block;border-radius:4px;border:1px solid #78c4e591;background:#79c8eb24}
+.drive-scene-mini i:nth-child(2){background:radial-gradient(circle,#3f7697 36%,#92d9ed 39%,#1d3c55 45%)}
+.drive-scene-mini[data-preview-scene="navigator"]{grid-template-columns:1fr 2fr;grid-template-rows:1fr 1fr}
+.drive-scene-mini[data-preview-scene="navigator"] i:first-child{grid-column:2;grid-row:1/3}
+.drive-scene-mini[data-preview-scene="navigator"] i:nth-child(2){grid-column:1;grid-row:1}
+.drive-scene-mini[data-preview-scene="navigator"] i:nth-child(3){grid-column:1;grid-row:2}
+.drive-scene-mini[data-preview-scene="pilot"]{grid-template-columns:1fr 1fr;grid-template-rows:2fr 1fr}
+.drive-scene-mini[data-preview-scene="pilot"] i:nth-child(2){grid-column:1/-1;grid-row:1}
+.drive-scene-mini[data-preview-scene="city"]{gap:3px;padding:6px}
+.drive-scene-mini[data-preview-scene="heritage"]{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}
+.drive-scene-mini[data-preview-scene="heritage"] i:nth-child(3){grid-column:1/-1}
+.drive-scene-mini[data-preview-scene="minimal"]{grid-template-columns:3fr 1fr}
+.drive-scene-mini[data-preview-scene="minimal"] i:nth-child(2){grid-row:1/3}
+.drive-scene-mini[data-preview-scene="portrait"]{grid-template-columns:1fr;grid-template-rows:2fr 1fr 1fr;padding:5px 30%}
+.drive-scene-mini[data-preview-scene="ultrawide"]{grid-template-columns:1fr 2.7fr 1fr;padding:14px 5px}
+.drive-studio-bottom{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding-top:8px;border-top:1px solid var(--line)}
+.drive-studio-bottom button{font:inherit;min-height:48px;padding:10px 15px;cursor:pointer;border:1px solid var(--line);color:var(--text);background:var(--tile);border-radius:10px}
+.drive-studio-bottom button:hover{border-color:var(--accent)}
+.drive-studio-bottom p{margin:0;color:var(--muted);font-size:.8rem}
+#driveStudioCurrent{font-size:.82rem;color:var(--accent);font-weight:700;margin-top:4px;overflow-wrap:anywhere}
+#driveStudioStatus{min-height:1.4em;font-size:.79rem;color:var(--muted)}
+@media(max-width:900px){.drive-studio-choices{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.drive-studio-choices{gap:7px}.drive-studio-option{min-height:140px;padding:7px}.drive-studio-option small{font-size:.65rem}}
+
+/* SKINS — overridden variables also drive the existing Cockpit tiles and gauges. */
+body[data-drive-skin]{background:var(--drive-background,var(--bg));color:var(--text)}
+body[data-drive-skin="sovereign"]{--bg:#06172B;--tile:#122C44;--line:#3C526A;--text:#F4F4F2;--muted:#B8CAD8;--accent:#D9AC64;--glow:#CA985533;--drive-background:radial-gradient(ellipse at 78% 3%,#224867,#06172B 65%);--drive-panel:linear-gradient(135deg,#172F48,#081D34)}
+body[data-drive-skin="carbon"]{--bg:#0C1118;--tile:#1A222D;--line:#414954;--text:#F7F7F7;--muted:#B9C4D0;--accent:#FF675A;--glow:#DF3C3528;--drive-background:repeating-linear-gradient(138deg,#0C1118 0,#0C1118 35px,#101820 36px,#101820 38px);--drive-panel:linear-gradient(125deg,#2A222A,#10161F)}
+body[data-drive-skin="pearl"]{color-scheme:light;--bg:#F4F7FB;--tile:#FFFFFF;--line:#BBCFDA;--text:#122A3D;--muted:#3D576A;--accent:#126FA0;--glow:#2D8FBA27;--drive-background:linear-gradient(140deg,#E9F4FA,#FDFEFF 60%);--drive-panel:linear-gradient(125deg,#FFFFFF,#DFEFF8)}
+body[data-drive-skin="aurora"]{--bg:#09142E;--tile:#172A50;--line:#4664A4;--text:#F1F8FF;--muted:#BBCBE7;--accent:#79D8FF;--glow:#8B63DB44;--drive-background:radial-gradient(ellipse at 80% 5%,#473A83,#09142E 62%);--drive-panel:linear-gradient(125deg,#2B285A,#0F3155)}
+body[data-drive-skin="heritage"]{--bg:#201914;--tile:#352A24;--line:#7E6655;--text:#F8EEE0;--muted:#D6C1AC;--accent:#E6BA7A;--glow:#9B613832;--drive-background:radial-gradient(ellipse at 40% 0%,#5B3D2C,#201914 69%);--drive-panel:linear-gradient(130deg,#473328,#211A15)}
+body[data-drive-skin="rally"]{--bg:#211D17;--tile:#363128;--line:#74634C;--text:#FFF3E2;--muted:#DBCCB8;--accent:#FFA753;--glow:#B9682745;--drive-background:linear-gradient(154deg,#3F3022,#211D17 64%);--drive-panel:linear-gradient(125deg,#594029,#2A241D)}
+body[data-drive-skin="oled"]{--bg:#000;--tile:#090C0E;--line:#2A4040;--text:#F0FAF8;--muted:#ABCAC6;--accent:#60D8AF;--glow:transparent;--drive-background:#000;--drive-panel:#070A0B}
+body[data-drive-skin="nebula"]{--bg:#0D1029;--tile:#242349;--line:#67659D;--text:#F6F1FF;--muted:#D1C6EF;--accent:#BB9BFF;--glow:#8959D044;--drive-background:radial-gradient(ellipse at 16% 12%,#34366D,#0D1029 62%);--drive-panel:linear-gradient(128deg,#3C2F70,#19264A)}
+body[data-drive-skin] :is(.drive-hub,.tile){background:var(--drive-panel);border-color:var(--line);color:var(--text)}
+body[data-drive-skin] .drive-hub-head{border-color:var(--line)}
+body[data-drive-skin] .drive-hub-action{background:color-mix(in srgb,var(--tile),transparent 8%);border-color:var(--line);color:var(--text)}
+body[data-drive-skin] .drive-hub-state{background:color-mix(in srgb,var(--tile),transparent 16%);border-color:var(--line)}
+body[data-drive-skin] .drive-hub-secondary :is(a,button){background:var(--tile);border-color:var(--line)}
+body[data-drive-skin] .drive-hub-footnote,body[data-drive-skin] .drive-hub-head p{color:var(--muted)}
+body[data-drive-skin] .drive-apps-inner :is(input,button){background:var(--tile);color:var(--text)}
+body[data-drive-skin] .dial{box-shadow:0 0 30px var(--glow)}
+body[data-drive-skin="carbon"] :is(.tile,.drive-hub,.shortcut,.drive-hub-action){border-radius:7px}
+body[data-drive-skin="carbon"] .tile{border-inline-start:3px solid var(--accent)}
+body[data-drive-skin="pearl"] :is(.tile,.drive-hub){box-shadow:0 9px 34px #2F71921A}
+body[data-drive-skin="pearl"] .dial-inner{background:#FFF}
+body[data-drive-skin="pearl"] .shortcut{background:#ECF3FA}
+body[data-drive-skin="heritage"] :is(.tile,.drive-hub){border-width:2px;border-style:double}
+body[data-drive-skin="heritage"] .dial{border:3px double var(--accent);box-shadow:inset 0 0 0 5px #21160D,0 0 25px var(--glow)}
+body[data-drive-skin="heritage"] .clock{font-family:Georgia,ui-serif,serif;letter-spacing:-.03em}
+body[data-drive-skin="rally"] .drive-hub-action{border-inline-start:4px solid var(--accent)}
+body[data-drive-skin="oled"] :is(.tile,.drive-hub,.dial){box-shadow:none}
+body[data-drive-skin="oled"] .shortcut{border-color:#344B44}
+body[data-drive-skin="nebula"] :is(.tile,.drive-hub){backdrop-filter:blur(6px);border-color:#A3A3E477}
+
+/* SCENES — spatial arrangements change gauge prominence and card placement. */
+body[data-drive-scene] .cockpit-grid{display:grid;gap:14px;min-height:0}
+body[data-drive-scene] .hero-tile,body[data-drive-scene] .clock-tile,body[data-drive-scene] .links-tile{grid-column:auto;grid-row:auto;order:initial}
+body[data-drive-scene] .hero-tile{grid-area:hero}
+body[data-drive-scene] .clock-tile{grid-area:clock}
+body[data-drive-scene] .links-tile{grid-area:links}
+body[data-drive-scene="horizon"] .cockpit-grid{grid-template-columns:1fr 1.5fr 1fr;grid-template-areas:"clock hero links"}
+body[data-drive-scene="navigator"] .cockpit-grid{grid-template-columns:1fr 1.4fr;grid-template-areas:"hero links" "clock links"}
+body[data-drive-scene="navigator"] .links-tile{min-height:270px}
+body[data-drive-scene="pilot"] .cockpit-grid{grid-template-columns:1fr 1fr;grid-template-areas:"hero hero" "clock links"}
+body[data-drive-scene="pilot"] .dial{width:min(280px,72vw)}
+body[data-drive-scene="city"] .cockpit-grid{grid-template-columns:1fr 1.3fr 1.1fr;grid-template-areas:"clock hero links"}
+body[data-drive-scene="city"] .dial{width:155px}
+body[data-drive-scene="city"] .drive-hub-actions{grid-template-columns:repeat(4,1fr);gap:8px}
+body[data-drive-scene="city"] .drive-hub-action{min-height:70px}
+body[data-drive-scene="heritage"] .cockpit-grid{grid-template-columns:1fr 1fr;grid-template-areas:"hero clock" "links links"}
+body[data-drive-scene="heritage"] .links-tile .shortcuts{grid-template-columns:repeat(4,1fr)}
+body[data-drive-scene="minimal"] .cockpit-grid{grid-template-columns:1fr 1fr;grid-template-areas:"hero hero" "clock links"}
+body[data-drive-scene="minimal"] .dial{width:min(310px,76vw)}
+body[data-drive-scene="minimal"] .drive-hub-actions{grid-template-columns:repeat(2,1fr)}
+body[data-drive-scene="minimal"] .drive-hub-action{min-height:86px}
+body[data-drive-scene="portrait"] .dashboard{max-width:770px}
+body[data-drive-scene="portrait"] .cockpit-grid{grid-template-columns:1fr;grid-template-areas:"hero" "clock" "links"}
+body[data-drive-scene="portrait"] .drive-hub-actions{grid-template-columns:repeat(2,1fr)}
+body[data-drive-scene="ultrawide"] .dashboard{max-width:1900px}
+body[data-drive-scene="ultrawide"] .cockpit-grid{grid-template-columns:1fr 2.4fr 1fr;grid-template-areas:"clock hero links"}
+body[data-drive-scene="ultrawide"] .drive-hub-actions{grid-template-columns:repeat(4,1fr)}
+body[data-drive-scene="ultrawide"] .dial{width:min(275px,65vw)}
+@media(max-width:850px){
+ body[data-drive-scene]:not([data-drive-scene="portrait"]) .cockpit-grid{grid-template-columns:1fr 1fr;grid-template-areas:"hero hero" "clock links"}
+ body[data-drive-scene] .hero-tile{min-height:200px}
+ body[data-drive-scene] .dial{width:min(175px,54vw)}
+}
+@media(max-width:600px){
+ body[data-drive-scene] .cockpit-grid,body[data-drive-scene]:not([data-drive-scene="portrait"]) .cockpit-grid{grid-template-columns:minmax(0,1fr);grid-template-areas:"hero" "clock" "links"}
+ body[data-drive-scene] .links-tile .shortcuts{grid-template-columns:repeat(2,1fr)}
+ body[data-drive-scene] .drive-hub-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+ body[data-drive-scene] .drive-hub-action{min-height:82px}
+}
+@media(prefers-reduced-motion:reduce){body[data-drive-skin] *{animation:none!important;transition:none!important}}
+
+/* Head-unit immersion: on wide, short touchscreens the gauge and action hub share
+   the first viewport. The original Cockpit remains the safe fallback on other sizes. */
+@media(min-width:940px) and (max-height:820px){
+ body[data-drive-scene]:not([data-drive-scene="portrait"]) .dashboard{
+  display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);
+  gap:12px;align-items:start
+ }
+ body[data-drive-scene]:not([data-drive-scene="portrait"]) .dashboard>.topbar{grid-column:1/-1;margin-bottom:0}
+ body[data-drive-scene]:not([data-drive-scene="portrait"]) .dashboard>.cockpit-grid{
+  grid-column:1;grid-row:2;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  grid-template-areas:"hero hero" "clock links";gap:8px
+ }
+ body[data-drive-scene]:not([data-drive-scene="portrait"]) .dashboard>.drive-hub{
+  grid-column:2;grid-row:2;margin:0;min-width:0;padding:13px;border-radius:17px
+ }
+ body[data-drive-scene]:not([data-drive-scene="portrait"]) .dashboard> :is(details,.disclaimer,.message){grid-column:1/-1}
+ body[data-drive-scene]:not([data-drive-scene="portrait"]) .dashboard .tile{padding:11px}
+ body[data-drive-scene]:not([data-drive-scene="portrait"]) .dashboard .hero-tile .dial{width:clamp(105px,15vh,180px);margin:5px auto}
+ body[data-drive-scene]:not([data-drive-scene="portrait"]) .dashboard .clock{font-size:2rem}
+ body[data-drive-scene]:not([data-drive-scene="portrait"]) .dashboard .links-tile .shortcuts{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:8px 0}
+ body[data-drive-scene]:not([data-drive-scene="portrait"]) .dashboard .shortcut{min-height:52px;padding:5px}
+ body[data-drive-scene]:not([data-drive-scene="portrait"]) .dashboard .shortcut .symbol{font-size:1.05rem}
+ body[data-drive-scene]:not([data-drive-scene="portrait"]) .dashboard .drive-hub-actions{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:10px 0}
+ body[data-drive-scene]:not([data-drive-scene="portrait"]) .dashboard .drive-hub-action{min-height:64px;padding:8px}
+ body[data-drive-scene]:not([data-drive-scene="portrait"]) .dashboard .drive-hub-action span[aria-hidden]{font-size:1.35rem}
+ body[data-drive-scene]:not([data-drive-scene="portrait"]) .dashboard .drive-hub-secondary{gap:5px;margin-top:8px}
+ body[data-drive-scene]:not([data-drive-scene="portrait"]) .dashboard .drive-hub-secondary :is(a,button){min-height:44px;padding:6px 9px;font-size:.73rem}
+ body[data-drive-scene]:not([data-drive-scene="portrait"]) .dashboard .drive-hub-state{padding:7px 9px}
+ body[data-drive-scene]:not([data-drive-scene="portrait"]) .dashboard .drive-hub-footnote{font-size:.68rem}
+}

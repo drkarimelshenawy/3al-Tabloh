@@ -25,7 +25,8 @@ for(const [dir,css,back,language] of [
 }
 test('unified standalone headers do not obscure safety, privacy or transfer requirements',()=>{
  assert.match(read('roadside/index.html'),/في خطر مباشر؟/);
- assert.match(read('trips/index.html'),/No GPS, background recording/);
+ assert.match(read('trips/index.html'),/Manual entries do not require location/);
+ assert.match(read('trips/index.html'),/Optional tracking uses location permission and a visible notification/);
  assert.match(read('transfer/index.html'),/at least 12 characters/);
 });
 test('PWA offline styles match page assets, and nine app source fragments remain unchanged',()=>{

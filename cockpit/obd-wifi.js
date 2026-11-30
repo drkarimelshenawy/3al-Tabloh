@@ -21,15 +21,15 @@
    (a[0]===192&&a[1]===168);
  }
  function validPort(port){return Number.isInteger(port)&&port>=1&&port<=65535}
- function nativeHost(w){if(w?.TablohNativeApp&&typeof w.Capacitor?.registerPlugin==='function')return w;try{const p=w?.parent;if(p&&p!==w&&p.location.origin===w.location.origin&&p.TablohNativeApp&&typeof p.Capacitor?.registerPlugin==='function')return p}catch{}return null}
+ function nativeHost(w){if((w?.TablohNativeApp||w?.Capacitor?.isNativePlatform?.()===true)&&typeof w.Capacitor?.registerPlugin==='function')return w;try{const p=w?.parent;if(p&&p!==w&&p.location.origin===w.location.origin&&p.TablohNativeApp&&typeof p.Capacitor?.registerPlugin==='function')return p}catch{}return null}
  function available(w){const host=nativeHost(w);return !!(host?.Capacitor?.isPluginAvailable?.('TablohObdWifi')===true)}
- async function snapshot(plugin,decoder){
+ async function snapshot(plugin,decoder,onReading=null){
   if(!plugin||!decoder||typeof decoder.decode!=='function')throw Error('obd-plugin-unavailable');
   const rows=[];
   for(const pid of PIDS){
    const response=await plugin.readPid({pid});
    if(response?.pid!==pid||typeof response.raw!=='string')throw Error('obd-response-mismatch');
-   rows.push({pid,reading:decoder.decode(pid,response.raw)});
+   rows.push({pid,reading:decoder.decode(pid,response.raw),timestamp:Date.now()});if(onReading)onReading([...rows]);
   }
   return rows;
  }
@@ -40,7 +40,12 @@
   const connect=el('obdConnect'),read=el('obdRead'),disconnect=el('obdDisconnect'),status=el('obdStatus'),results=el('obdResults');
   const lang=doc.documentElement.lang==='en'?'en':'ar';
   const t=(ar,en)=>lang==='ar'?ar:en;
-  let plugin=null,connected=false,busy=false,nonce=0;
+  let plugin=null,connected=false,busy=false,nonce=0,freshness=null;
+  root.addEventListener('tabloh-before-vehicle-change',event=>{
+   if(!connected&&!busy)return;
+   event.preventDefault();
+   status.textContent=t('افصل محول OBD قبل تبديل المركبة.','Disconnect the OBD adapter before changing vehicle.');
+  });
   const canUse=available(root);
   if(canUse)plugin=nativeHost(root).Capacitor.registerPlugin('TablohObdWifi');
   const announce=msg=>{status.textContent=msg};
@@ -50,6 +55,10 @@
    disconnect.disabled=!connected&&!busy;
   };
   const draw=rows=>{
+   const now=Date.now();rows=rows?.map(row=>now-row.timestamp>=0&&now-row.timestamp<=5000?row:{...row,reading:null});clearTimeout(freshness);const expiries=(rows||[]).filter(row=>row.reading).map(row=>row.timestamp+5000);if(expiries.length){const held=rows;freshness=setTimeout(()=>draw(held),Math.max(1,Math.min(...expiries)-now+1));}
+
+   const speed=rows?.find(x=>x.pid==='0D');
+   root.dispatchEvent?.(new CustomEvent('tabloh-speed-reading',{detail:{source:'obd',kmh:speed?.reading?.value??null,timestamp:speed?.timestamp??0}}));
    results.replaceChildren();
    for(const pid of PIDS){
     const reading=rows?.find(x=>x.pid===pid)?.reading||null;
@@ -94,7 +103,7 @@
    busy=true;const request=++nonce;updateButtons();
    announce(t('جارٍ طلب سبع قراءات للعرض فقط…','Requesting seven read-only measurements…'));
    try{
-    const rows=await snapshot(plugin,root.TablohObdReadOnly);
+    const rows=await snapshot(plugin,root.TablohObdReadOnly,partial=>{if(request===nonce)draw(partial)});
     if(request!==nonce)return;
     draw(rows);announce(t('قراءة واحدة فقط؛ البيانات غير المسندة تظهر «غير متاح».',
        'One snapshot only; unavailable metrics are never fabricated.'));

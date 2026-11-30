@@ -48,6 +48,11 @@ import java.util.concurrent.RejectedExecutionException;
     @Permission(alias="connect", strings={Manifest.permission.BLUETOOTH_CONNECT})
 })
 public class TablohObdSerialPlugin extends Plugin {
+    private static boolean diagnosticAllowed(String command,boolean confirmed){
+        if("04".equals(command))return confirmed;
+        return (command!=null&&command.matches("01[0-9A-F]{2}"))||java.util.Arrays.asList("0100","0120","0140","0101","03","07","0A","020200","020500","020C00","020D00").contains(command);
+    }
+
     private static final UUID SPP=UUID.fromString("00001101-0000-1000-8000-00805F9B34FB");
     private static final String USB_PERMISSION="com.altabloh.app.USB_OBD_PERMISSION";
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
@@ -86,6 +91,12 @@ public class TablohObdSerialPlugin extends Plugin {
         synchronized(guard){closeCurrent();}
     }
 
+    @PluginMethod public void connectionStatus(PluginCall call){JSObject out=new JSObject();synchronized(guard){out.put("connected",bluetooth!=null||port!=null||openingBluetooth!=null);}call.resolve(out);}
+    @PluginMethod public void diagnostic(PluginCall call){
+        final String command=call.getString("command");
+        if(command==null||!diagnosticAllowed(command,Boolean.TRUE.equals(call.getBoolean("confirmed",false)))){call.reject("diagnostic-command-not-allowed-or-confirmation-required");return;}
+        try{worker.execute(()->{try{String raw;synchronized(guard){if(bluetooth!=null){if(!btAllowed())throw new IOException("permission-revoked");raw=exchangeBluetooth(bluetooth,command);}else if(port!=null)raw=exchangeUsb(port,command);else throw new IOException("not-connected");}JSObject out=new JSObject();out.put("command",command);out.put("raw",raw);call.resolve(out);}catch(Exception e){disconnectAll();call.reject("diagnostic-read-failed");}});}catch(RejectedExecutionException e){call.reject("plugin-stopped");}
+    }
     @PluginMethod
     public void listDevices(PluginCall call) {
         String kind=call.getString("transport");

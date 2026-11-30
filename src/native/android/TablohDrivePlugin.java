@@ -1,0 +1,738 @@
+package com.altabloh.app;
+
+import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.drawable.Drawable;
+import android.util.Base64;
+import java.io.ByteArrayOutputStream;
+
+import android.content.pm.ResolveInfo;
+import android.content.pm.PackageManager;
+import com.getcapacitor.JSArray;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
+import android.provider.Settings;
+import com.getcapacitor.Plugin;
+import com.getcapacitor.PluginCall;
+import com.getcapacitor.annotation.CapacitorPlugin;
+import com.getcapacitor.PluginMethod;
+import com.getcapacitor.JSObject;
+
+/** User-controlled HOME settings. No privileged writes, no automatic role changes. */
+@CapacitorPlugin(name = "TablohDrive")
+public class TablohDrivePlugin extends Plugin {
+    private final android.util.LruCache<String,String> launcherIcons=new android.util.LruCache<>(120);
+    private android.content.BroadcastReceiver packageReceiver;
+    @Override public void load(){
+        packageReceiver=new android.content.BroadcastReceiver(){@Override public void onReceive(android.content.Context context,Intent intent){
+            String pkg=intent.getData()==null?null:intent.getData().getSchemeSpecificPart();if(pkg!=null)launcherIcons.remove(pkg);else launcherIcons.evictAll();
+            JSObject change=new JSObject();change.put("packageName",pkg==null?"":pkg);notifyListeners("appsChanged",change);
+        }};
+        android.content.IntentFilter filter=new android.content.IntentFilter();filter.addAction(Intent.ACTION_PACKAGE_ADDED);filter.addAction(Intent.ACTION_PACKAGE_REMOVED);filter.addAction(Intent.ACTION_PACKAGE_CHANGED);filter.addDataScheme("package");
+        if(android.os.Build.VERSION.SDK_INT>=33)getContext().registerReceiver(packageReceiver,filter,android.content.Context.RECEIVER_NOT_EXPORTED);else getContext().registerReceiver(packageReceiver,filter);
+    }
+    @Override protected void handleOnDestroy(){
+        if(packageReceiver!=null){try{getContext().unregisterReceiver(packageReceiver);}catch(Exception ignored){}packageReceiver=null;}
+        launcherIcons.evictAll();hiddenUnlockedAt=0;super.handleOnDestroy();
+    }
+
+    private long hiddenUnlockedAt=0;
+    private android.content.SharedPreferences hiddenPrefs(){return getContext().getSharedPreferences("autohome-hidden-protection",0);}
+    @PluginMethod public void hiddenProtectionStatus(PluginCall call){
+        android.app.KeyguardManager guard=(android.app.KeyguardManager)getContext().getSystemService(android.content.Context.KEYGUARD_SERVICE);
+        JSObject out=new JSObject();out.put("available",guard!=null&&guard.isDeviceSecure());out.put("enabled",hiddenPrefs().getBoolean("enabled",false));call.resolve(out);
+    }
+    @PluginMethod public void setHiddenProtection(PluginCall call){
+        if(android.os.SystemClock.elapsedRealtime()-hiddenUnlockedAt>30000||hiddenUnlockedAt==0){call.reject("authentication-required");return;}
+        hiddenPrefs().edit().putBoolean("enabled",Boolean.TRUE.equals(call.getBoolean("enabled",false))).apply();hiddenUnlockedAt=0;call.resolve();
+    }
+    @PluginMethod public void authenticateHidden(PluginCall call){
+        getActivity().runOnUiThread(()->{
+            hiddenUnlockedAt=0;
+            android.app.KeyguardManager guard=(android.app.KeyguardManager)getContext().getSystemService(android.content.Context.KEYGUARD_SERVICE);
+            if(guard==null||!guard.isDeviceSecure()){call.reject("device-lock-unavailable");return;}
+            if(android.os.Build.VERSION.SDK_INT>=30){
+                try{
+                    new android.hardware.biometrics.BiometricPrompt.Builder(getContext())
+                    .setTitle("AutoHome / التطبيقات المخفية")
+                    .setAllowedAuthenticators(android.hardware.biometrics.BiometricManager.Authenticators.BIOMETRIC_WEAK|android.hardware.biometrics.BiometricManager.Authenticators.DEVICE_CREDENTIAL)
+                    .build().authenticate(new android.os.CancellationSignal(),getContext().getMainExecutor(),new android.hardware.biometrics.BiometricPrompt.AuthenticationCallback(){
+                        @Override public void onAuthenticationSucceeded(android.hardware.biometrics.BiometricPrompt.AuthenticationResult result){hiddenUnlockedAt=android.os.SystemClock.elapsedRealtime();call.resolve();}
+                        @Override public void onAuthenticationError(int code,CharSequence message){call.reject("authentication-cancelled-or-unavailable");}
+                    });
+                }catch(Exception unavailable){call.reject("authentication-unavailable");}
+            }else{
+                Intent intent=guard.createConfirmDeviceCredentialIntent("AutoHome","التطبيقات المخفية / Hidden apps");
+                if(intent==null){call.reject("device-lock-unavailable");return;}
+                startActivityForResult(call,intent,"hiddenCredentialResult");
+            }
+        });
+    }
+    @com.getcapacitor.annotation.ActivityCallback
+    private void hiddenCredentialResult(PluginCall call,androidx.activity.result.ActivityResult result){
+        if(call==null)return;
+        if(result.getResultCode()==android.app.Activity.RESULT_OK){hiddenUnlockedAt=android.os.SystemClock.elapsedRealtime();call.resolve();}
+        else call.reject("authentication-cancelled");
+    }
+
+    @PluginMethod
+    public void status(PluginCall call) {
+        Intent home = new Intent(Intent.ACTION_MAIN);
+        home.addCategory(Intent.CATEGORY_HOME);
+        ResolveInfo info = getContext().getPackageManager().resolveActivity(home, 0);
+        String selected = info != null && info.activityInfo != null
+                ? info.activityInfo.packageName : "";
+        JSObject result = new JSObject();
+        result.put("supported", new Intent(Settings.ACTION_HOME_SETTINGS).resolveActivity(getContext().getPackageManager()) != null);
+        result.put("isDefault", getContext().getPackageName().equals(selected));
+        call.resolve(result);
+    }
+
+    @PluginMethod
+    public void openHomeSettings(PluginCall call) {
+        try {
+            Intent intent = new Intent(Settings.ACTION_HOME_SETTINGS);
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(intent);
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("HOME_SETTINGS_UNAVAILABLE");
+        }
+    }
+    /** Visible launchable apps only. Android 11+ queries are limited to MAIN/LAUNCHER. */
+    @PluginMethod
+    public void listApps(PluginCall call) {
+        PackageManager pm = getContext().getPackageManager();
+        Intent launchable = new Intent(Intent.ACTION_MAIN);
+        launchable.addCategory(Intent.CATEGORY_LAUNCHER);
+        ArrayList<JSObject> rows = new ArrayList<>();
+        HashSet<String> seen = new HashSet<>();
+        try {
+            for (ResolveInfo info : pm.queryIntentActivities(launchable, 0)) {
+                if (info.activityInfo == null || info.activityInfo.packageName == null) continue;
+                String pkg = info.activityInfo.packageName;
+                if (pkg.equals(getContext().getPackageName()) || !seen.add(pkg)) continue;
+                CharSequence label = info.loadLabel(pm);
+                JSObject item = new JSObject();
+                item.put("packageName", pkg);
+                item.put("label", label == null ? pkg : label.toString());
+                if(android.os.Build.VERSION.SDK_INT>=26&&info.activityInfo.applicationInfo!=null){
+                    int category=info.activityInfo.applicationInfo.category;
+                    String kind=category==android.content.pm.ApplicationInfo.CATEGORY_AUDIO||category==android.content.pm.ApplicationInfo.CATEGORY_VIDEO?"media":category==android.content.pm.ApplicationInfo.CATEGORY_MAPS?"navigation":category==android.content.pm.ApplicationInfo.CATEGORY_SOCIAL?"communication":category==android.content.pm.ApplicationInfo.CATEGORY_GAME?"games":"other";
+                    item.put("category",kind);
+                }
+
+                rows.add(item);
+                if (rows.size() >= 2000) break;
+            }
+            rows.sort(Comparator.comparing(o -> o.optString("label", ""), String.CASE_INSENSITIVE_ORDER));
+            JSArray apps = new JSArray();
+            for (JSObject row : rows) apps.put(row);
+            JSObject result = new JSObject();
+            result.put("apps", apps);
+            call.resolve(result);
+        } catch (Exception e) {
+            call.reject("APP_LIST_UNAVAILABLE");
+        }
+    }
+
+    /** Return a tiny on-device icon for an app already visible as a launcher.
+     * No icon cache or app inventory is uploaded to any service.
+     */
+    @PluginMethod
+    public void getAppIcon(PluginCall call) {
+        String requested = call.getString("packageName");
+        if (requested == null || !requested.matches("[a-zA-Z0-9_]+(?:\\.[a-zA-Z0-9_]+)+")
+                || requested.equals(getContext().getPackageName())) {
+            call.reject("INVALID_APP");
+            return;
+        }
+        try {
+            String cached=launcherIcons.get(requested);if(cached!=null){JSObject hit=new JSObject();hit.put("dataUrl",cached);call.resolve(hit);return;}
+            PackageManager pm = getContext().getPackageManager();
+            Intent listing = new Intent(Intent.ACTION_MAIN);
+            listing.addCategory(Intent.CATEGORY_LAUNCHER);
+            if(pm.getLaunchIntentForPackage(requested)==null){call.reject("APP_UNAVAILABLE");return;}
+            Drawable icon=pm.getApplicationIcon(requested);
+            Bitmap bitmap = Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888);
+            Canvas canvas = new Canvas(bitmap);
+            icon.setBounds(0, 0, 64, 64);
+            icon.draw(canvas);
+            ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+            bitmap.compress(Bitmap.CompressFormat.PNG, 85, bytes);
+            bitmap.recycle();
+            if (bytes.size() > 48000) { call.reject("ICON_TOO_LARGE"); return; }
+            JSObject value = new JSObject();
+            value.put("dataUrl", "data:image/png;base64," +
+                    Base64.encodeToString(bytes.toByteArray(), Base64.NO_WRAP));
+            launcherIcons.put(requested,value.optString("dataUrl"));
+            call.resolve(value);
+        } catch (Exception e) {
+            call.reject("ICON_UNAVAILABLE");
+        }
+    }
+
+    /** Configure immersive chrome only for the active cockpit document.
+     * The user can reveal transient bars with Android system gestures.
+     * Original status-bar appearance and visible states are restored on exit.
+     */
+    private Boolean previousLightStatusBar;
+    private Boolean previousStatusVisible;
+    private Boolean previousNavigationVisible;
+    private Integer previousLegacyUiFlags;
+    private Integer previousCutoutMode;
+    private Integer previousBarsBehavior;
+
+    private void applyStatusBar(boolean driving, boolean immersive) {
+        android.view.Window window = getActivity().getWindow();
+        android.view.View decor = window.getDecorView();
+        if (!driving && previousLightStatusBar == null) return;
+        if (driving && previousLegacyUiFlags == null)
+            previousLegacyUiFlags = decor.getSystemUiVisibility();
+        if (android.os.Build.VERSION.SDK_INT >= 28) {
+            android.view.WindowManager.LayoutParams attributes = window.getAttributes();
+            if (driving && previousCutoutMode == null)
+                previousCutoutMode = attributes.layoutInDisplayCutoutMode;
+            if (driving) attributes.layoutInDisplayCutoutMode = immersive
+                    ? android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+                    : previousCutoutMode;
+            else if (previousCutoutMode != null)
+                attributes.layoutInDisplayCutoutMode = previousCutoutMode;
+            window.setAttributes(attributes);
+        }
+        if (android.os.Build.VERSION.SDK_INT >= 30) {
+            android.view.WindowInsetsController controller = window.getInsetsController();
+            if (controller == null) return;
+            int mask = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS;
+            if (driving && previousLightStatusBar == null) {
+                previousLightStatusBar = (controller.getSystemBarsAppearance() & mask) != 0;
+                previousBarsBehavior = controller.getSystemBarsBehavior();
+                android.view.WindowInsets insets = decor.getRootWindowInsets();
+                previousStatusVisible = insets == null || insets.isVisible(android.view.WindowInsets.Type.statusBars());
+                previousNavigationVisible = insets == null || insets.isVisible(android.view.WindowInsets.Type.navigationBars());
+            }
+            // Let Capacitor dispatch current visible bar and cutout insets to the cockpit.
+            window.setDecorFitsSystemWindows(!driving);
+            if (!driving && previousLegacyUiFlags != null)
+                decor.setSystemUiVisibility(previousLegacyUiFlags);
+            if (previousLightStatusBar != null) {
+                controller.setSystemBarsAppearance(!driving && previousLightStatusBar ? mask : 0, mask);
+            }
+            final int status = android.view.WindowInsets.Type.statusBars();
+            final int navigation = android.view.WindowInsets.Type.navigationBars();
+            if (driving && immersive) {
+                controller.setSystemBarsBehavior(
+                    android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                controller.hide(status | navigation);
+            } else if (driving) {
+                if (previousBarsBehavior != null) controller.setSystemBarsBehavior(previousBarsBehavior);
+                controller.show(status | navigation);
+            } else {
+                if (previousBarsBehavior != null) controller.setSystemBarsBehavior(previousBarsBehavior);
+                if (Boolean.FALSE.equals(previousStatusVisible)) controller.hide(status);
+                else controller.show(status);
+                if (Boolean.FALSE.equals(previousNavigationVisible)) controller.hide(navigation);
+                else controller.show(navigation);
+            }
+        } else {
+            int flags = decor.getSystemUiVisibility();
+            if (driving && previousLegacyUiFlags == null) previousLegacyUiFlags = flags;
+            int light = android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+            if (driving && previousLightStatusBar == null)
+                previousLightStatusBar = (flags & light) != 0;
+            if (!driving && previousLegacyUiFlags != null) {
+                decor.setSystemUiVisibility(previousLegacyUiFlags);
+            } else if (driving) {
+                int next = flags & ~light;
+                final int immersiveFlags = android.view.View.SYSTEM_UI_FLAG_FULLSCREEN
+                        | android.view.View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                        | android.view.View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY;
+                final int layoutFlags = android.view.View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                        | android.view.View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION;
+                next = immersive ? (next | immersiveFlags | layoutFlags)
+                        : (previousLegacyUiFlags & ~light & ~immersiveFlags);
+                decor.setSystemUiVisibility(next);
+            }
+        }
+        decor.requestApplyInsets();
+        decor.requestLayout();
+        if (getBridge() != null && getBridge().getWebView() != null)
+            getBridge().getWebView().requestApplyInsets();
+        if (!driving) {
+            previousLightStatusBar = null;
+            previousStatusVisible = null;
+            previousNavigationVisible = null;
+            previousLegacyUiFlags = null;
+            previousCutoutMode = null;
+            previousBarsBehavior = null;
+        }
+    }
+
+    @PluginMethod
+    public void setChrome(PluginCall call) {
+        Boolean driving = call.getBoolean("driving");
+        Boolean immersive = call.getBoolean("immersive");
+        if (driving == null) { call.reject("INVALID_CHROME_STATE"); return; }
+        getActivity().runOnUiThread(() -> {
+            try {
+                applyStatusBar(driving, Boolean.TRUE.equals(immersive));
+                call.resolve();
+            } catch (Exception e) { call.reject("CHROME_UNAVAILABLE"); }
+        });
+    }
+
+    /** Open the system dialer on user action. No CALL_PHONE or contact permission. */
+    @PluginMethod
+    public void openDialer(PluginCall call) {
+        try {
+            Intent dial = new Intent(Intent.ACTION_DIAL, android.net.Uri.parse("tel:"));
+            // Android 11+ visibility can hide the handler from resolveActivity;
+            // explicit user action can still start the system dialer safely.
+            getActivity().startActivity(dial);
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("DIALER_UNAVAILABLE");
+        }
+    }
+
+    /** Launch user-selected, actually visible apps only. Never accepts arbitrary URLs. */
+    @PluginMethod
+    public void launchApp(PluginCall call) {
+        String requested = call.getString("packageName");
+        if (requested == null || !requested.matches("[a-zA-Z0-9_]+(?:\\.[a-zA-Z0-9_]+)+")
+                || requested.equals(getContext().getPackageName())) {
+            call.reject("INVALID_APP");
+            return;
+        }
+        PackageManager pm = getContext().getPackageManager();
+        Intent listing = new Intent(Intent.ACTION_MAIN);
+        listing.addCategory(Intent.CATEGORY_LAUNCHER);
+        boolean visible = false;
+        for (ResolveInfo info : pm.queryIntentActivities(listing, 0)) {
+            if (info.activityInfo != null && requested.equals(info.activityInfo.packageName)) {
+                visible = true;
+                break;
+            }
+        }
+        if (!visible) {
+            call.reject("APP_UNAVAILABLE");
+            return;
+        }
+        Intent launch = pm.getLaunchIntentForPackage(requested);
+        if (launch == null) {
+            call.reject("APP_UNAVAILABLE");
+            return;
+        }
+        try {
+            getActivity().startActivity(launch);
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("APP_LAUNCH_FAILED");
+        }
+    }
+
+
+    /** Media-only picker. Other launcher apps (documents, settings, etc.) are excluded. */
+    private static final String MEDIA_BROWSER_ACTION = "android.media.browse.MediaBrowserService";
+    private static final String MEDIA_SEARCH_ACTION = "android.intent.action.MEDIA_SEARCH";
+    private static final java.util.Set<String> KNOWN_MUSIC_PACKAGES = new java.util.HashSet<>(
+            java.util.Arrays.asList(
+                "com.hihonor.music", "com.hihonor.android.music",
+                "com.huawei.music", "com.android.music",
+                "com.google.android.apps.youtube.music", "com.spotify.music",
+                "com.sec.android.app.music", "com.samsung.android.app.music",
+                "com.miui.player", "com.oppo.music", "com.coloros.music",
+                "com.vivo.music", "com.amazon.mp3",
+                "com.soundcloud.android", "com.apple.android.music",
+                "com.google.android.music",
+                "com.huawei.android.music", "com.hihonor.android.mediacenter",
+                "com.huawei.mediacenter", "com.netease.cloudmusic",
+                "com.deezer.android.app", "com.anghami",
+                "com.pandora.android", "com.aspiro.tidal"));
+
+    private static boolean recognizableMusicName(CharSequence label) {
+        if (label == null) return false;
+        String name = label.toString().trim().toLowerCase(java.util.Locale.ROOT);
+        return name.equals("music") || name.equals("music player") ||
+                name.equals("audio player") || name.equals("موسيقى") ||
+                name.equals("مشغل الموسيقى") || name.equals("مشغل موسيقى") ||
+                name.contains("youtube music") || name.equals("spotify") ||
+                name.equals("anghami") || name.equals("أنغامي") ||
+                name.equals("deezer") || name.equals("tidal") ||
+                name.equals("soundcloud");
+    }
+
+    private static boolean validMediaPackage(String pkg) {
+        return pkg != null && pkg.length() <= 180 &&
+                pkg.matches("[a-zA-Z0-9_]+(?:\\.[a-zA-Z0-9_]+)+");
+    }
+
+    private boolean isLaunchableMediaApp(PackageManager pm, String pkg) {
+        if (!validMediaPackage(pkg) || pkg.equals(getContext().getPackageName())) return false;
+        return pm.getLaunchIntentForPackage(pkg) != null;
+    }
+
+    private static int mediaCandidateRank(JSObject obj) {
+        String kind = obj.optString("kind", "launch-only");
+        if ("active-session".equals(kind)) return 0;
+        if ("media-library".equals(kind)) return 1;
+        return "music-app".equals(kind) ? 2 : 3;
+    }
+
+    private void registerMediaCandidate(java.util.Map<String, JSObject> rows, PackageManager pm,
+            String pkg, String kind, String browserComponent) {
+        if (!isLaunchableMediaApp(pm, pkg)) return;
+        JSObject existing = rows.get(pkg);
+        if (existing != null && mediaCandidateRank(existing) <= mediaCandidateRank(
+                newMediaCandidate(pm, pkg, kind, browserComponent))) return;
+        rows.put(pkg, newMediaCandidate(pm, pkg, kind, browserComponent));
+    }
+
+    private JSObject newMediaCandidate(PackageManager pm, String pkg, String kind,
+            String browserComponent) {
+        JSObject item = new JSObject();
+        item.put("packageName", pkg);
+        String name = pkg;
+        try {
+            android.content.pm.ApplicationInfo appInfo = pm.getApplicationInfo(pkg, 0);
+            CharSequence label = pm.getApplicationLabel(appInfo);
+            if (label != null && label.length() > 0) name = label.toString();
+        } catch (Exception ignored) { /* Show the verified package name. */ }
+        item.put("label", name);
+        item.put("kind", kind);
+        item.put("canBrowse", "media-library".equals(kind));
+        if (browserComponent != null) item.put("browserComponent", browserComponent);
+        return item;
+    }
+
+    @PluginMethod
+    public void listMediaApps(PluginCall call) {
+        PackageManager pm = getContext().getPackageManager();
+        java.util.Map<String, JSObject> candidates = new java.util.LinkedHashMap<>();
+        try {
+            // Strict sources: media library services, music launch intents and active sessions.
+            Intent browse = new Intent(MEDIA_BROWSER_ACTION);
+            for (ResolveInfo info : pm.queryIntentServices(browse, 0)) {
+                if (info.serviceInfo == null || !info.serviceInfo.exported) continue;
+                String pkg = info.serviceInfo.packageName;
+                registerMediaCandidate(candidates, pm, pkg, "media-library",
+                    info.serviceInfo.name);
+            }
+            Intent music = new Intent(Intent.ACTION_MAIN);
+            music.addCategory(Intent.CATEGORY_APP_MUSIC);
+            for (ResolveInfo info : pm.queryIntentActivities(music, 0)) {
+                if (info.activityInfo == null) continue;
+                registerMediaCandidate(candidates, pm, info.activityInfo.packageName,
+                    "music-app", null);
+            }
+            Intent search = new Intent(MEDIA_SEARCH_ACTION);
+            for (ResolveInfo info : pm.queryIntentActivities(search, 0)) {
+                if (info.activityInfo == null) continue;
+                registerMediaCandidate(candidates, pm, info.activityInfo.packageName,
+                    "music-app", null);
+            }
+            // OEM/streaming players do not always advertise the standard music category.
+            // Restrict these fallbacks to a known music-package allowlist, never generic audio VIEW handlers.
+            Intent launcher = new Intent(Intent.ACTION_MAIN);
+            launcher.addCategory(Intent.CATEGORY_LAUNCHER);
+            for (ResolveInfo info : pm.queryIntentActivities(launcher, 0)) {
+                if (info.activityInfo == null) continue;
+                String pkg = info.activityInfo.packageName;
+                if (KNOWN_MUSIC_PACKAGES.contains(pkg) ||
+                        recognizableMusicName(info.loadLabel(pm)))
+                    registerMediaCandidate(candidates, pm, pkg, "launch-only", null);
+            }
+            boolean access = false;
+            try {
+                for (android.media.session.MediaController controller : activeMediaControllers()) {
+                    registerMediaCandidate(candidates, pm, controller.getPackageName(),
+                        "active-session", null);
+                }
+                access = true;
+            } catch (SecurityException denied) { /* User has not enabled media access. */ }
+            java.util.ArrayList<JSObject> sorted = new java.util.ArrayList<>(candidates.values());
+            sorted.sort((a, b) -> {
+                int byRank = Integer.compare(mediaCandidateRank(a), mediaCandidateRank(b));
+                if (byRank != 0) return byRank;
+                return a.optString("label", "").compareToIgnoreCase(b.optString("label", ""));
+            });
+            JSArray apps = new JSArray();
+            for (JSObject row : sorted) {
+                if (apps.length() >= 60) break;
+                apps.put(row);
+            }
+            JSObject response = new JSObject();
+            response.put("apps", apps);
+            response.put("mediaAccess", access);
+            call.resolve(response);
+        } catch (Exception e) { call.reject("MEDIA_APP_DISCOVERY_FAILED"); }
+    }
+
+    /** Best-effort real playback: active session, then exported MediaBrowser, then open the app.
+     * Never claim that playback began based only on sending a command or opening another app.
+     */
+    @PluginMethod
+    public void resumeMedia(PluginCall call) {
+        String pkg = call.getString("packageName");
+        if (!validMediaPackage(pkg) || pkg.equals(getContext().getPackageName())) {
+            call.reject("INVALID_MEDIA_APP");
+            return;
+        }
+        PackageManager pm = getContext().getPackageManager();
+        if (!isLaunchableMediaApp(pm, pkg)) { call.reject("MEDIA_APP_UNAVAILABLE"); return; }
+        getActivity().runOnUiThread(() -> {
+            try {
+                // An active but paused session is the most reliable route.
+                for (android.media.session.MediaController controller : activeMediaControllers()) {
+                    if (!pkg.equals(controller.getPackageName())) continue;
+                    android.media.session.PlaybackState state = controller.getPlaybackState();
+                    if (state == null) continue;
+                    if (state.getState() == android.media.session.PlaybackState.STATE_PLAYING) {
+                        JSObject response = new JSObject();
+                        response.put("status", "already-playing"); call.resolve(response); return;
+                    }
+                    if (requestControllerPlay(controller)) {
+                        JSObject response = new JSObject();
+                        response.put("status", "play-requested"); call.resolve(response); return;
+                    }
+                }
+            } catch (SecurityException ignored) {
+                // A MediaBrowser connection might still work without notification access.
+            } catch (Exception ignored) { /* Fall back to browsing the selected app. */ }
+            connectOrOpenMediaApp(pkg, call);
+        });
+    }
+
+    private static void sendMediaToggle(android.media.session.MediaController controller) {
+        android.view.KeyEvent down = new android.view.KeyEvent(
+            android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE);
+        android.view.KeyEvent up = new android.view.KeyEvent(
+            android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE);
+        controller.dispatchMediaButtonEvent(down);
+        controller.dispatchMediaButtonEvent(up);
+    }
+
+    private static boolean requestControllerPause(android.media.session.MediaController controller) {
+        android.media.session.PlaybackState state = controller.getPlaybackState();
+        if (state == null) return false;
+        long flags = state.getActions();
+        if ((flags & android.media.session.PlaybackState.ACTION_PAUSE) != 0) {
+            controller.getTransportControls().pause(); return true;
+        }
+        if ((flags & android.media.session.PlaybackState.ACTION_PLAY_PAUSE) != 0) {
+            sendMediaToggle(controller); return true;
+        }
+        return false;
+    }
+
+    private static boolean requestControllerPlay(android.media.session.MediaController controller) {
+        android.media.session.PlaybackState state = controller.getPlaybackState();
+        if (state == null) return false;
+        long flags = state.getActions();
+        if ((flags & android.media.session.PlaybackState.ACTION_PLAY) != 0) {
+            controller.getTransportControls().play(); return true;
+        }
+        if ((flags & android.media.session.PlaybackState.ACTION_PLAY_PAUSE) != 0) {
+            sendMediaToggle(controller); return true;
+        }
+        return false;
+    }
+
+    private void openSelectedMediaApp(String pkg, PluginCall call) {
+        Intent launch = getContext().getPackageManager().getLaunchIntentForPackage(pkg);
+        if (launch == null) { call.reject("MEDIA_APP_UNAVAILABLE"); return; }
+        try {
+            getActivity().startActivity(launch);
+            JSObject result = new JSObject();
+            result.put("status", "opened");
+            result.put("reason", "NO_RESUMABLE_SESSION");
+            call.resolve(result);
+        } catch (Exception e) { call.reject("MEDIA_APP_LAUNCH_FAILED"); }
+    }
+
+    private void connectOrOpenMediaApp(String pkg, PluginCall call) {
+        PackageManager pm = getContext().getPackageManager();
+        java.util.List<ResolveInfo> services;
+        try { services = pm.queryIntentServices(new Intent(MEDIA_BROWSER_ACTION), 0); }
+        catch (Exception unavailable) { openSelectedMediaApp(pkg, call); return; }
+        android.content.ComponentName target = null;
+        for (ResolveInfo info : services) {
+            if (info.serviceInfo != null && info.serviceInfo.exported &&
+                    pkg.equals(info.serviceInfo.packageName)) {
+                target = new android.content.ComponentName(pkg, info.serviceInfo.name);
+                break;
+            }
+        }
+        if (target == null) { openSelectedMediaApp(pkg, call); return; }
+        final android.os.Handler handler = new android.os.Handler(android.os.Looper.getMainLooper());
+        final android.media.browse.MediaBrowser[] browserHolder = new android.media.browse.MediaBrowser[1];
+        final boolean[] completed = {false};
+        final Runnable[] timeoutHolder = new Runnable[1];
+        final Runnable fallback = () -> {
+            if (completed[0]) return;
+            completed[0] = true;
+            if (timeoutHolder[0] != null) handler.removeCallbacks(timeoutHolder[0]);
+            try {
+                if (browserHolder[0] != null && browserHolder[0].isConnected())
+                    browserHolder[0].disconnect();
+            } catch (Exception ignored) { }
+            openSelectedMediaApp(pkg, call);
+        };
+        android.media.browse.MediaBrowser.ConnectionCallback callback =
+            new android.media.browse.MediaBrowser.ConnectionCallback() {
+                @Override public void onConnected() {
+                    if (completed[0]) return;
+                    try {
+                        android.media.session.MediaController controller =
+                            new android.media.session.MediaController(getContext(),
+                                browserHolder[0].getSessionToken());
+                        if (requestControllerPlay(controller)) {
+                            completed[0] = true;
+                            handler.removeCallbacks(timeoutHolder[0]);
+                            browserHolder[0].disconnect();
+                            JSObject response = new JSObject();
+                            response.put("status", "play-requested");
+                            call.resolve(response);
+                            return;
+                        }
+                    } catch (Exception ignored) { }
+                    fallback.run();
+                }
+                @Override public void onConnectionFailed() { fallback.run(); }
+                @Override public void onConnectionSuspended() { fallback.run(); }
+            };
+        try {
+            browserHolder[0] = new android.media.browse.MediaBrowser(
+                getContext(), target, callback, null);
+            timeoutHolder[0] = fallback;
+            handler.postDelayed(timeoutHolder[0], 4500);
+            browserHolder[0].connect();
+        } catch (Exception e) { fallback.run(); }
+    }
+
+    /**
+     * User-authorized local MediaSession inspection. Never reads notification
+     * content and never exports artwork, app inventory or media metadata.
+     * No MEDIA_CONTENT_CONTROL privileged permission is requested.
+     */
+    private java.util.List<android.media.session.MediaController> activeMediaControllers() {
+        android.media.session.MediaSessionManager manager =
+            (android.media.session.MediaSessionManager) getContext().getSystemService(
+                android.content.Context.MEDIA_SESSION_SERVICE);
+        if (manager == null) return java.util.Collections.emptyList();
+        return manager.getActiveSessions(new android.content.ComponentName(
+            getContext(), TablohMediaListenerService.class));
+    }
+
+    @PluginMethod
+    public void mediaSessions(PluginCall call) {
+        JSObject result = new JSObject();
+        JSArray sessions = new JSArray();
+        try {
+            for (android.media.session.MediaController controller : activeMediaControllers()) {
+                if (sessions.length() >= 12) break;
+                android.media.session.PlaybackState state = controller.getPlaybackState();
+                android.media.MediaMetadata metadata = controller.getMetadata();
+                JSObject item = new JSObject();
+                item.put("packageName", controller.getPackageName());
+                item.put("playing", state != null &&
+                    state.getState() == android.media.session.PlaybackState.STATE_PLAYING);
+                long actions = state == null ? 0 : state.getActions();
+                item.put("canPlay", (actions & (android.media.session.PlaybackState.ACTION_PLAY |
+                        android.media.session.PlaybackState.ACTION_PLAY_PAUSE)) != 0);
+                item.put("canPause", (actions & (android.media.session.PlaybackState.ACTION_PAUSE |
+                        android.media.session.PlaybackState.ACTION_PLAY_PAUSE)) != 0);
+                item.put("canNext", (actions & android.media.session.PlaybackState.ACTION_SKIP_TO_NEXT) != 0);
+                item.put("canPrevious", (actions & android.media.session.PlaybackState.ACTION_SKIP_TO_PREVIOUS) != 0);
+                item.put("canSeek", (actions & android.media.session.PlaybackState.ACTION_SEEK_TO) != 0);
+                item.put("position", state == null ? -1 : state.getPosition());
+                if (metadata != null) {
+                    String title = metadata.getString(android.media.MediaMetadata.METADATA_KEY_DISPLAY_TITLE);
+                    if (title == null) title = metadata.getString(android.media.MediaMetadata.METADATA_KEY_TITLE);
+                    String artist = metadata.getString(android.media.MediaMetadata.METADATA_KEY_ARTIST);
+                    item.put("title", title == null ? "" : title);
+                    item.put("artist", artist == null ? "" : artist);
+                    item.put("duration", metadata.getLong(android.media.MediaMetadata.METADATA_KEY_DURATION));
+                }
+                sessions.put(item);
+            }
+            result.put("access", true);
+        } catch (SecurityException denied) {
+            result.put("access", false);
+        } catch (Exception unexpected) {
+            call.reject("MEDIA_SESSION_UNAVAILABLE");
+            return;
+        }
+        result.put("sessions", sessions);
+        call.resolve(result);
+    }
+
+    /** A real session action is sent only to a currently active package. */
+    @PluginMethod
+    public void controlMedia(PluginCall call) {
+        String requested = call.getString("packageName");
+        String action = call.getString("action");
+        if (requested == null || requested.length() == 0 || requested.length() > 180 ||
+                action == null) { call.reject("INVALID_MEDIA_ACTION"); return; }
+        try {
+            android.media.session.MediaController selected = null;
+            for (android.media.session.MediaController controller : activeMediaControllers()) {
+                if (requested.equals(controller.getPackageName())) {
+                    selected = controller;
+                    break;
+                }
+            }
+            if (selected == null) { call.reject("MEDIA_SESSION_NOT_ACTIVE"); return; }
+            android.media.session.PlaybackState state = selected.getPlaybackState();
+            if (state == null) { call.reject("MEDIA_STATE_UNAVAILABLE"); return; }
+            long supported = state.getActions();
+            android.media.session.MediaController.TransportControls controls = selected.getTransportControls();
+            switch (action) {
+                case "playPause":
+                    boolean success =
+                        state.getState() == android.media.session.PlaybackState.STATE_PLAYING
+                        ? requestControllerPause(selected) : requestControllerPlay(selected);
+                    if (!success) { call.reject("UNSUPPORTED_MEDIA_ACTION"); return; }
+                    break;
+                case "next":
+                    if ((supported & android.media.session.PlaybackState.ACTION_SKIP_TO_NEXT) == 0)
+                        { call.reject("UNSUPPORTED_MEDIA_ACTION"); return; }
+                    controls.skipToNext();
+                    break;
+                case "previous":
+                    if ((supported & android.media.session.PlaybackState.ACTION_SKIP_TO_PREVIOUS) == 0)
+                        { call.reject("UNSUPPORTED_MEDIA_ACTION"); return; }
+                    controls.skipToPrevious();
+                    break;
+                case "seek":
+                    if ((supported & android.media.session.PlaybackState.ACTION_SEEK_TO) == 0)
+                        { call.reject("UNSUPPORTED_MEDIA_ACTION"); return; }
+                    Long ms = call.getLong("position");
+                    if (ms == null || ms < 0) { call.reject("INVALID_MEDIA_POSITION"); return; }
+                    controls.seekTo(ms);
+                    break;
+                default:
+                    call.reject("UNSUPPORTED_MEDIA_ACTION");
+                    return;
+            }
+            call.resolve();
+        } catch (SecurityException denied) {
+            call.reject("MEDIA_ACCESS_REQUIRED");
+        } catch (Exception e) {
+            call.reject("MEDIA_CONTROL_FAILED");
+        }
+    }
+
+    /** User action only; never enables notification access automatically. */
+    @PluginMethod
+    public void openMediaAccessSettings(PluginCall call) {
+        try {
+            getActivity().startActivity(new Intent(
+                android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
+            call.resolve();
+        } catch (Exception e) { call.reject("MEDIA_SETTINGS_UNAVAILABLE"); }
+    }
+
+}

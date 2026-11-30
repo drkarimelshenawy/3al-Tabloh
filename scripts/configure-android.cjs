@@ -161,3 +161,21 @@ transformFile(gradle,text=>{
  const colorPath=path.join(android,'src','main','res','values','tabloh_notification_colors.xml');
  const colorXML='<?xml version="1.0" encoding="utf-8"?>\n<resources><color name="tabloh_notification_accent">#F49A28</color></resources>\n';
  if(check){if(!fs.existsSync(colorPath)||fs.readFileSync(colorPath,'utf8')!==colorXML)throw Error('Notification color missing');}else fs.writeFileSync(colorPath,colorXML);
+
+// Keep the normal Android app icon label distinct from the optional HOME alias.
+const stringsPath=path.join(android,'src','main','res','values','strings.xml');
+transformFile(stringsPath,text=>{
+ const updateName=name=>{
+  const pattern=new RegExp('(<string\\s+name=["\\\']'+name+'["\\\'][^>]*>)[^<]*(<\\/string>)');
+  if(!pattern.test(text)){
+   if(name==='app_name')throw Error('Android app_name resource missing');
+   return;
+  }
+  text=text.replace(pattern,(_,start,end)=>start+'3al-Tabloh'+end);
+ };
+ updateName('app_name');
+ updateName('title_activity_main');
+ return text;
+});
+// Optional Android HOME entry for 3al-Tabloh AutoHome; keeps normal app launch intact.
+require('./configure-drive-launcher.cjs');

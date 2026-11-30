@@ -30,7 +30,11 @@ test('cockpit preview has no fake OBD, Android Auto or background network connec
   assert.doesNotMatch(script,pattern);
  }
  assert.match(html,/غير متصل بحساسات السيارة/);
- assert.match(html,/ليست Launcher للنظام أو Android Auto/);
+ // Drive Mode is in-app, while AutoHome is a user-selected Android HOME.
+ // Neither experience claims to implement Android Auto.
+ assert.match(html,/3al-Tabloh Drive Mode داخل التطبيق/);
+ assert.match(html,/3al-Tabloh AutoHome كلانشر اختياري/);
+ assert.match(html,/مش Android Auto/);
  assert.doesNotMatch(html,/<script[^>]*src=["']https?:/);
 });
 test('cockpit URLs are wired into Pages and PWA offline shell',()=>{
