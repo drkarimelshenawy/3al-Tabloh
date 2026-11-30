@@ -49,6 +49,13 @@ if(!xml.includes(queriesMark)){
  if(!xml.includes('<application'))throw Error('Manifest application tag missing');
  xml=xml.replace('<application',queries+'    <application');
 }
+// Restrict Android 11+ package visibility to media-specific APIs, not all apps.
+const mediaQueriesMarker='<!-- 3al-Tabloh media-specific package discovery -->';
+if(!xml.includes(mediaQueriesMarker)){
+ const additions="        <!-- 3al-Tabloh media-specific package discovery -->\n        <intent>\n            <action android:name=\"android.intent.action.MAIN\" />\n            <category android:name=\"android.intent.category.APP_MUSIC\" />\n        </intent>\n        <intent>\n            <action android:name=\"android.intent.action.MEDIA_SEARCH\" />\n        </intent>\n        <intent>\n            <action android:name=\"android.media.browse.MediaBrowserService\" />\n        </intent>\n";
+ if(!xml.includes('</queries>'))throw Error('Android manifest queries block missing');
+ xml=xml.replace('</queries>',additions+'    </queries>');
+}
 // MediaSession access is opt-in: the user explicitly enables the listener in Android.
 // No notification callback is implemented; the service is a local session-access token.
 const mediaMarker='<!-- 3al-Tabloh optional media session access -->';
