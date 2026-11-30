@@ -49,7 +49,7 @@ function init(){
   detail.textContent=metadata;detail.hidden=false;title.dataset.source=metadata;
   if(live){title.dir='auto';title.title=title.textContent;detail.title=metadata;art?.setAttribute('role','button');art?.setAttribute('tabindex','0');art?.setAttribute('aria-label',say('فتح المشغل النشط','Open active player'));}
   seek.dataset.external='true';
-  const duration=Number(session.duration),position=Number(session.position);
+  const duration=live?(Number.isFinite(session.duration)?session.duration:-1):Number(session.duration),position=live?(Number.isFinite(session.position)?session.position:-1):Number(session.position);
   if(live){const fmt=ms=>{if(!Number.isFinite(ms)||ms<0)return '—';const sec=Math.floor(ms/1000);return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')};const line=doc.createElement('span');line.className='cockpit-v4-media-line';const text=doc.createElement('span');text.className='cockpit-v4-media-text';text.dir='auto';text.textContent=metadata;const time=doc.createElement('span');time.className='cockpit-v4-media-time';time.textContent=fmt(position)+' / '+fmt(duration);line.append(text,time);detail.replaceChildren(line);detail.title=metadata+' · '+time.textContent;}
   const canSeek=session.canSeek&&Number.isFinite(duration)&&duration>0&&(!live||(Number.isFinite(position)&&position>=0));
   seek.disabled=!canSeek;
