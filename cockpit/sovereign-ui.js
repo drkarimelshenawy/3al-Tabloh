@@ -150,30 +150,77 @@ document.addEventListener('DOMContentLoaded',()=>queueMicrotask(()=>{
   const label=doc.createElement('span');label.textContent=say('إضافة تطبيق','Add app');
   add.append(label);add.onclick=()=>open('apps');list.append(add);
  }
- async function vehicleSummary(){try{if(!root.indexedDB?.databases)return;const names=await indexedDB.databases();if(!names.some(x=>x.name==='3alTablohDB'))return;const request=indexedDB.open('3alTablohDB');request.onupgradeneeded=()=>request.transaction.abort();request.onsuccess=()=>{const db=request.result;if(!db.objectStoreNames.contains('vehicles')||!db.objectStoreNames.contains('settings')){db.close();return}const tx=db.transaction(['vehicles','settings'],'readonly'),vs=tx.objectStore('vehicles').getAll(),selected=tx.objectStore('settings').get('activeVehicleId');tx.oncomplete=()=>{const rows=vs.result||[],v=rows.find(x=>x.id===selected.result?.value)||rows.find(x=>x.status==='active')||rows[0];if(v){const label=doc.querySelector('.auto-vehicle b');const year=/^[0-9]{4}$/.test(String(v.year))?new Intl.NumberFormat(en?'en-GB':'ar-EG',{useGrouping:false}).format(Number(v.year)):v.year;
- label.textContent=[v.make,v.model,year].filter(Boolean).join(' ');
- label.dir='auto';
- doc.querySelector('.auto-vehicle [data-auto-action=vehicle]').dataset.vehicleId=v.id;
- const appearance=root.TablohGarajCore?.imageFor(v);
- const hasPhoto=typeof v.photoData==='string' && /^data:image\/(?:jpeg|png|webp);base64,/i.test(v.photoData);
- if(hasPhoto || appearance){
-  const photo=doc.createElement('img');photo.className='garage-photo';photo.alt='';photo.decoding='async';
-  photo.onload=()=>doc.querySelector('.auto-vehicle > svg')?.replaceWith(photo);
-  photo.src=hasPhoto?v.photoData:'../'+appearance;
+ async function vehicleSummary(){
+  const api=root.TablohActiveVehicle,card=doc.querySelector('.auto-vehicle');
+  if(!api||!card)return;
+  let db;
+  try{
+   db=await api.open();
+   const {vehicles,active}=await api.list(db);
+   const oldPicker=card.querySelector('[data-active-vehicle]');
+   const picker=oldPicker||doc.createElement('select');
+   picker.dataset.activeVehicle='';
+   picker.setAttribute('aria-label',say('المركبة النشطة','Active vehicle'));
+   picker.replaceChildren();
+   for(const v of vehicles){
+    const option=doc.createElement('option');option.value=v.id;
+    option.textContent=[v.make,v.model,v.year].filter(Boolean).join(' ')||v.id;
+    picker.append(option);
+   }
+   if(!oldPicker){
+    card.querySelector('div')?.append(picker);
+    picker.addEventListener('change',async()=>{
+     const next=picker.value,prior=picker.dataset.current;
+     if(next===prior)return;
+     // OBD sessions carry vehicle-specific data; the transport cancels a live switch.
+     const event=new CustomEvent('tabloh-before-vehicle-change',{cancelable:true,detail:{from:prior,to:next}});
+     if(!root.dispatchEvent(event)){
+      picker.value=prior;
+      return;
+     }
+     picker.disabled=true;
+     let connection;
+     try{
+      connection=await api.open();
+      await api.select(connection,next);
+      picker.dataset.current=next;
+      await vehicleSummary();
+     }catch{
+      picker.value=prior;
+      picker.dataset.current=prior;
+     }finally{connection?.close();picker.disabled=false}
+    });
+   }
+   if(!active){picker.disabled=true;return}
+   picker.value=active.id;picker.dataset.current=active.id;
+   const label=card.querySelector('b');
+   label.textContent=[active.make,active.model,active.year].filter(Boolean).join(' ');
+   label.dir='auto';
+   card.querySelector('[data-auto-action=vehicle]').dataset.vehicleId=active.id;
+   const appearance=root.TablohGarajCore?.imageFor(active);
+   const photoData=typeof active.photoData==='string'&&/^data:image\/(?:jpeg|png|webp);base64,/i.test(active.photoData)?active.photoData:null;
+   const oldPhoto=card.querySelector('.garage-photo');
+   if(photoData||appearance){
+    const photo=doc.createElement('img');photo.className='garage-photo';photo.alt='';photo.decoding='async';
+    photo.onload=()=>{const prior=card.querySelector('.garage-photo')||card.querySelector(':scope > svg');prior?.replaceWith(photo)};
+    photo.src=photoData||'../'+appearance;
+   }else if(oldPhoto){
+    const fallback=doc.createElement('span');fallback.innerHTML=icon('car');oldPhoto.replaceWith(fallback);
+   }
+   const slug=String(active.make||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+   card.querySelector('.auto-brand-logo')?.remove();
+   if(slug&&slug.length<=35){
+    const logo=doc.createElement('img');logo.className='auto-brand-logo';logo.alt=String(active.make);
+    logo.decoding='async';logo.loading='lazy';logo.src='../assets/garaj/Brand-Logos/'+slug+'.png';
+    logo.onerror=()=>logo.remove();card.querySelector('div')?.prepend(logo);
+   }
+   bar.querySelector('strong').title=label.textContent;
+  }catch{/* Garage is not initialized or storage is unavailable. */}
+  finally{db?.close()}
  }
- // Only local packaged manufacturer artwork; keep its transparent PNG untouched.
- // Missing logos fail closed to the original vector car, never an external URL.
- const slug=String(v.make||'').toLowerCase().replace(/[^a-z0-9]/g,'');
- if(slug&&slug.length<=35){
-  const logo=doc.createElement('img');logo.className='auto-brand-logo';
-  logo.alt=String(v.make);logo.decoding='async';logo.loading='lazy';
-  logo.src='../assets/garaj/Brand-Logos/'+slug+'.png';
-  logo.onerror=()=>logo.remove();
-  const old=doc.querySelector('.auto-vehicle .auto-brand-logo');old?.remove();
-  doc.querySelector('.auto-vehicle > div')?.prepend(logo);
- }
- bar.querySelector('strong').title=label.textContent}db.close()};tx.onabort=()=>db.close()}}catch{}}
  void vehicleSummary();
+ doc.addEventListener('visibilitychange',()=>{if(!doc.hidden)void vehicleSummary()});
+ root.addEventListener('tabloh-active-vehicle',()=>{void vehicleSummary()});
  root.addEventListener('tabloh-favorite',e=>{const app=e.detail;if(typeof app?.packageName!=='string'||typeof app.label!=='string')return;const exists=favorites.some(x=>x.packageName===app.packageName);favorites=favorites.filter(x=>x.packageName!==app.packageName);if(!exists)favorites.push({packageName:app.packageName,label:app.label});favorites=favorites.slice(-24);try{localStorage.setItem('3al-tabloh:drive:favorites:v1',JSON.stringify(favorites))}catch{}draw()});draw();
 }));
 })(globalThis);

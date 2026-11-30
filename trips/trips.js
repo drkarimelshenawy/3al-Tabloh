@@ -65,7 +65,16 @@
  function download(){const rows=state.rows.filter(r=>$('filter').value==='all'||r.purpose===$('filter').value);
   const csv='\ufeff'+core.toCSV(rows),blob=new Blob([csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');
   a.href=url;a.download=`3al-tabloh-trips-${state.vehicleId.slice(0,16)}-${nowLocal()}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
- async function selectCar(){state.vehicleId=$('car').value;state.editingId=null;resetForm();await refresh()}
+ async function selectCar(){
+  const requested=$('car').value,previous=state.vehicleId;
+  if(state.locked||!requested||requested===previous){$('car').value=previous;return}
+  $('car').disabled=true;
+  try{
+   await window.TablohActiveVehicle.select(state.db,requested);
+   state.vehicleId=requested;state.editingId=null;resetForm();await refresh();message('');
+  }catch(error){$('car').value=previous;message(describe(error))}
+  finally{$('car').disabled=false}
+ }
  async function start(){switchLanguage();$('language').addEventListener('click',()=>{const next=ar()?'en':'ar';localStorage.setItem('3at-lang',next);switchLanguage();resetForm();render()});
   document.querySelectorAll('[name="distanceMode"]').forEach(x=>x.addEventListener('change',distanceMode));$('form').addEventListener('submit',save);
   $('cancel').addEventListener('click',resetForm);$('csv').addEventListener('click',download);$('filter').addEventListener('change',renderRows);$('car').addEventListener('change',selectCar);

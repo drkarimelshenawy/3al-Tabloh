@@ -53,6 +53,11 @@
   const language=()=>doc.documentElement.lang==='en'?'en':'ar';
   const t=(a,e)=>language()==='ar'?a:e;
   let plugin=null,connected=false,busy=false,token=0,live=false,timer=null,closing=false;
+  root.addEventListener('tabloh-before-vehicle-change',event=>{
+   if(!connected&&!busy&&!closing)return;
+   event.preventDefault();
+   status.textContent=t('افصل محول OBD قبل تبديل المركبة.','Disconnect the OBD adapter before changing vehicle.');
+  });
   const liveButton=el('obdLive'),selfButton=el('obdSelfTest'),selfResult=el('obdSelfResult');
   selfButton?.addEventListener('click',async()=>{
    selfButton.disabled=true;try{const result=await selfTest(root.TablohObdReadOnly),ready=Object.keys(TRANSPORTS).map(k=>k+': '+(available(root,k)?t('وحدة متاحة','plugin ready'):t('غير متاحة','unavailable'))).join(' · ');

@@ -41,6 +41,11 @@
   const lang=doc.documentElement.lang==='en'?'en':'ar';
   const t=(ar,en)=>lang==='ar'?ar:en;
   let plugin=null,connected=false,busy=false,nonce=0;
+  root.addEventListener('tabloh-before-vehicle-change',event=>{
+   if(!connected&&!busy)return;
+   event.preventDefault();
+   status.textContent=t('افصل محول OBD قبل تبديل المركبة.','Disconnect the OBD adapter before changing vehicle.');
+  });
   const canUse=available(root);
   if(canUse)plugin=nativeHost(root).Capacitor.registerPlugin('TablohObdWifi');
   const announce=msg=>{status.textContent=msg};
