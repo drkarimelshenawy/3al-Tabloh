@@ -47,7 +47,9 @@ function init(){
    const button=media.querySelector('.precision-media-'+name);if(button)button.disabled=true;
   }
   const canPlay=session.playing?session.canPause:session.canPlay;
-  play.disabled=!canPlay;
+  // Metadata can exist even when the session does not advertise Play.
+  // Let the user explicitly open/resume that music app instead of a dead button.
+  play.disabled=!(canPlay||native()?.resumeMedia);
   play.setAttribute('aria-pressed',String(session.playing));
   play.setAttribute('aria-label',session.playing?say('إيقاف مؤقت','Pause'):say('تشغيل','Play'));
   play.querySelector('path')?.setAttribute('d',session.playing?'M8 5v14M16 5v14':'m9 5 11 7-11 7Z');
@@ -109,11 +111,11 @@ function init(){
    status.textContent=message;feedbackMessage(message);void refresh();
   }
  }
- async function resumeDefault(){
-  if(!prefs.defaultApp||!supported()||!native()?.resumeMedia||resuming)return;
+ async function resumePackage(packageName){
+  if(!packageName||!supported()||!native()?.resumeMedia||resuming)return;
   resuming=true;play.disabled=true;
   try{
-   const result=await native().resumeMedia({packageName:prefs.defaultApp});
+   const result=await native().resumeMedia({packageName});
    if(result?.status==='opened')feedbackMessage(say(
     'فتحنا مشغّل الموسيقى. اختر مقطعًا داخله ثم ارجع للتابلوه للتحكم إن كان مدعومًا.',
     'Music player opened. Start a track there, then return to control it if supported.'));
@@ -126,12 +128,17 @@ function init(){
      'Could not resume this player. Open it and start a track first.'));
   }finally{resuming=false;void refresh()}
  }
+ function resumeDefault(){return resumePackage(prefs.defaultApp)}
  // Keep the local player independent from remote Android sessions.
  main.addEventListener('click',event=>{
   const b=event.target.closest('.auto-media [data-auto-action="play"]');
   if(!b)return;
   if(source==='remote'&&selected){
-   event.preventDefault();event.stopImmediatePropagation();void send('playPause');return;
+   event.preventDefault();event.stopImmediatePropagation();
+   const actionable=selected.playing?selected.canPause:selected.canPlay;
+   if(actionable)void send('playPause');
+   else void resumePackage(selected.packageName);
+   return;
   }
   if(source==='fallback'){
    event.preventDefault();event.stopImmediatePropagation();
