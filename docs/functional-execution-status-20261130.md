@@ -1,6 +1,6 @@
 # Functional execution status — 30 November 2026
 
-Branch: `feat/3al-tabloh-drive-launcher-20261129`. PR #52 stays **Draft**, unmerged. This file describes the commit containing it; use branch HEAD for the exact SHA. Original audit `7474de8a`; successful prior vehicle, speed, launcher and Smart Media V2 work retained. Functional checkpoints: `13ebff7`, `0535453`, then the commit containing this record. No production deployment.
+Branch: `feat/3al-tabloh-drive-launcher-20261129`. PR #52 stays **Draft**, unmerged. This file describes the commit containing it; use branch HEAD for the exact SHA. Original audit `7474de8a`; successful prior vehicle, speed, launcher and Smart Media V2 work retained. Functional checkpoints: `13ebff7`, `0535453`, `e315efe` (verified code), then the documentation-only commit containing this record. No production deployment.
 
 **Code delivery is separate from physical operational acceptance.** Browser tests simulate hardware explicitly. Native unit tests run Android APIs under Robolectric. Neither is a physical road/handset/ELM acceptance test.
 
@@ -62,6 +62,7 @@ Status key: **V** = IMPLEMENTED & VERIFIED by the named automated/runtime eviden
 | F: HONOR Music Player and return/session switching | D | Existing compatible resume/session/browser fallback preserved and compiled; no HONOR device available. Cannot certify OEM playback from code. |
 | Integration: all requested Garage/Drive/AutoHome/OBD/Trips links | V | Actual panels/pages use shared state; active binding and source fallback exercised in browser/unit tests. |
 | Integration: GPS/OBD/Safety/Nav/Media/background lifecycle | D | Real bridges wired, browser/native contracts pass; rotation/background/permissions/real sensors and media need Android handset. |
+| GitHub Actions execution | BLOCKED — DOCUMENTED | Jobs on e315efe did not start: GitHub reports recent account payments failed or spending limit needs increasing. Android run 46357863995/job141646066462 and Web safety checks failed before steps; logs API returns BlobNotFound. Confirmed in signed-in run summary. No billing change or bypass attempted. Equivalent local Web/native/build/lint gates passed. |
 | Protection: identity/signing/data/design/production | V | Application ID remains com.altabloh.app; no official key changed, no data reset, no merge/deploy, visual recovery preserved. Only wizard button positioning fixed because it blocked use. Debug build is not an official signed update or permission to replace an installed app. |
 
 ## Verification
@@ -85,3 +86,5 @@ Android SDK/JDK/Chromium were initially missing; installed a local complete tool
 `npm run build:pages`; `python3 tests/offline_compiler_test.py`; prepare native bundle and run `node scripts/verify-native-bundle.cjs`; with Playwright/Chromium run `node tests/android-web-smoke.cjs` and `node tests/functional-closure-browser.cjs`. `TABLOH_CHROMIUM_EXECUTABLE` can select an installed browser. Generate/sync Capacitor, inject OBD, brand/configure Android, then run `:app:assembleDebug :app:testDebugUnitTest :app:lintDebug` under Java21/API36. The debug workflow now includes this branch, compiler/browser/native gates and retains a QA artifact; it never signs this branch with production credentials.
 
 Next operational task is physical acceptance above, beginning with a foreground trip on HONOR with screen locked, followed by actual navigation and ELM fallback. No additional execution command is needed for code in this scope. Physical equipment, enrolled credentials and a compatible authorized QA installation are required for these tests. Automated results are in `docs/functional-verification-20261130.json`. No device result is fabricated.
+
+GitHub CI evidence: [Android run, blocked before execution](https://github.com/drkarimelshenawy/3al-Tabloh/actions/runs/46357863995). Run summary explicitly states account payment/spending restriction. This is a **service/account execution blocker**, not a source, SDK or device limitation. The configured workflow cannot produce a remote QA artifact until account Actions execution is available. Local APK compilation and the SHA recorded in JSON remain valid. No GitHub green-check claim is made.
