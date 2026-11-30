@@ -27,7 +27,7 @@ document.addEventListener('DOMContentLoaded',()=>queueMicrotask(()=>queueMicrota
   slot.append(dial);
  }
  const nav=document.querySelector('.auto-nav');nav.querySelector('.nav-compass').classList.add('precision-nav-art');
- nav.querySelector('.nav-compass').dataset.preview=say('معاينة','Preview');
+ const preview=nav.querySelector('.nav-compass');preview.dataset.preview=say('معاينة','Preview');preview.setAttribute('role','button');preview.tabIndex=0;preview.setAttribute('aria-label',say('فتح الملاحة الداخلية','Open internal navigation'));preview.addEventListener('click',()=>nav.querySelector('[data-auto-action=navigation]')?.click());preview.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();preview.click()}});
  const destination=nav.querySelector('[data-auto-action="navigation"]');
  const tools=document.createElement('div');
  tools.className='navigation-tools';
@@ -91,8 +91,8 @@ document.addEventListener('DOMContentLoaded',()=>queueMicrotask(()=>queueMicrota
  car.setAttribute('viewBox','0 0 64 40');
  car.innerHTML='<defs><linearGradient id="bodywork" x2="0" y2="1"><stop stop-color="#b3edff"/><stop offset=".22" stop-color="#1781ac"/><stop offset=".52" stop-color="#082b42"/><stop offset=".8" stop-color="#12618a"/><stop offset="1" stop-color="#03121e"/></linearGradient></defs><path d="m5 20 5-4 6-10q15-6 32 0l6 10 5 4 1 13-4 3h-6l-1-3H15l-1 3H7l-4-3Z" fill="url(#bodywork)" stroke="#62b5d1" stroke-width=".8"/><path d="m14 15 5-8q13-4 26 0l5 8Z" fill="#051825" stroke="#408da6" stroke-width=".7"/><path d="m7 20 12 2-3 2-9-1m50-3-12 2 3 2 9-1" fill="#8ceaff" stroke="none"/><path d="m22 28 20 0-2 3H24Z" fill="#041019" stroke="none"/>';
  const garage=vehicle.querySelector('[data-auto-action="vehicle"]');
- garage.classList.add('vehicle-open');
- const trip=document.createElement('button');trip.type='button';trip.className='precision-trip';trip.textContent=say('الرحلة','Trip');trip.onclick=()=>location.assign('../trips/index.html');document.querySelector('.auto-stage').append(trip);
+ garage.classList.add('vehicle-open');garage.title=say('فتح الجراج','Open Garage');
+ const trip=document.createElement('button');trip.type='button';trip.className='precision-trip';trip.textContent=say('الرحلة','Trip');trip.onclick=()=>{const panel=document.getElementById('tripTrackingPanel');if(panel){main.querySelectorAll(':scope > details[open]').forEach(p=>p.open=false);panel.open=true;panel.querySelector('button:not([disabled])')?.focus({preventScroll:true})}else location.assign('../trips/index.html')};document.querySelector('.auto-stage').append(trip);
  if(mode==='autohome'){
   const glass=document.createElement('section');glass.className='precision-home-clock';glass.append(document.getElementById('time'),document.getElementById('today'));document.querySelector('.auto-stage').append(glass);
   const side=document.createElement('nav');side.className='precision-sidebar';side.setAttribute('aria-label',say('تنقل AutoHome','AutoHome navigation'));

@@ -35,7 +35,7 @@ document.addEventListener('DOMContentLoaded',()=>queueMicrotask(()=>{
   if(appsButton)appsButton.parentElement.prepend(appsButton);
  }
  hero.querySelector('.dial').insertAdjacentHTML('beforeend','<svg class="auto-scale" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44" fill="none" stroke="currentColor" stroke-width="3" stroke-dasharray=".4 4.2"/></svg>');
- const ids={navigation:'navigationPanel',media:'localMediaPanel',apps:'driveAppsPanel',gps:'gpsPanel',obd:'obdWifi',design:'driveStudio',launcher:'driveLauncherPanel'};
+ const ids={navigation:'navigationPanel',media:'localMediaPanel',apps:'driveAppsPanel',gps:'gpsPanel',obd:'obdWifi',design:'driveStudio',launcher:'driveLauncherPanel',trips:'tripTrackingPanel'};
  const closeAll=()=>panels.forEach(p=>p.open=false);
  const open=action=>{const p=doc.getElementById(ids[action]);if(p){closeAll();p.open=true;p.querySelector('button:not([disabled]),input:not([disabled])')?.focus()}};
  panels.forEach(p=>main.append(p));
@@ -150,13 +150,16 @@ document.addEventListener('DOMContentLoaded',()=>queueMicrotask(()=>{
   const label=doc.createElement('span');label.textContent=say('إضافة تطبيق','Add app');
   add.append(label);add.onclick=()=>open('apps');list.append(add);
  }
+ let vehicleGeneration=0;
  async function vehicleSummary(){
+  const generation=++vehicleGeneration;
   const api=root.TablohActiveVehicle,card=doc.querySelector('.auto-vehicle');
   if(!api||!card)return;
   let db;
   try{
    db=await api.open();
    const {vehicles,active}=await api.list(db);
+   if(generation!==vehicleGeneration)return;
    const oldPicker=card.querySelector('[data-active-vehicle]');
    const picker=oldPicker||doc.createElement('select');
    picker.dataset.activeVehicle='';
@@ -193,7 +196,8 @@ document.addEventListener('DOMContentLoaded',()=>queueMicrotask(()=>{
      }finally{connection?.close();picker.disabled=false}
     });
    }
-   if(!active){picker.disabled=true;return}
+   if(!active){picker.disabled=true;card.querySelector('b').textContent=say('اختر مركبة من الجراج','Choose a Garage vehicle');return}
+   picker.disabled=false;
    picker.value=active.id;picker.dataset.current=active.id;
    const label=card.querySelector('b');
    label.textContent=[active.make,active.model,active.year].filter(Boolean).join(' ');
@@ -204,10 +208,10 @@ document.addEventListener('DOMContentLoaded',()=>queueMicrotask(()=>{
    const oldPhoto=card.querySelector('.garage-photo');
    if(photoData||appearance){
     const photo=doc.createElement('img');photo.className='garage-photo';photo.alt='';photo.decoding='async';
-    photo.onload=()=>{const prior=card.querySelector('.garage-photo')||card.querySelector(':scope > svg');if(prior)prior.replaceWith(photo);else card.prepend(photo)};
+    photo.onload=()=>{if(generation!==vehicleGeneration)return;const prior=card.querySelector('.garage-photo,.vehicle-fallback')||card.querySelector(':scope > svg');if(prior)prior.replaceWith(photo);else card.prepend(photo)};
     photo.src=photoData||'../'+appearance;
    }else if(oldPhoto){
-    const fallback=doc.createElement('span');fallback.innerHTML=icon('car');oldPhoto.replaceWith(fallback);
+    const fallback=doc.createElement('span');fallback.className='vehicle-fallback';fallback.innerHTML=icon('car');oldPhoto.replaceWith(fallback);
    }
    card.querySelector('.auto-brand-logo')?.remove();
    const catalog=root.TablohGarajData,garaj=root.TablohGarajCore;
@@ -220,7 +224,7 @@ document.addEventListener('DOMContentLoaded',()=>queueMicrotask(()=>{
     const logo=root.TablohBrand.makeElement(active.make);if(logo.style.backgroundImage)logo.style.backgroundImage=logo.style.backgroundImage.replace(/(["'])?assets\//g,'$1../assets/');logo.classList.add('auto-brand-logo');card.querySelector('div')?.prepend(logo);
    }
    bar.querySelector('strong').title=label.textContent;
-  }catch{/* Garage is not initialized or storage is unavailable. */}
+  }catch{if(generation===vehicleGeneration){let notice=card.querySelector('[data-vehicle-notice]');if(!notice){notice=doc.createElement('small');notice.dataset.vehicleNotice='';notice.setAttribute('role','status');card.querySelector('div')?.append(notice)}notice.textContent=say('تعذرت قراءة الجراج؛ افتح الجراج وحاول مجددًا.','Garage could not be read; open Garage and retry.')}}
   finally{db?.close()}
  }
  root.addEventListener('tabloh-hidden-apps',draw);

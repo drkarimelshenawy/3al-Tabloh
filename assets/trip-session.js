@@ -16,8 +16,12 @@
 
  if(!root.document)return;
  root.document.addEventListener('DOMContentLoaded',()=>{
-  const doc=root.document,mount=doc.getElementById('driveLauncherPanel')||doc.getElementById('content');if(!mount)return;
+  const doc=root.document;
   const en=doc.documentElement.lang==='en',say=(a,b)=>en?b:a;
+  let mount=doc.getElementById('content');
+  const cockpit=doc.getElementById('cockpit');
+  if(cockpit){mount=doc.createElement('details');mount.id='tripTrackingPanel';mount.className='config';const title=doc.createElement('summary');title.textContent=say('إدارة الرحلة','Trip manager');const close=doc.createElement('button');close.type='button';close.className='runtime-close';close.textContent=say('إغلاق','Close');close.onclick=()=>{mount.open=false};mount.append(title,close);cockpit.append(mount);mount.addEventListener('toggle',()=>{if(mount.open)cockpit.querySelectorAll(':scope > details[open]').forEach(p=>{if(p!==mount)p.open=false})});const journal=doc.createElement('a');journal.href='../trips/index.html';journal.textContent=say('فتح سجل الرحلات','Open trip journal');mount.append(journal)}
+  if(!mount)return;
   const section=doc.createElement('section');section.className='section';const title=doc.createElement('h2');title.textContent=say('تتبع الرحلة','Trip tracking');
   const text=doc.createElement('p'),errorBox=doc.createElement('p');text.setAttribute('role','status');errorBox.setAttribute('role','alert');section.append(title,text,errorBox);
   const autoStopKey='3al-tabloh:trip-auto-stop:v1';let autoArmed=true,standstillAt=null,observedFinish=null;try{autoArmed=!root.localStorage.getItem(autoStopKey)}catch{}

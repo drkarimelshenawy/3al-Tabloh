@@ -5,7 +5,7 @@
  const LABELS=Object.freeze({'05':['حرارة التبريد','Coolant'],'0C':['دورات المحرك','RPM'],
   '0D':['السرعة','Speed'],'0F':['حرارة السحب','Intake temperature'],'11':['دواسة البنزين','Throttle'],
   '2F':['مستوى الوقود','Fuel level'],'42':['جهد النظام','Voltage']});
- function nativeHost(w){if(w?.TablohNativeApp&&typeof w.Capacitor?.registerPlugin==='function')return w;try{const p=w?.parent;if(p&&p!==w&&p.location.origin===w.location.origin&&p.TablohNativeApp&&typeof p.Capacitor?.registerPlugin==='function')return p}catch{}return null}
+ function nativeHost(w){if((w?.TablohNativeApp||w?.Capacitor?.isNativePlatform?.()===true)&&typeof w.Capacitor?.registerPlugin==='function')return w;try{const p=w?.parent;if(p&&p!==w&&p.location.origin===w.location.origin&&p.TablohNativeApp&&typeof p.Capacitor?.registerPlugin==='function')return p}catch{}return null}
  function available(w,kind){const host=nativeHost(w);return !!(Object.hasOwn(TRANSPORTS,kind)&&host?.Capacitor?.isPluginAvailable?.(TRANSPORTS[kind])===true)}
  function options(kind,params){
   if(!Object.hasOwn(TRANSPORTS,kind))throw Error('invalid-transport');
