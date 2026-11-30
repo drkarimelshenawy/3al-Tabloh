@@ -218,6 +218,9 @@ function init(){
     'Only music-player candidates are listed; playback control depends on each app.')
     :say('لم يُكتشف مشغّل متوافق. ما زالت ملفات الجهاز متاحة.',
       'No compatible player discovered. Local audio remains available.');
+   if(result?.mediaAccess===false)status.textContent+=' '+say(
+    'للتحكم في جلسات التطبيقات الخارجية، فعّل صلاحية الميديا الاختيارية من إعدادات Android.',
+    'Enable optional Android media access to control external playback sessions.');
   }catch{status.textContent=say('تعذر اكتشاف مشغّلات الموسيقى.','Could not discover music players.')}
   apps.value=prefs.defaultApp||'';
  }
