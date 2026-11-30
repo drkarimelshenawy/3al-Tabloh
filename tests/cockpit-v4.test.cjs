@@ -38,6 +38,7 @@ test('trip summary is read only and respects statistics opt-out, pauses, missing
 });
 test('map uses existing GPS and trip state, no additional watcher, raw coordinate upload or offline prefetch',()=>{
  const js=read('cockpit/cockpit-v4.js'),gps=read('cockpit/gps-speed.js'),trip=read('assets/trip-session.js');
+ assert.ok(js.includes("canvas.addEventListener('click',event=>event.stopPropagation())"));assert.ok(js.includes("canvas.addEventListener('keydown',event=>event.stopPropagation())"));
  assert.ok(js.includes('gpsStart.click()'));assert.ok(js.includes("'tabloh-gps-fix'"));assert.ok(gps.includes("'tabloh-gps-fix'"));
  assert.ok(js.includes("'tabloh-trip-summary'"));assert.ok(trip.includes("'tabloh-trip-summary'"));
  assert.ok(js.includes("https://tile.openstreetmap.org/{z}/{x}/{y}.png"));

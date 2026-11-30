@@ -62,6 +62,9 @@
     const icon=L.divIcon({className:'cockpit-v4-position',html:'<span></span>',iconSize:[20,20],iconAnchor:[10,10]});
     marker=L.marker([lastFix.lat,lastFix.lon],{icon,interactive:false,keyboard:false}).addTo(map);
     map.on('dragstart',()=>{follow=false});
+    // Do not trigger the old preview's click/keyboard navigation when using Leaflet.
+    canvas.addEventListener('click',event=>event.stopPropagation());
+    canvas.addEventListener('keydown',event=>event.stopPropagation());
     const recenter=el('button',t('موقعي','My location'));recenter.type='button';recenter.className='cockpit-v4-map-control';
     recenter.onclick=event=>{event.stopPropagation();if(!allowed()||!safe())return;follow=true;map.setView([lastFix.lat,lastFix.lon],map.getZoom(),{animate:false})};canvas.append(recenter);
     // Attribution and Leaflet controls remain native Leaflet elements. No prefetch or custom caching.
@@ -90,7 +93,10 @@
   root.TablohCockpitV4=Object.freeze({addMapControls(dialog){
    const b=el('button',enabled?t('إيقاف خريطة الموقع الحية','Disable live location map'):t('تفعيل خريطة الموقع الحية','Enable live location map'));b.type='button';b.className='cockpit-v4-map-control';
    b.onclick=()=>{toggle(dialog);b.textContent=enabled?t('إيقاف خريطة الموقع الحية','Disable live location map'):t('تفعيل خريطة الموقع الحية','Enable live location map')};dialog.append(b);
-   dialog.addEventListener('close',()=>{b.textContent=enabled?t('إيقاف خريطة الموقع الحية','Disable live location map'):t('تفعيل خريطة الموقع الحية','Enable live location map')});
+   const locate=el('button',t('تشغيل GPS / العودة إلى موقعي','Start GPS / recenter'));locate.type='button';locate.className='cockpit-v4-map-control';locate.hidden=!enabled;
+   locate.onclick=()=>{if(!enabled||!safe())return;if(!gpsStart.disabled)gpsStart.click();if(map&&allowed()){follow=true;map.setView([lastFix.lat,lastFix.lon],map.getZoom(),{animate:false})}if(dialog.open)dialog.close()};dialog.append(locate);
+   b.addEventListener('click',()=>{locate.hidden=!enabled});
+   dialog.addEventListener('close',()=>{b.textContent=enabled?t('إيقاف خريطة الموقع الحية','Disable live location map'):t('تفعيل خريطة الموقع الحية','Enable live location map');locate.hidden=!enabled});
   }});
   function clearTrip(){if(tripButton&&tripLabel!==undefined){tripButton.textContent=tripLabel;tripButton.removeAttribute('title')}if(vehicleLabel&&vehicleBase!==undefined)vehicleLabel.textContent=vehicleBase;tripAt=0}
   root.addEventListener('tabloh-trip-summary',event=>{
