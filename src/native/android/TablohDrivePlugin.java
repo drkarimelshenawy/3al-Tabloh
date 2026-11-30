@@ -277,6 +277,250 @@ public class TablohDrivePlugin extends Plugin {
         }
     }
 
+
+    /** Media-only picker. Other launcher apps (documents, settings, etc.) are excluded. */
+    private static final String MEDIA_BROWSER_ACTION = "android.media.browse.MediaBrowserService";
+    private static final String MEDIA_SEARCH_ACTION = "android.intent.action.MEDIA_SEARCH";
+    private static final java.util.Set<String> KNOWN_MUSIC_PACKAGES = new java.util.HashSet<>(
+            java.util.Arrays.asList(
+                "com.hihonor.music", "com.hihonor.android.music",
+                "com.huawei.music", "com.android.music",
+                "com.google.android.apps.youtube.music", "com.spotify.music",
+                "com.sec.android.app.music", "com.samsung.android.app.music",
+                "com.miui.player", "com.oppo.music", "com.coloros.music",
+                "com.vivo.music", "com.amazon.mp3",
+                "com.soundcloud.android", "com.apple.android.music",
+                "com.google.android.music"));
+
+    private static boolean validMediaPackage(String pkg) {
+        return pkg != null && pkg.length() <= 180 &&
+                pkg.matches("[a-zA-Z0-9_]+(?:\\.[a-zA-Z0-9_]+)+");
+    }
+
+    private boolean isLaunchableMediaApp(PackageManager pm, String pkg) {
+        if (!validMediaPackage(pkg) || pkg.equals(getContext().getPackageName())) return false;
+        return pm.getLaunchIntentForPackage(pkg) != null;
+    }
+
+    private static int mediaCandidateRank(JSObject obj) {
+        String kind = obj.optString("kind", "launch-only");
+        if ("active-session".equals(kind)) return 0;
+        if ("media-library".equals(kind)) return 1;
+        return "music-app".equals(kind) ? 2 : 3;
+    }
+
+    private void registerMediaCandidate(java.util.Map<String, JSObject> rows, PackageManager pm,
+            String pkg, String kind, String browserComponent) {
+        if (!isLaunchableMediaApp(pm, pkg)) return;
+        JSObject existing = rows.get(pkg);
+        if (existing != null && mediaCandidateRank(existing) <= mediaCandidateRank(
+                newMediaCandidate(pm, pkg, kind, browserComponent))) return;
+        rows.put(pkg, newMediaCandidate(pm, pkg, kind, browserComponent));
+    }
+
+    private JSObject newMediaCandidate(PackageManager pm, String pkg, String kind,
+            String browserComponent) {
+        JSObject item = new JSObject();
+        item.put("packageName", pkg);
+        String name = pkg;
+        try {
+            android.content.pm.ApplicationInfo appInfo = pm.getApplicationInfo(pkg, 0);
+            CharSequence label = pm.getApplicationLabel(appInfo);
+            if (label != null && label.length() > 0) name = label.toString();
+        } catch (Exception ignored) { /* Show the verified package name. */ }
+        item.put("label", name);
+        item.put("kind", kind);
+        item.put("canBrowse", "media-library".equals(kind));
+        if (browserComponent != null) item.put("browserComponent", browserComponent);
+        return item;
+    }
+
+    @PluginMethod
+    public void listMediaApps(PluginCall call) {
+        PackageManager pm = getContext().getPackageManager();
+        java.util.Map<String, JSObject> candidates = new java.util.LinkedHashMap<>();
+        try {
+            // Strict sources: media library services, music launch intents and active sessions.
+            Intent browse = new Intent(MEDIA_BROWSER_ACTION);
+            for (ResolveInfo info : pm.queryIntentServices(browse, 0)) {
+                if (info.serviceInfo == null || !info.serviceInfo.exported) continue;
+                String pkg = info.serviceInfo.packageName;
+                registerMediaCandidate(candidates, pm, pkg, "media-library",
+                    info.serviceInfo.name);
+            }
+            Intent music = new Intent(Intent.ACTION_MAIN);
+            music.addCategory(Intent.CATEGORY_APP_MUSIC);
+            for (ResolveInfo info : pm.queryIntentActivities(music, 0)) {
+                if (info.activityInfo == null) continue;
+                registerMediaCandidate(candidates, pm, info.activityInfo.packageName,
+                    "music-app", null);
+            }
+            Intent search = new Intent(MEDIA_SEARCH_ACTION);
+            for (ResolveInfo info : pm.queryIntentActivities(search, 0)) {
+                if (info.activityInfo == null) continue;
+                registerMediaCandidate(candidates, pm, info.activityInfo.packageName,
+                    "music-app", null);
+            }
+            // OEM/streaming players do not always advertise the standard music category.
+            // Restrict these fallbacks to a known music-package allowlist, never generic audio VIEW handlers.
+            Intent launcher = new Intent(Intent.ACTION_MAIN);
+            launcher.addCategory(Intent.CATEGORY_LAUNCHER);
+            for (ResolveInfo info : pm.queryIntentActivities(launcher, 0)) {
+                if (info.activityInfo == null) continue;
+                String pkg = info.activityInfo.packageName;
+                if (KNOWN_MUSIC_PACKAGES.contains(pkg))
+                    registerMediaCandidate(candidates, pm, pkg, "launch-only", null);
+            }
+            boolean access = false;
+            try {
+                for (android.media.session.MediaController controller : activeMediaControllers()) {
+                    registerMediaCandidate(candidates, pm, controller.getPackageName(),
+                        "active-session", null);
+                }
+                access = true;
+            } catch (SecurityException denied) { /* User has not enabled media access. */ }
+            java.util.ArrayList<JSObject> sorted = new java.util.ArrayList<>(candidates.values());
+            sorted.sort((a, b) -> {
+                int byRank = Integer.compare(mediaCandidateRank(a), mediaCandidateRank(b));
+                if (byRank != 0) return byRank;
+                return a.optString("label", "").compareToIgnoreCase(b.optString("label", ""));
+            });
+            JSArray apps = new JSArray();
+            for (JSObject row : sorted) {
+                if (apps.length() >= 60) break;
+                apps.put(row);
+            }
+            JSObject response = new JSObject();
+            response.put("apps", apps);
+            response.put("mediaAccess", access);
+            call.resolve(response);
+        } catch (Exception e) { call.reject("MEDIA_APP_DISCOVERY_FAILED"); }
+    }
+
+    /** Best-effort real playback: active session, then exported MediaBrowser, then open the app.
+     * Never claim that playback began based only on sending a command or opening another app.
+     */
+    @PluginMethod
+    public void resumeMedia(PluginCall call) {
+        String pkg = call.getString("packageName");
+        if (!validMediaPackage(pkg) || pkg.equals(getContext().getPackageName())) {
+            call.reject("INVALID_MEDIA_APP");
+            return;
+        }
+        PackageManager pm = getContext().getPackageManager();
+        if (!isLaunchableMediaApp(pm, pkg)) { call.reject("MEDIA_APP_UNAVAILABLE"); return; }
+        getActivity().runOnUiThread(() -> {
+            try {
+                // An active but paused session is the most reliable route.
+                for (android.media.session.MediaController controller : activeMediaControllers()) {
+                    if (!pkg.equals(controller.getPackageName())) continue;
+                    android.media.session.PlaybackState state = controller.getPlaybackState();
+                    if (state == null) continue;
+                    if (state.getState() == android.media.session.PlaybackState.STATE_PLAYING) {
+                        JSObject response = new JSObject();
+                        response.put("status", "already-playing"); call.resolve(response); return;
+                    }
+                    if (requestControllerPlay(controller)) {
+                        JSObject response = new JSObject();
+                        response.put("status", "play-requested"); call.resolve(response); return;
+                    }
+                }
+            } catch (SecurityException ignored) {
+                // A MediaBrowser connection might still work without notification access.
+            } catch (Exception ignored) { /* Fall back to browsing the selected app. */ }
+            connectOrOpenMediaApp(pkg, call);
+        });
+    }
+
+    private static boolean requestControllerPlay(android.media.session.MediaController controller) {
+        android.media.session.PlaybackState state = controller.getPlaybackState();
+        if (state == null) return false;
+        long flags = state.getActions();
+        if ((flags & android.media.session.PlaybackState.ACTION_PLAY) != 0) {
+            controller.getTransportControls().play(); return true;
+        }
+        if ((flags & android.media.session.PlaybackState.ACTION_PLAY_PAUSE) != 0) {
+            android.view.KeyEvent down = new android.view.KeyEvent(
+                android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE);
+            android.view.KeyEvent up = new android.view.KeyEvent(
+                android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE);
+            controller.dispatchMediaButtonEvent(down);
+            controller.dispatchMediaButtonEvent(up);
+            return true;
+        }
+        return false;
+    }
+
+    private void openSelectedMediaApp(String pkg, PluginCall call) {
+        Intent launch = getContext().getPackageManager().getLaunchIntentForPackage(pkg);
+        if (launch == null) { call.reject("MEDIA_APP_UNAVAILABLE"); return; }
+        try {
+            getActivity().startActivity(launch);
+            JSObject result = new JSObject();
+            result.put("status", "opened");
+            result.put("reason", "NO_RESUMABLE_SESSION");
+            call.resolve(result);
+        } catch (Exception e) { call.reject("MEDIA_APP_LAUNCH_FAILED"); }
+    }
+
+    private void connectOrOpenMediaApp(String pkg, PluginCall call) {
+        PackageManager pm = getContext().getPackageManager();
+        java.util.List<ResolveInfo> services = pm.queryIntentServices(new Intent(MEDIA_BROWSER_ACTION), 0);
+        android.content.ComponentName target = null;
+        for (ResolveInfo info : services) {
+            if (info.serviceInfo != null && info.serviceInfo.exported &&
+                    pkg.equals(info.serviceInfo.packageName)) {
+                target = new android.content.ComponentName(pkg, info.serviceInfo.name);
+                break;
+            }
+        }
+        if (target == null) { openSelectedMediaApp(pkg, call); return; }
+        final android.os.Handler handler = new android.os.Handler(android.os.Looper.getMainLooper());
+        final android.media.browse.MediaBrowser[] browserHolder = new android.media.browse.MediaBrowser[1];
+        final boolean[] completed = {false};
+        final Runnable[] timeoutHolder = new Runnable[1];
+        final Runnable fallback = () -> {
+            if (completed[0]) return;
+            completed[0] = true;
+            if (timeoutHolder[0] != null) handler.removeCallbacks(timeoutHolder[0]);
+            try {
+                if (browserHolder[0] != null && browserHolder[0].isConnected())
+                    browserHolder[0].disconnect();
+            } catch (Exception ignored) { }
+            openSelectedMediaApp(pkg, call);
+        };
+        android.media.browse.MediaBrowser.ConnectionCallback callback =
+            new android.media.browse.MediaBrowser.ConnectionCallback() {
+                @Override public void onConnected() {
+                    if (completed[0]) return;
+                    try {
+                        android.media.session.MediaController controller =
+                            new android.media.session.MediaController(getContext(),
+                                browserHolder[0].getSessionToken());
+                        if (requestControllerPlay(controller)) {
+                            completed[0] = true;
+                            handler.removeCallbacks(timeoutHolder[0]);
+                            browserHolder[0].disconnect();
+                            JSObject response = new JSObject();
+                            response.put("status", "play-requested");
+                            call.resolve(response);
+                            return;
+                        }
+                    } catch (Exception ignored) { }
+                    fallback.run();
+                }
+                @Override public void onConnectionFailed() { fallback.run(); }
+                @Override public void onConnectionSuspended() { fallback.run(); }
+            };
+        try {
+            browserHolder[0] = new android.media.browse.MediaBrowser(
+                getContext(), target, callback, null);
+            timeoutHolder[0] = fallback;
+            handler.postDelayed(timeoutHolder[0], 4500);
+            browserHolder[0].connect();
+        } catch (Exception e) { fallback.run(); }
+    }
+
     /**
      * User-authorized local MediaSession inspection. Never reads notification
      * content and never exports artwork, app inventory or media metadata.
