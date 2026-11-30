@@ -1,0 +1,8 @@
+/* Only content inside the existing fixed-size cards; no geometry/layout overrides. */
+.precision-ui .media-art .integration-live-art{grid-area:1/1;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:cover;border-radius:inherit;min-width:0;min-height:0}
+.precision-ui .media-art:has(.integration-live-art:not([hidden])) svg{grid-area:1/1}
+.precision-ui .media-art .integration-live-art[hidden]{display:none}
+.precision-ui .nav-compass .integration-nav-live{position:absolute;inset:6px 7px 22px;display:flex;flex-direction:column;justify-content:center;gap:3px;min-width:0;overflow:hidden;text-align:center;color:#f0dfbb;background:#071825b8;border-radius:5px;padding:4px;pointer-events:none}
+.precision-ui .nav-compass .integration-nav-live[hidden]{display:none}
+.precision-ui .integration-nav-live strong,.precision-ui .integration-nav-live span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:clamp(10px,2.5vmin,18px);line-height:1.15}
+.precision-ui .integration-nav-live span{color:#b8cdd8;font-size:clamp(9px,1.9vmin,13px)}
