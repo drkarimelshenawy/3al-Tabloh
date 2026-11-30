@@ -1,0 +1,19 @@
+package com.altabloh.app;
+import com.getcapacitor.*;
+import com.getcapacitor.annotation.CapacitorPlugin;
+import android.speech.tts.TextToSpeech;
+import java.util.Locale;
+@CapacitorPlugin(name="TablohNavigation")
+public class TablohNavigationPlugin extends Plugin {
+    private TextToSpeech voice;private boolean ready;
+    @Override public void load(){getActivity().runOnUiThread(()->voice=new TextToSpeech(getContext(),status->ready=status==TextToSpeech.SUCCESS));}
+    @PluginMethod public void speak(PluginCall call){
+        final String text=call.getString("text","");final String lang=call.getString("lang","ar");
+        if(text.isEmpty()||text.length()>500||!java.util.Arrays.asList("ar","en").contains(lang)){call.reject("invalid-voice-instruction");return;}
+        getActivity().runOnUiThread(()->{if(!ready||voice==null){call.reject("voice-not-ready");return;}
+            if(voice.setLanguage(Locale.forLanguageTag(lang))<0){call.reject("voice-language-unavailable");return;}
+            if(voice.speak(text,TextToSpeech.QUEUE_FLUSH,null,"tabloh-turn")!=TextToSpeech.SUCCESS){call.reject("voice-unavailable");return;}call.resolve();});
+    }
+    @PluginMethod public void stop(PluginCall call){if(voice!=null)voice.stop();call.resolve();}
+    @Override protected void handleOnDestroy(){if(voice!=null){voice.stop();voice.shutdown();voice=null;}super.handleOnDestroy();}
+}

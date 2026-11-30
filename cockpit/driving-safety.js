@@ -29,7 +29,7 @@
   });
   doc.addEventListener('click',event=>{
    if(!prefs.enabled)return;
-   const target=event.target?.closest?.('[data-auto-action="design"],.precision-fav-edit,.drive-app-favorite,.precision-favorite-editor button');
+   const target=event.target?.closest?.('[data-auto-action="design"],[data-drive-panel="design"],#driveStudio button,#driveStudio input,#driveStudio select,#config button,#config input,#config select,.precision-fav-edit,.drive-app-favorite,.precision-favorite-editor button');
    if(target){event.preventDefault();event.stopImmediatePropagation();status.textContent=say('أوقف وضع السلامة من إعدادات AutoHome قبل التخصيص.','Turn off safety in AutoHome settings before customizing.')}
   },true);
  });

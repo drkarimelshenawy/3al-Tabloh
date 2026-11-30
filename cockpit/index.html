@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#071b2d">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; media-src 'self' blob:; connect-src 'self' https://router.project-osrm.org https://photon.komoot.io; object-src 'none'; base-uri 'self'; form-action 'none'">
 <title>3al-Tabloh Drive Mode | 3al-Tabloh</title>
 <link rel="stylesheet" href="cockpit.css?v=1">
 <link rel="stylesheet" href="obd-wifi.css?v=1">
@@ -20,15 +20,15 @@
 <script src="cockpit.js?v=1" defer></script>
 <script src="../diagnostics/obd-pid-core.js?v=1" defer></script>
 <script src="obd-wifi.js?v=1" defer></script>
-<script src="obd-transports.js?v=1" defer></script>
+<script src="../diagnostics/advanced-core.js" defer></script><script src="../assets/obd-profile-store.js" defer></script><script src="obd-transports.js?v=1" defer></script>
 <script src="navigation.js?v=3" defer></script>
 <script src="local-media.js?v=5" defer></script>
-<script src="hidden-apps.js" defer></script><script src="driving-safety.js" defer></script><script src="speed-source.js" defer></script><script src="gps-speed.js?v=1" defer></script>
+<script src="../assets/trip-session.js" defer></script><script src="hidden-apps.js" defer></script><script src="driving-safety.js" defer></script><script src="speed-source.js" defer></script><script src="gps-speed.js?v=1" defer></script>
 <script src="drive-launcher.js?v=1" defer></script>
 <script src="drive-hub.js?v=1" defer></script>
 <script src="drive-design-studio.js?v=1" defer></script>
 <script src="drive-apps.js?v=1" defer></script>
-<link rel="stylesheet" href="../assets/module-shell.css"><script src="../assets/module-shell.js" defer></script><script src="../assets/garaj-obd-context.js" defer></script></head>
+<link rel="stylesheet" href="../assets/module-shell.css"><script src="../assets/module-shell.js" defer></script><script src="../assets/garaj-obd-context.js" defer></script><link rel="stylesheet" href="../assets/vendor/leaflet/leaflet.css"><link rel="stylesheet" href="hybrid-navigation.css"><script src="../assets/vendor/leaflet/leaflet.js" defer></script><script src="navigation-core.js" defer></script><script src="offline-routing.js" defer></script><script src="hybrid-navigation.js" defer></script></head>
 <body data-layout="panorama" data-palette="ocean"><header class="module-app-header"><a href="../index.html#/home" aria-label="Home"><img src="../assets/logo-horizontal.png" alt="ع التابلوه"></a><a class="module-settings" href="../index.html#/settings" data-ar="الإعدادات" data-en="Settings">الإعدادات</a></header>
 <main class="dashboard" id="cockpit">
 <header class="topbar">

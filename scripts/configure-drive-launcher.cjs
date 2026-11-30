@@ -130,3 +130,5 @@ if(!java.includes(newIntentMarker)){
 }
 verifyOrWrite(activity,java);
 console.log('PASS: optional HOME alias and cockpit launch handling installed; standard app LAUNCHER preserved.');
+
+require('./configure-trip-native.cjs');

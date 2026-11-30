@@ -28,6 +28,11 @@ import java.util.concurrent.RejectedExecutionException;
  */
 @CapacitorPlugin(name = "TablohObdWifi")
 public class TablohObdWifiPlugin extends Plugin {
+    private static boolean diagnosticAllowed(String command,boolean confirmed){
+        if("04".equals(command))return confirmed;
+        return java.util.Arrays.asList("0100","0120","0140","0101","03","07","0A","020200","020500","020C00","020D00").contains(command);
+    }
+
     private static final String[] ALLOWED = {"05", "0C", "0D", "0F", "11", "2F", "42"};
     private final ExecutorService io = Executors.newSingleThreadExecutor();
     private final Object lock = new Object();
@@ -112,6 +117,12 @@ public class TablohObdWifiPlugin extends Plugin {
         throw new IOException("adapter-prompt-unavailable");
     }
 
+    @PluginMethod public void connectionStatus(PluginCall call){JSObject out=new JSObject();synchronized(lock){out.put("connected",session!=null&&!session.isClosed());}call.resolve(out);}
+    @PluginMethod public void diagnostic(PluginCall call){
+        final String command=call.getString("command");
+        if(command==null||!diagnosticAllowed(command,Boolean.TRUE.equals(call.getBoolean("confirmed",false)))){call.reject("diagnostic-command-not-allowed-or-confirmation-required");return;}
+        try{io.execute(()->{Socket socket;synchronized(lock){socket=session;}if(socket==null||socket.isClosed()){call.reject("not-connected");return;}try{String raw=exchange(socket,command);JSObject out=new JSObject();out.put("command",command);out.put("raw",raw);call.resolve(out);}catch(Exception e){synchronized(lock){generation++;closeLocked();}call.reject("diagnostic-read-failed");}});}catch(RejectedExecutionException e){call.reject("plugin-stopped");}
+    }
     @PluginMethod
     public void connect(PluginCall call) {
         String host = call.getString("host");

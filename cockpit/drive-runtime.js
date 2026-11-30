@@ -2,7 +2,7 @@
 (function(root){'use strict';
  const cache={};
  root.TablohDriveNative={plugin(name){
-  if(!['TablohDrive','Geolocation','TablohObdWifi','TablohObdSerial','TablohObdBle'].includes(name))return null;
+  if(!['TablohTrip','TablohDrive','Geolocation','TablohObdWifi','TablohObdSerial','TablohObdBle'].includes(name))return null;
   const cap=root.Capacitor;
   if(!cap?.isNativePlatform?.())return null;
   return cap.Plugins?.[name]||(cap.isPluginAvailable?.(name)&&typeof cap.registerPlugin==='function'?(cache[name]||(cache[name]=cap.registerPlugin(name))):null);
@@ -73,6 +73,9 @@
   for(const [id,ar,english] of [['apps','التطبيقات','Apps'],['design','التخصيص','Customize'],['launcher','AutoHome','AutoHome']]){
    const b=document.createElement('button');b.type='button';b.textContent=say(ar,english);b.onclick=()=>{const p=document.getElementById({apps:'driveAppsPanel',design:'driveStudio',launcher:'driveLauncherPanel'}[id]);if(p)p.open=true};dock?.append(b);
   }
+  const requestedPanel=new URLSearchParams(location.search).get('panel');
+  const panelIds={obd:'obdWifi',gps:'gpsPanel',navigation:'navigationPanel',trips:'driveLauncherPanel'};
+  if(panelIds[requestedPanel])root.requestAnimationFrame(()=>{const p=document.getElementById(panelIds[requestedPanel]);if(p){p.open=true;p.scrollIntoView({block:'start'})}});
   root.addEventListener('popstate',()=>{if(mode==='drive')location.replace('../index.html#/home')});
  });
 })(globalThis);

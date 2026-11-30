@@ -52,13 +52,50 @@
   const results=el('obdResults'),status=el('obdStatus'),wifi=el('obdWifiFields'),other=el('obdDeviceFields'),baud=el('obdBaud');
   const language=()=>doc.documentElement.lang==='en'?'en':'ar';
   const t=(a,e)=>language()==='ar'?a:e;
-  let plugin=null,connected=false,busy=false,token=0,live=false,timer=null,closing=false;
+  let plugin=null,connected=false,busy=false,token=0,live=false,timer=null,closing=false,freshness=null;
   root.addEventListener('tabloh-before-vehicle-change',event=>{
    if(!connected&&!busy&&!closing)return;
    event.preventDefault();
    status.textContent=t('افصل محول OBD قبل تبديل المركبة.','Disconnect the OBD adapter before changing vehicle.');
   });
   const liveButton=el('obdLive'),selfButton=el('obdSelfTest'),selfResult=el('obdSelfResult');
+  let sessionVehicle=null,retryCount=0,retryTimer=null,retrying=false,profileGeneration=0;
+  const reconnect=doc.createElement('input'),reconnectLabel=doc.createElement('label');reconnect.type='checkbox';reconnectLabel.append(reconnect,doc.createTextNode(t('إعادة اتصال اختيارية، 3 محاولات بحد أقصى','Optional reconnect, maximum 3 attempts')));el('obdWifi').append(reconnectLabel);
+  async function loadProfile(){const mark=++profileGeneration;if(connected||busy)return;try{const store=root.TablohObdProfiles;if(!store)return;const id=await store.current(),p=await store.read(id);if(mark!==profileGeneration||busy||connected||!p)return;mode.value=p.kind;el('obdHost').value=p.host;el('obdPort').value=p.port;baud.value=p.baud;if(p.id){const option=doc.createElement('option');option.value=p.id;option.textContent=p.label||p.id;devices.append(option);devices.value=p.id}reconnect.checked=p.reconnect===true;controls()}catch{/* No saved adapter yet. */}}
+  function scheduleReconnect(){if(!reconnect.checked||doc.hidden||retryCount>=3||!sessionVehicle)return;clearTimeout(retryTimer);retryTimer=setTimeout(async()=>{try{if(await root.TablohObdProfiles.current()!==sessionVehicle)return;if(doc.hidden||!reconnect.checked)return;retryCount++;retrying=true;connect.click()}catch{}},[2000,5000,10000][retryCount]);}
+  root.addEventListener('tabloh-active-vehicle',()=>{clearTimeout(retryTimer);retryCount=0;sessionVehicle=null;void loadProfile()});
+
+  const advanced=doc.createElement('section'),advancedStatus=doc.createElement('p'),advancedResults=doc.createElement('pre');
+  const diagnosticButton=doc.createElement('button'),clearButton=doc.createElement('button');
+  diagnosticButton.type=clearButton.type='button';diagnosticButton.textContent=t('فحص التشخيص المتقدم','Read advanced diagnostics');clearButton.textContent=t('مسح أكواد الأعطال…','Clear DTCs…');
+  advanced.append(diagnosticButton,clearButton,advancedStatus,advancedResults);el('obdWifi').append(advanced);
+  async function diagnostic(command,confirmed=false){
+   if(!plugin?.diagnostic||!connected)throw Error('diagnostic-unavailable');
+   const mark=token,result=await plugin.diagnostic({command,confirmed});
+   if(mark!==token||result?.command!==command)throw Error('diagnostic-session-changed');return result.raw;
+  }
+  diagnosticButton.onclick=async()=>{
+   if(busy||!connected||live)return;busy=true;controls();diagnosticButton.disabled=clearButton.disabled=true;
+   try{
+    const decoder=root.TablohAdvancedObd;if(!decoder)throw Error('decoder-unavailable');
+    const report={supportedPids:[],readiness:null,storedDtc:null,pendingDtc:null,permanentDtc:null,freezeFrame:{}};
+    for(const base of [0,32,64]){const rows=decoder.supported(await diagnostic('01'+base.toString(16).padStart(2,'0').toUpperCase()),base);if(!rows)break;report.supportedPids.push(...rows);if(!rows.includes((base+32).toString(16).padStart(2,'0').toUpperCase()))break}
+    report.readiness=decoder.readiness(await diagnostic('0101'));
+    for(const [key,command,response] of [['storedDtc','03','43'],['pendingDtc','07','47'],['permanentDtc','0A','4A']])report[key]=decoder.dtc(await diagnostic(command),response);
+    for(const pid of ['02','05','0C','0D'])report.freezeFrame[pid]=decoder.payload(await diagnostic('02'+pid+'00'),'42'+pid+'00')??null;
+    advancedResults.textContent=JSON.stringify(report,null,2);advancedStatus.textContent=t('قراءات فعلية. null تعني ردًا غير متاح أو غير مدعوم؛ [] تعني عدم وجود أكواد في رد صالح.','Actual responses. null means unavailable/unsupported; [] means no codes in a valid response.');
+   }catch(error){advancedStatus.textContent=t('تعذر الفحص: ','Diagnostic failed: ')+error.message}
+   finally{busy=false;diagnosticButton.disabled=clearButton.disabled=false;controls()}
+  };
+  clearButton.onclick=async()=>{
+   if(busy||!connected||live)return;
+   if(!root.confirm(t('مسح DTC يمحو معلومات التشخيص وقد يعيد اختبارات الجاهزية. احتفظ بالتقرير أولًا. هل تطلب المسح صراحة؟','Clearing DTCs erases diagnostic information and may reset readiness. Save your report first. Explicitly request clearing?')))return;
+   busy=true;controls();diagnosticButton.disabled=clearButton.disabled=true;
+   try{const raw=await diagnostic('04',true);const accepted=root.TablohAdvancedObd?.payload(raw,'44');advancedStatus.textContent=Array.isArray(accepted)?t('استلمنا إقرار المسح؛ أعد قراءة الأكواد للتأكد.','Clear acknowledgment received. Read codes again to verify.'):t('لم يثبت المسح من الرد.','Clear was not confirmed by the response.');}
+   catch(error){advancedStatus.textContent=t('تعذر المسح: ','Clear failed: ')+error.message}
+   finally{busy=false;diagnosticButton.disabled=clearButton.disabled=false;controls()}
+  };
+
   selfButton?.addEventListener('click',async()=>{
    selfButton.disabled=true;try{const result=await selfTest(root.TablohObdReadOnly),ready=Object.keys(TRANSPORTS).map(k=>k+': '+(available(root,k)?t('وحدة متاحة','plugin ready'):t('غير متاحة','unavailable'))).join(' · ');
     if(selfResult)selfResult.textContent=t('اختبار محاكاة فقط: ','Simulation only: ')+result.passed+'/'+result.total+' · '+ready+' · '+t('لم يتم اختبار محول حقيقي.','No real adapter was tested.');
@@ -67,6 +104,7 @@
   function stopLive(){live=false;clearTimeout(timer);timer=null;}
   const announce=s=>{status.textContent=s;el('deviceStatus').textContent=s};
   const render=rows=>{
+   clearTimeout(freshness);if(rows)freshness=setTimeout(()=>{render(null);announce(t('انتهت صلاحية القياسات؛ اطلب قراءة حديثة.','Measurements expired; request a fresh reading.'))},5000);
    const speed=rows?.find(x=>x.pid==='0D');
    root.dispatchEvent?.(new CustomEvent('tabloh-speed-reading',{detail:{source:'obd',kmh:speed?.reading?.value??null,timestamp:speed?.timestamp??0}}));
    results.replaceChildren();
@@ -126,6 +164,7 @@
    finally{if(mark===token){busy=false;controls()}}
   });
   connect.addEventListener('click',async()=>{
+   const automatic=retrying;retrying=false;if(!automatic){retryCount=0;clearTimeout(retryTimer)}
    if(busy||connected||closing)return;
    const kind=mode.value,adapter=use(kind);if(!adapter)return idle();
    let opts;
@@ -135,12 +174,14 @@
    plugin=adapter;busy=true;const mark=++token;controls();
    announce(t('جارٍ الاتصال… احتفظ بالسيارة متوقفة.','Connecting… Keep vehicle parked.'));
    try{
+    sessionVehicle=await root.TablohObdProfiles.current();
     const r=await adapter.connect(opts);
     if(mark!==token){await adapter.disconnect();return}
     if(r?.connected!==true)throw Error('failed');
     connected=true;busy=false;render(null);controls();
+    void root.TablohObdProfiles.write(sessionVehicle,{kind,...opts,id:devices.value,host:el('obdHost').value,port:el('obdPort').value,baud:baud.value,label:devices.selectedOptions?.[0]?.textContent||'',reconnect:reconnect.checked}).catch(()=>announce(t('متصل، لكن تعذر حفظ المحول للمركبة.','Connected, but adapter profile could not be saved.')));
     announce(t('متصل بالمحول. اضغط قراءة مرة واحدة.','Connected. Press Read once.'));
-   }catch{if(mark===token)void close(t('فشل الاتصال؛ راجع الجهاز والصلاحيات.','Connection failed; check adapter and permissions.'))}
+   }catch{if(mark===token)void close(t('فشل الاتصال؛ راجع الجهاز والصلاحيات.','Connection failed; check adapter and permissions.')).then(scheduleReconnect)}
   });
   async function readOnce(){
    if(!plugin||!connected||busy)return;
@@ -150,16 +191,18 @@
     const rows=await snapshot(adapter,root.TablohObdReadOnly,()=>mark===token);
     if(mark!==token)return;
     render(rows);announce(live?t('قراءات حية؛ — تعني غير متاح.','Live readings; — means unavailable.'):t('قراءة واحدة؛ — تعني غير متاح.','Single snapshot; — means unavailable.'));
-   }catch{if(mark===token)void close(t('تعذرت القراءة؛ تم الفصل.','Read failed; disconnected.'))}
+   }catch{if(mark===token)void close(t('تعذرت القراءة؛ تم الفصل.','Read failed; disconnected.')).then(scheduleReconnect)}
    finally{if(mark===token){busy=false;controls()}}
   }
   read.addEventListener('click',()=>void readOnce());
   async function tick(){if(!live||!connected||doc.hidden)return;await readOnce();if(live&&connected&&!doc.hidden)timer=setTimeout(tick,2000);}
   liveButton?.addEventListener('click',()=>{if(live){stopLive();controls();return;}if(!connected||busy||doc.hidden)return;live=true;controls();void tick();});
-  disconnect.addEventListener('click',()=>void close(t('تم فصل الاتصال.','Disconnected.')));
+  disconnect.addEventListener('click',()=>{clearTimeout(retryTimer);sessionVehicle=null;void close(t('تم فصل الاتصال.','Disconnected.'))});
   doc.addEventListener('visibilitychange',()=>{if(doc.hidden&&(busy||plugin))void close(t('فصل تلقائي عند إخفاء التطبيق.','Disconnected when hidden.'))});
-  root.addEventListener?.('pagehide',()=>{if(busy||plugin)void close()});
-  render(null);clearDevices();controls();idle();
+  root.addEventListener?.('pagehide',()=>{clearTimeout(freshness);if(busy||plugin)void close()});
+  render(null);clearDevices();controls();idle();void loadProfile();
+  root.addEventListener('pagehide',()=>clearTimeout(retryTimer));
+  doc.addEventListener('visibilitychange',()=>{if(doc.hidden)clearTimeout(retryTimer)});
  }
  const api=Object.freeze({TRANSPORTS,PIDS,available,options,snapshot,selfTest});
  root.TablohObdTransports=api;

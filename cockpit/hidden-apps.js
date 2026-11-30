@@ -8,15 +8,27 @@
   const en=doc.documentElement.lang==='en',say=(a,b)=>en?b:a;
   const details=doc.createElement('details'),summary=doc.createElement('summary'),status=doc.createElement('p'),list=doc.createElement('div');
   summary.textContent=say('إدارة التطبيقات المخفية','Manage hidden apps');
-  status.textContent=say('الإخفاء من AutoHome فقط؛ لا يمنع فتح التطبيق خارجه. حماية هذه القائمة بالقفل غير متاحة في هذه النسخة.','Hiding affects AutoHome only. Apps can still open elsewhere. Lock protection is unavailable in this build.');
+  status.textContent=say('الإخفاء من AutoHome فقط؛ لا يمنع فتح التطبيق خارجه. يمكن تفعيل الحماية بقفل الجهاز عند توفره.','Hiding affects AutoHome only. Apps can still open elsewhere. Device lock protection can be enabled when available.');
   details.append(summary,status,list);panel.append(details);
   let loading=false;
+  const protect=doc.createElement('button');protect.type='button';protect.textContent=say('تبديل حماية المخفي بقفل الجهاز','Toggle hidden-app protection');panel.append(protect);
+  protect.onclick=async()=>{
+   if(doc.body.dataset.drivingSafety==='active')return;
+   try{const plugin=root.TablohDriveNative?.plugin('TablohDrive');if(!plugin?.hiddenProtectionStatus||!plugin?.authenticateHidden||!plugin?.setHiddenProtection)throw Error('unavailable');
+    const value=await plugin.hiddenProtectionStatus();if(!value.available)throw Error('device-lock-unavailable');
+    await plugin.authenticateHidden();await plugin.setHiddenProtection({enabled:!value.enabled});details.open=false;list.replaceChildren();status.textContent=!value.enabled?say('حماية المخفي مفعلة','Hidden-app protection enabled'):say('حماية المخفي متوقفة','Hidden-app protection disabled');
+   }catch{status.textContent=say('تعذر تغيير الحماية. يلزم قفل جهاز متاح ومصادقة ناجحة.','Could not change protection. A device lock and successful authentication are required.')}
+  };
+  doc.addEventListener('visibilitychange',()=>{if(doc.hidden){details.open=false;list.replaceChildren()}});
+
   details.addEventListener('toggle',async()=>{
    if(!details.open||loading)return;
    loading=true;list.replaceChildren();
    try{
     const plugin=root.TablohDriveNative?.plugin('TablohDrive');
     if(!plugin?.listApps)throw Error('unavailable');
+    if(plugin.hiddenProtectionStatus){const protection=await plugin.hiddenProtectionStatus();if(protection.enabled)await plugin.authenticateHidden();}
+    if(!details.open||doc.hidden)return;
     const response=await plugin.listApps(),hidden=read();
     for(const app of response.apps||[]){
      if(typeof app.packageName!=='string'||typeof app.label!=='string')continue;
@@ -29,7 +41,7 @@
       catch{input.checked=!input.checked;status.textContent=say('تعذر حفظ الإخفاء.','Could not save visibility.')}
      };
     }
-   }catch{status.textContent=say('إدارة التطبيقات تحتاج نسخة Android متوافقة.','App management requires compatible Android.')}
+   }catch{list.replaceChildren();details.open=false;status.textContent=say('لم تُفتح إدارة المخفي. تحقق من نسخة Android وقفل الجهاز أو أعد المصادقة.','Hidden settings were not opened. Check Android support/device lock or authenticate again.')}
    finally{loading=false}
   });
  });

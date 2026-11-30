@@ -1,0 +1,145 @@
+package com.altabloh.app;
+
+import android.app.*;
+import android.content.*;
+import android.content.pm.PackageManager;
+import android.location.*;
+import android.os.*;
+import android.util.AtomicFile;
+import org.json.*;
+import java.io.*;
+import java.nio.charset.StandardCharsets;
+
+/** User-started location foreground service. Local storage only; no boot autostart. */
+public class TablohTripService extends Service implements LocationListener {
+    static volatile boolean alive=false;
+    static final Object LOCK = new Object();
+    static final String CHANNEL="tabloh-trips-v1";
+    static final int NOTICE=7312;
+    private final Handler handler=new Handler(Looper.getMainLooper());
+    private LocationManager locations;
+    private JSONObject state;
+    private Location previous;
+    private long lastTick;
+    private boolean running;
+    static File directory(Context c){File d=new File(c.getFilesDir(),"tracked-trips");d.mkdirs();return d;}
+    static JSONObject read(Context c){
+        synchronized(LOCK){try(FileInputStream in=new AtomicFile(new File(directory(c),"active.json")).openRead()){
+            ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] b=new byte[4096];int n;
+            while((n=in.read(b))!=-1){out.write(b,0,n);if(out.size()>8*1024*1024)throw new IOException("trip-too-large");}
+            return new JSONObject(out.toString("UTF-8"));
+        }catch(FileNotFoundException missing){return new JSONObject();}catch(Exception e){JSONObject error=new JSONObject();try{error.put("error","trip-storage-unreadable");}catch(Exception ignored){}return error;}}
+    }
+    static void write(Context c,String name,JSONObject value)throws IOException{
+        synchronized(LOCK){AtomicFile file=new AtomicFile(new File(directory(c),name));FileOutputStream out=null;
+            try{out=file.startWrite();out.write(value.toString().getBytes(StandardCharsets.UTF_8));file.finishWrite(out);}
+            catch(IOException e){if(out!=null)file.failWrite(out);throw e;}}
+    }
+    static JSONArray history(Context c)throws Exception{
+        JSONArray rows=new JSONArray();File[] files=directory(c).listFiles((d,n)->n.startsWith("trip-")&&n.endsWith(".json"));
+        if(files==null)return rows;
+        java.util.Arrays.sort(files,(a,b)->Long.compare(b.lastModified(),a.lastModified()));
+        for(int i=0;i<Math.min(files.length,1000);i++)try(FileInputStream in=new FileInputStream(files[i])){
+            ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] bytes=new byte[4096];int n;while((n=in.read(bytes))!=-1)out.write(bytes,0,n);
+            JSONObject row=new JSONObject(out.toString("UTF-8"));row.remove("points");rows.put(row);
+        }
+        return rows;
+    }
+    @Override public IBinder onBind(Intent i){return null;}
+    @Override public void onCreate(){super.onCreate();alive=true;locations=(LocationManager)getSystemService(LOCATION_SERVICE);
+        NotificationManager nm=(NotificationManager)getSystemService(NOTIFICATION_SERVICE);
+        if(Build.VERSION.SDK_INT>=26)nm.createNotificationChannel(new NotificationChannel(CHANNEL,"Trips / الرحلات",NotificationManager.IMPORTANCE_LOW));
+        state=read(this);lastTick=SystemClock.elapsedRealtime();
+    }
+    private final Runnable heartbeat=new Runnable(){public void run(){
+        if(!running)return;try{accountTime();persist();notifyState();}catch(Exception e){fail("storage-failed");}handler.postDelayed(this,5000);
+    }};
+    private void accountTime()throws JSONException{
+        long now=SystemClock.elapsedRealtime();
+        if("running".equals(state.optString("phase")))state.put("durationMs",state.optLong("durationMs")+Math.max(0,now-lastTick));
+        lastTick=now;
+    }
+    private void persist()throws Exception{state.put("updatedAt",System.currentTimeMillis());write(this,"active.json",state);}
+    private PendingIntent action(String command){
+        Intent i=new Intent(this,TablohTripService.class).setAction(command);
+        return PendingIntent.getService(this,command.hashCode(),i,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
+    }
+    private Notification notification(){
+        Intent launch=getPackageManager().getLaunchIntentForPackage(getPackageName());
+        PendingIntent content=PendingIntent.getActivity(this,NOTICE,launch,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
+        boolean paused="paused".equals(state.optString("phase"));
+        Notification.Builder builder=Build.VERSION.SDK_INT>=26?new Notification.Builder(this,CHANNEL):new Notification.Builder(this);
+        return builder.setSmallIcon(R.drawable.tabloh_notification_small)
+            .setContentTitle(paused?"Trip paused / الرحلة متوقفة مؤقتًا":"Trip active / رحلة نشطة")
+            .setContentText(state.optString("vehicleLabel")+" · "+Math.round(state.optDouble("distanceM")/100)/10.0+" km")
+            .setContentIntent(content).setOngoing(true).setOnlyAlertOnce(true)
+            .addAction(new Notification.Action.Builder(null,paused?"Resume / استئناف":"Pause / توقف مؤقت",action(paused?"resume":"pause")).build())
+            .addAction(new Notification.Action.Builder(null,"Finish / إنهاء",action("finish")).build()).build();
+    }
+    private void notifyState(){((NotificationManager)getSystemService(NOTIFICATION_SERVICE)).notify(NOTICE,notification());}
+    @Override public int onStartCommand(Intent intent,int flags,int startId){
+        String command=intent==null?"recover":intent.getAction();
+        try{
+            if("start".equals(command)){
+                if(running||"running".equals(state.optString("phase"))||"paused".equals(state.optString("phase")))throw new IllegalStateException("trip-already-active");
+                String vehicle=intent.getStringExtra("vehicleId");if(vehicle==null||vehicle.isEmpty()||vehicle.length()>96)throw new IllegalArgumentException("vehicle-required");
+                state=new JSONObject();state.put("id",java.util.UUID.randomUUID().toString());state.put("vehicleId",vehicle);
+                state.put("vehicleLabel",intent.getStringExtra("vehicleLabel"));state.put("startedAt",System.currentTimeMillis());
+                state.put("durationMs",0);state.put("distanceM",0);state.put("points",new JSONArray());
+                state.put("recordRoute",intent.getBooleanExtra("recordRoute",false));state.put("statistics",intent.getBooleanExtra("statistics",true));
+                state.put("background",intent.getBooleanExtra("background",false));state.put("extraNotifications",intent.getBooleanExtra("extraNotifications",false));state.put("phase","running");previous=null;
+            }else if(state.optString("id").isEmpty()||"finished".equals(state.optString("phase"))){stopSelf();return START_NOT_STICKY;}
+            else{
+                accountTime();
+                if("pause".equals(command)||"recover".equals(command)){state.put("phase","paused");previous=null;}
+                else if("resume".equals(command)){state.put("phase","running");previous=null;}
+                else if("finish".equals(command)){
+                    state.put("phase","finished");state.put("endedAt",System.currentTimeMillis());persist();
+                    write(this,"trip-"+state.getString("id")+".json",state);running=false;locations.removeUpdates(this);handler.removeCallbacks(heartbeat);stopForeground(STOP_FOREGROUND_REMOVE);stopSelf();return START_NOT_STICKY;
+                }else throw new IllegalArgumentException("invalid-trip-command");
+            }
+            lastTick=SystemClock.elapsedRealtime();persist();startForeground(NOTICE,notification());
+            locations.removeUpdates(this);
+            if("running".equals(state.optString("phase"))){
+                if(checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION)!=PackageManager.PERMISSION_GRANTED)throw new SecurityException("precise-location-required");
+                locations.requestLocationUpdates(LocationManager.GPS_PROVIDER,3000,0,this,Looper.getMainLooper());
+            }
+            running=true;handler.removeCallbacks(heartbeat);handler.postDelayed(heartbeat,5000);
+        }catch(Exception e){fail(e instanceof SecurityException?"location-permission-required":e.getMessage());}
+        return START_NOT_STICKY;
+    }
+    private void fail(String reason){try{state.put("phase","paused");state.put("error",reason);persist();}catch(Exception ignored){}running=false;try{locations.removeUpdates(this);}catch(Exception ignored){}handler.removeCallbacks(heartbeat);stopForeground(STOP_FOREGROUND_REMOVE);stopSelf();}
+    @Override public void onLocationChanged(Location point){
+        if(!running||!"running".equals(state.optString("phase")))return;
+        long age=(SystemClock.elapsedRealtimeNanos()-point.getElapsedRealtimeNanos())/1000000;
+        if(age<0||age>15000||!point.hasAccuracy()||point.getAccuracy()>50||point.getAccuracy()<0)return;
+        try{
+            accountTime();
+            if(previous!=null){
+                double seconds=(point.getElapsedRealtimeNanos()-previous.getElapsedRealtimeNanos())/1e9;
+                if(seconds<=0)return;
+                float meters=previous.distanceTo(point);
+                if(seconds>60){previous=point;persist();return;}
+                if(meters/seconds>70)return;
+                // Ignore drift within the reported uncertainty. Stops still count in duration.
+                if(meters>Math.max(5,Math.max(previous.getAccuracy(),point.getAccuracy()))){state.put("distanceM",state.optDouble("distanceM")+meters);previous=point;}
+            }else previous=point;
+            state.put("locationAt",point.getTime());
+            if(state.optBoolean("recordRoute")){
+                JSONArray points=state.getJSONArray("points");
+                if(points.length()<20000)points.put(new JSONObject().put("lat",point.getLatitude()).put("lon",point.getLongitude()).put("at",point.getTime()));
+                else state.put("routeTruncated",true);
+            }
+            state.put("locationStatus","tracking");
+            if(state.optBoolean("extraNotifications")){
+                int milestone=(int)(state.optDouble("distanceM")/10000);
+                if(milestone>state.optInt("notifiedMilestone")){state.put("notifiedMilestone",milestone);((NotificationManager)getSystemService(NOTIFICATION_SERVICE)).notify(NOTICE+1,(Build.VERSION.SDK_INT>=26?new Notification.Builder(this,CHANNEL):new Notification.Builder(this)).setSmallIcon(R.drawable.tabloh_notification_small).setContentTitle("Trip / الرحلة").setContentText((milestone*10)+" km").setAutoCancel(true).build());}
+            }
+            persist();
+        }catch(Exception e){fail("storage-failed");}
+    }
+    @Override public void onProviderDisabled(String provider){try{state.put("locationStatus","disabled");persist();}catch(Exception ignored){}}
+    @Override public void onProviderEnabled(String provider){try{state.put("locationStatus","waiting");persist();}catch(Exception ignored){}}
+    @Override public void onStatusChanged(String p,int status,Bundle extras){}
+    @Override public void onDestroy(){alive=false;running=false;handler.removeCallbacks(heartbeat);try{locations.removeUpdates(this);if("running".equals(state.optString("phase"))){accountTime();state.put("phase","paused");state.put("interrupted",true);persist();}}catch(Exception ignored){}super.onDestroy();}
+}

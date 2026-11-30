@@ -23,6 +23,44 @@ import com.getcapacitor.JSObject;
 /** User-controlled HOME settings. No privileged writes, no automatic role changes. */
 @CapacitorPlugin(name = "TablohDrive")
 public class TablohDrivePlugin extends Plugin {
+    private long hiddenUnlockedAt=0;
+    private android.content.SharedPreferences hiddenPrefs(){return getContext().getSharedPreferences("autohome-hidden-protection",0);}
+    @PluginMethod public void hiddenProtectionStatus(PluginCall call){
+        android.app.KeyguardManager guard=(android.app.KeyguardManager)getContext().getSystemService(android.content.Context.KEYGUARD_SERVICE);
+        JSObject out=new JSObject();out.put("available",guard!=null&&guard.isDeviceSecure());out.put("enabled",hiddenPrefs().getBoolean("enabled",false));call.resolve(out);
+    }
+    @PluginMethod public void setHiddenProtection(PluginCall call){
+        if(android.os.SystemClock.elapsedRealtime()-hiddenUnlockedAt>30000||hiddenUnlockedAt==0){call.reject("authentication-required");return;}
+        hiddenPrefs().edit().putBoolean("enabled",Boolean.TRUE.equals(call.getBoolean("enabled",false))).apply();hiddenUnlockedAt=0;call.resolve();
+    }
+    @PluginMethod public void authenticateHidden(PluginCall call){
+        getActivity().runOnUiThread(()->{
+            android.app.KeyguardManager guard=(android.app.KeyguardManager)getContext().getSystemService(android.content.Context.KEYGUARD_SERVICE);
+            if(guard==null||!guard.isDeviceSecure()){call.reject("device-lock-unavailable");return;}
+            if(android.os.Build.VERSION.SDK_INT>=30){
+                try{
+                    new android.hardware.biometrics.BiometricPrompt.Builder(getContext())
+                    .setTitle("AutoHome / التطبيقات المخفية")
+                    .setAllowedAuthenticators(android.hardware.biometrics.BiometricManager.Authenticators.BIOMETRIC_WEAK|android.hardware.biometrics.BiometricManager.Authenticators.DEVICE_CREDENTIAL)
+                    .build().authenticate(new android.os.CancellationSignal(),getContext().getMainExecutor(),new android.hardware.biometrics.BiometricPrompt.AuthenticationCallback(){
+                        @Override public void onAuthenticationSucceeded(android.hardware.biometrics.BiometricPrompt.AuthenticationResult result){hiddenUnlockedAt=android.os.SystemClock.elapsedRealtime();call.resolve();}
+                        @Override public void onAuthenticationError(int code,CharSequence message){call.reject("authentication-cancelled-or-unavailable");}
+                    });
+                }catch(Exception unavailable){call.reject("authentication-unavailable");}
+            }else{
+                Intent intent=guard.createConfirmDeviceCredentialIntent("AutoHome","التطبيقات المخفية / Hidden apps");
+                if(intent==null){call.reject("device-lock-unavailable");return;}
+                startActivityForResult(call,intent,"hiddenCredentialResult");
+            }
+        });
+    }
+    @com.getcapacitor.annotation.ActivityCallback
+    private void hiddenCredentialResult(PluginCall call,androidx.activity.result.ActivityResult result){
+        if(call==null)return;
+        if(result.getResultCode()==android.app.Activity.RESULT_OK){hiddenUnlockedAt=android.os.SystemClock.elapsedRealtime();call.resolve();}
+        else call.reject("authentication-cancelled");
+    }
+
     @PluginMethod
     public void status(PluginCall call) {
         Intent home = new Intent(Intent.ACTION_MAIN);
