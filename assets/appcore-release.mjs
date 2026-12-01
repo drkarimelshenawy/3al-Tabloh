@@ -52,4 +52,26 @@ export async function checkNativeUpdate(pilot=false){
  if(result.kind==='absent')return checkOptionalRelease(code);
  return result.kind==='available'?result.release:null;
 }
-globalThis.TablohAppCoreUpdate=Object.freeze({check:()=>checkNativeUpdate(false),checkPilot:()=>checkNativeUpdate(true)});
+// Require the same current V2 policy before and after native download. No legacy fallback.
+export function sameRelease(a,b){
+ return !!a&&!!b&&['code','version','url','sha256','signerSha256','size','revision'].every(k=>a[k]===b[k]);
+}
+export async function downloadVerifiedRelease(release,onProgress=()=>{}){
+ const cap=globalThis.Capacitor,app=cap?.Plugins?.App,plugin=cap?.Plugins?.TablohAppCore;
+ if(!cap?.isNativePlatform?.()||!app?.getInfo||!plugin?.downloadVerifiedUpdate||!plugin?.addListener)throw Error('Native download unavailable');
+ const code=Number((await app.getInfo()).build);
+ const latest=async()=>{const r=await readSimpleRelease(code);if(r.kind!=='available'||!sameRelease(r.release,release))throw Error('Release policy changed');return r.release};
+ const approved=await latest();
+ const listener=await plugin.addListener('updateDownloadProgress',e=>{
+  if(e?.sha256===approved.sha256&&e.total===approved.size&&Number.isSafeInteger(e.downloaded)&&e.downloaded>=0&&e.downloaded<=e.total){
+   try{onProgress(e.downloaded,e.total)}catch{}
+  }
+ });
+ try{
+  const result=await plugin.downloadVerifiedUpdate({...approved,confirm:true});
+  if(result?.verified!==true||result.sha256!==approved.sha256||result.code!==approved.code||result.size!==approved.size)throw Error('Native verification failed');
+  await latest();
+  return result;
+ }finally{try{await listener?.remove()}catch{}}
+}
+globalThis.TablohAppCoreUpdate=Object.freeze({check:()=>checkNativeUpdate(false),checkPilot:()=>checkNativeUpdate(true),download:downloadVerifiedRelease});
