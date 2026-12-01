@@ -1,6 +1,8 @@
+import {currentWebVersionCode} from './appcore-pair.mjs';
+import {createPushLifecycle} from './appcore-web-push-lifecycle.mjs';
 const origin='https://al-tabloh.web.app',scope='/assets/appcore-push/';
 const sdk='https://www.gstatic.com/firebasejs/11.10.0/';
-let context,listener,busy=false,authContext,authPending,userPending;
+let context,listener,authContext,authPending,userPending;
 export function validFirebaseConfig(c){return c?.firebase?.projectId==='appcore-2026'&&c.firebase.messagingSenderId==='316863421809'&&/^1:316863421809:web:[a-f0-9]+$/.test(c.firebase.appId??'')&&/^AIza[\w-]{30,50}$/.test(c.firebase.apiKey??'');}
 export function validConfig(c){return validFirebaseConfig(c)&&/^[A-Za-z0-9_-]{87}$/.test(c.vapidKey??'');}
 export async function initRegistrationAuth(){
@@ -31,25 +33,41 @@ async function activeWorker(){
  if(r.active)return r;
  await new Promise((resolve,reject)=>{const w=r.installing||r.waiting;if(!w)return reject(Error('Worker unavailable'));const timer=setTimeout(()=>reject(Error('Worker timeout')),15000);const f=()=>{if(w.state==='activated'){clearTimeout(timer);resolve()}else if(w.state==='redundant'){clearTimeout(timer);reject(Error('Worker failed'))}};w.addEventListener('statechange',f);f()});return r;
 }
-export async function enable(){
- if(busy)throw Error('Busy');busy=true;
- try{
-  // Must run on the user's button click, before awaited network operations.
-  if(location.origin!==origin||!globalThis.Notification)throw Error('Unsupported browser');
-  if(Notification.permission!=='granted')throw Error('Permission denied');
-  const c=await init();const user=await anonymousUser(c);
-  const registration=await activeWorker();const token=await c.msg.getToken(c.messaging,{vapidKey:c.cfg.vapidKey,serviceWorkerRegistration:registration});
-  if(typeof token!=='string'||token.length<20||token.length>4096)throw Error('Invalid token');
-  await c.db.setDoc(c.db.doc(c.store,'webPushSubscriptions',user.uid),{token,updatedAt:c.db.serverTimestamp()});
-  try{localStorage.setItem('appcore-web-push-enabled','1')}catch{}
-  if(!listener)listener=c.msg.onMessage(c.messaging,p=>{const n=p.notification;if(Notification.permission==='granted'&&typeof n?.title==='string'&&typeof n?.body==='string')registration.showNotification(n.title.slice(0,100),{body:n.body.slice(0,1000),icon:'/assets/notification-icon-192.png',badge:'/assets/notification-icon-192.png',data:{tablohLocalPush:true}}).catch(()=>{});});
-  return 'registered';
- }finally{busy=false}
+const KEY='appcore-web-push-enabled';
+function consent(){try{return localStorage.getItem(KEY)==='1'}catch{return false}}
+function stopListening(){if(listener){try{listener()}catch{}listener=null}}
+async function connect(){
+ const c=await init(),user=await anonymousUser(c),registration=await activeWorker();
+ if(!consent()||Notification.permission!=='granted')throw Error('Consent changed');
+ if(!listener)listener=c.msg.onMessage(c.messaging,p=>{
+  const n=p.notification;
+  if(consent()&&Notification.permission==='granted'&&typeof n?.title==='string'&&typeof n?.body==='string')registration.showNotification(n.title.slice(0,100),{body:n.body.slice(0,1000),icon:'/assets/notification-icon-192.png',badge:'/assets/notification-icon-192.png',data:{tablohLocalPush:true}}).catch(()=>{});
+ });
+ return {c,uid:user.uid,registration};
 }
-export async function disable(){
- if(busy)throw Error('Busy');busy=true;try{localStorage.removeItem('appcore-web-push-enabled')}catch{}
- try{const c=await init(),u=c.a.currentUser;if(u){if(!u.isAnonymous)throw Error('Unexpected auth');await c.db.deleteDoc(c.db.doc(c.store,'webPushSubscriptions',u.uid));}await c.msg.deleteToken(c.messaging);if(listener){listener();listener=null;}/* Keep anonymous registry identity; push consent is independent. */return 'removed';}finally{busy=false}
+async function write({c,uid,registration},versionCode){
+ const token=await c.msg.getToken(c.messaging,{vapidKey:c.cfg.vapidKey,serviceWorkerRegistration:registration});
+ if(!consent()||Notification.permission!=='granted'||typeof token!=='string'||token.length<20||token.length>4096)throw Error('Consent or token unavailable');
+ await c.db.setDoc(c.db.doc(c.store,'webPushSubscriptions',uid),{token,versionCode,updatedAt:c.db.serverTimestamp()});
 }
-
-// Restore only the foreground listener for previously consenting browsers. No automatic writes.
-if(typeof window!=='undefined'&&location.origin===origin){try{if(localStorage.getItem('appcore-web-push-enabled')==='1'&&Notification.permission==='granted'){void init().then(async c=>{const registration=await activeWorker();if(!listener)listener=c.msg.onMessage(c.messaging,p=>{const n=p.notification;if(Notification.permission==='granted'&&typeof n?.title==='string'&&typeof n?.body==='string')registration.showNotification(n.title.slice(0,100),{body:n.body.slice(0,1000),icon:'/assets/notification-icon-192.png',badge:'/assets/notification-icon-192.png',data:{tablohLocalPush:true}}).catch(()=>{});});}).catch(()=>{})}}catch{}}
+async function remove(last){
+ stopListening();const c=await initRegistrationAuth(),u=c.a.currentUser;
+ if(last?.uid&&(!u||u.uid!==last.uid))throw Error('Subscription identity unavailable');
+ if(u){if(!u.isAnonymous)throw Error('Unexpected auth');await c.db.deleteDoc(c.db.doc(c.store,'webPushSubscriptions',u.uid))}
+ if(globalThis.Notification&&navigator.serviceWorker){const msg=await init();await msg.msg.deleteToken(msg.messaging)}
+}
+const supported=typeof window!=='undefined'&&location.origin===origin&&!globalThis.Capacitor?.isNativePlatform?.();
+const lifecycle=supported?createPushLifecycle({
+ storage:{getItem:k=>localStorage.getItem(k),setItem:(k,v)=>localStorage.setItem(k,v),removeItem:k=>localStorage.removeItem(k)},
+ permission:()=>globalThis.Notification?.permission||'unsupported',code:currentWebVersionCode,connect,write,remove,stopListening,
+ available:()=>document.visibilityState==='visible'&&navigator.onLine!==false,
+ lock:fn=>navigator.locks?.request?navigator.locks.request('appcore-altabloh-web-push',{mode:'exclusive',ifAvailable:true},l=>l?fn():null):fn()
+}):null;
+export async function enable(){if(!lifecycle)throw Error('Unsupported browser');return lifecycle.enable()}
+export async function disable(){if(!lifecycle)throw Error('Unsupported browser');return lifecycle.disable()}
+if(lifecycle){
+ const refresh=()=>void lifecycle.run();
+ document.addEventListener('visibilitychange',refresh);globalThis.addEventListener('online',refresh);
+ globalThis.addEventListener('storage',e=>{if(e.key===KEY){if(!consent())stopListening();void lifecycle.reconcile()}});
+ globalThis.setInterval(refresh,300000);refresh();
+}
