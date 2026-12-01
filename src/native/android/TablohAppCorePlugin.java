@@ -96,6 +96,83 @@ public class TablohAppCorePlugin extends Plugin {
         });
     }
 
+    // Isolated FileProvider: only the private APK cache is shareable, never user backups.
+    public static class UpdateFileProvider extends androidx.core.content.FileProvider {}
+
+    private void requirePublishedUpdate(String url,String sha,String signer,String version,int code,int size,int revision,long installedCode) throws Exception {
+        if(!correctProject())throw new IllegalStateException("Wrong update project");
+        com.google.firebase.firestore.DocumentSnapshot d=com.google.android.gms.tasks.Tasks.await(
+            com.google.firebase.firestore.FirebaseFirestore.getInstance().collection("simpleReleases")
+                .document("altabloh_android_production").get(com.google.firebase.firestore.Source.SERVER),
+            12,java.util.concurrent.TimeUnit.SECONDS);
+        if(!d.exists()||!Long.valueOf(2).equals(d.getLong("schemaVersion"))||
+            !"altabloh".equals(d.getString("projectId"))||!"android".equals(d.getString("platform"))||
+            !"production".equals(d.getString("channel"))||!"published".equals(d.getString("state"))||
+            !"optional".equals(d.getString("mode"))||!Boolean.FALSE.equals(d.getBoolean("stopped"))||
+            !Long.valueOf(revision).equals(d.getLong("revision"))||!Long.valueOf(code).equals(d.getLong("versionCode"))||
+            !Long.valueOf(size).equals(d.getLong("size"))||!url.equals(d.getString("url"))||
+            !sha.equals(d.getString("sha256"))||!signer.equals(d.getString("signerSha256"))||
+            !version.equals(d.getString("versionName")))throw new IllegalStateException("Update policy changed");
+        Long available=d.getLong("availableAt"),minimum=d.getLong("minimumVersion");
+        if(available==null||available<0||available>System.currentTimeMillis()||minimum==null||minimum<0||
+            minimum>installedCode||code<=installedCode)throw new IllegalStateException("Update unavailable");
+    }
+
+    @PluginMethod public void installVerifiedUpdate(PluginCall call){
+        String url=call.getString("url"),sha=call.getString("sha256"),signer=call.getString("signerSha256"),version=call.getString("version");
+        Integer code=call.getInt("code"),size=call.getInt("size"),revision=call.getInt("revision");
+        if(!Boolean.TRUE.equals(call.getBoolean("confirm"))||url==null||!AppCoreApkTransfer.digest(sha)||
+            !AppCoreApkTransfer.digest(signer)||version==null||version.isEmpty()||version.length()>50||
+            code==null||code<1||size==null||size<1||size>AppCoreApkTransfer.MAX_BYTES||revision==null||revision<1){call.reject("Invalid or unconfirmed release");return;}
+        if(!UPDATE_BUSY.compareAndSet(false,true)){call.reject("Update operation busy");return;}
+        Context context=getContext().getApplicationContext();
+        UPDATE_EXEC.execute(()->{
+            boolean handedToUi=false;
+            try{
+                if(!UPDATE_PACKAGE.equals(context.getPackageName())||!AppCoreApkTransfer.initialUrl(java.net.URI.create(url)))throw new IllegalStateException("Wrong update identity");
+                PackageManager pm=context.getPackageManager();
+                int flags=Build.VERSION.SDK_INT>=28?PackageManager.GET_SIGNING_CERTIFICATES:PackageManager.GET_SIGNATURES;
+                android.content.pm.PackageInfo installed=pm.getPackageInfo(UPDATE_PACKAGE,flags);
+                long installedCode=packageVersion(installed);
+                if(code<=installedCode||!signer.equals(singleSigner(installed)))throw new IllegalStateException("Wrong version or signer");
+                java.io.File file=new java.io.File(new java.io.File(context.getCacheDir(),"appcore-update-private"),sha+".apk");
+                if(!file.isFile()||file.length()!=size||!sha.equals(AppCoreApkTransfer.sha256(file)))throw new IllegalStateException("APK must be downloaded and verified again");
+                android.content.pm.PackageInfo archive=pm.getPackageArchiveInfo(file.getAbsolutePath(),flags);
+                if(archive==null||!UPDATE_PACKAGE.equals(archive.packageName)||packageVersion(archive)!=code||
+                    !version.equals(archive.versionName)||!signer.equals(singleSigner(archive)))throw new IllegalStateException("APK identity verification failed");
+                // Native server read prevents a direct bridge invocation from skipping the policy.
+                requirePublishedUpdate(url,sha,signer,version,code,size,revision,installedCode);
+                android.app.Activity activity=getActivity();
+                if(activity==null)throw new IllegalStateException("No foreground activity");
+                activity.runOnUiThread(()->{
+                    try{
+                        if(activity.isFinishing()||activity.isDestroyed()||!activity.hasWindowFocus())throw new IllegalStateException("App not in foreground");
+                        JSObject out=new JSObject();
+                        if(Build.VERSION.SDK_INT>=26&&!pm.canRequestPackageInstalls()){
+                            Intent settings=new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                android.net.Uri.parse("package:"+UPDATE_PACKAGE));
+                            activity.startActivity(settings);
+                            out.put("status","permission_required");
+                        }else{
+                            android.net.Uri content=androidx.core.content.FileProvider.getUriForFile(context,UPDATE_PACKAGE+".appcore.update",file);
+                            Intent install=new Intent(Intent.ACTION_VIEW);
+                            install.setDataAndType(content,"application/vnd.android.package-archive");
+                            install.setClipData(android.content.ClipData.newRawUri("APK",content));
+                            install.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                            activity.startActivity(install);
+                            out.put("status","installer_opened");
+                        }
+                        // Android owns the confirmation and result. Never claim installation succeeded.
+                        call.resolve(out);
+                    }catch(Exception e){call.reject("Could not open Android installer");}
+                    finally{UPDATE_BUSY.set(false);}
+                });
+                handedToUi=true;
+            }catch(Exception e){call.reject("Update policy or package verification failed");}
+            finally{if(!handedToUi)UPDATE_BUSY.set(false);}
+        });
+    }
+
     private String takeNotificationRoute(Intent intent) {
         if(intent==null)return null;
         String route=intent.getStringExtra("tabloh_notification_route");
