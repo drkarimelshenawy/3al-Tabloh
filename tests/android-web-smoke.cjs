@@ -80,7 +80,10 @@ const server=http.createServer((req,res)=>{
   await page.locator('[data-slide="2"]').click();
   await page.locator('#obNext').click();
   await page.locator('#offlineAccess').waitFor({timeout:8000});
-  assert.match((await page.locator('#googleAccess').innerText()),/تسجيل Google|Google sign-in/);
+  const googleAccess=page.locator('#googleAccess');
+  assert.equal(await googleAccess.isVisible(),true);
+  assert.equal(await googleAccess.isEnabled(),true);
+  assert.match(await googleAccess.innerText(),/^(?:المتابعة باستخدام Google|Continue with Google)$/);
   await page.locator('#offlineAccess').click();
   await page.locator('#f').waitFor({timeout:8000});
   // First-car form must show essentials first and keep research/photo optional.
