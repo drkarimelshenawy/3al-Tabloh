@@ -52,7 +52,9 @@ nativeTest('web notifications are guarded and do not await an unregistered worke
  assert.match(app,/!window\.TablohNativeApp&&'Notification'in window/);
  assert.match(app,/navigator\.serviceWorker\.getRegistration\(\);if\(!reg\?\.active\)return false/);
  assert.doesNotMatch(app,/await navigator\.serviceWorker\.ready/);
- assert.match(app,/Google sign-in requires native Android integration/);
+ assert.match(app,/if\(window\.TablohNativeApp===true\)\{[\s\S]*?renderNativeGoogleButton\(element,opts\);return;/);
+ assert.match(app,/if\(!plugin\?\.signIn\)throw Error\('google-native-unavailable'\)/);
+ assert.match(app,/Google sign-in unavailable\. You can continue locally\./);
  new vm.Script(app,{filename:'app.js'});
 });
 
