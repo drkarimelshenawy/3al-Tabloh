@@ -59,7 +59,7 @@ test('existing records require two separate approvals, including confirmation of
  clean.vehicles.push({id:'incoming-car'});
  let writes=0,questions=[];
  const ctx={
-  TablohCore:{validateBackup:()=>clean},STORES,VER:6,APP_VERSION:'0.9.10.1',
+  TablohDriveSession:require('../assets/google-drive-session.js'),TablohCore:{validateBackup:()=>clean},STORES,VER:6,APP_VERSION:'0.9.10.1',
   dataServices:{snapshot:async()=>existing,restore:async()=>{writes++}},
   T:(_,en)=>en,currentLang:'en',getSetting:async()=>null,uiGoogleProfile:null,
   confirm:message=>{questions.push(message);return questions.length===1}

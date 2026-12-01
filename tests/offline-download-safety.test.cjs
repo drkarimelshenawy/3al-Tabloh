@@ -2,7 +2,10 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
 test('optional road downloads and Range requests bypass the app shell cache',()=>{
  const handlers={};const self={location:{origin:'https://localhost',href:'https://localhost/sw.js'},addEventListener:(name,fn)=>handlers[name]=fn};
- vm.runInNewContext(fs.readFileSync('sw.js','utf8'),{self,URL});
+ const context=vm.createContext({self,URL});
+ context.importScripts=filename=>{assert.equal(filename,'./assets/appcore-web-update.js');vm.runInContext(fs.readFileSync(filename,'utf8'),context);self.TablohWebUpdatePolicy=context.TablohWebUpdatePolicy;};
+ vm.runInContext(fs.readFileSync('sw.js','utf8'),context);
+ assert.equal(typeof self.TablohWebUpdatePolicy.canActivate,'function');
  for(const path of ['/assets/offline-regions/cairo-centre-qa.roads','/assets/offline-regions.json']){
   let intercepted=false;handlers.fetch({request:{method:'GET',url:'https://localhost'+path},respondWith(){intercepted=true}});assert.equal(intercepted,false);
  }

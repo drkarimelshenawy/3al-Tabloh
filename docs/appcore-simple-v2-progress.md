@@ -79,3 +79,5 @@ No production acceptance is asserted. Continue from these branches and this chec
 - Work acceptance still requires full build/test results, original-signed upgrade on device, real Google/Firebase/Drive/AppCore acceptance and review of account privacy rules before production. No production approval.
 
 - QA run 46658952715 failed before source tests: sdkmanager missing (exit 127). Original signing configuration check passed; certificate itself remains unverified. Add explicit Android SDK setup action, verify required platform/build tools, retry QA without production publication.
+
+- Run 46661646978: SDK setup and dependencies passed. Full Node suite 502/508 passed, 6 failures in old VM fixtures missing Drive session or importScripts. Updated four test files to load the real dependency, assert all three deleted-backup metadata keys, and add a changed-account pagination regression. Four focused synthetic JS checks passed in the available runtime. Re-run full suite and native build; no APK yet.
