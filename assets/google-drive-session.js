@@ -31,6 +31,33 @@ function createSession({getSubject,authorize,fetchImpl=root.fetch,clock=()=>Date
 function validDriveUrl(raw){
  return typeof raw==='string'&&/^https:\/\/www\.googleapis\.com\/(?:upload\/)?drive\/v3\/files(?:\/[A-Za-z0-9_%.-]+)?(?:\?[^#]*)?$/.test(raw)&&!raw.includes('\\');
 }
-const api=Object.freeze({createSession,validDriveUrl,subject});
+function validateIdentityClaims(p,clientId,nonce,now=Date.now()){
+ const seconds=Math.floor(now/1000);
+ if(!p||p.aud!==clientId||!['accounts.google.com','https://accounts.google.com'].includes(p.iss)||!subject(p.sub)||!Number.isSafeInteger(p.exp)||p.exp<=seconds||!Number.isSafeInteger(p.iat)||p.iat>seconds+60||p.exp<=p.iat||p.exp-p.iat>86400||(nonce!==undefined&&p.nonce!==nonce))throw Error('google-credential-claims-invalid');
+ return p;
+}
+function fromBase64url(value){
+ if(typeof value!=='string'||!value||!/^[A-Za-z0-9_-]+$/.test(value))throw Error('google-token-invalid');
+ const b=value.replace(/-/g,'+').replace(/_/g,'/'),raw=root.atob(b+'='.repeat((4-b.length%4)%4));
+ return Uint8Array.from(raw,ch=>ch.charCodeAt(0));
+}
+async function verifyGoogleCredential(token,clientId,nonce,{fetchImpl=root.fetch,cryptoImpl=root.crypto,now=Date.now()}={}){
+ if(typeof token!=='string'||token.length>16384||!cryptoImpl?.subtle)throw Error('google-credential-invalid');
+ const parts=token.split('.');if(parts.length!==3)throw Error('google-token-invalid');
+ const parse=value=>JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(fromBase64url(value)));
+ const header=parse(parts[0]),claims=validateIdentityClaims(parse(parts[1]),clientId,nonce,now);
+ if(header.alg!=='RS256'||typeof header.kid!=='string'||!/^[A-Za-z0-9_-]{1,128}$/.test(header.kid))throw Error('google-token-header-invalid');
+ const response=await fetchImpl('https://www.googleapis.com/oauth2/v3/certs',{credentials:'omit',redirect:'error',cache:'no-cache',signal:root.AbortSignal?.timeout?.(10000)});
+ if(!response.ok)throw Error('google-signing-keys-unavailable');
+ const keys=(await response.json()).keys;
+ if(!Array.isArray(keys)||keys.length>20)throw Error('google-signing-keys-invalid');
+ const candidates=keys.filter(k=>k.kid===header.kid&&k.kty==='RSA'&&(!k.alg||k.alg==='RS256')&&(!k.use||k.use==='sig'));
+ if(candidates.length!==1)throw Error('google-signing-key-invalid');
+ const key=await cryptoImpl.subtle.importKey('jwk',candidates[0],{name:'RSASSA-PKCS1-v1_5',hash:'SHA-256'},false,['verify']);
+ if(!await cryptoImpl.subtle.verify('RSASSA-PKCS1-v1_5',key,fromBase64url(parts[2]),new TextEncoder().encode(parts[0]+'.'+parts[1])))throw Error('google-token-signature-invalid');
+ return claims;
+}
+
+const api=Object.freeze({createSession,validDriveUrl,subject,validateIdentityClaims,verifyGoogleCredential});
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.TablohDriveSession=api;
 })(globalThis);

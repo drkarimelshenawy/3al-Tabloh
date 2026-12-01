@@ -36,7 +36,7 @@ if (!webManifest.test(html)) {
 html = html.replace(webManifest, '');
 
 // Browser-based Google identity cannot be relied on in an Android WebView.
-// The shared UI displays a clear "not yet supported" note in native mode.
+// The shared UI uses the native Credential Manager/AuthorizationClient bridge.
 const googleScript = /<script\s+[^>]*src=["']https:\/\/accounts\.google\.com\/gsi\/client["'][^>]*><\/script>/i;
 if (!googleScript.test(html)) throw Error('Missing Google browser script; review native sign-in gate');
 html = html.replace(googleScript, '');
