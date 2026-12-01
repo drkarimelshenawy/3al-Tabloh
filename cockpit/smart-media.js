@@ -107,6 +107,7 @@ function init(){
    say('اضغط تشغيل لمحاولة استئناف المشغّل الافتراضي','Tap Play to resume/open the default player'):
    live?say('شغّل الميديا في تطبيقك المفضل','Start media in your preferred app'):say('اختر مشغّل موسيقى أو ملفًا صوتيًا','Choose a music player or local audio'));
   play.disabled=!(true); // Empty Play opens the source picker.
+  if(commandBusy)play.disabled=true;
   play.setAttribute('aria-label',say('تشغيل من المشغّل الافتراضي','Resume default player'));
   for(const name of ['previous','next','shuffle','repeat']){
    const b=media.querySelector('.precision-media-'+name);if(b)b.disabled=true;
@@ -182,6 +183,7 @@ function init(){
  main.addEventListener('click',event=>{
   const b=event.target.closest('.auto-media [data-auto-action="play"]');
   if(!b)return;
+  if(commandBusy&&source!=='local'){event.preventDefault();event.stopImmediatePropagation();return}
   if(source==='remote'&&selected){
    event.preventDefault();event.stopImmediatePropagation();
    const actionable=selected.playing?selected.canPause:selected.canPlay;
