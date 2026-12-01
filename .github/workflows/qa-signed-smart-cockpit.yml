@@ -2,7 +2,10 @@ name: AlTabloh 1.0.7.1 signed field QA
 on:
   push:
     branches: [feat/smart-integration-v3-lab]
-    paths: ['.github/workflows/qa-signed-smart-cockpit.yml']
+    paths:
+      - '.github/workflows/qa-signed-smart-cockpit.yml'
+      - 'tests/functional-closure-browser.cjs'
+      - 'tests/fixtures/functional-closure/**'
   workflow_dispatch:
 permissions:
   contents: read
