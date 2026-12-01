@@ -138,7 +138,7 @@ for(const name of ['AppCoreNotificationTopics.java','AppCoreManagedNotifications
 }
 
 // Google user-account OAuth is separate from AppCore's Firebase project.
-for(const name of ['TablohGooglePlugin.java','TablohGoogleAuthorizationActivity.java']){
+for(const name of ['TablohGooglePlugin.java','TablohGoogleAuthorizationActivity.java','AppCoreRegisteredAccountClient.java']){
  const source=path.join(root,'src','native','android',name),target=path.join(javaDir,name),content=fs.readFileSync(source,'utf8');
  if(!content.startsWith('package com.altabloh.app;'))throw Error('Google native identity mismatch');
  if(check){if(!fs.existsSync(target)||fs.readFileSync(target,'utf8')!==content)throw Error('Google native source missing '+name);}
