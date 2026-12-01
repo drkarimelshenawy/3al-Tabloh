@@ -17,6 +17,17 @@ function selectLiveSession(sessions,prefs,previous){
  if(prefs?.mode==='fixed')return valid.find(s=>s.packageName===prefs.defaultApp&&s.playing)||valid.find(s=>s.packageName===prefs.defaultApp)||null;
  return valid.find(s=>s.playing&&s.id===previous)||valid.find(s=>s.playing)||valid.find(s=>s.id===previous)||valid.find(s=>s.packageName===prefs?.defaultApp)||valid.find(s=>s.paused)||valid[0]||null;
 }
+// Confirm from a fresh provider snapshot, not from an accepted Android command.
+function commandConfirmed(before,after,action,position){
+ if(!before||!after||before.id!==after.id)return false;
+ if(action==='playPause')return before.playing?after.paused===true:after.playing===true;
+ if(action==='seek')return Number.isFinite(position)&&Number.isFinite(after.position)&&Math.abs(after.position-position)<=2500;
+ if(action==='next'||action==='previous'){
+  if(before.mediaId&&after.mediaId&&before.mediaId!==after.mediaId)return true;
+  return !!before.title&&!!after.title&&(before.title!==after.title||before.artist!==after.artist);
+ }
+ return false;
+}
 function init(){
  const doc=root.document,media=doc.querySelector('.auto-media'),main=doc.querySelector('.automotive');
  const play=media?.querySelector('[data-auto-action="play"]'),pick=media?.querySelector('.precision-media-source');
@@ -34,7 +45,7 @@ function init(){
  function updateArt(session){if(!live||!art)return;const key=JSON.stringify([session.id,session.title,session.artist]);if(key===artKey)return;clearArt();artKey=key;const mark=artSeq;void live.artwork(session.id).then(r=>{if(mark!==artSeq||disposed||doc.hidden||!selected||selected.id!==session.id)return;const src=r?.dataUrl;if(typeof src!=='string'||!src.startsWith('data:image/jpeg;base64,')||src.length>90000)return;if(!artImg){artImg=doc.createElement('img');artImg.alt='';artImg.className='integration-live-art';art.append(artImg)}artImg.src=src;artImg.hidden=false;if(artSvg)artSvg.style.visibility='hidden'}).catch(()=>{})}
  function chooseLive(sessions){return selectLiveSession(sessions,prefs,selected?.id)}
  let prefs=safePrefs(root.localStorage),selected=null,access=null,ticking=false,labels=new Map();
- let source=live?'fallback':'local',resuming=false,feedback='',feedbackUntil=0,commandBusy=false;
+ let source=live?'fallback':'local',resuming=false,feedback='',feedbackUntil=0,commandBusy=false,queued=false,lastGoodAt=0,lastPackage='',stale=false;
  function feedbackMessage(text){
   feedback=text;feedbackUntil=Date.now()+15000;
   if(detail)detail.textContent=text;
@@ -42,7 +53,8 @@ function init(){
  let disposed=false;
  function save(){try{root.localStorage.setItem(KEY,JSON.stringify(prefs))}catch{}}
  function describeSession(session){
-  source='remote';feedback='';feedbackUntil=0;
+  source='remote';stale=false;lastGoodAt=Date.now();lastPackage=session.packageName;
+  if(!live){feedback='';feedbackUntil=0}
   if(live){labels.set(session.packageName,session.label||session.packageName);updateArt(session)}
   title.textContent=(session.title&&session.title.trim())||labels.get(session.packageName)||session.packageName;
   const metadata=[session.artist,labels.get(session.packageName)||session.packageName].filter(Boolean).join(' • ');
@@ -50,12 +62,13 @@ function init(){
   if(live){title.dir='auto';title.title=title.textContent;detail.title=metadata;art?.setAttribute('role','button');art?.setAttribute('tabindex','0');art?.setAttribute('aria-label',say('فتح المشغل النشط','Open active player'));}
   seek.dataset.external='true';
   const duration=live?(Number.isFinite(session.duration)?session.duration:-1):Number(session.duration),position=live?(Number.isFinite(session.position)?session.position:-1):Number(session.position);
-  if(live){const fmt=ms=>{if(!Number.isFinite(ms)||ms<0)return '—';const sec=Math.floor(ms/1000);return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')};const line=doc.createElement('span');line.className='cockpit-v4-media-line';const text=doc.createElement('span');text.className='cockpit-v4-media-text';text.dir='auto';text.textContent=metadata;const time=doc.createElement('span');time.className='cockpit-v4-media-time';time.textContent=fmt(position)+' / '+fmt(duration);line.append(text,time);detail.replaceChildren(line);detail.title=metadata+' · '+time.textContent;}
+  if(live){const fmt=ms=>{if(!Number.isFinite(ms)||ms<0)return '—';const sec=Math.floor(ms/1000);return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')};const line=doc.createElement('span');line.className='cockpit-v4-media-line';const text=doc.createElement('span');text.className='cockpit-v4-media-text';text.dir='auto';text.textContent=metadata;const time=doc.createElement('span');time.className='cockpit-v4-media-time';time.textContent=fmt(position)+' / '+fmt(duration);line.append(text,time);detail.replaceChildren(line);detail.title=metadata+' · '+time.textContent;
+   if(Date.now()<feedbackUntil&&feedback){text.textContent=feedback;detail.title=feedback+' · '+metadata+' · '+time.textContent}}
   const canSeek=session.canSeek&&Number.isFinite(duration)&&duration>0&&(!live||(Number.isFinite(position)&&position>=0));
-  seek.disabled=!canSeek;
+  seek.disabled=commandBusy||!canSeek;
   if(doc.activeElement!==seek)seek.value=Number.isFinite(duration)&&duration>0&&Number.isFinite(position)&&position>=0?String(Math.min(100,position/duration*100)): '0';
   for(const [name,can] of [['previous',session.canPrevious],['next',session.canNext]]){
-   const button=media.querySelector('.precision-media-'+name);if(button)button.disabled=!can;
+   const button=media.querySelector('.precision-media-'+name);if(button)button.disabled=commandBusy||!can;
   }
   for(const name of ['shuffle','repeat']){
    const button=media.querySelector('.precision-media-'+name);if(button)button.disabled=true;
@@ -63,13 +76,13 @@ function init(){
   const canPlay=session.playing?session.canPause:session.canPlay;
   // Metadata can exist even when the session does not advertise Play.
   // Let the user explicitly open/resume that music app instead of a dead button.
-  play.disabled=!(canPlay||native()?.resumeMedia);
+  play.disabled=commandBusy||!(canPlay||native()?.resumeMedia);
   play.setAttribute('aria-pressed',String(session.playing));
   play.setAttribute('aria-label',session.playing?say('إيقاف مؤقت','Pause'):say('تشغيل','Play'));
   play.querySelector('path')?.setAttribute('d',session.playing?'M8 5v14M16 5v14':'m9 5 11 7-11 7Z');
  }
  function showLocal(){
-  clearArt();title.removeAttribute('dir');title.removeAttribute('title');detail.removeAttribute('title');source='local';selected=null;seek.dataset.external='false';
+  stale=false;clearArt();title.removeAttribute('dir');title.removeAttribute('title');detail.removeAttribute('title');source='local';selected=null;seek.dataset.external='false';
   const file=doc.getElementById('mediaLocalFile')?.files?.[0],available=!!player.getAttribute('src');
   title.textContent=file?.name||say('لا توجد وسائط مختارة','No media selected');
   detail.textContent=available?(player.paused?say('متوقف مؤقتًا • الجهاز','Paused • local'):say('تشغيل محلي','Local playback')):
@@ -84,7 +97,7 @@ function init(){
   if(rep){rep.disabled=!available;rep.setAttribute('aria-pressed',String(player.loop))}
  }
  function showFallback(){
-  clearArt();title.removeAttribute('dir');title.removeAttribute('title');detail.removeAttribute('title');source='fallback';selected=null;seek.dataset.external='true';seek.disabled=true;seek.value='0';
+  stale=false;clearArt();title.removeAttribute('dir');title.removeAttribute('title');detail.removeAttribute('title');source='fallback';selected=null;seek.dataset.external='true';seek.disabled=true;seek.value='0';
   play.setAttribute('aria-pressed','false');play.querySelector('path')?.setAttribute('d','m9 5 11 7-11 7Z');
   title.textContent=labels.get(prefs.defaultApp)||say('لا يوجد تشغيل نشط','No active media');
   detail.hidden=false;detail.textContent=Date.now()<feedbackUntil?feedback:(live&&access===false?say('فعّل صلاحية الميديا من زر المصدر','Enable media access via source button'):prefs.defaultApp?
@@ -97,7 +110,8 @@ function init(){
   }
  }
  async function refresh(){
-  if(disposed||doc.hidden||ticking)return;
+  if(disposed||doc.hidden)return;
+  if(ticking){queued=true;return}
   ticking=true;
   try{
    // Keep explicit local files available; an old empty local preference must not hide external media.
@@ -114,19 +128,31 @@ function init(){
    }else if(!access&&prefs.mode!=='fixed'&&player.getAttribute('src')){
     showLocal();
    }else{showFallback()}
-  }catch{access=false;if(player.getAttribute('src'))showLocal();else showFallback()}
-  finally{ticking=false}
+  }catch{
+   if(live&&selected&&Date.now()-lastGoodAt<6000){stale=true;detail.textContent=say('جارٍ إعادة الاتصال بالمشغّل…','Reconnecting to player…');seek.disabled=true;play.disabled=true;for(const name of ['previous','next']){const b=media.querySelector('.precision-media-'+name);if(b)b.disabled=true}}
+   else{if(!live)access=false;if(player.getAttribute('src'))showLocal();else showFallback()}
+  }
+  finally{ticking=false;if(queued&&!disposed&&!doc.hidden){queued=false;queueMicrotask(refresh)}}
  }
  async function send(action,position){
-  if(!selected||!supported()||commandBusy||doc.hidden)return;
-  commandBusy=true;const target=selected;
+  if(!selected||!supported()||commandBusy||stale||doc.hidden)return;
+  commandBusy=true;const target=selected;play.disabled=true;seek.disabled=true;for(const name of ['previous','next']){const b=media.querySelector('.precision-media-'+name);if(b)b.disabled=true}
   const pkg=target.packageName;const args={packageName:pkg,action};
   if(action==='seek')args.position=position;
-  try{if(live&&target.id){await live.control({id:target.id,action:action==='playPause'?(target.playing?'pause':'play'):action,...(action==='seek'?{position}:{})})}else await native().controlMedia(args);await refresh()}
+  try{if(live&&target.id){
+   await live.control({id:target.id,action:action==='playPause'?(target.playing?'pause':'play'):action,...(action==='seek'?{position}:{})});
+   let confirmed=false;
+   for(const delay of [0,250,500,800,1200]){
+    if(delay)await new Promise(resolve=>root.setTimeout(resolve,delay));
+    if(disposed||doc.hidden)break;
+    try{const result=await live.snapshot(true);if(result?.access!==true)break;const observed=result.sessions?.find(s=>s.id===target.id);if(!observed)break;if(commandConfirmed(target,observed,action,position)){confirmed=true;break}}catch{/* Read retry only: never resend a transport command. */}
+   }
+   if(!confirmed&&!doc.hidden&&!disposed)feedbackMessage(say('لم يؤكد المشغّل تنفيذ الأمر','Player has not confirmed the command'));
+  }else await native().controlMedia(args);await refresh()}
   catch{
    const message=say('هذا المشغّل لا يدعم الأمر، أو انتهت جلسة تشغيله.','Player rejected this command or its media session ended.');
    status.textContent=message;feedbackMessage(message);void refresh();
-  }finally{commandBusy=false}
+  }finally{commandBusy=false;void refresh()}
  }
  async function resumePackage(packageName){
   if(!packageName||!supported()||!native()?.resumeMedia||resuming)return;
@@ -164,7 +190,7 @@ function init(){
   if(source==='fallback'){
    event.preventDefault();event.stopImmediatePropagation();
    if(live&&access===false)openDialog();
-   else if(prefs.defaultApp&&supported()&&native()?.resumeMedia)void resumeDefault();
+   else if((prefs.defaultApp||lastPackage)&&supported()&&native()?.resumeMedia)void resumePackage(prefs.defaultApp||lastPackage);
    else openDialog();
   }
  },true);
@@ -287,15 +313,17 @@ function init(){
   catch{status.textContent=say('تعذر فتح إعدادات Android.','Cannot open Android settings.')}
  };
  // Avoid background polling while in another app; cleanly release callbacks.
- const timer=root.setInterval(()=>{void refresh()},live?1500:3000);
+ const timer=root.setInterval(()=>{void refresh()},live?2000:3000);
+ const onMediaChanged=()=>{if(live&&!doc.hidden)void refresh()};
+ root.addEventListener('tabloh-media-changed',onMediaChanged);
  doc.addEventListener('visibilitychange',()=>{if(!doc.hidden)void refresh();else if(live)clearArt()});
  for(const evt of ['play','pause','ended','loadedmetadata','emptied']){
-  player.addEventListener(evt,()=>{if(!selected)showLocal();void refresh()});
+  player.addEventListener(evt,()=>{if(!selected&&(!live||player.getAttribute('src')))showLocal();void refresh()});
  }
- root.addEventListener('pagehide',()=>{disposed=true;root.clearInterval(timer);clearArt()},{once:true});
+ root.addEventListener('pagehide',()=>{disposed=true;root.clearInterval(timer);root.removeEventListener('tabloh-media-changed',onMediaChanged);clearArt()},{once:true});
  void refresh();
 }
-if(typeof module==='object'&&module.exports)module.exports={safePrefs,selectSession,selectLiveSession};
+if(typeof module==='object'&&module.exports)module.exports={safePrefs,selectSession,selectLiveSession,commandConfirmed};
 if(typeof document!=='undefined')document.addEventListener('DOMContentLoaded',()=>{
  root.requestAnimationFrame(()=>root.requestAnimationFrame(init));
 });
