@@ -60,8 +60,8 @@ public class TablohAppCorePlugin extends Plugin {
     }
     @PluginMethod public void downloadVerifiedUpdate(PluginCall call){
         String url=call.getString("url"),sha=call.getString("sha256"),signer=call.getString("signerSha256"),version=call.getString("version");
-        Integer code=call.getInt("code"),size=call.getInt("size");
-        if(!Boolean.TRUE.equals(call.getBoolean("confirm"))||url==null||!AppCoreApkTransfer.digest(sha)||!AppCoreApkTransfer.digest(signer)||version==null||version.isEmpty()||version.length()>50||code==null||code<1||size==null||size<1||size>AppCoreApkTransfer.MAX_BYTES){call.reject("Invalid or unconfirmed release");return;}
+        Integer code=call.getInt("code"),size=call.getInt("size"),revision=call.getInt("revision");
+        if(!Boolean.TRUE.equals(call.getBoolean("confirm"))||url==null||!AppCoreApkTransfer.digest(sha)||!AppCoreApkTransfer.digest(signer)||version==null||version.isEmpty()||version.length()>50||code==null||code<1||size==null||size<1||size>AppCoreApkTransfer.MAX_BYTES||revision==null||revision<1){call.reject("Invalid or unconfirmed release");return;}
         if(!UPDATE_BUSY.compareAndSet(false,true)){call.reject("Update download busy");return;}
         Context context=getContext().getApplicationContext();
         UPDATE_EXEC.execute(()->{
@@ -74,6 +74,7 @@ public class TablohAppCorePlugin extends Plugin {
                 if(code<=packageVersion(installed)||!signer.equals(singleSigner(installed)))throw new IllegalStateException("Wrong version or signer");
                 java.net.URI uri=java.net.URI.create(url);
                 if(!AppCoreApkTransfer.initialUrl(uri))throw new IllegalStateException("Wrong download URL");
+                requirePublishedUpdate(url,sha,signer,version,code,size,revision,packageVersion(installed));
                 java.io.File dir=new java.io.File(context.getCacheDir(),"appcore-update-private");
                 if(!dir.isDirectory()&&!dir.mkdirs())throw new java.io.IOException("Update cache unavailable");
                 file=new java.io.File(dir,sha+".apk");
@@ -90,6 +91,7 @@ public class TablohAppCorePlugin extends Plugin {
                     android.content.pm.PackageInfo archive=pm.getPackageArchiveInfo(file.getAbsolutePath(),flags);
                     if(archive==null||!UPDATE_PACKAGE.equals(archive.packageName)||packageVersion(archive)!=code||!version.equals(archive.versionName)||!signer.equals(singleSigner(archive))||file.length()!=size||!sha.equals(AppCoreApkTransfer.sha256(file)))throw new IllegalStateException("APK identity verification failed");
                 }catch(Exception invalid){file.delete();throw invalid;}
+                requirePublishedUpdate(url,sha,signer,version,code,size,revision,packageVersion(installed));
                 JSObject result=new JSObject();result.put("verified",true);result.put("sha256",sha);result.put("code",code);result.put("size",size);call.resolve(result);
             }catch(Exception e){call.reject("Update download or verification failed");}
             finally{UPDATE_BUSY.set(false);}
