@@ -13,7 +13,7 @@ test('parity rejects modified, missing and extra non-platform files',()=>{
  const put=(dir,file,body)=>{const p=path.join(dir,file);fs.mkdirSync(path.dirname(p),{recursive:true});fs.writeFileSync(p,body)};
  try{
   for(const f of ['index.html',...['transfer','egypt-market','cockpit','diagnostics','roadside','trips','install','privacy','terms'].map(x=>x+'/index.html')]){put(w,f,'web');put(n,f,'native')}
-  for(const f of ['sw.js','manifest.webmanifest','assets/pwa.js'])put(w,f,'web');
+  for(const f of ['sw.js','manifest.webmanifest','assets/pwa.js','version.json'])put(w,f,'web');
   for(const f of ['assets/native-platform.js','assets/native-platform.css'])put(n,f,'native');
   put(w,'assets/shared.js','same');put(n,'assets/shared.js','same');
   assert.equal(parity(w,n).shared.length,1);

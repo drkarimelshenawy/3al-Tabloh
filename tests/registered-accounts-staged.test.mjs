@@ -17,3 +17,5 @@ test('verified Google identity must match current linked subject',()=>{
 });
 
 test('registry client does not expose deletion operations',()=>{assert.doesNotMatch(source,/registeredAccountDeletionMarkers|batch\.delete|\['share','delete'\]/);const native=readFileSync(new URL('../src/native/android/AppCoreRegisteredAccountClient.java',import.meta.url),'utf8');assert.doesNotMatch(native,/registeredAccountDeletionMarkers|boolean delete/);});
+
+test('Web CSP permits App Check without enabling account registration',()=>{const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');const csp=html.match(/http-equiv="Content-Security-Policy" content="([^"]+)"/)[1];const directives=Object.fromEntries(csp.split(';').map(x=>x.trim().split(/\s+/)).filter(x=>x[0]).map(([k,...v])=>[k,v]));assert.ok(directives['script-src'].includes('https://www.google.com/recaptcha/'));assert.ok(directives['script-src'].includes('https://www.gstatic.com/recaptcha/'));assert.ok(directives['connect-src'].includes('https://firebaseappcheck.googleapis.com'));assert.ok(!directives['script-src'].includes("'unsafe-inline'"));assert.match(source,/enabled:false/)});
