@@ -9,7 +9,7 @@ function validate(v,now=Date.now()){
 }
 let current=defaults(),currentPilot=null,pending=null,pendingPilot=null;
 export function config(){if(currentPilot!==pilotScope())return defaults();try{validate(Object.fromEntries(Object.entries(current).filter(([k])=>k!=='source')));return structuredClone(current);}catch{return defaults();}}
-export function refresh(){const pilot=pilotScope();if(pending){if(pendingPilot===pilot)return pending;return pending.then(()=>refresh())}pendingPilot=pilot;pending=load(pilot).finally(()=>{pending=null;pendingPilot=null});return pending;}
+export function refresh(){const pilot=pilotScope();if(pending){if(pendingPilot===pilot)return pending;return pending.then(()=>refresh())}pendingPilot=pilot;pending=load(pilot).then(v=>{announce();return v}).finally(()=>{pending=null;pendingPilot=null});return pending;}
 async function load(pilot){
  const key=storageKey(pilot);
  let cached,revision=0;
@@ -24,6 +24,7 @@ async function load(pilot){
  }catch{}
  return config();
 }
+function announce(){try{globalThis.dispatchEvent?.(new Event('appcore-config-change'))}catch{}}
 globalThis.AppCoreConfig=Object.freeze({get:config,refresh,maintenance:()=>config().maintenance,flag:key=>Object.hasOwn(config().flags,key)&&config().flags[key]===true});
 // Refresh on foreground return and network recovery without blocking local features.
 function refreshWhenVisible(){
@@ -31,5 +32,5 @@ function refreshWhenVisible(){
 }
 globalThis.document?.addEventListener('visibilitychange',refreshWhenVisible);
 globalThis.addEventListener?.('online',refreshWhenVisible);
-globalThis.addEventListener?.('appcore-pilot-change',()=>{current=defaults();currentPilot=null;void refresh()});
+globalThis.addEventListener?.('appcore-pilot-change',()=>{current=defaults();currentPilot=null;announce();void refresh()});
 if(typeof document!=='undefined')void refresh();
