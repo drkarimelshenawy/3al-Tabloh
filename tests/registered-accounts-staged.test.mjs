@@ -1,0 +1,17 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+// The module's static version import starts a heartbeat timer, so test the guarded source without executing app startup.
+const source=readFileSync(new URL('../assets/appcore-registered-accounts.mjs',import.meta.url),'utf8');
+test('registered accounts disabled by default; normal Google login does not send identity',()=>{
+ assert.match(source,/enabled:false,webSiteKey:''/);
+ const ui=readFileSync(new URL('../src/app/06-install-and-settings.part',import.meta.url),'utf8');
+ assert.match(ui,/if\(options\.registryAction\)/);assert.match(ui,/action!==pendingRegisteredAccountAction/);
+ assert.match(ui,/p\.sub!==current\.sub/);assert.match(ui,/pendingRegisteredAccountAction=null/);
+ const native=readFileSync(new URL('../src/native/android/AppCoreRegisteredAccountClient.java',import.meta.url),'utf8');assert.match(native,/ENABLED=false/);assert.match(native,/finally\{auth\.signOut\(\);\}/);
+});
+test('verified Google identity must match current linked subject',()=>{
+ const match=new Function(source.slice(source.indexOf('export function isSameGoogleAccount'),source.indexOf('async function webContext')).replace('export ','')+';return isSameGoogleAccount')();
+ const user={isAnonymous:false,emailVerified:true,email:'Test@example.test',providerData:[{providerId:'google.com',uid:'sub1'}]};
+ assert.equal(match(user,'sub1','test@example.test'),true);assert.equal(match(user,'sub2','test@example.test'),false);assert.equal(match({...user,emailVerified:false},'sub1','test@example.test'),false);
+});
