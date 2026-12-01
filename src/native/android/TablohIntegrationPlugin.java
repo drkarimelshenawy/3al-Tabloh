@@ -52,8 +52,21 @@ public final class TablohIntegrationPlugin extends Plugin {
     }
     private final class WatchedSession extends MediaController.Callback {
         final MediaController controller;
-        WatchedSession(MediaController c) {controller=c;}
-        @Override public void onPlaybackStateChanged(PlaybackState state) {changed();}
+        boolean playing;
+        long startedAt;
+        WatchedSession(MediaController c) {
+            controller=c;
+            PlaybackState state=c.getPlaybackState();
+            playing=state!=null&&state.getState()==PlaybackState.STATE_PLAYING;
+            // Unknown start time for sessions already playing at registration.
+            startedAt=0;
+        }
+        @Override public void onPlaybackStateChanged(PlaybackState state) {
+            boolean nowPlaying=state!=null&&state.getState()==PlaybackState.STATE_PLAYING;
+            if(nowPlaying&&!playing)startedAt=SystemClock.elapsedRealtime();
+            playing=nowPlaying;
+            changed();
+        }
         @Override public void onMetadataChanged(MediaMetadata metadata) {changed();}
         @Override public void onSessionDestroyed() {
             if(watched.get(controller.getSessionToken())==this){
@@ -179,6 +192,8 @@ public final class TablohIntegrationPlugin extends Plugin {
         out.put("id",id);out.put("packageName",c.getPackageName());out.put("label",label(c.getPackageName()));
         out.put("title",title);out.put("artist",m==null?"":bounded(m.getText(MediaMetadata.METADATA_KEY_ARTIST),200));
         out.put("mediaId",m==null?"":bounded(m.getText(MediaMetadata.METADATA_KEY_MEDIA_ID),300));
+        WatchedSession observed=watched.get(c.getSessionToken());
+        out.put("startedAt",observed==null?0:observed.startedAt);
         out.put("playing",phase==PlaybackState.STATE_PLAYING);
         out.put("paused",phase==PlaybackState.STATE_PAUSED);
         out.put("state",phase);out.put("duration",duration>0?duration:-1);out.put("position",position);

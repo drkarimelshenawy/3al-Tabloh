@@ -15,7 +15,10 @@ function selectSession(sessions,mode,defaultApp){
 function selectLiveSession(sessions,prefs,previous){
  const valid=Array.isArray(sessions)?sessions.filter(s=>s&&typeof s.id==='string'&&s.id&&typeof s.packageName==='string'&&!['com.altabloh.app','com.altabloh.app.qa'].includes(s.packageName)):[];
  if(prefs?.mode==='fixed')return valid.find(s=>s.packageName===prefs.defaultApp&&s.playing)||valid.find(s=>s.packageName===prefs.defaultApp)||null;
- return valid.find(s=>s.playing&&s.id===previous)||valid.find(s=>s.playing)||valid.find(s=>s.id===previous)||valid.find(s=>s.packageName===prefs?.defaultApp)||valid.find(s=>s.paused)||valid[0]||null;
+ const active=valid.filter(s=>s.playing);
+ const prior=active.find(s=>s.id===previous);
+ const newest=active.reduce((best,s)=>Number.isFinite(s.startedAt)&&s.startedAt>(best?.startedAt||0)?s:best,null);
+ return (newest&&(!prior||newest.startedAt>(prior.startedAt||0))?newest:prior)||active[0]||valid.find(s=>s.id===previous)||valid.find(s=>s.packageName===prefs?.defaultApp)||valid.find(s=>s.paused)||valid[0]||null;
 }
 // Confirm from a fresh provider snapshot, not from an accepted Android command.
 function commandConfirmed(before,after,action,position){
@@ -76,7 +79,7 @@ function init(){
   const canPlay=session.playing?session.canPause:session.canPlay;
   // Metadata can exist even when the session does not advertise Play.
   // Let the user explicitly open/resume that music app instead of a dead button.
-  play.disabled=commandBusy||!(canPlay||native()?.resumeMedia);
+  play.disabled=commandBusy||!(canPlay||(!live&&native()?.resumeMedia));
   play.setAttribute('aria-pressed',String(session.playing));
   play.setAttribute('aria-label',session.playing?say('إيقاف مؤقت','Pause'):say('تشغيل','Play'));
   play.querySelector('path')?.setAttribute('d',session.playing?'M8 5v14M16 5v14':'m9 5 11 7-11 7Z');
@@ -99,8 +102,8 @@ function init(){
  function showFallback(){
   stale=false;clearArt();title.removeAttribute('dir');title.removeAttribute('title');detail.removeAttribute('title');source='fallback';selected=null;seek.dataset.external='true';seek.disabled=true;seek.value='0';
   play.setAttribute('aria-pressed','false');play.querySelector('path')?.setAttribute('d','m9 5 11 7-11 7Z');
-  title.textContent=labels.get(prefs.defaultApp)||say('لا يوجد تشغيل نشط','No active media');
-  detail.hidden=false;detail.textContent=Date.now()<feedbackUntil?feedback:(live&&access===false?say('فعّل صلاحية الميديا من زر المصدر','Enable media access via source button'):prefs.defaultApp?
+  title.textContent=labels.get(prefs.defaultApp||lastPackage)||say('لا يوجد تشغيل نشط','No active media');
+  detail.hidden=false;detail.textContent=Date.now()<feedbackUntil?feedback:(live&&access===false?say('فعّل صلاحية الميديا من زر المصدر','Enable media access via source button'):(prefs.defaultApp||lastPackage)?
    say('اضغط تشغيل لمحاولة استئناف المشغّل الافتراضي','Tap Play to resume/open the default player'):
    live?say('شغّل الميديا في تطبيقك المفضل','Start media in your preferred app'):say('اختر مشغّل موسيقى أو ملفًا صوتيًا','Choose a music player or local audio'));
   play.disabled=!(true); // Empty Play opens the source picker.
@@ -183,7 +186,7 @@ function init(){
    event.preventDefault();event.stopImmediatePropagation();
    const actionable=selected.playing?selected.canPause:selected.canPlay;
    if(actionable)void send('playPause');
-   else if(live&&selected.id)void live.control({id:selected.id,action:'open'}).catch(()=>feedbackMessage(say('تعذر فتح المشغل','Could not open player')));
+   else if(live)feedbackMessage(say('التحكم غير مدعوم؛ افتح المشغّل من صورته','Control unavailable; open player via artwork'));
    else void resumePackage(selected.packageName);
    return;
   }
