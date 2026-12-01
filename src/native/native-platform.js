@@ -285,6 +285,8 @@
   w.addEventListener?.('online',registryHeartbeat);
   d.addEventListener?.('visibilitychange',()=>{if(d.visibilityState==='visible')registryHeartbeat()});
   setTimeout(registryHeartbeat,1000);
+  // Native registry owns write throttling; retry only while the app is visible.
+  w.setInterval(()=>{if(d.visibilityState==='visible')registryHeartbeat()},300000);
   const app = w.Capacitor?.Plugins?.App;
   if (app?.addListener) {
     Promise.resolve(app.addListener('backButton', handleBack))
