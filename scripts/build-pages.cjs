@@ -27,5 +27,13 @@ function copyPublic(relativePath){
 }
 for(const filename of publishedFiles)copyPublic(filename);
 for(const directory of publishedDirectories)copyPublic(directory);
+function createWebVersionMarker(versionName){
+  if(typeof versionName!=='string'||!/^(0|[1-9]\d?)(\.(0|[1-9]\d?)){3}$/.test(versionName))throw Error('Invalid four-part Web release version');
+  const [a,b,c,d]=versionName.split('.').map(Number);
+  const versionCode=a*1000000+b*10000+c*100+d;
+  if(!Number.isSafeInteger(versionCode)||versionCode<1)throw Error('Invalid Web release code');
+  return {schemaVersion:2,projectId:'altabloh',platform:'web',versionCode,versionName};
+}
+fs.writeFileSync(path.join(destination,'version.json'),JSON.stringify(createWebVersionMarker(require('../package.json').version))+'\n','utf8');
 console.log('Cloudflare Pages artifact is ready in dist/ (public website assets only).');
 console.log('Duplicate archive visual bytes excluded:',duplicateBytes);
