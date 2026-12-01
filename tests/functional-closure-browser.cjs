@@ -36,11 +36,23 @@ const paused=await page.evaluate(async()=>{const catalog=await (await fetch('/as
 await page.getByRole('button',{name:'Download / resume / update region',exact:true}).click();await page.waitForFunction(()=>document.querySelector('#navigationPanel select[aria-label="Region"]').value==='cairo-centre-qa');
 const localProof=await page.evaluate(async()=>{const db=await TablohActiveVehicle.open();try{const pack=await new Promise((resolve,reject)=>{const tx=db.transaction('settings'),r=tx.objectStore('settings').get('offlineRoads:cairo-centre-qa');tx.oncomplete=()=>resolve(r.result.value);tx.onabort=reject});const result=TablohOfflineRouting.route(pack,[31.2357,30.0444],[31.24,30.05]);return {distance:result.distance,points:result.geometry.coordinates.length}}finally{db.close()}});assert.ok(localProof.distance>1000&&localProof.points>20);await page.getByRole('button',{name:'Use region offline',exact:true}).click();assert.equal(await page.locator('.tabloh-map canvas').count(),1,'real regional vector road map must render offline');
 
-await page.goto('http://127.0.0.1:'+server.address().port+'/qa-fixture/obd.html');await page.locator('#obdConnect').click();await page.waitForFunction(()=>obdMock.connected===true);await page.locator('#obdRead').click();await page.waitForFunction(()=>document.getElementById('obdSummary').textContent.includes('90 km/h'));assert.ok((await page.locator('#obdResults').textContent()).includes('2000 rpm'));
+console.log('PASS browser Drive apps, trip lock, navigation, offline map and Range resume');
+await page.goto('http://127.0.0.1:'+server.address().port+'/qa-fixture/obd.html');
+const obdHost=page.locator('#obdHost');
+await page.waitForFunction(()=>document.getElementById('obdStatus').textContent.includes('Ready for manual connection'));
+assert.equal(await obdHost.inputValue(),'','No adapter address should be inferred for a new vehicle');
+await obdHost.fill('192.168.0.10');
+await page.locator('#obdPort').fill('35000');
+await page.locator('#obdConnect').click();
+await page.waitForFunction(()=>obdMock.connected===true);
+await page.locator('#obdRead').click();
+await page.waitForFunction(()=>document.getElementById('obdSummary').textContent.includes('90 km/h')&&!document.getElementById('obdRead').disabled);
+assert.ok((await page.locator('#obdResults').textContent()).includes('2000 rpm'));
+console.log('PASS browser OBD manual endpoint and synthetic speed/RPM');
 await page.getByRole('button',{name:'Read advanced diagnostics',exact:true}).click();await page.waitForFunction(()=>document.querySelector('#obdWifi pre').textContent.includes('P0133'));assert.ok((await page.locator('#obdWifi pre').textContent()).includes('MIL: ON'));await page.getByLabel('Supported PID',{exact:true}).selectOption('01');await page.getByRole('button',{name:'Read selected PID (raw response)',exact:true}).click();await page.getByText(/PID 01 · Raw response/).waitFor();
 page.once('dialog',d=>d.dismiss());await page.getByRole('button',{name:'Clear DTCs…',exact:true}).click();assert.equal(await page.evaluate(()=>obdMock.commands.filter(x=>x.command==='04').length),0);
 page.once('dialog',d=>d.accept());await page.getByRole('button',{name:'Clear DTCs…',exact:true}).click();await page.waitForFunction(()=>obdMock.commands.some(x=>x.command==='04'&&x.confirmed===true));
 const mismatch=await page.evaluate(async()=>{const db=await TablohActiveVehicle.open();try{await TablohActiveVehicle.select(db,'car-b');return 'allowed'}catch(e){return e.message}finally{db.close()}});assert.equal(mismatch,'active-obd-vehicle-locked');
-await page.locator('#obdDisconnect').click();await page.waitForFunction(()=>!obdMock.connected);
+await page.locator('#obdDisconnect').click();await page.waitForFunction(()=>!obdMock.connected&&!document.getElementById('obdConnect').disabled);
 await page.evaluate(()=>{obdMock.fail=true;obdMock.connectCalls=0;const old=setTimeout;window.setTimeout=(fn,ms,...args)=>old(fn,[2000,5000,10000].includes(ms)?10:ms,...args)});await page.getByLabel('Optional reconnect, maximum 3 attempts').check();await page.locator('#obdConnect').click();await page.waitForFunction(()=>obdMock.connectCalls>=4);await page.waitForTimeout(100);assert.equal(await page.evaluate(()=>obdMock.connectCalls),4,'initial connection plus three retries only');
 assert.deepEqual(errors,[]);console.log(JSON.stringify({passed:['220-app batching','lazy icons','authentication denies inventory','hidden search filtering','manual folder assignment','trip start vehicle binding','trip prevents vehicle switch','Leaflet route/ETA with simulated position','synthetic region import','real Cairo package download and Range resume','offline routing on real OSM road data','OBD PID and diagnostics UI on synthetic responses','discovered Mode01 raw inspection','explicit DTC clear consent','OBD vehicle switch guard','bounded reconnect attempts'],pageErrors:errors}));await browser.close();server.close();})().catch(e=>{console.error(e);process.exit(1)});
