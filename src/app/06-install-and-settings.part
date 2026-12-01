@@ -84,12 +84,12 @@ function settingsAbout(){let ar=currentLang==='ar';settingsBack(ar?'حول ال�
   }
   about.append(status);
   const registryBtn=document.createElement('button'),registryOut=document.createElement('p');registryBtn.type='button';registryOut.setAttribute('role','status');
-  const registryNote=document.createElement('p');registryNote.textContent=ar?'التسجيل الاختياري يرسل معرف Firebase عشوائيًا ورقم الإصدار ووقت الاتصال فقط.':'Optional registration sends an anonymous Firebase ID, version and last-seen time only.';
+  const registryNote=document.createElement('p');registryNote.textContent=ar?'التسجيل التلقائي يرسل معرف Firebase عشوائيًا ومنصة التطبيق ورقم الإصدار ووقت الاتصال فقط، ويمكن إيقافه وحذف سجله.':'Automatic registration sends an anonymous Firebase ID, platform, version and last-seen time only. It can be stopped and deleted.';
   about.append(registryNote,registryBtn,registryOut);
   let registryState=null;
-  async function refreshRegistry(){registryState=await plugin.registryStatus();registryBtn.textContent=registryState.enabled||registryState.deletePending?(ar?'إيقاف وحذف التسجيل':'Stop and delete registration'):(ar?'أوافق على التسجيل الاختياري':'Consent to registration');}
+  async function refreshRegistry(){registryState=await plugin.registryStatus();registryBtn.textContent=registryState.enabled||registryState.deletePending?(ar?'إيقاف وحذف التسجيل':'Stop and delete registration'):(ar?'إعادة تفعيل التسجيل':'Enable registration again');}
   registryBtn.disabled=true;refreshRegistry().then(()=>{registryBtn.disabled=false}).catch(()=>{registryOut.textContent=ar?'التسجيل غير متاح':'Registration unavailable'});
-  registryBtn.onclick=async()=>{if(!registryState||!confirm(ar?'تأكيد الاختيار؟':'Confirm choice?'))return;registryBtn.disabled=true;try{const r=await plugin.registryConsent({enabled:!registryState.enabled&&!registryState.deletePending,confirm:true});registryOut.textContent=({accepted:ar?'أكد الخادم التسجيل':'Server accepted registration',removed:ar?'تم حذف التسجيل':'Registration removed',delete_pending:ar?'توقف التسجيل؛ أعد طلب الحذف عند الاتصال':'Registration stopped; retry deletion online'})[r.result]||(ar?'العملية غير مؤكدة':'Not confirmed');await refreshRegistry()}catch{registryOut.textContent=ar?'تعذر الطلب':'Request unavailable'}finally{registryBtn.disabled=false}};
+  registryBtn.onclick=async()=>{if(!registryState||!confirm(ar?'تأكيد الاختيار؟':'Confirm choice?'))return;registryBtn.disabled=true;try{const r=await plugin.registryConsent({enabled:!registryState.enabled&&!registryState.deletePending,confirm:true});registryOut.textContent=({accepted:ar?'أكد الخادم التسجيل':'Server accepted registration',removed:ar?'تم حذف التسجيل':'Registration removed',delete_pending:ar?'توقف التسجيل؛ ستتم إعادة محاولة الحذف عند الاتصال':'Registration stopped; pending deletion will retry online'})[r.result]||(ar?'العملية غير مؤكدة':'Not confirmed');await refreshRegistry()}catch{registryOut.textContent=ar?'تعذر الطلب':'Request unavailable'}finally{registryBtn.disabled=false}};
 
  }
  if(about&&!globalThis.Capacitor?.isNativePlatform?.()){
