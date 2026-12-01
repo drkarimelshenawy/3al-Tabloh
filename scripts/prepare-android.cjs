@@ -36,7 +36,7 @@ if (!webManifest.test(html)) {
 html = html.replace(webManifest, '');
 
 // Browser-based Google identity cannot be relied on in an Android WebView.
-// The shared UI displays a clear "not yet supported" note in native mode.
+// The shared UI uses the native Credential Manager/AuthorizationClient bridge.
 const googleScript = /<script\s+[^>]*src=["']https:\/\/accounts\.google\.com\/gsi\/client["'][^>]*><\/script>/i;
 if (!googleScript.test(html)) throw Error('Missing Google browser script; review native sign-in gate');
 html = html.replace(googleScript, '');
@@ -87,6 +87,8 @@ for(const directory of moduleDirectories){
 // Neither artifact is required in the APK; the PWA remains unchanged.
 fs.rmSync(path.join(target, 'sw.js'), { force: true });
 fs.rmSync(path.join(target, 'manifest.webmanifest'), { force: true });
+// The Web deployment marker is not an Android release marker.
+fs.rmSync(path.join(target, 'version.json'), { force: true });
 fs.rmSync(path.join(target, 'assets', 'pwa.js'), { force: true });
 
 for (const required of ['assets/app.js', 'assets/app.css', 'assets/data-services.js']) {

@@ -14,7 +14,7 @@
     usbObd: false,
     androidAuto: false,
     nativeNotifications: true, // Supports() still checks whether the native plugin is present.
-    nativeGoogleSignIn: false
+    nativeGoogleSignIn: true // supports() still checks actual native bridge presence
   });
   w.TablohNativeApp = true;
   w.TablohPWAInstall = Object.freeze({
@@ -278,16 +278,18 @@
   w.TablohPlatform = Object.freeze({
     type: 'android-capacitor',
     capabilities,
-    supports: name => name === 'nativeFileShare' ? shareAvailable() : name === 'nativeNotifications' ? localReady() : Object.hasOwn(capabilities, name) && capabilities[name] === true,
+    supports: name => name === 'nativeFileShare' ? shareAvailable() : name === 'nativeNotifications' ? localReady() : name === 'nativeGoogleSignIn' ? !!(w.Capacitor?.isNativePlatform?.()&&w.Capacitor?.isPluginAvailable?.('TablohGoogle')&&typeof w.Capacitor?.Plugins?.TablohGoogle?.signIn==='function') : Object.hasOwn(capabilities, name) && capabilities[name] === true,
     localNotifications,
     reminderQueue,
     shareBackup,
     handleBack
   });
-  const registryHeartbeat=()=>{try{Promise.resolve(w.Capacitor?.Plugins?.TablohAppCore?.registryHeartbeat?.()).catch(()=>{})}catch{}};
+  const registryHeartbeat=()=>{try{Promise.resolve(w.Capacitor?.Plugins?.TablohAppCore?.registryHeartbeat?.()).catch(()=>{})}catch{}try{Promise.resolve(w.Capacitor?.Plugins?.TablohAppCore?.managedNotificationHeartbeat?.()).catch(()=>{})}catch{}};
   w.addEventListener?.('online',registryHeartbeat);
   d.addEventListener?.('visibilitychange',()=>{if(d.visibilityState==='visible')registryHeartbeat()});
   setTimeout(registryHeartbeat,1000);
+  // Native registry owns write throttling; retry only while the app is visible.
+  w.setInterval?.(()=>{if(d.visibilityState==='visible')registryHeartbeat()},300000);
   const app = w.Capacitor?.Plugins?.App;
   if (app?.addListener) {
     Promise.resolve(app.addListener('backButton', handleBack))
