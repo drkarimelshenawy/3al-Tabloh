@@ -121,7 +121,7 @@
   root.addEventListener('tabloh-gps-fix',event=>{lastFix=validFix(event.detail?.fix)?event.detail.fix:null;draw()});
   root.addEventListener('tabloh-speed',event=>{lastSpeed=Number.isFinite(event.detail?.kmh)?event.detail.kmh:null;setInteraction()});
   const timer=root.setInterval(()=>{if(doc.hidden)return;if(!allowed()&&map)stopMap();status();if(tripAt&&Date.now()-tripAt>7000)clearTrip()},2000);
-  doc.addEventListener('visibilitychange',()=>{if(doc.hidden){lastFix=null;lastSpeed=null;stopMap();message('');clearTrip()}else status()});
+  doc.addEventListener('visibilitychange',()=>{if(doc.hidden){lastSpeed=null;lastFix=null;stopMap();message('');clearTrip()}else status()});
   root.addEventListener('pagehide',()=>{disposed=true;lastFix=null;root.clearInterval(timer);stopMap();clearTrip();message('')},{once:true});
   status();
  }
