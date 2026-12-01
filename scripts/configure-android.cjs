@@ -107,7 +107,21 @@ transformFile(manifest,text=>{
  if(!text.includes('android:name="android.permission.POST_NOTIFICATIONS"'))text=text.replace('<application','<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <application');
  return text;
 });
-// Private APK transfer source (no installer permission or public file access).
+// Installer permission is only used following an explicit user action. The OS confirms installation.
+transformFile(manifest,text=>{
+ const permission='<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />';
+ if(!text.includes('android:name="android.permission.REQUEST_INSTALL_PACKAGES"'))text=text.replace('<application',permission+'\n    <application');
+ const provider='<provider android:name="com.altabloh.app.TablohAppCorePlugin$UpdateFileProvider" android:authorities="com.altabloh.app.appcore.update" android:exported="false" android:grantUriPermissions="true"><meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/tabloh_update_paths" /></provider>';
+ if(!text.includes('android:authorities="com.altabloh.app.appcore.update"'))text=text.replace('</application>','    '+provider+'\n    </application>');
+ else if(!text.includes(provider))throw Error('Conflicting update file provider');
+ return text;
+});
+const updatePaths=path.join(xmlDir,'tabloh_update_paths.xml');
+const updatePathsXML='<?xml version="1.0" encoding="utf-8"?>\n<paths xmlns:android="http://schemas.android.com/apk/res/android"><cache-path name="verified_apk" path="appcore-update-private/" /></paths>\n';
+if(check){if(!fs.existsSync(updatePaths)||fs.readFileSync(updatePaths,'utf8')!==updatePathsXML)throw Error('Update path missing');}
+else fs.writeFileSync(updatePaths,updatePathsXML);
+
+// Private APK transfer source, isolated from all user files.
 const transferSource=path.join(root,'src','native','android','AppCoreApkTransfer.java');
 const transferTarget=path.join(javaDir,'AppCoreApkTransfer.java');
 const transferText=fs.readFileSync(transferSource,'utf8');
