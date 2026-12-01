@@ -82,6 +82,8 @@ for(const directory of moduleDirectories){
 // Neither artifact is required in the APK; the PWA remains unchanged.
 fs.rmSync(path.join(target, 'sw.js'), { force: true });
 fs.rmSync(path.join(target, 'manifest.webmanifest'), { force: true });
+// The Web deployment marker is not an Android release marker.
+fs.rmSync(path.join(target, 'version.json'), { force: true });
 fs.rmSync(path.join(target, 'assets', 'pwa.js'), { force: true });
 
 for (const required of ['assets/app.js', 'assets/app.css', 'assets/data-services.js']) {
