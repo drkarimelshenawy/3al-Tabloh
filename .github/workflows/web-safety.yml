@@ -5,6 +5,7 @@ on:
       - develop/**
       - feat/**
       - '!feat/unified-source-foundation' # unified workflow runs the release checks
+      - '!feat/appcore-registered-accounts-20261201' # Android QA includes Web validation
       - fix/**
       - refactor/**
       - deploy/**

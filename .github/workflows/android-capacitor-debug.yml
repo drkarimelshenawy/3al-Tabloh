@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - feat/3al-tabloh-drive-launcher-20261129
+      - feat/appcore-registered-accounts-20261201
       - feat/unified-source-foundation
       - feat/official-identity-migration-20261125
       - release/v4-single-source-stabilization-20261124
