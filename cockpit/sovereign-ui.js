@@ -46,7 +46,7 @@ document.addEventListener('DOMContentLoaded',()=>queueMicrotask(()=>{
   }if(a==='vehicle')location.assign('../index.html#/cars'+(b.dataset.vehicleId?'/'+encodeURIComponent(b.dataset.vehicleId):''));if(a==='trips')location.assign('../trips/index.html');if(a==='play'){const p=doc.getElementById('mediaPlayer');if(!p?.getAttribute('src'))return open('media');if(p.paused)void p.play().catch(()=>open('media'));else p.pause()}});
  doc.addEventListener('keydown',e=>{if(e.key==='Escape')closeAll()});
  const player=doc.getElementById('mediaPlayer'),picker=doc.getElementById('mediaLocalFile');
- const sync=()=>{doc.getElementById('autoTrack').textContent=picker?.files?.[0]?.name||say('لا توجد وسائط مختارة','No media selected');doc.getElementById('autoPlayback').textContent=player?.getAttribute('src')?(player.paused?say('متوقف مؤقتًا','Paused'):say('قيد التشغيل','Playing')):say('تشغيل محلي من جهازك','Local playback from your device')};
+ const sync=()=>{if(doc.querySelector('.auto-media .precision-seek')?.dataset.external==='true')return;doc.getElementById('autoTrack').textContent=picker?.files?.[0]?.name||say('لا توجد وسائط مختارة','No media selected');doc.getElementById('autoPlayback').textContent=player?.getAttribute('src')?(player.paused?say('متوقف مؤقتًا','Paused'):say('قيد التشغيل','Playing')):say('تشغيل محلي من جهازك','Local playback from your device')};
  ['play','pause','ended','emptied','loadedmetadata'].forEach(e=>player?.addEventListener(e,sync));picker?.addEventListener('change',sync);
 
  const FAVORITES_KEY='3al-tabloh:drive:favorites:v1';

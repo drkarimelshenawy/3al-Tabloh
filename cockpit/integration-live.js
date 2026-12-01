@@ -2,7 +2,13 @@
 (function(root){'use strict';
  const doc=root.document;
  let proxy=null;
- let started=false,starting=null,pending=null,cached=null,cacheAt=0,epoch=0;
+ let started=false,starting=null,pending=null,cached=null,cacheAt=0,epoch=0,revision=0,listener=null,subscribing=null;
+ function invalidate(){cached=null;cacheAt=0;revision++}
+ async function subscribe(p){
+  if(listener||subscribing||typeof p.addListener!=='function')return;
+  subscribing=Promise.resolve(p.addListener('mediaChanged',()=>{invalidate();if(!doc.hidden)root.dispatchEvent(new CustomEvent('tabloh-media-changed'))})).then(h=>{listener=h}).catch(()=>{}).finally(()=>{subscribing=null});
+  await subscribing;
+ }
  function plugin(){
   const c=root.Capacitor;if(!c?.isNativePlatform?.()||c.isPluginAvailable?.('TablohIntegration')!==true)return null;
   return c.Plugins?.TablohIntegration||(proxy||(typeof c.registerPlugin==='function'?(proxy=c.registerPlugin('TablohIntegration')):null));
@@ -11,18 +17,19 @@
  async function ensure(){
   const p=plugin();if(!p||doc.hidden)throw Error('INTEGRATION_NOT_VISIBLE');
   if(!started){if(!starting){const mark=epoch;starting=p.startLive().then(()=>{if(mark!==epoch||doc.hidden)throw Error('INTEGRATION_NOT_VISIBLE');started=true}).finally(()=>{starting=null})}await starting}
+  void subscribe(p);
   return p;
  }
- async function snapshot(){
+ async function snapshot(fresh=false){
   if(doc.hidden)throw Error('INTEGRATION_NOT_VISIBLE');
-  if(cached&&Date.now()-cacheAt<800)return cached;
-  if(pending)return pending;
-  const mark=epoch;
-  pending=(async()=>{const p=await ensure(),value=await p.snapshot();if(mark!==epoch||doc.hidden)throw Error('STALE_SNAPSHOT');cached=value;cacheAt=Date.now();return value})().finally(()=>{pending=null});
+  if(!fresh&&cached&&Date.now()-cacheAt<800)return cached;
+  if(pending){if(!fresh)return pending;try{await pending}catch{}if(doc.hidden)throw Error('INTEGRATION_NOT_VISIBLE');if(pending)return snapshot(true)}
+  const mark=epoch,rev=revision;
+  pending=(async()=>{const p=await ensure(),value=await p.snapshot();if(mark!==epoch||doc.hidden)throw Error('STALE_SNAPSHOT');if(rev===revision){cached=value;cacheAt=Date.now()}return value})().finally(()=>{pending=null});
   return pending;
  }
- async function action(method,args){const p=await ensure();try{return await p[method](args)}finally{cached=null;cacheAt=0}}
- function stop(){epoch++;started=false;cached=null;cacheAt=0;const p=plugin();if(p)void p.stopLive().catch(()=>{})}
+ async function action(method,args){const p=await ensure();try{return await p[method](args)}finally{invalidate()}}
+ function stop(){epoch++;started=false;invalidate();const p=plugin();if(p)void p.stopLive().catch(()=>{})}
  function pickNavigation(rows,preferred){
   const valid=(Array.isArray(rows)?rows:[]).filter(n=>n&&['com.google.android.apps.maps','com.waze'].includes(n.packageName)&&[n.title,n.text,n.subText,n.bigText].some(v=>typeof v==='string'&&v.trim()));
   return valid.find(n=>n.packageName===preferred)||valid.sort((a,b)=>(Number(b.postedAt)||0)-(Number(a.postedAt)||0))[0]||null;
@@ -84,7 +91,7 @@
   },true);
   const timer=root.setInterval(refresh,1500);
   doc.addEventListener('visibilitychange',()=>{if(doc.hidden){navEpoch++;clear();stop()}else void refresh()});
-  root.addEventListener('pagehide',()=>{disposed=true;navEpoch++;root.clearInterval(timer);clear();stop()},{once:true});
+  root.addEventListener('pagehide',()=>{disposed=true;navEpoch++;root.clearInterval(timer);clear();stop();if(listener){void listener.remove().catch(()=>{});listener=null}else if(subscribing)void subscribing.then(()=>{if(listener){void listener.remove().catch(()=>{});listener=null}})},{once:true});
   root.addEventListener('tabloh-speed',()=>{if(!safe())close()});
   void refresh();
  }

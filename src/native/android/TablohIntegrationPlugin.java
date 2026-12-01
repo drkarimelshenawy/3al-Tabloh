@@ -14,6 +14,8 @@ import android.media.session.PlaybackState;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.SystemClock;
+import android.os.Handler;
+import android.os.Looper;
 import android.provider.Settings;
 import android.service.notification.StatusBarNotification;
 import android.util.Base64;
@@ -25,6 +27,7 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import java.io.ByteArrayOutputStream;
 import java.util.HashMap;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -35,6 +38,74 @@ public final class TablohIntegrationPlugin extends Plugin {
     // All operations below execute on the activity UI thread.
     private boolean enabled, liveEnabled;
     private final Map<String, MediaSession.Token> tokens = new HashMap<>();
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private final Map<MediaSession.Token, WatchedSession> watched = new HashMap<>();
+    private MediaSessionManager observerManager;
+    private boolean foreground=true;
+    private final Runnable signal = () -> {
+        if (foreground && liveEnabled) notifyListeners("mediaChanged", new JSObject());
+    };
+    private void changed() {
+        if (!foreground || !liveEnabled) return;
+        main.removeCallbacks(signal);
+        main.postDelayed(signal,80);
+    }
+    private final class WatchedSession extends MediaController.Callback {
+        final MediaController controller;
+        WatchedSession(MediaController c) {controller=c;}
+        @Override public void onPlaybackStateChanged(PlaybackState state) {changed();}
+        @Override public void onMetadataChanged(MediaMetadata metadata) {changed();}
+        @Override public void onSessionDestroyed() {
+            if(watched.get(controller.getSessionToken())==this){
+                watched.remove(controller.getSessionToken());
+                try{controller.unregisterCallback(this);}catch(RuntimeException ignored){}
+            }
+            changed();
+        }
+    }
+    private final MediaSessionManager.OnActiveSessionsChangedListener sessionListener = rows -> {
+        if(!foreground || !liveEnabled || observerManager==null)return;
+        try {reconcile(rows);} catch(RuntimeException unavailable){stopObservers();}
+        changed();
+    };
+    // Same token-keyed registration and removal pattern as the Android Automotive media service.
+    private void reconcile(List<MediaController> rows) {
+        Map<MediaSession.Token,MediaController> next=new HashMap<>();
+        if(rows!=null)for(MediaController c:rows)if(c!=null&&external(c)&&next.size()<16)next.put(c.getSessionToken(),c);
+        for(MediaSession.Token token:new ArrayList<>(watched.keySet())){
+            if(!next.containsKey(token)){
+                WatchedSession old=watched.remove(token);
+                try{old.controller.unregisterCallback(old);}catch(RuntimeException ignored){}
+            }
+        }
+        for(Map.Entry<MediaSession.Token,MediaController> entry:next.entrySet()){
+            if(watched.containsKey(entry.getKey()))continue;
+            WatchedSession callback=new WatchedSession(entry.getValue());
+            callback.controller.registerCallback(callback,main);
+            watched.put(entry.getKey(),callback);
+        }
+    }
+    private void observe(List<MediaController> rows) {
+        if(!foreground||!liveEnabled)return;
+        try {
+            if(observerManager==null){
+                MediaSessionManager manager=(MediaSessionManager)getContext().getSystemService(Context.MEDIA_SESSION_SERVICE);
+                if(manager==null)return;
+                manager.addOnActiveSessionsChangedListener(sessionListener,new ComponentName(getContext(),TablohMediaListenerService.class),main);
+                observerManager=manager;
+            }
+            reconcile(rows);
+        }catch(RuntimeException unavailable){stopObservers();}
+    }
+    private void stopObservers(){
+        main.removeCallbacks(signal);
+        MediaSessionManager manager=observerManager;observerManager=null;
+        if(manager!=null)try{manager.removeOnActiveSessionsChangedListener(sessionListener);}catch(RuntimeException ignored){}
+        for(WatchedSession w:watched.values())try{w.controller.unregisterCallback(w);}catch(RuntimeException ignored){}
+        watched.clear();
+    }
+    @Override protected void handleOnPause(){foreground=false;stopObservers();super.handleOnPause();}
+    @Override protected void handleOnResume(){super.handleOnResume();foreground=true;changed();}
 
     @PluginMethod public void startLab(PluginCall call) {
         getActivity().runOnUiThread(() -> { enabled=true; call.resolve(); });
@@ -46,10 +117,10 @@ public final class TablohIntegrationPlugin extends Plugin {
         getActivity().runOnUiThread(() -> { liveEnabled=true; call.resolve(); });
     }
     @PluginMethod public void stopLive(PluginCall call) {
-        getActivity().runOnUiThread(() -> { liveEnabled=false; if(!enabled)tokens.clear(); call.resolve(); });
+        getActivity().runOnUiThread(() -> { liveEnabled=false; if(!enabled)tokens.clear(); stopObservers(); call.resolve(); });
     }
     @Override protected void handleOnDestroy() {
-        enabled=false; liveEnabled=false; tokens.clear(); super.handleOnDestroy();
+        enabled=false; liveEnabled=false; tokens.clear(); stopObservers(); super.handleOnDestroy();
     }
     private boolean ready(PluginCall call) {
         if (!enabled && !liveEnabled) { call.reject("INTEGRATION_NOT_STARTED"); return false; }
@@ -107,6 +178,7 @@ public final class TablohIntegrationPlugin extends Plugin {
         if (title.isEmpty() && m!=null) title=bounded(m.getText(MediaMetadata.METADATA_KEY_TITLE),300);
         out.put("id",id);out.put("packageName",c.getPackageName());out.put("label",label(c.getPackageName()));
         out.put("title",title);out.put("artist",m==null?"":bounded(m.getText(MediaMetadata.METADATA_KEY_ARTIST),200));
+        out.put("mediaId",m==null?"":bounded(m.getText(MediaMetadata.METADATA_KEY_MEDIA_ID),300));
         out.put("playing",phase==PlaybackState.STATE_PLAYING);
         out.put("paused",phase==PlaybackState.STATE_PAUSED);
         out.put("state",phase);out.put("duration",duration>0?duration:-1);out.put("position",position);
@@ -154,17 +226,21 @@ public final class TablohIntegrationPlugin extends Plugin {
             JSObject out=new JSObject();JSArray rows=new JSArray();
             try {
                 Map<String,MediaSession.Token> next=new HashMap<>();
-                for (MediaController c:controllers()) {
+                List<MediaController> active=controllers();
+                observe(active);
+                for (MediaController c:active) {
                     if (!external(c) || rows.length()>=16) continue;
                     String id=sessionId(c.getSessionToken());
-                    next.put(id,c.getSessionToken());rows.put(describe(c,id));
+                    try {rows.put(describe(c,id));next.put(id,c.getSessionToken());}
+                    catch(SecurityException denied){throw denied;}
+                    catch(RuntimeException unavailable){/* A broken provider cannot hide other valid sessions. */}
                 }
                 tokens.clear();tokens.putAll(next);out.put("access",true);out.put("sessions",rows);
                 navigation(out);call.resolve(out);
             } catch(SecurityException denied) {
-                tokens.clear();out.put("access",false);out.put("sessions",new JSArray());
+                stopObservers();tokens.clear();out.put("access",false);out.put("sessions",new JSArray());
                 out.put("navigation",new JSArray());out.put("navigationStatus","permission-required");call.resolve(out);
-            } catch(Exception e) { tokens.clear();call.reject("INTEGRATION_SNAPSHOT_UNAVAILABLE"); }
+            } catch(Exception e) { stopObservers();call.reject("INTEGRATION_SNAPSHOT_UNAVAILABLE"); }
         });
     }
     @PluginMethod public void artwork(PluginCall call) {
@@ -235,7 +311,7 @@ public final class TablohIntegrationPlugin extends Plugin {
                     default:call.reject("UNSUPPORTED_ACTION");return;
                 }
                 JSObject result=new JSObject();result.put("requested",true);call.resolve(result);
-            } catch(SecurityException denied){tokens.clear();call.reject("NOTIFICATION_ACCESS_REQUIRED");}
+            } catch(SecurityException denied){stopObservers();tokens.clear();call.reject("NOTIFICATION_ACCESS_REQUIRED");}
             catch(Exception e){call.reject("MEDIA_COMMAND_UNAVAILABLE");}
         });
     }
