@@ -5,6 +5,7 @@ on:
       - develop/**
       - feat/**
       - '!feat/unified-source-foundation' # unified workflow runs the release checks
+      - '!feat/qa-integrated-20261201' # dedicated signed QA runs the same checks once
       - fix/**
       - refactor/**
       - deploy/**
