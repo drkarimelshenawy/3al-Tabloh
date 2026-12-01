@@ -107,6 +107,69 @@ transformFile(manifest,text=>{
  if(!text.includes('android:name="android.permission.POST_NOTIFICATIONS"'))text=text.replace('<application','<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <application');
  return text;
 });
+// Installer permission is only used following an explicit user action. The OS confirms installation.
+transformFile(manifest,text=>{
+ const permission='<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />';
+ if(!text.includes('android:name="android.permission.REQUEST_INSTALL_PACKAGES"'))text=text.replace('<application',permission+'\n    <application');
+ const provider='<provider android:name="com.altabloh.app.TablohAppCorePlugin$UpdateFileProvider" android:authorities="com.altabloh.app.appcore.update" android:exported="false" android:grantUriPermissions="true"><meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/tabloh_update_paths" /></provider>';
+ if(!text.includes('android:authorities="com.altabloh.app.appcore.update"'))text=text.replace('</application>','    '+provider+'\n    </application>');
+ else if(!text.includes(provider))throw Error('Conflicting update file provider');
+ return text;
+});
+const updatePaths=path.join(xmlDir,'tabloh_update_paths.xml');
+const updatePathsXML='<?xml version="1.0" encoding="utf-8"?>\n<paths xmlns:android="http://schemas.android.com/apk/res/android"><cache-path name="verified_apk" path="appcore-update-private/" /></paths>\n';
+if(check){if(!fs.existsSync(updatePaths)||fs.readFileSync(updatePaths,'utf8')!==updatePathsXML)throw Error('Update path missing');}
+else fs.writeFileSync(updatePaths,updatePathsXML);
+
+// Private APK transfer source, isolated from all user files.
+const transferSource=path.join(root,'src','native','android','AppCoreApkTransfer.java');
+const transferTarget=path.join(javaDir,'AppCoreApkTransfer.java');
+const transferText=fs.readFileSync(transferSource,'utf8');
+if(!transferText.startsWith('package com.altabloh.app;'))throw Error('Wrong APK transfer identity');
+if(check){if(!fs.existsSync(transferTarget)||fs.readFileSync(transferTarget,'utf8')!==transferText)throw Error('APK transfer native file missing');}
+else fs.writeFileSync(transferTarget,transferText);
+
+// Managed FCM topics are isolated from the legacy test topic and the device registry.
+for(const name of ['AppCoreNotificationTopics.java','AppCoreManagedNotifications.java','AppCoreDirectPush.java']){
+ const source=path.join(root,'src','native','android',name),target=path.join(javaDir,name),content=fs.readFileSync(source,'utf8');
+ if(!content.startsWith('package com.altabloh.app;'))throw Error('Notification identity mismatch');
+ if(check){if(!fs.existsSync(target)||fs.readFileSync(target,'utf8')!==content)throw Error('Managed notification native file missing '+name);}
+ else fs.writeFileSync(target,content);
+}
+
+// Google user-account OAuth is separate from AppCore's Firebase project.
+for(const name of ['TablohGooglePlugin.java','TablohGoogleAuthorizationActivity.java']){
+ const source=path.join(root,'src','native','android',name),target=path.join(javaDir,name),content=fs.readFileSync(source,'utf8');
+ if(!content.startsWith('package com.altabloh.app;'))throw Error('Google native identity mismatch');
+ if(check){if(!fs.existsSync(target)||fs.readFileSync(target,'utf8')!==content)throw Error('Google native source missing '+name);}
+ else fs.writeFileSync(target,content);
+}
+transformFile(activity,text=>{
+ const call='registerPlugin(TablohGooglePlugin.class);';if(text.includes(call))return text;
+ const anchor='super.onCreate(savedInstanceState);';if(text.split(anchor).length!==2)throw Error('Unknown MainActivity');
+ return text.replace(anchor,call+'\n        '+anchor);
+});
+transformFile(gradle,text=>{
+ for(const dependency of ['androidx.credentials:credentials:1.5.0','androidx.credentials:credentials-play-services-auth:1.5.0','com.google.android.libraries.identity.googleid:googleid:1.1.1','com.google.android.gms:play-services-auth:22.0.0']){
+  const line='implementation "'+dependency+'"';
+  if(!text.includes(line)){const anchor='implementation "com.google.firebase:firebase-perf"';if(text.split(anchor).length!==2)throw Error('Missing dependency anchor');text=text.replace(anchor,anchor+'\n    '+line)}
+ }return text;
+});
+transformFile(manifest,text=>{
+ const name='com.altabloh.app.TablohGoogleAuthorizationActivity';
+ const entry='<activity android:name="'+name+'" android:exported="false" />';
+ if(!text.includes('android:name="'+name+'"'))text=text.replace('</application>','    '+entry+'\n    </application>');
+ else if(!text.includes(entry))throw Error('Unexpected Google authorization activity');
+ return text;
+});
+const sharedGoogleSource=fs.readFileSync(path.join(root,'src','app','01-foundation-routing.part'),'utf8');
+const oauth=sharedGoogleSource.match(/const GOOGLE_CLIENT_ID='([0-9]+-[a-z0-9]+[.]apps[.]googleusercontent[.]com)';/);
+if(!oauth)throw Error('Official Google OAuth client ID missing');
+const oauthResource=path.join(android,'src','main','res','values','tabloh_google_oauth.xml');
+const oauthXML='<?xml version="1.0" encoding="utf-8"?>\n<resources><string name="tabloh_google_oauth_web_client_id" translatable="false">'+oauth[1]+'</string></resources>\n';
+if(check){if(!fs.existsSync(oauthResource)||fs.readFileSync(oauthResource,'utf8')!==oauthXML)throw Error('Google OAuth resource mismatch');}
+else fs.writeFileSync(oauthResource,oauthXML);
+
 // Anonymous installation registration (separate Firebase App; Android only).
 const registrySource=path.join(root,'src','native','android','AppCoreRegistry.java');
 const registryTarget=path.join(javaDir,'AppCoreRegistry.java');

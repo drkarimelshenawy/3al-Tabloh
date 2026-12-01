@@ -13,7 +13,7 @@ function inventory(dir){
 }
 function parity(web,native){
  const w=inventory(web),n=inventory(native);
- const removed=new Set(['sw.js','manifest.webmanifest','assets/pwa.js']);
+ const removed=new Set(['sw.js','manifest.webmanifest','assets/pwa.js','version.json']);
  const added=new Set(['assets/native-platform.js','assets/native-platform.css']);
  const changed=new Set(['index.html',...['transfer','egypt-market','cockpit','diagnostics','roadside','trips','install','privacy','terms'].map(x=>x+'/index.html')]);
  const shared=[];

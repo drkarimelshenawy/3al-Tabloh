@@ -10,7 +10,7 @@ const path=require('node:path');
 const http=require('node:http');
 const {chromium}=require('playwright');
 const root=path.resolve(__dirname,'..','dist-android');
-const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.webp':'image/webp','.png':'image/png','.jpg':'image/jpeg','.svg':'image/svg+xml'};
+const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.webp':'image/webp','.png':'image/png','.jpg':'image/jpeg','.svg':'image/svg+xml'};
 const errors=[];
 function fail(msg){throw Error(msg)}
 const server=http.createServer((req,res)=>{
@@ -40,12 +40,14 @@ const server=http.createServer((req,res)=>{
   // Native-plugin mocks exercise the exact Android export contract without
   // claiming this Chromium run is a physical Android WebView/SAF test.
   await context.addInitScript(()=>{
+    window.__googleCalls=[];
     window.__nativeWrites=[];
     window.__nativeShares=[];
     window.__gpsWatchCount=0;
     window.__gpsClearCount=0;
     window.__gpsCallback=null;
     window.Capacitor={Plugins:{
+      TablohGoogle:{signIn:async opts=>{window.__googleCalls.push(opts);throw Error('Synthetic cancellation')}},
       App:{addListener:async()=>({remove:async()=>{}}),minimizeApp:async()=>{}},
       Filesystem:{
         readdir:async()=>({files:[]}),
@@ -80,7 +82,16 @@ const server=http.createServer((req,res)=>{
   await page.locator('[data-slide="2"]').click();
   await page.locator('#obNext').click();
   await page.locator('#offlineAccess').waitFor({timeout:8000});
-  assert.match((await page.locator('#googleAccess').innerText()),/تسجيل Google|Google sign-in/);
+  const googleButton=page.locator('#googleAccess button');
+  await googleButton.waitFor({state:'visible'});
+  assert.match(await googleButton.innerText(),/المتابعة باستخدام Google|Continue with Google/);
+  await googleButton.click();
+  await page.waitForFunction(()=>window.__googleCalls.length===1&&!document.querySelector('#googleAccess button')?.disabled);
+  const request=await page.evaluate(()=>window.__googleCalls[0]);
+  assert.equal(request.confirm,true);
+  assert.match(request.nonce,/^[a-f0-9]{64}$/);
+  assert.equal(await page.locator('#offlineAccess').isVisible(),true,'Cancelled sign-in must preserve local access');
+  result.nativeGoogleCancellationMock=true;
   await page.locator('#offlineAccess').click();
   await page.locator('#f').waitFor({timeout:8000});
   // First-car form must show essentials first and keep research/photo optional.

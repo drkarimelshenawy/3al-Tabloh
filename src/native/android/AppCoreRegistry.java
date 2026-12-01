@@ -17,7 +17,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-/** Opt-in anonymous registration; no personal content, FCM token or hardware ID. */
+/** Automatic anonymous registration with persistent opt-out; no personal content, FCM token or hardware ID. */
 public final class AppCoreRegistry {
     private static final String PROJECT = "altabloh";
     private static final String INSTANCE = "appcore-registry-v1";
@@ -27,7 +27,7 @@ public final class AppCoreRegistry {
     private static volatile long lastSuccess = -3600000L;
     public interface Callback { void complete(String result); }
     private static SharedPreferences prefs(Context c) { return c.getSharedPreferences("appcore_registry_v1",Context.MODE_PRIVATE); }
-    public static boolean enabled(Context c) { return prefs(c).getBoolean("enabled",false); }
+    public static boolean enabled(Context c) { return prefs(c).getBoolean("enabled",true); }
     public static boolean deletionPending(Context c) { return prefs(c).getBoolean("deletePending",false); }
     private static FirebaseApp instance(Context c) {
         FirebaseApp base=FirebaseApp.getInstance();
@@ -60,8 +60,9 @@ public final class AppCoreRegistry {
     }
     public static void heartbeat(Context context,int version) {
         Context c=context.getApplicationContext();long now=SystemClock.elapsedRealtime();
-        if(!enabled(c)||deletionPending(c)||now-lastAttempt<300000L||now-lastSuccess<3660000L||!BUSY.compareAndSet(false,true))return;
-        lastAttempt=now;EXEC.execute(()->execute(c,true,version,null));
+        boolean remove=deletionPending(c);
+        if((!remove&&!enabled(c))||now-lastAttempt<300000L||(!remove&&now-lastSuccess<3660000L)||!BUSY.compareAndSet(false,true))return;
+        lastAttempt=now;EXEC.execute(()->execute(c,!remove,version,null));
     }
     private static void execute(Context c,boolean enable,int version,Callback cb) {
         String result="retry";
