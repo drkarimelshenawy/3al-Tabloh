@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 // The module's static version import starts a heartbeat timer, so test the guarded source without executing app startup.
 const source=readFileSync(new URL('../assets/appcore-registered-accounts.mjs',import.meta.url),'utf8');
 test('registered accounts disabled by default; normal Google login does not send identity',()=>{
- assert.match(source,/enabled:false,webSiteKey:''/);
+ assert.match(source,/enabled:false,webSiteKey:'[A-Za-z0-9_-]{40}'/);
  const ui=readFileSync(new URL('../src/app/06-install-and-settings.part',import.meta.url),'utf8');
  assert.match(ui,/if\(options\.registryAction\)/);assert.match(ui,/action!==pendingRegisteredAccountAction/);
  assert.match(ui,/p\.sub!==current\.sub/);assert.match(ui,/pendingRegisteredAccountAction=null/);
