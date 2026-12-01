@@ -6,7 +6,7 @@
  function invalidate(){cached=null;cacheAt=0;revision++}
  async function subscribe(p){
   if(listener||subscribing||typeof p.addListener!=='function')return;
-  subscribing=Promise.resolve(p.addListener('mediaChanged',()=>{invalidate();if(!doc.hidden)root.dispatchEvent(new CustomEvent('tabloh-media-changed'))})).then(h=>{listener=h}).catch(()=>{}).finally(()=>{subscribing=null});
+  subscribing=Promise.resolve().then(()=>p.addListener('mediaChanged',()=>{invalidate();if(!doc.hidden)root.dispatchEvent(new CustomEvent('tabloh-media-changed'))})).then(h=>{listener=h}).catch(()=>{}).finally(()=>{subscribing=null});
   await subscribing;
  }
  function plugin(){
@@ -35,7 +35,15 @@
   return valid.find(n=>n.packageName===preferred)||valid.sort((a,b)=>(Number(b.postedAt)||0)-(Number(a.postedAt)||0))[0]||null;
  }
  function lines(n){return [...new Set([n?.title,n?.text,n?.subText,n?.bigText].filter(v=>typeof v==='string'&&v.trim()).map(v=>v.trim()))]}
- if(typeof module==='object'&&module.exports)module.exports={pickNavigation,lines};
+ // No inferred manoeuvres: only render an arrow for an explicit known instruction.
+ function turnCue(raw){
+  const s=typeof raw==='string'?raw.trim().toLowerCase():'';
+  if(/^(turn left\b|انعطف يسارًا|انعطف يسارا|اتجه يسارًا)/u.test(s))return '↰';
+  if(/^(turn right\b|انعطف يمينًا|انعطف يمينا|اتجه يمينًا)/u.test(s))return '↱';
+  if(/^(continue straight\b|go straight\b|استمر للأمام|واصل السير للأمام)/u.test(s))return '↑';
+  return '';
+ }
+ if(typeof module==='object'&&module.exports)module.exports={pickNavigation,lines,turnCue};
  if(!doc)return;
  root.TablohIntegrationLive={available,snapshot,artwork:id=>action('artwork',{id}),control:args=>action('control',args)};
  function init(){
@@ -47,14 +55,14 @@
   const button=(text,fn)=>{const n=el('button',text);n.type='button';n.onclick=fn;return n};
   const svg=preview.querySelector('svg'),baseLabel=preview.dataset.preview;
   const overlay=el('div');overlay.className='integration-nav-live';overlay.hidden=true;
-  const instruction=el('strong'),secondary=el('span');overlay.append(instruction,secondary);preview.append(overlay);
+  const instruction=el('strong'),secondary=el('span'),providerText=el('small');providerText.className='cockpit-v4-provider';overlay.append(instruction,secondary,providerText);preview.append(overlay);
   let current=null,preferred='',busy=false,disposed=false,navEpoch=0,dialog=null,dest=null,status=null,provider=null;
   const safe=()=>doc.body.dataset.drivingSafety!=='active';
-  function clear(){current=null;overlay.hidden=true;instruction.textContent='';secondary.textContent='';if(svg)svg.style.visibility='';preview.dataset.preview=baseLabel||t('معاينة','Preview');preview.setAttribute('aria-label',t('اختيار الوجهة','Choose destination'))}
+  function clear(){current=null;overlay.hidden=true;instruction.textContent='';secondary.textContent='';providerText.textContent='';if(svg)svg.style.visibility='';preview.dataset.preview=baseLabel||t('معاينة','Preview');preview.setAttribute('aria-label',t('اختيار الوجهة','Choose destination'))}
   function render(value){
    const n=value?.access===true&&value.navigationStatus==='candidate-notifications'?pickNavigation(value.navigation,preferred):null;
    if(!n){clear();return}
-   current=n;const list=lines(n);instruction.textContent=list[0];secondary.textContent=list.slice(1).join(' · ');overlay.hidden=false;
+   current=n;const list=lines(n),cue=turnCue(list[0]);instruction.textContent=(cue?cue+' ':'')+list[0];secondary.textContent=list.slice(1).join(' · ');providerText.textContent=n.packageName==='com.waze'?'Waze':'Google Maps';overlay.hidden=false;
    if(svg)svg.style.visibility='hidden';preview.dataset.preview=n.packageName==='com.waze'?'Waze':'Google Maps';
    preview.setAttribute('aria-label',t('فتح تطبيق الملاحة النشط','Open active navigation app')+' — '+list.join(' · '));
   }
