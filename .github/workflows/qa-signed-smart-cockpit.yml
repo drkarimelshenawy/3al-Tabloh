@@ -32,8 +32,8 @@ jobs:
           python-version: '3.12'
       - name: Validate isolated source and Java host policy
         run: |
-          test "$(node -p 'require(\"./package.json\").version')" = 1.0.7.1
-          test "$(node -p 'require(\"./capacitor.config.json\").appId')" = com.altabloh.app
+          test "$(node -p 'require("./package.json").version')" = 1.0.7.1
+          test "$(node -p 'require("./capacitor.config.json").appId')" = com.altabloh.app
           node scripts/verify-integration-isolation.cjs
           mkdir -p "$RUNNER_TEMP/policy-classes"
           javac -encoding UTF-8 -d "$RUNNER_TEMP/policy-classes" src/native/android/TablohIntegrationPolicy.java tests/IntegrationPolicyHostTest.java
