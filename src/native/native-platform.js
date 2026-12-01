@@ -281,7 +281,7 @@
     shareBackup,
     handleBack
   });
-  const registryHeartbeat=()=>{try{Promise.resolve(w.Capacitor?.Plugins?.TablohAppCore?.registryHeartbeat?.()).catch(()=>{})}catch{}};
+  const registryHeartbeat=()=>{try{Promise.resolve(w.Capacitor?.Plugins?.TablohAppCore?.registryHeartbeat?.()).catch(()=>{})}catch{}try{Promise.resolve(w.Capacitor?.Plugins?.TablohAppCore?.managedNotificationHeartbeat?.()).catch(()=>{})}catch{}};
   w.addEventListener?.('online',registryHeartbeat);
   d.addEventListener?.('visibilitychange',()=>{if(d.visibilityState==='visible')registryHeartbeat()});
   setTimeout(registryHeartbeat,1000);

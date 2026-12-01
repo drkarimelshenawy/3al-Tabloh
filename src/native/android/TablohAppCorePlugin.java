@@ -234,6 +234,23 @@ public class TablohAppCorePlugin extends Plugin {
             });
         }catch(Exception ex){call.reject("FCM unavailable");}
     }
+    @PluginMethod public void managedNotifications(PluginCall call) {
+        Boolean enabled=call.getBoolean("enabled");
+        if(enabled==null||!Boolean.TRUE.equals(call.getBoolean("confirm"))){call.reject("Confirmation required");return;}
+        if(enabled&&Build.VERSION.SDK_INT>=33&&!notificationAllowed()){requestPermissionForAlias("notifications",call,"managedNotificationPermission");return;}
+        managedChoice(call,enabled);
+    }
+    @PermissionCallback private void managedNotificationPermission(PluginCall call){
+        if(notificationAllowed())managedChoice(call,true);else call.reject("Permission denied");
+    }
+    private void managedChoice(PluginCall call,boolean enabled){
+        try{AppCoreManagedNotifications.request(getContext(),enabled,androidVersion(),state->{JSObject out=new JSObject();out.put("status",state);call.resolve(out);});}
+        catch(Exception ex){call.reject("Notification subscription unavailable");}
+    }
+    @PluginMethod public void managedNotificationHeartbeat(PluginCall call){
+        try{AppCoreManagedNotifications.heartbeat(getContext(),androidVersion());call.resolve();}catch(Exception ex){call.reject("Notification subscription unavailable");}
+    }
+
     @PluginMethod public void checkAttestation(PluginCall call) {
         if(!Boolean.TRUE.equals(call.getBoolean("confirm"))){call.reject("Confirmation required");return;}
         try{AppCoreRegistry.checkAttestation(getContext(),result->{JSObject out=new JSObject();out.put("result",result);call.resolve(out);});}catch(Exception ex){call.reject("App Check unavailable");}
