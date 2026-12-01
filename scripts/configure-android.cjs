@@ -107,6 +107,14 @@ transformFile(manifest,text=>{
  if(!text.includes('android:name="android.permission.POST_NOTIFICATIONS"'))text=text.replace('<application','<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <application');
  return text;
 });
+// Private APK transfer source (no installer permission or public file access).
+const transferSource=path.join(root,'src','native','android','AppCoreApkTransfer.java');
+const transferTarget=path.join(javaDir,'AppCoreApkTransfer.java');
+const transferText=fs.readFileSync(transferSource,'utf8');
+if(!transferText.startsWith('package com.altabloh.app;'))throw Error('Wrong APK transfer identity');
+if(check){if(!fs.existsSync(transferTarget)||fs.readFileSync(transferTarget,'utf8')!==transferText)throw Error('APK transfer native file missing');}
+else fs.writeFileSync(transferTarget,transferText);
+
 // Anonymous installation registration (separate Firebase App; Android only).
 const registrySource=path.join(root,'src','native','android','AppCoreRegistry.java');
 const registryTarget=path.join(javaDir,'AppCoreRegistry.java');
