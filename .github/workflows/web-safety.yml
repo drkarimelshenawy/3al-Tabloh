@@ -8,6 +8,7 @@ on:
       - '!feat/qa-integrated-20261201' # dedicated signed QA runs the same checks once
       - '!feat/official-unified-1.0.8.0-20261201' # one dedicated signed QA gate
       - '!feat/official-unified-1.0.8.1-accounts-qa-20261202' # one dedicated signed QA gate
+      - '!feat/altabloh-persistent-config-1082-20261202' # one dedicated signed QA gate
       - fix/**
       - refactor/**
       - deploy/**
