@@ -74,4 +74,15 @@ export async function downloadVerifiedRelease(release,onProgress=()=>{}){
   return result;
  }finally{try{await listener?.remove()}catch{}}
 }
-globalThis.TablohAppCoreUpdate=Object.freeze({check:()=>checkNativeUpdate(false),checkPilot:()=>checkNativeUpdate(true),download:downloadVerifiedRelease});
+// Explicit install action only; Android must still ask the user to confirm.
+export async function installVerifiedRelease(release){
+ const cap=globalThis.Capacitor,app=cap?.Plugins?.App,plugin=cap?.Plugins?.TablohAppCore;
+ if(!cap?.isNativePlatform?.()||!app?.getInfo||!plugin?.installVerifiedUpdate)throw Error('Native installer unavailable');
+ const code=Number((await app.getInfo()).build);
+ const r=await readSimpleRelease(code);
+ if(r.kind!=='available'||!sameRelease(r.release,release))throw Error('Release policy changed');
+ const result=await plugin.installVerifiedUpdate({...r.release,confirm:true});
+ if(!['permission_required','installer_opened'].includes(result?.status))throw Error('Invalid installer response');
+ return result.status;
+}
+globalThis.TablohAppCoreUpdate=Object.freeze({check:()=>checkNativeUpdate(false),checkPilot:()=>checkNativeUpdate(true),download:downloadVerifiedRelease,install:installVerifiedRelease});
