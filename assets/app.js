@@ -592,11 +592,11 @@ async function mountRegisteredAccountActions(profile){
   const registry=await accountRegistryModule();if(!registry.registeredAccountsEnabled()||!anchor.isConnected)return;
   const panel=document.createElement('section');panel.className='panel';const title=document.createElement('h3'),notice=document.createElement('p');
   title.textContent=T('تسجيل الحساب في AppCore — اختياري','Optional AppCore account registration');
-  notice.textContent=T('بموافقتك فقط، يُحفظ الاسم والبريد الموثقان والتطبيق والمنصة والإصدار وتاريخ أول وآخر تسجيل. لا تُرسل رسائل Gmail أو ملفات Drive أو بيانات السيارات. يمكنك حذف السجل دون حذف بياناتك؛ يبقى مؤشر حذف محدود لمنع التسجيل بموافقة قديمة.','Only with your consent, AppCore stores verified name, email, app, platform, version and first/last registration dates. No Gmail, Drive files or vehicle data are sent. You can delete the record without deleting your data; a minimal deletion marker prevents old consent from restoring it.');
+  notice.textContent=T('بموافقتك فقط، يُحفظ الاسم والبريد الموثقان والتطبيق والمنصة والإصدار وتاريخ أول وآخر تسجيل. لا تُرسل رسائل Gmail أو ملفات Drive أو بيانات السيارات. يمكنك رفض المشاركة دون التأثير على استخدام التطبيق.','Only with your consent, AppCore stores verified name, email, app, platform, version and first/last registration dates. No Gmail, Drive files or vehicle data are sent. Declining does not affect normal app use.');
   panel.append(title,notice);
-  for(const action of ['share','delete']){
-   const b=document.createElement('button');b.type='button';b.className='secondary wide';b.textContent=action==='delete'?T('حذف سجل الحساب','Delete account record'):T('الموافقة وتسجيل الحساب','Consent and register account');
-   b.onclick=async()=>{const linked=(await getSetting('googleProfile'))?.value;if(!linked||linked.sub!==profile.sub)return;if(!confirm(action==='delete'?T('حذف سجل AppCore فقط بعد التحقق من حساب Google نفسه؟','Delete only the AppCore record after verifying the same Google account?'):T('هل توافق على تسجيل البيانات الموضحة أعلاه لدى مالك AppCore؟','Do you consent to registering the information described above with the AppCore owner?')))return;const pending={action,sub:profile.sub,expiresAt:Date.now()+300000};pendingRegisteredAccountAction=pending;await googleSignIn({fromSettings:true,registryAction:pending})};
+  for(const action of ['share']){
+   const b=document.createElement('button');b.type='button';b.className='secondary wide';b.textContent=T('الموافقة وتسجيل الحساب','Consent and register account');
+   b.onclick=async()=>{const linked=(await getSetting('googleProfile'))?.value;if(!linked||linked.sub!==profile.sub)return;if(!confirm(T('هل توافق على تسجيل البيانات الموضحة أعلاه لدى مالك AppCore؟','Do you consent to registering the information described above with the AppCore owner?')))return;const pending={action,sub:profile.sub,expiresAt:Date.now()+300000};pendingRegisteredAccountAction=pending;await googleSignIn({fromSettings:true,registryAction:pending})};
    panel.append(b);
   }anchor.after(panel);
  }catch{}
@@ -669,9 +669,9 @@ async function completeGoogleSignIn(credential,options={},nonce){
    const action=options.registryAction,current=(await getSetting('googleProfile'))?.value;
    if(action!==pendingRegisteredAccountAction||Date.now()>action.expiresAt||!document.getElementById('googleSignInButton')?.isConnected||!current||current.sub!==action.sub||p.sub!==current.sub||p.email_verified!==true||typeof p.email!=='string')throw Error('registry-account-mismatch');
    pendingRegisteredAccountAction=null;
-   if(!confirm(action.action==='delete'?T('تأكيد حذف سجل هذا الحساب من AppCore فقط؟','Confirm deletion of this account record from AppCore only?'):T('تأكيد تسجيل الحساب الموثق في AppCore؟','Confirm registration of this verified account in AppCore?')))return;
+   if(!confirm(T('تأكيد تسجيل الحساب الموثق في AppCore؟','Confirm registration of this verified account in AppCore?')))return;
    const registry=await accountRegistryModule();const result=await registry.executeRegisteredAccountAction({action:action.action,credential,sub:current.sub,email:p.email});
-   closeSheet();toast(result==='registered'||result==='already_registered'?T('تم تسجيل الحساب','Account registered'):result==='deleted'?T('تم حذف سجل الحساب','Account record deleted'):result==='not-enabled'?T('خدمة الحسابات غير مفعلة','Account registration not enabled'):T('لم يتأكد تنفيذ العملية. بياناتك المحلية لم تتغير.','Operation not confirmed. Local data is unchanged.'));
+   closeSheet();toast(result==='registered'||result==='already_registered'?T('تم تسجيل الحساب','Account registered'):result==='not-enabled'?T('خدمة الحسابات غير مفعلة','Account registration not enabled'):T('لم يتأكد تنفيذ العملية. بياناتك المحلية لم تتغير.','Operation not confirmed. Local data is unchanged.'));
    routePath('#/settings/user');return;
   }
   if(options.confirmLocalData&&(await all('vehicles')).length&&!confirm(T('حساب Google يربط النسخ الاحتياطي فقط. البيانات الحالية تظل على الجهاز ولا تتبدل بتغيير الحساب. متابعة؟','Google links backups only. Current device data remains shared when switching accounts. Continue?')))return;

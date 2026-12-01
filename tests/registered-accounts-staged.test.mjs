@@ -15,3 +15,5 @@ test('verified Google identity must match current linked subject',()=>{
  const user={isAnonymous:false,emailVerified:true,email:'Test@example.test',providerData:[{providerId:'google.com',uid:'sub1'}]};
  assert.equal(match(user,'sub1','test@example.test'),true);assert.equal(match(user,'sub2','test@example.test'),false);assert.equal(match({...user,emailVerified:false},'sub1','test@example.test'),false);
 });
+
+test('registry client does not expose deletion operations',()=>{assert.doesNotMatch(source,/registeredAccountDeletionMarkers|batch\.delete|\['share','delete'\]/);const native=readFileSync(new URL('../src/native/android/AppCoreRegisteredAccountClient.java',import.meta.url),'utf8');assert.doesNotMatch(native,/registeredAccountDeletionMarkers|boolean delete/);});
