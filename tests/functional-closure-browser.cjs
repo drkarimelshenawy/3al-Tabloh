@@ -8,8 +8,20 @@ assert.equal(await page.locator('.drive-app-row').count(),36);assert.ok(await pa
 const hidden=page.getByText('Manage hidden apps',{exact:true});const before=await page.evaluate(()=>mock.listCalls);await hidden.click();await page.waitForFunction(()=>document.querySelector('#driveLauncherPanel details').open===false);assert.equal(await page.evaluate(()=>mock.listCalls),before,'denied authentication must not load hidden inventory');
 await page.evaluate(()=>mock.auth=true);await hidden.click();await page.waitForFunction(()=>document.querySelectorAll('#driveLauncherPanel details label').length===220);await page.locator('#driveLauncherPanel details label input').first().check();assert.equal(await page.evaluate(()=>TablohHiddenApps.has('test.app0')),true);assert.ok(!(await page.locator('#driveAppsList').textContent()).includes('App 000'));
 page.once('dialog',d=>d.accept('My folder'));await page.getByRole('button',{name:'New folder',exact:true}).click();await page.locator('.drive-app-row select').first().selectOption('My folder');await page.locator('.drive-folder-tools > select').selectOption('My folder');assert.equal(await page.locator('.drive-app-row').count(),1);
-await page.locator('[data-trip-command=start]').click();await page.waitForFunction(()=>mock.controls.length>0);assert.equal(await page.evaluate(()=>mock.controls[0].vehicleId),'car-a');await page.waitForTimeout(600);assert.equal(await page.locator('[data-trip-command=start]').isDisabled(),true);
+const tripPanel=page.locator('#tripTrackingPanel');
+await tripPanel.locator('summary').click();
+const start=tripPanel.locator('[data-trip-command=start]');
+await start.click();
+await page.waitForFunction(()=>mock.controls.length>0);
+assert.equal(await page.evaluate(()=>mock.controls[0].vehicleId),'car-a');
+assert.equal(await page.evaluate(()=>mock.controls[0].command),'start');
+await page.waitForFunction(()=>document.querySelector('#tripTrackingPanel [data-trip-command=pause]')?.disabled===false);
+assert.equal(await start.isDisabled(),true);
 const dbLock=await page.evaluate(async()=>{const db=await TablohActiveVehicle.open();try{await TablohActiveVehicle.select(db,'car-b');return 'allowed'}catch(e){return e.message}finally{db.close()}});assert.equal(dbLock,'active-trip-vehicle-locked');
+await tripPanel.locator('summary').click();
+const navigationPanel=page.locator('#navigationPanel');
+if(!await navigationPanel.evaluate(p=>p.open))await navigationPanel.locator(':scope > summary').click();
+assert.equal(await navigationPanel.evaluate(p=>p.open),true);
 
 await page.route('https://tile.openstreetmap.org/**',route=>route.abort());
 await page.route('https://router.project-osrm.org/**',async request=>{const coords=request.request().url().split('/driving/')[1].split('?')[0].split(';').map(x=>x.split(',').map(Number));await request.fulfill({json:{code:'Ok',routes:[{distance:1000,duration:120,geometry:{type:'LineString',coordinates:coords},legs:[{steps:[{name:'Synthetic test road',maneuver:{type:'depart',location:coords[0]}},{name:'Test destination',maneuver:{type:'arrive',location:coords[1]}}]}]}]}})});

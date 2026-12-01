@@ -56,7 +56,7 @@ jobs:
           test -f "$ANDROID_HOME/platforms/android-36/android.jar"
           npm install --no-audit --no-fund
           python -m pip install Pillow==12.3.0
-      # Re-run after verifying native Google button and cancellation in Chromium.
+      # Re-run after restoring the real cockpit mount in the browser trip fixture.
       - name: Source, native bundle and browser QA
         run: |
           npm run verify:bundle
