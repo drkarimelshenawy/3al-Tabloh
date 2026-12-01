@@ -25,8 +25,9 @@ function createSession({getSubject,authorize,fetchImpl=root.fetch,clock=()=>Date
   })().finally(()=>{if(pending===ticket)pending=null});
   pending=ticket;return ticket.promise;
  }
+ async function capture(){const epoch=generation,owner=await getSubject();await assertOwner(owner,epoch);return Object.freeze({owner,epoch})}
  function invalidate(t){if(cached?.token===t)cached=null}
- return Object.freeze({token,reset,assertOwner,invalidate});
+ return Object.freeze({token,reset,assertOwner,invalidate,capture});
 }
 function validDriveUrl(raw){
  return typeof raw==='string'&&/^https:\/\/www\.googleapis\.com\/(?:upload\/)?drive\/v3\/files(?:\/[A-Za-z0-9_%.-]+)?(?:\?[^#]*)?$/.test(raw)&&!raw.includes('\\');
@@ -58,6 +59,16 @@ async function verifyGoogleCredential(token,clientId,nonce,{fetchImpl=root.fetch
  return claims;
 }
 
-const api=Object.freeze({createSession,validDriveUrl,subject,validateIdentityClaims,verifyGoogleCredential});
+function sameSnapshot(a,b,stores){return stores.every(name=>Array.isArray(a?.[name])&&Array.isArray(b?.[name])&&JSON.stringify(a[name])===JSON.stringify(b[name]))}
+function compareSnapshots(local,remote,stores){
+ const result={localOnly:0,remoteOnly:0,changed:0,identical:0};
+ for(const name of stores.filter(n=>n!=='settings')){
+  const a=new Map(local[name].map(r=>[r.id,r])),b=new Map(remote[name].map(r=>[r.id,r]));
+  for(const [id,row] of a){if(!b.has(id))result.localOnly++;else if(JSON.stringify(row)!==JSON.stringify(b.get(id)))result.changed++;else result.identical++}
+  for(const id of b.keys())if(!a.has(id))result.remoteOnly++;
+ }
+ return result;
+}
+const api=Object.freeze({createSession,validDriveUrl,subject,validateIdentityClaims,verifyGoogleCredential,sameSnapshot,compareSnapshots});
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.TablohDriveSession=api;
 })(globalThis);
