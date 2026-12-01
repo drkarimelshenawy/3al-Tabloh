@@ -14,7 +14,7 @@
     usbObd: false,
     androidAuto: false,
     nativeNotifications: true, // Supports() still checks whether the native plugin is present.
-    nativeGoogleSignIn: false
+    nativeGoogleSignIn: true // supports() still checks actual native bridge presence
   });
   w.TablohNativeApp = true;
   w.TablohPWAInstall = Object.freeze({
@@ -275,7 +275,7 @@
   w.TablohPlatform = Object.freeze({
     type: 'android-capacitor',
     capabilities,
-    supports: name => name === 'nativeFileShare' ? shareAvailable() : name === 'nativeNotifications' ? localReady() : Object.hasOwn(capabilities, name) && capabilities[name] === true,
+    supports: name => name === 'nativeFileShare' ? shareAvailable() : name === 'nativeNotifications' ? localReady() : name === 'nativeGoogleSignIn' ? !!(w.Capacitor?.isNativePlatform?.()&&w.Capacitor?.isPluginAvailable?.('TablohGoogle')&&typeof w.Capacitor?.Plugins?.TablohGoogle?.signIn==='function') : Object.hasOwn(capabilities, name) && capabilities[name] === true,
     localNotifications,
     reminderQueue,
     shareBackup,

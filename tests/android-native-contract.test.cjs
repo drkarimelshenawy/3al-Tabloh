@@ -23,7 +23,7 @@ nativeTest('bundled Android app contains local assets and native capability mark
  for(const f of ['assets/app.js','assets/app.css','assets/data-services.js','assets/core-services.js','assets/native-platform.js','assets/native-platform.css']){
    assert.ok(fs.statSync(path.join(native,f)).size>0, f+' missing');
  }
- for(const f of ['sw.js','manifest.webmanifest','assets/pwa.js'])assert.equal(fs.existsSync(path.join(native,f)),false,'unexpected native SW asset '+f);
+ for(const f of ['sw.js','manifest.webmanifest','assets/pwa.js','version.json'])assert.equal(fs.existsSync(path.join(native,f)),false,'unexpected native SW asset '+f);
 });
 
 nativeTest('Android marker executes under script-src self and makes PWA install unavailable',()=>{
@@ -52,7 +52,7 @@ nativeTest('web notifications are guarded and do not await an unregistered worke
  assert.match(app,/!window\.TablohNativeApp&&'Notification'in window/);
  assert.match(app,/navigator\.serviceWorker\.getRegistration\(\);if\(!reg\?\.active\)return false/);
  assert.doesNotMatch(app,/await navigator\.serviceWorker\.ready/);
- assert.match(app,/Google sign-in requires native Android integration/);
+ assert.match(app,/renderNativeGoogleButton/);assert.match(app,/Plugins\?\.TablohGoogle/);assert.match(read(root,'scripts/configure-android.cjs'),/registerPlugin\(TablohGooglePlugin\.class\)/);
  new vm.Script(app,{filename:'app.js'});
 });
 
