@@ -1,16 +1,30 @@
 const origin='https://al-tabloh.web.app',scope='/assets/appcore-push/';
 const sdk='https://www.gstatic.com/firebasejs/11.10.0/';
-let context,listener,busy=false;
-export function validConfig(c){return c?.firebase?.projectId==='appcore-2026'&&c.firebase.messagingSenderId==='316863421809'&&/^1:316863421809:web:[a-f0-9]+$/.test(c.firebase.appId??'')&&/^AIza[\w-]{30,50}$/.test(c.firebase.apiKey??'')&&/^[A-Za-z0-9_-]{87}$/.test(c.vapidKey??'');}
+let context,listener,busy=false,authContext,authPending,userPending;
+export function validFirebaseConfig(c){return c?.firebase?.projectId==='appcore-2026'&&c.firebase.messagingSenderId==='316863421809'&&/^1:316863421809:web:[a-f0-9]+$/.test(c.firebase.appId??'')&&/^AIza[\w-]{30,50}$/.test(c.firebase.apiKey??'');}
+export function validConfig(c){return validFirebaseConfig(c)&&/^[A-Za-z0-9_-]{87}$/.test(c.vapidKey??'');}
+export async function initRegistrationAuth(){
+ if(location.origin!==origin||globalThis.Capacitor?.isNativePlatform?.())throw Error('Unsupported Web origin');
+ if(authContext)return authContext;
+ if(!authPending)authPending=(async()=>{
+  await import('./appcore-push/config.js');const cfg=globalThis.APPCORE_WEB_PUSH;if(!validFirebaseConfig(cfg))throw Error('AppCore Web auth not configured');
+  const [app,auth,db]=await Promise.all(['app','auth','firestore'].map(x=>import(sdk+'firebase-'+x+'.js')));
+  const instance=app.getApps().find(a=>a.name==='appcore-web-push')||app.initializeApp(cfg.firebase,'appcore-web-push');
+  const a=auth.getAuth(instance);await a.authStateReady();authContext={instance,a,auth,db,store:db.getFirestore(instance),cfg};return authContext;
+ })().finally(()=>authPending=null);
+ return authPending;
+}
+export async function anonymousUser(c){
+ if(c.a.currentUser){if(!c.a.currentUser.isAnonymous)throw Error('Unexpected auth');return c.a.currentUser;}
+ if(!userPending)userPending=c.auth.signInAnonymously(c.a).then(r=>{if(!r.user?.isAnonymous)throw Error('Unexpected auth');return r.user}).finally(()=>userPending=null);
+ return userPending;
+}
 async function init(){
  if(location.origin!==origin||!navigator.serviceWorker||!globalThis.Notification||globalThis.Capacitor?.isNativePlatform?.())throw Error('Unsupported Web origin or browser');
  if(context)return context;
- await import('./appcore-push/config.js');const cfg=globalThis.APPCORE_WEB_PUSH;if(!validConfig(cfg))throw Error('Web Push not configured');
- const [app,auth,db,msg]=await Promise.all(['app','auth','firestore','messaging'].map(x=>import(sdk+'firebase-'+x+'.js')));
- if(!await msg.isSupported())throw Error('Messaging unavailable');
- const instance=app.getApps().find(a=>a.name==='appcore-web-push')||app.initializeApp(cfg.firebase,'appcore-web-push');
- const a=auth.getAuth(instance);await a.authStateReady();
- context={a,auth,db,store:db.getFirestore(instance),msg,messaging:msg.getMessaging(instance),cfg};return context;
+ const c=await initRegistrationAuth();if(!validConfig(c.cfg))throw Error('Web Push not configured');
+ const msg=await import(sdk+'firebase-messaging.js');if(!await msg.isSupported())throw Error('Messaging unavailable');
+ context={...c,msg,messaging:msg.getMessaging(c.instance)};return context;
 }
 async function activeWorker(){
  const r=await navigator.serviceWorker.register(scope+'sw.js',{scope});
@@ -23,7 +37,7 @@ export async function enable(){
   // Must run on the user's button click, before awaited network operations.
   if(location.origin!==origin||!globalThis.Notification)throw Error('Unsupported browser');
   if(Notification.permission!=='granted')throw Error('Permission denied');
-  const c=await init();const user=c.a.currentUser||(await c.auth.signInAnonymously(c.a)).user;if(!user.isAnonymous)throw Error('Unexpected auth');
+  const c=await init();const user=await anonymousUser(c);
   const registration=await activeWorker();const token=await c.msg.getToken(c.messaging,{vapidKey:c.cfg.vapidKey,serviceWorkerRegistration:registration});
   if(typeof token!=='string'||token.length<20||token.length>4096)throw Error('Invalid token');
   await c.db.setDoc(c.db.doc(c.store,'webPushSubscriptions',user.uid),{token,updatedAt:c.db.serverTimestamp()});
@@ -34,7 +48,7 @@ export async function enable(){
 }
 export async function disable(){
  if(busy)throw Error('Busy');busy=true;try{localStorage.removeItem('appcore-web-push-enabled')}catch{}
- try{const c=await init(),u=c.a.currentUser;if(u){if(!u.isAnonymous)throw Error('Unexpected auth');await c.db.deleteDoc(c.db.doc(c.store,'webPushSubscriptions',u.uid));}await c.msg.deleteToken(c.messaging);if(listener){listener();listener=null;}if(u)await c.auth.signOut(c.a);return 'removed';}finally{busy=false}
+ try{const c=await init(),u=c.a.currentUser;if(u){if(!u.isAnonymous)throw Error('Unexpected auth');await c.db.deleteDoc(c.db.doc(c.store,'webPushSubscriptions',u.uid));}await c.msg.deleteToken(c.messaging);if(listener){listener();listener=null;}/* Keep anonymous registry identity; push consent is independent. */return 'removed';}finally{busy=false}
 }
 
 // Restore only the foreground listener for previously consenting browsers. No automatic writes.

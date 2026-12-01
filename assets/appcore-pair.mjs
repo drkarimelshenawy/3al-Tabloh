@@ -25,6 +25,7 @@ export function createPilotHeartbeat({getToken,getCode,send,visible=()=>true,clo
 }
 // This marker is synchronized with package.json by the guarded installation script.
 const webVersion='1.0.5.2';
+export const currentWebVersionCode=()=>versionCode(webVersion);
 const runner=createPilotHeartbeat({
  getToken:()=>localStorage.getItem(key),visible:()=>document.visibilityState==='visible',
  getCode:async()=>globalThis.Capacitor?.isNativePlatform?.()?Number((await globalThis.Capacitor.Plugins.App.getInfo()).build):versionCode(webVersion),
