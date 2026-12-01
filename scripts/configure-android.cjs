@@ -130,7 +130,7 @@ if(check){if(!fs.existsSync(transferTarget)||fs.readFileSync(transferTarget,'utf
 else fs.writeFileSync(transferTarget,transferText);
 
 // Managed FCM topics are isolated from the legacy test topic and the device registry.
-for(const name of ['AppCoreNotificationTopics.java','AppCoreManagedNotifications.java']){
+for(const name of ['AppCoreNotificationTopics.java','AppCoreManagedNotifications.java','AppCoreDirectPush.java']){
  const source=path.join(root,'src','native','android',name),target=path.join(javaDir,name),content=fs.readFileSync(source,'utf8');
  if(!content.startsWith('package com.altabloh.app;'))throw Error('Notification identity mismatch');
  if(check){if(!fs.existsSync(target)||fs.readFileSync(target,'utf8')!==content)throw Error('Managed notification native file missing '+name);}

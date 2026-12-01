@@ -59,7 +59,7 @@ final class AppCoreManagedNotifications {
             if(!prefs(c).edit().putBoolean("enabled",false).commit())return;
             GENERATION.incrementAndGet();lastSuccess=-3600000L;
         }
-        if(!enabled(c)&&tracked(c).isEmpty())return;
+        if(!enabled(c)&&tracked(c).isEmpty()&&!AppCoreDirectPush.pending(c))return;
         start(c,version,false,null);
     }
     private static void start(Context c,int version,boolean force,Callback cb){
@@ -74,7 +74,8 @@ final class AppCoreManagedNotifications {
                 boolean want=enabled(c)&&allowed(c);
                 Set<String> desired=AppCoreNotificationTopics.desired(want,version),known=tracked(c);
                 FirebaseMessaging messaging=FirebaseMessaging.getInstance();
-                if(!want)messaging.setAutoInitEnabled(false);
+                boolean directOk=true;
+                if(!want){messaging.setAutoInitEnabled(false);try{AppCoreDirectPush.remove(c);}catch(Exception pending){directOk=false;}}
                 for(String topic:AppCoreNotificationTopics.obsolete(known,desired)){
                     Tasks.await(messaging.unsubscribeFromTopic(topic),20,TimeUnit.SECONDS);
                     known.remove(topic);persist(c,known);
@@ -88,7 +89,10 @@ final class AppCoreManagedNotifications {
                         Tasks.await(messaging.subscribeToTopic(topic),20,TimeUnit.SECONDS);
                     }
                 }
-                if(GENERATION.get()==ticket&&want==(enabled(c)&&allowed(c))){
+                if(want&&GENERATION.get()==ticket&&enabled(c)&&allowed(c)){
+                    try{AppCoreDirectPush.register(c,version);}catch(Exception pending){directOk=false;}
+                }
+                if(directOk&&GENERATION.get()==ticket&&want==(enabled(c)&&allowed(c))){
                     lastSuccess=SystemClock.elapsedRealtime();result=want?"accepted":"removed";
                 }
             }catch(Exception ignored){result="pending";}
