@@ -21,7 +21,7 @@ import java.util.concurrent.TimeUnit;
 
 /** Explicit consent only; staged until coordinated approval. No use of anonymous installation authentication. */
 public final class AppCoreRegisteredAccountClient {
-    public static final boolean ENABLED=false;
+    public static final boolean ENABLED=true;
     private static final String NAME="altabloh-account-administration";
     private static final String APP_ID="1:316863421809:android:fd62e50bbf0f6da44f2ad0";
     private static final String ENDPOINT="https://appcore-poc.dr-karimelshenawy.workers.dev/api/v1/apps/altabloh/registered-account";
