@@ -42,7 +42,7 @@ if (!googleScript.test(html)) throw Error('Missing Google browser script; review
 html = html.replace(googleScript, '');
 
 // Version-controlled native-only modules, never copied into hosted PWA.
-for (const name of ['native-platform.js', 'native-platform.css']) {
+for (const name of ['native-platform.js', 'native-platform.css', 'native-update-notice.js']) {
   const nativeSource = path.join(root, 'src', 'native', name);
   if (!fs.existsSync(nativeSource)) throw Error('Missing Android native source ' + name);
   fs.copyFileSync(nativeSource, path.join(target, 'assets', name));
@@ -75,7 +75,7 @@ for(const directory of moduleDirectories){
   if(/<script\s+[^>]*src=["']\.\.\/assets\/pwa\.js/i.test(moduleHtml))
     throw Error('PWA service worker script remains in Android module '+directory);
   moduleHtml=moduleHtml.replace(/<\/head>/i,
-    '<script src="../assets/native-platform.js"></script></head>');
+    '<script src="../assets/native-platform.js"></script><script src="../assets/native-update-notice.js"></script></head>');
   // Android-only experimental lab entry. Existing hosted cockpit HTML and CSS are unchanged.
   if(directory==='cockpit'){
     for(const file of ['integration-lab.js','integration-lab.css','integration-live.js','integration-live.css','cockpit-v4.js','cockpit-v4.css'])if(!fs.existsSync(path.join(target,directory,file)))throw Error('Missing integration lab '+file);

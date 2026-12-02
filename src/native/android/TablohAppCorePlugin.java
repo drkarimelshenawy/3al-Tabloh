@@ -175,6 +175,26 @@ public class TablohAppCorePlugin extends Plugin {
         });
     }
 
+    @Override protected void handleOnResume(){
+        super.handleOnResume();AppCoreUpdateNotice.lifecycle(this,true);
+    }
+    @Override protected void handleOnPause(){
+        AppCoreUpdateNotice.lifecycle(this,false);super.handleOnPause();
+    }
+    @Override protected void handleOnDestroy(){
+        AppCoreUpdateNotice.lifecycle(this,false);super.handleOnDestroy();
+    }
+    void signalUpdateNotice(){notifyListeners("appcoreUpdateNotice",new JSObject(),true);}
+    @PluginMethod public void updateNoticeLanguage(PluginCall call){
+        AppCoreUpdateNotice.language(getContext(),call.getString("language"));call.resolve();
+    }
+    @PluginMethod public void readUpdateNotice(PluginCall call){
+        Context c=getContext().getApplicationContext();
+        boolean consume=Boolean.TRUE.equals(call.getBoolean("consume"));
+        AppCoreUpdateNotice.language(c,call.getString("language"));
+        UPDATE_EXEC.execute(()->{JSObject out=new JSObject();out.put("code",AppCoreUpdateNotice.read(c,consume));call.resolve(out);});
+    }
+
     private String takeNotificationRoute(Intent intent) {
         if(intent==null)return null;
         String route=intent.getStringExtra("tabloh_notification_route");
@@ -189,6 +209,7 @@ public class TablohAppCorePlugin extends Plugin {
     }
     @Override protected void handleOnNewIntent(Intent intent) {
         super.handleOnNewIntent(intent);
+        if(intent!=null&&AppCoreUpdateNotice.ACTION.equals(intent.getAction()))signalUpdateNotice();
         String route=takeNotificationRoute(intent);
         if(route!=null){JSObject data=new JSObject();data.put("route",route);notifyListeners("notificationRoute",data,true);}
     }
