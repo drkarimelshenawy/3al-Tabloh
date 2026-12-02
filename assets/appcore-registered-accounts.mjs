@@ -1,11 +1,11 @@
-// Staged only. Enable after privacy approval, provider setup, and signed device/browser acceptance.
+// Web candidate only: deploy after privacy approval and signed browser acceptance.
 import {currentWebVersionCode} from './appcore-pair.mjs';
-const settings=Object.freeze({enabled:false,webSiteKey:'6LfOUzwuAAAAADqJ4d1tCW2pRwYUUpc4AXSF-9ag'});
+const settings=Object.freeze({enabled:true,webSiteKey:'6LfOUzwuAAAAADqJ4d1tCW2pRwYUUpc4AXSF-9ag'});
 const sdk='https://www.gstatic.com/firebasejs/11.10.0/';
 const expectedApp='1:316863421809:web:a202bfa2f3c2d36d4f2ad0';
 const endpoint='https://appcore-poc.dr-karimelshenawy.workers.dev/api/v1/apps/altabloh/registered-account';
 let context,pending,busy=false;
-export const registeredAccountsEnabled=()=>settings.enabled===true;
+export const registeredAccountsEnabled=()=>settings.enabled===true && !globalThis.Capacitor?.isNativePlatform?.() && globalThis.TablohNativeApp!==true;
 export function isSameGoogleAccount(user,sub,email){return !!user&&!user.isAnonymous&&user.emailVerified===true&&typeof email==='string'&&user.email?.toLowerCase()===email.toLowerCase()&&user.providerData?.some(p=>p.providerId==='google.com'&&p.uid===sub)}
 async function webContext(){
  if(location.origin!=='https://al-tabloh.web.app'||!settings.webSiteKey)throw Error('Account App Check not configured');
