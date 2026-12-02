@@ -1,6 +1,6 @@
-// Staged only. Enable after privacy approval, provider setup, and signed device/browser acceptance.
+// Web candidate only: deploy after privacy approval and signed browser acceptance.
 import {currentWebVersionCode} from './appcore-pair.mjs';
-const settings=Object.freeze({enabled:false,webSiteKey:'6LfOUzwuAAAAADqJ4d1tCW2pRwYUUpc4AXSF-9ag'});
+const settings=Object.freeze({enabled:true,webSiteKey:'6LfOUzwuAAAAADqJ4d1tCW2pRwYUUpc4AXSF-9ag'});
 const sdk='https://www.gstatic.com/firebasejs/11.10.0/';
 const expectedApp='1:316863421809:web:a202bfa2f3c2d36d4f2ad0';
 const endpoint='https://appcore-poc.dr-karimelshenawy.workers.dev/api/v1/apps/altabloh/registered-account';

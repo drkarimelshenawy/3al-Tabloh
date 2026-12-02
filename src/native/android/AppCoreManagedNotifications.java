@@ -50,11 +50,13 @@ final class AppCoreManagedNotifications {
         Context c=context.getApplicationContext();
         if(enable&&!allowed(c)){done(cb,"permission_denied");return;}
         if(!prefs(c).edit().putBoolean("enabled",enable).commit()){done(cb,"storage_failed");return;}
+        if(!enable)AppCoreUpdateNotice.clear(c);
         GENERATION.incrementAndGet();lastSuccess=-3600000L;
         start(c,version,true,cb);
     }
     static void heartbeat(Context context,int version){
         Context c=context.getApplicationContext();
+        if(!allowed(c))AppCoreUpdateNotice.clear(c);
         if(enabled(c)&&!allowed(c)){
             if(!prefs(c).edit().putBoolean("enabled",false).commit())return;
             GENERATION.incrementAndGet();lastSuccess=-3600000L;

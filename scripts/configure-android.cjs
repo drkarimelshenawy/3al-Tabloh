@@ -130,13 +130,21 @@ if(check){if(!fs.existsSync(transferTarget)||fs.readFileSync(transferTarget,'utf
 else fs.writeFileSync(transferTarget,transferText);
 
 // Managed FCM topics are isolated from the legacy test topic and the device registry.
-for(const name of ['AppCoreNotificationTopics.java','AppCoreManagedNotifications.java','AppCoreDirectPush.java']){
+for(const name of ['AppCoreNotificationTopics.java','AppCoreManagedNotifications.java','AppCoreDirectPush.java','AppCoreUpdateNotice.java','AppCoreUpdateNoticePolicy.java']){
  const source=path.join(root,'src','native','android',name),target=path.join(javaDir,name),content=fs.readFileSync(source,'utf8');
  if(!content.startsWith('package com.altabloh.app;'))throw Error('Notification identity mismatch');
  if(check){if(!fs.existsSync(target)||fs.readFileSync(target,'utf8')!==content)throw Error('Managed notification native file missing '+name);}
  else fs.writeFileSync(target,content);
 }
 
+// Data-only FCM update notices, using the existing Firebase SDK and consent.
+transformFile(manifest,text=>{
+ const name='com.altabloh.app.AppCoreUpdateNotice';
+ const entry='<service android:name="'+name+'" android:exported="false"><intent-filter><action android:name="com.google.firebase.MESSAGING_EVENT" /></intent-filter></service>';
+ if(!text.includes('android:name="'+name+'"'))text=text.replace('</application>','    '+entry+'\n    </application>');
+ else if(!text.includes(entry))throw Error('Unexpected AppCore update notice service');
+ return text;
+});
 // Google user-account OAuth is separate from AppCore's Firebase project.
 for(const name of ['TablohGooglePlugin.java','TablohGoogleAuthorizationActivity.java','AppCoreRegisteredAccountClient.java']){
  const source=path.join(root,'src','native','android',name),target=path.join(javaDir,name),content=fs.readFileSync(source,'utf8');

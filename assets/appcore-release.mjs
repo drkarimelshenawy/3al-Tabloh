@@ -85,4 +85,12 @@ export async function installVerifiedRelease(release){
  if(!['permission_required','installer_opened'].includes(result?.status))throw Error('Invalid installer response');
  return result.status;
 }
-globalThis.TablohAppCoreUpdate=Object.freeze({check:()=>checkNativeUpdate(false),checkPilot:()=>checkNativeUpdate(true),download:downloadVerifiedRelease,install:installVerifiedRelease});
+// A notice must resolve to that exact active V2 build; never fall back to legacy.
+export async function checkNativeNotice(code,options){
+ const cap=globalThis.Capacitor,app=cap?.Plugins?.App;
+ if(!cap?.isNativePlatform?.()||!app?.getInfo||!Number.isSafeInteger(code)||code<1||code>2100000000)return null;
+ const installed=Number((await app.getInfo()).build);
+ const result=await readSimpleRelease(installed,options);
+ return result.kind==='available'&&result.release.code===code?result.release:null;
+}
+globalThis.TablohAppCoreUpdate=Object.freeze({checkNotice:checkNativeNotice,check:()=>checkNativeUpdate(false),checkPilot:()=>checkNativeUpdate(true),download:downloadVerifiedRelease,install:installVerifiedRelease});
