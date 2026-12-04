@@ -27,7 +27,8 @@ test('unified V4 imports electric safety and logo assets from PR39',()=>{
   assert.ok(sw.includes("'./"+filename+"'"));
  }
  assert.match(style,/motorcycleMarks/);
- assert.ok(sw.includes("'./cockpit/gps-speed.js?v=1'"));
+ const gpsAsset=read('cockpit/index.html').match(/src="(gps-speed\.js\?v=\d+)"/)?.[1];
+ assert.ok(gpsAsset&&sw.includes("'./cockpit/"+gpsAsset+"'"),'precache exactly the GPS asset loaded by the cockpit');
 });
 test('unified V4 keeps 181 research models, all nine compiled app parts and safe legacy storage',()=>{
  const catalog=require('../assets/motorcycle-catalog.js');
