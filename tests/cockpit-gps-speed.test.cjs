@@ -79,11 +79,11 @@ test('GPS late watch resolution is immediately cleared after user stop',async()=
 test('GPS Android plugin and UI are packaged but PWA never silently accesses location',()=>{
  const html=read('cockpit/index.html'),pkg=JSON.parse(read('package.json')),sw=read('sw.js'),ci=read('.github/workflows/android-capacitor-debug.yml');
  for(const id of ['gpsPanel','gpsStart','gpsStop','gpsStatus','gpsDescription'])assert.match(html,new RegExp('id="'+id+'"'));
- assert.match(html,/gps-speed\.js\?v=2/);
+ assert.match(html,/gps-speed\.js\?v=3/);
  assert.match(html,/gps-speed\.css\?v=1/);
  assert.equal(pkg.dependencies['@capacitor/geolocation'],'8.2.5');
  assert.match(pkg.scripts.check,/node --check cockpit\/gps-speed.js/);
- assert.match(sw,/cockpit\/gps-speed\.js\?v=2/);
+ assert.match(sw,/cockpit\/gps-speed\.js\?v=3/);
  assert.match(sw,/cockpit\/gps-speed\.css\?v=1/);
  assert.match(ci,/feat\/v4-cockpit-gps-speed-20261123/);
  const code=read('cockpit/gps-speed.js');
@@ -130,4 +130,16 @@ test('GPS UI keeps Stop enabled after an active watch error',async()=>{
  const plugin={checkPermissions:async()=>({location:'granted'}),requestPermissions:async()=>({location:'granted'}),watchPosition:async(o,cb)=>{callback=cb;return 'watch-ui';},clearWatch:async({id})=>{cleared=id;}};
  vm.runInNewContext(read('cockpit/gps-speed.js'),{document,TablohNativeApp:true,Capacitor:{Plugins:{Geolocation:plugin}},addEventListener(){}});init();start.click();await new Promise(resolve=>setImmediate(resolve));
  callback(null,Error('GPS disabled'));assert.equal(start.disabled,true);assert.equal(stop.disabled,false);assert.equal(number.textContent,'—');stop.click();await new Promise(resolve=>setImmediate(resolve));assert.equal(cleared,'watch-ui');assert.equal(start.disabled,false);
+});
+
+test('auto-resume for a previously enabled map does not request Android location permission',async()=>{
+ let requests=0,watches=0,granted=false;
+ const events=[];
+ const session=gps.createSession({checkPermissions:async()=>({location:granted?'granted':'prompt'}),
+  requestPermissions:async()=>{requests++;return {location:'granted'}},
+  watchPosition:async()=>String(++watches),clearWatch:async()=>{}},x=>events.push(x));
+ assert.equal(await session.start(false),false);assert.equal(requests,0);assert.equal(watches,0);
+ assert.equal(events.at(-1).phase,'denied');
+ granted=true;assert.equal(await session.start(false),true);assert.equal(watches,1);assert.equal(requests,0);
+ await session.stop();
 });

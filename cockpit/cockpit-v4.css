@@ -43,3 +43,6 @@
 .precision-ui .cockpit-v4-quick-map[hidden]{display:none!important}
 .precision-ui .cockpit-v4-map-card .cockpit-v4-quick-map:focus-visible{outline:2px solid #b6eaff;outline-offset:2px}
 .precision-ui .nav-compass .cockpit-v4-map-hint{white-space:normal;line-height:1.2;padding:2px 4px}
+.precision-ui .cockpit-v4-map:not(.cockpit-v4-locked){cursor:pointer}
+.precision-ui .cockpit-v4-map.cockpit-v4-stale .leaflet-marker-pane{opacity:.55}
+.precision-ui .cockpit-v4-map.cockpit-v4-stale .leaflet-control-zoom{display:none}

@@ -60,3 +60,28 @@
 #navigationPanel.tabloh-map-expanded .runtime-close{display:none}
 #navigationPanel:not(.tabloh-map-expanded) .tabloh-map-back{display:none}
 body[data-driving-safety="active"] #navigationPanel :is(#navRouteRetry,.tabloh-nav-places){display:none!important}
+#navigationPanel .tabloh-nav-picker{display:grid;gap:.55rem;padding:.7rem;border:1px solid #45677d;border-radius:.8rem;min-width:0}
+#navigationPanel .tabloh-nav-picker :is(h3,h4,p){margin:0}
+#navigationPanel .tabloh-nav-picker h4{font-size:.92rem}
+#navigationPanel .tabloh-nav-favorite{display:inline-flex;max-width:100%;gap:.2rem}
+#navigationPanel .tabloh-nav-favorite button:first-child{overflow-wrap:anywhere;min-width:0}
+#navigationPanel .tabloh-nav-favorite button:last-child{min-width:44px}
+#navigationPanel .tabloh-nav-picker input[type=text]{max-width:100%;min-height:44px;box-sizing:border-box}
+#navigationPanel .tabloh-nav-near-status:empty{display:none}
+#navigationPanel .tabloh-map .leaflet-control-zoom a{width:44px;height:44px;line-height:44px}
+#navigationPanel .tabloh-map-stale .leaflet-marker-pane{opacity:.55}
+#navJourney.tabloh-guiding .tabloh-nav-picker>*:not(.tabloh-nav-tools){display:none}
+#navJourney.tabloh-guiding .tabloh-nav-picker .tabloh-nav-tools:not(:has(#navRouteRetry)){display:none}
+#navJourney.tabloh-guiding .tabloh-nav-picker .tabloh-nav-tools button:first-child{display:none}
+body[data-driving-safety="active"] #navigationPanel .tabloh-nav-picker{border-color:transparent;padding:0}
+body[data-driving-safety="active"] #navigationPanel .tabloh-nav-picker>*:not(.tabloh-nav-tools){display:none}
+body[data-driving-safety="active"] #navigationPanel .tabloh-nav-picker .tabloh-nav-tools:not(:has(#navRouteRetry)){display:none}
+#navigationPanel:not(.tabloh-map-expanded) .tabloh-map-destination,
+#navJourney.tabloh-guiding .tabloh-map-destination,
+body[data-driving-safety="active"] .tabloh-map-destination{display:none}
+#navigationPanel.tabloh-map-expanded #navJourney .tabloh-nav-map-tools{order:0}
+#navigationPanel.tabloh-map-expanded #navJourney .tabloh-nav-guidance{order:1}
+#navigationPanel.tabloh-map-expanded #navJourney .tabloh-nav-status{order:2}
+#navigationPanel.tabloh-map-expanded #navJourney .tabloh-map{order:3}
+#navigationPanel.tabloh-map-expanded #navJourney .tabloh-nav-picker{order:4}
+#navigationPanel.tabloh-map-expanded #navJourney>.tabloh-map{height:clamp(235px,62dvh,650px)}

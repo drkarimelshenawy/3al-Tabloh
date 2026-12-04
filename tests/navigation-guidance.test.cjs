@@ -128,3 +128,35 @@ test('speed zoom has hysteresis and saved-place parsing bounds coordinates',()=>
  assert.deepEqual(parsePlaces('{"home":[31.1,30.2],"work":[19,99],"random":[0,1]}'),{home:[31.1,30.2]});
  assert.deepEqual(parsePlaces('not json'),{});assert.equal(crossedHoldRadius(10,10,13,14),false);assert.equal(crossedHoldRadius(10,10,22,10),true);
 });
+
+test('favorites are validated, bounded, local and do not pollute home/work slots',()=>{
+ const {parseFavorites,parsePlaces}=require('../cockpit/hybrid-navigation.js');
+ const value=JSON.stringify([{name:' محطة ',point:coords[0]},{name:'محطة',point:coords[1]},{name:'Invalid',point:[36,999]},...Array.from({length:22},(_,i)=>({name:'Place '+i,point:[31,30+i*.0001]}))]);
+ const favorites=parseFavorites(value);
+ assert.deepEqual(favorites[0],{name:'محطة',point:coords[0]});
+ assert.equal(favorites.length,16);
+ assert.deepEqual(parseFavorites('{'),[]);
+ assert.deepEqual(parsePlaces(JSON.stringify({home:coords[0],favorite:coords[1]})),{home:coords[0]});
+});
+test('nearby lookup shares a rounded location and filters invalid, distant, duplicate or mismatched results',()=>{
+ const {nearbyUrl,nearbyPlaces}=require('../cockpit/hybrid-navigation.js');
+ const p=[31.234567,30.045678],url=new URL(nearbyUrl('fuel',p));
+ assert.equal(url.origin,'https://photon.komoot.io');
+ assert.equal(url.searchParams.get('lon'),'31.23');assert.equal(url.searchParams.get('lat'),'30.05');
+ assert.equal(url.searchParams.get('osm_tag'),'amenity:fuel');
+ assert.equal(nearbyUrl('__proto__',p),null);
+ const item=(name,value,coords,extra)=>({geometry:{type:'Point',coordinates:coords},properties:{name,osm_key:'amenity',osm_value:value,extra}});
+ const f=item('Fuel A','fuel',[p[0]+.005,p[1]]),n=item('Fuel B','fuel',p);
+ const data={features:[f,n,n,item('Fake','hospital',p),item('Far','fuel',[33,30]),item('Bad','fuel',[null,30])]};
+ assert.deepEqual(nearbyPlaces(data,'fuel',p,core.meters).map(x=>x.name),['Fuel B','Fuel A']);
+ const mosque={features:[item('مسجد المدينة','place_of_worship',p),item('Church','place_of_worship',[p[0]+.01,p[1]],{religion:'christian'})]};
+ assert.equal(nearbyPlaces(mosque,'mosque',p,core.meters).length,1);
+});
+test('marker interpolation follows short GPS steps, clamps time and handles the antimeridian',()=>{
+ const {interpolatePoint}=require('../cockpit/hybrid-navigation.js');
+ const mid=interpolatePoint([31,30],[31.002,30.002],.5);
+ assert.ok(Math.abs(mid[0]-31.001)<1e-8&&Math.abs(mid[1]-30.001)<1e-8);
+ assert.deepEqual(interpolatePoint([179.8,0],[-179.8,1],.5),[-180,.5]);
+ assert.equal(interpolatePoint([0,0],[10,20],-1)[1],0);
+ assert.equal(interpolatePoint([0,0],[10,20],2)[1],20);
+});

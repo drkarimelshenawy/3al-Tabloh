@@ -25,7 +25,7 @@
  function createSession(plugin,notify,clock=()=>Date.now()){
   let generation=0,watchId=null,pending=false;
   const report=(phase,kmh=null)=>notify({phase,kmh});
-  async function start(){
+  async function start(prompt=true){
    if(pending||watchId!==null)return false;
    if(!plugin||typeof plugin.checkPermissions!=='function'||
       typeof plugin.requestPermissions!=='function'||
@@ -36,7 +36,7 @@
    try{
     let permission=await plugin.checkPermissions();
     if(token!==generation)return false;
-    if(permission?.location!=='granted'){
+    if(permission?.location!=='granted'&&prompt){
      permission=await plugin.requestPermissions({permissions:['location']});
     }
     if(token!==generation)return false;
@@ -45,7 +45,7 @@
     report('waiting');
     const proposedId=await plugin.watchPosition({
      enableHighAccuracy:true,timeout:20000,maximumAge:0,
-     minimumUpdateInterval:3000,interval:5000,enableLocationFallback:true
+     minimumUpdateInterval:1000,interval:2000,enableLocationFallback:true
     },(position,error)=>{
      if(token!==generation)return;
      if(error){report('error-active');return;}
@@ -102,7 +102,7 @@
   function update({phase,kmh=null,timestamp=0,fix=null}){
    permissionPending=phase==='request';
    // In-memory, foreground-only map input. No second watch, persistence or upload.
-   if(!doc.hidden||phase==='stopped')root.dispatchEvent?.(new CustomEvent('tabloh-gps-fix',{detail:{phase,fix:doc.hidden?null:fix}}));
+   if(!doc.hidden||phase==='stopped')root.dispatchEvent?.(new CustomEvent('tabloh-gps-fix',{detail:{phase,fix:doc.hidden?null:fix,kmh}}));
    if(phase==='waiting'&&doc.hidden){queueMicrotask(()=>{if(doc.hidden&&session)void session.stop()})}
    if(['denied','error','unsupported','unavailable'].includes(phase))wanted=false;
    const valid=phase==='tracking'&&typeof kmh==='number'&&Number.isFinite(kmh);
@@ -118,19 +118,19 @@
   }
   if(!plugin){update({phase:'unavailable'});return;}
   session=createSession(plugin,update);
-  let retrying=false,request=0;
-  function start(){if(doc.visibilityState!=='hidden'){wanted=true;return session.start()}}
+  let retrying=false,request=0,explicitStopped=false;
+  function start(prompt=true){if(doc.visibilityState!=='hidden'){wanted=true;return session.start(prompt)}}
   // The map can explicitly retry the same foreground session after a GPS error.
-  root.TablohGpsScreen=Object.freeze({async retry(){
+  root.TablohGpsScreen=Object.freeze({startIfGranted(){if(!explicitStopped)return start(false)},async retry(){
    if(retrying||doc.hidden||session.isPending())return;
-   retrying=true;const token=++request;
+   retrying=true;explicitStopped=false;const token=++request;
    try{await session.stop();if(token===request&&!doc.hidden)await start()}finally{retrying=false}
   }});
-  startButton.addEventListener('click',()=>{void start()});
-  stopButton.addEventListener('click',()=>{request++;wanted=false;void session.stop();});
+  startButton.addEventListener('click',()=>{explicitStopped=false;void start()});
+  stopButton.addEventListener('click',()=>{request++;explicitStopped=true;wanted=false;void session.stop();});
   doc.addEventListener('visibilitychange',()=>{
    if(doc.visibilityState==='hidden'){if(retrying&&!permissionPending)request++;if(!permissionPending)void session.stop();}
-   else if(wanted&&!session.isActive()&&!session.isPending())void session.start();
+   else if(wanted&&!session.isActive()&&!session.isPending())void session.start(false);
   });
   root.addEventListener('pagehide',()=>{request++;void session.stop();},{once:true});
   update({phase:'stopped'});
