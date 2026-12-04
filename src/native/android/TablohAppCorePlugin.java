@@ -258,16 +258,19 @@ public class TablohAppCorePlugin extends Plugin {
         }catch(Exception ex){call.reject("FCM unavailable");}
     }
     @PluginMethod public void managedNotifications(PluginCall call) {
-        Boolean enabled=call.getBoolean("enabled");
-        if(enabled==null||!Boolean.TRUE.equals(call.getBoolean("confirm"))){call.reject("Confirmation required");return;}
-        if(enabled&&Build.VERSION.SDK_INT>=33&&!notificationAllowed()){requestPermissionForAlias("notifications",call,"managedNotificationPermission");return;}
-        managedChoice(call,enabled);
+        if(!Boolean.TRUE.equals(call.getBoolean("confirm"))){call.reject("Confirmation required");return;}
+        // Older pages may still call the old switch. There is no app-level disable.
+        if(Boolean.FALSE.equals(call.getBoolean("enabled"))){
+            JSObject out=new JSObject();out.put("status","system_settings");call.resolve(out);return;
+        }
+        if(Build.VERSION.SDK_INT>=33&&!notificationAllowed()){
+            requestPermissionForAlias("notifications",call,"managedNotificationPermission");return;
+        }
+        managedChoice(call);
     }
-    @PermissionCallback private void managedNotificationPermission(PluginCall call){
-        if(notificationAllowed())managedChoice(call,true);else call.reject("Permission denied");
-    }
-    private void managedChoice(PluginCall call,boolean enabled){
-        try{AppCoreManagedNotifications.request(getContext(),enabled,androidVersion(),state->{JSObject out=new JSObject();out.put("status",state);call.resolve(out);});}
+    @PermissionCallback private void managedNotificationPermission(PluginCall call){managedChoice(call);}
+    private void managedChoice(PluginCall call){
+        try{AppCoreManagedNotifications.request(getContext(),androidVersion(),state->{JSObject out=new JSObject();out.put("status",state);call.resolve(out);});}
         catch(Exception ex){call.reject("Notification subscription unavailable");}
     }
     @PluginMethod public void managedNotificationHeartbeat(PluginCall call){

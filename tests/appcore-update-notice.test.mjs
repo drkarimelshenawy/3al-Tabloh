@@ -18,11 +18,16 @@ test('notice checks exact current V2 release with no legacy fallback',async()=>{
   assert.equal(calls,4);
  }finally{globalThis.Capacitor=prior}
 });
-test('Android wiring retains consent and existing update flow',()=>{
+test('Android wiring retains OS permission and the existing verified update flow',()=>{
  const topics=read('src/native/android/AppCoreNotificationTopics.java'),service=read('src/native/android/AppCoreUpdateNotice.java'),plugin=read('src/native/android/TablohAppCorePlugin.java'),configure=read('scripts/configure-android.cjs'),settings=read('src/app/06-install-and-settings.part'),boot=read('src/app/09-reports-and-boot.part');
  assert.match(topics,/UPDATES=PREFIX\+"updates"/);
  assert.match(service,/Source\.SERVER/);assert.match(service,/FLAG_IMMUTABLE/);assert.match(service,/if\(inApp\)\{signal\(\);return;\}/);
- assert.match(service,/AppCoreManagedNotifications\.enabled\(c\)&&AppCoreManagedNotifications\.allowed\(c\)/);
+ assert.match(service,/return AppCoreManagedNotifications\.allowed\(c\)/);
+ const managed=read('src/native/android/AppCoreManagedNotifications.java'),direct=read('src/native/android/AppCoreDirectPush.java');
+ assert.match(managed,/POST_NOTIFICATIONS/);assert.match(managed,/areNotificationsEnabled\(\)/);
+ assert.doesNotMatch(managed+direct+service,/(?:getBoolean|putBoolean)\("enabled"|AppCoreManagedNotifications\.enabled/);
+ assert.match(direct,/!AppCoreManagedNotifications\.allowed\(c\)/);
+ assert.match(service,/getImportance\(\)==NotificationManager\.IMPORTANCE_NONE/);
  assert.match(plugin,/handleOnResume/);assert.match(plugin,/handleOnNewIntent/);
  assert.match(configure,/com\.google\.firebase\.MESSAGING_EVENT/);
  assert.match(settings,/checkNotice\(requestedCode\)/);assert.match(settings,/if\(noticeCode\)updateButton\.click\(\)/);

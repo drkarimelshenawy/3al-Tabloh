@@ -135,13 +135,36 @@ async function refreshAlertBadge(v){v=v||await activeVehicle();let badge=documen
 async function markNotificationRead(v,id){let a=(await notificationEngine(v)).find(a=>a.id===id);if(!a)return;const key=a.action==='driver-docs'?'driverNotificationRead':'notificationRead:'+v.id;let map=(await getSetting(key))?.value||{};map[id]={at:Date.now(),signature:notificationSignature(a)};await saveSetting(key,map)}
 async function snoozeNotification(id,hours=24){let map=(await getSetting('notificationSnooze'))?.value||{},v=await activeVehicle();map[id]={until:Date.now()+hours*3600000,vehicleId:v?.id};await saveSetting('notificationSnooze',map)}
 async function webNotificationState(){
- const enabled=(await getSetting('webNotificationsEnabled'))?.value===true;
+ const enabled=(await getSetting('webNotificationsEnabled'))?.value!==false;
  const native=window.TablohNativeApp&&window.TablohPlatform?.supports('nativeNotifications');
  if(native){const permission=await window.TablohPlatform.localNotifications.permission();return {supported:true,enabled,permission,mode:'native'}}
  const supported=!window.TablohNativeApp&&'Notification'in window&&'serviceWorker'in navigator;
  return {supported,enabled,permission:supported?Notification.permission:'unsupported',mode:'web'};
 }
-async function requestWebNotifications(){return setWebNotificationsEnabled(true)}
+async function requestDeviceNotifications(){
+ const ar=currentLang==='ar',native=window.TablohNativeApp===true;
+ const supported=native?window.TablohPlatform?.supports('nativeNotifications'):
+  window.isSecureContext&&'Notification'in window&&'serviceWorker'in navigator;
+ if(!supported){
+  toast(ar?'إشعارات النظام غير متاحة هنا':'System notifications unavailable here');return false;
+ }
+ // Keep the browser request on the original click, before any storage or network work.
+ const permission=native?await window.TablohPlatform.localNotifications.request():
+  (Notification.permission==='granted'?'granted':await Notification.requestPermission());
+ if(permission!=='granted'){
+  toast(ar?'اسمح بالإشعارات من إعدادات أندرويد أو المتصفح':'Allow notifications in Android or browser settings');
+  return false;
+ }
+ if(native){
+  void Promise.resolve(globalThis.Capacitor?.Plugins?.TablohAppCore?.managedNotificationHeartbeat?.()).catch(()=>{});
+  await syncNativeReminders(null);
+ }else if(location.origin==='https://al-tabloh.web.app'){
+  void import('/assets/appcore-web-push.mjs').then(m=>m.enable()).catch(()=>{});
+ }
+ toast(ar?'إذن الإشعارات ممنوح':'Notification permission granted');
+ return true;
+}
+async function requestWebNotifications(){return requestDeviceNotifications()}
 async function sendWebNotification(a,{force=false}={}){
  const st=await webNotificationState();
  if(!st.supported||st.permission!=='granted'||(!st.enabled&&!force))return false;
@@ -237,19 +260,9 @@ async function resetWebNotificationDelivery(v,id){
 }
 function notificationIcon(kind){return TablohGarajProUI.semanticIcon(kind==='maintenance'?'nextservice':kind==='document'?'document':'gauge')}
 async function setWebNotificationsEnabled(enabled){
- const ar=currentLang==='ar',native=window.TablohPlatform?.supports('nativeNotifications');
- if(!enabled){
-  await saveSetting('webNotificationsEnabled',false);
-  if(native)await syncNativeReminders(null);
-  toast(ar?'تم إيقاف إشعارات الموبايل':'Mobile notifications turned off');return false;
- }
- const st=await webNotificationState();
- if(!st.supported){toast(ar?'هذه النسخة لا تدعم إشعارات النظام؛ يلزم تحديث تطبيق أندرويد':'System notifications unavailable; update the Android app');return false}
- if(st.mode==='web'&&!window.isSecureContext){toast(ar?'إشعارات الويب تحتاج HTTPS أو localhost':'Web notifications require HTTPS or localhost');return false}
- let permission=st.permission;
- if(permission!=='granted')permission=st.mode==='native'
-  ?await window.TablohPlatform.localNotifications.request():await Notification.requestPermission();
- const ok=permission==='granted';await saveSetting('webNotificationsEnabled',ok);if(native)await syncNativeReminders(null);
- toast(ok?(ar?'تم تشغيل إشعارات الموبايل':'Mobile notifications turned on'):(ar?'لم يتم السماح بالإشعارات':'Notification permission was not granted'));
- return ok;
+ const ar=currentLang==='ar';
+ await saveSetting('webNotificationsEnabled',enabled===true);
+ if(window.TablohPlatform?.supports('nativeNotifications'))await syncNativeReminders(null);
+ toast(enabled?(ar?'تم تشغيل التذكيرات المحلية':'Local reminders turned on'):(ar?'تم إيقاف التذكيرات المحلية':'Local reminders turned off'));
+ return enabled===true;
 }

@@ -30,13 +30,13 @@ final class AppCoreDirectPush {
         }
     }
     static void register(Context c,int version) throws Exception {
-        if(version<1||version>2100000000||!AppCoreManagedNotifications.enabled(c)||!AppCoreManagedNotifications.allowed(c))throw new IllegalStateException("Notification consent required");
+        if(version<1||version>2100000000||!AppCoreManagedNotifications.allowed(c))throw new IllegalStateException("Notification consent required");
         FirebaseApp app=instance(c);FirebaseAuth auth=FirebaseAuth.getInstance(app);
         FirebaseUser user=auth.getCurrentUser();
         if(user==null)user=Tasks.await(auth.signInAnonymously(),20,TimeUnit.SECONDS).getUser();
         if(user==null||!user.isAnonymous())throw new IllegalStateException("Anonymous identity unavailable");
         String token=Tasks.await(FirebaseMessaging.getInstance().getToken(),20,TimeUnit.SECONDS);
-        if(token==null||token.length()<20||token.length()>4096||!AppCoreManagedNotifications.enabled(c)||!AppCoreManagedNotifications.allowed(c))throw new IllegalStateException("Push consent or token unavailable");
+        if(token==null||token.length()<20||token.length()>4096||!AppCoreManagedNotifications.allowed(c))throw new IllegalStateException("Push consent or token unavailable");
         HashMap<String,Object> data=new HashMap<>();
         data.put("platform","android");data.put("versionCode",version);data.put("token",token);data.put("updatedAt",FieldValue.serverTimestamp());
         mark(c,true);

@@ -33,21 +33,23 @@ async function activeWorker(){
  if(r.active)return r;
  await new Promise((resolve,reject)=>{const w=r.installing||r.waiting;if(!w)return reject(Error('Worker unavailable'));const timer=setTimeout(()=>reject(Error('Worker timeout')),15000);const f=()=>{if(w.state==='activated'){clearTimeout(timer);resolve()}else if(w.state==='redundant'){clearTimeout(timer);reject(Error('Worker failed'))}};w.addEventListener('statechange',f);f()});return r;
 }
-const KEY='appcore-web-push-enabled';
-function consent(){try{return localStorage.getItem(KEY)==='1'}catch{return false}}
+const permissionGranted=()=>globalThis.Notification?.permission==='granted';
 function stopListening(){if(listener){try{listener()}catch{}listener=null}}
 async function connect(){
- const c=await init(),user=await anonymousUser(c),registration=await activeWorker();
- if(!consent()||Notification.permission!=='granted')throw Error('Consent changed');
+ if(!permissionGranted())throw Error('Permission required');
+ const c=await init();if(!permissionGranted())throw Error('Permission changed');
+ const user=await anonymousUser(c),registration=await activeWorker();
+ if(!permissionGranted())throw Error('Permission changed');
  if(!listener)listener=c.msg.onMessage(c.messaging,p=>{
   const n=p.notification;
-  if(consent()&&Notification.permission==='granted'&&typeof n?.title==='string'&&typeof n?.body==='string')registration.showNotification(n.title.slice(0,100),{body:n.body.slice(0,1000),icon:'/assets/notification-icon-192.png',badge:'/assets/notification-icon-192.png',data:{tablohLocalPush:true}}).catch(()=>{});
+  if(permissionGranted()&&typeof n?.title==='string'&&typeof n?.body==='string')registration.showNotification(n.title.slice(0,100),{body:n.body.slice(0,1000),icon:'/assets/notification-icon-192.png',badge:'/assets/notification-icon-192.png',data:{tablohLocalPush:true}}).catch(()=>{});
  });
  return {c,uid:user.uid,registration};
 }
 async function write({c,uid,registration},versionCode){
+ if(!permissionGranted())throw Error('Permission required');
  const token=await c.msg.getToken(c.messaging,{vapidKey:c.cfg.vapidKey,serviceWorkerRegistration:registration});
- if(!consent()||Notification.permission!=='granted'||typeof token!=='string'||token.length<20||token.length>4096)throw Error('Consent or token unavailable');
+ if(!permissionGranted()||typeof token!=='string'||token.length<20||token.length>4096)throw Error('Permission or token unavailable');
  await c.db.setDoc(c.db.doc(c.store,'webPushSubscriptions',uid),{token,versionCode,updatedAt:c.db.serverTimestamp()});
 }
 async function remove(last){
@@ -64,10 +66,10 @@ const lifecycle=supported?createPushLifecycle({
  lock:fn=>navigator.locks?.request?navigator.locks.request('appcore-altabloh-web-push',{mode:'exclusive',ifAvailable:true},l=>l?fn():null):fn()
 }):null;
 export async function enable(){if(!lifecycle)throw Error('Unsupported browser');return lifecycle.enable()}
-export async function disable(){if(!lifecycle)throw Error('Unsupported browser');return lifecycle.disable()}
 if(lifecycle){
  const refresh=()=>void lifecycle.run();
  document.addEventListener('visibilitychange',refresh);globalThis.addEventListener('online',refresh);
- globalThis.addEventListener('storage',e=>{if(e.key===KEY){if(!consent())stopListening();void lifecycle.reconcile()}});
+ globalThis.addEventListener('focus',refresh);
+ navigator.permissions?.query({name:'notifications'}).then(p=>p.addEventListener('change',()=>{if(!permissionGranted())stopListening();void lifecycle.reconcile()})).catch(()=>{});
  globalThis.setInterval(refresh,300000);refresh();
 }

@@ -20,18 +20,19 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.atomic.AtomicReference;
 
-/** Consent-bound general and current-version topics. No notification sending here. */
+/** Android-permission-bound general, update, and current-version topics. No notification sending here. */
 final class AppCoreManagedNotifications {
     private static final ExecutorService EXEC=Executors.newSingleThreadExecutor();
     private static final AtomicBoolean BUSY=new AtomicBoolean();
     private static final AtomicLong GENERATION=new AtomicLong();
+    private static final AtomicReference<Boolean> LAST_PERMISSION=new AtomicReference<>();
     private static volatile long lastAttempt=-3600000L,lastSuccess=-3600000L;
     private static volatile int lastVersion=0;
     private static volatile String status="idle";
     interface Callback {void done(String state);}
     private static SharedPreferences prefs(Context c){return c.getSharedPreferences("appcore_notifications_v2",Context.MODE_PRIVATE);}
-    static boolean enabled(Context c){return prefs(c).getBoolean("enabled",false);}
     static String status(){return status;}
     static boolean allowed(Context c){
         return (Build.VERSION.SDK_INT<33||ContextCompat.checkSelfPermission(c,Manifest.permission.POST_NOTIFICATIONS)==PackageManager.PERMISSION_GRANTED)
@@ -46,23 +47,34 @@ final class AppCoreManagedNotifications {
         if(!prefs(c).edit().putStringSet("tracked",new HashSet<>(topics)).commit())throw new IllegalStateException("Topic storage failed");
     }
     private static void done(Callback cb,String value){if(cb!=null)new Handler(Looper.getMainLooper()).post(()->cb.done(value));}
-    static void request(Context context,boolean enable,int version,Callback cb){
+    static void request(Context context,int version,Callback cb){
         Context c=context.getApplicationContext();
-        if(enable&&!allowed(c)){done(cb,"permission_denied");return;}
-        if(!prefs(c).edit().putBoolean("enabled",enable).commit()){done(cb,"storage_failed");return;}
-        if(!enable)AppCoreUpdateNotice.clear(c);
-        GENERATION.incrementAndGet();lastSuccess=-3600000L;
+        boolean permitted=allowed(c);
+        boolean changed=permissionChanged(permitted);
+        if(!permitted){
+            AppCoreUpdateNotice.clear(c);
+            if(changed||!tracked(c).isEmpty()||AppCoreDirectPush.pending(c))start(c,version,changed,null);
+            done(cb,"permission_denied");
+            return;
+        }
         start(c,version,true,cb);
+    }
+    private static boolean permissionChanged(boolean permitted){
+        Boolean previous=LAST_PERMISSION.getAndSet(permitted);
+        if(previous!=null&&previous!=permitted){
+            GENERATION.incrementAndGet();lastSuccess=-3600000L;return true;
+        }
+        return false;
     }
     static void heartbeat(Context context,int version){
         Context c=context.getApplicationContext();
-        if(!allowed(c))AppCoreUpdateNotice.clear(c);
-        if(enabled(c)&&!allowed(c)){
-            if(!prefs(c).edit().putBoolean("enabled",false).commit())return;
-            GENERATION.incrementAndGet();lastSuccess=-3600000L;
+        boolean permitted=allowed(c);
+        boolean changed=permissionChanged(permitted);
+        if(!permitted){
+            AppCoreUpdateNotice.clear(c);
+            if(!changed&&tracked(c).isEmpty()&&!AppCoreDirectPush.pending(c))return;
         }
-        if(!enabled(c)&&tracked(c).isEmpty()&&!AppCoreDirectPush.pending(c))return;
-        start(c,version,false,null);
+        start(c,version,changed,null);
     }
     private static void start(Context c,int version,boolean force,Callback cb){
         long now=SystemClock.elapsedRealtime();
@@ -73,7 +85,7 @@ final class AppCoreManagedNotifications {
             String result="pending";
             try{
                 if(!"appcore-2026".equals(FirebaseApp.getInstance().getOptions().getProjectId()))throw new IllegalStateException("Wrong Firebase project");
-                boolean want=enabled(c)&&allowed(c);
+                boolean want=allowed(c);
                 Set<String> desired=AppCoreNotificationTopics.desired(want,version),known=tracked(c);
                 FirebaseMessaging messaging=FirebaseMessaging.getInstance();
                 boolean directOk=true;
@@ -82,19 +94,19 @@ final class AppCoreManagedNotifications {
                     Tasks.await(messaging.unsubscribeFromTopic(topic),20,TimeUnit.SECONDS);
                     known.remove(topic);persist(c,known);
                 }
-                if(want&&GENERATION.get()==ticket&&enabled(c)&&allowed(c)){
+                if(want&&GENERATION.get()==ticket&&allowed(c)){
                     messaging.setAutoInitEnabled(true);
                     for(String topic:desired){
-                        if(GENERATION.get()!=ticket||!enabled(c)||!allowed(c))break;
+                        if(GENERATION.get()!=ticket||!allowed(c))break;
                         // Persist before asking FCM: even an uncertain subscribe can later be removed.
                         known.add(topic);persist(c,known);
                         Tasks.await(messaging.subscribeToTopic(topic),20,TimeUnit.SECONDS);
                     }
                 }
-                if(want&&GENERATION.get()==ticket&&enabled(c)&&allowed(c)){
+                if(want&&GENERATION.get()==ticket&&allowed(c)){
                     try{AppCoreDirectPush.register(c,version);}catch(Exception pending){directOk=false;}
                 }
-                if(directOk&&GENERATION.get()==ticket&&want==(enabled(c)&&allowed(c))){
+                if(directOk&&GENERATION.get()==ticket&&want==allowed(c)){
                     lastSuccess=SystemClock.elapsedRealtime();result=want?"accepted":"removed";
                 }
             }catch(Exception ignored){result="pending";}

@@ -32,7 +32,7 @@ public final class AppCoreUpdateNotice extends FirebaseMessagingService {
     private static boolean foreground;
     private static SharedPreferences prefs(Context c){return c.getSharedPreferences("appcore_update_notice_v2",Context.MODE_PRIVATE);}
     private static NotificationManager manager(Context c){return (NotificationManager)c.getSystemService(Context.NOTIFICATION_SERVICE);}
-    private static boolean consent(Context c){return AppCoreManagedNotifications.enabled(c)&&AppCoreManagedNotifications.allowed(c);}
+    private static boolean consent(Context c){return AppCoreManagedNotifications.allowed(c);}
     private static long installed(Context c) throws Exception {
         PackageInfo p=c.getPackageManager().getPackageInfo(c.getPackageName(),0);
         return Build.VERSION.SDK_INT>=28?p.getLongVersionCode():p.versionCode;
