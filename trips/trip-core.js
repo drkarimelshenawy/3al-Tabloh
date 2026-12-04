@@ -37,12 +37,15 @@
     if (hasStart && (!validOdo(startOdo)||!validOdo(endOdo)||endOdo<=startOdo)) throw Error('invalid-odometer');
     const manualDistance=optionalDistance(raw.manualDistanceKm);
     if (hasStart && manualDistance!==null) throw Error('conflicting-distance');
-    if(manualDistance!==null && (!validNumber(manualDistance,100000,false)||manualDistance<=0))throw Error('invalid-distance');
+    if(manualDistance!==null && !validNumber(manualDistance,100000,false))throw Error('invalid-distance');
+    const canonicalDistance=manualDistance===null?null:Math.round(manualDistance*100)/100;
+    // Reject values that round to zero; accepting them would create a record that fails on reload.
+    if(canonicalDistance===0)throw Error('invalid-distance');
     const parkingCost=amount(raw.parkingCost??0),tollCost=amount(raw.tollCost??0);
     const id=safeText(raw.id,96),vehicleId=safeText(raw.vehicleId,96);
     if(!id||!vehicleId||String(raw.id).length>96||String(raw.vehicleId).length>96)throw Error('invalid-id');
     return Object.freeze({id,vehicleId,date:raw.date,from,to,purpose:raw.purpose,notes,
-      startOdo,endOdo,manualDistanceKm:manualDistance===null?null:Math.round(manualDistance*100)/100,
+      startOdo,endOdo,manualDistanceKm:canonicalDistance,
       parkingCost,tollCost,source:'manual',createdAt:safeText(raw.createdAt,36),updatedAt:safeText(raw.updatedAt,36)});
   }
   function distance(row){

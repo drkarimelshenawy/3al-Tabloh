@@ -27,7 +27,7 @@ document.addEventListener('DOMContentLoaded',()=>queueMicrotask(()=>queueMicrota
   slot.append(dial);
  }
  const nav=document.querySelector('.auto-nav');nav.querySelector('.nav-compass').classList.add('precision-nav-art');
- const preview=nav.querySelector('.nav-compass');preview.dataset.preview=say('معاينة','Preview');preview.setAttribute('role','button');preview.tabIndex=0;preview.setAttribute('aria-label',say('فتح الملاحة الداخلية','Open internal navigation'));preview.addEventListener('click',()=>nav.querySelector('[data-auto-action=navigation]')?.click());preview.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();preview.click()}});
+ const preview=nav.querySelector('.nav-compass');preview.dataset.preview=say('معاينة','Preview');preview.setAttribute('role','button');preview.tabIndex=0;preview.setAttribute('aria-label',say('فتح الخريطة الكبيرة','Open expanded map'));preview.addEventListener('click',()=>{const panel=document.getElementById('navigationPanel');if(panel?.querySelector('.tabloh-map'))document.dispatchEvent(new Event('tabloh-open-navigation-map'));else nav.querySelector('[data-auto-action=navigation]')?.click()});preview.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();preview.click()}});
  const destination=nav.querySelector('[data-auto-action="navigation"]');
  const tools=document.createElement('div');
  tools.className='navigation-tools';

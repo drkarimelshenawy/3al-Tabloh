@@ -58,9 +58,28 @@ const path=require('node:path'),http=require('node:http');
    assert.match(await tile.textContent(),/GPS/);
    await publish('idle');
    assert.equal(await page.locator('.drive-route-line').count(),0);
+   await page.route('https://tile.openstreetmap.org/**',route=>route.abort());
+   page.once('dialog',dialog=>dialog.accept());
    await page.locator('.auto-nav .nav-compass').press('Enter');
-   assert.equal(await page.locator('#navigationPanel').evaluate(p=>p.open),true);
-   await page.keyboard.press('Escape');
+   const expanded=page.locator('#navigationPanel.tabloh-map-expanded .tabloh-map');
+   await expanded.waitFor();
+   if(mode==='drive'){
+    const box=await expanded.boundingBox();
+    await page.mouse.move(box.x+box.width*.55,box.y+Math.min(box.height*.35,90));
+    await page.mouse.down();
+    try{await page.waitForFunction(()=>document.getElementById('navDestination').value.includes(','),null,{timeout:2500})}
+    finally{await page.mouse.up()}
+    const input=page.locator('#navDestination');const pin=await input.inputValue();
+    await page.locator('#navSettings > summary').click();
+    await page.getByRole('button',{name:'حفظ الوجهة كـ البيت',exact:true}).click();
+    await input.fill('');
+    await page.locator('.tabloh-nav-places button').first().click();
+    assert.equal(await input.inputValue(),pin);
+    assert.equal(await page.locator('.tabloh-nav-guidance').isVisible(),false);
+   }
+   await page.locator('#navigationPanel .tabloh-map-back').click();
+   assert.equal(await page.locator('#navigationPanel').evaluate(p=>p.open),false);
+   assert.equal(await page.locator('.parked-video-entry').isVisible(),false);
    await page.locator('.auto-dock [data-auto-action="media"]').evaluate(button=>button.click());
    const choose=page.getByRole('button',{name:en?'Choose a local audio file':'اختيار ملف صوتي من الجهاز'});
    await choose.click();

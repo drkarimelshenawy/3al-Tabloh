@@ -12,6 +12,8 @@ const THEMES=Object.freeze([
 {id:'oled',ar:'أوليد',en:'Pure OLED',descAr:'أسود حقيقي بلا تشويش',descEn:'True black, low distraction',base:'#000000',tile:'#090C0E',accent:'#60D8AF'},
 {id:'nebula',ar:'نيبولا',en:'Nebula Glass',descAr:'زجاج ليلي بألوان مميزة',descEn:'Iridescent night glass',base:'#0D1029',tile:'#242349',accent:'#BB9BFF'}
 ]);
+const CYBER_SKIN=Object.freeze({id:'cyber',ar:'سايبر كحلي',en:'Cyber Navy',descAr:'كحلي مطفأ مع عدادات مضيئة',descEn:'Matte navy with bright instruments',base:'#091221',tile:'#132139',accent:'#83E0EC'});
+const STUDIO_THEMES=Object.freeze([...THEMES,CYBER_SKIN]);
 const SCENES=Object.freeze([
 {id:'horizon',ar:'الأفق',en:'Horizon',descAr:'عداد رئيسي في المنتصف',descEn:'Centered instrument dial'},
 {id:'navigator',ar:'الملاح',en:'Navigator',descAr:'تركيز على الملاحة والاختصارات',descEn:'Navigation and quick access'},
@@ -22,10 +24,18 @@ const SCENES=Object.freeze([
 {id:'portrait',ar:'العمودي',en:'Portrait',descAr:'واجهة متدرجة للشاشات الرأسية',descEn:'Vertical-first display'},
 {id:'ultrawide',ar:'العريض',en:'Ultra-wide',descAr:'مساحات كبيرة للشاشات العريضة',descEn:'Panoramic head-unit layout'}
 ]);
+// Curated, original pairings of the existing appearance choices. No other preference is changed.
+const PRESETS=Object.freeze([
+ Object.freeze({id:'round-gauges',skin:'cyber',scene:'heritage',ar:'عدادات دائرية',en:'Round gauges',descAr:'عدادات دائرية بإضاءة هادئة',descEn:'Circular instruments with subtle illumination'}),
+ Object.freeze({id:'driving',skin:'sovereign',scene:'navigator',ar:'القيادة',en:'Driving',descAr:'الخريطة والاختصارات في المقدمة',descEn:'Map and quick actions up front'}),
+ Object.freeze({id:'garage',skin:'carbon',scene:'city',ar:'الجراج',en:'Garage',descAr:'عدادات واختصارات في مساحة مدمجة',descEn:'Compact instruments and shortcuts'})
+]);
+const presetById=id=>PRESETS.find(p=>p.id===id);
+const matchingPreset=state=>PRESETS.find(p=>p.skin===state.skin&&p.scene===state.scene)?.id||null;
 const valid=(list,id)=>id==='original'||list.some(item=>item.id===id);
 const normalize=value=>{
  const v=value&&typeof value==='object'&&!Array.isArray(value)?value:{};
- return {skin:valid(THEMES,v.skin)?v.skin:'original',scene:valid(SCENES,v.scene)?v.scene:'original'};
+ return {skin:valid(STUDIO_THEMES,v.skin)?v.skin:'original',scene:valid(SCENES,v.scene)?v.scene:'original'};
 };
 const read=storage=>{try{return normalize(JSON.parse(storage.getItem(KEY)||'null'))}catch{return normalize(null)}};
 const save=(storage,value)=>{try{storage.setItem(KEY,JSON.stringify(normalize(value)));return true}catch{return false}};
@@ -45,7 +55,56 @@ function init(){
  const status=doc.getElementById('driveStudioStatus');
  const label=doc.getElementById('driveStudioCurrent');
  const reset=doc.getElementById('driveStudioReset');
+ const firstGroup=doc.getElementById('driveStudioSkins')?.closest('.drive-studio-group');
+ const presetSection=doc.createElement('section');
+ presetSection.className='drive-studio-group drive-studio-presets';
+ presetSection.setAttribute('aria-labelledby','driveStudioPresetsHeading');
+ const presetHeading=doc.createElement('h3');
+ presetHeading.className='drive-studio-heading';presetHeading.id='driveStudioPresetsHeading';
+ presetHeading.textContent=say('تصميمات بلمسة واحدة','One-touch presets');
+ const presetChoices=doc.createElement('div');
+ presetChoices.className='drive-studio-preset-choices';
+ presetChoices.setAttribute('role','group');
+ presetChoices.setAttribute('aria-labelledby','driveStudioPresetsHeading');
+ presetSection.append(presetHeading,presetChoices);
+ if(firstGroup)firstGroup.before(presetSection);
  function announce(message){status.textContent=message;}
+ function selectPreset(id){
+  if(doc.body.dataset.drivingSafety==='active'){
+   announce(say('التخصيص متوقف أثناء تفعيل سلامة القيادة.','Customization is unavailable while Driving Safety is active.'));
+   return;
+  }
+  const preset=presetById(id);
+  if(!preset)return;
+  state=normalize(preset);
+  const persisted=save(storage,state);
+  render();
+  if(presetChoices.isConnected)presetChoices.querySelector('[data-drive-preset="'+preset.id+'"]')?.focus();
+  announce(persisted?say('تم تطبيق التصميم وحفظه.','Preset applied and saved.'):say('تم تطبيق التصميم، لكن تعذر حفظه على الجهاز.','Preset applied but could not be saved on this device.'));
+ }
+ function renderPresets(){
+  presetChoices.replaceChildren();
+  const selected=matchingPreset(state);
+  for(const preset of PRESETS){
+   const button=doc.createElement('button');
+   button.type='button';button.className='drive-studio-option drive-studio-preset';
+   button.dataset.drivePreset=preset.id;
+   button.setAttribute('aria-pressed',String(selected===preset.id));
+   const preview=doc.createElement('span');
+   preview.setAttribute('aria-hidden','true');preview.className='drive-scene-mini drive-preset-preview';
+   preview.dataset.previewScene=preset.scene;
+   const skin=STUDIO_THEMES.find(x=>x.id===preset.skin);
+   preview.style.setProperty('--preset-bg',skin.base);
+   preview.style.setProperty('--preset-tile',skin.tile);
+   preview.style.setProperty('--preset-accent',skin.accent);
+   for(let i=0;i<3;i++)preview.append(doc.createElement('i'));
+   const name=doc.createElement('strong');name.textContent=preset[ar?'ar':'en'];
+   const desc=doc.createElement('small');desc.textContent=preset[ar?'descAr':'descEn'];
+   button.append(preview,name,desc);
+   button.addEventListener('click',()=>selectPreset(preset.id));
+   presetChoices.append(button);
+  }
+ }
  function renderGroup(kind,items,holderId){
   const holder=doc.getElementById(holderId);holder.replaceChildren();
   for(const item of items){
@@ -70,9 +129,10 @@ function init(){
  }
  function render(){
   apply(doc,state);
-  renderGroup('skin',THEMES,'driveStudioSkins');
+  renderPresets();
+  renderGroup('skin',STUDIO_THEMES,'driveStudioSkins');
   renderGroup('scene',SCENES,'driveStudioScenes');
-  const skin=THEMES.find(x=>x.id===state.skin);
+  const skin=STUDIO_THEMES.find(x=>x.id===state.skin);
   const scene=SCENES.find(x=>x.id===state.scene);
   label.textContent=say('الثيم: ','Theme: ')+(skin?skin[ar?'ar':'en']:say('الأصلي','Original'))+
    ' • '+say('التخطيط: ','Layout: ')+(scene?scene[ar?'ar':'en']:say('الأصلي','Original'));
@@ -85,7 +145,7 @@ function init(){
  });
  render();
 }
-const api=Object.freeze({KEY,THEMES,SCENES,normalize,read,save,apply});
+const api=Object.freeze({KEY,THEMES,STUDIO_THEMES,SCENES,PRESETS,presetById,matchingPreset,normalize,read,save,apply});
 root.TablohDriveStudio=api;
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 if(typeof document!=='undefined')document.addEventListener('DOMContentLoaded',init);

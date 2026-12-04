@@ -49,6 +49,7 @@ body[data-drive-skin="aurora"]{--bg:#09142E;--tile:#172A50;--line:#4664A4;--text
 body[data-drive-skin="heritage"]{--bg:#201914;--tile:#352A24;--line:#7E6655;--text:#F8EEE0;--muted:#D6C1AC;--accent:#E6BA7A;--glow:#9B613832;--drive-background:radial-gradient(ellipse at 40% 0%,#5B3D2C,#201914 69%);--drive-panel:linear-gradient(130deg,#473328,#211A15)}
 body[data-drive-skin="rally"]{--bg:#211D17;--tile:#363128;--line:#74634C;--text:#FFF3E2;--muted:#DBCCB8;--accent:#FFA753;--glow:#B9682745;--drive-background:linear-gradient(154deg,#3F3022,#211D17 64%);--drive-panel:linear-gradient(125deg,#594029,#2A241D)}
 body[data-drive-skin="oled"]{--bg:#000;--tile:#090C0E;--line:#2A4040;--text:#F0FAF8;--muted:#ABCAC6;--accent:#60D8AF;--glow:transparent;--drive-background:#000;--drive-panel:#070A0B}
+body[data-drive-skin="cyber"]{color-scheme:dark;--bg:#091221;--tile:#132139;--line:#3A5072;--text:#F1F6FC;--muted:#BACAE0;--accent:#83E0EC;--glow:#599DB235;--drive-background:radial-gradient(ellipse at 62% 2%,#223D5C,#091221 65%);--drive-panel:linear-gradient(150deg,#1D324D,#101C30)}
 body[data-drive-skin="nebula"]{--bg:#0D1029;--tile:#242349;--line:#67659D;--text:#F6F1FF;--muted:#D1C6EF;--accent:#BB9BFF;--glow:#8959D044;--drive-background:radial-gradient(ellipse at 16% 12%,#34366D,#0D1029 62%);--drive-panel:linear-gradient(128deg,#3C2F70,#19264A)}
 body[data-drive-skin] :is(.drive-hub,.tile){background:var(--drive-panel);border-color:var(--line);color:var(--text)}
 body[data-drive-skin] .drive-hub-head{border-color:var(--line)}
@@ -142,3 +143,17 @@ body[data-drive-scene="ultrawide"] .dial{width:min(275px,65vw)}
  body[data-drive-scene]:not([data-drive-scene="portrait"]) .dashboard .drive-hub-state{padding:7px 9px}
  body[data-drive-scene]:not([data-drive-scene="portrait"]) .dashboard .drive-hub-footnote{font-size:.68rem}
 }
+
+/* One-touch pairings share Studio's active ring; keep three readable cards on wide screens. */
+.drive-studio-presets{padding-bottom:16px;border-bottom:1px solid var(--line)}
+.drive-studio-preset-choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.drive-studio-preset{min-height:116px}
+.drive-preset-preview{background:var(--preset-bg);border-color:var(--preset-accent);color:var(--preset-accent)}
+.drive-preset-preview i{background:var(--preset-tile);border-color:var(--preset-accent)}
+@media(max-width:480px){
+ .drive-studio-preset-choices{grid-template-columns:minmax(0,1fr);gap:7px}
+ .drive-studio-preset{display:grid;align-items:center;grid-template-columns:78px minmax(0,1fr);grid-template-rows:auto auto;column-gap:11px;row-gap:3px;min-height:70px}
+ .drive-studio-preset .drive-preset-preview{grid-row:span 2;height:50px}
+}
+.drive-preset-preview[data-preview-scene=heritage] i:nth-child(-n+2){background:radial-gradient(circle,var(--preset-tile) 37%,var(--preset-accent) 40%,var(--preset-accent) 48%,var(--preset-tile) 52%);border-radius:999px}
+@media(max-width:480px){.drive-studio-preset .drive-preset-preview{min-height:50px}}

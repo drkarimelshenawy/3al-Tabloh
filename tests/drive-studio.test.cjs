@@ -40,9 +40,9 @@ test('Eight CSS designs and scenes, visual previews, and reset control are insta
  const html=read('cockpit/index.html');
  for(const t of studio.THEMES)assert.ok(css.includes('data-drive-skin="'+t.id+'"'),t.id);
  for(const t of studio.SCENES)assert.ok(css.includes('data-drive-scene="'+t.id+'"'),t.id);
- for(const token of ['driveStudioSkins','driveStudioScenes','driveStudioCurrent','driveStudioReset','driveStudioStatus','drive-design-studio.js?v=1','drive-design-studio.css?v=1'])assert.ok(html.includes(token),token);
+ for(const token of ['driveStudioSkins','driveStudioScenes','driveStudioCurrent','driveStudioReset','driveStudioStatus','drive-design-studio.js?v=2','drive-design-studio.css?v=2'])assert.ok(html.includes(token),token);
  const sw=read('sw.js');
- for(const token of ['drive-design-studio.js?v=1','drive-design-studio.css?v=1'])assert.ok(sw.includes(token),token);
+ for(const token of ['drive-design-studio.js?v=2','drive-design-studio.css?v=2'])assert.ok(sw.includes(token),token);
  assert.match(css,/prefers-reduced-motion/);
  assert.match(css,/@media\(max-width:600px\)/);
 });

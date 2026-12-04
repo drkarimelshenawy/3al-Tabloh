@@ -19,8 +19,24 @@ public class TablohTripService extends Service implements LocationListener {
     private final Handler handler=new Handler(Looper.getMainLooper());
     private LocationManager locations;
     private JSONObject state;
-    private Location previous;
+    private Location previous, lastGoodFix;
+    private final TripFixWindow fixWindow = new TripFixWindow();
     private long lastTick;
+    // Keep GPS stream continuity separate from the displacement anchor, which can remain
+    // unchanged across frequent usable fixes while the vehicle crawls or is stationary.
+    static final class TripFixWindow {
+        private static final long MAX_AGE_NS=15_000_000_000L, MAX_GAP_NS=60_000_000_000L;
+        private long notBeforeNs, lastGoodNs;
+        void reset(long startNs){notBeforeNs=startNs;lastGoodNs=0L;}
+        boolean accepts(long fixNs,long nowNs){
+            return fixNs>0L&&fixNs>=notBeforeNs&&fixNs>lastGoodNs&&fixNs<=nowNs&&nowNs-fixNs<=MAX_AGE_NS;
+        }
+        boolean reseed(long fixNs){return lastGoodNs==0L||fixNs-lastGoodNs>MAX_GAP_NS;}
+        void observed(long fixNs){lastGoodNs=fixNs;}
+    }
+    private void resetFixes(){
+        previous=null;lastGoodFix=null;fixWindow.reset(SystemClock.elapsedRealtimeNanos());
+    }
     private boolean running;
     static File directory(Context c){File d=new File(c.getFilesDir(),"tracked-trips");d.mkdirs();return d;}
     static JSONObject read(Context c){
@@ -128,12 +144,14 @@ public class TablohTripService extends Service implements LocationListener {
                 state.put("vehicleLabel",intent.getStringExtra("vehicleLabel"));state.put("startedAt",System.currentTimeMillis());
                 state.put("durationMs",0);state.put("distanceM",0);state.put("pointCount",0);
                 state.put("recordRoute",intent.getBooleanExtra("recordRoute",false));state.put("statistics",intent.getBooleanExtra("statistics",true));
-                state.put("background",intent.getBooleanExtra("background",false));state.put("extraNotifications",intent.getBooleanExtra("extraNotifications",false));state.put("phase","running");previous=null;
+                state.put("background",intent.getBooleanExtra("background",false));state.put("extraNotifications",intent.getBooleanExtra("extraNotifications",false));state.put("phase","running");
+                lastTick=SystemClock.elapsedRealtime();resetFixes();
             }else if(state.optString("id").isEmpty()||"finished".equals(state.optString("phase"))){stopSelf();return START_NOT_STICKY;}
             else{
-                accountTime();
-                if("pause".equals(command)||"recover".equals(command)){state.put("phase","paused");previous=null;}
-                else if("resume".equals(command)){state.put("phase","running");previous=null;}
+                boolean alreadyMeasuring=running&&"running".equals(state.optString("phase"));
+                if(running)accountTime();else lastTick=SystemClock.elapsedRealtime();
+                if("pause".equals(command)||"recover".equals(command)){state.put("phase","paused");resetFixes();}
+                else if("resume".equals(command)){state.put("phase","running");if(!alreadyMeasuring)resetFixes();}
                 else if("navigation".equals(command)){/* Destination metadata changes do not alter measured distance. */}
                 else if("options".equals(command)){state.put("recordRoute",intent.getBooleanExtra("recordRoute",false));state.put("background",intent.getBooleanExtra("background",false));state.put("extraNotifications",intent.getBooleanExtra("extraNotifications",false));}
                 else if("finish".equals(command)){
@@ -142,9 +160,10 @@ public class TablohTripService extends Service implements LocationListener {
                 }else throw new IllegalArgumentException("invalid-trip-command");
             }
             if(intent!=null&&intent.hasExtra("destinationLat")&&intent.hasExtra("destinationLon"))state.put("plannedDestination",new JSONObject().put("lat",intent.getDoubleExtra("destinationLat",0)).put("lon",intent.getDoubleExtra("destinationLon",0)));
-            state.remove("error");lastTick=SystemClock.elapsedRealtime();persist();startForeground(NOTICE,notification());
+            state.remove("error");persist();startForeground(NOTICE,notification());
             locations.removeUpdates(this);
             if("running".equals(state.optString("phase"))){
+                if(!running&&previous==null)resetFixes();
                 if(checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION)!=PackageManager.PERMISSION_GRANTED)throw new SecurityException("precise-location-required");
                 locations.requestLocationUpdates(LocationManager.GPS_PROVIDER,3000,0,this,Looper.getMainLooper());
             }
@@ -155,19 +174,26 @@ public class TablohTripService extends Service implements LocationListener {
     private void fail(String reason){try{state.put("phase","paused");state.put("error",reason);persist();}catch(Exception ignored){}running=false;try{locations.removeUpdates(this);}catch(Exception ignored){}handler.removeCallbacks(heartbeat);stopForeground(STOP_FOREGROUND_REMOVE);stopSelf();}
     @Override public void onLocationChanged(Location point){
         if(!running||!"running".equals(state.optString("phase")))return;
-        long age=(SystemClock.elapsedRealtimeNanos()-point.getElapsedRealtimeNanos())/1000000;
-        if(!Double.isFinite(point.getLatitude())||!Double.isFinite(point.getLongitude())||Math.abs(point.getLatitude())>90||Math.abs(point.getLongitude())>180||age<0||age>15000||!point.hasAccuracy()||!Float.isFinite(point.getAccuracy())||point.getAccuracy()>50||point.getAccuracy()<0)return;
+        long fixNs=point.getElapsedRealtimeNanos();
+        if(!fixWindow.accepts(fixNs,SystemClock.elapsedRealtimeNanos())||
+            !Double.isFinite(point.getLatitude())||!Double.isFinite(point.getLongitude())||Math.abs(point.getLatitude())>90||Math.abs(point.getLongitude())>180||!point.hasAccuracy()||!Float.isFinite(point.getAccuracy())||point.getAccuracy()>50||point.getAccuracy()<0)return;
         try{
-            accountTime();
-            if(previous!=null){
-                double seconds=(point.getElapsedRealtimeNanos()-previous.getElapsedRealtimeNanos())/1e9;
-                if(seconds<=0)return;
-                float meters=previous.distanceTo(point);
-                if(seconds>60){previous=point;persist();return;}
-                if(meters/seconds>70)return;
+            if(fixWindow.reseed(fixNs)||previous==null||lastGoodFix==null){
+                previous=new Location(point);
+            }else{
+                double seconds=(fixNs-previous.getElapsedRealtimeNanos())/1e9;
+                double recentSeconds=(fixNs-lastGoodFix.getElapsedRealtimeNanos())/1e9;
+                if(seconds<=0||recentSeconds<=0)return;
+                float meters=previous.distanceTo(point), recentMeters=lastGoodFix.distanceTo(point);
+                // A long-lived movement anchor must not let an implausible fresh jump bypass the speed check.
+                if(meters/seconds>70||recentMeters>70*recentSeconds+lastGoodFix.getAccuracy()+point.getAccuracy())return;
                 // Ignore drift within the reported uncertainty. Stops still count in duration.
-                if(meters>Math.max(5,Math.max(previous.getAccuracy(),point.getAccuracy()))){state.put("distanceM",state.optDouble("distanceM")+meters);previous=point;}
-            }else previous=point;
+                if(meters>Math.max(5,Math.max(previous.getAccuracy(),point.getAccuracy()))){
+                    state.put("distanceM",state.optDouble("distanceM")+meters);previous=new Location(point);
+                }
+            }
+            lastGoodFix=new Location(point);fixWindow.observed(fixNs);
+            accountTime();
             state.put("locationAt",point.getTime());
             state.put("lastSpeedKmh",point.hasSpeed()&&Float.isFinite(point.getSpeed())&&point.getSpeed()>=0&&point.getSpeed()<=100?Math.round(point.getSpeed()*3.6):JSONObject.NULL);
             if(state.optBoolean("recordRoute")){

@@ -50,3 +50,13 @@
 #navigationPanel .nav-external-actions a[aria-disabled=true]{opacity:.58}
 #navigationPanel .tabloh-nav-status{margin-block:0}
 #navigationPanel .tabloh-nav-status:empty,#navigationPanel #navMessage:empty,#navigationPanel #navExternalStatus:empty{display:none}
+
+#navigationPanel .tabloh-nav-places{display:flex;gap:8px;flex-wrap:wrap}
+#navigationPanel .tabloh-nav-map-tools :is(.tabloh-map-back,.tabloh-map-recenter){min-height:46px;padding-inline:14px;border:1px solid #8da9be;border-radius:11px;background:linear-gradient(155deg,#24465e,#11273d);color:#fff;box-shadow:0 3px 0 #061220,0 0 0 1px #071e2b inset}
+#navigationPanel .tabloh-nav-map-tools :is(.tabloh-map-back,.tabloh-map-recenter):focus-visible{outline:2px solid #f0ca8b;outline-offset:3px}
+#navigationPanel .tabloh-nav-places button{min-height:44px}
+#navigationPanel.tabloh-map-expanded .tabloh-map{height:clamp(250px,59dvh,650px)}
+#navigationPanel.tabloh-map-expanded .nav-inner{max-width:none}
+#navigationPanel.tabloh-map-expanded .runtime-close{display:none}
+#navigationPanel:not(.tabloh-map-expanded) .tabloh-map-back{display:none}
+body[data-driving-safety="active"] #navigationPanel :is(#navRouteRetry,.tabloh-nav-places){display:none!important}

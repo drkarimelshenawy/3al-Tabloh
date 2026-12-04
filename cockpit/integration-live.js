@@ -58,13 +58,13 @@
   const instruction=el('strong'),secondary=el('span'),providerText=el('small');providerText.className='cockpit-v4-provider';overlay.append(instruction,secondary,providerText);preview.append(overlay);
   let current=null,preferred='',busy=false,disposed=false,navEpoch=0,handoff=false;
   const safe=()=>doc.body.dataset.drivingSafety!=='active';
-  function clear(){current=null;overlay.hidden=true;instruction.textContent='';secondary.textContent='';providerText.textContent='';if(svg)svg.style.visibility='';preview.dataset.preview=baseLabel||t('معاينة','Preview');preview.setAttribute('aria-label',t('اختيار الوجهة','Choose destination'))}
+  function clear(){current=null;overlay.hidden=true;instruction.textContent='';secondary.textContent='';providerText.textContent='';if(svg)svg.style.visibility='';preview.dataset.preview=baseLabel||t('معاينة','Preview');preview.setAttribute('aria-label',t('فتح الخريطة الكبيرة','Open expanded map'))}
   function render(value){
    const n=value?.access===true&&value.navigationStatus==='candidate-notifications'?pickNavigation(value.navigation,preferred):null;
    if(!n){clear();return}
    current=n;const list=lines(n),cue=turnCue(list[0]);instruction.textContent=(cue?cue+' ':'')+list[0];secondary.textContent=list.slice(1).join(' · ');providerText.textContent=n.packageName==='com.waze'?'Waze':'Google Maps';overlay.hidden=false;
    if(svg)svg.style.visibility='hidden';preview.dataset.preview=n.packageName==='com.waze'?'Waze':'Google Maps';
-   preview.setAttribute('aria-label',t('فتح تطبيق الملاحة النشط','Open active navigation app')+' — '+list.join(' · '));
+   preview.setAttribute('aria-label',t('فتح الخريطة الكبيرة','Open expanded map')+' — '+list.join(' · '));
   }
   async function refresh(){
    if(disposed||doc.hidden||busy)return;busy=true;const mark=navEpoch;
@@ -109,12 +109,11 @@
   });
   doc.addEventListener('click',event=>{
    const target=event.target?.closest?.('.auto-nav .nav-compass,.auto-nav .navigation-tools button,[data-auto-action="navigation"]');
-   if(!target||target.closest('#navigationPanel')||event.target.closest('.cockpit-v4-map,.cockpit-v4-map-control'))return;
+   if(!target||target.closest('#navigationPanel')||event.target.closest('.parked-video-entry,.parked-video-panel')||event.target.closest('.cockpit-v4-map,.cockpit-v4-map-control'))return;
    event.preventDefault();event.stopImmediatePropagation();
    if(!safe())return;
-   if(target===preview&&current){
-    const id=current.packageName==='com.waze'?'waze':'maps';
-    void action('openNavigation',{provider:id}).catch(()=>openLegacy());return;
+   if(target===preview&&legacy.querySelector('.tabloh-map')){
+    doc.dispatchEvent(new Event('tabloh-open-navigation-map'));return;
    }
    openLegacy(target.closest('.navigation-tools')!==null&&!target.matches('[data-auto-action="navigation"],[data-choose-destination]'));
   },true);

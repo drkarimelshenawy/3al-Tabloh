@@ -1,0 +1,15 @@
+/* Original Cyber instruments: CSS-only visual choice, no motion or fake data. */
+.cyber-instruments{display:none}
+body[data-drive-skin="cyber"] .cyber-instruments{display:grid;gap:.38rem;width:min(100%,31rem);margin-inline:auto;text-align:start}
+.cyber-instruments-heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.2rem .5rem;padding-inline:.2rem}
+.cyber-instruments-title{color:var(--text,#ecf7ff);font-size:.69rem;letter-spacing:.13em;margin:0;direction:ltr}
+.cyber-instruments-status{color:var(--muted,#bdc9dc);font-size:.64rem}
+.cyber-instruments-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.32rem}
+.cyber-gauge{position:relative;min-width:0;padding:.28rem .2rem .36rem;text-align:center;border:1px solid var(--line,#456585);border-radius:.65rem;background:var(--bg,#0b1723)}
+.cyber-gauge svg{width:min(4.3rem,100%);height:1.55rem;display:block;margin:0 auto;overflow:visible}
+.cyber-gauge-track,.cyber-gauge-fill{fill:none;stroke-width:3;stroke-linecap:butt}
+.cyber-gauge-track{stroke:var(--line,#456585)}
+.cyber-gauge-fill{stroke:var(--accent,#78f3f4)}
+.cyber-gauge[data-fresh="no"] .cyber-gauge-fill{visibility:hidden}
+.cyber-gauge-label{display:block;color:var(--muted,#bdc9dc);font-size:.66rem;line-height:1.12;overflow-wrap:anywhere;padding-block:.1rem}
+.cyber-gauge-value{font-size:clamp(.74rem,2.5vw,.92rem);line-height:1.16;font-variant-numeric:tabular-nums;color:var(--text,#ecf7ff);overflow-wrap:anywhere;display:block}

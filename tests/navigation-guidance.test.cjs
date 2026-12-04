@@ -45,14 +45,15 @@ class Element{
 async function ui(){
  const elements=Object.fromEntries(['navigationPanel','navJourney','navSettings','navDestination','navMode','navAvoidTolls','navAvoidHighways'].map(k=>[k,new Element()]));elements.navMode.value='driving';
  const document=new Element();Object.assign(document,{createElement:()=>new Element(),getElementById:id=>elements[id],documentElement:{lang:'en'},body:{dataset:{}},hidden:false});
- let fix,failedFix,mapClick,latest,requests=0,clearWatches=0,time=Date.now(),pending,hold=false;
+ let fix,failedFix,mapClick,latest,requests=0,clearWatches=0,time=Date.now(),pending,hold=false,fail=false;
+ const places=new Map();
  const summary=[],lines=[];
  const handle={addTo(){return this},remove(){},setLatLng(){},getBounds(){return []}};
  const L={map(){return {setView(){return this},panTo(){},getZoom(){return 16},fitBounds(){},invalidateSize(){},on(type,handler){if(type==='click')mapClick=handler}}},tileLayer:()=>handle,circleMarker:()=>handle,geoJSON:()=>handle};
- const root={document,confirm:()=>true,TablohNavigationCore:core,L,navigator:{geolocation:{watchPosition(success,failure){fix=success;failedFix=failure;return 0},clearWatch(){clearWatches++}}},speechSynthesis:{cancel(){},speak(msg){lines.push(msg.text)}},addEventListener(){},dispatchEvent(e){if(e.type==='tabloh-drive-navigation-summary'){latest=e.detail;summary.push(e.detail.phase)}}};
+ const root={document,confirm:()=>true,localStorage:{getItem:key=>places.get(key),setItem:(key,value)=>places.set(key,value)},TablohNavigationCore:core,L,navigator:{geolocation:{watchPosition(success,failure){fix=success;failedFix=failure;return 0},clearWatch(){clearWatches++}}},speechSynthesis:{cancel(){},speak(msg){lines.push(msg.text)}},addEventListener(){},dispatchEvent(e){if(e.type==='tabloh-drive-navigation-summary'){latest=e.detail;summary.push(e.detail.phase)}}};
  const fetch=async (url,{signal})=>{
   if(url.startsWith('../assets/'))return {ok:true,json:async()=>({schema:'tabloh-offline-catalog/1',regions:[]})};
-  requests++;if(hold){await new Promise((resolve,reject)=>{pending={resolve,reject};signal.addEventListener('abort',()=>reject(Object.assign(new Error('aborted'),{name:'AbortError'})));})}
+  requests++;if(fail){fail=false;throw Object.assign(Error('timeout'),{name:'AbortError'})};if(hold){await new Promise((resolve,reject)=>{pending={resolve,reject};signal.addEventListener('abort',()=>reject(Object.assign(new Error('aborted'),{name:'AbortError'})));})}
   return {ok:true,json:async()=>({code:'Ok',routes:[scenario]})}
  };
  class FakeDate extends Date{static now(){return time}}
@@ -60,13 +61,13 @@ async function ui(){
  vm.runInContext(fs.readFileSync(require.resolve('../cockpit/hybrid-navigation.js'),'utf8'),cell);
  document.dispatchEvent({type:'DOMContentLoaded'});
  const children=node=>node.children.flatMap(x=>[x,...children(x)]);
- const button=label=>children(elements.navJourney).find(x=>x.textContent===label);
+ const button=label=>[...children(elements.navJourney),...children(elements.navSettings)].find(x=>x.textContent===label);
  const flush=()=>new Promise(r=>setImmediate(r));
  return {latest:()=>latest,summary,lines,requests:()=>requests,clearWatches:()=>clearWatches,time:()=>time,
   button,press:async label=>{button(label).onclick();await flush()},fix:async (p,at)=>{time+=1000;fix({timestamp:at??time,coords:{longitude:p[0],latitude:p[1],accuracy:4,speed:10}});await flush()},
   failedFix:async()=>{failedFix(new Error('unavailable'));await flush()},
   choose:p=>mapClick({latlng:{lat:p[1],lng:p[0]}}),
-  hold(){hold=true},pending:()=>pending
+  hold(){hold=true},pending:()=>pending,failNext(){fail=true},stepClock(ms){time+=ms},places:()=>JSON.parse(places.get('3al-tabloh:nav-places:v1')||'{}')
  };
 }
 test('real navigation controls preview silently, then emit live written and spoken instructions after Start',async()=>{
@@ -101,4 +102,29 @@ test('active reroute hides the old cue and cancel aborts its request without res
  a.hold();await a.fix(point(0,3));await a.fix(point(0,3));await a.fix(point(0,3));
  assert.equal(a.requests(),2);assert.equal(a.latest().phase,'rerouting');assert.equal(a.latest().distanceLabel,'');
  await a.press('Stop guidance');assert.ok(a.pending());assert.equal(a.latest().phase,'preview');assert.equal(a.clearWatches(),1);
+});
+
+test('saved places are opt-in, local, and selecting Home does not request a route',async()=>{
+ const a=await ui();
+ assert.deepEqual(a.places(),{});
+ await a.press('Choose on map');a.choose(coords.at(-1));
+ await a.press('Save destination as Home');
+ assert.deepEqual(a.places(),{home:coords.at(-1)});
+ await a.press('Home');assert.equal(a.requests(),0);
+ await a.press('Remove Home');assert.deepEqual(a.places(),{});
+});
+test('route retry keeps guidance off, applies the attempt limit, and previews the result',async()=>{
+ const a=await ui();
+ await a.press('Choose on map');await a.press('My location');await a.fix(point(0));
+ a.choose(coords.at(-1));a.failNext();await a.press('Preview route');assert.equal(a.button('Try again').hidden,false);
+ await a.press('Try again');assert.equal(a.requests(),1);
+ a.stepClock(6000);await a.press('Try again');assert.equal(a.requests(),2);
+ assert.equal(a.latest().phase,'preview');assert.equal(a.lines.length,0);
+});
+test('speed zoom has hysteresis and saved-place parsing bounds coordinates',()=>{
+ const {zoomForSpeed,parsePlaces,crossedHoldRadius}=require('../cockpit/hybrid-navigation.js');
+ assert.equal(zoomForSpeed(29,16),17);assert.equal(zoomForSpeed(34,17),17);assert.equal(zoomForSpeed(41,17),16);
+ assert.equal(zoomForSpeed(85,16),15);assert.equal(zoomForSpeed(75,15),15);assert.equal(zoomForSpeed(67,15),16);assert.equal(zoomForSpeed(null,17),17);
+ assert.deepEqual(parsePlaces('{"home":[31.1,30.2],"work":[19,99],"random":[0,1]}'),{home:[31.1,30.2]});
+ assert.deepEqual(parsePlaces('not json'),{});assert.equal(crossedHoldRadius(10,10,13,14),false);assert.equal(crossedHoldRadius(10,10,22,10),true);
 });
