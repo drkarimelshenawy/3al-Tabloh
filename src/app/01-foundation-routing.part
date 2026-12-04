@@ -100,6 +100,7 @@ async function route(){
       if(sub==='language')return await (settingsLanguage());
       if(sub==='backup')return await (settingsBackup());
       if(sub==='data')return await (settingsData());
+      if(sub==='privacy-controls')return await settingsPrivacyControls();
       if(sub==='about')return await (settingsAbout());
       if(sub==='install')return await (settingsInstall());
       if(sub==='cars')return await (showCars());

@@ -1,0 +1,28 @@
+/* Settings: About is customer-facing. Privacy controls are a separate surface. */
+.settings-about,.settings-privacy-controls{display:grid;gap:14px;width:min(100%,650px);margin-inline:auto;padding-block-end:12px}
+.settings-about-hero,.settings-privacy-card{
+ display:grid;gap:9px;min-width:0;padding:20px;border-radius:22px;
+ border:1px solid var(--gpro-border,#dce6ed);background:var(--gpro-surface,#fff);color:var(--gpro-text,#082a43)
+}
+.settings-about-hero{justify-items:center;text-align:center;padding:20px 16px 18px}
+.settings-about-hero img{width:min(62%,200px);height:clamp(46px,12vw,72px);object-fit:contain}
+.settings-about-hero h2,.settings-privacy-card h2{margin:0;font-size:clamp(1.02rem,4vw,1.22rem);line-height:1.45}
+.settings-about-hero p,.settings-privacy-card p{margin:0;color:var(--gpro-muted,#435b6d);line-height:1.65;font-size:.89rem}
+.settings-privacy-card [role=status]:empty,.settings-privacy-controls>div:empty{display:none}
+.settings-about-version{border:1px solid var(--gpro-border,#dce6ed);padding:3px 10px;border-radius:20px;color:var(--gpro-text,#082a43);font-size:.79rem}
+.settings-about-version bdi{font-variant-numeric:tabular-nums;font-weight:700}
+.settings-about-links{min-width:0;overflow:hidden;border:1px solid var(--gpro-border,#dce6ed);background:var(--gpro-surface,#fff);border-radius:20px}
+.settings-about-links>a{display:grid;grid-template-columns:36px minmax(0,1fr) 20px;align-items:center;gap:10px;min-height:53px;padding:7px 12px;color:var(--gpro-text,#082a43);text-decoration:none;font-size:.9rem}
+.settings-about-links>a+a{border-block-start:1px solid var(--gpro-border,#dce6ed)}
+.settings-about-links a:focus-visible,.settings-privacy-card button:focus-visible{outline:2px solid var(--gpro-accent,#a94b03);outline-offset:-3px}
+.settings-about-icon,.settings-about-chevron{display:grid;place-items:center}
+.settings-about-icon{width:35px;height:35px;border-radius:11px;color:#963c05;background:#fff0e1}
+.settings-about-icon svg{inline-size:19px;block-size:19px}
+.settings-about-chevron{color:var(--gpro-muted,#435b6d)}
+.settings-about-chevron svg{inline-size:17px;block-size:17px}
+[dir=rtl] .settings-about-chevron svg{transform:scaleX(-1)}
+.settings-privacy-card button{justify-self:start;min-height:44px;text-align:start}
+html.dark .settings-about-hero,html.dark .settings-about-links,html.dark .settings-privacy-card{background:var(--gpro-surface,#142e42);color:var(--gpro-text,#f2f7fb);border-color:var(--gpro-border,#3b5365)}
+html.dark .settings-about-icon{background:#493521;color:#ffc38b}
+html.dark .settings-about-links a,html.dark .settings-about-version{color:var(--gpro-text,#f2f7fb)}
+html.dark .settings-about-hero p,html.dark .settings-about-chevron,html.dark .settings-privacy-card p{color:var(--gpro-muted,#c4d4e0)}

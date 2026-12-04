@@ -69,56 +69,74 @@ async function mountRegisteredAccountActions(profile){
  }catch{}
 }
 async function settingsBackup(){let ar=currentLang==='ar',gp=(await getSetting('googleProfile'))?.value||null,last=(await getSetting('lastDriveBackup'))?.value||null;settingsBack(ar?'النسخ الاحتياطي والمزامنة':'Backup & sync',`<section class="panel"><h3>${ar?'نسخ احتياطي محلي':'Local backup'}</h3><p class="muted">${ar?'تصدير أو استيراد نسخة كاملة من بيانات التطبيق.':'Export or import a complete local app backup.'}</p><div class="row-actions"><button id="exportEncrypted" class="secondary">${ar?'تصدير مشفر بكلمة مرور':'Password-encrypted export'}</button><button id="export" class="primary">${ar?'تصدير نسخة':'Export backup'}</button><label class="secondary filelabel">${ar?'استيراد نسخة':'Import backup'}<input id="import" class="hidden" type="file" accept="application/json"></label></div><a href="#/module/transfer" class="secondary" style="display:inline-flex;margin-top:12px;padding:10px 16px;border-radius:12px;text-decoration:none">${ar?'نقل مشفّر بين جهازين — ملف آمن':'Secure transfer between devices'}</a></section><section class="panel storage-info"><h3>${ar?'البيانات والخصوصية':'Data & privacy'}</h3><p>${ar?'البيانات محلية على هذا الجهاز، ولا تُفصل تلقائيًا حسب حساب Google. تغيير الحساب لا يبدّل السيارات. Drive يحتفظ بنسخة تختار رفعها أو استعادتها. النسخة العادية غير مشفرة؛ استخدم التصدير المشفر للمشاركة.':'Data is local to this device and is shared across linked Google accounts. Switching accounts does not switch cars. Drive stores backups you choose to upload or restore. Plain backups are unencrypted; use encrypted export for sharing.'}</p><p id="storageEstimate"></p><button id="persistStorage" class="secondary">${ar?'طلب الاحتفاظ ببيانات الجهاز':'Request persistent storage'}</button></section><section class="panel sync-card"><h3>Google Drive</h3>${gp?`<div class="drive-account-mini">${gp.picture?`<img src="${esc(gp.picture)}" alt="">`:''}<span><b>${esc(gp.name||'Google')}</b><small>${esc(gp.email||'')}</small></span></div><p class="muted">${ar?'صلاحية Drive تطلب فقط عند استخدام النسخ أو الاستعادة، وبنطاق drive.file والتحقق من هوية الحساب المرتبط.':'Drive permission is requested only for backup/restore, using drive.file and linked-account identity verification.'}</p>${last?`<small class="drive-last">${ar?'آخر نسخة: ':'Last backup: '}${esc(date(last.modifiedTime||last.createdAt))}</small>`:''}<div class="drive-actions"><button id="driveBackup" class="primary wide">${ar?'نسخ احتياطي إلى Google Drive':'Back up to Google Drive'}</button><button id="driveRestore" class="secondary wide">${ar?'استعادة من Google Drive':'Restore from Google Drive'}</button><button id="driveSync" class="secondary wide">${ar?'مزامنة آمنة الآن':'Safe sync now'}</button><p class="muted">${ar?'مزامنة بطلبك مع مراجعة التعارضات؛ لا تستبدل النسخ السابقة.':'On-demand sync with conflict review; previous snapshots are retained.'}</p></div>`:`<p>${ar?'اربط حساب Google أولا. لن نطلب صلاحية Drive أثناء تسجيل الدخول.':'Link Google first. Drive permission is not requested during sign-in.'}</p><button id="driveLogin" class="secondary wide">${ar?'ربط حساب Google':'Link Google account'}</button>`}</section>`);if(navigator.storage?.estimate)navigator.storage.estimate().then(s=>{document.getElementById('storageEstimate')?.append(T('المستخدم: ','Used: ')+num((s.usage||0)/1048576)+' MB / '+num((s.quota||0)/1048576)+' MB')});document.getElementById('persistStorage').onclick=async()=>toast(await navigator.storage?.persist?.()?T('تم تفعيل الاحتفاظ بالبيانات','Persistent storage granted'):T('المتصفح لم يمنح الاحتفاظ الدائم؛ احتفظ بنسخة احتياطية','Browser did not grant persistent storage; keep a backup'));document.getElementById('exportEncrypted').onclick=exportEncryptedBackup;document.getElementById('export').onclick=exportBackup;document.getElementById('import').onchange=importBackup;if(gp){document.getElementById('driveBackup').onclick=driveBackup;document.getElementById('driveRestore').onclick=driveRestore;document.getElementById('driveSync').onclick=driveSynchronize}else document.getElementById('driveLogin').onclick=()=>googleSignIn({fromSettings:true})}
-function settingsAbout(){let ar=currentLang==='ar';settingsBack(ar?'حول التطبيق':'About',`<section class="panel about-card"><img src="assets/logo-horizontal.png" alt="3al-Tabloh"><h3>${ar?'« عَ التابلوه »':'« 3al-Tabloh |عَ التابلوه »'}</h3><p>${ar?'إدارة بيانات وصيانات السيارات':'Car Data & Maintenance Management'}</p><strong>v${APP_VERSION}</strong></section><section class="about-links">${[['privacy/',ar?'سياسة الخصوصية':'Privacy Policy','documents'],['terms/',ar?'شروط الاستخدام':'Terms of Service','documents'],['mailto:AppCore.web@gmail.com',ar?'الدعم والتواصل':'Support & Contact','user']].map(([href,label,icon])=>`<a href="${href}" ${href.startsWith('mailto:')?'':'data-legal-link'}><span class="drawer-icon">${drawerIcon(icon)}</span><b>${label}</b><i aria-hidden="true">${ar?'‹':'›'}</i></a>`).join('')}</section>`);bindLegalLinks();
- const pilot=document.createElement('button');pilot.type='button';
- pilot.textContent=ar?'ربط جهاز تجريبي بـ AppCore':'Pair AppCore pilot device';
- const pilotStatus=document.createElement('p');pilotStatus.setAttribute('role','status');
- pilotStatus.textContent=window.TablohPilot?.isPaired?.()?(ar?'الجهاز مرتبط تجريبياً':'Pilot device paired'):'';
- pilot.onclick=()=>{const token=prompt(ar?'رمز الربط من مدير AppCore؛ اتركه فارغاً لإلغاء الربط':'Owner-issued pairing token; leave empty to disconnect');
-   if(token===null)return;
-   try{const paired=window.TablohPilot.setToken(token.trim());pilotStatus.textContent=paired?(ar?'تم حفظ الربط التجريبي':'Pilot pairing saved'):(ar?'أُلغي الربط':'Pilot pairing removed')}
-   catch{pilotStatus.textContent=ar?'رمز غير صالح أو التخزين غير متاح':'Invalid token or storage unavailable'}};
- document.querySelector('.about-card')?.append(pilot,pilotStatus);
- const about=document.querySelector('.about-card');const plugin=globalThis.Capacitor?.Plugins?.TablohAppCore;
- if(about&&globalThis.Capacitor?.isNativePlatform?.()&&window.TablohPilot?.isPaired?.()){
-  globalThis.AppCoreCatalog?.mountInspector?.(about,{ar});
-  const b=document.createElement('button'),out=document.createElement('p');b.type='button';b.textContent=ar?'اختبار التحديث المعزول':'Test isolated update';out.setAttribute('role','status');
-  b.onclick=async()=>{b.disabled=true;try{const r=await globalThis.TablohAppCoreUpdate.checkPilot();out.textContent=r?(ar?'سجل تجريبي فقط: ':'Synthetic fixture only: ')+r.version:(ar?'لا يوجد سجل تجريبي أحدث':'No newer pilot fixture')}catch{out.textContent=ar?'تعذر اختبار التحديث':'Pilot lookup unavailable'}finally{b.disabled=false}};
-  about.append(b,out);
- }
-
- if(about&&globalThis.Capacitor?.isNativePlatform?.()&&plugin?.checkAttestation&&window.TablohPilot?.isPaired?.()){
-   const b=document.createElement('button'),out=document.createElement('p');b.type='button';b.textContent=ar?'اختبار App Check':'Test App Check';out.setAttribute('role','status');
-   b.onclick=async()=>{if(!confirm(ar?'طلب رمز تحقق من Firebase؟':'Request an integrity token from Firebase?'))return;b.disabled=true;try{const r=await plugin.checkAttestation({confirm:true});out.textContent=r.result==='token_received'?(ar?'استلم SDK رمز تحقق؛ فرض الحماية غير مختبر':'SDK returned a token; enforcement not verified'):(ar?'لم يتأكد الرمز؛ راجع إعدادات App Check':'Token not confirmed; check App Check settings')}catch{out.textContent=ar?'تعذر الاختبار':'Test unavailable'}finally{b.disabled=false}};
-   about.append(b,out);
- }
- if(about&&globalThis.Capacitor?.isNativePlatform?.()&&plugin?.diagnostics){
-  const note=document.createElement('p');note.textContent=ar?'التشخيص الاختياري: إحصائيات الاستخدام وتقارير الأعطال وقياسات الأداء إلى Firebase؛ لا يضيف AppCore بيانات المركبة أو المواقع إلى التقارير.':'Optional diagnostics: usage, crash and performance reports to Firebase; AppCore does not attach vehicle or location records.';
-  const status=document.createElement('p');status.setAttribute('role','status');about.append(note);
-  const actions=[];
-  for(const [method,enabled,labelAr,labelEn] of [['diagnostics',true,'أوافق على تفعيل التشخيص','Consent and enable diagnostics'],['diagnostics',false,'إيقاف التشخيص','Disable diagnostics'],['testNotifications',true,'تفعيل إشعارات الاختبار','Enable test notifications'],['testNotifications',false,'إلغاء إشعارات الاختبار','Disable test notifications']]){
-   const b=document.createElement('button');b.type='button';b.textContent=ar?labelAr:labelEn;actions.push(b);about.append(b);
-   b.onclick=async()=>{if(!confirm(ar?'تأكيد هذا الاختيار؟':'Confirm this choice?'))return;actions.forEach(x=>x.disabled=true);try{await plugin[method]({enabled,confirm:true});status.textContent=(ar?'نجح طلب SDK؛ وصول البيانات أو الإشعار يحتاج تحققاً. قد يلزم إعادة التشغيل بعد إيقاف التشخيص.':'SDK request succeeded; delivery still needs verification. Restart may be required after disabling diagnostics.')}catch{status.textContent=ar?'تعذر الطلب':'Request failed'}finally{actions.forEach(x=>x.disabled=false)}};
+function settingsAbout(){
+ const native=window.TablohNativeApp===true;
+ const rows=[
+  ...(native?[['#/settings/install',T('التحقق من التحديثات','Check for updates'),'install']]:[]),
+  ['privacy/',T('سياسة الخصوصية','Privacy policy'),'insurance'],
+  ['terms/',T('شروط الاستخدام','Terms of service'),'documents'],
+  ['mailto:AppCore.web@gmail.com',T('الدعم والتواصل','Support and contact'),'user']
+ ];
+ settingsBack(T('حول التطبيق','About'),`<section class="settings-about" aria-label="${T('معلومات التطبيق','App information')}">
+ <div class="settings-about-hero"><img src="assets/logo-horizontal.png" alt="" width="200" height="72"><h2>${T('عَ التابلوه','3al-Tabloh')}</h2><p>${T('إدارة سيارتك ومتابعة الصيانة','Manage your vehicle and maintenance')}</p><span class="settings-about-version">${T('الإصدار','Version')} <bdi>${esc(APP_VERSION)}</bdi></span></div>
+ <div class="settings-about-links" role="navigation" aria-label="${T('روابط التطبيق','App links')}">${rows.map(([href,label,icon])=>`<a href="${href}" ${href==='privacy/'||href==='terms/'?'data-legal-link':''}><span class="settings-about-icon">${drawerIcon(icon)}</span><strong>${label}</strong><span class="settings-about-chevron">${drawerIcon('chevron')}</span></a>`).join('')}</div>
+ </section>`);
+ bindLegalLinks();
+}
+async function settingsPrivacyControls(){
+ const ar=currentLang==='ar',native=globalThis.Capacitor?.isNativePlatform?.()===true;
+ settingsBack(T('الخصوصية والبيانات','Privacy and data'),`<section class="settings-privacy-controls"><article class="settings-privacy-card"><h2>${T('تسجيل هذا الجهاز','Installation registration')}</h2><p>${T('يستخدم التطبيق معرّفًا عشوائيًا ورقم الإصدار لتسجيل التثبيت. إيقاف التسجيل لا يحذف سجلات السيارة أو حساب Google.','The app registers this installation with a random identifier and app version. Stopping registration does not delete vehicle records or your Google account.')}</p><p id="settingsRegistryStatus" role="status"></p><button type="button" id="settingsRegistryAction" class="secondary" disabled>${T('جارٍ قراءة الحالة…','Checking status…')}</button></article><div id="settingsDiagnostics"></div></section>`);
+ const action=document.getElementById('settingsRegistryAction'),status=document.getElementById('settingsRegistryStatus');
+ const plugin=globalThis.Capacitor?.Plugins?.TablohAppCore;
+ let registry,current;
+ async function state(){
+  if(native){
+   const r=await plugin.registryStatus();
+   return r.deletePending?'pending-delete':r.enabled?'enabled':'disabled';
   }
-  about.append(status);
-  const registryBtn=document.createElement('button'),registryOut=document.createElement('p');registryBtn.type='button';registryOut.setAttribute('role','status');
-  const registryNote=document.createElement('p');registryNote.textContent=ar?'التسجيل التلقائي يرسل معرف Firebase عشوائيًا ومنصة التطبيق ورقم الإصدار ووقت الاتصال فقط، ويمكن إيقافه وحذف سجله.':'Automatic registration sends an anonymous Firebase ID, platform, version and last-seen time only. It can be stopped and deleted.';
-  about.append(registryNote,registryBtn,registryOut);
-  let registryState=null;
-  async function refreshRegistry(){registryState=await plugin.registryStatus();registryBtn.textContent=registryState.enabled||registryState.deletePending?(ar?'إيقاف وحذف التسجيل':'Stop and delete registration'):(ar?'إعادة تفعيل التسجيل':'Enable registration again');}
-  registryBtn.disabled=true;refreshRegistry().then(()=>{registryBtn.disabled=false}).catch(()=>{registryOut.textContent=ar?'التسجيل غير متاح':'Registration unavailable'});
-  registryBtn.onclick=async()=>{if(!registryState||!confirm(ar?'تأكيد الاختيار؟':'Confirm choice?'))return;registryBtn.disabled=true;try{const r=await plugin.registryConsent({enabled:!registryState.enabled&&!registryState.deletePending,confirm:true});registryOut.textContent=({accepted:ar?'أكد الخادم التسجيل':'Server accepted registration',removed:ar?'تم حذف التسجيل':'Registration removed',delete_pending:ar?'توقف التسجيل؛ ستتم إعادة محاولة الحذف عند الاتصال':'Registration stopped; pending deletion will retry online'})[r.result]||(ar?'العملية غير مؤكدة':'Not confirmed');await refreshRegistry()}catch{registryOut.textContent=ar?'تعذر الطلب':'Request unavailable'}finally{registryBtn.disabled=false}};
-
+  return registry.state();
  }
- if(about&&!globalThis.Capacitor?.isNativePlatform?.()){
-  const registryNote=document.createElement('p'),registryBtn=document.createElement('button'),registryOut=document.createElement('p');registryBtn.type='button';registryBtn.disabled=true;registryOut.setAttribute('role','status');
-  registryNote.textContent=ar?'التسجيل التلقائي للمتصفح مستقل عن إذن الإشعارات. يمكنك إيقافه وحذف سجل التثبيت.':'Automatic browser registration is independent of notification permission. You can stop it and delete the installation record.';
-  about.append(registryNote,registryBtn,registryOut);
-  void import('/assets/appcore-web-registry.mjs').then(({registry})=>{if(!registry)throw Error('Registry unavailable');const labels=()=>{const state=registry.state();registryBtn.textContent=state==='disabled'?(ar?'إعادة تفعيل التسجيل':'Enable registration again'):(ar?'إيقاف وحذف التسجيل':'Stop and delete registration');registryBtn.disabled=state==='blocked';};labels();registryBtn.onclick=async()=>{if(!confirm(ar?'تأكيد الاختيار؟':'Confirm choice?'))return;registryBtn.disabled=true;try{const result=await registry.setEnabled(registry.state()==='disabled');registryOut.textContent=result==='removed'?(ar?'تم حذف سجل التثبيت':'Installation record deleted'):result==='accepted'?(ar?'التسجيل مؤكد':'Registration accepted'):result==='not_registered'?(ar?'التسجيل متوقف ولا يوجد معرّف متاح':'Registration stopped; no identity available'):(ar?'الاختيار محفوظ؛ الطلب غير مؤكد بعد':'Choice saved; request not confirmed yet');}catch{registryOut.textContent=ar?'تعذر تغيير التسجيل':'Registration change unavailable'}finally{labels()}};}).catch(()=>{registryOut.textContent=ar?'التسجيل غير متاح':'Registration unavailable'});
-  const note=document.createElement('p');note.textContent=ar?'إشعارات المطوّر والتحديث تعمل بعد إذن المتصفح. يرسل AppCore رمز الإشعار ومعرّفًا عشوائيًا ورقم الإصدار، وتقدر تتحكم في الإذن من إعدادات المتصفح.':'Developer and update notifications use browser permission. AppCore registers an FCM token, anonymous ID and version code. Manage permission in browser settings.';about.append(note);
+ async function sync(){
+  current=await state();
+  action.disabled=!['enabled','pending-delete','disabled'].includes(current);
+  action.textContent=current==='disabled'?T('تفعيل التسجيل','Enable registration'):
+   current==='pending-delete'?T('متابعة حذف سجل التثبيت','Retry removing installation record'):
+   current==='enabled'?T('إيقاف وحذف سجل التثبيت','Stop and delete installation record'):
+   T('التسجيل غير متاح','Registration unavailable');
+  if(!status.textContent)status.textContent=current==='pending-delete'?T('الحذف في الانتظار.','Deletion is pending.'):current==='enabled'?T('التسجيل مسموح على هذا الجهاز.','Registration is allowed on this device.'):current==='disabled'?T('التسجيل متوقف.','Registration is off.'):T('التسجيل غير متاح.','Registration is unavailable.');
+ }
+ try{
+  if(native&&!plugin?.registryStatus)throw Error('Unavailable');
+  if(!native)({registry}=await import('/assets/appcore-web-registry.mjs'));
+  await sync();
+  action.onclick=async()=>{
+   const enable=current==='disabled';
+   if(!enable&&!confirm(T('إيقاف التسجيل وحذف سجل التثبيت؟','Stop registration and delete the installation record?')))return;
+   action.disabled=true;status.textContent='';
+   try{
+    const result=native?(await plugin.registryConsent({enabled:enable,confirm:true})).result:await registry.setEnabled(enable);
+    status.textContent=({accepted:T('أكد الخادم التسجيل.','Server accepted registration.'),removed:T('تم حذف سجل التثبيت.','Installation record deleted.'),not_registered:T('التسجيل متوقف ولا يوجد سجل للحذف.','Registration is off; no record to remove.'),delete_pending:T('توقف التسجيل؛ إعادة محاولة الحذف عند الاتصال.','Registration stopped; deletion will retry online.')})[result]||T('تم إرسال الطلب؛ النتيجة لم تتأكد بعد.','Request submitted; the result is not confirmed yet.');
+    await sync();
+   }catch{status.textContent=T('تعذر تنفيذ الطلب.','Request unavailable.');action.disabled=false;}
+  };
+ }catch{action.textContent=T('التسجيل غير متاح','Registration unavailable');status.textContent=action.textContent;}
+ if(native&&plugin?.diagnosticsStatus&&plugin?.diagnostics){
+  const box=document.getElementById('settingsDiagnostics');if(!box)return;
+  box.innerHTML=`<article class="settings-privacy-card"><h2>${T('التشخيص الاختياري','Optional diagnostics')}</h2><p>${T('لو فعّلته، يرسل التطبيق إحصاءات الاستخدام وتقارير الأعطال والأداء. لا يرسل بيانات السيارة أو موقعها.','If enabled, the app sends usage, crash and performance reports. It does not send vehicle or location data.')}</p><p id="settingsDiagStatus" role="status"></p><button type="button" id="settingsDiagAction" class="secondary" disabled></button></article>`;
+  const b=box.querySelector('#settingsDiagAction'),out=box.querySelector('#settingsDiagStatus');
+  let active=false;
+  const label=()=>{b.textContent=active?T('إيقاف التشخيص','Turn off diagnostics'):T('السماح بالتشخيص','Allow diagnostics');};
+  label();
+  try{active=(await plugin.diagnosticsStatus()).enabled===true;label();b.disabled=false;}catch{out.textContent=T('الحالة غير متاحة.','Status unavailable.');}
+  b.onclick=async()=>{
+   const enable=!active;
+   if(enable&&!confirm(T('السماح بإرسال بيانات التشخيص الموضحة؟','Allow the diagnostic reports described above?')))return;
+   b.disabled=true;
+   try{active=(await plugin.diagnostics({enabled:enable,confirm:true})).enabled===true;label();out.textContent=active?T('التشخيص مفعّل.','Diagnostics are enabled.'):T('التشخيص متوقف.','Diagnostics are off.');}
+   catch{out.textContent=T('لم يتغير الإعداد.','Setting not changed.');}finally{b.disabled=false;}
+  };
  }
 }
-
 
 function waitForGoogle(timeout=8000){return new Promise((resolve,reject)=>{if(window.google?.accounts){resolve(window.google);return}let t=Date.now(),iv=setInterval(()=>{if(window.google?.accounts){clearInterval(iv);resolve(window.google)}else if(Date.now()-t>timeout){clearInterval(iv);reject(Error('google-library-unavailable'))}},100)})}
 function decodeJwtPayload(token){try{let p=token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');p+= '='.repeat((4-p.length%4)%4);return JSON.parse(decodeURIComponent(Array.from(atob(p)).map(c=>'%'+c.charCodeAt(0).toString(16).padStart(2,'0')).join('')))}catch(e){throw Error('invalid-google-credential')}}
