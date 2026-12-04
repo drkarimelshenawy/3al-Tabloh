@@ -1,4 +1,4 @@
-# Includes current GPS, diagnostics-shell and read-only PID compatibility contracts.
+# Source and Chromium QA cover current navigation and read-only PID controls.
 name: AlTabloh 1.0.8.5 signed field QA
 on:
   push:
