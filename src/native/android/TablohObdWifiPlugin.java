@@ -24,13 +24,13 @@ import java.util.concurrent.RejectedExecutionException;
 /**
  * Experimental Wi-Fi ELM327 transport. One on-demand session, only seven
  * Mode 01 read-only PIDs. No server, persistence, scanning or background work.
- * No Bluetooth permissions. Optional diagnostic Mode 04 requires explicit confirmed=true.
+ * No Bluetooth permissions. Diagnostics are read-only; Mode 04 is disabled.
  */
 @CapacitorPlugin(name = "TablohObdWifi")
 public class TablohObdWifiPlugin extends Plugin {
     private static boolean diagnosticAllowed(String command,boolean confirmed){
-        if("04".equals(command))return confirmed;
-        return (command!=null&&command.matches("01[0-9A-F]{2}"))||java.util.Arrays.asList("0100","0120","0140","0101","03","07","0A","020200","020500","020C00","020D00").contains(command);
+        if("04".equals(command))return false; // Clearing is disabled regardless of bridge input.
+        return (command!=null&&command.matches("01[0-9A-F]{2}"))||java.util.Arrays.asList("0100","0120","0140","0101","03","07","0A","0600","0900","0902","020200","020500","020C00","020D00").contains(command);
     }
 
     private static final String[] ALLOWED = {"05", "0C", "0D", "0F", "11", "2F", "42"};
@@ -160,7 +160,7 @@ public class TablohObdWifiPlugin extends Plugin {
     @PluginMethod public void connectionStatus(PluginCall call){JSObject out=new JSObject();synchronized(lock){out.put("connected",session!=null&&!session.isClosed());}call.resolve(out);}
     @PluginMethod public void diagnostic(PluginCall call){
         final String command=call.getString("command");
-        if(command==null||!diagnosticAllowed(command,Boolean.TRUE.equals(call.getBoolean("confirmed",false)))){call.reject("diagnostic-command-not-allowed-or-confirmation-required");return;}
+        if(command==null||!diagnosticAllowed(command,false)){call.reject("diagnostic-command-not-allowed");return;}
         try{io.execute(()->{Socket socket;synchronized(lock){socket=session;}if(socket==null||socket.isClosed()){call.reject("not-connected");return;}try{String raw=exchange(socket,command);JSObject out=new JSObject();out.put("command",command);out.put("raw",raw);call.resolve(out);}catch(Exception e){synchronized(lock){generation++;closeLocked();}call.reject("diagnostic-read-failed");}});}catch(RejectedExecutionException e){call.reject("plugin-stopped");}
     }
     @PluginMethod

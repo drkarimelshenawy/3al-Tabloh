@@ -4,6 +4,9 @@
  async function write(vehicleId,value){if(!value||!['wifi','classic','ble','usb'].includes(value.kind))throw Error('invalid-adapter');const safe={kind:value.kind,host:String(value.host||'').slice(0,32),port:Number(value.port),id:String(value.id||'').slice(0,40),baud:Number(value.baud),label:String(value.label||'').slice(0,250),reconnect:value.reconnect===true};const db=await root.TablohActiveVehicle.open();try{return await new Promise((resolve,reject)=>{const tx=db.transaction(['vehicles','settings'],'readwrite');tx.objectStore('vehicles').get(vehicleId).onsuccess=e=>{if(!e.target.result){tx.abort();return}tx.objectStore('settings').put({id:'obdAdapter:'+vehicleId,value:safe,updatedAt:new Date().toISOString()})};tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error||Error('vehicle-missing'))})}finally{db.close()}}
  const HISTORY_KEY='obdInspection:',MAX_INSPECTIONS=20;
  const DTC=/^[PCBU][0-3][0-9A-F]{3}$/;
+ const CAPABILITY_KEYS=['mode01','readiness','storedCodes','pendingCodes','permanentCodes','freezeFrame','mode05','mode06','mode09','clearCodes'];
+ const CAPABILITY_STATES=['supported','unsupported','unknown','disabled','temporarilyUnavailable','hardwareLimited','vehicleLimited'];
+ const TRANSPORTS=['wifi','classic','ble','usb'];
  const PIDS=/^[0-9A-F]{2}$/;
  const freezeUnits={'05':'°C','0C':'rpm','0D':'km/h'};
  const modeKeys=['storedDtc','pendingDtc','permanentDtc'];
@@ -12,6 +15,17 @@
   const out=[...new Set(value.slice(0,256).filter(v=>typeof v==='string'&&DTC.test(v)))].sort();
   return out.length||!value.length?out:null;
  };
+ function normalizeCoverage(value){
+  if(!value||!TRANSPORTS.includes(value.transport)||!value.states||typeof value.states!=='object')return null;
+  const states=Object.fromEntries(CAPABILITY_KEYS.map(k=>[k,CAPABILITY_STATES.includes(value.states[k])?value.states[k]:'unknown']));
+  states.clearCodes='disabled'; // Connection measurements never establish permission to change ECU state.
+  const pids=rows=>Array.isArray(rows)?[...new Set(rows.slice(0,256).filter(v=>typeof v==='string'&&PIDS.test(v)))].sort():[];
+  return {transport:value.transport,at:[value.at,value.observedAt].find(v=>Number.isSafeInteger(v)&&v>0&&v<=8640000000000000)||0,
+   protocol:typeof value.protocol==='string'&&/^(ISO 15765-4|ISO 14230-4|ISO 9141-2|SAE J1850)(?: [A-Za-z0-9 /-]{1,36})?$/.test(value.protocol)?value.protocol:null,
+   adapterKey:typeof value.adapterKey==='string'&&/^[a-f0-9]{32,64}$/.test(value.adapterKey)?value.adapterKey:null,
+   states,supportedPids:pids(value.supportedPids),observedPids:pids(value.observedPids),
+   pidDiscoveryComplete:value.pidDiscoveryComplete===true};
+ }
  function normalizeInspection(value){
   if(!value||!/^[-a-zA-Z0-9]{10,64}$/.test(value.id||'')||!Number.isSafeInteger(value.at)||value.at<=0||value.at>8640000000000000||
     !['wifi','classic','ble','usb'].includes(value.transport))return null;
@@ -27,6 +41,8 @@
   for(const [pid,unit] of Object.entries(freezeUnits)){
    const f=frame?.[pid];if(Number.isFinite(f?.value)&&Math.abs(f.value)<20000&&f.unit===unit)stored.freezeFrame[pid]={value:f.value,unit};
   }
+  const coverage=normalizeCoverage(value.coverage);
+  if(coverage&&coverage.transport===stored.transport)stored.coverage=coverage;
   return stored.readiness||modeKeys.some(k=>stored[k]!==null)||Object.keys(stored.freezeFrame).length?stored:null;
  }
  function compareInspections(newer,older){
@@ -34,15 +50,16 @@
   return {added:newer.storedDtc.filter(c=>!older.storedDtc.includes(c)),notSeen:older.storedDtc.filter(c=>!newer.storedDtc.includes(c))};
  }
  const historyRows=value=>Array.isArray(value)?value.slice(0,MAX_INSPECTIONS).map(normalizeInspection).filter(Boolean).sort((a,b)=>b.at-a.at):[];
- async function historyTransaction(vehicleId,mutate){
+ async function historyTransaction(vehicleId,mutate,requireActive=false){
   if(typeof vehicleId!=='string'||!vehicleId||vehicleId.length>96)throw Error('vehicle-required');
   const db=await root.TablohActiveVehicle.open();
   try{return await new Promise((resolve,reject)=>{
    const tx=db.transaction(['vehicles','settings'],mutate?'readwrite':'readonly'),settings=tx.objectStore('settings');
-   const car=tx.objectStore('vehicles').get(vehicleId),row=settings.get(HISTORY_KEY+vehicleId);
+   const car=tx.objectStore('vehicles').get(vehicleId),all=requireActive?tx.objectStore('vehicles').getAll():null,active=requireActive?settings.get('activeVehicleId'):null,row=settings.get(HISTORY_KEY+vehicleId);
    let out=[],failure=null;
    row.onsuccess=()=>{
     if(!car.result){failure=Error('vehicle-missing');tx.abort();return}
+    if(requireActive){const rows=all.result||[],selected=rows.find(v=>v.id===active.result?.value)||rows.find(v=>v.status==='active')||rows[0];if(selected?.id!==vehicleId){failure=Error('active-vehicle-changed');tx.abort();return}}
     out=historyRows(row.result?.value);
     if(!mutate)return;
     out=mutate(out).slice(0,MAX_INSPECTIONS);
@@ -58,7 +75,51 @@
  }
  const listInspections=vehicleId=>historyTransaction(vehicleId);
  const deleteInspection=(vehicleId,id)=>historyTransaction(vehicleId,rows=>rows.filter(x=>x.id!==id));
- const api=Object.freeze({current,read,write,normalizeInspection,compareInspections,saveInspection,listInspections,deleteInspection});
+ function mergeInspections(current,incoming){
+  const kept=historyRows(current),seen=new Set(kept.map(r=>r.id));
+  return [...kept,...historyRows(incoming).filter(r=>{if(seen.has(r.id))return false;seen.add(r.id);return true})].sort((a,b)=>b.at-a.at).slice(0,MAX_INSPECTIONS);
+ }
+ function inspectionsBackup(vehicleId,reports){
+  if(typeof vehicleId!=='string'||!vehicleId||vehicleId.length>96)throw Error('vehicle-required');
+  return {format:'3al-tabloh-obd-reports',version:1,vehicleId,reports:historyRows(reports)};
+ }
+ function verifyInspectionBackup(payload,vehicleId){
+  if(payload?.format!=='3al-tabloh-obd-reports'||payload.version!==1||payload.vehicleId!==vehicleId||
+     !Array.isArray(payload.reports)||payload.reports.length>MAX_INSPECTIONS||!payload.reports.length)throw Error('invalid-or-other-vehicle-backup');
+  const rows=historyRows(payload.reports);
+  if(rows.length!==payload.reports.length||new Set(rows.map(r=>r.id)).size!==rows.length)throw Error('invalid-or-other-vehicle-backup');
+  return rows;
+ }
+ const restoreInspections=(vehicleId,payload)=>historyTransaction(vehicleId,rows=>mergeInspections(rows,verifyInspectionBackup(payload,vehicleId)),true);
+ async function coverageTransaction(vehicleId,value){
+  if(typeof vehicleId!=='string'||!vehicleId||vehicleId.length>96)throw Error('vehicle-required');
+  const safe=value===undefined?null:normalizeCoverage(value);
+  if(value!==undefined&&!safe)throw Error('invalid-coverage');
+  const db=await root.TablohActiveVehicle.open();
+  try{return await new Promise((resolve,reject)=>{
+   const tx=db.transaction(['vehicles','settings'],safe?'readwrite':'readonly'),settings=tx.objectStore('settings'),key='obdCoverage:'+vehicleId;
+   const car=tx.objectStore('vehicles').get(vehicleId),read=settings.get(key);let rows=[],failure;
+   read.onsuccess=()=>{
+    if(!car.result){failure=Error('vehicle-missing');tx.abort();return}
+    rows=(Array.isArray(read.result?.value)?read.result.value:[]).slice(0,8).map(normalizeCoverage).filter(Boolean);
+    if(safe){safe.at=safe.at||Date.now();rows=[safe,...rows.filter(x=>x.transport!==safe.transport||x.adapterKey!==safe.adapterKey)].sort((a,b)=>b.at-a.at).slice(0,8);
+     settings.put({id:key,value:rows,updatedAt:new Date().toISOString()});}
+   };
+   tx.oncomplete=()=>resolve(rows);tx.onabort=()=>reject(failure||tx.error||Error('coverage-transaction-aborted'));
+  })}finally{db.close()}
+ }
+ async function adapterFingerprint(kind,opts){
+  if(!TRANSPORTS.includes(kind)||!opts||!root.crypto?.subtle||!root.localStorage)return null;
+  const identifier=kind==='wifi'?String(opts.host||'')+':'+String(opts.port||''):String(opts.id||'').toLowerCase();
+  if(!identifier||identifier.length>80)return null;
+  const saltKey='3al-tabloh:obd-local-profile:v1',toHex=bytes=>[...bytes].map(n=>n.toString(16).padStart(2,'0')).join('');
+  let salt=root.localStorage.getItem(saltKey);
+  if(!/^[a-f0-9]{32}$/.test(salt||'')){salt=toHex(root.crypto.getRandomValues(new Uint8Array(16)));root.localStorage.setItem(saltKey,salt)}
+  return toHex(new Uint8Array(await root.crypto.subtle.digest('SHA-256',new TextEncoder().encode(salt+'|'+kind+'|'+identifier))));
+ }
+ const saveCoverage=(vehicleId,snapshot)=>coverageTransaction(vehicleId,snapshot);
+ const listCoverage=vehicleId=>coverageTransaction(vehicleId);
+ const api=Object.freeze({current,read,write,normalizeInspection,compareInspections,saveInspection,listInspections,deleteInspection,normalizeCoverage,saveCoverage,listCoverage,mergeInspections,inspectionsBackup,verifyInspectionBackup,restoreInspections,adapterFingerprint});
  root.TablohObdProfiles=api;
  if(typeof module==='object'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

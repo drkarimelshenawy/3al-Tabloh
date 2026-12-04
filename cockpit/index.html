@@ -19,9 +19,9 @@
 <script src="sovereign-ui.js?v=3" defer></script>
 <script src="mocar-themes.js?v=1" defer></script>
 <script src="cockpit.js?v=2" defer></script>
-<script src="../diagnostics/obd-pid-core.js?v=2" defer></script>
+<script src="../diagnostics/obd-pid-core.js?v=3" defer></script>
 <script src="obd-wifi.js?v=1" defer></script>
-<script src="../diagnostics/advanced-core.js" defer></script><script src="../assets/obd-profile-store.js?v=2" defer></script><script src="obd-transports.js?v=3" defer></script>
+<script src="../diagnostics/advanced-core.js" defer></script><script src="../assets/obd-profile-store.js?v=2" defer></script><script src="obd-transports.js?v=4" defer></script><script src="smart-obd-alerts.js" defer></script><link rel="stylesheet" href="smart-obd-alerts.css">
 <script src="navigation.js?v=4" defer></script>
 <script src="local-media.js?v=5" defer></script>
 <script src="../assets/trip-session.js" defer></script><script src="hidden-apps.js" defer></script><script src="driving-safety.js" defer></script><script src="sensor-summary.js" defer></script><script src="speed-source.js" defer></script><script src="gps-speed.js?v=3" defer></script>
@@ -185,6 +185,7 @@
 <details class="config obd-panel" id="obdWifi">
 <summary><span data-ar="اتصال OBD: Wi-Fi وBluetooth وUSB — تجريبي" data-en="OBD: Wi-Fi, Bluetooth and USB — experimental">اتصال OBD: Wi-Fi وBluetooth وUSB — تجريبي</span><span aria-hidden="true">◎</span></summary>
 <div class="obd-inner">
+<header class="obd-entry-head"><div><p class="obd-entry-kicker" dir="ltr">SMART OBD</p><h2 data-ar="التشخيص والصيانة الذكية" data-en="Smart Diagnostics &amp; Service">التشخيص والصيانة الذكية</h2><p data-ar="فحص المحرك والانبعاثات حسب ما تقرؤه سيارتك" data-en="Powertrain and emissions coverage varies by vehicle">فحص المحرك والانبعاثات حسب ما تقرؤه سيارتك</p></div><a href="../diagnostics/index.html" data-ar="سجل الفحوصات والموسوعة" data-en="Reports and fault library">سجل الفحوصات والموسوعة</a></header>
 <p class="obd-warning">اختر وسيلة اتصال ELM327 والسيارة متوقفة. القراءات لا تُرفع إلى خادم. لوحة القيادة للقراءة فقط. Bluetooth Classic يتطلب اقترانًا مسبقًا؛ BLE يدعم UART محددًا؛ وUSB يحتاج OTG.</p>
 <div class="obd-transport-box"><label for="obdTransport">وسيلة الاتصال</label>
 <select id="obdTransport"><option value="wifi">Wi-Fi TCP</option>

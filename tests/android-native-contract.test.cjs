@@ -213,7 +213,7 @@ nativeTest('Wi-Fi ELM327 plugin is in Android native assets and never writes a u
  assert.match(java,/handleOnPause\(\)/);
  assert.match(java,/io\.shutdownNow\(\)/);
  assert.doesNotMatch(java,/ACTION_CALL|ACTION_DIAL|BluetoothAdapter|writeDtc|clearDtc|0400|MODE_04/);
- assert.match(java,/if\("04"\.equals\(command\)\)return confirmed;/);
+ assert.match(java,/if\("04"\.equals\(command\)\)return false;/);
  assert.match(injector,/registerPlugin\(TablohObdWifiPlugin\.class\)/);
  assert.match(injector,/ACCESS_NETWORK_STATE/);
  assert.match(pkg.scripts['check:android:native'],/inject-obd-wifi-native/);

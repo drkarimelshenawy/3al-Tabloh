@@ -11,6 +11,13 @@ const PIDS=Object.freeze({
  '2F':Object.freeze({name:'fuelLevel',bytes:1,unit:'%'}),
  '42':Object.freeze({name:'voltage',bytes:2,unit:'V'}),
  // Optional standardized, decoded signals. A car must advertise them before polling.
+ '06':Object.freeze({name:'shortFuelTrim1',bytes:1,unit:'%'}),
+ '07':Object.freeze({name:'longFuelTrim1',bytes:1,unit:'%'}),
+ '08':Object.freeze({name:'shortFuelTrim2',bytes:1,unit:'%'}),
+ '09':Object.freeze({name:'longFuelTrim2',bytes:1,unit:'%'}),
+ '0A':Object.freeze({name:'fuelPressure',bytes:1,unit:'kPa'}),
+ '0E':Object.freeze({name:'timingAdvance',bytes:1,unit:'°'}),
+ '14':Object.freeze({name:'oxygenSensor1Voltage',bytes:2,unit:'V'}),
  '04':Object.freeze({name:'load',bytes:1,unit:'%'}),
  '0B':Object.freeze({name:'manifoldPressure',bytes:1,unit:'kPa'}),
  '10':Object.freeze({name:'airMass',bytes:2,unit:'g/s'}),
@@ -42,7 +49,7 @@ function decode(pid,raw){
   const a=parseInt(part.slice(0,2),16),b=spec.bytes===2?parseInt(part.slice(2,4),16):0;
   const word=a*256+b;
   const value=pid==='0C'?word/4:
-   pid==='0D'||pid==='0B'?a:['05','0F','46','5C'].includes(pid)?a-40:
+   pid==='0D'||pid==='0B'?a:pid==='0A'?a*3:pid==='0E'?(a-128)/2:pid==='14'?a/200:['06','07','08','09'].includes(pid)?Math.round((a-128)*1000/128)/10:['05','0F','46','5C'].includes(pid)?a-40:
    ['04','11','2F'].includes(pid)?Math.round(a*1000/255)/10:
    pid==='10'?word/100:pid==='1F'?word:pid==='5E'?word/20:word/1000;
   return Object.freeze({pid,metric:spec.name,value,unit:spec.unit,source:'obd-mode01-response'});

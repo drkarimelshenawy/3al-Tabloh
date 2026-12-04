@@ -1,13 +1,29 @@
 (function(root){'use strict';
  function payloads(raw,prefix,bytes){
   if(typeof raw!=='string'||raw.length>4096)return [];
-  const lines=[];let assembled='';
-  for(const line of raw.toUpperCase().split(/[\r\n>]+/)){
-   const numbered=/^\s*(\d+):\s*([0-9A-F\s]+)$/.exec(line);
-   if(numbered){if(numbered[1]==='0'&&assembled){lines.push(assembled);assembled=''}assembled+=numbered[2].replace(/\s+/g,'');continue}
-   if(assembled){lines.push(assembled);assembled=''}lines.push(line.replace(/\s+/g,''));
+  const lines=[];let assembled=null,sequence=0,expected=null;
+  function flush(){
+   if(assembled!==null&&sequence>0&&(expected===null||assembled.length===expected*2))lines.push(assembled);
+   assembled=null;sequence=0;expected=null;
   }
-  if(assembled)lines.push(assembled);
+  for(const line of raw.toUpperCase().split(/[\r\n>]+/)){
+   const compact=line.replace(/[ \t]+/g,'');if(!compact)continue;
+   const numbered=/^([0-9A-F]):((?:[0-9A-F]{2})+)$/.exec(compact);
+   if(numbered){
+    const part=parseInt(numbered[1],16);
+    if(part===0){if(assembled!==null)flush();assembled=numbered[2];sequence=1;continue}
+    if(assembled!==null&&part===sequence&&sequence<16){assembled+=numbered[2];sequence++;continue}
+    assembled=null;sequence=0;expected=null;continue;
+   }
+   flush();
+   if(/^[0-9A-F]{3}$/.test(compact)){const count=parseInt(compact,16);if(count>=8&&count<=512)expected=count;continue}
+   const frame=/^(?:7E[89A-F]|18DAF1[0-9A-F]{2})(0[1-7])((?:[0-9A-F]{2}){1,7})$/.exec(compact);
+   if(frame){
+    const size=parseInt(frame[1],16);if(frame[2].length>=size*2)lines.push(frame[2].slice(0,size*2));continue;
+   }
+   lines.push(compact);
+  }
+  flush();
   const result=[];
   for(const line of lines){if(!/^[0-9A-F]+$/.test(line)||!line.startsWith(prefix))continue;const value=line.slice(prefix.length);if(bytes!==undefined&&value.length<bytes*2||value.length%2)continue;result.push(value.match(/../g)?.map(x=>parseInt(x,16))||[])}
   return result;
@@ -16,10 +32,52 @@
 
  function supported(raw,base=0){if(!Number.isInteger(base)||base<0||base>224||base%32)return null;const responses=payloads(raw,'41'+base.toString(16).padStart(2,'0').toUpperCase(),4);if(!responses.length)return null;const out=[];for(let i=0;i<32;i++)if(responses.some(p=>p[Math.floor(i/8)]&(1<<(7-i%8))))out.push((base+i+1).toString(16).padStart(2,'0').toUpperCase());return out}
 
+ // J1979 Mode 06 CAN and Mode 09 supported-ID page 00, headerless as negotiated by the bridge.
+ // Advertised IDs are not decoded monitor values and never imply all controllers were reached.
+ function modeSupport(raw,mode){
+  const service=mode==='mode06'?'46':mode==='mode09'?'49':null;
+  if(!service)return null;
+  const pages=payloads(raw,service+'00',4).filter(data=>data.length===4);
+  if(!pages.length)return null;
+  const ids=[];
+  for(let id=1;id<32;id++)if(pages.some(page=>page[(id-1)>>3]&(1<<(7-((id-1)%8)))))
+   ids.push(id.toString(16).padStart(2,'0').toUpperCase());
+  return {ids,hasNextPage:pages.some(page=>(page[3]&1)!==0)};
+ }
+
+ // ELM327 CAN automatic formatting (ATH0): 014 byte count, then 6+7+7
+ // bytes split over exactly 0:, 1:, 2:. Reject every ambiguous/truncated form.
+ function readVin(raw){
+  if(typeof raw!=='string'||raw.length>512)return null;
+  const lines=raw.toUpperCase().split(/[\r\n>]+/).map(line=>line.replace(/[ \t]+/g,'')).filter(Boolean);
+  if(lines[0]==='0902')lines.shift();
+  if(lines.length!==4||lines[0]!=='014'||!/^0:490201[0-9A-F]{6}$/.test(lines[1])||
+    !/^1:[0-9A-F]{14}$/.test(lines[2])||!/^2:[0-9A-F]{14}$/.test(lines[3]))return null;
+  const hex=lines[1].slice(8)+lines[2].slice(2)+lines[3].slice(2);
+  const vin=String.fromCharCode(...hex.match(/../g).map(value=>parseInt(value,16)));
+  return /^[A-HJ-NPR-Z0-9]{17}$/.test(vin)?vin:null;
+ }
+
  function dtc(raw,mode='43'){
-  const responses=payloads(raw,mode);if(!responses.length)return null;const codes=[];
-  for(const p of responses)for(let i=0;i+1<p.length;i+=2){const a=p[i],b=p[i+1];if(a===0&&b===0)continue;codes.push('PCBU'[a>>6]+((a>>4)&3).toString()+((a&15)*256+b).toString(16).toUpperCase().padStart(3,'0'))}
-  return [...new Set(codes)];
+  if(!['43','47','4A'].includes(mode))return null;
+  const responses=payloads(raw,mode);if(!responses.length)return null;
+  const codes=[];let valid=0,malformed=false;
+  for(const payload of responses){
+   let pairBytes=payload;
+   // ISO 15765-4 places a code-count byte before complete pairs. Legacy
+   // headerless replies have code pairs only. Never decode a truncated count.
+   if(payload.length%2){
+    const count=payload[0],end=1+count*2;
+    if(end>payload.length||payload.slice(end).some(b=>b!==0)){malformed=true;continue}
+    pairBytes=payload.slice(1,end);
+    let countMatches=true;for(let i=0;i<pairBytes.length;i+=2)if(pairBytes[i]===0&&pairBytes[i+1]===0)countMatches=false;
+    if(!countMatches){malformed=true;continue}
+   }else if(!payload.length){malformed=true;continue}
+   valid++;
+   for(let i=0;i<pairBytes.length;i+=2){const a=pairBytes[i],b=pairBytes[i+1];if(a===0&&b===0)continue;
+    codes.push('PCBU'[a>>6]+((a>>4)&3).toString()+((a&15)*256+b).toString(16).toUpperCase().padStart(3,'0'))}
+  }
+  return valid&&(!malformed||codes.length)?[...new Set(codes)]:null;
  }
  function decodeReadiness(p){const [a,b,c,d]=p,compression=!!(b&8);
   const names=compression?['NMHC catalyst','NOx/SCR','Reserved','Boost pressure','Reserved','Exhaust gas sensor','PM filter','EGR/VVT']:['Catalyst','Heated catalyst','Evaporative system','Secondary air','A/C refrigerant','Oxygen sensor','Oxygen heater','EGR/VVT'];
@@ -40,5 +98,5 @@
   if(pid==='0D')return {value:p[0],unit:'km/h'};
   return null;
  }
- const api={payload,payloads,supported,dtc,readiness,freeze};root.TablohAdvancedObd=api;if(typeof module==='object'&&module.exports)module.exports=api;
+ const api={payload,payloads,supported,modeSupport,readVin,dtc,readiness,freeze};root.TablohAdvancedObd=api;if(typeof module==='object'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

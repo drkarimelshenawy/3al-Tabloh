@@ -17,3 +17,19 @@ test('multiple ECU responses cannot conceal an illuminated MIL or an incomplete 
 });
 
 test('supported PID discovery merges ECU bitmaps and validates block alignment',()=>{assert.deepEqual(core.supported('41 00 80 00 00 00\r41 00 40 00 00 01'),['01','02','20']);assert.equal(core.supported('41 01 FF FF FF FF',1),null)});
+
+test('CAN DTC count is not decoded as a fault and truncation never means clean',()=>{
+ assert.deepEqual(core.dtc('43 01 03 00'),['P0300']);
+ assert.deepEqual(core.dtc('43 02 03 00 C1 23'),['P0300','U0123']);
+ assert.deepEqual(core.dtc('43 00'),[]);
+ assert.deepEqual(core.dtc('47 01 04 20','47'),['P0420']);
+ assert.deepEqual(core.dtc('7E8 04 4A 01 C1 23 00 00 00','4A'),['U0123']);
+ assert.equal(core.dtc('43 01'),null);
+ assert.equal(core.dtc('43 00 1A FF'),null);
+ assert.equal(core.dtc('43 02 03 00'),null);
+ assert.equal(core.dtc('43 00\r43 02 03 00'),null);
+ assert.equal(core.dtc('43'),null);
+ assert.equal(core.dtc('0: 43 01\r2: 03 00'),null);
+ assert.deepEqual(core.dtc('008\r0: 43 03 01 33 03 00\r1: C1 23'),['P0133','P0300','U0123']);
+ assert.equal(core.dtc('008\r0: 43 03 01 33 03 00'),null);
+});

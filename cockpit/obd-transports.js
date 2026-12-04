@@ -5,18 +5,48 @@
  const LABELS=Object.freeze({'05':['حرارة التبريد','Coolant'],'0C':['دورات المحرك','RPM'],
   '0D':['السرعة','Speed'],'0F':['حرارة السحب','Intake temperature'],'11':['دواسة البنزين','Throttle'],
   '2F':['مستوى الوقود','Fuel level'],'42':['جهد وحدة التحكم','Control module voltage'],
+  '06':['تصحيح الوقود السريع • بنك ١','Short-term fuel trim · bank 1'],
+  '07':['تصحيح الوقود الطويل • بنك ١','Long-term fuel trim · bank 1'],
+  '08':['تصحيح الوقود السريع • بنك ٢','Short-term fuel trim · bank 2'],
+  '09':['تصحيح الوقود الطويل • بنك ٢','Long-term fuel trim · bank 2'],
+  '0A':['ضغط الوقود','Fuel pressure'],'0E':['تقديم توقيت الإشعال','Timing advance'],
+  '14':['جهد حساس الأكسجين ١','Oxygen sensor 1 voltage'],
   '04':['حِمل المحرك','Engine load'],'0B':['ضغط مجمع السحب','Intake manifold pressure'],
   '10':['تدفق الهواء','Mass air flow'],'1F':['مدة تشغيل المحرك','Engine run time'],
   '46':['الحرارة الخارجية','Ambient temperature'],'5C':['حرارة الزيت','Engine oil temperature'],
   '5E':['معدل استهلاك الوقود','Engine fuel rate']});
  const GROUPS=Object.freeze([
-  {labels:['المحرك والحركة','Engine & motion'],icon:'◉',pids:['0C','0D','04','11','1F']},
+  {labels:['المحرك والحركة','Engine & motion'],icon:'◉',pids:['0C','0D','04','11','0E','1F']},
   {labels:['الحرارة والهواء','Temperature & air'],icon:'≈',pids:['05','5C','0F','46','0B','10']},
-  {labels:['الوقود والكهرباء','Fuel & electrical'],icon:'ϟ',pids:['2F','5E','42']}
+  {labels:['الوقود والكهرباء','Fuel & electrical'],icon:'ϟ',pids:['2F','5E','0A','42','06','07','08','09','14']}
  ]);
  const EXTRA=Object.freeze(Object.keys(LABELS).filter(pid=>!PIDS.includes(pid)));
  const TRANSPORT_NAMES=Object.freeze({wifi:'Wi-Fi TCP',classic:'Bluetooth Classic',ble:'Bluetooth LE',usb:'USB OTG'});
- const READ_ONLY_DIAGNOSTIC=/^(?:01[0-9A-F]{2}|020[25]00|020[CD]00|03|07|0A)$/;
+ const READ_ONLY_DIAGNOSTIC=/^(?:01[0-9A-F]{2}|020[25]00|020[CD]00|03|07|0A|0600|0900|0902)$/;
+ const DTC_QUERIES=Object.freeze([['storedDtc','03','43'],['pendingDtc','07','47'],['permanentDtc','0A','4A']]);
+ const evidenceList=values=>[...new Set([...values].filter(value=>typeof value==='string'&&/^[0-9A-F]{2}$/.test(value)))].sort();
+ function capabilitySnapshot({vehicleId,transport,connected,advertised=[],observed=[],pidDiscoveryComplete=false,report=null,extraModes={},observedAt}){
+  const active=connected===true&&typeof vehicleId==='string'&&vehicleId.length>0&&Object.hasOwn(TRANSPORTS,transport);
+  const supportedPids=active?evidenceList(advertised):[],observedPids=active?evidenceList(observed):[];
+  const mark=condition=>active&&condition?'supported':'unknown';
+  return {version:1,scope:'standard-obd-ii',vehicleId:active?vehicleId:null,connected:active,adapter:active?'ELM327-compatible':null,
+   transport:active?transport:null,protocol:null,observedAt:active&&Number.isFinite(observedAt)?observedAt:null,
+   mil:active&&typeof report?.readiness?.mil==='boolean'?report.readiness.mil:null,
+   storedDtcCount:active&&Array.isArray(report?.storedDtc)?Math.min(report.storedDtc.length,999):null,
+   supportedPids,observedPids,pidDiscoveryComplete:active&&pidDiscoveryComplete,
+   states:{mode01:mark(pidDiscoveryComplete||supportedPids.length>0||observedPids.length>0||report?.readiness!=null),
+    readiness:mark(report?.readiness!=null),storedCodes:mark(Array.isArray(report?.storedDtc)),
+    pendingCodes:mark(Array.isArray(report?.pendingDtc)),permanentCodes:mark(Array.isArray(report?.permanentDtc)),
+    freezeFrame:mark(Object.values(report?.freezeFrame??{}).some(value=>value!=null)),
+    mode05:'unknown',mode06:mark(extraModes.mode06?.ids.length>0),mode09:mark(extraModes.mode09?.ids.length>0),clearCodes:'disabled'}};
+ }
+ async function scanDiagnostics(readCommand,decoder,supportedPids){
+  const report={supportedPids,readiness:null,storedDtc:null,pendingDtc:null,permanentDtc:null,freezeFrame:{}};
+  report.readiness=decoder.readiness(await readCommand('0101'));
+  for(const [key,command,response] of DTC_QUERIES)report[key]=decoder.dtc(await readCommand(command),response);
+  for(const pid of ['02','05','0C','0D'])report.freezeFrame[pid]=decoder.freeze(pid,await readCommand('02'+pid+'00'));
+  return report;
+ }
  const FRESH_MS=5000;
  function readingState(row,supported,connected,now){
   if(!connected)return 'disconnected';
@@ -85,11 +115,33 @@
   });
   const liveButton=el('obdLive'),selfButton=el('obdSelfTest'),selfResult=el('obdSelfResult');
   selfButton?.closest?.('details')?.classList.add('obd-adapter-test');
+  let sessionTransport=null,sessionAdapterKey=null,capabilityReport=null,capabilityFingerprint=null,extendedModes={};
+  const observedPids=new Set();
   let sessionVehicle=null,retryCount=0,retryTimer=null,retrying=false,profileGeneration=0;
+  function publishCapabilities(persist=false){
+   const coverage=capabilitySnapshot({vehicleId:sessionVehicle,transport:sessionTransport,connected,advertised:advertisedSet,
+    observed:observedPids,pidDiscoveryComplete:supportedSet!==null,report:capabilityReport,extraModes:extendedModes,observedAt:Date.now()});
+   const {observedAt,...evidence}=coverage,fingerprint=JSON.stringify(evidence);
+   if(fingerprint!==capabilityFingerprint){
+    capabilityFingerprint=fingerprint;
+    root.dispatchEvent?.(new CustomEvent('tabloh-obd-capabilities',{detail:coverage}));
+   }
+   const save=root.TablohObdProfiles?.saveCoverage;
+   if(persist&&coverage.connected&&typeof save==='function'&&Object.values(coverage.states).includes('supported')){
+    const sealed={...coverage,adapterKey:sessionAdapterKey};
+    return Promise.resolve().then(()=>save(sealed.vehicleId,sealed)).catch(()=>{});
+   }
+  }
   const reconnect=doc.createElement('input'),reconnectLabel=doc.createElement('label');reconnect.type='checkbox';reconnectLabel.className='obd-reconnect';reconnectLabel.append(reconnect,doc.createTextNode(t('إعادة اتصال اختيارية، 3 محاولات بحد أقصى','Optional reconnect, maximum 3 attempts')));el('obdWifi').append(reconnectLabel);
   async function loadProfile(){const mark=++profileGeneration;if(connected||busy||closing)return;clearDevices();reconnect.checked=false;mode.value='wifi';el('obdHost').value='';el('obdPort').value='35000';controls();idle();try{const store=root.TablohObdProfiles;if(!store)return;const id=await store.current(),p=await store.read(id);if(mark!==profileGeneration||busy||connected||closing)return;if(!p)return;mode.value=p.kind;el('obdHost').value=p.host;el('obdPort').value=p.port;baud.value=p.baud;if(p.id){const option=doc.createElement('option');option.value=p.id;option.textContent=p.label||p.id;devices.append(option);devices.value=p.id}reconnect.checked=p.reconnect===true;controls()}catch{/* No saved adapter yet. */}}
   function scheduleReconnect(){if(!reconnect.checked||doc.hidden||isDriving()||retryCount>=3||!sessionVehicle)return;clearTimeout(retryTimer);const vehicle=sessionVehicle,mark=profileGeneration;retryTimer=setTimeout(async()=>{try{if(await root.TablohObdProfiles.current()!==vehicle)return;if(mark!==profileGeneration||sessionVehicle!==vehicle||doc.hidden||isDriving()||!reconnect.checked||busy||connected||closing)return;retryCount++;retrying=true;connect.click()}catch{}},[2000,5000,10000][retryCount]);}
-  root.addEventListener('tabloh-active-vehicle',()=>{clearTimeout(retryTimer);retryCount=0;sessionVehicle=null;resetHistoryView();void loadProfile()});
+  root.addEventListener('tabloh-active-vehicle',event=>{
+   clearTimeout(retryTimer);retryCount=0;resetHistoryView();
+   if(event.detail?.vehicleId===sessionVehicle&&sessionVehicle)return;
+   sessionVehicle=null;
+   if(plugin||busy||connected)void close().then(loadProfile);
+   else void loadProfile();
+  });
 
   let latestInspection=null,historyEpoch=0,inspectionBusy=false;
   const advanced=doc.createElement('section'),advancedStatus=doc.createElement('p'),advancedResults=doc.createElement('div');
@@ -104,7 +156,15 @@
   const rawPid=doc.createElement('select'),rawRead=doc.createElement('button');rawPid.setAttribute('aria-label',t('PID مدعوم','Supported PID'));rawRead.type='button';rawRead.textContent=t('قراءة PID المختار (رد خام)','Read selected PID (raw response)');
   rawRead.onclick=async()=>{const pid=rawPid.value;if(busy||live||!connected||isDriving()||!advertisedSet.has(pid))return;busy=true;controls();try{const raw=await diagnostic('01'+pid),valid=root.TablohAdvancedObd?.payload(raw,'41'+pid);advancedStatus.textContent=valid?('PID '+pid+' · '+t('رد خام موثّق؛ لا تخمين للوحدات: ','Raw response; units are not inferred: ')+String(raw).slice(0,4096)):t('لا يوجد رد صالح لهذا PID','No valid response for this PID')}catch(error){await close();advancedStatus.textContent=error.message}finally{busy=false;controls()}};
   const saveReport=doc.createElement('button');saveReport.type='button';saveReport.textContent=t('حفظ تقرير الفحص','Save inspection');saveReport.disabled=true;
-  tools.append(diagnosticButton,saveReport,detectButton);
+  const probeModesButton=doc.createElement('button');probeModesButton.type='button';
+  probeModesButton.textContent=t('تحقق من دعم التشخيص الإضافي','Check additional diagnostic support');
+  const vinButton=doc.createElement('button'),vinText=doc.createElement('p');
+  vinButton.type='button';vinButton.textContent=t('قراءة رقم الهيكل مؤقتًا','Read VIN temporarily');vinButton.hidden=true;
+  vinText.hidden=true;vinText.dir='ltr';vinText.className='obd-diagnostic-status';
+  let vinTimer=null;
+  function hideVin(){clearTimeout(vinTimer);vinTimer=null;vinText.textContent='';vinText.hidden=true;}
+  tools.append(diagnosticButton,saveReport,detectButton,probeModesButton,vinButton);
+  advanced.append(vinText);
   const lab=doc.createElement('details'),labTitle=doc.createElement('summary');labTitle.textContent=t('ردود الحساسات الخام','Raw sensor responses');lab.append(labTitle,rawPid,rawRead);
   const history=doc.createElement('details'),historyTitle=doc.createElement('summary'),historyStatus=doc.createElement('p'),historyList=doc.createElement('div'),savedReport=doc.createElement('section');
   history.className='obd-history';historyTitle.textContent=t('سجل الفحوصات','Inspection history');historyStatus.setAttribute('role','status');
@@ -192,20 +252,58 @@
    try{
     if(!root.TablohAdvancedObd)throw Error('decoder-unavailable');
     const pids=await detectSensors(root.TablohAdvancedObd);
+    void publishCapabilities(true);
     advancedStatus.textContent=pids.length?t('الحساسات المعلنة: ','Advertised PIDs: ')+pids.length:t('لم يصل رد صالح لاكتشاف الحساسات.','No valid sensor discovery response.');
    }catch(error){await close();advancedStatus.textContent=t('تعذر اكتشاف الحساسات: ','Sensor discovery failed: ')+error.message}
    finally{busy=false;controls()}
+  };
+  probeModesButton.onclick=async()=>{
+   if(busy||!connected||live||isDriving()||doc.hidden)return;
+   busy=true;controls();const mark=token;
+   try{
+    const decoder=root.TablohAdvancedObd;if(typeof decoder?.modeSupport!=='function')throw Error('decoder-unavailable');
+    const evidence={};
+    for(const [key,command] of [['mode06','0600'],['mode09','0900']]){
+     if(mark!==token||isDriving()||doc.hidden)return;
+     const parsed=decoder.modeSupport(await diagnostic(command),key);
+     if(mark!==token)return;
+     evidence[key]=parsed;
+    }
+    extendedModes=evidence;void publishCapabilities(true);
+    const label=(key)=>evidence[key]?.ids.length?t('مُعلن','Advertised'):t('غير متحقق','Unverified');
+    advancedStatus.textContent='06 · '+label('mode06')+'  |  09 · '+label('mode09')+'  |  05 · '+t('غير مختبر','Not probed');
+   }catch{
+    // The bridge may drop an errored transport; never present its old evidence as current.
+    if(mark===token){await close();advancedStatus.textContent=t('تعذر التحقق من دعم التشخيص الإضافي.','Additional diagnostic support could not be verified.');}
+   }finally{if(mark===token){busy=false;controls()}}
+  };
+  vinButton.onclick=async()=>{
+   if(busy||!connected||live||isDriving()||doc.hidden||!extendedModes.mode09?.ids.includes('02'))return;
+   if(!root.confirm(t('اقرأ رقم الهيكل الآن والسيارة متوقفة؟ هيتعرض مؤقتًا ومش هيتحفظ.','Read the VIN with the vehicle parked? It is displayed temporarily and is not saved.')))return;
+   if(isDriving()||doc.hidden||!connected)return;
+   const mark=token;busy=true;hideVin();controls();
+   try{
+    const decoder=root.TablohAdvancedObd;
+    if(typeof decoder?.readVin!=='function')throw Error('decoder-unavailable');
+    const vin=decoder.readVin(await diagnostic('0902'));
+    if(mark!==token||!connected||isDriving()||doc.hidden)return;
+    if(!vin){advancedStatus.textContent=t('رقم الهيكل غير متحقق من رد المحول.','The adapter did not return a verifiable VIN.');return;}
+    vinText.textContent='VIN · '+vin;vinText.hidden=false;vinTimer=setTimeout(hideVin,30000);
+   }catch{
+    if(mark===token){await close();advancedStatus.textContent=t('تعذرت قراءة رقم الهيكل.','Could not read the VIN.');}
+   }finally{if(mark===token){busy=false;controls()}}
   };
   diagnosticButton.onclick=async()=>{
    if(busy||!connected||live||isDriving())return;busy=true;latestInspection=null;advancedResults.hidden=true;controls();
    try{
     const decoder=root.TablohAdvancedObd;if(!decoder)throw Error('decoder-unavailable');
-    const report={supportedPids:await detectSensors(decoder),readiness:null,storedDtc:null,pendingDtc:null,permanentDtc:null,freezeFrame:{}};
-   report.readiness=decoder.readiness(await diagnostic('0101'));
-    for(const [key,command,response] of [['storedDtc','03','43'],['pendingDtc','07','47'],['permanentDtc','0A','4A']])report[key]=decoder.dtc(await diagnostic(command),response);
-    for(const pid of ['02','05','0C','0D'])report.freezeFrame[pid]=decoder.freeze(pid,await diagnostic('02'+pid+'00'));
+    const report=await scanDiagnostics(diagnostic,decoder,await detectSensors(decoder));
+    capabilityReport=report;
+    const coverage=capabilitySnapshot({vehicleId:sessionVehicle,transport:sessionTransport,connected,advertised:advertisedSet,
+     observed:observedPids,pidDiscoveryComplete:supportedSet!==null,report,extraModes:extendedModes,observedAt:Date.now()});
+    void publishCapabilities(true);
     renderDiagnostics(report);
-    latestInspection=root.TablohObdProfiles?.normalizeInspection({...report,id:root.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2),at:Date.now(),transport:mode.value})||null;
+    latestInspection=root.TablohObdProfiles?.normalizeInspection({...report,coverage:{...coverage,adapterKey:sessionAdapterKey},id:root.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2),at:Date.now(),transport:mode.value})||null;
     advancedStatus.textContent=latestInspection?t('اكتمل الفحص. احفظ تقريره لو عايز تراجعه بعدين.','Inspection complete. Save the report to review it later.'):t('انتهى الطلب من غير بيانات كافية لحفظ تقرير.','The request finished without enough data to save a report.');
    }catch(error){await close();advancedStatus.textContent=t('تعذر الفحص: ','Diagnostic failed: ')+error.message}
    finally{busy=false;controls()}
@@ -276,7 +374,8 @@
   const resetChart=()=>{series.length=0;lastChartStamp=null;line.setAttribute('points','');chartLabel.textContent=t('بانتظار قياسات حديثة','Waiting for fresh samples')};
   chartMetric.onchange=resetChart;updateChartMetrics();resetChart();
   const render=(incoming=[])=>{
-   for(const row of incoming||[])samples.set(row.pid,row);
+   for(const row of incoming||[]){samples.set(row.pid,row);if(connected&&Number.isFinite(row.reading?.value))observedPids.add(row.pid);}
+   publishCapabilities();
    const now=Date.now(),rows=[];let liveCount=0;
    for(const [pid,{card,value,quality}] of cards){
     const row=samples.get(pid),state=readingState(row,supportedSet?supportedSet.has(pid):null,connected,now);
@@ -319,6 +418,10 @@
    scan.disabled=busy||connected||closing||!enabled;connect.disabled=busy||connected||closing||!enabled;
    const locked=isDriving();
    detectButton.disabled=diagnosticButton.disabled=!connected||busy||live||closing||locked;
+   probeModesButton.disabled=detectButton.disabled;
+   vinButton.hidden=!connected||!extendedModes.mode09?.ids.includes('02');
+   vinButton.disabled=vinButton.hidden||detectButton.disabled;
+   if(locked||doc.hidden||vinButton.hidden)hideVin();
    saveReport.disabled=!latestInspection||!sessionVehicle||detectButton.disabled||inspectionBusy;
    rawRead.disabled=detectButton.disabled||!rawPid.options.length;rawPid.disabled=rawRead.disabled;
    el('obdWifi').classList.toggle('obd-driving',locked);
@@ -332,7 +435,7 @@
   };
   const use=kind=>{const host=nativeHost(root);return available(root,kind)?host.Capacitor.registerPlugin(TRANSPORTS[kind]):null};
   async function close(message){
-   if(closing)return;closing=true;rawPid.replaceChildren();supportedSet=null;advertisedSet=new Set();latestInspection=null;samples.clear();extraCursor=0;advancedResults.hidden=true;advancedResults.textContent='';advancedStatus.textContent='';updateChartMetrics();resetChart();stopLive();token++;const old=plugin;plugin=null;connected=false;busy=false;
+   if(closing)return;closing=true;sessionTransport=null;sessionAdapterKey=null;capabilityReport=null;extendedModes={};observedPids.clear();hideVin();rawPid.replaceChildren();supportedSet=null;advertisedSet=new Set();latestInspection=null;samples.clear();extraCursor=0;advancedResults.hidden=true;advancedResults.textContent='';advancedStatus.textContent='';updateChartMetrics();resetChart();stopLive();token++;const old=plugin;plugin=null;connected=false;busy=false;
    render(null);controls();
    try{await old?.disconnect?.()}catch{}
    finally{closing=false;controls()}
@@ -377,12 +480,17 @@
    plugin=adapter;busy=true;const mark=++token;controls();
    announce(t('جارٍ الاتصال… احتفظ بالسيارة متوقفة.','Connecting… Keep vehicle parked.'));
    try{
-    sessionVehicle=await root.TablohObdProfiles.current();
-    if(mark!==token||doc.hidden)return;
+    const vehicle=await root.TablohObdProfiles.current();
+    if(mark!==token)return;
+    if(doc.hidden||isDriving()){await close();return;}
+    sessionVehicle=vehicle;
     const r=await adapter.connect(opts);
     if(mark!==token){await adapter.disconnect();return}
     if(r?.connected!==true)throw Error('failed');
-    connected=true;busy=false;render(null);controls();
+    let key=null;try{key=await root.TablohObdProfiles.adapterFingerprint?.(kind,opts)||null}catch{}
+    if(mark!==token){await adapter.disconnect();return}
+    if(doc.hidden||isDriving()){await close();return;}
+    sessionAdapterKey=key;sessionTransport=kind;connected=true;busy=false;render(null);controls();
     void root.TablohObdProfiles.write(sessionVehicle,{kind,...opts,id:devices.value,host:el('obdHost').value,port:el('obdPort').value,baud:baud.value,label:devices.selectedOptions?.[0]?.textContent||'',reconnect:reconnect.checked}).catch(()=>announce(t('متصل، لكن تعذر حفظ المحول للمركبة.','Connected, but adapter profile could not be saved.')));
     announce(t('متصل بالمحول. اضغط قراءة مرة واحدة.','Connected. Press Read once.'));
    }catch{if(mark===token)void close(t('فشل الاتصال؛ راجع الجهاز والصلاحيات.','Connection failed; check adapter and permissions.')).then(scheduleReconnect)}
@@ -422,7 +530,7 @@
   root.addEventListener('pagehide',()=>clearTimeout(retryTimer));
   doc.addEventListener('visibilitychange',()=>{if(doc.hidden)clearTimeout(retryTimer)});
  }
- const api=Object.freeze({TRANSPORTS,PIDS,EXTRA,available,options,snapshot,selfTest,readingState,init});
+ const api=Object.freeze({TRANSPORTS,PIDS,EXTRA,available,options,snapshot,selfTest,readingState,capabilitySnapshot,scanDiagnostics,init});
  root.TablohObdTransports=api;
  if(typeof module!=='undefined'&&module.exports)module.exports=api;
  if(typeof document!=='undefined')document.addEventListener('DOMContentLoaded',init);

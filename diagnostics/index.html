@@ -1,12 +1,129 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#0b2944"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'self'; object-src 'none'"><title>دليل أكواد الأعطال — ع التابلوه (تجريبي)</title><link rel="stylesheet" href="diagnostics.css"><link rel="stylesheet" href="../assets/module-shell.css"><script src="../assets/module-shell.js" defer></script></head><body><header class="module-app-header"><a href="../index.html#/home" aria-label="Home"><img src="../assets/logo-horizontal.png" alt="ع التابلوه"></a><a class="module-settings" href="../index.html#/settings" data-ar="الإعدادات" data-en="Settings">الإعدادات</a></header>
-<header class="subpage-brandbar" role="banner"><a class="subpage-brand-home" href="../index.html#/home" aria-label="العودة للرئيسية"><img src="../assets/logo-horizontal.png" alt="ع التابلوه"></a><a class="subpage-section-link" href="../index.html#/maintenance">الصيانة <span aria-hidden="true">‹</span></a></header>
-<p><a href="../cockpit/index.html?mode=drive&amp;panel=obd">اتصال وفحص OBD الفعلي / Live OBD connection and diagnostics</a></p><main class="layout">
-<header class="hero"><div class="topbar"><a class="back" href="../#/maintenance" aria-label="العودة لقسم الصيانة">↩ <span>الرجوع للصيانة</span></a><span class="beta">مرجعي · تجريبي</span></div><div class="headline"><span class="hero-icon" aria-hidden="true">⌕</span><div><h1>فهرس أكواد أعطال السيارات</h1><p>بحث محلي بدون اتصال بالسيارة أو تعديل بياناتها</p></div></div></header>
-<section class="warning" role="note"><strong>⚠ دليل مرجعي وليس تشخيصًا</strong><p>معنى كود العطل قد يختلف حسب المركبة. الكود وحده لا يثبت تلف قطعة، ولا يبرر المسح أو الإصلاح. هذه الصفحة لا تتصل بالمركبة.</p><details><summary>تفاصيل المصدر وحدود الدقة</summary><p>الأوصاف الإنجليزية مستخرجة من قاعدة OBDex كمرجع أولي فقط؛ لم تُراجع جميع الأكواد فنيًا. قد يختلف التفسير حسب الشركة والموديل ووحدة التحكم، ولا تتوفر هنا قراءة أو مسح لأكواد الأعطال.</p></details></section>
-<section class="searchbox"><label for="q">الكود أو كلمة من وصفه الإنجليزي</label><div class="input-row"><input id="q" type="search" spellcheck="false" autocapitalize="characters" autocomplete="off" placeholder="P0420 أو Oxygen sensor" aria-describedby="tips"><button id="clear" type="button">مسح</button></div><small id="tips">بحث في الأوصاف الإنجليزية الأصلية، مع إمكانية تصفية النظام. تصنيف النظام لا يحدد سبب العطل.</small><div class="examples" aria-label="أمثلة بحث"><span>جرّب:</span><button data-example="P0420" type="button">P0420</button><button data-example="P0300" type="button">P0300</button><button data-example="U0001" type="button">U0001</button></div>
-<div class="system-filters" role="group" aria-label="تصفية نوع الكود"><button type="button" data-system="all" aria-pressed="true" class="active">الكل</button><button type="button" data-system="P" aria-pressed="false">P · نقل الحركة</button><button type="button" data-system="B" aria-pressed="false">B · الهيكل</button><button type="button" data-system="C" aria-pressed="false">C · الشاسيه</button><button type="button" data-system="U" aria-pressed="false">U · الشبكات</button></div>
-</section>
-<section class="results"><div class="results-head"><h2>النتائج</h2><span id="count" role="status" aria-live="polite">جاري التحميل…</span></div><p class="source-status" id="source-status">فهرس OBDex تجريبي</p><div id="results-list" class="results-list"><p class="empty">تحميل الفهرس من الملف المحلي…</p></div><p class="copy-feedback" id="copy-status" role="status" aria-live="polite"></p></section>
-<section class="next-steps"><h2>إذا ظهر لك كود عطل فعلي</h2><ol><li>سجّل الكود كاملًا وأي أعراض أو لمبات تحذير ظاهرة.</li><li>راجع دليل سيارتك أو مختصًا مؤهلًا، وتأكد من معنى الكود لموديلك وسنة الصنع.</li><li>لا تمسح الكود، ولا تغيّر قطعة، اعتمادًا على الوصف وحده.</li><li>إذا كانت السيارة غير آمنة للتشغيل، أوقفها في مكان آمن واطلب مساعدة مناسبة.</li></ol><a href="../roadside/" class="roadside-link">إرشادات السلامة عند التعطل على الطريق</a></section>
-<footer><p>المصدر: <a href="https://github.com/foerbsnavi/obdex" rel="noopener noreferrer" target="_blank">OBDex</a> — CC0-1.0. وصف المصدر لا يساوي اعتماد SAE أو الشركة المصنعة. إطار تعريفات الأكواد موضح في <a href="https://saemobilus.sae.org/standards/j2012_202509-diagnostic-trouble-code-definitions" rel="noopener noreferrer" target="_blank">SAE J2012</a> (لم يُنسخ محتوى المعيار).</p><p>لا تخزّن الصفحة بحثك، ولا ترسله إلى خادم خارجي. لا تجمع بيانات سيارتك أو موقعك.</p></footer>
-</main><script src="catalog-core.js"></script><script src="diagnostics.js"></script><nav class="unified-module-nav" aria-label="أقسام التطبيق"><a href="../index.html#/home"><span aria-hidden="true">⌂</span><span data-ar="الرئيسية" data-en="Home">الرئيسية</span></a><a href="../index.html#/cars"><span aria-hidden="true">▣</span><span data-ar="مركباتي" data-en="Vehicles">مركباتي</span></a><a href="../index.html#/maintenance"><span aria-hidden="true">⚒</span><span data-ar="الصيانة" data-en="Maintenance">الصيانة</span></a><a href="../index.html#/activity"><span aria-hidden="true">▤</span><span data-ar="التقارير والسجل" data-en="Reports & history">التقارير والسجل</span></a><a href="../index.html#/settings"><span aria-hidden="true">⚙</span><span data-ar="الإعدادات" data-en="Settings">الإعدادات</span></a></nav></body></html>
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+ <meta name="robots" content="noindex,nofollow">
+ <meta name="theme-color" content="#071522">
+ <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'self'; object-src 'none'">
+ <title>التشخيص والصيانة الذكية | ع التابلوه</title>
+ <link rel="stylesheet" href="../assets/module-shell.css">
+ <link rel="stylesheet" href="diagnostics.css">
+ <link rel="stylesheet" href="smart-obd-reports.css">
+ <script src="../assets/module-shell.js" defer></script>
+ <script src="../assets/active-vehicle.js" defer></script>
+ <script src="../assets/core-services.js" defer></script>
+ <script src="../assets/obd-profile-store.js?v=2" defer></script>
+ <script src="../assets/encrypted-transfer.js?v=0.9.10.1" defer></script>
+ <script src="catalog-core.js" defer></script>
+ <script src="diagnostics.js" defer></script>
+ <script src="smart-obd-reports.js" defer></script>
+</head>
+<body>
+ <header class="module-app-header">
+  <a href="../index.html#/home" aria-label="3al-Tabloh"><img src="../assets/logo-horizontal.png" alt="ع التابلوه"></a>
+  <a class="module-settings" href="../index.html#/settings" data-ar="الإعدادات" data-en="Settings">الإعدادات</a>
+ </header>
+ <main id="smart-obd" class="obd-layout">
+  <section class="obd-hero" aria-labelledby="obd-title">
+   <div class="obd-hero-copy">
+    <p class="obd-overline"><span aria-hidden="true"></span><bdi>SMART OBD</bdi><span aria-hidden="true"></span></p>
+    <h1 id="obd-title" data-ar="التشخيص والصيانة الذكية" data-en="Smart Diagnostics &amp; Service">التشخيص والصيانة الذكية</h1>
+    <p class="obd-lead" data-ar="افحص البيانات التي تدعمها سيارتك، افهم الأكواد، وراجع فحوصاتك في مكان واحد." data-en="Scan what your vehicle supports, understand fault codes, and review your inspections in one place.">افحص البيانات التي تدعمها سيارتك، افهم الأكواد، وراجع فحوصاتك في مكان واحد.</p>
+    <div class="obd-hero-actions">
+     <a class="obd-button obd-primary" href="../cockpit/index.html?mode=drive&amp;panel=obd">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5v3m10-3v3M5 8h14v4a6 6 0 0 1-6 6h-2a6 6 0 0 1-6-6zm7 10v3M10 12h4"/></svg>
+      <span data-ar="الاتصال وفتح الفحص" data-en="Connect &amp; open scan">الاتصال وفتح الفحص</span>
+     </a>
+     <a class="obd-button obd-secondary" href="#obd-reference">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/></svg>
+      <span data-ar="البحث عن كود" data-en="Look up a code">البحث عن كود</span>
+     </a>
+    </div>
+   </div>
+   <div class="obd-hero-graphic" aria-hidden="true">
+    <svg viewBox="0 0 320 190" fill="none">
+     <defs><radialGradient id="diag-glow"><stop stop-color="#5af0d0" stop-opacity=".24"/><stop offset="1" stop-color="#5af0d0" stop-opacity="0"/></radialGradient><linearGradient id="diag-line" x1="12" x2="310" y1="0" y2="0" gradientUnits="userSpaceOnUse"><stop stop-color="#5af0d0" stop-opacity=".15"/><stop offset=".46" stop-color="#94ffe6"/><stop offset="1" stop-color="#5af0d0" stop-opacity=".18"/></linearGradient></defs>
+     <ellipse cx="162" cy="98" rx="148" ry="88" fill="url(#diag-glow)"/>
+     <g stroke="#9dffe5" stroke-opacity=".19"><path d="M34 32h252v126H34zM34 56h252M34 81h252M34 106h252M34 132h252M65 32v126M97 32v126M129 32v126M161 32v126M193 32v126M225 32v126M257 32v126"/><circle cx="161" cy="95" r="58"/><circle cx="161" cy="95" r="72" stroke-dasharray="3 6"/></g>
+     <path d="M14 107h48l13-14 20 23 13-13h18l17-35 17 63 17-46 15 19h26l13-11 10 14h65" stroke="url(#diag-line)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+     <circle cx="177" cy="85" r="6" fill="#baffef"/><path d="M23 24h25m-25 0v18m274-18h-25m25 0v18M23 166h25m-25 0v-18m274 18h-25m25 0v-18" stroke="#70cfbd" stroke-opacity=".7" stroke-width="2" stroke-linecap="round"/>
+    </svg>
+   </div>
+  </section>
+
+  <div class="obd-context" aria-label="حالة التشخيص" data-label-ar="حالة التشخيص" data-label-en="Diagnostics context">
+   <section class="obd-context-item">
+    <span class="obd-context-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 14h16v4H4zm1 0 2-5h10l2 5M7 18v2m10-2v2M7.5 16h1m7 0h1"/></svg></span>
+    <div><p data-ar="المركبة النشطة" data-en="Active vehicle">المركبة النشطة</p><strong id="obd-active-vehicle" dir="auto" role="status" data-ar="جارٍ قراءة الجراج…" data-en="Checking your garage…">جارٍ قراءة الجراج…</strong></div>
+    <a class="obd-text-link" href="../index.html#/cars" data-ar="الجراج" data-en="Garage">الجراج</a>
+   </section>
+   <section class="obd-context-item">
+    <span class="obd-context-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 5v3m10-3v3M5 8h14v4a6 6 0 0 1-6 6h-2a6 6 0 0 1-6-6zm7 10v3M10 12h4"/></svg></span>
+    <div><p data-ar="اتصال المحوّل" data-en="Adapter connection">اتصال المحوّل</p><strong id="obd-connection-state" role="status">يُعرض في شاشة الفحص</strong></div>
+   </section>
+  </div>
+
+  <div class="obd-workspace">
+   <section id="obd-reference" class="obd-panel obd-reference" tabindex="-1" aria-labelledby="obd-reference-title">
+    <header class="obd-section-title">
+     <div><p class="obd-kicker" data-ar="المرجع المحلي" data-en="LOCAL REFERENCE">المرجع المحلي</p><h2 id="obd-reference-title" data-ar="موسوعة الأعطال" data-en="Fault code library">موسوعة الأعطال</h2></div>
+     <span class="obd-tag" data-ar="دون إنترنت" data-en="Offline">دون إنترنت</span>
+    </header>
+    <form id="obd-search" role="search">
+     <label for="q" data-ar="ابحث بالكود أو بكلمة من وصفه" data-en="Search by code or description">ابحث بالكود أو بكلمة من وصفه</label>
+     <div class="input-row">
+      <div class="obd-search-field"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/></svg>
+       <input id="q" type="search" dir="auto" maxlength="100" spellcheck="false" autocapitalize="characters" autocomplete="off" placeholder="P0420 أو Oxygen sensor" data-placeholder-ar="P0420 أو Oxygen sensor" data-placeholder-en="P0420 or Oxygen sensor" aria-describedby="tips">
+      </div>
+      <button id="clear" type="button" class="obd-button obd-quiet" data-ar="مسح البحث" data-en="Clear search">مسح البحث</button>
+     </div>
+     <small id="tips" data-ar="الوصف الإنجليزي الأصلي يظهر لو مفيش ترجمة عربية متاحة." data-en="The original English description is shown when an Arabic translation is unavailable.">الوصف الإنجليزي الأصلي يظهر لو مفيش ترجمة عربية متاحة.</small>
+     <div class="system-filters" role="group" aria-label="تصفية النظام" data-label-ar="تصفية النظام" data-label-en="Filter by system">
+      <button type="button" data-system="all" aria-pressed="true" data-ar="الكل" data-en="All">الكل</button>
+      <button type="button" data-system="P" aria-pressed="false" data-ar="المحرك ونقل الحركة" data-en="Powertrain">المحرك ونقل الحركة</button>
+      <button type="button" data-system="B" aria-pressed="false" data-ar="الهيكل" data-en="Body">الهيكل</button>
+      <button type="button" data-system="C" aria-pressed="false" data-ar="الشاسيه" data-en="Chassis">الشاسيه</button>
+      <button type="button" data-system="U" aria-pressed="false" data-ar="الشبكات" data-en="Network">الشبكات</button>
+     </div>
+    </form>
+    <section class="results" aria-labelledby="obd-results-title">
+     <header class="results-head"><h3 id="obd-results-title" data-ar="النتائج" data-en="Results">النتائج</h3><span id="count" role="status"></span></header>
+     <p class="source-status" id="source-status" hidden></p>
+     <div id="results-list" class="results-list"></div>
+     <div id="obd-examples" class="examples">
+      <span data-ar="جرّب كودًا:" data-en="Try a code:">جرّب كودًا:</span>
+      <button type="button" data-example="P0420"><bdi>P0420</bdi></button>
+      <button type="button" data-example="P0300"><bdi>P0300</bdi></button>
+      <button type="button" data-example="U0001"><bdi>U0001</bdi></button>
+     </div>
+     <p class="copy-feedback" id="copy-status" role="status"></p>
+    </section>
+   </section>
+   <aside class="obd-sidebar">
+    <section id="smart-obd-report-hub" class="obd-panel obd-report-hub" aria-label="سجل الفحوصات" data-label-ar="سجل الفحوصات" data-label-en="Inspection history"></section>
+    <section class="obd-panel obd-safety">
+     <p class="obd-kicker" data-ar="قبل ما تاخد قرار" data-en="BEFORE YOU ACT">قبل ما تاخد قرار</p>
+     <h2 data-ar="الكود بداية الفحص، مش حكم على القطعة" data-en="A code starts the diagnosis. It does not identify a failed part.">الكود بداية الفحص، مش حكم على القطعة</h2>
+     <p data-ar="سجّل الكود والأعراض، وراجع المعنى لموديل سيارتك. لا تمسح الكود أو تستبدل قطعة اعتمادًا على الوصف وحده." data-en="Record the code and symptoms, then confirm its meaning for your model. Do not erase codes or replace parts based on the description alone.">سجّل الكود والأعراض، وراجع المعنى لموديل سيارتك. لا تمسح الكود أو تستبدل قطعة اعتمادًا على الوصف وحده.</p>
+     <a class="obd-text-link" href="../roadside/" data-ar="إرشادات التعطل على الطريق ←" data-en="Roadside safety advice →">إرشادات التعطل على الطريق ←</a>
+    </section>
+   </aside>
+  </div>
+  <footer class="obd-footer">
+   <details class="obd-provenance">
+    <summary data-ar="المصادر وحدود التغطية" data-en="Sources &amp; coverage limits">المصادر وحدود التغطية</summary>
+    <p data-ar="بيانات OBDex مرجع تجريبي وليست اعتمادًا من المصنع. لم تُراجع جميع الأكواد فنيًا. ظهور كود في الموسوعة لا يعني دعم سيارتك أو محوّلك له." data-en="OBDex is an experimental reference, not manufacturer validation. Not every code has been technically verified. Listing a code does not prove your vehicle or adapter supports it.">بيانات OBDex مرجع تجريبي وليست اعتمادًا من المصنع. لم تُراجع جميع الأكواد فنيًا. ظهور كود في الموسوعة لا يعني دعم سيارتك أو محوّلك له.</p>
+    <p><a href="https://github.com/foerbsnavi/obdex" rel="noopener noreferrer" target="_blank"><bdi>OBDex · CC0-1.0</bdi></a> · <a href="https://saemobilus.sae.org/standards/j2012_202509-diagnostic-trouble-code-definitions" rel="noopener noreferrer" target="_blank"><bdi>SAE J2012</bdi></a></p>
+   </details>
+  </footer>
+ </main>
+ <nav class="unified-module-nav" aria-label="أقسام التطبيق">
+  <a href="../index.html#/home"><span aria-hidden="true">⌂</span><span data-ar="الرئيسية" data-en="Home">الرئيسية</span></a>
+  <a href="../index.html#/cars"><span aria-hidden="true">▣</span><span data-ar="مركباتي" data-en="Vehicles">مركباتي</span></a>
+  <a href="../index.html#/maintenance" aria-current="page"><span aria-hidden="true">⚒</span><span data-ar="الصيانة" data-en="Maintenance">الصيانة</span></a>
+  <a href="../index.html#/activity"><span aria-hidden="true">▤</span><span data-ar="التقارير والسجل" data-en="Reports &amp; history">التقارير والسجل</span></a>
+  <a href="../index.html#/settings"><span aria-hidden="true">⚙</span><span data-ar="الإعدادات" data-en="Settings">الإعدادات</span></a>
+ </nav>
+</body>
+</html>

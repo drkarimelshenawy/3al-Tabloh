@@ -1,0 +1,10 @@
+.obd-entry-head{display:flex;align-items:center;justify-content:space-between;gap:.85rem;flex-wrap:wrap;padding:.85rem 1rem;margin-block:.25rem .7rem;border:1px solid #46708a;border-radius:1rem;background:linear-gradient(115deg,#0e2b42,#123b50);color:#f5fafc}
+.obd-entry-head h2{margin:.2rem 0;font-size:clamp(1.08rem,3vw,1.32rem);color:#fff}
+.obd-entry-head p{margin:0;color:#cae4ec;font-size:.9rem}
+.obd-entry-head .obd-entry-kicker{color:#7fe5d6;letter-spacing:.12em;font-size:.73rem;font-weight:800}
+.obd-entry-head a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:.45rem .75rem;border:1px solid #80c0cd;border-radius:.65rem;color:#e9faff;text-decoration:none;background:#17384e}
+.obd-entry-head a:focus-visible{outline:2px solid #bee5e5;outline-offset:3px}
+body[data-driving-safety="active"] .obd-entry-head a{display:none}
+.auto-nav{position:relative}
+.smart-obd-drive-notice{position:absolute;z-index:5;inset-inline:.35rem;inset-block-start:.35rem;color:#f9e9cd;background:#262b33f5;border:1px solid #ccb181;border-radius:.55rem;padding:.25rem .5rem;margin:0;text-align:center;font-weight:700;font-size:clamp(.65rem,2vmin,.9rem);pointer-events:none}
+.smart-obd-drive-notice[hidden]{display:none}
