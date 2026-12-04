@@ -79,11 +79,11 @@ test('GPS late watch resolution is immediately cleared after user stop',async()=
 test('GPS Android plugin and UI are packaged but PWA never silently accesses location',()=>{
  const html=read('cockpit/index.html'),pkg=JSON.parse(read('package.json')),sw=read('sw.js'),ci=read('.github/workflows/android-capacitor-debug.yml');
  for(const id of ['gpsPanel','gpsStart','gpsStop','gpsStatus','gpsDescription'])assert.match(html,new RegExp('id="'+id+'"'));
- assert.match(html,/gps-speed\.js\?v=1/);
+ assert.match(html,/gps-speed\.js\?v=2/);
  assert.match(html,/gps-speed\.css\?v=1/);
  assert.equal(pkg.dependencies['@capacitor/geolocation'],'8.2.5');
  assert.match(pkg.scripts.check,/node --check cockpit\/gps-speed.js/);
- assert.match(sw,/cockpit\/gps-speed\.js\?v=1/);
+ assert.match(sw,/cockpit\/gps-speed\.js\?v=2/);
  assert.match(sw,/cockpit\/gps-speed\.css\?v=1/);
  assert.match(ci,/feat\/v4-cockpit-gps-speed-20261123/);
  const code=read('cockpit/gps-speed.js');

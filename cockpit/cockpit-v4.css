@@ -31,3 +31,15 @@
 .precision-ui .auto-media:has(.precision-seek[data-external=true]) .precision-media-metadata #autoPlayback{grid-area:2/1;min-width:0;white-space:normal}
 .precision-ui .precision-media-metadata .cockpit-v4-media-line{display:grid;grid-template-columns:minmax(0,1fr);gap:1px}
 .precision-ui .cockpit-v4-media-line .cockpit-v4-media-time{text-align:start;line-height:1.1}
+
+/* First-use shortcut is a sibling of the interactive preview, never a nested button. */
+.precision-ui .cockpit-v4-map-card{position:relative}
+.precision-ui .cockpit-v4-map-card .cockpit-v4-quick-map{
+ position:absolute;z-index:4;inset-block-start:8px;inset-inline-start:50%;transform:translateX(-50%);
+ width:max-content;max-width:calc(100% - 20px);min-height:44px;padding:4px 10px;
+ border:1px solid #87b9cf;border-radius:10px;background:#092336f2;color:#f8e4ba;font-weight:700;
+}
+[dir=rtl] .precision-ui .cockpit-v4-map-card .cockpit-v4-quick-map,.precision-ui:dir(rtl) .cockpit-v4-map-card .cockpit-v4-quick-map{transform:translateX(50%)}
+.precision-ui .cockpit-v4-quick-map[hidden]{display:none!important}
+.precision-ui .cockpit-v4-map-card .cockpit-v4-quick-map:focus-visible{outline:2px solid #b6eaff;outline-offset:2px}
+.precision-ui .nav-compass .cockpit-v4-map-hint{white-space:normal;line-height:1.2;padding:2px 4px}

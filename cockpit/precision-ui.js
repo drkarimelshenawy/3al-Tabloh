@@ -37,6 +37,7 @@ document.addEventListener('DOMContentLoaded',()=>queueMicrotask(()=>queueMicrota
  ]){
   const key=document.createElement('button');key.type='button';key.setAttribute('aria-label',label);key.title=label;
   key.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">'+shape+'</svg>';
+  if(id==='navDestination')key.dataset.chooseDestination='true';
   key.onclick=()=>{destination.click();document.getElementById(id)?.focus()};
   tools.append(key);
  }

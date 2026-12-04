@@ -78,6 +78,64 @@ const path=require('node:path'),http=require('node:http');
    assert.deepEqual(errors,[]);
    await page.close();
   }
+  const native=await browser.newPage({viewport:{width:1160,height:570},userAgent:'Chromium 3al-Tabloh (+https://github.com/drkarimelshenawy/3al-Tabloh)'});
+  const nativeErrors=[];
+  native.on('pageerror',error=>nativeErrors.push(error.message));
+  const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLbtAAAAABJRU5ErkJggg==','base64');
+  let tiles=0;
+  await native.route('https://tile.openstreetmap.org/**',route=>{tiles++;return route.fulfill({contentType:'image/png',body:png})});
+  await native.route('**/cockpit/index.html?mode=drive',async route=>{
+   const response=await route.fetch();
+   let html=await response.text();
+   if(!html.includes('src="cockpit-v4.js"'))html=html.replace('</head>','<link rel="stylesheet" href="cockpit-v4.css"><script src="integration-live.js" defer></script><script src="cockpit-v4.js" defer></script></head>');
+   await route.fulfill({response,body:html});
+  });
+  await native.addInitScript(()=>{
+   localStorage.setItem('3at-lang','en');
+   const gps=window.gpsMock={watches:0,requests:0,clears:0,granted:false,refresh:null};
+   window.Capacitor={isNativePlatform:()=>true,isPluginAvailable:name=>['Geolocation','TablohIntegration'].includes(name),
+    Plugins:{Geolocation:{
+     checkPermissions:async()=>({location:gps.granted?'granted':'prompt'}),
+     requestPermissions:async()=>{gps.requests++;return {location:gps.granted?'granted':'denied'}},
+     watchPosition:async(o,cb)=>{gps.watches++;gps.refresh=cb;return String(gps.watches)},
+     clearWatch:async()=>{gps.clears++}
+    },TablohIntegration:{startLive:async()=>{},stopLive:async()=>{},snapshot:async()=>({access:false})}}
+   };
+  });
+  const acceptMap=async accept=>{
+   native.once('dialog',dialog=>accept?dialog.accept():dialog.dismiss());
+   await native.locator('.cockpit-v4-quick-map').click();
+  };
+  await native.goto(base+'?mode=drive');
+  const quick=native.getByRole('button',{name:'Show my location map'});
+  await quick.waitFor();
+  assert.equal(await native.evaluate(()=>gpsMock.requests),0);
+  assert.equal(tiles,0);
+  await acceptMap(false);
+  assert.equal(await native.evaluate(()=>gpsMock.requests),0);
+  await acceptMap(true);
+  await native.getByRole('button',{name:'Retry location'}).waitFor();
+  assert.match(await native.locator('#liveMapHint').textContent(),/Allow precise location/);
+  assert.equal(tiles,0);
+  await native.evaluate(()=>gpsMock.granted=true);
+  await native.getByRole('button',{name:'Retry location'}).click();
+  await native.getByRole('button',{name:'Finding your location…'}).waitFor();
+  await native.waitForFunction(()=>typeof gpsMock.refresh==='function');
+  await native.evaluate(()=>gpsMock.refresh(null,{message:'Temporary signal loss'}));
+  await native.getByRole('button',{name:'Retry location'}).click();
+  await native.waitForFunction(()=>gpsMock.watches===2&&gpsMock.clears===1);
+  const tileSeen=native.waitForResponse(response=>response.url().startsWith('https://tile.openstreetmap.org/'));
+  await native.evaluate(()=>gpsMock.refresh({timestamp:Date.now(),coords:{latitude:30.04,longitude:31.23,accuracy:15,speed:null}}));
+  await native.locator('.cockpit-v4-map').waitFor();
+  await tileSeen;
+  assert.ok(tiles>0);
+  assert.equal(await native.locator('.cockpit-v4-quick-map').isVisible(),false);
+  assert.equal(await native.locator('#navigationPanel').evaluate(p=>p.open),false);
+  await native.locator('.auto-nav .navigation-tools [data-auto-action="navigation"]').click();
+  assert.equal(await native.locator('#navigationPanel').evaluate(p=>p.open),true);
+  assert.equal(await native.locator('#tabloh-integration-nav[open]').count(),0);
+  assert.deepEqual(nativeErrors,[]);
+  await native.close();
   const preview=await browser.newPage({viewport:{width:390,height:844}});
   await preview.goto(base);
   await preview.locator('.cockpit-grid').waitFor();
@@ -94,5 +152,5 @@ const path=require('node:path'),http=require('node:http');
   assert.equal(await failure.locator('#cockpitEntry a').getAttribute('href'),'../index.html#/home');
   await failure.close();
  }finally{await browser?.close();server.close()}
- console.log('PASS first-paint gate, modes, legacy standalone preview, failure recovery and route cards');
+ console.log('PASS first-paint gate, modes, legacy standalone preview, failure recovery, direct location map and route cards');
 })().catch(e=>{console.error(e);process.exitCode=1});

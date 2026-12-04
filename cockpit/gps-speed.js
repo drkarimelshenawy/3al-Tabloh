@@ -118,13 +118,21 @@
   }
   if(!plugin){update({phase:'unavailable'});return;}
   session=createSession(plugin,update);
-  startButton.addEventListener('click',()=>{if(doc.visibilityState!=='hidden'){wanted=true;void session.start();}});
-  stopButton.addEventListener('click',()=>{wanted=false;void session.stop();});
+  let retrying=false,request=0;
+  function start(){if(doc.visibilityState!=='hidden'){wanted=true;return session.start()}}
+  // The map can explicitly retry the same foreground session after a GPS error.
+  root.TablohGpsScreen=Object.freeze({async retry(){
+   if(retrying||doc.hidden||session.isPending())return;
+   retrying=true;const token=++request;
+   try{await session.stop();if(token===request&&!doc.hidden)await start()}finally{retrying=false}
+  }});
+  startButton.addEventListener('click',()=>{void start()});
+  stopButton.addEventListener('click',()=>{request++;wanted=false;void session.stop();});
   doc.addEventListener('visibilitychange',()=>{
-   if(doc.visibilityState==='hidden'){if(!permissionPending)void session.stop();}
+   if(doc.visibilityState==='hidden'){if(retrying&&!permissionPending)request++;if(!permissionPending)void session.stop();}
    else if(wanted&&!session.isActive()&&!session.isPending())void session.start();
   });
-  root.addEventListener('pagehide',()=>{void session.stop();},{once:true});
+  root.addEventListener('pagehide',()=>{request++;void session.stop();},{once:true});
   update({phase:'stopped'});
  }
  const api=Object.freeze({MAX_AGE_MS,MAX_ACCURACY_M,MAX_SPEED_MPS,speedKmh,locationFix,createSession});

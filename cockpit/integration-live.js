@@ -91,6 +91,10 @@
    const target=event.target?.closest?.('.auto-nav .nav-compass,.auto-nav .navigation-tools button,[data-auto-action="navigation"]');
    if(!target||target.closest('#navigationPanel')||target.closest('#tabloh-integration-nav')||event.target.closest('.cockpit-v4-map,.cockpit-v4-map-control'))return;
    event.preventDefault();event.stopImmediatePropagation();
+   // The named destination action must not open the external-provider dialog.
+   if(target.matches('[data-auto-action="navigation"],[data-choose-destination]')&&target.closest('.navigation-tools')){
+    if(safe())openLegacy();return;
+   }
    if(target===preview&&current){
     const id=current.packageName==='com.waze'?'waze':'maps';
     void action('openNavigation',{provider:id}).catch(openDialog);return;

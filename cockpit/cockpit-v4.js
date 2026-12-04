@@ -28,25 +28,48 @@
   if(!preview||!gpsStart)return;
   const en=doc.documentElement.lang==='en',t=(ar,english)=>en?english:ar;
   const el=(tag,text)=>{const n=doc.createElement(tag);if(text!==undefined)n.textContent=text;return n};
-  const svg=preview.querySelector('svg');
+  const svg=preview.querySelector('svg'),card=preview.parentElement;
   let enabled=false,dark=true;try{enabled=root.localStorage.getItem(PREF)==='yes';dark=root.localStorage.getItem(PREF+':theme')!=='light'}catch{}
   let lastFix=null,map=null,tiles=null,marker=null,canvas=null,follow=true,lastPan=0,disposed=false,resize=null,tileFailed=false,tileReady=false,tripAt=0,lastSpeed=null,lastZoom=0,band=16,manualZoom=false,adjusting=false;
-  const hint=el('span');hint.className='cockpit-v4-map-hint';hint.hidden=true;preview.append(hint);
+  let gpsPhase='stopped',retrying=false;
+  const hint=el('span');hint.className='cockpit-v4-map-hint';hint.id='liveMapHint';hint.setAttribute('role','status');hint.hidden=true;preview.append(hint);
+  const quick=el('button');quick.type='button';quick.className='cockpit-v4-map-control cockpit-v4-quick-map';
+  quick.setAttribute('aria-describedby',hint.id);
+  card.classList.add('cockpit-v4-map-card');card.append(quick);
+  quick.onclick=()=>{void showLocation()};
   const tripButton=doc.querySelector('.precision-trip'),vehicleLabel=doc.querySelector('.auto-vehicle small');
   const tripLabel=tripButton?.textContent,vehicleBase=vehicleLabel?.textContent;
   const safe=()=>doc.body.dataset.drivingSafety!=='active';
   const allowed=()=>!disposed&&tilePermission(enabled,!doc.hidden,lastFix,root.navigator?.userAgent);
-  function message(s){hint.textContent=s;hint.hidden=!s}
+  function message(s){if(hint.textContent!==s)hint.textContent=s;hint.hidden=!s}
+  function quickState(){
+   const waiting=retrying||['request','waiting'].includes(gpsPhase);
+   const retry=['error','error-active','weak','denied'].includes(gpsPhase);
+   quick.hidden=!!map||!root.TablohGpsScreen||!L;
+   quick.disabled=waiting||!safe();
+   const label=waiting?t('جارٍ تحديد موقعك…','Finding your location…'):retry?t('إعادة محاولة تحديد الموقع','Retry location'):t('عرض خريطة موقعي','Show my location map');
+   if(quick.textContent!==label)quick.textContent=label;
+  }
   function stopMap(){
    resize?.disconnect();resize=null;if(map){map.remove();map=null}canvas?.remove();canvas=null;tiles=null;marker=null;follow=true;tileFailed=false;tileReady=false;lastPan=0;lastZoom=0;band=16;manualZoom=false;
    delete preview.dataset.liveMap;if(svg)svg.style.opacity='';
   }
   function status(){
+   quickState();
    if(!enabled||disposed||doc.hidden){message('');return}
+   if(!root.TablohGpsScreen){message(t('خدمة الموقع غير متاحة على الجهاز ده.','Location is unavailable on this device.'));return}
    if(!L){message(t('محرك الخريطة غير متاح','Map engine unavailable'));return}
    if(!root.navigator?.userAgent?.includes('3al-Tabloh (+https://github.com/drkarimelshenawy/3al-Tabloh)')){message(t('تعذر التحقق من هوية طلبات الخريطة','Map request identity unavailable'));return}
-   if(!validFix(lastFix)){message(t('فعّل GPS / انتظار موقع دقيق','Enable GPS / waiting for accurate location'));return}
-   message(tileFailed?t('بعض بلاطات الخريطة غير متاحة','Some map tiles unavailable'):tileReady?'':t('تحميل الخريطة…','Loading map…'));
+   if(!validFix(lastFix)){
+    const reason={
+     denied:t('اسمح بالموقع الدقيق من إعدادات Android.','Allow precise location in Android settings.'),
+     weak:t('إشارة الموقع ضعيفة. جرّب في مكان مفتوح.','Weak GPS signal. Try in an open area.'),
+     error:t('تعذر تحديد الموقع. تأكد إن خدمة الموقع شغالة.','Location unavailable. Check that location services are on.'),
+     'error-active':t('انقطعت إشارة الموقع. أعد المحاولة.','GPS signal lost. Try again.')
+    };
+    message(reason[gpsPhase]||(['request','waiting'].includes(gpsPhase)?'':t('اضغط الزر لتحديد موقعك.','Tap the button to locate yourself.')));return;
+   }
+   message(tileFailed?t('تعذر تحميل خريطة الطرق. تحقق من الإنترنت أو اختر وجهة.','Road map could not load. Check internet or choose a destination.'):tileReady?'':t('تحميل الخريطة…','Loading map…'));
   }
   function setInteraction(){
    if(!map)return;const allow=safe();
@@ -79,7 +102,7 @@
     // Attribution and Leaflet controls remain native Leaflet elements. No prefetch or custom caching.
     if(root.ResizeObserver){resize=new root.ResizeObserver(()=>{if(map&&!doc.hidden)map.invalidateSize({pan:false,debounceMoveend:true})});resize.observe(canvas)}
     setInteraction();status();
-   }catch{stopMap();message(t('تعذر عرض الخريطة؛ الملاحة الخارجية متاحة','Map unavailable; external navigation remains available'))}
+   }catch{stopMap();quickState();message(t('تعذر عرض الخريطة؛ الملاحة الخارجية متاحة','Map unavailable; external navigation remains available'))}
   }
   function draw(){
    if(!allowed()||!L){if(map||canvas)stopMap();status();return}
@@ -93,19 +116,31 @@
    if(follow&&now-lastPan>=5000&&map.distance(map.getCenter(),point)>20){lastPan=now;map.panTo(point,{animate:false})}
    status();
   }
+  async function showLocation(dialog){
+   if(disposed||doc.hidden||!safe()||retrying||!L||!root.TablohGpsScreen)return;
+   if(!enabled){
+    if(!root.confirm(t('خريطة موقعك تستخدم الإنترنت وتطلب أجزاء الخريطة من OpenStreetMap. لا نحفظ موقعك هنا. هل تعرض الخريطة؟','Your location map uses the internet to request visible map tiles from OpenStreetMap. It does not save your location here. Show the map?')))return;
+    enabled=true;try{root.localStorage.setItem(PREF,'yes')}catch{}
+   }
+   if(dialog?.open)dialog.close();
+   if(validFix(lastFix)){draw();map?.panTo([lastFix.lat,lastFix.lon],{animate:false});return}
+   if(!gpsStart.disabled)gpsStart.click();
+   else if(['error-active','weak'].includes(gpsPhase)){
+    retrying=true;quickState();
+    try{await root.TablohGpsScreen.retry()}finally{retrying=false;status()}
+   }
+   draw();
+  }
   function toggle(dialog){
    if(!safe())return;
-   if(enabled){enabled=false;try{root.localStorage.setItem(PREF,'no')}catch{}stopMap();message('');return}
-   if(!root.confirm(t('عرض خريطة الطرق يرسل طلبات البلاطات الخاصة بالمنطقة الظاهرة إلى OpenStreetMap عبر الإنترنت. لا نرسل إحداثياتك مباشرة ولا نحفظ مسارًا هنا. تفعيل الخريطة والموقع اختياري.','Road map requests send visible area tile coordinates to OpenStreetMap over the internet. This map does not save a route or send raw GPS fixes. Enable map and GPS?')))return;
-   enabled=true;try{root.localStorage.setItem(PREF,'yes')}catch{}
-   if(!gpsStart.disabled)gpsStart.click();
-   draw();if(dialog?.open)dialog.close();
+   if(!enabled){void showLocation(dialog);return}
+   enabled=false;try{root.localStorage.setItem(PREF,'no')}catch{}stopMap();status();
   }
   root.TablohCockpitV4=Object.freeze({addMapControls(dialog){
    const b=el('button',enabled?t('إيقاف خريطة الموقع الحية','Disable live location map'):t('تفعيل خريطة الموقع الحية','Enable live location map'));b.type='button';b.className='cockpit-v4-map-control';
    b.onclick=()=>{toggle(dialog);b.textContent=enabled?t('إيقاف خريطة الموقع الحية','Disable live location map'):t('تفعيل خريطة الموقع الحية','Enable live location map')};dialog.append(b);
    const locate=el('button',t('تشغيل GPS / العودة إلى موقعي','Start GPS / recenter'));locate.type='button';locate.className='cockpit-v4-map-control';locate.hidden=!enabled;
-   locate.onclick=()=>{if(!enabled||!safe())return;if(!gpsStart.disabled)gpsStart.click();if(map&&allowed()){follow=true;manualZoom=false;band=zoomBand(lastSpeed,16);adjusting=true;try{map.setView([lastFix.lat,lastFix.lon],band,{animate:false})}finally{adjusting=false}}if(dialog.open)dialog.close()};dialog.append(locate);
+   locate.onclick=()=>{if(enabled&&safe()){follow=true;manualZoom=false;void showLocation(dialog)}};dialog.append(locate);
    const theme=el('button',dark?t('خريطة فاتحة','Light map'):t('خريطة داكنة','Dark map'));theme.type='button';theme.className='cockpit-v4-map-control';theme.hidden=!enabled;
    theme.onclick=()=>{if(!safe())return;dark=!dark;try{root.localStorage.setItem(PREF+':theme',dark?'dark':'light')}catch{}canvas?.classList.toggle('cockpit-v4-dark',dark);theme.textContent=dark?t('خريطة فاتحة','Light map'):t('خريطة داكنة','Dark map')};dialog.append(theme);
    b.addEventListener('click',()=>{locate.hidden=!enabled;theme.hidden=!enabled});
@@ -118,12 +153,12 @@
    if(tripButton){tripButton.textContent=summary;tripButton.title=t('الرحلة: ','Trip: ')+summary}
    if(vehicleLabel&&doc.body.dataset.runtime==='autohome')vehicleLabel.textContent=summary;
   });
-  root.addEventListener('tabloh-gps-fix',event=>{lastFix=validFix(event.detail?.fix)?event.detail.fix:null;draw()});
-  root.addEventListener('tabloh-speed',event=>{lastSpeed=Number.isFinite(event.detail?.kmh)?event.detail.kmh:null;setInteraction()});
+  root.addEventListener('tabloh-gps-fix',event=>{gpsPhase=event.detail?.phase||'stopped';lastFix=validFix(event.detail?.fix)?event.detail.fix:null;draw()});
+  root.addEventListener('tabloh-speed',event=>{lastSpeed=Number.isFinite(event.detail?.kmh)?event.detail.kmh:null;setInteraction();quickState()});
   const timer=root.setInterval(()=>{if(doc.hidden)return;if(!allowed()&&map)stopMap();status();if(tripAt&&Date.now()-tripAt>7000)clearTrip()},2000);
   doc.addEventListener('visibilitychange',()=>{if(doc.hidden){lastSpeed=null;lastFix=null;stopMap();message('');clearTrip()}else status()});
   root.addEventListener('pagehide',()=>{disposed=true;lastFix=null;root.clearInterval(timer);stopMap();clearTrip();message('')},{once:true});
   status();
  }
- doc.addEventListener('DOMContentLoaded',()=>root.requestAnimationFrame(()=>root.requestAnimationFrame(init)));
+ doc.addEventListener('tabloh-cockpit-ready',init,{once:true});
 })(typeof globalThis!=='undefined'?globalThis:this);
