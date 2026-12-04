@@ -26,12 +26,16 @@ test('source theme previews are bundled but never use network/credentials',()=>{
 test('only Mode 01 read-only PID commands are permitted',()=>{
  assert.equal(obd.command('0D'),'010D');
  assert.equal(obd.command('0C'),'010C');
- for(const pid of ['04','03','14','FF','00','ATZ','0d',''])assert.throws(()=>obd.command(pid));
- assert.equal(Object.keys(obd.PIDS).length,7);
+ for(const pid of ['03','14','FF','00','ATZ','0d','0104','0400',''])assert.throws(()=>obd.command(pid));
+ assert.deepEqual(Object.keys(obd.PIDS).sort(),['04','05','0B','0C','0D','0F','10','11','1F','2F','42','46','5C','5E'].sort());
+ for(const pid of Object.keys(obd.PIDS))assert.equal(obd.command(pid),'01'+pid);
 });
 test('ELM327 read-only parser handles genuine hex responses, never invents unavailable values',()=>{
  assert.deepEqual({...obd.decode('0C','01 0C\r41 0C 1A F8\r>')},{pid:'0C',metric:'rpm',value:1726,unit:'rpm',source:'obd-mode01-response'});
  assert.equal(obd.decode('0D','7E8 03 41 0D 5A\r>').value,90);
+ assert.equal(obd.decode('0D','18 DA F1 10 03 41 0D 5A 00 00 00 00').value,90);
+ assert.equal(obd.decode('0D','7E8 02 41 0D 5A'),null);
+ assert.equal(obd.decode('0D','7E8 06 41 11 41 0D 5A 00'),null);
  assert.equal(obd.decode('05','41057B').value,83);
  assert.equal(obd.decode('42','414236B0').value,14);
  assert.equal(obd.decode('11','4111FF').value,100);

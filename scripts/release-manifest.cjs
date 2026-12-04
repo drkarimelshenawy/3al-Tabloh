@@ -14,10 +14,12 @@ function inventory(dir){
 function parity(web,native){
  const w=inventory(web),n=inventory(native);
  const removed=new Set(['sw.js','manifest.webmanifest','assets/pwa.js','version.json']);
- const added=new Set(['assets/native-platform.js','assets/native-platform.css']);
+ const added=new Map(['native-platform.js','native-platform.css','native-update-notice.js']
+  .map(file=>['assets/'+file,hash(path.join(root,'src','native',file))]));
  const changed=new Set(['index.html',...['transfer','egypt-market','cockpit','diagnostics','roadside','trips','install','privacy','terms'].map(x=>x+'/index.html')]);
  const shared=[];
  for(const [p,h] of w){
+  if(added.has(p))throw Error('Android adapter leaked into Web bundle '+p);
   if(removed.has(p)){if(n.has(p))throw Error('Unexpected Android PWA asset '+p);continue}
   if(!n.has(p))throw Error('Missing Android asset '+p);
   if(changed.has(p)){if(h===n.get(p))throw Error('Missing Android HTML adaptation '+p);continue}
@@ -25,7 +27,11 @@ function parity(web,native){
   shared.push({path:p,sha256:h});
  }
  for(const p of n.keys())if(!w.has(p)&&!added.has(p))throw Error('Unexpected Android asset '+p);
- for(const p of [...added,...changed])if(!n.has(p))throw Error('Missing Android adapter '+p);
+ for(const [p,expected] of added){
+  if(!n.has(p))throw Error('Missing Android adapter '+p);
+  if(n.get(p)!==expected)throw Error('Android adapter does not match source '+p);
+ }
+ for(const p of changed)if(!n.has(p))throw Error('Missing Android adapter '+p);
  for(const p of removed)if(!w.has(p))throw Error('Missing Web PWA asset '+p);
  return {shared,web:Object.fromEntries(w),android:Object.fromEntries(n)};
 }

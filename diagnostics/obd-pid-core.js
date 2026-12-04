@@ -26,10 +26,18 @@ function decode(pid,raw){
  const spec=PIDS[pid],needle='41'+pid;
  for(const line of raw.toUpperCase().split(/[\r\n>]+/)){
   const plain=line.replace(/\s+/g,'');
-  // All native transports negotiate ATH0. A matching pattern anywhere in
-  // another PID's payload is not this PID's reply.
-  if(!/^[0-9A-F]+$/.test(plain)||plain.length%2||!plain.startsWith(needle))continue;
-  const part=plain.slice(needle.length,needle.length+spec.bytes*2);
+  // Adapters normally honor ATH0. Also accept an actual single-frame CAN
+  // envelope, never a matching hex substring in a different service/PID.
+  let payload=plain;
+  if(!plain.startsWith(needle)){
+   const frame=/^(?:[0-7][0-9A-F]{2}|18DAF1[0-9A-F]{2})(0[1-7])((?:[0-9A-F]{2}){1,7})$/.exec(plain);
+   if(!frame)continue;
+   const length=parseInt(frame[1],16);
+   if(length<spec.bytes+2||frame[2].length<length*2)continue;
+   payload=frame[2].slice(0,length*2);
+  }
+  if(!/^(?:[0-9A-F]{2})+$/.test(payload)||!payload.startsWith(needle))continue;
+  const part=payload.slice(needle.length,needle.length+spec.bytes*2);
   if(part.length!==spec.bytes*2||!/^[0-9A-F]+$/.test(part))continue;
   const a=parseInt(part.slice(0,2),16),b=spec.bytes===2?parseInt(part.slice(2,4),16):0;
   const word=a*256+b;

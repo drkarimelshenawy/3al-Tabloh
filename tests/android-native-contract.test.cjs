@@ -219,7 +219,8 @@ nativeTest('Wi-Fi ELM327 plugin is in Android native assets and never writes a u
  assert.match(pkg.scripts['check:android:native'],/inject-obd-wifi-native/);
  const cockpit=read(native,'cockpit/index.html');
  assert.match(cockpit,/obd-wifi\.js\?v=1/);
- assert.match(cockpit,/obd-pid-core\.js\?v=1/);
+ const decoderUrl=cockpit.match(/obd-pid-core\.js\?v=[0-9]+/)?.[0];
+ assert.ok(decoderUrl&&read(root,'sw.js').includes(decoderUrl),'OBD decoder asset/cache versions match');
  const publicPage=read(web,'cockpit/index.html');
  assert.doesNotMatch(publicPage,/native-platform\.js/);
 });

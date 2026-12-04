@@ -140,6 +140,8 @@ jobs:
           node scripts/release-manifest.cjs "$APK"
           (cd verified-apk && sha256sum AlTabloh-1.0.8.4-QA-signed.apk > SHA256SUMS)
           printf '%s\n' "$GITHUB_SHA" > verified-apk/SOURCE-COMMIT.txt
+          printf 'ALTABLOH_APK_SHA256=%s\n' "$(sha256sum "$APK" | cut -d' ' -f1)"
+          printf 'ALTABLOH_APK_SIZE=%s\n' "$(stat -c %s "$APK")"
       - uses: actions/upload-artifact@v4
         with:
           name: AlTabloh-1.0.8.4-QA-signed

@@ -53,7 +53,15 @@ test('media widget retains reference-style five controls with real session gatin
  for(const control of ['shuffle','previous','play','next','repeat'])assert.match(ui,new RegExp(control));
  assert.match(smart,/session\.canSeek/);
  assert.match(smart,/session\.canNext/);
- assert.match(smart,/selected\?.packageName|selected\.packageName/);
+ // Verify the selected-session contract directly rather than a local variable name.
+ const session={id:'selected-token',packageName:'com.example.active',playing:false,canPlay:false};
+ const request={source:'remote',session,prefs:{defaultApp:'com.example.preferred'},canResume:true};
+ assert.deepEqual(media.primaryAction(request),{kind:'resume',packageName:session.packageName});
+ assert.deepEqual(media.primaryAction({...request,driving:true}),{kind:'disabled'});
+ assert.deepEqual(media.primaryAction({...request,session:{...session,playing:true}}),{kind:'disabled'});
+ assert.deepEqual(media.primaryAction({...request,session:{...session,playing:true,canPause:true}}),{kind:'control'});
+ assert.match(smart,/primaryAction\(\{source,session:selected/);
+ assert.match(smart,/live\.control\(\{id:target\.id/);
  assert.match(smart,/stopImmediatePropagation/);
  assert.match(smart,/MEDIA_ACCESS_REQUIRED|openMediaAccessSettings/);
 });

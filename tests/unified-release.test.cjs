@@ -14,9 +14,14 @@ test('parity rejects modified, missing and extra non-platform files',()=>{
  try{
   for(const f of ['index.html',...['transfer','egypt-market','cockpit','diagnostics','roadside','trips','install','privacy','terms'].map(x=>x+'/index.html')]){put(w,f,'web');put(n,f,'native')}
   for(const f of ['sw.js','manifest.webmanifest','assets/pwa.js','version.json'])put(w,f,'web');
-  for(const f of ['assets/native-platform.js','assets/native-platform.css'])put(n,f,'native');
+  for(const file of ['native-platform.js','native-platform.css','native-update-notice.js'])
+   put(n,'assets/'+file,fs.readFileSync(path.join(__dirname,'..','src','native',file)));
   put(w,'assets/shared.js','same');put(n,'assets/shared.js','same');
   assert.equal(parity(w,n).shared.length,1);
+  const adapter='assets/native-update-notice.js',actual=fs.readFileSync(path.join(n,adapter));
+  put(w,adapter,actual);assert.throws(()=>parity(w,n),/Android adapter leaked into Web bundle/);
+  fs.rmSync(path.join(w,adapter));put(n,adapter,'unexpected');assert.throws(()=>parity(w,n),/Android adapter does not match source/);
+  put(n,adapter,actual);
   put(n,'assets/shared.js','changed');assert.throws(()=>parity(w,n),/Shared bundle mismatch/);
   fs.rmSync(path.join(n,'assets/shared.js'));assert.throws(()=>parity(w,n),/Missing Android asset/);
   put(n,'assets/shared.js','same');put(n,'assets/unexpected.js','extra');assert.throws(()=>parity(w,n),/Unexpected Android asset/);
