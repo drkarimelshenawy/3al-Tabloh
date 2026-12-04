@@ -21,7 +21,7 @@ test('notice checks exact current V2 release with no legacy fallback',async()=>{
 test('Android wiring retains OS permission and the existing verified update flow',()=>{
  const topics=read('src/native/android/AppCoreNotificationTopics.java'),service=read('src/native/android/AppCoreUpdateNotice.java'),plugin=read('src/native/android/TablohAppCorePlugin.java'),configure=read('scripts/configure-android.cjs'),settings=read('src/app/06-install-and-settings.part'),boot=read('src/app/09-reports-and-boot.part');
  assert.match(topics,/UPDATES=PREFIX\+"updates"/);
- assert.match(service,/Source\.SERVER/);assert.match(service,/FLAG_IMMUTABLE/);assert.match(service,/if\(inApp\)\{signal\(\);return;\}/);
+ assert.match(service,/Source\.SERVER/);assert.match(service,/FLAG_IMMUTABLE/);assert.match(service,/if\(inApp\)\{signal\(\);return true;\}/);
  assert.match(service,/return AppCoreManagedNotifications\.allowed\(c\)/);
  const managed=read('src/native/android/AppCoreManagedNotifications.java'),direct=read('src/native/android/AppCoreDirectPush.java');
  assert.match(managed,/POST_NOTIFICATIONS/);assert.match(managed,/areNotificationsEnabled\(\)/);
@@ -32,4 +32,51 @@ test('Android wiring retains OS permission and the existing verified update flow
  assert.match(configure,/com\.google\.firebase\.MESSAGING_EVENT/);
  assert.match(settings,/checkNotice\(requestedCode\)/);assert.match(settings,/if\(noticeCode\)updateButton\.click\(\)/);
  assert.match(boot,/routePath\('#\/settings\/install'\)/);
+});
+
+test('foreground lookup is independent of notification permission and never falls back to legacy',async()=>{
+ const prior=globalThis.Capacitor;
+ const {checkNativeForegroundRelease}=await import('../assets/appcore-release.mjs');
+ try{
+  const opts=(f=fields,status=200)=>({fetchImpl:async url=>{
+   assert.match(url,/simpleReleases\/altabloh_android_production$/);
+   return {status,ok:status===200,json:async()=>({fields:f})};
+  }});
+  globalThis.Capacitor={isNativePlatform:()=>true,Plugins:{App:{getInfo:async()=>({build:'1000803'})}}};
+  assert.equal((await checkNativeForegroundRelease(opts())).code,1000804);
+  assert.equal(await checkNativeForegroundRelease(opts({...fields,stopped:{booleanValue:true}})),null);
+  assert.equal(await checkNativeForegroundRelease(opts(fields,404)),null);
+  await assert.rejects(()=>checkNativeForegroundRelease(opts(fields,503)),/unavailable/);
+  globalThis.Capacitor.Plugins.App.getInfo=async()=>({build:'1000804'});
+  assert.equal(await checkNativeForegroundRelease(opts()),null);
+ }finally{globalThis.Capacitor=prior}
+});
+
+test('foreground optional offer waits for a safe screen, does not need a push, and opens verified install only by choice',async()=>{
+ const {runInNewContext}=await import('node:vm');
+ const script=read('src/app/09-reports-and-boot.part').split('function mountAppCoreUpdateNotices(){')[1].split('function isCurrentDocument')[0];
+ const events={},fields={appCoreUpdateOpen:{},appCoreUpdateLater:{}},location={hash:''};
+ const offers=[],routes=[];let checks=0,editing=true,closed=0;
+ const window={TablohNativeApp:true,TablohAppCoreUpdate:{checkForeground:async()=>{checks++;return {code:1000804,version:'1.0.8.4'}}},addEventListener:(name,fn)=>{events[name]=fn}};
+ window.top=window;
+ const document={visibilityState:'visible',querySelector:()=>editing?{}:null,getElementById:id=>fields[id],addEventListener:(name,fn)=>{events[name]=fn}};
+ const context={window,document,location,currentLang:'en',T:(ar,en)=>en,esc:String,bottomSheet:(...args)=>offers.push(args),routePath:route=>routes.push(route),closeSheet:()=>{closed++},appCoreNoticeCode:0};
+ runInNewContext('function mountAppCoreUpdateNotices(){'+script+'\nmountAppCoreUpdateNotices()',context);
+ const flush=()=>new Promise(resolve=>setImmediate(resolve));
+ await flush();assert.equal(checks,0);
+ editing=false;events.hashchange();await flush();
+ assert.equal(checks,1);assert.match(offers[0][1],/1\.0\.8\.4/);assert.deepEqual(routes,[]);
+ fields.appCoreUpdateLater.onclick();assert.equal(closed,1);
+ events.online();await flush();assert.equal(offers.length,1);
+ fields.appCoreUpdateOpen.onclick();assert.equal(context.appCoreNoticeCode,1000804);
+ assert.deepEqual(routes,['#/settings/install']);
+});
+
+test('transient validation failures schedule one bounded native check, not a periodic or unverified alert',()=>{
+ const src=read('src/native/android/AppCoreUpdateNotice.java');
+ assert.match(src,/if\(!deliver\(c,code,receivedAt\)\)scheduleRetry/);
+ assert.match(src,/ExistingWorkPolicy\.KEEP/);assert.match(src,/setRequiredNetworkType\(NetworkType\.CONNECTED\)/);
+ assert.match(src,/age>RETRY_TTL_MS/);assert.match(src,/if\(!available\)/);
+ assert.match(src,/onNewToken[\s\S]*?AppCoreManagedNotifications\.request/);
+ assert.doesNotMatch(src,/PeriodicWorkRequest|Result\.retry\(/);
 });

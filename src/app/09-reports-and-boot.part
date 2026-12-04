@@ -15,29 +15,54 @@ async function attachmentsCenter(){
 }
 
 applyLocale();applyTheme();matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',()=>{if(!localStorage.getItem('3at-theme'))applyTheme()});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&db)activeVehicle().then(v=>syncNativeReminders(v)).catch(()=>{})});new MutationObserver(()=>{if(currentLang==='en')localizeTree(app)}).observe(app,{childList:true,subtree:true});window.addEventListener('hashchange',()=>route());splash();if(currentLang==='en')localizeTree(app);const bootStarted=Date.now();let bootDone=false;const bootFail=setTimeout(()=>{if(bootDone)return;app.innerHTML=`<main class="screen center startup-error"><section class="panel"><h2>${currentLang==='en'?'Startup is taking too long':'استغرق بدء التشغيل وقتا طويلا'}</h2><p>${currentLang==='en'?'Your data is safe. Retry the app.':'بياناتك محفوظة. أعد محاولة تشغيل التطبيق.'}</p><button id="bootRetry" class="primary">${currentLang==='en'?'Retry':'إعادة المحاولة'}</button></section></main>`;document.getElementById('bootRetry').onclick=()=>location.reload()},7000);openDB().then(async d=>{db=d;try{await dataServices.purgeRetiredSettings()}catch(error){console.error('Retired settings cleanup failed:',error)}bootDone=true;clearTimeout(bootFail);const wait=Math.max(0,450-(Date.now()-bootStarted));setTimeout(async()=>{await render();mountAppCoreUpdateNotices()},wait)}).catch(e=>{bootDone=true;clearTimeout(bootFail);telemetryUnexpected(e);console.error(e);app.innerHTML=`<main class="screen center"><section class="panel"><h2>${currentLang==='en'?'Could not open local storage':'تعذر فتح التخزين المحلي'}</h2><p>${currentLang==='en'?'Retry the app. Your stored data has not been deleted.':'أعد محاولة تشغيل التطبيق. لم يتم حذف بياناتك المحفوظة.'}</p><button data-retry-page class="primary">${currentLang==='en'?'Retry':'إعادة المحاولة'}</button></section></main>`});
-// Android-only event-driven reuse of the existing Smart Update screen.
-let appCoreNoticeReading=false;
+// Android foreground policy recovery is independent of FCM delivery and notification permission.
 function mountAppCoreUpdateNotices(){
  if(window.TablohNativeApp!==true||window.top!==window)return;
  const plugin=window.Capacitor?.Plugins?.TablohAppCore;
- if(!plugin?.readUpdateNotice||!plugin?.addListener)return;
- let again=false;
- const read=async()=>{
-  if(document.visibilityState==='hidden')return;
-  if(appCoreNoticeReading){again=true;return}
-  appCoreNoticeReading=true;
-  try{
-   const result=await plugin.readUpdateNotice({consume:true,language:currentLang});
-   if(Number.isSafeInteger(result?.code)&&result.code>0){
-    appCoreNoticeCode=result.code;
-    routePath('#/settings/install');
-   }
-  }catch{}finally{appCoreNoticeReading=false;if(again){again=false;read()}}
+ let inFlight=false,queued=false,lastCheck=0;
+ const offered=new Set();
+ const safeToOffer=()=>document.visibilityState==='visible'&&
+  ['#/home','#/settings','#/settings/about'].includes((location.hash||'#/home').split('?')[0])&&
+  !document.querySelector('.sheet-shade,.notification-layer,dialog[open],#firstCarForm,.entry.onboarding-v05');
+ const offer=release=>{
+  if(!release||offered.has(release.code)||!safeToOffer())return;
+  bottomSheet(T('تحديث اختياري متاح','Optional update available'),
+    '<section class="panel"><p>'+esc(T('الإصدار الجديد: ','New version: ')+release.version)+'</p>'+
+    '<button id="appCoreUpdateOpen" type="button" class="primary">'+T('عرض التحديث','View update')+'</button> '+
+    '<button id="appCoreUpdateLater" type="button" class="secondary">'+T('لاحقًا','Later')+'</button></section>');
+  offered.add(release.code);
+  document.getElementById('appCoreUpdateOpen').onclick=()=>{
+   appCoreNoticeCode=release.code;
+   routePath('#/settings/install');
+  };
+  document.getElementById('appCoreUpdateLater').onclick=()=>closeSheet();
  };
- Promise.resolve(plugin.addListener('appcoreUpdateNotice',read)).catch(()=>{});
- document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')read()});
- Promise.resolve(window.Capacitor?.Plugins?.App?.addListener?.('appStateChange',state=>{if(state.isActive)read()})).catch(()=>{});
- read();
+ const read=async(trigger='foreground')=>{
+  const update=window.TablohAppCoreUpdate;
+  if(document.visibilityState!=='visible'||!update?.checkForeground)return;
+  if(inFlight){if(trigger==='push')queued=true;return}
+  inFlight=true;
+  try{
+   let noticeCode=0;
+   if(trigger==='push'||trigger==='startup'){
+    try{const notice=await plugin?.readUpdateNotice?.({consume:true,language:currentLang});noticeCode=notice?.code||0}catch{}
+   }
+   if(document.visibilityState!=='visible'||(!noticeCode&&!safeToOffer()))return;
+   if(!noticeCode&&trigger!=='online'&&Date.now()-lastCheck<20000)return;
+   lastCheck=Date.now();
+   const release=await update.checkForeground();
+   if(release&&!safeToOffer())lastCheck=0;
+   offer(release);
+  }catch{/* Offline or stopped updates must not generate an offer. */}
+  finally{inFlight=false;if(queued){queued=false;void read('push')}}
+ };
+ Promise.resolve(plugin?.addListener?.('appcoreUpdateNotice',()=>void read('push'))).catch(()=>{});
+ document.addEventListener('visibilitychange',()=>void read());
+ window.addEventListener('hashchange',()=>void read());
+ window.addEventListener('online',()=>void read('online'));
+ if(document.readyState!=='complete')window.addEventListener('load',()=>void read('startup'),{once:true});
+ Promise.resolve(window.Capacitor?.Plugins?.App?.addListener?.('appStateChange',state=>{if(state.isActive)void read()})).catch(()=>{});
+ void read('startup');
 }
 function isCurrentDocument(d){return TablohCore.isCurrentDocument(d)}
 function saveDocumentAtomic(row,previousId=null,expected=null){return dataServices.document(row,previousId,expected)}

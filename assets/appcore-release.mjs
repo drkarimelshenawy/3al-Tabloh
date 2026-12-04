@@ -86,6 +86,13 @@ export async function installVerifiedRelease(release){
  return result.status;
 }
 // A notice must resolve to that exact active V2 build; never fall back to legacy.
+export async function checkNativeForegroundRelease(options){
+ const cap=globalThis.Capacitor,app=cap?.Plugins?.App;
+ if(!cap?.isNativePlatform?.()||!app?.getInfo)return null;
+ const installed=Number((await app.getInfo()).build);
+ const result=await readSimpleRelease(installed,options);
+ return result.kind==='available'?result.release:null;
+}
 export async function checkNativeNotice(code,options){
  const cap=globalThis.Capacitor,app=cap?.Plugins?.App;
  if(!cap?.isNativePlatform?.()||!app?.getInfo||!Number.isSafeInteger(code)||code<1||code>2100000000)return null;
@@ -93,4 +100,4 @@ export async function checkNativeNotice(code,options){
  const result=await readSimpleRelease(installed,options);
  return result.kind==='available'&&result.release.code===code?result.release:null;
 }
-globalThis.TablohAppCoreUpdate=Object.freeze({checkNotice:checkNativeNotice,check:()=>checkNativeUpdate(false),checkPilot:()=>checkNativeUpdate(true),download:downloadVerifiedRelease,install:installVerifiedRelease});
+globalThis.TablohAppCoreUpdate=Object.freeze({checkNotice:checkNativeNotice,checkForeground:checkNativeForegroundRelease,check:()=>checkNativeUpdate(false),checkPilot:()=>checkNativeUpdate(true),download:downloadVerifiedRelease,install:installVerifiedRelease});

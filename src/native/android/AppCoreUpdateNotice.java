@@ -11,6 +11,15 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import androidx.core.app.NotificationCompat;
+import androidx.annotation.NonNull;
+import androidx.work.Constraints;
+import androidx.work.Data;
+import androidx.work.ExistingWorkPolicy;
+import androidx.work.NetworkType;
+import androidx.work.OneTimeWorkRequest;
+import androidx.work.WorkManager;
+import androidx.work.Worker;
+import androidx.work.WorkerParameters;
 import com.google.android.gms.tasks.Tasks;
 import com.google.firebase.FirebaseApp;
 import com.google.firebase.firestore.DocumentSnapshot;
@@ -23,7 +32,7 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
 
-/** Data-only update notices reuse the existing release policy and installer. No polling or install. */
+/** Data-only update notices reuse the existing release policy and installer. One scoped retry on transient failure; no periodic work or automatic installation. */
 public final class AppCoreUpdateNotice extends FirebaseMessagingService {
     private static final String CHANNEL="tabloh-updates-v1",TAG="appcore-update-v2";
     private static final int ID=824;
@@ -88,6 +97,14 @@ public final class AppCoreUpdateNotice extends FirebaseMessagingService {
             }
         }catch(Exception unavailable){return 0;}
     }
+    private static final long RETRY_TTL_MS=5L*60*1000;
+    @Override public void onNewToken(@NonNull String token){
+        Context c=getApplicationContext();
+        try{
+            long version=installed(c);
+            if(version>0&&version<=2100000000)AppCoreManagedNotifications.request(c,(int)version,null);
+        }catch(Exception ignored){/* Foreground heartbeat remains available. */}
+    }
     @Override public void onMessageReceived(RemoteMessage message){
         if(!AppCoreUpdateNoticePolicy.TYPE.equals(message.getData().get("type"))){super.onMessageReceived(message);return;}
         Context c=getApplicationContext();
@@ -95,26 +112,49 @@ public final class AppCoreUpdateNotice extends FirebaseMessagingService {
             if(!consent(c)){clear(c);return;}
             int code=AppCoreUpdateNoticePolicy.noticeCode(message.getData(),installed(c));
             if(code==0)return;
-            if(!published(c,code)){
+            long receivedAt=System.currentTimeMillis();
+            if(!deliver(c,code,receivedAt))scheduleRetry(c,code,receivedAt);
+        }catch(Exception ignored){/* Do not use unverified payloads. */}
+    }
+    private static void scheduleRetry(Context c,int code,long receivedAt){
+        OneTimeWorkRequest retry=new OneTimeWorkRequest.Builder(NoticeRetryWorker.class)
+            .setInputData(new Data.Builder().putInt("code",code).putLong("receivedAt",receivedAt).build())
+            .setConstraints(new Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+            .setInitialDelay(10,TimeUnit.SECONDS)
+            .build();
+        WorkManager.getInstance(c).enqueueUniqueWork("tabloh-appcore-update-"+code,ExistingWorkPolicy.KEEP,retry);
+    }
+    /** False only when the live policy check throws, never when it says no update. */
+    private static boolean deliver(Context c,int code,long receivedAt){
+        if(!consent(c)){clear(c);return true;}
+        long age=System.currentTimeMillis()-receivedAt;
+        if(code<=0||receivedAt<=0||age<0||age>RETRY_TTL_MS)return true;
+        final boolean available;
+        try{
+            if(code<=installed(c))return true;
+            available=published(c,code);
+        }catch(Exception unavailable){return false;}
+        try {
+            if(!available){
                 // Reconcile existing notice against the actual policy, not an untrusted incoming build.
-                read(c,false);return;
+                read(c,false);return true;
             }
             synchronized(AppCoreUpdateNotice.class){
-                if(!consent(c)){clear(c);return;}
+                if(!consent(c)){clear(c);return true;}
                 SharedPreferences p=prefs(c);
                 Set<String> seen=new HashSet<>(p.getStringSet("seen",new HashSet<>()));
-                if(seen.contains(Integer.toString(code))||candidate(c)>code)return;
+                if(seen.contains(Integer.toString(code))||candidate(c)>code)return true;
                 boolean inApp=foreground&&bridge.get()!=null;
                 NotificationManager nm=manager(c);
-                if(nm==null)return;
+                if(nm==null)return true;
                 if(!inApp&&Build.VERSION.SDK_INT>=26){
-                    if(nm.getNotificationChannel(CHANNEL)==null)nm.createNotificationChannel(new NotificationChannel(CHANNEL,"التحديثات / Updates",NotificationManager.IMPORTANCE_LOW));
-                    if(nm.getNotificationChannel(CHANNEL).getImportance()==NotificationManager.IMPORTANCE_NONE)return;
+                    if(nm.getNotificationChannel(CHANNEL)==null)nm.createNotificationChannel(new NotificationChannel(CHANNEL,"التحديثات / Updates",NotificationManager.IMPORTANCE_DEFAULT));
+                    if(nm.getNotificationChannel(CHANNEL).getImportance()==NotificationManager.IMPORTANCE_NONE)return true;
                 }
                 seen.add(Integer.toString(code));
-                if(!p.edit().putStringSet("seen",seen).putInt("pending",inApp?code:0).putInt("active",inApp?0:code).commit())return;
+                if(!p.edit().putStringSet("seen",seen).putInt("pending",inApp?code:0).putInt("active",inApp?0:code).commit())return true;
                 nm.cancel(TAG,ID);
-                if(inApp){signal();return;}
+                if(inApp){signal();return true;}
                 boolean ar=!"en".equals(p.getString("language","ar"));
                 Intent intent=new Intent(c,MainActivity.class).setAction(ACTION)
                     .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);
@@ -126,6 +166,15 @@ public final class AppCoreUpdateNotice extends FirebaseMessagingService {
                     .setAutoCancel(true).setOnlyAlertOnce(true).setContentIntent(tap);
                 nm.notify(TAG,ID,notification.build());
             }
-        }catch(Exception ignored){/* Fail closed; no background retry or unverified download. */}
+        }catch(Exception ignored){/* A blocked OS channel or posting failure is not a policy retry. */}
+        return true;
+    }
+    public static final class NoticeRetryWorker extends Worker{
+        public NoticeRetryWorker(@NonNull Context c,@NonNull WorkerParameters p){super(c,p);}
+        @NonNull @Override public Result doWork(){
+            if(isStopped())return Result.success();
+            deliver(getApplicationContext(),getInputData().getInt("code",0),getInputData().getLong("receivedAt",0));
+            return Result.success();
+        }
     }
 }
