@@ -31,3 +31,15 @@ test('stale, unsupported and unavailable samples never look like live zero',()=>
  assert.equal(readingState({timestamp:now,reading:null},null,true,now),'missing');
  assert.equal(readingState({...sample,timestamp:now+1},null,true,now),'stale');
 });
+
+test('inspection snapshots retain missing vs empty data and exclude raw, adapter and unrelated data',()=>{
+ const {normalizeInspection,compareInspections}=require('../assets/obd-profile-store.js');
+ const sample={id:'fixture-0000001',at:1000,transport:'wifi',storedDtc:null,pendingDtc:[],permanentDtc:['P0300','P0300','junk'],raw:'VIN data',host:'192.0.2.10',
+   freezeFrame:{'05':{unit:'°C',value:83},'0D':{unit:'fake',value:500},'02':{dtc:['P0101']}}};
+ const n=normalizeInspection(sample);
+ assert.equal(n.storedDtc,null);assert.deepEqual(n.pendingDtc,[]);assert.deepEqual(n.permanentDtc,['P0300']);
+ assert.equal(n.raw,undefined);assert.equal(n.host,undefined);assert.equal(n.freezeFrame['0D'],undefined);
+ assert.deepEqual(n.freezeFrame['05'],{unit:'°C',value:83});assert.equal(compareInspections(n,{storedDtc:[]}),null);
+ assert.deepEqual(compareInspections({storedDtc:['P0300']},{storedDtc:['P0133']}),{added:['P0300'],notSeen:['P0133']});
+ assert.equal(normalizeInspection({id:'fixture-0000002',at:1000,transport:'wifi',supportedPids:['0C']}),null);
+});

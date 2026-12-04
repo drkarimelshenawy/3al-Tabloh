@@ -57,3 +57,16 @@
 .obd-dtc-item dd{font-size:.85rem;font-weight:650;margin:.2rem 0 0;overflow-wrap:anywhere}
 .obd-details>summary{min-height:44px;display:flex;align-items:center;font-size:.85rem;cursor:pointer}
 .obd-readiness{padding-inline-start:1rem;font-size:.79rem}
+
+#obdWifi .obd-history,#obdWifi .obd-advanced>details{margin-block:12px;padding:0 10px 10px;border:1px solid var(--line);border-radius:12px}
+#obdWifi .obd-advanced summary{min-height:44px;cursor:pointer;padding-block:10px}
+#obdWifi .obd-history-list{display:grid;gap:7px}
+#obdWifi .obd-history-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:7px;align-items:center;padding:8px;border:1px solid var(--line);border-radius:10px;background:color-mix(in srgb,var(--accent) 7%,var(--bg))}
+#obdWifi .obd-history-info{min-width:0;display:grid;gap:4px}
+#obdWifi .obd-history-info small,#obdWifi .obd-history p,#obdWifi .obd-compare small{color:var(--muted);font-size:.8rem}
+#obdWifi .obd-saved-report:not([hidden]){margin-block-start:12px;border-block-start:1px solid var(--line);padding-block-start:10px}
+#obdWifi .obd-compare{padding:10px;border:1px solid var(--line);border-radius:10px}
+#obdWifi .obd-compare h4,#obdWifi .obd-compare p{margin:0 0 .48rem}
+@media(max-width:400px){#obdWifi .obd-history-row{grid-template-columns:1fr 1fr}#obdWifi .obd-history-info{grid-column:1/-1}}
+#obdWifi .obd-coverage{display:inline-block;margin:10px 0 0;padding:5px 9px;border:1px solid var(--line);border-radius:9px;color:var(--muted);font-size:.78rem}
+#obdWifi .obd-coverage[hidden],.obd-driving .obd-coverage{display:none!important}

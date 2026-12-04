@@ -89,8 +89,9 @@
   const reconnect=doc.createElement('input'),reconnectLabel=doc.createElement('label');reconnect.type='checkbox';reconnectLabel.className='obd-reconnect';reconnectLabel.append(reconnect,doc.createTextNode(t('إعادة اتصال اختيارية، 3 محاولات بحد أقصى','Optional reconnect, maximum 3 attempts')));el('obdWifi').append(reconnectLabel);
   async function loadProfile(){const mark=++profileGeneration;if(connected||busy||closing)return;clearDevices();reconnect.checked=false;mode.value='wifi';el('obdHost').value='';el('obdPort').value='35000';controls();idle();try{const store=root.TablohObdProfiles;if(!store)return;const id=await store.current(),p=await store.read(id);if(mark!==profileGeneration||busy||connected||closing)return;if(!p)return;mode.value=p.kind;el('obdHost').value=p.host;el('obdPort').value=p.port;baud.value=p.baud;if(p.id){const option=doc.createElement('option');option.value=p.id;option.textContent=p.label||p.id;devices.append(option);devices.value=p.id}reconnect.checked=p.reconnect===true;controls()}catch{/* No saved adapter yet. */}}
   function scheduleReconnect(){if(!reconnect.checked||doc.hidden||isDriving()||retryCount>=3||!sessionVehicle)return;clearTimeout(retryTimer);const vehicle=sessionVehicle,mark=profileGeneration;retryTimer=setTimeout(async()=>{try{if(await root.TablohObdProfiles.current()!==vehicle)return;if(mark!==profileGeneration||sessionVehicle!==vehicle||doc.hidden||isDriving()||!reconnect.checked||busy||connected||closing)return;retryCount++;retrying=true;connect.click()}catch{}},[2000,5000,10000][retryCount]);}
-  root.addEventListener('tabloh-active-vehicle',()=>{clearTimeout(retryTimer);retryCount=0;sessionVehicle=null;void loadProfile()});
+  root.addEventListener('tabloh-active-vehicle',()=>{clearTimeout(retryTimer);retryCount=0;sessionVehicle=null;resetHistoryView();void loadProfile()});
 
+  let latestInspection=null,historyEpoch=0,inspectionBusy=false;
   const advanced=doc.createElement('section'),advancedStatus=doc.createElement('p'),advancedResults=doc.createElement('div');
   advanced.className='obd-advanced';advancedResults.id='obdDiagnosticReport';advancedResults.hidden=true;
   advancedStatus.setAttribute('role','status');advancedStatus.className='obd-diagnostic-status';
@@ -102,7 +103,68 @@
   const tools=doc.createElement('div');tools.className='obd-advanced-tools';
   const rawPid=doc.createElement('select'),rawRead=doc.createElement('button');rawPid.setAttribute('aria-label',t('PID مدعوم','Supported PID'));rawRead.type='button';rawRead.textContent=t('قراءة PID المختار (رد خام)','Read selected PID (raw response)');
   rawRead.onclick=async()=>{const pid=rawPid.value;if(busy||live||!connected||isDriving()||!advertisedSet.has(pid))return;busy=true;controls();try{const raw=await diagnostic('01'+pid),valid=root.TablohAdvancedObd?.payload(raw,'41'+pid);advancedStatus.textContent=valid?('PID '+pid+' · '+t('رد خام موثّق؛ لا تخمين للوحدات: ','Raw response; units are not inferred: ')+String(raw).slice(0,4096)):t('لا يوجد رد صالح لهذا PID','No valid response for this PID')}catch(error){await close();advancedStatus.textContent=error.message}finally{busy=false;controls()}};
-  tools.append(detectButton,diagnosticButton,rawPid,rawRead);advanced.append(advancedTitle,tools,advancedStatus,advancedResults);el('obdWifi').append(advanced);
+  const saveReport=doc.createElement('button');saveReport.type='button';saveReport.textContent=t('حفظ تقرير الفحص','Save inspection');saveReport.disabled=true;
+  tools.append(diagnosticButton,saveReport,detectButton);
+  const lab=doc.createElement('details'),labTitle=doc.createElement('summary');labTitle.textContent=t('ردود الحساسات الخام','Raw sensor responses');lab.append(labTitle,rawPid,rawRead);
+  const history=doc.createElement('details'),historyTitle=doc.createElement('summary'),historyStatus=doc.createElement('p'),historyList=doc.createElement('div'),savedReport=doc.createElement('section');
+  history.className='obd-history';historyTitle.textContent=t('سجل الفحوصات','Inspection history');historyStatus.setAttribute('role','status');
+  historyList.className='obd-history-list';savedReport.className='obd-saved-report';savedReport.hidden=true;
+  history.append(historyTitle,historyStatus,historyList,savedReport);
+  advanced.append(advancedTitle,tools,advancedStatus,advancedResults,history,lab);el('obdWifi').append(advanced);
+  history.addEventListener('toggle',()=>{if(history.open)void loadHistory();else resetHistoryView(false)});
+  function resetHistoryView(load=true){
+   historyEpoch++;historyList.replaceChildren();savedReport.replaceChildren();savedReport.hidden=true;historyStatus.textContent='';
+   if(load&&history.open)void loadHistory();
+  }
+  async function loadHistory(){
+   if(!history.open||isDriving()||doc.hidden)return;
+   const mark=++historyEpoch,store=root.TablohObdProfiles;
+   historyList.replaceChildren();savedReport.hidden=true;savedReport.replaceChildren();
+   historyStatus.textContent=t('جارٍ تحميل سجل المركبة…','Loading vehicle history…');
+   try{
+    const id=await store.current(),rows=await store.listInspections(id);
+    if(mark!==historyEpoch||!history.open||doc.hidden||isDriving())return;
+    historyStatus.textContent=rows.length?t('آخر ٢٠ فحصًا محفوظًا على الجهاز لهذه المركبة.','Up to 20 inspections for this vehicle, stored on this device.'):t('مفيش فحوصات محفوظة للمركبة دي.','No saved inspections for this vehicle.');
+    for(let index=0;index<rows.length;index++){
+     const report=rows[index],other=rows[index+1],date=new Intl.DateTimeFormat(language()==='ar'?'ar-EG':'en-GB',{dateStyle:'medium',timeStyle:'short'}).format(report.at);
+     const row=node('article','obd-history-row'),info=node('div','obd-history-info'),view=node('button',null,t('عرض التقرير','View report')),remove=node('button',null,t('حذف','Delete'));
+     info.append(node('strong',null,date),node('small',null,TRANSPORT_NAMES[report.transport]+' · '+(report.storedDtc===null?t('لا رد للأكواد','No code response'):t('أكواد محفوظة: ','Stored codes: ')+report.storedDtc.length)));
+     view.type=remove.type='button';
+     view.onclick=()=>{
+      if(mark!==historyEpoch||isDriving())return;
+      renderDiagnostics(report,savedReport,t('فحص محفوظ','Saved inspection')+' · '+date);
+      const result=store.compareInspections(report,other);
+      if(result){
+       const note=node('section','obd-compare');
+       note.append(node('h4',null,t('مقارنة بالفحص السابق','Compared with the previous inspection')),
+        node('p',null,t('أكواد ظهرت: ','Newly reported: ')+(result.added.join(' · ')||'—')),
+        node('p',null,t('أكواد لم تظهر في الرد الحالي: ','No longer reported in this response: ')+(result.notSeen.join(' · ')||'—')),
+        node('small',null,t('اختفاء الكود لا يؤكد إصلاح العطل.','A missing code does not confirm a repair.')));
+       savedReport.append(note);
+      }else if(other)savedReport.append(node('p','obd-diagnostic-status',t('المقارنة مش متاحة: لازم الفحصين يكون فيهم رد للأكواد المحفوظة.','Comparison unavailable: both inspections need stored-code responses.')));
+     };
+     remove.onclick=async()=>{
+      if(mark!==historyEpoch||isDriving()||!root.confirm(t('تحذف تقرير الفحص من الجهاز؟','Delete this inspection from this device?')))return;
+      remove.disabled=true;
+      try{if(await store.current()!==id||mark!==historyEpoch||isDriving())return;await store.deleteInspection(id,report.id);if(mark===historyEpoch)await loadHistory()}
+      catch{if(mark===historyEpoch)historyStatus.textContent=t('تعذر حذف التقرير.','Could not delete the report.')}
+      finally{remove.disabled=false}
+     };
+     row.append(info,view,remove);historyList.append(row);
+    }
+   }catch{if(mark===historyEpoch)historyStatus.textContent=t('اختَر مركبة من الجراج علشان تشوف سجلها.','Choose a Garage vehicle to view its inspection history.')}
+  }
+  saveReport.onclick=async()=>{
+   const report=latestInspection,id=sessionVehicle,mark=token,store=root.TablohObdProfiles;
+   if(!report||!id||inspectionBusy||isDriving()||!connected||busy||live||doc.hidden)return;
+   inspectionBusy=true;controls();
+   try{
+    if(await store.current()!==id||mark!==token||sessionVehicle!==id||!connected||isDriving()||doc.hidden)return;
+    await store.saveInspection(id,report);
+    if(mark===token&&latestInspection===report){latestInspection=null;advancedStatus.textContent=t('اتحفظ التقرير في سجل المركبة.','Report saved to this vehicle’s history.');if(history.open)await loadHistory()}
+   }catch{if(mark===token)advancedStatus.textContent=t('تعذر حفظ هذا الفحص.','Could not save this inspection.')}
+   finally{inspectionBusy=false;controls()}
+  };
   async function diagnostic(command){
    if(!READ_ONLY_DIAGNOSTIC.test(command)||isDriving())throw Error('diagnostic-not-allowed');
    if(!plugin?.diagnostic||!connected)throw Error('diagnostic-unavailable');
@@ -122,7 +184,7 @@
    advertisedSet=found;extraCursor=0;
    rawPid.replaceChildren();
    for(const pid of found){const option=doc.createElement('option');option.value=option.textContent=pid;rawPid.append(option)}
-   render();
+   updateChartMetrics();render();
    return [...found];
   }
   detectButton.onclick=async()=>{
@@ -135,7 +197,7 @@
    finally{busy=false;controls()}
   };
   diagnosticButton.onclick=async()=>{
-   if(busy||!connected||live||isDriving())return;busy=true;controls();
+   if(busy||!connected||live||isDriving())return;busy=true;latestInspection=null;advancedResults.hidden=true;controls();
    try{
     const decoder=root.TablohAdvancedObd;if(!decoder)throw Error('decoder-unavailable');
     const report={supportedPids:await detectSensors(decoder),readiness:null,storedDtc:null,pendingDtc:null,permanentDtc:null,freezeFrame:{}};
@@ -143,7 +205,8 @@
     for(const [key,command,response] of [['storedDtc','03','43'],['pendingDtc','07','47'],['permanentDtc','0A','4A']])report[key]=decoder.dtc(await diagnostic(command),response);
     for(const pid of ['02','05','0C','0D'])report.freezeFrame[pid]=decoder.freeze(pid,await diagnostic('02'+pid+'00'));
     renderDiagnostics(report);
-    advancedStatus.textContent=t('اكتمل طلب التشخيص للقراءة فقط.','Read-only diagnostic request complete.');
+    latestInspection=root.TablohObdProfiles?.normalizeInspection({...report,id:root.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2),at:Date.now(),transport:mode.value})||null;
+    advancedStatus.textContent=latestInspection?t('اكتمل الفحص. احفظ تقريره لو عايز تراجعه بعدين.','Inspection complete. Save the report to review it later.'):t('انتهى الطلب من غير بيانات كافية لحفظ تقرير.','The request finished without enough data to save a report.');
    }catch(error){await close();advancedStatus.textContent=t('تعذر الفحص: ','Diagnostic failed: ')+error.message}
    finally{busy=false;controls()}
   };
@@ -159,12 +222,12 @@
   const head=node('header','obd-dashboard-header'),intro=node('div','obd-dashboard-intro'),
     eyebrow=node('span','obd-dashboard-kicker','OBD-II · LIVE TELEMETRY'),
     title=node('h2','obd-dashboard-title',t('لوحة بيانات المركبة','Vehicle telemetry')),
-    subtitle=node('p','obd-dashboard-subtitle',t('قراءة فقط من وحدة التحكم بالمركبة','Read only · Vehicle control module data')),
+    subtitle=node('p','obd-dashboard-subtitle',t('قراءة OBD-II قياسية فقط؛ التغطية حسب المركبة','Standard OBD-II read only · coverage varies by vehicle')),
     connection=node('span','obd-connection-pill'),parked=node('p','obd-parked-message',t('الإعدادات والتشخيص المتقدم متاحان أثناء التوقف فقط.','Park to adjust the adapter or open advanced diagnostics.')),
     sensorHint=node('p','obd-sensor-hint',t('القراءات الإضافية تظهر بعد اكتشاف الحساسات، حسب اللي بتدعمه المركبة.','Discover sensors to show additional data supported by this vehicle.')),
-    groups=node('div','obd-dashboard-groups'),cards=new Map();
+    groups=node('div','obd-dashboard-groups'),coverage=node('p','obd-coverage'),cards=new Map();
   results.setAttribute('aria-label',t('لوحة بيانات المركبة من OBD','OBD vehicle telemetry dashboard'));
-  intro.append(eyebrow,title,subtitle);head.append(intro,connection);results.replaceChildren(head,parked,groups,sensorHint);
+  intro.append(eyebrow,title,subtitle);head.append(intro,connection);results.replaceChildren(head,parked,coverage,groups,sensorHint);
   for(const group of GROUPS){
    const section=node('section','obd-sensor-group'),label=node('h3','obd-group-title'),symbol=node('span','obd-group-icon',group.icon);
    symbol.setAttribute('aria-hidden','true');label.append(symbol,doc.createTextNode(group.labels[language()==='ar'?0:1]));
@@ -176,7 +239,7 @@
    }
   }
   const stateText={live:['من وحدة التحكم · حديث','ECU · Fresh'],waiting:['بانتظار قراءة','Awaiting sample'],missing:['لا يوجد رد صالح','No valid response'],unsupported:['غير مدعوم في المركبة','Not advertised by vehicle'],disconnected:['المحول غير متصل','Adapter disconnected'],stale:['قراءة قديمة','Stale reading']};
-  function renderDiagnostics(report){
+  function renderDiagnostics(report,target=advancedResults,heading=null){
    const unavailable=t('غير متاح / غير مدعوم','Unavailable / unsupported'),empty=t('لا توجد أكواد في الرد','No codes in response');
    const list=node('dl','obd-dtc-grid');
    function field(label,value){const wrapper=node('div','obd-dtc-item');wrapper.append(node('dt',null,label),node('dd',null,value));list.append(wrapper)}
@@ -194,23 +257,32 @@
     item.append(node('dt',null,label),node('dd',null,result));freeze.append(item);
    }
    details.append(summary,readiness,freeze);
-   advancedResults.replaceChildren(list,details);advancedResults.hidden=false;
+   const title=heading?node('h4','obd-group-title',heading):null;
+   target.replaceChildren(...(title?[title]:[]),list,details);target.hidden=false;
   }
   const chartWrap=node('section','obd-chart'),chartTitle=node('h3','obd-group-title',t('اتجاه القراءة في الجلسة','Session trend'));
   const chart=doc.createElementNS('http://www.w3.org/2000/svg','svg'),line=doc.createElementNS('http://www.w3.org/2000/svg','polyline'),series=[];
   chart.setAttribute('viewBox','0 0 300 100');chart.setAttribute('role','img');chart.setAttribute('aria-label',t('سجل قراءات الجلسة، ليس قراءة حية','Session history chart, not a live reading'));line.setAttribute('fill','none');line.setAttribute('stroke','currentColor');line.setAttribute('stroke-width','2');line.setAttribute('vector-effect','non-scaling-stroke');chart.append(line);
   const chartMetric=doc.createElement('select'),chartLabel=node('p','obd-chart-caption');chartMetric.setAttribute('aria-label',t('قراءة الرسم البياني','Chart metric'));
-  for(const pid of PIDS){const option=doc.createElement('option');option.value=pid;option.textContent=LABELS[pid][language()==='ar'?0:1];chartMetric.append(option)}
-  chartMetric.value='0D';chartWrap.append(chartTitle,chartMetric,chart,chartLabel);results.append(chartWrap);
+  chartWrap.append(chartTitle,chartMetric,chart,chartLabel);results.append(chartWrap);
+  function updateChartMetrics(){
+   const old=chartMetric.value;
+   const usable=[...PIDS.filter(pid=>!supportedSet||supportedSet.has(pid)),...EXTRA.filter(pid=>advertisedSet.has(pid))];
+   chartMetric.replaceChildren();
+   for(const pid of usable){const option=doc.createElement('option');option.value=pid;option.textContent=LABELS[pid][language()==='ar'?0:1];chartMetric.append(option)}
+   chartMetric.value=usable.includes(old)?old:usable.includes('0D')?'0D':usable[0]||'';
+   chartMetric.disabled=!usable.length;if(old!==chartMetric.value)resetChart();
+  }
   const resetChart=()=>{series.length=0;lastChartStamp=null;line.setAttribute('points','');chartLabel.textContent=t('بانتظار قياسات حديثة','Waiting for fresh samples')};
-  chartMetric.onchange=resetChart;resetChart();
+  chartMetric.onchange=resetChart;updateChartMetrics();resetChart();
   const render=(incoming=[])=>{
    for(const row of incoming||[])samples.set(row.pid,row);
-   const now=Date.now(),rows=[];
+   const now=Date.now(),rows=[];let liveCount=0;
    for(const [pid,{card,value,quality}] of cards){
     const row=samples.get(pid),state=readingState(row,supportedSet?supportedSet.has(pid):null,connected,now);
     card.dataset.quality=state;
     card.hidden=!PIDS.includes(pid)&&!advertisedSet.has(pid);
+    if(state==='live'&&!card.hidden)liveCount++;
     const display=state==='live'?row.reading.value+' '+row.reading.unit:'—';
     if(value.textContent!==display)value.textContent=display;
     const label=stateText[state][language()==='ar'?0:1];
@@ -218,6 +290,10 @@
     if(row)rows.push(state==='live'?row:{...row,reading:null});
    }
    sensorHint.hidden=advertisedSet.size>0;
+   coverage.hidden=!connected;
+   const discovered=advertisedSet.size?t(' · معلنة من الوحدة: ',' · Advertised by ECU: ')+advertisedSet.size:'';
+   const summaryText=t('قراءات حديثة: ','Fresh readings: ')+liveCount+discovered;
+   if(coverage.textContent!==summaryText)coverage.textContent=summaryText;
    root.dispatchEvent?.(new CustomEvent('tabloh-obd-readings',{detail:{rows,connected}}));
    clearTimeout(freshness);const expiries=rows.filter(row=>row.reading).map(row=>row.timestamp+FRESH_MS);
    if(expiries.length)freshness=setTimeout(render,Math.max(1,Math.min(...expiries)-now+1));
@@ -243,6 +319,7 @@
    scan.disabled=busy||connected||closing||!enabled;connect.disabled=busy||connected||closing||!enabled;
    const locked=isDriving();
    detectButton.disabled=diagnosticButton.disabled=!connected||busy||live||closing||locked;
+   saveReport.disabled=!latestInspection||!sessionVehicle||detectButton.disabled||inspectionBusy;
    rawRead.disabled=detectButton.disabled||!rawPid.options.length;rawPid.disabled=rawRead.disabled;
    el('obdWifi').classList.toggle('obd-driving',locked);
    connection.dataset.connection=connected?'connected':busy?'busy':'off';
@@ -255,7 +332,7 @@
   };
   const use=kind=>{const host=nativeHost(root);return available(root,kind)?host.Capacitor.registerPlugin(TRANSPORTS[kind]):null};
   async function close(message){
-   if(closing)return;closing=true;rawPid.replaceChildren();supportedSet=null;advertisedSet=new Set();samples.clear();extraCursor=0;advancedResults.hidden=true;advancedResults.textContent='';advancedStatus.textContent='';resetChart();stopLive();token++;const old=plugin;plugin=null;connected=false;busy=false;
+   if(closing)return;closing=true;rawPid.replaceChildren();supportedSet=null;advertisedSet=new Set();latestInspection=null;samples.clear();extraCursor=0;advancedResults.hidden=true;advancedResults.textContent='';advancedStatus.textContent='';updateChartMetrics();resetChart();stopLive();token++;const old=plugin;plugin=null;connected=false;busy=false;
    render(null);controls();
    try{await old?.disconnect?.()}catch{}
    finally{closing=false;controls()}
