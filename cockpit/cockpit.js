@@ -42,6 +42,16 @@ function init(){
  doc.documentElement.lang=lang;doc.documentElement.dir=lang==='ar'?'rtl':'ltr';
  translate(doc,lang);
  let config=read(storage||{getItem:()=>null});const el=id=>doc.getElementById(id);
+ const showTime=()=>{
+  const now=new Date();el('time').textContent=new Intl.DateTimeFormat(lang==='ar'?'ar-EG':'en-GB',{
+   hour:'2-digit',minute:'2-digit',hour12:!config.clock24
+  }).format(now);
+  el('today').textContent=new Intl.DateTimeFormat(lang==='ar'?'ar-EG':'en-GB',{
+   weekday:'long',day:'numeric',month:'long'
+  }).format(now);
+ };
+ // The live stage shares only the clock/preferences read; no legacy widgets or listeners.
+ if(doc.body.dataset.runtime){showTime();root.setInterval(showTime,30*1000);return}
  const status=txt=>{el('message').textContent=txt};
  const render=()=>{
   doc.body.dataset.layout=config.layout;doc.body.dataset.palette=config.palette;
@@ -97,14 +107,6 @@ function init(){
   status(lang==='ar'?'الإعدادات ظاهرة لكن تعذر حفظها على الجهاز.':'Preferences applied but could not be saved.');
  }else status(lang==='ar'?'تم حفظ تفضيلات لوحة القيادة.':'Cockpit preferences saved.');
  }
- const showTime=()=>{
-  const now=new Date();el('time').textContent=new Intl.DateTimeFormat(lang==='ar'?'ar-EG':'en-GB',{
-   hour:'2-digit',minute:'2-digit',hour12:!config.clock24
-  }).format(now);
-  el('today').textContent=new Intl.DateTimeFormat(lang==='ar'?'ar-EG':'en-GB',{
-   weekday:'long',day:'numeric',month:'long'
-  }).format(now);
- };
  el('clock24').addEventListener('change',e=>{config.clock24=e.target.checked;changed();showTime()});
  el('reset').addEventListener('click',()=>{config=normalize(null);changed();showTime()});
  render();showTime();root.setInterval(showTime,30*1000);

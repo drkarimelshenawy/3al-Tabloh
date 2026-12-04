@@ -170,5 +170,6 @@ document.addEventListener('DOMContentLoaded',()=>queueMicrotask(()=>queueMicrota
    },true);
   }
  }
+ document.dispatchEvent(new Event('tabloh-cockpit-ready'));
 })));
 })();

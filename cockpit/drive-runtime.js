@@ -7,11 +7,29 @@
   if(!cap?.isNativePlatform?.())return null;
   return cap.Plugins?.[name]||(cap.isPluginAvailable?.(name)&&typeof cap.registerPlugin==='function'?(cache[name]||(cache[name]=cap.registerPlugin(name))):null);
  }};
+ function ready(){
+  document.documentElement.removeAttribute('data-cockpit-entry');
+  document.getElementById('cockpit').hidden=false;
+  document.getElementById('cockpitEntry').remove();
+ }
+ root.addEventListener('load',()=>{
+  const status=document.getElementById('cockpitEntryStatus');
+  if(status)status.textContent=document.documentElement.lang==='en'?'Driving view could not open. Go back and try again.':'تعذر فتح واجهة القيادة. ارجع للتطبيق وحاول تاني.';
+ });
  document.addEventListener('DOMContentLoaded',()=>{
-  const mode=new URLSearchParams(location.search).get('mode');if(!['drive','autohome'].includes(mode))return;
-  const en=localStorage.getItem('3at-lang')==='en',say=(ar,enText)=>en?enText:ar;
+  const params=new URLSearchParams(location.search),mode=params.get('mode');
+  const driving=['drive','autohome'].includes(mode);
+  // The no-mode preview keeps its own presentation; the real modes never mount it.
+  for(const template of document.querySelectorAll('template[data-cockpit-preview]')){
+   if(driving)template.remove();else template.replaceWith(template.content);
+  }
+  if(!driving){ready();return}
+  let en=false;try{en=localStorage.getItem('3at-lang')==='en'}catch{}
+  const say=(ar,enText)=>en?enText:ar;
   document.documentElement.lang=en?'en':'ar';document.documentElement.dir=en?'ltr':'rtl';
   document.body.dataset.runtime=mode;
+  document.getElementById('cockpitEntryStatus').textContent=say('جارٍ تجهيز واجهة القيادة…','Preparing driving view…');
+  document.addEventListener('tabloh-cockpit-ready',ready,{once:true});
   // Launcher personalization is display-only: never changes Android package/HOME identity.
   const PREF_KEY='3al-tabloh:autohome:display:v1';
   const getPrefs=()=>{try{const p=JSON.parse(localStorage.getItem(PREF_KEY)||'{}');return p&&typeof p==='object'?p:{}}catch{return {}}};
@@ -29,16 +47,16 @@
   }
   root.TablohAutoHomePrefs={read:getPrefs,write:writePrefs,title:displayTitle};
   // Native system bars remain available through system gestures and a user-visible setting.
-  let visible=true, frame=0;
+  let visible=true, frame=0,active=false;
   function chrome(driving){
    const native=root.TablohDriveNative.plugin('TablohDrive');
    if(native?.setChrome)void native.setChrome({driving,immersive:driving&&getPrefs().showAndroidBars!==true}).catch(()=>{});
   }
   function refreshChrome(){
-   if(!visible || document.hidden || frame)return;
+   if(!active || !visible || document.hidden || frame)return;
    frame=root.requestAnimationFrame(()=>{frame=0;if(visible)chrome(true)});
   }
-  chrome(true);
+  document.addEventListener('tabloh-cockpit-ready',()=>{active=true;chrome(true)},{once:true});
   root.addEventListener('tabloh-autohome-prefs',()=>{
    if(visible){chrome(true);document.querySelector('.runtime-bar>strong')?.replaceChildren(document.createTextNode(displayTitle()))}
   });
@@ -63,17 +81,13 @@
   });
   // The app's AutoHome configuration link opens the real HOME preferences panel;
   // it never silently changes Android's default launcher.
-  if(mode==='autohome'&&new URLSearchParams(location.search).get('panel')==='launcher'){
+  if(mode==='autohome'&&params.get('panel')==='launcher'){
    root.requestAnimationFrame?.(()=>{
     const options=document.getElementById('driveLauncherPanel');
     if(options){options.open=true;options.querySelector('[data-drive-refresh]')?.click();}
    });
   }
-  const dock=document.querySelector('.drive-hub-actions');
-  for(const [id,ar,english] of [['apps','التطبيقات','Apps'],['design','التخصيص','Customize'],['launcher','AutoHome','AutoHome']]){
-   const b=document.createElement('button');b.type='button';b.textContent=say(ar,english);b.onclick=()=>{const p=document.getElementById({apps:'driveAppsPanel',design:'driveStudio',launcher:'driveLauncherPanel'}[id]);if(p)p.open=true};dock?.append(b);
-  }
-  const requestedPanel=new URLSearchParams(location.search).get('panel');
+  const requestedPanel=params.get('panel');
   const panelIds={obd:'obdWifi',gps:'gpsPanel',navigation:'navigationPanel',trips:'tripTrackingPanel'};
   if(panelIds[requestedPanel])root.requestAnimationFrame(()=>{const p=document.getElementById(panelIds[requestedPanel]);if(p){p.open=true;p.scrollIntoView({block:'start'})}});
   root.addEventListener('popstate',()=>{if(mode==='drive')location.replace('../index.html#/home')});

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" data-cockpit-entry="pending">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -13,12 +13,12 @@
 <link rel="stylesheet" href="gps-speed.css?v=1">
 <link rel="stylesheet" href="drive-hub.css?v=2">
 <link rel="stylesheet" href="drive-design-studio.css?v=1">
-<link rel="stylesheet" href="drive-runtime.css"><script src="drive-runtime.js" defer></script>
+<link rel="stylesheet" href="drive-runtime.css?v=2"><script src="drive-runtime.js?v=2" defer></script>
 <script src="../assets/active-vehicle.js" defer></script><script src="../assets/garaj-core.js" defer></script><script src="../assets/garaj/data.js" defer></script><link rel="stylesheet" href="../assets/brand-logos.css?v=0.9.10.1"><script src="../assets/brand-logos.js?v=0.9.10.1-ui1" defer></script>
 <script src="../assets/garaj-pro-ui.js" defer></script>
-<script src="sovereign-ui.js?v=2" defer></script>
+<script src="sovereign-ui.js?v=3" defer></script>
 <script src="mocar-themes.js?v=1" defer></script>
-<script src="cockpit.js?v=1" defer></script>
+<script src="cockpit.js?v=2" defer></script>
 <script src="../diagnostics/obd-pid-core.js?v=2" defer></script>
 <script src="obd-wifi.js?v=1" defer></script>
 <script src="../diagnostics/advanced-core.js" defer></script><script src="../assets/obd-profile-store.js" defer></script><script src="obd-transports.js?v=2" defer></script>
@@ -26,17 +26,22 @@
 <script src="local-media.js?v=5" defer></script>
 <script src="../assets/trip-session.js" defer></script><script src="hidden-apps.js" defer></script><script src="driving-safety.js" defer></script><script src="sensor-summary.js" defer></script><script src="speed-source.js" defer></script><script src="gps-speed.js?v=1" defer></script>
 <script src="drive-launcher.js?v=2" defer></script>
-<script src="drive-hub.js?v=2" defer></script>
+<script src="drive-hub.js?v=3" defer></script>
 <script src="drive-design-studio.js?v=1" defer></script>
 <script src="drive-apps.js?v=1" defer></script>
-<link rel="stylesheet" href="../assets/module-shell.css"><script src="../assets/module-shell.js" defer></script><script src="../assets/garaj-obd-context.js" defer></script><link rel="stylesheet" href="../assets/vendor/leaflet/leaflet.css"><link rel="stylesheet" href="hybrid-navigation.css?v=2"><script src="../assets/vendor/leaflet/leaflet.js" defer></script><script src="navigation-core.js?v=2" defer></script><script src="offline-routing.js" defer></script><script src="../assets/offline-region-download.js" defer></script><script src="hybrid-navigation.js?v=2" defer></script></head>
-<body data-layout="panorama" data-palette="ocean"><header class="module-app-header"><a href="../index.html#/home" aria-label="Home"><img src="../assets/logo-horizontal.png" alt="ع التابلوه"></a><a class="module-settings" href="../index.html#/settings" data-ar="الإعدادات" data-en="Settings">الإعدادات</a></header>
-<main class="dashboard" id="cockpit">
-<header class="topbar">
+<link rel="stylesheet" href="../assets/module-shell.css"><script src="../assets/module-shell.js" defer></script><script src="../assets/garaj-obd-context.js" defer></script><link rel="stylesheet" href="../assets/vendor/leaflet/leaflet.css"><link rel="stylesheet" href="hybrid-navigation.css?v=2"><script src="../assets/vendor/leaflet/leaflet.js" defer></script><script src="navigation-core.js?v=2" defer></script><script src="offline-routing.js" defer></script><script src="../assets/offline-region-download.js" defer></script><script src="hybrid-navigation.js?v=2" defer></script><link rel="stylesheet" href="sovereign-ui.css">
+<link rel="stylesheet" href="automotive-v2.css?v=1">
+<link rel="stylesheet" href="precision-ui.css?v=2">
+</head>
+<body data-layout="panorama" data-palette="ocean">
+<div id="cockpitEntry" class="cockpit-entry"><p id="cockpitEntryStatus" role="status">جارٍ تجهيز واجهة القيادة…</p><a href="../index.html#/home">العودة للتطبيق / Back to app</a></div>
+<template data-cockpit-preview><header class="module-app-header"><a href="../index.html#/home" aria-label="Home"><img src="../assets/logo-horizontal.png" alt="ع التابلوه"></a><a class="module-settings" href="../index.html#/settings" data-ar="الإعدادات" data-en="Settings">الإعدادات</a></header></template>
+<main class="dashboard" id="cockpit" hidden>
+<template data-cockpit-preview><header class="topbar">
   <a class="home-link cockpit-brand" href="../index.html#/home" aria-label="العودة للتطبيق"><img src="../assets/logo-horizontal.png" alt="ع التابلوه" width="112" height="36"></a>
   <div class="identity"><span class="mark" aria-hidden="true">◈</span><div><strong data-ar="3al-Tabloh Drive Mode" data-en="3al-Tabloh Drive Mode">3al-Tabloh Drive Mode</strong><small data-ar="وضع القيادة داخل التطبيق — تجريبي" data-en="In-app driving mode — preview">وضع القيادة داخل التطبيق — تجريبي</small></div></div>
   <span class="status" id="deviceStatus" aria-live="polite" data-ar="غير متصل بحساسات السيارة" data-en="No vehicle sensors connected">غير متصل بحساسات السيارة</span>
-</header>
+</header></template>
 <section class="cockpit-grid" aria-label="عرض معلومات القيادة">
   <article class="tile clock-tile">
     <span class="eyebrow" data-ar="الوقت المحلي" data-en="Local time">الوقت المحلي</span>
@@ -50,12 +55,12 @@
     </div>
     <p id="gpsDescription" data-ar="لا توجد قراءة سرعة فعلية. يلزم جهاز OBD مدعوم أو صلاحية GPS واختبار حقيقي." data-en="No live speed reading. Verified OBD hardware or GPS and real-device testing are required.">لا توجد قراءة سرعة فعلية. يلزم جهاز OBD مدعوم أو صلاحية GPS واختبار حقيقي.</p>
   </article>
-  <article class="tile links-tile">
+  <template data-cockpit-preview><article class="tile links-tile">
     <div class="tile-heading"><span class="eyebrow" data-ar="الاختصارات" data-en="Quick shortcuts">الاختصارات</span><span class="mini" data-ar="داخل ع التابلوه" data-en="Within 3al Tabloh">داخل ع التابلوه</span></div>
     <nav id="shortcuts" class="shortcuts" aria-label="اختصارات داخل التطبيق"></nav>
-  </article>
+  </article></template>
 </section>
-<section class="drive-hub" id="driveHub" aria-label="3al-Tabloh Drive Mode Hub">
+<template data-cockpit-preview><section class="drive-hub" id="driveHub" aria-label="3al-Tabloh Drive Mode Hub">
  <header class="drive-hub-head">
   <div class="drive-hub-title">
    <span class="drive-hub-mark" aria-hidden="true">◈</span>
@@ -83,7 +88,7 @@
   <button type="button" data-drive-panel="launcher" data-ar="⌂ إعداد 3al-Tabloh AutoHome" data-en="⌂ Set up 3al-Tabloh AutoHome">⌂ إعداد 3al-Tabloh AutoHome</button>
  </nav>
  <p class="drive-hub-footnote" data-ar="القراءات تظهر فقط بعد الاتصال الفعلي. استخدم الإعدادات والسيارة متوقفة." data-en="Measurements appear only after a real connection. Configure while parked.">القراءات تظهر فقط بعد الاتصال الفعلي. استخدم الإعدادات والسيارة متوقفة.</p>
-</section>
+</section></template>
 <details class="config gps-card" id="gpsPanel">
 <summary><span data-ar="🛰️ عداد سرعة GPS الاختياري" data-en="🛰️ Optional GPS speed">🛰️ عداد سرعة GPS الاختياري</span><span aria-hidden="true">◎</span></summary>
 <div class="gps-inner">
@@ -140,7 +145,7 @@
  <p id="driveStudioStatus" role="status" aria-live="polite"></p>
 </div>
 </details>
-<details class="config" id="config">
+<template data-cockpit-preview><details class="config" id="config">
 <summary><span data-ar="تخصيص لوحة القيادة" data-en="Customize dashboard">تخصيص لوحة القيادة</span><span aria-hidden="true">⚙</span></summary>
 <div class="config-inside">
   <fieldset class="source-theme-field"><legend data-ar="ثيمات MoCar المرجعية" data-en="MoCar reference themes">ثيمات MoCar المرجعية</legend>
@@ -161,7 +166,7 @@
     <button type="button" id="reset" class="reset" data-ar="استعادة إعدادات اللوحة" data-en="Reset cockpit preferences">استعادة إعدادات اللوحة</button>
   </div>
 </div>
-</details>
+</details></template>
 <details class="config obd-panel" id="obdWifi">
 <summary><span data-ar="اتصال OBD: Wi-Fi وBluetooth وUSB — تجريبي" data-en="OBD: Wi-Fi, Bluetooth and USB — experimental">اتصال OBD: Wi-Fi وBluetooth وUSB — تجريبي</span><span aria-hidden="true">◎</span></summary>
 <div class="obd-inner">
@@ -214,14 +219,11 @@
 </div>
 <p data-ar="قد تمنع الشركة المصنّعة تغيير واجهة Home على بعض شاشات السيارات. اختيار اللانشر لا يمنح التطبيق صلاحيات نظام إضافية." data-en="Some manufacturers restrict HOME replacement. Choosing the launcher does not grant privileged system access.">قد تمنع الشركة المصنّعة تغيير واجهة Home على بعض شاشات السيارات. اختيار اللانشر لا يمنح التطبيق صلاحيات نظام إضافية.</p>
 </div></details>
-<footer class="disclaimer" data-ar="3al-Tabloh Drive Mode داخل التطبيق، و3al-Tabloh AutoHome كلانشر اختياري على أجهزة Android المتوافقة. مش Android Auto. اضبط الإعدادات والسيارة متوقفة." data-en="3al-Tabloh Drive Mode is in-app; 3al-Tabloh AutoHome is an optional Android HOME launcher on compatible devices. Not Android Auto. Configure while parked.">3al-Tabloh Drive Mode داخل التطبيق، و3al-Tabloh AutoHome كلانشر اختياري على أجهزة Android المتوافقة. مش Android Auto. اضبط الإعدادات والسيارة متوقفة.</footer>
-<p id="message" role="status" aria-live="polite" class="message"></p>
+<template data-cockpit-preview><footer class="disclaimer" data-ar="3al-Tabloh Drive Mode داخل التطبيق، و3al-Tabloh AutoHome كلانشر اختياري على أجهزة Android المتوافقة. مش Android Auto. اضبط الإعدادات والسيارة متوقفة." data-en="3al-Tabloh Drive Mode is in-app; 3al-Tabloh AutoHome is an optional Android HOME launcher on compatible devices. Not Android Auto. Configure while parked.">3al-Tabloh Drive Mode داخل التطبيق، و3al-Tabloh AutoHome كلانشر اختياري على أجهزة Android المتوافقة. مش Android Auto. اضبط الإعدادات والسيارة متوقفة.</footer>
+<p id="message" role="status" aria-live="polite" class="message"></p></template>
 </main>
-<nav class="unified-module-nav" aria-label="أقسام التطبيق"><a href="../index.html#/home"><span aria-hidden="true">⌂</span><span data-ar="الرئيسية" data-en="Home">الرئيسية</span></a><a href="../index.html#/cars"><span aria-hidden="true">▣</span><span data-ar="مركباتي" data-en="Vehicles">مركباتي</span></a><a href="../index.html#/maintenance"><span aria-hidden="true">⚒</span><span data-ar="الصيانة" data-en="Maintenance">الصيانة</span></a><a href="../index.html#/activity"><span aria-hidden="true">▤</span><span data-ar="التقارير والسجل" data-en="Reports & history">التقارير والسجل</span></a><a href="../index.html#/settings"><span aria-hidden="true">⚙</span><span data-ar="الإعدادات" data-en="Settings">الإعدادات</span></a></nav>
-<link rel="stylesheet" href="sovereign-ui.css">
-<link rel="stylesheet" href="automotive-v2.css?v=1">
-<link rel="stylesheet" href="precision-ui.css?v=2">
-<script src="precision-ui.js?v=2" defer></script>
+<template data-cockpit-preview><nav class="unified-module-nav" aria-label="أقسام التطبيق"><a href="../index.html#/home"><span aria-hidden="true">⌂</span><span data-ar="الرئيسية" data-en="Home">الرئيسية</span></a><a href="../index.html#/cars"><span aria-hidden="true">▣</span><span data-ar="مركباتي" data-en="Vehicles">مركباتي</span></a><a href="../index.html#/maintenance"><span aria-hidden="true">⚒</span><span data-ar="الصيانة" data-en="Maintenance">الصيانة</span></a><a href="../index.html#/activity"><span aria-hidden="true">▤</span><span data-ar="التقارير والسجل" data-en="Reports & history">التقارير والسجل</span></a><a href="../index.html#/settings"><span aria-hidden="true">⚙</span><span data-ar="الإعدادات" data-en="Settings">الإعدادات</span></a></nav></template>
+<script src="precision-ui.js?v=3" defer></script>
 <script src="drive-route-card.js?v=1" defer></script>
 <script src="smart-media.js?v=2" defer></script>
 </body>

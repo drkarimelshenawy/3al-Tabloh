@@ -9,7 +9,7 @@ const PANELS=Object.freeze({
 function init(){
  const doc=root.document;
  const hub=doc?.getElementById('driveHub');
- if(!hub)return;
+ if(!hub||doc.body.dataset.runtime)return;
  const en=doc.documentElement.lang==='en';
  const say=(ar,english)=>en?english:ar;
  const icons=root.TablohGarajProUI?.semanticIcon;
