@@ -30,14 +30,28 @@ test('Music picker never uses the general installed-app list',()=>{
  assert.match(js,/seen\.has\(app\.packageName\)/);
 });
 
-test('Inactive or unsupported sessions permit a user-initiated play/open fallback',()=>{
- const js=read('cockpit/smart-media.js');
- assert.match(js,/resumePackage\(selected\.packageName\)/);
- assert.match(js,/native\(\)\.resumeMedia\(\{packageName\}\)/);
- assert.match(js,/play\.disabled=!?\(/);
- assert.match(js,/play-requested/);
- assert.match(js,/result\?\.status==='opened'/);
- assert.match(js,/prefs\.mode==='local'/);
+test('Metadata-only Android player allows a deliberate resume while parked',()=>{
+ const session={packageName:'com.hihonor.music',playing:false,canPlay:false,title:'HONOR Music'};
+ const request={source:'remote',session,canResume:true,driving:false};
+ assert.deepEqual(smart.primaryAction(request),{kind:'resume',packageName:session.packageName});
+ assert.deepEqual(smart.primaryAction({...request,driving:true}),{kind:'disabled'});
+ assert.deepEqual(smart.primaryAction({...request,blocked:true}),{kind:'disabled'});
+ assert.deepEqual(smart.primaryAction({...request,session:{...session,playing:true}}),{kind:'disabled'});
+ assert.deepEqual(smart.primaryAction({...request,driving:true,session:{...session,canPlay:true}}),{kind:'control'});
+});
+
+test('An empty fixed source never resumes an unrelated last player',()=>{
+ const fixed={source:'fallback',prefs:{mode:'fixed'},lastPackage:'com.spotify.music',canResume:true};
+ assert.deepEqual(smart.primaryAction(fixed),{kind:'picker'});
+ assert.deepEqual(smart.primaryAction({...fixed,prefs:{mode:'fixed',defaultApp:'com.hihonor.music'}}),
+  {kind:'resume',packageName:'com.hihonor.music'});
+ assert.deepEqual(smart.primaryAction({...fixed,driving:true}),{kind:'disabled'});
+});
+
+test('Explicit local-only policy beats a live external session',()=>{
+ const session={id:'spotify',packageName:'com.spotify.music',playing:true};
+ assert.equal(smart.selectLiveSession([session],{mode:'local',localOnly:true},null),null);
+ assert.deepEqual(smart.primaryAction({source:'local',canResume:true,session}),{kind:'local'});
 });
 
 test('Android discovers music candidates, not arbitrary audio viewers',()=>{
@@ -97,4 +111,57 @@ test('Offline bundle knows its newly changed Smart Media source',()=>{
  const pkg=JSON.parse(read('package.json')),sw=read('sw.js');
  assert.match(sw,/cockpit\/smart-media\.js/);
  assert.ok(sw.includes('3al-tabloh-v'+pkg.version+'-r'+pkg.cacheRevision));
+});
+
+test('live cockpit Play click reaches native HONOR resume, once and only when parked',async()=>{
+ const vm=require('node:vm');
+ class Element {
+  constructor(){this.events={};this.dataset={};this.attrs={};this.children=[];this.disabled=false;}
+  addEventListener(name,handler){(this.events[name]||=[]).push(handler)}
+  fire(name,event={}){for(const handler of this.events[name]||[])handler(event)}
+  setAttribute(name,value){this.attrs[name]=value}
+  getAttribute(name){return this.attrs[name]??null}
+  removeAttribute(name){delete this.attrs[name]}
+  append(...nodes){this.children.push(...nodes)}
+  replaceChildren(...nodes){this.children=nodes}
+  querySelector(key){return this.selectors?.[key]??null}
+  showModal(){this.open=true}
+ }
+ const doc=new Element(),player=new Element(),main=new Element(),card=new Element(),button=new Element();
+ const title=new Element(),detail=new Element(),seek=new Element(),pick=new Element();
+ doc.selectors={'.auto-media':card,'.automotive':main};
+ const ids={mediaPlayer:player,autoTrack:title,autoPlayback:detail};
+ doc.getElementById=id=>ids[id];doc.documentElement={lang:'en'};doc.body=new Element();
+ doc.createElement=()=>new Element();
+ card.selectors={'[data-auto-action="play"]':button,'.precision-media-source':pick,'.precision-seek':seek};
+ const calls=[],listeners=new Element();
+ const session={id:'honor',packageName:'com.hihonor.music',title:'Song',label:'HONOR Music',playing:false,canPlay:false};
+ let done;
+ const bridge={mediaSessions(){throw Error('legacy snapshot used in live mode')},controlMedia(){throw Error('wrong bridge')},
+  resumeMedia(args){calls.push(args.packageName);return new Promise(resolve=>{done=resolve})}};
+ const ctx={document:doc,requestAnimationFrame:cb=>cb(),setInterval:()=>1,clearInterval:()=>{},queueMicrotask,
+  addEventListener:listeners.addEventListener.bind(listeners),removeEventListener(){},
+  Capacitor:{isNativePlatform:()=>true},TablohDriveNative:{plugin:()=>bridge},
+  TablohIntegrationLive:{available:()=>true,snapshot:async()=>({access:true,sessions:[session]})},
+  localStorage:{getItem:()=>null,setItem(){}}
+ };
+ vm.runInNewContext(read('cockpit/smart-media.js'),ctx);
+ doc.fire('DOMContentLoaded');await new Promise(setImmediate);
+ const click=()=>main.fire('click',{target:{closest:sel=>sel.includes('play')?button:null},
+  preventDefault(){},stopImmediatePropagation(){}});
+ assert.equal(title.textContent,'Song');
+ assert.equal(button.disabled,false);
+ doc.body.dataset.drivingSafety='active';listeners.fire('tabloh-speed');
+ assert.equal(button.disabled,true);click();assert.deepEqual(calls,[]);
+ doc.body.dataset.drivingSafety='parked';listeners.fire('tabloh-speed');
+ click();click();assert.deepEqual(calls,['com.hihonor.music']);
+ assert.equal(button.disabled,true);assert.equal(button.getAttribute('aria-pressed'),'false');
+ done({status:'opened'});await new Promise(setImmediate);
+ assert.match(detail.children[0].children[0].textContent,/Start a track there/);
+ assert.equal(button.getAttribute('aria-pressed'),'false');
+ assert.equal(button.disabled,false);
+ session.playing=true;session.canPause=true;
+ listeners.fire('tabloh-media-changed');await new Promise(setImmediate);
+ assert.equal(button.getAttribute('aria-pressed'),'true');
+ assert.doesNotMatch(detail.children[0].children[0].textContent,/Start a track there/);
 });

@@ -31,3 +31,6 @@
 .drive-apps-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .drive-app-button{font-weight:600;text-align:center;overflow-wrap:anywhere}
 .drive-app-button:hover,.drive-app-button:focus-visible{border-color:var(--accent);color:var(--accent)}
+
+.drive-hub [data-drive-icon] {display:inline-grid;place-items:center;line-height:1}
+.drive-hub [data-drive-icon] svg{width:1em;height:1em}

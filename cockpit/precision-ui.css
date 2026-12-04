@@ -562,3 +562,30 @@ html[lang=en] .precision-ui .auto-stage > * {direction:ltr}
 .precision-ui .nav-compass[role=button] {cursor:pointer}
 .precision-ui .nav-compass[role=button]:focus-visible {outline:2px solid var(--ice);outline-offset:-3px}
 .precision-ui .auto-vehicle > .vehicle-fallback svg {width:100%;height:auto}
+
+/* Route overview is a sibling to the actual navigation controller, not another map session. */
+.precision-ui .nav-compass.precision-nav-art::after {content:none}
+.precision-ui .nav-compass.precision-nav-art .drive-route-caption {
+ position:absolute;z-index:2;inset-inline:5px;inset-block-end:4px;padding:4px 6px;border-radius:6px;
+ color:#f0f7fc;background:#071823ed;line-height:1.22;font-size:clamp(11px,1.35vmin,17px);
+ white-space:nowrap;text-overflow:ellipsis;overflow:hidden;text-align:start;pointer-events:none
+}
+.precision-ui .nav-compass.precision-nav-art.has-route > svg:not(.drive-route-line){display:none}
+.precision-ui .nav-compass.precision-nav-art > svg.drive-route-line {
+ position:absolute;inset:0;width:100%;height:calc(100% - 9px);fill:none;stroke:none;pointer-events:none
+}
+.drive-route-underlay{stroke:#071525;stroke-width:9;stroke-linecap:round;stroke-linejoin:round}
+.drive-route-path{stroke:#63dff4;stroke-width:4.3;stroke-linecap:round;stroke-linejoin:round}
+.drive-route-point{fill:#071525;stroke:#eafaff;stroke-width:2}
+.drive-route-end{fill:#f2c579;stroke:#071525;stroke-width:1.7}
+.precision-ui .nav-compass[data-route-phase=guidance] .drive-route-caption{border-inline-start:3px solid #63dff4;font-weight:700}
+.precision-ui .nav-compass[data-route-phase=waiting] .drive-route-caption,
+.precision-ui .nav-compass[data-route-phase=rerouting] .drive-route-caption{border-inline-start:3px solid #f2c579}
+.precision-ui .nav-compass[role=button],.precision-ui .navigation-tools button {touch-action:manipulation}
+.precision-ui .navigation-tools button:focus-visible,
+.precision-ui .auto-transport button:focus-visible,
+.precision-ui .precision-sidebar button:focus-visible{outline:2px solid #87ecff;outline-offset:-3px}
+.precision-ui .nav-compass.precision-nav-art.has-route{
+ background:linear-gradient(#6cadc214 1px,transparent 1px),linear-gradient(90deg,#6cadc214 1px,transparent 1px),radial-gradient(ellipse at 48% 34%,#142e40,#091925 76%);
+ background-size:20px 20px,20px 20px,100% 100%
+}

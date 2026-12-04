@@ -6,25 +6,66 @@
   if(!Array.isArray(coords)||coords.length<2||coords.length>200000||!coords.every(valid)||!Number.isFinite(raw.distance)||!Number.isFinite(raw.duration)||raw.distance<0||raw.duration<0)throw Error('invalid-route');
   const steps=(raw.legs||[]).flatMap(leg=>leg.steps||[]);if(!steps.length||steps.some(x=>!valid(x.maneuver?.location)))throw Error('invalid-route-steps');
   let sum=0;const cumulative=[0];for(let i=1;i<coords.length;i++){sum+=meters(coords[i-1],coords[i]);cumulative.push(sum)}
-  return {...raw,steps,cumulative,length:sum};
+  // The OSRM and local road engines put maneuvers at vertices. Measure
+  // them in travel order so a hairpin or crossing doesn't skip a turn.
+  const vertices=new Map();coords.forEach((point,i)=>{const key=point.join(',');if(!vertices.has(key))vertices.set(key,[]);vertices.get(key).push(i)});
+  let cursor=0;
+  const maneuverAlong=steps.map((step,i)=>{
+   const m=step.maneuver;if(m.type==='arrive'&&i===steps.length-1)return sum;
+   const indexes=vertices.get(m.location.join(','))||[];
+   let lo=0,hi=indexes.length;while(lo<hi){const mid=(lo+hi)>>1;if(indexes[mid]<cursor)lo=mid+1;else hi=mid}
+   const offset=Number(steps[i-1]?.distance)||0,target=cumulative[cursor]+Math.max(0,offset)*sum/(raw.distance||sum||1);
+   if(indexes[lo]!==undefined){
+    while(indexes[lo+1]!==undefined&&Math.abs(cumulative[indexes[lo+1]]-target)<Math.abs(cumulative[indexes[lo]]-target))lo++;
+    cursor=indexes[lo];
+   }else{
+    // Tolerate rounding differences without crossing back over a prior leg.
+    // Use the neighboring maneuver's route distance to bound the estimate.
+    while(cursor+1<cumulative.length&&Math.abs(cumulative[cursor+1]-target)<Math.abs(cumulative[cursor]-target))cursor++;
+   }
+   return cumulative[cursor];
+  });
+  return {...raw,steps,cumulative,maneuverAlong,length:sum};
  }
- function progress(r,point){
-  if(!valid(point))throw Error('invalid-position');let index=0,away=Infinity,along=0;const coords=r.geometry.coordinates;
+ function progress(r,point,hint=null){
+  if(!valid(point))throw Error('invalid-position');let index=0,away=Infinity,along=0,local=null;const coords=r.geometry.coordinates;
+  const bounded=Number.isFinite(hint?.along),scale=Math.cos(point[1]*Math.PI/180);
   for(let i=0;i<coords.length-1;i++){
-   const a=coords[i],b=coords[i+1],scale=Math.cos(point[1]*Math.PI/180),dx=(b[0]-a[0])*scale,dy=b[1]-a[1],px=(point[0]-a[0])*scale,py=point[1]-a[1];
+   const a=coords[i],b=coords[i+1],dx=(b[0]-a[0])*scale,dy=b[1]-a[1],px=(point[0]-a[0])*scale,py=point[1]-a[1];
    const denominator=dx*dx+dy*dy,t=denominator?Math.max(0,Math.min(1,(px*dx+py*dy)/denominator)):0;
    const projected=[a[0]+t*(b[0]-a[0]),a[1]+t*(b[1]-a[1])],d=meters(point,projected);
-   if(d<away){away=d;index=i;along=r.cumulative[i]+t*(r.cumulative[i+1]-r.cumulative[i])}
+   const at=r.cumulative[i]+t*(r.cumulative[i+1]-r.cumulative[i]);
+   if(d<away){away=d;index=i;along=at}
+   if(bounded&&at>=Math.max(0,hint.along-45)&&at<=hint.along+(hint.forward||100)&&(!local||d<local.away)){local={away:d,along:at,index:i}}
   }
-  const remaining=Math.max(0,r.length-along),seconds=r.length?remaining/r.length*r.duration:0;return {index,away,remaining,seconds};
+  // Where roads run alongside or across themselves, prefer the continuous
+  // fix unless it is clearly off-route. Do not jump ahead through the loop.
+  if(local&&local.away<=Math.min(70,away+22)){({away,along,index}=local)}
+  else if(bounded&&(along<hint.along-45||along>hint.along+(hint.forward||100))){away=Math.max(71,local?.away||71);along=hint.along}
+  const remaining=Math.max(0,r.length-along),seconds=r.length?remaining/r.length*r.duration:0;return {index,away,along,remaining,seconds};
  }
 
- function instruction(step,lang){const en=lang==='en',m=step.maneuver||{},modifier=m.modifier||'',words={left:['يسارًا','left'],right:['يمينًا','right'],'slight left':['قليلًا لليسار','slight left'],'slight right':['قليلًا لليمين','slight right'],'sharp left':['يسارًا بحدة','sharp left'],'sharp right':['يمينًا بحدة','sharp right'],straight:['مباشرة','straight'],uturn:['ارجع للخلف','make a U-turn']};
-  const direction=words[modifier]?.[en?1:0]||modifier,name=String(step.name||'').slice(0,100);
-  if(m.type==='arrive')return en?'Arrive at destination':'وصلت إلى الوجهة';
-  if(m.type==='depart')return (en?'Head onto ':'ابدأ على ')+name;
-  if(m.type==='roundabout'||m.type==='rotary')return (en?'At the roundabout take exit ':'عند الدوار اسلك المخرج ')+(m.exit||'')+(name?' · '+name:'');
-  return (en?'Continue / turn ':'استمر / انعطف ')+direction+(name?' · '+name:'');
+ function upcoming(r,point,{along=null,lastPoint=null,stepIndex=1}={}){
+  const forward=valid(lastPoint)?Math.max(70,meters(lastPoint,point)*1.75+45):100;
+  const p=progress(r,point,along===null?null:{along,forward});
+  if(p.away>70)return {...p,offRoute:true};
+  const last=r.steps.length-1;
+  let index=Math.min(stepIndex,last);
+  while(index<last&&p.along>r.maneuverAlong[index]+9)index++;
+  const step=r.steps[index],arrival=step.maneuver.type==='arrive';
+  const metersToTurn=Math.max(0,r.maneuverAlong[index]-p.along);
+  const arrived=arrival&&p.remaining<=25&&meters(point,step.maneuver.location)<=25;
+  const stage=arrived?'arrived':arrival?(metersToTurn<=220?'arrival-approach':null):metersToTurn<=22?'now':metersToTurn<=220?'advance':null;
+  return {...p,index,step,metersToTurn,arrived,stage};
  }
- const api={valid,meters,route,progress,instruction};root.TablohNavigationCore=api;if(typeof module==='object'&&module.exports)module.exports=api;
+ function instruction(step,lang){const en=lang==='en',m=step.maneuver||{},modifier=m.modifier||'',words={left:['يسارًا','left'],right:['يمينًا','right'],'slight left':['قليلًا لليسار','slight left'],'slight right':['قليلًا لليمين','slight right'],'sharp left':['يسارًا بحدة','sharp left'],'sharp right':['يمينًا بحدة','sharp right'],straight:['مباشرة','straight'],uturn:['ارجع للخلف','make a U-turn']};
+  const direction=words[modifier]?.[en?1:0]||(en?'ahead':'إلى الأمام'),name=String(step.name||'').slice(0,100);
+  if(m.type==='arrive')return en?'You have arrived':'وصلت إلى الوجهة';
+  if(m.type==='depart')return name?(en?'Head onto ':'ابدأ على ')+name:(en?'Head out':'انطلق');
+  if(modifier==='uturn')return en?'Make a U-turn':'استدر للعودة';
+  if(['merge','fork','on ramp','off ramp'].includes(m.type)){const lead={merge:['اندمج باتجاه ','Merge '],fork:['الزم الاتجاه ','Keep '],'on ramp':['اسلك المدخل ','Take the ramp '],'off ramp':['اسلك المخرج ','Take the exit ']}[m.type][en?1:0];return lead+direction+(name?' · '+name:'')}
+  if(m.type==='roundabout'||m.type==='rotary')return (en?'At the roundabout take exit ':'عند الدوار اسلك المخرج ')+(m.exit||'')+(name?' · '+name:'');
+  return (modifier==='straight'?(en?'Continue ':'استمر '):(en?'Turn ':'انعطف '))+direction+(name?' · '+name:'');
+ }
+ const api={valid,meters,route,progress,upcoming,instruction};root.TablohNavigationCore=api;if(typeof module==='object'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

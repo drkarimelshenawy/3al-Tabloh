@@ -36,10 +36,13 @@ test('all transports read one snapshot only, using seven Mode 01 PIDs with no fa
 test('no background polling, auto connect or leaking vehicle records',()=>{
  const js=read('cockpit/obd-transports.js'),html=read('cockpit/index.html');
  for(const s of ["connect.addEventListener('click'","scan.addEventListener('click'","read.addEventListener('click'","visibilitychange"])assert.ok(js.includes(s),s);
- for(const s of ['obdTransport','obdDiscover','obdDevices','obdBaud','obd-transports.js?v=1'])assert.ok(html.includes(s),s);
+ for(const s of ['obdTransport','obdDiscover','obdDevices','obdBaud'])assert.ok(html.includes(s),s);
  assert.doesNotMatch(js,/fetch\(|WebSocket|indexedDB|localStorage|XMLHttpRequest|setInterval\(/);
  assert.doesNotMatch(read('cockpit/obd-wifi.js'),/BluetoothAdapter|USB_DEVICE/);
- assert.match(read('sw.js'),/obd-transports\.js\?v=1/);
+ for(const ext of ['js','css']){
+  const url=new RegExp('obd-transports\\.'+ext+'\\?v=([0-9]+)').exec(html)?.[0];
+  assert.ok(url&&read('sw.js').includes(url),ext+' cache version differs');
+ }
  assert.match(read('package.json'),/node --check cockpit\/obd-transports\.js/);
 });
 test('native bridge is reproducible and no scanner runs on app launch',()=>{

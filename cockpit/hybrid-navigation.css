@@ -1,1 +1,36 @@
 .tabloh-map{height:320px;min-height:240px;width:100%;isolation:isolate}.tabloh-nav-tools{display:flex;flex-wrap:wrap;gap:.5rem}.tabloh-nav-results button{display:block;width:100%;text-align:start}.tabloh-map .leaflet-control-attribution{display:block!important;font-size:11px;background:#fff;color:#111}.tabloh-map .leaflet-control-attribution a{color:#126}.tabloh-nav-progress{font-variant-numeric:tabular-nums}
+
+/* The next maneuver stays visually distinct from search and map-provider UI. */
+.tabloh-nav-guidance {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: center;
+  gap: .25rem .8rem;
+  padding: .85rem 1rem;
+  border: 1px solid #2864ad;
+  border-radius: 1rem 1rem .4rem .4rem;
+  background: #0e294b;
+  color: #f3f8ff;
+}
+.tabloh-nav-guidance[hidden] { display: none; }
+.tabloh-nav-guidance[data-mode="preview"] { border-color: #46627e; background: #20364d; }
+.tabloh-nav-guidance[data-mode="waiting"] { border-color: #90661b; background: #47350f; }
+.tabloh-nav-guidance[data-mode="arrived"] { border-color: #3c8f71; background: #153c32; }
+.tabloh-nav-cue { margin: 0; font-size: clamp(1rem, 2vw + .5rem, 1.45rem); font-weight: 750; }
+.tabloh-nav-distance { white-space: nowrap; font-size: 1.125rem; font-variant-numeric: tabular-nums; color: #c5dfff; }
+.tabloh-nav-guidance .tabloh-nav-progress { grid-column: 1 / -1; margin: .2rem 0 0; font-size: .9rem; color: #e0edff; }
+.tabloh-nav-guidance :empty { display: none; }
+.tabloh-nav-tools button[aria-pressed="true"] { outline: 2px solid #518ae0; outline-offset: -2px; }
+.tabloh-nav-car-arrow {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #1166da;
+  color: #fff;
+  font-size: 1rem;
+  line-height: 1;
+  box-shadow: 0 2px 8px #152948b3;
+}

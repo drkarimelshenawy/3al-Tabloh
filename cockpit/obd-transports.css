@@ -14,3 +14,46 @@
 @media(max-width:530px){.obd-device-fields{grid-template-columns:1fr}
 .obd-device-fields #obdDiscover,.obd-device-fields #obdDevices,
 .obd-device-fields>label:not(#obdBaudLabel){grid-column:1;grid-row:auto}}
+
+/* Drive OBD: responsive, read-only telemetry with no animated gauges. */
+#obdWifi .obd-results{display:block;min-width:0;color:var(--text)}
+.obd-dashboard-header{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;padding:clamp(14px,3vw,22px);
+ background:linear-gradient(145deg,color-mix(in srgb,var(--accent) 16%,var(--bg)),var(--bg) 73%);
+ border:1px solid var(--line);border-radius:20px}
+.obd-dashboard-intro{min-width:0}
+.obd-dashboard-kicker{font-size:.69rem;font-weight:700;letter-spacing:.11em;color:var(--accent)}
+.obd-dashboard-title{font-size:clamp(1.12rem,4.5vw,1.65rem);margin:.3em 0 .2em;line-height:1.16}
+.obd-dashboard-subtitle,.obd-sensor-hint,.obd-chart-caption,.obd-parked-message{font-size:.78rem;color:var(--muted);margin:0;line-height:1.5}
+.obd-connection-pill{color:var(--text);white-space:nowrap;direction:ltr;background:var(--bg);
+ border:1px solid var(--line);border-radius:99px;padding:.42rem .65rem;font-size:.75rem;max-width:100%;overflow-wrap:anywhere}
+.obd-connection-pill[data-connection=connected]{border-color:var(--accent)}
+.obd-connection-pill[data-connection=connected]::before{content:"";display:inline-block;width:.5em;height:.5em;border-radius:50%;background:var(--accent);margin-inline-end:.38em;vertical-align:.08em}
+.obd-dashboard-groups{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-block:12px}
+.obd-sensor-group,.obd-chart,.obd-advanced{min-width:0;padding:10px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}
+.obd-group-title{font-size:.85rem;margin:0 0 .55rem;display:flex;align-items:center;gap:.38rem;color:var(--text)}
+.obd-group-icon{display:grid;place-items:center;background:color-mix(in srgb,var(--accent) 16%,var(--bg));color:var(--accent);border-radius:8px;inline-size:1.7rem;block-size:1.7rem;flex:0 0 auto}
+.obd-sensor-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#obdWifi .obd-sensor-card{display:flex;align-items:flex-start;justify-content:center;flex-direction:column;min-height:5.6rem;min-width:0;gap:.18rem;border-radius:11px;padding:.52rem}
+#obdWifi .obd-sensor-card[hidden],[hidden].obd-sensor-hint,#obdWifi .obd-advanced [hidden]{display:none!important}
+.obd-sensor-name,.obd-sensor-quality{font-size:.71rem;line-height:1.25;color:var(--muted);overflow-wrap:anywhere}
+.obd-sensor-value{font-variant-numeric:tabular-nums;font-size:clamp(.95rem,2.2vw,1.28rem);line-height:1.24;overflow-wrap:anywhere}
+.obd-sensor-card[data-quality=live] .obd-sensor-value{color:var(--text)}
+.obd-sensor-card[data-quality=stale] .obd-sensor-quality{color:var(--text);font-weight:700}
+.obd-chart,.obd-advanced{margin-block:10px}
+.obd-chart svg{display:block;width:100%;height:72px;color:var(--accent);background:repeating-linear-gradient(to bottom,transparent 0,transparent 23px,var(--line) 23px,var(--line) 24px);border-radius:6px;margin:.55rem 0}
+.obd-chart select,.obd-advanced select,.obd-advanced button{min-height:44px;max-width:100%;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:.48rem .65rem;font:inherit}
+.obd-advanced-tools{display:flex;flex-wrap:wrap;align-items:center;gap:7px;font-size:.82rem}
+.obd-advanced pre{white-space:pre-wrap;overflow-wrap:anywhere;padding:.7rem;background:color-mix(in srgb,var(--accent) 8%,var(--bg));border-radius:9px;direction:ltr;text-align:start}
+.obd-parked-message{display:none}
+.obd-driving .obd-parked-message{display:block;margin-block:8px}
+.obd-driving :is(.obd-chart,.obd-advanced,.obd-sensor-hint,.obd-transport-box,.obd-device-fields,.obd-fields,.obd-reconnect,.obd-adapter-test,#obdSelfTest,#obdConnect,#obdRead){display:none!important}
+.obd-driving .obd-sensor-card:not([data-pid="0C"]):not([data-pid="0D"]):not([data-pid="05"]):not([data-pid="2F"]):not([data-pid="42"]){display:none!important}
+@media(max-width:700px){.obd-dashboard-groups{grid-template-columns:1fr}.obd-sensor-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:420px){.obd-dashboard-header{flex-wrap:wrap}.obd-sensor-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.obd-connection-pill{white-space:normal}}
+.obd-diagnostic-status{font-size:.79rem;color:var(--muted);overflow-wrap:anywhere}
+.obd-dtc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:9px 0}
+.obd-dtc-item{min-width:0;padding:.55rem;background:color-mix(in srgb,var(--accent) 7%,var(--bg));border:1px solid var(--line);border-radius:10px}
+.obd-dtc-item dt{font-size:.74rem;color:var(--muted)}
+.obd-dtc-item dd{font-size:.85rem;font-weight:650;margin:.2rem 0 0;overflow-wrap:anywhere}
+.obd-details>summary{min-height:44px;display:flex;align-items:center;font-size:.85rem;cursor:pointer}
+.obd-readiness{padding-inline-start:1rem;font-size:.79rem}

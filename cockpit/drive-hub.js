@@ -12,6 +12,10 @@ function init(){
  if(!hub)return;
  const en=doc.documentElement.lang==='en';
  const say=(ar,english)=>en?english:ar;
+ const icons=root.TablohGarajProUI?.semanticIcon;
+ if(icons)hub.querySelectorAll('[data-drive-icon]').forEach(element=>{
+  element.innerHTML=icons(element.dataset.driveIcon);
+ });
  const open=id=>{
   const panel=doc.getElementById(PANELS[id]);
   if(!panel)return;

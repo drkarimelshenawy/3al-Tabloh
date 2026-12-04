@@ -56,7 +56,7 @@
 :root[data-gpro-theme] :is(.screen,.sheet-shade,.settings-sub) :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]),select,textarea){border-radius:12px;border-color:var(--gpro-border)}
 
 .g4-action{display:inline-flex;align-items:center;justify-content:center;gap:6px}.g4-action .gpro-icon{width:22px;height:22px}
-:root[dir=rtl] .g4-action .gpro-icon[src$="/back.svg"]{transform:scaleX(-1)}
+:root[dir=rtl] .g4-action .gpro-icon[data-icon="back"]{transform:scaleX(-1)}
 .head-bell .gpro-icon,.circle-add .gpro-icon,.close-drawer .gpro-icon,.notification-close .gpro-icon{width:28px;height:28px;object-fit:contain}
 
 /* PG6: shared compact presentation. The approved app-frame and refuel machine are untouched. */
@@ -185,3 +185,11 @@
 .pg7-garage-tools a:focus-visible,.pg7-report-links a:focus-visible{outline:2px solid var(--gpro-accent);outline-offset:2px}
 .pg7-appearance button:focus-visible{outline:2px solid var(--gpro-accent);outline-offset:2px}
 :root[data-gpro-theme=dark] .screen:not(:has(>.refuel-page)) :is(.premium-summary article,.report-grid article,.overview-summary article) small{color:var(--gpro-muted)}
+
+/* Unified glyphs inherit their surface color; keep legacy art and pump graphics unchanged. */
+.tabloh-line-icon{display:inline-block;flex:none;vertical-align:middle;overflow:visible}
+:root[data-gpro-theme=dark] :is(.navico,.drawer-icon,.settings-tile>b,.head-bell,.pg7-preview-nav) .gpro-icon.tabloh-line-icon{filter:none!important}
+.navico .tabloh-line-icon,.drawer-icon .tabloh-line-icon,.settings-tile>b .tabloh-line-icon{width:24px;height:24px}
+.global-menu .tabloh-line-icon,.head-bell .tabloh-line-icon{width:25px;height:25px}
+.drawer-disclosure .tabloh-line-icon{width:17px;height:17px}
+:root[dir=rtl] .drawer-disclosure .tabloh-line-icon{transform:scaleX(-1)}

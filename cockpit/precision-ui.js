@@ -45,7 +45,7 @@ document.addEventListener('DOMContentLoaded',()=>queueMicrotask(()=>queueMicrota
  const pointer=nav.querySelector('.nav-compass svg');
  pointer.innerHTML='<path d="M12 2 2 22l10-5 10 5Z" fill="#e3bf80" stroke="#ffedcc" stroke-width=".7"/><path d="m12 2 0 15 10 5Z" fill="#a37b4d" stroke="none"/><path d="m12 2-.7 14.9.7.4Z" fill="#fff3d5" stroke="none"/>';
  nav.querySelector('h2').textContent=say('اختر وجهتك','Choose your destination');
- nav.querySelector('p').textContent=say('تُفتح الملاحة عند اختيار الوجهة','Navigation opens after choosing a destination');
+ nav.querySelector('p').textContent=say('عاين الطريق قبل بدء التوجيه','Preview the route before starting guidance');
  const media=document.querySelector('.auto-media'),transport=media.querySelector('.auto-transport'),player=document.getElementById('mediaPlayer');
  const track=document.getElementById('autoTrack'),detail=document.getElementById('autoPlayback');
  if(track&&detail){const metadata=document.createElement('div');metadata.className='precision-media-metadata';track.before(metadata);metadata.append(track,detail);detail.setAttribute('role','status')}

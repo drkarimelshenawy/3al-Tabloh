@@ -483,6 +483,7 @@ public class TablohDrivePlugin extends Plugin {
         PackageManager pm = getContext().getPackageManager();
         if (!isLaunchableMediaApp(pm, pkg)) { call.reject("MEDIA_APP_UNAVAILABLE"); return; }
         getActivity().runOnUiThread(() -> {
+            if (!canOpenSelectedMediaApp()) { call.reject("MEDIA_APP_NOT_FOREGROUND"); return; }
             try {
                 // An active but paused session is the most reliable route.
                 for (android.media.session.MediaController controller : activeMediaControllers()) {
@@ -505,13 +506,14 @@ public class TablohDrivePlugin extends Plugin {
         });
     }
 
-    private static void sendMediaToggle(android.media.session.MediaController controller) {
+    private static boolean sendMediaToggle(android.media.session.MediaController controller) {
         android.view.KeyEvent down = new android.view.KeyEvent(
             android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE);
         android.view.KeyEvent up = new android.view.KeyEvent(
             android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE);
-        controller.dispatchMediaButtonEvent(down);
+        boolean accepted = controller.dispatchMediaButtonEvent(down);
         controller.dispatchMediaButtonEvent(up);
+        return accepted;
     }
 
     private static boolean requestControllerPause(android.media.session.MediaController controller) {
@@ -521,10 +523,8 @@ public class TablohDrivePlugin extends Plugin {
         if ((flags & android.media.session.PlaybackState.ACTION_PAUSE) != 0) {
             controller.getTransportControls().pause(); return true;
         }
-        if ((flags & android.media.session.PlaybackState.ACTION_PLAY_PAUSE) != 0) {
-            sendMediaToggle(controller); return true;
-        }
-        return false;
+        return (flags & android.media.session.PlaybackState.ACTION_PLAY_PAUSE) != 0 &&
+            state.getState() == android.media.session.PlaybackState.STATE_PLAYING && sendMediaToggle(controller);
     }
 
     private static boolean requestControllerPlay(android.media.session.MediaController controller) {
@@ -534,13 +534,19 @@ public class TablohDrivePlugin extends Plugin {
         if ((flags & android.media.session.PlaybackState.ACTION_PLAY) != 0) {
             controller.getTransportControls().play(); return true;
         }
-        if ((flags & android.media.session.PlaybackState.ACTION_PLAY_PAUSE) != 0) {
-            sendMediaToggle(controller); return true;
-        }
-        return false;
+        int phase = state.getState();
+        return (flags & android.media.session.PlaybackState.ACTION_PLAY_PAUSE) != 0 &&
+            (phase == android.media.session.PlaybackState.STATE_PAUSED ||
+                phase == android.media.session.PlaybackState.STATE_STOPPED) && sendMediaToggle(controller);
+    }
+
+    private boolean canOpenSelectedMediaApp() {
+        android.app.Activity activity = getActivity();
+        return activity != null && !activity.isFinishing() && !activity.isDestroyed() && activity.hasWindowFocus();
     }
 
     private void openSelectedMediaApp(String pkg, PluginCall call) {
+        if (!canOpenSelectedMediaApp()) { call.reject("MEDIA_APP_NOT_FOREGROUND"); return; }
         Intent launch = getContext().getPackageManager().getLaunchIntentForPackage(pkg);
         if (launch == null) { call.reject("MEDIA_APP_UNAVAILABLE"); return; }
         try {
@@ -575,8 +581,8 @@ public class TablohDrivePlugin extends Plugin {
             completed[0] = true;
             if (timeoutHolder[0] != null) handler.removeCallbacks(timeoutHolder[0]);
             try {
-                if (browserHolder[0] != null && browserHolder[0].isConnected())
-                    browserHolder[0].disconnect();
+                // disconnect() also aborts an outstanding bind, not just an established connection.
+                if (browserHolder[0] != null) browserHolder[0].disconnect();
             } catch (Exception ignored) { }
             openSelectedMediaApp(pkg, call);
         };
@@ -584,6 +590,7 @@ public class TablohDrivePlugin extends Plugin {
             new android.media.browse.MediaBrowser.ConnectionCallback() {
                 @Override public void onConnected() {
                     if (completed[0]) return;
+                    if (!canOpenSelectedMediaApp()) { fallback.run(); return; }
                     try {
                         android.media.session.MediaController controller =
                             new android.media.session.MediaController(getContext(),
@@ -591,7 +598,7 @@ public class TablohDrivePlugin extends Plugin {
                         if (requestControllerPlay(controller)) {
                             completed[0] = true;
                             handler.removeCallbacks(timeoutHolder[0]);
-                            browserHolder[0].disconnect();
+                            try { browserHolder[0].disconnect(); } catch (Exception ignored) { }
                             JSObject response = new JSObject();
                             response.put("status", "play-requested");
                             call.resolve(response);

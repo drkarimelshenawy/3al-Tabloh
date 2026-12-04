@@ -14,11 +14,26 @@ function selectSession(sessions,mode,defaultApp){
 }
 function selectLiveSession(sessions,prefs,previous){
  const valid=Array.isArray(sessions)?sessions.filter(s=>s&&typeof s.id==='string'&&s.id&&typeof s.packageName==='string'&&!['com.altabloh.app','com.altabloh.app.qa'].includes(s.packageName)):[];
+ if(prefs?.mode==='local'&&prefs.localOnly===true)return null;
  if(prefs?.mode==='fixed')return valid.find(s=>s.packageName===prefs.defaultApp&&s.playing)||valid.find(s=>s.packageName===prefs.defaultApp)||null;
  const active=valid.filter(s=>s.playing);
  const prior=active.find(s=>s.id===previous);
  const newest=active.reduce((best,s)=>Number.isFinite(s.startedAt)&&s.startedAt>(best?.startedAt||0)?s:best,null);
  return (newest&&(!prior||newest.startedAt>(prior.startedAt||0))?newest:prior)||active[0]||valid.find(s=>s.id===previous)||valid.find(s=>s.packageName===prefs?.defaultApp)||valid.find(s=>s.paused)||valid[0]||null;
+}
+// Resolve one action from the visible source. Opening another app is never a
+// substitute for Pause and is intentionally unavailable while driving.
+function primaryAction({source,session,prefs,lastPackage,canResume,driving,blocked}){
+ if(blocked)return {kind:'disabled'};
+ if(source==='local')return {kind:'local'};
+ if(source==='remote'&&session){
+  if(session.playing?session.canPause:session.canPlay)return {kind:'control'};
+  if(!session.playing&&canResume&&!driving)return {kind:'resume',packageName:session.packageName};
+  return {kind:'disabled'};
+ }
+ const packageName=prefs?.defaultApp||(prefs?.mode==='fixed'?'':lastPackage);
+ if(driving)return {kind:'disabled'};
+ return packageName&&canResume?{kind:'resume',packageName}:{kind:'picker'};
 }
 // Confirm from a fresh provider snapshot, not from an accepted Android command.
 function commandConfirmed(before,after,action,position){
@@ -48,16 +63,21 @@ function init(){
  function updateArt(session){if(!live||!art)return;const key=JSON.stringify([session.id,session.title,session.artist]);if(key===artKey)return;clearArt();artKey=key;const mark=artSeq;void live.artwork(session.id).then(r=>{if(mark!==artSeq||disposed||doc.hidden||!selected||selected.id!==session.id)return;const src=r?.dataUrl;if(typeof src!=='string'||!src.startsWith('data:image/jpeg;base64,')||src.length>90000)return;if(!artImg){artImg=doc.createElement('img');artImg.alt='';artImg.className='integration-live-art';art.append(artImg)}artImg.src=src;artImg.hidden=false;if(artSvg)artSvg.style.visibility='hidden'}).catch(()=>{})}
  function chooseLive(sessions){return selectLiveSession(sessions,prefs,selected?.id)}
  let prefs=safePrefs(root.localStorage),selected=null,access=null,ticking=false,labels=new Map();
- let source=live?'fallback':'local',resuming=false,feedback='',feedbackUntil=0,commandBusy=false,queued=false,lastGoodAt=0,lastPackage='',stale=false;
+ let source=live?'fallback':'local',resuming=false,feedback='',feedbackUntil=0,commandBusy=false,queued=false,lastGoodAt=0,lastPackage='',stale=false,prefsRevision=0,pendingResumePackage='';
  function feedbackMessage(text){
   feedback=text;feedbackUntil=Date.now()+15000;
   if(detail)detail.textContent=text;
  }
  let disposed=false;
- function save(){try{root.localStorage.setItem(KEY,JSON.stringify(prefs))}catch{}}
+ function actionForPlay(){
+  return primaryAction({source,session:selected,prefs,lastPackage,canResume:supported()&&!!native()?.resumeMedia,
+   driving:doc.body.dataset.drivingSafety==='active',blocked:doc.hidden||resuming||commandBusy||stale});
+ }
+ function syncPlay(){play.disabled=actionForPlay().kind==='disabled'}
+ function save(){prefsRevision++;pendingResumePackage='';try{root.localStorage.setItem(KEY,JSON.stringify(prefs))}catch{}}
  function describeSession(session){
   source='remote';stale=false;lastGoodAt=Date.now();lastPackage=session.packageName;
-  if(!live){feedback='';feedbackUntil=0}
+  if((session.playing&&session.packageName===pendingResumePackage)||!live){feedback='';feedbackUntil=0;pendingResumePackage=''}
   if(live){labels.set(session.packageName,session.label||session.packageName);updateArt(session)}
   title.textContent=(session.title&&session.title.trim())||labels.get(session.packageName)||session.packageName;
   const metadata=[session.artist,labels.get(session.packageName)||session.packageName].filter(Boolean).join(' • ');
@@ -76,10 +96,7 @@ function init(){
   for(const name of ['shuffle','repeat']){
    const button=media.querySelector('.precision-media-'+name);if(button)button.disabled=true;
   }
-  const canPlay=session.playing?session.canPause:session.canPlay;
-  // Metadata can exist even when the session does not advertise Play.
-  // Let the user explicitly open/resume that music app instead of a dead button.
-  play.disabled=commandBusy||!(canPlay||(!live&&native()?.resumeMedia));
+  syncPlay();
   play.setAttribute('aria-pressed',String(session.playing));
   play.setAttribute('aria-label',session.playing?say('إيقاف مؤقت','Pause'):say('تشغيل','Play'));
   play.querySelector('path')?.setAttribute('d',session.playing?'M8 5v14M16 5v14':'m9 5 11 7-11 7Z');
@@ -90,7 +107,11 @@ function init(){
   title.textContent=file?.name||say('لا توجد وسائط مختارة','No media selected');
   detail.textContent=available?(player.paused?say('متوقف مؤقتًا • الجهاز','Paused • local'):say('تشغيل محلي','Local playback')):
    say('تشغيل محلي من جهازك','Local playback from device');
-  detail.hidden=false;play.disabled=false;
+  detail.hidden=false;syncPlay();
+  const playing=available&&!player.paused;
+  play.setAttribute('aria-pressed',String(playing));
+  play.setAttribute('aria-label',playing?say('إيقاف مؤقت','Pause'):say('تشغيل','Play'));
+  play.querySelector('path')?.setAttribute('d',playing?'M8 5v14M16 5v14':'m9 5 11 7-11 7Z');
   const valid=Number.isFinite(player.duration)&&player.duration>0;
   seek.disabled=!valid;seek.value=valid?String(player.currentTime/player.duration*100):'0';
   for(const name of ['previous','next','shuffle']){
@@ -102,12 +123,11 @@ function init(){
  function showFallback(){
   stale=false;clearArt();title.removeAttribute('dir');title.removeAttribute('title');detail.removeAttribute('title');source='fallback';selected=null;seek.dataset.external='true';seek.disabled=true;seek.value='0';
   play.setAttribute('aria-pressed','false');play.querySelector('path')?.setAttribute('d','m9 5 11 7-11 7Z');
-  title.textContent=labels.get(prefs.defaultApp||lastPackage)||say('لا يوجد تشغيل نشط','No active media');
-  detail.hidden=false;detail.textContent=Date.now()<feedbackUntil?feedback:(live&&access===false?say('فعّل صلاحية الميديا من زر المصدر','Enable media access via source button'):(prefs.defaultApp||lastPackage)?
-   say('اضغط تشغيل لمحاولة استئناف المشغّل الافتراضي','Tap Play to resume/open the default player'):
-   live?say('شغّل الميديا في تطبيقك المفضل','Start media in your preferred app'):say('اختر مشغّل موسيقى أو ملفًا صوتيًا','Choose a music player or local audio'));
-  play.disabled=!(true); // Empty Play opens the source picker.
-  if(commandBusy)play.disabled=true;
+  const fallbackPackage=prefs.defaultApp||(prefs.mode==='fixed'?'':lastPackage);
+  title.textContent=labels.get(fallbackPackage)||say('لا يوجد تشغيل نشط','No active media');
+  detail.hidden=false;detail.textContent=Date.now()<feedbackUntil?feedback:(fallbackPackage&&supported()&&native()?.resumeMedia?
+   say('اضغط تشغيل لاستئناف المشغّل أو فتحه','Tap Play to resume or open the player'):live&&access===false?say('فعّل صلاحية الميديا من زر المصدر','Enable media access via source button'):live?say('شغّل الميديا في تطبيقك المفضل','Start media in your preferred app'):say('اختر مشغّل موسيقى أو ملفًا صوتيًا','Choose a music player or local audio'));
+  syncPlay(); // Empty Play opens the source picker while parked.
   play.setAttribute('aria-label',say('تشغيل من المشغّل الافتراضي','Resume default player'));
   for(const name of ['previous','next','shuffle','repeat']){
    const b=media.querySelector('.precision-media-'+name);if(b)b.disabled=true;
@@ -116,31 +136,34 @@ function init(){
  async function refresh(){
   if(disposed||doc.hidden)return;
   if(ticking){queued=true;return}
-  ticking=true;
+  ticking=true;const revision=prefsRevision;
   try{
-   // Keep explicit local files available; an old empty local preference must not hide external media.
+   // Older WebViews saved local mode merely by opening the file picker. Honor
+   // an explicit new local-only selection without misreading that legacy state.
    if(prefs.mode==='local'&&(!live||player.getAttribute('src'))){showLocal();return}
-   if(!supported()){access=false;player.getAttribute('src')?showLocal():showFallback();return}
+   if(prefs.mode==='local'&&prefs.localOnly===true){showLocal();return}
+   if(prefs.mode!=='fixed'&&player.getAttribute('src')&&!player.paused){showLocal();return}
+   if(!supported()){access=false;player.getAttribute('src')&&prefs.mode!=='fixed'?showLocal():showFallback();return}
    const response=live?await live.snapshot():await native().mediaSessions();
-   if(disposed||doc.hidden)return;
+   if(disposed||doc.hidden||revision!==prefsRevision)return;
+   if(prefs.mode!=='fixed'&&player.getAttribute('src')&&!player.paused){showLocal();return}
    access=response?.access===true;
    const session=access?(live?chooseLive(response?.sessions):selectSession(response?.sessions,prefs.mode||'auto',prefs.defaultApp)):null;
    if(session){
     selected=session;describeSession(session);
    }else if(player.getAttribute('src')&&prefs.mode!=='fixed'){
     showLocal();
-   }else if(!access&&prefs.mode!=='fixed'&&player.getAttribute('src')){
-    showLocal();
    }else{showFallback()}
   }catch{
+   if(disposed||doc.hidden||revision!==prefsRevision)return;
    if(live&&selected&&Date.now()-lastGoodAt<6000){stale=true;detail.textContent=say('جارٍ إعادة الاتصال بالمشغّل…','Reconnecting to player…');seek.disabled=true;play.disabled=true;for(const name of ['previous','next']){const b=media.querySelector('.precision-media-'+name);if(b)b.disabled=true}}
-   else{if(!live)access=false;if(player.getAttribute('src'))showLocal();else showFallback()}
+   else{if(!live)access=false;if(player.getAttribute('src')&&prefs.mode!=='fixed')showLocal();else showFallback()}
   }
   finally{ticking=false;if(queued&&!disposed&&!doc.hidden){queued=false;queueMicrotask(refresh)}}
  }
  async function send(action,position){
-  if(!selected||!supported()||commandBusy||stale||doc.hidden)return;
-  commandBusy=true;const target=selected;play.disabled=true;seek.disabled=true;for(const name of ['previous','next']){const b=media.querySelector('.precision-media-'+name);if(b)b.disabled=true}
+  if(!selected||!supported()||resuming||commandBusy||stale||doc.hidden)return;
+  commandBusy=true;const target=selected,revision=prefsRevision;play.disabled=true;seek.disabled=true;for(const name of ['previous','next']){const b=media.querySelector('.precision-media-'+name);if(b)b.disabled=true}
   const pkg=target.packageName;const args={packageName:pkg,action};
   if(action==='seek')args.position=position;
   try{if(live&&target.id){
@@ -148,21 +171,22 @@ function init(){
    let confirmed=false;
    for(const delay of [0,250,500,800,1200]){
     if(delay)await new Promise(resolve=>root.setTimeout(resolve,delay));
-    if(disposed||doc.hidden)break;
+    if(disposed||doc.hidden||revision!==prefsRevision)break;
     try{const result=await live.snapshot(true);if(result?.access!==true)break;const observed=result.sessions?.find(s=>s.id===target.id);if(!observed)break;if(commandConfirmed(target,observed,action,position)){confirmed=true;break}}catch{/* Read retry only: never resend a transport command. */}
    }
-   if(!confirmed&&!doc.hidden&&!disposed)feedbackMessage(say('لم يؤكد المشغّل تنفيذ الأمر','Player has not confirmed the command'));
+   if(!confirmed&&!doc.hidden&&!disposed&&revision===prefsRevision)feedbackMessage(say('لم يؤكد المشغّل تنفيذ الأمر','Player has not confirmed the command'));
   }else await native().controlMedia(args);await refresh()}
   catch{
    const message=say('هذا المشغّل لا يدعم الأمر، أو انتهت جلسة تشغيله.','Player rejected this command or its media session ended.');
-   status.textContent=message;feedbackMessage(message);void refresh();
+   if(!disposed&&revision===prefsRevision){status.textContent=message;feedbackMessage(message)}
   }finally{commandBusy=false;void refresh()}
  }
  async function resumePackage(packageName){
-  if(!packageName||!supported()||!native()?.resumeMedia||resuming)return;
-  resuming=true;play.disabled=true;
+  if(!packageName||!supported()||!native()?.resumeMedia||resuming||doc.hidden||doc.body.dataset.drivingSafety==='active')return;
+  resuming=true;pendingResumePackage=packageName;const revision=prefsRevision;syncPlay();
   try{
    const result=await native().resumeMedia({packageName});
+   if(disposed||revision!==prefsRevision)return;
    if(result?.status==='opened')feedbackMessage(say(
     'فتحنا مشغّل الموسيقى. اختر مقطعًا داخله ثم ارجع للتابلوه للتحكم إن كان مدعومًا.',
     'Music player opened. Start a track there, then return to control it if supported.'));
@@ -172,32 +196,23 @@ function init(){
     'Play requested; waiting for media session confirmation.'));
    else feedbackMessage(say('لا يوجد مقطع قيد التشغيل في المصدر المختار.','No active playback in selected source.'));
   }catch{
+   if(disposed||revision!==prefsRevision)return;
    feedbackMessage(say('تعذر تشغيل المصدر. افتح المشغّل وشغّل مقطعًا منه أولًا.',
      'Could not resume this player. Open it and start a track first.'));
-  }finally{resuming=false;void refresh()}
+  }finally{resuming=false;if(!disposed)syncPlay();void refresh()}
  }
- function resumeDefault(){return resumePackage(prefs.defaultApp)}
  // Album art opens only the currently selected native session, on explicit action.
  if(live&&art){const openActive=()=>{if(selected?.id&&!doc.hidden&&doc.body.dataset.drivingSafety!=='active')void live.control({id:selected.id,action:'open'}).catch(()=>feedbackMessage(say('تعذر فتح المشغل','Could not open player')))};art.addEventListener('click',e=>{if(selected?.id){e.preventDefault();e.stopPropagation();openActive()}});art.addEventListener('keydown',e=>{if(selected?.id&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openActive()}})}
  // Keep the local player independent from remote Android sessions.
  main.addEventListener('click',event=>{
   const b=event.target.closest('.auto-media [data-auto-action="play"]');
   if(!b)return;
-  if(commandBusy&&source!=='local'){event.preventDefault();event.stopImmediatePropagation();return}
-  if(source==='remote'&&selected){
-   event.preventDefault();event.stopImmediatePropagation();
-   const actionable=selected.playing?selected.canPause:selected.canPlay;
-   if(actionable)void send('playPause');
-   else if(live)feedbackMessage(say('التحكم غير مدعوم؛ افتح المشغّل من صورته','Control unavailable; open player via artwork'));
-   else void resumePackage(selected.packageName);
-   return;
-  }
-  if(source==='fallback'){
-   event.preventDefault();event.stopImmediatePropagation();
-   if(live&&access===false)openDialog();
-   else if((prefs.defaultApp||lastPackage)&&supported()&&native()?.resumeMedia)void resumePackage(prefs.defaultApp||lastPackage);
-   else openDialog();
-  }
+  const action=actionForPlay();
+  if(action.kind==='local')return; // The local audio element keeps its own handlers.
+  event.preventDefault();event.stopImmediatePropagation();
+  if(action.kind==='control')void send('playPause');
+  else if(action.kind==='resume')void resumePackage(action.packageName);
+  else if(action.kind==='picker')openDialog();
  },true);
  for(const action of ['previous','next']){
   media.querySelector('.precision-media-'+action)?.addEventListener('click',()=>{
@@ -278,7 +293,7 @@ function init(){
   apps.value=prefs.defaultApp||'';
  }
  function openDialog(){
-  mode.value=live&&prefs.mode==='local'&&!player.getAttribute('src')?'auto':prefs.mode||'auto';status.textContent='';
+  mode.value=live&&prefs.mode==='local'&&!prefs.localOnly&&!player.getAttribute('src')?'auto':prefs.mode||'auto';status.textContent='';
   if(live){heading.textContent=say('مشغّل الميديا','Media player');explanation.textContent=say('يظهر المشغّل النشط تلقائيًا. يمكنك اختيار مشغّل احتياطي أو ملف محلي عند الحاجة.','Active playback appears automatically. Optionally choose a fallback player or local file.');modeLabel.textContent=say('وضع التشغيل (اختياري)','Playback mode (optional)');}
   apps.value=prefs.defaultApp||'';
   if(!dialog.open)dialog.showModal();void loadApps();
@@ -292,18 +307,19 @@ function init(){
   event.preventDefault();event.stopImmediatePropagation();openDialog();
  },true);
  saveButton.onclick=()=>{
-  prefs={mode:mode.value,defaultApp:apps.value||''};
+  prefs={mode:mode.value,defaultApp:apps.value||'',...(mode.value==='local'?{localOnly:true}:{})};
+  if(prefs.mode==='fixed'&&!player.paused)player.pause();
   feedback='';feedbackUntil=0;save();dialog.close();
   selected=null;source=prefs.mode==='local'?'local':'fallback';
   void refresh();
  };
  openApp.onclick=async()=>{
-  const app=apps.value;if(!app||!native()?.launchApp)return;
+  const app=apps.value;if(!app||!native()?.launchApp||doc.hidden||doc.body.dataset.drivingSafety==='active')return;
   try{await native().launchApp({packageName:app})}
   catch{status.textContent=say('تعذر فتح التطبيق.','Cannot open the selected app.')}
  };
  local.onclick=()=>{
-  prefs={...prefs,mode:'local'};save();showLocal();
+  prefs={...prefs,mode:'local'};prefs.localOnly=true;save();showLocal();
   dialog.close();const panel=doc.getElementById('localMediaPanel');
   if(panel){main.querySelectorAll(':scope > details[open]').forEach(p=>{if(p!==panel)p.open=false});panel.open=true;panel.querySelector('input[type=file]')?.focus()}
  };
@@ -321,14 +337,15 @@ function init(){
  const timer=root.setInterval(()=>{void refresh()},live?2000:3000);
  const onMediaChanged=()=>{if(live&&!doc.hidden)void refresh()};
  root.addEventListener('tabloh-media-changed',onMediaChanged);
+ root.addEventListener('tabloh-speed',syncPlay);
  doc.addEventListener('visibilitychange',()=>{if(!doc.hidden)void refresh();else if(live)clearArt()});
  for(const evt of ['play','pause','ended','loadedmetadata','emptied']){
-  player.addEventListener(evt,()=>{if(!selected&&(!live||player.getAttribute('src')))showLocal();void refresh()});
+  player.addEventListener(evt,()=>{if(!selected&&prefs.mode!=='fixed'&&(!live||player.getAttribute('src')))showLocal();void refresh()});
  }
- root.addEventListener('pagehide',()=>{disposed=true;root.clearInterval(timer);root.removeEventListener('tabloh-media-changed',onMediaChanged);clearArt()},{once:true});
+ root.addEventListener('pagehide',()=>{disposed=true;root.clearInterval(timer);root.removeEventListener('tabloh-media-changed',onMediaChanged);root.removeEventListener('tabloh-speed',syncPlay);clearArt()},{once:true});
  void refresh();
 }
-if(typeof module==='object'&&module.exports)module.exports={safePrefs,selectSession,selectLiveSession,commandConfirmed};
+if(typeof module==='object'&&module.exports)module.exports={safePrefs,selectSession,selectLiveSession,commandConfirmed,primaryAction};
 if(typeof document!=='undefined')document.addEventListener('DOMContentLoaded',()=>{
  root.requestAnimationFrame(()=>root.requestAnimationFrame(init));
 });

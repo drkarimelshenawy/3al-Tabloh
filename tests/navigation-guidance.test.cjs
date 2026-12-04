@@ -1,0 +1,100 @@
+'use strict';
+const assert=require('node:assert/strict'),{test}=require('node:test'),fs=require('node:fs'),vm=require('node:vm');
+const core=require('../cockpit/navigation-core.js');
+const point=(i,j=0)=>[31+i*.001,30+j*.001],coords=[point(0),point(1),point(2),point(2,1),point(3,1)];
+const scenario={distance:450,duration:160,geometry:{type:'LineString',coordinates:coords},legs:[{steps:[
+ {name:'Start Road',distance:190,maneuver:{type:'depart',location:coords[0]}},
+ {name:'First Turn',distance:110,maneuver:{type:'turn',modifier:'left',location:coords[2]}},
+ {name:'Last Turn',distance:100,maneuver:{type:'turn',modifier:'right',location:coords[3]}},
+ {name:'',distance:0,maneuver:{type:'arrive',location:coords.at(-1)}}
+]}]};
+test('next instruction uses remaining road distance and a sparse fix cannot strand the old maneuver',()=>{
+ const r=core.route(scenario);const p=core.upcoming(r,point(1));
+ assert.equal(p.step.name,'First Turn');assert.ok(p.metersToTurn>90);assert.equal(p.stage,'advance');
+ const now=core.upcoming(r,[31.0019,30],{along:p.along,lastPoint:point(1),stepIndex:p.index});
+ assert.equal(now.stage,'now');assert.equal(now.step.name,'First Turn');
+ const passed=core.upcoming(r,[31.002,30.0003],{along:now.along,lastPoint:[31.0019,30],stepIndex:now.index});
+ assert.equal(passed.step.name,'Last Turn');assert.equal(passed.stage,'advance');
+ const passBoth=core.upcoming(r,[31.0024,30.001]);assert.equal(passBoth.step.maneuver.type,'arrive');assert.equal(passBoth.arrived,false);
+});
+test('a later crossing does not advance past the expected turn or announce arrival early',()=>{
+ const triangle=[point(0),point(3),point(3,2),point(0,2),point(0)];
+ const actual=core.route({distance:1000,duration:180,geometry:{type:'LineString',coordinates:triangle},legs:[{steps:[
+  {maneuver:{type:'depart',location:triangle[0]}}, {maneuver:{type:'turn',modifier:'left',location:triangle[1]}},
+  {maneuver:{type:'arrive',location:triangle.at(-1)}}
+ ]}]});
+ const begin=core.upcoming(actual,trapezoidPoint(0.01),{along:0,lastPoint:triangle[0]});
+ assert.equal(begin.step.maneuver.type,'turn');assert.equal(begin.arrived,false);
+ const end=core.upcoming(actual,triangle[0],{along:actual.length-30,lastPoint:[31,30.00027],stepIndex:2});
+ assert.equal(end.arrived,true);
+ function trapezoidPoint(x){return [31,30+x*.001]}
+});
+test('deviation suspends live instructions instead of commanding a misleading turn',()=>{
+ const r=core.route(scenario),initial=core.upcoming(r,point(1));const deviation=core.upcoming(r,point(2,3),{along:initial.along,lastPoint:point(1),stepIndex:initial.index});
+ assert.equal(deviation.offRoute,true);assert.equal(deviation.stage,undefined);
+});
+class Element{
+ constructor(){this.children=[];this.handlers=new Map();this.dataset={};this.style={};this.attributes={};this.value='';this.checked=false;this.textContent=''}
+ setAttribute(key,value){this.attributes[key]=value}
+ append(...children){this.children.push(...children)}
+ replaceChildren(){this.children=[]}
+ addEventListener(event,fn){this.handlers.set(event,fn)}
+ dispatchEvent(event){this.handlers.get(event.type)?.(event)}
+ get childElementCount(){return this.children.length}
+}
+async function ui(){
+ const elements=Object.fromEntries(['navigationPanel','navDestination','navMode','navAvoidTolls','navAvoidHighways'].map(k=>[k,new Element()]));elements.navMode.value='driving';
+ const document=new Element();Object.assign(document,{createElement:()=>new Element(),getElementById:id=>elements[id],documentElement:{lang:'en'},hidden:false});
+ let fix,failedFix,mapClick,latest,requests=0,clearWatches=0,time=Date.now(),pending,hold=false;
+ const summary=[],lines=[];
+ const handle={addTo(){return this},remove(){},setLatLng(){},getBounds(){return []}};
+ const L={map(){return {setView(){return this},panTo(){},getZoom(){return 16},fitBounds(){},invalidateSize(){},on(type,handler){if(type==='click')mapClick=handler}}},tileLayer:()=>handle,circleMarker:()=>handle,geoJSON:()=>handle};
+ const root={document,TablohNavigationCore:core,L,navigator:{geolocation:{watchPosition(success,failure){fix=success;failedFix=failure;return 0},clearWatch(){clearWatches++}}},speechSynthesis:{cancel(){},speak(msg){lines.push(msg.text)}},addEventListener(){},dispatchEvent(e){if(e.type==='tabloh-drive-navigation-summary'){latest=e.detail;summary.push(e.detail.phase)}}};
+ const fetch=async (url,{signal})=>{
+  if(url.startsWith('../assets/'))return {ok:true,json:async()=>({schema:'tabloh-offline-catalog/1',regions:[]})};
+  requests++;if(hold){await new Promise((resolve,reject)=>{pending={resolve,reject};signal.addEventListener('abort',()=>reject(Object.assign(new Error('aborted'),{name:'AbortError'})));})}
+  return {ok:true,json:async()=>({code:'Ok',routes:[scenario]})}
+ };
+ class FakeDate extends Date{static now(){return time}}
+ const cell=vm.createContext({...root,fetch,CustomEvent:class{constructor(type,{detail}){Object.assign(this,{type,detail})}},Event:class{constructor(type){this.type=type}},Date:FakeDate,AbortController,setTimeout,clearTimeout,setInterval:()=>0,clearInterval:()=>{},SpeechSynthesisUtterance:class{constructor(text){this.text=text}}});
+ vm.runInContext(fs.readFileSync(require.resolve('../cockpit/hybrid-navigation.js'),'utf8'),cell);
+ document.dispatchEvent({type:'DOMContentLoaded'});
+ const panel=elements.navigationPanel,button=(label)=>panel.children.find(x=>x.className==='tabloh-nav-tools').children.find(x=>x.textContent===label);
+ const flush=()=>new Promise(r=>setImmediate(r));
+ return {latest:()=>latest,summary,lines,requests:()=>requests,clearWatches:()=>clearWatches,time:()=>time,
+  button,press:async label=>{button(label).onclick();await flush()},fix:async (p,at)=>{time+=1000;fix({timestamp:at??time,coords:{longitude:p[0],latitude:p[1],accuracy:4,speed:10}});await flush()},
+  failedFix:async()=>{failedFix(new Error('unavailable'));await flush()},
+  choose:p=>mapClick({latlng:{lat:p[1],lng:p[0]}}),
+  hold(){hold=true},pending:()=>pending
+ };
+}
+test('real navigation controls preview silently, then emit live written and spoken instructions after Start',async()=>{
+ const a=await ui();
+ await a.press('Enable internal navigation');await a.press('My location');await a.fix(point(0));
+ a.choose(coords.at(-1));await a.press('Calculate route');
+ assert.equal(a.latest().phase,'preview');assert.equal(a.requests(),1);assert.equal(a.lines.length,0);assert.equal(a.latest().points.length,5);
+ await a.fix(point(1));assert.equal(a.latest().phase,'preview');assert.equal(a.lines.length,0);
+ await a.press('Start guidance');assert.equal(a.latest().phase,'guidance');assert.match(a.latest().instruction,/Turn left.*First Turn/);assert.match(a.latest().distanceLabel,/m/);
+ assert.match(a.lines[0],/^In .* Turn left/);
+ await a.fix([31.0019,30]);assert.match(a.lines[1],/^Now, Turn left/);
+ await a.fix([31.00195,30]);assert.equal(a.lines.length,2);
+ await a.fix([31.002,30.0004]);assert.match(a.latest().instruction,/Turn right.*Last Turn/);
+ await a.press('Stop guidance');assert.equal(a.latest().phase,'preview');assert.equal(a.clearWatches(),1);assert.equal(a.button('Start guidance').disabled,true);
+});
+test('GPS failure invalidates displayed guidance, and stale fixes cannot restore it',async()=>{
+ const a=await ui();
+ await a.press('Enable internal navigation');await a.press('My location');await a.fix(point(0));
+ a.choose(coords.at(-1));await a.press('Calculate route');await a.press('Start guidance');
+ const old=a.time();
+ await a.failedFix();assert.equal(a.latest().phase,'waiting');assert.equal(a.latest().distanceLabel,'');
+ await a.fix(point(1),old);assert.equal(a.latest().phase,'waiting');
+ await a.fix(point(1));assert.equal(a.latest().phase,'guidance');
+});
+test('active reroute hides the old cue and cancel aborts its request without resurrecting guidance',async()=>{
+ const a=await ui();
+ await a.press('Enable internal navigation');await a.press('My location');await a.fix(point(0));
+ a.choose(coords.at(-1));await a.press('Calculate route');await a.press('Start guidance');
+ a.hold();await a.fix(point(0,3));await a.fix(point(0,3));await a.fix(point(0,3));
+ assert.equal(a.requests(),2);assert.equal(a.latest().phase,'rerouting');assert.equal(a.latest().distanceLabel,'');
+ await a.press('Stop guidance');assert.ok(a.pending());assert.equal(a.latest().phase,'preview');assert.equal(a.clearWatches(),1);
+});
