@@ -24,8 +24,8 @@ test('allowed travel modes are bounded and untrusted modes are rejected',()=>{
 });
 test('cockpit exposes a usable safe directions link, built into Web/PWA and Android assets',()=>{
  const html=read('cockpit/index.html'),sw=read('sw.js'),pkg=read('package.json'),pages=read('scripts/build-pages.cjs');
- for(const needle of ['navigation.js?v=3','navigation.css?v=1','id="navigationPanel"','id="navDestination"','id="navMode"','id="navOpen"','rel="noopener noreferrer"','referrerpolicy="no-referrer"'])assert.ok(html.includes(needle),needle);
- for(const needle of ['cockpit/navigation.js?v=3','cockpit/navigation.css?v=1','assets/egypt-vehicle-bridge.js','cockpit/obd-transports.js'])assert.ok(sw.includes(needle),needle);
+ for(const needle of ['navigation.js?v=4','navigation.css?v=1','id="navigationPanel"','id="navDestination"','id="navMode"','id="navOpen"','rel="noopener noreferrer"','referrerpolicy="no-referrer"'])assert.ok(html.includes(needle),needle);
+ for(const needle of ['cockpit/navigation.js?v=4','cockpit/navigation.css?v=1','assets/egypt-vehicle-bridge.js','cockpit/obd-transports.js'])assert.ok(sw.includes(needle),needle);
  assert.match(pkg,/node --check cockpit\/navigation.js/);
  assert.match(pages,/'cockpit'/);
  const code=read('cockpit/navigation.js');
@@ -96,4 +96,13 @@ test('highway avoidance is opt-in and combined only for driving',()=>{
  assert.match(html,/data-en="Avoid highways"/);
  assert.match(code,/highways\?\.addEventListener\('change',refresh\)/);
  assert.doesNotMatch(code,/localStorage|indexedDB|navigator\.geolocation/);
+});
+
+test('Waze uses the documented HTTPS handoff and coordinates are not treated as text',()=>{
+ const place=new URL(nav.buildWazeUrl('الإسكندرية، مصر'));
+ assert.equal(place.origin,'https://waze.com');assert.equal(place.pathname,'/ul');
+ assert.equal(place.searchParams.get('q'),'الإسكندرية، مصر');assert.equal(place.searchParams.get('navigate'),'yes');
+ const point=new URL(nav.buildWazeUrl('30.04, 31.23'));
+ assert.equal(point.searchParams.get('ll'),'30.04,31.23');assert.equal(point.searchParams.has('q'),false);
+ assert.equal(nav.buildWazeUrl('91, 31.23'),null);assert.equal(nav.buildWazeUrl(''),null);
 });

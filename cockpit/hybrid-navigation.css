@@ -34,3 +34,19 @@
   line-height: 1;
   box-shadow: 0 2px 8px #152948b3;
 }
+
+/* The primary trip decisions stay together; secondary options are folded away. */
+#navigationPanel .nav-inner{display:grid;gap:12px;max-width:980px;margin-inline:auto}
+#navigationPanel .nav-destination-field{display:grid;gap:4px;min-width:0}
+#navigationPanel input[type=search]{width:100%;min-height:44px;box-sizing:border-box}
+#navJourney{display:grid;gap:8px}
+#navJourney [hidden],#navigationPanel [hidden]{display:none!important}
+#navJourney .tabloh-map{height:clamp(220px,45vh,420px);min-height:220px;border-radius:12px}
+#navJourney button,#navigationPanel .nav-external-actions a,#navigationPanel .nav-external-actions button{min-height:44px}
+#navJourney .tabloh-nav-map-tools,#navigationPanel .nav-external-actions{display:flex;flex-wrap:wrap;gap:8px}
+#navigationPanel .nav-foldout{margin:0;padding:8px 10px;min-width:0;border:1px solid #45677d;border-radius:10px}
+#navigationPanel .nav-foldout>summary{cursor:pointer;min-height:40px;padding:8px;box-sizing:border-box}
+#navigationPanel .nav-foldout .tabloh-nav-tools{margin-block:8px}
+#navigationPanel .nav-external-actions a[aria-disabled=true]{opacity:.58}
+#navigationPanel .tabloh-nav-status{margin-block:0}
+#navigationPanel .tabloh-nav-status:empty,#navigationPanel #navMessage:empty,#navigationPanel #navExternalStatus:empty{display:none}

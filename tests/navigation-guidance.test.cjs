@@ -43,13 +43,13 @@ class Element{
  get childElementCount(){return this.children.length}
 }
 async function ui(){
- const elements=Object.fromEntries(['navigationPanel','navDestination','navMode','navAvoidTolls','navAvoidHighways'].map(k=>[k,new Element()]));elements.navMode.value='driving';
- const document=new Element();Object.assign(document,{createElement:()=>new Element(),getElementById:id=>elements[id],documentElement:{lang:'en'},hidden:false});
+ const elements=Object.fromEntries(['navigationPanel','navJourney','navSettings','navDestination','navMode','navAvoidTolls','navAvoidHighways'].map(k=>[k,new Element()]));elements.navMode.value='driving';
+ const document=new Element();Object.assign(document,{createElement:()=>new Element(),getElementById:id=>elements[id],documentElement:{lang:'en'},body:{dataset:{}},hidden:false});
  let fix,failedFix,mapClick,latest,requests=0,clearWatches=0,time=Date.now(),pending,hold=false;
  const summary=[],lines=[];
  const handle={addTo(){return this},remove(){},setLatLng(){},getBounds(){return []}};
  const L={map(){return {setView(){return this},panTo(){},getZoom(){return 16},fitBounds(){},invalidateSize(){},on(type,handler){if(type==='click')mapClick=handler}}},tileLayer:()=>handle,circleMarker:()=>handle,geoJSON:()=>handle};
- const root={document,TablohNavigationCore:core,L,navigator:{geolocation:{watchPosition(success,failure){fix=success;failedFix=failure;return 0},clearWatch(){clearWatches++}}},speechSynthesis:{cancel(){},speak(msg){lines.push(msg.text)}},addEventListener(){},dispatchEvent(e){if(e.type==='tabloh-drive-navigation-summary'){latest=e.detail;summary.push(e.detail.phase)}}};
+ const root={document,confirm:()=>true,TablohNavigationCore:core,L,navigator:{geolocation:{watchPosition(success,failure){fix=success;failedFix=failure;return 0},clearWatch(){clearWatches++}}},speechSynthesis:{cancel(){},speak(msg){lines.push(msg.text)}},addEventListener(){},dispatchEvent(e){if(e.type==='tabloh-drive-navigation-summary'){latest=e.detail;summary.push(e.detail.phase)}}};
  const fetch=async (url,{signal})=>{
   if(url.startsWith('../assets/'))return {ok:true,json:async()=>({schema:'tabloh-offline-catalog/1',regions:[]})};
   requests++;if(hold){await new Promise((resolve,reject)=>{pending={resolve,reject};signal.addEventListener('abort',()=>reject(Object.assign(new Error('aborted'),{name:'AbortError'})));})}
@@ -59,7 +59,8 @@ async function ui(){
  const cell=vm.createContext({...root,fetch,CustomEvent:class{constructor(type,{detail}){Object.assign(this,{type,detail})}},Event:class{constructor(type){this.type=type}},Date:FakeDate,AbortController,setTimeout,clearTimeout,setInterval:()=>0,clearInterval:()=>{},SpeechSynthesisUtterance:class{constructor(text){this.text=text}}});
  vm.runInContext(fs.readFileSync(require.resolve('../cockpit/hybrid-navigation.js'),'utf8'),cell);
  document.dispatchEvent({type:'DOMContentLoaded'});
- const panel=elements.navigationPanel,button=(label)=>panel.children.find(x=>x.className==='tabloh-nav-tools').children.find(x=>x.textContent===label);
+ const children=node=>node.children.flatMap(x=>[x,...children(x)]);
+ const button=label=>children(elements.navJourney).find(x=>x.textContent===label);
  const flush=()=>new Promise(r=>setImmediate(r));
  return {latest:()=>latest,summary,lines,requests:()=>requests,clearWatches:()=>clearWatches,time:()=>time,
   button,press:async label=>{button(label).onclick();await flush()},fix:async (p,at)=>{time+=1000;fix({timestamp:at??time,coords:{longitude:p[0],latitude:p[1],accuracy:4,speed:10}});await flush()},
@@ -70,9 +71,12 @@ async function ui(){
 }
 test('real navigation controls preview silently, then emit live written and spoken instructions after Start',async()=>{
  const a=await ui();
- await a.press('Enable internal navigation');await a.press('My location');await a.fix(point(0));
- a.choose(coords.at(-1));await a.press('Calculate route');
- assert.equal(a.latest().phase,'preview');assert.equal(a.requests(),1);assert.equal(a.lines.length,0);assert.equal(a.latest().points.length,5);
+ assert.equal(a.button('Start guidance').hidden,true);
+ await a.press('Choose on map');
+ a.choose(coords.at(-1));await a.press('Preview route');
+ assert.equal(a.requests(),0);assert.equal(a.lines.length,0);assert.equal(a.button('Start guidance').hidden,true);
+ await a.fix(point(0));
+ assert.equal(a.latest().phase,'preview');assert.equal(a.requests(),1);assert.equal(a.lines.length,0);assert.equal(a.latest().points.length,5);assert.equal(a.button('Start guidance').hidden,false);
  await a.fix(point(1));assert.equal(a.latest().phase,'preview');assert.equal(a.lines.length,0);
  await a.press('Start guidance');assert.equal(a.latest().phase,'guidance');assert.match(a.latest().instruction,/Turn left.*First Turn/);assert.match(a.latest().distanceLabel,/m/);
  assert.match(a.lines[0],/^In .* Turn left/);
@@ -83,8 +87,8 @@ test('real navigation controls preview silently, then emit live written and spok
 });
 test('GPS failure invalidates displayed guidance, and stale fixes cannot restore it',async()=>{
  const a=await ui();
- await a.press('Enable internal navigation');await a.press('My location');await a.fix(point(0));
- a.choose(coords.at(-1));await a.press('Calculate route');await a.press('Start guidance');
+ await a.press('Choose on map');await a.press('My location');await a.fix(point(0));
+ a.choose(coords.at(-1));await a.press('Preview route');await a.press('Start guidance');
  const old=a.time();
  await a.failedFix();assert.equal(a.latest().phase,'waiting');assert.equal(a.latest().distanceLabel,'');
  await a.fix(point(1),old);assert.equal(a.latest().phase,'waiting');
@@ -92,8 +96,8 @@ test('GPS failure invalidates displayed guidance, and stale fixes cannot restore
 });
 test('active reroute hides the old cue and cancel aborts its request without resurrecting guidance',async()=>{
  const a=await ui();
- await a.press('Enable internal navigation');await a.press('My location');await a.fix(point(0));
- a.choose(coords.at(-1));await a.press('Calculate route');await a.press('Start guidance');
+ await a.press('Choose on map');await a.press('My location');await a.fix(point(0));
+ a.choose(coords.at(-1));await a.press('Preview route');await a.press('Start guidance');
  a.hold();await a.fix(point(0,3));await a.fix(point(0,3));await a.fix(point(0,3));
  assert.equal(a.requests(),2);assert.equal(a.latest().phase,'rerouting');assert.equal(a.latest().distanceLabel,'');
  await a.press('Stop guidance');assert.ok(a.pending());assert.equal(a.latest().phase,'preview');assert.equal(a.clearWatches(),1);

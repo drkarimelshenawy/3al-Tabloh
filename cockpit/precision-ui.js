@@ -33,12 +33,15 @@ document.addEventListener('DOMContentLoaded',()=>queueMicrotask(()=>queueMicrota
  tools.className='navigation-tools';
  for(const [id,label,shape] of [
   ['navDestination',say('بحث','Search'),'<circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/>'],
-  ['navMode',say('خيارات الاتجاهات','Directions options'),'<path d="M3 7h18M3 17h18"/><circle cx="8" cy="7" r="2"/><circle cx="16" cy="17" r="2"/>']
+  ['navMode',say('إعدادات الملاحة','Navigation settings'),'<path d="M3 7h18M3 17h18"/><circle cx="8" cy="7" r="2"/><circle cx="16" cy="17" r="2"/>']
  ]){
   const key=document.createElement('button');key.type='button';key.setAttribute('aria-label',label);key.title=label;
   key.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">'+shape+'</svg>';
   if(id==='navDestination')key.dataset.chooseDestination='true';
-  key.onclick=()=>{destination.click();document.getElementById(id)?.focus()};
+  key.onclick=()=>{destination.click();
+   if(id==='navMode'){const options=document.getElementById('navSettings');if(options){options.open=true;options.querySelector('summary')?.focus()}}
+   else document.getElementById(id)?.focus();
+  };
   tools.append(key);
  }
  nav.append(tools);

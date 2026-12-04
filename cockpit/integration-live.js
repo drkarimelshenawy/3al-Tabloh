@@ -56,7 +56,7 @@
   const svg=preview.querySelector('svg'),baseLabel=preview.dataset.preview;
   const overlay=el('div');overlay.className='integration-nav-live';overlay.hidden=true;
   const instruction=el('strong'),secondary=el('span'),providerText=el('small');providerText.className='cockpit-v4-provider';overlay.append(instruction,secondary,providerText);preview.append(overlay);
-  let current=null,preferred='',busy=false,disposed=false,navEpoch=0,dialog=null,dest=null,status=null,provider=null;
+  let current=null,preferred='',busy=false,disposed=false,navEpoch=0,handoff=false;
   const safe=()=>doc.body.dataset.drivingSafety!=='active';
   function clear(){current=null;overlay.hidden=true;instruction.textContent='';secondary.textContent='';providerText.textContent='';if(svg)svg.style.visibility='';preview.dataset.preview=baseLabel||t('معاينة','Preview');preview.setAttribute('aria-label',t('اختيار الوجهة','Choose destination'))}
   function render(value){
@@ -70,42 +70,58 @@
    if(disposed||doc.hidden||busy)return;busy=true;const mark=navEpoch;
    try{const data=await snapshot();if(mark===navEpoch&&!disposed&&!doc.hidden)render(data)}catch{if(mark===navEpoch)clear()}finally{busy=false}
   }
-  function close(){if(dialog?.open)dialog.close()}
-  function openLegacy(){close();doc.querySelectorAll('.automotive > details[open]').forEach(p=>{if(p!==legacy)p.open=false});legacy.open=true;doc.getElementById('navDestination')?.focus()}
-  function makeDialog(){
-   dialog=el('dialog');dialog.id='tabloh-integration-nav';dialog.className='precision-action-dialog';dialog.dir=en?'ltr':'rtl';
-   dialog.append(el('h2',t('الملاحة','Navigation')));
-   dest=el('input');dest.type='search';dest.maxLength=160;dest.placeholder=t('إلى أين تريد الذهاب؟','Where to?');dest.setAttribute('aria-label',t('الوجهة','Destination'));dialog.append(dest);
-   provider=el('select');provider.className='precision-pref-select';provider.setAttribute('aria-label',t('تطبيق الخرائط','Map app'));
-   for(const [value,label] of [['maps','Google Maps'],['waze','Waze'],['device',t('خرائط الجهاز','Device maps')]]){const o=el('option',label);o.value=value;provider.append(o)}
-   dialog.append(provider);status=el('p');status.setAttribute('role','status');
-   root.TablohCockpitV4?.addMapControls(dialog);
-   dialog.append(button(t('افتح الملاحة','Open navigation'),async()=>{
-    if(!safe()||doc.hidden||!dest.value.trim())return;
-    try{await action('navigate',{provider:provider.value,destination:dest.value});preferred=provider.value==='maps'?'com.google.android.apps.maps':provider.value==='waze'?'com.waze':'';close()}catch{status.textContent=t('تعذر فتح التطبيق أو الوجهة غير صالحة','App unavailable or invalid destination')}
-   }),button(t('فتح إعدادات صلاحية الإشعارات','Notification access settings'),()=>{if(safe())void action('permissionSettings',{}).catch(()=>{status.textContent=t('تعذر فتح الإعدادات','Settings unavailable')})}),button(t('الملاحة الداخلية (اختياري)','Internal navigation (optional)'),openLegacy),status);
-   const exit=button(t('إغلاق','Close'),close);exit.className='precision-action-close';dialog.append(exit);doc.body.append(dialog);
+  const settings=doc.getElementById('navSettings'),mapSettings=doc.getElementById('navMapSettings');
+  const waze=doc.getElementById('navWaze'),wazeWeb=doc.getElementById('navWazeWeb');
+  const dest=doc.getElementById('navDestination'),externalStatus=doc.getElementById('navExternalStatus');
+  function openLegacy(options=false){
+   if(!safe())return;
+   doc.querySelectorAll('.automotive > details[open]').forEach(p=>{if(p!==legacy)p.open=false});
+   legacy.open=true;if(options&&settings){settings.open=true;settings.querySelector('summary')?.focus()}else dest?.focus();
   }
-  function openDialog(){if(!safe())return;if(!dialog)makeDialog();status.textContent='';if(!dialog.open)dialog.showModal()}
+  if(mapSettings){
+   root.TablohCockpitV4?.addMapControls(mapSettings);
+   const feedback=el('span');feedback.setAttribute('role','status');
+   mapSettings.append(button(t('إذن عرض تعليمات التطبيقات الخارجية','Permission to show external directions'),()=>{
+    if(!safe())return;
+    void action('permissionSettings',{}).catch(()=>{feedback.textContent=t('تعذر فتح إعدادات Android.','Android settings could not be opened.')});
+   }),feedback);
+  }
+  waze?.addEventListener('click',async event=>{
+   event.preventDefault();
+   if(!safe()||doc.hidden||handoff)return;
+   const destination=root.TablohNavigation?.destinationText(dest?.value)||'';
+   const url=root.TablohNavigation?.buildWazeUrl(destination);
+   if(!url){externalStatus.textContent=t('اكتب اسم وجهة أو إحداثيات صحيحة.','Enter a place name or valid coordinates.');return}
+   const value=dest.value;
+   handoff=true;wazeWeb.hidden=true;externalStatus.textContent='';
+   try{await action('navigate',{provider:'waze',destination});preferred='com.waze'}
+   catch(e){
+    if(dest.value!==value)return;
+    const error=e?.code||e?.message;
+    if(error==='INVALID_DESTINATION'){
+     externalStatus.textContent=t('الوجهة غير صالحة. اختار اسم مكان أو إحداثيات صحيحة.','Invalid destination. Choose a place name or valid coordinates.');return;
+    }
+    if(error==='NAVIGATION_APP_UNAVAILABLE'){
+     externalStatus.textContent=t('Android ما قدرش يفتح تطبيق Waze. جرّب الرابط أو اختار تطبيق تاني.','Android could not open Waze. Try the link or use another app.');
+    }else externalStatus.textContent=t('تعذر إرسال الوجهة لـ Waze. جرّب فتح الرابط.','Could not send the destination to Waze. Try the link.');
+    wazeWeb.href=url;wazeWeb.hidden=false;
+   }finally{handoff=false}
+  });
   doc.addEventListener('click',event=>{
    const target=event.target?.closest?.('.auto-nav .nav-compass,.auto-nav .navigation-tools button,[data-auto-action="navigation"]');
-   if(!target||target.closest('#navigationPanel')||target.closest('#tabloh-integration-nav')||event.target.closest('.cockpit-v4-map,.cockpit-v4-map-control'))return;
+   if(!target||target.closest('#navigationPanel')||event.target.closest('.cockpit-v4-map,.cockpit-v4-map-control'))return;
    event.preventDefault();event.stopImmediatePropagation();
-   // The named destination action must not open the external-provider dialog.
-   if(target.matches('[data-auto-action="navigation"],[data-choose-destination]')&&target.closest('.navigation-tools')){
-    if(safe())openLegacy();return;
-   }
+   if(!safe())return;
    if(target===preview&&current){
     const id=current.packageName==='com.waze'?'waze':'maps';
-    void action('openNavigation',{provider:id}).catch(openDialog);return;
+    void action('openNavigation',{provider:id}).catch(()=>openLegacy());return;
    }
-   openDialog();
+   openLegacy(target.closest('.navigation-tools')!==null&&!target.matches('[data-auto-action="navigation"],[data-choose-destination]'));
   },true);
   const timer=root.setInterval(refresh,1500);
   doc.addEventListener('visibilitychange',()=>{if(doc.hidden){navEpoch++;clear();stop()}else void refresh()});
   root.addEventListener('pagehide',()=>{disposed=true;navEpoch++;root.clearInterval(timer);clear();stop();if(listener){void listener.remove().catch(()=>{});listener=null}else if(subscribing)void subscribing.then(()=>{if(listener){void listener.remove().catch(()=>{});listener=null}})},{once:true});
-  root.addEventListener('tabloh-speed',()=>{if(!safe())close()});
   void refresh();
  }
- doc.addEventListener('DOMContentLoaded',()=>root.requestAnimationFrame(()=>root.requestAnimationFrame(init)));
+ doc.addEventListener('tabloh-cockpit-ready',()=>queueMicrotask(init),{once:true});
 })(typeof globalThis!=='undefined'?globalThis:this);

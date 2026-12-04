@@ -122,7 +122,7 @@
     if(!root.confirm(t('خريطة موقعك تستخدم الإنترنت وتطلب أجزاء الخريطة من OpenStreetMap. لا نحفظ موقعك هنا. هل تعرض الخريطة؟','Your location map uses the internet to request visible map tiles from OpenStreetMap. It does not save your location here. Show the map?')))return;
     enabled=true;try{root.localStorage.setItem(PREF,'yes')}catch{}
    }
-   if(dialog?.open)dialog.close();
+   if(typeof dialog?.close==='function'&&dialog.open)dialog.close();
    if(validFix(lastFix)){draw();map?.panTo([lastFix.lat,lastFix.lon],{animate:false});return}
    if(!gpsStart.disabled)gpsStart.click();
    else if(['error-active','weak'].includes(gpsPhase)){
@@ -144,7 +144,8 @@
    const theme=el('button',dark?t('خريطة فاتحة','Light map'):t('خريطة داكنة','Dark map'));theme.type='button';theme.className='cockpit-v4-map-control';theme.hidden=!enabled;
    theme.onclick=()=>{if(!safe())return;dark=!dark;try{root.localStorage.setItem(PREF+':theme',dark?'dark':'light')}catch{}canvas?.classList.toggle('cockpit-v4-dark',dark);theme.textContent=dark?t('خريطة فاتحة','Light map'):t('خريطة داكنة','Dark map')};dialog.append(theme);
    b.addEventListener('click',()=>{locate.hidden=!enabled;theme.hidden=!enabled});
-   dialog.addEventListener('close',()=>{b.textContent=enabled?t('إيقاف خريطة الموقع الحية','Disable live location map'):t('تفعيل خريطة الموقع الحية','Enable live location map');locate.hidden=!enabled;theme.hidden=!enabled});
+   const refresh=()=>{b.textContent=enabled?t('إيقاف خريطة الموقع الحية','Disable live location map'):t('تفعيل خريطة الموقع الحية','Enable live location map');locate.hidden=!enabled;theme.hidden=!enabled};
+   (dialog.closest('details')||dialog).addEventListener('toggle',refresh);
   }});
   function clearTrip(){if(tripButton&&tripLabel!==undefined){tripButton.textContent=tripLabel;tripButton.removeAttribute('title')}if(vehicleLabel&&vehicleBase!==undefined)vehicleLabel.textContent=vehicleBase;tripAt=0}
   root.addEventListener('tabloh-trip-summary',event=>{

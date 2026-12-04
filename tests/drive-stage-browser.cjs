@@ -93,13 +93,14 @@ const path=require('node:path'),http=require('node:http');
   await native.addInitScript(()=>{
    localStorage.setItem('3at-lang','en');
    const gps=window.gpsMock={watches:0,requests:0,clears:0,granted:false,refresh:null};
+   window.wazeMock={error:'NAVIGATION_APP_UNAVAILABLE',calls:[]};
    window.Capacitor={isNativePlatform:()=>true,isPluginAvailable:name=>['Geolocation','TablohIntegration'].includes(name),
     Plugins:{Geolocation:{
      checkPermissions:async()=>({location:gps.granted?'granted':'prompt'}),
      requestPermissions:async()=>{gps.requests++;return {location:gps.granted?'granted':'denied'}},
      watchPosition:async(o,cb)=>{gps.watches++;gps.refresh=cb;return String(gps.watches)},
      clearWatch:async()=>{gps.clears++}
-    },TablohIntegration:{startLive:async()=>{},stopLive:async()=>{},snapshot:async()=>({access:false})}}
+    },TablohIntegration:{startLive:async()=>{},stopLive:async()=>{},snapshot:async()=>({access:false}),navigate:async args=>{wazeMock.calls.push(args);throw new Error(wazeMock.error)}}}
    };
   });
   const acceptMap=async accept=>{
@@ -134,6 +135,24 @@ const path=require('node:path'),http=require('node:http');
   await native.locator('.auto-nav .navigation-tools [data-auto-action="navigation"]').click();
   assert.equal(await native.locator('#navigationPanel').evaluate(p=>p.open),true);
   assert.equal(await native.locator('#tabloh-integration-nav[open]').count(),0);
+  assert.equal(await native.locator('#navExternal').evaluate(p=>p.open),false);
+  assert.equal(await native.locator('#navSettings').evaluate(p=>p.open),false);
+  assert.equal(await native.getByRole('button',{name:'Start guidance'}).count(),0);
+  assert.equal(await native.getByRole('button',{name:'Voice guidance'}).count(),0);
+  await native.locator('#navExternal summary').first().click();
+  await native.locator('#navDestination').fill('30.049196,31.370129');
+  await native.getByRole('link',{name:'Open Waze',exact:true}).click();
+  await native.getByText('Android could not open Waze.',{exact:false}).waitFor();
+  const wazeHref=new URL(await native.locator('#navWazeWeb').getAttribute('href'));
+  assert.equal(wazeHref.searchParams.get('ll'),'30.049196,31.370129');
+  assert.deepEqual(await native.evaluate(()=>wazeMock.calls),[{provider:'waze',destination:'30.049196,31.370129'}]);
+  await native.evaluate(()=>wazeMock.error='INVALID_DESTINATION');
+  await native.locator('#navDestination').fill('Alexandria');
+  await native.getByRole('link',{name:'Open Waze',exact:true}).click();
+  await native.getByText('Invalid destination.',{exact:false}).waitFor();
+  assert.equal(await native.locator('#navWazeWeb').isVisible(),false);
+  await native.locator('#navSettings > summary').click();
+  assert.equal(await native.getByRole('button',{name:'Voice guidance'}).isVisible(),true);
   assert.deepEqual(nativeErrors,[]);
   await native.close();
   const preview=await browser.newPage({viewport:{width:390,height:844}});

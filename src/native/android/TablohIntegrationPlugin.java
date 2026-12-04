@@ -365,7 +365,17 @@ public final class TablohIntegrationPlugin extends Plugin {
                         .appendQueryParameter("dir_action","navigate").build();
                     intent=new Intent(Intent.ACTION_VIEW,url).setPackage(TablohIntegrationPolicy.MAPS);
                 } else if("waze".equals(provider)) {
-                    Uri url=Uri.parse("https://waze.com/ul").buildUpon().appendQueryParameter("q",dest)
+                    String[] coordinate = dest.split(",", -1);
+                    boolean isCoordinate = false;
+                    if (coordinate.length == 2) {
+                        try {
+                            double lat = Double.parseDouble(coordinate[0].trim());
+                            double lon = Double.parseDouble(coordinate[1].trim());
+                            isCoordinate = Double.isFinite(lat) && Double.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180;
+                        } catch (NumberFormatException ignored) { /* Waze text search */ }
+                    }
+                    String value = isCoordinate ? coordinate[0].trim() + "," + coordinate[1].trim() : dest;
+                    Uri url=Uri.parse("https://waze.com/ul").buildUpon().appendQueryParameter(isCoordinate ? "ll" : "q",value)
                         .appendQueryParameter("navigate","yes").build();
                     intent=new Intent(Intent.ACTION_VIEW,url).setPackage(TablohIntegrationPolicy.WAZE);
                 } else if("device".equals(provider)) {
