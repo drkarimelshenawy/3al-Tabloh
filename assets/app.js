@@ -457,7 +457,7 @@ function maintenanceChoice(v){bottomSheet(T('إضافة صيانة','Add mainten
 let sheetScrollY=0;
 function bottomSheet(title,html){closeSheet(false);sheetScrollY=window.scrollY||document.documentElement.scrollTop||0;document.body.style.top=`-${sheetScrollY}px`;document.body.classList.add('sheet-open');let x=document.createElement('div');x.className='sheet-shade open';let previous=document.activeElement;sheetReturnFocus=previous;x.innerHTML=`<section class="bottom-sheet" role="dialog" aria-modal="true"><div class="sheet-grab"></div><div class="sheet-head"><h2>${title}</h2><button type="button" class="sheet-close" aria-label="إغلاق">×</button></div>${html}</section>`;x.querySelector('h2').id='sheetTitle';x.querySelector('[role=dialog]').setAttribute('aria-labelledby','sheetTitle');x.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();closeSheet();previous?.focus()}if(e.key==='Tab'){let focusable=[...x.querySelectorAll('button,input,select,textarea,a[href]')].filter(a=>!a.disabled&&a.offsetParent!==null),first=focusable[0],last=focusable.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus()}}});document.body.appendChild(x);queueMicrotask(()=>x.querySelector('button').focus());x.onclick=e=>{if(e.target===x||e.target.closest('.sheet-close'))closeSheet()}}
 function closeSheet(restore=true){document.querySelector('.sheet-shade')?.remove();sheetReturnFocus?.focus();sheetReturnFocus=null;let wasLocked=document.body.classList.contains('sheet-open');document.body.classList.remove('sheet-open');document.body.style.top='';if(restore&&wasLocked)window.scrollTo(0,sheetScrollY)}
-function maintenancePlanForm(v){bottomSheet(T('صيانة قادمة','Upcoming maintenance'),`<form id="maintPlanForm" class="form sheet-form smart-form"><label>${T('ما الصيانة؟','Maintenance item')}<input name="item" list="maintItems" placeholder="${T('زيت الفتيس','Transmission oil')}" required><datalist id="maintItems"><option value="${esc(maintDisplayName('زيت المحرك',currentLang==='ar'))}"><option value="${esc(maintDisplayName('فلتر الزيت',currentLang==='ar'))}"><option value="${esc(maintDisplayName('فلتر الهواء',currentLang==='ar'))}"><option value="${esc(maintDisplayName('زيت الفتيس',currentLang==='ar'))}"><option value="${esc(maintDisplayName('تيل الفرامل',currentLang==='ar'))}"><option value="${esc(maintDisplayName('سير الكاتينة',currentLang==='ar'))}"></datalist></label><h3 class="form-section">${T('متى تستحق؟','When is it due?')}</h3><div class="segmented"><button type="button" data-due="km" class="active">${T('عند عداد','At odometer')}</button><button type="button" data-due="date">${T('في تاريخ','On date')}</button><button type="button" data-due="both">${T('أيهما أسبق','Whichever first')}</button></div><label id="dueKm">${T('العداد المستحق','Due odometer')}<input name="dueOdo" type="number" value="${Number(v.currentOdometer||0)+10000}"></label><label id="dueDate" class="hidden">${T('التاريخ','Date')}<input name="dueDate" type="date"></label><label>${T('ملاحظات','Notes')}<textarea name="notes"></textarea></label><button class="primary">${T('إضافة للخطة','Add to plan')}</button></form>`);let f=document.getElementById('maintPlanForm'),mode='km';document.querySelectorAll('[data-due]').forEach(b=>b.onclick=()=>{mode=b.dataset.due;document.querySelectorAll('[data-due]').forEach(x=>x.classList.toggle('active',x===b));document.getElementById('dueKm').classList.toggle('hidden',mode==='date');document.getElementById('dueDate').classList.toggle('hidden',mode==='km')});f.onsubmit=e=>guardSubmit(e,()=>saveMaintenancePlan(e,v,mode))}
+function maintenancePlanForm(v){bottomSheet(T('صيانة قادمة','Upcoming maintenance'),`<form id="maintPlanForm" class="form sheet-form smart-form"><label>${T('ما الصيانة؟','Maintenance item')}<input name="item" list="maintItems" placeholder="${T('زيت الفتيس','Transmission oil')}" required><datalist id="maintItems">${maintenanceCatalogRows().map(x=>`<option value="${esc(x.label)}"></option>`).join('')}</datalist></label><h3 class="form-section">${T('متى تستحق؟','When is it due?')}</h3><div class="segmented"><button type="button" data-due="km" class="active">${T('عند عداد','At odometer')}</button><button type="button" data-due="date">${T('في تاريخ','On date')}</button><button type="button" data-due="both">${T('أيهما أسبق','Whichever first')}</button></div><label id="dueKm">${T('العداد المستحق','Due odometer')}<input name="dueOdo" type="number" value="${Number(v.currentOdometer||0)+10000}"></label><label id="dueDate" class="hidden">${T('التاريخ','Date')}<input name="dueDate" type="date"></label><label>${T('ملاحظات','Notes')}<textarea name="notes"></textarea></label><button class="primary">${T('إضافة للخطة','Add to plan')}</button></form>`);let f=document.getElementById('maintPlanForm'),mode='km';document.querySelectorAll('[data-due]').forEach(b=>b.onclick=()=>{mode=b.dataset.due;document.querySelectorAll('[data-due]').forEach(x=>x.classList.toggle('active',x===b));document.getElementById('dueKm').classList.toggle('hidden',mode==='date');document.getElementById('dueDate').classList.toggle('hidden',mode==='km')});f.onsubmit=e=>guardSubmit(e,()=>saveMaintenancePlan(e,v,mode))}
 async function saveMaintenancePlan(e,v,mode){e.preventDefault();let f=new FormData(e.target),o=+f.get('dueOdo')||null,d=f.get('dueDate')||null;if((mode==='km'&&!o)||(mode==='date'&&!d)||(mode==='both'&&(!o||!d)))return toast(T('حدد موعد الصيانة','Set the maintenance due point'));await put('maintenanceEntries',{id:uid(),vehicleId:v.id,recordedAt:now(),type:maintenanceInputValue(f.get('item')),maintenanceKind:'periodic',status:'planned',dueMode:mode,nextDueOdometer:mode!=='date'?o:null,nextDueDate:mode!=='km'?d:null,notes:f.get('notes'),total:0});telemetryAdded('maintenance');closeSheet();toast(T('تمت إضافة الصيانة للخطة','Maintenance added to the plan'));maintenanceHub(v)}
 // Smart schedules are optional per-vehicle settings, not additional maintenance records.
 async function smartMaintenanceConfig(v){return (await getSetting('smartMaintenance:'+v.id))?.value||{enabled:false,overrides:{}}}
@@ -466,11 +466,243 @@ async function smartMaintenancePlans(v,rows){return TablohSmart.buildPlans(v,awa
 function maintState(v,m){if(m.smartKey&&m.needsCalibration)return 'upcoming';let km=m.nextDueOdometer?m.nextDueOdometer-Number(v.currentOdometer||0):null,days=m.nextDueDate?Math.ceil((new Date(m.nextDueDate)-new Date())/864e5):null,over=(km!==null&&km<0)||(days!==null&&days<0),soon=(km!==null&&km>=0&&km<=1000)||(days!==null&&days>=0&&days<=30);return over?'overdue':soon?'soon':'upcoming'}
 function maintIcon(item){return TablohGarajProUI.img(TablohGarajProUI.maintenanceAsset(item))}
 async function maintenanceHub(v,refreshSource=null){v=v||await activeVehicle();let ar=currentLang==='ar',allm=await list('maintenanceEntries',v.id),plans=[],completed=allm.filter(m=>m.status==='completed').sort((a,b)=>String(b.recordedAt).localeCompare(String(a.recordedAt)));for(let m of allm){if(m.status==='planned')plans.push(m);else if(m.status==='completed'&&(m.nextDueOdometer||m.nextDueDate))plans.push({...m,id:'next-'+m.id,originId:m.id,status:'generated'})}let smartConfig=await smartMaintenanceConfig(v),egyptSourceStatus=await TablohEgyptBridge.status(v,currentLang).catch(()=>null);plans.push(...TablohSmart.buildPlans(v,smartConfig,allm,localDay()));let counts={soon:0,overdue:0,upcoming:0};plans.forEach(m=>{let st=maintState(v,m);counts[st]=(counts[st]||0)+1});let total=plans.length+completed.length;let completedRows=completed.slice(0,8).map(m=>`<article class="maint-completed-row"><span class="maint-item-icon">${maintIcon(m.type)}</span><div><strong data-user-text>${esc(maintenanceRecordName(m,ar))}</strong><small>${date(m.recordedAt)} • ${num(m.odometer||0)} ${ar?'كم':'km'}</small></div><b>✓ ${ar?'تمت':'Completed'}</b></article>`).join('');if(refreshSource&&!refreshSource.isConnected)return;shell(`${appHeader()}${moduleHeader(ar?'الصيانات':'Maintenance',v)}<button id="addMaint" class="maint-add-inline" aria-label="${ar?'إضافة صيانة':'Add maintenance'}">＋ ${ar?'إضافة صيانة':'Add maintenance'}</button>${TablohSmartUI.panel(smartConfig,plans.filter(m=>m.smartKey).length,ar,v,plans.filter(m=>m.smartKey&&m.needsCalibration).length,egyptSourceStatus)}<div class="maint-tabs-new"><button data-filter="all" class="active"><b>${total}</b><span>${ar?'الكل':'All'}</span></button><button data-filter="overdue"><b>${counts.overdue||0}</b><span>${ar?'متأخرة':'Overdue'}</span></button><button data-filter="soon"><b>${(counts.soon||0)+(counts.upcoming||0)}</b><span>${ar?'قريبا':'Soon'}</span></button><button data-filter="completed"><b>${completed.length}</b><span>${ar?'تمت':'Completed'}</span></button></div><section id="maintUpcomingSection" class="maint-section-new"><header><h2>${ar?'جدول الصيانات':'Maintenance Schedule'}</h2><small>${plans.length} ${ar?'بنود':'items'}</small></header><div id="maintCards" class="maint-list-new">${plans.map(m=>maintenanceCard(v,m)).join('')||TablohGarajProUI.empty('emptyservices',ar,'لا توجد صيانات قادمة','No upcoming maintenance')}</div></section><section id="maintCompletedSection" class="maint-section-new completed-section"><header><h2>${ar?'الصيانات التي تمت':'Completed Maintenance'}</h2><small>${completed.length} ${ar?'عمليات':'records'}</small></header><div class="maint-completed-list">${completedRows||TablohGarajProUI.empty('emptyservices',ar,'لم يتم تسجيل صيانة بعد','No maintenance recorded yet')}</div></section>`,'maintenance');document.getElementById('addMaint').onclick=()=>maintenanceChoice(v);document.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-filter]').forEach(x=>x.classList.toggle('active',x===b));let f=b.dataset.filter,up=document.getElementById('maintUpcomingSection'),done=document.getElementById('maintCompletedSection');up.classList.toggle('hidden',f==='completed');done.classList.toggle('hidden',f!=='all'&&f!=='completed');document.querySelectorAll('.maint-card').forEach(c=>c.classList.toggle('hidden',f!=='all'&&f!=='completed'&&!(f==='soon'?(c.dataset.state==='soon'||c.dataset.state==='upcoming'):c.dataset.state===f)))});document.querySelectorAll('[data-complete]').forEach(b=>b.onclick=()=>{let m=plans.find(x=>x.id===b.dataset.complete);maintenanceDoneForm(v,m)});const smartRefreshOrigin=document.getElementById('smartToggle');TablohSmartUI.bind({vehicle:v,config:()=>smartMaintenanceConfig(v),saveConfig:value=>saveSmartMaintenanceConfig(v,value),refresh:()=>maintenanceHub(v,smartRefreshOrigin),showSheet:bottomSheet,closeSheet,toast,listRecords:()=>list('maintenanceEntries',v.id),lang:currentLang,today:localDay()}).catch(()=>toast(T('تعذر فتح إعدادات الصيانة الذكية','Could not open smart maintenance settings')))}
-function maintDisplayName(x,ar){if(ar)return x||'صيانة';let map={'زيت المحرك':'Engine Oil','زيت المحرك وفلتر الزيت':'Engine Oil & Oil Filter','فلتر الزيت':'Oil Filter','فحص ضغط الإطارات':'Tire Pressure Check','تيل فرامل خلفي':'Rear Brake Pads','تيل الفرامل':'Brake Pads','فلتر الهواء':'Air Filter','فلتر التكييف':'Cabin Air Filter','البوجيهات':'Spark Plugs','زيت الفرامل':'Brake Fluid','زيت الفتيس':'Transmission Fluid','الإطارات':'Tires','سائل التبريد':'Coolant','البطارية':'Battery','السيور':'Belts'};return map[x]||UI_EN[x]||x||'Maintenance'}
+const MAINTENANCE_CATALOG=`
+زيت المحرك|Engine oil|زيت الموتور
+فلتر الزيت|Oil filter|فلتر زيت
+فلتر الهواء|Air filter|فلتر هواء
+فلتر التكييف|Cabin air filter|فلتر المقصورة,فلتر مكيف
+البوجيهات|Spark plugs|بواجي,شمعات إشعال,بوجيه
+تيل الفرامل|Brake pads|فحمات,تيل,لقم الفرامل
+زيت الفرامل|Brake fluid|سائل الفرامل,زيت الباكم
+سائل التبريد|Coolant|مياه الردياتير,ماء مبرد,مياه خضراء
+زيت الفتيس|Transmission fluid|زيت القير,زيت ناقل الحركة,ATF
+البطارية|Battery|بطارية 12 فولت,اكومولاتير
+الإطارات|Tires|كاوتش,عجل
+السيور|Belts|سير
+إشارة جانبية|Side marker light
+إكصدام أمامي|Front bumper|صدام أمامي
+إكصدام خلفي|Rear bumper|صدام خلفي
+إطار احتياطي|Spare tire|استبن
+أذرع المساحات|Wiper arms
+أطراف البطارية|Battery terminals|أقطاب
+أقماع صمامات المحرك|Valve stem seals|جلد الصبابات
+أقراص الفرامل الأمامية|Front brake discs|طنابير أمامي,ديسكات أمامي
+أقراص الفرامل الخلفية|Rear brake discs|طنابير خلفي,ديسكات خلفي
+أنبوب العادم|Exhaust pipe|ماسورة الشكمان
+أنبوب سحب الهواء|Air intake hose
+بكرة الكرنك|Crankshaft pulley|طنبورة الكرنك
+بكرة وسيطة|Idler pulley
+بلوف الإطارات|Tire valves|بلف كاوتش
+بلي العجل|Wheel bearing|رولمان بلي,محمل العجلة
+بلي الدبرياج|Clutch release bearing
+بوابة الهواء|Throttle body|ثروتل,بوابة البنزين
+بوق السيارة|Horn|كلاكس
+بيت الثرموستات|Thermostat housing
+بيت فلتر الزيت|Oil filter housing
+تابلوه العدادات|Instrument cluster|لوحة العدادات
+تانك الوقود|Fuel tank|خزان البنزين
+ترموستات|Thermostat|بلف الحرارة,ثرموستات
+ترموستات التكييف|A/C thermostat
+ترس التوقيت|Timing sprocket|ترس الكاتينة
+تيل فرامل خلفي|Rear brake pads|فحمات خلفية
+جلدة عمود الكوبلن|CV boot|كوتشة الكوبلن
+جلدة غطاء البلوف|Valve cover gasket|جوان غطاء التاكيهات
+جلب المقصات|Control arm bushings|جلبة مقص
+جامع العادم|Exhaust manifold|مانيفولد عادم,فرن الشكمان
+جوان رأس المحرك|Head gasket|جوان وش السلندر
+جوان حوض الزيت|Oil pan gasket|جوان الكارتير
+جوان مجمع السحب|Intake manifold gasket
+حامل العجلة|Wheel hub|صرة العجلة,هَب
+حامل المحرك|Engine mount|قاعدة موتور
+حامل ناقل الحركة|Transmission mount|قاعدة فتيس
+حساس الأكسجين|Oxygen sensor|حساس شكمان,لامبدا
+حساس الطرق|Knock sensor|حساس تسقيف
+حساس دوران العجلة|Wheel speed sensor|حساس ABS
+حساس ضغط الإطارات|Tire pressure sensor|TPMS
+حساس ضغط الزيت|Oil pressure sensor
+حساس ضغط الوقود|Fuel pressure sensor
+حساس ضغط مجمع السحب|Manifold pressure sensor|MAP
+حساس تدفق الهواء|Mass airflow sensor|MAF
+حساس حرارة المحرك|Coolant temperature sensor|حساس مياه
+حساس حرارة هواء السحب|Intake air temperature sensor|IAT
+حساس موضع الكامة|Camshaft position sensor|حساس كامة
+حساس موضع الكرنك|Crankshaft position sensor|حساس كرنك
+حساس منسوب الوقود|Fuel level sender|عوامة البنزين
+حساس وضع بوابة الهواء|Throttle position sensor|TPS
+حساس ركن|Parking sensor
+حساس دواسة الوقود|Accelerator pedal position sensor
+حوض الزيت|Oil pan|كارتير
+خرطوم التكييف|A/C hose
+خرطوم الردياتير|Radiator hose|خرطوم المبرد
+خرطوم الفرامل|Brake hose
+خرطوم الوقود|Fuel hose
+خزان التبريد|Coolant expansion tank|قربة المياه
+خزان المساحات|Washer reservoir|قربة المساحات
+خزان زيت الفرامل|Brake fluid reservoir
+دفاية المقصورة|Heater core|سربنتينة السخان
+دعامات غطاء المحرك|Hood struts|مساعد كبوت
+دعامات الشنطة|Tailgate struts|مساعد شنطة
+دواسة الفرامل|Brake pedal
+ردياتير|Radiator|مبرد المحرك
+رشاشات الوقود|Fuel injectors|انجكتور,بخاخات
+ريلاي|Relay|كتاوت,مرحل
+زجاج أمامي|Windshield|إزاز أمامي
+زجاج باب|Door glass
+زيت الباور|Power steering fluid|زيت الدركسيون
+زيت الدفرنس|Differential oil|زيت الكرونة
+زيت ناقل CVT|CVT fluid
+سائل المساحات|Washer fluid
+سائل تبريد بطارية الجر|Traction battery coolant
+ساعد تعليق أمامي|Front shock absorber|مساعد أمامي
+ساعد تعليق خلفي|Rear shock absorber|مساعد خلفي
+سخان زجاج خلفي|Rear window defroster
+سير الدينامو|Alternator belt
+سير التكييف|A/C drive belt
+سير الكاتينة|Timing belt|سير التايمن,حزام التوقيت
+سير المجموعة|Serpentine belt|سير ملحقات,سير خارجي
+سلسلة الكاتينة|Timing chain|جنزير الكاتينة,سلسلة التوقيت
+سماعة|Speaker
+سويتش الإشعال|Ignition switch|كونتاكت
+سويتش دواسة الفرامل|Brake light switch
+سويتش رجوع|Reverse light switch
+شبكة أمامية|Front grille|شبكة الردياتير
+شداد سلسلة الكاتينة|Timing chain tensioner
+شمعة تسخين ديزل|Diesel glow plug|بوجيه تسخين
+صبابات المحرك|Engine valves|صمامات المحرك
+صرة دركسيون|Steering column hub
+صمام تهوية المحرك|PCV valve|بلف تبخير الزيت
+صمام تدوير العادم|EGR valve
+صمام تنفيس خزان الوقود|EVAP purge valve|بلف أبخرة البنزين
+صمام تمدد التكييف|A/C expansion valve
+صمام تحكم ضغط الوقود|Fuel pressure regulator|منظم ضغط البنزين
+ضفيرة المحرك|Engine wiring harness|جديلة أسلاك المحرك
+ضفيرة باب|Door wiring harness
+طرمبة الباور|Power steering pump|طلمبة دركسيون
+طرمبة الزيت|Oil pump|طلمبة زيت,مضخة الزيت
+طرمبة الفرامل الرئيسية|Brake master cylinder|ماستر الفرامل
+طرمبة المساحات|Washer pump
+طرمبة المياه|Water pump|طلمبة مياه,مضخة المياه
+طرمبة الوقود|Fuel pump|طلمبة بنزين,مضخة وقود
+طرمبة وقود عالية الضغط|High-pressure fuel pump|طلمبة ضغط عالي
+طرمبة دبرياج علوية|Clutch master cylinder
+طرمبة دبرياج سفلية|Clutch slave cylinder
+طقم شنابر|Piston rings|حلقات المكبس
+طقم دبرياج|Clutch kit|ديسك واسطوانة,قابض
+عامود الدركسيون|Steering column|عمود التوجيه
+عمود الكامة|Camshaft
+عمود الكرنك|Crankshaft
+عمود إدارة|Driveshaft|عمود كردان
+عمود اتزان|Sway bar|عمود توازن
+علبة الدركسيون|Steering rack|اسكترا,علبة التوجيه
+علبة السرعات|Transmission assembly|فتيس,جيربوكس
+علبة الشكمان|Muffler|كاتم صوت
+علبة فحم الوقود|EVAP charcoal canister|كانستر
+علبة فيوزات|Fuse box
+علبة دفرنس|Differential assembly|كرونة
+غطاء الردياتير|Radiator cap
+غطاء تانك الوقود|Fuel cap|غطاء البنزين
+غطاء فتحة الزيت|Oil filler cap
+غطاء قربة التبريد|Coolant reservoir cap
+فانوس أمامي|Headlamp|كشاف أمامي
+فانوس خلفي|Tail lamp|كشاف خلفي
+فانوس ضباب|Fog lamp|كشاف شبورة
+فرامل يد|Parking brake assembly|هاند بريك
+فلتر الوقود|Fuel filter|فلتر البنزين,فلتر السولار
+فلتر الفتيس|Transmission filter|فلتر الجير,فلتر القير
+فلتر هواء بطارية الجر|Hybrid battery air filter
+فلتر جسيمات الديزل|Diesel particulate filter|DPF
+فيوز|Fuse|مصهر
+قاعدة مساعد|Strut mount|بطاحة
+قربة هواء تعليق|Air suspension spring|بالونة تعليق
+قفل باب|Door latch|كالون
+قفل غطاء المحرك|Hood latch|كالون الكبوت
+قفل شنطة|Trunk latch
+كبالن|CV axles|كوبلن,عكس
+كرتيرة ناقل الحركة|Transmission pan
+كشاف لوحة الأرقام|License plate light
+كمبروسر التكييف|A/C compressor|كومبريسور,ضاغط
+كويل إشعال|Ignition coil|موبينة,ملف إشعال
+كاليبر الفرامل|Brake caliper|كالبر,ملاقط الفرامل
+كابل البطارية|Battery cable
+كابل البوجيهات|Ignition wires|أسلاك إشعال
+كابل فرامل اليد|Parking brake cable
+كابل فتح الكبوت|Hood release cable
+كاربيراتير|Carburetor|كربراتير
+لوحة تحكم التكييف|Climate control panel
+مبرد زيت المحرك|Engine oil cooler
+مبرد زيت الفتيس|Transmission oil cooler
+مبخر التكييف|A/C evaporator|سربنتينة داخلية
+محول حفاز|Catalytic converter|علبة البيئة,كتلايزر
+محول عزم|Torque converter|تورك كونفرتر
+مخمد اهتزاز|Vibration damper
+مراية جانبية|Side mirror|مرآة جانبية
+مروحة الردياتير|Radiator fan
+مروحة التكييف الداخلية|Blower motor|مروحة المقصورة
+مسمار عجل|Wheel stud
+مساحات الزجاج|Wiper blades|ريش المساحات,مساحة
+مساعد شنطة كهربائي|Power liftgate actuator
+مفتاح زجاج|Power window switch
+مقص تعليق|Control arm|مقص العفشة
+مكبس محرك|Engine piston|بستم
+مكثف التكييف|A/C condenser|سربنتينة أمامية
+مقبض باب|Door handle|أكرة الباب
+موتور الزجاج|Window motor|مكنة زجاج,مكنة إزاز
+موتور المساحات|Wiper motor
+موتور بادئ الحركة|Starter motor|مارش,سلف
+مولد الكهرباء|Alternator|دينامو
+مجمع سحب الهواء|Intake manifold|مانيفولد سحب
+مفصل كرة|Ball joint|بيضة مقص
+مفصل توجيه|Steering knuckle|شمعدان
+مفصل طرف الدركسيون|Outer tie rod end|بيضة دركسيون
+وصلة عمود الاتزان|Sway bar link|تيش ميزان
+وصلة دركسيون داخلية|Inner tie rod|تيش دركسيون
+وصلة مرنة للعادم|Exhaust flex pipe
+وحدة التحكم بالمحرك|Engine control module|ECU,كمبيوتر موتور
+وحدة تحكم ناقل الحركة|Transmission control module|TCM
+وحدة الفرامل المانعة للانغلاق|ABS module|وحدة ABS
+وحدة الوسائد الهوائية|Airbag module|SRS
+وحدة شحن داخلية|Onboard charger|OBC
+وحدة تحويل التيار|DC-DC converter
+بطارية الجر|Traction battery|بطارية هايبرد,بطارية كهربائية
+مدخل شحن المركبة|EV charge port|سوكت الشحن
+عاكس محرك الجر|Traction inverter|انفرتر
+محرك الجر|Traction motor|موتور كهربائي
+ناقل حركة الدراجة|Motorcycle drive assembly
+سلسلة الدفع للدراجة|Motorcycle drive chain|جنزير الموتوسيكل
+ترس أمامي للدراجة|Motorcycle front sprocket
+ترس خلفي للدراجة|Motorcycle rear sprocket
+سير سكوتر|Scooter CVT belt
+بكرات السكوتر|Scooter variator rollers|رولات سكوتر
+قابض سكوتر|Scooter centrifugal clutch
+شوكة الدراجة الأمامية|Motorcycle front fork
+زيت الشوكة الأمامية|Fork oil
+فلتر هواء السكوتر|Scooter air filter
+حامل الدراجة الجانبي|Motorcycle side stand
+فحص ضغط الإطارات|Tire pressure check
+زيت المحرك وفلتر الزيت|Engine oil and oil filter
+ترصيص العجل|Wheel balancing
+ضبط زوايا العجل|Wheel alignment
+تدوير الإطارات|Tire rotation
+شداد سير المجموعة|Accessory belt tensioner|شداد سير,شداد دينامو
+بكرة محرك التوقيت المتغير|Camshaft phaser|VVT
+قنطرة أمامية|Front subframe|سبفريم,حاملة المحرك
+`.trim().split('\n').map(line=>line.split('|'));
+const MAINTENANCE_LABELS=new Map(MAINTENANCE_CATALOG.map(([ar,en])=>[ar,en]));
+function maintenanceSearchKey(value){return String(value||'').normalize('NFD').replace(/[\p{M}\u0640]/gu,'').replace(/ى/g,'ي').replace(/ة/g,'ه').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim()}
+function maintenanceCatalogRows(ar=currentLang==='ar',query=''){
+ const tokens=maintenanceSearchKey(query).split(' ').filter(Boolean),collator=new Intl.Collator(ar?'ar':'en',{sensitivity:'base'});
+ return MAINTENANCE_CATALOG.filter(row=>{const searchable=maintenanceSearchKey(row.join(' '));return tokens.every(token=>searchable.includes(token))}).map(([key,en])=>({key,label:ar?key:en})).sort((a,b)=>collator.compare(a.label,b.label));
+}
+function canonicalMaintenanceName(input){
+ const norm=maintenanceSearchKey(input);if(!norm)return String(input||'').trim();
+ return MAINTENANCE_CATALOG.find(([ar,en,aliases=''])=>[ar,en,...aliases.split(',')].some(x=>maintenanceSearchKey(x)===norm))?.[0]||String(input).trim();
+}
 
-const maintenanceStandardNames=()=>[...MAINT_ITEMS,'زيت المحرك وفلتر الزيت','فحص ضغط الإطارات','تيل فرامل خلفي','سير الكاتينة'];
+function maintDisplayName(x,ar){if(ar)return x||'صيانة';let map={'زيت المحرك':'Engine Oil','زيت المحرك وفلتر الزيت':'Engine Oil & Oil Filter','فلتر الزيت':'Oil Filter','فحص ضغط الإطارات':'Tire Pressure Check','تيل فرامل خلفي':'Rear Brake Pads','تيل الفرامل':'Brake Pads','فلتر الهواء':'Air Filter','فلتر التكييف':'Cabin Air Filter','البوجيهات':'Spark Plugs','زيت الفرامل':'Brake Fluid','زيت الفتيس':'Transmission Fluid','الإطارات':'Tires','سائل التبريد':'Coolant','البطارية':'Battery','السيور':'Belts'};return map[x]||MAINTENANCE_LABELS.get(x)||UI_EN[x]||x||'Maintenance'}
+
+const maintenanceStandardNames=()=>[...MAINTENANCE_LABELS.keys()];
 function maintenanceRecordName(row,ar=currentLang==='ar'){if(row.smartKey){let rule=TablohSmart.ruleFor(row.smartKey);if(rule)return ar?rule.ar:rule.en}return row.maintenanceKind==='repair'||!maintenanceStandardNames().includes(row.type)?row.type:maintDisplayName(row.type,ar)}
-function maintenanceInputValue(value){return currentLang==='ar'?value:maintenanceStandardNames().find(x=>maintDisplayName(x,false)===value||MAINT_EN[MAINT_ITEMS.indexOf(x)]===value)||value}
+function maintenanceInputValue(value){return currentLang==='ar'?value:maintenanceStandardNames().find(x=>maintDisplayName(x,false)===value||MAINT_EN[MAINT_ITEMS.indexOf(x)]===value)||canonicalMaintenanceName(value)}
 
 function maintenanceCard(v,m){let st=maintState(v,m),labels={overdue:'متأخرة',soon:'قريبا',upcoming:'قريبا'},km=m.nextDueOdometer?m.nextDueOdometer-v.currentOdometer:null,days=m.nextDueDate?Math.ceil((new Date(m.nextDueDate)-new Date())/864e5):null,dueText='',delta='';if(st==='overdue'){if(km!==null&&km<0){dueText=`${num(m.nextDueOdometer)} ${T('كم','km')}`;delta=T(`متأخرة ${num(-km)} كم`,`${num(-km)} km overdue`)}else if(days!==null&&days<0){dueText=date(m.nextDueDate);delta=T(`متأخرة ${-days} يوم`,`${-days} days overdue`)}}else if(km!==null&&(days===null||km<=1000)){dueText=`${num(m.nextDueOdometer)} ${T('كم','km')}`;delta=km===0?T('حان موعدها','Due now'):T(`متبقي ${num(km)} كم`,`${num(km)} km remaining`)}else if(days!==null){dueText=date(m.nextDueDate);delta=days===0?T('حان موعدها اليوم','Due today'):T(`بعد ${days} يوم`,`in ${days} days`)}if(m.smartKey&&m.needsCalibration){dueText=T('تحتاج إدخال آخر صيانة أو موعد مؤكد','Needs actual service history or confirmed due point');delta='';}let action=st==='overdue'?T('تسجيل الصيانة','Record maintenance'):T('تنفيذ الآن','Do now');return `<article class="maint-card maint-row-new ${st} ${m.smartKey?'is-smart':''}" data-state="${st}"><span class="maint-item-icon">${maintIcon(m.type)}</span><div class="maint-row-copy"><div><h3 data-user-text>${esc(maintenanceRecordName(m,currentLang==='ar'))}</h3><span class="status-pill">${T(labels[st],{overdue:'Overdue',soon:'Soon',upcoming:'Soon'}[st])}</span></div><p>${dueText}${delta?' • '+delta:''}${m.smartKey?` · <small class="smart-provenance ${m.sourceKind==='manufacturer'?'is-verified':''}">${m.sourceKind==='manufacturer'?T('دليل المصنع','Manual source'):m.sourceKind==='reference'?T('مرجع وكيل – راجع الكتيّب','Dealer ref — verify'):m.sourceKind==='manual'?T('مخصص يدويًا','Customized'):T('تقديري','Estimated')}</small>`:''}</p></div>${TablohSmartUI.cardEditButton(m,currentLang==='ar')}<button class="maint-inline-action" data-complete="${esc(m.id)}">${action} ←</button></article>`}
 async function saveExpense(e,v,picker=null,existing=null){e.preventDefault();let f=new FormData(e.target),a=Number(f.get('amount'));if(!Number.isFinite(a)||a<=0)return toast(T('راجع المبلغ','Check amount'));if(f.get('category')==='أخرى'&&!String(f.get('otherName')||'').trim())return toast(T('اكتب اسم المصروف','Enter expense name'));if(picker&&!picker.ready())return toast(T('انتظر تجهيز المرفقات','Wait for attachments'));let day=f.get('date')||localDay();if(!TablohCore.validDate(day))return toast(T('راجع التاريخ','Check date'));let t=existing&&localDay(new Date(existing.recordedAt))===day?existing.recordedAt:new Date(day+'T12:00:00').toISOString();let row={...existing,id:existing?existing.id:uid(),vehicleId:v.id,recordedAt:t,category:f.get('category')==='أخرى'?String(f.get('otherName')).trim():f.get('category'),categoryType:f.get('category'),amount:a,description:f.get('description'),notes:f.get('notes'),source:'manual',auto:false,recurring:f.get('recurring')==='on',repeatEvery:f.get('repeatEvery')||null,nextDueDate:f.get('nextDueDate')||null,remindDays:Number(f.get('remindDays'))||30,attachments:picker?picker.values():[]};try{if(existing)await dataServices.expense(row,existing);else await put('expenseEntries',row)}catch(error){if(error.message==='inconsistent-odometer')return toast(odometerSaveWarning(error));throw error}if(!existing)telemetryAdded('expense');closeSheet();toast(T('تم حفظ المصروف','Expense saved'));await render()}
@@ -1213,8 +1445,50 @@ function attachmentPicker(host,initial=[]){let files=initial.map(a=>({...a,id:a.
  host.querySelector('input').onchange=e=>{for(let file of e.target.files){if(files.length>=30){toast(T('الحد الأقصى 30 مرفقًا','Maximum 30 attachments'));break}let a={id:uid(),file,name:file.name,type:file.type,status:'loading'};files.push(a);prepare(a)}e.target.value=''};draw();return {ready:()=>files.every(a=>a.status==='ready'),values:()=>files.map(({id,name,type,data})=>({id,name,type,data}))};}
 const MAINT_ITEMS=['زيت المحرك','فلتر الزيت','فلتر الهواء','فلتر التكييف','البوجيهات','تيل الفرامل','زيت الفرامل','سائل التبريد','زيت الفتيس','البطارية','الإطارات','السيور'];
 const MAINT_EN=['Engine oil','Oil filter','Air filter','Cabin filter','Spark plugs','Brake pads','Brake fluid','Coolant','Transmission oil','Battery','Tires','Belts'];
-function maintenanceDoneForm(v,plan=null){let selected=new Map(),kind='periodic';if(plan){let raw=String(plan.type||'').trim(),norm=x=>String(x||'').replace(/[\s_\-]+/g,'').replace(/ة/g,'ه'),parts=raw.split(/\s*(?:\+|،|,|\sو(?=[اأإآبتثجحخدذرزسشصضطظعغفقكلمنهوي]))\s*/).filter(Boolean),matched=[];for(let part of parts){let exact=MAINT_ITEMS.find(x=>norm(x)===norm(part));if(exact&&!matched.includes(exact))matched.push(exact)}if(!matched.length){let exact=MAINT_ITEMS.find(x=>norm(x)===norm(raw));if(exact)matched=[exact]}let mode=plan.recurrenceMode||plan.dueMode||'none',km=plan.nextKm||((plan.nextDueOdometer&&plan.status==='planned')?Math.max(1,plan.nextDueOdometer-Number(v.currentOdometer||0)):10000),months=plan.nextMonths||6,seed={mode,km,months};if(matched.length&&matched.join('').length>=raw.replace(/[\s+،,و]/g,'').length*.65)matched.forEach(x=>selected.set(x,{...seed}));else selected.set(raw,{...seed})}bottomSheet(T('تسجيل صيانة تمت','Record completed maintenance'),`<form id="maintDoneForm" class="form sheet-form smart-form"><div class="segmented"><button type="button" data-kind="periodic" class="active">${T('صيانة دورية','Periodic maintenance')}</button><button type="button" data-kind="repair">${T('إصلاح / عطل','Repair / breakdown')}</button></div><div id="periodicMaintFields"><h3>${T('بنود الصيانة','Maintenance items')}</h3><div class="maintenance-checks">${MAINT_ITEMS.map((x,i)=>`<label><input type="checkbox" value="${x}" ${selected.has(x)?'checked':''}><span class="maint-choice-icon">${maintIcon(x)}</span><span>${T(x,MAINT_EN[i])}</span></label>`).join('')}</div><div class="custom-maint"><input id="customMaint" placeholder="${T('بند صيانة آخر','Other maintenance item')}"><button type="button" id="addCustom" class="secondary">＋ ${T('إضافة','Add')}</button></div><div class="next-maint-heading"><h3>${T('موعد الصيانة القادمة','Next maintenance date')}</h3><button type="button" id="applySchedule" class="secondary">${T('تطبيق على جميع البنود','Apply to all items')}</button></div><div id="itemSchedules"></div></div><div id="repairMaintFields" class="hidden"><label>${T('وصف الإصلاح / العطل','Repair / breakdown description')}<textarea name="repairDescription" rows="3" placeholder="${T('مثال: تغيير طلمبة المياه وإصلاح تسريب دورة التبريد','Example: replace water pump and repair coolant leak')}"></textarea></label></div><h3>${T('تفاصيل التكلفة','Cost details')}</h3><div class="two"><label>${T('قطع / مواد','Parts / materials')}<input name="parts" type="number" value="0" min="0" step=".01"></label><label>${T('مصنعية','Labor')}<input name="labor" type="number" value="0" min="0" step=".01"></label></div><div class="calc-card"><span>${T('الإجمالي','Total')}</span><strong id="maintTotal"></strong></div><label>${T('مركز الصيانة / الميكانيكي','Service center / mechanic')}<input name="place" value="${esc(plan?.place||'')}"></label><label>${T('ملاحظات','Notes')}<textarea name="notes">${esc(plan?.notes||'')}</textarea></label><div id="maintAttachments"></div><div class="two"><label>${T('تاريخ الصيانة','Maintenance date')}<input name="date" type="date" value="${localDay()}" required></label><label>${T('تحديث قراءة العداد','Update odometer')}<input name="odo" type="number" min="0" max="9999999" value="${v.currentOdometer}" required></label></div><p class="field-help">${readingWarning()}</p><button class="primary">${T('حفظ الصيانة','Save maintenance')}</button></form>`);let f=document.getElementById('maintDoneForm'),attachments=attachmentPicker(document.getElementById('maintAttachments')),host=document.getElementById('itemSchedules'),periodicFields=document.getElementById('periodicMaintFields'),repairFields=document.getElementById('repairMaintFields');function preview(){document.getElementById('maintTotal').textContent=money(+f.parts.value + +f.labor.value);host.querySelectorAll('.item-schedule').forEach(row=>{let r=selected.get(row.dataset.item),out=[];if(['km','both'].includes(r.mode))out.push((+f.odo.value+Number(r.km)).toLocaleString('en-US')+' '+T('كم','km'));if(['months','both'].includes(r.mode)&&f.date.value)out.push(date(monthDue(f.date.value,Number(r.months))));row.querySelector('output').textContent=out.join(T(' أو ',' or '))})}function draw(){host.innerHTML=[...selected].map(([item,r])=>`<section class="item-schedule" data-item="${esc(item)}"><header><strong><span class="maint-item-icon small">${maintIcon(item)}</span>${esc(maintenanceRecordName({type:item,maintenanceKind:kind},currentLang==='ar'))}</strong><button type="button" data-delete aria-label="${T('حذف','Remove')}">×</button></header><label class="next-maint-toggle"><input type="checkbox" data-next-toggle ${r.mode!=='none'?'checked':''}><span>${T('موعد الصيانة القادمة','Next maintenance')}</span><i></i></label>${r.mode!=='none'?`<div class="schedule-segments"><button type="button" data-mode="both" class="${r.mode==='both'?'active':''}">${T('أيهما أسبق','Whichever first')}</button><button type="button" data-mode="months" class="${r.mode==='months'?'active':''}">${T('بالشهور فقط','Months only')}</button><button type="button" data-mode="km" class="${r.mode==='km'?'active':''}">${T('بالكيلومترات فقط','Km only')}</button></div><div class="two schedule-fields">`: `<div class="no-next-note">${T('لن يتم إنشاء صيانة قادمة لهذا البند','No next maintenance will be created for this item')}</div><div class="two hidden">`}${['km','both'].includes(r.mode)?`<label>${T('المسافة بالكيلومترات','Distance in km')}<input data-km type="number" min="1" max="9999999" step="1" required value="${r.km}"></label>`:''}${['months','both'].includes(r.mode)?`<label>${T('عدد الأشهر','Number of months')}<input data-months type="number" min="1" max="1200" step="1" required value="${r.months}"></label>`:''}</div><output></output></section>`).join('');host.querySelectorAll('.item-schedule').forEach(row=>{let item=row.dataset.item,r=selected.get(item);row.querySelector('[data-next-toggle]').onchange=e=>{r.mode=e.target.checked?(r.mode==='none'?'both':r.mode):'none';draw()};row.querySelectorAll('[data-mode]').forEach(btn=>btn.onclick=()=>{r.mode=btn.dataset.mode;draw()});row.querySelector('[data-delete]').onclick=()=>{selected.delete(item);f.querySelectorAll('.maintenance-checks input').forEach(c=>{if(c.value===item)c.checked=false});draw()};for(let key of ['km','months'])row.querySelector('[data-'+key+']')?.addEventListener('input',e=>{r[key]=+e.target.value;preview()})});preview()}function setKind(next){kind=next;f.querySelectorAll('[data-kind]').forEach(x=>x.classList.toggle('active',x.dataset.kind===kind));periodicFields.classList.toggle('hidden',kind!=='periodic');repairFields.classList.toggle('hidden',kind!=='repair');f.repairDescription.required=kind==='repair'}
- f.querySelectorAll('.maintenance-checks input').forEach(c=>c.onchange=()=>{if(c.checked)selected.set(c.value,{mode:'none',km:10000,months:6});else selected.delete(c.value);draw()});document.getElementById('addCustom').onclick=()=>{let input=document.getElementById('customMaint'),name=input.value.trim();if(name&&!selected.has(name)){selected.set(name,{mode:'none',km:10000,months:6});input.value='';draw()}};document.getElementById('customMaint').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();document.getElementById('addCustom').click()}};document.getElementById('applySchedule').onclick=()=>{let first=selected.values().next().value;if(first){for(let key of selected.keys())selected.set(key,{...first});draw()}};f.querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>setKind(b.dataset.kind));for(let n of ['parts','labor','odo','date'])f[n].addEventListener('input',preview);draw();setKind('periodic');f.onsubmit=e=>guardSubmit(e,()=>saveMaintenanceDone(e,v,kind,selected,plan,attachments))}
+function wireMaintenanceCatalog(form,selected,changed,isPeriodic){
+ const find=id=>form.querySelector('#'+id),input=find('maintCatalogSearch'),toggle=find('maintCatalogToggle'),panel=find('maintCatalogPopup'),results=find('maintCatalogResults'),count=find('maintCatalogCount'),add=find('maintCatalogAdd'),done=find('maintCatalogDone'),chips=find('maintSelectedItems'),itemFold=find('itemFold');
+ const ar=currentLang==='ar',label=key=>MAINTENANCE_LABELS.has(key)?(ar?key:MAINTENANCE_LABELS.get(key)):key;
+ const seed=()=>({mode:'none',km:10000,months:6});
+ function setOpen(open){panel.hidden=!open;for(let x of [input,toggle])x.setAttribute('aria-expanded',String(open));if(open)drawResults(true)}
+ function drawResults(reset=false){
+  const query=input.value.trim(),available=maintenanceCatalogRows(ar,query);
+  const prior=results.scrollTop,fragment=document.createDocumentFragment();
+  count.textContent=query?T(available.length+' نتيجة',available.length+' results'):T(available.length+' بند بالترتيب الأبجدي',available.length+' items in alphabetical order');
+  available.forEach((item,index)=>{
+   const button=document.createElement('button'),tick=document.createElement('span');button.type='button';button.className='maint-catalog-option';button.setAttribute('aria-pressed',String(selected.has(item.key)));button.textContent=item.label;tick.textContent=selected.has(item.key)?'✓':'';tick.setAttribute('aria-hidden','true');button.append(tick);
+   button.onclick=()=>{selected.has(item.key)?selected.delete(item.key):selected.set(item.key,seed());changed();results.children[index]?.focus({preventScroll:true})};fragment.append(button);
+  });results.replaceChildren(fragment);
+  let canonical=canonicalMaintenanceName(query),duplicate=[...selected.keys()].some(x=>maintenanceSearchKey(x)===maintenanceSearchKey(canonical));
+  add.hidden=!query||!maintenanceSearchKey(query)||available.length>0||duplicate;
+  results.scrollTop=reset?0:prior;
+ }
+ function render(){
+  chips.replaceChildren();let names=[...selected.keys()].map(label);
+  find('maintItemsSummary').textContent=names.length?names.slice(0,2).join(ar?'، ':', ')+(names.length>2?' +'+(names.length-2):''):T('اختر بندًا','Choose items');
+  find('scheduleFold').hidden=!isPeriodic()||!names.length;find('applySchedule').hidden=names.length<2;
+  for(const key of selected.keys()){
+   const button=document.createElement('button');button.type='button';button.textContent=label(key)+' ×';button.setAttribute('aria-label',T('إزالة ','Remove ')+label(key));button.onclick=()=>{selected.delete(key);changed();toggle.focus({preventScroll:true})};chips.append(button);
+  }
+  if(!panel.hidden)drawResults();
+ }
+ input.addEventListener('focus',()=>setOpen(true));input.addEventListener('input',()=>setOpen(true));
+ input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();if(!add.hidden)add.click()}if(e.key==='ArrowDown'){e.preventDefault();if(panel.hidden)setOpen(true);results.firstElementChild?.focus()}});
+ toggle.onclick=()=>setOpen(panel.hidden);done.onclick=()=>{setOpen(false);toggle.focus({preventScroll:true})};
+ panel.addEventListener('keydown',e=>{if(!['ArrowDown','ArrowUp'].includes(e.key))return;let row=e.target.closest('.maint-catalog-option');if(row){e.preventDefault();(e.key==='ArrowDown'?row.nextElementSibling:row.previousElementSibling)?.focus()}});
+ form.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden){e.preventDefault();e.stopPropagation();setOpen(false);toggle.focus({preventScroll:true})}});
+ form.addEventListener('click',e=>{if(!e.composedPath().includes(itemFold)&&!panel.hidden)setOpen(false)});
+ itemFold.addEventListener('toggle',()=>{if(!itemFold.open)setOpen(false)});
+ add.onclick=()=>{if(add.hidden)return;let name=canonicalMaintenanceName(input.value);if(name){selected.set(name,seed());input.value='';setOpen(false);changed();toggle.focus({preventScroll:true})}};
+ return {render};
+}
+function maintenanceDoneForm(v,plan=null){let selected=new Map(),kind='periodic';if(plan){let raw=String(plan.type||'').trim(),norm=x=>String(x||'').replace(/[\s_\-]+/g,'').replace(/ة/g,'ه'),parts=raw.split(/\s*(?:\+|،|,|\sو(?=[اأإآبتثجحخدذرزسشصضطظعغفقكلمنهوي]))\s*/).filter(Boolean),matched=[];for(let part of parts){let exact=maintenanceStandardNames().find(x=>norm(x)===norm(part));if(exact&&!matched.includes(exact))matched.push(exact)}if(!matched.length){let exact=maintenanceStandardNames().find(x=>norm(x)===norm(raw));if(exact)matched=[exact]}let mode=plan.recurrenceMode||plan.dueMode||'none',km=plan.nextKm||((plan.nextDueOdometer&&plan.status==='planned')?Math.max(1,plan.nextDueOdometer-Number(v.currentOdometer||0)):10000),months=plan.nextMonths||6,seed={mode,km,months};if(matched.length&&matched.join('').length>=raw.replace(/[\s+،,و]/g,'').length*.65)matched.forEach(x=>selected.set(x,{...seed}));else selected.set(raw,{...seed})}bottomSheet(T('تسجيل صيانة تمت','Record completed maintenance'),`<form id="maintDoneForm" class="form sheet-form smart-form"><div class="segmented"><button type="button" data-kind="periodic" class="active">${T('صيانة دورية','Periodic maintenance')}</button><button type="button" data-kind="repair">${T('إصلاح / عطل','Repair / breakdown')}</button></div><div class="two"><label>${T('تاريخ الصيانة','Maintenance date')}<input name="date" type="date" value="${localDay()}" required></label><label>${T('تحديث قراءة العداد','Update odometer')}<input name="odo" type="number" min="0" max="9999999" value="${v.currentOdometer}" required></label></div><p class="field-help">${readingWarning()}</p><div id="periodicMaintFields"><details class="maint-fold" id="itemFold"><summary><b>${T('بنود الصيانة','Maintenance items')}</b><span id="maintItemsSummary"></span></summary><div class="maint-fold-body">
+ <label for="maintCatalogSearch">${T('ابحث أو اختار بند صيانة','Search or choose a maintenance item')}</label><div class="maint-catalog-entry"><input type="search" id="maintCatalogSearch" maxlength="100" autocomplete="off" aria-controls="maintCatalogPopup" aria-expanded="false" placeholder="${T('مثال: فلتر، تيل، طلمبة','For example: filter, pads, pump')}"><button type="button" class="secondary" id="maintCatalogToggle" aria-controls="maintCatalogPopup" aria-expanded="false" aria-label="${T('عرض القائمة','Show list')}">⌄</button></div>
+ <div id="maintCatalogPopup" class="maint-catalog-popup" hidden><span id="maintCatalogCount" role="status"></span><div id="maintCatalogResults" class="maint-catalog-results" role="group" aria-label="${T('نتائج البحث','Search results')}"></div><div class="maint-catalog-actions"><button type="button" class="secondary" id="maintCatalogAdd" hidden>${T('إضافة بند جديد','Add new item')}</button><button type="button" class="secondary" id="maintCatalogDone">${T('تم','Done')}</button></div></div>
+ <div id="maintSelectedItems" class="maint-selected-items" aria-label="${T('البنود المختارة','Selected items')}"></div>
+ </div></details></div><div id="repairMaintFields" class="hidden"><label>${T('وصف الإصلاح / العطل','Repair / breakdown description')}<textarea name="repairDescription" rows="3" placeholder="${T('مثال: تغيير طلمبة المياه وإصلاح تسريب دورة التبريد','Example: replace water pump and repair coolant leak')}"></textarea></label></div><details class="maint-fold" id="costFold"><summary><b>${T('تكلفة الصيانة','Maintenance cost')}</b><span id="maintCostSummary"></span></summary><div class="maint-fold-body"><div class="two"><label>${T('قطع / مواد','Parts / materials')}<input name="parts" type="number" value="0" min="0" step=".01"></label><label>${T('مصنعية','Labor')}<input name="labor" type="number" value="0" min="0" step=".01"></label></div><div class="calc-card"><span>${T('الإجمالي','Total')}</span><strong id="maintTotal"></strong></div></div></details><details class="maint-fold" id="scheduleFold" hidden><summary><b>${T('موعد الصيانة القادمة','Next maintenance')}</b><span>${T('اختياري','Optional')}</span></summary><div class="maint-fold-body"><div class="next-maint-heading"><button type="button" id="applySchedule" class="secondary" hidden>${T('تطبيق على جميع البنود','Apply to all items')}</button></div><div id="itemSchedules"></div></div></details><details class="maint-fold" id="extraFold"><summary><b>${T('تفاصيل إضافية','Additional details')}</b><span>${T('اختياري','Optional')}</span></summary><div class="maint-fold-body"><label>${T('مركز الصيانة / الميكانيكي','Service center / mechanic')}<input name="place" value="${esc(plan?.place||'')}"></label><label>${T('ملاحظات','Notes')}<textarea name="notes">${esc(plan?.notes||'')}</textarea></label><div id="maintAttachments"></div></div></details><div class="maint-save-row"><button class="primary">${T('حفظ الصيانة','Save maintenance')}</button></div></form>`);let f=document.getElementById('maintDoneForm'),attachments=attachmentPicker(document.getElementById('maintAttachments')),host=document.getElementById('itemSchedules'),periodicFields=document.getElementById('periodicMaintFields'),repairFields=document.getElementById('repairMaintFields');function preview(){let total=money(+f.parts.value + +f.labor.value);document.getElementById('maintTotal').textContent=total;f.querySelector('#maintCostSummary').textContent=total;host.querySelectorAll('.item-schedule').forEach(row=>{let r=selected.get(row.dataset.item),out=[];if(['km','both'].includes(r.mode))out.push((+f.odo.value+Number(r.km)).toLocaleString('en-US')+' '+T('كم','km'));if(['months','both'].includes(r.mode)&&f.date.value)out.push(date(monthDue(f.date.value,Number(r.months))));row.querySelector('output').textContent=out.join(T(' أو ',' or '))})}function draw(){host.innerHTML=[...selected].map(([item,r])=>`<section class="item-schedule" data-item="${esc(item)}"><header><strong><span class="maint-item-icon small">${maintIcon(item)}</span>${esc(maintenanceRecordName({type:item,maintenanceKind:kind},currentLang==='ar'))}</strong><button type="button" data-delete aria-label="${T('حذف','Remove')}">×</button></header><label class="next-maint-toggle"><input type="checkbox" data-next-toggle ${r.mode!=='none'?'checked':''}><span>${T('موعد الصيانة القادمة','Next maintenance')}</span><i></i></label>${r.mode!=='none'?`<div class="schedule-segments"><button type="button" data-mode="both" class="${r.mode==='both'?'active':''}">${T('أيهما أسبق','Whichever first')}</button><button type="button" data-mode="months" class="${r.mode==='months'?'active':''}">${T('بالشهور فقط','Months only')}</button><button type="button" data-mode="km" class="${r.mode==='km'?'active':''}">${T('بالكيلومترات فقط','Km only')}</button></div><div class="two schedule-fields">`: `<div class="no-next-note">${T('لن يتم إنشاء صيانة قادمة لهذا البند','No next maintenance will be created for this item')}</div><div class="two hidden">`}${['km','both'].includes(r.mode)?`<label>${T('المسافة بالكيلومترات','Distance in km')}<input data-km type="number" min="1" max="9999999" step="1" required value="${r.km}"></label>`:''}${['months','both'].includes(r.mode)?`<label>${T('عدد الأشهر','Number of months')}<input data-months type="number" min="1" max="1200" step="1" required value="${r.months}"></label>`:''}</div><output></output></section>`).join('');host.querySelectorAll('.item-schedule').forEach(row=>{let item=row.dataset.item,r=selected.get(item);row.querySelector('[data-next-toggle]').onchange=e=>{r.mode=e.target.checked?(r.mode==='none'?'both':r.mode):'none';draw()};row.querySelectorAll('[data-mode]').forEach(btn=>btn.onclick=()=>{r.mode=btn.dataset.mode;draw()});row.querySelector('[data-delete]').onclick=()=>{selected.delete(item);draw()};for(let key of ['km','months'])row.querySelector('[data-'+key+']')?.addEventListener('input',e=>{r[key]=+e.target.value;preview()})});picker.render();preview()}function setKind(next){kind=next;f.querySelectorAll('[data-kind]').forEach(x=>x.classList.toggle('active',x.dataset.kind===kind));periodicFields.classList.toggle('hidden',kind!=='periodic');repairFields.classList.toggle('hidden',kind!=='repair');f.repairDescription.required=kind==='repair';f.querySelector('#scheduleFold').hidden=kind!=='periodic'||!selected.size;host.querySelectorAll('input').forEach(input=>{input.disabled=kind!=='periodic'})}
+ const picker=wireMaintenanceCatalog(f,selected,draw,()=>kind==='periodic');
+ f.addEventListener('invalid',e=>{const fold=e.target.closest('details');if(fold)fold.open=true},true);
+ document.getElementById('applySchedule').onclick=()=>{let first=selected.values().next().value;if(first){for(let key of selected.keys())selected.set(key,{...first});draw()}};f.querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>setKind(b.dataset.kind));for(let n of ['parts','labor','odo','date'])f[n].addEventListener('input',preview);draw();setKind('periodic');f.onsubmit=e=>{if(kind==='periodic'&&!selected.size)f.querySelector('#itemFold').open=true;guardSubmit(e,()=>saveMaintenanceDone(e,v,kind,selected,plan,attachments))}}
 async function saveMaintenanceDone(e,v,kind,selected,plan,attachments){e.preventDefault();let form=e.target,f=new FormData(form),odo=+f.get('odo'),repairDescription=String(f.get('repairDescription')||'').trim();v=await req(store('vehicles').get(v.id));if(!v)return toast(T('السيارة لم تعد موجودة','Car no longer exists'));if(kind==='periodic'&&!selected.size)return toast(T('اختر بند صيانة واحدا على الأقل','Choose at least one maintenance item'));if(kind==='repair'&&!repairDescription)return toast(T('اكتب وصف الإصلاح / العطل','Enter the repair / breakdown description'));if(!validReading(odo,v,false,true))return toast(odometerSaveWarning());if(!attachments.ready())return toast(T('انتظر تجهيز المرفقات أو أعد المحاولة أو احذف المرفق المتعذر','Wait for attachments, retry or remove failed files'));let day=f.get('date');if(!day)return;if(kind==='periodic')for(let r of selected.values()){if(r.mode==='none')continue;if((['km','both'].includes(r.mode)&&(!Number.isSafeInteger(+r.km)||r.km<=0||odo+(+r.km)>9999999))||(['months','both'].includes(r.mode)&&(!Number.isSafeInteger(+r.months)||r.months<=0||r.months>1200)))return toast(T('راجع دورة الصيانة','Check maintenance schedule'))}let parts=+f.get('parts'),labor=+f.get('labor'),total=parts+labor;if(!Number.isFinite(total)||parts<0||labor<0)return;let t=odometerEventTime(day),visitId=uid(),originalPlan=plan?.originId?await req(store('maintenanceEntries').get(plan.originId)):null,tx=db.transaction(dataServices.odometerStores,'readwrite');if(plan&&!plan.smartKey){let planId=plan.originId||plan.id;tx.objectStore('maintenanceEntries').get(planId).onsuccess=e=>{let current=e.target.result;if(!current||(plan.status==='planned'?current.status!=='planned':!current.nextDueOdometer&&!current.nextDueDate))dataServices.fail(tx,'maintenance-already-completed')};if(plan.status==='planned')tx.objectStore('maintenanceEntries').put({...plan,status:'fulfilled',fulfilledAt:t,nextDueOdometer:null,nextDueDate:null});else if(originalPlan)tx.objectStore('maintenanceEntries').put({...originalPlan,nextDueOdometer:null,nextDueDate:null})}let entries=kind==='repair'?[[repairDescription,{mode:'none',km:null,months:null}]]:[...selected],i=0;for(let [item,r] of entries){let first=i++===0,km=kind==='periodic'&&['km','both'].includes(r.mode),months=kind==='periodic'&&['months','both'].includes(r.mode),at=first?attachments.values():[];tx.objectStore('maintenanceEntries').add({id:uid(),visitId,vehicleId:v.id,recordedAt:t,odometer:odo,type:item,maintenanceKind:kind,status:'completed',partsCost:first?parts:0,laborCost:first?labor:0,total:first?total:0,place:f.get('place'),notes:f.get('notes'),attachments:at,receiptData:at.find(a=>a.type.startsWith('image/'))?.data||null,recurrenceMode:kind==='periodic'?r.mode:'none',nextKm:km?+r.km:null,nextDueOdometer:km?odo+(+r.km):null,nextMonths:months?+r.months:null,nextDueDate:months?monthDue(day,+r.months):null})}let desc=kind==='repair'?repairDescription:[...selected.keys()].join(' + ');if(total>0)tx.objectStore('expenseEntries').add({id:uid(),vehicleId:v.id,recordedAt:t,category:'صيانة',amount:total,odometer:odo,description:desc,source:'maintenance',sourceRef:visitId,auto:true});recordOdo(tx,v,odo,'maintenance',t);let btn=form.querySelector('button.primary');btn.disabled=true;try{await dataServices.complete(tx);telemetryAdded('maintenance');closeSheet();toast(T('تم تسجيل الصيانة','Maintenance saved'));render()}catch(error){btn.disabled=false;toast(odometerSaveWarning(error))}}
 
 async function odometerPage(v){

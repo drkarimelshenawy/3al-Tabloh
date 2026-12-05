@@ -242,3 +242,35 @@ html.dark #app .home-fab-actions button>b{background:color-mix(in srgb,var(--qui
  #app .home-fab-actions button>b{width:30px;height:30px}
  #app .home-fab-actions [data-fab=fuel] img{width:28px;height:28px}
 }
+
+/* Completed maintenance: keep the short summaries visible when fields are folded. */
+#maintDoneForm .maint-fold{margin:0;min-width:0;border:1px solid var(--studio-edge,#dae4ed);border-radius:14px;background:var(--studio-card,#fff);color:var(--studio-ink,#122d47)}
+#maintDoneForm [hidden]{display:none!important}
+#maintDoneForm .maint-fold summary{min-height:56px;padding:9px 11px;display:flex;align-items:center;gap:8px;list-style:none;cursor:pointer}
+#maintDoneForm .maint-fold summary::-webkit-details-marker{display:none}
+#maintDoneForm .maint-fold summary>b{min-width:0}
+#maintDoneForm .maint-fold summary>span{margin-inline-start:auto;color:var(--studio-muted,#526981);font-size:.8rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+#maintDoneForm .maint-fold summary::after{content:'';width:7px;height:7px;border-bottom:2px solid currentColor;border-right:2px solid currentColor;transform:rotate(45deg);flex:none;margin:0 3px 4px}
+#maintDoneForm .maint-fold[open] summary::after{transform:rotate(225deg);margin-block-start:6px}
+#maintDoneForm .maint-fold-body{display:grid;gap:9px;padding:10px 11px;border-block-start:1px solid var(--studio-edge,#dae4ed)}
+#maintDoneForm .maint-fold-body :is(label,.two){margin:0}
+#maintDoneForm .maint-catalog-entry{display:flex;align-items:stretch;gap:6px}
+#maintDoneForm .maint-catalog-entry input{min-width:0;flex:1}
+#maintDoneForm .maint-catalog-entry button{flex:none;min-width:44px}
+#maintDoneForm .maint-catalog-popup{padding:7px;border:1px solid var(--studio-edge,#dae4ed);border-radius:11px}
+#maintDoneForm #maintCatalogCount{display:block;padding:2px 5px;color:var(--studio-muted,#526981);font-size:.8rem}
+#maintDoneForm .maint-catalog-results{max-block-size:min(38vh,252px);overflow:auto;overscroll-behavior:contain;display:grid}
+#maintDoneForm .maint-catalog-option{display:flex;gap:8px;align-items:center;justify-content:space-between;text-align:start;width:100%;min-height:43px;padding:6px 8px;border:0;border-block-end:1px solid var(--studio-edge,#dae4ed);background:transparent;color:inherit;font:inherit;cursor:pointer}
+#maintDoneForm .maint-catalog-option[aria-pressed=true]{background:color-mix(in srgb,#f68526 15%,var(--studio-card,#fff))}
+#maintDoneForm .maint-catalog-option span{display:grid;place-items:center;flex:none;width:20px;height:20px;border:1px solid var(--studio-muted,#526981);border-radius:5px}
+#maintDoneForm .maint-catalog-option[aria-pressed=true] span{background:#a74a0b;color:white;border-color:#a74a0b}
+#maintDoneForm .maint-catalog-actions,#maintDoneForm .maint-selected-items{display:flex;gap:6px;flex-wrap:wrap}
+#maintDoneForm .maint-catalog-actions{justify-content:flex-end;padding-top:5px}
+#maintDoneForm .maint-selected-items:empty{display:none}
+#maintDoneForm .maint-selected-items button{padding:5px 8px;border:1px solid var(--studio-edge,#dae4ed);border-radius:8px;background:color-mix(in srgb,#f68526 13%,var(--studio-card,#fff));color:var(--studio-ink,#122d47);cursor:pointer;min-height:33px}
+#maintDoneForm .maint-save-row{position:sticky;inset-block-end:0;z-index:2;padding-block:6px;background:var(--studio-card,#fff)}
+#maintDoneForm .maint-save-row button{width:100%}
+
+html.dark #maintDoneForm{--studio-card:#102a40;--studio-ink:#f3f8ff;--studio-muted:#bdd1e3;--studio-edge:#305470}
+
+@media(min-width:360px){#maintDoneForm>.two,#maintDoneForm #costFold .two{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#maintDoneForm .two>*{min-width:0}#maintDoneForm .two :is(input,[class*=date]){min-width:0}}

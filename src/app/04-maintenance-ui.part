@@ -5,11 +5,243 @@ async function smartMaintenancePlans(v,rows){return TablohSmart.buildPlans(v,awa
 function maintState(v,m){if(m.smartKey&&m.needsCalibration)return 'upcoming';let km=m.nextDueOdometer?m.nextDueOdometer-Number(v.currentOdometer||0):null,days=m.nextDueDate?Math.ceil((new Date(m.nextDueDate)-new Date())/864e5):null,over=(km!==null&&km<0)||(days!==null&&days<0),soon=(km!==null&&km>=0&&km<=1000)||(days!==null&&days>=0&&days<=30);return over?'overdue':soon?'soon':'upcoming'}
 function maintIcon(item){return TablohGarajProUI.img(TablohGarajProUI.maintenanceAsset(item))}
 async function maintenanceHub(v,refreshSource=null){v=v||await activeVehicle();let ar=currentLang==='ar',allm=await list('maintenanceEntries',v.id),plans=[],completed=allm.filter(m=>m.status==='completed').sort((a,b)=>String(b.recordedAt).localeCompare(String(a.recordedAt)));for(let m of allm){if(m.status==='planned')plans.push(m);else if(m.status==='completed'&&(m.nextDueOdometer||m.nextDueDate))plans.push({...m,id:'next-'+m.id,originId:m.id,status:'generated'})}let smartConfig=await smartMaintenanceConfig(v),egyptSourceStatus=await TablohEgyptBridge.status(v,currentLang).catch(()=>null);plans.push(...TablohSmart.buildPlans(v,smartConfig,allm,localDay()));let counts={soon:0,overdue:0,upcoming:0};plans.forEach(m=>{let st=maintState(v,m);counts[st]=(counts[st]||0)+1});let total=plans.length+completed.length;let completedRows=completed.slice(0,8).map(m=>`<article class="maint-completed-row"><span class="maint-item-icon">${maintIcon(m.type)}</span><div><strong data-user-text>${esc(maintenanceRecordName(m,ar))}</strong><small>${date(m.recordedAt)} • ${num(m.odometer||0)} ${ar?'كم':'km'}</small></div><b>✓ ${ar?'تمت':'Completed'}</b></article>`).join('');if(refreshSource&&!refreshSource.isConnected)return;shell(`${appHeader()}${moduleHeader(ar?'الصيانات':'Maintenance',v)}<button id="addMaint" class="maint-add-inline" aria-label="${ar?'إضافة صيانة':'Add maintenance'}">＋ ${ar?'إضافة صيانة':'Add maintenance'}</button>${TablohSmartUI.panel(smartConfig,plans.filter(m=>m.smartKey).length,ar,v,plans.filter(m=>m.smartKey&&m.needsCalibration).length,egyptSourceStatus)}<div class="maint-tabs-new"><button data-filter="all" class="active"><b>${total}</b><span>${ar?'الكل':'All'}</span></button><button data-filter="overdue"><b>${counts.overdue||0}</b><span>${ar?'متأخرة':'Overdue'}</span></button><button data-filter="soon"><b>${(counts.soon||0)+(counts.upcoming||0)}</b><span>${ar?'قريبا':'Soon'}</span></button><button data-filter="completed"><b>${completed.length}</b><span>${ar?'تمت':'Completed'}</span></button></div><section id="maintUpcomingSection" class="maint-section-new"><header><h2>${ar?'جدول الصيانات':'Maintenance Schedule'}</h2><small>${plans.length} ${ar?'بنود':'items'}</small></header><div id="maintCards" class="maint-list-new">${plans.map(m=>maintenanceCard(v,m)).join('')||TablohGarajProUI.empty('emptyservices',ar,'لا توجد صيانات قادمة','No upcoming maintenance')}</div></section><section id="maintCompletedSection" class="maint-section-new completed-section"><header><h2>${ar?'الصيانات التي تمت':'Completed Maintenance'}</h2><small>${completed.length} ${ar?'عمليات':'records'}</small></header><div class="maint-completed-list">${completedRows||TablohGarajProUI.empty('emptyservices',ar,'لم يتم تسجيل صيانة بعد','No maintenance recorded yet')}</div></section>`,'maintenance');document.getElementById('addMaint').onclick=()=>maintenanceChoice(v);document.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-filter]').forEach(x=>x.classList.toggle('active',x===b));let f=b.dataset.filter,up=document.getElementById('maintUpcomingSection'),done=document.getElementById('maintCompletedSection');up.classList.toggle('hidden',f==='completed');done.classList.toggle('hidden',f!=='all'&&f!=='completed');document.querySelectorAll('.maint-card').forEach(c=>c.classList.toggle('hidden',f!=='all'&&f!=='completed'&&!(f==='soon'?(c.dataset.state==='soon'||c.dataset.state==='upcoming'):c.dataset.state===f)))});document.querySelectorAll('[data-complete]').forEach(b=>b.onclick=()=>{let m=plans.find(x=>x.id===b.dataset.complete);maintenanceDoneForm(v,m)});const smartRefreshOrigin=document.getElementById('smartToggle');TablohSmartUI.bind({vehicle:v,config:()=>smartMaintenanceConfig(v),saveConfig:value=>saveSmartMaintenanceConfig(v,value),refresh:()=>maintenanceHub(v,smartRefreshOrigin),showSheet:bottomSheet,closeSheet,toast,listRecords:()=>list('maintenanceEntries',v.id),lang:currentLang,today:localDay()}).catch(()=>toast(T('تعذر فتح إعدادات الصيانة الذكية','Could not open smart maintenance settings')))}
-function maintDisplayName(x,ar){if(ar)return x||'صيانة';let map={'زيت المحرك':'Engine Oil','زيت المحرك وفلتر الزيت':'Engine Oil & Oil Filter','فلتر الزيت':'Oil Filter','فحص ضغط الإطارات':'Tire Pressure Check','تيل فرامل خلفي':'Rear Brake Pads','تيل الفرامل':'Brake Pads','فلتر الهواء':'Air Filter','فلتر التكييف':'Cabin Air Filter','البوجيهات':'Spark Plugs','زيت الفرامل':'Brake Fluid','زيت الفتيس':'Transmission Fluid','الإطارات':'Tires','سائل التبريد':'Coolant','البطارية':'Battery','السيور':'Belts'};return map[x]||UI_EN[x]||x||'Maintenance'}
+const MAINTENANCE_CATALOG=`
+زيت المحرك|Engine oil|زيت الموتور
+فلتر الزيت|Oil filter|فلتر زيت
+فلتر الهواء|Air filter|فلتر هواء
+فلتر التكييف|Cabin air filter|فلتر المقصورة,فلتر مكيف
+البوجيهات|Spark plugs|بواجي,شمعات إشعال,بوجيه
+تيل الفرامل|Brake pads|فحمات,تيل,لقم الفرامل
+زيت الفرامل|Brake fluid|سائل الفرامل,زيت الباكم
+سائل التبريد|Coolant|مياه الردياتير,ماء مبرد,مياه خضراء
+زيت الفتيس|Transmission fluid|زيت القير,زيت ناقل الحركة,ATF
+البطارية|Battery|بطارية 12 فولت,اكومولاتير
+الإطارات|Tires|كاوتش,عجل
+السيور|Belts|سير
+إشارة جانبية|Side marker light
+إكصدام أمامي|Front bumper|صدام أمامي
+إكصدام خلفي|Rear bumper|صدام خلفي
+إطار احتياطي|Spare tire|استبن
+أذرع المساحات|Wiper arms
+أطراف البطارية|Battery terminals|أقطاب
+أقماع صمامات المحرك|Valve stem seals|جلد الصبابات
+أقراص الفرامل الأمامية|Front brake discs|طنابير أمامي,ديسكات أمامي
+أقراص الفرامل الخلفية|Rear brake discs|طنابير خلفي,ديسكات خلفي
+أنبوب العادم|Exhaust pipe|ماسورة الشكمان
+أنبوب سحب الهواء|Air intake hose
+بكرة الكرنك|Crankshaft pulley|طنبورة الكرنك
+بكرة وسيطة|Idler pulley
+بلوف الإطارات|Tire valves|بلف كاوتش
+بلي العجل|Wheel bearing|رولمان بلي,محمل العجلة
+بلي الدبرياج|Clutch release bearing
+بوابة الهواء|Throttle body|ثروتل,بوابة البنزين
+بوق السيارة|Horn|كلاكس
+بيت الثرموستات|Thermostat housing
+بيت فلتر الزيت|Oil filter housing
+تابلوه العدادات|Instrument cluster|لوحة العدادات
+تانك الوقود|Fuel tank|خزان البنزين
+ترموستات|Thermostat|بلف الحرارة,ثرموستات
+ترموستات التكييف|A/C thermostat
+ترس التوقيت|Timing sprocket|ترس الكاتينة
+تيل فرامل خلفي|Rear brake pads|فحمات خلفية
+جلدة عمود الكوبلن|CV boot|كوتشة الكوبلن
+جلدة غطاء البلوف|Valve cover gasket|جوان غطاء التاكيهات
+جلب المقصات|Control arm bushings|جلبة مقص
+جامع العادم|Exhaust manifold|مانيفولد عادم,فرن الشكمان
+جوان رأس المحرك|Head gasket|جوان وش السلندر
+جوان حوض الزيت|Oil pan gasket|جوان الكارتير
+جوان مجمع السحب|Intake manifold gasket
+حامل العجلة|Wheel hub|صرة العجلة,هَب
+حامل المحرك|Engine mount|قاعدة موتور
+حامل ناقل الحركة|Transmission mount|قاعدة فتيس
+حساس الأكسجين|Oxygen sensor|حساس شكمان,لامبدا
+حساس الطرق|Knock sensor|حساس تسقيف
+حساس دوران العجلة|Wheel speed sensor|حساس ABS
+حساس ضغط الإطارات|Tire pressure sensor|TPMS
+حساس ضغط الزيت|Oil pressure sensor
+حساس ضغط الوقود|Fuel pressure sensor
+حساس ضغط مجمع السحب|Manifold pressure sensor|MAP
+حساس تدفق الهواء|Mass airflow sensor|MAF
+حساس حرارة المحرك|Coolant temperature sensor|حساس مياه
+حساس حرارة هواء السحب|Intake air temperature sensor|IAT
+حساس موضع الكامة|Camshaft position sensor|حساس كامة
+حساس موضع الكرنك|Crankshaft position sensor|حساس كرنك
+حساس منسوب الوقود|Fuel level sender|عوامة البنزين
+حساس وضع بوابة الهواء|Throttle position sensor|TPS
+حساس ركن|Parking sensor
+حساس دواسة الوقود|Accelerator pedal position sensor
+حوض الزيت|Oil pan|كارتير
+خرطوم التكييف|A/C hose
+خرطوم الردياتير|Radiator hose|خرطوم المبرد
+خرطوم الفرامل|Brake hose
+خرطوم الوقود|Fuel hose
+خزان التبريد|Coolant expansion tank|قربة المياه
+خزان المساحات|Washer reservoir|قربة المساحات
+خزان زيت الفرامل|Brake fluid reservoir
+دفاية المقصورة|Heater core|سربنتينة السخان
+دعامات غطاء المحرك|Hood struts|مساعد كبوت
+دعامات الشنطة|Tailgate struts|مساعد شنطة
+دواسة الفرامل|Brake pedal
+ردياتير|Radiator|مبرد المحرك
+رشاشات الوقود|Fuel injectors|انجكتور,بخاخات
+ريلاي|Relay|كتاوت,مرحل
+زجاج أمامي|Windshield|إزاز أمامي
+زجاج باب|Door glass
+زيت الباور|Power steering fluid|زيت الدركسيون
+زيت الدفرنس|Differential oil|زيت الكرونة
+زيت ناقل CVT|CVT fluid
+سائل المساحات|Washer fluid
+سائل تبريد بطارية الجر|Traction battery coolant
+ساعد تعليق أمامي|Front shock absorber|مساعد أمامي
+ساعد تعليق خلفي|Rear shock absorber|مساعد خلفي
+سخان زجاج خلفي|Rear window defroster
+سير الدينامو|Alternator belt
+سير التكييف|A/C drive belt
+سير الكاتينة|Timing belt|سير التايمن,حزام التوقيت
+سير المجموعة|Serpentine belt|سير ملحقات,سير خارجي
+سلسلة الكاتينة|Timing chain|جنزير الكاتينة,سلسلة التوقيت
+سماعة|Speaker
+سويتش الإشعال|Ignition switch|كونتاكت
+سويتش دواسة الفرامل|Brake light switch
+سويتش رجوع|Reverse light switch
+شبكة أمامية|Front grille|شبكة الردياتير
+شداد سلسلة الكاتينة|Timing chain tensioner
+شمعة تسخين ديزل|Diesel glow plug|بوجيه تسخين
+صبابات المحرك|Engine valves|صمامات المحرك
+صرة دركسيون|Steering column hub
+صمام تهوية المحرك|PCV valve|بلف تبخير الزيت
+صمام تدوير العادم|EGR valve
+صمام تنفيس خزان الوقود|EVAP purge valve|بلف أبخرة البنزين
+صمام تمدد التكييف|A/C expansion valve
+صمام تحكم ضغط الوقود|Fuel pressure regulator|منظم ضغط البنزين
+ضفيرة المحرك|Engine wiring harness|جديلة أسلاك المحرك
+ضفيرة باب|Door wiring harness
+طرمبة الباور|Power steering pump|طلمبة دركسيون
+طرمبة الزيت|Oil pump|طلمبة زيت,مضخة الزيت
+طرمبة الفرامل الرئيسية|Brake master cylinder|ماستر الفرامل
+طرمبة المساحات|Washer pump
+طرمبة المياه|Water pump|طلمبة مياه,مضخة المياه
+طرمبة الوقود|Fuel pump|طلمبة بنزين,مضخة وقود
+طرمبة وقود عالية الضغط|High-pressure fuel pump|طلمبة ضغط عالي
+طرمبة دبرياج علوية|Clutch master cylinder
+طرمبة دبرياج سفلية|Clutch slave cylinder
+طقم شنابر|Piston rings|حلقات المكبس
+طقم دبرياج|Clutch kit|ديسك واسطوانة,قابض
+عامود الدركسيون|Steering column|عمود التوجيه
+عمود الكامة|Camshaft
+عمود الكرنك|Crankshaft
+عمود إدارة|Driveshaft|عمود كردان
+عمود اتزان|Sway bar|عمود توازن
+علبة الدركسيون|Steering rack|اسكترا,علبة التوجيه
+علبة السرعات|Transmission assembly|فتيس,جيربوكس
+علبة الشكمان|Muffler|كاتم صوت
+علبة فحم الوقود|EVAP charcoal canister|كانستر
+علبة فيوزات|Fuse box
+علبة دفرنس|Differential assembly|كرونة
+غطاء الردياتير|Radiator cap
+غطاء تانك الوقود|Fuel cap|غطاء البنزين
+غطاء فتحة الزيت|Oil filler cap
+غطاء قربة التبريد|Coolant reservoir cap
+فانوس أمامي|Headlamp|كشاف أمامي
+فانوس خلفي|Tail lamp|كشاف خلفي
+فانوس ضباب|Fog lamp|كشاف شبورة
+فرامل يد|Parking brake assembly|هاند بريك
+فلتر الوقود|Fuel filter|فلتر البنزين,فلتر السولار
+فلتر الفتيس|Transmission filter|فلتر الجير,فلتر القير
+فلتر هواء بطارية الجر|Hybrid battery air filter
+فلتر جسيمات الديزل|Diesel particulate filter|DPF
+فيوز|Fuse|مصهر
+قاعدة مساعد|Strut mount|بطاحة
+قربة هواء تعليق|Air suspension spring|بالونة تعليق
+قفل باب|Door latch|كالون
+قفل غطاء المحرك|Hood latch|كالون الكبوت
+قفل شنطة|Trunk latch
+كبالن|CV axles|كوبلن,عكس
+كرتيرة ناقل الحركة|Transmission pan
+كشاف لوحة الأرقام|License plate light
+كمبروسر التكييف|A/C compressor|كومبريسور,ضاغط
+كويل إشعال|Ignition coil|موبينة,ملف إشعال
+كاليبر الفرامل|Brake caliper|كالبر,ملاقط الفرامل
+كابل البطارية|Battery cable
+كابل البوجيهات|Ignition wires|أسلاك إشعال
+كابل فرامل اليد|Parking brake cable
+كابل فتح الكبوت|Hood release cable
+كاربيراتير|Carburetor|كربراتير
+لوحة تحكم التكييف|Climate control panel
+مبرد زيت المحرك|Engine oil cooler
+مبرد زيت الفتيس|Transmission oil cooler
+مبخر التكييف|A/C evaporator|سربنتينة داخلية
+محول حفاز|Catalytic converter|علبة البيئة,كتلايزر
+محول عزم|Torque converter|تورك كونفرتر
+مخمد اهتزاز|Vibration damper
+مراية جانبية|Side mirror|مرآة جانبية
+مروحة الردياتير|Radiator fan
+مروحة التكييف الداخلية|Blower motor|مروحة المقصورة
+مسمار عجل|Wheel stud
+مساحات الزجاج|Wiper blades|ريش المساحات,مساحة
+مساعد شنطة كهربائي|Power liftgate actuator
+مفتاح زجاج|Power window switch
+مقص تعليق|Control arm|مقص العفشة
+مكبس محرك|Engine piston|بستم
+مكثف التكييف|A/C condenser|سربنتينة أمامية
+مقبض باب|Door handle|أكرة الباب
+موتور الزجاج|Window motor|مكنة زجاج,مكنة إزاز
+موتور المساحات|Wiper motor
+موتور بادئ الحركة|Starter motor|مارش,سلف
+مولد الكهرباء|Alternator|دينامو
+مجمع سحب الهواء|Intake manifold|مانيفولد سحب
+مفصل كرة|Ball joint|بيضة مقص
+مفصل توجيه|Steering knuckle|شمعدان
+مفصل طرف الدركسيون|Outer tie rod end|بيضة دركسيون
+وصلة عمود الاتزان|Sway bar link|تيش ميزان
+وصلة دركسيون داخلية|Inner tie rod|تيش دركسيون
+وصلة مرنة للعادم|Exhaust flex pipe
+وحدة التحكم بالمحرك|Engine control module|ECU,كمبيوتر موتور
+وحدة تحكم ناقل الحركة|Transmission control module|TCM
+وحدة الفرامل المانعة للانغلاق|ABS module|وحدة ABS
+وحدة الوسائد الهوائية|Airbag module|SRS
+وحدة شحن داخلية|Onboard charger|OBC
+وحدة تحويل التيار|DC-DC converter
+بطارية الجر|Traction battery|بطارية هايبرد,بطارية كهربائية
+مدخل شحن المركبة|EV charge port|سوكت الشحن
+عاكس محرك الجر|Traction inverter|انفرتر
+محرك الجر|Traction motor|موتور كهربائي
+ناقل حركة الدراجة|Motorcycle drive assembly
+سلسلة الدفع للدراجة|Motorcycle drive chain|جنزير الموتوسيكل
+ترس أمامي للدراجة|Motorcycle front sprocket
+ترس خلفي للدراجة|Motorcycle rear sprocket
+سير سكوتر|Scooter CVT belt
+بكرات السكوتر|Scooter variator rollers|رولات سكوتر
+قابض سكوتر|Scooter centrifugal clutch
+شوكة الدراجة الأمامية|Motorcycle front fork
+زيت الشوكة الأمامية|Fork oil
+فلتر هواء السكوتر|Scooter air filter
+حامل الدراجة الجانبي|Motorcycle side stand
+فحص ضغط الإطارات|Tire pressure check
+زيت المحرك وفلتر الزيت|Engine oil and oil filter
+ترصيص العجل|Wheel balancing
+ضبط زوايا العجل|Wheel alignment
+تدوير الإطارات|Tire rotation
+شداد سير المجموعة|Accessory belt tensioner|شداد سير,شداد دينامو
+بكرة محرك التوقيت المتغير|Camshaft phaser|VVT
+قنطرة أمامية|Front subframe|سبفريم,حاملة المحرك
+`.trim().split('\n').map(line=>line.split('|'));
+const MAINTENANCE_LABELS=new Map(MAINTENANCE_CATALOG.map(([ar,en])=>[ar,en]));
+function maintenanceSearchKey(value){return String(value||'').normalize('NFD').replace(/[\p{M}\u0640]/gu,'').replace(/ى/g,'ي').replace(/ة/g,'ه').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim()}
+function maintenanceCatalogRows(ar=currentLang==='ar',query=''){
+ const tokens=maintenanceSearchKey(query).split(' ').filter(Boolean),collator=new Intl.Collator(ar?'ar':'en',{sensitivity:'base'});
+ return MAINTENANCE_CATALOG.filter(row=>{const searchable=maintenanceSearchKey(row.join(' '));return tokens.every(token=>searchable.includes(token))}).map(([key,en])=>({key,label:ar?key:en})).sort((a,b)=>collator.compare(a.label,b.label));
+}
+function canonicalMaintenanceName(input){
+ const norm=maintenanceSearchKey(input);if(!norm)return String(input||'').trim();
+ return MAINTENANCE_CATALOG.find(([ar,en,aliases=''])=>[ar,en,...aliases.split(',')].some(x=>maintenanceSearchKey(x)===norm))?.[0]||String(input).trim();
+}
 
-const maintenanceStandardNames=()=>[...MAINT_ITEMS,'زيت المحرك وفلتر الزيت','فحص ضغط الإطارات','تيل فرامل خلفي','سير الكاتينة'];
+function maintDisplayName(x,ar){if(ar)return x||'صيانة';let map={'زيت المحرك':'Engine Oil','زيت المحرك وفلتر الزيت':'Engine Oil & Oil Filter','فلتر الزيت':'Oil Filter','فحص ضغط الإطارات':'Tire Pressure Check','تيل فرامل خلفي':'Rear Brake Pads','تيل الفرامل':'Brake Pads','فلتر الهواء':'Air Filter','فلتر التكييف':'Cabin Air Filter','البوجيهات':'Spark Plugs','زيت الفرامل':'Brake Fluid','زيت الفتيس':'Transmission Fluid','الإطارات':'Tires','سائل التبريد':'Coolant','البطارية':'Battery','السيور':'Belts'};return map[x]||MAINTENANCE_LABELS.get(x)||UI_EN[x]||x||'Maintenance'}
+
+const maintenanceStandardNames=()=>[...MAINTENANCE_LABELS.keys()];
 function maintenanceRecordName(row,ar=currentLang==='ar'){if(row.smartKey){let rule=TablohSmart.ruleFor(row.smartKey);if(rule)return ar?rule.ar:rule.en}return row.maintenanceKind==='repair'||!maintenanceStandardNames().includes(row.type)?row.type:maintDisplayName(row.type,ar)}
-function maintenanceInputValue(value){return currentLang==='ar'?value:maintenanceStandardNames().find(x=>maintDisplayName(x,false)===value||MAINT_EN[MAINT_ITEMS.indexOf(x)]===value)||value}
+function maintenanceInputValue(value){return currentLang==='ar'?value:maintenanceStandardNames().find(x=>maintDisplayName(x,false)===value||MAINT_EN[MAINT_ITEMS.indexOf(x)]===value)||canonicalMaintenanceName(value)}
 
 function maintenanceCard(v,m){let st=maintState(v,m),labels={overdue:'متأخرة',soon:'قريبا',upcoming:'قريبا'},km=m.nextDueOdometer?m.nextDueOdometer-v.currentOdometer:null,days=m.nextDueDate?Math.ceil((new Date(m.nextDueDate)-new Date())/864e5):null,dueText='',delta='';if(st==='overdue'){if(km!==null&&km<0){dueText=`${num(m.nextDueOdometer)} ${T('كم','km')}`;delta=T(`متأخرة ${num(-km)} كم`,`${num(-km)} km overdue`)}else if(days!==null&&days<0){dueText=date(m.nextDueDate);delta=T(`متأخرة ${-days} يوم`,`${-days} days overdue`)}}else if(km!==null&&(days===null||km<=1000)){dueText=`${num(m.nextDueOdometer)} ${T('كم','km')}`;delta=km===0?T('حان موعدها','Due now'):T(`متبقي ${num(km)} كم`,`${num(km)} km remaining`)}else if(days!==null){dueText=date(m.nextDueDate);delta=days===0?T('حان موعدها اليوم','Due today'):T(`بعد ${days} يوم`,`in ${days} days`)}if(m.smartKey&&m.needsCalibration){dueText=T('تحتاج إدخال آخر صيانة أو موعد مؤكد','Needs actual service history or confirmed due point');delta='';}let action=st==='overdue'?T('تسجيل الصيانة','Record maintenance'):T('تنفيذ الآن','Do now');return `<article class="maint-card maint-row-new ${st} ${m.smartKey?'is-smart':''}" data-state="${st}"><span class="maint-item-icon">${maintIcon(m.type)}</span><div class="maint-row-copy"><div><h3 data-user-text>${esc(maintenanceRecordName(m,currentLang==='ar'))}</h3><span class="status-pill">${T(labels[st],{overdue:'Overdue',soon:'Soon',upcoming:'Soon'}[st])}</span></div><p>${dueText}${delta?' • '+delta:''}${m.smartKey?` · <small class="smart-provenance ${m.sourceKind==='manufacturer'?'is-verified':''}">${m.sourceKind==='manufacturer'?T('دليل المصنع','Manual source'):m.sourceKind==='reference'?T('مرجع وكيل – راجع الكتيّب','Dealer ref — verify'):m.sourceKind==='manual'?T('مخصص يدويًا','Customized'):T('تقديري','Estimated')}</small>`:''}</p></div>${TablohSmartUI.cardEditButton(m,currentLang==='ar')}<button class="maint-inline-action" data-complete="${esc(m.id)}">${action} ←</button></article>`}
 async function saveExpense(e,v,picker=null,existing=null){e.preventDefault();let f=new FormData(e.target),a=Number(f.get('amount'));if(!Number.isFinite(a)||a<=0)return toast(T('راجع المبلغ','Check amount'));if(f.get('category')==='أخرى'&&!String(f.get('otherName')||'').trim())return toast(T('اكتب اسم المصروف','Enter expense name'));if(picker&&!picker.ready())return toast(T('انتظر تجهيز المرفقات','Wait for attachments'));let day=f.get('date')||localDay();if(!TablohCore.validDate(day))return toast(T('راجع التاريخ','Check date'));let t=existing&&localDay(new Date(existing.recordedAt))===day?existing.recordedAt:new Date(day+'T12:00:00').toISOString();let row={...existing,id:existing?existing.id:uid(),vehicleId:v.id,recordedAt:t,category:f.get('category')==='أخرى'?String(f.get('otherName')).trim():f.get('category'),categoryType:f.get('category'),amount:a,description:f.get('description'),notes:f.get('notes'),source:'manual',auto:false,recurring:f.get('recurring')==='on',repeatEvery:f.get('repeatEvery')||null,nextDueDate:f.get('nextDueDate')||null,remindDays:Number(f.get('remindDays'))||30,attachments:picker?picker.values():[]};try{if(existing)await dataServices.expense(row,existing);else await put('expenseEntries',row)}catch(error){if(error.message==='inconsistent-odometer')return toast(odometerSaveWarning(error));throw error}if(!existing)telemetryAdded('expense');closeSheet();toast(T('تم حفظ المصروف','Expense saved'));await render()}
