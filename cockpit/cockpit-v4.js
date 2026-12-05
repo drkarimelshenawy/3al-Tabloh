@@ -30,6 +30,7 @@
   const el=(tag,text)=>{const n=doc.createElement(tag);if(text!==undefined)n.textContent=text;return n};
   const svg=preview.querySelector('svg'),card=preview.parentElement;
   let enabled=false,dark=true;try{enabled=root.localStorage.getItem(PREF)==='yes';dark=root.localStorage.getItem(PREF+':theme')!=='light'}catch{}
+  let navigationRoute=null,liveRoute=null,routeRenderer=null;
   let lastFix=null,map=null,tiles=null,marker=null,canvas=null,follow=true,lastPan=0,disposed=false,resize=null,tileFailed=false,tileReady=false,tripAt=0,lastSpeed=null,lastZoom=0,band=16,manualZoom=false,adjusting=false;
   let gpsPhase='stopped',retrying=false,lastKnown=null,drawnPoint=null,drawnAt=0,markerFrame=null,canvasOpen=null;
   function cancelMarker(){if(markerFrame!==null){root.cancelAnimationFrame?.(markerFrame);markerFrame=null}}
@@ -62,7 +63,18 @@
    const label=waiting?t('جارٍ تحديد موقعك…','Finding your location…'):retry?t('إعادة محاولة تحديد الموقع','Retry location'):t('عرض خريطة موقعي','Show my location map');
    if(quick.textContent!==label)quick.textContent=label;
   }
+  function clearMapRoute(){
+   liveRoute?.remove();liveRoute=null;routeRenderer?.remove();routeRenderer=null;
+  }
+  function paintRoute(){
+   clearMapRoute();
+   if(!map||!navigationRoute)return;
+   // Legacy compass rules style all descendant SVGs; an isolated Leaflet canvas keeps route geometry aligned.
+   routeRenderer=L.canvas({padding:.25});
+   if(routeRenderer)liveRoute=L.polyline(navigationRoute,{renderer:routeRenderer,color:'#45dff6',weight:6,opacity:.96,interactive:false,lineJoin:'round'}).addTo(map);
+  }
   function stopMap(){
+   clearMapRoute();
    cancelMarker();canvasOpen?.abort();canvasOpen=null;drawnAt=0;drawnPoint=null;resize?.disconnect();resize=null;if(map){map.remove();map=null}canvas?.remove();canvas=null;tiles=null;marker=null;follow=true;tileFailed=false;tileReady=false;lastPan=0;lastZoom=0;band=16;manualZoom=false;
    delete preview.dataset.liveMap;if(svg)svg.style.opacity='';
   }
@@ -122,7 +134,7 @@
     recenter.onclick=event=>{event.stopPropagation();if(!safe())return;follow=true;manualZoom=false;if(!validFix(lastFix)){void showLocation();return}if(!allowed())return;band=zoomBand(lastSpeed,16);adjusting=true;try{map.setView([lastFix.lat,lastFix.lon],band,{animate:false})}finally{adjusting=false}};canvas.append(recenter);
     // Attribution and Leaflet controls remain native Leaflet elements. No prefetch or custom caching.
     if(root.ResizeObserver){resize=new root.ResizeObserver(()=>{if(map&&!doc.hidden)map.invalidateSize({pan:false,debounceMoveend:true})});resize.observe(canvas)}
-    setInteraction();status();
+    paintRoute();setInteraction();status();
    }catch{stopMap();quickState();message(t('تعذر عرض الخريطة؛ الملاحة الخارجية متاحة','Map unavailable; external navigation remains available'))}
   }
   function draw(){
@@ -179,6 +191,13 @@
    tripAt=Date.now();const summary=s.km+' km · '+s.minutes+' min'+(s.paused?t(' · متوقفة',' · paused'):'');
    if(tripButton){tripButton.textContent=summary;tripButton.title=t('الرحلة: ','Trip: ')+summary}
    if(vehicleLabel&&doc.body.dataset.runtime==='autohome')vehicleLabel.textContent=summary;
+  });
+  if(doc.body.dataset.runtime==='drive')root.addEventListener('tabloh-drive-navigation-summary',event=>{
+   const {phase,points}=event.detail||{};
+   const valid=(phase==='preview'||phase==='guidance')&&Array.isArray(points)&&points.length>=2&&points.length<=192&&points.every(p=>Number.isFinite(p?.lat)&&Math.abs(p.lat)<=85.05112878&&Number.isFinite(p?.lon)&&Math.abs(p.lon)<=180);
+   const next=valid?points.map(p=>[p.lat,p.lon]):null;
+   if(JSON.stringify(next)===JSON.stringify(navigationRoute))return;
+   navigationRoute=next;paintRoute();
   });
   root.addEventListener('tabloh-gps-fix',event=>{gpsPhase=event.detail?.phase||'stopped';lastFix=validFix(event.detail?.fix)?event.detail.fix:null;if(lastFix)lastKnown=lastFix;else if(gpsPhase==='stopped'){lastKnown=null}draw()});
   root.addEventListener('tabloh-speed',event=>{lastSpeed=Number.isFinite(event.detail?.kmh)?event.detail.kmh:null;setInteraction();quickState()});

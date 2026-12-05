@@ -602,3 +602,25 @@ html[lang=en] .precision-ui .auto-stage > * {direction:ltr}
   grid-template-areas:"navigation navigation" "cluster vehicle" "trip trip" "media media";
  }
 }
+
+/* Active-turn overlay on the existing map: visual only, no extra controls. */
+.precision-ui[data-runtime=drive] .nav-compass.has-next-turn .drive-route-caption {visibility:hidden}
+.precision-ui .drive-next-turn {
+ position:absolute;z-index:4;left:8px;bottom:76px;display:flex;direction:ltr;align-items:center;
+ gap:clamp(7px,1.4vmin,14px);max-width:calc(100% - 16px);box-sizing:border-box;
+ padding:clamp(5px,1.2vmin,12px) clamp(8px,1.6vmin,18px);border:1px solid #d8b575;
+ border-radius:clamp(10px,2.5vmin,21px);background:#081723f5;box-shadow:0 4px 14px #0008;pointer-events:none;
+}
+.precision-ui .nav-compass .drive-next-turn svg {
+ flex:none;width:clamp(24px,8vmin,54px);height:auto;fill:none;stroke:#64e7fb;stroke-width:4;
+ stroke-linecap:round;stroke-linejoin:round;
+}
+.precision-ui .drive-next-turn-copy {display:grid;gap:2px;min-width:0;border-left:1px solid #d8b575;padding-left:clamp(6px,1.2vmin,12px)}
+html[lang=ar] .precision-ui .drive-next-turn-copy {direction:rtl}
+.precision-ui .drive-next-turn-distance {color:#eef8ff;font-size:clamp(12px,3vmin,20px);line-height:1.15}
+.precision-ui .drive-next-turn-words {color:#f5d59b;font-size:clamp(14px,3.9vmin,27px);line-height:1.15;overflow-wrap:anywhere}
+@media (orientation:landscape) and (max-height:540px) {
+ .precision-ui .drive-next-turn {top:8px;bottom:auto}
+}
+
+.precision-ui[data-runtime=drive] .nav-compass[data-live-map=true] > svg.drive-route-line {display:none}

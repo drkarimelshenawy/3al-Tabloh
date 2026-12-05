@@ -3,6 +3,45 @@
 'use strict';
 const PHASES=new Set(['idle','preview','guidance','waiting','rerouting','arrived']);
 const SVG='http://www.w3.org/2000/svg';
+const icons={
+ left:['M28 29v-7c0-5-4-9-9-9H7','M14 6l-7 7 7 7'],
+ right:['M8 29v-7c0-5 4-9 9-9h12','M22 6l7 7-7 7'],
+ 'slight left':['M24 30V22c0-4-2-6-5-9L9 4','M9 14V4h10'],
+ 'slight right':['M12 30V22c0-4 2-6 5-9L27 4','M27 14V4H17'],
+ 'sharp left':['M27 30V17H7','M14 10l-7 7 7 7'],
+ 'sharp right':['M9 30V17h20','M22 10l7 7-7 7'],
+ straight:['M18 30V5','M11 12l7-7 7 7'],
+ uturn:['M28 30V13a10 10 0 0 0-20 0v10','M2 17l6 6 6-6'],
+ roundabout:['M18 30a12 12 0 1 1 12-12','M24 12l6 6 6-6'],
+};
+function renderTurn(target,summary,phase,say){
+ const doc=target.ownerDocument,direction=summary?.turnDirection;
+ let card=target.querySelector('.drive-next-turn');
+ const instruction=String(summary?.turnLabel||summary?.instruction||'').trim().slice(0,88);
+ if(phase!=='guidance'||!Object.hasOwn(icons,direction)||!instruction){
+  card?.remove();target.classList.remove('has-next-turn');return;
+ }
+ if(!card){
+  card=doc.createElement('span');card.className='drive-next-turn';
+  const icon=doc.createElementNS(SVG,'svg');icon.setAttribute('viewBox','0 0 36 36');icon.setAttribute('aria-hidden','true');
+  const copy=doc.createElement('span');copy.className='drive-next-turn-copy';
+  const distance=doc.createElement('span');distance.className='drive-next-turn-distance';
+  const words=doc.createElement('strong');words.className='drive-next-turn-words';
+  copy.append(distance,words);card.append(icon,copy);target.append(card);
+ }
+ if(card.dataset.direction!==direction){
+  const svg=card.querySelector('svg');
+  svg.replaceChildren(...icons[direction].map(d=>{const p=doc.createElementNS(SVG,'path');p.setAttribute('d',d);return p}));
+  card.dataset.direction=direction;
+ }
+ const meters=typeof summary.distanceLabel==='string'?summary.distanceLabel.trim().slice(0,24):'';
+ const distance=card.querySelector('.drive-next-turn-distance'),words=card.querySelector('.drive-next-turn-words');
+ const label=meters?say('بعد ','In ')+meters:'';
+ if(distance.textContent!==label)distance.textContent=label;distance.hidden=!label;
+ if(words.textContent!==instruction)words.textContent=instruction;
+ target.classList.add('has-next-turn');
+}
+
 function projectRoute(points){
  if(!Array.isArray(points)||points.length<2)return [];
  const positions=[];
@@ -50,6 +89,7 @@ function render(target,caption,summary,say){
  let visible=phase==='preview'?text(summary?.destination,64):phase==='guidance'?[text(summary?.distanceLabel,32),text(summary?.instruction,88)].filter(Boolean).join(' · '):'';
  if(!visible)visible=messages[phase];
  if(caption.textContent!==visible)caption.textContent=visible;
+ if(doc.body.dataset.runtime==='drive')renderTurn(target,summary,phase,say);
  target.setAttribute('aria-label',say('فتح الملاحة: ','Open navigation: ')+visible);
 }
 if(typeof module==='object'&&module.exports)module.exports={projectRoute,render};

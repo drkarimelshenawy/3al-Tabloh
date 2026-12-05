@@ -46,7 +46,32 @@
   return [((from[0]+lonDelta*x+540)%360)-180,from[1]+(to[1]-from[1])*x];
  }
  const crossedHoldRadius=(x,y,px,py)=>Math.hypot(x-px,y-py)>10;
- if(typeof module==='object'&&module.exports)module.exports={parsePlaces,parseFavorites,nearbyUrl,nearbyPlaces,interpolatePoint,zoomForSpeed,crossedHoldRadius};
+
+ const turnLabel={
+  left:'لف شمال',right:'لف يمين','slight left':'خليك ناحية الشمال','slight right':'خليك ناحية اليمين',
+  'sharp left':'لف شمال بحدة','sharp right':'لف يمين بحدة',straight:'كمّل على طول',uturn:'لف وارجع',
+  roundabout:'ادخل الدوّار',arrive:'وصلت للوجهة'
+ };
+ function turnCue(m,arrived=false){
+  const type=m?.type,mod=m?.modifier;
+  let direction;
+  if(arrived)direction='arrive';
+  else if(type==='arrive'||type==='depart')direction='straight';
+  else if(mod==='uturn')direction='uturn';
+  else if(type==='roundabout'||type==='rotary')direction='roundabout';
+  else if(Object.hasOwn(turnLabel,mod)&&mod!=='arrive'&&mod!=='roundabout')direction=mod;
+  else return null;
+  let label=turnLabel[direction];
+  if(direction==='roundabout'&&Number.isInteger(m?.exit)&&m.exit>=1&&m.exit<=99)
+   label='خد المخرج '+new Intl.NumberFormat('ar-EG').format(m.exit);
+  return {direction,label};
+ }
+ function arabicVoice(label,stage,distance){
+  if(stage==='advance')return 'بعد '+distance+' متر، '+label;
+  if(stage==='now')return label+' دلوقتي';
+  return label;
+ }
+ if(typeof module==='object'&&module.exports)module.exports={parsePlaces,parseFavorites,nearbyUrl,nearbyPlaces,interpolatePoint,zoomForSpeed,crossedHoldRadius,turnCue,arabicVoice};
  root.document?.addEventListener('DOMContentLoaded',()=>{
   const doc=root.document,panel=doc.getElementById('navigationPanel'),core=root.TablohNavigationCore,L=root.L;
   if(!panel)return;
@@ -295,8 +320,8 @@ if(!enabled){status.textContent=say('فعّل الملاحة أولًا','Enable
    }catch(error){if(searchMark===searchGeneration&&input.value.trim()===q){status.textContent=say('البحث غير متاح حاليًا. حاول تاني أو اختر من الخريطة.','Search unavailable. Try again or choose on the map.');showRetry(find)}}finally{search.disabled=false}
   }
   let summaryPoints=[],summarySignature='';
-  function emitSummary(phase){
-   const summary={phase,destination:route?selectedText.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g,'').slice(0,160):'',instruction:cue.textContent,distanceLabel:distanceLabel.textContent,points:route?summaryPoints:[]};
+  function emitSummary(phase,turn){
+   const summary={phase,destination:route?selectedText.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g,'').slice(0,160):'',instruction:cue.textContent,turnDirection:turn?.direction??null,turnLabel:turn&&!en?turn.label:null,distanceLabel:distanceLabel.textContent,points:route?summaryPoints:[]};
    const signature=JSON.stringify(summary);
    if(signature!==summarySignature){summarySignature=signature;root.dispatchEvent(new CustomEvent('tabloh-drive-navigation-summary',{detail:summary}))}
   }
@@ -377,12 +402,13 @@ if(!enabled){status.textContent=say('فعّل الملاحة أولًا','Enable
    setText(cue,words);
    progress.textContent=p.arrived?'':fmtDistance(p.remaining)+' · '+fmtMinutes(p.seconds)+' · '+say('الوصول','ETA')+' '+new Date(Date.now()+p.seconds*1000).toLocaleTimeString(en?'en':'ar-EG',{hour:'2-digit',minute:'2-digit'});
    status.textContent=say('الوقت تقديري ولا يشمل الزحام اللحظي.','Estimated time without live traffic.');
-   emitSummary(p.arrived?'arrived':'guidance');
+   const turn=turnCue(p.step.maneuver,p.arrived);
+   emitSummary(p.arrived?'arrived':'guidance',turn);
    const key=p.index+':'+p.stage;
    if(voice&&p.stage&&!spoken.has(key)){
     spoken.add(key);if(p.stage==='now')spoken.add(p.index+':advance');
     const spokenDistance=format.format(Math.max(5,Math.round(p.metersToTurn/10)*10));
-    const voiceLine=p.stage==='advance'?say('بعد '+spokenDistance+' متر، ','In '+spokenDistance+' meters, ')+words:p.stage==='now'?say('الآن، ','Now, ')+words:words;
+    const voiceLine=en?(p.stage==='advance'?'In '+spokenDistance+' meters, '+words:p.stage==='now'?'Now, '+words:words):arabicVoice(turn?.label||words,p.stage,format.format(Math.ceil(p.metersToTurn/5)*5));
     void speak(voiceLine);
    }
    // Keep the arrival result visible; background noise cannot restart directions.

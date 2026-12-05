@@ -44,7 +44,7 @@ assert.ok(await page.locator('.tabloh-map svg path').count()>0,'actual Leaflet r
 await page.getByRole('button',{name:'Start guidance',exact:true}).click();
 await page.waitForFunction(()=>navSummaries.at(-1)?.phase==='guidance'&&navVoice.length===1);
 const live=await page.evaluate(()=>({summary:navSummaries.at(-1),voice:navVoice[0]}));
-assert.match(live.summary.instruction,/Turn left.*Fixture turn street/);assert.match(live.summary.distanceLabel,/ m$/);
+assert.match(live.summary.instruction,/Turn left.*Fixture turn street/);assert.match(live.summary.distanceLabel,/ m$/);assert.equal(live.summary.turnDirection,'left');
 assert.match(live.voice.text,/^In .* meters, Turn left/);assert.equal(live.voice.lang,'en');
 assert.match(await page.locator('.tabloh-nav-progress').textContent(),/ETA/);
 await page.getByRole('button',{name:'Stop guidance',exact:true}).click();
