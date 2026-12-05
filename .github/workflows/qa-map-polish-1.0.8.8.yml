@@ -1,0 +1,159 @@
+# Consolidated release gate for verified fullscreen map and current entry points.
+name: AlTabloh 1.0.8.8 signed field QA
+on:
+  push:
+    branches: [qa/altabloh-map-polish-1088-20261205]
+    paths: ['.github/workflows/qa-map-polish-1.0.8.8.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: altabloh-startup-field-qa-1088
+  cancel-in-progress: false
+jobs:
+  signed-qa:
+    if: github.ref == 'refs/heads/qa/altabloh-map-polish-1088-20261205'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      EXPECTED_SIGNER_SHA256: d37d7e20cddce4324f0f6f5d88b0995773fbacf4f1d898351d06887e3194eda3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify the exact latest feature baseline and preserved fuel artwork
+        run: |
+          git merge-base --is-ancestor 81c5cca2e1a2166ad5471c242812357ffd6b842c HEAD
+          git merge-base --is-ancestor cc9fa5bcc5b238721aa25db279f18e81e6ea4a89 HEAD
+          git merge-base --is-ancestor 782cf520cafd770d1b21203243f7f619dfbb4528 HEAD
+          git merge-base --is-ancestor b98db4619fc1832c124b0cd8c56f85c0107c0b74 HEAD
+          git merge-base --is-ancestor b38f5bb034caf1e699ab37f85bde6655ae84ccad HEAD
+          git diff --exit-code 584839b8bed529b1e8037bc71feee5c9ad3e79f4 HEAD -- assets/fuel-reference.jpg assets/garaj-pro/icons/fuel.png assets/garaj-pro/illustrations/fuelheader.png src/app/08-service-workflows.part
+      - name: Validate version and approved signing configuration
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          CONFIGURED_SIGNER: ${{ secrets.ANDROID_SIGNER_SHA256 }}
+        run: |
+          set -euo pipefail
+          test "$(node -p 'require("./package.json").version')" = 1.0.8.8
+          test "$(node -p 'require("./capacitor.config.json").appId')" = com.altabloh.app
+          : "${KEYSTORE_B64:?Original key missing}" "${KS_PASS:?Missing password}" "${KEY_PASS:?Missing password}" "${KEY_ALIAS:?Missing alias}"
+          if [ -n "$CONFIGURED_SIGNER" ]; then
+            test "$(printf '%s' "$CONFIGURED_SIGNER" | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')" = "$EXPECTED_SIGNER_SHA256"
+          fi
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Setup Android SDK command-line tools
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
+          log-accepted-android-sdk-licenses: 'false'
+      - name: Prepare SDK and dependencies
+        run: |
+          set -euo pipefail
+          command -v sdkmanager
+          test -x "$ANDROID_HOME/build-tools/36.0.0/apksigner"
+          test -f "$ANDROID_HOME/platforms/android-36/android.jar"
+          npm install --no-audit --no-fund
+          python -m pip install Pillow==12.3.0
+      - name: Source, native bundle and browser QA
+        run: |
+          npm run verify:bundle
+          npm run check
+          npm run check:android:native
+          node --check cockpit/integration-lab.js
+          node --check cockpit/integration-live.js
+          node --check cockpit/cockpit-v4.js
+          node scripts/build-pages.cjs
+          node scripts/prepare-android.cjs
+          TABLOH_REQUIRE_NATIVE_BUNDLE=1 npm test
+          mkdir -p "$RUNNER_TEMP/tabloh-jvm"
+          javac -d "$RUNNER_TEMP/tabloh-jvm" src/native/android/AppCoreApkTransfer.java tests/java/AppCoreApkTransferTest.java src/native/android/AppCoreNotificationTopics.java tests/java/AppCoreNotificationTopicsTest.java
+          java -cp "$RUNNER_TEMP/tabloh-jvm" com.altabloh.app.AppCoreApkTransferTest
+          java -cp "$RUNNER_TEMP/tabloh-jvm" com.altabloh.app.AppCoreNotificationTopicsTest
+          javac -encoding UTF-8 -d "$RUNNER_TEMP/tabloh-jvm" src/native/android/TablohIntegrationPolicy.java tests/IntegrationPolicyHostTest.java
+          java -cp "$RUNNER_TEMP/tabloh-jvm" com.altabloh.app.IntegrationPolicyHostTest
+          python tests/offline_compiler_test.py
+          npm install --no-save --no-audit --no-fund playwright@1.56.1
+          npx playwright install --with-deps chromium
+          node tests/android-web-smoke.cjs
+          node tests/functional-closure-browser.cjs
+          node tests/obd-drive-dashboard-browser.cjs
+          node tests/smart-obd-ui-browser.cjs
+          node tests/smart-obd-report-browser.cjs
+          node tests/drive-stage-browser.cjs
+          node tests/studio-dashboard-browser.cjs
+      - name: Generate Android and verify configuration
+        run: |
+          npx cap add android
+          npx cap sync android
+          node scripts/inject-obd-wifi-native.cjs
+          node scripts/inject-obd-wifi-native.cjs --check
+          python scripts/brand-android.py
+          python scripts/brand-android.py --check
+          node scripts/configure-android.cjs
+          node scripts/configure-android.cjs --check
+      - name: Android functional tests, lint and release build
+        working-directory: android
+        run: |
+          bash ./gradlew --no-daemon :app:testDebugUnitTest --tests com.altabloh.app.TripServiceTest --tests com.altabloh.app.ObdDiagnosticPolicyTest
+          bash ./gradlew --no-daemon :app:lintDebug :app:assembleRelease
+      - name: Align, sign and verify original certificate
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          export PATH="$ANDROID_HOME/build-tools/36.0.0:$PATH"
+          umask 077
+          KS=$(mktemp)
+          trap 'rm -f "$KS"' EXIT
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > "$KS"
+          mkdir -p verified-apk
+          INPUT=android/app/build/outputs/apk/release/app-release-unsigned.apk
+          test -s "$INPUT"
+          zipalign -P 16 -f 4 "$INPUT" "$RUNNER_TEMP/aligned.apk"
+          APK=verified-apk/AlTabloh-1.0.8.8-QA-signed.apk
+          apksigner sign --ks "$KS" --ks-key-alias "$KEY_ALIAS" --ks-pass env:KS_PASS --key-pass env:KEY_PASS --v2-signing-enabled true --v3-signing-enabled true --out "$APK" "$RUNNER_TEMP/aligned.apk"
+          bash scripts/verify-apk-signature.sh "$APK"
+          apksigner verify --verbose --print-certs "$APK" | tee verified-apk/signature.txt
+          grep -Fx "Signer #1 certificate SHA-256 digest: $EXPECTED_SIGNER_SHA256" verified-apk/signature.txt
+          grep -F 'Verified using v2 scheme (APK Signature Scheme v2): true' verified-apk/signature.txt
+          grep -F 'Verified using v3 scheme (APK Signature Scheme v3): true' verified-apk/signature.txt
+          zipalign -c -P 16 4 "$APK"
+          unzip -tq "$APK"
+          aapt dump badging "$APK" > verified-apk/badging.txt
+          grep -F "package: name='com.altabloh.app' versionCode='1000808' versionName='1.0.8.8'" verified-apk/badging.txt
+          if grep -q 'application-debuggable' verified-apk/badging.txt; then exit 1; fi
+          python - "$APK" <<'PY'
+          import pathlib, sys, zipfile
+          with zipfile.ZipFile(sys.argv[1]) as apk:
+              for file in pathlib.Path('dist-android').rglob('*'):
+                  if file.is_file():
+                      assert apk.read('assets/public/'+file.relative_to('dist-android').as_posix()) == file.read_bytes(), file
+          PY
+          node scripts/release-manifest.cjs "$APK"
+          (cd verified-apk && sha256sum AlTabloh-1.0.8.8-QA-signed.apk > SHA256SUMS)
+          printf '%s\n' "$GITHUB_SHA" > verified-apk/SOURCE-COMMIT.txt
+          printf 'ALTABLOH_APK_SHA256=%s\n' "$(sha256sum "$APK" | cut -d' ' -f1)"
+          printf 'ALTABLOH_APK_SIZE=%s\n' "$(stat -c %s "$APK")"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AlTabloh-1.0.8.8-QA-signed
+          path: |
+            verified-apk/
+            release/build-manifest.json
+          if-no-files-found: error
