@@ -78,9 +78,6 @@ html:has(.tabloh-dashboard) #app{background:#edf2f9!important}
 html.dark:has(.tabloh-dashboard) #app{background:#061520!important}
 
 #app>.app-frame>.app-header:has(.dashboard-drive) .dash-logo{display:flex;align-items:center;justify-content:center;gap:clamp(3px,1.2vw,9px)}
-#app>.app-frame>.app-header:has(.dashboard-drive) .dash-logo img.studio-round-logo{display:block;width:clamp(33px,8vw,56px);height:clamp(33px,8vw,56px);max-height:none;padding:0;background:transparent;flex:none}
-.studio-wordmark{font-size:clamp(14px,4.7vw,29px);color:var(--studio-ink);font-weight:900;line-height:1.1;white-space:nowrap}
-.studio-wordmark b{color:var(--studio-accent)}
 .studio-brand-icon{width:clamp(27px,5vw,45px);height:auto;aspect-ratio:1;display:block;object-fit:contain;border-radius:22%}
 #app .dashboard-drive .studio-brand-icon{width:26px}
 #app .drive-access-icon .studio-brand-icon{width:44px}
@@ -112,7 +109,59 @@ html.dark:has(.tabloh-dashboard) #app{background:#061520!important}
 }
 
 #app>.app-frame>.app-header{border-radius:0 0 clamp(12px,3vw,24px) clamp(12px,3vw,24px)}
-#app>.app-frame>.app-header:has(.dashboard-drive) .dash-logo img.studio-round-logo{margin:0!important}
-#app>.app-frame>.app-header:has(.dashboard-drive) .dash-logo .studio-wordmark{margin:0}
 #app .tabloh-dashboard .premium-car-card{border-block-end-color:color-mix(in srgb,var(--studio-amber) 62%,var(--studio-edge))}
 #app .tabloh-dashboard .unified-feature-link .studio-brand-icon{width:30px}
+
+/* Header artwork supplied by the owner; a pale badge preserves its navy lettering in both themes. */
+#app>.app-frame>.app-header .dash-logo .studio-header-logo{
+ display:block;width:min(100%,190px);height:auto;max-height:56px;aspect-ratio:3;object-fit:contain;
+ margin:0 auto!important;padding:0;background:#fff;border:1px solid #fff9;border-radius:clamp(5px,1vw,10px);
+ box-shadow:0 2px 8px #020c2224;box-sizing:border-box;
+}
+#app>.app-frame>.app-header:has(.dashboard-drive) .dash-logo{max-width:190px}
+html.dark #app>.app-frame>.app-header .dash-logo .studio-header-logo{border-color:#adcee98c;box-shadow:0 2px 9px #0005}
+#app>.app-frame:has(.tabloh-dashboard)>.app-header{background:var(--studio-header-fill)!important}
+#app>.app-frame:has(.tabloh-dashboard)>.screen{background:var(--studio-screen-fill)!important}
+:root[data-gpro-theme] #app>.app-frame:has(.tabloh-dashboard)>nav,#app>.app-frame:has(.tabloh-dashboard)>nav{background:var(--studio-nav-fill)!important}
+#app>.app-frame{
+ --studio-header-fill:linear-gradient(180deg,#fff,#f8fafc);
+ --studio-screen-fill:radial-gradient(ellipse at 55% 0%,#fff 0%,transparent 70%),#f2f4f8;
+ --studio-nav-fill:linear-gradient(170deg,#fff,#f8fafd);
+ --studio-pane-a:#fff;--studio-pane-b:#eef5fc;--studio-tint:22%;--studio-rim:32%;
+ --studio-vehicle-fill:linear-gradient(110deg,#ffe5cd 0%,#fcfdff 34%,#edf2fa 100%);
+ --studio-month-fill:radial-gradient(ellipse at 2% 0%,#ffce9266,transparent 46%),linear-gradient(158deg,#fafcff,#eef3fa);
+}
+html.dark #app>.app-frame{
+ --studio-header-fill:radial-gradient(ellipse at 12% 115%,#16405b,transparent 49%),linear-gradient(175deg,#081827,#071c2b);
+ --studio-screen-fill:radial-gradient(ellipse at 50% 1%,#092035,transparent 66%),#04131f;
+ --studio-nav-fill:radial-gradient(ellipse at 25% 0%,#123952,transparent 75%),linear-gradient(155deg,#0b263a,#0b1825);
+ --studio-pane-a:#0b2234;--studio-pane-b:#050f1a;--studio-tint:18%;--studio-rim:47%;
+ --studio-vehicle-fill:radial-gradient(ellipse at 0% 105%,#c8662b88,transparent 32%),linear-gradient(155deg,#184361,#041829 78%);
+ --studio-month-fill:radial-gradient(ellipse at 0% 106%,#c9712d66,transparent 38%),radial-gradient(ellipse at 4% 0%,#17547b,transparent 48%),linear-gradient(155deg,#0b293f,#061725);
+}
+#app .tabloh-dashboard .studio-vehicle-stats{background:var(--studio-vehicle-fill)}
+#app .tabloh-dashboard .premium-month{background:var(--studio-month-fill)}
+#app .tabloh-dashboard .dashboard-shortcuts a,#app .tabloh-dashboard .premium-summary article,
+#app .tabloh-dashboard :is(.premium-upcoming,.premium-attention){
+ --studio-tone:var(--tone,#348bca);
+ background:radial-gradient(ellipse at 11% -11%,color-mix(in srgb,var(--studio-tone) var(--studio-rim),transparent),transparent 67%),
+ linear-gradient(145deg,var(--studio-pane-a),color-mix(in srgb,var(--studio-tone) var(--studio-tint),var(--studio-pane-b)))!important;
+ border-color:color-mix(in srgb,var(--studio-tone) 51%,var(--studio-edge));
+ box-shadow:inset 0 1px 1px var(--studio-light),inset 0 -3px 12px color-mix(in srgb,var(--studio-tone) 13%,transparent),var(--studio-shadow);
+}
+#app .tabloh-dashboard .premium-attention{--tone:#e26267}
+#app .tabloh-dashboard .premium-attention.has-alert{--studio-tint:32%}
+#app .tabloh-dashboard .premium-upcoming{--tone:#2795d3}
+#app .tabloh-dashboard .premium-summary article:first-child{--tone:#ee942e!important}
+#app .tabloh-dashboard .premium-summary article:last-child{--tone:#299de2}
+html:not(.dark) #app .tabloh-dashboard [data-tone=garage]{--tone:#8885e1!important}
+#app>.app-frame>.app-header .dash-logo{
+ padding:0;background:transparent;box-shadow:none;height:auto;overflow:visible;
+}
+#app>.app-frame>.app-header .dash-logo .studio-header-logo{
+ width:min(100%,190px)!important;height:auto!important;filter:none;
+}
+:root[data-gpro-theme] #app>.app-frame:has(.tabloh-dashboard)>nav button.active{
+ color:var(--studio-accent)!important;
+ background:radial-gradient(ellipse at 25% 0%,#ff941b44,transparent 90%),color-mix(in srgb,var(--studio-amber) 14%,var(--studio-chrome))!important;
+}

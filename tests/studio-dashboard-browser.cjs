@@ -10,7 +10,7 @@ const types={'.html':'text/html','.js':'application/javascript','.mjs':'applicat
   catch{res.writeHead(404).end();}
  });await new Promise(r=>server.listen(0,'127.0.0.1',r));
  const origin='http://127.0.0.1:'+server.address().port;
- const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+ const browser=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM,args:['--no-sandbox']});
  try{
   for(const [theme,lang,width,height] of [['dark','ar',740,900],['light','ar',740,900],['dark','en',390,844],['light','ar',320,690]]){
    const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:1.3,serviceWorkers:'block'}),errors=[];
@@ -33,6 +33,9 @@ const types={'.html':'text/html','.js':'application/javascript','.mjs':'applicat
    }));
    await page.reload();
    const dashboard=page.locator('.tabloh-dashboard');await dashboard.waitFor();
+   const logo=page.locator(".app-header .studio-header-logo"); await logo.waitFor(); await logo.evaluate(img=>img.decode());
+   const headerBoxes=await page.locator(".app-header").evaluate(el=>[...el.querySelectorAll("button,img.studio-header-logo,a")].map(x=>[x.getBoundingClientRect().left,x.getBoundingClientRect().right]).sort((a,b)=>a[0]-b[0]));
+   assert.ok(headerBoxes.every(([l,r],i)=>l>=0 && r<=width+1 && (!i || l>=headerBoxes[i-1][1]-1)), JSON.stringify(headerBoxes));
    assert.equal(await dashboard.locator('.dashboard-shortcuts > a').count(),6);
    assert.equal(await page.locator('html').getAttribute('dir'),lang==='ar'?'rtl':'ltr');
    assert.equal(await page.evaluate(()=>document.documentElement.classList.contains('dark')),theme==='dark');
