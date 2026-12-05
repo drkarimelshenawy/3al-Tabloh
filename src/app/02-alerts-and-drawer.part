@@ -37,7 +37,7 @@ async function addVehicle(v){const t=now(),x={id:uid(),make:v.make,model:v.model
 function recordOdo(tx,v,n,source,t,fields=null){dataServices.recordOdometer(tx,v.id,n,source,t,fields)}
 async function getSetting(id){return req(store('settings').get(id))}
 async function saveSetting(id,value){return put('settings',{id,value,updatedAt:now()})}
-function splash(){app.innerHTML=`<main class="entry splash-v10"><div class="splash-glow"></div><div class="splash-mark"><img src="assets/logo-round.png" alt="عَ التابلوه"><span>إدارة بيانات وصيانات السيارات</span></div><div class="splash-loader"><i></i></div><small>${T('الإصدار','Version')} ${APP_VERSION}</small></main>`}
+function splash(){app.innerHTML='<main class="tabloh-app-boot" aria-busy="true"></main>'}
 let onboardingIndex=0;
 const ACCESS_COPY={
  ar:{slides:[

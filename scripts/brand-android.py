@@ -5,6 +5,7 @@ Usage: python3 scripts/brand-android.py [--check]
 """
 from pathlib import Path
 from PIL import Image, ImageDraw
+import re
 import sys
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -81,24 +82,56 @@ def run(check=False):
     for name in ("ic_launcher.xml", "ic_launcher_round.xml"):
         text_file(RES / "mipmap-anydpi-v26" / name, adaptive, check)
 
-    splash_xml = """<?xml version="1.0" encoding="utf-8"?>
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="@drawable/brand_launcher_background"/>
-    <item><bitmap android:gravity="center"
-                  android:src="@drawable/brand_splash_logo"/></item>
-</layer-list>
-"""
-    text_file(RES / "drawable" / "brand_splash.xml", splash_xml, check)
+    # Android owns the first launch frame. Give it an intentionally blank icon
+    # and the same dark field as the WebView; the animated branding is Web-only.
+    text_file(RES / "values" / "tabloh_startup.xml", """<?xml version="1.0" encoding="utf-8"?>
+<resources><color name="tabloh_startup_background">#070D16</color></resources>
+""", check)
+    text_file(RES / "drawable" / "brand_splash.xml", """<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <solid android:color="@color/tabloh_startup_background"/>
+</shape>
+""", check)
+    text_file(RES / "drawable" / "tabloh_startup_blank.xml", """<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#00000000" android:pathData="M0,0h24v24h-24z"/>
+</vector>
+""", check)
     styles = RES / "values" / "styles.xml"
     if not styles.is_file():
         raise RuntimeError("Capacitor launch theme missing")
-    style_text = styles.read_text()
-    if "@drawable/brand_splash" not in style_text:
-        if check or "@drawable/splash" not in style_text:
-            raise RuntimeError("Capacitor template launch background changed; inspect before branding")
-        styles.write_text(style_text.replace("@drawable/splash", "@drawable/brand_splash"))
-    if check and "@drawable/brand_splash" not in styles.read_text():
-        raise RuntimeError("Splash theme was not branded")
+    original = styles.read_text()
+    style_text = original.replace("@drawable/splash", "@drawable/brand_splash")
+    splash_attrs = {
+        "windowSplashScreenBackground": "@color/tabloh_startup_background",
+        "windowSplashScreenAnimatedIcon": "@drawable/tabloh_startup_blank",
+        "postSplashScreenTheme": "@style/AppTheme.NoActionBar",
+        "android:windowBackground": "@color/tabloh_startup_background",
+        "android:statusBarColor": "@color/tabloh_startup_background",
+        "android:navigationBarColor": "@color/tabloh_startup_background",
+    }
+    def patch_theme(source, name, attrs):
+        pattern = r'(<style name="' + re.escape(name) + r'"[^>]*>)(.*?)(</style>)'
+        match = re.search(pattern, source, re.S)
+        if not match:
+            raise RuntimeError("Missing expected Capacitor theme " + name)
+        body = match.group(2)
+        for key, value in attrs.items():
+            item = '<item name="' + key + '">' + value + '</item>'
+            pat = r'<item name="' + re.escape(key) + r'">[^<]*</item>'
+            if re.search(pat, body):
+                body = re.sub(pat, item, body)
+            else:
+                body = body.rstrip() + '\n        ' + item + '\n    '
+        return source[:match.start(2)] + body + source[match.end(2):]
+    style_text = patch_theme(style_text, "AppTheme.NoActionBarLaunch", splash_attrs)
+    style_text = patch_theme(style_text, "AppTheme.NoActionBar",
+                             {"android:windowBackground": "@color/tabloh_startup_background"})
+    if check and original != style_text:
+        raise RuntimeError("Android startup handoff theme out of sync")
+    if not check and original != style_text:
+        styles.write_text(style_text)
     print(("PASS" if check else "CREATED")
           + ": official ع التابلوه launcher, adaptive and splash artwork")
 

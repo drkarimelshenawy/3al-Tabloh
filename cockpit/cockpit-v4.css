@@ -46,3 +46,40 @@
 .precision-ui .cockpit-v4-map:not(.cockpit-v4-locked){cursor:pointer}
 .precision-ui .cockpit-v4-map.cockpit-v4-stale .leaflet-marker-pane{opacity:.55}
 .precision-ui .cockpit-v4-map.cockpit-v4-stale .leaflet-control-zoom{display:none}
+
+/* Drive's GPS feedback is a corner chip, not a banner across the map. */
+.precision-ui[data-runtime=drive] .nav-compass .cockpit-v4-map-hint {
+ inset:7px auto auto 7px;
+ width:max-content;max-width:min(54%,12rem);
+ padding:3px 7px;
+ border:1px solid #53768a;border-radius:8px;
+ background:#0a1c2bdd;color:#e9f2f8;
+ text-align:start;font-size:clamp(9px,1.85vmin,12px);line-height:1.2;
+ white-space:nowrap;text-overflow:ellipsis;
+}
+.precision-ui[data-runtime=drive] .cockpit-v4-map-card .cockpit-v4-quick-map:disabled {
+ inset:8px auto auto 8px;transform:none;
+ min-height:0;max-width:min(54%,12rem);padding:3px 7px;
+ border-radius:8px;font-size:clamp(9px,1.85vmin,12px);line-height:1.2;
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:1;
+}
+.precision-ui[data-runtime=drive] .cockpit-v4-map-card:has(.cockpit-v4-quick-map:disabled:not([hidden]))
+ .cockpit-v4-map-hint {visibility:hidden}
+.precision-ui[data-runtime=drive] .nav-compass[data-route-phase=waiting] .drive-route-caption {
+ inset:7px auto auto 7px;max-width:min(54%,12rem);width:max-content;
+ padding:3px 7px;font-size:clamp(9px,1.85vmin,12px);
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.precision-ui[data-runtime=drive] .nav-compass:has(.cockpit-v4-map-hint:not([hidden]))[data-route-phase=waiting] .drive-route-caption {
+ visibility:hidden;
+}
+.precision-ui[data-runtime=drive] .cockpit-v4-map .leaflet-top.leaflet-left {
+ top:35px;
+}
+@media (orientation:landscape) and (min-width:500px) and (min-height:240px) {
+ .precision-ui[data-runtime=drive] .nav-compass .cockpit-v4-map-hint,
+ .precision-ui[data-runtime=drive] .cockpit-v4-map-card .cockpit-v4-quick-map:disabled,
+ .precision-ui[data-runtime=drive] .nav-compass[data-route-phase=waiting] .drive-route-caption {
+  max-width:min(calc(100% - 151px),12rem);
+ }
+}

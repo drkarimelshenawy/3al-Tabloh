@@ -3,9 +3,9 @@ const {test}=require('node:test'),assert=require('node:assert/strict'),fs=requir
 const read=path=>fs.readFileSync(path,'utf8');
 const source=read('assets/startup-scenes.js');
 function mounted({kind='app',search='',hash='',framed=false,reduced=false,hidden=false,seen=false}={}){
- const w={},events=[];
+ const w={addEventListener(){}},events=[];
  const context={URL,URLSearchParams,window:w,location:{search,hash},sessionStorage:{getItem:()=>seen?'1':null},
-  matchMedia:()=>({matches:reduced}),document:{currentScript:{dataset:{startup:kind},src:'https://app.invalid/assets/startup-scenes.js?v=1'},hidden,readyState:'loading',addEventListener:n=>events.push(n)}};
+  matchMedia:()=>({matches:reduced}),document:{currentScript:{dataset:{startup:kind},src:'https://app.invalid/assets/startup-scenes.js?v=1'},hidden,documentElement:{dataset:{}},readyState:'loading',addEventListener:n=>events.push(n)}};
  w.top=framed?{}:w;
  vm.runInNewContext(source,context);
  return events.includes('DOMContentLoaded');
@@ -20,8 +20,23 @@ test('only direct standalone Drive Mode is animated, not preview or AutoHome',()
 });
 test('production entry points include the shared startup assets in the offline shell',()=>{
  const root=read('index.html'),drive=read('cockpit/index.html'),sw=read('sw.js');
- assert.match(root,/assets\/startup-scenes\.js\?v=1" data-startup="app" defer/);
- assert.match(drive,/\.\.\/assets\/startup-scenes\.js\?v=1" data-startup="drive" defer/);
- for(const ext of ['js','css'])assert(sw.includes('./assets/startup-scenes.'+ext+'?v=1'));
+ assert.match(root,/<body><script src="assets\/startup-scenes\.js\?v=2" data-startup="app"/);
+ assert.match(drive,/<body[^>]*>\s*<script src="\.\.\/assets\/startup-scenes\.js\?v=2" data-startup="drive"/);
+ for(const ext of ['js','css'])assert(sw.includes('./assets/startup-scenes.'+ext+'?v=2'));
  const css=read('assets/startup-scenes.css');assert.match(css,/pointer-events:none/);assert.match(css,/prefers-reduced-motion:reduce/);
+});
+
+test('Android launch and the app boot share a dark field without the old badge',()=>{
+ const brand=read('scripts/brand-android.py'), native=JSON.parse(read('capacitor.config.json'));
+ const boot=read('src/app/02-alerts-and-drawer.part').match(/function splash\(\)\{[^\n]*/)[0];
+ assert.equal(native.backgroundColor,'#070D16');
+ assert.match(brand,/"windowSplashScreenAnimatedIcon": "@drawable\/tabloh_startup_blank"/);
+ assert.match(brand,/"android:windowBackground": "@color\/tabloh_startup_background"/);
+ assert.match(boot,/tabloh-app-boot/);assert.doesNotMatch(boot,/logo-round|splash-mark/);
+});
+test('Drive intro uses a bundled photograph and retains real error recovery',()=>{
+ assert.match(source,/startup-night-road\.webp/);
+ assert.match(source,/driveEntry='recovery'/);
+ assert.match(read('sw.js'),/assets\/startup-night-road\.webp/);
+ assert.match(read('assets/startup-scenes.css'),/data-drive-entry=cinematic[^\n]+#cockpitEntry\{visibility:hidden/);
 });

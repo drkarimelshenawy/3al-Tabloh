@@ -1,0 +1,8 @@
+/* This compass changes the map's bearing, never the phone's screen orientation. */
+.tabloh-map-compass.leaflet-control{position:absolute;bottom:10px;left:49px;margin:0;display:grid;place-items:center;width:44px;height:44px;min-height:44px;padding:0;z-index:600;float:none;border-radius:50%;border:1px solid #7796ad;background:#0d2439e8;color:#f7eddb;cursor:pointer;box-shadow:0 2px 8px #0006}
+#navigationPanel .tabloh-map-compass.leaflet-control{left:12px;bottom:28px}
+.tabloh-map-compass-needle{display:block;position:relative;width:15px;height:23px;clip-path:polygon(50% 0,100% 88%,50% 63%,0 88%);background:linear-gradient(#ffc176 0 49%,#f8e4bc 49% 100%)}
+.tabloh-map-compass[data-orientation=heading]{border-color:#4adef3}
+.tabloh-map-compass[data-orientation=heading] .tabloh-map-compass-needle{background:linear-gradient(#58eaff 0 49%,#ebfbff 49% 100%)}
+.tabloh-map-compass[data-orientation=waiting] .tabloh-map-compass-needle,.tabloh-map-compass:disabled{opacity:.63}
+.tabloh-map-compass:focus-visible{outline:2px solid #fff;outline-offset:2px}

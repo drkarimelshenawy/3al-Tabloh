@@ -130,3 +130,12 @@ body[data-driving-safety="active"] .tabloh-map-destination{display:none}
  #navigationPanel.tabloh-map-expanded.tabloh-map-show-options #navJourney>.tabloh-nav-status,
  #navigationPanel.tabloh-map-expanded.tabloh-map-show-options #navJourney>.tabloh-nav-guidance{visibility:hidden}
 }
+
+/* Location status belongs in the corner; route instructions keep their separate strip. */
+#navigationPanel.tabloh-map-expanded #navJourney>.tabloh-nav-status{
+ inset-block-start:10px;inset-block-end:auto;inset-inline-start:auto;left:10px;
+ max-inline-size:min(43%,18rem);padding:4px 8px;border-radius:99px;
+ font-size:11px;line-height:1.3;overflow:hidden;
+ display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;
+}
+#navigationPanel.tabloh-map-expanded #navJourney:has(>.tabloh-nav-status:not(:empty)) .leaflet-top.leaflet-left{top:38px}

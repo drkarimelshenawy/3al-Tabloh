@@ -26,7 +26,11 @@ const path=require('node:path'),http=require('node:http');
    try {
     await page.goto(base+'?mode='+mode+panel,{waitUntil:'commit'});
     await loading;
-    await page.locator('#cockpitEntry').waitFor();
+    await page.locator('#cockpitEntry').waitFor({state:'attached'});
+    if(mode==='drive'){
+     assert.equal(await page.locator('#cockpitEntry').isVisible(),false,'no preparation screen during normal Drive entry');
+     await page.locator('#tabloh-startup .tabloh-startup-photo').waitFor();
+    }else await page.locator('#cockpitEntry').waitFor();
     assert.equal(await page.locator('#cockpit').isVisible(),false);
     assert.equal(await page.locator('.module-app-header,.unified-module-nav,.clock-tile:visible,.drive-hub,.links-tile').count(),0);
    } finally {release()}
@@ -207,6 +211,15 @@ const path=require('node:path'),http=require('node:http');
   assert.equal(await panelOpen(),false);
   await native.evaluate(()=>gpsMock.refresh({timestamp:Date.now(),coords:{latitude:30.0406,longitude:31.2306,accuracy:12,speed:4,heading:38}}));
   await mini.locator('.cockpit-v4-position .heading').waitFor();
+  const compass=mini.locator('.tabloh-map-compass');
+  assert.equal(await compass.getAttribute('data-orientation'),'north');
+  await compass.click();
+  assert.equal(await compass.getAttribute('data-orientation'),'heading');
+  await native.waitForFunction(()=>document.querySelector('.cockpit-v4-map .tabloh-map-compass-needle')?.style.transform!=='rotate(0deg)');
+  assert.equal(await panelOpen(),false,'compass does not open the large map');
+  await compass.click();
+  assert.equal(await compass.getAttribute('data-orientation'),'north');
+  assert.equal(await compass.locator('span').evaluate(x=>x.style.transform),'rotate(0deg)');
   const miniBox=await mini.boundingBox();
   native.once('dialog',dialog=>dialog.accept());
   await native.mouse.click(miniBox.x+miniBox.width*.68,miniBox.y+miniBox.height*.48);
@@ -288,6 +301,7 @@ const path=require('node:path'),http=require('node:http');
   const failure=await browser.newPage();
   await failure.route('**/precision-ui.js?*',route=>route.abort());
   await failure.goto(base+'?mode=drive');
+  await failure.locator('#cockpitEntryStatus').waitFor();
   assert.match(await failure.locator('#cockpitEntryStatus').textContent(),/تعذر فتح/);
   assert.equal(await failure.locator('#cockpit').isVisible(),false);
   assert.equal(await failure.locator('#cockpitEntry a').getAttribute('href'),'../index.html#/home');

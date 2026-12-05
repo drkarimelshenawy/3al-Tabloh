@@ -26,13 +26,14 @@
   if(!root.Capacitor?.isNativePlatform?.()||!['drive','autohome'].includes(doc.body.dataset.runtime))return;
   const preview=doc.querySelector('.auto-nav .nav-compass'),L=root.L,gpsStart=doc.getElementById('gpsStart');
   if(!preview||!gpsStart)return;
+  const headingUI=doc.body.dataset.runtime==='drive'?root.TablohMapHeading:null;
   const en=doc.documentElement.lang==='en',t=(ar,english)=>en?english:ar;
   const el=(tag,text)=>{const n=doc.createElement(tag);if(text!==undefined)n.textContent=text;return n};
   const svg=preview.querySelector('svg'),card=preview.parentElement;
   let enabled=false,dark=true;try{enabled=root.localStorage.getItem(PREF)==='yes';dark=root.localStorage.getItem(PREF+':theme')!=='light'}catch{}
   let navigationRoute=null,liveRoute=null,routeRenderer=null;
   let lastFix=null,map=null,tiles=null,marker=null,canvas=null,follow=true,lastPan=0,disposed=false,resize=null,tileFailed=false,tileReady=false,tripAt=0,lastSpeed=null,lastZoom=0,band=16,manualZoom=false,adjusting=false;
-  let gpsPhase='stopped',retrying=false,lastKnown=null,drawnPoint=null,drawnAt=0,markerFrame=null,canvasOpen=null;
+  let compass=null,gpsPhase='stopped',retrying=false,lastKnown=null,drawnPoint=null,drawnAt=0,markerFrame=null,canvasOpen=null;
   function cancelMarker(){if(markerFrame!==null){root.cancelAnimationFrame?.(markerFrame);markerFrame=null}}
   function paintMarker(point,animate){
    cancelMarker();const from=drawnPoint,interval=lastFix.timestamp-drawnAt;drawnAt=lastFix.timestamp;
@@ -75,22 +76,22 @@
   }
   function stopMap(){
    clearMapRoute();
-   cancelMarker();canvasOpen?.abort();canvasOpen=null;drawnAt=0;drawnPoint=null;resize?.disconnect();resize=null;if(map){map.remove();map=null}canvas?.remove();canvas=null;tiles=null;marker=null;follow=true;tileFailed=false;tileReady=false;lastPan=0;lastZoom=0;band=16;manualZoom=false;
+   cancelMarker();canvasOpen?.abort();canvasOpen=null;drawnAt=0;drawnPoint=null;resize?.disconnect();resize=null;compass?.destroy();compass=null;if(map){map.remove();map=null}canvas?.remove();canvas=null;tiles=null;marker=null;follow=true;tileFailed=false;tileReady=false;lastPan=0;lastZoom=0;band=16;manualZoom=false;
    delete preview.dataset.liveMap;if(svg)svg.style.opacity='';
   }
   function status(){
-   quickState();
+   quickState();compass?.update(validFix(lastFix)?lastFix.heading:null);
    if(!enabled||disposed||doc.hidden){message('');return}
    if(!root.TablohGpsScreen){message(t('خدمة الموقع غير متاحة على الجهاز ده.','Location is unavailable on this device.'));return}
    if(!L){message(t('محرك الخريطة غير متاح','Map engine unavailable'));return}
    if(!root.navigator?.userAgent?.includes('3al-Tabloh (+https://github.com/drkarimelshenawy/3al-Tabloh)')){message(t('تعذر التحقق من هوية طلبات الخريطة','Map request identity unavailable'));return}
    if(!validFix(lastFix)){
-    if(map&&lastKnown){message(t('لا توجد إشارة GPS • آخر موقع معروف','No GPS signal • Last known location'));return}
+    if(map&&lastKnown){message(t('GPS منقطع · آخر موقع معروف','GPS lost · Last known location'));return}
     const reason={
      denied:t('اسمح بالموقع الدقيق من إعدادات Android.','Allow precise location in Android settings.'),
-     weak:t('إشارة الموقع ضعيفة. جرّب في مكان مفتوح.','Weak GPS signal. Try in an open area.'),
-     error:t('تعذر تحديد الموقع. تأكد إن خدمة الموقع شغالة.','Location unavailable. Check that location services are on.'),
-     'error-active':t('انقطعت إشارة الموقع. أعد المحاولة.','GPS signal lost. Try again.')
+     weak:t('إشارة الموقع ضعيفة','Weak GPS signal. Try in an open area.'),
+     error:t('GPS غير متاح','Location unavailable. Check that location services are on.'),
+     'error-active':t('إشارة GPS منقطعة','GPS signal lost. Try again.')
     };
     message(reason[gpsPhase]||(['request','waiting'].includes(gpsPhase)?'':t('اضغط الزر لتحديد موقعك.','Tap the button to locate yourself.')));return;
    }
@@ -108,7 +109,7 @@
    canvas=el('div');canvas.className='cockpit-v4-map';canvas.classList.toggle('cockpit-v4-dark',dark);canvas.setAttribute('aria-label',t('خريطة الموقع الحالي','Current location map'));
    preview.prepend(canvas);preview.dataset.liveMap='true';if(svg)svg.style.opacity='0';
    try{
-    map=L.map(canvas,{zoomControl:true,attributionControl:true,zoomAnimation:true,fadeAnimation:false,markerZoomAnimation:true,scrollWheelZoom:false,worldCopyJump:false,maxBounds:[[-85,-180],[85,180]],maxBoundsViscosity:1}).setView([lastFix.lat,lastFix.lon],16);
+    map=L.map(canvas,{...headingUI?.options,zoomControl:true,attributionControl:true,zoomAnimation:true,fadeAnimation:false,markerZoomAnimation:true,scrollWheelZoom:false,worldCopyJump:false,maxBounds:[[-85,-180],[85,180]],maxBoundsViscosity:1}).setView([lastFix.lat,lastFix.lon],16);
     map.attributionControl.setPrefix(false);
     map.zoomControl.setPosition('bottomleft');
     tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{minZoom:2,maxZoom:19,keepBuffer:1,updateWhenIdle:true,updateWhenZooming:false,noWrap:true,attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>'});
@@ -116,7 +117,7 @@
     tiles.on('tileload',()=>{tileReady=true;status()});
     tiles.addTo(map);
     const icon=L.divIcon({className:'cockpit-v4-position',html:'<span></span>',iconSize:[20,20],iconAnchor:[10,10]});
-    marker=L.marker([lastFix.lat,lastFix.lon],{icon,interactive:false,keyboard:false}).addTo(map);drawnPoint=[lastFix.lat,lastFix.lon];
+    marker=L.marker([lastFix.lat,lastFix.lon],{icon,interactive:false,keyboard:false,rotateWithView:true}).addTo(map);drawnPoint=[lastFix.lat,lastFix.lon];
     map.on('dragstart',()=>{follow=false});
     map.on('zoomstart',()=>{if(!adjusting)manualZoom=true});
     // Do not trigger the old preview's click/keyboard navigation when using Leaflet.
@@ -132,6 +133,7 @@
     canvas.addEventListener('keydown',event=>event.stopPropagation());
     const recenter=el('button',t('موقعي','My location'));recenter.type='button';recenter.className='cockpit-v4-map-control';
     recenter.onclick=event=>{event.stopPropagation();if(!safe())return;follow=true;manualZoom=false;if(!validFix(lastFix)){void showLocation();return}if(!allowed())return;band=zoomBand(lastSpeed,16);adjusting=true;try{map.setView([lastFix.lat,lastFix.lon],band,{animate:false})}finally{adjusting=false}};canvas.append(recenter);
+    compass=headingUI?.mount(map,canvas,t,safe)||null;
     // Attribution and Leaflet controls remain native Leaflet elements. No prefetch or custom caching.
     if(root.ResizeObserver){resize=new root.ResizeObserver(()=>{if(map&&!doc.hidden)map.invalidateSize({pan:false,debounceMoveend:true})});resize.observe(canvas)}
     paintRoute();setInteraction();status();
