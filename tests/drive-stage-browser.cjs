@@ -36,6 +36,26 @@ const path=require('node:path'),http=require('node:http');
    assert.equal(await page.locator('#time').count(),1);
    assert.notEqual(await page.locator('#time').textContent(),'--:--');
    assert.equal(await page.locator('#gpsDescription').count(),1);
+   if(mode==='drive'){
+    const layout=await page.evaluate(()=>{
+     const stage=document.querySelector('.auto-stage');
+     const box=s=>{const r=stage.querySelector(s).getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,right:r.right,bottom:r.bottom}};
+     return {stage:stage.clientWidth,map:box('.auto-nav'),dial:box('.auto-cluster'),car:box('.auto-vehicle'),media:box('.auto-media'),trip:box('.precision-trip')};
+    });
+    assert.ok(layout.map.w>=layout.stage*.47&&layout.map.right<=layout.dial.x);
+    assert.equal(layout.dial.y,layout.car.y);
+    assert.ok(layout.dial.right<=layout.car.x&&layout.car.bottom<=layout.media.y&&layout.media.bottom<=layout.trip.y);
+    await page.setViewportSize({width:390,height:844});
+    const portrait=await page.evaluate(()=>{
+     const stage=document.querySelector('.auto-stage');
+     const box=s=>{const r=stage.querySelector(s).getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,right:r.right,bottom:r.bottom}};
+     return {stage:stage.clientWidth,map:box('.auto-nav'),dial:box('.auto-cluster'),car:box('.auto-vehicle'),media:box('.auto-media'),trip:box('.precision-trip')};
+    });
+    assert.ok(portrait.map.w>=portrait.stage*.95 && portrait.map.bottom<=portrait.dial.y);
+    assert.equal(portrait.dial.y,portrait.car.y);
+    assert.ok(portrait.dial.right<=portrait.car.x&&portrait.car.bottom<=portrait.trip.y&&portrait.trip.bottom<=portrait.media.y);
+    await page.setViewportSize({width,height});
+   }
    if(panel){
     await page.locator('#driveLauncherPanel[open]').waitFor();
     await page.locator('#driveLauncherPanel .runtime-close').click();
