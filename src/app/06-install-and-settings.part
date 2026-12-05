@@ -5,6 +5,7 @@ function settingsInstall(opts={}){
   if(typeof opts!=='object'||opts===null)opts={};
   return installOptionsScreen(opts.source||'settings',opts.slide??onboardingIndex);
  }
+ const fromAbout=globalThis.location?.hash==='#/settings/install?from=about';
  let noticeCode=appCoreNoticeCode;appCoreNoticeCode=0;
  settingsBack(T('تحديث التطبيق','App update'),`<section class="settings-update" id="settingsUpdate" data-state="idle">
   <div class="settings-update-heading"><span class="settings-about-icon" aria-hidden="true">${drawerIcon('install')}</span><div><h2>${T('تحديث عَ التابلوه','Update 3al-Tabloh')}</h2><p>${T('راجع الإصدار المتاح وثبّته من هنا.','Check for and install the latest available version.')}</p></div></div>
@@ -12,7 +13,7 @@ function settingsInstall(opts={}){
   <div class="settings-update-progress" id="updateProgress" hidden><progress id="updateMeter" aria-label="${T('تقدم التنزيل','Download progress')}" dir="ltr"></progress><bdi id="updatePercent"></bdi></div>
   <p class="settings-update-status" id="updateStatus" role="status" aria-atomic="true"></p>
   <div class="settings-update-actions"><button type="button" class="primary" id="updateAction"></button><button type="button" class="secondary" id="updateCheckAgain" hidden>${T('إعادة التحقق','Check again')}</button></div>
- </section>`);
+ </section>`,fromAbout?{parent:'#/settings/about',parentLabel:T('حول التطبيق','About')}:undefined);
  const get=id=>document.getElementById(id);
  const view=get('settingsUpdate'),action=get('updateAction'),checkAgain=get('updateCheckAgain'),status=get('updateStatus'),available=get('updateAvailable'),version=get('updateVersion');
  const progress=get('updateProgress'),meter=get('updateMeter'),percent=get('updatePercent');
@@ -64,7 +65,7 @@ function settingsInstall(opts={}){
  })}
  checkAgain.onclick=check;
  stage('idle',T('التحقق من التحديثات','Check for updates'),check);
- if(noticeCode)void check();
+ if(noticeCode||fromAbout)void check();
 }
 
 const DRIVER_STORE='driverProfilesV1';
@@ -201,15 +202,29 @@ async function settingsBackup(){
 function settingsAbout(){
  const native=window.TablohNativeApp===true;
  const rows=[
-  ['privacy/',T('سياسة الخصوصية','Privacy policy'),'insurance'],
-  ['terms/',T('شروط الاستخدام','Terms of service'),'documents'],
-  ['mailto:AppCore.web@gmail.com',T('الدعم والتواصل','Support and contact'),'user']
+  ['privacy/',T('سياسة الخصوصية','Privacy policy')],
+  ['terms/',T('شروط الاستخدام','Terms of service')],
+  ['mailto:AppCore.web@gmail.com',T('الدعم والتواصل','Support and contact')]
  ];
  settingsBack(T('حول التطبيق','About'),`<section class="settings-about" aria-label="${T('معلومات التطبيق','App information')}">
- <div class="settings-about-hero"><span class="settings-about-brand" aria-hidden="true"></span><div><h2>${T('عَ التابلوه','3al-Tabloh')}</h2><p>${T('إدارة سيارتك ومتابعة الصيانة','Manage your vehicle and maintenance')}</p><span class="settings-about-version">${T('الإصدار','Version')} <bdi>${esc(APP_VERSION)}</bdi></span></div></div>
- ${native?`<a href="#/settings/install" class="settings-about-update"><span class="settings-about-icon">${drawerIcon('install')}</span><span><strong>${T('تحديث التطبيق','App update')}</strong><small>${T('تحقّق من وجود إصدار جديد','Check for a new version')}</small></span><span class="settings-about-chevron">${drawerIcon('chevron')}</span></a>`:''}
- <h3 class="settings-about-group-title">${T('الخصوصية والدعم','Privacy and support')}</h3>
- <nav class="settings-about-links" aria-label="${T('روابط التطبيق','App links')}">${rows.map(([href,label,icon])=>`<a href="${href}" ${href==='privacy/'||href==='terms/'?'data-legal-link':''}><span class="settings-about-icon" aria-hidden="true">${drawerIcon(icon)}</span><strong>${label}</strong><span class="settings-about-chevron" aria-hidden="true">${drawerIcon('chevron')}</span></a>`).join('')}</nav>
+ <header class="settings-about-hero">
+  <h2 class="about-wordmark"><img src="assets/studio/header-logo.webp" width="720" height="240" alt="${T('عَ التابلوه','3al-Tabloh')}"></h2>
+  <p class="about-subtitle">${T('مساعدك على الطريق','Your driving companion')}</p>
+ </header>
+ <span class="settings-about-version">${T('الإصدار','Version')} <bdi>${esc(APP_VERSION)}</bdi></span>
+ <p class="about-tagline">${T('عربيتك. صيانتها. مشاويرك.','Your vehicle. Its maintenance. Your trips.')}</p>
+ <p class="about-description">${T('تابع الصيانة والمصروفات والرحلات، وخلّي أدوات القيادة في مكان واحد.','Track maintenance, expenses and trips, and keep your driving tools in one place.')}</p>
+ ${native?`<a href="#/settings/install?from=about" class="settings-about-update">${T('التحقق من وجود تحديثات','Check for updates')}</a>`:''}
+ <section class="settings-about-credit" aria-labelledby="aboutDeveloper">
+  <h3 id="aboutDeveloper">${T('تطوير','Developed by')}</h3>
+  <div class="about-developer-art" aria-hidden="true">
+   <img class="about-developer-light" src="assets/studio/ka-light.webp" width="384" height="384" alt="">
+   <img class="about-developer-dark" src="assets/studio/ka-dark.webp" width="384" height="384" alt="">
+  </div>
+  <strong dir="ltr">K.A</strong>
+  <small>${T('© 2026 K.A · جميع الحقوق محفوظة.','© 2026 K.A · All rights reserved.')}</small>
+ </section>
+ <nav class="settings-about-links" aria-label="${T('روابط التطبيق','App links')}">${rows.map(([href,label])=>`<a href="${href}" ${href==='privacy/'||href==='terms/'?'data-legal-link':''}>${label}</a>`).join('')}</nav>
  </section>`);
  bindLegalLinks();
 }

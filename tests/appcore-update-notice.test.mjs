@@ -30,7 +30,7 @@ test('Android wiring retains OS permission and the existing verified update flow
  assert.match(service,/getImportance\(\)==NotificationManager\.IMPORTANCE_NONE/);
  assert.match(plugin,/handleOnResume/);assert.match(plugin,/handleOnNewIntent/);
  assert.match(configure,/com\.google\.firebase\.MESSAGING_EVENT/);
- assert.match(settings,/const code=noticeCode;noticeCode=0;/);assert.match(settings,/code\?await update\.checkNotice\(code\):await update\.check\(\)/);assert.match(settings,/if\(noticeCode\)void check\(\)/);
+ assert.match(settings,/const code=noticeCode;noticeCode=0;/);assert.match(settings,/code\?await update\.checkNotice\(code\):await update\.check\(\)/);assert.match(settings,/if\(noticeCode\|\|fromAbout\)void check\(\)/);
  assert.match(boot,/routePath\('#\/settings\/install'\)/);
 });
 
