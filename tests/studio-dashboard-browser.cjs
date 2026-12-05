@@ -56,7 +56,11 @@ const types={'.html':'text/html','.js':'application/javascript','.mjs':'applicat
     assert.equal(await page.locator('#historyType').inputValue(),'مصروف');
     assert.equal(await page.locator('.logitem:not(.hidden)').count(),1);
     await page.locator('[data-nav=home]').click();
-    await page.locator('.dashboard-drive').click();await page.locator('#driveOpenConfirm').waitFor();
+    await page.locator('.dashboard-drive').click();
+    await page.waitForURL(/\/cockpit\/index\.html\?mode=drive$/);
+    await page.locator('.auto-stage').waitFor();
+    assert.equal(await page.locator('body').getAttribute('data-runtime'),'drive');
+    assert.equal(await page.locator('#driveOpenConfirm').count(),0);
     assert.deepEqual(errors,[]);
    }
    await page.close();

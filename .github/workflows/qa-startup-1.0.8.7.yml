@@ -1,4 +1,4 @@
-# Rerun the consolidated release gate after matching UI fixtures to the shipped behavior.
+# Consolidated release gate for verified fullscreen map and current entry points.
 name: AlTabloh 1.0.8.7 signed field QA
 on:
   push:
