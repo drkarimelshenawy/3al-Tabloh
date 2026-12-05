@@ -13,6 +13,9 @@ html.dark #app>.app-frame{
 #app>.app-frame:has(.tabloh-dashboard)>.screen{background:radial-gradient(ellipse at 14% 2%,color-mix(in srgb,var(--studio-card) 70%,transparent),transparent 62%),var(--studio-bg)!important}
 #app>.app-frame>.app-header{background:linear-gradient(175deg,var(--studio-chrome),color-mix(in srgb,var(--studio-chrome) 87%,var(--studio-bg)))!important;border-bottom:1px solid var(--studio-edge);color:var(--studio-ink);box-shadow:var(--studio-shadow)}
 #app>.app-frame>.app-header :is(.hamb,.head-bell){color:var(--studio-ink)}
+.side-drawer.navigation-drawer .drawer-brand .studio-header-logo{
+ width:min(190px,calc(100% - 54px));margin:0!important;max-width:100%;
+}
 #app>.app-frame>.app-header:has(.dashboard-drive){display:grid;grid-template-columns:40px minmax(0,1fr) auto 40px;gap:clamp(3px,1vw,12px);align-items:center;min-height:60px;padding-inline:clamp(4px,2vw,24px)}
 #app>.app-frame>.app-header:has(.dashboard-drive) .dash-logo{position:static!important;transform:none!important;min-width:0;justify-self:center;width:100%;max-width:240px}
 #app>.app-frame>.app-header:has(.dashboard-drive) .dash-logo img{display:block;max-height:50px;width:100%;object-fit:contain}
@@ -113,7 +116,8 @@ html.dark:has(.tabloh-dashboard) #app{background:#061520!important}
 #app .tabloh-dashboard .unified-feature-link .studio-brand-icon{width:30px}
 
 /* Owner-supplied mark, composited directly over the header in both themes. */
-#app>.app-frame>.app-header .dash-logo .studio-header-logo{
+#app>.app-frame>.app-header .dash-logo .studio-header-logo,
+.side-drawer.navigation-drawer .drawer-brand .studio-header-logo{
  display:block;width:min(100%,190px);height:auto;max-height:56px;aspect-ratio:3;object-fit:contain;
  margin:0 auto!important;padding:0;background:transparent;border:0;border-radius:0;
  box-shadow:none;box-sizing:border-box;
@@ -165,7 +169,8 @@ html:not(.dark) #app .tabloh-dashboard [data-tone=garage]{--tone:#8885e1!importa
  background:radial-gradient(ellipse at 25% 0%,#ff941b44,transparent 90%),color-mix(in srgb,var(--studio-amber) 14%,var(--studio-chrome))!important;
 }
 
-html.dark #app>.app-frame>.app-header .dash-logo .studio-header-logo{
+html.dark #app>.app-frame>.app-header .dash-logo .studio-header-logo,
+html.dark .side-drawer.navigation-drawer .drawer-brand .studio-header-logo{
  filter:url("studio/header-logo-dark.svg#night-wordmark");
 }
 

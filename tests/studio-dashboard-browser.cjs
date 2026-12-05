@@ -37,6 +37,22 @@ const types={'.html':'text/html','.js':'application/javascript','.mjs':'applicat
    const mark=await logo.evaluate(img=>{const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;const ctx=c.getContext('2d');ctx.drawImage(img,0,0);const corners=[[0,0],[c.width-1,0],[0,c.height-1],[c.width-1,c.height-1]].map(([x,y])=>ctx.getImageData(x,y,1,1).data[3]);const css=getComputedStyle(img);return {corners,border:css.borderTopWidth,bg:css.backgroundColor,shadow:css.boxShadow,filter:css.filter}});
    assert.deepEqual(mark.corners,[0,0,0,0]);assert.equal(mark.border,'0px');assert.equal(mark.bg,'rgba(0, 0, 0, 0)');assert.equal(mark.shadow,'none');
    if(theme==='dark')assert.match(mark.filter,/night-wordmark/);else assert.equal(mark.filter,'none');
+   await page.locator('.app-header .global-menu').click();
+   const drawer=page.locator('.navigation-drawer.open');
+   const drawerLogo=drawer.locator('.drawer-brand img');
+   await drawerLogo.waitFor();
+   assert.equal(await drawerLogo.getAttribute('src'),await logo.getAttribute('src'));
+   const drawerMark=await drawerLogo.evaluate(async img=>{
+    await img.decode();
+    const css=getComputedStyle(img),rect=img.getBoundingClientRect();
+    const close=img.nextElementSibling.getBoundingClientRect();
+    return {filter:css.filter,bg:css.backgroundColor,border:css.borderTopWidth,shadow:css.boxShadow,
+      separated:rect.right<=close.left+1||close.right<=rect.left+1};
+   });
+   assert.deepEqual(drawerMark,{filter:mark.filter,bg:mark.bg,border:mark.border,shadow:mark.shadow,separated:true});
+   if(process.env.TABLOH_DASH_CAPTURE && width===740)await page.screenshot({path:path.join(process.env.TABLOH_DASH_CAPTURE,'drawer-'+theme+'.png'),animations:'disabled'});
+   await drawer.locator('.close-drawer').click();
+   await drawer.waitFor({state:'hidden'});
    const headerBoxes=await page.locator(".app-header").evaluate(el=>[...el.querySelectorAll("button,img.studio-header-logo,a")].map(x=>[x.getBoundingClientRect().left,x.getBoundingClientRect().right]).sort((a,b)=>a[0]-b[0]));
    assert.ok(headerBoxes.every(([l,r],i)=>l>=0 && r<=width+1 && (!i || l>=headerBoxes[i-1][1]-1)), JSON.stringify(headerBoxes));
    assert.equal(await dashboard.locator('.dashboard-shortcuts > a').count(),6);
