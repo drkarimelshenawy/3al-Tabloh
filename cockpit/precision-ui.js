@@ -104,6 +104,13 @@ document.addEventListener('DOMContentLoaded',()=>queueMicrotask(()=>queueMicrota
  garage.classList.add('vehicle-open');garage.title=say('فتح الجراج','Open Garage');
  const trip=document.createElement('button');trip.type='button';trip.className='precision-trip';trip.textContent=say('الرحلة','Trip');trip.onclick=()=>{const panel=document.getElementById('tripTrackingPanel');if(panel){main.querySelectorAll(':scope > details[open]').forEach(p=>p.open=false);panel.open=true;panel.querySelector('button:not([disabled])')?.focus({preventScroll:true})}else location.assign('../trips/index.html')};document.querySelector('.auto-stage').append(trip);
  if(mode==='autohome'){
+  const drive=document.createElement('a');
+  drive.className='precision-drive-entry';drive.href='index.html?mode=drive';
+  const driveLabel=say('وضع القيادة','Drive Mode');
+  drive.setAttribute('aria-label',driveLabel);drive.title=driveLabel;
+  drive.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M4 9h5l1.6 1.6M20 9h-5l-1.6 1.6M11 14l-1 6m3-6 1 6"/></svg>';
+  const driveText=document.createElement('span');driveText.textContent=driveLabel;drive.append(driveText);
+  bar.prepend(drive);
   const glass=document.createElement('section');glass.className='precision-home-clock';glass.append(document.getElementById('time'),document.getElementById('today'));document.querySelector('.auto-stage').append(glass);
   const side=document.createElement('nav');side.className='precision-sidebar';side.setAttribute('aria-label',say('تنقل AutoHome','AutoHome navigation'));
   for(const action of ['launcher','navigation','media','phone','apps','settings']){const original=document.querySelector('.auto-dock [data-auto-action="'+action+'"]')||document.querySelector('.auto-home-actions [data-auto-action="'+action+'"]');if(original){const b=original.cloneNode(true);side.append(b)}}

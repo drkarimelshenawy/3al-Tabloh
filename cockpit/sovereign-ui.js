@@ -12,7 +12,7 @@ document.addEventListener('DOMContentLoaded',()=>queueMicrotask(()=>{
  const main=doc.getElementById('cockpit'),hero=main.querySelector('.hero-tile'),clock=doc.getElementById('time'),date=doc.getElementById('today'),seed=main.querySelector('.cockpit-grid'),panels=[...main.querySelectorAll(':scope>details')];
  main.className='automotive';
  const button=(a,n,label)=>'<button type="button" data-auto-action="'+a+'" aria-label="'+label+'">'+icon(n)+'<span>'+label+'</span></button>';
- main.insertAdjacentHTML('beforeend','<section class="auto-stage"><article class="auto-nav auto-surface"><header>'+icon('nav')+'<b>'+say('الملاحة','NAVIGATION')+'</b></header><div class="nav-compass">'+icon('nav')+'</div><h2>'+say('إلى أين تتجه؟','Where to next?')+'</h2><p>'+say('حدد الوجهة لعرض المسار وبدء التوجيه','Choose a destination to preview the route and start guidance')+'</p>'+button('navigation','nav',say('اختيار الوجهة','Choose destination'))+'</article><section class="auto-cluster" id="autoCluster"></section><article class="auto-media auto-surface"><header>'+icon('media')+'<b>'+say('الوسائط','MEDIA')+'</b></header><div class="media-art">'+icon('media')+'</div><h2 id="autoTrack">'+say('لا توجد وسائط مختارة','No media selected')+'</h2><p id="autoPlayback">'+say('تشغيل محلي من جهازك','Local playback from your device')+'</p><div class="auto-transport">'+button('media','media',say('اختيار ملف','Choose file'))+button('play','play',say('تشغيل / إيقاف','Play / pause'))+'</div></article><article class="auto-vehicle auto-surface">'+icon('car')+'<div><small>'+say('المركبة والرحلة','VEHICLE & TRIP')+'</small><b>'+say('فتح الجراج','Open Garage')+'</b></div>'+button('vehicle','car',say('الجراج','Garage'))+button('trips','trip',say('الرحلات','Trips'))+'</article><section class="auto-favorites auto-surface" id="autoFavorites"></section></section><nav class="auto-dock">'+[['navigation','nav',say('الملاحة','Navigate')],['media','media',say('الوسائط','Media')],['apps','apps',say('التطبيقات','Apps')],['gps','gps','GPS'],['obd','obd','OBD'],['design','settings',say('التصميم','Design')],['launcher','home','Home']].map(x=>button(...x)).join('')+'</nav>');
+ main.insertAdjacentHTML('beforeend','<section class="auto-stage"><article class="auto-nav auto-surface"><header>'+icon('nav')+'<b>'+say('الملاحة','NAVIGATION')+'</b></header><div class="nav-compass">'+icon('nav')+'</div><h2>'+say('إلى أين تتجه؟','Where to next?')+'</h2><p>'+say('حدد الوجهة لعرض المسار وبدء التوجيه','Choose a destination to preview the route and start guidance')+'</p>'+button('navigation','nav',say('اختيار الوجهة','Choose destination'))+'</article><section class="auto-cluster" id="autoCluster"></section><article class="auto-media auto-surface"><header>'+icon('media')+'<b>'+say('الوسائط','MEDIA')+'</b></header><div class="media-art">'+icon('media')+'</div><h2 id="autoTrack">'+say('لا توجد وسائط مختارة','No media selected')+'</h2><p id="autoPlayback">'+say('تشغيل محلي من جهازك','Local playback from your device')+'</p><div class="auto-transport">'+button('media','media',say('اختيار ملف','Choose file'))+button('play','play',say('تشغيل / إيقاف','Play / pause'))+'</div></article><article class="auto-vehicle auto-surface">'+icon('car')+'<div><small>'+say('المركبة والرحلة','VEHICLE & TRIP')+'</small><b>'+say('فتح الجراج','Open Garage')+'</b></div>'+button('vehicle','car',say('الجراج','Garage'))+button('trips','trip',say('الرحلات','Trips'))+'</article><section class="auto-favorites auto-surface" id="autoFavorites" hidden></section></section><nav class="auto-dock">'+[['navigation','nav',say('الملاحة','Navigate')],['media','media',say('الوسائط','Media')],['apps','apps',say('التطبيقات','Apps')],['gps','gps','GPS'],['obd','obd','OBD'],['design','settings',say('التصميم','Design')],['launcher','home','Home']].map(x=>button(...x)).join('')+'</nav>');
  const bar=doc.querySelector('.runtime-bar');bar.classList.add('auto-status');const clockBox=doc.createElement('div');clockBox.className='auto-clock';clockBox.append(clock,date);bar.insertBefore(clockBox,bar.lastElementChild);
  const signals=doc.createElement('div');signals.className='auto-signals';bar.insertBefore(signals,bar.lastElementChild);
  for(const [id,label] of [['gpsStatus','GPS'],['obdStatus','OBD']]){const source=doc.getElementById(id),b=doc.createElement('button');b.type='button';b.textContent=label;b.onclick=()=>open(label.toLowerCase());signals.append(b);if(source){const sync=()=>{b.title=source.textContent||say('غير نشط','Inactive');b.setAttribute('aria-label',label+': '+b.title)};const observer=new MutationObserver(sync);observer.observe(source,{childList:true,subtree:true,characterData:true});sync();root.addEventListener('pagehide',()=>observer.disconnect(),{once:true})}}
@@ -52,33 +52,28 @@ document.addEventListener('DOMContentLoaded',()=>queueMicrotask(()=>{
 
  const FAVORITES_KEY='3al-tabloh:drive:favorites:v1';
  const ORDER_KEY='3al-tabloh:autohome:favorite-order:v1';
- const shortcutSpecs=[
-  ['navigation','nav',say('الملاحة','Navigation')],
-  ['media','media',say('الميديا','Media')],
-  ['phone','phone',say('الهاتف','Phone')],
-  ['apps','apps',say('التطبيقات','Apps')]
- ];
- let favorites=[];
- try{favorites=JSON.parse(localStorage.getItem(FAVORITES_KEY)||'[]');if(!Array.isArray(favorites))favorites=[]}catch{}
- let orderedIds=null;
+ const readFavorites=()=>{try{
+  const stored=JSON.parse(localStorage.getItem(FAVORITES_KEY)||'[]');
+  return Array.isArray(stored)?stored.filter(a=>typeof a?.packageName==='string'&&a.packageName&&typeof a.label==='string'):[];
+ }catch{return []}};
+ let favorites=readFavorites();
+ let orderedIds=[];
  try{const saved=JSON.parse(localStorage.getItem(ORDER_KEY)||'null');
-  if(Array.isArray(saved))orderedIds=saved.filter(v=>typeof v==='string').slice(0,32);
+  // Existing app order is retained; legacy built-in action IDs no longer render.
+  if(Array.isArray(saved))orderedIds=saved.filter(v=>typeof v==='string'&&v.startsWith('app:')).slice(0,32);
  }catch{}
+ const isVisible=app=>!root.TablohHiddenApps?.has(app.packageName);
  function entries(){
-  const actions=shortcutSpecs.map(([action,glyph,label])=>({id:'action:'+action,action,glyph,label}));
-  const pinned=favorites.filter(a=>typeof a?.packageName==='string'&&typeof a.label==='string'&&!root.TablohHiddenApps?.has(a.packageName))
-   .map(app=>({id:'app:'+app.packageName,app,label:app.label,glyph:'apps'}));
-  const all=[...actions,...pinned];
-  if(!orderedIds)return all;
-  const m=new Map(all.map(entry=>[entry.id,entry]));
-  const used=new Set(),out=[];
-  for(const id of orderedIds){const entry=m.get(id);if(entry&&!used.has(id)){out.push(entry);used.add(id)}}
-  // Newly pinned apps are appended; removed built-in actions stay removed.
-  for(const entry of pinned)if(!used.has(entry.id))out.push(entry);
-  return out;
+  const pins=new Map(favorites.filter(isVisible).map(app=>['app:'+app.packageName,app]));
+  const out=[];
+  for(const id of orderedIds){if(pins.has(id)){out.push([id,pins.get(id)]);pins.delete(id)}}
+  return [...out,...pins].map(([id,app])=>({id,app,label:app.label}));
  }
  function saveOrder(items){
-  orderedIds=items.map(v=>v.id).slice(0,32);
+  // Reordering visible favorites must not discard the places of hidden apps.
+  const visible=items.map(v=>v.id);
+  const hidden=new Set(favorites.filter(app=>!isVisible(app)).map(app=>'app:'+app.packageName));
+  orderedIds=orderedIds.map(id=>hidden.has(id)?id:visible.shift()).filter(Boolean).concat(visible).slice(0,32);
   try{localStorage.setItem(ORDER_KEY,JSON.stringify(orderedIds))}catch{}
   draw();
  }
@@ -102,55 +97,63 @@ document.addEventListener('DOMContentLoaded',()=>queueMicrotask(()=>{
    const remove=doc.createElement('button');remove.type='button';remove.textContent='×';
    remove.setAttribute('aria-label',say('إزالة ','Remove ')+entry.label);
    remove.onclick=()=>{
-    if(entry.app){
-     favorites=favorites.filter(a=>a.packageName!==entry.app.packageName);
-     try{localStorage.setItem(FAVORITES_KEY,JSON.stringify(favorites))}catch{}
-    }
+    favorites=favorites.filter(a=>a.packageName!==entry.app.packageName);
+    try{localStorage.setItem(FAVORITES_KEY,JSON.stringify(favorites))}catch{}
     saveOrder(items.filter(x=>x.id!==entry.id));manageFavorites();
    };line.append(remove);manager.append(line);
   });
-  const reset=doc.createElement('button');reset.type='button';reset.className='precision-pref-save';
-  reset.textContent=say('استعادة الاختصارات الأساسية','Restore default shortcuts');
-  reset.onclick=()=>{const pinned=entries().filter(x=>x.app);orderedIds=null;saveOrder([...shortcutSpecs.map(([action,glyph,label])=>({id:'action:'+action,action,glyph,label})),...pinned]);manageFavorites()};
-  manager.append(reset);
   const close=doc.createElement('button');close.type='button';close.className='precision-action-close';
   close.textContent=say('تم','Done');close.onclick=()=>manager.close();manager.append(close);
  }
+ manager.addEventListener('close',()=>root.dispatchEvent(new Event('tabloh-favorite-manager-closed')));
  manager.addEventListener('click',e=>{if(e.target===manager)manager.close()});
+ const box=doc.getElementById('autoFavorites');
+ box.setAttribute('aria-label',say('المفضلة','Favorites'));
+ const list=doc.createElement('div');list.className='precision-favorite-list';box.append(list);
+ const edit=doc.createElement('button');edit.type='button';edit.className='precision-fav-edit';
+ edit.textContent=say('ترتيب المفضلة','Reorder favorites');edit.hidden=true;
+ const drawer=doc.querySelector('#driveAppsPanel .drive-apps-inner');
+ drawer?.insertBefore(edit,doc.getElementById('driveAppsList'));
+ edit.onclick=()=>{if(doc.body.dataset.drivingSafety==='active')return;manageFavorites();manager.showModal()};
+ const iconCache=new Map();
  function draw(){
-  const box=doc.getElementById('autoFavorites');box.replaceChildren();
-  const title=doc.createElement('small');title.textContent=say('المفضلة','FAVORITES');
-  const edit=doc.createElement('button');edit.type='button';edit.className='precision-fav-edit';
-  edit.textContent=say('ترتيب','Reorder');edit.onclick=()=>{manageFavorites();manager.showModal()};
-  title.append(edit);box.append(title);
-  const list=doc.createElement('div');list.className='precision-favorite-list';box.append(list);
+  if(mode!=='autohome')return;
   const items=entries().slice(0,24);
-  for(const entry of items){
+  box.hidden=!items.length;
+  edit.hidden=!items.length;
+  const offset=list.scrollLeft;
+  list.replaceChildren();
+  for(const {app,label} of items){
    const b=doc.createElement('button');b.type='button';
-   const badge=doc.createElement('span');badge.className='auto-fav-icon';badge.innerHTML=icon(entry.glyph);
+   const badge=doc.createElement('span');badge.className='auto-fav-icon';badge.innerHTML=icon('apps');
    b.append(badge);
-   if(entry.action){
-    b.dataset.autoAction=entry.action;
-   }else if(entry.app){
-    const plugin=root.TablohDriveNative?.plugin('TablohDrive');
-    if(plugin?.getAppIcon)void plugin.getAppIcon({packageName:entry.app.packageName}).then(result=>{
+   const plugin=root.TablohDriveNative?.plugin('TablohDrive');
+   if(plugin?.getAppIcon){
+    if(!iconCache.has(app.packageName)){
+     if(iconCache.size>=48)iconCache.clear();
+     iconCache.set(app.packageName,plugin.getAppIcon({packageName:app.packageName}).catch(()=>null));
+    }
+    void iconCache.get(app.packageName).then(result=>{
      const src=result?.dataUrl;
      if(b.isConnected&&typeof src==='string'&&src.startsWith('data:image/png;base64,')&&src.length<=70000){
-      const image=doc.createElement('img');image.src=src;image.alt='';image.decoding='async';
+      const image=doc.createElement('img');image.src=src;image.alt='';image.decoding='async';image.loading='lazy';
       badge.replaceChildren(image);
      }
-    }).catch(()=>{});
-    b.onclick=async()=>{try{const plugin=root.TablohDriveNative?.plugin('TablohDrive');
-     if(!plugin)return open('apps');await plugin.launchApp({packageName:entry.app.packageName});
-    }catch{open('apps')}};
+    });
    }
-   const name=doc.createElement('span');name.textContent=entry.label;name.dir='auto';
-   b.title=entry.label;b.append(name);list.append(b);
+   b.onclick=async()=>{try{
+    if(!plugin?.launchApp)return open('apps');
+    await plugin.launchApp({packageName:app.packageName});
+   }catch{open('apps')}};
+   const name=doc.createElement('span');name.textContent=label;name.dir='auto';
+   b.title=label;b.append(name);list.append(b);
   }
-  const add=doc.createElement('button');add.type='button';add.innerHTML=icon('apps');
-  const label=doc.createElement('span');label.textContent=say('إضافة تطبيق','Add app');
-  add.append(label);add.onclick=()=>open('apps');list.append(add);
+  list.scrollLeft=offset;
  }
+ root.addEventListener('storage',event=>{if(event.key===FAVORITES_KEY){favorites=readFavorites();draw()}});
+ doc.getElementById('driveAppsPanel')?.addEventListener('toggle',e=>{
+  if(e.currentTarget.open){favorites=readFavorites();draw()}
+ });
  let vehicleGeneration=0;
  async function vehicleSummary(){
   const generation=++vehicleGeneration;
@@ -232,6 +235,6 @@ document.addEventListener('DOMContentLoaded',()=>queueMicrotask(()=>{
  void vehicleSummary();
  doc.addEventListener('visibilitychange',()=>{if(!doc.hidden)void vehicleSummary()});
  root.addEventListener('tabloh-active-vehicle',()=>{void vehicleSummary()});
- root.addEventListener('tabloh-favorite',e=>{const app=e.detail;if(typeof app?.packageName!=='string'||typeof app.label!=='string')return;const exists=favorites.some(x=>x.packageName===app.packageName);favorites=favorites.filter(x=>x.packageName!==app.packageName);if(!exists)favorites.push({packageName:app.packageName,label:app.label});favorites=favorites.slice(-24);try{localStorage.setItem('3al-tabloh:drive:favorites:v1',JSON.stringify(favorites))}catch{}draw()});draw();
+ root.addEventListener('tabloh-favorite',e=>{const app=e.detail;if(typeof app?.packageName!=='string'||typeof app.label!=='string')return;favorites=readFavorites();const exists=favorites.some(x=>x.packageName===app.packageName);favorites=favorites.filter(x=>x.packageName!==app.packageName);if(!exists)favorites.push({packageName:app.packageName,label:app.label});favorites=favorites.slice(-24);try{localStorage.setItem(FAVORITES_KEY,JSON.stringify(favorites))}catch{}draw()});draw();
 }));
 })(globalThis);

@@ -22,6 +22,9 @@ function init(){
  const foldersKey='3al-tabloh:autohome:folders:v1';
  let folders={automatic:true,names:[],assignments:{},autoNames:{},order:[],disabledAuto:[]};
  try{const saved=JSON.parse(root.localStorage.getItem(foldersKey)||'null');if(saved&&Array.isArray(saved.names)&&saved.assignments&&typeof saved.assignments==='object')folders={automatic:saved.automatic!==false,names:saved.names.filter(x=>typeof x==='string'&&x.length<=40).slice(0,50),assignments:saved.assignments,autoNames:saved.autoNames&&typeof saved.autoNames==='object'?saved.autoNames:{},order:Array.isArray(saved.order)?saved.order.filter(x=>typeof x==='string').slice(0,60):[],disabledAuto:Array.isArray(saved.disabledAuto)?saved.disabledAuto.filter(x=>typeof x==='string'):[]}}catch{}
+ const pinHint=doc.createElement('p');
+ pinHint.hidden=true;pinHint.textContent=say('اضغط ☆ بجوار أي تطبيق لإضافته للمفضلة.','Select ☆ next to an app to add it to Favorites.');
+ panel.querySelector('.drive-apps-inner').insertBefore(pinHint,listing);
  const folderSelect=doc.createElement('select');folderSelect.setAttribute('aria-label',say('المجلد','Folder'));
  const folderTools=doc.createElement('div');folderTools.className='drive-folder-tools';
  const autoLabel=doc.createElement('label'),auto=doc.createElement('input');auto.type='checkbox';auto.checked=folders.automatic;autoLabel.append(auto,doc.createTextNode(say('تنظيم تلقائي','Automatic organization')));
@@ -47,6 +50,7 @@ function init(){
  tool(say('تقديم المجلد','Move folder first'),()=>{const name=folderSelect.value;if(!name)return;folders.order=[name,...folders.order.filter(x=>x!==name)];saveFolders()});
  tool(say('حذف المجلد','Delete folder'),()=>{const name=folderSelect.value;if(!name||!root.confirm(say('حذف المجلد فقط؟ ستبقى التطبيقات مثبتة.','Delete only the folder? Apps remain installed.')))return;folders.names=folders.names.filter(x=>x!==name);folders.order=folders.order.filter(x=>x!==name);for(const pkg of Object.keys(folders.assignments))if(folders.assignments[pkg]===name)delete folders.assignments[pkg];const autoId=Object.keys(autoLabels).find(id=>autoName(id)===name);if(autoId&&!folders.disabledAuto.includes(autoId))folders.disabledAuto.push(autoId);saveFolders()});
  folderSelect.onchange=()=>{limit=PAGE;render()};
+ root.addEventListener('tabloh-favorite-manager-closed',()=>{if(panel.open&&apps.length)render()});
 
  function favorites(){
   try{const x=JSON.parse(root.localStorage.getItem(favKey)||'[]');return Array.isArray(x)?x:[]}catch{return []}
@@ -95,7 +99,8 @@ function init(){
   for(const name of ['',...new Set(groups)]){const option=doc.createElement('option');option.value=name;option.textContent=name||say('كل التطبيقات','All apps');folderSelect.append(option)}
   folderSelect.value=groups.includes(chosen)?chosen:'';
   const visible=apps.filter(app=>!root.TablohHiddenApps?.has(app.packageName)&&(!folderSelect.value||category(app)===folderSelect.value)&&(app.label.toLocaleLowerCase().includes(term)||app.packageName.toLocaleLowerCase().includes(term)));
-  const starred=new Set(favorites().map(a=>a.packageName));
+  pinHint.hidden=!visible.length||doc.body.dataset.runtime!=='autohome';
+  const starred=new Set(favorites().map(a=>a?.packageName));
   for(const app of visible.slice(0,limit)){
    const row=doc.createElement('div');row.className='drive-app-row';
    const button=doc.createElement('button');button.type='button';button.className='drive-app-button';
@@ -114,13 +119,18 @@ function init(){
    const favorite=doc.createElement('button');favorite.type='button';
    favorite.className='drive-app-favorite';
    favorite.textContent=starred.has(app.packageName)?'★':'☆';
-   favorite.setAttribute('aria-label',say('تبديل المفضلة: ','Toggle favorite: ')+app.label);
+   const updateFavoriteLabel=pinned=>{
+    const label=(pinned?say('إزالة من المفضلة: ','Remove from favorites: '):say('إضافة للمفضلة: ','Add to favorites: '))+app.label;
+    favorite.title=label;favorite.setAttribute('aria-label',label);
+   };
+   updateFavoriteLabel(starred.has(app.packageName));
    favorite.setAttribute('aria-pressed',String(starred.has(app.packageName)));
    favorite.addEventListener('click',()=>{
     root.dispatchEvent(new CustomEvent('tabloh-favorite',{detail:{packageName:app.packageName,label:app.label}}));
-    const value=favorites().some(a=>a.packageName===app.packageName);
+    const value=favorites().some(a=>a?.packageName===app.packageName);
     favorite.textContent=value?'★':'☆';
     favorite.setAttribute('aria-pressed',String(value));
+    updateFavoriteLabel(value);
    });
    const assign=doc.createElement('select');assign.setAttribute('aria-label',say('نقل إلى مجلد: ','Move to folder: ')+app.label);
    for(const name of ['',...new Set([...folders.names,...Object.keys(autoLabels).filter(id=>!folders.disabledAuto.includes(id)).map(autoName)])]){const option=doc.createElement('option');option.value=name;option.textContent=name||say('تلقائي / بدون مجلد','Automatic / no folder');assign.append(option)}
