@@ -71,3 +71,102 @@ html.dark .settings-about-brand{background-image:url(studio/header-logo-dark.svg
 .settings-update-actions>button{min-height:44px;border-radius:12px;padding:8px 14px;flex:1 1 auto}
 :is(.settings-update,.settings-update-offer) [hidden]{display:none!important}
 .settings-about-update:focus-visible,.settings-update-actions>button:focus-visible{outline:2px solid var(--info-accent);outline-offset:2px}
+
+/* Settings hierarchy: grouped rows, a consistent subpage header and calm action states. */
+.settings-organized{
+ --set-surface:#fff;--set-text:#102d45;--set-muted:#546a7d;--set-line:#d8e5ee;--set-tint:#edf5fb;--set-accent:#91410b;
+ --set-risk:#a6262f;--set-risk-bg:#fff1f0;--set-risk-line:#ebc6c7;
+ box-sizing:border-box;width:min(100%,740px);margin-inline:auto;padding-inline:clamp(8px,3.2vw,18px);
+}
+html.dark .settings-organized{
+ --set-surface:#132d42;--set-text:#edf6fd;--set-muted:#bacddb;--set-line:#38556c;--set-tint:#1d3c54;--set-accent:#ffc08c;
+ --set-risk:#ffb2b7;--set-risk-bg:#482a36;--set-risk-line:#795363;
+}
+.settings-home.settings-organized{gap:18px}
+.settings-organized .settings-section-header{display:grid;gap:4px;padding:6px 2px 2px;color:var(--set-text)}
+.settings-organized .settings-section-header h1{margin:0;font-size:clamp(1.32rem,4.5vw,1.8rem);line-height:1.4;font-weight:800}
+.settings-sub.settings-organized>.settings-section-header{margin-block-end:12px}
+.settings-organized .settings-section-header .settings-back{
+ justify-self:start;display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:5px 9px;
+ background:var(--set-tint);color:var(--set-text);border:1px solid var(--set-line);border-radius:10px;font-size:.78rem;margin:0
+}
+.settings-section-header .settings-back svg{width:17px;height:17px;flex:0 0 17px}
+.settings-group>h2,.settings-group-label{margin:0 4px 6px;color:var(--set-muted);font-size:.86rem;font-weight:750;line-height:1.45}
+.settings-organized .settings-group-rows{
+ background:var(--set-surface);border:1px solid var(--set-line);border-radius:15px;min-width:0;
+}
+.settings-organized .settings-group-rows>.settings-tile,
+.settings-organized .settings-data-links>a,
+.settings-organized .data-delete-options>button{
+ box-sizing:border-box;display:grid;grid-template-columns:36px minmax(0,1fr) 17px;align-items:center;gap:10px;width:100%;
+ min-height:56px;margin:0;padding:7px 11px;border:0;border-radius:0;background:transparent;box-shadow:none;
+ text-align:start;color:var(--set-text);text-decoration:none
+}
+.settings-organized .settings-group-rows>:first-child{border-start-start-radius:14px;border-start-end-radius:14px}
+.settings-organized .settings-group-rows>:last-child{border-end-start-radius:14px;border-end-end-radius:14px}
+.settings-organized .settings-group-rows>*+*{border-block-start:1px solid var(--set-line)}
+.settings-organized .settings-group-rows :is(.settings-tile,.settings-data-links>a,.data-delete-options>button):hover,
+.settings-organized :is(.settings-data-links>a,.data-delete-options>button):hover{background:var(--set-tint)}
+.settings-organized .settings-tile>b,.settings-organized .data-delete-options>button>b{
+ display:grid;place-items:center;inline-size:35px;block-size:35px;min-width:0;border-radius:10px;
+ color:var(--set-accent);background:var(--set-tint)
+}
+.settings-organized .settings-tile>b svg{width:19px;height:19px}
+.settings-organized .settings-group-rows strong{display:block;font-size:.9rem;color:var(--set-text);line-height:1.45}
+.settings-organized .settings-group-rows small{display:block;margin-top:2px;color:var(--set-muted);font-size:.77rem;line-height:1.45;overflow-wrap:anywhere}
+.settings-organized .settings-tile>i{display:grid;place-items:center;color:var(--set-muted)}
+.settings-organized .settings-tile>i svg{width:15px;height:15px}
+[dir=rtl] .settings-organized .settings-tile>i svg{transform:scaleX(-1)}
+.settings-organized :is(button,a):focus-visible{outline:2px solid var(--set-accent);outline-offset:-3px}
+
+.settings-data-stack{box-sizing:border-box;display:grid;gap:9px;width:min(100%,650px);margin-inline:auto;padding-block-end:14px;color:var(--set-text)}
+.settings-data-stack .settings-group-label{margin-block:3px 0}
+.settings-data-stack .settings-privacy-card{gap:8px;padding:12px 14px;border-radius:15px;border:1px solid var(--set-line);background:var(--set-surface);color:var(--set-text)}
+.settings-control-title{display:flex;align-items:center;gap:9px}
+.settings-control-title h3{margin:0;font-size:.94rem;line-height:1.4}
+.settings-data-stack .settings-privacy-card>p{font-size:.82rem;line-height:1.55;color:var(--set-muted)}
+.settings-control-actions{display:flex;align-items:center;justify-content:space-between;gap:7px 10px;flex-wrap:wrap}
+.settings-data-stack .settings-control-actions>[role=status]{color:var(--set-muted);font-size:.77rem}
+.settings-control-actions>button{max-width:100%;min-height:44px;padding:6px 9px;font-size:.8rem;border-radius:10px}
+.settings-organized .settings-data-links>a,.settings-organized .data-delete-options>button{grid-template-columns:36px minmax(0,1fr)}
+.settings-delete-warning{padding:11px 13px;border:1px solid var(--set-risk-line);border-radius:13px;background:var(--set-risk-bg);color:var(--set-risk)}
+.settings-delete-warning strong{font-size:.91rem}
+.settings-delete-warning p,.settings-delete-requirement{margin:4px 0;font-size:.82rem;line-height:1.55}
+.settings-delete-warning a,.settings-delete-requirement a{display:inline-flex;align-items:center;min-height:36px;color:inherit;font-weight:750}
+.settings-delete-requirement{color:var(--set-muted);padding:0 5px}
+.settings-organized .data-delete-options{display:block}
+.settings-organized .data-delete-options>button>b,.settings-data-links .settings-risk-link .settings-about-icon{
+ color:var(--set-risk);background:var(--set-risk-bg)
+}
+.settings-organized .settings-data-links .settings-risk-link strong{color:var(--set-risk)}
+
+.settings-account .settings-control-title h2{margin:0;font-size:.97rem;line-height:1.4}
+.settings-account .settings-account-meta{font-size:.8rem;color:var(--set-muted);overflow-wrap:anywhere}
+.settings-account-avatar{width:36px;height:36px;flex:none;border:1px solid var(--set-line);border-radius:50%;object-fit:cover}
+.settings-account-actions{display:flex;align-items:center;flex-wrap:wrap;gap:7px}
+.settings-account-actions>:is(button,label),.settings-account .settings-privacy-card>button{
+ min-height:44px;padding:6px 10px;border-radius:10px;font-size:.84rem;white-space:normal
+}
+.settings-account-actions>a{min-height:44px;display:inline-flex;align-items:center;padding-inline:4px;font-size:.81rem;color:var(--set-text);text-decoration:underline;text-underline-offset:3px}
+.settings-account-storage>summary{cursor:pointer;min-height:36px;font-size:.88rem;font-weight:750}
+.settings-account-storage:not([open])>:not(summary){display:none}
+.settings-account-storage #storageEstimate:empty{display:none}
+
+.settings-driver-overview,.settings-driver-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.settings-driver-overview{padding:0 2px 3px}
+.settings-driver-overview p{flex:1 1 180px;margin:0;font-size:.84rem;line-height:1.55;color:var(--set-muted)}
+.settings-driver-overview button,.settings-driver-import button{min-height:44px;padding:6px 10px;border-radius:10px;font-size:.86rem}
+.settings-driver-head .settings-control-title{min-width:0}
+.settings-driver-head h3{overflow-wrap:anywhere}
+.settings-licence-status{padding:4px 8px;border-radius:30px;color:var(--set-text);background:var(--set-tint);font-size:.73rem;font-weight:750}
+.settings-licence-status[data-tone=soon]{background:#fff0d7;color:#79440a}
+.settings-licence-status[data-tone=expired]{background:var(--set-risk-bg);color:var(--set-risk)}
+html.dark .settings-licence-status[data-tone=soon]{background:#503b23;color:#ffdb9d}
+.settings-driver-details{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:0}
+.settings-driver-details>div{min-width:0;background:var(--set-tint);padding:7px 8px;border-radius:9px}
+.settings-driver-details dt,.settings-driver-meta{font-size:.76rem;color:var(--set-muted)}
+.settings-driver-details dd{margin:2px 0 0;font-weight:730;font-size:.88rem;overflow-wrap:anywhere}
+.settings-driver-meta p{margin:3px 0;color:var(--set-muted)}
+.settings-driver-delete{color:var(--set-risk)}
+.settings-driver-import summary{min-height:36px;cursor:pointer;font-weight:750}
+.settings-driver-import:not([open])>:not(summary){display:none}

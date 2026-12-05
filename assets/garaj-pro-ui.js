@@ -109,7 +109,15 @@ function decorate(host=document){const map={home:'gauge',cars:'gauge',fuel:'fuel
  const ar=document.documentElement.lang!=='en';
  const addGraphic=(b,name,label,only=false)=>{if(b.querySelector('.gpro-icon'))return;if(only){if(!b.hasAttribute('aria-label'))b.setAttribute('aria-label',label);b.innerHTML=semanticIcon(name)}else{b.insertAdjacentHTML('afterbegin',semanticIcon(name));b.classList.add('g4-action')}};
  for(const b of host.querySelectorAll('button.circle-add,button.close-drawer,button.notification-close,button#rfBack')){const add=b.classList.contains('circle-add');if(/^[+＋×✕]$/.test(b.textContent.trim()))addGraphic(b,add?'add':'close',add?t(ar,'إضافة','Add'):t(ar,'إغلاق','Close'),true)}
- for(const b of host.querySelectorAll('button.settings-back,button#back'))addGraphic(b,'back',t(ar,'رجوع','Back'));
+ for(const b of host.querySelectorAll('button.settings-back,button#back,button#odoBack,button.car-catalog-back')){
+  const label=t(ar,'رجوع','Back'),iconOnly=b.matches('.access-back,#odoBack,.car-catalog-back');
+  if(iconOnly){addGraphic(b,'back',label,true);continue}
+  if(!b.querySelector('svg[data-icon="back"]')){
+   for(const n of b.childNodes)if(n.nodeType===3)n.textContent=n.textContent.replace(/^\s*[‹›←→]\s*|\s*[‹›←→]\s*$/g,'');
+   addGraphic(b,'back',label);
+  }
+  b.classList.add('g4-action');
+ }
  for(const b of host.querySelectorAll('button[data-g3-delete],button[data-doc-delete],button[data-expense-delete]'))addGraphic(b,'delete',t(ar,'حذف','Delete'));
 }
 root.TablohGarajProUI=Object.freeze({docFields,bindDocFields,docSummary,empty,apply,settings,decorate,img,maintenanceAsset,semanticIcon});

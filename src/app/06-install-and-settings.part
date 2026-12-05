@@ -91,8 +91,23 @@ async function mutateDriverProfiles(edit,source=null){
 }
 async function settingsDrivers(){
  const ar=currentLang==='ar',data=await getDriverProfiles(),vehicles=await all('vehicles'),docs=(await all('documents')).filter(x=>x.type==='رخصة قيادة'&&isCurrentDocument(x)&&!data.drivers.some(d=>d.sourceDocumentId===x.id));
- const panel=data.drivers.map((d,i)=>{const l=d.licence,st=TablohGarajPro.state(l,localDay());return '<article class="panel g3-driver"><h3>'+esc(d.name)+'</h3><p>'+esc(T('رخصة القيادة','Driving licence'))+': '+esc(l.number||'—')+'</p><p>'+esc(T('الانتهاء','Expiry'))+': '+esc(l.expiryDate||'—')+' · '+esc(st.days===null?T('بدون تاريخ','No date'):st.days<0?T('منتهية','Expired'):T('متبقي ','Remaining ')+st.days+T(' يوم',' days'))+'</p>'+TablohGarajProUI.docSummary(l,ar)+'<p class="muted">'+esc(vehicles.filter(v=>d.vehicleIds.includes(v.id)).map(v=>v.make+' '+v.model).join(' • ')||T('غير مرتبطة بمركبة','Not linked to a vehicle'))+'</p><div class="row-actions"><button class="secondary" data-g3-edit="'+i+'">'+T('تعديل','Edit')+'</button><button class="secondary" data-g3-delete="'+i+'">'+T('حذف','Delete')+'</button></div></article>'}).join('');
- settingsBack(T('ملفات السائقين','Driver profiles'),'<section class="panel"><p>'+T('الرخص محفوظة على الجهاز ضمن النسخة الاحتياطية. لا ترتبط بحساب Google أو بمركبة محددة.','Licences are local and included in backups, independent of Google and vehicle records.')+'</p><button id="g3AddDriver" class="primary wide">'+T('إضافة سائق','Add driver')+'</button></section>' +panel+'<section class="panel"><h3>'+T('نقل رخصة مسجلة سابقًا','Move existing licence')+'</h3><p class="muted">'+T('يُحتفظ بسجل المستند وتكاليفه في المركبة، ويُوقف تذكيره القديم عند نسخ الرخصة إلى السائق.','The original document and its costs stay in the vehicle history; its old reminder is disabled when copied to the driver.')+'</p>'+docs.map((d,i)=>'<button class="secondary wide" data-g3-import="'+i+'">'+esc((vehicles.find(v=>v.id===d.vehicleId)?.make||'')+' '+(d.number||'—')+' · '+(d.expiryDate||'—'))+'</button>').join('')+(docs.length?'':'<p>'+T('لا توجد رخص قديمة متاحة للنقل','No legacy licences available')+'</p>')+'</section>');
+ const panel=data.drivers.map((d,i)=>{
+  const l=d.licence,st=TablohGarajPro.state(l,localDay());
+  const state=st.days===null?T('بدون تاريخ','No expiry date'):st.days<0?T('منتهية','Expired'):st.days===0?T('تنتهي اليوم','Expires today'):T('متبقي ','Remaining ')+num(st.days)+T(' يوم',' days');
+  const tone=st.days===null?'neutral':st.days<0?'expired':st.days<=30?'soon':'valid';
+  const linked=vehicles.filter(v=>d.vehicleIds.includes(v.id)).map(v=>v.make+' '+v.model).join(' · ');
+  return `<article class="settings-privacy-card settings-driver-card g3-driver">
+   <header class="settings-driver-head"><div class="settings-control-title"><span class="settings-about-icon" aria-hidden="true">${drawerIcon('user')}</span><h3>${esc(d.name)}</h3></div><span class="settings-licence-status" data-tone="${tone}">${esc(state)}</span></header>
+   <dl class="settings-driver-details"><div><dt>${T('رقم الرخصة','Licence number')}</dt><dd><bdi>${esc(l.number||'—')}</bdi></dd></div><div><dt>${T('تاريخ الانتهاء','Expiry date')}</dt><dd><bdi>${esc(l.expiryDate||'—')}</bdi></dd></div></dl>
+   <div class="settings-driver-meta">${TablohGarajProUI.docSummary(l,ar)}<p>${esc(linked||T('غير مرتبطة بمركبة','Not linked to a vehicle'))}</p></div>
+   <div class="settings-account-actions"><button type="button" class="secondary" data-g3-edit="${i}">${T('تعديل','Edit')}</button><button type="button" class="secondary settings-driver-delete" data-g3-delete="${i}">${T('حذف','Delete')}</button></div>
+  </article>`;
+ }).join('');
+ settingsBack(T('ملفات السائقين','Driver profiles'),`<section class="settings-data-stack settings-driver-list">
+  <div class="settings-driver-overview"><p>${T('رخص السائقين وتذكيرات انتهائها. الرخص بتتحفظ مع النسخة الاحتياطية.','Manage licences and expiry reminders. Licences are included in backups.')}</p><button type="button" id="g3AddDriver" class="primary"><span aria-hidden="true">＋</span> ${T('إضافة سائق','Add driver')}</button></div>
+  ${panel||`<div class="settings-privacy-card settings-driver-empty"><strong>${T('لسه مفيش ملفات سائقين','No driver profiles yet')}</strong><p>${T('أضف سائقًا عشان تحفظ رخصته وتحدد تذكيرًا بانتهائها.','Add a driver to save their licence and set an expiry reminder.')}</p></div>`}
+  ${docs.length?`<details class="settings-privacy-card settings-driver-import"><summary>${T('نقل رخصة مسجلة سابقًا','Move an existing licence')} <bdi>(${num(docs.length)})</bdi></summary><p>${T('المستند وتكاليفه هيفضلوا في سجل المركبة. لو أكدت النقل، التذكير القديم هيتوقف.','The original document and its costs stay in vehicle history. Confirming the move turns off its previous reminder.')}</p>${docs.map((d,i)=>`<button type="button" class="secondary" data-g3-import="${i}">${esc([vehicles.find(v=>v.id===d.vehicleId)?.make,d.number,d.expiryDate].filter(Boolean).join(' · ')||T('رخصة قيادة','Driving licence'))}</button>`).join('')}</details>`:''}
+ </section>`);
  document.getElementById('g3AddDriver').onclick=()=>driverProfileForm(null,null,vehicles);
  document.querySelectorAll('[data-g3-edit]').forEach(b=>b.onclick=()=>driverProfileForm(data.drivers[Number(b.dataset.g3Edit)],null,vehicles));
  document.querySelectorAll('[data-g3-import]').forEach(b=>b.onclick=()=>driverProfileForm(null,docs[Number(b.dataset.g3Import)],vehicles));
@@ -113,7 +128,7 @@ function driverProfileForm(existing,source,vehicles){
  });
 }
 
-async function settingsUser(){let ar=currentLang==='ar',gp=(await getSetting('googleProfile'))?.value||null;uiGoogleProfile=gp;settingsBack(ar?'المستخدم':'User',gp?`<div class="account-card google-account-card">${gp.picture?`<img class="google-avatar" src="${esc(gp.picture)}" alt="">`:'<div class="account-avatar">G</div>'}<div><h3>${esc(gp.name||'Google')}</h3><p>${esc(gp.email||'')}</p><small>${ar?'حساب Google مرتبط • بيانات الجهاز مستقلة عن النسخة السحابية':'Google account linked • Device data is separate from your cloud backup'}</small></div></div><button id="accountLogout" class="secondary wide">${ar?'تسجيل الخروج من حساب Google':'Sign out of Google account'}</button><p class="muted center-text">${ar?'عند تسجيل الخروج ستختار ما إذا كنت تريد الاحتفاظ بالبيانات على هذا الجهاز.':'When signing out, you can choose whether to keep the data on this device.'}</p>`:`<div class="account-card"><div class="account-avatar">◉</div><div><h3>${ar?'مستخدم محلي':'Local user'}</h3><p>${ar?'أنت تستخدم التطبيق بدون حساب. بياناتك محفوظة على هذا الجهاز.':'You are using the app without an account. Your data is stored on this device.'}</p></div></div><button id="accountLogin" class="primary wide">${ar?'تسجيل الدخول باستخدام Google':'Sign in with Google'}</button>`);const accountAnchor=document.getElementById(gp?'accountLogout':'accountLogin');accountAnchor.insertAdjacentHTML('afterend',`<p class="muted center-text"><a href="privacy/" data-legal-link>${T('سياسة الخصوصية','Privacy policy')}</a></p>`);bindLegalLinks();if(gp)accountAnchor.onclick=openGoogleSignOutChoices;else accountAnchor.onclick=()=>googleSignIn({fromSettings:true})}
+function settingsUser(){return settingsBackup()}
 async function settingsFuel(){let ar=currentLang==='ar',prices=await fuelPrices();settingsBack(ar?'الوقود وأسعار البنزين':'Fuel & prices',`<section class="panel fuel-price-panel"><p class="muted">${ar?'تغيير السعر الحالي لا يغير التفويلات القديمة.':'Changing current prices does not affect previous fuel entries.'}</p><form id="fuelSettings" class="fuel-settings clean-fuel-settings">${FUEL_TYPES.map(x=>`<label><span><b>${x}</b><small>${ar?'السعر الحالي':'Current price'}</small></span><div class="price-input"><input name="${x}" type="number" step=".01" min="0" value="${prices[x]||0}"><em>${ar?'ج/لتر':'EGP/L'}</em></div></label>`).join('')}<button class="primary settings-save">${ar?'حفظ أسعار الوقود':'Save fuel prices'}</button></form></section>`);document.getElementById('fuelSettings').onsubmit=async e=>{e.preventDefault();let f=new FormData(e.target),x={};FUEL_TYPES.forEach(k=>x[k]=+f.get(k)||0);await saveSetting('fuelPrices',x);toast(ar?'تم حفظ أسعار الوقود':'Fuel prices saved')}}
 function settingsLanguage(){let ar=currentLang==='ar';settingsBack(ar?'اللغة':'Language',`<div class="language-options"><button data-lang="ar" class="${currentLang==='ar'?'selected':''}"><b>ع</b><span><strong>العربية</strong><small>RTL</small></span><i>${currentLang==='ar'?'✓':''}</i></button><button data-lang="en" class="${currentLang==='en'?'selected':''}"><b>EN</b><span><strong>English</strong><small>LTR</small></span><i>${currentLang==='en'?'✓':''}</i></button></div>`);document.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{currentLang=b.dataset.lang;localStorage.setItem('3at-lang',currentLang);if(window.TablohNativeApp===true)Promise.resolve(window.Capacitor?.Plugins?.TablohAppCore?.updateNoticeLanguage?.({language:currentLang})).catch(()=>{});applyLocale();settingsLanguage()})}
 const accountRegistryModule=()=>import(new URL('assets/appcore-registered-accounts.mjs',document.baseURI).href);
@@ -137,7 +152,52 @@ function mountGooglePrivacyChoice(element,{fromSettings=false,inline=false}={}){
  element.before(box);
  return box.querySelector('input');
 }
-async function settingsBackup(){let ar=currentLang==='ar',gp=(await getSetting('googleProfile'))?.value||null,last=(await getSetting('lastDriveBackup'))?.value||null;settingsBack(ar?'النسخ الاحتياطي والمزامنة':'Backup & sync',`<section class="panel"><h3>${ar?'نسخ احتياطي محلي':'Local backup'}</h3><p class="muted">${ar?'تصدير أو استيراد نسخة كاملة من بيانات التطبيق.':'Export or import a complete local app backup.'}</p><div class="row-actions"><button id="exportEncrypted" class="secondary">${ar?'تصدير مشفر بكلمة مرور':'Password-encrypted export'}</button><button id="export" class="primary">${ar?'تصدير نسخة':'Export backup'}</button><label class="secondary filelabel">${ar?'استيراد نسخة':'Import backup'}<input id="import" class="hidden" type="file" accept="application/json"></label></div><a href="#/module/transfer" class="secondary" style="display:inline-flex;margin-top:12px;padding:10px 16px;border-radius:12px;text-decoration:none">${ar?'نقل مشفّر بين جهازين — ملف آمن':'Secure transfer between devices'}</a></section><section class="panel storage-info"><h3>${ar?'البيانات والخصوصية':'Data & privacy'}</h3><p>${ar?'البيانات محلية على هذا الجهاز، ولا تُفصل تلقائيًا حسب حساب Google. تغيير الحساب لا يبدّل السيارات. Drive يحتفظ بنسخة تختار رفعها أو استعادتها. النسخة العادية غير مشفرة؛ استخدم التصدير المشفر للمشاركة.':'Data is local to this device and is shared across linked Google accounts. Switching accounts does not switch cars. Drive stores backups you choose to upload or restore. Plain backups are unencrypted; use encrypted export for sharing.'}</p><p id="storageEstimate"></p><button id="persistStorage" class="secondary">${ar?'طلب الاحتفاظ ببيانات الجهاز':'Request persistent storage'}</button></section><section class="panel sync-card"><h3>Google Drive</h3>${gp?`<div class="drive-account-mini">${gp.picture?`<img src="${esc(gp.picture)}" alt="">`:''}<span><b>${esc(gp.name||'Google')}</b><small>${esc(gp.email||'')}</small></span></div><p class="muted">${ar?'صلاحية Drive تطلب فقط عند استخدام النسخ أو الاستعادة، وبنطاق drive.file والتحقق من هوية الحساب المرتبط.':'Drive permission is requested only for backup/restore, using drive.file and linked-account identity verification.'}</p>${last?`<small class="drive-last">${ar?'آخر نسخة: ':'Last backup: '}${esc(date(last.modifiedTime||last.createdAt))}</small>`:''}<div class="drive-actions"><button id="driveBackup" class="primary wide">${ar?'نسخ احتياطي إلى Google Drive':'Back up to Google Drive'}</button><button id="driveRestore" class="secondary wide">${ar?'استعادة من Google Drive':'Restore from Google Drive'}</button><button id="driveSync" class="secondary wide">${ar?'مزامنة آمنة الآن':'Safe sync now'}</button><p class="muted">${ar?'مزامنة بطلبك مع مراجعة التعارضات؛ لا تستبدل النسخ السابقة.':'On-demand sync with conflict review; previous snapshots are retained.'}</p></div>`:`<p>${ar?'اربط حساب Google أولا. لن نطلب صلاحية Drive أثناء تسجيل الدخول.':'Link Google first. Drive permission is not requested during sign-in.'}</p><button id="driveLogin" class="secondary wide">${ar?'ربط حساب Google':'Link Google account'}</button>`}</section>`);if(navigator.storage?.estimate)navigator.storage.estimate().then(s=>{document.getElementById('storageEstimate')?.append(T('المستخدم: ','Used: ')+num((s.usage||0)/1048576)+' MB / '+num((s.quota||0)/1048576)+' MB')});document.getElementById('persistStorage').onclick=async()=>toast(await navigator.storage?.persist?.()?T('تم تفعيل الاحتفاظ بالبيانات','Persistent storage granted'):T('المتصفح لم يمنح الاحتفاظ الدائم؛ احتفظ بنسخة احتياطية','Browser did not grant persistent storage; keep a backup'));document.getElementById('exportEncrypted').onclick=exportEncryptedBackup;document.getElementById('export').onclick=exportBackup;document.getElementById('import').onchange=importBackup;if(gp){document.getElementById('driveBackup').onclick=driveBackup;document.getElementById('driveRestore').onclick=driveRestore;document.getElementById('driveSync').onclick=driveSynchronize}else document.getElementById('driveLogin').onclick=()=>googleSignIn({fromSettings:true})}
+async function settingsBackup(){
+ const gp=(await getSetting('googleProfile'))?.value||null;
+ const last=gp?(await getSetting('lastDriveBackup'))?.value||null:null;
+ uiGoogleProfile=gp;
+ const icon=(name)=>`<span class="settings-about-icon" aria-hidden="true">${drawerIcon(name)}</span>`;
+ const section=(name,title)=>`<div class="settings-control-title">${icon(name)}<h2>${title}</h2></div>`;
+ settingsBack(T('الحساب والنسخ الاحتياطي','Account & backups'),`<section class="settings-data-stack settings-account">
+  <article class="settings-privacy-card">
+   <div class="settings-control-title">${gp?.picture?`<img class="settings-account-avatar" src="${esc(gp.picture)}" alt="">`:icon('user')}<div>
+    <h2>${gp?esc(gp.name||'Google'):T('مستخدم محلي','Local user')}</h2>
+    <p class="settings-account-meta">${gp?esc(gp.email||T('حساب Google مرتبط','Google account linked')):T('بياناتك محفوظة على الجهاز.','Your data is stored on this device.')}</p>
+   </div></div>
+   <div class="settings-account-actions"><button type="button" id="${gp?'accountLogout':'accountLogin'}" class="${gp?'secondary':'primary'}">${gp?T('تسجيل الخروج','Sign out'):T('تسجيل الدخول باستخدام Google','Sign in with Google')}</button><a href="privacy/" data-legal-link>${T('سياسة الخصوصية','Privacy policy')}</a></div>
+  </article>
+  <article class="settings-privacy-card">
+   ${section('backup','Google Drive')}
+   ${gp?`<p>${T('يطلب التطبيق إذن Drive عند استخدام النسخ أو الاستعادة، مش أثناء تسجيل الدخول.','Drive permission is requested when backing up or restoring, not at sign-in.')}</p>
+    ${last?`<p>${T('آخر نسخة: ','Last backup: ')}${esc(date(last.modifiedTime||last.createdAt))}</p>`:''}
+    <div class="settings-account-actions"><button type="button" id="driveBackup" class="primary">${T('نسخ إلى Drive','Back up to Drive')}</button><button type="button" id="driveRestore" class="secondary">${T('استعادة من Drive','Restore from Drive')}</button></div>
+    <button type="button" id="driveSync" class="secondary">${T('مزامنة الآن','Sync now')}</button><p>${T('المزامنة بطلبك مع مراجعة التعارضات. النسخ السابقة تفضل محفوظة.','Sync on demand with conflict review. Earlier backups are kept.')}</p>`
+   :`<p>${T('اربط حساب Google من فوق عشان تستخدم النسخ والاستعادة عبر Drive. الإذن مش بيتطلب وقت تسجيل الدخول.','Link Google above to back up to and restore from Drive. Drive permission is not requested at sign-in.')}</p>`}
+  </article>
+  <article class="settings-privacy-card">
+   ${section('documents',T('نسخ محلي ونقل بين الأجهزة','Local backups and device transfer'))}
+   <p>${T('صدّر أو استورد نسخة كاملة. استخدم النسخة المشفّرة لو هتشارك الملف.','Export or import a full backup. Use encrypted export when sharing.')}</p>
+   <div class="settings-account-actions"><button type="button" id="export" class="primary">${T('تصدير نسخة','Export backup')}</button><label class="secondary filelabel">${T('استيراد نسخة','Import backup')}<input id="import" class="hidden" type="file" accept="application/json"></label></div>
+   <div class="settings-account-actions"><button type="button" id="exportEncrypted" class="secondary">${T('تصدير مشفّر','Encrypted export')}</button><a href="#/module/transfer">${T('نقل مشفّر بين جهازين','Encrypted device transfer')}</a></div>
+  </article>
+  <details class="settings-privacy-card settings-account-storage"><summary>${T('التخزين على الجهاز','Device storage')}</summary>
+   <p>${T('تغيير حساب Google مش بيغيّر البيانات أو السيارات على الجهاز. النسخة المحلية العادية غير مشفّرة.','Changing Google accounts does not switch device data or cars. Plain local backups are not encrypted.')}</p>
+   <p id="storageEstimate"></p><button type="button" id="persistStorage" class="secondary">${T('طلب الاحتفاظ بالبيانات','Request persistent storage')}</button>
+  </details>
+ </section>`);
+ if(navigator.storage?.estimate)navigator.storage.estimate().then(s=>document.getElementById('storageEstimate')?.append(T('المستخدم: ','Used: ')+num((s.usage||0)/1048576)+' MB / '+num((s.quota||0)/1048576)+' MB')).catch(()=>{});
+ document.getElementById('persistStorage').onclick=async()=>toast(await navigator.storage?.persist?.()?T('تم تفعيل الاحتفاظ بالبيانات','Persistent storage granted'):T('المتصفح لم يمنح الاحتفاظ الدائم؛ احتفظ بنسخة احتياطية','Browser did not grant persistent storage; keep a backup'));
+ document.getElementById('exportEncrypted').onclick=exportEncryptedBackup;
+ document.getElementById('export').onclick=exportBackup;
+ document.getElementById('import').onchange=importBackup;
+ if(gp){
+  document.getElementById('accountLogout').onclick=openGoogleSignOutChoices;
+  document.getElementById('driveBackup').onclick=driveBackup;
+  document.getElementById('driveRestore').onclick=driveRestore;
+  document.getElementById('driveSync').onclick=driveSynchronize;
+ }else document.getElementById('accountLogin').onclick=()=>googleSignIn({fromSettings:true});
+ bindLegalLinks();
+}
 function settingsAbout(){
  const native=window.TablohNativeApp===true;
  const rows=[
@@ -155,7 +215,15 @@ function settingsAbout(){
 }
 async function settingsPrivacyControls(){
  const ar=currentLang==='ar',native=globalThis.Capacitor?.isNativePlatform?.()===true;
- settingsBack(T('الخصوصية والبيانات','Privacy and data'),`<section class="settings-privacy-controls"><article class="settings-privacy-card"><h2>${T('تسجيل هذا الجهاز','Installation registration')}</h2><p>${T('يستخدم التطبيق معرّفًا عشوائيًا ورقم الإصدار لتسجيل التثبيت. إيقاف التسجيل لا يحذف سجلات السيارة أو حساب Google.','The app registers this installation with a random identifier and app version. Stopping registration does not delete vehicle records or your Google account.')}</p><p id="settingsRegistryStatus" role="status"></p><button type="button" id="settingsRegistryAction" class="secondary" disabled>${T('جارٍ قراءة الحالة…','Checking status…')}</button></article><div id="settingsDiagnostics"></div></section>`);
+ settingsBack(T('الخصوصية والبيانات','Privacy and data'),`<section class="settings-privacy-controls settings-data-stack">
+ <h2 class="settings-group-label">${T('الخصوصية','Privacy')}</h2>
+ <article class="settings-privacy-card"><div class="settings-control-title"><span class="settings-about-icon" aria-hidden="true">${drawerIcon('insurance')}</span><h3>${T('تسجيل هذا الجهاز','Device registration')}</h3></div><p>${T('يستخدم التطبيق معرّفًا عشوائيًا ورقم الإصدار لتسجيل الجهاز. إيقاف التسجيل لا يحذف سجلات السيارة أو حساب Google.','The app uses a random identifier and version number to register this installation. Turning it off does not delete vehicle records or your Google account.')}</p><div class="settings-control-actions"><p id="settingsRegistryStatus" role="status"></p><button type="button" id="settingsRegistryAction" class="secondary" disabled>${T('جارٍ قراءة الحالة…','Checking status…')}</button></div></article>
+ <div id="settingsDiagnostics"></div>
+ <h2 class="settings-group-label">${T('إدارة البيانات','Data management')}</h2>
+ <div class="settings-group-rows settings-data-links">
+ <a href="#/settings/backup"><span class="settings-about-icon" aria-hidden="true">${TablohGarajProUI.semanticIcon('backup')}</span><span><strong>${T('الحساب والنسخ الاحتياطي','Account & backups')}</strong><small>${T('احفظ نسخة أو استعد بياناتك','Save a backup or restore your data')}</small></span></a>
+ <a class="settings-risk-link" href="#/settings/data"><span class="settings-about-icon" aria-hidden="true">⌫</span><span><strong>${T('حذف بيانات التطبيق','Delete app data')}</strong><small>${T('اختار البيانات اللي عايز تحذفها بنفسك','Choose which data to delete')}</small></span></a>
+ </div></section>`);
  const action=document.getElementById('settingsRegistryAction'),status=document.getElementById('settingsRegistryStatus');
  const plugin=globalThis.Capacitor?.Plugins?.TablohAppCore;
  let registry,current;
@@ -192,12 +260,12 @@ async function settingsPrivacyControls(){
  }catch{action.textContent=T('التسجيل غير متاح','Registration unavailable');status.textContent=action.textContent;}
  if(native&&plugin?.diagnosticsStatus&&plugin?.diagnostics){
   const box=document.getElementById('settingsDiagnostics');if(!box)return;
-  box.innerHTML=`<article class="settings-privacy-card"><h2>${T('التشخيص الاختياري','Optional diagnostics')}</h2><p>${T('لو فعّلته، يرسل التطبيق إحصاءات الاستخدام وتقارير الأعطال والأداء. لا يرسل بيانات السيارة أو موقعها.','If enabled, the app sends usage, crash and performance reports. It does not send vehicle or location data.')}</p><p id="settingsDiagStatus" role="status"></p><button type="button" id="settingsDiagAction" class="secondary" disabled></button></article>`;
+  box.innerHTML=`<article class="settings-privacy-card"><div class="settings-control-title"><span class="settings-about-icon" aria-hidden="true">${drawerIcon('diagnostics')}</span><h3>${T('التشخيص الاختياري','Optional diagnostics')}</h3></div><p>${T('لو فعّلته، يرسل التطبيق إحصاءات الاستخدام وتقارير الأعطال والأداء. لا يرسل بيانات السيارة أو موقعها.','If enabled, the app sends usage, crash and performance reports. It does not send vehicle or location data.')}</p><div class="settings-control-actions"><p id="settingsDiagStatus" role="status"></p><button type="button" id="settingsDiagAction" class="secondary" disabled></button></div></article>`;
   const b=box.querySelector('#settingsDiagAction'),out=box.querySelector('#settingsDiagStatus');
   let active=false;
   const label=()=>{b.textContent=active?T('إيقاف التشخيص','Turn off diagnostics'):T('السماح بالتشخيص','Allow diagnostics');};
   label();
-  try{active=(await plugin.diagnosticsStatus()).enabled===true;label();b.disabled=false;}catch{out.textContent=T('الحالة غير متاحة.','Status unavailable.');}
+  try{active=(await plugin.diagnosticsStatus()).enabled===true;label();out.textContent=active?T('التشخيص مفعّل.','Diagnostics are enabled.'):T('التشخيص متوقف.','Diagnostics are off.');b.disabled=false;}catch{out.textContent=T('الحالة غير متاحة.','Status unavailable.');}
   b.onclick=async()=>{
    const enable=!active;
    if(enable&&!confirm(T('السماح بإرسال بيانات التشخيص الموضحة؟','Allow the diagnostic reports described above?')))return;

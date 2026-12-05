@@ -56,7 +56,7 @@
 :root[data-gpro-theme] :is(.screen,.sheet-shade,.settings-sub) :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]),select,textarea){border-radius:12px;border-color:var(--gpro-border)}
 
 .g4-action{display:inline-flex;align-items:center;justify-content:center;gap:6px}.g4-action .gpro-icon{width:22px;height:22px}
-:root[dir=rtl] .g4-action .gpro-icon[data-icon="back"]{transform:scaleX(-1)}
+:root[dir=rtl] .gpro-icon[data-icon="back"]{transform:scaleX(-1)}
 .head-bell .gpro-icon,.circle-add .gpro-icon,.close-drawer .gpro-icon,.notification-close .gpro-icon{width:28px;height:28px;object-fit:contain}
 
 /* PG6: shared compact presentation. The approved app-frame and refuel machine are untouched. */
