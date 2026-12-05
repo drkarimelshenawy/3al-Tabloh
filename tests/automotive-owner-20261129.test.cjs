@@ -77,8 +77,12 @@ test('manufacturer PNG is not recolored and favorites order is persisted',()=>{
 });
 test('viewport adaptive geometry preserves dial limits and media controls',()=>{
  const css=read('cockpit/precision-ui.css'),html=read('cockpit/index.html');
- assert.match(css,/grid-template-columns:minmax\(0,1fr\) minmax\(0,min\(39%,78dvh\)\)/);
+ assert.match(css,/grid-template-areas:"navigation cluster vehicle" "navigation media media" "navigation trip trip"/);
+ assert.match(css,/grid-template-areas:"navigation cluster media" "navigation cluster vehicle" "navigation cluster trip"/);
+ assert.match(css,/grid-template-areas:"navigation navigation" "cluster vehicle" "trip trip" "media media"/);
+ assert.match(css,/\.precision-ui \.auto-transport button:focus-visible/);
  assert.match(css,/@media \(orientation:portrait\)/);
+ assert.match(css,/font-size:clamp\(38px,20cqmin,112px\)/);
  assert.match(css,/auto-transport/);
  assert.match(html,/smart-media\.js/);
 });

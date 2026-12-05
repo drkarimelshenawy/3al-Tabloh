@@ -30,7 +30,7 @@ test('navigation, drawer and document icons switch to the family while pump art 
  assert.match(shell,/function drawerIcon\(name\)\{return TablohGarajProUI.semanticIcon\(name\)\}/);
  assert.match(shell,/function navIcon\(name\).*semanticIcon\(name\)/);
  assert.match(header,/global-menu.+semanticIcon\('menu'\)/);
- assert.match(header,/src="assets\/logo-horizontal\.png"/);
+ assert.match(header,/src="assets\/studio\/header-logo\.webp"/);
  assert.match(read('assets/garaj-pro.css'),/\[dir=rtl\].*\[data-icon="back"\].*scaleX\(-1\)/);
 });
 test('standalone module navigation renders the same family without erasing its text labels',()=>{
@@ -53,7 +53,7 @@ test('standalone module navigation renders the same family without erasing its t
 test('home, onboarding and report glyphs do not render platform-dependent emoji',()=>{
  const onboarding=read('src/app/02-alerts-and-drawer.part'),home=read('src/app/03-access-and-vehicles.part'),profile=read('src/app/05-vehicle-profile.part');
  assert.match(onboarding,/x\.features\.map\(f=>.*semanticIcon\(f\[0\]\)/);
- assert.match(home,/semanticIcon\(v\.vehicleKind==='scooter_electric'\?'lightning':'fuel'\)/);
+ assert.match(home,/homeIcon\(v\.vehicleKind==='scooter_electric'\?'lightning':'fuel'\)/);
  assert.match(profile,/report-icon blue.*semanticIcon\('fuel'\)/);
  for(const source of [onboarding,home,profile])assert.doesNotMatch(source,/\p{Emoji_Presentation}/u);
 });

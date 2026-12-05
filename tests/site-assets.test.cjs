@@ -7,7 +7,7 @@ const root=path.resolve(__dirname,'..');
 
 const logos=[
   {name:'logo-horizontal.png',width:1536,height:654},
-  {name:'logo-round.png',width:1254,height:1254},
+  {name:'logo-round.png',width:512,height:512},
   {name:'logo-dark.png',width:1983,height:793},
 ];
 const pngSignature=Buffer.from([137,80,78,71,13,10,26,10]);
