@@ -1,0 +1,7 @@
+# Google sign-in and account privacy (Android and Web)
+
+The optional account-identification/support choice appears next to Google sign-in and starts unchecked. Google and Drive work whether the user shares or not. A verified fresh Google sign-in can reuse its in-memory Google credential for the existing AppCore Registered Accounts gateway only after a positive choice; saved profiles do not trigger registration. Closing a login surface, switching accounts, or signing out invalidates stale client work. The browser links the choice to the Google button state, and Android uses the existing nonce-bound Google credential and keeps background registration separate from Drive/Google controls. No account content is sent to the gateway.
+
+English and Arabic disclosures describe local ownership, user Google Drive backups and on-demand sync, account registration metadata and distinct installation/notification data. The policy link opens the same bundled/public source. No release, deployment, Actions, or APK build is needed for the source-only handoff.
+
+Release acceptance (not performed here): on a signed Android APK and the production-origin Web app, verify opt-in creates or updates one AppCore record for the correct Google account without a second prompt; opt-out and a previously linked account do not send a registration; a rejected gateway or missing attestation does not block Drive, sign-in, or local use. Check direct sign-in, onboarding, account switching, sign-out, and both policy languages. Use a designated test account and do not touch live users.

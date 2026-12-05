@@ -168,3 +168,10 @@ html:not(.dark) #app .tabloh-dashboard [data-tone=garage]{--tone:#8885e1!importa
 html.dark #app>.app-frame>.app-header .dash-logo .studio-header-logo{
  filter:url("studio/header-logo-dark.svg#night-wordmark");
 }
+
+/* The optional support choice belongs to the Google sign-in surface, not to settings. */
+.google-privacy-choice{display:grid;gap:10px;width:min(100%,440px);margin:0 auto 11px;text-align:start;font-size:.9rem;line-height:1.5}
+.google-privacy-choice p{padding:0!important;margin:0!important;text-align:inherit}
+.google-privacy-choice a{text-decoration:underline;color:inherit}
+.google-privacy-choice .google-support-choice{display:flex;align-items:flex-start;gap:8px;font-size:.84rem;line-height:1.5}
+.google-support-choice input[type=checkbox]{width:18px;height:18px;min-width:18px;min-height:0;margin:3px 0 0;padding:0;flex:none;accent-color:#e98927}

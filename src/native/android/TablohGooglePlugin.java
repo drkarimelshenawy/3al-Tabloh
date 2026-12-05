@@ -27,6 +27,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 @CapacitorPlugin(name="TablohGoogle")
 public final class TablohGooglePlugin extends Plugin {
     private final AtomicBoolean busy=new AtomicBoolean();
+    private final AtomicBoolean registryBusy=new AtomicBoolean();
     @PluginMethod public void signIn(PluginCall call){
         String nonce=call.getString("nonce");
         Activity activity=getActivity();
@@ -50,13 +51,13 @@ public final class TablohGooglePlugin extends Plugin {
                 });
         }catch(Exception e){busy.set(false);call.reject("Google sign-in unavailable");}
     }
-    /** Separate opt-in registry action; never changes the existing Google/Drive or anonymous-device sessions. */
+    /** Background support registration for the current opted-in sign-in; never changes the existing Google/Drive or anonymous-device sessions. */
     @PluginMethod public void registeredAccountAction(PluginCall call){
         String action=call.getString("action"),token=call.getString("credential"),sub=call.getString("sub"),email=call.getString("email");
         Activity activity=getActivity();
         if(!AppCoreRegisteredAccountClient.ENABLED){JSObject out=new JSObject();out.put("status","not-enabled");call.resolve(out);return;}
-        if(!Boolean.TRUE.equals(call.getBoolean("confirm"))||!"share".equals(action)||token==null||token.length()>16384||sub==null||sub.length()>128||email==null||email.length()>320||activity==null||!activity.hasWindowFocus()||!busy.compareAndSet(false,true)){call.reject("Account action unavailable");return;}
-        new Thread(()->{String status="unconfirmed";try{status=AppCoreRegisteredAccountClient.execute(getContext().getApplicationContext(),token,sub,email);}catch(Exception ignored){}finally{busy.set(false);}final String result=status;activity.runOnUiThread(()->{JSObject out=new JSObject();out.put("status",result);call.resolve(out);});},"appcore-account-action").start();
+        if(!Boolean.TRUE.equals(call.getBoolean("confirm"))||!"share".equals(action)||token==null||token.length()>16384||sub==null||sub.length()>128||email==null||email.length()>320||activity==null||!activity.hasWindowFocus()||!registryBusy.compareAndSet(false,true)){call.reject("Account action unavailable");return;}
+        new Thread(()->{String status="unconfirmed";try{status=AppCoreRegisteredAccountClient.execute(getContext().getApplicationContext(),token,sub,email);}catch(Exception ignored){}finally{registryBusy.set(false);}final String result=status;activity.runOnUiThread(()->{JSObject out=new JSObject();out.put("status",result);call.resolve(out);});},"appcore-account-action").start();
     }
     @PluginMethod public void authorizeDrive(PluginCall call){
         String email=call.getString("email");Activity activity=getActivity();

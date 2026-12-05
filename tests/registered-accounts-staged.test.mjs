@@ -3,12 +3,51 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 // The module's static version import starts a heartbeat timer, so test the guarded source without executing app startup.
 const source=readFileSync(new URL('../assets/appcore-registered-accounts.mjs',import.meta.url),'utf8');
-test('staged candidate requires explicit consent; normal Google login does not send identity',()=>{
+const ui=readFileSync(new URL('../src/app/06-install-and-settings.part',import.meta.url),'utf8');
+const part=(first,last)=>ui.slice(ui.indexOf(first),ui.indexOf(last));
+test('only new explicit opt-ins are dispatched asynchronously from verified login',async()=>{
  assert.match(source,/enabled:true,webSiteKey:'[A-Za-z0-9_-]{40}'/);
- const ui=readFileSync(new URL('../src/app/06-install-and-settings.part',import.meta.url),'utf8');
- assert.match(ui,/if\(options\.registryAction\)/);assert.match(ui,/action!==pendingRegisteredAccountAction/);
- assert.match(ui,/p\.sub!==current\.sub/);assert.match(ui,/pendingRegisteredAccountAction=null/);
+ assert.match(ui,/await TablohDriveSession\.verifyGoogleCredential[\s\S]*await saveSetting\('googleProfile',profile\)[\s\S]*queueGoogleAccountRegistration\(/);
+ assert.doesNotMatch(ui,/pendingRegisteredAccountAction|mountRegisteredAccountActions|registryAction/);
+ const queue=new Function('initial','registry',part('function queueGoogleAccountRegistration','function mountGooglePrivacyChoice')+'let uiGoogleProfile=initial,googleRegistryEpoch=1;return {send(input){queueGoogleAccountRegistration(input,registry)},invalidate(){++googleRegistryEpoch}};');
+ let calls=[];
+ const make=()=>Promise.resolve({executeRegisteredAccountAction:r=>{calls.push(r);return Promise.reject(Error('offline'))}});
+ const profile={sub:'first',email:'test@example.test',emailVerified:true};
+ const inFlight=queue(profile,make);
+ const args={credential:'fresh',profile,epoch:1};
+ inFlight.send({...args,shareForSupport:false});
+ inFlight.send({...args,profile:{...profile,emailVerified:false},shareForSupport:true});
+ inFlight.send({...args,shareForSupport:true});
+ assert.equal(calls.length,0);
+ await new Promise(setImmediate);
+ assert.equal(calls.length,1);assert.equal(calls[0].credential,'fresh');assert.equal(calls[0].sub,'first');assert.equal(calls[0].isCurrent(),true);
+ inFlight.send({...args,shareForSupport:true});inFlight.invalidate();await new Promise(setImmediate);
+ assert.equal(calls.length,1);assert.equal(calls[0].isCurrent(),false);
+});
+test('Web response must correspond to the button state to authorize sharing',()=>{
+ const webStates=new WeakMap();
+ const create=new Function('googleWebStates',part('function createGoogleWebAttempt','async function googleSignIn')+'return {createGoogleWebAttempt,readGoogleWebAttempt}')(webStates);
+ const element={isConnected:true},choice={checked:true};
+ const attempt=create.createGoogleWebAttempt(element,choice,{},'abc123');webStates.set(element,'abc123');
+ assert.equal(create.readGoogleWebAttempt({credential:'fresh',state:'abc123'},attempt).shareForSupport,true);
+ assert.equal(create.readGoogleWebAttempt({credential:'fresh'},attempt).shareForSupport,false);
+ assert.equal(create.readGoogleWebAttempt({credential:'old',state:'other-login'},attempt),null);
+ const accepted=create.readGoogleWebAttempt({credential:'fresh',state:'abc123'},attempt);
+ webStates.set(element,'replacement');
+ assert.equal(accepted.canRegister(),false);
+ element.isConnected=false;
+ assert.equal(create.readGoogleWebAttempt({credential:'fresh',state:'abc123'},attempt),null);
+});
+test('native registration does not block Google and Drive operations',()=>{
  const native=readFileSync(new URL('../src/native/android/AppCoreRegisteredAccountClient.java',import.meta.url),'utf8');assert.match(native,/ENABLED=true/);assert.match(native,/finally\{auth\.signOut\(\);\}/);
+ const plugin=readFileSync(new URL('../src/native/android/TablohGooglePlugin.java',import.meta.url),'utf8');
+ assert.match(plugin,/registeredAccountAction[\s\S]*?registryBusy\.compareAndSet/);
+ assert.match(plugin,/authorizeDrive[\s\S]*?!busy\.compareAndSet/);
+});
+test('English and Arabic privacy disclosures describe on-device ownership and optional account data',()=>{
+ const legal=readFileSync(new URL('../assets/legal.js',import.meta.url),'utf8');
+ for(const term of ['Data ownership, storage and privacy','ملكية البيانات والتخزين والخصوصية','Previously linked accounts are not registered automatically','لا تُسجّل الحسابات المرتبطة سابقًا تلقائيًا','Firebase account identifier','معرّف حساب Firebase','AppCore.web@gmail.com']) assert.ok(legal.includes(term),term);
+ assert.doesNotMatch(legal,/with separate affirmative user consent|موافقة المستخدم الصريحة والمنفصلة/);
 });
 test('verified Google identity must match current linked subject',()=>{
  const match=new Function(source.slice(source.indexOf('export function isSameGoogleAccount'),source.indexOf('async function webContext')).replace('export ','')+';return isSameGoogleAccount')();

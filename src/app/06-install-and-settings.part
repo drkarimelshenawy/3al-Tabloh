@@ -48,25 +48,29 @@ function driverProfileForm(existing,source,vehicles){
  });
 }
 
-async function settingsUser(){let ar=currentLang==='ar',gp=(await getSetting('googleProfile'))?.value||null;uiGoogleProfile=gp;settingsBack(ar?'المستخدم':'User',gp?`<div class="account-card google-account-card">${gp.picture?`<img class="google-avatar" src="${esc(gp.picture)}" alt="">`:'<div class="account-avatar">G</div>'}<div><h3>${esc(gp.name||'Google')}</h3><p>${esc(gp.email||'')}</p><small>${ar?'حساب Google مرتبط • بيانات الجهاز مستقلة عن النسخة السحابية':'Google account linked • Device data is separate from your cloud backup'}</small></div></div><button id="accountLogout" class="secondary wide">${ar?'تسجيل الخروج من حساب Google':'Sign out of Google account'}</button><p class="muted center-text">${ar?'عند تسجيل الخروج ستختار ما إذا كنت تريد الاحتفاظ بالبيانات على هذا الجهاز.':'When signing out, you can choose whether to keep the data on this device.'}</p>`:`<div class="account-card"><div class="account-avatar">◉</div><div><h3>${ar?'مستخدم محلي':'Local user'}</h3><p>${ar?'أنت تستخدم التطبيق بدون حساب. بياناتك محفوظة على هذا الجهاز.':'You are using the app without an account. Your data is stored on this device.'}</p></div></div><button id="accountLogin" class="primary wide">${ar?'تسجيل الدخول / ربط حساب Google':'Sign in / Link Google account'}</button>`);if(gp)document.getElementById('accountLogout').onclick=openGoogleSignOutChoices;else document.getElementById('accountLogin').onclick=()=>googleSignIn({fromSettings:true});if(gp)void mountRegisteredAccountActions(gp)}
+async function settingsUser(){let ar=currentLang==='ar',gp=(await getSetting('googleProfile'))?.value||null;uiGoogleProfile=gp;settingsBack(ar?'المستخدم':'User',gp?`<div class="account-card google-account-card">${gp.picture?`<img class="google-avatar" src="${esc(gp.picture)}" alt="">`:'<div class="account-avatar">G</div>'}<div><h3>${esc(gp.name||'Google')}</h3><p>${esc(gp.email||'')}</p><small>${ar?'حساب Google مرتبط • بيانات الجهاز مستقلة عن النسخة السحابية':'Google account linked • Device data is separate from your cloud backup'}</small></div></div><button id="accountLogout" class="secondary wide">${ar?'تسجيل الخروج من حساب Google':'Sign out of Google account'}</button><p class="muted center-text">${ar?'عند تسجيل الخروج ستختار ما إذا كنت تريد الاحتفاظ بالبيانات على هذا الجهاز.':'When signing out, you can choose whether to keep the data on this device.'}</p>`:`<div class="account-card"><div class="account-avatar">◉</div><div><h3>${ar?'مستخدم محلي':'Local user'}</h3><p>${ar?'أنت تستخدم التطبيق بدون حساب. بياناتك محفوظة على هذا الجهاز.':'You are using the app without an account. Your data is stored on this device.'}</p></div></div><button id="accountLogin" class="primary wide">${ar?'تسجيل الدخول باستخدام Google':'Sign in with Google'}</button>`);const accountAnchor=document.getElementById(gp?'accountLogout':'accountLogin');accountAnchor.insertAdjacentHTML('afterend',`<p class="muted center-text"><a href="privacy/" data-legal-link>${T('سياسة الخصوصية','Privacy policy')}</a></p>`);bindLegalLinks();if(gp)accountAnchor.onclick=openGoogleSignOutChoices;else accountAnchor.onclick=()=>googleSignIn({fromSettings:true})}
 async function settingsFuel(){let ar=currentLang==='ar',prices=await fuelPrices();settingsBack(ar?'الوقود وأسعار البنزين':'Fuel & prices',`<section class="panel fuel-price-panel"><p class="muted">${ar?'تغيير السعر الحالي لا يغير التفويلات القديمة.':'Changing current prices does not affect previous fuel entries.'}</p><form id="fuelSettings" class="fuel-settings clean-fuel-settings">${FUEL_TYPES.map(x=>`<label><span><b>${x}</b><small>${ar?'السعر الحالي':'Current price'}</small></span><div class="price-input"><input name="${x}" type="number" step=".01" min="0" value="${prices[x]||0}"><em>${ar?'ج/لتر':'EGP/L'}</em></div></label>`).join('')}<button class="primary settings-save">${ar?'حفظ أسعار الوقود':'Save fuel prices'}</button></form></section>`);document.getElementById('fuelSettings').onsubmit=async e=>{e.preventDefault();let f=new FormData(e.target),x={};FUEL_TYPES.forEach(k=>x[k]=+f.get(k)||0);await saveSetting('fuelPrices',x);toast(ar?'تم حفظ أسعار الوقود':'Fuel prices saved')}}
 function settingsLanguage(){let ar=currentLang==='ar';settingsBack(ar?'اللغة':'Language',`<div class="language-options"><button data-lang="ar" class="${currentLang==='ar'?'selected':''}"><b>ع</b><span><strong>العربية</strong><small>RTL</small></span><i>${currentLang==='ar'?'✓':''}</i></button><button data-lang="en" class="${currentLang==='en'?'selected':''}"><b>EN</b><span><strong>English</strong><small>LTR</small></span><i>${currentLang==='en'?'✓':''}</i></button></div>`);document.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{currentLang=b.dataset.lang;localStorage.setItem('3at-lang',currentLang);if(window.TablohNativeApp===true)Promise.resolve(window.Capacitor?.Plugins?.TablohAppCore?.updateNoticeLanguage?.({language:currentLang})).catch(()=>{});applyLocale();settingsLanguage()})}
-let pendingRegisteredAccountAction=null;
 const accountRegistryModule=()=>import(new URL('assets/appcore-registered-accounts.mjs',document.baseURI).href);
-async function mountRegisteredAccountActions(profile){
- const anchor=document.querySelector('.google-account-card');if(!anchor)return;
- try{
-  const registry=await accountRegistryModule();if(!registry.registeredAccountsEnabled()||!anchor.isConnected)return;
-  const panel=document.createElement('section');panel.className='panel';const title=document.createElement('h3'),notice=document.createElement('p');
-  title.textContent=T('تسجيل الحساب في AppCore — اختياري','Optional AppCore account registration');
-  notice.textContent=T('بموافقتك فقط، يُحفظ الاسم والبريد الموثقان والتطبيق والمنصة والإصدار وتاريخ أول وآخر تسجيل. لا تُرسل رسائل Gmail أو ملفات Drive أو بيانات السيارات. يمكنك رفض المشاركة دون التأثير على استخدام التطبيق.','Only with your consent, AppCore stores verified name, email, app, platform, version and first/last registration dates. No Gmail, Drive files or vehicle data are sent. Declining does not affect normal app use.');
-  panel.append(title,notice);
-  for(const action of ['share']){
-   const b=document.createElement('button');b.type='button';b.className='secondary wide';b.textContent=T('الموافقة وتسجيل الحساب','Consent and register account');
-   b.onclick=async()=>{const linked=(await getSetting('googleProfile'))?.value;if(!linked||linked.sub!==profile.sub)return;if(!confirm(T('هل توافق على تسجيل البيانات الموضحة أعلاه لدى مالك AppCore؟','Do you consent to registering the information described above with the AppCore owner?')))return;const pending={action,sub:profile.sub,expiresAt:Date.now()+300000};pendingRegisteredAccountAction=pending;await googleSignIn({fromSettings:true,registryAction:pending})};
-   panel.append(b);
-  }anchor.after(panel);
- }catch{}
+let googleRegistryEpoch=0;
+const googleWebStates=new WeakMap();
+function queueGoogleAccountRegistration({credential,profile,shareForSupport,epoch},loadRegistry=accountRegistryModule){
+ if(shareForSupport!==true||profile.emailVerified!==true||!profile.email)return;
+ const isCurrent=()=>googleRegistryEpoch===epoch&&uiGoogleProfile?.sub===profile.sub&&uiGoogleProfile?.linkedAt===profile.linkedAt;
+ void Promise.resolve().then(async()=>{
+  if(!isCurrent())return;
+  const registry=await loadRegistry();
+  if(!isCurrent())return;
+  await registry.executeRegisteredAccountAction({action:'share',credential,sub:profile.sub,email:profile.email,isCurrent});
+ }).catch(()=>{}); // Optional support registration must not block linking or Drive.
+}
+function mountGooglePrivacyChoice(element,{fromSettings=false,inline=false}={}){
+ if(element.previousElementSibling?.classList.contains('google-privacy-choice'))return element.previousElementSibling.querySelector('input');
+ const box=document.createElement('div');box.className='google-privacy-choice';
+ box.innerHTML=`<p>${T('اربط حساب Google لتسهيل النسخ الاحتياطي والمزامنة. يُستخدم بريدك الإلكتروني للتعريف بحسابك وتقديم الدعم الفني.','Link your Google account to make backup and sync easier. Your email address is used to identify your account and provide technical support.')} <a href="privacy/">${T('سياسة الخصوصية','Privacy policy')}</a></p><label class="google-support-choice"><input type="checkbox" autocomplete="off"><span>${T('أوافق اختياريًا على مشاركة اسمي وبريدي الموثّق ومعلومات تسجيل الحساب للتعريف والدعم. يمكنك تسجيل الدخول بدونه.','Optionally share my name, verified email and account registration information for identification and support. You can sign in without sharing.')}</span></label>`;
+ box.querySelector('a').addEventListener('click',()=>sessionStorage.setItem('3at-legal-return',JSON.stringify({url:location.href,mode:inline?'login':'route',slide:onboardingIndex,fromSettings})));
+ element.before(box);
+ return box.querySelector('input');
 }
 async function settingsBackup(){let ar=currentLang==='ar',gp=(await getSetting('googleProfile'))?.value||null,last=(await getSetting('lastDriveBackup'))?.value||null;settingsBack(ar?'النسخ الاحتياطي والمزامنة':'Backup & sync',`<section class="panel"><h3>${ar?'نسخ احتياطي محلي':'Local backup'}</h3><p class="muted">${ar?'تصدير أو استيراد نسخة كاملة من بيانات التطبيق.':'Export or import a complete local app backup.'}</p><div class="row-actions"><button id="exportEncrypted" class="secondary">${ar?'تصدير مشفر بكلمة مرور':'Password-encrypted export'}</button><button id="export" class="primary">${ar?'تصدير نسخة':'Export backup'}</button><label class="secondary filelabel">${ar?'استيراد نسخة':'Import backup'}<input id="import" class="hidden" type="file" accept="application/json"></label></div><a href="#/module/transfer" class="secondary" style="display:inline-flex;margin-top:12px;padding:10px 16px;border-radius:12px;text-decoration:none">${ar?'نقل مشفّر بين جهازين — ملف آمن':'Secure transfer between devices'}</a></section><section class="panel storage-info"><h3>${ar?'البيانات والخصوصية':'Data & privacy'}</h3><p>${ar?'البيانات محلية على هذا الجهاز، ولا تُفصل تلقائيًا حسب حساب Google. تغيير الحساب لا يبدّل السيارات. Drive يحتفظ بنسخة تختار رفعها أو استعادتها. النسخة العادية غير مشفرة؛ استخدم التصدير المشفر للمشاركة.':'Data is local to this device and is shared across linked Google accounts. Switching accounts does not switch cars. Drive stores backups you choose to upload or restore. Plain backups are unencrypted; use encrypted export for sharing.'}</p><p id="storageEstimate"></p><button id="persistStorage" class="secondary">${ar?'طلب الاحتفاظ ببيانات الجهاز':'Request persistent storage'}</button></section><section class="panel sync-card"><h3>Google Drive</h3>${gp?`<div class="drive-account-mini">${gp.picture?`<img src="${esc(gp.picture)}" alt="">`:''}<span><b>${esc(gp.name||'Google')}</b><small>${esc(gp.email||'')}</small></span></div><p class="muted">${ar?'صلاحية Drive تطلب فقط عند استخدام النسخ أو الاستعادة، وبنطاق drive.file والتحقق من هوية الحساب المرتبط.':'Drive permission is requested only for backup/restore, using drive.file and linked-account identity verification.'}</p>${last?`<small class="drive-last">${ar?'آخر نسخة: ':'Last backup: '}${esc(date(last.modifiedTime||last.createdAt))}</small>`:''}<div class="drive-actions"><button id="driveBackup" class="primary wide">${ar?'نسخ احتياطي إلى Google Drive':'Back up to Google Drive'}</button><button id="driveRestore" class="secondary wide">${ar?'استعادة من Google Drive':'Restore from Google Drive'}</button><button id="driveSync" class="secondary wide">${ar?'مزامنة آمنة الآن':'Safe sync now'}</button><p class="muted">${ar?'مزامنة بطلبك مع مراجعة التعارضات؛ لا تستبدل النسخ السابقة.':'On-demand sync with conflict review; previous snapshots are retained.'}</p></div>`:`<p>${ar?'اربط حساب Google أولا. لن نطلب صلاحية Drive أثناء تسجيل الدخول.':'Link Google first. Drive permission is not requested during sign-in.'}</p><button id="driveLogin" class="secondary wide">${ar?'ربط حساب Google':'Link Google account'}</button>`}</section>`);if(navigator.storage?.estimate)navigator.storage.estimate().then(s=>{document.getElementById('storageEstimate')?.append(T('المستخدم: ','Used: ')+num((s.usage||0)/1048576)+' MB / '+num((s.quota||0)/1048576)+' MB')});document.getElementById('persistStorage').onclick=async()=>toast(await navigator.storage?.persist?.()?T('تم تفعيل الاحتفاظ بالبيانات','Persistent storage granted'):T('المتصفح لم يمنح الاحتفاظ الدائم؛ احتفظ بنسخة احتياطية','Browser did not grant persistent storage; keep a backup'));document.getElementById('exportEncrypted').onclick=exportEncryptedBackup;document.getElementById('export').onclick=exportBackup;document.getElementById('import').onchange=importBackup;if(gp){document.getElementById('driveBackup').onclick=driveBackup;document.getElementById('driveRestore').onclick=driveRestore;document.getElementById('driveSync').onclick=driveSynchronize}else document.getElementById('driveLogin').onclick=()=>googleSignIn({fromSettings:true})}
 function settingsAbout(){
@@ -145,42 +149,87 @@ async function completeGoogleSignIn(credential,options={},nonce){
  if(googleProfileBusy)throw Error('google-signin-busy');googleProfileBusy=true;
  try{
   const p=await TablohDriveSession.verifyGoogleCredential(credential,GOOGLE_CLIENT_ID,nonce);
-  if(options.registryAction){
-   const action=options.registryAction,current=(await getSetting('googleProfile'))?.value;
-   if(action!==pendingRegisteredAccountAction||Date.now()>action.expiresAt||!document.getElementById('googleSignInButton')?.isConnected||!current||current.sub!==action.sub||p.sub!==current.sub||p.email_verified!==true||typeof p.email!=='string')throw Error('registry-account-mismatch');
-   pendingRegisteredAccountAction=null;
-   if(!confirm(T('تأكيد تسجيل الحساب الموثق في AppCore؟','Confirm registration of this verified account in AppCore?')))return;
-   const registry=await accountRegistryModule();const result=await registry.executeRegisteredAccountAction({action:action.action,credential,sub:current.sub,email:p.email});
-   closeSheet();toast(result==='registered'||result==='already_registered'?T('تم تسجيل الحساب','Account registered'):result==='not-enabled'?T('خدمة الحسابات غير مفعلة','Account registration not enabled'):T('لم يتأكد تنفيذ العملية. بياناتك المحلية لم تتغير.','Operation not confirmed. Local data is unchanged.'));
-   routePath('#/settings/user');return;
-  }
+  if(options.isActive&&!options.isActive())return;
   if(options.confirmLocalData&&(await all('vehicles')).length&&!confirm(T('حساب Google يربط النسخ الاحتياطي فقط. البيانات الحالية تظل على الجهاز ولا تتبدل بتغيير الحساب. متابعة؟','Google links backups only. Current device data remains shared when switching accounts. Continue?')))return;
   const profile={sub:p.sub,name:typeof p.name==='string'?p.name:'',email:typeof p.email==='string'?p.email:'',picture:typeof p.picture==='string'&&p.picture.startsWith('https://')?p.picture:'',emailVerified:p.email_verified===true,mode:'google',linkedAt:now()};
   driveSession.reset();googleDriveAccessToken=null;googleDriveTokenExpiresAt=0;
   await saveSetting('googleProfile',profile);uiGoogleProfile=profile;
   await saveSetting('localProfile',{name:profile.name||profile.email||'Google user',mode:'google',createdAt:now()});
-  await saveSetting('uiIntroVersion',APP_VERSION);telemetryEvent('google_login_completed',{login_method:'google'});closeSheet();
+  await saveSetting('uiIntroVersion',APP_VERSION);
+  const epoch=++googleRegistryEpoch;
+  queueGoogleAccountRegistration({credential,profile,shareForSupport:options.shareForSupport===true&&(!options.canRegister||options.canRegister()),epoch});
+  telemetryEvent('google_login_completed',{login_method:'google'});closeSheet();
   toast(T('تم تسجيل الدخول بحساب Google','Signed in with Google'));const v=await activeVehicle();if(options.fromSettings)routePath('#/settings/user');else v?routePath('#/home'):addScreen();
  }finally{googleProfileBusy=false}
 }
-function renderNativeGoogleButton(element,opts){
- const button=document.createElement('button');button.type='button';button.className='primary wide';button.textContent=T('المتابعة باستخدام Google','Continue with Google');element.replaceChildren(button);
- button.onclick=async()=>{button.disabled=true;try{
+function renderNativeGoogleButton(element,opts,choice){
+ const button=document.createElement('button');button.type='button';button.className='primary wide';button.textContent=T('تسجيل الدخول باستخدام Google','Sign in with Google');element.replaceChildren(button);
+ button.onclick=async()=>{button.disabled=true;const shareForSupport=choice.checked===true;try{
   const plugin=globalThis.Capacitor?.Plugins?.TablohGoogle;if(!plugin?.signIn)throw Error('google-native-unavailable');
   const nonce=Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,'0')).join('');
-  const result=await plugin.signIn({confirm:true,nonce});await completeGoogleSignIn(result.credential,{fromSettings:!!opts.fromSettings,confirmLocalData:true,registryAction:opts.registryAction},nonce);
+  const result=await plugin.signIn({confirm:true,nonce});await completeGoogleSignIn(result.credential,{fromSettings:!!opts.fromSettings,confirmLocalData:true,shareForSupport,isActive:()=>element.isConnected,canRegister:()=>choice.checked===true},nonce);
  }catch{toast(T('تعذر تسجيل Google. يمكنك متابعة الاستخدام المحلي.','Google sign-in unavailable. You can continue locally.'))}finally{button.disabled=false}};
 }
+function createGoogleWebAttempt(element,choice,opts,state){
+ return {element,choice,state,fromSettings:!!opts.fromSettings,confirmLocalData:!!opts.element,shareForSupport:choice.checked===true};
+}
+function readGoogleWebAttempt(response,attempt){
+ if(!attempt?.element.isConnected||!response?.credential||(response.state&&response.state!==attempt.state))return null;
+ return {
+  fromSettings:attempt.fromSettings,confirmLocalData:attempt.confirmLocalData,
+  shareForSupport:attempt.shareForSupport===true&&response.state===attempt.state,
+  isActive:()=>attempt.element.isConnected,
+  canRegister:()=>attempt.choice.checked===true&&googleWebStates.get(attempt.element)===attempt.state
+ };
+}
 async function googleSignIn(opts={}){
- let ar=currentLang==='ar',element=opts.element;
- if(window.TablohNativeApp===true){
-  if(!element){bottomSheet(T('المتابعة باستخدام Google','Continue with Google'),'<div id="googleSignInButton"></div>');element=document.getElementById('googleSignInButton')}
-  if(element?.isConnected)renderNativeGoogleButton(element,opts);return;
+ const ar=currentLang==='ar';
+ let element=opts.element;
+ try{
+  if(!element){
+   if(window.TablohNativeApp!==true&&(await all('vehicles')).length&&!confirm(T('حساب Google يربط النسخ الاحتياطي فقط. البيانات الحالية تظل على الجهاز ولا تتبدل بتغيير الحساب. متابعة؟','Google links backups only. Current device data remains shared when switching accounts. Continue?')))return;
+   bottomSheet(T('تسجيل الدخول باستخدام Google','Sign in with Google'),'<div id="googleSignInButton" style="display:flex;justify-content:center;min-height:40px"></div>');
+   element=document.getElementById('googleSignInButton');
+  }
+  if(!element?.isConnected)return;
+  const choice=mountGooglePrivacyChoice(element,{fromSettings:!!opts.fromSettings,inline:!!opts.element});
+  if(window.TablohNativeApp===true){renderNativeGoogleButton(element,opts,choice);return}
+  element.textContent=ar?'جاري تحميل تسجيل Google...':'Loading Google Sign-In...';
+  await waitForGoogle();
+  if(!element.isConnected)return;
+  if(typeof google.accounts.id?.renderButton!=='function')throw Error('google-signin-api-unavailable');
+  if(!googleIdInitialized){
+   google.accounts.id.initialize({client_id:GOOGLE_CLIENT_ID,ux_mode:'popup',use_fedcm_for_button:true,button_auto_select:false,auto_select:false,callback:async response=>{
+    const attempt=googleSignInOptions,signInOptions=readGoogleWebAttempt(response,attempt);
+    if(!signInOptions)return;
+    googleSignInOptions={};
+    try{await completeGoogleSignIn(response.credential,signInOptions)}
+    catch{console.error('[Google Sign-In] Credential verification failed');toast(T('تعذر تسجيل الدخول باستخدام Google. حاول مرة أخرى.','Could not sign in with Google. Please try again.'))}
+   }});
+   googleIdInitialized=true;
+  }
+  const renderGoogleButton=()=>{
+   if(!element.isConnected)return;
+   const state=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
+   const attempt=createGoogleWebAttempt(element,choice,opts,state);
+   googleWebStates.set(element,state);
+   googleSignInOptions=attempt;
+   element.replaceChildren();
+   google.accounts.id.renderButton(element,{type:'standard',theme:'outline',size:'large',text:'signin_with',shape:'pill',locale:currentLang,width:Math.min(400,Math.max(200,Math.floor(element.getBoundingClientRect().width||300))),state,click_listener:()=>{
+    if(element.isConnected&&googleWebStates.get(element)===state&&choice.checked===attempt.shareForSupport)googleSignInOptions=attempt;
+   }});
+  };
+  choice.onchange=renderGoogleButton;
+  renderGoogleButton();
+ }catch(e){
+  console.error('[Google Sign-In] Button setup failed',e);
+  if(element?.isConnected){element.textContent='';const retry=document.createElement('button');retry.type='button';retry.className='secondary';retry.textContent=ar?'إعادة المحاولة':'Retry';retry.onclick=()=>googleSignIn({...opts,element});element.appendChild(retry)}
+  toast(ar?'تعذر تسجيل الدخول باستخدام Google. حاول مرة أخرى.':'Could not sign in with Google. Please try again.');
  }
-try{if(!element){if(!opts.registryAction&&(await all('vehicles')).length&&!confirm(T('حساب Google يربط النسخ الاحتياطي فقط. البيانات الحالية تظل على الجهاز ولا تتبدل بتغيير الحساب. متابعة؟','Google links backups only. Current device data remains shared when switching accounts. Continue?')))return;bottomSheet(ar?'المتابعة باستخدام Google':'Continue with Google','<div id="googleSignInButton" style="display:flex;justify-content:center;min-height:40px"></div>');element=document.getElementById('googleSignInButton')}element.textContent=ar?'جاري تحميل تسجيل Google...':'Loading Google Sign-In...';await waitForGoogle();if(!element.isConnected)return;if(typeof google.accounts.id?.renderButton!=='function')throw Error('google-signin-api-unavailable');googleSignInOptions={fromSettings:!!opts.fromSettings,confirmLocalData:!!opts.element,registryAction:opts.registryAction};if(!googleIdInitialized){google.accounts.id.initialize({client_id:GOOGLE_CLIENT_ID,ux_mode:'popup',use_fedcm_for_button:true,button_auto_select:false,auto_select:false,callback:async response=>{const signInOptions={...googleSignInOptions};try{await completeGoogleSignIn(response.credential,signInOptions);}catch(e){console.error('[Google Sign-In] Credential verification failed');toast(currentLang==='ar'?'تعذر تسجيل الدخول باستخدام Google. حاول مرة أخرى.':'Could not sign in with Google. Please try again.')}}});googleIdInitialized=true}element.textContent='';google.accounts.id.renderButton(element,{type:'standard',theme:'outline',size:'large',text:'continue_with',shape:'pill',locale:currentLang,width:Math.min(400,Math.max(200,Math.floor(element.getBoundingClientRect().width||300))),click_listener:()=>{googleSignInOptions={fromSettings:!!opts.fromSettings,confirmLocalData:!!opts.element,registryAction:opts.registryAction};console.info('[Google Sign-In] Official button clicked; awaiting Google credential')}})}catch(e){console.error('[Google Sign-In] Button setup failed',e);if(element?.isConnected){element.textContent='';let retry=document.createElement('button');retry.type='button';retry.className='secondary';retry.textContent=ar?'إعادة المحاولة':'Retry';retry.onclick=()=>googleSignIn({...opts,element});element.appendChild(retry)}toast(ar?'تعذر تسجيل الدخول باستخدام Google. حاول مرة أخرى.':'Could not sign in with Google. Please try again.')}}
+}
 function openGoogleSignOutChoices(){let ar=currentLang==='ar';bottomSheet(ar?'تسجيل الخروج من حساب Google':'Sign out of Google account',`<div class="choice-cards signout-choices"><button id="signoutKeep"><b>◉</b><span>${ar?'الاحتفاظ بالبيانات على الجهاز':'Keep data on this device'}<small>${ar?'تسجيل الخروج والاستمرار كمستخدم محلي بدون إنترنت.':'Sign out and continue as a local offline user.'}</small></span></button><button id="signoutRemove" class="choice-danger"><b>⌫</b><span>${ar?'إزالة بيانات الحساب من هذا الجهاز':'Remove account data from this device'}<small>${ar?'سنحفظ نسخة احتياطية على Google Drive أولا، ثم نزيل البيانات المعروضة حاليا من الجهاز.':'We will back up to Google Drive first, then remove the currently displayed data from this device.'}</small></span></button></div><p class="sheet-note">${ar?'لن يتم حذف النسخة المحفوظة على Google Drive. عند تسجيل الدخول بالحساب نفسه لاحقا، يمكنك استعادة بياناتك من النسخة الاحتياطية.':'Your Google Drive backup will not be deleted. When you sign in with the same account later, you can restore your data from the backup.'}</p>`);document.getElementById('signoutKeep').onclick=()=>googleSignOut('keep');document.getElementById('signoutRemove').onclick=()=>googleSignOut('remove')}
-async function clearLocalAppData({keepGoogle=false}={}){await gproReminderQueue;if(window.TablohPlatform?.reminderQueue?.available())await window.TablohPlatform.reminderQueue.clear();const localScheduled=(await getSetting('nativeScheduledIds'))?.value||[];let gp=keepGoogle?(await getSetting('googleProfile'))?.value||uiGoogleProfile:null;let tx=db.transaction(STORES,'readwrite');for(const n of STORES)tx.objectStore(n).clear();await new Promise((resolve,reject)=>{tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||Error('clear-failed'));tx.onabort=()=>reject(tx.error||Error('clear-aborted'))});if(Array.isArray(localScheduled)&&localScheduled.length){await saveSetting('nativeScheduledIds',localScheduled);await syncNativeReminders(null)}if(gp){await saveSetting('googleProfile',gp);await saveSetting('localProfile',{name:gp.name||gp.email||'Google user',mode:'google',createdAt:now()});await saveSetting('uiIntroVersion',APP_VERSION)}try{window.TablohTelemetry?.resetLocal?.()}catch{}for(const key of ['3at-telemetry-attribution-v1','3at-telemetry-offline-v1'])try{localStorage.removeItem(key)}catch{}uiGoogleProfile=gp||null}
-async function googleSignOut(mode='keep'){let ar=currentLang==='ar';try{if(mode==='remove'){toast(ar?'جاري حفظ نسخة احتياطية قبل تسجيل الخروج...':'Backing up before sign-out...');await driveBackup({silent:true,noRender:true});await clearLocalAppData({keepGoogle:false})}driveSession.reset();googleDriveAccessToken=null;googleDriveTokenExpiresAt=0;try{if(window.TablohNativeApp===true)await globalThis.Capacitor?.Plugins?.TablohGoogle?.clearSession?.();else{await waitForGoogle(1500);google.accounts.id.disableAutoSelect()}}catch(e){}await saveSetting('googleProfile',null);if(mode==='keep'){let lp=(await getSetting('localProfile'))?.value||{};await saveSetting('localProfile',{...lp,name:ar?'مستخدم محلي':'Local user',mode:'local',googleDisconnectedAt:now()})}uiGoogleProfile=null;closeSheet();toast(ar?(mode==='keep'?'تم تسجيل الخروج. البيانات محفوظة على هذا الجهاز.':'تم تسجيل الخروج وإزالة بيانات الحساب من هذا الجهاز.'):(mode==='keep'?'Signed out. Your data remains on this device.':'Signed out and removed account data from this device.'));mode==='keep'?routePath('#/settings/user'):render()}catch(e){console.error(e);toast(ar?'تعذر تسجيل الخروج بأمان. لم يتم حذف بيانات الجهاز.':'Could not sign out safely. Device data was not deleted.')}}
+async function clearLocalAppData({keepGoogle=false}={}){++googleRegistryEpoch;await gproReminderQueue;if(window.TablohPlatform?.reminderQueue?.available())await window.TablohPlatform.reminderQueue.clear();const localScheduled=(await getSetting('nativeScheduledIds'))?.value||[];let gp=keepGoogle?(await getSetting('googleProfile'))?.value||uiGoogleProfile:null;let tx=db.transaction(STORES,'readwrite');for(const n of STORES)tx.objectStore(n).clear();await new Promise((resolve,reject)=>{tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||Error('clear-failed'));tx.onabort=()=>reject(tx.error||Error('clear-aborted'))});if(Array.isArray(localScheduled)&&localScheduled.length){await saveSetting('nativeScheduledIds',localScheduled);await syncNativeReminders(null)}if(gp){await saveSetting('googleProfile',gp);await saveSetting('localProfile',{name:gp.name||gp.email||'Google user',mode:'google',createdAt:now()});await saveSetting('uiIntroVersion',APP_VERSION)}try{window.TablohTelemetry?.resetLocal?.()}catch{}for(const key of ['3at-telemetry-attribution-v1','3at-telemetry-offline-v1'])try{localStorage.removeItem(key)}catch{}uiGoogleProfile=gp||null}
+async function googleSignOut(mode='keep'){++googleRegistryEpoch;let ar=currentLang==='ar';try{if(mode==='remove'){toast(ar?'جاري حفظ نسخة احتياطية قبل تسجيل الخروج...':'Backing up before sign-out...');await driveBackup({silent:true,noRender:true});await clearLocalAppData({keepGoogle:false})}driveSession.reset();googleDriveAccessToken=null;googleDriveTokenExpiresAt=0;try{if(window.TablohNativeApp===true)await globalThis.Capacitor?.Plugins?.TablohGoogle?.clearSession?.();else{await waitForGoogle(1500);google.accounts.id.disableAutoSelect()}}catch(e){}await saveSetting('googleProfile',null);if(mode==='keep'){let lp=(await getSetting('localProfile'))?.value||{};await saveSetting('localProfile',{...lp,name:ar?'مستخدم محلي':'Local user',mode:'local',googleDisconnectedAt:now()})}uiGoogleProfile=null;closeSheet();toast(ar?(mode==='keep'?'تم تسجيل الخروج. البيانات محفوظة على هذا الجهاز.':'تم تسجيل الخروج وإزالة بيانات الحساب من هذا الجهاز.'):(mode==='keep'?'Signed out. Your data remains on this device.':'Signed out and removed account data from this device.'));mode==='keep'?routePath('#/settings/user'):render()}catch(e){console.error(e);toast(ar?'تعذر تسجيل الخروج بأمان. لم يتم حذف بيانات الجهاز.':'Could not sign out safely. Device data was not deleted.')}}
 const driveSession=TablohDriveSession.createSession({
  getSubject:async()=>((await getSetting('googleProfile'))?.value?.sub||null),
  authorize:async owner=>{
