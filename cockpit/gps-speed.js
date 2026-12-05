@@ -136,9 +136,9 @@
    'error-active':['انقطعت قراءة GPS. اضغط إيقاف لإغلاق الجلسة، ثم أعد المحاولة.','GPS reading failed. Tap Stop to close the session before retrying.']
   };
   const plugin=(root.Capacitor?.isNativePlatform?.()===true||root.TablohNativeApp===true)?(root.TablohDriveNative?.plugin('Geolocation')||root.Capacitor?.Plugins?.Geolocation):null;
-  let session,wanted=false,permissionPending=false;
+  let session,wanted=false,permissionPending=false,currentPhase='stopped';
   function update({phase,kmh=null,timestamp=0,fix=null,mapFix=null}){
-   permissionPending=phase==='request';
+   currentPhase=phase;permissionPending=phase==='request';
    // In-memory, foreground-only map input. No second watch, persistence or upload.
    if(!doc.hidden||phase==='stopped')root.dispatchEvent?.(new CustomEvent('tabloh-gps-fix',{detail:{phase,fix:doc.hidden?null:fix,mapFix:doc.hidden?null:mapFix,kmh}}));
    if(phase==='waiting'&&doc.hidden){queueMicrotask(()=>{if(doc.hidden&&session)void session.stop()})}
@@ -159,11 +159,20 @@
   let retrying=false,request=0,explicitStopped=false;
   function start(prompt=true){if(doc.visibilityState!=='hidden'){wanted=true;return session.start(prompt)}}
   // The map can explicitly retry the same foreground session after a GPS error.
-  root.TablohGpsScreen=Object.freeze({startIfGranted(){if(!explicitStopped)return start(false)},async retry(){
+  async function retry(){
    if(retrying||doc.hidden||session.isPending())return;
    retrying=true;explicitStopped=false;const token=++request;
    try{await session.stop();if(token===request&&!doc.hidden)await start()}finally{retrying=false}
-  }});
+  }
+  root.TablohGpsScreen=Object.freeze({
+   startIfGranted(){if(!explicitStopped)return start(false)},
+   retry,
+   locate(){
+    if(doc.hidden||session.isPending())return;
+    if(currentPhase==='error-active')return retry();
+    if(!session.isActive()){explicitStopped=false;return start();}
+   }
+  });
   startButton.addEventListener('click',()=>{explicitStopped=false;void start()});
   stopButton.addEventListener('click',()=>{request++;explicitStopped=true;wanted=false;void session.stop();});
   doc.addEventListener('visibilitychange',()=>{

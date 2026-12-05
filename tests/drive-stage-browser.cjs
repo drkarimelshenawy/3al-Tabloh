@@ -250,6 +250,24 @@ const path=require('node:path'),http=require('node:http');
    }finally{observer.disconnect()}
   });
   assert.ok(motion>=4,'expected intermediate live marker positions; observed '+motion);
+  const locate=liveLarge.getByRole('button',{name:'My location',exact:true});
+  await locate.waitFor();
+  const view=await liveLarge.boundingBox();
+  await native.mouse.move(view.x+view.width*.6,view.y+view.height*.42);
+  await native.mouse.down();
+  await native.mouse.move(view.x+view.width*.75,view.y+view.height*.64,{steps:12});
+  await native.mouse.up();
+  const markerOffset=async()=>{
+   const mapBounds=await liveLarge.boundingBox(),pin=await marker.boundingBox();
+   return Math.hypot(pin.x+pin.width/2-mapBounds.x-mapBounds.width/2,pin.y+pin.height/2-mapBounds.y-mapBounds.height/2);
+  };
+  const destinationBeforeLocate=await native.locator('#navDestination').inputValue();
+  await locate.click();
+  for(let i=0;i<20&&(await markerOffset())>6;i++)await new Promise(r=>setTimeout(r,50));
+  assert.ok((await markerOffset())<=6,'the large map centers on the position marker');
+  assert.equal(await native.locator('#navDestination').inputValue(),destinationBeforeLocate,'location control does not choose a destination');
+  assert.equal(await native.evaluate(()=>gpsMock.watches),2,'a fresh fix does not start another GPS watch');
+
   await native.route('https://photon.komoot.io/reverse?**',route=>{
    const query=new URL(route.request().url()).searchParams;
    assert.equal(query.get('osm_tag'),'amenity:fuel');
@@ -273,7 +291,15 @@ const path=require('node:path'),http=require('node:http');
   assert.match(await native.locator('#navigationPanel .tabloh-nav-status').textContent(),/Last known location/);
   assert.equal(await liveLarge.locator('.leaflet-marker-pane > :first-child').count(),1);
   assert.equal(await native.getByRole('button',{name:'Start guidance'}).count(),0);
+  await native.setViewportSize({width:390,height:844});
+  await locate.waitFor();
+  await locate.click();
+  await native.waitForFunction(()=>gpsMock.watches===3&&gpsMock.clears===2);
+  await native.evaluate(()=>gpsMock.refresh({timestamp:Date.now(),coords:{latitude:30.042,longitude:31.232,accuracy:10,speed:4,heading:45}}));
+  await liveLarge.locator('.tabloh-nav-car').waitFor();
+  assert.equal(await native.locator('#navDestination').inputValue(),'QA station');
   await native.locator('#navigationPanel .tabloh-map-back').click();
+  await native.setViewportSize({width:930,height:430});
   assert.equal(await panelOpen(),false);
   await native.locator('.auto-nav .navigation-tools [data-auto-action="navigation"]').click();
   assert.equal(await native.locator('#navigationPanel').evaluate(p=>p.open),true);

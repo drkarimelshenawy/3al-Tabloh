@@ -1,7 +1,7 @@
 {
   "name": "3al-tabloh-web",
   "version": "1.0.8.7",
-  "cacheRevision": 111,
+  "cacheRevision": 112,
   "private": true,
   "description": "Static PWA; built-in Node.js safety tests",
   "scripts": {
