@@ -1,4 +1,4 @@
-# Consolidated release gate for verified fullscreen map and current entry points.
+# Consolidated QA after updating the launcher artwork contract for the blank OS splash.
 name: AlTabloh 1.0.8.8 signed field QA
 on:
   push:

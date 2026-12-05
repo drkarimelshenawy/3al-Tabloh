@@ -14,6 +14,7 @@ const pngSignature=Buffer.from([137,80,78,71,13,10,26,10]);
 const sw=fs.readFileSync(path.join(root,'sw.js'),'utf8');
 const app=fs.readFileSync(path.join(root,'assets/app.js'),'utf8');
 const css=fs.readFileSync(path.join(root,'assets/app.css'),'utf8');
+const androidBrand=fs.readFileSync(path.join(root,'scripts/brand-android.py'),'utf8');
 
 for(const logo of logos){
   test('optimized logo keeps PNG format, exact dimensions, and cache reference: '+logo.name,()=>{
@@ -24,7 +25,11 @@ for(const logo of logos){
     assert.equal(b.readUInt32BE(20),logo.height,'height changed');
     assert.ok(b.length<210000,'logo exceeds agreed size budget');
     assert.ok(sw.includes('assets/'+logo.name),'logo missing from service worker precache');
-    assert.ok(app.includes(logo.name)||css.includes(logo.name),'logo reference missing');
+    // Android uses the round asset for native launcher art, not the web splash.
+    if(logo.name==='logo-round.png'){
+      assert.match(androidBrand,/LOGO = ROOT \/ "assets" \/ "logo-round\.png"/);
+      assert.match(androidBrand,/Image\.open\(LOGO\)/);
+    }else assert.ok(app.includes(logo.name)||css.includes(logo.name),'logo reference missing');
   });
 }
 
