@@ -69,6 +69,8 @@ document.addEventListener('click',e=>{
  const a=e.target.closest?.('a[href]');if(!a||!app.contains(a)||!app.querySelector('.screen')||e.ctrlKey||e.metaKey)return;
  const u=new URL(a.href,location.href);if(u.origin!==location.origin)return;
  const m=u.pathname.match(/\/(cockpit|trips|diagnostics|egypt-market|roadside|transfer)\/(?:index\.html)?$/);
+ // The dashboard Drive shortcut deliberately opens the standalone cockpit.
+ if(m?.[1]==='cockpit'&&a.classList.contains('dashboard-drive')&&u.search==='?mode=drive')return;
  if(m){e.preventDefault();e.stopImmediatePropagation();routePath('#/module/'+m[1])}
 },true);
 
@@ -116,7 +118,7 @@ function studioBrandSymbol(name){
  const allowed=['autohome','drive-mode','maintenance','smart-obd'];
  return allowed.includes(name)?'<img class="studio-brand-icon" width="32" height="32" src="assets/studio/'+name+'.png" alt="">':'';
 }
-function appHeader(title='',driveEntry=false){return `<header class="app-header"><button class="hamb global-menu" aria-label="${T('القائمة','Menu')}">${TablohGarajProUI.semanticIcon('menu')}</button><div class="dash-logo"><img class="studio-header-logo" src="assets/studio/header-logo.webp" alt="${T('ع التابلوه','3al-Tabloh')}" width="720" height="240"></div>${driveEntry?`<a class="dashboard-drive" href="#/module/cockpit">${studioBrandSymbol('drive-mode')} <span>Drive Mode</span></a>`:''}<button class="head-bell global-alerts" aria-label="${T('التنبيهات','Notifications')}">${TablohGarajProUI.semanticIcon('bell')}<span class="alert-badge" hidden></span></button></header>${title?`<div class="page-title"><h2>${title}</h2></div>`:''}`}
+function appHeader(title='',driveEntry=false){return `<header class="app-header"><button class="hamb global-menu" aria-label="${T('القائمة','Menu')}">${TablohGarajProUI.semanticIcon('menu')}</button><div class="dash-logo"><img class="studio-header-logo" src="assets/studio/header-logo.webp" alt="${T('ع التابلوه','3al-Tabloh')}" width="720" height="240"></div>${driveEntry?`<a class="dashboard-drive" href="./cockpit/index.html?mode=drive">${studioBrandSymbol('drive-mode')} <span>Drive Mode</span></a>`:''}<button class="head-bell global-alerts" aria-label="${T('التنبيهات','Notifications')}">${TablohGarajProUI.semanticIcon('bell')}<span class="alert-badge" hidden></span></button></header>${title?`<div class="page-title"><h2>${title}</h2></div>`:''}`}
 
 function moduleHeader(title,v){let car=v?`${esc(v.make)} ${esc(v.model)} ${v.year||''}`.trim():'';return `<div class="module-page-header"><h1>${esc(title)}</h1>${car?`<strong dir="ltr">${car}</strong>`:''}</div>`}
 
