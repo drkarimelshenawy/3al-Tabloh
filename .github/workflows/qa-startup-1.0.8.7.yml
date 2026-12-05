@@ -1,4 +1,4 @@
-# Consolidated checks for the signed AppCore staging candidate.
+# Rerun the consolidated release gate after matching UI fixtures to the shipped behavior.
 name: AlTabloh 1.0.8.7 signed field QA
 on:
   push:

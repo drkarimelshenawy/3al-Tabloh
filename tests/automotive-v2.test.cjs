@@ -56,7 +56,10 @@ test('combined app entry separates Drive confirmation from AutoHome preferences'
  const app=read('assets/app.js');
  const drawer=read('src/app/02-alerts-and-drawer.part');
  const runtime=read('cockpit/drive-runtime.js');
- assert.match(drawer,/row\('cockpit','AutoHome & Drive Mode','cockpit'\)/);
+ assert.match(drawer,/data-short="drive-mode"[^]*?<bdi>Drive Mode<\/bdi>/);
+ assert.match(drawer,/data-short="autohome"[^]*?<bdi>AutoHome<\/bdi>/);
+ assert.match(drawer,/a==='drive-mode'\)\{location\.assign\('\.\/cockpit\/index\.html\?mode=drive'\)/);
+ assert.match(drawer,/a==='autohome'\)\{routePath\('#\/module\/cockpit\?panel=autohome'\)/);
  assert.match(app,/id="driveOpenConfirm"/);
  assert.match(app,/id="driveConfirm"/);
  assert.match(app,/\.showModal\(/);

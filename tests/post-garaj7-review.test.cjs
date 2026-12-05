@@ -14,7 +14,8 @@ test('standalone appearance actually renders preview, three samples and four sel
  }
  const settings=read('src/app/05-vehicle-profile.part'),routes=read('src/app/01-foundation-routing.part');
  assert.match(routes,/sub==='appearance'\)return settingsAppearance/);
- assert.match(settings,/data-settings="appearance"/);
+ assert.match(settings,/row\('appearance','sun',T\('المظهر','Appearance'\)/);
+ assert.match(settings,/data-settings="\$\{key\}"/);
 });
 test('smart maintenance inactive hides count and settings, active shows them, source notices remain accessible',()=>{
  const ctx={};ctx.globalThis=ctx;vm.runInNewContext(read('assets/smart-maintenance.js'),ctx);vm.runInNewContext(read('assets/smart-maintenance-ui.js'),ctx);

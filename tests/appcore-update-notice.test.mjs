@@ -30,7 +30,7 @@ test('Android wiring retains OS permission and the existing verified update flow
  assert.match(service,/getImportance\(\)==NotificationManager\.IMPORTANCE_NONE/);
  assert.match(plugin,/handleOnResume/);assert.match(plugin,/handleOnNewIntent/);
  assert.match(configure,/com\.google\.firebase\.MESSAGING_EVENT/);
- assert.match(settings,/checkNotice\(requestedCode\)/);assert.match(settings,/if\(noticeCode\)updateButton\.click\(\)/);
+ assert.match(settings,/const code=noticeCode;noticeCode=0;/);assert.match(settings,/code\?await update\.checkNotice\(code\):await update\.check\(\)/);assert.match(settings,/if\(noticeCode\)void check\(\)/);
  assert.match(boot,/routePath\('#\/settings\/install'\)/);
 });
 
@@ -60,7 +60,7 @@ test('foreground optional offer waits for a safe screen, does not need a push, a
  const window={TablohNativeApp:true,TablohAppCoreUpdate:{checkForeground:async()=>{checks++;return {code:1000804,version:'1.0.8.4'}}},addEventListener:(name,fn)=>{events[name]=fn}};
  window.top=window;
  const document={visibilityState:'visible',querySelector:()=>editing?{}:null,getElementById:id=>fields[id],addEventListener:(name,fn)=>{events[name]=fn}};
- const context={window,document,location,currentLang:'en',T:(ar,en)=>en,esc:String,bottomSheet:(...args)=>offers.push(args),routePath:route=>routes.push(route),closeSheet:()=>{closed++},appCoreNoticeCode:0};
+ const context={window,document,location,currentLang:'en',T:(ar,en)=>en,esc:String,drawerIcon:()=>'',bottomSheet:(...args)=>offers.push(args),routePath:route=>routes.push(route),closeSheet:()=>{closed++},appCoreNoticeCode:0};
  runInNewContext('function mountAppCoreUpdateNotices(){'+script+'\nmountAppCoreUpdateNotices()',context);
  const flush=()=>new Promise(resolve=>setImmediate(resolve));
  await flush();assert.equal(checks,0);

@@ -27,7 +27,7 @@ test('customer privacy rights remain accessible outside About and diagnostics st
  let enabled=true,diagnostic=false;const calls=[];
  const control={textContent:'',disabled:true},status={textContent:''},button={textContent:'',disabled:true},out={textContent:''};
  const elements={settingsRegistryAction:control,settingsRegistryStatus:status,settingsDiagnostics:{querySelector:s=>s==='#settingsDiagAction'?button:out}};
- const c=vm.createContext({currentLang:'en',T:(_,b)=>b,settingsBack:()=>{},document:{getElementById:key=>elements[key]},
+ const c=vm.createContext({currentLang:'en',T:(_,b)=>b,drawerIcon:()=>'',TablohGarajProUI:{semanticIcon:()=>''},settingsBack:()=>{},document:{getElementById:key=>elements[key]},
  confirm:text=>{calls.push(text);return true},Capacitor:{isNativePlatform:()=>true,Plugins:{TablohAppCore:{
  registryStatus:async()=>({enabled}),registryConsent:async args=>{assert.equal(args.confirm,true);enabled=args.enabled;return {result:enabled?'accepted':'removed'}},
  diagnosticsStatus:async()=>({enabled:diagnostic}),diagnostics:async args=>{assert.equal(args.confirm,true);diagnostic=args.enabled;return {enabled:diagnostic}}
@@ -38,7 +38,7 @@ test('customer privacy rights remain accessible outside About and diagnostics st
  await button.onclick();assert.equal(diagnostic,true);assert.match(button.textContent,/Turn off/);
  assert.equal(calls.length,2);
  assert.match(read('src/app/01-foundation-routing.part'),/sub==='privacy-controls'/);
- assert.match(read('src/app/05-vehicle-profile.part'),/data-settings="privacy-controls"/);
+ assert.match(read('src/app/05-vehicle-profile.part'),/row\('privacy-controls','insurance',T\('الخصوصية والبيانات','Privacy and data'\)/);
  assert.match(read('index.html'),/assets\/settings-about\.css\?v=1/);
  assert.match(read('sw.js'),/assets\/settings-about\.css\?v=1/);
 });
