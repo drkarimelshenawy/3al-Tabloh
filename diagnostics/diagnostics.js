@@ -26,11 +26,16 @@ async function readConnection(){
  const names=['TablohObdWifi','TablohObdSerial','TablohObdBle'].filter(name=>cap.isPluginAvailable?.(name)===true);
  if(!names.length){connectionState='unknown';refreshConnectionLabel();return}
  connectionState='loading';refreshConnectionLabel();
- const statuses=await Promise.allSettled(names.map(async name=>{
-  const plugin=cap.Plugins?.[name]||cap.registerPlugin?.(name),info=await plugin?.connectionStatus?.();
-  return typeof info?.connected==='boolean'?info.connected:null;
- }));
+ let timer;
+ const statuses=await Promise.race([
+  Promise.allSettled(names.map(async name=>{
+   const plugin=cap.Plugins?.[name]||cap.registerPlugin?.(name),info=await plugin?.connectionStatus?.();
+   return typeof info?.connected==='boolean'?info.connected:null;
+  })),
+  new Promise(resolve=>{timer=setTimeout(()=>resolve(null),2400)})
+ ]).finally(()=>clearTimeout(timer));
  if(ticket!==connectionRead)return;
+ if(!statuses){connectionState='unknown';refreshConnectionLabel();return}
  connectionState=statuses.some(r=>r.status==='fulfilled'&&r.value===true)?'connected':statuses.every(r=>r.status==='fulfilled'&&r.value===false)?'disconnected':'unknown';
  refreshConnectionLabel();
 }
@@ -195,6 +200,7 @@ function localize(){updateStatic();updateVehicle();refreshConnectionLabel();stat
 window.addEventListener('tabloh-active-vehicle',()=>void readVehicle());
 window.addEventListener('pageshow',()=>{localize();void readVehicle();void readConnection()});
 window.addEventListener('storage',localize);
+window.addEventListener('tabloh-obd-view-overview',()=>void readConnection());
 new MutationObserver(localize).observe(document.documentElement,{attributeFilter:['lang']});
 localize();void readVehicle();void readConnection();updateSearch();
 })();

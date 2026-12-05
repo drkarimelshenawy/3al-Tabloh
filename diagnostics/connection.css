@@ -1,0 +1,50 @@
+#obd-connection-view {
+ width:min(100%,730px);--bg:var(--obd-panel);--text:var(--obd-text);
+ --muted:var(--obd-muted);--line:var(--obd-border);--accent:var(--obd-accent);
+}
+#obd-connection-view :focus-visible {outline:2px solid var(--obd-accent);outline-offset:2px}
+.obd-connection-heading {display:grid;justify-items:start;gap:4px;margin-block-end:14px}
+.obd-connection-heading h1 {font-size:clamp(1.3rem,4vw,1.9rem);margin:7px 0 0;line-height:1.35}
+.obd-connection-heading p {margin:0;color:var(--muted);font-size:.9rem;line-height:1.6}
+:root[dir=rtl] .obd-back-glyph {transform:scaleX(-1)}
+#obd-connection-view #obdWifi {display:grid;gap:10px}
+#obd-connection-view .obd-connection-card {display:grid;gap:11px;padding:16px;border-radius:16px}
+#obd-connection-view .obd-connection-card h2 {margin:0;font-size:1.05rem}
+#obd-connection-view :is(.obd-transport-box,.obd-device-fields,.obd-fields) {margin:0;min-width:0;max-width:none}
+#obd-connection-view .obd-fields {display:grid;gap:8px;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr)}
+#obd-connection-view :is(.obd-fields label,#obdBaudLabel) {display:grid;gap:4px;color:var(--muted);font-size:.8rem}
+#obd-connection-view :is(select,input:not([type=checkbox])) {
+ box-sizing:border-box;min-height:44px;width:100%;min-width:0;max-width:100%;font:inherit;
+ border-radius:9px;border:1px solid var(--line);background:var(--obd-surface);color:var(--text);padding:8px;
+}
+#obd-connection-view #obdDeviceFields {grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:5px 8px}
+#obd-connection-view #obdDeviceFields :is(label[for=obdDevices],#obdDevices) {grid-column:1}
+#obd-connection-view #obdDeviceFields label[for=obdDevices] {grid-row:1}
+#obd-connection-view #obdDeviceFields #obdDevices {grid-row:2}
+#obd-connection-view #obdDeviceFields #obdDiscover {grid-row:2;grid-column:2;max-width:130px}
+#obd-connection-view .obd-actions {display:flex;flex-wrap:wrap;gap:7px}
+#obd-connection-view button {
+ min-height:44px;border:1px solid var(--line);border-radius:9px;
+ padding:7px 12px;font:inherit;font-size:.83rem;background:var(--obd-surface);color:var(--text);
+}
+#obd-connection-view button:disabled {opacity:.62;cursor:default}
+#obd-connection-view #obdConnect {flex:1;background:var(--obd-accent-bg);color:var(--obd-accent);border-color:var(--obd-accent);font-weight:750}
+#obd-connection-view .obd-state {margin:0;color:var(--muted);font-size:.85rem;line-height:1.5;overflow-wrap:anywhere}
+#obd-connection-view .obd-state:empty,#obdSelfResult:empty {display:none}
+#obd-connection-view .obd-connection-help {border-block-start:1px solid var(--line)}
+#obd-connection-view :is(.obd-connection-help,.obd-view-fold)>summary {padding:11px 0;min-height:44px;cursor:pointer;font-size:.9rem;font-weight:700}
+#obd-connection-view .obd-connection-help p {margin:0 0 9px;font-size:.82rem;line-height:1.6;color:var(--muted)}
+#obd-connection-view .obd-connection-help #obdSelfResult:not(:empty) {margin-block-start:7px}
+#obd-connection-view .obd-reconnect {display:flex;align-items:center;gap:8px;margin-block-start:8px;font-size:.83rem;color:var(--muted)}
+#obd-connection-view .obd-view-fold {border-radius:13px;padding:0 14px}
+#obd-connection-view .obd-view-fold[open] {padding-block-end:13px}
+#obd-connection-view .obd-view-fold .obd-actions {margin-block-end:8px}
+#obd-connection-view #obdSummary {margin-block-end:5px}
+#obd-connection-view #obdWifi .obd-sensor-card {background:var(--obd-surface);border:1px solid var(--line)}
+#obd-connection-view .obd-advanced {background:transparent;border:0;margin:0;padding:0;min-width:0}
+#obd-connection-view .obd-advanced-tools button {flex:1 1 45%;white-space:normal}
+@media(max-width:340px){
+ #obd-connection-view .obd-fields {grid-template-columns:minmax(0,1fr)}
+ #obd-connection-view #obdDeviceFields #obdDiscover {max-width:104px}
+}
+@media print{#obd-connection-view{display:none!important}}

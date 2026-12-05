@@ -38,6 +38,7 @@ const types={'.js':'application/javascript','.html':'text/html','.css':'text/css
     });
    },{lang,theme});
    await page.goto(base+'/diagnostics/index.html');
+   await page.locator('.obd-overview-fold:has(#smart-obd-report-hub) > summary').click();
    const report=page.locator('.smart-obd-history');
    await report.getByText(/P0300/).waitFor();
    assert.equal(await report.getByText(/P0700/).count(),0);

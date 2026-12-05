@@ -68,7 +68,7 @@ function openEmbeddedModule(id){
   return;
  }
  const garage=id==='cockpit'&&params.get('garage')==='1';
- shell(appHeader(T(m[0],m[1]))+'<iframe class="embedded-module-frame" title="'+T(m[0],m[1])+'" src="./'+id+'/index.html?embedded=1'+(garage?'&garage=1#obdWifi':'')+'"></iframe>',m[2]);
+ shell(appHeader(id==='diagnostics'?'':T(m[0],m[1]))+'<iframe class="embedded-module-frame" title="'+T(m[0],m[1])+'" src="./'+id+'/index.html?embedded=1'+(garage?'&garage=1#obdWifi':'')+'"></iframe>',m[2]);
 }
 document.addEventListener('click',e=>{
  const a=e.target.closest?.('a[href]');if(!a||!app.contains(a)||!app.querySelector('.screen')||e.ctrlKey||e.metaKey)return;

@@ -132,7 +132,7 @@
     return Promise.resolve().then(()=>save(sealed.vehicleId,sealed)).catch(()=>{});
    }
   }
-  const reconnect=doc.createElement('input'),reconnectLabel=doc.createElement('label');reconnect.type='checkbox';reconnectLabel.className='obd-reconnect';reconnectLabel.append(reconnect,doc.createTextNode(t('إعادة اتصال اختيارية، 3 محاولات بحد أقصى','Optional reconnect, maximum 3 attempts')));el('obdWifi').append(reconnectLabel);
+  const reconnect=doc.createElement('input'),reconnectLabel=doc.createElement('label');reconnect.type='checkbox';reconnectLabel.className='obd-reconnect';reconnectLabel.append(reconnect,doc.createTextNode(t('إعادة اتصال اختيارية، 3 محاولات بحد أقصى','Optional reconnect, maximum 3 attempts')));(doc.querySelector('.obd-connection-help')||el('obdWifi')).append(reconnectLabel);
   async function loadProfile(){const mark=++profileGeneration;if(connected||busy||closing)return;clearDevices();reconnect.checked=false;mode.value='wifi';el('obdHost').value='';el('obdPort').value='35000';controls();idle();try{const store=root.TablohObdProfiles;if(!store)return;const id=await store.current(),p=await store.read(id);if(mark!==profileGeneration||busy||connected||closing)return;if(!p)return;mode.value=p.kind;el('obdHost').value=p.host;el('obdPort').value=p.port;baud.value=p.baud;if(p.id){const option=doc.createElement('option');option.value=p.id;option.textContent=p.label||p.id;devices.append(option);devices.value=p.id}reconnect.checked=p.reconnect===true;controls()}catch{/* No saved adapter yet. */}}
   function scheduleReconnect(){if(!reconnect.checked||doc.hidden||isDriving()||retryCount>=3||!sessionVehicle)return;clearTimeout(retryTimer);const vehicle=sessionVehicle,mark=profileGeneration;retryTimer=setTimeout(async()=>{try{if(await root.TablohObdProfiles.current()!==vehicle)return;if(mark!==profileGeneration||sessionVehicle!==vehicle||doc.hidden||isDriving()||!reconnect.checked||busy||connected||closing)return;retryCount++;retrying=true;connect.click()}catch{}},[2000,5000,10000][retryCount]);}
   root.addEventListener('tabloh-active-vehicle',event=>{
@@ -170,7 +170,7 @@
   history.className='obd-history';historyTitle.textContent=t('سجل الفحوصات','Inspection history');historyStatus.setAttribute('role','status');
   historyList.className='obd-history-list';savedReport.className='obd-saved-report';savedReport.hidden=true;
   history.append(historyTitle,historyStatus,historyList,savedReport);
-  advanced.append(advancedTitle,tools,advancedStatus,advancedResults,history,lab);el('obdWifi').append(advanced);
+  advanced.append(advancedTitle,tools,advancedStatus,advancedResults,history,lab);(el('obd-connection-tools')||el('obdWifi')).append(advanced);
   history.addEventListener('toggle',()=>{if(history.open)void loadHistory();else resetHistoryView(false)});
   function resetHistoryView(load=true){
    historyEpoch++;historyList.replaceChildren();savedReport.replaceChildren();savedReport.hidden=true;historyStatus.textContent='';
@@ -527,6 +527,12 @@
   });
   if(root.MutationObserver&&doc.body)new root.MutationObserver(controls).observe(doc.body,{attributes:true,attributeFilter:['data-driving-safety']});
   render(null);clearDevices();controls();idle();void loadProfile();
+  root.addEventListener('tabloh-obd-view-leave',()=>{
+   cancelPendingRetry();sessionVehicle=null;
+   const done=()=>root.dispatchEvent(new Event('tabloh-obd-view-overview'));
+   if(busy||plugin||connected)void close(t('تم فصل الاتصال.','Disconnected.')).finally(done);
+   else done();
+  });
   root.addEventListener('pagehide',()=>clearTimeout(retryTimer));
   doc.addEventListener('visibilitychange',()=>{if(doc.hidden)clearTimeout(retryTimer)});
  }

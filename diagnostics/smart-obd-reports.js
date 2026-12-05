@@ -224,7 +224,7 @@
    }
    body.append(makeBackupBox(car));
   }
-  root.addEventListener('tabloh-active-vehicle',load);root.addEventListener('pageshow',()=>{if(active)void load()});void load();
+  root.addEventListener('tabloh-active-vehicle',load);root.addEventListener('tabloh-obd-view-overview',load);root.addEventListener('pageshow',()=>{if(active)void load()});void load();
  };
  if(doc?.readyState==='loading')doc.addEventListener('DOMContentLoaded',boot,{once:true});else if(doc)boot();
 })(typeof globalThis!=='undefined'?globalThis:this);

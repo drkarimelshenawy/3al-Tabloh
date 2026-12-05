@@ -176,6 +176,22 @@
     if (close) { close.click(); return 'sheet'; }
     const layer = d.querySelector('.notification-layer');
     if (layer) { layer.remove(); return 'overlay'; }
+    // Diagnostics uses an in-document inspection view inside the app module.
+    // Close only that visible view; keep the module and its search/history alive.
+    const diagnosticsBack = doc => {
+      const here = doc?.location;
+      if (!/\/diagnostics\/(?:index\.html)?$/.test(here?.pathname || '') || here?.hash !== '#connection') return false;
+      const view = doc.getElementById('obd-connection-view');
+      const button = doc.getElementById('obd-back-overview');
+      if (!view || view.hidden || !button) return false;
+      button.click();
+      return true;
+    };
+    if (diagnosticsBack(d)) return 'diagnostics-overview';
+    if (w.location?.hash === '#/module/diagnostics') {
+      const frame = d.querySelector('.embedded-module-frame');
+      if (diagnosticsBack(frame?.contentDocument)) return 'diagnostics-overview';
+    }
     const bridge = w.Capacitor?.Plugins?.App;
     if (d.querySelector('.onboarding-v05,.access-v05')) {
       void bridge?.minimizeApp?.();

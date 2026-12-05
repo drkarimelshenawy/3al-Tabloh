@@ -37,14 +37,14 @@ const types={'.html':'text/html','.js':'application/javascript','.css':'text/css
    await p.getByText('QA vehicle',{exact:true}).waitFor();
    assert.equal(await p.locator('html').getAttribute('dir'),lang==='ar'?'rtl':'ltr');
    assert.equal(await p.locator('html').getAttribute('data-app-theme'),theme);
-   assert.ok(await p.locator('h1').isVisible());
+   assert.ok(await p.locator('#obd-title').isVisible());
    if(lang==='ar'){
     await p.getByText('المحوّل متصل',{exact:true}).waitFor();
     assert.equal(await p.evaluate(()=>obdProbe.connects),0);
     assert.ok(await p.evaluate(()=>obdProbe.calls)>0);
    }else await p.getByText('Connection in the Android app',{exact:true}).waitFor();
    assert.equal(catalogGets,0,'do not request library on landing');
-   assert.equal(await p.locator('.obd-hero .obd-primary').getAttribute('href'),'../cockpit/index.html?mode=drive&panel=obd');
+   assert.equal(await p.locator('.obd-hero .obd-primary').getAttribute('href'),'#connection');
    assert.ok(await p.locator('#smart-obd-report-hub').count());
    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),width);
    const input=p.locator('#q');

@@ -8,7 +8,9 @@
  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'self'; object-src 'none'">
  <title>التشخيص والصيانة الذكية | ع التابلوه</title>
  <link rel="stylesheet" href="../assets/module-shell.css">
- <link rel="stylesheet" href="diagnostics.css">
+ <link rel="stylesheet" href="diagnostics.css?v=2">
+ <link rel="stylesheet" href="../cockpit/obd-transports.css?v=3">
+ <link rel="stylesheet" href="connection.css?v=1">
  <link rel="stylesheet" href="smart-obd-reports.css">
  <script src="../assets/module-shell.js" defer></script>
  <script src="../assets/active-vehicle.js" defer></script>
@@ -16,8 +18,13 @@
  <script src="../assets/obd-profile-store.js?v=2" defer></script>
  <script src="../assets/encrypted-transfer.js?v=0.9.10.1" defer></script>
  <script src="catalog-core.js" defer></script>
- <script src="diagnostics.js" defer></script>
- <script src="smart-obd-reports.js" defer></script>
+ <script src="diagnostics.js?v=2" defer></script>
+ <script src="connection.js?v=1" defer></script>
+ <script src="obd-pid-core.js?v=3" defer></script>
+ <script src="advanced-core.js" defer></script>
+ <script src="../cockpit/obd-wifi.js?v=1" defer></script>
+ <script src="../cockpit/obd-transports.js?v=5" defer></script>
+ <script src="smart-obd-reports.js?v=2" defer></script>
 </head>
 <body>
  <header class="module-app-header">
@@ -31,9 +38,9 @@
     <h1 id="obd-title" data-ar="التشخيص والصيانة الذكية" data-en="Smart Diagnostics &amp; Service">التشخيص والصيانة الذكية</h1>
     <p class="obd-lead" data-ar="افحص البيانات التي تدعمها سيارتك، افهم الأكواد، وراجع فحوصاتك في مكان واحد." data-en="Scan what your vehicle supports, understand fault codes, and review your inspections in one place.">افحص البيانات التي تدعمها سيارتك، افهم الأكواد، وراجع فحوصاتك في مكان واحد.</p>
     <div class="obd-hero-actions">
-     <a class="obd-button obd-primary" href="../cockpit/index.html?mode=drive&amp;panel=obd">
+     <a class="obd-button obd-primary" id="obd-open-connection" href="#connection">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5v3m10-3v3M5 8h14v4a6 6 0 0 1-6 6h-2a6 6 0 0 1-6-6zm7 10v3M10 12h4"/></svg>
-      <span data-ar="الاتصال وفتح الفحص" data-en="Connect &amp; open scan">الاتصال وفتح الفحص</span>
+      <span data-ar="فحص الاتصال" data-en="Check connection">فحص الاتصال</span>
      </a>
      <a class="obd-button obd-secondary" href="#obd-reference">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/></svg>
@@ -101,13 +108,15 @@
     </section>
    </section>
    <aside class="obd-sidebar">
-    <section id="smart-obd-report-hub" class="obd-panel obd-report-hub" aria-label="سجل الفحوصات" data-label-ar="سجل الفحوصات" data-label-en="Inspection history"></section>
-    <section class="obd-panel obd-safety">
-     <p class="obd-kicker" data-ar="قبل ما تاخد قرار" data-en="BEFORE YOU ACT">قبل ما تاخد قرار</p>
-     <h2 data-ar="الكود بداية الفحص، مش حكم على القطعة" data-en="A code starts the diagnosis. It does not identify a failed part.">الكود بداية الفحص، مش حكم على القطعة</h2>
-     <p data-ar="سجّل الكود والأعراض، وراجع المعنى لموديل سيارتك. لا تمسح الكود أو تستبدل قطعة اعتمادًا على الوصف وحده." data-en="Record the code and symptoms, then confirm its meaning for your model. Do not erase codes or replace parts based on the description alone.">سجّل الكود والأعراض، وراجع المعنى لموديل سيارتك. لا تمسح الكود أو تستبدل قطعة اعتمادًا على الوصف وحده.</p>
-     <a class="obd-text-link" href="../roadside/" data-ar="إرشادات التعطل على الطريق ←" data-en="Roadside safety advice →">إرشادات التعطل على الطريق ←</a>
-    </section>
+    <details class="obd-panel obd-overview-fold">
+     <summary data-ar="سجل الفحوصات" data-en="Inspection history">سجل الفحوصات</summary>
+     <section id="smart-obd-report-hub" class="obd-report-hub" data-label-ar="سجل الفحوصات" data-label-en="Inspection history"></section>
+    </details>
+    <details class="obd-panel obd-safety obd-overview-fold">
+     <summary data-ar="إرشادات قبل الفحص" data-en="Before you scan">إرشادات قبل الفحص</summary>
+     <p data-ar="الكود بداية الفحص، مش حكم على القطعة. سجّل الكود والأعراض وراجع معناها لموديل سيارتك." data-en="A code starts the diagnosis. It does not identify a failed part. Record symptoms and confirm the meaning for your model.">الكود بداية الفحص، مش حكم على القطعة. سجّل الكود والأعراض وراجع معناها لموديل سيارتك.</p>
+     <a class="obd-text-link" href="../roadside/" data-ar="إرشادات التعطل على الطريق" data-en="Roadside safety advice">إرشادات التعطل على الطريق</a>
+    </details>
    </aside>
   </div>
   <footer class="obd-footer">
@@ -117,6 +126,52 @@
     <p><a href="https://github.com/foerbsnavi/obdex" rel="noopener noreferrer" target="_blank"><bdi>OBDex · CC0-1.0</bdi></a> · <a href="https://saemobilus.sae.org/standards/j2012_202509-diagnostic-trouble-code-definitions" rel="noopener noreferrer" target="_blank"><bdi>SAE J2012</bdi></a></p>
    </details>
   </footer>
+ </main>
+ <main id="obd-connection-view" class="obd-layout" hidden aria-labelledby="obd-connection-title">
+  <header class="obd-connection-heading">
+   <a id="obd-back-overview" href="#overview" class="obd-button obd-quiet"><span aria-hidden="true" class="obd-back-glyph">←</span><span data-ar="رجوع للتشخيص" data-en="Back to diagnostics">رجوع للتشخيص</span></a>
+   <h1 id="obd-connection-title" tabindex="-1" data-ar="اتصال المحوّل" data-en="Adapter connection">اتصال المحوّل</h1>
+   <p data-ar="اختار طريقة توصيل المحوّل والسيارة متوقفة. الفحص للقراءة فقط." data-en="Choose how to connect your adapter while parked. Scans are read-only.">اختار طريقة توصيل المحوّل والسيارة متوقفة. الفحص للقراءة فقط.</p>
+  </header>
+  <section id="obdWifi">
+   <section class="obd-panel obd-connection-card" aria-labelledby="obd-connection-config">
+    <h2 id="obd-connection-config" data-ar="إعداد الاتصال" data-en="Connection setup">إعداد الاتصال</h2>
+    <div class="obd-transport-box"><label for="obdTransport" data-ar="وسيلة الاتصال" data-en="Connection method">وسيلة الاتصال</label>
+     <select id="obdTransport"><option value="wifi">Wi-Fi TCP</option><option value="classic">Bluetooth Classic (SPP)</option><option value="ble">Bluetooth LE (UART)</option><option value="usb">USB Serial (OTG)</option></select>
+    </div>
+    <div class="obd-fields" id="obdWifiFields">
+     <label for="obdHost"><span data-ar="عنوان المحوّل (IPv4 محلي)" data-en="Adapter address (local IPv4)">عنوان المحوّل (IPv4 محلي)</span><input id="obdHost" type="text" inputmode="decimal" dir="ltr" autocomplete="off" spellcheck="false" maxlength="15"></label>
+     <label for="obdPort"><span data-ar="منفذ TCP" data-en="TCP port">منفذ TCP</span><input id="obdPort" type="number" min="1" max="65535" value="35000" dir="ltr"></label>
+    </div>
+    <div class="obd-device-fields" id="obdDeviceFields" hidden>
+     <button id="obdDiscover" type="button" data-ar="البحث عن المحوّلات" data-en="Find adapters">البحث عن المحوّلات</button>
+     <label for="obdDevices" data-ar="الأجهزة المتاحة" data-en="Available devices">الأجهزة المتاحة</label>
+     <select id="obdDevices"></select>
+     <label id="obdBaudLabel" for="obdBaud" hidden><span data-ar="سرعة اتصال USB" data-en="USB baud rate">سرعة اتصال USB</span>
+      <select id="obdBaud"><option value="38400">38400</option><option value="115200">115200</option><option value="9600">9600</option></select>
+     </label>
+    </div>
+    <div class="obd-actions obd-connect-actions">
+     <button id="obdConnect" type="button" disabled data-ar="اتصال" data-en="Connect">اتصال</button>
+     <button id="obdDisconnect" type="button" disabled data-ar="فصل" data-en="Disconnect">فصل</button>
+    </div>
+    <p class="obd-state" id="obdStatus" role="status" aria-live="polite"></p>
+    <details class="obd-connection-help"><summary data-ar="مساعدة وخيارات الاتصال" data-en="Connection help and options">مساعدة وخيارات الاتصال</summary>
+     <p data-ar="Bluetooth Classic يحتاج اقتران مسبق. BLE يدعم محوّلات UART المتوافقة، وUSB يحتاج OTG." data-en="Pair Bluetooth Classic first. BLE requires a compatible UART adapter; USB requires OTG.">Bluetooth Classic يحتاج اقتران مسبق. BLE يدعم محوّلات UART المتوافقة، وUSB يحتاج OTG.</p>
+     <button id="obdSelfTest" type="button" data-ar="اختبار المحاكاة فقط" data-en="Run software self-test">اختبار المحاكاة فقط</button>
+     <p id="obdSelfResult" role="status"></p>
+    </details>
+   </section>
+   <details id="obd-connection-readings" class="obd-panel obd-view-fold">
+    <summary data-ar="القراءات الحية" data-en="Live readings">القراءات الحية</summary>
+    <div class="obd-actions"><button id="obdRead" type="button" disabled data-ar="قراءة مرة واحدة" data-en="Read once">قراءة مرة واحدة</button><button id="obdLive" type="button" disabled>قراءات حية</button></div>
+    <div id="obdSummary" class="obd-state" aria-live="off"></div>
+    <div id="obdResults" class="obd-results"></div>
+   </details>
+   <details id="obd-connection-tools" class="obd-panel obd-view-fold">
+    <summary data-ar="فحص الأعطال والتقارير" data-en="Fault scan and reports">فحص الأعطال والتقارير</summary>
+   </details>
+  </section>
  </main>
  <nav class="unified-module-nav" aria-label="أقسام التطبيق">
   <a href="../index.html#/home"><span aria-hidden="true">⌂</span><span data-ar="الرئيسية" data-en="Home">الرئيسية</span></a>
