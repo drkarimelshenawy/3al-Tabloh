@@ -112,14 +112,13 @@ html.dark:has(.tabloh-dashboard) #app{background:#061520!important}
 #app .tabloh-dashboard .premium-car-card{border-block-end-color:color-mix(in srgb,var(--studio-amber) 62%,var(--studio-edge))}
 #app .tabloh-dashboard .unified-feature-link .studio-brand-icon{width:30px}
 
-/* Header artwork supplied by the owner; a pale badge preserves its navy lettering in both themes. */
+/* Owner-supplied mark, composited directly over the header in both themes. */
 #app>.app-frame>.app-header .dash-logo .studio-header-logo{
  display:block;width:min(100%,190px);height:auto;max-height:56px;aspect-ratio:3;object-fit:contain;
- margin:0 auto!important;padding:0;background:#fff;border:1px solid #fff9;border-radius:clamp(5px,1vw,10px);
- box-shadow:0 2px 8px #020c2224;box-sizing:border-box;
+ margin:0 auto!important;padding:0;background:transparent;border:0;border-radius:0;
+ box-shadow:none;box-sizing:border-box;
 }
 #app>.app-frame>.app-header:has(.dashboard-drive) .dash-logo{max-width:190px}
-html.dark #app>.app-frame>.app-header .dash-logo .studio-header-logo{border-color:#adcee98c;box-shadow:0 2px 9px #0005}
 #app>.app-frame:has(.tabloh-dashboard)>.app-header{background:var(--studio-header-fill)!important}
 #app>.app-frame:has(.tabloh-dashboard)>.screen{background:var(--studio-screen-fill)!important}
 :root[data-gpro-theme] #app>.app-frame:has(.tabloh-dashboard)>nav,#app>.app-frame:has(.tabloh-dashboard)>nav{background:var(--studio-nav-fill)!important}
@@ -164,4 +163,8 @@ html:not(.dark) #app .tabloh-dashboard [data-tone=garage]{--tone:#8885e1!importa
 :root[data-gpro-theme] #app>.app-frame:has(.tabloh-dashboard)>nav button.active{
  color:var(--studio-accent)!important;
  background:radial-gradient(ellipse at 25% 0%,#ff941b44,transparent 90%),color-mix(in srgb,var(--studio-amber) 14%,var(--studio-chrome))!important;
+}
+
+html.dark #app>.app-frame>.app-header .dash-logo .studio-header-logo{
+ filter:url("studio/header-logo-dark.svg#night-wordmark");
 }

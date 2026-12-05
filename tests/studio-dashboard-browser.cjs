@@ -34,6 +34,9 @@ const types={'.html':'text/html','.js':'application/javascript','.mjs':'applicat
    await page.reload();
    const dashboard=page.locator('.tabloh-dashboard');await dashboard.waitFor();
    const logo=page.locator(".app-header .studio-header-logo"); await logo.waitFor(); await logo.evaluate(img=>img.decode());
+   const mark=await logo.evaluate(img=>{const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;const ctx=c.getContext('2d');ctx.drawImage(img,0,0);const corners=[[0,0],[c.width-1,0],[0,c.height-1],[c.width-1,c.height-1]].map(([x,y])=>ctx.getImageData(x,y,1,1).data[3]);const css=getComputedStyle(img);return {corners,border:css.borderTopWidth,bg:css.backgroundColor,shadow:css.boxShadow,filter:css.filter}});
+   assert.deepEqual(mark.corners,[0,0,0,0]);assert.equal(mark.border,'0px');assert.equal(mark.bg,'rgba(0, 0, 0, 0)');assert.equal(mark.shadow,'none');
+   if(theme==='dark')assert.match(mark.filter,/night-wordmark/);else assert.equal(mark.filter,'none');
    const headerBoxes=await page.locator(".app-header").evaluate(el=>[...el.querySelectorAll("button,img.studio-header-logo,a")].map(x=>[x.getBoundingClientRect().left,x.getBoundingClientRect().right]).sort((a,b)=>a[0]-b[0]));
    assert.ok(headerBoxes.every(([l,r],i)=>l>=0 && r<=width+1 && (!i || l>=headerBoxes[i-1][1]-1)), JSON.stringify(headerBoxes));
    assert.equal(await dashboard.locator('.dashboard-shortcuts > a').count(),6);

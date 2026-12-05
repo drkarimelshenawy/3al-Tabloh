@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+ <!-- Lift only the low-red navy ink in the lettering area, leaving orange and vehicle paint unchanged. -->
+ <filter id="night-wordmark" x="0" y="0" width="1" height="1" primitiveUnits="objectBoundingBox" color-interpolation-filters="sRGB">
+  <feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -5 0 0 0 1.5" x=".43" y=".31" width=".45" height=".58" result="navy"/>
+  <feComposite in="navy" in2="SourceAlpha" operator="in" result="ink"/>
+  <feFlood flood-color="#d7e8f6" result="silver"/>
+  <feComposite in="silver" in2="ink" operator="in" result="lettering"/>
+  <feComposite in="lettering" in2="SourceGraphic" operator="over"/>
+ </filter>
+</svg>
