@@ -79,7 +79,7 @@ function render(target,caption,summary,say){
  }
  const text=(value,n)=>typeof value==='string'?value.trim().slice(0,n):'';
  const messages={
-  idle:say('لم يتم اختيار مسار','No route selected'),
+  idle:'',
   preview:say('نظرة عامة على المسار','Route overview'),
   guidance:say('الملاحة شغالة','Guidance active'),
   waiting:say('في انتظار موقع GPS','Waiting for GPS'),
@@ -89,8 +89,9 @@ function render(target,caption,summary,say){
  let visible=phase==='preview'?text(summary?.destination,64):phase==='guidance'?[text(summary?.distanceLabel,32),text(summary?.instruction,88)].filter(Boolean).join(' · '):'';
  if(!visible)visible=messages[phase];
  if(caption.textContent!==visible)caption.textContent=visible;
+ caption.hidden=!visible;
  if(doc.body.dataset.runtime==='drive')renderTurn(target,summary,phase,say);
- target.setAttribute('aria-label',say('فتح الملاحة: ','Open navigation: ')+visible);
+ target.setAttribute('aria-label',visible?say('فتح الملاحة: ','Open navigation: ')+visible:say('فتح الخريطة الكبيرة','Open expanded map'));
 }
 if(typeof module==='object'&&module.exports)module.exports={projectRoute,render};
 if(!root.document)return;

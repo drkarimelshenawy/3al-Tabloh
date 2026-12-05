@@ -55,7 +55,6 @@
 #navigationPanel .tabloh-nav-map-tools :is(.tabloh-map-back,.tabloh-map-recenter){min-height:46px;padding-inline:14px;border:1px solid #8da9be;border-radius:11px;background:linear-gradient(155deg,#24465e,#11273d);color:#fff;box-shadow:0 3px 0 #061220,0 0 0 1px #071e2b inset}
 #navigationPanel .tabloh-nav-map-tools :is(.tabloh-map-back,.tabloh-map-recenter):focus-visible{outline:2px solid #f0ca8b;outline-offset:3px}
 #navigationPanel .tabloh-nav-places button{min-height:44px}
-#navigationPanel.tabloh-map-expanded .tabloh-map{height:clamp(250px,59dvh,650px)}
 #navigationPanel.tabloh-map-expanded .nav-inner{max-width:none}
 #navigationPanel.tabloh-map-expanded .runtime-close{display:none}
 #navigationPanel:not(.tabloh-map-expanded) .tabloh-map-back{display:none}
@@ -79,9 +78,54 @@ body[data-driving-safety="active"] #navigationPanel .tabloh-nav-picker .tabloh-n
 #navigationPanel:not(.tabloh-map-expanded) .tabloh-map-destination,
 #navJourney.tabloh-guiding .tabloh-map-destination,
 body[data-driving-safety="active"] .tabloh-map-destination{display:none}
-#navigationPanel.tabloh-map-expanded #navJourney .tabloh-nav-map-tools{order:0}
-#navigationPanel.tabloh-map-expanded #navJourney .tabloh-nav-guidance{order:1}
-#navigationPanel.tabloh-map-expanded #navJourney .tabloh-nav-status{order:2}
-#navigationPanel.tabloh-map-expanded #navJourney .tabloh-map{order:3}
-#navigationPanel.tabloh-map-expanded #navJourney .tabloh-nav-picker{order:4}
-#navigationPanel.tabloh-map-expanded #navJourney>.tabloh-map{height:clamp(235px,62dvh,650px)}
+
+/* The expanded map is a viewport, not a scrolling configuration sheet. */
+#navigationPanel.tabloh-map-expanded[open] {
+ position:fixed;
+ inset:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+ box-sizing:border-box;width:auto;max-width:none;height:auto;max-height:none;margin:0;padding:0;
+ z-index:220;border:0;border-radius:0;overflow:hidden;overscroll-behavior:none;
+ background:#0b2134;box-shadow:none;
+}
+#navigationPanel.tabloh-map-expanded>summary,
+#navigationPanel.tabloh-map-expanded>button,
+#navigationPanel.tabloh-map-expanded .nav-inner>.nav-foldout {display:none}
+#navigationPanel.tabloh-map-expanded .nav-inner,
+#navigationPanel.tabloh-map-expanded #navJourney {display:block;position:relative;width:100%;height:100%;min-height:0;margin:0;padding:0}
+#navigationPanel.tabloh-map-expanded #navJourney>.tabloh-map{position:absolute;inset:0;height:100%;min-height:0;border-radius:0}
+#navigationPanel.tabloh-map-expanded #navJourney>.tabloh-nav-map-tools{
+ position:absolute;z-index:3;inset-block-start:8px;inset-inline-end:8px;
+ display:flex;gap:6px;flex-wrap:wrap;max-width:calc(100% - 70px);align-items:center;
+}
+#navigationPanel.tabloh-map-expanded .tabloh-nav-map-tools>button {
+ min-height:44px;padding:4px 12px;background:#10283ddf;color:#fff;border:1px solid #7997ae;border-radius:12px;box-shadow:0 3px 10px #0819296b;
+}
+#navigationPanel.tabloh-map-expanded .tabloh-nav-map-tools>.tabloh-map-back{order:-1;width:44px;padding:0;font:bold 26px/1 sans-serif}
+#navigationPanel.tabloh-map-expanded .tabloh-nav-map-tools>.tabloh-map-expand-action{display:none}
+#navigationPanel.tabloh-map-expanded #navJourney>.tabloh-nav-guidance,
+#navigationPanel.tabloh-map-expanded #navJourney>.tabloh-nav-status {
+ position:absolute;z-index:2;inset-inline-start:12px;max-inline-size:min(65%,28rem);pointer-events:none;
+}
+#navigationPanel.tabloh-map-expanded #navJourney>.tabloh-nav-guidance{inset-block-end:45px}
+#navigationPanel.tabloh-map-expanded #navJourney>.tabloh-nav-status{
+ inset-block-end:23px;padding:4px 8px;border-radius:9px;background:#10283ded;color:white;font-size:.8rem;margin:0;
+}
+#navigationPanel:not(.tabloh-map-expanded) .tabloh-map-route-action,
+#navigationPanel.tabloh-map-expanded:not(.tabloh-map-show-options) .tabloh-map-options{display:none!important}
+#navigationPanel.tabloh-map-expanded .tabloh-map-options {
+ position:absolute;z-index:2;right:8px;top:62px;bottom:25px;width:min(38%,430px);
+ overflow:auto;overscroll-behavior:contain;background:#0d2439;color:#f4f9ff;border:1px solid #6687a0;border-radius:14px;padding:8px;
+}
+@media(orientation:landscape) and (min-width:580px){
+ body[data-runtime] #navigationPanel[open]:not(.tabloh-map-expanded){
+  position:fixed;inset:calc(12px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) auto;
+  width:min(45vw,520px);max-width:none;height:auto;max-height:none;margin:0;padding:12px;
+  z-index:220;overflow:auto;overscroll-behavior:contain;border-radius:16px;box-shadow:0 12px 38px #0009;
+ }
+ body[data-runtime] #navigationPanel[open]:not(.tabloh-map-expanded)>summary{margin-block-end:12px}
+}
+@media(orientation:portrait),(max-width:579px){
+ #navigationPanel.tabloh-map-expanded .tabloh-map-options{top:auto;left:8px;right:8px;width:auto;max-height:48%}
+ #navigationPanel.tabloh-map-expanded.tabloh-map-show-options #navJourney>.tabloh-nav-status,
+ #navigationPanel.tabloh-map-expanded.tabloh-map-show-options #navJourney>.tabloh-nav-guidance{visibility:hidden}
+}

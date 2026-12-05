@@ -26,10 +26,11 @@ function mountAppCoreUpdateNotices(){
   !document.querySelector('.sheet-shade,.notification-layer,dialog[open],#firstCarForm,.entry.onboarding-v05');
  const offer=release=>{
   if(!release||offered.has(release.code)||!safeToOffer())return;
-  bottomSheet(T('تحديث اختياري متاح','Optional update available'),
-    '<section class="panel"><p>'+esc(T('الإصدار الجديد: ','New version: ')+release.version)+'</p>'+
-    '<button id="appCoreUpdateOpen" type="button" class="primary">'+T('عرض التحديث','View update')+'</button> '+
-    '<button id="appCoreUpdateLater" type="button" class="secondary">'+T('لاحقًا','Later')+'</button></section>');
+  bottomSheet(T('تحديث جديد متاح','New update available'),
+    '<section class="settings-update-offer"><div class="settings-update-heading"><span class="settings-about-icon" aria-hidden="true">'+drawerIcon('install')+'</span><div><h3>'+T('عَ التابلوه','3al-Tabloh')+'</h3><p>'+T('إصدار جديد','New version')+' <bdi>'+esc(release.version)+'</bdi></p></div></div>'+
+    '<p>'+T('نزّل التحديث لما تكون جاهز. التثبيت يتم فوق نسختك الحالية.','Download when ready. Install the update over your current version.')+'</p>'+
+    '<div class="settings-update-actions"><button id="appCoreUpdateOpen" type="button" class="primary">'+T('عرض التحديث','View update')+'</button>'+
+    '<button id="appCoreUpdateLater" type="button" class="secondary">'+T('لاحقًا','Later')+'</button></div></section>');
   offered.add(release.code);
   document.getElementById('appCoreUpdateOpen').onclick=()=>{
    appCoreNoticeCode=release.code;

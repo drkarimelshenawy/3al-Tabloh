@@ -575,7 +575,72 @@ async function settingsNotifications(){
 }
 function installOptionsScreen(source='settings',slide=onboardingIndex){let ar=currentLang==='ar',installed=pwaInstalled(),option=(kind,title,sub,key)=>`<button type="button" class="install-option ${kind==='web'?'primary-install':''} ${kind==='drive'?'drive-install':''}" data-install="${key}"><span class="install-brand-icon">${installBrandIcon(kind)}</span><span class="install-option-copy"><strong>${title}</strong><small>${sub}</small></span><i>${key==='web'?(installed?(ar?'مثبت بالفعل ✓':'Installed ✓'):'›'):(INSTALL_LINKS[key]?'›':(ar?'قريبا':'Soon'))}</i></button>`;app.innerHTML=`<main class="install-experience"><section class="install-experience-card"><div class="install-brand"><img src="assets/logo-horizontal.png" alt="3al-Tabloh"></div><header><h2>${ar?'خيارات التثبيت':'Install options'}</h2><p>${ar?'اختر الطريقة المناسبة لاستخدام عَ التابلوه على جهازك':'Choose the best way to use 3al-Tabloh on your device'}</p></header>${option('web',ar?'تثبيت كتطبيق ويب':'Install as a web app',installed?(ar?'التطبيق مثبت على هذا الجهاز':'App installed on this device'):(ar?'الأسرع • يعمل بدون إنترنت • لا يحتاج متجر':'Fast • works offline • no store required'),'web')}${option('play',ar?'Google Play':'Google Play',ar?'نسخة Android الرسمية':'Official Android version','playStore')}${option('app',ar?'App Store':'App Store',ar?'نسخة iPhone و iPad':'iPhone & iPad version','appStore')}${option('drive',ar?'Google Drive':'Google Drive',ar?'تحميل ملف APK مباشرة':'Direct APK download','googleDrive')}<button type="button" class="install-resume" id="installResume">${ar?'الاستئناف باستخدام المتصفح':'Continue in browser'}</button><div class="install-benefits"><span>${installFeatureIcon('offline')}<small>${ar?'يعمل بدون إنترنت':'Works offline'}</small></span><span>${installFeatureIcon('safe')}<small>${ar?'بياناتك محفوظة على جهازك':'Your data stays on device'}</small></span><span>${installFeatureIcon('fast')}<small>${ar?'تثبيت سريع وسهل':'Fast and easy install'}</small></span></div></section></main>`;finalizeUI();document.getElementById('installResume').onclick=()=>source==='onboarding'?welcome(slide):routePath('#/home');document.querySelectorAll('[data-install]').forEach(b=>b.onclick=async()=>{let k=b.dataset.install;if(k==='web')return runWebInstall();let u=INSTALL_LINKS[k];if(u)location.href=u;else installUnavailable(k)});window.addEventListener('tabloh-pwa-install-state',()=>installOptionsScreen(source,slide),{once:true})}
 let appCoreNoticeCode=0;
-function settingsInstall(opts={}){if(window.TablohNativeApp===true){let noticeCode=appCoreNoticeCode;appCoreNoticeCode=0;let ar=currentLang==='ar';settingsBack(ar?'نسخة أندرويد':'Android app','<section class="panel"><h3>'+(ar?'التطبيق مثبت على الجهاز':'App installed on device')+'</h3><p>'+(ar?'إصدار تجريبي v':'Experimental build v')+APP_VERSION+'</p><p>'+(ar?'تحديثات أندرويد تأتي عبر إصدار APK أو قناة رسمية بعد اعتمادها؛ لا تستخدم تثبيت الويب من داخل التطبيق.':'Android updates use APKs or an approved store after release. Web install is not applicable inside the app.')+'</p><p class="muted">'+(ar?'لا تحذف نسخة بها بيانات قبل تصدير نسخة احتياطية والتحقق منها.':'Do not uninstall a data-bearing app before making and verifying a backup.')+'</p></section>');const updateButton=document.createElement('button'),updateStatus=document.createElement('p');updateButton.type='button';updateButton.textContent=ar?'التحقق من تحديث اختياري':'Check for optional update';updateStatus.setAttribute('role','status');updateButton.onclick=async()=>{updateButton.disabled=true;updateStatus.textContent=ar?'جاري التحقق...':'Checking...';try{const requestedCode=noticeCode;noticeCode=0;const release=requestedCode?await window.TablohAppCoreUpdate.checkNotice(requestedCode):await window.TablohAppCoreUpdate.check();updateStatus.textContent=release?(ar?'يتوفر إصدار '+release.version:'Version '+release.version+' is available'):(ar?'لا يوجد تحديث اختياري أحدث':'No newer optional update');if(release){if(release.sha256){const download=document.createElement('button'),meter=document.createElement('progress'),detail=document.createElement('span');download.type='button';download.textContent=ar?'تنزيل التحديث والتحقق منه':'Download and verify update';meter.max=release.size;meter.value=0;meter.hidden=true;meter.setAttribute('aria-label',ar?'تقدم التنزيل':'Download progress');download.onclick=async()=>{download.disabled=true;updateButton.disabled=true;meter.hidden=false;detail.textContent=ar?'جاري التنزيل...':'Downloading...';try{await window.TablohAppCoreUpdate.download(release,(bytes,total)=>{meter.max=total;meter.value=bytes;detail.textContent=Math.floor(bytes*100/total)+'%'});detail.textContent=ar?'تم التحقق من الحزمة.':'Package verified.';const install=document.createElement('button');install.type='button';install.textContent=ar?'تثبيت التحديث':'Install update';install.onclick=async()=>{install.disabled=true;updateButton.disabled=true;try{const status=await window.TablohAppCoreUpdate.install(release);detail.textContent=status==='permission_required'?(ar?'اسمح بالتثبيت من هذا التطبيق ثم اضغط تثبيت التحديث مرة أخرى.':'Allow installation from this app, then tap Install update again.'):(ar?'تم فتح مثبت أندرويد؛ أكمل التأكيد من النظام.':'Android installer opened; complete system confirmation.')}catch{detail.textContent=ar?'تعذر التثبيت؛ تحقق من التحديث والحزمة مجددًا.':'Installation unavailable; check the release and package again.'}finally{install.disabled=false;updateButton.disabled=false}};updateStatus.append(' ',install)}catch{detail.textContent=ar?'تعذر إكمال التنزيل أو التحقق؛ تحقق من التحديث مجددًا.':'Download or verification failed; check for updates again.';download.disabled=false}finally{updateButton.disabled=false}};updateStatus.append(' ',download,meter,detail)}else{const link=document.createElement('a');link.href=release.url;link.target='_blank';link.rel='noopener noreferrer';link.textContent=ar?'فتح صفحة التنزيل':'Open download';updateStatus.append(' ',link)}}}catch{updateStatus.textContent=ar?'تعذر التحقق الآن؛ التطبيق يعمل دون اتصال':'Could not check now; the app still works offline'}finally{updateButton.disabled=false}};document.querySelector('.panel')?.append(updateButton,updateStatus);if(noticeCode)updateButton.click();return}if(typeof opts!=='object'||opts===null)opts={};installOptionsScreen(opts.source||'settings',opts.slide??onboardingIndex)}
+function settingsInstall(opts={}){
+ if(window.TablohNativeApp!==true){
+  if(typeof opts!=='object'||opts===null)opts={};
+  return installOptionsScreen(opts.source||'settings',opts.slide??onboardingIndex);
+ }
+ let noticeCode=appCoreNoticeCode;appCoreNoticeCode=0;
+ settingsBack(T('تحديث التطبيق','App update'),`<section class="settings-update" id="settingsUpdate" data-state="idle">
+  <div class="settings-update-heading"><span class="settings-about-icon" aria-hidden="true">${drawerIcon('install')}</span><div><h2>${T('تحديث عَ التابلوه','Update 3al-Tabloh')}</h2><p>${T('راجع الإصدار المتاح وثبّته من هنا.','Check for and install the latest available version.')}</p></div></div>
+  <dl class="settings-update-versions"><div><dt>${T('الإصدار الحالي','Installed version')}</dt><dd><bdi>${esc(APP_VERSION)}</bdi></dd></div><div id="updateAvailable" hidden><dt>${T('الإصدار الجديد','New version')}</dt><dd><bdi id="updateVersion"></bdi></dd></div></dl>
+  <div class="settings-update-progress" id="updateProgress" hidden><progress id="updateMeter" aria-label="${T('تقدم التنزيل','Download progress')}" dir="ltr"></progress><bdi id="updatePercent"></bdi></div>
+  <p class="settings-update-status" id="updateStatus" role="status" aria-atomic="true"></p>
+  <div class="settings-update-actions"><button type="button" class="primary" id="updateAction"></button><button type="button" class="secondary" id="updateCheckAgain" hidden>${T('إعادة التحقق','Check again')}</button></div>
+ </section>`);
+ const get=id=>document.getElementById(id);
+ const view=get('settingsUpdate'),action=get('updateAction'),checkAgain=get('updateCheckAgain'),status=get('updateStatus'),available=get('updateAvailable'),version=get('updateVersion');
+ const progress=get('updateProgress'),meter=get('updateMeter'),percent=get('updatePercent');
+ const update=window.TablohAppCoreUpdate;
+ let release=null,busy=false;
+ const stage=(state,label=null,callback=null,detail='')=>{
+  view.dataset.state=state;status.textContent=detail;action.hidden=label===null;
+  action.textContent=label||'';action.onclick=callback;checkAgain.hidden=!['download','install','retry'].includes(state);
+  view.toggleAttribute('aria-busy',busy);
+ };
+ async function run(task){
+  if(busy||!view.isConnected)return;
+  busy=true;action.disabled=checkAgain.disabled=true;
+  try{await task()}finally{busy=false;action.disabled=checkAgain.disabled=false;view.removeAttribute('aria-busy')}
+ }
+ function check(){return run(async()=>{
+  release=null;available.hidden=progress.hidden=true;
+  stage('checking',null,null,T('جارٍ التحقق من التحديث…','Checking for updates…'));
+  try{
+   const code=noticeCode;noticeCode=0;
+   release=code?await update.checkNotice(code):await update.check();
+   if(!release){stage('current',T('التحقق من جديد','Check again'),check,T('أنت على أحدث إصدار متاح.','You’re on the latest available version.'));return}
+   version.textContent=release.version;available.hidden=false;
+   if(release.sha256){stage('download',T('تنزيل التحديث','Download update'),download,T('سيتم التحقق من الملف قبل التثبيت.','The update will be verified before installation.'));return}
+   stage('link',T('فتح صفحة التنزيل','Open download page'),()=>window.open(release.url,'_blank','noopener,noreferrer'),T('هذا الإصدار متاح من صفحة التنزيل.','This version is available from the download page.'));
+  }catch{stage('error',T('حاول مرة أخرى','Try again'),check,T('تعذر التحقق من التحديث. راجع اتصال الإنترنت وحاول تاني.','Could not check for updates. Check your connection and try again.'))}
+ })}
+ function download(){return run(async()=>{
+  progress.hidden=false;meter.max=100;meter.value=0;percent.textContent='0%';
+  stage('downloading',null,null,T('جارٍ تنزيل التحديث…','Downloading the update…'));
+  try{
+   await update.download(release,(bytes,total)=>{
+    if(!Number.isFinite(bytes)||!Number.isFinite(total)||total<=0)return;
+    const n=Math.max(0,Math.min(100,Math.floor(100*bytes/total)));
+    meter.value=n;percent.textContent=n+'%';
+    if(n===100)status.textContent=T('جارٍ التحقق من ملف التحديث…','Verifying the update…');
+   });
+   progress.hidden=true;stage('install',T('تثبيت التحديث','Install update'),install,T('تم التحقق من الملف. التحديث يتم فوق النسخة الحالية.','Update verified. Install it over your current version.'));
+  }catch{progress.hidden=true;stage('retry',T('إعادة التنزيل','Download again'),download,T('لم يكتمل التنزيل أو لم ينجح التحقق. لم يُثبّت شيء.','The download or verification failed. Nothing was installed.'))}
+ })}
+ function install(){return run(async()=>{
+  stage('installing',null,null,T('جارٍ فتح مثبت أندرويد…','Opening Android installer…'));
+  try{
+   const result=await update.install(release);
+   stage('install',T('تثبيت التحديث','Install update'),install,result==='permission_required'
+    ?T('اسمح بالتثبيت من هذا التطبيق في إعدادات أندرويد، ثم اضغط «تثبيت التحديث» مرة تانية.','Allow installation from this app in Android settings, then tap Install update again.')
+    :T('تم فتح مثبت أندرويد. أكمل التثبيت من نافذة النظام.','Android installer opened. Continue in the system dialog.'));
+  }catch{stage('install',T('إعادة محاولة التثبيت','Retry installation'),install,T('تعذر فتح المثبت. حاول تاني أو أعد التحقق من التحديث.','Could not open the installer. Try again or check for updates again.'))}
+ })}
+ checkAgain.onclick=check;
+ stage('idle',T('التحقق من التحديثات','Check for updates'),check);
+ if(noticeCode)void check();
+}
 
 const DRIVER_STORE='driverProfilesV1';
 async function getDriverProfiles(){const row=await getSetting(DRIVER_STORE);return TablohCore.validateDrivers(row?.value??{version:1,drivers:[]})}
@@ -651,14 +716,15 @@ async function settingsBackup(){let ar=currentLang==='ar',gp=(await getSetting('
 function settingsAbout(){
  const native=window.TablohNativeApp===true;
  const rows=[
-  ...(native?[['#/settings/install',T('التحقق من التحديثات','Check for updates'),'install']]:[]),
   ['privacy/',T('سياسة الخصوصية','Privacy policy'),'insurance'],
   ['terms/',T('شروط الاستخدام','Terms of service'),'documents'],
   ['mailto:AppCore.web@gmail.com',T('الدعم والتواصل','Support and contact'),'user']
  ];
  settingsBack(T('حول التطبيق','About'),`<section class="settings-about" aria-label="${T('معلومات التطبيق','App information')}">
- <div class="settings-about-hero"><img src="assets/logo-horizontal.png" alt="" width="200" height="72"><h2>${T('عَ التابلوه','3al-Tabloh')}</h2><p>${T('إدارة سيارتك ومتابعة الصيانة','Manage your vehicle and maintenance')}</p><span class="settings-about-version">${T('الإصدار','Version')} <bdi>${esc(APP_VERSION)}</bdi></span></div>
- <div class="settings-about-links" role="navigation" aria-label="${T('روابط التطبيق','App links')}">${rows.map(([href,label,icon])=>`<a href="${href}" ${href==='privacy/'||href==='terms/'?'data-legal-link':''}><span class="settings-about-icon">${drawerIcon(icon)}</span><strong>${label}</strong><span class="settings-about-chevron">${drawerIcon('chevron')}</span></a>`).join('')}</div>
+ <div class="settings-about-hero"><span class="settings-about-brand" aria-hidden="true"></span><div><h2>${T('عَ التابلوه','3al-Tabloh')}</h2><p>${T('إدارة سيارتك ومتابعة الصيانة','Manage your vehicle and maintenance')}</p><span class="settings-about-version">${T('الإصدار','Version')} <bdi>${esc(APP_VERSION)}</bdi></span></div></div>
+ ${native?`<a href="#/settings/install" class="settings-about-update"><span class="settings-about-icon">${drawerIcon('install')}</span><span><strong>${T('تحديث التطبيق','App update')}</strong><small>${T('تحقّق من وجود إصدار جديد','Check for a new version')}</small></span><span class="settings-about-chevron">${drawerIcon('chevron')}</span></a>`:''}
+ <h3 class="settings-about-group-title">${T('الخصوصية والدعم','Privacy and support')}</h3>
+ <nav class="settings-about-links" aria-label="${T('روابط التطبيق','App links')}">${rows.map(([href,label,icon])=>`<a href="${href}" ${href==='privacy/'||href==='terms/'?'data-legal-link':''}><span class="settings-about-icon" aria-hidden="true">${drawerIcon(icon)}</span><strong>${label}</strong><span class="settings-about-chevron" aria-hidden="true">${drawerIcon('chevron')}</span></a>`).join('')}</nav>
  </section>`);
  bindLegalLinks();
 }
@@ -1075,10 +1141,11 @@ function mountAppCoreUpdateNotices(){
   !document.querySelector('.sheet-shade,.notification-layer,dialog[open],#firstCarForm,.entry.onboarding-v05');
  const offer=release=>{
   if(!release||offered.has(release.code)||!safeToOffer())return;
-  bottomSheet(T('تحديث اختياري متاح','Optional update available'),
-    '<section class="panel"><p>'+esc(T('الإصدار الجديد: ','New version: ')+release.version)+'</p>'+
-    '<button id="appCoreUpdateOpen" type="button" class="primary">'+T('عرض التحديث','View update')+'</button> '+
-    '<button id="appCoreUpdateLater" type="button" class="secondary">'+T('لاحقًا','Later')+'</button></section>');
+  bottomSheet(T('تحديث جديد متاح','New update available'),
+    '<section class="settings-update-offer"><div class="settings-update-heading"><span class="settings-about-icon" aria-hidden="true">'+drawerIcon('install')+'</span><div><h3>'+T('عَ التابلوه','3al-Tabloh')+'</h3><p>'+T('إصدار جديد','New version')+' <bdi>'+esc(release.version)+'</bdi></p></div></div>'+
+    '<p>'+T('نزّل التحديث لما تكون جاهز. التثبيت يتم فوق نسختك الحالية.','Download when ready. Install the update over your current version.')+'</p>'+
+    '<div class="settings-update-actions"><button id="appCoreUpdateOpen" type="button" class="primary">'+T('عرض التحديث','View update')+'</button>'+
+    '<button id="appCoreUpdateLater" type="button" class="secondary">'+T('لاحقًا','Later')+'</button></div></section>');
   offered.add(release.code);
   document.getElementById('appCoreUpdateOpen').onclick=()=>{
    appCoreNoticeCode=release.code;

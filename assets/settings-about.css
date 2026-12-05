@@ -26,3 +26,48 @@ html.dark .settings-about-hero,html.dark .settings-about-links,html.dark .settin
 html.dark .settings-about-icon{background:#493521;color:#ffc38b}
 html.dark .settings-about-links a,html.dark .settings-about-version{color:var(--gpro-text,#f2f7fb)}
 html.dark .settings-about-hero p,html.dark .settings-about-chevron,html.dark .settings-privacy-card p{color:var(--gpro-muted,#c4d4e0)}
+
+/* One visual language for About, the update offer, and the Android update flow. */
+.settings-about,.settings-update,.settings-update-offer {
+ --info-surface:var(--gpro-surface,#fff);
+ --info-text:var(--gpro-text,#102a43);
+ --info-muted:var(--gpro-muted,#51657a);
+ --info-border:var(--gpro-border,#dbe5ef);
+ --info-tone:#edf4f9;--info-accent:#94440c;
+}
+html.dark :is(.settings-about,.settings-update,.settings-update-offer){
+ --info-surface:var(--gpro-surface,#142e42);--info-text:var(--gpro-text,#f2f7fb);
+ --info-muted:var(--gpro-muted,#c4d4e0);--info-border:var(--gpro-border,#3b5365);
+ --info-tone:#203c51;--info-accent:#ffc08b;
+}
+.settings-about-hero{grid-template-columns:minmax(92px,38%) minmax(0,1fr);align-items:center;justify-items:stretch;text-align:start;padding:clamp(13px,4vw,24px);gap:14px}
+.settings-about-brand{display:block;min-height:45px;aspect-ratio:3;background:url(studio/header-logo.webp) center/contain no-repeat}
+html.dark .settings-about-brand{background-image:url(studio/header-logo-dark.svg)}
+.settings-about-hero p{margin:.2rem 0 .5rem}
+.settings-about-version{display:inline-flex;gap:6px;align-items:center;background:var(--info-tone);white-space:nowrap}
+.settings-about-group-title{margin:0 8px;font-size:.83rem;color:var(--info-muted)}
+.settings-about-update,.settings-update-heading{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:12px}
+.settings-about-update{min-height:64px;padding:9px 13px;background:var(--info-tone);color:var(--info-text);text-decoration:none;border:1px solid var(--info-border);border-radius:16px}
+.settings-about-update small{display:block;margin-block-start:3px;color:var(--info-muted)}
+:is(.settings-update,.settings-update-offer) :is(h2,h3,p){margin:0}
+.settings-update,.settings-update-offer{display:grid;gap:14px;color:var(--info-text)}
+.settings-update{box-sizing:border-box;width:min(100%,610px);margin-inline:auto;padding:clamp(14px,4vw,23px);border:1px solid var(--info-border);border-radius:20px;background:var(--info-surface)}
+.settings-update-heading .settings-about-icon{width:44px;height:44px}
+.settings-update-heading :is(h2,h3){font-size:1.05rem;line-height:1.4}
+.settings-update-heading p,.settings-update-offer>p{font-size:.89rem;line-height:1.6;color:var(--info-muted)}
+.settings-update-versions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr));gap:8px;margin:0}
+.settings-update-versions>div{padding:9px 12px;background:var(--info-tone);border-radius:12px}
+.settings-update-versions dt{font-size:.76rem;color:var(--info-muted)}
+.settings-update-versions dd{margin:3px 0 0;font-size:1.05rem;font-weight:750;font-variant-numeric:tabular-nums}
+.settings-update-status{line-height:1.55;font-size:.9rem;color:var(--info-muted)}
+.settings-update-status:empty{display:none}
+.settings-update:is([data-state=error],[data-state=retry]) .settings-update-status{color:var(--info-accent)}
+.settings-update-progress{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px}
+.settings-update-progress progress{width:100%;height:10px;appearance:none;border:0;border-radius:20px;overflow:hidden;background:var(--info-tone);color:#136ba8}
+.settings-update-progress progress::-webkit-progress-bar{background:var(--info-tone)}
+.settings-update-progress progress::-webkit-progress-value{background:#167bb8;border-radius:20px}
+.settings-update-progress bdi{font-weight:700;font-variant-numeric:tabular-nums}
+.settings-update-actions{display:flex;gap:8px;flex-wrap:wrap}
+.settings-update-actions>button{min-height:44px;border-radius:12px;padding:8px 14px;flex:1 1 auto}
+:is(.settings-update,.settings-update-offer) [hidden]{display:none!important}
+.settings-about-update:focus-visible,.settings-update-actions>button:focus-visible{outline:2px solid var(--info-accent);outline-offset:2px}
