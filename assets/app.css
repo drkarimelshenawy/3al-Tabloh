@@ -1027,3 +1027,8 @@ html.dark .navigation-drawer .drawer-driving>button{background:#1b3a52;color:#ef
  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m11 6-6 6 6 6m-6-6h14' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat
 }
 [dir=rtl] #legalBack::before{transform:scaleX(-1)}
+
+/* This update offer is a centered modal; other sheets keep their existing layout. */
+.sheet-shade.open.appcore-foreground-update{align-items:center!important;padding:12px!important;box-sizing:border-box}
+.sheet-shade.open.appcore-foreground-update .bottom-sheet{width:min(100%,450px);border-radius:20px;max-height:calc(100dvh - 40px)!important;padding-bottom:18px!important}
+.sheet-shade.open.appcore-foreground-update .sheet-grab{display:none}

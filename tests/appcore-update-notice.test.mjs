@@ -80,3 +80,22 @@ test('transient validation failures schedule one bounded native check, not a per
  assert.match(src,/onNewToken[\s\S]*?AppCoreManagedNotifications\.request/);
  assert.doesNotMatch(src,/PeriodicWorkRequest|Result\.retry\(/);
 });
+
+test('open Home discovers a later publication without FCM; startup blocker and hidden state do not cause lost or repeated prompts',async()=>{
+ const {runInNewContext}=await import('node:vm');
+ const script=read('src/app/09-reports-and-boot.part').split('function mountAppCoreUpdateNotices(){')[1].split('function isCurrentDocument')[0];
+ const events={},jobs=new Map(),fields={appCoreUpdateOpen:{},appCoreUpdateLater:{}};
+ let blocked=true,observe,latest=null,checks=0,offers=0,now=100000,nextId=0;
+ const document={visibilityState:'visible',body:{},querySelector:()=>blocked?{}:null,getElementById:id=>fields[id],addEventListener:(n,f)=>events[n]=f};
+ const window={TablohNativeApp:true,TablohAppCoreUpdate:{checkForeground:async()=>{checks++;return latest}},addEventListener:(n,f)=>events[n]=f,setTimeout:(f,ms)=>{assert.equal(ms,60000);jobs.set(++nextId,f);return nextId},clearTimeout:id=>jobs.delete(id)};
+ window.top=window;
+ const context={window,document,location:{hash:'#/home'},Date:{now:()=>now},MutationObserver:class{constructor(fn){observe=fn}observe(){}disconnect(){}},currentLang:'en',T:(_,x)=>x,drawerIcon:()=>'',esc:String,bottomSheet:()=>offers++,closeSheet(){},routePath(){},appCoreNoticeCode:0};
+ runInNewContext('function mountAppCoreUpdateNotices(){'+script+'\nmountAppCoreUpdateNotices()',context);
+ const flush=()=>new Promise(r=>setImmediate(r));
+ const tick=async()=>{const [id,fn]=jobs.entries().next().value;jobs.delete(id);now+=60000;fn();await flush()};
+ await flush();assert.equal(checks,0);
+ blocked=false;observe();await flush();assert.equal(checks,1);assert.equal(offers,0);
+ latest={code:1000808,version:'1.0.8.8'};await tick();assert.equal(checks,2);assert.equal(offers,1);
+ await tick();assert.equal(offers,1);
+ document.visibilityState='hidden';events.visibilitychange();assert.equal(jobs.size,0);
+});
