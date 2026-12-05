@@ -1,3 +1,4 @@
+# All seven Chromium suites preflighted before this signing run.
 # Recheck the release after verified local coverage for updated layout, account flow and image budget.
 # Source and Chromium QA cover current navigation and read-only PID controls.
 name: AlTabloh 1.0.8.6 signed field QA

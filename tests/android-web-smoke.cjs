@@ -84,7 +84,9 @@ const server=http.createServer((req,res)=>{
   await page.locator('#offlineAccess').waitFor({timeout:8000});
   const googleButton=page.locator('#googleAccess button');
   await googleButton.waitFor({state:'visible'});
-  assert.match(await googleButton.innerText(),/المتابعة باستخدام Google|Continue with Google/);
+  assert.match(await googleButton.innerText(),/تسجيل الدخول باستخدام Google|Sign in with Google/);
+  const sharing=page.locator('.google-privacy-choice input[type=checkbox]');
+  assert.equal(await sharing.isChecked(),false,'Optional account sharing defaults off');
   await googleButton.click();
   await page.waitForFunction(()=>window.__googleCalls.length===1&&!document.querySelector('#googleAccess button')?.disabled);
   const request=await page.evaluate(()=>window.__googleCalls[0]);
