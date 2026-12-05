@@ -305,3 +305,47 @@ html.dark #maintPlanForm{--plan-card:#102a40;--plan-ink:#f3f8ff;--plan-muted:#bd
 #maintPlanForm .maint-plan-notes[open] summary::after{transform:rotate(225deg);margin-top:7px}
 #maintPlanForm .maint-plan-notes textarea{margin-top:5px}
 #maintPlanForm .maint-plan-save{min-height:44px}
+
+/* Completed maintenance and repair use one viewport-safe work area. */
+.bottom-sheet.maint-record-sheet{
+ position:relative;display:grid!important;grid-template-rows:auto minmax(0,1fr);
+ width:min(100%,590px)!important;height:min(880px,100dvh)!important;max-height:100dvh!important;
+ margin-inline:auto!important;overflow:hidden!important;overscroll-behavior:contain;padding:0!important;
+}
+.maint-record-sheet .sheet-grab{display:none}
+.maint-record-sheet>.sheet-head{position:relative!important;inset:auto!important;margin:0!important;padding:10px 15px!important;min-height:58px;border-bottom:1px solid var(--studio-edge,#dbe5ef);background:var(--studio-card,#fff)}
+.maint-record-sheet>.sheet-head h2{font-size:clamp(17px,4vw,22px);margin:0}
+#maintDoneForm.maint-record-form{
+ display:grid!important;grid-template-rows:minmax(0,1fr) auto;gap:0!important;min-height:0!important;
+ margin:0!important;padding:0!important;overflow:hidden!important;background:var(--studio-bg,#edf2f9);
+}
+html.dark .maint-record-sheet{--studio-bg:#081a2a;--studio-card:#102a40;--studio-ink:#f3f8ff;--studio-muted:#bdd1e3;--studio-edge:#305470}
+#maintDoneForm .maint-record-body{display:grid;align-content:start;gap:10px;min-height:0;overflow:auto;overscroll-behavior:contain;padding:12px 13px 16px}
+#maintDoneForm .maint-record-basics,#maintDoneForm .maint-repair-card{padding:10px 11px;border-radius:13px;border:1px solid var(--studio-edge,#dae4ed);background:var(--studio-card,#fff);color:var(--studio-ink,#122d47);min-width:0}
+#maintDoneForm .maint-record-basics .maint-record-segments{margin:0 0 8px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+#maintDoneForm .maint-record-segments button{min-height:40px;padding-block:3px}
+#maintDoneForm .maint-record-meta{display:grid!important;grid-template-columns:minmax(0,1fr);gap:8px;margin:0!important}
+@media(min-width:355px){#maintDoneForm .maint-record-meta{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}}
+#maintDoneForm :is(.maint-record-meta,.maint-repair-card) label{margin:0;min-width:0;font-size:.85rem}
+#maintDoneForm .maint-record-meta .civil-date-control{min-width:0;grid-template-columns:minmax(0,1fr) 36px;gap:4px}
+#maintDoneForm .maint-record-meta .civil-date-calendar{width:36px;min-width:36px}
+#maintDoneForm .maint-record-meta input{min-width:0}
+#maintDoneForm .maint-record-odo-help{margin:5px 0 0!important;font-size:.72rem;color:var(--studio-muted,#556d83)}
+#maintDoneForm .maint-repair-card label{display:flex;align-items:center;justify-content:space-between;gap:5px;color:var(--studio-ink,#122d47)}
+#maintDoneForm .maint-repair-card label span{font-size:.72rem;color:var(--studio-muted,#556d83)}
+#maintDoneForm .maint-repair-card textarea{display:block;width:100%;min-height:72px;margin-top:6px;resize:vertical}
+#maintDoneForm .maint-repair-card small{display:block;margin-top:3px;font-size:.74rem;color:var(--studio-muted,#556d83)}
+#maintDoneForm .maint-save-row{position:relative;inset:auto;padding:8px 13px max(10px,var(--tabloh-safe-bottom,0px),env(safe-area-inset-bottom));border-top:1px solid var(--studio-edge,#dae4ed)}
+#maintDoneForm .maint-save-row button{min-height:44px}
+@media(max-width:620px){
+ .bottom-sheet.maint-record-sheet{border-radius:0!important;height:100dvh!important}
+ .maint-record-sheet>.sheet-head{padding-top:max(10px,var(--tabloh-safe-top,0px),env(safe-area-inset-top))!important}
+}
+
+@media(min-width:355px){
+ #maintDoneForm.maint-record-form .maint-record-meta{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ #maintDoneForm.maint-record-form #costFold .two{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+@media(max-width:620px){
+ html:has(#maintDoneForm) .sheet-shade.open>.bottom-sheet.maint-record-sheet{height:100dvh!important;max-height:100dvh!important;flex-shrink:0}
+}
