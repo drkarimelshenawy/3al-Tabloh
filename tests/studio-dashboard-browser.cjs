@@ -1,0 +1,60 @@
+'use strict';
+const {chromium}=require('playwright'),assert=require('node:assert/strict'),http=require('node:http'),path=require('node:path'),fs=require('node:fs/promises');
+const root=path.resolve(__dirname,'../dist-android');
+const types={'.html':'text/html','.js':'application/javascript','.mjs':'application/javascript','.css':'text/css','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.svg':'image/svg+xml','.json':'application/json'};
+(async()=>{
+ const server=http.createServer(async(req,res)=>{
+  const f=path.resolve(root,'.'+new URL(req.url,'http://localhost').pathname);
+  if(!f.startsWith(root+path.sep))return res.writeHead(404).end();
+  try{const data=await fs.readFile(f);res.writeHead(200,{'Content-Type':types[path.extname(f)]||'application/octet-stream'}).end(data);}
+  catch{res.writeHead(404).end();}
+ });await new Promise(r=>server.listen(0,'127.0.0.1',r));
+ const origin='http://127.0.0.1:'+server.address().port;
+ const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+ try{
+  for(const [theme,lang,width,height] of [['dark','ar',740,900],['light','ar',740,900],['dark','en',390,844],['light','ar',320,690]]){
+   const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:1.3,serviceWorkers:'block'}),errors=[];
+   page.setDefaultTimeout(10500);
+   page.on('pageerror',e=>errors.push(e.message));
+   await page.route('**/*',r=>r.request().url().startsWith(origin)?r.continue():r.abort());
+   await page.addInitScript(({theme,lang})=>{localStorage.setItem('3at-theme',theme);localStorage.setItem('3at-lang',lang)},{theme,lang});
+   await page.goto(origin+'/index.html#/home');
+   await page.locator('.onboarding-v05').waitFor();
+   await page.evaluate(()=>new Promise((resolve,reject)=>{
+    const q=indexedDB.open('3alTablohDB');q.onerror=()=>reject(q.error);
+    q.onsuccess=()=>{const db=q.result;const tx=db.transaction(['vehicles','settings','expenseEntries','fuelEntries'],'readwrite');
+     const stamp=new Date().toISOString();
+     tx.objectStore('vehicles').put({id:'fixture-1',status:'active',make:'إم جي',model:'IM6',year:2026,currentOdometer:666,vehicleKind:'car',preferredFuel:'بنزين 92',createdAt:stamp,updatedAt:stamp});
+     tx.objectStore('vehicles').put({id:'fixture-2',status:'inactive',make:'Toyota',model:'Corolla',year:2024,currentOdometer:23400,vehicleKind:'car',preferredFuel:'بنزين 95',createdAt:stamp,updatedAt:stamp});
+     for(const [id,value] of [['activeVehicleId','fixture-1'],['uiIntroVersion','1.0.8.5'],['localProfile',{name:'QA local',mode:'local'}]])tx.objectStore('settings').put({id,value,updatedAt:stamp});
+     tx.objectStore('expenseEntries').put({id:'fixture-exp',vehicleId:'fixture-1',amount:360,recordedAt:stamp,category:'مصروف',description:'QA expense',auto:false});
+     tx.objectStore('fuelEntries').put({id:'fixture-fuel',vehicleId:'fixture-1',liters:28,total:490,odometer:666,recordedAt:stamp,fuelType:'بنزين 92',isFull:false});
+     tx.oncomplete=()=>{db.close();resolve()};tx.onerror=()=>reject(tx.error)};
+   }));
+   await page.reload();
+   const dashboard=page.locator('.tabloh-dashboard');await dashboard.waitFor();
+   assert.equal(await dashboard.locator('.dashboard-shortcuts > a').count(),6);
+   assert.equal(await page.locator('html').getAttribute('dir'),lang==='ar'?'rtl':'ltr');
+   assert.equal(await page.evaluate(()=>document.documentElement.classList.contains('dark')),theme==='dark');
+   const widths=await page.evaluate(()=>{const s=document.querySelector('.app-scroll'),d=document.querySelector('.tabloh-dashboard');return [s.clientWidth,s.scrollWidth,d.clientWidth,d.scrollWidth]});
+   assert.ok(widths[1]<=widths[0]+1&&widths[3]<=widths[2]+1,JSON.stringify(widths));
+   await page.locator('#vehicleHero h1').getByText(/IM6/).waitFor();
+   await page.locator('.premium-summary').getByText(/28|٢٨/).waitFor();
+   if(process.env.TABLOH_DASH_CAPTURE && width===740)await page.screenshot({path:path.join(process.env.TABLOH_DASH_CAPTURE,'AlTabloh-Studio-'+theme+'.png'),animations:'disabled'});
+   if(width===740){
+    await page.locator('#nextCar').click();await page.locator('#vehicleHero h1').getByText(/Corolla/).waitFor();
+    await page.locator('#prevCar').click();await page.locator('#vehicleHero h1').getByText(/IM6/).waitFor();
+    await page.locator('#homeFab').click();assert.equal(await page.locator('#homeFab').getAttribute('aria-expanded'),'true');
+    await page.locator('#homeFab').click();
+    await page.locator('a[href="#/activity/expenses"]').click();await page.locator('#historyType').waitFor();
+    assert.equal(await page.locator('#historyType').inputValue(),'مصروف');
+    assert.equal(await page.locator('.logitem:not(.hidden)').count(),1);
+    await page.locator('[data-nav=home]').click();
+    await page.locator('.dashboard-drive').click();await page.locator('#driveOpenConfirm').waitFor();
+    assert.deepEqual(errors,[]);
+   }
+   await page.close();
+  }
+  console.log('PASS dark/light dashboard, phone and tablet fit, RTL/LTR, vehicle switch, monthly data, expenses filter and Drive Mode entry');
+ }finally{await browser.close();server.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});

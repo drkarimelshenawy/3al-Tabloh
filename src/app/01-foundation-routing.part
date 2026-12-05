@@ -46,8 +46,8 @@ function openEmbeddedModule(id){
   const entry='<section class="drive-access" aria-label="AutoHome & Drive Mode">'+
    '<header class="drive-access-heading"><span class="drive-access-emblem" aria-hidden="true">◈</span><div><h1>AutoHome & Drive Mode</h1><p>'+T('اختار تجربة القيادة أو اضبط الواجهة الرئيسية للجهاز.','Start a driving session or configure Android HOME.')+'</p></div></header>'+
    '<div class="drive-access-grid">'+
-   '<article class="drive-access-card"><span class="drive-access-icon" aria-hidden="true">◉</span><h2>3al-Tabloh Drive Mode</h2><p>'+T('وضع قيادة مؤقت مستقل، ويمكنك الخروج والعودة إلى التطبيق وقتما تشاء.','A temporary independent driving mode. Exit to the app at any time.')+'</p><button id="driveOpenConfirm" type="button" class="primary">'+T('تشغيل وضع القيادة','Start Drive Mode')+'</button></article>'+
-   '<article class="drive-access-card"><span class="drive-access-icon" aria-hidden="true">⌂</span><h2>3al-Tabloh AutoHome</h2><p>'+T('واجهة Home اختيارية لأجهزة Android المتوافقة، ويتم تفعيلها باختيارك من إعدادات الجهاز.','Optional Android HOME launcher, activated only by your choice in system settings.')+'</p><div class="drive-access-actions"><button type="button" id="setupAutoHome" class="primary">'+T('ضبط AutoHome','Configure AutoHome')+'</button><button type="button" id="previewAutoHome" class="secondary">'+T('معاينة الواجهة','Preview launcher')+'</button></div></article>'+
+   '<article class="drive-access-card"><span class="drive-access-icon" aria-hidden="true">'+studioBrandSymbol('drive-mode')+'</span><h2>3al-Tabloh Drive Mode</h2><p>'+T('وضع قيادة مؤقت مستقل، ويمكنك الخروج والعودة إلى التطبيق وقتما تشاء.','A temporary independent driving mode. Exit to the app at any time.')+'</p><button id="driveOpenConfirm" type="button" class="primary">'+T('تشغيل وضع القيادة','Start Drive Mode')+'</button></article>'+
+   '<article class="drive-access-card"><span class="drive-access-icon" aria-hidden="true">'+studioBrandSymbol('autohome')+'</span><h2>3al-Tabloh AutoHome</h2><p>'+T('واجهة Home اختيارية لأجهزة Android المتوافقة، ويتم تفعيلها باختيارك من إعدادات الجهاز.','Optional Android HOME launcher, activated only by your choice in system settings.')+'</p><div class="drive-access-actions"><button type="button" id="setupAutoHome" class="primary">'+T('ضبط AutoHome','Configure AutoHome')+'</button><button type="button" id="previewAutoHome" class="secondary">'+T('معاينة الواجهة','Preview launcher')+'</button></div></article>'+
    '</div></section>'+
    '<dialog id="driveConfirm" class="drive-confirm"><div class="drive-confirm-content"><span aria-hidden="true" class="drive-confirm-mark">◉</span><h2>3al-Tabloh Drive Mode</h2><p>'+T('سيتم فتح واجهة قيادة مستقلة. اضبط إعداداتك والسيارة متوقفة.','A separate driving interface will open. Configure while parked.')+'</p><div class="drive-confirm-buttons"><button type="button" id="cancelDrive" class="secondary">'+T('إلغاء','Cancel')+'</button><button type="button" id="startDrive" class="primary">'+T('بدء القيادة','Start driving')+'</button></div></div></dialog>';
   shell(appHeader(T('AutoHome & Drive Mode','AutoHome & Drive Mode'))+entry,m[2]);
@@ -86,7 +86,7 @@ async function route(){
     if(root==='maintenance'){const v=await activeVehicle();return await (v?maintenanceHub(v):render())}
     if(root==='refuel'){const v=await activeVehicle();if(v?.vehicleKind==='scooter_electric'){toast(T('السكوتر الكهربائي لا يستخدم تفويل البنزين؛ سجّل تكلفة الشحن ضمن المصروفات.','Electric scooters do not use petrol refills; record charging costs as expenses.'));return routePath('#/home',true)}return await (v?fuelForm(v):routePath('#/home',true))}
     if(root==='odometer'){const v=await activeVehicle();return await (v?odometerPage(v):render())}
-    if(root==='activity'){return await (showActivity(parts[1]||undefined))}
+    if(root==='activity'){return await (showActivity(parts[1]==='expenses'?'log':parts[1]||undefined,parts[1]==='expenses'?'مصروف':''))}
     if(root==='log'){return await (showActivity('log'))}
     if(root==='reports'){return await (showActivity('reports'))}
     if(root==='settings'){
@@ -112,7 +112,11 @@ async function route(){
     app.innerHTML=`<main class="screen center"><section class="panel"><h2>${currentLang==='ar'?'تعذر فتح الصفحة':'Could not open page'}</h2><p>${esc(e.message||'خطأ غير معروف')}</p><button data-retry-page class="primary">${currentLang==='ar'?'إعادة المحاولة':'Retry'}</button></section></main>`;
   }
 }
-function appHeader(title=''){return `<header class="app-header"><button class="hamb global-menu" aria-label="${T('القائمة','Menu')}">${TablohGarajProUI.semanticIcon('menu')}</button><div class="dash-logo"><img src="assets/logo-horizontal.png" alt="عَ التابلوه"></div><button class="head-bell global-alerts" aria-label="${T('التنبيهات','Notifications')}">${TablohGarajProUI.semanticIcon('bell')}<span class="alert-badge" hidden></span></button></header>${title?`<div class="page-title"><h2>${title}</h2></div>`:''}`}
+function studioBrandSymbol(name){
+ const allowed=['autohome','drive-mode','maintenance','smart-obd'];
+ return allowed.includes(name)?'<img class="studio-brand-icon" width="32" height="32" src="assets/studio/'+name+'.png" alt="">':'';
+}
+function appHeader(title='',driveEntry=false){return `<header class="app-header"><button class="hamb global-menu" aria-label="${T('القائمة','Menu')}">${TablohGarajProUI.semanticIcon('menu')}</button><div class="dash-logo">${driveEntry?`<img class="studio-round-logo" src="assets/logo-round.png" alt=""><strong class="studio-wordmark">${T('<b>عَ</b> التابلوه','<b>3al</b>-Tabloh')}</strong>`:`<img src="assets/logo-horizontal.png" alt="عَ التابلوه">`}</div>${driveEntry?`<a class="dashboard-drive" href="#/module/cockpit">${studioBrandSymbol('drive-mode')} <span>Drive Mode</span></a>`:''}<button class="head-bell global-alerts" aria-label="${T('التنبيهات','Notifications')}">${TablohGarajProUI.semanticIcon('bell')}<span class="alert-badge" hidden></span></button></header>${title?`<div class="page-title"><h2>${title}</h2></div>`:''}`}
 
 function moduleHeader(title,v){let car=v?`${esc(v.make)} ${esc(v.model)} ${v.year||''}`.trim():'';return `<div class="module-page-header"><h1>${esc(title)}</h1>${car?`<strong dir="ltr">${car}</strong>`:''}</div>`}
 

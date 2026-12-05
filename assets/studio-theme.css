@@ -1,0 +1,118 @@
+/* Reference-inspired studio theme; no Drive/AutoHome overrides. */
+#app>.app-frame{
+ --studio-bg:#edf2f9;--studio-chrome:#fbfdff;--studio-card:#ffffff;--studio-ink:#081c32;
+ --studio-muted:#3f5870;--studio-edge:#ccd8e8;--studio-accent:#ad4500;--studio-amber:#ff961c;
+ --studio-shadow:0 7px 19px #133a5a1a;--studio-light:#ffffffbc;
+}
+html.dark #app>.app-frame{
+ --studio-bg:#061520;--studio-chrome:#0b2234;--studio-card:#102a40;--studio-ink:#f3f8ff;
+ --studio-muted:#bdd1e3;--studio-edge:#305470;--studio-accent:#ffae50;--studio-amber:#ff8a12;
+ --studio-shadow:0 8px 21px #0007;--studio-light:#80c3f020;
+}
+#app>.app-frame:has(.tabloh-dashboard){background:var(--studio-bg);width:min(100%,1100px)}
+#app>.app-frame:has(.tabloh-dashboard)>.screen{background:radial-gradient(ellipse at 14% 2%,color-mix(in srgb,var(--studio-card) 70%,transparent),transparent 62%),var(--studio-bg)!important}
+#app>.app-frame>.app-header{background:linear-gradient(175deg,var(--studio-chrome),color-mix(in srgb,var(--studio-chrome) 87%,var(--studio-bg)))!important;border-bottom:1px solid var(--studio-edge);color:var(--studio-ink);box-shadow:var(--studio-shadow)}
+#app>.app-frame>.app-header :is(.hamb,.head-bell){color:var(--studio-ink)}
+#app>.app-frame>.app-header:has(.dashboard-drive){display:grid;grid-template-columns:40px minmax(0,1fr) auto 40px;gap:clamp(3px,1vw,12px);align-items:center;min-height:60px;padding-inline:clamp(4px,2vw,24px)}
+#app>.app-frame>.app-header:has(.dashboard-drive) .dash-logo{position:static!important;transform:none!important;min-width:0;justify-self:center;width:100%;max-width:240px}
+#app>.app-frame>.app-header:has(.dashboard-drive) .dash-logo img{display:block;max-height:50px;width:100%;object-fit:contain}
+#app>.app-frame>.app-header:has(.dashboard-drive) :is(.hamb,.head-bell){position:relative!important;inset:auto!important;min-width:38px;width:100%;margin:0!important}
+#app .dashboard-drive{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:42px;padding-inline:clamp(5px,1.4vw,15px);white-space:nowrap;border:1px solid var(--studio-amber);border-radius:999px;color:var(--studio-ink);background:color-mix(in srgb,var(--studio-amber) 12%,var(--studio-chrome));box-shadow:0 0 14px #ff8a1250;text-decoration:none;font-size:clamp(10px,2.7vw,14px);font-weight:810;direction:ltr}
+#app .dashboard-drive svg{width:20px;height:20px;color:var(--studio-accent)}
+#app>.app-frame>nav{border-top:1px solid var(--studio-edge);background:var(--studio-chrome)!important;color:var(--studio-ink);box-shadow:0 -3px 16px #091f301c}
+#app>.app-frame>nav button{min-width:0;border:1px solid transparent;color:var(--studio-muted);border-radius:15px}
+#app>.app-frame>nav button.active{background:color-mix(in srgb,var(--studio-amber) 17%,var(--studio-chrome))!important;color:var(--studio-accent);border-color:color-mix(in srgb,var(--studio-amber) 65%,var(--studio-edge))}
+.tabloh-dashboard{--studio-gap:clamp(8px,1.6vw,17px);max-width:1040px;min-width:0;padding:var(--studio-gap) clamp(5px,1.5vw,20px) 38px;margin:auto;display:grid;gap:var(--studio-gap);color:var(--studio-ink)}
+.tabloh-dashboard>.premium-car-card{margin:0;min-width:0;height:clamp(238px,35vw,370px);border-radius:clamp(20px,3vw,33px);border:1px solid var(--studio-edge);box-shadow:var(--studio-shadow);isolation:isolate;background:#082139 url('../cockpit/alpine-dusk.webp') center 58%/cover}
+.tabloh-dashboard .hero-photo{position:absolute;inset:0;background-position:center 45%;background-size:cover}
+.tabloh-dashboard .hero-photo img{display:block}
+.tabloh-dashboard .hero-photo.gj-vehicle-render img,.tabloh-dashboard .hero-photo.motorcycle-photo img{object-fit:contain;object-position:26% 45%;padding:2% 20% 14% 1%}
+html[dir=ltr] .tabloh-dashboard .hero-photo.gj-vehicle-render img,html[dir=ltr] .tabloh-dashboard .hero-photo.motorcycle-photo img{object-position:74% 45%;padding:2% 1% 14% 20%}
+.tabloh-dashboard .premium-photo-shade{background:linear-gradient(270deg,#041524ed 1%,#041524a8 21%,transparent 68%),linear-gradient(0deg,#041a2bdb,transparent 48%);pointer-events:none}
+html[dir=ltr] .tabloh-dashboard .premium-photo-shade{background:linear-gradient(90deg,#041524ed 1%,#041524a8 21%,transparent 68%),linear-gradient(0deg,#041a2bdb,transparent 48%)}
+.tabloh-dashboard .dashboard-hero-id{position:absolute;z-index:1;inset-block-start:15px;inset-inline-start:clamp(14px,5vw,54px);max-width:62%;color:#fff;text-align:start;pointer-events:none}
+.tabloh-dashboard .dashboard-hero-id .premium-current{display:inline-flex;position:static;padding:5px 11px;border-radius:9px 3px;border-inline-start:3px solid var(--studio-amber);background:#071725db;border-block-end:1px solid #ffc569;color:#fff;font-size:clamp(11px,2.2vw,17px)}
+.tabloh-dashboard .dashboard-hero-id h1{margin:.45em 0 .1em;font-size:clamp(19px,4vw,37px);line-height:1.22;overflow-wrap:anywhere;color:#fff;text-shadow:0 2px 8px #000c}
+.tabloh-dashboard .dashboard-hero-id p{margin:0;color:#f3f7fb;font-size:clamp(12px,2vw,19px)}
+.tabloh-dashboard .car-arrow{z-index:5;min-width:38px;min-height:38px;top:51%;background:#051c31ba;border:1px solid #ffffffa0;color:#fff}
+.tabloh-dashboard .studio-vehicle-stats{position:absolute;z-index:2;inset:auto 9px 9px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;padding:6px;background:var(--studio-chrome);color:var(--studio-ink);border:1px solid var(--studio-edge);border-radius:18px;box-shadow:inset 0 1px 1px var(--studio-light)}
+.tabloh-dashboard .studio-vehicle-stats>*{display:flex;justify-content:center;align-items:center;gap:clamp(2px,1.1vw,12px);min-width:0;min-height:43px;padding:3px;color:var(--studio-ink);border:0;background:none;border-radius:0}
+.tabloh-dashboard .studio-vehicle-stats>*+*{border-inline-start:1px solid var(--studio-edge)}
+.tabloh-dashboard .studio-vehicle-stats :is(span,b){min-width:0}
+.tabloh-dashboard .studio-vehicle-stats svg{width:clamp(16px,3.6vw,32px);height:clamp(16px,3.6vw,32px);color:var(--studio-accent)}
+.tabloh-dashboard .studio-vehicle-stats small{font-size:clamp(9px,2.2vw,15px);color:var(--studio-muted)}
+.tabloh-dashboard .studio-vehicle-stats strong{font-size:clamp(10px,2.5vw,22px);color:var(--studio-ink);overflow-wrap:anywhere}
+.tabloh-dashboard .dashboard-shortcuts{position:static!important;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--studio-gap);border:0;transform:none!important;padding:0!important;margin:0!important;width:100%;height:auto;max-width:none;box-shadow:none;background:none!important}
+.tabloh-dashboard .dashboard-shortcuts a,.tabloh-dashboard .premium-summary article{--tone:#328ad2;text-decoration:none;border-radius:clamp(14px,2.8vw,22px);border:1px solid color-mix(in srgb,var(--tone) 42%,var(--studio-edge));background:linear-gradient(145deg,color-mix(in srgb,var(--tone) 16%,var(--studio-card)),var(--studio-card) 68%);box-shadow:inset 0 1px 1px var(--studio-light),var(--studio-shadow);color:var(--studio-ink)}
+.tabloh-dashboard .dashboard-shortcuts a{display:grid;place-items:center;align-content:center;text-align:center;min-width:0;min-height:67px;padding:6px 2px;gap:4px;font-size:clamp(11px,2.3vw,17px);font-weight:800}
+.tabloh-dashboard .dashboard-shortcuts b{display:grid;place-items:center;color:color-mix(in srgb,var(--tone) 68%,var(--studio-ink));min-width:0}
+.tabloh-dashboard .dashboard-shortcuts svg{width:clamp(22px,5vw,40px);height:clamp(22px,5vw,40px)}
+.tabloh-dashboard [data-tone=garage]{--tone:#e68a31!important}.tabloh-dashboard [data-tone=service],.tabloh-dashboard .premium-summary article:nth-child(2){--tone:#18a775!important}
+.tabloh-dashboard [data-tone=diagnosis]{--tone:#089fba!important}.tabloh-dashboard [data-tone=wallet]{--tone:#8f66d7!important}
+.tabloh-dashboard [data-tone=fuel],.tabloh-dashboard .premium-summary article:first-child{--tone:#f28926!important}
+.tabloh-dashboard .dashboard-status{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:var(--studio-gap)}
+.tabloh-dashboard :is(.premium-upcoming,.premium-attention,.premium-month,.premium-last,.unified-feature-hub){width:auto;margin:0;min-width:0;border:1px solid var(--studio-edge);border-radius:clamp(14px,2.7vw,24px);background:var(--studio-card);color:var(--studio-ink);box-shadow:var(--studio-shadow)}
+.tabloh-dashboard .premium-attention{display:grid;grid-template-columns:auto minmax(0,1fr) auto;text-align:start;min-height:82px;align-items:center;gap:6px;padding:9px;background:linear-gradient(135deg,color-mix(in srgb,#e26966 17%,var(--studio-card)),var(--studio-card));border-color:color-mix(in srgb,#e26966 42%,var(--studio-edge))}
+.tabloh-dashboard .premium-attention.has-alert{background:linear-gradient(135deg,color-mix(in srgb,#e26966 32%,var(--studio-card)),var(--studio-card))}
+.tabloh-dashboard .premium-attention span{display:grid;gap:4px;min-width:0}
+.tabloh-dashboard .premium-attention strong,.tabloh-dashboard .premium-attention small{grid-area:auto;color:var(--studio-ink);font-size:clamp(11px,2.5vw,17px);line-height:1.24;margin:0}
+.tabloh-dashboard .premium-attention small{color:var(--studio-muted);font-size:clamp(10px,2vw,14px)}
+.tabloh-dashboard .premium-attention i{grid-area:auto;color:var(--studio-muted)}
+.tabloh-dashboard .premium-upcoming{min-height:82px;background:linear-gradient(145deg,color-mix(in srgb,#339de2 13%,var(--studio-card)),var(--studio-card))}
+.tabloh-dashboard .premium-section-title h3{display:flex;align-items:center;gap:5px;color:var(--studio-ink);font-size:clamp(12px,2.8vw,20px);margin:0}
+.tabloh-dashboard .dash-card-icon{color:var(--studio-accent);flex:none}
+.tabloh-dashboard .dash-card-icon svg{display:block;width:clamp(17px,3.3vw,26px);height:clamp(17px,3.3vw,26px)}
+.tabloh-dashboard .premium-upcoming .premium-section-title button{min-width:42px;min-height:36px;padding:2px;color:var(--studio-muted);font-size:clamp(9px,2vw,13px)}
+.tabloh-dashboard .dash-empty{background:transparent;color:var(--studio-muted);padding:3px;font-size:clamp(10px,2.15vw,14px)}
+.tabloh-dashboard .premium-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(5px,1.4vw,14px)}
+.tabloh-dashboard .premium-summary article{min-width:0;padding:6px;box-sizing:border-box;color:var(--studio-ink);overflow-wrap:anywhere}
+.tabloh-dashboard .premium-summary :is(strong,span){color:var(--studio-ink)}
+.tabloh-dashboard .premium-summary small{color:var(--studio-muted)}
+.tabloh-dashboard .premium-month{background:radial-gradient(ellipse at 15% 0%,color-mix(in srgb,var(--studio-amber) 13%,transparent),transparent 58%),var(--studio-card)}
+.tabloh-dashboard .home-fab{background:linear-gradient(140deg,#ffad20,#e86105)!important;border:1px solid #ffae5b;box-shadow:0 8px 22px #b7520059;color:#fff}
+.tabloh-dashboard a:focus-visible,.tabloh-dashboard button:focus-visible,#app .dashboard-drive:focus-visible{outline:3px solid var(--studio-accent);outline-offset:2px}
+@media(min-width:620px){.tabloh-dashboard .dashboard-shortcuts{grid-template-columns:repeat(6,minmax(0,1fr))}.tabloh-dashboard .dashboard-shortcuts a{min-height:85px}}
+@media(max-width:365px){.tabloh-dashboard .dashboard-status{grid-template-columns:minmax(0,1fr)}.tabloh-dashboard .hero-photo.gj-vehicle-render img{padding-inline:0}.tabloh-dashboard .studio-vehicle-stats>*{gap:2px}}
+
+html:has(.tabloh-dashboard) #app{background:#edf2f9!important}
+html.dark:has(.tabloh-dashboard) #app{background:#061520!important}
+
+#app>.app-frame>.app-header:has(.dashboard-drive) .dash-logo{display:flex;align-items:center;justify-content:center;gap:clamp(3px,1.2vw,9px)}
+#app>.app-frame>.app-header:has(.dashboard-drive) .dash-logo img.studio-round-logo{display:block;width:clamp(33px,8vw,56px);height:clamp(33px,8vw,56px);max-height:none;padding:0;background:transparent;flex:none}
+.studio-wordmark{font-size:clamp(14px,4.7vw,29px);color:var(--studio-ink);font-weight:900;line-height:1.1;white-space:nowrap}
+.studio-wordmark b{color:var(--studio-accent)}
+.studio-brand-icon{width:clamp(27px,5vw,45px);height:auto;aspect-ratio:1;display:block;object-fit:contain;border-radius:22%}
+#app .dashboard-drive .studio-brand-icon{width:26px}
+#app .drive-access-icon .studio-brand-icon{width:44px}
+.tabloh-dashboard .studio-vehicle-stats span{display:grid;align-content:center;text-align:start}
+.tabloh-dashboard .studio-vehicle-stats .studio-odometer{font:inherit;cursor:pointer}
+.tabloh-dashboard .studio-vehicle-stats :is(small,strong){line-height:1.18}
+#app>.app-frame>nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+#app>.app-frame>nav button{width:100%;justify-self:stretch}
+#app>.app-frame>nav button span{font-size:clamp(9px,1.8vw,13px);line-height:1.18}
+#app .tabloh-dashboard .dashboard-shortcuts{align-items:stretch}
+#app .tabloh-dashboard .dashboard-shortcuts a{height:100%;box-sizing:border-box;font-size:clamp(10px,2vw,15px);line-height:1.2}
+#app .tabloh-dashboard .dashboard-status{align-items:stretch}
+#app .tabloh-dashboard :is(.premium-upcoming,.premium-month,.premium-last,.unified-feature-hub){background-color:var(--studio-card);border-color:var(--studio-edge)}
+#app .tabloh-dashboard .premium-attention{background:linear-gradient(135deg,color-mix(in srgb,#e26267 19%,var(--studio-card)),var(--studio-card));border-color:color-mix(in srgb,#e26267 47%,var(--studio-edge))}
+#app .tabloh-dashboard .premium-attention.has-alert{background:linear-gradient(135deg,color-mix(in srgb,#e26267 35%,var(--studio-card)),var(--studio-card))}
+#app .tabloh-dashboard .premium-summary article{background:linear-gradient(138deg,color-mix(in srgb,var(--tone) 20%,var(--studio-card)),var(--studio-card) 82%)}
+#app .tabloh-dashboard .premium-summary span{font-size:clamp(10px,2vw,16px);line-height:1.25}
+#app .tabloh-dashboard .premium-summary strong{font-size:clamp(15px,3vw,26px);line-height:1.2}
+#app .tabloh-dashboard .premium-summary small{font-size:clamp(9px,1.8vw,13px)}
+#app .tabloh-dashboard .premium-summary .sum-icon{width:clamp(23px,4.5vw,42px);height:clamp(23px,4.5vw,42px)}
+#app .tabloh-dashboard .premium-summary .sum-icon svg{width:80%;height:80%}
+/* Shared standard pages, avoiding the existing custom fuel machine and embedded tools. */
+#app>.app-frame>.app-scroll:not(:has(>.refuel-page,>.embedded-module-frame)) :is(.settings-tile,.vehicle-list-card,.maint-card,.logitem,.report-card,.activity-switch) {
+ color:var(--studio-ink);background-color:var(--studio-card);border-color:var(--studio-edge);
+ box-shadow:var(--studio-shadow);border-radius:clamp(14px,2.7vw,21px);
+}
+#app>.app-frame>.app-scroll:not(:has(>.refuel-page,>.embedded-module-frame)) .module-page-header {
+ color:var(--studio-ink);border-color:var(--studio-edge);
+}
+
+#app>.app-frame>.app-header{border-radius:0 0 clamp(12px,3vw,24px) clamp(12px,3vw,24px)}
+#app>.app-frame>.app-header:has(.dashboard-drive) .dash-logo img.studio-round-logo{margin:0!important}
+#app>.app-frame>.app-header:has(.dashboard-drive) .dash-logo .studio-wordmark{margin:0}
+#app .tabloh-dashboard .premium-car-card{border-block-end-color:color-mix(in srgb,var(--studio-amber) 62%,var(--studio-edge))}
+#app .tabloh-dashboard .unified-feature-link .studio-brand-icon{width:30px}
