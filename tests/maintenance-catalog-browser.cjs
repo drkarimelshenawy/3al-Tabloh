@@ -62,7 +62,9 @@ const types={'.html':'text/html','.js':'application/javascript','.mjs':'applicat
    await form.locator('.maint-save-row button').click();await form.waitFor({state:'detached'});
    const saved=await page.evaluate(()=>new Promise((resolve,reject)=>{const q=indexedDB.open('3alTablohDB');q.onerror=()=>reject(q.error);q.onsuccess=()=>{const db=q.result,r=db.transaction('maintenanceEntries').objectStore('maintenanceEntries').getAll();r.onsuccess=()=>{db.close();resolve(r.result)}}}));
    assert.equal(saved.length,3);assert.equal(saved.reduce((sum,row)=>sum+row.total,0),1000);assert.ok(saved.some(x=>x.type===custom));assert.ok(saved.some(x=>x.nextDueOdometer===5666));
-   await dashboard.waitFor();await open('#maintPlan');assert.equal(await page.locator('#maintItems option').count(),219);
+   await dashboard.waitFor();await open('#maintPlan');
+   await page.locator('#maintPlanSearchToggle').click();
+   assert.equal(await page.locator('#maintPlanResults .maint-plan-option').count(),219);
    assert.deepEqual(errors,[]);await page.close();
   }
   console.log('PASS: Arabic and English sorted maintenance catalog; aliases, selection, new item, cost, recurrence and persisted records');

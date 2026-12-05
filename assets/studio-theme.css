@@ -274,3 +274,34 @@ html.dark #app .home-fab-actions button>b{background:color-mix(in srgb,var(--qui
 html.dark #maintDoneForm{--studio-card:#102a40;--studio-ink:#f3f8ff;--studio-muted:#bdd1e3;--studio-edge:#305470}
 
 @media(min-width:360px){#maintDoneForm>.two,#maintDoneForm #costFold .two{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#maintDoneForm .two>*{min-width:0}#maintDoneForm .two :is(input,[class*=date]){min-width:0}}
+
+/* Compact single-item upcoming-maintenance sheet. */
+.maint-plan-sheet{max-inline-size:480px!important;margin-inline:auto!important}
+#maintPlanForm{--plan-card:#fff;--plan-ink:#122d47;--plan-muted:#4a647c;--plan-edge:#d7e2ed;--plan-tint:#f3f6fa;--plan-active:#fff2e0;--plan-accent:#873a08;gap:10px!important}
+html.dark #maintPlanForm{--plan-card:#102a40;--plan-ink:#f3f8ff;--plan-muted:#bdd1e3;--plan-edge:#305470;--plan-tint:#132f46;--plan-active:#523522;--plan-accent:#ffc188}
+#maintPlanForm [hidden]{display:none!important}
+#maintPlanForm .maint-plan-group,#maintPlanForm .maint-plan-notes{min-width:0;margin:0;padding:9px 10px;border:1px solid var(--plan-edge);border-radius:13px;background:var(--plan-card);color:var(--plan-ink)}
+#maintPlanForm :is(h3,label,p){margin:0;font-size:.88rem}
+#maintPlanForm .maint-plan-search{display:flex;gap:6px;margin-top:4px}
+#maintPlanForm .maint-plan-search input{flex:1;min-width:0}
+#maintPlanForm .maint-plan-search button{flex:none;min-width:42px}
+#maintPlanForm .maint-plan-results{display:grid;max-height:min(34vh,210px);overflow:auto;overscroll-behavior:contain;border:1px solid var(--plan-edge);border-radius:9px;margin-top:5px;padding:2px}
+#maintPlanForm .maint-plan-results>span{padding:7px;color:var(--plan-muted);font-size:.82rem}
+#maintPlanForm .maint-plan-option{background:transparent;color:var(--plan-ink);border:0;border-bottom:1px solid var(--plan-edge);padding:6px 8px;min-height:42px;text-align:start;font:inherit;cursor:pointer;overflow-wrap:anywhere}
+#maintPlanForm .maint-plan-option.custom{color:var(--plan-accent)}
+#maintPlanForm .maint-plan-group>.maint-plan-segments{grid-template-columns:repeat(3,minmax(0,1fr))!important;display:grid!important;background:var(--plan-tint);gap:3px;margin-block:5px 7px;padding:3px}
+#maintPlanForm .maint-plan-segments button{min-width:0;min-height:40px;padding:4px 2px;line-height:1.2;font-size:clamp(.68rem,2.65vw,.88rem);white-space:normal}
+#maintPlanForm .maint-plan-segments button.active{border:1px solid color-mix(in srgb,#f88a29 48%,var(--plan-edge));background:var(--plan-active);color:var(--plan-accent);box-shadow:none}
+#maintPlanForm .maint-plan-fields{display:grid;gap:7px}
+@media(min-width:340px){#maintPlanForm .maint-plan-fields.both{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#maintPlanForm .maint-plan-fields>*{min-width:0}
+#maintPlanForm .maint-plan-fields input{min-width:0;width:100%}
+#maintPlanForm .maint-plan-fields small,#maintPlanForm .maint-plan-hint{color:var(--plan-muted);font-size:.75rem}
+#maintPlanForm .maint-plan-hint{margin-top:6px}
+#maintPlanForm .maint-plan-notes summary{min-height:30px;display:flex;align-items:center;gap:8px;cursor:pointer;list-style:none}
+#maintPlanForm .maint-plan-notes summary::-webkit-details-marker{display:none}
+#maintPlanForm .maint-plan-notes summary span{margin-inline-start:auto;color:var(--plan-muted);font-size:.78rem}
+#maintPlanForm .maint-plan-notes summary::after{content:'';width:7px;height:7px;margin:0 4px 3px;border-bottom:2px solid currentColor;border-right:2px solid currentColor;transform:rotate(45deg)}
+#maintPlanForm .maint-plan-notes[open] summary::after{transform:rotate(225deg);margin-top:7px}
+#maintPlanForm .maint-plan-notes textarea{margin-top:5px}
+#maintPlanForm .maint-plan-save{min-height:44px}
