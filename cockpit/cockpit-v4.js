@@ -1,13 +1,14 @@
 /* Android Smart Cockpit: foreground, opt-in OSM basemap using the existing GPS session. */
 (function(root){'use strict';
  const PREF='3al-tabloh:cockpit-live-map:v1',MAX_AGE=15000;
- function validFix(f,now=Date.now()){
+ function validFix(f,now=Date.now(),maxAccuracy=50){
   return !!f&&Number.isFinite(now)&&Number.isFinite(f.timestamp)&&f.timestamp<=now+2000&&now-f.timestamp<=MAX_AGE&&
    Number.isFinite(f.lat)&&Math.abs(f.lat)<=85.05112878&&Number.isFinite(f.lon)&&Math.abs(f.lon)<=180&&
-   Number.isFinite(f.accuracy)&&f.accuracy>=0&&f.accuracy<=50;
+   Number.isFinite(f.accuracy)&&f.accuracy>=0&&f.accuracy<=maxAccuracy;
  }
+ const mapFixValid=(f,now=Date.now())=>validFix(f,now,150);
  function tilePermission(enabled,visible,fix,agent,now=Date.now()){
-  return enabled===true&&visible===true&&validFix(fix,now)&&typeof agent==='string'&&agent.includes('3al-Tabloh (+https://github.com/drkarimelshenawy/3al-Tabloh)');
+  return enabled===true&&visible===true&&mapFixValid(fix,now)&&typeof agent==='string'&&agent.includes('3al-Tabloh (+https://github.com/drkarimelshenawy/3al-Tabloh)');
  }
  // Speed-dependent zoom with hysteresis; manual gestures suspend follow/auto zoom.
  function zoomBand(kmh,current=16){
@@ -20,7 +21,7 @@
   if(!s||s.error||s.statistics!==true||!['running','paused'].includes(s.phase)||!Number.isFinite(s.distanceM)||s.distanceM<0||!Number.isFinite(s.durationMs)||s.durationMs<0)return null;
   return {km:(s.distanceM/1000).toFixed(1),minutes:Math.floor(s.durationMs/60000),paused:s.phase==='paused'};
  }
- if(typeof module==='object'&&module.exports)module.exports={validFix,tilePermission,tripSummary,zoomBand};
+ if(typeof module==='object'&&module.exports)module.exports={validFix,mapFixValid,tilePermission,tripSummary,zoomBand};
  const doc=root.document;if(!doc)return;
  function init(){
   if(!root.Capacitor?.isNativePlatform?.()||!['drive','autohome'].includes(doc.body.dataset.runtime))return;
@@ -57,12 +58,14 @@
   const allowed=()=>!disposed&&tilePermission(enabled,!doc.hidden,lastFix,root.navigator?.userAgent);
   function message(s){if(hint.textContent!==s)hint.textContent=s;hint.hidden=!s}
   function quickState(){
-   const waiting=retrying||['request','waiting'].includes(gpsPhase);
+   const waiting=retrying||['request','waiting','recovering'].includes(gpsPhase);
    const retry=['error','error-active','weak','denied'].includes(gpsPhase);
    quick.hidden=!!map||!root.TablohGpsScreen||!L;
    quick.disabled=waiting||!safe();
    const label=waiting?t('جارٍ تحديد موقعك…','Finding your location…'):retry?t('إعادة محاولة تحديد الموقع','Retry location'):t('عرض خريطة موقعي','Show my location map');
-   if(quick.textContent!==label)quick.textContent=label;
+   const short=doc.body.dataset.runtime==='drive'&&retry?t('إعادة المحاولة','Retry location'):label;
+   if(quick.textContent!==short)quick.textContent=short;
+   quick.setAttribute('aria-label',label);
   }
   function clearMapRoute(){
    liveRoute?.remove();liveRoute=null;routeRenderer?.remove();routeRenderer=null;
@@ -85,7 +88,7 @@
    if(!root.TablohGpsScreen){message(t('خدمة الموقع غير متاحة على الجهاز ده.','Location is unavailable on this device.'));return}
    if(!L){message(t('محرك الخريطة غير متاح','Map engine unavailable'));return}
    if(!root.navigator?.userAgent?.includes('3al-Tabloh (+https://github.com/drkarimelshenawy/3al-Tabloh)')){message(t('تعذر التحقق من هوية طلبات الخريطة','Map request identity unavailable'));return}
-   if(!validFix(lastFix)){
+   if(!mapFixValid(lastFix)){
     if(map&&lastKnown){message(t('GPS منقطع · آخر موقع معروف','GPS lost · Last known location'));return}
     const reason={
      denied:t('اسمح بالموقع الدقيق من إعدادات Android.','Allow precise location in Android settings.'),
@@ -93,12 +96,12 @@
      error:t('GPS غير متاح','Location unavailable. Check that location services are on.'),
      'error-active':t('إشارة GPS منقطعة','GPS signal lost. Try again.')
     };
-    message(reason[gpsPhase]||(['request','waiting'].includes(gpsPhase)?'':t('اضغط الزر لتحديد موقعك.','Tap the button to locate yourself.')));return;
+    message(reason[gpsPhase]||(['request','waiting','recovering'].includes(gpsPhase)?t('جارٍ تحديد الموقع…','Finding location…'):t('اضغط لتحديد موقعك','Tap to locate yourself')));return;
    }
-   message(tileFailed?t('تعذر تحميل خريطة الطرق. تحقق من الإنترنت أو اختر وجهة.','Road map could not load. Check internet or choose a destination.'):tileReady?'':t('تحميل الخريطة…','Loading map…'));
+   message(tileFailed?t('تعذر تحميل خريطة الطرق. تحقق من الإنترنت أو اختر وجهة.','Road map could not load. Check internet or choose a destination.'):!tileReady?t('تحميل الخريطة…','Loading map…'):validFix(lastFix)?'':t('موقع تقريبي','Approximate location'));
   }
   function setInteraction(){
-   if(!map)return;const allow=safe()&&validFix(lastFix);
+   if(!map)return;const allow=safe()&&mapFixValid(lastFix);
    for(const name of ['dragging','touchZoom','doubleClickZoom','scrollWheelZoom','boxZoom','keyboard'])map[name]?.[allow?'enable':'disable']();
    // Zoom controls cannot be operated while the driving safety lock is active.
    canvas?.classList.toggle('cockpit-v4-locked',!safe());
@@ -125,14 +128,14 @@
     const openLiveMap=()=>{
      if(!safe()||!map)return;
      const c=map.getCenter(),zoom=map.getZoom();
-     doc.dispatchEvent(new CustomEvent('tabloh-open-navigation-map',{detail:{center:[c.lat,c.lng],zoom,following:follow,fix:validFix(lastFix)?lastFix:null,lastKnown}}));
+     doc.dispatchEvent(new CustomEvent('tabloh-open-navigation-map',{detail:{center:[c.lat,c.lng],zoom,following:follow,fix:validFix(lastFix)?lastFix:null,mapFix:mapFixValid(lastFix)?lastFix:null,lastKnown}}));
     };
     // Leaflet suppresses click after drag/zoom. Its controls and the recenter button never reach this map event.
     map.on('click',openLiveMap);
     canvasOpen=new AbortController();preview.addEventListener('tabloh-expand-live-map',openLiveMap,{signal:canvasOpen.signal});
     canvas.addEventListener('keydown',event=>event.stopPropagation());
     const recenter=el('button',t('موقعي','My location'));recenter.type='button';recenter.className='cockpit-v4-map-control';
-    recenter.onclick=event=>{event.stopPropagation();if(!safe())return;follow=true;manualZoom=false;if(!validFix(lastFix)){void showLocation();return}if(!allowed())return;band=zoomBand(lastSpeed,16);adjusting=true;try{map.setView([lastFix.lat,lastFix.lon],band,{animate:false})}finally{adjusting=false}};canvas.append(recenter);
+    recenter.onclick=event=>{event.stopPropagation();if(!safe())return;follow=true;manualZoom=false;if(!mapFixValid(lastFix)){void showLocation();return}if(!allowed())return;band=zoomBand(lastSpeed,16);adjusting=true;try{map.setView([lastFix.lat,lastFix.lon],band,{animate:false})}finally{adjusting=false}};canvas.append(recenter);
     compass=headingUI?.mount(map,canvas,t,safe)||null;
     // Attribution and Leaflet controls remain native Leaflet elements. No prefetch or custom caching.
     if(root.ResizeObserver){resize=new root.ResizeObserver(()=>{if(map&&!doc.hidden)map.invalidateSize({pan:false,debounceMoveend:true})});resize.observe(canvas)}
@@ -163,7 +166,7 @@
     enabled=true;try{root.localStorage.setItem(PREF,'yes')}catch{}
    }
    if(typeof dialog?.close==='function'&&dialog.open)dialog.close();
-   if(validFix(lastFix)){draw();map?.panTo([lastFix.lat,lastFix.lon],{animate:false});return}
+   if(mapFixValid(lastFix)){draw();map?.panTo([lastFix.lat,lastFix.lon],{animate:false});return}
    if(!gpsStart.disabled)gpsStart.click();
    else if(['error-active','weak'].includes(gpsPhase)){
     retrying=true;quickState();
@@ -201,7 +204,7 @@
    if(JSON.stringify(next)===JSON.stringify(navigationRoute))return;
    navigationRoute=next;paintRoute();
   });
-  root.addEventListener('tabloh-gps-fix',event=>{gpsPhase=event.detail?.phase||'stopped';lastFix=validFix(event.detail?.fix)?event.detail.fix:null;if(lastFix)lastKnown=lastFix;else if(gpsPhase==='stopped'){lastKnown=null}draw()});
+  root.addEventListener('tabloh-gps-fix',event=>{gpsPhase=event.detail?.phase||'stopped';const candidate=event.detail?.mapFix||event.detail?.fix;lastFix=mapFixValid(candidate)?candidate:null;if(lastFix)lastKnown=lastFix;else if(gpsPhase==='stopped'){lastKnown=null}draw()});
   root.addEventListener('tabloh-speed',event=>{lastSpeed=Number.isFinite(event.detail?.kmh)?event.detail.kmh:null;setInteraction();quickState()});
   const timer=root.setInterval(()=>{if(doc.hidden)return;if(!allowed()&&map){draw();setInteraction()}else status();if(tripAt&&Date.now()-tripAt>7000)clearTrip()},2000);
   doc.addEventListener('visibilitychange',()=>{if(doc.hidden){lastSpeed=null;lastKnown=null;lastFix=null;stopMap();message('');clearTrip()}else{status();if(enabled)void root.TablohGpsScreen?.startIfGranted?.()}});

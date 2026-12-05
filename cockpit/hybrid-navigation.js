@@ -263,7 +263,9 @@
      const fix=seed.fix;
      if(!fix&&validPoint([seed.lastKnown?.lon,seed.lastKnown?.lat])){lastKnown=[seed.lastKnown.lon,seed.lastKnown.lat];mapBox.classList?.add('tabloh-map-stale');positionMarker?.remove();positionMarker=L.circleMarker([lastKnown[1],lastKnown[0]],{radius:7,color:'#fff',fillColor:'#777',fillOpacity:1,interactive:false}).addTo(map);markerPoint=lastKnown}
      if(fix){const resumeFollowing=following;following=false;acceptFix({coords:{longitude:fix.lon,latitude:fix.lat,accuracy:fix.accuracy,heading:fix.heading,speed:null},timestamp:fix.timestamp},null,true);following=resumeFollowing}
-     if(!isFresh()&&lastKnown)status.textContent=lastLocationText();
+     if(!isFresh()&&lastKnown)status.textContent=seed.mapFix
+      ?say('موقع تقريبي · الإرشاد ينتظر دقة أعلى','Approximate location · Guidance needs a more precise fix')
+      :lastLocationText();
     }
    }
    resizeMap();
@@ -455,7 +457,7 @@ if(!enabled){status.textContent=say('فعّل الملاحة أولًا','Enable
   async function speak(words){try{const cap=root.Capacitor;if(cap?.isNativePlatform?.()&&cap.isPluginAvailable?.('TablohNavigation')){nativeVoice=nativeVoice||root.TablohDriveNative?.plugin('TablohNavigation')||cap.registerPlugin('TablohNavigation');await nativeVoice.speak({text:words,lang:en?'en':'ar'})}else if(root.speechSynthesis){const msg=new SpeechSynthesisUtterance(words);msg.onerror=()=>{status.textContent=say('الصوت غير متاح؛ استخدم الإرشادات المكتوبة.','Voice unavailable; use written guidance.')};msg.lang=en?'en':'ar';root.speechSynthesis.cancel();root.speechSynthesis.speak(msg)}else throw Error('voice-unavailable')}catch{status.textContent=say('الصوت غير متاح؛ التعليمات المكتوبة مستمرة.','Voice unavailable; written guidance remains active.')}}
   async function startLocation(){if(!enabled){status.textContent=say('فعّل الملاحة الداخلية أولًا.','Enable internal navigation first.');return;}const token=locationGeneration+1;await stop(false);if(token!==locationGeneration)return;following=true;status.textContent=say('انتظار قراءة موقع موثوقة…','Waiting for a reliable location fix…');
    const update=(p,error)=>{if(token===locationGeneration&&!doc.hidden)acceptFix(p,error)};
-   try{const cap=root.Capacitor;if(cap?.isNativePlatform?.()){geo=root.TablohDriveNative?.plugin('Geolocation')||cap.Plugins?.Geolocation||cap.registerPlugin('Geolocation');permissionPending=true;let permission;try{permission=await geo.requestPermissions({permissions:['location']})}finally{permissionPending=false}if(token!==locationGeneration)return;if(permission.location!=='granted')throw Error('location-permission-denied');if(doc.hidden){resumeAfterPermission=true;return}const id=await geo.watchPosition({enableHighAccuracy:true,maximumAge:0,timeout:20000,minimumUpdateInterval:1000,interval:2000},update);if(token!==locationGeneration||doc.hidden){await geo.clearWatch({id});return}watch=id}else{if(!root.navigator.geolocation)throw Error('location-unavailable');geo=null;watch=root.navigator.geolocation.watchPosition(p=>update(p),e=>update(null,e),{enableHighAccuracy:true,maximumAge:0,timeout:20000})}}catch(error){if(token===locationGeneration){previewAfterFix=false;pendingNear=null;nearStatus.textContent='';status.textContent=say('لم نستطع الوصول للموقع؛ راجع إذن الموقع والإشارة.','Unable to access location; check permissions and signal.')}}
+   try{const cap=root.Capacitor;if(cap?.isNativePlatform?.()){geo=root.TablohDriveNative?.plugin('Geolocation')||cap.Plugins?.Geolocation||cap.registerPlugin('Geolocation');permissionPending=true;let permission;try{permission=await geo.requestPermissions({permissions:['location']})}finally{permissionPending=false}if(token!==locationGeneration)return;if(permission.location!=='granted')throw Error('location-permission-denied');if(doc.hidden){resumeAfterPermission=true;return}const id=await geo.watchPosition({enableHighAccuracy:true,maximumAge:10000,timeout:35000,minimumUpdateInterval:1000,interval:2000,enableLocationFallback:true},update);if(token!==locationGeneration||doc.hidden){await geo.clearWatch({id});return}watch=id}else{if(!root.navigator.geolocation)throw Error('location-unavailable');geo=null;watch=root.navigator.geolocation.watchPosition(p=>update(p),e=>update(null,e),{enableHighAccuracy:true,maximumAge:0,timeout:20000})}}catch(error){if(token===locationGeneration){previewAfterFix=false;pendingNear=null;nearStatus.textContent='';status.textContent=say('لم نستطع الوصول للموقع؛ راجع إذن الموقع والإشارة.','Unable to access location; check permissions and signal.')}}
   }
   let sharedLocation=false,lastKnown=null,markerPoint=null,frame=null;
   const lastLocationText=()=>say('GPS منقطع · آخر موقع معروف','No GPS signal • Last known location');
@@ -503,6 +505,8 @@ if(!enabled){status.textContent=say('فعّل الملاحة أولًا','Enable
   root.addEventListener('tabloh-gps-fix',event=>{
    if(!sharedLocation||doc.hidden||!map)return;
    const {fix,phase,kmh}=event.detail||{};
+   // A native retry is not a user stop: keep the route and wait for a fresh fix.
+   if(phase==='recovering'&&!fix)return;
    if(fix)acceptFix({coords:{longitude:fix.lon,latitude:fix.lat,accuracy:fix.accuracy,heading:fix.heading,speed:Number.isFinite(kmh)?kmh/3.6:null},timestamp:fix.timestamp},null,true);
    else if(['stopped','denied','error','unavailable','unsupported','error-active'].includes(phase)){
     if(phase!=='error-active')sharedLocation=false;

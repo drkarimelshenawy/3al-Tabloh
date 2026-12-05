@@ -21,7 +21,7 @@ test('GPS session is opt-in, requests precise permission and stops active watch'
  const mock={
   async checkPermissions(){calls.push('check');return {location:'prompt'};},
   async requestPermissions(request){assert.deepEqual(request,{permissions:['location']});calls.push('request');return {location:'granted'};},
-  async watchPosition(options,callback){assert.equal(options.enableHighAccuracy,true);assert.equal(options.maximumAge,0);calls.push('watch');cb=callback;return 'watch-1';},
+  async watchPosition(options,callback){assert.equal(options.enableHighAccuracy,true);assert.equal(options.maximumAge,10000);calls.push('watch');cb=callback;return 'watch-1';},
   async clearWatch({id}){calls.push('clear:'+id);}
  };
  const session=gps.createSession(mock,e=>events.push(e),()=>100000);
@@ -79,11 +79,11 @@ test('GPS late watch resolution is immediately cleared after user stop',async()=
 test('GPS Android plugin and UI are packaged but PWA never silently accesses location',()=>{
  const html=read('cockpit/index.html'),pkg=JSON.parse(read('package.json')),sw=read('sw.js'),ci=read('.github/workflows/android-capacitor-debug.yml');
  for(const id of ['gpsPanel','gpsStart','gpsStop','gpsStatus','gpsDescription'])assert.match(html,new RegExp('id="'+id+'"'));
- assert.match(html,/gps-speed\.js\?v=3/);
+ assert.match(html,/gps-speed\.js\?v=4/);
  assert.match(html,/gps-speed\.css\?v=1/);
  assert.equal(pkg.dependencies['@capacitor/geolocation'],'8.2.5');
  assert.match(pkg.scripts.check,/node --check cockpit\/gps-speed.js/);
- assert.match(sw,/cockpit\/gps-speed\.js\?v=3/);
+ assert.match(sw,/cockpit\/gps-speed\.js\?v=4/);
  assert.match(sw,/cockpit\/gps-speed\.css\?v=1/);
  assert.match(ci,/feat\/v4-cockpit-gps-speed-20261123/);
  const code=read('cockpit/gps-speed.js');
@@ -142,4 +142,53 @@ test('auto-resume for a previously enabled map does not request Android location
  assert.equal(events.at(-1).phase,'denied');
  granted=true;assert.equal(await session.start(false),true);assert.equal(watches,1);assert.equal(requests,0);
  await session.stop();
+});
+
+function nativeWatchFixture(){
+ let callback,current=100000,id=0,requests=0;
+ const events=[],jobs=new Map(),sequence=[];
+ const timers={
+  setTimeout(fn,ms){jobs.set(ms,fn);return ms;},
+  clearTimeout(ms){jobs.delete(ms);}
+ };
+ const plugin={
+  checkPermissions:async()=>({location:'granted'}),
+  requestPermissions:async()=>{requests++;return {location:'granted'};},
+  watchPosition:async(options,cb)=>{assert.ok(options.timeout>options.interval);callback=cb;sequence.push('watch:'+String(++id));return String(id);},
+  clearWatch:async({id})=>sequence.push('clear:'+id)
+ };
+ const session=gps.createSession(plugin,e=>events.push(e),()=>current,timers);
+ const update=(accuracy,speed=null,timestamp=current)=>callback({timestamp,coords:{latitude:30.04,longitude:31.23,accuracy,speed,heading:60}});
+ const timeout=()=>callback(null,{code:'OS-PLUG-GLOC-0010'});
+ const run=async ms=>{const job=jobs.get(ms);assert.equal(typeof job,'function');jobs.delete(ms);job();await new Promise(resolve=>setImmediate(resolve));};
+ return {session,events,jobs,sequence,update,timeout,run,advance:ms=>{current+=ms},requests:()=>requests};
+}
+test('fresh map coordinates do not require speed; moderate accuracy is map-only and briefly poor samples cannot replace a fresh precise fix',async()=>{
+ const f=nativeWatchFixture(),latest=()=>f.events.at(-1);
+ await f.session.start(false);
+ f.update(110,25);assert.equal(latest().phase,'approximate');assert.equal(latest().mapFix.accuracy,110);
+ assert.equal(latest().fix,null);assert.equal(latest().mapFix.heading,null);assert.equal(latest().kmh,null);
+ f.advance(100);f.update(12);assert.equal(latest().phase,'located');assert.equal(latest().fix.accuracy,12);
+ f.advance(2000);f.update(175);assert.equal(latest().mapFix.accuracy,12);assert.equal(latest().kmh,null);
+ f.advance(16000);f.update(175);assert.equal(latest().phase,'weak');assert.equal(latest().mapFix,null);
+});
+test('native timeout replaces the watch serially without a permission prompt, keeps a fresh map and recovers automatically',async()=>{
+ const f=nativeWatchFixture(),latest=()=>f.events.at(-1);
+ await f.session.start(false);f.update(12,3);f.timeout();f.timeout();
+ assert.equal(latest().phase,'recovering');assert.equal(latest().fix.accuracy,12);assert.equal(latest().kmh,null);
+ assert.equal(f.jobs.size,1);await f.run(2000);
+ assert.deepEqual(f.sequence,['watch:1','clear:1','watch:2']);assert.equal(f.requests(),0);
+ assert.ok(!f.events.some(e=>e.phase==='stopped'));
+ f.advance(1000);f.update(15);assert.equal(latest().phase,'located');
+ f.timeout();f.update(11);assert.equal(f.jobs.size,0,'a recovered watch need not be replaced');
+ f.timeout();await f.session.stop();
+ assert.equal(f.jobs.size,0);assert.equal(latest().phase,'stopped');
+});
+test('automatic native retry is bounded and leaves a real timeout actionable',async()=>{
+ const f=nativeWatchFixture();
+ await f.session.start(false);
+ for(const ms of [2000,5000,10000]){f.timeout();await f.run(ms);}
+ f.timeout();assert.equal(f.events.at(-1).phase,'error-active');assert.equal(f.jobs.size,0);
+ assert.deepEqual(f.sequence,['watch:1','clear:1','watch:2','clear:2','watch:3','clear:3','watch:4']);
+ await f.session.stop();assert.equal(f.sequence.at(-1),'clear:4');
 });

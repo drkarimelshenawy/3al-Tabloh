@@ -1,6 +1,6 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
-const {validFix,tilePermission,tripSummary}=require('../cockpit/cockpit-v4.js');
+const {validFix,mapFixValid,tilePermission,tripSummary}=require('../cockpit/cockpit-v4.js');
 const {locationFix,createSession}=require('../cockpit/gps-speed.js');
 const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
 const now=100000,agent='Mozilla/5.0 3al-Tabloh (+https://github.com/drkarimelshenawy/3al-Tabloh)';
@@ -19,6 +19,11 @@ test('tile requests require explicit consent, visibility, fresh accurate positio
  assert.equal(tilePermission(true,false,f,agent,now),false);
  assert.equal(tilePermission(true,true,f,'generic',now),false);
  assert.equal(tilePermission(true,true,f,agent,now+15001),false);
+ const approximate={...f,accuracy:100,heading:null};
+ assert.equal(mapFixValid(approximate,now),true);
+ assert.equal(tilePermission(true,true,approximate,agent,now),true);
+ assert.equal(validFix(approximate,now),false,'never send moderate-accuracy fixes to route guidance');
+ assert.equal(tilePermission(true,true,{...f,accuracy:151},agent,now),false);
  for(const bad of [{...f,lon:181},{...f,lat:90},{...f,accuracy:-1},{...f,accuracy:51},{...f,timestamp:now+2001}])assert.equal(validFix(bad,now),false);
 });
 test('existing GPS session delivers map fix with no second watch and ignores late callbacks',async()=>{

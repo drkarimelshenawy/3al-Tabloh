@@ -57,6 +57,12 @@
  text-align:start;font-size:clamp(9px,1.85vmin,12px);line-height:1.2;
  white-space:nowrap;text-overflow:ellipsis;
 }
+.precision-ui[data-runtime=drive] .cockpit-v4-map-card .cockpit-v4-quick-map {
+ inset:29px auto auto 8px;transform:none;
+ max-width:min(54%,12rem);min-height:44px;padding:3px 8px;
+ border-radius:8px;font-size:clamp(10px,2vmin,13px);line-height:1.2;
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
 .precision-ui[data-runtime=drive] .cockpit-v4-map-card .cockpit-v4-quick-map:disabled {
  inset:8px auto auto 8px;transform:none;
  min-height:0;max-width:min(54%,12rem);padding:3px 7px;
