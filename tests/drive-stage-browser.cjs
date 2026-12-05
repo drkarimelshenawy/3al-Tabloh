@@ -61,8 +61,8 @@ const path=require('node:path'),http=require('node:http');
     await page.locator('#driveLauncherPanel .runtime-close').click();
    }
    const tile=page.locator('.auto-nav .drive-route-caption');
-   await tile.waitFor();
-   assert.match(await tile.textContent(),en?/No route selected/:/لم يتم اختيار مسار/);
+   await tile.waitFor({state:'attached'});
+   assert.equal(await tile.isVisible(),false,'idle map does not carry a route banner');
    assert.equal(await page.locator('.drive-route-line').count(),0);
    const points=[{lat:30.03,lon:31.20},{lat:30.03,lon:31.22},{lat:30.045,lon:31.226},{lat:30.045,lon:31.241}];
    const publish=(phase,more={})=>page.evaluate(detail=>window.dispatchEvent(new CustomEvent('tabloh-drive-navigation-summary',{detail})),{phase,points,...more});
@@ -96,6 +96,8 @@ const path=require('node:path'),http=require('node:http');
    await page.locator('.auto-nav .nav-compass').press('Enter');
    const expanded=page.locator('#navigationPanel.tabloh-map-expanded .tabloh-map');
    await expanded.waitFor();
+   const expandedBox=await expanded.boundingBox();
+   assert.ok(expandedBox.width>=width-2&&expandedBox.height>=height-2,'expanded map fills the viewport independently of Leaflet inline styles');
    if(mode==='drive'){
     const box=await expanded.boundingBox();
     await page.mouse.move(box.x+box.width*.55,box.y+Math.min(box.height*.35,90));
@@ -103,11 +105,20 @@ const path=require('node:path'),http=require('node:http');
     try{await page.waitForFunction(()=>document.getElementById('navDestination').value.includes(','),null,{timeout:2500})}
     finally{await page.mouse.up()}
     const input=page.locator('#navDestination');const pin=await input.inputValue();
-    await page.locator('#navSettings > summary').click();
-    await page.getByRole('button',{name:'حفظ الوجهة كـ البيت',exact:true}).click();
+    const picker=page.locator('.tabloh-map-destination');
+    assert.equal(await picker.getAttribute('aria-expanded'),'false');
+    await picker.click();
+    assert.equal(await picker.getAttribute('aria-expanded'),'true');
+    await page.getByRole('button',{name:'حفظ الوجهة في المفضلة',exact:true}).click();
+    await page.getByRole('textbox',{name:'اسم المكان'}).fill('نقطة اختبار');
+    await page.getByRole('button',{name:'حفظ',exact:true}).click();
     await input.fill('');
-    await page.locator('.tabloh-nav-places button').first().click();
-    assert.equal(await input.inputValue(),pin);
+    await page.getByRole('button',{name:'نقطة اختبار',exact:true}).click();
+    assert.equal(await input.inputValue(),'نقطة اختبار');
+    const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('3al-tabloh:nav-favorites:v1'))[0]);
+    const [lat,lon]=pin.split(',').map(Number);
+    assert.equal(saved.name,'نقطة اختبار');
+    assert.ok(Math.abs(saved.point[0]-lon)<0.000001&&Math.abs(saved.point[1]-lat)<0.000001);
     assert.equal(await page.locator('.tabloh-nav-guidance').isVisible(),false);
    }
    await page.locator('#navigationPanel .tabloh-map-back').click();
@@ -225,6 +236,7 @@ const path=require('node:path'),http=require('node:http');
    assert.equal(query.get('lon'),'31.23');
    return route.fulfill({json:{features:[{geometry:{type:'Point',coordinates:[31.2345,30.041]},properties:{name:'Test Fuel',osm_key:'amenity',osm_value:'fuel'}}]}});
   });
+  await native.locator('.tabloh-map-destination').click();
   await native.getByRole('button',{name:'Fuel station',exact:true}).click();
   await native.getByRole('button',{name:/Test Fuel/}).click();
   assert.equal(await native.locator('#navDestination').inputValue(),'Test Fuel');
