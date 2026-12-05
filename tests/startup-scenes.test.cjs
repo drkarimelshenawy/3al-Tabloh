@@ -20,9 +20,9 @@ test('only direct standalone Drive Mode is animated, not preview or AutoHome',()
 });
 test('production entry points include the shared startup assets in the offline shell',()=>{
  const root=read('index.html'),drive=read('cockpit/index.html'),sw=read('sw.js');
- assert.match(root,/<body><script src="assets\/startup-scenes\.js\?v=2" data-startup="app"/);
- assert.match(drive,/<body[^>]*>\s*<script src="\.\.\/assets\/startup-scenes\.js\?v=2" data-startup="drive"/);
- for(const ext of ['js','css'])assert(sw.includes('./assets/startup-scenes.'+ext+'?v=2'));
+ assert.match(root,/<body><script src="assets\/startup-scenes\.js\?v=3" data-startup="app"/);
+ assert.match(drive,/<body[^>]*>\s*<script src="\.\.\/assets\/startup-scenes\.js\?v=3" data-startup="drive"/);
+ for(const ext of ['js','css'])assert(sw.includes('./assets/startup-scenes.'+ext+'?v=3'));
  const css=read('assets/startup-scenes.css');assert.match(css,/pointer-events:none/);assert.match(css,/prefers-reduced-motion:reduce/);
 });
 
@@ -39,4 +39,13 @@ test('Drive intro uses a bundled photograph and retains real error recovery',()=
  assert.match(source,/driveEntry='recovery'/);
  assert.match(read('sw.js'),/assets\/startup-night-road\.webp/);
  assert.match(read('assets/startup-scenes.css'),/data-drive-entry=cinematic[^\n]+#cockpitEntry\{visibility:hidden/);
+});
+
+test('splash motion avoids per-frame JS layout and waits for the road photo to decode',()=>{
+ const css=read('assets/startup-scenes.css');
+ assert.doesNotMatch(source,/requestAnimationFrame|stage\.style\.(?:left|top|width|height)/);
+ assert.match(source,/photo\.decode\(\)/);
+ assert.match(source,/stage\.animate/);
+ assert.match(css,/@keyframes boot-lights/);
+ assert.match(css,/@keyframes boot-road/);
 });

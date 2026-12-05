@@ -332,6 +332,45 @@ const path=require('node:path'),http=require('node:http');
   assert.equal(await native.locator('#navWazeWeb').isVisible(),false);
   await native.locator('#navSettings > summary').click();
   assert.equal(await native.getByRole('button',{name:'Voice guidance'}).isVisible(),true);
+  // A valid route should be visible even with a stopped vehicle and no heading.
+  const from=[31.232,30.042],turnPoint=[31.232,30.0422],end=[31.2312,30.0422];
+  await native.route('https://router.project-osrm.org/route/**',r=>r.fulfill({json:{
+   code:'Ok',routes:[{distance:100,duration:30,geometry:{type:'LineString',coordinates:[from,turnPoint,end]},legs:[{steps:[
+    {name:'First Street',distance:22,maneuver:{type:'depart',location:from}},
+    {name:'Second Street',distance:78,maneuver:{type:'turn',modifier:'left',location:turnPoint}},
+    {distance:0,maneuver:{type:'arrive',location:end}}
+   ]}]}]
+  }}));
+  await native.locator('#navigationPanel .tabloh-map-expand-action').click();
+  await liveLarge.waitFor();
+  await native.evaluate(()=>gpsMock.refresh({timestamp:Date.now(),coords:{latitude:30.042,longitude:31.232,accuracy:6,speed:0,heading:null}}));
+  await native.locator('.tabloh-map-destination').click();
+  await native.locator('#navDestination').fill('30.0422,31.2312');
+  await native.getByRole('button',{name:'Search destination',exact:true}).click();
+  await native.locator('#navigationPanel .tabloh-map-route-action').click();
+  await native.locator('#navigationPanel .tabloh-map-route-action').getByText('Start guidance').waitFor();
+  await native.locator('#navigationPanel .tabloh-map-route-action').click();
+  await liveLarge.locator('.tabloh-map-next-turn').waitFor();
+  assert.equal(await liveLarge.locator('.tabloh-map-next-turn').textContent(),'↰');
+  assert.equal(await liveLarge.locator('.tabloh-nav-car').count(),0,'stationary position is not a heading arrow');
+  await native.waitForFunction(()=>{
+   const c=document.querySelector('#navigationPanel .leaflet-overlay-pane canvas');
+   if(!c||!c.width||!c.height)return false;
+   const pixels=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
+   let route=false,point=false;
+   for(let i=0;i<pixels.length;i+=4){
+    if(pixels[i]===19&&pixels[i+1]===95&&pixels[i+2]===205&&pixels[i+3]>200)route=true;
+    if(pixels[i]===17&&pixels[i+1]===102&&pixels[i+2]===218&&pixels[i+3]>200)point=true;
+    if(route&&point)return true;
+   }
+   return false;
+  },null,{timeout:4000});
+  await native.locator('#navigationPanel .tabloh-map-back').click();
+  await mini.locator('.tabloh-map-next-turn').waitFor();
+  await native.evaluate(()=>{
+   for(let i=0;i<5;i++)window.dispatchEvent(new CustomEvent('tabloh-speed-reading',{detail:{source:'gps',producer:'watch',kmh:0,timestamp:Date.now()-8000+i*2000}}));
+  });
+  assert.equal(await native.locator('.parked-video-entry,.parked-video-panel,script[src="parked-video.js"]').count(),0);
   assert.deepEqual(nativeErrors,[]);
   await native.close();
   const preview=await browser.newPage({viewport:{width:390,height:844}});

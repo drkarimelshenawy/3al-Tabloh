@@ -32,7 +32,8 @@
   const el=(tag,text)=>{const n=doc.createElement(tag);if(text!==undefined)n.textContent=text;return n};
   const svg=preview.querySelector('svg'),card=preview.parentElement;
   let enabled=false,dark=true;try{enabled=root.localStorage.getItem(PREF)==='yes';dark=root.localStorage.getItem(PREF+':theme')!=='light'}catch{}
-  let navigationRoute=null,liveRoute=null,routeRenderer=null;
+  let navigationRoute=null,liveRoute=null,routeRenderer=null,nextTurn=null;
+  const turnMarker=root.TablohMapTurns?.create(L);
   let lastFix=null,map=null,tiles=null,marker=null,canvas=null,follow=true,lastPan=0,disposed=false,resize=null,tileFailed=false,tileReady=false,tripAt=0,lastSpeed=null,lastZoom=0,band=16,manualZoom=false,adjusting=false;
   let compass=null,gpsPhase='stopped',retrying=false,lastKnown=null,drawnPoint=null,drawnAt=0,markerFrame=null,canvasOpen=null;
   function cancelMarker(){if(markerFrame!==null){root.cancelAnimationFrame?.(markerFrame);markerFrame=null}}
@@ -72,13 +73,14 @@
   }
   function paintRoute(){
    clearMapRoute();
+   turnMarker?.draw(map,nextTurn);
    if(!map||!navigationRoute)return;
    // Legacy compass rules style all descendant SVGs; an isolated Leaflet canvas keeps route geometry aligned.
    routeRenderer=L.canvas({padding:.25});
    if(routeRenderer)liveRoute=L.polyline(navigationRoute,{renderer:routeRenderer,color:'#45dff6',weight:6,opacity:.96,interactive:false,lineJoin:'round'}).addTo(map);
   }
   function stopMap(){
-   clearMapRoute();
+   clearMapRoute();turnMarker?.clear();
    cancelMarker();canvasOpen?.abort();canvasOpen=null;drawnAt=0;drawnPoint=null;resize?.disconnect();resize=null;compass?.destroy();compass=null;if(map){map.remove();map=null}canvas?.remove();canvas=null;tiles=null;marker=null;follow=true;tileFailed=false;tileReady=false;lastPan=0;lastZoom=0;band=16;manualZoom=false;
    delete preview.dataset.liveMap;if(svg)svg.style.opacity='';
   }
@@ -198,7 +200,8 @@
    if(vehicleLabel&&doc.body.dataset.runtime==='autohome')vehicleLabel.textContent=summary;
   });
   if(doc.body.dataset.runtime==='drive')root.addEventListener('tabloh-drive-navigation-summary',event=>{
-   const {phase,points}=event.detail||{};
+   const {phase,points,nextTurn:turn}=event.detail||{};
+   nextTurn=phase==='guidance'?turn:null;turnMarker?.draw(map,nextTurn);
    const valid=(phase==='preview'||phase==='guidance')&&Array.isArray(points)&&points.length>=2&&points.length<=192&&points.every(p=>Number.isFinite(p?.lat)&&Math.abs(p.lat)<=85.05112878&&Number.isFinite(p?.lon)&&Math.abs(p.lon)<=180);
    const next=valid?points.map(p=>[p.lat,p.lon]):null;
    if(JSON.stringify(next)===JSON.stringify(navigationRoute))return;

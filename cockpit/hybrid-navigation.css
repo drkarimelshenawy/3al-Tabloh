@@ -153,3 +153,10 @@ body[data-driving-safety="active"] .tabloh-map-destination{display:none}
 #navigationPanel .tabloh-map-location-control .tabloh-map-recenter:focus-visible {
  outline:2px solid #ffe0a5;outline-offset:2px;
 }
+
+/* A route maneuver is displayed at its road location, separate from the vehicle dot. */
+#navigationPanel .tabloh-map-next-turn span,.cockpit-v4-map .tabloh-map-next-turn span {
+ display:grid;place-items:center;width:28px;height:28px;box-sizing:border-box;
+ border:2px solid #e6f9ff;border-radius:8px;background:#074576;color:#fff;
+ box-shadow:0 2px 6px #030f27a8;font:800 19px/1 system-ui,sans-serif;
+}

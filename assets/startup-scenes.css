@@ -16,3 +16,31 @@ html[data-drive-entry=cinematic][data-cockpit-entry=pending] #cockpitEntry{visib
 #tabloh-startup .tabloh-startup-photo{display:block;width:100%;height:100%;object-fit:cover;object-position:center 56%;transform-origin:50% 57%;opacity:0;transition:opacity .18s ease}
 #tabloh-startup .tabloh-startup-photo.is-loaded{opacity:1}
 #tabloh-startup[data-kind=drive] .tabloh-startup-stage:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#02060e25 0%,transparent 43%,#040b1336 100%);pointer-events:none}
+
+/* Cold-start motion uses transform/opacity, not per-frame SVG or layout writes. */
+#tabloh-startup[data-kind=app] :is(#boot-lights,#boot-dash,#boot-badge,#boot-reflect,#boot-accent){opacity:0}
+#tabloh-startup[data-kind=app].is-playing{animation:boot-app-fade 3390ms ease-in-out forwards}
+#tabloh-startup[data-kind=app].is-playing #boot-lights{animation:boot-lights 3390ms ease-in-out forwards}
+#tabloh-startup[data-kind=app].is-playing #boot-dash{animation:boot-dash 3390ms ease-in-out forwards}
+#tabloh-startup[data-kind=app].is-playing #boot-badge{animation:boot-badge 3390ms ease-in-out forwards}
+#tabloh-startup[data-kind=app].is-playing #boot-reflect{animation:boot-reflect 3390ms ease-in-out forwards}
+#tabloh-startup[data-kind=app].is-playing #boot-sweep{animation:boot-sweep 820ms ease-in-out 1630ms both}
+#tabloh-startup[data-kind=app].is-playing #boot-accent{animation:boot-accent 3390ms ease-in-out forwards}
+@keyframes boot-lights{
+ 0%,4.7%,17.7%,21.5%,34.5%,39.2%,91%,100%{opacity:0}
+ 8.4%,13.1%,25.2%,30.1%{opacity:.98}
+ 42.8%,79%{opacity:.73}
+}
+@keyframes boot-dash{0%,46.3%{opacity:0}56.3%,72.3%{opacity:.9}85%,100%{opacity:.25}}
+@keyframes boot-badge{0%,52%{opacity:0}71.7%,100%{opacity:1}}
+@keyframes boot-reflect{0%,48.1%,72.3%,100%{opacity:0}60%{opacity:.82}}
+@keyframes boot-sweep{from{transform:translateX(-30px) skewX(-16deg)}to{transform:translateX(480px) skewX(-16deg)}}
+@keyframes boot-accent{0%,65.8%,91.2%,100%{opacity:0}72.9%,79%{opacity:1}}
+@keyframes boot-app-fade{0%,75.5%{opacity:1}100%{opacity:0}}
+#tabloh-startup[data-kind=drive] .tabloh-startup-stage{transform-origin:0 0;border-radius:11px}
+#tabloh-startup[data-kind=drive].is-playing::before{animation:boot-drive-veil 3210ms ease-in-out forwards}
+#tabloh-startup[data-kind=drive].is-playing .tabloh-startup-stage{animation:boot-drive-fallback 3210ms ease-in-out forwards}
+#tabloh-startup[data-kind=drive].is-playing .tabloh-startup-photo{animation:boot-road 2050ms ease-out both}
+@keyframes boot-road{from{transform:scale(1.012)}to{transform:translateY(1.35%) scale(1.09)}}
+@keyframes boot-drive-veil{0%,34.3%{opacity:1}73%,100%{opacity:0}}
+@keyframes boot-drive-fallback{0%,42.7%{opacity:1}100%{opacity:0}}
