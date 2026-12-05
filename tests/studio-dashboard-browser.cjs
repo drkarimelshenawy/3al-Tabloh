@@ -12,7 +12,7 @@ const types={'.html':'text/html','.js':'application/javascript','.mjs':'applicat
  const origin='http://127.0.0.1:'+server.address().port;
  const browser=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM,args:['--no-sandbox']});
  try{
-  for(const [theme,lang,width,height] of [['dark','ar',740,900],['light','ar',740,900],['dark','en',390,844],['light','ar',320,690]]){
+  for(const [theme,lang,width,height] of [['dark','ar',740,900],['light','ar',740,900],['dark','en',390,844],['light','ar',320,690],['light','ar',780,392]]){
    const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:1.3,serviceWorkers:'block'}),errors=[];
    page.setDefaultTimeout(10500);
    page.on('pageerror',e=>errors.push(e.message));
@@ -63,6 +63,25 @@ const types={'.html':'text/html','.js':'application/javascript','.mjs':'applicat
    await page.locator('#vehicleHero h1').getByText(/IM6/).waitFor();
    await page.locator('.premium-summary').getByText(/28|٢٨/).waitFor();
    if(process.env.TABLOH_DASH_CAPTURE && width===740)await page.screenshot({path:path.join(process.env.TABLOH_DASH_CAPTURE,'AlTabloh-Studio-'+theme+'.png'),animations:'disabled'});
+   const quick=page.locator('#homeFab'), pills=page.locator('#fabActions');
+   assert.ok(await pills.isHidden());
+   await quick.click();assert.equal(await quick.getAttribute('aria-expanded'),'true');
+   await pills.locator('img').evaluate(img=>img.decode());
+   assert.deepEqual(await pills.locator('button').evaluateAll(btns=>btns.map(b=>b.dataset.fab)),['fuel','maintenance','expense']);
+   const checkPills=async()=>assert.equal(await pills.evaluate(el=>{
+    const btns=[...el.querySelectorAll('button')],header=document.querySelector('.app-header').getBoundingClientRect(),nav=document.querySelector('.app-frame>nav').getBoundingClientRect();
+    return el.closest('.app-frame')===el.parentElement.parentElement &&
+      btns.every((b,i)=>{const r=b.getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
+       return b.contains(hit)&&r.top>=header.bottom&&r.bottom<=nav.top&&r.left>=0&&r.right<=innerWidth&&(!i||r.top>=btns[i-1].getBoundingClientRect().bottom)});
+   }),true);
+   await checkPills();
+   await page.locator('.app-scroll').evaluate(el=>el.scrollTop=260);
+   await checkPills();
+   if(process.env.TABLOH_DASH_CAPTURE&&lang==='ar'&&width===320)await page.screenshot({path:path.join(process.env.TABLOH_DASH_CAPTURE,'quick-add-light.png'),animations:'disabled'});
+   await page.keyboard.press('Escape');assert.ok(await pills.isHidden());assert.equal(await quick.evaluate(b=>b===document.activeElement),true);
+   await quick.click();await pills.locator('[data-fab=maintenance]').click();assert.ok(await pills.isHidden());
+   await page.locator('#maintDone').waitFor({state:'visible'});
+   await page.reload();await dashboard.waitFor();
    if(width===740){
     await page.locator('#nextCar').click();await page.locator('#vehicleHero h1').getByText(/Corolla/).waitFor();
     await page.locator('#prevCar').click();await page.locator('#vehicleHero h1').getByText(/IM6/).waitFor();
@@ -81,6 +100,6 @@ const types={'.html':'text/html','.js':'application/javascript','.mjs':'applicat
    }
    await page.close();
   }
-  console.log('PASS dark/light dashboard, phone and tablet fit, RTL/LTR, vehicle switch, monthly data, expenses filter and Drive Mode entry');
+  console.log('PASS dark/light dashboard, phone and tablet fit, RTL/LTR, vehicle switch, monthly data, expenses filter, quick add stacking/actions and Drive Mode entry');
  }finally{await browser.close();server.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

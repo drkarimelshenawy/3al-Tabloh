@@ -72,7 +72,6 @@ html[dir=ltr] .tabloh-dashboard .premium-photo-shade{background:linear-gradient(
 .tabloh-dashboard .premium-summary :is(strong,span){color:var(--studio-ink)}
 .tabloh-dashboard .premium-summary small{color:var(--studio-muted)}
 .tabloh-dashboard .premium-month{background:radial-gradient(ellipse at 15% 0%,color-mix(in srgb,var(--studio-amber) 13%,transparent),transparent 58%),var(--studio-card)}
-.tabloh-dashboard .home-fab{background:linear-gradient(140deg,#ffad20,#e86105)!important;border:1px solid #ffae5b;box-shadow:0 8px 22px #b7520059;color:#fff}
 .tabloh-dashboard a:focus-visible,.tabloh-dashboard button:focus-visible,#app .dashboard-drive:focus-visible{outline:3px solid var(--studio-accent);outline-offset:2px}
 @media(min-width:620px){.tabloh-dashboard .dashboard-shortcuts{grid-template-columns:repeat(6,minmax(0,1fr))}.tabloh-dashboard .dashboard-shortcuts a{min-height:85px}}
 @media(max-width:365px){.tabloh-dashboard .dashboard-status{grid-template-columns:minmax(0,1fr)}.tabloh-dashboard .hero-photo.gj-vehicle-render img{padding-inline:0}.tabloh-dashboard .studio-vehicle-stats>*{gap:2px}}
@@ -199,3 +198,47 @@ html.dark .side-drawer.navigation-drawer .drawer-brand .studio-header-logo{
 .clean-disclosure .saved-attachments button{white-space:normal;min-width:0;max-width:100%;overflow-wrap:anywhere}
 .report-periods{display:flex;overflow-x:auto;gap:.4rem;scrollbar-width:thin}
 .report-periods button{flex:1 0 auto;min-height:44px;white-space:nowrap}
+
+/* Dashboard quick add: three independent pills over a single, non-scrolling layer. */
+#app>.app-frame:has(>.home-fab-wrap){position:relative}
+#app>.app-frame>.home-fab-wrap{
+ --quick-add-bottom:calc(86px + var(--tabloh-safe-bottom,0px));
+ position:absolute;z-index:115;inset:auto;inset-block-end:var(--quick-add-bottom);
+ inset-inline-end:calc(18px + var(--tabloh-safe-right,0px));
+ max-block-size:calc(100% - var(--quick-add-bottom) - 74px - var(--tabloh-safe-top,0px));
+ display:flex;flex-direction:column;align-items:center;gap:10px;
+}
+html[dir=rtl] #app>.app-frame>.home-fab-wrap{inset-inline-end:auto;inset-inline-start:calc(18px + var(--tabloh-safe-right,0px))}
+html[dir=ltr] #app>.app-frame>.home-fab-wrap{inset-inline-end:auto;inset-inline-start:calc(18px + var(--tabloh-safe-left,0px))}
+#app .home-fab-wrap>.home-fab{
+ order:2;flex:none;display:grid;place-items:center;width:58px;height:58px;padding:0;
+ background:linear-gradient(140deg,#ffad20,#e86105)!important;border:1px solid #ffae5b;
+ box-shadow:0 8px 22px #b7520059;color:#fff;font:400 36px/1 system-ui,sans-serif;transform:none;
+}
+#app .home-fab-wrap>.home-fab-actions[hidden]{display:none}
+#app .home-fab-wrap>.home-fab-actions{
+ order:1;min-block-size:0;display:flex;align-items:stretch;gap:8px;padding:2px 3px 4px;
+ max-inline-size:100%;overflow:auto;scrollbar-width:thin;overscroll-behavior:contain;
+}
+#app .home-fab-actions button{
+ --quick-icon:#217e54;--quick-disc:#e4f5e9;
+ flex:none;min-height:56px;min-width:114px;box-sizing:border-box;gap:8px;padding:5px 9px;
+ border:1px solid #dde6ee;background:#fff;color:#102f46;
+ box-shadow:0 2px 4px #0d35531a;font-family:inherit;font-size:13px;font-weight:750;line-height:1.15;
+}
+#app .home-fab-actions [data-fab=fuel]{--quick-icon:#167eb1;--quick-disc:#eaf6fb}
+#app .home-fab-actions [data-fab=expense]{--quick-icon:#c66a19;--quick-disc:#fdf0e1}
+#app .home-fab-actions button>b{width:38px;height:38px;flex:none;background:var(--quick-disc);color:var(--quick-icon)}
+#app .home-fab-actions b :is(svg,img){display:block;width:26px;height:26px;object-fit:contain}
+#app .home-fab-actions [data-fab=fuel] img{width:34px;height:34px}
+html.dark #app .home-fab-actions button{background:#11293d;border-color:#344f65;color:#f3f7fb}
+html.dark #app .home-fab-actions button>b{background:color-mix(in srgb,var(--quick-icon) 35%,#122638);color:color-mix(in srgb,var(--quick-icon) 60%,#fff)}
+#app .home-fab-wrap button:focus-visible{outline:2px solid var(--studio-accent);outline-offset:-3px}
+@media(max-height:435px){
+ #app>.app-frame>.home-fab-wrap{gap:6px}
+ #app .home-fab-wrap>.home-fab{width:46px;height:46px;font-size:30px}
+ #app .home-fab-wrap>.home-fab-actions{gap:4px}
+ #app .home-fab-actions button{min-height:42px;padding-block:3px}
+ #app .home-fab-actions button>b{width:30px;height:30px}
+ #app .home-fab-actions [data-fab=fuel] img{width:28px;height:28px}
+}
