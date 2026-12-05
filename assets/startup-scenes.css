@@ -1,0 +1,12 @@
+/* Optional and nonblocking. The native/system startup and existing fallbacks stay intact. */
+#tabloh-startup{position:fixed;inset:0;z-index:1200;pointer-events:none;isolation:isolate}
+html[data-cockpit-entry="pending"] body>#tabloh-startup{display:block!important}
+#tabloh-startup::before{content:"";position:absolute;inset:0;background:#070d16;opacity:var(--startup-veil,1)}
+#tabloh-startup .tabloh-startup-stage{position:absolute;inset:0;overflow:hidden}
+#tabloh-startup[data-kind=app] .tabloh-startup-stage{display:grid;place-items:center;background:radial-gradient(ellipse at 50% 52%,#0f1e2d,#060b12 66%)}
+#tabloh-startup .tabloh-startup-emblem{display:block;width:min(96vw,135svh,810px);height:auto;max-height:95svh;overflow:visible}
+#tabloh-startup[data-kind=drive] .tabloh-startup-stage{background:#07111d}
+#tabloh-startup[data-kind=drive] .tabloh-startup-stage>svg{display:block;width:100%;height:100%}
+#tabloh-startup .tabloh-startup-skip{position:absolute;z-index:1;left:max(12px,env(safe-area-inset-left));bottom:max(12px,env(safe-area-inset-bottom));pointer-events:auto;max-width:calc(100% - 24px);width:auto;min-height:44px;padding:6px 13px;border:1px solid #71889d;border-radius:10px;background:#0e1c2d;color:#f7fbff;font:600 13px/1.3 system-ui,Arial,sans-serif;cursor:pointer}
+#tabloh-startup .tabloh-startup-skip:focus-visible{outline:2px solid #ffaa63;outline-offset:3px}
+@media(prefers-reduced-motion:reduce){#tabloh-startup{visibility:hidden!important}}
