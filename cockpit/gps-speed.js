@@ -25,8 +25,36 @@
   const heading=c.accuracy<=MAX_ACCURACY_M&&Number.isFinite(c.heading)&&c.heading>=0&&c.heading<360&&Number.isFinite(c.speed)&&c.speed>=1?c.heading:null;
   return {lat:c.latitude,lon:c.longitude,accuracy:c.accuracy,heading,timestamp:t};
  }
+ // Derive a course only when movement is measured and the positional change
+ // clearly exceeds GPS uncertainty. Never point toward the planned destination.
+ function createCourseTracker(){
+  const rad=Math.PI/180;
+  let anchor=null,latestAt=null,course=null,courseAt=0;
+  function reset(){anchor=null;latestAt=null;course=null;courseAt=0}
+  function direction(fix,speed){
+   if(!fix||!Number.isFinite(speed)||speed<1||speed>MAX_SPEED_MPS){reset();return null}
+   if(latestAt!==null&&fix.timestamp<=latestAt)return fix.heading??null;
+   latestAt=fix.timestamp;
+   if(Number.isFinite(fix.heading)){anchor=fix;course=null;return fix.heading}
+   if(fix.accuracy>20){reset();return null}
+   if(!anchor||anchor.accuracy>20||fix.timestamp-anchor.timestamp>12000){anchor=fix;course=null;return null}
+   const dt=(fix.timestamp-anchor.timestamp)/1000;
+   const a=anchor.lat*rad,b=fix.lat*rad,delta=((fix.lon-anchor.lon+540)%360-180)*rad;
+   const x=delta*Math.cos((a+b)/2),y=b-a;
+   const distance=6371008.8*Math.hypot(x,y),uncertainty=anchor.accuracy+fix.accuracy;
+   if(distance>speed*dt*2.2+Math.max(12,uncertainty)){anchor=fix;course=null;return null}
+   if(dt>=1&&distance>=Math.max(12,uncertainty*1.2)){
+    const east=Math.sin(delta)*Math.cos(b);
+    const north=Math.cos(a)*Math.sin(b)-Math.sin(a)*Math.cos(b)*Math.cos(delta);
+    course=(Math.atan2(east,north)/rad+360)%360;courseAt=fix.timestamp;anchor=fix;
+   }
+   return fix.timestamp-courseAt<=4000?course:null;
+  }
+  return {direction,reset};
+ }
  function createSession(plugin,notify,clock=()=>Date.now(),timers=root){
   let generation=0,watchId=null,pending=false,retryTimer=null,attempts=0,lastFix=null,lastMapFix=null;
+  const course=createCourseTracker();
   const report=(phase,kmh=null)=>notify({phase,kmh});
   function cancelRetry(){
    if(retryTimer!==null){timers.clearTimeout(retryTimer);retryTimer=null}
@@ -43,7 +71,7 @@
       typeof plugin.watchPosition!=='function'||typeof plugin.clearWatch!=='function'){
     report('unsupported');return false;
    }
-   if(!recovery){attempts=0;lastFix=null;lastMapFix=null}
+   if(!recovery){attempts=0;lastFix=null;lastMapFix=null;course.reset()}
    const token=++generation;pending=true;
    if(!recovery)report('request');
    try{
@@ -65,6 +93,7 @@
      if(token!==generation)return;
      const now=clock();
      if(error){
+      course.reset();
       if(!isWatchTimeout(error)){cancelRetry();lastFix=null;lastMapFix=null;report('error-active');return;}
       if(retryTimer!==null)return;
       if(attempts>=RETRY_MS.length){publish('error-active',now);return}
@@ -78,7 +107,11 @@
       },RETRY_MS[attempts++]);
       publish('recovering',now);return;
      }
-     const fix=locationFix(position,now),mapFix=fix||locationFix(position,now,MAP_ACCURACY_M);
+     const fix=locationFix(position,now);
+     if(fix&&(!lastFix||fix.timestamp>lastFix.timestamp))fix.heading=course.direction(fix,position.coords.speed);
+     else if(fix&&lastFix?.timestamp===fix.timestamp)fix.heading=lastFix.heading;
+     else if(!fix)course.reset();
+     const mapFix=fix||locationFix(position,now,MAP_ACCURACY_M);
      if(mapFix){
       cancelRetry();attempts=0;
       if(!lastMapFix||mapFix.timestamp>=lastMapFix.timestamp)lastMapFix=mapFix;
@@ -104,7 +137,7 @@
    }
   }
   function stop(){
-   ++generation;pending=false;cancelRetry();attempts=0;lastFix=null;lastMapFix=null;
+   ++generation;pending=false;cancelRetry();attempts=0;lastFix=null;lastMapFix=null;course.reset();
    const id=watchId;watchId=null;report('stopped');
    return id!==null
     ?Promise.resolve().then(()=>plugin.clearWatch({id})).catch(()=>{})
@@ -182,7 +215,7 @@
   root.addEventListener('pagehide',()=>{request++;void session.stop();},{once:true});
   update({phase:'stopped'});
  }
- const api=Object.freeze({MAX_AGE_MS,MAX_ACCURACY_M,MAX_SPEED_MPS,speedKmh,locationFix,createSession});
+ const api=Object.freeze({MAX_AGE_MS,MAX_ACCURACY_M,MAX_SPEED_MPS,speedKmh,locationFix,createCourseTracker,createSession});
  root.TablohGpsSpeed=api;
  if(typeof module!=='undefined'&&module.exports)module.exports=api;
  if(typeof document!=='undefined')document.addEventListener('DOMContentLoaded',init);

@@ -10,7 +10,15 @@
 .precision-ui .cockpit-v4-map .cockpit-v4-map-control{position:absolute;z-index:850;right:4px;bottom:22px;min-height:28px;max-width:70%;width:auto;font-size:10px;padding:2px 5px}
 .precision-ui .cockpit-v4-map.cockpit-v4-locked .leaflet-control-zoom,.precision-ui .cockpit-v4-map.cockpit-v4-locked .cockpit-v4-map-control{display:none}
 .precision-ui .cockpit-v4-map .cockpit-v4-position span{display:block;width:20px;height:20px;border-radius:50%;border:3px solid #fff;background:#1582e6;box-sizing:border-box;box-shadow:0 0 0 5px #1582e65a}
-.precision-ui .cockpit-v4-map .cockpit-v4-position span.heading{border-radius:0;clip-path:polygon(50% 0,100% 100%,50% 73%,0 100%);background:#e5bc79;border:0;box-shadow:none}
+.precision-ui .cockpit-v4-map .cockpit-v4-position span.heading{
+ position:relative;width:28px;height:28px;margin:-4px;border-radius:0;
+ clip-path:polygon(50% 0,100% 100%,50% 76%,0 100%);
+ background:#092239;border:0;box-shadow:none
+}
+.precision-ui .cockpit-v4-map .cockpit-v4-position span.heading::after{
+ content:'';position:absolute;inset:3px 4px 4px;
+ clip-path:polygon(50% 0,100% 100%,50% 76%,0 100%);background:#ffd58a
+}
 .precision-ui .precision-trip{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .precision-ui .precision-media-metadata .cockpit-v4-media-line{display:flex;align-items:center;gap:4px;min-width:0;overflow:hidden}
 .precision-ui .cockpit-v4-media-line .cockpit-v4-media-text{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

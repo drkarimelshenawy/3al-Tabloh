@@ -492,6 +492,7 @@ if(!enabled){status.textContent=say('فعّل الملاحة أولًا','Enable
    try{const cap=root.Capacitor;if(cap?.isNativePlatform?.()){geo=root.TablohDriveNative?.plugin('Geolocation')||cap.Plugins?.Geolocation||cap.registerPlugin('Geolocation');permissionPending=true;let permission;try{permission=await geo.requestPermissions({permissions:['location']})}finally{permissionPending=false}if(token!==locationGeneration)return;if(permission.location!=='granted')throw Error('location-permission-denied');if(doc.hidden){resumeAfterPermission=true;return}const id=await geo.watchPosition({enableHighAccuracy:true,maximumAge:10000,timeout:35000,minimumUpdateInterval:1000,interval:2000,enableLocationFallback:true},update);if(token!==locationGeneration||doc.hidden){await geo.clearWatch({id});return}watch=id}else{if(!root.navigator.geolocation)throw Error('location-unavailable');geo=null;watch=root.navigator.geolocation.watchPosition(p=>update(p),e=>update(null,e),{enableHighAccuracy:true,maximumAge:0,timeout:20000})}}catch(error){if(token===locationGeneration){recenterPending=false;previewAfterFix=false;pendingNear=null;nearStatus.textContent='';status.textContent=say('لم نستطع الوصول للموقع؛ راجع إذن الموقع والإشارة.','Unable to access location; check permissions and signal.')}}
   }
   let sharedLocation=false,lastKnown=null,markerPoint=null,frame=null;
+  const course=root.TablohGpsSpeed?.createCourseTracker();
   const lastLocationText=()=>say('GPS منقطع · آخر موقع معروف','No GPS signal • Last known location');
   const reducedMotion=()=>root.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches===true;
   function cancelMotion(){if(frame!==null){root.cancelAnimationFrame?.(frame);frame=null}}
@@ -511,7 +512,13 @@ if(!enabled){status.textContent=say('فعّل الملاحة أولًا','Enable
     const point=[p.coords.longitude,p.coords.latitude];if(!core.valid(point))return;const previousAt=positionAt;position=point;positionAt=p.timestamp;lastKnown=point;mapBox.classList?.remove('tabloh-map-stale');
     const speed=p.coords.speed,kmh=typeof speed==='number'&&Number.isFinite(speed)&&speed>=0&&speed<=100?Math.round(speed*3.6):null;
     if(!shared)root.dispatchEvent(new CustomEvent('tabloh-speed-reading',{detail:{source:'gps',producer:'navigation',kmh,timestamp:p.timestamp}}));
-    const latlng=[point[1],point[0]],drawPoint=markerPoint?[markerPoint[1],markerPoint[0]]:latlng,heading=p.coords.heading,validHeading=typeof heading==='number'&&Number.isFinite(heading)&&heading>=0&&heading<360&&(shared||kmh>=5);
+    let heading=p.coords.heading;
+    if(!shared&&course){
+     const fix=root.TablohGpsSpeed.locationFix(p);
+     heading=course.direction(fix,speed);
+    }
+    const latlng=[point[1],point[0]],drawPoint=markerPoint?[markerPoint[1],markerPoint[0]]:latlng;
+    const validHeading=Number.isFinite(heading)&&heading>=0&&heading<360&&(shared||kmh>=4);
     compass?.update(validHeading?heading:null);
     if(validHeading){
      const arrow=doc.createElement('span');arrow.className='tabloh-nav-car-arrow';arrow.style.transform='rotate('+heading+'deg)';arrow.setAttribute('aria-hidden','true');arrow.textContent='▲';
@@ -549,7 +556,7 @@ if(!enabled){status.textContent=say('فعّل الملاحة أولًا','Enable
   });
   function clearFix(keepLast=true){
    root.dispatchEvent(new CustomEvent('tabloh-speed-reading',{detail:{source:'gps',producer:'navigation',kmh:null,timestamp:0}}));
-   position=null;cancelMotion();map?.stop?.();compass?.update(null);
+   position=null;course?.reset();cancelMotion();map?.stop?.();compass?.update(null);
    if(keepLast&&positionMarker&&lastKnown){markerPoint=lastKnown;positionMarker.setLatLng([lastKnown[1],lastKnown[0]]);mapBox.classList?.add('tabloh-map-stale')}
    else{positionMarker?.remove();positionMarker=null;markerPoint=null;lastKnown=null;mapBox.classList?.remove('tabloh-map-stale')}
    if(guiding)showWaiting(say('في انتظار إشارة موقع حديثة','Waiting for a fresh location fix'));else start.disabled=true;

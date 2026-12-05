@@ -79,11 +79,11 @@ test('GPS late watch resolution is immediately cleared after user stop',async()=
 test('GPS Android plugin and UI are packaged but PWA never silently accesses location',()=>{
  const html=read('cockpit/index.html'),pkg=JSON.parse(read('package.json')),sw=read('sw.js'),ci=read('.github/workflows/android-capacitor-debug.yml');
  for(const id of ['gpsPanel','gpsStart','gpsStop','gpsStatus','gpsDescription'])assert.match(html,new RegExp('id="'+id+'"'));
- assert.match(html,/gps-speed\.js\?v=5/);
+ assert.match(html,/gps-speed\.js\?v=6/);
  assert.match(html,/gps-speed\.css\?v=1/);
  assert.equal(pkg.dependencies['@capacitor/geolocation'],'8.2.5');
  assert.match(pkg.scripts.check,/node --check cockpit\/gps-speed.js/);
- assert.match(sw,/cockpit\/gps-speed\.js\?v=5/);
+ assert.match(sw,/cockpit\/gps-speed\.js\?v=6/);
  assert.match(sw,/cockpit\/gps-speed\.css\?v=1/);
  assert.match(ci,/feat\/v4-cockpit-gps-speed-20261123/);
  const code=read('cockpit/gps-speed.js');
@@ -191,4 +191,19 @@ test('automatic native retry is bounded and leaves a real timeout actionable',as
  f.timeout();assert.equal(f.events.at(-1).phase,'error-active');assert.equal(f.jobs.size,0);
  assert.deepEqual(f.sequence,['watch:1','clear:1','watch:2','clear:2','watch:3','clear:3','watch:4']);
  await f.session.stop();assert.equal(f.sequence.at(-1),'clear:4');
+});
+
+test('heading falls back to measured forward travel only after displacement clears GPS uncertainty',()=>{
+ const tracker=gps.createCourseTracker();
+ const f=(lat,lon,elapsed,accuracy=5,heading=null)=>({lat,lon,timestamp:100000+elapsed,accuracy,heading});
+ assert.equal(tracker.direction(f(30,31,0),8),null);
+ assert.equal(tracker.direction(f(30,31.00002,1000),8),null,'jitter is not direction');
+ const east=tracker.direction(f(30,31.00022,3000),8);
+ assert.ok(Math.abs(east-90)<1,'course should point east');
+ assert.equal(tracker.direction(f(30,31.00023,4000),0),null,'stopped marker is a dot');
+ assert.equal(tracker.direction(f(30,31.0005,5000),null),null,'no evidence of current motion');
+ assert.equal(tracker.direction(f(30,31.001,6000,5,274),8),274,'real sensor course takes precedence');
+ assert.equal(tracker.direction(f(30,31.00101,7000,35),8),null,'no course from noisy fallback');
+ assert.equal(tracker.direction(f(40,51,8000),8),null,'new anchor only');
+ assert.equal(tracker.direction(f(40,52,10000),8),null,'GPS jump must not look like travel');
 });
