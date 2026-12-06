@@ -76,6 +76,12 @@ async function route(){
     const path=hash.replace(/^#\/?/,'').split('?')[0];
     const parts=path.split('/').filter(Boolean);
     const root=parts[0]||'home';
+    const staysInGarage=root==='cars'||(root==='settings'&&parts[1]==='cars');
+    if(staysInGarage)cancelGarageDoorClose();
+    else if(app.querySelector('.tabloh-garage-room')){
+      await closeGarageDoor();
+      if((location.hash||'#/home')!==hash)return;
+    }
     if(root==='module')return openEmbeddedModule(parts[1]);
     if(root==='home'){const v=await activeVehicle();return await (v?dashboard(v):render())}
     if(root==='cars'){return await (parts[1]?vehicleProfile(parts[1]):showCars())}

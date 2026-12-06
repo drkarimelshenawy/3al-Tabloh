@@ -76,6 +76,12 @@ async function route(){
     const path=hash.replace(/^#\/?/,'').split('?')[0];
     const parts=path.split('/').filter(Boolean);
     const root=parts[0]||'home';
+    const staysInGarage=root==='cars'||(root==='settings'&&parts[1]==='cars');
+    if(staysInGarage)cancelGarageDoorClose();
+    else if(app.querySelector('.tabloh-garage-room')){
+      await closeGarageDoor();
+      if((location.hash||'#/home')!==hash)return;
+    }
     if(root==='module')return openEmbeddedModule(parts[1]);
     if(root==='home'){const v=await activeVehicle();return await (v?dashboard(v):render())}
     if(root==='cars'){return await (parts[1]?vehicleProfile(parts[1]):showCars())}
@@ -808,18 +814,46 @@ function vehicleKindCopy(v){
 }
 function vehicleStatusCopy(v){const k=vehicleKindCopy(v);return currentLang==='ar'?(v?.status==='active'?k.current:k.previous):(v?.status==='active'?'Current ':'Previous ')+k.en}
 function vehicleGoodCopy(v){const k=vehicleKindCopy(v);return currentLang==='ar'?'حالة '+k.your+' جيدة':'Your '+k.en+' is in good condition'}
-function openGarageDoor(){
+let garageDoorMotion=null;
+function mountGarageDoor(direction){
  const frame=app.querySelector('.app-frame'),area=frame?.querySelector(':scope > .app-scroll');
- if(!area||document.visibilityState==='hidden'||window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches)return;
+ if(!area||document.visibilityState==='hidden'||window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches)return null;
+ garageDoorMotion?.finish();
  const door=document.createElement('div');door.className='garage-shutter';door.setAttribute('aria-hidden','true');door.inert=true;
  door.innerHTML=`<div class="garage-shutter-mark"><span class="garage-shutter-icon">${garageVehicleMark()}</span><img class="garage-shutter-logo" src="assets/studio/header-logo.webp" alt="" width="720" height="240" draggable="false"></div><i></i>`;
- const clip=document.createElement('div');clip.className='garage-shutter-clip';clip.setAttribute('aria-hidden','true');clip.inert=true;
- const tools=area.querySelector('.tabloh-garage-head');
- if(tools)clip.style.insetBlockStart=Math.max(0,Math.ceil(tools.getBoundingClientRect().bottom-area.getBoundingClientRect().top+area.scrollTop))+'px';
+ const clip=document.createElement('div');clip.className='garage-shutter-clip';clip.dataset.direction=direction;clip.setAttribute('aria-hidden','true');clip.inert=true;
+ const tools=area.querySelector('.tabloh-garage-head'),areaTop=area.getBoundingClientRect().top;
+ const visibleTop=Math.max(0,Math.ceil((tools?.getBoundingClientRect().bottom??areaTop)-areaTop));
+ if(visibleTop>=area.clientHeight)return null;
+ clip.style.insetBlockStart=(area.scrollTop+visibleTop)+'px';
+ clip.style.insetBlockEnd='auto';clip.style.blockSize=(area.clientHeight-visibleTop)+'px';
+ const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)');
+ let done=false,resolve,timer;
+ const promise=new Promise(r=>{resolve=r});
+ const finish=()=>{
+  if(done)return;
+  done=true;clearTimeout(timer);clip.remove();
+  area.classList.remove('garage-reveal-active');
+  document.removeEventListener('visibilitychange',onVisibility);
+  reduced?.removeEventListener?.('change',onMotion);
+  if(garageDoorMotion?.finish===finish)garageDoorMotion=null;
+  resolve();
+ };
+ const onVisibility=()=>{if(document.visibilityState==='hidden')finish()};
+ const onMotion=e=>{if(e.matches)finish()};
+ door.addEventListener('animationend',finish,{once:true});door.addEventListener('animationcancel',finish,{once:true});
+ document.addEventListener('visibilitychange',onVisibility);reduced?.addEventListener?.('change',onMotion);
  clip.append(door);area.classList.add('garage-reveal-active');area.append(clip);
- let timer;const finish=()=>{clearTimeout(timer);clip.remove();area.classList.remove('garage-reveal-active')};
- door.addEventListener('animationend',finish,{once:true});door.addEventListener('animationcancel',finish,{once:true});timer=setTimeout(finish,680);
+ garageDoorMotion={direction,promise,finish};
+ timer=setTimeout(finish,direction==='close'?430:1210);
+ return garageDoorMotion;
 }
+function openGarageDoor(){mountGarageDoor('open')}
+function closeGarageDoor(){
+ if(garageDoorMotion?.direction==='close')return garageDoorMotion.promise;
+ return mountGarageDoor('close')?.promise;
+}
+function cancelGarageDoorClose(){if(garageDoorMotion?.direction==='close')garageDoorMotion.finish()}
 async function showCars(){
  const requested=location.hash;
  const vs=(await all('vehicles')).sort((a,b)=>Number(b.status==='active')-Number(a.status==='active')),ar=currentLang==='ar';

@@ -37,8 +37,8 @@ const types={'.html':'text/html','.js':'application/javascript','.mjs':'applicat
    assert.equal((await carShortcut.textContent()).trim(),name);
    const nav=page.locator('nav [data-nav=cars]');assert.equal((await nav.textContent()).trim(),name);assert.equal(await nav.locator('.garage-mark-car').count(),1);assert.equal(await nav.locator('.garage-mark-moto').count(),1);
    const hook=()=>page.evaluate(()=>{
-    window.garageStarts=0;
-    new MutationObserver(rows=>{for(const r of rows)for(const x of r.addedNodes)if(x.matches?.('.garage-shutter-clip'))window.garageStarts++}).observe(document.querySelector('#app'),{childList:true,subtree:true});
+    window.garageStarts=0;window.garageCloses=0;
+    new MutationObserver(rows=>{for(const r of rows)for(const x of r.addedNodes)if(x.matches?.('.garage-shutter-clip[data-direction=open]'))window.garageStarts++;else if(x.matches?.('.garage-shutter-clip[data-direction=close]'))window.garageCloses++}).observe(document.querySelector('#app'),{childList:true,subtree:true});
    });
    await hook();
    await carShortcut.click();
@@ -53,11 +53,11 @@ const types={'.html':'text/html','.js':'application/javascript','.mjs':'applicat
     const r=el.parentElement.getBoundingClientRect(),b=document.querySelector('#addCar'),br=b.getBoundingClientRect();
     const animation=el.getAnimations()[0];animation.pause();animation.currentTime=170;
     return {pointer:getComputedStyle(el).pointerEvents,inert:el.inert,hidden:el.getAttribute('aria-hidden'),duration:animation.effect.getComputedTiming().duration,from:document.elementFromPoint(br.x+br.width/2,br.y+br.height/2)?.closest('button')===b,viewport:r.height,belowToolbar:r.top>=document.querySelector('.tabloh-garage-head').getBoundingClientRect().bottom-1};
-   });assert.deepEqual({...over,viewport:1},{pointer:'none',inert:true,hidden:'true',duration:510,from:true,viewport:1,belowToolbar:true});assert.ok(over.viewport>0);
+   });assert.deepEqual({...over,viewport:1},{pointer:'none',inert:true,hidden:'true',duration:980,from:true,viewport:1,belowToolbar:true});assert.ok(over.viewport>0);
    const art=await door.evaluate(async el=>{
     const mark=el.querySelector('.garage-shutter-mark'),icon=mark.querySelector('svg'),logo=mark.querySelector('img'),header=document.querySelector('.app-header .studio-header-logo');
     await logo.decode();return {text:mark.textContent.trim(),same:logo.getAttribute('src')===header.getAttribute('src'),shared:icon.outerHTML===document.querySelector('nav [data-nav=cars] svg').outerHTML,car:!!icon.querySelector('.garage-mark-car'),bike:!!icon.querySelector('.garage-mark-moto'),stacked:logo.getBoundingClientRect().top>=icon.getBoundingClientRect().bottom,follow:doorAnimation()};
-    function doorAnimation(){const old=el.getAnimations()[0];old.currentTime=110;const x1=icon.getBoundingClientRect().y,y1=logo.getBoundingClientRect().y;old.currentTime=200;const x2=icon.getBoundingClientRect().y,y2=logo.getBoundingClientRect().y;old.currentTime=125;return x2<x1&&Math.abs((x2-x1)-(y2-y1))<1}
+    function doorAnimation(){const old=el.getAnimations()[0];old.currentTime=180;const x1=icon.getBoundingClientRect().y,y1=logo.getBoundingClientRect().y;old.currentTime=430;const x2=icon.getBoundingClientRect().y,y2=logo.getBoundingClientRect().y;old.currentTime=125;return x2<x1&&Math.abs((x2-x1)-(y2-y1))<1}
    });
    assert.deepEqual(art,{text:'',same:true,shared:true,car:true,bike:true,stacked:true,follow:true});
    if(lang==='ar'&&width===390&&process.env.GARAGE_CAPTURE)await page.screenshot({path:process.env.GARAGE_CAPTURE+'-opening.png'});
@@ -69,15 +69,26 @@ const types={'.html':'text/html','.js':'application/javascript','.mjs':'applicat
    await first.getByText(/Corolla/).waitFor();assert.equal(await page.evaluate(()=>window.garageStarts),1);
    await first.locator('[data-view]').click();await page.waitForURL(/#\/cars\/fixture-2$/);
    await nav.click();await header.waitFor();assert.equal(await door.count(),0);
-   await page.locator('nav [data-nav=home]').click();await dashboard.waitFor();
+   await page.locator('nav [data-nav=home]').click();
+   const closing=page.locator('.garage-shutter-clip[data-direction=close] .garage-shutter');
+   const close=await closing.evaluate(el=>{
+    const a=el.getAnimations()[0];a.pause();a.currentTime=25;const from=el.getBoundingClientRect().top;
+    a.currentTime=255;const to=el.getBoundingClientRect().top;a.play();
+    return {duration:a.effect.getComputedTiming().duration,down:to>from,garageStillVisible:!!document.querySelector('.tabloh-garage-room'),inert:el.inert};
+   });
+   assert.deepEqual(close,{duration:280,down:true,garageStillVisible:true,inert:true});
+   await dashboard.waitFor();assert.equal(await closing.count(),0);
    await page.locator('.app-header .global-menu').click();let drawer=page.locator('.navigation-drawer.open [data-short=cars]');assert.equal((await drawer.textContent()).trim(),name);await drawer.click();
    await header.waitFor();await door.waitFor({state:'detached'});assert.equal(await page.evaluate(()=>window.garageStarts),2);
    await page.locator('nav [data-nav=home]').click();await dashboard.waitFor();
    await page.emulateMedia({reducedMotion:'reduce'});await nav.click();await header.waitFor();
    assert.equal(await door.count(),0);assert.equal(await page.evaluate(()=>window.garageStarts),2);
+   await page.locator('nav [data-nav=home]').click();await dashboard.waitFor();
+   assert.equal(await page.evaluate(()=>window.garageCloses),2);
+   await nav.click();await header.waitFor();
    assert.equal(await page.locator('.pg7-vehicle').count(),2);
    assert.deepEqual(errors,[]);await page.close();
   }
-  console.log('PASS: exact garage label in Arabic and English; short transition via shortcut and drawer, immediate controls, no rerender replay, reduced motion and active car');
+  console.log('PASS: exact garage label in Arabic and English; recognizable opening and quicker closing via shortcut and drawer, immediate controls, no rerender replay, reduced motion and active car');
  }finally{await browser.close();server.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

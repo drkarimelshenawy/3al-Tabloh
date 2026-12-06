@@ -444,7 +444,7 @@ html.dark #app .odo-studio-history button{color:#ffbd80}
 #app .garage-shutter{
  position:absolute;inset:0;z-index:5;overflow:hidden;pointer-events:none;display:grid;place-items:center;color:#edf5fc;
  background:radial-gradient(ellipse at 50% 41%,#45648430,transparent 66%),repeating-linear-gradient(180deg,#101d2a 0,#283849 1px,#182737 9px,#111b28 12px,#090f18 13px);
- box-shadow:0 6px 16px #09121d70;animation:tabloh-garage-open 510ms cubic-bezier(.38,.05,.23,1) both;
+ box-shadow:0 6px 16px #09121d70;animation:tabloh-garage-open 980ms cubic-bezier(.38,.05,.23,1) both;
 }
 #app .garage-shutter-mark{display:grid;justify-items:center;gap:6px;width:min(54%,182px)}
 #app .garage-shutter-icon{width:clamp(38px,11vw,54px);aspect-ratio:1;display:grid;place-items:center;border-radius:12px;border:1px solid #f59a47;background:#fff0df;color:#112d46}
@@ -455,7 +455,11 @@ html.dark #app .odo-studio-history button{color:#ffbd80}
 #app nav [data-nav=cars].active .garage-mark-roof{color:var(--studio-ink,#123047)}
 
 #app .garage-shutter i{position:absolute;inset:auto 0 0;height:3px;background:#ff993d;box-shadow:0 0 11px #ee711e}
-@keyframes tabloh-garage-open{0%,8%{transform:translate3d(0,0,0)}100%{transform:translate3d(0,-104%,0)}}
+@keyframes tabloh-garage-open{0%,12%{transform:translate3d(0,0,0)}100%{transform:translate3d(0,-104%,0)}}
+#app .garage-shutter-clip[data-direction="close"] .garage-shutter{
+ animation:tabloh-garage-close 280ms cubic-bezier(.3,0,.7,1) both;
+}
+@keyframes tabloh-garage-close{0%{transform:translate3d(0,-104%,0)}89%,100%{transform:translate3d(0,0,0)}}
 @media(prefers-reduced-motion:reduce){#app .garage-shutter{display:none;animation:none}}
 
 #app .garage-shutter-clip{position:absolute;inset:0;z-index:5;overflow:hidden;pointer-events:none}
