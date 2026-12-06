@@ -18,7 +18,30 @@ function init(){
  const PAGE=36,icons=new Map();
  const favKey='3al-tabloh:drive:favorites:v1';
  let apps=[],limit=PAGE,loading=false,activeLoad=0,reloadPending=false;
- let observer=null;
+ let observer=null,managing=false,favoritesOnly=false;
+ const iconButton=(b,label,path)=>{
+  b.type='button';b.title=label;b.setAttribute('aria-label',label);
+  b.classList.add('drive-app-icon-action');
+  b.innerHTML='<svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+path+'</svg>';
+  return b;
+ };
+ const toolbar=doc.createElement('div');toolbar.className='drive-app-toolbar';
+ search.placeholder=say('ابحث عن تطبيق','Search apps');search.setAttribute('aria-label',search.placeholder);
+ const manage=iconButton(doc.createElement('button'),say('إدارة التطبيقات','Manage apps'),'<path d="M4 7h16M4 17h16M8 4v6m8 4v6"/>');
+ const favoritesFilter=iconButton(doc.createElement('button'),say('المفضلة فقط','Favorites only'),'<path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1L3.2 9.4l6.1-.9z"/>');
+ iconButton(refresh,say('تحديث قائمة التطبيقات','Refresh apps'),'<path d="M20 7v5h-5m4.5-.1a7.5 7.5 0 1 0-.8 4.6"/>');
+ refresh.removeAttribute('data-ar');refresh.removeAttribute('data-en');
+ search.before(toolbar);toolbar.append(search,favoritesFilter,manage,refresh);
+ function syncMode(){
+  panel.dataset.managingApps=String(managing);
+  manage.title=say(managing?'إنهاء إدارة التطبيقات':'إدارة التطبيقات',managing?'Finish managing apps':'Manage apps');
+  manage.setAttribute('aria-label',manage.title);
+  manage.setAttribute('aria-pressed',String(managing));
+  favoritesFilter.setAttribute('aria-pressed',String(favoritesOnly));
+ }
+ manage.onclick=()=>{if(doc.body.dataset.drivingSafety==='active')return;managing=!managing;syncMode();render()};
+ favoritesFilter.onclick=()=>{favoritesOnly=!favoritesOnly;limit=PAGE;syncMode();render()};
+ syncMode();
  const foldersKey='3al-tabloh:autohome:folders:v1';
  let folders={automatic:true,names:[],assignments:{},autoNames:{},order:[],disabledAuto:[]};
  try{const saved=JSON.parse(root.localStorage.getItem(foldersKey)||'null');if(saved&&Array.isArray(saved.names)&&saved.assignments&&typeof saved.assignments==='object')folders={automatic:saved.automatic!==false,names:saved.names.filter(x=>typeof x==='string'&&x.length<=40).slice(0,50),assignments:saved.assignments,autoNames:saved.autoNames&&typeof saved.autoNames==='object'?saved.autoNames:{},order:Array.isArray(saved.order)?saved.order.filter(x=>typeof x==='string').slice(0,60):[],disabledAuto:Array.isArray(saved.disabledAuto)?saved.disabledAuto.filter(x=>typeof x==='string'):[]}}catch{}
@@ -28,7 +51,7 @@ function init(){
  const folderSelect=doc.createElement('select');folderSelect.setAttribute('aria-label',say('المجلد','Folder'));
  const folderTools=doc.createElement('div');folderTools.className='drive-folder-tools';
  const autoLabel=doc.createElement('label'),auto=doc.createElement('input');auto.type='checkbox';auto.checked=folders.automatic;autoLabel.append(auto,doc.createTextNode(say('تنظيم تلقائي','Automatic organization')));
- folderTools.append(autoLabel,folderSelect);listing.parentElement.insertBefore(folderTools,listing);
+ folderTools.append(autoLabel);listing.parentElement.insertBefore(folderTools,listing);toolbar.append(folderSelect);
  const autoLabels={media:say('ميديا','Media'),navigation:say('ملاحة','Navigation'),communication:say('تواصل','Communication'),games:say('ألعاب','Games'),other:say('أدوات وأخرى','Tools and other')};
  const autoName=id=>typeof folders.autoNames[id]==='string'&&folders.autoNames[id].trim()?folders.autoNames[id].trim().slice(0,40):autoLabels[id];
  const categorized=id=>folders.disabledAuto.includes(id)?'':autoName(id);
@@ -98,9 +121,9 @@ function init(){
   folderSelect.replaceChildren();
   for(const name of ['',...new Set(groups)]){const option=doc.createElement('option');option.value=name;option.textContent=name||say('كل التطبيقات','All apps');folderSelect.append(option)}
   folderSelect.value=groups.includes(chosen)?chosen:'';
-  const visible=apps.filter(app=>!root.TablohHiddenApps?.has(app.packageName)&&(!folderSelect.value||category(app)===folderSelect.value)&&(app.label.toLocaleLowerCase().includes(term)||app.packageName.toLocaleLowerCase().includes(term)));
-  pinHint.hidden=!visible.length||doc.body.dataset.runtime!=='autohome';
   const starred=new Set(favorites().map(a=>a?.packageName));
+  const visible=apps.filter(app=>(!favoritesOnly||starred.has(app.packageName))&&!root.TablohHiddenApps?.has(app.packageName)&&(!folderSelect.value||category(app)===folderSelect.value)&&(app.label.toLocaleLowerCase().includes(term)||app.packageName.toLocaleLowerCase().includes(term)));
+  pinHint.hidden=!visible.length||!managing;
   for(const app of visible.slice(0,limit)){
    const row=doc.createElement('div');row.className='drive-app-row';
    const button=doc.createElement('button');button.type='button';button.className='drive-app-button';
@@ -108,7 +131,7 @@ function init(){
    const icon=doc.createElement('span');icon.className='drive-app-symbol';
    icon.dataset.package=app.packageName;
    icon.textContent=fallback(app);
-   const name=doc.createElement('span');name.textContent=app.label;
+   const name=doc.createElement('span');name.textContent=app.label;name.className='drive-app-label';button.title=app.label;
    button.append(icon,name);
    button.addEventListener('click',async()=>{
     button.disabled=true;
@@ -126,11 +149,13 @@ function init(){
    updateFavoriteLabel(starred.has(app.packageName));
    favorite.setAttribute('aria-pressed',String(starred.has(app.packageName)));
    favorite.addEventListener('click',()=>{
+    if(doc.body.dataset.drivingSafety==='active')return;
     root.dispatchEvent(new CustomEvent('tabloh-favorite',{detail:{packageName:app.packageName,label:app.label}}));
     const value=favorites().some(a=>a?.packageName===app.packageName);
     favorite.textContent=value?'★':'☆';
     favorite.setAttribute('aria-pressed',String(value));
     updateFavoriteLabel(value);
+    if(favoritesOnly&&!value)render();
    });
    const assign=doc.createElement('select');assign.setAttribute('aria-label',say('نقل إلى مجلد: ','Move to folder: ')+app.label);
    for(const name of ['',...new Set([...folders.names,...Object.keys(autoLabels).filter(id=>!folders.disabledAuto.includes(id)).map(autoName)])]){const option=doc.createElement('option');option.value=name;option.textContent=name||say('تلقائي / بدون مجلد','Automatic / no folder');assign.append(option)}
@@ -173,7 +198,7 @@ function init(){
  search.addEventListener('input',()=>{limit=PAGE;render()});
  root.addEventListener('tabloh-hidden-apps',render);
  refresh.addEventListener('click',()=>{void load()});
- panel.addEventListener('toggle',()=>{if(panel.open)void load()});
+ panel.addEventListener('toggle',()=>{if(panel.open)void load();else{managing=false;syncMode()}});
  doc.addEventListener('visibilitychange',()=>{if(!doc.hidden&&panel.open){icons.clear();void load()}});
  let packageListener=null;
  if(supported()&&plugin()?.addListener)Promise.resolve(plugin().addListener('appsChanged',()=>{icons.clear();if(panel.open&&!doc.hidden)void load();else apps=[]})).then(handle=>{packageListener=handle}).catch(()=>{});

@@ -32,6 +32,7 @@
   const el=(tag,text)=>{const n=doc.createElement(tag);if(text!==undefined)n.textContent=text;return n};
   const svg=preview.querySelector('svg'),card=preview.parentElement;
   let enabled=false,dark=true;try{enabled=root.localStorage.getItem(PREF)==='yes';dark=root.localStorage.getItem(PREF+':theme')!=='light'}catch{}
+  let navigationGuiding=false;
   let navigationRoute=null,liveRoute=null,routeRenderer=null,nextTurn=null;
   const turnMarker=root.TablohMapTurns?.create(L);
   let lastFix=null,map=null,tiles=null,marker=null,canvas=null,follow=true,lastPan=0,disposed=false,resize=null,tileFailed=false,tileReady=false,tripAt=0,lastSpeed=null,lastZoom=0,band=16,manualZoom=false,adjusting=false;
@@ -139,6 +140,7 @@
     const recenter=el('button',t('موقعي','My location'));recenter.type='button';recenter.className='cockpit-v4-map-control';
     recenter.onclick=event=>{event.stopPropagation();if(!safe())return;follow=true;manualZoom=false;if(!mapFixValid(lastFix)){void showLocation();return}if(!allowed())return;band=zoomBand(lastSpeed,16);adjusting=true;try{map.setView([lastFix.lat,lastFix.lon],band,{animate:false})}finally{adjusting=false}};canvas.append(recenter);
     compass=headingUI?.mount(map,canvas,t,safe)||null;
+    compass?.setGuidance(navigationGuiding);
     // Attribution and Leaflet controls remain native Leaflet elements. No prefetch or custom caching.
     if(root.ResizeObserver){resize=new root.ResizeObserver(()=>{if(map&&!doc.hidden)map.invalidateSize({pan:false,debounceMoveend:true})});resize.observe(canvas)}
     paintRoute();setInteraction();status();
@@ -201,6 +203,7 @@
   });
   if(doc.body.dataset.runtime==='drive')root.addEventListener('tabloh-drive-navigation-summary',event=>{
    const {phase,points,nextTurn:turn}=event.detail||{};
+   navigationGuiding=['guidance','waiting','rerouting'].includes(phase);compass?.setGuidance(navigationGuiding);
    nextTurn=phase==='guidance'?turn:null;turnMarker?.draw(map,nextTurn);
    const valid=(phase==='preview'||phase==='guidance')&&Array.isArray(points)&&points.length>=2&&points.length<=192&&points.every(p=>Number.isFinite(p?.lat)&&Math.abs(p.lat)<=85.05112878&&Number.isFinite(p?.lon)&&Math.abs(p.lon)<=180);
    const next=valid?points.map(p=>[p.lat,p.lon]):null;

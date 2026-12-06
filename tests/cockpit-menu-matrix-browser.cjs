@@ -54,7 +54,14 @@ async function check(page,panel,control,expectSticky,label){
    const errors=[];
    page.on('pageerror',e=>errors.push(e.message));
    await page.route('**/*',route=>route.request().url().startsWith(origin)?route.continue():route.abort());
-   await page.addInitScript(language=>localStorage.setItem('3at-lang',language),language);
+   await page.addInitScript(language=>{
+    localStorage.setItem('3at-lang',language);
+    const drive={
+     listApps:async()=>({apps:Array.from({length:48},(_,i)=>({label:i===0?'Test Music':'Test App '+i,packageName:'com.example.fixture'+i}))}),
+     launchApp:async({packageName})=>{window.fixtureLaunched=packageName;return {}}
+    };
+    window.Capacitor={isNativePlatform:()=>true,isPluginAvailable:()=>false,Plugins:{TablohDrive:drive}};
+   },language);
    const prefix=mode+' '+width+'x'+height+' '+language;
    try{
     await page.goto(origin+'/cockpit/index.html?mode='+mode);
@@ -67,6 +74,26 @@ async function check(page,panel,control,expectSticky,label){
       await trigger.click({timeout:2500});
       const panel=page.locator(selected+'[open]');
       await panel.waitFor({timeout:1500});
+      if(action==='apps'){
+       await panel.locator('.drive-app-button').first().waitFor({timeout:2500});
+       assert.equal(await panel.locator('.drive-app-row select:visible').count(),0);
+       const search=panel.locator('#driveAppsSearch');await search.fill('Test Music');
+       assert.equal(await panel.locator('.drive-app-button').count(),1);
+       await panel.locator('.drive-app-button').click();
+       assert.equal(await page.evaluate(()=>fixtureLaunched),'com.example.fixture0');
+       await panel.locator('.drive-app-toolbar [aria-pressed]').last().click();
+       assert.equal(await panel.locator('.drive-app-row select:visible').count(),1);
+       await panel.locator('.drive-app-favorite').click();
+       assert.equal(await panel.locator('.drive-app-favorite').getAttribute('aria-pressed'),'true');
+       await panel.locator('.drive-app-toolbar [aria-pressed]').last().click();
+       await panel.locator('.drive-app-toolbar [aria-pressed]').first().click();
+       assert.equal(await panel.locator('.drive-app-button').count(),1);
+       await search.fill('');
+       await panel.locator('.drive-app-toolbar [aria-pressed]').first().click();
+       if(process.env.TABLOH_MENU_CAPTURES&&[390,1024].includes(width)){
+        await page.screenshot({path:path.join(process.env.TABLOH_MENU_CAPTURES,'app-drawer-'+mode+'-'+width+'.png')});
+       }
+      }
       if(!dialog) assert.equal(await page.locator('main > details[open]').count(),1);
       await check(page,panel,dialog?'.precision-action-close':'.runtime-close',!dialog,prefix+' '+action);
       const captures=process.env.TABLOH_MENU_CAPTURES;

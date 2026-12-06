@@ -25,10 +25,8 @@
  .precision-ui[data-runtime=drive] .drive-next-turn-distance{font-size:11px}
  .precision-ui[data-runtime=drive] .nav-compass .drive-next-turn svg{width:24px}
  .precision-ui[data-runtime=drive] .navigation-tools{top:5px;right:5px;gap:2px}
- #navigationPanel.tabloh-map-expanded #navJourney>.tabloh-nav-guidance{inset-block-end:18px;max-inline-size:min(57%,25rem)}
 }
 @media (orientation:portrait) and (max-width:390px) {
  #navigationPanel.tabloh-map-expanded #navJourney>.tabloh-nav-map-tools{max-inline-size:calc(100% - min(32%,8rem) - 24px);gap:4px}
  #navigationPanel.tabloh-map-expanded #navJourney>.tabloh-nav-status{max-inline-size:min(32%,8rem);font-size:10px}
- #navigationPanel.tabloh-map-expanded #navJourney>.tabloh-nav-guidance{max-inline-size:calc(100% - 82px);inset-block-end:23px}
 }

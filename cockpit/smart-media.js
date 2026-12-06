@@ -264,11 +264,18 @@ function init(){
  openApp.textContent=say('فتح التطبيق المختار','Open selected application');dialog.append(openApp);
  const local=doc.createElement('button');local.type='button';local.className='precision-pref-open';
  local.textContent=say('اختيار ملف صوتي من الجهاز','Choose a local audio file');dialog.append(local);
+ const advanced=doc.createElement('details');advanced.className='smart-media-advanced';
+ const advancedTitle=doc.createElement('summary');advancedTitle.textContent=say('مشغّلات التطبيقات والصلاحيات','External players and permissions');
+ advanced.append(advancedTitle);
+ mode.id='smart-media-mode';modeLabel.htmlFor=mode.id;
+ apps.id='smart-media-app';appLabel.htmlFor=apps.id;
+ dialog.append(advanced);
+ advanced.append(explanation,modeLabel,mode,appLabel,apps,openApp);
  const permission=doc.createElement('button');permission.type='button';permission.className='precision-pref-open';
- permission.textContent=say('ضبط صلاحية التحكم في الميديا من Android','Configure Android media access');dialog.append(permission);
- dialog.append(status);
+ permission.textContent=say('صلاحية الميديا في Android','Android media access');advanced.append(permission);
+ advanced.append(status);
  const saveButton=doc.createElement('button');saveButton.type='button';saveButton.className='precision-pref-save';
- saveButton.textContent=say('حفظ','Save');dialog.append(saveButton);
+ saveButton.textContent=say('حفظ','Save');advanced.append(saveButton);
  const close=doc.createElement('button');close.type='button';close.className='precision-action-close';
  close.textContent=say('إغلاق','Close');close.onclick=()=>dialog.close();header.append(close);
  doc.body.append(dialog);
@@ -315,7 +322,7 @@ function init(){
  }
  function openDialog(){
   mode.value=live&&prefs.mode==='local'&&!prefs.localOnly&&!player.getAttribute('src')?'auto':prefs.mode||'auto';status.textContent='';
-  if(live){heading.textContent=say('مشغّل الميديا','Media player');explanation.textContent=say('يظهر المشغّل النشط تلقائيًا. يمكنك اختيار مشغّل احتياطي أو ملف محلي عند الحاجة.','Active playback appears automatically. Optionally choose a fallback player or local file.');modeLabel.textContent=say('وضع التشغيل (اختياري)','Playback mode (optional)');}
+  if(live){heading.textContent=say('مشغّل الميديا','Media player');modeLabel.textContent=say('وضع التشغيل (اختياري)','Playback mode (optional)');}
   apps.value=prefs.defaultApp||'';
   if(!dialog.open)dialog.showModal();void loadApps();
  }

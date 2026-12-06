@@ -19,7 +19,7 @@ const server=http.createServer((req,res)=>{
  const browser=await chromium.launch({...(process.env.TABLOH_CHROMIUM?{executablePath:process.env.TABLOH_CHROMIUM}:{}),args:['--no-sandbox']});
  try {
  for(const mode of ['drive','autohome']){
-  const page=await browser.newPage({viewport:{width:1170,height:658},serviceWorkers:'block'});page.setDefaultTimeout(8000);
+  const page=await browser.newPage({viewport:{width:820,height:380},serviceWorkers:'block'});page.setDefaultTimeout(8000);
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   const url='http://127.0.0.1:'+server.address().port+'/cockpit/index.html?mode='+mode;
   await page.goto(url);await page.waitForSelector('.auto-media .precision-seek');
@@ -30,6 +30,12 @@ const server=http.createServer((req,res)=>{
   await page.waitForFunction(()=>document.querySelector('#mediaPlayer').duration===8);
   assert.equal(await page.locator('#autoTrack').textContent(),'sample.wav');
   await page.locator('#localMediaPanel .runtime-close').click();
+  const rects=await page.locator('.auto-media').evaluate(el=>{
+   const bounds=el.getBoundingClientRect();
+   const inside=node=>{const r=node.getBoundingClientRect();return r.height>0&&r.top>=bounds.top-1&&r.bottom<=bounds.bottom+1};
+   return [...el.querySelectorAll('.precision-media-source,[data-auto-action="play"]')].every(inside);
+  });
+  assert.ok(rects,mode+' media source and play button are fully visible at 820×380');
   await btn.click();await page.waitForFunction(()=>!document.querySelector('#mediaPlayer').paused);
   await btn.click();assert.equal(await aud.evaluate(p=>p.paused),true);
   await seek.fill('50');assert.equal(await aud.evaluate(p=>p.currentTime),4);

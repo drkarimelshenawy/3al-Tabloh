@@ -17,7 +17,13 @@ const path=require('node:path'),http=require('node:http');
   const context=await browser.newContext({viewport:{width:1024,height:350},geolocation:{longitude:31.2,latitude:30.03,accuracy:4},permissions:['geolocation'],serviceWorkers:'block'});
   const page=await context.newPage(),errors=[];page.setDefaultTimeout(10000);
   page.on('pageerror',e=>errors.push(e.message));
-  await page.addInitScript(()=>{localStorage.setItem('3at-lang','en')});
+  await page.addInitScript(()=>{localStorage.setItem('3at-lang','en');
+   const listeners=new Map();let seq=0;
+   const make=(lon,lat,heading,speed)=>({coords:{longitude:lon,latitude:lat,accuracy:4,heading,speed},timestamp:Date.now()});
+   navigator.geolocation.getCurrentPosition=ok=>setTimeout(()=>ok(make(31.2,30.03,90,0)),0);
+   navigator.geolocation.watchPosition=ok=>{listeners.set(++seq,ok);setTimeout(()=>ok(make(31.2,30.03,90,0)),0);return seq};
+   navigator.geolocation.clearWatch=id=>listeners.delete(id);
+   globalThis.driveTestFix=(lon,lat,heading,speed)=>{for(const ok of listeners.values())ok(make(lon,lat,heading,speed))};});
   page.on('dialog',dlg=>dlg.accept());
   await page.route('**/*',r=>r.request().url().startsWith(origin)?r.continue():r.abort());
   let searches=0,routes=0;
@@ -28,7 +34,7 @@ const path=require('node:path'),http=require('node:http');
   });
   await page.route('https://router.project-osrm.org/route/**',r=>{
    routes++;return r.fulfill({json:{code:'Ok',routes:[{distance:420,duration:80,geometry:{type:'LineString',coordinates:[start,turn,end]},
-    legs:[{steps:[{name:'A',distance:190,maneuver:{type:'depart',location:start}},{name:'B',distance:230,maneuver:{type:'turn',modifier:'left',location:turn}},{name:'',distance:0,maneuver:{type:'arrive',location:end}}]}]}]}});
+    legs:[{steps:[{name:'A',distance:190,maneuver:{type:'depart',location:start}},{name:'A Very Long Junction Name That Must Not Cover the Navigation Map',distance:230,maneuver:{type:'turn',modifier:'left',location:turn}},{name:'',distance:0,maneuver:{type:'arrive',location:end}}]}]}]}});
   });
   await page.goto(origin+'/roadside/index.html');await page.locator('[data-case=traffic]').click();
   assert.equal(await page.locator('[data-case=traffic]').getAttribute('aria-pressed'),'true');
@@ -44,6 +50,12 @@ const path=require('node:path'),http=require('node:http');
   await quick.click();await page.waitForFunction(()=>document.querySelector('.tabloh-map-route-action')?.textContent==='Start guidance');
   assert.equal(routes,1);await quick.click();
   await panel.locator('.tabloh-nav-guidance[data-mode=live]').waitFor();
+  await panel.locator('.tabloh-nav-turn-icon').waitFor();
+  await page.evaluate(()=>driveTestFix(31.20025,30.03,90,8));
+  await panel.locator('.tabloh-nav-car-arrow').waitFor();
+  const compass=panel.locator('.tabloh-map-compass');
+  assert.equal(await compass.getAttribute('aria-pressed'),'true');
+  await page.waitForFunction(()=>Math.abs((document.querySelector('.tabloh-map-compass-needle')?.style.transform.match(/[-.\d]+(?=deg)/)?.[0]||0))>10);
   // Voice/GPS messages can be nonempty during guidance. Physical Leaflet controls
   // stay on the left even when the document switches writing direction.
   for(const dir of ['rtl','ltr'])for(const [width,height] of [[320,568],[640,240],[1024,350]]){
@@ -55,11 +67,16 @@ const path=require('node:path'),http=require('node:http');
     const rect=selector=>el.querySelector(selector).getBoundingClientRect();
     const separate=(a,b)=>a.right<=b.left||b.right<=a.left||a.bottom<=b.top||b.bottom<=a.top;
     return separate(status.getBoundingClientRect(),rect('.tabloh-nav-map-tools'))&&
-     separate(rect('.tabloh-nav-guidance'),rect('.tabloh-map-compass'));
+     separate(rect('.tabloh-nav-guidance'),rect('.tabloh-map-compass'))&&
+     separate(rect('.tabloh-nav-guidance'),rect('.tabloh-nav-map-tools'))&&
+     rect('.tabloh-nav-guidance').width<=256&&rect('.tabloh-nav-guidance').height<=94;
    },dir);
    assert.ok(layout,dir+' '+width+'×'+height+' map controls cover guidance or status');
   }
-  const compass=panel.locator('.tabloh-map-compass');await compass.click();assert.equal(await compass.getAttribute('aria-pressed'),'true');
+  const tapHighlight=await panel.locator('.tabloh-map').evaluate(node=>getComputedStyle(node).webkitTapHighlightColor);
+  assert.equal(tapHighlight,'rgba(0, 0, 0, 0)');
+  if(process.env.TABLOH_MENU_CAPTURES)await page.screenshot({path:path.join(process.env.TABLOH_MENU_CAPTURES,'compact-turn-1024.png')});
+  await compass.click();assert.equal(await compass.getAttribute('aria-pressed'),'false');
   await panel.locator('.leaflet-control-zoom-in').click();await panel.locator('.tabloh-map-location-control button').click();
   await quick.click();await page.waitForFunction(()=>!document.querySelector('#navJourney').classList.contains('tabloh-guiding'));
   assert.equal(await page.evaluate(()=>TablohPlatform.handleBack()),'map-card');await panel.waitFor({state:'hidden'});await page.locator('.auto-nav').waitFor();

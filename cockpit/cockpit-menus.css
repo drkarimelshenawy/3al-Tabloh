@@ -106,3 +106,84 @@
 .precision-ui[data-runtime] .cockpit-dialog-heading .precision-action-close{
  position:static;margin:0;background:#132c40;color:#f7f0e3;border-color:#8cacbd;
 }
+
+/* Short head-unit screens: reserve room for the complete transport button row. */
+@media (orientation:landscape) and (max-height:440px) {
+ .precision-ui[data-runtime=drive] .auto-media{
+  grid-template-columns:minmax(0,32px) minmax(0,1fr) 40px;
+  grid-template-rows:40px 10px 34px;
+  align-content:center;padding:4px;gap:2px 4px;
+ }
+ .precision-ui[data-runtime=drive] .auto-media .precision-media-source{
+  inline-size:40px;block-size:40px;min-inline-size:40px;min-block-size:40px;padding:8px;
+ }
+ .precision-ui[data-runtime=drive] .auto-media :is(.media-art,.precision-media-metadata){max-block-size:38px;min-block-size:0}
+ .precision-ui[data-runtime=drive] .auto-media .precision-media-metadata{overflow:hidden}
+ .precision-ui[data-runtime=drive] .auto-media #autoPlayback{
+  display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  line-height:1.15;font-size:clamp(10px,1.35vw,13px);
+ }
+ .precision-ui[data-runtime=drive] .auto-media .auto-transport{min-block-size:34px;block-size:34px}
+ .precision-ui[data-runtime=drive] .auto-media .auto-transport button{
+  min-block-size:34px;block-size:34px;padding-block:3px;align-self:center;
+ }
+ .precision-ui[data-runtime=drive] .auto-media .auto-transport button[data-auto-action="play"]{
+  aspect-ratio:1;border-radius:50%;inline-size:34px;max-inline-size:100%;margin-inline:auto;
+ }
+ .precision-ui[data-runtime=drive] .auto-media .precision-seek{min-block-size:0;max-block-size:10px;margin-block:0}
+ .precision-ui[data-runtime=drive] .auto-vehicle{align-items:start;align-content:start;grid-template-rows:auto}
+ .precision-ui[data-runtime=drive] .auto-vehicle>div{justify-content:start}
+}
+
+/* Launch first. Editing folders is a separate, reversible mode. */
+.precision-ui[data-runtime] #driveAppsPanel .drive-app-toolbar{
+ display:grid;grid-template-columns:minmax(0,1fr) repeat(3,44px);
+ gap:6px;align-items:center;min-width:0;
+}
+.precision-ui[data-runtime] #driveAppsPanel .drive-app-toolbar select{
+ grid-column:1/-1;justify-self:start;width:min(100%,18rem);font-size:.85rem;
+}
+.precision-ui[data-runtime] #driveAppsPanel .drive-app-toolbar .drive-app-icon-action{
+ display:grid;place-items:center;width:44px;height:44px;min-width:44px;padding:0;
+}
+.precision-ui[data-runtime] #driveAppsPanel .drive-app-icon-action[aria-pressed="true"]{color:#ffd69a;border-color:#ffd69a}
+.precision-ui[data-runtime] #driveAppsPanel .drive-app-safety{font-size:.74rem;margin:0;line-height:1.25}
+.precision-ui[data-runtime] #driveAppsPanel #driveAppsStatus{margin:0;font-size:.77rem}
+.precision-ui[data-runtime] #driveAppsPanel .drive-apps-list{
+ grid-template-columns:repeat(auto-fill,minmax(min(100%,92px),1fr));gap:7px;align-items:start;
+}
+.precision-ui[data-runtime] #driveAppsPanel .drive-app-row{min-width:0;gap:4px;position:relative}
+.precision-ui[data-runtime] #driveAppsPanel .drive-app-button{
+ padding:6px 4px;min-height:72px;gap:4px;font-size:.8rem;
+}
+.precision-ui[data-runtime] #driveAppsPanel .drive-app-label{
+ width:100%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;text-align:center;
+}
+.precision-ui[data-runtime] #driveAppsPanel .drive-app-symbol{width:35px;height:35px;min-height:35px}
+.precision-ui[data-runtime] #driveAppsPanel:not([data-managing-apps="true"]) :is(.drive-folder-tools,.drive-app-favorite,.drive-app-row select){display:none!important}
+.precision-ui[data-runtime] #driveAppsPanel[data-managing-apps="true"] .drive-apps-list{
+ grid-template-columns:repeat(auto-fill,minmax(min(100%,148px),1fr));
+}
+
+@media(min-width:680px){
+ .precision-ui[data-runtime] #driveAppsPanel .drive-app-toolbar{
+  grid-template-columns:minmax(0,1fr) repeat(3,44px) minmax(130px,170px);
+ }
+ .precision-ui[data-runtime] #driveAppsPanel .drive-app-toolbar select{grid-column:auto;width:100%}
+}
+.precision-ui[data-runtime] .smart-media-advanced{
+ display:grid;gap:7px;margin:8px 0;min-width:0
+}
+.precision-ui[data-runtime] .smart-media-advanced summary{
+ min-height:44px;box-sizing:border-box;padding:10px 8px;border-top:1px solid #536c77;cursor:pointer
+}
+.precision-ui[data-runtime] .smart-media-advanced[open]>:not(summary){
+ display:block;width:100%;margin:5px 0;
+}
+.precision-ui[data-runtime] .smart-media-dialog>.precision-pref-open{width:100%;border-color:#8ba5b9}
+
+@media (orientation:landscape) and (max-height:440px){
+ .precision-ui[data-runtime=drive] .auto-vehicle>div:has([data-active-vehicle]:not(:disabled))>b{display:none}
+ .precision-ui[data-runtime=drive] .auto-vehicle [data-active-vehicle]:not(:disabled){order:-1}
+ .precision-ui[data-runtime=drive] .auto-vehicle>div>small:first-child{order:-2}
+}
