@@ -73,7 +73,8 @@ test('manufacturer PNG is not recolored and favorites order is persisted',()=>{
  assert.match(css,/background:transparent;border:0;filter:none/);
  assert.match(ui,/favorite-order:v1/);
  assert.match(ui,/precision-favorite-editor/);
- assert.match(ui,/Restore default shortcuts|استعادة الاختصارات الأساسية/);
+ // AutoHome favorites are user-selected only; the retired built-in shortcut reset must stay absent.
+ assert.doesNotMatch(ui,/Restore default shortcuts|استعادة الاختصارات الأساسية/);
 });
 test('viewport adaptive geometry preserves dial limits and media controls',()=>{
  const css=read('cockpit/precision-ui.css'),html=read('cockpit/index.html');
