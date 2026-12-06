@@ -36,7 +36,7 @@ async function showMore(){
    row('privacy-controls','insurance',T('الخصوصية والبيانات','Privacy and data'),T('تسجيل الجهاز والتشخيص وحذف البيانات','Device registration, diagnostics and data deletion'))
   ]),
   group(T('المركبات والسائقون','Vehicles and drivers'),[
-   row('cars','car',T('سياراتي','My cars'),T('إدارة المركبات والوقود المفضل','Manage vehicles and preferred fuel')),
+   row('cars','car',tr('cars'),T('إدارة المركبات والوقود المفضل','Manage vehicles and preferred fuel')),
    row('drivers','license',T('ملفات السائقين','Driver profiles'),T('رخص القيادة والتذكيرات','Driving licences and reminders')),
    row('fuel','fuel',T('الوقود والأسعار','Fuel and prices'),T('الأسعار الحالية لأنواع الوقود','Current prices by fuel type'))
   ]),

@@ -433,3 +433,23 @@ html.dark #app .odo-studio-history button{color:#ffbd80}
 #app .odo-studio-steps small{color:var(--odo-hint)}
 #app .odo-studio-steps button{background:var(--odo-card);border-color:var(--odo-edge);color:var(--odo-ink)}
 #app .odo-studio-steps button[aria-pressed=true]{background:color-mix(in srgb,#ef8d34 18%,var(--odo-card));border-color:#c48950;color:var(--odo-ink)}
+
+/* Short garage entry reveal; no launch splash, pointer interception or loading gate. */
+#app .tabloh-garage-head{display:flex!important;align-items:center;justify-content:space-between;gap:8px;margin:5px 12px 8px;padding:5px 0;border:0;background:transparent;flex-wrap:wrap}
+#app .tabloh-garage-head h1{margin:0;min-width:0;font-size:clamp(17px,4.5vw,24px);color:var(--studio-ink,#142b40)}
+#app .tabloh-garage-actions{display:flex;align-items:center;gap:6px;min-width:0}
+#app .tabloh-garage-actions .secondary{font-size:clamp(10px,2.9vw,14px);padding:4px 8px;min-height:36px;white-space:nowrap}
+#app .tabloh-garage-actions .circle-add{width:37px;height:37px;min-width:37px;min-height:37px;padding:0;line-height:1}
+#app>.app-frame>.app-scroll.garage-reveal-active{position:relative;isolation:isolate}
+#app .garage-shutter{
+ position:absolute;inset:0;z-index:5;overflow:hidden;pointer-events:none;display:grid;place-items:center;color:#edf5fc;
+ background:radial-gradient(ellipse at 50% 41%,#45648430,transparent 66%),repeating-linear-gradient(180deg,#101d2a 0,#283849 1px,#182737 9px,#111b28 12px,#090f18 13px);
+ box-shadow:0 6px 16px #09121d70;animation:tabloh-garage-open 510ms cubic-bezier(.38,.05,.23,1) both;
+}
+#app .garage-shutter-mark{display:flex;align-items:center;gap:8px;padding:7px 11px;font-size:20px;border:1px solid #627891;border-radius:10px;background:#101d2a;color:#f5f7fa}
+#app .garage-shutter-mark svg{width:24px;height:24px;color:#ff9a43}
+#app .garage-shutter i{position:absolute;inset:auto 0 0;height:3px;background:#ff993d;box-shadow:0 0 11px #ee711e}
+@keyframes tabloh-garage-open{0%,8%{transform:translate3d(0,0,0)}100%{transform:translate3d(0,-104%,0)}}
+@media(prefers-reduced-motion:reduce){#app .garage-shutter{display:none;animation:none}}
+
+#app .garage-shutter-clip{position:absolute;inset:0;z-index:5;overflow:hidden;pointer-events:none}

@@ -59,7 +59,7 @@ async function dashboard(v){
  const upcomingHtml=upcoming.length?upcoming.map(x=>{let due=dueLabel(x),state=((x.km!=null&&x.km<0)||(x.days!=null&&x.days<0))?'overdue':((x.km===0)||(x.days===0))?'due':'soon';return `<div class="premium-up-row"><b class="premium-up-icon ${x.kind}">${icon(x.kind==='maint'?'wrench':'doc')}</b><span><strong>${esc(x.title)}</strong><small>${x.kind==='maint'&&x.raw.nextDueOdometer?(ar?`مستحقة عند ${num(x.raw.nextDueOdometer)} كم`:`Due at ${num(x.raw.nextDueOdometer)} km`):x.raw.expiryDate?date(x.raw.expiryDate):''}</small></span><em class="${state}">${due}</em><i>‹</i></div>`}).join(''):`<div class="dash-empty">${ar?'لا توجد مواعيد قريبة حاليا':'No upcoming items right now'}</div>`;
  const fuelType=v.vehicleKind==='scooter_electric'?(ar?'كهرباء':'Electric'):v.fuelType||v.preferredFuel||(ar?'غير محدد':'Not set');
  const navItems=[
-  ['garage','cars','#/cars',T('مرآب السيارات','Garage')],
+  ['garage','cars','#/cars',tr('cars')],
   ['service','maintenance','#/maintenance',T('الصيانة','Maintenance')],
   ['diagnosis','diagnostics','#/module/diagnostics',T('التشخيص','Diagnostics')],
   ['journey','trip','#/module/trips',T('الرحلات','Trips')],
