@@ -4,7 +4,6 @@ on:
   push:
     branches: [feat/altabloh-maintenance-ui-20261206]
     paths:
-      - '.github/workflows/qa-workshop-1.0.9.0.yml'
       - 'cockpit/**'
       - 'src/**'
       - 'assets/**'
@@ -185,6 +184,11 @@ jobs:
           if-no-files-found: error
 
   upgrade:
+    name: Upgrade with ${{ matrix.fixture }}
+    strategy:
+      fail-fast: false
+      matrix:
+        fixture: [profile, trip]
     needs: signed-qa
     if: >-
       ${{ !cancelled() && github.ref == 'refs/heads/feat/altabloh-maintenance-ui-20261206' &&
@@ -226,6 +230,7 @@ jobs:
       - name: Upgrade an installed signed app with data
         uses: reactivecircus/android-emulator-runner@v2
         env:
+          UPGRADE_FIXTURE: ${{ matrix.fixture }}
           BASELINE_APK: ${{ runner.temp }}/original.apk
           CANDIDATE_APK: verified-apk/AlTabloh-1.0.9.0-QA-signed.apk
         with:
@@ -233,10 +238,12 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_5
+          ram-size: 3584M
+          disk-size: 3072M
           disable-animations: true
           script: python scripts/verify-signed-upgrade.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: AlTabloh-1.0.9.0-upgrade
+          name: AlTabloh-1.0.9.0-upgrade-${{ matrix.fixture }}
           path: upgrade-qa/

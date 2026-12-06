@@ -53,8 +53,15 @@ def find(view, label):
 def wait_for(label, advance_with=None):
     deadline = time.monotonic() + 100
     anr_captured = False
+    data = b"<hierarchy/>"
     while time.monotonic() < deadline:
-        adb("shell", "uiautomator", "dump", "/sdcard/upgrade-qa.xml")
+        try:
+            adb("shell", "uiautomator", "dump", "/sdcard/upgrade-qa.xml")
+        except subprocess.CalledProcessError as error:
+            if error.returncode != 137:
+                raise
+            time.sleep(2)
+            continue
         data = adb("shell", "cat", "/sdcard/upgrade-qa.xml")
         tree = ET.fromstring(data)
         if find(tree, label) is not None:
@@ -108,49 +115,47 @@ def finish_fixture_trip():
     raise AssertionError("Baseline native trip did not finish")
 
 
+def verify_profile():
+    launch()
+    wait_for("Next", "English")
+    wait_for("Get Started", "3")
+    wait_for("Continue without an account", "Get Started")
+    wait_for("Add your first vehicle", "Continue without an account")
+    (EVIDENCE / "before.png").write_bytes(adb("exec-out", "screencap", "-p"))
+    adb("shell", "am", "force-stop", PACKAGE)
+    install_candidate(os.environ["CANDIDATE_APK"])
+    launch()
+    wait_for("Add your first vehicle")
+    (EVIDENCE / "after.png").write_bytes(adb("exec-out", "screencap", "-p"))
+    print("PASS signed upgrade kept English and IndexedDB local profile and onboarding settings")
+
+
+def verify_trip():
+    adb("root")
+    adb("wait-for-device")
+    for permission in ("ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION"):
+        adb("shell", "pm", "grant", PACKAGE, "android.permission." + permission)
+    trip_path, before = finish_fixture_trip()
+    adb("shell", "am", "force-stop", PACKAGE)
+    adb("unroot")
+    install_candidate(os.environ["CANDIDATE_APK"])
+    adb("root")
+    adb("wait-for-device")
+    after = adb("shell", "cat", trip_path)
+    assert before == after and json.loads(after)["vehicleId"] == "qa-upgrade-car"
+    digest = hashlib.sha256(after).hexdigest()
+    (EVIDENCE / "trip-upgrade.txt").write_text("1.0.8.9 → 1.0.9.0 via install -r. Completed native trip SHA-256 before and after: " + digest + "\n")
+    print("PASS signed in-place upgrade preserved the finished trip byte-for-byte", flush=True)
+
+
 EVIDENCE.mkdir(exist_ok=True)
-# Exercise the offline app on a car-sized software-rendered emulator. Keep Google
-# Play background work and remote release checks out of this local storage test.
-adb("root")
-adb("wait-for-device")
+# Each fixture gets a fresh emulator and the two original-signed APKs.
 adb("shell", "cmd", "connectivity", "airplane-mode", "enable")
 adb("shell", "svc", "wifi", "disable")
 adb("shell", "wm", "size", "720x1280")
 adb("shell", "wm", "density", "240")
 adb("install", os.environ["BASELINE_APK"])
-# This exercise tests storage migration. Accept notification permission before onboarding.
+assert "versionName=1.0.8.9" in adb("shell", "dumpsys", "package", PACKAGE).decode()
 adb("shell", "pm", "grant", PACKAGE, "android.permission.POST_NOTIFICATIONS")
-for permission in ("ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION"):
-    adb("shell", "pm", "grant", PACKAGE, "android.permission." + permission)
-# The emulator's test user can instrument the installed non-exported service.
-# Android itself creates the history record in the application's private store.
-trip_path, before_trip = finish_fixture_trip()
-launch()
-# A WebView can expose a button before its startup cover stops intercepting taps.
-# Drive each transition until Android actually exposes the following screen.
-onboarding_error = None
-try:
-    wait_for("Next", "English")
-    wait_for("Get Started", "3")
-    wait_for("Continue without an account", "Get Started")
-    wait_for("Add your first vehicle", "Continue without an account")
-except AssertionError as error:
-    onboarding_error = error
-(EVIDENCE / "before.png").write_bytes(adb("exec-out", "screencap", "-p"))
-adb("shell", "am", "force-stop", PACKAGE)
-adb("unroot")
-install_candidate(os.environ["CANDIDATE_APK"])
-adb("root")
-adb("wait-for-device")
+{"profile": verify_profile, "trip": verify_trip}[os.environ["UPGRADE_FIXTURE"]]()
 assert "versionName=1.0.9.0" in adb("shell", "dumpsys", "package", PACKAGE).decode()
-after_trip = adb("shell", "cat", trip_path)
-assert before_trip == after_trip and json.loads(after_trip)["vehicleId"] == "qa-upgrade-car"
-digest = hashlib.sha256(after_trip).hexdigest()
-(EVIDENCE / "trip-upgrade.txt").write_text("1.0.8.9 → 1.0.9.0 via install -r. Completed native trip SHA-256 before and after: " + digest + "\n")
-print("PASS signed in-place upgrade preserved the finished trip byte-for-byte", flush=True)
-launch()
-if onboarding_error:
-    raise onboarding_error
-wait_for("Add your first vehicle")
-(EVIDENCE / "after.png").write_bytes(adb("exec-out", "screencap", "-p"))
-print("PASS signed upgrade kept English and IndexedDB local profile and onboarding settings")
