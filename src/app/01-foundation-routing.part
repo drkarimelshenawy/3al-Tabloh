@@ -100,6 +100,7 @@ async function route(){
       if(sub==='drivers')return await (settingsDrivers());
       if(sub==='notifications')return await (settingsNotifications());
       if(sub==='appearance')return settingsAppearance();
+      if(sub==='cockpit-shortcuts')return settingsCockpitShortcuts();
       if(sub==='fuel')return await (settingsFuel());
       if(sub==='language')return await (settingsLanguage());
       if(sub==='backup')return await (settingsBackup());

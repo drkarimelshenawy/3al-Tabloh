@@ -100,6 +100,7 @@ async function route(){
       if(sub==='drivers')return await (settingsDrivers());
       if(sub==='notifications')return await (settingsNotifications());
       if(sub==='appearance')return settingsAppearance();
+      if(sub==='cockpit-shortcuts')return settingsCockpitShortcuts();
       if(sub==='fuel')return await (settingsFuel());
       if(sub==='language')return await (settingsLanguage());
       if(sub==='backup')return await (settingsBackup());
@@ -951,7 +952,8 @@ async function showMore(){
   group(T('تفضيلات التطبيق','App preferences'),[
    row('notifications','bell',T('الإشعارات والتذكيرات','Notifications and reminders'),T('المواعيد والأذونات','Timing and permissions')),
    row('appearance','sun',T('المظهر','Appearance'),T('الثيم والخلفية واللون المميز','Theme, background and accent')),
-   row('language','language',T('اللغة','Language'),T('العربية','English'))
+   row('language','language',T('اللغة','Language'),T('العربية','English')),
+   ...(cockpitShortcutBridge()?[row('cockpit-shortcuts','car',T('اختصارات الشاشة الرئيسية','Home screen shortcuts'),T('وضع القيادة وAutoHome','Drive Mode and AutoHome'))]:[])
   ]),
   group(T('معلومات التطبيق','App information'),[
    row('about','about',T('حول التطبيق','About'),T('الإصدار والتحديثات والدعم','Version, updates and support'))
@@ -961,6 +963,45 @@ async function showMore(){
  document.querySelectorAll('.settings-organized [data-settings]').forEach(b=>b.onclick=()=>{
   const x=b.dataset.settings;routePath(x==='cars'?'#/cars':'#/settings/'+x);
  });
+}
+function cockpitShortcutBridge(){
+ if(window.Capacitor?.isNativePlatform?.()!==true)return null;
+ const bridge=window.Capacitor?.Plugins?.TablohDrive;
+ return typeof bridge?.pinCockpitShortcut==='function'&&typeof bridge?.shortcutSetupStatus==='function'?bridge:null;
+}
+function settingsCockpitShortcuts(){
+ const bridge=cockpitShortcutBridge();
+ const title=T('اختصارات الشاشة الرئيسية','Home screen shortcuts');
+ const unavailable=T('إضافة الاختصارات مش متاحة على اللانشر الحالي.','Pinning shortcuts is not available on the current launcher.');
+ if(!bridge)return settingsBack(title,`<p class="panel">${T('الاختصارات متاحة في تطبيق أندرويد فقط.','Shortcuts are available in the Android app only.')}</p>`);
+ settingsBack(title,`<section class="settings-data-stack"><article class="settings-privacy-card">
+ <h2>${T('افتح الوضع مباشرة','Open a mode directly')}</h2>
+ <p>${T('اضغط مطوّلًا على أيقونة «ع التابلوه» الأصلية عشان تختار الوضع، أو ضيف أيقونة مستقلة من هنا.','Touch and hold the main 3al-Tabloh icon to choose a mode, or pin a separate icon here.')}</p>
+ <div class="settings-account-actions">
+ <button type="button" class="secondary" data-cockpit-pin="drive" disabled>${T('إضافة وضع القيادة','Add Drive Mode')}</button>
+ <button type="button" class="secondary" data-cockpit-pin="autohome" disabled>${T('إضافة AutoHome','Add AutoHome')}</button>
+ </div><p id="cockpitPinStatus" role="status" aria-live="polite"></p></article></section>`);
+ const status=document.getElementById('cockpitPinStatus');
+ const buttons=[...document.querySelectorAll('[data-cockpit-pin]')];
+ let supported=false,busy=false;
+ const controls=()=>buttons.forEach(button=>{button.disabled=!supported||busy});
+ Promise.resolve().then(()=>bridge.shortcutSetupStatus()).then(value=>{
+  supported=value?.pinSupported===true;
+  if(!supported)status.textContent=unavailable;
+ }).catch(()=>{status.textContent=unavailable}).finally(controls);
+ buttons.forEach(button=>{button.onclick=async()=>{
+  const mode=button.dataset.cockpitPin;
+  if(busy||!supported||(mode!=='drive'&&mode!=='autohome'))return;
+  busy=true;controls();
+  try{
+   const result=await bridge.pinCockpitShortcut({mode});
+   status.textContent=result?.requested===true
+    ?T('أكّد الإضافة من نافذة أندرويد لو ظهرت.','Confirm the pin request in Android if prompted.')
+    :unavailable;
+  }catch(error){
+   status.textContent=error?.message==='PIN_UNSUPPORTED'?unavailable:T('ما قدرناش نطلب إضافة الاختصار. جرّب تاني.','Could not request the shortcut. Try again.');
+  }finally{busy=false;controls()}
+ }});
 }
 function settingsAppearance(){const ar=currentLang==='ar';settingsBack(T('المظهر والثيم','Appearance & theme'),TablohGarajProUI.settings(ar,localStorage.getItem('3at-theme')||'system',localStorage.getItem('3at-gpro-accent')||'orange',localStorage.getItem('3at-gpro-background')||'none'));document.getElementById('gproMode').onchange=event=>{const mode=event.target.value;if(mode==='auto')localStorage.removeItem('3at-theme');else localStorage.setItem('3at-theme',mode);applyTheme()};const backgroundControls=document.getElementById('gproBackground');backgroundControls.querySelectorAll('[data-pg7-background]').forEach(btn=>btn.onclick=()=>{const value=btn.dataset.pg7Background;if(!['none','glow','titanium'].includes(value))return;localStorage.setItem('3at-gpro-background',value);applyTheme();backgroundControls.querySelectorAll('[data-pg7-background]').forEach(x=>x.setAttribute('aria-pressed',String(x===btn)))});document.querySelectorAll('button[data-gpro-accent]').forEach(btn=>btn.onclick=()=>{if(!Object.hasOwn(TablohGarajPro.accents,btn.dataset.gproAccent))return;localStorage.setItem('3at-gpro-accent',btn.dataset.gproAccent);applyTheme();document.querySelectorAll('button[data-gpro-accent]').forEach(x=>x.setAttribute('aria-pressed',String(x===btn)))})}
 function settingsBack(title,body,{parent='#/settings',parentLabel=T('الإعدادات','Settings')}={}){

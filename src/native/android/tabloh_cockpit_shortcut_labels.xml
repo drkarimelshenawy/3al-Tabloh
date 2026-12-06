@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tabloh_shortcut_drive_label">Drive Mode</string>
+    <string name="tabloh_shortcut_autohome_label">AutoHome</string>
+</resources>

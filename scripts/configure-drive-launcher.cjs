@@ -75,6 +75,14 @@ if(!xml.includes(mediaMarker)){
  if(!xml.includes('</application>'))throw Error('Unknown Android manifest for MediaSession');
  xml=xml.replace('</application>',service+'    </application>');
 }
+// Declare the long-press entries only on the original MAIN/LAUNCHER icon, not the optional HOME alias.
+const shortcutsMeta='<meta-data android:name="android.app.shortcuts" android:resource="@xml/tabloh_cockpit_shortcuts" />';
+const mainActivity=/<activity\b[^>]*\bandroid:name="\.MainActivity"[^>]*>[\s\S]*?<\/activity>/;
+const main=xml.match(mainActivity)?.[0];
+if(!main||!/<category android:name="android.intent.category.LAUNCHER"\s*\/>/.test(main))throw Error('Main launcher entry missing');
+if(!main.includes('android.app.shortcuts')){
+ xml=xml.replace(mainActivity,block=>block.replace('</activity>',shortcutsMeta+'\n        </activity>'));
+}else if(!main.includes(shortcutsMeta))throw Error('Conflicting launcher shortcuts metadata');
 verifyOrWrite(manifest,xml);
 let java=fs.readFileSync(activity,'utf8');
 const legacyDispatch=/[\r\n]+        \/\/ 3al-Tabloh AutoHome HOME intent dispatch[\s\S]*?\n        }\r?\n/;
@@ -139,6 +147,17 @@ for(const name of ['tabloh_shortcut_drive','tabloh_shortcut_autohome']){
  const art=fs.readFileSync(source,'utf8');
  if(check){if(!fs.existsSync(target)||fs.readFileSync(target,'utf8')!==art)throw Error('Missing cockpit shortcut icon '+name);}
  else{fs.mkdirSync(path.dirname(target),{recursive:true});fs.writeFileSync(target,art);}
+}
+for(const [name,folder] of [
+ ['tabloh_cockpit_shortcuts.xml','xml'],
+ ['tabloh_cockpit_shortcut_labels.xml','values'],
+ ['tabloh_cockpit_shortcut_labels_ar.xml','values-ar'],
+]){
+ const source=path.resolve(__dirname,'..','src','native','android',name);
+ const target=path.join(base,'res',folder,name.replace('_ar.xml','.xml'));
+ const content=fs.readFileSync(source,'utf8');
+ if(check){if(!fs.existsSync(target)||fs.readFileSync(target,'utf8')!==content)throw Error('Missing cockpit shortcuts resource '+target);}
+ else{fs.mkdirSync(path.dirname(target),{recursive:true});fs.writeFileSync(target,content);}
 }
 // Optional experimental bridge; existing Drive, HOME and trip registration remain unchanged.
 for(const name of ['TablohIntegrationPlugin.java','TablohIntegrationPolicy.java']){

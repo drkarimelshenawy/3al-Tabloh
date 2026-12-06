@@ -65,7 +65,7 @@ test('Cockpit generator migrates the old HOME handler without duplicating the wa
     @Override public void onNewIntent(android.content.Intent intent) {
         super.onNewIntent(intent);
     }
-}`],[manifest,'<manifest><application><activity android:name=".MainActivity" /></application></manifest>']]);
+}`],[manifest,'<manifest><application><activity android:name=".MainActivity"><intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter></activity></application></manifest>']]);
  const memory={existsSync:p=>files.has(p)||fs.existsSync(p),readFileSync:(p,encoding)=>files.get(p)??fs.readFileSync(p,encoding),
   writeFileSync:(p,data)=>files.set(p,data),mkdirSync(){}};
  const run=check=>vm.runInNewContext(read('scripts/configure-drive-launcher.cjs'),{__dirname:dir,
@@ -78,5 +78,14 @@ test('Cockpit generator migrates the old HOME handler without duplicating the wa
  assert.match(generated,/if \(!url\.equals\(view\.getUrl\(\)\)\) view\.loadUrl\(url\)/);
  assert.match(generated,/else return;/);
  assert.ok(files.has(path.join(root,main,'res/drawable/tabloh_shortcut_autohome.xml')));
+ const xml=files.get(manifest);
+ const ordinary=xml.match(/<activity .*?<\/activity>/s)[0];
+ const home=xml.match(/<activity-alias.*?<\/activity-alias>/s)[0];
+ assert.match(ordinary,/android:name="android.app.shortcuts" android:resource="@xml\/tabloh_cockpit_shortcuts"/);
+ assert.doesNotMatch(home,/android.app.shortcuts/);
+ for (const pathName of ['res/xml/tabloh_cockpit_shortcuts.xml','res/values/tabloh_cockpit_shortcut_labels.xml','res/values-ar/tabloh_cockpit_shortcut_labels.xml']) assert.ok(files.has(path.join(root,main,pathName)));
+ const stable=[...files];
+ run(false);
+ assert.deepEqual([...files],stable,'repeat generation must be idempotent');
  assert.doesNotThrow(()=>run(true));
 });
