@@ -77,7 +77,15 @@ async function check(page,panel,control,expectSticky,label){
       if(action==='apps'){
        await panel.locator('.drive-app-button').first().waitFor({timeout:2500});
        assert.equal(await panel.locator('.drive-app-row select:visible').count(),0);
-       const search=panel.locator('#driveAppsSearch');await search.fill('Test Music');
+       const search=panel.locator('#driveAppsSearch');
+       assert.equal(await search.isVisible(),false);
+       const filter=panel.locator('.drive-app-toolbar [aria-expanded]').last();
+       await filter.click();await panel.locator('.drive-app-query select').waitFor();await filter.click();
+       assert.equal(await panel.locator('.drive-app-query select').isVisible(),false);
+       const lean=await panel.evaluate(el=>el.querySelector('.drive-app-button').getBoundingClientRect().top-el.getBoundingClientRect().top);
+       assert.ok(lean<=78,'Drawer grid starts '+lean+'px below its top');
+       await panel.locator('.drive-app-toolbar [aria-expanded]').first().click();
+       await search.fill('Test Music');
        assert.equal(await panel.locator('.drive-app-button').count(),1);
        await panel.locator('.drive-app-button').click();
        assert.equal(await page.evaluate(()=>fixtureLaunched),'com.example.fixture0');
@@ -89,6 +97,8 @@ async function check(page,panel,control,expectSticky,label){
        await panel.locator('.drive-app-toolbar [aria-pressed]').first().click();
        assert.equal(await panel.locator('.drive-app-button').count(),1);
        await search.fill('');
+       await panel.locator('.drive-app-toolbar [aria-expanded]').first().click();
+       assert.equal(await search.isVisible(),false);
        await panel.locator('.drive-app-toolbar [aria-pressed]').first().click();
        if(process.env.TABLOH_MENU_CAPTURES&&[390,1024].includes(width)){
         await page.screenshot({path:path.join(process.env.TABLOH_MENU_CAPTURES,'app-drawer-'+mode+'-'+width+'.png')});
@@ -152,6 +162,14 @@ async function check(page,panel,control,expectSticky,label){
       }
      }
      await use('launcher','#precisionHomeChoice',true);
+     if(width>=640&&width>height){
+      const opts=page.locator('.navigation-tools button[aria-label="'+(language==='ar'?'إعدادات الملاحة':'Navigation settings')+'"]');
+      await opts.click({timeout:2500});
+      const navPanel=page.locator('#navigationPanel[open]:not(.tabloh-map-expanded)');
+      const navBox=await navPanel.boundingBox();
+      assert.ok(navBox&&navBox.width<=341&&navBox.height<=height*.76+1,prefix+' map menu is not compact');
+      await navPanel.locator('.runtime-close').click();
+     }
     }else{
      await use('apps','#driveAppsPanel');
      await use('settings','#driveLauncherPanel');
@@ -163,13 +181,19 @@ async function check(page,panel,control,expectSticky,label){
      await dialog.waitFor({timeout:1500});
      const close=dialog.getByRole('button',{name:language==='ar'?'إغلاق':'Close',exact:true});
      await check(page,dialog,'.precision-action-close',false,prefix+' media dialog');
+     const bounds=await dialog.boundingBox();
+     assert.ok(bounds.width<=341&&bounds.height<=Math.min(237,height*.72+1),prefix+' media menu covers too much');
+     assert.equal(await dialog.locator('.smart-media-advanced').evaluate(n=>n.open),false);
+     await dialog.locator('.smart-media-advanced summary').click();
+     await dialog.locator('#smart-media-mode').waitFor();
      const overlap=await dialog.evaluate(node=>{
       const a=node.querySelector('.precision-action-close').getBoundingClientRect();
       const b=node.querySelector('select').getBoundingClientRect();
       return Math.min(a.right,b.right)>Math.max(a.left,b.left) && Math.min(a.bottom,b.bottom)>Math.max(a.top,b.top);
      });
      assert.equal(overlap,false,prefix+' media Close covers the first source setting');
-     if(process.env.TABLOH_MENU_CAPTURES&&mode==='drive'&&width===640) await page.screenshot({path:path.join(process.env.TABLOH_MENU_CAPTURES,'cockpit-menu-media-'+width+'.png')});
+     await dialog.locator('.smart-media-advanced summary').click();
+     if(process.env.TABLOH_MENU_CAPTURES&&mode==='drive'&&width===1024) await page.screenshot({path:path.join(process.env.TABLOH_MENU_CAPTURES,'cockpit-menu-media-'+width+'.png')});
      await close.scrollIntoViewIfNeeded();
      await close.click({timeout:2500});
      assert.equal(await page.locator('.smart-media-dialog').evaluate(n=>n.open),false);

@@ -133,7 +133,7 @@ test('seek accepts only bounded meaningful targets and Previous may restart the 
 test('live cockpit Play click reaches native HONOR resume, once and only when parked',async()=>{
  const vm=require('node:vm');
  class Element {
-  constructor(){this.events={};this.dataset={};this.attrs={};this.children=[];this.disabled=false;}
+  constructor(){this.events={};this.dataset={};this.attrs={};this.children=[];this.disabled=false;this.style={setProperty(){}};}
   addEventListener(name,handler){(this.events[name]||=[]).push(handler)}
   fire(name,event={}){for(const handler of this.events[name]||[])handler(event)}
   setAttribute(name,value){this.attrs[name]=value}
@@ -142,6 +142,7 @@ test('live cockpit Play click reaches native HONOR resume, once and only when pa
   append(...nodes){this.children.push(...nodes)}
   replaceChildren(...nodes){this.children=nodes}
   querySelector(key){return this.selectors?.[key]??null}
+  getBoundingClientRect(){return {top:80,right:990,bottom:180}}
   showModal(){this.open=true}
  }
  const doc=new Element(),player=new Element(),main=new Element(),card=new Element(),button=new Element();
@@ -156,7 +157,7 @@ test('live cockpit Play click reaches native HONOR resume, once and only when pa
  let done;
  const bridge={mediaSessions(){throw Error('legacy snapshot used in live mode')},controlMedia(){throw Error('wrong bridge')},
   resumeMedia(args){calls.push(args.packageName);return new Promise(resolve=>{done=resolve})}};
- const ctx={document:doc,requestAnimationFrame:cb=>cb(),setInterval:()=>1,clearInterval:()=>{},queueMicrotask,
+ const ctx={document:doc,innerWidth:1024,innerHeight:350,requestAnimationFrame:cb=>cb(),setInterval:()=>1,clearInterval:()=>{},queueMicrotask,
   addEventListener:listeners.addEventListener.bind(listeners),removeEventListener(){},
   Capacitor:{isNativePlatform:()=>true},TablohDriveNative:{plugin:()=>bridge},
   TablohIntegrationLive:{available:()=>true,snapshot:async()=>({access:true,sessions:[{...session}]}),control:async command=>{
@@ -202,6 +203,6 @@ test('live cockpit Play click reaches native HONOR resume, once and only when pa
  player.paused=false;player.fire('play');await new Promise(setImmediate);
  pick.fire('click',{preventDefault(){},stopImmediatePropagation(){}});
  const dialog=doc.body.children.at(-1);dialog.close=()=>{dialog.open=false};
- dialog.children.find(x=>x.className==='precision-pref-save').onclick();await new Promise(setImmediate);
+ dialog.children.find(x=>x.className==='smart-media-advanced').children.find(x=>x.className==='precision-pref-save').onclick();await new Promise(setImmediate);
  assert.equal(player.paused,false);assert.equal(seek.dataset.external,'false');
 });

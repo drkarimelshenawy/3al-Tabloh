@@ -320,11 +320,23 @@ function init(){
   }catch{status.textContent=say('تعذر اكتشاف مشغّلات الموسيقى.','Could not discover music players.')}
   apps.value=prefs.defaultApp||'';
  }
+ const placeMediaDialog=()=>{
+  const card=media.getBoundingClientRect(),width=root.innerWidth,height=root.innerHeight;
+  const widthLimit=Math.min(340,width-20),maxHeight=Math.max(96,Math.min(236,Math.floor(height*.72)));
+  const left=Math.max(10,Math.min(width-widthLimit-10,card.right-widthLimit));
+  const below=card.bottom+8, above=card.top-maxHeight-8;
+  const top=below+maxHeight<=height-8?below:above>=8?above:Math.max(8,Math.min(height-maxHeight-8,card.top+8));
+  dialog.style.setProperty('--media-menu-left',left+'px');
+  dialog.style.setProperty('--media-menu-top',top+'px');
+  dialog.style.setProperty('--media-menu-width',widthLimit+'px');
+  dialog.style.setProperty('--media-menu-height',maxHeight+'px');
+ };
+ root.addEventListener('resize',()=>{if(dialog.open)placeMediaDialog()});
  function openDialog(){
   mode.value=live&&prefs.mode==='local'&&!prefs.localOnly&&!player.getAttribute('src')?'auto':prefs.mode||'auto';status.textContent='';
   if(live){heading.textContent=say('مشغّل الميديا','Media player');modeLabel.textContent=say('وضع التشغيل (اختياري)','Playback mode (optional)');}
   apps.value=prefs.defaultApp||'';
-  if(!dialog.open)dialog.showModal();void loadApps();
+  if(!dialog.open){advanced.open=false;placeMediaDialog();dialog.showModal()}void loadApps();
  }
  pick.addEventListener('click',event=>{
   event.preventDefault();event.stopImmediatePropagation();openDialog();

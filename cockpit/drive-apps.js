@@ -31,7 +31,31 @@ function init(){
  const favoritesFilter=iconButton(doc.createElement('button'),say('المفضلة فقط','Favorites only'),'<path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1L3.2 9.4l6.1-.9z"/>');
  iconButton(refresh,say('تحديث قائمة التطبيقات','Refresh apps'),'<path d="M20 7v5h-5m4.5-.1a7.5 7.5 0 1 0-.8 4.6"/>');
  refresh.removeAttribute('data-ar');refresh.removeAttribute('data-en');
- search.before(toolbar);toolbar.append(search,favoritesFilter,manage,refresh);
+ const searchAction=iconButton(doc.createElement('button'),say('بحث','Search'),'<circle cx="10" cy="10" r="5.5"/><path d="m14 14 5 5"/>');
+ const filterAction=iconButton(doc.createElement('button'),say('تصفية حسب المجلد','Filter by folder'),'<path d="M3 6h7l2 2h9v11H3z"/>');
+ const query=doc.createElement('div');query.className='drive-app-query';query.id='driveAppsQuery';
+ searchAction.setAttribute('aria-controls',query.id);filterAction.setAttribute('aria-controls',query.id);
+ const setQuery=(kind,focus=false)=>{
+  search.hidden=kind!=='search';folderSelect.hidden=kind!=='filter';
+  query.hidden=!kind;
+  searchAction.setAttribute('aria-expanded',String(kind==='search'));
+  filterAction.setAttribute('aria-expanded',String(kind==='filter'));
+  if(focus&&kind) (kind==='search'?search:folderSelect).focus();
+ };
+ search.before(toolbar,query);query.append(search);toolbar.append(searchAction,filterAction,favoritesFilter,manage);
+ function mountToolbar(){
+  const header=panel.querySelector(':scope>.runtime-menu-header'),close=header?.querySelector('.runtime-close');
+  if(close&&toolbar.parentElement!==header){
+   close.before(toolbar);
+   iconButton(close,say('إغلاق','Close'),'<path d="m6 6 12 12M18 6 6 18"/>');
+  }
+ }
+ searchAction.onclick=()=>{
+  if(query.hidden||search.hidden){setQuery('search',true);return}
+  if(search.value){search.value='';limit=PAGE;render()}
+  setQuery('');
+ };
+ filterAction.onclick=()=>setQuery(query.hidden||folderSelect.hidden?'filter':'',true);
  function syncMode(){
   panel.dataset.managingApps=String(managing);
   manage.title=say(managing?'إنهاء إدارة التطبيقات':'إدارة التطبيقات',managing?'Finish managing apps':'Manage apps');
@@ -51,7 +75,7 @@ function init(){
  const folderSelect=doc.createElement('select');folderSelect.setAttribute('aria-label',say('المجلد','Folder'));
  const folderTools=doc.createElement('div');folderTools.className='drive-folder-tools';
  const autoLabel=doc.createElement('label'),auto=doc.createElement('input');auto.type='checkbox';auto.checked=folders.automatic;autoLabel.append(auto,doc.createTextNode(say('تنظيم تلقائي','Automatic organization')));
- folderTools.append(autoLabel);listing.parentElement.insertBefore(folderTools,listing);toolbar.append(folderSelect);
+ folderTools.append(autoLabel);listing.parentElement.insertBefore(folderTools,listing);query.append(folderSelect);folderTools.append(refresh);mountToolbar();setQuery('');
  const autoLabels={media:say('ميديا','Media'),navigation:say('ملاحة','Navigation'),communication:say('تواصل','Communication'),games:say('ألعاب','Games'),other:say('أدوات وأخرى','Tools and other')};
  const autoName=id=>typeof folders.autoNames[id]==='string'&&folders.autoNames[id].trim()?folders.autoNames[id].trim().slice(0,40):autoLabels[id];
  const categorized=id=>folders.disabledAuto.includes(id)?'':autoName(id);
@@ -113,6 +137,7 @@ function init(){
   },{root:panel,rootMargin:'100px'});
  }
  function render(){
+  delete status.dataset.appCount;
   observer?.disconnect();
   listing.replaceChildren();
   const term=(search.value||'').trim().toLocaleLowerCase();
@@ -172,8 +197,7 @@ function init(){
    listing.append(more);
   }
   if(apps.length&&!visible.length)status.textContent=say('لا توجد تطبيقات تطابق البحث.','No apps match your search.');
-  else if(apps.length)status.textContent=say('التطبيقات: ','Apps: ')+visible.length+
-   (visible.length>limit?say(' — المعروض ',' — shown ')+limit:'');
+  else if(apps.length){status.dataset.appCount='true';status.textContent=say('التطبيقات: ','Apps: ')+visible.length;}
  }
  async function load(){
   if(loading){reloadPending=true;return}
@@ -181,7 +205,7 @@ function init(){
    status.textContent=say('قائمة التطبيقات متاحة في Android فقط.','The device app drawer is available on Android only.');
    refresh.disabled=true;search.disabled=true;return;
   }
-  loading=true;refresh.disabled=true;status.textContent=say('جارٍ تحميل التطبيقات…','Loading apps…');
+  loading=true;refresh.disabled=true;delete status.dataset.appCount;status.textContent=say('جارٍ تحميل التطبيقات…','Loading apps…');
   const token=++activeLoad;
   try{
    const response=await plugin().listApps();
@@ -198,7 +222,7 @@ function init(){
  search.addEventListener('input',()=>{limit=PAGE;render()});
  root.addEventListener('tabloh-hidden-apps',render);
  refresh.addEventListener('click',()=>{void load()});
- panel.addEventListener('toggle',()=>{if(panel.open)void load();else{managing=false;syncMode()}});
+ panel.addEventListener('toggle',()=>{if(panel.open){mountToolbar();void load()}else{managing=false;search.value='';setQuery('');syncMode()}});
  doc.addEventListener('visibilitychange',()=>{if(!doc.hidden&&panel.open){icons.clear();void load()}});
  let packageListener=null;
  if(supported()&&plugin()?.addListener)Promise.resolve(plugin().addListener('appsChanged',()=>{icons.clear();if(panel.open&&!doc.hidden)void load();else apps=[]})).then(handle=>{packageListener=handle}).catch(()=>{});

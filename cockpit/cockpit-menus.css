@@ -187,3 +187,53 @@
  .precision-ui[data-runtime=drive] .auto-vehicle [data-active-vehicle]:not(:disabled){order:-1}
  .precision-ui[data-runtime=drive] .auto-vehicle>div>small:first-child{order:-2}
 }
+
+/* The drawer is a grid first. Search/folders use one temporary row when requested. */
+.precision-ui[data-runtime] .automotive>#driveAppsPanel.runtime-menu[open] {
+ padding-inline:clamp(8px,1.4vw,16px);
+ scroll-padding-block-start:58px;
+}
+.precision-ui[data-runtime] #driveAppsPanel>.runtime-menu-header{
+ grid-template-columns:minmax(0,1fr) auto 44px;gap:6px;
+ min-block-size:46px;padding:2px 0;margin-block-end:6px;
+}
+.precision-ui[data-runtime] #driveAppsPanel .runtime-menu-header>h2{
+ font-size:clamp(13px,1.7vw,18px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.precision-ui[data-runtime] #driveAppsPanel .runtime-menu-header>.runtime-close{
+ display:grid;place-items:center;width:44px;min-width:44px;padding:0;
+}
+.precision-ui[data-runtime] #driveAppsPanel .drive-app-toolbar{
+ display:flex;flex-wrap:nowrap;gap:4px;justify-content:end;
+}
+.precision-ui[data-runtime] #driveAppsPanel .drive-apps-inner{gap:6px;margin:0;padding-block:0}
+.precision-ui[data-runtime] #driveAppsPanel .drive-app-query{min-width:0}
+.precision-ui[data-runtime] #driveAppsPanel .drive-app-query input{width:100%}
+.precision-ui[data-runtime] #driveAppsPanel :is(.drive-app-query,.drive-app-query>* )[hidden]{display:none!important}
+.precision-ui[data-runtime] #driveAppsPanel:not([data-managing-apps="true"]) .drive-app-safety,
+.precision-ui[data-runtime] #driveAppsPanel #driveAppsStatus:is(:empty,[data-app-count="true"]){display:none}
+@media(max-width:359px){
+ .precision-ui[data-runtime] #driveAppsPanel .runtime-menu-header>h2{
+  position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);
+ }
+ .precision-ui[data-runtime] #driveAppsPanel>.runtime-menu-header{grid-template-columns:minmax(0,1fr) 44px}
+}
+
+/* Small card menus, not full-screen settings. Keep the active map visible. */
+body.precision-ui[data-runtime] .smart-media-dialog[open]{
+ position:fixed;inset:auto;
+ top:var(--media-menu-top,8px);left:var(--media-menu-left,8px);margin:0;
+ box-sizing:border-box;width:var(--media-menu-width,320px);max-width:calc(100dvw - 20px);
+ max-height:var(--media-menu-height,236px);padding:6px 8px;border-radius:14px;
+}
+body.precision-ui[data-runtime] .smart-media-dialog::backdrop{background:#030f2326}
+body.precision-ui[data-runtime] .smart-media-dialog .cockpit-dialog-heading{
+ gap:6px;margin-block-end:5px;padding-block:1px 4px;
+}
+body.precision-ui[data-runtime] .smart-media-dialog>.precision-pref-open{margin:0}
+@media(orientation:landscape){
+ body.precision-ui[data-runtime] .automotive>#navigationPanel.runtime-menu[open]:not(.tabloh-map-expanded){
+  inset-block-start:max(8px,env(safe-area-inset-top));inset-block-end:auto;
+  inline-size:min(44vw,340px);max-block-size:min(76dvb,440px);padding-block-end:8px;
+ }
+}
