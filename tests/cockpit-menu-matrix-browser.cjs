@@ -68,6 +68,22 @@ async function check(page,panel,control,expectSticky,label){
     await page.locator('.auto-stage').waitFor({timeout:3000});
     const rail=mode==='drive'?'.auto-dock':'.precision-sidebar';
     const worked=[];
+    async function palette(panel,btn){
+     const snapshot=()=>panel.evaluate((n,selector)=>{
+      const heading=n.querySelector('h2'),button=n.querySelector(selector);
+      return [getComputedStyle(n).backgroundImage,getComputedStyle(heading).color,getComputedStyle(button).backgroundColor];
+     },btn);
+     const old=await page.evaluate(()=>document.body.dataset.driveSkin);
+     const captures=process.env.TABLOH_MENU_CAPTURES;
+     const capture=skin=>captures&&width===1024&&mode==='drive'&&btn==='.precision-action-close'?page.screenshot({path:path.join(captures,'media-menu-'+skin+'.png')}):Promise.resolve();
+     await page.evaluate(()=>document.body.dataset.driveSkin='carbon');const carbon=await snapshot();await capture('carbon');
+     await page.evaluate(()=>document.body.dataset.driveSkin='pearl');const pearl=await snapshot();await capture('pearl');
+     assert.equal(carbon[1],'rgb(255, 103, 90)',prefix+' Carbon heading');
+     assert.equal(pearl[1],'rgb(18, 111, 160)',prefix+' Pearl heading');
+     assert.notEqual(carbon[0],pearl[0],prefix+' menu surface must follow theme');
+     assert.notEqual(carbon[2],pearl[2],prefix+' menu control must follow theme');
+     await page.evaluate(value=>{if(value)document.body.dataset.driveSkin=value;else delete document.body.dataset.driveSkin;},old);
+    }
     const use=async(action,selected,dialog=false)=>{
      const trigger=page.locator(rail+' [data-auto-action="'+action+'"]');
      try {
@@ -106,6 +122,7 @@ async function check(page,panel,control,expectSticky,label){
       }
       if(!dialog) assert.equal(await page.locator('main > details[open]').count(),1);
       await check(page,panel,dialog?'.precision-action-close':'.runtime-close',!dialog,prefix+' '+action);
+      if(action==='apps')await palette(panel,'.runtime-close');
       const captures=process.env.TABLOH_MENU_CAPTURES;
       if(captures&&action==='settings'&&((mode==='drive'&&[390,1024].includes(width))||(mode==='autohome'&&width===1366))){
        await page.screenshot({path:path.join(captures,'cockpit-menu-'+mode+'-'+width+'.png')});
@@ -181,6 +198,7 @@ async function check(page,panel,control,expectSticky,label){
      await dialog.waitFor({timeout:1500});
      const close=dialog.getByRole('button',{name:language==='ar'?'إغلاق':'Close',exact:true});
      await check(page,dialog,'.precision-action-close',false,prefix+' media dialog');
+     await palette(dialog,'.precision-action-close');
      const bounds=await dialog.boundingBox();
      assert.ok(bounds.width<=341&&bounds.height<=Math.min(237,height*.72+1),prefix+' media menu covers too much');
      assert.equal(await dialog.locator('.smart-media-advanced').evaluate(n=>n.open),false);
