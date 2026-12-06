@@ -246,7 +246,21 @@ transformFile(stringsPath,text=>{
  };
  updateName('app_name');
  updateName('title_activity_main');
+ // Capacitor's package and URL scheme are Android identifiers, not labels.
+ for(const name of ['package_name','custom_url_scheme']){
+  const pattern=new RegExp('(<string\\s+name="'+name+'")([^>]*>)');
+  if(pattern.test(text))text=text.replace(pattern,(_,key,tail)=>key+' translatable="false"'+tail.replace(/\s+translatable="[^"]*"/g,''));
+ }
  return text;
 });
+const arabicAppLabels=path.join(android,'src','main','res','values-ar','tabloh_app_labels.xml');
+const arabicLabelsXML='<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <string name="app_name">ع التابلوه</string>\n    <string name="title_activity_main">ع التابلوه</string>\n</resources>\n';
+if(check){
+ if(!fs.existsSync(arabicAppLabels)||fs.readFileSync(arabicAppLabels,'utf8')!==arabicLabelsXML)
+  throw Error('Arabic Android app labels missing');
+}else{
+ fs.mkdirSync(path.dirname(arabicAppLabels),{recursive:true});
+ fs.writeFileSync(arabicAppLabels,arabicLabelsXML,'utf8');
+}
 // Optional Android HOME entry for 3al-Tabloh AutoHome; keeps normal app launch intact.
 require('./configure-drive-launcher.cjs');
