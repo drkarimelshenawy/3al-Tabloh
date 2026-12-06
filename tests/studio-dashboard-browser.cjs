@@ -80,7 +80,7 @@ const types={'.html':'text/html','.js':'application/javascript','.mjs':'applicat
    if(process.env.TABLOH_DASH_CAPTURE&&lang==='ar'&&width===320)await page.screenshot({path:path.join(process.env.TABLOH_DASH_CAPTURE,'quick-add-light.png'),animations:'disabled'});
    await page.keyboard.press('Escape');assert.ok(await pills.isHidden());assert.equal(await quick.evaluate(b=>b===document.activeElement),true);
    await quick.click();await pills.locator('[data-fab=maintenance]').click();assert.ok(await pills.isHidden());
-   await page.locator('#maintDone').waitFor({state:'visible'});
+   await page.locator('#maintUnifiedForm').waitFor({state:'visible'});
    await page.reload();await dashboard.waitFor();
    if(width===740){
     await page.locator('#nextCar').click();await page.locator('#vehicleHero h1').getByText(/Corolla/).waitFor();

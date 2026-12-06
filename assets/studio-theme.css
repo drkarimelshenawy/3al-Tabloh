@@ -244,36 +244,36 @@ html.dark #app .home-fab-actions button>b{background:color-mix(in srgb,var(--qui
 }
 
 /* Completed maintenance: keep the short summaries visible when fields are folded. */
-#maintDoneForm .maint-fold{margin:0;min-width:0;border:1px solid var(--studio-edge,#dae4ed);border-radius:14px;background:var(--studio-card,#fff);color:var(--studio-ink,#122d47)}
-#maintDoneForm [hidden]{display:none!important}
-#maintDoneForm .maint-fold summary{min-height:56px;padding:9px 11px;display:flex;align-items:center;gap:8px;list-style:none;cursor:pointer}
-#maintDoneForm .maint-fold summary::-webkit-details-marker{display:none}
-#maintDoneForm .maint-fold summary>b{min-width:0}
-#maintDoneForm .maint-fold summary>span{margin-inline-start:auto;color:var(--studio-muted,#526981);font-size:.8rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
-#maintDoneForm .maint-fold summary::after{content:'';width:7px;height:7px;border-bottom:2px solid currentColor;border-right:2px solid currentColor;transform:rotate(45deg);flex:none;margin:0 3px 4px}
-#maintDoneForm .maint-fold[open] summary::after{transform:rotate(225deg);margin-block-start:6px}
-#maintDoneForm .maint-fold-body{display:grid;gap:9px;padding:10px 11px;border-block-start:1px solid var(--studio-edge,#dae4ed)}
-#maintDoneForm .maint-fold-body :is(label,.two){margin:0}
-#maintDoneForm .maint-catalog-entry{display:flex;align-items:stretch;gap:6px}
-#maintDoneForm .maint-catalog-entry input{min-width:0;flex:1}
-#maintDoneForm .maint-catalog-entry button{flex:none;min-width:44px}
-#maintDoneForm .maint-catalog-popup{padding:7px;border:1px solid var(--studio-edge,#dae4ed);border-radius:11px}
-#maintDoneForm #maintCatalogCount{display:block;padding:2px 5px;color:var(--studio-muted,#526981);font-size:.8rem}
-#maintDoneForm .maint-catalog-results{max-block-size:min(38vh,252px);overflow:auto;overscroll-behavior:contain;display:grid}
-#maintDoneForm .maint-catalog-option{display:flex;gap:8px;align-items:center;justify-content:space-between;text-align:start;width:100%;min-height:43px;padding:6px 8px;border:0;border-block-end:1px solid var(--studio-edge,#dae4ed);background:transparent;color:inherit;font:inherit;cursor:pointer}
-#maintDoneForm .maint-catalog-option[aria-pressed=true]{background:color-mix(in srgb,#f68526 15%,var(--studio-card,#fff))}
-#maintDoneForm .maint-catalog-option span{display:grid;place-items:center;flex:none;width:20px;height:20px;border:1px solid var(--studio-muted,#526981);border-radius:5px}
-#maintDoneForm .maint-catalog-option[aria-pressed=true] span{background:#a74a0b;color:white;border-color:#a74a0b}
-#maintDoneForm .maint-catalog-actions,#maintDoneForm .maint-selected-items{display:flex;gap:6px;flex-wrap:wrap}
-#maintDoneForm .maint-catalog-actions{justify-content:flex-end;padding-top:5px}
-#maintDoneForm .maint-selected-items:empty{display:none}
-#maintDoneForm .maint-selected-items button{padding:5px 8px;border:1px solid var(--studio-edge,#dae4ed);border-radius:8px;background:color-mix(in srgb,#f68526 13%,var(--studio-card,#fff));color:var(--studio-ink,#122d47);cursor:pointer;min-height:33px}
-#maintDoneForm .maint-save-row{position:sticky;inset-block-end:0;z-index:2;padding-block:6px;background:var(--studio-card,#fff)}
-#maintDoneForm .maint-save-row button{width:100%}
+:is(#maintDoneForm,#maintUnifiedForm) .maint-fold{margin:0;min-width:0;border:1px solid var(--studio-edge,#dae4ed);border-radius:14px;background:var(--studio-card,#fff);color:var(--studio-ink,#122d47)}
+:is(#maintDoneForm,#maintUnifiedForm) [hidden]{display:none!important}
+:is(#maintDoneForm,#maintUnifiedForm) .maint-fold summary{min-height:56px;padding:9px 11px;display:flex;align-items:center;gap:8px;list-style:none;cursor:pointer}
+:is(#maintDoneForm,#maintUnifiedForm) .maint-fold summary::-webkit-details-marker{display:none}
+:is(#maintDoneForm,#maintUnifiedForm) .maint-fold summary>b{min-width:0}
+:is(#maintDoneForm,#maintUnifiedForm) .maint-fold summary>span{margin-inline-start:auto;color:var(--studio-muted,#526981);font-size:.8rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+:is(#maintDoneForm,#maintUnifiedForm) .maint-fold summary::after{content:'';width:7px;height:7px;border-bottom:2px solid currentColor;border-right:2px solid currentColor;transform:rotate(45deg);flex:none;margin:0 3px 4px}
+:is(#maintDoneForm,#maintUnifiedForm) .maint-fold[open] summary::after{transform:rotate(225deg);margin-block-start:6px}
+:is(#maintDoneForm,#maintUnifiedForm) .maint-fold-body{display:grid;gap:9px;padding:10px 11px;border-block-start:1px solid var(--studio-edge,#dae4ed)}
+:is(#maintDoneForm,#maintUnifiedForm) .maint-fold-body :is(label,.two){margin:0}
+:is(#maintDoneForm,#maintUnifiedForm) .maint-catalog-entry{display:flex;align-items:stretch;gap:6px}
+:is(#maintDoneForm,#maintUnifiedForm) .maint-catalog-entry input{min-width:0;flex:1}
+:is(#maintDoneForm,#maintUnifiedForm) .maint-catalog-entry button{flex:none;min-width:44px}
+:is(#maintDoneForm,#maintUnifiedForm) .maint-catalog-popup{padding:7px;border:1px solid var(--studio-edge,#dae4ed);border-radius:11px}
+:is(#maintDoneForm,#maintUnifiedForm) #maintCatalogCount{display:block;padding:2px 5px;color:var(--studio-muted,#526981);font-size:.8rem}
+:is(#maintDoneForm,#maintUnifiedForm) .maint-catalog-results{max-block-size:min(38vh,252px);overflow:auto;overscroll-behavior:contain;display:grid}
+:is(#maintDoneForm,#maintUnifiedForm) .maint-catalog-option{display:flex;gap:8px;align-items:center;justify-content:space-between;text-align:start;width:100%;min-height:43px;padding:6px 8px;border:0;border-block-end:1px solid var(--studio-edge,#dae4ed);background:transparent;color:inherit;font:inherit;cursor:pointer}
+:is(#maintDoneForm,#maintUnifiedForm) .maint-catalog-option[aria-pressed=true]{background:color-mix(in srgb,#f68526 15%,var(--studio-card,#fff))}
+:is(#maintDoneForm,#maintUnifiedForm) .maint-catalog-option span{display:grid;place-items:center;flex:none;width:20px;height:20px;border:1px solid var(--studio-muted,#526981);border-radius:5px}
+:is(#maintDoneForm,#maintUnifiedForm) .maint-catalog-option[aria-pressed=true] span{background:#a74a0b;color:white;border-color:#a74a0b}
+:is(#maintDoneForm,#maintUnifiedForm) .maint-catalog-actions,:is(#maintDoneForm,#maintUnifiedForm) .maint-selected-items{display:flex;gap:6px;flex-wrap:wrap}
+:is(#maintDoneForm,#maintUnifiedForm) .maint-catalog-actions{justify-content:flex-end;padding-top:5px}
+:is(#maintDoneForm,#maintUnifiedForm) .maint-selected-items:empty{display:none}
+:is(#maintDoneForm,#maintUnifiedForm) .maint-selected-items button{padding:5px 8px;border:1px solid var(--studio-edge,#dae4ed);border-radius:8px;background:color-mix(in srgb,#f68526 13%,var(--studio-card,#fff));color:var(--studio-ink,#122d47);cursor:pointer;min-height:33px}
+:is(#maintDoneForm,#maintUnifiedForm) .maint-save-row{position:sticky;inset-block-end:0;z-index:2;padding-block:6px;background:var(--studio-card,#fff)}
+:is(#maintDoneForm,#maintUnifiedForm) .maint-save-row button{width:100%}
 
-html.dark #maintDoneForm{--studio-card:#102a40;--studio-ink:#f3f8ff;--studio-muted:#bdd1e3;--studio-edge:#305470}
+html.dark :is(#maintDoneForm,#maintUnifiedForm){--studio-card:#102a40;--studio-ink:#f3f8ff;--studio-muted:#bdd1e3;--studio-edge:#305470}
 
-@media(min-width:360px){#maintDoneForm>.two,#maintDoneForm #costFold .two{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#maintDoneForm .two>*{min-width:0}#maintDoneForm .two :is(input,[class*=date]){min-width:0}}
+@media(min-width:360px){:is(#maintDoneForm,#maintUnifiedForm)>.two,:is(#maintDoneForm,#maintUnifiedForm) #costFold .two{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}:is(#maintDoneForm,#maintUnifiedForm) .two>*{min-width:0}:is(#maintDoneForm,#maintUnifiedForm) .two :is(input,[class*=date]){min-width:0}}
 
 /* Compact single-item upcoming-maintenance sheet. */
 .maint-plan-sheet{max-inline-size:480px!important;margin-inline:auto!important}
@@ -315,37 +315,62 @@ html.dark #maintPlanForm{--plan-card:#102a40;--plan-ink:#f3f8ff;--plan-muted:#bd
 .maint-record-sheet .sheet-grab{display:none}
 .maint-record-sheet>.sheet-head{position:relative!important;inset:auto!important;margin:0!important;padding:10px 15px!important;min-height:58px;border-bottom:1px solid var(--studio-edge,#dbe5ef);background:var(--studio-card,#fff)}
 .maint-record-sheet>.sheet-head h2{font-size:clamp(17px,4vw,22px);margin:0}
-#maintDoneForm.maint-record-form{
+:is(#maintDoneForm,#maintUnifiedForm).maint-record-form{
  display:grid!important;grid-template-rows:minmax(0,1fr) auto;gap:0!important;min-height:0!important;
  margin:0!important;padding:0!important;overflow:hidden!important;background:var(--studio-bg,#edf2f9);
 }
 html.dark .maint-record-sheet{--studio-bg:#081a2a;--studio-card:#102a40;--studio-ink:#f3f8ff;--studio-muted:#bdd1e3;--studio-edge:#305470}
-#maintDoneForm .maint-record-body{display:grid;align-content:start;gap:10px;min-height:0;overflow:auto;overscroll-behavior:contain;padding:12px 13px 16px}
-#maintDoneForm .maint-record-basics,#maintDoneForm .maint-repair-card{padding:10px 11px;border-radius:13px;border:1px solid var(--studio-edge,#dae4ed);background:var(--studio-card,#fff);color:var(--studio-ink,#122d47);min-width:0}
-#maintDoneForm .maint-record-basics .maint-record-segments{margin:0 0 8px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
-#maintDoneForm .maint-record-segments button{min-height:40px;padding-block:3px}
-#maintDoneForm .maint-record-meta{display:grid!important;grid-template-columns:minmax(0,1fr);gap:8px;margin:0!important}
-@media(min-width:355px){#maintDoneForm .maint-record-meta{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}}
-#maintDoneForm :is(.maint-record-meta,.maint-repair-card) label{margin:0;min-width:0;font-size:.85rem}
-#maintDoneForm .maint-record-meta .civil-date-control{min-width:0;grid-template-columns:minmax(0,1fr) 36px;gap:4px}
-#maintDoneForm .maint-record-meta .civil-date-calendar{width:36px;min-width:36px}
-#maintDoneForm .maint-record-meta input{min-width:0}
-#maintDoneForm .maint-record-odo-help{margin:5px 0 0!important;font-size:.72rem;color:var(--studio-muted,#556d83)}
-#maintDoneForm .maint-repair-card label{display:flex;align-items:center;justify-content:space-between;gap:5px;color:var(--studio-ink,#122d47)}
-#maintDoneForm .maint-repair-card label span{font-size:.72rem;color:var(--studio-muted,#556d83)}
-#maintDoneForm .maint-repair-card textarea{display:block;width:100%;min-height:72px;margin-top:6px;resize:vertical}
-#maintDoneForm .maint-repair-card small{display:block;margin-top:3px;font-size:.74rem;color:var(--studio-muted,#556d83)}
-#maintDoneForm .maint-save-row{position:relative;inset:auto;padding:8px 13px max(10px,var(--tabloh-safe-bottom,0px),env(safe-area-inset-bottom));border-top:1px solid var(--studio-edge,#dae4ed)}
-#maintDoneForm .maint-save-row button{min-height:44px}
+:is(#maintDoneForm,#maintUnifiedForm) .maint-record-body{display:grid;align-content:start;gap:10px;min-height:0;overflow:auto;overscroll-behavior:contain;padding:12px 13px 16px}
+:is(#maintDoneForm,#maintUnifiedForm) .maint-record-basics,:is(#maintDoneForm,#maintUnifiedForm) .maint-repair-card{padding:10px 11px;border-radius:13px;border:1px solid var(--studio-edge,#dae4ed);background:var(--studio-card,#fff);color:var(--studio-ink,#122d47);min-width:0}
+:is(#maintDoneForm,#maintUnifiedForm) .maint-record-basics .maint-record-segments{margin:0 0 8px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+:is(#maintDoneForm,#maintUnifiedForm) .maint-record-segments button{min-height:40px;padding-block:3px}
+:is(#maintDoneForm,#maintUnifiedForm) .maint-record-meta{display:grid!important;grid-template-columns:minmax(0,1fr);gap:8px;margin:0!important}
+@media(min-width:355px){:is(#maintDoneForm,#maintUnifiedForm) .maint-record-meta{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}}
+:is(#maintDoneForm,#maintUnifiedForm) :is(.maint-record-meta,.maint-repair-card) label{margin:0;min-width:0;font-size:.85rem}
+:is(#maintDoneForm,#maintUnifiedForm) .maint-record-meta .civil-date-control{min-width:0;grid-template-columns:minmax(0,1fr) 36px;gap:4px}
+:is(#maintDoneForm,#maintUnifiedForm) .maint-record-meta .civil-date-calendar{width:36px;min-width:36px}
+:is(#maintDoneForm,#maintUnifiedForm) .maint-record-meta input{min-width:0}
+:is(#maintDoneForm,#maintUnifiedForm) .maint-record-odo-help{margin:5px 0 0!important;font-size:.72rem;color:var(--studio-muted,#556d83)}
+:is(#maintDoneForm,#maintUnifiedForm) .maint-repair-card label{display:flex;align-items:center;justify-content:space-between;gap:5px;color:var(--studio-ink,#122d47)}
+:is(#maintDoneForm,#maintUnifiedForm) .maint-repair-card label span{font-size:.72rem;color:var(--studio-muted,#556d83)}
+:is(#maintDoneForm,#maintUnifiedForm) .maint-repair-card textarea{display:block;width:100%;min-height:72px;margin-top:6px;resize:vertical}
+:is(#maintDoneForm,#maintUnifiedForm) .maint-repair-card small{display:block;margin-top:3px;font-size:.74rem;color:var(--studio-muted,#556d83)}
+:is(#maintDoneForm,#maintUnifiedForm) .maint-save-row{position:relative;inset:auto;padding:8px 13px max(10px,var(--tabloh-safe-bottom,0px),env(safe-area-inset-bottom));border-top:1px solid var(--studio-edge,#dae4ed)}
+:is(#maintDoneForm,#maintUnifiedForm) .maint-save-row button{min-height:44px}
 @media(max-width:620px){
  .bottom-sheet.maint-record-sheet{border-radius:0!important;height:100dvh!important}
  .maint-record-sheet>.sheet-head{padding-top:max(10px,var(--tabloh-safe-top,0px),env(safe-area-inset-top))!important}
 }
 
 @media(min-width:355px){
- #maintDoneForm.maint-record-form .maint-record-meta{grid-template-columns:repeat(2,minmax(0,1fr))!important}
- #maintDoneForm.maint-record-form #costFold .two{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ :is(#maintDoneForm,#maintUnifiedForm).maint-record-form .maint-record-meta{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ :is(#maintDoneForm,#maintUnifiedForm).maint-record-form #costFold .two{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 }
 @media(max-width:620px){
- html:has(#maintDoneForm) .sheet-shade.open>.bottom-sheet.maint-record-sheet{height:100dvh!important;max-height:100dvh!important;flex-shrink:0}
+ html:has(:is(#maintDoneForm,#maintUnifiedForm)) .sheet-shade.open>.bottom-sheet.maint-record-sheet{height:100dvh!important;max-height:100dvh!important;flex-shrink:0}
 }
+
+#maintUnifiedForm .maint-unified-head{display:flex;align-items:center;justify-content:space-between;gap:9px;padding:10px 11px}
+#maintUnifiedForm .maint-unified-head span{max-width:58%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--studio-muted,#526981);font-size:.76rem}
+#maintUnifiedForm .maint-unified-section .maint-fold-body{border-top:0;padding-top:0}
+#maintUnifiedForm .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#maintUnifiedForm .maint-unified-state .segmented{margin:6px 0;display:grid;gap:4px}
+#maintUnifiedForm .maint-unified-state .maint-record-segments{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+#maintUnifiedForm .maint-unified-state .maint-plan-segments{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+#maintUnifiedForm .maint-unified-state .segmented button{min-width:0;min-height:40px;white-space:normal;font-size:.8rem;line-height:1.2;padding:4px 3px}
+#maintUnifiedForm .maint-unified-state .segmented button.active{background:color-mix(in srgb,#f69030 18%,var(--studio-card,#fff));border:1px solid #ecb17e;color:var(--studio-ink,#122d47);box-shadow:none}
+#maintUnifiedForm .unified-recurring{margin-top:8px;border-top:1px solid var(--studio-edge,#dae4ed);padding-top:7px;display:flex;align-items:center;gap:10px;justify-content:space-between}
+#maintUnifiedForm .unified-recurring label small,#maintUnifiedForm .unified-due small{display:block;color:var(--studio-muted,#556d83);font-size:.76rem}
+#maintUnifiedForm #unifiedRecurring{accent-color:#ac510d;width:23px!important;height:23px!important;flex:none;margin:0}
+#maintUnifiedForm .unified-due{margin-top:7px;padding:8px;border:1px solid var(--studio-edge,#dae4ed);border-radius:10px}
+#maintUnifiedForm .unified-due small:not(:empty){margin-top:5px}
+#maintUnifiedForm .unified-due .maint-record-meta:has(>label[hidden]){grid-template-columns:minmax(0,1fr)!important}
+
+#maintUnifiedForm #unifiedRecurring{
+ appearance:none;position:relative;width:38px!important;height:22px!important;border-radius:999px;
+ border:1px solid #8ea3b5;background:#aabac8;cursor:pointer;transition:background .15s;
+}
+#maintUnifiedForm #unifiedRecurring::after{content:'';position:absolute;width:16px;height:16px;inset-block-start:2px;inset-inline-start:2px;background:#fff;border-radius:50%}
+#maintUnifiedForm #unifiedRecurring:checked{border-color:#9b460b;background:#b85711}
+#maintUnifiedForm #unifiedRecurring:checked::after{inset-inline-start:18px}
+#maintUnifiedForm #unifiedRecurring:focus-visible{outline:2px solid var(--studio-accent,#ab500f);outline-offset:3px}

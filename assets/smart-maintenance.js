@@ -82,6 +82,8 @@
         .sort((a,b)=>String(b.recordedAt||'').localeCompare(String(a.recordedAt||'')))[0];
       const lastKm=last&&hasKmValue(last.odometer)?Number(last.odometer):null;
       const lastDay=last&&validDay(String(last.recordedAt||'').slice(0,10))?String(last.recordedAt).slice(0,10):null;
+      // A one-off entry explicitly opts out of deriving another reminder from that service.
+      if(last?.maintenanceKind==='oneoff'&&!hasKmValue(o.nextKm)&&!validDay(o.nextDay))return [];
       const predictedKm=lastKm!==null && lastKm+intervalKm<=MAX_KM?lastKm+intervalKm:null;
       const hasExactKm=hasKmValue(o.nextKm);
       const hasExactDay=o.nextDay!==undefined&&validDay(o.nextDay);

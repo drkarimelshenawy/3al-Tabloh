@@ -86,7 +86,7 @@ const MAINT_ITEMS=['زيت المحرك','فلتر الزيت','فلتر اله�
 const MAINT_EN=['Engine oil','Oil filter','Air filter','Cabin filter','Spark plugs','Brake pads','Brake fluid','Coolant','Transmission oil','Battery','Tires','Belts'];
 function wireMaintenanceCatalog(form,selected,changed,isPeriodic){
  const find=id=>form.querySelector('#'+id),input=find('maintCatalogSearch'),toggle=find('maintCatalogToggle'),panel=find('maintCatalogPopup'),results=find('maintCatalogResults'),count=find('maintCatalogCount'),add=find('maintCatalogAdd'),done=find('maintCatalogDone'),chips=find('maintSelectedItems'),itemFold=find('itemFold');
- const ar=currentLang==='ar',label=key=>MAINTENANCE_LABELS.has(key)?(ar?key:MAINTENANCE_LABELS.get(key)):key;
+ const ar=currentLang==='ar',unified=form.id==='maintUnifiedForm',label=key=>MAINTENANCE_LABELS.has(key)?(ar?key:MAINTENANCE_LABELS.get(key)):key;
  const seed=()=>({mode:'none',km:10000,months:6});
  function setOpen(open){panel.hidden=!open;for(let x of [input,toggle])x.setAttribute('aria-expanded',String(open));if(open)drawResults(true)}
  function drawResults(reset=false){
@@ -103,8 +103,8 @@ function wireMaintenanceCatalog(form,selected,changed,isPeriodic){
  }
  function render(){
   chips.replaceChildren();let names=[...selected.keys()].map(label);
-  find('maintItemsSummary').textContent=names.length?names.slice(0,2).join(ar?'، ':', ')+(names.length>2?' +'+(names.length-2):''):T('اختر بندًا','Choose items');
-  find('scheduleFold').hidden=!isPeriodic()||!names.length;find('applySchedule').hidden=names.length<2;
+  find('maintItemsSummary').textContent=names.length?(unified?T(num(names.length)+' مختار',names.length+' selected'):names.slice(0,2).join(ar?'، ':', ')+(names.length>2?' +'+(names.length-2):'')):T('اختر بندًا','Choose items');
+  const schedules=find('scheduleFold'),applyAll=find('applySchedule');if(schedules)schedules.hidden=!isPeriodic()||!names.length;if(applyAll)applyAll.hidden=names.length<2;
   for(const key of selected.keys()){
    const button=document.createElement('button');button.type='button';button.textContent=label(key)+' ×';button.setAttribute('aria-label',T('إزالة ','Remove ')+label(key));button.onclick=()=>{selected.delete(key);changed();toggle.focus({preventScroll:true})};chips.append(button);
   }
@@ -112,7 +112,7 @@ function wireMaintenanceCatalog(form,selected,changed,isPeriodic){
  }
  input.addEventListener('focus',()=>setOpen(true));input.addEventListener('input',()=>setOpen(true));
  input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();if(!add.hidden)add.click()}if(e.key==='ArrowDown'){e.preventDefault();if(panel.hidden)setOpen(true);results.firstElementChild?.focus()}});
- toggle.onclick=()=>setOpen(panel.hidden);done.onclick=()=>{setOpen(false);toggle.focus({preventScroll:true})};
+ toggle.onclick=()=>setOpen(panel.hidden);done.onclick=()=>{if(unified)input.value='';setOpen(false);toggle.focus({preventScroll:true})};
  panel.addEventListener('keydown',e=>{if(!['ArrowDown','ArrowUp'].includes(e.key))return;let row=e.target.closest('.maint-catalog-option');if(row){e.preventDefault();(e.key==='ArrowDown'?row.nextElementSibling:row.previousElementSibling)?.focus()}});
  form.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden){e.preventDefault();e.stopPropagation();setOpen(false);toggle.focus({preventScroll:true})}});
  form.addEventListener('click',e=>{if(!e.composedPath().includes(itemFold)&&!panel.hidden)setOpen(false)});
@@ -120,7 +120,85 @@ function wireMaintenanceCatalog(form,selected,changed,isPeriodic){
  add.onclick=()=>{if(add.hidden)return;let name=canonicalMaintenanceName(input.value);if(name){selected.set(name,seed());input.value='';setOpen(false);changed();toggle.focus({preventScroll:true})}};
  return {render};
 }
-function maintenanceDoneForm(v,plan=null){let selected=new Map(),kind='periodic';if(plan){let raw=String(plan.type||'').trim(),norm=x=>String(x||'').replace(/[\s_\-]+/g,'').replace(/ة/g,'ه'),parts=raw.split(/\s*(?:\+|،|,|\sو(?=[اأإآبتثجحخدذرزسشصضطظعغفقكلمنهوي]))\s*/).filter(Boolean),matched=[];for(let part of parts){let exact=maintenanceStandardNames().find(x=>norm(x)===norm(part));if(exact&&!matched.includes(exact))matched.push(exact)}if(!matched.length){let exact=maintenanceStandardNames().find(x=>norm(x)===norm(raw));if(exact)matched=[exact]}let mode=plan.recurrenceMode||plan.dueMode||'none',km=plan.nextKm||((plan.nextDueOdometer&&plan.status==='planned')?Math.max(1,plan.nextDueOdometer-Number(v.currentOdometer||0)):10000),months=plan.nextMonths||6,seed={mode,km,months};if(matched.length&&matched.join('').length>=raw.replace(/[\s+،,و]/g,'').length*.65)matched.forEach(x=>selected.set(x,{...seed}));else selected.set(raw,{...seed})}bottomSheet(T('تسجيل صيانة تمت','Record completed maintenance'),`<form id="maintDoneForm" class="form sheet-form smart-form maint-record-form"><div class="maint-record-body"><section class="maint-record-basics"><div class="segmented maint-record-segments" role="group" aria-label="${T('نوع الصيانة','Maintenance type')}"><button type="button" data-kind="periodic" class="active" aria-pressed="true">${T('صيانة دورية','Periodic maintenance')}</button><button type="button" data-kind="repair" aria-pressed="false">${T('إصلاح / عطل','Repair / breakdown')}</button></div><div class="two maint-record-meta"><label>${T('تاريخ الصيانة','Maintenance date')}<input name="date" type="date" value="${localDay()}" required></label><label>${T('تحديث قراءة العداد','Update odometer')}<input name="odo" type="number" min="0" max="9999999" value="${v.currentOdometer}" required></label></div><p class="field-help maint-record-odo-help">${readingWarning()}</p></section><div id="periodicMaintFields"><details class="maint-fold" id="itemFold"><summary><b>${T('بنود الصيانة','Maintenance items')}</b><span id="maintItemsSummary"></span></summary><div class="maint-fold-body">
+function maintenanceUnifiedForm(v){
+ const selected=new Map(), fallback=()=>({mode:'none',km:0,months:0,nextDate:null});
+ bottomSheet(T('صيانة','Maintenance'),`<form id="maintUnifiedForm" class="form sheet-form smart-form maint-record-form maint-unified" novalidate>
+ <div class="maint-record-body">
+ <section class="maint-fold maint-unified-section" id="itemFold"><div class="maint-unified-head"><b>${T('قطع أو بنود الصيانة','Parts or maintenance items')}</b><span id="maintItemsSummary"></span></div><div class="maint-fold-body">
+ <label class="sr-only" for="maintCatalogSearch">${T('ابحث أو اختار بند صيانة','Search or choose a maintenance item')}</label><div class="maint-catalog-entry"><input type="search" id="maintCatalogSearch" maxlength="100" autocomplete="off" aria-controls="maintCatalogPopup" aria-expanded="false" placeholder="${T('ابحث أو اختار بند صيانة','Search or choose a maintenance item')}"><button type="button" class="secondary" id="maintCatalogToggle" aria-controls="maintCatalogPopup" aria-expanded="false" aria-label="${T('عرض القائمة','Show list')}">⌄</button></div>
+ <div id="maintCatalogPopup" class="maint-catalog-popup" hidden><span id="maintCatalogCount" role="status"></span><div id="maintCatalogResults" class="maint-catalog-results" role="group" aria-label="${T('نتائج البحث','Search results')}"></div><div class="maint-catalog-actions"><button type="button" class="secondary" id="maintCatalogAdd" hidden>${T('إضافة بند جديد','Add new item')}</button><button type="button" class="secondary" id="maintCatalogDone">${T('تم','Done')}</button></div></div>
+ <div id="maintSelectedItems" class="maint-selected-items"></div></div></section>
+ <details class="maint-fold" id="unifiedCost"><summary><b id="unifiedCostTitle">${T('التكلفة','Cost')}</b><span id="unifiedCostSummary">${T('اختياري','Optional')}</span></summary><div class="maint-fold-body"><div class="two maint-record-meta"><label>${T('قطع الغيار والمواد','Parts and materials')}<input name="parts" type="number" min="0" step=".01" inputmode="decimal" placeholder="0"></label><label>${T('المصنعية','Labor')}<input name="labor" type="number" min="0" step=".01" inputmode="decimal" placeholder="0"></label></div><small id="unifiedEstimateHint" hidden>${T('التقدير للخطة فقط، مش مصروف.','Estimate for the plan only, not an expense.')}</small></div></details>
+ <section class="maint-record-basics maint-unified-state"><b id="unifiedStateHeading">${T('هل تمت الصيانة؟','Was the maintenance completed?')}</b><div class="segmented maint-record-segments" role="group" aria-labelledby="unifiedStateHeading">
+ <button type="button" data-maint-state="done" aria-pressed="false">${T('أيوه، تمت','Yes, completed')}</button><button type="button" data-maint-state="planned" aria-pressed="false">${T('لأ، صيانة قادمة','No, upcoming maintenance')}</button></div>
+ <div id="unifiedDoneFields" hidden><div class="two maint-record-meta"><label>${T('تاريخ الصيانة','Maintenance date')}<input name="date" type="date" value="${localDay()}"></label><label>${T('العداد وقت الصيانة (كم)','Odometer at service (km)')}<input name="odo" type="number" min="0" max="9999999" step="1" value="${Number(v.currentOdometer)||0}"></label></div><div class="unified-recurring"><label for="unifiedRecurring"><b>${T('صيانة دورية','Recurring maintenance')}</b><small>${T('فعّلها لو عايز تحدد موعد المرة الجاية.','Turn this on to set the next service due point.')}</small></label><input id="unifiedRecurring" type="checkbox"></div></div>
+ <div id="unifiedDue" class="unified-due" hidden><b id="unifiedDueHeading"></b><div class="segmented maint-plan-segments" role="group" aria-labelledby="unifiedDueHeading">
+ <button type="button" data-maint-due="km" aria-pressed="true" class="active" id="unifiedKmButton"></button><button type="button" data-maint-due="date" aria-pressed="false">${T('بالتاريخ','Date')}</button><button type="button" data-maint-due="both" aria-pressed="false">${T('أيهما أسبق','Whichever first')}</button></div>
+ <div class="two maint-record-meta"><label id="unifiedDueKm"><span id="unifiedKmLabel"></span><input name="dueOdo" type="number" step="1" min="1" max="9999999" inputmode="numeric"></label><label id="unifiedDueDate" hidden>${T('التاريخ','Date')}<input name="dueDate" type="date"></label></div><small id="unifiedDueHint"></small></div></section>
+ <details class="maint-fold" id="unifiedExtras"><summary><b>${T('تفاصيل إضافية','Additional details')}</b><span>${T('اختياري','Optional')}</span></summary><div class="maint-fold-body"><label id="unifiedWorkField">${T('مركز الصيانة / الميكانيكي','Service center / mechanic')}<input name="place"></label><label id="unifiedDescriptionField">${T('وصف الشغل أو الإصلاح','Work or repair description')}<textarea name="workDescription" rows="2"></textarea></label><label>${T('ملاحظات','Notes')}<textarea name="notes" rows="2"></textarea></label><div id="unifiedAttachments"></div></div></details></div>
+ <div class="maint-save-row"><button type="submit" class="primary" disabled>${T('حفظ الصيانة','Save maintenance')}</button></div>
+ </form>`);
+ const f=document.getElementById('maintUnifiedForm'),find=id=>f.querySelector('#'+id),field=name=>f.elements.namedItem(name),submit=f.querySelector('[type=submit]');
+ f.closest('.bottom-sheet').classList.add('maint-record-sheet');
+ let state='',mode='km';const kmValues={done:'',planned:''};
+ const recurring=find('unifiedRecurring'),attachments=attachmentPicker(find('unifiedAttachments'));
+ const picker=wireMaintenanceCatalog(f,selected,()=>picker.render(),()=>false);picker.render();
+ function setField(name,active,required=false){const el=field(name);el.disabled=!active;el.required=required&&active}
+ function costs(){const a=field('parts'),b=field('labor');find('unifiedCostSummary').textContent=a.value||b.value?money(Number(a.value||0)+Number(b.value||0)):T('اختياري','Optional')}
+ function dueHint(){
+  const km=Number(field('dueOdo').value||0),odo=Number(field('odo').value||0);
+  find('unifiedDueHint').textContent=mode==='both'?T('تستحق الصيانة عند أول شرط يتحقق.','Maintenance is due when the first condition is met.'):state==='done'&&mode==='km'&&km>0?T('تستحق عند قراءة '+num(odo+km)+' كم.','Due at '+num(odo+km)+' km.'):'';
+ }
+ function sync(){
+  const done=state==='done',plan=state==='planned',due=plan||(done&&recurring.checked);
+  for(const x of f.querySelectorAll('[data-maint-state],[data-maint-due]')){
+   const on=x.dataset.maintState===state||x.dataset.maintDue===mode;x.setAttribute('aria-pressed',String(on));x.classList.toggle('active',on);
+  }
+  find('unifiedDoneFields').hidden=!done;find('unifiedDue').hidden=!due;
+  find('unifiedDueHeading').textContent=done?T('موعد المرة الجاية','Next service due point'):T('ميعاد الاستحقاق','Due point');
+  find('unifiedKmButton').textContent=done?T('بعد مسافة','After distance'):T('بالعداد','Odometer');
+  find('unifiedKmLabel').textContent=done?T('المسافة بعد الصيانة (كم)','Distance after service (km)'):T('قراءة العداد (كم)','Due odometer (km)');
+  find('unifiedDueKm').hidden=!due||mode==='date';find('unifiedDueDate').hidden=!due||mode==='km';
+  setField('date',done,true);setField('odo',done,true);setField('dueOdo',due&&mode!=='date',true);setField('dueDate',due&&mode!=='km',true);
+  find('unifiedCostTitle').textContent=plan?T('التكلفة التقديرية','Estimated cost'):T('التكلفة','Cost');find('unifiedEstimateHint').hidden=!plan;
+  for(const id of ['unifiedWorkField','unifiedDescriptionField','unifiedAttachments'])find(id).hidden=!done;
+  setField('place',done);setField('workDescription',done);
+  submit.disabled=!state;submit.textContent=plan?T('إضافة للخطة','Add to plan'):T('حفظ الصيانة','Save maintenance');costs();dueHint();
+ }
+ const dateValues={done:'',planned:''};
+ for(const b of f.querySelectorAll('[data-maint-state]'))b.onclick=()=>{
+  if(state){kmValues[state]=field('dueOdo').value;dateValues[state]=field('dueDate').value}
+  state=b.dataset.maintState;field('dueOdo').value=kmValues[state];field('dueDate').value=dateValues[state];field('dueDate').dispatchEvent(new Event('input'));sync()
+ };
+ for(const b of f.querySelectorAll('[data-maint-due]'))b.onclick=()=>{mode=b.dataset.maintDue;sync()};
+ for(const k of ['parts','labor'])field(k).addEventListener('input',costs);
+ for(const k of ['odo','dueOdo'])field(k).addEventListener('input',dueHint);
+ recurring.onchange=sync;sync();
+ f.onsubmit=e=>{
+  e.preventDefault();if(!state)return;
+  if(!selected.size){toast(T('اختر قطعة أو بند صيانة','Choose a part or maintenance item'));find('maintCatalogSearch').focus();return}
+  for(const el of f.querySelectorAll('input,textarea')){if(!el.disabled&&!el.checkValidity()){const fold=el.closest('details');if(fold)fold.open=true;el.reportValidity();return}}
+  const dueDate=mode==='km'?null:field('dueDate').value,odo=Number(field('odo').value), dueKm=mode==='date'?null:Number(field('dueOdo').value);
+  const done=state==='done',withNext=done&&recurring.checked;
+  if(withNext&&((dueDate&&dueDate<=field('date').value)||(dueKm!==null&&(!Number.isInteger(dueKm)||dueKm<=0||odo+dueKm>9999999)))){toast(T('حدد تاريخًا بعد يوم الصيانة أو مسافة صالحة','Choose a date after the service or a valid distance'));return}
+  if(done){
+   const planMode=mode==='both'?'km-date':mode;
+   const items=new Map([...selected.keys()].map(key=>[key,withNext?{mode:planMode,km:dueKm,months:0,nextDate:dueDate}:fallback()]));
+   guardSubmit(e,()=>saveMaintenanceDone(e,v,withNext?'periodic':'oneoff',items,null,attachments));
+  }else guardSubmit(e,()=>saveUnifiedMaintenancePlan(v,f,selected,mode,dueKm,dueDate));
+ };
+}
+async function saveUnifiedMaintenancePlan(v,form,selected,mode,dueKm,dueDate){
+ const current=await req(store('vehicles').get(v.id));if(!current)return toast(T('السيارة لم تعد موجودة','Car no longer exists'));
+ const f=new FormData(form),parts=Number(f.get('parts')||0),labor=Number(f.get('labor')||0),estimate=parts+labor;
+ if(!Number.isFinite(estimate)||parts<0||labor<0)return;
+ const tx=db.transaction(['maintenanceEntries'],'readwrite'),dest=tx.objectStore('maintenanceEntries'),groupId=uid(),recordedAt=now();let i=0;
+ for(const item of selected.keys()){
+  const first=i++===0;dest.add({id:uid(),planGroupId:groupId,vehicleId:v.id,recordedAt,type:item,maintenanceKind:'periodic',status:'planned',dueMode:mode,nextDueOdometer:dueKm,nextDueDate:dueDate,notes:String(f.get('notes')||'').trim(),total:0,...(first&&estimate>0?{estimatedTotal:estimate,estimatedPartsCost:parts,estimatedLaborCost:labor}:{})});
+ }
+ await dataServices.complete(tx);telemetryAdded('maintenance');closeSheet();toast(T('تمت إضافة الصيانة للخطة','Maintenance added to the plan'));maintenanceHub(current);
+}
+function maintenanceDoneForm(v,plan=null){let selected=new Map(),kind='periodic';if(plan){let raw=String(plan.type||'').trim(),norm=x=>String(x||'').replace(/[\s_\-]+/g,'').replace(/ة/g,'ه'),parts=raw.split(/\s*(?:\+|،|,|\sو(?=[اأإآبتثجحخدذرزسشصضطظعغفقكلمنهوي]))\s*/).filter(Boolean),matched=[];for(let part of parts){let exact=maintenanceStandardNames().find(x=>norm(x)===norm(part));if(exact&&!matched.includes(exact))matched.push(exact)}if(!matched.length){let exact=maintenanceStandardNames().find(x=>norm(x)===norm(raw));if(exact)matched=[exact]}let requestedMode=plan.recurrenceMode||plan.dueMode||'none',mode=requestedMode==='km-date'?'km':(['km','months','both'].includes(requestedMode)?requestedMode:'none'),km=plan.nextKm||((plan.nextDueOdometer&&plan.status==='planned')?Math.max(1,plan.nextDueOdometer-Number(v.currentOdometer||0)):10000),months=plan.nextMonths||6,seed={mode,km,months};if(matched.length&&matched.join('').length>=raw.replace(/[\s+،,و]/g,'').length*.65)matched.forEach(x=>selected.set(x,{...seed}));else selected.set(raw,{...seed})}bottomSheet(T('تسجيل صيانة تمت','Record completed maintenance'),`<form id="maintDoneForm" class="form sheet-form smart-form maint-record-form"><div class="maint-record-body"><section class="maint-record-basics"><div class="segmented maint-record-segments" role="group" aria-label="${T('نوع الصيانة','Maintenance type')}"><button type="button" data-kind="periodic" class="active" aria-pressed="true">${T('صيانة دورية','Periodic maintenance')}</button><button type="button" data-kind="repair" aria-pressed="false">${T('إصلاح / عطل','Repair / breakdown')}</button></div><div class="two maint-record-meta"><label>${T('تاريخ الصيانة','Maintenance date')}<input name="date" type="date" value="${localDay()}" required></label><label>${T('تحديث قراءة العداد','Update odometer')}<input name="odo" type="number" min="0" max="9999999" value="${v.currentOdometer}" required></label></div><p class="field-help maint-record-odo-help">${readingWarning()}</p></section><div id="periodicMaintFields"><details class="maint-fold" id="itemFold"><summary><b>${T('بنود الصيانة','Maintenance items')}</b><span id="maintItemsSummary"></span></summary><div class="maint-fold-body">
  <label for="maintCatalogSearch">${T('ابحث أو اختار بند صيانة','Search or choose a maintenance item')}</label><div class="maint-catalog-entry"><input type="search" id="maintCatalogSearch" maxlength="100" autocomplete="off" aria-controls="maintCatalogPopup" aria-expanded="false" placeholder="${T('مثال: فلتر، تيل، طلمبة','For example: filter, pads, pump')}"><button type="button" class="secondary" id="maintCatalogToggle" aria-controls="maintCatalogPopup" aria-expanded="false" aria-label="${T('عرض القائمة','Show list')}">⌄</button></div>
  <div id="maintCatalogPopup" class="maint-catalog-popup" hidden><span id="maintCatalogCount" role="status"></span><div id="maintCatalogResults" class="maint-catalog-results" role="group" aria-label="${T('نتائج البحث','Search results')}"></div><div class="maint-catalog-actions"><button type="button" class="secondary" id="maintCatalogAdd" hidden>${T('إضافة بند جديد','Add new item')}</button><button type="button" class="secondary" id="maintCatalogDone">${T('تم','Done')}</button></div></div>
  <div id="maintSelectedItems" class="maint-selected-items" aria-label="${T('البنود المختارة','Selected items')}"></div>

@@ -6,7 +6,7 @@ const types={'.html':'text/html','.js':'application/javascript','.mjs':'applicat
  const server=http.createServer(async(req,res)=>{
   const f=path.resolve(root,'.'+new URL(req.url,'http://localhost').pathname);
   if(!f.startsWith(root+path.sep))return res.writeHead(404).end();
-  try{const data=await fs.readFile(f);res.writeHead(200,{'Content-Type':types[path.extname(f)]||'application/octet-stream'}).end(data);}
+  try{let data=await fs.readFile(f);if(f===path.join(root,'assets/app.js'))data=data.toString('utf8').replace(/\}\)\(\);\s*$/,'window.qaLegacyMaintenance=async mode=>{const v=await activeVehicle();if(mode==="plan")maintenancePlanForm(v);else maintenanceDoneForm(v);};})();');res.writeHead(200,{'Content-Type':types[path.extname(f)]||'application/octet-stream'}).end(data);}
   catch{res.writeHead(404).end();}
  });await new Promise(r=>server.listen(0,'127.0.0.1',r));
  const origin='http://127.0.0.1:'+server.address().port;
@@ -33,9 +33,7 @@ const types={'.html':'text/html','.js':'application/javascript','.mjs':'applicat
    }),require('../package.json').version);
    await page.reload();
    const dashboard=page.locator('.tabloh-dashboard');await dashboard.waitFor();
-   const open=async id=>{
-    await page.locator('#homeFab').click();await page.locator('[data-fab=maintenance]').click();await page.locator(id).click();
-   };
+   const open=id=>page.evaluate(id=>window.qaLegacyMaintenance(id==='#maintPlan'?'plan':'done'),id);
    const q=page.locator('#maintPlanForm'), item=q.locator('[name=item]'), opts=q.locator('.maint-plan-option');
    async function checkMode(mode){
     assert.deepEqual(await q.locator('[data-due]').evaluateAll(el=>el.map(b=>b.getAttribute('aria-pressed'))),['km','date','both'].map(m=>String(m===mode)));
