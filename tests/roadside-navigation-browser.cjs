@@ -1,0 +1,53 @@
+'use strict';
+const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs');
+const path=require('node:path'),http=require('node:http');
+(async()=>{
+ const dist=path.resolve(__dirname,'..',fs.existsSync(path.join(__dirname,'../dist-android/cockpit/index.html'))?'dist-android':'.');
+ const types={'.html':'text/html','.js':'application/javascript','.mjs':'application/javascript','.css':'text/css','.svg':'image/svg+xml','.json':'application/json','.png':'image/png','.webp':'image/webp'};
+ const server=http.createServer((req,res)=>{
+  const filename=path.resolve(dist,'.'+new URL(req.url,'http://localhost').pathname);
+  if(!filename.startsWith(dist+path.sep)){res.writeHead(404).end();return}
+  fs.readFile(filename,(err,data)=>res.writeHead(err?404:200,{'Content-Type':types[path.extname(filename)]||'application/octet-stream'}).end(err?'Not Found':data));
+ });
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));
+ let browser;
+ try {
+  browser=await chromium.launch({headless:true,...(process.env.TABLOH_CHROMIUM_EXECUTABLE?{executablePath:process.env.TABLOH_CHROMIUM_EXECUTABLE}:{}),args:['--no-sandbox']});
+  const origin='http://127.0.0.1:'+server.address().port;
+  const context=await browser.newContext({viewport:{width:1024,height:350},geolocation:{longitude:31.2,latitude:30.03,accuracy:4},permissions:['geolocation'],serviceWorkers:'block'});
+  const page=await context.newPage(),errors=[];page.setDefaultTimeout(10000);
+  page.on('pageerror',e=>errors.push(e.message));
+  await page.addInitScript(()=>{localStorage.setItem('3at-lang','en')});
+  page.on('dialog',dlg=>dlg.accept());
+  await page.route('**/*',r=>r.request().url().startsWith(origin)?r.continue():r.abort());
+  let searches=0,routes=0;
+  const start=[31.2,30.03],turn=[31.202,30.03],end=[31.202,30.032];
+  await page.route('https://photon.komoot.io/reverse?**',r=>{
+   searches++;assert.equal(new URL(r.request().url()).searchParams.get('osm_tag'),'amenity:hospital');
+   return r.fulfill({json:{features:[{geometry:{type:'Point',coordinates:end},properties:{osm_key:'amenity',osm_value:'hospital',name:'Fixture Hospital'}}]}});
+  });
+  await page.route('https://router.project-osrm.org/route/**',r=>{
+   routes++;return r.fulfill({json:{code:'Ok',routes:[{distance:420,duration:80,geometry:{type:'LineString',coordinates:[start,turn,end]},
+    legs:[{steps:[{name:'A',distance:190,maneuver:{type:'depart',location:start}},{name:'B',distance:230,maneuver:{type:'turn',modifier:'left',location:turn}},{name:'',distance:0,maneuver:{type:'arrive',location:end}}]}]}]}});
+  });
+  await page.goto(origin+'/roadside/index.html');await page.locator('[data-case=traffic]').click();
+  assert.equal(await page.locator('[data-case=traffic]').getAttribute('aria-pressed'),'true');
+  await page.getByRole('link',{name:'Nearby hospital'}).click();
+  const panel=page.locator('#navigationPanel.tabloh-map-expanded');
+  await panel.getByRole('button',{name:/Fixture Hospital/}).click();
+  assert.equal(searches,1);assert.equal(routes,0);
+  await panel.getByRole('button',{name:'Save destination to favorites'}).click();
+  const nickname=panel.locator('.tabloh-nav-picker input[maxlength="64"]');
+  await nickname.fill('Saved hospital');await nickname.locator('..').getByRole('button',{name:'Save',exact:true}).click();
+  await panel.getByRole('button',{name:'Saved hospital',exact:true}).click();
+  const quick=panel.locator('.tabloh-map-route-action');
+  await quick.click();await page.waitForFunction(()=>document.querySelector('.tabloh-map-route-action')?.textContent==='Start guidance');
+  assert.equal(routes,1);await quick.click();
+  await panel.locator('.tabloh-nav-guidance[data-mode=live]').waitFor();
+  const compass=panel.locator('.tabloh-map-compass');await compass.click();assert.equal(await compass.getAttribute('aria-pressed'),'true');
+  await panel.locator('.leaflet-control-zoom-in').click();await panel.locator('.tabloh-map-location-control button').click();
+  await quick.click();await page.waitForFunction(()=>!document.querySelector('#navJourney').classList.contains('tabloh-guiding'));
+  assert.equal(await page.evaluate(()=>TablohPlatform.handleBack()),'map-card');await panel.waitFor({state:'hidden'});await page.locator('.auto-nav').waitFor();
+  assert.deepEqual(errors,[]);console.log('PASS roadside choice, nearby search, favorite, route preview, Start, turn, compass, zoom, recenter, Stop and Android Back with synthetic GPS and services.');
+ } finally {await browser?.close();server.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});

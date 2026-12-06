@@ -312,10 +312,11 @@
    summary.textContent=(count===null?t('تعذر فحص الأكواد المحفوظة','Stored-code scan failed'):count===0?t('لا توجد أعطال محفوظة','No stored fault codes'):codes.join(', '))+' · '+new Date().toLocaleTimeString(language());
   }
   diagnosticButton.onclick=async()=>{
-   if(busy||!connected||live||isDriving())return;busy=true;latestInspection=null;advancedResults.hidden=true;controls();
+   if(busy||!connected||live||isDriving())return;const inspectionToken=token;busy=true;latestInspection=null;advancedResults.hidden=true;controls();
    try{
     const decoder=root.TablohAdvancedObd;if(!decoder)throw Error('decoder-unavailable');
     const report=await scanDiagnostics(diagnostic,decoder,await detectSensors(decoder));
+    if(inspectionToken!==token)return;
     inspectionSummary(report.storedDtc);
     capabilityReport=report;
     const coverage=capabilitySnapshot({vehicleId:sessionVehicle,transport:sessionTransport,connected,advertised:advertisedSet,
@@ -324,8 +325,8 @@
     renderDiagnostics(report);
     latestInspection=root.TablohObdProfiles?.normalizeInspection({...report,coverage:{...coverage,adapterKey:sessionAdapterKey},id:root.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2),at:Date.now(),transport:mode.value})||null;
     advancedStatus.textContent=latestInspection?t('اكتمل الفحص. احفظ تقريره لو عايز تراجعه بعدين.','Inspection complete. Save the report to review it later.'):t('انتهى الطلب من غير بيانات كافية لحفظ تقرير.','The request finished without enough data to save a report.');
-   }catch(error){await close();inspectionSummary(null);advancedStatus.textContent=t('تعذر الفحص: ','Diagnostic failed: ')+error.message}
-   finally{busy=false;controls()}
+   }catch(error){if(inspectionToken===token){await close();inspectionSummary(null);advancedStatus.textContent=t('تعذر الفحص: ','Diagnostic failed: ')+error.message}}
+   finally{if(inspectionToken===token){busy=false;controls()}}
   };
 
   selfButton?.addEventListener('click',async()=>{

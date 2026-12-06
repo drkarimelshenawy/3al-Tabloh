@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Optimize only the three approved 3al-Tabloh PNG logos. Verify against main.
+"""Optimize only the three approved 3al-Tabloh PNG logos. Verify against their original artwork.
 
 Preserves image names, dimensions, logo identity and all website references.
 Quantization is visually checked on light, dark and brand backgrounds.
-The untouched originals are preserved permanently in the main Git history.
+The untouched originals are preserved in Git history.
 """
 import argparse
 import io
@@ -22,9 +22,9 @@ MAX_ALPHA_MAE = 2.0
 
 
 def baseline_bytes(name):
-    return subprocess.check_output(
-        ["git", "show", "origin/main:assets/" + name], cwd=ROOT
-    )
+    # The owner supplied a new 512px round mark before its release optimization.
+    revision = "678b284a6340a135ee7ef5821a2ad57e260582fd" if name == "logo-round.png" else "origin/main"
+    return subprocess.check_output(["git", "show", revision + ":assets/" + name], cwd=ROOT)
 
 
 def image_from_bytes(data):

@@ -31,11 +31,15 @@ def wait_for(label, tap=False):
                     adb("shell", "input", "tap", str((x+r)//2), str((y+b)//2))
                 return
         time.sleep(1)
+    (EVIDENCE / "failed-view.xml").write_bytes(data)
+    (EVIDENCE / "failed-view.png").write_bytes(adb("exec-out", "screencap", "-p"))
     raise AssertionError("Android view did not show " + label)
 
 
 EVIDENCE.mkdir(exist_ok=True)
 adb("install", os.environ["BASELINE_APK"])
+# This exercise tests storage migration. Accept notification permission before onboarding.
+adb("shell", "pm", "grant", PACKAGE, "android.permission.POST_NOTIFICATIONS")
 launch()
 for item in ["English", "Next", "Next", "Get Started", "Continue without an account"]:
     wait_for(item, tap=True)

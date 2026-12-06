@@ -88,6 +88,7 @@ jobs:
           node tests/obd-drive-dashboard-browser.cjs
           node tests/smart-obd-ui-browser.cjs
           node tests/smart-obd-report-browser.cjs
+          node tests/roadside-navigation-browser.cjs
           node tests/workshop-browser.cjs
           node tests/diagnostics-connection-browser.cjs
           node tests/maintenance-unified-browser.cjs
@@ -185,6 +186,7 @@ jobs:
           disable-animations: true
           script: python scripts/verify-signed-upgrade.py
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: AlTabloh-1.0.9.0-upgrade
           path: upgrade-qa/

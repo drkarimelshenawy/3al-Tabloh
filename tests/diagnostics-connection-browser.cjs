@@ -58,6 +58,9 @@ const types={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript
    if(embedded&&width===390){
     await module.locator('#obdHost').fill('192.168.0.10');await module.locator('#obdConnect').click();
     await module.locator('.obd-connection-pill[data-connection=connected]').waitFor({state:'attached'});
+    // The parent and diagnostics iframe have independent lock clients on the same origin.
+    const adapterAvailable=()=>navigator.locks.request('tabloh-obd-adapter',{ifAvailable:true},lock=>Boolean(lock));
+    assert.equal(await page.evaluate(adapterAvailable),false);
     await module.locator('#obd-connection-readings > summary').click();
     await module.locator('#obdRead').click();
     await module.locator('[data-pid="0C"][data-quality="live"]').waitFor();
@@ -76,7 +79,7 @@ const types={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript
     }
    }
    await module.locator('#obd-open-connection').click();
-   await view.waitFor();if(width===390){await module.locator('#obdDisconnect').click();assert.equal(await view.evaluate(()=>window.disconnectCalls),1)}await module.locator('#obd-back-overview').click();await overview.waitFor();
+   await view.waitFor();if(width===390){await module.locator('#obdDisconnect').click();assert.equal(await view.evaluate(()=>window.disconnectCalls),1);assert.equal(await page.evaluate(()=>navigator.locks.request('tabloh-obd-adapter',{ifAvailable:true},lock=>Boolean(lock))),true)}await module.locator('#obd-back-overview').click();await overview.waitFor();
    assert.deepEqual(cockpit,[]);assert.deepEqual(errors,[]);
    await page.close();
   }

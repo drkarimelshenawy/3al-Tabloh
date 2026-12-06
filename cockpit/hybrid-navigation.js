@@ -291,7 +291,7 @@
   function resizeMap(){if(map)setTimeout(()=>map.invalidateSize({pan:false}),50)}
   const mapExpand=button(say('خريطة كبيرة','Expand map'),()=>openBigMap(),mapTools);mapExpand.className='tabloh-map-expand-action';
   function openBigMap(event){
-   if(!safe())return;
+   if(!safe()&&!enabled)return;
    const view=event?.detail;
    const seed=Array.isArray(view?.center)&&validPoint([view.center[1],view.center[0]])&&Number.isInteger(view.zoom)&&view.zoom>=2&&view.zoom<=19?view:null;
    if(!enable(seed))return;
