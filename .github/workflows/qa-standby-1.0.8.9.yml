@@ -1,4 +1,4 @@
-# Preview-only build, original certificate, exact tested Standby baseline.
+# Preview-only build: generated version markers synchronized before original-key signing.
 name: AlTabloh 1.0.8.9 signed field QA
 on:
   push:
