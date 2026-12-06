@@ -38,9 +38,44 @@ html[data-drive-entry=cinematic][data-cockpit-entry=pending] #cockpitEntry{visib
 @keyframes boot-accent{0%,65.8%,91.2%,100%{opacity:0}72.9%,79%{opacity:1}}
 @keyframes boot-app-fade{0%,75.5%{opacity:1}100%{opacity:0}}
 #tabloh-startup[data-kind=drive] .tabloh-startup-stage{transform-origin:0 0;border-radius:11px}
-#tabloh-startup[data-kind=drive].is-playing::before{animation:boot-drive-veil 3210ms ease-in-out forwards}
-#tabloh-startup[data-kind=drive].is-playing .tabloh-startup-stage{animation:boot-drive-fallback 3210ms ease-in-out forwards}
-#tabloh-startup[data-kind=drive].is-playing .tabloh-startup-photo{animation:boot-road 2050ms ease-out both}
-@keyframes boot-road{from{transform:scale(1.012)}to{transform:translateY(1.35%) scale(1.09)}}
-@keyframes boot-drive-veil{0%,34.3%{opacity:1}73%,100%{opacity:0}}
-@keyframes boot-drive-fallback{0%,42.7%{opacity:1}100%{opacity:0}}
+
+/* Drive: a real road photograph advances visibly, then settles into the map. */
+#tabloh-startup:is([data-kind=drive],[data-kind=autohome]).is-playing::before{animation:boot-cockpit-veil var(--boot-duration,2320ms) ease-out both}
+#tabloh-startup[data-kind=drive].is-playing .tabloh-startup-stage{animation:boot-drive-handoff 2320ms ease-out both}
+#tabloh-startup[data-kind=drive].is-playing .tabloh-startup-photo{will-change:transform;animation:boot-road 2130ms cubic-bezier(.32,.05,.45,1) both}
+#tabloh-startup .tabloh-drive-horizon{
+ position:absolute;inset:28% 8% 32%;opacity:0;
+ background:radial-gradient(ellipse at 52% 48%,#ffc27b46,transparent 59%);
+ mix-blend-mode:screen;pointer-events:none;
+}
+#tabloh-startup[data-kind=drive].is-playing .tabloh-drive-horizon{animation:boot-road-light 1800ms ease-out both}
+@keyframes boot-road{
+ 0%{transform:translate3d(0,0,0) scale(1.02)}
+ 42%{transform:translate3d(-.6%,2%,0) scale(1.13)}
+ 100%{transform:translate3d(-1.5%,6%,0) scale(1.36)}
+}
+@keyframes boot-road-light{0%,100%{opacity:0}35%,62%{opacity:.66}}
+@keyframes boot-cockpit-veil{0%,51%{opacity:1}100%{opacity:0}}
+@keyframes boot-drive-handoff{0%,53%{opacity:1}100%{opacity:0}}
+/* AutoHome: a distinct instrument-panel startup, with no simulated loading bar. */
+#tabloh-startup[data-kind=autohome]{--boot-duration:1850ms}
+#tabloh-startup[data-kind=autohome] .tabloh-startup-stage{
+ display:grid;place-items:center;background:radial-gradient(ellipse at 52% 44%,#132e44,#060e1b 62%,#03060d);
+}
+#tabloh-startup[data-kind=autohome].is-playing .tabloh-startup-stage{animation:boot-drive-handoff 1850ms ease-out both}
+.tabloh-home-boot-halo{position:absolute;inset:6%;background:radial-gradient(ellipse,#448ac228,transparent 66%);opacity:0}
+.tabloh-home-boot-console{
+ position:relative;display:flex;align-items:center;justify-content:center;gap:clamp(11px,3vw,42px);
+ width:min(84vw,660px);color:#f4dbad;
+}
+.tabloh-home-boot-core{display:grid;justify-items:center;gap:12px;opacity:0}
+.tabloh-home-boot-core img{width:min(22vw,28svh,120px);height:auto;aspect-ratio:1;object-fit:contain;filter:drop-shadow(0 4px 20px #e3b66f66)}
+.tabloh-home-boot-core b{font:600 clamp(18px,4.5vmin,30px)/1 system-ui;letter-spacing:.22em;text-indent:.22em}
+.tabloh-home-boot-rail{display:grid;grid-template-columns:repeat(3,minmax(10px,1fr));gap:clamp(3px,1vw,9px);width:min(24vw,170px);perspective:400px}
+.tabloh-home-boot-rail i{display:block;aspect-ratio:1.06;border:1px solid #7ba5b987;border-radius:8px;background:linear-gradient(145deg,#47758a42,#10263b99);opacity:0}
+#tabloh-startup[data-kind=autohome].is-playing .tabloh-home-boot-core{animation:boot-home-brand 1120ms cubic-bezier(.24,.76,.28,1) 80ms both}
+#tabloh-startup[data-kind=autohome].is-playing .tabloh-home-boot-halo{animation:boot-road-light 1660ms ease both}
+#tabloh-startup[data-kind=autohome].is-playing .tabloh-home-boot-rail i{animation:boot-home-brand 750ms ease-out both}
+#tabloh-startup[data-kind=autohome].is-playing .tabloh-home-boot-rail i:nth-child(2){animation-delay:145ms}
+#tabloh-startup[data-kind=autohome].is-playing .tabloh-home-boot-rail i:nth-child(3){animation-delay:210ms}
+@keyframes boot-home-brand{from{opacity:0;transform:translate3d(0,12px,0) scale(.91)}to{opacity:1;transform:translate3d(0,0,0) scale(1)}}

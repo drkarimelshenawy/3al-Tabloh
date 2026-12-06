@@ -56,3 +56,16 @@ body.sovereign-ui.precision-ui[data-runtime] #navigationPanel.tabloh-map-expande
 body.sovereign-ui.precision-ui[data-runtime] #navigationPanel .tabloh-map-compass[data-orientation="heading"]{
  border-color:var(--cm-accent);
 }
+
+/* For the current cockpit skin use the exact glass and metallic trim of its
+   Drive Mode / AutoHome cards, not an unrelated dark-mode sheet. */
+body.sovereign-ui.precision-ui[data-runtime]:is(:not([data-drive-skin]),[data-drive-skin="sovereign"]){
+ --cm-panel:var(--glass,linear-gradient(134deg,#28495cbb,#061620cd 50%,#031019ee));
+ --cm-accent:var(--gold,#e4c58e);
+ --cm-header:#0e2534;
+ --cm-control:#102b3c;
+ --cm-line:color-mix(in srgb,#49697b 76%,var(--cm-accent));
+}
+body.sovereign-ui.precision-ui[data-runtime] :is(dialog,.tabloh-map-options){
+ box-shadow:var(--rim,inset 0 1px 1px #cceeff48,0 5px 13px #0005);
+}

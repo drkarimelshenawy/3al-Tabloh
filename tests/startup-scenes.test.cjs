@@ -14,15 +14,19 @@ test('only normal application entry is animated, once per browsing session',()=>
  assert(mounted());assert(mounted({hash:'#/home'}));
  for(const opt of [{seen:true},{hash:'#/settings/about'},{search:'?action=update'},{reduced:true},{hidden:true},{framed:true}])assert(!mounted(opt));
 });
-test('only direct standalone Drive Mode is animated, not preview or AutoHome',()=>{
+test('direct standalone cockpit routes get distinct Drive and AutoHome intros',()=>{
+ assert(mounted({kind:'cockpit',search:'?mode=drive'}));
+ assert(mounted({kind:'cockpit',search:'?mode=autohome'}));
+ assert(!mounted({kind:'cockpit',search:'?mode=drive&nearby=hospital'}));
+ assert(!mounted({kind:'cockpit',search:'?mode=autohome&panel=launcher'}));
  assert(mounted({kind:'drive',search:'?mode=drive'}));
  for(const opt of [{search:''},{search:'?mode=autohome'},{search:'?mode=drive',framed:true},{search:'?mode=drive',reduced:true}])assert(!mounted({kind:'drive',...opt}));
 });
 test('production entry points include the shared startup assets in the offline shell',()=>{
  const root=read('index.html'),drive=read('cockpit/index.html'),sw=read('sw.js');
  assert.match(root,/<body><script src="assets\/startup-scenes\.js\?v=3" data-startup="app"/);
- assert.match(drive,/<body[^>]*>\s*<script src="\.\.\/assets\/startup-scenes\.js\?v=3" data-startup="drive"/);
- for(const ext of ['js','css'])assert(sw.includes('./assets/startup-scenes.'+ext+'?v=3'));
+ assert.match(drive,/<body[^>]*>\s*<script src="\.\.\/assets\/startup-scenes\.js\?v=4" data-startup="cockpit"/);
+ for(const ext of ['js','css'])for(const rev of [3,4])assert(sw.includes('./assets/startup-scenes.'+ext+'?v='+rev));
  const css=read('assets/startup-scenes.css');assert.match(css,/pointer-events:none/);assert.match(css,/prefers-reduced-motion:reduce/);
 });
 
