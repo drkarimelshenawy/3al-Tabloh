@@ -74,10 +74,74 @@
   const exit=document.createElement('button');exit.textContent=say('فتح التطبيق','Open app');exit.onclick=()=>location.assign('../index.html#/home');bar.append(exit);
   if(mode==='drive'){exit.textContent=say('خروج من وضع القيادة','Exit Drive Mode');exit.onclick=()=>{if(root.confirm(say('إنهاء وضع القيادة؟','Exit Drive Mode?')))location.replace('../index.html#/home')};}
   document.body.prepend(bar);
-  dashboard.querySelectorAll(':scope>details').forEach(panel=>{
-   const close=document.createElement('button');close.type='button';close.className='runtime-close';close.textContent=say('إغلاق','Close');
-   close.onclick=()=>{panel.open=false};panel.prepend(close);
-   panel.addEventListener('toggle',()=>{if(panel.open)dashboard.querySelectorAll(':scope>details').forEach(other=>{if(other!==panel)other.open=false})});
+  const panels=[...dashboard.querySelectorAll(':scope>details')];
+  let activePanel=null, pendingTrigger=null, triggerTime=0;
+  const openers=new WeakMap(), closeButtons=new WeakMap();
+  const headings=new WeakMap(), opened=new Map();
+  const visibleControl=node=>node?.isConnected && !node.disabled && node.getClientRects().length>0 && !node.closest('[inert]');
+  // Capture the actual trigger before card/rail handlers open a panel programmatically.
+  document.addEventListener('click',event=>{
+   const button=event.target.closest?.('button,a,[role="button"],summary');
+   if(!button||button.closest('dialog'))return;
+   const from=panels.find(panel=>panel.contains(button));
+   if(from&&!button.dataset.autoAction)return;
+   pendingTrigger=from?openers.get(from):button;
+   triggerTime=Date.now();
+  },true);
+  for(const panel of panels){
+   const summary=panel.querySelector(':scope>summary');
+   if(!summary)continue;
+   panel.classList.add('runtime-menu');
+   const header=document.createElement('header');header.className='runtime-menu-header';
+   const heading=document.createElement('h2');heading.id=panel.id+'RuntimeTitle';
+   const label=summary.querySelector('span[data-ar]')||summary;
+   const currentLabel=()=>((en?label.dataset.en:label.dataset.ar)||label.textContent||'').trim();
+   heading.textContent=currentLabel();panel.setAttribute('aria-labelledby',heading.id);
+   const close=document.createElement('button');close.type='button';close.className='runtime-close';
+   close.textContent=say('إغلاق','Close');close.onclick=()=>{panel.open=false};
+   header.append(heading,close);summary.after(header);closeButtons.set(panel,close);
+   headings.set(panel,()=>{heading.textContent=currentLabel()});
+  }
+  const panelsChanged=new MutationObserver(records=>{
+   // A menu switch can close one panel and open the next in the same event.
+   // Process the whole batch before restoring focus to avoid moving it twice.
+   let next=null;
+   for(const {target:panel} of records){
+    if(panel.open&&!opened.get(panel))next=panel;
+    opened.set(panel,panel.open);
+   }
+   if(next){
+    const previous=activePanel;
+    const opener=(Date.now()-triggerTime<1200?pendingTrigger:null) || openers.get(previous) || document.activeElement;
+    pendingTrigger=null;triggerTime=0;
+    if(opener&&!next.contains(opener)&&opener!==document.body)openers.set(next,opener);
+    activePanel=next;headings.get(next)?.();
+    panels.forEach(other=>{if(other!==next&&other.open)other.open=false});
+    if(!next.classList.contains('tabloh-map-expanded')&&!next.contains(document.activeElement)){
+     next.scrollTop=0;closeButtons.get(next)?.focus({preventScroll:true});
+    }
+   }else if(activePanel&&!activePanel.open){
+    const former=activePanel;activePanel=null;
+    const opener=openers.get(former);openers.delete(former);
+    if(visibleControl(opener)&&!panels.some(other=>other.open)&&!document.querySelector('dialog[open]'))opener.focus({preventScroll:true});
+   }
+  });
+  for(const panel of panels){
+   opened.set(panel,panel.open);
+   panelsChanged.observe(panel,{attributes:true,attributeFilter:['open']});
+  }
+  document.addEventListener('keydown',event=>{
+   if(event.defaultPrevented||!activePanel?.open||activePanel.classList.contains('tabloh-map-expanded')||document.querySelector('dialog[open]'))return;
+   if(event.key==='Escape'){
+    event.preventDefault();activePanel.open=false;
+   }else if(event.key==='Tab'){
+    const controls=[...activePanel.querySelectorAll('button,input,select,textarea,a[href],summary,[tabindex]')].filter(node=>visibleControl(node)&&node.tabIndex>=0);
+    if(!controls.length)return;
+    const first=controls[0],last=controls.at(-1),current=document.activeElement;
+    if(!activePanel.contains(current)||(!event.shiftKey&&current===last)||(event.shiftKey&&current===first)){
+     event.preventDefault();(event.shiftKey?last:(closeButtons.get(activePanel)||first)).focus();
+    }
+   }
   });
   // The app's AutoHome configuration link opens the real HOME preferences panel;
   // it never silently changes Android's default launcher.

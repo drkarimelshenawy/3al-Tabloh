@@ -120,9 +120,10 @@ document.addEventListener('DOMContentLoaded',()=>queueMicrotask(()=>queueMicrota
  // Small HOME selector: it does not change the Android default launcher role.
  function makeDialog(name,heading){
   const dialog=document.createElement('dialog');dialog.className='precision-action-dialog';dialog.id=name;
-  const title=document.createElement('h2');title.textContent=heading;dialog.append(title);
+  const header=document.createElement('header');header.className='cockpit-dialog-heading';dialog.append(header);
+  const title=document.createElement('h2');title.id=name+'Title';title.textContent=heading;dialog.setAttribute('aria-labelledby',title.id);header.append(title);
   const close=document.createElement('button');close.type='button';close.className='precision-action-close';
-  close.textContent=say('إغلاق','Close');close.addEventListener('click',()=>dialog.close());dialog.append(close);
+  close.textContent=say('إغلاق','Close');close.addEventListener('click',()=>dialog.close());header.append(close);
   dialog.addEventListener('click',event=>{if(event.target===dialog)dialog.close()});
   document.body.append(dialog);return dialog;
  }

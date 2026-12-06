@@ -113,6 +113,23 @@ test('Offline bundle knows its newly changed Smart Media source',()=>{
  assert.ok(sw.includes('3al-tabloh-v'+pkg.version+'-r'+pkg.cacheRevision));
 });
 
+test('local focus survives pause until switching explicitly to a native source',()=>{
+ assert.ok(smart.useLocal({mode:'auto'},true,true,true));
+ assert.ok(smart.useLocal({mode:'auto'},true,false,false));
+ assert.ok(!smart.useLocal({mode:'auto'},true,false,true));
+ assert.ok(!smart.useLocal({mode:'fixed'},true,true,false));
+ assert.ok(smart.useLocal({mode:'local',localOnly:true},false,false,true));
+});
+
+test('seek accepts only bounded meaningful targets and Previous may restart the current song',()=>{
+ for(const input of ['',NaN,-1,101,Infinity])assert.equal(smart.seekTarget(input,100000),null);
+ assert.equal(smart.seekTarget(0,100000),0);
+ assert.equal(smart.seekTarget('75',100000),75000);
+ const song={id:'player',mediaId:'track-1',title:'Track',position:8000};
+ assert.ok(smart.commandConfirmed(song,{...song,position:1300},'previous'));
+ assert.ok(!smart.commandConfirmed(song,{...song,position:7600},'previous'));
+ assert.ok(!smart.commandConfirmed(song,{...song,mediaId:'another-track',position:1000},'seek',1000));
+});
 test('live cockpit Play click reaches native HONOR resume, once and only when parked',async()=>{
  const vm=require('node:vm');
  class Element {
@@ -134,7 +151,7 @@ test('live cockpit Play click reaches native HONOR resume, once and only when pa
  doc.getElementById=id=>ids[id];doc.documentElement={lang:'en'};doc.body=new Element();
  doc.createElement=()=>new Element();
  card.selectors={'[data-auto-action="play"]':button,'.precision-media-source':pick,'.precision-seek':seek};
- const calls=[],listeners=new Element();
+ const calls=[],controls=[],listeners=new Element();
  const session={id:'honor',packageName:'com.hihonor.music',title:'Song',label:'HONOR Music',playing:false,canPlay:false};
  let done;
  const bridge={mediaSessions(){throw Error('legacy snapshot used in live mode')},controlMedia(){throw Error('wrong bridge')},
@@ -142,8 +159,11 @@ test('live cockpit Play click reaches native HONOR resume, once and only when pa
  const ctx={document:doc,requestAnimationFrame:cb=>cb(),setInterval:()=>1,clearInterval:()=>{},queueMicrotask,
   addEventListener:listeners.addEventListener.bind(listeners),removeEventListener(){},
   Capacitor:{isNativePlatform:()=>true},TablohDriveNative:{plugin:()=>bridge},
-  TablohIntegrationLive:{available:()=>true,snapshot:async()=>({access:true,sessions:[session]})},
-  localStorage:{getItem:()=>null,setItem(){}}
+  TablohIntegrationLive:{available:()=>true,snapshot:async()=>({access:true,sessions:[{...session}]}),control:async command=>{
+   controls.push({id:command.id,action:command.action,position:command.position});
+   if(command.action==='seek')session.position=command.position;
+  }},
+  localStorage:{getItem:()=>JSON.stringify({mode:'auto'}),setItem(){}}
  };
  vm.runInNewContext(read('cockpit/smart-media.js'),ctx);
  doc.fire('DOMContentLoaded');await new Promise(setImmediate);
@@ -164,4 +184,24 @@ test('live cockpit Play click reaches native HONOR resume, once and only when pa
  listeners.fire('tabloh-media-changed');await new Promise(setImmediate);
  assert.equal(button.getAttribute('aria-pressed'),'true');
  assert.doesNotMatch(detail.children[0].children[0].textContent,/Start a track there/);
+ session.position=20000;session.duration=100000;session.canSeek=true;
+ listeners.fire('tabloh-media-changed');await new Promise(setImmediate);
+ assert.equal(seek.value,'20');doc.activeElement=seek;
+ seek.value='75';seek.fire('input');
+ session.position=21000;listeners.fire('tabloh-media-changed');await new Promise(setImmediate);
+ assert.equal(seek.value,'75');
+ seek.fire('change');await new Promise(setImmediate);
+ assert.deepEqual(controls,[{id:'honor',action:'seek',position:75000}]);
+ session.position=80000;listeners.fire('tabloh-media-changed');await new Promise(setImmediate);
+ assert.equal(seek.value,'80'); // focus remains but playback advances
+ player.paused=false;player.setAttribute('src','blob:local-audio');player.fire('play');await new Promise(setImmediate);
+ assert.equal(seek.dataset.external,'false');
+ player.paused=true;player.fire('pause');await new Promise(setImmediate);
+ assert.equal(seek.dataset.external,'false');
+ assert.match(detail.textContent,/Paused/);assert.equal(button.getAttribute('aria-pressed'),'false');
+ player.paused=false;player.fire('play');await new Promise(setImmediate);
+ pick.fire('click',{preventDefault(){},stopImmediatePropagation(){}});
+ const dialog=doc.body.children.at(-1);dialog.close=()=>{dialog.open=false};
+ dialog.children.find(x=>x.className==='precision-pref-save').onclick();await new Promise(setImmediate);
+ assert.equal(player.paused,false);assert.equal(seek.dataset.external,'false');
 });

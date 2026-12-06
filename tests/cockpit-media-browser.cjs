@@ -1,0 +1,45 @@
+// Optional browser QA: TABLOH_CHROMIUM=/path/to/chrome node tests/cockpit-media-browser.cjs
+// Requires Playwright in the Node environment. Tests a generated WAV; no external player, traffic or account.
+const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),{chromium}=require('playwright');
+const exact=path.resolve(__dirname,'..');
+const root=process.env.TABLOH_COCKPIT_ROOT?path.resolve(process.env.TABLOH_COCKPIT_ROOT):exact;
+const mimes={'.js':'text/javascript','.mjs':'text/javascript','.html':'text/html','.css':'text/css','.svg':'image/svg+xml','.json':'application/json'};
+const wave=Buffer.alloc(44+8000*8*2);wave.write('RIFF');wave.writeUInt32LE(wave.length-8,4);wave.write('WAVEfmt ',8);wave.writeUInt32LE(16,16);wave.writeUInt16LE(1,20);wave.writeUInt16LE(1,22);wave.writeUInt32LE(8000,24);wave.writeUInt32LE(16000,28);wave.writeUInt16LE(2,32);wave.writeUInt16LE(16,34);wave.write('data',36);wave.writeUInt32LE(wave.length-44,40);
+const server=http.createServer((req,res)=>{
+ const u=new URL(req.url,'http://localhost').pathname;
+ const relative=u.replace(/^\//,'');
+ if(relative.includes('..'))return res.writeHead(400).end();
+ let file=path.join(exact,relative);
+ if(!fs.existsSync(file)||!fs.statSync(file).isFile())file=path.join(root,relative);
+ if(!fs.existsSync(file)||!fs.statSync(file).isFile())return res.writeHead(404).end();
+ res.setHeader('Content-Type',mimes[path.extname(file)]||'application/octet-stream');
+ fs.createReadStream(file).pipe(res);
+});
+(async()=>{await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ const browser=await chromium.launch({...(process.env.TABLOH_CHROMIUM?{executablePath:process.env.TABLOH_CHROMIUM}:{}),args:['--no-sandbox']});
+ try {
+ for(const mode of ['drive','autohome']){
+  const page=await browser.newPage({viewport:{width:1170,height:658},serviceWorkers:'block'});page.setDefaultTimeout(8000);
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  const url='http://127.0.0.1:'+server.address().port+'/cockpit/index.html?mode='+mode;
+  await page.goto(url);await page.waitForSelector('.auto-media .precision-seek');
+  await page.locator('.auto-media .precision-media-source').click();await page.waitForSelector('.smart-media-dialog[open]');
+  await page.locator('.smart-media-dialog button').filter({hasText:/اختيار ملف صوتي|Choose a local audio file/}).click();
+  await page.locator('#mediaLocalFile').setInputFiles({name:'sample.wav',mimeType:'audio/wav',buffer:wave});
+  const aud=page.locator('#mediaPlayer'),seek=page.locator('.precision-seek'),btn=page.locator('.auto-media [data-auto-action=play]');
+  await page.waitForFunction(()=>document.querySelector('#mediaPlayer').duration===8);
+  assert.equal(await page.locator('#autoTrack').textContent(),'sample.wav');
+  await page.locator('#localMediaPanel .runtime-close').click();
+  await btn.click();await page.waitForFunction(()=>!document.querySelector('#mediaPlayer').paused);
+  await btn.click();assert.equal(await aud.evaluate(p=>p.paused),true);
+  await seek.fill('50');assert.equal(await aud.evaluate(p=>p.currentTime),4);
+  await page.locator('.auto-media .precision-media-repeat').click();assert.equal(await aud.evaluate(p=>p.loop),true);
+  assert.equal(await page.locator('.auto-media .precision-media-next').isDisabled(),true);
+  assert.equal(await page.locator('.auto-media .precision-media-previous').isDisabled(),true);
+  assert.equal(await page.locator('.auto-media .precision-media-shuffle').isDisabled(),true);
+  assert.deepEqual(errors,[]);
+  console.log(mode+': real local WAV loaded; play, pause, seek, repeat and capability gates passed');
+  await page.close();
+ }
+ } finally {await browser.close();server.close();}
+})().catch(e=>{console.error(e);process.exit(1)});

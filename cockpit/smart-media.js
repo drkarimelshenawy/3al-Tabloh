@@ -35,13 +35,26 @@ function primaryAction({source,session,prefs,lastPackage,canResume,driving,block
  if(driving)return {kind:'disabled'};
  return packageName&&canResume?{kind:'resume',packageName}:{kind:'picker'};
 }
+function seekTarget(percent,duration){
+ const n=Number(percent);
+ if(percent===''||!Number.isFinite(n)||n<0||n>100||!Number.isFinite(duration)||duration<=0)return null;
+ return Math.round(n/100*duration);
+}
+function useLocal(prefs,hasFile,wasLocal,paused){
+ if(prefs.mode==='fixed')return false;
+ return (prefs.mode==='local'&&(prefs.localOnly===true||hasFile))||
+  (hasFile&&(wasLocal||!paused));
+}
 // Confirm from a fresh provider snapshot, not from an accepted Android command.
 function commandConfirmed(before,after,action,position){
  if(!before||!after||before.id!==after.id)return false;
  if(action==='playPause')return before.playing?after.paused===true:after.playing===true;
- if(action==='seek')return Number.isFinite(position)&&Number.isFinite(after.position)&&Math.abs(after.position-position)<=2500;
+ if(action==='seek')return !(before.mediaId&&after.mediaId&&before.mediaId!==after.mediaId)&&Number.isFinite(position)&&Number.isFinite(after.position)&&Math.abs(after.position-position)<=2500;
  if(action==='next'||action==='previous'){
   if(before.mediaId&&after.mediaId&&before.mediaId!==after.mediaId)return true;
+  // Many music apps interpret Previous as restart once the song is underway.
+  if(action==='previous'&&Number.isFinite(before.position)&&Number.isFinite(after.position)&&after.position>=0&&
+    after.position<=2500&&before.position-after.position>=3000)return true;
   return !!before.title&&!!after.title&&(before.title!==after.title||before.artist!==after.artist);
  }
  return false;
@@ -60,10 +73,11 @@ function init(){
  const art=media.querySelector('.media-art'),artSvg=art?.querySelector('svg');
  let artImg=null;
  function clearArt(){artKey='';artSeq++;if(artImg){artImg.removeAttribute('src');artImg.hidden=true}if(artSvg)artSvg.style.visibility='';art?.removeAttribute('role');art?.removeAttribute('tabindex');art?.removeAttribute('aria-label')}
- function updateArt(session){if(!live||!art)return;const key=JSON.stringify([session.id,session.title,session.artist]);if(key===artKey)return;clearArt();artKey=key;const mark=artSeq;void live.artwork(session.id).then(r=>{if(mark!==artSeq||disposed||doc.hidden||!selected||selected.id!==session.id)return;const src=r?.dataUrl;if(typeof src!=='string'||!src.startsWith('data:image/jpeg;base64,')||src.length>90000)return;if(!artImg){artImg=doc.createElement('img');artImg.alt='';artImg.className='integration-live-art';art.append(artImg)}artImg.src=src;artImg.hidden=false;if(artSvg)artSvg.style.visibility='hidden'}).catch(()=>{})}
+ function updateArt(session){if(!live||!art)return;const key=JSON.stringify([session.id,session.mediaId,session.title,session.artist]);if(key===artKey)return;clearArt();artKey=key;const mark=artSeq;void live.artwork(session.id).then(r=>{if(mark!==artSeq||disposed||doc.hidden||!selected||selected.id!==session.id)return;const src=r?.dataUrl;if(typeof src!=='string'||!src.startsWith('data:image/jpeg;base64,')||src.length>90000)return;if(!artImg){artImg=doc.createElement('img');artImg.alt='';artImg.className='integration-live-art';art.append(artImg)}artImg.src=src;artImg.hidden=false;if(artSvg)artSvg.style.visibility='hidden'}).catch(()=>{})}
  function chooseLive(sessions){return selectLiveSession(sessions,prefs,selected?.id)}
  let prefs=safePrefs(root.localStorage),selected=null,access=null,ticking=false,labels=new Map();
- let source=live?'fallback':'local',resuming=false,feedback='',feedbackUntil=0,commandBusy=false,queued=false,lastGoodAt=0,lastPackage='',stale=false,prefsRevision=0,pendingResumePackage='';
+ let source=live?'fallback':'local',resuming=false,feedback='',feedbackUntil=0,commandBusy=false,queued=false,lastGoodAt=0,lastPackage='',stale=false,prefsRevision=0,pendingResumePackage='',seekEditing=false;
+ const prefersLocal=()=>useLocal(prefs,!!player.getAttribute('src'),source==='local',player.paused);
  function feedbackMessage(text){
   feedback=text;feedbackUntil=Date.now()+15000;
   if(detail)detail.textContent=text;
@@ -88,10 +102,10 @@ function init(){
   if(live){const fmt=ms=>{if(!Number.isFinite(ms)||ms<0)return '—';const sec=Math.floor(ms/1000);return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')};const line=doc.createElement('span');line.className='cockpit-v4-media-line';const text=doc.createElement('span');text.className='cockpit-v4-media-text';text.dir='auto';text.textContent=metadata;const time=doc.createElement('span');time.className='cockpit-v4-media-time';time.textContent=fmt(position)+' / '+fmt(duration);line.append(text,time);detail.replaceChildren(line);detail.title=metadata+' · '+time.textContent;
    if(Date.now()<feedbackUntil&&feedback){text.textContent=feedback;detail.title=feedback+' · '+metadata+' · '+time.textContent}}
   const canSeek=session.canSeek&&Number.isFinite(duration)&&duration>0&&(!live||(Number.isFinite(position)&&position>=0));
-  seek.disabled=commandBusy||!canSeek;
-  if(doc.activeElement!==seek)seek.value=Number.isFinite(duration)&&duration>0&&Number.isFinite(position)&&position>=0?String(Math.min(100,position/duration*100)): '0';
+  seek.disabled=commandBusy||resuming||!canSeek;
+  if(!seekEditing)seek.value=Number.isFinite(duration)&&duration>0&&Number.isFinite(position)&&position>=0?String(Math.min(100,position/duration*100)): '0';
   for(const [name,can] of [['previous',session.canPrevious],['next',session.canNext]]){
-   const button=media.querySelector('.precision-media-'+name);if(button)button.disabled=commandBusy||!can;
+   const button=media.querySelector('.precision-media-'+name);if(button)button.disabled=commandBusy||resuming||!can;
   }
   for(const name of ['shuffle','repeat']){
    const button=media.querySelector('.precision-media-'+name);if(button)button.disabled=true;
@@ -102,7 +116,7 @@ function init(){
   play.querySelector('path')?.setAttribute('d',session.playing?'M8 5v14M16 5v14':'m9 5 11 7-11 7Z');
  }
  function showLocal(){
-  stale=false;clearArt();title.removeAttribute('dir');title.removeAttribute('title');detail.removeAttribute('title');source='local';selected=null;seek.dataset.external='false';
+  stale=false;seekEditing=false;clearArt();title.removeAttribute('dir');title.removeAttribute('title');detail.removeAttribute('title');source='local';selected=null;seek.dataset.external='false';
   const file=doc.getElementById('mediaLocalFile')?.files?.[0],available=!!player.getAttribute('src');
   title.textContent=file?.name||say('لا توجد وسائط مختارة','No media selected');
   detail.textContent=available?(player.paused?say('متوقف مؤقتًا • الجهاز','Paused • local'):say('تشغيل محلي','Local playback')):
@@ -121,7 +135,7 @@ function init(){
   if(rep){rep.disabled=!available;rep.setAttribute('aria-pressed',String(player.loop))}
  }
  function showFallback(){
-  stale=false;clearArt();title.removeAttribute('dir');title.removeAttribute('title');detail.removeAttribute('title');source='fallback';selected=null;seek.dataset.external='true';seek.disabled=true;seek.value='0';
+  stale=false;seekEditing=false;clearArt();title.removeAttribute('dir');title.removeAttribute('title');detail.removeAttribute('title');source='fallback';selected=null;seek.dataset.external='true';seek.disabled=true;seek.value='0';
   play.setAttribute('aria-pressed','false');play.querySelector('path')?.setAttribute('d','m9 5 11 7-11 7Z');
   const fallbackPackage=prefs.defaultApp||(prefs.mode==='fixed'?'':lastPackage);
   title.textContent=labels.get(fallbackPackage)||say('لا يوجد تشغيل نشط','No active media');
@@ -141,12 +155,11 @@ function init(){
    // Older WebViews saved local mode merely by opening the file picker. Honor
    // an explicit new local-only selection without misreading that legacy state.
    if(prefs.mode==='local'&&(!live||player.getAttribute('src'))){showLocal();return}
-   if(prefs.mode==='local'&&prefs.localOnly===true){showLocal();return}
-   if(prefs.mode!=='fixed'&&player.getAttribute('src')&&!player.paused){showLocal();return}
+   if(prefersLocal()){showLocal();return}
    if(!supported()){access=false;player.getAttribute('src')&&prefs.mode!=='fixed'?showLocal():showFallback();return}
    const response=live?await live.snapshot():await native().mediaSessions();
    if(disposed||doc.hidden||revision!==prefsRevision)return;
-   if(prefs.mode!=='fixed'&&player.getAttribute('src')&&!player.paused){showLocal();return}
+   if(prefersLocal()){showLocal();return}
    access=response?.access===true;
    const session=access?(live?chooseLive(response?.sessions):selectSession(response?.sessions,prefs.mode||'auto',prefs.defaultApp)):null;
    if(session){
@@ -163,6 +176,8 @@ function init(){
  }
  async function send(action,position){
   if(!selected||!supported()||resuming||commandBusy||stale||doc.hidden)return;
+  if((action==='next'&&!selected.canNext)||(action==='previous'&&!selected.canPrevious)||
+    (action==='seek'&&(!selected.canSeek||!Number.isFinite(position))))return;
   commandBusy=true;const target=selected,revision=prefsRevision;play.disabled=true;seek.disabled=true;for(const name of ['previous','next']){const b=media.querySelector('.precision-media-'+name);if(b)b.disabled=true}
   const pkg=target.packageName;const args={packageName:pkg,action};
   if(action==='seek')args.position=position;
@@ -219,14 +234,20 @@ function init(){
    if(selected)void send(action);
   });
  }
+ // Focus may remain on a range after the gesture; only an actual edit
+ // temporarily holds the thumb. Resume provider updates after commit/cancel.
+ seek.addEventListener('input',()=>{if(selected&&!seek.disabled)seekEditing=true;});
+ for(const event of ['blur','pointercancel'])seek.addEventListener(event,()=>{seekEditing=false;void refresh();});
  seek.addEventListener('change',()=>{
-  if(selected&&selected.canSeek&&Number.isFinite(selected.duration)&&selected.duration>0){
-   void send('seek',Math.round(Number(seek.value)/100*selected.duration));
-  }
+  seekEditing=false;
+  const position=seekTarget(seek.value,selected?.duration);
+  if(selected?.canSeek&&position!==null&&!seek.disabled)void send('seek',position);
+  else void refresh();
  });
  const status=doc.createElement('p');status.className='smart-media-status';status.setAttribute('role','status');status.setAttribute('aria-live','polite');
  const dialog=doc.createElement('dialog');dialog.className='precision-action-dialog smart-media-dialog';
- const heading=doc.createElement('h2');heading.textContent=say('مصدر الوسائط','Media source');dialog.append(heading);
+ const header=doc.createElement('header');header.className='cockpit-dialog-heading';dialog.append(header);
+ const heading=doc.createElement('h2');heading.id='smart-media-title';heading.textContent=say('مصدر الوسائط','Media source');dialog.setAttribute('aria-labelledby',heading.id);header.append(heading);
  const explanation=doc.createElement('p');explanation.textContent=say(
   'المصدر الذكي يختار جلسة تشغيل نشطة، ثم تطبيقك الافتراضي. وصول الإشعارات صلاحية واسعة اختيارية؛ تُقرأ جلسات الميديا وإشعارات الملاحة المتوافقة محليًا فقط دون رفعها.',
   'Auto selects an active session then your default app. Optional notification access reads media sessions and supported navigation notifications locally, without upload.');
@@ -249,7 +270,7 @@ function init(){
  const saveButton=doc.createElement('button');saveButton.type='button';saveButton.className='precision-pref-save';
  saveButton.textContent=say('حفظ','Save');dialog.append(saveButton);
  const close=doc.createElement('button');close.type='button';close.className='precision-action-close';
- close.textContent=say('إغلاق','Close');close.onclick=()=>dialog.close();dialog.append(close);
+ close.textContent=say('إغلاق','Close');close.onclick=()=>dialog.close();header.append(close);
  doc.body.append(dialog);
  dialog.addEventListener('click',event=>{if(event.target===dialog)dialog.close()});
  async function loadApps(){
@@ -307,10 +328,11 @@ function init(){
   event.preventDefault();event.stopImmediatePropagation();openDialog();
  },true);
  saveButton.onclick=()=>{
+  const keepLocal=source==='local'&&prefs.mode==='auto'&&mode.value==='auto'&&!!player.getAttribute('src');
   prefs={mode:mode.value,defaultApp:apps.value||'',...(mode.value==='local'?{localOnly:true}:{})};
-  if(prefs.mode==='fixed'&&!player.paused)player.pause();
   feedback='';feedbackUntil=0;save();dialog.close();
-  selected=null;source=prefs.mode==='local'?'local':'fallback';
+  selected=null;seekEditing=false;source=prefs.mode==='local'||keepLocal?'local':'fallback';
+  if(source!=='local'&&player.getAttribute('src')&&!player.paused)player.pause();
   void refresh();
  };
  openApp.onclick=async()=>{
@@ -339,13 +361,13 @@ function init(){
  root.addEventListener('tabloh-media-changed',onMediaChanged);
  root.addEventListener('tabloh-speed',syncPlay);
  doc.addEventListener('visibilitychange',()=>{if(!doc.hidden)void refresh();else if(live)clearArt()});
- for(const evt of ['play','pause','ended','loadedmetadata','emptied']){
-  player.addEventListener(evt,()=>{if(!selected&&prefs.mode!=='fixed'&&(!live||player.getAttribute('src')))showLocal();void refresh()});
+ for(const evt of ['play','pause','ended','loadedmetadata','emptied','error']){
+  player.addEventListener(evt,()=>{void refresh()});
  }
  root.addEventListener('pagehide',()=>{disposed=true;root.clearInterval(timer);root.removeEventListener('tabloh-media-changed',onMediaChanged);root.removeEventListener('tabloh-speed',syncPlay);clearArt()},{once:true});
  void refresh();
 }
-if(typeof module==='object'&&module.exports)module.exports={safePrefs,selectSession,selectLiveSession,commandConfirmed,primaryAction};
+if(typeof module==='object'&&module.exports)module.exports={safePrefs,selectSession,selectLiveSession,commandConfirmed,primaryAction,seekTarget,useLocal};
 if(typeof document!=='undefined')document.addEventListener('DOMContentLoaded',()=>{
  root.requestAnimationFrame(()=>root.requestAnimationFrame(init));
 });
