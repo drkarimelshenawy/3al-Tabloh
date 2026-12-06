@@ -23,12 +23,8 @@ jobs:
           fetch-depth: 0
       - name: Verify the exact latest feature baseline and preserved fuel artwork
         run: |
-          git merge-base --is-ancestor 81c5cca2e1a2166ad5471c242812357ffd6b842c HEAD
-          git merge-base --is-ancestor cc9fa5bcc5b238721aa25db279f18e81e6ea4a89 HEAD
-          git merge-base --is-ancestor 782cf520cafd770d1b21203243f7f619dfbb4528 HEAD
-          git merge-base --is-ancestor b98db4619fc1832c124b0cd8c56f85c0107c0b74 HEAD
-          git merge-base --is-ancestor b38f5bb034caf1e699ab37f85bde6655ae84ccad HEAD
-          git diff --exit-code 584839b8bed529b1e8037bc71feee5c9ad3e79f4 HEAD -- assets/fuel-reference.jpg assets/garaj-pro/icons/fuel.png assets/garaj-pro/illustrations/fuelheader.png src/app/08-service-workflows.part
+          git merge-base --is-ancestor 9483d54abdd454ed23cd323afe9216737afc47eb HEAD
+          git diff --exit-code 9483d54abdd454ed23cd323afe9216737afc47eb HEAD -- assets/fuel-reference.jpg assets/garaj-pro/icons/fuel.png assets/garaj-pro/illustrations/fuelheader.png src/app/08-service-workflows.part
       - name: Validate version and approved signing configuration
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
