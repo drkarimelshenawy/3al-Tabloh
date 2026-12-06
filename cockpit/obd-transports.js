@@ -460,10 +460,60 @@
    el('obdHost').disabled=busy||connected;el('obdPort').disabled=busy||connected;
   };
   const use=kind=>{const host=nativeHost(root);return available(root,kind)?host.Capacitor.registerPlugin(TRANSPORTS[kind]):null};
-  async function close(message){
+  // An internal document change can retain the native socket in the same WebView.
+  // Android's plugin lifecycle still disconnects when its Activity actually pauses.
+  const handoffKey='3at:obd:handoff';
+  let internalDestination=null;
+  const topView=(()=>{try{return root.top.location.origin===root.location.origin?root.top:root}catch{return root}})();
+  function prepareHandoff(event){
+   internalDestination=null;
+   if(!connected||event.destination.sameDocument||!root.navigator?.locks)return;
+   const to=new URL(event.destination.url);
+   if(to.origin!==root.location.origin||!(/\/(cockpit|diagnostics)\/index\.html$/.test(to.pathname)||
+      (/\/index\.html$/.test(to.pathname)&&to.hash==='#/module/diagnostics')))return;
+   internalDestination=to.href;
+   event.signal?.addEventListener('abort',()=>{if(internalDestination===to.href)internalDestination=null},{once:true});
+  }
+  topView.navigation?.addEventListener('navigate',prepareHandoff);
+  function leavingScreen(){
+   if(!plugin&&!busy)return;
+   if(internalDestination&&connected&&sessionVehicle&&!inspectionBusy){
+    try{
+     root.sessionStorage.setItem(handoffKey,JSON.stringify({destination:internalDestination,vehicle:sessionVehicle,
+      transport:sessionTransport,key:sessionAdapterKey,live,at:Date.now()}));
+     void close(undefined,true);return;
+    }catch{/* If storage is unavailable, release the native transport normally. */}
+   }
+   void close(t('فصل تلقائي عند إخفاء التطبيق.','Disconnected when hidden.'));
+  }
+  async function resumeHandoff(){
+   let saved;
+   try{
+    saved=JSON.parse(root.sessionStorage.getItem(handoffKey));
+    if(!saved||saved.destination!==topView.location.href)return;
+    root.sessionStorage.removeItem(handoffKey);
+   }catch{return}
+   const adapter=Object.hasOwn(TRANSPORTS,saved.transport)&&use(saved.transport);
+   if(!adapter||busy||connected||closing)return;
+   const mark=++token;busy=true;controls();
+   try{
+    if(!await claimAdapter(mark)||mark!==token)return;
+    plugin=adapter;
+    if(!(await adapter.connectionStatus()).connected||mark!==token)return;
+    const vehicle=await root.TablohObdProfiles.current(),age=Date.now()-saved.at;
+    if(mark!==token)return;
+    if(!Number.isFinite(age)||age<0||age>15000||doc.hidden||vehicle!==saved.vehicle){await close();return}
+    sessionVehicle=saved.vehicle;mode.value=sessionTransport=saved.transport;sessionAdapterKey=saved.key;
+    connected=true;busy=false;render(null);controls();
+    announce(t('تم استكمال جلسة المحوّل.','Adapter session resumed.'));
+    if(saved.live===true&&liveButton&&!doc.hidden)liveButton.click();
+   }catch{if(mark===token)await close()}
+   finally{if(mark===token&&!connected){plugin=null;busy=false;releaseClaim();controls()}}
+  }
+  async function close(message,retainingNative=false){
    if(closing)return;closing=true;sessionTransport=null;sessionAdapterKey=null;capabilityReport=null;extendedModes={};observedPids.clear();hideVin();rawPid.replaceChildren();supportedSet=null;advertisedSet=new Set();latestInspection=null;samples.clear();extraCursor=0;advancedResults.hidden=true;advancedResults.textContent='';advancedStatus.textContent='';updateChartMetrics();resetChart();stopLive();token++;const old=plugin;plugin=null;connected=false;busy=false;
    render(null);controls();
-   try{await old?.disconnect?.()}catch{}
+   try{if(!retainingNative)await old?.disconnect?.()}catch{}
    finally{releaseClaim();closing=false;controls()}
    if(message)announce(message);
   }
@@ -552,15 +602,20 @@
   async function tick(){if(!live||!connected||doc.hidden)return;await readOnce();if(live&&connected&&!doc.hidden)timer=setTimeout(tick,2000);}
   liveButton?.addEventListener('click',()=>{if(live){stopLive();controls();return;}if(!connected||busy||doc.hidden)return;live=true;controls();void tick();});
   disconnect.addEventListener('click',()=>{clearTimeout(retryTimer);sessionVehicle=null;void close(t('تم فصل الاتصال.','Disconnected.'))});
-  doc.addEventListener('visibilitychange',()=>{if(doc.hidden&&(busy||plugin))void close(t('فصل تلقائي عند إخفاء التطبيق.','Disconnected when hidden.'))});
-  root.addEventListener?.('pagehide',()=>{clearTimeout(freshness);if(busy||plugin)void close()});
+  doc.addEventListener('visibilitychange',()=>{if(doc.hidden)leavingScreen()});
+  root.addEventListener?.('pagehide',()=>{clearTimeout(freshness);topView.navigation?.removeEventListener('navigate',prepareHandoff);leavingScreen()});
+  root.addEventListener?.('pageshow',event=>{
+   if(!event.persisted)return;
+   internalDestination=null;topView.navigation?.addEventListener('navigate',prepareHandoff);
+   void loadProfile().then(resumeHandoff);
+  });
   root.addEventListener('tabloh-speed',event=>{
    const kmh=event.detail?.kmh;if(!Number.isFinite(kmh))return;
    const next=kmh>=10?true:kmh<=2?false:moving;
    if(next!==moving){moving=next;controls()}
   });
   if(root.MutationObserver&&doc.body)new root.MutationObserver(controls).observe(doc.body,{attributes:true,attributeFilter:['data-driving-safety']});
-  render(null);clearDevices();controls();idle();void loadProfile();
+  render(null);clearDevices();controls();idle();void loadProfile().then(resumeHandoff);
   root.addEventListener('tabloh-obd-view-leave',()=>{
    cancelPendingRetry();controls();
    const done=()=>root.dispatchEvent(new Event('tabloh-obd-view-overview'));

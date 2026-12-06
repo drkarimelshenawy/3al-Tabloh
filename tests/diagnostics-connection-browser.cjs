@@ -20,9 +20,10 @@ const types={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript
    await page.route('**/*',r=>r.request().url().startsWith(origin)?r.continue():r.abort());
    await page.addInitScript(({lang,theme})=>{
     localStorage.setItem('3at-lang',lang);localStorage.setItem('3at-theme',theme);
-    let connected=false;globalThis.disconnectCalls=0;
-    const wifi={connectionStatus:async()=>({connected}),connect:async()=>({connected:connected=true}),
-     disconnect:async()=>{globalThis.disconnectCalls++;connected=false},
+    globalThis.disconnectCalls=0;
+    const wifi={connectionStatus:async()=>({connected:sessionStorage.getItem('qaSocket')==='open'}),
+     connect:async()=>{sessionStorage.setItem('qaOpens',Number(sessionStorage.getItem('qaOpens')||0)+1);sessionStorage.setItem('qaSocket','open');return {connected:true}},
+     disconnect:async()=>{globalThis.disconnectCalls++;sessionStorage.removeItem('qaSocket')},
      readPid:async({pid})=>({pid,raw:pid==='0C'?'41 0C 1F 40':'NO DATA'})};
     globalThis.Capacitor={isNativePlatform:()=>true,isPluginAvailable:n=>n==='TablohObdWifi',registerPlugin:()=>wifi,Plugins:{TablohObdWifi:wifi}};
    },{lang,theme});
@@ -81,8 +82,33 @@ const types={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript
    await module.locator('#obd-open-connection').click();
    await view.waitFor();if(width===390){await module.locator('#obdDisconnect').click();assert.equal(await view.evaluate(()=>window.disconnectCalls),1);assert.equal(await page.evaluate(()=>navigator.locks.request('tabloh-obd-adapter',{ifAvailable:true},lock=>Boolean(lock))),true)}await module.locator('#obd-back-overview').click();await overview.waitFor();
    assert.deepEqual(cockpit,[]);assert.deepEqual(errors,[]);
+   if(embedded&&width===390){
+    await module.locator('#obd-open-connection').click();
+    await module.locator('#obdConnect').click();
+    const active='.obd-connection-pill[data-connection=connected]';
+    await module.locator(active).waitFor({state:'attached'});
+    await page.evaluate(()=>location.assign('./cockpit/index.html?mode=drive'));
+    await page.locator(active).waitFor({state:'attached'});
+    await page.locator('.auto-dock [data-auto-action=launcher]').click();
+    await page.locator('.precision-choice').filter({hasText:'AutoHome'}).click();
+    await page.locator(active).waitFor({state:'attached'});
+    await page.locator('.precision-drive-entry').click();
+    await page.locator(active).waitFor({state:'attached'});
+    await page.evaluate(()=>location.assign('../index.html#/module/diagnostics'));
+    await module.locator('#obd-connection-state[data-state=connected]').waitFor();
+    assert.equal(await page.evaluate(()=>sessionStorage.getItem('qaOpens')),'2');
+    await module.locator('#obd-open-connection').click();await module.locator('#obdDisconnect').click();
+    assert.equal(await page.evaluate(()=>sessionStorage.getItem('qaSocket')),null);
+    await module.locator('#obdConnect').click();await module.locator(active).waitFor({state:'attached'});
+    // Emulate the native layer losing the socket between screens.
+    await page.evaluate(()=>{sessionStorage.removeItem('qaSocket');location.assign('./cockpit/index.html?mode=drive')});
+    await page.waitForURL('**/cockpit/index.html?mode=drive');
+    await page.waitForFunction(()=>!sessionStorage.getItem('3at:obd:handoff')&&document.querySelector('.obd-connection-pill')?.dataset.connection==='off');
+    assert.equal(await page.evaluate(()=>sessionStorage.getItem('qaOpens')),'3');
+    assert.deepEqual(errors,[]);
+   }
    await page.close();
   }
-  console.log('PASS diagnostic view stays in the same module; UI and Android Back; read-only bridge mock and disconnect; Arabic/English; phone/tablet.');
+  console.log('PASS diagnostic view stays in the same module; UI and Android Back; one confirmed native socket through diagnostics, Drive and AutoHome; lost sockets stay disconnected; Arabic/English; phone/tablet.');
  }finally{await browser?.close();server.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
