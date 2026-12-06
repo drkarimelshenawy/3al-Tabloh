@@ -411,3 +411,25 @@ html.dark #app .odo-studio{--odo-card:#11283d;--odo-ink:#eef5fc;--odo-edge:#304c
 #app .odo-studio-history time{color:var(--odo-hint);font-size:.72rem}
 #app .odo-studio-history button{border:0;background:transparent;color:#97501b;padding:3px 4px;font:inherit;font-weight:700;font-size:.74rem;cursor:pointer}
 html.dark #app .odo-studio-history button{color:#ffbd80}
+
+/* Glass, bezel and an unnumbered difference dial; the odometer remains independent. */
+#app .odo-studio-panel{background:linear-gradient(155deg,#232e3a,#0a121c 24%,#0a1018 83%,#1c2a38);border-color:#425569;border-radius:25% 25% 17px 17px / 10% 10% 17px 17px;box-shadow:0 9px 19px #142d483d,inset 0 1px 0 #8798aa,inset 0 0 0 4px #0a1018}
+#app .odo-studio-face{padding:2px 0 6px;gap:1px}
+#app .odo-oem-dial{position:relative;width:min(100%,320px);max-width:100%;min-width:0}
+#app #odoOemDial{display:block;width:100%;height:auto}
+#app #odoOemTicks .major{stroke:#e5edf6;stroke-width:2}
+#app #odoOemTicks .minor{stroke:#8096a9;stroke-width:1}
+#app #odoOemNeedle{filter:drop-shadow(0 0 3px #ffa34c75)}
+#app .odo-oem-dial .odo-studio-delta{position:absolute;inset-inline:0;bottom:9%;margin:auto;width:max-content;max-width:93%;text-align:center;background:#132236;border-color:#53667b;color:#ffcb98;font-size:clamp(.73rem,3.2vw,.98rem);padding:3px 9px}
+#app .odo-oem-window{position:relative;z-index:1;display:grid;justify-items:center;gap:1px;width:min(100%,260px);min-width:0;margin-top:-3px;padding:6px 8px;background:#080e15;border:1px solid #4b6278;border-top-color:#222f3e;border-radius:9px;box-shadow:inset 0 3px 9px #000,0 1px 1px #7492a5}
+#app .odo-oem-window small,#app .odo-oem-window .odo-studio-tap{font-size:.68rem}
+#app .odo-oem-window .odo-studio-reading{align-items:center;padding:4px 0}
+#app .odo-oem-window .odo-studio-number{gap:2px}
+#app .odo-studio-reel{min-width:0;flex:0 1 auto;width:clamp(16px,5.3vw,27px);padding:2px 1px;min-height:26px;display:grid;place-items:center;border:1px solid #32485b;border-radius:4px;background:linear-gradient(#111d29,#284155 48%,#0b141d 50%,#152334);color:#edf6ff;font:750 clamp(.88rem,4.8vw,1.35rem)/1.1 ui-monospace,monospace;text-shadow:0 0 4px #a2d3fb70}
+#app .odo-studio-reel.accent{color:#ffc18a}
+
+#app .odo-studio-meta{margin-top:3px;padding:5px 4px 0;border:0}
+#app .odo-studio-controls{margin-top:0}
+#app .odo-studio-steps small{color:var(--odo-hint)}
+#app .odo-studio-steps button{background:var(--odo-card);border-color:var(--odo-edge);color:var(--odo-ink)}
+#app .odo-studio-steps button[aria-pressed=true]{background:color-mix(in srgb,#ef8d34 18%,var(--odo-card));border-color:#c48950;color:var(--odo-ink)}

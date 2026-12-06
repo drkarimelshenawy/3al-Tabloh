@@ -36,18 +36,19 @@ const types={'.html':'text/html','.js':'application/javascript','.mjs':'applicat
    const dashboard=page.locator('.tabloh-dashboard');await dashboard.waitFor();
    await dashboard.locator('#odoQuick').click();
    const form=page.locator('#odoCluster'), read=form.locator('#odoDigits'), save=form.locator('.odo-save');await form.waitFor();
+   const dial=form.locator('#odoOemDial'),needle=form.locator('#odoOemNeedle');await dial.waitFor();assert.equal(await dial.locator('text').count(),0);const resting=await needle.getAttribute('transform');
    const plus=form.locator('[data-dir="1"]'),minus=form.locator('[data-dir="-1"]');
    assert.equal(await save.isDisabled(),true);assert.equal(await minus.isDisabled(),true);
    assert.equal(await form.locator('#odoReadingList article:visible').count(),3);
    await form.locator('#odoHistoryToggle').click();assert.equal(await form.locator('#odoReadingList article:visible').count(),4);
    await form.locator('#odoHistoryToggle').click();assert.equal(await form.locator('#odoReadingList article:visible').count(),3);
-   await plus.click();assert.match(await read.getAttribute('aria-label'),/676/);assert.match(await form.locator('#odoDelta').textContent(),/10/);
+   await plus.click();assert.match(await read.getAttribute('aria-label'),/676/);assert.match(await form.locator('#odoDelta').textContent(),lang==='ar'?/^الفرق: \+10 كم$/:/^Difference: \+10 km$/);assert.notEqual(await needle.getAttribute('transform'),resting);
    await form.locator('[data-amount="100"]').click();await plus.focus();await plus.press('Space');assert.match(await read.getAttribute('aria-label'),/776/);
-   await minus.click();assert.match(await read.getAttribute('aria-label'),/676/);
+   await minus.click();assert.match(await read.getAttribute('aria-label'),/676/);await form.locator('[data-amount="10"]').click();assert.equal(await form.locator('#odoDelta bdi').getAttribute('dir'),'ltr');
    if(lang==='ar'&&process.env.ODO_CAPTURE){await page.evaluate(()=>document.activeElement?.blur());await page.screenshot({path:process.env.ODO_CAPTURE,animations:'disabled'});}
    await read.click();const manual=page.locator('#odoStudioManualForm'),input=manual.locator('#odoManualInput');
    await input.fill('665');await manual.locator('button.primary').click();assert.equal(await manual.locator('#odoDialogError').isVisible(),true);
-   await input.fill('٩٬٩٩٩٬٩٩٩');await manual.locator('button.primary').click();await manual.waitFor({state:'detached'});assert.equal(await plus.isDisabled(),true);
+   await input.fill('٩٬٩٩٩٬٩٩٩');await manual.locator('button.primary').click();await manual.waitFor({state:'detached'});assert.equal(await plus.isDisabled(),true);assert.match(await form.locator('#odoDelta').textContent(),/9,999,333/);
    const d=await form.locator('.odo-studio-reading').evaluate(el=>({scroll:el.scrollWidth,client:el.clientWidth,width:el.getBoundingClientRect().width,panel:el.closest('.odo-studio-panel').getBoundingClientRect().width}));
    assert.ok(d.width<d.panel&&d.scroll<=d.client+1,JSON.stringify(d));
    await read.click();await input.fill('٧٠٥');await manual.locator('button.primary').click();await manual.waitFor({state:'detached'});assert.match(await read.getAttribute('aria-label'),/705/);
