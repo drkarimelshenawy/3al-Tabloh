@@ -25,19 +25,42 @@
    }
    return cumulative[cursor];
   });
-  return {...raw,steps,cumulative,maneuverAlong,length:sum};
+  return {...raw,steps,cumulative,maneuverAlong,length:sum,matchBlocks:buildMatchBlocks(coords)};
+ }
+ // Consecutive chunks keep crossings in travel order, but skip distant geometry
+ // using a lower bound on its great-circle distance.
+ function buildMatchBlocks(coords){
+  const out=[];for(let from=0;from<coords.length-1;from+=48){
+   const to=Math.min(from+48,coords.length-1),p=coords[from];let west=p[0],east=p[0],south=p[1],north=p[1];
+   for(let i=from+1;i<=to;i++){const [x,y]=coords[i];west=Math.min(west,x);east=Math.max(east,x);south=Math.min(south,y);north=Math.max(north,y)}
+   out.push({from,to,west,east,south,north,cos:Math.cos(Math.max(Math.abs(south),Math.abs(north))*Math.PI/180)});
+  }return out;
+ }
+ function lowerDistance(block,point,cos){
+  const d=(x,a,b)=>Math.max(0,a-x,x-b);
+  const lat=d(point[1],block.south,block.north),lon=Math.min(d(point[0],block.west,block.east),d(point[0]+360,block.west,block.east),d(point[0]-360,block.west,block.east));
+  const r=Math.PI/360,h=Math.sin(lat*r)**2+cos*block.cos*Math.sin(lon*r)**2;
+  return 12742000*Math.asin(Math.sqrt(Math.min(1,Math.max(0,h))))-.001;
  }
  function progress(r,point,hint=null){
   if(!valid(point))throw Error('invalid-position');let index=0,away=Infinity,along=0,local=null;const coords=r.geometry.coordinates;
   const bounded=Number.isFinite(hint?.along),scale=Math.cos(point[1]*Math.PI/180);
-  for(let i=0;i<coords.length-1;i++){
-   const a=coords[i],b=coords[i+1],dx=(b[0]-a[0])*scale,dy=b[1]-a[1],px=(point[0]-a[0])*scale,py=point[1]-a[1];
-   const denominator=dx*dx+dy*dy,t=denominator?Math.max(0,Math.min(1,(px*dx+py*dy)/denominator)):0;
-   const projected=[a[0]+t*(b[0]-a[0]),a[1]+t*(b[1]-a[1])],d=meters(point,projected);
-   const at=r.cumulative[i]+t*(r.cumulative[i+1]-r.cumulative[i]);
-   if(d<away){away=d;index=i;along=at}
-   if(bounded&&at>=Math.max(0,hint.along-45)&&at<=hint.along+(hint.forward||100)&&(!local||d<local.away)){local={away:d,along:at,index:i}}
+  const minAlong=bounded?Math.max(0,hint.along-45):0,maxAlong=bounded?hint.along+(hint.forward||100):0;
+  const blocks=r.matchBlocks||buildMatchBlocks(coords),bounds=new Float64Array(blocks.length);let seed=0;
+  for(let j=0;j<blocks.length;j++){bounds[j]=lowerDistance(blocks[j],point,scale);if(bounds[j]<bounds[seed])seed=j}
+  function project(block,lower){
+   const possibleLocal=bounded&&r.cumulative[block.to]>=minAlong&&r.cumulative[block.from]<=maxAlong;
+   if(lower>away&&(!possibleLocal||(local&&lower>local.away)))return;
+   for(let i=block.from;i<block.to;i++){
+    const a=coords[i],b=coords[i+1],dx=(b[0]-a[0])*scale,dy=b[1]-a[1],px=(point[0]-a[0])*scale,py=point[1]-a[1];
+    const denominator=dx*dx+dy*dy,t=denominator?Math.max(0,Math.min(1,(px*dx+py*dy)/denominator)):0;
+    const projected=[a[0]+t*(b[0]-a[0]),a[1]+t*(b[1]-a[1])],d=meters(point,projected);
+    const at=r.cumulative[i]+t*(r.cumulative[i+1]-r.cumulative[i]);
+    if(d<away||(d===away&&i<index)){away=d;index=i;along=at}
+    if(possibleLocal&&at>=minAlong&&at<=maxAlong&&(!local||d<local.away||(d===local.away&&i<local.index)))local={away:d,along:at,index:i};
+   }
   }
+  if(blocks.length){project(blocks[seed],bounds[seed]);for(let k=0;k<blocks.length;k++)if(k!==seed)project(blocks[k],bounds[k])}
   // Where roads run alongside or across themselves, prefer the continuous
   // fix unless it is clearly off-route. Do not jump ahead through the loop.
   if(local&&local.away<=Math.min(70,away+22)){({away,along,index}=local)}
@@ -45,7 +68,7 @@
   const remaining=Math.max(0,r.length-along),seconds=r.length?remaining/r.length*r.duration:0;return {index,away,along,remaining,seconds};
  }
 
- function upcoming(r,point,{along=null,lastPoint=null,stepIndex=1}={}){
+ function upcoming(r,point,{along=null,lastPoint=null,stepIndex=1,accuracy=null,speed=null}={}){
   const forward=valid(lastPoint)?Math.max(70,meters(lastPoint,point)*1.75+45):100;
   const p=progress(r,point,along===null?null:{along,forward});
   if(p.away>70)return {...p,offRoute:true};
@@ -54,7 +77,8 @@
   while(index<last&&p.along>r.maneuverAlong[index]+9)index++;
   const step=r.steps[index],arrival=step.maneuver.type==='arrive';
   const metersToTurn=Math.max(0,r.maneuverAlong[index]-p.along);
-  const arrived=arrival&&p.remaining<=25&&meters(point,step.maneuver.location)<=25;
+  const reliable=accuracy===null||(Number.isFinite(accuracy)&&accuracy>0&&accuracy<=25);
+  const arrived=arrival&&reliable&&p.remaining<=25&&meters(point,step.maneuver.location)<=25&&(!Number.isFinite(speed)||speed<=9);
   const stage=arrived?'arrived':arrival?(metersToTurn<=220?'arrival-approach':null):metersToTurn<=22?'now':metersToTurn<=220?'advance':null;
   return {...p,index,step,metersToTurn,arrived,stage};
  }

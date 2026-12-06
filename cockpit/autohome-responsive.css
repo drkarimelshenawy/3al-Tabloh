@@ -1,0 +1,43 @@
+/* AutoHome only: explicit music geometry and an adaptive rail for shallow displays. */
+.precision-ui[data-runtime=autohome] .auto-media {
+ grid-template-columns:minmax(0,48px) minmax(0,1fr) 44px;
+ grid-template-rows:minmax(44px,1fr) 16px auto;
+ grid-template-areas:"art track source" "seek seek seek" "controls controls controls";
+ gap:2px 4px;
+}
+.precision-ui[data-runtime=autohome] .auto-media .precision-media-source {
+ position:static;grid-area:source;place-self:center;
+ width:44px;height:44px;min-width:44px;min-height:44px;box-sizing:border-box;padding:9px;
+}
+.precision-ui[data-runtime=autohome] .auto-media .precision-seek {position:static;width:100%;height:16px}
+.precision-ui[data-runtime=autohome] .auto-media #autoTrack {padding-inline:0}
+.precision-ui[data-runtime=autohome] .auto-media .media-art {position:static;width:min(100%,42px)}
+.precision-ui[data-runtime=autohome] .auto-transport {grid-template-columns:repeat(5,minmax(0,1fr))}
+@media (orientation:landscape) and (max-height:330px) {
+ .precision-ui[data-runtime=autohome] .auto-stage {
+  grid-template-columns:minmax(0,.79fr) minmax(0,1fr) minmax(min(52%,230px),1.4fr);
+  grid-template-rows:minmax(52px,1fr) minmax(112px,1.2fr);
+  grid-template-areas:"clock navigation navigation" "vehicle favorites media";
+  overflow-y:auto;
+ }
+}
+@media (orientation:landscape) and (max-height:279px) {
+ body.precision-ui[data-runtime=autohome] {grid-template-columns:98px minmax(0,1fr)}
+ .precision-ui[data-runtime=autohome] .precision-sidebar {
+  grid-template:repeat(3,minmax(44px,1fr))/repeat(2,minmax(44px,1fr));
+ }
+}
+@media (orientation:landscape) and (max-height:279px) {
+ .precision-ui[data-runtime=autohome] .auto-nav {position:relative;grid-template:minmax(0,1fr)/minmax(0,1fr)}
+ .precision-ui[data-runtime=autohome] .auto-nav .nav-compass {grid-area:1/1;width:100%;height:100%;min-height:0}
+ .precision-ui[data-runtime=autohome] .navigation-tools {
+  position:absolute;inset-block-start:3px;inset-inline-end:3px;z-index:5;
+  display:grid;width:auto;grid-template-columns:repeat(3,44px);gap:2px;padding:0
+ }
+ .precision-ui[data-runtime=autohome] .navigation-tools button,
+ .precision-ui[data-runtime=autohome] .navigation-tools button:first-child {
+  display:grid;place-items:center;width:44px;height:44px;min-height:44px;padding:0;
+  grid-template-columns:1fr;border-radius:9px;background:#0b2337ee
+ }
+ .precision-ui[data-runtime=autohome] .navigation-tools button:first-child span {display:none}
+}

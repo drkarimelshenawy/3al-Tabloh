@@ -42,7 +42,7 @@ class Element{
  dispatchEvent(event){this.handlers.get(event.type)?.(event)}
  get childElementCount(){return this.children.length}
 }
-async function ui(){
+async function ui(localPack=null){
  const elements=Object.fromEntries(['navigationPanel','navJourney','navSettings','navDestination','navMode','navAvoidTolls','navAvoidHighways'].map(k=>[k,new Element()]));elements.navMode.value='driving';
  const document=new Element();Object.assign(document,{createElement:()=>new Element(),getElementById:id=>elements[id],documentElement:{lang:'en'},body:{dataset:{}},hidden:false});
  let fix,failedFix,mapClick,latest,requests=0,clearWatches=0,time=Date.now(),pending,hold=false,fail=false;
@@ -51,6 +51,10 @@ async function ui(){
  const handle={addTo(){return this},remove(){},setLatLng(){},getBounds(){return []}};
  const L={map(){return {setView(){return this},panTo(){},getZoom(){return 16},fitBounds(){},invalidateSize(){},on(type,handler){if(type==='click')mapClick=handler}}},tileLayer:()=>handle,circleMarker:()=>handle,geoJSON:()=>handle};
  const root={document,confirm:()=>true,localStorage:{getItem:key=>places.get(key),setItem:(key,value)=>places.set(key,value)},TablohNavigationCore:core,L,navigator:{geolocation:{watchPosition(success,failure){fix=success;failedFix=failure;return 0},clearWatch(){clearWatches++}}},speechSynthesis:{cancel(){},speak(msg){lines.push(msg.text)}},addEventListener(){},dispatchEvent(e){if(e.type==='tabloh-drive-navigation-summary'){latest=e.detail;summary.push(e.detail.phase)}}};
+ if(localPack){
+  root.TablohOfflineRouting=require('../cockpit/offline-routing.js');
+  root.TablohActiveVehicle={open:async()=>({close(){},transaction(){const tx={objectStore(){return {getAll(){setImmediate(()=>tx.oncomplete());return {result:[{id:'offlineRoads:'+localPack.id,value:localPack}]}}}}};return tx}})};
+ }
  const fetch=async (url,{signal})=>{
   if(url.startsWith('../assets/'))return {ok:true,json:async()=>({schema:'tabloh-offline-catalog/1',regions:[]})};
   requests++;if(fail){fail=false;throw Object.assign(Error('timeout'),{name:'AbortError'})};if(hold){await new Promise((resolve,reject)=>{pending={resolve,reject};signal.addEventListener('abort',()=>reject(Object.assign(new Error('aborted'),{name:'AbortError'})));})}
@@ -65,7 +69,8 @@ async function ui(){
  const flush=()=>new Promise(r=>setImmediate(r));
  return {latest:()=>latest,summary,lines,requests:()=>requests,clearWatches:()=>clearWatches,time:()=>time,
   button,press:async label=>{button(label).onclick();await flush()},fix:async (p,at)=>{time+=1000;fix({timestamp:at??time,coords:{longitude:p[0],latitude:p[1],accuracy:4,speed:10}});await flush()},
-  failedFix:async()=>{failedFix(new Error('unavailable'));await flush()},
+  failedFix:async code=>{failedFix(Object.assign(new Error('unavailable'),{code}));await flush()},
+  visibility:async hidden=>{document.hidden=hidden;document.dispatchEvent({type:'visibilitychange'});await flush()},
   choose:p=>mapClick({latlng:{lat:p[1],lng:p[0]}}),
   hold(){hold=true},pending:()=>pending,failNext(){fail=true},stepClock(ms){time+=ms},places:()=>JSON.parse(places.get('3al-tabloh:nav-places:v1')||'{}')
  };
@@ -159,4 +164,42 @@ test('marker interpolation follows short GPS steps, clamps time and handles the 
  assert.deepEqual(interpolatePoint([179.8,0],[-179.8,1],.5),[-180,.5]);
  assert.equal(interpolatePoint([0,0],[10,20],-1)[1],0);
  assert.equal(interpolatePoint([0,0],[10,20],2)[1],20);
+});
+
+test('a known temporary fix failure and returning to the foreground do not erase the active trip',async()=>{
+ const a=await ui();await a.press('Choose on map');await a.press('My location');await a.fix(point(0));
+ a.choose(coords.at(-1));await a.press('Preview route');await a.press('Start guidance');await a.fix(point(1));
+ const voice=a.lines.length;await a.failedFix(2);assert.equal(a.latest().phase,'guidance');
+ await a.visibility(true);assert.equal(a.latest().phase,'waiting');assert.equal(a.latest().distanceLabel,'');assert.equal(a.clearWatches(),1);
+ await a.visibility(false);assert.equal(a.latest().phase,'waiting');await a.fix(point(1));
+ assert.equal(a.latest().phase,'guidance');assert.equal(a.lines.length,voice);assert.equal(a.requests(),1);
+});
+test('arrival waits for an accurate fix and rejects drive-by GPS fixes',()=>{
+ const r=core.route(scenario),end=coords.at(-1);
+ assert.equal(core.upcoming(r,end,{accuracy:40,speed:0}).arrived,false);
+ assert.equal(core.upcoming(r,end,{accuracy:5,speed:18}).arrived,false);
+ assert.equal(core.upcoming(r,end,{accuracy:5,speed:2}).arrived,true);
+});
+test('indexed projection is equivalent to a full scan and skips distant route geometry',()=>{
+ const points=Array.from({length:10001},(_,i)=>[31+i*.00005,30+Math.sin(i/20)*.00008]);
+ const raw={distance:50000,duration:3000,geometry:{type:'LineString',coordinates:points},legs:[{steps:[{maneuver:{type:'depart',location:points[0]}},{maneuver:{type:'arrive',location:points.at(-1)}}]}]};
+ const base=fs.readFileSync(require.resolve('../cockpit/navigation-core.js'),'utf8'),m=Object.create(Math);let calls=0;m.atan2=(a,b)=>{calls++;return Math.atan2(a,b)};
+ const instrumented=vm.createContext({Math:m,module:{exports:{}}});vm.runInContext(base,instrumented);const api=instrumented.module.exports,r=api.route(raw);
+ const all={...r,matchBlocks:[{from:0,to:points.length-1,west:-180,east:180,south:-90,north:90,cos:0}]};
+ const position=[31.055,30.00015],hint={along:r.cumulative[1100],forward:140};
+ calls=0;const exact=api.progress(all,position,hint),scan=calls;calls=0;const fast=api.progress(r,position,hint),indexed=calls;
+ assert.deepEqual(fast,exact);assert.ok(indexed<scan/5,`evaluated ${indexed} vs ${scan} segments`);
+ const probes=[[31.053,29.999],[31.071,30.0002],[31.2,30.01],[31.48,30.0003]];
+ for(const point of probes){const reference=api.progress(all,point);calls=0;assert.deepEqual(api.progress(r,point),reference);assert.ok(calls<scan/4);}
+});
+
+test('online routing failure switches to a genuinely installed local road graph only within its bounds',async()=>{
+ const pack={schema:'tabloh-offline-roads/1',profile:'motorcar-directed-turn-aware',id:'fixture-roads',name:'QA local area',source:'https://example.test/roads',license:'test',attribution:'Test data',updated:'2026-11-30',bounds:[30.99,29.99,31.01,30.01],nodes:coords,edges:coords.slice(1).map((_,i)=>[i,i+1,100,10,'Road'])};
+ const a=await ui(pack);await a.press('Choose on map');await a.press('My location');await a.fix(coords[0]);
+ a.choose(coords.at(-1));a.failNext();await a.press('Preview route');await new Promise(r=>setImmediate(r));
+ assert.equal(a.latest().phase,'preview');assert.equal(a.latest().source,'downloaded');
+ await a.press('Start guidance');assert.equal(a.latest().phase,'guidance');assert.equal(a.requests(),1);
+ await a.press('Stop guidance');await a.press('My location');await a.fix(coords[0]);a.stepClock(6000);
+ a.choose([32,31]);a.failNext();await a.press('Preview route');
+ assert.equal(a.latest().phase,'idle');assert.equal(a.button('Try again').hidden,false);
 });

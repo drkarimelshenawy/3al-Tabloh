@@ -97,7 +97,7 @@
   if(!panel)return;
   if(!core||!L){const notice=doc.createElement('p');notice.setAttribute('role','alert');notice.textContent=doc.documentElement.lang==='en'?'Internal map is unavailable. External directions remain available.':'الخريطة الداخلية غير متاحة؛ يمكنك استخدام الملاحة الخارجية.';panel.append(notice);return}
   const en=doc.documentElement.lang==='en',say=(a,b)=>en?b:a;
-  let map,tiles,position,destination,marker,positionMarker,routeLayer,route,watch=null,geo=null,lastRoute=0,generation=0,stepIndex=1,offRoute=0,enabled=false,requesting=false,voice=true,guiding=false,following=false,matched=null,matchedFix=null,lastReroute=0,routeRequest=null,offlineMode=false,region=null,positionAt=0,locationGeneration=0,selectedText='';
+  let map,tiles,position,destination,marker,positionMarker,routeLayer,route,watch=null,geo=null,lastRoute=0,generation=0,stepIndex=1,offRoute=0,enabled=false,requesting=false,voice=true,guiding=false,following=false,matched=null,matchedFix=null,lastReroute=0,routeRequest=null,offlineMode=false,region=null,positionAt=0,locationGeneration=0,selectedText='',positionAccuracy=null,positionSpeed=null,suspendedFollow=null;
   const spoken=new Set();
   const stage=doc.getElementById('navJourney'),settings=doc.getElementById('navSettings'),input=doc.getElementById('navDestination');
   if(!stage||!settings||!input)return;
@@ -338,7 +338,7 @@
   offlineButton.onclick=()=>{region=packs.get(regionList.value);if(!region){regionInfo.textContent=say('استورد منطقة صالحة أولًا','Import a valid region first');return}invalidateRoute();offlineMode=true;enabled=true;activate.disabled=true;activate.hidden=true;mapBox.hidden=false;initMap();tiles?.remove();regionInfo.textContent=region.attribution+' · '+region.license+' · '+String(region.coverage||'')+' · '+JSON.stringify(region.limits||{});const roads={type:'MultiLineString',coordinates:[...new Map(region.edges.map(e=>{const points=[region.nodes[e[0]],region.nodes[e[1]]];return [JSON.stringify(points),points]})).values()]};offlineRoadLayer?.remove();offlineRoadLayer=L.geoJSON(roads,{renderer:(offlineRenderer||=L.canvas()),style:{color:'#777',weight:2}}).addTo(map);map.fitBounds(offlineRoadLayer.getBounds());map.attributionControl.addAttribution(region.attribution.replace(/[<>]/g,''))};
   onlineButton.onclick=()=>{if(!offlineMode||!allowOnline())return;invalidateRoute();offlineMode=false;offlineRoadLayer?.remove();if(map&&tiles)tiles.addTo(map)};
   removeRegion.onclick=async()=>{const id=regionList.value;if(!id||!root.confirm(say('حذف بيانات المنطقة؟','Delete region data?')))return;let db;try{db=await regionDB();await new Promise((resolve,reject)=>{const tx=db.transaction('settings','readwrite');tx.objectStore('settings').delete('offlineRoads:'+id);tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error)});if(region?.id===id){invalidateRoute();region=null;offlineRoadLayer?.remove()}await refreshRegions()}catch(error){regionInfo.textContent=error.message}finally{db?.close()}};
-  let offlineRoadLayer,offlineRenderer;void refreshRegions();
+  let offlineRoadLayer,offlineRenderer;const regionsReady=refreshRegions();
   const availableRegions=doc.createElement('select'),downloadButton=doc.createElement('button'),pauseDownload=doc.createElement('button');
   availableRegions.setAttribute('aria-label',say('مناطق متاحة للتنزيل','Available region downloads'));downloadButton.type=pauseDownload.type='button';downloadButton.textContent=say('تنزيل / استئناف / تحديث المنطقة','Download / resume / update region');pauseDownload.textContent=say('إيقاف التنزيل مؤقتًا','Pause download');regions.append(availableRegions,downloadButton,pauseDownload);
   let catalog=[],downloadController=null;
@@ -393,9 +393,9 @@
    const input=doc.getElementById('navDestination');input.value=label||point[1].toFixed(6)+','+point[0].toFixed(6);selectedText=input.value;input.dispatchEvent(new Event('input'));
    favoriteAdd.disabled=false;favoriteEdit.hidden=true;calculate.disabled=false;status.textContent=say('تم اختيار الوجهة. اضغط «معاينة المسار».','Destination selected. Choose Preview route.');
   }
-  doc.getElementById('navDestination').addEventListener('input',()=>{const value=doc.getElementById('navDestination').value;if(value===selectedText)return;destination=null;selectedText='';invalidateRoute();marker?.remove();calculate.disabled=true;favoriteAdd.disabled=true;favoriteEdit.hidden=true;renderPlaces();results.replaceChildren();searchGeneration++;status.textContent=''});
-  async function fetchJSON(url,controller=new AbortController()){const timer=setTimeout(()=>controller.abort(),20000);try{const response=await fetch(url,{signal:controller.signal,credentials:'omit'});if(!response.ok)throw Error('service-http-'+response.status);return await response.json()}finally{clearTimeout(timer)}}
-  let lastSearch=0,searchGeneration=0;const cache=new Map();
+  doc.getElementById('navDestination').addEventListener('input',()=>{const value=doc.getElementById('navDestination').value;if(value===selectedText)return;destination=null;selectedText='';invalidateRoute();marker?.remove();calculate.disabled=true;favoriteAdd.disabled=true;favoriteEdit.hidden=true;renderPlaces();results.replaceChildren();searchGeneration++;searchRequest?.abort();searchRequest=null;search.disabled=false;status.textContent=''});
+  async function fetchJSON(url,controller=new AbortController(),deadline=10000){const timer=setTimeout(()=>controller.abort(),deadline);try{const response=await fetch(url,{signal:controller.signal,credentials:'omit'});if(!response.ok)throw Error('service-http-'+response.status);return await response.json()}finally{clearTimeout(timer)}}
+  let lastSearch=0,searchGeneration=0,searchRequest=null;const cache=new Map();
   async function find(){
    const m=input.value.trim().match(/^(-?\d+(?:\.\d+)?) *, *(-?\d+(?:\.\d+)?)$/);
    if(m&&core.valid([+m[2],+m[1]])){select([+m[2],+m[1]],'');map.setView([+m[1],+m[2]],15);results.replaceChildren();return}
@@ -404,19 +404,19 @@
    if(!term)return;const matches=(region?.places||[]).filter(p=>normalize(p.name+' '+(p.nameEn||'')).includes(term)).slice(0,20);
    for(const place of matches){const b=doc.createElement('button');b.type='button';b.textContent=place.name+(place.nameEn?' · '+place.nameEn:'');b.onclick=()=>{select(place.location,place.name);map.setView([place.location[1],place.location[0]],16);results.replaceChildren()};results.append(b)}
    status.textContent=matches.length?say('بحث محلي في أسماء الطرق المحمّلة؛ لا يشمل كل العناوين أو الأماكن.','Local search of loaded road names; not all addresses or places.'):say('لا يوجد اسم طريق مطابق في المنطقة؛ اختر من الخريطة.','No matching road name in this region; select on map.');return}
-if(!enabled){status.textContent=say('فعّل الملاحة أولًا','Enable navigation first');return}const q=doc.getElementById('navDestination').value.trim();if(!q||q.length>160||Date.now()-lastSearch<1500)return;lastSearch=Date.now();const searchMark=++searchGeneration;search.disabled=true;results.replaceChildren();
-   try{let data=cache.get(q);if(!data){data=await fetchJSON('https://photon.komoot.io/api/?limit=5&q='+encodeURIComponent(q));if(cache.size>=30)cache.delete(cache.keys().next().value);cache.set(q,data)}
+if(!enabled){status.textContent=say('فعّل الملاحة أولًا','Enable navigation first');return}const q=doc.getElementById('navDestination').value.trim();if(!q||q.length>160||Date.now()-lastSearch<1500)return;lastSearch=Date.now();const searchMark=++searchGeneration,controller=new AbortController();searchRequest?.abort();searchRequest=controller;search.disabled=true;results.replaceChildren();
+   try{let data=cache.get(q);if(!data){data=await fetchJSON('https://photon.komoot.io/api/?limit=5&q='+encodeURIComponent(q),controller,8000);if(cache.size>=30)cache.delete(cache.keys().next().value);cache.set(q,data)}
     if(searchMark!==searchGeneration||doc.getElementById('navDestination').value.trim()!==q||offlineMode)return;
     for(const feature of data.features||[]){const point=feature.geometry?.coordinates;if(!core.valid(point))continue;const p=feature.properties||{},label=[p.name,p.city,p.country].filter(Boolean).join(' · '),b=doc.createElement('button');b.type='button';b.textContent=label;b.onclick=()=>{select(point,label);map.setView([point[1],point[0]],14);results.replaceChildren()};results.append(b)}
     if(!results.childElementCount)status.textContent=say('لا توجد نتائج؛ اختر من الخريطة.','No results. Select on map.');else clearRetry();
-   }catch(error){if(searchMark===searchGeneration&&input.value.trim()===q){status.textContent=say('البحث غير متاح حاليًا. حاول تاني أو اختر من الخريطة.','Search unavailable. Try again or choose on the map.');showRetry(find)}}finally{search.disabled=false}
+   }catch(error){if(searchMark===searchGeneration&&input.value.trim()===q){status.textContent=say('البحث غير متاح حاليًا. حاول تاني أو اختر من الخريطة.','Search unavailable. Try again or choose on the map.');showRetry(find)}}finally{if(searchRequest===controller){searchRequest=null;search.disabled=false}}
   }
-  let summaryPoints=[],summarySignature='';
+  let summaryPoints=[],summarySignature='',routeRevision=0;
   function emitSummary(phase,turn,turnPoint=null){
    const nextTurn=phase==='guidance'&&turn&&validPoint(turnPoint)?{point:turnPoint,direction:turn.direction}:null;
    turnMarker.draw(map,nextTurn);
-   const summary={phase,destination:route?selectedText.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g,'').slice(0,160):'',instruction:cue.textContent,turnDirection:turn?.direction??null,turnLabel:turn&&!en?turn.label:null,distanceLabel:distanceLabel.textContent,points:route?summaryPoints:[],nextTurn};
-   const signature=JSON.stringify(summary);
+   const summary={phase,source:route?.source||(route?(offlineMode?'downloaded':'online'):null),destination:route?selectedText.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g,'').slice(0,160):'',instruction:cue.textContent,turnDirection:turn?.direction??null,turnLabel:turn&&!en?turn.label:null,distanceLabel:distanceLabel.textContent,points:route?summaryPoints:[],nextTurn};
+   const {points,...state}=summary;const signature=JSON.stringify([routeRevision,state]);
    if(signature!==summarySignature){summarySignature=signature;root.dispatchEvent(new CustomEvent('tabloh-drive-navigation-summary',{detail:summary}))}
   }
   const format=new Intl.NumberFormat(en?'en':'ar-EG',{maximumFractionDigits:1});
@@ -431,8 +431,16 @@ if(!enabled){status.textContent=say('فعّل الملاحة أولًا','Enable
    progress.textContent=route?fmtMinutes(route.duration):'';start.disabled=!route||!isFresh()||requesting;emitSummary(route?'preview':'idle');
   }
   function stopGuidance(){stage.classList?.remove('tabloh-guiding');calculate.hidden=false;guiding=false;following=false;resetJourney();cancelVoice();showPreview()}
-  function invalidateRoute(){clearRetry();previewAfterFix=false;generation++;routeRequest?.abort();routeRequest=null;route=null;summaryPoints=[];routeLayer?.remove();routeLayer=null;alternatives.replaceChildren();stopGuidance()}
+  function invalidateRoute(){clearRetry();previewAfterFix=false;generation++;routeRequest?.abort();routeRequest=null;requesting=false;route=null;routeRevision++;summaryPoints=[];routeLayer?.remove();routeLayer=null;alternatives.replaceChildren();stopGuidance()}
   function isFresh(){return position&&Date.now()-positionAt<=15000}
+  async function findLocalRoute(origin,target){
+   await regionsReady;
+   const covers=(bounds,point)=>Array.isArray(bounds)&&point[0]>=bounds[0]&&point[0]<=bounds[2]&&point[1]>=bounds[1]&&point[1]<=bounds[3];
+   for(const candidate of packs.values()){
+    if(!covers(candidate.bounds,origin)||!covers(candidate.bounds,target))continue;
+    try{return {...root.TablohOfflineRouting.route(candidate,origin,target),source:'downloaded',area:candidate.name}}catch{}
+   }return null;
+  }
   async function calculateRoute(recalculate=false){
    if(doc.getElementById('navDestination').value!==selectedText){status.textContent=say('ابحث عن الوجهة الجديدة أو اخترها من الخريطة أولًا.','Search or select the new destination on the map first.');return}
    if(!enabled||!isFresh()||!destination){status.textContent=say('يلزم موقع فعلي ووجهة مختارة','An actual location and destination are required');return}
@@ -447,8 +455,18 @@ if(!enabled){status.textContent=say('فعّل الملاحة أولًا','Enable
     let routes;
     if(offlineMode){if(!region)throw Error('offline-region-required');routes=[root.TablohOfflineRouting.route(region,origin,target)]}
     else{
-     const data=await fetchJSON('https://router.project-osrm.org/route/v1/driving/'+origin.join(',')+';'+target.join(',')+'?overview=full&geometries=geojson&steps=true&alternatives='+String(!recalculate),controller);
-     if(mark!==generation)return;if(data.code!=='Ok'||!data.routes?.length)throw Error('no-route');routes=data.routes.map(core.route);
+     try{
+      if(root.navigator?.onLine===false)throw Error('offline-connectivity');
+      const data=await fetchJSON('https://router.project-osrm.org/route/v1/driving/'+origin.join(',')+';'+target.join(',')+'?overview=full&geometries=geojson&steps=true&alternatives='+String(!recalculate),controller,10500);
+      if(mark!==generation)return;
+      routes=[];if(data.code==='Ok'&&Array.isArray(data.routes))for(const raw of data.routes.slice(0,4)){try{routes.push(core.route(raw))}catch{}}
+      if(!routes.length)throw Error('no-route');
+     }catch(error){
+      if(mark!==generation)return;
+      const local=await findLocalRoute(origin,target);
+      if(mark!==generation)return;
+      if(!local)throw error;routes=[local];
+     }
     }
     if(mark!==generation)return;
     if(recalculate&&(!guiding||!isFresh()))return;
@@ -459,12 +477,12 @@ if(!enabled){status.textContent=say('فعّل الملاحة أولًا','Enable
     status.textContent=recalculate?say('إعادة التوجيه غير متاحة الآن. لا تتبع إرشادًا قديمًا.','Reroute unavailable. Do not follow stale directions.'):say('تعذر حساب المسار؛ الملاحة الخارجية متاحة.','Route unavailable; external navigation remains available.');
     if(recalculate)showWaiting(status.textContent);
     else{route=null;routeLayer?.remove();showPreview();showRetry(previewRoute)}
-   }finally{if(routeRequest===controller)routeRequest=null;requesting=false;calculate.disabled=!destination;if(!guiding&&guidance.dataset.mode==='preview')start.disabled=!route||!isFresh()}
+   }finally{if(routeRequest===controller){routeRequest=null;requesting=false;calculate.disabled=!destination;if(!guiding&&guidance.dataset.mode==='preview')start.disabled=!route||!isFresh()}}
   }
   function useRoute(r,preview){
-   route=r;const coords=r.geometry.coordinates,count=Math.min(192,coords.length);summaryPoints=Array.from({length:count},(_,i)=>{const [lon,lat]=coords[Math.round(i*(coords.length-1)/(count-1))];return {lat,lon}});resetJourney();routeLayer?.remove();routeLayer=L.geoJSON(r.geometry,{style:{renderer:routeRenderer,color:'#135fcd',weight:8,opacity:.98,lineCap:'round',lineJoin:'round'},interactive:false}).addTo(map);positionMarker?.bringToFront?.();
+   route=r;routeRevision++;const coords=r.geometry.coordinates,count=Math.min(192,coords.length);summaryPoints=Array.from({length:count},(_,i)=>{const [lon,lat]=coords[Math.round(i*(coords.length-1)/(count-1))];return {lat,lon}});resetJourney();routeLayer?.remove();routeLayer=L.geoJSON(r.geometry,{style:{renderer:routeRenderer,color:'#135fcd',weight:8,opacity:.98,lineCap:'round',lineJoin:'round'},interactive:false}).addTo(map);positionMarker?.bringToFront?.();
    root.dispatchEvent(new CustomEvent('tabloh-navigation-route',{detail:{destination:[...destination],distance:r.distance,duration:r.duration}}));
-   if(preview){showPreview();map.fitBounds(routeLayer.getBounds(),{padding:[20,20]});status.textContent=offlineMode?say('مسار محلي من بيانات الطرق المحمّلة.','Local route from downloaded roads.'):say('اختَر «بدء التوجيه» عند الاستعداد.','Choose Start guidance when ready.')}
+   if(preview){showPreview();map.fitBounds(routeLayer.getBounds(),{padding:[20,20]});status.textContent=r.source==='downloaded'?say('مسار من الطرق المحمّلة: ','Route from downloaded roads: ')+r.area:offlineMode?say('مسار محلي من بيانات الطرق المحمّلة.','Local route from downloaded roads.'):say('اختَر «بدء التوجيه» عند الاستعداد.','Choose Start guidance when ready.')}
    else updateProgress(false);
   }
   function beginGuidance(){
@@ -482,9 +500,9 @@ if(!enabled){status.textContent=say('فعّل الملاحة أولًا','Enable
    if(!route)return;
    if(!guiding){start.disabled=!isFresh();return}
    if(!isFresh()){showWaiting(say('في انتظار إشارة موقع حديثة','Waiting for a fresh location fix'));return}
-   const p=core.upcoming(route,position,{along:matched,lastPoint:matchedFix,stepIndex});
+   const p=core.upcoming(route,position,{along:matched,lastPoint:matchedFix,stepIndex,accuracy:positionAccuracy,speed:positionSpeed});
    if(p.offRoute){
-    if(isNewFix)offRoute++;
+    if(isNewFix){if(p.away>70+Math.min(35,positionAccuracy||0)*.55)offRoute++;else offRoute=0;}
     if((offRoute>=3&&Date.now()-lastReroute>=30000)||requesting){showWaiting(say('جارٍ إعادة حساب المسار…','Recalculating route…'),'rerouting');status.textContent=cue.textContent;if(!requesting)void calculateRoute(true)}
     else showWaiting(say('خارج المسار • في انتظار إعادة التوجيه','Off route • waiting for reroute'));
     return
@@ -495,7 +513,7 @@ if(!enabled){status.textContent=say('فعّل الملاحة أولًا','Enable
    distanceLabel.textContent=p.arrived?'':fmtDistance(p.metersToTurn);
    setText(cue,words);
    progress.textContent=p.arrived?'':fmtDistance(p.remaining)+' · '+fmtMinutes(p.seconds)+' · '+say('الوصول','ETA')+' '+new Date(Date.now()+p.seconds*1000).toLocaleTimeString(en?'en':'ar-EG',{hour:'2-digit',minute:'2-digit'});
-   status.textContent=say('الوقت تقديري ولا يشمل الزحام اللحظي.','Estimated time without live traffic.');
+   status.textContent=route.source==='downloaded'?say('توجيه على الطرق المحمّلة • الوقت تقديري.','Guidance on downloaded roads • estimated time.'):say('الوقت تقديري ولا يشمل الزحام اللحظي.','Estimated time without live traffic.');
    const turn=turnCue(p.step.maneuver,p.arrived);
    emitSummary(p.arrived?'arrived':'guidance',turn,p.step.maneuver.location);
    const key=p.index+':'+p.stage;
@@ -510,7 +528,7 @@ if(!enabled){status.textContent=say('فعّل الملاحة أولًا','Enable
   }
   let nativeVoice,permissionPending=false,resumeAfterPermission=false;
   async function speak(words){try{const cap=root.Capacitor;if(cap?.isNativePlatform?.()&&cap.isPluginAvailable?.('TablohNavigation')){nativeVoice=nativeVoice||root.TablohDriveNative?.plugin('TablohNavigation')||cap.registerPlugin('TablohNavigation');await nativeVoice.speak({text:words,lang:en?'en':'ar'})}else if(root.speechSynthesis){const msg=new SpeechSynthesisUtterance(words);msg.onerror=()=>{status.textContent=say('الصوت غير متاح؛ استخدم الإرشادات المكتوبة.','Voice unavailable; use written guidance.')};msg.lang=en?'en':'ar';root.speechSynthesis.cancel();root.speechSynthesis.speak(msg)}else throw Error('voice-unavailable')}catch{status.textContent=say('الصوت غير متاح؛ التعليمات المكتوبة مستمرة.','Voice unavailable; written guidance remains active.')}}
-  async function startLocation(){if(!enabled){status.textContent=say('فعّل الملاحة الداخلية أولًا.','Enable internal navigation first.');return;}const token=locationGeneration+1;await stop(false);if(token!==locationGeneration)return;following=true;status.textContent=say('انتظار قراءة موقع موثوقة…','Waiting for a reliable location fix…');
+  async function startLocation(preserveJourney=false){if(!enabled){status.textContent=say('فعّل الملاحة الداخلية أولًا.','Enable internal navigation first.');return;}const token=locationGeneration+1;if(preserveJourney)await releaseNavigationWatch();else await stop(false);if(token!==locationGeneration)return;if(!preserveJourney)following=true;status.textContent=say('انتظار قراءة موقع موثوقة…','Waiting for a reliable location fix…');
    const update=(p,error)=>{if(token===locationGeneration&&!doc.hidden)acceptFix(p,error)};
    try{const cap=root.Capacitor;if(cap?.isNativePlatform?.()){geo=root.TablohDriveNative?.plugin('Geolocation')||cap.Plugins?.Geolocation||cap.registerPlugin('Geolocation');permissionPending=true;let permission;try{permission=await geo.requestPermissions({permissions:['location']})}finally{permissionPending=false}if(token!==locationGeneration)return;if(permission.location!=='granted')throw Error('location-permission-denied');if(doc.hidden){resumeAfterPermission=true;return}const id=await geo.watchPosition({enableHighAccuracy:true,maximumAge:10000,timeout:35000,minimumUpdateInterval:1000,interval:2000,enableLocationFallback:true},update);if(token!==locationGeneration||doc.hidden){await geo.clearWatch({id});return}watch=id}else{if(!root.navigator.geolocation)throw Error('location-unavailable');geo=null;watch=root.navigator.geolocation.watchPosition(p=>update(p),e=>update(null,e),{enableHighAccuracy:true,maximumAge:0,timeout:20000})}}catch(error){if(token===locationGeneration){recenterPending=false;previewAfterFix=false;pendingNear=null;nearStatus.textContent='';status.textContent=say('لم نستطع الوصول للموقع؛ راجع إذن الموقع والإشارة.','Unable to access location; check permissions and signal.')}}
   }
@@ -529,10 +547,11 @@ if(!enabled){status.textContent=say('فعّل الملاحة أولًا','Enable
   }
   function acceptFix(p,error,shared=false){
     if(error){
+     if(guiding&&isFresh()&&[2,3].includes(error?.code)){status.textContent=say('إشارة الموقع ضعيفة مؤقتًا.','Location signal temporarily weak.');return}
      recenterPending=false;previewAfterFix=false;pendingNear=null;resetNearby();clearFix();status.textContent=lastKnown?lastLocationText():say('الموقع غير متاح؛ الإرشاد ينتظر إشارة حديثة.','Location unavailable; guidance is waiting for a fresh fix.');return
     }
     if(!p?.coords||!Number.isFinite(p.timestamp)||p.timestamp<=positionAt||Date.now()-p.timestamp>15000||p.timestamp>Date.now()+2000||!Number.isFinite(p.coords.accuracy)||p.coords.accuracy<0||p.coords.accuracy>50)return;
-    const point=[p.coords.longitude,p.coords.latitude];if(!core.valid(point))return;const previousAt=positionAt;position=point;positionAt=p.timestamp;lastKnown=point;mapBox.classList?.remove('tabloh-map-stale');
+    const point=[p.coords.longitude,p.coords.latitude];if(!core.valid(point))return;const previousAt=positionAt;position=point;positionAt=p.timestamp;positionAccuracy=p.coords.accuracy;positionSpeed=Number.isFinite(p.coords.speed)&&p.coords.speed>=0?p.coords.speed:null;lastKnown=point;mapBox.classList?.remove('tabloh-map-stale');
     const speed=p.coords.speed,kmh=typeof speed==='number'&&Number.isFinite(speed)&&speed>=0&&speed<=100?Math.round(speed*3.6):null;
     if(!shared)root.dispatchEvent(new CustomEvent('tabloh-speed-reading',{detail:{source:'gps',producer:'navigation',kmh,timestamp:p.timestamp}}));
     let heading=p.coords.heading;
@@ -579,19 +598,38 @@ if(!enabled){status.textContent=say('فعّل الملاحة أولًا','Enable
   });
   function clearFix(keepLast=true){
    root.dispatchEvent(new CustomEvent('tabloh-speed-reading',{detail:{source:'gps',producer:'navigation',kmh:null,timestamp:0}}));
-   position=null;course?.reset();cancelMotion();map?.stop?.();compass?.update(null);
+   position=null;positionAccuracy=null;positionSpeed=null;course?.reset();cancelMotion();map?.stop?.();compass?.update(null);
    if(keepLast&&positionMarker&&lastKnown){markerPoint=lastKnown;positionMarker.setLatLng([lastKnown[1],lastKnown[0]]);mapBox.classList?.add('tabloh-map-stale')}
    else{positionMarker?.remove();positionMarker=null;markerPoint=null;lastKnown=null;mapBox.classList?.remove('tabloh-map-stale')}
    if(guiding)showWaiting(say('في انتظار إشارة موقع حديثة','Waiting for a fresh location fix'));else start.disabled=true;
   }
-  async function stop(report=true){
-   resumeAfterPermission=false;generation++;locationGeneration++;routeRequest?.abort();
-   const id=watch;watch=null;const provider=geo;sharedLocation=false;stopGuidance();clearFix(false);positionAt=0;
-   if(report){recenterPending=false;previewAfterFix=false;status.textContent=say('تم إيقاف الإرشاد؛ المسار المعروض للمعاينة.','Guidance stopped; displayed route is a preview.');}
+  async function releaseNavigationWatch(){
+   locationGeneration++;const id=watch,provider=geo;watch=null;
    if(id!==null){if(provider)await provider.clearWatch({id}).catch(()=>{});else root.navigator.geolocation.clearWatch(id)}
+  }
+  async function stop(report=true){
+   resumeAfterPermission=false;suspendedFollow=null;generation++;routeRequest?.abort();routeRequest=null;requesting=false;calculate.disabled=!destination;
+   const stopping=releaseNavigationWatch();sharedLocation=false;stopGuidance();clearFix(false);positionAt=0;
+   if(report){recenterPending=false;previewAfterFix=false;status.textContent=say('تم إيقاف الإرشاد؛ المسار المعروض للمعاينة.','Guidance stopped; displayed route is a preview.');}
+   await stopping;
   }
   const freshnessTimer=setInterval(()=>{if(position&&Date.now()-positionAt>15000){clearFix();resetNearby();status.textContent=lastLocationText()}},3000);
   root.addEventListener('pagehide',()=>{clearInterval(freshnessTimer);resetNearby();cancelMotion();turnMarker.clear();compass?.destroy();compass=null});
-  doc.addEventListener('visibilitychange',()=>{if(doc.hidden){recenterPending=false;resetNearby();if(!permissionPending&&!resumeAfterPermission){previewAfterFix=false;void stop()}}else if(resumeAfterPermission){resumeAfterPermission=false;void startLocation()}});root.addEventListener('pagehide',()=>{previewAfterFix=false;void stop()});
+  doc.addEventListener('visibilitychange',()=>{
+   if(doc.hidden){
+    recenterPending=false;resetNearby();searchGeneration++;searchRequest?.abort();searchRequest=null;search.disabled=false;
+    if(permissionPending||resumeAfterPermission)return;
+    suspendedFollow={active:guiding||watch!==null||sharedLocation,shared:sharedLocation};
+    generation++;routeRequest?.abort();routeRequest=null;requesting=false;calculate.disabled=!destination;previewAfterFix=false;offRoute=0;
+    void releaseNavigationWatch();clearFix();
+   }else{
+    const resume=suspendedFollow;suspendedFollow=null;
+    if(resumeAfterPermission){resumeAfterPermission=false;void startLocation(guiding);return}
+    if(!resume?.active||!enabled)return;
+    if(resume.shared&&root.TablohGpsScreen?.locate){
+     sharedLocation=true;restartingShared=true;void Promise.resolve(root.TablohGpsScreen.locate()).catch(()=>{}).finally(()=>{restartingShared=false});
+    }else void startLocation(true);
+   }
+  });root.addEventListener('pagehide',()=>{previewAfterFix=false;void stop()});
  });
 })(typeof globalThis!=='undefined'?globalThis:this);

@@ -1,0 +1,34 @@
+/* Drive Mode: map-first portrait, glanceable controls in short landscape. */
+@media (orientation:portrait) {
+ .precision-ui[data-runtime=drive] .auto-stage {
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  grid-template-areas:"navigation navigation" "cluster vehicle" "trip trip" "media media"!important;
+  grid-template-rows:minmax(170px,45vw) minmax(155px,43vw) minmax(76px,auto) minmax(124px,auto)!important;
+  overflow:auto;overscroll-behavior:contain;align-content:start;
+ }
+ .precision-ui[data-runtime=drive] .auto-nav {grid-template:minmax(0,1fr)/minmax(0,1fr);position:relative}
+ .precision-ui[data-runtime=drive] .auto-nav header{display:none}
+ .precision-ui[data-runtime=drive] .auto-nav .nav-compass{grid-area:1/1;width:100%;height:100%;min-height:0}
+ .precision-ui[data-runtime=drive] .navigation-tools{
+  position:absolute;top:6px;right:6px;z-index:5;display:grid;width:auto;grid-template-columns:repeat(3,44px);gap:4px;padding:0
+ }
+ .precision-ui[data-runtime=drive] .navigation-tools button,
+ .precision-ui[data-runtime=drive] .navigation-tools button:first-child{
+  display:grid;place-items:center;width:44px;height:44px;min-height:44px;padding:0;grid-template-columns:1fr;border-radius:10px;background:#0b2337ee
+ }
+ .precision-ui[data-runtime=drive] .navigation-tools button:first-child span{display:none}
+ .precision-ui[data-runtime=drive] .drive-next-turn{top:auto;bottom:7px}
+}
+@media (orientation:landscape) and (max-height:320px) {
+ .precision-ui[data-runtime=drive] .drive-next-turn{top:auto;bottom:5px;padding:4px 6px;gap:5px}
+ .precision-ui[data-runtime=drive] .drive-next-turn-words{font-size:13px;line-height:1.15;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+ .precision-ui[data-runtime=drive] .drive-next-turn-distance{font-size:11px}
+ .precision-ui[data-runtime=drive] .nav-compass .drive-next-turn svg{width:24px}
+ .precision-ui[data-runtime=drive] .navigation-tools{top:5px;right:5px;gap:2px}
+ #navigationPanel.tabloh-map-expanded #navJourney>.tabloh-nav-guidance{inset-block-end:18px;max-inline-size:min(57%,25rem)}
+}
+@media (orientation:portrait) and (max-width:390px) {
+ #navigationPanel.tabloh-map-expanded #navJourney>.tabloh-nav-map-tools{max-inline-size:calc(100% - 62px);gap:4px}
+ #navigationPanel.tabloh-map-expanded #navJourney>.tabloh-nav-status{max-inline-size:min(32%,8rem);font-size:10px}
+ #navigationPanel.tabloh-map-expanded #navJourney>.tabloh-nav-guidance{max-inline-size:calc(100% - 20px);inset-block-end:23px}
+}

@@ -1,0 +1,57 @@
+'use strict';
+const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs');
+const path=require('node:path'),http=require('node:http');
+(async()=>{
+ const dist=path.resolve(__dirname,'..',fs.existsSync(path.join(__dirname,'../dist-android/cockpit/index.html'))?'dist-android':'.');
+ const types={'.html':'text/html','.js':'application/javascript','.mjs':'application/javascript','.css':'text/css','.svg':'image/svg+xml','.json':'application/json','.png':'image/png','.webp':'image/webp'};
+ const server=http.createServer((req,res)=>{
+  const filename=path.resolve(dist,'.'+new URL(req.url,'http://localhost').pathname);
+  if(!filename.startsWith(dist+path.sep)){res.writeHead(404).end();return}
+  fs.readFile(filename,(err,data)=>res.writeHead(err?404:200,{'Content-Type':types[path.extname(filename)]||'application/octet-stream'}).end(err?'Not Found':data));
+ });
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));
+ let browser;
+ try {
+  browser=await chromium.launch({headless:true,...(process.env.TABLOH_CHROMIUM_EXECUTABLE?{executablePath:process.env.TABLOH_CHROMIUM_EXECUTABLE}:{}),args:['--no-sandbox']});
+  const base='http://127.0.0.1:'+server.address().port+'/cockpit/index.html';
+  const boxes=[['drive',320,690,'ar'],['drive',390,844,'en'],['drive',640,240,'ar'],['drive',800,480,'en'],['drive',1160,570,'ar'],['drive',1440,720,'en'],['autohome',320,690,'ar'],['autohome',390,844,'en'],['autohome',640,240,'ar'],['autohome',800,480,'en'],['autohome',1160,570,'ar'],['autohome',1440,720,'en']];
+  const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLbtAAAAABJRU5ErkJggg==','base64');
+  const outputs=process.env.TABLOH_MATRIX_CAPTURE;
+  if(outputs)fs.mkdirSync(outputs,{recursive:true});
+  const contexts=await Promise.all([0,1,2].map(()=>browser.newContext()));
+  await Promise.all(contexts.map(async(context,group)=>{
+  for(let at=group;at<boxes.length;at+=contexts.length){
+   const [mode,width,height,lang]=boxes[at],errors=[];
+   const page=await context.newPage();await page.setViewportSize({width,height});
+   page.setDefaultTimeout(15000);page.on('pageerror',e=>errors.push(e.message));
+   await page.addInitScript(lang=>{localStorage.setItem('3at-lang',lang);localStorage.setItem('3al-tabloh:nav-online-consent:v1','accepted')},lang);
+   await page.route('https://tile.openstreetmap.org/**',route=>route.fulfill({contentType:'image/png',body:png}));
+   page.on('dialog',dlg=>dlg.accept());
+   await page.goto(base+'?mode='+mode);const stage=page.locator('.auto-stage');await stage.waitFor();
+   const layout=await stage.evaluate(el=>{
+    const box=sel=>el.querySelector(sel)?.getBoundingClientRect().toJSON();
+    return {scrollW:el.scrollWidth,clientW:el.clientWidth,panels:[box('.auto-nav'),box('.auto-media'),box('.auto-vehicle'),...(document.body.dataset.runtime==='drive'?[box('.auto-cluster'),box('.precision-trip')]:[])],rail:[...document.querySelectorAll('.precision-sidebar button')].map(n=>n.getBoundingClientRect().toJSON())}
+   });const key=mode+'-'+width+'x'+height+'-'+lang;
+   assert.ok(layout.scrollW<=layout.clientW+2,key+': '+JSON.stringify(layout));assert.ok(layout.panels.every(b=>b&&b.height>=25&&b.width>=45),key+' collapsed card');
+   const overlaps=(a,b)=>Math.min(a.right,b.right)-Math.max(a.left,b.left)>2&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>2;
+   for(let i=0;i<layout.panels.length;i++)for(let j=i+1;j<layout.panels.length;j++)assert.equal(overlaps(layout.panels[i],layout.panels[j]),false,key+' overlap '+i+' '+j+' '+JSON.stringify(layout));
+   const points=[{lat:30.03,lon:31.20},{lat:30.03,lon:31.22},{lat:30.045,lon:31.226},{lat:30.045,lon:31.241}];
+   await page.evaluate(({lang,points})=>window.dispatchEvent(new CustomEvent('tabloh-drive-navigation-summary',{detail:{phase:'guidance',points,turnDirection:'right',turnLabel:lang==='ar'?'لف يمين':null,instruction:lang==='ar'?'انعطف يمينًا إلى طريق الاختبار':'Turn right onto test road',distanceLabel:lang==='ar'?'١٢٠ م':'120 m'}})),{lang,points});
+   if(mode==='drive'){
+    const fits=await page.locator('.drive-next-turn').evaluate(x=>{let a=x.getBoundingClientRect(),b=x.parentElement.getBoundingClientRect();return a.right<=b.right+1&&a.bottom<=b.bottom+1&&a.top>=b.top-1});
+    assert.equal(fits,true,key+' turn cue clipped');
+   }
+   if(outputs)await page.screenshot({path:path.join(outputs,key+'.png'),animations:'disabled'});
+   if(mode==='drive'||width===640){
+    await page.locator('.auto-nav .nav-compass').press('Enter');
+    const full=page.locator('#navigationPanel.tabloh-map-expanded .tabloh-map');await full.waitFor();
+    const size=await full.boundingBox();assert.ok(size.width>=width-2&&size.height>=height-2,key+' full map clipped');
+    const back=page.locator('#navigationPanel .tabloh-map-back');assert.ok((await back.boundingBox()).height>=44);
+    await back.click();
+   }
+   assert.deepEqual(errors,[],key);await page.close();
+  }
+  }));
+  console.log('PASS: 12 Drive/AutoHome configurations, layout, route cue and expanded map');
+ } finally {await browser?.close();server.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});
