@@ -42,6 +42,20 @@ apply();window.addEventListener('pageshow',apply);window.addEventListener('stora
 })();
 (function(){if(window.parent===window||new URLSearchParams(location.search).get('embedded')!=='1')return;
  document.documentElement.classList.add('embedded-module');
+ // The iframe can be wide even when the phone is upright. Follow the host orientation.
+ if (window.frameElement?.matches('#app > .app-frame > .app-scroll > .embedded-module-frame') &&
+     document.querySelector('#smart-obd, main.wrap #odometerFields')) {
+   const landscape = window.parent.matchMedia('(orientation: landscape)');
+   const syncLayout = () => document.documentElement.classList.toggle('main-landscape', landscape.matches);
+   const resumeLayout = () => {
+     syncLayout();
+     landscape.addEventListener('change', syncLayout);
+   };
+   resumeLayout();
+   window.addEventListener('pageshow', resumeLayout);
+   window.addEventListener('pagehide', () => landscape.removeEventListener('change', syncLayout));
+ }
+
  function sync(){document.documentElement.classList.toggle('dark',document.documentElement.dataset.appTheme==='dark');}
  sync();window.addEventListener('pageshow',sync);
  document.addEventListener('click',e=>{const a=e.target.closest?.('a[href]');if(!a)return;const u=new URL(a.href,location.href);if(u.origin!==location.origin)return;if(u.hash.startsWith('#/')&&/\/index\.html$/.test(u.pathname)){e.preventDefault();window.parent.location.hash=u.hash;}});
