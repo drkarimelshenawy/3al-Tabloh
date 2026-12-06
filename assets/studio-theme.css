@@ -374,3 +374,40 @@ html.dark .maint-record-sheet{--studio-bg:#081a2a;--studio-card:#102a40;--studio
 #maintUnifiedForm #unifiedRecurring:checked{border-color:#9b460b;background:#b85711}
 #maintUnifiedForm #unifiedRecurring:checked::after{inset-inline-start:18px}
 #maintUnifiedForm #unifiedRecurring:focus-visible{outline:2px solid var(--studio-accent,#ab500f);outline-offset:3px}
+
+/* Odometer entry only; no Drive Mode or fuel instrument selectors. */
+#app .odo-studio{--odo-card:#fff;--odo-ink:#132b42;--odo-edge:#dce6ef;--odo-hint:#506981;max-width:640px;margin:auto;padding:12px clamp(10px,3vw,20px) 16px;color:var(--odo-ink)}
+html.dark #app .odo-studio{--odo-card:#11283d;--odo-ink:#eef5fc;--odo-edge:#304c63;--odo-hint:#b2c6d9}
+#app .odo-studio-head{display:flex;gap:11px;align-items:center;margin:0 0 10px}
+#app .odo-studio-head h1{margin:0;font-size:clamp(17px,4.7vw,24px)}
+#app .odo-studio-head p{margin:1px 0 0;color:var(--odo-hint);font-size:.8rem}
+#app .odo-studio-head button{min-width:42px;min-height:40px;padding:0;font-size:27px;line-height:1}
+#app .odo-studio-form{display:grid;gap:10px;margin:0;padding:0}
+#app .odo-studio-form [hidden]{display:none!important}
+#app .odo-studio-panel{padding:12px 12px 13px;border:1px solid #344b5e;border-radius:19px;background:radial-gradient(ellipse at 50% 34%,#18344e,#101e30 67%,#0c1725);box-shadow:0 8px 18px #132f5130;color:#f3f6fc;min-width:0}
+#app .odo-studio-meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;border-bottom:1px solid #375066;padding:0 3px 8px}
+#app .odo-studio-meta div:last-child{text-align:end}
+#app .odo-studio-meta small,#app .odo-studio-tap{display:block;color:#b8cbda;font-size:.75rem}
+#app .odo-studio-meta strong{display:block;font-size:.87rem}
+#app .odo-studio-face{display:grid;justify-items:center;gap:6px;padding:11px 0 8px;color:#d9e5f0}
+#app .odo-studio-reading{display:flex;justify-content:center;align-items:end;gap:6px;direction:ltr;max-width:100%;width:auto;min-width:0;background:transparent!important;border:0!important;box-shadow:none!important;color:#c8d8e5;padding:3px 0;cursor:pointer}
+#app .odo-studio-number{display:flex;justify-content:center;gap:clamp(2px,1.2vw,8px);min-width:0;flex-shrink:1}
+#app .odo-studio-digit{width:clamp(23px,10vw,53px);max-width:100%;height:auto;aspect-ratio:44/65;flex:0 1 auto;min-width:0;fill:none;stroke:#2b4359;stroke-width:4.3;stroke-linecap:round}
+#app .odo-studio-digit .lit{stroke:#ffb86b;filter:drop-shadow(0 0 2.5px #ff992c75)}
+#app .odo-studio-delta{background:#322b29;color:#ffcb99;border:1px solid #655140;border-radius:99px;padding:3px 8px;font-size:.73rem;font-weight:700}
+#app .odo-studio-controls{display:grid;align-items:end;direction:ltr;grid-template-columns:40px minmax(0,1fr) 40px;gap:6px;margin-top:5px}
+#app .odo-studio-controls .odo-adjust{width:40px;height:38px;min-width:0;min-height:0;border:1px solid #506b85;border-radius:11px;background:#1b344c;color:#fff;padding:0;font-size:23px;line-height:1;box-shadow:none;touch-action:manipulation}
+#app .odo-studio-controls .odo-adjust.plus{background:#ff9c38;color:#211409;border-color:#ffb772}
+#app .odo-studio-controls .odo-adjust:disabled{opacity:.5}
+#app .odo-studio-steps small{display:block;text-align:center;color:#bcd0df;font-size:.68rem;margin-bottom:3px}
+#app .odo-studio-steps div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;min-width:0}
+#app .odo-studio-steps button{min-width:0;min-height:35px;color:#e1eff8;background:#1c3248;border:1px solid #34516b;border-radius:7px;font-size:clamp(.62rem,2.35vw,.81rem);padding:2px 0;font-weight:750}
+#app .odo-studio-steps button[aria-pressed=true]{background:#4c3324;color:#ffcb96;border-color:#b27648}
+#app .odo-studio-form .odo-save{min-height:45px;width:100%;margin:0}
+#app .odo-studio-history{padding:10px 11px;background:var(--odo-card);border:1px solid var(--odo-edge);border-radius:15px}
+#app .odo-studio-history header{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:4px}
+#app .odo-studio-history h2{margin:0;font-size:.95rem}
+#app .odo-studio-history article{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:5px 0;border-top:1px solid var(--odo-edge);font-size:.8rem}
+#app .odo-studio-history time{color:var(--odo-hint);font-size:.72rem}
+#app .odo-studio-history button{border:0;background:transparent;color:#97501b;padding:3px 4px;font:inherit;font-weight:700;font-size:.74rem;cursor:pointer}
+html.dark #app .odo-studio-history button{color:#ffbd80}
