@@ -18,18 +18,28 @@ def launch():
     adb("shell", "am", "start", "-W", "-n", PACKAGE + "/.MainActivity")
 
 
-def wait_for(label, tap=False):
-    deadline = time.monotonic() + 45
+def find(view, label):
+    for node in view.iter("node"):
+        for field in ("text", "content-desc"):
+            value = node.get(field, "").strip().strip("‹›").strip()
+            if value == label:
+                return node
+    return None
+
+
+def wait_for(label, advance_with=None):
+    deadline = time.monotonic() + 70
     while time.monotonic() < deadline:
         adb("shell", "uiautomator", "dump", "/sdcard/upgrade-qa.xml")
         data = adb("shell", "cat", "/sdcard/upgrade-qa.xml")
-        for node in ET.fromstring(data).iter("node"):
-            values = (node.get("text", ""), node.get("content-desc", ""))
-            if any(value.strip().strip("‹›").strip() == label for value in values):
-                if tap:
-                    x, y, r, b = map(int, re.findall(r"\d+", node.attrib["bounds"]))
-                    adb("shell", "input", "tap", str((x+r)//2), str((y+b)//2))
-                return
+        tree = ET.fromstring(data)
+        if find(tree, label) is not None:
+            print("Observed", label, flush=True)
+            return
+        action = find(tree, advance_with) if advance_with else None
+        if action is not None:
+            x, y, r, b = map(int, re.findall(r"\d+", action.attrib["bounds"]))
+            adb("shell", "input", "tap", str((x+r)//2), str((y+b)//2))
         time.sleep(1)
     (EVIDENCE / "failed-view.xml").write_bytes(data)
     (EVIDENCE / "failed-view.png").write_bytes(adb("exec-out", "screencap", "-p"))
@@ -41,9 +51,12 @@ adb("install", os.environ["BASELINE_APK"])
 # This exercise tests storage migration. Accept notification permission before onboarding.
 adb("shell", "pm", "grant", PACKAGE, "android.permission.POST_NOTIFICATIONS")
 launch()
-for item in ["English", "Next", "Next", "Get Started", "Continue without an account"]:
-    wait_for(item, tap=True)
-wait_for("Add your first vehicle")
+# A WebView can expose a button before its startup cover stops intercepting taps.
+# Drive each transition until Android actually exposes the following screen.
+wait_for("Next", "English")
+wait_for("Get Started", "3")
+wait_for("Continue without an account", "Get Started")
+wait_for("Add your first vehicle", "Continue without an account")
 (EVIDENCE / "before.png").write_bytes(adb("exec-out", "screencap", "-p"))
 adb("shell", "am", "force-stop", PACKAGE)
 adb("install", "-r", os.environ["CANDIDATE_APK"])
