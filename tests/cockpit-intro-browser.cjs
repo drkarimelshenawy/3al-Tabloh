@@ -32,6 +32,27 @@ const types={'.html':'text/html','.js':'application/javascript','.css':'text/css
    assert.equal(await page.locator('body').getAttribute('data-runtime'),mode);
    await page.close();
   }
+  const setup=await browser.newPage({viewport:{width:1024,height:350},serviceWorkers:'block'});
+  await setup.addInitScript(()=>{
+   window.permissionCalls=0;
+   const bridge={status:async()=>({isDefault:false}),shortcutSetupStatus:async()=>({pinSupported:true,notificationsAllowed:false}),
+    pinCockpitShortcut:async()=>({requested:true}),requestLauncherRole:async()=>{window.permissionCalls++;return {}},
+    requestLauncherNotifications:async()=>{window.permissionCalls++;return {}},openHomeSettings:async()=>({})};
+   window.Capacitor={isNativePlatform:()=>true,isPluginAvailable:()=>false,Plugins:{TablohDrive:bridge}};
+  });
+  await setup.route('**/*',r=>r.request().url().startsWith('http://127.0.0.1:')?r.continue():r.abort());
+  await setup.goto(base+'autohome',{waitUntil:'domcontentloaded'});
+  await setup.locator('#tabloh-startup.is-playing').waitFor({state:'attached'});
+  assert.equal(await setup.locator('#tablohAutoHomeSetup[open]').count(),0);
+  const offer=setup.locator('#tablohAutoHomeSetup[open]');await offer.waitFor({timeout:5000});
+  assert.equal(await setup.locator('#tabloh-startup').count(),0);
+  assert.equal(await setup.evaluate(()=>window.permissionCalls),0);
+  await offer.locator('[data-drive-setup-no-remind]').click();
+  assert.equal(await setup.evaluate(()=>localStorage.getItem('3al-tabloh:autohome:setup:v1')),'never');
+  await setup.reload({waitUntil:'domcontentloaded'});
+  await setup.waitForFunction(()=>document.documentElement.dataset.cockpitIntro==='done');
+  assert.equal(await offer.count(),0);
+  await setup.close();
   console.log('PASS Drive optical movement, AutoHome startup, once-only completion, and reduced-motion bypass');
  } finally {await browser?.close();server.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
