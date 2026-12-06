@@ -1,0 +1,196 @@
+/* Maintenance-only workshop trim. No controls, data, routes, or JS are replaced. */
+.workshop-heading,
+.workshop-heading ~ #maintUpcomingSection,
+.workshop-heading ~ #maintCompletedSection {
+ --workshop-metal-hi:#fafbfc;
+ --workshop-metal-low:#dadcde;
+ --workshop-outline:#a9adb2;
+ --workshop-deep:#171b1f;
+ --workshop-ink:#111b24;
+ --workshop-muted:#425261;
+ --workshop-line:#ff8d20;
+}
+html.dark :is(.workshop-heading, .workshop-heading ~ #maintUpcomingSection, .workshop-heading ~ #maintCompletedSection) {
+ --workshop-metal-hi:#28313a;
+ --workshop-metal-low:#172029;
+ --workshop-outline:#536675;
+ --workshop-deep:#10161c;
+ --workshop-ink:#f2f6f9;
+ --workshop-muted:#bcc8d2;
+}
+.workshop-heading{
+ box-sizing:border-box;
+ min-block-size:clamp(105px,24vi,160px);
+ margin-block:4px 6px;
+ display:grid;
+ place-items:center;
+ position:relative;
+ background:#181a1c url('workshop-bay-banner.webp') center / cover no-repeat;
+ border:1px solid #8d6844;
+ border-block-end:2px solid #d76b19;
+ border-radius:12px;
+ box-shadow:0 3px 9px #17151443;
+ overflow:hidden;
+ isolation:isolate;
+}
+.workshop-heading::before{
+ content:"";
+ position:absolute;
+ inset:0;
+ z-index:-1;
+ background:linear-gradient(90deg,transparent 18%,#111417b0 38%,#111417b0 63%,transparent 84%);
+}
+.workshop-heading h1{
+ max-inline-size:76%;
+ margin:0;
+ padding:.42em .72em;
+ border:1px solid #ed9d51;
+ border-radius:8px;
+ background:linear-gradient(#262a2e,#15181b);
+ color:#fff9ee;
+ box-shadow:inset 0 0 0 2px #181a1d,0 2px 8px #000a;
+ letter-spacing:normal;
+ text-align:center;
+ line-height:1.2;
+ font-size:clamp(1.06rem,5vi,1.85rem);
+ overflow-wrap:anywhere;
+}
+.workshop-heading ~ .workshop-vehicle,
+.workshop-heading ~ .pg7-smart-row{
+ border:1px solid #87919a6b;
+ box-shadow:inset 0 1px #fff4,0 2px 4px #0b15221b;
+}
+.workshop-heading ~ .workshop-vehicle{padding-block:3px;min-block-size:44px}
+.workshop-heading ~ .workshop-vehicle select{min-block-size:44px;max-inline-size:100%}
+.workshop-heading ~ .maint-add-inline{
+ min-block-size:44px;
+ background:linear-gradient(#ffac46,#eb760e 62%,#ba4d00);
+ border:1px solid #a24607;
+ color:#16120e;
+ box-shadow:inset 0 1px #fff6,0 2px 4px #6f36072b;
+}
+.workshop-heading ~ .maint-tabs-new{
+ border:1px solid #87919a73;
+ box-shadow:inset 0 1px #fff4,0 2px 4px #0b152217;
+}
+.workshop-heading ~ .maint-tabs-new button{min-width:0;min-height:44px}
+.workshop-heading ~ .maint-tabs-new button:not(.active){border-inline-end:1px solid #7c879546}
+.workshop-heading ~ #maintUpcomingSection>header,
+.workshop-heading ~ #maintCompletedSection>header{
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ gap:8px;
+ box-sizing:border-box;
+ min-block-size:39px;
+ padding:5px 10px;
+ background:linear-gradient(174deg,var(--workshop-metal-hi),var(--workshop-metal-low));
+ border:1px solid var(--workshop-outline);
+ border-block-end:2px solid #e98226;
+ border-radius:8px;
+ color:var(--workshop-ink);
+ box-shadow:inset 0 1px #fff3,0 2px 5px #0002;
+}
+.workshop-heading ~ :is(#maintUpcomingSection,#maintCompletedSection)>header h2{
+ margin:0;
+ font-size:clamp(.95rem,3.9vi,1.25rem);
+}
+.workshop-heading ~ :is(#maintUpcomingSection,#maintCompletedSection)>header small{
+ flex:none;
+ border-radius:5px;
+ padding:2px 6px;
+ color:var(--workshop-ink);
+ border:1px solid var(--workshop-outline);
+ background:#82919e20;
+}
+.workshop-heading ~ #maintUpcomingSection .maint-row-new{
+ box-sizing:border-box;
+ display:grid;
+ grid-template-columns:minmax(0,1fr) minmax(0,1.12fr) clamp(59px,21%,99px);
+ grid-template-rows:auto auto;
+ grid-template-areas:"copy copy art" "edit perform art";
+ align-items:center;
+ column-gap:6px;
+ row-gap:3px;
+ min-inline-size:0;
+ max-inline-size:100%;
+ padding:5px;
+ position:relative;
+ background:linear-gradient(176deg,var(--workshop-metal-hi),var(--workshop-metal-low));
+ border:1px solid var(--workshop-outline);
+ border-radius:9px;
+ color:var(--workshop-ink);
+ box-shadow:inset 0 1px #fff3,0 2px 5px #0003;
+}
+.workshop-heading ~ #maintUpcomingSection .maint-row-new::after{
+ content:"";
+ position:absolute;
+ inset-block-start:3px;
+ inset-inline-start:4px;
+ inline-size:5px;
+ block-size:5px;
+ border-radius:50%;
+ background:radial-gradient(circle at 35% 35%, #fbffff, #88939a 55%, #39434d);
+ box-shadow:0 0 0 1px #2224;
+ pointer-events:none;
+}
+.workshop-heading ~ #maintUpcomingSection .maint-row-new>.maint-item-icon{
+ grid-area:art;
+ align-self:stretch;
+ justify-self:stretch;
+ display:grid;
+ place-items:center;
+ inline-size:auto;
+ block-size:auto;
+ min-block-size:72px;
+ border-radius:6px;
+ border-inline-start:2px solid #fb8927;
+ background:radial-gradient(at 25% 24%,#3d4955,var(--workshop-deep) 68%);
+ color:#ffad64;
+}
+.workshop-heading ~ #maintUpcomingSection .maint-row-new>.maint-item-icon :is(img,svg){
+ display:block;inline-size:min(59%,52px);block-size:auto;object-fit:contain;
+}
+.workshop-heading ~ #maintUpcomingSection .maint-row-new>.maint-row-copy{
+ grid-area:copy;
+ box-sizing:border-box;
+ padding-inline:5px 0;
+ min-inline-size:0;
+}
+.workshop-heading ~ #maintUpcomingSection .maint-row-copy>div{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.workshop-heading ~ #maintUpcomingSection .maint-row-copy h3{color:var(--workshop-ink);font-size:clamp(.86rem,3.8vi,1.05rem)}
+.workshop-heading ~ #maintUpcomingSection .maint-row-copy p{color:var(--workshop-muted);line-height:1.35;overflow-wrap:anywhere;margin:2px 0}
+.workshop-heading ~ #maintUpcomingSection .maint-row-new>:is(.smart-edit,.maint-inline-action){
+ margin:0;
+ min-block-size:44px;
+ max-inline-size:100%;
+ min-inline-size:0;
+ justify-self:stretch;
+ padding:4px;
+ line-height:1.14;
+ font-size:clamp(.74rem,3vi,.92rem);
+ white-space:normal;
+ overflow-wrap:anywhere;
+}
+.workshop-heading ~ #maintUpcomingSection .maint-row-new>.smart-edit{
+ grid-area:edit;background:var(--workshop-metal-hi);color:var(--workshop-ink);border:1px solid var(--workshop-outline);border-radius:8px
+}
+.workshop-heading ~ #maintUpcomingSection .maint-row-new>.maint-inline-action{
+ grid-area:perform;background:#ffac57;color:#2e1505;border:1px solid #a64c06;border-radius:8px
+}
+.workshop-heading ~ #maintUpcomingSection .maint-row-new .status-pill{margin:0}
+.workshop-heading ~ :is(#maintUpcomingSection,#maintCompletedSection) button:focus-visible{
+ outline:2px solid #187bc5;outline-offset:1px
+}
+/* Use the existing illustrated parts where their icon matches; others keep the vector symbol. */
+.workshop-heading ~ #maintUpcomingSection .maint-row-new>.maint-item-icon:has([data-icon="oil"]){
+ background:url('garaj-pro/icons/oil.png') center / min(90%,67px) auto no-repeat,radial-gradient(at 25% 24%,#3d4955,var(--workshop-deep) 68%);
+}
+.workshop-heading ~ #maintUpcomingSection .maint-row-new>.maint-item-icon:has([data-icon="filter"]){
+ background:url('garaj-pro/icons/filter.png') center / min(87%,66px) auto no-repeat,radial-gradient(at 25% 24%,#3d4955,var(--workshop-deep) 68%);
+}
+.workshop-heading ~ #maintUpcomingSection .maint-row-new>.maint-item-icon> :is([data-icon="oil"],[data-icon="filter"]){visibility:hidden}
+.workshop-heading ~ .pg7-smart-row{border-radius:10px}
+@media(max-width:480px){
+ .workshop-heading ~ #maintUpcomingSection,.workshop-heading ~ #maintCompletedSection{margin-inline:10px}
+}
