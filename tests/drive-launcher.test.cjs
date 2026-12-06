@@ -18,7 +18,10 @@ test('HOME role is opt-in and ordinary LAUNCHER remains unmodified',()=>{
  // MAIN/LAUNCHER also legitimately appears in the separate package-visibility query.
  assert.match(s,/android.intent.category.LAUNCHER/);
  assert.match(homeAlias,/3al-Tabloh AutoHome/);
- assert.match(s,/getIntent\(\).*hasCategory/);
+ assert.match(s,/dispatchTablohCockpitIntent\(getIntent\(\)\)/);
+ assert.match(s,/intent\.hasCategory\(android\.content\.Intent\.CATEGORY_HOME\)/);
+ assert.match(s,/TablohDrivePlugin\.OPEN_AUTOHOME\.equals\(action\).*mode = "autohome"/);
+ assert.match(s,/TablohDrivePlugin\.OPEN_DRIVE\.equals\(action\).*mode = "drive"/);
  assert.match(s,/onNewIntent/);
  assert.match(read('scripts/configure-android.cjs'),/configure-drive-launcher\.cjs/);
 });
@@ -36,4 +39,44 @@ test('Drive UI shows honest non-native fallback and safety status',()=>{
  assert.match(control,/isNativePlatform/);
  assert.match(control,/openHomeSettings/);
  assert.match(control,/data-drive-status/);
+});
+
+test('Home shortcuts have distinct IDs, icons and deliberate Android confirmation',()=>{
+ const java=read('src/native/android/TablohDrivePlugin.java');
+ assert.match(java,/SHORTCUT_DRIVE = "tabloh-drive"/);
+ assert.match(java,/SHORTCUT_AUTOHOME = "tabloh-autohome"/);
+ assert.match(java,/OPEN_AUTOHOME : OPEN_DRIVE/);
+ assert.match(java,/R\.drawable\.tabloh_shortcut_autohome : R\.drawable\.tabloh_shortcut_drive/);
+ assert.match(java,/requestPinShortcut\(shortcut, null\)/);
+ assert.match(java,/role\.createRequestRoleIntent\(RoleManager\.ROLE_HOME\)/);
+ assert.match(java,/requestPermissionForAlias\("launcherNotifications",/);
+});
+test('Cockpit generator migrates the old HOME handler without duplicating the warm and cold hooks',()=>{
+ const vm=require('node:vm'),dir=path.join(root,'scripts'),main='/android/app/src/main/';
+ const activity=path.join(root,main,'java/com/altabloh/app/MainActivity.java'),manifest=path.join(root,main,'AndroidManifest.xml');
+ const files=new Map([[activity,`class MainActivity {
+    void onCreate(Object savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        // 3al-Tabloh AutoHome HOME intent dispatch
+        if (true) {
+        }
+    }
+    // 3al-Tabloh AutoHome HOME onNewIntent
+    @Override public void onNewIntent(android.content.Intent intent) {
+        super.onNewIntent(intent);
+    }
+}`],[manifest,'<manifest><application><activity android:name=".MainActivity" /></application></manifest>']]);
+ const memory={existsSync:p=>files.has(p)||fs.existsSync(p),readFileSync:(p,encoding)=>files.get(p)??fs.readFileSync(p,encoding),
+  writeFileSync:(p,data)=>files.set(p,data),mkdirSync(){}};
+ const run=check=>vm.runInNewContext(read('scripts/configure-drive-launcher.cjs'),{__dirname:dir,
+  require:name=>name==='node:fs'?memory:name==='node:path'?path:name==='./configure-trip-native.cjs'?{}:require(name),
+  process:{argv:check?['--check']:[]},console:{log(){}}});
+ run(false);
+ const generated=files.get(activity);
+ assert.equal((generated.match(/void onNewIntent/g)||[]).length,1);
+ assert.equal((generated.match(/dispatchTablohCockpitIntent\(getIntent\(\)\)/g)||[]).length,1);
+ assert.match(generated,/if \(!url\.equals\(view\.getUrl\(\)\)\) view\.loadUrl\(url\)/);
+ assert.match(generated,/else return;/);
+ assert.ok(files.has(path.join(root,main,'res/drawable/tabloh_shortcut_autohome.xml')));
+ assert.doesNotThrow(()=>run(true));
 });
