@@ -1,4 +1,4 @@
-# Preview-only build: recheck the current UI and retain the original-key signing gate.
+# Preview-only build: exercised the current offline routing and Drive apps fixture.
 name: AlTabloh 1.0.8.9 signed field QA
 on:
   push:
