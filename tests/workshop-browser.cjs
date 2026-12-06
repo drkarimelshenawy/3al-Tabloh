@@ -65,6 +65,19 @@ const types={'.html':'text/html','.js':'application/javascript','.mjs':'applicat
    await chat.locator('[name=credential]').fill('mock-only');await ask.fill(prompt);await chat.locator('[type=submit]').click();
    await chat.getByText('Fixture response').waitFor();await page.locator('.sheet-close').click();
    await page.locator('[data-nav=maintenance]').click();const vehicle=page.locator('#workshopVehicle');
+   await vehicle.waitFor();
+   const geometry=await page.locator('#maintCards .maint-row-new').first().evaluate(row=>{
+    const boxes=Object.fromEntries(['.maint-item-icon','.maint-row-copy','.smart-edit','.maint-inline-action'].map(k=>[k,row.querySelector(k).getBoundingClientRect().toJSON()]));
+    const hero=document.querySelector('.workshop-heading');
+    return {boxes,heroImage:getComputedStyle(hero).backgroundImage,pageWidth:innerWidth,actualWidth:document.documentElement.scrollWidth};
+   });
+   assert.match(geometry.heroImage,/workshop-bay-banner\.webp/);
+   await page.evaluate(async()=>{const art=new Image();art.src='/assets/workshop-bay-banner.webp';await art.decode();if(!art.naturalWidth)throw Error('Missing workshop artwork')});
+   const copy=geometry.boxes['.maint-row-copy'], art=geometry.boxes['.maint-item-icon'], edit=geometry.boxes['.smart-edit'], perform=geometry.boxes['.maint-inline-action'];
+   assert.ok(copy.right<=art.left+1||copy.left>=art.right-1,'part illustration must not overlap the title or status');
+   assert.ok(edit.height>=44&&perform.height>=44,'minimum touch target for both service actions');
+   assert.ok(edit.left>=perform.right-1||edit.right<=perform.left+1,'service actions must not overlap');
+   assert.ok(geometry.actualWidth<=geometry.pageWidth+1,'no horizontal page overflow');
    await capture('maintenance');
    await vehicle.selectOption('fixture-2');await page.waitForFunction(()=>document.querySelector('#workshopVehicle')?.disabled===false&&document.querySelectorAll('[data-edit-due]').length===0);
    await vehicle.selectOption('fixture-1');await page.locator('[data-edit-due=legacy-test-plan]').click();
