@@ -1,0 +1,95 @@
+/* AutoHome standby and its entry only; main dashboard and Drive Mode retain their themes. */
+.precision-ui[data-runtime=autohome] .runtime-bar.auto-status:has(.standby-open){
+ grid-template-columns:minmax(0,1fr) minmax(0,1.12fr) minmax(0,.46fr) 44px minmax(48px,.54fr);
+ grid-template-areas:"drive title signals standby exit";
+}
+.precision-ui[data-runtime=autohome] .auto-status>button.standby-open{
+ grid-area:standby;display:grid;place-items:center;justify-self:center;color:#edcf89;
+ inline-size:44px;block-size:44px;min-inline-size:44px;padding:0;border:1px solid #6a624a;border-radius:12px;background:#141b22
+}
+.precision-ui[data-runtime=autohome] .auto-status>button.standby-open:disabled{opacity:.4}
+.precision-ui[data-runtime=autohome] .standby-open:focus-visible{outline:2px solid #8ee9ed;outline-offset:-3px}
+@media (orientation:portrait) {
+ .precision-ui[data-runtime=autohome] .runtime-bar.auto-status:has(.standby-open){
+  grid-template-columns:minmax(42px,1fr) minmax(75px,1.3fr) 44px minmax(46px,1fr);
+  grid-template-areas:"drive title standby exit" "signals signals signals signals";column-gap:3px
+ }
+}
+@media (orientation:landscape) and (max-width:660px) {
+ .precision-ui[data-runtime=autohome] .runtime-bar.auto-status:has(.standby-open){
+  grid-template-columns:minmax(44px,1fr) minmax(85px,1.4fr) minmax(0,.52fr) 44px minmax(46px,.57fr);column-gap:3px
+ }
+ .precision-ui[data-runtime=autohome] .runtime-bar.auto-status:has(.standby-open) .precision-drive-entry span{display:none}
+}
+.tabloh-standby{
+ position:fixed;inset:0;inline-size:100%;block-size:100dvb;max-inline-size:none;max-block-size:none;
+ box-sizing:border-box;border:0;margin:0;padding:0;color:#fafafa;background:#000;overflow:hidden;
+}
+.tabloh-standby::backdrop{background:#000}
+.tabloh-standby .standby-face{
+ width:100%;height:100%;box-sizing:border-box;
+ display:grid;place-items:center;align-content:center;gap:clamp(6px,2vmin,22px);
+ padding:max(10px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));
+ opacity:var(--standby-dim,.85);
+}
+.precision-ui[data-runtime=autohome] .tabloh-standby .standby-tap-zone{
+ position:absolute;inset:0;display:block;width:100%;height:100%;background:transparent;color:transparent;border:0;border-radius:0;box-shadow:none;padding:0;touch-action:manipulation
+}
+.standby-tap-zone:focus{outline:none}
+.standby-tap-zone:focus-visible{outline:1px solid #aaa;outline-offset:-4px}
+.standby-watch{position:relative;display:grid;place-items:center;min-inline-size:0;max-inline-size:100%;gap:4px}
+.standby-time,.standby-split{
+ font-family:system-ui,sans-serif;font-variant-numeric:tabular-nums;font-weight:300;
+ font-size:clamp(50px, min(18vw,42dvh),220px);line-height:1;letter-spacing:-.06em;white-space:nowrap;
+}
+.standby-period{font-size:clamp(10px,3vmin,28px);line-height:1}
+.standby-widgets{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:5px clamp(10px,3vw,48px);font-size:clamp(11px,2.9vmin,20px);color:#bcbcbc;max-inline-size:100%;min-inline-size:0}
+.standby-track{max-width:min(55vw,35rem);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.tabloh-standby [hidden]{display:none!important}
+.standby-analog{
+ position:relative;inline-size:min(76vw,76dvh,430px);aspect-ratio:1;color:#f2cf8a;
+ border-radius:50%;border:1px solid #78572e
+}
+.standby-analog i{position:absolute;display:block}
+.standby-analog i:not(.hour,.minute,.hub){
+ inset-inline-start:50%;top:0;bottom:0;inline-size:1px;transform:rotate(var(--angle));transform-origin:center;
+}
+.standby-analog i:not(.hour,.minute,.hub)::before{
+ content:"";position:absolute;top:3%;height:2%;width:1px;background:currentColor
+}
+.standby-analog i.major::before{height:6%;width:2px}
+.standby-analog :is(.hour,.minute){
+ bottom:50%;left:50%;translate:-50% 0;background:currentColor;border-radius:4px;transform-origin:center bottom;transform:rotate(var(--angle));
+}
+.standby-analog .hour{height:26%;width:clamp(3px,.7vmin,7px)}
+.standby-analog .minute{height:38%;width:clamp(2px,.45vmin,5px)}
+.standby-analog .hub{
+ top:50%;left:50%;translate:-50% -50%;width:4%;aspect-ratio:1;border-radius:50%;background:currentColor
+}
+.tabloh-standby[data-theme=night] .standby-face{place-items:start;align-content:end;gap:7px;padding-block-end:max(17px,8dvh,env(safe-area-inset-bottom));padding-inline-start:max(20px,7vw)}
+.tabloh-standby[data-theme=night] .standby-watch{justify-items:start;border-block-start:1px solid #614020;padding-block-start:7px;color:#df9c58}
+.tabloh-standby[data-theme=night] .standby-time{font-size:clamp(36px,min(12vw,23dvh),112px);letter-spacing:.025em}
+.tabloh-standby[data-theme=night] .standby-widgets{justify-content:start;color:#ae8155}
+.standby-split{display:grid;grid-template-columns:repeat(2,1fr);gap:clamp(6px,2vw,24px);font-size:clamp(44px,min(16vw,35dvh),170px);color:#f3e9ce}
+.standby-split span{position:relative;min-inline-size:2.6ch;text-align:center;padding:.12em .23em;background:#151515;border-radius:.15em}
+.standby-split span::after{content:"";position:absolute;inset-inline:0;top:50%;height:2px;background:#000a;pointer-events:none}
+.tabloh-standby[data-theme=orbit] .standby-watch{
+ inline-size:min(73vw,76dvh,460px);aspect-ratio:1;color:#aee8e4;align-content:center
+}
+.standby-orbit{position:absolute;inset:0;border-radius:50%;background:conic-gradient(#94decc var(--arc,0deg),#272b2b 0);mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4px))}
+.tabloh-standby[data-theme=orbit] .standby-time{font-size:clamp(26px,min(12vw,24dvh),100px)}
+@media(orientation:portrait){
+ .standby-split{grid-template-columns:1fr;font-size:clamp(44px,min(26vw,25dvh),175px)}
+ .standby-widgets{flex-direction:column;gap:6px}
+}
+@media (max-height:360px) and (orientation:landscape){
+ .standby-analog,.tabloh-standby[data-theme=orbit] .standby-watch{inline-size:min(73vw,72dvh,430px)}
+}
+.standby-settings-form{display:grid;gap:8px}
+.standby-settings-form fieldset{display:grid;min-inline-size:0}
+.standby-settings-form label{
+ display:flex;align-items:center;justify-content:space-between;min-height:44px;gap:8px;overflow-wrap:anywhere
+}
+.standby-settings-form label>span{min-inline-size:0}
+.standby-settings-form :is(select,input[type=range]){max-inline-size:58%}
+.standby-settings-form input[type=checkbox]{width:20px;height:20px;flex:none;accent-color:#cda76e}
