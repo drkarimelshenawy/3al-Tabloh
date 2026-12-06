@@ -1,4 +1,5 @@
 # Original signing pipeline, feature-branch QA artifacts only.
+# The authorized refuel flow includes CNG, charging, and AppCore tariffs.
 name: AlTabloh 1.0.9.1 signed field QA
 on:
   push:

@@ -9,7 +9,7 @@ test('unified app routes #/tools to a real functional hub',()=>{
  const source=read('src/app/05-vehicle-profile.part');
  const drawer=read('src/app/02-alerts-and-drawer.part');
  const combined=read('assets/app.js');
- assert.ok(routing.includes("if(root==='tools')return await vehicleToolsHub();"));
+ assert.ok(routing.includes("if(root==='tools')return await (parts[1]==='assistant'?openWorkshopAssistant():vehicleToolsHub());"));
  assert.ok(source.includes('async function vehicleToolsHub()'));
  assert.ok(drawer.includes("row('tools',"));
  assert.ok(drawer.includes("'attachments','tools'].includes(a)"));
@@ -17,7 +17,7 @@ test('unified app routes #/tools to a real functional hub',()=>{
  for(const key of ['diagnostics?panel=codes','egypt-market','trips','roadside'])assert.ok(source.includes("['"+key+"'"));
  assert.match(routing,/panel'\)==='codes'\?'#obd-reference'/);
  assert.match(read('diagnostics/index.html'),/href="..\/index.html#\/module\/cockpit\?garage=1"/);
- assert.ok(combined.includes("if(root==='tools')return await vehicleToolsHub();"));
+ assert.ok(combined.includes("if(root==='tools')return await (parts[1]==='assistant'?openWorkshopAssistant():vehicleToolsHub());"));
 });
 
 test('tools hub has responsive CSS and identical checked-in bundle',()=>{

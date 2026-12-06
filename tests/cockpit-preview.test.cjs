@@ -41,5 +41,5 @@ test('cockpit URLs are wired into Pages and PWA offline shell',()=>{
  const sw=read('sw.js'),pub=read('scripts/build-pages.cjs'),app=read('assets/app.js');
  for(const f of ['cockpit/index.html','cockpit/cockpit.css?v=1','cockpit/cockpit.js?v=2'])assert.ok(sw.includes(f),f);
  assert.match(pub,/'cockpit'/);assert.match(sw,/isCockpit/);
- assert.match(app,/href="#\/module\/cockpit"/);
+ assert.match(app,/href="#\/module\/cockpit\?panel=autohome"[^>]*data-managed-section="autohome"/);
 });

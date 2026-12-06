@@ -5,25 +5,23 @@ const fs=require('node:fs');
 const path=require('node:path');
 const root=path.join(__dirname,'..');
 const read=name=>fs.readFileSync(path.join(root,name),'utf8');
-test('electric scooters are blocked at every petrol-refuel entry point',()=>{
+test('electric scooters see only charging and forged petrol saves fail before data writes',async()=>{
  const route=read('src/app/01-foundation-routing.part');
  const access=read('src/app/03-access-and-vehicles.part');
  const fuel=read('src/app/08-service-workflows.part');
- const routeStart=route.indexOf("if(root==='refuel')");
- assert.ok(routeStart>=0);
- assert.ok(route.indexOf("vehicleKind==='scooter_electric'",routeStart)>routeStart);
- const saveStart=access.indexOf('async function saveFuel(');
- assert.ok(saveStart>=0);
- const saveGuard=access.indexOf("vehicleKind==='scooter_electric'",saveStart);
- const createTransaction=access.indexOf('db.transaction(dataServices.odometerStores',saveStart);
- assert.ok(saveGuard>saveStart && createTransaction>saveGuard,'electric guard must precede database writes');
- assert.match(access,/function openForm\(t,v\)\{if\(t==='fuel'\)\{if\(v\?\.vehicleKind==='scooter_electric'\)/);
- const fab=access.indexOf('data-fab="fuel"'),guard=access.lastIndexOf("v.vehicleKind==='scooter_electric'?'':",fab);
- assert.ok(fab>=0&&guard>=0&&fab-guard<80,'electric vehicles must not render the petrol FAB');
- assert.match(access,/querySelector\('\[data-act="fuel"\]'\)\?\.remove\(\)/);
- const fuelStart=fuel.indexOf('async function fuelForm(v)');
- assert.ok(fuel.indexOf("vehicleKind==='scooter_electric'",fuelStart)>fuelStart);
- assert.ok(fuel.indexOf('const prices=await fuelPrices()',fuelStart)>fuel.indexOf("vehicleKind==='scooter_electric'",fuelStart));
+ assert.match(route,/if\(root==='refuel'\)[^\n]*fuelForm\(v\)/);
+ assert.match(fuel,/electricOnly=v\.vehicleKind==='scooter_electric'/);
+ assert.match(fuel,/if\(!FUEL_TYPES\.includes\(type\)\|\|\(electricOnly&&type!==FUEL_ELECTRIC\)\)return/);
+ assert.match(fuel,/electricOnly[^\n]*FUEL_ELECTRIC/);
+ const region=access.slice(access.indexOf('async function saveFuel('),access.indexOf('function maintenanceChoice('));
+ let transactions=0;
+ const save=require('node:vm').runInNewContext(region+'\nsaveFuel',{
+  FUEL_TYPES:['بنزين 92','كهرباء'],FUEL_ELECTRIC:'كهرباء',fuelUnit:()=> 'L',
+  FormData:class {get(key){return key==='fuelType'?'بنزين 92':'1'}},
+  db:{transaction(){transactions++}},
+ });
+ await assert.rejects(save({target:{},preventDefault(){}},{vehicleKind:'scooter_electric'},'amount'),/invalid fuel type/);
+ assert.equal(transactions,0);
 });
 test('motorcycle catalogue remains available with images explicitly partial',()=>{
  const cat=require('../assets/motorcycle-catalog.js');

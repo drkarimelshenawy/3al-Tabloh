@@ -15,10 +15,10 @@ test('unified V4 imports electric safety and logo assets from PR39',()=>{
  const source=read('src/app/03-access-and-vehicles.part');
  const route=read('src/app/01-foundation-routing.part');
  const fuel=read('src/app/08-service-workflows.part');
- assert.match(route,/if\(v\?\.vehicleKind==='scooter_electric'\)/);
- assert.match(source,/function openForm\(t,v\)\{if\(t==='fuel'\)\{if\(v\?\.vehicleKind==='scooter_electric'\)/);
- assert.match(source,/if\(v\?\.vehicleKind==='scooter_electric'\)return toast/);
- assert.match(fuel,/async function fuelForm\(v\)\{\s*if\(v\?\.vehicleKind==='scooter_electric'\)/);
+ assert.match(route,/if\(root==='refuel'\)[^\n]*fuelForm\(v\)/);
+ assert.match(source,/vehicleKind==='scooter_electric'&&type!==FUEL_ELECTRIC/);
+ assert.match(fuel,/electricOnly=v\.vehicleKind==='scooter_electric'/);
+ assert.match(fuel,/electricOnly&&type!==FUEL_ELECTRIC/);
  const style=read('assets/brand-logos.js');
  const sw=read('sw.js');
  for(const brand of ['bmw','ducati','ktm','suzuki','vespa']){

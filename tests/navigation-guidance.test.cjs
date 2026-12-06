@@ -34,7 +34,7 @@ test('deviation suspends live instructions instead of commanding a misleading tu
  assert.equal(deviation.offRoute,true);assert.equal(deviation.stage,undefined);
 });
 class Element{
- constructor(){this.children=[];this.handlers=new Map();this.dataset={};this.style={};this.attributes={};this.value='';this.checked=false;this.textContent=''}
+ constructor(){this.children=[];this.handlers=new Map();this.dataset={};this.style={};this.attributes={};this.value='';this.checked=false;this.textContent='';const classes=new Set();this.classList={add:(...x)=>x.forEach(y=>classes.add(y)),remove:(...x)=>x.forEach(y=>classes.delete(y)),contains:x=>classes.has(x),toggle:x=>classes.has(x)?!classes.delete(x):(classes.add(x),true)}}
  setAttribute(key,value){this.attributes[key]=value}
  append(...children){this.children.push(...children)}
  replaceChildren(){this.children=[]}
@@ -49,7 +49,7 @@ async function ui(localPack=null){
  const places=new Map();
  const summary=[],lines=[];
  const handle={addTo(){return this},remove(){},setLatLng(){},getBounds(){return []}};
- const L={map(){return {setView(){return this},panTo(){},getZoom(){return 16},fitBounds(){},invalidateSize(){},on(type,handler){if(type==='click')mapClick=handler}}},tileLayer:()=>handle,circleMarker:()=>handle,geoJSON:()=>handle};
+ const L={map(){let center={lat:30,lng:31};return {setView([lat,lng]){center={lat,lng};return this},panTo([lat,lng]){center={lat,lng}},getCenter(){return center},distance({lat,lng},[y,x]){return Math.hypot(y-lat,x-lng)*111000},getZoom(){return 16},fitBounds(){},invalidateSize(){},on(type,handler){if(type==='click')mapClick=handler}}},tileLayer:()=>handle,circleMarker:()=>handle,geoJSON:()=>handle};
  const root={document,confirm:()=>true,localStorage:{getItem:key=>places.get(key),setItem:(key,value)=>places.set(key,value)},TablohNavigationCore:core,L,navigator:{geolocation:{watchPosition(success,failure){fix=success;failedFix=failure;return 0},clearWatch(){clearWatches++}}},speechSynthesis:{cancel(){},speak(msg){lines.push(msg.text)}},addEventListener(){},dispatchEvent(e){if(e.type==='tabloh-drive-navigation-summary'){latest=e.detail;summary.push(e.detail.phase)}}};
  if(localPack){
   root.TablohOfflineRouting=require('../cockpit/offline-routing.js');
@@ -65,7 +65,7 @@ async function ui(localPack=null){
  vm.runInContext(fs.readFileSync(require.resolve('../cockpit/hybrid-navigation.js'),'utf8'),cell);
  document.dispatchEvent({type:'DOMContentLoaded'});
  const children=node=>node.children.flatMap(x=>[x,...children(x)]);
- const button=label=>[...children(elements.navJourney),...children(elements.navSettings)].find(x=>x.textContent===label);
+ const button=label=>[...children(elements.navJourney),...children(elements.navSettings)].find(x=>x.textContent===label||x.attributes['aria-label']===label);
  const flush=()=>new Promise(r=>setImmediate(r));
  return {latest:()=>latest,summary,lines,requests:()=>requests,clearWatches:()=>clearWatches,time:()=>time,
   button,press:async label=>{button(label).onclick();await flush()},fix:async (p,at)=>{time+=1000;fix({timestamp:at??time,coords:{longitude:p[0],latitude:p[1],accuracy:4,speed:10}});await flush()},
