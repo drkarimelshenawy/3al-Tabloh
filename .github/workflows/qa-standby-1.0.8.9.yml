@@ -1,4 +1,4 @@
-# Preview-only build: generated version markers synchronized before original-key signing.
+# Preview-only build: recheck the current UI and retain the original-key signing gate.
 name: AlTabloh 1.0.8.9 signed field QA
 on:
   push:

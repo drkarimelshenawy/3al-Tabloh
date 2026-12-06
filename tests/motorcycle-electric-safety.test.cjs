@@ -18,7 +18,8 @@ test('electric scooters are blocked at every petrol-refuel entry point',()=>{
  const createTransaction=access.indexOf('db.transaction(dataServices.odometerStores',saveStart);
  assert.ok(saveGuard>saveStart && createTransaction>saveGuard,'electric guard must precede database writes');
  assert.match(access,/function openForm\(t,v\)\{if\(t==='fuel'\)\{if\(v\?\.vehicleKind==='scooter_electric'\)/);
- assert.match(access,/querySelector\('\[data-fab="fuel"\]'\)\?\.remove\(\)/);
+ const fab=access.indexOf('data-fab="fuel"'),guard=access.lastIndexOf("v.vehicleKind==='scooter_electric'?'':",fab);
+ assert.ok(fab>=0&&guard>=0&&fab-guard<80,'electric vehicles must not render the petrol FAB');
  assert.match(access,/querySelector\('\[data-act="fuel"\]'\)\?\.remove\(\)/);
  const fuelStart=fuel.indexOf('async function fuelForm(v)');
  assert.ok(fuel.indexOf("vehicleKind==='scooter_electric'",fuelStart)>fuelStart);

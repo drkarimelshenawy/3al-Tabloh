@@ -43,6 +43,7 @@ test('Native app drawer uses only visible user-selected launcher apps',()=>{
  assert.match(script,/isNativePlatform/);
  assert.match(script,/launchApp\(\{packageName:app\.packageName\}\)/);
  assert.match(page,/id="driveAppsPanel"/);
- assert.match(page,/drive-apps\.js\?v=1/);
- assert.match(read('sw.js'),/cockpit\/drive-apps\.js\?v=1/);
+ const scriptRef=page.match(/src="(drive-apps\.js\?v=\d+)"/)?.[1];
+ assert.ok(scriptRef,'versioned Drive apps module is loaded');
+ assert.ok(read('sw.js').includes("'./cockpit/"+scriptRef+"'"),'same Drive apps module is precached');
 });

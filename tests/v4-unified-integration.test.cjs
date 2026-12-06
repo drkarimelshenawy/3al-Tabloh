@@ -68,7 +68,7 @@ test('dashboard exposes bilingual in-app car tools route in source and synced bu
 test('garage offers the relocated bilingual tools link and maintenance no longer embeds it',()=>{
  const source=read('src/app/04-maintenance-ui.part'),bundle=read('assets/app.js');
  for(const content of [source,bundle]){
-  assert.match(content,/class="module-action pg7-garage-tools"/);
+  assert.match(content,/class="module-action pg7-garage-tools\b[^"]*"/);
   assert.match(content,/href="#\/tools"/);
   assert.match(content,/أدوات المركبة/);
   assert.match(content,/Vehicle tools/);

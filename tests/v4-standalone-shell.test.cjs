@@ -32,7 +32,7 @@ for(const directory of ['diagnostics','egypt-market']){
 }
 test('diagnostics keeps a visible safety caveat while shortening initial warning text',()=>{
  const html=read('diagnostics/index.html');
- assert.match(html,/class="obd-panel obd-safety"/);
+ assert.match(html,/<details class="obd-panel obd-safety obd-overview-fold">/);
  assert.match(html,/لا تمسح الكود أو تستبدل قطعة اعتمادًا على الوصف وحده/);
  assert.match(html,/<details class="obd-provenance">\s*<summary[^>]*>المصادر وحدود التغطية<\/summary>/);
  assert.match(html,/لم تُراجع جميع الأكواد/);

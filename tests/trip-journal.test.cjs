@@ -69,10 +69,13 @@ test('offline install paths match exact nested-page requests without stale query
  const root=path.resolve(__dirname,'..'),read=p=>fs.readFileSync(path.join(root,p),'utf8');
  const sw=read('sw.js');
  for(const relative of ['diagnostics/catalog-core.js','diagnostics/diagnostics.js','diagnostics/diagnostics.css','diagnostics/codes.json','roadside/roadside.css','roadside/roadside.js']){
-  const cachePath=relative==='roadside/roadside.css'?relative+'?v=2':relative;
-  assert.ok(sw.includes("'./"+cachePath+"'"),'missing exact offline resource '+cachePath);
   const file=relative.startsWith('diagnostics/')?'diagnostics/index.html':'roadside/index.html';
-  if(relative.endsWith('.js')||relative.endsWith('.css'))assert.ok(read(file).includes(cachePath.split('/').at(-1)+'"'));
+  const name=relative.split('/').at(-1);
+  const assets=[...read(file).matchAll(/(?:src|href)="([^"]+)"/g)].map(x=>x[1]);
+  const served=assets.find(asset=>asset.split('?')[0]===name);
+  if(!relative.endsWith('.json'))assert.ok(served,'missing page asset '+relative);
+  const cachePath=relative.slice(0,relative.lastIndexOf('/')+1)+(served||name);
+  assert.ok(sw.includes("'./"+cachePath+"'"),'missing exact offline resource '+cachePath);
  }
  assert.match(read('diagnostics/diagnostics.js'),/fetch\('codes\.json'/);
 });
