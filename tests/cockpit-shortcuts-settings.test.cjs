@@ -3,13 +3,14 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
 const app=fs.readFileSync('src/app/05-vehicle-profile.part','utf8');
 const functions=app.slice(app.indexOf('function cockpitShortcutBridge()'),app.indexOf('function settingsAppearance()'));
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
-function setup({native=true,supported=true}={}){
+function setup({native=true,supported=true,disabledMode=''}={}){
  const status={},calls=[],buttons=['drive','autohome'].map(mode=>({dataset:{cockpitPin:mode},disabled:true}));
  let answer,title,markup;
  let result=new Promise(resolve=>{answer=resolve});
  const bridge={shortcutSetupStatus:async()=>({pinSupported:supported}),pinCockpitShortcut:async arg=>{calls.push(arg.mode);return result}};
  const world={window:{Capacitor:{isNativePlatform:()=>native,Plugins:{TablohDrive:bridge}}},
   document:{getElementById:()=>status,querySelectorAll:()=>buttons},
+  managedSectionOpen:mode=>mode!==disabledMode,
   T:(_ar,en)=>en,settingsBack:(t,m)=>{title=t;markup=m}};
  vm.runInNewContext(functions+'\nsettingsCockpitShortcuts()',world);
  return {status,calls,buttons,answer,title,markup};
@@ -31,6 +32,10 @@ test('Web cannot pin and an unsupported Android launcher cannot request pinning'
  assert.equal(buttons[0].disabled,true);
  assert.match(status.textContent,/not available on the current launcher/);
  await buttons[0].onclick();assert.deepEqual(calls,[]);
+});
+test('A remotely disabled mode cannot be pinned from in-app settings',async()=>{
+ const {buttons,calls}=setup({disabledMode:'autohome'});await tick();
+ await buttons[1].onclick();assert.deepEqual(calls,[]);
 });
 test('Static shortcut IDs and explicit actions match the native pinned shortcut and routing',()=>{
  const xml=fs.readFileSync('src/native/android/tabloh_cockpit_shortcuts.xml','utf8');

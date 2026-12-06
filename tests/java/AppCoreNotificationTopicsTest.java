@@ -10,7 +10,11 @@ public class AppCoreNotificationTopicsTest {
         String updates="appcore_v2_altabloh_android_updates";
         check(AppCoreNotificationTopics.UPDATES.equals(updates));
         check(AppCoreNotificationTopics.valid(updates));
-        check(AppCoreNotificationTopics.desired(true,1000502).equals(Set.of(all,v1,updates)));
+        String fuel="appcore_v2_altabloh_android_fuel_prices_v1";
+        check(AppCoreNotificationTopics.FUEL_PRICES.equals(fuel));
+        check(AppCoreNotificationTopics.valid(fuel));
+        check(AppCoreNotificationTopics.desired(true,1000502).equals(Set.of(all,v1,updates,fuel)));
+        check(AppCoreNotificationTopics.obsolete(Set.of(all,v1,updates,fuel),Set.of()).contains(fuel));
         check(AppCoreNotificationTopics.obsolete(Set.of(all,v1,updates),Set.of()).contains(updates));
         check(AppCoreNotificationTopics.desired(false,1000502).isEmpty());
         check(AppCoreNotificationTopics.obsolete(Set.of(all,v1),Set.of(all,v2)).equals(Set.of(v1)));

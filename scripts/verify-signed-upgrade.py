@@ -107,7 +107,7 @@ def finish_fixture_trip():
         try:
             data = adb("shell", "cat", filename)
             if json.loads(data)["phase"] == "finished":
-                print("Observed completed native trip in 1.0.8.9", flush=True)
+                print("Observed completed native trip in 1.0.9.0", flush=True)
                 return filename, data
         except (KeyError, ValueError, subprocess.CalledProcessError):
             pass
@@ -144,7 +144,7 @@ def verify_trip():
     after = adb("shell", "cat", trip_path)
     assert before == after and json.loads(after)["vehicleId"] == "qa-upgrade-car"
     digest = hashlib.sha256(after).hexdigest()
-    (EVIDENCE / "trip-upgrade.txt").write_text("1.0.8.9 → 1.0.9.0 via install -r. Completed native trip SHA-256 before and after: " + digest + "\n")
+    (EVIDENCE / "trip-upgrade.txt").write_text("1.0.9.0 → 1.0.9.1 via install -r. Completed native trip SHA-256 before and after: " + digest + "\n")
     print("PASS signed in-place upgrade preserved the finished trip byte-for-byte", flush=True)
 
 
@@ -155,7 +155,7 @@ adb("shell", "svc", "wifi", "disable")
 adb("shell", "wm", "size", "720x1280")
 adb("shell", "wm", "density", "240")
 adb("install", os.environ["BASELINE_APK"])
-assert "versionName=1.0.8.9" in adb("shell", "dumpsys", "package", PACKAGE).decode()
+assert "versionName=1.0.9.0" in adb("shell", "dumpsys", "package", PACKAGE).decode()
 adb("shell", "pm", "grant", PACKAGE, "android.permission.POST_NOTIFICATIONS")
 {"profile": verify_profile, "trip": verify_trip}[os.environ["UPGRADE_FIXTURE"]]()
-assert "versionName=1.0.9.0" in adb("shell", "dumpsys", "package", PACKAGE).decode()
+assert "versionName=1.0.9.1" in adb("shell", "dumpsys", "package", PACKAGE).decode()
