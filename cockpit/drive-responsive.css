@@ -28,7 +28,7 @@
  #navigationPanel.tabloh-map-expanded #navJourney>.tabloh-nav-guidance{inset-block-end:18px;max-inline-size:min(57%,25rem)}
 }
 @media (orientation:portrait) and (max-width:390px) {
- #navigationPanel.tabloh-map-expanded #navJourney>.tabloh-nav-map-tools{max-inline-size:calc(100% - 62px);gap:4px}
+ #navigationPanel.tabloh-map-expanded #navJourney>.tabloh-nav-map-tools{max-inline-size:calc(100% - min(32%,8rem) - 24px);gap:4px}
  #navigationPanel.tabloh-map-expanded #navJourney>.tabloh-nav-status{max-inline-size:min(32%,8rem);font-size:10px}
- #navigationPanel.tabloh-map-expanded #navJourney>.tabloh-nav-guidance{max-inline-size:calc(100% - 20px);inset-block-end:23px}
+ #navigationPanel.tabloh-map-expanded #navJourney>.tabloh-nav-guidance{max-inline-size:calc(100% - 82px);inset-block-end:23px}
 }

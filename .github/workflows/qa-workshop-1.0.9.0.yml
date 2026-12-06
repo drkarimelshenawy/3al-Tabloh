@@ -5,14 +5,19 @@ on:
     branches: [feat/altabloh-maintenance-ui-20261206]
     paths: ['.github/workflows/qa-workshop-1.0.9.0.yml']
   workflow_dispatch:
+    inputs:
+      signed_run:
+        description: Recheck upgrade with an existing signed QA artifact (optional run ID)
+        required: false
+        type: string
 permissions:
   contents: read
 concurrency:
-  group: altabloh-workshop-field-qa-1090
+  group: altabloh-workshop-field-qa-1090-${{ github.sha }}
   cancel-in-progress: false
 jobs:
   signed-qa:
-    if: github.ref == 'refs/heads/feat/altabloh-maintenance-ui-20261206'
+    if: github.ref == 'refs/heads/feat/altabloh-maintenance-ui-20261206' && !inputs.signed_run
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
@@ -163,6 +168,35 @@ jobs:
             release/build-manifest.json
           if-no-files-found: error
 
+  upgrade:
+    needs: signed-qa
+    if: >-
+      ${{ !cancelled() && github.ref == 'refs/heads/feat/altabloh-maintenance-ui-20261206' &&
+          (needs.signed-qa.result == 'success' || (inputs.signed_run && needs.signed-qa.result == 'skipped')) }}
+    permissions:
+      actions: read
+      contents: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      EXPECTED_SIGNER_SHA256: d37d7e20cddce4324f0f6f5d88b0995773fbacf4f1d898351d06887e3194eda3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          name: AlTabloh-1.0.9.0-QA-signed
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.signed_run || github.run_id }}
+      - name: Verify candidate contents and provenance
+        run: |
+          (cd verified-apk && sha256sum -c SHA256SUMS)
+          source_commit=$(cat verified-apk/SOURCE-COMMIT.txt)
+          [[ "$source_commit" =~ ^[0-9a-f]{40}$ ]]
+          git merge-base --is-ancestor "$source_commit" HEAD
+          git diff --exit-code "$source_commit" HEAD -- . ':!.github' ':!docs' ':!tests' ':!scripts/verify-signed-upgrade.py'
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs verified-apk/AlTabloh-1.0.9.0-QA-signed.apk | grep -Fx "Signer #1 certificate SHA-256 digest: $EXPECTED_SIGNER_SHA256"
       - name: Fetch and verify the original 1.0.8.9 upgrade baseline
         run: |
           curl --fail --location --retry 2 'https://github.com/drkarimelshenawy/AppCore/releases/download/appcore-altabloh-dd175f4acdaf4ad893befb6dda0c9e86dbdea0919003ab91894d739ebbb6c9dd/signed.apk' -o "$RUNNER_TEMP/original.apk"

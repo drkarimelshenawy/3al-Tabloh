@@ -44,6 +44,21 @@ const path=require('node:path'),http=require('node:http');
   await quick.click();await page.waitForFunction(()=>document.querySelector('.tabloh-map-route-action')?.textContent==='Start guidance');
   assert.equal(routes,1);await quick.click();
   await panel.locator('.tabloh-nav-guidance[data-mode=live]').waitFor();
+  // Voice/GPS messages can be nonempty during guidance. Physical Leaflet controls
+  // stay on the left even when the document switches writing direction.
+  for(const dir of ['rtl','ltr'])for(const [width,height] of [[320,568],[640,240],[1024,350]]){
+   await page.setViewportSize({width,height});
+   const layout=await panel.evaluate((el,dir)=>{
+    document.documentElement.dir=dir;
+    const status=el.querySelector('.tabloh-nav-status');
+    status.textContent='الصوت غير متاح؛ استخدم الإرشادات المكتوبة.';
+    const rect=selector=>el.querySelector(selector).getBoundingClientRect();
+    const separate=(a,b)=>a.right<=b.left||b.right<=a.left||a.bottom<=b.top||b.bottom<=a.top;
+    return separate(status.getBoundingClientRect(),rect('.tabloh-nav-map-tools'))&&
+     separate(rect('.tabloh-nav-guidance'),rect('.tabloh-map-compass'));
+   },dir);
+   assert.ok(layout,dir+' '+width+'×'+height+' map controls cover guidance or status');
+  }
   const compass=panel.locator('.tabloh-map-compass');await compass.click();assert.equal(await compass.getAttribute('aria-pressed'),'true');
   await panel.locator('.leaflet-control-zoom-in').click();await panel.locator('.tabloh-map-location-control button').click();
   await quick.click();await page.waitForFunction(()=>!document.querySelector('#navJourney').classList.contains('tabloh-guiding'));
