@@ -13,40 +13,40 @@ body.sovereign-ui.precision-ui[data-runtime]{
  --cm-control:color-mix(in srgb,var(--cm-tile) 82%,var(--cm-base));
  --cm-active:color-mix(in srgb,var(--cm-control) 84%,var(--cm-accent));
 }
-body.sovereign-ui.precision-ui[data-runtime] :is(.automotive>details.runtime-menu[open]:not(.tabloh-map-expanded), dialog, .tabloh-map-show-options .tabloh-map-options){
+body.sovereign-ui.precision-ui[data-runtime] :is(.automotive>details.runtime-menu[open]:not(.tabloh-map-expanded), dialog:not(.tabloh-standby), .tabloh-map-show-options .tabloh-map-options){
  background:var(--cm-panel);border:1px solid var(--cm-line);border-radius:14px;color:var(--cm-text);
 }
-body.sovereign-ui.precision-ui[data-runtime] dialog::backdrop{background:#0002;backdrop-filter:none}
+body.sovereign-ui.precision-ui[data-runtime] dialog:not(.tabloh-standby)::backdrop{background:#0002;backdrop-filter:none}
 body.sovereign-ui.precision-ui[data-runtime] :is(.runtime-menu-header,.cockpit-dialog-heading){
  background:var(--cm-header);color:var(--cm-text);border-color:var(--cm-line);
 }
 body.sovereign-ui.precision-ui[data-runtime] :is(.runtime-menu-header,.cockpit-dialog-heading) h2{
  color:var(--cm-accent);
 }
-body.sovereign-ui.precision-ui[data-runtime] :is(.runtime-menu:not(.tabloh-map-expanded),dialog,.tabloh-map-show-options .tabloh-map-options)
+body.sovereign-ui.precision-ui[data-runtime] :is(.runtime-menu:not(.tabloh-map-expanded),dialog:not(.tabloh-standby),.tabloh-map-show-options .tabloh-map-options)
  :is(button,select,input:not([type="range"]):not([type="radio"]):not([type="checkbox"]):not([type="color"]),textarea,.precision-choice,.drive-app-symbol){
  background:var(--cm-control);color:var(--cm-text);border-color:var(--cm-line);border-radius:10px;
 }
-body.sovereign-ui.precision-ui[data-runtime] :is(.runtime-menu:not(.tabloh-map-expanded),dialog,.tabloh-map-show-options .tabloh-map-options)
+body.sovereign-ui.precision-ui[data-runtime] :is(.runtime-menu:not(.tabloh-map-expanded),dialog:not(.tabloh-standby),.tabloh-map-show-options .tabloh-map-options)
  :is(button,select,input,textarea,summary,a):focus-visible{
  outline:2px solid var(--cm-accent);outline-offset:2px;
 }
-body.sovereign-ui.precision-ui[data-runtime] :is(.runtime-menu:not(.tabloh-map-expanded),dialog,.tabloh-map-show-options .tabloh-map-options)
+body.sovereign-ui.precision-ui[data-runtime] :is(.runtime-menu:not(.tabloh-map-expanded),dialog:not(.tabloh-standby),.tabloh-map-show-options .tabloh-map-options)
  :is(button[aria-pressed="true"],button[aria-selected="true"],button[aria-expanded="true"],.precision-pref-save,.drive-studio-option.is-active){
  background:var(--cm-active);border-color:var(--cm-accent);color:var(--cm-text);
 }
-body.sovereign-ui.precision-ui[data-runtime] :is(.runtime-menu:not(.tabloh-map-expanded),dialog,.tabloh-map-show-options .tabloh-map-options)
+body.sovereign-ui.precision-ui[data-runtime] :is(.runtime-menu:not(.tabloh-map-expanded),dialog:not(.tabloh-standby),.tabloh-map-show-options .tabloh-map-options)
  :is(summary,.nav-foldout,.tabloh-nav-picker,.smart-media-advanced,.drive-studio-bottom){
  color:var(--cm-text);border-color:var(--cm-line);
 }
-body.sovereign-ui.precision-ui[data-runtime] :is(dialog,.runtime-menu:not(.tabloh-map-expanded))
+body.sovereign-ui.precision-ui[data-runtime] :is(dialog:not(.tabloh-standby),.runtime-menu:not(.tabloh-map-expanded))
  :is(.drive-app-safety,#driveAppsStatus,.smart-media-status,.precision-choice small,small[data-vehicle-notice]){
  color:var(--cm-muted);
 }
-body.sovereign-ui.precision-ui[data-runtime] :is(dialog,.runtime-menu:not(.tabloh-map-expanded)) :is(.precision-choice strong,.drive-studio-heading){
+body.sovereign-ui.precision-ui[data-runtime] :is(dialog:not(.tabloh-standby),.runtime-menu:not(.tabloh-map-expanded)) :is(.precision-choice strong,.drive-studio-heading){
  color:var(--cm-accent);
 }
-body.sovereign-ui.precision-ui[data-runtime] :is(dialog,.runtime-menu:not(.tabloh-map-expanded)) :is(input[type="checkbox"],input[type="radio"],input[type="range"]){
+body.sovereign-ui.precision-ui[data-runtime] :is(dialog:not(.tabloh-standby),.runtime-menu:not(.tabloh-map-expanded)) :is(input[type="checkbox"],input[type="radio"],input[type="range"]){
  accent-color:var(--cm-accent);
 }
 /* Compact expanded-map controls inherit the skin, not the map artwork. */
@@ -66,6 +66,6 @@ body.sovereign-ui.precision-ui[data-runtime]:is(:not([data-drive-skin]),[data-dr
  --cm-control:#102b3c;
  --cm-line:color-mix(in srgb,#49697b 76%,var(--cm-accent));
 }
-body.sovereign-ui.precision-ui[data-runtime] :is(dialog,.tabloh-map-options){
+body.sovereign-ui.precision-ui[data-runtime] :is(dialog:not(.tabloh-standby),.tabloh-map-options){
  box-shadow:var(--rim,inset 0 1px 1px #cceeff48,0 5px 13px #0005);
 }

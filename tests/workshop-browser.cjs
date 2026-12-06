@@ -45,25 +45,22 @@ const types={'.html':'text/html','.js':'application/javascript','.mjs':'applicat
     }
    }
    await capture('tools');
-   await page.locator('#workshopAssistant').click();
+   await page.locator('a[href="#/tools/assistant"]').click();
    const chat=page.locator('.workshop-chat'),ask=chat.locator('input[name=question]');
    await ask.fill(lang==='ar'?'فلتر الوقود':'Fuel filter');await chat.locator('[type=submit]').click();
    await chat.getByText(/23[,٬]?000|٢٣[٬,]?٠٠٠/).waitFor();
    const prompt='When should I check tire pressure?';
-   await page.route('https://openrouter.ai/api/v1/models',r=>r.fulfill({json:{data:[
-    {id:'test/free:free',name:'Free model',pricing:{prompt:'0',completion:'0'},architecture:{output_modalities:['text']}},
-    {id:'test/paid',name:'Paid model',pricing:{prompt:'1',completion:'1'},architecture:{output_modalities:['text']}}
-   ]}}));
    await page.route('https://openrouter.ai/api/v1/chat/completions',r=>{
-    const data=r.request().postDataJSON();assert.equal(data.model,'test/free:free');
+    const data=r.request().postDataJSON();assert.equal(data.model,'openrouter/free');
     assert.deepEqual(data.provider.max_price,{prompt:0,completion:0,request:0});
     assert.equal(data.messages.length,2);assert.equal(data.messages.at(-1).content,prompt);
     return r.fulfill({json:{model:'test/free:free',choices:[{message:{content:'Fixture response'}}]}});
    });
-   await chat.locator('[name=source]').selectOption('ai');
-   await chat.locator('[name=model]').selectOption('test/free:free');assert.equal(await chat.locator('[name=model] option').count(),2);
+   await chat.locator('details summary').click();
+   assert.equal(await chat.locator('[name=source] option[value=trial]').evaluate(n=>n.disabled),true);
+   await chat.locator('[name=source]').selectOption('personal');
    await chat.locator('[name=credential]').fill('mock-only');await ask.fill(prompt);await chat.locator('[type=submit]').click();
-   await chat.getByText('Fixture response').waitFor();await page.locator('.sheet-close').click();
+   await chat.getByText('Fixture response').waitFor();await page.locator('.workshop-assistant-top a').click();
    await page.locator('[data-nav=maintenance]').click();const vehicle=page.locator('#workshopVehicle');
    await vehicle.waitFor();
    const geometry=await page.locator('#maintCards .maint-row-new').first().evaluate(row=>{
