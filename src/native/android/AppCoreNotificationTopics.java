@@ -8,12 +8,13 @@ final class AppCoreNotificationTopics {
     static final String PREFIX="appcore_v2_altabloh_android_";
     static final String ALL=PREFIX+"all";
     static final String UPDATES=PREFIX+"updates";
+    static final String FUEL_PRICES=PREFIX+"fuel_prices_v1";
     static String version(int code){
         if(code<1||code>2100000000)throw new IllegalArgumentException("Invalid version code");
         return PREFIX+"v"+code;
     }
     static boolean valid(String topic){
-        if(ALL.equals(topic)||UPDATES.equals(topic))return true;
+        if(ALL.equals(topic)||UPDATES.equals(topic)||FUEL_PRICES.equals(topic))return true;
         if(topic==null||!topic.startsWith(PREFIX+"v"))return false;
         String n=topic.substring((PREFIX+"v").length());
         if(!n.matches("[1-9][0-9]{0,9}"))return false;
@@ -21,7 +22,7 @@ final class AppCoreNotificationTopics {
     }
     static Set<String> desired(boolean enabled,int code){
         Set<String> result=new LinkedHashSet<>();
-        if(enabled){result.add(ALL);result.add(version(code));result.add(UPDATES);}
+        if(enabled){result.add(ALL);result.add(version(code));result.add(UPDATES);result.add(FUEL_PRICES);}
         return result;
     }
     static Set<String> obsolete(Set<String> tracked,Set<String> desired){

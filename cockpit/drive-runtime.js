@@ -7,14 +7,47 @@
   if(!cap?.isNativePlatform?.())return null;
   return cap.Plugins?.[name]||(cap.isPluginAvailable?.(name)&&typeof cap.registerPlugin==='function'?(cache[name]||(cache[name]=cap.registerPlugin(name))):null);
  }};
- function ready(){
+ let revealPending=false;
+ function allowed(mode){return root.TablohManagement?.allowed(mode)!==false}
+ function blocked(mode){
+  const en=document.documentElement.lang==='en';
+  const entry=document.getElementById('cockpitEntry');
+  const status=document.getElementById('cockpitEntryStatus');
+  const message=root.TablohManagement?.status(mode)==='hidden'?
+   (en?'This shortcut is no longer available.':'الاختصار ده مش متاح حاليًا.'):
+   (en?'This mode is temporarily unavailable.':'الوضع ده متوقف مؤقتًا.');
+  document.documentElement.dataset.driveEntry='recovery';
+  document.documentElement.dataset.managedCockpitBlocked='true';
+  document.documentElement.dataset.cockpitEntry='blocked';
+  document.dispatchEvent(new Event('tabloh-cockpit-blocked'));
+  if(status)status.textContent=message;
+  document.querySelector('.runtime-bar')?.remove();
+  const dashboard=document.getElementById('cockpit');if(dashboard){dashboard.hidden=true;dashboard.inert=true}
+  if(mode==='autohome'&&entry){
+   const plugin=root.TablohDriveNative.plugin('TablohDrive');
+   if(plugin?.openHomeSettings){
+    const switcher=document.createElement('button');switcher.type='button';
+    switcher.textContent=en?'Android home settings':'إعدادات الشاشة الرئيسية لأندرويد';
+    switcher.onclick=()=>void plugin.openHomeSettings().catch(()=>{});
+    entry.append(switcher);
+   }
+  }
+ }
+ async function ready(mode){
+  if(revealPending)return;revealPending=true;
+  if(mode&&!root.TablohManagement?.get()&&root.TablohManagement?.refresh){
+   // Allow a short first-launch lookup without making offline navigation depend on a server.
+   await Promise.race([root.TablohManagement.refresh(),new Promise(resolve=>setTimeout(resolve,400))]);
+  }
+  if(mode&&!allowed(mode)){blocked(mode);return}
   document.documentElement.removeAttribute('data-cockpit-entry');
   document.getElementById('cockpit').hidden=false;
   document.getElementById('cockpitEntry').remove();
+  document.dispatchEvent(new Event('tabloh-cockpit-visible'));
  }
  root.addEventListener('load',()=>{
   const status=document.getElementById('cockpitEntryStatus');
-  if(status)status.textContent=document.documentElement.lang==='en'?'Driving view could not open. Go back and try again.':'تعذر فتح واجهة القيادة. ارجع للتطبيق وحاول تاني.';
+  if(status&&!revealPending&&!document.documentElement.dataset.managedCockpitBlocked)status.textContent=document.documentElement.lang==='en'?'Driving view could not open. Go back and try again.':'تعذر فتح واجهة القيادة. ارجع للتطبيق وحاول تاني.';
  });
  document.addEventListener('DOMContentLoaded',()=>{
   const params=new URLSearchParams(location.search),mode=params.get('mode');
@@ -27,9 +60,10 @@
   let en=false;try{en=localStorage.getItem('3at-lang')==='en'}catch{}
   const say=(ar,enText)=>en?enText:ar;
   document.documentElement.lang=en?'en':'ar';document.documentElement.dir=en?'ltr':'rtl';
+  if(!allowed(mode)){blocked(mode);return}
   document.body.dataset.runtime=mode;
   document.getElementById('cockpitEntryStatus').textContent=say('جارٍ تجهيز واجهة القيادة…','Preparing driving view…');
-  document.addEventListener('tabloh-cockpit-ready',ready,{once:true});
+  document.addEventListener('tabloh-cockpit-ready',()=>void ready(mode),{once:true});
   // Launcher personalization is display-only: never changes Android package/HOME identity.
   const PREF_KEY='3al-tabloh:autohome:display:v1';
   const getPrefs=()=>{try{const p=JSON.parse(localStorage.getItem(PREF_KEY)||'{}');return p&&typeof p==='object'?p:{}}catch{return {}}};
@@ -56,7 +90,7 @@
    if(!active || !visible || document.hidden || frame)return;
    frame=root.requestAnimationFrame(()=>{frame=0;if(visible)chrome(true)});
   }
-  document.addEventListener('tabloh-cockpit-ready',()=>{active=true;chrome(true)},{once:true});
+  document.addEventListener('tabloh-cockpit-visible',()=>{active=true;chrome(true)},{once:true});
   root.addEventListener('tabloh-autohome-prefs',()=>{
    if(visible){chrome(true);document.querySelector('.runtime-bar>strong')?.replaceChildren(document.createTextNode(displayTitle()))}
   });

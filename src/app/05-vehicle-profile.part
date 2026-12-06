@@ -69,8 +69,8 @@ function settingsCockpitShortcuts(){
  <h2>${T('افتح الوضع مباشرة','Open a mode directly')}</h2>
  <p>${T('اضغط مطوّلًا على أيقونة «ع التابلوه» الأصلية عشان تختار الوضع، أو ضيف أيقونة مستقلة من هنا.','Touch and hold the main 3al-Tabloh icon to choose a mode, or pin a separate icon here.')}</p>
  <div class="settings-account-actions">
- <button type="button" class="secondary" data-cockpit-pin="drive" disabled>${T('إضافة وضع القيادة','Add Drive Mode')}</button>
- <button type="button" class="secondary" data-cockpit-pin="autohome" disabled>${T('إضافة AutoHome','Add AutoHome')}</button>
+ <button type="button" class="secondary" data-cockpit-pin="drive" data-managed-section="drive" disabled>${T('إضافة وضع القيادة','Add Drive Mode')}</button>
+ <button type="button" class="secondary" data-cockpit-pin="autohome" data-managed-section="autohome" disabled>${T('إضافة AutoHome','Add AutoHome')}</button>
  </div><p id="cockpitPinStatus" role="status" aria-live="polite"></p></article></section>`);
  const status=document.getElementById('cockpitPinStatus');
  const buttons=[...document.querySelectorAll('[data-cockpit-pin]')];
@@ -82,7 +82,7 @@ function settingsCockpitShortcuts(){
  }).catch(()=>{status.textContent=unavailable}).finally(controls);
  buttons.forEach(button=>{button.onclick=async()=>{
   const mode=button.dataset.cockpitPin;
-  if(busy||!supported||(mode!=='drive'&&mode!=='autohome'))return;
+  if(busy||!supported||(mode!=='drive'&&mode!=='autohome')||!managedSectionOpen(mode))return;
   busy=true;controls();
   try{
    const result=await bridge.pinCockpitShortcut({mode});
@@ -142,10 +142,11 @@ function findWorkshopMaintenance(query,vehicle,rows,smartRows=[]){
 async function openWorkshopAssistant(){
  const v=await activeVehicle();
  if(location.hash!=='#/tools/assistant')return;
+ if(!managedSectionOpen('assistant'))return managedUnavailable('assistant');
  const trialEnabled=window.AppCoreConfig?.flag('workshop_ai_trial')===true;
  shell(`${appHeader()}${moduleHeader(T('مساعد الصيانة','Maintenance assistant'),v)}
  <section class="workshop-assistant-page" aria-label="${T('محادثة مساعد الصيانة','Maintenance assistant chat')}">
- <div class="workshop-assistant-top"><a href="#/tools">${drawerIcon('back')}${T('أدوات السيارة','Car tools')}</a><span>${T('تجريبي','Beta')}</span></div>
+ <div class="workshop-assistant-top"><a href="#/tools">${drawerIcon('back')}${T('أدوات السيارة','Car tools')}</a><span data-managed-beta>${T('تجريبي','Beta')}</span></div>
  <form class="form workshop-chat" id="workshopChat">
   <header><h2>${T('اسأل عن عربيتك','Ask about your vehicle')}</h2><p>${T('آخر صيانة والموعد الجاي من سجل عربيتك، حتى من غير إنترنت.','See the last service and the next due date from your records, even offline.')}</p></header>
   <div class="workshop-messages" role="log" aria-live="polite"></div>
@@ -176,7 +177,7 @@ async function openWorkshopAssistant(){
  source.onchange=()=>{const personal=source.value==='personal';form.querySelector('fieldset').hidden=!personal;credential.required=personal;if(!personal)credential.value='';status.textContent=''};
  form.querySelectorAll('[data-prompt]').forEach(button=>button.onclick=()=>{question.value=button.dataset.prompt;question.focus()});
  form.onsubmit=async e=>{
-  e.preventDefault();const query=question.value.trim(),mode=source.value;if(!query||send.disabled)return;
+  e.preventDefault();const query=question.value.trim(),mode=source.value;if(!query||send.disabled||!managedSectionOpen('assistant'))return;
   send.disabled=source.disabled=true;message(T('أنت','You'),query,'user');status.textContent=T('جارٍ البحث…','Looking up…');
   try{
    if(mode==='local'){
@@ -218,7 +219,7 @@ async function vehicleToolsHub(){
    <a href="#/module/diagnostics" class="tools-primary"><span class="tools-glyph">${icon('gauge')}</span>
     <span><strong>${T('التشخيص وقراءات OBD','OBD diagnostics and readings')}</strong><small>${T('اتصال المحوّل، الأعطال والبيانات الحية','Adapter connection, fault scan and live data')}</small></span>${icon('chevron')}</a>
    <div class="tools-secondary-grid">${cards.map(([route,key,label])=>`<a href="#/module/${route}"><span>${icon(key)}</span><strong>${label}</strong></a>`).join('')}</div>
-   <a href="#/tools/assistant" class="tools-assistant">${icon('maintenance')} ${T('اسأل عن الصيانة · تجريبي','Ask about maintenance · Beta')}</a>
+   <a href="#/tools/assistant" class="tools-assistant" data-managed-section="assistant">${icon('maintenance')} ${T('اسأل عن الصيانة','Ask about maintenance')} <span data-managed-beta>· ${T('تجريبي','Beta')}</span></a>
   </section>`,'home');
 }
 function installBrandIcon(kind){const icons={web:'<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="7" y="9" width="34" height="28" rx="5" fill="none" stroke="currentColor" stroke-width="3"/><path d="M7 17h34" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="31" cy="28" r="7" fill="none" stroke="currentColor" stroke-width="3"/><path d="M24 28h14M31 21c2 2 3 4 3 7s-1 5-3 7M31 21c-2 2-3 4-3 7s1 5 3 7" fill="none" stroke="currentColor" stroke-width="2"/></svg>',play:'<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#00d2ff" d="M8 6l21 18L8 42z"/><path fill="#00d084" d="M8 6l25 14-4 4z"/><path fill="#ffcf35" d="M8 42l25-14-4-4z"/><path fill="#ff4b3e" d="M29 24l4-4 8 4-8 4z"/></svg>',app:'<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="4" y="4" width="40" height="40" rx="10" fill="#168df4"/><path d="M17 34 29 13M14 29h20M31 34l-5-9" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>',drive:'<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#0f9d58" d="M19 6h10l13 23H32z"/><path fill="#fbbc04" d="M19 6 6 29l5 9 13-23z"/><path fill="#4285f4" d="M11 38h26l5-9H16z"/></svg>'};return icons[kind]||''}

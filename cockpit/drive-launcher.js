@@ -10,11 +10,18 @@
   const refresh=panel.querySelector('[data-drive-refresh]');
   const english=root.document.documentElement.lang==='en';
   const say=(ar,en)=>english?en:ar;
+  const available=mode=>root.TablohManagement?.allowed(mode)!==false;
+  const launcherAllowed=()=>available('autohome');
   const supported=()=>!!(root.Capacitor?.isNativePlatform?.()&&plugin()?.status&&plugin()?.openHomeSettings);
   let generation=0, settingsPending=false, refreshTimer;
   async function load(){
    const current=++generation;
-   action.disabled=settingsPending||!supported();
+   [status,action,refresh].forEach(node=>{node.hidden=!launcherAllowed()});
+   panel.querySelectorAll?.('.config-inside>p[data-ar]').forEach(node=>{node.hidden=!launcherAllowed()});
+   const title=panel.querySelector(':scope>summary>span[data-ar]');
+   if(title)title.textContent=launcherAllowed()?(english?title.dataset.en:title.dataset.ar):say('اختصار الشاشة الرئيسية','Home screen shortcut');
+   action.disabled=settingsPending||!supported()||!launcherAllowed();
+   if(!launcherAllowed())return;
    if(!supported()){
     status.textContent=say('تعيين الواجهة الرئيسية متاح داخل نسخة Android على الأجهزة المدعومة فقط. وضع القيادة داخل التطبيق يعمل دون تعيين Home.','HOME selection requires the Android version and a compatible device. In-app driving remains available.');
     return;
@@ -30,12 +37,12 @@
    }
   }
   action.addEventListener('click',async()=>{
-   if(!supported()||settingsPending)return;
+   if(!supported()||settingsPending||!launcherAllowed())return;
    if(!root.confirm(say('فتح اختيار واجهة Home في Android؟ يمكنك استعادة اللانشر السابق من الشاشة نفسها.','Open Android HOME selection? You can restore your previous launcher there.')))return;
    settingsPending=true;generation++;action.disabled=true;
    try{await plugin().openHomeSettings();}
    catch{status.textContent=say('الجهاز لا يوفر شاشة اختيار Home القياسية. افتح إعدادات التطبيقات يدويًا.','Device HOME settings are unavailable. Check Android app settings manually.');}
-   finally{settingsPending=false;action.disabled=!supported();}
+   finally{settingsPending=false;action.disabled=!supported()||!launcherAllowed();}
   });
   refresh.addEventListener('click',()=>{void load()});
   const doc=root.document;
@@ -89,7 +96,7 @@
    setup.append(header,message,homeAction,notificationAction,notes,setupStatus,stopReminders);doc.body.append(setup);
    setup.addEventListener('close',snooze);
    const optional=async (kind)=>{
-    if(setupBusy||!parked())return;
+    if(setupBusy||!parked()||!launcherAllowed())return;
     setupBusy=true;homeAction.disabled=notificationAction.disabled=true;
     try{
      const bridge=plugin();
@@ -108,7 +115,7 @@
    return setup;
   }
   function openSetup(){
-   if(!nativeSetup()||!plugin()?.requestLauncherNotifications||!parked()||!doc.createElement)return;
+   if(!launcherAllowed()||!nativeSetup()||!plugin()?.requestLauncherNotifications||!parked()||!doc.createElement)return;
    if(doc.querySelector('dialog[open]')||doc.getElementById('tabloh-startup')||doc.documentElement.dataset?.cockpitIntro==='playing')return;
    const dialog=setupDialog();
    try{dialog.showModal();autoOffered=true;void refreshSetup()}catch{}
@@ -120,7 +127,8 @@
    (panel.querySelector('.config-inside')||panel).append(pin,details,pinStatus);
    const loadPin=async()=>{
     pin.textContent=mode()==='autohome'?say('إضافة اختصار AutoHome للشاشة الرئيسية','Add AutoHome shortcut to Home screen'):say('إضافة اختصار Drive Mode للشاشة الرئيسية','Add Drive Mode shortcut to Home screen');
-    pin.disabled=true;
+    pin.disabled=true;pin.hidden=!available(mode());details.hidden=!launcherAllowed();
+    if(!available(mode()))return;
     try{
      const result=await plugin().shortcutSetupStatus();
      pin.disabled=pinBusy||!result?.pinSupported||!parked();
@@ -128,13 +136,14 @@
     }catch{pinStatus.textContent=say('تعذر معرفة دعم اختصارات الشاشة الرئيسية.','Could not check Home screen shortcut support.')}
    };
    pin.addEventListener('click',async()=>{
-    if(pinBusy||!parked())return;
+    if(pinBusy||!parked()||!available(mode()))return;
     pinBusy=true;pin.disabled=true;
     try{await plugin().pinCockpitShortcut({mode:mode()});pinStatus.textContent=say('كمّل التأكيد من شاشة Android لإضافة الاختصار.','Confirm the launcher prompt on Android to add the shortcut.');}
     catch{pinStatus.textContent=say('تعذر طلب الاختصار من اللانشر الحالي.','Could not request a shortcut from the current launcher.')}
     finally{pinBusy=false;void loadPin()}
    });
    details.addEventListener('click',openSetup);
+   root.addEventListener('tabloh-management-change',()=>{if(!launcherAllowed()&&setup?.open)setup.close();void loadPin()});
    panel.addEventListener('toggle',()=>{if(panel.open)void loadPin()});
    doc.addEventListener('visibilitychange',()=>{if(doc.visibilityState==='visible'){if(panel.open)void loadPin();void refreshSetup()}});
    let offerPending=false;
@@ -162,6 +171,7 @@
   root.addEventListener('focus',refreshOnReturn);
   root.addEventListener('pageshow',e=>{if(e.persisted)refreshOnReturn()});
   panel.addEventListener('toggle',()=>{if(panel.open)refreshOnReturn()});
+  root.addEventListener('tabloh-management-change',()=>void load());
   await load();
  }
  if(typeof document!=='undefined')document.addEventListener('DOMContentLoaded',()=>{void init()});

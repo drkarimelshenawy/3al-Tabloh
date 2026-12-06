@@ -106,6 +106,17 @@ public final class AppCoreUpdateNotice extends FirebaseMessagingService {
         }catch(Exception ignored){/* Foreground heartbeat remains available. */}
     }
     @Override public void onMessageReceived(RemoteMessage message){
+        if(AppCoreFuelPriceNotice.TYPE.equals(message.getData().get("type"))){
+            Context c=getApplicationContext();
+            if(AppCoreFuelPriceNotice.receive(c,message.getData(),!"en".equals(prefs(c).getString("language","ar")))){
+                new Handler(Looper.getMainLooper()).post(()->{
+                    TablohAppCorePlugin plugin;
+                    synchronized(AppCoreUpdateNotice.class){plugin=foreground?bridge.get():null;}
+                    if(plugin!=null)plugin.signalFuelPrices();
+                });
+            }
+            return;
+        }
         if(!AppCoreUpdateNoticePolicy.TYPE.equals(message.getData().get("type"))){super.onMessageReceived(message);return;}
         Context c=getApplicationContext();
         try{

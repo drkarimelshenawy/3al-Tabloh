@@ -31,7 +31,7 @@
     return 100000 + (n>>>0)%1900000000;
   }
   // Shared notification categories; native channels are created by TablohAppCore.load().
-  const notificationRoute=route=>typeof route==='string'&&(/^#\/(?:home|maintenance|odometer|cars|tools|settings\/(?:drivers|notifications|about)|module\/cockpit)$/.test(route)||/^#\/cars\/[a-zA-Z0-9._%-]+(?:\?tab=docs)?$/.test(route))?route:'#/home';
+  const notificationRoute=route=>typeof route==='string'&&(/^#\/(?:home|maintenance|odometer|cars|tools|settings\/(?:drivers|notifications|about|fuel)|module\/cockpit)$/.test(route)||/^#\/cars\/[a-zA-Z0-9._%-]+(?:\?tab=docs)?$/.test(route))?route:'#/home';
   function notificationAppearance(item){
     const route=notificationRoute(item.route);
     const category=route==='#/maintenance'?'maintenance':route==='#/settings/drivers'||route.includes('?tab=docs')?'reminders':item.category==='updates'?'updates':'alerts';
@@ -91,9 +91,21 @@
   }
   // Native/FCM notification taps, including a cold launch, consume an allow-listed route once.
   const corePlugin=()=>w.Capacitor?.Plugins?.TablohAppCore;
-  const deliverRoute=event=>{if(typeof event?.route==='string'&&event.route===notificationRoute(event.route))w.location.hash=event.route};
+  const refreshFuelPrices=()=>{void w.TablohManagement?.refresh({force:true})};
+  const deliverRoute=event=>{
+    const route=event?.route;
+    if(typeof route!=='string'||route!==notificationRoute(route))return;
+    if(route==='#/settings/fuel'){
+      refreshFuelPrices();
+      if(!/^\/(?:index\.html)?$/.test(w.location.pathname||'/')){w.location.assign('../index.html'+route);return}
+    }
+    w.location.hash=route;
+  };
   const consumeRoute=()=>{try{Promise.resolve(corePlugin()?.consumeNotificationRoute?.()).then(deliverRoute).catch(()=>{})}catch{}};
-  if(corePlugin()?.addListener)Promise.resolve(corePlugin().addListener('notificationRoute',deliverRoute)).catch(()=>{});
+  if(corePlugin()?.addListener){
+    Promise.resolve(corePlugin().addListener('notificationRoute',deliverRoute)).catch(()=>{});
+    Promise.resolve(corePlugin().addListener('appcoreFuelPrices',refreshFuelPrices)).catch(()=>{});
+  }
   w.addEventListener?.('load',consumeRoute);
   d.addEventListener?.('visibilitychange',()=>{if(d.visibilityState==='visible')consumeRoute()});
   let registeredQueue;

@@ -39,18 +39,52 @@ function applyTheme(){let selected=localStorage.getItem('3at-theme')||'system',t
 function toggleTheme(){let dark=!document.documentElement.classList.contains('dark');localStorage.setItem('3at-theme',dark?'dark':'light');applyTheme();route(false)}
 function routePath(path,replace=false){closeSheet();document.querySelector('.notification-layer')?.remove();if(location.hash===path){route(false);return} replace?location.replace(path):location.hash=path}
 
+function managedSectionState(section){return window.TablohManagement?.status(section)??(section==='assistant'?'beta':'on')}
+function managedSectionOpen(section){return ['on','beta','final'].includes(managedSectionState(section))}
+function updateManagedSections(){
+ for(const node of app.querySelectorAll('[data-managed-section]')){
+  const status=managedSectionState(node.dataset.managedSection);
+  node.hidden=status==='hidden';
+  if('disabled' in node&&!node.hasAttribute('data-cockpit-pin'))node.disabled=status==='off';
+  if(status==='off'){node.setAttribute('aria-disabled','true');if(node.tagName==='A')node.tabIndex=-1}
+  else{node.removeAttribute('aria-disabled');if(node.tagName==='A')node.removeAttribute('tabindex')}
+ }
+ for(const group of app.querySelectorAll('[data-managed-group]')){
+  const sections=group.dataset.managedGroup.split(' ');
+  group.hidden=sections.every(section=>managedSectionState(section)==='hidden');
+ }
+ for(const node of app.querySelectorAll('[data-managed-beta]'))node.hidden=managedSectionState('assistant')!=='beta';
+}
+function managedUnavailable(section){
+ const name={assistant:T('مساعد الصيانة','Maintenance assistant'),drive:'Drive Mode',autohome:'AutoHome'}[section];
+ if(managedSectionState(section)==='hidden')return routePath('#/tools',true);
+ shell(`${appHeader()}${moduleHeader(name,null)}<section class="managed-section-off" data-managed-off="${section}"><div class="panel"><p>${T('القسم متوقف مؤقتًا.','This feature is temporarily unavailable.')}</p><a href="#/tools">${T('أدوات السيارة','Car tools')}</a></div></section>`,'home');
+}
+window.addEventListener('tabloh-management-change',()=>{
+ updateManagedSections();
+ if(app.querySelector('#workshopChat')&&!managedSectionOpen('assistant'))void route();
+ else if(app.querySelector('[data-managed-off="assistant"]')&&managedSectionOpen('assistant'))void route();
+});
+document.addEventListener('click',event=>{
+ const target=event.target.closest?.('[data-managed-section]');
+ if(!target||!app.contains(target)||managedSectionOpen(target.dataset.managedSection))return;
+ event.preventDefault();event.stopImmediatePropagation();
+ if(managedSectionState(target.dataset.managedSection)==='off')toast(T('القسم متوقف مؤقتًا.','This feature is temporarily unavailable.'));
+},true);
+
 const embeddedModules={cockpit:['AutoHome & Drive Mode','AutoHome & Drive Mode','maintenance'],trips:['سجل الرحلات','Trips','activity'],diagnostics:['أكواد الأعطال','Fault codes','maintenance'],'egypt-market':['دليل السيارات','Vehicle directory','cars'],roadside:['المساعدة على الطريق','Roadside help','maintenance'],transfer:['نقل البيانات المشفر','Secure transfer','settings']};
 function openEmbeddedModule(id){
  const m=embeddedModules[id];if(!m)return routePath('#/tools',true);
  const params=new URLSearchParams(location.hash.split('?')[1]||'');
  if(id==='cockpit'&&!params.has('garage')){
   const autoOnly=params.get('panel')==='autohome';
+  if(autoOnly&&!managedSectionOpen('autohome'))return managedUnavailable('autohome');
   const title=autoOnly?'AutoHome':T('أوضاع القيادة','Driving modes');
   const entry='<section class="drive-access" aria-labelledby="driveAccessTitle">'+
    '<header class="drive-access-heading"><h1 id="driveAccessTitle">'+title+'</h1><p>'+(autoOnly?T('جهّز واجهة شاشة العربية بالطريقة اللي تناسبك.','Set up the home screen for your car.') : T('اختار وضع القيادة للرحلة أو اضبط واجهة شاشة العربية.','Drive Mode for your trips, and AutoHome for your car’s home screen.'))+'</p></header>'+
    '<div class="drive-access-grid'+(autoOnly?' drive-access-single':'')+'">'+
-   (autoOnly?'':'<article class="drive-access-card" aria-labelledby="driveAccessDrive"><div class="drive-access-identity"><span class="drive-access-icon" aria-hidden="true">'+studioBrandSymbol('drive-mode')+'</span><div><h2 id="driveAccessDrive"><bdi>Drive Mode</bdi></h2><p>'+T('الخريطة والعداد والموسيقى في شاشة واحدة.','Map, gauges and music on one screen.')+'</p></div></div><div class="drive-access-actions"><button id="driveOpen" type="button" class="primary">'+T('افتح وضع القيادة','Open Drive Mode')+'</button></div></article>')+
-   '<article class="drive-access-card" aria-labelledby="driveAccessHome"><div class="drive-access-identity"><span class="drive-access-icon" aria-hidden="true">'+studioBrandSymbol('autohome')+'</span><div><h2 id="driveAccessHome">'+(autoOnly?T('واجهة شاشة العربية','Car home screen'):'<bdi>AutoHome</bdi>')+'</h2><p>'+T('عاين الواجهة أو اضبطها كواجهة رئيسية على أجهزة أندرويد المتوافقة.','Preview the layout or set it as the home screen on compatible Android devices.')+'</p></div></div><div class="drive-access-actions"><button type="button" id="setupAutoHome" class="primary">'+T('ضبط الواجهة','Configure')+'</button><button type="button" id="previewAutoHome" class="secondary">'+T('معاينة','Preview')+'</button></div></article>'+
+   (autoOnly?'':'<article class="drive-access-card" aria-labelledby="driveAccessDrive" data-managed-section="drive"><div class="drive-access-identity"><span class="drive-access-icon" aria-hidden="true">'+studioBrandSymbol('drive-mode')+'</span><div><h2 id="driveAccessDrive"><bdi>Drive Mode</bdi></h2><p>'+T('الخريطة والعداد والموسيقى في شاشة واحدة.','Map, gauges and music on one screen.')+'</p></div></div><div class="drive-access-actions"><button id="driveOpen" type="button" class="primary">'+T('افتح وضع القيادة','Open Drive Mode')+'</button></div></article>')+
+   '<article class="drive-access-card" aria-labelledby="driveAccessHome" data-managed-section="autohome"><div class="drive-access-identity"><span class="drive-access-icon" aria-hidden="true">'+studioBrandSymbol('autohome')+'</span><div><h2 id="driveAccessHome">'+(autoOnly?T('واجهة شاشة العربية','Car home screen'):'<bdi>AutoHome</bdi>')+'</h2><p>'+T('عاين الواجهة أو اضبطها كواجهة رئيسية على أجهزة أندرويد المتوافقة.','Preview the layout or set it as the home screen on compatible Android devices.')+'</p></div></div><div class="drive-access-actions"><button type="button" id="setupAutoHome" class="primary">'+T('ضبط الواجهة','Configure')+'</button><button type="button" id="previewAutoHome" class="secondary">'+T('معاينة','Preview')+'</button></div></article>'+
    '</div></section>';
   shell(appHeader()+entry,'');
   document.getElementById('driveOpen')?.addEventListener('click',()=>location.assign('./cockpit/index.html?mode=drive'));
@@ -58,6 +92,7 @@ function openEmbeddedModule(id){
   document.getElementById('previewAutoHome').onclick=()=>location.assign('./cockpit/index.html?mode=autohome');
   return;
  }
+ // Garage OBD is an independent feature; launch restrictions do not disable diagnostics.
  const garage=id==='cockpit'&&params.get('garage')==='1';
  shell(appHeader(id==='diagnostics'?'':T(m[0],m[1]))+'<iframe class="embedded-module-frame" title="'+T(m[0],m[1])+'" src="./'+id+'/index.html?embedded=1'+(garage?'&garage=1#obdWifi':id==='diagnostics'&&params.get('panel')==='codes'?'#obd-reference':'')+'"></iframe>',m[2]);
 }
@@ -121,7 +156,7 @@ function studioBrandSymbol(name){
  const allowed=['autohome','drive-mode','maintenance','smart-obd'];
  return allowed.includes(name)?'<img class="studio-brand-icon" width="32" height="32" src="assets/studio/'+name+'.png" alt="">':'';
 }
-function appHeader(title='',driveEntry=false){return `<header class="app-header"><button class="hamb global-menu" aria-label="${T('القائمة','Menu')}">${TablohGarajProUI.semanticIcon('menu')}</button><div class="dash-logo"><img class="studio-header-logo" src="assets/studio/header-logo.webp" alt="${T('ع التابلوه','3al-Tabloh')}" width="720" height="240"></div>${driveEntry?`<a class="dashboard-drive" href="./cockpit/index.html?mode=drive">${studioBrandSymbol('drive-mode')} <span>Drive Mode</span></a>`:''}<button class="head-bell global-alerts" aria-label="${T('التنبيهات','Notifications')}">${TablohGarajProUI.semanticIcon('bell')}<span class="alert-badge" hidden></span></button></header>${title?`<div class="page-title"><h2>${title}</h2></div>`:''}`}
+function appHeader(title='',driveEntry=false){return `<header class="app-header"><button class="hamb global-menu" aria-label="${T('القائمة','Menu')}">${TablohGarajProUI.semanticIcon('menu')}</button><div class="dash-logo"><img class="studio-header-logo" src="assets/studio/header-logo.webp" alt="${T('ع التابلوه','3al-Tabloh')}" width="720" height="240"></div>${driveEntry?`<a class="dashboard-drive" data-managed-section="drive" href="./cockpit/index.html?mode=drive">${studioBrandSymbol('drive-mode')} <span>Drive Mode</span></a>`:''}<button class="head-bell global-alerts" aria-label="${T('التنبيهات','Notifications')}">${TablohGarajProUI.semanticIcon('bell')}<span class="alert-badge" hidden></span></button></header>${title?`<div class="page-title"><h2>${title}</h2></div>`:''}`}
 
 function moduleHeader(title,v){let car=v?`${esc(v.make)} ${esc(v.model)} ${v.year||''}`.trim():'';return `<div class="module-page-header"><h1>${esc(title)}</h1>${car?`<strong dir="ltr">${car}</strong>`:''}</div>`}
 
@@ -278,7 +313,7 @@ async function setWebNotificationsEnabled(enabled){
 }
 async function showAlerts(v){let ar=currentLang==='ar',alerts=await notificationEngine(v),read=await notificationReadMap(v),web=await webNotificationState();document.querySelector('.notification-layer')?.remove();let checked=web.enabled;let layer=document.createElement('div');layer.className='notification-layer';layer.innerHTML=`<div class="notification-backdrop"></div><aside class="notification-center" role="dialog" aria-modal="true"><header><div><h2>${ar?'مركز الإشعارات':'Notification Center'}</h2><p>${esc(v.make)} ${esc(v.model)} ${v.year||''}</p></div><button class="notification-close" aria-label="${ar?'إغلاق':'Close'}">×</button></header><div class="notification-summary"><b>${alerts.filter(x=>x.severity==='overdue').length}</b><span>${ar?'متأخرة':'Overdue'}</span><b>${alerts.filter(x=>x.severity==='urgent'||x.severity==='soon').length}</b><span>${ar?'قريبة':'Upcoming'}</span></div><div class="web-notification-toggle ${checked?'is-on':''} ${!web.supported?'is-disabled':''}" id="webNotificationToggle"><span class="notification-bell">${TablohGarajProUI.semanticIcon('bell')}</span><div><b>${ar?'التذكيرات المحلية':'Local reminders'}</b><small>${!web.supported?(ar?'غير متاحة في هذه النسخة':'Not available in this build'):(web.mode==='native'?(ar?'تنبيهات أندرويد المحلية':'Android local reminders'):(ar?'تنبيهات المتصفح / PWA':'Browser / PWA notifications'))}</small></div><label class="notify-switch"><input type="checkbox" ${checked?'checked':''} ${!web.supported?'disabled':''}><i></i><em>${checked?(ar?'تشغيل':'On'):(ar?'إيقاف':'Off')}</em></label></div><p class="sheet-note">${web.mode==='native'?(ar?'يتم فحص التنبيهات عند فتح التطبيق، وجدولة مواعيد الصيانة وتجديد المستندات المسجلة محليًا حتى عند إغلاقه. توقيت الوصول قد يتأخر حسب نظام أندرويد.':'Alerts are checked on app open. Saved maintenance and document dates are scheduled locally, including when closed; Android may delay delivery.'):(ar?'يتم فحص الاستحقاقات عند فتح التطبيق. تنبيهات المتصفح أثناء إغلاقه تحتاج خدمة Push خارجية.':'Alerts are checked on app open. Browser notifications while closed need a separate push service.')}</p><div class="notification-list">${alerts.length?alerts.map(a=>`<article class="notification-item ${a.severity} ${read[a.id]?'is-read':'is-unread'}" data-alert-id="${esc(a.id)}"><span class="notification-kind">${notificationIcon(a.kind)}</span><div><h3>${esc(a.title)}</h3><p>${esc(a.detail)}</p><small>${a.kind==='odometer'?(ar?'تذكير دوري كل 10 أيام':'10-day periodic reminder'):(a.severity==='overdue'?(ar?'يتطلب انتباه':'Needs attention'):(ar?'تذكير تلقائي':'Automatic reminder'))}</small></div><div class="notification-actions"><button data-alert-open="${esc(a.id)}">${a.kind==='odometer'?(ar?'تحديث':'Update'):(ar?'عرض':'View')}</button><button data-alert-snooze="${esc(a.id)}">${ar?'ذكرني لاحقا':'Remind later'}</button></div></article>`).join(''):`<div class="notification-empty"><b>✓</b><h3>${ar?'لا توجد إشعارات حاليا':'No notifications right now'}</h3><p>${ar?'سنظهر هنا الصيانات والتجديدات والتذكيرات المهمة.':'Maintenance, renewal and important reminders will appear here.'}</p></div>`}</div>${alerts.length?`<footer><button id="markAlertsRead">${ar?'تحديد الكل كمقروء':'Mark all as read'}</button><small>${checked?(ar?'التذكيرات المحلية قيد التشغيل':'Local reminders are on'):(ar?'التذكيرات المحلية متوقفة':'Local reminders are off')}</small></footer>`:''}</aside>`;document.body.appendChild(layer);let close=()=>{layer.remove();refreshAlertBadge(v)};layer.querySelector('.notification-backdrop').onclick=close;layer.querySelector('.notification-close').onclick=close;let toggle=layer.querySelector('#webNotificationToggle input');toggle?.addEventListener('change',async()=>{toggle.disabled=true;let ok=await setWebNotificationsEnabled(toggle.checked);if(toggle.checked&&ok){await resetWebNotificationDelivery(v);await dispatchDueWebNotifications(v)}close();showAlerts(v)});layer.querySelectorAll('[data-alert-open]').forEach(b=>b.onclick=async()=>{let a=alerts.find(x=>x.id===b.dataset.alertOpen);await markNotificationRead(v,a.id);close();if(a.action==='odometer')routePath('#/odometer');else if(a.action==='maintenance')routePath('#/maintenance');else if(a.action==='driver-docs')routePath('#/settings/drivers');else routePath('#/cars/'+encodeURIComponent(v.id)+'?tab=docs')});layer.querySelectorAll('[data-alert-snooze]').forEach(b=>b.onclick=async()=>{await snoozeNotification(b.dataset.alertSnooze,24);await resetWebNotificationDelivery(v,b.dataset.alertSnooze);layer.querySelector(`[data-alert-id="${CSS.escape(b.dataset.alertSnooze)}"]`)?.remove();toast(ar?'سنذكرك غدا':'We will remind you tomorrow');refreshAlertBadge(v)});layer.querySelector('#markAlertsRead')?.addEventListener('click',async()=>{for(let a of alerts)await markNotificationRead(v,a.id);layer.querySelectorAll('.notification-item').forEach(x=>x.classList.replace('is-unread','is-read'));refreshAlertBadge(v)})}
 function drawerIcon(name){return TablohGarajProUI.semanticIcon(name)}
-function drawerHtml(){let dark=document.documentElement.classList.contains('dark'),ar=currentLang==='ar',gp=uiGoogleProfile;const row=(key,label,icon,extra='')=>`<button type="button" data-short="${key}" ${extra}><span class="drawer-icon">${drawerIcon(icon)}</span><b>${label}</b><i class="drawer-disclosure" aria-hidden="true">${drawerIcon('chevron')}</i></button>`;let user=gp?`${gp.picture?`<img class="drawer-avatar" src="${esc(gp.picture)}" alt="">`:`<b>${esc((gp.name||gp.email||'G').slice(0,1))}</b>`}<span><strong>${esc(gp.name||gp.email||'Google')}</strong><small>${esc(gp.email||(ar?'حساب Google مرتبط':'Google account linked'))}</small></span>`:`<b>${drawerIcon('user')}</b><span><strong>${ar?'مستخدم محلي':'Local user'}</strong><small>${ar?'بدون حساب':'No account'}</small></span>`;return `<div class="drawer-shade"></div><aside class="side-drawer navigation-drawer" role="dialog" aria-modal="true" aria-label="${ar?'القائمة':'Navigation'}" aria-hidden="true" inert><div class="drawer-brand"><img class="studio-header-logo" src="assets/studio/header-logo.webp" alt="${ar?'ع التابلوه':'3al-Tabloh'}" width="720" height="240"><button type="button" class="close-drawer" aria-label="${ar?'إغلاق':'Close'}">×</button></div><div class="drawer-driving" role="group" aria-label="${ar?'اختصارات القيادة':'Driving shortcuts'}"><button type="button" data-short="drive-mode"><span class="drawer-driving-icon" aria-hidden="true">${studioBrandSymbol('drive-mode')}</span><bdi>Drive Mode</bdi></button><button type="button" data-short="autohome"><span class="drawer-driving-icon" aria-hidden="true">${studioBrandSymbol('autohome')}</span><bdi>AutoHome</bdi></button></div><div class="drawer-user">${user}</div><div class="drawer-links drawer-main">${row('home',tr('home'),'home')}${row('cars',tr('cars'),'cars')}${row('maintenance',ar?'الصيانات':'Maintenance','maintenance')}${row('fuel',ar?'التزود بالوقود':'Refuel','fuel')}${row('expenses',ar?'المصروفات':'Expenses','expense')}${row('documents',ar?'المستندات':'Documents','documents')}${row('reports',tr('reports'),'reports')}</div><div class="drawer-links">${row('tools',ar?'أدوات السيارة وOBD':'Car tools & OBD','cars')}${row('trips',ar?'الرحلات':'Trips','trips')}${row('diagnostics',ar?'التشخيص والأكواد':'Diagnostics & codes','diagnostics')}${row('egypt-market',ar?'دليل سيارات مصر':'Egypt car guide','egypt-market')}${row('roadside',ar?'الطوارئ على الطريق':'Roadside help','roadside')}${row('transfer',ar?'نقل البيانات المشفر':'Encrypted transfer','transfer')}</div><div class="drawer-links">${row('attachments',ar?'مركز المرفقات':'Attachments center','attachments')}${row('settings',tr('settings'),'more')}<button type="button" class="theme-drawer"><span class="drawer-icon">${drawerIcon(dark?'sun':'moon')}</span><b>${dark?(ar?'الوضع الفاتح':'Light mode'):(ar?'الوضع الداكن':'Dark mode')}</b></button></div><div class="drawer-links">${row('install',ar?'تثبيت عَ التابلوه':'Install 3al-Tabloh','install',!pwaInstalled()&&window.TablohPWAInstall?.available?'':'hidden')}${row('about',ar?'حول عَ التابلوه':'About 3al-Tabloh','about')}</div></aside>`}
+function drawerHtml(){let dark=document.documentElement.classList.contains('dark'),ar=currentLang==='ar',gp=uiGoogleProfile;const row=(key,label,icon,extra='')=>`<button type="button" data-short="${key}" ${extra}><span class="drawer-icon">${drawerIcon(icon)}</span><b>${label}</b><i class="drawer-disclosure" aria-hidden="true">${drawerIcon('chevron')}</i></button>`;let user=gp?`${gp.picture?`<img class="drawer-avatar" src="${esc(gp.picture)}" alt="">`:`<b>${esc((gp.name||gp.email||'G').slice(0,1))}</b>`}<span><strong>${esc(gp.name||gp.email||'Google')}</strong><small>${esc(gp.email||(ar?'حساب Google مرتبط':'Google account linked'))}</small></span>`:`<b>${drawerIcon('user')}</b><span><strong>${ar?'مستخدم محلي':'Local user'}</strong><small>${ar?'بدون حساب':'No account'}</small></span>`;return `<div class="drawer-shade"></div><aside class="side-drawer navigation-drawer" role="dialog" aria-modal="true" aria-label="${ar?'القائمة':'Navigation'}" aria-hidden="true" inert><div class="drawer-brand"><img class="studio-header-logo" src="assets/studio/header-logo.webp" alt="${ar?'ع التابلوه':'3al-Tabloh'}" width="720" height="240"><button type="button" class="close-drawer" aria-label="${ar?'إغلاق':'Close'}">×</button></div><div class="drawer-driving" data-managed-group="drive autohome" role="group" aria-label="${ar?'اختصارات القيادة':'Driving shortcuts'}"><button type="button" data-short="drive-mode" data-managed-section="drive"><span class="drawer-driving-icon" aria-hidden="true">${studioBrandSymbol('drive-mode')}</span><bdi>Drive Mode</bdi></button><button type="button" data-short="autohome" data-managed-section="autohome"><span class="drawer-driving-icon" aria-hidden="true">${studioBrandSymbol('autohome')}</span><bdi>AutoHome</bdi></button></div><div class="drawer-user">${user}</div><div class="drawer-links drawer-main">${row('home',tr('home'),'home')}${row('cars',tr('cars'),'cars')}${row('maintenance',ar?'الصيانات':'Maintenance','maintenance')}${row('fuel',ar?'التزود بالوقود':'Refuel','fuel')}${row('expenses',ar?'المصروفات':'Expenses','expense')}${row('documents',ar?'المستندات':'Documents','documents')}${row('reports',tr('reports'),'reports')}</div><div class="drawer-links">${row('tools',ar?'أدوات السيارة وOBD':'Car tools & OBD','cars')}${row('trips',ar?'الرحلات':'Trips','trips')}${row('diagnostics',ar?'التشخيص والأكواد':'Diagnostics & codes','diagnostics')}${row('egypt-market',ar?'دليل سيارات مصر':'Egypt car guide','egypt-market')}${row('roadside',ar?'الطوارئ على الطريق':'Roadside help','roadside')}${row('transfer',ar?'نقل البيانات المشفر':'Encrypted transfer','transfer')}</div><div class="drawer-links">${row('attachments',ar?'مركز المرفقات':'Attachments center','attachments')}${row('settings',tr('settings'),'more')}<button type="button" class="theme-drawer"><span class="drawer-icon">${drawerIcon(dark?'sun':'moon')}</span><b>${dark?(ar?'الوضع الفاتح':'Light mode'):(ar?'الوضع الداكن':'Dark mode')}</b></button></div><div class="drawer-links">${row('install',ar?'تثبيت عَ التابلوه':'Install 3al-Tabloh','install',!pwaInstalled()&&window.TablohPWAInstall?.available?'':'hidden')}${row('about',ar?'حول عَ التابلوه':'About 3al-Tabloh','about')}</div></aside>`}
 function bindGlobalChrome(){let d=document.querySelector('.side-drawer'),sh=document.querySelector('.drawer-shade'),returnFocus;const tog=on=>{if(!d)return;if(on)returnFocus=document.activeElement;d.inert=!on;d.setAttribute('aria-hidden',String(!on));d.classList.toggle('open',on);sh?.classList.toggle('open',on);if(on)d.querySelector('.close-drawer')?.focus();else returnFocus?.focus()};document.querySelectorAll('.global-menu').forEach(b=>b.onclick=()=>tog(true));document.querySelectorAll('.close-drawer').forEach(b=>b.onclick=()=>tog(false));if(sh)sh.onclick=()=>tog(false);d?.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();tog(false)}if(e.key==='Tab'){let nodes=[...d.querySelectorAll('button:not([hidden])')],first=nodes[0],last=nodes.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}}});document.querySelector('.theme-drawer')?.addEventListener('click',toggleTheme);document.querySelector('.global-alerts')?.addEventListener('click',async()=>{let v=await activeVehicle();v?showAlerts(v):toast('لا توجد سيارة حالية')});document.querySelectorAll('[data-short]').forEach(b=>b.onclick=async()=>{let a=b.dataset.short;tog(false);if(a==='drive-mode'){location.assign('./cockpit/index.html?mode=drive');return}if(a==='autohome'){routePath('#/module/cockpit?panel=autohome');return}if(a==='install'){routePath('#/settings/install');return}if(['home','cars','maintenance','reports','settings','attachments','tools'].includes(a)){routePath('#/'+a);return}if(a==='about'){routePath('#/settings/about');return}if(['cockpit','trips','diagnostics','egypt-market','roadside','transfer'].includes(a)){routePath('#/module/'+a);return}let v=await activeVehicle();if(a==='fuel')routePath('#/refuel');else if(v&&a==='documents')routePath('#/cars/'+encodeURIComponent(v.id)+'?tab=docs');else if(v&&a==='expenses'){await showActivity('log');let filter=document.getElementById('historyType');if(filter){filter.value='مصروف';filter.dispatchEvent(new Event('change'))}}});setTimeout(()=>{activeVehicle().then(v=>{if(v){refreshAlertBadge(v).catch(()=>{});dispatchDueWebNotifications(v).catch(()=>{})}}).catch(()=>{})},0)}
 window.addEventListener('tabloh-pwa-install-state',()=>{let row=document.querySelector('.navigation-drawer [data-short="install"]');if(row)row.hidden=pwaInstalled()||!window.TablohPWAInstall?.available});
 function legalFooter(){let ar=currentLang==='ar';return `<footer class="legal-footer"><a href="privacy/" data-legal-link>${ar?'سياسة الخصوصية':'Privacy Policy'}</a><span aria-hidden="true">·</span><a href="terms/" data-legal-link>${ar?'شروط الاستخدام':'Terms of Service'}</a><span aria-hidden="true">·</span><a href="mailto:AppCore.web@gmail.com">${ar?'الدعم والتواصل':'Support'}</a></footer>`}
@@ -316,7 +351,7 @@ function mountFixedAppFrame(){
  if(shade)frame.append(shade);if(drawer)frame.append(drawer);
  screen.classList.add('app-scroll');screen.scrollTop=0;
 }
-function shell(body,active='home'){telemetryScreen('app');app.innerHTML=`<main class="screen">${body}${drawerHtml()}<nav><button data-nav="home" class="${active==='home'?'active':''}">${navIcon('home')}<span>${tr('home')}</span></button><button data-nav="cars" class="${active==='cars'?'active':''}">${navIcon('cars')}<span>${tr('cars')}</span></button><button data-nav="maintenance" class="${active==='maintenance'?'active':''}">${navIcon('maintenance')}<span>${currentLang==='ar'?'الصيانات':'Maintenance'}</span></button><button data-nav="activity" class="${active==='activity'?'active':''}">${navIcon('reports')}<span>${currentLang==='ar'?'التقارير والسجل':'Reports & history'}</span></button><button data-nav="settings" class="${active==='settings'?'active':''}">${navIcon('more')}<span>${tr('settings')}</span></button></nav></main>`;mountFixedAppFrame();document.querySelectorAll('[data-nav]').forEach(b=>b.onclick=()=>routePath('#/'+b.dataset.nav));bindGlobalChrome();finalizeUI();TablohGarajProUI.decorate(app)}
+function shell(body,active='home'){telemetryScreen('app');app.innerHTML=`<main class="screen">${body}${drawerHtml()}<nav><button data-nav="home" class="${active==='home'?'active':''}">${navIcon('home')}<span>${tr('home')}</span></button><button data-nav="cars" class="${active==='cars'?'active':''}">${navIcon('cars')}<span>${tr('cars')}</span></button><button data-nav="maintenance" class="${active==='maintenance'?'active':''}">${navIcon('maintenance')}<span>${currentLang==='ar'?'الصيانات':'Maintenance'}</span></button><button data-nav="activity" class="${active==='activity'?'active':''}">${navIcon('reports')}<span>${currentLang==='ar'?'التقارير والسجل':'Reports & history'}</span></button><button data-nav="settings" class="${active==='settings'?'active':''}">${navIcon('more')}<span>${tr('settings')}</span></button></nav></main>`;mountFixedAppFrame();document.querySelectorAll('[data-nav]').forEach(b=>b.onclick=()=>routePath('#/'+b.dataset.nav));updateManagedSections();bindGlobalChrome();finalizeUI();TablohGarajProUI.decorate(app)}
 function wrap(title,html,back=render){shell(`<section class="panel"><div class="form-head"><button id="back" class="textbtn">رجوع</button><h2>${title}</h2></div>${html}</section>`);document.getElementById('back').onclick=back}
 async function addVehicle(v){const t=now(),x={id:uid(),make:v.make,model:v.model,year:+v.year,currentOdometer:+v.odometer,photoData:v.photoData||null,garajShape:TablohGarajCore.validAppearance(v.vehicleKind||'car',v.garajShape,v.garajColor)?v.garajShape:'',garajColor:TablohGarajCore.validAppearance(v.vehicleKind||'car',v.garajShape,v.garajColor)?v.garajColor:'',vehicleKind:['car','motorcycle','scooter_petrol','scooter_electric'].includes(v.vehicleKind)?v.vehicleKind:'car',motorcycleCatalogId:window.TablohMotorcycles?.byId(v.motorcycleCatalogId)?.id||'',motorcycleEngineCc:window.TablohMotorcycles?.byId(v.motorcycleCatalogId)?.engine_cc??null,motorPowerW:window.TablohMotorcycles?.byId(v.motorcycleCatalogId)?.motor_power_w??null,trim:v.trim||'',generation:v.generation||'',market:v.market||'',engineCode:v.engineCode||'',egyptResearchId:/^eg-[a-zA-Z0-9-]{1,180}$/.test(v.egyptResearchId||'')?v.egyptResearchId:'',preferredFuel:v.vehicleKind==='scooter_electric'?'كهرباء':v.preferredFuel||'بنزين 92',status:'active',createdAt:t,updatedAt:t};TablohCore.validateRow('vehicles',x);if(!Number.isSafeInteger(x.currentOdometer)||x.currentOdometer<0||x.currentOdometer>9999999)throw Error('invalid-odometer');const tx=db.transaction(['vehicles','odometerReadings'],'readwrite');tx.objectStore('vehicles').add(x);tx.objectStore('odometerReadings').add({id:uid(),vehicleId:x.id,reading:+v.odometer,recordedAt:t,source:'vehicle_create',createdAt:t});return new Promise((r,j)=>{tx.oncomplete=async()=>{await setActiveVehicle(x.id);telemetryAdded('vehicle');r(x)};tx.onerror=()=>j(tx.error)})}
 function recordOdo(tx,v,n,source,t,fields=null){dataServices.recordOdometer(tx,v.id,n,source,t,fields)}
@@ -434,7 +469,7 @@ async function dashboard(v){
  <section class="unified-feature-hub" aria-label="${ar?'مركز أدوات السيارة':'Vehicle tools hub'}"><div class="premium-section-title"><h3>${ar?'أدوات إضافية':'More tools'}</h3></div><div class="unified-feature-links">
  <a href="#/tools" class="unified-feature-link" aria-label="${ar?'أدوات السيارة والتشخيص':'Car tools and diagnostics'}"><b>${icon('wrench')}</b><strong>${ar?'أدوات السيارة والتشخيص':'Car tools & diagnostics'}</strong></a>
  
- <a href="#/module/cockpit" class="unified-feature-link"><b>${studioBrandSymbol('autohome')}</b><strong>AutoHome</strong></a>
+ <a href="#/module/cockpit?panel=autohome" class="unified-feature-link" data-managed-section="autohome"><b>${studioBrandSymbol('autohome')}</b><strong>AutoHome</strong></a>
  <a href="#/module/egypt-market" class="unified-feature-link"><b>${icon('doc')}</b><strong>${ar?'دليل السيارات':'Car guide'}</strong></a>
  <a href="#/module/roadside" class="unified-feature-link"><b>${icon('car')}</b><strong>${ar?'الطوارئ':'Roadside help'}</strong></a>
  <a href="#/module/transfer" class="unified-feature-link"><b>${icon('doc')}</b><strong>${ar?'نقل البيانات':'Data transfer'}</strong></a>
@@ -482,13 +517,112 @@ function preferredFuelType(v){
  const previous=String(v?.fuelType||'');
  return previous.includes('95')?'بنزين 95':previous.includes('80')?'بنزين 80':previous.includes('سولار')?'سولار':'بنزين 92';
 }
-async function fuelPrices(){const saved=(await getSetting('fuelPrices'))?.value||{};return Object.fromEntries(FUEL_TYPES.map(type=>[type,Math.max(0,Number.isFinite(Number(saved[type]))?Number(saved[type]):0)]))}
+const APP_CORE_FUEL_TYPES=Object.freeze({petrol80:'بنزين 80',petrol92:'بنزين 92',petrol95:'بنزين 95',diesel:'سولار',cng:FUEL_CNG});
+const FUEL_PRICE_META='appCoreFuelPriceMetaV1';
+const FUEL_PRICES_CHANGED='tabloh-fuel-prices-change';
+const validFuelPrice=value=>typeof value==='number'&&Number.isFinite(value)&&value>=0&&value<=99999;
+function currentFuelPriceValues(row){
+ const values=row?.value||{};
+ return Object.fromEntries(FUEL_TYPES.map(type=>[type,validFuelPrice(Number(values[type]))?Number(values[type]):0]));
+}
+function mergeFuelPriceSettings(priceRow,metaRow,action,stamp){
+ const values=currentFuelPriceValues(priceRow),prev=metaRow?.value||{},savedAt=Date.parse(priceRow?.updatedAt)||0;
+ const localAt={};
+ for(const type of FUEL_TYPES){
+  // Timestamp existing user defaults on migration without treating missing values as edits.
+  const fallback=!metaRow&&Object.hasOwn(priceRow?.value||{},type)&&values[type]>0?savedAt:0;
+  localAt[type]=Number.isSafeInteger(prev.localAt?.[type])&&prev.localAt[type]>=0?prev.localAt[type]:fallback;
+ }
+ const validRevision=value=>Number.isSafeInteger(value)&&value>0;
+ const meta={localAt,officialRevision:validRevision(prev.officialRevision)?prev.officialRevision:0,
+  publishedAt:Number.isSafeInteger(prev.publishedAt)&&prev.publishedAt>0?prev.publishedAt:0,
+  seenRevision:validRevision(prev.seenRevision)?prev.seenRevision:0};
+ const result={values,meta,priceChanged:false,metaChanged:false,notice:null,official:false};
+ if(action.type==='manual'){
+  for(const [type,value] of Object.entries(action.changes||{})){
+   if(!FUEL_TYPES.includes(type)||!validFuelPrice(value))continue;
+   // A deliberate edit can occur while the official update is arriving.
+   // If that official update is newer than this edit, leave its price intact.
+   const edited=Number.isSafeInteger(action.editedAt)?action.editedAt:stamp;
+   if(type!==FUEL_ELECTRIC&&edited<meta.publishedAt)continue;
+   if(edited<localAt[type])continue;
+   const changed=values[type]!==value;
+   values[type]=value;localAt[type]=edited;result.priceChanged||=changed;result.metaChanged=true;
+  }
+ }else if(action.type==='official'){
+  const snapshot=action.data;
+  if(!snapshot||!validRevision(snapshot.revision)||snapshot.revision<=meta.officialRevision
+   ||!Number.isSafeInteger(snapshot.publishedAt)||snapshot.publishedAt<=0||snapshot.publishedAt<meta.publishedAt
+   ||snapshot.effectiveAt!==snapshot.publishedAt||!snapshot.prices
+   ||Object.keys(snapshot.prices).length!==Object.keys(APP_CORE_FUEL_TYPES).length
+   ||!Object.keys(APP_CORE_FUEL_TYPES).every(key=>validFuelPrice(snapshot.prices[key])&&snapshot.prices[key]>0))return result;
+  for(const [key,type] of Object.entries(APP_CORE_FUEL_TYPES)){
+   if(localAt[type]>0&&localAt[type]>=snapshot.publishedAt)continue;
+   const value=snapshot.prices[key];
+   result.priceChanged||=values[type]!==value;values[type]=value;
+  }
+  meta.officialRevision=snapshot.revision;meta.publishedAt=snapshot.publishedAt;
+  result.metaChanged=true;result.official=true;
+ }else if(action.type==='notice'&&meta.officialRevision>meta.seenRevision&&meta.publishedAt>0){
+  meta.seenRevision=meta.officialRevision;result.metaChanged=true;
+  result.notice={revision:meta.officialRevision,publishedAt:meta.publishedAt};
+ }
+ return result;
+}
+function queueFuelPriceSettings(tx,action){
+ const st=tx.objectStore('settings'),price=st.get('fuelPrices'),meta=st.get(FUEL_PRICE_META);
+ return new Promise((resolve,reject)=>{
+  let pending=2;
+  const apply=()=>{
+   if(--pending)return;
+   try{
+    // Avoid claiming the once-only in-form notice if the customer has already navigated away.
+    if(action.isActive&&!action.isActive()){resolve(null);return}
+    const stamp=Date.now(),result=mergeFuelPriceSettings(price.result,meta.result,action,stamp),updatedAt=new Date(stamp).toISOString();
+    if(result.priceChanged)st.put({id:'fuelPrices',value:result.values,updatedAt});
+    if(result.metaChanged)st.put({id:FUEL_PRICE_META,value:result.meta,updatedAt});
+    resolve(result);
+   }catch(error){try{tx.abort()}catch{}reject(error)}
+  };
+  price.onsuccess=meta.onsuccess=apply;
+  price.onerror=meta.onerror=event=>reject(event.target.error||Error('fuel-price-read'));
+ });
+}
+async function updateFuelPriceSettings(action){
+ const tx=db.transaction(['settings'],'readwrite');
+ const done=dataServices.complete(tx);
+ const [result]=await Promise.all([queueFuelPriceSettings(tx,action),done]);
+ return result;
+}
+async function syncOfficialFuelPrices(){
+ const fuel=window.TablohManagement?.get()?.fuel;
+ if(!db||!fuel)return;
+ const result=await updateFuelPriceSettings({type:'official',data:fuel});
+ if(result.official)window.dispatchEvent(new CustomEvent(FUEL_PRICES_CHANGED,{detail:result.values}));
+}
+function mountOfficialFuelPrices(){
+ const sync=()=>{void syncOfficialFuelPrices().catch(()=>{})};
+ window.addEventListener('tabloh-management-change',sync);sync();
+}
+async function fuelPrices(){
+ // Also reconcile a cached snapshot before loading the form.
+ try{await syncOfficialFuelPrices()}catch{}
+ return currentFuelPriceValues(await getSetting('fuelPrices'));
+}
+function watchFuelPriceForm(form,onUpdate){
+ const apply=e=>onUpdate(e.detail);
+ const observer=new MutationObserver(()=>{
+  if(!form.isConnected){window.removeEventListener(FUEL_PRICES_CHANGED,apply);observer.disconnect()}
+ });
+ window.addEventListener(FUEL_PRICES_CHANGED,apply);
+ observer.observe(app,{childList:true,subtree:true});
+}
 function fuelEntryAmounts(quantity,price,amount,mode){
  const value=mode==='amount'?amount/price:quantity;
  const total=mode==='amount'?amount:Math.round(value*price*100)/100;
  return{value,total};
 }
-async function saveFuel(e,v,mode){
+async function saveFuel(e,v,mode,manualPriceAt=null){
  e.preventDefault();
  const f=new FormData(e.target),type=f.get('fuelType'),unit=fuelUnit(type),odo=+f.get('odo'),price=+f.get('price');
  if(!FUEL_TYPES.includes(type)||(v?.vehicleKind==='scooter_electric'&&type!==FUEL_ELECTRIC))throw Error('invalid fuel type');
@@ -496,12 +630,13 @@ async function saveFuel(e,v,mode){
  if(!validReading(odo,v,false,true)||!Number.isFinite(price)||price<0||!Number.isFinite(total)||total<0||!Number.isFinite(value)||value<=0||(total===0&&!(unit==='kWh'&&mode!=='amount'&&price===0))){
   toast(T('راجع المبلغ والكمية والعداد','Check amount, quantity and odometer'));return;
  }
- const t=odometerEventTime(f.get('date')),id=uid(),tx=db.transaction(dataServices.odometerStores,'readwrite');
+ const t=odometerEventTime(f.get('date')),id=uid(),tx=db.transaction(manualPriceAt===null?dataServices.odometerStores:[...dataServices.odometerStores,'settings'],'readwrite');
+ const done=dataServices.complete(tx),priceWrite=manualPriceAt===null?null:queueFuelPriceSettings(tx,{type:'manual',changes:{[type]:price},editedAt:manualPriceAt});
  const fields=unit==='L'?{liters:value,pricePerLiter:price}:{quantity:value,quantityUnit:unit,pricePerUnit:price};
  tx.objectStore('fuelEntries').add({id,vehicleId:v.id,recordedAt:t,odometer:odo,fuelType:type,entryMode:mode==='amount'?'amount':unit==='L'?'liters':'quantity',...fields,total,isFull:unit!=='kWh'&&f.get('full')==='on',station:f.get('station'),notes:f.get('notes')});
  if(total>0)tx.objectStore('expenseEntries').add({id:uid(),vehicleId:v.id,recordedAt:t,category:'وقود',amount:total,odometer:odo,description:`${type} • ${value.toFixed(2)} ${unit==='m3'?'م³':unit==='kWh'?'kWh':'لتر'}`,source:'fuel',sourceRef:id,auto:true});
  recordOdo(tx,v,odo,'fuel',t);
- try{await dataServices.complete(tx);telemetryAdded('fuel');toast(type===FUEL_ELECTRIC?T('تم تسجيل الشحن','Charge saved'):T('تم تسجيل الوقود','Fuel saved'));leaveFuel()}
+ try{await Promise.all([done,priceWrite]);telemetryAdded('fuel');toast(type===FUEL_ELECTRIC?T('تم تسجيل الشحن','Charge saved'):T('تم تسجيل الوقود','Fuel saved'));leaveFuel()}
  catch(error){const message=odometerSaveWarning(error),alert=document.getElementById('rfError');toast(message);if(alert){alert.hidden=false;alert.textContent=message}}
 }
 function maintenanceChoice(v){maintenanceUnifiedForm(v)}
@@ -1024,8 +1159,8 @@ function settingsCockpitShortcuts(){
  <h2>${T('افتح الوضع مباشرة','Open a mode directly')}</h2>
  <p>${T('اضغط مطوّلًا على أيقونة «ع التابلوه» الأصلية عشان تختار الوضع، أو ضيف أيقونة مستقلة من هنا.','Touch and hold the main 3al-Tabloh icon to choose a mode, or pin a separate icon here.')}</p>
  <div class="settings-account-actions">
- <button type="button" class="secondary" data-cockpit-pin="drive" disabled>${T('إضافة وضع القيادة','Add Drive Mode')}</button>
- <button type="button" class="secondary" data-cockpit-pin="autohome" disabled>${T('إضافة AutoHome','Add AutoHome')}</button>
+ <button type="button" class="secondary" data-cockpit-pin="drive" data-managed-section="drive" disabled>${T('إضافة وضع القيادة','Add Drive Mode')}</button>
+ <button type="button" class="secondary" data-cockpit-pin="autohome" data-managed-section="autohome" disabled>${T('إضافة AutoHome','Add AutoHome')}</button>
  </div><p id="cockpitPinStatus" role="status" aria-live="polite"></p></article></section>`);
  const status=document.getElementById('cockpitPinStatus');
  const buttons=[...document.querySelectorAll('[data-cockpit-pin]')];
@@ -1037,7 +1172,7 @@ function settingsCockpitShortcuts(){
  }).catch(()=>{status.textContent=unavailable}).finally(controls);
  buttons.forEach(button=>{button.onclick=async()=>{
   const mode=button.dataset.cockpitPin;
-  if(busy||!supported||(mode!=='drive'&&mode!=='autohome'))return;
+  if(busy||!supported||(mode!=='drive'&&mode!=='autohome')||!managedSectionOpen(mode))return;
   busy=true;controls();
   try{
    const result=await bridge.pinCockpitShortcut({mode});
@@ -1097,10 +1232,11 @@ function findWorkshopMaintenance(query,vehicle,rows,smartRows=[]){
 async function openWorkshopAssistant(){
  const v=await activeVehicle();
  if(location.hash!=='#/tools/assistant')return;
+ if(!managedSectionOpen('assistant'))return managedUnavailable('assistant');
  const trialEnabled=window.AppCoreConfig?.flag('workshop_ai_trial')===true;
  shell(`${appHeader()}${moduleHeader(T('مساعد الصيانة','Maintenance assistant'),v)}
  <section class="workshop-assistant-page" aria-label="${T('محادثة مساعد الصيانة','Maintenance assistant chat')}">
- <div class="workshop-assistant-top"><a href="#/tools">${drawerIcon('back')}${T('أدوات السيارة','Car tools')}</a><span>${T('تجريبي','Beta')}</span></div>
+ <div class="workshop-assistant-top"><a href="#/tools">${drawerIcon('back')}${T('أدوات السيارة','Car tools')}</a><span data-managed-beta>${T('تجريبي','Beta')}</span></div>
  <form class="form workshop-chat" id="workshopChat">
   <header><h2>${T('اسأل عن عربيتك','Ask about your vehicle')}</h2><p>${T('آخر صيانة والموعد الجاي من سجل عربيتك، حتى من غير إنترنت.','See the last service and the next due date from your records, even offline.')}</p></header>
   <div class="workshop-messages" role="log" aria-live="polite"></div>
@@ -1131,7 +1267,7 @@ async function openWorkshopAssistant(){
  source.onchange=()=>{const personal=source.value==='personal';form.querySelector('fieldset').hidden=!personal;credential.required=personal;if(!personal)credential.value='';status.textContent=''};
  form.querySelectorAll('[data-prompt]').forEach(button=>button.onclick=()=>{question.value=button.dataset.prompt;question.focus()});
  form.onsubmit=async e=>{
-  e.preventDefault();const query=question.value.trim(),mode=source.value;if(!query||send.disabled)return;
+  e.preventDefault();const query=question.value.trim(),mode=source.value;if(!query||send.disabled||!managedSectionOpen('assistant'))return;
   send.disabled=source.disabled=true;message(T('أنت','You'),query,'user');status.textContent=T('جارٍ البحث…','Looking up…');
   try{
    if(mode==='local'){
@@ -1173,7 +1309,7 @@ async function vehicleToolsHub(){
    <a href="#/module/diagnostics" class="tools-primary"><span class="tools-glyph">${icon('gauge')}</span>
     <span><strong>${T('التشخيص وقراءات OBD','OBD diagnostics and readings')}</strong><small>${T('اتصال المحوّل، الأعطال والبيانات الحية','Adapter connection, fault scan and live data')}</small></span>${icon('chevron')}</a>
    <div class="tools-secondary-grid">${cards.map(([route,key,label])=>`<a href="#/module/${route}"><span>${icon(key)}</span><strong>${label}</strong></a>`).join('')}</div>
-   <a href="#/tools/assistant" class="tools-assistant">${icon('maintenance')} ${T('اسأل عن الصيانة · تجريبي','Ask about maintenance · Beta')}</a>
+   <a href="#/tools/assistant" class="tools-assistant" data-managed-section="assistant">${icon('maintenance')} ${T('اسأل عن الصيانة','Ask about maintenance')} <span data-managed-beta>· ${T('تجريبي','Beta')}</span></a>
   </section>`,'home');
 }
 function installBrandIcon(kind){const icons={web:'<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="7" y="9" width="34" height="28" rx="5" fill="none" stroke="currentColor" stroke-width="3"/><path d="M7 17h34" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="31" cy="28" r="7" fill="none" stroke="currentColor" stroke-width="3"/><path d="M24 28h14M31 21c2 2 3 4 3 7s-1 5-3 7M31 21c-2 2-3 4-3 7s1 5 3 7" fill="none" stroke="currentColor" stroke-width="2"/></svg>',play:'<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#00d2ff" d="M8 6l21 18L8 42z"/><path fill="#00d084" d="M8 6l25 14-4 4z"/><path fill="#ffcf35" d="M8 42l25-14-4-4z"/><path fill="#ff4b3e" d="M29 24l4-4 8 4-8 4z"/></svg>',app:'<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="4" y="4" width="40" height="40" rx="10" fill="#168df4"/><path d="M17 34 29 13M14 29h20M31 34l-5-9" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>',drive:'<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#0f9d58" d="M19 6h10l13 23H32z"/><path fill="#fbbc04" d="M19 6 6 29l5 9 13-23z"/><path fill="#4285f4" d="M11 38h26l5-9H16z"/></svg>'};return icons[kind]||''}
@@ -1342,7 +1478,23 @@ function driverProfileForm(existing,source,vehicles){
 }
 
 function settingsUser(){return settingsBackup()}
-async function settingsFuel(){let ar=currentLang==='ar',prices=await fuelPrices();settingsBack(T('أسعار الوقود والشحن','Fuel and charging prices'),`<section class="panel fuel-price-panel"><p class="muted">${T('الأسعار بالجنيه المصري. تغيير السعر لا يغيّر العمليات القديمة. سعر الشحن ممكن يختلف حسب المحطة.','Prices in Egyptian pounds. Changes do not affect past entries. Charging prices may vary by station.')}</p><form id="fuelSettings" class="fuel-settings clean-fuel-settings">${FUEL_TYPES.map(x=>`<label><span><b>${fuelName(x)}</b><small>${ar?'السعر الحالي':'Current price'}</small></span><div class="price-input"><input name="${x}" type="number" step=".01" min="0" max="99999" placeholder="—" value="${prices[x]||''}"><em>${T('ج','EGP')}/${fuelUnitLabel(fuelUnit(x))}</em></div></label>`).join('')}<button class="primary settings-save">${T('حفظ الأسعار','Save prices')}</button></form></section>`);document.getElementById('fuelSettings').onsubmit=async e=>{e.preventDefault();let f=new FormData(e.target),x={};FUEL_TYPES.forEach(k=>{const value=+f.get(k);if(Number.isFinite(value)&&value>=0&&value<=99999)x[k]=value});await saveSetting('fuelPrices',x);toast(T('تم حفظ الأسعار','Prices saved'))}}
+async function settingsFuel(){let ar=currentLang==='ar',prices=await fuelPrices();settingsBack(T('أسعار الوقود والشحن','Fuel and charging prices'),`<section class="panel fuel-price-panel"><p class="muted">${T('الأسعار بالجنيه المصري. تغيير السعر لا يغيّر العمليات القديمة. سعر الشحن ممكن يختلف حسب المحطة.','Prices in Egyptian pounds. Changes do not affect past entries. Charging prices may vary by station.')}</p><form id="fuelSettings" class="fuel-settings clean-fuel-settings">${FUEL_TYPES.map(x=>`<label><span><b>${fuelName(x)}</b><small>${ar?'السعر الحالي':'Current price'}</small></span><div class="price-input"><input name="${x}" type="number" step=".01" min="0" max="99999" placeholder="—" value="${prices[x]||''}"><em>${T('ج','EGP')}/${fuelUnitLabel(fuelUnit(x))}</em></div></label>`).join('')}<button class="primary settings-save">${T('حفظ الأسعار','Save prices')}</button></form></section>`);const form=document.getElementById('fuelSettings'),dirty=new Set();
+ for(const key of FUEL_TYPES)form.elements.namedItem(key).addEventListener('input',()=>dirty.add(key));
+ const display=(values,preserveDirty)=>{for(const key of FUEL_TYPES)if(!preserveDirty||!dirty.has(key))form.elements.namedItem(key).value=values[key]||''};
+ watchFuelPriceForm(form,values=>display(values,true));
+ form.onsubmit=async e=>{
+  e.preventDefault();
+  const submit=form.querySelector('[type=submit],button'),changes={};
+  for(const key of dirty){const value=Number(form.elements.namedItem(key).value);if(validFuelPrice(value))changes[key]=value}
+  if(submit.disabled||!Object.keys(changes).length)return;
+  submit.disabled=true;
+  try{
+   const result=await updateFuelPriceSettings({type:'manual',changes,editedAt:Date.now()});
+   dirty.clear();display(result.values,false);toast(T('تم حفظ الأسعار','Prices saved'));
+  }catch{toast(T('تعذر حفظ الأسعار، حاول تاني.','Could not save prices. Please try again.'))}
+  finally{submit.disabled=false}
+ };
+}
 function settingsLanguage(){let ar=currentLang==='ar';settingsBack(ar?'اللغة':'Language',`<div class="language-options"><button data-lang="ar" class="${currentLang==='ar'?'selected':''}"><b>ع</b><span><strong>العربية</strong><small>RTL</small></span><i>${currentLang==='ar'?'✓':''}</i></button><button data-lang="en" class="${currentLang==='en'?'selected':''}"><b>EN</b><span><strong>English</strong><small>LTR</small></span><i>${currentLang==='en'?'✓':''}</i></button></div>`);document.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{currentLang=b.dataset.lang;localStorage.setItem('3at-lang',currentLang);if(window.TablohNativeApp===true)Promise.resolve(window.Capacitor?.Plugins?.TablohAppCore?.updateNoticeLanguage?.({language:currentLang})).catch(()=>{});applyLocale();settingsLanguage()})}
 const accountRegistryModule=()=>import(new URL('assets/appcore-registered-accounts.mjs',document.baseURI).href);
 let googleRegistryEpoch=0;
@@ -2001,30 +2153,42 @@ async function fuelForm(v){
  const quickTypes=electricOnly?[FUEL_ELECTRIC]:['بنزين 95','بنزين 92','سولار'];
  const extraTypes=electricOnly?[]:FUEL_TYPES.filter(x=>!quickTypes.includes(x));
  closeSheet();
- shell(`${appHeader()}<section class="refuel-page"><header class="rf-header"><h1><span class="rf-title-icon">${TablohGarajProUI.img('fuel')}</span>${T('تسجيل وقود أو شحن','Record fuel or charging')}</h1><button type="button" id="rfBack" aria-label="${T('إغلاق','Close')}">×</button></header><form id="fuelSheet" class="rf-form"><div class="rf-car"><div class="rf-car-text"><b>${esc(v.make)} ${esc(v.model)} ${v.year||''}</b><small>${T('العداد الحالي','Current odometer')} <span dir="ltr">${Number(v.currentOdometer).toLocaleString('en-US')}</span> ${T('كم','km')}</small></div>${vehiclePhoto(v)}</div><div class="rf-machine"><section class="rf-types" aria-label="${T('نوع الوقود','Fuel type')}">${quickTypes.map(x=>`<button type="button" data-fuel="${x}" aria-pressed="${x===preferred}" class="${x===preferred?'active':''}">${fuelSvg('pump')}<span>${fuelName(x)}</span></button>`).join('')}${extraTypes.length?`<select id="rfOtherFuel" aria-label="${T('أنواع الوقود والشحن الأخرى','Other fuel and charging options')}"><option value="">${T('نوع آخر','Other type')}</option>${extraTypes.map(x=>`<option value="${x}" ${x===preferred?'selected':''}>${fuelName(x)}</option>`).join('')}</select>`:''}</section><input type="hidden" name="fuelType" value="${esc(preferred)}"><section class="rf-display"><label for="rfPrice">${T('سعر الوحدة','Price per unit')}</label><span class="rf-price-unit"><b id="rfPriceUnit"></b> ${fuelSvg('edit')}</span><div id="rfDigits" class="rf-digits" aria-hidden="true"></div><input id="rfPrice" name="price" type="number" min="0.01" max="99999" step="any" inputmode="decimal" required aria-label="${T('تعديل سعر الوحدة','Edit price per unit')}"></section><div class="rf-mode"><button type="button" data-mode="amount" class="active" aria-pressed="true">${T('المبلغ المدفوع','Amount paid')}</button><button type="button" data-mode="liters" aria-pressed="false">${T('الكمية','Quantity')}</button></div><div class="rf-entry"><span class="rf-cash">${fuelSvg('money')}</span><label id="amountField"><input name="amount" aria-label="${T('المبلغ المدفوع','Amount paid')}" type="number" min="0.01" step="any" inputmode="decimal" required placeholder="0"><small>${T('جنيه','EGP')}</small></label><label id="litersField" class="hidden"><input name="liters" disabled aria-label="${T('كمية الوقود','Fuel quantity')}" type="number" min="0.01" step="any" inputmode="decimal" placeholder="0"><small data-rf-quantity-unit></small></label><button type="button" data-value="-1" aria-label="${T('تقليل','Decrease')}">−</button><button type="button" data-value="1" aria-label="${T('زيادة','Increase')}">+</button></div><div class="rf-nozzle" aria-hidden="true"><img src="assets/garaj-pro/illustrations/fuelheader.png" alt=""></div><section class="rf-results" aria-live="polite"><div><i>${fuelSvg('calc')}</i><span>${T('التكلفة الإجمالية','Total cost')}<strong id="fuelTotal">0</strong><small>${T('جنيه','EGP')}</small></span></div><div><i>${fuelSvg('drop')}</i><span>${T('الكمية','Quantity')}<strong id="fuelLiters">0.00</strong><small data-rf-quantity-unit></small></span></div></section></div><section class="rf-lower"><h2>${fuelSvg('gauge')}${T('تحديث العداد','Update odometer')}</h2><div class="rf-odo"><label><input name="odo" aria-label="${T('قراءة العداد','Odometer reading')}" type="number" min="0" max="9999999" step="1" value="${v.currentOdometer}" required><span>${T('كم','km')}</span></label><button type="button" data-step="1" aria-label="${T('زيادة العداد','Increase odometer')}">+</button><button type="button" data-step="-1" aria-label="${T('تقليل العداد','Decrease odometer')}">−</button></div><div class="rf-quick">${[50,100,500,1000,5000].map(n=>`<button type="button" data-step="${n}">+ ${n.toLocaleString('en-US')}</button>`).join('')}</div><p id="rfError" role="alert" hidden></p><h2>${fuelSvg('calendar')}${T('تاريخ العملية','Entry date')}</h2><label class="rf-date">${fuelSvg('calendar')}<input name="date" type="date" value="${localDay()}" required aria-label="${T('تاريخ العملية','Entry date')}"></label><details class="rf-extra"><summary>${T('تفاصيل إضافية (اختياري)','Additional details (optional)')}</summary><label class="rf-full" id="rfFull"><input name="full" type="checkbox">${T('تفويلة كاملة','Full tank')}</label><label>${T('المحطة','Station')}<input name="station"></label><label>${T('ملاحظات','Notes')}<textarea name="notes"></textarea></label></details><div class="rf-actions"><button class="rf-save" type="submit">${fuelSvg('save')}${T('حفظ العملية','Save entry')}</button><button id="rfCancel" type="button">${fuelSvg('undo')}${T('إلغاء','Cancel')}</button></div></section></form></section>`,'home');
+ shell(`${appHeader()}<section class="refuel-page"><header class="rf-header"><h1><span class="rf-title-icon">${TablohGarajProUI.img('fuel')}</span>${T('تسجيل وقود أو شحن','Record fuel or charging')}</h1><button type="button" id="rfBack" aria-label="${T('إغلاق','Close')}">×</button></header><form id="fuelSheet" class="rf-form"><p id="rfOfficialPriceNotice" class="field-help" aria-live="polite" hidden></p><div class="rf-car"><div class="rf-car-text"><b>${esc(v.make)} ${esc(v.model)} ${v.year||''}</b><small>${T('العداد الحالي','Current odometer')} <span dir="ltr">${Number(v.currentOdometer).toLocaleString('en-US')}</span> ${T('كم','km')}</small></div>${vehiclePhoto(v)}</div><div class="rf-machine"><section class="rf-types" aria-label="${T('نوع الوقود','Fuel type')}">${quickTypes.map(x=>`<button type="button" data-fuel="${x}" aria-pressed="${x===preferred}" class="${x===preferred?'active':''}">${fuelSvg('pump')}<span>${fuelName(x)}</span></button>`).join('')}${extraTypes.length?`<select id="rfOtherFuel" aria-label="${T('أنواع الوقود والشحن الأخرى','Other fuel and charging options')}"><option value="">${T('نوع آخر','Other type')}</option>${extraTypes.map(x=>`<option value="${x}" ${x===preferred?'selected':''}>${fuelName(x)}</option>`).join('')}</select>`:''}</section><input type="hidden" name="fuelType" value="${esc(preferred)}"><section class="rf-display"><label for="rfPrice">${T('سعر الوحدة','Price per unit')}</label><span class="rf-price-unit"><b id="rfPriceUnit"></b> ${fuelSvg('edit')}</span><div id="rfDigits" class="rf-digits" aria-hidden="true"></div><input id="rfPrice" name="price" type="number" min="0.01" max="99999" step="any" inputmode="decimal" required aria-label="${T('تعديل سعر الوحدة','Edit price per unit')}"></section><div class="rf-mode"><button type="button" data-mode="amount" class="active" aria-pressed="true">${T('المبلغ المدفوع','Amount paid')}</button><button type="button" data-mode="liters" aria-pressed="false">${T('الكمية','Quantity')}</button></div><div class="rf-entry"><span class="rf-cash">${fuelSvg('money')}</span><label id="amountField"><input name="amount" aria-label="${T('المبلغ المدفوع','Amount paid')}" type="number" min="0.01" step="any" inputmode="decimal" required placeholder="0"><small>${T('جنيه','EGP')}</small></label><label id="litersField" class="hidden"><input name="liters" disabled aria-label="${T('كمية الوقود','Fuel quantity')}" type="number" min="0.01" step="any" inputmode="decimal" placeholder="0"><small data-rf-quantity-unit></small></label><button type="button" data-value="-1" aria-label="${T('تقليل','Decrease')}">−</button><button type="button" data-value="1" aria-label="${T('زيادة','Increase')}">+</button></div><div class="rf-nozzle" aria-hidden="true"><img src="assets/garaj-pro/illustrations/fuelheader.png" alt=""></div><section class="rf-results" aria-live="polite"><div><i>${fuelSvg('calc')}</i><span>${T('التكلفة الإجمالية','Total cost')}<strong id="fuelTotal">0</strong><small>${T('جنيه','EGP')}</small></span></div><div><i>${fuelSvg('drop')}</i><span>${T('الكمية','Quantity')}<strong id="fuelLiters">0.00</strong><small data-rf-quantity-unit></small></span></div></section></div><section class="rf-lower"><h2>${fuelSvg('gauge')}${T('تحديث العداد','Update odometer')}</h2><div class="rf-odo"><label><input name="odo" aria-label="${T('قراءة العداد','Odometer reading')}" type="number" min="0" max="9999999" step="1" value="${v.currentOdometer}" required><span>${T('كم','km')}</span></label><button type="button" data-step="1" aria-label="${T('زيادة العداد','Increase odometer')}">+</button><button type="button" data-step="-1" aria-label="${T('تقليل العداد','Decrease odometer')}">−</button></div><div class="rf-quick">${[50,100,500,1000,5000].map(n=>`<button type="button" data-step="${n}">+ ${n.toLocaleString('en-US')}</button>`).join('')}</div><p id="rfError" role="alert" hidden></p><h2>${fuelSvg('calendar')}${T('تاريخ العملية','Entry date')}</h2><label class="rf-date">${fuelSvg('calendar')}<input name="date" type="date" value="${localDay()}" required aria-label="${T('تاريخ العملية','Entry date')}"></label><details class="rf-extra"><summary>${T('تفاصيل إضافية (اختياري)','Additional details (optional)')}</summary><label class="rf-full" id="rfFull"><input name="full" type="checkbox">${T('تفويلة كاملة','Full tank')}</label><label>${T('المحطة','Station')}<input name="station"></label><label>${T('ملاحظات','Notes')}<textarea name="notes"></textarea></label></details><div class="rf-actions"><button class="rf-save" type="submit">${fuelSvg('save')}${T('حفظ العملية','Save entry')}</button><button id="rfCancel" type="button">${fuelSvg('undo')}${T('إلغاء','Cancel')}</button></div></section></form></section>`,'home');
  window.scrollTo(0,0);document.getElementById('rfBack').onclick=document.getElementById('rfCancel').onclick=leaveFuel;
- const f=document.getElementById('fuelSheet'),other=document.getElementById('rfOtherFuel');let mode='amount';
+ const f=document.getElementById('fuelSheet'),other=document.getElementById('rfOtherFuel'),notice=document.getElementById('rfOfficialPriceNotice');let mode='amount';
+ const editedPrices=new Map();
+ const showOfficialNotice=()=>{
+  if(electricOnly||f.fuelType.value===FUEL_ELECTRIC||!f.isConnected)return;
+  void updateFuelPriceSettings({type:'notice',isActive:()=>f.isConnected&&f.fuelType.value!==FUEL_ELECTRIC}).then(result=>{
+   if(!result?.notice||!f.isConnected)return;
+   const issued=date(new Date(result.notice.publishedAt).toISOString());
+   notice.textContent=T('تم تحديث أسعار البنزين والسولار والغاز. تاريخ السريان: ','Petrol, diesel and CNG prices were updated. Effective: ')+issued;
+   notice.hidden=false;
+  }).catch(()=>{});
+ };
  const calc=()=>{const p=+f.price.value,{total,value}=fuelEntryAmounts(+f.liters.value,p,+f.amount.value,mode);document.getElementById('fuelTotal').textContent=Number.isFinite(total)?total.toLocaleString('en-US',{maximumFractionDigits:2}):'—';document.getElementById('fuelLiters').textContent=Number.isFinite(value)?value.toFixed(2):'—';document.getElementById('rfDigits').innerHTML=fuelDigits(p>0&&p<=99999?p.toFixed(2):'0.00')};
  const choose=type=>{
   if(!FUEL_TYPES.includes(type)||(electricOnly&&type!==FUEL_ELECTRIC))return;
   const previous=f.fuelType.value,unit=fuelUnit(type);
   if(previous!==type&&fuelUnit(previous)!==unit){f.amount.value='';f.liters.value='';f.full.checked=false}
-  f.fuelType.value=type;f.price.min=unit==='kWh'?'0':'0.01';f.price.value=prices[type]>0?String(prices[type]):'';
+  f.fuelType.value=type;f.price.min=unit==='kWh'?'0':'0.01';f.price.value=editedPrices.get(type)?.value??(prices[type]>0?String(prices[type]):'');
   f.querySelectorAll('[data-fuel]').forEach(b=>{const active=b.dataset.fuel===type;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active))});
   if(other)other.value=extraTypes.includes(type)?type:'';
   document.querySelectorAll('[data-rf-quantity-unit]').forEach(node=>{node.textContent=fuelUnitLabel(unit)});
   document.getElementById('rfPriceUnit').textContent=T('جنيه','EGP')+'/'+fuelUnitLabel(unit);
   const full=document.getElementById('rfFull');full.hidden=unit==='kWh';f.full.disabled=full.hidden;
-  calc();
+  calc();showOfficialNotice();
  };
+ watchFuelPriceForm(f,values=>{Object.assign(prices,values);choose(f.fuelType.value)});
  f.querySelectorAll('[data-fuel]').forEach(b=>b.onclick=()=>choose(b.dataset.fuel));
  if(other)other.onchange=e=>choose(e.target.value);
  f.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{const next=b.dataset.mode;if(next===mode)return;const price=+f.price.value;if(next==='liters'&&price>0&&f.amount.value)f.liters.value=String(+f.amount.value/price);if(next==='amount'&&price>0&&f.liters.value)f.amount.value=String(+f.liters.value*price);mode=next;f.amount.required=mode==='amount';f.liters.required=mode==='liters';f.amount.disabled=mode!=='amount';f.liters.disabled=mode!=='liters';f.querySelectorAll('[data-mode]').forEach(x=>{x.classList.toggle('active',x===b);x.setAttribute('aria-pressed',String(x===b))});document.getElementById('amountField').classList.toggle('hidden',mode!=='amount');document.getElementById('litersField').classList.toggle('hidden',mode!=='liters');calc()});
- for(const n of ['price','amount','liters'])f[n].oninput=calc;
+ f.price.oninput=()=>{editedPrices.set(f.fuelType.value,{value:f.price.value,at:Date.now()});calc()};
+ for(const n of ['amount','liters'])f[n].oninput=calc;
  f.querySelectorAll('[data-value]').forEach(b=>b.onclick=()=>{const input=mode==='amount'?f.amount:f.liters;input.value=Math.max(0,Math.round(((+input.value||0)+Number(b.dataset.value)*(mode==='amount'?10:1))*100)/100);calc()});
  const validateOdo=()=>{const bad=!validReading(+f.odo.value,v,false,true);f.odo.setCustomValidity(bad?readingWarning():'');document.getElementById('rfError').hidden=!bad;document.getElementById('rfError').textContent=bad?readingWarning():''};f.odo.oninput=validateOdo;
  f.querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>{f.odo.value=Math.max(0,Math.min(9999999,(+f.odo.value||0)+Number(b.dataset.step)));validateOdo()});
- f.onsubmit=async e=>{e.preventDefault();if(f.dataset.saving)return;validateOdo();if(!f.reportValidity())return;f.dataset.saving='1';const button=f.querySelector('[type=submit]');button.disabled=true;try{const latest=await req(store('vehicles').get(v.id));if(!latest){toast(T('المركبة لم تعد متاحة','Vehicle is no longer available'));return}if(!validReading(+f.odo.value,latest,false,true)){v=latest;validateOdo();delete f.dataset.saving;button.disabled=false;return}await saveFuel(e,latest,mode)}catch{toast(T('تعذر الحفظ، حاول مرة أخرى','Save failed. Please retry'))}finally{delete f.dataset.saving;button.disabled=false}};choose(preferred);
+ f.onsubmit=async e=>{e.preventDefault();if(f.dataset.saving)return;validateOdo();if(!f.reportValidity())return;f.dataset.saving='1';const button=f.querySelector('[type=submit]');button.disabled=true;try{const latest=await req(store('vehicles').get(v.id));if(!latest){toast(T('المركبة لم تعد متاحة','Vehicle is no longer available'));return}if(!validReading(+f.odo.value,latest,false,true)){v=latest;validateOdo();delete f.dataset.saving;button.disabled=false;return}await saveFuel(e,latest,mode,editedPrices.get(f.fuelType.value)?.at??null)}catch{toast(T('تعذر الحفظ، حاول مرة أخرى','Save failed. Please retry'))}finally{delete f.dataset.saving;button.disabled=false}};choose(preferred);
 }
 
 
@@ -2045,7 +2209,7 @@ async function attachmentsCenter(){
  [vf,tf].forEach(el=>el.onchange=draw);q.oninput=draw;draw();
 }
 
-applyLocale();applyTheme();matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',()=>{if(!localStorage.getItem('3at-theme'))applyTheme()});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&db)activeVehicle().then(v=>syncNativeReminders(v)).catch(()=>{})});new MutationObserver(()=>{if(currentLang==='en')localizeTree(app)}).observe(app,{childList:true,subtree:true});window.addEventListener('hashchange',()=>route());splash();if(currentLang==='en')localizeTree(app);const bootStarted=Date.now();let bootDone=false;const bootFail=setTimeout(()=>{if(bootDone)return;app.innerHTML=`<main class="screen center startup-error"><section class="panel"><h2>${currentLang==='en'?'Startup is taking too long':'استغرق بدء التشغيل وقتا طويلا'}</h2><p>${currentLang==='en'?'Your data is safe. Retry the app.':'بياناتك محفوظة. أعد محاولة تشغيل التطبيق.'}</p><button id="bootRetry" class="primary">${currentLang==='en'?'Retry':'إعادة المحاولة'}</button></section></main>`;document.getElementById('bootRetry').onclick=()=>location.reload()},7000);openDB().then(async d=>{db=d;try{await dataServices.purgeRetiredSettings()}catch(error){console.error('Retired settings cleanup failed:',error)}bootDone=true;clearTimeout(bootFail);const wait=Math.max(0,450-(Date.now()-bootStarted));setTimeout(async()=>{await render();mountAppCoreUpdateNotices()},wait)}).catch(e=>{bootDone=true;clearTimeout(bootFail);telemetryUnexpected(e);console.error(e);app.innerHTML=`<main class="screen center"><section class="panel"><h2>${currentLang==='en'?'Could not open local storage':'تعذر فتح التخزين المحلي'}</h2><p>${currentLang==='en'?'Retry the app. Your stored data has not been deleted.':'أعد محاولة تشغيل التطبيق. لم يتم حذف بياناتك المحفوظة.'}</p><button data-retry-page class="primary">${currentLang==='en'?'Retry':'إعادة المحاولة'}</button></section></main>`});
+applyLocale();applyTheme();matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',()=>{if(!localStorage.getItem('3at-theme'))applyTheme()});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&db)activeVehicle().then(v=>syncNativeReminders(v)).catch(()=>{})});new MutationObserver(()=>{if(currentLang==='en')localizeTree(app)}).observe(app,{childList:true,subtree:true});window.addEventListener('hashchange',()=>route());splash();if(currentLang==='en')localizeTree(app);const bootStarted=Date.now();let bootDone=false;const bootFail=setTimeout(()=>{if(bootDone)return;app.innerHTML=`<main class="screen center startup-error"><section class="panel"><h2>${currentLang==='en'?'Startup is taking too long':'استغرق بدء التشغيل وقتا طويلا'}</h2><p>${currentLang==='en'?'Your data is safe. Retry the app.':'بياناتك محفوظة. أعد محاولة تشغيل التطبيق.'}</p><button id="bootRetry" class="primary">${currentLang==='en'?'Retry':'إعادة المحاولة'}</button></section></main>`;document.getElementById('bootRetry').onclick=()=>location.reload()},7000);openDB().then(async d=>{db=d;mountOfficialFuelPrices();try{await dataServices.purgeRetiredSettings()}catch(error){console.error('Retired settings cleanup failed:',error)}bootDone=true;clearTimeout(bootFail);const wait=Math.max(0,450-(Date.now()-bootStarted));setTimeout(async()=>{await render();mountAppCoreUpdateNotices()},wait)}).catch(e=>{bootDone=true;clearTimeout(bootFail);telemetryUnexpected(e);console.error(e);app.innerHTML=`<main class="screen center"><section class="panel"><h2>${currentLang==='en'?'Could not open local storage':'تعذر فتح التخزين المحلي'}</h2><p>${currentLang==='en'?'Retry the app. Your stored data has not been deleted.':'أعد محاولة تشغيل التطبيق. لم يتم حذف بياناتك المحفوظة.'}</p><button data-retry-page class="primary">${currentLang==='en'?'Retry':'إعادة المحاولة'}</button></section></main>`});
 // Android foreground policy recovery is independent of FCM delivery and notification permission.
 function mountAppCoreUpdateNotices(){
  if(window.TablohNativeApp!==true||window.top!==window)return;

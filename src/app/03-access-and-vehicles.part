@@ -90,7 +90,7 @@ async function dashboard(v){
  <section class="unified-feature-hub" aria-label="${ar?'مركز أدوات السيارة':'Vehicle tools hub'}"><div class="premium-section-title"><h3>${ar?'أدوات إضافية':'More tools'}</h3></div><div class="unified-feature-links">
  <a href="#/tools" class="unified-feature-link" aria-label="${ar?'أدوات السيارة والتشخيص':'Car tools and diagnostics'}"><b>${icon('wrench')}</b><strong>${ar?'أدوات السيارة والتشخيص':'Car tools & diagnostics'}</strong></a>
  
- <a href="#/module/cockpit" class="unified-feature-link"><b>${studioBrandSymbol('autohome')}</b><strong>AutoHome</strong></a>
+ <a href="#/module/cockpit?panel=autohome" class="unified-feature-link" data-managed-section="autohome"><b>${studioBrandSymbol('autohome')}</b><strong>AutoHome</strong></a>
  <a href="#/module/egypt-market" class="unified-feature-link"><b>${icon('doc')}</b><strong>${ar?'دليل السيارات':'Car guide'}</strong></a>
  <a href="#/module/roadside" class="unified-feature-link"><b>${icon('car')}</b><strong>${ar?'الطوارئ':'Roadside help'}</strong></a>
  <a href="#/module/transfer" class="unified-feature-link"><b>${icon('doc')}</b><strong>${ar?'نقل البيانات':'Data transfer'}</strong></a>
@@ -138,13 +138,112 @@ function preferredFuelType(v){
  const previous=String(v?.fuelType||'');
  return previous.includes('95')?'بنزين 95':previous.includes('80')?'بنزين 80':previous.includes('سولار')?'سولار':'بنزين 92';
 }
-async function fuelPrices(){const saved=(await getSetting('fuelPrices'))?.value||{};return Object.fromEntries(FUEL_TYPES.map(type=>[type,Math.max(0,Number.isFinite(Number(saved[type]))?Number(saved[type]):0)]))}
+const APP_CORE_FUEL_TYPES=Object.freeze({petrol80:'بنزين 80',petrol92:'بنزين 92',petrol95:'بنزين 95',diesel:'سولار',cng:FUEL_CNG});
+const FUEL_PRICE_META='appCoreFuelPriceMetaV1';
+const FUEL_PRICES_CHANGED='tabloh-fuel-prices-change';
+const validFuelPrice=value=>typeof value==='number'&&Number.isFinite(value)&&value>=0&&value<=99999;
+function currentFuelPriceValues(row){
+ const values=row?.value||{};
+ return Object.fromEntries(FUEL_TYPES.map(type=>[type,validFuelPrice(Number(values[type]))?Number(values[type]):0]));
+}
+function mergeFuelPriceSettings(priceRow,metaRow,action,stamp){
+ const values=currentFuelPriceValues(priceRow),prev=metaRow?.value||{},savedAt=Date.parse(priceRow?.updatedAt)||0;
+ const localAt={};
+ for(const type of FUEL_TYPES){
+  // Timestamp existing user defaults on migration without treating missing values as edits.
+  const fallback=!metaRow&&Object.hasOwn(priceRow?.value||{},type)&&values[type]>0?savedAt:0;
+  localAt[type]=Number.isSafeInteger(prev.localAt?.[type])&&prev.localAt[type]>=0?prev.localAt[type]:fallback;
+ }
+ const validRevision=value=>Number.isSafeInteger(value)&&value>0;
+ const meta={localAt,officialRevision:validRevision(prev.officialRevision)?prev.officialRevision:0,
+  publishedAt:Number.isSafeInteger(prev.publishedAt)&&prev.publishedAt>0?prev.publishedAt:0,
+  seenRevision:validRevision(prev.seenRevision)?prev.seenRevision:0};
+ const result={values,meta,priceChanged:false,metaChanged:false,notice:null,official:false};
+ if(action.type==='manual'){
+  for(const [type,value] of Object.entries(action.changes||{})){
+   if(!FUEL_TYPES.includes(type)||!validFuelPrice(value))continue;
+   // A deliberate edit can occur while the official update is arriving.
+   // If that official update is newer than this edit, leave its price intact.
+   const edited=Number.isSafeInteger(action.editedAt)?action.editedAt:stamp;
+   if(type!==FUEL_ELECTRIC&&edited<meta.publishedAt)continue;
+   if(edited<localAt[type])continue;
+   const changed=values[type]!==value;
+   values[type]=value;localAt[type]=edited;result.priceChanged||=changed;result.metaChanged=true;
+  }
+ }else if(action.type==='official'){
+  const snapshot=action.data;
+  if(!snapshot||!validRevision(snapshot.revision)||snapshot.revision<=meta.officialRevision
+   ||!Number.isSafeInteger(snapshot.publishedAt)||snapshot.publishedAt<=0||snapshot.publishedAt<meta.publishedAt
+   ||snapshot.effectiveAt!==snapshot.publishedAt||!snapshot.prices
+   ||Object.keys(snapshot.prices).length!==Object.keys(APP_CORE_FUEL_TYPES).length
+   ||!Object.keys(APP_CORE_FUEL_TYPES).every(key=>validFuelPrice(snapshot.prices[key])&&snapshot.prices[key]>0))return result;
+  for(const [key,type] of Object.entries(APP_CORE_FUEL_TYPES)){
+   if(localAt[type]>0&&localAt[type]>=snapshot.publishedAt)continue;
+   const value=snapshot.prices[key];
+   result.priceChanged||=values[type]!==value;values[type]=value;
+  }
+  meta.officialRevision=snapshot.revision;meta.publishedAt=snapshot.publishedAt;
+  result.metaChanged=true;result.official=true;
+ }else if(action.type==='notice'&&meta.officialRevision>meta.seenRevision&&meta.publishedAt>0){
+  meta.seenRevision=meta.officialRevision;result.metaChanged=true;
+  result.notice={revision:meta.officialRevision,publishedAt:meta.publishedAt};
+ }
+ return result;
+}
+function queueFuelPriceSettings(tx,action){
+ const st=tx.objectStore('settings'),price=st.get('fuelPrices'),meta=st.get(FUEL_PRICE_META);
+ return new Promise((resolve,reject)=>{
+  let pending=2;
+  const apply=()=>{
+   if(--pending)return;
+   try{
+    // Avoid claiming the once-only in-form notice if the customer has already navigated away.
+    if(action.isActive&&!action.isActive()){resolve(null);return}
+    const stamp=Date.now(),result=mergeFuelPriceSettings(price.result,meta.result,action,stamp),updatedAt=new Date(stamp).toISOString();
+    if(result.priceChanged)st.put({id:'fuelPrices',value:result.values,updatedAt});
+    if(result.metaChanged)st.put({id:FUEL_PRICE_META,value:result.meta,updatedAt});
+    resolve(result);
+   }catch(error){try{tx.abort()}catch{}reject(error)}
+  };
+  price.onsuccess=meta.onsuccess=apply;
+  price.onerror=meta.onerror=event=>reject(event.target.error||Error('fuel-price-read'));
+ });
+}
+async function updateFuelPriceSettings(action){
+ const tx=db.transaction(['settings'],'readwrite');
+ const done=dataServices.complete(tx);
+ const [result]=await Promise.all([queueFuelPriceSettings(tx,action),done]);
+ return result;
+}
+async function syncOfficialFuelPrices(){
+ const fuel=window.TablohManagement?.get()?.fuel;
+ if(!db||!fuel)return;
+ const result=await updateFuelPriceSettings({type:'official',data:fuel});
+ if(result.official)window.dispatchEvent(new CustomEvent(FUEL_PRICES_CHANGED,{detail:result.values}));
+}
+function mountOfficialFuelPrices(){
+ const sync=()=>{void syncOfficialFuelPrices().catch(()=>{})};
+ window.addEventListener('tabloh-management-change',sync);sync();
+}
+async function fuelPrices(){
+ // Also reconcile a cached snapshot before loading the form.
+ try{await syncOfficialFuelPrices()}catch{}
+ return currentFuelPriceValues(await getSetting('fuelPrices'));
+}
+function watchFuelPriceForm(form,onUpdate){
+ const apply=e=>onUpdate(e.detail);
+ const observer=new MutationObserver(()=>{
+  if(!form.isConnected){window.removeEventListener(FUEL_PRICES_CHANGED,apply);observer.disconnect()}
+ });
+ window.addEventListener(FUEL_PRICES_CHANGED,apply);
+ observer.observe(app,{childList:true,subtree:true});
+}
 function fuelEntryAmounts(quantity,price,amount,mode){
  const value=mode==='amount'?amount/price:quantity;
  const total=mode==='amount'?amount:Math.round(value*price*100)/100;
  return{value,total};
 }
-async function saveFuel(e,v,mode){
+async function saveFuel(e,v,mode,manualPriceAt=null){
  e.preventDefault();
  const f=new FormData(e.target),type=f.get('fuelType'),unit=fuelUnit(type),odo=+f.get('odo'),price=+f.get('price');
  if(!FUEL_TYPES.includes(type)||(v?.vehicleKind==='scooter_electric'&&type!==FUEL_ELECTRIC))throw Error('invalid fuel type');
@@ -152,12 +251,13 @@ async function saveFuel(e,v,mode){
  if(!validReading(odo,v,false,true)||!Number.isFinite(price)||price<0||!Number.isFinite(total)||total<0||!Number.isFinite(value)||value<=0||(total===0&&!(unit==='kWh'&&mode!=='amount'&&price===0))){
   toast(T('راجع المبلغ والكمية والعداد','Check amount, quantity and odometer'));return;
  }
- const t=odometerEventTime(f.get('date')),id=uid(),tx=db.transaction(dataServices.odometerStores,'readwrite');
+ const t=odometerEventTime(f.get('date')),id=uid(),tx=db.transaction(manualPriceAt===null?dataServices.odometerStores:[...dataServices.odometerStores,'settings'],'readwrite');
+ const done=dataServices.complete(tx),priceWrite=manualPriceAt===null?null:queueFuelPriceSettings(tx,{type:'manual',changes:{[type]:price},editedAt:manualPriceAt});
  const fields=unit==='L'?{liters:value,pricePerLiter:price}:{quantity:value,quantityUnit:unit,pricePerUnit:price};
  tx.objectStore('fuelEntries').add({id,vehicleId:v.id,recordedAt:t,odometer:odo,fuelType:type,entryMode:mode==='amount'?'amount':unit==='L'?'liters':'quantity',...fields,total,isFull:unit!=='kWh'&&f.get('full')==='on',station:f.get('station'),notes:f.get('notes')});
  if(total>0)tx.objectStore('expenseEntries').add({id:uid(),vehicleId:v.id,recordedAt:t,category:'وقود',amount:total,odometer:odo,description:`${type} • ${value.toFixed(2)} ${unit==='m3'?'م³':unit==='kWh'?'kWh':'لتر'}`,source:'fuel',sourceRef:id,auto:true});
  recordOdo(tx,v,odo,'fuel',t);
- try{await dataServices.complete(tx);telemetryAdded('fuel');toast(type===FUEL_ELECTRIC?T('تم تسجيل الشحن','Charge saved'):T('تم تسجيل الوقود','Fuel saved'));leaveFuel()}
+ try{await Promise.all([done,priceWrite]);telemetryAdded('fuel');toast(type===FUEL_ELECTRIC?T('تم تسجيل الشحن','Charge saved'):T('تم تسجيل الوقود','Fuel saved'));leaveFuel()}
  catch(error){const message=odometerSaveWarning(error),alert=document.getElementById('rfError');toast(message);if(alert){alert.hidden=false;alert.textContent=message}}
 }
 function maintenanceChoice(v){maintenanceUnifiedForm(v)}

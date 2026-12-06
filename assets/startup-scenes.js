@@ -5,6 +5,7 @@ const script=document.currentScript, entry=script?.dataset.startup;
 const params=new URLSearchParams(location.search);
 const kind=entry==='cockpit'?params.get('mode'):entry;
 const cockpit=kind==='drive'||kind==='autohome';
+if(cockpit&&window.TablohManagement?.allowed(kind)===false)return;
 if(window.top!==window || (cockpit ? params.get('mode')!==kind || params.has('nearby') || params.has('panel') : kind!=='app'||location.search||!['','#/home'].includes(location.hash)))return;
 const html=document.documentElement;
 const cockpitDone=()=>{
@@ -69,6 +70,7 @@ function start(){
   observer=new MutationObserver(()=>{if(blocking())stop()});
   observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['open']});
  }else{
+  on(document,'tabloh-cockpit-blocked',stop);
   on(window,'tabloh-speed',e=>{if(Number.isFinite(e.detail?.kmh)&&e.detail.kmh>=3)stop()});
   on(window,'tabloh-drive-navigation-summary',e=>{if(e.detail?.active||e.detail?.guiding||e.detail?.phase==='guidance')stop()});
   on(window,'tabloh-navigation-route',stop);

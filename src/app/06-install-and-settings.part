@@ -130,7 +130,23 @@ function driverProfileForm(existing,source,vehicles){
 }
 
 function settingsUser(){return settingsBackup()}
-async function settingsFuel(){let ar=currentLang==='ar',prices=await fuelPrices();settingsBack(T('أسعار الوقود والشحن','Fuel and charging prices'),`<section class="panel fuel-price-panel"><p class="muted">${T('الأسعار بالجنيه المصري. تغيير السعر لا يغيّر العمليات القديمة. سعر الشحن ممكن يختلف حسب المحطة.','Prices in Egyptian pounds. Changes do not affect past entries. Charging prices may vary by station.')}</p><form id="fuelSettings" class="fuel-settings clean-fuel-settings">${FUEL_TYPES.map(x=>`<label><span><b>${fuelName(x)}</b><small>${ar?'السعر الحالي':'Current price'}</small></span><div class="price-input"><input name="${x}" type="number" step=".01" min="0" max="99999" placeholder="—" value="${prices[x]||''}"><em>${T('ج','EGP')}/${fuelUnitLabel(fuelUnit(x))}</em></div></label>`).join('')}<button class="primary settings-save">${T('حفظ الأسعار','Save prices')}</button></form></section>`);document.getElementById('fuelSettings').onsubmit=async e=>{e.preventDefault();let f=new FormData(e.target),x={};FUEL_TYPES.forEach(k=>{const value=+f.get(k);if(Number.isFinite(value)&&value>=0&&value<=99999)x[k]=value});await saveSetting('fuelPrices',x);toast(T('تم حفظ الأسعار','Prices saved'))}}
+async function settingsFuel(){let ar=currentLang==='ar',prices=await fuelPrices();settingsBack(T('أسعار الوقود والشحن','Fuel and charging prices'),`<section class="panel fuel-price-panel"><p class="muted">${T('الأسعار بالجنيه المصري. تغيير السعر لا يغيّر العمليات القديمة. سعر الشحن ممكن يختلف حسب المحطة.','Prices in Egyptian pounds. Changes do not affect past entries. Charging prices may vary by station.')}</p><form id="fuelSettings" class="fuel-settings clean-fuel-settings">${FUEL_TYPES.map(x=>`<label><span><b>${fuelName(x)}</b><small>${ar?'السعر الحالي':'Current price'}</small></span><div class="price-input"><input name="${x}" type="number" step=".01" min="0" max="99999" placeholder="—" value="${prices[x]||''}"><em>${T('ج','EGP')}/${fuelUnitLabel(fuelUnit(x))}</em></div></label>`).join('')}<button class="primary settings-save">${T('حفظ الأسعار','Save prices')}</button></form></section>`);const form=document.getElementById('fuelSettings'),dirty=new Set();
+ for(const key of FUEL_TYPES)form.elements.namedItem(key).addEventListener('input',()=>dirty.add(key));
+ const display=(values,preserveDirty)=>{for(const key of FUEL_TYPES)if(!preserveDirty||!dirty.has(key))form.elements.namedItem(key).value=values[key]||''};
+ watchFuelPriceForm(form,values=>display(values,true));
+ form.onsubmit=async e=>{
+  e.preventDefault();
+  const submit=form.querySelector('[type=submit],button'),changes={};
+  for(const key of dirty){const value=Number(form.elements.namedItem(key).value);if(validFuelPrice(value))changes[key]=value}
+  if(submit.disabled||!Object.keys(changes).length)return;
+  submit.disabled=true;
+  try{
+   const result=await updateFuelPriceSettings({type:'manual',changes,editedAt:Date.now()});
+   dirty.clear();display(result.values,false);toast(T('تم حفظ الأسعار','Prices saved'));
+  }catch{toast(T('تعذر حفظ الأسعار، حاول تاني.','Could not save prices. Please try again.'))}
+  finally{submit.disabled=false}
+ };
+}
 function settingsLanguage(){let ar=currentLang==='ar';settingsBack(ar?'اللغة':'Language',`<div class="language-options"><button data-lang="ar" class="${currentLang==='ar'?'selected':''}"><b>ع</b><span><strong>العربية</strong><small>RTL</small></span><i>${currentLang==='ar'?'✓':''}</i></button><button data-lang="en" class="${currentLang==='en'?'selected':''}"><b>EN</b><span><strong>English</strong><small>LTR</small></span><i>${currentLang==='en'?'✓':''}</i></button></div>`);document.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{currentLang=b.dataset.lang;localStorage.setItem('3at-lang',currentLang);if(window.TablohNativeApp===true)Promise.resolve(window.Capacitor?.Plugins?.TablohAppCore?.updateNoticeLanguage?.({language:currentLang})).catch(()=>{});applyLocale();settingsLanguage()})}
 const accountRegistryModule=()=>import(new URL('assets/appcore-registered-accounts.mjs',document.baseURI).href);
 let googleRegistryEpoch=0;

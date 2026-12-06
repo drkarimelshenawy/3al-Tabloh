@@ -26,6 +26,7 @@ import com.google.firebase.perf.metrics.Trace;
 @CapacitorPlugin(name="TablohAppCore", permissions={@Permission(alias="notifications",strings={Manifest.permission.POST_NOTIFICATIONS})})
 public class TablohAppCorePlugin extends Plugin {
     @Override public void load() {
+        AppCoreFuelPriceNotice.createChannel(getContext());
         if(Build.VERSION.SDK_INT>=26){
             NotificationManager nm=(NotificationManager)getContext().getSystemService(Context.NOTIFICATION_SERVICE);
             if(nm!=null){
@@ -204,6 +205,7 @@ public class TablohAppCorePlugin extends Plugin {
         AppCoreUpdateNotice.lifecycle(this,false);super.handleOnDestroy();
     }
     void signalUpdateNotice(){notifyListeners("appcoreUpdateNotice",new JSObject(),true);}
+    void signalFuelPrices(){notifyListeners("appcoreFuelPrices",new JSObject(),false);}
     @PluginMethod public void updateNoticeLanguage(PluginCall call){
         AppCoreUpdateNotice.language(getContext(),call.getString("language"));call.resolve();
     }
@@ -220,7 +222,7 @@ public class TablohAppCorePlugin extends Plugin {
         if(route==null)route=intent.getStringExtra("route");
         intent.removeExtra("tabloh_notification_route");intent.removeExtra("route");
         if(route==null||route.length()>240)return null;
-        if(route.matches("#/(home|maintenance|odometer|cars|tools|settings/(drivers|notifications|about)|module/cockpit)")||route.matches("#/cars/[a-zA-Z0-9._%-]+(\\?tab=docs)?"))return route;
+        if(route.matches("#/(home|maintenance|odometer|cars|tools|settings/(drivers|notifications|about|fuel)|module/cockpit)")||route.matches("#/cars/[a-zA-Z0-9._%-]+(\\?tab=docs)?"))return route;
         return null;
     }
     @PluginMethod public void consumeNotificationRoute(PluginCall call) {
