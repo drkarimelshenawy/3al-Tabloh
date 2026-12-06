@@ -151,7 +151,13 @@ const server=http.createServer((req,res)=>{
     ['roadside','body'],['egypt-market','body']]){
     await page.evaluate(()=>{location.hash='#/tools'});
     await page.locator('.vehicle-tools-hub').waitFor({timeout:12000});
-    await page.locator('.vehicle-tools-hub a[href="#/module/'+moduleId+'"]').first().click();
+    if(moduleId==='cockpit?garage=1'){
+      await page.locator('.tools-primary').click();
+      const diagnostics=page.frameLocator('.embedded-module-frame');
+      await diagnostics.locator('#obd-open-connection').click();
+      await diagnostics.locator('#obd-connection-readings > summary').click();
+      await diagnostics.getByRole('link',{name:/لوحة العدادات|Instrument panel/}).click();
+    }else await page.locator('.vehicle-tools-hub a[href="#/module/'+moduleId+'"]').first().click();
     await page.waitForURL(u=>u.hash==='#/module/'+moduleId,{timeout:10000,waitUntil:'domcontentloaded'});
     assert.equal(await page.locator('#app .app-header').count(),1);
     assert.equal(await page.locator('#app nav button[data-nav]').count(),5);

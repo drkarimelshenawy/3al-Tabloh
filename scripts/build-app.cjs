@@ -33,6 +33,7 @@ function syncVersion(file, pattern, replacement) {
 }
 syncVersion(sourceParts[0], /const APP_VERSION='[\d.]+';/, "const APP_VERSION='"+version+"';");
 syncVersion('assets/appcore-pair.mjs', /const webVersion='[\d.]+';/, "const webVersion='"+version+"';");
+syncVersion('index.html', /<title>3al-Tabloh v[\d.]+<\/title>/, '<title>3al-Tabloh v'+version+'</title>');
 syncVersion('assets/telemetry.js', /const VERSION='[\d.]+',/, "const VERSION='"+version+"',");
 syncVersion('sw.js', /const CACHE='3al-tabloh-v[\d.]+(?:-r\d+)?'/, "const CACHE='3al-tabloh-v"+version+"-r"+cacheRevision+"'");
 syncVersion('sw.js', /\/\* v[\d.]+:/, '/* v'+version+':');

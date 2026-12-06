@@ -188,10 +188,12 @@
       return true;
     };
     if (diagnosticsBack(d)) return 'diagnostics-overview';
-    if (w.location?.hash === '#/module/diagnostics') {
+    if (w.location?.hash?.split('?')[0] === '#/module/diagnostics') {
       const frame = d.querySelector('.embedded-module-frame');
       if (diagnosticsBack(frame?.contentDocument)) return 'diagnostics-overview';
     }
+    const mapBack = d.querySelector('#navigationPanel.tabloh-map-expanded .tabloh-map-back');
+    if (mapBack) { mapBack.click(); return 'map-card'; }
     const bridge = w.Capacitor?.Plugins?.App;
     if (d.querySelector('.onboarding-v05,.access-v05')) {
       void bridge?.minimizeApp?.();

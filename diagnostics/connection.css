@@ -48,3 +48,6 @@
  #obd-connection-view #obdDeviceFields #obdDiscover {max-width:104px}
 }
 @media print{#obd-connection-view{display:none!important}}
+
+.obd-quick-readings{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:12px;margin:12px 0}
+.obd-quick-readings dd{margin:4px 0;font-weight:700;font-variant-numeric:tabular-nums}

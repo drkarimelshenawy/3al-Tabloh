@@ -40,7 +40,7 @@ const types={'.html':'text/html','.js':'application/javascript','.mjs':'applicat
    await page.reload();
    const about=page.locator('.settings-about');await about.waitFor();
    assert.equal(await page.locator('html').getAttribute('dir'),lang==='ar'?'rtl':'ltr');
-   assert.match(await about.locator('.settings-about-version').textContent(),/1\.0\.8\.8/);
+   assert.equal((await about.locator('.settings-about-version').textContent()).trim().split(/\s+/).at(-1),require('../package.json').version);
    const logo=about.locator('.about-wordmark img');
    await logo.evaluate(img=>img.decode());
    const filter=await logo.evaluate(img=>getComputedStyle(img).filter);

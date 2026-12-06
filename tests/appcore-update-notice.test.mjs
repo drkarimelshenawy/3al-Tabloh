@@ -21,7 +21,8 @@ test('notice checks exact current V2 release with no legacy fallback',async()=>{
 test('Android wiring retains OS permission and the existing verified update flow',()=>{
  const topics=read('src/native/android/AppCoreNotificationTopics.java'),service=read('src/native/android/AppCoreUpdateNotice.java'),plugin=read('src/native/android/TablohAppCorePlugin.java'),configure=read('scripts/configure-android.cjs'),settings=read('src/app/06-install-and-settings.part'),boot=read('src/app/09-reports-and-boot.part');
  assert.match(topics,/UPDATES=PREFIX\+"updates"/);
- assert.match(service,/Source\.SERVER/);assert.match(service,/FLAG_IMMUTABLE/);assert.match(service,/if\(inApp\)\{signal\(\);return true;\}/);
+ assert.match(service,/Source\.SERVER/);assert.match(service,/FLAG_IMMUTABLE/);assert.match(service,/if\(inApp\)\{\s*if\(!record.commit\(\)\)return false;[\s\S]*?signal\(\);return true;/);
+ assert.match(service,/nm.notify\(TAG,ID,notification.build\(\)\);\s*if\(!record.commit\(\)\)return false/);
  assert.match(service,/return AppCoreManagedNotifications\.allowed\(c\)/);
  const managed=read('src/native/android/AppCoreManagedNotifications.java'),direct=read('src/native/android/AppCoreDirectPush.java');
  assert.match(managed,/POST_NOTIFICATIONS/);assert.match(managed,/areNotificationsEnabled\(\)/);

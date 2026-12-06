@@ -70,13 +70,13 @@ const types={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript
     assert.match(page.url(),/#\/module\/diagnostics$/);
     assert.equal(await module.locator('#q').inputValue(),'P0420');
     if(width===390){
-     await module.locator('#obd-connection-state[data-state=disconnected]').waitFor();
-     assert.equal(await overview.evaluate(()=>window.disconnectCalls),1);
+     await module.locator('#obd-connection-state[data-state=connected]').waitFor();
+     assert.equal(await overview.evaluate(()=>window.disconnectCalls),0);
      if(process.env.DIAG_CAPTURE)await page.screenshot({path:path.join(process.env.DIAG_CAPTURE,'obd-overview.png')});
     }
    }
    await module.locator('#obd-open-connection').click();
-   await view.waitFor();await module.locator('#obd-back-overview').click();await overview.waitFor();
+   await view.waitFor();if(width===390){await module.locator('#obdDisconnect').click();assert.equal(await view.evaluate(()=>window.disconnectCalls),1)}await module.locator('#obd-back-overview').click();await overview.waitFor();
    assert.deepEqual(cockpit,[]);assert.deepEqual(errors,[]);
    await page.close();
   }

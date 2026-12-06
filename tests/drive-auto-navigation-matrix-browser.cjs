@@ -15,6 +15,9 @@ const path=require('node:path'),http=require('node:http');
   browser=await chromium.launch({headless:true,...(process.env.TABLOH_CHROMIUM_EXECUTABLE?{executablePath:process.env.TABLOH_CHROMIUM_EXECUTABLE}:{}),args:['--no-sandbox']});
   const base='http://127.0.0.1:'+server.address().port+'/cockpit/index.html';
   const boxes=[['drive',320,690,'ar'],['drive',390,844,'en'],['drive',640,240,'ar'],['drive',800,480,'en'],['drive',1160,570,'ar'],['drive',1440,720,'en'],['autohome',320,690,'ar'],['autohome',390,844,'en'],['autohome',640,240,'ar'],['autohome',800,480,'en'],['autohome',1160,570,'ar'],['autohome',1440,720,'en']];
+  for(const mode of ['drive','autohome']){
+   for(const [width,height,lang] of [[320,568,'ar'],[768,1024,'en'],[1024,350,'ar'],[1366,768,'en']])boxes.push([mode,width,height,lang]);
+  }
   const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLbtAAAAABJRU5ErkJggg==','base64');
   const outputs=process.env.TABLOH_MATRIX_CAPTURE;
   if(outputs)fs.mkdirSync(outputs,{recursive:true});
@@ -52,6 +55,6 @@ const path=require('node:path'),http=require('node:http');
    assert.deepEqual(errors,[],key);await page.close();
   }
   }));
-  console.log('PASS: 12 Drive/AutoHome configurations, layout, route cue and expanded map');
+  console.log('PASS: '+boxes.length+' Drive/AutoHome configurations, layout, route cue and expanded map');
  } finally {await browser?.close();server.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

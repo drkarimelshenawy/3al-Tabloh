@@ -13,7 +13,7 @@
   return kmh>=82?15:kmh<=30?17:16;
  }
  const FAV_KEY='3al-tabloh:nav-favorites:v1', MAX_FAVORITES=16;
- const categories={fuel:['fuel','بنزينة','Fuel station'],hospital:['hospital','مستشفى','Hospital'],mosque:['place_of_worship','مسجد','Mosque']};
+ const categories={fuel:['fuel','بنزينة','Fuel station'],hospital:['hospital','مستشفى','Hospital'],pharmacy:['pharmacy','صيدلية','Pharmacy'],police:['police','قسم شرطة','Police station'],mosque:['place_of_worship','مسجد','Mosque']};
  const cleanName=(v,max=64)=>typeof v==='string'?v.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g,'').trim().slice(0,max):'';
  function parseFavorites(value){
   if(typeof value!=='string'||value.length>20000)return [];
@@ -196,7 +196,7 @@
    panel.classList.remove('tabloh-map-expanded','tabloh-map-show-options');panel.open=false;
    lastMapTrigger?.focus?.({preventScroll:true});
   }
-  const back=button('×',closeBigMap,mapTools);
+  const back=button(say('رجوع','Back'),closeBigMap,mapTools);
   back.title=say('تصغير الخريطة والعودة إلى الكارت','Collapse map and return to card');
   back.setAttribute('aria-label',back.title);
   back.className='tabloh-map-back';
@@ -612,6 +612,14 @@ if(!enabled){status.textContent=say('فعّل الملاحة أولًا','Enable
    const stopping=releaseNavigationWatch();sharedLocation=false;stopGuidance();clearFix(false);positionAt=0;
    if(report){recenterPending=false;previewAfterFix=false;status.textContent=say('تم إيقاف الإرشاد؛ المسار المعروض للمعاينة.','Guidance stopped; displayed route is a preview.');}
    await stopping;
+  }
+  const emergencyPlace=root.location?.search&&new URLSearchParams(root.location.search).get('nearby');
+  if(['hospital','pharmacy','police','fuel'].includes(emergencyPlace)){
+   root.addEventListener('load',()=>{
+    openBigMap();if(!panel.classList.contains('tabloh-map-expanded'))return;
+    openPicker.click();nearby(emergencyPlace);
+    nearTitle.scrollIntoView?.({block:'nearest'});
+   },{once:true});
   }
   const freshnessTimer=setInterval(()=>{if(position&&Date.now()-positionAt>15000){clearFix();resetNearby();status.textContent=lastLocationText()}},3000);
   root.addEventListener('pagehide',()=>{clearInterval(freshnessTimer);resetNearby();cancelMotion();turnMarker.clear();compass?.destroy();compass=null});

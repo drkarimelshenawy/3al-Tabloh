@@ -514,3 +514,25 @@ html[dir=ltr] #app .pg7-vehicle .tabloh-bay-info .vehicle-name-row{direction:ltr
 #app .pg7-vehicle .tabloh-bay-info .vehicle-name-row h3{font-size:clamp(11px,3.3vw,26px);line-height:1.16}
 #app .pg7-vehicle .tabloh-bay-info .vehicle-name-row :is(.brand-logo,.gj-brand-logo,.gj-brand){width:clamp(22px,6.6vw,44px)!important;height:clamp(22px,6.6vw,44px)!important;min-width:0!important;margin:0!important}
 #app .tabloh-garage-bay .tabloh-garage-set-current{border:1px solid var(--bay-edge);border-radius:11px;background:var(--bay-card);font-weight:700}
+
+/* Car tools and workshop share the vehicle dashboard's surfaces and touch sizes. */
+.vehicle-tools-hub .tools-primary,.vehicle-tools-hub .tools-secondary-grid a,.tools-assistant{box-sizing:border-box;text-align:start}
+.vehicle-tools-hub .tools-secondary-grid a{justify-content:center;min-height:84px;gap:6px}
+.vehicle-tools-hub .tools-glyph,.vehicle-tools-hub .tools-secondary-grid a>span{display:grid;place-items:center;width:40px;height:40px;color:var(--studio-amber);background:color-mix(in srgb,currentColor 10%,transparent);border-radius:12px}
+.vehicle-tools-hub svg{width:24px;height:24px;flex:none}
+[dir=rtl] .tools-primary>[data-icon=chevron]{transform:scaleX(-1)}
+.tools-assistant,.workshop-vehicle{display:flex;align-items:center;gap:12px;min-height:48px;padding:8px 14px;border:1px solid var(--studio-edge);border-radius:14px;background:var(--studio-card);color:var(--studio-ink);font:inherit}
+.workshop-heading{box-sizing:border-box;margin:4px 16px 10px;display:flex;align-items:flex-end;min-height:clamp(80px,15vh,150px);padding:14px 20px;background:linear-gradient(0deg,#0d2037e8,transparent),url('workshop-ambience.jpg') center 48%/cover;border-radius:16px;color:white}
+.workshop-heading h1{font-size:clamp(20px,3vw,30px);margin:0;color:inherit}
+.workshop-vehicle{margin:0 16px 10px;font-weight:700}
+.workshop-vehicle select{flex:1;min-width:0;max-width:100%;min-height:44px;font:inherit;color:inherit;background:var(--studio-card);border:0}
+#maintCards .maint-row-new{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:8px}
+#maintCards button{min-height:44px}
+@media(max-width:480px){#maintCards .maint-row-new{grid-template-columns:auto minmax(0,1fr) auto}#maintCards .maint-row-copy{grid-column:2/-1}#maintCards .smart-edit{grid-column:2;justify-self:end}.workshop-heading,.workshop-vehicle{margin-inline:10px}}
+@media(min-width:740px){.vehicle-tools-hub .tools-secondary-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.workshop-chat{display:grid;gap:12px}
+.workshop-chat [hidden]{display:none}
+.workshop-chat fieldset{display:grid;gap:8px;margin:0;padding:12px;min-width:0;border:1px solid var(--studio-edge);border-radius:12px}
+.workshop-messages{overflow:auto;max-height:32dvh;overscroll-behavior:contain}
+.workshop-messages article{padding:8px 12px;border-inline-start:3px solid var(--studio-amber)}
+.workshop-messages p{white-space:pre-line;overflow-wrap:anywhere;margin:4px 0}

@@ -5,6 +5,8 @@
  if(!overview||!view)return;
  const open=document.getElementById('obd-open-connection'),back=document.getElementById('obd-back-overview');
  const title=document.getElementById('obd-connection-title');
+ const initialScan=document.getElementById('obd-scan-state');
+ if(initialScan&&document.documentElement.lang==='en')initialScan.textContent='Not scanned';
  let showing=false,overviewScroll=0;
  function localize(){
   const en=document.documentElement.lang==='en';

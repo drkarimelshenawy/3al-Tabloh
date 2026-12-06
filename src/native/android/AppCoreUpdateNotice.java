@@ -124,7 +124,7 @@ public final class AppCoreUpdateNotice extends FirebaseMessagingService {
             .build();
         WorkManager.getInstance(c).enqueueUniqueWork("tabloh-appcore-update-"+code,ExistingWorkPolicy.KEEP,retry);
     }
-    /** False only when the live policy check throws, never when it says no update. */
+    /** A transient verification or delivery failure can schedule one bounded retry. */
     private static boolean deliver(Context c,int code,long receivedAt){
         if(!consent(c)){clear(c);return true;}
         long age=System.currentTimeMillis()-receivedAt;
@@ -152,9 +152,13 @@ public final class AppCoreUpdateNotice extends FirebaseMessagingService {
                     if(nm.getNotificationChannel(CHANNEL).getImportance()==NotificationManager.IMPORTANCE_NONE)return true;
                 }
                 seen.add(Integer.toString(code));
-                if(!p.edit().putStringSet("seen",seen).putInt("pending",inApp?code:0).putInt("active",inApp?0:code).commit())return true;
-                nm.cancel(TAG,ID);
-                if(inApp){signal();return true;}
+                SharedPreferences.Editor record=p.edit().putStringSet("seen",seen)
+                    .putInt("pending",inApp?code:0).putInt("active",inApp?0:code);
+                if(inApp){
+                    if(!record.commit())return false;
+                    nm.cancel(TAG,ID);
+                    signal();return true;
+                }
                 boolean ar=!"en".equals(p.getString("language","ar"));
                 Intent intent=new Intent(c,MainActivity.class).setAction(ACTION)
                     .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);
@@ -164,9 +168,11 @@ public final class AppCoreUpdateNotice extends FirebaseMessagingService {
                     .setContentTitle(ar?"يتوفر تحديث جديد لع التابلوه":"3al-Tabloh update available")
                     .setContentText(ar?"اضغط للتحقق من التحديث وتنزيله":"Tap to check and download the update")
                     .setAutoCancel(true).setOnlyAlertOnce(true).setContentIntent(tap);
+                // A failed OS post must not suppress a later delivery for this build.
                 nm.notify(TAG,ID,notification.build());
+                if(!record.commit())return false;
             }
-        }catch(Exception ignored){/* A blocked OS channel or posting failure is not a policy retry. */}
+        }catch(RuntimeException postingFailed){return false;}
         return true;
     }
     public static final class NoticeRetryWorker extends Worker{

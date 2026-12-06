@@ -52,7 +52,7 @@ test('modified visual scripts parse',()=>{
   assert.doesNotThrow(()=>execFileSync(process.execPath,['--check',path.join(root,p)]));
 });
 
-test('combined app entry separates Drive confirmation from AutoHome preferences',()=>{
+test('combined app entry separates direct Drive entry from AutoHome preferences',()=>{
  const app=read('assets/app.js');
  const drawer=read('src/app/02-alerts-and-drawer.part');
  const runtime=read('cockpit/drive-runtime.js');
@@ -60,12 +60,11 @@ test('combined app entry separates Drive confirmation from AutoHome preferences'
  assert.match(drawer,/data-short="autohome"[^]*?<bdi>AutoHome<\/bdi>/);
  assert.match(drawer,/a==='drive-mode'\)\{location\.assign\('\.\/cockpit\/index\.html\?mode=drive'\)/);
  assert.match(drawer,/a==='autohome'\)\{routePath\('#\/module\/cockpit\?panel=autohome'\)/);
- assert.match(app,/id="driveOpenConfirm"/);
- assert.match(app,/id="driveConfirm"/);
- assert.match(app,/\.showModal\(/);
+ assert.match(app,/getElementById\('driveOpen'\).*location\.assign\('\.\/cockpit\/index\.html\?mode=drive'\)/);
+ assert.doesNotMatch(app,/id="driveConfirm"/);
  assert.match(app,/mode=drive/);
  assert.match(app,/mode=autohome&panel=launcher/);
- assert.match(app,/module\/cockpit\?garage=1/);
+ assert.match(read('diagnostics/index.html'),/module\/cockpit\?garage=1/);
  assert.match(runtime,/get\('panel'\)==='launcher'/);
 });
 test('system dialer and status bar visual contrast are opt-in and reversible',()=>{

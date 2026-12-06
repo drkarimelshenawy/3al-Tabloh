@@ -1,7 +1,7 @@
 (()=>{'use strict';
 const DB='3alTablohDB',VER=6,STORES=['vehicles','odometerReadings','fuelEntries','maintenanceEntries','expenseEntries','documents','incidents','settings'];let db;const app=document.getElementById('app');
 
-const APP_VERSION='1.0.8.9';
+const APP_VERSION='1.0.9.0';
 const dataServices=createTablohDataServices({database:()=>db,stores:STORES,uid:()=>uid(),now:()=>now()});
 function telemetryEvent(name,params){try{window.TablohTelemetry?.event(name,params)}catch{}}
 function telemetryScreen(name,slide){try{window.TablohTelemetry?.screen(name,slide)}catch{}}
@@ -49,26 +49,17 @@ function openEmbeddedModule(id){
   const entry='<section class="drive-access" aria-labelledby="driveAccessTitle">'+
    '<header class="drive-access-heading"><h1 id="driveAccessTitle">'+title+'</h1><p>'+(autoOnly?T('جهّز واجهة شاشة العربية بالطريقة اللي تناسبك.','Set up the home screen for your car.') : T('اختار وضع القيادة للرحلة أو اضبط واجهة شاشة العربية.','Drive Mode for your trips, and AutoHome for your car’s home screen.'))+'</p></header>'+
    '<div class="drive-access-grid'+(autoOnly?' drive-access-single':'')+'">'+
-   (autoOnly?'':'<article class="drive-access-card" aria-labelledby="driveAccessDrive"><div class="drive-access-identity"><span class="drive-access-icon" aria-hidden="true">'+studioBrandSymbol('drive-mode')+'</span><div><h2 id="driveAccessDrive"><bdi>Drive Mode</bdi></h2><p>'+T('الخريطة والعداد والموسيقى في شاشة واحدة.','Map, gauges and music on one screen.')+'</p></div></div><div class="drive-access-actions"><button id="driveOpenConfirm" type="button" class="primary">'+T('افتح وضع القيادة','Open Drive Mode')+'</button></div></article>')+
+   (autoOnly?'':'<article class="drive-access-card" aria-labelledby="driveAccessDrive"><div class="drive-access-identity"><span class="drive-access-icon" aria-hidden="true">'+studioBrandSymbol('drive-mode')+'</span><div><h2 id="driveAccessDrive"><bdi>Drive Mode</bdi></h2><p>'+T('الخريطة والعداد والموسيقى في شاشة واحدة.','Map, gauges and music on one screen.')+'</p></div></div><div class="drive-access-actions"><button id="driveOpen" type="button" class="primary">'+T('افتح وضع القيادة','Open Drive Mode')+'</button></div></article>')+
    '<article class="drive-access-card" aria-labelledby="driveAccessHome"><div class="drive-access-identity"><span class="drive-access-icon" aria-hidden="true">'+studioBrandSymbol('autohome')+'</span><div><h2 id="driveAccessHome">'+(autoOnly?T('واجهة شاشة العربية','Car home screen'):'<bdi>AutoHome</bdi>')+'</h2><p>'+T('عاين الواجهة أو اضبطها كواجهة رئيسية على أجهزة أندرويد المتوافقة.','Preview the layout or set it as the home screen on compatible Android devices.')+'</p></div></div><div class="drive-access-actions"><button type="button" id="setupAutoHome" class="primary">'+T('ضبط الواجهة','Configure')+'</button><button type="button" id="previewAutoHome" class="secondary">'+T('معاينة','Preview')+'</button></div></article>'+
-   '</div></section>'+
-   (autoOnly?'':'<dialog id="driveConfirm" class="drive-confirm" aria-labelledby="driveConfirmTitle"><div class="drive-confirm-content"><span class="drive-access-icon" aria-hidden="true">'+studioBrandSymbol('drive-mode')+'</span><h2 id="driveConfirmTitle">'+T('فتح وضع القيادة','Open Drive Mode')+'</h2><p>'+T('اضبط إعداداتك قبل ما تتحرك.','Configure your settings while parked.')+'</p><div class="drive-confirm-buttons"><button type="button" id="startDrive" class="primary">'+T('بدء القيادة','Start driving')+'</button><button type="button" id="cancelDrive" class="secondary">'+T('إلغاء','Cancel')+'</button></div></div></dialog>');
+   '</div></section>';
   shell(appHeader()+entry,'');
-  if(!autoOnly){
-   const confirmView=document.getElementById('driveConfirm');
-   document.getElementById('driveOpenConfirm').onclick=()=>{
-    if(typeof confirmView.showModal==='function')confirmView.showModal();
-    else if(window.confirm(T('هل تريد بدء وضع القيادة؟','Start Drive Mode?')))location.assign('./cockpit/index.html?mode=drive');
-   };
-   document.getElementById('cancelDrive').onclick=()=>confirmView.close();
-   document.getElementById('startDrive').onclick=()=>location.assign('./cockpit/index.html?mode=drive');
-  }
+  document.getElementById('driveOpen')?.addEventListener('click',()=>location.assign('./cockpit/index.html?mode=drive'));
   document.getElementById('setupAutoHome').onclick=()=>location.assign('./cockpit/index.html?mode=autohome&panel=launcher');
   document.getElementById('previewAutoHome').onclick=()=>location.assign('./cockpit/index.html?mode=autohome');
   return;
  }
  const garage=id==='cockpit'&&params.get('garage')==='1';
- shell(appHeader(id==='diagnostics'?'':T(m[0],m[1]))+'<iframe class="embedded-module-frame" title="'+T(m[0],m[1])+'" src="./'+id+'/index.html?embedded=1'+(garage?'&garage=1#obdWifi':'')+'"></iframe>',m[2]);
+ shell(appHeader(id==='diagnostics'?'':T(m[0],m[1]))+'<iframe class="embedded-module-frame" title="'+T(m[0],m[1])+'" src="./'+id+'/index.html?embedded=1'+(garage?'&garage=1#obdWifi':id==='diagnostics'&&params.get('panel')==='codes'?'#obd-reference':'')+'"></iframe>',m[2]);
 }
 document.addEventListener('click',e=>{
  const a=e.target.closest?.('a[href]');if(!a||!app.contains(a)||!app.querySelector('.screen')||e.ctrlKey||e.metaKey)return;

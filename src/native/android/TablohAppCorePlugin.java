@@ -32,11 +32,30 @@ public class TablohAppCorePlugin extends Plugin {
                 String[] ids={"tabloh-maintenance-v1","tabloh-reminders-v1","tabloh-alerts-v1","tabloh-updates-v1"};
                 String[] names={"الصيانة / Maintenance","التذكيرات / Reminders","التنبيهات / Alerts","التحديثات / Updates"};
                 for(int i=0;i<ids.length;i++){
-                    NotificationChannel ch=new NotificationChannel(ids[i],names[i],i==2?NotificationManager.IMPORTANCE_HIGH:i==3?NotificationManager.IMPORTANCE_LOW:NotificationManager.IMPORTANCE_DEFAULT);
+                    NotificationChannel ch=new NotificationChannel(ids[i],names[i],i==2?NotificationManager.IMPORTANCE_HIGH:NotificationManager.IMPORTANCE_DEFAULT);
                     ch.enableVibration(i!=3);ch.setDescription("3al-Tabloh · "+names[i]);nm.createNotificationChannel(ch);
                 }
             }
         }
+    }
+    @PluginMethod public void updateNotificationStatus(PluginCall call){
+        JSObject out=new JSObject();
+        out.put("allowed",AppCoreManagedNotifications.allowed(getContext()));
+        out.put("subscription",AppCoreManagedNotifications.status());
+        if(Build.VERSION.SDK_INT>=26){
+            NotificationManager nm=getContext().getSystemService(NotificationManager.class);
+            NotificationChannel channel=nm==null?null:nm.getNotificationChannel("tabloh-updates-v1");
+            if(channel!=null)out.put("importance",channel.getImportance());
+        }
+        call.resolve(out);
+    }
+    @PluginMethod public void openUpdateChannel(PluginCall call){
+        if(Build.VERSION.SDK_INT<26){call.reject("Channel settings unavailable");return;}
+        Intent intent=new Intent(android.provider.Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+            .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE,getContext().getPackageName())
+            .putExtra(android.provider.Settings.EXTRA_CHANNEL_ID,"tabloh-updates-v1");
+        try{getActivity().startActivity(intent);call.resolve();}
+        catch(android.content.ActivityNotFoundException ex){call.reject("Channel settings unavailable");}
     }
     private static final java.util.concurrent.atomic.AtomicBoolean UPDATE_BUSY = new java.util.concurrent.atomic.AtomicBoolean();
     private static final java.util.concurrent.ExecutorService UPDATE_EXEC = java.util.concurrent.Executors.newSingleThreadExecutor();

@@ -69,8 +69,14 @@
     <span class="obd-context-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 5v3m10-3v3M5 8h14v4a6 6 0 0 1-6 6h-2a6 6 0 0 1-6-6zm7 10v3M10 12h4"/></svg></span>
     <div><p data-ar="اتصال المحوّل" data-en="Adapter connection">اتصال المحوّل</p><strong id="obd-connection-state" role="status">يُعرض في شاشة الفحص</strong></div>
    </section>
+   <section class="obd-context-item"><div><p data-ar="آخر فحص للأكواد المحفوظة" data-en="Last stored-code scan">آخر فحص للأكواد المحفوظة</p><strong id="obd-scan-state" role="status">لم يتم الفحص</strong></div></section>
   </div>
 
+  <section id="obd-overview-live" class="obd-panel" hidden>
+   <h2 data-ar="قراءات المحوّل" data-en="Adapter readings">قراءات المحوّل</h2>
+   <dl class="obd-quick-readings"><div><dt data-ar="السرعة" data-en="Speed">السرعة</dt><dd data-summary-pid="0D"></dd></div><div><dt data-ar="دوران المحرك" data-en="Engine speed">دوران المحرك</dt><dd data-summary-pid="0C"></dd></div><div><dt data-ar="حرارة التبريد" data-en="Coolant temperature">حرارة التبريد</dt><dd data-summary-pid="05"></dd></div></dl>
+   <button id="obd-overview-toggle" type="button" class="obd-button obd-quiet"></button>
+  </section>
   <div class="obd-workspace">
    <section id="obd-reference" class="obd-panel obd-reference" tabindex="-1" aria-labelledby="obd-reference-title">
     <header class="obd-section-title">
@@ -165,6 +171,7 @@
    <details id="obd-connection-readings" class="obd-panel obd-view-fold">
     <summary data-ar="القراءات الحية" data-en="Live readings">القراءات الحية</summary>
     <div class="obd-actions"><button id="obdRead" type="button" disabled data-ar="قراءة مرة واحدة" data-en="Read once">قراءة مرة واحدة</button><button id="obdLive" type="button" disabled>قراءات حية</button></div>
+    <a class="obd-text-link" href="../index.html#/module/cockpit?garage=1" data-ar="لوحة العدادات" data-en="Instrument panel">لوحة العدادات</a>
     <div id="obdSummary" class="obd-state" aria-live="off"></div>
     <div id="obdResults" class="obd-results"></div>
    </details>

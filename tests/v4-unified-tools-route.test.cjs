@@ -13,10 +13,10 @@ test('unified app routes #/tools to a real functional hub',()=>{
  assert.ok(source.includes('async function vehicleToolsHub()'));
  assert.ok(drawer.includes("row('tools',"));
  assert.ok(drawer.includes("'attachments','tools'].includes(a)"));
- for(const dest of ['#/module/cockpit?garage=1','#/module/diagnostics','#/module/egypt-market','#/module/trips','#/module/roadside']){
-  assert.ok(source.includes('href="'+dest+'"'),dest+' missing');
- }
- assert.match(source,/Experimental tools do not guarantee compatibility/);
+ assert.match(source,/<a href="#\/module\/diagnostics" class="tools-primary">/);
+ for(const key of ['diagnostics?panel=codes','egypt-market','trips','roadside'])assert.ok(source.includes("['"+key+"'"));
+ assert.match(routing,/panel'\)==='codes'\?'#obd-reference'/);
+ assert.match(read('diagnostics/index.html'),/href="..\/index.html#\/module\/cockpit\?garage=1"/);
  assert.ok(combined.includes("if(root==='tools')return await vehicleToolsHub();"));
 });
 
