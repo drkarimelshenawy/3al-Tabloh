@@ -33,13 +33,17 @@ function addScreen(){telemetryScreen('app');let photo=null;app.innerHTML=`<main 
  wizardBack.onclick=()=>showWizardStep(wizardStep-1);wizardNext.onclick=()=>{if(validateWizardStep())showWizardStep(wizardStep+1)};firstCarForm.addEventListener('invalid',e=>{const step=e.target.closest('[data-wizard-step]');if(step&&+step.dataset.wizardStep!==wizardStep)showWizardStep(+step.dataset.wizardStep);const details=e.target.closest('details');if(details)details.open=true},true);firstCarForm.addEventListener('submit',e=>{if(wizardStep!==4){e.preventDefault();e.stopImmediatePropagation();if(validateWizardStep())showWizardStep(wizardStep+1)}},true);showWizardStep(0);document.getElementById('carPhoto').onchange=async e=>{try{photo=await fileToImage(e.target.files[0]);let box=document.getElementById('photoBox');box.classList.remove('empty-photo');box.querySelector('.car-photo-placeholder')?.remove();let im=box.querySelector('img');if(!im){im=document.createElement('img');im.alt=T('صورة المركبة','Vehicle photo');box.prepend(im)}im.src=photo}catch{toast(T('تعذر قراءة الصورة','Could not read photo'))}};document.getElementById('f').onsubmit=async e=>{e.preventDefault();let f=new FormData(e.target),x=await addVehicle({make:f.get('make'),model:f.get('model'),vehicleKind:f.get('vehicleKind'),motorcycleCatalogId:f.get('motorcycleCatalogId'),year:f.get('year'),generation:f.get('generation'),market:f.get('market'),engineCode:f.get('engineCode'),egyptResearchId:f.get('egyptResearchId'),odometer:f.get('odometer'),photoData:photo,garajShape:f.get('garajShape'),garajColor:f.get('garajColor')});routePath('#/home')}}
 async function fuelConsumptionMetrics(v,fuelsInput=null,odosInput=null){
  const fuels=fuelsInput||await list('fuelEntries',v.id),odos=odosInput||await list('odometerReadings',v.id);
- const sortedFuel=[...fuels].filter(x=>Number(x.liters)>0&&Number.isFinite(Number(x.odometer))).sort((a,b)=>Number(a.odometer)-Number(b.odometer)||String(a.recordedAt||'').localeCompare(String(b.recordedAt||'')));
+ const units=new Set(fuels.filter(x=>fuelQuantity(x)>0).map(x=>fuelUnit(x.fuelType)));
+ const unit=units.size===1?[...units][0]:units.size?null:fuelUnit(preferredFuelType(v));
+ // Distances cannot be attributed reliably to separate energy sources in a mixed period.
+ if(unit===null)return{l100:null,kmPerL:null,cost100:null,quality:'mixed',unit,cycles:[]};
+ const sortedFuel=[...fuels].filter(x=>fuelQuantity(x)>0&&Number.isFinite(Number(x.odometer))).sort((a,b)=>Number(a.odometer)-Number(b.odometer)||String(a.recordedAt||'').localeCompare(String(b.recordedAt||'')));
  const allOdos=[...odos].filter(x=>Number.isFinite(Number(x.reading))).sort((a,b)=>Number(a.reading)-Number(b.reading));
- let cycles=[];for(const f of sortedFuel){const start=Number(f.odometer),next=allOdos.find(o=>Number(o.reading)>start);if(next){const km=Number(next.reading)-start,liters=Number(f.liters||0);if(km>0&&liters>0)cycles.push({fuel:f,km,liters,endOdo:Number(next.reading)})}}
+ let cycles=[];for(const f of sortedFuel){const start=Number(f.odometer),next=allOdos.find(o=>Number(o.reading)>start);if(next){const km=Number(next.reading)-start,liters=fuelQuantity(f);if(km>0&&liters>0)cycles.push({fuel:f,km,liters,endOdo:Number(next.reading)})}}
  let l100=null,quality='estimated';if(cycles.length){const liters=cycles.reduce((s,x)=>s+x.liters,0),km=cycles.reduce((s,x)=>s+x.km,0);if(km>0&&liters>0)l100=liters/km*100}
- const full=sortedFuel.filter(x=>x.isFull).sort((a,b)=>Number(a.odometer)-Number(b.odometer));if(full.length>=2){const a=full[0],b=full.at(-1),liters=sortedFuel.filter(x=>Number(x.odometer)>Number(a.odometer)&&Number(x.odometer)<=Number(b.odometer)).reduce((s,x)=>s+Number(x.liters||0),0),km=Number(b.odometer)-Number(a.odometer);if(km>0&&liters>0){l100=liters/km*100;quality='full'}}
- const totalLiters=fuels.reduce((s,x)=>s+Number(x.liters||0),0),fuelCost=fuels.reduce((s,x)=>s+Number(x.total||0),0),avgPrice=totalLiters?fuelCost/totalLiters:0;
- return{l100,kmPerL:l100?100/l100:null,cost100:l100&&avgPrice?l100*avgPrice:null,quality,cycles};
+ const full=sortedFuel.filter(x=>x.isFull).sort((a,b)=>Number(a.odometer)-Number(b.odometer));if(full.length>=2){const a=full[0],b=full.at(-1),liters=sortedFuel.filter(x=>Number(x.odometer)>Number(a.odometer)&&Number(x.odometer)<=Number(b.odometer)).reduce((s,x)=>s+fuelQuantity(x),0),km=Number(b.odometer)-Number(a.odometer);if(km>0&&liters>0){l100=liters/km*100;quality='full'}}
+ const totalLiters=fuels.reduce((s,x)=>s+fuelQuantity(x),0),fuelCost=fuels.reduce((s,x)=>s+Number(x.total||0),0),avgPrice=totalLiters?fuelCost/totalLiters:0;
+ return{l100,kmPerL:l100?100/l100:null,cost100:l100&&avgPrice?l100*avgPrice:null,quality,unit,cycles};
 }
 async function data(v){const [fuels,maint,exp,docs,inc,odos]=await dataServices.vehicleRows(v.id,['fuelEntries','maintenanceEntries','expenseEntries','documents','incidents','odometerReadings']);const monthly=financialMetrics({fuels,maint,exp,docs,inc},TablohCore.periodStart('month')).total;let fuelMetrics=await fuelConsumptionMetrics(v,fuels,odos),consumption=fuelMetrics.kmPerL;return{fuels,odos,maint,smartMaint:await smartMaintenancePlans(v,maint),exp,docs,inc,monthly,consumption,fuelMetrics}}
 function dueInfo(v,d){let vals=[];if(d.expiryDate)vals.push((new Date(d.expiryDate)-new Date())/864e5);if(d.nextDueOdometer)vals.push((d.nextDueOdometer-v.currentOdometer)/50);if(!vals.length)return null;let m=Math.min(...vals);return m<0?'متأخر':m<7?'مستحق قريبا':'سليم'}
@@ -50,21 +54,21 @@ async function dashboard(v){
  const docDue=s.docs.filter(isCurrentDocument).filter(x=>x.expiryDate&&!x.driverProfileId).map(x=>({kind:'doc',title:x.type||'مستند',days:Math.ceil((new Date(x.expiryDate)-new Date())/864e5),raw:x}));
  const upcoming=[...planned,...docDue].sort((a,b)=>Math.min(a.km==null?1e9:a.km/50,a.days==null?1e9:a.days)-Math.min(b.km==null?1e9:b.km/50,b.days==null?1e9:b.days)).slice(0,3);
  const overdue=upcoming.filter(x=>(x.km!=null&&x.km<0)||(x.days!=null&&x.days<0)).length,attention=upcoming.filter(x=>(x.km!=null&&x.km<=1500)||(x.days!=null&&x.days<=30)).length;
- const monthStart=TablohCore.periodStart('month'),monthFuel=s.fuels.filter(row=>Number.isFinite(Number(row.liters))&&Number(row.liters)>0&&new Date(row.recordedAt)>=monthStart);
- const totalMonthLiters=monthFuel.reduce((sum,row)=>sum+Number(row.liters),0);
+ const monthStart=TablohCore.periodStart('month'),monthFuel=s.fuels.filter(row=>fuelQuantity(row)>0&&new Date(row.recordedAt)>=monthStart);
+ const monthQuantities=fuelQuantities(monthFuel);
  const monthFuelMetrics=monthFuel.length?await fuelConsumptionMetrics(v,monthFuel,s.odos):null;
  const last=[...s.maint].sort((a,b)=>String(b.recordedAt||'').localeCompare(String(a.recordedAt||'')))[0];
  const icon=name=>TablohGarajProUI.img(({fuel:'fuel',car:'gauge',money:'wallet',gauge:'gauge',wrench:'nextservice',doc:'document'})[name]||'other');
  const dueLabel=x=>{if(x.km!=null){if(x.km<0)return ar?`متأخر ${num(Math.abs(x.km))} كم`:`${num(Math.abs(x.km))} km overdue`;if(x.km===0)return ar?'مستحقة الآن':'Due now';return ar?`بعد ${num(x.km)} كم`:`in ${num(x.km)} km`}if(x.days<0)return ar?`متأخر ${Math.abs(x.days)} يوم`:`${Math.abs(x.days)} days overdue`;if(x.days===0)return ar?'مستحق الآن':'Due now';return ar?`بعد ${x.days} ${x.days===1?'يوم':'أيام'}`:`in ${x.days} days`};
  const upcomingHtml=upcoming.length?upcoming.map(x=>{let due=dueLabel(x),state=((x.km!=null&&x.km<0)||(x.days!=null&&x.days<0))?'overdue':((x.km===0)||(x.days===0))?'due':'soon';return `<div class="premium-up-row"><b class="premium-up-icon ${x.kind}">${icon(x.kind==='maint'?'wrench':'doc')}</b><span><strong>${esc(x.title)}</strong><small>${x.kind==='maint'&&x.raw.nextDueOdometer?(ar?`مستحقة عند ${num(x.raw.nextDueOdometer)} كم`:`Due at ${num(x.raw.nextDueOdometer)} km`):x.raw.expiryDate?date(x.raw.expiryDate):''}</small></span><em class="${state}">${due}</em><i>‹</i></div>`}).join(''):`<div class="dash-empty">${ar?'لا توجد مواعيد قريبة حاليا':'No upcoming items right now'}</div>`;
- const fuelType=v.vehicleKind==='scooter_electric'?(ar?'كهرباء':'Electric'):v.fuelType||v.preferredFuel||(ar?'غير محدد':'Not set');
+ const fuelType=v.vehicleKind==='scooter_electric'?(ar?'كهرباء':'Electric'):v.fuelType||(v.preferredFuel?fuelName(v.preferredFuel):(ar?'غير محدد':'Not set'));
  const navItems=[
   ['garage','cars','#/cars',tr('cars')],
   ['service','maintenance','#/maintenance',T('الصيانة','Maintenance')],
   ['diagnosis','diagnostics','#/module/diagnostics',T('التشخيص','Diagnostics')],
   ['journey','trip','#/module/trips',T('الرحلات','Trips')],
   ['wallet','expense','#/activity/expenses',T('المصروفات','Expenses')],
-  [v.vehicleKind==='scooter_electric'?'journey':'fuel',v.vehicleKind==='scooter_electric'?'lightning':'fuel',v.vehicleKind==='scooter_electric'?'#/activity/expenses':'#/refuel',v.vehicleKind==='scooter_electric'?T('الشحن','Charging costs'):T('الوقود','Fuel')],
+  [v.vehicleKind==='scooter_electric'?'journey':'fuel',v.vehicleKind==='scooter_electric'?'lightning':'fuel','#/refuel',v.vehicleKind==='scooter_electric'?T('الشحن','Charging'):T('الوقود','Fuel')],
  ];
  const homeIcon=name=>name==='maintenance'?studioBrandSymbol('maintenance'):name==='diagnostics'?studioBrandSymbol('smart-obd'):TablohGarajProUI.semanticIcon(name);
  shell(`${appHeader('',true)}<div class="tabloh-dashboard"><section class="premium-car-card" id="vehicleHero" aria-label="${T('المركبة الحالية','Current vehicle')}">
@@ -81,7 +85,7 @@ async function dashboard(v){
  <div class="dashboard-status">
  <button type="button" class="premium-attention ${overdue?'has-alert':''}" id="attentionCard"><b class="dash-card-icon" aria-hidden="true">${homeIcon('bell')}</b><span><strong>${T('تنبيهات عاجلة','Urgent alerts')}</strong><small>${overdue?T('تحتاج انتباه','Needs attention'):attention?T('عناصر تحتاج مراجعة','Items need review'):T('لا توجد تنبيهات عاجلة','No urgent alerts')}</small></span><i aria-hidden="true">‹</i></button>
  <section class="premium-upcoming"><div class="premium-section-title"><h3><b class="dash-card-icon" aria-hidden="true">${homeIcon('calendar')}</b>${T('القادم لمركبتك','Coming up')}</h3><button id="allMaint" type="button">${T('عرض الكل','View all')}</button></div>${upcomingHtml}</section></div>
-  <section class="premium-month"><div class="premium-section-title"><h3><b class="dash-card-icon" aria-hidden="true">${homeIcon('reports')}</b>${ar?'ملخص هذا الشهر':'This month'}</h3></div><div class="premium-summary"><article><b class="sum-icon money">${icon('money')}</b><span>${ar?'إجمالي المصروفات':'Total expenses'}</span><strong>${money(s.monthly).replace(' جنيه','')}</strong><small>${ar?'جنيه':'EGP'}</small></article><article><b class="sum-icon gauge">${icon('gauge')}</b><span>${ar?'متوسط الاستهلاك':'Avg. consumption'}</span><strong>${monthFuelMetrics?.l100?num(monthFuelMetrics.l100):'—'}</strong><small>${ar?'لتر/100كم':'L/100km'}</small></article><article><b class="sum-icon fuel">${icon('fuel')}</b><span>${ar?'الوقود':'Fuel'}</span><strong>${totalMonthLiters?num(totalMonthLiters):'—'}</strong><small>${totalMonthLiters?(ar?'لتر':'L'):(ar?'لا توجد بيانات':'No data')}</small></article></div></section>
+  <section class="premium-month"><div class="premium-section-title"><h3><b class="dash-card-icon" aria-hidden="true">${homeIcon('reports')}</b>${ar?'ملخص هذا الشهر':'This month'}</h3></div><div class="premium-summary"><article><b class="sum-icon money">${icon('money')}</b><span>${ar?'إجمالي المصروفات':'Total expenses'}</span><strong>${money(s.monthly).replace(' جنيه','')}</strong><small>${ar?'جنيه':'EGP'}</small></article><article><b class="sum-icon gauge">${icon('gauge')}</b><span>${ar?'متوسط الاستهلاك':'Avg. consumption'}</span><strong>${monthFuelMetrics?.l100?num(monthFuelMetrics.l100):'—'}</strong><small>${monthFuelMetrics?.unit?fuelRateLabel(monthFuelMetrics.unit):''}</small></article><article><b class="sum-icon fuel">${icon('fuel')}</b><span>${ar?'الوقود':'Fuel'}</span><strong>${fuelQuantitiesText(monthQuantities)}</strong><small>${monthFuel.length?T('هذا الشهر','This month'):T('لا توجد بيانات','No data')}</small></article></div></section>
  <section class="premium-last"><b>${icon('wrench')}</b><span><small>${ar?'آخر صيانة':'Last maintenance'}</small><strong>${last?esc(last.type):(ar?'لا توجد صيانة مسجلة':'No maintenance yet')}</strong></span><time>${last?date(last.recordedAt):''}</time></section>
  <section class="unified-feature-hub" aria-label="${ar?'مركز أدوات السيارة':'Vehicle tools hub'}"><div class="premium-section-title"><h3>${ar?'أدوات إضافية':'More tools'}</h3></div><div class="unified-feature-links">
  <a href="#/tools" class="unified-feature-link" aria-label="${ar?'أدوات السيارة والتشخيص':'Car tools and diagnostics'}"><b>${icon('wrench')}</b><strong>${ar?'أدوات السيارة والتشخيص':'Car tools & diagnostics'}</strong></a>
@@ -92,7 +96,7 @@ async function dashboard(v){
  <a href="#/module/transfer" class="unified-feature-link"><b>${icon('doc')}</b><strong>${ar?'نقل البيانات':'Data transfer'}</strong></a>
  </div></section>
  <div class="home-fab-wrap"><button type="button" class="home-fab" id="homeFab" aria-expanded="false" aria-controls="fabActions" aria-label="${T('إضافة عملية','Add activity')}">+</button><div class="home-fab-actions" id="fabActions" role="group" aria-label="${T('إضافة سريعة','Quick add')}" hidden>
- ${v.vehicleKind==='scooter_electric'?'':`<button type="button" data-fab="fuel"><b aria-hidden="true"><img src="assets/garaj-pro/icons/fuel.png" alt="" width="36" height="36"></b><span>${T('تفويلة','Refuel')}</span></button>`}
+ <button type="button" data-fab="fuel"><b aria-hidden="true"><img src="assets/garaj-pro/icons/fuel.png" alt="" width="36" height="36"></b><span>${v.vehicleKind==='scooter_electric'?T('شحن','Charge'):T('وقود أو شحن','Fuel or charge')}</span></button>
  <button type="button" data-fab="maintenance"><b aria-hidden="true">${icon('wrench')}</b><span>${T('صيانة','Maintenance')}</span></button>
  <button type="button" data-fab="expense"><b aria-hidden="true">${icon('money')}</b><span>${T('مصروف','Expense')}</span></button>
  </div></div></div>`);
@@ -109,11 +113,53 @@ async function dashboard(v){
  fabActions.querySelectorAll('[data-fab]').forEach(button=>button.onclick=()=>{setFabOpen(false,true);let t=button.dataset.fab;t==='maintenance'?maintenanceChoice(v):openForm(t,v)});
 }
 async function manualOdo(v){let n=Number(document.getElementById('odo').value);if(!validReading(n,v,true))return toast(readingWarning());let tx=db.transaction(dataServices.odometerStores,'readwrite'),done=dataServices.complete(tx);recordOdo(tx,v,n,'manual',now());try{await done;toast(T('تم حفظ القراءة','Reading saved'));await render()}catch(error){toast(odometerSaveWarning(error))}}
-async function actionSheet(){const v=await activeVehicle();wrap('إضافة عملية',`<div class="action-list premium-actions"><button data-act="fuel"><b>${TablohGarajProUI.semanticIcon('fuel')}</b><span>تسجيل تفويلة<small>بالمبلغ أو باللترات مع تحديث العداد</small></span></button><button data-act="maintenance"><b>◆</b><span>إضافة صيانة<small>صيانة تمت أو صيانة قادمة</small></span></button><button data-act="expense"><b>£</b><span>إضافة مصروف<small>مصروف يدوي غير الوقود والصيانة</small></span></button><button data-act="document"><b>D</b><span>مستند / رخصة / تأمين<small>تواريخ الانتهاء والتكلفة</small></span></button><button data-act="incident"><b>!</b><span>عطل / حادث<small>حفظ تفاصيل الحالة وتكلفة الإصلاح</small></span></button></div>`);if(v?.vehicleKind==='scooter_electric')document.querySelector('[data-act="fuel"]')?.remove();document.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>openForm(b.dataset.act,v))}
-function openForm(t,v){if(t==='fuel'){if(v?.vehicleKind==='scooter_electric')return toast(T('المركبة الكهربائية لا تستخدم البنزين. أضف تكلفة الشحن في المصروفات.','Electric vehicle: record charging expenses under Expenses.'));history.pushState({fuelReturn:location.hash||'#/home'},'','#/refuel');return render()}const fn=({maintenance:maintenanceChoice,expense:expenseForm,document:documentForm,incident:incidentForm}[t]);if(fn)return fn(v)}
-const FUEL_TYPES=['بنزين 80','بنزين 92','بنزين 95','سولار'];
-async function fuelPrices(){let x=await getSetting('fuelPrices');return x?.value||{'بنزين 80':0,'بنزين 92':0,'بنزين 95':0,'سولار':0}}
-async function saveFuel(e,v,mode){e.preventDefault();if(v?.vehicleKind==='scooter_electric')return toast(T('لا يمكن تسجيل تفويلة بنزين لمركبة كهربائية.','Petrol refuels cannot be recorded for an electric vehicle.'));let f=new FormData(e.target),odo=+f.get('odo'),p=+f.get('price'),amount=+f.get('amount')||0,lit=+f.get('liters')||0;if(mode==='amount')lit=amount/p;else amount=lit*p;if(!validReading(odo,v,false,true)||![p,lit,amount].every(x=>Number.isFinite(x)&&x>0))return toast(T('راجع البيانات والعداد','Check values and odometer'));let t=odometerEventTime(f.get('date')),id=uid(),tx=db.transaction(dataServices.odometerStores,'readwrite');tx.objectStore('fuelEntries').add({id,vehicleId:v.id,recordedAt:t,odometer:odo,fuelType:f.get('fuelType'),entryMode:mode,liters:lit,pricePerLiter:p,total:amount,isFull:f.get('full')==='on',station:f.get('station'),notes:f.get('notes')});tx.objectStore('expenseEntries').add({id:uid(),vehicleId:v.id,recordedAt:t,category:'وقود',amount,odometer:odo,description:`${f.get('fuelType')} • ${lit.toFixed(2)} لتر`,source:'fuel',sourceRef:id,auto:true});recordOdo(tx,v,odo,'fuel',t);e.target.dataset.saving='1';e.target.querySelector('[type=submit]').disabled=true;try{await dataServices.complete(tx);telemetryAdded('fuel');toast(T('تم تسجيل التفويلة','Refuel saved'));leaveFuel()}catch(error){let message=odometerSaveWarning(error);toast(message);document.getElementById('rfError').hidden=false;document.getElementById('rfError').textContent=message}finally{delete e.target.dataset.saving;e.target.querySelector('[type=submit]').disabled=false}}
+async function actionSheet(){const v=await activeVehicle();wrap('إضافة عملية',`<div class="action-list premium-actions"><button data-act="fuel"><b>${TablohGarajProUI.semanticIcon('fuel')}</b><span>${T('تسجيل وقود أو شحن','Record fuel or charging')}<small>${T('بالمبلغ أو بالكمية مع تحديث العداد','By amount or quantity, with odometer')}</small></span></button><button data-act="maintenance"><b>◆</b><span>إضافة صيانة<small>صيانة تمت أو صيانة قادمة</small></span></button><button data-act="expense"><b>£</b><span>إضافة مصروف<small>مصروف يدوي غير الوقود والصيانة</small></span></button><button data-act="document"><b>D</b><span>مستند / رخصة / تأمين<small>تواريخ الانتهاء والتكلفة</small></span></button><button data-act="incident"><b>!</b><span>عطل / حادث<small>حفظ تفاصيل الحالة وتكلفة الإصلاح</small></span></button></div>`);document.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>openForm(b.dataset.act,v))}
+function openForm(t,v){if(t==='fuel'){history.pushState({fuelReturn:location.hash||'#/home'},'','#/refuel');return render()}const fn=({maintenance:maintenanceChoice,expense:expenseForm,document:documentForm,incident:incidentForm}[t]);if(fn)return fn(v)}
+const FUEL_CNG='غاز طبيعي',FUEL_ELECTRIC='كهرباء';
+const FUEL_TYPES=['بنزين 80','بنزين 92','بنزين 95','سولار',FUEL_CNG,FUEL_ELECTRIC];
+function fuelName(type){
+ const labels={'بنزين 80':'Petrol 80','بنزين 92':'Petrol 92','بنزين 95':'Petrol 95','سولار':'Diesel',[FUEL_CNG]:'Natural gas (CNG)',[FUEL_ELECTRIC]:'Electric charging'};
+ return T(type===FUEL_ELECTRIC?"شحن كهربائي":type,labels[type]||type);
+}
+function fuelUnit(type){return type===FUEL_CNG?'m3':type===FUEL_ELECTRIC?'kWh':'L'}
+function fuelUnitLabel(unit){return unit==='m3'?T('م³','m³'):unit==='kWh'?T('ك.و.س','kWh'):T('لتر','L')}
+function fuelRateLabel(unit){return fuelUnitLabel(unit)+' / '+T('100 كم','100 km')}
+function fuelQuantity(row){return Number(fuelUnit(row.fuelType)==='L'?(row.quantity??row.liters):(row.quantity??0))}
+function fuelUnitPrice(row){return Number(fuelUnit(row.fuelType)==='L'?(row.pricePerUnit??row.pricePerLiter):(row.pricePerUnit??0))}
+function fuelQuantities(rows){
+ const totals=new Map();
+ for(const row of rows){const q=fuelQuantity(row),unit=fuelUnit(row.fuelType);if(Number.isFinite(q)&&q>0)totals.set(unit,(totals.get(unit)||0)+q)}
+ return totals;
+}
+function fuelQuantitiesText(totals){return [...totals].map(([unit,value])=>num(value)+' '+fuelUnitLabel(unit)).join(' · ')||'—'}
+function preferredFuelType(v){
+ if(v?.vehicleKind==='scooter_electric')return FUEL_ELECTRIC;
+ const preferred=[v?.preferredFuel,v?.fuelType].find(type=>FUEL_TYPES.includes(type));if(preferred)return preferred;
+ const previous=String(v?.fuelType||'');
+ return previous.includes('95')?'بنزين 95':previous.includes('80')?'بنزين 80':previous.includes('سولار')?'سولار':'بنزين 92';
+}
+async function fuelPrices(){const saved=(await getSetting('fuelPrices'))?.value||{};return Object.fromEntries(FUEL_TYPES.map(type=>[type,Math.max(0,Number.isFinite(Number(saved[type]))?Number(saved[type]):0)]))}
+function fuelEntryAmounts(quantity,price,amount,mode){
+ const value=mode==='amount'?amount/price:quantity;
+ const total=mode==='amount'?amount:Math.round(value*price*100)/100;
+ return{value,total};
+}
+async function saveFuel(e,v,mode){
+ e.preventDefault();
+ const f=new FormData(e.target),type=f.get('fuelType'),unit=fuelUnit(type),odo=+f.get('odo'),price=+f.get('price');
+ if(!FUEL_TYPES.includes(type)||(v?.vehicleKind==='scooter_electric'&&type!==FUEL_ELECTRIC))throw Error('invalid fuel type');
+ const {value,total}=fuelEntryAmounts(+f.get('liters'),price,+f.get('amount'),mode);
+ if(!validReading(odo,v,false,true)||!Number.isFinite(price)||price<0||!Number.isFinite(total)||total<0||!Number.isFinite(value)||value<=0||(total===0&&!(unit==='kWh'&&mode!=='amount'&&price===0))){
+  toast(T('راجع المبلغ والكمية والعداد','Check amount, quantity and odometer'));return;
+ }
+ const t=odometerEventTime(f.get('date')),id=uid(),tx=db.transaction(dataServices.odometerStores,'readwrite');
+ const fields=unit==='L'?{liters:value,pricePerLiter:price}:{quantity:value,quantityUnit:unit,pricePerUnit:price};
+ tx.objectStore('fuelEntries').add({id,vehicleId:v.id,recordedAt:t,odometer:odo,fuelType:type,entryMode:mode==='amount'?'amount':unit==='L'?'liters':'quantity',...fields,total,isFull:unit!=='kWh'&&f.get('full')==='on',station:f.get('station'),notes:f.get('notes')});
+ if(total>0)tx.objectStore('expenseEntries').add({id:uid(),vehicleId:v.id,recordedAt:t,category:'وقود',amount:total,odometer:odo,description:`${type} • ${value.toFixed(2)} ${unit==='m3'?'م³':unit==='kWh'?'kWh':'لتر'}`,source:'fuel',sourceRef:id,auto:true});
+ recordOdo(tx,v,odo,'fuel',t);
+ try{await dataServices.complete(tx);telemetryAdded('fuel');toast(type===FUEL_ELECTRIC?T('تم تسجيل الشحن','Charge saved'):T('تم تسجيل الوقود','Fuel saved'));leaveFuel()}
+ catch(error){const message=odometerSaveWarning(error),alert=document.getElementById('rfError');toast(message);if(alert){alert.hidden=false;alert.textContent=message}}
+}
 function maintenanceChoice(v){maintenanceUnifiedForm(v)}
 let sheetScrollY=0;
 function bottomSheet(title,html){closeSheet(false);sheetScrollY=window.scrollY||document.documentElement.scrollTop||0;document.body.style.top=`-${sheetScrollY}px`;document.body.classList.add('sheet-open');let x=document.createElement('div');x.className='sheet-shade open';let previous=document.activeElement;sheetReturnFocus=previous;x.innerHTML=`<section class="bottom-sheet" role="dialog" aria-modal="true"><div class="sheet-grab"></div><div class="sheet-head"><h2>${title}</h2><button type="button" class="sheet-close" aria-label="إغلاق">×</button></div>${html}</section>`;x.querySelector('h2').id='sheetTitle';x.querySelector('[role=dialog]').setAttribute('aria-labelledby','sheetTitle');x.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();closeSheet();previous?.focus()}if(e.key==='Tab'){let focusable=[...x.querySelectorAll('button,input,select,textarea,a[href]')].filter(a=>!a.disabled&&a.offsetParent!==null),first=focusable[0],last=focusable.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus()}}});document.body.appendChild(x);queueMicrotask(()=>x.querySelector('button').focus());x.onclick=e=>{if(e.target===x||e.target.closest('.sheet-close'))closeSheet()}}

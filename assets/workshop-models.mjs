@@ -27,3 +27,22 @@ export async function askModel({model,key,messages,signal}){
  if(typeof answer!=='string'||!answer.trim())throw Error('empty');
  return {answer:answer.trim(),model:data.model||model};
 }
+
+// The production shell already trusts this AppCore origin. Activation requires
+// the reviewed gateway route and an explicit AppCore flag on each platform.
+const trialGateway='https://appcore-poc.dr-karimelshenawy.workers.dev/v1/workshop/ask';
+export function workshopTrialEndpoint(config=globalThis.AppCoreConfig){
+ return config?.flag('workshop_ai_trial')===true?trialGateway:null;
+}
+export async function askWorkshopTrial({query,language,signal}){
+ const url=workshopTrialEndpoint();
+ if(!url)throw Error('503');
+ const response=await fetch(url,{
+  method:'POST',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',signal,
+  headers:{'Content-Type':'application/json'},body:JSON.stringify({question:query,language:language==='ar'?'ar':'en'})
+ });
+ if(!response.ok)throw Error(String(response.status));
+ const {answer}=await response.json();
+ if(typeof answer!=='string'||!answer.trim())throw Error('empty');
+ return {answer:answer.trim()};
+}

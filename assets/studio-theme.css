@@ -540,3 +540,27 @@ html[dir=ltr] #app .pg7-vehicle .tabloh-bay-info .vehicle-name-row{direction:ltr
 .workshop-messages{overflow:auto;max-height:32dvh;overscroll-behavior:contain}
 .workshop-messages article{padding:8px 12px;border-inline-start:3px solid var(--studio-amber)}
 .workshop-messages p{white-space:pre-line;overflow-wrap:anywhere;margin:4px 0}
+
+/* Workshop chat is a regular screen inside the application shell. */
+.workshop-assistant-page{max-width:880px;margin:0 auto;padding:0 clamp(12px,3vw,24px) 24px;min-width:0}
+.workshop-assistant-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-block:0 12px;font-size:.85rem}
+.workshop-assistant-top>a{display:inline-flex;align-items:center;gap:8px;min-height:44px;color:inherit;text-decoration:none;font-weight:700}
+.workshop-assistant-top svg{inline-size:18px;block-size:18px}
+.workshop-assistant-top>span{border:1px solid var(--studio-edge);padding:4px 10px;border-radius:999px}
+.workshop-assistant-page .workshop-chat{background:var(--studio-surface,var(--panel,#fff));padding:clamp(12px,3vw,22px);border:1px solid var(--studio-edge);border-radius:20px;min-width:0}
+.workshop-assistant-page header h2{margin:0;font-size:clamp(1.1rem,3.6vw,1.4rem)}
+.workshop-assistant-page header p{margin:.4rem 0 0;opacity:.8}
+.workshop-assistant-page .workshop-messages{display:grid;gap:10px;max-height:clamp(11rem,48dvh,33rem)}
+.workshop-assistant-page .workshop-messages:empty{display:none}
+.workshop-assistant-page .workshop-messages article{border-radius:12px;background:color-mix(in srgb,currentColor 6%,transparent);line-height:1.65;min-width:0}
+.workshop-assistant-page .workshop-messages article[data-kind=user]{border-inline-start-color:transparent;justify-self:start;max-width:100%}
+.workshop-prompts,.workshop-composer{display:flex;gap:8px;align-items:center}
+.workshop-prompts{flex-wrap:wrap}
+.workshop-composer>label{min-width:0;flex:1;margin:0}
+.workshop-composer .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.workshop-composer input{width:100%;min-width:0}
+.workshop-composer button{white-space:nowrap;min-height:44px}
+.workshop-connection{border-top:1px solid var(--studio-edge);padding-block-start:8px;min-width:0}
+.workshop-connection summary{cursor:pointer;font-weight:700;min-height:36px}
+.workshop-connection label,.workshop-connection small{margin-block:6px;display:block}
+@media(max-height:420px) and (orientation:landscape){.workshop-assistant-page .workshop-messages{max-height:48dvh}}
