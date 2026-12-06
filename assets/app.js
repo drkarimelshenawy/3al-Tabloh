@@ -296,7 +296,14 @@ function del(n,id){return req(store(n,'readwrite').delete(id))}
 async function activeVehicle(){const vs=await all('vehicles'),sel=await getSetting('activeVehicleId');return vs.find(v=>v.id===sel?.value)||vs.find(v=>v.status==='active')||vs[0]}
 async function setActiveVehicle(id){await dataServices.active(id)} async function list(n,id){return dataServices.list(n,id)}
 function toast(m){const e=document.createElement('div');e.className='toast';e.textContent=m;document.body.appendChild(e);setTimeout(()=>e.remove(),2200)}
-function navIcon(name){return '<b class="navico">'+TablohGarajProUI.semanticIcon(name)+'</b>'}
+function garageVehicleMark(){
+ return `<svg class="garage-vehicle-mark" viewBox="0 0 48 36" aria-hidden="true" focusable="false" fill="none" stroke-linecap="round" stroke-linejoin="round">
+ <path class="garage-mark-roof" d="M3 14 24 4l21 10M6 14v17m36-17v17M9 15h30M12 19h24" stroke="currentColor" stroke-width="2.1"/>
+ <g class="garage-mark-car" stroke="currentColor" stroke-width="1.9"><path d="m11 25 2.6-4.2h7.7l2.5 4.2 1.4 1.9v4.4H10v-4.4L11 25h12.8m-11.7 2.8h1.5m7.5 0h1.5M12.5 31.3v2m10-2v2"/></g>
+ <g class="garage-mark-moto" stroke="currentColor" stroke-width="1.7"><circle cx="29.8" cy="30.5" r="3"/><circle cx="38.6" cy="30.5" r="3"/><path d="m29.8 30.5 3-4.5 3.7.6 2.1 3.9m-2.1-3.9-.9-3.9h-1.8m-.9 3.3-1.9-1.3h-2"/></g>
+ </svg>`;
+}
+function navIcon(name){return '<b class="navico">'+(name==='cars'?garageVehicleMark():TablohGarajProUI.semanticIcon(name))+'</b>'}
 // Keep existing page DOM and selectors intact; only move app chrome out of the scroll viewport.
 function mountFixedAppFrame(){
  const screen=app.querySelector(':scope > .screen');
@@ -774,7 +781,7 @@ function openGarageDoor(){
  const frame=app.querySelector('.app-frame'),area=frame?.querySelector(':scope > .app-scroll');
  if(!area||document.visibilityState==='hidden'||window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches)return;
  const door=document.createElement('div');door.className='garage-shutter';door.setAttribute('aria-hidden','true');door.inert=true;
- door.innerHTML=`<span class="garage-shutter-mark">${TablohGarajProUI.semanticIcon('cars')}<b>${tr('cars')}</b></span><i></i>`;
+ door.innerHTML=`<div class="garage-shutter-mark"><span class="garage-shutter-icon">${garageVehicleMark()}</span><img class="garage-shutter-logo" src="assets/studio/header-logo.webp" alt="" width="720" height="240" draggable="false"></div><i></i>`;
  const clip=document.createElement('div');clip.className='garage-shutter-clip';clip.setAttribute('aria-hidden','true');clip.inert=true;
  const tools=area.querySelector('.tabloh-garage-head');
  if(tools)clip.style.insetBlockStart=Math.max(0,Math.ceil(tools.getBoundingClientRect().bottom-area.getBoundingClientRect().top+area.scrollTop))+'px';
@@ -787,9 +794,19 @@ async function showCars(){
  const vs=(await all('vehicles')).sort((a,b)=>Number(b.status==='active')-Number(a.status==='active')),ar=currentLang==='ar';
  if(location.hash!==requested)return;
  const entering=!app.querySelector('nav [data-nav="cars"].active');
- shell(`${appHeader()}<header class="module-action pg7-garage-tools tabloh-garage-head"><h1>${tr('cars')}</h1><div class="tabloh-garage-actions"><a class="secondary" href="#/tools">${TablohGarajProUI.semanticIcon('directory')} ${T('أدوات المركبة','Vehicle tools')}</a><button id="addCar" class="circle-add" aria-label="${T('إضافة مركبة','Add vehicle')}">＋</button></div></header><section class="vehicle-list pg7-garage">${vs.length?'':TablohGarajProUI.empty('emptygarage',ar,'لا توجد مركبات بعد','No vehicles yet')}${vs.map(v=>`<article class="vehicle-card gj-garage-card pg7-vehicle ${v.status==='active'?'current':''}"><div class="vehicle-card-media">${vehiclePhoto(v,'list-photo')}</div><div class="vehicle-info"><div class="vehicle-name-row">${TablohGarajUI.brandLogoHtml(v)||TablohBrand.html(v.make)}<h3 dir="auto">${esc(v.make)} ${esc(v.model)}</h3></div><p>${esc(v.year||'—')} · ${num(v.currentOdometer)} ${T('كم','km')}</p><span class="pg7-vehicle-state">${v.status==='active'?T('المركبة الحالية','Current vehicle'):T('غير نشطة','Inactive vehicle')}</span></div><div class="vehicle-card-actions"><button type="button" data-view="${esc(v.id)}" class="pg7-view">${T('عرض','View')}</button><button type="button" data-edit="${esc(v.id)}" class="edit-car">${T('تعديل','Edit')}</button>${v.status==='active'?'':`<button type="button" data-activate="${esc(v.id)}" class="pg7-activate">${T('تعيين كحالية','Set as current')}</button>`}</div></article>`).join('')}</section>`,'cars');
+ shell(`${appHeader()}<div class="tabloh-garage-room"><header class="tabloh-garage-banner"><span class="tabloh-parking-symbol" aria-hidden="true">${garageVehicleMark()}</span><h1>${T('الجراچ','The Garage')}</h1></header>
+ <div class="module-action pg7-garage-tools tabloh-garage-head"><div class="tabloh-garage-actions"><a class="secondary" href="#/tools">${TablohGarajProUI.semanticIcon('directory')} ${T('أدوات المركبة','Vehicle tools')}</a><button id="addCar" class="circle-add" aria-label="${T('إضافة مركبة','Add vehicle')}">＋</button></div></div>
+ <section class="vehicle-list pg7-garage" aria-label="${T('مركبات الجراچ','Garage vehicles')}">${vs.length?'':TablohGarajProUI.empty('emptygarage',ar,'لا توجد مركبات بعد','No vehicles yet')}
+ ${vs.map((v,i)=>{const id=esc(v.id),current=v.status==='active',media=vehiclePhoto(v,'list-photo'),photoAction=media.startsWith('<div class="vehicle-photo default-car ');return `<article class="vehicle-card gj-garage-card pg7-vehicle tabloh-garage-bay ${current?'current':''}">
+ <div class="tabloh-bay-scene"><span class="tabloh-bay-number" aria-hidden="true">${String(i+1).padStart(2,'0')}</span>
+ <div class="vehicle-card-media tabloh-bay-media">${media}${photoAction?`<button type="button" class="tabloh-garage-photo" data-garage-photo="${id}">＋ ${T('إضافة صورة','Add photo')}</button>`:''}</div>
+ <div class="vehicle-info tabloh-bay-info"><div class="vehicle-name-row">${TablohGarajUI.brandLogoHtml(v)||TablohBrand.html(v.make)}<h3 dir="auto" data-user-text>${esc(v.make)} ${esc(v.model)}</h3></div>
+ <p><bdi>${esc(v.year||'—')}</bdi> · <bdi dir="auto">${num(v.currentOdometer)} ${T('كم','km')}</bdi></p><span class="pg7-vehicle-state">${current?T('المركبة الحالية','Current vehicle'):T('غير نشطة','Inactive vehicle')}</span></div></div>
+ <div class="vehicle-card-actions tabloh-garage-row"><button type="button" data-view="${id}" class="pg7-view">${T('عرض','View')}</button><button type="button" data-edit="${id}" class="edit-car">${T('تعديل','Edit')}</button></div>
+ ${current?'':`<button type="button" data-activate="${id}" class="pg7-activate tabloh-garage-set-current">${T('تعيين كحالية','Set as current')}</button>`}</article>`}).join('')}</section></div>`,'cars');
  document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>routePath('#/cars/'+encodeURIComponent(b.dataset.view)));
  document.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>editVehicle(b.dataset.edit));
+ document.querySelectorAll('[data-garage-photo]').forEach(b=>b.onclick=()=>editVehicle(b.dataset.garagePhoto));
  document.querySelectorAll('[data-activate]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await setActiveVehicle(b.dataset.activate);await showCars()}catch{b.disabled=false;toast(T('تعذر اختيار المركبة','Could not select vehicle'))}});
  document.getElementById('addCar').onclick=addAnotherCar;
  if(entering)openGarageDoor();

@@ -446,10 +446,71 @@ html.dark #app .odo-studio-history button{color:#ffbd80}
  background:radial-gradient(ellipse at 50% 41%,#45648430,transparent 66%),repeating-linear-gradient(180deg,#101d2a 0,#283849 1px,#182737 9px,#111b28 12px,#090f18 13px);
  box-shadow:0 6px 16px #09121d70;animation:tabloh-garage-open 510ms cubic-bezier(.38,.05,.23,1) both;
 }
-#app .garage-shutter-mark{display:flex;align-items:center;gap:8px;padding:7px 11px;font-size:20px;border:1px solid #627891;border-radius:10px;background:#101d2a;color:#f5f7fa}
-#app .garage-shutter-mark svg{width:24px;height:24px;color:#ff9a43}
+#app .garage-shutter-mark{display:grid;justify-items:center;gap:6px;width:min(54%,182px)}
+#app .garage-shutter-icon{width:clamp(38px,11vw,54px);aspect-ratio:1;display:grid;place-items:center;border-radius:12px;border:1px solid #f59a47;background:#fff0df;color:#112d46}
+#app .garage-shutter-icon svg{display:block;width:85%;height:85%}
+#app .garage-shutter-icon :is(.garage-mark-car,.garage-mark-moto){color:#bc5405}
+#app .garage-shutter-logo{display:block;width:100%;height:auto;aspect-ratio:3;object-fit:contain;border:0;background:transparent;filter:url("studio/header-logo-dark.svg#night-wordmark")}
+#app nav [data-nav=cars] .navico .garage-vehicle-mark{width:clamp(23px,5.8vw,30px);height:auto;overflow:visible}
+#app nav [data-nav=cars].active .garage-mark-roof{color:var(--studio-ink,#123047)}
+
 #app .garage-shutter i{position:absolute;inset:auto 0 0;height:3px;background:#ff993d;box-shadow:0 0 11px #ee711e}
 @keyframes tabloh-garage-open{0%,8%{transform:translate3d(0,0,0)}100%{transform:translate3d(0,-104%,0)}}
 @media(prefers-reduced-motion:reduce){#app .garage-shutter{display:none;animation:none}}
 
 #app .garage-shutter-clip{position:absolute;inset:0;z-index:5;overflow:hidden;pointer-events:none}
+
+/* Garage interiors: text and controls on top of a single, text-free bay photograph. */
+#app .tabloh-garage-room{--bay-card:#f4f5f6;--bay-edge:#b7bcc3;--bay-text:#192431;--bay-photo-ink:#171b20;--bay-title:#fff1d8;max-width:1120px;margin:0 auto;padding:0 9px 12px}
+html.dark #app .tabloh-garage-room{--bay-card:#13283b;--bay-edge:#42576a;--bay-text:#f0f6fb;--bay-photo-ink:#f8f3e9}
+#app .tabloh-garage-banner{
+ position:relative;isolation:isolate;display:flex;justify-content:center;align-items:center;gap:10px;overflow:hidden;
+ min-height:clamp(68px,21vw,138px);padding:8px 14px;color:var(--bay-title);
+ border:clamp(5px,1.75vw,14px) solid #6d6861;border-block-start-color:#8f877f;border-radius:5px 5px 0 0;
+ background:radial-gradient(ellipse at 48% -6%,#f9a1467c 0%,transparent 65%),repeating-linear-gradient(180deg,#11181d 0,#414044 1px,#242529 4px,#181b1e 7px);
+ box-shadow:inset 0 0 0 2px #1a1818,0 3px 9px #211b2145;
+}
+#app .tabloh-garage-banner::before{content:'';position:absolute;inset:1px 31% auto;height:3px;border-radius:8px;background:#ffe8bd;box-shadow:0 0 10px 2px #ffb366,0 0 25px #ff9d52}
+#app .tabloh-garage-banner::after{content:'';position:absolute;z-index:-1;inset:auto 5% 10% 5%;height:clamp(5px,2vw,13px);opacity:.92;background:repeating-linear-gradient(130deg,#f99d23 0 8px,#271e17 8px 16px);clip-path:polygon(0 0,13% 0,13% 100%,0 100%,0 0,87% 0,100% 0,100% 100%,87% 100%,87% 0)}
+#app .tabloh-garage-banner h1{margin:0;text-shadow:0 0 8px #f78d3a,0 2px 1px #743709;color:inherit;font-size:clamp(25px,7.2vw,65px);line-height:1.2;font-weight:900}
+#app .tabloh-parking-symbol{display:grid;place-items:center;width:clamp(27px,8vw,55px);aspect-ratio:1;border:1px solid #ffd098;border-radius:8px;color:#ffe9ce;box-shadow:0 0 5px #ff9d40}
+#app .tabloh-parking-symbol svg{width:90%;height:90%}
+#app .tabloh-garage-room .tabloh-garage-head{margin:0 0 7px!important;padding:7px 4px!important;min-height:0!important}
+#app .tabloh-garage-room .tabloh-garage-actions{width:100%;display:flex;justify-content:space-between}
+#app .tabloh-garage-room .pg7-garage{display:grid!important;gap:9px!important;padding:0!important;margin:0!important}
+#app .tabloh-garage-room .tabloh-garage-bay{display:block!important;min-width:0;padding:0!important;margin:0!important;overflow:hidden;border-radius:clamp(12px,3vw,20px);border:1px solid var(--bay-edge);box-shadow:0 3px 7px #191f2819;background:var(--bay-card)!important;color:var(--bay-text)}
+#app .tabloh-bay-scene{
+ position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;
+ gap:clamp(4px,1vw,12px);min-height:clamp(122px,36vw,306px);
+ padding:clamp(19px,7vw,53px) 7.2% clamp(11px,3.6vw,30px);
+ background:#bcb1a1 url("studio/garage-bay.webp") center center/100% 100% no-repeat;
+}
+#app .tabloh-bay-number{position:absolute;inset-inline-end:2%;inset-block-start:22%;width:clamp(17px,4.1vw,38px);aspect-ratio:.8;display:grid;place-items:center;background:#ffb330;border:1px solid #ffcf63;border-radius:4px;box-shadow:0 1px 3px #1a140a60;color:#211d18;font-weight:900;font-size:clamp(9px,2.95vw,28px);direction:ltr}
+#app .tabloh-bay-scene .tabloh-bay-media{grid-column:1;grid-row:1;position:relative;min-width:0;width:100%!important;min-height:0!important;height:clamp(88px,27vw,220px)!important;margin:0!important;border:0!important;background:none!important}
+#app .tabloh-bay-media .list-photo{width:100%!important;height:100%!important;min-height:0!important;border-radius:6px;border:0;background-color:transparent;overflow:hidden}
+#app .tabloh-bay-media .list-photo img{width:100%;height:100%;object-fit:cover}
+#app .tabloh-bay-media :is(.gj-vehicle-render,.motorcycle-photo) img{object-fit:contain;background:none}
+#app .tabloh-bay-media .default-car>span{display:none!important}
+#app .tabloh-bay-media :is(.motorcycle-photo .moto-photo-disclaimer,.gj-vehicle-render small),#app .tabloh-garage-photo{position:absolute!important;inset:auto 50% 4px auto!important;transform:translateX(50%);width:max-content;max-width:94%;padding:3px 6px;border:0;border-radius:8px;background:#102639e8;color:#fff;font-size:clamp(8px,2.3vw,12px);line-height:1.3;text-align:center}
+#app .tabloh-garage-photo{min-height:24px;cursor:pointer}
+#app .tabloh-bay-scene .tabloh-bay-info{grid-column:2;grid-row:1;display:grid;gap:clamp(3px,1.2vw,9px);justify-items:center;align-content:center;min-width:0;padding:2px;margin:0;text-align:center;color:var(--bay-photo-ink)}
+#app .tabloh-bay-info .vehicle-name-row{display:flex;align-items:center;justify-content:center;gap:4px;min-width:0;max-width:100%}
+#app .tabloh-bay-info .vehicle-name-row h3{margin:0;min-width:0;overflow-wrap:anywhere;color:inherit;font-size:clamp(11px,3.3vw,26px);line-height:1.16;font-weight:850}
+#app .tabloh-bay-info .vehicle-name-row :is(.brand-logo,img){max-width:clamp(20px,5vw,45px);max-height:clamp(20px,5vw,45px);flex:none}
+#app .tabloh-bay-info p{margin:0;color:inherit;font-size:clamp(9px,2.55vw,17px);font-weight:650}
+#app .tabloh-bay-info .pg7-vehicle-state{font-size:clamp(8px,2.25vw,15px);line-height:1.3;padding:3px 6px;margin:0;background:#e1f3e8;color:#155f40;max-width:100%}
+#app .tabloh-garage-bay.current .pg7-vehicle-state{background:#ffeddb;color:#603709}
+#app .tabloh-garage-bay .tabloh-garage-row{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:0!important;padding:6px 8px!important;border-top:1px solid var(--bay-edge)}
+#app .tabloh-garage-row button,#app .tabloh-garage-set-current{width:100%;min-height:33px!important;margin:0!important;padding:3px 5px!important;font-size:clamp(11px,2.9vw,17px);color:var(--bay-text)}
+#app .tabloh-garage-row .pg7-view{background:linear-gradient(105deg,#ff9f27,#ff800a)!important;color:#231509!important}
+#app .tabloh-garage-bay .tabloh-garage-set-current{display:block;width:calc(100% - 16px);margin:1px 8px 7px!important}
+html.dark #app .tabloh-bay-scene::before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,#0a192ac9,#0a192a70 50%,#17233152);pointer-events:none}
+
+html[dir=rtl] #app .tabloh-bay-number{left:2%;right:auto}
+html[dir=ltr] #app .tabloh-bay-number{right:2%;left:auto}
+#app .pg7-vehicle .tabloh-bay-info .vehicle-name-row{display:flex!important;flex-wrap:nowrap!important;align-items:center!important;justify-content:center!important;gap:5px!important}
+html[dir=rtl] #app .pg7-vehicle .tabloh-bay-info .vehicle-name-row{direction:rtl}
+html[dir=ltr] #app .pg7-vehicle .tabloh-bay-info .vehicle-name-row{direction:ltr}
+#app .pg7-vehicle .tabloh-bay-info .vehicle-name-row h3{font-size:clamp(11px,3.3vw,26px);line-height:1.16}
+#app .pg7-vehicle .tabloh-bay-info .vehicle-name-row :is(.brand-logo,.gj-brand-logo,.gj-brand){width:clamp(22px,6.6vw,44px)!important;height:clamp(22px,6.6vw,44px)!important;min-width:0!important;margin:0!important}
+#app .tabloh-garage-bay .tabloh-garage-set-current{border:1px solid var(--bay-edge);border-radius:11px;background:var(--bay-card);font-weight:700}

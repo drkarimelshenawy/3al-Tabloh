@@ -35,25 +35,36 @@ const types={'.html':'text/html','.js':'application/javascript','.mjs':'applicat
    const dashboard=page.locator('.tabloh-dashboard');await dashboard.waitFor();
    const name=lang==='ar'?'جراچي':'My Garage',carShortcut=dashboard.locator('.dashboard-shortcuts a[href="#/cars"]');
    assert.equal((await carShortcut.textContent()).trim(),name);
-   const nav=page.locator('nav [data-nav=cars]');assert.equal((await nav.textContent()).trim(),name);
+   const nav=page.locator('nav [data-nav=cars]');assert.equal((await nav.textContent()).trim(),name);assert.equal(await nav.locator('.garage-mark-car').count(),1);assert.equal(await nav.locator('.garage-mark-moto').count(),1);
    const hook=()=>page.evaluate(()=>{
     window.garageStarts=0;
     new MutationObserver(rows=>{for(const r of rows)for(const x of r.addedNodes)if(x.matches?.('.garage-shutter-clip'))window.garageStarts++}).observe(document.querySelector('#app'),{childList:true,subtree:true});
    });
    await hook();
    await carShortcut.click();
-   const header=page.locator('.tabloh-garage-head h1'),door=page.locator('.garage-shutter'),first=page.locator('.pg7-vehicle').first();
-   await header.waitFor();assert.equal(await header.textContent(),name);
+   const inside=lang==='ar'?'الجراچ':'The Garage',header=page.locator('.tabloh-garage-banner h1'),door=page.locator('.garage-shutter'),first=page.locator('.pg7-vehicle').first();
+   await header.waitFor();assert.equal(await header.textContent(),inside);
    assert.match(await page.locator('.tabloh-garage-actions a').textContent(),lang==='ar'?/أدوات المركبة/:/Vehicle tools/);
+   const bay=first.locator('.tabloh-bay-scene');
+   const layout=await bay.evaluate(async el=>{const m=el.querySelector('.tabloh-bay-media').getBoundingClientRect(),i=el.querySelector('.tabloh-bay-info').getBoundingClientRect(),n=el.querySelector('.tabloh-bay-number');const url=getComputedStyle(el).backgroundImage.match(/url\("(.+)"\)/)?.[1];const img=new Image();img.src=url||'';await img.decode();return {aligned:document.documentElement.dir==='rtl'?m.left>=i.right:i.left>=m.right,rects:m.width>0&&i.width>0,image:img.naturalWidth,number:n.textContent,numberSide:document.documentElement.dir==='rtl'?n.getBoundingClientRect().right<m.left:n.getBoundingClientRect().left>m.right}});
+   assert.equal(layout.aligned,true);assert.equal(layout.rects,true);assert.equal(layout.image,1440);assert.equal(layout.number,'01');assert.equal(layout.numberSide,true);
+   assert.equal(await first.locator('[data-view]').count(),1);assert.equal(await first.locator('[data-edit]').count(),1);
    const over=await door.evaluate(el=>{
     const r=el.parentElement.getBoundingClientRect(),b=document.querySelector('#addCar'),br=b.getBoundingClientRect();
     const animation=el.getAnimations()[0];animation.pause();animation.currentTime=170;
     return {pointer:getComputedStyle(el).pointerEvents,inert:el.inert,hidden:el.getAttribute('aria-hidden'),duration:animation.effect.getComputedTiming().duration,from:document.elementFromPoint(br.x+br.width/2,br.y+br.height/2)?.closest('button')===b,viewport:r.height,belowToolbar:r.top>=document.querySelector('.tabloh-garage-head').getBoundingClientRect().bottom-1};
    });assert.deepEqual({...over,viewport:1},{pointer:'none',inert:true,hidden:'true',duration:510,from:true,viewport:1,belowToolbar:true});assert.ok(over.viewport>0);
+   const art=await door.evaluate(async el=>{
+    const mark=el.querySelector('.garage-shutter-mark'),icon=mark.querySelector('svg'),logo=mark.querySelector('img'),header=document.querySelector('.app-header .studio-header-logo');
+    await logo.decode();return {text:mark.textContent.trim(),same:logo.getAttribute('src')===header.getAttribute('src'),shared:icon.outerHTML===document.querySelector('nav [data-nav=cars] svg').outerHTML,car:!!icon.querySelector('.garage-mark-car'),bike:!!icon.querySelector('.garage-mark-moto'),stacked:logo.getBoundingClientRect().top>=icon.getBoundingClientRect().bottom,follow:doorAnimation()};
+    function doorAnimation(){const old=el.getAnimations()[0];old.currentTime=110;const x1=icon.getBoundingClientRect().y,y1=logo.getBoundingClientRect().y;old.currentTime=200;const x2=icon.getBoundingClientRect().y,y2=logo.getBoundingClientRect().y;old.currentTime=125;return x2<x1&&Math.abs((x2-x1)-(y2-y1))<1}
+   });
+   assert.deepEqual(art,{text:'',same:true,shared:true,car:true,bike:true,stacked:true,follow:true});
    if(lang==='ar'&&width===390&&process.env.GARAGE_CAPTURE)await page.screenshot({path:process.env.GARAGE_CAPTURE+'-opening.png'});
    await door.evaluate(el=>el.getAnimations()[0]?.play());await door.waitFor({state:'detached'});
    assert.equal(await page.evaluate(()=>window.garageStarts),1);
    if(lang==='ar'&&width===390&&process.env.GARAGE_CAPTURE)await page.screenshot({path:process.env.GARAGE_CAPTURE+'-open.png'});
+   await first.locator('[data-garage-photo]').click();await page.locator('#vehicleSheetForm #vehiclePhotoInput').waitFor({state:'attached'});await page.locator('.bottom-sheet .sheet-close').click();
    await page.locator('.pg7-vehicle [data-activate]').first().click();
    await first.getByText(/Corolla/).waitFor();assert.equal(await page.evaluate(()=>window.garageStarts),1);
    await first.locator('[data-view]').click();await page.waitForURL(/#\/cars\/fixture-2$/);
