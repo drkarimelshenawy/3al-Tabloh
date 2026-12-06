@@ -16,6 +16,27 @@ def adb(*args):
     return subprocess.check_output(["adb", *args], timeout=60)
 
 
+def install_candidate(apk):
+    # The emulator may restart system_server under load. Wait for Android's
+    # package service, then use the normal installer with the complete APK.
+    for attempt in range(3):
+        adb("wait-for-device")
+        for _ in range(60):
+            service = adb("shell", "service", "check", "package").decode()
+            if service.strip() == "Service package: found":
+                break
+            time.sleep(2)
+        result = subprocess.run(["adb", "install", "--no-incremental", "--no-streaming", "-r", apk],
+                                capture_output=True, text=True, timeout=150)
+        if result.returncode == 0:
+            return
+        reason = result.stdout + result.stderr
+        print(reason, flush=True)
+        if attempt == 2 or not any(text in reason for text in (
+                "Can't find service: package", "device offline", "device not found", "DeadObjectException")):
+            raise RuntimeError("Android package installation failed")
+
+
 def launch():
     adb("shell", "am", "start", "-W", "-n", PACKAGE + "/.MainActivity")
 
@@ -117,7 +138,10 @@ except AssertionError as error:
     onboarding_error = error
 (EVIDENCE / "before.png").write_bytes(adb("exec-out", "screencap", "-p"))
 adb("shell", "am", "force-stop", PACKAGE)
-adb("install", "-r", os.environ["CANDIDATE_APK"])
+adb("unroot")
+install_candidate(os.environ["CANDIDATE_APK"])
+adb("root")
+adb("wait-for-device")
 assert "versionName=1.0.9.0" in adb("shell", "dumpsys", "package", PACKAGE).decode()
 after_trip = adb("shell", "cat", trip_path)
 assert before_trip == after_trip and json.loads(after_trip)["vehicleId"] == "qa-upgrade-car"
