@@ -144,7 +144,7 @@ def verify_trip():
     after = adb("shell", "cat", trip_path)
     assert before == after and json.loads(after)["vehicleId"] == "qa-upgrade-car"
     digest = hashlib.sha256(after).hexdigest()
-    (EVIDENCE / "trip-upgrade.txt").write_text("1.0.9.0 → 1.0.9.1 via install -r. Completed native trip SHA-256 before and after: " + digest + "\n")
+    (EVIDENCE / "trip-upgrade.txt").write_text("1.0.9.0 → 1.0.9.2 via install -r. Completed native trip SHA-256 before and after: " + digest + "\n")
     print("PASS signed in-place upgrade preserved the finished trip byte-for-byte", flush=True)
 
 
@@ -158,4 +158,4 @@ adb("install", os.environ["BASELINE_APK"])
 assert "versionName=1.0.9.0" in adb("shell", "dumpsys", "package", PACKAGE).decode()
 adb("shell", "pm", "grant", PACKAGE, "android.permission.POST_NOTIFICATIONS")
 {"profile": verify_profile, "trip": verify_trip}[os.environ["UPGRADE_FIXTURE"]]()
-assert "versionName=1.0.9.1" in adb("shell", "dumpsys", "package", PACKAGE).decode()
+assert "versionName=1.0.9.2" in adb("shell", "dumpsys", "package", PACKAGE).decode()
