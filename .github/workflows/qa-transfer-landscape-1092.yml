@@ -1,0 +1,28 @@
+name: Transfer verified AlTabloh 1.0.9.2 QA package
+on:
+  push:
+    branches: [qa/altabloh-1092-transfer-20261206]
+    paths: ['.github/workflows/qa-transfer-landscape-1092.yml']
+permissions:
+  actions: read
+  contents: read
+jobs:
+  transfer:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Retrieve only the signed and tested bundle
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/47713435548" | jq -e '.head_sha=="98c15b5b47d27be60cfe0ee6db5ae3737086a256" and .conclusion=="success"'
+          gh release download "qa-altabloh-1092-98c15b5b47d27be60cfe0ee6db5ae3737086a256" --repo "$GITHUB_REPOSITORY" --pattern al-tabloh-1092-qa.zip
+          unzip -tq al-tabloh-1092-qa.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-altabloh-1092-transfer
+          path: al-tabloh-1092-qa.zip
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
