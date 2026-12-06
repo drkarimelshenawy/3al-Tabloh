@@ -1,6 +1,15 @@
 package com.altabloh.app;
 
 import android.content.Intent;
+import android.Manifest;
+import android.app.NotificationManager;
+import android.app.role.RoleManager;
+import android.content.pm.ShortcutInfo;
+import android.content.pm.ShortcutManager;
+import android.graphics.drawable.Icon;
+import android.os.Build;
+import com.getcapacitor.annotation.Permission;
+import com.getcapacitor.annotation.PermissionCallback;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.drawable.Drawable;
@@ -21,8 +30,13 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.JSObject;
 
 /** User-controlled HOME settings. No privileged writes, no automatic role changes. */
-@CapacitorPlugin(name = "TablohDrive")
+@CapacitorPlugin(name = "TablohDrive", permissions = {@Permission(alias = "launcherNotifications", strings = {Manifest.permission.POST_NOTIFICATIONS})})
 public class TablohDrivePlugin extends Plugin {
+    static final String OPEN_DRIVE = "com.altabloh.app.action.OPEN_DRIVE";
+    static final String OPEN_AUTOHOME = "com.altabloh.app.action.OPEN_AUTOHOME";
+    private static final String SHORTCUT_DRIVE = "tabloh-drive";
+    private static final String SHORTCUT_AUTOHOME = "tabloh-autohome";
+
     private final android.util.LruCache<String,String> launcherIcons=new android.util.LruCache<>(120);
     private android.content.BroadcastReceiver packageReceiver;
     @Override public void load(){
@@ -101,6 +115,87 @@ public class TablohDrivePlugin extends Plugin {
             call.reject("HOME_SETTINGS_UNAVAILABLE");
         }
     }
+    private boolean launcherNotificationsAllowed() {
+        final NotificationManager manager = getContext().getSystemService(NotificationManager.class);
+        return manager != null && manager.areNotificationsEnabled();
+    }
+
+    @PluginMethod public void shortcutSetupStatus(PluginCall call) {
+        JSObject result = new JSObject();
+        boolean supported = false;
+        if (Build.VERSION.SDK_INT >= 26) {
+            final ShortcutManager manager = getContext().getSystemService(ShortcutManager.class);
+            try { supported = manager != null && manager.isRequestPinShortcutSupported(); }
+            catch (IllegalStateException ignored) { /* Launcher unavailable while device is locked. */ }
+        }
+        result.put("pinSupported", supported);
+        result.put("notificationsAllowed", launcherNotificationsAllowed());
+        call.resolve(result);
+    }
+
+    @PluginMethod public void pinCockpitShortcut(PluginCall call) {
+        final String mode = call.getString("mode");
+        if (!"drive".equals(mode) && !"autohome".equals(mode)) { call.reject("INVALID_COCKPIT_MODE"); return; }
+        if (Build.VERSION.SDK_INT < 26) { call.reject("PIN_UNSUPPORTED"); return; }
+        final boolean auto = "autohome".equals(mode);
+        getActivity().runOnUiThread(() -> {
+            try {
+                final ShortcutManager manager = getContext().getSystemService(ShortcutManager.class);
+                if (manager == null || !manager.isRequestPinShortcutSupported()) {
+                    call.reject("PIN_UNSUPPORTED");
+                    return;
+                }
+                final String id = auto ? SHORTCUT_AUTOHOME : SHORTCUT_DRIVE;
+                final Intent target = new Intent(getContext(), MainActivity.class)
+                    .setAction(auto ? OPEN_AUTOHOME : OPEN_DRIVE)
+                    .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                final ShortcutInfo shortcut = new ShortcutInfo.Builder(getContext(), id)
+                    .setShortLabel(auto ? "AutoHome" : "Drive Mode")
+                    .setLongLabel(auto ? "3al-Tabloh AutoHome" : "3al-Tabloh Drive Mode")
+                    .setIcon(Icon.createWithResource(getContext(), auto ? R.drawable.tabloh_shortcut_autohome : R.drawable.tabloh_shortcut_drive))
+                    .setIntent(target)
+                    .build();
+                if (!manager.requestPinShortcut(shortcut, null)) { call.reject("PIN_UNSUPPORTED"); return; }
+                final JSObject result = new JSObject();
+                result.put("requested", true); // Android still waits for the user's launcher confirmation.
+                call.resolve(result);
+            } catch (RuntimeException unavailable) { call.reject("PIN_UNAVAILABLE"); }
+        });
+    }
+
+    @PluginMethod public void requestLauncherRole(PluginCall call) {
+        if (Build.VERSION.SDK_INT >= 29) {
+            final RoleManager role = getContext().getSystemService(RoleManager.class);
+            if (role != null && role.isRoleAvailable(RoleManager.ROLE_HOME)) {
+                if (role.isRoleHeld(RoleManager.ROLE_HOME)) { status(call); return; }
+                try {
+                    startActivityForResult(call, role.createRequestRoleIntent(RoleManager.ROLE_HOME), "launcherRoleResult");
+                    return;
+                } catch (RuntimeException unavailable) { /* Fall back to the standard HOME picker. */ }
+            }
+        }
+        openHomeSettings(call);
+    }
+
+    @com.getcapacitor.annotation.ActivityCallback
+    private void launcherRoleResult(PluginCall call, androidx.activity.result.ActivityResult result) {
+        if (call != null) status(call);
+    }
+
+    @PluginMethod public void requestLauncherNotifications(PluginCall call) {
+        if (Build.VERSION.SDK_INT >= 33 && getPermissionState("launcherNotifications") != com.getcapacitor.PermissionState.GRANTED) {
+            requestPermissionForAlias("launcherNotifications", call, "launcherNotificationsResult");
+            return;
+        }
+        launcherNotificationsResult(call);
+    }
+
+    @PermissionCallback private void launcherNotificationsResult(PluginCall call) {
+        final JSObject result = new JSObject();
+        result.put("allowed", launcherNotificationsAllowed());
+        call.resolve(result);
+    }
+
     /** Visible launchable apps only. Android 11+ queries are limited to MAIN/LAUNCHER. */
     @PluginMethod
     public void listApps(PluginCall call) {

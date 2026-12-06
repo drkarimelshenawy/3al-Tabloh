@@ -76,19 +76,14 @@ if(!xml.includes(mediaMarker)){
  xml=xml.replace('</application>',service+'    </application>');
 }
 verifyOrWrite(manifest,xml);
-let java=fs.readFileSync(activity,'utf8').replaceAll('https://localhost/cockpit/index.html"','https://localhost/cockpit/index.html?mode=autohome"');
-const begin='// 3al-Tabloh AutoHome HOME intent dispatch';
-const dispatch=`
-        ${begin}
-        if (getIntent() != null && getIntent().hasCategory(android.content.Intent.CATEGORY_HOME)
-                && getBridge() != null && getBridge().getWebView() != null) {
-            getBridge().getWebView().post(() ->
-                getBridge().getWebView().loadUrl("https://localhost/cockpit/index.html?mode=autohome"));
-        }
-`;
-if(!java.includes(begin)){
+let java=fs.readFileSync(activity,'utf8');
+const legacyDispatch=/[\r\n]+        \/\/ 3al-Tabloh AutoHome HOME intent dispatch[\s\S]*?\n        }\r?\n/;
+const legacyNewIntent=/[\r\n]+    \/\/ 3al-Tabloh AutoHome HOME onNewIntent[\s\S]*?\n    }\r?\n/;
+java=java.replace(legacyDispatch,'\n').replace(legacyNewIntent,'\n');
+const dispatch='dispatchTablohCockpitIntent(getIntent());';
+if(!java.includes(dispatch)){
  if(!java.includes('super.onCreate(savedInstanceState);'))throw Error('Capacitor MainActivity onCreate not found');
- java=java.replace('super.onCreate(savedInstanceState);','super.onCreate(savedInstanceState);'+dispatch);
+ java=java.replace('super.onCreate(savedInstanceState);','super.onCreate(savedInstanceState);\n        '+dispatch);
 }
 const pluginSource=path.resolve(__dirname,'..','src','native','android','TablohDrivePlugin.java');
 const pluginTarget=path.join(base,'java','com','altabloh','app','TablohDrivePlugin.java');
@@ -111,23 +106,39 @@ if(!java.includes(call)){
  if(!java.includes('super.onCreate(savedInstanceState);'))throw Error('Cannot register Drive plugin');
  java=java.replace('super.onCreate(savedInstanceState);',call+'\n        super.onCreate(savedInstanceState);');
 }
-const newIntentMarker='// 3al-Tabloh AutoHome HOME onNewIntent';
-if(!java.includes(newIntentMarker)){
+const intentMarker='// 3al-Tabloh explicit cockpit destinations';
+if(!java.includes(intentMarker)){
  const last=java.lastIndexOf('}');
- if(last<0)throw Error('MainActivity Java closing brace not found');
+ if(last<0||/void\s+onNewIntent\s*\(/.test(java))throw Error('Unknown MainActivity intent handler');
  const method=`
-    ${newIntentMarker}
+    ${intentMarker}
+    private void dispatchTablohCockpitIntent(android.content.Intent intent) {
+        if (intent == null || getBridge() == null || getBridge().getWebView() == null) return;
+        final String action = intent.getAction();
+        final String mode;
+        if (intent.hasCategory(android.content.Intent.CATEGORY_HOME)
+                || TablohDrivePlugin.OPEN_AUTOHOME.equals(action)) mode = "autohome";
+        else if (TablohDrivePlugin.OPEN_DRIVE.equals(action)) mode = "drive";
+        else return;
+        final String url = "https://localhost/cockpit/index.html?mode=" + mode;
+        final android.webkit.WebView view = getBridge().getWebView();
+        view.post(() -> { if (!url.equals(view.getUrl())) view.loadUrl(url); });
+    }
+
     @Override public void onNewIntent(android.content.Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
-        if (intent != null && intent.hasCategory(android.content.Intent.CATEGORY_HOME)
-                && getBridge() != null && getBridge().getWebView() != null) {
-            getBridge().getWebView().post(() ->
-                getBridge().getWebView().loadUrl("https://localhost/cockpit/index.html?mode=autohome"));
-        }
+        dispatchTablohCockpitIntent(intent);
     }
 `;
  java=java.slice(0,last)+method+java.slice(last);
+}
+for(const name of ['tabloh_shortcut_drive','tabloh_shortcut_autohome']){
+ const source=path.resolve(__dirname,'..','src','native','android',name+'.xml');
+ const target=path.join(base,'res','drawable',name+'.xml');
+ const art=fs.readFileSync(source,'utf8');
+ if(check){if(!fs.existsSync(target)||fs.readFileSync(target,'utf8')!==art)throw Error('Missing cockpit shortcut icon '+name);}
+ else{fs.mkdirSync(path.dirname(target),{recursive:true});fs.writeFileSync(target,art);}
 }
 // Optional experimental bridge; existing Drive, HOME and trip registration remain unchanged.
 for(const name of ['TablohIntegrationPlugin.java','TablohIntegrationPolicy.java']){
