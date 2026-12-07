@@ -1,6 +1,9 @@
 package com.altabloh.app;
 
 import android.content.Intent;
+import android.net.Uri;
+import android.webkit.RenderProcessGoneDetail;
+import android.webkit.WebView;
 import android.Manifest;
 import android.app.NotificationManager;
 import android.app.role.RoleManager;
@@ -28,6 +31,7 @@ import com.getcapacitor.PluginCall;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.JSObject;
+import com.getcapacitor.WebViewListener;
 
 /** User-controlled HOME settings. No privileged writes, no automatic role changes. */
 @CapacitorPlugin(name = "TablohDrive", permissions = {@Permission(alias = "launcherNotifications", strings = {Manifest.permission.POST_NOTIFICATIONS})})
@@ -39,6 +43,53 @@ public class TablohDrivePlugin extends Plugin {
 
     private final android.util.LruCache<String,String> launcherIcons=new android.util.LruCache<>(120);
     private android.content.BroadcastReceiver packageReceiver;
+    // Main-thread only. The view's flag is not a wake lock and cannot turn the screen back on.
+    private boolean foreground;
+    private boolean driveScreenRequested;
+    private boolean driveScreenListenerRegistered;
+    private final WebViewListener driveScreenNavigation = new WebViewListener() {
+        @Override public void onPageStarted(WebView view) {
+            // Includes Android back, changes of cockpit mode and non-cockpit destinations.
+            driveScreenRequested = false;
+            view.setKeepScreenOn(false);
+        }
+
+        @Override public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+            onPageStarted(view);
+            return false; // Clearing the display flag is not renderer recovery.
+        }
+    };
+
+    private static boolean isDriveScreen(String url) {
+        if (url == null) return false;
+        Uri page = Uri.parse(url);
+        return "https".equals(page.getScheme()) && "localhost".equals(page.getAuthority())
+                && "/cockpit/index.html".equals(page.getPath())
+                && "drive".equals(page.getQueryParameter("mode"));
+    }
+
+    private void updateDriveScreen() {
+        WebView view = getBridge() == null ? null : getBridge().getWebView();
+        if (view != null) view.setKeepScreenOn(foreground && driveScreenRequested && isDriveScreen(view.getUrl()));
+    }
+
+    @Override protected void handleOnResume() {
+        super.handleOnResume();
+        // The bridge installs its final WebView listeners after plugin load.
+        if (!driveScreenListenerRegistered) {
+            getBridge().addWebViewListener(driveScreenNavigation);
+            driveScreenListenerRegistered = true;
+        }
+        foreground = true;
+        updateDriveScreen();
+    }
+
+    @Override protected void handleOnPause() {
+        foreground = false;
+        updateDriveScreen();
+        super.handleOnPause();
+    }
+
     @Override public void load(){
         packageReceiver=new android.content.BroadcastReceiver(){@Override public void onReceive(android.content.Context context,Intent intent){
             String pkg=intent.getData()==null?null:intent.getData().getSchemeSpecificPart();if(pkg!=null)launcherIcons.remove(pkg);else launcherIcons.evictAll();
@@ -48,6 +99,13 @@ public class TablohDrivePlugin extends Plugin {
         if(android.os.Build.VERSION.SDK_INT>=33)getContext().registerReceiver(packageReceiver,filter,android.content.Context.RECEIVER_NOT_EXPORTED);else getContext().registerReceiver(packageReceiver,filter);
     }
     @Override protected void handleOnDestroy(){
+        foreground = false;
+        driveScreenRequested = false;
+        updateDriveScreen();
+        if (driveScreenListenerRegistered && getBridge() != null) {
+            getBridge().removeWebViewListener(driveScreenNavigation);
+            driveScreenListenerRegistered = false;
+        }
         if(packageReceiver!=null){try{getContext().unregisterReceiver(packageReceiver);}catch(Exception ignored){}packageReceiver=null;}
         launcherIcons.evictAll();hiddenUnlockedAt=0;super.handleOnDestroy();
     }
@@ -372,6 +430,8 @@ public class TablohDrivePlugin extends Plugin {
         if (driving == null) { call.reject("INVALID_CHROME_STATE"); return; }
         getActivity().runOnUiThread(() -> {
             try {
+                driveScreenRequested = driving && isDriveScreen(getBridge().getWebView().getUrl());
+                updateDriveScreen();
                 applyStatusBar(driving, Boolean.TRUE.equals(immersive));
                 call.resolve();
             } catch (Exception e) { call.reject("CHROME_UNAVAILABLE"); }
