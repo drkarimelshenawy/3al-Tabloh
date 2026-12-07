@@ -123,22 +123,41 @@
    }catch{tell(say('ماقدرناش نقفل الشاشة.','Could not lock the screen.'))}
    finally{lock.disabled=false}
   };
+  // A same-document entry lets Android WebView Back dismiss only the saver.
+  const historyKey='tablohAutoHomeStandby';
+  let returning=false,leaving=false;
+  const historyIsStandby=()=>root.history?.state?.[historyKey]===true;
+  function rememberStandby(){
+   if(historyIsStandby())return;
+   try{root.history.pushState({...root.history.state,[historyKey]:true},'')}catch{}
+  }
+  function returnToAutoHome(){
+   if(leaving||returning||!historyIsStandby())return;
+   returning=true;
+   try{root.history.back()}catch{returning=false}
+  }
+  root.addEventListener('popstate',()=>{
+   returning=false;
+   if(!historyIsStandby()){if(standby.open)standby.close();return}
+   if(!standby.open){open();if(!standby.open)returnToAutoHome()}
+  });
+  root.addEventListener('pageshow',()=>{leaving=false;returning=false});
   function open(){
    tap=null;down=null;
-   if(!safe()||standby.open||doc.querySelector('dialog[open], #cockpit > details[open]'))return;
+   if(!safe()||returning||standby.open||doc.querySelector('dialog[open], #cockpit > details[open]'))return;
    standby.dataset.theme=prefs.theme;standby.dataset.size=prefs.size;tell('');
    face.style.setProperty('--standby-dim',String((prefs.theme==='night'?0.76:1)*prefs.dim/100));
    const nodes={signature:[analog,analogReadout],mono:[digital,meridiem],night:[digital,meridiem],split:[split,meridiem],orbit:[orbit,digital,meridiem],instrument:[analog,analogReadout],led:[digital,meridiem]};
-   view.replaceChildren(...nodes[prefs.theme]);standby.showModal();awake(!doc.hidden);captureBattery();tick();
+   view.replaceChildren(...nodes[prefs.theme]);standby.showModal();rememberStandby();awake(!doc.hidden);captureBattery();tick();
   }
   function syncSafety(){
    start.disabled=!safe();
    if(!safe()){if(standby.open)standby.close();doc.querySelector('.standby-settings[open]')?.close()}
   }
   start.onclick=open;tapExit.onclick=()=>standby.close();
-  standby.addEventListener('close',()=>{root.clearTimeout(timer);timer=0;awake(false)});
+  standby.addEventListener('close',()=>{root.clearTimeout(timer);timer=0;awake(false);returnToAutoHome()});
   doc.addEventListener('visibilitychange',()=>{if(doc.hidden){awake(false);root.clearTimeout(timer);timer=0;tap=null;down=null}else{syncSafety();if(standby.open&&safe())awake(true);tick()}});
-  root.addEventListener('pagehide',()=>{awake(false);root.clearTimeout(timer);timer=0;if(standby.open)standby.close()});
+  root.addEventListener('pagehide',()=>{leaving=true;awake(false);root.clearTimeout(timer);timer=0;if(standby.open)standby.close()});
   root.addEventListener('tabloh-drive-navigation-summary',e=>{route=e.detail?.phase||'';syncSafety()});
   let speedTimer=0;
   root.addEventListener('tabloh-speed',e=>{
