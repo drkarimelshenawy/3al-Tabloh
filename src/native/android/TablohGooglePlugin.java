@@ -1,5 +1,6 @@
 package com.altabloh.app;
 
+import android.accounts.Account;
 import android.app.Activity;
 import android.content.Intent;
 import android.os.CancellationSignal;
@@ -13,6 +14,10 @@ import androidx.credentials.CustomCredential;
 import androidx.credentials.ClearCredentialStateRequest;
 import androidx.credentials.exceptions.GetCredentialException;
 import androidx.credentials.exceptions.ClearCredentialException;
+import com.google.android.gms.auth.api.identity.AuthorizationRequest;
+import com.google.android.gms.auth.api.identity.Identity;
+import com.google.android.gms.common.api.Scope;
+import java.util.Arrays;
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption;
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
 import com.getcapacitor.JSObject;
@@ -26,6 +31,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 /** Google user-account flow; deliberately independent of AppCore Firebase authentication. */
 @CapacitorPlugin(name="TablohGoogle")
 public final class TablohGooglePlugin extends Plugin {
+    private static final String DRIVE_SCOPE="https://www.googleapis.com/auth/drive.file";
     private final AtomicBoolean busy=new AtomicBoolean();
     private final AtomicBoolean registryBusy=new AtomicBoolean();
     @PluginMethod public void signIn(PluginCall call){
@@ -62,6 +68,29 @@ public final class TablohGooglePlugin extends Plugin {
     @PluginMethod public void authorizeDrive(PluginCall call){
         String email=call.getString("email");Activity activity=getActivity();
         if(!Boolean.TRUE.equals(call.getBoolean("confirm"))||email==null||email.length()>254||!email.contains("@")||activity==null||!activity.hasWindowFocus()||!busy.compareAndSet(false,true)){call.reject("Drive authorization unavailable");return;}
+        if(Boolean.FALSE.equals(call.getBoolean("interactive",true))){
+            // Already-granted scope only. Never start the required resolution Activity from an automatic sync.
+            try{
+                AuthorizationRequest request=AuthorizationRequest.builder()
+                    .setAccount(new Account(email,"com.google"))
+                    .setRequestedScopes(Arrays.asList(new Scope(DRIVE_SCOPE),new Scope("openid"),new Scope("https://www.googleapis.com/auth/userinfo.email")))
+                    .setOptOutIncludingGrantedScopes(true).build();
+                Identity.getAuthorizationClient(activity).authorize(request)
+                    .addOnSuccessListener(ContextCompat.getMainExecutor(activity),grant->{
+                        busy.set(false);
+                        if(grant.hasResolution()){call.reject("Drive authorization required");return;}
+                        String token=grant.getAccessToken();java.util.List<String> scopes=grant.getGrantedScopes();
+                        if(token==null||token.isEmpty()||token.length()>16384||scopes==null||!scopes.contains(DRIVE_SCOPE)){
+                            call.reject("Drive authorization invalid");return;
+                        }
+                        JSObject out=new JSObject();out.put("access_token",token);out.put("scope",String.join(" ",scopes));
+                        out.put("expires_in",120);call.resolve(out);
+                    }).addOnFailureListener(ContextCompat.getMainExecutor(activity),error->{
+                        busy.set(false);call.reject("Drive authorization unavailable");
+                    });
+            }catch(Exception e){busy.set(false);call.reject("Drive authorization unavailable");}
+            return;
+        }
         try{
             Intent intent=new Intent(activity,TablohGoogleAuthorizationActivity.class);
             intent.putExtra("account",email);startActivityForResult(call,intent,"driveResult");
