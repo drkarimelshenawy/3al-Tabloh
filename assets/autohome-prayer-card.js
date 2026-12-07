@@ -15,8 +15,22 @@ const cities=[
  ['luxor','الأقصر','Luxor',25.6872,32.6396],['aswan','أسوان','Aswan',24.0889,32.8998],
  ['hurghada','الغردقة','Hurghada',27.2579,33.8116],['sharm','شرم الشيخ','Sharm el-Sheikh',27.9158,34.3300],
  ['arish','العريش','Arish',31.1320,33.8022],['marsa-matrouh','مرسى مطروح','Marsa Matrouh',31.3543,27.2373],
- ['kharga','الخارجة','Kharga',25.439,30.5586],['siwa','سيوة','Siwa',29.2032,25.5195]
+ ['kharga','الخارجة','Kharga',25.439,30.5586],['siwa','سيوة','Siwa',29.2032,25.5195],
+ // Additional governorate seats: GeoNames Egypt populated-place coordinates.
+ ['damanhur','دمنهور','Damanhur',31.03408,30.46823],['kafr-el-sheikh','كفر الشيخ','Kafr El Sheikh',31.11174,30.93991],
+ ['shibin-el-kom','شبين الكوم','Shibin El Kom',30.55258,31.00904],['banha','بنها','Banha',30.45977,31.18420]
 ];
+const governorates={
+ cairo:['القاهرة','Cairo'],alexandria:['الإسكندرية','Alexandria'],giza:['الجيزة','Giza'],
+ mansoura:['الدقهلية','Dakahlia'],tanta:['الغربية','Gharbia'],zagazig:['الشرقية','Sharqia'],
+ damietta:['دمياط','Damietta'],'port-said':['بورسعيد','Port Said'],ismailia:['الإسماعيلية','Ismailia'],suez:['السويس','Suez'],
+ fayoum:['الفيوم','Fayoum'],'beni-suef':['بني سويف','Beni Suef'],minya:['المنيا','Minya'],
+ assiut:['أسيوط','Assiut'],sohag:['سوهاج','Sohag'],qena:['قنا','Qena'],luxor:['الأقصر','Luxor'],aswan:['أسوان','Aswan'],
+ hurghada:['البحر الأحمر','Red Sea'],sharm:['جنوب سيناء','South Sinai'],arish:['شمال سيناء','North Sinai'],
+ 'marsa-matrouh':['مطروح','Matrouh'],kharga:['الوادي الجديد','New Valley'],siwa:['مطروح','Matrouh'],
+ damanhur:['البحيرة','Beheira'],'kafr-el-sheikh':['كفر الشيخ','Kafr El Sheikh'],
+ 'shibin-el-kom':['المنوفية','Monufia'],banha:['القليوبية','Qalyubia']
+};
 const dayFormat=new Intl.DateTimeFormat('en-CA-u-nu-latn',{timeZone:tz,year:'numeric',month:'numeric',day:'numeric'});
 function normalize(p){
  if(p?.kind==='city'){const c=cities.find(c=>c[0]===p.id);return c?{kind:'city',id:c[0],lat:c[3],lng:c[4]}:null;}
@@ -66,11 +80,21 @@ registry.prayer=card=>{
  panel.setAttribute('aria-label',settings.getAttribute('aria-label'));
  const legend=el('h2','',settings.getAttribute('aria-label'));
  const close=btn(say('إغلاق','Close'));
- const field=el('label','',say('المدينة','City')),select=el('select');
+ const field=el('label','',say('المحافظة والمدينة','Governorate and city')),select=el('select');
  const hint=el('p','',say('الموقع المحفوظ يبقى على الجهاز. المواقيت محسوبة بتوقيت مصر وليست الجدول الرسمي.','The saved location stays on this device. Times are calculated in Egypt time, not official timetable values.'));
  const message=el('p','prayer-message');message.setAttribute('role','status');
  const placeholder=el('option','',say('اختر مدينة','Choose a city'));placeholder.value='';placeholder.disabled=true;select.append(placeholder);
- for(const c of cities){const opt=el('option','',en?c[2]:c[1]);opt.value=c[0];select.append(opt);}
+ const groups=new Map();
+ for(const c of cities){
+  const name=governorates[c[0]]?.[en?1:0]||'';
+  if(!groups.has(name))groups.set(name,[]);
+  groups.get(name).push(c);
+ }
+ for(const [name,list] of [...groups].sort(([x],[y])=>x.localeCompare(y,en?'en':'ar'))){
+  const group=el('optgroup');group.label=name;
+  for(const c of list){const opt=el('option','',en?c[2]:c[1]);opt.value=c[0];group.append(opt);}
+  select.append(group);
+ }
  field.append(select);
  const locate=btn(say('استخدم موقعي الآن','Use my location now'));
  panel.append(legend,field,locate,hint,message,close);
