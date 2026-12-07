@@ -20,22 +20,42 @@
   const en=doc.documentElement.lang==='en',say=(a,b)=>en?b:a;
   let mount=doc.getElementById('content');
   const cockpit=doc.getElementById('cockpit');
-  if(cockpit){mount=doc.createElement('details');mount.id='tripTrackingPanel';mount.className='config';const title=doc.createElement('summary');title.textContent=say('إدارة الرحلة','Trip manager');const close=doc.createElement('button');close.type='button';close.className='runtime-close';close.textContent=say('إغلاق','Close');close.onclick=()=>{mount.open=false};mount.append(title,close);cockpit.append(mount);mount.addEventListener('toggle',()=>{if(mount.open)cockpit.querySelectorAll(':scope > details[open]').forEach(p=>{if(p!==mount)p.open=false})});const journal=doc.createElement('a');journal.href='../trips/index.html';journal.textContent=say('فتح سجل الرحلات','Open trip journal');mount.append(journal)}
+  if(cockpit){
+   mount=doc.getElementById('tripTrackingPanel');
+   if(!mount){mount=doc.createElement('details');mount.id='tripTrackingPanel';mount.className='config';const title=doc.createElement('summary');title.textContent=say('إدارة الرحلة','Trip manager');mount.append(title);cockpit.append(mount)}
+   if(!mount.classList.contains('runtime-menu')){
+    const close=doc.createElement('button');close.type='button';close.className='runtime-close';close.textContent=say('إغلاق','Close');close.onclick=()=>{mount.open=false};mount.append(close);
+   }
+   mount.addEventListener('toggle',()=>{if(mount.open)cockpit.querySelectorAll(':scope > details[open]').forEach(p=>{if(p!==mount)p.open=false})});
+  }
   if(!mount)return;
-  const section=doc.createElement('section');section.className='section';const title=doc.createElement('h2');title.textContent=say('تتبع الرحلة','Trip tracking');
-  const text=doc.createElement('p'),errorBox=doc.createElement('p');text.setAttribute('role','status');errorBox.setAttribute('role','alert');section.append(title,text,errorBox);
+  const section=doc.createElement('section');section.className=cockpit?'trip-compact':'section';
+  const title=doc.createElement(cockpit?'h3':'h2');title.textContent=say('حالة الرحلة','Trip status');
+  if(!cockpit)title.textContent=say('تتبع الرحلة','Trip tracking');
+  const state=cockpit?doc.createElement('div'):section;if(cockpit){state.className='trip-card';section.append(state)}
+  const text=doc.createElement('p'),errorBox=doc.createElement('p');text.setAttribute('role','status');errorBox.setAttribute('role','alert');state.append(title,text,errorBox);
+  const actions=cockpit?doc.createElement('div'):section;if(cockpit){actions.className='trip-actions';state.append(actions)}
+  const options=cockpit?doc.createElement('details'):section;
+  if(cockpit){const title=doc.createElement('summary');title.textContent=say('خيارات تسجيل الرحلة','Trip recording options');options.className='trip-card trip-options';options.append(title);section.append(options)}
   const autoStopKey='3al-tabloh:trip-auto-stop:v1';let autoArmed=true,standstillAt=null,observedFinish=null;try{autoArmed=!root.localStorage.getItem(autoStopKey)}catch{}
   const key='3al-tabloh:trip-preferences:v1';let prefs={statistics:true,route:false,background:false,extraNotifications:false,autoStart:false};
   try{const saved=JSON.parse(root.localStorage.getItem(key)||'{}');for(const name of Object.keys(prefs))if(typeof saved[name]==='boolean')prefs[name]=saved[name]}catch{}
   for(const [name,label] of [['statistics',say('عرض إحصائيات الرحلة','Display trip statistics')],['route',say('تسجيل المسار','Record route')],['background',say('استمرار الرحلة عند قفل الشاشة أو ترك التطبيق','Continue when screen locks or app is left')],['extraNotifications',say('إشعارات إضافية (إشعار الخدمة إلزامي)','Extra notifications (service notification is required)')],['autoStart',say('بدء تلقائي عند سرعة موثوقة أثناء فتح وضع القيادة','Auto start at reliable speed while Drive is open')]]){
-   const labelEl=doc.createElement('label'),input=doc.createElement('input');input.type='checkbox';input.checked=prefs[name];labelEl.append(input,doc.createTextNode(label));section.append(labelEl);input.onchange=()=>{prefs[name]=input.checked;if(name==='autoStart'&&input.checked){autoArmed=true;try{root.localStorage.removeItem(autoStopKey)}catch{}}try{root.localStorage.setItem(key,JSON.stringify(prefs))}catch{text.textContent=say('تعذر حفظ الخيارات','Could not save preferences')}if(['running','paused'].includes(current.phase)&&plugin())void control('options',{recordRoute:prefs.route,background:prefs.background,extraNotifications:prefs.extraNotifications}).catch(()=>{text.textContent=say('تعذر تطبيق الخيارات على الرحلة النشطة؛ حاول مجددًا.','Could not apply preferences to the active trip; retry.')})};
+   const labelEl=doc.createElement('label'),input=doc.createElement('input');input.type='checkbox';input.checked=prefs[name];if(cockpit){labelEl.className='trip-option-row';const words=doc.createElement('span');words.className='trip-option-text';words.textContent=label;labelEl.append(words,input)}else labelEl.append(input,doc.createTextNode(label));options.append(labelEl);input.onchange=()=>{prefs[name]=input.checked;if(name==='autoStart'&&input.checked){autoArmed=true;try{root.localStorage.removeItem(autoStopKey)}catch{}}try{root.localStorage.setItem(key,JSON.stringify(prefs))}catch{text.textContent=say('تعذر حفظ الخيارات','Could not save preferences')}if(['running','paused'].includes(current.phase)&&plugin())void control('options',{recordRoute:prefs.route,background:prefs.background,extraNotifications:prefs.extraNotifications}).catch(()=>{text.textContent=say('تعذر تطبيق الخيارات على الرحلة النشطة؛ حاول مجددًا.','Could not apply preferences to the active trip; retry.')})};
   }
   const buttons={};for(const [command,label] of [['start',say('بدء رحلة','Start trip')],['pause',say('توقف مؤقت','Pause')],['resume',say('استئناف','Resume')],['finish',say('إنهاء','Finish')]]){
-   const b=doc.createElement('button');b.type='button';b.dataset.tripCommand=command;b.textContent=label;buttons[command]=b;section.append(b);b.onclick=()=>void request(command);
+   const b=doc.createElement('button');b.type='button';b.dataset.tripCommand=command;b.textContent=label;buttons[command]=b;actions.append(b);if(cockpit)b.hidden=command!=='start';b.onclick=()=>void request(command);
   }
-  const battery=doc.createElement('button');battery.type='button';battery.textContent=say('إعدادات بطارية Android','Android battery settings');battery.onclick=async()=>{try{if(!plugin()?.openBatterySettings)throw Error('unavailable');await plugin().openBatterySettings()}catch{text.textContent=say('إعدادات البطارية غير متاحة هنا.','Battery settings are unavailable here.')}};section.append(battery);
-  const batteryNotice=doc.createElement('p');batteryNotice.textContent=say('قد يوقف النظام أو الشركة المصنّعة الخدمة. عند انقطاع العملية تُستعاد البيانات المحفوظة كرحلة متوقفة مؤقتًا؛ راجعها قبل الاستئناف.','Android or the device vendor may stop the service. After interruption, saved data is restored paused; review it before resuming.');section.append(batteryNotice);
-  const history=doc.createElement('div');section.append(history);mount.append(section);
+  const battery=doc.createElement('button');battery.type='button';battery.textContent=say('إعدادات بطارية Android','Android battery settings');battery.onclick=async()=>{try{if(!plugin()?.openBatterySettings)throw Error('unavailable');await plugin().openBatterySettings()}catch{text.textContent=say('إعدادات البطارية غير متاحة هنا.','Battery settings are unavailable here.')}};options.append(battery);
+  const batteryNotice=doc.createElement('p');batteryNotice.textContent=say('قد يوقف النظام أو الشركة المصنّعة الخدمة. عند انقطاع العملية تُستعاد البيانات المحفوظة كرحلة متوقفة مؤقتًا؛ راجعها قبل الاستئناف.','Android or the device vendor may stop the service. After interruption, saved data is restored paused; review it before resuming.');if(cockpit)batteryNotice.className='trip-battery-note';options.append(batteryNotice);
+  const history=doc.createElement('div');
+  if(cockpit){
+   const card=doc.createElement('div'),bar=doc.createElement('div'),name=doc.createElement('h3'),journal=doc.createElement('a');
+   card.className='trip-card';bar.className='trip-history-head';history.className='trip-history-list';name.textContent=say('آخر الرحلات','Recent trips');
+   journal.className='trip-journal';journal.href='../trips/index.html';journal.textContent=say('سجل الرحلات','Trip journal');
+   bar.append(name,journal);card.append(bar,history);section.append(card);
+  }else section.append(history);
+  mount.append(section);
   async function render(){
    if(!plugin()){text.textContent=say('التتبع يحتاج نسخة Android متوافقة. السجل اليدوي متاح.','Tracking requires compatible Android. The manual journal is available.');Object.values(buttons).forEach(b=>b.disabled=true);return}
    try{
@@ -45,9 +65,16 @@
     if(s.phase==='finished'&&observedFinish!==(s.id||s.endedAt||'finished')){observedFinish=s.id||s.endedAt||'finished';autoArmed=false;try{root.localStorage.setItem(autoStopKey,String(Date.now()))}catch{}}
     if(s.phase==='running'&&Number.isFinite(s.lastSpeedKmh))root.dispatchEvent(new CustomEvent('tabloh-speed-reading',{detail:{source:'gps',producer:'trip',kmh:s.lastSpeedKmh,timestamp:s.locationAt}}));
     buttons.start.disabled=busy||active;buttons.pause.disabled=busy||s.phase!=='running';buttons.resume.disabled=busy||s.phase!=='paused';buttons.finish.disabled=busy||!active;
+    if(cockpit){buttons.start.hidden=active;buttons.pause.hidden=s.phase!=='running';buttons.resume.hidden=s.phase!=='paused';buttons.finish.hidden=!active}
     const minutes=Math.floor((s.durationMs||0)/60000),km=(s.distanceM||0)/1000;
     const locationNotice=s.phase==='running'&&(!Number.isFinite(s.locationAt)||Date.now()-s.locationAt>15000)?say(' · انتظار موقع موثوق؛ الزمن يستمر',' · Waiting for a reliable fix; duration continues'):'';
-    text.textContent=s.error?String(s.error):active?`${s.vehicleLabel||s.vehicleId} · ${s.phase} · ${prefs.statistics?km.toFixed(2)+' km · '+minutes+' min · '+((s.durationMs||0)>0?(km*3600000/s.durationMs).toFixed(1):'0')+' km/h':''}${locationNotice}`:say('لا توجد رحلة نشطة. البدء يدوي افتراضيًا.','No active trip. Manual start is the default.');
+    if(cockpit&&!s.error&&active){
+     const vehicle=doc.createElement('bdi');vehicle.textContent=s.vehicleLabel||s.vehicleId||say('المركبة','Vehicle');
+     const phase=s.phase==='running'?say('جاري التسجيل','Recording'):say('متوقفة مؤقتًا','Paused');
+     text.replaceChildren(vehicle,doc.createTextNode(' · '+phase));
+     if(prefs.statistics){const metrics=doc.createElement('bdi');metrics.textContent=km.toFixed(2)+' '+say('كم','km')+' · '+minutes+' '+say('دقيقة','min');text.append(doc.createTextNode(' · '),metrics)}
+     if(locationNotice)text.append(doc.createTextNode(locationNotice));
+    }else text.textContent=s.error?String(s.error):active?`${s.vehicleLabel||s.vehicleId} · ${s.phase} · ${prefs.statistics?km.toFixed(2)+' km · '+minutes+' min · '+((s.durationMs||0)>0?(km*3600000/s.durationMs).toFixed(1):'0')+' km/h':''}${locationNotice}`:say('لا توجد رحلة نشطة. البدء يدوي افتراضيًا.','No active trip. Manual start is the default.');
    }catch{if(cockpit&&!doc.hidden)root.dispatchEvent(new CustomEvent('tabloh-trip-summary',{detail:{error:true}}));text.textContent=say('تعذرت قراءة حالة الرحلة','Could not read trip state')}
   }
   async function request(command,automatic=false){
@@ -78,9 +105,24 @@
      for(const item of nativeRows){if(known.get(item.id)?.updatedAt===item.updatedAt)continue;const full=await plugin().trip({id:item.id});await new Promise((resolve,reject)=>{const tx=db.transaction('settings','readwrite');tx.objectStore('settings').put({id:'trackedTrip:'+full.id,value:full,updatedAt:new Date().toISOString()});tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error)});const {points,...summary}=full;known.set(full.id,{...summary,pointCount:Array.isArray(points)?points.length:0})}
      const active=(await root.TablohActiveVehicle.list(db)).active;rows=[...known.values()].filter(row=>row.vehicleId===active?.id).sort((a,b)=>b.startedAt-a.startedAt);
     }catch{rows=nativeRows;}finally{db?.close()}
-    history.replaceChildren();if(unreadable.length){const warning=doc.createElement('p');warning.textContent=say('تعذرت قراءة بعض ملفات الرحلات، ولم تُحذف: ','Some trip files could not be read and were not deleted: ')+unreadable.length;history.append(warning)}for(const row of rows.slice(0,100)){
-    const p=doc.createElement('p');p.textContent=`${new Date(row.startedAt).toLocaleString()} · ${row.vehicleLabel||row.vehicleId} · ${((row.distanceM||0)/1000).toFixed(2)} km · ${Math.floor((row.durationMs||0)/60000)} min`;
-    if(row.recordRoute||row.pointCount>=2){const view=doc.createElement('button');view.type='button';view.textContent=row.routeTruncated?say('عرض المسار المسجل (محدود)','View recorded route (truncated)'):say('عرض مسار GPS المسجل','View recorded GPS route');view.onclick=()=>void viewRoute(row.id);p.append(view)}history.append(p);
+    history.replaceChildren();let older=null;
+     if(cockpit&&!rows.length&&!unreadable.length){const empty=doc.createElement('p');empty.textContent=say('مفيش رحلات محفوظة للمركبة دي.','No saved trips for this vehicle.');history.append(empty)}
+     if(unreadable.length){const warning=doc.createElement('p');warning.textContent=say('تعذرت قراءة بعض ملفات الرحلات، ولم تُحذف: ','Some trip files could not be read and were not deleted: ')+unreadable.length;history.append(warning)}for(const [index,row] of rows.slice(0,100).entries()){
+     const p=doc.createElement(cockpit?'article':'p'),date=new Date(row.startedAt);
+     const km=(row.distanceM||0)/1000,min=Math.floor((row.durationMs||0)/60000);
+     if(cockpit){
+      const stamp=doc.createElement('time'),vehicle=doc.createElement('bdi'),metrics=doc.createElement('div');
+      p.className='trip-history-entry';vehicle.textContent=row.vehicleLabel||row.vehicleId||say('المركبة','Vehicle');
+      if(Number.isFinite(date.getTime())){stamp.dateTime=date.toISOString();stamp.textContent=date.toLocaleString(en?'en-GB':'ar-EG',{dateStyle:'medium',timeStyle:'short'})}
+      metrics.className='trip-metrics';
+      for(const [value,unit] of [[km,say('كم','km')],[min,say('دقيقة','min')]]){const item=doc.createElement('bdi');item.textContent=value.toLocaleString(en?'en-GB':'ar-EG',{maximumFractionDigits:2})+' '+unit;metrics.append(item)}
+      p.append(vehicle,stamp,metrics);
+     }else p.textContent=[date.toLocaleString(),row.vehicleLabel||row.vehicleId,km.toFixed(2)+' km',min+' min'].join(' · ');
+    if(row.recordRoute||row.pointCount>=2){const view=doc.createElement('button');view.type='button';view.textContent=row.routeTruncated?say('عرض المسار المسجل (محدود)','View recorded route (truncated)'):say('عرض مسار GPS المسجل','View recorded GPS route');view.onclick=()=>void viewRoute(row.id);p.append(view)}
+     if(cockpit&&index>=3){
+      if(!older){const fold=doc.createElement('details'),label=doc.createElement('summary');fold.className='trip-older';label.textContent=say('رحلات أقدم','Older trips');older=doc.createElement('div');older.className='trip-history-list';fold.append(label,older);history.append(fold)}
+      older.append(p);
+     }else history.append(p);
    }}catch{/* History remains on device; do not overwrite on read failure. */}
   }
   async function viewRoute(id){

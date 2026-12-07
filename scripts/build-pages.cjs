@@ -27,6 +27,14 @@ function copyPublic(relativePath){
 }
 for(const filename of publishedFiles)copyPublic(filename);
 for(const directory of publishedDirectories)copyPublic(directory);
+// Lazy same-origin CSP bundle and worker. No CDN script in the app.
+const mlSource=path.dirname(require.resolve('maplibre-gl/package.json'));
+const mlTarget=path.join(destination,'assets','vendor','maplibre');
+fs.mkdirSync(mlTarget,{recursive:true});
+for(const name of ['maplibre-gl-csp.js','maplibre-gl-csp-worker.js','maplibre-gl.css'])
+ fs.copyFileSync(path.join(mlSource,'dist',name),path.join(mlTarget,name));
+fs.copyFileSync(path.join(mlSource,'LICENSE.txt'),path.join(mlTarget,'LICENSE.txt'));
+
 function createWebVersionMarker(versionName){
   if(typeof versionName!=='string'||!/^(0|[1-9]\d?)(\.(0|[1-9]\d?)){3}$/.test(versionName))throw Error('Invalid four-part Web release version');
   const [a,b,c,d]=versionName.split('.').map(Number);
