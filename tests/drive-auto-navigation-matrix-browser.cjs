@@ -36,7 +36,7 @@ const path=require('node:path'),http=require('node:http');
     const drive=document.body.dataset.runtime==='drive',portrait=matchMedia('(orientation: portrait)').matches;
     const controls=drive&&portrait?['.portrait-vehicle-pick','.portrait-trip-action'].map(box):[];
     const media=drive&&portrait?Object.fromEntries(Object.entries({track:'.precision-media-metadata',source:'.precision-media-source',seek:'.precision-seek',play:'.auto-transport [data-auto-action=play]',previous:'.precision-media-previous',next:'.precision-media-next',raise:'.portrait-media-volume button:last-child',lower:'.portrait-media-volume button:first-child',select:'.auto-vehicle [data-active-vehicle]'}).map(([k,v])=>[k,box(v)])):{};
-    return {media,dock:document.querySelector('.auto-dock')?.getBoundingClientRect().toJSON(),scrollW:el.scrollWidth,clientW:el.clientWidth,controls,legacyTrip:box('.precision-trip'),panels:[box('.auto-nav'),box('.auto-media'),box('.auto-vehicle'),...(drive?[box('.auto-cluster'),box(portrait?'.portrait-trip-bar':'.precision-trip')]:[])],rail:[...document.querySelectorAll('.precision-sidebar button')].map(n=>n.getBoundingClientRect().toJSON())}
+    return {media,dock:document.querySelector('.auto-dock')?.getBoundingClientRect().toJSON(),stageBottom:el.getBoundingClientRect().bottom,scrollH:el.scrollHeight,clientH:el.clientHeight,scrollW:el.scrollWidth,clientW:el.clientWidth,controls,legacyTrip:box('.precision-trip'),panels:[box('.auto-nav'),box('.auto-media'),box('.auto-vehicle'),...(drive?[box('.auto-cluster'),box(portrait?'.portrait-trip-bar':'.precision-trip')]:[])],rail:[...document.querySelectorAll('.precision-sidebar button')].map(n=>n.getBoundingClientRect().toJSON())}
    });const key=mode+'-'+width+'x'+height+'-'+lang;
    assert.ok(layout.scrollW<=layout.clientW+2,key+': '+JSON.stringify(layout));assert.ok(layout.panels.every(b=>b&&b.height>=25&&b.width>=45),key+' collapsed card: '+JSON.stringify(layout));
    if(mode==='drive'&&width<height){
@@ -46,7 +46,9 @@ const path=require('node:path'),http=require('node:http');
     assert.ok(layout.controls.every(b=>b&&b.height>=44&&b.width>=44),key+' trip controls too small');
     assert.ok(map.bottom<=trip.top+1&&trip.bottom<=Math.min(music.top,cluster.top)+1,key+' portrait trip row misplaced');
     assert.ok(vehicle.top>=Math.max(music.bottom,cluster.bottom)-1,key+' vehicle card above its row');
-    assert.ok(Math.abs(map.height-height*.65)<2,key+' map must occupy 65% of the portrait viewport');
+    assert.ok(map.height>=80,key+' map collapsed: '+map.height);
+    assert.ok(layout.scrollH<=layout.clientH+2,key+' portrait should not scroll: '+JSON.stringify(layout));
+    assert.ok(vehicle.bottom<=Math.min(layout.stageBottom,layout.dock.top)+1,key+' controls under dock');
     assert.ok(music.right<=cluster.left+1&&Math.abs(music.top-cluster.top)<=1,key+' music must be left of the dial');
     const {track,source,seek,play,previous,next,raise,lower,select}=layout.media;
     assert.equal(select?.height??0,0,key+' duplicate vehicle picker');
@@ -75,9 +77,8 @@ const path=require('node:path'),http=require('node:http');
     assert.ok(Math.abs(await player.evaluate(x=>x.volume)-.5)<.001,key+' volume down');
    }
    if(mode==='drive'&&width<height){
-    await stage.locator('.auto-transport [data-auto-action=play]').scrollIntoViewIfNeeded();
     const canReach=await stage.locator('.auto-transport [data-auto-action=play]').evaluate(el=>{const b=el.getBoundingClientRect();return el.contains(document.elementFromPoint(b.left+b.width/2,b.top+b.height/2));});
-    assert.equal(canReach,true,key+' player unreachable by scrolling');
+    assert.equal(canReach,true,key+' player unreachable without scrolling');
     await stage.evaluate(el=>{el.scrollTop=0;});
    }
    if(mode==='drive'||width===640){
