@@ -87,28 +87,39 @@ jobs:
           python tests/offline_compiler_test.py
           npm install --no-save --no-audit --no-fund playwright@1.56.1
           npx playwright install --with-deps chromium
-          node tests/main-landscape-browser.cjs
-          node tests/android-web-smoke.cjs
-          node tests/functional-closure-browser.cjs
-          node tests/obd-drive-dashboard-browser.cjs
-          node tests/smart-obd-ui-browser.cjs
-          node tests/smart-obd-report-browser.cjs
-          node tests/roadside-navigation-browser.cjs
-          node tests/workshop-browser.cjs
-          node tests/diagnostics-connection-browser.cjs
-          node tests/maintenance-unified-browser.cjs
-          node tests/drive-stage-browser.cjs
-          node tests/portrait-trip-update-browser.cjs
-          node tests/studio-dashboard-browser.cjs
-          node tests/autohome-standby-browser.cjs
-          node tests/cockpit-menu-matrix-browser.cjs
-          node tests/cockpit-media-browser.cjs
-          node tests/drive-auto-navigation-matrix-browser.cjs
-          node tests/cockpit-intro-browser.cjs
-          node tests/garage-entry-browser.cjs
-          node tests/fuel-energy-browser.cjs
-          node tests/workshop-assistant-browser.cjs
-          node tests/appcore-management-browser.cjs
+          # Run the complete browser suite; report every failure and still gate signing.
+          failures=()
+          for suite in \
+            tests/main-landscape-browser.cjs \
+            tests/android-web-smoke.cjs \
+            tests/functional-closure-browser.cjs \
+            tests/obd-drive-dashboard-browser.cjs \
+            tests/smart-obd-ui-browser.cjs \
+            tests/smart-obd-report-browser.cjs \
+            tests/roadside-navigation-browser.cjs \
+            tests/workshop-browser.cjs \
+            tests/diagnostics-connection-browser.cjs \
+            tests/maintenance-unified-browser.cjs \
+            tests/drive-stage-browser.cjs \
+            tests/portrait-trip-update-browser.cjs \
+            tests/studio-dashboard-browser.cjs \
+            tests/autohome-standby-browser.cjs \
+            tests/cockpit-menu-matrix-browser.cjs \
+            tests/cockpit-media-browser.cjs \
+            tests/drive-auto-navigation-matrix-browser.cjs \
+            tests/cockpit-intro-browser.cjs \
+            tests/garage-entry-browser.cjs \
+            tests/fuel-energy-browser.cjs \
+            tests/workshop-assistant-browser.cjs \
+            tests/appcore-management-browser.cjs; do
+            echo "::group::$suite"
+            if ! timeout --kill-after=10s 180s node "$suite"; then failures+=("$suite"); fi
+            echo "::endgroup::"
+          done
+          if (( ${#failures[@]} > 0 )); then
+            printf '::error::Browser verification failed: %s\n' "${failures[@]}"
+            exit 1
+          fi
           node scripts/verify-native-bundle.cjs
       - name: Generate Android and verify configuration
         run: |
