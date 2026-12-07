@@ -1,0 +1,96 @@
+/* A compact, self-contained cockpit guide: theme-aware, with no changes to the underlying layout. */
+.cockpit-guide {
+ --guide-border:color-mix(in srgb,currentColor 18%,transparent);
+ --guide-accent:var(--vehicle-accent,var(--accent,#e9b368));
+ color:var(--text,#f7f9fc);
+ background:var(--panel,#101e2b);
+ border:1px solid var(--guide-border);
+ border-radius:20px;
+ inline-size:min(600px,calc(100% - 28px));
+ max-inline-size:none;
+ max-block-size:calc(100% - 24px);
+ box-sizing:border-box;
+ padding:0;
+ overflow:auto;
+ box-shadow:0 18px 60px #0008;
+}
+.cockpit-guide::backdrop {background:rgb(1 7 14 / .72);}
+.cockpit-guide :where(button,p,h2) {margin:0;}
+.cockpit-guide-header,.cockpit-guide-footer {
+ display:flex;
+ gap:8px;
+ align-items:center;
+ padding:10px clamp(12px,3vw,22px);
+}
+.cockpit-guide-header {justify-content:space-between;border-block-end:1px solid var(--guide-border);}
+.cockpit-guide-footer {justify-content:flex-end;border-block-start:1px solid var(--guide-border);}
+.cockpit-guide-count {font-size:.8rem;opacity:.83;font-weight:650;}
+.cockpit-guide-content {display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1fr);align-items:center;gap:16px;padding:16px clamp(12px,3vw,22px);}
+.cockpit-guide-copy {display:grid;align-content:center;justify-items:start;gap:8px;}
+.cockpit-guide-title {font-size:clamp(1rem,2.6vw,1.35rem);line-height:1.35;}
+.cockpit-guide-copy p {line-height:1.5;font-size:.9rem;}
+.cockpit-guide-status {min-block-size:0;color:var(--guide-accent);}
+.cockpit-guide-status:empty {display:none;}
+.cockpit-guide-preview {
+ display:grid;
+ place-items:center;
+ align-content:center;
+ min-block-size:108px;
+ gap:8px;
+ padding:10px;
+ border:1px solid var(--guide-border);
+ border-radius:14px;
+ background:radial-gradient(ellipse at 45% 20%,color-mix(in srgb,var(--guide-accent) 15%,transparent),transparent 75%),color-mix(in srgb,currentColor 4%,transparent);
+}
+.cockpit-guide-icon {color:var(--guide-accent);display:grid;place-items:center;}
+.cockpit-guide-icon svg {inline-size:38px;block-size:38px;}
+.cockpit-guide-chips {display:flex;flex-wrap:wrap;justify-content:center;gap:4px;}
+.cockpit-guide-chips span {font-size:.68rem;padding:4px 6px;border:1px solid var(--guide-border);border-radius:6px;background:color-mix(in srgb,currentColor 5%,transparent);}
+.cockpit-guide button {
+ min-block-size:44px;
+ padding:5px 11px;
+ border:1px solid var(--guide-border);
+ border-radius:8px;
+ color:inherit;
+ background:color-mix(in srgb,currentColor 5%,transparent);
+ font:inherit;
+ font-size:.8rem;
+ font-weight:650;
+ cursor:pointer;
+}
+.cockpit-guide button:disabled {opacity:.45;cursor:default;}
+.cockpit-guide button[hidden] {display:none;}
+.cockpit-guide button:focus-visible {outline:2px solid var(--guide-accent);outline-offset:2px;}
+.cockpit-guide .cockpit-guide-next {background:var(--guide-accent);color:#101622;border-color:transparent;}
+.cockpit-guide .cockpit-guide-skip-all {background:transparent;border-color:transparent;text-decoration:underline;text-underline-offset:3px;}
+.cockpit-guide-replay {margin-block-start:6px;}
+@media (max-width:500px) and (orientation:portrait) {
+ .cockpit-guide-content {grid-template-columns:1fr;gap:12px;}
+ .cockpit-guide-preview {min-block-size:88px;}
+}
+@media (max-height:360px) and (orientation:landscape) {
+ .cockpit-guide {max-block-size:calc(100% - 12px);border-radius:12px;}
+ .cockpit-guide-header,.cockpit-guide-footer {padding-block:3px;}
+ .cockpit-guide-content {padding-block:5px;gap:10px;}
+ .cockpit-guide-copy {gap:3px;}
+ .cockpit-guide-copy p {font-size:.79rem;line-height:1.34;}
+ .cockpit-guide-preview {min-block-size:64px;padding:4px;}
+ .cockpit-guide-icon svg {inline-size:28px;block-size:28px;}
+}
+.cockpit-guide-preview {display:block;padding:7px;}
+.cockpit-guide-mock {display:grid;grid-template-columns:36px minmax(0,1fr);align-items:center;gap:5px 7px;}
+.cockpit-guide-mock-head {grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;padding:5px 7px;font-size:.69rem;font-weight:700;background:color-mix(in srgb,currentColor 8%,transparent);border-radius:6px;}
+.cockpit-guide-mock-head::after {content:'';width:18px;height:3px;border-radius:3px;background:var(--guide-accent);}
+.cockpit-guide-mock .cockpit-guide-icon svg {max-inline-size:100%;}
+.cockpit-guide-mock .cockpit-guide-chips {justify-content:stretch;display:grid;}
+.cockpit-guide-mock .cockpit-guide-chips > span {display:block;}
+.cockpit-guide-preview[data-feature=cards] .cockpit-guide-chips {grid-template-columns:1fr 1fr;}
+.cockpit-guide-preview[data-feature=cards] .cockpit-guide-chips > :first-child {grid-row:span 2;display:grid;align-content:end;min-block-size:32px;}
+.cockpit-guide-preview[data-feature=map] .cockpit-guide-mock {background:repeating-linear-gradient(32deg,transparent 0 16px,color-mix(in srgb,currentColor 7%,transparent) 16px 17px,transparent 17px 25px);}
+.cockpit-guide-preview[data-feature=media] .cockpit-guide-chips > :first-child,.cockpit-guide-preview[data-feature=prayer] .cockpit-guide-chips > :last-child {border-color:color-mix(in srgb,var(--guide-accent) 50%,transparent);}
+@media (max-height:360px) and (orientation:landscape) {
+ .cockpit-guide-preview {padding:4px;}
+ .cockpit-guide-mock {gap:3px 5px;}
+ .cockpit-guide-mock-head {padding-block:3px;}
+ .cockpit-guide-mock .cockpit-guide-chips span {padding-block:2px;}
+}
