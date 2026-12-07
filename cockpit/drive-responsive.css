@@ -3,7 +3,7 @@
  .precision-ui[data-runtime=drive] .auto-stage {
   grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;
   grid-template-areas:"navigation navigation" "trip trip" "media cluster"!important;
-  grid-template-rows:minmax(0,1fr) minmax(54px,auto) minmax(192px,auto)!important;
+  grid-template-rows:minmax(0,1fr) minmax(48px,auto) minmax(166px,auto)!important;
   min-block-size:0;overflow:clip;align-content:stretch;
  }
  .precision-ui[data-runtime=drive] .auto-nav {grid-template:minmax(0,1fr)/minmax(0,1fr);position:relative}
@@ -38,7 +38,7 @@
  .precision-ui[data-runtime=drive] :is(.precision-trip,.auto-vehicle){display:none}
  .precision-ui[data-runtime=drive] .portrait-trip-bar{
   grid-area:trip;position:relative;z-index:7;direction:ltr;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);
-  align-items:center;gap:6px;padding:4px 6px;border:1px solid #456779;border-radius:14px;background:var(--glass,#102530);
+  align-items:center;gap:6px;padding:1px 5px;border:1px solid #456779;border-radius:14px;background:var(--glass,#102530);
  }
  .portrait-trip-bar button,.portrait-media-volume button{
   min-width:0;min-height:44px;border:1px solid #466e81;border-radius:11px;color:#eef7fa;background:#142f40;
@@ -107,15 +107,33 @@
  .precision-ui[data-runtime=drive] .auto-stage{grid-template-columns:minmax(154px,1.03fr) minmax(0,1fr)!important}
 }
 
-/* Keep trip, media, speed and the vehicle shortcut visible above the dock. */
+/* Single-row portrait header: compact status controls keep full hit areas. */
 @media (orientation:portrait){
-}
-@media (orientation:portrait) and (max-height:720px){
- .precision-ui[data-runtime=drive] .auto-stage{gap:4px;grid-template-rows:minmax(0,1fr) minmax(50px,auto) minmax(162px,auto)!important}
- .precision-ui[data-runtime=drive] .portrait-trip-bar{padding-block:2px}
- .precision-ui[data-runtime=drive] .auto-media{padding-block:4px;row-gap:2px;grid-template-rows:44px 12px auto}
+ body.sovereign-ui.precision-ui[data-runtime=drive]{grid-template-rows:52px minmax(0,1fr)}
+ .precision-ui[data-runtime=drive] .runtime-bar.auto-status{
+  grid-template-columns:minmax(0,1fr) minmax(0,1.35fr) 90px minmax(49px,.75fr);
+  grid-template-rows:minmax(0,1fr);grid-template-areas:"clock title signals exit";
+  gap:3px;padding:1px 4px
+ }
+ .precision-ui[data-runtime=drive] .auto-status>strong{letter-spacing:.07em;font-size:clamp(.66rem,3.25vw,1.3rem)}
+ .precision-ui[data-runtime=drive] .auto-status .date{font-size:clamp(.49rem,2.1vw,.79rem)}
+ .precision-ui[data-runtime=drive] .auto-status>button{padding:1px 2px;line-height:1.15;min-width:44px;font-size:clamp(.54rem,2.25vw,.88rem)}
+ .precision-ui[data-runtime=drive] .auto-signals{gap:2px}
+ .precision-ui[data-runtime=drive] .auto-signals button{
+  box-sizing:border-box;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;
+  font-size:clamp(.64rem,2.6vw,.84rem);
+ }
+ .precision-ui[data-runtime=drive] .automotive{grid-template-rows:minmax(0,1fr) 49px;row-gap:4px}
+ .precision-ui[data-runtime=drive] .auto-dock{box-sizing:border-box;min-height:0;height:100%;padding:1px;gap:1px}
+ .precision-ui[data-runtime=drive] .auto-dock button{min-height:44px;padding:1px}
+ .precision-ui[data-runtime=drive] .auto-dock button svg{width:clamp(17px,4.65vw,24px)}
+ .precision-ui[data-runtime=drive] .auto-stage{gap:4px}
+ .precision-ui[data-runtime=drive] .auto-media{padding-block:3px;row-gap:2px;grid-template-rows:44px 12px auto}
  .precision-ui[data-runtime=drive] .auto-media .precision-seek{height:12px}
  .precision-ui[data-runtime=drive] .auto-transport [data-auto-action=play]{width:44px;height:44px;min-width:44px;min-height:44px}
+}
+@media (orientation:portrait) and (max-height:720px){
+ .precision-ui[data-runtime=drive] .auto-stage{grid-template-rows:minmax(0,1fr) minmax(48px,auto) minmax(156px,auto)!important}
  .precision-ui[data-runtime=drive] .portrait-media-volume{grid-template-areas:"raise" "lower"}
  .precision-ui[data-runtime=drive] .portrait-media-volume span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 }
