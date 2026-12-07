@@ -55,3 +55,28 @@ article.ah-weather{
 .ah-weather-dialog label{display:grid;gap:5px}
 .ah-weather-dialog select,.ah-weather-dialog button{box-sizing:border-box;min-height:44px;padding:5px 9px;color:#f8f4ea;background:#172b3a;border:1px solid #506879;border-radius:8px;font:inherit}
 .ah-weather-actions{display:flex;flex-wrap:wrap;gap:5px;margin-block-start:8px}
+
+@container (max-width:140px){
+ article.ah-weather{grid-template-rows:min-content minmax(0,1fr) min-content;padding:4px;row-gap:2px}
+ .ah-weather-title{padding-inline-end:18px;font-size:10px}
+ .ah-weather .ah-weather-settings{inline-size:20px;block-size:22px;min-inline-size:20px;min-block-size:22px;font-size:12px}
+ .ah-weather-main{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;gap:1px}
+ .ah-weather-info,.ah-weather-measure{grid-column:1;grid-row:auto;gap:0;text-align:start}
+ .ah-weather-icon{display:none}
+ .ah-weather-city,.ah-weather-sky,.ah-weather-bounds{font-size:9px;line-height:1.1}
+ .ah-weather-now{font-size:clamp(18px,26cqb,26px)}
+ .ah-weather-footer{gap:1px;line-height:1.08}
+ .ah-weather-stamp,.ah-weather-credit{white-space:normal}
+}
+@container (max-width:95px){
+ article.ah-weather{grid-template-rows:18px auto auto;align-content:space-between;padding:3px 4px;row-gap:1px}
+ .ah-weather-title{position:absolute;inline-size:1px;block-size:1px;padding:0;clip-path:inset(50%);overflow:hidden}
+ .ah-weather .ah-weather-settings{inline-size:20px;block-size:18px;min-block-size:18px;inset-block-start:0}
+ .ah-weather-main{display:flex;flex-direction:column;align-items:flex-start;gap:1px}
+ .ah-weather-info,.ah-weather-measure{display:block;max-width:100%}
+ .ah-weather-city,.ah-weather-now,.ah-weather-sky,.ah-weather-bounds{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .ah-weather-now{font-size:20px;line-height:1}
+ .ah-weather-bounds{font-size:8px}
+ .ah-weather-footer{display:grid;gap:1px;line-height:1}
+ .ah-weather-stamp,.ah-weather-credit{font-size:8px}
+}
