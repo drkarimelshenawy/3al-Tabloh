@@ -141,7 +141,7 @@
     // Resolve them to the actual packaged app shell, not the WebView's
     // directory route (which can render a blank fallback on Android).
     const isModule = modulePath.test(url.pathname);
-    const fromModule = /^\/(?:cockpit|diagnostics|roadside|trips|transfer|egypt-market|install|privacy|terms)\/(?:index\.html)?$/.test(w.location.pathname || '');
+    const fromModule = /^\/trips\/parking\.html$/.test(w.location.pathname || '') || /^\/(?:cockpit|diagnostics|roadside|trips|transfer|egypt-market|install|privacy|terms)\/(?:index\.html)?$/.test(w.location.pathname || '');
     const rootHashLink = fromModule && url.pathname === '/' && /^#\/[a-zA-Z0-9/?=&._%-]+$/.test(url.hash);
     if (!isModule && !rootHashLink) return;
     event.preventDefault();
@@ -184,6 +184,8 @@
     // Experimental Integration V3 dialog only; leave every existing Back path unchanged.
     const labClose = d.querySelector('#tabloh-integration-lab[open] header button,#tabloh-integration-nav[open] .precision-action-close');
     if (labClose) { labClose.click(); return 'integration-lab'; }
+    const standbyExit = d.querySelector('.tabloh-standby[open] .standby-tap-zone');
+    if (standbyExit) { standbyExit.click(); return 'standby'; }
     const close = backTarget();
     if (close) { close.click(); return 'sheet'; }
     const layer = d.querySelector('.notification-layer');
@@ -213,7 +215,7 @@
     }
     // The research directory is a bundled app-owned subpage, not a hash route.
     // Keep Android hardware Back within the main app on this page.
-    if (/\/(?:egypt-market|cockpit|diagnostics|roadside|trips|transfer|install|privacy|terms)\/(?:index\.html)?$/.test(w.location?.pathname || '')) {
+    if (/\/trips\/parking\.html$/.test(w.location?.pathname || '') || /\/(?:egypt-market|cockpit|diagnostics|roadside|trips|transfer|install|privacy|terms)\/(?:index\.html)?$/.test(w.location?.pathname || '')) {
       w.location.replace('../index.html#/home');
       return 'subpage';
     }
