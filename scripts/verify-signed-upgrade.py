@@ -10,7 +10,8 @@ from pathlib import Path
 
 PACKAGE = "com.altabloh.app"
 EVIDENCE = Path("upgrade-qa")
-BASELINE_VERSION, BASELINE_CODE = "1.0.9.0", 1000900
+BASELINE_VERSION = os.environ.get("EXPECTED_BASELINE_VERSION_NAME", "1.0.9.0")
+BASELINE_CODE = int(os.environ.get("EXPECTED_BASELINE_VERSION_CODE", "1000900"))
 CANDIDATE_VERSION = os.environ.get("EXPECTED_VERSION_NAME", "1.0.9.3")
 CANDIDATE_CODE = int(os.environ.get("EXPECTED_VERSION_CODE", "1000903"))
 
