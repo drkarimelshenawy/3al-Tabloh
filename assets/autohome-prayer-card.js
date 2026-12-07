@@ -133,4 +133,19 @@ registry.prayer=card=>{
  doc.addEventListener('visibilitychange',draw);
  return ()=>{disposed=true;attempt++;root.clearTimeout(timer);doc.removeEventListener('visibilitychange',draw);if(panel.open)panel.close();panel.remove();wrap.remove();};
 };
+root.TablohPrayerLocation = {
+ open() {
+  if(doc.body.dataset.drivingSafety==='active'||doc.querySelector('dialog[open]'))return false;
+  const attached=doc.querySelector('.autohome-prayer-card .prayer-choose');
+  if(attached){attached.click();return !!doc.querySelector('.autohome-prayer-settings[open]');}
+  // Reuse the actual location editor when Prayer is not one of the active cards.
+  const host=doc.createElement('div');host.hidden=true;
+  const dispose=registry.prayer(host);
+  host.querySelector('.prayer-choose')?.click();
+  const panel=doc.querySelector('.autohome-prayer-settings[open]');
+  if(!panel){dispose();return false;}
+  panel.addEventListener('close',dispose,{once:true});
+  return true;
+ }
+};
 })(globalThis);
