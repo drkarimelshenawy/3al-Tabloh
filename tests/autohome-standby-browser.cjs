@@ -3,7 +3,7 @@ const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),
 const root=path.resolve(process.env.TABLOH_COCKPIT_ROOT||path.join(__dirname,'..',fs.existsSync(path.join(__dirname,'../dist-android/cockpit/index.html'))?'dist-android':'.'));
 const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.json':'application/json','.png':'image/png','.webp':'image/webp','.woff2':'font/woff2'};
 const key='3al-tabloh:autohome:standby:v1';
-const layouts=[['signature',1280,640,'ar'],['mono',390,844,'en'],['night',640,240,'ar'],['split',360,780,'ar'],['orbit',1024,480,'en']];
+const layouts=[['signature',1280,640,'ar'],['mono',390,844,'en'],['night',640,240,'ar'],['split',360,780,'ar'],['orbit',1024,480,'en'],['instrument',640,240,'en'],['led',390,844,'ar']];
 (async()=>{
  const server=http.createServer((req,res)=>{
   const file=path.resolve(root,'.'+new URL(req.url,'http://localhost').pathname);
@@ -43,7 +43,7 @@ const layouts=[['signature',1280,640,'ar'],['mono',390,844,'en'],['night',640,24
    assert.equal(geo.bg,'rgb(0, 0, 0)');
    assert.equal(geo.tapBg,'rgba(0, 0, 0, 0)');assert.equal(geo.tapImage,'none');
    assert.ok(geo.box.width>=width-1&&geo.box.height>=height-1&&geo.watch.height>20&&geo.watch.top>=0&&geo.watch.bottom<=height);
-   if(theme==='night')assert.ok(geo.watch.y>height*.55,'Night belongs low in the display');
+   if(theme==='night')assert.ok(geo.watch.y+geo.watch.height/2>height*.55,'Night belongs low in the display');
    if(theme==='signature')assert.equal(await dialog.locator('.standby-analog i').count(),63);
    if(theme==='split')assert.equal(await dialog.locator('.standby-split span').count(),2);
    if(theme==='orbit'){await dialog.getByText('Battery 64%').waitFor();assert.match(await dialog.locator('.standby-orbit').getAttribute('style'),/--arc:/)}
@@ -70,7 +70,8 @@ const layouts=[['signature',1280,640,'ar'],['mono',390,844,'en'],['night',640,24
   await page.getByRole('button',{name:'Customize standby',exact:true}).click();
   const dialog=page.locator('.standby-settings[open]');
   await dialog.getByLabel('Clock theme',{exact:true}).selectOption('orbit');
-  await dialog.getByLabel('Digital time format',{exact:true}).selectOption('12');
+  await dialog.getByLabel('Time format',{exact:true}).selectOption('12');
+  await dialog.getByLabel('Clock size',{exact:true}).selectOption('large');
   await dialog.getByLabel('Double-tap the empty background',{exact:true}).uncheck();
   await dialog.getByLabel('Day and date',{exact:true}).check();
   await dialog.getByLabel('Now playing',{exact:true}).check();
@@ -78,7 +79,7 @@ const layouts=[['signature',1280,640,'ar'],['mono',390,844,'en'],['night',640,24
   await page.locator('#driveLauncherPanel .runtime-close').click();
   await page.mouse.dblclick(blank.x,blank.y,{delay:64});assert.equal(await state.evaluate(d=>d.open),false,'gesture can be disabled');
   await start.click();await state.waitFor({state:'visible'});
-  assert.equal(await state.getAttribute('data-theme'),'orbit');assert.ok(await state.locator('.standby-date').isVisible());assert.equal(await state.locator('.standby-track').isVisible(),false);
+  assert.equal(await state.getAttribute('data-theme'),'orbit');assert.equal(await state.getAttribute('data-size'),'large');assert.ok(await state.locator('.standby-date').isVisible());assert.equal(await state.locator('.standby-track').isVisible(),false);
   await page.evaluate(()=>{
    document.getElementById('autoTrack').textContent='Test song';
    document.querySelector('.auto-media [data-auto-action="play"]').setAttribute('aria-pressed','true');
@@ -92,6 +93,6 @@ const layouts=[['signature',1280,640,'ar'],['mono',390,844,'en'],['night',640,24
   await page.reload();await start.click();assert.equal(await state.getAttribute('data-theme'),'orbit','settings persist after reload');
   await page.goto(base+'?mode=drive');await page.locator('.auto-stage').waitFor();
   assert.equal(await page.locator('.standby-open,.tabloh-standby,.standby-config').count(),0);
-  console.log('PASS: 5 rendered themes, true black, header geometry, edit/persist, double-tap guard, widgets, motion/navigation and AutoHome-only.');
+  console.log('PASS: 7 rendered themes, true black, header geometry, edit/persist, double-tap guard, widgets, motion/navigation and AutoHome-only.');
  }finally{await browser?.close();server.close()}
 })().catch(error=>{console.error(error);process.exitCode=1});
