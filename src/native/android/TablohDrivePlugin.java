@@ -6,6 +6,9 @@ import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebView;
 import android.Manifest;
 import android.app.NotificationManager;
+import android.app.admin.DeviceAdminReceiver;
+import android.app.admin.DevicePolicyManager;
+import android.content.ComponentName;
 import android.app.role.RoleManager;
 import android.content.pm.ShortcutInfo;
 import android.content.pm.ShortcutManager;
@@ -33,7 +36,7 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.WebViewListener;
 
-/** User-controlled HOME settings. No privileged writes, no automatic role changes. */
+/** User-controlled cockpit actions. No automatic HOME role or device-admin changes. */
 @CapacitorPlugin(name = "TablohDrive", permissions = {@Permission(alias = "launcherNotifications", strings = {Manifest.permission.POST_NOTIFICATIONS})})
 public class TablohDrivePlugin extends Plugin {
     static final String OPEN_DRIVE = "com.altabloh.app.action.OPEN_DRIVE";
@@ -46,11 +49,13 @@ public class TablohDrivePlugin extends Plugin {
     // Main-thread only. The view's flag is not a wake lock and cannot turn the screen back on.
     private boolean foreground;
     private boolean driveScreenRequested;
+    private boolean standbyScreenRequested;
     private boolean driveScreenListenerRegistered;
     private final WebViewListener driveScreenNavigation = new WebViewListener() {
         @Override public void onPageStarted(WebView view) {
             // Includes Android back, changes of cockpit mode and non-cockpit destinations.
             driveScreenRequested = false;
+            standbyScreenRequested = false;
             view.setKeepScreenOn(false);
         }
 
@@ -66,6 +71,81 @@ public class TablohDrivePlugin extends Plugin {
         return "https".equals(page.getScheme()) && "localhost".equals(page.getAuthority())
                 && "/cockpit/index.html".equals(page.getPath())
                 && "drive".equals(page.getQueryParameter("mode"));
+    }
+
+    private static boolean isAutoHomeScreen(String url) {
+        if (url == null) return false;
+        Uri page = Uri.parse(url);
+        return "https".equals(page.getScheme()) && "localhost".equals(page.getAuthority())
+                && "/cockpit/index.html".equals(page.getPath())
+                && "autohome".equals(page.getQueryParameter("mode"));
+    }
+
+    /** Device Admin declares only force-lock; it is never requested automatically. */
+    public static final class StandbyLockAdmin extends DeviceAdminReceiver {}
+
+    @PluginMethod public void setStandbyScreenOn(PluginCall call) {
+        Boolean enabled = call.getBoolean("enabled");
+        if (enabled == null) {call.reject("Standby screen state required");return;}
+        getActivity().runOnUiThread(() -> {
+            WebView page = getBridge().getWebView();
+            if (page == null || !isAutoHomeScreen(page.getUrl()) || (enabled && !foreground)) {
+                call.reject("AutoHome not visible");return;
+            }
+            standbyScreenRequested = enabled;
+            updateDriveScreen();
+            call.resolve();
+        });
+    }
+
+    private static void standbyLockResult(PluginCall call, String status) {
+        JSObject result = new JSObject();
+        result.put("status",status);
+        call.resolve(result);
+    }
+
+    @PluginMethod public void lockStandbyScreen(PluginCall call) {
+        final boolean requestPermission = Boolean.TRUE.equals(call.getBoolean("requestPermission",false));
+        getActivity().runOnUiThread(() -> {
+            WebView page = getBridge().getWebView();
+            if (!foreground || !standbyScreenRequested || page == null || !isAutoHomeScreen(page.getUrl())) {
+                standbyLockResult(call,"failed");return;
+            }
+            PackageManager pm = getContext().getPackageManager();
+            DevicePolicyManager policy = getContext().getSystemService(DevicePolicyManager.class);
+            // Automotive OS intentionally does not power off the display through lockNow().
+            if (policy == null || pm.hasSystemFeature(PackageManager.FEATURE_AUTOMOTIVE)
+                    || !pm.hasSystemFeature(PackageManager.FEATURE_DEVICE_ADMIN)) {
+                standbyLockResult(call,"unsupported");return;
+            }
+            ComponentName admin = new ComponentName(getContext(),StandbyLockAdmin.class);
+            try {
+                if (requestPermission) {
+                    if (!policy.isAdminActive(admin)) {
+                        Intent request = new Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN)
+                                .putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN,admin)
+                                .putExtra(DevicePolicyManager.EXTRA_ADD_EXPLANATION,
+                                        getContext().getString(R.string.tabloh_standby_lock_description));
+                        getActivity().startActivity(request);
+                    }
+                    // No lock is performed by the permission request, even if authorization already exists.
+                    standbyLockResult(call,"permission_requested");return;
+                }
+                if (!policy.isAdminActive(admin)) {
+                    standbyLockResult(call,"permission_required");return;
+                }
+                standbyScreenRequested = false;
+                updateDriveScreen();
+                policy.lockNow();
+                standbyLockResult(call,"locked");
+            } catch (android.content.ActivityNotFoundException unavailable) {
+                standbyLockResult(call,"unsupported");
+            } catch (SecurityException denied) {
+                standbyScreenRequested = foreground && isAutoHomeScreen(page.getUrl());
+                updateDriveScreen();
+                standbyLockResult(call,"failed");
+            }
+        });
     }
 
     /** A visible Drive Mode control adjusts only the Android media stream. */
@@ -92,7 +172,10 @@ public class TablohDrivePlugin extends Plugin {
 
     private void updateDriveScreen() {
         WebView view = getBridge() == null ? null : getBridge().getWebView();
-        if (view != null) view.setKeepScreenOn(foreground && driveScreenRequested && isDriveScreen(view.getUrl()));
+        if (view == null) return;
+        String url = view.getUrl();
+        view.setKeepScreenOn(foreground && ((driveScreenRequested && isDriveScreen(url))
+                || (standbyScreenRequested && isAutoHomeScreen(url))));
     }
 
     @Override protected void handleOnResume() {
@@ -123,6 +206,7 @@ public class TablohDrivePlugin extends Plugin {
     @Override protected void handleOnDestroy(){
         foreground = false;
         driveScreenRequested = false;
+        standbyScreenRequested = false;
         updateDriveScreen();
         if (driveScreenListenerRegistered && getBridge() != null) {
             getBridge().removeWebViewListener(driveScreenNavigation);
