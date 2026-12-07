@@ -62,8 +62,8 @@ fs.writeFileSync(page, html, 'utf8');
 // document already exists in the packaged asset tree; no remote URL is used.
 const moduleDirectories=['transfer','egypt-market','cockpit','diagnostics','roadside',
   'trips','install','privacy','terms'];
-for(const directory of moduleDirectories){
-  const targetPage=path.join(target,directory,'index.html');
+function prepareStandalone(directory,filename='index.html'){
+  const targetPage=path.join(target,directory,filename);
   if(!fs.existsSync(targetPage))throw Error('Android module page missing: '+directory);
   let moduleHtml=fs.readFileSync(targetPage,'utf8');
   if(!/<\/head>/i.test(moduleHtml))throw Error('Android module missing head: '+directory);
@@ -83,6 +83,8 @@ for(const directory of moduleDirectories){
   }
   fs.writeFileSync(targetPage,moduleHtml,'utf8');
 }
+for(const directory of moduleDirectories)prepareStandalone(directory);
+prepareStandalone('trips','parking.html');
 
 // Neither artifact is required in the APK; the PWA remains unchanged.
 fs.rmSync(path.join(target, 'sw.js'), { force: true });
@@ -90,6 +92,14 @@ fs.rmSync(path.join(target, 'manifest.webmanifest'), { force: true });
 // The Web deployment marker is not an Android release marker.
 fs.rmSync(path.join(target, 'version.json'), { force: true });
 fs.rmSync(path.join(target, 'assets', 'pwa.js'), { force: true });
+// The adaptive Android launcher icon is generated from source, not loaded by WebView.
+// Remove only the browser manifest maskable icon if no packaged runtime code references it.
+const maskableIcon = 'icon-maskable-512.png';
+const referencedInNative = fs.readdirSync(target,{recursive:true,withFileTypes:true}).some(entry=>{
+  if(!entry.isFile()||! /\.(?:html|js|mjs|css|json|svg)$/.test(entry.name))return false;
+  return fs.readFileSync(path.join(entry.parentPath||entry.path,entry.name),'utf8').includes(maskableIcon);
+});
+if(!referencedInNative)fs.rmSync(path.join(target,'assets',maskableIcon),{force:true});
 
 for (const required of ['assets/app.js', 'assets/app.css', 'assets/data-services.js']) {
   if (!fs.existsSync(path.join(target, required))) {
