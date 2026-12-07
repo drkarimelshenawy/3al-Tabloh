@@ -20,3 +20,23 @@
  }
  .portrait-trip-bar:has(.portrait-vehicle-list:not([hidden])) .parking-status{display:none}
 }
+
+/* Visual feedback only; P means a saved parking record, not the actual gear. */
+.parking-shift{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:44px}
+.parking-shifter{width:31px;height:31px;display:block;flex:none;direction:ltr;color:#dbd0b6}
+.parking-shift-track{stroke:#839ca6;stroke-width:2.4;stroke-linejoin:round;stroke-linecap:round;fill:none}
+.parking-shift-start{fill:#839ca6}
+.parking-shift-p{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.parking-shift-knob{fill:#a9bac0;stroke:#102531;stroke-width:1.2;transition:transform 180ms ease,fill 180ms ease}
+.parking-shift[data-parking-state=working] .parking-shift-knob{transform:translate(0,-10px);fill:#edcc8a}
+.parking-shift[data-parking-state=saved] .parking-shifter{color:#ffe3a4}
+.parking-shift[data-parking-state=saved] .parking-shift-knob{
+ transform:translate(-11px,-18px);fill:#ffe1a1;animation:parking-to-p 250ms ease-out both
+}
+@keyframes parking-to-p{
+ from{transform:translate(0,-10px)}55%{transform:translate(-11px,-10px)}to{transform:translate(-11px,-18px)}
+}
+.precision-ui[data-runtime=drive] .portrait-trip-bar .portrait-parking-action.parking-shift{padding:0}
+@media(prefers-reduced-motion:reduce){
+ .parking-shift .parking-shift-knob{animation:none!important;transition:none}
+}
