@@ -12,11 +12,17 @@ test('parity rejects modified, missing and extra non-platform files',()=>{
  const w=path.join(tmp,'web'),n=path.join(tmp,'native');
  const put=(dir,file,body)=>{const p=path.join(dir,file);fs.mkdirSync(path.dirname(p),{recursive:true});fs.writeFileSync(p,body)};
  try{
-  for(const f of ['index.html',...['transfer','egypt-market','cockpit','diagnostics','roadside','trips','install','privacy','terms'].map(x=>x+'/index.html')]){put(w,f,'web');put(n,f,'native')}
+  for(const f of ['index.html','trips/parking.html',...['transfer','egypt-market','cockpit','diagnostics','roadside','trips','install','privacy','terms'].map(x=>x+'/index.html')]){put(w,f,'web');put(n,f,'native')}
   for(const f of ['sw.js','manifest.webmanifest','assets/pwa.js','version.json'])put(w,f,'web');
   for(const file of ['native-platform.js','native-platform.css','native-update-notice.js'])
    put(n,'assets/'+file,fs.readFileSync(path.join(__dirname,'..','src','native',file)));
   put(w,'assets/shared.js','same');put(n,'assets/shared.js','same');
+  assert.equal(parity(w,n).shared.length,1);
+  const icon='assets/icon-maskable-512.png';
+  put(w,icon,'web maskable');
+  put(w,'manifest.webmanifest',JSON.stringify({icons:[{src:icon,purpose:'any'}]}));
+  assert.throws(()=>parity(w,n),/not a declared PWA maskable icon/);
+  put(w,'manifest.webmanifest',JSON.stringify({icons:[{src:icon,purpose:'maskable'}]}));
   assert.equal(parity(w,n).shared.length,1);
   const adapter='assets/native-update-notice.js',actual=fs.readFileSync(path.join(n,adapter));
   put(w,adapter,actual);assert.throws(()=>parity(w,n),/Android adapter leaked into Web bundle/);
