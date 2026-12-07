@@ -19,7 +19,7 @@ import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.TimeUnit;
 
-/** Explicit consent only; staged until coordinated approval. No use of anonymous installation authentication. */
+/** Explicit app-account sign-in only; staged until coordinated approval. No use of anonymous installation authentication. */
 public final class AppCoreRegisteredAccountClient {
     public static final boolean ENABLED=true;
     private static final String NAME="altabloh-account-administration";
@@ -45,7 +45,7 @@ public final class AppCoreRegisteredAccountClient {
             String token=Tasks.await(user.getIdToken(false),20,TimeUnit.SECONDS).getToken();if(token==null)return "unconfirmed";
             PackageInfo info=c.getPackageManager().getPackageInfo(c.getPackageName(),0);long version=Build.VERSION.SDK_INT>=28?info.getLongVersionCode():info.versionCode;
             if(version<1||version>2100000000)return "unconfirmed";
-            byte[] body=new JSONObject().put("versionCode",version).put("consent",true).toString().getBytes(StandardCharsets.UTF_8);
+            byte[] body=new JSONObject().put("versionCode",version).put("registrationAction","app-account-sign-in").toString().getBytes(StandardCharsets.UTF_8);
             HttpsURLConnection conn=(HttpsURLConnection)new URL(ENDPOINT).openConnection();
             try{
                 conn.setRequestMethod("POST");conn.setInstanceFollowRedirects(false);conn.setConnectTimeout(10000);conn.setReadTimeout(10000);conn.setUseCaches(false);conn.setDoOutput(true);

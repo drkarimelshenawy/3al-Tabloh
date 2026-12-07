@@ -23,7 +23,7 @@ async function webContext(){
 export async function executeRegisteredAccountAction({action,credential,sub,email,isCurrent=()=>true}){
  if(!isCurrent())return 'unconfirmed';
  if(!registeredAccountsEnabled())return 'not-enabled';
- if(action!=='share'||typeof credential!=='string'||!credential||credential.length>16384||typeof sub!=='string'||!sub||sub.length>128||typeof email!=='string'||email.length>320||busy)return 'unconfirmed';
+ if(action!=='app-account-sign-in'||typeof credential!=='string'||!credential||credential.length>16384||typeof sub!=='string'||!sub||sub.length>128||typeof email!=='string'||email.length>320||busy)return 'unconfirmed';
  busy=true;let c;
  try{
   if(globalThis.Capacitor?.isNativePlatform?.()||globalThis.TablohNativeApp===true){
@@ -36,7 +36,7 @@ export async function executeRegisteredAccountAction({action,credential,sub,emai
   if(!isCurrent()||!isSameGoogleAccount(user,sub,email)||!/^[A-Za-z0-9_-]{1,128}$/.test(user.uid))return 'unconfirmed';
   const authToken=await user.getIdToken();
   if(!isCurrent())return 'unconfirmed';
-  const r=await fetch(endpoint,{method:'POST',headers:{Authorization:'Bearer '+authToken,'X-Firebase-AppCheck':attestation,'Content-Type':'application/json'},body:JSON.stringify({versionCode:currentWebVersionCode(),consent:true}),redirect:'error',credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(10000)});
+  const r=await fetch(endpoint,{method:'POST',headers:{Authorization:'Bearer '+authToken,'X-Firebase-AppCheck':attestation,'Content-Type':'application/json'},body:JSON.stringify({versionCode:currentWebVersionCode(),registrationAction:'app-account-sign-in'}),redirect:'error',credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(10000)});
   if(r.status===403)return 'not-enabled';if(!r.ok)return 'unconfirmed';const data=await r.json();return ['registered','already_registered'].includes(data?.status)?data.status:'unconfirmed';
  }catch{return 'unconfirmed'}finally{try{if(c)await c.auth.signOut(c.a)}catch{}busy=false}
 }

@@ -177,8 +177,6 @@ html.dark .side-drawer.navigation-drawer .drawer-brand .studio-header-logo{
 .google-privacy-choice{display:grid;gap:10px;width:min(100%,440px);margin:0 auto 11px;text-align:start;font-size:.9rem;line-height:1.5}
 .google-privacy-choice p{padding:0!important;margin:0!important;text-align:inherit}
 .google-privacy-choice a{text-decoration:underline;color:inherit}
-.google-privacy-choice .google-support-choice{display:flex;align-items:flex-start;gap:8px;font-size:.84rem;line-height:1.5}
-.google-support-choice input[type=checkbox]{width:18px;height:18px;min-width:18px;min-height:0;margin:3px 0 0;padding:0;flex:none;accent-color:#e98927}
 
 /* Focused sections: privilege vs preference, document archive and report periods. */
 .notify-status-card>header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.55rem .75rem}
