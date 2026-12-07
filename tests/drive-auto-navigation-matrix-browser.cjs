@@ -87,6 +87,26 @@ const path=require('node:path'),http=require('node:http');
     await page.locator('.portrait-media-volume button:first-child').click();
     assert.ok(Math.abs(await player.evaluate(x=>x.volume)-.5)<.001,key+' volume down');
    }
+   if(mode==='autohome'&&(width===390||width===640)){
+    await page.evaluate(()=>{
+     const api={listApps:async()=>({apps:Array.from({length:10},(_,i)=>({packageName:'com.tabloh.fixture'+i,label:'Sample App '+i}))}),launchApp:async({packageName})=>{window.drawerFixtureLaunch=packageName}};
+     window.Capacitor={...(window.Capacitor||{}),Plugins:{...window.Capacitor?.Plugins,TablohDrive:api},isNativePlatform:()=>true};
+    });
+    await page.locator('.precision-sidebar [data-auto-action=apps]').click();
+    const drawer=page.locator('#driveAppsPanel'),tiles=drawer.locator('.drive-app-button');
+    await tiles.first().waitFor();
+    assert.equal(await tiles.count(),10,key+' AutoHome app drawer is empty');
+    const size=await tiles.first().evaluate(el=>({tile:el.getBoundingClientRect().height,icon:el.querySelector('.drive-app-symbol').getBoundingClientRect().width}));
+    assert.ok(size.tile>=44&&size.tile<=65&&Math.abs(size.icon-28)<1,key+' AutoHome app tiles not compact: '+JSON.stringify(size));
+    if(outputs)await page.screenshot({path:path.join(outputs,key+'-apps.png'),animations:'disabled'});
+    const manage=drawer.getByRole('button',{name:lang==='ar'?'إدارة التطبيقات':'Manage apps'});
+    await manage.click();
+    assert.ok((await tiles.first().boundingBox()).height>=72,key+' managing apps should retain larger controls');
+    await drawer.getByRole('button',{name:lang==='ar'?'إنهاء إدارة التطبيقات':'Finish managing apps'}).click();
+    await drawer.getByRole('button',{name:'Sample App 0',exact:true}).click();
+    assert.equal(await page.evaluate(()=>window.drawerFixtureLaunch),'com.tabloh.fixture0',key+' compact tile did not launch selected app');
+    await drawer.locator('.runtime-close').click();
+   }
    if(mode==='drive'&&width<height){
     const canReach=await stage.locator('.auto-transport [data-auto-action=play]').evaluate(el=>{const b=el.getBoundingClientRect();return el.contains(document.elementFromPoint(b.left+b.width/2,b.top+b.height/2));});
     assert.equal(canReach,true,key+' player unreachable without scrolling');
