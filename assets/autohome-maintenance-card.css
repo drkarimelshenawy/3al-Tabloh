@@ -1,0 +1,49 @@
+/* Use the actual slot size, not whole-screen orientation. */
+.autohome-maintenance-card{container-type:size;min-width:0;min-height:0;padding:0!important;overflow:hidden}
+.autohome-maint-action{
+ width:100%;height:100%;min-width:0;min-height:0;padding:clamp(4px,4cqi,14px);
+ display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:clamp(3px,3cqi,10px);
+ background:transparent;border:none;border-radius:inherit;text-align:start;color:#eef4fd;box-shadow:none;
+}
+.autohome-maint-action:focus-visible{outline:2px solid #ebc980;outline-offset:-3px}
+.autohome-maint-icon{display:grid;place-items:center;border:1px solid #7d694d;border-radius:9px;color:#f1cf8f;width:36px;height:36px}
+.autohome-maint-icon svg{width:68%;height:68%;display:block}
+.autohome-maint-copy{display:grid;gap:3px;min-width:0}
+.autohome-maint-copy>*{min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.autohome-maint-label{font-weight:600;font-size:clamp(10px,4.6cqi,14px);color:#e0ba7b}
+.autohome-maint-task{font-weight:750;font-size:clamp(13px,6.8cqi,22px)}
+.autohome-maint-car,.autohome-maint-condition{font-size:clamp(10px,4.6cqi,14px);color:#bfd0dc}
+.autohome-maint-due{
+ justify-self:start;max-width:100%;padding:2px 5px;border:1px solid #876d46;border-radius:7px;
+ color:#ffdda6;background:#34281866;font-size:clamp(10px,4.9cqi,15px);
+}
+.autohome-maintenance-card[data-maintenance-overdue=true] .autohome-maint-due{border-color:#b66d64;color:#ffd5ce;background:#61252385}
+.autohome-maint-arrow{color:#e5c899;font-size:1.4rem}
+.autohome-maint-action [hidden]{display:none!important}
+@container (max-width:190px){
+ .autohome-maint-action{grid-template-columns:minmax(0,1fr) auto}
+ .autohome-maint-icon{display:none}
+ .autohome-maint-copy{gap:2px}
+}
+@container (max-height:94px){
+ .autohome-maint-action{padding-block:2px}
+ .autohome-maint-copy{gap:1px}
+ .autohome-maint-icon{width:28px;height:28px}
+ .autohome-maint-due{padding-block:0}
+}
+@container (max-height:70px){
+ .autohome-maint-copy{grid-template-columns:minmax(0,1fr) auto;column-gap:4px}
+ .autohome-maint-label,.autohome-maint-task{grid-column:1/-1}
+ .autohome-maint-condition{display:none}
+}
+@container (max-height:46px){
+ .autohome-maint-label,.autohome-maint-car,.autohome-maint-icon,.autohome-maint-arrow{display:none}
+ .autohome-maint-action{grid-template-columns:minmax(0,1fr)}
+}
+.autohome-maint-detail{
+ box-sizing:border-box;width:min(430px,calc(100% - 20px));max-height:calc(100% - 20px);
+ border:1px solid #456278;border-radius:16px;background:#081b29;color:#eaf4fb;padding:clamp(8px,3vw,18px)
+}
+.autohome-maint-detail::backdrop{background:#04101baa}
+.autohome-maint-detail h2,.autohome-maint-detail p{margin:0 0 8px;overflow-wrap:anywhere}
+.autohome-maint-detail button,.autohome-maint-detail a{display:inline-flex;align-items:center;min-height:44px;padding-inline:8px;color:inherit}
