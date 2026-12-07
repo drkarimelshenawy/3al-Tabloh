@@ -14,9 +14,19 @@ function inventory(dir){
 function parity(web,native){
  const w=inventory(web),n=inventory(native);
  const removed=new Set(['sw.js','manifest.webmanifest','assets/pwa.js','version.json']);
+ // The browser manifest's maskable icon is a web-install asset; the native
+ // launcher resources are built separately. If a native page still uses the
+ // image, it remains part of ordinary byte-for-byte shared parity instead.
+ const maskable='assets/icon-maskable-512.png';
+ if(!n.has(maskable)){
+  const manifest=JSON.parse(fs.readFileSync(path.join(web,'manifest.webmanifest'),'utf8'));
+  if(!manifest.icons?.some(x=>String(x.src).replace(/^\.\//,'')===maskable&&String(x.purpose).split(/\s+/).includes('maskable')))
+   throw Error('Missing native asset is not a declared PWA maskable icon');
+  removed.add(maskable);
+ }
  const added=new Map(['native-platform.js','native-platform.css','native-update-notice.js']
   .map(file=>['assets/'+file,hash(path.join(root,'src','native',file))]));
- const changed=new Set(['index.html',...['transfer','egypt-market','cockpit','diagnostics','roadside','trips','install','privacy','terms'].map(x=>x+'/index.html')]);
+ const changed=new Set(['index.html','trips/parking.html',...['transfer','egypt-market','cockpit','diagnostics','roadside','trips','install','privacy','terms'].map(x=>x+'/index.html')]);
  const shared=[];
  for(const [p,h] of w){
   if(added.has(p))throw Error('Android adapter leaked into Web bundle '+p);
