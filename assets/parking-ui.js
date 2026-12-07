@@ -82,9 +82,9 @@
  }
  const kind=row=>row.syncStatus==='synced'?'synced':row.syncStatus==='pending'?'pending':'saved';
  async function capture(selected,target){
-  if(running)return;
+  if(running)return false;
   const set=key=>{target.textContent=stageText(key)};
-  if(moving()){set('moving');return}
+  if(moving()){set('moving');return false}
   running=true;recentId='';reportTo=target;set('checking');
   try{
    const place=await locate(()=>set('confirming'));
@@ -97,7 +97,8 @@
    recentId=saved.id;set(kind(saved));
    // Re-read in case the upload acknowledgement arrived within the local save turn.
    try{const current=(await log.list()).find(row=>row.id===recentId);if(current)set(kind(current))}catch{}
-  }catch(error){set(stageText(error?.message)?error.message:'failed')}
+   return true;
+  }catch(error){set(stageText(error?.message)?error.message:'failed');return false}
   finally{running=false}
  }
  const listen=fn=>root.addEventListener('tabloh-parking-changed',fn);
@@ -110,10 +111,19 @@
  }
  const when=row=>new Intl.DateTimeFormat(lang(),{dateStyle:'medium',timeStyle:'short'}).format(new Date(row.parkedAt));
  function attachCapture(parent,selected,compact=false){
-  const b=btn(compact?'P':say('سجّل الركنة','Save parking'),compact?'portrait-parking-action':'parking-save');
-  const label=say('سجّل الركنة','Save parking');b.title=label;b.setAttribute('aria-label',label);
+  const label=say('حفظ الركنة','Save parking');
+  const b=btn('',compact?'portrait-parking-action parking-shift':'parking-save parking-shift');
+  b.title=label;b.setAttribute('aria-label',label);b.dataset.parkingState='idle';
+  b.innerHTML='<svg class="parking-shifter" viewBox="0 0 34 34" aria-hidden="true" focusable="false"><path class="parking-shift-track" d="M26 27V17H15V9"/><circle class="parking-shift-start" cx="26" cy="27" r="2"/><path class="parking-shift-p" d="M3.5 12V5h3a2 2 0 0 1 0 4h-3"/><circle class="parking-shift-knob" cx="26" cy="27" r="4"/></svg>';
+  if(!compact)b.append(el('span',label));
   const p=el('span','','parking-status');p.setAttribute('role','status');
-  b.onclick=()=>{b.disabled=true;void capture(selected?.(),p).finally(()=>{b.disabled=false})};
+  b.onclick=async()=>{
+   if(b.disabled)return;
+   b.disabled=true;b.setAttribute('aria-busy','true');b.dataset.parkingState='working';
+   try{b.dataset.parkingState=await capture(selected?.(),p)?'saved':'idle'}
+   finally{b.removeAttribute('aria-busy');b.disabled=false}
+  };
+  root.addEventListener('tabloh-speed',e=>{if((e.detail?.kmh||0)>4&&b.dataset.parkingState==='saved')b.dataset.parkingState='idle'});
   parent.append(b,p);return b;
  }
  root.TablohParkingUI={attachCapture};
