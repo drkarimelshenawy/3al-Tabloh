@@ -28,7 +28,10 @@ const root=path.resolve(__dirname,'..'),mime={'.html':'text/html','.js':'text/ja
     const settings=page.locator('#driveLauncherPanel');if(await settings.evaluate(el=>el.open))await settings.locator('.runtime-close').click();
     await editor.waitFor({state:'hidden'});
    }
+   await slot.waitFor({state:'visible'});
+   await page.evaluate(()=>document.fonts.ready.then(()=>{}));
    const original=await slot.boundingBox();
+   assert.ok(original&&original.width>0&&original.height>0,'visible default vehicle slot required');
    await choose('Prayer times');
    assert.deepEqual(await slot.boundingBox(),original,'prayer must not move vehicle slot');
    await slot.getByRole('button',{name:'Choose prayer-times location'}).click();
