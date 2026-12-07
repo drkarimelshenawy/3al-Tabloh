@@ -29,12 +29,13 @@ function fakeDrive(){
    stats.uploads.push(metadata.id);
    if(hold)await hold(metadata,owner);
    if(files.has(metadata.id))return response({},409);
-   files.set(metadata.id,{meta:{...metadata,size:String(Buffer.byteLength(payload))},payload});
+   files.set(metadata.id,{meta:{...metadata,ownedByMe:true,size:String(Buffer.byteLength(payload))},payload});
    if(loss){loss=false;throw Error('network lost after accepted write')}
    return response(files.get(metadata.id).meta);
   }
   if(u.pathname.endsWith('/files')){
    stats.lists++;
+   assert.match(u.searchParams.get('q'),/'me' in owners/);
    if(listFailure)return response({},503);
    const values=[...files.values()].map(x=>x.meta);
    return multiple&&!u.searchParams.has('pageToken')?response({files:values.slice(0,1),nextPageToken:'rest'}):response({files:multiple?values.slice(1):values})
@@ -72,6 +73,10 @@ test('offline save is durable; a retry syncs just once and a second device pulls
  assert.equal((await b.api.list()).length,0);
  await b.api.sync();assert.deepEqual(await b.api.list(),[{...row,syncStatus:'synced'}]);
  assert.equal(b.events.some(x=>x.reason==='pull'),true);
+ const stored=server.drives.get('account-a').values().next().value;
+ server.drives.set('account-b',new Map([[stored.meta.id,{...stored,meta:{...stored.meta,ownedByMe:false}}]]));
+ const other=client(memory(profileB),server);await other.api.setEnabled(true);await other.api.sync();
+ assert.deepEqual(await other.api.list(),[],'shared Drive records are not another account’s local history');
 });
 test('a lost upload response keeps a durable generated ID; 409 is verified without duplicates',async()=>{
  const server=fakeDrive(),persist=memory(),a=client(persist,server);
