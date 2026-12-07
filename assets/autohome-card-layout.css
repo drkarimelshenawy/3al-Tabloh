@@ -1,0 +1,31 @@
+/* Existing launcher grid placement stays unchanged, including portrait and shallow head units. */
+.precision-ui[data-runtime=autohome] .autohome-card-slot.autohome-slot-custom{position:relative;isolation:isolate}
+.precision-ui[data-runtime=autohome] .autohome-slot-custom>:not(.autohome-card-replacement){visibility:hidden!important;pointer-events:none!important}
+.precision-ui[data-runtime=autohome] .autohome-card-replacement{
+ position:absolute;inset:0;z-index:6;container:autohome-card / size;
+ box-sizing:border-box;min-inline-size:0;min-block-size:0;border-radius:inherit;
+ color:#f2f6fb;background:linear-gradient(140deg,#162f43,#071623 74%);overflow:auto;overscroll-behavior:contain
+}
+.precision-ui[data-runtime=autohome] .autohome-card-config{min-block-size:44px}
+.autohome-card-editor .autohome-slot-preview{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.autohome-slot-preview .autohome-slot-pick{min-block-size:44px;white-space:normal;overflow-wrap:anywhere;text-align:start}
+.autohome-slot-pick small{display:block;color:#bccedb;font-size:.75em}
+.autohome-slot-pick[aria-pressed=true]{border-color:#d6b77d;color:#ffe0a3}
+.autohome-editor-help,.autohome-card-editor-status{font-size:.8rem;margin:5px 0}
+.autohome-card-editor-status:empty{display:none}
+.autohome-card-options{min-inline-size:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:6px 0;padding:4px 6px}
+.autohome-card-options legend{color:#f1d296;font-size:.86rem}
+.autohome-card-choice{display:flex;align-items:center;gap:6px;min-block-size:44px;line-height:1.2}
+.autohome-card-choice input{flex:none;accent-color:#ddbc81}
+.autohome-card-editor-actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:5px}
+.autohome-card-editor-actions button{min-block-size:44px}
+.autohome-cards-parking{display:grid;gap:3px;padding:6px 8px;align-content:center;min-block-size:100%;box-sizing:border-box}
+.autohome-cards-parking>strong{color:#e8c98d}
+.autohome-cards-parking>span{font-size:clamp(.7rem,6cqh,.95rem);overflow-wrap:anywhere}
+.autohome-cards-parking .parking-link{min-block-size:32px;font-size:.76rem;text-align:start;justify-content:start;padding:0}
+@container autohome-card (height < 100px){
+ .autohome-cards-parking{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 6px;padding:4px}
+ .autohome-cards-parking>strong,.autohome-cards-parking>span{grid-column:1/-1}
+}
+
+.autohome-card-content{box-sizing:border-box;min-inline-size:0;min-block-size:0;inline-size:100%;block-size:100%;border-radius:inherit}
