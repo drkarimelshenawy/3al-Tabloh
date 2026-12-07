@@ -1,0 +1,22 @@
+.parking-link{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding-inline:8px;color:inherit}
+.parking-entries{display:grid;gap:8px;margin-top:10px}
+.parking-entry{display:grid;gap:3px;padding:9px 11px;border:1px solid #456779;border-radius:10px}
+.parking-sync-state{font-size:.84em;opacity:.88}
+.parking-journal [hidden],.auto-parking-card[hidden],.precision-ui[data-runtime=autohome] .auto-vehicle.parking-replaced{display:none!important}
+.parking-cockpit-actions{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.parking-save{min-height:44px}
+.parking-status:empty{display:none}
+.parking-status{font-size:.8rem}
+.auto-parking-card{grid-area:vehicle;display:grid;align-content:center;gap:3px;min-width:0;overflow:auto}
+.auto-parking-card>span{font-size:.78rem;overflow-wrap:anywhere}
+.auto-parking-card .parking-link{justify-content:start;min-height:32px;font-size:.78rem;padding-inline:0}
+.parking-card-setting{display:flex;align-items:center;gap:8px;min-height:44px}
+@media(orientation:portrait){
+ .precision-ui[data-runtime=drive] .portrait-trip-bar.has-parking{grid-template-columns:minmax(0,1.12fr) minmax(0,1fr) 44px}
+ .precision-ui[data-runtime=drive] .portrait-trip-bar .portrait-parking-action{min-width:44px;color:#f4daa3;background:#203b47;font-size:1rem;font-weight:700}
+ .portrait-trip-bar .parking-status:not(:empty){
+  position:absolute;inset-inline:4px;inset-block-end:calc(100% + 5px);
+  z-index:1;pointer-events:none;padding:5px 8px;border:1px solid #54758a;background:#122b3a;color:#f7e9c7;border-radius:8px
+ }
+ .portrait-trip-bar:has(.portrait-vehicle-list:not([hidden])) .parking-status{display:none}
+}
