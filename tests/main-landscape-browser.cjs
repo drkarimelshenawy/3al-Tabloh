@@ -259,6 +259,7 @@ async function exercise(page,width,height) {
   await fits(main,'fuel');
   await reach(page.locator('.rf-save'));
   await page.locator('#rfCancel').click();
+  await page.locator('#fuelSheet').waitFor({state:'detached'});
   await drawerLink(page,'tools');
   await fits(page.locator('.vehicle-tools-hub'),'tools');
   await page.locator('.tools-primary').click();
