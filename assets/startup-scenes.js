@@ -28,7 +28,7 @@ const motion=matchMedia('(prefers-reduced-motion: reduce)');
 if(motion.matches||document.hidden){cockpitDone();return}
 const svgNS='http://www.w3.org/2000/svg';
 const logo=new URL('./logo-round.png',script.src).href;
-const dur=kind==='app'?3390:kind==='drive'?2320:1850;
+const dur=kind==='app'?3390:kind==='drive'?1740:1850;
 function start(){
  if(motion.matches||document.hidden){cockpitDone();return}
  const layer=document.createElement('div');layer.id='tabloh-startup';layer.dataset.kind=kind;
@@ -38,11 +38,7 @@ function start(){
   stage.innerHTML=appScene;
   stage.querySelector('image').setAttribute('href',logo);
  }else if(kind==='drive'){
-  const photo=document.createElement('img');photo.className='tabloh-startup-photo';photo.alt='';
-  photo.decoding='async';photo.fetchPriority='high';
-  photo.src=new URL('./startup-night-road.webp',script.src).href;
-  const horizon=document.createElement('div');horizon.className='tabloh-drive-horizon';
-  stage.append(photo,horizon);
+  stage.innerHTML=driveScene();
  }else{
   stage.innerHTML='<div class="tabloh-home-boot-halo"></div><div class="tabloh-home-boot-console"><div class="tabloh-home-boot-rail"><i></i><i></i><i></i></div><div class="tabloh-home-boot-core"><img alt=""><b>AutoHome</b></div><div class="tabloh-home-boot-rail"><i></i><i></i><i></i></div></div>';
   stage.querySelector('img').src=logo;
@@ -52,9 +48,9 @@ function start(){
  if(getComputedStyle(layer).position!=='fixed'){layer.remove();cockpitDone();return}
  if(kind==='app'){try{sessionStorage.setItem(seen,'1')}catch{}}
  const on=(source,event,listener,opts)=>{source.addEventListener(event,listener,opts);cleanup.push(()=>source.removeEventListener(event,listener,opts))};
- const cleanup=[];let timer=0,loadTimer=0,landingTimer=0,landing=null,ended=false,observer;
+ const cleanup=[];let timer=0,ended=false,observer;
  function stop(){
-  if(ended)return;ended=true;clearTimeout(timer);clearTimeout(loadTimer);clearTimeout(landingTimer);landing?.cancel();observer?.disconnect();
+  if(ended)return;ended=true;clearTimeout(timer);observer?.disconnect();
   for(const off of cleanup)off();layer.remove();cockpitDone();
  }
  on(window,'pointerdown',stop,true);
@@ -78,41 +74,34 @@ function start(){
   observer=new MutationObserver(()=>{if(blocking())stop()});
   observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['open']});
  }
- // Leave animation timing and transform/opacity to the compositor.
+ // The vector is static DOM; CSS drives the sweep, route and fade.
  function play(){
   if(ended)return;
   layer.classList.add('is-playing');
   timer=setTimeout(stop,dur+150);
  }
- if(kind==='app'){
-  ignition(stage);
-  play();
- }else if(kind==='autohome'){
-  play();
- }else{
-  const photo=stage.firstElementChild;
-  const ready=()=>{
-   if(ended||layer.classList.contains('is-playing'))return;
-   clearTimeout(loadTimer);
-   if(!photo.naturalWidth){stop();return}
-   photo.classList.add('is-loaded');play();
-   landingTimer=setTimeout(()=>{
-    if(ended||!stage.animate)return;
-    const target=document.querySelector('.precision-ui .nav-compass, .auto-nav .nav-compass');
-    const b=target?.getBoundingClientRect(),w=innerWidth,h=innerHeight;
-    if(!b||b.width<72||b.height<56||b.left<0||b.top<0||b.right>w||b.bottom>h)return;
-    landing=stage.animate([{transform:'none'},{transform:'translate3d('+b.left+'px,'+b.top+'px,0) scale('+b.width/w+','+b.height/h+')'}],{
-     duration:850,easing:'cubic-bezier(.45,0,.72,1)',fill:'forwards'
-    });
-   },1180);
-  };
-  on(window,'resize',stop,{once:true});
-  on(photo,'error',stop,{once:true});
-  loadTimer=setTimeout(stop,550);
-  if(photo.decode)photo.decode().then(ready,stop);
-  else if(photo.complete)ready();
-  else on(photo,'load',ready,{once:true});
+ if(kind==='app')ignition(stage);
+ play();
+}
+
+function driveScene(){
+ const ticks=[];
+ for(let i=0;i<=32;i++){
+  const a=(200+i*140/32)*Math.PI/180,major=i%4===0;
+  const point=r=>[360+Math.cos(a)*r,205+Math.sin(a)*r*.52].map(x=>x.toFixed(1)).join(' ');
+  ticks.push('<path class="'+(major?'is-major':'')+'" d="M'+point(282)+'L'+point(major?266:274)+'"/>');
  }
+ return '<svg viewBox="0 0 720 360" class="tabloh-drive-boot" role="presentation" aria-hidden="true">'
+  +'<defs><linearGradient id="drive-boot-rim" x1="0%" y1="100%" x2="100%" y2="0%"><stop stop-color="#365363"/><stop offset=".37" stop-color="#688f9f"/><stop offset=".7" stop-color="#e6bf84"/><stop offset="1" stop-color="#688f9f"/></linearGradient>'
+  +'<linearGradient id="drive-boot-lane"><stop stop-color="#497788" stop-opacity=".15"/><stop offset="1" stop-color="#a1cfea" stop-opacity=".75"/></linearGradient></defs>'
+  +'<path class="tabloh-drive-rim" d="M95 155A282 147 0 0 1 625 155"/>'
+  +'<g class="tabloh-drive-ticks">'+ticks.join('')+'</g>'
+  +'<path class="tabloh-drive-route-ghost" d="M288 249c3-44 30-56 68-69 34-12 50-27 54-56"/>'
+  +'<path class="tabloh-drive-route" pathLength="100" d="M288 249c3-44 30-56 68-69 34-12 50-27 54-56"/>'
+  +'<g class="tabloh-drive-needle"><path d="M360 205 504 99 372 216Z"/><circle cx="360" cy="205" r="5"/></g>'
+  +'<path class="tabloh-drive-heading" d="m359 171 16 43-16-10-16 10 16-43z"/>'
+  +'<path class="tabloh-drive-signature" d="M263 255h74m46 0h74"/><circle class="tabloh-drive-mark" cx="360" cy="255" r="2.5"/>'
+  +'<text class="tabloh-drive-wordmark" x="360" y="298" text-anchor="middle">Drive Mode</text></svg>';
 }
 
 function ignition(stage){
