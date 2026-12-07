@@ -1,3 +1,4 @@
+# Bundled Android smoke checks the current Google account disclosure and cancellation.
 # Original signing pipeline, feature-branch QA artifacts only.
 # The authorized refuel flow includes CNG, charging, and AppCore tariffs.
 # Packaged browser QA covers the assistant, portrait cockpit and verified update popup.
