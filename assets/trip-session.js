@@ -94,6 +94,13 @@
    doc.addEventListener('pointerdown',e=>{if(!bar.contains(e.target))dismiss()});
    root.matchMedia('(orientation: portrait)').addEventListener('change',()=>{dismiss();void refreshHistory()});
    bar.append(pick,quick,popup,quickStatus);
+   if(root.TablohParkingUI?.attachCapture){
+    bar.classList.add('has-parking');
+    root.TablohParkingUI.attachCapture(bar,()=>{
+     const active=['running','paused'].includes(current.phase),row=target();
+     return active&&current.vehicleId?{vehicleId:current.vehicleId,vehicleLabel:current.vehicleLabel||labelFor(garage.vehicles.find(v=>v.id===current.vehicleId))}:row?{vehicleId:row.id,vehicleLabel:labelFor(row)}:null;
+    },true);
+   }
    const place=()=>{if(!bar.isConnected)cockpit.querySelector('.auto-stage')?.append(bar)};
    queueMicrotask(place);
    doc.addEventListener('tabloh-cockpit-visible',place,{once:true});
