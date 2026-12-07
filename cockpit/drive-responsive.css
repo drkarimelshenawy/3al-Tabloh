@@ -3,7 +3,7 @@
  .precision-ui[data-runtime=drive] .auto-stage {
   grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;
   grid-template-areas:"navigation navigation" "trip trip" "media cluster" "vehicle vehicle"!important;
-  grid-template-rows:clamp(200px,calc(100dvh - clamp(485px,69vw,565px)),630px) minmax(54px,auto) minmax(226px,auto) minmax(78px,auto)!important;
+  grid-template-rows:65dvh minmax(54px,auto) minmax(226px,auto) minmax(78px,auto)!important;
   overflow:auto;overscroll-behavior:contain;align-content:start;
  }
  .precision-ui[data-runtime=drive] .auto-nav {grid-template:minmax(0,1fr)/minmax(0,1fr);position:relative}
