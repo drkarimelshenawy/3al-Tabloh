@@ -25,6 +25,8 @@ const types={'.html':'text/html','.js':'application/javascript','.css':'text/css
     assert.equal(await overlay.locator('.tabloh-startup-photo, img').count(),0,'startup must not wait for a photo');
     assert.equal(await overlay.locator('.tabloh-drive-wordmark').textContent(),'Drive Mode');
     assert.equal(await overlay.locator('.tabloh-drive-ticks path').count(),33);
+    const art=await overlay.locator('.tabloh-drive-boot').boundingBox();
+    assert.ok(art&&art.width>=400&&art.height>=150,'dashboard icon CSS must not shrink the instrument');
    }
    const before=await piece.evaluate(n=>getComputedStyle(n).transform);
    await page.waitForFunction(({selector,before})=>{const el=document.querySelector('#tabloh-startup '+selector);return el&&getComputedStyle(el).transform!==before},{selector,before},{timeout:1300});
