@@ -47,3 +47,10 @@
 .autohome-maint-detail::backdrop{background:#04101baa}
 .autohome-maint-detail h2,.autohome-maint-detail p{margin:0 0 8px;overflow-wrap:anywhere}
 .autohome-maint-detail button,.autohome-maint-detail a{display:inline-flex;align-items:center;min-height:44px;padding-inline:8px;color:inherit}
+/* Arabic fallback fonts can have a tall 'normal' line box on head units. */
+.autohome-maint-action,.autohome-maint-copy>*{line-height:1.13}
+@container (max-height:70px){
+ .autohome-maint-action{gap:4px}
+ .autohome-maint-label,.autohome-maint-car,.autohome-maint-due{font-size:clamp(10px,16cqh,12px)}
+ .autohome-maint-task{font-size:clamp(12px,23cqh,16px)}
+}
