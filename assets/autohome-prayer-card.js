@@ -1,0 +1,136 @@
+/* Batoul Apps Adhan 4.4.6 (MIT); Egyptian method at the saved place, not ESA official tables. */
+(function(root){
+'use strict';
+const key='3al-tabloh:autohome:prayer-place:v1',tz='Africa/Cairo';
+const names=['fajr','dhuhr','asr','maghrib','isha'];
+const cities=[
+ ['cairo','القاهرة','Cairo',30.0444,31.2357],['alexandria','الإسكندرية','Alexandria',31.2001,29.9187],
+ ['giza','الجيزة','Giza',30.0131,31.2089],['mansoura','المنصورة','Mansoura',31.0419,31.3785],
+ ['tanta','طنطا','Tanta',30.7865,31.0004],['zagazig','الزقازيق','Zagazig',30.5877,31.502],
+ ['damietta','دمياط','Damietta',31.4165,31.8133],['port-said','بورسعيد','Port Said',31.2565,32.2841],
+ ['ismailia','الإسماعيلية','Ismailia',30.6043,32.2723],['suez','السويس','Suez',29.9668,32.5498],
+ ['fayoum','الفيوم','Fayoum',29.3084,30.8428],['beni-suef','بني سويف','Beni Suef',29.0661,31.0994],
+ ['minya','المنيا','Minya',28.1099,30.7503],['assiut','أسيوط','Assiut',27.1809,31.1837],
+ ['sohag','سوهاج','Sohag',26.5569,31.6948],['qena','قنا','Qena',26.1551,32.716],
+ ['luxor','الأقصر','Luxor',25.6872,32.6396],['aswan','أسوان','Aswan',24.0889,32.8998],
+ ['hurghada','الغردقة','Hurghada',27.2579,33.8116],['sharm','شرم الشيخ','Sharm el-Sheikh',27.9158,34.3300],
+ ['arish','العريش','Arish',31.1320,33.8022],['marsa-matrouh','مرسى مطروح','Marsa Matrouh',31.3543,27.2373],
+ ['kharga','الخارجة','Kharga',25.439,30.5586],['siwa','سيوة','Siwa',29.2032,25.5195]
+];
+const dayFormat=new Intl.DateTimeFormat('en-CA-u-nu-latn',{timeZone:tz,year:'numeric',month:'numeric',day:'numeric'});
+function normalize(p){
+ if(p?.kind==='city'){const c=cities.find(c=>c[0]===p.id);return c?{kind:'city',id:c[0],lat:c[3],lng:c[4]}:null;}
+ if(p?.kind==='gps'&&Number.isFinite(p.lat)&&Number.isFinite(p.lng)&&p.lat>=22&&p.lat<=32&&p.lng>=24.5&&p.lng<=37)
+  return {kind:'gps',lat:Math.round(p.lat*1000)/1000,lng:Math.round(p.lng*1000)/1000};
+ return null;
+}
+function egyptDay(now){
+ const parts=Object.fromEntries(dayFormat.formatToParts(now).map(p=>[p.type,p.value]));
+ return {year:Number(parts.year),month:Number(parts.month),day:Number(parts.day)};
+}
+function snapshot(adhan,p,now=new Date()){
+ if(!adhan?.PrayerTimes||!p)return null;
+ const {year,month,day}=egyptDay(now);
+ // Adhan reads the host Date's local calendar fields, not its instant.
+ // Compute the wanted Cairo calendar day explicitly, and format results in Africa/Cairo.
+ const coord=new adhan.Coordinates(p.lat,p.lng),params=adhan.CalculationMethod.Egyptian();
+ const calc=offset=>new adhan.PrayerTimes(coord,new Date(year,month-1,day+offset,12),params);
+ const today=calc(0),rows=names.map(id=>({id,time:today[id]}));
+ if(rows.some((r,i)=>!Number.isFinite(+r.time)||(i>0&&r.time<=rows[i-1].time)))return null;
+ let next=rows.find(r=>r.time>now),tomorrow=false;
+ if(!next){next={id:'fajr',time:calc(1).fajr};tomorrow=true;}
+ if(!Number.isFinite(+next.time)||next.time<=now)return null;
+ return {rows,next,tomorrow,minutes:Math.max(1,Math.ceil((next.time-now)/60000))};
+}
+if(typeof module==='object'&&module.exports)module.exports={normalize,egyptDay,snapshot};
+const doc=root.document;
+if(!doc)return;
+const registry=root.TablohAutoHomeCards ||= {};
+registry.prayer=card=>{
+ const en=doc.documentElement.lang==='en',say=(ar,eng)=>en?eng:ar;
+ const lang=en?'en-GB':'ar-EG',format=new Intl.DateTimeFormat(lang,{timeZone:tz,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}),num=new Intl.NumberFormat(lang);
+ const el=(tag,cls,txt='')=>{const node=doc.createElement(tag);if(cls)node.className=cls;if(txt)node.textContent=txt;return node;};
+ const label=id=>({fajr:say('الفجر','Fajr'),dhuhr:say('الظهر','Dhuhr'),asr:say('العصر','Asr'),maghrib:say('المغرب','Maghrib'),isha:say('العشاء','Isha')})[id];
+ const btn=(text,cls)=>{const b=el('button',cls,text);b.type='button';return b;};
+ let p=null,disposed=false,timer=0,attempt=0;
+ try{p=normalize(JSON.parse(root.localStorage.getItem(key)))}catch{}
+ const wrap=el('section','autohome-prayer-card'),head=el('header','prayer-head');
+ const heading=el('strong','',say('مواقيت الصلاة','Prayer times'));
+ const settings=btn('⌖','prayer-choose');settings.setAttribute('aria-label',say('اختيار مكان مواقيت الصلاة','Choose prayer-times location'));settings.title=settings.getAttribute('aria-label');
+ head.append(heading,settings);
+ const rows=el('ul','prayer-times'),count=el('p','prayer-count'),source=el('a','prayer-source');
+ source.href='https://www.esa.gov.eg/monthlymwaket.aspx';source.target='_blank';source.rel='noopener noreferrer';
+ source.title=say('حساب محلي بالطريقة المصرية، وليس الجدول الرسمي. افتح جدول الهيئة المصرية العامة للمساحة.','Offline calculation using the Egyptian method, not the official table. Open the Egyptian General Authority for Survey’s timetable.');
+ const empty=el('p','prayer-empty');
+ const panel=el('dialog','autohome-prayer-settings');
+ panel.setAttribute('aria-label',settings.getAttribute('aria-label'));
+ const legend=el('h2','',settings.getAttribute('aria-label'));
+ const close=btn(say('إغلاق','Close'));
+ const field=el('label','',say('المدينة','City')),select=el('select');
+ const hint=el('p','',say('الموقع المحفوظ يبقى على الجهاز. المواقيت محسوبة بتوقيت مصر وليست الجدول الرسمي.','The saved location stays on this device. Times are calculated in Egypt time, not official timetable values.'));
+ const message=el('p','prayer-message');message.setAttribute('role','status');
+ const placeholder=el('option','',say('اختر مدينة','Choose a city'));placeholder.value='';placeholder.disabled=true;select.append(placeholder);
+ for(const c of cities){const opt=el('option','',en?c[2]:c[1]);opt.value=c[0];select.append(opt);}
+ field.append(select);
+ const locate=btn(say('استخدم موقعي الآن','Use my location now'));
+ panel.append(legend,field,locate,hint,message,close);
+ close.onclick=()=>panel.close();
+ settings.onclick=()=>{
+  if(doc.body.dataset.drivingSafety==='active'||panel.open)return;
+  select.value=p?.kind==='city'?p.id:'';
+  message.textContent='';if(!panel.isConnected)doc.body.append(panel);panel.showModal();
+ };
+ panel.addEventListener('close',()=>{attempt++;locate.disabled=false;});
+ function displayPlace(){
+  if(p.kind==='gps')return say('آخر موقع محفوظ','Last saved location');
+  const c=cities.find(c=>c[0]===p.id);return c?.[en?2:1]||'';
+ }
+ function set(next){
+  attempt++;locate.disabled=false;p=next;
+  try{root.localStorage.setItem(key,JSON.stringify(next))}catch{}
+  draw();if(panel.open)panel.close();settings.focus({preventScroll:true});
+ }
+ select.onchange=()=>{const next=normalize({kind:'city',id:select.value});if(next)set(next);};
+ locate.onclick=async()=>{
+  if(doc.body.dataset.drivingSafety==='active'||locate.disabled)return;
+  locate.disabled=true;const request=++attempt;
+  message.textContent=say('جارٍ تحديد الموقع…','Getting location…');
+  try{
+   const opts={enableHighAccuracy:true,maximumAge:0,timeout:12000};
+   const api=root.TablohDriveNative?.plugin?.('Geolocation')||root.Capacitor?.Plugins?.Geolocation;
+   const pos=api?.getCurrentPosition?await api.getCurrentPosition(opts):await new Promise((resolve,reject)=>{
+    if(!root.navigator?.geolocation){reject(Error('unsupported'));return;}
+    root.navigator.geolocation.getCurrentPosition(resolve,reject,opts);
+   });
+   if(disposed||request!==attempt||!panel.open)return;
+   const {latitude:lat,longitude:lng,accuracy}=pos.coords||{},next=normalize({kind:'gps',lat,lng});
+   if(!next||!Number.isFinite(accuracy)||accuracy>10000||!Number.isFinite(pos.timestamp)||Math.abs(Date.now()-pos.timestamp)>15000){
+    message.textContent=say('الموقع غير مناسب للطريقة المصرية أو غير دقيق. اختار مدينة مصرية.','The location is outside this Egypt preset or too imprecise. Choose an Egyptian city.');return;
+   }
+   set(next);
+  }catch{if(!disposed&&request===attempt)message.textContent=say('تعذّر تحديد الموقع. تقدر تختار المدينة يدويًا.','Could not get your location. You can choose a city instead.');}
+  finally{if(!disposed&&request===attempt)locate.disabled=false;}
+ };
+ function draw(){
+  root.clearTimeout(timer);if(disposed)return;
+  rows.replaceChildren();
+  let data=null;
+  try{data=snapshot(root.adhan,p)}catch{}
+  empty.hidden=!!data;rows.hidden=!data;count.hidden=!data;source.hidden=!data;
+  if(!data){empty.textContent=p?say('المواقيت غير متاحة الآن.','Prayer times are unavailable now.'):say('اختار المدينة لعرض المواقيت.','Choose a city to show times.');}
+  else {
+   for(const r of data.rows){
+    const line=el('li','prayer-time'),time=el('time','',format.format(r.time));time.dateTime=r.time.toISOString();time.dir='ltr';
+    line.append(el('span','',label(r.id)),time);if(!data.tomorrow&&r.id===data.next.id)line.classList.add('prayer-next');rows.append(line);
+   }
+   const m=data.minutes,amount=m>=60?(say(num.format(Math.floor(m/60))+' س',num.format(Math.floor(m/60))+'h')+(m%60?' '+say(num.format(m%60)+' د',num.format(m%60)+'m'):'')):say(num.format(m)+' د',num.format(m)+'m');
+   count.textContent=say('متبقي '+amount+' على '+label(data.next.id)+(data.tomorrow?' غدًا':''),amount+' to '+label(data.next.id)+(data.tomorrow?' tomorrow':''));
+   source.textContent=say('محسوبة • ','Calculated · ')+displayPlace();
+  }
+  if(p)timer=root.setTimeout(draw,60000-Date.now()%60000+50);
+ }
+ wrap.append(head,rows,empty,count,source);card.append(wrap);draw();
+ doc.addEventListener('visibilitychange',draw);
+ return ()=>{disposed=true;attempt++;root.clearTimeout(timer);doc.removeEventListener('visibilitychange',draw);if(panel.open)panel.close();panel.remove();wrap.remove();};
+};
+})(globalThis);
