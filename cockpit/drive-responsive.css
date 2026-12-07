@@ -3,8 +3,8 @@
  .precision-ui[data-runtime=drive] .auto-stage {
   grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;
   grid-template-areas:"navigation navigation" "trip trip" "media cluster" "vehicle vehicle"!important;
-  grid-template-rows:65dvh minmax(54px,auto) minmax(226px,auto) minmax(78px,auto)!important;
-  overflow:auto;overscroll-behavior:contain;align-content:start;
+  grid-template-rows:minmax(0,1fr) minmax(54px,auto) minmax(192px,auto) minmax(54px,auto)!important;
+  min-block-size:0;overflow:clip;align-content:stretch;
  }
  .precision-ui[data-runtime=drive] .auto-nav {grid-template:minmax(0,1fr)/minmax(0,1fr);position:relative}
  .precision-ui[data-runtime=drive] .auto-nav header{display:none}
@@ -107,4 +107,24 @@
 }
 @media (orientation:portrait) and (max-width:360px){
  .precision-ui[data-runtime=drive] .auto-stage{grid-template-columns:minmax(154px,1.03fr) minmax(0,1fr)!important}
+}
+
+/* Keep trip, media, speed and the vehicle shortcut visible above the dock. */
+@media (orientation:portrait){
+ .precision-ui[data-runtime=drive] .auto-vehicle{padding-block:3px;align-content:center}
+ .precision-ui[data-runtime=drive] .auto-vehicle .auto-brand-logo{display:none}
+ .precision-ui[data-runtime=drive] .auto-vehicle .drive-sensor-summary{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+}
+@media (orientation:portrait) and (max-height:720px){
+ .precision-ui[data-runtime=drive] .auto-stage{gap:4px;grid-template-rows:minmax(0,1fr) minmax(50px,auto) minmax(162px,auto) minmax(48px,auto)!important}
+ .precision-ui[data-runtime=drive] .portrait-trip-bar{padding-block:2px}
+ .precision-ui[data-runtime=drive] .auto-media{padding-block:4px;row-gap:2px;grid-template-rows:44px 12px auto}
+ .precision-ui[data-runtime=drive] .auto-media .precision-seek{height:12px}
+ .precision-ui[data-runtime=drive] .auto-transport [data-auto-action=play]{width:44px;height:44px;min-width:44px;min-height:44px}
+ .precision-ui[data-runtime=drive] .portrait-media-volume{grid-template-areas:"raise" "lower"}
+ .precision-ui[data-runtime=drive] .portrait-media-volume span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .precision-ui[data-runtime=drive] .auto-vehicle > div{gap:1px}
+ .precision-ui[data-runtime=drive] .auto-vehicle small:not(.drive-sensor-summary){display:none}
+ .precision-ui[data-runtime=drive] .auto-vehicle .vehicle-open{min-width:44px;min-height:44px}
+ .precision-ui[data-runtime=drive] .auto-vehicle > :is(svg,.garage-photo,.vehicle-fallback){max-height:35px}
 }
