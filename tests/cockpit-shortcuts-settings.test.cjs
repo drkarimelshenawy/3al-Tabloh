@@ -49,8 +49,10 @@ test('Static shortcut IDs and explicit actions match the native pinned shortcut 
 });
 test('The same branded notification mask is used in the local, Firebase default and trip paths',()=>{
  const icon=fs.readFileSync('src/native/android/tabloh_notification_small.xml','utf8');
- assert.match(icon,/brand's Arabic ع/);
- assert.doesNotMatch(icon,/android:fillColor="(?!#FFFFFFFF)/);
+ assert.match(icon,/<vector[\s\S]*android:viewportWidth="24"/);
+ const colors=[...icon.matchAll(/android:(?:fillColor|strokeColor)="([^"]+)"/g)].map(m=>m[1]);
+ assert.ok(colors.includes('#FFFFFFFF')&&colors.every(c=>['#FFFFFFFF','#00000000'].includes(c)),
+  'Android status icon uses only white and fully transparent pixels');
  assert.match(fs.readFileSync('src/native/native-platform.js','utf8'),/smallIcon:'tabloh_notification_small',largeIcon:'brand_splash_logo'/);
  assert.match(fs.readFileSync('scripts/configure-android.cjs','utf8'),/default_notification_icon.*@drawable\/tabloh_notification_small/);
  assert.match(fs.readFileSync('src/native/android/TablohTripService.java','utf8'),/setSmallIcon\(R.drawable.tabloh_notification_small\)/);

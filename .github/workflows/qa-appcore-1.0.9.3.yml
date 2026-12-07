@@ -1,6 +1,6 @@
 # Original signing pipeline, feature-branch QA artifacts only.
 # The authorized refuel flow includes CNG, charging, and AppCore tariffs.
-# Packaged browser QA covers the full-page assistant and compact cockpit controls.
+# Packaged browser QA covers the assistant, portrait cockpit and verified update popup.
 name: AlTabloh 1.0.9.3 signed field QA
 on:
   push:
