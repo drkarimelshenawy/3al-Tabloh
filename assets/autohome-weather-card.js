@@ -121,7 +121,7 @@
    if(state==='stale'||state==='expired'||(available&&root.navigator?.onLine===false))try{
     updated=new Intl.DateTimeFormat(ar?'ar-EG':'en-GB',{timeZone:snapshot.zone,dateStyle:'short',timeStyle:'short'}).format(snapshot.fetchedAt);
    }catch{}
-   stamp.textContent=updated?say('آخر تحديث: ','Updated: ')+updated:'';
+   stamp.textContent=updated?say('آخر تحديث: ','Updated: ')+updated:available?say('تقدير جوي','Model estimate'):'';
   }
   function refresh(force=false){
    if(removed||active||!loc||doc.hidden||root.navigator?.onLine===false)return draw();
