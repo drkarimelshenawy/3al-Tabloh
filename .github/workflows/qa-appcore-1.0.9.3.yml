@@ -1,3 +1,4 @@
+# Validate the portrait trip strip and its touch targets in the all-screen-size matrix.
 # Bundled Android smoke checks the current Google account disclosure and cancellation.
 # Original signing pipeline, feature-branch QA artifacts only.
 # The authorized refuel flow includes CNG, charging, and AppCore tariffs.

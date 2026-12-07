@@ -33,9 +33,18 @@ const path=require('node:path'),http=require('node:http');
    await page.goto(base+'?mode='+mode);const stage=page.locator('.auto-stage');await stage.waitFor();
    const layout=await stage.evaluate(el=>{
     const box=sel=>el.querySelector(sel)?.getBoundingClientRect().toJSON();
-    return {scrollW:el.scrollWidth,clientW:el.clientWidth,panels:[box('.auto-nav'),box('.auto-media'),box('.auto-vehicle'),...(document.body.dataset.runtime==='drive'?[box('.auto-cluster'),box('.precision-trip')]:[])],rail:[...document.querySelectorAll('.precision-sidebar button')].map(n=>n.getBoundingClientRect().toJSON())}
+    const drive=document.body.dataset.runtime==='drive',portrait=matchMedia('(orientation: portrait)').matches;
+    const controls=drive&&portrait?['.portrait-vehicle-pick','.portrait-trip-action'].map(box):[];
+    return {scrollW:el.scrollWidth,clientW:el.clientWidth,controls,legacyTrip:box('.precision-trip'),panels:[box('.auto-nav'),box('.auto-media'),box('.auto-vehicle'),...(drive?[box('.auto-cluster'),box(portrait?'.portrait-trip-bar':'.precision-trip')]:[])],rail:[...document.querySelectorAll('.precision-sidebar button')].map(n=>n.getBoundingClientRect().toJSON())}
    });const key=mode+'-'+width+'x'+height+'-'+lang;
-   assert.ok(layout.scrollW<=layout.clientW+2,key+': '+JSON.stringify(layout));assert.ok(layout.panels.every(b=>b&&b.height>=25&&b.width>=45),key+' collapsed card');
+   assert.ok(layout.scrollW<=layout.clientW+2,key+': '+JSON.stringify(layout));assert.ok(layout.panels.every(b=>b&&b.height>=25&&b.width>=45),key+' collapsed card: '+JSON.stringify(layout));
+   if(mode==='drive'&&width<height){
+    const [map,music,vehicle,cluster,trip]=layout.panels;
+    assert.equal(layout.legacyTrip?.height,0,key+' duplicate trip entry');
+    assert.ok(layout.controls.every(b=>b&&b.height>=44&&b.width>=44),key+' trip controls too small');
+    assert.ok(map.bottom<=trip.top+1&&trip.bottom<=Math.min(music.top,cluster.top)+1,key+' portrait trip row misplaced');
+    assert.ok(vehicle.top>=Math.max(music.bottom,cluster.bottom)-1,key+' vehicle card above its row');
+   }
    const overlaps=(a,b)=>Math.min(a.right,b.right)-Math.max(a.left,b.left)>2&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>2;
    for(let i=0;i<layout.panels.length;i++)for(let j=i+1;j<layout.panels.length;j++)assert.equal(overlaps(layout.panels[i],layout.panels[j]),false,key+' overlap '+i+' '+j+' '+JSON.stringify(layout));
    const points=[{lat:30.03,lon:31.20},{lat:30.03,lon:31.22},{lat:30.045,lon:31.226},{lat:30.045,lon:31.241}];
