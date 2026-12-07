@@ -18,7 +18,7 @@ function parity(web,native){
  // launcher resources are built separately. If a native page still uses the
  // image, it remains part of ordinary byte-for-byte shared parity instead.
  const maskable='assets/icon-maskable-512.png';
- if(!n.has(maskable)){
+ if(w.has(maskable)&&!n.has(maskable)){
   const manifest=JSON.parse(fs.readFileSync(path.join(web,'manifest.webmanifest'),'utf8'));
   if(!manifest.icons?.some(x=>String(x.src).replace(/^\.\//,'')===maskable&&String(x.purpose).split(/\s+/).includes('maskable')))
    throw Error('Missing native asset is not a declared PWA maskable icon');
