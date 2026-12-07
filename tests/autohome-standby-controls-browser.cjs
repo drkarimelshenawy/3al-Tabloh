@@ -21,6 +21,21 @@ const src=name=>fs.readFileSync(path.join(__dirname,'..','cockpit',name),'utf8')
  <script>document.dispatchEvent(new Event('tabloh-cockpit-ready'))</script>`}));
   await page.goto('https://standby.test/');
   const saver=page.locator('.tabloh-standby'),stage=page.locator('.auto-stage');
+  const stay=page.url();
+  await page.evaluate(()=>{history.replaceState({fixtureAppState:'preserved'},'');window.sameAutoHome=true;});
+  await page.getByRole('button',{name:'Open standby'}).click();
+  assert.ok(await page.evaluate(()=>history.state.tablohAutoHomeStandby));
+  await page.goBack();
+  await saver.waitFor({state:'hidden'});
+  assert.equal(page.url(),stay);
+  assert.equal(await page.evaluate(()=>window.sameAutoHome),true);
+  assert.deepEqual(await page.evaluate(()=>history.state),{fixtureAppState:'preserved'});
+  await page.getByRole('button',{name:'Open standby'}).click();
+  await saver.locator('.standby-tap-zone').click({position:{x:12,y:16}});
+  await saver.waitFor({state:'hidden'});
+  await page.waitForFunction(()=>!history.state?.tablohAutoHomeStandby);
+  assert.equal(page.url(),stay);
+  assert.equal(await page.evaluate(()=>window.sameAutoHome),true);
   await page.locator('#inside').dblclick();assert.equal(await saver.isVisible(),false);
   await stage.dblclick({position:{x:320,y:90}});await saver.waitFor();
   await page.waitForFunction(()=>calls.some(x=>x[0]==='awake'&&x[1]));
@@ -31,7 +46,7 @@ const src=name=>fs.readFileSync(path.join(__dirname,'..','cockpit',name),'utf8')
   await page.evaluate(()=>{granted=true});
   await saver.getByRole('button',{name:'Turn off and lock screen'}).click();
   await saver.waitFor({state:'hidden'});
-  await page.waitForFunction(()=>calls.at(-1)?.join(',')==='awake,false');
+  await page.waitForFunction(()=>calls.at(-1)?.join(',')==='awake,false'&&!history.state?.tablohAutoHomeStandby);
   const settings=page.locator('#driveLauncherPanel');await settings.locator('summary').click();
   await settings.getByRole('button',{name:'Customize standby'}).click();
   const config=page.locator('.standby-settings');
@@ -72,6 +87,6 @@ const src=name=>fs.readFileSync(path.join(__dirname,'..','cockpit',name),'utf8')
   await page.keyboard.press('Escape');
   await page.waitForFunction(()=>calls.some(x=>x[0]==='browser-release'));
   assert.deepEqual(errors,[]);
-  console.log('PASS standby gesture, awake lifecycle, separate lock permission, saved clock size and time format, movement guard');
+  console.log('PASS Android-style history Back, blank tap, standby gesture, awake lifecycle, separate lock permission, saved clock size and time format, movement guard');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
