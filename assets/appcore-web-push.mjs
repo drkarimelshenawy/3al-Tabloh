@@ -34,16 +34,47 @@ async function activeWorker(){
  await new Promise((resolve,reject)=>{const w=r.installing||r.waiting;if(!w)return reject(Error('Worker unavailable'));const timer=setTimeout(()=>reject(Error('Worker timeout')),15000);const f=()=>{if(w.state==='activated'){clearTimeout(timer);resolve()}else if(w.state==='redundant'){clearTimeout(timer);reject(Error('Worker failed'))}};w.addEventListener('statechange',f);f()});return r;
 }
 const permissionGranted=()=>globalThis.Notification?.permission==='granted';
+const notificationId=payload=>{
+ const value=payload?.data?.appcoreNotificationId;
+ return payload?.data?.projectId==='altabloh'&&typeof value==='string'&&/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value)?value.toLowerCase():null;
+};
+const seenKey='appcore-altabloh-web-seen-v2',seenLifetime=7*86400000,seenLimit=128,pendingNotices=new Set();
+function savedNotices(storage,now){
+ try{
+  const raw=JSON.parse(storage?.getItem(seenKey)||'[]');
+  return Array.isArray(raw)?raw.filter(x=>Array.isArray(x)&&typeof x[0]==='string'&&Number.isSafeInteger(x[1])&&now-x[1]<=seenLifetime).slice(-seenLimit):[];
+ }catch{return []}
+}
+const noticeStorage=()=>{try{return globalThis.localStorage}catch{return null}};
+export async function showForegroundNotice(registration,payload,{permission=permissionGranted,clock=()=>Date.now(),storage=noticeStorage(),locks=globalThis.navigator?.locks}={}){
+ const n=payload?.notification,id=notificationId(payload);
+ if(typeof n?.title!=='string'||typeof n?.body!=='string'||!permission())return false;
+ const options={body:n.body.slice(0,1000),icon:'/assets/logo-round.png',badge:'/assets/notification-icon-192.png',data:{tablohLocalPush:true}};
+ const post=async()=>{
+  if(!permission())return false;
+  const now=clock(),seen=savedNotices(storage,now);
+  if(id&&seen.some(e=>e[0]===id))return false;
+  await registration.showNotification(n.title.slice(0,100),id?{...options,tag:id,renotify:false}:options);
+  if(id){try{storage?.setItem(seenKey,JSON.stringify([...savedNotices(storage,now),[id,now]].slice(-seenLimit)))}catch{}}
+  return true;
+ };
+ if(!id)return post();
+ if(pendingNotices.has(id))return false;
+ pendingNotices.add(id);
+ try{
+  if(!locks?.request)return await post();
+  let started=false;
+  try{return await locks.request('appcore-altabloh-web-notice-v2',{mode:'exclusive'},()=>{started=true;return post()})}
+  catch(error){if(started)throw error;return await post()}
+ }finally{pendingNotices.delete(id)}
+}
 function stopListening(){if(listener){try{listener()}catch{}listener=null}}
 async function connect(){
  if(!permissionGranted())throw Error('Permission required');
  const c=await init();if(!permissionGranted())throw Error('Permission changed');
  const user=await anonymousUser(c),registration=await activeWorker();
  if(!permissionGranted())throw Error('Permission changed');
- if(!listener)listener=c.msg.onMessage(c.messaging,p=>{
-  const n=p.notification;
-  if(permissionGranted()&&typeof n?.title==='string'&&typeof n?.body==='string')registration.showNotification(n.title.slice(0,100),{body:n.body.slice(0,1000),icon:'/assets/notification-icon-192.png',badge:'/assets/notification-icon-192.png',data:{tablohLocalPush:true}}).catch(()=>{});
- });
+ if(!listener)listener=c.msg.onMessage(c.messaging,p=>{showForegroundNotice(registration,p).catch(()=>{})});
  return {c,uid:user.uid,registration};
 }
 async function write({c,uid,registration},versionCode){

@@ -4,3 +4,9 @@
 - Local app reminders are separate, default on for a missing preference, and keep an existing local opt-out. They still need system permission for device delivery.
 - No change to AppCore admin policies, verified update eligibility, update deduplication, account permissions, app identity, package version or signing.
 - These are source changes for the next release. No update or notification is sent by this branch.
+
+## General notice compatibility and branding
+- Native general messages with `type=appcore_general_v2` are data-only and carry matching `notificationId` and `appcoreNotificationId` UUIDs. Only the native receiver displays them; it validates the app/type, honors Android permission/channel settings, and suppresses same-ID replays for seven days (most recent 256 IDs). An attempted post does not record the ID until Android accepts it. Same-text messages with different IDs remain distinct.
+- Capability topic `appcore_v2_altabloh_android_native_v2` is permission-bound and enrolled last, after the existing Android groups. AppCore must target its data-only general messages only at the capable audience and the legacy notification envelopes only at the non-capable audience. Updating the client source does not change push behavior on installed legacy builds.
+- Native cards use the existing official round colour logo. The status-bar mask and browser badge use only a transparent monochrome gauge/car/motorcycle silhouette. AppCore web uses the official colour logo as its icon and shares the same UUID notification tag between browser foreground and background paths.
+- Native Android and independently opted-in Web installations are separate subscriptions. An intentional cross-platform send can reach both; use Android-only targeting to test one installed app. Actual handset notification behavior and cold/warm taps still need field verification.

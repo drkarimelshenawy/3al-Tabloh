@@ -106,6 +106,11 @@ public final class AppCoreUpdateNotice extends FirebaseMessagingService {
         }catch(Exception ignored){/* Foreground heartbeat remains available. */}
     }
     @Override public void onMessageReceived(RemoteMessage message){
+        if(AppCoreGeneralNoticePolicy.TYPE.equals(message.getData().get("type"))){
+            // Mixed notification+data envelopes belong to Firebase's legacy display path.
+            if(message.getNotification()==null)AppCoreGeneralNotice.receive(getApplicationContext(),message.getData());
+            return;
+        }
         if(AppCoreFuelPriceNotice.TYPE.equals(message.getData().get("type"))){
             Context c=getApplicationContext();
             if(AppCoreFuelPriceNotice.receive(c,message.getData(),!"en".equals(prefs(c).getString("language","ar")))){
@@ -180,6 +185,7 @@ public final class AppCoreUpdateNotice extends FirebaseMessagingService {
                     .setContentText(ar?"اضغط للتحقق من التحديث وتنزيله":"Tap to check and download the update")
                     .setAutoCancel(true).setOnlyAlertOnce(true).setContentIntent(tap);
                 // A failed OS post must not suppress a later delivery for this build.
+                AppCoreNotificationArtwork.apply(c,notification);
                 nm.notify(TAG,ID,notification.build());
                 if(!record.commit())return false;
             }

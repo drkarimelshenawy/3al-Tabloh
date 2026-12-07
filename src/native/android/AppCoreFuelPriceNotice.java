@@ -74,6 +74,7 @@ final class AppCoreFuelPriceNotice {
                     .setContentTitle(ar?"أسعار الوقود اتحدّثت":"Fuel prices updated")
                     .setContentText(ar?"اضغط لعرض الأسعار الجديدة للبنزين والسولار والغاز":"Tap to see the new petrol, diesel and CNG prices")
                     .setOnlyAlertOnce(true).setAutoCancel(true).setContentIntent(tap);
+                AppCoreNotificationArtwork.apply(c,notice);
                 nm.notify(CHANNEL,ID,notice.build());
                 prefs.edit().putLong("last",revision).apply();
                 return true;
