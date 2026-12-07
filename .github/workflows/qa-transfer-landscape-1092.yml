@@ -21,7 +21,7 @@ jobs:
           work=$(mktemp -d)
           trap 'rm -rf "$work"' EXIT
           for attempt in {1..40}; do
-            curl -fsS "https://raw.githubusercontent.com/drkarimelshenawy/AppCore/qa/altabloh-1092-handoff-public-key/.appcore/landscape-1092-handoff.pem?attempt=$attempt" -o "$work/pub.pem" 2>/dev/null && break
+            curl -fsS "https://raw.githubusercontent.com/drkarimelshenawy/AppCore/qa/altabloh-1092-handoff-public-key/.appcore/landscape-1092-handoff-v2.pem?attempt=$attempt" -o "$work/pub.pem" 2>/dev/null && break
             sleep 8
           done
           openssl pkey -pubin -in "$work/pub.pem" -noout
