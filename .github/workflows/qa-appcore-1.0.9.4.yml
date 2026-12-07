@@ -290,7 +290,7 @@ jobs:
           asset=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" | jq -er '.assets[]|select(.name=="al-tabloh-1094-qa.zip")|.id')
           [[ "$asset" =~ ^[0-9]+$ ]]
           for attempt in {1..75}; do
-            curl -fsS --max-time 7 "https://raw.githubusercontent.com/drkarimelshenawy/AppCore/qa/altabloh-1094-handoff-r2-pubkey/.appcore/altabloh-1094-handoff-pub.pem?attempt=$attempt" -o "$work/pub.pem" 2>/dev/null && break
+            curl -fsS --max-time 7 "https://raw.githubusercontent.com/drkarimelshenawy/AppCore/qa/altabloh-1094-handoff-r3-pubkey/.appcore/altabloh-1094-handoff-pub.pem?attempt=$attempt" -o "$work/pub.pem" 2>/dev/null && break
             sleep 7
           done
           openssl pkey -pubin -in "$work/pub.pem" -noout
