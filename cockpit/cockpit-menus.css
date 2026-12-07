@@ -237,3 +237,14 @@ body.precision-ui[data-runtime] .smart-media-dialog>.precision-pref-open{margin:
   inline-size:min(44vw,340px);max-block-size:min(76dvb,440px);padding-block-end:8px;
  }
 }
+
+/* AutoHome launcher: more apps on screen without shrinking the app hit target. */
+.precision-ui[data-runtime=autohome] #driveAppsPanel:not([data-managing-apps="true"]) .drive-apps-list{
+ grid-template-columns:repeat(auto-fill,minmax(min(100%,76px),1fr));gap:5px;
+}
+.precision-ui[data-runtime=autohome] #driveAppsPanel:not([data-managing-apps="true"]) .drive-app-button{
+ box-sizing:border-box;min-height:60px;padding:4px 3px;gap:3px;font-size:.75rem;
+}
+.precision-ui[data-runtime=autohome] #driveAppsPanel:not([data-managing-apps="true"]) .drive-app-symbol{
+ width:28px;height:28px;min-height:28px;
+}
