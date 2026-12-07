@@ -120,7 +120,7 @@
     body.replaceChildren(el('strong',say('آخر ركنة','Last parking')));
     if(row&&directions(row)){body.append(el('span',[row.vehicleLabel,when(row)].filter(Boolean).join(' · ')),navLink(row))}
     else body.append(el('span',say('لسه مفيش ركنة محفوظة.','No saved parking yet.')));
-    body.append(journalLink('../trips/index.html#parking'));
+    body.append(journalLink('../trips/parking.html'));
    }
    listen(draw);void draw();
    return ()=>{disposed=true;root.removeEventListener('tabloh-parking-changed',draw)};
@@ -149,7 +149,7 @@
   if(!stage||!settings||!['drive','autohome'].includes(mode))return;
   if(mode==='drive'&&panel){
    const section=el('div','','parking-cockpit-actions');
-   attachCapture(section);section.append(journalLink('../trips/index.html#parking'));panel.append(section);
+   attachCapture(section);section.append(journalLink('../trips/parking.html'));panel.append(section);
   }
   if(mode==='autohome'&&!root.TablohAutoHomeCardLayout?.enabled){
    const current=stage.querySelector('.auto-vehicle');if(!current)return;
@@ -165,7 +165,7 @@
     card.replaceChildren(el('strong',say('آخر ركنة','Last parking')));
     if(row&&directions(row)){card.append(el('span',[row.vehicleLabel,when(row)].filter(Boolean).join(' · ')),navLink(row))}
     else card.append(el('span',say('لسه مفيش ركنة محفوظة.','No saved parking yet.')));
-    card.append(journalLink('../trips/index.html#parking'));
+    card.append(journalLink('../trips/parking.html'));
    }
    choice.onchange=()=>{if(doc.body.dataset.drivingSafety==='active'){choice.checked=!choice.checked;return}try{root.localStorage.setItem(prefKey,choice.checked?'yes':'no')}catch{}void draw()};
    listen(draw);void draw();
@@ -181,7 +181,7 @@
     const entry=btn('','parking-shortcut'),symbol=el('span','P','drawer-icon');
     symbol.setAttribute('aria-hidden','true');
     entry.append(symbol,el('b',say('سجل الركنات','Parking history')));
-    entry.onclick=()=>root.location.assign('./trips/index.html#parking');
+    entry.onclick=()=>root.location.assign('./trips/parking.html');
     trips.after(entry);
    };
    new MutationObserver(linkInDrawer).observe(app,{childList:true,subtree:true});
