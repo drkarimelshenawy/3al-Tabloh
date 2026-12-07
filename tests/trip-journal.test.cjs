@@ -63,6 +63,8 @@ test('public trips module is shipped safely and backed up via settings store',()
  assert.match(read('scripts/build-pages.cjs'),/'trips'/);
  assert.match(read('sw.js'),/trips\/index\.html/);
  const html=read('trips/index.html');assert.match(html,/Content-Security-Policy/);assert.doesNotMatch(html,/geolocation|bluetooth|googleapis\.com/);
+ assert.match(html,/href="parking\.html"/);
+ const parking=read('trips/parking.html');assert.match(parking,/id="parkingEntries"/);assert.match(parking,/connect-src 'self' https:\/\/www\.googleapis\.com https:\/\/openidconnect\.googleapis\.com;/);
 });
 
 test('offline install paths match exact nested-page requests without stale query versions',()=>{
