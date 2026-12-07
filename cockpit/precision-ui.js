@@ -82,6 +82,30 @@ document.addEventListener('DOMContentLoaded',()=>queueMicrotask(()=>queueMicrota
  const next=mediaControl('next','التالي','Next','M18 5v14M6 5l10 7-10 7Z');
  const repeat=mediaControl('repeat','تكرار','Repeat','M4 8V6a2 2 0 0 1 2-2h12l-3-3m3 3-3 3M20 16v2a2 2 0 0 1-2 2H6l3 3m-3-3 3-3');
  transport.replaceChildren(shuffle,previous,playButton,next,repeat);
+ if(mode==='drive'){
+  const volume=document.createElement('div');volume.className='portrait-media-volume';
+  const level=document.createElement('span');level.setAttribute('role','status');level.textContent=say('الصوت','Volume');
+  const keys=[];
+  for(const [step,glyph,ar,english] of [[-1,'−','خفض الصوت','Lower volume'],[1,'+','رفع الصوت','Raise volume']]){
+   const b=document.createElement('button');b.type='button';b.textContent=glyph;b.setAttribute('aria-label',say(ar,english));keys.push(b);
+   b.onclick=async()=>{
+    const api=window.TablohDriveNative?.plugin('TablohDrive');
+    keys.forEach(key=>key.disabled=true);
+    try{
+     if(window.Capacitor?.isNativePlatform?.()){
+      if(!api?.adjustMediaVolume)throw Error('volume-unavailable');
+      const result=await api.adjustMediaVolume({step});if(!result.available)throw Error('volume-unavailable');
+      level.textContent=Math.round(100*result.level/result.max)+'%';
+     }else{
+      player.volume=Math.min(1,Math.max(0,player.volume+step*.1));
+      level.textContent=Math.round(player.volume*100)+'%';
+     }
+    }catch{level.textContent=say('الصوت غير متاح','Volume unavailable')}
+    finally{keys.forEach(key=>key.disabled=false)}
+   };
+  }
+  volume.append(keys[0],level,keys[1]);media.append(volume);
+ }
  const refreshMedia=()=>{
   const ready=!!player.getAttribute('src');
   repeat.disabled=!ready;
@@ -185,3 +209,4 @@ document.addEventListener('DOMContentLoaded',()=>queueMicrotask(()=>queueMicrota
  document.dispatchEvent(new Event('tabloh-cockpit-ready'));
 })));
 })();
+

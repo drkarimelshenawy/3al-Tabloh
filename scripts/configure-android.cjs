@@ -104,6 +104,7 @@ transformFile(manifest,text=>{
   const entry='<meta-data android:name="'+name+'" android:value="false" />';
   if(text.includes('android:name="'+name+'"')){if(!text.includes(entry))throw Error('Conflicting Firebase default: '+name);}else text=text.replace('</application>','    '+entry+'\n    </application>');
  }
+ if(!text.includes('android:name="android.permission.MODIFY_AUDIO_SETTINGS"'))text=text.replace('<application','<uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />\n    <application');
  if(!text.includes('android:name="android.permission.POST_NOTIFICATIONS"'))text=text.replace('<application','<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <application');
  return text;
 });

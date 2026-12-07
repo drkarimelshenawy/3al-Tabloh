@@ -1,23 +1,29 @@
 function installOptionsScreen(source='settings',slide=onboardingIndex){let ar=currentLang==='ar',installed=pwaInstalled(),option=(kind,title,sub,key)=>`<button type="button" class="install-option ${kind==='web'?'primary-install':''} ${kind==='drive'?'drive-install':''}" data-install="${key}"><span class="install-brand-icon">${installBrandIcon(kind)}</span><span class="install-option-copy"><strong>${title}</strong><small>${sub}</small></span><i>${key==='web'?(installed?(ar?'مثبت بالفعل ✓':'Installed ✓'):'›'):(INSTALL_LINKS[key]?'›':(ar?'قريبا':'Soon'))}</i></button>`;app.innerHTML=`<main class="install-experience"><section class="install-experience-card"><div class="install-brand"><img src="assets/logo-horizontal.png" alt="3al-Tabloh"></div><header><h2>${ar?'خيارات التثبيت':'Install options'}</h2><p>${ar?'اختر الطريقة المناسبة لاستخدام عَ التابلوه على جهازك':'Choose the best way to use 3al-Tabloh on your device'}</p></header>${option('web',ar?'تثبيت كتطبيق ويب':'Install as a web app',installed?(ar?'التطبيق مثبت على هذا الجهاز':'App installed on this device'):(ar?'الأسرع • يعمل بدون إنترنت • لا يحتاج متجر':'Fast • works offline • no store required'),'web')}${option('play',ar?'Google Play':'Google Play',ar?'نسخة Android الرسمية':'Official Android version','playStore')}${option('app',ar?'App Store':'App Store',ar?'نسخة iPhone و iPad':'iPhone & iPad version','appStore')}${option('drive',ar?'Google Drive':'Google Drive',ar?'تحميل ملف APK مباشرة':'Direct APK download','googleDrive')}<button type="button" class="install-resume" id="installResume">${ar?'الاستئناف باستخدام المتصفح':'Continue in browser'}</button><div class="install-benefits"><span>${installFeatureIcon('offline')}<small>${ar?'يعمل بدون إنترنت':'Works offline'}</small></span><span>${installFeatureIcon('safe')}<small>${ar?'بياناتك محفوظة على جهازك':'Your data stays on device'}</small></span><span>${installFeatureIcon('fast')}<small>${ar?'تثبيت سريع وسهل':'Fast and easy install'}</small></span></div></section></main>`;finalizeUI();document.getElementById('installResume').onclick=()=>source==='onboarding'?welcome(slide):routePath('#/home');document.querySelectorAll('[data-install]').forEach(b=>b.onclick=async()=>{let k=b.dataset.install;if(k==='web')return runWebInstall();let u=INSTALL_LINKS[k];if(u)location.href=u;else installUnavailable(k)});window.addEventListener('tabloh-pwa-install-state',()=>installOptionsScreen(source,slide),{once:true})}
-let appCoreNoticeCode=0;
 function settingsInstall(opts={}){
  if(window.TablohNativeApp!==true){
   if(typeof opts!=='object'||opts===null)opts={};
   return installOptionsScreen(opts.source||'settings',opts.slide??onboardingIndex);
  }
  const fromAbout=globalThis.location?.hash==='#/settings/install?from=about';
- let noticeCode=appCoreNoticeCode;appCoreNoticeCode=0;
- settingsBack(T('تحديث التطبيق','App update'),`<section class="settings-update" id="settingsUpdate" data-state="idle">
-  <div class="settings-update-heading"><span class="settings-about-icon" aria-hidden="true">${drawerIcon('install')}</span><div><h2>${T('تحديث عَ التابلوه','Update 3al-Tabloh')}</h2><p>${T('راجع الإصدار المتاح وثبّته من هنا.','Check for and install the latest available version.')}</p></div></div>
+ // Old links still resolve, but the update controls are never a separate page.
+ history.replaceState(history.state,'',fromAbout?'#/settings/about':'#/settings');
+ const page=fromAbout?settingsAbout():showMore();
+ return Promise.resolve(page).then(()=>openAppCoreUpdate());
+}
+function openAppCoreUpdate(approved=null){
+ if(window.TablohNativeApp!==true||document.getElementById('settingsUpdate'))return;
+ const update=window.TablohAppCoreUpdate;
+ bottomSheet(approved?T('تحديث جديد متاح','New update available'):T('تحديث التطبيق','App update'),`<section class="settings-update" id="settingsUpdate" data-state="idle">
+  <div class="settings-update-heading"><span class="settings-about-icon" aria-hidden="true">${drawerIcon('install')}</span><div><h3>${T('تحديث عَ التابلوه','Update 3al-Tabloh')}</h3><p>${T('نزّل وثبّت التحديث من نفس النافذة.','Download and install from this window.')}</p></div></div>
   <dl class="settings-update-versions"><div><dt>${T('الإصدار الحالي','Installed version')}</dt><dd><bdi>${esc(APP_VERSION)}</bdi></dd></div><div id="updateAvailable" hidden><dt>${T('الإصدار الجديد','New version')}</dt><dd><bdi id="updateVersion"></bdi></dd></div></dl>
   <div class="settings-update-progress" id="updateProgress" hidden><progress id="updateMeter" aria-label="${T('تقدم التنزيل','Download progress')}" dir="ltr"></progress><bdi id="updatePercent"></bdi></div>
   <p class="settings-update-status" id="updateStatus" role="status" aria-atomic="true"></p>
-  <div class="settings-update-actions"><button type="button" class="primary" id="updateAction"></button><button type="button" class="secondary" id="updateCheckAgain" hidden>${T('إعادة التحقق','Check again')}</button></div>
- </section>`,fromAbout?{parent:'#/settings/about',parentLabel:T('حول التطبيق','About')}:undefined);
+  <div class="settings-update-actions"><button type="button" class="primary" id="updateAction"></button><button type="button" class="secondary" id="updateCheckAgain" hidden>${T('إعادة التحقق','Check again')}</button><button type="button" class="secondary" id="updateLater">${T('لاحقًا','Later')}</button></div>
+ </section>`);
+ document.getElementById('settingsUpdate')?.closest('.sheet-shade')?.classList.add('appcore-foreground-update','appcore-update-modal');
  const get=id=>document.getElementById(id);
  const view=get('settingsUpdate'),action=get('updateAction'),checkAgain=get('updateCheckAgain'),status=get('updateStatus'),available=get('updateAvailable'),version=get('updateVersion');
  const progress=get('updateProgress'),meter=get('updateMeter'),percent=get('updatePercent');
- const update=window.TablohAppCoreUpdate;
  let release=null,busy=false;
  const stage=(state,label=null,callback=null,detail='')=>{
   view.dataset.state=state;status.textContent=detail;action.hidden=label===null;
@@ -29,16 +35,17 @@ function settingsInstall(opts={}){
   busy=true;action.disabled=checkAgain.disabled=true;
   try{await task()}finally{busy=false;action.disabled=checkAgain.disabled=false;view.removeAttribute('aria-busy')}
  }
+ function showRelease(next){
+  release=next;
+  if(!release){stage('current',T('التحقق من جديد','Check again'),check,T('أنت على أحدث إصدار متاح.','You’re on the latest available version.'));return}
+  version.textContent=release.version;available.hidden=false;
+  if(release.sha256){stage('download',T('تنزيل التحديث','Download update'),download,T('سيتم التحقق من الملف قبل التثبيت.','The update will be verified before installation.'));return}
+  stage('link',T('فتح صفحة التنزيل','Open download page'),()=>window.open(release.url,'_blank','noopener,noreferrer'),T('هذا الإصدار متاح من صفحة التنزيل.','This version is available from the download page.'));
+ }
  function check(){return run(async()=>{
   release=null;available.hidden=progress.hidden=true;
   stage('checking',null,null,T('جارٍ التحقق من التحديث…','Checking for updates…'));
-  try{
-   const code=noticeCode;noticeCode=0;
-   release=code?await update.checkNotice(code):await update.check();
-   if(!release){stage('current',T('التحقق من جديد','Check again'),check,T('أنت على أحدث إصدار متاح.','You’re on the latest available version.'));return}
-   version.textContent=release.version;available.hidden=false;
-   if(release.sha256){stage('download',T('تنزيل التحديث','Download update'),download,T('سيتم التحقق من الملف قبل التثبيت.','The update will be verified before installation.'));return}
-   stage('link',T('فتح صفحة التنزيل','Open download page'),()=>window.open(release.url,'_blank','noopener,noreferrer'),T('هذا الإصدار متاح من صفحة التنزيل.','This version is available from the download page.'));
+  try{showRelease(await (window.TablohAppCoreUpdate||update).check());
   }catch{stage('error',T('حاول مرة أخرى','Try again'),check,T('تعذر التحقق من التحديث. راجع اتصال الإنترنت وحاول تاني.','Could not check for updates. Check your connection and try again.'))}
  })}
  function download(){return run(async()=>{
@@ -64,8 +71,8 @@ function settingsInstall(opts={}){
   }catch{stage('install',T('إعادة محاولة التثبيت','Retry installation'),install,T('تعذر فتح المثبت. حاول تاني أو أعد التحقق من التحديث.','Could not open the installer. Try again or check for updates again.'))}
  })}
  checkAgain.onclick=check;
- stage('idle',T('التحقق من التحديثات','Check for updates'),check);
- if(noticeCode||fromAbout)void check();
+ get('updateLater').onclick=()=>closeSheet();
+ if(approved)showRelease(approved);else void check();
 }
 
 const DRIVER_STORE='driverProfilesV1';
@@ -229,7 +236,7 @@ function settingsAbout(){
  <span class="settings-about-version">${T('الإصدار','Version')} <bdi>${esc(APP_VERSION)}</bdi></span>
  <p class="about-tagline">${T('عربيتك. صيانتها. مشاويرك.','Your vehicle. Its maintenance. Your trips.')}</p>
  <p class="about-description">${T('تابع الصيانة والمصروفات والرحلات، وخلّي أدوات القيادة في مكان واحد.','Track maintenance, expenses and trips, and keep your driving tools in one place.')}</p>
- ${native?`<a href="#/settings/install?from=about" class="settings-about-update">${T('التحقق من وجود تحديثات','Check for updates')}</a>`:''}
+ ${native?`<a href="#/settings/install?from=about" data-appcore-update class="settings-about-update">${T('التحقق من وجود تحديثات','Check for updates')}</a>`:''}
  <section class="settings-about-credit" aria-labelledby="aboutDeveloper">
   <h3 id="aboutDeveloper">${T('تطوير','Developed by')}</h3>
   <div class="about-developer-art" aria-hidden="true">

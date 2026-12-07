@@ -2,8 +2,8 @@
 @media (orientation:portrait) {
  .precision-ui[data-runtime=drive] .auto-stage {
   grid-template-columns:repeat(2,minmax(0,1fr))!important;
-  grid-template-areas:"navigation navigation" "cluster vehicle" "trip trip" "media media"!important;
-  grid-template-rows:minmax(170px,45vw) minmax(155px,43vw) minmax(76px,auto) minmax(124px,auto)!important;
+  grid-template-areas:"navigation navigation" "trip trip" "media cluster" "vehicle vehicle"!important;
+  grid-template-rows:minmax(210px,52dvh) minmax(54px,auto) minmax(184px,auto) minmax(72px,auto)!important;
   overflow:auto;overscroll-behavior:contain;align-content:start;
  }
  .precision-ui[data-runtime=drive] .auto-nav {grid-template:minmax(0,1fr)/minmax(0,1fr);position:relative}
@@ -29,4 +29,65 @@
 @media (orientation:portrait) and (max-width:390px) {
  #navigationPanel.tabloh-map-expanded #navJourney>.tabloh-nav-map-tools{max-inline-size:calc(100% - min(32%,8rem) - 24px);gap:4px}
  #navigationPanel.tabloh-map-expanded #navJourney>.tabloh-nav-status{max-inline-size:min(32%,8rem);font-size:10px}
+}
+
+
+/* Portrait only. The underlying trip manager and media controls remain shared. */
+.portrait-trip-bar,.portrait-media-volume{display:none}
+@media (orientation:portrait){
+ .precision-ui[data-runtime=drive] .precision-trip{display:none}
+ .precision-ui[data-runtime=drive] .portrait-trip-bar{
+  grid-area:trip;position:relative;z-index:7;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);
+  align-items:center;gap:6px;padding:4px 6px;border:1px solid #456779;border-radius:14px;background:var(--glass,#102530);
+ }
+ .portrait-trip-bar button,.portrait-media-volume button{
+  min-width:0;min-height:44px;border:1px solid #466e81;border-radius:11px;color:#eef7fa;background:#142f40;
+  font:inherit;font-size:clamp(.75rem,3.6vw,.97rem);touch-action:manipulation;
+ }
+ .portrait-trip-bar button:focus-visible,.portrait-media-volume button:focus-visible{outline:2px solid var(--ice,#6ae0ff);outline-offset:-3px}
+ .portrait-trip-bar .portrait-trip-action{background:#174557;font-weight:700}
+ .portrait-trip-action[data-recording=true]::before{content:'';width:.48em;height:.48em;display:inline-block;border-radius:50%;margin-inline-end:.42em;background:#ff9a83}
+ .portrait-trip-bar .portrait-vehicle-pick{display:flex;align-items:center;justify-content:space-between;padding-inline:9px}
+ .portrait-vehicle-pick bdi{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+ .portrait-vehicle-pick:not(:disabled)::after{content:'⌄';margin-inline-start:5px}
+ .portrait-vehicle-list{
+  position:absolute;inset-inline-start:5px;inset-block-end:calc(100% + 5px);box-sizing:border-box;
+  width:min(73%,18rem);max-height:min(210px,35dvh);overflow:auto;overscroll-behavior:contain;display:grid;
+  gap:5px;padding:9px;border:1px solid #597d91;background:#102b3b;border-radius:15px;
+  color:#eef7fa;box-shadow:0 10px 22px #0007;
+ }
+ .portrait-vehicle-list[hidden]{display:none}
+ .portrait-vehicle-list strong{padding:4px;font-size:.86rem}
+ .portrait-vehicle-list button{text-align:start;padding-inline:8px;overflow-wrap:anywhere}
+ .portrait-vehicle-list button[aria-pressed=true]{border-color:#71c7dd;background:#20465a}
+ .portrait-trip-error:empty{display:none}
+ .portrait-trip-error{grid-column:1/-1;color:#ffd59c;font-size:.8rem}
+ .precision-ui[data-runtime=drive] .auto-media{
+  grid-template-columns:minmax(0,1fr);grid-template-rows:auto 14px minmax(46px,auto) minmax(44px,auto);
+  grid-template-areas:"track" "seek" "controls" "volume";padding:6px;gap:4px;text-align:start;align-content:space-between;
+ }
+ .precision-ui[data-runtime=drive] .auto-media .media-art{display:none}
+ .precision-ui[data-runtime=drive] .auto-media #autoPlayback{display:block}
+ .precision-ui[data-runtime=drive] .precision-media-metadata{padding-inline-end:32px;min-width:0}
+ .precision-ui[data-runtime=drive] .auto-transport{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));min-width:0;gap:2px;align-items:center;justify-items:center;
+ }
+ .precision-ui[data-runtime=drive] .auto-transport :is(.precision-media-shuffle,.precision-media-repeat){display:none}
+ .precision-ui[data-runtime=drive] .auto-transport button{
+  height:44px;min-height:44px;width:100%;min-width:0;max-width:54px;aspect-ratio:auto;padding:0;
+ }
+ .precision-ui[data-runtime=drive] .auto-transport [data-auto-action=play]{height:52px;min-height:52px;max-width:62px}
+ .precision-ui[data-runtime=drive] .portrait-media-volume{grid-area:volume;display:grid;grid-template-columns:minmax(42px,1fr) minmax(0,1fr) minmax(42px,1fr);direction:ltr;align-items:center;gap:3px;text-align:center}
+ .portrait-media-volume button{font-size:1.52rem;line-height:1;color:var(--gold,#efd198)}
+ .portrait-media-volume span{font-size:.69rem;color:#bcd2dd;overflow-wrap:anywhere}
+}
+@media (orientation:portrait){
+ .precision-ui[data-runtime=drive] .auto-transport .precision-media-previous{grid-area:1/1}
+ .precision-ui[data-runtime=drive] .auto-transport [data-auto-action=play]{grid-area:1/2}
+ .precision-ui[data-runtime=drive] .auto-transport .precision-media-next{grid-area:1/3}
+ .precision-ui[data-runtime=drive] .auto-transport :is(.precision-media-shuffle,.precision-media-repeat):not(:disabled){
+  display:grid;height:34px;min-height:34px;max-width:42px;
+ }
+ .precision-ui[data-runtime=drive] .auto-transport .precision-media-shuffle{grid-area:2/1}
+ .precision-ui[data-runtime=drive] .auto-transport .precision-media-repeat{grid-area:2/3}
 }

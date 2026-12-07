@@ -50,14 +50,18 @@ const path=require('node:path'),http=require('node:http');
     assert.equal(layout.dial.y,layout.car.y);
     assert.ok(layout.dial.right<=layout.car.x&&layout.car.bottom<=layout.media.y&&layout.media.bottom<=layout.trip.y);
     await page.setViewportSize({width:390,height:844});
-    const portrait=await page.evaluate(()=>{
-     const stage=document.querySelector('.auto-stage');
-     const box=s=>{const r=stage.querySelector(s).getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,right:r.right,bottom:r.bottom}};
-     return {stage:stage.clientWidth,map:box('.auto-nav'),dial:box('.auto-cluster'),car:box('.auto-vehicle'),media:box('.auto-media'),trip:box('.precision-trip')};
-    });
-    assert.ok(portrait.map.w>=portrait.stage*.95 && portrait.map.bottom<=portrait.dial.y);
-    assert.equal(portrait.dial.y,portrait.car.y);
-    assert.ok(portrait.dial.right<=portrait.car.x&&portrait.car.bottom<=portrait.trip.y&&portrait.trip.bottom<=portrait.media.y);
+    for(const [w,h] of [[390,844],[320,568],[768,1024]]){
+     await page.setViewportSize({width:w,height:h});
+     const portrait=await page.evaluate(()=>{
+      const stage=document.querySelector('.auto-stage');
+      const box=s=>{const r=stage.querySelector(s).getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,right:r.right,bottom:r.bottom}};
+      return {stage:stage.clientWidth,full:stage.scrollWidth,map:box('.auto-nav'),dial:box('.auto-cluster'),car:box('.auto-vehicle'),media:box('.auto-media'),trip:box('.portrait-trip-bar'),play:box('[data-auto-action="play"]'),volume:box('.portrait-media-volume')};
+     });
+     assert.ok(portrait.map.w>=portrait.stage*.94 && portrait.map.bottom<=portrait.trip.y);
+     assert.equal(portrait.dial.y,portrait.media.y);
+     assert.ok(portrait.trip.bottom<=portrait.media.y && portrait.media.right<=portrait.dial.x && portrait.dial.bottom<=portrait.car.y);
+     assert.ok(portrait.play.h>=44 && portrait.volume.h>=44 && portrait.full<=portrait.stage+1);
+    }
     await page.setViewportSize({width,height});
    }
    if(panel){

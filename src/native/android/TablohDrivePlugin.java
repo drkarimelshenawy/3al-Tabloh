@@ -68,6 +68,28 @@ public class TablohDrivePlugin extends Plugin {
                 && "drive".equals(page.getQueryParameter("mode"));
     }
 
+    /** A visible Drive Mode control adjusts only the Android media stream. */
+    @PluginMethod public void adjustMediaVolume(PluginCall call) {
+        Integer step = call.getInt("step");
+        if (step == null || (step != -1 && step != 1)) {call.reject("Invalid volume step");return;}
+        getActivity().runOnUiThread(() -> {
+            WebView page = getBridge().getWebView();
+            if (!foreground || page == null || !isDriveScreen(page.getUrl())) {call.reject("Drive Mode not visible");return;}
+            android.media.AudioManager audio = getContext().getSystemService(android.media.AudioManager.class);
+            JSObject result = new JSObject();
+            if (audio == null || audio.isVolumeFixed()) {result.put("available",false);call.resolve(result);return;}
+            try {
+                int stream = android.media.AudioManager.STREAM_MUSIC;
+                audio.adjustStreamVolume(stream,step == 1 ? android.media.AudioManager.ADJUST_RAISE : android.media.AudioManager.ADJUST_LOWER,0);
+                int max = audio.getStreamMaxVolume(stream);
+                result.put("available",max > 0);
+                result.put("max",max);
+                result.put("level",audio.getStreamVolume(stream));
+                call.resolve(result);
+            } catch (SecurityException rejected) {call.reject("Media volume unavailable");}
+        });
+    }
+
     private void updateDriveScreen() {
         WebView view = getBridge() == null ? null : getBridge().getWebView();
         if (view != null) view.setKeepScreenOn(foreground && driveScreenRequested && isDriveScreen(view.getUrl()));
@@ -898,3 +920,4 @@ public class TablohDrivePlugin extends Plugin {
     }
 
 }
+

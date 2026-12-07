@@ -31,8 +31,11 @@ test('Android wiring retains OS permission and the existing verified update flow
  assert.match(service,/getImportance\(\)==NotificationManager\.IMPORTANCE_NONE/);
  assert.match(plugin,/handleOnResume/);assert.match(plugin,/handleOnNewIntent/);
  assert.match(configure,/com\.google\.firebase\.MESSAGING_EVENT/);
- assert.match(settings,/const code=noticeCode;noticeCode=0;/);assert.match(settings,/code\?await update\.checkNotice\(code\):await update\.check\(\)/);assert.match(settings,/if\(noticeCode\|\|fromAbout\)void check\(\)/);
- assert.match(boot,/routePath\('#\/settings\/install'\)/);
+ assert.match(settings,/function openAppCoreUpdate/);
+ assert.match(settings,/await update.download\(release,/);
+ assert.match(settings,/await update.install\(release\)/);
+ assert.match(boot,/openAppCoreUpdate\(release\)/);
+ assert.doesNotMatch(boot,/routePath\('#\/settings\/install'\)/);
 });
 
 test('foreground lookup is independent of notification permission and never falls back to legacy',async()=>{
@@ -57,20 +60,18 @@ test('foreground optional offer waits for a safe screen, does not need a push, a
  const {runInNewContext}=await import('node:vm');
  const script=read('src/app/09-reports-and-boot.part').split('function mountAppCoreUpdateNotices(){')[1].split('function isCurrentDocument')[0];
  const events={},fields={appCoreUpdateOpen:{},appCoreUpdateLater:{}},location={hash:''};
- const offers=[],routes=[];let checks=0,editing=true,closed=0;
+ const offers=[];let checks=0,editing=true;
  const window={TablohNativeApp:true,TablohAppCoreUpdate:{checkForeground:async()=>{checks++;return {code:1000804,version:'1.0.8.4'}}},addEventListener:(name,fn)=>{events[name]=fn}};
  window.top=window;
  const document={visibilityState:'visible',querySelector:()=>editing?{}:null,getElementById:id=>fields[id],addEventListener:(name,fn)=>{events[name]=fn}};
- const context={window,document,location,currentLang:'en',T:(ar,en)=>en,esc:String,drawerIcon:()=>'',bottomSheet:(...args)=>offers.push(args),routePath:route=>routes.push(route),closeSheet:()=>{closed++},appCoreNoticeCode:0};
+ const context={window,document,location,currentLang:'en',T:(ar,en)=>en,esc:String,drawerIcon:()=>'',openAppCoreUpdate:release=>offers.push(release),routePath:()=>assert.fail('Update must stay on this screen')};
  runInNewContext('function mountAppCoreUpdateNotices(){'+script+'\nmountAppCoreUpdateNotices()',context);
  const flush=()=>new Promise(resolve=>setImmediate(resolve));
  await flush();assert.equal(checks,0);
  editing=false;events.hashchange();await flush();
- assert.equal(checks,1);assert.match(offers[0][1],/1\.0\.8\.4/);assert.deepEqual(routes,[]);
- fields.appCoreUpdateLater.onclick();assert.equal(closed,1);
+ assert.equal(checks,1);assert.equal(offers[0].version,'1.0.8.4');
  events.online();await flush();assert.equal(offers.length,1);
- fields.appCoreUpdateOpen.onclick();assert.equal(context.appCoreNoticeCode,1000804);
- assert.deepEqual(routes,['#/settings/install']);
+ assert.equal(location.hash,'');
 });
 
 test('transient validation failures schedule one bounded native check, not a periodic or unverified alert',()=>{
@@ -90,7 +91,7 @@ test('open Home discovers a later publication without FCM; startup blocker and h
  const document={visibilityState:'visible',body:{},querySelector:()=>blocked?{}:null,getElementById:id=>fields[id],addEventListener:(n,f)=>events[n]=f};
  const window={TablohNativeApp:true,TablohAppCoreUpdate:{checkForeground:async()=>{checks++;return latest}},addEventListener:(n,f)=>events[n]=f,setTimeout:(f,ms)=>{assert.equal(ms,60000);jobs.set(++nextId,f);return nextId},clearTimeout:id=>jobs.delete(id)};
  window.top=window;
- const context={window,document,location:{hash:'#/home'},Date:{now:()=>now},MutationObserver:class{constructor(fn){observe=fn}observe(){}disconnect(){}},currentLang:'en',T:(_,x)=>x,drawerIcon:()=>'',esc:String,bottomSheet:()=>offers++,closeSheet(){},routePath(){},appCoreNoticeCode:0};
+ const context={window,document,location:{hash:'#/home'},Date:{now:()=>now},MutationObserver:class{constructor(fn){observe=fn}observe(){}disconnect(){}},currentLang:'en',T:(_,x)=>x,drawerIcon:()=>'',esc:String,openAppCoreUpdate:()=>offers++,routePath:()=>assert.fail('Unexpected update navigation')};
  runInNewContext('function mountAppCoreUpdateNotices(){'+script+'\nmountAppCoreUpdateNotices()',context);
  const flush=()=>new Promise(r=>setImmediate(r));
  const tick=async()=>{const [id,fn]=jobs.entries().next().value;jobs.delete(id);now+=60000;fn();await flush()};
@@ -100,3 +101,4 @@ test('open Home discovers a later publication without FCM; startup blocker and h
  await tick();assert.equal(offers,1);
  document.visibilityState='hidden';events.visibilitychange();assert.equal(jobs.size,0);
 });
+

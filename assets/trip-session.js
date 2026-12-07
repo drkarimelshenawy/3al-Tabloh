@@ -43,6 +43,62 @@
   for(const [name,label] of [['statistics',say('عرض إحصائيات الرحلة','Display trip statistics')],['route',say('تسجيل المسار','Record route')],['background',say('استمرار الرحلة عند قفل الشاشة أو ترك التطبيق','Continue when screen locks or app is left')],['extraNotifications',say('إشعارات إضافية (إشعار الخدمة إلزامي)','Extra notifications (service notification is required)')],['autoStart',say('بدء تلقائي عند سرعة موثوقة أثناء فتح وضع القيادة','Auto start at reliable speed while Drive is open')]]){
    const labelEl=doc.createElement('label'),input=doc.createElement('input');input.type='checkbox';input.checked=prefs[name];if(cockpit){labelEl.className='trip-option-row';const words=doc.createElement('span');words.className='trip-option-text';words.textContent=label;labelEl.append(words,input)}else labelEl.append(input,doc.createTextNode(label));options.append(labelEl);input.onchange=()=>{prefs[name]=input.checked;if(name==='autoStart'&&input.checked){autoArmed=true;try{root.localStorage.removeItem(autoStopKey)}catch{}}try{root.localStorage.setItem(key,JSON.stringify(prefs))}catch{text.textContent=say('تعذر حفظ الخيارات','Could not save preferences')}if(['running','paused'].includes(current.phase)&&plugin())void control('options',{recordRoute:prefs.route,background:prefs.background,extraNotifications:prefs.extraNotifications}).catch(()=>{text.textContent=say('تعذر تطبيق الخيارات على الرحلة النشطة؛ حاول مجددًا.','Could not apply preferences to the active trip; retry.')})};
   }
+  const portrait=()=>cockpit&&doc.body.dataset.runtime==='drive'&&root.matchMedia('(orientation: portrait)').matches;
+  let tripVehicleId='',garage={vehicles:[],active:null},eligible=false;
+  const labelFor=row=>[row?.make,row?.model].filter(Boolean).join(' ')||row?.name||say('مركبة','Vehicle');
+  const target=()=>garage.vehicles.find(row=>row.id===tripVehicleId)||garage.active;
+  let bar,pick,popup,quick,caption,quickStatus;
+  function dismiss(restore=false){if(!popup||popup.hidden)return;popup.hidden=true;pick.setAttribute('aria-expanded','false');if(restore)pick.focus()}
+  function drawBar(s){
+   if(!bar)return;
+   const active=['running','paused'].includes(s.phase), row=target(), available=eligible&&!s.error;
+   caption.textContent=active?(s.vehicleLabel||labelFor(garage.vehicles.find(v=>v.id===s.vehicleId))):row?labelFor(row):say('اختر المركبة','Choose vehicle');
+   pick.disabled=active||busy||!garage.vehicles.length||!available;
+   if(pick.disabled)dismiss();
+   quick.disabled=busy||!available||(!active&&!row);
+   quick.textContent=active?s.phase==='paused'?say('متوقفة مؤقتًا','Paused'):say('جاري التسجيل','Recording'):say('بدء الرحلة','Start trip');
+   quick.dataset.recording=String(s.phase==='running');
+  }
+  async function refreshGarage(){
+   const api=root.TablohActiveVehicle,db=await api.open();
+   try{garage=await api.list(db);return garage}finally{db.close()}
+  }
+  if(cockpit&&doc.body.dataset.runtime==='drive'){
+   bar=doc.createElement('div');bar.className='portrait-trip-bar';
+   pick=doc.createElement('button');pick.type='button';pick.className='portrait-vehicle-pick';
+   pick.setAttribute('aria-expanded','false');pick.setAttribute('aria-controls','portraitTripVehicles');pick.disabled=true;
+   caption=doc.createElement('bdi');pick.append(caption);
+   quick=doc.createElement('button');quick.type='button';quick.className='portrait-trip-action';quick.disabled=true;
+   quickStatus=doc.createElement('span');quickStatus.className='portrait-trip-error';quickStatus.setAttribute('role','status');
+   popup=doc.createElement('div');popup.id='portraitTripVehicles';popup.className='portrait-vehicle-list';popup.setAttribute('aria-label',say('مركبات الجراچ','Garage vehicles'));popup.hidden=true;
+   pick.onclick=async()=>{
+    if(!popup.hidden){dismiss(true);return}
+    try{
+     await refreshGarage();if(pick.disabled||!portrait())return;
+     const title=doc.createElement('strong');title.textContent=say('اختار مركبة الرحلة','Choose trip vehicle');popup.replaceChildren(title);
+     for(const row of garage.vehicles){
+      const b=doc.createElement('button');b.type='button';b.setAttribute('aria-pressed',String(row.id===target()?.id));
+      const name=doc.createElement('bdi');name.textContent=labelFor(row);b.append(name);
+      b.onclick=()=>{tripVehicleId=row.id;dismiss(true);drawBar(current);void refreshHistory()};
+      popup.append(b);
+     }
+     if(garage.vehicles.length){popup.hidden=false;pick.setAttribute('aria-expanded','true');(popup.querySelector('[aria-pressed=true]')||popup.querySelector('button'))?.focus({preventScroll:true})}
+    }catch{quickStatus.textContent=say('تعذر فتح قائمة المركبات.','Could not open vehicle list.')}
+   };
+   quick.onclick=()=>{
+    dismiss();
+    if(['running','paused'].includes(current.phase)){cockpit.querySelector('.precision-trip')?.click();return}
+    void request('start');
+   };
+   bar.addEventListener('keydown',e=>{if(e.key==='Escape'&&!popup.hidden){e.stopPropagation();dismiss(true)}});
+   doc.addEventListener('pointerdown',e=>{if(!bar.contains(e.target))dismiss()});
+   root.matchMedia('(orientation: portrait)').addEventListener('change',()=>{dismiss();void refreshHistory()});
+   bar.append(pick,quick,popup,quickStatus);
+   const place=()=>{if(!bar.isConnected)cockpit.querySelector('.auto-stage')?.append(bar)};
+   queueMicrotask(place);
+   doc.addEventListener('tabloh-cockpit-visible',place,{once:true});
+   drawBar(current);
+  }
   const buttons={};for(const [command,label] of [['start',say('بدء رحلة','Start trip')],['pause',say('توقف مؤقت','Pause')],['resume',say('استئناف','Resume')],['finish',say('إنهاء','Finish')]]){
    const b=doc.createElement('button');b.type='button';b.dataset.tripCommand=command;b.textContent=label;buttons[command]=b;actions.append(b);if(cockpit)b.hidden=command!=='start';b.onclick=()=>void request(command);
   }
@@ -57,9 +113,11 @@
   }else section.append(history);
   mount.append(section);
   async function render(){
-   if(!plugin()){text.textContent=say('التتبع يحتاج نسخة Android متوافقة. السجل اليدوي متاح.','Tracking requires compatible Android. The manual journal is available.');Object.values(buttons).forEach(b=>b.disabled=true);return}
+   if(!plugin()){eligible=false;drawBar(current);text.textContent=say('التتبع يحتاج نسخة Android متوافقة. السجل اليدوي متاح.','Tracking requires compatible Android. The manual journal is available.');Object.values(buttons).forEach(b=>b.disabled=true);return}
    try{
     const s=await status(),active=['running','paused'].includes(s.phase);
+    eligible=true;
+    if(bar){try{await refreshGarage()}catch{}drawBar(s)}
     // The cockpit summary consumes this existing status poll; never starts a trip or a GPS watch.
     if(cockpit&&!doc.hidden)root.dispatchEvent(new CustomEvent('tabloh-trip-summary',{detail:{phase:s.phase,statistics:prefs.statistics&&s.statistics!==false,error:!!s.error,distanceM:s.distanceM,durationMs:s.durationMs}}));
     if(s.phase==='finished'&&observedFinish!==(s.id||s.endedAt||'finished')){observedFinish=s.id||s.endedAt||'finished';autoArmed=false;try{root.localStorage.setItem(autoStopKey,String(Date.now()))}catch{}}
@@ -75,26 +133,28 @@
      if(prefs.statistics){const metrics=doc.createElement('bdi');metrics.textContent=km.toFixed(2)+' '+say('كم','km')+' · '+minutes+' '+say('دقيقة','min');text.append(doc.createTextNode(' · '),metrics)}
      if(locationNotice)text.append(doc.createTextNode(locationNotice));
     }else text.textContent=s.error?String(s.error):active?`${s.vehicleLabel||s.vehicleId} · ${s.phase} · ${prefs.statistics?km.toFixed(2)+' km · '+minutes+' min · '+((s.durationMs||0)>0?(km*3600000/s.durationMs).toFixed(1):'0')+' km/h':''}${locationNotice}`:say('لا توجد رحلة نشطة. البدء يدوي افتراضيًا.','No active trip. Manual start is the default.');
-   }catch{if(cockpit&&!doc.hidden)root.dispatchEvent(new CustomEvent('tabloh-trip-summary',{detail:{error:true}}));text.textContent=say('تعذرت قراءة حالة الرحلة','Could not read trip state')}
+   }catch{eligible=false;drawBar(current);if(cockpit&&!doc.hidden)root.dispatchEvent(new CustomEvent('tabloh-trip-summary',{detail:{error:true}}));text.textContent=say('تعذرت قراءة حالة الرحلة','Could not read trip state')}
   }
   async function request(command,automatic=false){
    if(busy)return;if(command==='finish'&&!root.confirm(say('إنهاء الرحلة وحفظها؟','Finish and save this trip?')))return;
-   errorBox.textContent='';busy=true;Object.values(buttons).forEach(b=>b.disabled=true);
+   const scopedVehicleId=portrait()?tripVehicleId:'';
+   errorBox.textContent='';if(quickStatus)quickStatus.textContent='';busy=true;drawBar(current);Object.values(buttons).forEach(b=>b.disabled=true);
    try{
     let extra={};
     if(command==='start'){
      const api=root.TablohActiveVehicle;if(!api)throw Error('garage-unavailable');const db=await api.open();let selected;try{selected=await api.list(db)}finally{db.close()}
-     if(!selected.active)throw Error('vehicle-required');
+     const vehicle=(scopedVehicleId&&selected.vehicles.find(v=>v.id===scopedVehicleId))||selected.active;
+     if(!vehicle||(scopedVehicleId&&vehicle.id!==scopedVehicleId))throw Error('vehicle-required');
      let geo=root.TablohDriveNative?.plugin('Geolocation')||root.Capacitor?.Plugins?.Geolocation;
      if(!geo&&root.Capacitor?.isPluginAvailable?.('Geolocation'))geo=root.Capacitor.registerPlugin('Geolocation');
      if(!geo)throw Error('precise-location-required');const locationPermission=automatic?await geo.checkPermissions():await geo.requestPermissions({permissions:['location']});if(locationPermission.location!=='granted')throw Error('precise-location-required');
      const notices=root.Capacitor?.Plugins?.LocalNotifications;if(notices?.requestPermissions&&(await (automatic?notices.checkPermissions():notices.requestPermissions())).display!=='granted')throw Error('notification-permission-required');
-     extra={...(navigation||{}),vehicleId:selected.active.id,vehicleLabel:[selected.active.make,selected.active.model].filter(Boolean).join(' '),recordRoute:prefs.route,statistics:prefs.statistics,background:prefs.background,extraNotifications:prefs.extraNotifications};
+     extra={...(navigation||{}),vehicleId:vehicle.id,vehicleLabel:labelFor(vehicle),recordRoute:prefs.route,statistics:prefs.statistics,background:prefs.background,extraNotifications:prefs.extraNotifications};
     }
     await control(command,extra);if(command==='finish'){autoArmed=false;standstillAt=null;try{root.localStorage.setItem(autoStopKey,String(Date.now()))}catch{}}text.textContent=say('طُلب الأمر؛ جارٍ التحقق من حالة الخدمة…','Command requested; checking service state…');
     setTimeout(()=>{void render();void refreshHistory()},500);
-   }catch(error){const reasons={'precise-location-required':say('يلزم السماح بالموقع الدقيق.','Precise location permission is required.'),'notification-permission-required':say('يلزم السماح بإشعار الرحلة.','Trip notification permission is required.'),'vehicle-required':say('اختر مركبة من الجراج أولًا.','Choose a Garage vehicle first.'),'trip-already-active':say('توجد رحلة نشطة؛ أنهِها قبل بدء أخرى.','A trip is active; finish it before starting another.')};errorBox.textContent=say('تعذر تنفيذ الأمر: ','Could not execute: ')+(reasons[error.message]||error.message)}
-   finally{busy=false}
+   }catch(error){const reasons={'precise-location-required':say('يلزم السماح بالموقع الدقيق.','Precise location permission is required.'),'notification-permission-required':say('يلزم السماح بإشعار الرحلة.','Trip notification permission is required.'),'vehicle-required':say('اختر مركبة من الجراج أولًا.','Choose a Garage vehicle first.'),'trip-already-active':say('توجد رحلة نشطة؛ أنهِها قبل بدء أخرى.','A trip is active; finish it before starting another.')};errorBox.textContent=say('تعذر تنفيذ الأمر: ','Could not execute: ')+(reasons[error.message]||error.message);if(quickStatus)quickStatus.textContent=errorBox.textContent}
+   finally{busy=false;void render()}
   }
   async function refreshHistory(){
    try{const received=plugin()?(await plugin().history()).trips||[]:[],unreadable=received.filter(row=>row.unavailable),nativeRows=received.filter(row=>!row.unavailable);let rows=nativeRows;
@@ -103,7 +163,9 @@
      const saved=await new Promise((resolve,reject)=>{const tx=db.transaction('settings','readonly'),req=tx.objectStore('settings').openCursor(IDBKeyRange.bound('trackedTrip:','trackedTrip:\uffff')),summaries=[];req.onsuccess=()=>{const cursor=req.result;if(!cursor)return;const {points,...summary}=cursor.value.value||{};summaries.push({value:{...summary,pointCount:Array.isArray(points)?points.length:0}});cursor.continue()};tx.oncomplete=()=>resolve(summaries);tx.onabort=()=>reject(tx.error)});
      const known=new Map(saved.map(x=>[x.value.id,x.value]));
      for(const item of nativeRows){if(known.get(item.id)?.updatedAt===item.updatedAt)continue;const full=await plugin().trip({id:item.id});await new Promise((resolve,reject)=>{const tx=db.transaction('settings','readwrite');tx.objectStore('settings').put({id:'trackedTrip:'+full.id,value:full,updatedAt:new Date().toISOString()});tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error)});const {points,...summary}=full;known.set(full.id,{...summary,pointCount:Array.isArray(points)?points.length:0})}
-     const active=(await root.TablohActiveVehicle.list(db)).active;rows=[...known.values()].filter(row=>row.vehicleId===active?.id).sort((a,b)=>b.startedAt-a.startedAt);
+     const selection=await root.TablohActiveVehicle.list(db);
+     const id=portrait()?( ['running','paused'].includes(current.phase)?current.vehicleId:selection.vehicles.find(v=>v.id===tripVehicleId)?.id||selection.active?.id):selection.active?.id;
+     rows=[...known.values()].filter(row=>row.vehicleId===id).sort((a,b)=>b.startedAt-a.startedAt);
     }catch{rows=nativeRows;}finally{db?.close()}
     history.replaceChildren();let older=null;
      if(cockpit&&!rows.length&&!unreadable.length){const empty=doc.createElement('p');empty.textContent=say('مفيش رحلات محفوظة للمركبة دي.','No saved trips for this vehicle.');history.append(empty)}
@@ -149,3 +211,4 @@
   void render();void refreshHistory();
  });
 })(typeof globalThis!=='undefined'?globalThis:this);
+
