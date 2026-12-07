@@ -38,17 +38,17 @@ const path=require('node:path'),http=require('node:http');
     const media=drive&&portrait?Object.fromEntries(Object.entries({track:'.precision-media-metadata',source:'.precision-media-source',seek:'.precision-seek',play:'.auto-transport [data-auto-action=play]',previous:'.precision-media-previous',next:'.precision-media-next',raise:'.portrait-media-volume button:last-child',lower:'.portrait-media-volume button:first-child',select:'.auto-vehicle [data-active-vehicle]'}).map(([k,v])=>[k,box(v)])):{};
     return {media,dock:document.querySelector('.auto-dock')?.getBoundingClientRect().toJSON(),stageBottom:el.getBoundingClientRect().bottom,scrollH:el.scrollHeight,clientH:el.clientHeight,scrollW:el.scrollWidth,clientW:el.clientWidth,controls,legacyTrip:box('.precision-trip'),panels:[box('.auto-nav'),box('.auto-media'),box('.auto-vehicle'),...(drive?[box('.auto-cluster'),box(portrait?'.portrait-trip-bar':'.precision-trip')]:[])],rail:[...document.querySelectorAll('.precision-sidebar button')].map(n=>n.getBoundingClientRect().toJSON())}
    });const key=mode+'-'+width+'x'+height+'-'+lang;
-   assert.ok(layout.scrollW<=layout.clientW+2,key+': '+JSON.stringify(layout));assert.ok(layout.panels.every(b=>b&&b.height>=25&&b.width>=45),key+' collapsed card: '+JSON.stringify(layout));
+   assert.ok(layout.scrollW<=layout.clientW+2,key+': '+JSON.stringify(layout));assert.ok(layout.panels.every((b,i)=>mode==='drive'&&width<height&&i===2?b?.height===0:b&&b.height>=25&&b.width>=45),key+' collapsed card: '+JSON.stringify(layout));
    if(mode==='drive'&&width<height){
     const [map,music,vehicle,cluster,trip]=layout.panels;
     assert.ok(layout.controls[0].right<=layout.controls[1].left+1,key+' start control must be on the right');
     assert.equal(layout.legacyTrip?.height,0,key+' duplicate trip entry');
     assert.ok(layout.controls.every(b=>b&&b.height>=44&&b.width>=44),key+' trip controls too small');
     assert.ok(map.bottom<=trip.top+1&&trip.bottom<=Math.min(music.top,cluster.top)+1,key+' portrait trip row misplaced');
-    assert.ok(vehicle.top>=Math.max(music.bottom,cluster.bottom)-1,key+' vehicle card above its row');
+    assert.equal(vehicle.height,0,key+' separate vehicle card must be hidden in portrait Drive Mode');
     assert.ok(map.height>=80,key+' map collapsed: '+map.height);
     assert.ok(layout.scrollH<=layout.clientH+2,key+' portrait should not scroll: '+JSON.stringify(layout));
-    assert.ok(vehicle.bottom<=Math.min(layout.stageBottom,layout.dock.top)+1,key+' controls under dock');
+    assert.ok(Math.max(music.bottom,cluster.bottom)<=Math.min(layout.stageBottom,layout.dock.top)+1,key+' controls under dock');
     assert.ok(music.right<=cluster.left+1&&Math.abs(music.top-cluster.top)<=1,key+' music must be left of the dial');
     const {track,source,seek,play,previous,next,raise,lower,select}=layout.media;
     assert.equal(select?.height??0,0,key+' duplicate vehicle picker');
