@@ -2,8 +2,8 @@
 @media (orientation:portrait) {
  .precision-ui[data-runtime=drive] .auto-stage {
   grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;
-  grid-template-areas:"navigation navigation" "trip trip" "media cluster" "vehicle vehicle"!important;
-  grid-template-rows:minmax(0,1fr) minmax(54px,auto) minmax(192px,auto) minmax(54px,auto)!important;
+  grid-template-areas:"navigation navigation" "trip trip" "media cluster"!important;
+  grid-template-rows:minmax(0,1fr) minmax(54px,auto) minmax(192px,auto)!important;
   min-block-size:0;overflow:clip;align-content:stretch;
  }
  .precision-ui[data-runtime=drive] .auto-nav {grid-template:minmax(0,1fr)/minmax(0,1fr);position:relative}
@@ -35,7 +35,7 @@
 /* Portrait only. The underlying trip manager and media controls remain shared. */
 .portrait-trip-bar,.portrait-media-volume{display:none}
 @media (orientation:portrait){
- .precision-ui[data-runtime=drive] .precision-trip{display:none}
+ .precision-ui[data-runtime=drive] :is(.precision-trip,.auto-vehicle){display:none}
  .precision-ui[data-runtime=drive] .portrait-trip-bar{
   grid-area:trip;position:relative;z-index:7;direction:ltr;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);
   align-items:center;gap:6px;padding:4px 6px;border:1px solid #456779;border-radius:14px;background:var(--glass,#102530);
@@ -102,8 +102,6 @@
  .precision-ui[data-runtime=drive] .portrait-media-volume button:last-child{grid-area:raise}
  .precision-ui[data-runtime=drive] .portrait-media-volume span{grid-area:level;font-size:.62rem;color:#bcd2dd;overflow-wrap:anywhere}
  .precision-ui[data-runtime=drive] .auto-cluster .hero-tile{row-gap:3px}
- .precision-ui[data-runtime=drive] .auto-vehicle{grid-template-rows:auto;overflow:visible}
- .precision-ui[data-runtime=drive] .auto-vehicle [data-active-vehicle]{display:none}
 }
 @media (orientation:portrait) and (max-width:360px){
  .precision-ui[data-runtime=drive] .auto-stage{grid-template-columns:minmax(154px,1.03fr) minmax(0,1fr)!important}
@@ -111,20 +109,13 @@
 
 /* Keep trip, media, speed and the vehicle shortcut visible above the dock. */
 @media (orientation:portrait){
- .precision-ui[data-runtime=drive] .auto-vehicle{padding-block:3px;align-content:center}
- .precision-ui[data-runtime=drive] .auto-vehicle .auto-brand-logo{display:none}
- .precision-ui[data-runtime=drive] .auto-vehicle .drive-sensor-summary{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 }
 @media (orientation:portrait) and (max-height:720px){
- .precision-ui[data-runtime=drive] .auto-stage{gap:4px;grid-template-rows:minmax(0,1fr) minmax(50px,auto) minmax(162px,auto) minmax(48px,auto)!important}
+ .precision-ui[data-runtime=drive] .auto-stage{gap:4px;grid-template-rows:minmax(0,1fr) minmax(50px,auto) minmax(162px,auto)!important}
  .precision-ui[data-runtime=drive] .portrait-trip-bar{padding-block:2px}
  .precision-ui[data-runtime=drive] .auto-media{padding-block:4px;row-gap:2px;grid-template-rows:44px 12px auto}
  .precision-ui[data-runtime=drive] .auto-media .precision-seek{height:12px}
  .precision-ui[data-runtime=drive] .auto-transport [data-auto-action=play]{width:44px;height:44px;min-width:44px;min-height:44px}
  .precision-ui[data-runtime=drive] .portrait-media-volume{grid-template-areas:"raise" "lower"}
  .precision-ui[data-runtime=drive] .portrait-media-volume span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
- .precision-ui[data-runtime=drive] .auto-vehicle > div{gap:1px}
- .precision-ui[data-runtime=drive] .auto-vehicle small:not(.drive-sensor-summary){display:none}
- .precision-ui[data-runtime=drive] .auto-vehicle .vehicle-open{min-width:44px;min-height:44px}
- .precision-ui[data-runtime=drive] .auto-vehicle > :is(svg,.garage-photo,.vehicle-fallback){max-height:35px}
 }
