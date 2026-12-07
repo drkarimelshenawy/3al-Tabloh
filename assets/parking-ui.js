@@ -110,6 +110,23 @@
   const a=el('a',text,'parking-link');a.href=directions(row);a.target='_blank';a.rel='noopener noreferrer';return a;
  }
  const when=row=>new Intl.DateTimeFormat(lang(),{dateStyle:'medium',timeStyle:'short'}).format(new Date(row.parkedAt));
+ if(root.TablohAutoHomeCardLayout?.enabled){
+  root.TablohAutoHomeCards.parking=card=>{
+   const body=el('div','','autohome-cards-parking');card.append(body);
+   let disposed=false,version=0;
+   async function draw(){
+    const rev=++version;let row;try{row=(await root.TablohParkingLog?.list())?.[0]}catch{}
+    if(disposed||rev!==version)return;
+    body.replaceChildren(el('strong',say('آخر ركنة','Last parking')));
+    if(row&&directions(row)){body.append(el('span',[row.vehicleLabel,when(row)].filter(Boolean).join(' · ')),navLink(row))}
+    else body.append(el('span',say('لسه مفيش ركنة محفوظة.','No saved parking yet.')));
+    body.append(journalLink('../trips/index.html#parking'));
+   }
+   listen(draw);void draw();
+   return ()=>{disposed=true;root.removeEventListener('tabloh-parking-changed',draw)};
+  };
+ }
+
  function attachCapture(parent,selected,compact=false){
   const label=say('حفظ الركنة','Save parking');
   const b=btn('',compact?'portrait-parking-action parking-shift':'parking-save parking-shift');
@@ -134,7 +151,7 @@
    const section=el('div','','parking-cockpit-actions');
    attachCapture(section);section.append(journalLink('../trips/index.html#parking'));panel.append(section);
   }
-  if(mode==='autohome'){
+  if(mode==='autohome'&&!root.TablohAutoHomeCardLayout?.enabled){
    const current=stage.querySelector('.auto-vehicle');if(!current)return;
    const label=el('label',say('عرض كارت آخر ركنة بدل كارت المركبة','Show last parking instead of the vehicle card'),'parking-card-setting');
    const choice=el('input');choice.type='checkbox';label.prepend(choice);settings.append(label);
