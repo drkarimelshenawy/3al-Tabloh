@@ -90,16 +90,17 @@ test('Cockpit generator migrates the old HOME handler without duplicating the wa
  assert.doesNotThrow(()=>run(true));
 });
 
-test('only visible native Drive Mode gets the screen-on flag; exit and navigation release it',()=>{
+test('only visible native Drive Mode or active AutoHome Standby keep the screen on; exit and navigation release it',()=>{
  const native=fs.readFileSync('src/native/android/TablohDrivePlugin.java','utf8');
  const runtime=fs.readFileSync('cockpit/drive-runtime.js','utf8');
  assert.match(native,/"https"\.equals\(page\.getScheme\(\)\)[\s\S]*"localhost"\.equals\(page\.getAuthority\(\)\)[\s\S]*"\/cockpit\/index\.html"\.equals\(page\.getPath\(\)\)[\s\S]*"drive"\.equals\(page\.getQueryParameter\("mode"\)\)/);
- assert.match(native,/setKeepScreenOn\(foreground && driveScreenRequested && isDriveScreen\(view\.getUrl\(\)\)\)/);
+ assert.match(native,/setKeepScreenOn\(foreground && \(\(driveScreenRequested && isDriveScreen\(url\)\)\s*\|\| \(standbyScreenRequested && isAutoHomeScreen\(url\)\)\)\)/);
+ assert.match(native,/isAutoHomeScreen\(String url\)[\s\S]*?"autohome"\.equals\(page\.getQueryParameter\("mode"\)\)/);
  assert.match(native,/handleOnResume\(\) \{[\s\S]*?foreground = true;\s+updateDriveScreen\(\)/);
  assert.match(native,/handleOnPause\(\) \{\s+foreground = false;\s+updateDriveScreen\(\)/);
- assert.match(native,/onPageStarted\(WebView view\) \{[\s\S]*?driveScreenRequested = false;\s+view\.setKeepScreenOn\(false\)/);
+ assert.match(native,/onPageStarted\(WebView view\) \{[\s\S]*?driveScreenRequested = false;\s+standbyScreenRequested = false;\s+view\.setKeepScreenOn\(false\)/);
  assert.match(native,/handleOnResume\(\) \{[\s\S]*?if \(!driveScreenListenerRegistered\) \{\s+getBridge\(\)\.addWebViewListener\(driveScreenNavigation\);\s+driveScreenListenerRegistered = true;/);
- assert.match(native,/handleOnDestroy\(\)\{\s+foreground = false;\s+driveScreenRequested = false;\s+updateDriveScreen\(\)/);
+ assert.match(native,/handleOnDestroy\(\)\{\s+foreground = false;\s+driveScreenRequested = false;\s+standbyScreenRequested = false;\s+updateDriveScreen\(\)/);
  assert.match(native,/driveScreenRequested = driving && isDriveScreen\(getBridge\(\)\.getWebView\(\)\.getUrl\(\)\);\s+updateDriveScreen\(\)/);
  assert.match(runtime,/addEventListener\('tabloh-cockpit-visible',\(\)=>\{active=true;chrome\(true\)\}/);
  assert.match(runtime,/addEventListener\('pagehide',[^\n]*chrome\(false\)/);
