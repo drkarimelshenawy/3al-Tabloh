@@ -247,3 +247,23 @@ nativeTest('all standalone Android pages have a local Back bridge and no danglin
   }
  }
 });
+
+
+test('AutoHome standby wake and device locking remain local, narrow, and opt-in',()=>{
+ const plugin=read(root,'src/native/android/TablohDrivePlugin.java');
+ const launcher=read(root,'scripts/configure-drive-launcher.cjs');
+ assert.match(launcher,/https:\/\/localhost\/cockpit\/index\.html\?mode=/);
+ assert.match(plugin,/isAutoHomeScreen\(String url\)[\s\S]{0,330}getQueryParameter\("mode"\)/);
+ assert.match(plugin,/standbyScreenRequested && isAutoHomeScreen\(url\)/);
+ assert.match(plugin,/driveScreenRequested && isDriveScreen\(url\)/);
+ assert.match(plugin,/onPageStarted\(WebView view\)[\s\S]{0,310}standbyScreenRequested = false/);
+ assert.match(plugin,/handleOnPause\(\)[\s\S]{0,100}foreground = false;[\s\S]{0,30}updateDriveScreen\(\)/);
+ assert.match(plugin,/handleOnDestroy\(\)[\s\S]{0,135}standbyScreenRequested = false/);
+ const lock=plugin.slice(plugin.indexOf('public void lockStandbyScreen'),plugin.indexOf('public void adjustMediaVolume'));
+ assert.match(lock,/!foreground \|\| !standbyScreenRequested \|\| page == null \|\| !isAutoHomeScreen/);
+ assert.match(lock,/FEATURE_AUTOMOTIVE[\s\S]{0,95}FEATURE_DEVICE_ADMIN/);
+ assert.match(lock,/if \(requestPermission\)[\s\S]*?ACTION_ADD_DEVICE_ADMIN[\s\S]*?"permission_requested"\);return;[\s\S]*?"permission_required"\);return;[\s\S]*?lockNow\(\)/);
+ assert.equal([...lock.matchAll(/policy\.lockNow\(\)/g)].length,1);
+ assert.match(launcher,/StandbyLockAdmin[\s\S]{0,650}android.permission.BIND_DEVICE_ADMIN/);
+ assert.deepEqual([...launcher.matchAll(/<uses-policies>(.*?)<\/uses-policies>/g)].map(m=>m[1]),['<force-lock />']);
+});
