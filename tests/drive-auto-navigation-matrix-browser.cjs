@@ -14,7 +14,7 @@ const path=require('node:path'),http=require('node:http');
  try {
   browser=await chromium.launch({headless:true,...(process.env.TABLOH_CHROMIUM_EXECUTABLE?{executablePath:process.env.TABLOH_CHROMIUM_EXECUTABLE}:{}),args:['--no-sandbox']});
   const base='http://127.0.0.1:'+server.address().port+'/cockpit/index.html';
-  const boxes=[['drive',320,690,'ar'],['drive',390,844,'en'],['drive',640,240,'ar'],['drive',800,480,'en'],['drive',1160,570,'ar'],['drive',1440,720,'en'],['autohome',320,690,'ar'],['autohome',390,844,'en'],['autohome',640,240,'ar'],['autohome',800,480,'en'],['autohome',1160,570,'ar'],['autohome',1440,720,'en']];
+  const boxes=[['drive',320,690,'ar'],['drive',390,844,'en'],['drive',390,844,'ar'],['drive',640,240,'ar'],['drive',800,480,'en'],['drive',1160,570,'ar'],['drive',1440,720,'en'],['autohome',320,690,'ar'],['autohome',390,844,'en'],['autohome',640,240,'ar'],['autohome',800,480,'en'],['autohome',1160,570,'ar'],['autohome',1440,720,'en']];
   for(const mode of ['drive','autohome']){
    for(const [width,height,lang] of [[320,568,'ar'],[768,1024,'en'],[1024,350,'ar'],[1366,768,'en']])boxes.push([mode,width,height,lang]);
   }
@@ -35,15 +35,27 @@ const path=require('node:path'),http=require('node:http');
     const box=sel=>el.querySelector(sel)?.getBoundingClientRect().toJSON();
     const drive=document.body.dataset.runtime==='drive',portrait=matchMedia('(orientation: portrait)').matches;
     const controls=drive&&portrait?['.portrait-vehicle-pick','.portrait-trip-action'].map(box):[];
-    return {scrollW:el.scrollWidth,clientW:el.clientWidth,controls,legacyTrip:box('.precision-trip'),panels:[box('.auto-nav'),box('.auto-media'),box('.auto-vehicle'),...(drive?[box('.auto-cluster'),box(portrait?'.portrait-trip-bar':'.precision-trip')]:[])],rail:[...document.querySelectorAll('.precision-sidebar button')].map(n=>n.getBoundingClientRect().toJSON())}
+    const media=drive&&portrait?Object.fromEntries(Object.entries({track:'.precision-media-metadata',source:'.precision-media-source',seek:'.precision-seek',play:'.auto-transport [data-auto-action=play]',previous:'.precision-media-previous',next:'.precision-media-next',raise:'.portrait-media-volume button:last-child',lower:'.portrait-media-volume button:first-child',select:'.auto-vehicle [data-active-vehicle]'}).map(([k,v])=>[k,box(v)])):{};
+    return {media,dock:document.querySelector('.auto-dock')?.getBoundingClientRect().toJSON(),scrollW:el.scrollWidth,clientW:el.clientWidth,controls,legacyTrip:box('.precision-trip'),panels:[box('.auto-nav'),box('.auto-media'),box('.auto-vehicle'),...(drive?[box('.auto-cluster'),box(portrait?'.portrait-trip-bar':'.precision-trip')]:[])],rail:[...document.querySelectorAll('.precision-sidebar button')].map(n=>n.getBoundingClientRect().toJSON())}
    });const key=mode+'-'+width+'x'+height+'-'+lang;
    assert.ok(layout.scrollW<=layout.clientW+2,key+': '+JSON.stringify(layout));assert.ok(layout.panels.every(b=>b&&b.height>=25&&b.width>=45),key+' collapsed card: '+JSON.stringify(layout));
    if(mode==='drive'&&width<height){
     const [map,music,vehicle,cluster,trip]=layout.panels;
+    assert.ok(layout.controls[0].right<=layout.controls[1].left+1,key+' start control must be on the right');
     assert.equal(layout.legacyTrip?.height,0,key+' duplicate trip entry');
     assert.ok(layout.controls.every(b=>b&&b.height>=44&&b.width>=44),key+' trip controls too small');
     assert.ok(map.bottom<=trip.top+1&&trip.bottom<=Math.min(music.top,cluster.top)+1,key+' portrait trip row misplaced');
     assert.ok(vehicle.top>=Math.max(music.bottom,cluster.bottom)-1,key+' vehicle card above its row');
+    if(width>=390&&height>=820&&layout.dock?.height)assert.ok(Math.max(music.bottom,cluster.bottom)<=layout.dock.top+1,key+' main row hidden by dock');
+    assert.ok(music.right<=cluster.left+1&&Math.abs(music.top-cluster.top)<=1,key+' music must be left of the dial');
+    const {track,source,seek,play,previous,next,raise,lower,select}=layout.media;
+    assert.equal(select?.height??0,0,key+' duplicate vehicle picker');
+    for(const [name,b] of Object.entries({track,source,seek,play,previous,next,raise,lower})){
+     assert.ok(b&&b.width>0&&b.left>=music.left-1&&b.right<=music.right+1&&b.top>=music.top-1&&b.bottom<=music.bottom+1,key+' clipped '+name+': '+JSON.stringify(layout.media));
+    }
+    for(const b of [source,play,previous,next,raise,lower])assert.ok(b.width>=44&&b.height>=44,key+' undersized media button');
+    assert.ok(Math.abs(play.width-play.height)<=1,key+' play control is not round');
+    assert.ok(Math.max(track.bottom,source.bottom)<=seek.top+1&&seek.bottom<=play.top+1&&play.bottom<=previous.top+1&&play.bottom<=next.top+1&&raise.bottom<=lower.top+1,key+' media controls are not in reference order');
    }
    const overlaps=(a,b)=>Math.min(a.right,b.right)-Math.max(a.left,b.left)>2&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>2;
    for(let i=0;i<layout.panels.length;i++)for(let j=i+1;j<layout.panels.length;j++)assert.equal(overlaps(layout.panels[i],layout.panels[j]),false,key+' overlap '+i+' '+j+' '+JSON.stringify(layout));
@@ -54,6 +66,14 @@ const path=require('node:path'),http=require('node:http');
     assert.equal(fits,true,key+' turn cue clipped');
    }
    if(outputs)await page.screenshot({path:path.join(outputs,key+'.png'),animations:'disabled'});
+   if(mode==='drive'&&width===390&&height===844){
+    const player=page.locator('#mediaPlayer');
+    await player.evaluate(x=>x.volume=.5);
+    await page.locator('.portrait-media-volume button:last-child').click();
+    assert.ok(Math.abs(await player.evaluate(x=>x.volume)-.6)<.001,key+' volume up');
+    await page.locator('.portrait-media-volume button:first-child').click();
+    assert.ok(Math.abs(await player.evaluate(x=>x.volume)-.5)<.001,key+' volume down');
+   }
    if(mode==='drive'||width===640){
     await page.locator('.auto-nav .nav-compass').press('Enter');
     const full=page.locator('#navigationPanel.tabloh-map-expanded .tabloh-map');await full.waitFor();
