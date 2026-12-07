@@ -10,10 +10,19 @@ from pathlib import Path
 
 PACKAGE = "com.altabloh.app"
 EVIDENCE = Path("upgrade-qa")
+BASELINE_VERSION, BASELINE_CODE = "1.0.9.0", 1000900
+CANDIDATE_VERSION = os.environ.get("EXPECTED_VERSION_NAME", "1.0.9.3")
+CANDIDATE_CODE = int(os.environ.get("EXPECTED_VERSION_CODE", "1000903"))
 
 
 def adb(*args):
     return subprocess.check_output(["adb", *args], timeout=60)
+
+
+def assert_installed_version(name, code):
+    package = adb("shell", "dumpsys", "package", PACKAGE).decode()
+    assert re.search(r"(?m)^\s*versionName=" + re.escape(name) + r"\s*$", package), (PACKAGE, name)
+    assert re.search(r"(?m)^\s*versionCode=" + str(code) + r"(?:\s|$)", package), (PACKAGE, code)
 
 
 def install_candidate(apk):
@@ -144,7 +153,7 @@ def verify_trip():
     after = adb("shell", "cat", trip_path)
     assert before == after and json.loads(after)["vehicleId"] == "qa-upgrade-car"
     digest = hashlib.sha256(after).hexdigest()
-    (EVIDENCE / "trip-upgrade.txt").write_text("1.0.9.0 → 1.0.9.2 via install -r. Completed native trip SHA-256 before and after: " + digest + "\n")
+    (EVIDENCE / "trip-upgrade.txt").write_text(f"{BASELINE_VERSION} → {CANDIDATE_VERSION} via install -r. Completed native trip SHA-256 before and after: {digest}\n")
     print("PASS signed in-place upgrade preserved the finished trip byte-for-byte", flush=True)
 
 
@@ -155,7 +164,8 @@ adb("shell", "svc", "wifi", "disable")
 adb("shell", "wm", "size", "720x1280")
 adb("shell", "wm", "density", "240")
 adb("install", os.environ["BASELINE_APK"])
-assert "versionName=1.0.9.0" in adb("shell", "dumpsys", "package", PACKAGE).decode()
+assert_installed_version(BASELINE_VERSION, BASELINE_CODE)
 adb("shell", "pm", "grant", PACKAGE, "android.permission.POST_NOTIFICATIONS")
 {"profile": verify_profile, "trip": verify_trip}[os.environ["UPGRADE_FIXTURE"]]()
-assert "versionName=1.0.9.2" in adb("shell", "dumpsys", "package", PACKAGE).decode()
+assert_installed_version(CANDIDATE_VERSION, CANDIDATE_CODE)
+print(f"PASS installed {PACKAGE} version={CANDIDATE_VERSION} versionCode={CANDIDATE_CODE}", flush=True)

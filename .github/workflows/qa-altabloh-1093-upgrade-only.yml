@@ -1,0 +1,74 @@
+name: AlTabloh 1.0.9.3 signed APK upgrade recheck
+on:
+  push:
+    branches: [qa/altabloh-portrait-1093-20261207]
+    paths: ['.github/workflows/qa-altabloh-1093-upgrade-only.yml']
+permissions:
+  contents: read
+jobs:
+  upgrade:
+    name: Upgrade with ${{ matrix.fixture }}
+    strategy:
+      fail-fast: false
+      matrix:
+        fixture: [profile, trip]
+    permissions:
+      contents: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      EXPECTED_SOURCE: '3792455f5d5f154119d1f3e0eeb6d454f51e1215'
+      EXPECTED_HASH: '778ab520e96563dfdb0bd0e5ff3424a950d701c0667d610094ab1fd2d58f61bf'
+      EXPECTED_VERSION_NAME: '1.0.9.3'
+      EXPECTED_VERSION_CODE: '1000903'
+      EXPECTED_SIGNER_SHA256: d37d7e20cddce4324f0f6f5d88b0995773fbacf4f1d898351d06887e3194eda3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Download exact private QA bundle
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "qa-altabloh-1093-$EXPECTED_SOURCE" --repo "$GITHUB_REPOSITORY" --pattern al-tabloh-1093-qa.zip --dir "$RUNNER_TEMP"
+          unzip -q "$RUNNER_TEMP/al-tabloh-1093-qa.zip"
+      - name: Verify candidate contents and provenance
+        run: |
+          (cd verified-apk && sha256sum -c SHA256SUMS)
+          source_commit=$(cat verified-apk/SOURCE-COMMIT.txt)
+          test "$source_commit" = "$EXPECTED_SOURCE"
+          printf '%s  %s\n' "$EXPECTED_HASH" verified-apk/AlTabloh-1.0.9.3-QA-signed.apk | sha256sum -c -
+          git merge-base --is-ancestor "$source_commit" HEAD
+          git diff --exit-code "$source_commit" HEAD -- . ':!.github/workflows/qa-altabloh-1093-upgrade-only.yml' ':!scripts/verify-signed-upgrade.py'
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging verified-apk/AlTabloh-1.0.9.3-QA-signed.apk | grep -F "package: name='com.altabloh.app' versionCode='$EXPECTED_VERSION_CODE' versionName='$EXPECTED_VERSION_NAME'"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs verified-apk/AlTabloh-1.0.9.3-QA-signed.apk | grep -Fx "Signer #1 certificate SHA-256 digest: $EXPECTED_SIGNER_SHA256"
+      - name: Fetch and verify the published 1.0.9.0 upgrade baseline
+        run: |
+          curl --fail --location --retry 2 'https://github.com/drkarimelshenawy/AppCore/releases/download/appcore-altabloh-9122f34e0ffb6031c6c5af017194c346156faad23c77a7c4d2292e08dcfe12e1/signed.apk' -o "$RUNNER_TEMP/original.apk"
+          echo "9122f34e0ffb6031c6c5af017194c346156faad23c77a7c4d2292e08dcfe12e1  $RUNNER_TEMP/original.apk" | sha256sum -c -
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$RUNNER_TEMP/original.apk" | grep -Fx "Signer #1 certificate SHA-256 digest: $EXPECTED_SIGNER_SHA256"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$RUNNER_TEMP/original.apk" | grep -F "package: name='com.altabloh.app' versionCode='1000900' versionName='1.0.9.0'"
+      - name: Enable hosted emulator acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Upgrade an installed signed app with data
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          UPGRADE_FIXTURE: ${{ matrix.fixture }}
+          BASELINE_APK: ${{ runner.temp }}/original.apk
+          CANDIDATE_APK: verified-apk/AlTabloh-1.0.9.3-QA-signed.apk
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          ram-size: 3584M
+          disk-size: 3072M
+          disable-animations: true
+          script: python scripts/verify-signed-upgrade.py
+      - name: Summarize verification
+        if: success()
+        run: echo "In-place Android upgrade verification passed." >> "$GITHUB_STEP_SUMMARY"
+
