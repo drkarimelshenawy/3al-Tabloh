@@ -46,7 +46,7 @@ const path=require('node:path'),http=require('node:http');
     assert.ok(layout.controls.every(b=>b&&b.height>=44&&b.width>=44),key+' trip controls too small');
     assert.ok(map.bottom<=trip.top+1&&trip.bottom<=Math.min(music.top,cluster.top)+1,key+' portrait trip row misplaced');
     assert.ok(vehicle.top>=Math.max(music.bottom,cluster.bottom)-1,key+' vehicle card above its row');
-    if(width>=390&&height>=820&&layout.dock?.height)assert.ok(Math.max(music.bottom,cluster.bottom)<=layout.dock.top+1,key+' main row hidden by dock');
+    assert.ok(Math.abs(map.height-height*.65)<2,key+' map must occupy 65% of the portrait viewport');
     assert.ok(music.right<=cluster.left+1&&Math.abs(music.top-cluster.top)<=1,key+' music must be left of the dial');
     const {track,source,seek,play,previous,next,raise,lower,select}=layout.media;
     assert.equal(select?.height??0,0,key+' duplicate vehicle picker');
@@ -73,6 +73,12 @@ const path=require('node:path'),http=require('node:http');
     assert.ok(Math.abs(await player.evaluate(x=>x.volume)-.6)<.001,key+' volume up');
     await page.locator('.portrait-media-volume button:first-child').click();
     assert.ok(Math.abs(await player.evaluate(x=>x.volume)-.5)<.001,key+' volume down');
+   }
+   if(mode==='drive'&&width<height){
+    await stage.locator('.auto-transport [data-auto-action=play]').scrollIntoViewIfNeeded();
+    const canReach=await stage.locator('.auto-transport [data-auto-action=play]').evaluate(el=>{const b=el.getBoundingClientRect();return el.contains(document.elementFromPoint(b.left+b.width/2,b.top+b.height/2));});
+    assert.equal(canReach,true,key+' player unreachable by scrolling');
+    await stage.evaluate(el=>{el.scrollTop=0;});
    }
    if(mode==='drive'||width===640){
     await page.locator('.auto-nav .nav-compass').press('Enter');
