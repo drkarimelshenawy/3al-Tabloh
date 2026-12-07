@@ -36,7 +36,8 @@ const path=require('node:path'),http=require('node:http');
     const drive=document.body.dataset.runtime==='drive',portrait=matchMedia('(orientation: portrait)').matches;
     const controls=drive&&portrait?['.portrait-vehicle-pick','.portrait-trip-action'].map(box):[];
     const media=drive&&portrait?Object.fromEntries(Object.entries({track:'.precision-media-metadata',source:'.precision-media-source',seek:'.precision-seek',play:'.auto-transport [data-auto-action=play]',previous:'.precision-media-previous',next:'.precision-media-next',raise:'.portrait-media-volume button:last-child',lower:'.portrait-media-volume button:first-child',select:'.auto-vehicle [data-active-vehicle]'}).map(([k,v])=>[k,box(v)])):{};
-    return {media,dock:document.querySelector('.auto-dock')?.getBoundingClientRect().toJSON(),stageBottom:el.getBoundingClientRect().bottom,scrollH:el.scrollHeight,clientH:el.clientHeight,scrollW:el.scrollWidth,clientW:el.clientWidth,controls,legacyTrip:box('.precision-trip'),panels:[box('.auto-nav'),box('.auto-media'),box('.auto-vehicle'),...(drive?[box('.auto-cluster'),box(portrait?'.portrait-trip-bar':'.precision-trip')]:[])],rail:[...document.querySelectorAll('.precision-sidebar button')].map(n=>n.getBoundingClientRect().toJSON())}
+    const header=document.querySelector('.runtime-bar.auto-status'),bounds=n=>n?.getBoundingClientRect().toJSON();
+    return {media,header:bounds(header),headerCells:[...header?.children||[]].map(bounds),signals:[...header?.querySelectorAll('.auto-signals button')||[]].map(bounds),dockKeys:[...document.querySelectorAll('.auto-dock button')].map(bounds),dock:document.querySelector('.auto-dock')?.getBoundingClientRect().toJSON(),stageBottom:el.getBoundingClientRect().bottom,scrollH:el.scrollHeight,clientH:el.clientHeight,scrollW:el.scrollWidth,clientW:el.clientWidth,controls,legacyTrip:box('.precision-trip'),panels:[box('.auto-nav'),box('.auto-media'),box('.auto-vehicle'),...(drive?[box('.auto-cluster'),box(portrait?'.portrait-trip-bar':'.precision-trip')]:[])],rail:[...document.querySelectorAll('.precision-sidebar button')].map(n=>n.getBoundingClientRect().toJSON())}
    });const key=mode+'-'+width+'x'+height+'-'+lang;
    assert.ok(layout.scrollW<=layout.clientW+2,key+': '+JSON.stringify(layout));assert.ok(layout.panels.every((b,i)=>mode==='drive'&&width<height&&i===2?b?.height===0:b&&b.height>=25&&b.width>=45),key+' collapsed card: '+JSON.stringify(layout));
    if(mode==='drive'&&width<height){
@@ -46,7 +47,10 @@ const path=require('node:path'),http=require('node:http');
     assert.ok(layout.controls.every(b=>b&&b.height>=44&&b.width>=44),key+' trip controls too small');
     assert.ok(map.bottom<=trip.top+1&&trip.bottom<=Math.min(music.top,cluster.top)+1,key+' portrait trip row misplaced');
     assert.equal(vehicle.height,0,key+' separate vehicle card must be hidden in portrait Drive Mode');
-    assert.ok(map.height>=80,key+' map collapsed: '+map.height);
+    assert.ok(map.height>=height*.32,key+' map not using the space reclaimed: '+map.height);
+    assert.ok(layout.header.height<=54&&layout.headerCells.every(b=>b.left>=layout.header.left&&b.right<=layout.header.right),key+' header must fit on one line');
+    assert.ok(layout.signals.length===2&&layout.signals.every(b=>b.height>=44&&b.width>=44&&b.top>=layout.header.top&&b.bottom<=layout.header.bottom)&&Math.abs(layout.signals[0].top-layout.signals[1].top)<1,key+' GPS/OBD moved out of header or too small');
+    assert.ok(layout.dock.height<=50&&layout.dockKeys.every(b=>b.height>=44&&b.top>=layout.dock.top&&b.bottom<=layout.dock.bottom),key+' dock must fit without shrinking touch height');
     assert.ok(layout.scrollH<=layout.clientH+2,key+' portrait should not scroll: '+JSON.stringify(layout));
     assert.ok(Math.max(music.bottom,cluster.bottom)<=Math.min(layout.stageBottom,layout.dock.top)+1,key+' controls under dock');
     assert.ok(music.right<=cluster.left+1&&Math.abs(music.top-cluster.top)<=1,key+' music must be left of the dial');
@@ -69,6 +73,13 @@ const path=require('node:path'),http=require('node:http');
    }
    if(outputs)await page.screenshot({path:path.join(outputs,key+'.png'),animations:'disabled'});
    if(mode==='drive'&&width===390&&height===844){
+    for(const [label,id] of [['GPS','gpsPanel'],['OBD','obdWifi']]){
+     await page.locator('.auto-signals').getByRole('button',{name:new RegExp('^'+label)}).click();
+     const panel=page.locator('#'+id);
+     assert.ok(await panel.evaluate(el=>el.open),key+' '+label+' panel did not open');
+     await panel.locator('.runtime-close').click();
+     assert.ok(!(await panel.evaluate(el=>el.open)),key+' '+label+' panel did not close');
+    }
     const player=page.locator('#mediaPlayer');
     await player.evaluate(x=>x.volume=.5);
     await page.locator('.portrait-media-volume button:last-child').click();
