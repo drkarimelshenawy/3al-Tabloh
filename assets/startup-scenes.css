@@ -39,7 +39,7 @@ html[data-drive-entry=cinematic][data-cockpit-entry=pending] #cockpitEntry{visib
  background:radial-gradient(ellipse at 50% 47%,#1b3546 0%,#0d1b29 43%,#050b14 80%);
 }
 #tabloh-startup[data-kind=drive].is-playing .tabloh-startup-stage{animation:boot-drive-handoff var(--boot-duration) cubic-bezier(.4,.05,.43,1) both}
-.tabloh-drive-boot{display:block;width:min(96vw,194svh,940px);height:auto;max-height:92svh;overflow:visible}
+#tabloh-startup .tabloh-drive-boot{display:block;width:min(96vw,194svh,940px);height:auto;max-height:92svh;overflow:visible}
 .tabloh-drive-rim,.tabloh-drive-ticks,.tabloh-drive-route,.tabloh-drive-route-ghost,.tabloh-drive-signature{fill:none;stroke-linecap:round}
 .tabloh-drive-rim{stroke:url(#drive-boot-rim);stroke-width:2;opacity:.7}
 .tabloh-drive-ticks{stroke:#7b9db0;stroke-width:1.2;opacity:.65}
