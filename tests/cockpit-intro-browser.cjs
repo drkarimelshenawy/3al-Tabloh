@@ -13,7 +13,7 @@ const types={'.html':'text/html','.js':'application/javascript','.css':'text/css
  try {
   browser=await chromium.launch({headless:true,executablePath:process.env.TABLOH_CHROMIUM_EXECUTABLE,args:['--no-sandbox']});
   const base='http://127.0.0.1:'+server.address().port+'/cockpit/index.html?mode=';
-  for(const [mode,selector] of [['drive','.tabloh-startup-photo'],['autohome','.tabloh-home-boot-core']]){
+  for(const [mode,selector] of [['drive','.tabloh-drive-needle'],['autohome','.tabloh-home-boot-core']]){
    const page=await browser.newPage({viewport:{width:1024,height:350},serviceWorkers:'block'});
    await page.addInitScript(()=>document.addEventListener('tabloh-startup-complete',()=>{globalThis.introFinished=(globalThis.introFinished||0)+1}));
    await page.route('**/*',r=>r.request().url().startsWith('http://127.0.0.1:')?r.continue():r.abort());
@@ -21,8 +21,16 @@ const types={'.html':'text/html','.js':'application/javascript','.css':'text/css
    const overlay=page.locator('#tabloh-startup[data-kind='+mode+'].is-playing');
    const piece=overlay.locator(selector);
    await piece.waitFor({state:'attached',timeout:1500});
+   if(mode==='drive'){
+    assert.equal(await overlay.locator('.tabloh-startup-photo, img').count(),0,'startup must not wait for a photo');
+    assert.equal(await overlay.locator('.tabloh-drive-wordmark').textContent(),'Drive Mode');
+    assert.equal(await overlay.locator('.tabloh-drive-ticks path').count(),33);
+   }
    const before=await piece.evaluate(n=>getComputedStyle(n).transform);
    await page.waitForFunction(({selector,before})=>{const el=document.querySelector('#tabloh-startup '+selector);return el&&getComputedStyle(el).transform!==before},{selector,before},{timeout:1300});
+   if(mode==='drive'){
+    await page.waitForFunction(()=>{const route=document.querySelector('.tabloh-drive-route');return route&&parseFloat(getComputedStyle(route).strokeDashoffset)<14;},null,{timeout:1250});
+   }
    await page.waitForFunction(()=>window.introFinished===1,null,{timeout:3500});
    assert.equal(await page.locator('#tabloh-startup').count(),0);
    assert.equal(await page.locator('body').getAttribute('data-runtime'),mode);
@@ -53,6 +61,6 @@ const types={'.html':'text/html','.js':'application/javascript','.css':'text/css
   await setup.waitForFunction(()=>document.documentElement.dataset.cockpitIntro==='done');
   assert.equal(await offer.count(),0);
   await setup.close();
-  console.log('PASS Drive optical movement, AutoHome startup, once-only completion, and reduced-motion bypass');
+  console.log('PASS Drive instrument sweep and route draw, AutoHome startup, once-only completion, and reduced-motion bypass');
  } finally {await browser?.close();server.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
