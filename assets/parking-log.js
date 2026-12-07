@@ -83,7 +83,7 @@
   }
   const ok=async r=>{if(!r.ok)throw Error('parking-drive-'+r.status);return r};
   async function fetchRecord(file,owner){
-   if(!DRIVE_ID.test(file?.id||'')||!ID.test(file.appProperties?.parkingId||'')||file.appProperties?.[TAG]!=='1'||file.mimeType!=='application/json'||!/^\d+$/.test(file.size||'')||Number(file.size)>MAX_BODY)throw Error('parking-invalid-file');
+   if(file?.ownedByMe!==true||!DRIVE_ID.test(file?.id||'')||!ID.test(file.appProperties?.parkingId||'')||file.appProperties?.[TAG]!=='1'||file.mimeType!=='application/json'||!/^\d+$/.test(file.size||'')||Number(file.size)>MAX_BODY)throw Error('parking-invalid-file');
    const body=await (await ok(await request(BASE+'/'+encodeURIComponent(file.id)+'?alt=media',owner))).text();
    if(body.length>MAX_BODY)throw Error('parking-invalid-file');
    const parsed=JSON.parse(body);
@@ -111,14 +111,14 @@
    const content=JSON.stringify({format:'3al-tabloh-parking',version:1,record:cleanEntry(row)});
    const meta={id:fileId,name:'3al-Tabloh Parking '+row.id+'.json',mimeType:'application/json',appProperties:{[TAG]:'1',parkingId:row.id}};
    const body='--'+boundary+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify(meta)+'\r\n--'+boundary+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+content+'\r\n--'+boundary+'--';
-   const fields='id,mimeType,size,appProperties';
+   const fields='id,mimeType,size,ownedByMe,appProperties';
    const r=await request(UPLOAD+'?uploadType=multipart&fields='+fields,owner,{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+boundary},body});
    let file;
    if(r.status===409){
     file=await (await ok(await request(BASE+'/'+encodeURIComponent(fileId)+'?fields='+fields,owner))).json();
     if(!equal(row,await fetchRecord(file,owner)))throw Error('parking-remote-conflict');
    }else file=await (await ok(r)).json();
-   if(file.id!==fileId||file.appProperties?.[TAG]!=='1'||file.appProperties?.parkingId!==row.id)throw Error('parking-unconfirmed-write');
+   if(file.id!==fileId||file.ownedByMe!==true||file.appProperties?.[TAG]!=='1'||file.appProperties?.parkingId!==row.id)throw Error('parking-unconfirmed-write');
    const updated=await store((state,profile)=>{
     if(state.enabledOwner!==owner||context(profile)?.subject!==owner)throw Error('parking-account');
     const item=state.rows.find(x=>x.id===row.id&&x.owner===owner&&x.driveId===fileId);
@@ -129,17 +129,17 @@
   }
   async function pull(owner){
    const files=[],seen=new Set();
-   const query=encodeURIComponent("trashed = false and appProperties has { key='tablohParking' and value='1' }");
+   const query=encodeURIComponent("trashed = false and 'me' in owners and appProperties has { key='tablohParking' and value='1' }");
    let cursor='';
    do{
-    const page=await (await ok(await request(BASE+'?spaces=drive&pageSize=100&orderBy=createdTime%20desc&fields=nextPageToken,files(id,mimeType,size,appProperties)&q='+query+(cursor?'&pageToken='+encodeURIComponent(cursor):''),owner))).json();
+    const page=await (await ok(await request(BASE+'?spaces=drive&pageSize=100&orderBy=createdTime%20desc&fields=nextPageToken,files(id,mimeType,size,ownedByMe,appProperties)&q='+query+(cursor?'&pageToken='+encodeURIComponent(cursor):''),owner))).json();
     if(!Array.isArray(page.files)||page.files.length>100)throw Error('parking-invalid-list');
     files.push(...page.files);cursor=page.nextPageToken||'';
     if(typeof cursor!=='string'||cursor.length>2000||seen.has(cursor)||files.length>MAX||seen.size>=20)throw Error('parking-history-limit');
     seen.add(cursor);
    }while(cursor);
    const known=await store(state=>new Map(state.rows.filter(x=>x.owner===owner&&x.syncStatus==='synced').map(x=>[x.id,x])));
-   const missing=files.filter(f=>f.appProperties?.parkingId&&!known.has(f.appProperties.parkingId));
+   const missing=files.filter(f=>f?.ownedByMe===true&&f.appProperties?.parkingId&&!known.has(f.appProperties.parkingId));
    for(let i=0;i<missing.length;i+=6){
     const batch=await Promise.allSettled(missing.slice(i,i+6).map(async file=>({entry:await fetchRecord(file,owner),file})));
     const successes=batch.filter(x=>x.status==='fulfilled').map(x=>x.value);
