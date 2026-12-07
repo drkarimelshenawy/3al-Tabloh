@@ -6,7 +6,7 @@ const src=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
  try{
   const page=await browser.newPage({viewport:{width:390,height:844}});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
-  await page.route('http://tabloh.test/*',route=>route.fulfill({contentType:'text/html; charset=utf-8',body:`<!doctype html><html lang="ar" dir="rtl"><style>body{margin:0}.auto-nav{grid-area:navigation}.auto-cluster{grid-area:cluster}.auto-media{grid-area:media}.auto-vehicle{grid-area:vehicle}.auto-stage{display:grid}</style><style>${src('cockpit/drive-responsive.css')}</style>
+  await page.route('http://tabloh.test/*',route=>route.fulfill({contentType:'text/html; charset=utf-8',body:`<!doctype html><html lang="ar" dir="rtl"><style>body{margin:0}.auto-nav{grid-area:navigation}.auto-cluster{grid-area:cluster}.auto-media{grid-area:media}.auto-vehicle{grid-area:vehicle}.auto-stage{display:grid;height:700px}</style><style>${src('cockpit/drive-responsive.css')}</style>
   <body class="precision-ui" data-runtime="drive"><article id="cockpit"><section class="auto-stage"><div class="auto-nav"></div><div class="auto-cluster"></div><div class="auto-media"></div><div class="auto-vehicle"></div><button class="precision-trip">Manager</button></section><details id="tripTrackingPanel" class="runtime-menu"><summary>Trip</summary></details></article>
   <script>
   window.commands=[];window.fakeTrip={phase:'idle'};
