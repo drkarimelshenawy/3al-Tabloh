@@ -68,6 +68,8 @@ const src=name=>fs.readFileSync(path.join(__dirname,'..','cockpit',name),'utf8')
   }
   if(process.env.TABLOH_STANDBY_CAPTURE)await page.screenshot({path:process.env.TABLOH_STANDBY_CAPTURE});
   await page.keyboard.press('Escape');await saver.waitFor({state:'hidden'});
+  // Escape closes the UI synchronously, but history.back() finishes asynchronously.
+  await page.waitForFunction(()=>!history.state?.tablohAutoHomeStandby);
   await page.evaluate(()=>{const key='3al-tabloh:autohome:standby:v1',p=JSON.parse(localStorage.getItem(key));p.size='small';p.format='24';localStorage.setItem(key,JSON.stringify(p))});
   await page.reload();await page.getByRole('button',{name:'Open standby'}).click();await saver.waitFor();
   assert.ok(await saver.locator('.standby-time').evaluate(el=>parseFloat(getComputedStyle(el).fontSize))<large);
