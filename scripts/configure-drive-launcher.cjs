@@ -83,6 +83,27 @@ if(!main||!/<category android:name="android.intent.category.LAUNCHER"\s*\/>/.tes
 if(!main.includes('android.app.shortcuts')){
  xml=xml.replace(mainActivity,block=>block.replace('</activity>',shortcutsMeta+'\n        </activity>'));
 }else if(!main.includes(shortcutsMeta))throw Error('Conflicting launcher shortcuts metadata');
+/* Optional, user-approved power-button equivalent for AutoHome Standby. */
+xml=(text=>{
+ const name='com.altabloh.app.TablohDrivePlugin$StandbyLockAdmin';
+ const receiver='<receiver android:name="'+name+'" android:exported="true" android:permission="android.permission.BIND_DEVICE_ADMIN" android:label="@string/tabloh_standby_lock_label" android:description="@string/tabloh_standby_lock_description"><meta-data android:name="android.app.device_admin" android:resource="@xml/tabloh_standby_lock_admin" /><intent-filter><action android:name="android.app.action.DEVICE_ADMIN_ENABLED" /></intent-filter></receiver>';
+ if(text.includes('android:name="'+name+'"')){
+  if(!text.includes(receiver))throw Error('Conflicting Standby device-admin receiver');
+  return text;
+ }
+ if(text.split('</application>').length!==2)throw Error('Unknown Android application manifest');
+ return text.replace('</application>',()=> '    '+receiver+'\n    </application>');
+})(xml);
+const standbyResourceFiles=[
+ [path.join(base,'res','xml'),'tabloh_standby_lock_admin.xml','<?xml version="1.0" encoding="utf-8"?>\n<device-admin xmlns:android="http://schemas.android.com/apk/res/android"><uses-policies><force-lock /></uses-policies></device-admin>\n'],
+ [path.join(base,'res','values'),'tabloh_standby_lock.xml','<?xml version="1.0" encoding="utf-8"?>\n<resources><string name="tabloh_standby_lock_label">AutoHome screen lock</string><string name="tabloh_standby_lock_description">Lets AutoHome lock the screen only when you press the lock button in Standby. Android may require your PIN, pattern, or password afterward.</string></resources>\n'],
+ [path.join(base,'res','values-ar'),'tabloh_standby_lock.xml','<?xml version="1.0" encoding="utf-8"?>\n<resources><string name="tabloh_standby_lock_label">قفل الشاشة في AutoHome</string><string name="tabloh_standby_lock_description">يسمح لـ AutoHome بقفل الشاشة عند الضغط على زر القفل في وضع الاستعداد فقط. قد يطلب أندرويد الرقم السري أو النمط أو كلمة المرور عند الفتح.</string></resources>\n'],
+];
+for(const [dir,name,content] of standbyResourceFiles){
+ const dest=path.join(dir,name);
+ if(check){if(!fs.existsSync(dest)||fs.readFileSync(dest,'utf8')!==content)throw Error('Standby lock resource missing/different '+name);}
+ else {fs.mkdirSync(dir,{recursive:true});fs.writeFileSync(dest,content);}
+}
 verifyOrWrite(manifest,xml);
 let java=fs.readFileSync(activity,'utf8');
 const legacyDispatch=/[\r\n]+        \/\/ 3al-Tabloh AutoHome HOME intent dispatch[\s\S]*?\n        }\r?\n/;
