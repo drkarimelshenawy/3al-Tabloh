@@ -16,7 +16,7 @@ test('general Android display is data-only, permission/channel-bound, and keyed 
 });
 test('native notification cards reuse official color artwork and a transparent monochrome status glyph',()=>{
  const artwork=native('AppCoreNotificationArtwork.java'),glyph=native('tabloh_notification_small.xml');
- assert.match(artwork,/R\.drawable\.brand_splash_logo/);
+ assert.match(artwork,/getApplicationIcon\(c\.getPackageName\(\)\)[\s\S]*if\(logo==null\)logo=ContextCompat\.getDrawable\(c,R\.drawable\.brand_splash_logo\)/);
  assert.match(artwork,/builder\.setLargeIcon\(bitmap\)/);
  assert.match(glyph,/viewportWidth="24"[\s\S]*android:fillColor="#00000000"[\s\S]*android:strokeColor="#FFFFFFFF"/);
  assert.equal(glyph.match(/#[0-9A-F]{8}/g).some(c=>c!=='#00000000'&&c!=='#FFFFFFFF'),false);

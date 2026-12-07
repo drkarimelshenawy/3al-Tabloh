@@ -7,13 +7,17 @@ import android.graphics.drawable.Drawable;
 import androidx.core.app.NotificationCompat;
 import androidx.core.content.ContextCompat;
 
-/** Android status bar uses a transparent alpha mask; the expanded card can show the official round color mark. */
+/** Android status bar uses a transparent alpha mask; the notification card uses the same icon as the installed app. */
 final class AppCoreNotificationArtwork {
     static NotificationCompat.Builder apply(Context c,NotificationCompat.Builder builder){
         builder.setColor(ContextCompat.getColor(c,R.color.tabloh_notification_accent));
         try{
-            Drawable logo=ContextCompat.getDrawable(c,R.drawable.brand_splash_logo);
-            if(logo==null)logo=c.getApplicationInfo().loadIcon(c.getPackageManager());
+            // Prefer the actual launcher icon, not the artwork from the opening screen.
+            Drawable logo=null;
+            try { logo=c.getPackageManager().getApplicationIcon(c.getPackageName()); }
+            catch(android.content.pm.PackageManager.NameNotFoundException | RuntimeException unavailable) { /* Use the bundled brand. */ }
+            if(logo==null)logo=ContextCompat.getDrawable(c,R.drawable.brand_splash_logo);
+            if(logo==null)return builder;
             logo=logo.mutate();
             final int size=128;
             Bitmap bitmap=Bitmap.createBitmap(size,size,Bitmap.Config.ARGB_8888);
