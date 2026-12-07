@@ -79,6 +79,9 @@ nativeTest('no broken local scripts or styles and no unexpectedly huge app shell
   const rel=path.relative(native,pathname).split(path.sep).join('/');
   totals[maplibre.has(rel)?'maplibre':/^assets\/(?:garaj|garaj-pro)\//.test(rel)?'garaj':'core']+=fs.statSync(pathname).size;
  }
+ const parking=read(native,'trips/parking.html');
+ assert.match(parking,/assets\/native-platform\.js/,'parking has the existing native bridge');
+ assert.match(parking,/id="parkingEntries"/,'parking journal is packaged');
  assert.ok(totals.core<8*1024*1024,'native core assets exceed 8MiB: '+totals.core);
  assert.ok(totals.garaj>0&&totals.garaj<25*1024*1024,'offline GARAJ assets missing or exceed 25MiB: '+totals.garaj);
  assert.ok(totals.maplibre<2*1024*1024,'optional MapLibre files exceed 2MiB: '+totals.maplibre);
@@ -92,6 +95,7 @@ nativeTest('Android Back stays within hash navigation and protects transactions'
  const widgets={};
  const doc={querySelector:selector=>{
   if(selector.includes('data-busy')||selector.includes('data-saving'))return widgets.busy||null;
+  if(selector.includes('standby-tap-zone'))return widgets.standby||null;
   if(selector.includes('sheet-shade'))return widgets.sheet||null;
   if(selector.includes('notification-layer'))return widgets.layer||null;
   if(selector.includes('onboarding-v05'))return widgets.entry||null;
@@ -110,7 +114,8 @@ nativeTest('Android Back stays within hash navigation and protects transactions'
  widgets.busy={}; assert.equal(registered({canGoBack:true}),'busy');widgets.busy=null;
  widgets.sheet={click:()=>clicked++};assert.equal(registered({canGoBack:true}),'sheet');widgets.sheet=null;
  widgets.layer={remove:()=>clicked++};assert.equal(registered({canGoBack:true}),'overlay');widgets.layer=null;
- assert.equal(clicked,2);
+ widgets.standby={click:()=>clicked++};assert.equal(registered({canGoBack:true}),'standby');widgets.standby=null;
+ assert.equal(clicked,3);
  assert.equal(registered({canGoBack:true}),'navigate');assert.equal(hash,'#/settings');
  assert.equal(registered({canGoBack:true}),'navigate');assert.equal(hash,'#/home');
  assert.equal(back,0,'Android Back must not navigate browser history or external origins');
