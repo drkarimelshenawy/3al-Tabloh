@@ -69,3 +69,17 @@ body.sovereign-ui.precision-ui[data-runtime]:is(:not([data-drive-skin]),[data-dr
 body.sovereign-ui.precision-ui[data-runtime] :is(dialog:not(.tabloh-standby),.tabloh-map-options){
  box-shadow:var(--rim,inset 0 1px 1px #cceeff48,0 5px 13px #0005);
 }
+
+/* Do not reskin Android app icons or draw a button frame around every icon. */
+body.sovereign-ui.precision-ui[data-runtime] #driveAppsPanel .drive-app-button{
+ background:transparent;border:1px solid transparent;box-shadow:none;color:var(--cm-text);
+}
+body.sovereign-ui.precision-ui[data-runtime] #driveAppsPanel .drive-app-button:active{background:var(--cm-active)}
+body.sovereign-ui.precision-ui[data-runtime] #driveAppsPanel .drive-app-symbol{
+ background:color-mix(in srgb,var(--cm-control) 70%,var(--cm-accent));border:0;box-shadow:none;
+}
+body.sovereign-ui.precision-ui[data-runtime] #driveAppsPanel .drive-app-symbol:has(.drive-app-icon){background:transparent}
+body.sovereign-ui.precision-ui[data-runtime] #driveAppsPanel :is(.drive-app-item-options,.drive-app-pages button){
+ background:transparent;border:0;color:var(--cm-accent);box-shadow:none;
+}
+body.sovereign-ui.precision-ui[data-runtime] .drive-app-context::backdrop{background:#0002}
