@@ -778,3 +778,22 @@ html[lang=ar] .precision-ui .drive-next-turn-copy {direction:rtl}
   justify-self:stretch;align-self:stretch;width:auto;height:57px;
  }
 }
+
+/* Match the daylight surfaces to their text, with dark controls over the map. */
+body.sovereign-ui.precision-ui[data-drive-skin=pearl] {
+ --glass:linear-gradient(140deg,#fff,#e1eef5);
+ --rim:inset 0 1px 1px #fff,0 3px 9px #30536b24;
+ background:#e6eff4;
+ border-color:#8aa3b2;
+ box-shadow:inset 0 0 0 2px #f4f8fb;
+}
+.precision-ui[data-drive-skin=pearl] :is(.auto-surface,.precision-home-clock) {
+ background:var(--glass);
+ border-color:#98afbf;
+ color:#142e42;
+}
+.precision-ui[data-drive-skin=pearl] :is(.auto-surface header,.precision-home-clock .clock,#autoTrack) {color:#142e42}
+.precision-ui[data-drive-skin=pearl] :is(.precision-home-clock .date,.auto-vehicle small,.precision-media-metadata #autoPlayback,#gpsDescription) {color:#3e596a}
+.precision-ui[data-drive-skin=pearl] .auto-status .auto-clock :is(.clock,.date) {color:#e9f3f9}
+.precision-ui[data-drive-skin=pearl] .dial-inner b {color:#142e42;text-shadow:none}
+.precision-ui[data-drive-skin=pearl] .dial-inner span {color:#3e596a}

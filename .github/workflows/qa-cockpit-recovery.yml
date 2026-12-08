@@ -2,7 +2,9 @@ name: Cockpit Recovery 1.0.9.6 signed QA
 on:
   push:
     branches: [feat/altabloh-cockpit-recovery]
-    paths: ['.github/workflows/qa-cockpit-recovery.yml']
+    paths:
+      - .github/workflows/qa-cockpit-recovery.yml
+      - src/app/01-foundation-routing.part
 permissions:
   contents: read
 concurrency:

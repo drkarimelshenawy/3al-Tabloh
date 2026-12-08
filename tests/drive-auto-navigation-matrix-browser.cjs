@@ -18,16 +18,21 @@ const path=require('node:path'),http=require('node:http');
   for(const mode of ['drive','autohome']){
    for(const [width,height,lang] of [[320,568,'ar'],[768,1024,'en'],[1024,350,'ar'],[1366,768,'en']])boxes.push([mode,width,height,lang]);
   }
+  for(const mode of ['drive','autohome'])for(const [width,height] of [[390,844],[1160,570]])boxes.push([mode,width,height,'ar','pearl']);
   const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLbtAAAAABJRU5ErkJggg==','base64');
   const outputs=process.env.TABLOH_MATRIX_CAPTURE;
   if(outputs)fs.mkdirSync(outputs,{recursive:true});
   const contexts=await Promise.all([0,1,2].map(()=>browser.newContext()));
   await Promise.all(contexts.map(async(context,group)=>{
   for(let at=group;at<boxes.length;at+=contexts.length){
-   const [mode,width,height,lang]=boxes[at],errors=[];
+   const [mode,width,height,lang,skin]=boxes[at],errors=[];
    const page=await context.newPage();await page.setViewportSize({width,height});
    page.setDefaultTimeout(15000);page.on('pageerror',e=>errors.push(e.message));
-   await page.addInitScript(lang=>{localStorage.setItem('3at-lang',lang);localStorage.setItem('3al-tabloh:nav-online-consent:v1','accepted')},lang);
+   await page.addInitScript(({lang,skin})=>{
+    localStorage.setItem('3at-lang',lang);
+    localStorage.setItem('3al-tabloh:online-map-consent:v1','accepted');
+    if(skin)localStorage.setItem('3al-tabloh:drive:design:v1',JSON.stringify({skin,scene:'original'}));
+   },{lang,skin});
    await page.route('https://tile.openstreetmap.org/**',route=>route.fulfill({contentType:'image/png',body:png}));
    page.on('dialog',dlg=>dlg.accept());
    await page.goto(base+'?mode='+mode);const stage=page.locator('.auto-stage');await stage.waitFor();
@@ -38,7 +43,11 @@ const path=require('node:path'),http=require('node:http');
     const media=drive&&portrait?Object.fromEntries(Object.entries({track:'.precision-media-metadata',source:'.precision-media-source',seek:'.precision-seek',play:'.auto-transport [data-auto-action=play]',previous:'.precision-media-previous',next:'.precision-media-next',raise:'.portrait-media-volume button:last-child',lower:'.portrait-media-volume button:first-child',select:'.auto-vehicle [data-active-vehicle]'}).map(([k,v])=>[k,box(v)])):{};
     const header=document.querySelector('.runtime-bar.auto-status'),bounds=n=>n?.getBoundingClientRect().toJSON();
     return {media,header:bounds(header),headerCells:[...header?.children||[]].map(bounds),signals:[...header?.querySelectorAll('.auto-signals button')||[]].map(bounds),dockKeys:[...document.querySelectorAll('.auto-dock button')].map(bounds),dock:document.querySelector('.auto-dock')?.getBoundingClientRect().toJSON(),stageBottom:el.getBoundingClientRect().bottom,scrollH:el.scrollHeight,clientH:el.clientHeight,scrollW:el.scrollWidth,clientW:el.clientWidth,controls,legacyTrip:box('.precision-trip'),panels:[box('.auto-nav'),box('.auto-media'),box('.auto-vehicle'),...(drive?[box('.auto-cluster'),box(portrait?'.portrait-trip-bar':'.precision-trip')]:[])],rail:[...document.querySelectorAll('.precision-sidebar button')].map(n=>n.getBoundingClientRect().toJSON())}
-   });const key=mode+'-'+width+'x'+height+'-'+lang;
+   });const key=mode+'-'+width+'x'+height+'-'+lang+(skin?'-'+skin:'');
+   if(skin==='pearl'){
+    const selector=mode==='drive'?'.dial-inner b':'.precision-home-clock .clock';
+    assert.equal(await page.locator(selector).evaluate(el=>getComputedStyle(el).color),'rgb(20, 46, 66)',key+' daylight foreground contrast');
+   }
    assert.ok(layout.scrollW<=layout.clientW+2,key+': '+JSON.stringify(layout));assert.ok(layout.panels.every((b,i)=>mode==='drive'&&width<height&&i===2?b?.height===0:b&&b.height>=25&&b.width>=45),key+' collapsed card: '+JSON.stringify(layout));
    if(mode==='drive'&&width<height){
     const [map,music,vehicle,cluster,trip]=layout.panels;
