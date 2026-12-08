@@ -87,7 +87,19 @@
   const middle=make('div','ah-weather-main'),info=make('div','ah-weather-info');
   const city=make('strong','ah-weather-city'),sky=make('span','ah-weather-sky');info.append(city,sky);
   const icon=make('span','ah-weather-icon');icon.setAttribute('aria-hidden','true');
-  const measure=make('div','ah-weather-measure'),temp=make('strong','ah-weather-now'),bounds=make('span','ah-weather-bounds');
+  const svg=doc.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 72 56');
+  const makeShape=(d,cls)=>{
+   const shape=doc.createElementNS(svg.namespaceURI,'path');shape.setAttribute('d',d);shape.setAttribute('class',cls);svg.append(shape);
+  };
+  makeShape('M50 12v-7m0 33v-7m15-9h6m-43 0h6m25-9 4-4m-26 4-4-4m26 23 4 4m-26-4-4 4 M61 22a11 11 0 1 1-22 0 11 11 0 0 1 22 0Z','weather-sun');
+  makeShape('M54 7c-1 13 5 20 15 22a16 16 0 1 1-15-22Z','weather-moon');
+  makeShape('M15 46C2 46 1 27 13 25c4-14 24-16 31-3 13-2 19 7 16 14-1 6-6 10-14 10Z','weather-cloud');
+  makeShape('M16 49l-2 5m14-5-2 5m14-5-2 5m14-5-2 5','weather-rain');
+  makeShape('M26 41 18 51h8l-3 5 12-11h-8l3-5Z','weather-storm');
+  makeShape('M19 49v6m-3-3h6m12-3v6m-3-3h6m12-3v6m-3-3h6','weather-snow');
+  makeShape('M15 40h44m-54 7h47m-28 7h34','weather-fog');
+  icon.append(svg);
+  const measure=make('div','ah-weather-measure'),temp=make('strong','ah-weather-now'),bounds=make('span','ah-weather-bounds');temp.dir='ltr';
   measure.append(temp,bounds);middle.append(info,icon,measure);
   const empty=make('div','ah-weather-empty');empty.setAttribute('role','status');
   const footer=make('div','ah-weather-footer'),stamp=make('span','ah-weather-stamp'),credit=make('a','ah-weather-credit','Open-Meteo');
@@ -113,9 +125,10 @@
     labelFor(loc)+' · '+(state==='expired'?say('البيانات منتهية','Weather data expired'):
      active?say('جاري تحديث الطقس…','Updating weather…'):issue||say('التوقع مش متاح دلوقتي','Forecast unavailable'));
    else{
-    const [a,b,glyph]=condition(snapshot.code,snapshot.isDay);
-    city.textContent=labelFor(loc);sky.textContent=say(a,b);icon.textContent=glyph;temp.textContent=deg(snapshot.temp);
-    bounds.textContent=say('عظمى ','H ')+deg(snapshot.max)+' · '+say('صغرى ','L ')+deg(snapshot.min);
+    const [a,b]=condition(snapshot.code,snapshot.isDay),code=snapshot.code;
+    icon.dataset.kind=code===0?(snapshot.isDay?'clear-day':'clear-night'):code<3?(snapshot.isDay?'partly-day':'partly-night'):code===3?'cloud':code<50?'fog':code>=95?'storm':[71,73,75,77,85,86].includes(code)?'snow':'rain';
+    city.textContent=labelFor(loc);sky.textContent=say(a,b);temp.textContent=deg(snapshot.temp);
+    bounds.textContent=say('العظمى ','H ')+'\u2066'+deg(snapshot.max)+'\u2069'+say(' · الصغرى ',' · L ')+'\u2066'+deg(snapshot.min)+'\u2069';
    }
    let updated='';
    if(state==='stale'||state==='expired'||(available&&root.navigator?.onLine===false))try{
