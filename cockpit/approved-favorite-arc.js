@@ -44,7 +44,7 @@ function mount(){
   const stride=Math.max(target,Math.min(116,w/Math.max(1,count)));
   const left=clamp(selected-Math.floor(count/2),0,items.length-count),center=left+(count-1)/2;
   const wrap=count%2===1&&items.length>=count&&count>1,half=(count-1)/2;
-  const x0=w/2,crest=Math.min(16,Math.max(1,h-45)),rise=Math.min(18,Math.max(0,h-crest-47));
+  const x0=w/2,crest=Math.min(12,Math.max(1,Math.floor((h-44)*.28))),rise=Math.min(18,Math.max(0,h-crest-45));
   geometry={dir:rtl?-1:1,stride};
   surface.setAttribute('viewBox','0 0 '+w+' '+h);
   line.setAttribute('d','M1 '+(crest+rise+15)+'Q'+x0+' '+(crest-rise+15)+' '+(w-1)+' '+(crest+rise+15));
@@ -52,7 +52,7 @@ function mount(){
   ticks.setAttribute('d',marks);
   items.forEach(({b},i)=>{
    const distance=wrap?((i-selected+items.length+Math.floor(items.length/2))%items.length)-Math.floor(items.length/2):i-center;
-   const at=distance+shift,ratio=Math.min(1,Math.abs(at)/Math.max(1,half));
+   const at=distance+shift,focusDistance=wrap?at:i-selected+shift,ratio=Math.min(1,Math.abs(focusDistance)/Math.max(1,half));
    b.style.setProperty('--ax',(x0+geometry.dir*at*stride).toFixed(2)+'px');
    b.style.setProperty('--ay',(crest+rise*ratio*ratio).toFixed(2)+'px');
    b.hidden=wrap?Math.abs(distance)>half:i<left||i>=left+count;
