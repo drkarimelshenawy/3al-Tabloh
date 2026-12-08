@@ -263,7 +263,16 @@ function init(){
  const openApp=doc.createElement('button');openApp.type='button';openApp.className='precision-pref-open';
  openApp.textContent=say('فتح التطبيق المختار','Open selected application');dialog.append(openApp);
  const local=doc.createElement('button');local.type='button';local.className='precision-pref-open';
- local.textContent=say('اختيار ملف صوتي من الجهاز','Choose a local audio file');dialog.append(local);
+ local.textContent=say('اختيار ملف صوتي من الجهاز','Choose a local audio file');const quick=doc.createElement('div');quick.className='smart-media-quick';dialog.append(quick);
+ const currentChoice=(label,pressed,action)=>{const b=doc.createElement('button');b.type='button';b.textContent=label;b.setAttribute('aria-pressed',String(pressed));b.onclick=()=>{if(!doc.hidden&&doc.body.dataset.drivingSafety!=='active')action()};return b};
+ let installedQuick=[];
+ function drawQuick(){
+  const detected=installedQuick.find(a=>a.packageName===prefs.defaultApp)||installedQuick.find(a=>a.packageName==='com.spotify.music')||installedQuick[0];
+  quick.replaceChildren(currentChoice(say('تلقائي','Auto'),prefs.mode==='auto',()=>applySource('auto',prefs.defaultApp||'')));
+  if(detected)quick.append(currentChoice(detected.label,prefs.mode==='fixed'&&prefs.defaultApp===detected.packageName,()=>applySource('fixed',detected.packageName)));
+  local.setAttribute('aria-pressed',String(prefs.mode==='local'));
+  quick.append(local);
+ }
  const advanced=doc.createElement('details');advanced.className='smart-media-advanced';
  const advancedTitle=doc.createElement('summary');advancedTitle.textContent=say('مشغّلات التطبيقات والصلاحيات','External players and permissions');
  advanced.append(advancedTitle);
@@ -289,13 +298,14 @@ function init(){
   try{
    const result=await native().listMediaApps();
    const entries=Array.isArray(result?.apps)?result.apps:[];
-   const seen=new Set(['']);
+   const seen=new Set(['']);installedQuick=[];
    apps.replaceChildren(blank);
    for(const app of entries){
     if(typeof app?.packageName!=='string'||typeof app?.label!=='string'||
       !/^[a-zA-Z0-9_]+(?:\.[a-zA-Z0-9_]+)+$/.test(app.packageName)||
       seen.has(app.packageName))continue;
     seen.add(app.packageName);labels.set(app.packageName,app.label);
+    if(app.kind!=='launch-only')installedQuick.push(app);
     const kind=app.kind;
     const suffix=kind==='active-session'?say(' — يعمل الآن',' — active'):
       kind==='media-library'?say(' — يدعم مكتبة الميديا',' — media library'):
@@ -318,14 +328,14 @@ function init(){
     'للتحكم في جلسات التطبيقات الخارجية، فعّل صلاحية الميديا الاختيارية من إعدادات Android.',
     'Enable optional Android media access to control external playback sessions.');
   }catch{status.textContent=say('تعذر اكتشاف مشغّلات الموسيقى.','Could not discover music players.')}
-  apps.value=prefs.defaultApp||'';
+  apps.value=prefs.defaultApp||'';drawQuick();
  }
  const placeMediaDialog=()=>{
   const card=media.getBoundingClientRect(),width=root.innerWidth,height=root.innerHeight;
-  const widthLimit=Math.min(340,width-20),maxHeight=Math.max(96,Math.min(236,Math.floor(height*.72)));
-  const left=Math.max(10,Math.min(width-widthLimit-10,card.right-widthLimit));
-  const below=card.bottom+8, above=card.top-maxHeight-8;
-  const top=below+maxHeight<=height-8?below:above>=8?above:Math.max(8,Math.min(height-maxHeight-8,card.top+8));
+  const widthLimit=Math.min(310,width-20),maxHeight=Math.max(96,Math.min(236,Math.floor(height*.72)));
+  const side=card.right+widthLimit+18<=width?card.right+8:card.left-widthLimit-8;
+  const left=Math.max(10,Math.min(width-widthLimit-10,side>=10?side:card.right-widthLimit));
+  const top=Math.max(8,Math.min(height-maxHeight-8,card.top));
   dialog.style.setProperty('--media-menu-left',left+'px');
   dialog.style.setProperty('--media-menu-top',top+'px');
   dialog.style.setProperty('--media-menu-width',widthLimit+'px');
@@ -336,6 +346,7 @@ function init(){
   mode.value=live&&prefs.mode==='local'&&!prefs.localOnly&&!player.getAttribute('src')?'auto':prefs.mode||'auto';status.textContent='';
   if(live){heading.textContent=say('مشغّل الميديا','Media player');modeLabel.textContent=say('وضع التشغيل (اختياري)','Playback mode (optional)');}
   apps.value=prefs.defaultApp||'';
+  drawQuick();
   if(!dialog.open){advanced.open=false;placeMediaDialog();dialog.showModal()}void loadApps();
  }
  pick.addEventListener('click',event=>{
@@ -346,20 +357,23 @@ function init(){
   if(!event.target.closest('[data-auto-action="media"]'))return;
   event.preventDefault();event.stopImmediatePropagation();openDialog();
  },true);
- saveButton.onclick=()=>{
-  const keepLocal=source==='local'&&prefs.mode==='auto'&&mode.value==='auto'&&!!player.getAttribute('src');
-  prefs={mode:mode.value,defaultApp:apps.value||'',...(mode.value==='local'?{localOnly:true}:{})};
+ function applySource(nextMode,nextApp){
+  if(doc.hidden||doc.body.dataset.drivingSafety==='active')return;
+  const keepLocal=source==='local'&&prefs.mode==='auto'&&nextMode==='auto'&&!!player.getAttribute('src');
+  prefs={mode:nextMode,defaultApp:nextApp,...(nextMode==='local'?{localOnly:true}:{})};
   feedback='';feedbackUntil=0;save();dialog.close();
   selected=null;seekEditing=false;source=prefs.mode==='local'||keepLocal?'local':'fallback';
   if(source!=='local'&&player.getAttribute('src')&&!player.paused)player.pause();
   void refresh();
- };
+ }
+ saveButton.onclick=()=>applySource(mode.value,apps.value||'');
  openApp.onclick=async()=>{
   const app=apps.value;if(!app||!native()?.launchApp||doc.hidden||doc.body.dataset.drivingSafety==='active')return;
   try{await native().launchApp({packageName:app})}
   catch{status.textContent=say('تعذر فتح التطبيق.','Cannot open the selected app.')}
  };
  local.onclick=()=>{
+  if(doc.hidden||doc.body.dataset.drivingSafety==='active')return;
   prefs={...prefs,mode:'local'};prefs.localOnly=true;save();showLocal();
   dialog.close();const panel=doc.getElementById('localMediaPanel');
   if(panel){main.querySelectorAll(':scope > details[open]').forEach(p=>{if(p!==panel)p.open=false});panel.open=true;panel.querySelector('input[type=file]')?.focus()}
