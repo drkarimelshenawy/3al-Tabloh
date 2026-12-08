@@ -69,13 +69,31 @@ registry.prayer=card=>{
  let p=null,disposed=false,timer=0,attempt=0;
  try{p=normalize(JSON.parse(root.localStorage.getItem(key)))}catch{}
  const wrap=el('section','autohome-prayer-card'),head=el('header','prayer-head');
- const heading=el('strong','',say('مواقيت الصلاة','Prayer times'));
+ const heading=el('strong','prayer-title',say('مواقيت الصلاة','Prayer times'));
+ const svg=doc.createElementNS('http://www.w3.org/2000/svg','svg');
+ svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');svg.setAttribute('class','prayer-emblem');
+ const shape=doc.createElementNS(svg.namespaceURI,'path');
+ shape.setAttribute('d','M3 21h18M5 21v-6c0-3 3-5 7-8 4 3 7 5 7 8v6M9 21v-4a3 3 0 0 1 6 0v4M12 7V5m1-3a2 2 0 0 0 2 3 2.7 2.7 0 1 1-2-3Z');
+ shape.setAttribute('fill','none');shape.setAttribute('stroke','currentColor');shape.setAttribute('stroke-width','1.4');shape.setAttribute('stroke-linecap','round');shape.setAttribute('stroke-linejoin','round');svg.append(shape);heading.prepend(svg);
  const settings=btn('⌖','prayer-choose');settings.setAttribute('aria-label',say('اختيار مكان مواقيت الصلاة','Choose prayer-times location'));settings.title=settings.getAttribute('aria-label');
  head.append(heading,settings);
  const rows=el('ul','prayer-times'),count=el('p','prayer-count'),source=el('a','prayer-source');
  source.href='https://www.esa.gov.eg/monthlymwaket.aspx';source.target='_blank';source.rel='noopener noreferrer';
  source.title=say('حساب محلي بالطريقة المصرية، وليس الجدول الرسمي. افتح جدول الهيئة المصرية العامة للمساحة.','Offline calculation using the Egyptian method, not the official table. Open the Egyptian General Authority for Survey’s timetable.');
  const empty=el('p','prayer-empty');
+ const detail=btn('', 'prayer-summary'), nextName=el('strong',''),nextTime=el('time','');
+ detail.append(nextName,nextTime);nextTime.dir='ltr';
+ detail.setAttribute('aria-haspopup','dialog');
+ const full=el('dialog','autohome-prayer-settings prayer-full'),fullTitle=el('h2','',heading.textContent),fullClose=btn(say('إغلاق','Close'));
+ const fullContent=el('div','prayer-full-content');
+ full.setAttribute('aria-label',fullTitle.textContent);full.append(fullTitle,fullContent,fullClose);
+ detail.onclick=()=>{
+  if(doc.body.dataset.drivingSafety==='active'||doc.querySelector('dialog[open]')||!rows.childElementCount)return;
+  updateFull();if(!full.isConnected)doc.body.append(full);full.showModal();
+ };
+ fullClose.onclick=()=>full.close();
+ function updateFull(){fullContent.replaceChildren(rows.cloneNode(true),count.cloneNode(true),source.cloneNode(true));}
+
  const panel=el('dialog','autohome-prayer-settings');
  panel.setAttribute('aria-label',settings.getAttribute('aria-label'));
  const legend=el('h2','',settings.getAttribute('aria-label'));
@@ -140,22 +158,27 @@ registry.prayer=card=>{
   rows.replaceChildren();
   let data=null;
   try{data=snapshot(root.adhan,p)}catch{}
-  empty.hidden=!!data;rows.hidden=!data;count.hidden=!data;source.hidden=!data;
+  empty.hidden=!!data;rows.hidden=!data;detail.hidden=!data;count.hidden=!data;source.hidden=!data;
   if(!data){empty.textContent=p?say('المواقيت غير متاحة الآن.','Prayer times are unavailable now.'):say('اختار المدينة لعرض المواقيت.','Choose a city to show times.');}
   else {
    for(const r of data.rows){
     const line=el('li','prayer-time'),time=el('time','',format.format(r.time));time.dateTime=r.time.toISOString();time.dir='ltr';
     line.append(el('span','',label(r.id)),time);if(!data.tomorrow&&r.id===data.next.id)line.classList.add('prayer-next');rows.append(line);
    }
+   const upcoming=label(data.next.id);
+   nextName.textContent=upcoming;
+   nextTime.dateTime=data.next.time.toISOString();nextTime.textContent=format.format(data.next.time);
+   detail.setAttribute('aria-label',say('كل مواقيت الصلاة، القادمة: '+upcoming,'All prayer times, next: '+upcoming));
    const m=data.minutes,amount=m>=60?(say(num.format(Math.floor(m/60))+' س',num.format(Math.floor(m/60))+'h')+(m%60?' '+say(num.format(m%60)+' د',num.format(m%60)+'m'):'')):say(num.format(m)+' د',num.format(m)+'m');
    count.textContent=say('متبقي '+amount+' على '+label(data.next.id)+(data.tomorrow?' غدًا':''),amount+' to '+label(data.next.id)+(data.tomorrow?' tomorrow':''));
    source.textContent=say('محسوبة • ','Calculated · ')+displayPlace();
   }
+  if(full.open)updateFull();
   if(p)timer=root.setTimeout(draw,60000-Date.now()%60000+50);
  }
- wrap.append(head,rows,empty,count,source);card.append(wrap);draw();
+ wrap.append(head,rows,detail,empty,count,source);card.append(wrap);draw();
  doc.addEventListener('visibilitychange',draw);
- return ()=>{disposed=true;attempt++;root.clearTimeout(timer);doc.removeEventListener('visibilitychange',draw);if(panel.open)panel.close();panel.remove();wrap.remove();};
+ return ()=>{disposed=true;attempt++;root.clearTimeout(timer);doc.removeEventListener('visibilitychange',draw);if(panel.open)panel.close();panel.remove();if(full.open)full.close();full.remove();wrap.remove();};
 };
 root.TablohPrayerLocation = {
  open() {
