@@ -94,3 +94,8 @@
  .cockpit-guide-mock-head {padding-block:3px;}
  .cockpit-guide-mock .cockpit-guide-chips span {padding-block:2px;}
 }
+
+/* Common menu chrome supplies the skin gradient; an opaque base keeps guide
+   instructions legible over the moving dash, even in translucent skins. */
+body.sovereign-ui.precision-ui[data-runtime] dialog.cockpit-guide{background-color:#0b1825}
+body.sovereign-ui.precision-ui[data-runtime] dialog.cockpit-guide::backdrop{background:rgb(1 7 14 / .65)}
