@@ -56,8 +56,10 @@ async function check(page,panel,control,expectSticky,label){
    await page.route('**/*',route=>route.request().url().startsWith(origin)?route.continue():route.abort());
    await page.addInitScript(language=>{
     localStorage.setItem('3at-lang',language);
+    for(const runtime of ['drive','autohome'])localStorage.setItem('3al-tabloh:cockpit:guide:v1:'+runtime,'done');
     const drive={
      listApps:async()=>({apps:Array.from({length:48},(_,i)=>({label:i===0?'Test Music':'Test App '+i,packageName:'com.example.fixture'+i}))}),
+     getAppIcon:async()=>({dataUrl:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jQioAAAAASUVORK5CYII='}),
      launchApp:async({packageName})=>{window.fixtureLaunched=packageName;return {}}
     };
     window.Capacitor={isNativePlatform:()=>true,isPluginAvailable:()=>false,Plugins:{TablohDrive:drive}};
@@ -95,27 +97,58 @@ async function check(page,panel,control,expectSticky,label){
        assert.equal(await panel.locator('.drive-app-row select:visible').count(),0);
        const search=panel.locator('#driveAppsSearch');
        assert.equal(await search.isVisible(),false);
-       const filter=panel.locator('.drive-app-toolbar [aria-expanded]').last();
-       await filter.click();await panel.locator('.drive-app-query select').waitFor();await filter.click();
-       assert.equal(await panel.locator('.drive-app-query select').isVisible(),false);
+       const count=await panel.locator('.drive-app-button').count();
+       assert.equal(count,width>height?8:(width<360?3:4)*(height<660?3:4));
+       const layout=await panel.locator('.drive-app-button').evaluateAll(buttons=>{
+        const box=n=>n.getBoundingClientRect();
+        const slots=buttons.map(box), first=buttons[0];
+        return [new Set(slots.map(a=>Math.round(a.top))).size,getComputedStyle(first).backgroundColor,box(first.querySelector('.drive-app-symbol')).bottom,box(first.querySelector('.drive-app-label')).top];
+       });
+       if(width>height)assert.equal(layout[0],2,'Landscape drawer has two complete rows');
+       assert.equal(layout[1],'rgba(0, 0, 0, 0)','No card surface around each app');
+       assert.ok(layout[2]<=layout[3],'Label appears below icon');
+       assert.equal(await panel.locator('.precision-fav-edit:visible').count(),0);
+       const firstPage=await panel.locator('.drive-app-label').first().textContent();
+       await panel.locator('.drive-page-step').last().click();
+       assert.notEqual(await panel.locator('.drive-app-label').first().textContent(),firstPage);
+       await panel.locator('.drive-page-step').first().click();
+       assert.equal(await panel.locator('.drive-app-label').first().textContent(),firstPage);
+       const grid=await panel.locator('.drive-apps-list').boundingBox();
+       const y=grid.y+grid.height*.5;
+       const from=language==='ar'?grid.x+grid.width*.22:grid.x+grid.width*.78;
+       const to=language==='ar'?grid.x+grid.width*.78:grid.x+grid.width*.22;
+       await page.mouse.move(from,y);await page.mouse.down();await page.mouse.move(to,y,{steps:8});await page.mouse.up();
+       assert.notEqual(await panel.locator('.drive-app-label').first().textContent(),firstPage,'Horizontal swipe turns a page');
+       assert.equal(await page.evaluate(()=>window.fixtureLaunched??null),null,'No accidental app launch after swipe');
+       await panel.locator('.drive-page-step').first().click();
        const lean=await panel.evaluate(el=>el.querySelector('.drive-app-button').getBoundingClientRect().top-el.getBoundingClientRect().top);
        assert.ok(lean<=78,'Drawer grid starts '+lean+'px below its top');
-       await panel.locator('.drive-app-toolbar [aria-expanded]').first().click();
+       const searchAction=panel.locator('.drive-app-toolbar [aria-expanded]');
+       await searchAction.click();
        await search.fill('Test Music');
-       assert.equal(await panel.locator('.drive-app-button').count(),1);
-       await panel.locator('.drive-app-button').click();
+       const app=panel.locator('.drive-app-button');
+       assert.equal(await app.count(),1);
+       await app.focus();await page.keyboard.press('Shift+F10');
+       const options=page.locator('.drive-app-context[open]');
+       await options.waitFor();
+       await options.getByRole('button',{name:language==='ar'?'إضافة للمفضلة':'Add to favorites',exact:true}).click();
+       await options.waitFor({state:'hidden'});
+       assert.equal(await app.count(),1);
+       await page.waitForTimeout(525);
+       await app.click();
        assert.equal(await page.evaluate(()=>fixtureLaunched),'com.example.fixture0');
-       await panel.locator('.drive-app-toolbar [aria-pressed]').last().click();
-       assert.equal(await panel.locator('.drive-app-row select:visible').count(),1);
-       await panel.locator('.drive-app-favorite').click();
-       assert.equal(await panel.locator('.drive-app-favorite').getAttribute('aria-pressed'),'true');
-       await panel.locator('.drive-app-toolbar [aria-pressed]').last().click();
-       await panel.locator('.drive-app-toolbar [aria-pressed]').first().click();
+       const manage=panel.locator('.drive-app-toolbar [aria-pressed]');
+       await manage.click();
+       const filters=panel.locator('.drive-app-options');
+       await filters.locator('[aria-expanded]').click();
+       await panel.locator('.drive-app-query select').waitFor();
+       await filters.locator('[aria-expanded]').click();
+       assert.equal(await panel.locator('.drive-app-query select').isVisible(),false);
+       await filters.locator('[aria-pressed]').click();
        assert.equal(await panel.locator('.drive-app-button').count(),1);
-       await search.fill('');
-       await panel.locator('.drive-app-toolbar [aria-expanded]').first().click();
+       await filters.locator('[aria-pressed]').click();
+       await manage.click();
        assert.equal(await search.isVisible(),false);
-       await panel.locator('.drive-app-toolbar [aria-pressed]').first().click();
        if(process.env.TABLOH_MENU_CAPTURES&&[390,1024].includes(width)){
         await page.screenshot({path:path.join(process.env.TABLOH_MENU_CAPTURES,'app-drawer-'+mode+'-'+width+'.png')});
        }
