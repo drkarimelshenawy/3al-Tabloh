@@ -41,3 +41,159 @@
  }
  .precision-ui[data-runtime=autohome] .navigation-tools button:first-child span {display:none}
 }
+
+/* Portrait AutoHome: reuse all live cards, existing slot hosts and navigation actions.
+   Only the geometry changes; preferences/Drive Mode/landscape are not touched. */
+@media (orientation:portrait) {
+ body.precision-ui[data-runtime=autohome] {
+  grid-template-rows:48px minmax(0,1fr);
+ }
+ body.precision-ui[data-runtime=autohome] .runtime-bar.auto-status,
+ body.precision-ui[data-runtime=autohome] .runtime-bar.auto-status:has(.standby-open) {
+  grid-template-columns:44px minmax(0,1fr) 88px 44px 44px;
+  grid-template-rows:44px;
+  grid-template-areas:"drive title signals standby exit";
+  gap:2px;align-content:center;padding:1px 2px;
+  border-radius:14px;background:#0b1b29;
+ }
+ body.precision-ui[data-runtime=autohome] .runtime-bar.auto-status:not(:has(.standby-open)){
+  grid-template-columns:44px minmax(0,1fr) 88px 44px;
+  grid-template-areas:"drive title signals exit";
+ }
+ body.precision-ui[data-runtime=autohome] .auto-status>strong {
+  min-inline-size:0;display:block;align-content:center;overflow:hidden;text-overflow:ellipsis;
+  white-space:nowrap;background:none;border:0;border-radius:0;color:#f2d29b;
+  font-size:clamp(11px,3.7vw,20px);letter-spacing:.03em;
+ }
+ body.precision-ui[data-runtime=autohome] .auto-signals {
+  display:grid;grid-template-columns:repeat(2,minmax(44px,1fr));gap:0;width:88px;
+  justify-self:center;height:44px;
+ }
+ body.precision-ui[data-runtime=autohome] .auto-signals button {
+  width:44px;min-width:0;min-height:44px;padding:0 2px;border-radius:8px;
+  font-size:10px;background:#112334;border:1px solid #324c63;
+ }
+ body.precision-ui[data-runtime=autohome] .auto-status>.precision-drive-entry,
+ body.precision-ui[data-runtime=autohome] .auto-status>button.standby-open,
+ body.precision-ui[data-runtime=autohome] .auto-status>button:not(.standby-open){
+  width:44px;height:44px;min-width:44px;min-height:44px;padding:0;
+  justify-content:center;box-sizing:border-box;background:#101f2d;border:1px solid #374d62;
+  border-radius:9px;color:#eac985;
+ }
+ body.precision-ui[data-runtime=autohome] .auto-status>.precision-drive-entry span{display:none}
+ body.precision-ui[data-runtime=autohome] .auto-status>button:not(.standby-open){
+  font-size:0;display:grid;place-items:center;
+ }
+ body.precision-ui[data-runtime=autohome] .auto-status>button:not(.standby-open)::before{
+  content:'↗';font-size:22px;line-height:1;
+ }
+ body.precision-ui[data-runtime=autohome] .automotive{
+  padding:4px clamp(3px,1.1vw,10px) 2px;gap:5px;
+  grid-template:minmax(0,1fr) 49px / minmax(0,1fr);
+ }
+ body.precision-ui[data-runtime=autohome] .auto-stage,
+ body.precision-ui[data-runtime=autohome] .auto-stage:not(:has(#autoFavorites:not([hidden]))) {
+  --autohome-compact-pair:clamp(82px,18dvh,151px);
+  --autohome-compact-media:clamp(105px,19dvh,153px);
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  grid-template-rows:minmax(136px,1fr) var(--autohome-compact-pair) var(--autohome-compact-media) 46px;
+  grid-template-areas:"navigation navigation" "clock vehicle" "media media" "favorites favorites";
+  gap:5px;min-height:0;padding:0;overflow-x:hidden;overflow-y:auto;
+  overscroll-behavior:contain;align-content:stretch;
+ }
+ body.precision-ui[data-runtime=autohome] .auto-stage:not(:has(#autoFavorites:not([hidden]))) {
+  grid-template-rows:minmax(136px,1fr) var(--autohome-compact-pair) var(--autohome-compact-media);
+  grid-template-areas:"navigation navigation" "clock vehicle" "media media";
+ }
+ body.precision-ui[data-runtime=autohome] .auto-stage::before{display:none}
+ body.precision-ui[data-runtime=autohome] .auto-stage :is(.precision-home-clock,.auto-vehicle,.auto-media,.auto-nav){
+  align-self:stretch;justify-self:stretch;min-width:0;min-height:0;border:1px solid #354f65;border-radius:14px;
+  box-shadow:none;background:#0c2030;
+ }
+ body.precision-ui[data-runtime=autohome] .auto-stage .precision-home-clock{
+  display:grid;place-content:center;gap:3px;text-align:center;padding:4px;
+ }
+ body.precision-ui[data-runtime=autohome] .precision-home-clock .clock{
+  font-size:clamp(24px,7vw,48px);font-weight:500;
+ }
+ body.precision-ui[data-runtime=autohome] .precision-home-clock .date{
+  font-size:clamp(10px,2.9vw,15px);white-space:normal;
+ }
+ body.precision-ui[data-runtime=autohome] .auto-stage .auto-nav{
+  position:relative;display:grid;padding:3px;
+  grid-template:minmax(0,1fr)/minmax(0,1fr);overflow:hidden;
+ }
+ body.precision-ui[data-runtime=autohome] .auto-nav header{display:none}
+ body.precision-ui[data-runtime=autohome] .auto-nav .nav-compass{
+  grid-area:1/1;min-height:0;height:100%;width:100%;max-height:none;border-radius:11px;
+ }
+ body.precision-ui[data-runtime=autohome] .auto-nav .nav-compass:not([data-live-map=true])>svg:not(.drive-route-line){
+  /* The stock decorative arrow is not a GPS fix. */
+  display:none;
+ }
+ body.precision-ui[data-runtime=autohome] .auto-nav .navigation-tools{
+  position:absolute;inset:auto 6px 6px;z-index:6;display:grid;
+  width:auto;padding:0;border:0;background:transparent;
+  grid-template:minmax(44px,1fr) / minmax(0,1fr) 44px 44px;gap:3px;
+  pointer-events:none;
+ }
+ body.precision-ui[data-runtime=autohome] .navigation-tools button,
+ body.precision-ui[data-runtime=autohome] .navigation-tools button:first-child{
+  min-width:0;min-height:44px;border-radius:9px;background:#102433f2;color:#f3d39d;
+  border:1px solid #4e687b;padding:4px;pointer-events:auto;box-shadow:none;
+ }
+ body.precision-ui[data-runtime=autohome] .navigation-tools button:first-child{
+  min-width:0;width:auto;padding-inline:7px;
+  grid-template-columns:19px auto;justify-content:center;align-items:center;gap:4px;
+ }
+ body.precision-ui[data-runtime=autohome] .navigation-tools button:first-child span{
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:clamp(10px,3vw,14px);
+ }
+ body.precision-ui[data-runtime=autohome] .auto-nav .nav-compass .cockpit-v4-map-hint{
+  inset:5px auto auto 5px;max-width:calc(100% - 58px);width:auto;
+  font-size:clamp(9px,2.8vw,13px);line-height:1.1;white-space:nowrap;padding:4px 6px;
+  text-align:start;max-height:24px;text-overflow:ellipsis;
+ }
+ body.precision-ui[data-runtime=autohome] .auto-nav.cockpit-v4-map-card .cockpit-v4-quick-map{
+  inset:5px 5px auto auto;width:44px;max-width:none;height:44px;min-height:44px;
+  transform:none;padding:0;display:grid;place-items:center;font-size:0;
+  border:1px solid #526b80;background:#0b2132df;border-radius:8px;
+ }
+ body.precision-ui[data-runtime=autohome] .auto-nav.cockpit-v4-map-card .cockpit-v4-quick-map::before{
+  content:'⌖';font-size:25px;line-height:1;
+ }
+ body.precision-ui[data-runtime=autohome] .auto-nav.cockpit-v4-map-card .cockpit-v4-quick-map[hidden]{display:none!important}
+ body.precision-ui[data-runtime=autohome] .auto-stage .auto-media{
+  box-sizing:border-box;padding:4px 5px;
+  grid-template-columns:42px minmax(0,1fr) 44px;
+  grid-template-rows:minmax(39px,1fr) 12px 44px;
+  grid-template-areas:"art track source" "seek seek seek" "controls controls controls";
+  gap:1px 4px;
+ }
+ body.precision-ui[data-runtime=autohome] .auto-media :is(.precision-media-metadata,#autoTrack,#autoPlayback){min-width:0}
+ body.precision-ui[data-runtime=autohome] .auto-media .precision-media-source{
+  min-width:44px;min-height:44px;width:44px;height:44px;padding:7px;
+ }
+ body.precision-ui[data-runtime=autohome] .auto-media .precision-seek{height:12px;min-height:0}
+ body.precision-ui[data-runtime=autohome] .auto-media .auto-transport button{min-width:0;min-height:44px;height:44px}
+ body.precision-ui[data-runtime=autohome] .auto-media .auto-transport [data-auto-action=play]{
+  min-width:44px;
+ }
+ body.precision-ui[data-runtime=autohome] #autoFavorites{
+  justify-self:center;align-self:center;width:max-content;max-width:100%;
+  height:46px;padding:0;border:0;background:transparent;box-shadow:none;
+ }
+ body.precision-ui[data-runtime=autohome] #autoFavorites .precision-favorite-list{max-width:100%}
+ body.precision-ui[data-runtime=autohome] #autoFavorites .precision-favorite-list button{
+  width:52px;height:45px;min-height:44px;flex:0 0 52px;padding:2px 1px;
+  color:#e1eaf1;background:#12293a;border:1px solid #344f64;border-radius:9px;box-shadow:none;
+ }
+ body.precision-ui[data-runtime=autohome] .precision-sidebar{
+  grid-template-columns:repeat(6,minmax(0,1fr));
+  border:1px solid #3b536a;background:#0b1b29;border-radius:12px;gap:1px;padding:1px;
+ }
+ body.precision-ui[data-runtime=autohome] .precision-sidebar button{
+  min-width:0;height:45px;min-height:44px;border-radius:9px;
+ }
+ body.precision-ui[data-runtime=autohome] .precision-sidebar button svg{width:clamp(19px,6vw,29px)}
+}
