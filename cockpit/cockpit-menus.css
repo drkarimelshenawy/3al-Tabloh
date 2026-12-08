@@ -248,3 +248,70 @@ body.precision-ui[data-runtime] .smart-media-dialog>.precision-pref-open{margin:
 .precision-ui[data-runtime=autohome] #driveAppsPanel:not([data-managing-apps="true"]) .drive-app-symbol{
  width:28px;height:28px;min-height:28px;
 }
+
+/* App launch stays paged; editing and folders live behind the overflow. */
+.precision-ui[data-runtime] .automotive>#driveAppsPanel.runtime-menu[open]{
+ inline-size:min(calc(100dvw - 20px),648px);max-inline-size:none;inset-inline:auto;left:50%;right:auto;
+ transform:translateX(-50%);inset-block-end:auto;max-block-size:calc(100dvb - 16px);
+ padding:0 clamp(8px,2vw,17px) 5px;scrollbar-gutter:auto;
+}
+.precision-ui[data-runtime] #driveAppsPanel .drive-app-toolbar .drive-app-icon-action,
+.precision-ui[data-runtime] #driveAppsPanel .runtime-menu-header>.runtime-close{width:44px;min-width:44px;min-block-size:44px}
+.precision-ui[data-runtime] #driveAppsPanel :is(.drive-app-options,.drive-app-pages)[hidden]{display:none}
+.precision-ui[data-runtime] #driveAppsPanel .drive-app-options{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
+.precision-ui[data-runtime] #driveAppsPanel .drive-app-options>.precision-fav-edit{inline-size:auto;min-inline-size:0;grid-column:auto;margin:0}
+.precision-ui[data-runtime] #driveAppsPanel .drive-app-options>.drive-folder-tools{flex:1 1 100%}
+.precision-ui[data-runtime] #driveAppsPanel[data-managing-apps] .drive-apps-list{
+ display:grid;grid-template-columns:repeat(var(--drawer-cols,4),minmax(0,1fr));grid-auto-rows:minmax(0,auto);
+ gap:clamp(2px,1dvb,8px) clamp(4px,1.5vw,14px);align-items:stretch;touch-action:pan-y;user-select:none;
+}
+.precision-ui[data-runtime] #driveAppsPanel[data-managing-apps] .drive-app-button{
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+ width:100%;min-width:0;min-height:clamp(58px,17dvb,86px);padding:4px;
+}
+.precision-ui[data-runtime] #driveAppsPanel[data-managing-apps] .drive-app-symbol{
+ display:grid;place-items:center;flex:none;width:clamp(30px,11dvb,51px);height:clamp(30px,11dvb,51px);
+ min-height:0;border-radius:23%;overflow:hidden;font-size:1.25rem;
+}
+.precision-ui[data-runtime] #driveAppsPanel .drive-app-icon{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
+.precision-ui[data-runtime] #driveAppsPanel .drive-app-label{
+ overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;
+ min-height:1.2em;line-height:1.15;font-size:clamp(11px,2.65vw,14px);overflow-wrap:anywhere;
+}
+.precision-ui[data-runtime] #driveAppsPanel .drive-app-row>:is(.drive-app-favorite,select){display:none!important}
+.precision-ui[data-runtime] #driveAppsPanel .drive-app-item-options{
+ display:none;position:absolute;inset-inline-end:0;inset-block-start:0;width:44px;min-height:44px;padding:0;
+}
+.precision-ui[data-runtime] #driveAppsPanel[data-managing-apps=true] .drive-app-item-options{display:grid;place-items:center}
+.precision-ui[data-runtime] #driveAppsPanel .drive-app-pages{display:flex;justify-content:center;gap:3px;align-items:center;margin:-4px 0 0}
+.precision-ui[data-runtime] #driveAppsPanel .drive-app-pages button{
+ display:grid;place-items:center;inline-size:30px;min-block-size:32px;padding:0;border:0;box-shadow:none;background:none;
+}
+.precision-ui[data-runtime] #driveAppsPanel .drive-page-dot::before{
+ content:"";inline-size:7px;block-size:7px;border-radius:50%;box-shadow:inset 0 0 0 1px currentColor;opacity:.66;
+}
+.precision-ui[data-runtime] #driveAppsPanel .drive-page-dot[aria-current]::before{
+ background:var(--cm-accent,var(--gold,#eac995));opacity:1
+}
+.precision-ui[data-runtime] .drive-app-context[open]{
+ position:fixed;inset:auto;top:var(--drawer-context-top,8px);left:var(--drawer-context-inline,10px);margin:0;
+ width:min(280px,calc(100vw - 20px));max-block-size:calc(100dvb - 16px);padding:7px 9px;
+}
+.precision-ui[data-runtime] .drive-app-context :is(label,select,.drive-app-context-action){display:block;width:100%;text-align:start}
+.precision-ui[data-runtime] .drive-app-context :is(label,.drive-app-context-action){margin:5px 0}
+.precision-ui[data-runtime] .smart-media-dialog .smart-media-quick{display:grid;gap:3px}
+.precision-ui[data-runtime] .smart-media-dialog .smart-media-quick button{text-align:start;width:100%;margin:0;padding:4px 10px}
+.precision-ui[data-runtime] .smart-media-dialog .smart-media-quick button[aria-pressed=true]::before{content:"✓";margin-inline-end:8px;color:var(--cm-accent,var(--gold,#e9c58c))}
+.precision-ui[data-runtime] .smart-media-dialog .smart-media-advanced>summary{font-size:.86rem}
+.precision-ui[data-runtime] .smart-media-dialog .smart-media-quick button:active{background:var(--cm-active)}
+@media(orientation:landscape) and (max-height:320px){
+ .precision-ui[data-runtime] #driveAppsPanel[data-managing-apps] .drive-app-button{min-block-size:56px;padding-block:2px;gap:2px}
+ .precision-ui[data-runtime] #driveAppsPanel[data-managing-apps] .drive-app-symbol{width:34px;height:34px}
+ .precision-ui[data-runtime] #driveAppsPanel .drive-app-label{-webkit-line-clamp:1}
+}
+@media(orientation:portrait){
+ body.precision-ui[data-runtime] :is(.smart-media-dialog,.drive-app-context)[open]{
+  inset:auto 10px max(8px,env(safe-area-inset-bottom));width:auto;
+  max-inline-size:none;max-block-size:min(54dvb,236px);border-radius:16px;
+ }
+}
