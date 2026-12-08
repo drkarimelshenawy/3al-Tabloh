@@ -47,6 +47,10 @@ const path=require('node:path'),http=require('node:http');
    if(skin==='pearl'){
     const selector=mode==='drive'?'.dial-inner b':'.precision-home-clock .clock';
     assert.equal(await page.locator(selector).evaluate(el=>getComputedStyle(el).color),'rgb(20, 46, 66)',key+' daylight foreground contrast');
+    if(mode==='autohome'){
+     const card=page.locator('.precision-home-clock');
+     assert.match(await card.evaluate(el=>getComputedStyle(el).backgroundImage), /rgb\(255, 255, 255\)/,key+' daylight clock background contrast');
+    }
    }
    assert.ok(layout.scrollW<=layout.clientW+2,key+': '+JSON.stringify(layout));assert.ok(layout.panels.every((b,i)=>mode==='drive'&&width<height&&i===2?b?.height===0:b&&b.height>=25&&b.width>=45),key+' collapsed card: '+JSON.stringify(layout));
    if(mode==='drive'&&width<height){

@@ -8,8 +8,8 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: altabloh-cockpit-recovery-${{ github.sha }}
-  cancel-in-progress: false
+  group: altabloh-cockpit-recovery-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   signed-qa:
     if: github.ref == 'refs/heads/feat/altabloh-cockpit-recovery'

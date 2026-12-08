@@ -108,8 +108,8 @@
  }
  body.precision-ui[data-runtime=autohome] .auto-stage::before{display:none}
  body.precision-ui[data-runtime=autohome] .auto-stage :is(.precision-home-clock,.auto-vehicle,.auto-media,.auto-nav){
-  align-self:stretch;justify-self:stretch;min-width:0;min-height:0;border:1px solid #354f65;border-radius:14px;
-  box-shadow:none;background:#0c2030;
+  align-self:stretch;justify-self:stretch;min-width:0;min-height:0;border:1px solid var(--autohome-card-border,#354f65);border-radius:14px;
+  box-shadow:none;background:var(--autohome-card-background,#0c2030);
  }
  body.precision-ui[data-runtime=autohome] .auto-stage .precision-home-clock{
   display:grid;place-content:center;gap:3px;text-align:center;padding:4px;
