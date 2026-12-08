@@ -223,7 +223,8 @@ function init(){
     const title=doc.createElement('h2');title.textContent=app.label;title.dir='auto';
     const close=iconButton(doc.createElement('button'),say('إغلاق','Close'),'<path d="m6 6 12 12M18 6 6 18"/>');close.classList.add('precision-action-close');
     close.onclick=()=>contextual.close();header.append(title,close);
-    const star=favorite.cloneNode();star.textContent=starred.has(app.packageName)?say('إزالة من المفضلة','Remove from favorites'):say('إضافة للمفضلة','Add to favorites');
+    const star=favorite.cloneNode();star.textContent=favorite.getAttribute('aria-pressed')==='true'?say('إزالة من المفضلة','Remove from favorites'):say('إضافة للمفضلة','Add to favorites');
+    star.removeAttribute('aria-label');star.removeAttribute('title');
     star.className='drive-app-context-action';star.onclick=()=>{favorite.click();contextual.close()};
     const choose=assign.cloneNode(true);choose.value=assign.value;
     const label=doc.createElement('label');label.textContent=say('نقل إلى مجلد','Move to folder');label.append(choose);
