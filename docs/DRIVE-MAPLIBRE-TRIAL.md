@@ -1,6 +1,7 @@
-# Drive Mode: MapLibre preview
-- Drive Mode → Navigation settings → Try MapLibre view. The default is unchanged. Opt-in stays only for the current cockpit page. The trial is online only and falls back to the original renderer if the basemap fails to load or the WebGL context is lost.
-- This is an A/B **renderer** trial. OSRM, Photon, destination handling, position permission, route state and voice are unchanged. The full map preserves the existing Leaflet controls, gestures, compass and route overlay. The compact card consumes the existing GPS fixes and route summary, with one render surface active at a time.
-- For this trial, OpenFreeMap renders OSM/OpenMapTiles data. The opt-in explains requests for the area in view. Route endpoints and GPS fixes are not sent as raw values to the map-tile provider. OpenFreeMap attribution and provider links are documented at https://openfreemap.org/quick_start/ .
-- MapLibre GL JS 5.24.1 (BSD-3-Clause) is pinned. Use `npm ci` before `npm run build:pages` or Android packaging; both use the same-origin CSP bundle and worker. Bundled licensing is copied to the web/Android assets.
-- Field checks still required: mobile and car-display performance; portrait and landscape while stationary and moving; GPS outage and reacquisition, bearing mode, real reroutes, day/night and poor network. Do not enable by default or substitute Valhalla until compared separately.
+# Drive Mode — MapLibre on the map card
+
+Enable **Try MapLibre on the card** in Navigation settings. The choice lasts for the current cockpit session. Return to the cockpit to see the vector card. The expanded navigation map uses Leaflet. The vector card is disposed while the expanded map is open or the page is hidden. The card falls back to the original view if the basemap fails or the WebGL context is lost.
+
+OSRM, Photon, destination handling, GPS permissions, on-device routing packs and guidance remain in the navigation session. The trial uses OpenFreeMap vector styles when online, shows the basemap attribution and loads the MapLibre library and worker from the app bundle. OpenFreeMap receives the requests for the viewed tile area following the consent dialog.
+
+For an isolated comparison on the same device, replay local geometry through one renderer at a time with `node tests/map-renderer-comparison-browser.cjs` after installing Playwright and Chromium. Desktop results and the remaining Android Native comparison are documented in [Cockpit Recovery](COCKPIT-RECOVERY-1.0.9.6.md).

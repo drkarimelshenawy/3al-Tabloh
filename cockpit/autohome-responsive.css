@@ -232,3 +232,10 @@
   display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
  }
 }
+
+@media (orientation:landscape) and (min-height:331px) {
+ .precision-ui[data-runtime=autohome] .auto-stage:not(:has(#autoFavorites:not([hidden]))) {
+  grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);
+  grid-template-areas:"clock navigation" "vehicle media";
+ }
+}
