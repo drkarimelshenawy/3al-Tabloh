@@ -3,7 +3,7 @@
  --guide-border:color-mix(in srgb,currentColor 18%,transparent);
  --guide-accent:var(--vehicle-accent,var(--accent,#e9b368));
  color:var(--text,#f7f9fc);
- background:var(--panel,#101e2b);
+ background:linear-gradient(var(--panel,#101e2b),var(--panel,#101e2b)),var(--bg,#101e2b);
  border:1px solid var(--guide-border);
  border-radius:20px;
  inline-size:min(600px,calc(100% - 28px));
@@ -69,9 +69,9 @@
  .cockpit-guide-preview {min-block-size:88px;}
 }
 @media (max-height:360px) and (orientation:landscape) {
- .cockpit-guide {max-block-size:calc(100% - 12px);border-radius:12px;}
- .cockpit-guide-header,.cockpit-guide-footer {padding-block:3px;}
- .cockpit-guide-content {padding-block:5px;gap:10px;}
+ .cockpit-guide {inline-size:min(660px,calc(100% - 20px));max-block-size:calc(100% - 10px);border-radius:12px;}
+ .cockpit-guide-header,.cockpit-guide-footer {padding-block:1px;}
+ .cockpit-guide-content {grid-template-columns:minmax(0,.65fr) minmax(0,1fr);padding-block:2px;gap:10px;}
  .cockpit-guide-copy {gap:3px;}
  .cockpit-guide-copy p {font-size:.79rem;line-height:1.34;}
  .cockpit-guide-preview {min-block-size:64px;padding:4px;}
