@@ -20,6 +20,26 @@ def adb(*args):
     return subprocess.check_output(["adb", *args], timeout=60)
 
 
+def set_adbd_root(enabled):
+    """Wait for adbd to reconnect and verify the uid after its restart."""
+    expected_uid = b"0" if enabled else b"2000"
+    command = "root" if enabled else "unroot"
+    for attempt in range(4):
+        adb("wait-for-device")
+        try:
+            if adb("shell", "id", "-u").strip() == expected_uid:
+                return
+        except subprocess.CalledProcessError:
+            time.sleep(1)
+            continue
+        if attempt < 3:
+            change = subprocess.run(["adb", command], capture_output=True, text=True, timeout=40)
+            if change.returncode:
+                print(f"adb {command}: {change.stderr.strip()}", flush=True)
+            time.sleep(2)
+    raise RuntimeError(f"adbd did not switch to uid {expected_uid.decode()} after {command}")
+
+
 def assert_installed_version(name, code):
     package = adb("shell", "dumpsys", "package", PACKAGE).decode()
     assert re.search(r"(?m)^\s*versionName=" + re.escape(name) + r"\s*$", package), (PACKAGE, name)
@@ -117,7 +137,7 @@ def finish_fixture_trip():
         try:
             data = adb("shell", "cat", filename)
             if json.loads(data)["phase"] == "finished":
-                print("Observed completed native trip in 1.0.9.0", flush=True)
+                print(f"Observed completed native trip in {BASELINE_VERSION}", flush=True)
                 return filename, data
         except (KeyError, ValueError, subprocess.CalledProcessError):
             pass
@@ -141,16 +161,14 @@ def verify_profile():
 
 
 def verify_trip():
-    adb("root")
-    adb("wait-for-device")
+    set_adbd_root(True)
     for permission in ("ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION"):
         adb("shell", "pm", "grant", PACKAGE, "android.permission." + permission)
     trip_path, before = finish_fixture_trip()
     adb("shell", "am", "force-stop", PACKAGE)
-    adb("unroot")
+    set_adbd_root(False)
     install_candidate(os.environ["CANDIDATE_APK"])
-    adb("root")
-    adb("wait-for-device")
+    set_adbd_root(True)
     after = adb("shell", "cat", trip_path)
     assert before == after and json.loads(after)["vehicleId"] == "qa-upgrade-car"
     digest = hashlib.sha256(after).hexdigest()
