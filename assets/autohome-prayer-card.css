@@ -1,30 +1,37 @@
-/* Content adapts to the slot, not the viewport orientation. */
-.autohome-prayer-card{box-sizing:border-box;display:grid;align-content:center;grid-template-columns:minmax(0,1fr);gap:5px;width:100%;height:100%;min-inline-size:0;min-block-size:0;padding:5px;color:#e7f0f6;overflow:hidden;font-size:clamp(.7rem,5cqi,1.12rem)}
-.autohome-prayer-card [hidden]{display:none!important}
-.autohome-prayer-card .prayer-head{display:flex!important;align-items:center;justify-content:space-between;gap:3px;min-inline-size:0;min-block-size:24px;color:#f2d197;font-size:inherit;margin:0}
-.autohome-prayer-card .prayer-head strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.autohome-prayer-card .prayer-choose{min-width:26px;min-height:26px;padding:0 4px;border-radius:6px;border:1px solid #536c78;background:#112533;color:#f2d197;font:inherit;touch-action:manipulation}
-.autohome-prayer-card .prayer-times{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;padding:0;margin:0;list-style:none}
-.autohome-prayer-card .prayer-time{display:grid;justify-items:center;align-items:center;min-width:0;gap:2px;padding:2px 0;border:1px solid transparent;border-radius:6px;background:#152735;line-height:1.1;white-space:nowrap;font-size:clamp(.57rem,4.4cqi,.94rem)}
-.autohome-prayer-card .prayer-time time{font-variant-numeric:tabular-nums;font-size:clamp(.57rem,4.6cqi,1.08rem);font-weight:650}
-.autohome-prayer-card .prayer-next{color:#f4d39b;border-color:#b98c52;background:#392d24}
-.autohome-prayer-card .prayer-count,.autohome-prayer-card .prayer-empty,.autohome-prayer-card .prayer-source{display:block;margin:0!important;line-height:1.15;font-size:clamp(.62rem,4.8cqi,.92rem);text-align:start}
-.autohome-prayer-card .prayer-count{color:#f3d39d}
-.autohome-prayer-card .prayer-source{font-size:clamp(.56rem,4.1cqi,.75rem);color:#b2c3cf;text-decoration:none}
-.autohome-prayer-card .prayer-choose:focus-visible,.autohome-prayer-card .prayer-source:focus-visible{outline:2px solid #f3d39d;outline-offset:1px}
-@container (max-aspect-ratio: 6/5) and (min-height: 160px){
+/* Fit actual card slots, not the phone/tablet orientation. */
+.autohome-prayer-card{box-sizing:border-box;display:grid;align-content:center;gap:clamp(4px,3cqb,10px);width:100%;height:100%;min-inline-size:0;min-block-size:0;padding:clamp(6px,4cqi,16px);color:#f4f5fd;background:linear-gradient(150deg,#182b49 0%,#0a172d 37%,#080f22 100%);border:1px solid #365475;border-radius:inherit;font-size:clamp(.71rem,5cqi,1.25rem)}
+.autohome-prayer-card [hidden],.prayer-full [hidden]{display:none!important}
+.autohome-prayer-card .prayer-head{display:flex!important;align-items:center;justify-content:space-between;gap:4px;min-inline-size:0;color:#f6d48d;font-size:inherit;margin:0;line-height:1.2}
+.prayer-title{display:flex;align-items:center;gap:5px;min-width:0}
+.prayer-emblem{inline-size:1.35em;block-size:1.35em;flex:none}
+.autohome-prayer-card .prayer-choose{min-width:27px;min-height:27px;padding:0 4px;border-radius:7px;border:1px solid #293e58;background:#14263b;color:#f6d48d;font:inherit;touch-action:manipulation;flex:none}
+.prayer-times{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:0;margin:0;list-style:none}
+.prayer-time{display:grid;justify-items:center;align-items:center;min-width:0;gap:3px;padding:4px 2px;border:1px solid transparent;border-radius:9px;line-height:1.2;white-space:nowrap;font-size:clamp(.63rem,3.85cqi,1.02rem)}
+.prayer-time time,.prayer-summary time{font-variant-numeric:tabular-nums;font-size:clamp(.66rem,4.7cqi,1.3rem);font-weight:750}
+.prayer-time.prayer-next,.autohome-prayer-card .prayer-summary{color:#ffe0a4;border-color:#daaf66;background:linear-gradient(140deg,#8c663c42,#70572916)}
+.prayer-count,.prayer-empty,.prayer-source{display:block;margin:0!important;line-height:1.2;font-size:clamp(.62rem,4.25cqi,.96rem);text-align:center}
+.prayer-count{color:#f5d28d;font-weight:650}.prayer-source{font-size:clamp(.55rem,3.7cqi,.75rem);color:#b9c9db;text-decoration:none}
+.autohome-prayer-card .prayer-summary{display:none;justify-content:space-between;align-items:center;gap:6px;border-style:solid;border-width:1px;border-radius:7px;padding:4px 6px;text-align:start;font:inherit;min-block-size:30px}
+.prayer-summary:focus-visible,.prayer-choose:focus-visible,.prayer-source:focus-visible{outline:2px solid #f6d48d;outline-offset:1px}
+@container (min-height: 160px) and (max-aspect-ratio: 6/5){
+ .autohome-prayer-card{gap:clamp(3px,2cqb,8px);padding:clamp(5px,3cqi,14px)}
  .autohome-prayer-card .prayer-times{grid-template-columns:minmax(0,1fr);gap:3px}
- .autohome-prayer-card{gap:3px}
- .autohome-prayer-card .prayer-time{display:flex;justify-content:space-between;gap:6px;padding:2px 5px;line-height:1;font-size:clamp(.6rem,3.7cqh,.85rem)}
+ .autohome-prayer-card .prayer-time{display:flex;justify-content:space-between;gap:6px;padding:clamp(1px,.9cqb,7px) 7px;background:#112443;border-color:#213554;font-size:clamp(.65rem,4.4cqi,1.14rem)}
+ .autohome-prayer-card .prayer-time.prayer-next{border-color:#daaf66;background:#664b2f52}
  .autohome-prayer-card .prayer-time time{font-size:inherit}
 }
-@container (max-width: 144px) and (min-height: 110px) and (max-height: 159px){
- .autohome-prayer-card .prayer-times{grid-template-columns:repeat(3,minmax(0,1fr))}
+@container (max-height: 95px) or ((max-width: 190px) and (max-height: 159px)){
+ .autohome-prayer-card{gap:2px;padding:4px;align-content:safe center;font-size:clamp(.61rem,6.5cqi,.9rem)}
+ .autohome-prayer-card .prayer-times,.autohome-prayer-card .prayer-source{display:none}
+ .autohome-prayer-card .prayer-summary{display:flex}
+ .autohome-prayer-card .prayer-summary time{font-size:inherit}
+ .autohome-prayer-card .prayer-choose{min-width:22px;min-height:22px}
+ .autohome-prayer-card .prayer-count{font-size:clamp(.58rem,5cqi,.83rem)}
 }
-@container (max-height: 110px){
- .autohome-prayer-card{padding:2px;gap:2px}
- .autohome-prayer-card .prayer-head{min-block-size:21px}
- .autohome-prayer-card .prayer-choose{min-height:22px;min-width:23px}
+@container (max-width: 95px){
+ .autohome-prayer-card .prayer-title{gap:2px}
+ .autohome-prayer-card .prayer-emblem{display:none}
+ .autohome-prayer-card .prayer-summary{gap:2px;padding-inline:3px}
 }
 .autohome-prayer-settings{box-sizing:border-box;width:min(94vw,430px);max-height:88dvh;padding:12px;border:1px solid #536d80;border-radius:12px;background:#10212e;color:#edf3f6;overflow:auto}
 .autohome-prayer-settings::backdrop{background:#000a}
@@ -33,19 +40,9 @@
 .autohome-prayer-settings button,.autohome-prayer-settings select{font:inherit;min-height:40px;padding:5px;border:1px solid #536d80;border-radius:7px;background:#162f3f;color:#edf3f6}
 .autohome-prayer-settings p{margin:5px 0}
 
-/* A tall, narrow vehicle slot on short car displays cannot hold side-by-side names. */
-@container (max-width:124px) and (min-height:92px){
- .autohome-prayer-card{padding:2px 3px;gap:1px;align-content:start}
- .autohome-prayer-card .prayer-head{min-block-size:18px;line-height:1;font-size:10px}
- .autohome-prayer-card .prayer-choose{min-block-size:18px;min-inline-size:18px;padding:0 2px}
- .autohome-prayer-card .prayer-times{grid-template-columns:minmax(0,1fr);gap:1px}
- .autohome-prayer-card .prayer-time{display:flex;justify-content:space-between;gap:1px;padding:0 1px;line-height:1.06;font-size:9px}
- .autohome-prayer-card .prayer-time time{font-size:9px}
- .autohome-prayer-card .prayer-count,.autohome-prayer-card .prayer-source{font-size:9px;line-height:1.08}
- .autohome-prayer-card .prayer-source{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-}
-@container (max-width:124px) and (min-height:92px){
- .autohome-prayer-card .prayer-time{gap:2px}
- .autohome-prayer-card .prayer-time span{min-width:0;overflow:hidden;text-overflow:ellipsis}
- .autohome-prayer-card .prayer-time time{flex:none}
-}
+
+.prayer-full .prayer-times{grid-template-columns:1fr;gap:4px}
+.prayer-full .prayer-time{display:flex;justify-content:space-between;background:#152a42;border-color:#29415e;font-size:1rem;padding:5px 10px}
+.prayer-full .prayer-time.prayer-next{background:#664b2f52;border-color:#daaf66}
+.prayer-full .prayer-time time{font-size:1rem}
+.prayer-full .prayer-count,.prayer-full .prayer-source{margin:6px 0!important;font-size:.86rem}
