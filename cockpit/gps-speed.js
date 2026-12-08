@@ -22,7 +22,7 @@
    !Number.isFinite(c.latitude)||Math.abs(c.latitude)>85.05112878||
    !Number.isFinite(c.longitude)||Math.abs(c.longitude)>180||
    !Number.isFinite(c.accuracy)||c.accuracy<0||c.accuracy>maxAccuracy)return null;
-  const heading=c.accuracy<=MAX_ACCURACY_M&&Number.isFinite(c.heading)&&c.heading>=0&&c.heading<360&&Number.isFinite(c.speed)&&c.speed>=1?c.heading:null;
+  const heading=c.accuracy<=MAX_ACCURACY_M&&Number.isFinite(c.heading)&&c.heading>=0&&c.heading<360&&Number.isFinite(c.speed)&&c.speed>=1&&c.speed<=MAX_SPEED_MPS?c.heading:null;
   return {lat:c.latitude,lon:c.longitude,accuracy:c.accuracy,heading,timestamp:t};
  }
  // Derive a course only when movement is measured and the positional change
@@ -53,9 +53,15 @@
   return {direction,reset};
  }
  function createSession(plugin,notify,clock=()=>Date.now(),timers=root){
-  let generation=0,watchId=null,pending=false,retryTimer=null,attempts=0,lastFix=null,lastMapFix=null;
+  let generation=0,watchId=null,pending=false,retryTimer=null,attempts=0,lastFix=null,lastMapFix=null,lastReadingAt=null;
+  let providerIdle=null;
   const course=createCourseTracker();
   const report=(phase,kmh=null)=>notify({phase,kmh});
+  function clearProviderWatch(id){
+   const clearing=Promise.resolve(providerIdle).then(()=>plugin.clearWatch({id})).catch(()=>{});
+   providerIdle=clearing;
+   return clearing.finally(()=>{if(providerIdle===clearing)providerIdle=null});
+  }
   function cancelRetry(){
    if(retryTimer!==null){timers.clearTimeout(retryTimer);retryTimer=null}
   }
@@ -71,11 +77,12 @@
       typeof plugin.watchPosition!=='function'||typeof plugin.clearWatch!=='function'){
     report('unsupported');return false;
    }
-   if(!recovery){attempts=0;lastFix=null;lastMapFix=null;course.reset()}
+   if(!recovery){attempts=0;lastFix=null;lastMapFix=null;lastReadingAt=null;course.reset()}
    const token=++generation;pending=true;
    if(!recovery)report('request');
    try{
-    if(previousId!==null)await Promise.resolve().then(()=>plugin.clearWatch({id:previousId})).catch(()=>{});
+    if(previousId!==null)await clearProviderWatch(previousId);
+    else if(providerIdle)await providerIdle;
     if(token!==generation)return false;
     let permission=await plugin.checkPermissions();
     if(token!==generation)return false;
@@ -86,49 +93,59 @@
     // Precise location is required for credible speed; coarse alone is insufficient.
     if(permission?.location!=='granted'){report('denied');return false;}
     if(!recovery)report('waiting');
-    const proposedId=await plugin.watchPosition({
-     enableHighAccuracy:true,timeout:35000,maximumAge:10000,
-     minimumUpdateInterval:1000,interval:2000,enableLocationFallback:true
-    },(position,error)=>{
-     if(token!==generation)return;
-     const now=clock();
-     if(error){
-      course.reset();
-      if(!isWatchTimeout(error)){cancelRetry();lastFix=null;lastMapFix=null;report('error-active');return;}
-      if(retryTimer!==null)return;
-      if(attempts>=RETRY_MS.length){publish('error-active',now);return}
-      // Some Android providers end their watch on timeout. Clear it before starting
-      // one replacement, without a new permission prompt or a fake "stopped" state.
-      retryTimer=timers.setTimeout(()=>{
-       retryTimer=null;
-       if(token!==generation||watchId===null)return;
-       const id=watchId;watchId=null;
-       void start(false,true,id);
-      },RETRY_MS[attempts++]);
-      publish('recovering',now);return;
+    let finishOpen;
+    const opening=new Promise(resolve=>{finishOpen=resolve});
+    providerIdle=opening;
+    try{
+     const proposedId=await plugin.watchPosition({
+      enableHighAccuracy:true,timeout:35000,maximumAge:10000,
+      minimumUpdateInterval:1000,interval:2000,enableLocationFallback:true
+     },(position,error)=>{
+      if(token!==generation)return;
+      const now=clock();
+      if(error){
+       course.reset();
+       if(!isWatchTimeout(error)){cancelRetry();lastFix=null;lastMapFix=null;report('error-active');return;}
+       if(retryTimer!==null)return;
+       if(attempts>=RETRY_MS.length){publish('error-active',now);return}
+       // Some Android providers end their watch on timeout. Clear it before starting
+       // one replacement, without a new permission prompt or a fake "stopped" state.
+       retryTimer=timers.setTimeout(()=>{
+        retryTimer=null;
+        if(token!==generation||watchId===null)return;
+        const id=watchId;watchId=null;
+        void start(false,true,id);
+       },RETRY_MS[attempts++]);
+       publish('recovering',now);return;
+      }
+      const timestamp=position?.timestamp;
+      if(Number.isFinite(timestamp)&&timestamp<=now+2000&&now-timestamp<=MAX_AGE_MS){
+       if(lastReadingAt!==null&&timestamp<lastReadingAt)return;
+       lastReadingAt=timestamp;
+      }
+      const fix=locationFix(position,now);
+      if(fix&&(!lastFix||fix.timestamp>lastFix.timestamp))fix.heading=course.direction(fix,position.coords.speed);
+      else if(fix&&lastFix?.timestamp===fix.timestamp)fix.heading=lastFix.heading;
+      else if(!fix)course.reset();
+      const mapFix=fix||locationFix(position,now,MAP_ACCURACY_M);
+      if(mapFix){
+       cancelRetry();attempts=0;
+       if(!lastMapFix||mapFix.timestamp>=lastMapFix.timestamp)lastMapFix=mapFix;
+       if(fix&&(!lastFix||fix.timestamp>=lastFix.timestamp))lastFix=fix;
+      }
+      const kmh=speedKmh(position,now);
+      publish(kmh!==null?'tracking':fresh(lastFix,now)?'located':fresh(lastMapFix,now)?'approximate':'weak',now,kmh,position?.timestamp);
+     });
+     if(token!==generation){
+      if(typeof proposedId==='string'&&proposedId)await Promise.resolve(plugin.clearWatch({id:proposedId})).catch(()=>{});
+      return false;
      }
-     const fix=locationFix(position,now);
-     if(fix&&(!lastFix||fix.timestamp>lastFix.timestamp))fix.heading=course.direction(fix,position.coords.speed);
-     else if(fix&&lastFix?.timestamp===fix.timestamp)fix.heading=lastFix.heading;
-     else if(!fix)course.reset();
-     const mapFix=fix||locationFix(position,now,MAP_ACCURACY_M);
-     if(mapFix){
-      cancelRetry();attempts=0;
-      if(!lastMapFix||mapFix.timestamp>=lastMapFix.timestamp)lastMapFix=mapFix;
-      if(fix&&(!lastFix||fix.timestamp>=lastFix.timestamp))lastFix=fix;
+     if(typeof proposedId!=='string'||!proposedId){
+      report('error');return false;
      }
-     const kmh=speedKmh(position,now);
-     publish(kmh!==null?'tracking':fresh(lastFix,now)?'located':fresh(lastMapFix,now)?'approximate':'weak',now,kmh,position?.timestamp);
-    });
-    if(token!==generation){
-     await Promise.resolve(plugin.clearWatch({id:proposedId})).catch(()=>{});
-     return false;
-    }
-    if(typeof proposedId!=='string'||!proposedId){
-     report('error');return false;
-    }
-    watchId=proposedId;
-    return true;
+     watchId=proposedId;
+     return true;
+    }finally{if(providerIdle===opening)providerIdle=null;finishOpen()}
    }catch{
     if(token===generation)report('error');
     return false;
@@ -137,10 +154,10 @@
    }
   }
   function stop(){
-   ++generation;pending=false;cancelRetry();attempts=0;lastFix=null;lastMapFix=null;course.reset();
+   ++generation;pending=false;cancelRetry();attempts=0;lastFix=null;lastMapFix=null;lastReadingAt=null;course.reset();
    const id=watchId;watchId=null;report('stopped');
    return id!==null
-    ?Promise.resolve().then(()=>plugin.clearWatch({id})).catch(()=>{})
+    ?clearProviderWatch(id)
     :Promise.resolve();
   }
   return Object.freeze({start,stop,isActive:()=>watchId!==null,isPending:()=>pending});
@@ -169,13 +186,16 @@
    'error-active':['انقطعت قراءة GPS. اضغط إيقاف لإغلاق الجلسة، ثم أعد المحاولة.','GPS reading failed. Tap Stop to close the session before retrying.']
   };
   const plugin=(root.Capacitor?.isNativePlatform?.()===true||root.TablohNativeApp===true)?(root.TablohDriveNative?.plugin('Geolocation')||root.Capacitor?.Plugins?.Geolocation):null;
-  let session,wanted=false,permissionPending=false,currentPhase='stopped';
+  let session,wanted=false,navigationWanted=false,permissionPending=false,currentPhase='stopped',lastUpdate=null;
+  let retrying=false,request=0,explicitStopped=false;
   function update({phase,kmh=null,timestamp=0,fix=null,mapFix=null}){
+   if(retrying&&phase==='stopped')phase='recovering';
    currentPhase=phase;permissionPending=phase==='request';
+   lastUpdate={phase,fix,mapFix,kmh};
    // In-memory, foreground-only map input. No second watch, persistence or upload.
-   if(!doc.hidden||phase==='stopped')root.dispatchEvent?.(new CustomEvent('tabloh-gps-fix',{detail:{phase,fix:doc.hidden?null:fix,mapFix:doc.hidden?null:mapFix,kmh}}));
+   if(!doc.hidden||phase==='stopped')root.dispatchEvent?.(new CustomEvent('tabloh-gps-fix',{detail:doc.hidden?{phase,fix:null,mapFix:null,kmh:null}:lastUpdate}));
    if(phase==='waiting'&&doc.hidden){queueMicrotask(()=>{if(doc.hidden&&session)void session.stop()})}
-   if(['denied','error','unsupported','unavailable'].includes(phase))wanted=false;
+   if(['denied','error','unsupported','unavailable'].includes(phase)){wanted=false;navigationWanted=false;}
    const valid=phase==='tracking'&&typeof kmh==='number'&&Number.isFinite(kmh);
    if(root.TablohSpeedSource)root.dispatchEvent(new CustomEvent('tabloh-speed-reading',{detail:{source:'gps',producer:'watch',kmh:valid?kmh:null,timestamp}}));
    else speedNumber.textContent=valid?String(kmh):'—';
@@ -183,23 +203,42 @@
    if(!root.TablohSpeedSource)description.textContent=valid
      ?say('القراءة من GPS الهاتف وليست من عداد السيارة. لا تعتمد عليها للقيادة.','Phone GPS estimate, not your car speedometer. Do not rely on it while driving.')
      :say('لا توجد قراءة سرعة موثوقة حاليًا.','No reliable speed reading available.');
-   status.textContent=say(...(phrases[phase]||phrases.error));
+   const label=say(...(phrases[phase]||phrases.error));
+   if(status.textContent!==label)status.textContent=label;
    startButton.disabled=!plugin||phase==='request'||phase==='waiting'||phase==='weak'||phase==='located'||phase==='approximate'||phase==='recovering'||phase==='tracking'||phase==='error-active';
    stopButton.disabled=!plugin||!(phase==='request'||phase==='waiting'||phase==='weak'||phase==='located'||phase==='approximate'||phase==='recovering'||phase==='tracking'||phase==='error-active');
   }
   if(!plugin){update({phase:'unavailable'});return;}
   session=createSession(plugin,update);
-  let retrying=false,request=0,explicitStopped=false;
-  function start(prompt=true){if(doc.visibilityState!=='hidden'){wanted=true;return session.start(prompt)}}
+  function start(prompt=true,forScreen=true){
+   if(doc.hidden)return;
+   if(forScreen)wanted=true;
+   return session.start(prompt);
+  }
   // The map can explicitly retry the same foreground session after a GPS error.
-  async function retry(){
+  async function retry(forScreen=true){
    if(retrying||doc.hidden||session.isPending())return;
    retrying=true;explicitStopped=false;const token=++request;
-   try{await session.stop();if(token===request&&!doc.hidden)await start()}finally{retrying=false}
+   try{await session.stop();if(token===request&&!doc.hidden)await start(true,forScreen)}finally{retrying=false}
   }
   root.TablohGpsScreen=Object.freeze({
    startIfGranted(){if(!explicitStopped)return start(false)},
    retry,
+   acquireNavigation(){
+    if(doc.hidden)return;
+    navigationWanted=true;explicitStopped=false;
+    if(currentPhase==='error-active')return retry(false);
+    if(session.isActive()&&lastUpdate){
+     root.dispatchEvent(new CustomEvent('tabloh-gps-fix',{detail:lastUpdate}));
+     return;
+    }
+    if(!session.isPending())return start(true,false);
+   },
+   releaseNavigation(){
+    if(!navigationWanted)return;
+    navigationWanted=false;
+    if(!wanted){request++;void session.stop()}
+   },
    locate(){
     if(doc.hidden||session.isPending())return;
     if(currentPhase==='error-active')return retry();
@@ -207,10 +246,10 @@
    }
   });
   startButton.addEventListener('click',()=>{explicitStopped=false;void start()});
-  stopButton.addEventListener('click',()=>{request++;explicitStopped=true;wanted=false;void session.stop();});
+  stopButton.addEventListener('click',()=>{request++;explicitStopped=true;wanted=false;navigationWanted=false;void session.stop();});
   doc.addEventListener('visibilitychange',()=>{
    if(doc.visibilityState==='hidden'){if(retrying&&!permissionPending)request++;if(!permissionPending)void session.stop();}
-   else if(wanted&&!session.isActive()&&!session.isPending())void session.start(false);
+   else if((wanted||navigationWanted)&&!session.isActive()&&!session.isPending())void session.start(false);
   });
   root.addEventListener('pagehide',()=>{request++;void session.stop();},{once:true});
   update({phase:'stopped'});

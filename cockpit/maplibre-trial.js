@@ -2,7 +2,6 @@
 (function(root){'use strict';
 const host='https://tiles.openfreemap.org';
 const base='../assets/vendor/maplibre/';
-const cameraEvents='move moveend zoom zoomend rotate resize';
 const VALID_LAT=85.05112878;
 const finite=Number.isFinite;
 const point=(lon,lat)=>finite(lon)&&Math.abs(lon)<=180&&finite(lat)&&Math.abs(lat)<=VALID_LAT;
@@ -58,26 +57,17 @@ function surface(container,mode,first,{ready,unavailable}){
  }).catch(fail);
  return {dispose,jump(camera){last=camera;if(map)map.jumpTo(camera)},resize:kickResize};
 }
-function mountLeaflet(map,container,{mode,ready,unavailable}){
- const read=()=>leafletCamera(map.getCenter(),map.getZoom(),map.getBearing?.());
- let raf=0,disposed=false;
- let renderer=surface(container,mode,read(),{ready,unavailable:()=>{dispose();unavailable?.()}});
- function sync(){if(raf||disposed)return;raf=root.requestAnimationFrame(()=>{raf=0;if(!disposed)renderer.jump(read())})}
- function dispose(){if(disposed)return;disposed=true;map.off(cameraEvents,sync);if(raf)root.cancelAnimationFrame(raf);renderer.dispose()}
- map.on(cameraEvents,sync);
- return {dispose,resize(){renderer.resize();sync()}};
-}
 function mountCard(container,{mode,ready,unavailable}){
  const initial={center:[31.2357,30.0444],zoom:10,bearing:0,pitch:0};
- let map=null,fix=null,summary=null,painted=null,raf=0,lastPoints='';
+ let map=null,fix=null,summary=null,painted=null,raf=0,lastPoints;
  const indicator=container.ownerDocument.createElement('span');indicator.className='tabloh-vector-current';indicator.hidden=true;indicator.setAttribute('aria-hidden','true');
  const collection=()=>({type:'FeatureCollection',features:[]});
  function syncRoute(){
   if(!map)return;
-  const points=Array.isArray(summary?.points)?summary.points.filter(p=>point(p.lon,p.lat)).map(p=>[p.lon,p.lat]):[];
-  const key=JSON.stringify(points);
-  if(key===lastPoints)return;
-  lastPoints=key;
+  const geometry=summary?.phase==='idle'?null:summary?.points;
+  if(geometry===lastPoints)return;
+  lastPoints=geometry;
+  const points=Array.isArray(geometry)?geometry.filter(p=>point(p.lon,p.lat)).map(p=>[p.lon,p.lat]):[];
   const data=collection();
   if(points.length>1)data.features.push({type:'Feature',geometry:{type:'LineString',coordinates:points},properties:{}});
   map.getSource('trial-route').setData(data);
@@ -125,7 +115,7 @@ function mountCard(container,{mode,ready,unavailable}){
   dispose(){indicator.remove();if(raf)root.cancelAnimationFrame(raf);map=null;renderer.dispose()}
  };
 }
-const api={mountLeaflet,mountCard,leafletCamera,shortAngle,point};
+const api={mountCard,leafletCamera,shortAngle,point};
 if(typeof module==='object'&&module.exports)module.exports=api;
 root.TablohMapLibreTrial=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

@@ -79,11 +79,11 @@ test('GPS late watch resolution is immediately cleared after user stop',async()=
 test('GPS Android plugin and UI are packaged but PWA never silently accesses location',()=>{
  const html=read('cockpit/index.html'),pkg=JSON.parse(read('package.json')),sw=read('sw.js'),ci=read('.github/workflows/android-capacitor-debug.yml');
  for(const id of ['gpsPanel','gpsStart','gpsStop','gpsStatus','gpsDescription'])assert.match(html,new RegExp('id="'+id+'"'));
- assert.match(html,/gps-speed\.js\?v=6/);
+ assert.match(html,/gps-speed\.js\?v=7/);
  assert.match(html,/gps-speed\.css\?v=1/);
  assert.equal(pkg.dependencies['@capacitor/geolocation'],'8.2.5');
  assert.match(pkg.scripts.check,/node --check cockpit\/gps-speed.js/);
- assert.match(sw,/cockpit\/gps-speed\.js\?v=6/);
+ assert.match(sw,/cockpit\/gps-speed\.js\?v=7/);
  assert.match(sw,/cockpit\/gps-speed\.css\?v=1/);
  assert.match(ci,/feat\/v4-cockpit-gps-speed-20261123/);
  const code=read('cockpit/gps-speed.js');
@@ -206,4 +206,31 @@ test('heading falls back to measured forward travel only after displacement clea
  assert.equal(tracker.direction(f(30,31.00101,7000,35),8),null,'no course from noisy fallback');
  assert.equal(tracker.direction(f(40,51,8000),8),null,'new anchor only');
  assert.equal(tracker.direction(f(40,52,10000),8),null,'GPS jump must not look like travel');
+});
+
+test('restarting waits for the previous native watch to clear after a delayed start',async()=>{
+ let resolveWatch;
+ const events=[];
+ let opens=0;
+ const plugin={
+  checkPermissions:async()=>({location:'granted'}),
+  requestPermissions:async()=>({location:'granted'}),
+  watchPosition:()=>{
+   const id=String(++opens);events.push('watch:'+id);
+   return id==='1'?new Promise(resolve=>{resolveWatch=resolve}):Promise.resolve(id);
+  },
+  clearWatch:async({id})=>{events.push('clear:'+id)}
+ };
+ const session=gps.createSession(plugin,()=>{});
+ const first=session.start();
+ await new Promise(resolve=>setImmediate(resolve));
+ await session.stop();
+ const second=session.start();
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.deepEqual(events,['watch:1']);
+ resolveWatch('1');
+ assert.equal(await first,false);
+ assert.equal(await second,true);
+ assert.deepEqual(events,['watch:1','clear:1','watch:2']);
+ await session.stop();
 });

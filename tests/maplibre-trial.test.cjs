@@ -9,8 +9,9 @@ test('leaflet and vector basemap project the same center, scale and compass angl
 test('vector map opt-in leaves navigation, offline and data boundaries intact',()=>{
  const nav=fs.readFileSync('cockpit/hybrid-navigation.js','utf8'), sdk=fs.readFileSync('cockpit/maplibre-trial.js','utf8');
  assert.match(nav,/if\(!root\.confirm[\s\S]*OpenFreeMap receives map tile requests/);
- assert.match(nav,/if\(!eligible\|\|!trial\|\|offlineMode\|\|doc\.hidden\)/);
- assert.match(nav,/removeFullVector\(\);removeSmallVector\(\);restoreTiles\(\)/);
+ assert.match(nav,/if\(!eligible\|\|!trial\|\|offlineMode\|\|doc\.hidden\|\|fullMapVisible\)/);
+ assert.match(nav,/removeSmallVector\(\);announceMapVisibility\(\)/);
+ assert.doesNotMatch(sdk,/mountLeaflet|map\.on\(cameraEvents/);
  assert.match(nav,/root\.addEventListener\('tabloh-gps-fix'/);
  assert.doesNotMatch(sdk,/watchPosition|navigator\.geolocation|calculateRoute|router\.project-osrm/);
  assert.match(sdk,/u\.origin!==host/);assert.match(sdk,/credentials:'omit'/);

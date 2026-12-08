@@ -3,6 +3,7 @@
 'use strict';
 const PHASES=new Set(['idle','preview','guidance','waiting','rerouting','arrived']);
 const SVG='http://www.w3.org/2000/svg';
+const renderedRoutes=new WeakMap();
 const icons={
  left:['M28 29v-7c0-5-4-9-9-9H7','M14 6l-7 7 7 7'],
  right:['M8 29v-7c0-5 4-9 9-9h12','M22 6l7 7-7 7'],
@@ -27,7 +28,8 @@ function renderTurn(target,summary,phase,say){
   const copy=doc.createElement('span');copy.className='drive-next-turn-copy';
   const distance=doc.createElement('span');distance.className='drive-next-turn-distance';
   const words=doc.createElement('strong');words.className='drive-next-turn-words';
-  copy.append(distance,words);card.append(icon,copy);target.append(card);
+  const trip=doc.createElement('span');trip.className='drive-next-turn-trip';trip.dir='auto';
+  copy.append(distance,words,trip);card.append(icon,copy);target.append(card);
  }
  if(card.dataset.direction!==direction){
   const svg=card.querySelector('svg');
@@ -39,6 +41,10 @@ function renderTurn(target,summary,phase,say){
  const label=meters?say('بعد ','In ')+meters:'';
  if(distance.textContent!==label)distance.textContent=label;distance.hidden=!label;
  if(words.textContent!==instruction)words.textContent=instruction;
+ const trip=card.querySelector('.drive-next-turn-trip');
+ const tripLabel=typeof summary.tripLabel==='string'?summary.tripLabel.trim().slice(0,72):'';
+ if(trip.textContent!==tripLabel)trip.textContent=tripLabel;
+ trip.hidden=!tripLabel;
  target.classList.add('has-next-turn');
 }
 
@@ -64,18 +70,22 @@ function projectRoute(points){
 }
 function render(target,caption,summary,say){
  const phase=PHASES.has(summary?.phase)?summary.phase:'idle';
- const points=phase==='idle'?[]:projectRoute(summary?.points);
  const doc=target.ownerDocument;
- target.querySelector('.drive-route-line')?.remove();
- target.classList.toggle('has-route',points.length>1);
+ const geometry=phase==='idle'?null:summary?.points||null;
  target.dataset.routePhase=phase;
- if(points.length>1){
-  const make=(name,attrs)=>{const n=doc.createElementNS(SVG,name);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));return n};
-  const svg=make('svg',{viewBox:'0 0 240 100',class:'drive-route-line','aria-hidden':'true',preserveAspectRatio:'xMidYMid meet'});
-  const d=points.map(p=>p.join(',')).join(' ');
-  svg.append(make('polyline',{points:d,class:'drive-route-underlay'}),make('polyline',{points:d,class:'drive-route-path'}));
-  for(const [i,role] of [[0,'start'],[points.length-1,'end']])svg.append(make('circle',{cx:points[i][0],cy:points[i][1],r:role==='end'?4.3:3.4,class:'drive-route-point drive-route-'+role}));
-  target.prepend(svg);
+ if(renderedRoutes.get(target)!==geometry){
+  renderedRoutes.set(target,geometry);
+  const points=projectRoute(geometry);
+  target.querySelector('.drive-route-line')?.remove();
+  target.classList.toggle('has-route',points.length>1);
+  if(points.length>1){
+   const make=(name,attrs)=>{const n=doc.createElementNS(SVG,name);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));return n};
+   const svg=make('svg',{viewBox:'0 0 240 100',class:'drive-route-line','aria-hidden':'true',preserveAspectRatio:'xMidYMid meet'});
+   const d=points.map(p=>p.join(',')).join(' ');
+   svg.append(make('polyline',{points:d,class:'drive-route-underlay'}),make('polyline',{points:d,class:'drive-route-path'}));
+   for(const [i,role] of [[0,'start'],[points.length-1,'end']])svg.append(make('circle',{cx:points[i][0],cy:points[i][1],r:role==='end'?4.3:3.4,class:'drive-route-point drive-route-'+role}));
+   target.prepend(svg);
+  }
  }
  const text=(value,n)=>typeof value==='string'?value.trim().slice(0,n):'';
  const messages={
@@ -91,7 +101,8 @@ function render(target,caption,summary,say){
  if(caption.textContent!==visible)caption.textContent=visible;
  caption.hidden=!visible;
  if(doc.body.dataset.runtime==='drive')renderTurn(target,summary,phase,say);
- target.setAttribute('aria-label',visible?say('فتح الملاحة: ','Open navigation: ')+visible:say('فتح الخريطة الكبيرة','Open expanded map'));
+ const label=visible?say('فتح الملاحة: ','Open navigation: ')+visible:say('فتح الخريطة الكبيرة','Open expanded map');
+ if(target.getAttribute('aria-label')!==label)target.setAttribute('aria-label',label);
 }
 if(typeof module==='object'&&module.exports)module.exports={projectRoute,render};
 if(!root.document)return;

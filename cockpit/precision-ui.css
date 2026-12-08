@@ -618,6 +618,7 @@ html[lang=en] .precision-ui .auto-stage > * {direction:ltr}
 .precision-ui .drive-next-turn-copy {display:grid;gap:2px;min-width:0;border-left:1px solid #d8b575;padding-left:clamp(6px,1.2vmin,12px)}
 html[lang=ar] .precision-ui .drive-next-turn-copy {direction:rtl}
 .precision-ui .drive-next-turn-distance {color:#eef8ff;font-size:clamp(12px,3vmin,20px);line-height:1.15}
+.precision-ui .drive-next-turn-trip {color:#dcebf5;font-size:clamp(10px,1.8vmin,14px);line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .precision-ui .drive-next-turn-words {color:#f5d59b;font-size:clamp(14px,3.9vmin,27px);line-height:1.15;overflow-wrap:anywhere}
 @media (orientation:landscape) and (max-height:540px) {
  .precision-ui .drive-next-turn {top:8px;bottom:auto}

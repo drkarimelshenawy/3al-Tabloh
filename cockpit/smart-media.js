@@ -389,16 +389,22 @@ function init(){
   catch{status.textContent=say('تعذر فتح إعدادات Android.','Cannot open Android settings.')}
  };
  // Avoid background polling while in another app; cleanly release callbacks.
- const timer=root.setInterval(()=>{void refresh()},live?2000:3000);
+ let timer=null;
+ function stopPoll(){if(timer!==null){root.clearInterval(timer);timer=null}}
+ function startPoll(){
+  if(disposed||doc.hidden||timer!==null)return;
+  timer=root.setInterval(()=>{void refresh()},live?2000:3000);
+  void refresh();
+ }
  const onMediaChanged=()=>{if(live&&!doc.hidden)void refresh()};
  root.addEventListener('tabloh-media-changed',onMediaChanged);
  root.addEventListener('tabloh-speed',syncPlay);
- doc.addEventListener('visibilitychange',()=>{if(!doc.hidden)void refresh();else if(live)clearArt()});
+ doc.addEventListener('visibilitychange',()=>{if(doc.hidden){stopPoll();queued=false;if(live)clearArt()}else startPoll()});
  for(const evt of ['play','pause','ended','loadedmetadata','emptied','error']){
   player.addEventListener(evt,()=>{void refresh()});
  }
- root.addEventListener('pagehide',()=>{disposed=true;root.clearInterval(timer);root.removeEventListener('tabloh-media-changed',onMediaChanged);root.removeEventListener('tabloh-speed',syncPlay);clearArt()},{once:true});
- void refresh();
+ root.addEventListener('pagehide',()=>{disposed=true;stopPoll();root.removeEventListener('tabloh-media-changed',onMediaChanged);root.removeEventListener('tabloh-speed',syncPlay);clearArt()},{once:true});
+ startPoll();
 }
 if(typeof module==='object'&&module.exports)module.exports={safePrefs,selectSession,selectLiveSession,commandConfirmed,primaryAction,seekTarget,useLocal};
 if(typeof document!=='undefined')document.addEventListener('DOMContentLoaded',()=>{

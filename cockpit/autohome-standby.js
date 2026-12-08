@@ -148,14 +148,14 @@
    standby.dataset.theme=prefs.theme;standby.dataset.size=prefs.size;tell('');
    face.style.setProperty('--standby-dim',String((prefs.theme==='night'?0.76:1)*prefs.dim/100));
    const nodes={signature:[analog,analogReadout],mono:[digital,meridiem],night:[digital,meridiem],split:[split,meridiem],orbit:[orbit,digital,meridiem],instrument:[analog,analogReadout],led:[digital,meridiem]};
-   view.replaceChildren(...nodes[prefs.theme]);standby.showModal();rememberStandby();awake(!doc.hidden);captureBattery();tick();
+   view.replaceChildren(...nodes[prefs.theme]);standby.showModal();doc.dispatchEvent(new CustomEvent('tabloh-standby-visibility',{detail:{open:true}}));rememberStandby();awake(!doc.hidden);captureBattery();tick();
   }
   function syncSafety(){
    start.disabled=!safe();
    if(!safe()){if(standby.open)standby.close();doc.querySelector('.standby-settings[open]')?.close()}
   }
   start.onclick=open;tapExit.onclick=()=>standby.close();
-  standby.addEventListener('close',()=>{root.clearTimeout(timer);timer=0;awake(false);returnToAutoHome()});
+  standby.addEventListener('close',()=>{doc.dispatchEvent(new CustomEvent('tabloh-standby-visibility',{detail:{open:false}}));root.clearTimeout(timer);timer=0;awake(false);returnToAutoHome()});
   doc.addEventListener('visibilitychange',()=>{if(doc.hidden){awake(false);root.clearTimeout(timer);timer=0;tap=null;down=null}else{syncSafety();if(standby.open&&safe())awake(true);tick()}});
   root.addEventListener('pagehide',()=>{leaving=true;awake(false);root.clearTimeout(timer);timer=0;if(standby.open)standby.close()});
   root.addEventListener('tabloh-drive-navigation-summary',e=>{route=e.detail?.phase||'';syncSafety()});
