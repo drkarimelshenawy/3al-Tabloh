@@ -31,8 +31,9 @@ function init() {
   (root.TablohDriveNative?.plugin?.('TablohDrive') || root.Capacitor?.Plugins?.TablohDrive);
  const allowed = () => root.TablohManagement?.allowed(mode) !== false;
  let speed = null, phase = '', index = 0, replay = false, opened = false, didOffer = false, busy = false, preferredFocus, holdFocus = false;
- const safe = () => allowed() && !d.hidden && d.body.dataset.drivingSafety !== 'active' &&
+ const parked = () => allowed() && d.body.dataset.drivingSafety !== 'active' &&
   !(Number.isFinite(speed) && speed > 2) && !['active','guidance','guiding','navigating','rerouting','recalculating'].includes(phase);
+ const safe = () => !d.hidden && parked();
  function el(tag, cls='') {const n = d.createElement(tag); if (cls) n.className = cls; return n;}
  function button(cls, title='') {const n = el('button', cls); n.type = 'button'; n.textContent = title; return n;}
  function icon(name) {
@@ -52,7 +53,7 @@ function init() {
   p.open = true;
   p.scrollIntoView({block:'nearest'});
   p.querySelector('summary')?.focus({preventScroll:true});
-  return true;
+  return p;
  }
  const data = {
   cards:[t('اختار كروت AutoHome','Choose your AutoHome cards'),t('ابدأ بالتوزيع الافتراضي أو بدّل كارت مكان كارت. البديل يحتفظ بنفس المكان والمساحة.','Keep the default layout or replace one card at a time. The replacement stays in the same spot and size.'),[t('الخريطة','Map'),t('الموسيقى','Music'),t('المركبة','Vehicle')],()=>launch('.autohome-card-config')],
@@ -72,7 +73,7 @@ function init() {
  dialog.setAttribute('aria-labelledby','tablohCockpitGuideTitle');
  dialog.setAttribute('aria-describedby','tablohCockpitGuideSummary');
  const header = el('header','cockpit-guide-header'), count = el('span','cockpit-guide-count');
- const heading = el('h2','cockpit-guide-title');heading.id='tablohCockpitGuideTitle';
+ const heading = el('h2','cockpit-guide-title');heading.id='tablohCockpitGuideTitle';heading.tabIndex=-1;
  const skipAll = button('cockpit-guide-skip-all',t('تخطّي الإعداد كله','Skip setup'));
  header.append(count,skipAll);
  const body = el('div','cockpit-guide-content'), visual = el('div','cockpit-guide-visual');
@@ -125,19 +126,21 @@ function init() {
  }
  function show(asReplay, continuing=false) {
   if(!safe() || dialog.open || d.querySelector('dialog[open]'))return false;
-  if(!continuing){index=0;replay=asReplay;}
-  preferredFocus = d.activeElement;
+  if(!continuing){index=0;replay=asReplay;preferredFocus=d.activeElement;}
   render();
-  try{dialog.showModal();opened=true;return true}catch{return false}
+  try{dialog.showModal();opened=true;heading.focus({preventScroll:true});return true}catch{return false}
  }
- function finish() {if(!replay)remember();index=0;dialog.close();}
- function move(by) {if(index+by>=entries.length){finish();return;}index=Math.max(0,index+by);render();next.focus();}
- replayButton.onclick=()=>show(true);
+ function resetEntry(){replayButton.textContent=t('إعادة الجولة الإرشادية','Replay setup guide');replayButton.onclick=()=>show(true);}
+ function resume(){if(!show(replay,true))return false;resetEntry();return true;}
+ function finish() {if(!replay)remember();index=0;resetEntry();dialog.close();}
+ function move(by) {if(index+by>=entries.length){finish();return;}index=Math.max(0,index+by);render();heading.focus({preventScroll:true});}
+ resetEntry();
  skipAll.onclick=finish;
  skip.onclick=next.onclick=()=>move(1);
  previous.onclick=()=>move(-1);
  dialog.addEventListener('cancel',e=>{e.preventDefault();finish()});
  dialog.addEventListener('close',()=>{
+  if(dialog.open)return;
   if(!holdFocus&&opened&&preferredFocus?.isConnected)preferredFocus.focus({preventScroll:true});
   opened=false;
  });
@@ -157,29 +160,31 @@ function init() {
   // Let the real control run its own consent/checks. No settings are changed by the guide.
   holdFocus=true;
   dialog.close();
-  const success=data[id][3]?.();
-  if(!success){
-   holdFocus=false;
-   if(show(replay,true))status.textContent=t('الاختيار مش متاح حاليًا. تقدر تكمّل الجولة.','This choice is unavailable here. You can continue the guide.');
+  const result=data[id][3]?.();
+  if(!result){
+   root.requestAnimationFrame(()=>{holdFocus=false;if(resume())status.textContent=t('الاختيار مش متاح حاليًا. تقدر تكمّل الجولة.','This choice is unavailable here. You can continue the guide.');});
    return;
   }
-  const control=d.querySelector('dialog[open]');
-  if(control){
-   control.addEventListener('close',()=>{holdFocus=false;if(safe())show(replay,true);},{once:true});
-  }else{
+  replayButton.textContent=t('متابعة الجولة الإرشادية','Continue setup guide');
+  replayButton.onclick=resume;
+  const restore=()=>root.requestAnimationFrame(()=>{
    holdFocus=false;
-   // The requested real settings panel stays open; return to the same step explicitly.
-   replayButton.textContent=t('متابعة الجولة الإرشادية','Continue setup guide');
-   replayButton.onclick=()=>{if(show(replay,true)){replayButton.textContent=t('إعادة الجولة الإرشادية','Replay setup guide');replayButton.onclick=()=>show(true);}};
-  }
+   if(!d.querySelector('details[open].runtime-menu:not(#driveLauncherPanel)'))resume();
+  });
+  const control=d.querySelector('dialog[open]');
+  if(control)control.addEventListener('close',restore,{once:true});
+  else if(result?.tagName==='DETAILS'){
+   const back=()=>{if(result.open)return;result.removeEventListener('toggle',back);restore();};
+   result.addEventListener('toggle',back);
+  }else holdFocus=false;
  };
  const reconcile=()=>{
   replayButton.disabled=!safe();
-  if(!safe()&&dialog.open)dialog.close();
+  if(!parked()&&dialog.open)dialog.close();
  };
  new MutationObserver(reconcile).observe(d.body,{attributes:true,attributeFilter:['data-driving-safety']});
  root.addEventListener('tabloh-speed',e=>{const value=e.detail?.kmh;if(Number.isFinite(value)||value===null)speed=value;reconcile();});
- root.addEventListener('tabloh-drive-navigation-summary',e=>{phase=e.detail?.phase||'';reconcile();});
+ root.addEventListener('tabloh-drive-navigation-summary',e=>{phase=e.detail?.active||e.detail?.guiding?'guidance':e.detail?.phase||'';reconcile();});
  root.addEventListener('tabloh-management-change',reconcile);
  d.addEventListener('visibilitychange',reconcile);
  reconcile();
@@ -187,8 +192,8 @@ function init() {
   if(!nativeAndroid()||didOffer||doneInPage.has(mode)||prefsViewed()||!safe()||d.getElementById('tabloh-startup')||d.documentElement.dataset.cockpitIntro==='playing')return;
   // Existing customized installations can replay manually; don't re-onboard after upgrading.
   try {
-   const oldKeys=['3al-tabloh:autohome:standby:v1','3al-tabloh:autohome:prayer-place:v1','3al-tabloh:autohome:cards:v1','3al-tabloh:autohome:setup:v1'];
-   if(mode==='autohome'&&oldKeys.some(k=>root.localStorage.getItem(k))){remember();return;}
+   const previousSetup=mode==='autohome'?['3al-tabloh:autohome:standby:v1','3al-tabloh:autohome:prayer-place:v1','3al-tabloh:autohome:cards:v1','3al-tabloh:autohome:display:v1','3al-tabloh:autohome:setup:v1']:['3al-tabloh:drive:design:v1'];
+   if(previousSetup.some(k=>root.localStorage.getItem(k))){remember();return;}
   }catch{}
   if(show(false))didOffer=true;
  };
