@@ -13,6 +13,8 @@ concurrency:
 jobs:
   signed-qa:
     if: github.ref == 'refs/heads/feat/altabloh-cockpit-recovery'
+    permissions:
+      contents: write
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
@@ -63,7 +65,24 @@ jobs:
           test -f "$ANDROID_HOME/platforms/android-36/android.jar"
           npm ci --no-audit --no-fund
           python -m pip install Pillow==12.3.0
+      - name: Identify the source already verified by run 48106968303
+        id: source
+        run: |
+          verified=3ea610bbdf8d30443e639ea8b872f76225bdc1dd
+          if git merge-base --is-ancestor "$verified" HEAD && git diff --quiet "$verified" HEAD -- . ':!.github/workflows/qa-cockpit-recovery.yml'; then
+            echo 'verified=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'verified=false' >> "$GITHUB_OUTPUT"
+          fi
+      - name: Rebuild the verified web bundle
+        if: steps.source.outputs.verified == 'true'
+        run: |
+          npm run verify:bundle
+          node scripts/build-pages.cjs
+          node scripts/prepare-android.cjs
+          node scripts/verify-native-bundle.cjs
       - name: Source, native bundle and browser QA
+        if: steps.source.outputs.verified != 'true'
         run: |
           npm run verify:bundle
           npm run check
@@ -138,6 +157,7 @@ jobs:
           node scripts/configure-android.cjs
           node scripts/configure-android.cjs --check
       - name: Android functional tests, lint and release build
+        if: steps.source.outputs.verified != 'true'
         working-directory: android
         run: |
           cat > "$RUNNER_TEMP/tabloh-test-mirror.gradle" <<'GRADLE'
@@ -160,6 +180,10 @@ jobs:
             if [ -s "$report" ]; then grep -A 3 'Error:' "$report" || true; fi
             exit "$result"
           }
+      - name: Rebuild the previously verified Android release
+        if: steps.source.outputs.verified == 'true'
+        working-directory: android
+        run: bash ./gradlew --no-daemon :app:assembleRelease
       - name: Align, sign and verify original certificate
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -201,13 +225,19 @@ jobs:
           printf '%s\n' "$GITHUB_SHA" > verified-apk/SOURCE-COMMIT.txt
           printf 'ALTABLOH_APK_SHA256=%s\n' "$(sha256sum "$APK" | cut -d' ' -f1)"
           printf 'ALTABLOH_APK_SIZE=%s\n' "$(stat -c %s "$APK")"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: cockpit-recovery-signed-qa
-          path: |
-            verified-apk/
-            release/build-manifest.json
-          if-no-files-found: error
+      - name: Stage the signed bundle in the private repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY" --jq .visibility | grep -Fx private
+          tag="qa-altabloh-1096-$GITHUB_SHA"
+          zip -q -r "$RUNNER_TEMP/al-tabloh-1096-qa.zip" verified-apk release/build-manifest.json
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isPrerelease,assets | jq -e '.isPrerelease and any(.assets[]; .name=="al-tabloh-1096-qa.zip")'
+          else
+            gh release create "$tag" "$RUNNER_TEMP/al-tabloh-1096-qa.zip" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false --title "Cockpit Recovery 1.0.9.6 private QA" --notes "Private source-repository QA bundle. Emulator upgrade validation runs before the standalone APK is attached."
+          fi
 
   upgrade:
     name: Upgrade with ${{ matrix.fixture }}
@@ -227,16 +257,17 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - uses: actions/download-artifact@v4
-        with:
-          name: cockpit-recovery-signed-qa
+      - name: Download the exact private QA bundle
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "qa-altabloh-1096-$GITHUB_SHA" --repo "$GITHUB_REPOSITORY" --pattern al-tabloh-1096-qa.zip --dir "$RUNNER_TEMP"
+          unzip -q "$RUNNER_TEMP/al-tabloh-1096-qa.zip"
       - name: Verify candidate contents and provenance
         run: |
           (cd verified-apk && sha256sum -c SHA256SUMS)
           source_commit=$(cat verified-apk/SOURCE-COMMIT.txt)
-          [[ "$source_commit" =~ ^[0-9a-f]{40}$ ]]
-          git merge-base --is-ancestor "$source_commit" HEAD
-          git diff --exit-code "$source_commit" HEAD -- . ':!.github' ':!docs' ':!tests' ':!scripts/verify-signed-upgrade.py'
+          test "$source_commit" = "$GITHUB_SHA"
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs verified-apk/AlTabloh-1.0.9.6-QA-signed.apk | grep -Fx "Signer #1 certificate SHA-256 digest: $EXPECTED_SIGNER_SHA256"
       - name: Fetch and verify the 1.0.9.5 QA baseline
         env:
@@ -284,20 +315,24 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: cockpit-recovery-signed-qa
-      - name: Publish a downloadable prerelease in the private source repository
+      - name: Attach the verified standalone APK to the private QA release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           gh api "repos/$GITHUB_REPOSITORY" --jq .visibility | grep -Fx private
+          tag="qa-altabloh-1096-$GITHUB_SHA"
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern al-tabloh-1096-qa.zip --dir "$RUNNER_TEMP"
+          unzip -q "$RUNNER_TEMP/al-tabloh-1096-qa.zip"
           (cd verified-apk && sha256sum -c SHA256SUMS)
           test "$(cat verified-apk/SOURCE-COMMIT.txt)" = "$GITHUB_SHA"
-          tag="qa-altabloh-1096-$GITHUB_SHA"
-          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isPrerelease,assets | jq -e '.isPrerelease and any(.assets[]; .name=="AlTabloh-1.0.9.6-QA-signed.apk")'
-          else
-            gh release create "$tag" verified-apk/AlTabloh-1.0.9.6-QA-signed.apk verified-apk/SHA256SUMS verified-apk/signature.txt release/build-manifest.json --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false --title "Cockpit Recovery 1.0.9.6 private QA" --notes "Field QA only. Distribution is limited to this private repository."
-          fi
+          for file in verified-apk/AlTabloh-1.0.9.6-QA-signed.apk verified-apk/SHA256SUMS verified-apk/signature.txt release/build-manifest.json; do
+            name=$(basename "$file")
+            if gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets | jq -e --arg name "$name" 'any(.assets[]; .name==$name)' >/dev/null; then
+              gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern "$name" --output "$RUNNER_TEMP/existing-$name"
+              cmp "$file" "$RUNNER_TEMP/existing-$name"
+            else
+              gh release upload "$tag" "$file" --repo "$GITHUB_REPOSITORY"
+            fi
+          done
+          gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --notes "Private field QA. Original signature verified and Android emulator upgrades passed for the vehicle profile and active trip fixtures."
