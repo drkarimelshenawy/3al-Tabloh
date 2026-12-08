@@ -17,7 +17,7 @@ const styleFiles=['autohome-prayer-card.css','autohome-weather-card.css'];
     '<style>.slot{container:autohome-card/size;width:360px;height:132px}.slot>article{height:100%;width:100%}</style><body><div class=slot id=pray><article></article></div><div class=slot id=weather><article></article></div>'+
     scriptFiles.map(n=>'<script src="'+n+'"></script>').join('')+'<script>TablohAutoHomeCards.prayer(document.querySelector("#pray>article"));TablohAutoHomeCards.weather(document.querySelector("#weather>article"))</script>'});
    });
-   await page.route('https://api.open-meteo.com/**',route=>route.fulfill({json:{timezone:'Africa/Cairo',current:{time:'2026-12-08T14:00',temperature_2m:24,weather_code:2,is_day:1},daily:{time:['2026-12-08'],temperature_2m_max:[26],temperature_2m_min:[17]}}}));
+   await page.route('https://api.open-meteo.com/**',route=>route.fulfill({headers:{'access-control-allow-origin':'*'},json:{timezone:'Africa/Cairo',current:{time:'2026-12-08T14:00',temperature_2m:24,weather_code:2,is_day:1},daily:{time:['2026-12-08'],temperature_2m_max:[26],temperature_2m_min:[17]}}}));
    await page.clock.setFixedTime(new Date('2026-12-08T12:00:00Z'));
    await page.addInitScript(()=>{
     localStorage.setItem('3al-tabloh:autohome:prayer-place:v1',JSON.stringify({kind:'city',id:'damanhur'}));
