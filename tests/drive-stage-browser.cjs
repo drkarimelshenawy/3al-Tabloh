@@ -29,7 +29,8 @@ const path=require('node:path'),http=require('node:http');
     await page.locator('#cockpitEntry').waitFor({state:'attached'});
     if(mode==='drive'){
      assert.equal(await page.locator('#cockpitEntry').isVisible(),false,'no preparation screen during normal Drive entry');
-     await page.locator('#tabloh-startup .tabloh-startup-photo').waitFor();
+     await page.locator('#tabloh-startup .tabloh-drive-boot').waitFor();
+     assert.equal(await page.locator('#tabloh-startup img').count(),0,'Drive animation does not wait on cover art');
     }else await page.locator('#cockpitEntry').waitFor();
     assert.equal(await page.locator('#cockpit').isVisible(),false);
     assert.equal(await page.locator('.module-app-header,.unified-module-nav,.clock-tile:visible,.drive-hub,.links-tile').count(),0);
