@@ -1,3 +1,4 @@
+# The full gate includes the foreground Android permission lifecycle.
 name: Navigation Stability 1.0.9.7 signed QA
 on:
   push:

@@ -46,13 +46,13 @@ async function ui(localPack=null, shared=false){
  const elements=Object.fromEntries(['navigationPanel','navJourney','navSettings','navDestination','navMode','navAvoidTolls','navAvoidHighways'].map(k=>[k,new Element()]));elements.navMode.value='driving';
  const document=new Element();Object.assign(document,{createElement:()=>new Element(),getElementById:id=>elements[id],documentElement:{lang:'en'},body:{dataset:{}},activeElement:null,querySelector:()=>null,querySelectorAll:()=>[],hidden:false});
  let fix,failedFix,mapClick,latest,requests=0,clearWatches=0,time=Date.now(),pending,hold=false,fail=false;
- const places=new Map(),timers=new Map();
- let acquired=0;
- const gps=shared?{locate(){acquired++},acquireNavigation(){acquired++},releaseNavigation(){}}:null;
+ const places=new Map(),timers=new Map(),listeners=new Map();
+ let acquired=0,requestingPermission=false;
+ const gps=shared?{locate(){acquired++},acquireNavigation(){acquired++},releaseNavigation(){},isRequestingPermission:()=>requestingPermission}:null;
  const summary=[],lines=[];
  const handle={addTo(){return this},remove(){},setLatLng(){},getBounds(){return []}};
  const L={map(){let center={lat:30,lng:31};return {setView([lat,lng]){center={lat,lng};return this},panTo([lat,lng]){center={lat,lng}},getCenter(){return center},distance({lat,lng},[y,x]){return Math.hypot(y-lat,x-lng)*111000},getZoom(){return 16},fitBounds(){},invalidateSize(){},on(type,handler){if(type==='click')mapClick=handler}}},tileLayer:()=>handle,circleMarker:()=>handle,geoJSON:()=>handle};
- const root={document,confirm:()=>true,localStorage:{getItem:key=>places.get(key),setItem:(key,value)=>places.set(key,value)},TablohNavigationCore:core,L,navigator:{geolocation:{watchPosition(success,failure){fix=success;failedFix=failure;return 0},clearWatch(){clearWatches++}}},speechSynthesis:{cancel(){},speak(msg){lines.push(msg.text)}},addEventListener(){},dispatchEvent(e){if(e.type==='tabloh-drive-navigation-summary'){latest=e.detail;summary.push(e.detail.phase)}}};
+ const root={document,confirm:()=>true,localStorage:{getItem:key=>places.get(key),setItem:(key,value)=>places.set(key,value)},TablohNavigationCore:core,L,navigator:{geolocation:{watchPosition(success,failure){fix=success;failedFix=failure;return 0},clearWatch(){clearWatches++}}},speechSynthesis:{cancel(){},speak(msg){lines.push(msg.text)}},addEventListener(type,handler){const list=listeners.get(type)||[];list.push(handler);listeners.set(type,list)},dispatchEvent(e){if(e.type==='tabloh-drive-navigation-summary'){latest=e.detail;summary.push(e.detail.phase)}for(const fn of listeners.get(e.type)||[])fn(e);}};
  if(gps)root.TablohGpsScreen=gps;
  if(localPack){
   root.TablohOfflineRouting=require('../cockpit/offline-routing.js');
@@ -73,7 +73,9 @@ async function ui(localPack=null, shared=false){
  const button=label=>[...children(elements.navJourney),...children(elements.navSettings)].find(x=>x.textContent===label||x.attributes['aria-label']===label);
  const flush=()=>new Promise(r=>setImmediate(r));
  return {latest:()=>latest,summary,lines,requests:()=>requests,clearWatches:()=>clearWatches,time:()=>time,
-  acquireCount:()=>acquired,
+  acquireCount:()=>acquired,setPermissionPending:value=>{requestingPermission=value},hasLocationDeadline:()=>timers.has(12000),
+  sharedFix:async p=>{time+=1000;root.dispatchEvent({type:'tabloh-gps-fix',detail:{phase:'located',fix:{lat:p[1],lon:p[0],accuracy:4,timestamp:time}}});await flush()},
+
   openFromCard:async()=>{document.dispatchEvent({type:'tabloh-open-navigation-map',detail:{center:[30,31],zoom:16,following:true}});await flush()},
   deadline:async ms=>{const t=timers.get(ms);assert.ok(t,'location deadline was installed');clearTimeout(t.id);timers.delete(ms);t.fn();await flush()},
   status:()=>children(elements.navJourney).find(x=>x.className==='tabloh-nav-status')?.textContent,
@@ -238,4 +240,17 @@ test('approximate fresh fix can preview while only a precise fix can enable guid
  assert.equal(a.button('Start guidance').disabled,true);
  await a.fix(point(0));
  assert.equal(a.button('Start guidance').disabled,false);
+});
+
+
+test('the Android permission dialog suspends the preview deadline and resumes once foregrounded',async()=>{
+ const a=await ui(null,true);
+ await a.press('Choose on map');a.choose(coords.at(-1));await a.press('Preview route');
+ assert.equal(a.hasLocationDeadline(),true);
+ a.setPermissionPending(true);await a.visibility(true);
+ assert.equal(a.hasLocationDeadline(),false);
+ a.stepClock(20000);a.setPermissionPending(false);await a.visibility(false);
+ assert.equal(a.hasLocationDeadline(),true);
+ await a.sharedFix(point(0));
+ assert.equal(a.requests(),1);assert.equal(a.latest().phase,'preview');
 });

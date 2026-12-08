@@ -53,7 +53,7 @@
   return {direction,reset};
  }
  function createSession(plugin,notify,clock=()=>Date.now(),timers=root){
-  let generation=0,watchId=null,pending=false,retryTimer=null,healthTimer=null,attempts=0;
+  let generation=0,watchId=null,pending=false,requestingPermission=false,retryTimer=null,healthTimer=null,attempts=0;
   let lastFix=null,lastMapFix=null,lastReadingAt=null,providerIdle=null,unclearedId=null;
   const course=createCourseTracker();
   const report=phase=>notify({phase,kmh:null});
@@ -124,7 +124,9 @@
     let permission=await plugin.checkPermissions();
     if(token!==generation)return false;
     if(permission?.location!=='granted'&&prompt){
-     permission=await plugin.requestPermissions({permissions:['location']});
+     requestingPermission=true;
+     try{permission=await plugin.requestPermissions({permissions:['location']})}
+     finally{if(token===generation)requestingPermission=false}
     }
     if(token!==generation)return false;
     if(permission?.location!=='granted'){report('denied');return false;}
@@ -192,11 +194,11 @@
    }
   }
   function stop(){
-   ++generation;pending=false;cancelRetry();cancelHealth();attempts=0;lastFix=null;lastMapFix=null;lastReadingAt=null;course.reset();
+   ++generation;pending=false;requestingPermission=false;cancelRetry();cancelHealth();attempts=0;lastFix=null;lastMapFix=null;lastReadingAt=null;course.reset();
    const id=watchId??unclearedId;watchId=null;report('stopped');
    return id!==null?closeWatch(id).catch(()=>{}):Promise.resolve();
   }
-  return Object.freeze({start,stop,isActive:()=>watchId!==null,isPending:()=>pending});
+  return Object.freeze({start,stop,isActive:()=>watchId!==null,isPending:()=>pending,isRequestingPermission:()=>requestingPermission});
  }
  function init(){
   const doc=root.document;
@@ -222,11 +224,11 @@
    'error-active':['انقطعت قراءة GPS. اضغط إيقاف لإغلاق الجلسة، ثم أعد المحاولة.','GPS reading failed. Tap Stop to close the session before retrying.']
   };
   const plugin=(root.Capacitor?.isNativePlatform?.()===true||root.TablohNativeApp===true)?(root.TablohDriveNative?.plugin('Geolocation')||root.Capacitor?.Plugins?.Geolocation):null;
-  let session,wanted=false,navigationWanted=false,permissionPending=false,currentPhase='stopped',lastUpdate=null;
+  let session,wanted=false,navigationWanted=false,currentPhase='stopped',lastUpdate=null;
   let retrying=false,request=0,explicitStopped=false;
   function update({phase,kmh=null,timestamp=0,fix=null,mapFix=null}){
    if(retrying&&phase==='stopped')phase='recovering';
-   currentPhase=phase;permissionPending=phase==='request';
+   currentPhase=phase;
    lastUpdate={phase,fix,mapFix,kmh};
    // In-memory, foreground-only map input. No second watch, persistence or upload.
    if(!doc.hidden||phase==='stopped')root.dispatchEvent?.(new CustomEvent('tabloh-gps-fix',{detail:doc.hidden?{phase,fix:null,mapFix:null,kmh:null}:lastUpdate}));
@@ -260,6 +262,7 @@
   root.TablohGpsScreen=Object.freeze({
    startIfGranted(){if(!explicitStopped)return start(false)},
    retry,
+   isRequestingPermission:session.isRequestingPermission,
    acquireNavigation(prompt=true){
     if(doc.hidden||(!prompt&&explicitStopped))return;
     navigationWanted=true;explicitStopped=false;
@@ -284,7 +287,11 @@
   startButton.addEventListener('click',()=>{explicitStopped=false;void start()});
   stopButton.addEventListener('click',()=>{request++;explicitStopped=true;wanted=false;navigationWanted=false;void session.stop();});
   doc.addEventListener('visibilitychange',()=>{
-   if(doc.hidden){if(retrying&&!permissionPending)request++;if(!permissionPending)void session.stop();}
+   if(doc.hidden){
+    if(session.isRequestingPermission())return;
+    if(retrying)request++;
+    void session.stop();
+   }
    else if((wanted||navigationWanted)&&!session.isActive()&&!session.isPending())void session.start(false);
   });
   root.addEventListener('online',()=>{

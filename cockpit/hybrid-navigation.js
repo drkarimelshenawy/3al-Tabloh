@@ -103,7 +103,7 @@
   const stage=doc.getElementById('navJourney'),settings=doc.getElementById('navSettings'),input=doc.getElementById('navDestination');
   if(!stage||!settings||!input)return;
   const safe=()=>doc.body.dataset.drivingSafety!=='active';
-  let previewAfterFix=false,locationDeadline=null,mapFix=null,mapFixAt=0,retryAction=null,mapZoom=16,lastZoomAt=0,manualZoom=false,autoZoom=false,recenterPending=false;
+  let previewAfterFix=false,pausedForPermission=false,locationDeadline=null,mapFix=null,mapFixAt=0,retryAction=null,mapZoom=16,lastZoomAt=0,manualZoom=false,autoZoom=false,recenterPending=false;
   const controls=doc.createElement('div');controls.className='tabloh-nav-tools';const mapBox=doc.createElement('div');mapBox.className='tabloh-map';mapBox.setAttribute('aria-label',say('خريطة الملاحة','Navigation map'));
   const status=doc.createElement('p'),guidance=doc.createElement('section'),cue=doc.createElement('p'),distanceLabel=doc.createElement('strong'),progress=doc.createElement('p'),results=doc.createElement('div'),alternatives=doc.createElement('div');status.setAttribute('role','status');guidance.className='tabloh-nav-guidance';guidance.hidden=true;cue.className='tabloh-nav-cue';cue.setAttribute('aria-live','polite');distanceLabel.className='tabloh-nav-distance';const turnIcon=doc.createElement('span');turnIcon.className='tabloh-nav-turn-icon';turnIcon.setAttribute('aria-hidden','true');guidance.append(turnIcon,distanceLabel,cue,progress);progress.className='tabloh-nav-progress';results.className='tabloh-nav-results';
   const privacy=doc.createElement('p');privacy.textContent=say('الخرائط أونلاين ترسل مربعات الخريطة والبحث ونقطتي المسار إلى OpenStreetMap وPhoton وOSRM. البحث القريب يرسل موقعًا تقريبيًا عند طلبه. اتبع لافتات الطريق.','Online maps send map tile areas, searches and route endpoints to OpenStreetMap, Photon and OSRM. Nearby search shares an approximate location only on request. Follow road signs.');
@@ -555,7 +555,7 @@ if(!enabled){status.textContent=say('فعّل الملاحة أولًا','Enable
   function freshMapFix(){return mapFix&&Date.now()-mapFix.timestamp<=FIX_AGE_MS?mapFix:null}
   function cancelLocationWait(){
    clearTimeout(locationDeadline);locationDeadline=null;
-   previewAfterFix=false;recenterPending=false;pendingNear=null;
+   pausedForPermission=false;previewAfterFix=false;recenterPending=false;pendingNear=null;
   }
   function locationUnavailable(message){
    const action=previewAfterFix?previewRoute:recenterPending?locate:null;
@@ -564,13 +564,13 @@ if(!enabled){status.textContent=say('فعّل الملاحة أولًا','Enable
    status.textContent=message;
    if(action)showRetry(action);
   }
-  function requestLocation(){
+  function requestLocation(prompt=true){
    clearTimeout(locationDeadline);
    locationDeadline=setTimeout(()=>{
     if(!sharedLocation)void releaseNavigationWatch();
     locationUnavailable(say('مفيش قراءة موقع حديثة. راجع الإذن والإشارة وحاول تاني.','No recent location fix. Check permissions and signal, then try again.'));
    },LOCATION_WAIT_MS);
-   return ensureLocation();
+   return ensureLocation(prompt);
   }
   async function findLocalRoute(origin,target){
    await regionsReady;
@@ -867,11 +867,17 @@ if(!enabled){status.textContent=say('فعّل الملاحة أولًا','Enable
   root.addEventListener('pagehide',()=>{clearInterval(freshnessTimer);resetNearby();cancelMotion();turnMarker.clear();compass?.destroy();compass=null});
   doc.addEventListener('visibilitychange',()=>{
    if(doc.hidden){
+    if(locationDeadline!==null&&sharedLocation&&root.TablohGpsScreen?.isRequestingPermission?.()){
+     clearTimeout(locationDeadline);locationDeadline=null;pausedForPermission=true;return;
+    }
     resetNearby();cancelLocationWait();searchGeneration++;searchRequest?.abort();searchRequest=null;search.disabled=false;
     suspendedFollow=guiding||watch!==null||sharedLocation;
     generation++;routeRequest?.abort();routeRequest=null;requesting=false;calculate.disabled=!destination;offRoute=0;
     void releaseNavigationWatch();clearFix();
    }else{
+    if(pausedForPermission){
+     pausedForPermission=false;void requestLocation(false);return;
+    }
     if(suspendedFollow&&enabled)void ensureLocation(false);
     suspendedFollow=null;
    }
