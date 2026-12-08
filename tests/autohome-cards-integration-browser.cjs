@@ -36,9 +36,19 @@ const root=path.resolve(__dirname,'..'),mime={'.html':'text/html','.js':'text/ja
    assert.deepEqual(await slot.boundingBox(),original,'prayer must not move vehicle slot');
    await slot.getByRole('button',{name:'Choose prayer-times location'}).click();
    const prayer=page.locator('dialog.autohome-prayer-settings');await prayer.locator('select').selectOption('cairo');if(await prayer.evaluate(el=>el.open))await prayer.getByRole('button',{name:'Close'}).click();
-   const prayers=slot.locator('.prayer-time');
-   await prayers.first().waitFor();assert.equal(await prayers.count(),5);
-   assert.match(await slot.locator('.prayer-source').textContent(),/Calculated/);
+   const compact=slot.locator('.prayer-summary');
+   if(await compact.isVisible()){
+    await compact.click();
+    const full=page.locator('.prayer-full[open]');
+    await full.locator('.prayer-time').first().waitFor();
+    assert.equal(await full.locator('.prayer-time:visible').count(),5);
+    assert.match(await full.locator('.prayer-source').textContent(),/Calculated/);
+    await full.getByRole('button',{name:'Close'}).click();
+   }else{
+    const prayers=slot.locator('.prayer-time');
+    await prayers.first().waitFor();assert.equal(await prayers.count(),5);
+    assert.match(await slot.locator('.prayer-source').textContent(),/Calculated/);
+   }
    await choose('Today’s weather');
    assert.equal(requests,0,'weather must not fetch until chosen');
    await slot.getByRole('button',{name:'Choose weather location'}).click();
