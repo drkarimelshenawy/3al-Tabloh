@@ -142,12 +142,14 @@
     catch{pinStatus.textContent=say('تعذر طلب الاختصار من اللانشر الحالي.','Could not request a shortcut from the current launcher.')}
     finally{pinBusy=false;void loadPin()}
    });
+   details.setAttribute('data-drive-setup-details','');
    details.addEventListener('click',openSetup);
    root.addEventListener('tabloh-management-change',()=>{if(!launcherAllowed()&&setup?.open)setup.close();void loadPin()});
    panel.addEventListener('toggle',()=>{if(panel.open)void loadPin()});
    doc.addEventListener('visibilitychange',()=>{if(doc.visibilityState==='visible'){if(panel.open)void loadPin();void refreshSetup()}});
    let offerPending=false;
    const offer=async()=>{
+    if(root.TablohCockpitGuide?.ownsFirstRun)return;
     if(offerPending||mode()!=='autohome'||done()||!parked()||doc.visibilityState!=='visible')return;
     if(doc.getElementById('tabloh-startup')||doc.documentElement.dataset?.cockpitIntro==='playing')return;
     offerPending=true;
