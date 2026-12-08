@@ -97,3 +97,5 @@
   max-width:min(calc(100% - 151px),12rem);
  }
 }
+
+.precision-ui .nav-compass .cockpit-v4-map[hidden]{display:none!important}

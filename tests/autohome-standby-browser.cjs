@@ -90,6 +90,7 @@ const layouts=[['signature',1280,640,'ar'],['mono',390,844,'en'],['night',640,24
   await page.evaluate(()=>dispatchEvent(new CustomEvent('tabloh-drive-navigation-summary',{detail:{phase:'idle'}})));
   await start.click();await page.evaluate(()=>dispatchEvent(new CustomEvent('tabloh-speed',{detail:{kmh:20}})));
   await state.waitFor({state:'hidden'});assert.ok(await start.isDisabled());
+  await page.waitForFunction(()=>history.state?.tablohAutoHomeStandby!==true);
   await page.reload();await start.click();assert.equal(await state.getAttribute('data-theme'),'orbit','settings persist after reload');
   await page.goto(base+'?mode=drive');await page.locator('.auto-stage').waitFor();
   assert.equal(await page.locator('.standby-open,.tabloh-standby,.standby-config').count(),0);

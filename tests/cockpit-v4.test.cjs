@@ -47,7 +47,7 @@ test('map uses existing GPS and trip state, no additional watcher, raw coordinat
  assert.ok(js.includes('gpsStart.click()'));assert.ok(js.includes("'tabloh-gps-fix'"));assert.ok(gps.includes("'tabloh-gps-fix'"));
  assert.ok(js.includes("'tabloh-trip-summary'"));assert.ok(trip.includes("'tabloh-trip-summary'"));
  assert.ok(js.includes("https://tile.openstreetmap.org/{z}/{x}/{y}.png"));
- assert.ok(js.includes('OpenStreetMap</a>'));assert.ok(js.includes('map.remove()'));assert.ok(js.includes('lastFix=null;stopMap()'));
+ assert.ok(js.includes('OpenStreetMap</a>'));assert.ok(js.includes('map.remove()'));assert.ok(js.includes('lastFix=null;setMapVisible(false)'));
  assert.ok(!/watchPosition|requestPermissions|fetch\s*\(|XMLHttpRequest|sendBeacon|indexedDB|prefetch\s*\(/.test(js));
  assert.ok(js.includes("root.localStorage.setItem(PREF,'yes')"));
 });

@@ -3,7 +3,7 @@
  'use strict';
  const MAX_AGE_MS=15000,MAX_ACCURACY_M=50,MAX_SPEED_MPS=100,MAP_ACCURACY_M=150;
  const RETRY_MS=[2000,5000,10000];
- const isWatchTimeout=error=>error?.code==='OS-PLUG-GLOC-0010';
+ const retryable=error=>['OS-PLUG-GLOC-0002','OS-PLUG-GLOC-0010'].includes(error?.code);
  function fresh(fix,now){return !!fix&&now-fix.timestamp<=MAX_AGE_MS&&fix.timestamp<=now+2000}
  function speedKmh(position,now=Date.now()){
   if(!position||!position.coords||!Number.isFinite(position.timestamp)||
@@ -53,22 +53,47 @@
   return {direction,reset};
  }
  function createSession(plugin,notify,clock=()=>Date.now(),timers=root){
-  let generation=0,watchId=null,pending=false,retryTimer=null,attempts=0,lastFix=null,lastMapFix=null,lastReadingAt=null;
-  let providerIdle=null;
+  let generation=0,watchId=null,pending=false,retryTimer=null,healthTimer=null,attempts=0;
+  let lastFix=null,lastMapFix=null,lastReadingAt=null,providerIdle=null,unclearedId=null;
   const course=createCourseTracker();
-  const report=(phase,kmh=null)=>notify({phase,kmh});
-  function clearProviderWatch(id){
-   const clearing=Promise.resolve(providerIdle).then(()=>plugin.clearWatch({id})).catch(()=>{});
-   providerIdle=clearing;
-   return clearing.finally(()=>{if(providerIdle===clearing)providerIdle=null});
+  const report=phase=>notify({phase,kmh:null});
+  async function clearWatch(id){
+   unclearedId=id;
+   try{await plugin.clearWatch({id})}catch(error){if(error?.code!=='OS-PLUG-GLOC-0012')throw error}
+   unclearedId=null;
   }
-  function cancelRetry(){
-   if(retryTimer!==null){timers.clearTimeout(retryTimer);retryTimer=null}
+  function closeWatch(id){
+   const closing=Promise.resolve(providerIdle).then(()=>clearWatch(id));
+   providerIdle=closing.catch(()=>{});
+   const idle=providerIdle;
+   return closing.finally(()=>{if(providerIdle===idle)providerIdle=null});
+  }
+  function cancelHealth(){if(healthTimer!==null)timers.clearTimeout(healthTimer);healthTimer=null}
+  function cancelRetry(){if(retryTimer!==null)timers.clearTimeout(retryTimer);retryTimer=null}
+  function checkHealth(action,ms=MAX_AGE_MS+1){
+   cancelHealth();
+   healthTimer=timers.setTimeout(()=>{healthTimer=null;action()},ms);
+   healthTimer?.unref?.();
   }
   function publish(phase,now,kmh=null,timestamp=0){
    const fix=fresh(lastFix,now)?lastFix:null;
-   const mapFix=fix||(fresh(lastMapFix,now)?lastMapFix:null);
+   const mapFix=fresh(lastMapFix,now)?lastMapFix:fix;
    notify({phase,kmh,timestamp,fix,mapFix});
+  }
+  function recover(token){
+   if(token!==generation||retryTimer!==null)return;
+   cancelHealth();course.reset();
+   if(attempts>=RETRY_MS.length){
+    publish('error-active',clock());return;
+   }
+   retryTimer=timers.setTimeout(()=>{
+    retryTimer=null;
+    if(token!==generation||watchId===null)return;
+    const id=watchId;watchId=null;
+    void start(false,true,id);
+   },RETRY_MS[attempts++]);
+   retryTimer?.unref?.();
+   publish('recovering',clock());
   }
   async function start(prompt=true,recovery=false,previousId=null){
    if(pending||watchId!==null)return false;
@@ -79,44 +104,46 @@
    }
    if(!recovery){attempts=0;lastFix=null;lastMapFix=null;lastReadingAt=null;course.reset()}
    const token=++generation;pending=true;
+   // A delayed native handle is cleaned up before a replacement can open.
+   const startupExpired=()=>{
+    if(token!==generation||!pending)return;
+    generation++;pending=false;report('error-active');
+   };
    if(!recovery)report('request');
    try{
-    if(previousId!==null)await clearProviderWatch(previousId);
-    else if(providerIdle)await providerIdle;
-    if(token!==generation)return false;
+    if(providerIdle||previousId!==null||unclearedId!==null){
+     checkHealth(startupExpired);
+     if(previousId!==null)await closeWatch(previousId);
+     else{
+      if(providerIdle)await providerIdle;
+      if(token===generation&&unclearedId!==null)await closeWatch(unclearedId);
+     }
+     if(token!==generation)return false;
+     cancelHealth();
+    }
     let permission=await plugin.checkPermissions();
     if(token!==generation)return false;
     if(permission?.location!=='granted'&&prompt){
      permission=await plugin.requestPermissions({permissions:['location']});
     }
     if(token!==generation)return false;
-    // Precise location is required for credible speed; coarse alone is insufficient.
     if(permission?.location!=='granted'){report('denied');return false;}
     if(!recovery)report('waiting');
     let finishOpen;
     const opening=new Promise(resolve=>{finishOpen=resolve});
     providerIdle=opening;
+    let receivedAt=null,terminal=false,startupError=null;
+    checkHealth(startupExpired);
     try{
-     const proposedId=await plugin.watchPosition({
-      enableHighAccuracy:true,timeout:35000,maximumAge:10000,
-      minimumUpdateInterval:1000,interval:2000,enableLocationFallback:true
-     },(position,error)=>{
+     const onPosition=(position,error)=>{
+
       if(token!==generation)return;
       const now=clock();
       if(error){
+       if(watchId===null){startupError=error;return}
        course.reset();
-       if(!isWatchTimeout(error)){cancelRetry();lastFix=null;lastMapFix=null;report('error-active');return;}
-       if(retryTimer!==null)return;
-       if(attempts>=RETRY_MS.length){publish('error-active',now);return}
-       // Some Android providers end their watch on timeout. Clear it before starting
-       // one replacement, without a new permission prompt or a fake "stopped" state.
-       retryTimer=timers.setTimeout(()=>{
-        retryTimer=null;
-        if(token!==generation||watchId===null)return;
-        const id=watchId;watchId=null;
-        void start(false,true,id);
-       },RETRY_MS[attempts++]);
-       publish('recovering',now);return;
+       if(retryable(error)){recover(token);return;}
+       terminal=true;cancelRetry();cancelHealth();lastFix=null;lastMapFix=null;report('error-active');return;
       }
       const timestamp=position?.timestamp;
       if(Number.isFinite(timestamp)&&timestamp<=now+2000&&now-timestamp<=MAX_AGE_MS){
@@ -126,39 +153,48 @@
       const fix=locationFix(position,now);
       if(fix&&(!lastFix||fix.timestamp>lastFix.timestamp))fix.heading=course.direction(fix,position.coords.speed);
       else if(fix&&lastFix?.timestamp===fix.timestamp)fix.heading=lastFix.heading;
-      else if(!fix)course.reset();
       const mapFix=fix||locationFix(position,now,MAP_ACCURACY_M);
       if(mapFix){
-       cancelRetry();attempts=0;
+       startupError=null;
+       if(receivedAt===null||mapFix.timestamp>receivedAt||terminal){
+        const advancing=!lastMapFix||mapFix.timestamp>lastMapFix.timestamp;
+        receivedAt=mapFix.timestamp;terminal=false;
+        if(advancing){cancelRetry();attempts=0;}
+        if(watchId!==null&&retryTimer===null)checkHealth(()=>recover(token),MAX_AGE_MS+1-Math.max(0,now-mapFix.timestamp));
+       }
        if(!lastMapFix||mapFix.timestamp>=lastMapFix.timestamp)lastMapFix=mapFix;
        if(fix&&(!lastFix||fix.timestamp>=lastFix.timestamp))lastFix=fix;
       }
       const kmh=speedKmh(position,now);
-      publish(kmh!==null?'tracking':fresh(lastFix,now)?'located':fresh(lastMapFix,now)?'approximate':'weak',now,kmh,position?.timestamp);
-     });
+      publish(kmh!==null?'tracking':fresh(lastFix,now)?'located':fresh(lastMapFix,now)?'approximate':'weak',now,kmh,timestamp);
+     };
+     const proposedId=await plugin.watchPosition({
+      enableHighAccuracy:true,timeout:35000,maximumAge:10000,
+      minimumUpdateInterval:1000,interval:2000,enableLocationFallback:true
+     },onPosition);
      if(token!==generation){
-      if(typeof proposedId==='string'&&proposedId)await Promise.resolve(plugin.clearWatch({id:proposedId})).catch(()=>{});
+      if(typeof proposedId==='string'&&proposedId)await clearWatch(proposedId).catch(()=>{});
       return false;
      }
      if(typeof proposedId!=='string'||!proposedId){
-      report('error');return false;
+      cancelHealth();report('error');return false;
      }
      watchId=proposedId;
+     if(startupError)onPosition(null,startupError);
+     if(!terminal&&retryTimer===null)checkHealth(()=>recover(token),receivedAt===null?MAX_AGE_MS+1:MAX_AGE_MS+1-Math.max(0,clock()-receivedAt));
      return true;
     }finally{if(providerIdle===opening)providerIdle=null;finishOpen()}
    }catch{
-    if(token===generation)report('error');
+    if(token===generation){cancelHealth();report('error-active')}
     return false;
    }finally{
     if(token===generation)pending=false;
    }
   }
   function stop(){
-   ++generation;pending=false;cancelRetry();attempts=0;lastFix=null;lastMapFix=null;lastReadingAt=null;course.reset();
-   const id=watchId;watchId=null;report('stopped');
-   return id!==null
-    ?clearProviderWatch(id)
-    :Promise.resolve();
+   ++generation;pending=false;cancelRetry();cancelHealth();attempts=0;lastFix=null;lastMapFix=null;lastReadingAt=null;course.reset();
+   const id=watchId??unclearedId;watchId=null;report('stopped');
+   return id!==null?closeWatch(id).catch(()=>{}):Promise.resolve();
   }
   return Object.freeze({start,stop,isActive:()=>watchId!==null,isPending:()=>pending});
  }
@@ -216,23 +252,23 @@
    return session.start(prompt);
   }
   // The map can explicitly retry the same foreground session after a GPS error.
-  async function retry(forScreen=true){
+  async function retry(forScreen=true,prompt=true){
    if(retrying||doc.hidden||session.isPending())return;
    retrying=true;explicitStopped=false;const token=++request;
-   try{await session.stop();if(token===request&&!doc.hidden)await start(true,forScreen)}finally{retrying=false}
+   try{await session.stop();if(token===request&&!doc.hidden)await start(prompt,forScreen)}finally{retrying=false}
   }
   root.TablohGpsScreen=Object.freeze({
    startIfGranted(){if(!explicitStopped)return start(false)},
    retry,
-   acquireNavigation(){
-    if(doc.hidden)return;
+   acquireNavigation(prompt=true){
+    if(doc.hidden||(!prompt&&explicitStopped))return;
     navigationWanted=true;explicitStopped=false;
-    if(currentPhase==='error-active')return retry(false);
+    if(currentPhase==='error-active')return retry(false,prompt);
     if(session.isActive()&&lastUpdate){
      root.dispatchEvent(new CustomEvent('tabloh-gps-fix',{detail:lastUpdate}));
      return;
     }
-    if(!session.isPending())return start(true,false);
+    if(!session.isPending())return start(prompt,false);
    },
    releaseNavigation(){
     if(!navigationWanted)return;
@@ -248,8 +284,11 @@
   startButton.addEventListener('click',()=>{explicitStopped=false;void start()});
   stopButton.addEventListener('click',()=>{request++;explicitStopped=true;wanted=false;navigationWanted=false;void session.stop();});
   doc.addEventListener('visibilitychange',()=>{
-   if(doc.visibilityState==='hidden'){if(retrying&&!permissionPending)request++;if(!permissionPending)void session.stop();}
+   if(doc.hidden){if(retrying&&!permissionPending)request++;if(!permissionPending)void session.stop();}
    else if((wanted||navigationWanted)&&!session.isActive()&&!session.isPending())void session.start(false);
+  });
+  root.addEventListener('online',()=>{
+   if((wanted||navigationWanted)&&currentPhase==='error-active')void retry(wanted,false);
   });
   root.addEventListener('pagehide',()=>{request++;void session.stop();},{once:true});
   update({phase:'stopped'});

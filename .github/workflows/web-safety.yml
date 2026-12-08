@@ -11,6 +11,7 @@ on:
       - '!feat/official-unified-1.0.8.1-accounts-qa-20261202' # one dedicated signed QA gate
       - '!feat/altabloh-persistent-config-1082-20261202' # one dedicated signed QA gate
       - fix/**
+      - "!fix/altabloh-navigation-stability" # dedicated signed navigation QA
       - refactor/**
       - deploy/**
   pull_request:

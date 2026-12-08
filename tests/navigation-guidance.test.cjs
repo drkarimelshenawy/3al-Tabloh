@@ -42,15 +42,18 @@ class Element{
  dispatchEvent(event){this.handlers.get(event.type)?.(event)}
  get childElementCount(){return this.children.length}
 }
-async function ui(localPack=null){
+async function ui(localPack=null, shared=false){
  const elements=Object.fromEntries(['navigationPanel','navJourney','navSettings','navDestination','navMode','navAvoidTolls','navAvoidHighways'].map(k=>[k,new Element()]));elements.navMode.value='driving';
- const document=new Element();Object.assign(document,{createElement:()=>new Element(),getElementById:id=>elements[id],documentElement:{lang:'en'},body:{dataset:{}},hidden:false});
+ const document=new Element();Object.assign(document,{createElement:()=>new Element(),getElementById:id=>elements[id],documentElement:{lang:'en'},body:{dataset:{}},activeElement:null,querySelector:()=>null,querySelectorAll:()=>[],hidden:false});
  let fix,failedFix,mapClick,latest,requests=0,clearWatches=0,time=Date.now(),pending,hold=false,fail=false;
- const places=new Map();
+ const places=new Map(),timers=new Map();
+ let acquired=0;
+ const gps=shared?{locate(){acquired++},acquireNavigation(){acquired++},releaseNavigation(){}}:null;
  const summary=[],lines=[];
  const handle={addTo(){return this},remove(){},setLatLng(){},getBounds(){return []}};
  const L={map(){let center={lat:30,lng:31};return {setView([lat,lng]){center={lat,lng};return this},panTo([lat,lng]){center={lat,lng}},getCenter(){return center},distance({lat,lng},[y,x]){return Math.hypot(y-lat,x-lng)*111000},getZoom(){return 16},fitBounds(){},invalidateSize(){},on(type,handler){if(type==='click')mapClick=handler}}},tileLayer:()=>handle,circleMarker:()=>handle,geoJSON:()=>handle};
  const root={document,confirm:()=>true,localStorage:{getItem:key=>places.get(key),setItem:(key,value)=>places.set(key,value)},TablohNavigationCore:core,L,navigator:{geolocation:{watchPosition(success,failure){fix=success;failedFix=failure;return 0},clearWatch(){clearWatches++}}},speechSynthesis:{cancel(){},speak(msg){lines.push(msg.text)}},addEventListener(){},dispatchEvent(e){if(e.type==='tabloh-drive-navigation-summary'){latest=e.detail;summary.push(e.detail.phase)}}};
+ if(gps)root.TablohGpsScreen=gps;
  if(localPack){
   root.TablohOfflineRouting=require('../cockpit/offline-routing.js');
   root.TablohActiveVehicle={open:async()=>({close(){},transaction(){const tx={objectStore(){return {getAll(){setImmediate(()=>tx.oncomplete());return {result:[{id:'offlineRoads:'+localPack.id,value:localPack}]}}}}};return tx}})};
@@ -61,14 +64,20 @@ async function ui(localPack=null){
   return {ok:true,json:async()=>({code:'Ok',routes:[scenario]})}
  };
  class FakeDate extends Date{static now(){return time}}
- const cell=vm.createContext({...root,fetch,CustomEvent:class{constructor(type,{detail}){Object.assign(this,{type,detail})}},Event:class{constructor(type){this.type=type}},Date:FakeDate,AbortController,setTimeout,clearTimeout,setInterval:()=>0,clearInterval:()=>{},SpeechSynthesisUtterance:class{constructor(text){this.text=text}}});
+ const cell=vm.createContext({...root,fetch,CustomEvent:class{constructor(type,{detail}){Object.assign(this,{type,detail})}},Event:class{constructor(type){this.type=type}},Date:FakeDate,AbortController,setTimeout:(fn,ms)=>{
+  const id=setTimeout(fn,ms);id.unref();timers.set(ms,{id,fn});return id;
+ },clearTimeout:id=>{for(const [ms,t] of timers)if(t.id===id)timers.delete(ms);clearTimeout(id)},setInterval:()=>0,clearInterval:()=>{},SpeechSynthesisUtterance:class{constructor(text){this.text=text}}});
  vm.runInContext(fs.readFileSync(require.resolve('../cockpit/hybrid-navigation.js'),'utf8'),cell);
  document.dispatchEvent({type:'DOMContentLoaded'});
  const children=node=>node.children.flatMap(x=>[x,...children(x)]);
  const button=label=>[...children(elements.navJourney),...children(elements.navSettings)].find(x=>x.textContent===label||x.attributes['aria-label']===label);
  const flush=()=>new Promise(r=>setImmediate(r));
  return {latest:()=>latest,summary,lines,requests:()=>requests,clearWatches:()=>clearWatches,time:()=>time,
-  button,press:async label=>{button(label).onclick();await flush()},fix:async (p,at)=>{time+=1000;fix({timestamp:at??time,coords:{longitude:p[0],latitude:p[1],accuracy:4,speed:10}});await flush()},
+  acquireCount:()=>acquired,
+  openFromCard:async()=>{document.dispatchEvent({type:'tabloh-open-navigation-map',detail:{center:[30,31],zoom:16,following:true}});await flush()},
+  deadline:async ms=>{const t=timers.get(ms);assert.ok(t,'location deadline was installed');clearTimeout(t.id);timers.delete(ms);t.fn();await flush()},
+  status:()=>children(elements.navJourney).find(x=>x.className==='tabloh-nav-status')?.textContent,
+  button,press:async label=>{button(label).onclick();await flush()},fix:async (p,at,accuracy=4)=>{time+=1000;fix({timestamp:at??time,coords:{longitude:p[0],latitude:p[1],accuracy,speed:10}});await flush()},
   failedFix:async code=>{failedFix(Object.assign(new Error('unavailable'),{code}));await flush()},
   visibility:async hidden=>{document.hidden=hidden;document.dispatchEvent({type:'visibilitychange'});await flush()},
   choose:p=>mapClick({latlng:{lat:p[1],lng:p[0]}}),
@@ -202,4 +211,31 @@ test('online routing failure switches to a genuinely installed local road graph 
  await a.press('Stop guidance');await a.press('My location');await a.fix(coords[0]);a.stepClock(6000);
  a.choose([32,31]);a.failNext();await a.press('Preview route');
  assert.equal(a.latest().phase,'idle');assert.equal(a.button('Try again').hidden,false);
+});
+
+
+test('preview consults GPS after the compact card seeds a view without an active subscription',async()=>{
+ const a=await ui(null,true);
+ await a.openFromCard();
+ a.choose(coords.at(-1));await a.press('Preview route');
+ assert.ok(a.acquireCount()>0);
+});
+test('silent location provider expires the preview request and leaves a working retry action',async()=>{
+ const a=await ui();
+ await a.press('Choose on map');a.choose(coords.at(-1));await a.press('Preview route');
+ await a.deadline(12000);
+ assert.match(a.status(),/No recent location/);
+ assert.equal(a.button('Try again').hidden,false);
+ await a.fix(point(0));assert.equal(a.requests(),0,'a late fix does not run an expired preview');
+ await a.press('Try again');await a.fix(point(0));assert.equal(a.requests(),1);
+});
+test('approximate fresh fix can preview while only a precise fix can enable guidance',async()=>{
+ const a=await ui();
+ await a.press('Choose on map');a.choose(coords.at(-1));await a.press('Preview route');
+ await a.fix(point(0),undefined,110);
+ assert.equal(a.requests(),1);assert.equal(a.latest().phase,'preview');
+ assert.match(a.status(),/Approximate location/);
+ assert.equal(a.button('Start guidance').disabled,true);
+ await a.fix(point(0));
+ assert.equal(a.button('Start guidance').disabled,false);
 });

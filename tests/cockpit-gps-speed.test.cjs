@@ -79,11 +79,11 @@ test('GPS late watch resolution is immediately cleared after user stop',async()=
 test('GPS Android plugin and UI are packaged but PWA never silently accesses location',()=>{
  const html=read('cockpit/index.html'),pkg=JSON.parse(read('package.json')),sw=read('sw.js'),ci=read('.github/workflows/android-capacitor-debug.yml');
  for(const id of ['gpsPanel','gpsStart','gpsStop','gpsStatus','gpsDescription'])assert.match(html,new RegExp('id="'+id+'"'));
- assert.match(html,/gps-speed\.js\?v=7/);
+ assert.match(html,/gps-speed\.js\?v=8/);
  assert.match(html,/gps-speed\.css\?v=1/);
  assert.equal(pkg.dependencies['@capacitor/geolocation'],'8.2.5');
  assert.match(pkg.scripts.check,/node --check cockpit\/gps-speed.js/);
- assert.match(sw,/cockpit\/gps-speed\.js\?v=7/);
+ assert.match(sw,/cockpit\/gps-speed\.js\?v=8/);
  assert.match(sw,/cockpit\/gps-speed\.css\?v=1/);
  assert.match(ci,/feat\/v4-cockpit-gps-speed-20261123/);
  const code=read('cockpit/gps-speed.js');
@@ -128,7 +128,7 @@ test('GPS UI keeps Stop enabled after an active watch error',async()=>{
  const elements={gpsStart:start,gpsStop:stop,gpsStatus:status,gpsDescription:description};
  const document={documentElement:{lang:'en'},visibilityState:'visible',getElementById:id=>elements[id],querySelector:()=>dial,addEventListener(name,fn){if(name==='DOMContentLoaded')init=fn;}};
  const plugin={checkPermissions:async()=>({location:'granted'}),requestPermissions:async()=>({location:'granted'}),watchPosition:async(o,cb)=>{callback=cb;return 'watch-ui';},clearWatch:async({id})=>{cleared=id;}};
- vm.runInNewContext(read('cockpit/gps-speed.js'),{document,TablohNativeApp:true,Capacitor:{Plugins:{Geolocation:plugin}},addEventListener(){}});init();start.click();await new Promise(resolve=>setImmediate(resolve));
+ vm.runInNewContext(read('cockpit/gps-speed.js'),{document,TablohNativeApp:true,Capacitor:{Plugins:{Geolocation:plugin}},setTimeout,clearTimeout,addEventListener(){}});init();start.click();await new Promise(resolve=>setImmediate(resolve));
  callback(null,Error('GPS disabled'));assert.equal(start.disabled,true);assert.equal(stop.disabled,false);assert.equal(number.textContent,'—');stop.click();await new Promise(resolve=>setImmediate(resolve));assert.equal(cleared,'watch-ui');assert.equal(start.disabled,false);
 });
 
@@ -180,7 +180,7 @@ test('native timeout replaces the watch serially without a permission prompt, ke
  assert.deepEqual(f.sequence,['watch:1','clear:1','watch:2']);assert.equal(f.requests(),0);
  assert.ok(!f.events.some(e=>e.phase==='stopped'));
  f.advance(1000);f.update(15);assert.equal(latest().phase,'located');
- f.timeout();f.update(11);assert.equal(f.jobs.size,0,'a recovered watch need not be replaced');
+ f.timeout();f.advance(100);f.update(11);assert.deepEqual([...f.jobs.keys()],[15001],'a fresh fix cancels restart and rearms the health deadline');
  f.timeout();await f.session.stop();
  assert.equal(f.jobs.size,0);assert.equal(latest().phase,'stopped');
 });
@@ -232,5 +232,49 @@ test('restarting waits for the previous native watch to clear after a delayed st
  assert.equal(await first,false);
  assert.equal(await second,true);
  assert.deepEqual(events,['watch:1','clear:1','watch:2']);
+ await session.stop();
+});
+
+
+test('a silent Android watch expires, clears its old handle and accepts a fresh fix after replacement',async()=>{
+ const f=nativeWatchFixture();
+ await f.session.start(false);
+ f.update(7,11);
+ f.advance(15001);
+ await f.run(15001);
+ assert.equal(f.events.at(-1).phase,'recovering');
+ assert.equal(f.events.at(-1).fix,null);
+ await f.run(2000);
+ assert.deepEqual(f.sequence,['watch:1','clear:1','watch:2']);
+ f.update(7,11);
+ assert.equal(f.events.at(-1).phase,'tracking');
+ await f.session.stop();
+});
+
+test('a pending native registration cannot keep the interface waiting or open a duplicate watch',async()=>{
+ let resolveWatch,watchCount=0;
+ const events=[],timers=new Map(),cleared=[];
+ const plugin={
+  checkPermissions:async()=>({location:'granted'}),
+  requestPermissions:async()=>({location:'granted'}),
+  watchPosition(){watchCount++;return watchCount===1?new Promise(resolve=>{resolveWatch=resolve}):Promise.resolve('new');},
+  clearWatch:async({id})=>{cleared.push(id);}
+ };
+ const session=gps.createSession(plugin,event=>events.push(event),Date.now,{
+  setTimeout(callback,delay){timers.set(delay,callback);return delay;},
+  clearTimeout(delay){timers.delete(delay);}
+ });
+ const first=session.start(),tick=()=>new Promise(resolve=>setImmediate(resolve));
+ await tick();
+ timers.get(15001)();
+ assert.equal(events.at(-1).phase,'error-active');
+ assert.equal(session.isPending(),false);
+ const next=session.start();
+ await tick();
+ assert.equal(watchCount,1);
+ resolveWatch('late');
+ assert.equal(await first,false);
+ assert.equal(await next,true);
+ assert.deepEqual(cleared,['late']);
  await session.stop();
 });

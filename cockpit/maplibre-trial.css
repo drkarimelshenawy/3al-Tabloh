@@ -12,3 +12,7 @@
 [dir=rtl] .tabloh-vector-current{transform:translate(50%,-50%)}
 .tabloh-vector-current.has-heading{inline-size:25px;block-size:29px;clip-path:polygon(50% 0,100% 100%,50% 75%,0 100%);border-radius:0;border:0;background:#f3ce89;box-shadow:none}
 .tabloh-vector-current[hidden]{display:none!important}
+
+.tabloh-vector-current.is-stale{
+ border-color:#d3dbe3;background:#667e91;box-shadow:0 0 0 2px #0c2638;
+}

@@ -212,3 +212,10 @@ body[data-driving-safety="active"] .tabloh-map-destination{display:none}
 #navigationPanel:not(.tabloh-map-expanded) .nav-foldout>summary{font-size:.9rem}
 body[data-runtime="drive"]:has(.cockpit-v4-map .leaflet-container)
  #navigationPanel:not(.tabloh-map-expanded) #navJourney.tabloh-guiding>.tabloh-nav-guidance{display:none}
+
+.tabloh-map .tabloh-map-tile-status{
+ position:absolute;inset-inline:48px;inset-block-end:24px;z-index:810;
+ margin:0 auto;max-inline-size:28rem;padding:4px 8px;border-radius:6px;
+ background:#102539ed;color:#fff;font-size:.8rem;text-align:center;pointer-events:none
+}
+.tabloh-map .tabloh-map-tile-status[hidden]{display:none}

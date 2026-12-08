@@ -31,7 +31,7 @@ function surface(container,mode,first,{ready,unavailable}){
  view.className='tabloh-vector-trial';view.setAttribute('aria-hidden','true');
  art.className='tabloh-vector-canvas';credit.className='tabloh-vector-credit';credit.textContent=credits;
  view.append(art,credit);container.prepend(view);
- let map,alive=true,loaded=false,observer,last=first,resizeFrame=0;
+ let map,alive=true,loaded=false,styleReady=false,basemapReady=false,observer,last=first,resizeFrame=0;
  const timeout=root.setTimeout(fail,20000);
  function dispose(){
   if(!alive)return;alive=false;root.clearTimeout(timeout);
@@ -47,11 +47,16 @@ function surface(container,mode,first,{ready,unavailable}){
   if(!alive)return;
   map=new lib.Map({container:art,style:host+'/styles/'+mode,...last,transformRequest:guardRequest,interactive:false,
    attributionControl:false,trackResize:false,maxTileCacheSize:48,fadeDuration:150,renderWorldCopies:false,validateStyle:true});
-  map.once('load',()=>{
-   if(!alive)return;
-   try{ready?.(map);loaded=true;root.clearTimeout(timeout);view.classList.add('is-ready')}catch{fail()}
+  function reveal(){
+   if(!alive||loaded||!styleReady||!basemapReady)return;
+   loaded=true;
+   try{ready?.(map);root.clearTimeout(timeout);view.classList.add('is-ready')}catch{fail()}
+  }
+  map.once('load',()=>{styleReady=true;reveal()});
+  map.on('sourcedata',event=>{
+   if(!basemapReady&&event.tile?.state==='loaded'){basemapReady=true;reveal()}
   });
-  map.on('error',event=>{if(!loaded&&!event.sourceId&&!event.tile)fail()});
+  map.on('error',event=>{if(!event.sourceId&&!event.tile)fail()});
   map.getCanvas().addEventListener('webglcontextlost',()=>queueMicrotask(fail),{once:true});
   if(root.ResizeObserver){observer=new root.ResizeObserver(kickResize);observer.observe(container)}
  }).catch(fail);
@@ -90,7 +95,7 @@ function mountCard(container,{mode,ready,unavailable}){
   const finish=(p)=>{
    painted=p;
    renderer.jump({center:[p.lon,p.lat],zoom:15,bearing:p.heading,pitch:0});
-   indicator.hidden=false;indicator.classList.toggle('has-heading',fix.knownHeading);
+   indicator.hidden=false;indicator.classList.remove('is-stale');indicator.classList.toggle('has-heading',fix.knownHeading);
   };
   if(jump||!painted||to.timestamp-from.timestamp>6000||Math.hypot(to.lat-from.lat,shortAngle(from.lon,to.lon))>.0025||root.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches){finish(to);raf=0;return}
   const ms=Math.max(350,Math.min(900,(to.timestamp-from.timestamp)*.8));
@@ -108,10 +113,14 @@ function mountCard(container,{mode,ready,unavailable}){
   updateFix(value){
    if(!point(value?.lon,value?.lat)||!finite(value.timestamp)||Date.now()-value.timestamp>15000||value.timestamp>Date.now()+2000||value.timestamp<=(fix?.timestamp||0))return;
    const known=finite(value.heading)&&value.heading>=0&&value.heading<360;
-   fix={...value,knownHeading:known||fix?.knownHeading===true,heading:known?value.heading:fix?.heading||0};go();
+   fix={...value,knownHeading:known,heading:known?value.heading:fix?.heading||0};go();
   },
   updateRoute(value){summary=value;syncRoute()},
-  clearFix(){if(raf)root.cancelAnimationFrame(raf);raf=0;fix=null;painted=null;indicator.hidden=true},
+  clearFix(){
+   if(raf)root.cancelAnimationFrame(raf);
+   raf=0;fix=null;
+   indicator.classList.remove('has-heading');indicator.classList.add('is-stale');
+  },
   dispose(){indicator.remove();if(raf)root.cancelAnimationFrame(raf);map=null;renderer.dispose()}
  };
 }
