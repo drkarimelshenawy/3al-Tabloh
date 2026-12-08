@@ -172,7 +172,17 @@
   grid-template-areas:"art track source" "seek seek seek" "controls controls controls";
   gap:1px 4px;
  }
- body.precision-ui[data-runtime=autohome] .auto-media :is(.precision-media-metadata,#autoTrack,#autoPlayback){min-width:0}
+ body.precision-ui[data-runtime=autohome] .auto-media .precision-media-metadata{
+  display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;
+  min-width:0;min-height:0;
+ }
+ body.precision-ui[data-runtime=autohome] .auto-media .precision-media-metadata #autoTrack{
+  grid-area:1/1;margin:0;padding:0;min-width:0;text-align:start;font-size:clamp(12px,3.35vw,19px);
+  display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+ }
+ body.precision-ui[data-runtime=autohome] .auto-media .precision-media-metadata #autoPlayback{
+  grid-area:2/1;min-width:0;text-align:start;
+ }
  body.precision-ui[data-runtime=autohome] .auto-media .precision-media-source{
   min-width:44px;min-height:44px;width:44px;height:44px;padding:7px;
  }
