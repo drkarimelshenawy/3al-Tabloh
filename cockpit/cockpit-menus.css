@@ -311,7 +311,8 @@ body.precision-ui[data-runtime] .smart-media-dialog>.precision-pref-open{margin:
 }
 @media(orientation:portrait){
  body.precision-ui[data-runtime] :is(.smart-media-dialog,.drive-app-context)[open]{
-  inset:auto 10px max(8px,env(safe-area-inset-bottom));width:auto;
-  max-inline-size:none;max-block-size:min(54dvb,236px);border-radius:16px;
+  inset:auto 0 max(8px,env(safe-area-inset-bottom));margin-inline:auto;
+  width:min(340px,calc(100dvw - 20px));max-inline-size:none;
+  max-block-size:min(54dvb,236px);border-radius:16px;
  }
 }
