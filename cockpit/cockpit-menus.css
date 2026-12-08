@@ -259,6 +259,7 @@ body.precision-ui[data-runtime] .smart-media-dialog>.precision-pref-open{margin:
 .precision-ui[data-runtime] #driveAppsPanel .runtime-menu-header>.runtime-close{width:44px;min-width:44px;min-block-size:44px}
 .precision-ui[data-runtime] #driveAppsPanel :is(.drive-app-options,.drive-app-pages)[hidden]{display:none}
 .precision-ui[data-runtime] #driveAppsPanel .drive-app-options{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
+.precision-ui[data-runtime] #driveAppsPanel .drive-apps-inner>.precision-fav-edit{display:none!important}
 .precision-ui[data-runtime] #driveAppsPanel .drive-app-options>.precision-fav-edit{inline-size:auto;min-inline-size:0;grid-column:auto;margin:0}
 .precision-ui[data-runtime] #driveAppsPanel .drive-app-options>.drive-folder-tools{flex:1 1 100%}
 .precision-ui[data-runtime] #driveAppsPanel[data-managing-apps] .drive-apps-list{
@@ -305,9 +306,8 @@ body.precision-ui[data-runtime] .smart-media-dialog>.precision-pref-open{margin:
 .precision-ui[data-runtime] .smart-media-dialog .smart-media-advanced>summary{font-size:.86rem}
 .precision-ui[data-runtime] .smart-media-dialog .smart-media-quick button:active{background:var(--cm-active)}
 @media(orientation:landscape) and (max-height:320px){
- .precision-ui[data-runtime] #driveAppsPanel[data-managing-apps] .drive-app-button{min-block-size:56px;padding-block:2px;gap:2px}
- .precision-ui[data-runtime] #driveAppsPanel[data-managing-apps] .drive-app-symbol{width:34px;height:34px}
- .precision-ui[data-runtime] #driveAppsPanel .drive-app-label{-webkit-line-clamp:1}
+ .precision-ui[data-runtime] #driveAppsPanel[data-managing-apps] .drive-app-button{min-block-size:59px;padding-block:2px;gap:2px}
+ .precision-ui[data-runtime] #driveAppsPanel[data-managing-apps] .drive-app-symbol{width:31px;height:31px}
 }
 @media(orientation:portrait){
  body.precision-ui[data-runtime] :is(.smart-media-dialog,.drive-app-context)[open]{
