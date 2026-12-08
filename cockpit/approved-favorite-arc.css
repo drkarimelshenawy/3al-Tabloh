@@ -1,0 +1,28 @@
+/* Optional presentation only; the favorite slot retains its existing grid geometry. */
+.precision-ui[data-runtime=autohome] #autoFavorites .favorite-arc[hidden],
+.precision-ui[data-runtime=autohome] #autoFavorites.favorite-arc-enabled>.precision-favorite-list,
+.precision-ui[data-runtime=autohome] #autoFavorites.favorite-arc-enabled>small {display:none!important}
+.precision-ui[data-runtime=autohome] #autoFavorites.favorite-arc-enabled {position:relative;padding:0!important;display:block;overflow:hidden}
+.precision-ui[data-runtime=autohome] #autoFavorites.favorite-arc-enabled[hidden] {display:none!important}
+.favorite-arc{position:absolute;inset:0;touch-action:pan-y;user-select:none;--arc-gold:var(--gold,#e7be7a);isolation:isolate}
+.favorite-arc-art,.favorite-arc-buttons{position:absolute;inset:0;width:100%;height:100%}
+.favorite-arc-art{pointer-events:none;opacity:.78}
+.favorite-arc-line{fill:none;stroke:var(--arc-gold);stroke-width:1}
+.favorite-arc-ticks{fill:none;stroke:var(--ice,#80aabf);stroke-width:.85;opacity:.65}
+.precision-ui #autoFavorites .favorite-arc button.favorite-arc-app{
+ position:absolute;inset:0 auto auto 0;
+ display:grid;justify-items:center;align-content:center;grid-template-rows:24px auto;
+ width:44px;min-width:44px;max-width:none;height:44px;min-height:44px;box-sizing:border-box;padding:2px 1px;
+ border:1px solid transparent;border-radius:9px;background:#102638;box-shadow:none;color:#edf5fd;
+ gap:1px;transform:translate(calc(var(--ax,20px) - 50%),var(--ay,1px));
+ transition:transform 160ms cubic-bezier(.23,.72,.33,1),border-color 160ms ease;
+ touch-action:pan-y;-webkit-tap-highlight-color:transparent
+}
+.precision-ui #autoFavorites .favorite-arc button.favorite-arc-app[hidden]{display:none!important}
+.precision-ui #autoFavorites .favorite-arc button.favorite-arc-app.arc-selected{color:var(--arc-gold);border-color:var(--arc-gold);background:#1a3346;z-index:1}
+.precision-ui #autoFavorites .favorite-arc button.favorite-arc-app .auto-fav-icon{width:22px;height:22px}
+.precision-ui #autoFavorites .favorite-arc button.favorite-arc-app span:not(.auto-fav-icon){display:block;text-overflow:ellipsis;white-space:nowrap;padding-inline:1px;font-size:9px;line-height:11px}
+.favorite-arc-position{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.favorite-arc.arc-dragging button{transition:none!important;cursor:grabbing}
+.favorite-arc-toggle[aria-pressed=true]{border-color:var(--gold,#e7be7a);color:var(--gold,#e7be7a)}
+@media(prefers-reduced-motion:reduce){.favorite-arc button{transition:none!important}}
