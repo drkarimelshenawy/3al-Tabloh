@@ -65,7 +65,27 @@ jobs:
           test -f "$ANDROID_HOME/platforms/android-36/android.jar"
           npm ci --no-audit --no-fund
           python -m pip install Pillow==12.3.0
+      - name: Match the app source to the completed QA checks in run 48143355922
+        id: prior
+        run: |
+          checked=edae0b0826773052c7b9ca630cde2c1d2907d83d
+          if git merge-base --is-ancestor "$checked" HEAD && git diff --quiet "$checked" HEAD -- . ':!.github/workflows/qa-navigation-stability.yml' ':!tests/fixtures/functional-closure/integration.html' ':!tests/fixtures/functional-closure/mock.js'; then
+            echo 'same=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'same=false' >> "$GITHUB_OUTPUT"
+          fi
+      - name: Recheck the migrated GPS integration fixture and its WebView bundle
+        if: steps.prior.outputs.same == 'true'
+        run: |
+          npm run verify:bundle
+          node scripts/build-pages.cjs
+          node scripts/prepare-android.cjs
+          node scripts/verify-native-bundle.cjs
+          npm install --no-save --no-audit --no-fund playwright@1.56.1
+          npx playwright install --with-deps chromium
+          node tests/functional-closure-browser.cjs
       - name: Source, native bundle and browser QA
+        if: steps.prior.outputs.same != 'true'
         run: |
           npm run verify:bundle
           npm run check

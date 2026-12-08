@@ -4,5 +4,5 @@ const tripPlugin={async status(){return mock.trip},async history(){return {trips
 window.Capacitor={isNativePlatform:()=>true,isPluginAvailable:name=>['TablohDrive','TablohTrip','Geolocation'].includes(name),registerPlugin:name=>name==='TablohDrive'?appPlugin:name==='TablohTrip'?tripPlugin:window.geoPlugin,Plugins:{TablohDrive:appPlugin,TablohTrip:tripPlugin,Geolocation:{async requestPermissions(){return {location:'granted'}}},LocalNotifications:{async requestPermissions(){return {display:'granted'}}}}};
 window.TablohDriveNative={plugin:name=>window.Capacitor.Plugins[name]};
 
-window.geoPlugin={async requestPermissions(){return {location:'granted'}},async watchPosition(options,callback){window.navCallback=callback;setTimeout(()=>callback({timestamp:Date.now(),coords:{longitude:31.2357,latitude:30.0444,accuracy:5}}),10);return 'nav-1'},async clearWatch(){window.navCallback=null}};
+window.geoPlugin={async checkPermissions(){return {location:'granted'}},async requestPermissions(){return {location:'granted'}},async watchPosition(options,callback){window.navCallback=callback;setTimeout(()=>callback({timestamp:Date.now(),coords:{longitude:31.2357,latitude:30.0444,accuracy:5}}),10);return 'nav-1'},async clearWatch(){window.navCallback=null}};
 window.Capacitor.Plugins.Geolocation=window.geoPlugin;
