@@ -41,8 +41,8 @@ test('native app icon bridge exposes only visible local launchable packages',()=
  assert.match(java,/getApplicationIcon\(requested\)/);
  assert.match(java,/Base64\.NO_WRAP/);
  assert.match(apps,/IntersectionObserver/);
- assert.match(apps,/const PAGE=36/);
- assert.match(apps,/slice\(0,limit\)/);
+ assert.match(apps,/pageSize=columns\*rows/);
+ assert.match(apps,/visible\.slice\(page\*pageSize,\(page\+1\)\*pageSize\)/);
  assert.match(apps,/data:image\/png;base64,/);
  assert.match(apps,/launchApp\(\{packageName:app\.packageName\}\)/);
  assert.doesNotMatch(apps,/fetch\(|XMLHttpRequest|sendBeacon/);

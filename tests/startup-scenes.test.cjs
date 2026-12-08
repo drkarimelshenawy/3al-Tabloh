@@ -25,8 +25,8 @@ test('direct standalone cockpit routes get distinct Drive and AutoHome intros',(
 test('production entry points include the shared startup assets in the offline shell',()=>{
  const root=read('index.html'),drive=read('cockpit/index.html'),sw=read('sw.js');
  assert.match(root,/<body><script src="assets\/startup-scenes\.js\?v=3" data-startup="app"/);
- assert.match(drive,/<body[^>]*>\s*<script src="\.\.\/assets\/startup-scenes\.js\?v=5" data-startup="cockpit"/);
- for(const ext of ['js','css'])for(const rev of [3,ext==='js'?5:4])assert(sw.includes('./assets/startup-scenes.'+ext+'?v='+rev));
+ assert.match(drive,/<body[^>]*>\s*<script src="\.\.\/assets\/startup-scenes\.js\?v=6" data-startup="cockpit"/);
+ for(const ext of ['js','css'])for(const rev of [3,ext==='js'?6:5])assert(sw.includes('./assets/startup-scenes.'+ext+'?v='+rev));
  const css=read('assets/startup-scenes.css');assert.match(css,/pointer-events:none/);assert.match(css,/prefers-reduced-motion:reduce/);
 });
 
@@ -38,18 +38,19 @@ test('Android launch and the app boot share a dark field without the old badge',
  assert.match(brand,/"android:windowBackground": "@color\/tabloh_startup_background"/);
  assert.match(boot,/tabloh-app-boot/);assert.doesNotMatch(boot,/logo-round|splash-mark/);
 });
-test('Drive intro uses a bundled photograph and retains real error recovery',()=>{
- assert.match(source,/startup-night-road\.webp/);
+test('Drive intro uses inlined SVG assets and retains real error recovery',()=>{
+ assert.match(source,/stage\.innerHTML=driveScene\(\)/);
+ assert.match(source,/tabloh-drive-route/);
  assert.match(source,/driveEntry='recovery'/);
- assert.match(read('sw.js'),/assets\/startup-night-road\.webp/);
  assert.match(read('assets/startup-scenes.css'),/data-drive-entry=cinematic[^\n]+#cockpitEntry\{visibility:hidden/);
 });
 
-test('splash motion avoids per-frame JS layout and waits for the road photo to decode',()=>{
+test('splash motion avoids per-frame JS layout and animates the vector without a remote image',()=>{
  const css=read('assets/startup-scenes.css');
  assert.doesNotMatch(source,/requestAnimationFrame|stage\.style\.(?:left|top|width|height)/);
- assert.match(source,/photo\.decode\(\)/);
- assert.match(source,/stage\.animate/);
+ assert.doesNotMatch(source,/photo\.decode\(\)|fetch\(/);
+ assert.match(source,/layer\.classList\.add\('is-playing'\)/);
  assert.match(css,/@keyframes boot-lights/);
- assert.match(css,/@keyframes boot-road/);
+ assert.match(css,/@keyframes boot-drive-needle/);
+ assert.match(css,/@keyframes boot-drive-route/);
 });

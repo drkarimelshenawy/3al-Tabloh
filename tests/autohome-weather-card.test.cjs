@@ -45,7 +45,7 @@ function setup(){
  }
  const find=(n,match)=>match(n)?n:n.children.map(c=>find(c,match)).find(Boolean);
  const events=new Set(),calls=[],storage=new Map(),timers=new Set();
- const doc={hidden:false,documentElement:{lang:'en'},body:new Node('body'),createElement:tag=>new Node(tag),addEventListener:(x)=>events.add(x),removeEventListener:(x)=>events.delete(x)};
+ const doc={hidden:false,documentElement:{lang:'en'},body:new Node('body'),createElement:tag=>new Node(tag),createElementNS:(namespaceURI,tag)=>Object.assign(new Node(tag),{namespaceURI}),addEventListener:(x)=>events.add(x),removeEventListener:(x)=>events.delete(x)};
  const sandbox={document:doc,addEventListener:x=>events.add(x),removeEventListener:x=>events.delete(x),localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},
   URL,URLSearchParams,AbortController,
   navigator:{onLine:true,geolocation:{getCurrentPosition:(ok)=>{calls.push('gps');ok({coords:{latitude:30.22124,longitude:31.053589}})}}},
@@ -68,7 +68,8 @@ test('render does not prompt or fetch first; explicit city and GPS use correct d
  assert.equal(calls.length,1);
  assert.equal(find(card,n=>n.className==='ah-weather-city').textContent,'Cairo');
  assert.equal(find(card,n=>n.className==='ah-weather-now').textContent,'24°');
- assert.equal(find(card,n=>n.className==='ah-weather-bounds').textContent,'H 26° · L 17°');
+ const svg=find(card,n=>n.tag==='svg');assert.equal(svg.namespaceURI,'http://www.w3.org/2000/svg');assert.ok(svg.children.some(n=>n.tag==='path'));
+ assert.equal(find(card,n=>n.className==='ah-weather-bounds').textContent,'H \u206626°\u2069 · L \u206617°\u2069');
  settings.onclick();find(dialog,n=>n.textContent==='Use my location').onclick();
  await new Promise(setImmediate);
  assert.equal(calls[1],'gps');
