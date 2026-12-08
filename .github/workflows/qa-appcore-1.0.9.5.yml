@@ -145,7 +145,17 @@ jobs:
       - name: Android functional tests, lint and release build
         working-directory: android
         run: |
-          JAVA_TOOL_OPTIONS="-Drobolectric.dependency.repo.url=https://maven-central.storage-download.googleapis.com/maven2" bash ./gradlew --no-daemon :app:testDebugUnitTest --tests com.altabloh.app.TripServiceTest --tests com.altabloh.app.ObdDiagnosticPolicyTest
+          cat > "$RUNNER_TEMP/tabloh-test-mirror.gradle" <<'GRADLE'
+          gradle.beforeProject { project ->
+            project.repositories.exclusiveContent {
+              forRepository {
+                maven { url = uri('https://maven-central.storage-download.googleapis.com/maven2') }
+              }
+              filter { includeModule('org.robolectric', 'nativeruntime-dist-compat') }
+            }
+          }
+          GRADLE
+          JAVA_TOOL_OPTIONS="-Drobolectric.dependency.repo.url=https://maven-central.storage-download.googleapis.com/maven2" bash ./gradlew --no-daemon -I "$RUNNER_TEMP/tabloh-test-mirror.gradle" :app:testDebugUnitTest --tests com.altabloh.app.TripServiceTest --tests com.altabloh.app.ObdDiagnosticPolicyTest
           bash ./gradlew --no-daemon :app:lintDebug :app:assembleRelease || {
             result=$?
             report=app/build/intermediates/lint_intermediate_text_report/debug/lintReportDebug/lint-results-debug.txt
@@ -295,7 +305,7 @@ jobs:
           asset=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" | jq -er '.assets[]|select(.name=="al-tabloh-1095-qa.zip")|.id')
           [[ "$asset" =~ ^[0-9]+$ ]]
           for attempt in {1..75}; do
-            curl -fsS --max-time 7 "https://raw.githubusercontent.com/drkarimelshenawy/AppCore/qa/altabloh-1095-handoff-r4-pubkey/.appcore/altabloh-1095-handoff-pub.pem?attempt=$attempt" -o "$work/pub.pem" 2>/dev/null && break
+            curl -fsS --max-time 7 "https://raw.githubusercontent.com/drkarimelshenawy/AppCore/qa/altabloh-1095-handoff-r5-pubkey/.appcore/altabloh-1095-handoff-pub.pem?attempt=$attempt" -o "$work/pub.pem" 2>/dev/null && break
             sleep 7
           done
           openssl pkey -pubin -in "$work/pub.pem" -noout
