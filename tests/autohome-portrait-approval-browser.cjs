@@ -44,14 +44,15 @@ const close=(a,b)=>Math.abs(a-b)<3;
     };
     return Object.fromEntries(Object.entries({header:'.auto-status',title:'.auto-status > strong',drive:'.precision-drive-entry',standby:'.standby-open',signals:'.auto-signals',
      stage:'.auto-stage',nav:'.auto-nav',clock:'.precision-home-clock',car:'.auto-vehicle',media:'.auto-media',
-     play:'.auto-transport [data-auto-action=play]',fav:'#autoFavorites',dock:'.precision-sidebar',oldDock:'.auto-dock'}).map(([id,s])=>[id,measure(s)]));
+     track:'#autoTrack',playback:'#autoPlayback',play:'.auto-transport [data-auto-action=play]',fav:'#autoFavorites',dock:'.precision-sidebar',oldDock:'.auto-dock'}).map(([id,s])=>[id,measure(s)]));
    });
-   const {header,title,drive,standby,signals,stage,nav,clock,car,media,fav,dock,play,oldDock}=layout;
+   const {header,title,drive,standby,signals,stage,nav,clock,car,media,fav,dock,track,playback,play,oldDock}=layout;
    assert.ok(header.h<=54,'header must stay in one compact row');
    assert.ok([title,drive,standby,signals].every(x=>x.visible&&x.y>=header.y&&x.bottom<=header.bottom+1),'all header actions share the row');
    assert.ok(nav.y<=clock.y&&close(nav.w,stage.w)&&nav.h>=100,'map owns the leading full-width slot');
    assert.ok(close(clock.y,car.y)&&close(clock.h,car.h)&&clock.right<=car.x+1,'fixed clock and vehicle pair shares one row');
    assert.ok(media.y>=car.bottom&&close(media.w,stage.w)&&play.h>=44&&play.w>=44,'music is full width with usable playback');
+   assert.ok(track.visible&&playback.visible&&track.bottom<=playback.y+1&&close(track.x,playback.x),'track and playback details share one column without overlap');
    assert.ok(fav.w>=44&&fav.w<stage.w*.6&&fav.bottom<=dock.y+1,'one pin does not stretch into a full card');
    assert.ok(dock.bottom<=height&&dock.y>=stage.bottom-1&&!oldDock.visible,'only the visible dock occupies the bottom row');
    assert.ok(Object.values(layout).filter(x=>x.visible).every(x=>x.x>=-1&&x.right<=width+1),'no horizontal clipping at '+width);
