@@ -12,6 +12,7 @@ const read=(name)=>fs.readFileSync(path.resolve(__dirname,'../cockpit',name),'ut
   const arc=p.locator('.favorite-arc'),toggle=p.getByRole('button',{name:/Gauge arc/}),items=arc.locator('.favorite-arc-app:visible'),sel=arc.locator('.arc-selected');
   await arc.waitFor({state:'hidden'});assert.ok(await p.locator('.precision-favorite-list').isVisible());
   await toggle.click();await arc.waitFor();assert.equal(await items.count(),5);
+  await arc.evaluate(async el=>{await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame);await Promise.allSettled(el.getAnimations({subtree:true}).map(a=>a.finished));});
   const geo=await arc.evaluate(el=>{const parent=el.getBoundingClientRect();return [...el.querySelectorAll('.favorite-arc-app:not([hidden])')].map(b=>{const r=b.getBoundingClientRect();return {width:r.width,inside:r.left>=parent.left&&r.right<=parent.right&&r.bottom<=parent.bottom,y:r.top,selected:b.classList.contains('arc-selected')}})});
   assert.ok(geo.every(x=>x.inside&&x.width>=44));assert.ok(geo.some(x=>!x.selected&&x.y>geo.find(y=>y.selected).y));
   assert.equal(await sel.getAttribute('title'),'App 1');
