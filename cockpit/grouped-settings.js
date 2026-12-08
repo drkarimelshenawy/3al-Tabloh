@@ -41,7 +41,7 @@ function init(){
  let queued=false;
  const sort=()=>{
   queued=false;
-  move(visual.buttons,'.autohome-card-config,.standby-config,[data-auto-action="design"],.approved-favorite-arc-settings,[data-favorite-arc-setting]');
+  move(visual.buttons,'.autohome-card-config,.standby-config,[data-auto-action="design"],.favorite-arc-toggle');
   if(manual&&manual.parentElement!==connect.buttons)connect.buttons.append(manual);
   move(connect.buttons,'[data-drive-pin-shortcut],[data-drive-status],[data-drive-setup-details]');
   move(help.buttons,'.cockpit-guide-replay,[data-auto-action="trips"]');
