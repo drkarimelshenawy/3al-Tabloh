@@ -73,7 +73,7 @@ jobs:
           <manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools"><application android:networkSecurityConfig="@xml/tabloh_trip_qa_network" tools:replace="android:networkSecurityConfig"/></manifest>
           XML
           cd android
-          ./gradlew --no-daemon :app:assembleDebug
+          ./gradlew --no-daemon -Pandroid.injected.build.abi=x86_64 :app:assembleDebug
           test -s app/build/outputs/apk/debug/app-debug.apk
       - name: Enable the Android emulator KVM device
         run: |
@@ -93,7 +93,7 @@ jobs:
           disable-animations: true
           cores: 2
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back none
-          script: timeout 8m node scripts/android-offline-trip-qa.cjs
+          script: timeout 15m node scripts/android-offline-trip-qa.cjs
       - name: Verify Android route and reroute evidence
         run: node -e 'const r=require("./android-offline-trip-result.json"); if(!r.offline || r.route.vertices<500 || r.reroute.vertices<500 || r.bytes!==54920954)process.exit(1);console.log(r)'
       - name: Record runner resources after emulator exit

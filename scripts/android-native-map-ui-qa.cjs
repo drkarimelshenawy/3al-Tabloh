@@ -7,7 +7,7 @@ const { chromium }=require('playwright');
 const pkg='com.altabloh.app', main=pkg+'/.MainActivity', preview=pkg+'/.TablohNativeMapActivity';
 const evidence=process.argv[2]||'benchmark-evidence';
 const apk='android/app/build/outputs/apk/debug/app-debug.apk';
-const adb=(...args)=>execFileSync('adb',args,{timeout:12000,encoding:'utf8'}).trim();
+const adb=(...args)=>execFileSync('adb',args,{timeout:args[0]==='install'?180000:12000,encoding:'utf8'}).trim();
 let checkpoint='start';
 function mark(label){checkpoint=label;console.log('[installed-ui] '+label)}
 const delay=ms=>new Promise(r=>setTimeout(r,ms));

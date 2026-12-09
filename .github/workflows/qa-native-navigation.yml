@@ -81,7 +81,7 @@ jobs:
           node scripts/configure-android.cjs
           node scripts/configure-android.cjs --check
           cd android
-          ./gradlew --no-daemon :app:assembleDebug
+          ./gradlew --no-daemon -Pandroid.injected.build.abi=x86_64 :app:assembleDebug
           test -s app/build/outputs/apk/debug/app-debug.apk
       - name: Prepare the installed-app UI driver
         run: |
@@ -105,7 +105,7 @@ jobs:
           disable-animations: true
           cores: 2
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back none
-          script: timeout 8m node scripts/android-native-map-ui-qa.cjs benchmark-evidence
+          script: timeout 15m node scripts/android-native-map-ui-qa.cjs benchmark-evidence
       - name: Record runner resources after emulator exit
         if: always()
         run: |

@@ -50,6 +50,7 @@ async function connect(){
  }
  await call('Page.enable');
  return {
+  command:call,
   async evaluate(expression){
    const result=await call('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});
    if(result.exceptionDetails)throw Error(result.exceptionDetails.exception?.description||result.exceptionDetails.text);
@@ -124,6 +125,9 @@ async function main(){
   assert.ok(Math.abs(route.meters-142644)<300);
   assert.ok(Math.abs(reroute.meters-142286)<300);
   assert.notDeepEqual(route.origin,reroute.origin);
+  console.log('ANDROID_VALHALLA_OFFLINE '+JSON.stringify({partial:partial.received,bytes:installed.received,resumedAt:calls[resumeAt],route,reroute}));
+  await require('./android-offline-trip-navigation.cjs').driveOffline({adb,cdp,until});
+  await cdp.evaluate("window.tripQA = window.TablohDriveNative.plugin('TablohOfflineTrip'); true");
   await cdp.evaluate('tripQA.remove()');
   const removed=await info();
   assert.equal(removed.installed,false);
