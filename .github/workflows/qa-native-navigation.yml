@@ -57,6 +57,7 @@ jobs:
           python3 tests/offline_compiler_test.py
       - name: Build isolated OpenGL benchmark and Cairo vector source
         run: |
+          bash -n benchmarks/native-map/run-emulator.sh
           python3 benchmarks/native-map/prepare-cairo-map.py
           gradle -p benchmarks/native-map --no-daemon assembleDebug
           mkdir -p benchmark-evidence
