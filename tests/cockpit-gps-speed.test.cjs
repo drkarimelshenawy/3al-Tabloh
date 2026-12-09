@@ -309,3 +309,24 @@ test('Android approximate-only permission opens one coarse watch without publish
   await session.stop();
  }
 });
+
+test('Android movement uses course, not device heading; contradictory zero does not fake a speed',async()=>{
+ let clock=1780000000000,push;const events=[];
+ const provider={checkPermissions:async()=>({location:'granted'}),requestPermissions:async()=>({location:'granted'}),
+  watchPosition:async(_,callback)=>{push=callback;return 'w'},clearWatch:async()=>{}};
+ const session=gps.createSession(provider,e=>events.push(e),()=>clock,globalThis,{nativeCourse:true});
+ assert.equal(await session.start(),true);
+ const fix=(latitude,speed,course)=>{
+  clock+=2000;push({timestamp:clock,coords:{latitude,longitude:31,accuracy:4,speed,course,heading:0}});
+  return events.at(-1);
+ };
+ let last=fix(30,15,180);
+ assert.equal(last.fix.heading,180);assert.equal(last.kmh,54);
+ last=fix(29.99975,0,-1);
+ assert.equal(last.fix.heading,180);assert.equal(last.kmh,null);assert.equal(last.phase,'located');
+ last=fix(29.99975,0,-1);
+ assert.equal(last.fix.heading,null);assert.equal(last.kmh,0);assert.equal(last.phase,'tracking');
+ last=fix(29.99975,null,-1);
+ assert.equal(last.fix.heading,null);assert.equal(last.kmh,null);
+ await session.stop();
+});

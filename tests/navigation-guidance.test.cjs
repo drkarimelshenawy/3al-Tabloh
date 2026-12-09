@@ -98,7 +98,7 @@ test('real navigation controls preview silently, then emit live written and spok
  await a.fix(point(1));assert.equal(a.latest().phase,'preview');assert.equal(a.lines.length,0);
  await a.press('Start guidance');assert.equal(a.latest().phase,'guidance');assert.match(a.latest().instruction,/Turn left.*First Turn/);assert.match(a.latest().distanceLabel,/m/);
  assert.match(a.lines[0],/^In .* Turn left/);
- await a.fix([31.0019,30]);assert.match(a.lines[1],/^Now, Turn left/);
+ await a.fix([31.0019,30]);assert.ok(a.latest().routeIndex>1,'traveled route is separated from remaining line');assert.match(a.lines[1],/^Now, Turn left/);
  await a.fix([31.00195,30]);assert.equal(a.lines.length,2);
  await a.fix([31.002,30.0004]);assert.match(a.latest().instruction,/Turn right.*Last Turn/);
  await a.press('Stop guidance');assert.equal(a.latest().phase,'preview');assert.equal(a.clearWatches(),1);assert.equal(a.button('Start guidance').disabled,true);
@@ -254,4 +254,18 @@ test('the Android permission dialog suspends the preview deadline and resumes on
  assert.equal(a.hasLocationDeadline(),true);
  await a.sharedFix(point(0));
  assert.equal(a.requests(),1);assert.equal(a.latest().phase,'preview');
+});
+
+test('driver marker uses course relative to the rendered orientation and reserves road ahead',()=>{
+ const {screenHeading,followCenter,offscreen,remainingLine}=require('../cockpit/hybrid-navigation.js');
+ assert.equal(screenHeading(180,0),180);
+ assert.equal(screenHeading(180,180),0);
+ assert.equal(screenHeading(271,90),1);
+ assert.equal(screenHeading(null,180),null);
+ const map={project:([lat,lng])=>({x:lng,y:lat}),unproject:([lng,lat])=>({lat,lng}),getSize:()=>({x:400,y:500}),getZoom:()=>16,latLngToContainerPoint:([x,y])=>({x,y})};
+ assert.deepEqual(followCenter(map,[100,200],0,true),[25,200]);
+ assert.deepEqual(followCenter(map,[100,200],0,false),[100,200]);
+ assert.equal(offscreen(map,[100,490]),true);assert.equal(offscreen(map,[100,200]),false);
+ assert.deepEqual(remainingLine([[0,0],[2,0],[2,2]],1.5),[[2,1],[2,2]]);
+ assert.deepEqual(remainingLine([[0,0],[2,0]],1),[]);
 });

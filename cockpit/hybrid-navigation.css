@@ -276,3 +276,21 @@ body[data-driving-safety="active"] #navJourney .tabloh-trip-download { display: 
 #navigationPanel.tabloh-native-navigation.tabloh-map-expanded #navJourney > .tabloh-nav-status {
  grid-row: 5;
 }
+
+/* The movement marker is identical in Drive Mode's card and expanded map.
+   The bearing rotates only its inner arrow, not the position dot. */
+.tabloh-vehicle-marker{
+ display:grid;place-items:center;box-sizing:border-box;border:2px solid #fff;border-radius:50%;
+ background:#126cd2;box-shadow:0 2px 7px #07172c8c;pointer-events:none;
+}
+.tabloh-vehicle-marker .tabloh-vehicle-arrow{
+ width:14px;height:14px;background:#fff;display:block;
+ clip-path:polygon(50% 0,96% 92%,50% 70%,4% 92%);transform-origin:50% 50%;
+}
+.tabloh-vehicle-marker .tabloh-vehicle-arrow[hidden]{display:none}
+.tabloh-map-stale .tabloh-vehicle-marker,.cockpit-v4-stale .tabloh-vehicle-marker{background:#687783}
+#navigationPanel .tabloh-map-recenter.tabloh-return-to-location,
+.cockpit-v4-map .tabloh-return-to-location{border-color:#96e8ff;background:#154d74;box-shadow:0 0 0 2px #9cecff70}
+#navigationPanel .tabloh-map-recenter.tabloh-return-to-location::after{
+ content:attr(aria-label);font-size:.75rem;white-space:nowrap;
+}

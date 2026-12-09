@@ -27,22 +27,34 @@
   if(!root.Capacitor?.isNativePlatform?.()||!['drive','autohome'].includes(doc.body.dataset.runtime))return;
   const preview=doc.querySelector('.auto-nav .nav-compass'),L=root.L,gpsStart=doc.getElementById('gpsStart');
   if(!preview||!gpsStart)return;
-  const headingUI=doc.body.dataset.runtime==='drive'?root.TablohMapHeading:null;
+  const isDrive=doc.body.dataset.runtime==='drive',headingUI=isDrive?root.TablohMapHeading:null;
+  const presentation=isDrive?root.TablohVehiclePresentation:null;
   const en=doc.documentElement.lang==='en',t=(ar,english)=>en?english:ar;
   const el=(tag,text)=>{const n=doc.createElement(tag);if(text!==undefined)n.textContent=text;return n};
   const svg=preview.querySelector('svg'),card=preview.parentElement;
   let enabled=false,dark=true;try{enabled=root.localStorage.getItem(PREF)==='yes';dark=root.localStorage.getItem(PREF+':theme')!=='light'}catch{}
   let navigationGuiding=false,fullMapVisible=false,vectorCardVisible=false,standbyVisible=false;
-  let navigationRoute=null,liveRoute=null,routeRenderer=null,nextTurn=null;
+  let navigationRoute=null,liveRoute=null,remainingRoute=null,routeRenderer=null,nextTurn=null,routeIndex=0,paintedIndex=0,recenter=null;
   const turnMarker=root.TablohMapTurns?.create(L);
   let lastFix=null,map=null,tiles=null,marker=null,canvas=null,follow=true,lastPan=0,disposed=false,resize=null,tileWatch=null,tilePhase='loading',tripAt=0,lastSpeed=null,lastZoom=0,band=16,manualZoom=false,adjusting=false;
   let mapVisible=false,routeDirty=false;
-  let compass=null,gpsPhase='stopped',retrying=false,lastKnown=null,drawnPoint=null,drawnAt=0,markerFrame=null,canvasOpen=null;
-  function cancelMarker(){if(markerFrame!==null){root.cancelAnimationFrame?.(markerFrame);markerFrame=null}}
-  function paintMarker(point,animate){
+  let compass=null,gpsPhase='stopped',retrying=false,lastKnown=null,drawnPoint=null,drawnAt=0,markerFrame=null,canvasOpen=null,detachFollow=null;
+  function cancelMarker(){if(markerFrame!==null){root.cancelAnimationFrame?.(markerFrame);markerFrame=null}detachFollow?.()}
+  function paintMarker(point,animate,target=null){
    cancelMarker();const from=drawnPoint,interval=lastFix.timestamp-drawnAt;drawnAt=lastFix.timestamp;
-   const place=p=>{drawnPoint=p;marker?.setLatLng(p)};
-   if(!animate||!from||interval<=0||interval>6000||!root.requestAnimationFrame||map.distance(from,point)>240||root.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches){place(point);return}
+   const place=p=>{drawnPoint=p;marker?.setLatLng(p);paintOverlays()};
+   const canAnimate=animate&&from&&interval>0&&interval<=6000&&root.requestAnimationFrame&&map.distance(from,point)<=240&&!root.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+   if(target){
+    map.stop?.();
+    const span=map.distance(map.getCenter(),target);
+    if(!canAnimate||span<1||!map.off||!map.once){place(point);map.panTo(target,{animate:false});return;}
+    const delta=((point[1]-from[1]+540)%360)-180;
+    const move=()=>{const f=Math.max(0,Math.min(1,1-map.distance(map.getCenter(),target)/span));place([from[0]+(point[0]-from[0])*f,((from[1]+delta*f+540)%360)-180])};
+    const finish=()=>{detachFollow?.();place(point)};
+    detachFollow=()=>{map.off('move',move);map.off('moveend',finish);detachFollow=null};
+    map.on('move',move);map.once('moveend',finish);map.panTo(target,{animate:true,duration:.55,easeLinearity:.35});return;
+   }
+   if(!canAnimate){place(point);return}
    const lonDelta=((point[1]-from[1]+540)%360)-180;let start=null;
    const tick=now=>{if(start===null)start=now;const t=Math.min(1,(now-start)/Math.max(280,Math.min(850,interval*.72)));
     place([from[0]+(point[0]-from[0])*t,((from[1]+lonDelta*t+540)%360)-180]);
@@ -72,16 +84,37 @@
    quick.setAttribute('aria-label',label);
   }
   function clearMapRoute(){
-   liveRoute?.remove();liveRoute=null;routeRenderer?.remove();routeRenderer=null;
+   liveRoute?.remove();liveRoute=null;remainingRoute?.remove();remainingRoute=null;paintedIndex=0;routeRenderer?.remove();routeRenderer=null;
+  }
+  function paintOverlays(){
+   if(!mapVisible)return;
+   turnMarker?.draw(map,nextTurn,drawnPoint);
+   if(recenter&&presentation){
+    const outside=!follow&&navigationGuiding&&presentation.offscreen(map,drawnPoint);
+    const label=outside?t('الرجوع لموقعي','Return to my location'):t('موقعي','My location');
+    if(recenter.textContent!==label)recenter.textContent=label;
+    recenter.classList.toggle('tabloh-return-to-location',outside);
+   }
+  }
+  function paintRemaining(){
+   if(!mapVisible||!presentation||!remainingRoute||!navigationRoute||routeIndex===paintedIndex)return;
+   paintedIndex=routeIndex;
+   liveRoute.setStyle?.({opacity:routeIndex>0?.32:.96});
+   const rest=routeIndex>0?presentation.remainingLine(navigationRoute.map(([lat,lon])=>[lon,lat]),routeIndex):[];
+   remainingRoute.setLatLngs?.(rest.map(([lon,lat])=>[lat,lon]));
   }
   function paintRoute(){
    if(!mapVisible){routeDirty=true;return}
    routeDirty=false;clearMapRoute();
-   turnMarker?.draw(map,nextTurn);
+   paintOverlays();
    if(!map||!navigationRoute)return;
    // Legacy compass rules style all descendant SVGs; an isolated Leaflet canvas keeps route geometry aligned.
    routeRenderer=L.canvas({padding:.25});
-   if(routeRenderer)liveRoute=L.polyline(navigationRoute,{renderer:routeRenderer,color:'#45dff6',weight:6,opacity:.96,interactive:false,lineJoin:'round'}).addTo(map);
+   if(routeRenderer){
+    const style={renderer:routeRenderer,color:'#45dff6',weight:6,opacity:.96,interactive:false,lineJoin:'round'};
+    liveRoute=L.polyline(navigationRoute,style).addTo(map);
+    if(presentation){remainingRoute=L.polyline([],style).addTo(map);paintRemaining()}
+   }
   }
   function stopMap(){
    clearMapRoute();turnMarker?.clear();
@@ -122,7 +155,7 @@
    compass?.setSuspended(!value);
    if(value){
     if(root.TablohMapTiles?.sized(canvas)??true)map.invalidateSize({pan:false,debounceMoveend:true});
-    if(routeDirty)paintRoute();else turnMarker?.draw(map,nextTurn);
+    if(routeDirty)paintRoute();else{paintOverlays();paintRemaining()}
    }else{cancelMarker();map.stop()}
   }
   function setInteraction(){
@@ -130,7 +163,7 @@
    for(const name of ['dragging','touchZoom','doubleClickZoom','scrollWheelZoom','boxZoom','keyboard'])map[name]?.[allow?'enable':'disable']();
    // Zoom controls cannot be operated while the driving safety lock is active.
    canvas?.classList.toggle('cockpit-v4-locked',!safe());
-   if(!allow){follow=true;manualZoom=false}
+   if(!allow){follow=true;compass?.setExploring(false);manualZoom=false}
   }
   function createMap(){
    if(!allowed()||!L||map)return;
@@ -150,9 +183,11 @@
      if(!map.hasLayer(tiles))tiles.addTo(map);
     }
     attach();
-    const icon=L.divIcon({className:'cockpit-v4-position',html:'<span></span>',iconSize:[20,20],iconAnchor:[10,10]});
-    marker=L.marker([lastFix.lat,lastFix.lon],{icon,interactive:false,keyboard:false,rotateWithView:true}).addTo(map);drawnPoint=[lastFix.lat,lastFix.lon];
-    map.on('dragstart',()=>{follow=false});
+    const icon=presentation?.vehicleIcon(L)||L.divIcon({className:'cockpit-v4-position',html:'<span></span>',iconSize:[20,20],iconAnchor:[10,10]});
+    marker=L.marker([lastFix.lat,lastFix.lon],{icon,interactive:false,keyboard:false,zIndexOffset:450,rotateWithView:!presentation}).addTo(map);drawnPoint=[lastFix.lat,lastFix.lon];
+    map.on('dragstart',()=>{follow=false;cancelMarker();compass?.setExploring(true);paintOverlays()});
+    map.on('moveend zoomend',paintOverlays);
+    map.on('rotate',()=>{presentation?.paintVehicle(marker,map,validFix(lastFix)?lastFix.heading:null);paintOverlays()});
     map.on('zoomstart',()=>{if(!adjusting)manualZoom=true});
     // Do not trigger the old preview's click/keyboard navigation when using Leaflet.
     canvas.addEventListener('click',event=>event.stopPropagation());
@@ -165,8 +200,8 @@
     map.on('click',openLiveMap);
     canvasOpen=new AbortController();preview.addEventListener('tabloh-expand-live-map',openLiveMap,{signal:canvasOpen.signal});
     canvas.addEventListener('keydown',event=>event.stopPropagation());
-    const recenter=el('button',t('موقعي','My location'));recenter.type='button';recenter.className='cockpit-v4-map-control';
-    recenter.onclick=event=>{event.stopPropagation();if(!safe())return;follow=true;manualZoom=false;if(!mapFixValid(lastFix)){void showLocation();return}if(!allowed())return;band=zoomBand(lastSpeed,16);adjusting=true;try{map.setView([lastFix.lat,lastFix.lon],band,{animate:false})}finally{adjusting=false}};canvas.append(recenter);
+    recenter=el('button',t('موقعي','My location'));recenter.type='button';recenter.className='cockpit-v4-map-control';
+    recenter.onclick=event=>{event.stopPropagation();if(!safe())return;follow=true;compass?.setExploring(false);paintOverlays();if(!presentation)manualZoom=false;if(!mapFixValid(lastFix)){void showLocation();return}if(!allowed())return;band=presentation&&manualZoom?map.getZoom():zoomBand(lastSpeed,16);adjusting=true;try{map.setView(presentation?.followCenter(map,[lastFix.lat,lastFix.lon],lastFix.heading,navigationGuiding&&compass?.followsHeading(),band)||[lastFix.lat,lastFix.lon],band,{animate:false})}finally{adjusting=false}};canvas.append(recenter);
     compass=headingUI?.mount(map,canvas,t,safe)||null;
     compass?.setGuidance(navigationGuiding);
     // Attribution and Leaflet controls remain native Leaflet elements. No prefetch or custom caching.
@@ -180,19 +215,24 @@
    if(!allowed()||!L){
     if(map&&lastKnown&&!canvas.classList.contains('cockpit-v4-stale')){
      cancelMarker();map.stop();drawnPoint=[lastKnown.lat,lastKnown.lon];marker.setLatLng(drawnPoint);
-     marker.getElement()?.querySelector('span')?.classList.remove('heading');
+     if(presentation)presentation.paintVehicle(marker,map,null);else marker.getElement()?.querySelector('span')?.classList.remove('heading');
      canvas.classList.add('cockpit-v4-stale');setInteraction();
     }
     status();return;
    }
    if(!map)createMap();
    if(!map||!marker)return;
-   const point=[lastFix.lat,lastFix.lon];canvas.classList.remove('cockpit-v4-stale');setInteraction();paintMarker(point,true);
+   const point=[lastFix.lat,lastFix.lon];canvas.classList.remove('cockpit-v4-stale');setInteraction();
    const symbol=marker.getElement()?.querySelector('span');
-   if(symbol){symbol.classList.toggle('heading',Number.isFinite(lastFix.heading));symbol.style.transform=Number.isFinite(lastFix.heading)?'rotate('+lastFix.heading+'deg)':''}
+   if(presentation)presentation.paintVehicle(marker,map,lastFix.heading);
+   else if(symbol){symbol.classList.toggle('heading',Number.isFinite(lastFix.heading));symbol.style.transform=Number.isFinite(lastFix.heading)?'rotate('+lastFix.heading+'deg)':''}
    const now=Date.now();
    if(follow&&!manualZoom&&Number.isFinite(lastSpeed)&&now-lastZoom>=15000){const next=zoomBand(lastSpeed,band);if(next!==band){band=next;lastZoom=now;adjusting=true;try{map.setView(point,band,{animate:false})}finally{adjusting=false}}}
-   if(follow&&now-lastPan>=1200&&map.distance(map.getCenter(),point)>8){lastPan=now;map.panTo(point,{animate:!root.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches,duration:.55,easeLinearity:.35})}
+   const target=presentation?.followCenter(map,point,lastFix.heading,navigationGuiding&&compass?.followsHeading())||point;
+   const pan=follow&&now-lastPan>=(presentation?550:1200)&&map.distance(map.getCenter(),target)>8;
+   if(pan)lastPan=now;
+   paintMarker(point,true,pan&&presentation?target:null);
+   if(pan&&!presentation)map.panTo(point,{animate:!root.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches,duration:.55,easeLinearity:.35});
    status();
   }
   async function showLocation(dialog){
@@ -219,7 +259,7 @@
    const b=el('button',enabled?t('إيقاف خريطة الموقع الحية','Disable live location map'):t('تفعيل خريطة الموقع الحية','Enable live location map'));b.type='button';b.className='cockpit-v4-map-control';
    b.onclick=()=>{toggle(dialog);b.textContent=enabled?t('إيقاف خريطة الموقع الحية','Disable live location map'):t('تفعيل خريطة الموقع الحية','Enable live location map')};dialog.append(b);
    const locate=el('button',t('تشغيل GPS / العودة إلى موقعي','Start GPS / recenter'));locate.type='button';locate.className='cockpit-v4-map-control';locate.hidden=!enabled;
-   locate.onclick=()=>{if(enabled&&safe()){follow=true;manualZoom=false;void showLocation(dialog)}};dialog.append(locate);
+   locate.onclick=()=>{if(enabled&&safe()){follow=true;compass?.setExploring(false);if(!presentation)manualZoom=false;void showLocation(dialog)}};dialog.append(locate);
    const theme=el('button',dark?t('خريطة فاتحة','Light map'):t('خريطة داكنة','Dark map'));theme.type='button';theme.className='cockpit-v4-map-control';theme.hidden=!enabled;
    theme.onclick=()=>{if(!safe())return;dark=!dark;try{root.localStorage.setItem(PREF+':theme',dark?'dark':'light')}catch{}canvas?.classList.toggle('cockpit-v4-dark',dark);theme.textContent=dark?t('خريطة فاتحة','Light map'):t('خريطة داكنة','Dark map')};dialog.append(theme);
    b.addEventListener('click',()=>{locate.hidden=!enabled;theme.hidden=!enabled});
@@ -240,11 +280,11 @@
   });
   let lastRoutePoints;
   if(doc.body.dataset.runtime==='drive')root.addEventListener('tabloh-drive-navigation-summary',event=>{
-   const {phase,points,nextTurn:turn}=event.detail||{};
+   const {phase,points,nextTurn:turn,routeIndex:index}=event.detail||{};
    navigationGuiding=['guidance','waiting','rerouting'].includes(phase);compass?.setGuidance(navigationGuiding);
-   nextTurn=phase==='guidance'?turn:null;if(mapVisible)turnMarker?.draw(map,nextTurn);
+   nextTurn=phase==='guidance'?turn:null;routeIndex=navigationGuiding&&Number.isFinite(index)?index:0;paintOverlays();
    const geometry=phase==='idle'?null:points;
-   if(geometry===lastRoutePoints)return;
+   if(geometry===lastRoutePoints){paintRemaining();return;}
    lastRoutePoints=geometry;
    const valid=Array.isArray(geometry)&&geometry.length>=2&&geometry.length<=192&&geometry.every(p=>Number.isFinite(p?.lat)&&Math.abs(p.lat)<=85.05112878&&Number.isFinite(p?.lon)&&Math.abs(p.lon)<=180);
    const next=valid?geometry.map(p=>[p.lat,p.lon]):null;
@@ -259,3 +299,4 @@
  }
  doc.addEventListener('tabloh-cockpit-ready',init,{once:true});
 })(typeof globalThis!=='undefined'?globalThis:this);
+

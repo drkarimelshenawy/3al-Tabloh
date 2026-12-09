@@ -10,7 +10,7 @@
   const doc=container.ownerDocument,button=doc.createElement('button'),needle=doc.createElement('span');
   button.type='button';button.className='tabloh-map-compass leaflet-control';
   needle.className='tabloh-map-compass-needle';needle.setAttribute('aria-hidden','true');button.append(needle);
-  let heading=null,lastMode=null,lastHeading=null,guiding=false,suspended=false;
+  let heading=null,lastMode=null,lastHeading=null,guiding=false,suspended=false,exploring=false;
   const mode=()=>preferenceMode==='auto'?(guiding?'heading':'north'):preferenceMode;
   function label(){
    const modeNow=mode();
@@ -24,7 +24,7 @@
    button.disabled=typeof canToggle==='function'&&!canToggle();
   }
   function apply(){
-   if(suspended)return;
+   if(suspended||exploring)return;
    label();
    const modeNow=mode();
    if(lastMode===modeNow&&lastHeading===heading)return;
@@ -51,6 +51,12 @@
     if(suspended===value)return;
     suspended=value;
     if(suspended){map.stopHeadingUp();return}
+    lastMode=null;lastHeading=null;apply();
+   },
+   setExploring(value){
+    if(exploring===value)return;
+    exploring=value;
+    if(exploring){map.stopHeadingUp();return}
     lastMode=null;lastHeading=null;apply();
    },
    followsHeading:()=>mode()==='heading',

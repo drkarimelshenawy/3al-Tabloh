@@ -16,14 +16,27 @@
   return Math.round(speed*3.6);
  }
  // A valid position can exist even when the device cannot report speed.
- function locationFix(position,now=Date.now(),maxAccuracy=MAX_ACCURACY_M){
+ function locationFix(position,now=Date.now(),maxAccuracy=MAX_ACCURACY_M,native=false){
   const c=position?.coords,t=position?.timestamp;
   if(!c||!Number.isFinite(t)||!Number.isFinite(now)||t>now+2000||now-t>MAX_AGE_MS||
    !Number.isFinite(c.latitude)||Math.abs(c.latitude)>85.05112878||
    !Number.isFinite(c.longitude)||Math.abs(c.longitude)>180||
    !Number.isFinite(c.accuracy)||c.accuracy<0||c.accuracy>maxAccuracy)return null;
-  const heading=c.accuracy<=MAX_ACCURACY_M&&Number.isFinite(c.heading)&&c.heading>=0&&c.heading<360&&Number.isFinite(c.speed)&&c.speed>=1&&c.speed<=MAX_SPEED_MPS?c.heading:null;
+  // Android's heading prioritizes the phone compass; course is Location.getBearing().
+  const direction=native?c.course:c.heading;
+  const heading=c.accuracy<=MAX_ACCURACY_M&&Number.isFinite(direction)&&direction>=0&&direction<360&&Number.isFinite(c.speed)&&c.speed>=1&&c.speed<=MAX_SPEED_MPS?direction:null;
   return {lat:c.latitude,lon:c.longitude,accuracy:c.accuracy,heading,timestamp:t};
+ }
+ function observedCourse(previous,fix){
+  if(!previous||!fix||previous.accuracy>20||fix.accuracy>20)return null;
+  const seconds=(fix.timestamp-previous.timestamp)/1000;
+  if(seconds<1||seconds>5)return null;
+  const rad=Math.PI/180,x=((fix.lon-previous.lon+540)%360-180)*rad*Math.cos((fix.lat+previous.lat)/2*rad);
+  const distance=6371008.8*Math.hypot(x,(fix.lat-previous.lat)*rad);
+  if(distance<=Math.max(12,1.2*(fix.accuracy+previous.accuracy))||distance>100*seconds)return null;
+  const a=previous.lat*rad,b=fix.lat*rad,delta=((fix.lon-previous.lon+540)%360-180)*rad;
+  const east=Math.sin(delta)*Math.cos(b),north=Math.cos(a)*Math.sin(b)-Math.sin(a)*Math.cos(b)*Math.cos(delta);
+  return (Math.atan2(east,north)/rad+360)%360;
  }
  // Derive a course only when movement is measured and the positional change
  // clearly exceeds GPS uncertainty. Never point toward the planned destination.
@@ -52,7 +65,7 @@
   }
   return {direction,reset};
  }
- function createSession(plugin,notify,clock=()=>Date.now(),timers=root){
+ function createSession(plugin,notify,clock=()=>Date.now(),timers=root,{nativeCourse=false}={}){
   let generation=0,watchId=null,pending=false,requestingPermission=false,retryTimer=null,healthTimer=null,attempts=0;
   let lastFix=null,lastMapFix=null,lastReadingAt=null,providerIdle=null,unclearedId=null;
   const course=createCourseTracker();
@@ -154,10 +167,13 @@
        if(lastReadingAt!==null&&timestamp<lastReadingAt)return;
        lastReadingAt=timestamp;
       }
-      const fix=precise?locationFix(position,now):null;
-      if(fix&&(!lastFix||fix.timestamp>lastFix.timestamp))fix.heading=course.direction(fix,position.coords.speed);
+      const fix=precise?locationFix(position,now,MAX_ACCURACY_M,nativeCourse):null;
+      const speed=position?.coords?.speed;
+      const displaced=nativeCourse&&(speed===0||speed==null)?observedCourse(lastFix,fix):null;
+      const contradictoryZero=speed===0&&displaced!==null;
+      if(fix&&(!lastFix||fix.timestamp>lastFix.timestamp))fix.heading=course.direction(fix,speed)??displaced;
       else if(fix&&lastFix?.timestamp===fix.timestamp)fix.heading=lastFix.heading;
-      const mapFix=fix||locationFix(position,now,MAP_ACCURACY_M);
+      const mapFix=fix||locationFix(position,now,MAP_ACCURACY_M,nativeCourse);
       if(mapFix){
        if(!precise)mapFix.approximatePermission=true;
        startupError=null;
@@ -170,7 +186,7 @@
        if(!lastMapFix||mapFix.timestamp>=lastMapFix.timestamp)lastMapFix=mapFix;
        if(fix&&(!lastFix||fix.timestamp>=lastFix.timestamp))lastFix=fix;
       }
-      const kmh=precise?speedKmh(position,now):null;
+      const kmh=precise&&!contradictoryZero?speedKmh(position,now):null;
       publish(kmh!==null?'tracking':fresh(lastFix,now)?'located':fresh(lastMapFix,now)?'approximate':'weak',now,kmh,timestamp);
      };
      const proposedId=await plugin.watchPosition({
@@ -250,7 +266,7 @@
    stopButton.disabled=!plugin||!(phase==='request'||phase==='waiting'||phase==='weak'||phase==='located'||phase==='approximate'||phase==='recovering'||phase==='tracking'||phase==='error-active');
   }
   if(!plugin){update({phase:'unavailable'});return;}
-  session=createSession(plugin,update);
+  session=createSession(plugin,update,()=>Date.now(),root,{nativeCourse:true});
   function start(prompt=true,forScreen=true){
    if(doc.hidden)return;
    if(forScreen)wanted=true;
@@ -303,7 +319,7 @@
   root.addEventListener('pagehide',()=>{request++;void session.stop();},{once:true});
   update({phase:'stopped'});
  }
- const api=Object.freeze({MAX_AGE_MS,MAX_ACCURACY_M,MAX_SPEED_MPS,speedKmh,locationFix,createCourseTracker,createSession});
+ const api=Object.freeze({MAX_AGE_MS,MAX_ACCURACY_M,MAX_SPEED_MPS,speedKmh,locationFix,observedCourse,createCourseTracker,createSession});
  root.TablohGpsSpeed=api;
  if(typeof module!=='undefined'&&module.exports)module.exports=api;
  if(typeof document!=='undefined')document.addEventListener('DOMContentLoaded',init);
