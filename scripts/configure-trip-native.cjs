@@ -6,6 +6,11 @@ const manifest=path.join(base,'AndroidManifest.xml'),activity=path.join(base,'ja
 let xml=fs.readFileSync(manifest,'utf8');
 for(const permission of ['FOREGROUND_SERVICE','FOREGROUND_SERVICE_LOCATION','ACCESS_FINE_LOCATION','ACCESS_COARSE_LOCATION','ACCESS_NETWORK_STATE','POST_NOTIFICATIONS'])if(!xml.includes('android.permission.'+permission+'"'))xml=xml.replace('<application','<uses-permission android:name="android.permission.'+permission+'" />\n    <application');
 if(!xml.includes('android:name=".TablohTripService"'))xml=xml.replace('</application>','<service android:name=".TablohTripService" android:exported="false" android:foregroundServiceType="location" android:stopWithTask="false" />\n    </application>');
+const ttsQuery='<intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>';
+if(!xml.includes('android.intent.action.TTS_SERVICE')){
+ xml=xml.includes('</queries>')?xml.replace('</queries>',ttsQuery+'\n    </queries>'):
+  xml.replace('<application','<queries>'+ttsQuery+'</queries>\n    <application');
+}
 const nativePreview='<activity android:name=".TablohNativeMapActivity" android:exported="false" android:theme="@android:style/Theme.Material.NoActionBar" />';
 if(!xml.includes('android:name=".TablohNativeMapActivity"')){
  if(!xml.includes('</application>'))throw Error('Where to register the native map preview is missing');

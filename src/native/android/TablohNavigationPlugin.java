@@ -2,18 +2,52 @@ package com.altabloh.app;
 import com.getcapacitor.*;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import android.speech.tts.TextToSpeech;
+import android.speech.tts.Voice;
+import java.util.Set;
 import java.util.Locale;
 @CapacitorPlugin(name="TablohNavigation")
 public class TablohNavigationPlugin extends Plugin {
     private TablohNavigationMap navigationMap;
     private TextToSpeech voice;private boolean ready;
     @Override public void load(){getActivity().runOnUiThread(()->voice=new TextToSpeech(getContext(),status->ready=status==TextToSpeech.SUCCESS));}
-    @PluginMethod public void speak(PluginCall call){
-        final String text=call.getString("text","");final String lang=call.getString("lang","ar");
-        if(text.isEmpty()||text.length()>500||!java.util.Arrays.asList("ar","en").contains(lang)){call.reject("invalid-voice-instruction");return;}
-        getActivity().runOnUiThread(()->{if(!ready||voice==null){call.reject("voice-not-ready");return;}
-            if(voice.setLanguage(Locale.forLanguageTag(lang))<0){call.reject("voice-language-unavailable");return;}
-            if(voice.speak(text,TextToSpeech.QUEUE_FLUSH,null,"tabloh-turn")!=TextToSpeech.SUCCESS){call.reject("voice-unavailable");return;}call.resolve();});
+    @PluginMethod public void speak(PluginCall call) {
+        String text = call.getString("text", ""), lang = call.getString("lang", "ar");
+        boolean offline = Boolean.TRUE.equals(call.getBoolean("offline", false));
+        if (text.isEmpty() || text.length() > 500 || !java.util.Arrays.asList("ar", "en").contains(lang)) {
+            call.reject("invalid-voice-instruction");
+            return;
+        }
+        getActivity().runOnUiThread(() -> {
+            if (!ready || voice == null) { call.reject("voice-not-ready"); return; }
+            if (offline) {
+                Voice embedded = embeddedVoice(lang);
+                if (embedded == null || voice.setVoice(embedded) != TextToSpeech.SUCCESS) {
+                    call.reject("offline-voice-unavailable");
+                    return;
+                }
+            } else if (voice.setLanguage(Locale.forLanguageTag(lang)) < 0) {
+                call.reject("voice-language-unavailable");
+                return;
+            }
+            if (voice.speak(text, TextToSpeech.QUEUE_FLUSH, null, "tabloh-turn") != TextToSpeech.SUCCESS) {
+                call.reject("voice-unavailable");
+                return;
+            }
+            call.resolve();
+        });
+    }
+
+    private Voice embeddedVoice(String language) {
+        Set<Voice> voices = voice.getVoices();
+        if (voices == null) return null;
+        Voice best = null;
+        for (Voice candidate : voices) {
+            if (candidate.isNetworkConnectionRequired() || !language.equals(candidate.getLocale().getLanguage())) continue;
+            Set<String> features = candidate.getFeatures();
+            if (features != null && features.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)) continue;
+            if (best == null || candidate.getQuality() > best.getQuality()) best = candidate;
+        }
+        return best;
     }
     @PluginMethod public void openNativeMapPreview(PluginCall call) {
         Double lat=call.getDouble("lat"),lon=call.getDouble("lon"),zoom=call.getDouble("zoom");
