@@ -3,7 +3,7 @@
 const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('node:assert/strict');
 const scripts=['assets/vendor/leaflet/leaflet.js','assets/vendor/leaflet-rotate/leaflet-rotate.js','cockpit/map-heading.js','cockpit/navigation-core.js','cockpit/routing-service.js','cockpit/hybrid-navigation.js','cockpit/cockpit-v4.js'];
 const styles=['assets/vendor/leaflet/leaflet.css','cockpit/hybrid-navigation.css','cockpit/map-heading.css','cockpit/cockpit-v4.css'];
-const html=`<!doctype html><html lang="en"><head><style>.nav-compass{position:relative; display:block;width:100%;height:280px}.cockpit-v4-map{height:270px}body{margin:0}#navJourney{height:80vh}</style>${styles.map(p=>'<link rel="stylesheet" href="/'+p+'">').join('')}</head><body data-runtime="drive"><div class="auto-nav precision-ui"><div><div class="nav-compass"></div></div></div><button id="gpsStart"></button><details id="navigationPanel"><summary>Navigation</summary><div id="navJourney"></div><div id="navSettings"><input id="navDestination"><select id="navMode"><option value="driving">Drive</option></select><input id="navAvoidTolls"><input id="navAvoidHighways"></div></details>${scripts.map(p=>'<script src="/'+p+'"></script>'+(p.endsWith('/leaflet.js')?'<script>window.maps=[]; L.Map.addInitHook(function(){maps.push(this)})</script>':'')).join('')}</body></html>`;
+const html=`<!doctype html><html lang="en"><head><meta charset="utf-8"><style>.nav-compass{position:relative; display:block;width:100%;height:280px}.cockpit-v4-map{height:270px}body{margin:0}#navJourney{height:80vh}</style>${styles.map(p=>'<link rel="stylesheet" href="/'+p+'">').join('')}</head><body data-runtime="drive"><div class="auto-nav precision-ui"><div><div class="nav-compass"></div></div></div><button id="gpsStart"></button><details id="navigationPanel"><summary>Navigation</summary><div id="navJourney"></div><div id="navSettings"><input id="navDestination"><select id="navMode"><option value="driving">Drive</option></select><input id="navAvoidTolls"><input id="navAvoidHighways"></div></details>${scripts.map(p=>'<script src="/'+p+'"></script>'+(p.endsWith('/leaflet.js')?'<script>window.maps=[]; L.Map.addInitHook(function(){maps.push(this)})</script>':'')).join('')}</body></html>`;
 const loc=[[31,30],[31,29.9992],[31.0008,29.9992],[31.0018,29.9992]];
 const routed={distance:270,duration:40,geometry:{type:'LineString',coordinates:loc},legs:[{steps:[
  {name:'South Rd',maneuver:{type:'depart',location:loc[0]}},{name:'East Rd',maneuver:{type:'turn',modifier:'left',location:loc[1]}},{name:'End',maneuver:{type:'arrive',location:loc[3]}}
@@ -13,10 +13,16 @@ const routed={distance:270,duration:40,geometry:{type:'LineString',coordinates:l
  try{
  const page=await browser.newPage({viewport:{width:420,height:860},reducedMotion:process.env.REDUCED_MOTION||'reduce',userAgent:'3al-Tabloh (+https://github.com/drkarimelshenawy/3al-Tabloh)'});
  page.setDefaultTimeout(4000); const errors=[];page.on('pageerror',e=>{errors.push(e.message);console.error('PAGE:',e.message)});page.on('dialog',d=>d.accept());
+ const photonRequests=[];
  await page.route('**/*',async r=>{
   const u=new URL(r.request().url()),n=u.pathname.slice(1);
   if(u.hostname==='test.invalid'&&n==='')return r.fulfill({body:html,contentType:'text/html'});
-  if(u.hostname==='test.invalid'&&[...scripts,...styles].includes(n))return r.fulfill({body:fs.readFileSync(n),contentType:n.endsWith('.js')?'application/javascript':'text/css'});
+  if(u.hostname==='test.invalid'&&[...scripts,...styles].includes(n))return r.fulfill({body:fs.readFileSync(n),contentType:n.endsWith('.js')?'application/javascript; charset=utf-8':'text/css; charset=utf-8'});
+  if(u.hostname==='photon.komoot.io'){
+   photonRequests.push(Object.fromEntries(u.searchParams));
+   const place=(name,city,coordinates)=>({properties:{name,city},geometry:{type:'Point',coordinates}});
+   return r.fulfill({json:{features:u.searchParams.get('q')==='شل دمنهور'?[place('شل','القاهرة',[31.0001,30]),place('شِل','دمنهور',[30.47,31.04])]:[]}});
+  }
   if(u.hostname==='router.project-osrm.org')return r.fulfill({json:{code:'Ok',routes:[routed]}});
   return r.fulfill({status:404,body:''});
  });
@@ -52,7 +58,15 @@ const routed={distance:270,duration:40,geometry:{type:'LineString',coordinates:l
  await page.evaluate(()=>fix(30,31,180));
  await full.locator('.tabloh-vehicle-marker').waitFor();
  assert.equal(await full.locator('.tabloh-vehicle-arrow').evaluate(e=>e.style.transform),'rotate(180deg)');
- await page.evaluate(()=>document.querySelector('#navJourney button.tabloh-map-destination').click());
+ await page.locator('#navDestination').evaluate(input=>{input.value='شِل دمنهور';input.dispatchEvent(new Event('input',{bubbles:true}))});
+ await page.getByRole('button',{name:'Search destination',exact:true,includeHidden:true}).evaluate(e=>e.click());
+ const found=page.locator('.tabloh-nav-results button').first();
+ await found.waitFor({state:'visible'});
+ assert.match(await found.textContent(),/شِل · دمنهور/);
+ assert.deepEqual(photonRequests.map(x=>[x.q,x.lon,x.lat,x.limit]),[['شِل دمنهور','31.00','30.00','12'],['شل دمنهور','31.00','30.00','12']]);
+ await found.click();
+ assert.match(await page.locator('#navDestination').inputValue(),/دمنهور/);
+ await page.evaluate(()=>{const b=document.querySelector('#navJourney button.tabloh-map-destination');if(b.getAttribute('aria-expanded')==='true')b.click()});
  await page.evaluate(()=>maps[1].fire('click',{latlng:L.latLng(29.9992,31.0018)}));
  assert.equal(await page.locator('#navDestination').inputValue(),'29.999200,31.001800');
  await page.evaluate(()=>Array.from(document.querySelectorAll('button')).find(e=>e.textContent==='Preview route').click());

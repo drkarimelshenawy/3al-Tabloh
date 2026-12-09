@@ -1,6 +1,6 @@
 (function(root){'use strict';
  const FIX_AGE_MS=15000,LOCATION_WAIT_MS=12000;
- const ONLINE_MAP_CONSENT='3al-tabloh:online-map-consent:v1';
+ const ONLINE_MAP_CONSENT='3al-tabloh:online-map-consent:v2';
  const SAVED_KEY='3al-tabloh:nav-places:v1';
  const validPoint=p=>Array.isArray(p)&&p.length===2&&Number.isFinite(p[0])&&Math.abs(p[0])<=180&&Number.isFinite(p[1])&&Math.abs(p[1])<=85.05112878;
  function parsePlaces(value){
@@ -23,6 +23,51 @@
   const unique=new Map();
   for(const row of rows){const name=cleanName(row?.name);if(name&&validPoint(row.point)&&!unique.has(name.toLowerCase()))unique.set(name.toLowerCase(),{name,point:row.point});if(unique.size===MAX_FAVORITES)break}
   return [...unique.values()];
+ }
+ const PHOTON_CANDIDATES=12,PHOTON_VISIBLE=8,PHOTON_CACHE_MS=5*60*1000;
+ function photonQuery(value){
+  return String(value??'').normalize('NFKC')
+   .replace(/[\u0640\u064b-\u065f\u0670]/gu,'')
+   .replace(/[أإآٱ]/gu,'ا').replace(/ى/gu,'ي')
+   .replace(/[٠-٩۰-۹]/gu,d=>String(d.charCodeAt(0)%16)).replace(/\s+/gu,' ').trim();
+ }
+ function searchWords(value){
+  return photonQuery(value).toLowerCase().replace(/ة/gu,'ه').match(/[\p{L}\p{N}]+/gu)||[];
+ }
+ function photonSearchUrl(query,point){
+  const params=new URLSearchParams({q:query,limit:String(PHOTON_CANDIDATES)});
+  if(validPoint(point)){
+   params.set('lon',point[0].toFixed(2));params.set('lat',point[1].toFixed(2));
+   params.set('zoom','11');params.set('location_bias_scale','0.2');
+  }
+  // The public instance controls available languages; send the typed script rather than forcing lang=ar.
+  return 'https://photon.komoot.io/api/?'+params;
+ }
+ function photonResults(data,query,origin,meters){
+  const terms=[...new Set(searchWords(query))],seen=new Set(),rows=[];
+  for(const [index,feature] of (Array.isArray(data?.features)?data.features:[]).slice(0,PHOTON_CANDIDATES).entries()){
+   const point=feature?.geometry?.coordinates,p=feature?.properties||{};
+   if(feature?.geometry?.type!=='Point'||!validPoint(point))continue;
+   const field=k=>cleanName(p[k],100),name=field('name')||field('street');
+   const address=[field('street'),field('housenumber')].filter(Boolean).join(' ');
+   const parts=[name,address,field('locality'),field('district'),field('city')||field('county'),field('state'),field('country')];
+   const unique=new Map();
+   for(const part of parts){const key=searchWords(part).join(' ');if(key&&!unique.has(key))unique.set(key,part)}
+   const label=[...unique.values()].join(' · ');
+   if(!label)continue;
+   const key=searchWords(label).join(' ')+':'+point.map(x=>x.toFixed(5)).join(',');
+   if(seen.has(key))continue;
+   seen.add(key);
+   const title=searchWords(name),text=new Set(searchWords(label));
+   const matched=terms.filter(t=>text.has(t)).length;
+   const titleMatch=terms.filter(t=>title.includes(t)).length;
+   const distance=validPoint(origin)?meters(origin,point):null;
+   // Promote explicit name/area matches over distance. Keep Photon's order as a signal,
+   // especially for Arabic/Latin transliterations absent from the returned label.
+   const distanceBonus=Number.isFinite(distance)?Math.max(0,2-Math.log10(1+distance/500))*0.25:0;
+   rows.push({point,label,distance,score:(terms.length&&matched===terms.length?2:0)+matched*.8+titleMatch*.35-index*.12+distanceBonus});
+  }
+  return rows.sort((a,b)=>b.score-a.score).slice(0,PHOTON_VISIBLE);
  }
  function nearbyUrl(key,point){
   if(!Object.hasOwn(categories,key)||!validPoint(point))return null;
@@ -125,7 +170,7 @@
   if(stage==='now')return label+' دلوقتي';
   return label;
  }
- if(typeof module==='object'&&module.exports)module.exports={parsePlaces,parseFavorites,nearbyUrl,nearbyPlaces,interpolatePoint,zoomForSpeed,crossedHoldRadius,turnCue,arabicVoice,screenHeading,followCenter,offscreen,remainingLine};
+ if(typeof module==='object'&&module.exports)module.exports={photonQuery,photonSearchUrl,photonResults,parsePlaces,parseFavorites,nearbyUrl,nearbyPlaces,interpolatePoint,zoomForSpeed,crossedHoldRadius,turnCue,arabicVoice,screenHeading,followCenter,offscreen,remainingLine};
  root.document?.addEventListener('DOMContentLoaded',()=>{
   const doc=root.document,panel=doc.getElementById('navigationPanel'),core=root.TablohNavigationCore,L=root.L;
   if(!panel)return;
@@ -140,7 +185,7 @@
   let previewAfterFix=false,pausedForPermission=false,locationDeadline=null,mapFix=null,mapFixAt=0,retryAction=null,mapZoom=16,lastZoomAt=0,manualZoom=false,autoZoom=false,recenterPending=false;
   const controls=doc.createElement('div');controls.className='tabloh-nav-tools';const mapBox=doc.createElement('div');mapBox.className='tabloh-map';mapBox.setAttribute('aria-label',say('خريطة الملاحة','Navigation map'));
   const status=doc.createElement('p'),guidance=doc.createElement('section'),cue=doc.createElement('p'),distanceLabel=doc.createElement('strong'),progress=doc.createElement('p'),results=doc.createElement('div'),alternatives=doc.createElement('div');status.setAttribute('role','status');guidance.className='tabloh-nav-guidance';guidance.hidden=true;cue.className='tabloh-nav-cue';cue.setAttribute('aria-live','polite');distanceLabel.className='tabloh-nav-distance';const turnIcon=doc.createElement('span');turnIcon.className='tabloh-nav-turn-icon';turnIcon.setAttribute('aria-hidden','true');guidance.append(turnIcon,distanceLabel,cue,progress);progress.className='tabloh-nav-progress';results.className='tabloh-nav-results';
-  const privacy=doc.createElement('p');privacy.textContent=say('الخرائط أونلاين ترسل مربعات الخريطة والبحث ونقطتي المسار إلى OpenStreetMap أو OpenFreeMap لعرض الخريطة، وإلى Photon أو OSRM للبحث أو حساب الطريق. البحث القريب يرسل موقعًا تقريبيًا عند طلبه. اتبع لافتات الطريق.','Online maps send map tile areas, searches and route endpoints to OpenStreetMap or OpenFreeMap for map display and to Photon or OSRM for search or routing. Nearby search shares an approximate location only on request. Follow road signs.');
+  const privacy=doc.createElement('p');privacy.textContent=say('الخرائط أونلاين ترسل مربعات الخريطة والبحث ونقطتي المسار إلى OpenStreetMap أو OpenFreeMap لعرض الخريطة، وإلى Photon أو OSRM للبحث أو حساب الطريق. عند البحث عن مكان، يُرسل موقع تقريبي إلى Photon لو كان متاحًا لترجيح النتائج القريبة. اتبع لافتات الطريق.','Online maps send map tile areas, searches and route endpoints to OpenStreetMap or OpenFreeMap for map display and to Photon or OSRM for search or routing. When you search for a place, Photon receives an approximate location if available to favor nearby results. Follow road signs.');
   function button(text,action,parent=controls){const b=doc.createElement('button');b.type='button';b.textContent=text;b.onclick=action;parent.append(b);return b}
   function iconAction(b,shape,label=b.textContent){
    b.classList.add('tabloh-map-icon-action');b.title=label;b.setAttribute('aria-label',label);
@@ -935,23 +980,27 @@ if(!enabled){status.textContent=say('فعّل الملاحة أولًا','Enable
    const nearby=freshMapFix()?.point;
    status.textContent=say('جارٍ البحث…','Searching…');
    try{
-    let data=cache.get(q);
-    if(!data){
-     // Photon chooses languages configured by the instance. Its public demo rejects explicit lang=ar.
-     const params=new URLSearchParams({limit:'5',q});
-     data=await fetchJSON('https://photon.komoot.io/api/?'+params,controller,8000);
-     if(cache.size>=30)cache.delete(cache.keys().next().value);
-     cache.set(q,data);
+    const current=()=>searchMark===searchGeneration&&input.value.trim()===q&&!offlineMode&&!controller.signal.aborted;
+    async function loadResults(term,deadline){
+     const url=photonSearchUrl(term,nearby),cached=cache.get(url);
+     if(cached&&Date.now()-cached.at<PHOTON_CACHE_MS)return cached.data;
+     const data=await fetchJSON(url,controller,deadline);
+     if(!controller.signal.aborted&&Array.isArray(data?.features)){
+      cache.delete(url);
+      if(cache.size>=30)cache.delete(cache.keys().next().value);
+      cache.set(url,{at:Date.now(),data});
+     }
+     return data;
     }
-    if(searchMark!==searchGeneration||doc.getElementById('navDestination').value.trim()!==q||offlineMode)return;
-    const features=(Array.isArray(data?.features)?data.features:[]).slice(0,5).filter(f=>core.valid(f?.geometry?.coordinates));
-    if(nearby)features.sort((a,b)=>core.meters(nearby,a.geometry.coordinates)-core.meters(nearby,b.geometry.coordinates));
-    for(const feature of features){
-     const point=feature.geometry?.coordinates;if(!core.valid(point))continue;
-     const p=feature.properties||{};
-     const label=[...new Set([p.name||p.street,p.district,p.city||p.county,p.country].filter(value=>typeof value==='string'&&value.trim()))].join(' · ');
-     if(!label)continue;
-     const b=doc.createElement('button');b.type='button';b.textContent=label+(nearby?' · '+fmtDistance(core.meters(nearby,point)):'');
+    const started=Date.now();
+    let rows=photonResults(await loadResults(q,8000),q,nearby,core.meters);
+    const folded=photonQuery(q),left=8000-(Date.now()-started);
+    if(!rows.length&&folded&&folded!==q&&left>500&&current()){
+     rows=photonResults(await loadResults(folded,left),q,nearby,core.meters);
+    }
+    if(!current())return;
+    for(const {point,label,distance} of rows){
+     const b=doc.createElement('button');b.type='button';b.textContent=label+(Number.isFinite(distance)?' · '+fmtDistance(distance):'');
      b.onclick=()=>{select(point,label);map.setView([point[1],point[0]],14);results.replaceChildren()};results.append(b);
     }
     if(!results.childElementCount)status.textContent=say('لا توجد نتائج؛ اختر من الخريطة.','No results. Select on map.');else{status.textContent='';clearRetry()}
