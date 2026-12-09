@@ -66,6 +66,15 @@ jobs:
           python scripts/brand-android.py
           env -u TABLOH_TRIP_LOOPBACK_QA node scripts/configure-android.cjs
           env -u TABLOH_TRIP_LOOPBACK_QA node scripts/configure-android.cjs --check
+          cat >> android/app/build.gradle <<'GRADLE'
+          android {
+              defaultConfig {
+                  ndk {
+                      abiFilters 'armeabi-v7a', 'arm64-v8a', 'x86_64'
+                  }
+              }
+          }
+          GRADLE
           cd android
           ./gradlew --no-daemon :app:assembleRelease
       - name: Align, sign and verify original certificate
@@ -94,6 +103,17 @@ jobs:
           grep -F 'Verified using v3 scheme (APK Signature Scheme v3): true' verified-apk/signature.txt
           zipalign -c -P 16 4 "$APK"
           unzip -tq "$APK"
+          python - "$APK" <<'PY'
+          import os, sys, zipfile
+          path=sys.argv[1]
+          assert 1_000_000 < os.path.getsize(path) <= 90 * 1024 * 1024, 'AppCore discovery rejects APKs above 90 MiB'
+          with zipfile.ZipFile(path) as apk:
+              abis={name.split('/')[1] for name in apk.namelist() if name.startswith('lib/') and name.endswith('.so')}
+              assert abis == {'arm64-v8a', 'armeabi-v7a', 'x86_64'}, abis
+              for abi in abis:
+                  for lib in ('libmaplibre.so','libvalhalla-wrapper.so'):
+                      assert f'lib/{abi}/{lib}' in apk.namelist(), (abi,lib)
+          PY
           aapt dump badging "$APK" > verified-apk/badging.txt
           grep -F "package: name='com.altabloh.app' versionCode='1000908' versionName='1.0.9.8'" verified-apk/badging.txt
           if grep -q 'application-debuggable' verified-apk/badging.txt; then exit 1; fi
