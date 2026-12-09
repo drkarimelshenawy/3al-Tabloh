@@ -146,10 +146,15 @@ async function main(){
   const evidence={device:adb('shell','getprop','ro.product.model'),sdk:adb('shell','getprop','ro.build.version.sdk'),partial:partial.received,bytes:installed.received,resumedAt:calls[resumeAt],route,reroute,offline:true,deleted:true,wifiOnlyWithoutWifi:true};
   fs.writeFileSync('android-offline-trip-result.json',JSON.stringify(evidence));
   console.log('ANDROID_OFFLINE_TRIP '+JSON.stringify(evidence));
+ } catch (error) {
+  console.error('[offline-trip] first failure; chunks requested: '+calls.length,error);
+  try{console.error(adb('devices','-l'))}catch{}
+  throw error;
  } finally {
-  network(true);
+  try{network(true)}catch(error){console.error('[offline-trip] emulator network cleanup unavailable: '+error.message)}
   try{adb('reverse','--remove','tcp:'+port)}catch{}
-  cdp.close();
+  try{cdp.close()}catch{}
+  server.closeAllConnections();
   server.close();
  }
 }

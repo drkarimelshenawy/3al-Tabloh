@@ -95,6 +95,17 @@ async function runMode(mode,integrated){
  const {page,close}=await connectToCockpit(mode);
  try{
   await exercise(page,mode,integrated);
+ }catch(error){
+  console.error('[installed-ui] active cockpit',await page.evaluate(()=>({
+   url:location.pathname, visibility:document.visibilityState,
+   cockpitHidden:document.getElementById('cockpit')?.hidden,
+   guideOpen:document.getElementById('tablohCockpitGuide')?.open,
+   panelOpen:document.getElementById('navigationPanel')?.open,
+   intro:document.documentElement.dataset.cockpitIntro,
+   visibleButtons:Array.from(document.querySelectorAll('button[data-auto-action="navigation"]')).filter(b=>b.getClientRects().length).length
+  })).catch(()=>null));
+  try{saveScreen(mode+'-'+(integrated?'guidance':'preview')+'-before-detach')}catch{}
+  throw error;
  }finally{await close()}
 }
 
@@ -104,6 +115,27 @@ async function setFixtureFix(page){
  }})),center);
 }
 
+async function openNavigationControls(page,mode){
+ const navButton='.auto-dock button[data-auto-action="navigation"]:visible';
+ const skip=page.locator('#tablohCockpitGuide[open] .cockpit-guide-skip-all');
+ const launcher=page.locator(navButton);
+ // Use the real first-run and navigation buttons, not a localStorage shortcut
+ // or the legacy hidden summary. The initial DOM can exist beneath the intro.
+ await waitFor(mode+' visible cockpit navigation entry',async()=>{
+  if(await skip.isVisible()){
+   mark(mode+' dismiss first-run guide');
+   await skip.click({timeout:5000});
+  }
+  return page.evaluate(()=>{
+   const d=document, cockpit=d.getElementById('cockpit'), guide=d.getElementById('tablohCockpitGuide');
+   return d.visibilityState==='visible' && !!cockpit && !cockpit.hidden &&
+    !d.getElementById('tabloh-startup') && d.documentElement.dataset.cockpitIntro!=='playing' &&
+    !guide?.open && !!d.getElementById('navigationPanel');
+  }).then(async ready=>ready&&await launcher.count()===1&&await launcher.isVisible());
+ },60000);
+ await launcher.click();
+ await page.waitForFunction(()=>document.getElementById('navigationPanel')?.open,null,{polling:200,timeout:12000});
+}
 async function exercise(page,mode,integrated){
  mark(mode+' open map controls');
  const panel=page.locator('#navigationPanel');
@@ -132,11 +164,7 @@ async function exercise(page,mode,integrated){
    }
   });
  });
- if(!await panel.evaluate(el=>el.open)){
-  const launcher=page.locator('.auto-dock [data-auto-action="navigation"]');
-  if(await launcher.isVisible())await launcher.click();
-  else await panel.locator(':scope > summary').click();
- }
+ if(!await page.evaluate(()=>document.getElementById('navigationPanel')?.open))await openNavigationControls(page,mode);
  const options=panel.locator('#navSettings');
  if(integrated){
   if(!await options.evaluate(el=>el.open))await options.getByText(names.settings,{exact:true}).click();
@@ -174,9 +202,7 @@ async function exercise(page,mode,integrated){
  await waitFor(mode+' legacy route geometry',async()=>{const v=await snapshot(page);return v?.points.length>0&&v});
  // The settings foldout is deliberately hidden in the full-screen map.
  await panel.locator('.tabloh-map-back').click();
- const launcher=page.locator('.auto-dock [data-auto-action="navigation"]');
- if(await launcher.isVisible())await launcher.click();
- else await panel.locator(':scope > summary').click();
+ await openNavigationControls(page,mode);
  if(!await options.evaluate(el=>el.open))await options.getByText(names.settings,{exact:true}).click();
  const experiment=options.getByRole('button',{name:names.preview});
  await experiment.waitFor({state:'visible'});
