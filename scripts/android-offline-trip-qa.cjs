@@ -8,7 +8,7 @@ const pkg = 'com.altabloh.app', port = 18769, id = 'cairo-suez-balanced-v1';
 const dir = path.resolve('offline-data',id);
 const manifest = JSON.parse(fs.readFileSync(path.join(dir,'manifest.json')));
 const names = new Set(manifest.chunks.map(chunk=>chunk.file));
-const adb = (...args)=>execFileSync('adb',args,{encoding:'utf8',timeout:25000}).trim();
+const adb = (...args)=>execFileSync('adb',args,{encoding:'utf8',timeout:args[0]==='install'?120000:25000}).trim();
 const wait = ms=>new Promise(resolve=>setTimeout(resolve,ms));
 async function until(label,probe,ms=45000) {
  const end=Date.now()+ms;
@@ -60,7 +60,9 @@ async function connect(){
 }
 async function main(){
  assert.equal(adb('shell','getprop','ro.kernel.qemu'),'1');
- adb('install','-r','-g','android/app/build/outputs/apk/debug/app-debug.apk');
+ console.log('[offline-trip] install debug APK');
+ adb('install','--no-streaming','-r','-g','android/app/build/outputs/apk/debug/app-debug.apk');
+ console.log('[offline-trip] launch Drive Mode');
  adb('shell','settings','put','secure','immersive_mode_confirmations','confirmed');
  adb('shell','input','keyevent','82');
  adb('shell','am','start','-W','-a',pkg+'.action.OPEN_DRIVE','-n',pkg+'/.MainActivity');
@@ -122,7 +124,12 @@ async function main(){
   assert.ok(Math.abs(route.meters-142644)<300);
   assert.ok(Math.abs(reroute.meters-142286)<300);
   assert.notDeepEqual(route.origin,reroute.origin);
-  const evidence={device:adb('shell','getprop','ro.product.model'),sdk:adb('shell','getprop','ro.build.version.sdk'),partial:partial.received,bytes:installed.received,resumedAt:calls[resumeAt],route,reroute,offline:true};
+  await cdp.evaluate('tripQA.remove()');
+  const removed=await info();
+  assert.equal(removed.installed,false);
+  assert.equal(removed.received,0);
+  assert.equal(await cdp.evaluate('tripQA.download({wifiOnly:true}).then(()=>null,e=>e.message)'),'trip-wifi-unavailable');
+  const evidence={device:adb('shell','getprop','ro.product.model'),sdk:adb('shell','getprop','ro.build.version.sdk'),partial:partial.received,bytes:installed.received,resumedAt:calls[resumeAt],route,reroute,offline:true,deleted:true,wifiOnlyWithoutWifi:true};
   fs.writeFileSync('android-offline-trip-result.json',JSON.stringify(evidence));
   console.log('ANDROID_OFFLINE_TRIP '+JSON.stringify(evidence));
  } finally {
