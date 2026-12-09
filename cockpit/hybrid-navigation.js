@@ -663,6 +663,7 @@
   const tripPause=button(say('إيقاف مؤقت','Pause'),()=>downloadController?.abort(),tripControls);
   guidance.append(tripOffer);
   let catalog=[],downloadController=null,tripTask=null;
+  const nativeTrip=root.TablohNativeTrip?.connect(root.Capacitor,()=>refreshTripOffer());
   fetch('../assets/offline-regions.json',{credentials:'omit'}).then(r=>{if(!r.ok)throw Error('catalog-unavailable');return r.json()}).then(data=>{
    if(data.schema!=='tabloh-offline-catalog/1'||!Array.isArray(data.regions)||data.regions.length>1000)throw Error('invalid-catalog');catalog=data.regions.map(row=>root.TablohRegionDownload.metadata(row));
    for(const row of catalog){const option=doc.createElement('option');option.value=row.id;option.textContent=row.name+' · '+(row.bytes/1048576).toFixed(2)+' MB '+say('تنزيل','download')+' / '+((row.expandedBytes||row.bytes)/1048576).toFixed(2)+' MB '+say('تخزين تقريبي','estimated storage')+' · '+String(row.updated||'');availableRegions.append(option)}
@@ -672,7 +673,12 @@
 
   function tripPlan(profile=tripCoverage.value){
    if(!route||offlineMode||!root.TablohOfflineTrip)return null;
-   return root.TablohOfflineTrip.plan(route.geometry.coordinates,catalog,packs,profile);
+   const points=route.geometry.coordinates;
+   const legacy=root.TablohOfflineTrip.plan(points,catalog,packs,profile);
+   const native=nativeTrip?.plan(points,root.TablohOfflineTrip.margins[profile]);
+   if(!native||legacy.state==='installed')return legacy;
+   if(native.state==='installed'||legacy.state==='unavailable'||native.bytes<legacy.bytes)return native;
+   return legacy;
   }
   const formatPackageBytes=new Intl.NumberFormat(en?'en':'ar-EG',{maximumFractionDigits:2});
   function refreshTripOffer(){
@@ -690,6 +696,11 @@
    tripInfo.textContent=plan?.state==='available'?say('حزمة طرق محلية للرحلة · ','Local trip roads · ')+mb:
     plan?.state==='installed'?say('حزمة الطرق موجودة على الجهاز.','Road package is stored on this device.'):
     say('لا توجد حزمة طرق تغطي الرحلة بهذا المستوى.','No road package covers this trip at this level.');
+   if(plan?.region?.nativeTrip){
+    tripInfo.textContent=plan.state==='installed'?say('خريطة الرحلة وطرق Valhalla محفوظان على الجهاز.','Trip map and Valhalla roads are stored on this device.'):
+     say('خريطة وطرق القاهرة – السويس · متبقّي ','Cairo–Suez map and roads · remaining ')+formatPackageBytes.format(plan.remaining/1000000)+' MB · © OpenStreetMap (ODbL)';
+    return;
+   }
    if(plan?.state==='available'&&!downloadController&&root.TablohRegionDownload?.resumableBytes){
     const plannedRoute=route,profile=tripCoverage.value;
     void root.TablohRegionDownload.resumableBytes(plan.region).then(count=>{
@@ -702,6 +713,7 @@
    if(downloadController)return false;
    downloadController=new AbortController();downloadButton.disabled=true;refreshTripOffer();
    try{
+    if(row.nativeTrip)return await nativeTrip.download(downloadController.signal,p=>announce(format.format(p.received/1000000)+' / '+format.format(p.total/1000000)+' MB'));
     const result=await root.TablohRegionDownload.download(row,{signal:downloadController.signal,onProgress:p=>announce(format.format(p.received/1000000)+' / '+format.format(p.total/1000000)+' MB')});
     downloadController.signal.throwIfAborted();
     if(row.bounds&&JSON.stringify(row.bounds)!==JSON.stringify(result.pack.bounds))throw Error('region-coverage-mismatch');
@@ -888,7 +900,9 @@ if(!enabled){status.textContent=say('فعّل الملاحة أولًا','Enable
    },LOCATION_WAIT_MS);
    return ensureLocation(prompt);
   }
-  async function findLocalRoute(origin,target){
+  async function findLocalRoute(origin,target,alternatives=false){
+   try{const local=await nativeTrip?.route(origin,target,alternatives,core);if(local?.length)return local}catch{}
+
    await regionsReady;
    const covers=(bounds,point)=>Array.isArray(bounds)&&point[0]>=bounds[0]&&point[0]<=bounds[2]&&point[1]>=bounds[1]&&point[1]<=bounds[3];
    for(const candidate of packs.values()){

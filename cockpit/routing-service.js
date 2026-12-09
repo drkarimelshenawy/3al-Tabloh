@@ -119,9 +119,10 @@
      failure = error;
     }
    }
-   const downloaded = await local?.(query.from, query.to);
+   const downloaded = await local?.(query.from, query.to, query.alternatives);
    signal?.throwIfAborted();
-   if (downloaded) return [downloaded];
+   if (Array.isArray(downloaded)) { if (downloaded.length) return downloaded; }
+   else if (downloaded) return [downloaded];
    throw failure;
   };
  }

@@ -248,7 +248,7 @@ final class TablohNavigationMap {
         boolean offline = "offline".equals(mode);
         String attribution = offline ? "© OpenStreetMap contributors" : "OpenFreeMap · © OpenStreetMap contributors";
         credits.setText(attribution);
-        credits.setVisibility(offline && EMPTY.equals(roads) && EMPTY.equals(route) ? View.GONE : View.VISIBLE);
+        credits.setVisibility(offline && EMPTY.equals(roads) && EMPTY.equals(route) && !TripPackageStore.mapFile(activity).isFile() ? View.GONE : View.VISIBLE);
     }
 
     private static LatLng point(JSObject data) {
@@ -273,6 +273,17 @@ final class TablohNavigationMap {
         if (layer != null) layer.setGeoJson(json);
     }
 
+    private String offlineStyle() {
+        java.io.File mapFile = TripPackageStore.mapFile(activity);
+        if (mapFile.length() != TripPackageStore.MAP_BYTES) return OFFLINE;
+        int nightMode = activity.getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK;
+        String theme = nightMode == android.content.res.Configuration.UI_MODE_NIGHT_YES ? "night" : "day";
+        try {
+            return TripPackageStore.asset(activity, "tabloh-trip/" + theme + ".json")
+                .replace("file:///TABLOH_MAP_FILE", android.net.Uri.fromFile(mapFile).toString());
+        } catch (java.io.IOException e) { return OFFLINE; }
+    }
+
     private void loadStyle() {
         if (map == null || !running || mode == null) return;
         requestedMode = mode;
@@ -286,7 +297,7 @@ final class TablohNavigationMap {
         view.removeCallbacks(timeout);
         view.postDelayed(timeout, 20000);
         Style.Builder builder = new Style.Builder();
-        if (offline) builder.fromJson(OFFLINE);
+        if (offline) builder.fromJson(offlineStyle());
         else builder.fromUri(STYLE_ROOT + ("dark".equals(mode) ? "dark" : "liberty"));
         map.setStyle(builder, loaded -> {
             if (destroyed || request != styleRevision) return;

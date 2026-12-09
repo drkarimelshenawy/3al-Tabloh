@@ -27,6 +27,8 @@ function copyPublic(relativePath){
 }
 for(const filename of publishedFiles)copyPublic(filename);
 for(const directory of publishedDirectories)copyPublic(directory);
+// Versioned, user-initiated downloads are hosted separately from the Android payload.
+copyPublic('offline-data');
 // Lazy same-origin CSP bundle and worker. No CDN script in the app.
 const mlSource=path.dirname(require.resolve('maplibre-gl/package.json'));
 const mlTarget=path.join(destination,'assets','vendor','maplibre');

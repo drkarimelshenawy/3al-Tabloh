@@ -18,7 +18,7 @@ if (!fs.existsSync(path.join(source, 'index.html'))) {
   throw new Error('Missing dist/index.html; run npm run build:pages first');
 }
 fs.rmSync(target, { recursive: true, force: true });
-fs.cpSync(source, target, { recursive: true });
+fs.cpSync(source, target, { recursive: true, filter: entry => entry !== path.join(source, 'offline-data') });
 
 const page = path.join(target, 'index.html');
 let html = fs.readFileSync(page, 'utf8');

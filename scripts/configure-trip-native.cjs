@@ -16,8 +16,9 @@ let java=fs.readFileSync(activity,'utf8');
 if(!java.includes('super.onCreate(savedInstanceState);'))throw Error('MainActivity onCreate hook missing; run configure-android first');
 if(!java.includes('registerPlugin(TablohTripPlugin.class);'))java=java.replace('super.onCreate(savedInstanceState);','registerPlugin(TablohTripPlugin.class);\n        super.onCreate(savedInstanceState);');
 if(!java.includes('registerPlugin(TablohNavigationPlugin.class);'))java=java.replace('super.onCreate(savedInstanceState);','registerPlugin(TablohNavigationPlugin.class);\n        super.onCreate(savedInstanceState);');
+if(!java.includes('registerPlugin(TablohOfflineTripPlugin.class);'))java=java.replace('super.onCreate(savedInstanceState);','registerPlugin(TablohOfflineTripPlugin.class);\n        super.onCreate(savedInstanceState);');
 update(activity,java);
-for(const name of ['TablohTripPlugin.java','TablohTripService.java','TablohNavigationPlugin.java','TablohNativeMapActivity.java','TablohNavigationMap.java'])update(path.join(base,'java/com/altabloh/app',name),fs.readFileSync(path.join(root,'src/native/android',name),'utf8'));
+for(const name of ['TablohTripPlugin.java','TablohTripService.java','TablohNavigationPlugin.java','TablohNativeMapActivity.java','TablohNavigationMap.java','TripPackageStore.java','TablohOfflineTripPlugin.java'])update(path.join(base,'java/com/altabloh/app',name),fs.readFileSync(path.join(root,'src/native/android',name),'utf8'));
 
 for(const name of ['TripServiceTest.java','ObdDiagnosticPolicyTest.java']){const testSource=path.join(root,'src/native/tests',name),testTarget=path.join(base,'..','test/java/com/altabloh/app',name);if(!check)fs.mkdirSync(path.dirname(testTarget),{recursive:true});update(testTarget,fs.readFileSync(testSource,'utf8'));}
 for(const [folder,labels] of [
@@ -37,4 +38,19 @@ if(!gradle.includes(mapDependency)){
  if(!gradle.includes('dependencies {'))throw Error('Native map dependency block missing');
  gradle=gradle.replace('dependencies {','dependencies {\n    '+mapDependency);
 }
+const engineDependency="implementation 'io.github.rallista:valhalla-mobile:0.6.6'";
+if(!gradle.includes(engineDependency))gradle=gradle.replace('dependencies {','dependencies {\n    '+engineDependency);
 update(appGradle,gradle);
+const offlineAssets=path.join(base,'assets','tabloh-trip');
+if(!check)fs.mkdirSync(offlineAssets,{recursive:true});
+const packManifest=path.join(root,'offline-data','cairo-suez-balanced-v1','manifest.json');
+update(path.join(offlineAssets,'manifest.json'),fs.readFileSync(packManifest,'utf8'));
+update(path.join(offlineAssets,'endpoint.txt'),'https://al-tabloh.web.app/offline-data\n');
+const shortbreadStyle=require('../benchmarks/offline-egypt/shortbread-style.js');
+for(const mode of ['day','night'])update(path.join(offlineAssets,mode+'.json'),JSON.stringify(shortbreadStyle('pmtiles://file:///TABLOH_MAP_FILE',mode))+'\n');
+// The emulator-only source set takes precedence over main for the QA debug build.
+const qaAssets=path.join(base,'..','debug','assets','tabloh-trip');
+if(process.env.TABLOH_TRIP_LOOPBACK_QA==='1'){
+ if(!check)fs.mkdirSync(qaAssets,{recursive:true});
+ update(path.join(qaAssets,'endpoint.txt'),'http://127.0.0.1:18769/offline-data\n');
+}
