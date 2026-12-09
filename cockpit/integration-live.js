@@ -58,30 +58,29 @@
   const instruction=el('strong'),secondary=el('span'),providerText=el('small');providerText.className='cockpit-v4-provider';overlay.append(instruction,secondary,providerText);preview.append(overlay);
   let current=null,preferred='',busy=false,disposed=false,navEpoch=0,handoff=false;
   const safe=()=>doc.body.dataset.drivingSafety!=='active';
-  function clear(){current=null;overlay.hidden=true;instruction.textContent='';secondary.textContent='';providerText.textContent='';if(svg)svg.style.visibility='';preview.dataset.preview=baseLabel||t('معاينة','Preview');preview.setAttribute('aria-label',t('فتح الخريطة الكبيرة','Open expanded map'))}
+  function clear(){current=null;overlay.hidden=true;instruction.textContent='';secondary.textContent='';providerText.textContent='';if(svg)svg.style.visibility='';preview.dataset.preview=baseLabel||t('معاينة','Preview');preview.setAttribute('aria-label',doc.body.dataset.runtime==='drive'?t('كارت الخريطة','Map card'):t('فتح الخريطة الكبيرة','Open expanded map'))}
   function render(value){
    const n=value?.access===true&&value.navigationStatus==='candidate-notifications'?pickNavigation(value.navigation,preferred):null;
    if(!n){clear();return}
    current=n;const list=lines(n),cue=turnCue(list[0]);instruction.textContent=(cue?cue+' ':'')+list[0];secondary.textContent=list.slice(1).join(' · ');providerText.textContent=n.packageName==='com.waze'?'Waze':'Google Maps';overlay.hidden=false;
    if(svg)svg.style.visibility='hidden';preview.dataset.preview=n.packageName==='com.waze'?'Waze':'Google Maps';
-   preview.setAttribute('aria-label',t('فتح الخريطة الكبيرة','Open expanded map')+' — '+list.join(' · '));
+   preview.setAttribute('aria-label',doc.body.dataset.runtime==='drive'?t('كارت الخريطة','Map card'):t('فتح الخريطة الكبيرة','Open expanded map')+' — '+list.join(' · '));
   }
   async function refresh(){
    if(disposed||doc.hidden||busy)return;busy=true;const mark=navEpoch;
    try{const data=await snapshot();if(mark===navEpoch&&!disposed&&!doc.hidden)render(data)}catch{if(mark===navEpoch)clear()}finally{busy=false}
   }
-  const settings=doc.getElementById('navSettings'),mapSettings=doc.getElementById('navMapSettings');
+  const mapSettings=doc.getElementById('navMapSettings'),externalOptions=doc.getElementById('navExternalOptions')||mapSettings;
   const waze=doc.getElementById('navWaze'),wazeWeb=doc.getElementById('navWazeWeb');
   const dest=doc.getElementById('navDestination'),externalStatus=doc.getElementById('navExternalStatus');
-  function openLegacy(options=false){
+  function openLegacy(){
    if(!safe())return;
    doc.querySelectorAll('.automotive > details[open]').forEach(p=>{if(p!==legacy)p.open=false});
-   legacy.open=true;if(options&&settings){settings.open=true;settings.querySelector('summary')?.focus()}else dest?.focus();
+   legacy.open=true;dest?.focus();
   }
   if(mapSettings){
-   root.TablohCockpitV4?.addMapControls(mapSettings);
    const feedback=el('span');feedback.setAttribute('role','status');
-   mapSettings.append(button(t('إذن عرض تعليمات التطبيقات الخارجية','Permission to show external directions'),()=>{
+   externalOptions.append(button(t('إذن عرض تعليمات التطبيقات الخارجية','Permission to show external directions'),()=>{
     if(!safe())return;
     void action('permissionSettings',{}).catch(()=>{feedback.textContent=t('تعذر فتح إعدادات Android.','Android settings could not be opened.')});
    }),feedback);
@@ -109,13 +108,13 @@
   });
   doc.addEventListener('click',event=>{
    const target=event.target?.closest?.('.auto-nav .nav-compass,.auto-nav .navigation-tools button,[data-auto-action="navigation"]');
-   if(!target||target.closest('#navigationPanel')||event.target.closest('.parked-video-entry,.parked-video-panel,.drive-next-turn-dismiss')||event.target.closest('.cockpit-v4-map,.cockpit-v4-map-control'))return;
+   if(!target||(doc.body.dataset.runtime==='drive'&&target===preview)||target.matches('[data-nav-settings],[data-choose-destination],[data-nav-expand-map]')||target.closest('#navigationPanel')||event.target.closest('.parked-video-entry,.parked-video-panel,.drive-next-turn-dismiss')||event.target.closest('.cockpit-v4-map,.cockpit-v4-map-control'))return;
    event.preventDefault();event.stopImmediatePropagation();
    if(!safe())return;
    if(target===preview&&legacy.querySelector('.tabloh-map')){
     doc.dispatchEvent(new Event('tabloh-open-navigation-map'));return;
    }
-   openLegacy(target.closest('.navigation-tools')!==null&&!target.matches('[data-auto-action="navigation"],[data-choose-destination]'));
+   openLegacy();
   },true);
   const timer=root.setInterval(refresh,1500);
   doc.addEventListener('visibilitychange',()=>{if(doc.hidden){navEpoch++;clear();stop()}else void refresh()});

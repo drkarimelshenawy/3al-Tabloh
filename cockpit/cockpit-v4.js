@@ -191,13 +191,13 @@
     map.on('zoomstart',()=>{if(!adjusting)manualZoom=true});
     // Do not trigger the old preview's click/keyboard navigation when using Leaflet.
     canvas.addEventListener('click',event=>event.stopPropagation());
-    const openLiveMap=()=>{
+    const openLiveMap=event=>{
      if(!safe()||!map)return;
      const c=map.getCenter(),zoom=map.getZoom();
-     doc.dispatchEvent(new CustomEvent('tabloh-open-navigation-map',{detail:{center:[c.lat,c.lng],zoom,following:follow,fix:validFix(lastFix)?lastFix:null,mapFix:mapFixValid(lastFix)?lastFix:null,lastKnown}}));
+     doc.dispatchEvent(new CustomEvent('tabloh-open-navigation-map',{detail:{trigger:event?.detail?.trigger,center:[c.lat,c.lng],zoom,following:follow,fix:validFix(lastFix)?lastFix:null,mapFix:mapFixValid(lastFix)?lastFix:null,lastKnown}}));
     };
     // Leaflet suppresses click after drag/zoom. Its controls and the recenter button never reach this map event.
-    map.on('click',openLiveMap);
+    if(doc.body.dataset.runtime!=='drive')map.on('click',openLiveMap);
     canvasOpen=new AbortController();preview.addEventListener('tabloh-expand-live-map',openLiveMap,{signal:canvasOpen.signal});
     canvas.addEventListener('keydown',event=>event.stopPropagation());
     recenter=el('button');recenter.type='button';recenter.className='cockpit-v4-map-control cockpit-v4-map-recenter';
@@ -275,6 +275,7 @@
    b.addEventListener('click',()=>{locate.hidden=!enabled;theme.hidden=!enabled});
    const refresh=()=>{b.textContent=enabled?t('إيقاف خريطة الموقع الحية','Disable live location map'):t('تفعيل خريطة الموقع الحية','Enable live location map');locate.hidden=!enabled;theme.hidden=!enabled};
    (dialog.closest('details')||dialog).addEventListener('toggle',refresh);
+   dialog.closest('dialog')?.addEventListener('tabloh-nav-settings-opened',refresh);
   }});
   function clearTrip(){if(tripButton&&tripLabel!==undefined){tripButton.textContent=tripLabel;tripButton.removeAttribute('title')}if(vehicleLabel&&vehicleBase!==undefined)vehicleLabel.textContent=vehicleBase;tripAt=0}
   root.addEventListener('tabloh-trip-summary',event=>{

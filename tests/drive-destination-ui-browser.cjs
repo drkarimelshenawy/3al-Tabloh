@@ -64,6 +64,17 @@ const routed={distance:270,duration:40,geometry:{type:'LineString',coordinates:p
   assert.equal(await button('Hospital').isVisible(),true);
   await page.getByText('Nearby places',{exact:true}).click();
   assert.equal(await button('Hospital').isVisible(),false);
+  await button('Navigation settings').click();
+  const prefs=page.getByRole('dialog',{name:'Navigation settings'});
+  await prefs.waitFor({state:'visible'});
+  assert.equal(await prefs.locator('#navDestination').count(),0);
+  assert.equal(await prefs.getByText('Map and location',{exact:true}).count(),1);
+  assert.equal(await prefs.getByText('Downloaded and offline maps',{exact:true}).count(),1);
+  assert.equal(await prefs.getByText(/send map tile areas/i).count(),0);
+  await prefs.getByRole('button',{name:'Voice guidance',exact:true}).click();
+  assert.equal(await prefs.getByRole('button',{name:'Voice guidance',exact:true}).getAttribute('aria-pressed'),'false');
+  await page.keyboard.press('Escape');await prefs.waitFor({state:'hidden'});
+  assert.equal(await button('Navigation settings').evaluate(e=>document.activeElement===e),true);
   const typed='محطة دمنهور';
   await input.fill(typed);await button('Search destination').click();await button('Search online').waitFor({state:'visible'});
   await button('Not now').click();assert.deepEqual(queries,[]);assert.equal(await input.inputValue(),typed);
@@ -77,6 +88,9 @@ const routed={distance:270,duration:40,geometry:{type:'LineString',coordinates:p
   provider='result';await page.evaluate(()=>fix());await input.fill('دمنهور');await button('Search destination').click();
   const result=page.getByRole('button',{name:/^Damanhur · Lake · Egypt/});
   await result.click();assert.match(await input.inputValue(),/^Damanhur · Lake · Egypt/);
+  await button('Navigation settings').click();await prefs.waitFor({state:'visible'});
+  await prefs.getByRole('button',{name:'Close',exact:true}).click();await prefs.waitFor({state:'hidden'});
+  assert.match(await input.inputValue(),/^Damanhur · Lake · Egypt/);
   await button('Preview route').click();await page.evaluate(()=>fix());
   await button('Start guidance').waitFor({state:'visible'});
   assert.equal(await button('Preview route').isVisible(),false);

@@ -27,8 +27,19 @@ document.addEventListener('DOMContentLoaded',()=>queueMicrotask(()=>queueMicrota
   slot.append(dial);
  }
  const nav=document.querySelector('.auto-nav');nav.querySelector('.nav-compass').classList.add('precision-nav-art');
- const preview=nav.querySelector('.nav-compass');preview.dataset.preview=say('معاينة','Preview');preview.setAttribute('role',mode==='drive'?'group':'button');preview.tabIndex=0;preview.setAttribute('aria-label',say('فتح الخريطة الكبيرة','Open expanded map'));preview.addEventListener('click',()=>{if(preview.dataset.liveMap==='true'){preview.dispatchEvent(new Event('tabloh-expand-live-map'));return}const panel=document.getElementById('navigationPanel');if(panel?.querySelector('.tabloh-map'))document.dispatchEvent(new Event('tabloh-open-navigation-map'));else nav.querySelector('[data-auto-action=navigation]')?.click()});preview.addEventListener('keydown',event=>{if(event.target===preview&&(event.key==='Enter'||event.key===' ')){event.preventDefault();preview.click()}});
+ const preview=nav.querySelector('.nav-compass');preview.dataset.preview=say('معاينة','Preview');preview.setAttribute('role',mode==='drive'?'group':'button');preview.setAttribute('aria-label',mode==='drive'?say('كارت الخريطة','Map card'):say('فتح الخريطة الكبيرة','Open expanded map'));if(mode!=='drive'){preview.tabIndex=0;preview.addEventListener('click',()=>{if(preview.dataset.liveMap==='true'){preview.dispatchEvent(new Event('tabloh-expand-live-map'));return}const panel=document.getElementById('navigationPanel');if(panel?.querySelector('.tabloh-map'))document.dispatchEvent(new Event('tabloh-open-navigation-map'));else nav.querySelector('[data-auto-action=navigation]')?.click()});preview.addEventListener('keydown',event=>{if(event.target===preview&&(event.key==='Enter'||event.key===' ')){event.preventDefault();preview.click()}})}
  const destination=nav.querySelector('[data-auto-action="navigation"]');
+ if(destination){
+  const mapLabel=say('فتح الخريطة الكبيرة','Open expanded map');
+  destination.dataset.navExpandMap='true';destination.setAttribute('aria-label',mapLabel);destination.title=mapLabel;
+  const mapGlyph=destination.querySelector('svg');
+  if(mapGlyph){mapGlyph.setAttribute('viewBox','0 0 24 24');mapGlyph.setAttribute('stroke-width','1.8');mapGlyph.innerHTML='<path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/>'}
+  destination.addEventListener('click',event=>{
+   event.stopPropagation();
+   if(preview.dataset.liveMap==='true'){preview.dispatchEvent(new CustomEvent('tabloh-expand-live-map',{detail:{trigger:destination}}));return}
+   document.dispatchEvent(new CustomEvent('tabloh-open-navigation-map',{detail:{trigger:destination}}));
+  });
+ }
  const tools=document.createElement('div');
  tools.className='navigation-tools';
  for(const [id,label,shape] of [
@@ -37,10 +48,10 @@ document.addEventListener('DOMContentLoaded',()=>queueMicrotask(()=>queueMicrota
  ]){
   const key=document.createElement('button');key.type='button';key.setAttribute('aria-label',label);key.title=label;
   key.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">'+shape+'</svg>';
-  if(id==='navDestination')key.dataset.chooseDestination='true';
-  key.onclick=()=>{destination.click();
-   if(id==='navMode'){const options=document.getElementById('navSettings');if(options){options.open=true;options.querySelector('summary')?.focus()}}
-   else document.getElementById(id)?.focus();
+  if(id==='navDestination')key.dataset.chooseDestination='true';else key.dataset.navSettings='true';
+  key.onclick=()=>{
+   if(id==='navMode'){document.dispatchEvent(new CustomEvent('tabloh-open-navigation-settings',{detail:{trigger:key}}));return}
+   document.dispatchEvent(new CustomEvent('tabloh-open-destination-search',{detail:{trigger:key}}));
   };
   tools.append(key);
  }

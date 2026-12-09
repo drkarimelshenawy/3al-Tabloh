@@ -113,7 +113,8 @@ function render(target,caption,summary,say){
  if(caption.textContent!==visible)caption.textContent=visible;
  caption.hidden=!visible;
  if(doc.body.dataset.runtime==='drive')renderTurn(target,summary,phase,say);
- const label=visible?say('فتح الملاحة: ','Open navigation: ')+visible:say('فتح الخريطة الكبيرة','Open expanded map');
+ const drive=doc.body.dataset.runtime==='drive';
+ const label=visible?(drive?say('الخريطة: ','Map: '):say('فتح الملاحة: ','Open navigation: '))+visible:drive?say('كارت الخريطة','Map card'):say('فتح الخريطة الكبيرة','Open expanded map');
  if(target.getAttribute('aria-label')!==label)target.setAttribute('aria-label',label);
 }
 if(typeof module==='object'&&module.exports)module.exports={projectRoute,render};
