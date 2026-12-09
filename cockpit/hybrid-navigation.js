@@ -454,7 +454,7 @@
     const r=slot.getBoundingClientRect(),clip=compact?r:panel.getBoundingClientRect();
     const data={compact,left:Math.max(0,clip.left,r.left),right:Math.min(root.innerWidth,clip.right,r.right),
      top:Math.max(0,clip.top,r.top),bottom:Math.min(root.visualViewport?.height||root.innerHeight,clip.bottom,r.bottom),
-     viewportWidth:root.innerWidth,hasTripPackage:nativeTrip?.info?.installed===true,mode:offlineMode||root.navigator.onLine===false?'offline':trialTheme()==='dark'?'dark':'light'};
+     viewportWidth:root.innerWidth,dark:trialTheme()==='dark',tripMapProfile:Object.entries(nativeTrip?.info?.profiles||{}).filter(([,pack])=>pack.installed).map(([profile])=>profile).join(','),mode:offlineMode||root.navigator.onLine===false?'offline':trialTheme()==='dark'?'dark':'light'};
     if(data.right-data.left<40||data.bottom-data.top<40){hide();return;}
     const key=JSON.stringify(data);
     if(key===layoutKey)return;
@@ -514,9 +514,12 @@
     fitRoute(){fit(routePoints);},fit,
     roads(coordinates){roads=coordinates;resizeMap();},
     destination(){if(visible)void send('draw',{destination:point(destination)});},
-    vehicle(next,isStale){
+    vehicle(next,isStale,previousAt=0){
+     const delta=(mapFix?.timestamp||0)-previousAt;
+     const smooth=visible&&vehiclePoint&&next&&!isStale&&!stale&&previousAt>0&&delta>0&&delta<=6000&&core.meters(vehiclePoint,next)<=240&&!reducedMotion();
+     const duration=smooth?Math.max(280,Math.min(900,delta*.72)):0;
      vehiclePoint=next;stale=isStale;
-     if(visible)void send('draw',{vehicle:vehicleFix(),stale});
+     if(visible)void send('draw',{vehicle:vehicleFix(),stale,duration});
     },
     follow(next,heading,nextZoom,animate){
      if(headingUp&&Number.isFinite(heading))bearing=heading;
@@ -1161,6 +1164,7 @@ if(!enabled){status.textContent=say('فعّل الملاحة أولًا','Enable
    useTrialFix({lon:point[0],lat:point[1],timestamp,heading:latestHeading});
    const recenter=recenterPending,preview=previewAfterFix,near=reliable?pendingNear:null;
    if(mapIsVisible())paintFix(latestHeading,previousAt,kmh,point);
+   else if(nativeMap)nativeMap.vehicle(point,false,previousAt);
    if(recenter||preview||near)cancelLocationWait();
    if(near)void searchNearby(near);
    if(preview&&destination&&!guiding){if(safe())void calculateRoute();return;}
@@ -1170,7 +1174,7 @@ if(!enabled){status.textContent=say('فعّل الملاحة أولًا','Enable
   }
   function paintFix(heading,previousAt,kmh=null,point=position){
    if(nativeMap){
-    nativeMap.vehicle(point,false);
+    nativeMap.vehicle(point,false,previousAt);
     if(recenterPending&&safe()){centerOnPosition([point[1],point[0]]);return;}
     if(following){
      const now=Date.now(),next=zoomForSpeed(kmh,mapZoom);

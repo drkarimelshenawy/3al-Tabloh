@@ -1,6 +1,7 @@
 package com.altabloh.app;
 
 import android.app.Activity;
+import android.os.SystemClock;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -54,12 +55,20 @@ final class TablohNavigationMap {
     private String mode;
     private String requestedMode;
     private String requestedOfflinePackage;
+    private String offlineTheme = "day";
     private boolean awaitingRender;
     private int styleRevision;
     private String route = EMPTY;
     private String roads = EMPTY;
     private final TextView credits;
     private String vehicle = EMPTY;
+    private LatLng drawnVehicle;
+    private LatLng fromVehicle;
+    private LatLng toVehicle;
+    private double vehicleBearing = Double.NaN;
+    private long motionStart;
+    private long motionMillis;
+    private final Runnable nextVehicleFrame = this::advanceVehicle;
     private String destination = EMPTY;
     private JSObject pendingCamera;
     private JSObject pendingFit;
@@ -138,6 +147,7 @@ final class TablohNavigationMap {
 
     void layout(JSObject bounds, String nextMode) {
         mode = nextMode;
+        offlineTheme = bounds.optBoolean("dark") ? "night" : "day";
         compact = bounds.optBoolean("compact");
         updateCredits();
         double width = bounds.optDouble("viewportWidth");
@@ -242,8 +252,7 @@ final class TablohNavigationMap {
         }
         if (data.has("vehicle")) {
             stale = data.optBoolean("stale");
-            vehicle = vehicleGeometry(data.getJSObject("vehicle"), stale);
-            source("tabloh-vehicle", vehicle);
+            updateVehicle(data.getJSObject("vehicle"), data.optLong("duration", 0));
             if (style != null) {
                 CircleLayer marker = style.getLayerAs("tabloh-vehicle");
                 if (marker != null) marker.setProperties(circleColor(stale ? 0xff687783 : 0xff1479dd));
@@ -270,12 +279,34 @@ final class TablohNavigationMap {
             + p.getLongitude() + "," + p.getLatitude() + "]}";
     }
 
-    private static String vehicleGeometry(JSObject fix, boolean stale) {
-        LatLng target = point(fix);
-        if (target == null) return EMPTY;
-        double heading = fix.optDouble("heading");
-        String properties = !stale && heading >= 0 && heading < 360 ? "{\"bearing\":" + heading + "}" : "{}";
-        return "{\"type\":\"Feature\",\"geometry\":" + pointGeometry(fix) + ",\"properties\":" + properties + "}";
+    private void updateVehicle(JSObject fix, long duration) {
+        view.removeCallbacks(nextVehicleFrame);
+        fromVehicle = drawnVehicle;
+        toVehicle = point(fix);
+        vehicleBearing = stale || fix == null ? Double.NaN : fix.optDouble("heading");
+        motionStart = SystemClock.uptimeMillis();
+        motionMillis = running && !stale && fromVehicle != null && toVehicle != null
+            ? Math.max(0, Math.min(900, duration)) : 0;
+        advanceVehicle();
+    }
+
+    private void advanceVehicle() {
+        double fraction = motionMillis == 0 ? 1 : Math.min(1, (SystemClock.uptimeMillis() - motionStart) / (double) motionMillis);
+        drawnVehicle = toVehicle;
+        if (fraction < 1) {
+            double lat = fromVehicle.getLatitude() + fraction * (toVehicle.getLatitude() - fromVehicle.getLatitude());
+            double delta = (toVehicle.getLongitude() - fromVehicle.getLongitude() + 540) % 360 - 180;
+            double lon = (fromVehicle.getLongitude() + fraction * delta + 540) % 360 - 180;
+            drawnVehicle = new LatLng(lat, lon);
+        }
+        vehicle = EMPTY;
+        if (drawnVehicle != null) {
+            String props = vehicleBearing >= 0 && vehicleBearing < 360 ? "{\"bearing\":" + vehicleBearing + "}" : "{}";
+            vehicle = "{\"type\":\"Feature\",\"geometry\":{\"type\":\"Point\",\"coordinates\":["
+                + drawnVehicle.getLongitude() + "," + drawnVehicle.getLatitude() + "]},\"properties\":" + props + "}";
+        }
+        source("tabloh-vehicle", vehicle);
+        if (fraction < 1) view.postDelayed(nextVehicleFrame, 32);
     }
 
     private static Bitmap vehicleArrow() {
@@ -305,16 +336,14 @@ final class TablohNavigationMap {
 
     private String offlinePackageName() {
         java.io.File archive = TripPackageStore.mapFile(activity);
-        return archive.isFile() ? archive.getName() : "";
+        return (archive.isFile() ? archive.getName() : "") + "/" + offlineTheme;
     }
 
     private String offlineStyle() {
         java.io.File mapFile = TripPackageStore.mapFile(activity);
         if (!mapFile.isFile()) return OFFLINE;
-        int nightMode = activity.getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK;
-        String theme = nightMode == android.content.res.Configuration.UI_MODE_NIGHT_YES ? "night" : "day";
         try {
-            return TripPackageStore.asset(activity, "tabloh-trip/" + theme + ".json")
+            return TripPackageStore.asset(activity, "tabloh-trip/" + offlineTheme + ".json")
                 .replace("file:///TABLOH_MAP_FILE", android.net.Uri.fromFile(mapFile).toString());
         } catch (java.io.IOException e) { return OFFLINE; }
     }
@@ -373,6 +402,8 @@ final class TablohNavigationMap {
 
     void hide() {
         if (!running) return;
+        view.removeCallbacks(nextVehicleFrame);
+        motionMillis = 0;
         view.onPause();
         view.onStop();
         running = false;
