@@ -1,0 +1,69 @@
+'use strict';
+// Physical Playwright clicks and real Leaflet; all external requests are intercepted.
+const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('node:assert/strict');
+const sources=['assets/vendor/leaflet/leaflet.js','cockpit/navigation-core.js','cockpit/routing-service.js','cockpit/hybrid-navigation.js'];
+const styles=['assets/vendor/leaflet/leaflet.css','cockpit/hybrid-navigation.css'];
+const html='<!doctype html><html lang="en"><head><meta charset="utf-8">'+styles.map(p=>'<link rel="stylesheet" href="/'+p+'">').join('')+
+ '</head><body data-runtime="drive"><details id="navigationPanel" open><summary>Navigation</summary><div id="navJourney"></div><div id="navSettings"><label class="nav-destination-field">Destination <input id="navDestination"></label><select id="navMode"><option value="driving">Drive</option></select><input id="navAvoidTolls"><input id="navAvoidHighways"></div></details>'+sources.map(p=>'<script src="/'+p+'"></script>').join('')+'</body></html>';
+const origin=[31,30],end=[31.0018,29.9992];
+const points=[origin,[31,29.9992],end];
+const routed={distance:270,duration:40,geometry:{type:'LineString',coordinates:points},legs:[{steps:[
+ {name:'South Rd',maneuver:{type:'depart',location:origin}},{name:'East Rd',maneuver:{type:'turn',modifier:'left',location:points[1]}},{name:'End',maneuver:{type:'arrive',location:end}}
+]}]};
+(async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
+ try{
+  const page=await browser.newPage({viewport:{width:420,height:860}});
+  page.setDefaultTimeout(4000);
+  let provider='error',queries=[];
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  page.on('dialog',d=>{errors.push('Unexpected dialog: '+d.message());void d.dismiss()});
+  await page.route('**/*',async r=>{
+   const u=new URL(r.request().url()),n=u.pathname.slice(1);
+   if(u.hostname==='test.invalid'&&!n)return r.fulfill({body:html,contentType:'text/html; charset=utf-8'});
+   if(u.hostname==='test.invalid'&&[...sources,...styles].includes(n))return r.fulfill({body:fs.readFileSync(n),contentType:n.endsWith('.js')?'application/javascript; charset=utf-8':'text/css; charset=utf-8'});
+   if(u.hostname==='photon.komoot.io'){
+    queries.push(u.searchParams.get('q'));
+    const headers={'Access-Control-Allow-Origin':'*'};
+    if(provider==='error')return r.fulfill({status:503,headers});
+    if(provider==='malformed')return r.fulfill({json:{message:'not geojson'},headers});
+    return r.fulfill({json:{features:provider==='empty'?[]:[{properties:{name:'محطة الاختبار',city:'دمنهور'},geometry:{type:'Point',coordinates:end}}]},headers});
+   }
+   if(u.hostname==='router.project-osrm.org')return r.fulfill({json:{code:'Ok',routes:[routed]},headers:{'Access-Control-Allow-Origin':'*'}});
+   return r.fulfill({status:404,body:''});
+  });
+  await page.addInitScript(()=>{
+   window.Capacitor={isNativePlatform:()=>true,getPlatform:()=>'android'};
+   window.TablohGpsScreen={acquireNavigation(){},releaseNavigation(){}};
+   window.addEventListener('tabloh-drive-navigation-summary',e=>window.report=e.detail);
+   window.fix=()=>{const fix={lat:30,lon:31,heading:180,accuracy:4,timestamp:Date.now()};window.dispatchEvent(new CustomEvent('tabloh-gps-fix',{detail:{phase:'tracking',kmh:36,fix,mapFix:fix}}))};
+  });
+  await page.goto('http://test.invalid/');
+  const input=page.locator('#navDestination'),status=page.locator('#navSearchStatus');
+  const button=name=>page.getByRole('button',{name,exact:true});
+  const typed='محطة دمنهور';
+  await input.fill(typed);await button('Search destination').click();await button('Search online').waitFor({state:'visible'});
+  await button('Not now').click();assert.deepEqual(queries,[]);assert.equal(await input.inputValue(),typed);
+  await input.press('Enter');await button('Search online').click();await button('Retry search').waitFor({state:'visible'});
+  assert.deepEqual(queries,[typed]);assert.equal(await status.textContent(),'Search unavailable.');
+  assert.equal(await page.getByRole('link',{name:'Search in Google Maps'}).getAttribute('href'),'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(typed));
+  assert.equal(await status.evaluate(e=>e.previousElementSibling.querySelector('#navDestination')!==null),true);
+  provider='malformed';await button('Retry search').click();await button('Retry search').waitFor({state:'visible'});
+  assert.equal(await status.textContent(),'Search unavailable.');
+  provider='empty';await button('Retry search').click();await page.waitForFunction(()=>document.querySelector('#navSearchStatus').textContent.startsWith('No matching results'));
+  provider='result';await input.fill('محطة الاختبار');await button('Search destination').click();
+  const result=page.getByRole('button',{name:'محطة الاختبار · دمنهور',exact:true});
+  await result.click();assert.match(await input.inputValue(),/محطة الاختبار/);
+  await button('Preview route').click();await page.evaluate(()=>fix());
+  await button('Start guidance').click();await page.waitForFunction(()=>report?.phase==='guidance');
+  await button('Stop guidance').click();
+  await input.fill('pin fallback');provider='error';await button('Search destination').click();await button('Retry search').waitFor({state:'visible'});
+  const count=queries.length;
+  await button('Choose on map').click();
+  await page.locator('.tabloh-map').click({position:{x:190,y:150}});
+  assert.match(await input.inputValue(),/^\d+\.\d+,\d+\.\d+$/);
+  assert.equal(queries.length,count);
+  assert.deepEqual(errors,[]);
+  console.log('PASS: first-use consent/skip; error, invalid and empty states; visible result → select → preview → start; independent pin fallback via real control clicks.');
+ }finally{await browser.close()}
+})().catch(error=>{console.error(error);process.exitCode=1});

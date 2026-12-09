@@ -1,0 +1,52 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');
+const {selectPack,connect,packagesOf,covers}=require('../cockpit/native-trip.js');
+const cairo=require('../offline-data/cairo-suez-balanced-v1/manifest.json');
+const route=[[31.2357,30.0444],[31.236,30.045]];
+const rows=cairo.maps.balanced.coverageRows;
+const pack=(id,profile,total,received=0,installed=false,coverageRows=rows)=>({id,name:id,profiles:{[profile]:{total,received,installed,coverageRows}}});
+test('corridor offer has exact total and remaining bytes and requires every tile on the chosen road',()=>{
+ const options=[pack('bad','balanced',2,0,false,{}),pack('b','balanced',1200000,200000),pack('a','balanced',1500000)];
+ const result=selectPack(options,route,1500);
+ assert.equal(result?.region.id,'b');
+ assert.equal(result.total,1200000);
+ assert.equal(result.remaining,1000000);
+ assert.equal(result.state,'available');
+ assert.equal(selectPack(options,[[31.2357,30.0444],[32.5498,29.9668]],500),null);
+ assert.equal(covers(rows,[[179.99,31],[-179.99,31]],0),false);
+});
+test('a verified installed covering package takes priority over a download',()=>{
+ const options=[pack('b','balanced',1200000,200000),pack('c','extended',3000000,3000000,true)];
+ const result=selectPack(options,route,1500);
+ assert.equal(result.region.id,'c');assert.equal(result.state,'installed');assert.equal(result.remaining,0);
+});
+test('routing consults a covering verified package, rejects route escapes, and returns no fake off-device result',async()=>{
+ const calls=[];
+ const bad=pack('other','balanced',1,1,true,{});
+ const escape=pack('escape','balanced',1,1,true);
+ const ok=pack('good','balanced',1,1,true);
+ const plugin={async info(){return {packages:{other:bad,escape,good:ok}}},async route(q){
+  calls.push(q.packageId);return {code:'Ok',routes:[{geometry:{coordinates:q.packageId==='escape'?[route[0],[32,29.5],route[1]]:route}}]};
+ }};
+ const core={route:r=>r,meters:()=>0};
+ const bridge=await new Promise(resolve=>{
+  const instance=connect({getPlatform:()=> 'android',isPluginAvailable:()=>true,registerPlugin:()=>plugin},()=>resolve(instance));
+ });
+ assert.equal(await bridge.route([30,31],route[1],false,core),null);
+ assert.deepEqual(calls,[]);
+ assert.equal((await bridge.route(...route,false,core))[0].area,'good');
+ assert.deepEqual(calls,['escape','good']);
+ assert.equal(packagesOf({packages:{'../escape':ok}}).length,0);
+});
+test('resume uses the same package id, forces Wi-Fi when requested, and only returns ready after confirmed installed state',async()=>{
+ const calls=[],progress=[];
+ let installed=false;
+ const plugin={async info(){return {packages:{mine:pack('mine','balanced',300,installed?300:100,installed)}}},
+  async download(opts){calls.push(opts);installed=true;},async pause(){}};
+ const bridge=await new Promise(resolve=>{
+  const instance=connect({getPlatform:()=> 'android',isPluginAvailable:()=>true,registerPlugin:()=>plugin},()=>resolve(instance));
+ });
+ assert.equal(await bridge.download(new AbortController().signal,p=>progress.push(p),'balanced',true,'mine'),true);
+ assert.deepEqual(calls,[{packageId:'mine',wifiOnly:true,profile:'balanced'}]);
+ assert.deepEqual(progress,[{received:100,total:300},{received:300,total:300}]);
+});

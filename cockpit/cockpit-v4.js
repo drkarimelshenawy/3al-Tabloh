@@ -123,7 +123,7 @@
    delete preview.dataset.liveMap;if(svg)svg.style.opacity='';
   }
   function status(){
-   quickState();compass?.update(validFix(lastFix)?lastFix.heading:null);
+   quickState();if(!navigationGuiding)compass?.update(validFix(lastFix)?lastFix.heading:null);
    if(!enabled||disposed||doc.hidden){message('');return}
    if(!root.TablohGpsScreen){message(t('خدمة الموقع غير متاحة على الجهاز ده.','Location is unavailable on this device.'));return}
    if(!L){message(t('محرك الخريطة غير متاح','Map engine unavailable'));return}
@@ -160,7 +160,7 @@
   }
   function setInteraction(){
    if(!mapVisible)return;const allow=safe();
-   for(const name of ['dragging','touchZoom','doubleClickZoom','scrollWheelZoom','boxZoom','keyboard'])map[name]?.[allow?'enable':'disable']();
+   for(const name of ['dragging','touchZoom','touchRotate','doubleClickZoom','scrollWheelZoom','boxZoom','keyboard'])map[name]?.[allow?'enable':'disable']();
    // Zoom controls cannot be operated while the driving safety lock is active.
    canvas?.classList.toggle('cockpit-v4-locked',!safe());
    if(!allow){follow=true;compass?.setExploring(false);manualZoom=false}
@@ -173,8 +173,8 @@
     map=L.map(canvas,{...headingUI?.options,trackResize:false,zoomControl:true,attributionControl:true,zoomAnimation:true,fadeAnimation:false,markerZoomAnimation:true,scrollWheelZoom:false,worldCopyJump:false,maxBounds:[[-85,-180],[85,180]],maxBoundsViscosity:1}).setView([lastFix.lat,lastFix.lon],band);
     mapVisible=true;
     map.attributionControl.setPrefix(false);
-    map.zoomControl.setPosition('bottomleft');
-    tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{minZoom:2,maxZoom:19,keepBuffer:1,updateWhenIdle:true,updateWhenZooming:false,noWrap:true,attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>'});
+    map.zoomControl.setPosition('topleft');
+    tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{minZoom:2,maxZoom:19,keepBuffer:3,updateWhenIdle:false,updateInterval:180,updateWhenZooming:false,noWrap:true,attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>'});
     tileWatch=root.TablohMapTiles?.watch(tiles,phase=>{tilePhase=phase;status()});
     tileWatch?.setVisible(true);
     function attach(){
@@ -185,9 +185,9 @@
     attach();
     const icon=presentation?.vehicleIcon(L)||L.divIcon({className:'cockpit-v4-position',html:'<span></span>',iconSize:[20,20],iconAnchor:[10,10]});
     marker=L.marker([lastFix.lat,lastFix.lon],{icon,interactive:false,keyboard:false,zIndexOffset:450,rotateWithView:!presentation}).addTo(map);drawnPoint=[lastFix.lat,lastFix.lon];
-    map.on('dragstart',()=>{follow=false;cancelMarker();compass?.setExploring(true);paintOverlays()});
+    map.on('dragstart rotatestart',()=>{follow=false;cancelMarker();compass?.setExploring(true);paintOverlays()});
     map.on('moveend zoomend',paintOverlays);
-    map.on('rotate',()=>{presentation?.paintVehicle(marker,map,validFix(lastFix)?lastFix.heading:null);paintOverlays()});
+    map.on('rotate',()=>{if(!navigationGuiding||!follow)presentation?.paintVehicle(marker,map,validFix(lastFix)?lastFix.heading:null);paintOverlays()});
     map.on('zoomstart',()=>{if(!adjusting)manualZoom=true});
     // Do not trigger the old preview's click/keyboard navigation when using Leaflet.
     canvas.addEventListener('click',event=>event.stopPropagation());
@@ -203,7 +203,7 @@
     recenter=el('button');recenter.type='button';recenter.className='cockpit-v4-map-control cockpit-v4-map-recenter';
     recenter.title=t('موقعي','My location');recenter.setAttribute('aria-label',recenter.title);
     recenter.innerHTML='<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>';
-    recenter.onclick=event=>{event.stopPropagation();if(!safe())return;follow=true;compass?.setExploring(false);paintOverlays();if(!presentation)manualZoom=false;if(!mapFixValid(lastFix)){void showLocation();return}if(!allowed())return;band=presentation&&manualZoom?map.getZoom():zoomBand(lastSpeed,16);adjusting=true;try{map.setView(presentation?.followCenter(map,[lastFix.lat,lastFix.lon],lastFix.heading,navigationGuiding&&compass?.followsHeading(),band)||[lastFix.lat,lastFix.lon],band,{animate:false})}finally{adjusting=false}};canvas.append(recenter);
+    recenter.onclick=event=>{event.stopPropagation();if(!safe())return;follow=true;compass?.setExploring(false);paintOverlays();if(!presentation)manualZoom=false;if(!mapFixValid(lastFix)){void showLocation();return}if(!allowed())return;band=presentation&&manualZoom?map.getZoom():zoomBand(lastSpeed,16);adjusting=true;try{if(navigationGuiding&&compass){band=map.getZoom();paintFollowFrame([lastFix.lat,lastFix.lon],lastFix.heading,true)}else map.setView([lastFix.lat,lastFix.lon],band,{animate:false})}finally{adjusting=false}};canvas.append(recenter);
     compass=headingUI?.mount(map,canvas,t,safe)||null;
     compass?.setGuidance(navigationGuiding);
     // Attribution and Leaflet controls remain native Leaflet elements. No prefetch or custom caching.
@@ -211,12 +211,15 @@
     paintRoute();setInteraction();status();
    }catch{stopMap();quickState();message(t('تعذر عرض الخريطة؛ الملاحة الخارجية متاحة','Map unavailable; external navigation remains available'))}
   }
+  function paintFollowFrame(point,heading,immediate=false){
+   return compass?.track(point,heading,lastFix.timestamp,(drawn,bearing)=>{drawnPoint=drawn;drawnAt=lastFix.timestamp;marker?.setLatLng(drawn);presentation?.paintVehicle(marker,map,Number.isFinite(heading)?bearing:null);paintOverlays()},immediate);
+  }
   function draw(){
    if(blocked()||doc.hidden){setMapVisible(false);status();return}
    if(map)setMapVisible(true);
    if(!allowed()||!L){
     if(map&&lastKnown&&!canvas.classList.contains('cockpit-v4-stale')){
-     cancelMarker();map.stop();drawnPoint=[lastKnown.lat,lastKnown.lon];marker.setLatLng(drawnPoint);
+     cancelMarker();compass?.stop();compass?.update(null);map.stop();if(!drawnPoint){drawnPoint=[lastKnown.lat,lastKnown.lon];marker.setLatLng(drawnPoint)}
      if(presentation)presentation.paintVehicle(marker,map,null);else marker.getElement()?.querySelector('span')?.classList.remove('heading');
      canvas.classList.add('cockpit-v4-stale');setInteraction();
     }
@@ -225,6 +228,11 @@
    if(!map)createMap();
    if(!map||!marker)return;
    const point=[lastFix.lat,lastFix.lon];canvas.classList.remove('cockpit-v4-stale');setInteraction();
+   if(follow&&navigationGuiding&&compass){
+    const now=Date.now();
+    if(!manualZoom&&Number.isFinite(lastSpeed)&&now-lastZoom>=15000){const next=zoomBand(lastSpeed,band);if(next!==band){band=next;lastZoom=now;adjusting=true;try{map.setZoomAround(drawnPoint??point,band,{animate:false})}finally{adjusting=false}}}
+    if(paintFollowFrame(point,lastFix.heading)){status();return}
+   }
    const symbol=marker.getElement()?.querySelector('span');
    if(presentation)presentation.paintVehicle(marker,map,lastFix.heading);
    else if(symbol){symbol.classList.toggle('heading',Number.isFinite(lastFix.heading));symbol.style.transform=Number.isFinite(lastFix.heading)?'rotate('+lastFix.heading+'deg)':''}
@@ -283,7 +291,8 @@
   let lastRoutePoints;
   if(doc.body.dataset.runtime==='drive')root.addEventListener('tabloh-drive-navigation-summary',event=>{
    const {phase,points,nextTurn:turn,routeIndex:index}=event.detail||{};
-   navigationGuiding=['guidance','waiting','rerouting'].includes(phase);compass?.setGuidance(navigationGuiding);
+   const wasGuiding=navigationGuiding;navigationGuiding=['guidance','waiting','rerouting'].includes(phase);compass?.setGuidance(navigationGuiding);
+   if(navigationGuiding&&!wasGuiding){follow=true;cancelMarker();compass?.setExploring(false);if(mapVisible&&lastFix)draw()}
    nextTurn=phase==='guidance'?turn:null;routeIndex=navigationGuiding&&Number.isFinite(index)?index:0;paintOverlays();
    const geometry=phase==='idle'?null:points;
    if(geometry===lastRoutePoints){paintRemaining();return;}

@@ -78,15 +78,60 @@ public class TablohAppCorePlugin extends Plugin {
     private long packageVersion(android.content.pm.PackageInfo info){
         return Build.VERSION.SDK_INT>=28?info.getLongVersionCode():info.versionCode;
     }
+    private static final String UPDATE_CACHE = "appcore-update-private";
+    private static final String UPDATE_RECEIPT = "appcore-verified-apk-v1";
+    private static volatile DownloadSnapshot activeDownload;
+
+    private static final class DownloadSnapshot {
+        final String sha;
+        final int code,revision,size;
+        volatile long transferred;
+        volatile String status="downloading";
+        DownloadSnapshot(String sha,int code,int revision,int size) {
+            this.sha=sha;this.code=code;this.revision=revision;this.size=size;
+        }
+        boolean matches(String digest,int versionCode,int releaseRevision,int total) {
+            return sha.equals(digest)&&code==versionCode&&revision==releaseRevision&&size==total;
+        }
+    }
+
+    private static String receipt(String sha,int code,int revision,int size){
+        return sha+":"+code+":"+revision+":"+size;
+    }
+
+    @PluginMethod public void verifiedUpdateDownloadStatus(PluginCall call){
+        String sha=call.getString("sha256");
+        Integer code=call.getInt("code"),revision=call.getInt("revision"),size=call.getInt("size");
+        if(!AppCoreApkTransfer.digest(sha)||code==null||code<1||revision==null||revision<1||
+            size==null||size<1||size>AppCoreApkTransfer.MAX_BYTES){call.reject("Invalid release identity");return;}
+        Context context=getContext().getApplicationContext();
+        JSObject out=new JSObject();out.put("total",size);out.put("sha256",sha);
+        DownloadSnapshot active=activeDownload;
+        if(active!=null&&active.matches(sha,code,revision,size)&&(!"ready".equals(active.status)||new java.io.File(new java.io.File(context.getCacheDir(),UPDATE_CACHE),sha+".apk").length()==size)){
+            out.put("status",active.status);out.put("downloaded",active.transferred);call.resolve(out);return;
+        }
+        java.io.File file=new java.io.File(new java.io.File(context.getCacheDir(),UPDATE_CACHE),sha+".apk");
+        long count=file.isFile()?Math.min(size,file.length()):0;
+        boolean ready=count==size&&receipt(sha,code,revision,size).equals(
+            context.getSharedPreferences(UPDATE_RECEIPT,Context.MODE_PRIVATE).getString("verified",""));
+        out.put("status",ready?"ready":count>0?"partial":"idle");
+        out.put("downloaded",count);
+        call.resolve(out);
+    }
+
     @PluginMethod public void downloadVerifiedUpdate(PluginCall call){
         String url=call.getString("url"),sha=call.getString("sha256"),signer=call.getString("signerSha256"),version=call.getString("version");
         Integer code=call.getInt("code"),size=call.getInt("size"),revision=call.getInt("revision");
         if(!Boolean.TRUE.equals(call.getBoolean("confirm"))||url==null||!AppCoreApkTransfer.digest(sha)||!AppCoreApkTransfer.digest(signer)||version==null||version.isEmpty()||version.length()>50||code==null||code<1||size==null||size<1||size>AppCoreApkTransfer.MAX_BYTES||revision==null||revision<1){call.reject("Invalid or unconfirmed release");return;}
         if(!UPDATE_BUSY.compareAndSet(false,true)){call.reject("Update download busy");return;}
         Context context=getContext().getApplicationContext();
+        AppCoreUpdateDownloadService.Lease lease=AppCoreUpdateDownloadService.request(context);
+        DownloadSnapshot state=new DownloadSnapshot(sha,code,revision,size);
+        activeDownload=state;
         UPDATE_EXEC.execute(()->{
             java.io.File file=null;
             try{
+                if(!lease.await())throw new IllegalStateException("Background transfer unavailable");
                 if(!UPDATE_PACKAGE.equals(context.getPackageName()))throw new IllegalStateException("Wrong package");
                 PackageManager pm=context.getPackageManager();
                 int flags=Build.VERSION.SDK_INT>=28?PackageManager.GET_SIGNING_CERTIFICATES:PackageManager.GET_SIGNATURES;
@@ -95,26 +140,51 @@ public class TablohAppCorePlugin extends Plugin {
                 java.net.URI uri=java.net.URI.create(url);
                 if(!AppCoreApkTransfer.initialUrl(uri))throw new IllegalStateException("Wrong download URL");
                 requirePublishedUpdate(url,sha,signer,version,code,size,revision,packageVersion(installed));
-                java.io.File dir=new java.io.File(context.getCacheDir(),"appcore-update-private");
+                SharedPreferences cached=context.getSharedPreferences(UPDATE_RECEIPT,Context.MODE_PRIVATE);
+                cached.edit().remove("verified").apply();
+                java.io.File dir=new java.io.File(context.getCacheDir(),UPDATE_CACHE);
                 if(!dir.isDirectory()&&!dir.mkdirs())throw new java.io.IOException("Update cache unavailable");
                 file=new java.io.File(dir,sha+".apk");
                 java.io.File[] old=dir.listFiles();
                 if(old!=null)for(java.io.File item:old)if(!item.equals(file)&&item.isFile()&&item.getName().matches("[a-f0-9]{64}[.]apk"))item.delete();
                 final long[] last={-1000};
-                AppCoreApkTransfer.download(uri,file,size,sha,(downloaded,total)->{
+                AppCoreApkTransfer.Progress progress=(downloaded,total)->{
+                    if(lease.closed)throw new java.util.concurrent.CancellationException("Background transfer stopped");
+                    state.transferred=downloaded;
+                    state.status=downloaded==total?"verifying":"downloading";
                     long now=android.os.SystemClock.elapsedRealtime();
                     if(downloaded!=0&&downloaded!=total&&now-last[0]<250)return;
                     last[0]=now;JSObject event=new JSObject();event.put("downloaded",downloaded);event.put("total",total);event.put("sha256",sha);
-                    notifyListeners("updateDownloadProgress",event);
-                });
+                    try{notifyListeners("updateDownloadProgress",event);}catch(RuntimeException detached){/* UI may be gone. */}
+                };
+                for(int attempt=0;;attempt++){
+                    if(lease.closed)throw new java.util.concurrent.CancellationException("Background transfer stopped");
+                    try{AppCoreApkTransfer.download(uri,file,size,sha,progress);break;}
+                    catch(java.io.IOException interrupted){
+                        if(lease.closed||attempt>=3||!AppCoreApkTransfer.canRetry(interrupted))throw interrupted;
+                        state.status="waiting";
+                        Thread.sleep((2L<<attempt)*1000L);
+                        state.status="downloading";
+                    }
+                }
                 try{
                     android.content.pm.PackageInfo archive=pm.getPackageArchiveInfo(file.getAbsolutePath(),flags);
                     if(archive==null||!UPDATE_PACKAGE.equals(archive.packageName)||packageVersion(archive)!=code||!version.equals(archive.versionName)||!signer.equals(singleSigner(archive))||file.length()!=size||!sha.equals(AppCoreApkTransfer.sha256(file)))throw new IllegalStateException("APK identity verification failed");
                 }catch(Exception invalid){file.delete();throw invalid;}
                 requirePublishedUpdate(url,sha,signer,version,code,size,revision,packageVersion(installed));
-                JSObject result=new JSObject();result.put("verified",true);result.put("sha256",sha);result.put("code",code);result.put("size",size);call.resolve(result);
-            }catch(Exception e){call.reject("Update download or verification failed");}
-            finally{UPDATE_BUSY.set(false);}
+                if(lease.closed)throw new IllegalStateException("Background transfer stopped");
+                cached.edit().putString("verified",receipt(sha,code,revision,size)).commit();
+                state.status="ready";
+                JSObject result=new JSObject();result.put("verified",true);result.put("sha256",sha);result.put("code",code);result.put("size",size);
+                try{call.resolve(result);}catch(RuntimeException detached){/* Verified state remains queryable. */}
+            }catch(Exception e){
+                state.transferred=file==null?0:Math.min(size,file.length());
+                state.status="failed";
+                call.reject("Update download or verification failed");
+            }finally{
+                AppCoreUpdateDownloadService.finish(context,lease);
+                UPDATE_BUSY.set(false);
+            }
         });
     }
 
@@ -157,7 +227,7 @@ public class TablohAppCorePlugin extends Plugin {
                 android.content.pm.PackageInfo installed=pm.getPackageInfo(UPDATE_PACKAGE,flags);
                 long installedCode=packageVersion(installed);
                 if(code<=installedCode||!signer.equals(singleSigner(installed)))throw new IllegalStateException("Wrong version or signer");
-                java.io.File file=new java.io.File(new java.io.File(context.getCacheDir(),"appcore-update-private"),sha+".apk");
+                java.io.File file=new java.io.File(new java.io.File(context.getCacheDir(),UPDATE_CACHE),sha+".apk");
                 if(!file.isFile()||file.length()!=size||!sha.equals(AppCoreApkTransfer.sha256(file)))throw new IllegalStateException("APK must be downloaded and verified again");
                 android.content.pm.PackageInfo archive=pm.getPackageArchiveInfo(file.getAbsolutePath(),flags);
                 if(archive==null||!UPDATE_PACKAGE.equals(archive.packageName)||packageVersion(archive)!=code||

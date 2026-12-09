@@ -8,6 +8,8 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import com.valhalla.valhalla.Valhalla;
 import java.io.*;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -18,42 +20,80 @@ import org.json.JSONObject;
 public class TablohOfflineTripPlugin extends Plugin {
     private final ExecutorService downloads = Executors.newSingleThreadExecutor();
     private final ExecutorService routes = Executors.newSingleThreadExecutor();
+    private final ExecutorService metadata = Executors.newSingleThreadExecutor();
     private final AtomicBoolean active = new AtomicBoolean();
     private final AtomicBoolean paused = new AtomicBoolean();
     private final AtomicBoolean removing = new AtomicBoolean();
-    private TripPackageStore store;
+    private final Map<String,TripPackageStore> stores = new LinkedHashMap<>();
     private Valhalla actor;
+    private String actorPack;
+    private volatile String downloadingId, downloadingProfile;
 
     @Override public void load() {
-        try { store = new TripPackageStore(getContext()); }
-        catch (Exception ignored) { store = null; }
+        addStore(TripPackageStore.ID);
+        try {
+            JSONArray ids = new JSONArray(TripPackageStore.asset(getContext(),"tabloh-trip/catalog.json"));
+            for (int i=0; i<Math.min(ids.length(),64); i++) addStore(ids.getString(i));
+        } catch (Exception ignored) {}
     }
 
-    private JSObject state() {
+    private void addStore(String id) {
+        try {
+            if (!stores.containsKey(id)) stores.put(id, new TripPackageStore(getContext(),id));
+        } catch (Exception ignored) {}
+    }
+
+    private TripPackageStore requested(PluginCall call) {
+        return stores.get(call.getString("packageId",TripPackageStore.ID));
+    }
+
+    private JSObject state(TripPackageStore store) {
         JSObject profiles = new JSObject();
         for (String profile : TripPackageStore.PROFILES) {
             profiles.put(profile, new JSObject().put("installed", store.ready(profile))
                 .put("received", store.received(profile)).put("total", store.total(profile))
                 .put("coverageRows", store.metadata(profile).optJSONObject("coverageRows")));
         }
-        return new JSObject().put("installed", store.ready()).put("profiles", profiles)
+        return new JSObject().put("id",store.id).put("name",store.name).put("installed",store.ready()).put("profiles", profiles)
             .put("received", store.received("balanced")).put("total", store.total("balanced"))
             .put("coverageRows",store.metadata("balanced").optJSONObject("coverageRows"))
-            .put("installedBytes",store.installedBytes()).put("updated","2026-12-09")
-            .put("downloading",active.get() && !removing.get());
+            .put("installedBytes",store.installedBytes()).put("updated",store.updated())
+            .put("downloading",active.get() && store.id.equals(downloadingId))
+            .put("downloadingProfile",store.id.equals(downloadingId) ? downloadingProfile : "");
+    }
+
+    private JSObject allState() {
+        TripPackageStore first=stores.values().iterator().next();
+        JSObject packages=new JSObject();
+        for (TripPackageStore store : stores.values()) packages.put(store.id,state(store));
+        return state(first).put("packages",packages);
     }
 
     @PluginMethod public void info(PluginCall call) {
-        if (store == null) { call.reject("trip-package-unavailable"); return; }
-        call.resolve(state());
+        if (stores.isEmpty()) { call.reject("trip-package-unavailable"); return; }
+        call.resolve(allState());
+    }
+
+    @PluginMethod public void checkAvailability(PluginCall call) {
+        TripPackageStore store=requested(call);
+        if (store == null) { call.resolve(new JSObject().put("published",false)); return; }
+        String profile=call.getString("profile","balanced");
+        metadata.execute(() -> {
+            boolean available=false;
+            try { available=store.published(profile); }
+            catch (Exception ignored) {}
+            call.resolve(new JSObject().put("published",available));
+        });
     }
 
     @PluginMethod public void download(PluginCall call) {
+        TripPackageStore store=requested(call);
         if (store == null) { call.reject("trip-package-unavailable"); return; }
         String profile = call.getString("profile", "balanced");
         if (profile == null || store.metadata(profile) == null) { call.reject("invalid-trip-profile"); return; }
         if (!active.compareAndSet(false, true)) { call.reject("trip-download-in-progress"); return; }
         paused.set(false);
+        downloadingProfile=profile; downloadingId=store.id;
         boolean wifiOnly = Boolean.TRUE.equals(call.getBoolean("wifiOnly", false));
         downloads.execute(() -> {
             try {
@@ -64,7 +104,7 @@ public class TablohOfflineTripPlugin extends Plugin {
                 call.reject(paused.get() ? "trip-download-paused" :
                     ("insufficient-trip-storage".equals(reason) || "trip-wifi-unavailable".equals(reason))
                         ? reason : "trip-download-failed");
-            } finally { active.set(false); }
+            } finally { downloadingId=null; downloadingProfile=null; active.set(false); }
         });
     }
 
@@ -74,13 +114,14 @@ public class TablohOfflineTripPlugin extends Plugin {
     }
 
     @PluginMethod public void remove(PluginCall call) {
+        TripPackageStore store=requested(call);
         if (store == null || !active.compareAndSet(false, true)) { call.reject("trip-package-busy"); return; }
         removing.set(true);
         routes.execute(() -> {
             try {
                 closeActor();
                 store.remove();
-                call.resolve(state());
+                call.resolve(allState());
             } catch (Exception | LinkageError error) {
                 call.reject("trip-remove-failed");
             } finally {
@@ -93,7 +134,7 @@ public class TablohOfflineTripPlugin extends Plugin {
     private void closeActor() {
         if (actor == null) return;
         try { actor.close(); }
-        finally { actor = null; }
+        finally { actor = null; actorPack = null; }
     }
 
     private static JSONObject waypoint(JSONArray point) throws Exception {
@@ -105,8 +146,9 @@ public class TablohOfflineTripPlugin extends Plugin {
         return new JSONObject().put("lon", lon).put("lat", lat);
     }
 
-    private Valhalla engine() throws Exception {
-        if (actor != null) return actor;
+    private Valhalla engine(TripPackageStore store) throws Exception {
+        if (actor != null && store.id.equals(actorPack)) return actor;
+        closeActor();
         Context context = getContext();
         JSONObject config;
         try (InputStream in = Valhalla.class.getResourceAsStream("/com/valhalla/valhalla/default.json");
@@ -128,11 +170,13 @@ public class TablohOfflineTripPlugin extends Plugin {
                 out.write(config.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
             }
             actor = new Valhalla(file.getAbsolutePath());
+            actorPack = store.id;
             return actor;
         } finally { file.delete(); }
     }
 
     @PluginMethod public void route(PluginCall call) {
+        TripPackageStore store=requested(call);
         if (store == null || !store.ready()) { call.reject("offline-trip-not-installed"); return; }
         final String request;
         try {
@@ -144,7 +188,7 @@ public class TablohOfflineTripPlugin extends Plugin {
         routes.execute(() -> {
             try {
                 if (removing.get() || !store.ready()) { call.reject("offline-trip-not-installed"); return; }
-                JSObject response = new JSObject(engine().routeRaw(request));
+                JSObject response = new JSObject(engine(store).routeRaw(request));
                 if (!"Ok".equals(response.optString("code"))) { call.reject("no-local-trip-route"); return; }
                 call.resolve(response);
             } catch (Exception | LinkageError e) { call.reject("no-local-trip-route"); }
@@ -154,6 +198,7 @@ public class TablohOfflineTripPlugin extends Plugin {
     @Override protected void handleOnDestroy() {
         paused.set(true);
         downloads.shutdown();
+        metadata.shutdownNow();
         routes.execute(this::closeActor);
         routes.shutdown();
         super.handleOnDestroy();

@@ -29,6 +29,12 @@ final class AppCoreApkTransfer {
         try(InputStream in=new FileInputStream(file)){byte[] b=new byte[65536];int n;while((n=in.read(b))!=-1)md.update(b,0,n);}
         StringBuilder hex=new StringBuilder(64);for(byte b:md.digest())hex.append(String.format(Locale.ROOT,"%02x",b&255));return hex.toString();
     }
+    static boolean canRetry(IOException error) {
+        if(error instanceof EOFException||error instanceof SocketException||error instanceof SocketTimeoutException
+            ||error instanceof UnknownHostException)return true;
+        String text=error.getMessage();
+        return text!=null&&(text.equals("Download HTTP 408")||text.equals("Download HTTP 429")||text.matches("Download HTTP 5[0-9]{2}"));
+    }
     static boolean rangeMatches(String value,long offset,long total) {
         return ("bytes "+offset+"-"+(total-1)+"/"+total).equals(value);
     }

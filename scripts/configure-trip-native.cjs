@@ -54,6 +54,20 @@ const offlineAssets=path.join(base,'assets','tabloh-trip');
 if(!check)fs.mkdirSync(offlineAssets,{recursive:true});
 const packManifest=path.join(root,'offline-data','cairo-suez-balanced-v1','manifest.json');
 update(path.join(offlineAssets,'manifest.json'),fs.readFileSync(packManifest,'utf8'));
+// Embed trusted immutable manifests only, never the actual map/graph downloads.
+// Hosted chunks are checksum-validated again before installation.
+const published=path.join(root,'offline-data'),manifestDir=path.join(offlineAssets,'manifests');
+const packIds=fs.readdirSync(published,{withFileTypes:true}).filter(e=>e.isDirectory()).map(e=>e.name).sort();
+if(packIds.length>64)throw Error('Too many offline corridor manifests');
+if(!check)fs.mkdirSync(manifestDir,{recursive:true});
+for(const id of packIds){
+ if(!/^[a-z0-9][a-z0-9-]{0,63}$/.test(id))throw Error('Invalid offline corridor ID: '+id);
+ const source=fs.readFileSync(path.join(published,id,'manifest.json'),'utf8'),data=JSON.parse(source);
+ if(data.id!==id||!data.graph||!['economy','balanced','extended'].every(profile=>data.maps?.[profile]?.coverageRows))throw Error('Invalid offline corridor manifest: '+id);
+ if(id!=='cairo-suez-balanced-v1')update(path.join(manifestDir,id+'.json'),source);
+}
+update(path.join(offlineAssets,'catalog.json'),JSON.stringify(packIds)+'\n');
+
 update(path.join(offlineAssets,'endpoint.txt'),'https://al-tabloh.web.app/offline-data\n');
 const shortbreadStyle=require('../benchmarks/offline-egypt/shortbread-style.js');
 for(const mode of ['day','night'])update(path.join(offlineAssets,mode+'.json'),JSON.stringify(shortbreadStyle('pmtiles://file:///TABLOH_MAP_FILE',mode))+'\n');

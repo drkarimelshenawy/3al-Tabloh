@@ -34,22 +34,27 @@ public class TablohNavigationPlugin extends Plugin {
     @PluginMethod public void speak(PluginCall call) {
         String text = call.getString("text", ""), lang = call.getString("lang", "ar");
         boolean offline = Boolean.TRUE.equals(call.getBoolean("offline", false));
-        if (text.isEmpty() || text.length() > 500 || !java.util.Arrays.asList("ar", "en").contains(lang)) {
+        if (text.isEmpty() || text.length() > 500 || !java.util.Arrays.asList("ar", "ar-EG", "en").contains(lang)) {
             call.reject("invalid-voice-instruction");
             return;
         }
         getActivity().runOnUiThread(() -> {
             if (!ready || voice == null) { call.reject("voice-not-ready"); return; }
+            Locale requested = Locale.forLanguageTag(lang);
+            boolean arabic = "ar".equals(requested.getLanguage());
+            if (arabic) requested = Locale.forLanguageTag("ar-EG");
             if (offline) {
-                Voice embedded = embeddedVoice(lang);
+                Voice embedded = embeddedVoice(requested);
                 if (embedded == null || voice.setVoice(embedded) != TextToSpeech.SUCCESS) {
                     call.reject("offline-voice-unavailable");
                     return;
                 }
-            } else if (voice.setLanguage(Locale.forLanguageTag(lang)) < 0) {
+            } else if (voice.setLanguage(requested) < 0
+                    && (!arabic || voice.setLanguage(Locale.forLanguageTag("ar")) < 0)) {
                 call.reject("voice-language-unavailable");
                 return;
             }
+            voice.setSpeechRate(arabic ? 0.93f : 1.0f);
             if (voice.speak(text, TextToSpeech.QUEUE_FLUSH, null, "tabloh-turn") != TextToSpeech.SUCCESS) {
                 call.reject("voice-unavailable");
                 return;
@@ -58,15 +63,19 @@ public class TablohNavigationPlugin extends Plugin {
         });
     }
 
-    private Voice embeddedVoice(String language) {
+    private Voice embeddedVoice(Locale requested) {
         Set<Voice> voices = voice.getVoices();
         if (voices == null) return null;
         Voice best = null;
         for (Voice candidate : voices) {
-            if (candidate.isNetworkConnectionRequired() || !language.equals(candidate.getLocale().getLanguage())) continue;
+            if (candidate.isNetworkConnectionRequired() || !requested.getLanguage().equals(candidate.getLocale().getLanguage())) continue;
             Set<String> features = candidate.getFeatures();
             if (features != null && features.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)) continue;
-            if (best == null || candidate.getQuality() > best.getQuality()) best = candidate;
+            boolean exact = requested.equals(candidate.getLocale())
+                || (!requested.getCountry().isEmpty() && requested.getCountry().equals(candidate.getLocale().getCountry()));
+            boolean bestExact = best != null && (requested.equals(best.getLocale())
+                || (!requested.getCountry().isEmpty() && requested.getCountry().equals(best.getLocale().getCountry())));
+            if (best == null || (exact && !bestExact) || (exact == bestExact && candidate.getQuality() > best.getQuality())) best = candidate;
         }
         return best;
     }

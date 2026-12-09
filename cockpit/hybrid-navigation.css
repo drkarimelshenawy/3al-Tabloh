@@ -292,3 +292,14 @@ body[data-driving-safety="active"] #navJourney .tabloh-trip-download { display: 
 #navigationPanel .tabloh-map-recenter.tabloh-return-to-location,
 .cockpit-v4-map .tabloh-return-to-location{border-color:#96e8ff;background:#154d74;box-shadow:0 0 0 2px #9cecff70}
 
+
+/* Destination feedback is local to the field, never below the map. */
+#navigationPanel .tabloh-search-status:empty{display:none}
+#navigationPanel .tabloh-search-status{font-size:.9rem;line-height:1.45}
+#navigationPanel .tabloh-search-consent:not([hidden]){display:grid;gap:6px;border:1px solid #6687a0;border-radius:10px;padding:8px}
+#navigationPanel .tabloh-search-consent a,#navigationPanel .tabloh-search-external{color:inherit;text-decoration:underline}
+#navigationPanel .tabloh-search-external:not([hidden]){display:inline-flex;align-items:center;min-height:44px}
+#navigationPanel .tabloh-nav-picker>.tabloh-nav-results:not(:empty){max-height:min(33vh,16rem);overflow:auto;overscroll-behavior:contain}
+#navigationPanel .tabloh-nav-picker>.tabloh-nav-results button{min-height:44px}
+#navJourney.tabloh-guiding .tabloh-search-actions,
+body[data-driving-safety="active"] #navigationPanel .tabloh-search-actions{display:none}

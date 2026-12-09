@@ -6,3 +6,19 @@
 .tabloh-map-compass[data-orientation=heading] .tabloh-map-compass-needle{background:linear-gradient(#58eaff 0 49%,#ebfbff 49% 100%)}
 .tabloh-map-compass[data-orientation=waiting] .tabloh-map-compass-needle,.tabloh-map-compass:disabled{opacity:.63}
 .tabloh-map-compass:focus-visible{outline:2px solid #fff;outline-offset:2px}
+
+/* Keep the compass and zoom dock outside the instruction strip. */
+.precision-ui .cockpit-v4-map .leaflet-top.leaflet-left{top:42px;z-index:820}
+.precision-ui .cockpit-v4-map .leaflet-control-zoom a{width:42px;height:38px;line-height:38px}
+.precision-ui .cockpit-v4-map .tabloh-map-compass.leaflet-control{left:10px;top:131px;bottom:auto;z-index:820}
+#navigationPanel .tabloh-map-compass.leaflet-control{left:12px;top:176px;bottom:auto;z-index:820}
+.tabloh-map-compass[data-orientation=heading]:disabled:not([data-orientation=waiting]){opacity:1}
+.precision-ui .cockpit-v4-map.cockpit-v4-locked .leaflet-control-zoom,
+.precision-ui .cockpit-v4-map.cockpit-v4-stale .leaflet-control-zoom{display:block}
+.precision-ui .cockpit-v4-map.cockpit-v4-locked .leaflet-control-zoom{opacity:.55;pointer-events:none}
+@media (max-height:420px) and (orientation:landscape){
+ .precision-ui .cockpit-v4-map .leaflet-top.leaflet-left{top:18px}
+ .precision-ui .cockpit-v4-map .leaflet-control-zoom a{width:36px;height:32px;line-height:32px}
+ .precision-ui .cockpit-v4-map .tabloh-map-compass.leaflet-control{top:100px;width:36px;height:36px;min-height:36px}
+ #navigationPanel .tabloh-map-compass.leaflet-control{top:148px}
+}

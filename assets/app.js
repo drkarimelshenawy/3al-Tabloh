@@ -1,7 +1,7 @@
 (()=>{'use strict';
 const DB='3alTablohDB',VER=6,STORES=['vehicles','odometerReadings','fuelEntries','maintenanceEntries','expenseEntries','documents','incidents','settings'];let db;const app=document.getElementById('app');
 
-const APP_VERSION='1.0.9.8';
+const APP_VERSION='1.0.9.9';
 const dataServices=createTablohDataServices({database:()=>db,stores:STORES,uid:()=>uid(),now:()=>now()});
 function telemetryEvent(name,params){try{window.TablohTelemetry?.event(name,params)}catch{}}
 function telemetryScreen(name,slide){try{window.TablohTelemetry?.screen(name,slide)}catch{}}
@@ -1358,6 +1358,8 @@ function settingsInstall(opts={}){
  const page=fromAbout?settingsAbout():showMore();
  return Promise.resolve(page).then(()=>openAppCoreUpdate());
 }
+// The task belongs to the app, not the disposable update sheet.
+let appCoreUpdateTask=null;
 function openAppCoreUpdate(approved=null){
  if(window.TablohNativeApp!==true||document.getElementById('settingsUpdate'))return;
  const update=window.TablohAppCoreUpdate;
@@ -1365,17 +1367,58 @@ function openAppCoreUpdate(approved=null){
   <div class="settings-update-heading"><span class="settings-about-icon" aria-hidden="true">${drawerIcon('install')}</span><div><h3>${T('تحديث عَ التابلوه','Update 3al-Tabloh')}</h3><p>${T('نزّل وثبّت التحديث من نفس النافذة.','Download and install from this window.')}</p></div></div>
   <dl class="settings-update-versions"><div><dt>${T('الإصدار الحالي','Installed version')}</dt><dd><bdi>${esc(APP_VERSION)}</bdi></dd></div><div id="updateAvailable" hidden><dt>${T('الإصدار الجديد','New version')}</dt><dd><bdi id="updateVersion"></bdi></dd></div></dl>
   <div class="settings-update-progress" id="updateProgress" hidden><progress id="updateMeter" aria-label="${T('تقدم التنزيل','Download progress')}" dir="ltr"></progress><bdi id="updatePercent"></bdi></div>
+  <p class="settings-update-size" id="updateBytes" hidden></p>
   <p class="settings-update-status" id="updateStatus" role="status" aria-atomic="true"></p>
   <div class="settings-update-actions"><button type="button" class="primary" id="updateAction"></button><button type="button" class="secondary" id="updateCheckAgain" hidden>${T('إعادة التحقق','Check again')}</button><button type="button" class="secondary" id="updateLater">${T('لاحقًا','Later')}</button></div>
  </section>`);
  document.getElementById('settingsUpdate')?.closest('.sheet-shade')?.classList.add('appcore-foreground-update','appcore-update-modal');
  const get=id=>document.getElementById(id);
  const view=get('settingsUpdate'),action=get('updateAction'),checkAgain=get('updateCheckAgain'),status=get('updateStatus'),available=get('updateAvailable'),version=get('updateVersion');
- const progress=get('updateProgress'),meter=get('updateMeter'),percent=get('updatePercent');
- let release=null,busy=false;
+ const progress=get('updateProgress'),meter=get('updateMeter'),percent=get('updatePercent'),bytesLabel=get('updateBytes'),later=get('updateLater');
+ let release=null,busy=false,tracking=0;
+ const ongoing=s=>['downloading','waiting','verifying'].includes(s);
+ const same=(a,b)=>!!a&&!!b&&['code','version','sha256','revision','size'].every(k=>a[k]===b[k]);
+ const mib=n=>new Intl.NumberFormat(document.documentElement?.lang==='ar'?'ar-EG':'en',{maximumFractionDigits:2}).format(n/1048576)+' '+T('ميبي','MiB');
+ function setBytes(n,total){
+  if(!Number.isSafeInteger(total)||total<=0||!Number.isSafeInteger(n)||n<0||n>total)return;
+  const pct=Math.floor(100*n/total);
+  bytesLabel.hidden=progress.hidden=false;meter.max=100;meter.value=pct;percent.textContent=pct+'%';
+  bytesLabel.textContent=T(`${mib(n)} من ${mib(total)}`,`${mib(n)} of ${mib(total)}`);
+ }
+ function showSize(next){if(Number.isSafeInteger(next?.size)&&next.size>0){bytesLabel.hidden=false;bytesLabel.textContent=T('حجم التنزيل: ','Download size: ')+mib(next.size)}}
+ function drawTransfer(info) {
+  if(!view.isConnected||busy||!info)return;
+  const state=info.status;
+  if(Number.isSafeInteger(info.total)&&Number.isSafeInteger(info.downloaded)&&state!=='idle')setBytes(info.downloaded,info.total);
+  if(state==='ready')stage('install',T('تثبيت التحديث','Install update'),install,T('تم التحقق من الملف. التحديث يتم فوق النسخة الحالية.','Update verified. Install it over your current version.'));
+  else if(state==='verifying')stage('verifying',null,null,T('جارٍ التحقق من ملف التحديث…','Verifying the update…'));
+  else if(state==='waiting')stage('waiting',null,null,T('انقطع الاتصال. بنحاول نكمّل التنزيل…','Connection interrupted. Resuming the download…'));
+  else if(state==='downloading')stage('downloading',null,null,T('جارٍ تنزيل التحديث…','Downloading the update…'));
+  else if(state==='failed'||state==='partial')stage('retry',T('استئناف التنزيل','Resume download'),download,T('لم يكتمل التنزيل أو لم ينجح التحقق. لم يُثبّت شيء.','The download or verification failed. Nothing was installed.'));
+ }
+ function sameTask(){return same(release,appCoreUpdateTask?.release)?appCoreUpdateTask:null}
+ function track(){
+  const tick=++tracking,selected=release;
+  const poll=async()=>{
+   if(!view.isConnected||tick!==tracking||release!==selected)return;
+   const local=sameTask();
+   let native=null;
+   if(!local||ongoing(local.status)){try{native=await update.downloadStatus?.(selected)}catch{}}
+   if(!view.isConnected||tick!==tracking||release!==selected)return;
+   const current=sameTask();
+   // The active JS job waits for its second release-policy check before showing Install.
+   const info=current&&ongoing(current.status)
+    ?(native&&ongoing(native.status)?native:current):current||native;
+   drawTransfer(info);
+   if(ongoing(info?.status))setTimeout(poll,400);
+  };
+  void poll();
+ }
+
  const stage=(state,label=null,callback=null,detail='')=>{
   view.dataset.state=state;status.textContent=detail;action.hidden=label===null;
   action.textContent=label||'';action.onclick=callback;checkAgain.hidden=!['download','install','retry'].includes(state);
+  later.textContent=ongoing(state)?T('كمّل في الخلفية','Continue in background'):T('لاحقًا','Later');
   view.toggleAttribute('aria-busy',busy);
  };
  async function run(task){
@@ -1387,28 +1430,33 @@ function openAppCoreUpdate(approved=null){
   release=next;
   if(!release){stage('current',T('التحقق من جديد','Check again'),check,T('أنت على أحدث إصدار متاح.','You’re on the latest available version.'));return}
   version.textContent=release.version;available.hidden=false;
-  if(release.sha256){stage('download',T('تنزيل التحديث','Download update'),download,T('سيتم التحقق من الملف قبل التثبيت.','The update will be verified before installation.'));return}
+  if(release.sha256){showSize(release);stage('download',T('تنزيل التحديث','Download update'),download,T('سيتم التحقق من الملف قبل التثبيت.','The update will be verified before installation.'));track();return}
   stage('link',T('فتح صفحة التنزيل','Open download page'),()=>window.open(release.url,'_blank','noopener,noreferrer'),T('هذا الإصدار متاح من صفحة التنزيل.','This version is available from the download page.'));
  }
  function check(){return run(async()=>{
-  release=null;available.hidden=progress.hidden=true;
+  release=null;tracking++;available.hidden=progress.hidden=bytesLabel.hidden=true;
   stage('checking',null,null,T('جارٍ التحقق من التحديث…','Checking for updates…'));
   try{showRelease(await (window.TablohAppCoreUpdate||update).check());
   }catch{stage('error',T('حاول مرة أخرى','Try again'),check,T('تعذر التحقق من التحديث. راجع اتصال الإنترنت وحاول تاني.','Could not check for updates. Check your connection and try again.'))}
+  finally{setTimeout(()=>{if(view.isConnected&&release?.sha256&&!busy)track()},0)}
  })}
- function download(){return run(async()=>{
-  progress.hidden=false;meter.max=100;meter.value=0;percent.textContent='0%';
-  stage('downloading',null,null,T('جارٍ تنزيل التحديث…','Downloading the update…'));
-  try{
-   await update.download(release,(bytes,total)=>{
-    if(!Number.isFinite(bytes)||!Number.isFinite(total)||total<=0)return;
-    const n=Math.max(0,Math.min(100,Math.floor(100*bytes/total)));
-    meter.value=n;percent.textContent=n+'%';
-    if(n===100)status.textContent=T('جارٍ التحقق من ملف التحديث…','Verifying the update…');
-   });
-   progress.hidden=true;stage('install',T('تثبيت التحديث','Install update'),install,T('تم التحقق من الملف. التحديث يتم فوق النسخة الحالية.','Update verified. Install it over your current version.'));
-  }catch{progress.hidden=true;stage('retry',T('إعادة التنزيل','Download again'),download,T('لم يكتمل التنزيل أو لم ينجح التحقق. لم يُثبّت شيء.','The download or verification failed. Nothing was installed.'))}
- })}
+ function download(){
+  if(busy||!view.isConnected||!release?.sha256)return;
+  if(ongoing(appCoreUpdateTask?.status)){if(sameTask())track();return}
+  const selected=release,task={release:selected,status:'downloading',downloaded:0,total:selected.size};
+  appCoreUpdateTask=task;drawTransfer(task);track();
+  void (async()=>{
+   try{
+    await update.download(release,(bytes,total)=>{
+     if(!Number.isSafeInteger(bytes)||!Number.isSafeInteger(total)||total<=0||bytes<0||bytes>total)return;
+     task.downloaded=bytes;task.total=total;task.status=bytes===total?'verifying':'downloading';
+     if(sameTask()===task)drawTransfer(task);
+    });
+    task.status='ready';
+   }catch{task.status='failed'}
+   if(sameTask()===task)drawTransfer(task);
+  })();
+ }
  function install(){return run(async()=>{
   stage('installing',null,null,T('جارٍ فتح مثبت أندرويد…','Opening Android installer…'));
   try{
@@ -1419,8 +1467,8 @@ function openAppCoreUpdate(approved=null){
   }catch{stage('install',T('إعادة محاولة التثبيت','Retry installation'),install,T('تعذر فتح المثبت. حاول تاني أو أعد التحقق من التحديث.','Could not open the installer. Try again or check for updates again.'))}
  })}
  checkAgain.onclick=check;
- get('updateLater').onclick=()=>closeSheet();
- if(approved)showRelease(approved);else void check();
+ later.onclick=()=>closeSheet();
+ if(approved)showRelease(approved);else if(appCoreUpdateTask&&ongoing(appCoreUpdateTask.status))showRelease(appCoreUpdateTask.release);else void check();
 }
 
 const DRIVER_STORE='driverProfilesV1';

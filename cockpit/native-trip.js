@@ -1,23 +1,27 @@
 (function(root){
  'use strict';
  const id='cairo-suez-balanced-v1', name='القاهرة – السويس / Cairo–Suez', zoomSize=2**14;
- const x=lon=>Math.floor((lon+180)*zoomSize/360);
+ const region={id,name,nativeTrip:true,profile:'balanced'};
+ const validId=value=>typeof value==='string'&&/^[a-z0-9][a-z0-9-]{0,63}$/.test(value);
+ const profiles=['economy','balanced','extended'];
+ const validPoint=value=>Array.isArray(value)&&value.length===2&&value.every(Number.isFinite)&&Math.abs(value[0])<=180&&Math.abs(value[1])<=85;
+ const x=lon=>Math.max(0,Math.min(zoomSize-1,Math.floor((lon+180)*zoomSize/360)));
  const y=lat=>Math.floor((1-Math.asinh(Math.tan(lat*Math.PI/180))/Math.PI)*zoomSize/2);
 
- // Test every tile in the segment's buffered envelope against the actual archive index.
+ // Each point of the buffered corridor must have corresponding published vector coverage.
  function covers(rows,points,margin){
-  if(!rows||!Array.isArray(points)||points.length<2||!Number.isFinite(margin)||margin<0)return false;
+  if(!rows||!Array.isArray(points)||points.length<2||!Number.isFinite(margin)||margin<0||margin>10000)return false;
   let previous;
   for(const current of points){
-   if(!Array.isArray(current)||current.length!==2||!current.every(Number.isFinite)||
-      current[0]<31||current[0]>33||current[1]<29||current[1]>31)return false;
+   if(!validPoint(current))return false;
    if(previous){
+    if(Math.abs(current[0]-previous[0])>180)return false;
     const dy=margin/110574;
-    const dx=margin/(111000*Math.cos((Math.max(previous[1],current[1])+dy)*Math.PI/180));
+    const dx=margin/(111000*Math.cos((Math.max(Math.abs(previous[1]),Math.abs(current[1]))+dy)*Math.PI/180));
     const left=x(Math.min(previous[0],current[0])-dx),right=x(Math.max(previous[0],current[0])+dx);
     const top=y(Math.max(previous[1],current[1])+dy),bottom=y(Math.min(previous[1],current[1])-dy);
     for(let row=top;row<=bottom;row++){
-     if(!rows[row]?.some(([first,last])=>first<=left&&right<=last))return false;
+     if(!Array.isArray(rows[row])||!rows[row].some(([first,last])=>first<=left&&right<=last))return false;
     }
    }
    previous=current;
@@ -25,77 +29,123 @@
   return true;
  }
 
+ function packagesOf(info){
+  const raw=info?.packages&&typeof info.packages==='object'?Object.entries(info.packages):[[id,info]];
+  return raw.slice(0,64).flatMap(([packageId,pack])=>{
+   if(!validId(packageId)||!pack?.profiles)return [];
+   return [{...pack,id:packageId,name:packageId===id?name:String(pack.name||packageId)}];
+  });
+ }
+ function selectPack(packages,points,margin,cover=covers){
+  const preset=margin>=3000?'extended':margin>=1500?'balanced':'economy';
+  const offers=[];
+  for(const pack of packages){
+   for(const profile of profiles){
+    const state=pack.profiles[profile];
+    if(!state||!Number.isSafeInteger(state.total)||state.total<=0||!cover(state.coverageRows,points,margin,pack.id,profile))continue;
+    const received=Number.isFinite(state.received)?Math.min(state.total,Math.max(0,state.received)):0;
+    const remaining=state.installed?0:state.total-received;
+    offers.push({state:state.installed?'installed':'available',region:{id:pack.id,name:pack.name,nativeTrip:true,profile},
+     bytes:remaining,remaining,total:state.total,received});
+   }
+  }
+  return offers.sort((a,b)=>Number(b.state==='installed')-Number(a.state==='installed')||
+   Number(b.region.profile===preset)-Number(a.region.profile===preset)||a.remaining-b.remaining||a.total-b.total)[0]||null;
+ }
+
  function connect(cap,onChange){
   if(cap?.getPlatform?.()!=='android'||!cap.isPluginAvailable?.('TablohOfflineTrip'))return null;
   const plugin=root.TablohDriveNative?.plugin('TablohOfflineTrip')||cap.registerPlugin('TablohOfflineTrip');
-  let state,refreshing;
-  const region={id,name,nativeTrip:true,profile:'balanced'};
+  let state,refreshing,packages=[];
   const cache=new WeakMap();
-  const profiles=['economy','balanced','extended'];
   const wifiKey='tabloh.offline-trip.wifi-only';
   let wifiOnly=false;
   try{wifiOnly=root.localStorage?.getItem(wifiKey)==='true';}catch{}
   function setWifiOnly(value){
    wifiOnly=!!value;
-   try{root.localStorage?.setItem(wifiKey,String(wifiOnly));}catch{}
+   try{root.localStorage?.setItem(wifiKey,String(wifiOnly))}catch{}
   }
 
   async function refresh(){
-   if(!refreshing)refreshing=plugin.info().then(info=>{state=info;return state}).finally(()=>{refreshing=null});
+   if(!refreshing)refreshing=plugin.info().then(info=>{state=info;packages=packagesOf(info);return state}).finally(()=>{refreshing=null});
    return refreshing;
   }
-  refresh().then(onChange).catch(()=>{});
+  async function observeExisting(){
+   try{
+    await refresh();onChange();
+    if(packages.some(pack=>pack.downloading))setTimeout(observeExisting,750);
+   }catch{}
+  }
+  void observeExisting();
+  const packageInfo=packageId=>packages.find(pack=>pack.id===packageId);
   return {
-   get region(){return region;},
+   get region(){return {...region,...(packages[0]?{id:packages[0].id,name:packages[0].name}:{})};},
    get info(){return state;},
+   get packages(){return packages;},
    get wifiOnly(){return wifiOnly;},
-   setWifiOnly,
-   async remove(){await plugin.remove();return refresh();},
-   plan(points,margin){
-    if(!state?.profiles||!Array.isArray(points))return null;
-    let byMargin=cache.get(points);
-    if(!byMargin){byMargin=new Map();cache.set(points,byMargin)}
-    if(!byMargin.has(margin)){
-     byMargin.set(margin,profiles.filter(p=>covers(state.profiles[p].coverageRows,points,margin)));
-    }
-    const covering=byMargin.get(margin);
-    if(!covering.length)return null;
-    const preset=margin>=3000?'extended':margin>=1500?'balanced':'economy';
-    const profile=covering.find(p=>state.profiles[p].installed)||
-     (covering.includes(preset)?preset:covering[0]);
-    const pack=state.profiles[profile];
-    return {state:pack.installed?'installed':'available',region:{...region,profile},
-     bytes:Math.max(0,pack.total-pack.received),remaining:Math.max(0,pack.total-pack.received)};
+   setWifiOnly,packageInfo,
+   pause:()=>plugin.pause(),
+   async checkAvailability(pack){
+    if(typeof plugin.checkAvailability!=='function')return null;
+    const result=await plugin.checkAvailability({packageId:pack.id,profile:pack.profile});
+    return result?.published===true;
    },
-   async download(signal,report,profile='balanced',requireWifi=false){
+   async remove(packageId=id){await plugin.remove({packageId});return refresh();},
+   plan(points,margin){
+    if(!Array.isArray(points)||!Number.isFinite(margin))return null;
+    let cached=cache.get(points);
+    if(!cached){cached={cover:new Map()};cache.set(points,cached)}
+    return selectPack(packages,points,margin,(rows,path,padding,id,profile)=>{
+     // Coverage is immutable for an ID; do not walk the route on each progress poll.
+     const key=id+':'+profile+':'+padding;
+     if(!cached.cover.has(key))cached.cover.set(key,covers(rows,path,padding));
+     return cached.cover.get(key);
+    });
+   },
+   async download(signal,report,profile='balanced',requireWifi=false,packageId=id){
+    if(!packageInfo(packageId)?.profiles[profile])throw Error('invalid-trip-package');
     signal.throwIfAborted();
     const pause=()=>{void plugin.pause().catch(()=>{})};
     signal.addEventListener('abort',pause,{once:true});
+    const publish=()=>{const pack=packageInfo(packageId)?.profiles[profile];if(pack)report({received:pack.received,total:pack.total})};
     let busy=false;
     const progress=setInterval(async()=>{
      if(busy)return;
      busy=true;
-     try{const info=await refresh();const pack=info.profiles[profile];report({received:pack.received,total:pack.total})}catch{}finally{busy=false}
+     try{await refresh();publish()}catch{}finally{busy=false}
     },500);
-    try{await plugin.download({wifiOnly:requireWifi||wifiOnly,profile});await refresh();return !!state?.profiles?.[profile]?.installed}
-    finally{clearInterval(progress);signal.removeEventListener('abort',pause);await refresh().catch(()=>{})}
+    try{
+     publish();
+     await plugin.download({packageId,wifiOnly:requireWifi||wifiOnly,profile});
+     await refresh();publish();
+     return !!packageInfo(packageId)?.profiles[profile]?.installed;
+    }finally{clearInterval(progress);signal.removeEventListener('abort',pause);await refresh().catch(()=>{})}
    },
    async route(from,to,alternatives,core){
-    if(!state?.installed)return null;
-    const result=await plugin.route({from,to,alternatives});
-    if(result?.code!=='Ok')return null;
-    const normalized=[];
-    for(const raw of (result.routes||[]).slice(0,4)){
+    if(!validPoint(from)||!validPoint(to))return null;
+    for(const pack of packages){
+     const installed=profiles.map(profile=>pack.profiles[profile]).filter(p=>p?.installed&&
+      covers(p.coverageRows,[from,from],0)&&covers(p.coverageRows,[to,to],0));
+     if(!installed.length)continue;
      try{
-      const parsed=core.route(raw),points=parsed.geometry.coordinates;
-      if(core.meters(from,points[0])<=300&&core.meters(to,points.at(-1))<=300)
-       normalized.push({...parsed,source:'downloaded',area:name});
+      const result=await plugin.route({packageId:pack.id,from,to,alternatives});
+      if(result?.code!=='Ok')continue;
+      const normalized=[];
+      for(const raw of (result.routes||[]).slice(0,4)){
+       try{
+        const parsed=core.route(raw),points=parsed.geometry.coordinates;
+        if(core.meters(from,points[0])<=300&&core.meters(to,points.at(-1))<=300&&
+          installed.some(p=>covers(p.coverageRows,points,0)))
+         normalized.push({...parsed,source:'downloaded',area:pack.name});
+       }catch{}
+      }
+      if(normalized.length)return normalized;
      }catch{}
     }
-    return normalized.length?normalized:null;
+    return null;
    }
   };
  }
- root.TablohNativeTrip={connect,covers};
+ root.TablohNativeTrip={connect,covers,selectPack,packagesOf};
  if(typeof module==='object'&&module.exports)module.exports=root.TablohNativeTrip;
 })(typeof globalThis!=='undefined'?globalThis:this);

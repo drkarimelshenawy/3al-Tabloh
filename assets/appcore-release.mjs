@@ -74,6 +74,16 @@ export async function downloadVerifiedRelease(release,onProgress=()=>{}){
   return result;
  }finally{try{await listener?.remove()}catch{}}
 }
+// Read only a snapshot for the selected V2 release. This never starts a transfer.
+export async function verifiedReleaseDownloadStatus(release){
+ const plugin=globalThis.Capacitor?.Plugins?.TablohAppCore;
+ if(!plugin?.verifiedUpdateDownloadStatus||!release?.sha256||!Number.isSafeInteger(release.size))return null;
+ const r=await plugin.verifiedUpdateDownloadStatus({sha256:release.sha256,code:release.code,size:release.size,revision:release.revision});
+ if(r?.sha256!==release.sha256||r.total!==release.size||!Number.isSafeInteger(r.downloaded)||
+    r.downloaded<0||r.downloaded>r.total||!['idle','downloading','waiting','verifying','ready','partial','failed'].includes(r.status)||
+    (['ready','verifying'].includes(r.status)&&r.downloaded!==r.total))return null;
+ return r;
+}
 // Explicit install action only; Android must still ask the user to confirm.
 export async function installVerifiedRelease(release){
  const cap=globalThis.Capacitor,app=cap?.Plugins?.App,plugin=cap?.Plugins?.TablohAppCore;
@@ -100,4 +110,4 @@ export async function checkNativeNotice(code,options){
  const result=await readSimpleRelease(installed,options);
  return result.kind==='available'&&result.release.code===code?result.release:null;
 }
-globalThis.TablohAppCoreUpdate=Object.freeze({checkNotice:checkNativeNotice,checkForeground:checkNativeForegroundRelease,check:()=>checkNativeUpdate(false),checkPilot:()=>checkNativeUpdate(true),download:downloadVerifiedRelease,install:installVerifiedRelease});
+globalThis.TablohAppCoreUpdate=Object.freeze({checkNotice:checkNativeNotice,checkForeground:checkNativeForegroundRelease,check:()=>checkNativeUpdate(false),checkPilot:()=>checkNativeUpdate(true),download:downloadVerifiedRelease,downloadStatus:verifiedReleaseDownloadStatus,install:installVerifiedRelease});

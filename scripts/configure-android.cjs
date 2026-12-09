@@ -122,6 +122,23 @@ const updatePathsXML='<?xml version="1.0" encoding="utf-8"?>\n<paths xmlns:andro
 if(check){if(!fs.existsSync(updatePaths)||fs.readFileSync(updatePaths,'utf8')!==updatePathsXML)throw Error('Update path missing');}
 else fs.writeFileSync(updatePaths,updatePathsXML);
 
+// A user-started dataSync foreground service owns the APK transfer lifetime.
+transformFile(manifest,text=>{
+ for(const name of ['android.permission.FOREGROUND_SERVICE','android.permission.FOREGROUND_SERVICE_DATA_SYNC']){
+  if(!text.includes('android:name="'+name+'"'))text=text.replace('<application','<uses-permission android:name="'+name+'" />\n    <application');
+ }
+ const name='com.altabloh.app.AppCoreUpdateDownloadService';
+ const service='<service android:name="'+name+'" android:exported="false" android:foregroundServiceType="dataSync" />';
+ if(!text.includes('android:name="'+name+'"'))text=text.replace('</application>','    '+service+'\n    </application>');
+ else if(!text.includes(service))throw Error('Unexpected APK transfer service');
+ return text;
+});
+const transferService='AppCoreUpdateDownloadService.java';
+const transferServiceText=fs.readFileSync(path.join(root,'src','native','android',transferService),'utf8');
+const transferServiceTarget=path.join(javaDir,transferService);
+if(check){if(!fs.existsSync(transferServiceTarget)||fs.readFileSync(transferServiceTarget,'utf8')!==transferServiceText)throw Error('APK transfer service missing');}
+else fs.writeFileSync(transferServiceTarget,transferServiceText);
+
 // Private APK transfer source, isolated from all user files.
 const transferSource=path.join(root,'src','native','android','AppCoreApkTransfer.java');
 const transferTarget=path.join(javaDir,'AppCoreApkTransfer.java');

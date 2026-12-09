@@ -11,7 +11,6 @@ import sqlite3
 import tarfile
 from pathlib import Path
 
-from valhalla import Actor, get_config
 
 ATTRIBUTION = "© OpenStreetMap contributors — https://www.openstreetmap.org/copyright"
 GRAPH_LEVELS = ((0, 4), (1, 1), (2, 0.25))
@@ -142,6 +141,7 @@ def endpoint(value):
 
 
 def main():
+    from valhalla import Actor, get_config
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--vector", type=Path, required=True)
     parser.add_argument("--graph-dir", type=Path, required=True)
