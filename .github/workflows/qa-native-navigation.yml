@@ -92,6 +92,18 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back none
           script: bash benchmarks/native-map/run-emulator.sh benchmark-evidence
+      - name: Build the integrated Android debug APK without publishing
+        run: |
+          npx cap add android
+          npx cap sync android
+          node scripts/inject-obd-wifi-native.cjs
+          python3 -m pip install --quiet Pillow==12.3.0
+          python3 scripts/brand-android.py
+          node scripts/configure-android.cjs
+          node scripts/configure-android.cjs --check
+          cd android
+          ./gradlew --no-daemon :app:assembleDebug
+          test -s app/build/outputs/apk/debug/app-debug.apk
       - name: Record benchmark evidence without using the artifact quota
         if: always()
         run: |

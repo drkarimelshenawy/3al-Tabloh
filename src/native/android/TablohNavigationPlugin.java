@@ -14,6 +14,23 @@ public class TablohNavigationPlugin extends Plugin {
             if(voice.setLanguage(Locale.forLanguageTag(lang))<0){call.reject("voice-language-unavailable");return;}
             if(voice.speak(text,TextToSpeech.QUEUE_FLUSH,null,"tabloh-turn")!=TextToSpeech.SUCCESS){call.reject("voice-unavailable");return;}call.resolve();});
     }
+    @PluginMethod public void openNativeMapPreview(PluginCall call) {
+        Double lat=call.getDouble("lat"),lon=call.getDouble("lon"),zoom=call.getDouble("zoom");
+        if(lat==null||lon==null||zoom==null||!TablohNativeMapActivity.validRequest(lat,lon,zoom)){
+            call.reject("invalid-map-preview");return;
+        }
+        final boolean dark=Boolean.TRUE.equals(call.getBoolean("dark",false));
+        getActivity().runOnUiThread(()->{
+            if(getActivity().isFinishing()||getActivity().isDestroyed()){call.reject("map-preview-unavailable");return;}
+            try{
+                android.content.Intent intent=new android.content.Intent(getActivity(),TablohNativeMapActivity.class);
+                intent.putExtra("lat",lat.doubleValue()).putExtra("lon",lon.doubleValue())
+                    .putExtra("zoom",zoom.doubleValue()).putExtra("dark",dark);
+                getActivity().startActivity(intent);
+                call.resolve();
+            }catch(RuntimeException error){call.reject("map-preview-unavailable");}
+        });
+    }
     @PluginMethod public void stop(PluginCall call){if(voice!=null)voice.stop();call.resolve();}
     @Override protected void handleOnDestroy(){if(voice!=null){voice.stop();voice.shutdown();voice=null;}super.handleOnDestroy();}
 }

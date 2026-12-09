@@ -355,6 +355,26 @@
   const trialButton=eligible?button(say('تجربة MapLibre في الكارت','Try MapLibre on the card'),toggleTrial,settingsTools):null;
   if(trialButton){trialButton.setAttribute('aria-pressed','false');settingsTools.append(trialStatus)}
   const trialTheme=()=>doc.documentElement.dataset.theme==='light'||doc.body.dataset.theme==='light'||root.matchMedia?.('(prefers-color-scheme: light)')?.matches?'liberty':'dark';
+  const capMapPreview=root.Capacitor;
+  if(capMapPreview?.getPlatform?.()==='android'&&capMapPreview.isPluginAvailable?.('TablohNavigation')){
+   let launchingNativePreview=false;
+   button(say('تجربة عرض الخريطة الأصلي','Try native map view'),async()=>{
+    if(!safe()||guiding||launchingNativePreview)return;
+    if(offlineMode||root.navigator.onLine===false){
+     status.textContent=say('عرض أندرويد التجريبي يحتاج الإنترنت.','The experimental Android map requires internet.');return;
+    }
+    if(!root.confirm(say('معاينة للخريطة فقط، بدون توجيه حي. يستقبل OpenFreeMap طلبات عرض المنطقة.','Map preview only, without live guidance. OpenFreeMap receives tile requests for the viewed area.')))return;
+    if(!safe()||guiding||!enable())return;
+    const center=map.getCenter(), zoom=map.getZoom();
+    launchingNativePreview=true;
+    try{
+     const plugin=root.TablohDriveNative?.plugin('TablohNavigation')||capMapPreview.registerPlugin('TablohNavigation');
+     await plugin.openNativeMapPreview({lat:Math.min(85.051129,Math.max(-85.051129,center.lat)),
+      lon:((center.lng+180)%360+360)%360-180,zoom:Math.min(19,Math.max(2,zoom)),dark:trialTheme()==='dark'});
+    }catch{status.textContent=say('تعذر فتح العرض التجريبي. الخريطة الحالية لسه متاحة.','Could not open the preview. The current map is still available.');}
+    finally{launchingNativePreview=false}
+   },settingsTools);
+  }
   function showTrial(message=''){if(trialButton){trialButton.setAttribute('aria-pressed',String(trial));setText(trialStatus,message)}}
   function trialReady(){smallVectorReady=true;announceMapVisibility();showTrial(say('MapLibre تجريبي · OSRM للتوجيه','MapLibre trial · OSRM routing'))}
   function removeSmallVector(){smallVector?.dispose();smallVector=null;smallVectorReady=false}

@@ -6,16 +6,35 @@ const manifest=path.join(base,'AndroidManifest.xml'),activity=path.join(base,'ja
 let xml=fs.readFileSync(manifest,'utf8');
 for(const permission of ['FOREGROUND_SERVICE','FOREGROUND_SERVICE_LOCATION','ACCESS_FINE_LOCATION','ACCESS_COARSE_LOCATION','POST_NOTIFICATIONS'])if(!xml.includes('android.permission.'+permission+'"'))xml=xml.replace('<application','<uses-permission android:name="android.permission.'+permission+'" />\n    <application');
 if(!xml.includes('android:name=".TablohTripService"'))xml=xml.replace('</application>','<service android:name=".TablohTripService" android:exported="false" android:foregroundServiceType="location" android:stopWithTask="false" />\n    </application>');
+const nativePreview='<activity android:name=".TablohNativeMapActivity" android:exported="false" android:theme="@android:style/Theme.Material.NoActionBar" />';
+if(!xml.includes('android:name=".TablohNativeMapActivity"')){
+ if(!xml.includes('</application>'))throw Error('Where to register the native map preview is missing');
+ xml=xml.replace('</application>',nativePreview+'\n    </application>');
+}else if(!xml.includes(nativePreview))throw Error('Native map preview manifest registration differs');
 update(manifest,xml);
 let java=fs.readFileSync(activity,'utf8');
 if(!java.includes('super.onCreate(savedInstanceState);'))throw Error('MainActivity onCreate hook missing; run configure-android first');
 if(!java.includes('registerPlugin(TablohTripPlugin.class);'))java=java.replace('super.onCreate(savedInstanceState);','registerPlugin(TablohTripPlugin.class);\n        super.onCreate(savedInstanceState);');
 if(!java.includes('registerPlugin(TablohNavigationPlugin.class);'))java=java.replace('super.onCreate(savedInstanceState);','registerPlugin(TablohNavigationPlugin.class);\n        super.onCreate(savedInstanceState);');
 update(activity,java);
-for(const name of ['TablohTripPlugin.java','TablohTripService.java','TablohNavigationPlugin.java'])update(path.join(base,'java/com/altabloh/app',name),fs.readFileSync(path.join(root,'src/native/android',name),'utf8'));
+for(const name of ['TablohTripPlugin.java','TablohTripService.java','TablohNavigationPlugin.java','TablohNativeMapActivity.java'])update(path.join(base,'java/com/altabloh/app',name),fs.readFileSync(path.join(root,'src/native/android',name),'utf8'));
 
 for(const name of ['TripServiceTest.java','ObdDiagnosticPolicyTest.java']){const testSource=path.join(root,'src/native/tests',name),testTarget=path.join(base,'..','test/java/com/altabloh/app',name);if(!check)fs.mkdirSync(path.dirname(testTarget),{recursive:true});update(testTarget,fs.readFileSync(testSource,'utf8'));}
+for(const [folder,labels] of [
+ ['values',['Back to navigation','Loading native map…','Map unavailable · Retry']],
+ ['values-ar',['رجوع للملاحة','جارٍ تحميل الخريطة…','الخريطة غير متاحة · حاول تاني']]
+]){
+ const dir=path.join(base,'res',folder);
+ if(!check)fs.mkdirSync(dir,{recursive:true});
+ update(path.join(dir,'tabloh_native_map_preview.xml'),'<resources>\n'+['back','loading','retry'].map((name,index)=>
+  '    <string name="tabloh_native_map_'+name+'">'+labels[index]+'</string>').join('\n')+'\n</resources>\n');
+}
 const appGradle=path.join(root,'android/app/build.gradle');let gradle=fs.readFileSync(appGradle,'utf8');
 if(!gradle.includes("org.robolectric:robolectric:4.14.1"))gradle=gradle.replace('dependencies {',"dependencies {\n    testImplementation 'org.robolectric:robolectric:4.14.1'");
 if(!gradle.includes('unitTests.includeAndroidResources'))gradle=gradle.replace('android {','android {\n    testOptions { unitTests.includeAndroidResources = true }');
+const mapDependency="implementation 'org.maplibre.gl:android-sdk-opengl:13.5.5'";
+if(!gradle.includes(mapDependency)){
+ if(!gradle.includes('dependencies {'))throw Error('Native map dependency block missing');
+ gradle=gradle.replace('dependencies {','dependencies {\n    '+mapDependency);
+}
 update(appGradle,gradle);
