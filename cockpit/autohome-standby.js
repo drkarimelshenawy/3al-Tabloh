@@ -1,10 +1,10 @@
 /* AutoHome-only standby. Screen awake only while showing; locking is optional. */
 (function(root){'use strict';
- const themes=['signature','mono','night','split','orbit','instrument','led'], sizes=['small','medium','large'], key='3al-tabloh:autohome:standby:v1';
+ const themes=['signature','mono','night','split','orbit','instrument','led','mono-xl','flip-gt','champagne','midnight','sport-analog','night-tunnel'], palettes=['green','ice','gold'], sizes=['small','medium','large'], key='3al-tabloh:autohome:standby:v1';
  function preferences(value){
   const p=value&&typeof value==='object'?value:{};
   return {theme:themes.includes(p.theme)?p.theme:'signature',doubleTap:p.doubleTap!==false,
-   format:p.format==='12'?'12':'24',size:sizes.includes(p.size)?p.size:'medium',date:p.date===true,music:p.music===true,battery:p.battery===true,
+   format:p.format==='12'?'12':'24',palette:palettes.includes(p.palette)?p.palette:'green',controls:p.controls===true,size:sizes.includes(p.size)?p.size:'medium',date:p.date===true,music:p.music===true,battery:p.battery===true,
    dim:Number.isInteger(p.dim)?Math.max(35,Math.min(100,p.dim)):85};
  }
  function angles(hour,minute){return {hour:(hour%12)*30+minute/2,minute:minute*6}}
@@ -13,12 +13,46 @@
  if(typeof module==='object'&&module.exports)module.exports={preferences,angles,isDouble,blocksRoute};
  if(!root.document)return;
  const doc=root.document;
+ const sportsDigits=[
+  'M4 2H12Q15 2 15 5V17Q15 20 12 20H4Q1 20 1 17V5Q1 2 4 2Z','M4 4L9 2V20',
+  'M1 5Q1 2 4 2H12Q15 2 15 5V7Q15 9 12 10L4 12Q1 13 1 16V20H15',
+  'M1 2H12Q15 2 15 5V8Q15 11 12 11H5M12 11Q15 11 15 14V17Q15 20 12 20H1',
+  'M11 2L1 14H15M12 6V20','M15 2H2V10H12Q15 10 15 13V17Q15 20 12 20H1',
+  'M14 2H5Q1 2 1 6V17Q1 20 4 20H12Q15 20 15 17V13Q15 10 12 10H2','M1 2H15L6 20',
+  'M4 2H12Q15 2 15 5V8Q15 11 12 11H4Q1 11 1 8V5Q1 2 4 2ZM4 11H12Q15 11 15 14V17Q15 20 12 20H4Q1 20 1 17V14Q1 11 4 11Z',
+  'M2 20H11Q15 20 15 16V5Q15 2 12 2H4Q1 2 1 5V9Q1 12 4 12H14'
+ ];
+ function instrumentDial(kind){
+  const sport=kind==='sport-analog', warm=kind==='champagne', marks=[];
+  for(let i=0;i<60;i++){
+   if(!sport&&(warm?i%5!==0:i%15!==0))continue;
+   const rotate=' transform="rotate('+i*6+')"';
+   marks.push(sport&&i%5===0?'<rect'+rotate+' x="-2.4" y="-140" width="4.8" height="4.8" fill="currentColor"/>':
+    '<path'+rotate+' d="M0 -139v'+(sport?4:i%15===0?13:6)+'" stroke="currentColor" stroke-width="'+(i%15===0?1.9:1.35)+'"/>');
+  }
+  const names=[];
+  for(let i=0;i<12;i++){
+   if(!sport&&(!warm||i%3!==0))continue;
+   const ds=String(i||12);
+   if(sport){const digits=[...ds].map((d,k)=>'<path d="'+sportsDigits[Number(d)]+'" transform="translate('+20*k+' 0)"/>').join('');
+    names.push('<g transform="rotate('+i*30+') translate(0 -125) scale(.63) translate('+(ds.length===1?-8:-18)+' -11)">'+digits+'</g>');
+   }else{const a=i*Math.PI/6;names.push('<text x="'+Math.round(Math.sin(a)*106)+'" y="'+Math.round(-Math.cos(a)*106+5)+'" text-anchor="middle" fill="currentColor" stroke="none" font-size="17">'+ds+'</text>');}
+  }
+  const hand=(cls,len,bar)=>'<g class="standby-dial-'+cls+'">'+(sport?
+   '<rect x="-2.5" y="-19" width="5" height="20" fill="#9da2a8"/><rect x="-6.3" y="'+-len+'" width="12.6" height="'+(len-15)+'" rx="2" fill="#060708" stroke="#a2a4aa" stroke-width="2.2"/><rect class="standby-dial-tip" x="-4.3" y="'+(-len+2.8)+'" width="8.6" height="'+bar+'" rx="1.2" fill="#f9fcff"/>':
+   '<path d="M0 4V-'+len+'" stroke="currentColor" stroke-width="'+(cls==='hour'?5:3)+'" stroke-linecap="round"/>')+'</g>';
+  const outer=doc.createElement('div');outer.className='standby-designer-dial';outer.setAttribute('aria-hidden','true');
+  outer.innerHTML='<svg viewBox="-147 -147 294 294" xmlns="http://www.w3.org/2000/svg">'+(sport?'':'<circle cx="0" cy="0" r="144" fill="none" stroke="currentColor" opacity=".45" stroke-width="'+(warm?1.4:1)+'"/>')+marks.join('')+
+   '<g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">'+names.join('')+'</g>'+hand('hour',sport?93:81,34)+hand('minute',sport?137:113,31)+
+   (sport?'<g class="standby-dial-second" stroke="var(--standby-second)" stroke-width="3"><path d="M0 36V-136" stroke-linecap="round"/><circle r="6" fill="#000"/></g>':'<circle r="4" fill="currentColor"/>')+'</svg>';
+  return outer;
+ }
  doc.addEventListener('tabloh-cockpit-ready',()=>{
   if(doc.body.dataset.runtime!=='autohome')return;
   const bar=doc.querySelector('.runtime-bar.auto-status'),stage=doc.querySelector('#cockpit .auto-stage'),panel=doc.getElementById('driveLauncherPanel');
   if(!bar||!stage||!panel)return;
   const en=doc.documentElement.lang==='en',say=(ar,english)=>en?english:ar,lang=en?'en-GB':'ar-EG';
-  let prefs=preferences(),timer=0,down=null,tap=null,speedUntil=0,route='',battery=null,batteryPending=false;
+  let prefs=preferences(),shown=prefs,previewing=false,timer=0,down=null,tap=null,speedUntil=0,route='',battery=null,batteryPending=false;
   try{prefs=preferences(JSON.parse(root.localStorage.getItem(key)||'null'))}catch{}
   const node=(tag,cls,text)=>{const el=doc.createElement(tag);if(cls)el.className=cls;if(text)el.textContent=text;return el};
   const addBtn=(label,cls)=>{const b=node('button',cls,label);b.type='button';return b};
@@ -32,8 +66,10 @@
   const android=()=>root.Capacitor?.isNativePlatform?.()&&root.Capacitor?.getPlatform?.()==='android';
   const bridge=()=>android()&&(root.TablohDriveNative?.plugin('TablohDrive')||root.Capacitor?.Plugins?.TablohDrive);
   const tapExit=addBtn('','standby-tap-zone');tapExit.setAttribute('aria-label',say('العودة إلى AutoHome','Return to AutoHome'));tapExit.autofocus=true;standby.append(tapExit);
+  const closePreview=addBtn(say('إنهاء المعاينة','Close preview'),'standby-preview-close');
+  closePreview.hidden=true;closePreview.onclick=()=>standby.close();standby.append(closePreview);
   const lock=addBtn('','standby-lock');lock.setAttribute('aria-label',say('إطفاء وقفل الشاشة','Turn off and lock screen'));lock.title=lock.getAttribute('aria-label');
-  lock.innerHTML='<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" aria-hidden="true"><path d="M12 3v9M6.3 6.5a8 8 0 1 0 11.4 0"/></svg>';
+  lock.innerHTML='<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" aria-hidden="true"><rect x="6" y="11" width="12" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4m-4 8v-3"/></svg>';
   lock.hidden=!android();
   const feedback=node('p','standby-feedback');feedback.setAttribute('role','status');feedback.hidden=true;
   standby.append(lock,feedback);
@@ -48,13 +84,28 @@
   for(let i=0;i<60;i++){const line=node('i',i%5===0?'major':'');line.style.setProperty('--angle',i*6+'deg');analog.append(line)}
   const hour=node('i','hour'),minute=node('i','minute');analog.append(hour,minute,node('i','hub'));
   const orbit=node('div','standby-orbit');orbit.setAttribute('aria-hidden','true');
+  const art=node('img','standby-tunnel-art');art.alt='';art.setAttribute('aria-hidden','true');art.decoding='async';
+  face.append(art);
+  const designer={};
   const digitalClock=new Intl.DateTimeFormat(lang,{hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
   const digital12=new Intl.DateTimeFormat(lang,{hour:'2-digit',minute:'2-digit',hourCycle:'h12'});
   const dateFmt=new Intl.DateTimeFormat(lang,{weekday:'short',day:'numeric',month:'short'});
   const percent=new Intl.NumberFormat(lang,{style:'percent',maximumFractionDigits:0});
   const track=doc.getElementById('autoTrack'),transport=doc.querySelector('.auto-media [data-auto-action="play"]');
+  const playerButtons=say('التحكم في الموسيقى','Music controls'), playback=node('div','standby-transport');
+  playback.setAttribute('role','group');playback.setAttribute('aria-label',playerButtons);playback.dir='ltr';standby.append(playback);
+  const playerSource={};
+  const svg=(d)=>'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.65" aria-hidden="true"><path d="'+d+'"/></svg>';
+  const playIcon=svg('M8 5l11 7-11 7z'),pauseIcon=svg('M9 5v14m6-14v14');
+  const actions=[['previous',say('السابق','Previous'),svg('M18 5L7 12l11 7zM6 5v14')],['play',say('تشغيل','Play'),playIcon],['next',say('التالي','Next'),svg('M6 5l11 7-11 7zM18 5v14')]];
+  const actionTarget=action=>action==='play'?transport:doc.querySelector('.auto-media .precision-media-'+action);
+  for(const [action,label,icon] of actions){
+   const b=addBtn('','standby-transport-'+action);b.setAttribute('aria-label',label);b.innerHTML=icon;
+   b.onclick=()=>{if(!previewing&&standby.open&&safe()&&!doc.hidden){const t=actionTarget(action);if(t&&!t.disabled&&!t.hidden)t.click()}};
+   playerSource[action]=b;playback.append(b);
+  }
   function captureBattery(){
-   if(!prefs.battery||battery||batteryPending||typeof root.navigator?.getBattery!=='function')return;
+   if(previewing||!shown.battery||battery||batteryPending||typeof root.navigator?.getBattery!=='function')return;
    batteryPending=true;Promise.resolve().then(()=>root.navigator.getBattery()).then(b=>{
     battery=b;b?.addEventListener?.('levelchange',refreshWidgets);refreshWidgets();
    }).catch(()=>{}).finally(()=>{batteryPending=false});
@@ -62,16 +113,25 @@
   function refreshWidgets(){
    if(!standby.open)return;
    const song=transport?.getAttribute('aria-pressed')==='true'?(track?.textContent||'').trim():'';
-   music.hidden=!prefs.music||!song;if(!music.hidden)music.textContent=song.slice(0,160);
+   music.hidden=!shown.music||!song;if(!music.hidden)music.textContent=song.slice(0,160);
    const level=battery?.level;
-   power.hidden=!prefs.battery||!Number.isFinite(level)||level<0||level>1;
+   power.hidden=!shown.battery||!Number.isFinite(level)||level<0||level>1;
    if(!power.hidden)power.textContent=say('البطارية ','Battery ')+percent.format(level);
-   date.hidden=!prefs.date;extra.hidden=date.hidden&&music.hidden&&power.hidden;
+   date.hidden=!shown.date;extra.hidden=date.hidden&&music.hidden&&power.hidden;
+   playback.hidden=!shown.controls||(!previewing&&!transport);
+   for(const [action] of actions){
+    const b=playerSource[action],t=actionTarget(action);b.hidden=!previewing&&(!t||t.hidden);
+    b.disabled=previewing||!t||t.disabled;
+   }
+   const playing=transport?.getAttribute('aria-pressed')==='true';
+   const p=playerSource.play;p.setAttribute('aria-pressed',String(playing));
+   p.setAttribute('aria-label',playing?say('إيقاف مؤقت','Pause'):say('تشغيل','Play'));
+   const icon=playing?pauseIcon:playIcon;if(p.dataset.icon!==(playing?'pause':'play')){p.dataset.icon=playing?'pause':'play';p.innerHTML=icon}
   }
   function tick(){
    root.clearTimeout(timer);timer=0;if(!standby.open||doc.hidden)return;
    if(!safe()){standby.close();return}
-   const now=new Date(),parts=(prefs.format==='12'?digital12:digitalClock).formatToParts(now);
+   const now=new Date(),parts=(shown.format==='12'?digital12:digitalClock).formatToParts(now);
    const part=t=>parts.find(p=>p.type===t)?.value||'';
    const h=part('hour'),m=part('minute'),period=part('dayPeriod'),time=h+':'+m;
    face.setAttribute('aria-label',time+(period?' '+period:''));
@@ -80,7 +140,15 @@
    splitH.textContent=h;splitM.textContent=m;
    const a=angles(now.getHours(),now.getMinutes());hour.style.setProperty('--angle',a.hour+'deg');minute.style.setProperty('--angle',a.minute+'deg');
    orbit.style.setProperty('--arc',now.getMinutes()*6+'deg');date.textContent=dateFmt.format(now);
-   refreshWidgets();timer=root.setTimeout(tick,60000-now.getTime()%60000+25);
+   const dial=designer[shown.theme], seconds=now.getSeconds(), highRate=shown.theme==='sport-analog';
+   if(dial){
+    const mid=now.getMinutes()+(highRate?seconds/60:0),rot=angles(now.getHours(),mid);
+    dial.querySelector('.standby-dial-hour').setAttribute('transform','rotate('+rot.hour+')');
+    dial.querySelector('.standby-dial-minute').setAttribute('transform','rotate('+rot.minute+')');
+    dial.querySelector('.standby-dial-second')?.setAttribute('transform','rotate('+seconds*6+')');
+   }
+   const step=highRate?1000:60000;
+   refreshWidgets();timer=root.setTimeout(tick,step-now.getTime()%step+22);
   }
   let wakeWanted=false,wakeEpoch=0,wakeLease=null;
   function awake(on){
@@ -105,7 +173,7 @@
   function tell(message){feedback.textContent=message;feedback.hidden=!message}
   lock.onclick=async()=>{
    const api=bridge();
-   if(!safe()||!standby.open||doc.hidden)return;
+   if(previewing||!safe()||!standby.open||doc.hidden)return;
    if(!api?.lockStandbyScreen){tell(say('قفل الشاشة غير متاح على الجهاز ده.','Screen lock is unavailable on this device.'));return}
    lock.disabled=true;tell('');
    try{
@@ -138,6 +206,7 @@
   }
   root.addEventListener('popstate',()=>{
    returning=false;
+   if(previewing){if(standby.open)standby.close();return}
    if(!historyIsStandby()){if(standby.open)standby.close();return}
    if(!standby.open){open();if(!standby.open)returnToAutoHome()}
   });
@@ -145,18 +214,36 @@
   function open(){
    tap=null;down=null;
    if(!safe()||returning||standby.open||doc.querySelector('dialog[open], #cockpit > details[open]'))return;
-   standby.dataset.theme=prefs.theme;standby.dataset.size=prefs.size;tell('');
-   face.style.setProperty('--standby-dim',String((prefs.theme==='night'?0.76:1)*prefs.dim/100));
+   present(prefs,false);
+  }
+  function present(config,draft){
+   shown=config;previewing=draft;standby.dataset.theme=shown.theme;standby.dataset.size=shown.size;standby.dataset.palette=shown.palette;
+   standby.dataset.preview=draft?'true':'false';standby.dataset.controls=shown.controls?'on':'off';tell('');
+   standby.setAttribute('aria-label',draft?say('معاينة شاشة الاستعداد','Standby preview'):say('شاشة الاستعداد','Standby'));
+   closePreview.hidden=!draft;lock.hidden=draft||!android();
+   face.style.setProperty('--standby-dim',String((shown.theme==='night'?0.76:1)*shown.dim/100));
+   art.hidden=shown.theme!=='night-tunnel';
+   if(!art.hidden&&!art.hasAttribute('src'))art.src='standby-night-tunnel.svg';
+   if(['champagne','midnight','sport-analog'].includes(shown.theme)&&!designer[shown.theme])designer[shown.theme]=instrumentDial(shown.theme);
    const nodes={signature:[analog,analogReadout],mono:[digital,meridiem],night:[digital,meridiem],split:[split,meridiem],orbit:[orbit,digital,meridiem],instrument:[analog,analogReadout],led:[digital,meridiem]};
-   view.replaceChildren(...nodes[prefs.theme]);standby.showModal();doc.dispatchEvent(new CustomEvent('tabloh-standby-visibility',{detail:{open:true}}));rememberStandby();awake(!doc.hidden);captureBattery();tick();
+   if(shown.theme==='flip-gt')nodes[shown.theme]=[split,meridiem];
+   if(designer[shown.theme])nodes[shown.theme]=[designer[shown.theme],analogReadout];
+   view.replaceChildren(...(nodes[shown.theme]||[digital,meridiem]));
+   standby.showModal();if(draft)closePreview.focus();
+   else{doc.dispatchEvent(new CustomEvent('tabloh-standby-visibility',{detail:{open:true}}));rememberStandby();awake(!doc.hidden);captureBattery()}
+   tick();
   }
   function syncSafety(){
    start.disabled=!safe();
    if(!safe()){if(standby.open)standby.close();doc.querySelector('.standby-settings[open]')?.close()}
   }
   start.onclick=open;tapExit.onclick=()=>standby.close();
-  standby.addEventListener('close',()=>{doc.dispatchEvent(new CustomEvent('tabloh-standby-visibility',{detail:{open:false}}));root.clearTimeout(timer);timer=0;awake(false);returnToAutoHome()});
-  doc.addEventListener('visibilitychange',()=>{if(doc.hidden){awake(false);root.clearTimeout(timer);timer=0;tap=null;down=null}else{syncSafety();if(standby.open&&safe())awake(true);tick()}});
+  standby.addEventListener('close',()=>{
+   root.clearTimeout(timer);timer=0;
+   if(previewing){previewing=false;shown=prefs;if(settings.open)preview.focus();return;}
+   doc.dispatchEvent(new CustomEvent('tabloh-standby-visibility',{detail:{open:false}}));awake(false);returnToAutoHome();
+  });
+  doc.addEventListener('visibilitychange',()=>{if(doc.hidden){awake(false);root.clearTimeout(timer);timer=0;tap=null;down=null}else{syncSafety();if(standby.open&&safe()&&!previewing)awake(true);tick()}});
   root.addEventListener('pagehide',()=>{leaving=true;awake(false);root.clearTimeout(timer);timer=0;if(standby.open)standby.close()});
   root.addEventListener('tabloh-drive-navigation-summary',e=>{route=e.detail?.phase||'';syncSafety()});
   let speedTimer=0;
@@ -169,7 +256,7 @@
   const safety=new MutationObserver(syncSafety);safety.observe(doc.body,{attributes:true,attributeFilter:['data-driving-safety']});
   const media=new MutationObserver(refreshWidgets);
   if(track)media.observe(track,{subtree:true,characterData:true,childList:true});
-  if(transport)media.observe(transport,{attributes:true,attributeFilter:['aria-pressed']});
+  for(const [action] of actions){const t=actionTarget(action);if(t)media.observe(t,{attributes:true,attributeFilter:['aria-pressed','disabled','hidden']})}
   syncSafety();
   function point(e){return {x:e.clientX,y:e.clientY,at:e.timeStamp}}
   const shell=stage.closest('#cockpit');
@@ -198,8 +285,16 @@
    ['signature',say('Signature • عقارب شامبين','Signature • champagne dial')],['mono',say('Mono • أرقام كبيرة','Mono • large digits')],
    ['night',say('Night • ساعة منخفضة خافتة','Night • low, dim clock')],['split',say('Split • لوحتان','Split • split-flap tiles')],
    ['orbit',say('Orbit • حلقة الدقائق','Orbit • elapsed-minute ring')],
-   ['instrument',say('Instrument • عداد مضيء','Instrument • illuminated dial')],['led',say('LED • أرقام كهرمانية','LED • amber digits')]
+   ['instrument',say('Instrument • عداد مضيء','Instrument • illuminated dial')],['led',say('LED • أرقام كهرمانية','LED • amber digits')],
+   ['mono-xl',say('Mono XL • أرقام كبيرة جدًا','Mono XL • oversized digits')],['flip-gt',say('Flip GT • لوحتان رياضيتان','Flip GT • graphite flip panels')],
+   ['champagne',say('Champagne • عقارب شامبانيا','Champagne • warm analog')],['midnight',say('Midnight • عقارب جليدية','Midnight • ice analog')],
+   ['sport-analog',say('Sport Analog • عقارب رياضية','Sport Analog • illuminated dial')],['night-tunnel',say('نفق الليل • ساعة ومشهد','Night Tunnel • clock and scene')]
   ]);
+  const palette=select(say('لون العقارب الرياضية','Sport Analog color'),[
+   ['green',say('أخضر فوسفوري','Phosphor green')],['ice',say('أزرق جليدي','Ice blue')],['gold',say('ذهبي شامبانيا','Champagne gold')]
+  ]);
+  const syncPalette=()=>{palette.parentElement.hidden=theme.value!=='sport-analog'};
+  theme.addEventListener('change',syncPalette);
   const size=select(say('حجم الساعة','Clock size'),[['small',say('صغير','Small')],['medium',say('متوسط','Medium')],['large',say('كبير','Large')]]);
   const format=select(say('نظام عرض الوقت','Time format'),[['24',say('٢٤ ساعة','24-hour')],['12',say('١٢ ساعة','12-hour')]]);
   const dim=node('input');dim.type='range';dim.min='35';dim.max='100';dim.step='5';setting(form,say('سطوع عناصر الشاشة','Clock and widget brightness'),dim);
@@ -207,15 +302,23 @@
   const double=toggle(form,say('الضغط مرتين على الخلفية الفارغة','Double-tap the empty background'));
   const showDate=toggle(fieldset,say('اليوم والتاريخ','Day and date')),showMusic=toggle(fieldset,say('الأغنية أثناء التشغيل','Now playing')),
    showBattery=toggle(fieldset,say('بطارية الجهاز عند توافرها','Device battery when available'));
-  const save=addBtn(say('حفظ','Save'),'precision-pref-save');save.type='submit';form.append(fieldset,save);settings.append(form);doc.body.append(settings);
+  const controls=toggle(fieldset,say('أزرار التحكم في الموسيقى','Music controls'));
+  const preview=addBtn(say('معاينة على الشاشة','Preview full screen'),'standby-preview-action');
+  const save=addBtn(say('حفظ','Save'),'precision-pref-save');save.type='submit';
+  const buttons=node('div','standby-settings-actions');buttons.append(preview,save);
+  form.append(fieldset,buttons);settings.append(form);doc.body.append(settings);
+  const draft=()=>preferences({theme:theme.value,palette:palette.value,controls:controls.checked,size:size.value,format:format.value,
+   dim:Number(dim.value),doubleTap:double.checked,date:showDate.checked,music:showMusic.checked,battery:showBattery.checked});
+  preview.onclick=()=>{if(safe()&&settings.open&&!standby.open)present(draft(),true)};
+  settings.addEventListener('close',()=>{if(previewing&&standby.open)standby.close()});
   configure.onclick=()=>{
    if(!safe()||settings.open)return;
-   theme.value=prefs.theme;size.value=prefs.size;format.value=prefs.format;dim.value=String(prefs.dim);double.checked=prefs.doubleTap;
+   theme.value=prefs.theme;palette.value=prefs.palette;controls.checked=prefs.controls;syncPalette();size.value=prefs.size;format.value=prefs.format;dim.value=String(prefs.dim);double.checked=prefs.doubleTap;
    showDate.checked=prefs.date;showMusic.checked=prefs.music;showBattery.checked=prefs.battery;settings.showModal();
   };
   form.onsubmit=e=>{
    e.preventDefault();if(!safe()){settings.close();return}
-   prefs=preferences({theme:theme.value,size:size.value,format:format.value,dim:Number(dim.value),doubleTap:double.checked,date:showDate.checked,music:showMusic.checked,battery:showBattery.checked});
+   prefs=draft();
    try{root.localStorage.setItem(key,JSON.stringify(prefs))}catch{}
    tap=null;down=null;settings.close();
   };

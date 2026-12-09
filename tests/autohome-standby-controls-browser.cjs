@@ -10,7 +10,7 @@ const src=name=>fs.readFileSync(path.join(__dirname,'..','cockpit',name),'utf8')
   await page.route('https://standby.test/**',r=>r.fulfill({contentType:'text/html',body:`<!doctype html>
  <html lang="en"><meta charset="utf-8"><style>body{margin:0}.auto-stage{height:166px}.runtime-bar{height:45px}button{min-height:36px}${src('autohome-standby.css')}</style>
  <body class="precision-ui" data-runtime="autohome"><header class="runtime-bar auto-status"></header>
- <main id="cockpit"><section class="auto-stage"><button id="inside">Existing card</button></section><details id="driveLauncherPanel"><summary>Settings</summary></details></main>
+ <main id="cockpit"><section class="auto-stage"><button id="inside">Existing card</button><div class="auto-media"><button data-auto-action="play" aria-pressed="false" onclick="this.setAttribute('aria-pressed',this.getAttribute('aria-pressed')!=='true');calls.push(['play'])">Play</button><button class="precision-media-previous" disabled>Previous</button><button class="precision-media-next" onclick="calls.push(['next'])">Next</button></div></section><details id="driveLauncherPanel"><summary>Settings</summary></details></main>
  <script>
  window.calls=[];window.granted=false;
  window.Capacitor={isNativePlatform:()=>true,getPlatform:()=>'android',Plugins:{TablohDrive:{
@@ -88,6 +88,40 @@ const src=name=>fs.readFileSync(path.join(__dirname,'..','cockpit',name),'utf8')
   await page.waitForFunction(()=>calls.some(x=>x[0]==='browser-awake'));
   await page.keyboard.press('Escape');
   await page.waitForFunction(()=>calls.some(x=>x[0]==='browser-release'));
+  await page.evaluate(()=>{
+   Capacitor.isNativePlatform=()=>true;
+   window.calls=[];
+   const key='3al-tabloh:autohome:standby:v1',p=JSON.parse(localStorage.getItem(key));p.theme='night-tunnel';p.controls=true;p.date=true;
+   localStorage.setItem(key,JSON.stringify(p));
+  });
+  await page.reload();
+  await page.getByRole('button',{name:'Open standby'}).click();
+  await saver.waitFor();
+  const power=saver.getByRole('button',{name:'Turn off and lock screen'}),next=saver.getByRole('button',{name:'Next'}),play=saver.getByRole('button',{name:'Play',exact:true});
+  assert.ok(await saver.getByRole('button',{name:'Previous'}).isDisabled());
+  await next.click();await play.click();
+  await saver.getByRole('button',{name:'Pause',exact:true}).waitFor();
+  assert.deepEqual(await page.evaluate(()=>calls.filter(x=>['next','play'].includes(x[0]))),[['next'],['play']]);
+  for(const [width,height] of [[320,568],[390,844],[768,1024],[640,240],[1024,350],[1366,768]]){
+   await page.setViewportSize({width,height});
+   const [lock,clock,media]=await Promise.all([power.boundingBox(),saver.locator('.standby-watch').boundingBox(),saver.locator('.standby-transport').boundingBox()]);
+   assert.ok(lock.width>=44&&lock.height>=44&&lock.y+lock.height<=height,'reachable lock at '+width+'×'+height);
+   assert.ok(Math.abs(lock.x+lock.width/2-width/2)<=1,'centered lock at '+width+'×'+height);
+   assert.ok(clock.y+clock.height<=media.y+1,'clock does not overlap media at '+width+'×'+height);
+   assert.ok(media.y+media.height<=lock.y+1,'media does not overlap lock at '+width+'×'+height);
+  }
+  await page.keyboard.press('Escape');await saver.waitFor({state:'hidden'});
+  await page.waitForFunction(()=>!history.state?.tablohAutoHomeStandby);
+  await settings.locator('summary').click();
+  await settings.getByRole('button',{name:'Customize standby'}).click();
+  await page.evaluate(()=>{window.calls=[]});
+  await config.getByRole('button',{name:'Preview full screen'}).click();await saver.waitFor();
+  assert.equal(await power.isVisible(),false);
+  assert.equal(await next.isDisabled(),true);
+  assert.deepEqual(await page.evaluate(()=>calls),[]);
+  await saver.getByRole('button',{name:'Close preview'}).click();await saver.waitFor({state:'hidden'});
+  await config.getByRole('button',{name:'Close',exact:true}).click();
+  assert.deepEqual(await page.evaluate(()=>calls),[],'preview never wakes, controls media, or locks');
   assert.deepEqual(errors,[]);
   console.log('PASS Android-style history Back, blank tap, standby gesture, awake lifecycle, separate lock permission, saved clock size and time format, movement guard');
  }finally{await browser.close()}

@@ -3,7 +3,7 @@ const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),
 const root=path.resolve(process.env.TABLOH_COCKPIT_ROOT||path.join(__dirname,'..',fs.existsSync(path.join(__dirname,'../dist-android/cockpit/index.html'))?'dist-android':'.'));
 const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.json':'application/json','.png':'image/png','.webp':'image/webp','.woff2':'font/woff2'};
 const key='3al-tabloh:autohome:standby:v1';
-const layouts=[['signature',1280,640,'ar'],['mono',390,844,'en'],['night',640,240,'ar'],['split',360,780,'ar'],['orbit',1024,480,'en'],['instrument',640,240,'en'],['led',390,844,'ar']];
+const layouts=[['signature',1280,640,'ar'],['mono',390,844,'en'],['night',640,240,'ar'],['split',360,780,'ar'],['orbit',1024,480,'en'],['instrument',640,240,'en'],['led',390,844,'ar'],['mono-xl',320,568,'ar'],['flip-gt',640,240,'en'],['champagne',390,844,'ar'],['midnight',1366,768,'en'],['sport-analog',390,844,'ar'],['night-tunnel',320,568,'ar'],['night-tunnel',640,240,'en'],['night-tunnel',1024,350,'ar']];
 (async()=>{
  const server=http.createServer((req,res)=>{
   const file=path.resolve(root,'.'+new URL(req.url,'http://localhost').pathname);
@@ -20,7 +20,7 @@ const layouts=[['signature',1280,640,'ar'],['mono',390,844,'en'],['night',640,24
    await page.route('**/*',r=>r.request().url().startsWith(base.split('/cockpit/')[0]+'/')?r.continue():r.abort());
    await page.addInitScript(({key,theme,lang,withBattery})=>{
     localStorage.setItem('3at-lang',lang);
-    if(theme&&!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({theme,...(withBattery?{battery:true}:{} )}));
+    if(theme&&!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({theme,controls:theme==='night-tunnel',...(withBattery?{battery:true}:{})}));
     if(withBattery)Object.defineProperty(navigator,'getBattery',{value:async()=>Object.assign(new EventTarget(),{level:.64})});
    },{key,theme,lang,withBattery});return page;
   };
@@ -31,10 +31,16 @@ const layouts=[['signature',1280,640,'ar'],['mono',390,844,'en'],['night',640,24
    const exit=page.locator('.auto-status>button:not(.standby-open)');
    const [b,a]=await Promise.all([start.boundingBox(),exit.boundingBox()]);
    assert.ok(b.width>=44&&b.height>=44&&b.x+b.width<=a.x+1,'touch target and separate header actions '+theme);
+   if(theme==='night-tunnel')await page.evaluate(()=>{
+    const cap=window.Capacitor||{};
+    cap.isNativePlatform=()=>true;cap.getPlatform=()=>'android';
+    cap.Plugins??={};cap.Plugins.TablohDrive??={setStandbyScreenOn:async({enabled})=>({enabled})};
+    window.Capacitor=cap;
+   });
    await start.click();
    const dialog=page.locator('.tabloh-standby[open]');await dialog.waitFor();
    assert.equal(await dialog.getAttribute('data-theme'),theme);
-   await dialog.locator('.standby-tap-zone').hover();
+   await dialog.locator('.standby-tap-zone').hover({position:{x:8,y:30}});
    const geo=await dialog.evaluate(el=>{
     const box=el.getBoundingClientRect().toJSON(),watch=el.querySelector('.standby-watch').getBoundingClientRect().toJSON();
     const tap=getComputedStyle(el.querySelector('.standby-tap-zone'));
@@ -47,8 +53,19 @@ const layouts=[['signature',1280,640,'ar'],['mono',390,844,'en'],['night',640,24
    if(theme==='signature')assert.equal(await dialog.locator('.standby-analog i').count(),63);
    if(theme==='split')assert.equal(await dialog.locator('.standby-split span').count(),2);
    if(theme==='orbit'){await dialog.getByText('Battery 64%').waitFor();assert.match(await dialog.locator('.standby-orbit').getAttribute('style'),/--arc:/)}
-   if(capture)await page.screenshot({path:path.join(capture,theme+'.png')});
-   await dialog.locator('.standby-tap-zone').click();await dialog.waitFor({state:'hidden'});
+   if(theme==='sport-analog'){
+    const dial=dialog.locator('.standby-designer-dial svg');
+    assert.equal(await dial.locator(':scope > rect').count(),12);
+    assert.ok(await dial.locator('.standby-dial-second').getAttribute('transform'));
+   }
+   if(theme==='night-tunnel'){
+    await page.waitForFunction(()=>document.querySelector('.standby-tunnel-art').naturalWidth>0);
+    const picture=await dialog.locator('.standby-tunnel-art').boundingBox();
+    if(width>height)assert.ok(picture.x>geo.watch.right,'Art and time stay separate in landscape');
+    else assert.ok(picture.y>=geo.watch.bottom,'Art follows the time in portrait');
+   }
+   if(capture)await page.screenshot({path:path.join(capture,theme+'-'+width+'x'+height+'.png'),animations:'disabled'});
+   await dialog.locator('.standby-tap-zone').click({position:{x:8,y:30}});await dialog.waitFor({state:'hidden'});
    await start.click();await page.keyboard.press('Escape');await dialog.waitFor({state:'hidden'});
    assert.deepEqual(errors,[]);
    await page.close();
@@ -67,9 +84,31 @@ const layouts=[['signature',1280,640,'ar'],['mono',390,844,'en'],['night',640,24
   await media.evaluate(el=>{for(let i=0;i<2;i++)for(const type of ['pointerdown','pointerup'])el.dispatchEvent(new PointerEvent(type,{bubbles:true,isPrimary:true,button:0,clientX:12,clientY:12}))});
   assert.equal(await state.evaluate(d=>d.open),false,'cards cannot activate standby');
   await page.locator('.precision-sidebar [data-auto-action=settings]').click();
+  await page.locator('[data-settings-section="standby"]').click();
   await page.getByRole('button',{name:'Customize standby',exact:true}).click();
   const dialog=page.locator('.standby-settings[open]');
-  await dialog.getByLabel('Clock theme',{exact:true}).selectOption('orbit');
+  const savedBefore=await page.evaluate(k=>localStorage.getItem(k),key);
+  const time=dialog.getByLabel('Clock theme',{exact:true});
+  const color=dialog.getByLabel('Sport Analog color',{exact:true});
+  const preview=dialog.getByRole('button',{name:'Preview full screen',exact:true});
+  await time.selectOption('sport-analog');
+  for(const palette of ['green','ice','gold']){
+   await color.selectOption(palette);await preview.click();await state.waitFor();
+   assert.equal(await state.getAttribute('data-palette'),palette);
+   assert.equal(await state.getAttribute('data-preview'),'true');
+   assert.equal(await state.locator('.standby-lock').isVisible(),false);
+   assert.equal(await page.evaluate(()=>history.state?.tablohAutoHomeStandby===true),false);
+   await page.keyboard.press('Escape');await state.waitFor({state:'hidden'});
+   assert.equal(await dialog.isVisible(),true);
+   assert.equal(await page.evaluate(k=>localStorage.getItem(k),key),savedBefore,'Draft is never saved by preview');
+  }
+  await time.selectOption('night-tunnel');
+  await dialog.getByLabel('Music controls',{exact:true}).check();
+  await preview.click();await state.waitFor();
+  assert.ok(await state.locator('.standby-transport-play').isDisabled(),'Preview controls are inert');
+  await state.getByRole('button',{name:'Close preview',exact:true}).click();await state.waitFor({state:'hidden'});
+  await dialog.getByLabel('Music controls',{exact:true}).uncheck();
+  await time.selectOption('orbit');
   await dialog.getByLabel('Time format',{exact:true}).selectOption('12');
   await dialog.getByLabel('Clock size',{exact:true}).selectOption('large');
   await dialog.getByLabel('Double-tap the empty background',{exact:true}).uncheck();
@@ -94,6 +133,6 @@ const layouts=[['signature',1280,640,'ar'],['mono',390,844,'en'],['night',640,24
   await page.reload();await start.click();assert.equal(await state.getAttribute('data-theme'),'orbit','settings persist after reload');
   await page.goto(base+'?mode=drive');await page.locator('.auto-stage').waitFor();
   assert.equal(await page.locator('.standby-open,.tabloh-standby,.standby-config').count(),0);
-  console.log('PASS: 7 rendered themes, true black, header geometry, edit/persist, double-tap guard, widgets, motion/navigation and AutoHome-only.');
+  console.log('PASS: 15 rendered layout cases, preview and three palettes, true black, header geometry, edit/persist, double-tap guard, widgets, motion/navigation and AutoHome-only.');
  }finally{await browser?.close();server.close()}
 })().catch(error=>{console.error(error);process.exitCode=1});

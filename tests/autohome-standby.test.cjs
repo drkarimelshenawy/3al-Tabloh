@@ -2,9 +2,9 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const {preferences,angles,isDouble,blocksRoute}=require('../cockpit/autohome-standby.js');
 test('Signature and optional double tap default on; widgets stay off',()=>{
- assert.deepEqual(preferences(),{theme:'signature',doubleTap:true,format:'24',size:'medium',date:false,music:false,battery:false,dim:85});
+ assert.deepEqual(preferences(),{theme:'signature',doubleTap:true,format:'24',palette:'green',controls:false,size:'medium',date:false,music:false,battery:false,dim:85});
  assert.deepEqual(preferences({theme:'orbit',doubleTap:false,format:'12',size:'large',date:true,music:true,battery:true,dim:10}),
-  {theme:'orbit',doubleTap:false,format:'12',size:'large',date:true,music:true,battery:true,dim:35});
+  {theme:'orbit',doubleTap:false,format:'12',palette:'green',controls:false,size:'large',date:true,music:true,battery:true,dim:35});
  assert.equal(preferences({theme:'missing',dim:110}).theme,'signature');
  assert.equal(preferences({dim:110}).dim,100);
  assert.equal(preferences({size:'tiny'}).size,'medium');
@@ -25,4 +25,12 @@ test('two taps must be close in both position and time',()=>{
 test('only active route phases block standby; planning does not',()=>{
  for(const p of ['guidance','waiting','rerouting'])assert.equal(blocksRoute(p),true);
  for(const p of ['preview','idle','arrived',''])assert.equal(blocksRoute(p),false);
+});
+
+test('all designer faces persist and Sport Analog palettes are validated',()=>{
+ for(const theme of ['mono-xl','flip-gt','champagne','midnight','sport-analog','night-tunnel'])assert.equal(preferences({theme}).theme,theme);
+ for(const palette of ['green','ice','gold'])assert.equal(preferences({palette}).palette,palette);
+ assert.equal(preferences({palette:'invalid'}).palette,'green');
+ assert.equal(preferences({controls:true}).controls,true);
+ assert.equal(preferences({controls:'true'}).controls,false);
 });
