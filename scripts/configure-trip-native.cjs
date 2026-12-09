@@ -38,6 +38,10 @@ if(!gradle.includes(mapDependency)){
  if(!gradle.includes('dependencies {'))throw Error('Native map dependency block missing');
  gradle=gradle.replace('dependencies {','dependencies {\n    '+mapDependency);
 }
+// AGP needs the NDK's llvm-strip for the prebuilt Valhalla library. Without
+// symbols removed the x86_64 library alone adds more than 125 MiB to the APK.
+const routingNdk="ndkVersion '27.3.13750724'";
+if(!/\bndkVersion\s/.test(gradle))gradle=gradle.replace('android {','android {\n    '+routingNdk);
 const engineDependency="implementation 'io.github.rallista:valhalla-mobile:0.6.6'";
 if(!gradle.includes(engineDependency))gradle=gradle.replace('dependencies {','dependencies {\n    '+engineDependency);
 update(appGradle,gradle);
