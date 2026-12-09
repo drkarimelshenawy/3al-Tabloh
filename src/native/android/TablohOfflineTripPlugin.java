@@ -30,10 +30,17 @@ public class TablohOfflineTripPlugin extends Plugin {
     }
 
     private JSObject state() {
-        return new JSObject().put("installed", store.ready()).put("received", store.received())
-            .put("coverageRows", store.coverageRows()).put("total", TripPackageStore.DOWNLOAD_BYTES)
-            .put("installedBytes", TripPackageStore.MAP_BYTES + TripPackageStore.GRAPH_BYTES)
-            .put("updated", "2026-12-09").put("downloading", active.get() && !removing.get());
+        JSObject profiles = new JSObject();
+        for (String profile : TripPackageStore.PROFILES) {
+            profiles.put(profile, new JSObject().put("installed", store.ready(profile))
+                .put("received", store.received(profile)).put("total", store.total(profile))
+                .put("coverageRows", store.metadata(profile).optJSONObject("coverageRows")));
+        }
+        return new JSObject().put("installed", store.ready()).put("profiles", profiles)
+            .put("received", store.received("balanced")).put("total", store.total("balanced"))
+            .put("coverageRows",store.metadata("balanced").optJSONObject("coverageRows"))
+            .put("installedBytes",store.installedBytes()).put("updated","2026-12-09")
+            .put("downloading",active.get() && !removing.get());
     }
 
     @PluginMethod public void info(PluginCall call) {
@@ -43,12 +50,14 @@ public class TablohOfflineTripPlugin extends Plugin {
 
     @PluginMethod public void download(PluginCall call) {
         if (store == null) { call.reject("trip-package-unavailable"); return; }
+        String profile = call.getString("profile", "balanced");
+        if (profile == null || store.metadata(profile) == null) { call.reject("invalid-trip-profile"); return; }
         if (!active.compareAndSet(false, true)) { call.reject("trip-download-in-progress"); return; }
         paused.set(false);
         boolean wifiOnly = Boolean.TRUE.equals(call.getBoolean("wifiOnly", false));
         downloads.execute(() -> {
             try {
-                store.install(paused, wifiOnly);
+                store.install(profile, paused, wifiOnly);
                 call.resolve(new JSObject().put("installed",true));
             } catch (Exception e) {
                 String reason = e.getMessage();

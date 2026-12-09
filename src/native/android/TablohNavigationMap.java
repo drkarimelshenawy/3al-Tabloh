@@ -53,7 +53,7 @@ final class TablohNavigationMap {
     private boolean destroyed;
     private String mode;
     private String requestedMode;
-    private boolean requestedOfflinePackage;
+    private String requestedOfflinePackage;
     private boolean awaitingRender;
     private int styleRevision;
     private String route = EMPTY;
@@ -176,7 +176,7 @@ final class TablohNavigationMap {
             view.onResume();
             running = true;
         }
-        if (!mode.equals(requestedMode) || ("offline".equals(mode) && hasOfflinePackage() != requestedOfflinePackage)) loadStyle();
+        if (!mode.equals(requestedMode) || ("offline".equals(mode) && !offlinePackageName().equals(requestedOfflinePackage))) loadStyle();
     }
 
     void camera(JSObject data) {
@@ -303,13 +303,14 @@ final class TablohNavigationMap {
         if (layer != null) layer.setGeoJson(json);
     }
 
-    private boolean hasOfflinePackage() {
-        return TripPackageStore.mapFile(activity).length() == TripPackageStore.MAP_BYTES;
+    private String offlinePackageName() {
+        java.io.File archive = TripPackageStore.mapFile(activity);
+        return archive.isFile() ? archive.getName() : "";
     }
 
     private String offlineStyle() {
         java.io.File mapFile = TripPackageStore.mapFile(activity);
-        if (mapFile.length() != TripPackageStore.MAP_BYTES) return OFFLINE;
+        if (!mapFile.isFile()) return OFFLINE;
         int nightMode = activity.getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK;
         String theme = nightMode == android.content.res.Configuration.UI_MODE_NIGHT_YES ? "night" : "day";
         try {
@@ -321,7 +322,7 @@ final class TablohNavigationMap {
     private void loadStyle() {
         if (map == null || !running || mode == null) return;
         requestedMode = mode;
-        requestedOfflinePackage = "offline".equals(mode) && hasOfflinePackage();
+        requestedOfflinePackage = "offline".equals(mode) ? offlinePackageName() : "";
         int request = ++styleRevision;
         style = null;
         boolean offline = "offline".equals(mode);

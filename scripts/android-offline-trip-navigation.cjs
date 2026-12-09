@@ -3,13 +3,10 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 
-async function driveOffline({adb,cdp,until}){
- const start=[31.2357,30.0444];
- adb('emu','geo','fix',...start.map(String));
- await cdp.command('Page.reload',{ignoreCache:true});
- let step='open cockpit';
+function tapControl(cdp,until,onStep=()=>{}) {
  async function tap(selector,labels){
-  step='tap '+(labels?.[0]||selector);
+  const step='tap '+(labels?.[0]||selector);
+  onStep(step);
   const position=await until(step,()=>cdp.evaluate(`(()=>{
    const all=[...document.querySelectorAll(${JSON.stringify(selector)})];
    const labels=${JSON.stringify(labels||[])};
@@ -23,6 +20,15 @@ async function driveOffline({adb,cdp,until}){
   await cdp.command('Input.dispatchMouseEvent',{type:'mousePressed',...position,button:'left',clickCount:1});
   await cdp.command('Input.dispatchMouseEvent',{type:'mouseReleased',...position,button:'left',clickCount:1});
  }
+
+ return tap;
+}
+async function driveOffline({adb,cdp,until}){
+ const start=[31.2357,30.0444];
+ adb('emu','geo','fix',...start.map(String));
+ await cdp.command('Page.reload',{ignoreCache:true});
+ let step='open cockpit';
+ const tap=tapControl(cdp,until,label=>{step=label});
  try{
   await until(step,()=>cdp.evaluate("document.body?.dataset.runtime==='drive' && !!document.querySelector('.auto-nav')"));
   await cdp.evaluate("window.tripQAEvents={routes:[],phases:[]}; window.addEventListener('tabloh-navigation-route',e=>tripQAEvents.routes.push(e.detail.distance)); window.addEventListener('tabloh-drive-navigation-summary',e=>tripQAEvents.phases.push({phase:e.detail.phase, source:e.detail.source})); true");
@@ -72,4 +78,18 @@ async function driveOffline({adb,cdp,until}){
   throw error;
  }
 }
-module.exports={driveOffline};
+async function downloadExtended({cdp,until}) {
+ const tap=tapControl(cdp,until,label=>console.log('[trip-settings]',label));
+ await cdp.command('Page.reload',{ignoreCache:true});
+ await until('parked Drive Mode',()=>cdp.evaluate("document.body?.dataset.runtime==='drive' && !!document.querySelector('.auto-nav')"));
+ await tap('.auto-dock [data-auto-action="navigation"]');
+ if(!await cdp.evaluate("document.querySelector('#navSettings').open"))await tap('#navSettings > summary');
+ await tap('#navSettings details > summary',['Offline road regions','مناطق الطرق Offline']);
+ const select='section > select[aria-label*="Cairo"], section > select[aria-label*="السويس"]';
+ await until('package coverage choice',()=>cdp.evaluate('!!document.querySelector('+JSON.stringify(select)+')?.getClientRects().length'));
+ await cdp.evaluate('(()=>{const el=document.querySelector('+JSON.stringify(select)+');el.value="extended";el.dispatchEvent(new Event("change",{bubbles:true}));return el.value})()');
+ await tap('#navSettings button',['Download region map and roads','تنزيل خريطة وطرق المنطقة']);
+ await cdp.evaluate("window.tripQA=window.TablohDriveNative.plugin('TablohOfflineTrip');true");
+ await until('extended map installed from region settings',()=>cdp.evaluate("tripQA.info().then(s=>s.profiles.extended.installed)"),90000);
+}
+module.exports={driveOffline,downloadExtended};

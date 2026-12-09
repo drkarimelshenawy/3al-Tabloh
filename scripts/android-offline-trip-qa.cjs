@@ -126,6 +126,16 @@ async function main(){
   assert.ok(Math.abs(reroute.meters-142286)<300);
   assert.notDeepEqual(route.origin,reroute.origin);
   console.log('ANDROID_VALHALLA_OFFLINE '+JSON.stringify({partial:partial.received,bytes:installed.received,resumedAt:calls[resumeAt],route,reroute}));
+  fs.writeFileSync('android-valhalla-route-result.json',JSON.stringify({route,reroute,partial:partial.received,bytes:installed.received,offline:true}));
+  network(true);
+  adb('reverse','tcp:'+port,'tcp:'+port);
+  const profileStart=calls.length;
+  await require('./android-offline-trip-navigation.cjs').downloadExtended({cdp,until});
+  const extraChunks=calls.slice(profileStart);
+  assert.ok(extraChunks.length>0 && extraChunks.every(n=>n.startsWith('map-extended.pmtiles.')),'wider map reuses verified graph');
+  adb('reverse','--remove','tcp:'+port);
+  network(false);
+  await until('network disconnected again',()=>cdp.evaluate('!navigator.onLine'));
   await require('./android-offline-trip-navigation.cjs').driveOffline({adb,cdp,until});
   await cdp.evaluate("window.tripQA = window.TablohDriveNative.plugin('TablohOfflineTrip'); true");
   await cdp.evaluate('tripQA.remove()');

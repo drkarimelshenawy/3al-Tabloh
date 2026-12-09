@@ -668,6 +668,7 @@
    refreshTripOffer();refreshNativeTripSettings();
   });
   const nativeTripSettings=doc.createElement('section'),nativeTripStatus=doc.createElement('p');
+  let regionProfile;
   if(nativeTrip){
    nativeTripSettings.hidden=true;
    const name=doc.createElement('h4');name.textContent=say('القاهرة–السويس','Cairo–Suez');
@@ -676,13 +677,17 @@
    wifi.type='checkbox';wifi.checked=nativeTrip.wifiOnly;
    wifi.onchange=()=>nativeTrip.setWifiOnly(wifi.checked);
    label.append(wifi,say('التنزيل عبر Wi-Fi فقط','Download over Wi-Fi only'));
-   nativeTripSettings.append(name,nativeTripStatus,label);
+   regionProfile=tripCoverage.cloneNode(true);
+   regionProfile.value='balanced';
+   regionProfile.setAttribute('aria-label',say('تغطية حزمة القاهرة–السويس','Cairo–Suez package coverage'));
+   regionProfile.onchange=refreshNativeTripSettings;
+   nativeTripSettings.append(name,regionProfile,nativeTripStatus,label);
    regions.append(nativeTripSettings);
   }
   const nativeTripDownload=nativeTrip?button(say('تنزيل خريطة وطرق المنطقة','Download region map and roads'),async()=>{
    if(!safe()||downloadController)return;
    nativeTripDownload.disabled=true;
-   const ok=await downloadRegion(nativeTrip.region,text=>setText(nativeTripStatus,text));
+   const ok=await downloadRegion({...nativeTrip.region,profile:regionProfile.value},text=>setText(nativeTripStatus,text));
    refreshTripOffer();
    if(ok)refreshNativeTripSettings();
    else nativeTripDownload.disabled=false;
@@ -699,12 +704,14 @@
    if(!nativeTrip?.info)return;
    const info=nativeTrip.info;
    nativeTripSettings.hidden=false;
-   nativeTripDownload.hidden=info.installed;
+   const selected=info.profiles[regionProfile.value];
+   regionProfile.disabled=!!downloadController;
+   nativeTripDownload.hidden=selected.installed;
    nativeTripDownload.disabled=!!downloadController;
-   nativeTripDelete.hidden=!info.installed&&!info.received;
-   const bytes=info.installed?info.installedBytes:Math.max(0,info.total-info.received);
+   nativeTripDelete.hidden=!info.installed&&!Object.values(info.profiles).some(profile=>profile.received);
+   const bytes=selected.installed?info.installedBytes:Math.max(0,selected.total-selected.received);
    setText(nativeTripStatus,formatPackageBytes.format(bytes/1000000)+' MB · '+info.updated+' · '+
-    (info.installed?say('محفّظة على الجهاز','Stored on device'):say('المتبقي للتنزيل','Remaining download')));
+    (selected.installed?say('محفّظة على الجهاز','Stored on device'):say('المتبقي للتنزيل','Remaining download')));
    resizeMap();
   }
   fetch('../assets/offline-regions.json',{credentials:'omit'}).then(r=>{if(!r.ok)throw Error('catalog-unavailable');return r.json()}).then(data=>{
@@ -757,7 +764,7 @@
    downloadController=new AbortController();downloadButton.disabled=true;refreshTripOffer();
    try{
     if(row.nativeTrip){
-     const result=await nativeTrip.download(downloadController.signal,p=>announce(format.format(p.received/1000000)+' / '+format.format(p.total/1000000)+' MB'));
+     const result=await nativeTrip.download(downloadController.signal,p=>announce(format.format(p.received/1000000)+' / '+format.format(p.total/1000000)+' MB'),row.profile);
      if(result)resizeMap();
      return result;
     }

@@ -29,7 +29,9 @@
   if(cap?.getPlatform?.()!=='android'||!cap.isPluginAvailable?.('TablohOfflineTrip'))return null;
   const plugin=root.TablohDriveNative?.plugin('TablohOfflineTrip')||cap.registerPlugin('TablohOfflineTrip');
   let state,refreshing;
-  const region={id,name,nativeTrip:true};
+  const region={id,name,nativeTrip:true,profile:'balanced'};
+  const cache=new WeakMap();
+  const profiles=['economy','balanced','extended'];
   const wifiKey='tabloh.offline-trip.wifi-only';
   let wifiOnly=false;
   try{wifiOnly=root.localStorage?.getItem(wifiKey)==='true';}catch{}
@@ -50,11 +52,22 @@
    setWifiOnly,
    async remove(){await plugin.remove();return refresh();},
    plan(points,margin){
-    if(!state||!covers(state.coverageRows,points,margin))return null;
-    return {state:state.installed?'installed':'available',region,bytes:state.installed?0:state.total,
-     remaining:Math.max(0,state.total-state.received)};
+    if(!state?.profiles||!Array.isArray(points))return null;
+    let byMargin=cache.get(points);
+    if(!byMargin){byMargin=new Map();cache.set(points,byMargin)}
+    if(!byMargin.has(margin)){
+     byMargin.set(margin,profiles.filter(p=>covers(state.profiles[p].coverageRows,points,margin)));
+    }
+    const covering=byMargin.get(margin);
+    if(!covering.length)return null;
+    const preset=margin>=3000?'extended':margin>=1500?'balanced':'economy';
+    const profile=covering.find(p=>state.profiles[p].installed)||
+     (covering.includes(preset)?preset:covering[0]);
+    const pack=state.profiles[profile];
+    return {state:pack.installed?'installed':'available',region:{...region,profile},
+     bytes:Math.max(0,pack.total-pack.received),remaining:Math.max(0,pack.total-pack.received)};
    },
-   async download(signal,report){
+   async download(signal,report,profile='balanced'){
     signal.throwIfAborted();
     const pause=()=>{void plugin.pause().catch(()=>{})};
     signal.addEventListener('abort',pause,{once:true});
@@ -62,9 +75,9 @@
     const progress=setInterval(async()=>{
      if(busy)return;
      busy=true;
-     try{const info=await refresh();report({received:info.received,total:info.total})}catch{}finally{busy=false}
+     try{const info=await refresh();const pack=info.profiles[profile];report({received:pack.received,total:pack.total})}catch{}finally{busy=false}
     },500);
-    try{await plugin.download({wifiOnly});await refresh();return !!state?.installed}
+    try{await plugin.download({wifiOnly,profile});await refresh();return !!state?.profiles?.[profile]?.installed}
     finally{clearInterval(progress);signal.removeEventListener('abort',pause);await refresh().catch(()=>{})}
    },
    async route(from,to,alternatives,core){

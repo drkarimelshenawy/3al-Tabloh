@@ -18,8 +18,8 @@ import org.json.JSONObject;
 /** The immutable, app-private Cairo–Suez map and graph become visible together. */
 final class TripPackageStore {
     static final String ID = "cairo-suez-balanced-v1";
-    static final long MAP_BYTES = 7311976L, GRAPH_BYTES = 130191360L;
-    static final long DOWNLOAD_BYTES = 54920954L;
+    static final long GRAPH_BYTES = 130191360L;
+    static final String[] PROFILES = {"economy", "balanced", "extended"};
     private static final int CHUNK_BYTES = 2 * 1024 * 1024;
     private final Context context;
     private final JSONObject manifest;
@@ -43,20 +43,52 @@ final class TripPackageStore {
         }
     }
 
-    static File mapFile(Context context) {
-        return new File(context.getNoBackupFilesDir(), "navigation-packages/" + ID + "/map.pmtiles");
+    private static String mapName(String profile) {
+        return "balanced".equals(profile) ? "map.pmtiles" : "map-" + profile + ".pmtiles";
     }
 
-    JSONObject coverageRows() { return manifest.optJSONObject("coverageRows"); }
+    static File mapFile(Context context) {
+        File root = new File(context.getNoBackupFilesDir(), "navigation-packages/" + ID);
+        for (int i = PROFILES.length - 1; i >= 0; i--) {
+            File map = new File(root, mapName(PROFILES[i]));
+            if (map.isFile()) return map;
+        }
+        return new File(root, "map.pmtiles");
+    }
+
+    JSONObject metadata(String profile) {
+        return manifest.optJSONObject("maps").optJSONObject(profile);
+    }
+
+    private boolean graphInstalled() {
+        return new File(installed, "routing.tar").length() == GRAPH_BYTES;
+    }
+
+    boolean ready(String profile) {
+        JSONObject map = metadata(profile);
+        return map != null && graphInstalled()
+            && new File(installed, mapName(profile)).length() == map.optLong("bytes");
+    }
 
     boolean ready() {
-        return new File(installed, "map.pmtiles").length() == MAP_BYTES
-            && new File(installed, "routing.tar").length() == GRAPH_BYTES;
+        for (String profile : PROFILES) if (ready(profile)) return true;
+        return false;
     }
 
-    long received() {
-        return ready() ? DOWNLOAD_BYTES : new File(stage, "map.pmtiles").length()
-            + new File(stage, "routing.tar.gz").length();
+    long installedBytes() {
+        long bytes = graphInstalled() ? GRAPH_BYTES : 0L;
+        for (String profile : PROFILES) bytes += new File(installed, mapName(profile)).length();
+        return bytes;
+    }
+
+    long total(String profile) {
+        return metadata(profile).optLong("bytes") + manifest.optJSONObject("graph").optLong("bytes");
+    }
+
+    long received(String profile) {
+        long graph = graphInstalled() ? manifest.optJSONObject("graph").optLong("bytes") : new File(stage, "routing.tar.gz").length();
+        long map = ready(profile) ? metadata(profile).optLong("bytes") : new File(stage, mapName(profile)).length();
+        return graph + map;
     }
 
     private static String digest(MessageDigest digest) {
@@ -178,32 +210,49 @@ final class TripPackageStore {
         }
     }
 
-    void install(AtomicBoolean paused, boolean wifiOnly) throws Exception {
+    void install(String profile, AtomicBoolean paused, boolean wifiOnly) throws Exception {
         synchronized (TripPackageStore.class) {
-            if (ready()) return;
+            JSONObject map = metadata(profile);
+            if (map == null) throw new IOException("invalid-trip-profile");
+            if (ready(profile)) return;
             if (!stage.isDirectory() && !stage.mkdirs()) throw new IOException("trip-storage-unavailable");
             File build = new File(stage, "install");
             if (!build.isDirectory() && !build.mkdirs()) throw new IOException("trip-storage-unavailable");
             File expanded = new File(build, "routing.tar");
-            // Reclaim an interrupted decompression before checking free space.
             if (expanded.exists() && !expanded.delete()) throw new IOException("trip-storage-unavailable");
-            File stagedMap = new File(stage, "map.pmtiles"), finalMap = new File(build, "map.pmtiles");
-            if (finalMap.exists() && !finalMap.renameTo(stagedMap)) throw new IOException("trip-storage-unavailable");
-            long required = GRAPH_BYTES + Math.max(0, DOWNLOAD_BYTES - received()) + 8L * 1024 * 1024;
-            if (stage.getUsableSpace() < required) throw new IOException("insufficient-trip-storage");
-            transfer(manifest.getJSONObject("map"), paused, wifiOnly);
-            transfer(manifest.getJSONObject("graph"), paused, wifiOnly);
-            try {
-                expandGraph(expanded, paused);
-                checkPause(paused);
-                if (!stagedMap.renameTo(finalMap) || !build.renameTo(installed)) throw new IOException("trip-install-failed");
-            } finally {
-                if (expanded.isFile()) expanded.delete();
+            // A prior process may have stopped between the two first-install renames.
+            for (String other : PROFILES) {
+                File orphan = new File(build, mapName(other));
+                if (orphan.exists() && !orphan.renameTo(new File(stage, mapName(other)))) {
+                    throw new IOException("trip-storage-unavailable");
+                }
             }
-            new File(stage, "routing.tar.gz").delete();
+            boolean reuseGraph = graphInstalled();
+            long required = (reuseGraph ? 0L : GRAPH_BYTES) + Math.max(0L, total(profile) - received(profile)) + 8L * 1024 * 1024;
+            if (stage.getUsableSpace() < required) throw new IOException("insufficient-trip-storage");
+            transfer(map, paused, wifiOnly);
+            File stagedMap = new File(stage, mapName(profile));
+            if (reuseGraph) {
+                checkPause(paused);
+                if (!stagedMap.renameTo(new File(installed, mapName(profile)))) throw new IOException("trip-install-failed");
+                build.delete();
+            } else {
+                transfer(manifest.getJSONObject("graph"), paused, wifiOnly);
+                try {
+                    expandGraph(expanded, paused);
+                    checkPause(paused);
+                    if (!stagedMap.renameTo(new File(build, mapName(profile))) || !build.renameTo(installed)) {
+                        throw new IOException("trip-install-failed");
+                    }
+                } finally {
+                    if (expanded.isFile()) expanded.delete();
+                }
+                new File(stage, "routing.tar.gz").delete();
+            }
             stage.delete();
         }
     }
+
     void remove() throws IOException {
         synchronized (TripPackageStore.class) {
             File removed = new File(installed.getParentFile(), ID + ".removed");
