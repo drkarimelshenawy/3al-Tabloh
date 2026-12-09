@@ -21,7 +21,7 @@ const sourceParts = [
 // package.json is the release authority; check mode rejects stale tracked values.
 const {version, cacheRevision} = require('../package.json');
 if (!Number.isSafeInteger(cacheRevision) || cacheRevision < 4) throw Error('Invalid cache revision');
-if (!/^(?:0|[1-9]\d?)(?:\.(?:0|[1-9]\d?)){3}$/.test(version)) throw Error('Invalid four-part version');
+require('./release-version.cjs').releaseCode(version);
 function syncVersion(file, pattern, replacement) {
   const p = path.join(root, file), old = fs.readFileSync(p, 'utf8');
   if (!pattern.test(old)) throw Error('Missing version marker in '+file);

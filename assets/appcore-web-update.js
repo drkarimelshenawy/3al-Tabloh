@@ -4,8 +4,8 @@
 const endpoint='https://firestore.googleapis.com/v1/projects/appcore-2026/databases/(default)/documents/simpleReleases/altabloh_web_production';
 const markerUrl='https://al-tabloh.web.app/version.json';
 function marker(versionName){
- if(typeof versionName!=='string'||!/^(0|[1-9]\d?)(\.(0|[1-9]\d?)){3}$/.test(versionName))throw Error('Invalid version');
- const [a,b,c,d]=versionName.split('.').map(Number),versionCode=a*1000000+b*10000+c*100+d;
+ if(typeof versionName!=='string'||!/^(0|[1-9]\d?)(\.(0|[1-9]\d?)){2,3}$/.test(versionName))throw Error('Invalid version');
+ const [a,b,c,d=0]=versionName.split('.').map(Number),versionCode=a*1000000+b*10000+c*100+d;
  if(versionCode<1)throw Error('Invalid version code');
  return {schemaVersion:2,projectId:'altabloh',platform:'web',versionCode,versionName};
 }

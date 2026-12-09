@@ -8,11 +8,7 @@ const path=require('node:path');
 const root=path.resolve(__dirname,'..');
 const android=path.join(root,'android','app');
 const pkg=JSON.parse(fs.readFileSync(path.join(root,'package.json'),'utf8'));
-const bits=String(pkg.version).split('.').map(Number);
-if(bits.length!==4 || bits.some(x=>!Number.isSafeInteger(x)||x<0||x>99))
- throw Error('Unsupported four-part Android version '+pkg.version);
-const versionCode=bits[0]*1000000+bits[1]*10000+bits[2]*100+bits[3];
-if(versionCode<1||versionCode>2100000000)throw Error('versionCode outside Play range');
+const versionCode=require('./release-version.cjs').releaseCode(pkg.version);
 const check=process.argv.includes('--check');
 const gradle=path.join(android,'build.gradle');
 const manifest=path.join(android,'src','main','AndroidManifest.xml');

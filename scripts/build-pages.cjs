@@ -38,10 +38,7 @@ for(const name of ['maplibre-gl-csp.js','maplibre-gl-csp-worker.js','maplibre-gl
 fs.copyFileSync(path.join(mlSource,'LICENSE.txt'),path.join(mlTarget,'LICENSE.txt'));
 
 function createWebVersionMarker(versionName){
-  if(typeof versionName!=='string'||!/^(0|[1-9]\d?)(\.(0|[1-9]\d?)){3}$/.test(versionName))throw Error('Invalid four-part Web release version');
-  const [a,b,c,d]=versionName.split('.').map(Number);
-  const versionCode=a*1000000+b*10000+c*100+d;
-  if(!Number.isSafeInteger(versionCode)||versionCode<1)throw Error('Invalid Web release code');
+  const versionCode=require('./release-version.cjs').releaseCode(versionName);
   return {schemaVersion:2,projectId:'altabloh',platform:'web',versionCode,versionName};
 }
 fs.writeFileSync(path.join(destination,'version.json'),JSON.stringify(createWebVersionMarker(require('../package.json').version))+'\n','utf8');

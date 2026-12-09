@@ -1,7 +1,7 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const root=path.resolve(__dirname,'..'),version=require('../package.json').version;
-const code=version.split('.').reduce((v,n)=>v*100+Number(n),0);
+const code=require('./release-version.cjs').releaseCode(version);
 const hash=file=>crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 function inventory(dir){
  const result=new Map();
