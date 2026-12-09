@@ -6,4 +6,5 @@
     <string name="tilt">إمالة</string>
     <string name="style">نهاري / ليلي</string>
     <string name="attribute">OpenFreeMap · © OpenMapTiles · © OpenStreetMap</string>
+    <string name="attribute_local">© OpenStreetMap contributors · ODbL</string>
 </resources>

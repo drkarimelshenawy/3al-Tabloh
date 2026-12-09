@@ -500,6 +500,7 @@
    if(!route||offlineMode||!root.TablohOfflineTrip)return null;
    return root.TablohOfflineTrip.plan(route.geometry.coordinates,catalog,packs,profile);
   }
+  const formatPackageBytes=new Intl.NumberFormat(en?'en':'ar-EG',{maximumFractionDigits:2});
   function refreshTripOffer(){
    const plan=tripPlan();
    const supported=plan?.state!=='unavailable'||tripTask||Object.keys(root.TablohOfflineTrip?.margins||{}).some(profile=>tripPlan(profile)?.state!=='unavailable');
@@ -511,10 +512,17 @@
    tripStart.hidden=tripDownload.hidden||guiding||!isFresh();
    tripStart.disabled=tripDownload.disabled;
    if(tripTask)return;
-   const mb=plan?.bytes?format.format(plan.bytes/1000000)+' MB':'';
+   const mb=plan?.bytes?formatPackageBytes.format(plan.bytes/1000000)+' MB':'';
    tripInfo.textContent=plan?.state==='available'?say('حزمة طرق محلية للرحلة · ','Local trip roads · ')+mb:
     plan?.state==='installed'?say('حزمة الطرق موجودة على الجهاز.','Road package is stored on this device.'):
     say('لا توجد حزمة طرق تغطي الرحلة بهذا المستوى.','No road package covers this trip at this level.');
+   if(plan?.state==='available'&&!downloadController&&root.TablohRegionDownload?.resumableBytes){
+    const plannedRoute=route,profile=tripCoverage.value;
+    void root.TablohRegionDownload.resumableBytes(plan.region).then(count=>{
+     if(!count||downloadController||route!==plannedRoute||tripCoverage.value!==profile||packs.has(plan.region.id))return;
+     tripInfo.textContent=say('باقي تنزيل ','Remaining download ')+formatPackageBytes.format((plan.bytes-count)/1000000)+' MB';
+    }).catch(()=>{});
+   }
   }
   async function downloadRegion(row,announce){
    if(downloadController)return false;

@@ -11,7 +11,7 @@ The work starts at `816c369ba8cd7635c61046bdc4db045ec104ee31`, the released 1.0.
 | [OpenRouteService](https://giscience.github.io/openrouteservice/hosted-api-restrictions) | GeoJSON adapter and fallback logic exercised with fixtures. The existing cockpit uses its original OSRM endpoint and locally installed graph. | A project-authorized HTTPS backend and verified free quota are necessary to connect ORS. Keep provider credentials on that backend. Respect limits on distance and alternatives, honor Retry-After, and fail closed at quota exhaustion. |
 | [OSRM](https://github.com/Project-OSRM/osrm-backend/wiki/Demo-server) | Existing endpoint retained for current functionality. No new traffic destination enabled in the cockpit. | New native routing needs an authorized endpoint, appropriate attribution and rate policy. Demo availability and suitability for product load need separate validation. |
 | [Photon](https://github.com/komoot/photon/blob/master/README.md#demo-server) | Existing explicit search with request abort, short cache, language preference, nearby results ranked on device and no extra location transmission for destination text search. | Apache-licensed software. Public service is best effort and throttles extensive usage. Consider an authorized hosted instance for product-scale volume. |
-| [Valhalla](https://valhalla.github.io/valhalla/) | Not built or called. Existing local directed-graph router remains active. | Validate MIT upstream, actual Android NDK/JNI and ABI support, 16 KB page alignment, routing graph versioning, licensing and bounded memory. Android upstream support does not establish a supported mobile binary for this app. |
+| [Valhalla Mobile 0.6.1](https://github.com/Rallista/valhalla-mobile) | Identified the MIT-licensed Android library at `io.github.rallista:valhalla-mobile:0.6.1`. The app uses its existing local directed-graph router. | Verify the Android AAR ABIs, 16 KB page alignment and a compatible Valhalla tile extract for Egypt. Measure memory with one reusable native actor. The current Cairo data has a different graph format. |
 | [Egypt OSM data](https://download.geofabrik.de/africa/egypt.html) | Existing licensed bounded Cairo graph reused and verified. Separate roads-only vector source generated reproducibly from it. | Egypt-wide MVT and routing tiles need their own import pipelines, attribution and ODbL distribution terms. Geofabrik's experimental Shortbread tile archive uses a different schema and needs a matching style. |
 
 No billing profile or API credential is required by the benchmark or stored in this source. Route failure never creates a straight-line driving route. Upcoming instructions and speed stay unavailable for Android coarse-only permission, even when a provider reports a small accuracy radius. The known route and map can survive lost internet or GPS. Existing background trip recording and OBD remain independent.
@@ -28,3 +28,17 @@ The Cairo input is dated 2026-11-30 and covers `31.22,30.025,31.26,30.065`. The 
 - The isolated Android benchmark records actual first fully rendered frame, renderer CPU timing, frame statistics and memory. `benchmarks/native-map/run-emulator.sh` exercises the network-disabled Cairo vector source and OpenFreeMap. Its results describe emulator rendering only.
 - Make the final engine selection only after running the original release and an integrated Native candidate on the same physical phone or head unit, with the same trip, screen dimensions, camera inputs and cache conditions. Capture p50/p95 frame time, dropped frames, map ready, CPU, GPU, PSS and battery. Verify return from AutoHome, native GPS loss and recovery, OBD, media, trip recording and upgrade over the original-key APK with data present.
 - The production navigation still uses the established web renderer. Preserve that path until the native lifecycle and same-device comparison pass. There is no signed 1.0.9.8 application APK or AppCore publication as part of this benchmark.
+
+## Local before/after evidence
+
+Same Chromium 146 runner, 800 × 480, five synthetic replays per build, mocked HTTP tiles and fixed GPS replay. Values are medians. These timings do not characterize Android map display speed or FPS.
+
+| Measurement | 1.0.9.7 | 1.0.9.8 |
+| --- | ---: | ---: |
+| Expanded map with first mocked tile | 40.9 ms | 35.5 ms |
+| Synchronous processing of 120 repeated route summaries | 2.9 ms | 2.8 ms |
+| Browser location watches per replay | 1 | 1 |
+| Hidden map pan, resize, and marker updates | 0 | 0 |
+| Summary geometry builds per 120 updates to the same route | 1 | 1 |
+
+Node baseline 700 passed and 1 skipped. Candidate 707 passed and 1 skipped. The browser layout matrix passed 25 combinations, and the functional browser suite installed the real historic Cairo graph from the trip preview, resumed it with HTTP Range, routed locally, and reused it across screens. This suite uses browser-controlled network/GPS and does not verify physical Android behavior.

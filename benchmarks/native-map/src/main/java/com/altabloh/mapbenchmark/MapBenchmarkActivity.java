@@ -96,7 +96,7 @@ public final class MapBenchmarkActivity extends Activity {
         screen.addView(controls, controlsLayout);
 
         TextView attribution = new TextView(this);
-        attribution.setText(R.string.attribute);
+        attribution.setText(offline ? R.string.attribute_local : R.string.attribute);
         attribution.setTextColor(Color.WHITE);
         attribution.setBackgroundColor(Color.rgb(13, 23, 35));
         attribution.setPadding(dp(6), dp(4), dp(6), dp(4));

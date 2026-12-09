@@ -1,12 +1,14 @@
 """Build the benchmark's local vector source from the existing licensed Cairo fixture."""
 import gzip
 import hashlib
+import io
 import json
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 PROJECT = HERE.parents[1]
 ASSETS = HERE / "build" / "benchmark-assets"
+PACKAGES = HERE / "build" / "benchmark-packages"
 
 def main():
     catalog = json.loads((PROJECT / "assets/offline-regions.json").read_text())
@@ -29,10 +31,14 @@ def main():
         }}],
     }
     raw = json.dumps(data, ensure_ascii=False, separators=(",", ":")).encode()
-    compressed = gzip.compress(raw, mtime=0)
+    output = io.BytesIO()
+    with gzip.GzipFile(filename="", fileobj=output, mode="wb", mtime=0) as compressed_stream:
+        compressed_stream.write(raw)
+    compressed = output.getvalue()
     ASSETS.mkdir(parents=True, exist_ok=True)
     (ASSETS / "cairo-roads.geojson").write_bytes(raw)
-    (ASSETS / "cairo-roads.geojson.gz").write_bytes(compressed)
+    PACKAGES.mkdir(parents=True, exist_ok=True)
+    (PACKAGES / "cairo-roads.geojson.gz").write_bytes(compressed)
     info = {
         "coverage": "cairo-centre-qa",
         "bounds": graph["bounds"],
@@ -47,7 +53,7 @@ def main():
         "routingGzipBytes": row["bytes"],
         "routingGzipSha256": row["sha256"],
     }
-    (ASSETS / "cairo-package.json").write_text(json.dumps(info, ensure_ascii=False, indent=2) + "\n")
+    (PACKAGES / "cairo-package.json").write_text(json.dumps(info, ensure_ascii=False, indent=2) + "\n")
     print(json.dumps(info, ensure_ascii=False))
 
 if __name__ == "__main__":

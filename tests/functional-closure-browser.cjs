@@ -1,6 +1,6 @@
 // Optional browser integration test. Requires Playwright and an installed Chromium. Mock transports are fixtures only.
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs');
-(async()=>{const http=require('node:http'),path=require('node:path');const server=http.createServer((req,res)=>{const requested=decodeURIComponent(new URL(req.url,'http://localhost').pathname);const name=path.join(process.cwd(),requested.startsWith('/qa-fixture/')?'/tests/fixtures/functional-closure/'+path.basename(requested):requested);const type=name.endsWith('.js')?'application/javascript':name.endsWith('.css')?'text/css':name.endsWith('.json')?'application/json':'text/html';fs.readFile(name,(error,data)=>{if(!error&&name.endsWith('.roads')){let offset=Number(/^bytes=(\d+)-$/.exec(req.headers.range||'')?.[1]||0),cursor=offset;const headers={'Content-Type':'application/octet-stream','ETag':'qa-roads-stable','Accept-Ranges':'bytes','Content-Length':data.length-offset};if(offset)headers['Content-Range']='bytes '+offset+'-'+(data.length-1)+'/'+data.length;res.writeHead(offset?206:200,headers);const timer=setInterval(()=>{res.write(data.subarray(cursor,Math.min(data.length,cursor+65536)));cursor+=65536;if(cursor>=data.length){clearInterval(timer);res.end()}},20);res.on('close',()=>clearInterval(timer));return}res.writeHead(error?404:200,{'Content-Type':type});res.end(error?'missing':data)})});await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));const browser=await chromium.launch({headless:true,...(process.env.TABLOH_CHROMIUM_EXECUTABLE?{executablePath:process.env.TABLOH_CHROMIUM_EXECUTABLE}:{}),args:['--no-sandbox']}),page=await browser.newPage({viewport:{width:900,height:900}}),errors=[];
+(async()=>{const http=require('node:http'),path=require('node:path');let resumedRanges=0;const server=http.createServer((req,res)=>{const requested=decodeURIComponent(new URL(req.url,'http://localhost').pathname);const name=path.join(process.cwd(),requested.startsWith('/qa-fixture/')?'/tests/fixtures/functional-closure/'+path.basename(requested):requested);const type=name.endsWith('.js')?'application/javascript':name.endsWith('.css')?'text/css':name.endsWith('.json')?'application/json':'text/html';fs.readFile(name,(error,data)=>{if(!error&&name.endsWith('.roads')){let offset=Number(/^bytes=(\d+)-$/.exec(req.headers.range||'')?.[1]||0),cursor=offset;const headers={'Content-Type':'application/octet-stream','ETag':'qa-roads-stable','Accept-Ranges':'bytes','Content-Length':data.length-offset};if(offset){resumedRanges++;headers['Content-Range']='bytes '+offset+'-'+(data.length-1)+'/'+data.length}res.writeHead(offset?206:200,headers);const timer=setInterval(()=>{res.write(data.subarray(cursor,Math.min(data.length,cursor+65536)));cursor+=65536;if(cursor>=data.length){clearInterval(timer);res.end()}},20);res.on('close',()=>clearInterval(timer));return}res.writeHead(error?404:200,{'Content-Type':type});res.end(error?'missing':data)})});await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));const browser=await chromium.launch({headless:true,...(process.env.TABLOH_CHROMIUM_EXECUTABLE?{executablePath:process.env.TABLOH_CHROMIUM_EXECUTABLE}:{}),args:['--no-sandbox']}),page=await browser.newPage({viewport:{width:900,height:900}}),errors=[];
 page.on('pageerror',e=>errors.push(e.message));await page.goto('http://127.0.0.1:'+server.address().port+'/qa-fixture/integration.html');
 await page.evaluate(async()=>{await new Promise((resolve,reject)=>{const req=indexedDB.open('3alTablohDB',1);req.onupgradeneeded=()=>{req.result.createObjectStore('settings',{keyPath:'id'});req.result.createObjectStore('vehicles',{keyPath:'id'})};req.onsuccess=()=>{const db=req.result,tx=db.transaction(['vehicles','settings'],'readwrite');tx.objectStore('vehicles').put({id:'car-a',make:'Test',model:'A',status:'active'});tx.objectStore('settings').put({id:'activeVehicleId',value:'car-a'});tx.oncomplete=()=>{db.close();resolve()}};req.onerror=reject})});
 await page.locator('#driveAppsPanel summary').click();await page.waitForFunction(()=>document.getElementById('driveAppsStatus').textContent.includes('220'));
@@ -41,7 +41,8 @@ page.once('dialog',dialog=>dialog.accept());
 await page.getByRole('button',{name:'Choose on map',exact:true}).click();
 await page.getByRole('button',{name:'My location',exact:true}).click();
 await page.waitForFunction(()=>document.getElementById('navigationPanel').textContent.includes('Location ready'));
-await page.locator('.tabloh-map').click({position:{x:500,y:180}});
+await page.locator('#navDestination').fill('30.047,31.24');
+await page.getByRole('button',{name:'Search destination',exact:true}).click();
 await page.getByRole('button',{name:'Preview route',exact:true}).click();
 await page.waitForFunction(()=>window.navSummaries.at(-1)?.phase==='preview');
 const preview=await page.evaluate(()=>navSummaries.at(-1));
@@ -49,6 +50,14 @@ assert.equal(preview.points.length,3,'summary provides the actual preview geomet
 assert.match(preview.instruction,/guidance not started/);
 assert.equal(await page.evaluate(()=>window.navVoice.length),0,'preview must not start speech');
 assert.ok(await page.locator('.tabloh-map svg path').count()>0,'actual Leaflet route geometry must render');
+const tripDownload = page.locator('.tabloh-trip-download');
+await tripDownload.getByText('Download trip area', { exact: true }).click();
+assert.match(await tripDownload.getByRole('status').textContent(), /Local trip roads · 1\.15 MB/);
+const paused=await page.evaluate(async()=>{const catalog=await (await fetch('/assets/offline-regions.json')).json(),controller=new AbortController();try{await TablohRegionDownload.download(catalog.regions[0],{signal:controller.signal,onProgress:p=>{if(p.received>=131072)controller.abort()}});return false}catch(e){return e.name==='AbortError'}});assert.equal(paused,true);
+await tripDownload.getByRole('button',{name:'Download trip roads',exact:true}).click();
+await tripDownload.getByText('Road package is stored on this device.').waitFor();
+assert.equal(resumedRanges,1,'confirmed the browser resumed the same package by HTTP Range');
+assert.equal(await tripDownload.getByRole('button',{name:'Download trip roads',exact:true}).count(),0);
 await page.getByRole('button',{name:'Start guidance',exact:true}).click();
 await page.waitForFunction(()=>navSummaries.at(-1)?.phase==='guidance'&&navVoice.length===1);
 const live=await page.evaluate(()=>({summary:navSummaries.at(-1),voice:navVoice[0]}));
@@ -58,15 +67,14 @@ assert.match(await page.locator('.tabloh-nav-progress').textContent(),/ETA/);
 await page.getByRole('button',{name:'Stop guidance',exact:true}).click();
 await page.waitForFunction(()=>navSummaries.at(-1)?.phase==='preview'&&window.navCallback===null);
 const region={schema:'tabloh-offline-roads/1',profile:'motorcar-directed-turn-aware',id:'browser-test-only',name:'Synthetic test region',source:'https://example.test/test-only',license:'Test fixture',attribution:'Synthetic data, never production',updated:'2026-11-30',nodes:[[31.2357,30.0444],[31.2367,30.0444]],edges:[[0,1,100,10,'Test road']]};
-await page.locator('#navigationPanel details summary').click();await page.locator('#navigationPanel input[type=file]').setInputFiles({name:'test.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(region))});await page.waitForFunction(()=>document.querySelector('#navigationPanel select[aria-label="Region"]').value==='browser-test-only');await page.getByRole('button',{name:'Use region offline',exact:true}).click();assert.ok((await page.locator('#navigationPanel details').textContent()).includes('Test fixture'));
+await page.locator('#navSettings details summary').click();await page.locator('#navigationPanel input[type=file]').setInputFiles({name:'test.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(region))});await page.waitForFunction(()=>document.querySelector('#navigationPanel select[aria-label="Region"]').value==='browser-test-only');await page.getByRole('button',{name:'Use region offline',exact:true}).click();assert.ok((await page.locator('#navSettings details').textContent()).includes('Test fixture'));
 
-// Exercise HTTP Range recovery against the real licensed Cairo road package.
-const paused=await page.evaluate(async()=>{const catalog=await (await fetch('/assets/offline-regions.json')).json(),controller=new AbortController();try{await TablohRegionDownload.download(catalog.regions[0],{signal:controller.signal,onProgress:p=>{if(p.received>=131072)controller.abort()}});return false}catch(e){return e.name==='AbortError'}});assert.equal(paused,true);
-await page.getByRole('button',{name:'Download / resume / update region',exact:true}).click();await page.waitForFunction(()=>document.querySelector('#navigationPanel select[aria-label="Region"]').value==='cairo-centre-qa');
+// Reuse the verified Cairo pack installed from the trip preview.
+await page.getByRole('combobox',{name:'Region',exact:true}).selectOption('cairo-centre-qa');
 const localProof=await page.evaluate(async()=>{const db=await TablohActiveVehicle.open();try{const pack=await new Promise((resolve,reject)=>{const tx=db.transaction('settings'),r=tx.objectStore('settings').get('offlineRoads:cairo-centre-qa');tx.oncomplete=()=>resolve(r.result.value);tx.onabort=reject});const result=TablohOfflineRouting.route(pack,[31.2357,30.0444],[31.24,30.05]);return {distance:result.distance,points:result.geometry.coordinates.length}}finally{db.close()}});assert.ok(localProof.distance>1000&&localProof.points>20);await page.getByRole('button',{name:'Use region offline',exact:true}).click();assert.equal(await page.locator('.tabloh-map .leaflet-tile-container').count(),0,'offline road map must not use web tiles');
 assert.ok(await page.locator('.tabloh-map canvas').count()>=1,'real regional vector road map must render offline');
 
-console.log('PASS browser Drive apps, trip lock, navigation, offline map and Range resume');
+console.log('PASS browser Drive apps, trip lock, navigation, Smart Offline Trip, offline map and Range resume');
 await page.goto('http://127.0.0.1:'+server.address().port+'/qa-fixture/obd.html');
 const obdHost=page.locator('#obdHost');
 await page.waitForFunction(()=>document.getElementById('obdStatus').textContent.includes('Ready for manual connection'));

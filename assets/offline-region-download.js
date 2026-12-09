@@ -5,12 +5,20 @@
   if(!row||row.expandedBytes!==undefined&&(!Number.isSafeInteger(row.expandedBytes)||row.expandedBytes<=0||row.expandedBytes>LIMIT)||typeof row.id!=='string'||!/^[a-z0-9_-]{1,64}$/.test(row.id)||typeof row.name!=='string'||row.name.length>160||!Number.isSafeInteger(row.bytes)||row.bytes<=0||row.bytes>LIMIT||!/^[a-f0-9]{64}$/.test(row.sha256))throw Error('invalid-region-manifest');
   const url=new URL(row.url,origin);if(url.origin!==origin||!/^\/assets\/offline-regions\/[a-zA-Z0-9._/-]+\.(?:json|roads)$/.test(url.pathname))throw Error('region-download-origin-not-allowed');return {...row,url:url.href};
  }
+ const downloadKey=meta=>new URL('/__tabloh_download/'+meta.id,root.location.origin).href;
+ async function resumableBytes(row){
+  const meta=metadata(row);
+  const existing=await (await root.caches.open(CACHE)).match(downloadKey(meta));
+  if(!existing||existing.headers.get('X-Region-SHA256')!==meta.sha256||!existing.headers.get('ETag'))return 0;
+  const bytes=Number(existing.headers.get('X-Region-Bytes'));
+  return Number.isSafeInteger(bytes)&&bytes>=0&&bytes<=meta.bytes?bytes:0;
+ }
  async function download(row,{signal,onProgress=()=>{}}={}){
-  const meta=metadata(row),cache=await root.caches.open(CACHE),key=new URL('/__tabloh_download/'+meta.id,root.location.origin).href;
+  const meta=metadata(row),cache=await root.caches.open(CACHE),key=downloadKey(meta);
   const saved=await cache.match(key);let bytes=new Uint8Array(),etag='';
   if(saved&&saved.headers.get('X-Region-SHA256')===meta.sha256){bytes=new Uint8Array(await saved.arrayBuffer());etag=saved.headers.get('ETag')||'';if(bytes.length>meta.bytes)bytes=new Uint8Array()}
   const estimate=await root.navigator.storage?.estimate?.();if(estimate&&estimate.quota-estimate.usage<Math.max(meta.bytes,meta.expandedBytes||meta.bytes)*2)throw Error('insufficient-storage');
-  async function checkpoint(){await cache.put(key,new Response(bytes,{headers:{'X-Region-SHA256':meta.sha256,'ETag':etag}}))}
+  async function checkpoint(){await cache.put(key,new Response(bytes,{headers:{'X-Region-SHA256':meta.sha256,'X-Region-Bytes':String(bytes.length),'ETag':etag}}))}
   if(bytes.length<meta.bytes){
    const headers={};if(bytes.length&&etag){headers.Range='bytes='+bytes.length+'-';headers['If-Range']=etag}else bytes=new Uint8Array();
    const response=await fetch(meta.url,{headers,signal,credentials:'omit'});
@@ -36,5 +44,5 @@
   }else if(compression!=='none')throw Error('unsupported-region-compression');
   return JSON.parse(new TextDecoder().decode(bytes));
  }
- const api={metadata,download,decode};root.TablohRegionDownload=api;if(typeof module==='object'&&module.exports)module.exports=api;
+ const api={metadata,download,decode,resumableBytes};root.TablohRegionDownload=api;if(typeof module==='object'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
