@@ -298,7 +298,7 @@
   if(root.MutationObserver)new root.MutationObserver(refreshQuick).observe(controls,{subtree:true,attributes:true,attributeFilter:['hidden','disabled']});
   let resizeHandle=null,previewFitPending=false,fullMapVisible=false,publishedVisibility='',latestHeading=null,visibleTurn=null;
   const mapIsVisible=()=>!!map&&panel.open!==false&&!mapBox.hidden&&!doc.hidden;
-  const vectorVisibility=()=>smallVectorReady;
+  const vectorVisibility=()=>smallVectorReady||nativeMap?.active()===true;
   function announceMapVisibility(){
    const key=String(fullMapVisible)+':'+String(vectorVisibility());
    if(key===publishedVisibility)return;
@@ -438,6 +438,7 @@
    function dispose(){
     if(disposed)return;
     disposed=true;visible=false;
+    announceMapVisibility();
     for(const pending of subscriptions)void pending.then(handle=>handle.remove()).catch(()=>{});
     nativeObserver.disconnect();
     root.removeEventListener('pagehide',dispose);
@@ -502,7 +503,7 @@
    },settingsTools);
    miniChoice.setAttribute('aria-pressed','false');
    return {
-    layout,hide,dispose,
+    layout,hide,dispose,active:()=>!disposed,
     getCenter:()=>({lat:center[0],lng:center[1]}),getZoom:()=>zoom,
     setView(next,nextZoom,options={}){center=next;zoom=nextZoom;pendingBounds=null;move(options.animate);},
     panTo(next){this.setView(next,zoom,{animate:true});},
