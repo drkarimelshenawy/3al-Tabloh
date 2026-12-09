@@ -46,8 +46,8 @@ async function run(){
     await category.click();
     const theme=panel.locator('#cockpit-settings-'+mode+'-theme');
     await theme.waitFor();
-    assert.equal(await theme.locator('.settings-deck-empty').count(),1);
-    assert.equal(await theme.locator('.settings-deck-rows button').count(),0);
+    assert.equal(await theme.locator('[data-cockpit-choice=theme]').count(),3);
+    assert.equal(await theme.locator('[data-cockpit-choice=theme][aria-pressed=true]').count(),1);
     assert.equal(await panel.locator('[id$="-theme"].settings-deck-part').count(),1);
     const rect=await panel.boundingBox();assert.ok(rect && rect.x>=0&&rect.y>=0&&rect.x+rect.width<=width+1&&rect.y+rect.height<=height+1,JSON.stringify(rect));
     const back=()=>page.evaluate(()=>window.TablohCockpitBack.handle());

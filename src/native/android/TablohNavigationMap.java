@@ -54,6 +54,17 @@ final class TablohNavigationMap {
     private final Runnable timeout = this::failed;
     private MapLibreMap map;
     private Style style;
+    private String cockpitPalette = "";
+    private int routeColor() { return "day-sport".equals(cockpitPalette) ? 0xffee6209
+            : "night-gt".equals(cockpitPalette) ? 0xff28c9e9 : 0xff2499ff; }
+    private int routeOutlineColor() { return "day-sport".equals(cockpitPalette) ? 0xffa23b0e : 0xff143759; }
+    private void updateRoutePalette() {
+        if (style == null) return;
+        LineLayer routeLayer = style.getLayerAs("tabloh-route");
+        LineLayer routeOutline = style.getLayerAs("tabloh-route-outline");
+        if (routeLayer != null) routeLayer.setProperties(lineColor(routeColor()));
+        if (routeOutline != null) routeOutline.setProperties(lineColor(routeOutlineColor()));
+    }
     private FrameLayout.LayoutParams lastBounds;
     private boolean running;
     private boolean compact;
@@ -251,6 +262,8 @@ final class TablohNavigationMap {
         offlinePackProfile = bounds.optString("tripPackageProfile","");
         offlineMapArchive = null;
         mode = nextMode;
+        String palette = bounds.optString("cockpitPalette", "");
+        if (!cockpitPalette.equals(palette)) { cockpitPalette = palette; updateRoutePalette(); }
         offlineTheme = bounds.optBoolean("dark") ? "night" : "day";
         compact = bounds.optBoolean("compact");
         boolean arabic = bounds.optBoolean("arabic");
@@ -506,9 +519,9 @@ final class TablohNavigationMap {
             loaded.addSource(new GeoJsonSource("tabloh-destination", destination));
             loaded.addSource(new GeoJsonSource("tabloh-vehicle", vehicle));
             loaded.addLayer(new LineLayer("tabloh-route-outline", "tabloh-route").withProperties(
-                lineColor(0xff143759), lineWidth(10f), lineCap("round"), lineJoin("round")));
+                lineColor(routeOutlineColor()), lineWidth(10f), lineCap("round"), lineJoin("round")));
             loaded.addLayer(new LineLayer("tabloh-route", "tabloh-route").withProperties(
-                lineColor(0xff2499ff), lineWidth(6f), lineCap("round"), lineJoin("round")));
+                lineColor(routeColor()), lineWidth(6f), lineCap("round"), lineJoin("round")));
             loaded.addLayer(new CircleLayer("tabloh-destination", "tabloh-destination").withProperties(
                 circleColor(0xfff45463), circleRadius(7f), circleStrokeWidth(2f), circleStrokeColor(Color.WHITE)));
             loaded.addLayer(new CircleLayer("tabloh-vehicle", "tabloh-vehicle").withProperties(

@@ -6,10 +6,13 @@
   const next={};for(const slot of slots){const pick=value?.[slot];next[slot]=choices.includes(pick)?pick:'original'}
   return next;
  }
+ function themeDefaults(theme){
+  return normalize(theme==='lounge'||theme==='studio'?{navigation:'weather',vehicle:'maintenance'}:null);
+ }
  function startAllowed({speed,phase,guard,now=Date.now()}){
   return guard!=='active'&&!['guidance','waiting','rerouting'].includes(phase)&&!(speed?.kmh>2&&now-speed.at<15000);
  }
- if(typeof module==='object'&&module.exports)module.exports={normalize,startAllowed};
+ if(typeof module==='object'&&module.exports)module.exports={normalize,startAllowed,themeDefaults};
  const doc=root.document;if(!doc)return;
  const registry=root.TablohAutoHomeCards||(root.TablohAutoHomeCards={});
  root.TablohAutoHomeCardLayout={enabled:true};
@@ -24,11 +27,13 @@
    prayer:t('مواقيت الصلاة','Prayer times'),weather:t('طقس اليوم','Today’s weather'),parking:t('آخر ركنة','Last parking')};
   const hint=(name,cls,text)=>{const node=doc.createElement(name);if(cls)node.className=cls;if(text)node.textContent=text;return node};
   const button=(label,cls)=>{const b=hint('button',cls,label);b.type='button';return b};
-  let layout=normalize(),phase='',speed=null,selected='clock',draft=null,press=null,suppress=null;
+  const defaults=()=>themeDefaults(doc.body.dataset.cockpitTheme);
+  let layout=defaults(),isDefault=true,draftDefault=false,phase='',speed=null,selected='clock',draft=null,press=null,suppress=null;
   let movingTimeout=0;
   try{
    const have=root.localStorage.getItem(key);
-   layout=normalize(have?JSON.parse(have):(root.localStorage.getItem(oldParking)==='yes'?{vehicle:'parking'}:null));
+   if(have){const saved=JSON.parse(have);if(saved?.defaultLayout!==true){layout=normalize(saved);isDefault=false}}
+   else if(root.localStorage.getItem(oldParking)==='yes'){layout=normalize({vehicle:'parking'});isDefault=false}
   }catch{}
   const mounted=new Map();
   function stop(slot){
@@ -65,6 +70,11 @@
   }
   for(const slot of slots)if(hosts[slot]){hosts[slot].classList.add('autohome-card-slot');hosts[slot].dataset.autohomeSlot=slot}
   apply();
+  doc.addEventListener('tabloh-cockpit-theme-changed',()=>{
+   if(!isDefault)return;
+   layout=defaults();apply();
+   if(draft&&draftDefault){draft={...layout};redraw()}
+  });
 
   const configure=button(t('تخصيص الكروت','Customize cards'),'autohome-card-config');
   const dialog=hint('dialog','precision-action-dialog autohome-card-editor');
@@ -93,23 +103,23 @@
    for(const child of [...options.children])if(child!==legend)child.remove();
    for(const kind of choices){if(kind!=='original'&&typeof registry[kind]!=='function')continue;
     const label=hint('label','autohome-card-choice'),radio=hint('input','');radio.type='radio';radio.name='autohome-card-kind';radio.value=kind;radio.checked=draft[selected]===kind;
-    radio.onchange=()=>{if(radio.checked&&draft)draft[selected]=kind;const text=preview.querySelector('[data-slot="'+selected+'"] small');if(text)text.textContent=cardName[kind]};
+    radio.onchange=()=>{if(radio.checked&&draft){draft[selected]=kind;draftDefault=false;}const text=preview.querySelector('[data-slot="'+selected+'"] small');if(text)text.textContent=cardName[kind]};
     label.append(radio,hint('span','',cardName[kind]));options.append(label);
    }
   }
   let focusFrom=null;
   function open(slot,from){
    if(!safe()||dialog.open||!hosts[slot])return false;
-   selected=slot;focusFrom=from;draft={...layout};status.textContent='';redraw();dialog.showModal();
+   selected=slot;focusFrom=from;draft={...layout};draftDefault=isDefault;status.textContent='';redraw();dialog.showModal();
    preview.querySelector('[data-slot="'+slot+'"]')?.focus();return true;
   }
   configure.onclick=()=>open(slots.find(s=>hosts[s]),configure);
-  reset.onclick=()=>{if(!draft||!safe())return;draft=normalize();redraw();status.textContent=t('الترتيب الافتراضي جاهز. اضغط حفظ للتطبيق.','Default cards selected. Press Save to apply.')};
+  reset.onclick=()=>{if(!draft||!safe())return;draft=defaults();draftDefault=true;redraw();status.textContent=t('الترتيب الافتراضي جاهز. اضغط حفظ للتطبيق.','Default cards selected. Press Save to apply.')};
   save.onclick=()=>{
    if(!draft||!safe())return;
    const next=normalize(draft);
-   try{root.localStorage.setItem(key,JSON.stringify(next))}catch{status.textContent=t('تعذر حفظ الاختيارات.','The card choices could not be saved.');return}
-   layout=next;apply();dialog.close();
+   try{root.localStorage.setItem(key,JSON.stringify(draftDefault?{defaultLayout:true}:next))}catch{status.textContent=t('تعذر حفظ الاختيارات.','The card choices could not be saved.');return}
+   layout=next;isDefault=draftDefault;apply();dialog.close();
   };
   dialog.addEventListener('close',()=>{draft=null;if(focusFrom?.isConnected)focusFrom.focus({preventScroll:true});focusFrom=null});
   function safeChanged(){

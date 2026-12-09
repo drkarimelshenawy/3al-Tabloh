@@ -600,7 +600,14 @@
   const trialStatus=doc.createElement('small');trialStatus.className='tabloh-vector-status';trialStatus.setAttribute('role','status');
   const trialButton=eligible?button(say('تجربة MapLibre في الكارت','Try MapLibre on the card'),toggleTrial,settingsTools):null;
   if(trialButton){trialButton.setAttribute('aria-pressed','false');settingsTools.append(trialStatus)}
-  const trialTheme=()=>doc.documentElement.dataset.theme==='light'||doc.body.dataset.theme==='light'||root.matchMedia?.('(prefers-color-scheme: light)')?.matches?'liberty':'dark';
+  const cockpitPalette=()=>doc.body.dataset.runtime==='drive'?doc.body.dataset.cockpitTheme||'':'';
+  const routeTint=()=>cockpitPalette()==='day-sport'?'#ee6209':cockpitPalette()==='night-gt'?'#28c9e9':'#135fcd';
+  const trialTheme=()=>cockpitPalette()==='night-gt'?'dark':cockpitPalette()==='day-sport'?'liberty':
+   doc.documentElement.dataset.theme==='light'||doc.body.dataset.theme==='light'||root.matchMedia?.('(prefers-color-scheme: light)')?.matches?'liberty':'dark';
+  doc.addEventListener('tabloh-cockpit-theme-changed',()=>{
+   const color=routeTint();
+   routeLayer?.setStyle?.({color});remainingLayer?.setStyle?.({color});resizeMap();
+  });
   const capMapPreview=root.Capacitor;
   if(capMapPreview?.getPlatform?.()==='android'&&capMapPreview.isPluginAvailable?.('TablohNavigation')){
    let launchingNativePreview=false;
@@ -696,7 +703,7 @@
     const r=slot.getBoundingClientRect(),clip=compact?r:panel.getBoundingClientRect();
     const data={compact,arabic:!en,left:Math.max(0,clip.left,r.left),right:Math.min(root.innerWidth,clip.right,r.right),
      top:Math.max(0,clip.top,r.top),bottom:Math.min(root.visualViewport?.height||root.innerHeight,clip.bottom,r.bottom),
-     viewportWidth:root.innerWidth,dark:trialTheme()==='dark',tripPackageId:displayedTripPack?.id||'',
+     viewportWidth:root.innerWidth,dark:trialTheme()==='dark',cockpitPalette:cockpitPalette(),tripPackageId:displayedTripPack?.id||'',
      tripPackageProfile:displayedTripPack?.profile||'',mode:offlineMode||(root.navigator.onLine===false&&(displayedTripPack||roads?.length))?'offline':trialTheme()==='dark'?'dark':'light'};
     if(data.right-data.left<40||data.bottom-data.top<40){hide();return;}
     const key=JSON.stringify(data);
@@ -1459,7 +1466,7 @@
    remainingLayer.setLatLngs?.(coords.map(([x,y])=>[y,x]));
   }
   function useRoute(r,preview,approximate=false){
-   route=r;routeRevision++;const coords=r.geometry.coordinates,count=Math.min(192,coords.length);summaryPoints=Array.from({length:count},(_,i)=>{const [lon,lat]=coords[Math.round(i*(coords.length-1)/(count-1))];return {lat,lon}});resetJourney();if(nativeMap)nativeMap.route(coords);else{routeLayer?.remove();remainingLayer?.remove();routeLayer=L.geoJSON(r.geometry,{style:{renderer:routeRenderer,color:'#135fcd',weight:8,opacity:.98,lineCap:'round',lineJoin:'round'},interactive:false}).addTo(map);remainingLayer=L.polyline?.([],{renderer:routeRenderer,color:'#135fcd',weight:8,opacity:.98,lineCap:'round',lineJoin:'round',interactive:false})?.addTo(map);paintedRouteIndex=0;positionMarker?.bringToFront?.();}
+   route=r;routeRevision++;const coords=r.geometry.coordinates,count=Math.min(192,coords.length);summaryPoints=Array.from({length:count},(_,i)=>{const [lon,lat]=coords[Math.round(i*(coords.length-1)/(count-1))];return {lat,lon}});resetJourney();if(nativeMap)nativeMap.route(coords);else{routeLayer?.remove();remainingLayer?.remove();routeLayer=L.geoJSON(r.geometry,{style:{renderer:routeRenderer,color:routeTint(),weight:8,opacity:.98,lineCap:'round',lineJoin:'round'},interactive:false}).addTo(map);remainingLayer=L.polyline?.([],{renderer:routeRenderer,color:routeTint(),weight:8,opacity:.98,lineCap:'round',lineJoin:'round',interactive:false})?.addTo(map);paintedRouteIndex=0;positionMarker?.bringToFront?.();}
    root.dispatchEvent(new CustomEvent('tabloh-navigation-route',{detail:{destination:[...destination],distance:r.distance,duration:r.duration}}));
    syncDownloadedMap();refreshTripOffer();
    if(preview){showPreview();fitPreview();status.textContent=r.source==='downloaded'?say('مسار من الطرق المحمّلة: ','Route from downloaded roads: ')+r.area:offlineMode?say('مسار محلي من بيانات الطرق المحمّلة.','Local route from downloaded roads.'):say('اختَر «بدء التوجيه» عند الاستعداد.','Choose Start guidance when ready.')}

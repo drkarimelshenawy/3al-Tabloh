@@ -186,7 +186,7 @@ async function check(page,panel,control,expectSticky,label){
      const parent=page.locator('#driveLauncherPanel');
      await page.locator(rail+' [data-auto-action="settings"]').click();
      await parent.locator('[data-settings-section=theme]').click();
-     await parent.locator('#cockpit-settings-drive-theme .settings-deck-empty').waitFor();
+     await parent.locator('#cockpit-settings-drive-theme [data-cockpit-choice=theme][value=night-gt]').waitFor();
      await page.keyboard.press('Escape');
      assert.equal(await parent.evaluate(n=>n.open),true);
      await page.keyboard.press('Escape');

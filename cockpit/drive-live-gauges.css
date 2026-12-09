@@ -1,0 +1,82 @@
+/* The classic speedometer remains unchanged until an instrument is chosen. */
+.drive-hybrid-face,.drive-sport-scale{display:none}
+body[data-runtime=drive]:is([data-cockpit-gauge=hybrid],[data-cockpit-gauge=digital],[data-cockpit-gauge=sport-bar]) .dial :is(.precision-dial-road,.auto-scale){display:none}
+body[data-runtime=drive]:is([data-cockpit-gauge=hybrid],[data-cockpit-gauge=digital],[data-cockpit-gauge=sport-bar]) .dial::after{content:none}
+body[data-runtime=drive]:is([data-cockpit-gauge=hybrid],[data-cockpit-gauge=digital],[data-cockpit-gauge=sport-bar]) .dial{
+ color:var(--live-gauge-ink,#f3f7fc);
+ background:var(--live-gauge-face,radial-gradient(ellipse at 45% 18%,#182635,#060b13 74%));
+ overflow:visible;
+ font-variant-numeric:tabular-nums;
+}
+body[data-runtime=drive]:is([data-cockpit-gauge=hybrid],[data-cockpit-gauge=digital],[data-cockpit-gauge=sport-bar]) .dial-inner{
+ box-shadow:none;background:none;border:0;border-radius:0;
+}
+body[data-runtime=drive]:is([data-cockpit-gauge=hybrid],[data-cockpit-gauge=digital],[data-cockpit-gauge=sport-bar]) .dial-inner b{
+ color:var(--live-gauge-ink,#f3f7fc);text-shadow:none;line-height:.91;
+ font-weight:760;letter-spacing:-.065em;
+}
+body[data-runtime=drive]:is([data-cockpit-gauge=hybrid],[data-cockpit-gauge=digital],[data-cockpit-gauge=sport-bar]) .dial-inner span{
+ color:var(--live-gauge-muted,#b8c9d5);font-weight:650;line-height:1.08;letter-spacing:.025em;
+}
+body[data-runtime=drive][data-cockpit-gauge=hybrid] .hero-tile .dial{
+ inline-size:min(100cqi,100cqb);block-size:min(100cqi,100cqb);min-block-size:0;
+ max-inline-size:100%;max-block-size:100%;aspect-ratio:1;margin:0;border:0;
+ border-radius:50%;position:relative;
+}
+body[data-runtime=drive][data-cockpit-gauge=hybrid] .drive-hybrid-face{
+ position:absolute;inset:0;z-index:2;display:block;inline-size:100%;block-size:100%;
+ overflow:visible;pointer-events:none;
+}
+.drive-hybrid-face :is(circle,path){fill:none}
+.drive-hybrid-face .drive-gauge-bezel{stroke:color-mix(in srgb,var(--live-gauge-ink,#f3f7fc) 55%,transparent);stroke-width:2.6}
+.drive-gauge-inset{stroke:color-mix(in srgb,var(--live-gauge-muted,#8295a7) 25%,transparent);stroke-width:1.25}
+.drive-gauge-rail{stroke:color-mix(in srgb,var(--live-gauge-muted,#8295a7) 46%,transparent);stroke-width:2}
+.drive-gauge-tint{stroke:var(--live-gauge-accent,#66dbec);stroke-width:1.6;opacity:.83}
+.drive-gauge-high{stroke:var(--live-gauge-warm,#d3ad71);stroke-width:1.6;opacity:.82}
+.drive-gauge-major{stroke:var(--live-gauge-ink,#f3f7fc);stroke-width:1.45}
+.drive-gauge-minor{stroke:var(--live-gauge-muted,#9cadbc);stroke-width:.8}
+.drive-gauge-mark{fill:var(--live-gauge-ink,#f3f7fc);font-size:10.7px;font-weight:580;letter-spacing:.05px;direction:ltr}
+.drive-hybrid-face .drive-gauge-needle{
+ transform-origin:100px 100px;transform:rotate(var(--drive-needle-angle,-138deg));transition:transform .23s ease-out,opacity .18s linear;
+}
+.drive-hybrid-face .drive-gauge-needle path{fill:var(--live-gauge-warm,#f8d594)}
+body[data-runtime=drive] .dial:not([data-live-gauge-ready=true]) .drive-gauge-needle{opacity:0;transition:none}
+body[data-runtime=drive][data-cockpit-gauge=hybrid] .dial-inner{inset:33% 25% 29%;gap:2px}
+body[data-runtime=drive][data-cockpit-gauge=hybrid] .dial-inner b{font-size:clamp(18px,22cqmin,112px)}
+body[data-runtime=drive][data-cockpit-gauge=hybrid] .dial-inner span{font-size:clamp(8px,8cqmin,23px)}
+body[data-runtime=drive]:is([data-cockpit-gauge=digital],[data-cockpit-gauge=sport-bar]) .hero-tile .dial{
+ inline-size:100%;block-size:100%;min-block-size:0;max-inline-size:100%;max-block-size:100%;
+ margin:0;aspect-ratio:auto;border-radius:clamp(10px,2vmin,21px);
+ background:var(--live-gauge-card,linear-gradient(145deg,#152331,#090f17));
+ border:1px solid color-mix(in srgb,var(--live-gauge-muted,#b8c9d5) 25%,transparent);
+ position:relative;overflow:hidden;box-shadow:inset 0 1px #ffffff16;
+}
+body[data-runtime=drive]:is([data-cockpit-gauge=digital],[data-cockpit-gauge=sport-bar]) .dial-inner{
+ inset:0;display:flex;flex-direction:row;align-items:center;justify-content:center;
+ gap:clamp(3px,2cqi,12px);position:relative;block-size:100%;align-content:center;direction:ltr;
+}
+body[data-runtime=drive]:is([data-cockpit-gauge=digital],[data-cockpit-gauge=sport-bar]) .dial-inner b{
+ font-size:clamp(23px,min(43cqi,65cqb),118px);
+}
+body[data-runtime=drive]:is([data-cockpit-gauge=digital],[data-cockpit-gauge=sport-bar]) .dial-inner span{
+ font-size:clamp(8px,min(9cqi,18cqb),20px);white-space:nowrap;transform:translateY(clamp(2px,12cqb,14px));
+}
+body[data-runtime=drive][data-cockpit-gauge=sport-bar] .dial-inner{block-size:72%}
+body[data-runtime=drive][data-cockpit-gauge=sport-bar] .dial-inner b{font-size:clamp(21px,min(41cqi,53cqb),113px)}
+body[data-runtime=drive][data-cockpit-gauge=sport-bar] .drive-sport-scale{
+ position:absolute;display:grid;gap:clamp(2px,1.4cqb,5px);
+ inset-inline:8%;inset-block-end:7%;direction:ltr;pointer-events:none;
+}
+.drive-sport-track{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:clamp(1px,1cqi,4px);height:clamp(3px,6cqb,9px)}
+.drive-sport-track i{
+ position:relative;overflow:hidden;display:block;background:color-mix(in srgb,var(--live-gauge-muted,#b8c9d5) 24%,transparent);
+ transform:skewX(-12deg);border-radius:1px;
+}
+.drive-sport-track i::before{
+ content:"";position:absolute;inset:0;background:var(--live-gauge-accent,#ef9a46);
+ transform:scaleX(var(--drive-segment-fill,0));transform-origin:0 50%;transition:transform .2s ease-out;
+}
+.drive-sport-marks{display:flex;align-items:center;justify-content:space-between;color:var(--live-gauge-muted,#b8c9d5);font-size:clamp(6px,8cqb,10px);line-height:1}
+@media (prefers-reduced-motion:reduce){
+ .drive-hybrid-face .drive-gauge-needle,.drive-sport-track i::before{transition:none}
+}

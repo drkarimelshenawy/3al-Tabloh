@@ -21,7 +21,8 @@
   if(!s||s.error||s.statistics!==true||!['running','paused'].includes(s.phase)||!Number.isFinite(s.distanceM)||s.distanceM<0||!Number.isFinite(s.durationMs)||s.durationMs<0)return null;
   return {km:(s.distanceM/1000).toFixed(1),minutes:Math.floor(s.durationMs/60000),paused:s.phase==='paused'};
  }
- if(typeof module==='object'&&module.exports)module.exports={validFix,mapFixValid,tilePermission,tripSummary,zoomBand};
+ const routeColor=(mode,theme)=>mode==='drive'&&theme==='day-sport'?'#ee6209':mode==='drive'&&theme==='night-gt'?'#28c9e9':'#45dff6';
+ if(typeof module==='object'&&module.exports)module.exports={validFix,mapFixValid,tilePermission,tripSummary,zoomBand,routeColor};
  const doc=root.document;if(!doc)return;
  function init(){
   if(!root.Capacitor?.isNativePlatform?.()||!['drive','autohome'].includes(doc.body.dataset.runtime))return;
@@ -70,7 +71,8 @@
   const tripButton=doc.querySelector('.precision-trip'),vehicleLabel=doc.querySelector('.auto-vehicle small');
   const tripLabel=tripButton?.textContent,vehicleBase=vehicleLabel?.textContent;
   const safe=()=>doc.body.dataset.drivingSafety!=='active';
-  const blocked=()=>fullMapVisible||vectorCardVisible||standbyVisible;
+  const compactSlotReplaced=()=>!isDrive&&card.classList.contains('autohome-slot-custom');
+  const blocked=()=>fullMapVisible||vectorCardVisible||standbyVisible||compactSlotReplaced();
   const allowed=()=>!blocked()&&!disposed&&tilePermission(enabled,!doc.hidden,lastFix,root.navigator?.userAgent);
   function message(s){if(hint.textContent!==s)hint.textContent=s;hint.hidden=!s}
   function quickState(){
@@ -103,6 +105,13 @@
    const rest=routeIndex>0?presentation.remainingLine(navigationRoute.map(([lat,lon])=>[lon,lat]),routeIndex):[];
    remainingRoute.setLatLngs?.(rest.map(([lon,lat])=>[lat,lon]));
   }
+  const themeRouteColor=()=>routeColor(doc.body.dataset.runtime,doc.body.dataset.cockpitTheme);
+  function paintRoutePalette(){
+   if(!mapVisible)return;
+   const color=themeRouteColor();
+   liveRoute?.setStyle?.({color});
+   remainingRoute?.setStyle?.({color});
+  }
   function paintRoute(){
    if(!mapVisible){routeDirty=true;return}
    routeDirty=false;clearMapRoute();
@@ -111,7 +120,7 @@
    // Legacy compass rules style all descendant SVGs; an isolated Leaflet canvas keeps route geometry aligned.
    routeRenderer=L.canvas({padding:.25});
    if(routeRenderer){
-    const style={renderer:routeRenderer,color:'#45dff6',weight:6,opacity:.96,interactive:false,lineJoin:'round'};
+    const style={renderer:routeRenderer,color:themeRouteColor(),weight:6,opacity:.96,interactive:false,lineJoin:'round'};
     liveRoute=L.polyline(navigationRoute,style).addTo(map);
     if(presentation){remainingRoute=L.polyline([],style).addTo(map);paintRemaining()}
    }
@@ -155,7 +164,7 @@
    compass?.setSuspended(!value);
    if(value){
     if(root.TablohMapTiles?.sized(canvas)??true)map.invalidateSize({pan:false,debounceMoveend:true});
-    if(routeDirty)paintRoute();else{paintOverlays();paintRemaining()}
+    if(routeDirty)paintRoute();else{paintRoutePalette();paintOverlays();paintRemaining()}
    }else{cancelMarker();map.stop()}
   }
   function setInteraction(){
@@ -284,7 +293,18 @@
    if(tripButton){tripButton.textContent=summary;tripButton.title=t('الرحلة: ','Trip: ')+summary}
    if(vehicleLabel&&doc.body.dataset.runtime==='autohome')vehicleLabel.textContent=summary;
   });
+  // A replacement weather/maintenance/custom card owns this slot. Keep map
+  // state and shared GPS subscriptions intact, but don't render a hidden map.
+  let wasReplaced=compactSlotReplaced();
+  const slotObserver=!isDrive&&typeof MutationObserver==='function'?new MutationObserver(()=>{
+   const replaced=compactSlotReplaced();
+   if(replaced===wasReplaced)return;
+   wasReplaced=replaced;draw();
+   if(!replaced&&enabled&&!doc.hidden)void root.TablohGpsScreen?.startIfGranted?.();
+  }):null;
+  slotObserver?.observe(card,{attributes:true,attributeFilter:['class']});
   doc.addEventListener('tabloh-standby-visibility',event=>{standbyVisible=event.detail.open;draw()});
+  if(isDrive)doc.addEventListener('tabloh-cockpit-theme-changed',paintRoutePalette);
   doc.addEventListener('tabloh-navigation-map-visibility',event=>{
    fullMapVisible=event.detail.full;vectorCardVisible=event.detail.vector;
    draw();
@@ -305,9 +325,9 @@
   root.addEventListener('tabloh-gps-fix',event=>{gpsPhase=event.detail?.phase||'stopped';const candidate=event.detail?.mapFix||event.detail?.fix;lastFix=mapFixValid(candidate)?candidate:null;if(lastFix)lastKnown=lastFix;draw()});
   root.addEventListener('tabloh-speed',event=>{lastSpeed=Number.isFinite(event.detail?.kmh)?event.detail.kmh:null;setInteraction();quickState()});
   const timer=root.setInterval(()=>{if(doc.hidden)return;if(mapVisible&&!allowed()){draw()}else status();if(tripAt&&Date.now()-tripAt>7000)clearTrip()},2000);
-  doc.addEventListener('visibilitychange',()=>{if(doc.hidden){lastSpeed=null;lastFix=null;setMapVisible(false);message('');clearTrip()}else{draw();if(enabled)void root.TablohGpsScreen?.startIfGranted?.()}});
-  root.addEventListener('pagehide',()=>{disposed=true;lastFix=null;root.clearInterval(timer);stopMap();clearTrip();message('')},{once:true});
-  status();if(enabled)void root.TablohGpsScreen?.startIfGranted?.();
+  doc.addEventListener('visibilitychange',()=>{if(doc.hidden){lastSpeed=null;lastFix=null;setMapVisible(false);message('');clearTrip()}else{draw();if(enabled&&!compactSlotReplaced())void root.TablohGpsScreen?.startIfGranted?.()}});
+  root.addEventListener('pagehide',()=>{disposed=true;lastFix=null;slotObserver?.disconnect();root.clearInterval(timer);stopMap();clearTrip();message('')},{once:true});
+  status();if(enabled&&!compactSlotReplaced())void root.TablohGpsScreen?.startIfGranted?.();
  }
  doc.addEventListener('tabloh-cockpit-ready',init,{once:true});
 })(typeof globalThis!=='undefined'?globalThis:this);
