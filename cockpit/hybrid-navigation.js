@@ -633,15 +633,15 @@
    status.textContent=matches.length?say('بحث محلي في أسماء الطرق المحمّلة؛ لا يشمل كل العناوين أو الأماكن.','Local search of loaded road names; not all addresses or places.'):say('لا يوجد اسم طريق مطابق في المنطقة؛ اختر من الخريطة.','No matching road name in this region; select on map.');return}
 if(!enabled){status.textContent=say('فعّل الملاحة أولًا','Enable navigation first');return}const q=doc.getElementById('navDestination').value.trim();if(!q||q.length>160||Date.now()-lastSearch<1500)return;lastSearch=Date.now();const searchMark=++searchGeneration,controller=new AbortController();searchRequest?.abort();searchRequest=controller;search.disabled=true;results.replaceChildren();
    const nearby=freshMapFix()?.point;
-   const key=JSON.stringify([q,en]);
    status.textContent=say('جارٍ البحث…','Searching…');
    try{
-    let data=cache.get(key);
+    let data=cache.get(q);
     if(!data){
-     const params=new URLSearchParams({limit:'5',q,lang:en?'en':'ar'});
+     // Photon chooses languages configured by the instance. Its public demo rejects explicit lang=ar.
+     const params=new URLSearchParams({limit:'5',q});
      data=await fetchJSON('https://photon.komoot.io/api/?'+params,controller,8000);
      if(cache.size>=30)cache.delete(cache.keys().next().value);
-     cache.set(key,data);
+     cache.set(q,data);
     }
     if(searchMark!==searchGeneration||doc.getElementById('navDestination').value.trim()!==q||offlineMode)return;
     const features=(Array.isArray(data?.features)?data.features:[]).slice(0,5).filter(f=>core.valid(f?.geometry?.coordinates));

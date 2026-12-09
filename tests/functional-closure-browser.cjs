@@ -41,6 +41,15 @@ page.once('dialog',dialog=>dialog.accept());
 await page.getByRole('button',{name:'Choose on map',exact:true}).click();
 await page.getByRole('button',{name:'My location',exact:true}).click();
 await page.waitForFunction(()=>document.getElementById('navigationPanel').textContent.includes('Location ready'));
+await page.route('https://photon.komoot.io/api/**',async request=>{
+ const params=new URL(request.request().url()).searchParams;
+ assert.equal(params.get('q'),'محطة مصر');
+ assert.equal(params.has('lang'),false,'the public Photon instance rejects an explicit Arabic language override');
+ await request.fulfill({json:{features:[{geometry:{coordinates:[31.246,30.062]},properties:{name:'محطة رمسيس',city:'القاهرة'}}]}});
+});
+await page.locator('#navDestination').fill('محطة مصر');
+await page.getByRole('button',{name:'Search destination',exact:true}).click();
+await page.getByRole('button',{name:/محطة رمسيس/}).waitFor();
 await page.locator('#navDestination').fill('30.047,31.24');
 await page.getByRole('button',{name:'Search destination',exact:true}).click();
 await page.getByRole('button',{name:'Preview route',exact:true}).click();
