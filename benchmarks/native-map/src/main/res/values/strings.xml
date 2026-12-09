@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">3al-Tabloh Map Benchmark</string>
+    <string name="loading">Loading map…</string>
+    <string name="failed">Map unavailable. Tap to retry.</string>
+    <string name="north">North</string>
+    <string name="tilt">Tilt</string>
+    <string name="style">Day / night</string>
+    <string name="attribute">OpenFreeMap · © OpenMapTiles · © OpenStreetMap</string>
+</resources>

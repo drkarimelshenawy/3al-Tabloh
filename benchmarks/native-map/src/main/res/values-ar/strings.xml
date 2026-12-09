@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">ع التابلوه | اختبار أداء الخريطة</string>
+    <string name="loading">جارٍ تحميل الخريطة…</string>
+    <string name="failed">الخريطة غير متاحة. اضغط للمحاولة مجددًا.</string>
+    <string name="north">الشمال</string>
+    <string name="tilt">إمالة</string>
+    <string name="style">نهاري / ليلي</string>
+    <string name="attribute">OpenFreeMap · © OpenMapTiles · © OpenStreetMap</string>
+</resources>

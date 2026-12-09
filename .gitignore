@@ -20,3 +20,8 @@ android/captures/
 /android/
 /verified-apk/
 /release/
+
+# Isolated Android map benchmark outputs
+benchmarks/native-map/.gradle/
+benchmarks/native-map/build/
+benchmarks/native-map/local.properties
