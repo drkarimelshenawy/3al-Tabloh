@@ -1,0 +1,44 @@
+name: 3al-Tabloh 1.0.9.8 sealed APK discovery handoff
+on:
+  push:
+    branches: [qa/altabloh-1098-sealed-discovery-20261209-compact]
+    paths: ['.github/workflows/altabloh-1098-sealed-discovery.yml']
+permissions:
+  contents: read
+jobs:
+  seal:
+    name: Seal exact signed compact APK transfer
+    if: github.repository == 'drkarimelshenawy/3al-Tabloh'
+    permissions:
+      contents: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Encrypt the private asset locator for the AppCore receiver
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          umask 077
+          work=$(mktemp -d)
+          trap 'rm -rf "$work"' EXIT
+          tag="qa-altabloh-1098-a7644abbfa544a8fb693cbe58450e09e166aefe2"
+          asset=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" | jq -er '.assets[]|select(.name=="AlTabloh-1.0.9.8-QA-signed.apk" and .state=="uploaded" and .digest=="sha256:343b293869d7f063831a449ef48e1e7cd501dca1306016c0b91b24ecb35ffb0c")|.id')
+          test "$asset" = 855298051
+          for attempt in {1..75}; do
+            curl -fsS --max-time 7 "https://raw.githubusercontent.com/drkarimelshenawy/AppCore/qa/altabloh-appcore-discovery-1098-20261209-compact/.appcore/altabloh-1098-compact-handoff-pub.pem?attempt=$attempt" -o "$work/pub.pem" 2>/dev/null && break
+            sleep 7
+          done
+          openssl pkey -pubin -in "$work/pub.pem" -noout
+          code=$(curl -fsS --proto '=https' -o /dev/null -D "$work/headers" -w '%{http_code}' -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/octet-stream' "https://api.github.com/repos/$GITHUB_REPOSITORY/releases/assets/$asset")
+          test "$code" = 302
+          python - "$work" <<'PY'
+          import base64, json, pathlib, subprocess, sys, urllib.parse
+          work=pathlib.Path(sys.argv[1])
+          url=next(line.split(':',1)[1].strip() for line in (work/'headers').read_text().splitlines() if line.lower().startswith('location:'))
+          parsed=urllib.parse.urlsplit(url)
+          assert parsed.scheme=='https' and parsed.hostname in {'release-assets.githubusercontent.com','objects.githubusercontent.com'}
+          data=url.encode('ascii')
+          blocks=[base64.b64encode(subprocess.check_output(['openssl','pkeyutl','-encrypt','-pubin','-inkey',str(work/'pub.pem'),'-pkeyopt','rsa_padding_mode:oaep','-pkeyopt','rsa_oaep_md:sha256'],input=data[i:i+180])).decode() for i in range(0,len(data),180)]
+          print('ALTABLOH_SEALED='+json.dumps(blocks,separators=(',',':')))
+          PY
