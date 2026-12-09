@@ -52,6 +52,15 @@ public final class TablohNativeMapActivity extends Activity {
             pending = false;
             view.removeCallbacks(timeout);
             status.setVisibility(View.GONE);
+            if ((getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
+                CameraPosition camera = map.getCameraPosition();
+                boolean matches = camera.target != null
+                    && Math.abs(camera.target.getLatitude() - getIntent().getDoubleExtra("lat", 0)) < 0.00015
+                    && Math.abs(camera.target.getLongitude() - getIntent().getDoubleExtra("lon", 0)) < 0.00015
+                    && Math.abs(camera.zoom - getIntent().getDoubleExtra("zoom", 0)) < 0.01;
+                android.util.Log.i("TablohNativeMapPreview", "first_full_render camera_handoff="
+                    + (matches ? "ok" : "different"));
+            }
         });
 
         Button close = button(R.string.tabloh_native_map_back);

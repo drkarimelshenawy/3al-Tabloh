@@ -1,0 +1,151 @@
+'use strict';
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const {execFileSync}=require('node:child_process');
+const { _android: android }=require('playwright');
+const pkg='com.altabloh.app', main=pkg+'/.MainActivity', preview=pkg+'/.TablohNativeMapActivity';
+const evidence=process.argv[2]||'benchmark-evidence';
+const apk='android/app/build/outputs/apk/debug/app-debug.apk';
+const adb=(...args)=>execFileSync('adb',args,{timeout:35000,encoding:'utf8'}).trim();
+const delay=ms=>new Promise(r=>setTimeout(r,ms));
+async function waitFor(label,probe,ms=45000){
+ const deadline=Date.now()+ms; let last;
+ while(Date.now()<deadline){
+  try{const result=await probe();if(result)return result}catch(error){last=error}
+  await delay(500);
+ }
+ throw Error(label+(last?' · '+last.message:''));
+}
+function isForeground(component){
+ return adb('shell','dumpsys','activity','activities').split('\n')
+  .some(line=>/topResumedActivity|mResumedActivity/.test(line)&&line.includes(component));
+}
+function network(enabled){
+ adb('shell','svc','wifi',enabled?'enable':'disable');
+ adb('shell','svc','data',enabled?'enable':'disable');
+}
+function log(){return adb('logcat','-d','-s','TablohNativeMapPreview:I','*:S')}
+function saveScreen(name){
+ fs.writeFileSync(path.join(evidence,name+'.png'),execFileSync('adb',['exec-out','screencap','-p'],{timeout:20000}));
+}
+const names={
+ choose:/^(Choose on map|اختيار من الخريطة)$/,
+ search:/^(Search destination|بحث عن الوجهة)$/,
+ route:/^(Preview route|معاينة المسار)$/,
+ preview:/^(Try native map view|تجربة عرض الخريطة الأصلي)$/,
+ settings:/^(Navigation and map settings|إعدادات الملاحة والخريطة)$/
+};
+const center={lat:30.0444,lon:31.2357}, destination='30.047,31.24';
+async function snapshot(page){
+ return page.evaluate(()=>{
+  const map=window.__nativeQaLeaflet;
+  if(!map)return null;
+  let points=[];
+  map.eachLayer(layer=>{
+   if(layer instanceof window.L.Polyline&&!(layer instanceof window.L.Polygon)){
+    points.push(layer.getLatLngs().map(p=>[p.lat,p.lng]));
+   }
+  });
+  const point=map.getCenter();
+  return {lat:point.lat,lon:point.lng,zoom:map.getZoom(),points,
+   destination:document.querySelector('#navDestination').value,
+   open:document.querySelector('#navigationPanel').open};
+ });
+}
+async function runMode(device,mode){
+ const action=pkg+'.action.OPEN_'+(mode==='drive'?'DRIVE':'AUTOHOME');
+ console.log('Running installed app UI: '+mode);
+ adb('shell','am','force-stop',pkg);
+ adb('shell','am','start','-W','-a',action,'-n',main);
+ const webview=await device.webView({pkg},{timeout:45000});
+ const page=await webview.page();
+ page.setDefaultTimeout(18000);
+ page.on('dialog',dialog=>dialog.accept().catch(()=>{}));
+ await page.waitForURL(new RegExp('cockpit/index\\.html\\?mode='+mode));
+ const panel=page.locator('#navigationPanel');
+ await panel.waitFor({state:'attached'});
+ // Fixture for the route service only: the UI and native plugin are not mocked.
+ await page.route(/https:\/\/router\.project-osrm\.org\/route\/v1\/driving\//,async route=>{
+  const [from,to]=new URL(route.request().url()).pathname.split('/').at(-1).split(';').map(x=>x.split(',').map(Number));
+  await route.fulfill({status:200,headers:{'access-control-allow-origin':'*'},json:{code:'Ok',routes:[{
+   distance:800,duration:110,geometry:{type:'LineString',coordinates:[from,[from[0]+0.001,from[1]],to]},
+   legs:[{steps:[{distance:800,name:'QA road',maneuver:{type:'depart',location:from}},
+    {distance:0,name:'QA destination',maneuver:{type:'arrive',location:to}}]}]
+  }]}});
+ });
+ await page.evaluate(()=>{
+  window.L.Map.addInitHook(function(){
+   if(this.getContainer().classList.contains('tabloh-map'))window.__nativeQaLeaflet=this;
+  });
+ });
+ if(!await panel.evaluate(el=>el.open)){
+  const launcher=page.locator('.auto-dock [data-auto-action="navigation"]');
+  if(await launcher.isVisible())await launcher.click();
+  else await panel.locator(':scope > summary').click();
+ }
+ const choose=panel.getByRole('button',{name:names.choose});
+ if(await choose.isVisible()) await choose.click();
+ // Replay a stationary Cairo fix using the existing navigation hand-off.
+ // Only the route inputs are synthetic; the preview below is opened via a real UI click.
+ await page.evaluate(c=>document.dispatchEvent(new CustomEvent('tabloh-open-navigation-map',{detail:{
+  center:[c.lat,c.lon],zoom:14,fix:{...c,accuracy:10,timestamp:Date.now(),heading:null}
+ }})),center);
+ await panel.locator('.tabloh-map').waitFor();
+ const destinationToggle=panel.locator('.tabloh-map-destination');
+ if(await destinationToggle.isVisible()&&await destinationToggle.getAttribute('aria-expanded')==='false')await destinationToggle.click();
+ await panel.locator('#navDestination').fill(destination);
+ await panel.getByRole('button',{name:names.search}).click();
+ await panel.getByRole('button',{name:names.route}).click();
+ await waitFor(mode+' legacy route geometry',async()=>{const v=await snapshot(page);return v?.points.length>0&&v});
+ const options=panel.locator('#navSettings');
+ if(!await options.evaluate(el=>el.open))await options.getByText(names.settings,{exact:true}).click();
+ const experiment=options.getByRole('button',{name:names.preview});
+ await experiment.waitFor({state:'visible'});
+ const before=await snapshot(page);
+ assert.ok(before?.points.length>0,mode+' route preview must be visible before opening native map');
+ adb('logcat','-c');
+ await experiment.click();
+ await waitFor(mode+' native activity foreground',()=>isForeground(preview));
+ await waitFor(mode+' native map fully rendered',()=>log().includes('first_full_render'));
+ assert.ok(log().includes('camera_handoff=ok'),mode+' native camera must apply the supplied viewport');
+ saveScreen(mode+'-native-preview');
+ if(mode==='autohome')network(false);
+ adb('shell','input','keyevent','4');
+ await waitFor(mode+' returned to Android MainActivity',()=>isForeground(main));
+ await page.waitForFunction(()=>!document.hidden);
+ const after=await snapshot(page);
+ assert.ok(after&&after.open,mode+' returns to the previous map');
+ assert.equal(after.destination,before.destination,mode+' destination');
+ assert.deepEqual(after.points,before.points,mode+' route geometry');
+ assert.equal(after.zoom,before.zoom,mode+' zoom');
+ assert.ok(Math.abs(after.lat-before.lat)<0.00015&&Math.abs(after.lon-before.lon)<0.00015,mode+' center');
+ saveScreen(mode+'-legacy-after-back');
+ if(mode==='autohome'){
+  await page.waitForFunction(()=>navigator.onLine===false,null,{timeout:30000});
+  await experiment.click();
+  await panel.getByText(/The experimental Android map requires internet|عرض أندرويد التجريبي يحتاج الإنترنت/).waitFor();
+  assert.ok(isForeground(main),'offline keeps the existing app in front');
+  assert.deepEqual((await snapshot(page)).points,before.points,'offline preserves legacy route');
+  saveScreen('autohome-offline-fallback');
+ }
+ console.log('PASS '+mode+' native renderer, hardware Back, viewport and route'+(mode==='autohome'?', and offline fallback':''));
+}
+
+(async()=>{
+ fs.mkdirSync(evidence,{recursive:true});
+ assert.match(adb('shell','getprop','ro.kernel.qemu'),/^1$/,'run only on the QA Android emulator');
+ adb('install','-r','-g',apk);
+ adb('shell','settings','put','system','user_rotation','0');
+ adb('shell','input','keyevent','82');
+ const devices=await android.devices({omitDriverInstall:true});
+ assert.equal(devices.length,1,'expected exactly one emulator');
+ const device=devices[0];
+ try{
+  for(const mode of ['drive','autohome'])await runMode(device,mode);
+ }catch(error){
+  saveScreen('integrated-qa-failure');
+  fs.writeFileSync(path.join(evidence,'integrated-qa-log.txt'),adb('logcat','-d','-s','TablohNativeMapPreview:I','Capacitor/Console:W','AndroidRuntime:E','*:S'));
+  throw error;
+ }finally{network(true);await device.close()}
+})().catch(error=>{console.error(error);process.exit(1)});
