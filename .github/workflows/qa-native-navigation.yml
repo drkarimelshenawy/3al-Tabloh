@@ -3,7 +3,10 @@ name: Native navigation first stage QA
 on:
   push:
     branches: [feat/altabloh-native-navigation]
-    paths: [.github/workflows/qa-native-navigation.yml]
+    paths:
+      - .github/workflows/qa-native-navigation.yml
+      - scripts/android-native-map-ui-qa.cjs
+      - src/native/android/TablohNativeMapActivity.java
 
 permissions:
   contents: read
@@ -95,12 +98,19 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_5
-          ram-size: 3072M
+          ram-size: 2048M
           disk-size: 3072M
           emulator-boot-timeout: 180
           disable-animations: true
+          cores: 2
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back none
-          script: node scripts/android-native-map-ui-qa.cjs benchmark-evidence
+          script: timeout 8m node scripts/android-native-map-ui-qa.cjs benchmark-evidence
+      - name: Record runner resources after emulator exit
+        if: always()
+        run: |
+          df -h "$HOME"
+          free -h
+          cat /sys/fs/cgroup/memory.events || true
       - name: Require evidence of both installed-app scenarios
         if: always()
         run: |

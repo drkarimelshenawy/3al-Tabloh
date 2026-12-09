@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const {execFileSync}=require('node:child_process');
-const { _android: android }=require('playwright');
+const { chromium }=require('playwright');
 const pkg='com.altabloh.app', main=pkg+'/.MainActivity', preview=pkg+'/.TablohNativeMapActivity';
 const evidence=process.argv[2]||'benchmark-evidence';
 const apk='android/app/build/outputs/apk/debug/app-debug.apk';
@@ -55,14 +55,42 @@ async function snapshot(page){
    open:document.querySelector('#navigationPanel').open};
  });
 }
-async function runMode(device,mode){
+async function connectCockpit(mode) {
+ const socket = await waitFor(mode+' debug WebView socket', () => {
+  const pid = adb('shell','pidof','-s',pkg);
+  if (!/^\d+$/.test(pid)) return false;
+  const name = 'webview_devtools_remote_'+pid;
+  return adb('shell','cat','/proc/net/unix').split('\n')
+   .some(line=>line.trim().endsWith('@'+name)) && name;
+ },60000);
+ const port = adb('forward','tcp:0','localabstract:'+socket);
+ let browser;
+ try {
+  const endpoint='http://127.0.0.1:'+port;
+  await waitFor(mode+' cockpit DevTools target',async()=>{
+   const response=await fetch(endpoint+'/json/list',{signal:AbortSignal.timeout(3000)});
+   const targets=await response.json();
+   return targets.some(target=>target.type==='page'&&target.url.includes('cockpit/index.html?mode='+mode));
+  });
+  browser=await chromium.connectOverCDP('ws://127.0.0.1:'+port+'/devtools/browser',{timeout:20000});
+  const page=await waitFor(mode+' cockpit page',()=>browser.contexts().flatMap(ctx=>ctx.pages())
+   .find(candidate=>candidate.url().includes('cockpit/index.html?mode='+mode)));
+  return {page,close:async()=>{try{await browser.close()}finally{adb('forward','--remove','tcp:'+port)}}};
+ } catch(error) {
+  try{await browser?.close()}finally{adb('forward','--remove','tcp:'+port)}
+  throw error;
+ }
+}
+async function runMode(mode){
  const action=pkg+'.action.OPEN_'+(mode==='drive'?'DRIVE':'AUTOHOME');
  mark(mode+' launch');
  adb('shell','am','force-stop',pkg);
  adb('shell','am','start','-W','-a',action,'-n',main);
- mark(mode+' attach WebView');
- const webview=await device.webView({pkg},{timeout:45000});
- const page=await webview.page();
+ mark(mode+' find app WebView via adb');
+ const session=await connectCockpit(mode);
+ try { await exerciseMap(session.page,mode); } finally { await session.close(); }
+}
+async function exerciseMap(page,mode){
  page.setDefaultTimeout(18000);
  page.on('dialog',dialog=>dialog.accept().catch(()=>{}));
  mark(mode+' wait for cockpit URL');
@@ -143,25 +171,27 @@ async function runMode(device,mode){
 
 (async()=>{
  fs.mkdirSync(evidence,{recursive:true});
+ const watchdog=setInterval(()=>console.log('[installed-ui] waiting at '+checkpoint),15000);
+ watchdog.unref();
  assert.match(adb('shell','getprop','ro.kernel.qemu'),/^1$/,'run only on the QA Android emulator');
  adb('install','-r','-g',apk);
  adb('shell','settings','put','system','user_rotation','0');
  adb('shell','input','keyevent','82');
- const devices=await android.devices({omitDriverInstall:true});
- assert.equal(devices.length,1,'expected exactly one emulator');
- const device=devices[0];
+ adb('shell','wm','size','720x1280');
+ adb('shell','wm','density','280');
  try{
-  for(const mode of ['drive','autohome'])await runMode(device,mode);
+  for(const mode of ['drive','autohome'])await runMode(mode);
   fs.writeFileSync(path.join(evidence,'installed-ui-result.json'),JSON.stringify({drive:'passed',autohome:'passed'}));
  }catch(error){
   const diagnostic=checkpoint+'\n'+error.stack+'\n';
   console.error(diagnostic);
   fs.writeFileSync(path.join(evidence,'integrated-qa-error.txt'),diagnostic);
+  try{console.error(adb('devices','-l'));console.error(adb('shell','pidof',pkg));console.error(adb('shell','dumpsys','activity','activities').split('\n').filter(line=>/topResumedActivity|mResumedActivity/.test(line)).join('\n'))}catch(info){console.error(info.message)}
   try{saveScreen('integrated-qa-failure')}catch(capture){console.error('Screenshot unavailable: '+capture.message)}
   try{fs.writeFileSync(path.join(evidence,'integrated-qa-log.txt'),adb('logcat','-d','-s','TablohNativeMapPreview:I','Capacitor/Console:W','AndroidRuntime:E','*:S'))}catch(capture){console.error('Logcat unavailable: '+capture.message)}
   throw error;
  }finally{
   try{network(true)}catch(error){console.error('Could not restore emulator network: '+error.message)}
-  await device.close();
+
  }
 })().catch(error=>{console.error(error);process.exit(1)});
