@@ -73,6 +73,9 @@ const routed={distance:270,duration:40,geometry:{type:'LineString',coordinates:l
  await page.waitForFunction(()=>report?.phase==='preview').catch(async e=>{console.log(await page.locator('.tabloh-nav-status').textContent(),await page.evaluate(()=>window.report));throw e});
  await page.evaluate(()=>Array.from(document.querySelectorAll('button')).find(e=>e.textContent==='Start guidance').click());
  await page.waitForFunction(()=>report?.phase==='guidance');
+ await page.context().setOffline(true);
+ await page.waitForFunction(()=>document.querySelector('.tabloh-nav-status')?.textContent.includes('following the current route'));
+ assert.equal(await page.evaluate(()=>report?.phase),'guidance');
  await page.evaluate(()=>fix(29.99955,31,180));
  await page.waitForFunction(()=>report.routeIndex>0);
  await page.evaluate(()=>fix(29.99918,31.00032,90));
@@ -106,6 +109,7 @@ const routed={distance:270,duration:40,geometry:{type:'LineString',coordinates:l
  await page.evaluate(()=>fix(29.9992,31.0007,90));
  await page.waitForFunction(()=>document.querySelector('.cockpit-v4-map .tabloh-vehicle-arrow').style.transform==='rotate(0deg)');
  assert.deepEqual(errors,[]);
- console.log('PASS: Compact and expanded Leaflet marker, actual turn, route progress, manual drag, recenter, landscape heading-up and return to compact preserve active guidance.');
+ await page.context().setOffline(false);
+ console.log('PASS: Offline continuation, compact and expanded Leaflet marker, actual turn, route progress, manual drag, recenter, landscape heading-up and return to compact preserve active guidance.');
  }finally{await browser.close()}
 })().catch(err=>{console.error(err);process.exitCode=1});

@@ -40,19 +40,33 @@ class Element{
  replaceChildren(){this.children=[]}
  addEventListener(event,fn){this.handlers.set(event,fn)}
  dispatchEvent(event){this.handlers.get(event.type)?.(event)}
+ cloneNode(){const result=new Element();result.children=[...this.children];result.value=this.value;return result}
  get childElementCount(){return this.children.length}
 }
-async function ui(localPack=null, shared=false){
+async function ui(localPack=null, shared=false,options={}){
  const elements=Object.fromEntries(['navigationPanel','navJourney','navSettings','navDestination','navMode','navAvoidTolls','navAvoidHighways'].map(k=>[k,new Element()]));elements.navMode.value='driving';
  const document=new Element();Object.assign(document,{createElement:()=>new Element(),getElementById:id=>elements[id],documentElement:{lang:'en'},body:{dataset:{}},activeElement:null,querySelector:()=>null,querySelectorAll:()=>[],hidden:false});
- let fix,failedFix,mapClick,latest,requests=0,clearWatches=0,time=Date.now(),pending,hold=false,fail=false;
- const places=new Map(),timers=new Map(),listeners=new Map();
+ let fix,failedFix,mapClick,latest,requests=0,clearWatches=0,time=options.time??Date.now(),pending,hold=false,fail=false;
+ const places=new Map(),timers=new Map(),listeners=new Map(),session=options.session||new Map(),downloads=[];
  let acquired=0,requestingPermission=false;
  const gps=shared?{locate(){acquired++},acquireNavigation(){acquired++},releaseNavigation(){},isRequestingPermission:()=>requestingPermission}:null;
  const summary=[],lines=[];
  const handle={addTo(){return this},remove(){},setLatLng(){},getBounds(){return []}};
  const L={map(){let center={lat:30,lng:31};return {setView([lat,lng]){center={lat,lng};return this},panTo([lat,lng]){center={lat,lng}},getCenter(){return center},distance({lat,lng},[y,x]){return Math.hypot(y-lat,x-lng)*111000},getZoom(){return 16},fitBounds(){},invalidateSize(){},on(type,handler){if(type==='click')mapClick=handler}}},tileLayer:()=>handle,circleMarker:()=>handle,geoJSON:()=>handle};
  const root={document,confirm:()=>true,localStorage:{getItem:key=>places.get(key),setItem:(key,value)=>places.set(key,value)},TablohNavigationCore:core,L,navigator:{geolocation:{watchPosition(success,failure){fix=success;failedFix=failure;return 0},clearWatch(){clearWatches++}}},speechSynthesis:{cancel(){},speak(msg){lines.push(msg.text)}},addEventListener(type,handler){const list=listeners.get(type)||[];list.push(handler);listeners.set(type,list)},dispatchEvent(e){if(e.type==='tabloh-drive-navigation-summary'){latest=e.detail;summary.push(e.detail.phase)}for(const fn of listeners.get(e.type)||[])fn(e);}};
+ root.sessionStorage={getItem:key=>session.get(key),setItem:(key,value)=>session.set(key,value),removeItem:key=>session.delete(key)};
+ root.navigator.onLine=options.online!==false;
+ if(options.native){
+  let installed=false;
+  const profiles=Object.fromEntries(['economy','balanced','extended'].map(p=>[p,{total:2000000,received:0,installed:false}]));
+  root.TablohOfflineTrip=require('../cockpit/offline-trip.js');
+  root.TablohNativeTrip={connect(cap,onChange){return {
+   info:{profiles},setWifiOnly(){},region:{id:'test',profile:'balanced'},
+   plan(){return {state:installed?'installed':'available',bytes:2000000,remaining:2000000,region:{id:'test',nativeTrip:true,profile:'balanced'}}},
+   async download(signal,report,profile,requireWifi){downloads.push({profile,requireWifi});installed=true;return true},
+   async route(){return null}
+  }}};
+ }
  if(gps)root.TablohGpsScreen=gps;
  if(localPack){
   root.TablohOfflineRouting=require('../cockpit/offline-routing.js');
@@ -70,10 +84,11 @@ async function ui(localPack=null, shared=false){
  vm.runInContext(fs.readFileSync(require.resolve('../cockpit/routing-service.js'),'utf8'),cell);
  vm.runInContext(fs.readFileSync(require.resolve('../cockpit/hybrid-navigation.js'),'utf8'),cell);
  document.dispatchEvent({type:'DOMContentLoaded'});
- const children=node=>node.children.flatMap(x=>[x,...children(x)]);
+ const children=node=>node?.children?.flatMap(x=>typeof x==='string'?[]:[x,...children(x)])||[];
  const button=label=>[...children(elements.navJourney),...children(elements.navSettings)].find(x=>x.textContent===label||x.attributes['aria-label']===label);
  const flush=()=>new Promise(r=>setImmediate(r));
- return {latest:()=>latest,summary,lines,requests:()=>requests,clearWatches:()=>clearWatches,time:()=>time,
+ return {latest:()=>latest,summary,lines,requests:()=>requests,clearWatches:()=>clearWatches,time:()=>time,session,downloads,
+  network:async value=>{root.navigator.onLine=value;root.dispatchEvent({type:value?'online':'offline'});await flush()},
   acquireCount:()=>acquired,setPermissionPending:value=>{requestingPermission=value},hasLocationDeadline:()=>timers.has(12000),
   sharedFix:async p=>{time+=1000;root.dispatchEvent({type:'tabloh-gps-fix',detail:{phase:'located',fix:{lat:p[1],lon:p[0],accuracy:4,timestamp:time}}});await flush()},
 
@@ -268,4 +283,52 @@ test('driver marker uses course relative to the rendered orientation and reserve
  assert.equal(offscreen(map,[100,490]),true);assert.equal(offscreen(map,[100,200]),false);
  assert.deepEqual(remainingLine([[0,0],[2,0],[2,2]],1.5),[[2,1],[2,2]]);
  assert.deepEqual(remainingLine([[0,0],[2,0]],1),[]);
+});
+
+test('internet loss keeps written turns and locally saved route; off-route never emits stale turns',async()=>{
+ const a=await ui();
+ await a.press('Choose on map');a.choose(coords.at(-1));await a.press('Preview route');
+ await a.fix(point(0));await a.press('Start guidance');
+ assert.equal(a.session.size,1);
+ await a.network(false);assert.equal(a.latest().phase,'guidance');assert.match(a.status(),/Offline.*current route/);
+ await a.fix([31.0019,30]);assert.match(a.latest().instruction,/Turn left/);
+ assert.equal(a.requests(),1);
+ for(let i=0;i<4;i++)await a.fix([31.01+i*.0002,30.004]);
+ assert.equal(a.latest().phase,'waiting');assert.match(a.latest().instruction,/recalculation needs internet/);
+ assert.equal(a.latest().nextTurn,null);assert.equal(a.requests(),1);
+ await a.fix([31.002,30.0004]);assert.equal(a.latest().phase,'guidance');
+ await a.press('Stop guidance');assert.equal(a.session.size,0);
+});
+test('a saved session route restores silently as a preview with no network route request',async()=>{
+ const a=await ui();
+ await a.press('Choose on map');a.choose(coords.at(-1));await a.press('Preview route');
+ await a.fix(point(0));await a.press('Start guidance');
+ const b=await ui(null,true,{session:a.session,online:false,time:a.time()+10});
+ await b.openFromCard();
+ assert.equal(b.latest().phase,'preview');assert.match(b.status(),/Route restored/);
+ assert.equal(b.requests(),0);assert.equal(b.lines.length,0);
+ await b.sharedFix(point(0));await b.press('Start guidance');
+ assert.equal(b.latest().phase,'guidance');assert.equal(b.requests(),0);
+});
+test('a covered route downloads in background only after Wi-Fi opt-in',async()=>{
+ const a=await ui(null,false,{native:true});
+ await a.press('Choose on map');a.choose(coords.at(-1));await a.press('Preview route');await a.fix(point(0));await a.press('Start guidance');
+ assert.equal(a.downloads.length,0);
+ const toggle=a.button('Auto-download trip package over Wi-Fi only');
+ toggle.checked=true;toggle.onchange();await new Promise(r=>setImmediate(r));
+ assert.deepEqual(a.downloads,[{profile:'balanced',requireWifi:true}]);
+ assert.match(a.status(),/rerouting possible within coverage/);
+ await a.fix(point(1));assert.equal(a.downloads.length,1);
+});
+
+test('off-route without internet can reroute on a real local graph covering the detour',async()=>{
+ const detour=[31.002,30.003];
+ const pack={schema:'tabloh-offline-roads/1',profile:'motorcar-directed-turn-aware',id:'fixture-roads',name:'QA local area',source:'https://example.test/roads',license:'test',attribution:'Test data',updated:'2026-11-30',bounds:[30.99,29.99,31.01,30.01],nodes:[...coords,detour],edges:[...coords.slice(1).map((_,i)=>[i,i+1,100,10,'Road']),[5,3,220,22,'Detour']]};
+ const a=await ui(pack);
+ await a.press('Choose on map');a.choose(coords.at(-1));await a.press('Preview route');
+ await a.fix(point(0));await a.press('Start guidance');assert.equal(a.latest().source,'online');
+ await a.network(false);
+ for(let i=0;i<4;i++)await a.fix(detour);
+ assert.equal(a.latest().phase,'guidance');assert.equal(a.latest().source,'downloaded');
+ assert.equal(a.requests(),1,'no online route request after disconnect');
 });

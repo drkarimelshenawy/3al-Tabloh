@@ -67,7 +67,7 @@
     return {state:pack.installed?'installed':'available',region:{...region,profile},
      bytes:Math.max(0,pack.total-pack.received),remaining:Math.max(0,pack.total-pack.received)};
    },
-   async download(signal,report,profile='balanced'){
+   async download(signal,report,profile='balanced',requireWifi=false){
     signal.throwIfAborted();
     const pause=()=>{void plugin.pause().catch(()=>{})};
     signal.addEventListener('abort',pause,{once:true});
@@ -77,7 +77,7 @@
      busy=true;
      try{const info=await refresh();const pack=info.profiles[profile];report({received:pack.received,total:pack.total})}catch{}finally{busy=false}
     },500);
-    try{await plugin.download({wifiOnly,profile});await refresh();return !!state?.profiles?.[profile]?.installed}
+    try{await plugin.download({wifiOnly:requireWifi||wifiOnly,profile});await refresh();return !!state?.profiles?.[profile]?.installed}
     finally{clearInterval(progress);signal.removeEventListener('abort',pause);await refresh().catch(()=>{})}
    },
    async route(from,to,alternatives,core){
