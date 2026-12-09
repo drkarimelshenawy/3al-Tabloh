@@ -18,6 +18,10 @@ test('parity rejects modified, missing and extra non-platform files',()=>{
    put(n,'assets/'+file,fs.readFileSync(path.join(__dirname,'..','src','native',file)));
   put(w,'assets/shared.js','same');put(n,'assets/shared.js','same');
   assert.equal(parity(w,n).shared.length,1);
+  const invalidDownload='offline-data/unlisted-region/map.pmtiles';
+  put(w,invalidDownload,'unexpected');
+  assert.throws(()=>parity(w,n),/Hosted trip manifest does not match source/);
+  fs.rmSync(path.join(w,'offline-data'),{recursive:true});
   const icon='assets/icon-maskable-512.png';
   put(w,icon,'web maskable');
   put(w,'manifest.webmanifest',JSON.stringify({icons:[{src:icon,purpose:'any'}]}));

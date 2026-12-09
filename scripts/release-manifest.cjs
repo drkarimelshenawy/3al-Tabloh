@@ -11,8 +11,36 @@ function inventory(dir){
  }}
  visit(dir);return result;
 }
+function hostedTripFiles(web){
+ const hosted=new Set(),packages=new Set();
+ for(const file of web.keys()){
+  if(!file.startsWith('offline-data/'))continue;
+  const match=/^offline-data\/([a-z0-9][a-z0-9-]*)\//.exec(file);
+  if(!match)throw Error('Invalid hosted trip asset '+file);
+  packages.add(match[1]);
+ }
+ for(const pack of packages){
+  const prefix='offline-data/'+pack+'/';
+  const manifestPath=prefix+'manifest.json',readmePath=prefix+'README.md';
+  const source=path.join(root,manifestPath);
+  if(!fs.existsSync(source)||web.get(manifestPath)!==hash(source))
+   throw Error('Hosted trip manifest does not match source '+pack);
+  const manifest=JSON.parse(fs.readFileSync(source,'utf8'));
+  hosted.add(manifestPath);
+  if(web.get(readmePath)!==hash(path.join(root,readmePath)))throw Error('Hosted trip attribution does not match source '+pack);
+  hosted.add(readmePath);
+  for(const chunk of manifest.chunks){
+   if(!/^[a-z0-9.-]+$/.test(chunk.file)||!/^[a-f0-9]{64}$/.test(chunk.sha256))
+    throw Error('Invalid hosted trip manifest chunk '+pack);
+   const name=prefix+chunk.file;
+   if(hosted.has(name)||web.get(name)!==chunk.sha256)throw Error('Missing or mismatched hosted trip chunk '+name);
+   hosted.add(name);
+  }
+ }
+ return hosted;
+}
 function parity(web,native){
- const w=inventory(web),n=inventory(native);
+ const w=inventory(web),n=inventory(native),hosted=hostedTripFiles(w);
  const removed=new Set(['sw.js','manifest.webmanifest','assets/pwa.js','version.json']);
  // The browser manifest's maskable icon is a web-install asset; the native
  // launcher resources are built separately. If a native page still uses the
@@ -30,6 +58,7 @@ function parity(web,native){
  const shared=[];
  for(const [p,h] of w){
   if(added.has(p))throw Error('Android adapter leaked into Web bundle '+p);
+  if(hosted.has(p)){if(n.has(p))throw Error('Hosted trip download included in Android '+p);continue}
   if(removed.has(p)){if(n.has(p))throw Error('Unexpected Android PWA asset '+p);continue}
   if(!n.has(p))throw Error('Missing Android asset '+p);
   if(changed.has(p)){if(h===n.get(p))throw Error('Missing Android HTML adaptation '+p);continue}

@@ -6,6 +6,7 @@ on:
     paths:
       - .github/workflows/qa-native-navigation.yml
       - scripts/android-native-map-ui-qa.cjs
+      - scripts/release-manifest.cjs
       - src/native/android/TablohNativeMapActivity.java
 
 permissions:
@@ -115,7 +116,7 @@ jobs:
         if: always()
         run: |
           test -s benchmark-evidence/installed-ui-result.json
-          node -e 'const r=require("./benchmark-evidence/installed-ui-result.json"); if (r.drive!=="passed" || r.autohome!=="passed") process.exit(1); console.log(JSON.stringify(r));'
+          node -e 'const r=require("./benchmark-evidence/installed-ui-result.json"); if (r.drive!=="passed" || r.autohome!=="passed" || r.integrated!=="passed") process.exit(1); console.log(JSON.stringify(r));'
 
       - name: Record benchmark evidence without using the artifact quota
         if: always()
