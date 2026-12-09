@@ -20,7 +20,7 @@
  .precision-ui[data-runtime=drive] .drive-next-turn{top:auto;bottom:7px}
 }
 @media (orientation:landscape) and (max-height:320px) {
- .precision-ui[data-runtime=drive] .drive-next-turn{top:auto;bottom:5px;padding:4px 6px;gap:5px}
+ .precision-ui[data-runtime=drive] .drive-next-turn{bottom:6px;padding:3px 1px 3px 4px;gap:3px}
  .precision-ui[data-runtime=drive] .drive-next-turn-words{font-size:13px;line-height:1.15;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
  .precision-ui[data-runtime=drive] .drive-next-turn-distance{font-size:11px}
  .precision-ui[data-runtime=drive] .nav-compass .drive-next-turn svg{width:24px}

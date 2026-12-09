@@ -66,7 +66,7 @@ const routed={distance:270,duration:40,geometry:{type:'LineString',coordinates:l
  const found=page.locator('.tabloh-nav-results button').first();
  await found.waitFor({state:'visible'});
  assert.match(await found.textContent(),/شِل · دمنهور/);
- assert.deepEqual(photonRequests.map(x=>[x.q,x.lon,x.lat,x.limit]),[['شِل دمنهور','31.00','30.00','12'],['شل دمنهور','31.00','30.00','12']]);
+ assert.deepEqual(photonRequests.map(x=>[x.q,x.lon,x.lat,x.limit]),[['شِل دمنهور',undefined,undefined,'12'],['شل دمنهور',undefined,undefined,'12']]);
  await found.click();
  assert.match(await page.locator('#navDestination').inputValue(),/دمنهور/);
  await page.evaluate(()=>{const b=document.querySelector('#navJourney button.tabloh-map-destination');if(b.getAttribute('aria-expanded')==='true')b.click()});

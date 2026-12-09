@@ -603,26 +603,30 @@ html[lang=en] .precision-ui .auto-stage > * {direction:ltr}
  }
 }
 
-/* Active-turn overlay on the existing map: visual only, no extra controls. */
+/* Keep the turn strip between the left controls and lower-right recenter target. */
 .precision-ui[data-runtime=drive] .nav-compass.has-next-turn .drive-route-caption {visibility:hidden}
 .precision-ui .drive-next-turn {
- position:absolute;z-index:4;left:8px;bottom:76px;display:flex;direction:ltr;align-items:center;
- gap:clamp(7px,1.4vmin,14px);max-width:calc(100% - 16px);box-sizing:border-box;
- padding:clamp(5px,1.2vmin,12px) clamp(8px,1.6vmin,18px);border:1px solid #d8b575;
- border-radius:clamp(10px,2.5vmin,21px);background:#081723f5;box-shadow:0 4px 14px #0008;pointer-events:none;
+ position:absolute;z-index:4;inset:auto 62px 12px 54px;margin-inline:auto;
+ display:grid;grid-template-columns:auto minmax(0,1fr) 44px;direction:ltr;align-items:center;
+ gap:clamp(4px,1vmin,9px);max-width:360px;box-sizing:border-box;
+ padding:4px 3px 4px 7px;border:1px solid #d8b575;
+ border-radius:12px;background:rgb(8 23 35 / .88);box-shadow:0 2px 8px #0005;pointer-events:none;
 }
 .precision-ui .nav-compass .drive-next-turn svg {
- flex:none;width:clamp(24px,8vmin,54px);height:auto;fill:none;stroke:#64e7fb;stroke-width:4;
+ flex:none;width:clamp(22px,6.6vmin,40px);height:auto;fill:none;stroke:#64e7fb;stroke-width:4;
  stroke-linecap:round;stroke-linejoin:round;
 }
 .precision-ui .drive-next-turn-copy {display:grid;gap:2px;min-width:0;border-left:1px solid #d8b575;padding-left:clamp(6px,1.2vmin,12px)}
 html[lang=ar] .precision-ui .drive-next-turn-copy {direction:rtl}
 .precision-ui .drive-next-turn-distance {color:#eef8ff;font-size:clamp(12px,3vmin,20px);line-height:1.15}
 .precision-ui .drive-next-turn-trip {color:#dcebf5;font-size:clamp(10px,1.8vmin,14px);line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.precision-ui .drive-next-turn-words {color:#f5d59b;font-size:clamp(14px,3.9vmin,27px);line-height:1.15;overflow-wrap:anywhere}
-@media (orientation:landscape) and (max-height:540px) {
- .precision-ui .drive-next-turn {top:8px;bottom:auto}
+.precision-ui .drive-next-turn-words {color:#f5d59b;font-size:clamp(13px,3.35vmin,21px);line-height:1.15;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.precision-ui .drive-next-turn .drive-next-turn-dismiss {
+ display:grid;place-items:center;pointer-events:auto;cursor:pointer;touch-action:manipulation;
+ box-sizing:border-box;width:44px;height:44px;min-height:44px;margin:0;padding:0;border:0;
+ border-radius:8px;background:transparent;color:#f5ead1;font:400 22px/1 sans-serif;
 }
+.precision-ui .drive-next-turn-dismiss:focus-visible{outline:2px solid #ffe2a6;outline-offset:-3px}
 
 .precision-ui[data-runtime=drive] .nav-compass[data-live-map=true] > svg.drive-route-line {display:none}
 
@@ -650,7 +654,6 @@ html[lang=ar] .precision-ui .drive-next-turn-copy {direction:rtl}
   width:44px;height:44px;padding:0;border:1px solid #7596a9;border-radius:11px;background:#0b2337ee;
  }
  .precision-ui[data-runtime=drive] .navigation-tools button:first-child span {display:none}
- .precision-ui[data-runtime=drive] .drive-next-turn {top:58px;bottom:auto}
 }
 /* Use the space left of the dock, without putting controls over the map. */
 @media (orientation:landscape) and (min-width:620px) and (min-height:265px) {

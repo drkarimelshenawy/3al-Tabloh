@@ -3,7 +3,7 @@
 'use strict';
 const PHASES=new Set(['idle','preview','guidance','waiting','rerouting','arrived']);
 const SVG='http://www.w3.org/2000/svg';
-const renderedRoutes=new WeakMap();
+const renderedRoutes=new WeakMap(),dismissedTurns=new WeakMap();
 const icons={
  left:['M28 29v-7c0-5-4-9-9-9H7','M14 6l-7 7 7 7'],
  right:['M8 29v-7c0-5 4-9 9-9h12','M22 6l7 7-7 7'],
@@ -19,9 +19,13 @@ function renderTurn(target,summary,phase,say){
  const doc=target.ownerDocument,direction=summary?.turnDirection;
  let card=target.querySelector('.drive-next-turn');
  const instruction=String(summary?.turnLabel||summary?.instruction||'').trim().slice(0,88);
+ if(['idle','preview','arrived'].includes(phase))dismissedTurns.delete(target);
  if(phase!=='guidance'||!Object.hasOwn(icons,direction)||!instruction){
   card?.remove();target.classList.remove('has-next-turn');return;
  }
+ const key=String(summary.turnKey??(direction+':'+instruction));
+ if(dismissedTurns.get(target)===key){card?.remove();target.classList.add('has-next-turn');return}
+ if(dismissedTurns.has(target))dismissedTurns.delete(target);
  if(!card){
   card=doc.createElement('span');card.className='drive-next-turn';
   const icon=doc.createElementNS(SVG,'svg');icon.setAttribute('viewBox','0 0 36 36');icon.setAttribute('aria-hidden','true');
@@ -29,8 +33,16 @@ function renderTurn(target,summary,phase,say){
   const distance=doc.createElement('span');distance.className='drive-next-turn-distance';
   const words=doc.createElement('strong');words.className='drive-next-turn-words';
   const trip=doc.createElement('span');trip.className='drive-next-turn-trip';trip.dir='auto';
-  copy.append(distance,words,trip);card.append(icon,copy);target.append(card);
+  const close=doc.createElement('button');close.type='button';close.className='drive-next-turn-dismiss';
+  const closeLabel=say('إخفاء التعليمة الحالية','Hide this instruction');
+  close.setAttribute('aria-label',closeLabel);close.title=closeLabel;close.textContent='×';
+  close.addEventListener('click',event=>{
+   event.stopPropagation();dismissedTurns.set(target,card.dataset.turnKey);card.remove();
+   if(target.tabIndex>=0)target.focus({preventScroll:true});
+  });
+  copy.append(distance,words,trip);card.append(icon,copy,close);target.append(card);
  }
+ card.dataset.turnKey=key;
  if(card.dataset.direction!==direction){
   const svg=card.querySelector('svg');
   svg.replaceChildren(...icons[direction].map(d=>{const p=doc.createElementNS(SVG,'path');p.setAttribute('d',d);return p}));

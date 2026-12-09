@@ -109,7 +109,7 @@
   });
   doc.addEventListener('click',event=>{
    const target=event.target?.closest?.('.auto-nav .nav-compass,.auto-nav .navigation-tools button,[data-auto-action="navigation"]');
-   if(!target||target.closest('#navigationPanel')||event.target.closest('.parked-video-entry,.parked-video-panel')||event.target.closest('.cockpit-v4-map,.cockpit-v4-map-control'))return;
+   if(!target||target.closest('#navigationPanel')||event.target.closest('.parked-video-entry,.parked-video-panel,.drive-next-turn-dismiss')||event.target.closest('.cockpit-v4-map,.cockpit-v4-map-control'))return;
    event.preventDefault();event.stopImmediatePropagation();
    if(!safe())return;
    if(target===preview&&legacy.querySelector('.tabloh-map')){
