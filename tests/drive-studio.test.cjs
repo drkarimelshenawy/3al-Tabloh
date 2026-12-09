@@ -35,14 +35,14 @@ test('Preference save and read touch only one scoped key',()=>{
  assert.deepEqual(studio.read({getItem(){throw Error('blocked')}}),{skin:'original',scene:'original'});
  assert.equal(studio.save({setItem(){throw Error('blocked')}},{skin:'rally',scene:'pilot'}),false);
 });
-test('Eight CSS designs and scenes, visual previews, and reset control are installed',()=>{
+test('Retired theme previews stay in source but do not ship in the cockpit interface',()=>{
  const css=read('cockpit/drive-design-studio.css');
  const html=read('cockpit/index.html');
  for(const t of studio.THEMES)assert.ok(css.includes('data-drive-skin="'+t.id+'"'),t.id);
  for(const t of studio.SCENES)assert.ok(css.includes('data-drive-scene="'+t.id+'"'),t.id);
- for(const token of ['driveStudioSkins','driveStudioScenes','driveStudioCurrent','driveStudioReset','driveStudioStatus','drive-design-studio.js?v=2','drive-design-studio.css?v=2'])assert.ok(html.includes(token),token);
+ for(const token of ['driveStudioSkins','driveStudioScenes','driveStudioCurrent','driveStudioReset','driveStudioStatus','drive-design-studio.js?v=2','drive-design-studio.css?v=2'])assert.ok(!html.includes(token),token);
  const sw=read('sw.js');
- for(const token of ['drive-design-studio.js?v=2','drive-design-studio.css?v=2'])assert.ok(sw.includes(token),token);
+ for(const token of ['drive-design-studio.js?v=2','drive-design-studio.css?v=2'])assert.ok(!sw.includes(token),token);
  assert.match(css,/prefers-reduced-motion/);
  assert.match(css,/@media\(max-width:600px\)/);
 });

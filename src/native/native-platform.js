@@ -181,6 +181,10 @@
   function handleBack({ canGoBack = false } = {}) {
     // Preserve in-flight transactions; the shared app sets these while saving.
     if (d.querySelector('[data-busy="1"],[data-saving="1"]')) return 'busy';
+    // Drive Mode and AutoHome own their in-document popup stack. Never fall
+    // through to the module's root exit while a local layer handled Back.
+    const cockpitBack = w.TablohCockpitBack?.handle();
+    if (cockpitBack) return cockpitBack;
     // Experimental Integration V3 dialog only; leave every existing Back path unchanged.
     const labClose = d.querySelector('#tabloh-integration-lab[open] header button,#tabloh-integration-nav[open] .precision-action-close');
     if (labClose) { labClose.click(); return 'integration-lab'; }

@@ -397,6 +397,10 @@ function init(){
   void refresh();
  }
  const onMediaChanged=()=>{if(live&&!doc.hidden)void refresh()};
+ doc.addEventListener('tabloh-drive-media-default-changed',()=>{
+  prefs=safePrefs(root.localStorage);prefsRevision++;pendingResumePackage='';
+  if(!doc.hidden&&!disposed)void refresh();
+ });
  root.addEventListener('tabloh-media-changed',onMediaChanged);
  root.addEventListener('tabloh-speed',syncPlay);
  doc.addEventListener('visibilitychange',()=>{if(doc.hidden){stopPoll();queued=false;if(live)clearArt()}else startPoll()});

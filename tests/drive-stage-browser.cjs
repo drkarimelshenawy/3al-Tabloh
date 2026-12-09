@@ -103,8 +103,15 @@ const path=require('node:path'),http=require('node:http');
    await publish('idle');
    assert.equal(await page.locator('.drive-route-line').count(),0);
    await page.route('https://tile.openstreetmap.org/**',route=>route.abort());
-   page.once('dialog',dialog=>dialog.accept());
-   await page.locator('.auto-nav .nav-compass').press('Enter');
+   await page.evaluate(()=>localStorage.setItem('3al-tabloh:online-map-consent:v2','accepted'));
+   if(mode==='drive'){
+    await page.locator('.auto-nav .navigation-tools [data-auto-action="navigation"]').click();
+    const consent=page.locator('#navigationPanel.tabloh-map-consent-only');
+    if(await consent.isVisible())await consent.getByRole('button',{name:'اعرض الخريطة',exact:true}).click();
+   }else{
+    page.once('dialog',dialog=>dialog.accept());
+    await page.locator('.auto-nav .nav-compass').press('Enter');
+   }
    const expanded=page.locator('#navigationPanel.tabloh-map-expanded .tabloh-map');
    await expanded.waitFor();
    const expandedBox=await expanded.boundingBox();
@@ -135,17 +142,20 @@ const path=require('node:path'),http=require('node:http');
    await page.locator('#navigationPanel .tabloh-map-back').click();
    assert.equal(await page.locator('#navigationPanel').evaluate(p=>p.open),false);
    assert.equal(await page.locator('.parked-video-entry').isVisible(),false);
-   await page.locator('.auto-dock [data-auto-action="media"]').evaluate(button=>button.click());
+   await page.locator('.precision-media-source').evaluate(button=>button.click());
    const choose=page.getByRole('button',{name:en?'Choose a local audio file':'اختيار ملف صوتي من الجهاز'});
    await choose.click();
    assert.equal(await page.locator('#localMediaPanel').evaluate(p=>p.open),true);
    await page.keyboard.press('Escape');
-   for(const [action,id] of [['gps','gpsPanel'],['obd','obdWifi']]){
-    // Open from the finished UI; never start a real adapter, GPS, or audio session.
-    await page.locator('.auto-dock [data-auto-action="'+action+'"]').evaluate(button=>button.click());
-    assert.equal(await page.locator('#'+id).evaluate(p=>p.open),true);
-    await page.keyboard.press('Escape');
+   if(mode==='drive'){
+    assert.equal(await page.locator('.auto-dock [data-auto-action="gps"]').count(),0);
+    await page.locator('.drive-speed-source-shortcut').click();
+    await page.locator('#cockpit-settings-drive-speed select').waitFor();
+    await page.keyboard.press('Escape');await page.keyboard.press('Escape');
    }
+   await page.locator('.auto-signals button').last().evaluate(button=>button.click());
+   assert.equal(await page.locator('#obdWifi').evaluate(p=>p.open),true);
+   await page.keyboard.press('Escape');
    await page.reload();
    assert.equal(await page.locator('.auto-stage').count(),1);
    assert.equal(await page.locator('#mediaPlayer').count(),1);

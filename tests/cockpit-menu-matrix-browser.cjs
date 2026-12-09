@@ -180,45 +180,26 @@ async function check(page,panel,control,expectSticky,label){
     };
     if(mode==='drive'){
      await use('apps','#driveAppsPanel');
-     await use('gps','#gpsPanel');
+     assert.equal(await page.locator(rail+' [data-auto-action="gps"],'+rail+' [data-auto-action="navigation"]').count(),0);
      await use('obd','#obdWifi');
      await use('settings','#driveLauncherPanel');
-     for(const [action,selected] of [['design','#driveStudio'],['trips','#tripTrackingPanel']]) {
-      const settings=page.locator(rail+' [data-auto-action="settings"]');
-      const parent=page.locator('#driveLauncherPanel');
-      const nested=parent.locator('[data-auto-action="'+action+'"]');
-      try {
-       await settings.click({timeout:2500});
-       await nested.click({timeout:2500});
-       const panel=page.locator(selected+'[open]');
-       await panel.waitFor({timeout:2500});
-       assert.equal(await parent.evaluate(n=>n.open),false);
-       await check(page,panel,'.runtime-close',true,prefix+' '+action);
-       await page.keyboard.press('Escape');
-       assert.equal(await page.locator(selected).evaluate(n=>n.open),false);
-       await page.waitForFunction(({rail,action})=>{
-        const active=document.activeElement;
-        return active===document.querySelector(rail+' [data-auto-action="settings"]') ||
-          (document.querySelector('#driveLauncherPanel').open && active===document.querySelector('#driveLauncherPanel [data-auto-action="'+action+'"]'));
-       },{rail,action},{timeout:1250}).catch(async()=>{
-        assert.fail(prefix+' '+action+' nested Escape focus: '+await page.evaluate(()=>document.activeElement?.outerHTML.slice(0,300)));
-       });
-       if(await parent.evaluate(n=>n.open)) await parent.locator('.runtime-close').click();
-       worked.push(action);
-      }catch(error){
-       failures.push(prefix+' '+action+': '+error.message); console.error(prefix+' '+action+': '+error.message);
-       await page.locator(selected).evaluate(node=>{node.open=false;}).catch(()=>{});
-       await parent.evaluate(node=>{node.open=false;});
-      }
-     }
+     const parent=page.locator('#driveLauncherPanel');
+     await page.locator(rail+' [data-auto-action="settings"]').click();
+     await parent.locator('[data-settings-section=theme]').click();
+     await parent.locator('#cockpit-settings-drive-theme .settings-deck-empty').waitFor();
+     await page.keyboard.press('Escape');
+     assert.equal(await parent.evaluate(n=>n.open),true);
+     await page.keyboard.press('Escape');
+     assert.equal(await parent.evaluate(n=>n.open),false);
      await use('launcher','#precisionHomeChoice',true);
      if(width>=640&&width>height){
       const opts=page.locator('.navigation-tools button[aria-label="'+(language==='ar'?'إعدادات الملاحة':'Navigation settings')+'"]');
       await opts.click({timeout:2500});
-      const navPanel=page.locator('#navigationPanel[open]:not(.tabloh-map-expanded)');
+      const navPanel=page.locator('#navSettingsDialog[open]');
+      await navPanel.waitFor();
       const navBox=await navPanel.boundingBox();
-      assert.ok(navBox&&navBox.width<=341&&navBox.height<=height*.76+1,prefix+' map menu is not compact');
-      await navPanel.locator('.runtime-close').click();
+      assert.ok(navBox&&navBox.width<=width&&navBox.height<=height,prefix+' map settings fit the screen');
+      await page.keyboard.press('Escape');
      }
     }else{
      await use('apps','#driveAppsPanel');

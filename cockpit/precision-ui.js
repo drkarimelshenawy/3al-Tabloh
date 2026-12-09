@@ -134,8 +134,8 @@ document.addEventListener('DOMContentLoaded',()=>queueMicrotask(()=>queueMicrota
  const garage=vehicle.querySelector('[data-auto-action="vehicle"]');
  const settingsPanel=document.getElementById('driveLauncherPanel');
  const settingsTarget=document.querySelector('.auto-dock [data-auto-action="design"]');
- if(settingsTarget){settingsTarget.dataset.autoAction='settings';settingsTarget.setAttribute('aria-label',say('إعدادات القيادة واللانشر','Driving and launcher settings'));settingsTarget.title=settingsTarget.getAttribute('aria-label')}
- if(settingsPanel){const design=document.createElement('button');design.type='button';design.dataset.autoAction='design';design.textContent=say('تخصيص التصميم','Customize design');settingsPanel.append(design);const trips=document.createElement('button');trips.type='button';trips.dataset.autoAction='trips';trips.textContent=say('إدارة الرحلة','Trip manager');settingsPanel.append(trips)}
+ if(settingsTarget){settingsTarget.dataset.autoAction='settings';settingsTarget.setAttribute('aria-label',(mode==='drive'?say('إعدادات Drive Mode','Drive Mode settings'):say('إعدادات AutoHome','AutoHome settings')));settingsTarget.title=settingsTarget.getAttribute('aria-label')}
+
  garage.classList.add('vehicle-open');garage.title=say('فتح الجراج','Open Garage');
  const trip=document.createElement('button');trip.type='button';trip.className='precision-trip';trip.textContent=say('الرحلة','Trip');trip.onclick=()=>{const panel=document.getElementById('tripTrackingPanel');if(panel){main.querySelectorAll(':scope > details[open]').forEach(p=>p.open=false);panel.open=true;panel.querySelector('button:not([disabled])')?.focus({preventScroll:true})}else location.assign('../trips/index.html')};document.querySelector('.auto-stage').append(trip);
  if(mode==='autohome'){
@@ -203,11 +203,11 @@ document.addEventListener('DOMContentLoaded',()=>queueMicrotask(()=>queueMicrota
     prefs.write({title:select.value,custom:custom.value.trim().slice(0,28),showAndroidBars:showBars.checked});
     bar.querySelector('strong').textContent=prefs.title();settings.close();
    });
-   const studio=document.getElementById('driveStudio');
+   const homeSettings=document.getElementById('driveLauncherPanel');
    const customize=document.createElement('button');customize.type='button';customize.className='precision-pref-open';
    customize.textContent=say('اسم AutoHome ووضع الشاشة','AutoHome title and screen mode');
-   customize.addEventListener('click',()=>{if(studio)studio.open=false;openPrefs()});
-   studio?.querySelector('.config-inside')?.prepend(customize);
+   customize.addEventListener('click',()=>{openPrefs()});
+   homeSettings?.querySelector('.config-inside')?.prepend(customize);
    const sidebarHome=document.querySelector('.precision-sidebar [data-auto-action="launcher"]');
    // HOME on the launcher returns to its stage; don't open Android HOME settings.
    main.addEventListener('click',event=>{
