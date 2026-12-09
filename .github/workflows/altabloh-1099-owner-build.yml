@@ -58,6 +58,14 @@ jobs:
           npm run build
           npm run verify:bundle
           npm run check
+          # Keep the existing 8 MiB WebView budget; format only, no identifier
+          # mangling or compression transforms. Both Web and Android use these bytes.
+          for source in cockpit/hybrid-navigation.js cockpit/navigation-core.js cockpit/cockpit-v4.js cockpit/routing-service.js; do
+            npm exec --yes --package=terser@5.44.0 -- terser "$source" --comments all --output "$RUNNER_TEMP/packed.js"
+            node --check "$RUNNER_TEMP/packed.js"
+            test "$(stat -c %s "$RUNNER_TEMP/packed.js")" -lt "$(stat -c %s "$source")"
+            mv "$RUNNER_TEMP/packed.js" "$source"
+          done
           node --test tests/navigation-guidance.test.cjs tests/photon-search.test.cjs
           node scripts/build-pages.cjs
           node scripts/prepare-android.cjs
