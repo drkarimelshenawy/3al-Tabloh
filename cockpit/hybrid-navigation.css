@@ -241,3 +241,38 @@ body[data-runtime="drive"]:has(.cockpit-v4-map .leaflet-container)
 .tabloh-trip-download p { flex: 1 1 10rem; margin: 0; font-size: .82rem; }
 .tabloh-trip-download select, .tabloh-trip-download button { min-block-size: 44px; }
 body[data-driving-safety="active"] #navJourney .tabloh-trip-download { display: none; }
+
+/* The native view occupies this slot. Keep WebView controls outside its bounds. */
+#navigationPanel.tabloh-native-navigation.tabloh-map-expanded #navJourney {
+ display: grid;
+ grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+ align-content: stretch;
+ gap: 6px;
+ padding: 8px;
+ box-sizing: border-box;
+}
+#navigationPanel.tabloh-native-navigation.tabloh-map-expanded #navJourney > .tabloh-nav-map-tools,
+#navigationPanel.tabloh-native-navigation.tabloh-map-expanded #navJourney > .tabloh-map-options,
+#navigationPanel.tabloh-native-navigation.tabloh-map-expanded #navJourney > .tabloh-nav-guidance,
+#navigationPanel.tabloh-native-navigation.tabloh-map-expanded #navJourney > .tabloh-map,
+#navigationPanel.tabloh-native-navigation.tabloh-map-expanded #navJourney > .tabloh-nav-status {
+ position: static !important;
+ max-inline-size: none;
+ width: auto;
+}
+#navigationPanel.tabloh-native-navigation.tabloh-map-expanded #navJourney > .tabloh-map-options {
+ grid-row: 2;
+ max-height: min(28dvh, 12rem);
+}
+#navigationPanel.tabloh-native-navigation.tabloh-map-expanded #navJourney > .tabloh-nav-guidance {
+ grid-row: 3;
+ visibility: visible;
+}
+#navigationPanel.tabloh-native-navigation.tabloh-map-expanded #navJourney > .tabloh-map {
+ grid-row: 4;
+ height: auto;
+ background: #152739;
+}
+#navigationPanel.tabloh-native-navigation.tabloh-map-expanded #navJourney > .tabloh-nav-status {
+ grid-row: 5;
+}

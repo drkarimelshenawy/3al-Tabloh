@@ -17,7 +17,7 @@ if(!java.includes('super.onCreate(savedInstanceState);'))throw Error('MainActivi
 if(!java.includes('registerPlugin(TablohTripPlugin.class);'))java=java.replace('super.onCreate(savedInstanceState);','registerPlugin(TablohTripPlugin.class);\n        super.onCreate(savedInstanceState);');
 if(!java.includes('registerPlugin(TablohNavigationPlugin.class);'))java=java.replace('super.onCreate(savedInstanceState);','registerPlugin(TablohNavigationPlugin.class);\n        super.onCreate(savedInstanceState);');
 update(activity,java);
-for(const name of ['TablohTripPlugin.java','TablohTripService.java','TablohNavigationPlugin.java','TablohNativeMapActivity.java'])update(path.join(base,'java/com/altabloh/app',name),fs.readFileSync(path.join(root,'src/native/android',name),'utf8'));
+for(const name of ['TablohTripPlugin.java','TablohTripService.java','TablohNavigationPlugin.java','TablohNativeMapActivity.java','TablohNavigationMap.java'])update(path.join(base,'java/com/altabloh/app',name),fs.readFileSync(path.join(root,'src/native/android',name),'utf8'));
 
 for(const name of ['TripServiceTest.java','ObdDiagnosticPolicyTest.java']){const testSource=path.join(root,'src/native/tests',name),testTarget=path.join(base,'..','test/java/com/altabloh/app',name);if(!check)fs.mkdirSync(path.dirname(testTarget),{recursive:true});update(testTarget,fs.readFileSync(testSource,'utf8'));}
 for(const [folder,labels] of [

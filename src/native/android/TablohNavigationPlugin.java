@@ -5,6 +5,7 @@ import android.speech.tts.TextToSpeech;
 import java.util.Locale;
 @CapacitorPlugin(name="TablohNavigation")
 public class TablohNavigationPlugin extends Plugin {
+    private TablohNavigationMap navigationMap;
     private TextToSpeech voice;private boolean ready;
     @Override public void load(){getActivity().runOnUiThread(()->voice=new TextToSpeech(getContext(),status->ready=status==TextToSpeech.SUCCESS));}
     @PluginMethod public void speak(PluginCall call){
@@ -31,6 +32,83 @@ public class TablohNavigationPlugin extends Plugin {
             }catch(RuntimeException error){call.reject("map-preview-unavailable");}
         });
     }
-    @PluginMethod public void stop(PluginCall call){if(voice!=null)voice.stop();call.resolve();}
-    @Override protected void handleOnDestroy(){if(voice!=null){voice.stop();voice.shutdown();voice=null;}super.handleOnDestroy();}
+    @PluginMethod public void updateMap(PluginCall call) {
+        String operation = call.getString("operation", "");
+        JSObject data = call.getData();
+        getActivity().runOnUiThread(() -> {
+            if (getActivity().isFinishing() || getActivity().isDestroyed()) {
+                call.reject("map-unavailable");
+                return;
+            }
+            try {
+                switch (operation) {
+                    case "layout":
+                        String mode = call.getString("mode", "light");
+                        if (!java.util.Arrays.asList("light", "dark", "offline").contains(mode)) {
+                            call.reject("invalid-map-style");
+                            return;
+                        }
+                        if (navigationMap == null) {
+                            navigationMap = new TablohNavigationMap(getActivity(), getBridge().getWebView(),
+                                (name, value) -> notifyListeners(name, value));
+                        }
+                        navigationMap.layout(data, mode);
+                        break;
+                    case "camera":
+                        if (navigationMap != null) navigationMap.camera(data);
+                        break;
+                    case "fit":
+                        if (navigationMap != null) navigationMap.fit(data);
+                        break;
+                    case "draw":
+                        if (navigationMap != null) navigationMap.draw(data);
+                        break;
+                    case "hide":
+                        if (navigationMap != null) navigationMap.hide();
+                        break;
+                    case "dispose":
+                        disposeMap();
+                        break;
+                    default:
+                        call.reject("invalid-map-operation");
+                        return;
+                }
+                call.resolve();
+            } catch (RuntimeException error) {
+                disposeMap();
+                call.reject("map-unavailable", error);
+            }
+        });
+    }
+
+    private void disposeMap() {
+        if (navigationMap != null) {
+            navigationMap.destroy();
+            navigationMap = null;
+        }
+    }
+
+    @Override protected void handleOnPause() {
+        if (navigationMap != null) navigationMap.hide();
+        super.handleOnPause();
+    }
+
+    @Override protected void handleOnResume() {
+        super.handleOnResume();
+        if (navigationMap != null) notifyListeners("mapResume", new JSObject());
+    }
+
+    @Override protected void handleOnDestroy() {
+        disposeMap();
+        if (voice != null) {
+            voice.stop();
+            voice.shutdown();
+            voice = null;
+        }
+        super.handleOnDestroy();
+    }
+    @PluginMethod public void stop(PluginCall call) {
+        if (voice != null) voice.stop();
+        call.resolve();
+    }
 }
