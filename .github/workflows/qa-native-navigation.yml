@@ -38,7 +38,7 @@ jobs:
           cache-disabled: true
       - uses: android-actions/setup-android@v4
         with:
-          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0 ndk;27.3.13750724'
           log-accepted-android-sdk-licenses: 'false'
       - name: Confirm the previously verified app sources
         id: app
@@ -81,8 +81,10 @@ jobs:
           node scripts/configure-android.cjs
           node scripts/configure-android.cjs --check
           cd android
-          ./gradlew --no-daemon -Pandroid.injected.build.abi=x86_64 :app:assembleDebug
+          ./gradlew --no-daemon :app:assembleDebug
           test -s app/build/outputs/apk/debug/app-debug.apk
+          stat -c "%n %s bytes" app/build/outputs/apk/debug/app-debug.apk
+          "$ANDROID_HOME/build-tools/36.0.0/zipalign" -c -P 16 4 app/build/outputs/apk/debug/app-debug.apk
       - name: Prepare the installed-app UI driver
         run: |
           node --check scripts/android-native-map-ui-qa.cjs
