@@ -64,7 +64,10 @@ public final class MapBenchmarkActivity extends Activity {
         screen.addView(mapView, new FrameLayout.LayoutParams(-1, -1));
         mapView.onCreate(state);
         mapView.addOnDidFailLoadingMapListener(error -> {
-            if (waitingForStyle) showFailure("renderer");
+            if (waitingForStyle) {
+                Log.w(TAG, "style_error_detail=" + error);
+                showFailure("renderer");
+            }
         });
         mapView.addOnDidFinishRenderingFrameListener((fully, encodeSeconds, renderSeconds) -> {
             frames++;
