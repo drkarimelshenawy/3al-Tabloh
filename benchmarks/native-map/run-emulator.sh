@@ -16,6 +16,7 @@ trap restore_network EXIT
 
 capture() {
     local state=$1 rotation=$2 night=$3 offline=$4
+    echo "Running $state"
     adb logcat -c
     adb shell settings put system user_rotation "$rotation"
     adb shell am start -W -S -n "$activity" --ez night "$night" --ez offline "$offline" > "$output/$state-start.txt"
@@ -44,7 +45,30 @@ adb shell svc data disable
 capture cairo-local-portrait-day 0 false true
 capture cairo-local-landscape-night 1 true true
 restore_network
-adb shell dumpsys connectivity | grep -m 1 'NetworkAgentInfo' || true
+# svc returns before Android reconnects and validates its default network.
+# Record a connectivity failure separately rather than mislabeling it as a render failure.
+online_ready=false
+for _ in {1..30}; do
+    adb shell dumpsys connectivity | tr -d '\r' > "$output/emulator-network.txt"
+    default_net=$(sed -nE 's/^[[:space:]]*Active default network: ([0-9]+)[[:space:]]*$/\1/p' "$output/emulator-network.txt" | head -n 1)
+    if [[ -n "$default_net" ]] && awk -v id="$default_net" '
+        index($0, "network{" id "}") && /(^|[^[:alnum:]_])VALIDATED([^[:alnum:]_]|$)/ { ready=1 }
+        END { exit !ready }
+    ' "$output/emulator-network.txt"; then
+        online_ready=true
+        echo "Emulator default network $default_net is validated"
+        break
+    fi
+    sleep 2
+done
+if [[ "$online_ready" != true ]]; then
+    echo "Online benchmark blocked: emulator did not restore a validated default network in 60s" >&2
+    grep -m 8 -E 'Active default network|NetworkAgentInfo' "$output/emulator-network.txt" || true
+    exit 1
+fi
+# Keep the bounded status snapshot as evidence without storing the full system dump.
+grep -m 8 -E 'Active default network|NetworkAgentInfo' "$output/emulator-network.txt" > "$output/connectivity-summary.txt" || true
+rm -f -- "$output/emulator-network.txt"
 failure=0
 capture cairo-online-portrait-day 0 false false || failure=1
 capture cairo-online-landscape-night 1 true false || failure=1
