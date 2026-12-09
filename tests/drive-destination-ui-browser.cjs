@@ -2,9 +2,10 @@
 // Physical Playwright clicks and real Leaflet; all external requests are intercepted.
 const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('node:assert/strict');
 const sources=['assets/vendor/leaflet/leaflet.js','cockpit/navigation-core.js','cockpit/routing-service.js','cockpit/hybrid-navigation.js'];
-const styles=['assets/vendor/leaflet/leaflet.css','cockpit/hybrid-navigation.css'];
-const html='<!doctype html><html lang="en"><head><meta charset="utf-8">'+styles.map(p=>'<link rel="stylesheet" href="/'+p+'">').join('')+
- '</head><body data-runtime="drive"><details id="navigationPanel" open><summary>Navigation</summary><div id="navJourney"></div><div id="navSettings"><label class="nav-destination-field">Destination <input id="navDestination"></label><select id="navMode"><option value="driving">Drive</option></select><input id="navAvoidTolls"><input id="navAvoidHighways"></div></details>'+sources.map(p=>'<script src="/'+p+'"></script>').join('')+'</body></html>';
+const styles=['assets/vendor/leaflet/leaflet.css','cockpit/hybrid-navigation.css','cockpit/cockpit-menus.css','cockpit/cockpit-menu-theme.css'];
+const rtl=process.env.QA_RTL==='1';
+const html='<!doctype html><html lang="en" dir="'+(rtl?'rtl':'ltr')+'"><head><meta charset="utf-8">'+styles.map(p=>'<link rel="stylesheet" href="/'+p+'">').join('')+
+ '<style>.automotive>details{position:fixed;inset:8px;max-width:520px}.nav-destination-field input{height:44px}</style></head><body class="sovereign-ui precision-ui" data-runtime="drive"><div class="automotive"><details class="runtime-menu" id="navigationPanel" open><header class="runtime-menu-header"><h2>Navigation</h2><button class="runtime-close">Close</button></header><summary>Navigation</summary><div id="navJourney"></div><div id="navSettings"><label class="nav-destination-field">Destination <input id="navDestination"></label><select id="navMode"><option value="driving">Drive</option></select><input id="navAvoidTolls"><input id="navAvoidHighways"></div></details></div>'+sources.map(p=>'<script src="/'+p+'"></script>').join('')+'</body></html>';
 const origin=[31,30],end=[31.0018,29.9992];
 const points=[origin,[31,29.9992],end];
 const routed={distance:270,duration:40,geometry:{type:'LineString',coordinates:points},legs:[{steps:[
@@ -14,7 +15,7 @@ const routed={distance:270,duration:40,geometry:{type:'LineString',coordinates:p
  const nativeMode=process.env.TABLOH_TEST_NATIVE_HTTP==='1';
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
  try{
-  const page=await browser.newPage({viewport:{width:420,height:860}});
+  const page=await browser.newPage({viewport:{width:Number(process.env.QA_WIDTH)||420,height:Number(process.env.QA_HEIGHT)||860}});
   page.setDefaultTimeout(4000);
   let provider='error',queries=[];
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
@@ -52,6 +53,17 @@ const routed={distance:270,duration:40,geometry:{type:'LineString',coordinates:p
   await page.goto('http://test.invalid/');
   const input=page.locator('#navDestination'),status=page.locator('#navSearchStatus');
   const button=name=>page.getByRole('button',{name,exact:true});
+  const searchBounds=await button('Search destination').boundingBox(),fieldBounds=await input.boundingBox();
+  assert.ok(searchBounds&&fieldBounds);
+  assert.ok(Math.abs(searchBounds.y-fieldBounds.y)<3,'search stays on the input row');
+  assert.ok(rtl?searchBounds.x+searchBounds.width<=fieldBounds.x+1:searchBounds.x>=fieldBounds.x+fieldBounds.width-1,'search must not cover input');
+  assert.equal(await button('Preview route').isVisible(),false);
+  const expandBounds=await button('Expand map').boundingBox();assert.ok(expandBounds);
+  assert.ok(Math.abs(expandBounds.y-fieldBounds.y)<3,'map controls share the search row');
+  await page.getByText('Nearby places',{exact:true}).click();
+  assert.equal(await button('Hospital').isVisible(),true);
+  await page.getByText('Nearby places',{exact:true}).click();
+  assert.equal(await button('Hospital').isVisible(),false);
   const typed='محطة دمنهور';
   await input.fill(typed);await button('Search destination').click();await button('Search online').waitFor({state:'visible'});
   await button('Not now').click();assert.deepEqual(queries,[]);assert.equal(await input.inputValue(),typed);
@@ -66,6 +78,8 @@ const routed={distance:270,duration:40,geometry:{type:'LineString',coordinates:p
   const result=page.getByRole('button',{name:/^Damanhur · Lake · Egypt/});
   await result.click();assert.match(await input.inputValue(),/^Damanhur · Lake · Egypt/);
   await button('Preview route').click();await page.evaluate(()=>fix());
+  await button('Start guidance').waitFor({state:'visible'});
+  assert.equal(await button('Preview route').isVisible(),false);
   await button('Start guidance').click();await page.waitForFunction(()=>report?.phase==='guidance');
   await button('Stop guidance').click();
   await input.fill('pin fallback');provider='error';await button('Search destination').click();await button('Retry search').waitFor({state:'visible'});
