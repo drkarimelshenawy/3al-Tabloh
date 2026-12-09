@@ -162,7 +162,12 @@ if(!java.includes(intentMarker)){
 `;
  java=java.slice(0,last)+method+java.slice(last);
 }
-for(const name of ['tabloh_shortcut_drive','tabloh_shortcut_autohome']){
+for(const [name,asset] of [['tabloh_shortcut_drive','drive-mode'],['tabloh_shortcut_autohome','autohome']]){
+ const imageSource=path.resolve(__dirname,'..','src','native','android','shortcut-icons',asset+'.png');
+ const imageTarget=path.join(base,'res','drawable-nodpi',name+'_art.png');
+ const bytes=fs.readFileSync(imageSource);
+ if(check){if(!fs.existsSync(imageTarget)||!fs.readFileSync(imageTarget).equals(bytes))throw Error('Missing cockpit shortcut artwork '+name);}
+ else{fs.mkdirSync(path.dirname(imageTarget),{recursive:true});fs.writeFileSync(imageTarget,bytes);}
  const source=path.resolve(__dirname,'..','src','native','android',name+'.xml');
  const target=path.join(base,'res','drawable',name+'.xml');
  const art=fs.readFileSync(source,'utf8');

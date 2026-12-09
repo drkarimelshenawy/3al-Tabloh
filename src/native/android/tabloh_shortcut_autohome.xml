@@ -1,5 +1,5 @@
-<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-<path android:fillColor="#11263B" android:pathData="M0,0H108V108H0Z"/>
-<path android:fillColor="@android:color/transparent" android:strokeColor="#83DDEB" android:strokeWidth="5" android:strokeLineJoin="round" android:strokeLineCap="round" android:pathData="M26,52L54,29L82,52 M33,49V76H75V49"/>
-<path android:fillColor="#D5AD73" android:pathData="M44,50H52V58H44Z M56,50H64V58H56Z M44,62H52V70H44Z M56,62H64V70H56Z"/>
-</vector>
+<?xml version="1.0" encoding="utf-8"?>
+<bitmap xmlns:android="http://schemas.android.com/apk/res/android"
+    android:src="@drawable/tabloh_shortcut_autohome_art"
+    android:gravity="fill"
+    android:filter="true" />

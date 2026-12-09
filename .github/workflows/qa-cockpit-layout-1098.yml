@@ -1,0 +1,21 @@
+name: Cockpit layout and icon QA
+on:
+  push:
+    branches: [feat/altabloh-native-navigation]
+    paths: ['.github/workflows/qa-cockpit-layout-1098.yml', 'cockpit/drive-responsive.css', 'src/native/android/shortcut-icons/**']
+permissions:
+  contents: read
+jobs:
+  layouts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build:pages && node scripts/prepare-android.cjs
+      - run: PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm install --no-save --no-audit --no-fund playwright@1.61.1
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/drive-auto-navigation-matrix-browser.cjs

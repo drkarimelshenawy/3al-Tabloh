@@ -137,3 +137,19 @@
  .precision-ui[data-runtime=drive] .portrait-media-volume{grid-template-areas:"raise" "lower"}
  .precision-ui[data-runtime=drive] .portrait-media-volume span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 }
+
+/* Reuse each launcher symbol next to its matching cockpit title when space allows. */
+@media (min-width: 390px) and (min-height: 300px) {
+ .precision-ui[data-runtime] .auto-status > strong::before {
+  content: "";
+  display: inline-block;
+  inline-size: 1.35em;
+  block-size: 1.35em;
+  margin-inline-end: .4em;
+  vertical-align: -.28em;
+  border-radius: .22em;
+  background: center / contain no-repeat var(--cockpit-mode-icon);
+ }
+ .precision-ui[data-runtime="drive"] { --cockpit-mode-icon: url("../assets/studio/drive-mode.png"); }
+ .precision-ui[data-runtime="autohome"] { --cockpit-mode-icon: url("../assets/studio/autohome.png"); }
+}
