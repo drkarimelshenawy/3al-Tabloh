@@ -11,6 +11,7 @@ const routed={distance:270,duration:40,geometry:{type:'LineString',coordinates:p
  {name:'South Rd',maneuver:{type:'depart',location:origin}},{name:'East Rd',maneuver:{type:'turn',modifier:'left',location:points[1]}},{name:'End',maneuver:{type:'arrive',location:end}}
 ]}]};
 (async()=>{
+ const nativeMode=process.env.TABLOH_TEST_NATIVE_HTTP==='1';
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
  try{
   const page=await browser.newPage({viewport:{width:420,height:860}});
@@ -18,26 +19,36 @@ const routed={distance:270,duration:40,geometry:{type:'LineString',coordinates:p
   let provider='error',queries=[];
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   page.on('dialog',d=>{errors.push('Unexpected dialog: '+d.message());void d.dismiss()});
+  function photonReply(raw){
+   const u=new URL(raw);
+   assert.equal(u.hostname,'photon.komoot.io');
+   assert.deepEqual([...u.searchParams.keys()],['q','limit']);
+   queries.push(u.searchParams.get('q'));
+   if(provider==='error')return {status:503,data:{}};
+   if(provider==='malformed')return {status:200,data:{message:'not geojson'}};
+   return {status:200,data:{features:provider==='empty'?[]:[{properties:{name:'Damanhur',state:'Lake',country:'Egypt'},geometry:{type:'Point',coordinates:end}}]}};
+  }
+  if(nativeMode)await page.exposeFunction('testNativePhoton',options=>photonReply(options.url));
   await page.route('**/*',async r=>{
    const u=new URL(r.request().url()),n=u.pathname.slice(1);
    if(u.hostname==='test.invalid'&&!n)return r.fulfill({body:html,contentType:'text/html; charset=utf-8'});
    if(u.hostname==='test.invalid'&&[...sources,...styles].includes(n))return r.fulfill({body:fs.readFileSync(n),contentType:n.endsWith('.js')?'application/javascript; charset=utf-8':'text/css; charset=utf-8'});
    if(u.hostname==='photon.komoot.io'){
-    queries.push(u.searchParams.get('q'));
-    const headers={'Access-Control-Allow-Origin':'*'};
-    if(provider==='error')return r.fulfill({status:503,headers});
-    if(provider==='malformed')return r.fulfill({json:{message:'not geojson'},headers});
-    return r.fulfill({json:{features:provider==='empty'?[]:[{properties:{name:'محطة الاختبار',city:'دمنهور'},geometry:{type:'Point',coordinates:end}}]},headers});
+    assert.equal(nativeMode,false,'Android native search must not issue a WebView request');
+    const {status,data}=photonReply(r.request().url());
+    return r.fulfill({status,json:data,headers:{'Access-Control-Allow-Origin':'*'}});
    }
    if(u.hostname==='router.project-osrm.org')return r.fulfill({json:{code:'Ok',routes:[routed]},headers:{'Access-Control-Allow-Origin':'*'}});
    return r.fulfill({status:404,body:''});
   });
-  await page.addInitScript(()=>{
-   window.Capacitor={isNativePlatform:()=>true,getPlatform:()=>'android'};
+  await page.addInitScript(nativeMode=>{
+   window.Capacitor={isNativePlatform:()=>true,getPlatform:()=>'android',
+    isPluginAvailable:n=>nativeMode&&n==='CapacitorHttp',
+    Plugins:{CapacitorHttp:{get:options=>window.testNativePhoton(options)}}};
    window.TablohGpsScreen={acquireNavigation(){},releaseNavigation(){}};
    window.addEventListener('tabloh-drive-navigation-summary',e=>window.report=e.detail);
    window.fix=()=>{const fix={lat:30,lon:31,heading:180,accuracy:4,timestamp:Date.now()};window.dispatchEvent(new CustomEvent('tabloh-gps-fix',{detail:{phase:'tracking',kmh:36,fix,mapFix:fix}}))};
-  });
+  },nativeMode);
   await page.goto('http://test.invalid/');
   const input=page.locator('#navDestination'),status=page.locator('#navSearchStatus');
   const button=name=>page.getByRole('button',{name,exact:true});
@@ -51,9 +62,9 @@ const routed={distance:270,duration:40,geometry:{type:'LineString',coordinates:p
   provider='malformed';await button('Retry search').click();await button('Retry search').waitFor({state:'visible'});
   assert.equal(await status.textContent(),'Search unavailable.');
   provider='empty';await button('Retry search').click();await page.waitForFunction(()=>document.querySelector('#navSearchStatus').textContent.startsWith('No matching results'));
-  provider='result';await input.fill('محطة الاختبار');await button('Search destination').click();
-  const result=page.getByRole('button',{name:'محطة الاختبار · دمنهور',exact:true});
-  await result.click();assert.match(await input.inputValue(),/محطة الاختبار/);
+  provider='result';await page.evaluate(()=>fix());await input.fill('دمنهور');await button('Search destination').click();
+  const result=page.getByRole('button',{name:/^Damanhur · Lake · Egypt/});
+  await result.click();assert.match(await input.inputValue(),/^Damanhur · Lake · Egypt/);
   await button('Preview route').click();await page.evaluate(()=>fix());
   await button('Start guidance').click();await page.waitForFunction(()=>report?.phase==='guidance');
   await button('Stop guidance').click();
@@ -64,6 +75,6 @@ const routed={distance:270,duration:40,geometry:{type:'LineString',coordinates:p
   assert.match(await input.inputValue(),/^\d+\.\d+,\d+\.\d+$/);
   assert.equal(queries.length,count);
   assert.deepEqual(errors,[]);
-  console.log('PASS: first-use consent/skip; error, invalid and empty states; visible result → select → preview → start; independent pin fallback via real control clicks.');
+  console.log(nativeMode?'Android HTTP bridge simulation:':'Web fetch simulation:','PASS: first-use consent/skip; error, invalid and empty states; visible result → select → preview → start; independent pin fallback via real control clicks.');
  }finally{await browser.close()}
 })().catch(error=>{console.error(error);process.exitCode=1});

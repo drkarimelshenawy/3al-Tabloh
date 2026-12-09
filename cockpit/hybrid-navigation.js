@@ -36,14 +36,40 @@
  function searchWords(value){
   return photonQuery(value).toLowerCase().replace(/ة/gu,'ه').match(/[\p{L}\p{N}]+/gu)||[];
  }
- function photonSearchUrl(query,point){
-  const params=new URLSearchParams({q:query,limit:String(PHOTON_CANDIDATES)});
-  if(validPoint(point)){
-   params.set('lon',point[0].toFixed(2));params.set('lat',point[1].toFixed(2));
-   params.set('zoom','11');params.set('location_bias_scale','0.2');
+ function photonSearchUrl(query){
+  return 'https://photon.komoot.io/api/?'+new URLSearchParams({q:query,limit:String(PHOTON_CANDIDATES)});
+ }
+ async function fetchPhotonSearch(root,query,signal,deadline){
+  // The exact same query-only endpoint on web and Android. Position is used only for local ranking.
+  const url=photonSearchUrl(query),cap=root.Capacitor;
+  const native=cap?.getPlatform?.()==='android'&&cap.isPluginAvailable?.('CapacitorHttp')?cap.Plugins?.CapacitorHttp:null;
+  if(signal.aborted)throw new DOMException('Search cancelled','AbortError');
+  const request=new AbortController();
+  let cancel,timer;
+  const cutoff=new Promise((_,reject)=>{
+   cancel=()=>{reject(new DOMException('Search cancelled','AbortError'));request.abort()};
+   signal.addEventListener('abort',cancel,{once:true});
+   timer=setTimeout(()=>{reject(new DOMException('Search timed out','TimeoutError'));request.abort()},deadline);
+  });
+  async function read(){
+   if(native&&typeof native.get==='function'){
+    const budget=Math.max(100,Math.floor(deadline/2));
+    const res=await native.get({url,responseType:'json',connectTimeout:budget,readTimeout:budget,disableRedirects:true});
+    if(!Number.isInteger(res?.status)||res.status<200||res.status>=300)throw Error('service-http-'+(res?.status??'invalid'));
+    return typeof res.data==='string'?JSON.parse(res.data):res.data;
+   }
+   const res=await root.fetch(url,{signal:request.signal,credentials:'omit',redirect:'error'});
+   if(!res.ok)throw Error('service-http-'+res.status);
+   return res.json();
   }
-  // The public instance controls available languages; send the typed script rather than forcing lang=ar.
-  return 'https://photon.komoot.io/api/?'+params;
+  try {
+   return await Promise.race([cutoff,read()]);
+  } catch(error){
+   if(!signal.aborted&&(/timed? ?out|sockettimeoutexception|etimedout/i.test(String(error?.message??''))||error?.name==='TimeoutError')){
+    throw new DOMException('Search timed out','TimeoutError');
+   }
+   throw error;
+  } finally {clearTimeout(timer);signal.removeEventListener('abort',cancel)}
  }
  function photonResults(data,query,origin,meters){
   const terms=[...new Set(searchWords(query))],seen=new Set(),rows=[];
@@ -210,7 +236,7 @@
   const delay=Number.isFinite(distance)?Math.max(1,Math.min(9999,Math.round(distance))):null;
   return (stage==='advance'&&delay?'بَعْد '+egyptianMeters(delay)+'، ':stage==='now'?'دِلْوَقتي، ':'')+words+(road?'، على '+road:'')+'.';
  }
- if(typeof module==='object'&&module.exports)module.exports={photonQuery,photonSearchUrl,photonResults,parsePlaces,parseFavorites,nearbyUrl,nearbyPlaces,interpolatePoint,zoomForSpeed,crossedHoldRadius,turnCue,arabicVoice,egyptianNumber,egyptianRoadName,screenHeading,followCenter,offscreen,remainingLine};
+ if(typeof module==='object'&&module.exports)module.exports={photonQuery,photonSearchUrl,photonResults,fetchPhotonSearch,parsePlaces,parseFavorites,nearbyUrl,nearbyPlaces,interpolatePoint,zoomForSpeed,crossedHoldRadius,turnCue,arabicVoice,egyptianNumber,egyptianRoadName,screenHeading,followCenter,offscreen,remainingLine};
  root.document?.addEventListener('DOMContentLoaded',()=>{
   const doc=root.document,panel=doc.getElementById('navigationPanel'),core=root.TablohNavigationCore,L=root.L;
   if(!panel)return;
@@ -226,7 +252,7 @@
   let previewAfterFix=false,pausedForPermission=false,locationDeadline=null,mapFix=null,mapFixAt=0,retryAction=null,mapZoom=16,lastZoomAt=0,manualZoom=false,autoZoom=false,recenterPending=false;
   const controls=doc.createElement('div');controls.className='tabloh-nav-tools';const mapBox=doc.createElement('div');mapBox.className='tabloh-map';mapBox.setAttribute('aria-label',say('خريطة الملاحة','Navigation map'));
   const status=doc.createElement('p'),guidance=doc.createElement('section'),cue=doc.createElement('p'),distanceLabel=doc.createElement('strong'),progress=doc.createElement('p'),results=doc.createElement('div'),alternatives=doc.createElement('div');status.setAttribute('role','status');guidance.className='tabloh-nav-guidance';guidance.hidden=true;cue.className='tabloh-nav-cue';cue.setAttribute('aria-live','polite');distanceLabel.className='tabloh-nav-distance';const turnIcon=doc.createElement('span');turnIcon.className='tabloh-nav-turn-icon';turnIcon.setAttribute('aria-hidden','true');guidance.append(turnIcon,distanceLabel,cue,progress);progress.className='tabloh-nav-progress';results.className='tabloh-nav-results';
-  const privacy=doc.createElement('p');privacy.textContent=say('الخرائط أونلاين ترسل مربعات الخريطة والبحث ونقطتي المسار إلى OpenStreetMap أو OpenFreeMap لعرض الخريطة، وإلى Photon أو OSRM للبحث أو حساب الطريق. عند البحث عن مكان، يُرسل موقع تقريبي إلى Photon لو كان متاحًا لترجيح النتائج القريبة. اتبع لافتات الطريق.','Online maps send map tile areas, searches and route endpoints to OpenStreetMap or OpenFreeMap for map display and to Photon or OSRM for search or routing. When you search for a place, Photon receives an approximate location if available to favor nearby results. Follow road signs.');
+  const privacy=doc.createElement('p');privacy.textContent=say('الخرائط أونلاين ترسل مربعات الخريطة والبحث ونقطتي المسار إلى OpenStreetMap أو OpenFreeMap لعرض الخريطة، وإلى Photon أو OSRM للبحث أو حساب الطريق. البحث بالاسم لا يرسل موقعك؛ اختيار «أماكن قريبة» يستخدم موقعًا تقريبيًا. اتبع لافتات الطريق.','Online maps send map tile areas, searches and route endpoints to OpenStreetMap or OpenFreeMap for map display and to Photon or OSRM for search or routing. Text search does not send your location. Nearby-place shortcuts send an approximate location. Follow road signs.');
   function button(text,action,parent=controls){const b=doc.createElement('button');b.type='button';b.textContent=text;b.onclick=action;parent.append(b);return b}
   function iconAction(b,shape,label=b.textContent){
    b.classList.add('tabloh-map-icon-action');b.title=label;b.setAttribute('aria-label',label);
@@ -1206,9 +1232,9 @@
    try{
     const current=()=>searchMark===searchGeneration&&input.value.trim()===q&&!offlineMode&&!controller.signal.aborted;
     async function loadResults(term,deadline){
-     const url=photonSearchUrl(term,nearby),cached=cache.get(url);
+     const url=photonSearchUrl(term),cached=cache.get(url);
      if(cached&&Date.now()-cached.at<PHOTON_CACHE_MS)return cached.data;
-     const data=await fetchJSON(url,controller,deadline);
+     const data=await fetchPhotonSearch(root,term,controller.signal,deadline);
      if(!Array.isArray(data?.features)||data.features.some(f=>f===null||typeof f!=='object'))throw Error('search-response-invalid');
      if(!controller.signal.aborted){
       cache.delete(url);
@@ -1231,7 +1257,7 @@
     if(!results.childElementCount)setSearchStatus(say('مفيش نتائج مطابقة. غيّر الاسم أو اختار من الخريطة.','No matching results. Change the name or choose on the map.'),false,true);
     else{setSearchStatus(say('اختار نتيجة لمعاينة المسار.','Choose a result to preview the route.'));clearRetry()}
    }catch(error){if(searchMark===searchGeneration&&input.value.trim()===q&&!doc.hidden){
-    const timeout=controller.signal.aborted||error?.name==='AbortError';
+    const timeout=error?.name==='TimeoutError';
     setSearchStatus(timeout?say('البحث اتأخر ومردّش.','Search timed out.'):say('البحث غير متاح حاليًا.','Search unavailable.'),true,true);
    }}finally{if(searchRequest===controller){searchRequest=null;search.disabled=false}}
   }
