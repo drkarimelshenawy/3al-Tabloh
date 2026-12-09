@@ -4,7 +4,7 @@ const root=path.resolve(__dirname,'..'),base=path.join(root,'android/app/src/mai
 function update(file,value){if(check){if(!fs.existsSync(file)||fs.readFileSync(file,'utf8')!==value)throw Error('Trip integration out of date: '+file)}else fs.writeFileSync(file,value)}
 const manifest=path.join(base,'AndroidManifest.xml'),activity=path.join(base,'java/com/altabloh/app/MainActivity.java');
 let xml=fs.readFileSync(manifest,'utf8');
-for(const permission of ['FOREGROUND_SERVICE','FOREGROUND_SERVICE_LOCATION','ACCESS_FINE_LOCATION','ACCESS_COARSE_LOCATION','POST_NOTIFICATIONS'])if(!xml.includes('android.permission.'+permission+'"'))xml=xml.replace('<application','<uses-permission android:name="android.permission.'+permission+'" />\n    <application');
+for(const permission of ['FOREGROUND_SERVICE','FOREGROUND_SERVICE_LOCATION','ACCESS_FINE_LOCATION','ACCESS_COARSE_LOCATION','ACCESS_NETWORK_STATE','POST_NOTIFICATIONS'])if(!xml.includes('android.permission.'+permission+'"'))xml=xml.replace('<application','<uses-permission android:name="android.permission.'+permission+'" />\n    <application');
 if(!xml.includes('android:name=".TablohTripService"'))xml=xml.replace('</application>','<service android:name=".TablohTripService" android:exported="false" android:foregroundServiceType="location" android:stopWithTask="false" />\n    </application>');
 const nativePreview='<activity android:name=".TablohNativeMapActivity" android:exported="false" android:theme="@android:style/Theme.Material.NoActionBar" />';
 if(!xml.includes('android:name=".TablohNativeMapActivity"')){

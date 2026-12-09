@@ -415,6 +415,7 @@
     });
    }
    function point(coords){return coords?{lat:coords[1],lon:coords[0]}:null}
+   function vehicleFix(){return vehiclePoint?{...point(vehiclePoint),heading:latestHeading}:null;}
    function move(animate=false){
     if(visible)void send('camera',{lat:center[0],lon:center[1],zoom,bearing,tilt,animate});
    }
@@ -453,7 +454,7 @@
     const r=slot.getBoundingClientRect(),clip=compact?r:panel.getBoundingClientRect();
     const data={compact,left:Math.max(0,clip.left,r.left),right:Math.min(root.innerWidth,clip.right,r.right),
      top:Math.max(0,clip.top,r.top),bottom:Math.min(root.visualViewport?.height||root.innerHeight,clip.bottom,r.bottom),
-     viewportWidth:root.innerWidth,mode:offlineMode||root.navigator.onLine===false?'offline':trialTheme()==='dark'?'dark':'light'};
+     viewportWidth:root.innerWidth,hasTripPackage:nativeTrip?.info?.installed===true,mode:offlineMode||root.navigator.onLine===false?'offline':trialTheme()==='dark'?'dark':'light'};
     if(data.right-data.left<40||data.bottom-data.top<40){hide();return;}
     const key=JSON.stringify(data);
     if(key===layoutKey)return;
@@ -463,7 +464,7 @@
     if(!wasVisible){
      if(pendingBounds){void send('fit',pendingBounds);pendingBounds=null;}
      else move();
-     void send('draw',{route:routePoints,vehicle:point(vehiclePoint),destination:point(destination),stale});
+     void send('draw',{route:routePoints,vehicle:vehicleFix(),destination:point(destination),stale});
     }
     const nextRoads=data.mode==='offline'?roads:null;
     if(nextRoads!==visibleRoads){visibleRoads=nextRoads;void send('draw',{roads:nextRoads});}
@@ -515,7 +516,7 @@
     destination(){if(visible)void send('draw',{destination:point(destination)});},
     vehicle(next,isStale){
      vehiclePoint=next;stale=isStale;
-     if(visible)void send('draw',{vehicle:point(next),stale});
+     if(visible)void send('draw',{vehicle:vehicleFix(),stale});
     },
     follow(next,heading,nextZoom,animate){
      if(headingUp&&Number.isFinite(heading))bearing=heading;
@@ -663,7 +664,49 @@
   const tripPause=button(say('إيقاف مؤقت','Pause'),()=>downloadController?.abort(),tripControls);
   guidance.append(tripOffer);
   let catalog=[],downloadController=null,tripTask=null;
-  const nativeTrip=root.TablohNativeTrip?.connect(root.Capacitor,()=>refreshTripOffer());
+  const nativeTrip=root.TablohNativeTrip?.connect(root.Capacitor,()=>{
+   refreshTripOffer();refreshNativeTripSettings();
+  });
+  const nativeTripSettings=doc.createElement('section'),nativeTripStatus=doc.createElement('p');
+  if(nativeTrip){
+   nativeTripSettings.hidden=true;
+   const name=doc.createElement('h4');name.textContent=say('القاهرة–السويس','Cairo–Suez');
+   nativeTripStatus.setAttribute('role','status');
+   const wifi=doc.createElement('input'),label=doc.createElement('label');
+   wifi.type='checkbox';wifi.checked=nativeTrip.wifiOnly;
+   wifi.onchange=()=>nativeTrip.setWifiOnly(wifi.checked);
+   label.append(wifi,say('التنزيل عبر Wi-Fi فقط','Download over Wi-Fi only'));
+   nativeTripSettings.append(name,nativeTripStatus,label);
+   regions.append(nativeTripSettings);
+  }
+  const nativeTripDownload=nativeTrip?button(say('تنزيل خريطة وطرق المنطقة','Download region map and roads'),async()=>{
+   if(!safe()||downloadController)return;
+   nativeTripDownload.disabled=true;
+   const ok=await downloadRegion(nativeTrip.region,text=>setText(nativeTripStatus,text));
+   refreshTripOffer();
+   if(ok)refreshNativeTripSettings();
+   else nativeTripDownload.disabled=false;
+  },nativeTripSettings):null;
+  const nativeTripDelete=nativeTrip?button(say('حذف حزمة المنطقة','Delete region package'),async()=>{
+   if(!safe()||guiding||downloadController||nativeTripDelete.disabled||
+    !root.confirm(say('حذف ملفات خريطة وطرق القاهرة–السويس؟','Delete Cairo–Suez map and road files?')))return;
+   nativeTripDelete.disabled=true;
+   try{await nativeTrip.remove();refreshNativeTripSettings();refreshTripOffer();}
+   catch{setText(nativeTripStatus,say('تعذر حذف الحزمة.','Could not delete the package.'));}
+   finally{nativeTripDelete.disabled=false;}
+  },nativeTripSettings):null;
+  function refreshNativeTripSettings(){
+   if(!nativeTrip?.info)return;
+   const info=nativeTrip.info;
+   nativeTripSettings.hidden=false;
+   nativeTripDownload.hidden=info.installed;
+   nativeTripDownload.disabled=!!downloadController;
+   nativeTripDelete.hidden=!info.installed&&!info.received;
+   const bytes=info.installed?info.installedBytes:Math.max(0,info.total-info.received);
+   setText(nativeTripStatus,formatPackageBytes.format(bytes/1000000)+' MB · '+info.updated+' · '+
+    (info.installed?say('محفّظة على الجهاز','Stored on device'):say('المتبقي للتنزيل','Remaining download')));
+   resizeMap();
+  }
   fetch('../assets/offline-regions.json',{credentials:'omit'}).then(r=>{if(!r.ok)throw Error('catalog-unavailable');return r.json()}).then(data=>{
    if(data.schema!=='tabloh-offline-catalog/1'||!Array.isArray(data.regions)||data.regions.length>1000)throw Error('invalid-catalog');catalog=data.regions.map(row=>root.TablohRegionDownload.metadata(row));
    for(const row of catalog){const option=doc.createElement('option');option.value=row.id;option.textContent=row.name+' · '+(row.bytes/1048576).toFixed(2)+' MB '+say('تنزيل','download')+' / '+((row.expandedBytes||row.bytes)/1048576).toFixed(2)+' MB '+say('تخزين تقريبي','estimated storage')+' · '+String(row.updated||'');availableRegions.append(option)}
@@ -713,16 +756,23 @@
    if(downloadController)return false;
    downloadController=new AbortController();downloadButton.disabled=true;refreshTripOffer();
    try{
-    if(row.nativeTrip)return await nativeTrip.download(downloadController.signal,p=>announce(format.format(p.received/1000000)+' / '+format.format(p.total/1000000)+' MB'));
+    if(row.nativeTrip){
+     const result=await nativeTrip.download(downloadController.signal,p=>announce(format.format(p.received/1000000)+' / '+format.format(p.total/1000000)+' MB'));
+     if(result)resizeMap();
+     return result;
+    }
     const result=await root.TablohRegionDownload.download(row,{signal:downloadController.signal,onProgress:p=>announce(format.format(p.received/1000000)+' / '+format.format(p.total/1000000)+' MB')});
     downloadController.signal.throwIfAborted();
     if(row.bounds&&JSON.stringify(row.bounds)!==JSON.stringify(result.pack.bounds))throw Error('region-coverage-mismatch');
     await installRegion(result.pack,result.bytes);await result.complete();syncDownloadedMap();return true;
    }catch(error){
-    announce(error.name==='AbortError'?say('توقف التنزيل. اضغط تنزيل للاستئناف.','Download paused. Choose download to resume.'):
+    const paused=downloadController.signal.aborted||error.name==='AbortError'||error.message==='trip-download-paused';
+    const wifi=error.message==='trip-wifi-unavailable';
+    announce(paused?say('توقف التنزيل. اضغط تنزيل للاستئناف.','Download paused. Choose download to resume.'):
+     wifi?say('اتصل بشبكة Wi-Fi لاستئناف التنزيل.','Connect to Wi-Fi to resume the download.'):
      say('تعذر تنزيل الحزمة. حاول تاني.','Package download failed. Try again.'));
     return false;
-   }finally{downloadController=null;downloadButton.disabled=!catalog.length}
+   }finally{downloadController=null;downloadButton.disabled=!catalog.length;if(nativeTripDownload)nativeTripDownload.disabled=false;}
   }
   async function downloadTrip(startAfterDownload){
    const plan=tripPlan();
@@ -910,7 +960,17 @@ if(!enabled){status.textContent=say('فعّل الملاحة أولًا','Enable
     try{return {...root.TablohOfflineRouting.route(candidate,origin,target),source:'downloaded',area:candidate.name}}catch{}
    }return null;
   }
-  const requestRoute=root.TablohRoutingService.createRouter({core,osrmBase:'https://router.project-osrm.org',local:findLocalRoute,timeout:10500});
+  const routerOptions={core,local:findLocalRoute,timeout:10500};
+  const legacyRouter=root.TablohRoutingService.createRouter({...routerOptions,osrmBase:'https://router.project-osrm.org'});
+  let nativeRouter;
+  async function requestRoute(query,options){
+   if(!nativeMap)return legacyRouter(query,options);
+   nativeRouter||=(root.TablohDriveNative?.plugin('TablohNavigation')||capMapPreview.registerPlugin('TablohNavigation')).routingProviders().catch(()=>({})).then(config=>
+    root.TablohRoutingService.createRouter({...routerOptions,orsEndpoint:config.orsEndpoint,osrmBase:config.osrmBase}));
+   const router=await nativeRouter;
+   options.signal.throwIfAborted();
+   return router(query,options);
+  }
   async function calculateRoute(recalculate=false){
    if(doc.getElementById('navDestination').value!==selectedText){status.textContent=say('ابحث عن الوجهة الجديدة أو اخترها من الخريطة أولًا.','Search or select the new destination on the map first.');return}
    const initial=isFresh()?{point:position,accuracy:positionAccuracy}:recalculate?null:freshMapFix();

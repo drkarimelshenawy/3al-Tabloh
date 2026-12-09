@@ -81,6 +81,13 @@ public class TablohNavigationPlugin extends Plugin {
         });
     }
 
+    @PluginMethod public void routingProviders(PluginCall call) {
+        boolean debug = (getContext().getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0;
+        call.resolve(new JSObject()
+            .put("orsEndpoint", getConfig().getString("orsEndpoint", ""))
+            .put("osrmBase", getConfig().getString("osrmBase", debug ? "https://router.project-osrm.org" : "")));
+    }
+
     private void disposeMap() {
         if (navigationMap != null) {
             navigationMap.destroy();

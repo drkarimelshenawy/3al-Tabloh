@@ -1,7 +1,11 @@
 package com.altabloh.app;
 
 import android.app.Activity;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.Path;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
@@ -21,6 +25,8 @@ import org.maplibre.android.maps.MapLibreMapOptions;
 import org.maplibre.android.maps.MapView;
 import org.maplibre.android.maps.Style;
 import org.maplibre.android.style.layers.CircleLayer;
+import org.maplibre.android.style.layers.SymbolLayer;
+import org.maplibre.android.style.expressions.Expression;
 import org.maplibre.android.style.layers.LineLayer;
 import org.maplibre.android.style.sources.GeoJsonSource;
 import org.json.JSONArray;
@@ -47,6 +53,7 @@ final class TablohNavigationMap {
     private boolean destroyed;
     private String mode;
     private String requestedMode;
+    private boolean requestedOfflinePackage;
     private boolean awaitingRender;
     private int styleRevision;
     private String route = EMPTY;
@@ -169,7 +176,7 @@ final class TablohNavigationMap {
             view.onResume();
             running = true;
         }
-        if (!mode.equals(requestedMode)) loadStyle();
+        if (!mode.equals(requestedMode) || ("offline".equals(mode) && hasOfflinePackage() != requestedOfflinePackage)) loadStyle();
     }
 
     void camera(JSObject data) {
@@ -234,8 +241,8 @@ final class TablohNavigationMap {
             source("tabloh-destination", destination);
         }
         if (data.has("vehicle")) {
-            vehicle = pointGeometry(data.getJSObject("vehicle"));
             stale = data.optBoolean("stale");
+            vehicle = vehicleGeometry(data.getJSObject("vehicle"), stale);
             source("tabloh-vehicle", vehicle);
             if (style != null) {
                 CircleLayer marker = style.getLayerAs("tabloh-vehicle");
@@ -263,6 +270,29 @@ final class TablohNavigationMap {
             + p.getLongitude() + "," + p.getLatitude() + "]}";
     }
 
+    private static String vehicleGeometry(JSObject fix, boolean stale) {
+        LatLng target = point(fix);
+        if (target == null) return EMPTY;
+        double heading = fix.optDouble("heading");
+        String properties = !stale && heading >= 0 && heading < 360 ? "{\"bearing\":" + heading + "}" : "{}";
+        return "{\"type\":\"Feature\",\"geometry\":" + pointGeometry(fix) + ",\"properties\":" + properties + "}";
+    }
+
+    private static Bitmap vehicleArrow() {
+        Bitmap marker = Bitmap.createBitmap(18, 18, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(marker);
+        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        paint.setColor(Color.WHITE);
+        Path arrow = new Path();
+        arrow.moveTo(9, 2);
+        arrow.lineTo(15, 15);
+        arrow.lineTo(9, 12);
+        arrow.lineTo(3, 15);
+        arrow.close();
+        canvas.drawPath(arrow, paint);
+        return marker;
+    }
+
     private int dp(int value) {
         return Math.round(value * activity.getResources().getDisplayMetrics().density);
     }
@@ -271,6 +301,10 @@ final class TablohNavigationMap {
         if (style == null) return;
         GeoJsonSource layer = style.getSourceAs(id);
         if (layer != null) layer.setGeoJson(json);
+    }
+
+    private boolean hasOfflinePackage() {
+        return TripPackageStore.mapFile(activity).length() == TripPackageStore.MAP_BYTES;
     }
 
     private String offlineStyle() {
@@ -287,6 +321,7 @@ final class TablohNavigationMap {
     private void loadStyle() {
         if (map == null || !running || mode == null) return;
         requestedMode = mode;
+        requestedOfflinePackage = "offline".equals(mode) && hasOfflinePackage();
         int request = ++styleRevision;
         style = null;
         boolean offline = "offline".equals(mode);
@@ -316,6 +351,11 @@ final class TablohNavigationMap {
                 circleColor(0xfff45463), circleRadius(7f), circleStrokeWidth(2f), circleStrokeColor(Color.WHITE)));
             loaded.addLayer(new CircleLayer("tabloh-vehicle", "tabloh-vehicle").withProperties(
                 circleColor(stale ? 0xff687783 : 0xff1479dd), circleRadius(8f), circleStrokeWidth(2f), circleStrokeColor(Color.WHITE)));
+            loaded.addImage("tabloh-vehicle-arrow", vehicleArrow());
+            loaded.addLayer(new SymbolLayer("tabloh-vehicle-direction", "tabloh-vehicle")
+                .withFilter(Expression.has("bearing"))
+                .withProperties(iconImage("tabloh-vehicle-arrow"), iconRotate(Expression.get("bearing")),
+                    iconRotationAlignment("map"), iconAllowOverlap(true), iconIgnorePlacement(true)));
             map.getUiSettings().setAttributionEnabled(!offline);
             applyPendingCamera();
         });

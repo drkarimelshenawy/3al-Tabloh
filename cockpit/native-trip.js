@@ -29,15 +29,28 @@
   if(cap?.getPlatform?.()!=='android'||!cap.isPluginAvailable?.('TablohOfflineTrip'))return null;
   const plugin=root.TablohDriveNative?.plugin('TablohOfflineTrip')||cap.registerPlugin('TablohOfflineTrip');
   let state,refreshing;
+  const region={id,name,nativeTrip:true};
+  const wifiKey='tabloh.offline-trip.wifi-only';
+  let wifiOnly=false;
+  try{wifiOnly=root.localStorage?.getItem(wifiKey)==='true';}catch{}
+  function setWifiOnly(value){
+   wifiOnly=!!value;
+   try{root.localStorage?.setItem(wifiKey,String(wifiOnly));}catch{}
+  }
+
   async function refresh(){
    if(!refreshing)refreshing=plugin.info().then(info=>{state=info;return state}).finally(()=>{refreshing=null});
    return refreshing;
   }
   refresh().then(onChange).catch(()=>{});
   return {
+   get region(){return region;},
+   get info(){return state;},
+   get wifiOnly(){return wifiOnly;},
+   setWifiOnly,
+   async remove(){await plugin.remove();return refresh();},
    plan(points,margin){
     if(!state||!covers(state.coverageRows,points,margin))return null;
-    const region={id,name,nativeTrip:true};
     return {state:state.installed?'installed':'available',region,bytes:state.installed?0:state.total,
      remaining:Math.max(0,state.total-state.received)};
    },
@@ -51,7 +64,7 @@
      busy=true;
      try{const info=await refresh();report({received:info.received,total:info.total})}catch{}finally{busy=false}
     },500);
-    try{await plugin.download();await refresh();return !!state?.installed}
+    try{await plugin.download({wifiOnly});await refresh();return !!state?.installed}
     finally{clearInterval(progress);signal.removeEventListener('abort',pause);await refresh().catch(()=>{})}
    },
    async route(from,to,alternatives,core){

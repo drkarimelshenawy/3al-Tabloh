@@ -2,6 +2,9 @@ package com.altabloh.app;
 
 import android.content.Context;
 import android.content.pm.ApplicationInfo;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
 import java.io.*;
 import java.net.HttpURLConnection;
 import java.net.URL;
@@ -75,10 +78,23 @@ final class TripPackageStore {
         return url;
     }
 
-    private byte[] fetchChunk(JSONObject entry, AtomicBoolean paused) throws Exception {
+    private HttpURLConnection connect(URL url, boolean wifiOnly) throws IOException {
+        if (!wifiOnly) return (HttpURLConnection) url.openConnection();
+        ConnectivityManager manager = context.getSystemService(ConnectivityManager.class);
+        Network network = manager == null ? null : manager.getActiveNetwork();
+        NetworkCapabilities caps = network == null ? null : manager.getNetworkCapabilities(network);
+        if (caps != null && caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
+                && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)) {
+            return (HttpURLConnection) network.openConnection(url);
+        }
+        throw new IOException("trip-wifi-unavailable");
+    }
+
+    private byte[] fetchChunk(JSONObject entry, AtomicBoolean paused, boolean wifiOnly) throws Exception {
         int size = entry.getInt("bytes");
         if (size <= 0 || size > CHUNK_BYTES) throw new IOException("invalid-trip-chunk");
-        HttpURLConnection connection = (HttpURLConnection) endpoint(entry.getString("file")).openConnection();
+        HttpURLConnection connection = connect(endpoint(entry.getString("file")), wifiOnly);
         connection.setConnectTimeout(10000);
         connection.setReadTimeout(10000);
         connection.setInstanceFollowRedirects(false);
@@ -104,7 +120,7 @@ final class TripPackageStore {
         } finally { connection.disconnect(); }
     }
 
-    private void transfer(JSONObject file, AtomicBoolean paused) throws Exception {
+    private void transfer(JSONObject file, AtomicBoolean paused, boolean wifiOnly) throws Exception {
         String name = file.getString("name");
         JSONArray chunks = manifest.getJSONArray("chunks");
         MessageDigest whole = MessageDigest.getInstance("SHA-256");
@@ -126,7 +142,7 @@ final class TripPackageStore {
                 }
                 if (bytes == null) {
                     output.setLength(offset);
-                    bytes = fetchChunk(entry, paused);
+                    bytes = fetchChunk(entry, paused, wifiOnly);
                     checkPause(paused);
                     output.seek(offset);
                     output.write(bytes);
@@ -162,7 +178,7 @@ final class TripPackageStore {
         }
     }
 
-    void install(AtomicBoolean paused) throws Exception {
+    void install(AtomicBoolean paused, boolean wifiOnly) throws Exception {
         synchronized (TripPackageStore.class) {
             if (ready()) return;
             if (!stage.isDirectory() && !stage.mkdirs()) throw new IOException("trip-storage-unavailable");
@@ -175,8 +191,8 @@ final class TripPackageStore {
             if (finalMap.exists() && !finalMap.renameTo(stagedMap)) throw new IOException("trip-storage-unavailable");
             long required = GRAPH_BYTES + Math.max(0, DOWNLOAD_BYTES - received()) + 8L * 1024 * 1024;
             if (stage.getUsableSpace() < required) throw new IOException("insufficient-trip-storage");
-            transfer(manifest.getJSONObject("map"), paused);
-            transfer(manifest.getJSONObject("graph"), paused);
+            transfer(manifest.getJSONObject("map"), paused, wifiOnly);
+            transfer(manifest.getJSONObject("graph"), paused, wifiOnly);
             try {
                 expandGraph(expanded, paused);
                 checkPause(paused);
@@ -187,5 +203,23 @@ final class TripPackageStore {
             new File(stage, "routing.tar.gz").delete();
             stage.delete();
         }
+    }
+    void remove() throws IOException {
+        synchronized (TripPackageStore.class) {
+            File removed = new File(installed.getParentFile(), ID + ".removed");
+            removeDirectory(removed);
+            if (installed.exists() && !installed.renameTo(removed)) throw new IOException("trip-storage-unavailable");
+            removeDirectory(removed);
+            removeDirectory(stage);
+        }
+    }
+
+    private static void removeDirectory(File directory) throws IOException {
+        File[] entries = directory.listFiles();
+        if (entries != null) for (File entry : entries) {
+            if (entry.isDirectory()) removeDirectory(entry);
+            else if (!entry.delete()) throw new IOException("trip-storage-unavailable");
+        }
+        if (directory.exists() && !directory.delete()) throw new IOException("trip-storage-unavailable");
     }
 }
