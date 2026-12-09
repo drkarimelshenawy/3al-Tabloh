@@ -38,11 +38,17 @@ async function run(){
     if(!await host.isVisible()||!await host.locator('[data-cockpit-choice=theme]').first().isVisible())await panel.locator('[data-settings-section=theme]').click();
     await host.locator('[data-cockpit-choice=theme]').first().waitFor();
    };
+   const apply=async selector=>{
+    await host.locator(selector).click();
+    const dialog=page.locator('#cockpitAppearancePreview');
+    await dialog.locator('.cockpit-preview-save').click();
+    await dialog.waitFor({state:'hidden'});
+   };
    try{
     for(const theme of themes){
      await showTheme();
      assert.equal(await host.locator('[data-cockpit-choice=theme]').count(),3);
-     await host.locator('[data-cockpit-choice=theme][value="'+theme+'"]').click();
+     await apply('[data-cockpit-choice=theme][value="'+theme+'"]');
      assert.equal(await host.locator('[data-cockpit-choice=theme][aria-pressed=true]').getAttribute('value'),theme);
      const panel=page.locator('#driveLauncherPanel');
      await panel.locator('.runtime-close').click();await panel.waitFor({state:'hidden'});
@@ -84,17 +90,17 @@ async function run(){
     await page.reload();await page.waitForFunction(t=>document.body.dataset.cockpitTheme===t,themes.at(-1));
     await showTheme();
     if(mode==='drive'){
-     await host.locator('[data-cockpit-choice=gauge][value=sport-bar]').click();
+     await apply('[data-cockpit-choice=gauge][value=sport-bar]');
      assert.equal(await page.locator('body').getAttribute('data-cockpit-gauge'),'sport-bar');
-     await host.locator('[data-cockpit-choice=theme][value=night-gt]').click();
+     await apply('[data-cockpit-choice=theme][value=night-gt]');
      assert.equal(await page.locator('body').getAttribute('data-cockpit-gauge'),'sport-bar','Manual gauge survives theme change');
      await page.evaluate(()=>{document.body.dataset.drivingSafety='active'});
      await host.locator('[data-cockpit-choice=theme][value=day-sport]').click();
      assert.equal(await page.locator('body').getAttribute('data-cockpit-theme'),'night-gt','No appearance changes during Driving Safety');
      await page.evaluate(()=>{document.body.dataset.drivingSafety='off'});
-     await host.locator('[data-cockpit-choice=gauge][value=theme]').click();
+     await apply('[data-cockpit-choice=gauge][value=theme]');
     }
-    await host.locator('[data-cockpit-choice=theme][value=original]').click();
+    await apply('[data-cockpit-choice=theme][value=original]');
     assert.equal(await page.locator('body').getAttribute('data-cockpit-theme'),null);
     assert.deepEqual(errors,[]);
     console.log(mode,width,height,lang,themes.join(', '),'passed');

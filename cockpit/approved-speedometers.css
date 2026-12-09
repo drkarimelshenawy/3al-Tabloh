@@ -1,0 +1,94 @@
+/* Optional speedometer faces. The original controller retains the live number, units and a11y. */
+.approved-speedometer{
+ --as-ink:#eff5ff;--as-muted:#aabacf;--as-bezel:#586677;--as-inner:#263345;
+ --as-track:#313e50;--as-tick:#b7c3d3;--as-accent:#2cceff;--as-cursor:#bcfaff;
+ --as-face:radial-gradient(circle at 48% 18%,#1a2736,#101621 48%,#080c13 84%,#162330);
+ position:relative;box-sizing:border-box;inline-size:100%;block-size:100%;
+ pointer-events:none;color:var(--as-ink);direction:ltr;
+}
+.approved-speedometer-frame{position:absolute;inset:0;container-type:size}
+.approved-speedometer-frame svg{display:block;inline-size:100%;block-size:100%;position:absolute;inset:0;overflow:visible}
+.approved-speedometer-preview{inline-size:min(100%,240px);block-size:auto;aspect-ratio:1;margin-inline:auto}
+.approved-speedometer-preview[data-face=blue-hud]{inline-size:min(100%,300px);aspect-ratio:328/191}
+.approved-speedometer-live{position:absolute;inset:0;z-index:2}
+.approved-speedometer:is([data-face=track-sport],[data-face=pit-lane]){
+ --as-face:repeating-linear-gradient(132deg,#080c13be 0px,#0d141cbd 2px,#080c13 4px,#121923 5px),radial-gradient(circle at 48% 35%,#222936,#080b10 74%);
+ --as-inner:#282b32;--as-track:#353843;--as-tick:#aeb4bf;
+}
+.approved-speedometer[data-face=track-sport]{--as-accent:#e43b43;--as-cursor:#ffb348;--as-bezel:#765260}
+.approved-speedometer[data-face=pit-lane]{--as-accent:#ef7b20;--as-cursor:#ffe06e;--as-bezel:#68544b;--as-track:#3e414c}
+.approved-speedometer[data-face=apex-gt]{--as-bezel:#5383a1;--as-inner:#344d64;--as-tick:#8598af;--as-cursor:#d3ffff}
+.approved-speedometer[data-face=light-arc]{--as-bezel:#54647b;--as-tick:#e1e9f6;--as-cursor:#b4faff}
+.approved-speedometer[data-face=road-sport]{--as-bezel:#eed2a0;--as-inner:#9a7854;--as-track:#3c526a;--as-accent:#46ddfb;--as-cursor:#c0feff}
+.approved-speedometer[data-face=blue-hud]{
+ --as-face:none;--as-track:#385f9b;--as-tick:#b6ddff;--as-bezel:#588de0;--as-inner:#285191;
+ --as-accent:#1a8fff;--as-cursor:#bcf7ff;
+}
+.approved-speedometer:not([data-face=blue-hud]) .approved-speedometer-frame::before{
+ content:"";position:absolute;inset:3%;border-radius:50%;background:var(--as-face);
+ box-shadow:0 0 0 1px #080e19,inset 0 0 8px 1px #080b12b0;
+}
+.approved-speedometer[data-face=road-sport] .approved-speedometer-frame::before{
+ background:linear-gradient(#040d1b 14%,#081322ba 54%,#0a152629 75%),url(./alpine-dusk.webp) center 54%/275% auto no-repeat,#03121e
+}
+.approved-speedometer[data-face=blue-hud] .approved-speedometer-frame::before{
+ content:"";position:absolute;inset:1% 5% 16%;border-radius:50% 50% 24% 24% / 68% 68% 14% 14%;
+ background:radial-gradient(ellipse at 50% 77%,#0c2850,#112343 34%,#060c18 76%);
+}
+.approved-speedometer :is(.as-bezel,.as-inset,.as-track,.as-trace,.as-tick,.as-tick-main,.as-hud-shell,.as-hud-top){fill:none}
+.approved-speedometer .as-bezel{stroke:var(--as-bezel);stroke-width:2.4}
+.approved-speedometer .as-inset{stroke:var(--as-inner);stroke-width:1.35}
+.approved-speedometer .as-track{stroke:var(--as-track);stroke-width:1.65}
+.approved-speedometer .as-hud-top{stroke:#4286ea;stroke-width:1.55}
+.approved-speedometer .as-hud-shell{stroke:#2565b6;stroke-width:2}
+.approved-speedometer .as-tick{stroke:var(--as-tick);stroke-width:1}
+.approved-speedometer .as-tick[data-on]{stroke:var(--as-accent)}
+.approved-speedometer .as-tick-main{stroke:var(--as-ink);stroke-width:1.6}
+.approved-speedometer .as-piece{fill:var(--as-track);stroke-width:.22;stroke:var(--as-inner)}
+.approved-speedometer .as-piece-live{display:none;fill:var(--as-accent)}
+.approved-speedometer .as-piece-live[data-on]{display:block}
+.approved-speedometer .as-cursor{fill:var(--as-cursor);filter:drop-shadow(0 0 1.65px var(--as-accent))}
+.approved-speedometer .as-trace{
+ stroke:var(--as-accent);stroke-width:2.9;stroke-linecap:round;stroke-dasharray:1000 1000;
+ stroke-dashoffset:var(--as-unlit,1000);
+}
+.approved-speedometer[data-available=false] :is(.as-trace,.as-cursor){visibility:hidden}
+.approved-speedometer[data-face=blue-hud] .as-piece{opacity:.68}
+.approved-speedometer[data-face=blue-hud] .as-piece-live{opacity:.55}
+.approved-speedometer .as-number{fill:var(--as-ink);font:700 13.5px system-ui,sans-serif;direction:ltr}
+.approved-speedometer:is([data-face=track-sport],[data-face=pit-lane],[data-face=apex-gt],[data-face=road-sport]) .as-number{font-style:italic}
+.approved-speedometer[data-face=blue-hud] .as-number{font-size:14px;fill:#d8eeff}
+.approved-speedometer-number{position:absolute;inset:32% 19% 28%;display:grid;align-content:center;justify-items:center;gap:3px}
+.approved-speedometer-number b{font:800 clamp(25px,31cqi,76px)/.92 system-ui,sans-serif;letter-spacing:-.066em;color:var(--as-ink)}
+.approved-speedometer-number span{font:650 clamp(8px,8cqi,16px)/1.05 system-ui,sans-serif;color:var(--as-muted)}
+.approved-speedometer[data-face=blue-hud] .approved-speedometer-number{inset:57% 30% 9%}
+.approved-speedometer[data-face=blue-hud] .approved-speedometer-number b{font-size:clamp(24px,22cqb,62px)}
+.approved-speedometer:is([data-face=track-sport],[data-face=pit-lane],[data-face=apex-gt],[data-face=road-sport]) .approved-speedometer-number b{font-style:italic}
+.precision-ui[data-runtime=drive] .hero-tile .dial[data-approved-speedometer]{
+ inline-size:min(100cqi,100cqb);block-size:min(100cqi,100cqb);aspect-ratio:1;
+ max-inline-size:100%;max-block-size:100%;min-block-size:0;
+ margin:0;position:relative;container-type:size;border:0;background:none;box-shadow:none;overflow:visible;
+}
+.precision-ui[data-runtime=drive] .hero-tile .dial[data-approved-speedometer=blue-hud]{
+ inline-size:min(100cqi,calc(100cqb * 1.7173));block-size:min(100cqb,calc(100cqi / 1.7173));aspect-ratio:328/191;
+}
+.precision-ui[data-runtime=drive] .hero-tile .dial[data-approved-speedometer]::after{content:none}
+.precision-ui[data-runtime=drive] .hero-tile .dial[data-approved-speedometer] :is(.precision-dial-road,.auto-scale,.drive-hybrid-face,.drive-sport-scale){display:none}
+.precision-ui[data-runtime=drive] .hero-tile .dial[data-approved-speedometer] .dial-inner{
+ position:absolute;inset:32% 18% 28%;z-index:4;gap:3px;display:grid;place-content:center;justify-items:center;
+ border:0;background:none;box-shadow:none;border-radius:0;color:#eef5ff;direction:ltr;
+}
+.precision-ui[data-runtime=drive] .hero-tile .dial[data-approved-speedometer] .dial-inner b{
+ font:800 clamp(19px,30cqmin,104px)/.92 system-ui,sans-serif;
+ color:#f6fbff;text-shadow:none;letter-spacing:-.065em;font-variant-numeric:tabular-nums;
+}
+.precision-ui[data-runtime=drive] .hero-tile .dial[data-approved-speedometer] .dial-inner span{
+ font:650 clamp(8px,8cqmin,20px)/1.05 system-ui,sans-serif;letter-spacing:.01em;color:#c6d6e5;
+}
+.precision-ui[data-runtime=drive] .hero-tile .dial[data-approved-speedometer=blue-hud] .dial-inner{inset:57% 27% 9%;gap:1px}
+.precision-ui[data-runtime=drive] .hero-tile .dial[data-approved-speedometer=blue-hud] .dial-inner b{font-size:clamp(18px,27cqb,75px)}
+.precision-ui[data-runtime=drive] .hero-tile .dial[data-approved-speedometer=blue-hud] .dial-inner span{font-size:clamp(8px,8.5cqb,17px)}
+.precision-ui[data-runtime=drive] .hero-tile .dial:is([data-approved-speedometer=track-sport],[data-approved-speedometer=pit-lane],[data-approved-speedometer=apex-gt],[data-approved-speedometer=road-sport]) .dial-inner b{font-style:italic}
+@media (prefers-reduced-motion:no-preference){
+ .approved-speedometer[data-available=true] .as-trace{transition:stroke-dashoffset 160ms ease-out}
+}

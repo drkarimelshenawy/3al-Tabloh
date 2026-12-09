@@ -16,3 +16,10 @@ test('gauge mode may override the theme but never appears on AutoHome',()=>{
  assert.equal(effective('autohome',normalize('autohome',{theme:'lounge'})),null);
  assert.equal(effective('drive',read({getItem(){throw Error('storage blocked')}},'drive')),'classic');
 });
+
+test('approved gauges persist independently of themes and remain Drive-only',()=>{
+ for(const gauge of ['track-sport','pit-lane','apex-gt','light-arc','road-sport','blue-hud']){
+  assert.equal(effective('drive',normalize('drive',{theme:'night-gt',gauge})),gauge);
+  assert.equal(effective('autohome',normalize('autohome',{theme:'studio',gauge})),null);
+ }
+});

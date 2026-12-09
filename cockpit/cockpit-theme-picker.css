@@ -48,3 +48,57 @@ body[data-runtime=drive][data-cockpit-theme=day-sport][data-cockpit-gauge=digita
  border-radius:8px;background:linear-gradient(105deg,#ee6209, #ff965557 69%,transparent);
 }
 body[data-runtime=drive][data-cockpit-theme=day-sport][data-cockpit-gauge=digital] .dial-inner b{font-style:italic}
+
+/* Preview is separate from the live cockpit. It never overlays active speed data in the card. */
+body.sovereign-ui.precision-ui[data-runtime] dialog.cockpit-appearance-preview{
+ box-sizing:border-box;inline-size:min(650px,calc(100vw - 22px));max-inline-size:calc(100vw - 22px);
+ block-size:auto;max-block-size:min(600px,calc(100dvh - 14px));margin:auto;padding:0 13px;
+ overflow:auto;overscroll-behavior:contain;background:var(--cm-sheet,#142231);color:var(--cm-text,#fff);border:1px solid var(--cm-line,#455971);
+ border-radius:15px;box-shadow:0 11px 41px #0008;
+}
+body.sovereign-ui.precision-ui[data-runtime] dialog.cockpit-appearance-preview::backdrop{background:#010812aa}
+.cockpit-appearance-preview .cockpit-preview-head,.cockpit-appearance-preview .cockpit-preview-footer{
+ display:flex;align-items:center;justify-content:space-between;gap:8px;position:sticky;z-index:2;
+ padding-block:7px;background:var(--cm-sheet,#142231);
+}
+.cockpit-appearance-preview .cockpit-preview-head{inset-block-start:0;border-block-end:1px solid var(--cm-line,#455971)}
+.cockpit-appearance-preview .cockpit-preview-footer{inset-block-end:0;justify-content:flex-end;border-block-start:1px solid var(--cm-line,#455971)}
+.cockpit-appearance-preview .cockpit-preview-head h2{margin:0;font-size:clamp(1.02rem,3vmin,1.45rem);line-height:1.2;color:var(--cm-text,#fff)}
+.cockpit-preview-kicker{font-size:.71rem;color:var(--cm-muted,#b8cad8)}
+.cockpit-appearance-preview .cockpit-preview-head button{inline-size:44px;padding:0;font-size:1.6rem;min-block-size:44px}
+.cockpit-appearance-preview .cockpit-preview-footer button,.cockpit-appearance-preview .cockpit-preview-samples button{min-block-size:44px;min-inline-size:44px;padding:5px 10px}
+.cockpit-appearance-preview .cockpit-preview-footer button.cockpit-preview-save{font-weight:760;border-color:var(--cm-accent,#e4c58e);background:var(--cm-active,#234364)}
+.cockpit-preview-art{min-inline-size:0;padding-block:8px}
+.cockpit-preview-gauge-stage{display:grid;align-items:center;justify-items:center;block-size:min(286px,43dvh);min-block-size:85px;overflow:hidden}
+.cockpit-preview-samples:not([hidden]){display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px;padding-block-end:7px}
+.cockpit-preview-samples small{padding-inline-end:5px;color:var(--cm-muted,#b8cad8)}
+.cockpit-preview-old-gauge{
+ position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;isolation:isolate;
+ inline-size:min(55vw,230px,41dvh);aspect-ratio:1;border:4px solid #9d8a66;border-radius:50%;
+ color:#fff;background:radial-gradient(circle,#1c354b 0,#0a1420 70%);box-shadow:inset 0 0 4px 2px #0008;
+}
+.cockpit-preview-old-gauge[data-demo-gauge=digital],.cockpit-preview-old-gauge[data-demo-gauge=sport-bar]{
+ border:1px solid #6b7786;border-radius:12px;inline-size:min(64vw,300px,85dvh);aspect-ratio:2;
+}
+.cockpit-preview-old-gauge strong{font-size:clamp(22px,8vmin,55px);line-height:1;font-style:italic;font-variant-numeric:tabular-nums;color:#fff}
+.cockpit-preview-old-gauge small{color:#bbc8d7}
+.cockpit-preview-old-needle{display:none}
+.cockpit-preview-old-gauge[data-demo-gauge=hybrid] .cockpit-preview-old-needle{
+ display:block;position:absolute;inset:4%;border:2px solid transparent;border-block-start-color:#a1dcee;border-radius:50%;pointer-events:none;
+}
+.cockpit-preview-old-gauge[data-demo-gauge=hybrid] .cockpit-preview-old-needle::before{content:'';position:absolute;inline-size:3px;block-size:20%;inset-block-start:0;inset-inline-start:calc(50% - 1.5px);border-radius:2px;background:#ffce7f}
+.cockpit-preview-old-bar{display:none}
+.cockpit-preview-old-gauge[data-demo-gauge=sport-bar] .cockpit-preview-old-bar{display:block;inline-size:72%;block-size:5px;margin-block-start:6px;border-radius:3px;background:linear-gradient(90deg,#ffad42 var(--preview-fill),#455364 var(--preview-fill))}
+@media(max-height:315px){
+ .cockpit-appearance-preview .cockpit-preview-head,.cockpit-appearance-preview .cockpit-preview-footer{padding-block:2px}
+ .cockpit-preview-art{padding-block:4px}
+ .cockpit-preview-samples:not([hidden]){padding-block-end:4px}
+}
+
+.cockpit-preview-gauge-stage .approved-speedometer-preview{inline-size:min(100%,240px,42dvh)}
+.cockpit-preview-gauge-stage .approved-speedometer-preview[data-face=blue-hud]{inline-size:min(100%,300px,72dvh)}
+
+body.sovereign-ui.precision-ui[data-runtime] dialog.cockpit-appearance-preview{position:fixed;inset:0;block-size:fit-content;min-block-size:0}
+body.sovereign-ui .cockpit-appearance-preview svg.cockpit-preview-diagram{width:min(100%,480px);height:auto}
+body.sovereign-ui .cockpit-appearance-preview svg.cockpit-preview-portrait{width:min(100%,190px)}
+.cockpit-preview-gauge-stage{min-block-size:0;block-size:min(250px,44dvh)}
