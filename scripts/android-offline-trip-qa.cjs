@@ -61,6 +61,7 @@ async function connect(){
 async function main(){
  assert.equal(adb('shell','getprop','ro.kernel.qemu'),'1');
  adb('install','-r','-g','android/app/build/outputs/apk/debug/app-debug.apk');
+ adb('shell','settings','put','secure','immersive_mode_confirmations','confirmed');
  adb('shell','input','keyevent','82');
  adb('shell','am','start','-W','-a',pkg+'.action.OPEN_DRIVE','-n',pkg+'/.MainActivity');
  const cdp=await connect();
@@ -121,7 +122,9 @@ async function main(){
   assert.ok(Math.abs(route.meters-142644)<300);
   assert.ok(Math.abs(reroute.meters-142286)<300);
   assert.notDeepEqual(route.origin,reroute.origin);
-  console.log('ANDROID_OFFLINE_TRIP '+JSON.stringify({device:adb('shell','getprop','ro.product.model'),sdk:adb('shell','getprop','ro.build.version.sdk'),partial:partial.received,bytes:installed.received,resumedAt:calls[resumeAt],route,reroute,offline:true}));
+  const evidence={device:adb('shell','getprop','ro.product.model'),sdk:adb('shell','getprop','ro.build.version.sdk'),partial:partial.received,bytes:installed.received,resumedAt:calls[resumeAt],route,reroute,offline:true};
+  fs.writeFileSync('android-offline-trip-result.json',JSON.stringify(evidence));
+  console.log('ANDROID_OFFLINE_TRIP '+JSON.stringify(evidence));
  } finally {
   network(true);
   try{adb('reverse','--remove','tcp:'+port)}catch{}

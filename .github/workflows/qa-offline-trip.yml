@@ -94,6 +94,8 @@ jobs:
           cores: 2
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back none
           script: timeout 8m node scripts/android-offline-trip-qa.cjs
+      - name: Verify Android route and reroute evidence
+        run: node -e 'const r=require("./android-offline-trip-result.json"); if(!r.offline || r.route.vertices<500 || r.reroute.vertices<500 || r.bytes!==54920954)process.exit(1);console.log(r)'
       - name: Record runner resources after emulator exit
         if: always()
         run: |

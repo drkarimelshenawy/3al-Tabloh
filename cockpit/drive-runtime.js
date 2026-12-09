@@ -2,7 +2,7 @@
 (function(root){'use strict';
  const cache={};
  root.TablohDriveNative={plugin(name){
-  if(!['TablohTrip','TablohDrive','TablohNavigation','Geolocation','TablohObdWifi','TablohObdSerial','TablohObdBle'].includes(name))return null;
+  if(!['TablohTrip','TablohDrive','TablohNavigation','TablohOfflineTrip','Geolocation','TablohObdWifi','TablohObdSerial','TablohObdBle'].includes(name))return null;
   const cap=root.Capacitor;
   if(!cap?.isNativePlatform?.())return null;
   return cap.Plugins?.[name]||(cap.isPluginAvailable?.(name)&&typeof cap.registerPlugin==='function'?(cache[name]||(cache[name]=cap.registerPlugin(name))):null);
