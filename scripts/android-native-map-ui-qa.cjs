@@ -8,6 +8,8 @@ const pkg='com.altabloh.app', main=pkg+'/.MainActivity', preview=pkg+'/.TablohNa
 const evidence=process.argv[2]||'benchmark-evidence';
 const apk='android/app/build/outputs/apk/debug/app-debug.apk';
 const adb=(...args)=>execFileSync('adb',args,{timeout:35000,encoding:'utf8'}).trim();
+let checkpoint='start';
+function mark(label){checkpoint=label;console.log('[installed-ui] '+label)}
 const delay=ms=>new Promise(r=>setTimeout(r,ms));
 async function waitFor(label,probe,ms=45000){
  const deadline=Date.now()+ms; let last;
@@ -55,14 +57,17 @@ async function snapshot(page){
 }
 async function runMode(device,mode){
  const action=pkg+'.action.OPEN_'+(mode==='drive'?'DRIVE':'AUTOHOME');
- console.log('Running installed app UI: '+mode);
+ mark(mode+' launch');
  adb('shell','am','force-stop',pkg);
  adb('shell','am','start','-W','-a',action,'-n',main);
+ mark(mode+' attach WebView');
  const webview=await device.webView({pkg},{timeout:45000});
  const page=await webview.page();
  page.setDefaultTimeout(18000);
  page.on('dialog',dialog=>dialog.accept().catch(()=>{}));
+ mark(mode+' wait for cockpit URL');
  await page.waitForURL(new RegExp('cockpit/index\\.html\\?mode='+mode));
+ mark(mode+' open map controls');
  const panel=page.locator('#navigationPanel');
  await panel.waitFor({state:'attached'});
  // Fixture for the route service only: the UI and native plugin are not mocked.
@@ -94,6 +99,7 @@ async function runMode(device,mode){
  await panel.locator('.tabloh-map').waitFor();
  const destinationToggle=panel.locator('.tabloh-map-destination');
  if(await destinationToggle.isVisible()&&await destinationToggle.getAttribute('aria-expanded')==='false')await destinationToggle.click();
+ mark(mode+' set destination and preview route');
  await panel.locator('#navDestination').fill(destination);
  await panel.getByRole('button',{name:names.search}).click();
  await panel.getByRole('button',{name:names.route}).click();
@@ -105,12 +111,14 @@ async function runMode(device,mode){
  const before=await snapshot(page);
  assert.ok(before?.points.length>0,mode+' route preview must be visible before opening native map');
  adb('logcat','-c');
+ mark(mode+' tap native preview');
  await experiment.click();
  await waitFor(mode+' native activity foreground',()=>isForeground(preview));
  await waitFor(mode+' native map fully rendered',()=>log().includes('first_full_render'));
  assert.ok(log().includes('camera_handoff=ok'),mode+' native camera must apply the supplied viewport');
  saveScreen(mode+'-native-preview');
  if(mode==='autohome')network(false);
+ mark(mode+' Android Back and route comparison');
  adb('shell','input','keyevent','4');
  await waitFor(mode+' returned to Android MainActivity',()=>isForeground(main));
  await page.waitForFunction(()=>!document.hidden);
@@ -122,6 +130,7 @@ async function runMode(device,mode){
  assert.ok(Math.abs(after.lat-before.lat)<0.00015&&Math.abs(after.lon-before.lon)<0.00015,mode+' center');
  saveScreen(mode+'-legacy-after-back');
  if(mode==='autohome'){
+  mark(mode+' check offline fallback');
   await page.waitForFunction(()=>navigator.onLine===false,null,{timeout:30000});
   await experiment.click();
   await panel.getByText(/The experimental Android map requires internet|عرض أندرويد التجريبي يحتاج الإنترنت/).waitFor();
@@ -143,9 +152,16 @@ async function runMode(device,mode){
  const device=devices[0];
  try{
   for(const mode of ['drive','autohome'])await runMode(device,mode);
+  fs.writeFileSync(path.join(evidence,'installed-ui-result.json'),JSON.stringify({drive:'passed',autohome:'passed'}));
  }catch(error){
-  saveScreen('integrated-qa-failure');
-  fs.writeFileSync(path.join(evidence,'integrated-qa-log.txt'),adb('logcat','-d','-s','TablohNativeMapPreview:I','Capacitor/Console:W','AndroidRuntime:E','*:S'));
+  const diagnostic=checkpoint+'\n'+error.stack+'\n';
+  console.error(diagnostic);
+  fs.writeFileSync(path.join(evidence,'integrated-qa-error.txt'),diagnostic);
+  try{saveScreen('integrated-qa-failure')}catch(capture){console.error('Screenshot unavailable: '+capture.message)}
+  try{fs.writeFileSync(path.join(evidence,'integrated-qa-log.txt'),adb('logcat','-d','-s','TablohNativeMapPreview:I','Capacitor/Console:W','AndroidRuntime:E','*:S'))}catch(capture){console.error('Logcat unavailable: '+capture.message)}
   throw error;
- }finally{network(true);await device.close()}
+ }finally{
+  try{network(true)}catch(error){console.error('Could not restore emulator network: '+error.message)}
+  await device.close();
+ }
 })().catch(error=>{console.error(error);process.exit(1)});

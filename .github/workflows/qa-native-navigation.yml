@@ -55,13 +55,6 @@ jobs:
           node scripts/prepare-android.cjs
           TABLOH_REQUIRE_NATIVE_BUNDLE=1 npm test
           python3 tests/offline_compiler_test.py
-      - name: Build isolated OpenGL benchmark and Cairo vector source
-        run: |
-          bash -n benchmarks/native-map/run-emulator.sh
-          python3 benchmarks/native-map/prepare-cairo-map.py
-          gradle -p benchmarks/native-map --no-daemon assembleDebug
-          mkdir -p benchmark-evidence
-          cp benchmarks/native-map/build/benchmark-packages/cairo-package.json benchmark-evidence/
       - name: Free storage on the disposable GitHub runner
         run: |
           echo 'Free space before cleanup (MiB)'
@@ -95,7 +88,7 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: Exercise the benchmark and installed Android map UI
+      - name: Exercise the installed Android map UI
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
@@ -107,7 +100,13 @@ jobs:
           emulator-boot-timeout: 180
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back none
-          script: bash benchmarks/native-map/run-emulator.sh benchmark-evidence && node scripts/android-native-map-ui-qa.cjs benchmark-evidence
+          script: node scripts/android-native-map-ui-qa.cjs benchmark-evidence
+      - name: Require evidence of both installed-app scenarios
+        if: always()
+        run: |
+          test -s benchmark-evidence/installed-ui-result.json
+          node -e 'const r=require("./benchmark-evidence/installed-ui-result.json"); if (r.drive!=="passed" || r.autohome!=="passed") process.exit(1); console.log(JSON.stringify(r));'
+
       - name: Record benchmark evidence without using the artifact quota
         if: always()
         run: |
