@@ -34,12 +34,20 @@ const routed={distance:270,duration:40,geometry:{type:'LineString',coordinates:l
  const compact=page.locator('.cockpit-v4-map');
  await compact.locator('.tabloh-vehicle-marker').waitFor();
  assert.equal(await compact.locator('.tabloh-vehicle-arrow').evaluate(e=>e.style.transform),'rotate(180deg)');
+ const assertLocationIcon=async control=>{
+  assert.equal((await control.textContent()).trim(),'');
+  assert.equal(await control.locator('svg[aria-hidden="true"] circle').count(),2);
+  assert.equal(await control.evaluate(e=>getComputedStyle(e,'::after').content),'none');
+ };
+ const compactLocation=compact.getByRole('button',{name:'My location',exact:true,includeHidden:true});
+ await assertLocationIcon(compactLocation);
  await page.evaluate(()=>document.dispatchEvent(new CustomEvent('tabloh-open-navigation-map')));
  const full=page.locator('#navigationPanel .tabloh-map');
  await full.waitFor({state:'visible'});
  await page.evaluate(()=>document.querySelector('#navJourney button.tabloh-map-destination').click());
  await page.evaluate(()=>Array.from(document.querySelectorAll('button')).find(e=>e.textContent==='Choose on map').click());
- await page.evaluate(()=>Array.from(document.querySelectorAll('button')).find(e=>e.getAttribute('aria-label')==='My location'&&e.classList.contains('tabloh-map-recenter')).click());
+ await assertLocationIcon(full.getByRole('button',{name:'My location',exact:true,includeHidden:true}));
+ await full.getByRole('button',{name:'My location',exact:true,includeHidden:true}).evaluate(e=>e.click());
  await page.waitForTimeout(50);
  await page.evaluate(()=>fix(30,31,180));
  await full.locator('.tabloh-vehicle-marker').waitFor();
@@ -68,6 +76,7 @@ const routed={distance:270,duration:40,geometry:{type:'LineString',coordinates:l
  await page.evaluate(()=>fix(29.9992,31.00058,90));
  await page.waitForTimeout(80);
  assert.equal(await full.locator('.tabloh-map-recenter').getAttribute('aria-label'),'Return to my location');
+ await assertLocationIcon(full.getByRole('button',{name:'Return to my location',exact:true}));
  await full.locator('.tabloh-map-recenter').click();await page.waitForTimeout(550);
  assert.equal(await full.locator('.tabloh-map-recenter').getAttribute('aria-label'),'My location');
  const m2=await m.boundingBox(),r2=await full.boundingBox();

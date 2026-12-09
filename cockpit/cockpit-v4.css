@@ -8,6 +8,8 @@
 .precision-ui .cockpit-v4-map .leaflet-control-attribution a{color:#123b64}
 .precision-ui .cockpit-v4-map .leaflet-control-zoom a{width:26px;height:26px;line-height:26px}
 .precision-ui .cockpit-v4-map .cockpit-v4-map-control{position:absolute;z-index:850;right:4px;bottom:22px;min-height:28px;max-width:70%;width:auto;font-size:10px;padding:2px 5px}
+.precision-ui .cockpit-v4-map .cockpit-v4-map-recenter{display:inline-grid;place-items:center;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;box-sizing:border-box}
+.precision-ui .cockpit-v4-map .cockpit-v4-map-recenter:focus-visible{outline:2px solid #ffe0a5;outline-offset:2px}
 .precision-ui .cockpit-v4-map.cockpit-v4-locked .leaflet-control-zoom,.precision-ui .cockpit-v4-map.cockpit-v4-locked .cockpit-v4-map-control{display:none}
 .precision-ui .cockpit-v4-map .cockpit-v4-position span{display:block;width:20px;height:20px;border-radius:50%;border:3px solid #fff;background:#1582e6;box-sizing:border-box;box-shadow:0 0 0 5px #1582e65a}
 .precision-ui .cockpit-v4-map .cockpit-v4-position span.heading{

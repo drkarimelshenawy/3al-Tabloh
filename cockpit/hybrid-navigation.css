@@ -147,7 +147,7 @@ body[data-driving-safety="active"] .tabloh-map-destination{display:none}
 
 /* Standalone location control lives beside Leaflet's zoom, not in the destination panel. */
 #navigationPanel .tabloh-map-location-control .tabloh-map-recenter {
- display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 9px;
+ display:inline-grid;place-items:center;width:44px;height:44px;min-height:44px;padding:0;box-sizing:border-box;
  border:1px solid #7997ae;border-radius:10px;background:#10283df5;color:#fff;
  font:700 12px/1.2 system-ui,sans-serif;white-space:nowrap;box-shadow:0 2px 8px #08192955;
 }
@@ -291,6 +291,4 @@ body[data-driving-safety="active"] #navJourney .tabloh-trip-download { display: 
 .tabloh-map-stale .tabloh-vehicle-marker,.cockpit-v4-stale .tabloh-vehicle-marker{background:#687783}
 #navigationPanel .tabloh-map-recenter.tabloh-return-to-location,
 .cockpit-v4-map .tabloh-return-to-location{border-color:#96e8ff;background:#154d74;box-shadow:0 0 0 2px #9cecff70}
-#navigationPanel .tabloh-map-recenter.tabloh-return-to-location::after{
- content:attr(aria-label);font-size:.75rem;white-space:nowrap;
-}
+

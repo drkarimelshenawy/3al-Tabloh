@@ -92,7 +92,7 @@
    if(recenter&&presentation){
     const outside=!follow&&navigationGuiding&&presentation.offscreen(map,drawnPoint);
     const label=outside?t('الرجوع لموقعي','Return to my location'):t('موقعي','My location');
-    if(recenter.textContent!==label)recenter.textContent=label;
+    recenter.setAttribute('aria-label',label);recenter.title=label;
     recenter.classList.toggle('tabloh-return-to-location',outside);
    }
   }
@@ -200,7 +200,9 @@
     map.on('click',openLiveMap);
     canvasOpen=new AbortController();preview.addEventListener('tabloh-expand-live-map',openLiveMap,{signal:canvasOpen.signal});
     canvas.addEventListener('keydown',event=>event.stopPropagation());
-    recenter=el('button',t('موقعي','My location'));recenter.type='button';recenter.className='cockpit-v4-map-control';
+    recenter=el('button');recenter.type='button';recenter.className='cockpit-v4-map-control cockpit-v4-map-recenter';
+    recenter.title=t('موقعي','My location');recenter.setAttribute('aria-label',recenter.title);
+    recenter.innerHTML='<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>';
     recenter.onclick=event=>{event.stopPropagation();if(!safe())return;follow=true;compass?.setExploring(false);paintOverlays();if(!presentation)manualZoom=false;if(!mapFixValid(lastFix)){void showLocation();return}if(!allowed())return;band=presentation&&manualZoom?map.getZoom():zoomBand(lastSpeed,16);adjusting=true;try{map.setView(presentation?.followCenter(map,[lastFix.lat,lastFix.lon],lastFix.heading,navigationGuiding&&compass?.followsHeading(),band)||[lastFix.lat,lastFix.lon],band,{animate:false})}finally{adjusting=false}};canvas.append(recenter);
     compass=headingUI?.mount(map,canvas,t,safe)||null;
     compass?.setGuidance(navigationGuiding);
