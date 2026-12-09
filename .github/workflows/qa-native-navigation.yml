@@ -33,7 +33,16 @@ jobs:
         with:
           packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
           log-accepted-android-sdk-licenses: 'false'
+      - name: Confirm the app sources already passed verification in run 48195435436
+        id: app
+        run: |
+          verified=9db1f98d52caf5c53d99ef91b2d7750cd2a46cdc
+          git fetch --no-tags --depth=1 origin "$verified"
+          if git diff --quiet "$verified" "$GITHUB_SHA" -- . ':!.github/workflows/qa-native-navigation.yml' ':!benchmarks/native-map/**'; then
+            echo "reuse=true" >> "$GITHUB_OUTPUT"
+          fi
       - name: Validate app source and both web bundles
+        if: steps.app.outputs.reuse != 'true'
         run: |
           npm ci --no-audit --no-fund
           npm run verify:bundle

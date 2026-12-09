@@ -21,4 +21,6 @@ android {
 
 dependencies {
     implementation 'org.maplibre.gl:android-sdk-opengl:13.5.5'
+    // The benchmark uses MapLibre's HTTP factory API directly.
+    implementation 'com.squareup.okhttp3:okhttp:4.12.0'
 }
