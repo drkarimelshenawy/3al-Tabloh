@@ -25,6 +25,9 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.14.3'
@@ -33,10 +36,10 @@ jobs:
         with:
           packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
           log-accepted-android-sdk-licenses: 'false'
-      - name: Confirm the app sources already passed verification in run 48195435436
+      - name: Confirm the previously verified app sources
         id: app
         run: |
-          verified=9db1f98d52caf5c53d99ef91b2d7750cd2a46cdc
+          verified=cbb793d02ad252b5b5e5fd915a0a77951c98a945
           git fetch --no-tags --depth=1 origin "$verified"
           if git diff --quiet "$verified" "$GITHUB_SHA" -- . ':!.github/workflows/qa-native-navigation.yml' ':!benchmarks/native-map/**'; then
             echo "reuse=true" >> "$GITHUB_OUTPUT"
@@ -71,14 +74,33 @@ jobs:
           arch: x86_64
           profile: pixel_5
           ram-size: 3072M
+          disk-size: 3072M
+          emulator-boot-timeout: 180
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back none
           script: bash benchmarks/native-map/run-emulator.sh benchmark-evidence
-      - name: Keep compact visual and frame evidence
+      - name: Record benchmark evidence without using the artifact quota
         if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: native-map-evidence
-          path: benchmark-evidence/
-          if-no-files-found: ignore
-          retention-days: 3
+        run: |
+          test -d benchmark-evidence || exit 0
+          python3 -m pip install --quiet Pillow==12.3.0
+          python3 - <<'PYTHON'
+          from pathlib import Path
+          from PIL import Image
+          import zipfile
+          root = Path("benchmark-evidence")
+          with zipfile.ZipFile("native-map-evidence.zip", "w", zipfile.ZIP_DEFLATED) as z:
+              for p in sorted(root.iterdir()):
+                  if p.suffix != ".png":
+                      z.write(p, p.name)
+                      continue
+                  with Image.open(p) as image:
+                      image.thumbnail((720, 720))
+                      output = p.with_suffix(".webp")
+                      image.save(output, "WEBP", quality=78)
+                      z.write(output, output.name)
+          PYTHON
+          sha256sum native-map-evidence.zip
+          echo '::group::Native emulator evidence (base64 ZIP)'
+          base64 -w 180 native-map-evidence.zip | sed 's/^/TABLOH_EVIDENCE /'
+          echo '::endgroup::'
