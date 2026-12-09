@@ -750,7 +750,7 @@
     plan?.state==='installed'?say('حزمة الطرق موجودة على الجهاز.','Road package is stored on this device.'):
     say('لا توجد حزمة طرق تغطي الرحلة بهذا المستوى.','No road package covers this trip at this level.');
    if(plan?.region?.nativeTrip){
-    tripInfo.textContent=plan.state==='installed'?say('خريطة الرحلة وطرق Valhalla محفوظان على الجهاز.','Trip map and Valhalla roads are stored on this device.'):
+    tripInfo.textContent=plan.state==='installed'?say('خريطة الرحلة والطرق محفوظة على الجهاز.','Trip map and roads are stored on this device.'):
      say('خريطة وطرق القاهرة – السويس · متبقّي ','Cairo–Suez map and roads · remaining ')+formatPackageBytes.format(plan.remaining/1000000)+' MB · © OpenStreetMap (ODbL)';
     return;
    }
