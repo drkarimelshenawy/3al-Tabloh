@@ -55,3 +55,13 @@ The full Egypt graph and the independent Shortbread vector source were prepared 
 | Egypt source area | 224.17 | 258.85 | 483.02 |
 
 Package totals, installed size and SHA-256 fingerprints are recorded in [the Egypt package evidence](../benchmarks/offline-egypt/evidence-2026-12-09.json). The direct test inputs use Geofabrik data, outside OpenFreeMap tile downloads. The app does not download these archives yet. Live Photon requests returned Arabic results for Cairo railway station and English results for Cairo Tower. An explicit Arabic language override returned HTTP 400, so search now sends the original Unicode query without that parameter. The current OSRM endpoint returned HTTP 200 and a real 143.094 km Cairo–Suez route in one attributed QA request. Offline search was not validated for the new Egypt data.
+
+The Cairo–Suez PMTiles and Valhalla route were rendered in Chromium in all four day/night and portrait/landscape settings. The test only allowed loopback requests to the local vector archive and style. It verified visible vector roads and route geometry in each view. Shortbread styles are in [the benchmark style module](../benchmarks/offline-egypt/shortbread-style.js). The test intentionally omits offline glyph and POI indexing from the render proof.
+
+## Android QA and release status
+
+[GitHub Actions](https://github.com/drkarimelshenawy/3al-Tabloh/actions/runs/48197865918) compiled the separate MapLibre OpenGL benchmark successfully. The emulator process exited before ADB saw a device. It reported about 6,540 MB of free space against 7,373 MB required for its Android userdata partition, even with the smaller requested disk setting. The boot loop was cancelled. An earlier runner also reported the repository's Actions artifact quota as exhausted. No Android screenshot, native timing, or emulator-routing result was obtained from these runs.
+
+No physical test device was attached for this change. Comparative native/legacy FPS, energy, memory, lifecycle, location and trip recording remain unverified on a physical Android device. The native renderer is therefore confined to the separate benchmark. Drive Mode and AutoHome take the shared web navigation and download fixes in this branch. Their final native layout, cockpit camera integration, foreground/background unified location and wider offline downloads are open.
+
+Generated Capacitor configuration was verified for `com.altabloh.app`, `1.0.9.8` and Version Code `1000908`. The app has no signed 1.0.9.8 APK and its in-place Android data upgrade has not been run. AppCore's release list has no 1.0.9.8 entry. General distribution, app notifications, billing, and production merges were not performed.
