@@ -2,7 +2,7 @@
 (function(root){'use strict';
  const CACHE='tabloh-offline-downloads-v1',LIMIT=20*1048576;
  function metadata(row,origin=root.location.origin){
-  if(!row||row.expandedBytes!==undefined&&(!Number.isSafeInteger(row.expandedBytes)||row.expandedBytes<=0||row.expandedBytes>LIMIT)||!/^[a-z0-9_-]{1,64}$/.test(row.id)||typeof row.name!=='string'||row.name.length>160||!Number.isSafeInteger(row.bytes)||row.bytes<=0||row.bytes>LIMIT||!/^[a-f0-9]{64}$/.test(row.sha256))throw Error('invalid-region-manifest');
+  if(!row||row.expandedBytes!==undefined&&(!Number.isSafeInteger(row.expandedBytes)||row.expandedBytes<=0||row.expandedBytes>LIMIT)||typeof row.id!=='string'||!/^[a-z0-9_-]{1,64}$/.test(row.id)||typeof row.name!=='string'||row.name.length>160||!Number.isSafeInteger(row.bytes)||row.bytes<=0||row.bytes>LIMIT||!/^[a-f0-9]{64}$/.test(row.sha256))throw Error('invalid-region-manifest');
   const url=new URL(row.url,origin);if(url.origin!==origin||!/^\/assets\/offline-regions\/[a-zA-Z0-9._/-]+\.(?:json|roads)$/.test(url.pathname))throw Error('region-download-origin-not-allowed');return {...row,url:url.href};
  }
  async function download(row,{signal,onProgress=()=>{}}={}){
@@ -14,7 +14,7 @@
   if(bytes.length<meta.bytes){
    const headers={};if(bytes.length&&etag){headers.Range='bytes='+bytes.length+'-';headers['If-Range']=etag}else bytes=new Uint8Array();
    const response=await fetch(meta.url,{headers,signal,credentials:'omit'});
-   if(response.status===206){const match=/^bytes (\d+)-(\d+)\/(\d+)$/.exec(response.headers.get('Content-Range')||'');if(!match||Number(match[1])!==bytes.length||Number(match[3])!==meta.bytes)throw Error('invalid-resume-range')}
+   if(response.status===206){const match=/^bytes (\d+)-(\d+)\/(\d+)$/.exec(response.headers.get('Content-Range')||'');if(!match||Number(match[1])!==bytes.length||Number(match[2])!==meta.bytes-1||Number(match[3])!==meta.bytes)throw Error('invalid-resume-range')}
    else if(response.status===200)bytes=new Uint8Array();else throw Error('region-download-http-'+response.status);
    etag=response.headers.get('ETag')||'';
    const reader=response.body.getReader();let checkpointAt=bytes.length;

@@ -123,13 +123,15 @@
     }
     let permission=await plugin.checkPermissions();
     if(token!==generation)return false;
-    if(permission?.location!=='granted'&&prompt){
+    if(permission?.location!=='granted'&&permission?.coarseLocation!=='granted'&&prompt){
      requestingPermission=true;
      try{permission=await plugin.requestPermissions({permissions:['location']})}
      finally{if(token===generation)requestingPermission=false}
     }
     if(token!==generation)return false;
-    if(permission?.location!=='granted'){report('denied');return false;}
+    const precise=permission?.location==='granted';
+    if(!precise&&permission?.coarseLocation!=='granted'){report('denied');return false;}
+    if(!precise){lastFix=null;if(!lastMapFix?.approximatePermission)lastMapFix=null;course.reset()}
     if(!recovery)report('waiting');
     let finishOpen;
     const opening=new Promise(resolve=>{finishOpen=resolve});
@@ -152,11 +154,12 @@
        if(lastReadingAt!==null&&timestamp<lastReadingAt)return;
        lastReadingAt=timestamp;
       }
-      const fix=locationFix(position,now);
+      const fix=precise?locationFix(position,now):null;
       if(fix&&(!lastFix||fix.timestamp>lastFix.timestamp))fix.heading=course.direction(fix,position.coords.speed);
       else if(fix&&lastFix?.timestamp===fix.timestamp)fix.heading=lastFix.heading;
       const mapFix=fix||locationFix(position,now,MAP_ACCURACY_M);
       if(mapFix){
+       if(!precise)mapFix.approximatePermission=true;
        startupError=null;
        if(receivedAt===null||mapFix.timestamp>receivedAt||terminal){
         const advancing=!lastMapFix||mapFix.timestamp>lastMapFix.timestamp;
@@ -167,11 +170,11 @@
        if(!lastMapFix||mapFix.timestamp>=lastMapFix.timestamp)lastMapFix=mapFix;
        if(fix&&(!lastFix||fix.timestamp>=lastFix.timestamp))lastFix=fix;
       }
-      const kmh=speedKmh(position,now);
+      const kmh=precise?speedKmh(position,now):null;
       publish(kmh!==null?'tracking':fresh(lastFix,now)?'located':fresh(lastMapFix,now)?'approximate':'weak',now,kmh,timestamp);
      };
      const proposedId=await plugin.watchPosition({
-      enableHighAccuracy:true,timeout:35000,maximumAge:10000,
+      enableHighAccuracy:precise,timeout:35000,maximumAge:10000,
       minimumUpdateInterval:1000,interval:2000,enableLocationFallback:true
      },onPosition);
      if(token!==generation){

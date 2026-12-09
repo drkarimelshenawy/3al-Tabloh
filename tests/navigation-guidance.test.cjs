@@ -64,9 +64,10 @@ async function ui(localPack=null, shared=false){
   return {ok:true,json:async()=>({code:'Ok',routes:[scenario]})}
  };
  class FakeDate extends Date{static now(){return time}}
- const cell=vm.createContext({...root,fetch,CustomEvent:class{constructor(type,{detail}){Object.assign(this,{type,detail})}},Event:class{constructor(type){this.type=type}},Date:FakeDate,AbortController,setTimeout:(fn,ms)=>{
+ const cell=vm.createContext({...root,fetch,CustomEvent:class{constructor(type,{detail}){Object.assign(this,{type,detail})}},Event:class{constructor(type){this.type=type}},Date:FakeDate,AbortController,URL,DOMException,setTimeout:(fn,ms)=>{
   const id=setTimeout(fn,ms);id.unref();timers.set(ms,{id,fn});return id;
  },clearTimeout:id=>{for(const [ms,t] of timers)if(t.id===id)timers.delete(ms);clearTimeout(id)},setInterval:()=>0,clearInterval:()=>{},SpeechSynthesisUtterance:class{constructor(text){this.text=text}}});
+ vm.runInContext(fs.readFileSync(require.resolve('../cockpit/routing-service.js'),'utf8'),cell);
  vm.runInContext(fs.readFileSync(require.resolve('../cockpit/hybrid-navigation.js'),'utf8'),cell);
  document.dispatchEvent({type:'DOMContentLoaded'});
  const children=node=>node.children.flatMap(x=>[x,...children(x)]);

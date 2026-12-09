@@ -278,3 +278,34 @@ test('a pending native registration cannot keep the interface waiting or open a 
  assert.deepEqual(cleared,['late']);
  await session.stop();
 });
+
+test('Android approximate-only permission opens one coarse watch without publishing trusted speed or guidance', async () => {
+ const engine = require('../cockpit/gps-speed.js');
+ const timestamp = Date.now();
+ const updates = [];
+ let callback, watches = 0;
+ const plugin = {
+  checkPermissions: async () => ({ location: 'denied', coarseLocation: 'granted' }),
+  requestPermissions: async () => { throw Error('already granted coarse permission'); },
+  watchPosition: async (options, handler) => {
+   assert.equal(options.enableHighAccuracy, false);
+   callback = handler;
+   watches++;
+   return 'coarse';
+  },
+  clearWatch: async () => {}
+ };
+ const session = engine.createSession(plugin, update => updates.push(update));
+ try {
+  assert.equal(await session.start(), true);
+  assert.equal(await session.start(), false);
+  callback({ timestamp, coords: { latitude: 30, longitude: 31, accuracy: 40, speed: 10, heading: 150 } });
+  assert.equal(watches, 1);
+  assert.equal(updates.at(-1).phase, 'approximate');
+  assert.equal(updates.at(-1).fix, null);
+  assert.equal(updates.at(-1).kmh, null);
+  assert.equal(updates.at(-1).mapFix.approximatePermission, true);
+ } finally {
+  await session.stop();
+ }
+});

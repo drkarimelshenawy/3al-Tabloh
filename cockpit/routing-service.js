@@ -1,0 +1,132 @@
+(function (root) {
+ 'use strict';
+ const ORS_TURNS = [
+  ['turn', 'left'], ['turn', 'right'], ['turn', 'sharp left'], ['turn', 'sharp right'],
+  ['turn', 'slight left'], ['turn', 'slight right'], ['continue', 'straight'],
+  ['roundabout'], ['continue', 'straight'], ['turn', 'uturn'], ['arrive'],
+  ['depart'], ['fork', 'slight left'], ['fork', 'slight right']
+ ];
+
+ function orsRoutes(body) {
+  return (Array.isArray(body?.features) ? body.features : []).slice(0, 4).map(feature => {
+   const { geometry, properties } = feature || {};
+   if (geometry?.type !== 'LineString' || !Array.isArray(geometry.coordinates)) return null;
+   const segments = properties?.segments;
+   if (!Array.isArray(segments)) return null;
+   return {
+    ...properties.summary,
+    geometry,
+    legs: segments.map(segment => ({
+     steps: (Array.isArray(segment?.steps) ? segment.steps : []).map(step => {
+      const turn = ORS_TURNS[step?.type];
+      const index = step?.way_points?.[0];
+      return {
+       name: typeof step?.name === 'string' && step.name !== '-' ? step.name : '',
+       distance: step?.distance,
+       duration: step?.duration,
+       maneuver: {
+        type: turn?.[0],
+        modifier: turn?.[1],
+        location: turn && Number.isInteger(index) ? geometry.coordinates[index] : null,
+        exit: step?.exit_number
+       }
+      };
+     })
+    }))
+   };
+  }).filter(Boolean);
+ }
+
+ function osrmRoutes(body) {
+  return body?.code === 'Ok' && Array.isArray(body.routes) ? body.routes.slice(0, 4) : [];
+ }
+
+ function secureEndpoint(value) {
+  const url = new URL(value);
+  if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash) {
+   throw Error('invalid-routing-endpoint');
+  }
+  return url.href.replace(/\/$/, '');
+ }
+
+ function createRouter({ core, orsEndpoint, osrmBase, local, fetcher = (...args) => fetch(...args),
+  timeout = 6500, now = Date.now }) {
+  // ORS expects an authorized endpoint that holds the API key on the server.
+  // An absent endpoint leaves that provider inactive.
+  const providers = [];
+  if (orsEndpoint) providers.push({
+   request: ({ from, to, alternatives }) => [
+    secureEndpoint(orsEndpoint),
+    { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ coordinates: [from, to], language: 'en',
+       ...(alternatives && core.meters(from, to) <= 90000 ? { alternative_routes: { target_count: 2 } } : {}) }) }
+   ],
+   parse: orsRoutes
+  });
+  if (osrmBase) providers.push({
+   request: ({ from, to, alternatives }) => [
+    secureEndpoint(osrmBase) + '/route/v1/driving/' + from.join(',') + ';' + to.join(',') +
+     '?overview=full&geometries=geojson&steps=true&alternatives=' + Boolean(alternatives), {}
+   ],
+   parse: osrmRoutes
+  });
+  const blockedUntil = new Map();
+
+  async function attempt(provider, query, signal) {
+   const controller = new AbortController();
+   const abort = () => controller.abort(signal.reason);
+   signal?.addEventListener('abort', abort, { once: true });
+   const deadline = setTimeout(() => controller.abort(new DOMException('routing-timeout', 'AbortError')), timeout);
+   try {
+    const [url, options] = provider.request(query);
+    const response = await fetcher(url, { ...options, signal: controller.signal, credentials: 'omit', redirect: 'error' });
+    if (response.status === 429) {
+     const retry = response.headers?.get('Retry-After');
+     const delay = retry && /^\d+$/.test(retry) ? Number(retry) * 1000 : Date.parse(retry) - now();
+     blockedUntil.set(provider, now() + Math.max(60000, Number.isFinite(delay) ? delay : 0));
+    }
+    if (!response.ok) throw Error(response.status === 429 ? 'routing-quota' : 'routing-http-' + response.status);
+    const body = await response.json();
+    controller.signal.throwIfAborted();
+    const routes = provider.parse(body).flatMap(raw => {
+     try {
+      const route = core.route(raw);
+      const points = route.geometry.coordinates;
+      if (core.meters(query.from, points[0]) > 300 || core.meters(query.to, points.at(-1)) > 300) return [];
+      return [route];
+     } catch { return []; }
+    });
+    if (!routes.length) throw Error('no-route');
+    return routes;
+   } finally {
+    clearTimeout(deadline);
+    signal?.removeEventListener('abort', abort);
+   }
+  }
+
+  return async function route(query, { signal, online = true } = {}) {
+   signal?.throwIfAborted();
+   if (!core.valid(query.from) || !core.valid(query.to)) throw Error('invalid-route-endpoints');
+   let failure = Error(online ? 'routing-provider-unavailable' : 'offline-connectivity');
+   if (online) for (const provider of providers) {
+    if ((blockedUntil.get(provider) || 0) > now()) continue;
+    try {
+     const routes = await attempt(provider, query, signal);
+     signal?.throwIfAborted();
+     return routes;
+    } catch (error) {
+     signal?.throwIfAborted();
+     failure = error;
+    }
+   }
+   const downloaded = await local?.(query.from, query.to);
+   signal?.throwIfAborted();
+   if (downloaded) return [downloaded];
+   throw failure;
+  };
+ }
+
+ const api = { createRouter };
+ root.TablohRoutingService = api;
+ if (typeof module === 'object' && module.exports) module.exports = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this);

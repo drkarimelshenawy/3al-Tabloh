@@ -219,3 +219,25 @@ body[data-runtime="drive"]:has(.cockpit-v4-map .leaflet-container)
  background:#102539ed;color:#fff;font-size:.8rem;text-align:center;pointer-events:none
 }
 .tabloh-map .tabloh-map-tile-status[hidden]{display:none}
+
+#navJourney .tabloh-trip-download {
+ grid-column: 1 / -1;
+ min-inline-size: 0;
+ margin-block-start: .25rem;
+ pointer-events: auto;
+}
+.tabloh-trip-download summary {
+ display: list-item;
+ padding: .5rem 0;
+ cursor: pointer;
+ font-size: .85rem;
+}
+.tabloh-trip-download > div {
+ display: flex;
+ flex-wrap: wrap;
+ align-items: center;
+ gap: .45rem;
+}
+.tabloh-trip-download p { flex: 1 1 10rem; margin: 0; font-size: .82rem; }
+.tabloh-trip-download select, .tabloh-trip-download button { min-block-size: 44px; }
+body[data-driving-safety="active"] #navJourney .tabloh-trip-download { display: none; }

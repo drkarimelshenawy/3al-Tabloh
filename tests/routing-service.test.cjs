@@ -1,0 +1,90 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const core = require('../cockpit/navigation-core.js');
+const { createRouter } = require('../cockpit/routing-service.js');
+const from = [31.232, 30.041], turn = [31.235, 30.042], to = [31.235, 30.047];
+const query = { from, to, alternatives: true };
+const geometry = { type: 'LineString', coordinates: [from, turn, to] };
+const summary = { distance: 940, duration: 130 };
+const fixtures = { type: 'FeatureCollection', features: [{
+ geometry, properties: { summary, segments: [{ steps: [
+  { type: 11, way_points: [0, 1], distance: 360 },
+  { type: 0, name: 'شارع النيل', way_points: [1, 2], distance: 580 },
+  { type: 10, way_points: [2, 2], distance: 0 }
+ ] }] }
+}] };
+const online = JSON.stringify({ code: 'Ok', routes: [{
+ geometry, ...summary, legs: [{ steps: [
+  { distance: 940, maneuver: { type: 'depart', location: from } },
+  { distance: 0, maneuver: { type: 'arrive', location: to } }
+ ] }]
+}] });
+const orsEndpoint = 'https://ors.example.test/directions/geojson', osrmBase = 'https://osrm.example.test';
+
+test('normalizes ORS alternatives to the same precise geometry and Arabic guidance', async () => {
+ const requests = [];
+ const route = createRouter({ core, orsEndpoint, osrmBase, fetcher: async (url, options) => {
+  requests.push(url);
+  assert.equal(options.credentials, 'omit');
+  assert.equal(options.redirect, 'error');
+  assert.deepEqual(JSON.parse(options.body).coordinates, [from, to]);
+  return Response.json({ ...fixtures, features: [...fixtures.features, ...fixtures.features] });
+ }});
+ const result = await route(query);
+ assert.deepEqual(requests, [orsEndpoint]);
+ assert.equal(result.length, 2);
+ assert.deepEqual(result[0].steps[1].maneuver.location, turn);
+ assert.match(core.instruction(result[0].steps[1], 'ar'), /انعطف يسارًا.*شارع النيل/);
+});
+
+test('429 obeys Retry-After while OSRM continues serving and later restores ORS', async () => {
+ let clock = 1000, primary = 0, secondary = 0;
+ const route = createRouter({ core, orsEndpoint, osrmBase, now: () => clock, fetcher: async url => {
+  if (url === orsEndpoint) {
+   if (++primary === 1) return new Response(null, { status: 429, headers: { 'Retry-After': '120' } });
+   return Response.json(fixtures);
+  }
+  secondary++;
+  return new Response(online);
+ }});
+ for (const advance of [0, 119000, 2000]) {
+  clock += advance;
+  assert.equal((await route(query))[0].distance, summary.distance);
+ }
+ assert.equal(primary, 2);
+ assert.equal(secondary, 2);
+});
+
+test('cancellation aborts providers and skips fallback for a changed destination', async () => {
+ let calls = 0, local = false;
+ const controller = new AbortController();
+ const route = createRouter({ core, orsEndpoint, osrmBase, local: async () => { local = true; }, fetcher: async (_url, { signal }) => {
+  calls++;
+  return new Promise((_resolve, reject) => signal.addEventListener('abort', () => reject(signal.reason), { once: true }));
+ }});
+ const request = route(query, { signal: controller.signal });
+ controller.abort();
+ await assert.rejects(request, { name: 'AbortError' });
+ assert.equal(calls, 1);
+ assert.equal(local, false);
+});
+
+test('a provider deadline or malformed remote route falls back only to verified installed data', async () => {
+ const localRoute = { source: 'downloaded' };
+ let network = 0;
+ const route = createRouter({ core, orsEndpoint, osrmBase, timeout: 15,
+  local: async () => localRoute,
+  fetcher: async (_url, { signal }) => {
+   if (++network === 1) return new Promise((_resolve, reject) => signal.addEventListener('abort', () => reject(signal.reason), { once: true }));
+   const wrong = JSON.parse(online);
+   wrong.routes[0].geometry.coordinates = [[42, 30], [43, 30]];
+   return Response.json(wrong);
+  } });
+ assert.deepEqual(await route(query), [localRoute]);
+ assert.equal(network, 2);
+ assert.deepEqual(await route(query, { online: false }), [localRoute]);
+ assert.equal(network, 2);
+ await assert.rejects(createRouter({ core })(query, { online: false }), /offline-connectivity/);
+});
