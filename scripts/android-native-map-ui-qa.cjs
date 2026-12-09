@@ -72,7 +72,7 @@ async function connectCockpit(mode) {
    const targets=await response.json();
    return targets.some(target=>target.type==='page'&&target.url.includes('cockpit/index.html?mode='+mode));
   });
-  browser=await chromium.connectOverCDP('ws://127.0.0.1:'+port+'/devtools/browser',{timeout:20000});
+  browser=await chromium.connectOverCDP('ws://127.0.0.1:'+port+'/devtools/browser',{timeout:20000,noDefaults:true});
   const page=await waitFor(mode+' cockpit page',()=>browser.contexts().flatMap(ctx=>ctx.pages())
    .find(candidate=>candidate.url().includes('cockpit/index.html?mode='+mode)));
   return {page,close:async()=>{try{await browser.close()}finally{adb('forward','--remove','tcp:'+port)}}};
