@@ -90,12 +90,18 @@ async function runMode(mode,integrated){
  const action=pkg+'.action.OPEN_'+(mode==='drive'?'DRIVE':'AUTOHOME');
  mark(mode+' launch');
  adb('shell','am','force-stop',pkg);
- adb('shell','am','start','-W','-a',action,'-n',main);
+ adb('shell','am','start','-a',action,'-n',main);
  mark(mode+' attach WebView');
  const {page,close}=await connectToCockpit(mode);
  try{
   await exercise(page,mode,integrated);
  }finally{await close()}
+}
+
+async function setFixtureFix(page){
+ await page.evaluate(c=>document.dispatchEvent(new CustomEvent('tabloh-open-navigation-map',{detail:{
+  center:[c.lat,c.lon],zoom:14,fix:{...c,accuracy:10,timestamp:Date.now(),heading:null}
+ }})),center);
 }
 
 async function exercise(page,mode,integrated){
@@ -141,9 +147,7 @@ async function exercise(page,mode,integrated){
   if(await choose.isVisible())await choose.click();
  }
  // Inject a stationary Cairo fix through the existing map hand-off, with no simulator in the shipped app.
- await page.evaluate(c=>document.dispatchEvent(new CustomEvent('tabloh-open-navigation-map',{detail:{
-  center:[c.lat,c.lon],zoom:14,fix:{...c,accuracy:10,timestamp:Date.now(),heading:null}
- }})),center);
+ await setFixtureFix(page);
  await panel.locator('.tabloh-map').waitFor();
  const destinationToggle=panel.locator('.tabloh-map-destination');
  if(await destinationToggle.isVisible()&&await destinationToggle.getAttribute('aria-expanded')==='false')await destinationToggle.click();
@@ -155,6 +159,7 @@ async function exercise(page,mode,integrated){
   mark(mode+' confirm native route and guidance');
   await waitFor(mode+' integrated MapLibre render',()=>adb('logcat','-d','-s','TablohNavigationMap:I','*:S').includes('first_full_render'));
   await panel.locator('.tabloh-nav-guidance[data-mode="preview"]').waitFor();
+  await setFixtureFix(page);
   const quick=panel.locator('.tabloh-map-route-action');
   await quick.click();
   await panel.locator('.tabloh-nav-guidance[data-mode="live"]').waitFor();
@@ -221,14 +226,30 @@ async function exercise(page,mode,integrated){
  adb('shell','wm','density','280');
 
  try{
+  const results={},errors=[];
   for(const mode of ['drive','autohome']){
-   adb('logcat','-c');
-   await runMode(mode,false);
-   network(true);
-   adb('logcat','-c');
-   await runMode(mode,true);
+   for(const integrated of [false,true]){
+    const name=mode+'-'+(integrated?'guidance':'preview');
+    try{
+     network(true);
+     adb('logcat','-c');
+     await runMode(mode,integrated);
+     results[name]='passed';
+    }catch(error){
+     results[name]='failed';
+     errors.push(checkpoint+' · '+error.message);
+     console.error('[installed-ui]',name,error);
+     try{saveScreen(name+'-failure')}catch{}
+    }
+   }
   }
-  fs.writeFileSync(path.join(evidence,'installed-ui-result.json'),JSON.stringify({drive:'passed',autohome:'passed',integrated:'passed'}));
+  fs.writeFileSync(path.join(evidence,'installed-ui-result.json'),JSON.stringify({
+   drive:results['drive-preview'],
+   autohome:results['autohome-preview'],
+   integrated:results['drive-guidance']==='passed'&&results['autohome-guidance']==='passed'?'passed':'failed',
+   cases:results
+  }));
+  if(errors.length)throw Error(errors.join('\n'));
  }catch(error){
   const diagnostic=checkpoint+'\n'+error.stack+'\n';
   console.error(diagnostic);
