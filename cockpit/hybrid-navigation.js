@@ -1078,8 +1078,27 @@ if(!enabled){status.textContent=say('فعّل الملاحة أولًا','Enable
    // Keep the arrival result visible; background noise cannot restart directions.
    if(p.arrived){guiding=false;following=false;stage.classList?.remove('tabloh-guiding');calculate.hidden=false;start.disabled=true;stopButton.hidden=false}
   }
-  let nativeVoice;
-  async function speak(words){try{const cap=root.Capacitor;if(cap?.isNativePlatform?.()&&cap.isPluginAvailable?.('TablohNavigation')){nativeVoice=nativeVoice||root.TablohDriveNative?.plugin('TablohNavigation')||cap.registerPlugin('TablohNavigation');await nativeVoice.speak({text:words,lang:en?'en':'ar',offline:offlineMode||root.navigator.onLine===false})}else if(root.speechSynthesis){const msg=new SpeechSynthesisUtterance(words);msg.onerror=()=>{status.textContent=say('الصوت غير متاح؛ استخدم الإرشادات المكتوبة.','Voice unavailable; use written guidance.')};msg.lang=en?'en':'ar';root.speechSynthesis.cancel();root.speechSynthesis.speak(msg)}else throw Error('voice-unavailable')}catch{status.textContent=say('الصوت غير متاح؛ التعليمات المكتوبة مستمرة.','Voice unavailable; written guidance remains active.')}}
+  let nativeVoice,nativeVoiceListener;
+  function voiceUnavailable(){
+   status.textContent=say('الصوت غير متاح؛ التعليمات المكتوبة مستمرة.','Voice unavailable; written guidance remains active.');
+  }
+  async function speak(words){
+   try{
+    const cap=root.Capacitor;
+    if(cap?.isNativePlatform?.()&&cap.isPluginAvailable?.('TablohNavigation')){
+     if(!nativeVoice){
+      nativeVoice=root.TablohDriveNative?.plugin('TablohNavigation')||cap.registerPlugin('TablohNavigation');
+      nativeVoiceListener=nativeVoice.addListener?.('navigationVoiceError',()=>{if(guiding&&voice)voiceUnavailable()});
+     }
+     await nativeVoice.speak({text:words,lang:en?'en':'ar',offline:offlineMode||root.navigator.onLine===false});
+    }else if(root.speechSynthesis){
+     const message=new SpeechSynthesisUtterance(words);
+     message.onerror=voiceUnavailable;message.lang=en?'en':'ar';
+     root.speechSynthesis.cancel();root.speechSynthesis.speak(message);
+    }else voiceUnavailable();
+   }catch{voiceUnavailable()}
+  }
+  root.addEventListener('pagehide',()=>{nativeVoiceListener?.then(listener=>listener.remove()).catch(()=>{})});
   function ensureLocation(prompt=true){
    if(!enabled||doc.hidden)return;
    const gps=root.TablohGpsScreen;

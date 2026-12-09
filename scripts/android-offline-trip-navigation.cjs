@@ -70,7 +70,11 @@ async function driveOffline({adb,cdp,until}){
   assert.ok(result.offline&&result.routes.length>=2,step);
   assert.ok(Math.abs(result.routes.at(-1)-first)>30,'off-route fix replaced the path');
   assert.ok(result.phases.some(x=>x.phase==='guidance'&&x.source==='downloaded'),'downloaded turn guidance');
-  const evidence={offline:result.offline,routeMeters:first,rerouteMeters:result.routes.at(-1),guidance:result.mode};
+  const voiceLog=adb('logcat','-d','-s','TablohNavigationVoice:I','*:S');
+  const voiceState=/TablohNavigationVoice: completed/.test(voiceLog)?'completed':
+   /TablohNavigationVoice: started/.test(voiceLog)?'started':
+   /TablohNavigationVoice: error/.test(voiceLog)?'engine error':'no playback callback observed';
+  const evidence={offline:result.offline,routeMeters:first,rerouteMeters:result.routes.at(-1),guidance:result.mode,voice:voiceState};
   fs.writeFileSync('android-offline-guidance-result.json',JSON.stringify(evidence));
   console.log('ANDROID_OFFLINE_GUIDANCE '+JSON.stringify(evidence));
  }catch(error){

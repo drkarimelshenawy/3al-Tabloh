@@ -3,13 +3,34 @@ import com.getcapacitor.*;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.Voice;
+import android.speech.tts.UtteranceProgressListener;
 import java.util.Set;
 import java.util.Locale;
 @CapacitorPlugin(name="TablohNavigation")
 public class TablohNavigationPlugin extends Plugin {
     private TablohNavigationMap navigationMap;
-    private TextToSpeech voice;private boolean ready;
-    @Override public void load(){getActivity().runOnUiThread(()->voice=new TextToSpeech(getContext(),status->ready=status==TextToSpeech.SUCCESS));}
+    private TextToSpeech voice;
+    private boolean ready;
+
+    @Override public void load() {
+        getActivity().runOnUiThread(() -> {
+            voice = new TextToSpeech(getContext(), status -> ready = status == TextToSpeech.SUCCESS);
+            voice.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+                @Override public void onStart(String id) { voiceProgress("started"); }
+                @Override public void onDone(String id) { voiceProgress("completed"); }
+                @Override public void onError(String id) { voiceProgress("error"); }
+                @Override public void onError(String id, int code) { voiceProgress("error"); }
+            });
+        });
+    }
+
+    private void voiceProgress(String state) {
+        if ((getContext().getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
+            android.util.Log.i("TablohNavigationVoice", state);
+        }
+        if ("error".equals(state)) notifyListeners("navigationVoiceError", new JSObject());
+    }
+
     @PluginMethod public void speak(PluginCall call) {
         String text = call.getString("text", ""), lang = call.getString("lang", "ar");
         boolean offline = Boolean.TRUE.equals(call.getBoolean("offline", false));
