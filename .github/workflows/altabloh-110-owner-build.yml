@@ -29,7 +29,7 @@ jobs:
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: |
           set -euo pipefail
-          git diff --exit-code 02612f22e7ddd5c5cbbfc30e4fe7a902b8a5a1b0 HEAD -- . ':!package.json' ':!package-lock.json' ':!sw.js' ':!scripts/release-version.cjs' ':!scripts/configure-android.cjs' ':!scripts/build-app.cjs' ':!scripts/build-pages.cjs' ':!scripts/release-manifest.cjs' ':!assets/appcore-web-update.js' ':!tests/release-version.test.cjs' ':!tests/navigation-guidance.test.cjs' ':!.github/workflows/altabloh-110-owner-build.yml'
+          git diff --exit-code 02612f22e7ddd5c5cbbfc30e4fe7a902b8a5a1b0 HEAD -- . ':!package.json' ':!package-lock.json' ':!sw.js' ':!scripts/release-version.cjs' ':!scripts/configure-android.cjs' ':!scripts/build-app.cjs' ':!scripts/build-pages.cjs' ':!scripts/release-manifest.cjs' ':!assets/appcore-web-update.js' ':!tests/release-version.test.cjs' ':!tests/navigation-guidance.test.cjs' ':!assets/motorcycle-model-photos/ktm-rc390-2015.jpg' ':!assets/motorcycle-catalog.js' ':!assets/motorcycle-photo-provenance.json' ':!tests/motorcycle-local-photo.test.cjs' ':!.github/workflows/altabloh-110-owner-build.yml'
           test "$(node -p 'require("./package.json").version')" = 1.1.0
           test "$(node -p 'require("./scripts/release-version.cjs").releaseCode(require("./package.json").version)')" = 1010000
           test "$(node -p 'require("./capacitor.config.json").appId')" = com.altabloh.app
@@ -60,7 +60,7 @@ jobs:
           npm run verify:bundle
           npm run check
           npm run check:android:native
-          node --test tests/release-version.test.cjs tests/appcore-web-update.test.cjs tests/autohome-standby.test.cjs
+          node --test tests/release-version.test.cjs tests/appcore-web-update.test.cjs tests/autohome-standby.test.cjs tests/motorcycle-local-photo.test.cjs
           node --test tests/navigation-guidance.test.cjs tests/cockpit-gps-speed.test.cjs tests/photon-search.test.cjs tests/drive-camera-stability.test.cjs tests/drive-voice-pronunciation.test.cjs tests/corridor-pack-selection.test.cjs tests/appcore-background-download.test.mjs
           # Keep the existing 8 MiB WebView budget. Compact scoped identifiers
           # only; retain function/class names, license comments and public property names.
