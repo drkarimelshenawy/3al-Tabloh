@@ -69,23 +69,23 @@ nativeTest('no broken local scripts or styles and no unexpectedly huge app shell
  assert.ok(bytes('assets/app.css')<320*1024,'main CSS grew beyond reasonable envelope');
  // Preserve the original core budget. Explicitly budget the newly bundled offline
  // GARAJ catalogs, brand art and color previews separately; do not waive size checks.
- // The optional, lazily loaded MapLibre renderer has a dedicated budget.
- // Keep the old 8 MiB core and combined 33 MiB package limits unchanged.
- const maplibre=new Set(['maplibre-gl-csp.js','maplibre-gl-csp-worker.js','maplibre-gl.css','LICENSE.txt'].map(name=>'assets/vendor/maplibre/'+name));
- for(const file of maplibre)assert.ok(bytes(file)>0,'missing packaged MapLibre file: '+file);
- const totals={core:0,garaj:0,maplibre:0};
+ // The browser trial is not supported on Android. Keep the existing size limits.
+ const browserTrial=['cockpit/maplibre-trial.js','cockpit/maplibre-trial.css',
+  ...['maplibre-gl-csp.js','maplibre-gl-csp-worker.js','maplibre-gl.css','LICENSE.txt'].map(file=>'assets/vendor/maplibre/'+file)];
+ for(const file of browserTrial)assert.ok(!fs.existsSync(path.join(native,file)),'browser map trial packed in Android: '+file);
+ assert.ok(!fs.existsSync(path.join(native,'assets/vendor/maplibre')),'browser MapLibre vendor directory packed in Android');
+ const totals={core:0,garaj:0};
  for(const x of fs.readdirSync(native,{recursive:true,withFileTypes:true}).filter(x=>x.isFile())){
   const pathname=path.join(x.parentPath||x.path,x.name);
   const rel=path.relative(native,pathname).split(path.sep).join('/');
-  totals[maplibre.has(rel)?'maplibre':/^assets\/(?:garaj|garaj-pro)\//.test(rel)?'garaj':'core']+=fs.statSync(pathname).size;
+  totals[/^assets\/(?:garaj|garaj-pro)\//.test(rel)?'garaj':'core']+=fs.statSync(pathname).size;
  }
  const parking=read(native,'trips/parking.html');
  assert.match(parking,/assets\/native-platform\.js/,'parking has the existing native bridge');
  assert.match(parking,/id="parkingEntries"/,'parking journal is packaged');
  assert.ok(totals.core<8*1024*1024,'native core assets exceed 8MiB: '+totals.core);
  assert.ok(totals.garaj>0&&totals.garaj<25*1024*1024,'offline GARAJ assets missing or exceed 25MiB: '+totals.garaj);
- assert.ok(totals.maplibre<2*1024*1024,'optional MapLibre files exceed 2MiB: '+totals.maplibre);
- assert.ok(totals.core+totals.garaj+totals.maplibre<33*1024*1024,'native assets exceed combined 33MiB budget');
+ assert.ok(totals.core+totals.garaj<33*1024*1024,'native assets exceed combined 33MiB budget');
  console.log('Native payload bytes:',JSON.stringify(totals));
 });
 

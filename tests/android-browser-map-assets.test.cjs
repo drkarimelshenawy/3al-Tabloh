@@ -2,6 +2,7 @@
 const assert = require('node:assert/strict');
 const { spawnSync } = require('node:child_process');
 const fs = require('node:fs');
+const crypto = require('node:crypto');
 const os = require('node:os');
 const path = require('node:path');
 const { test } = require('node:test');
@@ -17,6 +18,10 @@ test('Android packaging omits only the browser map experiment and preserves the 
   const read = file => fs.readFileSync(path.join(root, file), 'utf8');
   const exists = file => fs.existsSync(path.join(root, file));
   write('scripts/prepare-android.cjs', fs.readFileSync(require.resolve('../scripts/prepare-android.cjs')));
+  for (const f of ['scripts/release-manifest.cjs','scripts/release-version.cjs','package.json']) {
+    write(f, fs.readFileSync(path.join(__dirname, '..', f)));
+  }
+  for (const f of ['sw.js','manifest.webmanifest','assets/pwa.js','version.json']) write('dist/' + f, '{}');
   write('dist/index.html', '<head><link rel="manifest" href="manifest.webmanifest"><script src="https://accounts.google.com/gsi/client"></script><script src="assets/pwa.js"></script><script src="assets/app.js"></script></head><main id="app"></main>');
   for (const f of ['transfer','egypt-market','diagnostics','roadside','trips','install','privacy','terms']) {
     write('dist/' + f + '/index.html', '<head></head>');
@@ -34,8 +39,16 @@ test('Android packaging omits only the browser map experiment and preserves the 
     'cockpit/hybrid-navigation.js','cockpit/native-trip.js','cockpit/offline-routing.js','cockpit/obd-transports.js'];
   const omitted = ['cockpit/maplibre-trial.js','cockpit/maplibre-trial.css',
     'assets/vendor/maplibre/maplibre-gl-csp.js','assets/vendor/maplibre/maplibre-gl-csp-worker.js',
-    'assets/vendor/maplibre/maplibre-gl.css','assets/vendor/maplibre/LICENSE.txt','offline-data/test.json'];
+    'assets/vendor/maplibre/maplibre-gl.css','assets/vendor/maplibre/LICENSE.txt'];
   for (const f of [...retained, ...omitted]) write('dist/' + f, f);
+
+  const chunk = 'test chunk';
+  const prefix = 'offline-data/example/';
+  const pack = JSON.stringify({chunks:[{file:'chunk.bin',sha256:crypto.createHash('sha256').update(chunk).digest('hex')}]});
+  for (const [file, value] of [['manifest.json',pack],['README.md','Attribution'],['chunk.bin',chunk]]) {
+    write(prefix + file, value);
+    write('dist/' + prefix + file, value);
+  }
 
   const proc = spawnSync(process.execPath, [path.join(root, 'scripts/prepare-android.cjs')], {encoding:'utf8'});
   assert.equal(proc.status, 0, proc.stderr);
@@ -50,4 +63,21 @@ test('Android packaging omits only the browser map experiment and preserves the 
   assert.match(androidPage, /hybrid-navigation\.js/);
   assert.match(androidPage, /leaflet\.js/);
   assert.match(androidPage, /native-trip\.js/);
+  assert.equal(exists('dist-android/offline-data'), false);
+
+  const {parity} = require(path.join(root, 'scripts/release-manifest.cjs'));
+  const verify = () => parity(path.join(root, 'dist'), path.join(root, 'dist-android'));
+  const manifest = verify();
+  for (const f of omitted) {
+    assert.ok(manifest.web[f]);
+    assert.ok(!manifest.android[f]);
+    write('dist-android/' + f, f);
+    assert.throws(verify, /Web map trial included in Android/);
+    fs.rmSync(path.join(root, 'dist-android', f));
+    fs.rmSync(path.join(root, 'dist', f));
+    assert.throws(verify, /Missing Web map trial asset/);
+    write('dist/' + f, f);
+  }
+  write('dist-android/assets/app.js', 'changed');
+  assert.throws(verify, /Shared bundle mismatch assets\/app\.js/);
 });
