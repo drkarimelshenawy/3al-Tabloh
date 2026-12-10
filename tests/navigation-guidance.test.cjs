@@ -33,19 +33,55 @@ test('deviation suspends live instructions instead of commanding a misleading tu
  const r=core.route(scenario),initial=core.upcoming(r,point(1));const deviation=core.upcoming(r,point(2,3),{along:initial.along,lastPoint:point(1),stepIndex:initial.index});
  assert.equal(deviation.offRoute,true);assert.equal(deviation.stage,undefined);
 });
+// A small DOM fixture for the same navigation handlers used by the browser.
+// Keep reparenting and document-fragment behavior so settings moves are observable.
 class Element{
- constructor(){this.children=[];this.handlers=new Map();this.dataset={};this.style={};this.attributes={};this.value='';this.checked=false;this.textContent='';const classes=new Set();this.classList={add:(...x)=>x.forEach(y=>classes.add(y)),remove:(...x)=>x.forEach(y=>classes.delete(y)),contains:x=>classes.has(x),toggle:x=>classes.has(x)?!classes.delete(x):(classes.add(x),true)}}
- setAttribute(key,value){this.attributes[key]=value}
- append(...children){this.children.push(...children)}
- replaceChildren(){this.children=[]}
+ constructor(tag='div',nodeType=1){
+  this.tagName=tag.toUpperCase();this.nodeType=nodeType;this.parentNode=null;
+  this.children=[];this.handlers=new Map();this.dataset={};this.style={setProperty(k,v){this[k]=v}};this.attributes={};
+  this.value='';this.checked=false;this.textContent='';
+  const classes=new Set();
+  this.classList={add:(...x)=>x.forEach(y=>classes.add(y)),remove:(...x)=>x.forEach(y=>classes.delete(y)),contains:x=>classes.has(x),toggle:(x,force)=>{const next=force??!classes.has(x);next?classes.add(x):classes.delete(x);return next}};
+ }
+ setAttribute(key,value){this.attributes[key]=String(value);if(key==='hidden')this.hidden=true}
+ getAttribute(key){return this.attributes[key]??null}
+ removeAttribute(key){delete this.attributes[key];if(key==='hidden')this.hidden=false}
+ append(...children){for(const child of children)this.insertBefore(child,null)}
+ prepend(...children){for(const child of children)this.insertBefore(child,this.children[0]??null)}
+ insertBefore(child,ref){
+  if(child===ref)return child;
+  if(child?.nodeType===11){for(const nested of [...child.children])this.insertBefore(nested,ref);return child}
+  if(child instanceof Element){child.remove();child.parentNode=this}
+  const index=ref===null?this.children.length:this.children.indexOf(ref);
+  if(index<0)throw Error('Reference not in fixture parent');
+  this.children.splice(index,0,child);return child;
+ }
+ before(...nodes){for(const node of nodes)this.parentNode?.insertBefore(node,this)}
+ remove(){if(this.parentNode){const p=this.parentNode;p.children.splice(p.children.indexOf(this),1);this.parentNode=null}}
+ replaceChildren(...children){for(const child of [...this.children])if(child instanceof Element)child.remove();this.children=[];this.append(...children)}
  addEventListener(event,fn){this.handlers.set(event,fn)}
  dispatchEvent(event){this.handlers.get(event.type)?.(event)}
- cloneNode(){const result=new Element();result.children=[...this.children];result.value=this.value;return result}
- get childElementCount(){return this.children.length}
+ cloneNode(deep=false){const result=new Element(this.tagName);result.value=this.value;result.textContent=this.textContent;if(deep)result.append(...this.children.map(x=>x instanceof Element?x.cloneNode(true):x));return result}
+ querySelector(selector){
+  const direct=selector.startsWith(':scope>'),spec=direct?selector.slice(7):selector;
+  const tag=spec.replace(':not([hidden])','').toUpperCase();
+  for(const child of this.children){
+   if(!(child instanceof Element))continue;
+   if(child.tagName===tag&&(!spec.includes(':not([hidden])')||!child.hidden))return child;
+   if(!direct){const nested=child.querySelector(selector);if(nested)return nested}
+  }
+  return null;
+ }
+ get childElementCount(){return this.children.filter(x=>x instanceof Element).length}
 }
 async function ui(localPack=null, shared=false,options={}){
  const elements=Object.fromEntries(['navigationPanel','navJourney','navSettings','navDestination','navMode','navAvoidTolls','navAvoidHighways'].map(k=>[k,new Element()]));elements.navMode.value='driving';
- const document=new Element();Object.assign(document,{createElement:()=>new Element(),getElementById:id=>elements[id],documentElement:{lang:'en'},body:{dataset:{}},activeElement:null,querySelector:()=>null,querySelectorAll:()=>[],hidden:false});
+ const document=new Element(),body=new Element('body');
+ elements.navSettings.append(new Element('summary'));
+ elements.navigationPanel.append(elements.navDestination,elements.navJourney,elements.navSettings);
+ body.append(elements.navigationPanel);
+ Object.assign(document,{createElement:tag=>new Element(tag),createDocumentFragment:()=>new Element('#document-fragment',11),
+  getElementById:id=>elements[id],documentElement:{lang:'en'},body,activeElement:null,querySelector:()=>null,querySelectorAll:()=>[],hidden:false});
  let fix,failedFix,mapClick,latest,requests=0,clearWatches=0,time=options.time??Date.now(),pending,hold=false,fail=false;
  const places=new Map([['3al-tabloh:online-map-consent:v2','accepted']]),timers=new Map(),listeners=new Map(),session=options.session||new Map(),downloads=[];
  let acquired=0,requestingPermission=false;
