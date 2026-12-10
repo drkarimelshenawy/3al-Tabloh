@@ -18,7 +18,13 @@ if (!fs.existsSync(path.join(source, 'index.html'))) {
   throw new Error('Missing dist/index.html; run npm run build:pages first');
 }
 fs.rmSync(target, { recursive: true, force: true });
-fs.cpSync(source, target, { recursive: true, filter: entry => entry !== path.join(source, 'offline-data') });
+// The browser-only MapLibre GL experiment is explicitly disabled on Android.
+// Keep the native MapLibre SDK, Leaflet and shared navigation assets untouched.
+const webOnlyAssets = new Set(['offline-data', 'assets/vendor/maplibre',
+  'cockpit/maplibre-trial.js', 'cockpit/maplibre-trial.css']);
+fs.cpSync(source, target, { recursive: true, filter: entry =>
+  !webOnlyAssets.has(path.relative(source, entry).split(path.sep).join('/')) });
+
 
 const page = path.join(target, 'index.html');
 let html = fs.readFileSync(page, 'utf8');
@@ -78,6 +84,12 @@ function prepareStandalone(directory,filename='index.html'){
     '<script src="../assets/native-platform.js"></script><script src="../assets/native-update-notice.js"></script></head>');
   // Android-only experimental lab entry. Existing hosted cockpit HTML and CSS are unchanged.
   if(directory==='cockpit'){
+    moduleHtml=moduleHtml
+      .replace(/<link\s+rel="stylesheet"\s+href="maplibre-trial\.css(?:\?[^"]*)?"\s*>/gi,'')
+      .replace(/<script\s+src="maplibre-trial\.js(?:\?[^"]*)?"\s+defer\s*><\/script>/gi,'');
+    if(/maplibre-trial\.(?:js|css)|assets\/vendor\/maplibre\//i.test(moduleHtml))
+      throw Error('Browser-only MapLibre trial still referenced by Android cockpit');
+
     for(const file of ['integration-lab.js','integration-lab.css','integration-live.js','integration-live.css','cockpit-v4.js','cockpit-v4.css'])if(!fs.existsSync(path.join(target,directory,file)))throw Error('Missing integration lab '+file);
     moduleHtml=moduleHtml.replace(/<\/head>/i,'<link rel="stylesheet" href="integration-lab.css"><link rel="stylesheet" href="integration-live.css"><script src="integration-lab.js" defer></script><script src="integration-live.js" defer></script><link rel="stylesheet" href="cockpit-v4.css"><script src="cockpit-v4.js" defer></script></head>');
   }

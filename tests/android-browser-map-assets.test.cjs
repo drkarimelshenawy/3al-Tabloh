@@ -1,0 +1,53 @@
+'use strict';
+const assert = require('node:assert/strict');
+const { spawnSync } = require('node:child_process');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { test } = require('node:test');
+
+test('Android packaging omits only the browser map experiment and preserves the web output', t => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'tabloh-android-assets-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  function write(file, value = '') {
+    const target = path.join(root, file);
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.writeFileSync(target, value);
+  }
+  const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+  const exists = file => fs.existsSync(path.join(root, file));
+  write('scripts/prepare-android.cjs', fs.readFileSync(require.resolve('../scripts/prepare-android.cjs')));
+  write('dist/index.html', '<head><link rel="manifest" href="manifest.webmanifest"><script src="https://accounts.google.com/gsi/client"></script><script src="assets/pwa.js"></script><script src="assets/app.js"></script></head><main id="app"></main>');
+  for (const f of ['transfer','egypt-market','diagnostics','roadside','trips','install','privacy','terms']) {
+    write('dist/' + f + '/index.html', '<head></head>');
+  }
+  write('dist/trips/parking.html', '<head></head>');
+  const webPage = fs.readFileSync(path.join(__dirname, '../cockpit/index.html'), 'utf8');
+  assert.match(webPage, /maplibre-trial\.js/);
+  assert.match(webPage, /maplibre-trial\.css/);
+  write('dist/cockpit/index.html', webPage);
+  for (const f of ['native-platform.js','native-platform.css','native-update-notice.js']) write('src/native/' + f);
+  const retained = ['assets/app.js','assets/app.css','assets/data-services.js','assets/trip-session.js',
+    'assets/vendor/leaflet/leaflet.js','assets/vendor/leaflet-rotate/leaflet-rotate.js',
+    'cockpit/integration-lab.js','cockpit/integration-lab.css','cockpit/integration-live.js',
+    'cockpit/integration-live.css','cockpit/cockpit-v4.js','cockpit/cockpit-v4.css',
+    'cockpit/hybrid-navigation.js','cockpit/native-trip.js','cockpit/offline-routing.js','cockpit/obd-transports.js'];
+  const omitted = ['cockpit/maplibre-trial.js','cockpit/maplibre-trial.css',
+    'assets/vendor/maplibre/maplibre-gl-csp.js','assets/vendor/maplibre/maplibre-gl-csp-worker.js',
+    'assets/vendor/maplibre/maplibre-gl.css','assets/vendor/maplibre/LICENSE.txt','offline-data/test.json'];
+  for (const f of [...retained, ...omitted]) write('dist/' + f, f);
+
+  const proc = spawnSync(process.execPath, [path.join(root, 'scripts/prepare-android.cjs')], {encoding:'utf8'});
+  assert.equal(proc.status, 0, proc.stderr);
+  for (const f of omitted) {
+    assert.equal(exists('dist-android/' + f), false, f);
+    assert.equal(read('dist/' + f), f);
+  }
+  for (const f of retained) assert.equal(read('dist-android/' + f), f);
+  assert.equal(read('dist/cockpit/index.html'), webPage);
+  const androidPage = read('dist-android/cockpit/index.html');
+  assert.doesNotMatch(androidPage, /maplibre-trial\.(?:js|css)/);
+  assert.match(androidPage, /hybrid-navigation\.js/);
+  assert.match(androidPage, /leaflet\.js/);
+  assert.match(androidPage, /native-trip\.js/);
+});
