@@ -13,7 +13,7 @@
   let phase='insufficient';
   if(report?.readiness?.mil===true||stored?.length)phase='inspect';
   else if(pending?.length||permanent?.length||incomplete)phase='follow';
-  else if(Array.isArray(stored)&&!stored.length&&!MODES.some(k=>report?.dtcEvidence?.[k]?.partial===true))phase='noStored';
+  else if(Array.isArray(stored)&&!stored.length&&!report?.readiness?.partial&&!MODES.some(k=>report?.dtcEvidence?.[k]?.partial===true))phase='noStored';
   return {phase,known:[...known],repeated,incomplete,answered:modes.length};
  }
  function makePlan(vehicleId,report,due,ar,now=Date.now()){
@@ -64,8 +64,9 @@
    {text:t('لقطة وقت العطل','Freeze frame'),kind:'heading'},
    ...((Object.keys(report.freezeFrame).length)?Object.entries(report.freezeFrame).map(([k,v])=>({text:k+': '+(Array.isArray(v.dtc)?v.dtc.join(' / '):fmt(v.value)+' '+v.unit),dir:'ltr',kind:'detail'})):[{text:t('لم تُحفظ لقطة','No snapshot saved'),kind:'detail'}]),
    {text:t('مراقبات الجاهزية','Readiness monitors'),kind:'heading'},
-   {text:report.readiness?t('لمبة الأعطال: ','Malfunction indicator: ')+(report.readiness.mil?t('مضاءة','On'):t('غير مضاءة','Off'))+t(' · مراقبات غير مكتملة: ',' · Incomplete monitors: ')+fmt(inspection.incomplete):t('لم تُقرأ بيانات مؤكدة','No verified response'),kind:'detail'},
-   ...((report.readiness?.monitors||[]).map(m=>({text:m.name+' — '+(m.complete?'Complete':'Incomplete'),dir:'ltr',kind:'detail'}))),
+   {text:report.readiness?t('لمبة الأعطال: ','Malfunction indicator: ')+(report.readiness.mil?t('مضاءة','On'):report.readiness.partial?t('غير مؤكدة','Unverified'):t('غير مضاءة','Off'))+t(' · مراقبات غير مكتملة: ',' · Incomplete monitors: ')+fmt(inspection.incomplete):t('لم تُقرأ بيانات مؤكدة','No verified response'),kind:'detail'},
+   ...(report.readiness?.partial?[{text:t('ردود الجاهزية جزئية؛ النتائج تخص الردود الصالحة فقط.','Partial readiness responses; results cover valid responses only.'),kind:'detail'}]:[]),
+   ...((report.readiness?.monitors||[]).map(m=>({text:m.name+' — '+(m.complete?(report.readiness?.partial?'Complete in valid responses only':'Complete'):'Incomplete'),dir:'ltr',kind:'detail'}))),
    {text:t('عدم ظهور أكواد لا يثبت سلامة السيارة بالكامل.','No reported codes does not establish that the vehicle is fault-free.'),kind:'detail'}
   ];
  }
