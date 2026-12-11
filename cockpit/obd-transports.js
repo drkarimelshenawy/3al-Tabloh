@@ -304,9 +304,11 @@
   async function detectSensors(decoder){
    const found=new Set();let baseDetected=false,complete=true;
    for(const base of [0,32,64,96,128,160,192,224]){
-    const rows=decoder.supported(await diagnostic('01'+base.toString(16).padStart(2,'0').toUpperCase()),base);
-    if(!rows){complete=false;break}
+    const evidence=decoder.supportedEvidence(await diagnostic('01'+base.toString(16).padStart(2,'0').toUpperCase()),base);
+    if(!evidence){complete=false;break}
+    const rows=evidence.pids;
     baseDetected=true;for(const pid of rows)if(parseInt(pid,16)%32)found.add(pid);
+    if(evidence.partial)complete=false;
     if(!rows.includes((base+32).toString(16).padStart(2,'0').toUpperCase()))break;
    }
    // Do not equate an incomplete multi-page discovery with ECU-confirmed non-support.
