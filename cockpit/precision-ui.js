@@ -44,8 +44,15 @@ document.addEventListener('DOMContentLoaded',()=>queueMicrotask(()=>queueMicrota
  if(destination){
   const mapLabel=say('فتح الخريطة الكبيرة','Open expanded map');
   destination.dataset.navExpandMap='true';destination.setAttribute('aria-label',mapLabel);destination.title=mapLabel;
-  const mapGlyph=destination.querySelector('svg');
-  if(mapGlyph){mapGlyph.setAttribute('viewBox','0 0 24 24');mapGlyph.setAttribute('stroke-width','1.8');mapGlyph.innerHTML='<path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/>'}
+  const oldGlyph=destination.querySelector('svg');
+  const mapGlyph=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  mapGlyph.setAttribute('viewBox','0 0 24 24');mapGlyph.setAttribute('fill','none');
+  mapGlyph.setAttribute('stroke','currentColor');mapGlyph.setAttribute('stroke-width','1.8');
+  mapGlyph.setAttribute('stroke-linecap','round');mapGlyph.setAttribute('stroke-linejoin','round');
+  mapGlyph.setAttribute('aria-hidden','true');
+  const corners=document.createElementNS('http://www.w3.org/2000/svg','path');
+  corners.setAttribute('d','M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6');mapGlyph.append(corners);
+  if(oldGlyph)oldGlyph.replaceWith(mapGlyph);else destination.prepend(mapGlyph);
   destination.addEventListener('click',event=>{
    event.stopPropagation();
    if(preview.dataset.liveMap==='true'){preview.dispatchEvent(new CustomEvent('tabloh-expand-live-map',{detail:{trigger:destination}}));return}
@@ -79,7 +86,7 @@ document.addEventListener('DOMContentLoaded',()=>queueMicrotask(()=>queueMicrota
   }
   appearance(false);tools.append(eye);
   document.addEventListener('tabloh-drive-live-card-state',event=>appearance(event.detail===true));
-  eye.addEventListener('click',event=>{event.stopPropagation();document.dispatchEvent(new CustomEvent('tabloh-drive-live-card-toggle'));});
+  eye.addEventListener('click',event=>{event.preventDefault();event.stopImmediatePropagation();document.dispatchEvent(new CustomEvent('tabloh-drive-live-card-toggle',{detail:{trigger:eye}}));});
  }
  const pointer=nav.querySelector('.nav-compass svg');
  pointer.innerHTML='<path d="M12 2 2 22l10-5 10 5Z" fill="#e3bf80" stroke="#ffedcc" stroke-width=".7"/><path d="m12 2 0 15 10 5Z" fill="#a37b4d" stroke="none"/><path d="m12 2-.7 14.9.7.4Z" fill="#fff3d5" stroke="none"/>';

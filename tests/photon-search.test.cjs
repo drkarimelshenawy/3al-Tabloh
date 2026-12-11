@@ -53,8 +53,8 @@ test('cancelled requests reject promptly and 503 stays a service failure',async(
 });
 
 test('Arabic typo and hamza/ta marbuta variations are bounded',()=>{
- assert.deepEqual(photonQueryVariants('دمنهوء'),['دمنهور']);
- assert.deepEqual(photonQueryVariants('مَحَطَّة إسكندرية'),['مَحَطَّة إسكندرية','محطة اسكندرية','محطه اسكندريه']);
+ assert.equal(photonQueryVariants('دمنهوء')[0],'دمنهور');
+ assert.deepEqual(photonQueryVariants('مَحَطَّة إسكندرية').slice(0,3),['مَحَطَّة إسكندرية','محطة اسكندرية','محطه اسكندريه']);
  assert.equal(photonQueryVariants('سعوديه دمنهوء')[0],'سعوديه دمنهور');
 });
 test('nearby matches preferred, explicit foreign country wins and same-point city/admin stay distinct',()=>{
@@ -71,4 +71,26 @@ test('nearby matches preferred, explicit foreign country wins and same-point cit
 test('returns more valid candidates without hard geography filters',()=>{
  const rows={features:Array.from({length:24},(_,i)=>feature('Place '+i,null,[31+i*.001,30]))};
  assert.equal(photonResults(rows,'Place',null,meters).length,16);
+});
+
+test('search tolerates punctuation, fused areas, and known station names without changing the literal query',()=>{
+ const variants=photonQueryVariants('محطه شيل');
+ assert.equal(variants[0],'محطه شيل');
+ assert.ok(variants.includes('محطة شل'));assert.ok(variants.length<=5);
+ assert.ok(photonQueryVariants('أبوالمطامير').includes('ابو المطامير'));
+ assert.ok(photonQueryVariants('د.منهور').includes('دمنهور'));
+});
+test('approximate letters and missing letters help rank Arabic POI results; exact matches stay first',()=>{
+ const unrelated=feature('صيدلية النور','دمنهور',[31,30]);
+ const shell=feature('محطة شِل','دمنهور',[31.05,30]);
+ const sameLetters=feature('سيدنا','دمنهور',[31.06,30]);
+ const exact=feature('ثيدنا','دمنهور',[31.07,30]);
+ const place=feature('الإسكندرية',null,[31.08,30]);
+ for(const query of ['محطه شيل','محط شل','محطه.شل']) assert.equal(photonResults({features:[unrelated,shell]},query,null,meters)[0].label,'محطة شِل · دمنهور');
+ assert.equal(photonResults({features:[unrelated,sameLetters]},'ثيدنا',null,meters)[0].label,'سيدنا · دمنهور');
+ assert.equal(photonResults({features:[sameLetters,exact]},'ثيدنا',null,meters)[0].label,'ثيدنا · دمنهور');
+ assert.equal(photonResults({features:[unrelated,place]},'الاسكندريه',null,meters)[0].label,'الإسكندرية');
+ const weaker=feature('شل',null,[31.01,30],{street:'الجيش',housenumber:'21'});
+ const better=feature('شل',null,[31.02,30],{street:'الجيش',housenumber:'12'});
+ assert.equal(photonResults({features:[weaker,better]},'شل الجيش 12',null,meters)[0].label,'شل · الجيش 12');
 });

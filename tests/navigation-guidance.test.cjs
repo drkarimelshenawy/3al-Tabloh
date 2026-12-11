@@ -83,6 +83,14 @@ async function ui(localPack=null, shared=false,options={}){
  body.append(elements.navigationPanel);
  Object.assign(document,{createElement:tag=>new Element(tag),createDocumentFragment:()=>new Element('#document-fragment',11),
   getElementById:id=>elements[id],documentElement:{lang:'en',dataset:{}},body,activeElement:null,querySelector:()=>null,querySelectorAll:()=>[],hidden:false});
+ if(options.compact){
+  const slot=new Element(),toolbar=new Element(),instruction=new Element();
+  slot.getBoundingClientRect=()=>({left:20,top:60,right:520,bottom:450,width:500,height:390});
+  toolbar.getBoundingClientRect=()=>({left:300,top:64,right:510,bottom:108,width:210,height:44});
+  instruction.getBoundingClientRect=()=>({left:70,top:375,right:400,bottom:438,width:330,height:63});
+  slot.closest=()=>({querySelector:()=>toolbar});slot.querySelector=()=>instruction;
+  document.querySelector=selector=>selector==='.precision-ui .nav-compass'?slot:null;
+ }
  let fix,failedFix,mapClick,latest,requests=0,clearWatches=0,time=options.time??Date.now(),pending,hold=false,fail=false;
  const places=options.preferences||new Map([['3al-tabloh:online-map-consent:v2','accepted']]),timers=new Map(),listeners=new Map(),session=options.session||new Map(),downloads=[];
  let acquired=0,requestingPermission=false;
@@ -150,6 +158,8 @@ async function ui(localPack=null, shared=false,options={}){
  const flush=()=>new Promise(r=>setImmediate(r));
  return {bridgeCalls,requestUrls,preferences:places,latest:()=>latest,summary,lines,requests:()=>requests,clearWatches:()=>clearWatches,time:()=>time,session,downloads,
   network:async value=>{root.navigator.onLine=value;root.dispatchEvent({type:value?'online':'offline'});await flush()},
+  toggleLiveCard:async()=>{document.dispatchEvent({type:'tabloh-drive-live-card-toggle'});await flush()},
+  navPanel:elements.navigationPanel,
   acquireCount:()=>acquired,setPermissionPending:value=>{requestingPermission=value},hasLocationDeadline:()=>timers.has(12000),
   sharedFix:async p=>{time+=1000;root.dispatchEvent({type:'tabloh-gps-fix',detail:{phase:'located',fix:{lat:p[1],lon:p[0],accuracy:4,timestamp:time}}});await flush()},
 
@@ -462,4 +472,22 @@ test('inline offline package neither offers an unpublished package nor claims a 
   assert.equal(a.button('Start guidance').hidden,false);
   assert.equal(a.button('Trip package stored'),undefined);
  }
+});
+
+test('eye shows only the native card while guiding, reserves the real toolbar and never ends the route',async()=>{
+ const a=await ui(null,false,{renderer:true,compact:true,routing:{osrmBase:'https://qa-routing.example.test'}});
+ await a.press('MapLibre (vector rendering)');await a.openFromCard();
+ a.choose(coords.at(-1));await a.press('Preview route');await a.fix(point(0));
+ await a.press('Start guidance');assert.equal(a.latest().phase,'guidance');
+ // Simulate returning to the card with the pre-existing directions panel still expanded by a legacy button.
+ a.navPanel.classList.remove('tabloh-map-expanded');a.navPanel.open=true;
+ await a.toggleLiveCard();
+ assert.equal(a.navPanel.open,false);
+ const compact=a.bridgeCalls.findLast(x=>x.operation==='layout');
+ assert.equal(compact.compact,true);
+ assert.equal(compact.top,112);assert.equal(compact.bottom,371);
+ await a.toggleLiveCard();
+ assert.equal(a.navPanel.open,false);
+ assert.equal(a.bridgeCalls.at(-1).operation,'hide');
+ assert.equal(a.latest().phase,'guidance');
 });

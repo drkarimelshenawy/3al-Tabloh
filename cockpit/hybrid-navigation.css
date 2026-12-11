@@ -552,3 +552,11 @@ body[data-driving-safety=active] #tablohQuickNav{display:none!important}
   top:calc(64px + var(--tabloh-plan-height,126px))
  }
 }
+
+/* Scale-independent outlined fullscreen corners, even when the inherited
+   launcher icon family uses black fills. */
+body[data-runtime=drive] .navigation-tools [data-nav-expand-map]{color:var(--gold,#e5c28a)}
+body[data-runtime=drive] .navigation-tools [data-nav-expand-map] > svg,
+body[data-runtime=drive] .navigation-tools [data-nav-expand-map] > svg > path{
+ fill:none!important;stroke:var(--gold,#e5c28a)!important
+}

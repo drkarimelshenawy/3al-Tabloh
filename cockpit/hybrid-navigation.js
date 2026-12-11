@@ -39,9 +39,31 @@
  function correctKnownSearchTypos(value){
   return String(value??'').replace(/(^|[^\p{L}\p{N}])دمنهوء(?=$|[^\p{L}\p{N}])/gu,'$1دمنهور');
  }
+ const searchAliases={شيل:'شل',shell:'شل',محطه:'محطة',مدينه:'مدينة',بنزينه:'محطة'};
+ const dotFamilies=['بتثني','جحخ','دذ','رز','سش','صض','طظ','عغ','فق','هة','سثص'];
+ const searchAlias=word=>Object.hasOwn(searchAliases,word)?searchAliases[word]:word;
+ const tight=words=>words.join('');
+ function oneSearchEdit(a,b){
+  if(a===b||Math.min(a.length,b.length)<3||Math.max(a.length,b.length)<4||Math.abs(a.length-b.length)>1||!/^[\p{Script=Arabic}]+$/u.test(a+b))return false;
+  let i=0;while(i<Math.min(a.length,b.length)&&a[i]===b[i])i++;
+  if(a.length===b.length){
+   if(a.slice(i+1)===b.slice(i+1))return dotFamilies.some(group=>group.includes(a[i])&&group.includes(b[i]))||a.length>=5;
+   return i+1<a.length&&a[i]===b[i+1]&&a[i+1]===b[i]&&a.slice(i+2)===b.slice(i+2);
+  }
+  return a.length>b.length?a.slice(i+1)===b.slice(i):a.slice(i)===b.slice(i+1);
+ }
  function photonQueryVariants(value){
   const q=correctKnownSearchTypos(value),fold=photonQuery(q);
-  return [...new Set([q,fold,fold.replace(/ة/gu,'ه')].filter(Boolean))];
+  const words=searchWords(q),canonical=words.map(searchAlias).join(' ');
+  const punctuated=fold.replace(/(\p{L})[.·]+(?=\p{L})/gu,'$1');
+  const spaced=fold.replace(/(\p{L})[-_،,;:]+(?=\p{L})/gu,'$1 ');
+  const split=canonical.replace(/(^| )(ابو|عبد|بني)([\p{Script=Arabic}]{3,})(?= |$)/gu,'$1$2 $3');
+  const distinctive=words.filter(w=>!['محطه','شارع','مدينه','مركز','قريه','منطقه','محافظه'].includes(w)).map(searchAlias).join(' ');
+  const normalized=fold.replace(/ة/gu,'ه');
+  const hasAlias=words.some(word=>searchWords(searchAlias(word))[0]!==word);
+  const prefix=words.length===1&&/^[\p{Script=Arabic}]{5,}$/u.test(words[0])?words[0].slice(0,-1):'';
+  // Keep the literal query first; fallbacks are bounded and never vary digit strings.
+  return [...new Set([q,hasAlias?canonical:'',punctuated,spaced,split!==canonical?split:'',fold,normalized,distinctive!==canonical?distinctive:'',prefix].filter(Boolean))].slice(0,5);
  }
  function photonPlaceKind(p){
   const value=String(p.osm_value??'').toLowerCase(),kind=String(p.type??'').toLowerCase();
@@ -108,6 +130,12 @@
    if(kind==='admin')for(const term of ['محافظه','مركز','اقليم','ولايه','governorate','district','province','county','region'])text.add(term);
    const matched=terms.filter(t=>text.has(t)).length;
    const titleMatch=terms.filter(t=>title.includes(t)).length;
+   const titleKey=tight(title),queryKey=tight(searchWords(correctKnownSearchTypos(query)));
+   const joined=terms.length&&queryKey.length>=4&&titleKey===queryKey;
+   const loose=terms.filter(t=>!text.has(t)&&!/^\d+$/u.test(t)&&
+    [...text].some(w=>searchAlias(t)===searchAlias(w)||oneSearchEdit(t,w))).length;
+   const numberMismatch=terms.some(t=>/^\d+$/u.test(t)&&!text.has(t));
+   const nearMatch=!numberMismatch&&(joined||matched+loose===terms.length&&loose>0);
    const distance=validPoint(origin)?meters(origin,point):null;
    // Promote explicit name/area matches over distance. Keep Photon's order as a signal,
    // especially for Arabic/Latin transliterations absent from the returned label.
@@ -115,7 +143,7 @@
    const localCountryBonus=(withinEgypt(origin)||!validPoint(origin))&&country==='EG' ? .35 : 0;
    const kindBonus=kind==='admin'&&adminRequested ? .9 : kind==='city'&&!adminRequested ? .55 : 0;
    const fullMatch=!!terms.length&&matched===terms.length;
-   rows.push({point,label,distance,kind,fullMatch,score:(fullMatch?3:0)+matched*.85+titleMatch*.35-index*.035+distanceBonus+localCountryBonus+kindBonus});
+   rows.push({point,label,distance,kind,fullMatch,score:(fullMatch?5:nearMatch?(joined?2:1):0)+matched*.85+titleMatch*.35+(numberMismatch?0:loose*.25)-index*.035+distanceBonus+localCountryBonus+kindBonus});
   }
   return rows.sort((a,b)=>b.score-a.score).slice(0,PHOTON_VISIBLE);
  }
@@ -884,6 +912,9 @@
   function showLiveCard(on){
    if(!safe()||doc.body.dataset.runtime!=='drive')return;
    if(on&&!allowOnline())return;
+   // The eye is exclusively a card display control. A legacy directions
+   // panel left open by a launcher action must not claim the renderer.
+   if(panel.open&&!panel.classList.contains('tabloh-map-expanded'))panel.open=false;
    if(on&&supportsNativeRenderer&&preferredRenderer==='maplibre'&&!enabled&&!enable())return;
    liveCard=on;
    root.TablohCockpitV4?.setDriveLive(liveCard&&!nativeSelected);
@@ -1018,6 +1049,14 @@
     const slot=compact&&liveCard&&!panel.open?doc.querySelector('.precision-ui .nav-compass'):compact?null:mapBox;
     if(!slot){hide();return;}
     let r=slot.getBoundingClientRect();const clip=compact?r:panel.getBoundingClientRect();
+    if(compact){
+     const toolbar=slot.closest('.auto-nav')?.querySelector('.navigation-tools')?.getBoundingClientRect();
+     const instruction=slot.querySelector('.drive-next-turn')?.getBoundingClientRect();
+     // MapLibre is above the WebView. Reserve the actual HTML hit targets and
+     // turn instruction; they must stay reachable when toggling the eye off.
+     const overlaps=b=>b&&b.width>0&&b.height>0&&b.left<r.right&&b.right>r.left&&b.top<r.bottom&&b.bottom>r.top;
+     r={left:r.left,right:r.right,top:overlaps(toolbar)?toolbar.bottom+4:r.top,bottom:overlaps(instruction)?instruction.top-4:r.bottom};
+    }
     if(!compact&&panel.classList.contains('tabloh-map-show-options')){
      const bounds=picker.getBoundingClientRect();
      if(bounds.width>0&&bounds.height>0&&bounds.bottom>r.top&&bounds.top<r.bottom){
@@ -1739,7 +1778,7 @@
     let rows=photonResults(await loadResults(variants[0],8000),q,nearby,core.meters);
     // A bounded alternative helps Arabic spelling without replacing useful original matches.
     if(!rows.some(row=>row.fullMatch)&&variants.length>1&&current()){
-     for(const variant of variants.slice(1)){
+     for(const variant of variants.slice(1,3+(rows.length===0?1:0))){
       const left=8000-(Date.now()-started);if(left<500||!current())break;
       try{
        const next=photonResults(await loadResults(variant,Math.min(left,2500)),q,nearby,core.meters);

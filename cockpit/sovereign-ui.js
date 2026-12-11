@@ -40,7 +40,7 @@ document.addEventListener('DOMContentLoaded',()=>queueMicrotask(()=>{
  const closeAll=()=>main.querySelectorAll(':scope > details[open]').forEach(p=>p.open=false);
  const open=action=>{const p=doc.getElementById(ids[action]);if(p){closeAll();p.open=true;p.querySelector('button:not([disabled]),input:not([disabled])')?.focus()}};
  panels.forEach(p=>main.append(p));
- main.addEventListener('click',e=>{const b=e.target.closest('[data-auto-action]');if(!b)return;const a=b.dataset.autoAction;if(ids[a])return open(a);if(a==='phone'){
+ main.addEventListener('click',e=>{const b=e.target.closest('[data-auto-action]');if(!b||b.dataset.navExpandMap==='true')return;const a=b.dataset.autoAction;if(ids[a])return open(a);if(a==='phone'){
    const native=root.TablohDriveNative?.plugin('TablohDrive');
    if(native?.openDialer)void native.openDialer().catch(()=>root.alert(say('لا يوجد تطبيق هاتف متاح على هذا الجهاز.','No dialer available on this device.')));
    else root.alert(say('فتح الهاتف متاح على أجهزة Android المدعومة.','Phone shortcut requires compatible Android.'));
