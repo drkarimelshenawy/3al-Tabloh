@@ -6,7 +6,7 @@
  const allowOptionalRead=({startedLive,live,driving,hidden,attempted,elapsedMs})=>
   !driving&&!hidden&&(!startedLive||(live&&attempted<2&&(attempted===0||elapsedMs<900)));
  const LABELS=Object.freeze({'05':['حرارة التبريد','Coolant'],'0C':['دورات المحرك','RPM'],
-  '0D':['السرعة','Speed'],'0F':['حرارة السحب','Intake temperature'],'11':['دواسة البنزين','Throttle'],
+  '0D':['السرعة','Speed'],'0F':['حرارة السحب','Intake temperature'],'11':['موضع الخانق','Throttle position'],
   '2F':['مستوى الوقود','Fuel level'],'42':['جهد وحدة التحكم','Control module voltage'],
   '06':['تصحيح الوقود السريع • بنك ١','Short-term fuel trim · bank 1'],
   '07':['تصحيح الوقود الطويل • بنك ١','Long-term fuel trim · bank 1'],
@@ -353,7 +353,7 @@
     if(!rows.includes((base+32).toString(16).padStart(2,'0').toUpperCase()))break;
    }
    // Do not equate an incomplete multi-page discovery with ECU-confirmed non-support.
-   supportedSet=baseDetected&&complete?found:null;
+   supportedSet=baseDetected&&complete?new Set([...found,...observedPids]):null;
    advertisedSet=found;extraCursor=0;liveSchedule.cursor=0;
    rawPid.replaceChildren();
    for(const pid of found){const option=doc.createElement('option');option.value=option.textContent=pid;rawPid.append(option)}
