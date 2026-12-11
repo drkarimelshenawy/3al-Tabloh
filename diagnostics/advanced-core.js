@@ -39,7 +39,16 @@
  function payloads(raw,prefix,bytes){return payloadEntries(raw,prefix,bytes).filter(entry=>!entry.truncated).map(entry=>entry.value)}
  function payload(raw,prefix,bytes){return payloads(raw,prefix,bytes)[0]??null}
 
- function supported(raw,base=0){if(!Number.isInteger(base)||base<0||base>224||base%32)return null;const responses=payloads(raw,'41'+base.toString(16).padStart(2,'0').toUpperCase(),4);if(!responses.length)return null;const out=[];for(let i=0;i<32;i++)if(responses.some(p=>p[Math.floor(i/8)]&(1<<(7-i%8))))out.push((base+i+1).toString(16).padStart(2,'0').toUpperCase());return out}
+ function supportedEvidence(raw,base=0){
+  if(!Number.isInteger(base)||base<0||base>224||base%32)return null;
+  const entries=payloadEntries(raw,'41'+base.toString(16).padStart(2,'0').toUpperCase());
+  const valid=entries.filter(e=>!e.truncated&&e.value.length===4);
+  if(!valid.length)return null;
+  const pids=[];
+  for(let i=0;i<32;i++)if(valid.some(e=>e.value[Math.floor(i/8)]&(1<<(7-i%8))))pids.push((base+i+1).toString(16).padStart(2,'0').toUpperCase());
+  return {pids,partial:entries.length!==valid.length};
+ }
+ function supported(raw,base=0){return supportedEvidence(raw,base)?.pids??null}
 
  // J1979 Mode 06 CAN and Mode 09 supported-ID page 00, headerless as negotiated by the bridge.
  // Advertised IDs are not decoded monitor values and never imply all controllers were reached.
@@ -115,5 +124,5 @@
   if(pid==='0D')return {value:p[0],unit:'km/h'};
   return null;
  }
- const api={payload,payloads,supported,modeSupport,readVin,dtc,dtcEvidence,readiness,freeze};root.TablohAdvancedObd=api;if(typeof module==='object'&&module.exports)module.exports=api;
+ const api={payload,payloads,supported,supportedEvidence,modeSupport,readVin,dtc,dtcEvidence,readiness,freeze};root.TablohAdvancedObd=api;if(typeof module==='object'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
