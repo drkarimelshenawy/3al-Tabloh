@@ -73,7 +73,7 @@
   const tripLabel=tripButton?.textContent,vehicleBase=vehicleLabel?.textContent;
   const safe=()=>doc.body.dataset.drivingSafety!=='active';
   const compactSlotReplaced=()=>!isDrive&&card.classList.contains('autohome-slot-custom');
-  const blocked=()=>fullMapVisible||vectorCardVisible||standbyVisible||compactSlotReplaced();
+  const blocked=()=>fullMapVisible||vectorCardVisible||standbyVisible||compactSlotReplaced()||(isDrive&&doc.body.dataset.proMapVisible==='false');
   const allowed=()=>!blocked()&&!disposed&&tilePermission(enabled,!doc.hidden,lastFix,root.navigator?.userAgent);
   function message(s){if(hint.textContent!==s)hint.textContent=s;hint.hidden=!s}
   function quickState(){
@@ -320,7 +320,7 @@
   }):null;
   slotObserver?.observe(card,{attributes:true,attributeFilter:['class']});
   doc.addEventListener('tabloh-standby-visibility',event=>{standbyVisible=event.detail.open;draw()});
-  if(isDrive)doc.addEventListener('tabloh-cockpit-theme-changed',paintRoutePalette);
+  if(isDrive){doc.addEventListener('tabloh-cockpit-theme-changed',paintRoutePalette);doc.addEventListener('tabloh-pro-layout-changed',draw);}
   doc.addEventListener('tabloh-navigation-map-visibility',event=>{
    fullMapVisible=event.detail.full;vectorCardVisible=event.detail.vector;
    draw();

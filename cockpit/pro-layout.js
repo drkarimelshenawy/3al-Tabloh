@@ -1,0 +1,229 @@
+/* One layout surface; all navigation, OBD, media and trip services remain owned by their existing modules. */
+(function(root){'use strict';
+ const KEY='3al-tabloh:pro-layout:v1';
+ const CHANGE='tabloh-pro-layout-changed',GUARD='tabloh-pro-layout-editability';
+ const profiles=Object.freeze({
+  legacy:Object.freeze({ar:'الواجهة الحالية',en:'Original interface',optional:Object.freeze([])}),
+  navigation:Object.freeze({ar:'الملاحة',en:'Navigation',optional:Object.freeze(['trip','media','maintenance','prayer','weather'])}),
+  digital:Object.freeze({ar:'العدادات الرقمية',en:'Digital',optional:Object.freeze(['obd','trip','media','maintenance','prayer','weather'])}),
+  hybrid:Object.freeze({ar:'متوازن',en:'Hybrid',optional:Object.freeze(['obd','trip','media','maintenance','prayer','weather'])}),
+  focus:Object.freeze({ar:'تركيز',en:'Focus',optional:Object.freeze([])})
+ });
+ const cardIds=Object.freeze(['trip','media','obd','maintenance','prayer','weather']);
+ const presets={
+  legacy:{order:[],cards:{},sizes:{}},
+  navigation:{order:['trip','media','maintenance','prayer','weather'],cards:{trip:true,media:true},sizes:{trip:'medium',media:'medium'}},
+  digital:{order:['obd','trip','media','maintenance','prayer','weather'],cards:{obd:true,trip:true,media:false},sizes:{obd:'wide',trip:'medium',media:'medium'}},
+  hybrid:{order:['obd','trip','media','maintenance','prayer','weather'],cards:{obd:true,trip:true,media:true},sizes:{obd:'medium',trip:'compact',media:'compact'}},
+  focus:{order:[],cards:{},sizes:{}}
+ };
+ const gauges=Object.freeze(['theme','classic','hybrid','digital','sport-bar','track-sport','pit-lane','apex-gt','light-arc','road-sport','blue-hud','pro-classic','pro-digital','pro-sport','pro-minimal']);
+ const sizes=Object.freeze(['compact','medium','wide']),slots=Object.freeze(['auto','start','end']);
+ function preset(layout='navigation'){
+  if(!Object.hasOwn(profiles,layout))layout='navigation';
+  const p=presets[layout];
+  return {layout,side:'start',order:[...p.order],cards:{trip:false,media:false,obd:false,maintenance:false,prayer:false,weather:false,...p.cards},
+   sizes:{trip:'medium',media:'medium',obd:'medium',maintenance:'medium',prayer:'medium',weather:'medium',...p.sizes},slots:{trip:'auto',media:'auto',obd:'auto',maintenance:'auto',prayer:'auto',weather:'auto'},gauge:layout==='digital'?'pro-digital':layout==='focus'?'pro-minimal':null};
+ }
+ function normalize(value){
+  const state=preset(value?.layout),allowed=profiles[state.layout].optional;
+  if(value?.side==='end')state.side='end';
+  if(Array.isArray(value?.order))state.order=[...new Set([...value.order.slice(0,12),...state.order].filter(id=>allowed.includes(id)))];
+  for(const id of allowed){
+   if(typeof value?.cards?.[id]==='boolean')state.cards[id]=value.cards[id];
+   if(sizes.includes(value?.sizes?.[id]))state.sizes[id]=value.sizes[id];
+   if(slots.includes(value?.slots?.[id]))state.slots[id]=value.slots[id];
+  }
+  if(value?.gauge===null||gauges.includes(value?.gauge))state.gauge=value.gauge;
+  return state;
+ }
+ function visibility(value){
+  const s=normalize(value),map=['legacy','navigation','hybrid'].includes(s.layout);
+  return ['speed',map?'navigation':'guidance',...s.order.filter(id=>s.cards[id])];
+ }
+ const fill=(name,n)=>Array(n).fill(name);
+ function plan(value,{wide=false,available,guide=true,tiny=false}={}){
+  const s=normalize(value),columns=s.layout==='navigation'||s.layout==='digital'?5:4;
+  const rows=[],tracks=[];
+  const entire=id=>fill(id,columns);
+  const push=(row,height)=>{rows.push(row);tracks.push(height)};
+  const pair=(a,n,b)=>s.side==='start'?[...fill(a,n),...fill(b,columns-n)]:[...fill(b,columns-n),...fill(a,n)];
+  const map=['navigation','hybrid'].includes(s.layout),first=s.layout==='navigation'?3:s.layout==='digital'?3:2;
+  if(wide&&s.layout==='navigation'){
+   // The map spans the stack instead of getting one short row above media.
+   push(pair('navigation',first,'cluster'),'minmax(100px,1fr)');
+   for(const id of s.order){
+    if(!s.cards[id]||(available&&!available.includes(id)))continue;
+    push(pair('navigation',first,id),'minmax('+ (id==='trip'?'44px':id==='media'?'88px':'104px') +',auto)');
+   }
+   return {columns:'repeat('+columns+',minmax(0,1fr))',areas:rows.map(r=>'"'+r.join(' ')+'"').join(' '),tracks:tracks.join(' ')};
+  }
+  if(wide){
+   push(map?pair('navigation',first,'cluster'):guide?pair('cluster',first,'guidance'):entire('cluster'),
+    s.layout==='focus'?'minmax(140px,1fr)':'minmax(112px,1fr)');
+  }else{
+   if(map)push(entire('navigation'),'minmax(170px,1.45fr)');
+   push(entire('cluster'),s.layout==='navigation'?'minmax(96px,.55fr)':s.layout==='hybrid'?'minmax(112px,.8fr)':'minmax(170px,1.4fr)');
+   if(!map&&guide)push(entire('guidance'),'minmax(72px,.65fr)');
+  }
+  let row=entire('.'),capacity=0;
+  const flush=()=>{if(capacity)push(row,'minmax(max-content,auto)');row=entire('.');capacity=0};
+  const secondary=wide&&available?.includes('vehicle')&&['digital','hybrid'].includes(s.layout)
+   ?s.order.flatMap(id=>id==='trip'?['trip','vehicle']:[id]):s.order;
+  for(const id of secondary){
+   const setting=id==='vehicle'?'trip':id;
+   if(!s.cards[setting]||(available&&!available.includes(id)))continue;
+   let span=id==='vehicle'?Math.floor(columns/2):s.sizes[id]==='wide'?columns:s.sizes[id]==='medium'?Math.ceil(columns/2):1;
+   // Keep touch targets readable on a narrow phone. The trip bar contains three controls.
+   if(!wide&&id==='trip')span=columns;
+   if(!wide&&['obd','media','maintenance','prayer','weather'].includes(id))span=tiny?columns:Math.max(span,Math.ceil(columns/2));
+   const pref=id==='vehicle'?'auto':s.slots[id],edge=pref==='start'?0:pref==='end'?columns-span:null;
+   const empty=i=>row.slice(i,i+span).every(name=>name==='.');
+   const find=()=>{for(let i=0;i<=columns-span;i++)if(empty(i))return i;return -1;};
+   let at=edge??find();
+   if(at<0||!empty(at)){flush();at=edge??0;}
+   row.fill(id,at,at+span);capacity+=span;
+   if(capacity===columns)flush();
+  }
+  flush();
+  return {columns:'repeat('+columns+',minmax(0,1fr))',areas:rows.map(r=>'"'+r.join(' ')+'"').join(' '),tracks:tracks.join(' ')};
+ }
+ function editingAllowed({hidden=false,safety=false,active=false,unresolvedMotion=false,readings={}}={},now=Date.now()){
+  if(hidden||safety)return false;
+  const fresh=Object.values(readings).filter(r=>Number.isFinite(r?.timestamp)&&r.timestamp<=now&&now-r.timestamp<=(r.source==='obd'?3500:5000)&&
+   Number.isFinite(r.kmh)&&r.kmh>=0&&r.kmh<=360);
+  if(fresh.some(v=>v.kmh>0))return false;
+  return fresh.some(v=>v.kmh===0)||(!active&&!unresolvedMotion);
+ }
+ if(typeof module==='object'&&module.exports)module.exports={profiles,preset,normalize,visibility,plan,editingAllowed};
+ const doc=root.document;
+ if(!doc)return;
+ let stage=null,selected='legacy',saved={},navActive=false,tripActive=false,unresolvedMotion=false;
+ let lastGuard=null,refreshQueued=false,childrenObserver,slotObserver;
+ const readings=Object.create(null);
+ try{
+  const raw=JSON.parse(root.localStorage.getItem(KEY)||'null');
+  for(const id of Object.keys(profiles))if(raw?.profiles?.[id])saved[id]=normalize({...raw.profiles[id],layout:id});
+  if(Object.hasOwn(profiles,raw?.selected))selected=raw.selected;
+ }catch{}
+ function getState(layout=selected){return normalize(saved[layout]||{layout});}
+ function canEdit(){
+  return doc.body?.dataset.runtime==='drive'&&editingAllowed({hidden:doc.hidden,safety:doc.body.dataset.drivingSafety==='active',active:navActive||tripActive,unresolvedMotion,readings});
+ }
+ function guardChanged(){
+  const allowed=canEdit();
+  if(lastGuard===allowed)return;
+  lastGuard=allowed;
+  doc.dispatchEvent(new root.CustomEvent(GUARD,{detail:{allowed}}));
+ }
+ const by=(command)=>stage?.querySelector(command);
+ function updateGeometry(){
+  if(!stage)return;
+  const state=getState();
+  if(state.layout==='legacy'){
+   stage.removeAttribute('data-pro-layout-stage');
+   stage.removeAttribute('data-pro-has-portrait-trip');
+   for(const child of stage.children){child.removeAttribute('data-pro-suppressed');child.removeAttribute('data-pro-card-size');}
+   return;
+  }
+  const nodes={
+   navigation:by('.auto-nav'),speed:by('.auto-cluster'),media:by('.auto-media'),
+   obd:by('[data-pro-zone="obd"],[data-pro-slot="obd"]'),
+   guidance:by('[data-pro-zone="guidance"],[data-pro-slot="guidance"]'),
+   wideTrip:by('.precision-trip'),narrowTrip:by('.portrait-trip-bar'),
+   vehicle:by('.auto-vehicle'),maintenance:by('[data-pro-zone=maintenance]'),prayer:by('[data-pro-zone=prayer]'),weather:by('[data-pro-zone=weather]')
+  };
+  const visible=visibility(state);
+  function suppress(node,hide){if(node)node.toggleAttribute('data-pro-suppressed',hide);}
+  for(const k of ['navigation','speed','media','obd','guidance','maintenance','prayer','weather'])suppress(nodes[k],!visible.includes(k));
+  suppress(nodes.wideTrip,!visible.includes('trip'));suppress(nodes.narrowTrip,!visible.includes('trip'));
+  suppress(nodes.vehicle,!state.cards.trip||!['digital','hybrid'].includes(state.layout));
+  for(const [kind,node] of [['media',nodes.media],['obd',nodes.obd],['trip',nodes.wideTrip],['trip',nodes.narrowTrip]])
+   if(node)node.dataset.proCardSize=state.sizes[kind];
+  for(const id of ['maintenance','prayer','weather'])if(nodes[id])nodes[id].dataset.proCardSize=state.sizes[id];
+  stage.toggleAttribute('data-pro-has-portrait-trip',!!nodes.narrowTrip);
+  const available=cardIds.filter(k=>k==='trip'?!!(nodes.wideTrip||nodes.narrowTrip):!!nodes[k]&&!nodes[k].hidden);
+  if(nodes.vehicle&&!nodes.vehicle.hidden)available.push('vehicle');
+  for(const [name,wide] of [['wide',true],['narrow',false]]){
+   const template=plan(state,{wide,available,tiny:!wide&&(doc.documentElement?.clientWidth||root.innerWidth)<440,guide:!!nodes.guidance&&!nodes.guidance.hidden});
+   stage.style.setProperty('--pro-'+name+'-columns',template.columns);
+   stage.style.setProperty('--pro-'+name+'-areas',template.areas);
+   stage.style.setProperty('--pro-'+name+'-rows',template.tracks);
+  }
+  if(slotObserver){
+   slotObserver.disconnect();
+   for(const n of [nodes.guidance,nodes.obd])if(n)slotObserver.observe(n,{attributes:true,attributeFilter:['hidden']});
+  }
+ }
+ function scheduleGeometry(){
+  if(refreshQueued)return;
+  refreshQueued=true;root.queueMicrotask(()=>{refreshQueued=false;updateGeometry()});
+ }
+ function apply(){
+  if(!stage)return false;
+  const state=getState(),visible=visibility(state),mapVisible=visible.includes('navigation');
+  doc.body.dataset.proProfile=state.layout;
+  if(state.layout==='legacy')delete doc.body.dataset.proLayout;
+  else doc.body.dataset.proLayout=state.layout;
+  doc.body.dataset.proMapVisible=String(mapVisible);
+  if(state.layout!=='legacy')stage.dataset.proLayoutStage='';
+  updateGeometry();
+  doc.dispatchEvent(new root.CustomEvent(CHANGE,{detail:{...state,visible,mapVisible}}));
+  return true;
+ }
+ function persist(state){
+  if(!canEdit()||!stage)return false;
+  const next={...saved,[state.layout]:state};
+  try{root.localStorage.setItem(KEY,JSON.stringify({selected:state.layout,profiles:next}));}
+  catch{return false;}
+  saved=next;selected=state.layout;return apply();
+ }
+ function update(patch={}){
+  if(!patch||typeof patch!=='object'||(patch.layout!==undefined&&!Object.hasOwn(profiles,patch.layout)))return false;
+  const previous=getState(patch.layout||selected);
+  return persist(normalize({...previous,...patch,cards:{...previous.cards,...patch.cards},sizes:{...previous.sizes,...patch.sizes},
+   slots:{...previous.slots,...patch.slots}}));
+ }
+ function reset(){return persist(preset(selected));}
+ root.TablohCockpitLayout=Object.freeze({profiles,gauges,sizes,slots,preset,getState,update,reset,canEdit,visibility,plan});
+ root.addEventListener('tabloh-speed-reading',event=>{
+  const r=event.detail,now=Date.now();
+  if(!r||!['gps','obd'].includes(r.source))return;
+  const producer=typeof r.producer==='string'?r.producer.slice(0,48):'default';
+  const id=r.source+':'+producer;
+  if(!Number.isFinite(r.kmh)||!Number.isFinite(r.timestamp)||r.timestamp>now||r.kmh<0||r.kmh>360)delete readings[id];
+  else if(!readings[id]||r.timestamp>=readings[id].timestamp)readings[id]={source:r.source,kmh:r.kmh,timestamp:r.timestamp};
+  if(!editingAllowed({active:true,readings},now)){
+   if(Object.values(readings).some(v=>v.kmh>0&&now-v.timestamp<=(v.source==='obd'?3500:5000)))unresolvedMotion=true;
+  }else unresolvedMotion=false;
+  guardChanged();
+ });
+ root.addEventListener('tabloh-speed',guardChanged);
+ root.addEventListener('resize',scheduleGeometry);
+ root.addEventListener('tabloh-drive-navigation-summary',event=>{
+  navActive=['guidance','waiting','rerouting'].includes(event.detail?.phase);guardChanged();
+ });
+ root.addEventListener('tabloh-trip-summary',event=>{
+  if(event.detail?.phase){tripActive=['running','paused'].includes(event.detail.phase);guardChanged();}
+ });
+ doc.addEventListener('visibilitychange',()=>{
+  if(doc.hidden)for(const k of Object.keys(readings))delete readings[k];
+  guardChanged();
+ });
+ function mount(){
+  if(stage||doc.body?.dataset.runtime!=='drive')return;
+  stage=doc.querySelector('.auto-stage');if(!stage)return;
+  if(typeof root.MutationObserver==='function'){
+   childrenObserver=new root.MutationObserver(scheduleGeometry);
+   childrenObserver.observe(stage,{childList:true});
+   slotObserver=new root.MutationObserver(scheduleGeometry);
+   // The legacy safety switch also participates in the gate and can close the editor.
+   new root.MutationObserver(guardChanged).observe(doc.body,{attributes:true,attributeFilter:['data-driving-safety']});
+  }
+  apply();guardChanged();
+ }
+ if(doc.readyState==='loading')doc.addEventListener('DOMContentLoaded',()=>root.queueMicrotask(mount),{once:true});
+ else root.queueMicrotask(mount);
+ doc.addEventListener('tabloh-cockpit-ready',mount);
+ doc.addEventListener('tabloh-cockpit-visible',mount);
+})(typeof globalThis!=='undefined'?globalThis:this);

@@ -92,3 +92,50 @@
 @media (prefers-reduced-motion:no-preference){
  .approved-speedometer[data-available=true] .as-trace{transition:stroke-dashoffset 160ms ease-out}
 }
+
+/* Additive Pro options; neither renames nor changes a saved face. */
+.approved-speedometer[data-face=pro-classic]{
+ --as-face:radial-gradient(circle at 50% 28%,#283439,#101719 65%,#070a0b);
+ --as-bezel:#85938c;--as-inner:#3d4e48;--as-tick:#adbfab;--as-track:#44534d;
+ --as-ink:#fffbe8;--as-accent:#a1ecd3;--as-cursor:#dbffee;
+}
+.approved-speedometer[data-face=pro-sport]{
+ --as-face:radial-gradient(circle at 50% 45%,#232b48,#13182d 62%,#0c101e);
+ --as-bezel:#667ca4;--as-inner:#384666;--as-accent:#ff883f;--as-cursor:#ffd4a5;
+}
+.approved-speedometer[data-face=pro-digital] .approved-speedometer-frame::before{
+ inset:20% 1%;border:1px solid #537088;border-radius:12%;
+ background:linear-gradient(168deg,#182c3a,#0b111d 80%);box-shadow:inset 0 0 12px #070b14;
+}
+.approved-speedometer[data-face=pro-minimal] .approved-speedometer-frame::before{
+ inset:31% 6%;border-radius:0;border-block-end:2px solid #647687;background:none;box-shadow:none;
+}
+.approved-speedometer:is([data-face=pro-digital],[data-face=pro-minimal]) .approved-speedometer-number{
+ inset:27% 10% 25%;
+}
+.precision-ui[data-runtime=drive] .hero-tile .dial:is([data-approved-speedometer=pro-digital],[data-approved-speedometer=pro-minimal]) .dial-inner{
+ inset:27% 10% 25%;
+}
+.approved-speedometer[data-face=pro-digital] .approved-speedometer-number b,
+.precision-ui[data-runtime=drive] .hero-tile .dial[data-approved-speedometer=pro-digital] .dial-inner b{
+ font-family:ui-monospace,monospace;color:#d9f8ff;letter-spacing:-.06em;
+}
+.approved-speedometer[data-face=pro-minimal] .approved-speedometer-number b,
+.precision-ui[data-runtime=drive] .hero-tile .dial[data-approved-speedometer=pro-minimal] .dial-inner b{
+ font-weight:650;
+}
+
+.drive-obd-overview{
+ border:1px solid var(--cm-line,#526277);border-radius:12px;padding:10px;min-inline-size:0;
+}
+.drive-obd-overview h4{margin:0;font-size:1rem;color:inherit}
+.drive-obd-overview-state{margin:3px 0 8px;color:var(--cm-muted,#b0c0cf);font-size:.82rem}
+.drive-obd-overview dl{
+ display:grid;grid-template-columns:repeat(auto-fit,minmax(min(125px,100%),1fr));gap:6px;margin:0;
+}
+.drive-obd-overview dl > div{
+ display:grid;gap:3px;padding:7px;background:var(--cm-tile,#112536);border-radius:6px;min-inline-size:0;
+}
+.drive-obd-overview dt,.drive-obd-overview dd{font-size:.84rem;overflow-wrap:anywhere}
+.drive-obd-overview dd{margin:0;font-weight:750;font-variant-numeric:tabular-nums}
+.drive-obd-overview dd[data-quality]:not([data-quality=live]){font-weight:500;color:var(--cm-muted,#b0c0cf)}

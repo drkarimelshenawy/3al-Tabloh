@@ -41,7 +41,7 @@ function fixture() {
   openVehicles() {vehiclePicker = true;},
   press: () => registered({canGoBack: true}),
   createDialog(modal = true) {
-   const dialog = {open: false, matches: selector => selector === ':modal' ? modal : true,
+   const dialog = {open: false, querySelector(){return null;}, matches: selector => selector === ':modal' ? modal : true,
     contains: node => node.parent === dialog,
     dispatchEvent(event) {assert.equal(event.type, 'cancel');counts.dialogCancel++;return true;},
     close() {dialog.open = false;}};

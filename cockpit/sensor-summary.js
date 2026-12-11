@@ -1,13 +1,90 @@
-(function(root){'use strict';
- root.document?.addEventListener('DOMContentLoaded',()=>queueMicrotask(()=>{
-  const doc=root.document,target=doc.querySelector('.auto-vehicle > div');if(!target)return;
-  const en=doc.documentElement.lang==='en',say=(a,b)=>en?b:a,summary=doc.createElement('p');summary.className='drive-sensor-summary';summary.setAttribute('aria-live','off');target.append(summary);
-  let rows=[],connected=false,speed=null;
-  function show(){const now=Date.now(),reading=pid=>{const row=rows.find(x=>x.pid===pid);return row&&Number.isFinite(row.timestamp)&&now-row.timestamp>=0&&now-row.timestamp<=5000&&Number.isFinite(row.reading?.value)?row.reading.value:'—'};
-   summary.textContent=(speed?Math.round(speed.kmh)+' km/h · '+speed.source.toUpperCase():'— km/h')+' · RPM '+reading('0C')+' · '+reading('05')+' °C · '+(connected?say('متصل','Connected'):say('غير متصل','Disconnected'));
+/* Drive instruments consume verified, read-only OBD and speed-service events. */
+(function(root){
+'use strict';
+const MAX_AGE=5000;
+const metrics=Object.freeze([
+ ['0C','دورات المحرك','RPM','rpm',0,16383.75,0],
+ ['05','حرارة التبريد','Coolant','°C',-40,215,0],
+ ['2F','الوقود','Fuel level','%',0,100,0],
+ ['42','جهد وحدة التحكم','ECU voltage','V',0,65.535,1]
+]);
+function speedReading(reading){
+ return reading&&['obd','gps'].includes(reading.source)&&Number.isFinite(reading.kmh)&&reading.kmh>=0&&reading.kmh<=360
+  ?{value:Math.round(reading.kmh),source:reading.source.toUpperCase()}:null;
+}
+function obdReading(metric,session,coverage,now=Date.now()){
+ const [pid,,,unit,min,max]=metric;
+ if(session?.connected!==true)return {status:'disconnected',value:null};
+ const rows=Array.isArray(session.rows)?session.rows:[];
+ const row=rows.find(sample=>sample?.pid===pid);
+ const value=row?.reading?.value;
+ if(Number.isFinite(value)&&value>=min&&value<=max&&row.reading.unit?.toLowerCase?.()===unit.toLowerCase()&&
+    Number.isFinite(row.timestamp)&&row.timestamp<=now&&now-row.timestamp<=MAX_AGE)return {status:'live',value};
+ if(coverage?.connected===true&&coverage.pidDiscoveryComplete===true&&Array.isArray(coverage.supportedPids)&&!coverage.supportedPids.includes(pid))
+  return {status:'unsupported',value:null};
+ return {status:'unavailable',value:null};
+}
+if(typeof module==='object'&&module.exports)module.exports={speedReading,obdReading,metrics};
+const doc=root.document;
+if(!doc)return;
+doc.addEventListener('tabloh-cockpit-ready',()=>queueMicrotask(()=>{
+ const target=doc.querySelector('#cockpit-settings-drive-speed .settings-deck-rows');
+ if(doc.body.dataset.runtime!=='drive'||!target)return;
+ const say=(ar,en)=>doc.documentElement.lang==='en'?en:ar;
+ function view(container,dashboard=false){
+  const panel=doc.createElement('section'),heading=doc.createElement(dashboard?'h2':'h4'),connection=doc.createElement('p'),summary=doc.createElement('dl');
+  panel.className=dashboard?'drive-obd-overview auto-surface pro-drive-obd':'drive-obd-overview';
+  if(dashboard){panel.dataset.proZone='obd';panel.dataset.proSlot='obd';}
+  heading.id=dashboard?'driveObdStageTitle':'driveObdOverviewTitle';panel.setAttribute('aria-labelledby',heading.id);
+  heading.textContent=say('قراءات المركبة','Vehicle readings');connection.className='drive-obd-overview-state';
+  function addField(ar,en){
+   const item=doc.createElement('div'),term=doc.createElement('dt'),value=doc.createElement('dd');
+   term.textContent=say(ar,en);item.append(term,value);summary.append(item);return value;
   }
-  root.addEventListener('tabloh-speed',event=>{speed=event.detail;show()});
-  root.addEventListener('tabloh-obd-readings',event=>{rows=Array.isArray(event.detail?.rows)?event.detail.rows:[];connected=event.detail?.connected===true;show()});
-  let timer=setInterval(show,1000);root.addEventListener('pagehide',()=>{clearInterval(timer);timer=null});root.addEventListener('pageshow',()=>{if(!timer)timer=setInterval(show,1000)});show();
- }));
+  const speedField=dashboard?null:addField('السرعة ومصدرها','Speed & source');
+  const fields=metrics.map(([,ar,en])=>addField(ar,en));
+  panel.append(heading,connection,summary);container.prepend(panel);
+  return {panel,fields,speedField,connection};
+ }
+ const views=[view(target)],stage=doc.querySelector('.auto-stage');
+ if(stage)views.push(view(stage,true));
+ const write=(node,text)=>{if(node.textContent!==text)node.textContent=text};
+ let session=null,coverage=null,speed=null,timer=null;
+ function paint(){
+  const now=Date.now(),current=!doc.hidden&&speedReading(speed),visibleSession=doc.hidden?null:session;
+  metrics.forEach((metric,i)=>{
+   const r=obdReading(metric,visibleSession,coverage,now),[,,,unit,,,precision]=metric;
+   const state=r.status==='unsupported'?say('غير مدعوم','Not supported'):say('غير متاح','Unavailable');
+   for(const view of views){
+    if(view.panel.hasAttribute?.('data-pro-suppressed'))continue;
+    const field=view.fields[i];write(field,r.value===null?state:r.value.toFixed(precision)+' '+unit);
+    if(field.dataset.quality!==r.status)field.dataset.quality=r.status;
+   }
+  });
+  for(const view of views){
+   if(view.panel.hasAttribute?.('data-pro-suppressed'))continue;
+   if(view.speedField)write(view.speedField,current?current.value+' km/h · '+current.source:say('غير متاحة','Unavailable'));
+   write(view.connection,visibleSession?.connected===true?say('المحول متصل','Adapter connected'):say('المحول غير متصل','Adapter disconnected'));
+  }
+  clearTimeout(timer);timer=null;
+  // One shot expiry, not an idle polling interval.
+  const expiries=(Array.isArray(visibleSession?.rows)?visibleSession.rows:[])
+   .filter(row=>Number.isFinite(row?.timestamp)&&row.timestamp<=now&&row.timestamp+MAX_AGE>=now)
+   .map(row=>row.timestamp+MAX_AGE+1);
+  if(expiries.length)timer=setTimeout(paint,Math.max(1,Math.min(...expiries)-now));
+ }
+ function suspend(){session=null;coverage=null;speed=null;paint()}
+ root.addEventListener('tabloh-speed',event=>{if(!doc.hidden){speed=event.detail;paint()}});
+ root.addEventListener('tabloh-obd-capabilities',event=>{if(!doc.hidden){coverage=event.detail;paint()}});
+ root.addEventListener('tabloh-obd-readings',event=>{
+  if(doc.hidden)return;
+  session=event.detail;
+  if(session?.connected!==true)coverage=null;
+  paint();
+ });
+ doc.addEventListener('visibilitychange',()=>{if(doc.hidden)suspend()});
+ root.addEventListener('pagehide',suspend);
+ doc.addEventListener('tabloh-pro-layout-changed',paint);
+ paint();
+}),{once:true});
 })(typeof globalThis!=='undefined'?globalThis:this);

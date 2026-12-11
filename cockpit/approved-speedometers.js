@@ -1,7 +1,7 @@
 /* Digital Drive Mode faces; calibrated radius and live source are deliberately separate. */
 (function(root){
 'use strict';
-const ids=Object.freeze(['track-sport','pit-lane','apex-gt','light-arc','road-sport','blue-hud']);
+const ids=Object.freeze(['track-sport','pit-lane','apex-gt','light-arc','road-sport','blue-hud','pro-classic','pro-digital','pro-sport','pro-minimal']);
 const numerals=Object.freeze([0,20,40,60,80,100,120,160,200]);
 const NS='http://www.w3.org/2000/svg';
 function state(kmh){
@@ -13,6 +13,7 @@ function state(kmh){
 const configs={
  'track-sport':{blocks:40,gap:2},'pit-lane':{blocks:12,gap:4.5},
  'apex-gt':{ticks:56},'light-arc':{ticks:32,trace:true},
+ 'pro-classic':{ticks:40},'pro-digital':{numberOnly:true},'pro-sport':{blocks:24,gap:2.4,trace:true},'pro-minimal':{numberOnly:true},
  'road-sport':{blocks:48,gap:1,ticks:32},'blue-hud':{blocks:8,gap:1.8,ticks:48,trace:true,hud:true}
 };
 function geometry(id){
@@ -26,7 +27,7 @@ const span=(g,a,b,f,reverse=false)=>'A'+(g.rx*f).toFixed(3)+' '+(g.ry*f).toFixed
 const arc=(g,a,b,f)=>'M'+coords(g,a,f).join(' ')+span(g,a,b,f);
 const band=(g,a,b,inner,outer)=>arc(g,a,b,outer)+'L'+coords(g,b,inner).join(' ')+span(g,a,b,inner,true)+'Z';
 function cursorPosition(id,kmh){
- if(!ids.includes(id))return null;
+ if(!ids.includes(id)||configs[id].numberOnly)return null;
  const s=state(kmh),g=geometry(id);return s.fraction===null?null:angle(g,s.fraction);
 }
 if(typeof module==='object'&&module.exports)module.exports={ids,numerals,state,cursorPosition};
@@ -47,11 +48,11 @@ function construct(id,container,preview){
  if(config.hud){
   path(art,'as-hud-shell','M36 149 Q59 172 114 172 L139 186 H189 L214 172 Q269 172 292 149');
   path(art,'as-hud-top',arc(g,g.from,end,1.055));
- }else{
+ }else if(!config.numberOnly){
   art.append(svg('circle',{class:'as-bezel',cx:g.cx,cy:g.cy,r:115}));
   art.append(svg('circle',{class:'as-inset',cx:g.cx,cy:g.cy,r:111}));
  }
- path(art,'as-track',arc(g,g.from,end,1));
+ if(!config.numberOnly)path(art,'as-track',arc(g,g.from,end,1));
  let trace=null;
  if(config.trace)trace=path(art,'as-trace',arc(g,g.from,end,1),{pathLength:1000});
  const parts=[],ticks=[];
@@ -71,14 +72,14 @@ function construct(id,container,preview){
  }
  const numbers=svg('g',{class:'as-numbers'});
  art.append(numbers);
- for(const v of numerals){
+ for(const v of config.numberOnly?[]:numerals){
   const a=angle(g,state(v).fraction);
   if(config.hud||id!=='pit-lane')path(numbers,'as-tick-main','M'+coords(g,a,1.04).join(' ')+'L'+coords(g,a,.91).join(' '));
   const [x,y]=coords(g,a,config.hud?1.16:.811);
   const n=svg('text',{x,y,'dominant-baseline':'central','text-anchor':'middle',class:'as-number','data-value':v});
   n.textContent=String(v);numbers.append(n);
  }
- const cursor=path(art,'as-cursor',band(g,g.from-1.45,g.from+1.45,.9,1.04));
+ const cursor=config.numberOnly?null:path(art,'as-cursor',band(g,g.from-1.45,g.from+1.45,.9,1.04));
  let digit,readout;
  if(preview){
   readout=el('div','approved-speedometer-number');
@@ -94,7 +95,7 @@ function construct(id,container,preview){
   wrapper.dataset.overScale=String(s.value!==null&&s.value>200);
   if(digit)digit.textContent=s.value===null?'—':String(s.value);
   const a=s.fraction===null?g.from:angle(g,s.fraction);
-  cursor.setAttribute('d',band(g,a-1.45,a+1.45,.90,1.045));
+  cursor?.setAttribute('d',band(g,a-1.45,a+1.45,.90,1.045));
   if(trace)trace.style.setProperty('--as-unlit',String((1-(s.fraction??0))*1000));
   for(const {n,a:tick} of ticks)n.toggleAttribute('data-on',s.fraction!==null&&tick<=a);
   for(const part of parts){
@@ -123,7 +124,7 @@ function sync(){
  dial.dataset.approvedSpeedometer=id;instance=construct(id,dial,false);instance?.setSpeed(lastSpeed);
 }
 root.addEventListener('tabloh-speed',event=>{
- const reading=event.detail;lastSpeed=reading&&['obd','gps'].includes(reading.source)?reading.kmh:null;instance?.setSpeed(lastSpeed);
+ const reading=event.detail;lastSpeed=!doc.hidden&&reading&&['obd','gps'].includes(reading.source)?reading.kmh:null;instance?.setSpeed(lastSpeed);
 });
 doc.addEventListener('visibilitychange',()=>{if(doc.hidden){lastSpeed=null;instance?.setSpeed(null)}});
 doc.addEventListener('tabloh-cockpit-ready',sync);

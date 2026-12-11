@@ -37,6 +37,7 @@ function init(){
   s.setAttribute('viewBox','0 0 24 24');s.setAttribute('fill','none');s.setAttribute('stroke','currentColor');s.setAttribute('stroke-width','1.65');s.setAttribute('stroke-linecap','round');s.setAttribute('stroke-linejoin','round');s.setAttribute('aria-hidden','true');p.setAttribute('d',svgPath[key]);s.append(p);return s;
  }
  const specs=drive?[
+  ['visual','الواجهة والتصميم','Layout and design'],
   ['map','الخريطة والتوجيه','Map and guidance'],
   ['media','الميديا','Media'],['speed','السرعة والاتصال','Speed and connections'],
   ['safety','سلامة القيادة','Driving safety'],['shortcut','الاختصار والجولة','Shortcut and setup guide'],['theme','الثيمات','Themes']
@@ -107,6 +108,7 @@ function init(){
   const host=sections.get(section)?.body;if(!host)return null;
   const b=el('button','settings-deck-row'),name=el('span','',t(ar,label));b.append(name,el('span','settings-deck-arrow'));b.onclick=()=>onClick(b);host.append(b);return b;
  }
+ if(drive&&root.TablohProLayoutEditor?.open)row('visual','تخصيص شاشة القيادة','Customize Drive Mode',trigger=>root.TablohProLayoutEditor.open(trigger));
  row('map','إعدادات الملاحة','Navigation settings',trigger=>{
   d.dispatchEvent(new CustomEvent('tabloh-open-navigation-settings',{detail:{trigger}}));
  });

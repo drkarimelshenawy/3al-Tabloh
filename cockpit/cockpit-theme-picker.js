@@ -7,6 +7,7 @@ const themes=Object.freeze({
  autohome:[['original','التصميم الحالي','Current design','نفس واجهة اللانشر الحالية','Keep the current launcher'],['lounge','Lounge','Lounge','فحمي وشامبانيا مع ساعة عريضة','Charcoal, champagne, and a wide clock'],['studio','Studio','Studio','رمادي فاتح وشبكة تطبيقات','Light mineral tones and an app grid']]
 });
 const gauges=Object.freeze([['theme','حسب الثيم','Theme default'],['classic','الأصلي','Original'],['hybrid','رقمي وإبرة','Hybrid'],['digital','رقمي','Digital'],['sport-bar','شريط رياضي','Sport bar'],
+ ['pro-classic','كلاسيكي','Classic'],['pro-digital','رقمي واضح','Digital Clear'],['pro-sport','رياضي','Sport'],['pro-minimal','بسيط','Minimal'],
  ['track-sport','Track Sport','Track Sport'],['pit-lane','Pit Lane','Pit Lane'],['apex-gt','Apex GT','Apex GT'],
  ['light-arc','Light Arc','Light Arc'],['road-sport','Road Sport','Road Sport'],['blue-hud','HUD أزرق','Blue HUD']]);
 const defaults=Object.freeze({'night-gt':'hybrid','day-sport':'digital',original:'classic'});
@@ -26,11 +27,13 @@ const t=(ar,en)=>d.documentElement.lang==='en'?en:ar;
 function local(){try{return global.localStorage}catch{return null}}
 function apply(){
  const theme=prefs?.theme||'original',gauge=prefs&&effective(currentMode,prefs);
- const changed=(d.body.dataset.cockpitTheme||'original')!==theme||(d.body.dataset.cockpitGauge||null)!==gauge;
+ const layoutGauge=currentMode==='drive'&&global.TablohCockpitLayout?.getState?.().gauge;
+ const resolvedGauge=layoutGauge&&gauges.some(([id])=>id===layoutGauge)?effective('drive',{theme,gauge:layoutGauge}):gauge;
+ const changed=(d.body.dataset.cockpitTheme||'original')!==theme||(d.body.dataset.cockpitGauge||null)!==resolvedGauge;
  if(theme==='original')delete d.body.dataset.cockpitTheme;else d.body.dataset.cockpitTheme=theme;
- if(gauge)d.body.dataset.cockpitGauge=gauge;else delete d.body.dataset.cockpitGauge;
+ if(resolvedGauge)d.body.dataset.cockpitGauge=resolvedGauge;else delete d.body.dataset.cockpitGauge;
  if(changed){
-  d.dispatchEvent(new CustomEvent('tabloh-cockpit-theme-changed',{detail:{mode:currentMode,theme,gauge}}));
+  d.dispatchEvent(new CustomEvent('tabloh-cockpit-theme-changed',{detail:{mode:currentMode,theme,gauge:resolvedGauge}}));
   global.requestAnimationFrame(()=>global.dispatchEvent(new Event('resize')));
  }
 }
@@ -38,11 +41,20 @@ function sync(){
  host?.querySelectorAll('button[data-cockpit-choice]').forEach(b=>b.setAttribute('aria-pressed',String(prefs[b.dataset.cockpitChoice]===b.value)));
 }
 function commit(type,value){
- if(!allowed())return;
+ if(!allowed())return false;
+ // The existing appearance picker can intentionally supersede an editor override
+ // only while it is safe to change the Drive layout.
+ if(currentMode==='drive'&&type==='gauge'&&global.TablohCockpitLayout?.getState?.().gauge){
+  if(!global.TablohCockpitLayout.update({gauge:null})){
+   saveNotice.textContent=t('غيّر العداد والعربية واقفة.','Change the speedometer while stopped.');
+   return false;
+  }
+ }
  prefs=normalize(currentMode,{...prefs,[type]:value});
  let saved=false;try{const store=local();if(store){store.setItem(key+currentMode,JSON.stringify(prefs));saved=true}}catch{}
  apply();sync();
  saveNotice.textContent=saved?'':t('اتطبّق الاختيار، لكن ما اتحفظش على الجهاز.','Applied, but could not save on this device.');
+ return true;
 }
 
 function node(tag,cls,label){
@@ -71,7 +83,7 @@ function ensureDialog(){
  const cancel=button('cockpit-preview-cancel',t('إلغاء','Cancel'),dismissPreview);
  const accept=button('cockpit-preview-save',t('تطبيق','Apply'),()=>{
   if(!previewPick||!allowed())return;
-  commit(previewPick.type,previewPick.value);dismissPreview();
+  if(commit(previewPick.type,previewPick.value))dismissPreview();
  });
  footer.append(cancel,accept);dialog.append(header,art,sample,footer);d.body.append(dialog);
  dialog.addEventListener('close',()=>{if(!dialog.open)closePreview()});
@@ -140,6 +152,17 @@ function init(){
  }
  host.append(saveNotice);apply();sync();
 }
+global.TablohCockpitAppearance=Object.freeze({
+ driveGaugeOptions:()=>gauges.map(row=>row.slice()),
+ previewDriveGauge:(value,container)=>{
+  const appearance=read(local(),'drive');
+  const gauge=effective('drive',normalize('drive',{...appearance,gauge:value??appearance.gauge}));
+  const render=global.TablohApprovedSpeedometers?.mount(gauge,container)||oldGauge(container,gauge);
+  render?.setSpeed(80);
+  return render;
+ }
+});
+d.addEventListener('tabloh-pro-layout-changed',()=>{if(currentMode==='drive')apply()});
 d.addEventListener('tabloh-cockpit-ready',init);
 if(d.readyState!=='loading')init();
 })(typeof globalThis!=='undefined'?globalThis:this);

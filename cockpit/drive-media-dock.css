@@ -19,3 +19,53 @@ dialog.drive-media-dock-menu{
 .drive-media-dock-choices{display:grid;gap:4px;margin-top:4px}
 .drive-media-dock-choices button{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 10px;width:100%;text-align:start;overflow-wrap:anywhere}
 .drive-media-dock-choices button[aria-pressed="true"]{color:#edd397;border-color:#8d764a}
+
+/* Drive only: keep native session artwork and status together; never duplicate the player. */
+body.precision-ui[data-runtime="drive"] .drive-media-card .precision-media-metadata{direction:inherit;grid-template-areas:"title" "state" "detail";grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto;gap:1px;align-content:center;text-align:start}
+html[lang|="ar"] body.precision-ui[data-runtime="drive"] .drive-media-card .precision-media-metadata{direction:rtl}
+body.precision-ui[data-runtime="drive"] .drive-media-card .precision-media-metadata #autoTrack{
+ grid-area:title;min-width:0;padding:0;margin:0;max-height:1.32em;font-size:clamp(.72rem,1.7vmin,1rem);line-height:1.25;white-space:nowrap;display:block;overflow:hidden;text-overflow:ellipsis
+}
+body.precision-ui[data-runtime="drive"] .drive-media-card .precision-media-metadata #autoPlayback{
+ grid-area:detail;min-width:0;line-height:1.18;white-space:nowrap;max-height:1.3em;overflow:hidden;text-overflow:ellipsis
+}
+body[data-runtime="drive"] .drive-media-card #autoTrack::after{content:none}
+.drive-media-card .drive-media-state{
+ grid-area:state;min-width:0;color:var(--gold,#ead099);font-size:clamp(.56rem,1.35vmin,.76rem);line-height:1.1;
+ text-overflow:ellipsis;white-space:nowrap;overflow:hidden
+}
+body[data-runtime="drive"][data-drive-skin="pearl"] .drive-media-card .drive-media-state{color:#634625}
+.drive-media-card .drive-media-state[hidden]{display:none}
+body.precision-ui[data-runtime="drive"] .drive-media-card .media-art{position:relative;display:grid;place-items:center;overflow:hidden}
+.drive-media-card .media-art>.integration-live-art{position:absolute;inset:0;inline-size:100%;block-size:100%;object-fit:cover;border-radius:inherit}
+.drive-media-card .media-art>.integration-live-art[hidden]{display:none}
+body[data-runtime="drive"] .drive-media-card .precision-media-source{min-inline-size:44px;min-block-size:44px;touch-action:manipulation}
+body[data-runtime="drive"] .drive-media-card .auto-transport button{touch-action:manipulation}
+body[data-runtime="drive"] .smart-media-dialog .portrait-media-volume{
+ display:grid;grid-template-columns:44px minmax(0,1fr) 44px;grid-template-areas:"lower level raise";
+ direction:ltr;position:static;align-items:center;gap:4px;text-align:center;margin-block:6px
+}
+body[data-runtime="drive"] .smart-media-dialog .portrait-media-volume span{
+ grid-area:level;position:static;width:auto;height:auto;clip-path:none;overflow:visible
+}
+body[data-runtime="drive"] .smart-media-dialog .portrait-media-volume button{
+ min-inline-size:44px;min-block-size:44px;touch-action:manipulation
+}
+body[data-runtime="drive"] .smart-media-dialog .portrait-media-volume button:first-child{grid-area:lower}
+body[data-runtime="drive"] .smart-media-dialog .portrait-media-volume button:last-child{grid-area:raise}
+body[data-runtime="drive"] .smart-media-dialog .drive-media-quick-note{margin:2px 0;overflow-wrap:anywhere}
+@media (orientation:portrait){
+ body.precision-ui[data-runtime="drive"] .drive-media-card{
+  grid-template-areas:"art track source" "seek seek seek" "volume controls controls"
+ }
+ body.precision-ui[data-runtime="drive"] .drive-media-card .media-art{
+  grid-area:art;inline-size:38px;block-size:38px;margin:0;max-inline-size:100%;
+ }
+ body.precision-ui[data-runtime="drive"] .drive-media-card .media-art[role="button"]{inline-size:44px;block-size:44px}
+}
+@media (orientation:landscape){
+ body.precision-ui[data-runtime="drive"] .drive-media-card{grid-template-columns:minmax(0,.8fr) minmax(0,1fr) 44px}
+}
+
+body[data-runtime="drive"] .smart-media-dialog .drive-media-sheet{display:grid;gap:2px;padding:7px 9px;margin-block:4px;border-radius:9px;border:1px solid #577587;overflow-wrap:anywhere;min-width:0}
+body[data-runtime="drive"] .smart-media-dialog .drive-media-sheet>span{font-size:.8rem;line-height:1.25;opacity:.88}
