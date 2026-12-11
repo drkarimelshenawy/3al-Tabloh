@@ -2008,16 +2008,20 @@
    }
    map=L.map(mapBox,{...headingUI?.options,trackResize:false,minZoom:2,maxZoom:21}).setView(view?.center||[30.0444,31.2357],view?.zoom||11);
    routeRenderer=L.canvas?.({padding:.25})||null;
-   compass=headingUI?.mount(map,mapBox,say,safe)||null;
-   compass?.setSuspended(!mapIsVisible());
+   let compassHost=mapBox;
    if(L.control){
+    // Keep zoom, recenter and compass in Leaflet's top-left flow. A compass
+    // pinned to a fixed top offset collides with recenter as the dock moves.
     const locationControl=L.control({position:'topleft'});
     locationControl.onAdd=()=>{
-     const box=doc.createElement('div');box.className='tabloh-map-location-control';
-     L.DomEvent.disableClickPropagation(box);L.DomEvent.disableScrollPropagation(box);box.append(follow);return box;
+     const box=doc.createElement('div');box.className='tabloh-map-location-control tabloh-map-control-stack';
+     L.DomEvent.disableClickPropagation(box);L.DomEvent.disableScrollPropagation(box);
+     box.append(follow);compassHost=box;return box;
     };
     locationControl.addTo(map);
    }
+   compass=headingUI?.mount(map,compassHost,say,safe)||null;
+   compass?.setSuspended(!mapIsVisible());
    tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:21,maxNativeZoom:19,keepBuffer:3,updateWhenIdle:false,updateInterval:180,updateWhenZooming:false,attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors · OSRM · Photon'});
    tileWatch=root.TablohMapTiles?.watch(tiles,tileStatus);
    let held=null,timer=null,ignoreTapUntil=0;
