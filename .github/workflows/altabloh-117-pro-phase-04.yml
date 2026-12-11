@@ -31,7 +31,7 @@ jobs:
         run: |
           set -euo pipefail
           gh api "repos/$GITHUB_REPOSITORY" --jq .visibility | grep -Fx private
-          git diff --exit-code e35f03e70355e8bf9945078a928cb52f9dcc03a8 HEAD -- . ':!.github/workflows/altabloh-117-pro-phase-04.yml'
+          git diff --exit-code 18162d814f63e87a60a636dd224522b64d3faf05 HEAD -- . ':!.github/workflows/altabloh-117-pro-phase-04.yml'
           test "$(node -p 'require("./package.json").version')" = 1.1.7
           test "$(node -p 'require("./scripts/release-version.cjs").releaseCode(require("./package.json").version)')" = 1010700
           test "$(node -p 'require("./capacitor.config.json").appId')" = com.altabloh.app
