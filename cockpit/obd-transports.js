@@ -96,6 +96,25 @@
   return rows;
  }
 
+ // Exercise only the current session, with one already-approved Mode 01 request.
+ // Do not return identifiers, raw responses, or simulated telemetry.
+ async function adapterPrecheck(checkConnection,readDiagnostic,decoder,active,now=()=>performance.now()){
+  const cancelled={state:'cancelled'};
+  if(!active())return cancelled;
+  let link;
+  try{link=await checkConnection()}catch{return active()?{state:'link-unknown'}:cancelled}
+  if(!active())return cancelled;
+  if(link?.connected===false)return {state:'disconnected'};
+  if(link?.connected!==true)return {state:'link-unknown'};
+  const started=now();
+  let raw;
+  try{raw=await readDiagnostic('0100')}catch{return active()?{state:'request-failed'}:cancelled}
+  if(!active())return cancelled;
+  const elapsed=now()-started;
+  const valid=Array.isArray(decoder?.supported(raw,0));
+  return {state:valid?'ecu-responded':'ecu-unverified',elapsedMs:Number.isFinite(elapsed)&&elapsed>=0?Math.round(elapsed):null};
+ }
+
  // Explicit offline decoder fixture. Never touches the real transport, never
  // renders synthetic values in the live OBD cards and never persists results.
  async function selfTest(decoder){
@@ -185,8 +204,37 @@
   vinText.hidden=true;vinText.dir='ltr';vinText.className='obd-diagnostic-status';
   let vinTimer=null;
   function hideVin(){clearTimeout(vinTimer);vinTimer=null;vinText.textContent='';vinText.hidden=true;}
-  tools.append(diagnosticButton,saveReport,detectButton,probeModesButton,vinButton);
-  advanced.append(vinText);
+  const adapterTestButton=doc.createElement('button'),adapterTestResult=doc.createElement('p');
+  adapterTestButton.type='button';
+  adapterTestButton.textContent=t('اختبار المحوّل المتصل','Test connected adapter');
+  adapterTestButton.title=t('اتصل بالمحوّل وأوقف القراءات الحية قبل الاختبار.','Connect the adapter and stop live readings before testing.');
+  adapterTestResult.setAttribute('role','status');adapterTestResult.className='obd-diagnostic-status';adapterTestResult.hidden=true;
+  let adapterTestRun=null;
+  adapterTestButton.onclick=async()=>{
+   if(!plugin||!connected||busy||live||closing||doc.hidden||isDriving())return;
+   const run={cancelled:false},mark=token,adapter=plugin;
+   adapterTestRun=run;
+   const active=()=>!run.cancelled&&mark===token&&plugin===adapter&&connected&&!doc.hidden&&!isDriving();
+   busy=true;controls();adapterTestResult.hidden=false;
+   adapterTestResult.textContent=t('جارٍ اختبار المحوّل المتصل…','Testing the connected adapter…');
+   try{
+    const result=await adapterPrecheck(()=>adapter.connectionStatus(),diagnostic,root.TablohAdvancedObd,active);
+    if(!active())return;
+    const labels={
+     'ecu-responded':t('المحوّل متصل ووحدة التحكم ردّت على الطلب الأساسي. ده مش اختبار توافق شامل.','Adapter connected; ECU answered the basic request. This is not a full compatibility test.'),
+     'ecu-unverified':t('المحوّل متصل، لكن مفيش رد صالح يؤكد تواصل وحدة التحكم.','Adapter connected, but no valid ECU response was verified.'),
+     'request-failed':t('المحوّل متصل، لكن طلب وحدة التحكم فشل.','Adapter connected, but the ECU request failed.'),
+     'link-unknown':t('تعذر التحقق من حالة اتصال المحوّل.','Could not verify adapter connection status.'),
+     'disconnected':t('المحوّل غير متصل.','Adapter disconnected.')
+    };
+    adapterTestResult.textContent=labels[result.state]+(result.elapsedMs==null?'':t(' زمن الطلب: ',' Request time: ')+new Intl.NumberFormat(language()).format(result.elapsedMs)+t(' ملّي ثانية.',' ms.'));
+   }catch{if(active())adapterTestResult.textContent=t('تعذر إكمال اختبار المحوّل.','Could not complete the adapter test.');}
+   finally{
+    if(adapterTestRun===run){adapterTestRun=null;if(mark===token&&!closing){busy=false;controls()}}
+   }
+  };
+  tools.append(diagnosticButton,saveReport,detectButton,probeModesButton,vinButton,adapterTestButton);
+  advanced.append(vinText,adapterTestResult);
   const lab=doc.createElement('details'),labTitle=doc.createElement('summary');labTitle.textContent=t('ردود الحساسات الخام','Raw sensor responses');lab.append(labTitle,rawPid,rawRead);
   const history=doc.createElement('details'),historyTitle=doc.createElement('summary'),historyStatus=doc.createElement('p'),historyList=doc.createElement('div'),savedReport=doc.createElement('section');
   history.className='obd-history';historyTitle.textContent=t('سجل الفحوصات','Inspection history');historyStatus.setAttribute('role','status');
@@ -456,6 +504,8 @@
    const locked=isDriving();
    detectButton.disabled=diagnosticButton.disabled=!connected||busy||live||closing||locked;
    probeModesButton.disabled=detectButton.disabled;
+   adapterTestButton.disabled=detectButton.disabled||doc.hidden;
+   if(locked||doc.hidden||!connected){if(adapterTestRun)adapterTestRun.cancelled=true;adapterTestResult.hidden=true;adapterTestResult.textContent='';}
    vinButton.hidden=!connected||!extendedModes.mode09?.ids.includes('02');
    vinButton.disabled=vinButton.hidden||detectButton.disabled;
    if(locked||doc.hidden||vinButton.hidden)hideVin();
@@ -639,7 +689,7 @@
   root.addEventListener('pagehide',()=>clearTimeout(retryTimer));
   doc.addEventListener('visibilitychange',()=>{if(doc.hidden)clearTimeout(retryTimer)});
  }
- const api=Object.freeze({TRANSPORTS,PIDS,EXTRA,available,options,snapshot,allowOptionalRead,selfTest,readingState,capabilitySnapshot,scanDiagnostics,init});
+ const api=Object.freeze({TRANSPORTS,PIDS,EXTRA,available,options,snapshot,allowOptionalRead,selfTest,adapterPrecheck,readingState,capabilitySnapshot,scanDiagnostics,init});
  root.TablohObdTransports=api;
  if(typeof module!=='undefined'&&module.exports)module.exports=api;
  if(typeof document!=='undefined')document.addEventListener('DOMContentLoaded',init);

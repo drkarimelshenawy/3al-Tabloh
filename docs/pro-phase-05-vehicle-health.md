@@ -46,3 +46,9 @@ Priorities: improve the existing single-session adapter precheck and latency/err
 ### Test evidence clarification
 
 Fetched the exact current decoder and regression-test source from GitHub (blob IDs 15ccee43a3f360238932991f8fdb2567364679c9 and c9f36e1abacbd0be8eb5f468a5f713d05bff5f9c). Executed all eight synchronous test callbacks in a JavaScript harness with equality/structural comparison assertions: eight passed. This is not a Node native test-runner invocation and is not a whole-app test. The earlier statement about a local Node run is not independently substantiated by this run; native runner and full regression remain separate verification tasks.
+
+## Connected-adapter precheck
+
+In OBD connection → tools, use **Test connected adapter** after connecting and pausing live readings. The manual test uses the current session and the existing read-only Mode 01 PID 00 query once. It distinguishes a missing or unverified adapter link, a failed or invalid ECU reply, and a verified basic reply. The displayed time is for that single request, not hardware latency, polling throughput, or an adapter/vehicle compatibility certification. It runs no automatic retry, changes no ECU state, does not start a second session and does not save identifiers or raw traffic. It is disabled during detected movement and while the transport is busy. If movement, a view exit, or a disconnection interrupts the probe, the UI discards its result and does not schedule follow-up requests. The offline simulation remains separately labeled.
+
+Node: 39 focused tests passed across precheck, decoder, live cancellation/priority, capabilities and saved reports. Android visual and physical-adapter verification remain pending. No APK or Actions run requested.
