@@ -104,6 +104,27 @@ final class TripPackageStore {
         return false;
     }
 
+    // Count only catalogued store files; report bytes separately from completeness.
+    long storedMapBytes() {
+        long bytes = 0;
+        for (String profile : PROFILES) bytes += storedFileBytes(new File(installed, mapName(profile)));
+        return bytes;
+    }
+
+    long storedGraphBytes() {
+        return storedFileBytes(new File(installed, "routing.tar"));
+    }
+
+    private static long storedFileBytes(File file) {
+        try {
+            File parent = file.getParentFile().getCanonicalFile();
+            if (!new File(parent, file.getName()).equals(file.getCanonicalFile())) return 0;
+            return file.isFile() ? file.length() : 0;
+        } catch (IOException | SecurityException ignored) {
+            return 0;
+        }
+    }
+
     long installedBytes() {
         long bytes = new File(installed, "routing.tar").length();
         for (String profile : PROFILES) bytes += new File(installed, mapName(profile)).length();
@@ -124,12 +145,12 @@ final class TripPackageStore {
     }
 
     long storedPartialBytes() {
-        long bytes = new File(stage, "routing.tar.gz").length();
+        long bytes = storedFileBytes(new File(stage, "routing.tar.gz"));
         File build = new File(stage, "install");
-        bytes += new File(build, "routing.tar").length();
+        bytes += storedFileBytes(new File(build, "routing.tar"));
         for (String profile : PROFILES) {
-            bytes += new File(stage, mapName(profile)).length();
-            bytes += new File(build, mapName(profile)).length();
+            bytes += storedFileBytes(new File(stage, mapName(profile)));
+            bytes += storedFileBytes(new File(build, mapName(profile)));
         }
         return bytes;
     }

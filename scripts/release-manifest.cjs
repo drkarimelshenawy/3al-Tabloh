@@ -45,7 +45,7 @@ function parity(web,native){
  const browserTrial=new Set(['cockpit/maplibre-trial.js','cockpit/maplibre-trial.css',
   ...['maplibre-gl-csp.js','maplibre-gl-csp-worker.js','maplibre-gl.css','LICENSE.txt'].map(file=>'assets/vendor/maplibre/'+file)]);
  for(const p of browserTrial){
-  if(!w.has(p))throw Error('Missing Web map trial asset '+p);
+  if(w.has(p))throw Error('Retired browser map trial included in Web '+p);
   if(n.has(p))throw Error('Web map trial included in Android '+p);
  }
  // The browser manifest's maskable icon is a web-install asset; the native
@@ -60,12 +60,11 @@ function parity(web,native){
  }
  const added=new Map(['native-platform.js','native-platform.css','native-update-notice.js']
   .map(file=>['assets/'+file,hash(path.join(root,'src','native',file))]));
- const changed=new Set(['index.html','trips/parking.html',...['transfer','egypt-market','cockpit','diagnostics','roadside','trips','install','privacy','terms'].map(x=>x+'/index.html')]);
+ const changed=new Set(['index.html','trips/parking.html',...['transfer','egypt-market','cockpit','diagnostics','roadside','trips','install','privacy','terms','content'].map(x=>x+'/index.html')]);
  const shared=[];
  for(const [p,h] of w){
   if(added.has(p))throw Error('Android adapter leaked into Web bundle '+p);
   if(hosted.has(p)){if(n.has(p))throw Error('Hosted trip download included in Android '+p);continue}
-  if(browserTrial.has(p))continue;
   if(removed.has(p)){if(n.has(p))throw Error('Unexpected Android PWA asset '+p);continue}
   if(!n.has(p))throw Error('Missing Android asset '+p);
   if(changed.has(p)){if(h===n.get(p))throw Error('Missing Android HTML adaptation '+p);continue}

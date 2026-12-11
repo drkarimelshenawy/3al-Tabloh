@@ -67,7 +67,7 @@ fs.writeFileSync(page, html, 'utf8');
 // Give every standalone module the native Back bridge. Each standalone
 // document already exists in the packaged asset tree; no remote URL is used.
 const moduleDirectories=['transfer','egypt-market','cockpit','diagnostics','roadside',
-  'trips','install','privacy','terms'];
+  'trips','install','privacy','terms','content'];
 function prepareStandalone(directory,filename='index.html'){
   const targetPage=path.join(target,directory,filename);
   if(!fs.existsSync(targetPage))throw Error('Android module page missing: '+directory);

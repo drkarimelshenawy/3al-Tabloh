@@ -1,7 +1,7 @@
 (()=>{'use strict';
 const DB='3alTablohDB',VER=6,STORES=['vehicles','odometerReadings','fuelEntries','maintenanceEntries','expenseEntries','documents','incidents','settings'];let db;const app=document.getElementById('app');
 
-const APP_VERSION='1.0.9.9';
+const APP_VERSION='1.1.5';
 const dataServices=createTablohDataServices({database:()=>db,stores:STORES,uid:()=>uid(),now:()=>now()});
 function telemetryEvent(name,params){try{window.TablohTelemetry?.event(name,params)}catch{}}
 function telemetryScreen(name,slide){try{window.TablohTelemetry?.screen(name,slide)}catch{}}
@@ -1133,6 +1133,7 @@ async function showMore(){
   group(T('تفضيلات التطبيق','App preferences'),[
    row('notifications','bell',T('الإشعارات والتذكيرات','Notifications and reminders'),T('المواعيد والأذونات','Timing and permissions')),
    row('appearance','sun',T('المظهر','Appearance'),T('الثيم والخلفية واللون المميز','Theme, background and accent')),
+   row('content-center','attachments',T('مركز المحتويات','Content Center'),T('المحتويات الاختيارية ومساحة التخزين','Optional content and storage')),
    row('language','language',T('اللغة','Language'),T('العربية','English')),
    ...(cockpitShortcutBridge()?[row('cockpit-shortcuts','car',T('اختصارات الشاشة الرئيسية','Home screen shortcuts'),T('وضع القيادة وAutoHome','Drive Mode and AutoHome'))]:[])
   ]),
@@ -1142,7 +1143,7 @@ async function showMore(){
  ];
  shell(`${appHeader()}<section class="settings-home settings-organized" aria-labelledby="settingsHomeTitle"><header class="settings-section-header"><h1 id="settingsHomeTitle">${T('الإعدادات','Settings')}</h1></header>${groups.join('')}</section>`,'settings');
  document.querySelectorAll('.settings-organized [data-settings]').forEach(b=>b.onclick=()=>{
-  const x=b.dataset.settings;routePath(x==='cars'?'#/cars':'#/settings/'+x);
+  const x=b.dataset.settings;if(x==='content-center'){location.assign('content/index.html');return}routePath(x==='cars'?'#/cars':'#/settings/'+x);
  });
 }
 function cockpitShortcutBridge(){

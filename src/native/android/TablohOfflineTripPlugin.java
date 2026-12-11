@@ -1,6 +1,12 @@
 package com.altabloh.app;
 
 import android.content.Context;
+import android.app.usage.StorageStats;
+import android.app.usage.StorageStatsManager;
+import android.os.Build;
+import android.os.Process;
+import android.os.storage.StorageManager;
+import android.content.pm.ApplicationInfo;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -9,6 +15,7 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 import com.valhalla.valhalla.Valhalla;
 import java.io.*;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -76,6 +83,80 @@ public class TablohOfflineTripPlugin extends Plugin {
     @PluginMethod public void info(PluginCall call) {
         if (stores.isEmpty()) { call.reject("trip-package-unavailable"); return; }
         call.resolve(allState());
+    }
+
+    private static Object apkArchiveBytes(Context context) {
+        try {
+            ApplicationInfo app = context.getApplicationInfo();
+            if (app.sourceDir == null) return JSONObject.NULL;
+            LinkedHashSet<String> filenames = new LinkedHashSet<>();
+            filenames.add(app.sourceDir);
+            if (app.splitSourceDirs != null) {
+                for (String split : app.splitSourceDirs) if (split != null) filenames.add(split);
+            }
+            long bytes = 0;
+            for (String filename : filenames) {
+                // ApplicationInfo is supplied by Android, never a bridge argument.
+                File archive = new File(filename);
+                if (!archive.isFile()) return JSONObject.NULL;
+                long size = archive.length();
+                if (size <= 0 || Long.MAX_VALUE - bytes < size) return JSONObject.NULL;
+                bytes += size;
+            }
+            return bytes;
+        } catch (SecurityException unavailable) {
+            return JSONObject.NULL;
+        }
+    }
+
+    /** App-only counters, on demand. Android includes cache in dataBytes. */
+    @PluginMethod public void appStorageStats(PluginCall call) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) { call.resolve(new JSObject()); return; }
+        Context context = getContext().getApplicationContext();
+        metadata.execute(() -> {
+            JSObject result = new JSObject();
+            try {
+                StorageStatsManager manager = context.getSystemService(StorageStatsManager.class);
+                if (manager != null) {
+                    // Query only this package and user on the application's own volume.
+                    java.util.UUID volume = context.getApplicationInfo().storageUuid;
+                    StorageStats stats = manager.queryStatsForPackage(
+                        volume == null ? StorageManager.UUID_DEFAULT : volume,
+                        context.getPackageName(), Process.myUserHandle());
+                    result.put("appBytes", stats.getAppBytes())
+                        .put("dataBytes", stats.getDataBytes()).put("cacheBytes", stats.getCacheBytes());
+                }
+            } catch (Exception unavailable) {
+                // No new permission or guesses for devices that do not expose the counters.
+            }
+            call.resolve(result);
+        });
+    }
+
+    @PluginMethod public void storageSummary(PluginCall call) {
+        // Read-only metadata about the known package stores. No path parameters
+        // or directory enumeration; do not expose device filenames to the UI.
+        Context context = getContext();
+        long mapBytes = 0, routingBytes = 0, partialBytes = 0;
+        int readyPackages = 0;
+        JSONArray packages = new JSONArray();
+        boolean busyBefore = active.get();
+        for (TripPackageStore store : stores.values()) {
+            long maps = store.storedMapBytes(), roads = store.storedGraphBytes(), partial = store.storedPartialBytes();
+            boolean readyMap = false;
+            for (String profile : TripPackageStore.PROFILES) readyMap |= store.mapInstalled(profile);
+            boolean readyRouting = store.graphInstalled(), readyPair = readyMap && readyRouting;
+            if (readyPair) readyPackages++;
+            mapBytes += maps; routingBytes += roads; partialBytes += partial;
+            packages.put(new JSObject().put("id", store.id)
+                .put("mapBytes", maps).put("routingBytes", roads).put("partialBytes", partial)
+                .put("readyMap", readyMap).put("readyRouting", readyRouting).put("readyPair", readyPair));
+        }
+        call.resolve(new JSObject().put("schema", 1).put("apkArchiveBytes", apkArchiveBytes(context))
+            .put("availableBytes", context.getNoBackupFilesDir().getUsableSpace())
+            .put("mapBytes", mapBytes).put("routingBytes", routingBytes).put("partialBytes", partialBytes)
+            .put("readyPackages", readyPackages).put("knownPackages", stores.size()).put("packages", packages)
+            .put("packageBusy", busyBefore || active.get()));
     }
 
     @PluginMethod public void checkAvailability(PluginCall call) {

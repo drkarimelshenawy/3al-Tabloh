@@ -7,8 +7,13 @@ const hashes=new Set(require('../assets/garaj-pro/asset-manifest.json').map(x=>x
 const crypto=require('node:crypto');
 const sw=fs.readFileSync(path.join(root,'sw.js'),'utf8');
 let duplicateBytes=0;
+// Browser experiment is not part of the core website. The Android native renderer
+// is packaged separately by Gradle, and the shared cockpit paths remain published.
+const excluded = new Set(['cockpit/maplibre-trial.js','cockpit/maplibre-trial.css']);
+const isExcluded = relative => excluded.has(relative) ||
+ relative === 'assets/vendor/maplibre' || relative.startsWith('assets/vendor/maplibre/');
 const publishedFiles=['index.html','sw.js','manifest.webmanifest'];
-const publishedDirectories=['assets','diagnostics','roadside','trips','transfer','install','privacy','terms','egypt-market','cockpit'];
+const publishedDirectories=['assets','diagnostics','roadside','trips','transfer','install','privacy','terms','egypt-market','cockpit','content'];
 fs.rmSync(destination,{recursive:true,force:true});fs.mkdirSync(destination,{recursive:true});
 function copyPublic(relativePath){
  const source=path.join(root,relativePath);
@@ -18,6 +23,7 @@ function copyPublic(relativePath){
   const relative=path.relative(root,entry);
   if(fs.lstatSync(entry).isSymbolicLink())return false;
   const posix=relative.split(path.sep).join('/');
+  if(isExcluded(posix))return false;
   if(posix.startsWith('assets/garaj/Vehicle-UI/')&&fs.statSync(entry).isFile()&&!sw.includes(posix)){
    const bytes=fs.readFileSync(entry),hash=crypto.createHash('sha256').update(bytes).digest('hex');
    if(hashes.has(hash)){duplicateBytes+=bytes.length;return false}
@@ -27,15 +33,36 @@ function copyPublic(relativePath){
 }
 for(const filename of publishedFiles)copyPublic(filename);
 for(const directory of publishedDirectories)copyPublic(directory);
+const contentPage = path.join(destination,'content','index.html');
+const appVersion = require('../package.json').version;
+const contentHtml = fs.readFileSync(contentPage,'utf8');
+if (!contentHtml.includes('data-app-version="unavailable"')) throw Error('Missing content version placeholder');
+require('./release-version.cjs').releaseCode(appVersion);
+fs.writeFileSync(contentPage,contentHtml.replace('data-app-version="unavailable"', 'data-app-version="'+appVersion+'"'));
+
 // Versioned, user-initiated downloads are hosted separately from the Android payload.
 copyPublic('offline-data');
-// Lazy same-origin CSP bundle and worker. No CDN script in the app.
-const mlSource=path.dirname(require.resolve('maplibre-gl/package.json'));
-const mlTarget=path.join(destination,'assets','vendor','maplibre');
-fs.mkdirSync(mlTarget,{recursive:true});
-for(const name of ['maplibre-gl-csp.js','maplibre-gl-csp-worker.js','maplibre-gl.css'])
- fs.copyFileSync(path.join(mlSource,'dist',name),path.join(mlTarget,name));
-fs.copyFileSync(path.join(mlSource,'LICENSE.txt'),path.join(mlTarget,'LICENSE.txt'));
+// Rewrite staged output only: leaving a missing file in the critical service
+// worker precache would make a clean offline installation fail.
+const cockpitFile=path.join(destination,'cockpit','index.html');
+const cockpitHtml=fs.readFileSync(cockpitFile,'utf8')
+ .replace(/<link\s+rel="stylesheet"\s+href="maplibre-trial\.css(?:\?[^"]*)?"\s*>/gi,'')
+ .replace(/<script\s+src="maplibre-trial\.js(?:\?[^"]*)?"\s+defer\s*><\/script>/gi,'');
+if(/maplibre-trial\.(?:js|css)|assets\/vendor\/maplibre\//i.test(cockpitHtml))
+ throw Error('Unexpected MapLibre browser trial reference in published cockpit HTML');
+fs.writeFileSync(cockpitFile,cockpitHtml);
+const publishedSW=sw.replace(/^(const CORE=)(\[[^\n]*\]);/m,(_match,prefix,list)=>{
+ // CORE is a flat list of quoted URL strings, not executable expressions.
+ const urls=list.match(/(['"])([^'"]+)\1/g)||[];
+ if('['+urls.join(',')+']'!==list.replace(/,\s+/g,',')) throw Error('Unexpected service worker CORE format');
+ return prefix+'['+urls.filter(entry=>{
+   const relative=entry.slice(1,-1).split('?')[0].replace(/^\.\//,'');
+   return !isExcluded(relative);
+ }).join(',')+'];';
+});
+if(/maplibre-trial\.(?:js|css)|assets\/vendor\/maplibre\//i.test(publishedSW))
+ throw Error('Unexpected MapLibre browser trial reference in published service worker');
+fs.writeFileSync(path.join(destination,'sw.js'),publishedSW);
 
 function createWebVersionMarker(versionName){
   const versionCode=require('./release-version.cjs').releaseCode(versionName);
