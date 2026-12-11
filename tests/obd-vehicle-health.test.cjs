@@ -24,3 +24,10 @@ test('disconnect and a new scan hide previous results and timestamp',()=>{
   assert.deepEqual(result.scan,[]);assert.equal(result.scanAt,null);assert.equal(result.mil,null);
  }
 });
+
+test('live chart statistics retain actual zero and exclude invalid samples',()=>{
+ const {liveSeriesStats}=require('../cockpit/obd-transports.js');
+ assert.deepEqual(liveSeriesStats([0,20,40,null,NaN]),{count:3,min:0,max:40,mean:20});
+ assert.equal(liveSeriesStats([]),null);
+ assert.deepEqual(liveSeriesStats([0]),{count:1,min:0,max:0,mean:0});
+});
