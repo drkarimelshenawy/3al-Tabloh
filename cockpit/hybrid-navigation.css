@@ -560,3 +560,43 @@ body[data-runtime=drive] .navigation-tools [data-nav-expand-map] > svg,
 body[data-runtime=drive] .navigation-tools [data-nav-expand-map] > svg > path{
  fill:none!important;stroke:var(--gold,#e5c28a)!important
 }
+
+/* Keep audio actions within the controls, above the native Android map. */
+.tabloh-map-voice-choices:not([hidden]){
+ display:flex;flex:1 0 100%;flex-wrap:wrap;gap:.35rem;padding:.35rem;
+ border:1px solid rgba(229,194,138,.35);border-radius:.8rem;
+}
+.tabloh-map-voice-choices>button{flex:1 1 auto;min-height:44px}
+.tabloh-map-voice-choices>button[aria-pressed="true"]{
+ border-color:#e5c28a;background:rgba(229,194,138,.18)
+}
+#navigationPanel.tabloh-map-expanded #navJourney>.tabloh-nav-map-tools:has(>.tabloh-map-voice-choices:not([hidden])){
+ z-index:12
+}
+.tabloh-map-voice-choices:not([hidden]){
+ background:var(--panel,#102838);color:var(--text,#f1f8ff);box-shadow:0 3px 10px #0819296b
+}
+
+/* Native map perspective selector */
+#navJourney .tabloh-nav-map-tools>.tabloh-map-perspective {
+ box-sizing:border-box; max-inline-size:100%; min-inline-size:5.75rem; min-block-size:44px;
+ padding-inline:8px; border:1px solid #7997ae; border-radius:10px;
+ background:#10283d; color:#fff; color-scheme:dark; font:inherit; flex:0 1 auto;
+}
+#navJourney .tabloh-map-perspective:focus-visible {outline:2px solid #f0ca8b;outline-offset:2px}
+
+/* Offline package actions stay inline in the planner preview; management is separate. */
+#navJourney .tabloh-trip-download:not([hidden]) {
+ align-items: center;
+ border-block-start: 1px solid color-mix(in srgb, currentColor 28%, transparent);
+ display: flex;
+ flex-wrap: wrap;
+ gap: .25rem .6rem;
+}
+#navJourney .tabloh-trip-download > div { flex: 1 1 auto; }
+#navJourney .tabloh-trip-download p { flex: 1 0 auto; }
+#navSettings .tabloh-settings-offline [hidden],
+body[data-driving-safety="active"] #navJourney .tabloh-trip-download:not([hidden]) { display: none; }
+#navSettings .tabloh-settings-offline progress { inline-size: 100%; }
+#navJourney .tabloh-trip-download p:empty {display:none}
+#navJourney .tabloh-trip-dismiss{min-inline-size:44px;min-block-size:44px;font-size:1.15rem}

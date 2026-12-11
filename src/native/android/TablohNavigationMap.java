@@ -37,6 +37,7 @@ import org.maplibre.android.style.layers.CircleLayer;
 import org.maplibre.android.style.layers.SymbolLayer;
 import org.maplibre.android.style.expressions.Expression;
 import org.maplibre.android.style.layers.LineLayer;
+import org.maplibre.android.style.layers.FillExtrusionLayer;
 import org.maplibre.android.style.sources.GeoJsonSource;
 import org.json.JSONArray;
 import static org.maplibre.android.style.layers.PropertyFactory.*;
@@ -76,6 +77,7 @@ final class TablohNavigationMap {
     private String requestedMode;
     private String onlineStyle = "liberty", requestedOnlineStyle;
     private boolean arabic;
+    private boolean showBuildings;
     private String requestedOfflinePackage;
     private String offlineTheme = "day";
     private boolean awaitingRender;
@@ -98,7 +100,7 @@ final class TablohNavigationMap {
     private long motionStart;
     private long motionMillis;
     private JSObject tracking;
-    private double fromBearing, toBearing;
+    private double fromBearing, toBearing, fromZoom = Double.NaN;
     private static final double MAX_MANUAL_ZOOM = 21;
     private boolean scaling, userCameraChange, manualExploring;
     private final Runnable nextVehicleFrame = this::advanceVehicle;
@@ -166,7 +168,7 @@ final class TablohNavigationMap {
             map = renderer;
             map.getUiSettings().setCompassEnabled(false);
             map.getUiSettings().setRotateGesturesEnabled(true);
-            map.getUiSettings().setTiltGesturesEnabled(true);
+            map.getUiSettings().setTiltGesturesEnabled(false);
             map.setMinZoomPreference(2);
             map.setMaxZoomPreference(MAX_MANUAL_ZOOM);
             map.addOnMapClickListener(point -> {
@@ -190,6 +192,7 @@ final class TablohNavigationMap {
             map.addOnScaleListener(new MapLibreMap.OnScaleListener() {
                 public void onScaleBegin(StandardScaleGestureDetector detector) {
                     scaling = true; userCameraChange = true;
+                    if (tracking != null) tracking.put("zoomAllowed", false);
                     if (tracking != null && drawnVehicle != null) {
                         map.getUiSettings().setFocalPoint(map.getProjection().toScreenLocation(drawnVehicle));
                     }
@@ -309,6 +312,8 @@ final class TablohNavigationMap {
         offlineTheme = bounds.optBoolean("dark") ? "night" : "day";
         compact = bounds.optBoolean("compact");
         arabic = bounds.optBoolean("arabic");
+        showBuildings = !"offline".equals(nextMode) && bounds.optBoolean("showBuildings");
+        updateBuildingsVisibility();
         String preferredStyle = bounds.optString("onlineStyle", "auto");
         switch (preferredStyle) {
             case "positron": case "bright": case "liberty": case "dark": case "fiord":
@@ -411,6 +416,7 @@ final class TablohNavigationMap {
             if (!manualExploring) tracking = requested;
             if (tracking != null && map != null) {
                 fromBearing = map.getCameraPosition().bearing;
+                fromZoom = map.getCameraPosition().zoom;
                 toBearing = tracking.optDouble("bearing", fromBearing);
                 if (!Double.isFinite(toBearing)) toBearing = fromBearing;
             }
@@ -514,7 +520,7 @@ final class TablohNavigationMap {
             ? requestedMarker : "disc";
         motionStart = SystemClock.uptimeMillis();
         motionMillis = running && !stale && fromVehicle != null && toVehicle != null
-            ? Math.max(0, Math.min(2300, duration)) : 0;
+            ? Math.max(0, Math.min(2600, duration)) : 0;
         advanceVehicle();
     }
 
@@ -533,9 +539,11 @@ final class TablohNavigationMap {
             if (tracking != null && !stale && !scaling && map != null) {
                 double arc = ((toBearing - fromBearing + 540) % 360) - 180;
                 double eased = fraction * fraction * (3 - 2 * fraction);
-                double angle = (fromBearing + arc * eased + 360) % 360;
+                double angle = (fromBearing + arc * (.8 * fraction + .2 * eased) + 360) % 360;
                 CameraPosition last = map.getCameraPosition();
-                double zoom = tracking.optBoolean("zoomAllowed") ? tracking.optDouble("zoom", last.zoom) : last.zoom;
+                double startZoom = Double.isFinite(fromZoom) ? fromZoom : last.zoom;
+                double zoom = tracking.optBoolean("zoomAllowed")
+                    ? startZoom + (tracking.optDouble("zoom", last.zoom) - startZoom) * eased : last.zoom;
                 CameraPosition follow = new CameraPosition.Builder(last).target(drawnVehicle)
                     .bearing(angle).zoom(Math.max(2, Math.min(MAX_MANUAL_ZOOM, zoom)))
                     .tilt(tracking.optDouble("tilt", last.tilt))
@@ -566,18 +574,36 @@ final class TablohNavigationMap {
             p.setColor(white); c.drawCircle(13,13,12,p);
             p.setColor(0xff126cd2); c.drawCircle(13,13,10,p);
         }
-        if ("car".equals(kind) || "bike".equals(kind)) {
-            boolean bike = "bike".equals(kind);
-            float left = bike ? 10 : 5, right = 26-left;
-            p.setColor(white);c.drawRoundRect(left,2,right,24,4,4,p);
-            p.setColor(cyan);c.drawRoundRect(left+1,3,right-1,23,3,3,p);
-            p.setColor(dark);c.drawRoundRect(left+2,8,right-2,16,2,2,p);
+        if ("car".equals(kind)) {
+            // Broad footprint, four dark tires, separate windows and paired lights.
+            p.setColor(dark);
+            c.drawRoundRect(3,7,8,19,2,2,p);
+            c.drawRoundRect(18,7,23,19,2,2,p);
+            Path body=new Path();
+            body.moveTo(8,4);body.quadTo(13,0,18,4);body.lineTo(20,10);
+            body.lineTo(19,21);body.quadTo(13,25,7,21);body.lineTo(6,10);body.close();
+            p.setColor(cyan);c.drawPath(body,p);
+            p.setColor(white);p.setStyle(Paint.Style.STROKE);p.setStrokeJoin(Paint.Join.ROUND);p.setStrokeWidth(1.6f);
+            c.drawPath(body,p);p.setStyle(Paint.Style.FILL);
+            p.setColor(dark);
+            c.drawRoundRect(8,8,18,12,1,1,p);
+            c.drawRoundRect(9,14,17,18,1,1,p);
             p.setColor(white);
-            if(bike){c.drawRoundRect(7,8,19,11,1,1,p);c.drawCircle(13,6,1.5f,p);}
-            else {c.drawCircle(9,6,1.4f,p);c.drawCircle(17,6,1.4f,p);}
+            c.drawRoundRect(8,5,11,7,1,1,p);c.drawRoundRect(15,5,18,7,1,1,p);
             p.setColor(red);
-            if(bike)c.drawRoundRect(11,19,15,21,1,1,p);
-            else {c.drawRoundRect(7,19,10,21,1,1,p);c.drawRoundRect(16,19,19,21,1,1,p);}
+            c.drawRoundRect(8,20,11,22,1,1,p);c.drawRoundRect(15,20,18,22,1,1,p);
+        } else if ("bike".equals(kind)) {
+            // Thin inline tires and transverse handlebars make it read as a bike at map size.
+            p.setColor(white);c.drawRoundRect(10,1,16,25,3,3,p);
+            p.setColor(dark);c.drawRoundRect(11,2,15,24,2,2,p);
+            Path body=new Path();
+            body.moveTo(13,6);body.lineTo(17,10);body.lineTo(15.5f,15);
+            body.lineTo(14.5f,20);body.lineTo(11.5f,20);body.lineTo(10.5f,15);body.lineTo(9,10);body.close();
+            p.setColor(cyan);c.drawPath(body,p);
+            p.setColor(white);p.setStyle(Paint.Style.STROKE);p.setStrokeJoin(Paint.Join.ROUND);p.setStrokeWidth(1.3f);
+            c.drawPath(body,p);p.setStyle(Paint.Style.FILL);
+            c.drawRoundRect(7,9.5f,19,11.5f,1,1,p);c.drawRoundRect(11.5f,7,14.5f,9,1,1,p);
+            p.setColor(red);c.drawRoundRect(12,18.5f,14,20.5f,1,1,p);
         } else {
             boolean disc="disc".equals(kind);float inset=disc?7:3, bottom=disc?19:23;
             Path arrow=new Path();arrow.moveTo(13,inset-2);arrow.lineTo(26-inset,bottom);
@@ -635,6 +661,31 @@ final class TablohNavigationMap {
         loaded.addLayer(numbers);
     }
 
+    private void updateBuildingsVisibility() {
+        if (style == null) return;
+        for (String id : new String[]{"building-3d", "tabloh-building-3d"}) {
+            org.maplibre.android.style.layers.Layer layer = style.getLayer(id);
+            if (layer instanceof FillExtrusionLayer) layer.setProperties(visibility(showBuildings ? "visible" : "none"));
+        }
+    }
+
+    private void configureOnlineBuildings(Style loaded, String variant) {
+        // Liberty already has native extrusions; other OpenFreeMap styles share this same source.
+        if (loaded.getLayer("building-3d") instanceof FillExtrusionLayer || loaded.getSource("openmaptiles") == null) return;
+        boolean darkMap = "dark".equals(variant) || "fiord".equals(variant);
+        FillExtrusionLayer buildings = new FillExtrusionLayer("tabloh-building-3d", "openmaptiles")
+            .withSourceLayer("building")
+            .withFilter(Expression.all(Expression.has("render_height"), Expression.has("render_min_height")))
+            .withProperties(fillExtrusionColor(darkMap ? 0xff566c86 : 0xffc9bcc0),
+                fillExtrusionHeight(Expression.get("render_height")), fillExtrusionBase(Expression.get("render_min_height")),
+                fillExtrusionOpacity(0.83f), visibility(showBuildings ? "visible" : "none"));
+        buildings.setMinZoom(15f);
+        // Insert below main road labels where possible. Route and vehicle layers are added next.
+        String before = loaded.getLayer("highway-name-major") != null ? "highway-name-major" : "highway_name_other";
+        if (loaded.getLayer(before) != null) loaded.addLayerBelow(buildings, before);
+        else loaded.addLayer(buildings);
+    }
+
     private void loadStyle() {
         if (map == null || !running || mode == null) return;
         requestedMode = mode;
@@ -655,7 +706,11 @@ final class TablohNavigationMap {
         map.setStyle(builder, loaded -> {
             if (destroyed || request != styleRevision) return;
             style = loaded;
-            if (!offline) applyOnlineLabels(loaded, requestedOnlineStyle);
+            if (!offline) {
+                configureOnlineBuildings(loaded, requestedOnlineStyle);
+                updateBuildingsVisibility();
+                applyOnlineLabels(loaded, requestedOnlineStyle);
+            }
             loaded.addSource(new GeoJsonSource("tabloh-offline-roads", roads));
             loaded.addLayer(new LineLayer("tabloh-offline-roads", "tabloh-offline-roads").withProperties(
                 lineColor(0xff637482), lineWidth(2f), lineCap("round"), lineJoin("round")));
@@ -688,7 +743,7 @@ final class TablohNavigationMap {
             loaded.addLayer(new SymbolLayer("tabloh-vehicle-direction", "tabloh-vehicle")
                 .withFilter(Expression.has("bearing"))
                 .withProperties(iconImage(Expression.get("icon")), iconRotate(Expression.get("bearing")),
-                    iconRotationAlignment("map"), iconAllowOverlap(true), iconIgnorePlacement(true)));
+                    iconRotationAlignment("map"), iconPitchAlignment("viewport"), iconAllowOverlap(true), iconIgnorePlacement(true)));
             map.getUiSettings().setAttributionEnabled(!offline);
             applyPendingCamera();
         });

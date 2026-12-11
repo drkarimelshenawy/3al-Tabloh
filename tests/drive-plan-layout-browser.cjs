@@ -82,6 +82,18 @@ async function show(name,viewport,browser){
   await page.mouse.click(spot.x+spot.width*.45,spot.y+spot.height*.48);
   await page.locator('#navigationPanel.tabloh-map-expanded').waitFor();
   assert.ok((await nav.locator('.tabloh-plan-row').nth(1).textContent()).includes(title),'card click must not replace destination');
+  const voice=nav.locator('.tabloh-map-voice');
+  await voice.click();
+  const voiceChoices=nav.locator('#tablohMapVoiceChoices');
+  await voiceChoices.waitFor();
+  await click(voiceChoices,'التنبيهات فقط');
+  assert.equal(await voice.getAttribute('aria-expanded'),'false');
+  assert.match(await voice.getAttribute('aria-label'),/التنبيهات فقط/);
+  assert.equal(await page.evaluate(()=>localStorage.getItem('tabloh.nav.voiceMode.v1')),'alerts');
+  await voice.click();await voiceChoices.waitFor();
+  assert.equal(await page.evaluate(()=>TablohCockpitBack.handle()),'cockpit-navigation-audio');
+  assert.equal(await voiceChoices.isVisible(),false);
+  assert.equal(await nav.evaluate(el=>el.classList.contains('tabloh-map-expanded')),true);
   assert.deepEqual(errors,[]);
   console.log(name+' PASS: actual Drive shell and both sheets, preserved route, GPS/custom start/search/map, card click');
  }catch(e){await page.screenshot({path:path.join(out,'error-'+name+'.png')});console.error(errors);throw e}

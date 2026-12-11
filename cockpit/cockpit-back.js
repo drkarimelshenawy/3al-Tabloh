@@ -46,6 +46,8 @@
   const allPopovers = popovers();
   const popover = ordered(modal ? allPopovers.filter(node => modal.contains(node)) : allPopovers)[0];
   if (popover?.hidePopover) { popover.hidePopover(); return 'cockpit-popover'; }
+  const voice = (modal || doc).querySelector('[data-nav-voice-toggle][aria-expanded="true"]');
+  if (voice) { voice.click(); return 'cockpit-navigation-audio'; }
   const dialog = modal || ordered(dialogs)[0];
   if (dialog) {
    dismissDialog(dialog);

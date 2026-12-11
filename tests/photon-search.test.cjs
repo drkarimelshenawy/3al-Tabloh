@@ -1,6 +1,6 @@
 'use strict';
 const {test}=require('node:test'), assert=require('node:assert/strict');
-const {photonQuery,photonQueryVariants,photonSearchUrl,photonResults,fetchPhotonSearch}=require('../cockpit/hybrid-navigation.js');
+const {photonQuery,photonQueryVariants,safeSearchCorrection,photonSearchUrl,photonResults,fetchPhotonSearch}=require('../cockpit/hybrid-navigation.js');
 const {meters}=require('../cockpit/navigation-core.js');
 const feature=(name,city,coords,extra={})=>({geometry:{type:'Point',coordinates:coords},properties:{name,city,...extra}});
 test('typed Arabic is preserved and requests never send a location',()=>{
@@ -53,9 +53,9 @@ test('cancelled requests reject promptly and 503 stays a service failure',async(
 });
 
 test('Arabic typo and hamza/ta marbuta variations are bounded',()=>{
- assert.equal(photonQueryVariants('دمنهوء')[0],'دمنهور');
+ assert.equal(photonQueryVariants('دمنهوء')[0],'دمنهوء');
  assert.deepEqual(photonQueryVariants('مَحَطَّة إسكندرية').slice(0,3),['مَحَطَّة إسكندرية','محطة اسكندرية','محطه اسكندريه']);
- assert.equal(photonQueryVariants('سعوديه دمنهوء')[0],'سعوديه دمنهور');
+ assert.equal(photonQueryVariants('سعوديه دمنهوء')[1],'سعوديه دمنهور');
 });
 test('nearby matches preferred, explicit foreign country wins and same-point city/admin stay distinct',()=>{
  const egypt=[30.47,31.05],sa=[46.65,24.7];
@@ -93,4 +93,17 @@ test('approximate letters and missing letters help rank Arabic POI results; exac
  const weaker=feature('شل',null,[31.01,30],{street:'الجيش',housenumber:'21'});
  const better=feature('شل',null,[31.02,30],{street:'الجيش',housenumber:'12'});
  assert.equal(photonResults({features:[weaker,better]},'شل الجيش 12',null,meters)[0].label,'شل · الجيش 12');
+});
+
+test('suggestions are narrow and never rewrite a numbered address or ambiguous name',()=>{
+ assert.equal(safeSearchCorrection('دمنهوء'),'دمنهور');
+ assert.equal(safeSearchCorrection('محطه شيل'),'محطة شل');
+ for(const q of ['محطة شل','شيل','شارع دمنهوء','محطه شيل ١٢','ثيدنا'])assert.equal(safeSearchCorrection(q),'');
+ assert.ok(photonQueryVariants('١٢ محطة شيل').every(q=>/١٢|12/u.test(q)));
+ const f={features:[feature('دمنهوء',null,[30,30]),feature('دمنهور',null,[30.001,30])]};
+ assert.equal(photonResults(f,'دمنهوء',[30.001,30],meters)[0].label,'دمنهوء');
+});
+test('address fallback does not favor a conflicting house number mentioned only elsewhere',()=>{
+ const f={features:[feature('الجيش','منطقة 12',[30,30],{housenumber:'21'}),feature('الجيش',null,[30.001,30],{housenumber:'12'})]};
+ assert.equal(photonResults(f,'الجيش ١٢',null,meters)[0].label,'الجيش · 12');
 });

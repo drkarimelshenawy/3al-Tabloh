@@ -27,6 +27,7 @@ const routed={distance:270,duration:40,geometry:{type:'LineString',coordinates:p
    queries.push(u.searchParams.get('q'));
    if(provider==='error')return {status:503,data:{}};
    if(provider==='malformed')return {status:200,data:{message:'not geojson'}};
+   if(provider==='correction')return {status:200,data:{features:u.searchParams.get('q')==='دمنهور'?[{properties:{name:'دمنهور',city:'البحيرة'},geometry:{type:'Point',coordinates:end}}]:[]}};
    return {status:200,data:{features:provider==='empty'?[]:[{properties:{name:'Damanhur',state:'Lake',country:'Egypt'},geometry:{type:'Point',coordinates:end}}]}};
   }
   if(nativeMode)await page.exposeFunction('testNativePhoton',options=>photonReply(options.url));
@@ -69,10 +70,11 @@ const routed={distance:270,duration:40,geometry:{type:'LineString',coordinates:p
   await prefs.waitFor({state:'visible'});
   assert.equal(await prefs.locator('#navDestination').count(),0);
   assert.equal(await prefs.getByText('Map and location',{exact:true}).count(),1);
-  assert.equal(await prefs.getByText('Downloaded and offline maps',{exact:true}).count(),1);
+  assert.equal(await prefs.getByText('Downloaded maps',{exact:true}).count(),1);
   assert.equal(await prefs.getByText(/send map tile areas/i).count(),0);
-  await prefs.getByRole('button',{name:'Voice guidance',exact:true}).click();
-  assert.equal(await prefs.getByRole('button',{name:'Voice guidance',exact:true}).getAttribute('aria-pressed'),'false');
+  await prefs.getByRole('button',{name:'Navigation audio · Full guidance',exact:true}).click();
+  await prefs.getByRole('button',{name:'Mute',exact:true}).click();
+  assert.equal(await prefs.getByRole('button',{name:'Navigation audio · Mute',exact:true}).getAttribute('aria-expanded'),'false');
   await page.keyboard.press('Escape');await prefs.waitFor({state:'hidden'});
   assert.equal(await button('Navigation settings').evaluate(e=>document.activeElement===e),true);
   const typed='محطة دمنهور';
@@ -112,10 +114,13 @@ const routed={distance:270,duration:40,geometry:{type:'LineString',coordinates:p
   const before=await page.viewportSize();
   await page.setViewportSize({width:before.width,height:Math.max(280,Math.floor(before.height*.65))});
   assert.ok((await map.boundingBox()).height>(await options.boundingBox()).height,'map keeps visible space while typing with a shorter viewport');
-  await input.fill('دمنهوء');provider='result';
+  await input.fill('دمنهوء');provider='correction';
+  const beforeCorrection=queries.length;
   await button('Search destination').click();
-  await page.getByRole('button',{name:/^Damanhur · Lake · Egypt/}).waitFor({state:'visible'});
-  assert.equal(queries.at(-1),'دمنهور');
+  await page.getByRole('button',{name:/^دمنهور · البحيرة/}).waitFor({state:'visible'});
+  assert.deepEqual(queries.slice(beforeCorrection,beforeCorrection+2),['دمنهوء','دمنهور']);
+  assert.match(await status.textContent(),/Did you mean.+دمنهور/);
+  assert.equal(await input.inputValue(),'دمنهوء');
   assert.deepEqual(errors,[]);
   console.log(nativeMode?'Android HTTP bridge simulation:':'Web fetch simulation:','PASS: first-use consent/skip; error, invalid and empty states; visible result → select → preview → start; independent pin fallback via real control clicks.');
  }finally{await browser.close()}

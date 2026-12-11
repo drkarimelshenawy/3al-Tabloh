@@ -72,8 +72,12 @@ class Element{
   }
   return null;
  }
+ showModal(){this.open=true}
+ close(){this.open=false;this.dispatchEvent({type:'close'})}
+ focus(){}
  getBoundingClientRect(){return {left:0,top:0,right:800,bottom:480}}
  get childElementCount(){return this.children.filter(x=>x instanceof Element).length}
+ get options(){return this.children.filter(x=>x.tagName==='OPTION')}
 }
 async function ui(localPack=null, shared=false,options={}){
  const elements=Object.fromEntries(['navigationPanel','navJourney','navSettings','navDestination','navMode','navAvoidTolls','navAvoidHighways'].map(k=>[k,new Element()]));elements.navMode.value='driving';
@@ -121,16 +125,16 @@ async function ui(localPack=null, shared=false,options={}){
   root.TablohOfflineTrip=require('../cockpit/offline-trip.js');
   let received=0;
   root.TablohNativeTrip={connect(cap,onChange){return {
-   info:{profiles},setWifiOnly(){},region:{id:'test',profile:'balanced'},
-   plan(){if(options.coverage===false)return null;return {state:installed?'installed':'available',bytes:2000000-received,total:2000000,received,remaining:2000000-received,region:{id:'test',nativeTrip:true,profile:'balanced'}}},
+   get info(){return {profiles,installed,installedBytes:installed?2000000:0}},setWifiOnly(){},region:{id:'test',profile:'balanced',name:'Test corridor'},
+   plan(points,margin){if(options.coverage===false||(margin===0&&options.checkArea&&!options.checkArea(points)))return null;return {state:installed?'installed':'available',bytes:2000000-received,total:2000000,received,remaining:2000000-received,region:{id:'test',nativeTrip:true,profile:'balanced'}}},
    async checkAvailability(){return options.published!==false;},
    async download(signal,report,profile,requireWifi){
     downloads.push({profile,requireWifi});
     if(options.pauseDownload&&downloads.length===1){
-     received=1000000;report({received,total:2000000});
+     received=1000000;for(const profile of Object.values(profiles))profile.received=received;report({received,total:2000000});
      await new Promise((_,reject)=>signal.addEventListener('abort',()=>reject(signal.reason),{once:true}));
     }
-    installed=true;received=2000000;return true;
+    installed=true;received=2000000;for(const profile of Object.values(profiles)){profile.installed=true;profile.received=received}return true;
    },
    async route(){return null}
   }}};
@@ -156,7 +160,7 @@ async function ui(localPack=null, shared=false,options={}){
  const children=node=>node?.children?.flatMap(x=>typeof x==='string'?[]:[x,...children(x)])||[];
  const button=label=>[...children(elements.navJourney),...children(elements.navSettings)].find(x=>x.textContent===label||x.attributes['aria-label']===label);
  const flush=()=>new Promise(r=>setImmediate(r));
- return {bridgeCalls,requestUrls,preferences:places,latest:()=>latest,summary,lines,requests:()=>requests,clearWatches:()=>clearWatches,time:()=>time,session,downloads,
+ return {bridgeCalls,requestUrls,preferences:places,nativeEvent:(type,value)=>nativeListeners.get(type)?.(value),latest:()=>latest,summary,lines,requests:()=>requests,clearWatches:()=>clearWatches,time:()=>time,session,downloads,
   network:async value=>{root.navigator.onLine=value;root.dispatchEvent({type:value?'online':'offline'});await flush()},
   toggleLiveCard:async()=>{document.dispatchEvent({type:'tabloh-drive-live-card-toggle'});await flush()},
   navPanel:elements.navigationPanel,
@@ -166,6 +170,7 @@ async function ui(localPack=null, shared=false,options={}){
   openFromCard:async()=>{document.dispatchEvent({type:'tabloh-open-navigation-map',detail:{center:[30,31],zoom:16,following:true}});await flush()},
   deadline:async ms=>{const t=timers.get(ms);assert.ok(t,'location deadline was installed');clearTimeout(t.id);timers.delete(ms);t.fn();await flush()},
   typeDestination:value=>{elements.navDestination.value=value},
+  offlineStatus:()=>children(elements.navSettings).find(x=>x.getAttribute('role')==='status'&&/Test corridor/.test(x.textContent))?.textContent,
   status:()=>children(elements.navJourney).find(x=>x.className==='tabloh-nav-status')?.textContent,
   button,press:async label=>{button(label).onclick();await flush()},fix:async (p,at,accuracy=4)=>{time+=1000;fix({timestamp:at??time,coords:{longitude:p[0],latitude:p[1],accuracy,speed:10}});await flush()},
   failedFix:async code=>{failedFix(Object.assign(new Error('unavailable'),{code}));await flush()},
@@ -375,12 +380,41 @@ test('a saved session route restores silently as a preview with no network route
  const a=await ui();
  await a.press('Choose on map');a.choose(coords.at(-1));await a.press('Preview route');
  await a.fix(point(0));await a.press('Start guidance');
- const b=await ui(null,true,{session:a.session,online:false,time:a.time()+10});
+ const [key,stored]=[...a.session][0], legacy=JSON.parse(stored);delete legacy.active;
+ const b=await ui(null,true,{session:new Map([[key,JSON.stringify(legacy)]]),online:false,time:a.time()+10});
  await b.openFromCard();
  assert.equal(b.latest().phase,'preview');assert.match(b.status(),/Route restored/);
  assert.equal(b.requests(),0);assert.equal(b.lines.length,0);
  await b.sharedFix(point(0));await b.press('Start guidance');
  assert.equal(b.latest().phase,'guidance');assert.equal(b.requests(),0);
+});
+test('same-page background return keeps active route and waits for a fresh fix',async()=>{
+ const a=await ui();
+ await a.press('Choose on map');a.choose(coords.at(-1));await a.press('Preview route');
+ await a.fix(point(0));await a.press('Start guidance');await a.fix(point(1));
+ await a.visibility(true);const [saved]=[...a.session.values()].map(JSON.parse);
+ assert.equal(saved.active,true);assert.ok(saved.along>0);assert.equal(a.latest().phase,'waiting');
+ await a.visibility(false);await a.fix([31.0019,30]);
+ assert.equal(a.latest().phase,'guidance');assert.ok(a.latest().routeIndex>1);assert.equal(a.requests(),1);
+});
+test('a newly restored active trip resumes only after reliable nearby GPS without a new route request',async()=>{
+ const a=await ui();
+ await a.press('Choose on map');a.choose(coords.at(-1));await a.press('Preview route');
+ await a.fix(point(0));await a.press('Start guidance');await a.fix(point(1));await a.visibility(true);
+ const restored=await ui(null,true,{session:new Map(a.session),online:false,time:a.time()+1000});
+ await restored.openFromCard();assert.equal(restored.latest().phase,'preview');assert.equal(restored.lines.length,0);
+ await restored.sharedFix([31.0019,30]);assert.equal(restored.latest().phase,'guidance');assert.ok(restored.latest().routeIndex>1);assert.equal(restored.requests(),0);
+ const far=await ui(null,true,{session:new Map(a.session),online:false,time:a.time()+1000});
+ await far.openFromCard();await far.sharedFix([31.02,30.02]);assert.equal(far.latest().phase,'preview');assert.equal(far.lines.length,0);assert.equal(far.requests(),0);
+});
+test('turn camera pulls wider for roundabouts and U-turns without changing straight stretches',()=>{
+ const {turnZoom}=require('../cockpit/hybrid-navigation.js'),step=(type,modifier)=>({maneuver:{type,modifier}});
+ assert.equal(turnZoom(step('turn','left'),70,25),16);
+ assert.equal(turnZoom(step('turn','uturn'),80,20),15);
+ assert.equal(turnZoom(step('roundabout'),160,55),15);
+ assert.equal(turnZoom(step('roundabout'),350,55),null);
+ assert.equal(turnZoom(step('continue','straight'),20,55),null);
+ assert.equal(turnZoom(step('arrive'),5,20),null);
 });
 test('a covered route downloads in background only after Wi-Fi opt-in',async()=>{
  const a=await ui(null,false,{native:true});
@@ -430,6 +464,24 @@ test('renderer choice defaults to Leaflet and survives reopening; both preview a
  await native.press('Leaflet (raster tiles)');
  assert.equal(native.button('MapLibre (vector rendering)').getAttribute('aria-pressed'),'true','do not switch during guidance');
 });
+test('MapLibre live tracking sends frame interpolation, preserves manual zoom 21 and keeps real 3D mode separate',async()=>{
+ const a=await ui(null,false,{renderer:true,routing:{osrmBase:'https://qa-routing.example.test'}});
+ await a.press('MapLibre (vector rendering)');await a.openFromCard();
+ a.choose(coords.at(-1));await a.press('Preview route');await a.fix(point(0));await a.press('Start guidance');
+ const perspective=a.button('Map perspective');
+ perspective.value='buildings';perspective.dispatchEvent({type:'change'});
+ await a.fix([31.0002,30]);
+ assert.ok(a.bridgeCalls.some(x=>x.operation==='layout'&&x.showBuildings===true));
+ assert.ok(a.bridgeCalls.some(x=>x.operation==='draw'&&x.tracking?.tilt===52&&x.duration>0));
+ a.nativeEvent('mapGestureStart',{kind:'zoom'});
+ a.nativeEvent('mapGesture',{lon:31.0002,lat:30,zoom:21,bearing:20,tilt:52});
+ await a.fix([31.0004,30]);
+ const update=a.bridgeCalls.filter(x=>x.operation==='draw'&&x.tracking).at(-1);
+ assert.equal(update.tracking.zoom,21);assert.equal(update.tracking.zoomAllowed,false);assert.ok(update.duration>0);
+ perspective.value='tilt';perspective.dispatchEvent({type:'change'});await a.fix([31.0006,30]);
+ assert.equal(a.bridgeCalls.filter(x=>x.operation==='layout').at(-1).showBuildings,false);
+ assert.equal(a.latest().phase,'guidance');assert.equal(a.requests(),1);
+});
 test('MapLibre without a configured online service explains why and keeps the error through a fresh GPS fix',async()=>{
  const a=await ui(null,false,{renderer:true});
  await a.press('MapLibre (vector rendering)');await a.openFromCard();
@@ -441,36 +493,45 @@ test('MapLibre without a configured online service explains why and keeps the er
  assert.equal(a.button('Start guidance').hidden,true);
 });
 
-test('inline offline package uses availability and actual progress, then pauses and resumes without stopping guidance',async()=>{
- const a=await ui(null,false,{native:true,pauseDownload:true});
+test('inline offline offer dismisses once per route and progress moves to settings without stopping guidance',async()=>{
+ let a=await ui(null,false,{native:true,pauseDownload:true});
  await a.press('Choose on map');
  a.choose(coords.at(-1));await a.press('Preview route');await a.fix(point(0));
- assert.equal(a.button('Offline trip package').tagName,'SECTION');
  assert.equal(a.button('Offline trip package').hidden,false);
- assert.equal(a.button('Trip package available').hidden!==true,true);
+ assert.ok(a.button('Offline package available'));
  assert.ok(a.button('2 MB'));
- await a.press('Download');
- assert.ok(a.button('1 MB / 2 MB · 50%'));
- await a.press('Continue online');
+ await a.press('Dismiss');
+ await a.fix(point(1));
+ assert.equal(a.button('Offline trip package').hidden,true);
+ a=await ui(null,false,{native:true,pauseDownload:true});
+ await a.press('Choose on map');a.choose(coords.at(-1));await a.press('Preview route');await a.fix(point(0));
+ assert.equal(a.button('Offline trip package').hidden,false);
+ await a.press('Download trip package');
+ assert.equal(a.button('Offline trip package').hidden,true);
+ assert.match(a.offlineStatus(),/1 MB \/ 2 MB · 50%/);
+ await a.press('Start guidance');
  assert.equal(a.latest().phase,'guidance');
  await a.press('Pause');
  assert.equal(a.latest().phase,'guidance');
- assert.equal(a.button('Resume download').hidden,false);
- await a.press('Resume download');
- assert.ok(a.button('Trip package stored'));
+ assert.equal(a.button('Resume package').hidden,false);
+ await a.press('Resume package');
+ assert.match(a.offlineStatus(),/Stored on device/);
+ assert.equal(a.button('Offline trip package').hidden,true);
  assert.equal(a.latest().phase,'guidance');
  assert.equal(a.downloads.length,2);
 });
-test('inline offline package neither offers an unpublished package nor claims a roads-only bundle is ready',async()=>{
+test('unpublished and uncovered routes have a dismissible notice but no download action',async()=>{
  const pack={schema:'tabloh-offline-roads/1',id:'graph-only',bounds:[30.90,29.90,31.10,30.10]};
  for(const options of [{native:true,published:false},{native:true,coverage:false}]){
   const a=await ui(pack,false,options);
   await a.press('Choose on map');
   a.choose(coords.at(-1));await a.press('Preview route');await a.fix(point(0));
-  assert.ok(a.button('Trip package unavailable'));
-  assert.equal(a.button('Download').hidden,true);
+  assert.equal(a.button('Offline trip package').hidden,false);
+  assert.ok(a.button('No offline package for this trip'));
+  assert.equal(a.button('Download trip roads').hidden,true);
+  await a.press('Dismiss');await a.fix(point(1));
+  assert.equal(a.button('Offline trip package').hidden,true);
   assert.equal(a.button('Start guidance').hidden,false);
-  assert.equal(a.button('Trip package stored'),undefined);
  }
 });
 
@@ -490,4 +551,84 @@ test('eye shows only the native card while guiding, reserves the real toolbar an
  assert.equal(a.navPanel.open,false);
  assert.equal(a.bridgeCalls.at(-1).operation,'hide');
  assert.equal(a.latest().phase,'guidance');
+});
+
+test('audio modes apply immediately, alerts suppress turns, and selection persists',async()=>{
+ const a=await ui();
+ const configure=async (state,choice)=>{
+  await state.press('Navigation audio · '+choice[0]);
+  assert.equal(state.button(choice[1]).parentNode.hidden,false);
+  await state.press(choice[1]);
+  assert.equal(state.button(choice[1]).parentNode.hidden,true);
+ };
+ await configure(a,['Full guidance','Alerts only']);
+ assert.equal(a.preferences.get('tabloh.nav.voiceMode.v1'),'alerts');
+ const reopened=await ui(null,false,{preferences:a.preferences});
+ assert.ok(reopened.button('Navigation audio · Alerts only'));
+ await a.press('Choose on map');a.choose(coords.at(-1));await a.press('Preview route');
+ await a.fix(point(0));await a.fix(point(1));await a.press('Start guidance');
+ assert.match(a.latest().instruction,/Turn left/);assert.equal(a.lines.length,0);
+ a.stepClock(45000);
+ await a.fix(point(1,3),a.time()-30000);
+ assert.equal(a.lines.length,0,'a rejected fix is not itself an alert');
+ await a.visibility(true);await a.visibility(false);
+ await a.fix(point(1,3));await a.fix(point(1,3));await a.fix(point(1,3));
+ assert.ok(a.lines.some(line=>/Recalculating/.test(line)));
+ await configure(a,['Alerts only','Mute']);
+ assert.equal(a.preferences.get('tabloh.nav.voiceMode.v1'),'mute');
+});
+test('Leaflet tracker renders intermediate frames at zoom 21 and zoom stays vehicle anchored',()=>{
+ const frames=new Map();let next=0,bearing=0,zoom=21,xPan=0,yPan=0,lastZoomAnchor=null;
+ const win=vm.createContext({localStorage:{getItem:()=>null},addEventListener(){},removeEventListener(){},
+  requestAnimationFrame(fn){frames.set(++next,fn);return next},cancelAnimationFrame(id){frames.delete(id)}});
+ vm.runInContext(fs.readFileSync(require.resolve('../cockpit/map-heading.js'),'utf8'),win);
+ const outer=new Element();outer.ownerDocument={createElement:tag=>new Element(tag)};
+ const map={
+  options:{zoomDelta:1},on(){},off(){},fire(){},stopHeadingUp(){},setHeading(){},setBearing(n){bearing=n},getBearing(){return bearing},
+  getSize(){return {x:640,y:480}},getZoom(){return zoom},
+  setZoomAround(at,value){lastZoomAnchor=Array.from(at);zoom=value;return this},
+  distance(a,b){return Math.hypot(a[0]-b[0],a[1]-b[1])*111000},
+  latLngToContainerPoint([lat,lon]){
+   const x=(lon-31)*4000000-xPan, y=(lat-30)*4000000-yPan;
+   return {x,y,subtract([a,b]){return {round(){return {x:Math.round(x-a),y:Math.round(y-b)}}}}};
+  },
+  _rawPanBy(d){xPan+=d.x;yPan+=d.y}
+ };
+ const tracking=win.TablohMapHeading.mount(map,outer,(a,b)=>b,()=>true);
+ const rendered=[];
+ const frame=ms=>{const batch=[...frames.values()];frames.clear();for(const fn of batch)fn(ms)};
+ tracking.setGuidance(true);
+ const paint=(p,h)=>{
+  const v=map.latLngToContainerPoint(p);
+  assert.ok(Math.abs(v.x-320)<1);assert.ok(Math.abs(v.y-312)<1);
+  rendered.push([p[1],h]);
+ };
+ tracking.track([30,31],350,1000,paint,true);
+ tracking.track([30,31.0001],5,2000,paint);
+ frame(2000);frame(2265);frame(2530);frame(2795);frame(3059);frame(3060);
+ assert.equal(rendered[0][0],31);
+ assert.ok(rendered.slice(2,-1).every((r,i,a)=>r[0]>31&&r[0]<31.0001&&(!i||r[0]>a[i-1][0])));
+ assert.ok(rendered.every(([,h])=>h>=350||h<=5),'bearing should cross north by the shortest arc');
+ assert.equal(rendered.at(-1)[0],31.0001);
+ map.zoomOut();assert.deepEqual(lastZoomAnchor,[30,31.0001]);assert.equal(zoom,20);
+ tracking.destroy();
+});
+
+test('custom area uses two map corners, preserves the trip, and refuses uncovered rectangles',async()=>{
+ const checks=[];
+ const a=await ui(null,false,{native:true,checkArea(points){checks.push(points);return checks.length===1}});
+ await a.press('Choose on map');
+ a.choose(coords.at(-1));await a.press('Preview route');await a.fix(point(0));
+ const originalRequests=a.requests();
+ await a.press('Choose an area on the map');
+ a.choose([31,30]);assert.match(a.status(),/opposite corner/);
+ a.choose([31.01,30.01]);
+ assert.ok(a.button('The selected package covers the whole area. Download size is for the full package.'));
+ assert.equal(a.requests(),originalRequests);
+ await a.press('Choose an area on the map');
+ a.choose([31,30]);a.choose([31.10,30.10]);
+ assert.ok(a.button('No single map and road package covers the entire selected area.'));
+ assert.ok(a.button('Download package').hidden);
+ assert.equal(a.requests(),originalRequests);
+ assert.deepEqual(JSON.parse(JSON.stringify(checks)),[[[31,30],[31.01,30.01]],[[31,30],[31.1,30.1]]]);
 });
