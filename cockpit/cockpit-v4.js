@@ -33,12 +33,13 @@
   const en=doc.documentElement.lang==='en',t=(ar,english)=>en?english:ar;
   const el=(tag,text)=>{const n=doc.createElement(tag);if(text!==undefined)n.textContent=text;return n};
   const svg=preview.querySelector('svg'),card=preview.parentElement;
-  let enabled=false,dark=true;try{enabled=root.localStorage.getItem(PREF)==='yes';dark=root.localStorage.getItem(PREF+':theme')!=='light'}catch{}
+  let enabled=false,dark=true;try{enabled=!isDrive&&root.localStorage.getItem(PREF)==='yes';dark=root.localStorage.getItem(PREF+':theme')!=='light'}catch{}
   let navigationGuiding=false,fullMapVisible=false,vectorCardVisible=false,standbyVisible=false;
   let navigationRoute=null,liveRoute=null,remainingRoute=null,routeRenderer=null,nextTurn=null,routeIndex=0,paintedIndex=0,recenter=null;
   const turnMarker=root.TablohMapTurns?.create(L);
   let lastFix=null,map=null,tiles=null,marker=null,canvas=null,follow=true,lastPan=0,disposed=false,resize=null,tileWatch=null,tilePhase='loading',tripAt=0,lastSpeed=null,lastZoom=0,band=16,manualZoom=false,adjusting=false;
-  let mapVisible=false,routeDirty=false;
+  let mapVisible=false,routeDirty=false,cardFollowAfter=0,cardTouches=0;
+  function noteCardExploration(){if(isDrive&&navigationGuiding)cardFollowAfter=Date.now()+10000;}
   let compass=null,gpsPhase='stopped',retrying=false,lastKnown=null,drawnPoint=null,drawnAt=0,markerFrame=null,canvasOpen=null,detachFollow=null;
   function cancelMarker(){if(markerFrame!==null){root.cancelAnimationFrame?.(markerFrame);markerFrame=null}detachFollow?.()}
   function paintMarker(point,animate,target=null){
@@ -78,7 +79,7 @@
   function quickState(){
    const waiting=retrying||['request','waiting','recovering'].includes(gpsPhase);
    const retry=['error','error-active','weak','denied'].includes(gpsPhase);
-   quick.hidden=!!map||blocked()||!root.TablohGpsScreen||!L;
+   quick.hidden=isDrive||!!map||blocked()||!root.TablohGpsScreen||!L;
    quick.disabled=waiting||!safe();
    const label=waiting?t('جارٍ تحديد موقعك…','Finding your location…'):retry?t('إعادة محاولة تحديد الموقع','Retry location'):t('عرض خريطة موقعي','Show my location map');
    const short=doc.body.dataset.runtime==='drive'&&retry?t('إعادة المحاولة','Retry location'):label;
@@ -101,7 +102,7 @@
   function paintRemaining(){
    if(!mapVisible||!presentation||!remainingRoute||!navigationRoute||routeIndex===paintedIndex)return;
    paintedIndex=routeIndex;
-   liveRoute.setStyle?.({opacity:routeIndex>0?.32:.96});
+   liveRoute.setStyle?.({color:routeIndex>0?'#798995':themeRouteColor(),weight:routeIndex>0?4:6,opacity:routeIndex>0?.74:.96});
    const rest=routeIndex>0?presentation.remainingLine(navigationRoute.map(([lat,lon])=>[lon,lat]),routeIndex):[];
    remainingRoute.setLatLngs?.(rest.map(([lon,lat])=>[lat,lon]));
   }
@@ -109,7 +110,7 @@
   function paintRoutePalette(){
    if(!mapVisible)return;
    const color=themeRouteColor();
-   liveRoute?.setStyle?.({color});
+   liveRoute?.setStyle?.({color:paintedIndex>0?'#798995':color});
    remainingRoute?.setStyle?.({color});
   }
   function paintRoute(){
@@ -128,7 +129,7 @@
   function stopMap(){
    clearMapRoute();turnMarker?.clear();
    mapVisible=false;tileWatch?.dispose();tileWatch=null;
-   cancelMarker();canvasOpen?.abort();canvasOpen=null;drawnAt=0;drawnPoint=null;resize?.disconnect();resize=null;compass?.destroy();compass=null;if(map){map.remove();map=null}canvas?.remove();canvas=null;tiles=null;marker=null;follow=true;tilePhase='loading';lastPan=0;lastZoom=0;band=16;manualZoom=false;
+   cancelMarker();canvasOpen?.abort();canvasOpen=null;drawnAt=0;drawnPoint=null;resize?.disconnect();resize=null;compass?.destroy();compass=null;if(map){map.remove();map=null}canvas?.remove();canvas=null;tiles=null;marker=null;follow=true;cardFollowAfter=0;cardTouches=0;tilePhase='loading';lastPan=0;lastZoom=0;band=16;manualZoom=false;
    delete preview.dataset.liveMap;if(svg)svg.style.opacity='';
   }
   function status(){
@@ -194,7 +195,13 @@
     attach();
     const icon=presentation?.vehicleIcon(L)||L.divIcon({className:'cockpit-v4-position',html:'<span></span>',iconSize:[20,20],iconAnchor:[10,10]});
     marker=L.marker([lastFix.lat,lastFix.lon],{icon,interactive:false,keyboard:false,zIndexOffset:450,rotateWithView:!presentation}).addTo(map);drawnPoint=[lastFix.lat,lastFix.lon];
-    map.on('dragstart rotatestart',()=>{follow=false;cancelMarker();compass?.setExploring(true);paintOverlays()});
+    map.on('dragstart rotatestart',()=>{follow=false;noteCardExploration();cancelMarker();compass?.setExploring(true);paintOverlays()});
+    map.on('dragend rotateend zoomend',()=>{if(!follow)noteCardExploration()});
+    canvasOpen=new AbortController();
+    const cardPointers=new Set();
+    canvas.addEventListener('pointerdown',e=>{cardPointers.add(e.pointerId);cardTouches=cardPointers.size},{signal:canvasOpen.signal});
+    const finished=e=>{if(!cardPointers.delete(e.pointerId))return;cardTouches=cardPointers.size;if(!follow)noteCardExploration()};
+    root.addEventListener('pointerup',finished,{signal:canvasOpen.signal});root.addEventListener('pointercancel',finished,{signal:canvasOpen.signal});
     map.on('moveend zoomend',paintOverlays);
     map.on('rotate',()=>{if(!navigationGuiding||!follow)presentation?.paintVehicle(marker,map,validFix(lastFix)?lastFix.heading:null);paintOverlays()});
     map.on('zoomstart',()=>{if(!adjusting)manualZoom=true});
@@ -207,7 +214,7 @@
     };
     // Leaflet suppresses click after drag/zoom. Its controls and the recenter button never reach this map event.
     if(doc.body.dataset.runtime!=='drive')map.on('click',openLiveMap);
-    canvasOpen=new AbortController();preview.addEventListener('tabloh-expand-live-map',openLiveMap,{signal:canvasOpen.signal});
+    preview.addEventListener('tabloh-expand-live-map',openLiveMap,{signal:canvasOpen.signal});
     canvas.addEventListener('keydown',event=>event.stopPropagation());
     recenter=el('button');recenter.type='button';recenter.className='cockpit-v4-map-control cockpit-v4-map-recenter';
     recenter.title=t('موقعي','My location');recenter.setAttribute('aria-label',recenter.title);
@@ -236,6 +243,9 @@
    }
    if(!map)createMap();
    if(!map||!marker)return;
+   if(navigationGuiding&&!follow&&!cardTouches&&cardFollowAfter&&Date.now()>=cardFollowAfter&&validFix(lastFix)){
+    follow=true;cardFollowAfter=0;compass?.setExploring(false);
+   }
    const point=[lastFix.lat,lastFix.lon];canvas.classList.remove('cockpit-v4-stale');setInteraction();
    if(follow&&navigationGuiding&&compass){
     const now=Date.now();
@@ -274,7 +284,13 @@
    if(!enabled){void showLocation(dialog);return}
    enabled=false;lastKnown=null;try{root.localStorage.setItem(PREF,'no')}catch{}stopMap();status();
   }
-  root.TablohCockpitV4=Object.freeze({addMapControls(dialog){
+  root.TablohCockpitV4=Object.freeze({setDriveLive(on){
+   if(!isDrive)return;
+   enabled=on===true;
+   if(!enabled){stopMap();status();return}
+   draw();void showLocation();
+  },addMapControls(dialog){
+   if(isDrive)return;
    const b=el('button',enabled?t('إيقاف خريطة الموقع الحية','Disable live location map'):t('تفعيل خريطة الموقع الحية','Enable live location map'));b.type='button';b.className='cockpit-v4-map-control';
    b.onclick=()=>{toggle(dialog);b.textContent=enabled?t('إيقاف خريطة الموقع الحية','Disable live location map'):t('تفعيل خريطة الموقع الحية','Enable live location map')};dialog.append(b);
    const locate=el('button',t('تشغيل GPS / العودة إلى موقعي','Start GPS / recenter'));locate.type='button';locate.className='cockpit-v4-map-control';locate.hidden=!enabled;
@@ -309,10 +325,16 @@
    fullMapVisible=event.detail.full;vectorCardVisible=event.detail.vector;
    draw();
   });
+  if(isDrive)doc.addEventListener('tabloh-drive-marker-changed',()=>{
+   if(!marker?.setIcon||!presentation)return;
+   marker.setIcon(presentation.vehicleIcon(L));
+   presentation.paintVehicle(marker,map,validFix(lastFix)?lastFix.heading:null);
+  });
   let lastRoutePoints;
   if(doc.body.dataset.runtime==='drive')root.addEventListener('tabloh-drive-navigation-summary',event=>{
    const {phase,points,nextTurn:turn,routeIndex:index}=event.detail||{};
    const wasGuiding=navigationGuiding;navigationGuiding=['guidance','waiting','rerouting'].includes(phase);compass?.setGuidance(navigationGuiding);
+   if(!navigationGuiding)cardFollowAfter=0;
    if(navigationGuiding&&!wasGuiding){follow=true;cancelMarker();compass?.setExploring(false);if(mapVisible&&lastFix)draw()}
    nextTurn=phase==='guidance'?turn:null;routeIndex=navigationGuiding&&Number.isFinite(index)?index:0;paintOverlays();
    const geometry=phase==='idle'?null:points;

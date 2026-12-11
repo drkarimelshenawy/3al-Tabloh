@@ -99,7 +99,7 @@
    const tick=now=>{
     if(start===null)start=now;
     const still=Math.min(1,(now-start)/duration);
-    render(still===1?point:[from[0]+(point[0]-from[0])*still,wrap(from[1]+lonDelta*still+180)-180],wrap(fromHeading+delta*still),paint,now,still===1);
+    render(still===1?point:[from[0]+(point[0]-from[0])*still,wrap(from[1]+lonDelta*still+180)-180],wrap(fromHeading+delta*(still*still*(3-2*still))),paint,now,still===1);
     frame=still<1?root.requestAnimationFrame(tick):null;
    };
    frame=root.requestAnimationFrame(tick);

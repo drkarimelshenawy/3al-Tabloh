@@ -155,16 +155,20 @@ final class TripPackageStore {
         String mapName = map.getString("name"), graphName = manifest.getJSONObject("graph").getString("name");
         JSONArray chunks = manifest.getJSONArray("chunks");
         boolean mapFound = false, graphFound = graphInstalled();
-        for (int i = 0; i < chunks.length() && !(mapFound && graphFound); i++) {
+        final boolean reuseGraph = graphFound;
+        final long deadline = android.os.SystemClock.elapsedRealtime() + 8000;
+        for (int i = 0; i < chunks.length(); i++) {
             JSONObject chunk = chunks.getJSONObject(i);
             String source = chunk.getString("source");
-            if (!(mapName.equals(source) && !mapFound) && !(graphName.equals(source) && !graphFound)) continue;
+            if (!(mapName.equals(source) || graphName.equals(source) && !reuseGraph)) continue;
+            int remaining = (int) Math.min(3000, deadline - android.os.SystemClock.elapsedRealtime());
+            if (remaining <= 0) return false;
             HttpURLConnection request = connect(endpoint(chunk.getString("file")),false);
             request.setRequestMethod("HEAD");
             request.setRequestProperty("Accept-Encoding","identity");
             request.setInstanceFollowRedirects(false);
-            request.setConnectTimeout(3000);
-            request.setReadTimeout(3000);
+            request.setConnectTimeout(remaining);
+            request.setReadTimeout(remaining);
             try {
                 if (request.getResponseCode()!=200 || request.getContentLengthLong()!=chunk.getLong("bytes")) return false;
             } finally { request.disconnect(); }

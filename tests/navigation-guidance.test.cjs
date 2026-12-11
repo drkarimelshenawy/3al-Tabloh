@@ -111,10 +111,19 @@ async function ui(localPack=null, shared=false,options={}){
   let installed=false;
   const profiles=Object.fromEntries(['economy','balanced','extended'].map(p=>[p,{total:2000000,received:0,installed:false}]));
   root.TablohOfflineTrip=require('../cockpit/offline-trip.js');
+  let received=0;
   root.TablohNativeTrip={connect(cap,onChange){return {
    info:{profiles},setWifiOnly(){},region:{id:'test',profile:'balanced'},
-   plan(){return {state:installed?'installed':'available',bytes:2000000,remaining:2000000,region:{id:'test',nativeTrip:true,profile:'balanced'}}},
-   async download(signal,report,profile,requireWifi){downloads.push({profile,requireWifi});installed=true;return true},
+   plan(){if(options.coverage===false)return null;return {state:installed?'installed':'available',bytes:2000000-received,total:2000000,received,remaining:2000000-received,region:{id:'test',nativeTrip:true,profile:'balanced'}}},
+   async checkAvailability(){return options.published!==false;},
+   async download(signal,report,profile,requireWifi){
+    downloads.push({profile,requireWifi});
+    if(options.pauseDownload&&downloads.length===1){
+     received=1000000;report({received,total:2000000});
+     await new Promise((_,reject)=>signal.addEventListener('abort',()=>reject(signal.reason),{once:true}));
+    }
+    installed=true;received=2000000;return true;
+   },
    async route(){return null}
   }}};
  }
@@ -420,4 +429,37 @@ test('MapLibre without a configured online service explains why and keeps the er
  await a.fix(point(1));
  assert.match(a.status(),/Online routing isn’t configured/);
  assert.equal(a.button('Start guidance').hidden,true);
+});
+
+test('inline offline package uses availability and actual progress, then pauses and resumes without stopping guidance',async()=>{
+ const a=await ui(null,false,{native:true,pauseDownload:true});
+ await a.press('Choose on map');
+ a.choose(coords.at(-1));await a.press('Preview route');await a.fix(point(0));
+ assert.equal(a.button('Offline trip package').tagName,'SECTION');
+ assert.equal(a.button('Offline trip package').hidden,false);
+ assert.equal(a.button('Trip package available').hidden!==true,true);
+ assert.ok(a.button('2 MB'));
+ await a.press('Download');
+ assert.ok(a.button('1 MB / 2 MB · 50%'));
+ await a.press('Continue online');
+ assert.equal(a.latest().phase,'guidance');
+ await a.press('Pause');
+ assert.equal(a.latest().phase,'guidance');
+ assert.equal(a.button('Resume download').hidden,false);
+ await a.press('Resume download');
+ assert.ok(a.button('Trip package stored'));
+ assert.equal(a.latest().phase,'guidance');
+ assert.equal(a.downloads.length,2);
+});
+test('inline offline package neither offers an unpublished package nor claims a roads-only bundle is ready',async()=>{
+ const pack={schema:'tabloh-offline-roads/1',id:'graph-only',bounds:[30.90,29.90,31.10,30.10]};
+ for(const options of [{native:true,published:false},{native:true,coverage:false}]){
+  const a=await ui(pack,false,options);
+  await a.press('Choose on map');
+  a.choose(coords.at(-1));await a.press('Preview route');await a.fix(point(0));
+  assert.ok(a.button('Trip package unavailable'));
+  assert.equal(a.button('Download').hidden,true);
+  assert.equal(a.button('Start guidance').hidden,false);
+  assert.equal(a.button('Trip package stored'),undefined);
+ }
 });

@@ -14,6 +14,118 @@
   if(plugin()&&['running','paused'].includes(current.phase))void control('navigation',navigation).catch(()=>{});
  });
 
+
+ // Stats are read-only over the trip journal. Reset is a separate local cutoff.
+ const statsKey='3al-tabloh:trip-stats-since:v1';
+ function statistics(rows,period,now=Date.now(),since=0){
+  const start=new Date(now);start.setHours(0,0,0,0);
+  if(period==='week')start.setDate(start.getDate()-6); // Seven local dates including today.
+  if(period==='month')start.setDate(1);
+  const days=new Map(),seen=new Set(),totals={count:0,distanceM:0,durationMs:0};
+  for(const row of rows){
+   const at=row?.endedAt??row?.startedAt;
+   if(!row?.id||row.unavailable||seen.has(row.id)||(row.phase&&row.phase!=='finished')||
+      !Number.isFinite(at)||at<start.getTime()||at>now||at<=since)continue;
+   seen.add(row.id);
+   const date=new Date(at);date.setHours(0,0,0,0);
+   const dateKey=date.getTime(),day=days.get(dateKey)||{date:dateKey,count:0,distanceM:0,durationMs:0};
+   const distanceM=Number.isFinite(row.distanceM)&&row.distanceM>0?row.distanceM:0;
+   const durationMs=Number.isFinite(row.durationMs)&&row.durationMs>0?row.durationMs:0;
+   for(const metric of [day,totals]){metric.count++;metric.distanceM+=distanceM;metric.durationMs+=durationMs}
+   days.set(dateKey,day);
+  }
+  return {...totals,days:[...days.values()].sort((a,b)=>b.date-a.date)};
+ }
+ if(typeof module==='object'&&module.exports)module.exports={statistics};
+ async function availableStatsRows(){
+  const api=plugin(),rowMap=new Map();let nativeOk=false,mirrorOk=false,partial=false;
+  if(api)try{
+   const result=await api.history();
+   if(!Array.isArray(result?.trips))throw Error('invalid-trip-history');
+   for(const row of result.trips){if(row?.unavailable)partial=true;else if(row?.id)rowMap.set(row.id,row)}
+   nativeOk=true;
+  }catch{partial=true}
+  let db;
+  try{
+   db=await root.TablohActiveVehicle.open();
+   const rows=await new Promise((resolve,reject)=>{
+    const tx=db.transaction('settings','readonly'),list=[];
+    const req=tx.objectStore('settings').openCursor(IDBKeyRange.bound('trackedTrip:','trackedTrip:\uffff'));
+    req.onsuccess=()=>{
+     const cursor=req.result;if(!cursor)return;
+     const row=cursor.value?.value;
+     if(row?.id){const {points,...summary}=row;list.push(summary)}
+     cursor.continue();
+    };
+    tx.oncomplete=()=>resolve(list);tx.onabort=()=>reject(tx.error);
+   });
+   for(const row of rows)if(!rowMap.has(row.id))rowMap.set(row.id,row);
+   mirrorOk=true;
+  }catch{partial=true}finally{db?.close()}
+  if(!nativeOk&&!mirrorOk)throw Error('trip-history-unreadable');
+  return {rows:[...rowMap.values()],partial};
+ }
+ function mountTripStatistics(doc,container,en){
+  const say=(ar,eng)=>en?eng:ar,lang=en?'en-GB':'ar-EG';
+  const element=(tag,label)=>{const el=doc.createElement(tag);if(label)el.textContent=label;return el};
+  const button=(label)=>{const el=element('button',label);el.type='button';return el};
+  const heading=say('إحصائيات مشاويري','My trip statistics');
+  const launch=button(heading);launch.dataset.tripStatistics='true';launch.setAttribute('aria-haspopup','dialog');
+  container.append(launch);
+  const dialog=element('dialog');dialog.className='trip-stats-dialog';dialog.id='tripStatistics';
+  const header=element('header'),title=element('h2',heading),close=button(say('إغلاق','Close'));
+  title.id='tripStatisticsTitle';dialog.setAttribute('aria-labelledby',title.id);
+  close.onclick=()=>dialog.close();header.append(title,close);
+  const periods=element('div');periods.className='trip-stats-periods';
+  periods.setAttribute('role','group');periods.setAttribute('aria-label',say('الفترة','Time period'));
+  const note=element('p');note.className='trip-stats-note';note.setAttribute('role','status');
+  const summary=element('div');summary.className='trip-stats-totals';
+  const breakdown=element('div');breakdown.className='trip-stats-days';
+  const footer=element('footer'),reset=button(say('تصفير الإحصائيات','Reset statistics'));footer.append(reset);
+  dialog.append(header,periods,note,summary,breakdown,footer);doc.body.append(dialog);
+  let period='day',rows=[],revision=0,error=false,partial=false,loading=false,notice='';
+  let cutoff=0;try{cutoff=Math.max(0,Number(root.localStorage.getItem(statsKey))||0);if(!Number.isFinite(cutoff))cutoff=0}catch{}
+  const format=new Intl.NumberFormat(lang,{maximumFractionDigits:1});
+  const dateLabel=new Intl.DateTimeFormat(lang,{weekday:'short',day:'numeric',month:'short'});
+  const periodButtons=new Map();
+  for(const [id,label] of [['day',say('اليوم','Today')],['week',say('آخر ٧ أيام','Last 7 days')],['month',say('الشهر','This month')]]){
+   const b=button(label);b.onclick=()=>{period=id;draw()};periodButtons.set(id,b);periods.append(b);
+  }
+  function display(s){
+   const minutes=Math.floor(s.durationMs/60000),hours=Math.floor(minutes/60);
+   const time=(hours?format.format(hours)+' '+say('ساعة','h')+' ':'')+format.format(minutes%60)+' '+say('دقيقة','min');
+   return [format.format(s.count)+' '+say('مشوار','trips'),format.format(s.distanceM/1000)+' '+say('كم','km'),time];
+  }
+  function draw(){
+   for(const [id,b] of periodButtons)b.setAttribute('aria-pressed',String(id===period));
+   reset.disabled=loading||error;
+   note.textContent=notice||(loading?say('جاري قراءة المشاوير…','Reading trips…'):error?say('مش قادرين نقرأ السجل دلوقتي. جرّب تفتح الإحصائيات تاني.','Could not read the journal. Reopen statistics to retry.'):partial?say('بعض المشاوير مش متاحة للقراءة.','Some trips could not be read.'):'');
+   summary.replaceChildren();breakdown.replaceChildren();
+   if(loading||error)return;
+   const s=statistics(rows,period,Date.now(),cutoff);
+   for(const v of display(s)){const cell=element('bdi',v);summary.append(cell)}
+   if(!s.days.length){breakdown.append(element('p',say('مفيش مشاوير مكتملة في الفترة دي.','No completed trips in this period.')));return}
+   for(const day of s.days){
+    const row=element('div');row.className='trip-stats-day';
+    row.append(element('strong',dateLabel.format(day.date)),element('bdi',display(day).join(' · ')));breakdown.append(row);
+   }
+  }
+  launch.onclick=async()=>{
+   if(dialog.open)return;
+   const request=++revision;loading=true;notice='';error=false;draw();dialog.showModal();
+   try{const result=await availableStatsRows();if(request===revision){rows=result.rows;partial=result.partial}}
+   catch{if(request===revision)error=true}
+   finally{if(request===revision){loading=false;draw()}}
+  };
+  dialog.addEventListener('close',()=>{revision++;launch.focus({preventScroll:true})});
+  reset.onclick=()=>{
+   if(!root.confirm(say('تبدأ حساب الإحصائيات من دلوقتي؟ سجل الرحلات نفسه مش هيتحذف.','Start counting statistics from now? Your trip journal will not be deleted.')))return;
+   const next=Date.now();
+   try{root.localStorage.setItem(statsKey,String(next));cutoff=next;notice=say('تم تصفير الإحصائيات. سجل الرحلات زي ما هو.','Statistics reset. Your trip journal is unchanged.')}
+   catch{notice=say('تعذّر حفظ التصفير. الإحصائيات زي ما هي.','Could not save the reset. Statistics are unchanged.')}
+   draw();
+  };
+ }
  if(!root.document)return;
  root.document.addEventListener('DOMContentLoaded',()=>{
   const doc=root.document;
@@ -109,6 +221,7 @@
   const buttons={};for(const [command,label] of [['start',say('بدء رحلة','Start trip')],['pause',say('توقف مؤقت','Pause')],['resume',say('استئناف','Resume')],['finish',say('إنهاء','Finish')]]){
    const b=doc.createElement('button');b.type='button';b.dataset.tripCommand=command;b.textContent=label;buttons[command]=b;actions.append(b);if(cockpit)b.hidden=command!=='start';b.onclick=()=>void request(command);
   }
+  if(cockpit&&doc.body.dataset.runtime==='drive')mountTripStatistics(doc,actions,en);
   const battery=doc.createElement('button');battery.type='button';battery.textContent=say('إعدادات بطارية Android','Android battery settings');battery.onclick=async()=>{try{if(!plugin()?.openBatterySettings)throw Error('unavailable');await plugin().openBatterySettings()}catch{text.textContent=say('إعدادات البطارية غير متاحة هنا.','Battery settings are unavailable here.')}};options.append(battery);
   const batteryNotice=doc.createElement('p');batteryNotice.textContent=say('قد يوقف النظام أو الشركة المصنّعة الخدمة. عند انقطاع العملية تُستعاد البيانات المحفوظة كرحلة متوقفة مؤقتًا؛ راجعها قبل الاستئناف.','Android or the device vendor may stop the service. After interruption, saved data is restored paused; review it before resuming.');if(cockpit)batteryNotice.className='trip-battery-note';options.append(batteryNotice);
   const history=doc.createElement('div');

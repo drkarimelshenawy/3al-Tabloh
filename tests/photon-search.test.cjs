@@ -1,12 +1,12 @@
 'use strict';
 const {test}=require('node:test'), assert=require('node:assert/strict');
-const {photonQuery,photonSearchUrl,photonResults,fetchPhotonSearch}=require('../cockpit/hybrid-navigation.js');
+const {photonQuery,photonQueryVariants,photonSearchUrl,photonResults,fetchPhotonSearch}=require('../cockpit/hybrid-navigation.js');
 const {meters}=require('../cockpit/navigation-core.js');
 const feature=(name,city,coords,extra={})=>({geometry:{type:'Point',coordinates:coords},properties:{name,city,...extra}});
 test('typed Arabic is preserved and requests never send a location',()=>{
  const p=new URL(photonSearchUrl('شِل دمنهور',[30.461234,31.032456])).searchParams;
  assert.equal(p.get('q'),'شِل دمنهور');assert.deepEqual([...p.keys()],['q','limit']);
- assert.equal(p.get('limit'),'12');assert.equal(p.has('lang'),false);assert.equal(p.has('bbox'),false);
+ assert.equal(p.get('limit') ,'24');assert.equal(p.has('lang'),false);assert.equal(p.has('bbox'),false);
  assert.equal(new URL(photonSearchUrl('Damanhour',[NaN,31])).searchParams.has('lat'),false);
  assert.equal(photonQuery('  مَحَطَّـة   إسكندرية  ١٢  '),'محطة اسكندرية 12');
 });
@@ -32,7 +32,7 @@ test('Android sends a query-only request through the stock native bridge and dec
   get:async x=>{options=x;return {status:200,data:JSON.stringify(cityResult)}}
  }}},fetch:()=>assert.fail('WebView request should not be used when Android native HTTP exists')};
  const result=await fetchPhotonSearch(root,'دمنهور',new AbortController().signal,8000);
- assert.deepEqual([...new URL(options.url).searchParams],[['q','دمنهور'],['limit','12']]);
+ assert.deepEqual([...new URL(options.url).searchParams],[['q','دمنهور'],['limit','24']]);
  assert.equal(options.disableRedirects,true);
  assert.deepEqual(photonResults(result,'دمنهور',[30.47,31.04],meters)[0].point,[30.4710625,31.0374982]);
 });
@@ -50,4 +50,25 @@ test('cancelled requests reject promptly and 503 stays a service failure',async(
  const pending=fetchPhotonSearch({fetch:()=>new Promise(()=>{})},'دمنهور',controller.signal,8000);
  controller.abort();await assert.rejects(pending,{name:'AbortError'});
  await assert.rejects(fetchPhotonSearch({fetch:async()=>({ok:false,status:503})},'دمنهور',new AbortController().signal,8000),/service-http-503/);
+});
+
+test('Arabic typo and hamza/ta marbuta variations are bounded',()=>{
+ assert.deepEqual(photonQueryVariants('دمنهوء'),['دمنهور']);
+ assert.deepEqual(photonQueryVariants('مَحَطَّة إسكندرية'),['مَحَطَّة إسكندرية','محطة اسكندرية','محطه اسكندريه']);
+ assert.equal(photonQueryVariants('سعوديه دمنهوء')[0],'سعوديه دمنهور');
+});
+test('nearby matches preferred, explicit foreign country wins and same-point city/admin stay distinct',()=>{
+ const egypt=[30.47,31.05],sa=[46.65,24.7];
+ const rows={features:[feature('دمنهور',null,sa,{country:'Saudi Arabia',countrycode:'SA',osm_key:'place',osm_value:'city'}),
+  feature('دمنهور',null,egypt,{country:'Egypt',countrycode:'EG',osm_key:'boundary',osm_value:'administrative'}),
+  feature('دمنهور',null,egypt,{country:'Egypt',countrycode:'EG',osm_key:'place',osm_value:'city'})]};
+ const local=photonResults(rows,'دمنهوء',egypt,meters);
+ assert.equal(local.length,3);
+ assert.deepEqual(local[0].point,egypt);assert.equal(local[0].kind,'city');
+ assert.equal(photonResults(rows,'مركز دمنهور',egypt,meters)[0].kind,'admin');
+ assert.deepEqual(photonResults(rows,'دمنهور السعودية',egypt,meters)[0].point,sa);
+});
+test('returns more valid candidates without hard geography filters',()=>{
+ const rows={features:Array.from({length:24},(_,i)=>feature('Place '+i,null,[31+i*.001,30]))};
+ assert.equal(photonResults(rows,'Place',null,meters).length,16);
 });

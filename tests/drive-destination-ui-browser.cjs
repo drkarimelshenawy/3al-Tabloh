@@ -85,7 +85,7 @@ const routed={distance:270,duration:40,geometry:{type:'LineString',coordinates:p
   provider='malformed';await button('Retry search').click();await button('Retry search').waitFor({state:'visible'});
   assert.equal(await status.textContent(),'Search unavailable.');
   provider='empty';await button('Retry search').click();await page.waitForFunction(()=>document.querySelector('#navSearchStatus').textContent.startsWith('No matching results'));
-  provider='result';await page.evaluate(()=>fix());await input.fill('دمنهور');await button('Search destination').click();
+  provider='result';await page.evaluate(()=>fix());await input.fill('دمنهور البحيرة');await button('Search destination').click();
   const result=page.getByRole('button',{name:/^Damanhur · Lake · Egypt/});
   await result.click();assert.match(await input.inputValue(),/^Damanhur · Lake · Egypt/);
   await button('Navigation settings').click();await prefs.waitFor({state:'visible'});
@@ -102,6 +102,20 @@ const routed={distance:270,duration:40,geometry:{type:'LineString',coordinates:p
   await page.locator('.tabloh-map').click({position:{x:190,y:150}});
   assert.match(await input.inputValue(),/^\d+\.\d+,\d+\.\d+$/);
   assert.equal(queries.length,count);
+  await button('Expand map').click();
+  const map=page.locator('.tabloh-map');
+  await map.waitFor({state:'visible'});
+  await button('Choose destination').click();
+  assert.equal(await input.evaluate(e=>document.activeElement===e),false,'opening map/search does not focus the input');
+  await input.click();
+  const options=page.locator('.tabloh-map-options');
+  const before=await page.viewportSize();
+  await page.setViewportSize({width:before.width,height:Math.max(280,Math.floor(before.height*.65))});
+  assert.ok((await map.boundingBox()).height>(await options.boundingBox()).height,'map keeps visible space while typing with a shorter viewport');
+  await input.fill('دمنهوء');provider='result';
+  await button('Search destination').click();
+  await page.getByRole('button',{name:/^Damanhur · Lake · Egypt/}).waitFor({state:'visible'});
+  assert.equal(queries.at(-1),'دمنهور');
   assert.deepEqual(errors,[]);
   console.log(nativeMode?'Android HTTP bridge simulation:':'Web fetch simulation:','PASS: first-use consent/skip; error, invalid and empty states; visible result → select → preview → start; independent pin fallback via real control clicks.');
  }finally{await browser.close()}

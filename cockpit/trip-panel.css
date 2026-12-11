@@ -28,3 +28,19 @@
  #tripTrackingPanel .trip-history-list{grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr))}
  #tripTrackingPanel .trip-older{grid-column:1/-1}
 }
+
+#tripTrackingPanel [data-trip-statistics]{font-weight:650}
+.trip-stats-dialog{box-sizing:border-box;inline-size:min(600px,calc(100% - 24px));max-block-size:calc(100% - 24px);margin:auto;overflow:auto;padding:16px;border:1px solid var(--line,#36516a);border-radius:16px;background:var(--panel,#11273a);color:var(--text,#edf6ff)}
+.trip-stats-dialog::backdrop{background:#06131db8}
+.trip-stats-dialog header,.trip-stats-dialog footer,.trip-stats-periods{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.trip-stats-dialog h2{margin:0;font-size:1.15rem}
+.trip-stats-dialog button{min-block-size:44px;padding:6px 10px;border:1px solid var(--line,#36516a);border-radius:10px;background:transparent;color:inherit}
+.trip-stats-dialog .trip-stats-periods{margin-block:12px}
+.trip-stats-periods button{flex:1}
+.trip-stats-periods button[aria-pressed=true]{border-color:var(--accent,#dbb878);color:var(--accent,#dbb878);font-weight:700}
+.trip-stats-note:empty{display:none}
+.trip-stats-totals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.trip-stats-totals bdi{overflow-wrap:anywhere;padding:9px 5px;border-radius:8px;border:1px solid var(--line,#36516a);text-align:center}
+.trip-stats-day{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;padding-block:8px;border-block-end:1px solid var(--line,#36516a)}
+.trip-stats-dialog footer{margin-block-start:12px}
+.trip-stats-dialog button:focus-visible{outline:2px solid var(--accent,#dbb878);outline-offset:2px}

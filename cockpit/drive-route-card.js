@@ -94,9 +94,26 @@ function render(target,caption,summary,say){
    const make=(name,attrs)=>{const n=doc.createElementNS(SVG,name);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));return n};
    const svg=make('svg',{viewBox:'0 0 240 100',class:'drive-route-line','aria-hidden':'true',preserveAspectRatio:'xMidYMid meet'});
    const d=points.map(p=>p.join(',')).join(' ');
-   svg.append(make('polyline',{points:d,class:'drive-route-underlay'}),make('polyline',{points:d,class:'drive-route-path'}));
+   svg.append(make('polyline',{points:d,class:'drive-route-underlay'}),make('polyline',{points:d,class:'drive-route-path',pathLength:1}),make('polyline',{points:d,pathLength:1,class:'drive-route-completed',visibility:'hidden'}));
    for(const [i,role] of [[0,'start'],[points.length-1,'end']])svg.append(make('circle',{cx:points[i][0],cy:points[i][1],r:role==='end'?4.3:3.4,class:'drive-route-point drive-route-'+role}));
    target.prepend(svg);
+  }
+ }
+ const passed=target.querySelector('.drive-route-completed');
+ const fraction=passed&&geometry?.length>1&&['guidance','waiting','rerouting'].includes(phase)
+  ?Math.min(1,Math.max(0,(Number(summary?.routeIndex)||0)/(geometry.length-1))):0;
+ if(passed){
+  const visibility=fraction>0?'visible':'hidden';
+  if(passed.getAttribute('visibility')!==visibility)passed.setAttribute('visibility',visibility);
+  const dash=fraction.toFixed(4)+' 2';
+  if(fraction>0&&passed.getAttribute('stroke-dasharray')!==dash)passed.setAttribute('stroke-dasharray',dash);
+  const ahead=target.querySelector('.drive-route-path');
+  if(ahead){
+   if(fraction>0){
+    const rest=(1-fraction).toFixed(4)+' 2',offset=(-fraction).toFixed(4);
+    if(ahead.getAttribute('stroke-dasharray')!==rest)ahead.setAttribute('stroke-dasharray',rest);
+    if(ahead.getAttribute('stroke-dashoffset')!==offset)ahead.setAttribute('stroke-dashoffset',offset);
+   }else{ahead.removeAttribute('stroke-dasharray');ahead.removeAttribute('stroke-dashoffset');}
   }
  }
  const text=(value,n)=>typeof value==='string'?value.trim().slice(0,n):'';

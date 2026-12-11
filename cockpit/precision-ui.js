@@ -57,6 +57,18 @@ document.addEventListener('DOMContentLoaded',()=>queueMicrotask(()=>queueMicrota
  }
  nav.append(tools);
  tools.prepend(destination);
+ if(mode==='drive'){
+  const eye=document.createElement('button');eye.type='button';eye.dataset.navLiveToggle='true';
+  const glyph='<path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/>';
+  function appearance(on){
+   const label=on?say('إخفاء الخريطة الحية','Hide live map'):say('إظهار الخريطة الحية','Show live map');
+   eye.title=label;eye.setAttribute('aria-label',label);eye.setAttribute('aria-pressed',String(on));
+   eye.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">'+glyph+(on?'':'<path d="M4 3l16 18"/>')+'</svg>';
+  }
+  appearance(false);tools.append(eye);
+  document.addEventListener('tabloh-drive-live-card-state',event=>appearance(event.detail===true));
+  eye.addEventListener('click',event=>{event.stopPropagation();document.dispatchEvent(new CustomEvent('tabloh-drive-live-card-toggle'));});
+ }
  const pointer=nav.querySelector('.nav-compass svg');
  pointer.innerHTML='<path d="M12 2 2 22l10-5 10 5Z" fill="#e3bf80" stroke="#ffedcc" stroke-width=".7"/><path d="m12 2 0 15 10 5Z" fill="#a37b4d" stroke="none"/><path d="m12 2-.7 14.9.7.4Z" fill="#fff3d5" stroke="none"/>';
  nav.querySelector('h2').textContent=say('اختر وجهتك','Choose your destination');
