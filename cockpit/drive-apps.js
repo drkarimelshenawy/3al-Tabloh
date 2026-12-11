@@ -18,7 +18,20 @@ function init(){
  const icons=new Map();
  const favKey='3al-tabloh:drive:favorites:v1';
  let apps=[],page=0,loading=false,activeLoad=0,reloadPending=false;
- const metrics=()=>root.matchMedia('(orientation:landscape)').matches?[4,2]:[root.innerWidth<360?3:4,root.innerHeight<660?3:4];
+ const homeGrid='3al-tabloh:autohome:drawer-grid:v1';
+ const isHome=()=>doc.body.dataset.runtime==='autohome';
+ const gridDefaults=()=>({columns:'auto',names:true,sort:'device'});
+ let grid=gridDefaults();
+ try{const p=JSON.parse(root.localStorage.getItem(homeGrid)||'null');
+  if(p){grid={columns:['3','4','5'].includes(p.columns)?p.columns:'auto',names:p.names!==false,sort:['favorites','alphabetical'].includes(p.sort)?p.sort:'device'}}
+ }catch{}
+ const metrics=()=>{
+  const wide=root.matchMedia('(orientation:landscape)').matches;
+  const fallback=wide?4:root.innerWidth<360?3:4;
+  const maximum=root.innerWidth<350?3:root.innerWidth<500?4:5;
+  const columns=isHome()&&grid.columns!=='auto'?Math.min(maximum,Number(grid.columns)):fallback;
+  return [columns,wide?2:root.innerHeight<660?3:4];
+ };
  const dirs=()=>doc.documentElement.dir==='rtl'||getComputedStyle(listing).direction==='rtl';
  let observer=null,managing=false,favoritesOnly=false;
  const iconButton=(b,label,path)=>{
@@ -84,6 +97,26 @@ function init(){
  const folderTools=doc.createElement('div');folderTools.className='drive-folder-tools';
  const autoLabel=doc.createElement('label'),auto=doc.createElement('input');auto.type='checkbox';auto.checked=folders.automatic;autoLabel.append(auto,doc.createTextNode(say('تنظيم تلقائي','Automatic organization')));
  folderTools.append(autoLabel);options.append(folderTools);query.append(folderSelect);folderTools.append(refresh);mountToolbar();setQuery('');
+ if(isHome()){
+  const viewOptions=doc.createElement('div');viewOptions.className='drive-home-grid-options';
+  const field=(caption,items,value,onChange)=>{
+   const label=doc.createElement('label'),control=doc.createElement('select');
+   label.textContent=caption;control.setAttribute('aria-label',caption);
+   for(const [id,title] of items){const opt=doc.createElement('option');opt.value=id;opt.textContent=title;control.append(opt)}
+   control.onchange=()=>{
+    if(doc.body.dataset.drivingSafety==='active'){control.value=value();return}
+    onChange(control.value);page=0;
+    try{root.localStorage.setItem(homeGrid,JSON.stringify(grid));render()}catch{
+     status.textContent=say('تعذّر حفظ شكل الشبكة.','Could not save the app grid.');
+    }
+   };
+   control.value=value();label.append(control);viewOptions.append(label);
+  };
+  field(say('الأعمدة','Columns'),[['auto',say('تلقائي','Auto')],['3','3'],['4','4'],['5','5']],()=>grid.columns,v=>{grid.columns=v});
+  field(say('أسماء التطبيقات','App labels'),[['yes',say('إظهار','Show')],['no',say('إخفاء','Hide')]],()=>grid.names?'yes':'no',v=>{grid.names=v==='yes'});
+  field(say('الترتيب','Sort'),[['device',say('الترتيب الحالي','Current order')],['alphabetical',say('أبجدي','Alphabetical')],['favorites',say('المفضلة أولًا','Favorites first')]],()=>grid.sort,v=>{grid.sort=v});
+  options.append(viewOptions);
+ }
  const autoLabels={media:say('ميديا','Media'),navigation:say('ملاحة','Navigation'),communication:say('تواصل','Communication'),games:say('ألعاب','Games'),other:say('أدوات وأخرى','Tools and other')};
  const autoName=id=>typeof folders.autoNames[id]==='string'&&folders.autoNames[id].trim()?folders.autoNames[id].trim().slice(0,40):autoLabels[id];
  const categorized=id=>folders.disabledAuto.includes(id)?'':autoName(id);
@@ -165,6 +198,10 @@ function init(){
   folderSelect.value=groups.includes(chosen)?chosen:'';
   const starred=new Set(favorites().map(a=>a?.packageName));
   const visible=apps.filter(app=>(!favoritesOnly||starred.has(app.packageName))&&!root.TablohHiddenApps?.has(app.packageName)&&(!folderSelect.value||category(app)===folderSelect.value)&&(app.label.toLocaleLowerCase().includes(term)||app.packageName.toLocaleLowerCase().includes(term)));
+  if(isHome()&&grid.sort!=='device'){
+   const order=new Intl.Collator(en?'en':'ar',{numeric:true,sensitivity:'base'});
+   visible.sort((a,b)=>(grid.sort==='favorites'?Number(starred.has(b.packageName))-Number(starred.has(a.packageName)):0)||order.compare(a.label,b.label)||a.packageName.localeCompare(b.packageName));
+  }
   const [columns,rows]=metrics(),pageSize=columns*rows;
   pages=Math.max(1,Math.ceil(visible.length/pageSize));page=Math.min(page,pages-1);
   listing.style.setProperty('--drawer-cols',columns);
@@ -179,6 +216,7 @@ function init(){
    icon.dataset.package=app.packageName;
    icon.textContent=fallback(app);
    const name=doc.createElement('span');name.textContent=app.label;name.className='drive-app-label';name.dir='auto';button.title=app.label;
+   if(isHome()&&!grid.names){name.hidden=true;name.style.display='none'}
    button.draggable=false;
    
    const optionsButton=doc.createElement('button');optionsButton.type='button';optionsButton.className='drive-app-item-options';optionsButton.textContent='⋯';

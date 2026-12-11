@@ -1,10 +1,10 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict');
-const {preferences,angles,isDouble,blocksRoute}=require('../cockpit/autohome-standby.js');
+const {preferences,angles,isDouble,blocksRoute,idleAllowed}=require('../cockpit/autohome-standby.js');
 test('Signature and optional double tap default on; widgets stay off',()=>{
- assert.deepEqual(preferences(),{theme:'signature',doubleTap:true,format:'24',palette:'green',controls:false,size:'medium',date:false,music:false,battery:false,dim:85});
+ assert.deepEqual(preferences(),{idleSeconds:0,theme:'signature',doubleTap:true,format:'24',palette:'green',controls:false,size:'medium',date:false,music:false,battery:false,dim:85});
  assert.deepEqual(preferences({theme:'orbit',doubleTap:false,format:'12',size:'large',date:true,music:true,battery:true,dim:10}),
-  {theme:'orbit',doubleTap:false,format:'12',palette:'green',controls:false,size:'large',date:true,music:true,battery:true,dim:35});
+  {idleSeconds:0,theme:'orbit',doubleTap:false,format:'12',palette:'green',controls:false,size:'large',date:true,music:true,battery:true,dim:35});
  assert.equal(preferences({theme:'missing',dim:110}).theme,'signature');
  assert.equal(preferences({dim:110}).dim,100);
  assert.equal(preferences({size:'tiny'}).size,'medium');
@@ -28,9 +28,20 @@ test('only active route phases block standby; planning does not',()=>{
 });
 
 test('all designer faces persist and Sport Analog palettes are validated',()=>{
- for(const theme of ['mono-xl','flip-gt','champagne','midnight','sport-analog','night-tunnel'])assert.equal(preferences({theme}).theme,theme);
+ for(const theme of ['mono-xl','flip-gt','champagne','midnight','sport-analog','night-tunnel','vehicle','minimal'])assert.equal(preferences({theme}).theme,theme);
  for(const palette of ['green','ice','gold'])assert.equal(preferences({palette}).palette,palette);
  assert.equal(preferences({palette:'invalid'}).palette,'green');
  assert.equal(preferences({controls:true}).controls,true);
  assert.equal(preferences({controls:'true'}).controls,false);
+});
+
+test('idle configuration remains opt-in and only accepts supported delays',()=>{
+ assert.equal(preferences({idleSeconds:60}).idleSeconds,60);
+ for(const idleSeconds of [-10,30,'60',null,99999])assert.equal(preferences({idleSeconds}).idleSeconds,0);
+});
+test('automatic standby requires a current stationary fix, visible AutoHome and no activity',()=>{
+ const state={stationaryAt:9000,now:10000,unsafe:false,trip:false,visible:true,busy:false};
+ assert.equal(idleAllowed(state),true);
+ for(const patch of [{stationaryAt:null},{stationaryAt:4000},{stationaryAt:11000},{unsafe:true},{trip:true},{visible:false},{busy:true}])
+  assert.equal(idleAllowed({...state,...patch}),false);
 });

@@ -148,6 +148,11 @@ function init(){
  }
  function organize(){
   for(const n of panel.querySelectorAll('[data-auto-action="design"],.autohome-card-config,.favorite-arc-toggle'))move('visual',n);
+  if(!drive){
+   move('visual',panel.querySelector('.pro-home-entry:not([data-touch-lock])'));
+   move('visual',panel.querySelector('.pro-home-feedback'));
+   move('safety',panel.querySelector('[data-touch-lock]'));
+  }
   if(!drive)move('visual',d.querySelector('[data-autohome-display-settings],#driveLauncherPanel .config-inside > .precision-pref-open,#driveStudio .config-inside > .precision-pref-open'));
   move('standby',panel.querySelector('.standby-config'));
   const actions=panel.querySelector('[data-drive-open]')?.closest('.settings-actions');

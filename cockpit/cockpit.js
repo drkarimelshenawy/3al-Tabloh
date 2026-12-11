@@ -49,6 +49,7 @@ function init(){
   el('today').textContent=new Intl.DateTimeFormat(lang==='ar'?'ar-EG':'en-GB',{
    weekday:'long',day:'numeric',month:'long'
   }).format(now);
+  if(doc.body.dataset.runtime==='autohome')root.dispatchEvent(new CustomEvent('tabloh-cockpit-clock',{detail:{epoch:now.getTime(),originalText:el('time').textContent}}));
  };
  // The live stage shares only the clock/preferences read; no legacy widgets or listeners.
  if(doc.body.dataset.runtime){showTime();root.setInterval(showTime,30*1000);return}

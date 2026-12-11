@@ -9,9 +9,16 @@
   apps:['مشغّل التطبيقات','App Launcher','المفضلة في الواجهة ودرج التطبيقات على بُعد ضغطة.','Favorites up front and the app drawer one tap away.'],
   minimal:['واجهة بسيطة','Minimal Home','ساعة كبيرة ومفضلة ووسائط من غير زحمة.','A large clock, favorites and uncluttered media.']
  });
+ const cardIds=['clock','vehicle','media'];
  const normalize=id=>Object.hasOwn(specs,id)?id:'original';
+ function normalizeCards(value){
+  const known=new Set(cardIds);
+  const order=[...new Set((Array.isArray(value?.order)?value.order:[]).filter(id=>known.has(id)).concat(cardIds))];
+  const sizes=Object.fromEntries(cardIds.map(id=>[id,value?.sizes?.[id]==='compact'?'compact':'standard']));
+  return {order,sizes};
+ }
  const canEdit=({unsafe=false,active=false,speed=null}={})=>!unsafe&&!(Number.isFinite(speed)&&speed>=1)&&(!active||(Number.isFinite(speed)&&speed>=0&&speed<1));
- if(typeof module!=='undefined'&&module.exports){module.exports={KEY,specs,normalize,canEdit};return}
+ if(typeof module!=='undefined'&&module.exports){module.exports={KEY,specs,normalize,canEdit,normalizeCards};return}
  const doc=root.document;
  function init(){
   const body=doc.body,stage=doc.querySelector('#cockpit > .auto-stage');
@@ -22,19 +29,132 @@
   const t=(ar,en)=>doc.documentElement.lang.startsWith('ar')?ar:en;
   const make=(tag,cls,label)=>{const el=doc.createElement(tag);el.className=cls;if(label)el.textContent=label;return el};
   const btn=(label,cls='')=>{const b=make('button',cls,label);b.type='button';return b};
+
+  const clockKey='3al-tabloh:autohome:clock-display:v1',clockHost=stage.querySelector('.precision-home-clock');
+  const time=clockHost.querySelector('#time'),date=clockHost.querySelector('#today');
+  const clockModes=['original','digital','large','analog','compact'];
+  let clockPrefs={mode:'original',format:'original',date:true};
+  try{
+   const p=JSON.parse(root.localStorage.getItem(clockKey)||'null');
+   if(p)clockPrefs={mode:clockModes.includes(p.mode)?p.mode:'original',format:['12','24'].includes(p.format)?p.format:'original',date:p.date!==false};
+  }catch{}
+  const dial=make('span','pro-home-analog');
+  dial.setAttribute('aria-hidden','true');dial.hidden=true;
+  for(let i=0;i<12;i++){const tick=make('i','pro-home-tick');tick.style.setProperty('--pro-angle',i*30+'deg');dial.append(tick)}
+  const hour=make('span','pro-home-hand is-hour'),minute=make('span','pro-home-hand is-minute');
+  dial.append(hour,minute);clockHost.append(dial);
+  const timeModes=new Map(['12','24'].map(format=>[format,new Intl.DateTimeFormat(doc.documentElement.lang,{hour:'2-digit',minute:'2-digit',hour12:format==='12'})]));
+  function paintTime({epoch=Date.now(),originalText}={}){
+   const now=new Date(epoch);
+   if(clockPrefs.mode==='original')delete clockHost.dataset.proClock;else clockHost.dataset.proClock=clockPrefs.mode;
+   dial.hidden=clockPrefs.mode!=='analog';
+   time.classList.toggle('pro-home-clock-sr',!dial.hidden);
+   date.hidden=!clockPrefs.date;
+   if(clockPrefs.format!=='original')time.textContent=timeModes.get(clockPrefs.format).format(now);
+   else if(originalText)time.textContent=originalText;
+   if(!dial.hidden){hour.style.setProperty('--pro-angle',(now.getHours()%12*30+now.getMinutes()/2)+'deg');minute.style.setProperty('--pro-angle',now.getMinutes()*6+'deg')}
+  }
+  let lastTick={epoch:Date.now(),originalText:time.textContent};
+  root.addEventListener('tabloh-cockpit-clock',e=>{lastTick=e.detail;paintTime(lastTick)});
+  paintTime();
+  const miniKey='3al-tabloh:autohome:pro-mini-map:v1';
+  let mini=false;try{mini=root.localStorage.getItem(miniKey)==='yes'}catch{}
+  const arrangementKey=KEY+':cards';
+  let savedCards={};try{const p=JSON.parse(root.localStorage.getItem(arrangementKey)||'null');if(p&&typeof p==='object')savedCards=p}catch{}
+  let cardDraft=null,frame=0;
   let saved='original',draft=null,navActive=false,tripActive=false,kmh=null,at=0;
   try{saved=normalize(root.localStorage.getItem(KEY));}catch{}
   function safe(){return canEdit({unsafe:doc.hidden||body.dataset.drivingSafety==='active',active:navActive||tripActive,speed:Date.now()-at<=5000?kmh:null})}
   const entry=btn(t('تصميم الشاشة الرئيسية','Home layout'),'pro-home-entry');
   settings.prepend(entry);
+
+  const touchLock=btn(t('قفل اللمس داخل AutoHome','Lock AutoHome touch'),'pro-home-entry');
+  touchLock.dataset.touchLock='true';
+  const lockDialog=make('dialog','pro-home-touch-lock');
+  const lockHeading=make('h2','',t('اللمس متوقف داخل AutoHome','AutoHome touch is locked'));
+  lockHeading.id='proHomeTouchLockHeading';lockDialog.setAttribute('aria-labelledby',lockHeading.id);
+  const lockNote=make('p','',t('ده قفل للّمس هنا بس. شاشة الجهاز مش مقفولة.','This blocks touches here only. Your Android device is not locked.'));
+  const unlock=btn(t('فتح اللمس','Unlock touch'));
+  unlock.autofocus=true;lockDialog.append(lockHeading,lockNote,unlock);doc.body.append(lockDialog);
+  settings.prepend(touchLock);
+  touchLock.onclick=()=>{if(safe()&&!navActive&&!tripActive&&!lockDialog.open)lockDialog.showModal()};
+  unlock.onclick=()=>lockDialog.close();
+
   const panel=make('dialog','pro-home-dialog precision-action-dialog');
   const heading=make('h2','',t('تصميم الشاشة الرئيسية','Home layout'));heading.id='proHomeHeading';panel.setAttribute('aria-labelledby',heading.id);
+
+  const clockSettings=make('fieldset','pro-home-clock-settings');
+  clockSettings.append(make('legend','',t('الساعة والتاريخ','Clock and date')));
+  function clockOption(caption,choices,key){
+   const label=make('label','',caption),select=make('select','');select.setAttribute('aria-label',caption);
+   for(const [id,ar,en] of choices){const option=make('option','',t(ar,en));option.value=id;select.append(option)}
+   select.value=String(clockPrefs[key]);label.append(select);clockSettings.append(label);
+   select.onchange=()=>{
+    if(!safe()){select.value=String(clockPrefs[key]);return}
+    const value=key==='date'?select.value==='true':select.value;
+    const next={...clockPrefs,[key]:value};
+    try{root.localStorage.setItem(clockKey,JSON.stringify(next))}catch{select.value=String(clockPrefs[key]);return}
+    clockPrefs=next;paintTime(lastTick);
+   };
+  }
+  clockOption(t('شكل الساعة','Clock face'),[['original','الحالية','Original'],['digital','رقمية','Digital'],['large','رقمية كبيرة','Large digital'],['analog','عقارب','Analog'],['compact','مصغرة','Compact']],'mode');
+  clockOption(t('نظام الوقت','Time format'),[['original','إعدادك الحالي','Current setting'],['12','١٢ ساعة','12-hour'],['24','٢٤ ساعة','24-hour']],'format');
+  clockOption(t('التاريخ','Date'),[['true','إظهار','Show'],['false','إخفاء','Hide']],'date');
+  const miniLabel=make('label','pro-home-mini-opt',t('إظهار كارت الخريطة في اللوحة الذكية','Show map card in Smart Dashboard'));
+  const miniToggle=make('input','','');miniToggle.type='checkbox';miniToggle.checked=mini;miniToggle.setAttribute('aria-label',miniLabel.textContent);miniLabel.prepend(miniToggle);
+  miniToggle.onchange=()=>{
+   if(!safe()){miniToggle.checked=mini;return}
+   try{root.localStorage.setItem(miniKey,miniToggle.checked?'yes':'no')}catch{miniToggle.checked=mini;return}
+   mini=miniToggle.checked;apply(draft||saved);
+  };
   const row=make('header','cockpit-dialog-heading');row.append(heading);
   const close=btn(t('إغلاق','Close'),'precision-action-close');row.append(close);panel.append(row);close.onclick=()=>panel.close();
-  const options=make('div','pro-home-options');panel.append(options);doc.body.append(panel);
+  const options=make('div','pro-home-options');panel.append(options,clockSettings,miniLabel);doc.body.append(panel);
   const toolbar=make('aside','pro-home-preview-bar');toolbar.setAttribute('aria-label',t('معاينة التصميم','Layout preview'));toolbar.hidden=true;
   const badge=make('strong','','');badge.setAttribute('role','status');
-  const save=btn(t('اعتماد','Apply'));const cancel=btn(t('رجوع','Cancel'));toolbar.append(badge,save,cancel);body.append(toolbar);
+  const save=btn(t('اعتماد','Apply'));const cancel=btn(t('رجوع','Cancel'));
+  const customize=btn(t('ترتيب الكروت','Arrange cards'));customize.hidden=true;
+  toolbar.append(badge,save,cancel,customize);body.append(toolbar);
+  const cardDialog=make('dialog','pro-home-dialog precision-action-dialog');
+  const cardHeading=make('h2','','');cardHeading.id='proHomeCardsTitle';cardHeading.textContent=t('ترتيب الكروت','Arrange cards');cardDialog.setAttribute('aria-labelledby',cardHeading.id);
+  const cardBack=btn(t('عرض المعاينة','View preview'));
+  const defaults=btn(t('استعادة ترتيب النمط','Reset card order'));
+  const cardBox=make('div','pro-home-card-editor');cardDialog.append(cardHeading,cardBox,defaults,cardBack);body.append(cardDialog);
+  const cards={clock:clockHost,vehicle:stage.querySelector('.auto-vehicle'),media:stage.querySelector('.auto-media')};
+  const cardNames={clock:t('الساعة','Clock'),vehicle:t('المركبة','Vehicle'),media:t('الوسائط','Media')};
+  const customizable=id=>['smart','classic'].includes(id);
+  function putCards(id){
+   const tuning=customizable(id)?normalizeCards(draft===id&&cardDraft?cardDraft:savedCards[id]):null;
+   for(const el of Object.values(cards)){el.style.removeProperty('--p4-target-area');delete el.dataset.proHomeCardSize}
+   if(tuning){
+    const areas=cardIds.map(key=>root.getComputedStyle(cards[key]).getPropertyValue('--p4-area').trim());
+    tuning.order.forEach((key,index)=>{const el=cards[key];if(areas[index])el.style.setProperty('--p4-target-area',areas[index]);el.dataset.proHomeCardSize=tuning.sizes[key]});
+   }
+  }
+  function redrawCards(){
+   if(!cardDraft)return;
+   cardBox.replaceChildren();
+   for(const [index,key] of cardDraft.order.entries()){
+    const row=make('div','pro-home-card-row');
+    row.append(make('strong','',cardNames[key]));
+    for(const [direction,name] of [[-1,t('تقديم','Move earlier')],[1,t('تأخير','Move later')]]){
+     const option=btn(name);option.disabled=!Number.isInteger(index+direction)||index+direction<0||index+direction>=cardDraft.order.length;
+     option.setAttribute('aria-label',name+': '+cardNames[key]);option.dataset.move=key+':'+direction;
+     option.onclick=()=>{
+      if(!safe()||!cardDraft)return;
+      const target=index+direction;[cardDraft.order[index],cardDraft.order[target]]=[cardDraft.order[target],cardDraft.order[index]];
+      putCards(draft);redrawCards();(cardBox.querySelector('[data-move="'+key+':'+direction+'"]:not(:disabled)')||cardBox.querySelector('[data-move="'+key+':'+(-direction)+'"]:not(:disabled)'))?.focus();
+     };row.append(option);
+    }
+    const size=make('select','','');size.setAttribute('aria-label',t('حجم ','Size: ')+cardNames[key]);
+    for(const [id,title] of [['standard',t('قياسي','Standard')],['compact',t('صغير','Compact')]]){const option=make('option','',title);option.value=id;size.append(option)}
+    size.value=cardDraft.sizes[key];size.onchange=()=>{if(safe()&&cardDraft){cardDraft.sizes[key]=size.value;putCards(draft)}};row.append(size);cardBox.append(row);
+   }
+  }
+  customize.onclick=()=>{if(safe()&&customizable(draft)&&cardDraft){redrawCards();cardDialog.showModal()}};
+  cardBack.onclick=()=>cardDialog.close();
+  defaults.onclick=()=>{if(safe()&&customizable(draft)){cardDraft=normalizeCards();putCards(draft);redrawCards()}};
+
   const launch=btn(t('كل التطبيقات','All apps'),'pro-home-open-apps');launch.hidden=true;
   launch.onclick=()=>doc.querySelector('.precision-sidebar [data-auto-action="apps"]')?.click();
   const launcherIntro=make('section','pro-home-launcher-intro auto-surface');launcherIntro.hidden=true;
@@ -46,11 +166,14 @@
   const status=make('p','pro-home-feedback');status.setAttribute('role','status');settings.prepend(status);
   function apply(id){
    if(id==='original')delete body.dataset.proHomeLayout;else body.dataset.proHomeLayout=id;
+   if(id==='smart'&&mini)body.dataset.proHomeMiniMap='true';else delete body.dataset.proHomeMiniMap;
+   customize.hidden=!customizable(id)||draft===null;
+   putCards(id);
    launch.hidden=launcherIntro.hidden=id!=='apps';
    mapButton.hidden=id!=='classic'&&id!=='smart';
    doc.dispatchEvent(new CustomEvent('tabloh-pro-home-layout-changed',{detail:{layout:id}}));
   }
-  function cancelPreview(){draft=null;toolbar.hidden=true;apply(saved)}
+  function cancelPreview(){if(cardDialog.open)cardDialog.close();draft=null;cardDraft=null;toolbar.hidden=true;apply(saved)}
   toolbar.id='tablohProHomePreview';cancel.dataset.proHomeCancel='true';
   function show(){
    options.replaceChildren();
@@ -60,7 +183,7 @@
     if(id===saved)b.append(make('small','pro-home-current',t('المستخدم حاليًا','Current layout')));
     b.onclick=()=>{
      if(!safe())return;
-     draft=id;panel.close();const parent=settings.closest('details');if(parent?.open)parent.open=false;
+     draft=id;cardDraft=customizable(id)?normalizeCards(savedCards[id]):null;panel.close();const parent=settings.closest('details');if(parent?.open)parent.open=false;
      apply(id);badge.textContent=t('معاينة: ','Preview: ')+t(labels[0],labels[1]);toolbar.hidden=false;cancel.focus();
     };options.append(b)
    }
@@ -69,15 +192,18 @@
   entry.onclick=()=>{if(safe())show()};
   save.onclick=()=>{
    if(!safe()||draft===null)return;
-   try{root.localStorage.setItem(KEY,draft)}catch{badge.textContent=t('تعذّر حفظ التصميم','Could not save this layout');return}
-   saved=draft;draft=null;toolbar.hidden=true;apply(saved);
+   try{if(cardDraft){const next={...savedCards,[draft]:cardDraft};root.localStorage.setItem(arrangementKey,JSON.stringify(next));savedCards=next}root.localStorage.setItem(KEY,draft)}catch{badge.textContent=t('تعذّر حفظ التصميم','Could not save this layout');return}
+   saved=draft;draft=null;cardDraft=null;toolbar.hidden=true;apply(saved);
   };
   cancel.onclick=cancelPreview;
-  doc.addEventListener('keydown',e=>{if(draft!==null&&e.key==='Escape'){e.preventDefault();cancelPreview()}});
+  root.addEventListener('resize',()=>{if(!frame)frame=root.requestAnimationFrame(()=>{frame=0;putCards(draft||saved)})});
+  doc.addEventListener('keydown',e=>{if(draft!==null&&!cardDialog.open&&e.key==='Escape'){e.preventDefault();cancelPreview()}});
   let previousLocked=null;
   function guard(){
    const locked=!safe();if(locked!==previousLocked){entry.disabled=locked;
    status.textContent=locked?t('غيّر التصميم بعد التوقف.','Customize when parked.'):'';previousLocked=locked}
+   touchLock.disabled=locked||navActive||tripActive;
+   if(touchLock.disabled&&lockDialog.open)lockDialog.close();
    if(locked){if(panel.open)panel.close();if(draft!==null)cancelPreview()}
   }
   root.addEventListener('tabloh-speed-reading',e=>{

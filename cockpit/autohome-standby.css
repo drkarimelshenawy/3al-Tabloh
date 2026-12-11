@@ -231,3 +231,10 @@
  .tabloh-standby[data-controls=on]:not([data-theme=night-tunnel]) .standby-transport{left:auto;right:max(12px,env(safe-area-inset-right));bottom:var(--saver-footer);translate:none}
  .tabloh-standby[data-theme=night-tunnel] .standby-time{font-size:clamp(25px,calc(min(8vw,23dvh) * var(--clock-scale)),75px)}
 }
+
+.standby-face .standby-watch{translate:var(--standby-shift-x,0) var(--standby-shift-y,0)}
+.standby-face .standby-vehicle-art[hidden]{display:none!important}
+.standby-face .standby-vehicle-art{position:absolute;inset:auto 10% 9%;height:min(27vh,168px);text-align:center;pointer-events:none}
+.standby-face .standby-vehicle-art img{height:100%;width:100%;object-fit:contain;opacity:.65}
+.tabloh-standby[data-theme=vehicle]:has(.standby-vehicle-art:not([hidden])) .standby-watch{margin-block-end:min(25vh,160px)}
+.tabloh-standby[data-theme=minimal] .standby-watch{color:#eee;font-size:clamp(42px,13vmin,104px)}

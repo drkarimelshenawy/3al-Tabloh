@@ -1,16 +1,20 @@
 /* AutoHome-only standby. Screen awake only while showing; locking is optional. */
 (function(root){'use strict';
- const themes=['signature','mono','night','split','orbit','instrument','led','mono-xl','flip-gt','champagne','midnight','sport-analog','night-tunnel'], palettes=['green','ice','gold'], sizes=['small','medium','large'], key='3al-tabloh:autohome:standby:v1';
+ const idleChoices=[0,60,180,300,600];
+ const themes=['signature','mono','night','split','orbit','instrument','led','mono-xl','flip-gt','champagne','midnight','sport-analog','night-tunnel','vehicle','minimal'], palettes=['green','ice','gold'], sizes=['small','medium','large'], key='3al-tabloh:autohome:standby:v1';
  function preferences(value){
   const p=value&&typeof value==='object'?value:{};
-  return {theme:themes.includes(p.theme)?p.theme:'signature',doubleTap:p.doubleTap!==false,
+  return {idleSeconds:idleChoices.includes(p.idleSeconds)?p.idleSeconds:0,theme:themes.includes(p.theme)?p.theme:'signature',doubleTap:p.doubleTap!==false,
    format:p.format==='12'?'12':'24',palette:palettes.includes(p.palette)?p.palette:'green',controls:p.controls===true,size:sizes.includes(p.size)?p.size:'medium',date:p.date===true,music:p.music===true,battery:p.battery===true,
    dim:Number.isInteger(p.dim)?Math.max(35,Math.min(100,p.dim)):85};
  }
  function angles(hour,minute){return {hour:(hour%12)*30+minute/2,minute:minute*6}}
  function isDouble(first,second){return !!first&&second.at>=first.at&&second.at-first.at<=330&&Math.hypot(first.x-second.x,first.y-second.y)<=28}
- const blocksRoute=phase=>['guidance','waiting','rerouting'].includes(phase);
- if(typeof module==='object'&&module.exports)module.exports={preferences,angles,isDouble,blocksRoute};
+ const blocksRoute=phase=>['guidance','guiding','waiting','rerouting'].includes(phase);
+ function idleAllowed({stationaryAt,now,unsafe,trip,visible,busy}){
+  return visible&&!unsafe&&!trip&&!busy&&Number.isFinite(stationaryAt)&&stationaryAt<=now&&now-stationaryAt<=5000;
+ }
+ if(typeof module==='object'&&module.exports)module.exports={preferences,angles,isDouble,blocksRoute,idleAllowed};
  if(!root.document)return;
  const doc=root.document;
  const sportsDigits=[
@@ -86,6 +90,7 @@
   const orbit=node('div','standby-orbit');orbit.setAttribute('aria-hidden','true');
   const art=node('img','standby-tunnel-art');art.alt='';art.setAttribute('aria-hidden','true');art.decoding='async';
   face.append(art);
+  const vehicleArt=node('div','standby-vehicle-art');vehicleArt.hidden=true;face.append(vehicleArt);
   const designer={};
   const digitalClock=new Intl.DateTimeFormat(lang,{hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
   const digital12=new Intl.DateTimeFormat(lang,{hour:'2-digit',minute:'2-digit',hourCycle:'h12'});
@@ -140,6 +145,10 @@
    splitH.textContent=h;splitM.textContent=m;
    const a=angles(now.getHours(),now.getMinutes());hour.style.setProperty('--angle',a.hour+'deg');minute.style.setProperty('--angle',a.minute+'deg');
    orbit.style.setProperty('--arc',now.getMinutes()*6+'deg');date.textContent=dateFmt.format(now);
+   if(now.getMinutes()!==Number(face.dataset.driftMinute)){
+    const m=now.getMinutes();face.dataset.driftMinute=String(m);
+    face.style.setProperty('--standby-shift-x',(m%5-2)*2+'px');face.style.setProperty('--standby-shift-y',((m*3)%5-2)*2+'px');
+   }
    const dial=designer[shown.theme], seconds=now.getSeconds(), highRate=shown.theme==='sport-analog';
    if(dial){
     const mid=now.getMinutes()+(highRate?seconds/60:0),rot=angles(now.getHours(),mid);
@@ -211,9 +220,36 @@
    if(!standby.open){open();if(!standby.open)returnToAutoHome()}
   });
   root.addEventListener('pageshow',()=>{leaving=false;returning=false});
+  let idleTimer=0,idleSince=Date.now(),stationaryAt=null,tripActive=false;
+  const cancelIdle=()=>{root.clearTimeout(idleTimer);idleTimer=0};
+  const idleEnabled=()=>prefs.idleSeconds>0&&!doc.hidden&&safe()&&!tripActive&&!gated();
+  const gated=()=>!!doc.querySelector('dialog[open], #cockpit > details[open], #tablohProHomePreview:not([hidden])');
+  function scheduleIdle(){
+   if(idleTimer||!idleEnabled())return;
+   const remaining=prefs.idleSeconds*1000-(Date.now()-idleSince);
+   if(remaining<=0&&!idleAllowed({stationaryAt,now:Date.now(),unsafe:!safe(),trip:tripActive,visible:!doc.hidden,busy:gated()}))return;
+   idleTimer=root.setTimeout(()=>{
+    idleTimer=0;
+    if(idleEnabled()&&idleAllowed({stationaryAt,now:Date.now(),unsafe:!safe(),trip:tripActive,visible:!doc.hidden,busy:gated()}))open();
+   },Math.max(0,remaining));
+  }
+  function bumpIdle(){idleSince=Date.now();cancelIdle();scheduleIdle()}
+  doc.addEventListener('pointerdown',bumpIdle,{passive:true});
+  doc.addEventListener('keydown',bumpIdle);
+  doc.addEventListener('toggle',e=>{if(e.target.matches?.('dialog, #cockpit > details'))bumpIdle()},true);
+  root.addEventListener('tabloh-speed-reading',e=>{
+   const r=e.detail,now=Date.now();
+   if(!['gps','obd'].includes(r?.source)||!Number.isFinite(r.timestamp)||r.timestamp>now)return;
+   if(!Number.isFinite(r.kmh)||r.kmh<0||r.kmh>=1){stationaryAt=null;bumpIdle();return}
+   stationaryAt=r.timestamp;scheduleIdle();
+  });
+  root.addEventListener('tabloh-trip-summary',e=>{
+   const next=['running','paused','recording'].includes(e.detail?.phase);
+   if(next!==tripActive){tripActive=next;bumpIdle()}
+  });
   function open(){
    tap=null;down=null;
-   if(!safe()||returning||standby.open||doc.querySelector('dialog[open], #cockpit > details[open]'))return;
+   if(!safe()||returning||standby.open||gated())return;
    present(prefs,false);
   }
   function present(config,draft){
@@ -223,6 +259,13 @@
    closePreview.hidden=!draft;lock.hidden=draft||!android();
    face.style.setProperty('--standby-dim',String((shown.theme==='night'?0.76:1)*shown.dim/100));
    art.hidden=shown.theme!=='night-tunnel';
+   vehicleArt.replaceChildren();vehicleArt.hidden=true;
+   if(shown.theme==='vehicle'){
+    const photo=stage.querySelector('.auto-vehicle .garage-photo');
+    if(photo?.complete&&photo.naturalWidth>0&&(photo.src.startsWith('data:image/')||photo.src.startsWith(location.origin+'/'))){
+     const copy=photo.cloneNode();copy.removeAttribute('id');copy.alt='';vehicleArt.append(copy);vehicleArt.hidden=false;
+    }
+   }
    if(!art.hidden&&!art.hasAttribute('src'))art.src='standby-night-tunnel.svg';
    if(['champagne','midnight','sport-analog'].includes(shown.theme)&&!designer[shown.theme])designer[shown.theme]=instrumentDial(shown.theme);
    const nodes={signature:[analog,analogReadout],mono:[digital,meridiem],night:[digital,meridiem],split:[split,meridiem],orbit:[orbit,digital,meridiem],instrument:[analog,analogReadout],led:[digital,meridiem]};
@@ -235,16 +278,16 @@
   }
   function syncSafety(){
    start.disabled=!safe();
-   if(!safe()){if(standby.open)standby.close();doc.querySelector('.standby-settings[open]')?.close()}
+   if(!safe()){cancelIdle();if(standby.open)standby.close();doc.querySelector('.standby-settings[open]')?.close()}
   }
   start.onclick=open;tapExit.onclick=()=>standby.close();
   standby.addEventListener('close',()=>{
-   root.clearTimeout(timer);timer=0;
+   root.clearTimeout(timer);timer=0;bumpIdle();
    if(previewing){previewing=false;shown=prefs;if(settings.open)preview.focus();return;}
    doc.dispatchEvent(new CustomEvent('tabloh-standby-visibility',{detail:{open:false}}));awake(false);returnToAutoHome();
   });
-  doc.addEventListener('visibilitychange',()=>{if(doc.hidden){awake(false);root.clearTimeout(timer);timer=0;tap=null;down=null}else{syncSafety();if(standby.open&&safe()&&!previewing)awake(true);tick()}});
-  root.addEventListener('pagehide',()=>{leaving=true;awake(false);root.clearTimeout(timer);timer=0;if(standby.open)standby.close()});
+  doc.addEventListener('visibilitychange',()=>{if(doc.hidden){cancelIdle();stationaryAt=null;awake(false);root.clearTimeout(timer);timer=0;tap=null;down=null}else{bumpIdle();syncSafety();if(standby.open&&safe()&&!previewing)awake(true);tick()}});
+  root.addEventListener('pagehide',()=>{leaving=true;cancelIdle();awake(false);root.clearTimeout(timer);timer=0;if(standby.open)standby.close()});
   root.addEventListener('tabloh-drive-navigation-summary',e=>{route=e.detail?.phase||'';syncSafety()});
   let speedTimer=0;
   root.addEventListener('tabloh-speed',e=>{
@@ -288,13 +331,18 @@
    ['instrument',say('Instrument • عداد مضيء','Instrument • illuminated dial')],['led',say('LED • أرقام كهرمانية','LED • amber digits')],
    ['mono-xl',say('Mono XL • أرقام كبيرة جدًا','Mono XL • oversized digits')],['flip-gt',say('Flip GT • لوحتان رياضيتان','Flip GT • graphite flip panels')],
    ['champagne',say('Champagne • عقارب شامبانيا','Champagne • warm analog')],['midnight',say('Midnight • عقارب جليدية','Midnight • ice analog')],
-   ['sport-analog',say('Sport Analog • عقارب رياضية','Sport Analog • illuminated dial')],['night-tunnel',say('نفق الليل • ساعة ومشهد','Night Tunnel • clock and scene')]
+   ['sport-analog',say('Sport Analog • عقارب رياضية','Sport Analog • illuminated dial')],['night-tunnel',say('نفق الليل • ساعة ومشهد','Night Tunnel • clock and scene')],
+   ['vehicle',say('ساعة المركبة','Vehicle standby')],['minimal',say('الوقت فقط','Minimal standby')]
   ]);
   const palette=select(say('لون العقارب الرياضية','Sport Analog color'),[
    ['green',say('أخضر فوسفوري','Phosphor green')],['ice',say('أزرق جليدي','Ice blue')],['gold',say('ذهبي شامبانيا','Champagne gold')]
   ]);
   const syncPalette=()=>{palette.parentElement.hidden=theme.value!=='sport-analog'};
   theme.addEventListener('change',syncPalette);
+  const idle=select(say('تشغيل تلقائي عند التوقف','Automatic standby while parked'),[
+   ['0',say('إيقاف','Off')],...idleChoices.slice(1).map(seconds=>[String(seconds),say(seconds/60+' دقيقة',seconds/60+' min')])
+  ]);
+  form.append(node('small','standby-idle-hint',say('يعمل فقط والشاشة مفتوحة وبعد تأكيد أن المركبة واقفة. لا يفتح أثناء الملاحة أو تسجيل رحلة.','Requires visible AutoHome and a fresh stationary reading. Never auto-opens during guidance or a trip.')));
   const size=select(say('حجم الساعة','Clock size'),[['small',say('صغير','Small')],['medium',say('متوسط','Medium')],['large',say('كبير','Large')]]);
   const format=select(say('نظام عرض الوقت','Time format'),[['24',say('٢٤ ساعة','24-hour')],['12',say('١٢ ساعة','12-hour')]]);
   const dim=node('input');dim.type='range';dim.min='35';dim.max='100';dim.step='5';setting(form,say('سطوع عناصر الشاشة','Clock and widget brightness'),dim);
@@ -307,20 +355,20 @@
   const save=addBtn(say('حفظ','Save'),'precision-pref-save');save.type='submit';
   const buttons=node('div','standby-settings-actions');buttons.append(preview,save);
   form.append(fieldset,buttons);settings.append(form);doc.body.append(settings);
-  const draft=()=>preferences({theme:theme.value,palette:palette.value,controls:controls.checked,size:size.value,format:format.value,
+  const draft=()=>preferences({idleSeconds:Number(idle.value),theme:theme.value,palette:palette.value,controls:controls.checked,size:size.value,format:format.value,
    dim:Number(dim.value),doubleTap:double.checked,date:showDate.checked,music:showMusic.checked,battery:showBattery.checked});
   preview.onclick=()=>{if(safe()&&settings.open&&!standby.open)present(draft(),true)};
   settings.addEventListener('close',()=>{if(previewing&&standby.open)standby.close()});
   configure.onclick=()=>{
    if(!safe()||settings.open)return;
-   theme.value=prefs.theme;palette.value=prefs.palette;controls.checked=prefs.controls;syncPalette();size.value=prefs.size;format.value=prefs.format;dim.value=String(prefs.dim);double.checked=prefs.doubleTap;
+   idle.value=String(prefs.idleSeconds);theme.value=prefs.theme;palette.value=prefs.palette;controls.checked=prefs.controls;syncPalette();size.value=prefs.size;format.value=prefs.format;dim.value=String(prefs.dim);double.checked=prefs.doubleTap;
    showDate.checked=prefs.date;showMusic.checked=prefs.music;showBattery.checked=prefs.battery;settings.showModal();
   };
   form.onsubmit=e=>{
    e.preventDefault();if(!safe()){settings.close();return}
    prefs=draft();
    try{root.localStorage.setItem(key,JSON.stringify(prefs))}catch{}
-   tap=null;down=null;settings.close();
+   tap=null;down=null;settings.close();bumpIdle();
   };
  });
 })(globalThis);

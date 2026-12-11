@@ -1,18 +1,15 @@
-# Pro Phase 04 — AutoHome: layout checkpoint
+# Pro Phase 04 — AutoHome initial device QA
 
-Base: `8a21b3bcf974d767d4c5373f078929f8a82f4b0e` (source of signed private QA 1.1.6). Backup: `backup/altabloh-before-pro-phase-04`. Phase 03 in-place upgrade and real Android device testing remain open. No distribution, Android signing changes or version bump in this checkpoint.
+Base: `8a21b3bcf974d767d4c5373f078929f8a82f4b0e` (signed private QA 1.1.6 source). Backup: `backup/altabloh-before-pro-phase-04`. This is a private checkpoint, not final Phase 04 acceptance.
 
-## In this commit
+- Settings → Appearance: original interface remains the default, with four separate layouts and live draft preview. Classic and Smart add card reordering and compact sizes; the original card content picker is reused, and hidden slots clean up instead of re-mounting another renderer.
+- Clock face, date and 12/24-hour settings reuse the clock already running in AutoHome. Smart mini map is optional and reuses the existing location/renderer; showing the card does not enable online tiles.
+- The drawer reuses native app enumeration/opening. Its AutoHome preferences cover responsive columns, names, and choosing the current, alphabetical or favorites-first order. Existing favorites and folders retain their storage keys.
+- Safety: optional in-app touch lock is separate from Android's existing device lock. Standby inactivity is opt-in and requires a recent stationary reading, foreground, no active guidance and no active trip. Vehicle standby reuses a local Garage picture when already available; otherwise it shows the clock. The existing double tap, manual entry and clock faces remain.
+- Android code audit: standard HOME intent filter + existing [RoleManager.ROLE_HOME](https://developer.android.com/reference/android/app/role/RoleManager) prompt with settings fallback. App visibility stays limited to existing launchable apps. The touch lock does not use [DevicePolicyManager](https://developer.android.com/reference/android/app/admin/DevicePolicyManager), does not lock Android or alter default HOME, and can exit through Back. OEM background-launch and system lock support are not implied.
 
-- AutoHome settings → Home layout: choose Original interface, Automotive Classic, Smart Dashboard, App Launcher or Minimal Home. The original remains the default. Preview is live but not saved until Apply. Android cockpit Back cancels instead of leaving the screen. The layout selector is locked when driving is detected.
-- Layout presets use the same DOM nodes, media, vehicle, cards, navigation and app drawer. Existing favorites, folders, vehicle selection and profiles are untouched. App Launcher opens the existing Android app drawer rather than enumerating apps twice. In Smart Dashboard, a custom navigation slot can still show the previously selected card.
-- New layouts do not show the live compact map by default. The map action in Classic and Smart uses the existing full navigation screen. Compact native renderer checks are scoped to visibility, not routing or GPS state. Drive Mode appearance is unchanged.
-- No new Android permissions, background starts, external services, images, or downloaded executable code.
+## Verification and limits
 
-## Verified
+Browser smoke: serve repository root on port 8787 (or use TABLOH_TEST_ORIGIN), then run `node tests/pro-autohome-layout-browser.cjs` with Playwright and Chromium. Four viewports in Arabic and English, including original, preview, Back, reordering/size, optional map card, clock style, saved state on reload, touch lock, drawer settings and safety gates. Native launcher API is mocked for the drawer. Browser screenshots are not Android screenshots. The legacy AutoHome matrix has an existing mismatch: it counts both the active favorites and the hidden alternate arc, reproduced on the baseline. This is not reported as a passing suite.
 
-Browser smoke script: serve the checkout root on port 8787 (or set TABLOH_TEST_ORIGIN), then run `node tests/pro-autohome-layout-browser.cjs` with Chromium and Playwright. Arabic and English, 390×844, 1024×600, 320×568 and 800×480. Covers all four previews, retained legacy nodes, Back, save/reload, existing drawer handoff and motion lock. Only the browser was exercised; SDK permissions, native application enumeration, launcher-role switching, route persistence across activities and hardware services were not tested. Works with no test vehicles or trip history; snapshots are not Android captures.
-
-## Remaining before sign-off
-
-Audit the existing launcher role and app-launch settings on Android, extend grid/folder/card customization and confirm persistence; review standby, clock modes, optional map, layout editor, onboard permissions, interface/device lock distinction, rotation, diagnostics and OEM background-start limits. Review day/night/AMOLED layouts and native insets. Measure performance on a device and try in-place upgrade, Android Home/Back and use alongside navigation, media, OBD and trip recording. Use a consolidated QA build when ready. Phase 05 stays behind this checkpoint's next work, not this commit alone.
+Still open: in-place Android upgrade and real-device HOME, Back, orientation and data retention; live map, OBD, media and trip continuity; OEM startup/lock combinations, exact performance measurements, and complete day/light/AMOLED and device-size review. The full AutoHome brief also includes additional editor, onboarding, power options, system diagnosis, content/Vehicle Studio and broader personalization work; it is not all implemented by this checkpoint. Phase 05 remains queued until Phase 04 review. No AppCore publication or notification.

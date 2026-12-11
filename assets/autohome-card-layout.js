@@ -47,8 +47,15 @@
    }
    const host=hosts[slot];if(host)host.classList.remove('autohome-slot-custom');
   }
+  function visibleInPreset(slot){
+   const preset=doc.body.dataset.proHomeLayout;
+   if(slot==='navigation')return !preset||preset==='smart';
+   if(slot==='vehicle')return !['apps','minimal'].includes(preset);
+   return true;
+  }
   function apply(){
    for(const slot of slots){
+    if(!visibleInPreset(slot)){stop(slot);continue;}
     const host=hosts[slot],kind=layout[slot],renderer=registry[kind],record=mounted.get(slot);
     if(!host||record?.kind===kind)continue;
     stop(slot);
@@ -70,6 +77,7 @@
   }
   for(const slot of slots)if(hosts[slot]){hosts[slot].classList.add('autohome-card-slot');hosts[slot].dataset.autohomeSlot=slot}
   apply();
+  doc.addEventListener('tabloh-pro-home-layout-changed',apply);
   doc.addEventListener('tabloh-cockpit-theme-changed',()=>{
    if(!isDefault)return;
    layout=defaults();apply();
