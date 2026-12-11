@@ -90,6 +90,21 @@
   if(!values.length)return null;
   return {count:values.length,min:Math.min(...values),max:Math.max(...values),mean:values.reduce((sum,value)=>sum+value,0)/values.length};
  }
+ // Combine verified scan facts with reference relationships, without inferring causes.
+ function diagnosticAssistantEvidence(report,code,reference=null){
+  const valid=value=>typeof value==='string'&&/^[PCBU][0-3][0-9A-F]{3}$/.test(value);
+  if(!valid(code)||!report)return null;
+  const modes=['storedDtc','pendingDtc','permanentDtc'];
+  const confirmed=new Set(modes.flatMap(key=>Array.isArray(report[key])?report[key].filter(valid):[]));
+  if(!confirmed.has(code))return null;
+  const categories=modes.filter(key=>Array.isArray(report[key])&&report[key].includes(code));
+  const incomplete=modes.filter(key=>!Array.isArray(report[key])||report.dtcEvidence?.[key]?.partial===true);
+  const controllers=[...new Set(categories.flatMap(key=>(Array.isArray(report.dtcEvidence?.[key]?.controllers)?report.dtcEvidence[key].controllers:[])
+   .filter(row=>Array.isArray(row?.codes)&&row.codes.includes(code)&&typeof row.source==='string'&&/^(?:7E[89A-F]|18DAF1[0-9A-F]{2})$/.test(row.source)).map(row=>row.source)))];
+  const relatedObserved=[...new Set((Array.isArray(reference?.related)?reference.related:[]).filter(value=>valid(value)&&value!==code&&confirmed.has(value)))];
+  const freezeCodeReported=Array.isArray(report.freezeFrame?.['02']?.dtc)&&report.freezeFrame['02'].dtc.includes(code);
+  return {code,categories,incomplete,controllers,relatedObserved,freezeCodeReported,mil:typeof report.readiness?.mil==='boolean'?report.readiness.mil:null};
+ }
  function nativeHost(w){if((w?.TablohNativeApp||w?.Capacitor?.isNativePlatform?.()===true)&&typeof w.Capacitor?.registerPlugin==='function')return w;try{const p=w?.parent;if(p&&p!==w&&p.location.origin===w.location.origin&&p.TablohNativeApp&&typeof p.Capacitor?.registerPlugin==='function')return p}catch{}return null}
  function available(w,kind){const host=nativeHost(w);return !!(Object.hasOwn(TRANSPORTS,kind)&&host?.Capacitor?.isPluginAvailable?.(TRANSPORTS[kind])===true)}
  function options(kind,params){
@@ -542,7 +557,45 @@
    }
    details.append(summary,readiness,freeze);
    const title=heading?node('h4','obd-group-title',heading):null;
-   target.replaceChildren(...(title?[title]:[]),list,details);target.hidden=false;
+   const assistant=node('section','obd-sensor-group'),assistantTitle=node('h4','obd-group-title',t('المساعد التشخيصي','Diagnostic assistant'));
+   assistant.append(assistantTitle,node('p','obd-dashboard-subtitle',t('النتائج من الفحص؛ الأسباب من مرجع عام وليست أعطالًا مؤكدة.','Scan facts and generic reference possibilities are separate; no confirmed root cause.')));
+   const codes=[...new Set(['storedDtc','pendingDtc','permanentDtc'].flatMap(key=>Array.isArray(report[key])?report[key].filter(code=>typeof code==='string'&&/^[PCBU][0-3][0-9A-F]{3}$/.test(code)):[]))];
+   const names={storedDtc:t('محفوظة','Stored'),pendingDtc:t('معلقة','Pending'),permanentDtc:t('دائمة','Permanent')};
+   if(!codes.length)assistant.append(node('p',null,t('لا توجد أكواد مؤكدة متاحة للشرح في هذا الفحص.','No verified codes available to explain in this scan.')));
+   for(const code of codes.slice(0,64)){
+    const panel=node('details','obd-details'),caption=node('summary',null,code),body=node('div','obd-result-detail-body');
+    panel.append(caption,body);assistant.append(panel);
+    let loaded=false,pending=false;
+    panel.addEventListener('toggle',async()=>{
+     if(!panel.open||loaded||pending||isDriving()||doc.hidden)return;
+     pending=true;
+     const core=root.TablohDiagnostics;let reference=null,referenceFailed=false;
+     body.textContent=t('جارٍ تحميل الشرح المحلي…','Loading local explanation…');
+     try{if(core?.hasDetail?.(code))reference=await core.detail(code)}catch{referenceFailed=true}
+     finally{pending=false}
+     if(!panel.isConnected||!panel.open||isDriving()||doc.hidden){body.replaceChildren();return}
+     const facts=diagnosticAssistantEvidence(report,code,reference);if(!facts)return;
+     body.replaceChildren();
+     const line=(label,value)=>{body.append(node('h5',null,label),node('p',null,value))};
+     line(t('المؤكد من الفحص','Verified scan evidence'),facts.categories.map(key=>names[key]).join(' · '));
+     if(facts.controllers.length)line(t('عناوين ECU المؤكدة','Verified ECU addresses'),facts.controllers.join(', '));
+     if(facts.incomplete.length)line(t('أقسام لم تُستكمل','Incomplete categories'),facts.incomplete.map(key=>names[key]).join(' · '));
+     if(facts.mil!==null)line(t('حالة MIL المسجلة','Recorded MIL state'),facts.mil?t('مضيئة','ON'):t('مطفأة','OFF'));
+     if(facts.freezeCodeReported)line(t('اللقطة المجمدة','Freeze frame'),t('ظهر الكود في رد كود اللقطة؛ لم يُتحقق من أن كل قراءات اللقطة صادرة من نفس الوحدة.','Code appears in the freeze-frame code response; common ECU origin of all frame values is unverified.'));
+     if(reference){
+      line(t('التفسير المرجعي','Reference explanation'),language()==='ar'&&reference.explanationAr?reference.explanationAr:reference.explanationEn);
+      for(const [title,items] of [[t('أسباب محتملة — نص المصدر بالإنجليزية','Possible causes'),reference.causesEn],[t('أعراض محتملة — نص المصدر بالإنجليزية','Possible symptoms'),reference.symptomsEn]]){
+       if(!items.length)continue;const ul=node('ul',null);ul.lang='en';ul.dir='ltr';for(const value of items)ul.append(node('li',null,value));body.append(node('h5',null,title),ul);
+      }
+      if(facts.relatedObserved.length)line(t('أكواد مرتبطة مرجعيًا وظهرت في الفحص','Reference-related codes observed in this scan'),facts.relatedObserved.join(', '));
+      const link=node('a',null,'OBDex · CC0-1.0');link.href=reference.source;link.target='_blank';link.rel='noopener noreferrer';body.append(link);
+     }else line(t('حدود الشرح','Explanation limits'),referenceFailed?t('تعذر تحميل المرجع المحلي؛ أعد فتح التفاصيل للمحاولة.','Local reference could not be loaded; reopen to retry.'):t('لا يتوفر شرح تفصيلي معتمد لهذا الكود هنا.','No curated detailed explanation available here.'));
+     line(t('الخطوة التالية','Next step'),t('احتفظ بنتيجة الفحص واللقطة المتاحة، وراجع بيانات المركبة وإجراءات الفحص الخاصة بها مع فني متخصص قبل تغيير أي قطعة.','Keep the scan and available freeze frame; consult vehicle-specific service information and a technician before replacing parts.'));
+     loaded=!referenceFailed;
+    });
+   }
+   if(codes.length>64)assistant.append(node('p',null,t('يعرض المساعد أول 64 كودًا؛ باقي الأكواد موجودة في نتائج الفحص.','Assistant shows the first 64 codes; all codes remain in scan results.')));
+   target.replaceChildren(...(title?[title]:[]),list,details,assistant);target.hidden=false;
   }
   const chartWrap=node('section','obd-chart'),chartTitle=node('h3','obd-group-title',t('اتجاه القراءة في الجلسة','Session trend'));
   const chart=doc.createElementNS('http://www.w3.org/2000/svg','svg'),line=doc.createElementNS('http://www.w3.org/2000/svg','polyline'),series=[];
@@ -796,7 +849,7 @@
   root.addEventListener('pagehide',()=>clearTimeout(retryTimer));
   doc.addEventListener('visibilitychange',()=>{if(doc.hidden)clearTimeout(retryTimer)});
  }
- const api=Object.freeze({TRANSPORTS,PIDS,EXTRA,available,options,snapshot,livePollPlan,allowOptionalRead,selfTest,adapterPrecheck,adapterStabilityCheck,readingState,capabilitySnapshot,vehicleHealthSnapshot,liveSeriesStats,scanDiagnostics,init});
+ const api=Object.freeze({TRANSPORTS,PIDS,EXTRA,available,options,snapshot,livePollPlan,allowOptionalRead,selfTest,adapterPrecheck,adapterStabilityCheck,readingState,capabilitySnapshot,vehicleHealthSnapshot,liveSeriesStats,diagnosticAssistantEvidence,scanDiagnostics,init});
  root.TablohObdTransports=api;
  if(typeof module!=='undefined'&&module.exports)module.exports=api;
  if(typeof document!=='undefined')document.addEventListener('DOMContentLoaded',init);
