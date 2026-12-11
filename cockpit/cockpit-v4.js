@@ -209,11 +209,11 @@
     canvas.addEventListener('click',event=>event.stopPropagation());
     const openLiveMap=event=>{
      if(!safe()||!map)return;
-     const c=map.getCenter(),zoom=map.getZoom();
-     doc.dispatchEvent(new CustomEvent('tabloh-open-navigation-map',{detail:{trigger:event?.detail?.trigger,center:[c.lat,c.lng],zoom,following:follow,fix:validFix(lastFix)?lastFix:null,mapFix:mapFixValid(lastFix)?lastFix:null,lastKnown}}));
+     const c=event?.latlng||map.getCenter(),zoom=map.getZoom();
+     doc.dispatchEvent(new CustomEvent('tabloh-open-navigation-map',{detail:{trigger:event?.detail?.trigger,center:[c.lat,c.lng],zoom,cardTap:!!event?.latlng,following:event?.latlng?false:follow,fix:validFix(lastFix)?lastFix:null,mapFix:mapFixValid(lastFix)?lastFix:null,lastKnown}}));
     };
     // Leaflet suppresses click after drag/zoom. Its controls and the recenter button never reach this map event.
-    if(doc.body.dataset.runtime!=='drive')map.on('click',openLiveMap);
+    map.on('click',openLiveMap);
     preview.addEventListener('tabloh-expand-live-map',openLiveMap,{signal:canvasOpen.signal});
     canvas.addEventListener('keydown',event=>event.stopPropagation());
     recenter=el('button');recenter.type='button';recenter.className='cockpit-v4-map-control cockpit-v4-map-recenter';

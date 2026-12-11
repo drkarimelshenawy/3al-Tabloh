@@ -28,6 +28,18 @@ document.addEventListener('DOMContentLoaded',()=>queueMicrotask(()=>queueMicrota
  }
  const nav=document.querySelector('.auto-nav');nav.querySelector('.nav-compass').classList.add('precision-nav-art');
  const preview=nav.querySelector('.nav-compass');preview.dataset.preview=say('معاينة','Preview');preview.setAttribute('role',mode==='drive'?'group':'button');preview.setAttribute('aria-label',mode==='drive'?say('كارت الخريطة','Map card'):say('فتح الخريطة الكبيرة','Open expanded map'));if(mode!=='drive'){preview.tabIndex=0;preview.addEventListener('click',()=>{if(preview.dataset.liveMap==='true'){preview.dispatchEvent(new Event('tabloh-expand-live-map'));return}const panel=document.getElementById('navigationPanel');if(panel?.querySelector('.tabloh-map'))document.dispatchEvent(new Event('tabloh-open-navigation-map'));else nav.querySelector('[data-auto-action=navigation]')?.click()});preview.addEventListener('keydown',event=>{if(event.target===preview&&(event.key==='Enter'||event.key===' ')){event.preventDefault();preview.click()}})}
+ if(mode==='drive'){
+  preview.tabIndex=0;
+  const expandFromCard=event=>{
+   if(event.target.closest?.('button,a,input,select,.drive-next-turn-dismiss,.cockpit-v4-map'))return;
+   const r=preview.getBoundingClientRect();
+   const fraction=event.type==='click'&&r.width>0&&r.height>0&&event.detail!==0
+     ?{x:Math.min(1,Math.max(0,(event.clientX-r.left)/r.width)),y:Math.min(1,Math.max(0,(event.clientY-r.top)/r.height))}:null;
+   document.dispatchEvent(new CustomEvent('tabloh-open-navigation-map',{detail:{trigger:preview,cardFraction:fraction}}));
+  };
+  preview.addEventListener('click',expandFromCard);
+  preview.addEventListener('keydown',event=>{if(event.target===preview&&(event.key==='Enter'||event.key===' ')){event.preventDefault();expandFromCard(event)}});
+ }
  const destination=nav.querySelector('[data-auto-action="navigation"]');
  if(destination){
   const mapLabel=say('فتح الخريطة الكبيرة','Open expanded map');

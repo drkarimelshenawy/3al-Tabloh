@@ -51,6 +51,8 @@
    dismissDialog(dialog);
    return 'cockpit-dialog';
   }
+  const quick = doc.querySelector('#tablohQuickNav:not([hidden]) header button:last-child');
+  if (quick) { quick.click(); return 'cockpit-quick-navigation'; }
   // Vehicle choices are an anchored DOM popup, not a <dialog> or details.
   if (doc.querySelector('#portraitTripVehicles:not([hidden])')) {
    const vehicle = doc.querySelector('.portrait-vehicle-pick[aria-expanded="true"]:not(:disabled)');

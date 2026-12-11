@@ -118,6 +118,9 @@ public class TablohNavigationPlugin extends Plugin {
                         }
                         navigationMap.layout(data, mode);
                         break;
+                    case "compactPoint":
+                        call.resolve(navigationMap == null ? new JSObject() : navigationMap.compactPoint(data));
+                        return;
                     case "camera":
                         if (navigationMap != null) navigationMap.camera(data);
                         break;

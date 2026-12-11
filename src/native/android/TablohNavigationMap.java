@@ -103,6 +103,7 @@ final class TablohNavigationMap {
     private boolean scaling, userCameraChange, manualExploring;
     private final Runnable nextVehicleFrame = this::advanceVehicle;
     private String destination = EMPTY;
+    private String origin = EMPTY;
     private JSObject pendingCamera;
     private JSObject pendingFit;
     private boolean stale;
@@ -276,6 +277,16 @@ final class TablohNavigationMap {
         return false;
     }
 
+    JSObject compactPoint(JSObject data) {
+        double x = data.optDouble("x"), y = data.optDouble("y");
+        if (!compact || !running || map == null || view.getWidth() <= 0 || view.getHeight() <= 0
+                || !Double.isFinite(x) || !Double.isFinite(y) || x < 0 || x > 1 || y < 0 || y > 1)
+            return new JSObject();
+        LatLng point = map.getProjection().fromScreenLocation(new PointF(
+            (float) (x * view.getWidth()), (float) (y * view.getHeight())));
+        return new JSObject().put("lat", point.getLatitude()).put("lon", point.getLongitude());
+    }
+
     private void sendPoint(String name, LatLng point) {
         event.accept(name, new JSObject().put("lat", point.getLatitude()).put("lon", point.getLongitude()));
     }
@@ -441,6 +452,10 @@ final class TablohNavigationMap {
             }
             alternatives = "{\"type\":\"FeatureCollection\",\"features\":[" + features + "]}";
             source("tabloh-route-alternatives", alternatives);
+        }
+        if (data.has("origin")) {
+            origin = pointGeometry(data.getJSObject("origin"));
+            source("tabloh-origin", origin);
         }
         if (data.has("destination")) {
             destination = pointGeometry(data.getJSObject("destination"));
@@ -650,6 +665,7 @@ final class TablohNavigationMap {
             loaded.addSource(new GeoJsonSource("tabloh-route", route));
             loaded.addSource(new GeoJsonSource("tabloh-route-remaining", remainingRoute));
             loaded.addSource(new GeoJsonSource("tabloh-destination", destination));
+            loaded.addSource(new GeoJsonSource("tabloh-origin", origin));
             loaded.addSource(new GeoJsonSource("tabloh-vehicle", vehicle));
             loaded.addLayer(new LineLayer("tabloh-route-outline", "tabloh-route").withProperties(
                 lineColor(routeOutlineColor()), lineWidth(10f), lineCap("round"), lineJoin("round")));
@@ -660,6 +676,8 @@ final class TablohNavigationMap {
             loaded.addLayer(new LineLayer("tabloh-route-remaining", "tabloh-route-remaining").withProperties(
                 lineColor(routeColor()), lineWidth(6f), lineCap("round"), lineJoin("round")));
             updateRoutePalette();
+            loaded.addLayer(new CircleLayer("tabloh-origin", "tabloh-origin").withProperties(
+                circleColor(0xff6e4aa0), circleRadius(7f), circleStrokeWidth(2f), circleStrokeColor(Color.WHITE)));
             loaded.addLayer(new CircleLayer("tabloh-destination", "tabloh-destination").withProperties(
                 circleColor(0xfff45463), circleRadius(7f), circleStrokeWidth(2f), circleStrokeColor(Color.WHITE)));
             loaded.addLayer(new CircleLayer("tabloh-vehicle", "tabloh-vehicle")

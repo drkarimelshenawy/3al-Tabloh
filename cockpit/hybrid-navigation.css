@@ -455,3 +455,100 @@ body.precision-ui[data-runtime=drive] .navigation-tools:has([data-nav-live-toggl
 
 .drive-route-line .drive-route-completed{fill:none;stroke:#798995;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
 .drive-next-turn .drive-next-turn-trip:not([hidden]){color:#ffe0a0;background:#261c10;border:1px solid #a07d47;border-radius:6px;padding:.18em .45em}
+
+/* Quick directions is a card-side sheet, not a dimming modal. Both surfaces
+   move the very same picker and comparison controls between their slots. */
+.tabloh-route-plan[hidden],.tabloh-origin-choices[hidden],#tablohQuickNav[hidden]{display:none!important}
+.tabloh-route-plan{display:grid;gap:3px;min-width:0;padding:5px;border-radius:12px;background:var(--panel,#102838);color:var(--text,#f1f8ff);border:1px solid #547488}
+#navJourney>.tabloh-nav-map-tools>.tabloh-route-plan{display:none}
+#navigationPanel.tabloh-map-expanded #navJourney>.tabloh-nav-map-tools>.tabloh-route-plan:not([hidden]){display:grid;flex:1 1 min(100%,420px);min-width:0;align-self:start}
+.tabloh-route-plan .tabloh-plan-row{display:flex;align-items:center;gap:8px;min-height:38px;padding:5px 9px;text-align:start;background:transparent;border:0;border-radius:8px;color:inherit;min-width:0;font:inherit}
+.tabloh-plan-row+.tabloh-plan-row{border-block-start:1px solid #4a6372}
+.tabloh-plan-row .tabloh-plan-label{min-inline-size:28px;color:#eac991;font-weight:650}
+.tabloh-plan-row bdi{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.tabloh-origin-choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.tabloh-origin-choices button{min-height:44px;padding:4px!important;font-size:.78rem;line-height:1.15}
+#tablohQuickNav{position:fixed;z-index:800;box-sizing:border-box;display:flex;flex-direction:column;gap:6px;min-width:0;overflow:hidden;padding:9px;direction:inherit;border:1px solid #537188;border-radius:16px;background:var(--panel,#0d2232);color:var(--text,#edf6fa);box-shadow:0 10px 26px #03101bb8;font:inherit}
+#tablohQuickNav header{display:flex;gap:5px;align-items:center;flex:none}
+#tablohQuickNav header strong{margin-inline-end:auto;font-size:.92rem;color:#efcf96}
+#tablohQuickNav button{font:inherit;color:inherit;border:1px solid #547488;border-radius:9px;background:var(--tile,#172f43);min-height:38px;padding:4px 8px;box-shadow:none;cursor:pointer}
+#tablohQuickNav header button{width:40px;display:grid;place-items:center;flex:none;padding:3px}
+#tablohQuickNav .tabloh-quick-body{min-width:0;display:flex;flex-direction:column;gap:5px;overflow:hidden;min-height:0}
+#tablohQuickNav .tabloh-nav-picker{display:flex;flex-direction:column;gap:4px;min-height:0;overflow:hidden;padding:0;border:0}
+#tablohQuickNav .tabloh-nav-picker>:is(h3,h4,.tabloh-nav-secondary,.tabloh-nav-places,.tabloh-nav-nearby,.tabloh-search-external),
+#tablohQuickNav .tabloh-search-line>.tabloh-map-expand-action{display:none!important}
+#tablohQuickNav .tabloh-search-line{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px}
+#tablohQuickNav .nav-destination-field{min-width:0;display:block}
+#tablohQuickNav .nav-destination-field label{display:none}
+#tablohQuickNav #navDestination{display:block;width:100%;box-sizing:border-box;min-height:40px;border-radius:9px;border:1px solid #6d879b;padding:5px 9px;background:#091b29;color:#fff;font:inherit}
+#tablohQuickNav .tabloh-search-status,#tablohQuickNav .tabloh-quick-note{margin:0;font-size:.78rem;color:#c8d8e4}
+#tablohQuickNav :is(.tabloh-search-status,.tabloh-quick-note):empty{display:none}
+#tablohQuickNav .tabloh-nav-results{min-height:0;overflow:auto;overscroll-behavior:contain;display:grid;gap:4px}
+#tablohQuickNav .tabloh-nav-results button{min-height:40px;white-space:normal}
+#tablohQuickNav .tabloh-nav-flow{display:flex;gap:5px;flex:none}
+#tablohQuickNav .tabloh-nav-flow button{flex:1}
+#tablohQuickNav[data-has-route=true] .tabloh-nav-preview,
+#tablohQuickNav[data-has-destination=true]:not([data-search-target=start]):not([data-edit-destination=true]) .tabloh-search-line,
+#tablohQuickNav[data-has-destination=true]:not([data-search-target=start]):not([data-edit-destination=true]) .tabloh-search-status{display:none}
+#tablohQuickNav .tabloh-quick-routes{min-height:0;display:flex}
+#tablohQuickNav .tabloh-route-choices{flex:1;max-height:min(15vh,125px);padding:4px;gap:3px;border:0}
+#tablohQuickNav .tabloh-route-choices strong{display:none}
+#tablohQuickNav .tabloh-route-choices button{font-size:.83rem;padding-block:3px}
+#tablohQuickNav button[aria-pressed=true],.tabloh-origin-choices button[aria-pressed=true]{border-color:#6ac3ff;background:#163e59}
+#tablohQuickNav .tabloh-plan-directions,#tablohQuickNav .tabloh-nav-start{background:#1675a3;border-color:#69c7ff;font-weight:700}
+#tablohQuickNav .tabloh-search-consent{font-size:.78rem}
+#tablohQuickNav .tabloh-nav-flow button[hidden],#tablohQuickNav .tabloh-search-line button[hidden]{display:none}
+body[data-driving-safety=active] #tablohQuickNav{display:none!important}
+@media (orientation:landscape) and (max-height:380px){
+ #tablohQuickNav header strong{font-size:.82rem}
+ #tablohQuickNav{padding:6px;gap:4px}
+ #tablohQuickNav .tabloh-route-plan{gap:1px;padding:2px}
+ #tablohQuickNav .tabloh-plan-row{min-height:33px}
+}
+
+#navigationPanel:not(.tabloh-map-expanded) .tabloh-plan-launch,
+#navigationPanel.tabloh-map-expanded.tabloh-map-show-options .tabloh-plan-launch,
+#navJourney .tabloh-plan-launch[hidden]{display:none!important}
+#navigationPanel.tabloh-map-expanded .tabloh-plan-launch{flex:1 1 145px;text-align:start;font-weight:650}
+#navigationPanel .tabloh-nav-picker:has(.tabloh-plan-directions:not([hidden])) .tabloh-plan-directions{background:#1675a3;color:#fff}
+#navigationPanel.tabloh-map-expanded .tabloh-nav-map-tools>.tabloh-route-plan .tabloh-plan-row:focus-visible,
+#tablohQuickNav :is(button,input):focus-visible{outline:2px solid #e7bf7b;outline-offset:2px}
+#tablohQuickNav .tabloh-nav-picker [hidden]{display:none!important}
+#navJourney>.tabloh-route-plan{display:none}
+#navigationPanel.tabloh-map-expanded #navJourney>.tabloh-route-plan:not([hidden]){
+ position:absolute;display:grid;top:63px;right:8px;z-index:6;width:min(36%,390px);box-sizing:border-box;
+ padding:8px;background:#0d2438;box-shadow:0 4px 14px #05142052
+}
+#navigationPanel.tabloh-map-expanded.tabloh-has-plan #navJourney>.tabloh-route-choices{
+ top:calc(72px + var(--tabloh-plan-height,126px));max-height:calc(100% - 82px - var(--tabloh-plan-height,126px))
+}
+#navigationPanel.tabloh-map-expanded.tabloh-has-plan .tabloh-map-route-action{display:none!important}
+#navigationPanel.tabloh-map-expanded .tabloh-full-plan-action{font:inherit;color:#fff;font-weight:700;background:#12688f;border:1px solid #6297aa;border-radius:8px;min-height:38px}
+#navigationPanel.tabloh-map-expanded.tabloh-map-show-options #navJourney>.tabloh-route-plan{display:none}
+#navigationPanel.tabloh-map-expanded .tabloh-nav-map-tools>.tabloh-plan-launch{min-width:115px}
+@media (orientation:portrait),(max-width:579px){
+ #navigationPanel.tabloh-map-expanded #navJourney>.tabloh-route-plan:not([hidden]){top:59px;right:8px;left:8px;width:auto}
+ #navigationPanel.tabloh-map-expanded.tabloh-has-plan #navJourney>.tabloh-route-choices{top:auto;max-height:29%;bottom:27px}
+}
+/* Keep only the active search task in the short sheet. A list can scroll;
+   the primary action and the from/to fields must never be truncated. */
+#tablohQuickNav[data-search-target=start] :is(.tabloh-route-plan,.tabloh-quick-routes,.tabloh-nav-flow,.tabloh-quick-note),
+#tablohQuickNav[data-edit-destination=true] :is(.tabloh-quick-routes,.tabloh-nav-flow,.tabloh-quick-note),
+#tablohQuickNav[data-has-destination=false] .tabloh-nav-preview,
+#tablohQuickNav[data-has-route=true]:has(.tabloh-route-choices:not([hidden])) .tabloh-quick-note{display:none!important}
+#tablohQuickNav .tabloh-quick-routes{flex:0 1 auto;overflow:hidden}
+#tablohQuickNav .tabloh-nav-results{flex:0 1 auto}
+#tablohQuickNav .tabloh-search-line,#tablohQuickNav .tabloh-search-status{flex:none}
+#tablohQuickNav .tabloh-nav-results button{box-sizing:border-box}
+@media (orientation:portrait){
+ #tablohQuickNav{padding:7px;gap:4px}
+ #tablohQuickNav .tabloh-route-plan{padding:3px;gap:2px}
+ #tablohQuickNav .tabloh-route-plan .tabloh-plan-row{min-height:34px}
+ #tablohQuickNav .tabloh-route-choices{max-height:96px;padding:3px}
+ #tablohQuickNav .tabloh-route-choices button{min-height:34px}
+}
+@media (orientation:portrait),(max-width:579px){
+ #navigationPanel.tabloh-map-expanded.tabloh-has-plan:not(.tabloh-map-show-options) .tabloh-map .leaflet-top.leaflet-left{
+  top:calc(64px + var(--tabloh-plan-height,126px))
+ }
+}
