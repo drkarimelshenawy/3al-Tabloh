@@ -68,7 +68,7 @@
   if(Object.keys(dtcEvidence).length)stored.dtcEvidence=dtcEvidence;
   stored.supportedPids=Array.isArray(value.supportedPids)?[...new Set(value.supportedPids.slice(0,256).filter(v=>typeof v==='string'&&PIDS.test(v)))].sort():[];
   const r=value.readiness;
-  stored.readiness=typeof r?.mil==='boolean'?{mil:r.mil,dtcCount:Number.isInteger(r.dtcCount)&&r.dtcCount>=0&&r.dtcCount<=127?r.dtcCount:null,
+  stored.readiness=typeof r?.mil==='boolean'?{mil:r.mil,...(r.partial===true?{partial:true}:{}),dtcCount:Number.isInteger(r.dtcCount)&&r.dtcCount>=0&&r.dtcCount<=127?r.dtcCount:null,
    monitors:(Array.isArray(r.monitors)?r.monitors:[]).slice(0,32).filter(m=>m?.supported===true&&typeof m.complete==='boolean'&&typeof m.name==='string'&&/^[A-Za-z0-9 /&-]{1,48}$/.test(m.name)).map(m=>({name:m.name,supported:true,complete:m.complete}))}:null;
   stored.freezeFrame={};
   const frame=value.freezeFrame;
