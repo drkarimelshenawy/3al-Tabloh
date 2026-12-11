@@ -1,0 +1,93 @@
+/* The default path intentionally has no rules that alter the original grid. */
+body[data-runtime=autohome] .pro-home-entry{min-height:44px}
+body[data-runtime=autohome] .pro-home-dialog{max-inline-size:min(38rem,calc(100vw - 1rem));max-block-size:calc(100dvh - 1rem)}
+.pro-home-options{display:grid;gap:.55rem;padding:.65rem}
+.pro-home-option{display:grid;gap:.25rem;text-align:start;min-block-size:3.25rem;border:1px solid #be9c5e75;border-radius:.75rem;padding:.65rem .75rem;background:#142235;color:#fff}
+.pro-home-option[aria-pressed=true]{border-color:#f4c879}
+.pro-home-current{color:#f4c879}
+.pro-home-preview-bar[hidden],.pro-home-open-apps[hidden],.pro-home-open-map[hidden],.pro-home-feedback:empty{display:none!important}
+.pro-home-preview-bar{position:fixed;z-index:99;inset-inline:0;inset-block-end:max(0px,env(safe-area-inset-bottom));display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:.45rem;padding:.45rem;background:#111b28;color:white;box-shadow:0 -5px 20px #0007}
+.pro-home-preview-bar button,.pro-home-open-apps,.pro-home-open-map{font:inherit;border:1px solid #bc9e62;border-radius:.75rem;background:#1d2a39;color:#fff;min-height:44px;padding:.5rem 1rem;cursor:pointer}
+.pro-home-open-apps{grid-area:apps;align-self:center;justify-self:stretch}
+.pro-home-open-map{grid-area:apps;align-self:center;justify-self:stretch}
+body.precision-ui[data-runtime=autohome][data-pro-home-layout] #cockpit > .auto-stage{
+ display:grid!important;position:relative;grid-template-columns:repeat(6,minmax(0,1fr))!important;
+ grid-template-rows:repeat(12,minmax(0,1fr))!important;grid-template-areas:none!important;
+ gap:clamp(3px,1vmin,10px);min-inline-size:0;min-block-size:min(320px,calc(100dvh - 60px));
+}
+body.precision-ui[data-runtime=autohome][data-pro-home-layout] #cockpit .auto-stage > :is(.precision-home-clock,.auto-nav,.auto-media,.auto-vehicle,#autoFavorites,.pro-home-open-apps,.pro-home-open-map){
+ grid-area:var(--p4-area)!important;position:relative!important;inset:auto!important;min-inline-size:0;max-inline-size:100%;min-block-size:0;overflow:hidden;
+}
+body.precision-ui[data-runtime=autohome][data-pro-home-layout] #cockpit .auto-stage > #autoFavorites:not([hidden]){width:auto;max-width:none;align-self:center;justify-self:stretch}
+body.precision-ui[data-runtime=autohome][data-pro-home-layout] #cockpit .auto-stage > .auto-nav{display:none!important}
+[data-pro-home-layout=classic] .precision-home-clock{--p4-area:1/1/6/4}
+[data-pro-home-layout=classic] .auto-vehicle{--p4-area:1/4/9/7}
+[data-pro-home-layout=classic] .auto-media{--p4-area:6/1/12/4}
+[data-pro-home-layout=classic] #autoFavorites{--p4-area:9/4/12/7}
+[data-pro-home-layout=classic] .pro-home-open-map{--p4-area:12/4/13/7}
+[data-pro-home-layout=smart] .precision-home-clock{--p4-area:1/1/5/3}
+[data-pro-home-layout=smart] .auto-vehicle{--p4-area:1/3/7/7}
+[data-pro-home-layout=smart] .auto-media{--p4-area:7/3/12/7}
+[data-pro-home-layout=smart] #autoFavorites{--p4-area:5/1/10/3}
+[data-pro-home-layout=smart] .pro-home-open-map{--p4-area:10/1/12/3}
+[data-pro-home-layout=apps] .precision-home-clock{--p4-area:1/1/4/3}
+[data-pro-home-layout=apps] #autoFavorites{--p4-area:1/3/9/7}
+[data-pro-home-layout=apps] .pro-home-open-apps{--p4-area:9/3/12/7}
+[data-pro-home-layout=apps] .auto-media{--p4-area:4/1/12/3}
+[data-pro-home-layout=minimal] .precision-home-clock{--p4-area:2/2/7/6}
+[data-pro-home-layout=minimal] .auto-media{--p4-area:8/2/12/4}
+[data-pro-home-layout=minimal] #autoFavorites{--p4-area:8/4/12/6}
+body.precision-ui[data-runtime=autohome]:is([data-pro-home-layout=apps],[data-pro-home-layout=minimal]) #cockpit .auto-stage > .auto-vehicle{display:none!important}
+@media (orientation:portrait){
+ body.precision-ui[data-runtime=autohome][data-pro-home-layout] #cockpit > .auto-stage{min-block-size:min(450px,calc(100dvh - 124px))}
+ [data-pro-home-layout=classic] .precision-home-clock{--p4-area:1/1/5/4}
+ [data-pro-home-layout=classic] .auto-vehicle{--p4-area:1/4/5/7}
+ [data-pro-home-layout=classic] .auto-media{--p4-area:5/1/9/7}
+ [data-pro-home-layout=classic] #autoFavorites{--p4-area:9/1/12/7}
+ [data-pro-home-layout=classic] .pro-home-open-map{--p4-area:12/1/13/7}
+ [data-pro-home-layout=smart] .precision-home-clock{--p4-area:1/1/4/7}
+ [data-pro-home-layout=smart] .auto-vehicle{--p4-area:4/1/7/7}
+ [data-pro-home-layout=smart] .auto-media{--p4-area:7/1/11/7}
+ [data-pro-home-layout=smart] #autoFavorites{--p4-area:11/1/13/5}
+ [data-pro-home-layout=smart] .pro-home-open-map{--p4-area:11/5/13/7}
+ [data-pro-home-layout=apps] .precision-home-clock{--p4-area:1/1/4/7}
+ [data-pro-home-layout=apps] #autoFavorites{--p4-area:4/1/8/7}
+ [data-pro-home-layout=apps] .pro-home-open-apps{--p4-area:8/1/9/7}
+ [data-pro-home-layout=apps] .auto-media{--p4-area:9/1/13/7}
+ [data-pro-home-layout=minimal] .precision-home-clock{--p4-area:1/1/8/7}
+ [data-pro-home-layout=minimal] .auto-media{--p4-area:8/1/12/7}
+ [data-pro-home-layout=minimal] #autoFavorites{--p4-area:12/1/13/7}
+}
+@media (orientation:landscape) and (max-height:360px){
+ body.precision-ui[data-runtime=autohome][data-pro-home-layout] #cockpit > .auto-stage{grid-template-rows:repeat(12,minmax(10px,1fr))!important;overflow:auto}
+ [data-pro-home-layout=classic] .pro-home-open-map{--p4-area:10/4/13/7}
+ [data-pro-home-layout=classic] #autoFavorites{--p4-area:7/4/10/7}
+ [data-pro-home-layout=classic] .auto-vehicle{--p4-area:1/4/7/7}
+}
+
+body.precision-ui[data-runtime=autohome][data-pro-home-layout=smart] #cockpit .auto-stage > .auto-nav.autohome-slot-custom{
+ display:grid!important;--p4-area:5/1/10/3
+}
+[data-pro-home-layout=smart] .auto-stage:has(.auto-nav.autohome-slot-custom) #autoFavorites{--p4-area:12/1/13/7}
+@media (orientation:portrait){
+ body.precision-ui[data-runtime=autohome][data-pro-home-layout=smart] #cockpit .auto-stage > .auto-nav.autohome-slot-custom{--p4-area:4/1/7/4}
+ [data-pro-home-layout=smart] .auto-stage:has(.auto-nav.autohome-slot-custom) .auto-vehicle{--p4-area:4/4/7/7}
+ [data-pro-home-layout=smart] .auto-stage:has(.auto-nav.autohome-slot-custom) #autoFavorites{--p4-area:11/1/13/5}
+}
+
+.pro-home-launcher-intro[hidden]{display:none!important}
+body.precision-ui[data-runtime=autohome][data-pro-home-layout=apps] #cockpit .pro-home-launcher-intro{
+ grid-area:1/3/6/7!important; display:grid;place-content:center;gap:.4rem;text-align:center;
+ padding:.65rem;color:var(--text,#eee);min-inline-size:0;
+}
+.pro-home-launcher-intro strong{font-size:clamp(18px,4vmin,36px)}
+.pro-home-launcher-intro p{margin:0;opacity:.82;font-size:clamp(12px,2.1vmin,17px)}
+[data-pro-home-layout=apps] #autoFavorites{--p4-area:6/3/9/7}
+[data-pro-home-layout=classic] .auto-media{--p4-area:6/1/12/4}
+@media (orientation:portrait){
+ body.precision-ui[data-runtime=autohome][data-pro-home-layout=apps] #cockpit .pro-home-launcher-intro{grid-area:4/1/6/7!important}
+ [data-pro-home-layout=apps] #autoFavorites{--p4-area:6/1/8/7}
+ [data-pro-home-layout=classic] .auto-media{--p4-area:5/1/9/7}
+ [data-pro-home-layout=classic] .pro-home-open-map{--p4-area:10/1/11/7}
+ [data-pro-home-layout=classic] #autoFavorites{--p4-area:11/1/13/7}
+}

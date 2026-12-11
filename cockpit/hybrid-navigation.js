@@ -1093,7 +1093,9 @@
   // The opt-in MapLibre experiment owns the compact card when visible.
   let smallVector=null,smallVectorReady=false,trial=false,latestTrialFix=null,latestTrialRoute=null;
   const navBoxSize=root.ResizeObserver?new root.ResizeObserver(resizeMap):null;
+  const compactLayoutAllowed=()=>doc.body.dataset.proMapVisible!=='false'&&!doc.body.dataset.proHomeLayout;
   doc.addEventListener('tabloh-pro-layout-changed',resizeMap);
+  doc.addEventListener('tabloh-pro-home-layout-changed',resizeMap);
   navBoxSize?.observe(mapBox);navBoxSize?.observe(planBar);navBoxSize?.observe(mapTools);
   const engine=root.TablohMapLibreTrial;
   const eligible=doc.body.dataset.runtime==='drive'&&!!engine&&root.Capacitor?.getPlatform?.()!=='android';
@@ -1279,7 +1281,7 @@
     if(settingsDialog.open){hide();return}
     if(disposed||doc.hidden||standby){hide();return;}
     const compact=!mapIsVisible();
-    const slot=compact&&liveCard&&!panel.open&&doc.body.dataset.proMapVisible!=='false'?doc.querySelector('.precision-ui .nav-compass'):compact?null:mapBox;
+    const slot=compact&&liveCard&&!panel.open&&compactLayoutAllowed()?doc.querySelector('.precision-ui .nav-compass'):compact?null:mapBox;
     if(!slot){hide();return;}
     let r=slot.getBoundingClientRect();const clip=compact?r:panel.getBoundingClientRect();
     if(compact){
@@ -2696,7 +2698,7 @@
    }else if(display){
     const {point:visual,previousAt}=display;
     if(mapIsVisible())paintFix(latestHeading,previousAt,kmh,visual);
-    else if(nativeMap&&liveCard&&!panel.open&&!doc.hidden&&!standby&&doc.body.dataset.proMapVisible!=='false')nativeMap.catchUpCompact(visual,latestHeading,previousAt);
+    else if(nativeMap&&liveCard&&!panel.open&&!doc.hidden&&!standby&&compactLayoutAllowed())nativeMap.catchUpCompact(visual,latestHeading,previousAt);
     else if(nativeMap)nativeMap.vehicle(visual,false,previousAt);
    }
    if(recenter||preview||near)cancelLocationWait();

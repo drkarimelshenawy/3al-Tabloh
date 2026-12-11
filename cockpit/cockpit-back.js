@@ -53,6 +53,8 @@
    dismissDialog(dialog);
    return 'cockpit-dialog';
   }
+  const homePreview = doc.querySelector?.('#tablohProHomePreview:not([hidden]) [data-pro-home-cancel]');
+  if (homePreview) { homePreview.click(); return 'autohome-layout-preview'; }
   const quick = doc.querySelector('#tablohQuickNav:not([hidden]) header button:last-child');
   if (quick) { quick.click(); return 'cockpit-quick-navigation'; }
   // Vehicle choices are an anchored DOM popup, not a <dialog> or details.
