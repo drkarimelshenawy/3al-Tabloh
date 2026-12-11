@@ -84,14 +84,19 @@ final class TripPackageStore {
         return manifest.optString("updated", ID.equals(id) ? "2026-12-09" : "");
     }
 
-    private boolean graphInstalled() {
-        return new File(installed, "routing.tar").length() == graphBytes;
+    boolean graphInstalled() {
+        File graph = new File(installed, "routing.tar");
+        return graph.isFile() && graph.length() == graphBytes;
+    }
+
+    boolean mapInstalled(String profile) {
+        JSONObject map = metadata(profile);
+        File archive = new File(installed, mapName(profile));
+        return map != null && archive.isFile() && archive.length() == map.optLong("bytes");
     }
 
     boolean ready(String profile) {
-        JSONObject map = metadata(profile);
-        return map != null && graphInstalled()
-            && new File(installed, mapName(profile)).length() == map.optLong("bytes");
+        return graphInstalled() && mapInstalled(profile);
     }
 
     boolean ready() {
@@ -100,7 +105,7 @@ final class TripPackageStore {
     }
 
     long installedBytes() {
-        long bytes = graphInstalled() ? graphBytes : 0L;
+        long bytes = new File(installed, "routing.tar").length();
         for (String profile : PROFILES) bytes += new File(installed, mapName(profile)).length();
         return bytes;
     }
@@ -109,10 +114,40 @@ final class TripPackageStore {
         return metadata(profile).optLong("bytes") + manifest.optJSONObject("graph").optLong("bytes");
     }
 
+    private long stagedBytes(String file, long expected) {
+        return Math.max(0, Math.min(expected, new File(stage, file).length()));
+    }
+
+    long partialBytes(String profile) {
+        return (graphInstalled() ? 0 : stagedBytes("routing.tar.gz", manifest.optJSONObject("graph").optLong("bytes")))
+            + stagedBytes(mapName(profile), metadata(profile).optLong("bytes"));
+    }
+
+    long storedPartialBytes() {
+        long bytes = new File(stage, "routing.tar.gz").length();
+        File build = new File(stage, "install");
+        bytes += new File(build, "routing.tar").length();
+        for (String profile : PROFILES) {
+            bytes += new File(stage, mapName(profile)).length();
+            bytes += new File(build, mapName(profile)).length();
+        }
+        return bytes;
+    }
+
     long received(String profile) {
-        long graph = graphInstalled() ? manifest.optJSONObject("graph").optLong("bytes") : new File(stage, "routing.tar.gz").length();
-        long map = ready(profile) ? metadata(profile).optLong("bytes") : new File(stage, mapName(profile)).length();
-        return graph + map;
+        if (ready(profile)) return total(profile);
+        long shared = graphInstalled() ? manifest.optJSONObject("graph").optLong("bytes") : 0;
+        return Math.min(total(profile), shared + partialBytes(profile));
+    }
+
+    long requiredBytes(String profile) {
+        if (ready(profile)) return 0;
+        return (graphInstalled() ? 0 : graphBytes) + Math.max(0L, total(profile) - received(profile)) + 8L * 1024 * 1024;
+    }
+
+    long usableBytes() {
+        File root = installed.getParentFile();
+        return (root.isDirectory() ? root : root.getParentFile()).getUsableSpace();
     }
 
     private static String digest(MessageDigest digest) {
@@ -282,8 +317,7 @@ final class TripPackageStore {
                 }
             }
             boolean reuseGraph = graphInstalled();
-            long required = (reuseGraph ? 0L : graphBytes) + Math.max(0L, total(profile) - received(profile)) + 8L * 1024 * 1024;
-            if (stage.getUsableSpace() < required) throw new IOException("insufficient-trip-storage");
+            if (stage.getUsableSpace() < requiredBytes(profile)) throw new IOException("insufficient-trip-storage");
             transfer(map, paused, wifiOnly);
             File stagedMap = new File(stage, mapName(profile));
             if (reuseGraph) {
@@ -295,7 +329,16 @@ final class TripPackageStore {
                 try {
                     expandGraph(expanded, paused);
                     checkPause(paused);
-                    if (!stagedMap.renameTo(new File(build, mapName(profile))) || !build.renameTo(installed)) {
+                    if (installed.isDirectory()) {
+                        // Repair an existing installation in place only after both
+                        // replacement files are verified. Keep any other profiles.
+                        // A crash between renames still leaves ready() false until
+                        // the verified graph is present.
+                        if (!stagedMap.renameTo(new File(installed, mapName(profile)))
+                            || !expanded.renameTo(new File(installed, "routing.tar"))) {
+                            throw new IOException("trip-install-failed");
+                        }
+                    } else if (!stagedMap.renameTo(new File(build, mapName(profile))) || !build.renameTo(installed)) {
                         throw new IOException("trip-install-failed");
                     }
                 } finally {

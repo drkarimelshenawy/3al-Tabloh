@@ -1,6 +1,6 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict');
-const {selectPack,connect,packagesOf,covers}=require('../cockpit/native-trip.js');
+const {selectPack,connect,packagesOf,covers,coverageSummary}=require('../cockpit/native-trip.js');
 const cairo=require('../offline-data/cairo-suez-balanced-v1/manifest.json');
 const route=[[31.2357,30.0444],[31.236,30.045]];
 const rows=cairo.maps.balanced.coverageRows;
@@ -49,4 +49,15 @@ test('resume uses the same package id, forces Wi-Fi when requested, and only ret
  assert.equal(await bridge.download(new AbortController().signal,p=>progress.push(p),'balanced',true,'mine'),true);
  assert.deepEqual(calls,[{packageId:'mine',wifiOnly:true,profile:'balanced'}]);
  assert.deepEqual(progress,[{received:100,total:300},{received:300,total:300}]);
+});
+
+test('coverage envelope uses real tiles without promising covered gaps',()=>{
+ const bounds=coverageSummary(rows);
+ assert.ok(bounds[0]<=route[0][0]&&bounds[2]>=route[0][0]);
+ assert.ok(bounds[1]<=route[0][1]&&bounds[3]>=route[0][1]);
+ const disjoint={8000:[[8100,8101],[8109,8110]],8002:[[8100,8110]]};
+ const [west,south,east,north]=coverageSummary(disjoint);
+ assert.ok(west<east&&south<north);
+ assert.equal(covers(disjoint,[[west+.01,south+.01],[east-.01,north-.01]],0),false);
+ assert.equal(coverageSummary({'-1':[[0,1]],8000:[[9,2],[0,16384],[0,'5']]}),null);
 });

@@ -57,8 +57,11 @@ final class TablohNavigationMap {
     private final Runnable timeout = this::failed;
     private MapLibreMap map;
     private Style style;
-    private String cockpitPalette = "";
-    private int routeColor() { return "night-gt".equals(cockpitPalette) ? 0xff28c9e9 : 0xff2499ff; }
+    private boolean darkOnlineStyle() { return "dark".equals(onlineStyle) || "fiord".equals(onlineStyle); }
+    private int routeColor() {
+        return ("offline".equals(mode) ? "night".equals(offlineTheme) : darkOnlineStyle()) ? 0xff42dbfb : 0xff145bc9;
+    }
+    private int alternativeRouteColor() { return darkOnlineStyle() ? 0xffa3b6ef : 0xff6457a9; }
     private int routeOutlineColor() { return 0xff143759; }
     private void updateRoutePalette() {
         if (style == null) return;
@@ -68,6 +71,8 @@ final class TablohNavigationMap {
         if (routeOutline != null) routeOutline.setProperties(lineColor(routeOutlineColor()), lineOpacity(showProgress ? 0f : 1f));
         LineLayer remainingLayer = style.getLayerAs("tabloh-route-remaining");
         if (remainingLayer != null) remainingLayer.setProperties(lineColor(routeColor()));
+        LineLayer alternativesLayer = style.getLayerAs("tabloh-route-alternatives");
+        if (alternativesLayer != null) alternativesLayer.setProperties(lineColor(alternativeRouteColor()));
     }
     private FrameLayout.LayoutParams lastBounds;
     private boolean running;
@@ -306,9 +311,8 @@ final class TablohNavigationMap {
         offlinePackId = bounds.optString("tripPackageId",TripPackageStore.ID);
         offlinePackProfile = bounds.optString("tripPackageProfile","");
         offlineMapArchive = null;
+        int previousRouteColor = routeColor(), previousAlternativeColor = alternativeRouteColor();
         mode = nextMode;
-        String palette = bounds.optString("cockpitPalette", "");
-        if (!cockpitPalette.equals(palette)) { cockpitPalette = palette; updateRoutePalette(); }
         offlineTheme = bounds.optBoolean("dark") ? "night" : "day";
         compact = bounds.optBoolean("compact");
         arabic = bounds.optBoolean("arabic");
@@ -320,6 +324,7 @@ final class TablohNavigationMap {
                 onlineStyle = preferredStyle; break;
             default: onlineStyle = "dark".equals(mode) ? "dark" : "liberty";
         }
+        if (previousRouteColor != routeColor() || previousAlternativeColor != alternativeRouteColor()) updateRoutePalette();
         tools.getChildAt(0).setContentDescription(arabic ? "تكبير الخريطة" : "Zoom in");
         tools.getChildAt(1).setContentDescription(arabic ? "تصغير الخريطة" : "Zoom out");
         tools.getChildAt(2).setContentDescription(arabic ? "موقعي" : "My location");
@@ -518,8 +523,13 @@ final class TablohNavigationMap {
         String requestedMarker = fix == null ? "disc" : fix.optString("marker", "disc");
         vehicleMarker = ("arrow".equals(requestedMarker) || "car".equals(requestedMarker) || "bike".equals(requestedMarker))
             ? requestedMarker : "disc";
+        CameraPosition current = map == null ? null : map.getCameraPosition();
+        boolean cameraMoving = tracking != null && current != null && !scaling
+            && (Math.abs((toBearing - current.bearing + 540) % 360 - 180) > .05
+                || (tracking.optBoolean("zoomAllowed") && Math.abs(tracking.optDouble("zoom", current.zoom) - current.zoom) > .001));
         motionStart = SystemClock.uptimeMillis();
         motionMillis = running && !stale && fromVehicle != null && toVehicle != null
+            && (!fromVehicle.equals(toVehicle) || cameraMoving)
             ? Math.max(0, Math.min(2600, duration)) : 0;
         advanceVehicle();
     }
@@ -533,7 +543,7 @@ final class TablohNavigationMap {
             double lon = (fromVehicle.getLongitude() + fraction * delta + 540) % 360 - 180;
             drawnVehicle = new LatLng(lat, lon);
         }
-        vehicle = EMPTY;
+        String nextVehicle = EMPTY;
         if (drawnVehicle != null) {
             double renderedHeading = vehicleBearing;
             if (tracking != null && !stale && !scaling && map != null) {
@@ -555,10 +565,13 @@ final class TablohNavigationMap {
             }
             String props = renderedHeading >= 0 && renderedHeading < 360
                 ? "{\"bearing\":" + renderedHeading + ",\"icon\":\"tabloh-marker-" + vehicleMarker + "\"}" : "{}";
-            vehicle = "{\"type\":\"Feature\",\"geometry\":{\"type\":\"Point\",\"coordinates\":["
+            nextVehicle = "{\"type\":\"Feature\",\"geometry\":{\"type\":\"Point\",\"coordinates\":["
                 + drawnVehicle.getLongitude() + "," + drawnVehicle.getLatitude() + "]},\"properties\":" + props + "}";
         }
-        source("tabloh-vehicle", vehicle);
+        if (!nextVehicle.equals(vehicle)) {
+            vehicle = nextVehicle;
+            source("tabloh-vehicle", vehicle);
+        }
         if (fraction < 1) view.postOnAnimation(nextVehicleFrame);
     }
 
@@ -651,6 +664,8 @@ final class TablohNavigationMap {
             street.setProperties(textColor(roadText), textHaloColor(halo), textHaloWidth(1.5f));
             if (arabic) street.setProperties(textField(Expression.coalesce(
                 Expression.get("name:ar"), Expression.get("name"), Expression.get("name_en"))));
+            else street.setProperties(textField(Expression.coalesce(
+                Expression.get("name:en"), Expression.get("name_en"), Expression.get("name"))));
         }
         if (loaded.getSource("openmaptiles") == null) return;
         SymbolLayer numbers = new SymbolLayer("tabloh-house-numbers", "openmaptiles")
@@ -716,7 +731,7 @@ final class TablohNavigationMap {
                 lineColor(0xff637482), lineWidth(2f), lineCap("round"), lineJoin("round")));
             loaded.addSource(new GeoJsonSource("tabloh-route-alternatives", alternatives));
             loaded.addLayer(new LineLayer("tabloh-route-alternatives", "tabloh-route-alternatives").withProperties(
-                lineColor(0xff538ee0), lineWidth(5f), lineDasharray(new Float[]{2f, 1.5f}), lineCap("round"), lineJoin("round")));
+                lineColor(alternativeRouteColor()), lineWidth(5f), lineDasharray(new Float[]{2f, 1.5f}), lineCap("round"), lineJoin("round")));
             loaded.addSource(new GeoJsonSource("tabloh-route", route));
             loaded.addSource(new GeoJsonSource("tabloh-route-remaining", remainingRoute));
             loaded.addSource(new GeoJsonSource("tabloh-destination", destination));

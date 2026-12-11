@@ -91,7 +91,8 @@
    // Hold any already rendered position when updates stall; never extrapolate an unobserved fix.
    // A large true fix is re-centered in one operation rather than animating across unobserved roads.
    const immediateFix=immediate||reduced()||!root.requestAnimationFrame||!lastStamp||dt<0||dt>6500||distance>320;
-   const duration=immediateFix?0:Math.max(400,Math.min(2600,(dt||900)*1.06,2100+Math.abs(delta)*3));
+   const stable=shown&&from[0]===point[0]&&from[1]===point[1]&&Math.abs(delta)<.05;
+   const duration=immediateFix||stable?0:Math.max(400,Math.min(2600,(dt||900)*1.06,2100+Math.abs(delta)*3));
    cancelFrame();
    lastStamp=stamp;
    const lonDelta=turn(wrap(from[1]),wrap(point[1]));let start=null;

@@ -49,8 +49,31 @@
   return url.href.replace(/\/$/, '');
  }
 
+ // Native bridges and custom adapters may not honor AbortSignal. Race the
+ // operation as well as supplying the signal, so a stalled response body or
+ // installed graph never holds the navigation UI open indefinitely.
+ function bounded(operation, signal, timeout) {
+  signal?.throwIfAborted();
+  const controller = new AbortController();
+  const fromCaller = () => controller.abort(signal.reason);
+  const timer = setTimeout(() => controller.abort(new DOMException('routing-timeout', 'AbortError')), timeout);
+  signal?.addEventListener('abort', fromCaller, { once: true });
+  let onAbort;
+  const canceled = new Promise((_, reject) => {
+   onAbort = () => reject(controller.signal.reason);
+   controller.signal.addEventListener('abort', onAbort, { once: true });
+  });
+  const cleanup = () => {
+   clearTimeout(timer);
+   signal?.removeEventListener('abort', fromCaller);
+   controller.signal.removeEventListener('abort', onAbort);
+  };
+  try { return Promise.race([operation(controller.signal), canceled]).finally(cleanup); }
+  catch (error) { cleanup(); throw error; }
+ }
+
  function createRouter({ core, orsEndpoint, osrmBase, local, fetcher = (...args) => fetch(...args),
-  timeout = 6500, now = Date.now }) {
+  timeout = 6500, singleProviderTimeout = timeout, localTimeout = 2500, now = Date.now }) {
   // ORS expects an authorized endpoint that holds the API key on the server.
   // An absent endpoint leaves that provider inactive.
   const providers = [];
@@ -61,25 +84,22 @@
       body: JSON.stringify({ coordinates: [from, to], language: 'en',
        ...(alternatives && core.meters(from, to) <= 90000 ? { alternative_routes: { target_count: 2 } } : {}) }) }
    ],
-   parse: orsRoutes
+   id: 'ors', parse: orsRoutes
   });
   if (osrmBase) providers.push({
    request: ({ from, to, alternatives }) => [
     secureEndpoint(osrmBase) + '/route/v1/driving/' + from.join(',') + ';' + to.join(',') +
      '?overview=full&geometries=geojson&steps=true&alternatives=' + Boolean(alternatives), {}
    ],
-   parse: osrmRoutes
+   id: 'osrm', parse: osrmRoutes
   });
   const blockedUntil = new Map();
 
-  async function attempt(provider, query, signal) {
-   const controller = new AbortController();
-   const abort = () => controller.abort(signal.reason);
-   signal?.addEventListener('abort', abort, { once: true });
-   const deadline = setTimeout(() => controller.abort(new DOMException('routing-timeout', 'AbortError')), timeout);
-   try {
+  function attempt(provider, query, signal) {
+   return bounded(async attemptSignal => {
     const [url, options] = provider.request(query);
-    const response = await fetcher(url, { ...options, signal: controller.signal, credentials: 'omit', redirect: 'error' });
+    const response = await fetcher(url, { ...options, signal: attemptSignal, credentials: 'omit', redirect: 'error' });
+    attemptSignal.throwIfAborted();
     if (response.status === 429) {
      const retry = response.headers?.get('Retry-After');
      const delay = retry && /^\d+$/.test(retry) ? Number(retry) * 1000 : Date.parse(retry) - now();
@@ -87,21 +107,18 @@
     }
     if (!response.ok) throw Error(response.status === 429 ? 'routing-quota' : 'routing-http-' + response.status);
     const body = await response.json();
-    controller.signal.throwIfAborted();
+    attemptSignal.throwIfAborted();
     const routes = provider.parse(body).flatMap(raw => {
      try {
       const route = core.route(raw);
       const points = route.geometry.coordinates;
       if (core.meters(query.from, points[0]) > 300 || core.meters(query.to, points.at(-1)) > 300) return [];
-      return [route];
+      return [{...route, provider: provider.id}];
      } catch { return []; }
     });
     if (!routes.length) throw Error('no-route');
     return routes;
-   } finally {
-    clearTimeout(deadline);
-    signal?.removeEventListener('abort', abort);
-   }
+   }, signal, providers.length > 1 ? timeout : singleProviderTimeout);
   }
 
   return async function route(query, { signal, online = true } = {}) {
@@ -119,7 +136,15 @@
      failure = error;
     }
    }
-   const downloaded = await local?.(query.from, query.to, query.alternatives);
+   let downloaded;
+   if (local) try {
+    downloaded = await bounded(localSignal => local(query.from, query.to, query.alternatives, localSignal), signal, localTimeout);
+   } catch (error) {
+    signal?.throwIfAborted();
+    // Preserve the more useful explicit provider failure; only surface a
+    // local timeout when this was the only path available.
+    if (!online && error?.name === 'AbortError') failure = error;
+   }
    signal?.throwIfAborted();
    if (Array.isArray(downloaded)) { if (downloaded.length) return downloaded; }
    else if (downloaded) return [downloaded];
@@ -130,15 +155,18 @@
  // The renderer doesn't select the service when this Android build has an authorized
  // provider. Preserve the deployed Leaflet fallback without enabling it for MapLibre
  // in signed builds whose routing configuration is absent.
- function createMapRouter({ readProviders, legacyOsrmBase, ...options }) {
+ function createMapRouter({ readProviders, legacyOsrmBase, providerConfigTimeout = 2500, ...options }) {
   const legacy = createRouter({ ...options, osrmBase: legacyOsrmBase });
   const localOnly = createRouter(options);
   let configured;
   function getConfiguredRouter() {
    if (!configured) {
-    configured = Promise.resolve().then(readProviders).then(config => {
+    // Bound the shared read independently; a canceled request cannot kill
+    // configuration for another valid destination.
+    configured = bounded(() => Promise.resolve().then(readProviders), null, providerConfigTimeout).then(config => {
      const { orsEndpoint, osrmBase } = config || {};
-     return orsEndpoint || osrmBase ? createRouter({ ...options, orsEndpoint, osrmBase }) : null;
+     if (!orsEndpoint && !osrmBase) { configured = null; return null; }
+     return createRouter({ ...options, orsEndpoint, osrmBase });
     }).catch(() => { configured = null; return null; });
    }
    return configured;
@@ -146,7 +174,7 @@
   return async function route(query, { native = false, ...request } = {}) {
    request.signal?.throwIfAborted();
    if (request.online === false) return localOnly(query, request);
-   const shared = readProviders ? await getConfiguredRouter() : null;
+   const shared = readProviders ? await bounded(getConfiguredRouter, request.signal, providerConfigTimeout + 500) : null;
    request.signal?.throwIfAborted();
    if (shared) return shared(query, request);
    if (!native) return legacy(query, request);

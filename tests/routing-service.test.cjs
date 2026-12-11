@@ -88,3 +88,38 @@ test('a provider deadline or malformed remote route falls back only to verified 
  assert.equal(network, 2);
  await assert.rejects(createRouter({ core })(query, { online: false }), /offline-connectivity/);
 });
+
+test('hung adapter and hung response body each time out with OSRM fallback and a trusted provider label', async () => {
+ for (const hang of ['fetch','body']) {
+  const called=[];
+  const route=createRouter({core,orsEndpoint,osrmBase,timeout:15,fetcher:async url=>{
+   called.push(url);
+   if(url===orsEndpoint){
+    if(hang==='fetch')return new Promise(()=>{});
+    return {ok:true,status:200,json:()=>new Promise(()=>{})};
+   }
+   return new Response(online);
+  }});
+  assert.equal((await route(query))[0].provider,'osrm');
+  assert.equal(called.length,2);
+ }
+});
+test('hung offline bridge has a deadline, with no accidental remote request', async () => {
+ let calls=0;
+ const route=createRouter({core,osrmBase,localTimeout:10,local:()=>new Promise(()=>{}),fetcher:()=>{calls++}});
+ await assert.rejects(route(query,{online:false}),{name:'AbortError',message:'routing-timeout'});
+ assert.equal(calls,0);
+});
+test('configuration timeout recovers on next request; cancellation does not wait for the bridge', async () => {
+ const {createMapRouter}=require('../cockpit/routing-service.js');
+ let reads=0;
+ const route=createMapRouter({core,providerConfigTimeout:15,readProviders:()=>{
+  if(++reads===1)return new Promise(()=>{});
+  return {osrmBase};
+ },fetcher:async()=>new Response(online)});
+ const controller=new AbortController();
+ const aborted=route(query,{native:true,signal:controller.signal});controller.abort();
+ await assert.rejects(aborted,{name:'AbortError'});
+ await assert.rejects(route(query,{native:true}),/routing-not-configured/);
+ assert.equal((await route(query,{native:true}))[0].provider,'osrm');
+});

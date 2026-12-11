@@ -71,7 +71,32 @@ async function show(name,viewport,browser){
   await nav.locator('.tabloh-map').waitFor();
   await nav.locator('.tabloh-route-choices button').first().waitFor();
   assert.equal(await nav.locator('.tabloh-plan-row').nth(1).textContent(),'إلى'+title+' · دمنهور · البحيرة');
+  const mapTools=nav.locator('.tabloh-nav-map-tools');
+  const fullPanel=nav.locator('#navJourney > .tabloh-route-plan');
+  const clearControls=async()=>{
+   await page.waitForFunction(()=>{
+    const box=document.querySelector('#navJourney .tabloh-nav-map-tools').getBoundingClientRect();
+    const plan=document.querySelector('#navJourney > .tabloh-route-plan').getBoundingClientRect();
+    return plan.top >= box.bottom + 4;
+   });
+   const targets=await mapTools.locator(':scope > button:visible').evaluateAll(buttons=>
+    buttons.map(b=>({width:b.getBoundingClientRect().width,height:b.getBoundingClientRect().height})));
+   assert.ok(targets.every(t=>t.width>=44&&t.height>=44),'every visible main map action stays at least 44px');
+   const cueBox=await nav.locator('.tabloh-nav-cue').boundingBox();
+   assert.ok(cueBox&&cueBox.width>=120,'preview labels are not squeezed into the turn-icon column');
+   const panelBox=await fullPanel.boundingBox();
+   const alternativesBox=await nav.locator(':scope #navJourney > .tabloh-route-choices').boundingBox();
+   assert.ok(panelBox&&alternativesBox&&panelBox.y+panelBox.height<=alternativesBox.y+1,'expanded planner and alternatives must not overlap');
+  };
+  await clearControls();
   await page.screenshot({path:path.join(out,'3-full-plan-'+name+'.png')});
+  // Font/label wrapping can happen after the route panel opened. It must stay
+  // below the measured toolbar rather than overlap a fixed 59px y-offset.
+  await mapTools.evaluate(node=>{node.style.maxWidth='150px'});
+  await clearControls();
+  await mapTools.evaluate(node=>{node.style.removeProperty('max-width')});
+  await clearControls();
+
   await nav.locator('.tabloh-plan-row').first().click();await click(nav,'تحديد البداية من الخريطة');
   const big=nav.locator('.tabloh-map');const b=await big.boundingBox();
   await big.click({position:{x:Math.floor(b.width*.27),y:Math.floor(b.height*.63)}});
@@ -94,6 +119,14 @@ async function show(name,viewport,browser){
   assert.equal(await page.evaluate(()=>TablohCockpitBack.handle()),'cockpit-navigation-audio');
   assert.equal(await voiceChoices.isVisible(),false);
   assert.equal(await nav.evaluate(el=>el.classList.contains('tabloh-map-expanded')),true);
+  await page.evaluate(()=>document.dispatchEvent(new CustomEvent('tabloh-open-navigation-settings')));
+  const settings=page.locator('#navSettingsDialog');
+  await settings.getByText('تشخيص الملاحة',{exact:true}).click();
+  await settings.getByText('محرك العرض',{exact:true}).waitFor();
+  await page.screenshot({path:path.join(out,'4-diagnostics-'+name+'.png')});
+  await click(settings,'نسخ التقرير');
+  await settings.getByText(/اتنسخ التقرير|التقرير جاهز للنسخ/).waitFor();
+  await click(settings,'إغلاق');
   assert.deepEqual(errors,[]);
   console.log(name+' PASS: actual Drive shell and both sheets, preserved route, GPS/custom start/search/map, card click');
  }catch(e){await page.screenshot({path:path.join(out,'error-'+name+'.png')});console.error(errors);throw e}

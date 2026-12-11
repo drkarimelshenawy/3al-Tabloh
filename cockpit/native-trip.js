@@ -29,6 +29,25 @@
   return true;
  }
 
+ // An envelope is descriptive only; route selection still checks every tile.
+ function coverageSummary(rows){
+  if(!rows||typeof rows!=='object')return null;
+  let x0=zoomSize,x1=-1,y0=zoomSize,y1=-1;
+  for(const [key,ranges] of Object.entries(rows)){
+   const row=Number(key);
+   if(!Number.isInteger(row)||row<0||row>=zoomSize||!Array.isArray(ranges))continue;
+   for(const range of ranges){
+    if(!Array.isArray(range)||range.length!==2)continue;
+    const [first,last]=range;
+    if(!Number.isInteger(first)||!Number.isInteger(last)||first<0||last>=zoomSize||first>last)continue;
+    x0=Math.min(x0,first);x1=Math.max(x1,last);y0=Math.min(y0,row);y1=Math.max(y1,row);
+   }
+  }
+  if(x1<0)return null;
+  const lon=col=>col*360/zoomSize-180;
+  const lat=row=>Math.atan(Math.sinh(Math.PI*(1-2*row/zoomSize)))*180/Math.PI;
+  return [lon(x0),lat(y1+1),lon(x1+1),lat(y0)];
+ }
  function packagesOf(info){
   const raw=info?.packages&&typeof info.packages==='object'?Object.entries(info.packages):[[id,info]];
   return raw.slice(0,64).flatMap(([packageId,pack])=>{
@@ -83,7 +102,7 @@
    get info(){return state;},
    get packages(){return packages;},
    get wifiOnly(){return wifiOnly;},
-   setWifiOnly,packageInfo,
+   setWifiOnly,packageInfo,coverageSummary,
    pause:()=>plugin.pause(),
    async checkAvailability(pack){
     if(typeof plugin.checkAvailability!=='function')return null;
@@ -146,6 +165,6 @@
    }
   };
  }
- root.TablohNativeTrip={connect,covers,selectPack,packagesOf};
+ root.TablohNativeTrip={connect,covers,selectPack,packagesOf,coverageSummary};
  if(typeof module==='object'&&module.exports)module.exports=root.TablohNativeTrip;
 })(typeof globalThis!=='undefined'?globalThis:this);

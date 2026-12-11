@@ -52,12 +52,16 @@ public class TablohOfflineTripPlugin extends Plugin {
         for (String profile : TripPackageStore.PROFILES) {
             profiles.put(profile, new JSObject().put("installed", store.ready(profile))
                 .put("received", store.received(profile)).put("total", store.total(profile))
+                .put("mapInstalled", store.mapInstalled(profile)).put("partialBytes", store.partialBytes(profile))
+                .put("requiredBytes", store.requiredBytes(profile))
                 .put("coverageRows", store.metadata(profile).optJSONObject("coverageRows")));
         }
         return new JSObject().put("id",store.id).put("name",store.name).put("installed",store.ready()).put("profiles", profiles)
             .put("received", store.received("balanced")).put("total", store.total("balanced"))
             .put("coverageRows",store.metadata("balanced").optJSONObject("coverageRows"))
             .put("installedBytes",store.installedBytes()).put("updated",store.updated())
+            .put("roadsInstalled",store.graphInstalled()).put("storedPartialBytes",store.storedPartialBytes())
+            .put("usableBytes",store.usableBytes())
             .put("downloading",active.get() && store.id.equals(downloadingId))
             .put("downloadingProfile",store.id.equals(downloadingId) ? downloadingProfile : "");
     }
