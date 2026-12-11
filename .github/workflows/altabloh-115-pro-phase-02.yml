@@ -1,0 +1,229 @@
+name: 3al-Tabloh 1.1.5 owner APK
+on:
+  push:
+    branches: [qa/altabloh-115-pro-phase-02]
+    paths: ['.github/workflows/altabloh-115-pro-phase-02.yml']
+permissions:
+  contents: read
+concurrency:
+  group: altabloh-115-private-pro-phase-02
+  cancel-in-progress: false
+jobs:
+  signed-qa:
+    if: github.repository == 'drkarimelshenawy/3al-Tabloh' && github.ref == 'refs/heads/qa/altabloh-115-pro-phase-02'
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      EXPECTED_SIGNER_SHA256: d37d7e20cddce4324f0f6f5d88b0995773fbacf4f1d898351d06887e3194eda3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify the exact previously tested app source and existing signer configuration
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY" --jq .visibility | grep -Fx private
+          git diff --exit-code 936e4697acc66e3c6ab8882b7e85d49ee1c98e13 HEAD -- . ':!.github/workflows/altabloh-115-pro-phase-02.yml'
+          test "$(node -p 'require("./package.json").version')" = 1.1.5
+          test "$(node -p 'require("./scripts/release-version.cjs").releaseCode(require("./package.json").version)')" = 1010500
+          test "$(node -p 'require("./capacitor.config.json").appId')" = com.altabloh.app
+          : "${KEYSTORE_B64:?Original key missing}" "${KS_PASS:?Missing password}" "${KEY_PASS:?Missing password}" "${KEY_ALIAS:?Missing alias}"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.3'
+          cache-disabled: true
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0 ndk;27.3.13750724'
+          log-accepted-android-sdk-licenses: 'false'
+      - name: Prepare and compile the non-debug private comparison app
+        env:
+          TABLOH_ROUTING_OWNER_QA: '1'
+        run: |
+          set -euo pipefail
+          npm ci --no-audit --no-fund
+          npm run build
+          npm run verify:bundle
+          npm run check
+          npm run check:android:native
+          node --test tests/perspective-fixture.test.cjs tests/native-navigation-voice.test.cjs tests/offline-trip.test.cjs tests/offline-download-safety.test.cjs tests/critical-data-safety.test.cjs tests/restore-settings-safety.test.cjs tests/content-staging.test.cjs tests/tabloh-asset-manager.test.cjs tests/native-trip-storage-summary.test.cjs
+          node --test tests/release-version.test.cjs tests/appcore-web-update.test.cjs tests/autohome-standby.test.cjs tests/motorcycle-local-photo.test.cjs
+          node --test tests/navigation-guidance.test.cjs tests/routing-service.test.cjs tests/native-map-preview.test.cjs tests/cockpit-gps-speed.test.cjs tests/photon-search.test.cjs tests/drive-camera-stability.test.cjs tests/drive-voice-pronunciation.test.cjs tests/corridor-pack-selection.test.cjs tests/navigation-follow.test.cjs tests/appcore-background-download.test.mjs
+          # Keep the existing 8 MiB WebView budget. Compact scoped identifiers
+          # only; retain function/class names, license comments and public property names.
+          for source in cockpit/hybrid-navigation.js cockpit/navigation-core.js cockpit/cockpit-v4.js cockpit/routing-service.js cockpit/map-heading.js cockpit/offline-trip.js cockpit/map-tiles.js cockpit/autohome-standby.js assets/tabloh-asset-manager.js content/content.js; do
+            npm exec --yes --package=terser@5.44.0 -- terser "$source" --mangle keep_fnames=true,keep_classnames=true --comments '/^!|@license|@preserve|@cc_on|SPDX/' --output "$RUNNER_TEMP/packed.js"
+            node --check "$RUNNER_TEMP/packed.js"
+            test "$(stat -c %s "$RUNNER_TEMP/packed.js")" -lt "$(stat -c %s "$source")"
+            mv "$RUNNER_TEMP/packed.js" "$source"
+          done
+          node --test tests/navigation-guidance.test.cjs tests/photon-search.test.cjs
+          node scripts/build-pages.cjs
+          node scripts/prepare-android.cjs
+          node scripts/verify-native-bundle.cjs
+          npx cap add android
+          npx cap sync android
+          node scripts/inject-obd-wifi-native.cjs
+          python -m pip install --quiet Pillow==12.3.0
+          python scripts/brand-android.py
+          env -u TABLOH_TRIP_LOOPBACK_QA node scripts/configure-android.cjs
+          env -u TABLOH_TRIP_LOOPBACK_QA node scripts/configure-android.cjs --check
+          cat >> android/app/build.gradle <<'GRADLE'
+          android {
+              defaultConfig {
+                  ndk {
+                      abiFilters 'armeabi-v7a', 'arm64-v8a', 'x86_64'
+                  }
+              }
+          }
+          GRADLE
+          cd android
+          ./gradlew --no-daemon :app:assembleRelease
+      - name: Align, sign and verify original certificate
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          export PATH="$ANDROID_HOME/build-tools/36.0.0:$PATH"
+          umask 077
+          KS=$(mktemp)
+          trap 'rm -f "$KS"' EXIT
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > "$KS"
+          mkdir -p verified-apk
+          INPUT=android/app/build/outputs/apk/release/app-release-unsigned.apk
+          test -s "$INPUT"
+          zipalign -P 16 -f 4 "$INPUT" "$RUNNER_TEMP/aligned.apk"
+          APK=verified-apk/AlTabloh-1.1.5-QA-signed.apk
+          apksigner sign --ks "$KS" --ks-key-alias "$KEY_ALIAS" --ks-pass env:KS_PASS --key-pass env:KEY_PASS --v2-signing-enabled true --v3-signing-enabled true --out "$APK" "$RUNNER_TEMP/aligned.apk"
+          bash scripts/verify-apk-signature.sh "$APK"
+          apksigner verify --verbose --print-certs "$APK" | tee verified-apk/signature.txt
+          grep -Fx "Signer #1 certificate SHA-256 digest: $EXPECTED_SIGNER_SHA256" verified-apk/signature.txt
+          grep -F 'Verified using v2 scheme (APK Signature Scheme v2): true' verified-apk/signature.txt
+          grep -F 'Verified using v3 scheme (APK Signature Scheme v3): true' verified-apk/signature.txt
+          zipalign -c -P 16 4 "$APK"
+          unzip -tq "$APK"
+          python - "$APK" <<'PY'
+          import os, sys, zipfile
+          path=sys.argv[1]
+          assert 1_000_000 < os.path.getsize(path) <= 90 * 1024 * 1024, 'AppCore discovery rejects APKs above 90 MiB'
+          with zipfile.ZipFile(path) as apk:
+              import json
+              assert json.loads(apk.read('assets/capacitor.config.json'))['plugins']['TablohNavigation']['osrmBase'] == 'https://router.project-osrm.org'
+              assert 'assets/public/cockpit/standby-night-tunnel.svg' in apk.namelist()
+              assert 'assets/public/content/index.html' in apk.namelist()
+              assert 'assets/public/assets/tabloh-asset-manager.js' in apk.namelist()
+              assert 'assets/public/cockpit/maplibre-trial.js' not in apk.namelist()
+              assert 'assets/public/assets/offline-regions/cairo-centre-qa.roads' not in apk.namelist()
+              abis={name.split('/')[1] for name in apk.namelist() if name.startswith('lib/') and name.endswith('.so')}
+              assert abis == {'arm64-v8a', 'armeabi-v7a', 'x86_64'}, abis
+              for abi in abis:
+                  for lib in ('libmaplibre.so','libvalhalla-wrapper.so'):
+                      assert f'lib/{abi}/{lib}' in apk.namelist(), (abi,lib)
+          PY
+          aapt dump badging "$APK" > verified-apk/badging.txt
+          grep -F "package: name='com.altabloh.app' versionCode='1010500' versionName='1.1.5'" verified-apk/badging.txt
+          if grep -q 'application-debuggable' verified-apk/badging.txt; then exit 1; fi
+          python - "$APK" <<'PY'
+          import pathlib, sys, zipfile
+          with zipfile.ZipFile(sys.argv[1]) as apk:
+              for file in pathlib.Path('dist-android').rglob('*'):
+                  if file.is_file():
+                      assert apk.read('assets/public/'+file.relative_to('dist-android').as_posix()) == file.read_bytes(), file
+          PY
+          node scripts/release-manifest.cjs "$APK"
+          (cd verified-apk && sha256sum AlTabloh-1.1.5-QA-signed.apk > SHA256SUMS)
+          printf '%s\n' "$GITHUB_SHA" > verified-apk/SOURCE-COMMIT.txt
+          printf 'ALTABLOH_APK_SHA256=%s\n' "$(sha256sum "$APK" | cut -d' ' -f1)"
+          printf 'ALTABLOH_APK_SIZE=%s\n' "$(stat -c %s "$APK")"
+      - name: Verify the exact signed 1.1.4 baseline for in-place QA
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release download qa-altabloh-114-pro-phase-01-dd35da2954cb409af4889d39994a5ff886d40bd5 --repo "$GITHUB_REPOSITORY" --pattern AlTabloh-1.1.4-QA-signed.apk --output "$RUNNER_TEMP/altabloh-114.apk"
+          printf '%s  %s\n' bdd90a2d07c17c51e6d980738fbc5f47b223e6bd945234d6cac8b8af3b1a305d "$RUNNER_TEMP/altabloh-114.apk" | sha256sum -c -
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$RUNNER_TEMP/altabloh-114.apk" | grep -Fx "Signer #1 certificate SHA-256 digest: $EXPECTED_SIGNER_SHA256"
+      - name: Compare signed APK footprints and reclaim the build workspace
+        id: avdspace
+        run: |
+          set -euo pipefail
+          python scripts/inspect-apk-footprint.py "$RUNNER_TEMP/altabloh-114.apk" --sha256 bdd90a2d07c17c51e6d980738fbc5f47b223e6bd945234d6cac8b8af3b1a305d > verified-apk/footprint-before.json
+          python scripts/inspect-apk-footprint.py verified-apk/AlTabloh-1.1.5-QA-signed.apk > verified-apk/footprint-after.json
+          python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          b=json.load(open('verified-apk/footprint-before.json'))
+          a=json.load(open('verified-apk/footprint-after.json'))
+          print(f"Signed APK archive: {b['archiveBytes']:,} → {a['archiveBytes']:,} bytes; delta {a['archiveBytes']-b['archiveBytes']:+,} bytes. Not the installed size.")
+          PY
+          # This is the disposable CI checkout, not a user device or its files.
+          # Keep signed APKs and reports; the build outputs are no longer needed.
+          rm -rf ./android ./dist ./dist-android ./node_modules "$HOME/.gradle/caches"
+          free_mb=$(df -Pm "$HOME" | awk 'NR==2 {print $4}')
+          echo "Available emulator volume: ${free_mb} MiB"
+          if [ "$free_mb" -ge 8192 ]; then echo ready=true >> "$GITHUB_OUTPUT"; else echo ready=false >> "$GITHUB_OUTPUT"; fi
+      - name: Enable hosted emulator acceleration
+        if: steps.avdspace.outputs.ready == 'true'
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Verify profile and trip survival in a disposable Android emulator
+        id: upgrade
+        if: steps.avdspace.outputs.ready == 'true'
+        uses: reactivecircus/android-emulator-runner@v2
+        continue-on-error: true
+        env:
+          EXPECTED_BASELINE_VERSION_NAME: '1.1.4'
+          EXPECTED_BASELINE_VERSION_CODE: '1010400'
+          EXPECTED_VERSION_NAME: '1.1.5'
+          EXPECTED_VERSION_CODE: '1010500'
+          BASELINE_APK: ${{ runner.temp }}/altabloh-114.apk
+          CANDIDATE_APK: verified-apk/AlTabloh-1.1.5-QA-signed.apk
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          ram-size: 3584M
+          disk-size: 3072M
+          disable-animations: true
+          emulator-boot-timeout: 240
+          script: |
+            UPGRADE_FIXTURE=profile python scripts/verify-signed-upgrade.py
+            adb uninstall com.altabloh.app
+            UPGRADE_FIXTURE=trip python scripts/verify-signed-upgrade.py
+      - name: Stage verified APK privately; do not enable any update
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY" --jq .visibility | grep -Fx private
+          tag="qa-altabloh-115-pro-phase-02-$GITHUB_SHA"
+          apk=verified-apk/AlTabloh-1.1.5-QA-signed.apk
+          digest=$(sha256sum "$apk" | cut -d' ' -f1)
+          if ! gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$tag" "$apk" verified-apk/SHA256SUMS verified-apk/signature.txt verified-apk/footprint-before.json verified-apk/footprint-after.json release/build-manifest.json --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false --title "3al-Tabloh 1.1.5 (1010500) Pro Phase 02 — private QA" --notes "Original signer verified. Android 1.1.4 upgrade fixture step: ${{ steps.upgrade.outcome }}. Owner download only; physical device storage, navigation and OBD testing pending. No AppCore rollout or notification."
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" | jq -e --arg digest "sha256:$digest" '.prerelease and any(.assets[]; .name=="AlTabloh-1.1.5-QA-signed.apk" and .digest==$digest and .state=="uploaded")' >/dev/null
+          printf 'ALTABLOH_PRIVATE_TAG=%s\nALTABLOH_VERIFIED_DIGEST=%s\n' "$tag" "$digest"
