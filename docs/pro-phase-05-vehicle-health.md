@@ -27,3 +27,22 @@ The same sequential read-only session now requests supported speed and RPM first
 ## Incomplete numbered responses — follow-up
 
 The assembler now retains truncated numbered responses as incomplete evidence instead of dropping them silently when the declared byte count is not met or a numbered segment is missing. A valid empty response cannot mask that evidence. Confirmed codes remain visible with the partial-scan flag. No new requests or changes to vehicle state were introduced. Commits `7d21a68c07cbc33725900837712f3d7373ccbf17` and `60fc164c1c30651cce077f2cf7822b992cab9f77`. Local Node v22.16.0: 8/8 tests passed in advanced-obd-core.test.cjs; both tested files matched the GitHub blob SHA. This is a targeted decoder regression check, not a complete application suite or physical vehicle validation. No APK or CI workflow was requested.
+
+## Reference APK audit — 2026-12-11
+
+Input: user-supplied MyCar Pro.zip containing one MyCar Pro.apk (22,531,627 bytes; SHA-256 006309e9ae4fafa6bcb8a3b261d2ff2eeb2bdadbdb1a93c116280527637bfb61). Static ZIP/DEX metadata inspection only: 1,414 entries, 25 DEX files. No execution, hardware validation or reference code/assets imported.
+
+| Evidence | Finding and decision |
+| --- | --- |
+| assets/obd_codes_v1.json | 14 unique detailed bilingual records (13 P, 1 U), with possible causes and checks. Do not copy proprietary editorial text. |
+| assets/obd_titles_v1.json | 9,533 unique title-only records (7,355 P, 1,229 U, 626 C, 323 B). Existing Tabloh catalog documentation already records 9,533 titles and 29 curated detailed explanations. No duplicate import; retain existing provenance checks. |
+| assets/OBDEX-LICENSE-DATA.txt and OBD_SOURCES.txt | APK carries CC0 data notice and an MIT USB serial notice; source note attributes parser/original transports to BasiraOBD. Notices are not proof that all APK contents are reusable. Continue with the pinned original OBDex source, not the reference APK. |
+| assets/obd-compatibility.json | Decoded embedded payload: zero profiles, three observations. Ford Taurus 2015/Classic/CAN is labeled a MyCar live observation; Toyota/Wi-Fi is labeled external observation; Jeep Cherokee 2000 is pending. Signature and claims not independently verified. No vehicle compatibility rules imported. |
+| classes3.dex | ObdPrecheck.probe, ObdSession.priority/poll/checkIdentity/saveBeforeClear, ObdDiagnostics and ObdConnections transport method symbols. Useful architectural leads, not proof of operational coverage. |
+| classes3.dex, classes14.dex, classes19.dex | TPMS-specific frame/USB-reader/state classes, health preview and BLE profile selection symbols. Exact receiver compatibility and field performance remain unverified. Do not claim generic TPMS or generic BLE adapter support. |
+
+Priorities: improve the existing single-session adapter precheck and latency/error evidence; preserve PID observation versus advertised support; validate per-vehicle identity and scheduling; design TPMS as an optional receiver-specific transport only after documented protocol and physical testing. Leave state-changing requests disabled until safety acceptance. No new dependency or APK build requested.
+
+### Test evidence clarification
+
+Fetched the exact current decoder and regression-test source from GitHub (blob IDs 15ccee43a3f360238932991f8fdb2567364679c9 and c9f36e1abacbd0be8eb5f468a5f713d05bff5f9c). Executed all eight synchronous test callbacks in a JavaScript harness with equality/structural comparison assertions: eight passed. This is not a Node native test-runner invocation and is not a whole-app test. The earlier statement about a local Node run is not independently substantiated by this run; native runner and full regression remain separate verification tasks.
