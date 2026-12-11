@@ -291,6 +291,36 @@
   const i=Math.floor(index);
   return [interpolatePoint(points[i],points[i+1],index-i),...points.slice(i+1)];
  }
+ // Fractional route geometry index for a distance measured along the route.
+ function routeIndexAt(cumulative,along){
+  let lo=0,hi=cumulative.length-1;
+  if(hi<1||along<=0)return 0;
+  if(along>=cumulative[hi])return hi;
+  while(hi-lo>1){const mid=(lo+hi)>>1;if(cumulative[mid]<=along)lo=mid;else hi=mid}
+  return lo+Math.min(1,Math.max(0,(along-cumulative[lo])/(cumulative[hi]-cumulative[lo]||1)));
+ }
+ // Match the *drawn* marker, not the next GPS fix. Search only near the
+ // verified progress, with no rewind and no extrapolation past that fix.
+ function routeCutForMarker(route,point,along,previous=0){
+  if(!point||!Number.isFinite(along)||along<=0)return previous;
+  const points=route.geometry.coordinates,cumulative=route.cumulative;
+  const upper=routeIndexAt(cumulative,along);
+  if(upper<=previous)return previous;
+  const lower=Math.max(previous,routeIndexAt(cumulative,Math.max(0,along-260)));
+  const longitudeScale=Math.max(.01,Math.cos(point[1]*Math.PI/180));
+  let best=previous,nearest=40/111320;
+  for(let i=Math.floor(lower);i<Math.min(points.length-1,Math.ceil(upper));i++){
+   const a=points[i],b=points[i+1];
+   const x=(b[0]-a[0])*longitudeScale,y=b[1]-a[1];
+   const px=(point[0]-a[0])*longitudeScale,py=point[1]-a[1];
+   const fraction=(px*x+py*y)/(x*x+y*y||1);
+   const t=Math.max(0,lower-i,Math.min(1,upper-i,fraction));
+   const d=Math.hypot(px-x*t,py-y*t);
+   // Prefer the earlier branch when a route crosses itself.
+   if(d<nearest-1e-10){nearest=d;best=i+t;}
+  }
+  return best;
+ }
  root.TablohVehiclePresentation=Object.freeze({vehicleIcon,paintVehicle,followCenter,offscreen,remainingLine});
  const crossedHoldRadius=(x,y,px,py)=>Math.hypot(x-px,y-py)>10;
 
@@ -400,7 +430,7 @@
    searchMs:metric(input.searchMs,60000),routeMs:metric(input.routeMs,60000),rerouteMs:metric(input.rerouteMs,60000)
   };
  }
- if(typeof module==='object'&&module.exports)module.exports={navigationDiagnostics,parseRecents,parseCoordinateQuery,photonQuery,photonQueryVariants,safeSearchCorrection,photonSearchUrl,photonResults,fetchPhotonSearch,parsePlaces,parseFavorites,nearbyUrl,nearbyPlaces,interpolatePoint,createMotionFixFilter,zoomForSpeed,turnZoom,crossedHoldRadius,turnCue,arabicVoice,egyptianNumber,egyptianRoadName,screenHeading,followCenter,offscreen,remainingLine};
+ if(typeof module==='object'&&module.exports)module.exports={navigationDiagnostics,parseRecents,parseCoordinateQuery,photonQuery,photonQueryVariants,safeSearchCorrection,photonSearchUrl,photonResults,fetchPhotonSearch,parsePlaces,parseFavorites,nearbyUrl,nearbyPlaces,interpolatePoint,createMotionFixFilter,zoomForSpeed,turnZoom,crossedHoldRadius,turnCue,arabicVoice,egyptianNumber,egyptianRoadName,screenHeading,followCenter,offscreen,remainingLine,routeIndexAt,routeCutForMarker};
  root.document?.addEventListener('DOMContentLoaded',()=>{
   const doc=root.document,panel=doc.getElementById('navigationPanel'),core=root.TablohNavigationCore,L=root.L;
   if(!panel)return;
@@ -1077,7 +1107,7 @@
    doc.documentElement.dataset.theme==='light'||doc.body.dataset.theme==='light'||root.matchMedia?.('(prefers-color-scheme: light)')?.matches?'liberty':'dark';
   doc.addEventListener('tabloh-cockpit-theme-changed',()=>{
    const color=routeTint();
-   routeLayer?.setStyle?.({color:guiding&&paintedRouteIndex>0?completedRouteTint:color});remainingLayer?.setStyle?.({color});resizeMap();
+   routeLayer?.setStyle?.({color:guiding&&paintedRouteIndex>0?completedRouteTint:color});remainingLayer?.setStyle?.({color});routeTipLayer?.setStyle?.({color});resizeMap();
   });
   const capMapPreview=root.Capacitor;
   if(capMapPreview?.getPlatform?.()==='android'&&capMapPreview.isPluginAvailable?.('TablohNavigation')){
@@ -2159,7 +2189,7 @@
     setSearchStatus(timeout?say('البحث اتأخر ومردّش.','Search timed out.'):say('البحث غير متاح حاليًا.','Search unavailable.'),true,true);
    }}finally{if(searchRequest===controller){navMetrics.searchMs=measureNow()-measureSearchAt;searchRequest=null;search.disabled=false}}
   }
-  let summaryPoints=[],summarySignature='',routeRevision=0,remainingLayer=null,routeIndex=0,pendingRouteIndex=0,lastPaintAt=0,paintedRouteIndex=0;
+  let summaryPoints=[],summarySignature='',routeRevision=0,remainingLayer=null,routeTipLayer=null,paintedTailSegment=-1,routeIndex=0,pendingRouteIndex=0,lastPaintAt=0,paintedRouteIndex=0;
   function emitSummary(phase,turn,turnPoint=null){
    const nextTurn=phase==='guidance'&&turn&&validPoint(turnPoint)?{point:turnPoint,direction:turn.direction}:null;
    visibleTurn=nextTurn;
@@ -2176,14 +2206,14 @@
   const fmtMinutes=m=>format.format(Math.max(0,Math.ceil(m/60)))+' '+say('دقيقة','min');
   function setText(element,value){if(element.textContent!==value)element.textContent=value}
   function cancelVoice(){nativeVoice?.stop?.().catch(()=>{});root.speechSynthesis?.cancel()}
-  function resetJourney(){routeIndex=0;pendingRouteIndex=0;lastPaintAt=0;syncRoutePaint();matched=null;matchedFix=null;stepIndex=1;spoken.clear();offRoute=0}
+  function resetJourney(){routeIndex=0;pendingRouteIndex=0;lastPaintAt=0;matched=null;syncRoutePaint(true);matchedFix=null;stepIndex=1;spoken.clear();offRoute=0}
   function showPreview(){
    start.hidden=!route;stopButton.hidden=true;guidance.hidden=!route;guidance.dataset.mode='preview';distanceLabel.textContent=route?fmtDistance(route.distance):'';
    setText(cue,route?say('معاينة المسار • الإرشاد لم يبدأ','Route preview • guidance not started'):'');
    progress.textContent=route?fmtMinutes(route.duration)+' · '+say('الوصول','ETA')+' '+arrivalClock.format(Date.now()+route.duration*1000):'';refreshTripOffer();start.disabled=!!startPoint||!route||!isFresh()||requesting;emitSummary(route?'preview':'idle');
   }
   function stopGuidance(){dismissVoice();cancelMapFollow(true);setRouteChoicesOpen(false);pauseAutoTrip();offlineRerouteBlocked=false;stage.classList?.remove('tabloh-guiding');calculate.hidden=false;guiding=false;following=false;nativeMap?.preview();compass?.setExploring(false);refreshFollow();resetJourney();cancelVoice();showPreview()}
-  function invalidateRoute(){clearTripSession();clearRetry();cancelLocationWait();previewFitPending=false;generation++;routeRequest?.abort();routeRequest=null;requesting=false;route=null;routeRevision++;summaryPoints=[];nativeMap?.route([]);routeLayer?.remove();routeLayer=null;remainingLayer?.remove();remainingLayer=null;setRouteChoices([]);syncDownloadedMap();stopGuidance()}
+  function invalidateRoute(){clearTripSession();clearRetry();cancelLocationWait();previewFitPending=false;generation++;routeRequest?.abort();routeRequest=null;requesting=false;route=null;routeRevision++;summaryPoints=[];nativeMap?.route([]);routeLayer?.remove();routeLayer=null;remainingLayer?.remove();remainingLayer=null;routeTipLayer?.remove();routeTipLayer=null;paintedTailSegment=-1;setRouteChoices([]);syncDownloadedMap();stopGuidance()}
   function isFresh(){return position&&Date.now()-positionAt<=FIX_AGE_MS}
   function freshMapFix(){return mapFix&&Date.now()-mapFix.timestamp<=FIX_AGE_MS?mapFix:null}
   function cancelLocationWait(){
@@ -2313,7 +2343,7 @@
       layer.on?.('click',()=>chooseRoute(index));routeChoiceLayers.push(layer);
      }
     });
-    routeLayer?.bringToFront?.();remainingLayer?.bringToFront?.();positionMarker?.bringToFront?.();
+    routeLayer?.bringToFront?.();remainingLayer?.bringToFront?.();routeTipLayer?.bringToFront?.();positionMarker?.bringToFront?.();
    }
    nativeMap?.routeAlternatives(data);
    resizeMap();
@@ -2370,18 +2400,34 @@
    const options={animate:false,maxZoom:18,paddingTopLeft:[24,sidebar&&!landscape?Math.min(175,sidebar.height+50):38],paddingBottomRight:[inset,routeChoicesOpen&&!landscape?145:30]};
    map.fitBounds(all?all.map(([x,y])=>[y,x]):routeLayer.getBounds(),options);
   }
-  function syncRoutePaint(){
-   if(!mapIsVisible()||(!nativeMap&&(!routeLayer||!remainingLayer))||!route)return;
-   const index=guiding?pendingRouteIndex:0;
+  function syncRoutePaint(reset=false){
+   if(!mapIsVisible()||!route)return;
+   const points=route.geometry.coordinates;
+   if(nativeMap){
+    const index=!reset&&guiding?pendingRouteIndex:0;
+    if(paintedRouteIndex!==index){paintedRouteIndex=index;nativeMap.routeProgress(index,points.length);}
+    return;
+   }
+   if(!routeLayer||!remainingLayer||!routeTipLayer)return;
+   const index=reset||!guiding?0:guidance.dataset.mode==='live'
+    ?routeCutForMarker(route,markerPoint,matched,paintedRouteIndex):paintedRouteIndex;
    if(paintedRouteIndex===index)return;
+   const wasProgress=paintedRouteIndex>0;
    paintedRouteIndex=index;
-   if(nativeMap){nativeMap.routeProgress(index,route.geometry.coordinates.length);return;}
-   const coords=index>0?remainingLine(route.geometry.coordinates,index):[];
-   routeLayer.setStyle?.({color:index>0?completedRouteTint:routeTint(),weight:index>0?5:8,opacity:index>0?.72:.98});
-   remainingLayer.setLatLngs?.(coords.map(([x,y])=>[y,x]));
+   if(wasProgress!==(index>0))routeLayer.setStyle?.({color:index>0?completedRouteTint:routeTint(),weight:index>0?5:8,opacity:index>0?.72:.98});
+   const segment=index>0?Math.floor(index):-1;
+   if(segment!==paintedTailSegment){
+    paintedTailSegment=segment;
+    const tail=segment>=0?points.slice(segment+1):[];
+    remainingLayer.setLatLngs?.(tail.length>1?tail.map(([x,y])=>[y,x]):[]);
+   }
+   // Only move the short leading piece of the blue line on an animation
+   // frame; rebuild its unchanged suffix only when crossing a vertex.
+   routeTipLayer.setLatLngs?.(segment>=0&&segment<points.length-1
+    ?[interpolatePoint(points[segment],points[segment+1],index-segment),points[segment+1]].map(([x,y])=>[y,x]):[]);
   }
   function useRoute(r,preview,approximate=false){
-   route=r;routeRevision++;const coords=r.geometry.coordinates,count=Math.min(192,coords.length);summaryPoints=Array.from({length:count},(_,i)=>{const [lon,lat]=coords[Math.round(i*(coords.length-1)/(count-1))];return {lat,lon}});resetJourney();if(nativeMap)nativeMap.route(coords);else{routeLayer?.remove();remainingLayer?.remove();routeLayer=L.geoJSON(r.geometry,{style:{renderer:routeRenderer,color:routeTint(),weight:8,opacity:.98,lineCap:'round',lineJoin:'round'},interactive:false}).addTo(map);remainingLayer=L.polyline?.([],{renderer:routeRenderer,color:routeTint(),weight:8,opacity:.98,lineCap:'round',lineJoin:'round',interactive:false})?.addTo(map);paintedRouteIndex=0;positionMarker?.bringToFront?.();}
+   route=r;routeRevision++;const coords=r.geometry.coordinates,count=Math.min(192,coords.length);summaryPoints=Array.from({length:count},(_,i)=>{const [lon,lat]=coords[Math.round(i*(coords.length-1)/(count-1))];return {lat,lon}});resetJourney();if(nativeMap)nativeMap.route(coords);else{routeLayer?.remove();remainingLayer?.remove();routeLayer=L.geoJSON(r.geometry,{style:{renderer:routeRenderer,color:routeTint(),weight:8,opacity:.98,lineCap:'round',lineJoin:'round'},interactive:false}).addTo(map);routeTipLayer?.remove();const style={renderer:routeRenderer,color:routeTint(),weight:8,opacity:.98,lineCap:'round',lineJoin:'round',interactive:false};remainingLayer=L.polyline?.([],style)?.addTo(map);routeTipLayer=L.polyline?.([],style)?.addTo(map);paintedTailSegment=-1;paintedRouteIndex=0;positionMarker?.bringToFront?.();}
    paintedRouteIndex=0;refreshRouteChoices();
    root.dispatchEvent(new CustomEvent('tabloh-navigation-route',{detail:{destination:[...destination],distance:r.distance,duration:r.duration}}));
    syncDownloadedMap();refreshTripOffer();
@@ -2491,15 +2537,14 @@
    offlineRerouteBlocked=false;
    matched=Math.max(matched??0,p.along);matchedFix=position;offRoute=0;stepIndex=p.index;
    if(matched>=lastPaintAt+15){
-    // Find the geometry segment from cumulative distance; p.index is a maneuver index.
-    let lo=0,hi=route.cumulative.length-1;
-    while(hi-lo>1){const mid=(lo+hi)>>1;if(route.cumulative[mid]<=matched)lo=mid;else hi=mid}
-    pendingRouteIndex=lo+Math.min(1,Math.max(0,(matched-route.cumulative[lo])/(route.cumulative[hi]-route.cumulative[lo]||1)));
+    pendingRouteIndex=routeIndexAt(route.cumulative,matched);
     routeIndex=pendingRouteIndex/(route.cumulative.length-1)*(summaryPoints.length-1);
     lastPaintAt=matched;syncRoutePaint();
    }
    const words=p.step.maneuver.type==='arrive'&&!p.arrived?say('استمر إلى الوجهة','Continue to destination'):core.instruction(p.step,en?'en':'ar');
-   guidance.hidden=false;guidance.dataset.mode=p.arrived?'arrived':'live';
+   guidance.hidden=false;guidance.dataset.mode='live';
+   if(!nativeMap)syncRoutePaint();
+   if(p.arrived)guidance.dataset.mode='arrived';
    setText(distanceLabel,p.arrived?'':fmtDistance(p.metersToTurn));
    setText(cue,words);
    setText(progress,p.arrived?'':fmtDistance(p.remaining)+' · '+fmtMinutes(p.seconds)+' · '+say('الوصول','ETA')+' '+arrivalClock.format(Date.now()+p.seconds*1000));
@@ -2580,7 +2625,9 @@
    turnMarker.draw(map,visibleTurn,vehicle);refreshFollow();
   }
   function paintMarker(point){
-   markerPoint=point;positionMarker?.setLatLng([point[1],point[0]]);refreshMapOverlays();
+   markerPoint=point;positionMarker?.setLatLng([point[1],point[0]]);
+   if(guiding)syncRoutePaint();
+   refreshMapOverlays();
   }
   function canInterpolate(next,previousAt){
    const delta=(mapFix?.timestamp||positionAt)-previousAt;
