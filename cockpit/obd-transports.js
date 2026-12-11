@@ -70,7 +70,7 @@
   const modes=['storedDtc','pendingDtc','permanentDtc'];
   const scan=modes.map(key=>{
    const codes=Array.isArray(report?.[key])?[...new Set(report[key].filter(x=>typeof x==='string'&&/^[PCBU][0-3][0-9A-F]{3}$/.test(x)))]:null;
-   const partial=report?.dtcEvidence?.[key]?.partial===true;
+   const partial=report?.dtcEvidence?.[key]?.partial===true||(Array.isArray(report?.[key])&&report[key].some(x=>typeof x!=='string'||!/^[PCBU][0-3][0-9A-F]{3}$/.test(x)));
    return {key,codes,state:partial?'partial':codes===null?'unverified':codes.length?'codes':'empty'};
   });
   const mil=typeof report?.readiness?.mil==='boolean'?report.readiness.mil:null;
@@ -478,7 +478,7 @@
   }
   const stateText={live:['من وحدة التحكم · حديث','ECU · Fresh'],waiting:['بانتظار قراءة','Awaiting sample'],missing:['لا يوجد رد صالح','No valid response'],unsupported:['غير مدعوم في المركبة','Not advertised by vehicle'],disconnected:['المحول غير متصل','Adapter disconnected'],stale:['قراءة قديمة','Stale reading']};
   const health=node('section','obd-sensor-group'),healthTitle=node('h3','obd-group-title',t('صحة المركبة','Vehicle health'));
-  const healthStatus=node('p','obd-diagnostic-status'),healthScope=node('p','obd-dashboard-subtitle'),healthScan=node('div','obd-dtc-grid');
+  const healthStatus=node('p','obd-diagnostic-status'),healthScope=node('p','obd-dashboard-subtitle'),healthScan=node('dl','obd-dtc-grid');
   const healthGrid=node('div','obd-sensor-grid'),healthCards=new Map();
   const healthAction=node('button',null,t('فحص الأعطال','Scan for fault codes'));healthAction.type='button';
   healthAction.onclick=()=>diagnosticButton.click();
@@ -504,7 +504,8 @@
    const fingerprint=JSON.stringify([state.scan,state.mil,state.scanAt]);
    if(fingerprint!==healthScanFingerprint){
     healthScanFingerprint=fingerprint;healthScan.replaceChildren();
-    if(state.scanAt!==null)healthScan.append(node('p','obd-dashboard-subtitle',t('وقت الفحص: ','Scan time: ')+new Date(state.scanAt).toLocaleString(language())));
+    if(state.scanAt!==null){const time=node('div','obd-dtc-item');time.append(node('dt',null,t('وقت الفحص','Scan time')),node('dd',null,new Date(state.scanAt).toLocaleString(language())));healthScan.append(time);}
+    if(state.mil!==null){const mil=node('div','obd-dtc-item');mil.append(node('dt',null,t('لمبة الأعطال (MIL)','Check engine light (MIL)')),node('dd',null,state.mil?t('مضيئة','ON'):t('مطفأة','OFF')));healthScan.append(mil);}
     for(const row of state.scan){
      const names={storedDtc:t('محفوظة','Stored'),pendingDtc:t('معلقة','Pending'),permanentDtc:t('دائمة','Permanent')};
      const item=node('div','obd-dtc-item'),detail=row.state==='partial'?t('رد جزئي','Partial response')+(row.codes?.length?' · '+row.codes.join(', '):''):row.state==='unverified'?t('غير متحقق','Unverified'):row.codes.join(', ')||t('لا توجد في الرد','None in response');
