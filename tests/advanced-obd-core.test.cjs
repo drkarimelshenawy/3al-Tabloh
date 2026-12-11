@@ -49,3 +49,10 @@ test('reports the same DTC against both explicit ECU addresses without guessing 
  ],partial:true});
  assert.deepEqual(core.dtcEvidence('7E8 02 43 00'),{codes:[],controllers:[{source:'7E8',codes:[]}],partial:false});
 });
+
+test('incomplete numbered DTC responses cannot be hidden by another ECU response',()=>{
+ assert.deepEqual(core.dtcEvidence('43 00\r008\r0: 43 03 01 33 03 00'),{codes:null,controllers:[],partial:true});
+ assert.deepEqual(core.dtcEvidence('43 00\r0: 43 01\r2: 03 00'),{codes:null,controllers:[],partial:true});
+ assert.deepEqual(core.dtcEvidence('43 01 03 00\r008\r0: 43 03 01 33 03 00'),{codes:['P0300'],controllers:[{source:null,codes:['P0300']}],partial:true});
+ assert.deepEqual(core.dtc('008\r0: 43 03 01 33 03 00\r1: C1 23'),['P0133','P0300','U0123']);
+});
