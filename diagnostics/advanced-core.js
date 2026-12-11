@@ -112,12 +112,19 @@
   return {mil:!!(a&128),dtcCount:a&127,ignition:compression?'compression':'spark',monitors};
  }
  function readiness(raw){
-  const reports=payloads(raw,'4101',4).map(decodeReadiness);if(!reports.length)return null;if(reports.length===1)return reports[0];
+  const entries=payloadEntries(raw,'4101'),valid=entries.filter(e=>!e.truncated&&e.value.length===4);
+  const reports=valid.map(e=>decodeReadiness(e.value));if(!reports.length)return null;
+  const partial=entries.length!==valid.length;
+  if(reports.length===1)return {...reports[0],...(partial?{partial:true}:{})};
   const monitors=new Map();for(const report of reports)for(const item of report.monitors){const prior=monitors.get(item.name)||{name:item.name,supported:false,complete:true};if(item.supported){prior.supported=true;prior.complete=prior.complete&&item.complete}monitors.set(item.name,prior)}
-  return {mil:reports.some(r=>r.mil),dtcCount:Math.max(...reports.map(r=>r.dtcCount)),reportedDtcCounts:reports.map(r=>r.dtcCount),ignition:[...new Set(reports.map(r=>r.ignition))].join('/'),monitors:[...monitors.values()],responseCount:reports.length};
+  return {mil:reports.some(r=>r.mil),dtcCount:Math.max(...reports.map(r=>r.dtcCount)),reportedDtcCounts:reports.map(r=>r.dtcCount),ignition:[...new Set(reports.map(r=>r.ignition))].join('/'),monitors:[...monitors.values()],responseCount:reports.length,...(partial?{partial:true}:{})};
  }
+ // A single display value must not silently select one of two conflicting ECU replies.
  function freeze(pid,raw){
-  const p=payload(raw,'42'+pid+'00',pid==='0C'||pid==='02'?2:1);if(!p)return null;
+  const bytes={'02':2,'05':1,'0C':2,'0D':1}[pid];if(!bytes)return null;
+  const entries=payloadEntries(raw,'42'+pid+'00');
+  if(!entries.length||entries.some(e=>e.truncated||e.value.length!==bytes))return null;
+  const p=entries[0].value;if(entries.some(e=>e.value.some((v,i)=>v!==p[i])))return null;
   if(pid==='02')return {dtc:dtc('43 '+p.map(x=>x.toString(16).padStart(2,'0')).join(' '))};
   if(pid==='05')return {value:p[0]-40,unit:'°C'};
   if(pid==='0C')return {value:(p[0]*256+p[1])/4,unit:'rpm'};
