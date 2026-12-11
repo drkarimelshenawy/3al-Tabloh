@@ -56,3 +56,11 @@ test('incomplete numbered DTC responses cannot be hidden by another ECU response
  assert.deepEqual(core.dtcEvidence('43 01 03 00\r008\r0: 43 03 01 33 03 00'),{codes:['P0300'],controllers:[{source:null,codes:['P0300']}],partial:true});
  assert.deepEqual(core.dtc('008\r0: 43 03 01 33 03 00\r1: C1 23'),['P0133','P0300','U0123']);
 });
+
+test('partial PID bitmap discovery retains verified support without claiming complete coverage',()=>{
+ assert.deepEqual(core.supportedEvidence('41 00 80 00 00 01'),{pids:['01','20'],partial:false});
+ assert.deepEqual(core.supportedEvidence('41 00 80 00 00 01\r41 00 40 00'),{pids:['01','20'],partial:true});
+ assert.deepEqual(core.supportedEvidence('7E8 06 41 00 80 00 00 01\r7E9 06 41 00 40 00'),{pids:['01','20'],partial:true});
+ assert.equal(core.supportedEvidence('41 00 80 00'),null);
+ assert.deepEqual(core.supported('41 00 80 00 00 00\r41 00 40 00 00 01'),['01','02','20']);
+});
