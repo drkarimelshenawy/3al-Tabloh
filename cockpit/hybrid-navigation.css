@@ -437,10 +437,10 @@ body[data-driving-safety="active"] .tabloh-settings-shortcut{display:none}
  #navigationPanel.tabloh-map-expanded #navJourney>.tabloh-route-choices{top:auto;bottom:25px;left:8px;right:8px;width:auto;max-height:38%}
 }
 /* Keep search over a bounded portion of the map, including when the IME resizes the viewport. */
-#navigationPanel.tabloh-map-expanded .tabloh-map-options:has(#navDestination:focus){
+#navigationPanel.tabloh-map-expanded .tabloh-map-options:has(.tabloh-search-line:focus-within){
  max-block-size: min(44dvb, 52%);
 }
-#navigationPanel.tabloh-map-expanded .tabloh-map-options:has(#navDestination:focus) .tabloh-nav-picker>.tabloh-nav-results:not(:empty){
+#navigationPanel.tabloh-map-expanded .tabloh-map-options:has(.tabloh-search-line:focus-within) .tabloh-nav-picker>.tabloh-nav-results:not(:empty){
  max-block-size:min(25dvb,10rem);
 }
 #navigationPanel .tabloh-search-kind{display:block;margin-block-start:2px;opacity:.82;font-size:.8em}
