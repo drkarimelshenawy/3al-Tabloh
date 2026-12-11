@@ -65,6 +65,25 @@
   const age=now-row.timestamp;
   return age>=0&&age<=FRESH_MS?'live':'stale';
  }
+ // A health overview is evidence, not a vehicle-wide safety assessment.
+ function vehicleHealthSnapshot({connected=false,report=null,scanAt=null,scanning=false,samples=[],supported=null,now=Date.now()}={}){
+  const modes=['storedDtc','pendingDtc','permanentDtc'];
+  const scan=modes.map(key=>{
+   const codes=Array.isArray(report?.[key])?[...new Set(report[key].filter(x=>typeof x==='string'&&/^[PCBU][0-3][0-9A-F]{3}$/.test(x)))]:null;
+   const partial=report?.dtcEvidence?.[key]?.partial===true;
+   return {key,codes,state:partial?'partial':codes===null?'unverified':codes.length?'codes':'empty'};
+  });
+  const mil=typeof report?.readiness?.mil==='boolean'?report.readiness.mil:null;
+  const hasFault=mil===true||scan.some(x=>x.codes?.length);
+  const complete=scan.every(x=>x.state==='empty')&&mil===false;
+  const status=!connected?'disconnected':scanning?'scanning':!report?'not-scanned':hasFault?'review':complete?'no-codes-observed':'incomplete';
+  const readings=['05','0C','42','2F','04','0F'].map(pid=>{
+   const row=samples.find(x=>x.pid===pid);
+   const state=readingState(row,supported?supported.has(pid):null,connected,now);
+   return {pid,state,value:state==='live'?row.reading.value:null,unit:state==='live'?row.reading.unit:null};
+  });
+  return {status,mil:connected&&!scanning?mil:null,scan:connected&&!scanning&&report?scan:[],scanAt:connected&&!scanning&&Number.isFinite(scanAt)?scanAt:null,readings};
+ }
  function nativeHost(w){if((w?.TablohNativeApp||w?.Capacitor?.isNativePlatform?.()===true)&&typeof w.Capacitor?.registerPlugin==='function')return w;try{const p=w?.parent;if(p&&p!==w&&p.location.origin===w.location.origin&&p.TablohNativeApp&&typeof p.Capacitor?.registerPlugin==='function')return p}catch{}return null}
  function available(w,kind){const host=nativeHost(w);return !!(Object.hasOwn(TRANSPORTS,kind)&&host?.Capacitor?.isPluginAvailable?.(TRANSPORTS[kind])===true)}
  function options(kind,params){
@@ -224,7 +243,7 @@
    else void loadProfile();
   });
 
-  let latestInspection=null,historyEpoch=0,inspectionBusy=false;
+  let latestInspection=null,historyEpoch=0,inspectionBusy=false,healthScanAt=null,healthScanning=false;
   const advanced=doc.createElement('section'),advancedStatus=doc.createElement('p'),advancedResults=doc.createElement('div');
   advanced.className='obd-advanced';advancedResults.id='obdDiagnosticReport';advancedResults.hidden=true;
   advancedStatus.setAttribute('role','status');advancedStatus.className='obd-diagnostic-status';
@@ -412,13 +431,13 @@
    summary.textContent=(partial?t('فحص الأكواد المحفوظة غير مكتمل','Stored-code scan incomplete')+(count?' · '+codes.join(', '):''):count===null?t('تعذر فحص الأكواد المحفوظة','Stored-code scan failed'):count===0?t('لا توجد أعطال محفوظة','No stored fault codes'):codes.join(', '))+' · '+new Date().toLocaleTimeString(language());
   }
   diagnosticButton.onclick=async()=>{
-   if(busy||!connected||live||isDriving())return;const inspectionToken=token;busy=true;latestInspection=null;advancedResults.hidden=true;controls();
+   if(busy||!connected||live||isDriving())return;const inspectionToken=token;busy=true;latestInspection=null;capabilityReport=null;healthScanAt=null;healthScanning=true;advancedResults.hidden=true;controls();render(null);
    try{
     const decoder=root.TablohAdvancedObd;if(!decoder)throw Error('decoder-unavailable');
     const report=await scanDiagnostics(diagnostic,decoder,await detectSensors(decoder));
     if(inspectionToken!==token)return;
     inspectionSummary(report.storedDtc,report.dtcEvidence.storedDtc?.partial===true);
-    capabilityReport=report;
+    capabilityReport=report;healthScanAt=Date.now();healthScanning=false;render(null);
     const coverage=capabilitySnapshot({vehicleId:sessionVehicle,transport:sessionTransport,connected,advertised:advertisedSet,
      observed:observedPids,pidDiscoveryComplete:supportedSet!==null,report,extraModes:extendedModes,observedAt:Date.now()});
     void publishCapabilities(true);
@@ -427,7 +446,7 @@
     const partial=Object.values(report.dtcEvidence).some(e=>e.partial===true);
     advancedStatus.textContent=partial?t('الفحص غير مكتمل. النتائج المؤكدة فقط هي اللي معروضة.','Scan incomplete. Only verified results are shown.'):latestInspection?t('انتهت القراءة. احفظ التقرير لو عايز تراجعه بعدين.','Reading finished. Save the report to review it later.'):t('انتهى الطلب من غير بيانات كافية لحفظ تقرير.','The request finished without enough data to save a report.');
    }catch(error){if(inspectionToken===token){await close();inspectionSummary(null);advancedStatus.textContent=t('تعذر الفحص: ','Diagnostic failed: ')+error.message}}
-   finally{if(inspectionToken===token){busy=false;controls()}}
+   finally{if(inspectionToken===token){healthScanning=false;busy=false;controls();render(null)}}
   };
 
   selfButton?.addEventListener('click',async()=>{
@@ -458,6 +477,42 @@
    }
   }
   const stateText={live:['من وحدة التحكم · حديث','ECU · Fresh'],waiting:['بانتظار قراءة','Awaiting sample'],missing:['لا يوجد رد صالح','No valid response'],unsupported:['غير مدعوم في المركبة','Not advertised by vehicle'],disconnected:['المحول غير متصل','Adapter disconnected'],stale:['قراءة قديمة','Stale reading']};
+  const health=node('section','obd-sensor-group'),healthTitle=node('h3','obd-group-title',t('صحة المركبة','Vehicle health'));
+  const healthStatus=node('p','obd-diagnostic-status'),healthScope=node('p','obd-dashboard-subtitle'),healthScan=node('div','obd-dtc-grid');
+  const healthGrid=node('div','obd-sensor-grid'),healthCards=new Map();
+  const healthAction=node('button',null,t('فحص الأعطال','Scan for fault codes'));healthAction.type='button';
+  healthAction.onclick=()=>diagnosticButton.click();
+  for(const pid of ['05','0C','42','2F','04','0F']){
+   const card=node('article','obd-reading obd-sensor-card'),label=node('span','obd-sensor-name',LABELS[pid][language()==='ar'?0:1]),value=node('strong','obd-sensor-value'),quality=node('small','obd-sensor-quality');
+   value.dir='ltr';card.append(label,value,quality);healthGrid.append(card);healthCards.set(pid,{card,value,quality});
+  }
+  healthScope.textContent=t('بيانات OBD-II المتاحة فقط؛ لا يمثل الفحص شهادة سلامة للمركبة.','Available OBD-II evidence only; this is not a vehicle safety certification.');
+  health.append(healthTitle,healthStatus,healthScope,healthGrid,healthScan,healthAction);
+  results.insertBefore(health,groups);
+  let healthScanFingerprint=null;
+  function renderHealth(){
+   const state=vehicleHealthSnapshot({connected,report:capabilityReport,scanAt:healthScanAt,scanning:healthScanning,samples:[...samples.values()],supported:supportedSet});
+   const labels={'disconnected':t('المحول غير متصل','Adapter disconnected'),'scanning':t('جارٍ الفحص','Scanning'),'not-scanned':t('لم يتم الفحص في الجلسة الحالية','Not scanned in this session'),'review':t('توجد أكواد أو إشارة عطل تحتاج مراجعة','Fault codes or MIL need review'),'no-codes-observed':t('لا توجد أكواد في الردود المستلمة؛ لا يعني سلامة المركبة بالكامل','No codes in received responses; not a full vehicle health assessment'),'incomplete':t('بيانات الفحص غير مكتملة أو غير مؤكدة','Scan evidence incomplete or unverified')};
+   if(healthStatus.textContent!==labels[state.status])healthStatus.textContent=labels[state.status];
+   for(const row of state.readings){
+    const {card,value,quality}=healthCards.get(row.pid);
+    card.dataset.quality=row.state;
+    const display=row.state==='live'?row.value+' '+row.unit:'—';
+    if(value.textContent!==display)value.textContent=display;
+    const label=stateText[row.state][language()==='ar'?0:1];if(quality.textContent!==label)quality.textContent=label;
+   }
+   const fingerprint=JSON.stringify([state.scan,state.mil,state.scanAt]);
+   if(fingerprint!==healthScanFingerprint){
+    healthScanFingerprint=fingerprint;healthScan.replaceChildren();
+    if(state.scanAt!==null)healthScan.append(node('p','obd-dashboard-subtitle',t('وقت الفحص: ','Scan time: ')+new Date(state.scanAt).toLocaleString(language())));
+    for(const row of state.scan){
+     const names={storedDtc:t('محفوظة','Stored'),pendingDtc:t('معلقة','Pending'),permanentDtc:t('دائمة','Permanent')};
+     const item=node('div','obd-dtc-item'),detail=row.state==='partial'?t('رد جزئي','Partial response')+(row.codes?.length?' · '+row.codes.join(', '):''):row.state==='unverified'?t('غير متحقق','Unverified'):row.codes.join(', ')||t('لا توجد في الرد','None in response');
+     item.append(node('dt',null,names[row.key]),node('dd',null,detail));healthScan.append(item);
+    }
+   }
+   healthAction.disabled=diagnosticButton.disabled;
+  }
   function renderDiagnostics(report,target=advancedResults,heading=null){
    const unavailable=t('غير متاح / غير مدعوم','Unavailable / unsupported'),empty=t('لا توجد أكواد في الرد','No codes in response');
    const list=node('dl','obd-dtc-grid');
@@ -502,7 +557,7 @@
   if(overviewToggle)overviewToggle.onclick=()=>liveButton?.click();
   const render=(incoming=[])=>{
    for(const row of incoming||[]){samples.set(row.pid,row);if(connected&&Number.isFinite(row.reading?.value))observedPids.add(row.pid);}
-   publishCapabilities();
+   publishCapabilities();renderHealth();
    const now=Date.now(),rows=[];let liveCount=0;
    for(const [pid,{card,value,quality}] of cards){
     const row=samples.get(pid),state=readingState(row,supportedSet?supportedSet.has(pid):null,connected,now);
@@ -547,6 +602,7 @@
    const locked=isDriving();
    detectButton.disabled=diagnosticButton.disabled=!connected||busy||live||closing||locked;
    probeModesButton.disabled=detectButton.disabled;
+   healthAction.disabled=diagnosticButton.disabled;
    adapterTestButton.disabled=detectButton.disabled||doc.hidden;
    if(locked||doc.hidden||!connected){if(adapterTestRun)adapterTestRun.cancelled=true;adapterTestResult.hidden=true;adapterTestResult.textContent='';}
    vinButton.hidden=!connected||!extendedModes.mode09?.ids.includes('02');
@@ -617,7 +673,7 @@
    finally{if(mark===token&&!connected){plugin=null;busy=false;releaseClaim();controls()}}
   }
   async function close(message,retainingNative=false){
-   if(closing)return;closing=true;sessionTransport=null;sessionAdapterKey=null;capabilityReport=null;extendedModes={};observedPids.clear();hideVin();rawPid.replaceChildren();supportedSet=null;advertisedSet=new Set();latestInspection=null;samples.clear();extraCursor=0;liveSchedule.cursor=0;advancedResults.hidden=true;advancedResults.textContent='';advancedStatus.textContent='';updateChartMetrics();resetChart();stopLive();token++;const old=plugin;plugin=null;connected=false;busy=false;
+   if(closing)return;closing=true;sessionTransport=null;sessionAdapterKey=null;capabilityReport=null;healthScanAt=null;healthScanning=false;extendedModes={};observedPids.clear();hideVin();rawPid.replaceChildren();supportedSet=null;advertisedSet=new Set();latestInspection=null;samples.clear();extraCursor=0;liveSchedule.cursor=0;advancedResults.hidden=true;advancedResults.textContent='';advancedStatus.textContent='';updateChartMetrics();resetChart();stopLive();token++;const old=plugin;plugin=null;connected=false;busy=false;
    render(null);controls();
    try{if(!retainingNative)await old?.disconnect?.()}catch{}
    finally{releaseClaim();closing=false;controls()}
@@ -732,7 +788,7 @@
   root.addEventListener('pagehide',()=>clearTimeout(retryTimer));
   doc.addEventListener('visibilitychange',()=>{if(doc.hidden)clearTimeout(retryTimer)});
  }
- const api=Object.freeze({TRANSPORTS,PIDS,EXTRA,available,options,snapshot,livePollPlan,allowOptionalRead,selfTest,adapterPrecheck,adapterStabilityCheck,readingState,capabilitySnapshot,scanDiagnostics,init});
+ const api=Object.freeze({TRANSPORTS,PIDS,EXTRA,available,options,snapshot,livePollPlan,allowOptionalRead,selfTest,adapterPrecheck,adapterStabilityCheck,readingState,capabilitySnapshot,vehicleHealthSnapshot,scanDiagnostics,init});
  root.TablohObdTransports=api;
  if(typeof module!=='undefined'&&module.exports)module.exports=api;
  if(typeof document!=='undefined')document.addEventListener('DOMContentLoaded',init);
