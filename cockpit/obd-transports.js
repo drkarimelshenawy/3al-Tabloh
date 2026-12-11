@@ -82,10 +82,31 @@
   if(!/^(?:[a-fA-F0-9]{2}:){5}[a-fA-F0-9]{2}$/.test(params.id))throw Error('invalid-bt-id');
   return kind==='classic'?{transport:'classic',id:params.id}:{id:params.id};
  }
- async function snapshot(plugin,decoder,active=()=>true,supported=null,onReading=null,live=false){
+ // Live dashboard only: keep motion/coolant at the front and rotate the other
+ // base readings. This is a request budget, not a guaranteed sampling rate.
+ function livePollPlan(supported,cursor=0){
+  const allowed=pid=>!supported||supported.has(pid);
+  const priority=['0D','0C','05'].filter(allowed);
+  const secondary=['0F','11','2F','42'].filter(allowed);
+  const offset=Number.isSafeInteger(cursor)&&cursor>=0?cursor:0;
+  const rotated=secondary.map((_,i)=>secondary[(offset+i)%secondary.length]);
+  return {priority,secondary:rotated};
+ }
+ async function snapshot(plugin,decoder,active=()=>true,supported=null,onReading=null,live=false,schedule=null){
   if(!plugin?.readPid||typeof decoder?.decode!=='function')throw Error('missing-decoder');
   const rows=[];
-  for(const pid of live?LIVE_PIDS:PIDS){
+  const plan=live&&schedule?livePollPlan(supported,schedule.cursor):null;
+  const started=plan?schedule.now():0;
+  let secondaryAttempts=0;
+  for(const pid of plan?[...plan.priority,...plan.secondary]:live?LIVE_PIDS:PIDS){
+   if(plan){
+    if(!schedule.continueLive())break;
+    if(!plan.priority.includes(pid)){
+     if(secondaryAttempts>=2||(secondaryAttempts>=1&&schedule.now()-started>=900))break;
+     secondaryAttempts++;
+     schedule.cursor=(schedule.cursor+1)%Math.max(1,plan.secondary.length);
+    }
+   }
    if(!active())throw Error('read-cancelled');
    if(supported&&!supported.has(pid)){rows.push({pid,reading:null,timestamp:Date.now()});continue}
    const raw=await plugin.readPid({pid});
@@ -152,6 +173,7 @@
   const t=(a,e)=>language()==='ar'?a:e;
   let plugin=null,connected=false,busy=false,token=0,live=false,timer=null,closing=false,freshness=null,supportedSet=null,lastChartStamp=null;
   let advertisedSet=new Set(),extraCursor=0,moving=false;
+  const liveSchedule={cursor:0,now:()=>performance.now(),continueLive:()=>live&&!doc.hidden};
   // WebViews on this origin arbitrate all transports with the same lease.
   let releaseAdapter=null;
   async function claimAdapter(mark){
@@ -332,7 +354,7 @@
    }
    // Do not equate an incomplete multi-page discovery with ECU-confirmed non-support.
    supportedSet=baseDetected&&complete?found:null;
-   advertisedSet=found;extraCursor=0;
+   advertisedSet=found;extraCursor=0;liveSchedule.cursor=0;
    rawPid.replaceChildren();
    for(const pid of found){const option=doc.createElement('option');option.value=option.textContent=pid;rawPid.append(option)}
    updateChartMetrics();render();
@@ -595,7 +617,7 @@
    finally{if(mark===token&&!connected){plugin=null;busy=false;releaseClaim();controls()}}
   }
   async function close(message,retainingNative=false){
-   if(closing)return;closing=true;sessionTransport=null;sessionAdapterKey=null;capabilityReport=null;extendedModes={};observedPids.clear();hideVin();rawPid.replaceChildren();supportedSet=null;advertisedSet=new Set();latestInspection=null;samples.clear();extraCursor=0;advancedResults.hidden=true;advancedResults.textContent='';advancedStatus.textContent='';updateChartMetrics();resetChart();stopLive();token++;const old=plugin;plugin=null;connected=false;busy=false;
+   if(closing)return;closing=true;sessionTransport=null;sessionAdapterKey=null;capabilityReport=null;extendedModes={};observedPids.clear();hideVin();rawPid.replaceChildren();supportedSet=null;advertisedSet=new Set();latestInspection=null;samples.clear();extraCursor=0;liveSchedule.cursor=0;advancedResults.hidden=true;advancedResults.textContent='';advancedStatus.textContent='';updateChartMetrics();resetChart();stopLive();token++;const old=plugin;plugin=null;connected=false;busy=false;
    render(null);controls();
    try{if(!retainingNative)await old?.disconnect?.()}catch{}
    finally{releaseClaim();closing=false;controls()}
@@ -669,7 +691,7 @@
    const cycleStarted=performance.now();
    announce(t('قراءة القياسات للعرض فقط…','Requesting read-only measurements…'));
    try{
-    const rows=await snapshot(adapter,root.TablohObdReadOnly,()=>mark===token,supportedSet,partial=>{if(mark===token)render(partial)},startedLive);
+    const rows=await snapshot(adapter,root.TablohObdReadOnly,()=>mark===token,supportedSet,partial=>{if(mark===token)render(partial)},startedLive,startedLive?liveSchedule:null);
     if(mark!==token)return;
     render(rows);
     const optional=EXTRA.filter(pid=>advertisedSet.has(pid));
@@ -710,7 +732,7 @@
   root.addEventListener('pagehide',()=>clearTimeout(retryTimer));
   doc.addEventListener('visibilitychange',()=>{if(doc.hidden)clearTimeout(retryTimer)});
  }
- const api=Object.freeze({TRANSPORTS,PIDS,EXTRA,available,options,snapshot,allowOptionalRead,selfTest,adapterPrecheck,adapterStabilityCheck,readingState,capabilitySnapshot,scanDiagnostics,init});
+ const api=Object.freeze({TRANSPORTS,PIDS,EXTRA,available,options,snapshot,livePollPlan,allowOptionalRead,selfTest,adapterPrecheck,adapterStabilityCheck,readingState,capabilitySnapshot,scanDiagnostics,init});
  root.TablohObdTransports=api;
  if(typeof module!=='undefined'&&module.exports)module.exports=api;
  if(typeof document!=='undefined')document.addEventListener('DOMContentLoaded',init);
