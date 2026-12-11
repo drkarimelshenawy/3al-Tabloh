@@ -115,6 +115,24 @@
   return {state:valid?'ecu-responded':'ecu-unverified',elapsedMs:Number.isFinite(elapsed)&&elapsed>=0?Math.round(elapsed):null};
  }
 
+ // Bounded manual health check; serial reads only, no raw response or identifiers.
+ async function adapterStabilityCheck(checkConnection,readDiagnostic,decoder,active,now=()=>performance.now()){
+  const samples=[];
+  for(let i=0;i<3;i++){
+   const sample=await adapterPrecheck(checkConnection,readDiagnostic,decoder,active,now);
+   if(sample.state==='cancelled'||!active())return {state:'cancelled'};
+   if(sample.state==='disconnected'||sample.state==='link-unknown'){
+    return {state:sample.state,attempted:samples.length,verified:samples.filter(x=>x.state==='ecu-responded').length};
+   }
+   samples.push(sample);
+  }
+  const verified=samples.filter(x=>x.state==='ecu-responded');
+  const times=verified.map(x=>x.elapsedMs).filter(Number.isFinite);
+  return {state:verified.length===3?'ecu-responded':verified.length?'ecu-partial':'ecu-unverified',
+   attempted:samples.length,verified:verified.length,failed:samples.filter(x=>x.state==='request-failed').length,
+   elapsedMs:times.length?Math.round(times.reduce((a,b)=>a+b,0)/times.length):null};
+ }
+
  // Explicit offline decoder fixture. Never touches the real transport, never
  // renders synthetic values in the live OBD cards and never persists results.
  async function selfTest(decoder){
@@ -218,16 +236,17 @@
    busy=true;controls();adapterTestResult.hidden=false;
    adapterTestResult.textContent=t('جارٍ اختبار المحوّل المتصل…','Testing the connected adapter…');
    try{
-    const result=await adapterPrecheck(()=>adapter.connectionStatus(),diagnostic,root.TablohAdvancedObd,active);
+    const result=await adapterStabilityCheck(()=>adapter.connectionStatus(),diagnostic,root.TablohAdvancedObd,active);
     if(!active())return;
     const labels={
      'ecu-responded':t('المحوّل متصل ووحدة التحكم ردّت على الطلب الأساسي. ده مش اختبار توافق شامل.','Adapter connected; ECU answered the basic request. This is not a full compatibility test.'),
+     'ecu-partial':t('بعض طلبات وحدة التحكم نجحت وبعضها لم يتأكد.','Some ECU requests succeeded; others were not verified.'),
      'ecu-unverified':t('المحوّل متصل، لكن مفيش رد صالح يؤكد تواصل وحدة التحكم.','Adapter connected, but no valid ECU response was verified.'),
      'request-failed':t('المحوّل متصل، لكن طلب وحدة التحكم فشل.','Adapter connected, but the ECU request failed.'),
      'link-unknown':t('تعذر التحقق من حالة اتصال المحوّل.','Could not verify adapter connection status.'),
      'disconnected':t('المحوّل غير متصل.','Adapter disconnected.')
     };
-    adapterTestResult.textContent=labels[result.state]+(result.elapsedMs==null?'':t(' زمن الطلب: ',' Request time: ')+new Intl.NumberFormat(language()).format(result.elapsedMs)+t(' ملّي ثانية.',' ms.'));
+    adapterTestResult.textContent=labels[result.state]+(result.elapsedMs==null?'':t(' متوسط زمن الردود الصالحة: ',' Mean valid response time: ')+new Intl.NumberFormat(language()).format(result.elapsedMs)+t(' ملّي ثانية.',' ms.'))+(result.attempted?t(' الردود الصالحة: ',' Verified responses: ')+result.verified+'/'+result.attempted+'.':'');
    }catch{if(active())adapterTestResult.textContent=t('تعذر إكمال اختبار المحوّل.','Could not complete the adapter test.');}
    finally{
     if(adapterTestRun===run){adapterTestRun=null;if(mark===token&&!closing){busy=false;controls()}}
@@ -691,7 +710,7 @@
   root.addEventListener('pagehide',()=>clearTimeout(retryTimer));
   doc.addEventListener('visibilitychange',()=>{if(doc.hidden)clearTimeout(retryTimer)});
  }
- const api=Object.freeze({TRANSPORTS,PIDS,EXTRA,available,options,snapshot,allowOptionalRead,selfTest,adapterPrecheck,readingState,capabilitySnapshot,scanDiagnostics,init});
+ const api=Object.freeze({TRANSPORTS,PIDS,EXTRA,available,options,snapshot,allowOptionalRead,selfTest,adapterPrecheck,adapterStabilityCheck,readingState,capabilitySnapshot,scanDiagnostics,init});
  root.TablohObdTransports=api;
  if(typeof module!=='undefined'&&module.exports)module.exports=api;
  if(typeof document!=='undefined')document.addEventListener('DOMContentLoaded',init);
