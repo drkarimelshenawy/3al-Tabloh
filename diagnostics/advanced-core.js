@@ -3,7 +3,7 @@
   if(typeof raw!=='string'||raw.length>4096)return [];
   const lines=[];let assembled=null,sequence=0,expected=null;
   function flush(){
-   if(assembled!==null&&sequence>0&&(expected===null||assembled.length===expected*2))lines.push({hex:assembled,counted:expected!==null});
+   if(assembled!==null&&sequence>0)lines.push({hex:assembled,counted:expected!==null,truncated:expected!==null&&assembled.length!==expected*2});
    assembled=null;sequence=0;expected=null;
   }
   for(const line of raw.toUpperCase().split(/[\r\n>]+/)){
@@ -13,6 +13,7 @@
     const part=parseInt(numbered[1],16);
     if(part===0){if(assembled!==null)flush();assembled=numbered[2];sequence=1;continue}
     if(assembled!==null&&part===sequence&&sequence<16){assembled+=numbered[2];sequence++;continue}
+    if(assembled!==null)lines.push({hex:assembled,counted:expected!==null,truncated:true});
     assembled=null;sequence=0;expected=null;continue;
    }
    flush();
