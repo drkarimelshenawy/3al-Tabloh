@@ -84,6 +84,48 @@
   });
   return {status,mil:connected&&!scanning?mil:null,scan:connected&&!scanning&&report?scan:[],scanAt:connected&&!scanning&&Number.isFinite(scanAt)?scanAt:null,readings};
  }
+
+ const POWERTRAIN_SIGNALS=Object.freeze({
+  engine:Object.freeze([['0C','rpm'],['05','°C'],['04','%'],['0F','°C'],['5C','°C'],['11','%'],['0B','kPa'],['10','g/s'],['1F','s']]),
+  battery:Object.freeze([['42','V']]),
+  fuel:Object.freeze([['2F','%'],['5E','L/h'],['0A','kPa'],['06','%'],['07','%'],['08','%'],['09','%']])
+ });
+ const POWERTRAIN_RATE_MAX_SAMPLE_SKEW_MS=2000;
+ function powertrainEvidence({connected=false,samples=[],supported=null,now=Date.now()}={}){
+  const rows=new Map();
+  const input=Array.isArray(samples)?samples:samples instanceof Map?[...samples.values()]:[];
+  for(const row of input){
+   if(typeof row?.pid!=='string')continue;
+   const old=rows.get(row.pid);
+   if(!old||(Number.isFinite(row.timestamp)&&(!Number.isFinite(old.timestamp)||row.timestamp>=old.timestamp)))rows.set(row.pid,row);
+  }
+  const direct=(pid,unit)=>{
+   const row=rows.get(pid),observed=row?.reading;
+   const sampleValid=observed?.pid===pid&&observed.unit===unit&&observed.source==='obd-mode01-response';
+   const checked=sampleValid?row:row?{reading:null,timestamp:row.timestamp}:null;
+   const state=readingState(checked,supported?supported.has(pid):null,connected,now);
+   return {pid,state,value:state==='live'?observed.value:null,unit:state==='live'?unit:null,
+    timestamp:state==='live'||state==='stale'?row.timestamp:null,source:state==='live'?'obd-mode01-response':null};
+  };
+  const group=name=>POWERTRAIN_SIGNALS[name].map(([pid,unit])=>direct(pid,unit));
+  const engine=group('engine'),battery=group('battery'),fuel=group('fuel');
+  const speed=direct('0D','km/h'),rate=fuel.find(r=>r.pid==='5E');
+  const efficiency={state:'missing-input',value:null,unit:null,source:null,timestamp:null};
+  if(!connected)efficiency.state='disconnected';
+  else if(speed.state==='live'&&rate.state==='live'){
+   if(speed.value===0)efficiency.state='stationary';
+   else if(speed.value>0&&rate.value>=0){
+    if(Math.abs(speed.timestamp-rate.timestamp)>POWERTRAIN_RATE_MAX_SAMPLE_SKEW_MS)efficiency.state='unaligned-input';
+    else{
+     const value=rate.value*100/speed.value;
+     if(Number.isFinite(value))Object.assign(efficiency,{state:'calculated',value,unit:'L/100 km',
+      source:'calculated-from-obd-speed-and-fuel-rate',timestamp:Math.min(speed.timestamp,rate.timestamp)});
+    }
+   }
+  }
+  return {engine:{readings:engine},battery:{readings:battery,scope:'control-module-voltage-only'},
+   fuel:{readings:fuel,efficiency}};
+ }
  // Statistics are for retained, actual samples only, not the whole trip.
  function liveSeriesStats(samples){
   const values=samples.filter(Number.isFinite);
@@ -460,6 +502,10 @@
     if(inspectionToken!==token)return;
     inspectionSummary(report.storedDtc,report.dtcEvidence.storedDtc?.partial===true);
     capabilityReport=report;healthScanAt=Date.now();healthScanning=false;render(null);
+    if(sessionVehicle&&!doc.hidden&&!isDriving())root.dispatchEvent?.(new CustomEvent('tabloh-obd-scan-complete',{detail:{
+     vehicleId:sessionVehicle,storedDtc:report.storedDtc,storedPartial:report.dtcEvidence?.storedDtc?.partial!==false,
+     mil:report.readiness?.mil===true?true:report.readiness?.partial!==true&&report.readiness?.mil===false?false:null
+    }}));
     const coverage=capabilitySnapshot({vehicleId:sessionVehicle,transport:sessionTransport,connected,advertised:advertisedSet,
      observed:observedPids,pidDiscoveryComplete:supportedSet!==null,report,extraModes:extendedModes,observedAt:Date.now()});
     void publishCapabilities(true);
@@ -511,6 +557,53 @@
   healthScope.textContent=t('بيانات OBD-II المتاحة فقط؛ لا يمثل الفحص شهادة سلامة للمركبة.','Available OBD-II evidence only; this is not a vehicle safety certification.');
   health.append(healthTitle,healthStatus,healthScope,healthGrid,healthScan,healthAction);
   results.insertBefore(health,groups);
+
+  const powertrainPanels=node('section','obd-sensor-group');
+  powertrainPanels.append(node('h3','obd-group-title',t('المحرك والجهد والوقود','Engine, voltage and fuel')));
+  const powertrainViews=new Map();
+  for(const [key,name,note] of [
+   ['engine',t('متابعة المحرك','Engine monitor'),t('القراءات الحية حسب دعم المركبة؛ لا توجد حدود حرارة أو حمل عامة.','Live readings depend on vehicle support; no generic heat or load limits.')],
+   ['battery',t('مراقبة الجهد والشحن','Voltage & charging monitor'),t('ده جهد وحدة التحكم، مش اختبار لصحة البطارية أو سعتها أو عمرها.','This is control-module voltage, not a battery health, capacity or lifespan test.')],
+   ['fuel',t('الوقود والاستهلاك','Fuel & efficiency monitor'),t('المستوى ومعدل التدفق من وحدة التحكم إن توفروا. لتر/١٠٠ كم قيمة محسوبة أثناء الحركة وليست متوسط الرحلة.','Level and flow, when available, come from the ECU. L/100 km is calculated while moving, not a trip average.')]
+  ]){
+   const fold=node('details','obd-panel obd-view-fold'),heading=node('summary',null,name);
+   const grid=node('div','obd-sensor-grid'),cards=new Map();
+   fold.append(heading,node('p','obd-dashboard-subtitle',note),grid);
+   fold.addEventListener('toggle',()=>{if(fold.open)renderPowertrain()});
+   powertrainPanels.append(fold);powertrainViews.set(key,{fold,grid,cards});
+  }
+  results.insertBefore(powertrainPanels,groups);
+  const formatPowertrain=new Intl.NumberFormat(language(),{maximumFractionDigits:2});
+  const powertrainTime=new Intl.DateTimeFormat(language(),{timeStyle:'medium'});
+  function renderPowertrain(now=Date.now()){
+   if(doc.hidden||isDriving()||![...powertrainViews.values()].some(view=>view.fold.open))return;
+   const evidence=powertrainEvidence({connected,samples:[...samples.values()],supported:supportedSet,now});
+   for(const [key,{fold,grid,cards}] of powertrainViews){
+    if(!fold.open)continue;
+    const model=evidence[key];
+    const rows=key==='fuel'?[...model.readings,{...model.efficiency,pid:'efficiency'}]:model.readings;
+    for(const row of rows){
+     const calculated=row.pid==='efficiency';
+     if(!cards.has(row.pid)){
+      const card=node('article','obd-reading obd-sensor-card');
+      const name=calculated?t('الاستهلاك اللحظي المحسوب','Calculated fuel consumption'):LABELS[row.pid][language()==='ar'?0:1];
+      const value=node('strong','obd-sensor-value'),quality=node('small','obd-sensor-quality');
+      value.dir='ltr';card.append(node('span','obd-sensor-name',name),value,quality);grid.append(card);cards.set(row.pid,{card,value,quality});
+     }
+     const {card,value,quality}=cards.get(row.pid);
+     card.dataset.quality=row.state;
+     const text=(row.state==='live'||row.state==='calculated')&&Number.isFinite(row.value)?formatPowertrain.format(row.value)+' '+row.unit:'—';
+     if(text!==value.textContent)value.textContent=text;
+     const label=calculated&&row.state==='calculated'?t('محسوب من السرعة ومعدل الوقود','Calculated from speed and fuel flow'):
+      calculated&&row.state==='stationary'?t('المركبة متوقفة؛ اعرض معدل الوقود بالساعة.','Vehicle stopped; use fuel flow per hour.'):
+      calculated&&row.state==='unaligned-input'?t('توقيت قراءتي السرعة والوقود مختلف.','Speed and fuel samples are too far apart.'):
+      calculated&&connected?t('يحتاج قراءتي سرعة ووقود حديثتين أثناء الحركة','Needs fresh speed and fuel-flow readings while moving'):
+      stateText[row.state]?.[language()==='ar'?0:1]||t('القراءة غير متاحة','Reading unavailable');
+     const stamp=Number.isFinite(row.timestamp)?' · '+powertrainTime.format(row.timestamp):'';
+     if(label+stamp!==quality.textContent)quality.textContent=label+stamp;
+    }
+   }
+  }
   let healthScanFingerprint=null;
   function renderHealth(){
    const state=vehicleHealthSnapshot({connected,report:capabilityReport,scanAt:healthScanAt,scanning:healthScanning,samples:[...samples.values()],supported:supportedSet});
@@ -620,7 +713,7 @@
   const render=(incoming=[])=>{
    for(const row of incoming||[]){samples.set(row.pid,row);if(connected&&Number.isFinite(row.reading?.value))observedPids.add(row.pid);}
    publishCapabilities();renderHealth();
-   const now=Date.now(),rows=[];let liveCount=0;
+   const now=Date.now(),rows=[];renderPowertrain(now);let liveCount=0;
    for(const [pid,{card,value,quality}] of cards){
     const row=samples.get(pid),state=readingState(row,supportedSet?supportedSet.has(pid):null,connected,now);
     card.dataset.quality=state;
@@ -663,6 +756,8 @@
    mode.disabled=busy||connected||closing;
    scan.disabled=busy||connected||closing||!enabled;connect.disabled=busy||connected||closing||!enabled;
    const locked=isDriving();
+   powertrainPanels.hidden=locked;
+   if(locked)for(const {fold} of powertrainViews.values())fold.open=false;
    detectButton.disabled=diagnosticButton.disabled=!connected||busy||live||closing||locked;
    probeModesButton.disabled=detectButton.disabled;
    healthAction.disabled=diagnosticButton.disabled;
@@ -851,7 +946,7 @@
   root.addEventListener('pagehide',()=>clearTimeout(retryTimer));
   doc.addEventListener('visibilitychange',()=>{if(doc.hidden)clearTimeout(retryTimer)});
  }
- const api=Object.freeze({TRANSPORTS,PIDS,EXTRA,available,options,snapshot,livePollPlan,allowOptionalRead,selfTest,adapterPrecheck,adapterStabilityCheck,readingState,capabilitySnapshot,vehicleHealthSnapshot,liveSeriesStats,diagnosticAssistantEvidence,scanDiagnostics,init});
+ const api=Object.freeze({TRANSPORTS,PIDS,EXTRA,available,options,snapshot,livePollPlan,allowOptionalRead,selfTest,adapterPrecheck,adapterStabilityCheck,readingState,capabilitySnapshot,vehicleHealthSnapshot,powertrainEvidence,liveSeriesStats,diagnosticAssistantEvidence,scanDiagnostics,init});
  root.TablohObdTransports=api;
  if(typeof module!=='undefined'&&module.exports)module.exports=api;
  if(typeof document!=='undefined')document.addEventListener('DOMContentLoaded',init);

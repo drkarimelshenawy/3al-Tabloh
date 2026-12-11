@@ -1,0 +1,15 @@
+# Phase 05 — field acceptance
+
+All rows below are **NOT RUN on Android/hardware**. Record source commit and APK build/hash, phone/Android version, display orientation/language, adapter model/firmware/transport, vehicle make/model/year, confirmed protocol and result (PASS, FAIL, NOT RUN or UNSUPPORTED with evidence). Redact VIN, endpoints and IDs. Test parked in a safe setting; use isolated fixtures for movement, partial responses and disconnects. Do not induce faults, deflate tires, clear codes, activate actuators or otherwise write to vehicle systems. Use only the implementation's existing read-only commands.
+
+| Area | Pass criterion |
+| --- | --- |
+| Engine, battery and fuel | Real supported values and units match the comparison instrument. Distinguish real zero, missing and stale. Module voltage is not a battery-health diagnosis. Computed L/100 km is clearly labeled and absent if timing, speed or fuel-flow evidence fails. |
+| Current scan | DTC categories and originating controller only when verified. Partial Readiness doesn't imply MIL OFF. Conflicting or truncated Freeze Frame isn't shown as a value. Mode 06 advertised identifiers aren't pass/fail results. Mode 04 stays disabled. |
+| Transmission | Generic hardware must not imply gear or fluid-temperature support. A new mapping requires documented vehicle/profile/protocol and independent same-setup validation. No source has been approved for telemetry yet. |
+| TPMS | No generic adapter support is claimed. Before enabling, identify a documented receiver, confirm units, tire position, freshness and disconnect behavior against a trusted pressure reference without inducing low pressure. No supported combination marked verified yet. |
+| Alerts | Replay MIL changes, distinct and partial code sets, connection re-established before disconnect timer, and a different vehicle. No false new-code notice, impression of repair, stale notice or private payload in the banner. |
+| Drive Mode and AutoHome | Connect once; navigate between Garage diagnostics, Drive Mode and AutoHome; return, background, disconnect and switch vehicle. Ensure correct vehicle, no competing session and honest display of any reconnection or lost sample. |
+| Reporting and upgrade | Upgrade in place from authorized signed baseline. Preserve existing history, selected vehicle and settings. Test partially recorded older reports, encrypted export/import and readable Arabic/English PDF via the Android chooser. Don't report successful sharing until the Android flow is exercised. |
+
+Log each actually supported transport separately (Wi-Fi, Classic, BLE and USB where compatible hardware is available). A fixture result or one vehicle is not proof of general compatibility.
