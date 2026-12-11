@@ -2,6 +2,9 @@
 (function(root){'use strict';
  const TRANSPORTS=Object.freeze({wifi:'TablohObdWifi',classic:'TablohObdSerial',ble:'TablohObdBle',usb:'TablohObdSerial'});
  const PIDS=Object.freeze(['05','0C','0D','0F','11','2F','42']);
+ const LIVE_PIDS=Object.freeze(['0D','0C',...PIDS.filter(pid=>pid!=='0D'&&pid!=='0C')]);
+ const allowOptionalRead=({startedLive,live,driving,hidden,attempted,elapsedMs})=>
+  !driving&&!hidden&&(!startedLive||(live&&attempted<2&&(attempted===0||elapsedMs<900)));
  const LABELS=Object.freeze({'05':['حرارة التبريد','Coolant'],'0C':['دورات المحرك','RPM'],
   '0D':['السرعة','Speed'],'0F':['حرارة السحب','Intake temperature'],'11':['دواسة البنزين','Throttle'],
   '2F':['مستوى الوقود','Fuel level'],'42':['جهد وحدة التحكم','Control module voltage'],
@@ -79,10 +82,10 @@
   if(!/^(?:[a-fA-F0-9]{2}:){5}[a-fA-F0-9]{2}$/.test(params.id))throw Error('invalid-bt-id');
   return kind==='classic'?{transport:'classic',id:params.id}:{id:params.id};
  }
- async function snapshot(plugin,decoder,active=()=>true,supported=null,onReading=null){
+ async function snapshot(plugin,decoder,active=()=>true,supported=null,onReading=null,live=false){
   if(!plugin?.readPid||typeof decoder?.decode!=='function')throw Error('missing-decoder');
   const rows=[];
-  for(const pid of PIDS){
+  for(const pid of live?LIVE_PIDS:PIDS){
    if(!active())throw Error('read-cancelled');
    if(supported&&!supported.has(pid)){rows.push({pid,reading:null,timestamp:Date.now()});continue}
    const raw=await plugin.readPid({pid});
@@ -591,14 +594,15 @@
   });
   async function readOnce(){
    if(!plugin||!connected||busy)return;
-   const adapter=plugin,mark=++token;busy=true;controls();
+   const adapter=plugin,mark=++token,startedLive=live;busy=true;controls();
+   const cycleStarted=performance.now();
    announce(t('قراءة القياسات للعرض فقط…','Requesting read-only measurements…'));
    try{
-    const rows=await snapshot(adapter,root.TablohObdReadOnly,()=>mark===token,supportedSet,partial=>{if(mark===token)render(partial)});
+    const rows=await snapshot(adapter,root.TablohObdReadOnly,()=>mark===token,supportedSet,partial=>{if(mark===token)render(partial)},startedLive);
     if(mark!==token)return;
     render(rows);
     const optional=EXTRA.filter(pid=>advertisedSet.has(pid));
-    for(let i=0;i<Math.min(optional.length,live?2:EXTRA.length)&&!isDriving();i++){
+    for(let i=0;i<optional.length&&allowOptionalRead({startedLive,live,driving:isDriving(),hidden:doc.hidden,attempted:i,elapsedMs:performance.now()-cycleStarted});i++){
      const pid=optional[extraCursor++%optional.length];
      const raw=await diagnostic('01'+pid),reading=root.TablohObdReadOnly.decode(pid,raw);
      if(mark!==token)return;
@@ -635,7 +639,7 @@
   root.addEventListener('pagehide',()=>clearTimeout(retryTimer));
   doc.addEventListener('visibilitychange',()=>{if(doc.hidden)clearTimeout(retryTimer)});
  }
- const api=Object.freeze({TRANSPORTS,PIDS,EXTRA,available,options,snapshot,selfTest,readingState,capabilitySnapshot,scanDiagnostics,init});
+ const api=Object.freeze({TRANSPORTS,PIDS,EXTRA,available,options,snapshot,allowOptionalRead,selfTest,readingState,capabilitySnapshot,scanDiagnostics,init});
  root.TablohObdTransports=api;
  if(typeof module!=='undefined'&&module.exports)module.exports=api;
  if(typeof document!=='undefined')document.addEventListener('DOMContentLoaded',init);
