@@ -540,7 +540,15 @@ body[data-driving-safety=active] #tablohQuickNav{display:none!important}
 #tablohQuickNav .tabloh-quick-routes{flex:0 1 auto;overflow:hidden}
 #tablohQuickNav .tabloh-nav-results{flex:0 1 auto}
 #tablohQuickNav .tabloh-search-line,#tablohQuickNav .tabloh-search-status{flex:none}
-#tablohQuickNav .tabloh-nav-results button{box-sizing:border-box}
+/* Let long, mixed RTL/LTR addresses and their metadata size each row.
+   Scroll the list, never squeeze a button's text into a fixed row. */
+#tablohQuickNav .tabloh-nav-results{grid-auto-rows:max-content;align-content:start;min-inline-size:0}
+#tablohQuickNav .tabloh-nav-results button,
+#navigationPanel .tabloh-nav-picker>.tabloh-nav-results button{
+ box-sizing:border-box;min-inline-size:0;block-size:auto;max-block-size:none;
+ padding-block:7px;line-height:1.4;white-space:normal;overflow-wrap:anywhere
+}
+#tablohQuickNav .tabloh-search-kind{display:block;margin-block-start:2px;opacity:.82;font-size:.8em}
 @media (orientation:portrait){
  #tablohQuickNav{padding:7px;gap:4px}
  #tablohQuickNav .tabloh-route-plan{padding:3px;gap:2px}

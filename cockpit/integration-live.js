@@ -107,8 +107,9 @@
    }finally{handoff=false}
   });
   doc.addEventListener('click',event=>{
+   // This legacy handler runs in capture: leave dedicated card controls to their own handlers.
    const target=event.target?.closest?.('.auto-nav .nav-compass,.auto-nav .navigation-tools button,[data-auto-action="navigation"]');
-   if(!target||(doc.body.dataset.runtime==='drive'&&target===preview)||target.matches('[data-nav-settings],[data-choose-destination],[data-nav-expand-map]')||target.closest('#navigationPanel')||event.target.closest('.parked-video-entry,.parked-video-panel,.drive-next-turn-dismiss')||event.target.closest('.cockpit-v4-map,.cockpit-v4-map-control'))return;
+   if(!target||(doc.body.dataset.runtime==='drive'&&target===preview)||target.matches('[data-nav-settings],[data-choose-destination],[data-nav-expand-map],[data-nav-live-toggle]')||target.closest('#navigationPanel')||event.target.closest('.parked-video-entry,.parked-video-panel,.drive-next-turn-dismiss')||event.target.closest('.cockpit-v4-map,.cockpit-v4-map-control'))return;
    event.preventDefault();event.stopImmediatePropagation();
    if(!safe())return;
    if(target===preview&&legacy.querySelector('.tabloh-map')){

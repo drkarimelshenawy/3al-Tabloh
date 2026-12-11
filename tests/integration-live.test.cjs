@@ -46,3 +46,31 @@ test('existing cards and fallback paths remain in use without background network
  assert.doesNotMatch(n,/fetch\s*\(|XMLHttpRequest|localStorage|indexedDB|WebSocket|sendBeacon/);
  assert.doesNotMatch(c,/\.auto-stage|\.auto-dock|\.auto-surface|\.auto-vehicle|\.precision-sidebar/);
 });
+test('Android legacy capture leaves eye, search, settings and fullscreen to their own handlers',async()=>{
+ const vm=require('node:vm'),handlers=new Map(),open=[],focus=[];
+ const element=()=>({dataset:{},style:{},append(){},querySelector(){return null},setAttribute(){}});
+ const preview=element(),card={querySelector:()=>preview};
+ const panel={open:false,querySelector:()=>null};
+ const input={focus:()=>focus.push('legacy')};
+ const doc={body:{dataset:{runtime:'drive'}},documentElement:{lang:'ar'},
+  createElement:element,querySelector:sel=>sel==='.auto-nav'?card:null,
+  querySelectorAll:()=>[],getElementById:id=>({navigationPanel:panel,navDestination:input}[id]??null),
+  addEventListener:(name,fn,capture)=>handlers.set(name,{fn,capture}),
+  dispatchEvent:event=>open.push(event.type)};
+ const bridge={startLive:async()=>{},snapshot:async()=>({})};
+ vm.runInNewContext(read('cockpit/integration-live.js'),{document:doc,queueMicrotask,
+  Capacitor:{isNativePlatform:()=>true,isPluginAvailable:()=>true,Plugins:{TablohIntegration:bridge}},
+  addEventListener(){},setInterval(){}});
+ handlers.get('tabloh-cockpit-ready').fn();
+ await new Promise(resolve=>setImmediate(resolve));
+ const capture=handlers.get('click');assert.equal(capture.capture,true);
+ for(const attr of ['data-nav-live-toggle','data-choose-destination','data-nav-settings','data-nav-expand-map',null]){
+  panel.open=false;let prevented=false,stopped=false;
+  const btn={matches:selector=>!!attr&&selector.split(',').includes('['+attr+']'),closest:()=>null};
+  capture.fn({target:{closest:sel=>sel.includes('.auto-nav')?btn:null},preventDefault(){prevented=true},stopImmediatePropagation(){stopped=true}});
+  assert.equal(stopped,!attr,attr||'legacy control still opens');
+  assert.equal(prevented,!attr);
+  assert.equal(panel.open,!attr);
+ }
+ assert.deepEqual(open,[]);assert.deepEqual(focus,['legacy']);
+});
