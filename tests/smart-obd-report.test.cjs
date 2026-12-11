@@ -89,3 +89,29 @@ test('Android reports and encrypted backups use private Cache and only report a 
  await assert.rejects(()=>p.shareObdFile(pdf,'3al-tabloh-obd-report-2026-12-04.pdf'),/chooser denied/);
  assert.equal(deletes.length,1);
 });
+
+test('report history and bilingual PDF retain partial-scan evidence and only confirmed addresses',()=>{
+ const report=p.normalizeInspection({...sample,dtcEvidence:{
+  storedDtc:{partial:true,controllers:[{source:'7E8',codes:['P0300','P0442']},{source:null,codes:['P0300']},{source:'invalid-address',codes:['P0300']}]},
+  pendingDtc:{partial:true,controllers:[]}
+ }});
+ assert.deepEqual(report.dtcEvidence.storedDtc,{partial:true,controllers:[{source:'7E8',codes:['P0300']},{source:null,codes:['P0300']}]});
+ assert.equal(report.pendingDtc,null);
+ const en=r.reportSections(report,'Test',false).map(x=>x.text).join(' ');
+ const ar=r.reportSections(report,'Test',true).map(x=>x.text).join(' ');
+ assert.match(en,/Scan incomplete.*ECU address 7E8: P0300.*Source not identified: P0300/);
+ assert.match(ar,/الفحص غير مكتمل.*عنوان وحدة التحكم 7E8: P0300/);
+ assert.doesNotMatch(en,/P0442|invalid-address/);
+ assert.equal(p.compareInspections(report,{storedDtc:['P0442']}).notSeen,null);
+ assert.equal(p.compareInspections({storedDtc:['P0442']},report).added,null);
+ const payload=p.inspectionsBackup('car-1',[report,{...sample,id:'qa-report-older',at:sample.at-1000}]);
+ assert.deepEqual(p.verifyInspectionBackup(payload,'car-1')[0].dtcEvidence,report.dtcEvidence);
+});
+test('partial response alone can be preserved, and never reads as an empty clean scan',()=>{
+ const partial=p.normalizeInspection({...sample,storedDtc:[],pendingDtc:null,permanentDtc:null,freezeFrame:{},readiness:null,
+  dtcEvidence:{storedDtc:{partial:true,controllers:[]}}});
+ assert.equal(partial.storedDtc,null);
+ assert.equal(r.assess(partial).phase,'insufficient');
+ assert.equal(p.compareInspections(partial,{storedDtc:['P0300']}),null);
+ assert.doesNotMatch(r.reportSections(partial,'Test',false).map(x=>x.text).join(' '),/No stored codes reported/);
+});

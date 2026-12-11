@@ -2,6 +2,7 @@
 (function(root){'use strict';
  const clean=(v,n=85)=>typeof v==='string'?v.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g,'').trim().slice(0,n):'';
  const MODES=['storedDtc','pendingDtc','permanentDtc'];
+ const reportProfiles=()=>root.TablohObdProfiles||(typeof module==='object'&&module.exports?require('../assets/obd-profile-store.js'):null);
  const validDay=iso=>typeof iso==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(iso)&&Number.isFinite(Date.parse(iso))&&new Date(iso).toISOString().slice(0,10)===iso;
  const visibleVehicle=v=>clean(v.nickname||v.name)||[clean(v.make),clean(v.model),Number.isInteger(Number(v.year))&&Number(v.year)>0?String(v.year):''].filter(Boolean).join(' ');
  function assess(report,earlier=[]){
@@ -12,7 +13,7 @@
   let phase='insufficient';
   if(report?.readiness?.mil===true||stored?.length)phase='inspect';
   else if(pending?.length||permanent?.length||incomplete)phase='follow';
-  else if(Array.isArray(stored)&&!stored.length)phase='noStored';
+  else if(Array.isArray(stored)&&!stored.length&&!MODES.some(k=>report?.dtcEvidence?.[k]?.partial===true))phase='noStored';
   return {phase,known:[...known],repeated,incomplete,answered:modes.length};
  }
  function makePlan(vehicleId,report,due,ar,now=Date.now()){
@@ -57,7 +58,8 @@
    {text:t('النطاق: OBD-II القياسي للمحرك والانبعاثات. لا يشمل كل أنظمة السيارة.','Scope: standard OBD-II powertrain and emissions. Not a full-vehicle inspection.'),kind:'detail'},
    ...MODES.flatMap((key,index)=>{
     const value=report[key];
-    return [{text:titles[index],kind:'heading'},...(Array.isArray(value)?value.length?Array.from({length:Math.ceil(value.length/8)},(_,i)=>({text:value.slice(i*8,i*8+8).join('  ·  '),dir:'ltr',kind:'detail'})):[{text:t('لم تُرجِع هذه القراءة أكوادًا','No codes reported by this check'),kind:'detail'}]:[{text:t('لم تُقرأ بيانات مؤكدة','No verified response'),kind:'detail'}])];
+    return [{text:titles[index],kind:'heading'},...(Array.isArray(value)?value.length?Array.from({length:Math.ceil(value.length/8)},(_,i)=>({text:value.slice(i*8,i*8+8).join('  ·  '),dir:'ltr',kind:'detail'})):[{text:t('لم تُرجِع هذه القراءة أكوادًا','No codes reported by this check'),kind:'detail'}]:[{text:t('لم تُقرأ بيانات مؤكدة','No verified response'),kind:'detail'}]),
+     ...(reportProfiles()?.diagnosticCodeLines(report,key,t)||[]).map(row=>({text:row.text,kind:'detail'}))];
    }),
    {text:t('لقطة وقت العطل','Freeze frame'),kind:'heading'},
    ...((Object.keys(report.freezeFrame).length)?Object.entries(report.freezeFrame).map(([k,v])=>({text:k+': '+(Array.isArray(v.dtc)?v.dtc.join(' / '):fmt(v.value)+' '+v.unit),dir:'ltr',kind:'detail'})):[{text:t('لم تُحفظ لقطة','No snapshot saved'),kind:'detail'}]),
@@ -195,11 +197,17 @@
     const head=node('summary','',new Date(report.at).toLocaleString(ar?'ar-EG':'en')+' · '+phaseLabel[analysis.phase]);
     const group=node('div','smart-obd-report-lines');
     const labels=[t('محفوظة','Stored'),t('معلقة','Pending'),t('دائمة','Permanent')];
-    MODES.forEach((k,i)=>group.append(labelValue(labels[i],report[k])));
+    MODES.forEach((k,i)=>{
+     group.append(labelValue(labels[i],report[k]));
+     for(const row of profile.diagnosticCodeLines(report,k,t)){const line=node('p','smart-obd-muted',row.text);line.dir=row.dir;group.append(line);}
+    });
     if(analysis.repeated.length)group.append(labelValue(t('أكواد ظهرت في فحص أقدم','Codes seen in an earlier scan'),analysis.repeated));
     if(analysis.incomplete)group.append(node('p','smart-obd-muted',t('مراقبات جاهزية غير مكتملة: ','Incomplete readiness monitors: ')+analysis.incomplete));
     const comparison=profile.compareInspections(report,reports[index+1]);
-    if(comparison)group.append(labelValue(t('جديدة مقابل الفحص السابق','New since previous scan'),comparison.added),labelValue(t('لم تظهر مجددًا (مش دليل إصلاح)','Not reported again (not proof of repair)'),comparison.notSeen));
+    if(comparison){
+     if(comparison.added!==null)group.append(labelValue(t('جديدة مقابل الفحص السابق','New since previous scan'),comparison.added));
+     if(comparison.notSeen!==null)group.append(labelValue(t('لم تظهر مجددًا (مش دليل إصلاح)','Not reported again (not proof of repair)'),comparison.notSeen));
+    }
     if(Object.keys(report.freezeFrame).length){
      const freeze=node('details','smart-obd-freeze');freeze.append(node('summary','',t('لقطة وقت العطل','Freeze frame')));
      for(const [k,v] of Object.entries(report.freezeFrame))freeze.append(node('p','',k+' · '+(Array.isArray(v.dtc)?v.dtc.join(', '):v.value+' '+v.unit)));

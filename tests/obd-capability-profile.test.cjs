@@ -51,3 +51,17 @@ test('VIN requires one complete unambiguous documented 014 single-ECU response',
   response.replace('49 02 01','49 02 02'),'NO DATA','49 02 01 00 00 00 31'])
   assert.equal(decoder.readVin(bad),null);
 });
+
+test('read-only scan carries incomplete and controller evidence through all three DTC reads',async()=>{
+ const raw={'03':'7E8 04 43 01 03 00\r7E9 04 43 01 04','07':'7E8 02 47 00\r7E9 04 47 01 03','0A':'NO DATA'};
+ const commands=[];
+ const report=await scanDiagnostics(async command=>{commands.push(command);return raw[command]||'NO DATA'},decoder,[]);
+ assert.deepEqual(commands,['0101','03','07','0A','020200','020500','020C00','020D00']);
+ assert.deepEqual(report.storedDtc,['P0300']);
+ assert.deepEqual(report.dtcEvidence.storedDtc.controllers,[{source:'7E8',codes:['P0300']}]);
+ assert.equal(report.dtcEvidence.storedDtc.partial,true);
+ assert.equal(report.pendingDtc,null);
+ assert.deepEqual(report.dtcEvidence.pendingDtc,{codes:null,controllers:[],partial:true});
+ assert.equal(report.permanentDtc,null);
+ assert.equal(report.dtcEvidence.permanentDtc,undefined);
+});

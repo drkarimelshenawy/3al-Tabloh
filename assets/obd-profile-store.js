@@ -26,11 +26,46 @@
    states,supportedPids:pids(value.supportedPids),observedPids:pids(value.observedPids),
    pidDiscoveryComplete:value.pidDiscoveryComplete===true};
  }
+ // Retain only validated ECU addresses and codes already present in the decoded report.
+ function normalizeDtcEvidence(value,field){
+  if(!value||typeof value!=='object')return null;
+  const present=new Set(codes(field)||[]),partial=value.partial===true,controllers=[],seen=new Set();
+  for(const row of Array.isArray(value.controllers)?value.controllers.slice(0,32):[]){
+   const address=row?.source;
+   if(address!==null&&(typeof address!=='string'||!/^(?:7E[89A-F]|18DAF1[0-9A-F]{2})$/.test(address)))continue;
+   const confirmed=(codes(row?.codes)||[]).filter(code=>{
+    const pair=(address??'')+':'+code;
+    if(!present.has(code)||seen.has(pair)||seen.size>=128)return false;
+    seen.add(pair);return true;
+   });
+   if(confirmed.length)controllers.push({source:address,codes:confirmed});
+  }
+  return partial||controllers.length?{partial,controllers}:null;
+ }
+ function diagnosticCodeLines(report,key,t){
+  if(!modeKeys.includes(key))return [];
+  const e=normalizeDtcEvidence(report?.dtcEvidence?.[key],report?.[key]);
+  if(!e)return [];
+  return [
+   ...(e.partial?[{text:t('الفحص غير مكتمل: جزء من الرد لم يُقرأ بشكل موثوق.','Scan incomplete: part of the response could not be verified.'),dir:'auto'}]:[]),
+   ...e.controllers.flatMap(({source,codes})=>Array.from({length:Math.ceil(codes.length/6)},(_,index)=>({
+    text:(source?t('عنوان وحدة التحكم ','ECU address ')+source:t('مصدر غير محدد','Source not identified'))+
+     ': '+codes.slice(index*6,index*6+6).join(', '),dir:'auto'})))
+  ];
+ }
  function normalizeInspection(value){
   if(!value||!/^[-a-zA-Z0-9]{10,64}$/.test(value.id||'')||!Number.isSafeInteger(value.at)||value.at<=0||value.at>8640000000000000||
     !['wifi','classic','ble','usb'].includes(value.transport))return null;
   const stored={id:value.id,at:value.at,transport:value.transport};
-  for(const key of modeKeys)stored[key]=codes(value[key]);
+  const dtcEvidence={};
+  for(const key of modeKeys){
+   stored[key]=codes(value[key]);
+   const evidence=normalizeDtcEvidence(value.dtcEvidence?.[key],stored[key]);
+   if(!evidence)continue;
+   if(evidence.partial&&!stored[key]?.length)stored[key]=null;
+   dtcEvidence[key]=evidence;
+  }
+  if(Object.keys(dtcEvidence).length)stored.dtcEvidence=dtcEvidence;
   stored.supportedPids=Array.isArray(value.supportedPids)?[...new Set(value.supportedPids.slice(0,256).filter(v=>typeof v==='string'&&PIDS.test(v)))].sort():[];
   const r=value.readiness;
   stored.readiness=typeof r?.mil==='boolean'?{mil:r.mil,dtcCount:Number.isInteger(r.dtcCount)&&r.dtcCount>=0&&r.dtcCount<=127?r.dtcCount:null,
@@ -43,11 +78,11 @@
   }
   const coverage=normalizeCoverage(value.coverage);
   if(coverage&&coverage.transport===stored.transport)stored.coverage=coverage;
-  return stored.readiness||modeKeys.some(k=>stored[k]!==null)||Object.keys(stored.freezeFrame).length?stored:null;
+  return stored.readiness||modeKeys.some(k=>stored[k]!==null)||Object.keys(stored.freezeFrame).length||Object.keys(dtcEvidence).length?stored:null;
  }
  function compareInspections(newer,older){
   if(!Array.isArray(newer?.storedDtc)||!Array.isArray(older?.storedDtc))return null;
-  return {added:newer.storedDtc.filter(c=>!older.storedDtc.includes(c)),notSeen:older.storedDtc.filter(c=>!newer.storedDtc.includes(c))};
+  return {added:older.dtcEvidence?.storedDtc?.partial===true?null:newer.storedDtc.filter(c=>!older.storedDtc.includes(c)),notSeen:newer.dtcEvidence?.storedDtc?.partial===true?null:older.storedDtc.filter(c=>!newer.storedDtc.includes(c))};
  }
  const historyRows=value=>Array.isArray(value)?value.slice(0,MAX_INSPECTIONS).map(normalizeInspection).filter(Boolean).sort((a,b)=>b.at-a.at):[];
  async function historyTransaction(vehicleId,mutate,requireActive=false){
@@ -119,7 +154,7 @@
  }
  const saveCoverage=(vehicleId,snapshot)=>coverageTransaction(vehicleId,snapshot);
  const listCoverage=vehicleId=>coverageTransaction(vehicleId);
- const api=Object.freeze({current,read,write,normalizeInspection,compareInspections,saveInspection,listInspections,deleteInspection,normalizeCoverage,saveCoverage,listCoverage,mergeInspections,inspectionsBackup,verifyInspectionBackup,restoreInspections,adapterFingerprint});
+ const api=Object.freeze({current,read,write,normalizeInspection,normalizeDtcEvidence,diagnosticCodeLines,compareInspections,saveInspection,listInspections,deleteInspection,normalizeCoverage,saveCoverage,listCoverage,mergeInspections,inspectionsBackup,verifyInspectionBackup,restoreInspections,adapterFingerprint});
  root.TablohObdProfiles=api;
  if(typeof module==='object'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

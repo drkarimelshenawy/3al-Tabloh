@@ -91,7 +91,7 @@
   }
   const controllers=[...byController].map(([source,codes])=>({source,codes:[...codes]}));
   const codes=[...new Set(controllers.flatMap(controller=>controller.codes))];
-  if(!valid||(malformed&&!codes.length))return null;
+  if(!valid||(malformed&&!codes.length))return malformed?{codes:null,controllers:[],partial:true}:null;
   return {codes,controllers,partial:malformed};
  }
  function dtc(raw,mode='43'){return dtcEvidence(raw,mode)?.codes??null}

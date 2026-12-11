@@ -41,9 +41,15 @@
     mode05:'unknown',mode06:mark(extraModes.mode06?.ids.length>0),mode09:mark(extraModes.mode09?.ids.length>0),clearCodes:'disabled'}};
  }
  async function scanDiagnostics(readCommand,decoder,supportedPids){
-  const report={supportedPids,readiness:null,storedDtc:null,pendingDtc:null,permanentDtc:null,freezeFrame:{}};
+  const report={supportedPids,readiness:null,storedDtc:null,pendingDtc:null,permanentDtc:null,freezeFrame:{},dtcEvidence:{}};
   report.readiness=decoder.readiness(await readCommand('0101'));
-  for(const [key,command,response] of DTC_QUERIES)report[key]=decoder.dtc(await readCommand(command),response);
+  for(const [key,command,response] of DTC_QUERIES){
+   const raw=await readCommand(command);
+   if(typeof decoder.dtcEvidence!=='function'){report[key]=decoder.dtc(raw,response);continue}
+   const verified=decoder.dtcEvidence(raw,response);
+   report[key]=verified?.codes??null;
+   if(verified)report.dtcEvidence[key]=verified;
+  }
   for(const pid of ['02','05','0C','0D'])report.freezeFrame[pid]=decoder.freeze(pid,await readCommand('02'+pid+'00'));
   return report;
  }
@@ -306,10 +312,10 @@
     if(mark===token){await close();advancedStatus.textContent=t('تعذرت قراءة رقم الهيكل.','Could not read the VIN.');}
    }finally{if(mark===token){busy=false;controls()}}
   };
-  function inspectionSummary(codes){
+  function inspectionSummary(codes,partial=false){
    const summary=el('obd-scan-state');if(!summary)return;
    const count=Array.isArray(codes)?codes.length:null;
-   summary.textContent=(count===null?t('تعذر فحص الأكواد المحفوظة','Stored-code scan failed'):count===0?t('لا توجد أعطال محفوظة','No stored fault codes'):codes.join(', '))+' · '+new Date().toLocaleTimeString(language());
+   summary.textContent=(partial?t('فحص الأكواد المحفوظة غير مكتمل','Stored-code scan incomplete')+(count?' · '+codes.join(', '):''):count===null?t('تعذر فحص الأكواد المحفوظة','Stored-code scan failed'):count===0?t('لا توجد أعطال محفوظة','No stored fault codes'):codes.join(', '))+' · '+new Date().toLocaleTimeString(language());
   }
   diagnosticButton.onclick=async()=>{
    if(busy||!connected||live||isDriving())return;const inspectionToken=token;busy=true;latestInspection=null;advancedResults.hidden=true;controls();
@@ -317,14 +323,15 @@
     const decoder=root.TablohAdvancedObd;if(!decoder)throw Error('decoder-unavailable');
     const report=await scanDiagnostics(diagnostic,decoder,await detectSensors(decoder));
     if(inspectionToken!==token)return;
-    inspectionSummary(report.storedDtc);
+    inspectionSummary(report.storedDtc,report.dtcEvidence.storedDtc?.partial===true);
     capabilityReport=report;
     const coverage=capabilitySnapshot({vehicleId:sessionVehicle,transport:sessionTransport,connected,advertised:advertisedSet,
      observed:observedPids,pidDiscoveryComplete:supportedSet!==null,report,extraModes:extendedModes,observedAt:Date.now()});
     void publishCapabilities(true);
     renderDiagnostics(report);
     latestInspection=root.TablohObdProfiles?.normalizeInspection({...report,coverage:{...coverage,adapterKey:sessionAdapterKey},id:root.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2),at:Date.now(),transport:mode.value})||null;
-    advancedStatus.textContent=latestInspection?t('اكتمل الفحص. احفظ تقريره لو عايز تراجعه بعدين.','Inspection complete. Save the report to review it later.'):t('انتهى الطلب من غير بيانات كافية لحفظ تقرير.','The request finished without enough data to save a report.');
+    const partial=Object.values(report.dtcEvidence).some(e=>e.partial===true);
+    advancedStatus.textContent=partial?t('الفحص غير مكتمل. النتائج المؤكدة فقط هي اللي معروضة.','Scan incomplete. Only verified results are shown.'):latestInspection?t('انتهت القراءة. احفظ التقرير لو عايز تراجعه بعدين.','Reading finished. Save the report to review it later.'):t('انتهى الطلب من غير بيانات كافية لحفظ تقرير.','The request finished without enough data to save a report.');
    }catch(error){if(inspectionToken===token){await close();inspectionSummary(null);advancedStatus.textContent=t('تعذر الفحص: ','Diagnostic failed: ')+error.message}}
    finally{if(inspectionToken===token){busy=false;controls()}}
   };
@@ -362,8 +369,11 @@
    const list=node('dl','obd-dtc-grid');
    function field(label,value){const wrapper=node('div','obd-dtc-item');wrapper.append(node('dt',null,label),node('dd',null,value));list.append(wrapper)}
    field(t('لمبة الأعطال (MIL)','Check engine light (MIL)'),report.readiness?(report.readiness.mil?t('مضيئة','ON'):t('مطفيّة','OFF')):unavailable);
-   for(const [key,label] of [['storedDtc',t('أكواد محفوظة','Stored codes')],['pendingDtc',t('أكواد معلقة','Pending codes')],['permanentDtc',t('أكواد دائمة','Permanent codes')]])
-    field(label,report[key]===null?unavailable:report[key].join(', ')||empty);
+   for(const [key,label] of [['storedDtc',t('أكواد محفوظة','Stored codes')],['pendingDtc',t('أكواد معلقة','Pending codes')],['permanentDtc',t('أكواد دائمة','Permanent codes')]]){
+    field(label,report[key]===null?t('لا يوجد رد مؤكد','No verified response'):report[key].join(', ')||empty);
+    const evidence=root.TablohObdProfiles?.diagnosticCodeLines(report,key,t)||[];
+    for(const row of evidence){const line=node('div','obd-dtc-item');const value=node('dd',null,row.text);value.dir=row.dir;line.append(node('dt',null,label),value);list.append(line);}
+   }
    const details=node('details','obd-details'),summary=node('summary',null,t('اختبارات الجاهزية واللقطة المجمدة','Readiness and freeze frame')),readiness=node('ul','obd-readiness');
    const monitors=report.readiness?.monitors?.filter(m=>m.supported)||[];
    for(const monitor of monitors)readiness.append(node('li',null,monitor.name+' · '+(monitor.complete?t('جاهز','Ready'):t('غير مكتمل','Incomplete'))));
