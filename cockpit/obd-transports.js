@@ -84,6 +84,12 @@
   });
   return {status,mil:connected&&!scanning?mil:null,scan:connected&&!scanning&&report?scan:[],scanAt:connected&&!scanning&&Number.isFinite(scanAt)?scanAt:null,readings};
  }
+ // Statistics are for retained, actual samples only, not the whole trip.
+ function liveSeriesStats(samples){
+  const values=samples.filter(Number.isFinite);
+  if(!values.length)return null;
+  return {count:values.length,min:Math.min(...values),max:Math.max(...values),mean:values.reduce((sum,value)=>sum+value,0)/values.length};
+ }
  function nativeHost(w){if((w?.TablohNativeApp||w?.Capacitor?.isNativePlatform?.()===true)&&typeof w.Capacitor?.registerPlugin==='function')return w;try{const p=w?.parent;if(p&&p!==w&&p.location.origin===w.location.origin&&p.TablohNativeApp&&typeof p.Capacitor?.registerPlugin==='function')return p}catch{}return null}
  function available(w,kind){const host=nativeHost(w);return !!(Object.hasOwn(TRANSPORTS,kind)&&host?.Capacitor?.isPluginAvailable?.(TRANSPORTS[kind])===true)}
  function options(kind,params){
@@ -584,9 +590,10 @@
    const chartRow=rows.find(x=>x.pid===chartMetric.value),sample=chartRow?.reading;
    if(Number.isFinite(sample?.value)&&lastChartStamp!==chartRow.timestamp){
     lastChartStamp=chartRow.timestamp;series.push(sample.value);if(series.length>60)series.shift();
-    const min=Math.min(...series),max=Math.max(...series),range=Math.max(1,max-min);
+    const {count,min,max,mean}=liveSeriesStats(series),range=Math.max(1,max-min);
     line.setAttribute('points',series.map((v,i)=>(i*300/Math.max(1,series.length-1)).toFixed(2)+','+(100-(v-min)*100/range).toFixed(2)).join(' '));
-    chartLabel.textContent=t('سجل الجلسة: ','Session history: ')+min+' — '+max+' '+sample.unit;
+    const format=new Intl.NumberFormat(language(),{maximumFractionDigits:2});
+    chartLabel.textContent=t('آخر ','Last ')+count+t(' قراءة · الأدنى ',' samples · Min ')+format.format(min)+t(' · الأعلى ',' · Max ')+format.format(max)+t(' · المتوسط ',' · Mean ')+format.format(mean)+' '+sample.unit;
    }
    root.dispatchEvent?.(new CustomEvent('tabloh-speed-reading',{detail:{source:'obd',kmh:speed?.reading?.value??null,timestamp:speed?.timestamp??0}}));
    const summary=el('obdSummary');if(summary)summary.textContent=t('سرعة OBD: ','OBD speed: ')+(Number.isFinite(speed?.reading?.value)?speed.reading.value+' km/h':'—')+' · RPM: '+(Number.isFinite(rpm)?rpm:'—');
@@ -789,7 +796,7 @@
   root.addEventListener('pagehide',()=>clearTimeout(retryTimer));
   doc.addEventListener('visibilitychange',()=>{if(doc.hidden)clearTimeout(retryTimer)});
  }
- const api=Object.freeze({TRANSPORTS,PIDS,EXTRA,available,options,snapshot,livePollPlan,allowOptionalRead,selfTest,adapterPrecheck,adapterStabilityCheck,readingState,capabilitySnapshot,vehicleHealthSnapshot,scanDiagnostics,init});
+ const api=Object.freeze({TRANSPORTS,PIDS,EXTRA,available,options,snapshot,livePollPlan,allowOptionalRead,selfTest,adapterPrecheck,adapterStabilityCheck,readingState,capabilitySnapshot,vehicleHealthSnapshot,liveSeriesStats,scanDiagnostics,init});
  root.TablohObdTransports=api;
  if(typeof module!=='undefined'&&module.exports)module.exports=api;
  if(typeof document!=='undefined')document.addEventListener('DOMContentLoaded',init);
