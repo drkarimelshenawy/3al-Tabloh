@@ -1,0 +1,17 @@
+# Pro Phase 05 — Vehicle Health: baseline and first read-only fix
+
+Source baseline: `ff806c50e3fc9aacbc620c20279af5263c457814`; recovery ref `backup/altabloh-before-pro-phase-05`. This carries forward the signed 1.1.7 AutoHome source and subsequent Phase 04 tests/documentation. Phase 04 still has real-device checks. This is a development checkpoint; not a new APK or a claim of field compatibility.
+
+| Area | Present at baseline | Next verification or change |
+| --- | --- | --- |
+| Connection | Existing Android bridges for Wi-Fi TCP, Bluetooth Classic, supported BLE UART and USB serial/OTG; shared JS transport controller and adapter arbitration | Validate adapters, reconnect, handoff among Garage, Drive and AutoHome, and internet while using Wi-Fi OBD. No universal compatibility claim. |
+| Live sensor data | Standard PID support discovery and live samples, freshness state, existing vehicle profile and speed arbitration | Measure the actual loop/latency on devices before changing polling priorities. Do not replace missing readings with zero. |
+| Fault scan | Stored/pending/permanent data, readiness and limited Freeze Frame; decoder recognized some explicit CAN headers but flattened controller identity and could misread an incomplete reply | Read-only decoder fix below. Wire controller evidence and partial-scan visibility into reports separately. Headerless replies stay anonymous. |
+| Saved reports | Local per-vehicle history, comparison, PDF and protected export/merge, existing maintenance link | Verify PDF chooser and persistence on Android; do not send VIN, adapter identifier or reports to AppCore. Preserve existing schemas during first fixes. |
+| Catalog and extensions | Existing local curated explanations; [pinned source and provenance limits](OBDEX-OFFLINE-REFERENCE.md). Mode 06 advertises support only. | Do not infer compatibility with manufacturer-specific modules or TPMS. Keep clearing DTCs and state-changing commands disabled; do not add unverified vehicle thresholds. |
+
+## First change
+
+A truncated reply with an explicit CAN header previously decoded as a legacy DTC, and a valid empty reply together with a truncated second ECU could incorrectly yield an empty scan. The decoder now retains the distinction between explicitly framed CAN and headerless replies, rejects short explicit frames and respects the count byte on recognized CAN framing. The existing flat-code API remains compatible; a read-only evidence API retains explicitly reported ECU addresses and marks partial scans even when some real codes are available. It does not name an ECU by function or invent a source for headerless replies. Multi-frame raw CAN variants not already covered and OEM-specific decoding still require separate evidence.
+
+Locally: 16 passing assertions across advanced decoding, capability evidence and cancellation suites, including the two reproduced faults and a multiple-ECU response. No requests sent to a vehicle; no changes to transports, commands, app signing or release channels. No APK or GitHub Actions run for this checkpoint.

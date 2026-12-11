@@ -1,9 +1,9 @@
 (function(root){'use strict';
- function payloads(raw,prefix,bytes){
+ function payloadEntries(raw,prefix,bytes){
   if(typeof raw!=='string'||raw.length>4096)return [];
   const lines=[];let assembled=null,sequence=0,expected=null;
   function flush(){
-   if(assembled!==null&&sequence>0&&(expected===null||assembled.length===expected*2))lines.push(assembled);
+   if(assembled!==null&&sequence>0&&(expected===null||assembled.length===expected*2))lines.push({hex:assembled,counted:expected!==null});
    assembled=null;sequence=0;expected=null;
   }
   for(const line of raw.toUpperCase().split(/[\r\n>]+/)){
@@ -17,17 +17,25 @@
    }
    flush();
    if(/^[0-9A-F]{3}$/.test(compact)){const count=parseInt(compact,16);if(count>=8&&count<=512)expected=count;continue}
-   const frame=/^(?:7E[89A-F]|18DAF1[0-9A-F]{2})(0[1-7])((?:[0-9A-F]{2}){1,7})$/.exec(compact);
+   const frame=/^(7E[89A-F]|18DAF1[0-9A-F]{2})(0[1-7])((?:[0-9A-F]{2}){1,7})$/.exec(compact);
    if(frame){
-    const size=parseInt(frame[1],16);if(frame[2].length>=size*2)lines.push(frame[2].slice(0,size*2));continue;
+    const size=parseInt(frame[2],16);
+    lines.push({hex:frame[3].slice(0,size*2),source:frame[1],counted:true,truncated:frame[3].length<size*2});continue;
    }
-   lines.push(compact);
+   lines.push({hex:compact});
   }
   flush();
   const result=[];
-  for(const line of lines){if(!/^[0-9A-F]+$/.test(line)||!line.startsWith(prefix))continue;const value=line.slice(prefix.length);if(bytes!==undefined&&value.length<bytes*2||value.length%2)continue;result.push(value.match(/../g)?.map(x=>parseInt(x,16))||[])}
+  for(const entry of lines){
+   const {hex}=entry;
+   if(!/^[0-9A-F]+$/.test(hex)||!hex.startsWith(prefix))continue;
+   const value=hex.slice(prefix.length);
+   if((bytes!==undefined&&value.length<bytes*2)||value.length%2)continue;
+   result.push({...entry,value:value.match(/../g)?.map(x=>parseInt(x,16))||[]});
+  }
   return result;
  }
+ function payloads(raw,prefix,bytes){return payloadEntries(raw,prefix,bytes).filter(entry=>!entry.truncated).map(entry=>entry.value)}
  function payload(raw,prefix,bytes){return payloads(raw,prefix,bytes)[0]??null}
 
  function supported(raw,base=0){if(!Number.isInteger(base)||base<0||base>224||base%32)return null;const responses=payloads(raw,'41'+base.toString(16).padStart(2,'0').toUpperCase(),4);if(!responses.length)return null;const out=[];for(let i=0;i<32;i++)if(responses.some(p=>p[Math.floor(i/8)]&(1<<(7-i%8))))out.push((base+i+1).toString(16).padStart(2,'0').toUpperCase());return out}
@@ -58,27 +66,35 @@
   return /^[A-HJ-NPR-Z0-9]{17}$/.test(vin)?vin:null;
  }
 
- function dtc(raw,mode='43'){
+ function dtcEvidence(raw,mode='43'){
   if(!['43','47','4A'].includes(mode))return null;
-  const responses=payloads(raw,mode);if(!responses.length)return null;
-  const codes=[];let valid=0,malformed=false;
-  for(const payload of responses){
+  const responses=payloadEntries(raw,mode);if(!responses.length)return null;
+  const byController=new Map();let valid=0,malformed=false;
+  for(const {value:payload,source:address,counted,truncated} of responses){
+   if(truncated||!payload.length){malformed=true;continue}
    let pairBytes=payload;
    // ISO 15765-4 places a code-count byte before complete pairs. Legacy
    // headerless replies have code pairs only. Never decode a truncated count.
-   if(payload.length%2){
+   if(counted||payload.length%2){
     const count=payload[0],end=1+count*2;
     if(end>payload.length||payload.slice(end).some(b=>b!==0)){malformed=true;continue}
     pairBytes=payload.slice(1,end);
     let countMatches=true;for(let i=0;i<pairBytes.length;i+=2)if(pairBytes[i]===0&&pairBytes[i+1]===0)countMatches=false;
     if(!countMatches){malformed=true;continue}
-   }else if(!payload.length){malformed=true;continue}
+   }
    valid++;
+   const source=address??null;
+   const codes=byController.get(source)||new Set();
+   byController.set(source,codes);
    for(let i=0;i<pairBytes.length;i+=2){const a=pairBytes[i],b=pairBytes[i+1];if(a===0&&b===0)continue;
-    codes.push('PCBU'[a>>6]+((a>>4)&3).toString()+((a&15)*256+b).toString(16).toUpperCase().padStart(3,'0'))}
+    codes.add('PCBU'[a>>6]+((a>>4)&3).toString()+((a&15)*256+b).toString(16).toUpperCase().padStart(3,'0'))}
   }
-  return valid&&(!malformed||codes.length)?[...new Set(codes)]:null;
+  const controllers=[...byController].map(([source,codes])=>({source,codes:[...codes]}));
+  const codes=[...new Set(controllers.flatMap(controller=>controller.codes))];
+  if(!valid||(malformed&&!codes.length))return null;
+  return {codes,controllers,partial:malformed};
  }
+ function dtc(raw,mode='43'){return dtcEvidence(raw,mode)?.codes??null}
  function decodeReadiness(p){const [a,b,c,d]=p,compression=!!(b&8);
   const names=compression?['NMHC catalyst','NOx/SCR','Reserved','Boost pressure','Reserved','Exhaust gas sensor','PM filter','EGR/VVT']:['Catalyst','Heated catalyst','Evaporative system','Secondary air','A/C refrigerant','Oxygen sensor','Oxygen heater','EGR/VVT'];
   const monitors=['Misfire','Fuel system','Comprehensive components'].map((name,i)=>({name,supported:!!(b&(1<<i)),complete:!(b&(1<<(i+4)))}));
@@ -98,5 +114,5 @@
   if(pid==='0D')return {value:p[0],unit:'km/h'};
   return null;
  }
- const api={payload,payloads,supported,modeSupport,readVin,dtc,readiness,freeze};root.TablohAdvancedObd=api;if(typeof module==='object'&&module.exports)module.exports=api;
+ const api={payload,payloads,supported,modeSupport,readVin,dtc,dtcEvidence,readiness,freeze};root.TablohAdvancedObd=api;if(typeof module==='object'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
