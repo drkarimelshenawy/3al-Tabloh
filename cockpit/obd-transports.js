@@ -34,7 +34,7 @@
   const mark=condition=>active&&condition?'supported':'unknown';
   return {version:1,scope:'standard-obd-ii',vehicleId:active?vehicleId:null,connected:active,adapter:active?'ELM327-compatible':null,
    transport:active?transport:null,protocol:null,observedAt:active&&Number.isFinite(observedAt)?observedAt:null,
-   mil:active&&typeof report?.readiness?.mil==='boolean'?report.readiness.mil:null,
+   mil:active&&typeof report?.readiness?.mil==='boolean'&&(report.readiness.mil||!report.readiness.partial)?report.readiness.mil:null,
    storedDtcCount:active&&Array.isArray(report?.storedDtc)?Math.min(report.storedDtc.length,999):null,
    supportedPids,observedPids,pidDiscoveryComplete:active&&pidDiscoveryComplete,
    states:{mode01:mark(pidDiscoveryComplete||supportedPids.length>0||observedPids.length>0||report?.readiness!=null),
@@ -73,7 +73,7 @@
    const partial=report?.dtcEvidence?.[key]?.partial===true||(Array.isArray(report?.[key])&&report[key].some(x=>typeof x!=='string'||!/^[PCBU][0-3][0-9A-F]{3}$/.test(x)));
    return {key,codes,state:partial?'partial':codes===null?'unverified':codes.length?'codes':'empty'};
   });
-  const mil=typeof report?.readiness?.mil==='boolean'?report.readiness.mil:null;
+  const mil=typeof report?.readiness?.mil==='boolean'&&(report.readiness.mil||!report.readiness.partial)?report.readiness.mil:null;
   const hasFault=mil===true||scan.some(x=>x.codes?.length);
   const complete=scan.every(x=>x.state==='empty')&&mil===false;
   const status=!connected?'disconnected':scanning?'scanning':!report?'not-scanned':hasFault?'review':complete?'no-codes-observed':'incomplete';
@@ -103,7 +103,7 @@
    .filter(row=>Array.isArray(row?.codes)&&row.codes.includes(code)&&typeof row.source==='string'&&/^(?:7E[89A-F]|18DAF1[0-9A-F]{2})$/.test(row.source)).map(row=>row.source)))];
   const relatedObserved=[...new Set((Array.isArray(reference?.related)?reference.related:[]).filter(value=>valid(value)&&value!==code&&confirmed.has(value)))];
   const freezeCodeReported=Array.isArray(report.freezeFrame?.['02']?.dtc)&&report.freezeFrame['02'].dtc.includes(code);
-  return {code,categories,incomplete,controllers,relatedObserved,freezeCodeReported,mil:typeof report.readiness?.mil==='boolean'?report.readiness.mil:null};
+  return {code,categories,incomplete,controllers,relatedObserved,freezeCodeReported,mil:typeof report.readiness?.mil==='boolean'&&(report.readiness.mil||!report.readiness.partial)?report.readiness.mil:null};
  }
  function nativeHost(w){if((w?.TablohNativeApp||w?.Capacitor?.isNativePlatform?.()===true)&&typeof w.Capacitor?.registerPlugin==='function')return w;try{const p=w?.parent;if(p&&p!==w&&p.location.origin===w.location.origin&&p.TablohNativeApp&&typeof p.Capacitor?.registerPlugin==='function')return p}catch{}return null}
  function available(w,kind){const host=nativeHost(w);return !!(Object.hasOwn(TRANSPORTS,kind)&&host?.Capacitor?.isPluginAvailable?.(TRANSPORTS[kind])===true)}
@@ -424,7 +424,8 @@
     }
     extendedModes=evidence;void publishCapabilities(true);
     const label=(key)=>evidence[key]?.ids.length?t('مُعلن','Advertised'):t('غير متحقق','Unverified');
-    advancedStatus.textContent='06 · '+label('mode06')+'  |  09 · '+label('mode09')+'  |  05 · '+t('غير مختبر','Not probed');
+    const ids=evidence.mode06?.ids||[];
+    advancedStatus.textContent='06 · '+label('mode06')+(ids.length?' · '+ids.join(', '):'')+(evidence.mode06?.hasNextPage?' · '+t('توجد صفحات إضافية لم تُفحص','Additional pages not checked'):'')+' · '+t('معرفات معلنة فقط، ليست نتائج اختبارات','Advertised IDs only, not test results')+'  |  09 · '+label('mode09')+'  |  05 · '+t('غير مختبر','Not probed');
    }catch{
     // The bridge may drop an errored transport; never present its old evidence as current.
     if(mark===token){await close();advancedStatus.textContent=t('تعذر التحقق من دعم التشخيص الإضافي.','Additional diagnostic support could not be verified.');}
@@ -464,7 +465,7 @@
     void publishCapabilities(true);
     renderDiagnostics(report);
     latestInspection=root.TablohObdProfiles?.normalizeInspection({...report,coverage:{...coverage,adapterKey:sessionAdapterKey},id:root.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2),at:Date.now(),transport:mode.value})||null;
-    const partial=Object.values(report.dtcEvidence).some(e=>e.partial===true);
+    const partial=report.readiness?.partial===true||Object.values(report.dtcEvidence).some(e=>e.partial===true);
     advancedStatus.textContent=partial?t('الفحص غير مكتمل. النتائج المؤكدة فقط هي اللي معروضة.','Scan incomplete. Only verified results are shown.'):latestInspection?t('انتهت القراءة. احفظ التقرير لو عايز تراجعه بعدين.','Reading finished. Save the report to review it later.'):t('انتهى الطلب من غير بيانات كافية لحفظ تقرير.','The request finished without enough data to save a report.');
    }catch(error){if(inspectionToken===token){await close();inspectionSummary(null);advancedStatus.textContent=t('تعذر الفحص: ','Diagnostic failed: ')+error.message}}
    finally{if(inspectionToken===token){healthScanning=false;busy=false;controls();render(null)}}
@@ -539,15 +540,16 @@
    const unavailable=t('غير متاح / غير مدعوم','Unavailable / unsupported'),empty=t('لا توجد أكواد في الرد','No codes in response');
    const list=node('dl','obd-dtc-grid');
    function field(label,value){const wrapper=node('div','obd-dtc-item');wrapper.append(node('dt',null,label),node('dd',null,value));list.append(wrapper)}
-   field(t('لمبة الأعطال (MIL)','Check engine light (MIL)'),report.readiness?(report.readiness.mil?t('مضيئة','ON'):t('مطفيّة','OFF')):unavailable);
+   field(t('لمبة الأعطال (MIL)','Check engine light (MIL)'),report.readiness?(report.readiness.mil?t('مضيئة','ON'):report.readiness.partial?t('غير مؤكدة — رد جزئي','Unverified — partial response'):t('مطفيّة','OFF')):unavailable);
    for(const [key,label] of [['storedDtc',t('أكواد محفوظة','Stored codes')],['pendingDtc',t('أكواد معلقة','Pending codes')],['permanentDtc',t('أكواد دائمة','Permanent codes')]]){
     field(label,report[key]===null?t('لا يوجد رد مؤكد','No verified response'):report[key].join(', ')||empty);
     const evidence=root.TablohObdProfiles?.diagnosticCodeLines(report,key,t)||[];
     for(const row of evidence){const line=node('div','obd-dtc-item');const value=node('dd',null,row.text);value.dir=row.dir;line.append(node('dt',null,label),value);list.append(line);}
    }
    const details=node('details','obd-details'),summary=node('summary',null,t('اختبارات الجاهزية واللقطة المجمدة','Readiness and freeze frame')),readiness=node('ul','obd-readiness');
+   if(report.readiness?.partial)readiness.append(node('li',null,t('ردود الجاهزية جزئية؛ لا يمكن تأكيد اكتمال كل الاختبارات.','Partial readiness responses; overall monitor completion cannot be verified.')));
    const monitors=report.readiness?.monitors?.filter(m=>m.supported)||[];
-   for(const monitor of monitors)readiness.append(node('li',null,monitor.name+' · '+(monitor.complete?t('جاهز','Ready'):t('غير مكتمل','Incomplete'))));
+   for(const monitor of monitors)readiness.append(node('li',null,monitor.name+' · '+(monitor.complete?(report.readiness?.partial?t('مكتمل في الردود الصالحة فقط','Complete in valid responses only'):t('جاهز','Ready')):t('غير مكتمل','Incomplete'))));
    if(!monitors.length)readiness.append(node('li',null,unavailable));
    const freeze=node('dl','obd-dtc-grid');
    for(const [pid,frame] of Object.entries(report.freezeFrame)){
