@@ -127,7 +127,39 @@
   };
  }
 
- const api = { createRouter };
+ // The renderer doesn't select the service when this Android build has an authorized
+ // provider. Preserve the deployed Leaflet fallback without enabling it for MapLibre
+ // in signed builds whose routing configuration is absent.
+ function createMapRouter({ readProviders, legacyOsrmBase, ...options }) {
+  const legacy = createRouter({ ...options, osrmBase: legacyOsrmBase });
+  const localOnly = createRouter(options);
+  let configured;
+  function getConfiguredRouter() {
+   if (!configured) {
+    configured = Promise.resolve().then(readProviders).then(config => {
+     const { orsEndpoint, osrmBase } = config || {};
+     return orsEndpoint || osrmBase ? createRouter({ ...options, orsEndpoint, osrmBase }) : null;
+    }).catch(() => { configured = null; return null; });
+   }
+   return configured;
+  }
+  return async function route(query, { native = false, ...request } = {}) {
+   request.signal?.throwIfAborted();
+   if (request.online === false) return localOnly(query, request);
+   const shared = readProviders ? await getConfiguredRouter() : null;
+   request.signal?.throwIfAborted();
+   if (shared) return shared(query, request);
+   if (!native) return legacy(query, request);
+   try {
+    return await localOnly(query, request);
+   } catch (error) {
+    if (error.message === 'routing-provider-unavailable') throw Error('routing-not-configured');
+    throw error;
+   }
+  };
+ }
+
+ const api = { createRouter, createMapRouter };
  root.TablohRoutingService = api;
  if (typeof module === 'object' && module.exports) module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

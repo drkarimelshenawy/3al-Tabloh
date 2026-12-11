@@ -72,6 +72,7 @@ class Element{
   }
   return null;
  }
+ getBoundingClientRect(){return {left:0,top:0,right:800,bottom:480}}
  get childElementCount(){return this.children.filter(x=>x instanceof Element).length}
 }
 async function ui(localPack=null, shared=false,options={}){
@@ -81,15 +82,29 @@ async function ui(localPack=null, shared=false,options={}){
  elements.navigationPanel.append(elements.navDestination,elements.navJourney,elements.navSettings);
  body.append(elements.navigationPanel);
  Object.assign(document,{createElement:tag=>new Element(tag),createDocumentFragment:()=>new Element('#document-fragment',11),
-  getElementById:id=>elements[id],documentElement:{lang:'en'},body,activeElement:null,querySelector:()=>null,querySelectorAll:()=>[],hidden:false});
+  getElementById:id=>elements[id],documentElement:{lang:'en',dataset:{}},body,activeElement:null,querySelector:()=>null,querySelectorAll:()=>[],hidden:false});
  let fix,failedFix,mapClick,latest,requests=0,clearWatches=0,time=options.time??Date.now(),pending,hold=false,fail=false;
- const places=new Map([['3al-tabloh:online-map-consent:v2','accepted']]),timers=new Map(),listeners=new Map(),session=options.session||new Map(),downloads=[];
+ const places=options.preferences||new Map([['3al-tabloh:online-map-consent:v2','accepted']]),timers=new Map(),listeners=new Map(),session=options.session||new Map(),downloads=[];
  let acquired=0,requestingPermission=false;
  const gps=shared?{locate(){acquired++},acquireNavigation(){acquired++},releaseNavigation(){},isRequestingPermission:()=>requestingPermission}:null;
- const summary=[],lines=[];
+ const summary=[],lines=[],bridgeCalls=[],requestUrls=[],nativeListeners=new Map();
  const handle={addTo(){return this},remove(){},setLatLng(){},getBounds(){return []}};
  const L={map(){let center={lat:30,lng:31};return {setView([lat,lng]){center={lat,lng};return this},panTo([lat,lng]){center={lat,lng}},getCenter(){return center},distance({lat,lng},[y,x]){return Math.hypot(y-lat,x-lng)*111000},getZoom(){return 16},fitBounds(){},invalidateSize(){},on(type,handler){if(type==='click')mapClick=handler}}},tileLayer:()=>handle,circleMarker:()=>handle,geoJSON:()=>handle};
  const root={document,confirm:()=>true,localStorage:{getItem:key=>places.get(key),setItem:(key,value)=>places.set(key,value)},TablohNavigationCore:core,L,navigator:{geolocation:{watchPosition(success,failure){fix=success;failedFix=failure;return 0},clearWatch(){clearWatches++}}},speechSynthesis:{cancel(){},speak(msg){lines.push(msg.text)}},addEventListener(type,handler){const list=listeners.get(type)||[];list.push(handler);listeners.set(type,list)},dispatchEvent(e){if(e.type==='tabloh-drive-navigation-summary'){latest=e.detail;summary.push(e.detail.phase)}for(const fn of listeners.get(e.type)||[])fn(e);}};
+ if(options.renderer){
+  root.innerWidth=800;root.innerHeight=480;
+  root.requestAnimationFrame=setImmediate;root.cancelAnimationFrame=clearImmediate;
+  root.requestAnimationFrame=setImmediate;root.cancelAnimationFrame=clearImmediate;
+  root.MutationObserver=class{observe(){} disconnect(){}};
+  const plugin={
+   async openNativeMapPreview(){bridgeCalls.push({operation:'standalone-preview'})},
+   async routingProviders(){return options.routing||{}},
+   async updateMap(args){bridgeCalls.push(args)},
+   async addListener(name,handler){nativeListeners.set(name,handler);return {remove(){nativeListeners.delete(name)}}}
+  };
+  root.Capacitor={getPlatform:()=> 'android',isPluginAvailable:name=>name==='TablohNavigation',registerPlugin:()=>plugin};
+  document.body.dataset.runtime='drive';
+ }
  root.sessionStorage={getItem:key=>session.get(key),setItem:(key,value)=>session.set(key,value),removeItem:key=>session.delete(key)};
  root.navigator.onLine=options.online!==false;
  if(options.native){
@@ -110,11 +125,12 @@ async function ui(localPack=null, shared=false,options={}){
  }
  const fetch=async (url,{signal})=>{
   if(url.startsWith('../assets/'))return {ok:true,json:async()=>({schema:'tabloh-offline-catalog/1',regions:[]})};
-  requests++;if(fail){fail=false;throw Object.assign(Error('timeout'),{name:'AbortError'})};if(hold){await new Promise((resolve,reject)=>{pending={resolve,reject};signal.addEventListener('abort',()=>reject(Object.assign(new Error('aborted'),{name:'AbortError'})));})}
+  if(url.startsWith('https://photon.komoot.io/api/'))return {ok:true,json:async()=>({features:[{geometry:{type:'Point',coordinates:coords.at(-1)},properties:{name:'Train station',street:'El Geish Street',housenumber:'12',city:'Damanhur',country:'Egypt'}}]})};
+  requestUrls.push(url);requests++;if(fail){fail=false;throw Object.assign(Error('timeout'),{name:'AbortError'})};if(hold){await new Promise((resolve,reject)=>{pending={resolve,reject};signal.addEventListener('abort',()=>reject(Object.assign(new Error('aborted'),{name:'AbortError'})));})}
   return {ok:true,json:async()=>({code:'Ok',routes:[scenario]})}
  };
  class FakeDate extends Date{static now(){return time}}
- const cell=vm.createContext({...root,fetch,CustomEvent:class{constructor(type,{detail}){Object.assign(this,{type,detail})}},Event:class{constructor(type){this.type=type}},Date:FakeDate,AbortController,URL,DOMException,setTimeout:(fn,ms)=>{
+ const cell=vm.createContext({...root,fetch,CustomEvent:class{constructor(type,{detail}){Object.assign(this,{type,detail})}},Event:class{constructor(type){this.type=type}},Date:FakeDate,AbortController,URL,URLSearchParams,DOMException,setTimeout:(fn,ms)=>{
   const id=setTimeout(fn,ms);id.unref();timers.set(ms,{id,fn});return id;
  },clearTimeout:id=>{for(const [ms,t] of timers)if(t.id===id)timers.delete(ms);clearTimeout(id)},setInterval:()=>0,clearInterval:()=>{},SpeechSynthesisUtterance:class{constructor(text){this.text=text}}});
  vm.runInContext(fs.readFileSync(require.resolve('../cockpit/routing-service.js'),'utf8'),cell);
@@ -123,18 +139,19 @@ async function ui(localPack=null, shared=false,options={}){
  const children=node=>node?.children?.flatMap(x=>typeof x==='string'?[]:[x,...children(x)])||[];
  const button=label=>[...children(elements.navJourney),...children(elements.navSettings)].find(x=>x.textContent===label||x.attributes['aria-label']===label);
  const flush=()=>new Promise(r=>setImmediate(r));
- return {latest:()=>latest,summary,lines,requests:()=>requests,clearWatches:()=>clearWatches,time:()=>time,session,downloads,
+ return {bridgeCalls,requestUrls,preferences:places,latest:()=>latest,summary,lines,requests:()=>requests,clearWatches:()=>clearWatches,time:()=>time,session,downloads,
   network:async value=>{root.navigator.onLine=value;root.dispatchEvent({type:value?'online':'offline'});await flush()},
   acquireCount:()=>acquired,setPermissionPending:value=>{requestingPermission=value},hasLocationDeadline:()=>timers.has(12000),
   sharedFix:async p=>{time+=1000;root.dispatchEvent({type:'tabloh-gps-fix',detail:{phase:'located',fix:{lat:p[1],lon:p[0],accuracy:4,timestamp:time}}});await flush()},
 
   openFromCard:async()=>{document.dispatchEvent({type:'tabloh-open-navigation-map',detail:{center:[30,31],zoom:16,following:true}});await flush()},
   deadline:async ms=>{const t=timers.get(ms);assert.ok(t,'location deadline was installed');clearTimeout(t.id);timers.delete(ms);t.fn();await flush()},
+  typeDestination:value=>{elements.navDestination.value=value},
   status:()=>children(elements.navJourney).find(x=>x.className==='tabloh-nav-status')?.textContent,
   button,press:async label=>{button(label).onclick();await flush()},fix:async (p,at,accuracy=4)=>{time+=1000;fix({timestamp:at??time,coords:{longitude:p[0],latitude:p[1],accuracy,speed:10}});await flush()},
   failedFix:async code=>{failedFix(Object.assign(new Error('unavailable'),{code}));await flush()},
   visibility:async hidden=>{document.hidden=hidden;document.dispatchEvent({type:'visibilitychange'});await flush()},
-  choose:p=>mapClick({latlng:{lat:p[1],lng:p[0]}}),
+  choose:p=>mapClick?mapClick({latlng:{lat:p[1],lng:p[0]}}):nativeListeners.get('mapPick')?.({lat:p[1],lon:p[0]}),
   hold(){hold=true},pending:()=>pending,failNext(){fail=true},stepClock(ms){time+=ms},places:()=>JSON.parse(places.get('3al-tabloh:nav-places:v1')||'{}')
  };
 }
@@ -367,4 +384,40 @@ test('off-route without internet can reroute on a real local graph covering the 
  for(let i=0;i<4;i++)await a.fix(detour);
  assert.equal(a.latest().phase,'guidance');assert.equal(a.latest().source,'downloaded');
  assert.equal(a.requests(),1,'no online route request after disconnect');
+});
+
+test('renderer choice defaults to Leaflet and survives reopening; both preview and guide on one configured route',async()=>{
+ const config={renderer:true,routing:{osrmBase:'https://qa-routing.example.test'}};
+ const leaflet=await ui(null,false,config);
+ assert.equal(leaflet.button('Leaflet (raster tiles)').getAttribute('aria-pressed'),'true');
+ await leaflet.press('Choose on map');
+ leaflet.choose(coords.at(-1));await leaflet.press('Preview route');await leaflet.fix(point(0));
+ assert.equal(leaflet.latest().phase,'preview');await leaflet.press('Start guidance');
+ assert.equal(leaflet.latest().phase,'guidance');
+ assert.equal(leaflet.bridgeCalls.length,0);
+ await leaflet.press('Stop guidance');await leaflet.press('MapLibre (vector rendering)');
+ const native=await ui(null,false,{...config,preferences:leaflet.preferences});
+ assert.equal(native.button('MapLibre (vector rendering)').getAttribute('aria-pressed'),'true');
+ await native.openFromCard();
+ native.typeDestination('12 El Geish Street Damanhur');await native.press('Search destination');
+ await native.press('Train station · El Geish Street 12 · Damanhur · Egypt');
+ await native.press('Preview route');await native.fix(point(0));
+ assert.equal(native.latest().phase,'preview');
+ assert.deepEqual(native.requestUrls,leaflet.requestUrls);
+ assert.match(native.requestUrls[0],/^https:\/\/qa-routing\.example\.test/);
+ assert.ok(native.bridgeCalls.some(x=>x.operation==='draw'&&x.route?.length===coords.length));
+ assert.ok(!native.bridgeCalls.some(x=>x.operation==='standalone-preview'));
+ await native.press('Start guidance');assert.equal(native.latest().phase,'guidance');
+ await native.press('Leaflet (raster tiles)');
+ assert.equal(native.button('MapLibre (vector rendering)').getAttribute('aria-pressed'),'true','do not switch during guidance');
+});
+test('MapLibre without a configured online service explains why and keeps the error through a fresh GPS fix',async()=>{
+ const a=await ui(null,false,{renderer:true});
+ await a.press('MapLibre (vector rendering)');await a.openFromCard();
+ a.choose(coords.at(-1));await a.press('Preview route');await a.fix(point(0));
+ assert.equal(a.requests(),0);
+ assert.match(a.status(),/Online routing isn’t configured/);
+ await a.fix(point(1));
+ assert.match(a.status(),/Online routing isn’t configured/);
+ assert.equal(a.button('Start guidance').hidden,true);
 });

@@ -274,7 +274,7 @@
   function enable(initialView){
    if(enabled)return true;
    if(!allowOnline())return false;
-   enabled=true;mapBox.hidden=false;initMap(initialView);return true;
+   enabled=true;mapBox.hidden=false;initMap(initialView);refreshRendererChoice?.();return true;
   }
   async function previewRoute(){
    if(!safe()||!destination||requesting)return;
@@ -611,7 +611,7 @@
   const capMapPreview=root.Capacitor;
   if(capMapPreview?.getPlatform?.()==='android'&&capMapPreview.isPluginAvailable?.('TablohNavigation')){
    let launchingNativePreview=false;
-   const previewControl=button(say('تجربة عرض الخريطة الأصلي','Try native map view'),async()=>{
+   const previewControl=button(say('معاينة MapLibre (عرض فقط)','MapLibre preview (view only)'),async()=>{
     if(!safe()||guiding||launchingNativePreview||map?.layout)return;
     if(offlineMode||root.navigator.onLine===false){
      status.textContent=say('عرض أندرويد التجريبي يحتاج الإنترنت.','The experimental Android map requires internet.');return;
@@ -630,22 +630,40 @@
    if(previewControl?.dataset)previewControl.dataset.nativePreview='';
   }
   function showTrial(message=''){if(trialButton){trialButton.setAttribute('aria-pressed',String(trial));setText(trialStatus,message)}}
-  let nativeMap=null,nativeSelected=false;
-  if(capMapPreview?.getPlatform?.()==='android'&&capMapPreview.isPluginAvailable?.('TablohNavigation')){
-   const nativeChoice=button(say('تشغيل خريطة أندرويد للملاحة','Use Android map for navigation'),()=>{
-    if(!safe()||enabled||!allowOnline())return;
-    nativeSelected=true;
-    enable();
-   },settingsTools);
-   const previewControl=settingsTools.querySelector?.('button[data-native-preview]');
-   const nativeHint=doc.createElement('p');
-   nativeHint.textContent=say('اختَر الخريطة قبل فتح الملاحة. تستخدم OpenFreeMap لعرض الخريطة.','Choose the renderer before opening navigation. OpenFreeMap supplies the basemap.');
-   settingsTools.append(nativeHint);
-   function updateRendererChoice(){
-    nativeChoice.disabled=enabled;
-    if(previewControl)previewControl.hidden=nativeSelected;
+  const supportsNativeRenderer=capMapPreview?.getPlatform?.()==='android'&&capMapPreview.isPluginAvailable?.('TablohNavigation');
+  const rendererKey='tabloh-driving-map-renderer-v1';
+  let preferredRenderer='leaflet';
+  try{if(supportsNativeRenderer&&root.localStorage?.getItem(rendererKey)==='maplibre')preferredRenderer='maplibre'}catch{}
+  let nativeMap=null,nativeSelected=false,refreshRendererChoice;
+  function addRendererChoice(parent){
+   if(!supportsNativeRenderer)return;
+   const choices=doc.createElement('div');choices.className='tabloh-nav-tools tabloh-settings-actions';
+   choices.setAttribute('role','group');choices.setAttribute('aria-label',say('عارض خريطة الملاحة','Navigation map renderer'));
+   const labels={
+    leaflet:say('Leaflet (صور جاهزة)','Leaflet (raster tiles)'),
+    maplibre:say('MapLibre (رسم مباشر)','MapLibre (vector rendering)')
+   };
+   const hint=doc.createElement('small');hint.setAttribute('role','status');
+   function choose(value){
+    if(!safe()||guiding||requesting||value===preferredRenderer)return;
+    try{root.localStorage.setItem(rendererKey,value)}catch{
+     hint.textContent=say('تعذر حفظ الاختيار.','Could not save the selection.');return;
+    }
+    preferredRenderer=value;
+    refreshRendererChoice();
    }
-   new root.MutationObserver(updateRendererChoice).observe(activate,{attributes:true,attributeFilter:['hidden']});
+   const leafletChoice=button(labels.leaflet,()=>choose('leaflet'),choices);
+   const maplibreChoice=button(labels.maplibre,()=>choose('maplibre'),choices);
+   refreshRendererChoice=()=>{
+    leafletChoice.setAttribute('aria-pressed',String(preferredRenderer==='leaflet'));
+    maplibreChoice.setAttribute('aria-pressed',String(preferredRenderer==='maplibre'));
+    const activeRenderer=nativeSelected?'maplibre':'leaflet';
+    hint.textContent=enabled&&activeRenderer!==preferredRenderer
+     ?say('الحالي: ','Current: ')+labels[activeRenderer]+say(' · الاختيار الجديد بعد الخروج من Drive Mode وفتحه تاني.',' · New selection applies after reopening Drive Mode.')
+     :say('Leaflet هو الافتراضي.','Leaflet is the default.');
+   };
+   choices.append(hint);parent.prepend(choices);refreshRendererChoice();
+   settingsDialog.addEventListener('tabloh-nav-settings-opened',refreshRendererChoice);
   }
   function showNativeMap(view){
    const plugin=root.TablohDriveNative?.plugin('TablohNavigation')||capMapPreview.registerPlugin('TablohNavigation');
@@ -879,6 +897,7 @@
   const mapSettings=doc.getElementById('navMapSettings')||doc.createElement('div');
   mapSettings.classList.add('tabloh-nav-tools','tabloh-settings-actions');
   settingGroup(say('الخريطة والموقع','Map and location'),mapSettings);
+  addRendererChoice(mapSettings);
   doc.addEventListener('tabloh-cockpit-ready',()=>queueMicrotask(()=>root.TablohCockpitV4?.addMapControls(mapSettings)),{once:true});
   settingGroup(say('التوجيه والرحلة','Guidance and trip'),guidanceSettings);
   settingGroup(say('الأماكن المحفوظة','Saved places'),managePlaces,true);
@@ -1238,6 +1257,7 @@
   const headingUI=doc.body.dataset.runtime==='drive'?root.TablohMapHeading:null;
   function initMap(view){
    if(map)return;
+   nativeSelected=supportsNativeRenderer&&preferredRenderer==='maplibre';
    if(nativeSelected){
     map=nativeMap=showNativeMap(view);
     panel.classList.add('tabloh-native-navigation');
@@ -1401,16 +1421,11 @@
    }return null;
   }
   const routerOptions={core,local:findLocalRoute,timeout:10500};
-  const legacyRouter=root.TablohRoutingService.createRouter({...routerOptions,osrmBase:'https://router.project-osrm.org'});
-  let nativeRouter;
-  async function requestRoute(query,options){
-   if(!nativeMap)return legacyRouter(query,options);
-   nativeRouter||=(root.TablohDriveNative?.plugin('TablohNavigation')||capMapPreview.registerPlugin('TablohNavigation')).routingProviders().catch(()=>({})).then(config=>
-    root.TablohRoutingService.createRouter({...routerOptions,orsEndpoint:config.orsEndpoint,osrmBase:config.osrmBase}));
-   const router=await nativeRouter;
-   options.signal.throwIfAborted();
-   return router(query,options);
-  }
+  const routeForMap=root.TablohRoutingService.createMapRouter({
+   ...routerOptions,legacyOsrmBase:'https://router.project-osrm.org',
+   readProviders:supportsNativeRenderer?()=>
+    (root.TablohDriveNative?.plugin('TablohNavigation')||capMapPreview.registerPlugin('TablohNavigation')).routingProviders():null
+  });
   async function calculateRoute(recalculate=false){
    if(doc.getElementById('navDestination').value!==selectedText){status.textContent=say('ابحث عن الوجهة الجديدة أو اخترها من الخريطة أولًا.','Search or select the new destination on the map first.');return}
    const initial=isFresh()?{point:position,accuracy:positionAccuracy}:recalculate?null:freshMapFix();
@@ -1422,11 +1437,12 @@
    if(recalculate)lastReroute=Date.now();
    const mark=++generation,origin=[...initial.point],target=[...destination],controller=new AbortController();
    if(!offlineMode)lastRoute=Date.now();routeRequest=controller;requesting=true;calculate.disabled=true;
+   if(!recalculate)setText(status,say('بنحسب الطريق…','Calculating route…'));
    try{
     let routes;
     if(offlineMode){if(!region)throw Error('offline-region-required');routes=[root.TablohOfflineRouting.route(region,origin,target)]}
-    else routes=await requestRoute({from:origin,to:target,alternatives:!recalculate},
-     {signal:controller.signal,online:root.navigator?.onLine!==false});
+    else routes=await routeForMap({from:origin,to:target,alternatives:!recalculate},
+     {signal:controller.signal,online:root.navigator?.onLine!==false,native:!!nativeMap});
     if(mark!==generation)return;
     if(recalculate&&(!guiding||!isFresh()))return;
     alternatives.replaceChildren();routes.forEach((r,i)=>{if(routes.length<2)return;const b=doc.createElement('button');b.type='button';b.textContent=(i+1)+' · '+fmtDistance(r.distance)+' · '+fmtMinutes(r.duration);b.onclick=()=>{if(mark===generation&&destination&&!guiding)useRoute(r,true,initial.accuracy>50||initial.approximatePermission===true)};alternatives.append(b)});
@@ -1435,6 +1451,8 @@
     if(mark!==generation)return;
     const reason=error.message==='offline-connectivity'
      ?say('الاتصال مقطوع ولا يوجد مسار محلي مناسب.','Connection is offline and no local route is available.')
+     :error.message==='routing-not-configured'
+      ?say('حساب الطريق أونلاين غير مهيّأ لهذه النسخة. جرّب منطقة محمّلة أو ارجع إلى Leaflet.','Online routing isn’t configured in this build. Try a downloaded area or switch back to Leaflet.')
      :error.name==='AbortError'
       ?say('انتهت مهلة طلب المسار. حاول تاني.','The route request timed out. Try again.')
       :error.message==='no-route'
@@ -1686,7 +1704,7 @@
    if(recenter||preview||near)cancelLocationWait();
    if(near)void searchNearby(near);
    if(preview&&destination&&!guiding){if(safe())void calculateRoute();return;}
-   if(!route)status.textContent=reliable?say('تم تحديد موقعك. اختَر وجهة لمعاينة المسار.','Location ready. Choose a destination to preview a route.'):say('موقع تقريبي · المعاينة متاحة؛ الإرشاد يحتاج قراءة أدق.','Approximate location · Preview is available; guidance needs a more accurate fix.');
+   if(!route&&!requesting&&retryAction!==previewRoute)status.textContent=reliable?say('تم تحديد موقعك. اختَر وجهة لمعاينة المسار.','Location ready. Choose a destination to preview a route.'):say('موقع تقريبي · المعاينة متاحة؛ الإرشاد يحتاج قراءة أدق.','Approximate location · Preview is available; guidance needs a more accurate fix.');
    if(guidance.dataset.mode==='arrived')return;
    if(reliable||!isFresh())updateProgress(reliable);
   }
@@ -1782,7 +1800,7 @@
   const freshnessTimer=setInterval(()=>{
    if(latestTrialFix&&Date.now()-latestTrialFix.timestamp>FIX_AGE_MS){latestTrialFix=null;smallVector?.clearFix()}
    if(doc.hidden)return;
-   if(mapFix&&!freshMapFix()){clearFix();status.textContent=lastLocationText();}
+   if(mapFix&&!freshMapFix()){clearFix();if(!requesting&&retryAction!==previewRoute)status.textContent=lastLocationText();}
    else if(position&&!isFresh()){
     position=null;positionAccuracy=null;positionSpeed=null;
     if(guiding)showWaiting(say('في انتظار إشارة موقع حديثة','Waiting for a fresh location fix'));else start.disabled=true;

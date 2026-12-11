@@ -277,4 +277,16 @@ if(check){
  fs.writeFileSync(arabicAppLabels,arabicLabelsXML,'utf8');
 }
 // Optional Android HOME entry for 3al-Tabloh AutoHome; keeps normal app launch intact.
+// Only the owner comparison build enables the already-used OSRM demo for both
+// renderers. This is not a default production routing service.
+if(process.env.TABLOH_ROUTING_OWNER_QA==='1'){
+ const target=path.join(android,'src','main','assets','capacitor.config.json');
+ transformFile(target,text=>{
+  const config=JSON.parse(text);
+  if(config.appId!=='com.altabloh.app')throw Error('Routing QA app ID mismatch');
+  config.plugins??={};
+  config.plugins.TablohNavigation={...config.plugins.TablohNavigation,osrmBase:'https://router.project-osrm.org'};
+  return JSON.stringify(config,null,2)+'\n';
+ });
+}
 require('./configure-drive-launcher.cjs');
