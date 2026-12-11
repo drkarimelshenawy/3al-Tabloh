@@ -2,13 +2,28 @@
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
-const host=process.env.TABLOH_TEST_ORIGIN||'http://127.0.0.1:8787';
+const http=require('node:http');
+const path=require('node:path');
+const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.woff2':'font/woff2','.json':'application/json'};
+async function serve(){
+ const root=path.resolve(__dirname,fs.existsSync(path.join(__dirname,'../dist-android/cockpit/index.html'))?'../dist-android':'..');
+ const server=http.createServer((req,res)=>{
+  const file=path.resolve(root,'.'+new URL(req.url,'http://localhost').pathname);
+  if(!file.startsWith(root+path.sep))return res.writeHead(404).end();
+  fs.readFile(file,(error,data)=>res.writeHead(error?404:200,{'Content-Type':mime[path.extname(file)]||'application/octet-stream'}).end(error?'Not found':data));
+ });
+ await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve)});
+ return server;
+}
 const home='/cockpit/index.html?mode=autohome';
 const key='3al-tabloh:autohome:pro-layout:v1';
 const out=process.env.TABLOH_SCREENSHOTS;
 (async()=>{
- const browser=await chromium.launch({headless:true,executablePath:process.env.TABLOH_CHROMIUM_EXECUTABLE||'/usr/bin/chromium',args:['--no-sandbox']});
+ const server=process.env.TABLOH_TEST_ORIGIN?null:await serve();
+ const host=process.env.TABLOH_TEST_ORIGIN||'http://127.0.0.1:'+server.address().port;
+ let browser;
  try{
+ browser=await chromium.launch({headless:true,executablePath:process.env.TABLOH_CHROMIUM_EXECUTABLE,args:['--no-sandbox']});
  for(const [width,height,lang] of [[390,844,'ar'],[1024,600,'ar'],[320,568,'en'],[800,480,'en']]){
   const page=await browser.newPage({viewport:{width,height}});
   const failures=[];
@@ -103,9 +118,15 @@ const out=process.env.TABLOH_SCREENSHOTS;
  await idle.evaluate(()=>dispatchEvent(new CustomEvent('tabloh-drive-navigation-summary',{detail:{phase:'guidance'}})));
  await stop();await idle.clock.fastForward(1000);assert.equal(await show(),false,'no standby during navigation');
  await idle.evaluate(()=>dispatchEvent(new CustomEvent('tabloh-drive-navigation-summary',{detail:{phase:'idle'}})));
+ await idle.evaluate(()=>dispatchEvent(new CustomEvent('tabloh-trip-summary',{detail:{phase:'recording'}})));
+ await idle.clock.fastForward(61000);await stop();await idle.clock.fastForward(1000);
+ assert.equal(await show(),false,'a recording trip blocks idle standby even with a fresh stationary fix');
+ await idle.evaluate(()=>dispatchEvent(new CustomEvent('tabloh-trip-summary',{detail:{phase:'idle'}})));
+ await idle.clock.fastForward(61000);
+ assert.equal(await show(),false,'the last fix goes stale; stopping a recording does not trigger standby by itself');
  await stop();await idle.clock.fastForward(1000);assert.equal(await show(),true,'fresh stationary fix after idle timeout');
  await idle.keyboard.press('Escape');assert.equal(await show(),false);
- console.log('PASS automatic standby stays off with no fix or active navigation and opens only while parked');
+ console.log('PASS automatic standby respects location freshness, navigation, and trip recording');
  await idle.close();
 
  const drawer=await browser.newPage({viewport:{width:1000,height:620}});
@@ -142,5 +163,5 @@ const out=process.env.TABLOH_SCREENSHOTS;
  assert.equal(await drawer.evaluate(()=>window.testPackage),'example.z');
  console.log('PASS launcher drawer grid preferences and existing Android launch interface with test double');
  await drawer.close();
- }finally{await browser.close()}
+ }finally{await browser?.close();if(server)await new Promise(resolve=>server.close(resolve))}
 })().catch(e=>{console.error(e);process.exitCode=1});

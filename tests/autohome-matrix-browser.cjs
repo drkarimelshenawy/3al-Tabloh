@@ -45,7 +45,7 @@ const { chromium } = require('playwright');
     window.dispatchEvent(new StorageEvent('storage',{key:'3al-tabloh:drive:favorites:v1'}));
    },labels);
    await pins.waitFor();
-   assert.deepEqual(await pins.locator('button').allTextContents(),[labels[3],labels[1],...labels.filter((_,i)=>i!==3&&i!==1)]);
+   assert.deepEqual(await pins.locator('.precision-favorite-list > button').allTextContents(),[labels[3],labels[1],...labels.filter((_,i)=>i!==3&&i!==1)]);
    const box=await page.evaluate(()=>{
     const rect=s=>document.querySelector(s).getBoundingClientRect().toJSON();
     const stage=document.querySelector('.auto-stage');
@@ -54,7 +54,7 @@ const { chromium } = require('playwright');
     list.scrollLeft=getComputedStyle(list).direction==='rtl'?delta:-delta;
     return {nav:rect('.precision-sidebar'),map:rect('.auto-nav'),clock:rect('.precision-home-clock'),
      media:rect('.auto-media'),car:rect('.auto-vehicle'),pins:rect('#autoFavorites'),stage:rect('.auto-stage'),entry:rect('.precision-drive-entry'),
-     title:rect('.auto-status>strong'),exit:rect('.auto-status>button'),pin:rect('#autoFavorites button'),scroll:list.scrollLeft,over:stage.scrollWidth-stage.clientWidth};
+     title:rect('.auto-status>strong'),exit:rect('.auto-status>button'),pin:rect('#autoFavorites .precision-favorite-list > button'),scroll:list.scrollLeft,over:stage.scrollWidth-stage.clientWidth};
    });
    assert.ok(box.over<=2,JSON.stringify(box));
    assert.ok(Math.abs(box.scroll)>20,'there is horizontal overflow to browse in both text directions');
@@ -70,7 +70,10 @@ const { chromium } = require('playwright');
    assert.ok(controls.metadata.bottom<=controls.seek.top && controls.seek.bottom<=controls.transport.top,JSON.stringify(controls));
    assert.ok(controls.transport.bottom<=box.media.bottom+1,JSON.stringify(controls));
    if(width<height){
-    assert.ok(box.clock.bottom<=box.map.top&&box.map.bottom<=box.car.top&&box.car.bottom<=box.media.top&&box.media.bottom<=box.pins.top);
+    assert.ok(box.map.bottom<=Math.min(box.clock.top,box.car.top)+1,JSON.stringify(box));
+    assert.ok(Math.max(box.clock.bottom,box.car.bottom)<=box.media.top+1,JSON.stringify(box));
+    assert.ok(box.media.bottom<=box.pins.top+1,JSON.stringify(box));
+    assert.ok(box.clock.right<=box.car.left+1||box.car.right<=box.clock.left+1,JSON.stringify(box));
     assert.ok(box.stage.bottom<=box.nav.top&&box.map.width>=box.stage.width*.94);
     assert.ok(await page.locator('.auto-nav .navigation-tools button').first().isVisible());
    }else{
@@ -104,31 +107,31 @@ const { chromium } = require('playwright');
   await native.addInitScript(()=>{
    localStorage.setItem('3at-lang','en');
    window.appLaunches=[];
+   localStorage.setItem('3al-tabloh:cockpit:guide:v1:autohome','done');
+   localStorage.setItem('3al-tabloh:drive:launcher-setup:v1','never');
    window.fakeDrive={listApps:async()=>({apps:[{packageName:'test.radio',label:'Radio'},{packageName:'test.maps',label:'Maps'}]}),
-    launchApp:async({packageName})=>appLaunches.push(packageName)};
-  });
-  await native.route('**/drive-runtime.js?*',async route=>{
-   const response=await route.fetch();
-   await route.fulfill({response,body:'window.Capacitor={isNativePlatform:()=>true,Plugins:{TablohDrive:window.fakeDrive}};\n'+await response.text()});
+    launchApp:async({packageName})=>appLaunches.push(packageName),addListener:async()=>({remove:async()=>{}})};
+   window.Capacitor={isNativePlatform:()=>true,getPlatform:()=> 'android',Plugins:{TablohDrive:window.fakeDrive}};
   });
   await native.route('**/*',route=>route.request().url().startsWith(origin)?route.fallback():route.abort());
   await native.goto(origin+'/cockpit/index.html?mode=autohome');
   await native.locator('.precision-sidebar [data-auto-action="apps"]').click();
-  const add=native.getByRole('button',{name:'Add to favorites: Radio',exact:true});
-  await add.waitFor({timeout:3000}).catch(async()=>native.locator('#driveAppsRefresh').click());
-  await add.click();
-  await native.getByRole('button',{name:'Remove from favorites: Radio',exact:true}).waitFor();
-  await native.getByRole('button',{name:'Add to favorites: Maps',exact:true}).click();
+  await native.locator('#driveAppsList [aria-label=Radio]').waitFor({timeout:5000});
+  await native.getByRole('button',{name:'Manage apps',exact:true}).click();
+  for(const label of ['Radio','Maps']){
+   await native.getByRole('button',{name:'Options for '+label,exact:true}).click();
+   await native.getByRole('dialog',{name:'App options'}).getByRole('button',{name:'Add to favorites',exact:true}).click();
+  }
   await native.locator('.precision-fav-edit').click();
   await native.getByRole('button',{name:'Move up Maps',exact:true}).click();
   await native.getByRole('button',{name:'Done',exact:true}).click();
   await native.locator('#driveAppsPanel .runtime-close').click();
-  assert.deepEqual(await native.locator('#autoFavorites button').allTextContents(),['Maps','Radio']);
-  await native.locator('#autoFavorites').getByRole('button',{name:'Radio',exact:true}).click();
+  assert.deepEqual(await native.locator('#autoFavorites .precision-favorite-list > button').allTextContents(),['Maps','Radio']);
+  await native.locator('#autoFavorites .precision-favorite-list').getByRole('button',{name:'Radio',exact:true}).click();
   assert.deepEqual(await native.evaluate(()=>appLaunches),['test.radio']);
   await native.reload();
   await native.locator('#autoFavorites').waitFor();
-  assert.deepEqual(await native.locator('#autoFavorites button').allTextContents(),['Maps','Radio']);
+  assert.deepEqual(await native.locator('#autoFavorites .precision-favorite-list > button').allTextContents(),['Maps','Radio']);
   console.log('AutoHome: seven viewport checks, direct Drive entry, pinned app order, scrolling, Android bridge mock');
  } finally {await browser?.close();await new Promise(resolve=>server.close(resolve))}
 })().catch(error=>{console.error(error);process.exitCode=1});
