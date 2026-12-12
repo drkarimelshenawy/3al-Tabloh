@@ -99,10 +99,11 @@ async function ui(localPack=null, shared=false,options={}){
  const places=options.preferences||new Map([['3al-tabloh:online-map-consent:v2','accepted']]),timers=new Map(),listeners=new Map(),session=options.session||new Map(),downloads=[];
  let acquired=0,requestingPermission=false;
  const gps=shared?{locate(){acquired++},acquireNavigation(){acquired++},releaseNavigation(){},isRequestingPermission:()=>requestingPermission}:null;
- const summary=[],lines=[],bridgeCalls=[],requestUrls=[],nativeListeners=new Map();
+ const summary=[],lines=[],bridgeCalls=[],requestUrls=[],nativeListeners=new Map(),audioEvents=[];
+ let utterance;
  const handle={addTo(){return this},remove(){},setLatLng(){},getBounds(){return []}};
  const L={map(){let center={lat:30,lng:31};return {setView([lat,lng]){center={lat,lng};return this},panTo([lat,lng]){center={lat,lng}},getCenter(){return center},distance({lat,lng},[y,x]){return Math.hypot(y-lat,x-lng)*111000},getZoom(){return 16},fitBounds(){},invalidateSize(){},on(type,handler){if(type==='click')mapClick=handler}}},tileLayer:()=>handle,circleMarker:()=>handle,geoJSON:()=>handle};
- const root={document,confirm:()=>true,localStorage:{getItem:key=>places.get(key),setItem:(key,value)=>places.set(key,value),removeItem:key=>places.delete(key)},TablohNavigationCore:core,L,navigator:{geolocation:{watchPosition(success,failure){fix=success;failedFix=failure;return 0},clearWatch(){clearWatches++}}},speechSynthesis:{cancel(){},speak(msg){lines.push(msg.text)}},addEventListener(type,handler){const list=listeners.get(type)||[];list.push(handler);listeners.set(type,list)},dispatchEvent(e){if(e.type==='tabloh-drive-navigation-summary'){latest=e.detail;summary.push(e.detail.phase)}for(const fn of listeners.get(e.type)||[])fn(e);}};
+ const root={document,confirm:()=>true,localStorage:{getItem:key=>places.get(key),setItem:(key,value)=>places.set(key,value),removeItem:key=>places.delete(key)},TablohNavigationCore:core,L,navigator:{geolocation:{watchPosition(success,failure){fix=success;failedFix=failure;return 0},clearWatch(){clearWatches++}}},speechSynthesis:{cancel(){},speak(msg){utterance=msg;lines.push(msg.text);msg.onstart?.();if(!options.holdSpeech)msg.onend?.()}},TablohMediaStreams:{beginGuidance(){audioEvents.push('duck');return ()=>audioEvents.push('restore')}},addEventListener(type,handler){const list=listeners.get(type)||[];list.push(handler);listeners.set(type,list)},dispatchEvent(e){if(e.type==='tabloh-drive-navigation-summary'){latest=e.detail;summary.push(e.detail.phase)}for(const fn of listeners.get(e.type)||[])fn(e);}};
  if(options.renderer){
   root.innerWidth=800;root.innerHeight=480;
   root.requestAnimationFrame=setImmediate;root.cancelAnimationFrame=clearImmediate;
@@ -155,12 +156,13 @@ async function ui(localPack=null, shared=false,options={}){
   const id=setTimeout(fn,ms);id.unref();timers.set(ms,{id,fn});return id;
  },clearTimeout:id=>{for(const [ms,t] of timers)if(t.id===id)timers.delete(ms);clearTimeout(id)},setInterval:()=>0,clearInterval:()=>{},SpeechSynthesisUtterance:class{constructor(text){this.text=text}}});
  vm.runInContext(fs.readFileSync(require.resolve('../cockpit/routing-service.js'),'utf8'),cell);
+ vm.runInContext(fs.readFileSync(require.resolve('../cockpit/guidance-audio.js'),'utf8'),cell);
  vm.runInContext(fs.readFileSync(require.resolve('../cockpit/hybrid-navigation.js'),'utf8'),cell);
  document.dispatchEvent({type:'DOMContentLoaded'});
  const children=node=>node?.children?.flatMap(x=>typeof x==='string'?[]:[x,...children(x)])||[];
  const button=label=>[...children(elements.navJourney),...children(elements.navSettings)].find(x=>x.textContent===label||x.attributes['aria-label']===label);
  const flush=()=>new Promise(r=>setImmediate(r));
- return {bridgeCalls,requestUrls,preferences:places,nativeEvent:(type,value)=>nativeListeners.get(type)?.(value),latest:()=>latest,summary,lines,requests:()=>requests,clearWatches:()=>clearWatches,time:()=>time,session,downloads,
+ return {audioEvents,finishSpeech:()=>utterance?.onend?.(),bridgeCalls,requestUrls,preferences:places,nativeEvent:(type,value)=>nativeListeners.get(type)?.(value),latest:()=>latest,summary,lines,requests:()=>requests,clearWatches:()=>clearWatches,time:()=>time,session,downloads,
   network:async value=>{root.navigator.onLine=value;root.dispatchEvent({type:value?'online':'offline'});await flush()},
   toggleLiveCard:async()=>{document.dispatchEvent({type:'tabloh-drive-live-card-toggle'});await flush()},
   navPanel:elements.navigationPanel,
@@ -180,7 +182,7 @@ async function ui(localPack=null, shared=false,options={}){
  };
 }
 test('real navigation controls preview silently, then emit live written and spoken instructions after Start',async()=>{
- const a=await ui();
+ const a=await ui(null,false,{holdSpeech:true});
  assert.equal(a.button('Start guidance').hidden,true);
  await a.press('Choose on map');
  a.choose(coords.at(-1));await a.press('Preview route');
@@ -190,10 +192,13 @@ test('real navigation controls preview silently, then emit live written and spok
  await a.fix(point(1));assert.equal(a.latest().phase,'preview');assert.equal(a.lines.length,0);
  await a.press('Start guidance');assert.equal(a.latest().phase,'guidance');assert.match(a.latest().instruction,/Turn left.*First Turn/);assert.match(a.latest().distanceLabel,/m/);
  assert.match(a.lines[0],/^In .* Turn left/);
+ assert.deepEqual(a.audioEvents,['duck']);
+ a.finishSpeech();assert.deepEqual(a.audioEvents,['duck','restore']);
  await a.fix([31.0019,30]);assert.ok(a.latest().routeIndex>1,'traveled route is separated from remaining line');assert.match(a.lines[1],/^Now, Turn left/);
  await a.fix([31.00195,30]);assert.equal(a.lines.length,2);
  await a.fix([31.002,30.0004]);assert.match(a.latest().instruction,/Turn right.*Last Turn/);
  await a.press('Stop guidance');assert.equal(a.latest().phase,'preview');assert.equal(a.clearWatches(),1);assert.equal(a.button('Start guidance').disabled,true);
+ assert.equal(a.audioEvents.at(-1),'restore');
 });
 test('GPS failure invalidates displayed guidance, and stale fixes cannot restore it',async()=>{
  const a=await ui();

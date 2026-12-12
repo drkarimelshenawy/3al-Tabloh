@@ -2,7 +2,7 @@ name: 3al-Tabloh Phase 06 native media compile
 on:
   push:
     branches: [review/altabloh-phase06-native-media]
-    paths: ['.github/workflows/altabloh-phase06-native-compile.yml']
+    paths: ['.github/workflows/altabloh-phase06-native-compile.yml', 'tests/navigation-guidance.test.cjs']
 permissions:
   contents: read
 concurrency:
