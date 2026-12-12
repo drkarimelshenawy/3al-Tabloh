@@ -65,10 +65,16 @@
  const say=(ar,text)=>doc.documentElement.lang==='en'?text:ar;
  function node(tag,cls,text){const element=doc.createElement(tag);if(cls)element.className=cls;if(text!==undefined)element.textContent=text;return element}
  function levels(){return root.TablohMediaLevels?.read?.(root.localStorage)||null}
- let adhan=null,activeAdhan=null,activeAlert=null,toneChannel=null,adhanFactor=1,vehicleAudio=false;
+ let adhan=null,activeAdhan=null,activeAlert=null,toneChannel=null,toneGain=null,adhanFactor=1,vehicleAudio=false;
+ function syncToneGain(){
+  if(!toneGain||!toneChannel)return;
+  const level=channelVolume(levels(),toneChannel)*100;
+  toneGain.gain.value=tone(level).gain*(toneChannel==='adhan'?adhanFactor:1);
+ }
  const mix=createMix(({music,adhan:factor})=>{
   adhanFactor=factor;
   if(adhan)adhan.volume=channelVolume(levels(),'adhan')*adhanFactor;
+  syncToneGain();
   root.TablohMediaLevels?.setMusicFactor?.(music);
  },Date.now,(factor,maxMs)=>{
   void root.TablohNativeLocal?.interruptionGain?.(factor,maxMs)?.catch(()=>{});
@@ -119,32 +125,34 @@
  async function alert(channel='alerts'){
   if(!parked())return unavailable();
   if(activeAlert||channel==='adhan'&&activeAdhan)return failed('الصوت شغّال بالفعل.','An app tone is already playing.');
-  const decision=plan({channel,playing:true,levels:levels()});
-  if(decision.silent)return failed('مستوى التنبيهات صفر.','The alerts level is zero.');
+  const silent=()=>channel==='adhan'?failed('مستوى صوت الصلاة صفر.','The prayer audio level is zero.'):
+   failed('مستوى التنبيهات صفر.','The alerts level is zero.');
+  if(channelVolume(levels(),channel)===0)return silent();
   const Context=root.AudioContext||root.webkitAudioContext;
   if(!Context)return failed('الجهاز مش بيدعم توليد النغمة.','This device cannot generate the tone.');
-  let context,release,timeout,closed=false;
+  let context,release,timeout,closed=false,playedVolume=0;
   const cleanup=()=>{
    if(closed)return;
-   closed=true;activeAlert=null;toneChannel=null;root.clearTimeout(timeout);release?.();
+   closed=true;activeAlert=null;toneChannel=null;toneGain=null;root.clearTimeout(timeout);release?.();
    if(context)void context.close().catch(()=>{});
   };
   try{
    activeAlert=cleanup;toneChannel=channel;context=new Context();timeout=root.setTimeout(cleanup,ALERT_LIMIT);
    if(context.state==='suspended')await context.resume();
    if(closed||!parked()||context.state!=='running'){cleanup();return failed('النغمة اتوقفت.','The tone stopped.')}
-   const level=channelVolume(levels(),channel)*100;
-   const spec=channel==='adhan'?tone(level,{frequency:520,durationMs:260}):tone(level);
+   playedVolume=channelVolume(levels(),channel); // A suspended WebView may resume after the user changed levels.
+   if(playedVolume===0){cleanup();return silent()}
+   const spec=channel==='adhan'?tone(playedVolume*100,{frequency:520,durationMs:260}):tone(playedVolume*100);
    const oscillator=context.createOscillator(),gain=context.createGain();
-   if(spec.silent){cleanup();return failed('مستوى التنبيهات صفر.','The alerts level is zero.')}
-   oscillator.frequency.value=spec.frequency;gain.gain.value=spec.gain*(channel==='adhan'?adhanFactor:1);
+   toneGain=gain;syncToneGain();
+   oscillator.frequency.value=spec.frequency;
    oscillator.connect(gain);gain.connect(context.destination);
    oscillator.onended=cleanup;
    release=mix.begin(channel,ALERT_LIMIT);
    oscillator.start();oscillator.stop(context.currentTime+spec.durationMs/1000);
   }catch{cleanup();return failed('تعذر تشغيل نغمة التنبيه.','Could not play the alert tone.')}
   root.dispatchEvent(new CustomEvent('tabloh-media-stream',{detail:{channel,played:true}}));
-  return {played:true,volume:decision.volume};
+  return {played:true,volume:playedVolume};
  }
  function vehicleWarning(record){
   // The OBD subscriber has already verified an off-to-on transition in the current scan.
@@ -179,7 +187,10 @@
  doc.addEventListener('DOMContentLoaded',()=>{render()});
  root.addEventListener('tabloh-media-levels-change',()=>{
   if(adhan&&activeAdhan){const volume=channelVolume(levels(),'adhan');if(volume===0)stopAdhan();else adhan.volume=volume*adhanFactor}
-  if(activeAlert&&toneChannel&&channelVolume(levels(),toneChannel)===0)activeAlert();
+  if(activeAlert&&toneChannel){
+   if(channelVolume(levels(),toneChannel)===0)activeAlert();
+   else syncToneGain();
+  }
  });
  const stopPreviews=()=>{stopAdhan();activeAlert?.()};
  doc.addEventListener('visibilitychange',()=>{if(doc.hidden)stopPreviews()});

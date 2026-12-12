@@ -14,13 +14,32 @@ async function until(label,fn,{ms=35000,interval=650}={}){
  throw Error(label+(latest?': '+latest:''));
 }
 const launch=()=>adb('shell','am','start','-W','-n',pkg+'/.MainActivity');
-function sessionPlaying(dump=adb('shell','dumpsys','media_session')){
- return dump.split(/\n(?=\s+\S.*\(userId=)/).some(block=>{
-  const lines=block.split('\n');
-  // Bind playback state to this package's record, not another system session.
-  return lines.some(l=>l.includes('package='+pkg))&&lines.join('\n').split('package='+pkg).slice(1).some(t=>
-   /\bstate=PlaybackState\s*\{state=3(?:,|\s)/.test(t.split(/\n\s+(?:package=|[^=\n]+\(userId=)/)[0]));
- });
+function playbackStatesForApp(dump=adb('shell','dumpsys','media_session')){
+ const states=[];
+ let record=null;
+ // Android 14 MediaSessionRecord prints a header ending in "(userId=N)", followed
+ // by indented key/value fields. Only use state fields within an exact package record.
+ for(const line of dump.split(/\r?\n/)){
+  const indent=line.match(/^[ \t]*/)[0].length;
+  if(/^[ \t]+\S.* \(userId=\d+\)[ \t]*$/.test(line)){
+   record={indent,own:false};continue;
+  }
+  if(!record||!line.trim())continue;
+  if(indent<=record.indent){record=null;continue}
+  if(indent!==record.indent+2)continue;
+  const field=line.trim();
+  if(field.startsWith('package=')){record.own=field==='package='+pkg;continue}
+  if(!record.own)continue;
+  // API 34 serializes "PLAYING(3)"; older releases can emit just "3".
+  const state=/^state=PlaybackState\s*\{\s*state=(?:[A-Z_]+\((\d+)\)|(\d+))(?=[,\s}])/.exec(field);
+  if(state)states.push(Number(state[1]??state[2]));
+ }
+ return states;
+}
+function sessionPlaying(dump){return playbackStatesForApp(dump).includes(3)}
+function sessionPaused(dump){
+ const states=playbackStatesForApp(dump);
+ return states.includes(2)&&!states.includes(3);
 }
 function hasTransportNotification(dump=adb('shell','dumpsys','notification')){
  const active=dump.split(/\n\s*(?:Enqueued Notification List|Snoozed notifications|Historical Notifications|Notification history):/i)[0];
@@ -148,14 +167,15 @@ async function main(){
   const play="document.querySelector('#media-center [data-media-transport=play]').click()";
   await evaluate(play);
   await until('Native player did not start',()=>evaluate("window.TablohNativeLocal?.read()?.playing"));
-  await until('Android has no playing media session for the app',sessionPlaying);
+  try{await until('Android has no playing media session for the app',sessionPlaying)}
+  catch(error){console.error('Android states for app package: '+JSON.stringify(playbackStatesForApp()));throw error}
   await until('Android has no active app media notification',hasTransportNotification);
   adb('shell','input','keyevent','KEYCODE_HOME');
   await sleep(1500);
   assert.equal(sessionPlaying(),true,'App media session stopped while in background');
   assert.equal(hasTransportNotification(),true,'App media notification disappeared in background');
   adb('shell','input','keyevent','KEYCODE_MEDIA_PAUSE');
-  await until('System Media Pause did not stop playing',()=>!sessionPlaying());
+  await until('System Media Pause did not report a paused app session',sessionPaused);
   console.log('PASS Android MediaSession, media notification, background playback and hardware Pause');
   launch();
   await until('UI did not reflect the paused session',()=>evaluate("!document.hidden && window.TablohNativeLocal?.read()?.loaded && !window.TablohNativeLocal.read().playWhenReady"));
@@ -169,4 +189,4 @@ async function main(){
  }
 }
 if(require.main===module)main().catch(e=>{console.error(e.message);process.exitCode=1});
-else module.exports={sessionPlaying,hasTransportNotification};
+else module.exports={playbackStatesForApp,sessionPlaying,sessionPaused,hasTransportNotification};

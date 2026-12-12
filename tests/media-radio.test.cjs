@@ -1,6 +1,6 @@
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
-const {KEY,MAX,station,categorized,filterStations,read,write}=require('../cockpit/media-radio.js');
+const {KEY,MAX,WAIT_MS,station,categorized,filterStations,read,write}=require('../cockpit/media-radio.js');
 const sample='https://sound.example.com/live';
 test('accept direct HTTPS and reject insecure, authenticated, non-public-style or tokenised addresses',()=>{
  assert.deepEqual(station('News',sample),{name:'News',url:sample});
@@ -19,28 +19,29 @@ test('local favourites stay bounded, deduplicated and reject invalid rows on res
  assert.deepEqual(read(store).last,{name:'A',url:sample});
 });
 class Node extends EventTarget{
- constructor(){super();this.children=[];this.dataset={};this.attrs={};this.value='';this.paused=true;this.plays=0;this.loop=false}
+ constructor(){super();this.children=[];this.dataset={};this.attrs={};this.value='';this.paused=true;this.plays=0;this.loads=0;this.loop=false}
  append(...nodes){this.children.push(...nodes)}
  replaceChildren(...nodes){this.children=nodes}
  setAttribute(k,v){this.attrs[k]=v}
  getAttribute(k){return this.attrs[k]}
  removeAttribute(k){delete this.attrs[k]}
  set src(value){this.attrs.src=value}
- play(){this.plays++;this.paused=false;this.dispatchEvent(new Event('playing'));return Promise.resolve()}
+ play(){this.plays++;this.paused=false;if(this.blockPlay)return this.blockPlay();this.dispatchEvent(new Event('playing'));return Promise.resolve()}
  pause(){this.paused=true;this.dispatchEvent(new Event('pause'))}
- load(){}
+ load(){this.loads++}
 }
 test('actual form restores only fields, stops native audio before selecting, plays by explicit click, and unloads',async()=>{
  const root=new EventTarget(),doc=new EventTarget(),ids=Object.fromEntries(['mediaPlayer','mediaLocalFile','mediaStatus','mediaClear','mediaSpeed','mediaRepeat','media-radio'].map(id=>[id,new Node()]));
- const player=ids.mediaPlayer;let nativeLoaded=true,stops=0;const map=new Map();
+ const player=ids.mediaPlayer;let nativeLoaded=true,stops=0,timerSeq=0;const map=new Map(),timers=new Map();
  map.set(KEY,JSON.stringify({last:{name:'News',url:sample},favorites:[{name:'قرآن',url:'https://sound.example.com/arabic',genre:'quran',language:'ar',country:'القَاهره'}]}));
  Object.assign(doc,{hidden:false,body:new Node(),documentElement:{lang:'en'},createElement:()=>new Node(),getElementById:id=>ids[id]});
  Object.assign(root,{document:doc,localStorage:{getItem:k=>map.get(k),setItem:(k,v)=>map.set(k,v)},URL,CustomEvent,
+  setTimeout:(cb,ms)=>{assert.equal(ms,WAIT_MS);timers.set(++timerSeq,cb);return timerSeq},clearTimeout:id=>timers.delete(id),
   TablohNativeLocal:{read:()=>({loaded:nativeLoaded}),command:async action=>{assert.equal(action,'stop');stops++;nativeLoaded=false}}});
  const ctx=vm.createContext(root);
  for(const name of ['local-media','media-radio'])vm.runInContext(fs.readFileSync(require.resolve('../cockpit/'+name+'.js'),'utf8'),ctx);
  doc.dispatchEvent(new Event('DOMContentLoaded'));
- const [,filters,presets,,address,fields,row]=ids['media-radio'].children,[load,play,stop]=row.children;
+ const [,filters,presets,,address,fields,row,status]=ids['media-radio'].children,[load,play,stop]=row.children;
  const [search,genreFilter,languageFilter]=filters.children;
  const [country,category,language]=fields.children;
  assert.equal(presets.children.length,3);
@@ -59,7 +60,27 @@ test('actual form restores only fields, stops native audio before selecting, pla
  assert.equal(stops,1);assert.equal(player.getAttribute('src'),sample);
  assert.equal(player.plays,0);assert.equal(ids.mediaRepeat.disabled,true);
  play.dispatchEvent(new Event('click'));assert.equal(player.plays,1);assert.equal(player.paused,false);
+ assert.equal(timers.size,0);
+ player.readyState=3;player.dispatchEvent(new Event('stalled'));assert.equal(timers.size,0,'buffered audio may continue after a network stall');
+ player.readyState=2;player.dispatchEvent(new Event('waiting'));
+ const deadline=[...timers.keys()][0];assert.ok(deadline);
+ player.dispatchEvent(new Event('stalled'));
+ assert.deepEqual([...timers.keys()],[deadline],'repeated stalls must not postpone the timeout');
+ const expire=timers.get(deadline);timers.delete(deadline);expire();
+ assert.equal(player.paused,true);
+ assert.equal(player.plays,1,'timeout must not reconnect on its own');assert.equal(play.textContent,'Retry stream');
+ assert.match(status.textContent,/timed out/);
+ const loadsBeforeRetry=player.loads;
+ play.dispatchEvent(new Event('click'));
+ assert.equal(player.plays,2);assert.equal(player.loads,loadsBeforeRetry+1);
+ assert.equal(timers.size,0);assert.match(status.textContent,/playing/i);
+ player.pause();
+ let rejectOld;
+ player.blockPlay=()=>new Promise((resolve,reject)=>{rejectOld=reject});
+ play.dispatchEvent(new Event('click'));assert.equal(timers.size,1);
  stop.dispatchEvent(new Event('click'));assert.equal(player.getAttribute('src'),undefined);assert.equal(player.paused,true);assert.equal(ids.mediaRepeat.disabled,false);
+ rejectOld(Error('outdated network result'));await new Promise(setImmediate);
+ assert.equal(timers.size,0);assert.equal(status.textContent,'Stream stopped.');
 });
 
 test('classifications are backward compatible, bounded, and searchable in Arabic and English',()=>{

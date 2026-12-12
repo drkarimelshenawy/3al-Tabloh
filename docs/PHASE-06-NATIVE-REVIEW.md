@@ -34,7 +34,7 @@ Base: 3afb125c14f9d3448cabfc64515e8c676b6d45dd. This branch does not modify or p
 
 ## Follow-up validation
 - The cockpit CSP formerly blocked all off-origin radio media, including links accepted by the UI. HTTPS is now allowed only for the audio/media directive; scripts, objects and general connections remain restricted. Chromium played a decodable synthetic HTTPS WAV through the real radio form and policy, with no request before explicit Play and source removal on Stop. This was not an external station test.
-- The emulator script now navigates the actual app document with DevTools Page.navigate and reports whether the cockpit DOM, Capacitor bridge, plugin and player adapter individually became available. This prepares a stronger rerun; it is not proof the native picker or background service passed.
+- The emulator script now navigates the actual app document with DevTools Page.navigate and reports whether the cockpit DOM, Capacitor bridge, plugin and player adapter individually became available. Run 49036200600 verified the Android picker, no autoplay, and the app bridge reporting Play. The old system-session predicate did not support the Android 14 named state format. Background and Stop were not reached by that run. See [the acceptance matrix](PHASE-06-DEVICE-QA.md).
 
 ## Android acceptance still required
 1. Select local audio, verify no autoplay, then play/seek/skip. Pause via notification and stop from both UI and notification. Check that Stop clears the session and notification and that activity relaunch does not start audio.
@@ -60,3 +60,8 @@ The supplied MyCar Pro.zip was opened as an archive; the enclosed APK was not in
 | 34–38, outputs and service | Android output types can be observed and shown as available, not reported as the actual chosen route. Service and session are implemented for native playback, but notification, unplug behavior, hardware keys, and quality controls are not device-proven. |
 | 39–50, surfaces, artwork and privacy | Drive/AutoHome/standby follow the same controller and retain the driving guard. Native artwork cache and full audio-settings validation remain open. No broad storage scan or leaked URIs. |
 | 51–59, verification, measurements and outputs | Local tests cover the adapter, bridge contracts, queue, observer staleness and configuration. Android compile and signed/physical QA are tracked separately. Screenshots, performance/battery measurements and remaining acceptance tests are not assumed. |
+
+## Parallel acceptance follow-through
+- The generated prayer and alert tones now follow active channel level changes; an active prayer tone also follows the web guidance factor. Muting releases its ducking lease. Native calls and physical audio levels remain field checks.
+- A stalled manual radio stream pauses after a bounded 12-second wait and offers a manual retry, without automatic reconnection. A buffered stream is not failed just because a network stall event fired. Stop still unloads the source; Pause is not a network cutoff guarantee.
+- The Android smoke parser supports the platform's named and legacy numeric state output and requires an explicit paused record after system Pause. [Android source](https://github.com/aosp-mirror/platform_frameworks_base/blob/android-14.0.0_r1/media/java/android/media/session/PlaybackState.java#L309-L315) documents the Android 14 output. Parser fixtures alone do not establish background or notification behavior.

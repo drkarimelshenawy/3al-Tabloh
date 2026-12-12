@@ -38,23 +38,25 @@ class Element extends EventTarget{
  showModal(){this.open=true}
  close(){this.open=false;this.dispatchEvent(new Event('close'))}
 }
-function page({level=90}={}){
- const root=new EventTarget(),document=new EventTarget(),body=new Element('body'),card=new Element('article'),card2=new Element('article'),tone=[],mix=[];
+function page({level=90,holdTone=false,suspended=false}={}){
+ const root=new EventTarget(),document=new EventTarget(),body=new Element('body'),card=new Element('article'),card2=new Element('article'),tone=[],mix=[],gains=[],contexts=[];
+ const levels={adhan:level,alerts:100,music:70};let finish,resume;
  card.isConnected=card2.isConnected=body.isConnected=true;
  let clock=dawn-59950,seq=0;const pending=new Map(),store=new Map([['3al-tabloh:autohome:prayer-place:v1','{"kind":"city","id":"cairo"}']]);
  class FakeDate extends Date{static now(){return clock}}
  class AudioContext{
-  constructor(){this.state='running';this.currentTime=0;this.destination={}}
-  createOscillator(){return {frequency:{},connect(){},start(){tone.push(this.frequency.value)},stop(){this.onended()}}}
-  createGain(){return {gain:{},connect(){}}}
-  close(){return Promise.resolve()}
+  constructor(){this.state=suspended?'suspended':'running';this.currentTime=0;this.destination={};contexts.push(this)}
+  resume(){return new Promise(resolve=>{resume=()=>{if(this.state!=='closed')this.state='running';resolve()}})}
+  createOscillator(){return {frequency:{},connect(){},start(){tone.push(this.frequency.value)},stop(){finish=this.onended;if(!holdTone)finish()}}}
+  createGain(){const gain={};gains.push(gain);return {gain,connect(){}}}
+  close(){this.state='closed';return Promise.resolve()}
  }
  Object.assign(document,{body,hidden:false,documentElement:{lang:'en'},createElement:t=>new Element(t),createElementNS:(_,t)=>new Element(t),
   getElementById:()=>null,querySelector:()=>null});
  Object.assign(root,{document,adhan,Date:FakeDate,AudioContext,CustomEvent,
   localStorage:{getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)},
   setTimeout:(fn,wait)=>{pending.set(++seq,{fn,due:clock+wait});return seq},clearTimeout:id=>pending.delete(id),
-  TablohMediaLevels:{read:()=>({adhan:level,alerts:100,music:70}),setMusicFactor:x=>mix.push(x)}});
+  TablohMediaLevels:{read:()=>levels,setMusicFactor:x=>mix.push(x)}});
  const ctx=vm.createContext(root);
  for(const path of ['../cockpit/media-streams.js','../assets/autohome-prayer-card.js'])
   vm.runInContext(fs.readFileSync(require.resolve(path),'utf8'),ctx);
@@ -70,7 +72,8 @@ function page({level=90}={}){
    if(timer.due<=now&&pending.delete(id))timer.fn();
   }
  }
- return {tone,mix,document,root,card,card2,optIn,wake,pending,setTime:now=>clock=now};
+ return {tone,mix,gains,contexts,document,root,card,card2,optIn,wake,pending,setTime:now=>clock=now,
+  finish:()=>finish?.(),resume:()=>resume?.(),setLevel:(value,{emit=true}={})=>{levels.adhan=value;if(emit)root.dispatchEvent(new CustomEvent('tabloh-media-levels-change'));}};
 }
 test('actual opt-in card reuses its timer and existing media gain, one chime across two surfaces',()=>{
  const p=page();p.optIn();
@@ -89,4 +92,36 @@ test('default off, zero adhan level, moving and resuming hidden never chime',()=
  assert.equal(hidden.pending.size,0);
  hidden.setTime(dawn+50);hidden.document.hidden=false;hidden.document.dispatchEvent(new Event('visibilitychange'));
  assert.deepEqual(hidden.tone,[]);
+});
+
+test('a live prayer chime follows both the current user level and concurrent guidance ducking',async()=>{
+ const p=page({level:100,holdTone:true});
+ const cue=await p.root.TablohMediaStreams.prayerReminder();
+ assert.equal(cue.volume,1);assert.deepEqual(p.tone,[520]);
+ assert.equal(p.gains[0].value,.35);
+ p.setLevel(60);
+ assert.equal(p.gains[0].value,.21);
+ const done=p.root.TablohMediaStreams.beginGuidance(1000);
+ assert.equal(p.gains[0].value,.0525);
+ p.setLevel(40);
+ assert.equal(p.gains[0].value,.035);
+ done();
+ assert.equal(p.gains[0].value,.14);
+ p.setLevel(0);
+ assert.equal(p.contexts[0].state,'closed');
+ assert.equal(p.mix.at(-1),1);
+ p.finish(); // already canceled: stale onended must not re-duck or re-open audio
+ assert.equal(p.mix.at(-1),1);
+});
+test('a suspended engine uses the latest preference without announcing old volume or leaking a muted tone',async()=>{
+ const p=page({level:80,suspended:true});
+ const ready=p.root.TablohMediaStreams.prayerReminder();
+ p.setLevel(30,{emit:false});p.resume();
+ assert.equal((await ready).volume,.3);assert.equal(p.gains[0].value,.105);
+ const muted=page({level:80,suspended:true});
+ const pending=muted.root.TablohMediaStreams.prayerReminder();
+ muted.setLevel(0,{emit:false});muted.resume();
+ const result=await pending;
+ assert.equal(result.played,false);assert.match(result.reason,/prayer audio level/);
+ assert.deepEqual(muted.tone,[]);assert.equal(muted.contexts[0].state,'closed');
 });
