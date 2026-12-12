@@ -174,12 +174,12 @@
  // Explicit, bounded in-memory capture of actual Mode 01 samples. No identifiers or raw traffic.
  function createLiveCapture(limit=1000){
   const max=Number.isSafeInteger(limit)&&limit>0&&limit<=1000?limit:1000;
-  let active=false,startedAt=null,rows=[],last=new Map(),reason=null,selectedPid=null;
+  let active=false,startedAt=null,rows=[],last=new Map(),reason=null,selectedPid=null,cachedFuel=undefined;
   const units={'05':'°C','0C':'rpm','0D':'km/h','0F':'°C','11':'%','2F':'%','42':'V','06':'%','07':'%','08':'%','09':'%','0A':'kPa','0E':'°','14':'V','04':'%','0B':'kPa','10':'g/s','1F':'s','46':'°C','5C':'°C','5E':'L/h'};
   return {
-   start(now=Date.now(),pid=null){if(!Number.isFinite(now)||now<0||now>8640000000000000)throw Error('invalid-time');if(pid!==null&&!Object.hasOwn(units,pid))throw Error('invalid-pid');active=true;startedAt=now;rows=[];last=new Map();reason=null;selectedPid=pid;},
+   start(now=Date.now(),pid=null){if(!Number.isFinite(now)||now<0||now>8640000000000000)throw Error('invalid-time');if(pid!==null&&!Object.hasOwn(units,pid))throw Error('invalid-pid');active=true;startedAt=now;rows=[];last=new Map();reason=null;selectedPid=pid;cachedFuel=undefined;},
    stop(why='manual'){if(active){active=false;reason=why}},
-   clear(){active=false;startedAt=null;rows=[];last=new Map();reason=null;selectedPid=null},
+   clear(){active=false;startedAt=null;rows=[];last=new Map();reason=null;selectedPid=null;cachedFuel=undefined},
    add(samples,now=Date.now()){
     if(!active)return;
     for(const row of samples||[]){
@@ -191,7 +191,7 @@
    },
    status(){return {active,count:rows.length,startedAt,reason,limit:max}},
    stats(pid){return liveSeriesStats(rows.filter(row=>row.pid===pid).map(row=>row.value));},
-   fuelEstimate(){return active?null:recordedFuelEstimate(rows);},
+   fuelEstimate(){if(active)return null;if(cachedFuel===undefined)cachedFuel=recordedFuelEstimate(rows);return cachedFuel;},
    csv(){
     if(active||!rows.length)throw Error('capture-unavailable');
     return '\uFEFFtime_utc,pid,value,unit\r\n'+rows.map(r=>[new Date(r.at).toISOString(),r.pid,String(r.value),r.unit].join(',')).join('\r\n')+'\r\n';
@@ -754,7 +754,7 @@
    captureInfo=node('p','obd-dashboard-subtitle',t('تسجيل مؤقت حتى ١٠٠٠ قراءة صالحة. احفظ CSV قبل مغادرة الصفحة؛ لا تُحفظ البيانات تلقائيًا.','Temporary capture of up to 1,000 valid samples. Export CSV before leaving; nothing is saved automatically.')),
    captureStatus=node('p','obd-diagnostic-status'),captureSummary=node('p','obd-dashboard-subtitle'),captureActions=node('div','obd-advanced-tools'),captureFilter=doc.createElement('select'),
    captureStart=node('button',null,t('بدء التسجيل','Start recording')),captureStop=node('button',null,t('إيقاف التسجيل','Stop recording')),captureExport=node('button',null,t('حفظ CSV','Export CSV'));
-  captureStatus.setAttribute('role','status');let captureSharing=false;
+  captureStatus.setAttribute('role','status');let captureSharing=false;const captureFormat=new Intl.NumberFormat(language(),{maximumFractionDigits:2});
   for(const b of [captureStart,captureStop,captureExport])b.type='button';
   captureFilter.setAttribute('aria-label',t('الحساسات المراد تسجيلها','Signals to record'));
   const allSignals=node('option',null,t('كل القراءات المتاحة','All available signals'));allSignals.value='';captureFilter.append(allSignals);
@@ -769,7 +769,7 @@
    captureExport.disabled=locked||state.active||!state.count||captureSharing;
    const label=state.active?t('جارٍ التسجيل','Recording'):state.reason==='limit'?t('تم بلوغ الحد؛ التسجيل متوقف','Limit reached; recording stopped'):state.count?t('تسجيل متوقف','Recording stopped'):t('لا يوجد تسجيل','No recording');
    const message=label+' · '+state.count+'/'+state.limit;if(captureStatus.textContent!==message)captureStatus.textContent=message;
-   const fuel=state.active||locked?null:capture.fuelEstimate(),fmt=new Intl.NumberFormat(language(),{maximumFractionDigits:2});
+   const fuel=state.active||locked?null:capture.fuelEstimate(),fmt=captureFormat;
    const summary=fuel?t('تقدير لفترات التسجيل المغطاة فقط: ','Estimate for covered recording intervals only: ')+fmt.format(fuel.coveredMs/1000)+' s · '+fmt.format(fuel.litres)+' L · '+fmt.format(fuel.distanceKm)+' km'+(fuel.litresPer100Km===null?'':' · '+fmt.format(fuel.litresPer100Km)+' L/100 km'):'';
    if(captureSummary.textContent!==summary)captureSummary.textContent=summary;
   }
