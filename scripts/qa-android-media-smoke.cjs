@@ -48,10 +48,14 @@ async function pickDownloads(){
   const nodes=readPicker();
   const row=nodes.find(n=>n.text===fixture||n['content-desc']===fixture);
   if(tapNode(row))return true;
-  const downloads=nodes.find(n=>n.text==='Downloads'&&/\btitle$/.test(n['resource-id']||''));
+  const downloads=nodes.find(n=>n.text==='Downloads'&&/:id\/title$/.test(n['resource-id']||''));
   if(tapNode(downloads))return false;
   const drawer=nodes.find(n=>/Show roots|Open navigation drawer/.test(n['content-desc']||''));
   if(attempts++<3)tapNode(drawer);
+  if(nodes.length&&attempts===4){
+   const views=[...new Set(nodes.map(n=>n['resource-id']).filter(Boolean))].slice(0,16).map(n=>n.split('/').at(-1));
+   console.log('Android document picker UI controls: '+views.join(', '));
+  }
   return false;
  },{ms:70000,interval:900});
 }
@@ -100,7 +104,11 @@ async function main(){
   await until('Media Center and native playback bridge did not load',()=>evaluate("location.pathname==='/cockpit/index.html' && Boolean(document.querySelector('#media-center button') && window.TablohNativeLocal?.available())"));
   console.log('PASS launched Android build and loaded Media Center');
   // The visible-button listener opens Android ACTION_OPEN_DOCUMENT.
-  assert.equal(await evaluate("(() => {const b=[...document.querySelectorAll('#media-center button')].find(b=>/Choose audio files|اختيار ملفات صوتية/.test(b.textContent)); if(!b || b.disabled)return false;b.click();return true})()"),true,'No allowed picker button');
+  // Let the WebView send the CDP acknowledgement before the native picker backgrounds it.
+  const armPicker="(() => {const b=[...document.querySelectorAll('#media-center button')].find(b=>/Choose audio files|اختيار ملفات صوتية/.test(b.textContent)); if(!b || b.disabled)return false;setTimeout(()=>b.click(),250);return true})()";
+  const armed=await until('No allowed local file picker button',()=>evaluate(armPicker));
+  assert.equal(armed,true);
+  console.log('PASS scheduled a Media Center click; waiting for Android document picker');
   await pickDownloads();
   await until('Picked audio did not enter the queue',()=>evaluate("window.TablohNativeLocal?.read()?.loaded"));
   const initial=await evaluate('window.TablohNativeLocal.read()');

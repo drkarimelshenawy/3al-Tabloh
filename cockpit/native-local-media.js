@@ -62,13 +62,13 @@
    try{const next=await native.outputs();return rev===outputRevision?updateOutputs(next):outputs}
    catch{return outputs}
   }
-  async function choose(){
-   const native=bridge();if(!native||!parked()||pending)throw Error('LOCAL_PICKER_UNAVAILABLE');
+  async function chooseFrom(method){
+   const native=bridge();if(typeof native?.[method]!=='function'||!parked()||pending)throw Error('LOCAL_PICKER_UNAVAILABLE');
    pending=true;
    try{
-    const rev=revision,result=await native.chooseAudio();
+    const rev=revision,result=await native[method]();
     if(result?.cancelled===true)return {cancelled:true,state:current};
-    return {cancelled:false,state:rev===revision?apply(result):current};
+    return {cancelled:false,state:rev===revision?apply(result):current,...(method==='chooseAudioFolder'?{limited:result?.folderLimited===true}:{})};
    }finally{pending=false}
   }
   async function command(action,args={}){
@@ -78,7 +78,7 @@
    const rev=revision,result=await native.control({...args,action});
    return rev===revision?apply(result):current;
   }
-  return Object.freeze({available:()=>!!bridge(),read:()=>current,readOutputs:()=>outputs,mount,unmount,refresh,refreshOutputs,choose,command});
+  return Object.freeze({available:()=>!!bridge(),read:()=>current,readOutputs:()=>outputs,mount,unmount,refresh,refreshOutputs,choose:()=>chooseFrom('chooseAudio'),chooseFolder:()=>chooseFrom('chooseAudioFolder'),command});
  }
  if(typeof module==='object'&&module.exports){module.exports={normalize,normalizeOutputs,create,EVENT,OUTPUT_EVENT};return}
  const bridge=()=>{

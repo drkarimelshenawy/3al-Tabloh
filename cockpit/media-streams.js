@@ -65,7 +65,7 @@
  const say=(ar,text)=>doc.documentElement.lang==='en'?text:ar;
  function node(tag,cls,text){const element=doc.createElement(tag);if(cls)element.className=cls;if(text!==undefined)element.textContent=text;return element}
  function levels(){return root.TablohMediaLevels?.read?.(root.localStorage)||null}
- let adhan=null,activeAdhan=null,activeAlert=null,adhanFactor=1;
+ let adhan=null,activeAdhan=null,activeAlert=null,adhanFactor=1,vehicleAudio=false;
  const mix=createMix(({music,adhan:factor})=>{
   adhanFactor=factor;
   if(adhan)adhan.volume=channelVolume(levels(),'adhan')*adhanFactor;
@@ -73,7 +73,7 @@
  },Date.now,(factor,maxMs)=>{
   void root.TablohNativeLocal?.interruptionGain?.(factor,maxMs)?.catch(()=>{});
  });
- root.TablohMediaStreams={...api,beginGuidance:maxMs=>mix.begin('guidance',maxMs)};
+ root.TablohMediaStreams={...api,beginGuidance:maxMs=>mix.begin('guidance',maxMs),vehicleWarning:record=>vehicleWarning(record)};
  const parked=()=>!doc.hidden&&doc.body.dataset.drivingSafety!=='active';
  const failed=(ar,en)=>({played:false,reason:say(ar,en)});
  const unavailable=()=>failed('التجربة متاحة وإنت واقف بس.','This preview is available only while parked.');
@@ -143,6 +143,12 @@
   root.dispatchEvent(new CustomEvent('tabloh-media-stream',{detail:{channel:'alerts',played:true}}));
   return {played:true,volume:decision.volume};
  }
+ function vehicleWarning(record){
+  // The OBD subscriber has already verified an off-to-on transition in the current scan.
+  if(!vehicleAudio||!parked()||record?.type!=='mil'||record?.severity!=='warning'||record?.source!=='vehicle')return;
+  // No focus requests or device-volume changes: this short in-app tone may be blocked by Android or the browser.
+  void alert().catch(()=>{});
+ }
  function render(){
   const host=doc.getElementById('media-streams');
   if(!host)return;
@@ -158,8 +164,14 @@
   play.addEventListener('click',async()=>{const result=await playAdhan(picker.files?.[0]);status.textContent=result.played?say('بيشتغل على مستوى '+Math.round(result.volume*100)+'%.','Playing at '+Math.round(result.volume*100)+'%.'):result.reason});
   stop.addEventListener('click',()=>{stopAdhan();status.textContent=say('اتوقف.','Stopped.')});
   test.addEventListener('click',async()=>{const result=await alert();status.textContent=result.played?say('النغمة اشتغلت على مستوى التنبيهات.','The tone played at the alerts level.'):result.reason});
+  const vehicleToggle=node('input');vehicleToggle.type='checkbox';vehicleToggle.id='media-vehicle-warning';
+  vehicleToggle.checked=vehicleAudio;
+  vehicleToggle.addEventListener('change',()=>{vehicleAudio=parked()&&vehicleToggle.checked;vehicleToggle.checked=vehicleAudio});
+  const vehicleLabel=node('label','obd-settings-note');vehicleLabel.append(vehicleToggle,node('span','',say(
+   ' نغمة خفيفة لو فحص السيارة أكد إن لمبة الأعطال نورت بعد ما كانت مطفية (اختياري، وإنت واقف، للجلسة دي بس).',
+   ' Soft chime if a scan confirms the check-engine light changed from off to on (optional, parked, this session only).')));
   const row=node('div','obd-row');row.append(picker,play,stop,test);
-  host.append(row,status);
+  host.append(row,status,vehicleLabel);
  }
  doc.addEventListener('DOMContentLoaded',()=>{render()});
  root.addEventListener('tabloh-media-levels-change',()=>{

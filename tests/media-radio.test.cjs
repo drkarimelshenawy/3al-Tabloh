@@ -1,6 +1,6 @@
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
-const {KEY,MAX,station,read,write}=require('../cockpit/media-radio.js');
+const {KEY,MAX,station,categorized,filterStations,read,write}=require('../cockpit/media-radio.js');
 const sample='https://sound.example.com/live';
 test('accept direct HTTPS and reject insecure, authenticated, non-public-style or tokenised addresses',()=>{
  assert.deepEqual(station('News',sample),{name:'News',url:sample});
@@ -33,14 +33,25 @@ class Node extends EventTarget{
 test('actual form restores only fields, stops native audio before selecting, plays by explicit click, and unloads',async()=>{
  const root=new EventTarget(),doc=new EventTarget(),ids=Object.fromEntries(['mediaPlayer','mediaLocalFile','mediaStatus','mediaClear','mediaSpeed','mediaRepeat','media-radio'].map(id=>[id,new Node()]));
  const player=ids.mediaPlayer;let nativeLoaded=true,stops=0;const map=new Map();
- map.set(KEY,JSON.stringify({last:{name:'News',url:sample}}));
+ map.set(KEY,JSON.stringify({last:{name:'News',url:sample},favorites:[{name:'قرآن',url:'https://sound.example.com/arabic',genre:'quran',language:'ar',country:'القَاهره'}]}));
  Object.assign(doc,{hidden:false,body:new Node(),documentElement:{lang:'en'},createElement:()=>new Node(),getElementById:id=>ids[id]});
  Object.assign(root,{document:doc,localStorage:{getItem:k=>map.get(k),setItem:(k,v)=>map.set(k,v)},URL,CustomEvent,
   TablohNativeLocal:{read:()=>({loaded:nativeLoaded}),command:async action=>{assert.equal(action,'stop');stops++;nativeLoaded=false}}});
  const ctx=vm.createContext(root);
  for(const name of ['local-media','media-radio'])vm.runInContext(fs.readFileSync(require.resolve('../cockpit/'+name+'.js'),'utf8'),ctx);
  doc.dispatchEvent(new Event('DOMContentLoaded'));
- const [, , ,address,row]=ids['media-radio'].children,[load,play,stop]=row.children;
+ const [,filters,presets,,address,fields,row]=ids['media-radio'].children,[load,play,stop]=row.children;
+ const [search,genreFilter,languageFilter]=filters.children;
+ const [country,category,language]=fields.children;
+ assert.equal(presets.children.length,3);
+ search.value='القاهره';search.dispatchEvent(new Event('input'));
+ assert.equal(presets.children[1].value,'https://sound.example.com/arabic');assert.equal(presets.children.length,2);
+ genreFilter.value='news';genreFilter.dispatchEvent(new Event('change'));assert.equal(presets.children.length,1);
+ genreFilter.value='quran';languageFilter.value='ar';genreFilter.dispatchEvent(new Event('change'));assert.equal(presets.children.length,2);
+ presets.value=presets.children[1].value;presets.dispatchEvent(new Event('change'));
+ assert.deepEqual([country.value,category.value,language.value],['القَاهره','quran','ar']);
+ search.value='';genreFilter.value='';languageFilter.value='';search.dispatchEvent(new Event('input'));assert.equal(presets.children.length,3);
+ presets.value=sample;presets.dispatchEvent(new Event('change'));
  assert.equal(address.value,sample);assert.equal(player.getAttribute('src'),undefined);assert.equal(stops,0);
  doc.body.dataset.drivingSafety='active';load.dispatchEvent(new Event('click'));assert.equal(stops,0);
  doc.body.dataset.drivingSafety='parked';load.dispatchEvent(new Event('click'));
@@ -49,4 +60,19 @@ test('actual form restores only fields, stops native audio before selecting, pla
  assert.equal(player.plays,0);assert.equal(ids.mediaRepeat.disabled,true);
  play.dispatchEvent(new Event('click'));assert.equal(player.plays,1);assert.equal(player.paused,false);
  stop.dispatchEvent(new Event('click'));assert.equal(player.getAttribute('src'),undefined);assert.equal(player.paused,true);assert.equal(ids.mediaRepeat.disabled,false);
+});
+
+test('classifications are backward compatible, bounded, and searchable in Arabic and English',()=>{
+ const sample2='https://sound.example.com/quran';
+ const raw={last:{name:'News',url:sample},favorites:[
+  {name:'الإذاعة',url:sample2,country:'الإسماعيلية',genre:'quran',language:'ar'},
+  {name:'Jazz Hour',url:sample+'2',country:'EG',genre:'music',language:'en'},
+  {name:'Uncategorized',url:sample+'3',language:'unknown',genre:'unknown'}
+ ]};
+ assert.deepEqual(categorized('Old station',sample),{name:'Old station',url:sample});
+ assert.equal(filterStations(raw,{query:'الاسماعيلية Quran',language:'ar'}).map(x=>x.url).join(''),sample2);
+ assert.equal(filterStations(raw,{query:'jazz',genre:'music',language:'en'}).length,1);
+ assert.equal(filterStations(raw,{query:'Egypt News'}).length,0);
+ assert.equal(filterStations(raw,{genre:'unknown'}).length,0);
+ assert.equal(filterStations(raw).length,4);
 });

@@ -96,11 +96,29 @@
   }
   const native=root.TablohNativeLocal,state=native?.read();
   if(native?.available()){
-   const note=node('p','obd-settings-note',state?.error?say('تعذر تشغيل الملف الصوتي','The selected audio could not be played'):'');note.setAttribute('role','status');
+   const note=node('p','obd-settings-note',state?.error?say('تعذر تشغيل الملف الصوتي','The selected audio could not be played'):'');note.id='media-center-native-note';note.setAttribute('role','status');
    const choose=node('button','obd-button obd-quiet',say('اختيار ملفات صوتية','Choose audio files'));choose.type='button';
    choose.disabled=doc.body.dataset.drivingSafety==='active';
    choose.onclick=()=>void native.choose().catch(()=>{note.textContent=say('تعذر اختيار الملفات','Could not choose audio files')});
    transport.append(choose);
+   if(typeof native.chooseFolder==='function'){
+    const folder=node('button','obd-button obd-quiet',say('اختيار مجلد صوتيات','Choose audio folder'));
+    folder.type='button';folder.disabled=choose.disabled;
+    folder.title=say('الملفات الصوتية داخل المجلد فقط، ولو أندرويد أظهر وحدة USB تقدر تختار مجلد منها.','Direct audio files only. Pick from USB if Android shows it.');
+    folder.onclick=()=>void native.chooseFolder().then(result=>{
+     if(result.limited){
+      const activeNote=doc.getElementById('media-center-native-note');
+      if(activeNote)activeNote.textContent=say('اتحمّل جزء من المجلد: لحد ٣٠ ملف صوتي من أول ٢٥٠ عنصر.','Partial folder: up to 30 audio files from the first 250 entries.');
+     }
+    }).catch(error=>{
+     const activeNote=doc.getElementById('media-center-native-note');
+     if(!activeNote)return;
+     activeNote.textContent=error?.message==='NO_SUPPORTED_AUDIO'
+      ?say('مفيش ملفات صوتية مدعومة في المجلد ده.','No supported audio files in this folder.')
+      :say('تعذر قراءة المجلد. تأكد إنه متاح في أندرويد.','Could not read the folder. Make sure Android exposes it.');
+    });
+    transport.append(folder);
+   }
    if(state?.loaded){
     const stop=node('button','obd-button obd-quiet',say('إيقاف التشغيل المحلي','Stop local playback'));stop.type='button';
     stop.onclick=()=>void native.command('stop').catch(()=>{note.textContent=say('تعذر إيقاف المشغّل','Could not stop playback')});

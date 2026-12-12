@@ -50,3 +50,20 @@ test('Android output inventory is only available kinds, not a claimed active out
  assert.deepEqual(api.readOutputs(),{available:true,devices:['speaker']});
  await api.unmount();
 });
+
+test('folder selection is a distinct, parked-only opt-in and exposes no provider URIs',async()=>{
+ let cancelled=false,calls=0,release;
+ const document={hidden:false,body:{dataset:{drivingSafety:'active'}}};
+ const native={chooseAudioFolder:()=>{calls++;return new Promise(resolve=>{release=()=>resolve(cancelled
+  ?{cancelled:true}:{loaded:true,playing:false,folderLimited:true,queue:[{id:'opaque',title:'Song',uri:'content://private'}]})})}};
+ const api=create({bridge:()=>native,getDocument:()=>document,emit:()=>{}});
+ await assert.rejects(api.chooseFolder(),/LOCAL_PICKER_UNAVAILABLE/);assert.equal(calls,0);
+ document.body.dataset.drivingSafety='parked';
+ const first=api.chooseFolder();
+ await assert.rejects(api.chooseFolder(),/LOCAL_PICKER_UNAVAILABLE/);release();
+ const chosen=await first;
+ assert.deepEqual(chosen.state.queue,[{id:'opaque',title:'Song',current:false}]);
+ assert.equal(chosen.limited,true);assert.equal(chosen.state.playing,false);
+ cancelled=true;const second=api.chooseFolder();release();
+ assert.equal((await second).cancelled,true);assert.equal(api.read().queue.length,1);
+});

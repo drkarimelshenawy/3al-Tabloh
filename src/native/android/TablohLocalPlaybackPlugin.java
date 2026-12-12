@@ -12,6 +12,8 @@ import android.media.AudioManager;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.Bundle;
+import android.os.CancellationSignal;
+import android.provider.DocumentsContract;
 import android.provider.OpenableColumns;
 import androidx.activity.result.ActivityResult;
 import androidx.annotation.OptIn;
@@ -38,11 +40,13 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.UUID;
 
-/** Receives only audio URIs explicitly picked by the user. No scanning or URI export to JS. */
+/** Opens user-selected audio documents and indexes only the directly selected SAF directory. */
 @CapacitorPlugin(name = "TablohLocalPlayback")
 @OptIn(markerClass = UnstableApi.class)
 public final class TablohLocalPlaybackPlugin extends Plugin {
     private static final int MAX_TRACKS = 30;
+    private static final int MAX_FOLDER_ROWS = 250;
+    private CancellationSignal folderScan;
     private ListenableFuture<MediaController> future;
     private MediaController controller;
     private PluginCall picker;
@@ -78,6 +82,81 @@ public final class TablohLocalPlaybackPlugin extends Plugin {
         });
     }
 
+    @PluginMethod public void chooseAudioFolder(PluginCall call) {
+        getActivity().runOnUiThread(() -> {
+            if (destroyed || picker != null) { call.reject("PICKER_BUSY"); return; }
+            Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            picker = call;
+            try { startActivityForResult(call, intent, "onAudioFolderChosen"); }
+            catch (RuntimeException error) { picker = null; call.reject("PICKER_UNAVAILABLE"); }
+        });
+    }
+
+    @ActivityCallback private void onAudioFolderChosen(PluginCall call, ActivityResult result) {
+        if (call == null || destroyed) { picker = null; return; }
+        if (result.getResultCode() != Activity.RESULT_OK || result.getData() == null) {
+            picker = null;
+            JSObject value = state(controller);
+            value.put("cancelled", true);
+            call.resolve(value);
+            return;
+        }
+        Uri tree = result.getData().getData();
+        if (tree == null || !"content".equals(tree.getScheme()) || !DocumentsContract.isTreeUri(tree)) {
+            picker = null; call.reject("FOLDER_UNAVAILABLE"); return;
+        }
+        CancellationSignal signal = new CancellationSignal();
+        folderScan = signal;
+        new Thread(() -> {
+            List<MediaItem> items = new ArrayList<>();
+            boolean limited = false;
+            boolean failed = false;
+            String queueId = UUID.randomUUID().toString();
+            try {
+                // The temporary read grant authorises this directory only. Never persist it or walk descendants.
+                String rootId = DocumentsContract.getTreeDocumentId(tree);
+                Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, rootId);
+                String[] projection = { DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                    DocumentsContract.Document.COLUMN_MIME_TYPE, DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+                    DocumentsContract.Document.COLUMN_FLAGS };
+                try (Cursor cursor = getContext().getContentResolver().query(children, projection,
+                        null, null, null, signal)) {
+                    if (cursor == null) {
+                        failed = true;
+                    } else {
+                        int idColumn = cursor.getColumnIndexOrThrow(projection[0]);
+                        int typeColumn = cursor.getColumnIndexOrThrow(projection[1]);
+                        int titleColumn = cursor.getColumnIndexOrThrow(projection[2]);
+                        int flagsColumn = cursor.getColumnIndexOrThrow(projection[3]);
+                        int rows = 0;
+                        while (!signal.isCanceled() && cursor.moveToNext()) {
+                            if (rows++ >= MAX_FOLDER_ROWS || items.size() >= MAX_TRACKS) { limited = true; break; }
+                            String id = cursor.getString(idColumn), type = cursor.getString(typeColumn);
+                            if (id == null || type == null || !type.startsWith("audio/")
+                                    || (cursor.getInt(flagsColumn) & DocumentsContract.Document.FLAG_VIRTUAL_DOCUMENT) != 0)
+                                continue;
+                            Uri item = DocumentsContract.buildDocumentUriUsingTree(tree, id);
+                            String title = cleanTitle(cursor.getString(titleColumn), items.size() + 1);
+                            items.add(new MediaItem.Builder().setUri(item).setMimeType(type)
+                                .setMediaId(queueId + "-" + items.size())
+                                .setMediaMetadata(new MediaMetadata.Builder().setTitle(title).build()).build());
+                        }
+                    }
+                }
+            } catch (RuntimeException unavailable) { failed = true; }
+            if (destroyed || getActivity() == null) { call.reject("PLAYER_CLOSED"); return; }
+            boolean unavailable = failed, scanLimited = limited;
+            getActivity().runOnUiThread(() -> {
+                folderScan = null;
+                if (unavailable) {
+                    picker = null; call.reject("FOLDER_UNAVAILABLE"); return;
+                }
+                applyPicked(call, items, scanLimited);
+            });
+        }, "TablohAudioFolderMetadata").start();
+    }
+
     @ActivityCallback private void onAudioChosen(PluginCall call, ActivityResult result) {
         if (call == null || destroyed) { picker = null; return; }
         if (result.getResultCode() != Activity.RESULT_OK || result.getData() == null) {
@@ -111,19 +190,23 @@ public final class TablohLocalPlaybackPlugin extends Plugin {
                 } catch (RuntimeException unavailable) { /* One bad provider cannot authorize another URI. */ }
             }
             if (destroyed || getActivity() == null) { call.reject("PLAYER_CLOSED"); return; }
-            getActivity().runOnUiThread(() -> {
-                picker = null;
-                if (items.isEmpty()) { call.reject("NO_SUPPORTED_AUDIO"); return; }
-                useController(call, true, media -> {
-                    playbackError = null;
-                    media.pause();
-                    media.setMediaItems(items, true);
-                    media.prepare();
-                    call.resolve(state(media)); // Initial load is paused; a separate explicit Play starts audio.
-                    emit();
-                });
-            });
+            getActivity().runOnUiThread(() -> applyPicked(call, items, false));
         }, "TablohAudioPickerMetadata").start();
+    }
+
+    private void applyPicked(PluginCall call, List<MediaItem> items, boolean limited) {
+        picker = null;
+        if (items.isEmpty()) { call.reject("NO_SUPPORTED_AUDIO"); return; }
+        useController(call, true, media -> {
+            playbackError = null;
+            media.pause();
+            media.setMediaItems(items, true);
+            media.prepare();
+            JSObject value = state(media);
+            if (limited) value.put("folderLimited", true);
+            call.resolve(value); // Initial load is paused; separate explicit Play is required.
+            emit();
+        });
     }
 
     @PluginMethod public void snapshot(PluginCall call) {
@@ -355,10 +438,15 @@ public final class TablohLocalPlaybackPlugin extends Plugin {
         try (Cursor c = getContext().getContentResolver().query(uri,
                 new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
             if (c != null && c.moveToFirst() && !c.isNull(0)) {
-                String label = c.getString(0).replaceAll("[\\p{Cntrl}\\p{Cf}]", "").trim();
-                if (!label.isEmpty()) return label.substring(0, Math.min(label.length(), 120));
+                return cleanTitle(c.getString(0), index);
             }
         } catch (RuntimeException ignored) { /* The name is optional. */ }
+        return cleanTitle(null, index);
+    }
+
+    private String cleanTitle(String displayName, int index) {
+        String label = displayName == null ? "" : displayName.replaceAll("[\\p{Cntrl}\\p{Cf}]", "").trim();
+        if (!label.isEmpty()) return label.substring(0, Math.min(label.length(), 120));
         return getContext().getResources().getConfiguration().getLocales().get(0).getLanguage().equals("ar")
             ? "ملف صوتي " + index : "Audio file " + index;
     }
@@ -367,6 +455,7 @@ public final class TablohLocalPlaybackPlugin extends Plugin {
 
     @Override protected void handleOnDestroy() {
         destroyed = true;
+        if (folderScan != null) folderScan.cancel();
         stopObservingOutputs();
         picker = null;
         if (controller != null) controller.removeListener(observer);

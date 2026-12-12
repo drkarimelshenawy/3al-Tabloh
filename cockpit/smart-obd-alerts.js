@@ -22,25 +22,33 @@
  }
  // What each notice means for the log: how loud it is and what produced it.
  const ALERT_TYPES=Object.freeze({mil:{severity:'warning',source:'vehicle'},'new-codes':{severity:'notice',source:'scan'},disconnect:{severity:'info',source:'connection'}});
+ function audibleScanTransition(previous,result){
+  return Boolean(result?.notice==='mil'&&result?.baseline?.mil===true&&previous?.mil===false&&
+   previous?.vehicleId===result.baseline.vehicleId);
+ }
  function alertRecord(type,vehicleId,at,detail=[]){
   const meta=ALERT_TYPES[type];
   if(!meta||typeof vehicleId!=='string'||!vehicleId||vehicleId.length>96||!Number.isSafeInteger(at)||at<=0)return null;
   const codes=Array.isArray(detail)?[...new Set(detail.filter(code=>typeof code==='string'&&/^[PCBU][0-3][0-9A-F]{3}$/.test(code)))].sort():[];
   return {id:type+':'+at,at,type,severity:meta.severity,source:meta.source,codes};
  }
- if(typeof module==='object'&&module.exports){module.exports={nextNotice,scanTransition,alertRecord,ALERT_TYPES};return}
+ if(typeof module==='object'&&module.exports){module.exports={nextNotice,scanTransition,alertRecord,audibleScanTransition,ALERT_TYPES};return}
  const doc=root.document;if(!doc)return;
  let last=null,scanBaseline=null,lastByType=new Map(),timer=null,disconnect=null,mailbox=null;
  function clear(){clearTimeout(timer);clearTimeout(disconnect);timer=disconnect=null;if(mailbox){mailbox.textContent='';mailbox.hidden=true}}
- function notify(type,vehicleId,detail=[]){
+ function notify(type,vehicleId,detail=[],audible=false){
   const record=alertRecord(type,vehicleId,Date.now(),detail);
   if(record)void root.TablohObdProfiles?.saveAlert?.(vehicleId,record)?.catch?.(()=>{});
-  try{root.TablohMediaStreams?.alert?.()}catch{}
-  if(doc.hidden||!mailbox)return;
+  if(doc.hidden||!record)return;
   const now=Date.now(),key=vehicleId+':'+type;
   if(lastByType.has(key)&&now-lastByType.get(key)<90000)return;
   if(lastByType.size>=24)lastByType.delete(lastByType.keys().next().value);
-  lastByType.set(key,now);const en=doc.documentElement.lang==='en';
+  lastByType.set(key,now);
+  if(audible&&doc.body?.dataset.drivingSafety!=='active'){
+   try{root.TablohMediaStreams?.vehicleWarning?.(record)}catch{}
+  }
+  if(!mailbox)return;
+  const en=doc.documentElement.lang==='en';
   mailbox.textContent={
    disconnect:en?'OBD disconnected':'محول OBD اتفصل',
    mil:en?'Check-engine light · review when parked':'لمبة الأعطال مضاءة · راجع الفحص لما تقف',
@@ -71,13 +79,14 @@
  root.addEventListener('tabloh-obd-scan-complete',event=>{
   const scan=event.detail;
   if(doc.hidden||last?.connected!==true||scan?.vehicleId!==last.vehicleId)return;
-  const previousCodes=Array.isArray(scanBaseline?.codes)?scanBaseline.codes:[];
-  const result=scanTransition(scanBaseline,scan);
+  const previous=scanBaseline;
+  const previousCodes=Array.isArray(previous?.codes)?previous.codes:[];
+  const result=scanTransition(previous,scan);
   scanBaseline=result.baseline;
   if(!result.notice)return;
   // The log records what triggered the notice, not just that it happened.
   const added=result.notice==='new-codes'&&Array.isArray(scan.storedDtc)?scan.storedDtc.filter(code=>!previousCodes.includes(code)):[];
-  notify(result.notice,scan.vehicleId,added);
+  notify(result.notice,scan.vehicleId,added,audibleScanTransition(previous,result));
  });
  doc.addEventListener('visibilitychange',()=>{if(doc.hidden){clear();last=null;scanBaseline=null}});
  root.addEventListener('pagehide',clear,{once:true});
