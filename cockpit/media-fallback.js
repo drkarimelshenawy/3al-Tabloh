@@ -44,4 +44,5 @@
  }
  doc.addEventListener('DOMContentLoaded',()=>{render()});
  root.addEventListener('tabloh-media-session',event=>{const detail=event.detail||{};state.active=detail.id?{id:detail.id}:null;render()});
+ root.addEventListener('tabloh-media-sources',event=>{const detail=event.detail||{};state.available=Array.isArray(detail.available)?detail.available:[];render()});
 })(typeof globalThis!=='undefined'?globalThis:this);
