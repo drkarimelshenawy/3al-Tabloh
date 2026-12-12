@@ -5,28 +5,30 @@
 (function(root){'use strict';
  const L=(value,en)=>value[en?'en':'ar'];
  const clean=(value,limit=80)=>typeof value==='string'?value.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g,'').trim().slice(0,limit):'';
- function build({session=null,local=null,supported=false,queue=null,lang='ar'}={}){
+ function build({session=null,local=null,nativeLocal=null,supported=false,queue=null,lang='ar'}={}){
   const en=lang==='en';
+  const activeNative=nativeLocal?.loaded===true?nativeLocal:null;
   const sources=[
-   {id:'local',label:en?'Local file':'ملف محلي',state:local?.src?(local.paused?'paused':'playing'):'idle',
-    note:local?.src?(en?'Playing from this device':'بيتشغّل من الجهاز ده'):(en?'No local file loaded':'مفيش ملف محلي محمّل')},
+   {id:'local',label:en?'Local file':'ملف محلي',state:activeNative?(activeNative.playing?'playing':'paused'):local?.src?(local.paused?'paused':'playing'):'idle',
+    note:activeNative?(en?'Android background player':'مشغّل أندرويد في الخلفية'):local?.src?(en?'Playing from this device':'بيتشغّل من الجهاز ده'):(en?'No local file loaded':'مفيش ملف محلي محمّل')},
    {id:'apps',label:en?'Other app sessions':'جلسات تطبيقات تانية',state:session?'available':'idle',
     note:session?clean(session.packageName,60):(en?'No session reported by the system':'النظام مبلّغ عن أي جلسة')},
    {id:'bluetooth',label:en?'Bluetooth audio':'صوت البلوتوث',state:'unsupported',
     note:en?'Routed by the system, not a source here':'النظام بيتولى توجيهه، ومش مصدر هنا'},
    {id:'fm',label:en?'FM radio':'راديو FM',state:'unsupported',note:en?'Not supported':'غير مدعوم'}
   ];
-  const nowPlaying=session?{title:clean(session.title)||(en?'Unknown title':'عنوان غير معروف'),
+  const nowPlaying=activeNative?{title:clean(activeNative.title)||(en?'Local file':'ملف محلي'),artist:en?'On this device':'على الجهاز ده',app:'',playing:activeNative.playing===true}:session?{title:clean(session.title)||(en?'Unknown title':'عنوان غير معروف'),
     artist:clean(session.artist)||(en?'Unknown artist':'فنان غير معروف'),
     app:clean(session.packageName,60)||'',playing:session.playing===true}
    :local?.src?{title:clean(local.name)||(en?'Local file':'ملف محلي'),artist:en?'On this device':'على الجهاز ده',app:'',playing:local.paused!==true}
    :null;
   const reason=supported?'':(en?'No native media control in this build':'مفيش تحكم أصلي في الوسائط في الإصدار ده');
   const transport=[
-   {action:'previous',label:en?'Previous':'السابق',enabled:supported,reason},
-   {action:'play',label:en?'Play or pause':'تشغيل أو إيقاف',enabled:supported||Boolean(local?.src),reason:supported||local?.src?'':reason},
-   {action:'next',label:en?'Next':'التالي',enabled:supported,reason}
+   {action:'previous',label:en?'Previous':'السابق',enabled:activeNative?activeNative.canPrevious===true:supported,reason},
+   {action:'play',label:en?'Play or pause':'تشغيل أو إيقاف',enabled:!!activeNative||supported||Boolean(local?.src),reason:activeNative||supported||local?.src?'':reason},
+   {action:'next',label:en?'Next':'التالي',enabled:activeNative?activeNative.canNext===true:supported,reason}
   ];
+  if(activeNative)queue=activeNative.queue;
   const items=Array.isArray(queue)?queue.filter(entry=>entry&&typeof entry.title==='string'):[];
   return {sources,nowPlaying,transport,
    queue:{items,empty:!items.length,
@@ -46,7 +48,7 @@
   const live=root.TablohIntegrationLive;
   const supported=Boolean(root.Capacitor?.isNativePlatform?.()&&root.TablohDriveNative?.plugin?.('TablohDrive')?.mediaSessions);
   const session=root.TablohMediaCenterSession||null;
-  return build({session,local:player?.getAttribute('src')?{src:true,paused:player.paused,name:player.dataset.name||''}:null,supported,lang:lang()});
+  return build({session,nativeLocal:root.TablohNativeLocal?.read(),local:player?.getAttribute('src')?{src:true,paused:player.paused,name:player.dataset.name||''}:null,supported,lang:lang()});
  }
  function render(){
   const host=doc.getElementById('media-center');
@@ -74,6 +76,13 @@
    button.disabled=!control.enabled;
    if(!control.enabled&&control.reason)button.title=control.reason;
    button.addEventListener('click',()=>{
+    const native=root.TablohNativeLocal,current=native?.read();
+    if(current?.loaded){
+     if(control.action==='previous'&&doc.body.dataset.drivingSafety==='active')return;
+     const action=control.action==='play'?(current.playWhenReady?'pause':'play'):control.action;
+     void native.command(action).catch(()=>{status.textContent=say('تعذر تنفيذ أمر التشغيل','Could not complete playback action')});
+     return;
+    }
     const target=doc.querySelector('[data-auto-action="'+(control.action==='play'?'play':control.action)+'"]');
     if(target){target.click();return}
     const player=doc.getElementById('mediaPlayer');
@@ -81,13 +90,33 @@
    });
    transport.append(button);
   }
+  const native=root.TablohNativeLocal,state=native?.read();
+  if(native?.available()){
+   const note=node('p','obd-settings-note',state?.error?say('تعذر تشغيل الملف الصوتي','The selected audio could not be played'):'');note.setAttribute('role','status');
+   const choose=node('button','obd-button obd-quiet',say('اختيار ملفات صوتية','Choose audio files'));choose.type='button';
+   choose.disabled=doc.body.dataset.drivingSafety==='active';
+   choose.onclick=()=>void native.choose().catch(()=>{note.textContent=say('تعذر اختيار الملفات','Could not choose audio files')});
+   transport.append(choose);
+   if(state?.loaded){
+    const stop=node('button','obd-button obd-quiet',say('إيقاف التشغيل المحلي','Stop local playback'));stop.type='button';
+    stop.onclick=()=>void native.command('stop').catch(()=>{note.textContent=say('تعذر إيقاف المشغّل','Could not stop playback')});
+    transport.append(stop);
+   }
+   host.append(note);
+  }
   host.append(transport);
   if(!view.transport.some(control=>control.enabled))host.append(node('p','obd-settings-note',say('التحكم في الوسائط محتاج تطبيق أندرويد أصلي.','Media control needs the native Android build.')));
   const queue=node('div','');
   queue.append(node('p','obd-settings-note',view.queue.empty?view.queue.note:say('الطابور: ','Queue: ')+view.queue.items.length));
+  if(view.queue.items.length){
+   const list=node('ol','obd-alert-list');
+   for(const item of view.queue.items){const row=node('li','obd-alert-row',clean(item.title));if(item.current===true)row.setAttribute('aria-current','true');list.append(row)}
+   queue.append(list);
+  }
   host.append(queue);
  }
  doc.addEventListener('DOMContentLoaded',()=>{render()});
  root.addEventListener('tabloh-media-session',event=>{root.TablohMediaCenterSession=event.detail||null;render()});
+ root.addEventListener('tabloh-native-local-media',render);
  root.addEventListener('pageshow',()=>{render()});
 })(typeof globalThis!=='undefined'?globalThis:this);

@@ -290,3 +290,5 @@ if(process.env.TABLOH_ROUTING_OWNER_QA==='1'){
  });
 }
 require('./configure-drive-launcher.cjs');
+
+require('./configure-local-media.cjs');

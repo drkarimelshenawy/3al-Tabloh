@@ -42,3 +42,11 @@ test('source states follow the local player',()=>{
  assert.equal(paused.sources.find(source=>source.id==='local').state,'paused');
  assert.equal(center.build({lang:'en'}).sources.find(source=>source.id==='local').state,'idle');
 });
+test('native local playback uses its actual track and bounded queue, not an outside app',()=>{
+ const rows=center.build({lang:'en',session:{title:'Outside'},nativeLocal:{loaded:true,title:'Picked',playing:true,canNext:true,queue:[{title:'Picked',current:true},{title:'Next'}]}});
+ assert.equal(rows.nowPlaying.title,'Picked');
+ assert.equal(rows.nowPlaying.playing,true);
+ assert.equal(rows.transport.find(x=>x.action==='next').enabled,true);
+ assert.equal(rows.transport.find(x=>x.action==='previous').enabled,false);
+ assert.deepEqual(rows.queue.items.map(x=>x.title),['Picked','Next']);
+});
