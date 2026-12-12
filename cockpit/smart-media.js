@@ -68,6 +68,7 @@ function init(){
  const drive=doc.body.dataset.runtime==='drive';
  if(drive)media.classList.add('drive-media-card');
  const volume=drive?media.querySelector('.portrait-media-volume'):null;
+ let lastSessions=[],published=null,lastSourcesKey='';
  const native=()=>root.TablohDriveNative?.plugin('TablohDrive');
  const supported=()=>!!(root.Capacitor?.isNativePlatform?.()&&native()?.mediaSessions&&native()?.controlMedia);
  const title=doc.getElementById('autoTrack'),detail=doc.getElementById('autoPlayback');
@@ -204,6 +205,7 @@ function init(){
    if(disposed||doc.hidden||revision!==prefsRevision)return;
    if(prefersLocal()){showLocal();return}
    access=response?.access===true;
+   lastSessions=Array.isArray(response?.sessions)?response.sessions:[];
    const session=access?(live?chooseLive(response?.sessions):selectSession(response?.sessions,prefs.mode||'auto',prefs.defaultApp)):null;
    if(session){
     selected=session;describeSession(session);
@@ -215,7 +217,7 @@ function init(){
    if(live&&selected&&Date.now()-lastGoodAt<6000){stale=true;setDriveState('reconnecting');detail.textContent=say('جارٍ إعادة الاتصال بالمشغّل…','Reconnecting to player…');seek.disabled=true;play.disabled=true;for(const name of ['previous','next']){const b=media.querySelector('.precision-media-'+name);if(b)b.disabled=true}}
    else{if(!live)access=false;if(player.getAttribute('src')&&prefs.mode!=='fixed')showLocal();else showFallback()}
   }
-  finally{ticking=false;if(queued&&!disposed&&!doc.hidden){queued=false;queueMicrotask(refresh)}}
+  finally{ticking=false;publish();if(queued&&!disposed&&!doc.hidden){queued=false;queueMicrotask(refresh)}}
  }
  async function send(action,position){
   if(!selected||!supported()||resuming||commandBusy||stale||doc.hidden)return;
@@ -491,6 +493,26 @@ function init(){
  };
  // Avoid background polling while in another app; cleanly release callbacks.
  let timer=null;
+ function emit(name,detail){
+  if(typeof root.CustomEvent!=='function'||typeof root.dispatchEvent!=='function')return;
+  root.dispatchEvent(new root.CustomEvent(name,{detail}));
+ }
+ // Publish the observed session so the restore and fallback panels read the
+ // same controller instead of guessing.
+ function publish(){
+  if(disposed)return;
+  const file=doc.getElementById('mediaLocalFile')?.files?.[0];
+  const current=source==='remote'&&selected
+   ?{source:'app',id:selected.id,title:selected.title||labels.get(selected.packageName)||'',artist:selected.artist||'',playing:selected.playing===true,positionMs:Number.isFinite(selected.position)?selected.position:0}
+   :source==='local'
+    ?{source:'local',id:'local',title:file?.name||'',artist:'',playing:!!player.getAttribute('src')&&!player.paused,positionMs:Math.round((player.currentTime||0)*1000)}
+    :null;
+  const decision=sessionEvent(published,current,Date.now());
+  if(decision.emit){published=decision.detail;emit('tabloh-media-session',decision.detail)}
+  const available=[{id:'local',label:say('المكتبة المحلية','Local library'),playing:!!player.getAttribute('src')&&!player.paused}].concat(sourcesEvent(lastSessions));
+  const key=JSON.stringify(available);
+  if(key!==lastSourcesKey){lastSourcesKey=key;emit('tabloh-media-sources',{available})}
+ }
  function stopPoll(){if(timer!==null){root.clearInterval(timer);timer=null}}
  function startPoll(){
   if(disposed||doc.hidden||timer!==null)return;
@@ -511,7 +533,35 @@ function init(){
  root.addEventListener('pagehide',()=>{disposed=true;stopPoll();root.removeEventListener('tabloh-media-changed',onMediaChanged);root.removeEventListener('tabloh-speed',syncPlay);clearArt()},{once:true});
  startPoll();
 }
-if(typeof module==='object'&&module.exports)module.exports={safePrefs,selectSession,selectLiveSession,commandConfirmed,primaryAction,seekTarget,useLocal};
+// One honest session event for the surfaces that read it. The payload is built
+// from the session we actually observe, never from an accepted command.
+function cleanText(value,limit){
+ return typeof value==='string'?value.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g,'').trim().slice(0,limit):'';
+}
+function sessionDetail(state){
+ const input=state&&typeof state==='object'?state:{};
+ const position=Number.isFinite(input.positionMs)?Math.max(0,Math.min(24*3600*1000,Math.round(input.positionMs))):0;
+ return {source:['local','app'].includes(input.source)?input.source:'app',
+  id:cleanText(input.id,80),title:cleanText(input.title,120),artist:cleanText(input.artist,80),
+  playing:input.playing===true,positionMs:position};
+}
+// Emit on a real change, and on a coarse position step while playing. A tick
+// that changed nothing must not publish anything.
+function sessionEvent(previous,next,now){
+ const detail=sessionDetail(next);
+ if(!detail.id)return {emit:false,detail:null};
+ if(!previous)return {emit:true,detail,reason:'first'};
+ const changed=previous.id!==detail.id||previous.playing!==detail.playing||previous.source!==detail.source||previous.title!==detail.title;
+ const moved=Math.abs((detail.positionMs||0)-(previous.positionMs||0))>=5000;
+ return {emit:Boolean(changed||moved),detail,reason:changed?'changed':moved?'position':'none',at:Number.isFinite(now)?now:null};
+}
+function sourcesEvent(sessions){
+ const list=Array.isArray(sessions)?sessions:[];
+ return list.filter(s=>s&&typeof s.id==='string'&&s.id&&typeof s.packageName==='string'&&
+  !['com.altabloh.app','com.altabloh.app.qa'].includes(s.packageName))
+  .map(s=>({id:cleanText(s.id,80),label:cleanText(s.appName||s.label||s.packageName,60),playing:s.playing===true}));
+}
+if(typeof module==='object'&&module.exports)module.exports={sessionDetail,sessionEvent,sourcesEvent,safePrefs,selectSession,selectLiveSession,commandConfirmed,primaryAction,seekTarget,useLocal};
 if(typeof document!=='undefined')document.addEventListener('DOMContentLoaded',()=>{
  root.requestAnimationFrame(()=>root.requestAnimationFrame(init));
 });

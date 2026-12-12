@@ -35,6 +35,7 @@
  function notify(type,vehicleId,detail=[]){
   const record=alertRecord(type,vehicleId,Date.now(),detail);
   if(record)void root.TablohObdProfiles?.saveAlert?.(vehicleId,record)?.catch?.(()=>{});
+  try{root.TablohMediaStreams?.alert?.()}catch{}
   if(doc.hidden||!mailbox)return;
   const now=Date.now(),key=vehicleId+':'+type;
   if(lastByType.has(key)&&now-lastByType.get(key)<90000)return;
