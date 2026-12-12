@@ -50,18 +50,48 @@
  }
  function supported(raw,base=0){return supportedEvidence(raw,base)?.pids??null}
 
- // J1979 Mode 06 CAN and Mode 09 supported-ID page 00, headerless as negotiated by the bridge.
- // Advertised IDs are not decoded monitor values and never imply all controllers were reached.
- function modeSupport(raw,mode){
+ // Protocol identifier reported by the adapter after a verified ECU response.
+ const PROTOCOLS=Object.freeze({'1':'SAE J1850 PWM','2':'SAE J1850 VPW','3':'ISO 9141-2','4':'ISO 14230-4 KWP 5 baud','5':'ISO 14230-4 KWP fast init','6':'ISO 15765-4 CAN 11 bit 500 kbit/s','7':'ISO 15765-4 CAN 29 bit 500 kbit/s','8':'ISO 15765-4 CAN 11 bit 250 kbit/s','9':'ISO 15765-4 CAN 29 bit 250 kbit/s'});
+ function adapterProtocol(raw){
+  if(typeof raw!=='string'||raw.length>256)return null;
+  const lines=raw.toUpperCase().split(/[\r\n>]+/).map(s=>s.replace(/[ \t]+/g,'')).filter(Boolean);
+  if(lines[0]==='ATDPN')lines.shift();
+  if(lines.length!==1||!/^A?[1-9]$/.test(lines[0]))return null;
+  const id=lines[0].slice(-1);
+  return {id,name:PROTOCOLS[id],can:/^[6-9]$/.test(id)};
+ }
+ // Standard supported-ID bitmap; the last bit advertises the next page.
+ function modeSupport(raw,mode,base=0){
   const service=mode==='mode06'?'46':mode==='mode09'?'49':null;
-  if(!service)return null;
-  const entries=payloadEntries(raw,service+'00'),valid=entries.filter(e=>!e.truncated&&e.value.length===4);
+  if(!service||!Number.isInteger(base)||base<0||base>224||base%32||(mode==='mode09'&&base!==0))return null;
+  const entries=payloadEntries(raw,service+base.toString(16).padStart(2,'0').toUpperCase()),valid=entries.filter(e=>!e.truncated&&e.value.length===4);
   const pages=valid.map(e=>e.value);
   if(!pages.length)return null;
   const ids=[];
   for(let id=1;id<32;id++)if(pages.some(page=>page[(id-1)>>3]&(1<<(7-((id-1)%8)))))
-   ids.push(id.toString(16).padStart(2,'0').toUpperCase());
-  return {ids,hasNextPage:pages.some(page=>(page[3]&1)!==0),...(entries.length!==valid.length?{partial:true}:{})};
+   ids.push((base+id).toString(16).padStart(2,'0').toUpperCase());
+  const next=pages.some(page=>(page[3]&1)!==0);
+  return {ids,hasNextPage:next&&base<224,...(entries.length!==valid.length||next&&base===224?{partial:true}:{})};
+ }
+ // ISO 15765-4 layout only. Raw words are displayed as hex: no guessed scaling or pass/fail.
+ function mode06Tests(raw,mid){
+  if(typeof mid!=='string'||!/^[0-9A-F]{2}$/.test(mid)||parseInt(mid,16)%32===0)return null;
+  const entries=payloadEntries(raw,'46'+mid);
+  if(!entries.length)return null;
+  const tests=[];let partial=false;
+  const h=(n,width=2)=>n.toString(16).toUpperCase().padStart(width,'0');
+  for(const e of entries){
+   const values=[parseInt(mid,16),...e.value];
+   if(e.truncated||values.length%9!==0||values.length<9||values.length>9*64){partial=true;continue}
+   if(values.some((v,i)=>i%9===0&&v!==parseInt(mid,16))){partial=true;continue}
+   for(let i=0;i<values.length;i+=9){
+    const v=values.slice(i,i+9);
+    tests.push({mid,tid:h(v[1]),uasid:h(v[2]),rawValue:h(v[3]*256+v[4],4),rawMin:h(v[5]*256+v[6],4),rawMax:h(v[7]*256+v[8],4),source:e.source??null});
+   }
+  }
+  if(!tests.length)return null;
+  if(tests.length>64)partial=true;
+  return {tests:tests.slice(0,64),partial};
  }
 
  // ELM327 CAN automatic formatting (ATH0): 014 byte count, then 6+7+7
@@ -134,5 +164,5 @@
   return {state:'verified',reading};
  }
  function freeze(pid,raw){return freezeEvidence(pid,raw).reading}
- const api={payload,payloads,supported,supportedEvidence,modeSupport,readVin,dtc,dtcEvidence,readiness,freeze,freezeEvidence};root.TablohAdvancedObd=api;if(typeof module==='object'&&module.exports)module.exports=api;
+ const api={payload,payloads,supported,supportedEvidence,adapterProtocol,modeSupport,mode06Tests,readVin,dtc,dtcEvidence,readiness,freeze,freezeEvidence};root.TablohAdvancedObd=api;if(typeof module==='object'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
