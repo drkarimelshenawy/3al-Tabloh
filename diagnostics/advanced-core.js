@@ -18,10 +18,10 @@
    }
    flush();
    if(/^[0-9A-F]{3}$/.test(compact)){const count=parseInt(compact,16);if(count>=8&&count<=512)expected=count;continue}
-   const frame=/^(7E[89A-F]|18DAF1[0-9A-F]{2})(0[1-7])((?:[0-9A-F]{2}){1,7})$/.exec(compact);
+   const frame=/^(7E[89A-F]|18DAF1[0-9A-F]{2})(0[1-7])([0-9A-F]{1,14})$/.exec(compact);
    if(frame){
     const size=parseInt(frame[2],16);
-    lines.push({hex:frame[3].slice(0,size*2),source:frame[1],counted:true,truncated:frame[3].length<size*2});continue;
+    lines.push({hex:frame[3].slice(0,size*2),source:frame[1],counted:true,truncated:frame[3].length<size*2||frame[3].length%2!==0});continue;
    }
    lines.push({hex:compact});
   }
@@ -31,8 +31,8 @@
    const {hex}=entry;
    if(!/^[0-9A-F]+$/.test(hex)||!hex.startsWith(prefix))continue;
    const value=hex.slice(prefix.length);
-   if((bytes!==undefined&&value.length<bytes*2)||value.length%2)continue;
-   result.push({...entry,value:value.match(/../g)?.map(x=>parseInt(x,16))||[]});
+   if(bytes!==undefined&&value.length<bytes*2)continue;
+   result.push({...entry,truncated:!!entry.truncated||value.length%2!==0,value:value.match(/../g)?.map(x=>parseInt(x,16))||[]});
   }
   return result;
  }
@@ -55,12 +55,13 @@
  function modeSupport(raw,mode){
   const service=mode==='mode06'?'46':mode==='mode09'?'49':null;
   if(!service)return null;
-  const pages=payloads(raw,service+'00',4).filter(data=>data.length===4);
+  const entries=payloadEntries(raw,service+'00'),valid=entries.filter(e=>!e.truncated&&e.value.length===4);
+  const pages=valid.map(e=>e.value);
   if(!pages.length)return null;
   const ids=[];
   for(let id=1;id<32;id++)if(pages.some(page=>page[(id-1)>>3]&(1<<(7-((id-1)%8)))))
    ids.push(id.toString(16).padStart(2,'0').toUpperCase());
-  return {ids,hasNextPage:pages.some(page=>(page[3]&1)!==0)};
+  return {ids,hasNextPage:pages.some(page=>(page[3]&1)!==0),...(entries.length!==valid.length?{partial:true}:{})};
  }
 
  // ELM327 CAN automatic formatting (ATH0): 014 byte count, then 6+7+7
