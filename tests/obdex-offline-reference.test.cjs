@@ -16,7 +16,7 @@ test('bundled English definitions are unique and Arabic coverage is measured, no
 
 test('generated bilingual explanations are pinned, validated and omit repair prices and command features',()=>{
  const body=fs.readFileSync(path.join(__dirname,'../diagnostics/knowledge-curated.json'));
- assert.equal(crypto.createHash('sha256').update(body).digest('hex'),'2581c5627f10d83630608c42ab32e196a73c097dcaa95bbece1b69f23c00dfda');
+ assert.equal(crypto.createHash('sha256').update(body).digest('hex'),'2ba4d6e32223b4198cef919f60945f134a8f5a0c658c6eacab20d64abbf0ded0');
  const records=catalog.validateDetails(snapshot);
  assert.equal(records.size,29);
  for(const [code,row] of records){

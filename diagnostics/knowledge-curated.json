@@ -1,1 +1,1017 @@
-{"source":"https://github.com/foerbsnavi/obdex/tree/9ba1ffa095f3140d9e21b985b322ddea3134bb60","license":"CC0-1.0","sourceSha256":"b160e9ea689a1c0aebb67867c7b8c98c0287897ef929efc071683b6a27364a71","records":[{"code":"P0016","explanationEn":"The engine module found that crankshaft and camshaft timing signals disagree. A code alone does not distinguish timing alignment from a signal fault.","explanationAr":"وحدة المحرك لاحظت عدم توافق توقيت عمود المرفق وعمود الكامات. الكود وحده لا يفرق بين خلل التوقيت وخلل الإشارة.","causesEn":["Timing chain stretched, or belt or chain jumped a tooth","Camshaft phaser stuck at an end stop, oil control valve or oil pressure faulty","Incorrect assembly after a belt or chain replacement","Camshaft or crankshaft sensor signal disturbed","Reluctor wheel on crankshaft or camshaft slipped"],"symptomsEn":["Check engine light on","Long cranking or hard starting","Rough idle and loss of power","Chain rattle at cold start on chain-driven engines","Risk of valve damage on interference engines if the timing has jumped"],"related":["P0017","P0018","P0019","P0008","P0011","P0335","P0340"]},{"code":"P0087","explanationEn":"Reported fuel pressure is below the requested value. Low pressure can originate in supply, regulation, a leak or an incorrect reading.","explanationAr":"ضغط الوقود المقروء أقل من المطلوب. قد يكون السبب في التغذية أو تنظيم الضغط أو تسرب أو قراءة غير صحيحة.","causesEn":["Low-pressure supply too weak: lift pump, clogged filter, low tank level or waxing","High-pressure pump worn","Pressure control or metering valve sticking","High-pressure leak or excessive injector return flow","Rail pressure sensor drifting"],"symptomsEn":["Check engine light on","Loss of power or reduced power mode","Hard starting or stalling","Jerking under load"],"related":["P0088","P0089","P0090","P0093","P008A","P0190","P0001"]},{"code":"P0101","explanationEn":"Measured air flow does not fit the expected operating range. The intake or its wiring may be involved, not just the sensor.","explanationAr":"قراءة تدفق الهواء لا تتوافق مع نطاق التشغيل المتوقع. السبب قد يكون في مجرى الهواء أو التوصيلات، وليس الحساس وحده.","causesEn":["Air leak between sensor and engine (cracked or loose intake duct, boost leak)","Contaminated sensing element (oil from oiled sport filter, dust)","Leaking or disconnected crankcase ventilation","Clogged or wrongly fitted air filter, modified intake","Aged sensor or poor contact in the wiring"],"symptomsEn":["Check engine light on, often without driveability problems","Hesitation, flat spot, poor throttle response","Rough idle or stalling","Higher consumption, often with lean codes P0171/P0174"],"related":["P0100","P0102","P0103","P0106","P0121","P0171","P010B"]},{"code":"P0106","explanationEn":"Reported pressure does not fit the operating conditions. The code can reflect either actual intake pressure or a faulty signal.","explanationAr":"ضغط الهواء المقروء لا يتوافق مع ظروف التشغيل. قد يعكس الكود ضغطًا فعليًا غير متوقع أو خللًا في الإشارة.","causesEn":["Vacuum leak at the intake manifold or boost leak (hose, clamp, charge air cooler)","Sensor oiled or sooted, port blocked (EGR soot), characteristic drifted","High resistance in signal, reference or ground wire","Comparison sensor wrong, or mechanical cause (dirty throttle, EGR stuck open)"],"symptomsEn":["Check engine light on","Rough idle, hesitation, poor response","Higher consumption, black smoke possible on diesels","Loss of power or limp mode on turbo engines"],"related":["P0105","P0107","P0108","P0069","P2227","P0236"]},{"code":"P0116","explanationEn":"Coolant temperature changed or read differently from what was expected for the operating conditions. Verify the reading rather than assuming the sensor failed.","explanationAr":"قراءة حرارة سائل التبريد لا تتوافق مع المتوقع لظروف التشغيل. لا يعني ذلك وحده أن الحساس تالف.","causesEn":["Sensor drifting and reading too warm (ageing, coolant ingress)","Corrosion or contact resistance in connector or wiring","Block heater or preheater not detected","Comparison sensor (intake air, ambient) wrong","Control module calibration"],"symptomsEn":["Check engine light on","Poor cold start (too little enrichment)","Higher consumption or idle problems","Often no noticeable symptoms"],"related":["P0117","P0118","P0119","P0128","P011B","P011A"]},{"code":"P0128","explanationEn":"The engine warmed more slowly than expected or remained below its thermostat-regulated temperature. Coolant level, the reading and operating conditions can also matter.","explanationAr":"المحرك لم يصل لدرجة الحرارة المتوقعة خلال الوقت المناسب. الحالة قد ترتبط بالثرموستات أو بمستوى السائل أو القراءة وظروف التشغيل.","causesEn":["Thermostat stuck open or opening too early","Coolant sensor reading too low, or corrosion and resistance in its circuit","Low coolant level or air in the system","Radiator fan running constantly (relay stuck, wrong control)","Driving pattern or conditions (much idling, extreme cold, strong heating)"],"symptomsEn":["Check engine light on","Temperature gauge stays low or drops while driving","Heater does not get properly warm","Higher fuel consumption"],"related":["P0125","P0126","P0116","P0117","P0118","P2181"]},{"code":"P0133","explanationEn":"The upstream oxygen sensor signal reacted more slowly than expected. A sensor, exhaust leak or mixture issue can produce this result.","explanationAr":"استجابة حساس الأكسجين قبل المحوّل الحفّاز أبطأ من المتوقع. قد تكون المشكلة في الحساس أو تسرب العادم أو الخليط.","causesEn":["Aged, sooted or poisoned upstream sensor (oil, silicone, coolant, additives)","Exhaust leak ahead of the sensor (manifold gasket, crack)","Sensor heater weak or intermittent (sensor too cold)","Mixture fault: air leak, injectors, fuel pressure, air flow sensor","Wiring resistance or aftermarket sensor with different characteristics"],"symptomsEn":["Check engine light on (after two drive cycles)","Slightly higher consumption","Higher emissions, possible emissions test failure","P0420 may follow"],"related":["P0153","P0134","P0135","P0171","P0420","P2195"]},{"code":"P0135","explanationEn":"The engine module detected a heater circuit issue at the upstream oxygen sensor in bank 1. This is not proof that the sensor itself failed.","explanationAr":"وحدة المحرك رصدت خللًا في دائرة سخان حساس الأكسجين قبل المحوّل الحفّاز في الصف الأول. لا يثبت الكود تلف الحساس نفسه.","causesEn":["Heater element of the sensor burnt out","Fuse or relay of the heater supply faulty","Heater wiring or connector open, corroded or shorted","Unsuitable replacement sensor (different heater resistance)","Heater driver in the control module faulty"],"symptomsEn":["Check engine light on","Longer cold-start phase without mixture control, more fuel and emissions","Follow-up codes P0133/P0134 possible (cold sensor)"],"related":["P0030","P0031","P0032","P0053","P0141","P0155"]},{"code":"P0171","explanationEn":"The engine module had to add fuel beyond its expected range on bank 1. A lean indication can also come from an incorrect measurement.","explanationAr":"وحدة المحرك احتاجت تضيف وقودًا أكثر من المتوقع في الصف الأول. أحيانًا تكون إشارة الخليط الفقير ناتجة عن قراءة خاطئة.","causesEn":["Air leak after the air flow sensor (intake manifold gasket, vacuum hoses, throttle body gasket, brake booster line)","Crankcase ventilation leaking or faulty (PCV hose, diaphragm in valve cover, oil cap, dipstick)","Air flow sensor dirty or drifting (measures too little air)","Fuel pressure or delivery too low (weak pump, clogged filter, regulator, tank nearly empty)","Injectors clogged, or exhaust leak ahead of the oxygen sensor"],"symptomsEn":["Check engine light on (after two drive cycles)","Rough or unsteady idle, possibly stalling","Hesitation or lack of power when accelerating","Hissing or whistling from the engine bay (air leak, PCV)"],"related":["P0174","P0172","P0170","P0101","P2187","P2177"]},{"code":"P0172","explanationEn":"The engine module had to remove fuel beyond its expected range on bank 1. A rich indication can also come from an incorrect measurement.","explanationAr":"وحدة المحرك احتاجت تقلل الوقود أكثر من المتوقع في الصف الأول. أحيانًا تكون إشارة الخليط الغني ناتجة عن قراءة خاطئة.","causesEn":["Purge valve stuck open or charcoal canister saturated","Leaking or dripping injectors (also direct injection)","Fuel pressure too high (faulty regulator, blocked return, regulator vacuum hose)","Fuel in the engine oil (short trips, leaking injectors), vapour via crankcase ventilation","Clogged air filter or intake, air flow sensor reading high; flex-fuel: wrongly learned ethanol content"],"symptomsEn":["Check engine light on (after two drive cycles)","Higher consumption, fuel smell","Black smoke, sooted spark plugs","Rough idle or starting problems after refuelling; converter damage possible later"],"related":["P0175","P0171","P0170","P0496","P016B","P2178"]},{"code":"P0191","explanationEn":"Fuel rail pressure feedback did not behave as expected. The code does not distinguish a genuine pressure problem from sensing or wiring.","explanationAr":"إشارة ضغط مسطرة الوقود لم تعمل في النطاق المتوقع. الكود لا يفرق وحده بين خلل فعلي في الضغط وخلل الحساس أو الأسلاك.","causesEn":["Rail pressure sensor drifting or stuck (wrong offset at 0 bar)","Genuine pressure fault: high-pressure pump, pressure or volume control valve, tank pump","Connector corroded, contact resistance in signal or ground","Fuel shortage or clogged filter","Control module software"],"symptomsEn":["Check engine light on","Limp mode or 'Reduced Engine Power'","Hard starting, stalling","Rough running"],"related":["P0190","P0192","P0193","P0194","P0087","P01BF"]},{"code":"P0217","explanationEn":"The engine module recorded a coolant overtemperature condition. The stored code alone does not establish whether the engine is still overheating.","explanationAr":"وحدة المحرك سجلت ارتفاع حرارة سائل التبريد. الكود المخزّن وحده لا يثبت أن الحرارة ما زالت مرتفعة الآن.","causesEn":["Low coolant (leak, head gasket)","Thermostat stuck closed","Radiator fan, fan clutch or water pump faulty, radiator clogged","Coolant temperature sensor or harness faulty (false reading)","Extreme load (towing, gradient, heat) with an intact cooling system"],"symptomsEn":["Temperature gauge in the red, overheat warning","Loss of power, limp mode, cylinders possibly shut off","Air conditioning switches off","Steam or coolant smell, coolant loss"],"related":["P0116","P0117","P0118","P0128","P0480"]},{"code":"P0299","explanationEn":"Measured boost fell below the expected level. An air leak, control issue or sensor problem can also cause an underboost indication.","explanationAr":"ضغط الشحن المقروء أقل من المطلوب. تسرب الهواء أو خلل التحكم أو الحساس قد يعطي النتيجة نفسها.","causesEn":["Leak in the charge air path (hose off or torn, cooler leaking, clamps)","Wastegate faulty (rod off, preload lost, vacuum or solenoid, diaphragm)","Turbo vanes sticking or turbo worn (diesel)","Bypass valve leaking (torn diaphragm) or its control","Ice in the charge air cooler, boost sensor or connector, or software"],"symptomsEn":["Loss of power, sluggish acceleration","Limp mode, power limited","Check engine light on","Whistling or hissing from the charge air path under load"],"related":["P0234","P2263","P0236","P0238","P0033","P259E"]},{"code":"P0300","explanationEn":"The engine module detected irregular combustion affecting one or more cylinders without consistently identifying a single cylinder.","explanationAr":"وحدة المحرك رصدت تقطع احتراق عشوائيًا أو في عدة أسطوانات من غير تحديد أسطوانة واحدة باستمرار.","causesEn":["False air (vacuum leak, crankcase ventilation, intake gasket)","Worn or wrong spark plugs on several cylinders, faulty ignition coils","Fuel pressure too low or high, contaminated fuel","Valve timing (stretched chain), valves, compression on several cylinders","False detection: tone wheel or pulley, rough road, vibration, software"],"symptomsEn":["Check engine light on, flashing at a catalyst-damaging rate","Rough idle, jerking, vibration","Loss of power, hesitation","Smell of unburnt fuel, higher consumption"],"related":["P0301","P0302","P0316","P0315","P0171","P0420"]},{"code":"P0301","explanationEn":"Misfire was detected in cylinder 1. It can come from ignition, fuel delivery, air or a mechanical problem.","explanationAr":"رُصد تقطع احتراق في الأسطوانة 1. الاحتمالات تشمل الإشعال والوقود والهواء أو مشكلة ميكانيكية.","causesEn":["Ignition coil of cylinder 1 faulty (coil, connector, ground)","Spark plug of cylinder 1 worn, sooted, cracked or wrongly gapped","Injector of cylinder 1 clogged or leaking, or its control","Low compression on cylinder 1 (valve, rings, head gasket) or local false air","Water or oil in the plug well"],"symptomsEn":["Check engine light on, flashing at a catalyst-damaging rate","Rough idle, jerking, vibration","Loss of power, hesitation","Smell of unburnt fuel, higher consumption"],"related":["P0300","P0351","P0201","P0316","P0420"]},{"code":"P0302","explanationEn":"Misfire was detected in cylinder 2. It can come from ignition, fuel delivery, air or a mechanical problem.","explanationAr":"رُصد تقطع احتراق في الأسطوانة 2. الاحتمالات تشمل الإشعال والوقود والهواء أو مشكلة ميكانيكية.","causesEn":["Ignition coil of cylinder 2 faulty (coil, connector, ground)","Spark plug of cylinder 2 worn, sooted, cracked or wrongly gapped","Injector of cylinder 2 clogged or leaking, or its control","Low compression on cylinder 2 (valve, rings, head gasket) or local false air","Water or oil in the plug well"],"symptomsEn":["Check engine light on, flashing at a catalyst-damaging rate","Rough idle, jerking, vibration","Loss of power, hesitation","Smell of unburnt fuel, higher consumption"],"related":["P0300","P0352","P0202","P0316","P0420"]},{"code":"P0303","explanationEn":"Misfire was detected in cylinder 3. It can come from ignition, fuel delivery, air or a mechanical problem.","explanationAr":"رُصد تقطع احتراق في الأسطوانة 3. الاحتمالات تشمل الإشعال والوقود والهواء أو مشكلة ميكانيكية.","causesEn":["Ignition coil of cylinder 3 faulty (coil, connector, ground)","Spark plug of cylinder 3 worn, sooted, cracked or wrongly gapped","Injector of cylinder 3 clogged or leaking, or its control","Low compression on cylinder 3 (valve, rings, head gasket) or local false air","Water or oil in the plug well"],"symptomsEn":["Check engine light on, flashing at a catalyst-damaging rate","Rough idle, jerking, vibration","Loss of power, hesitation","Smell of unburnt fuel, higher consumption"],"related":["P0300","P0353","P0203","P0316","P0420"]},{"code":"P0304","explanationEn":"Misfire was detected in cylinder 4. It can come from ignition, fuel delivery, air or a mechanical problem.","explanationAr":"رُصد تقطع احتراق في الأسطوانة 4. الاحتمالات تشمل الإشعال والوقود والهواء أو مشكلة ميكانيكية.","causesEn":["Ignition coil of cylinder 4 faulty (coil, connector, ground)","Spark plug of cylinder 4 worn, sooted, cracked or wrongly gapped","Injector of cylinder 4 clogged or leaking, or its control","Low compression on cylinder 4 (valve, rings, head gasket) or local false air","Water or oil in the plug well"],"symptomsEn":["Check engine light on, flashing at a catalyst-damaging rate","Rough idle, jerking, vibration","Loss of power, hesitation","Smell of unburnt fuel, higher consumption"],"related":["P0300","P0354","P0204","P0316","P0420"]},{"code":"P0335","explanationEn":"The engine module detected an issue with the crankshaft position signal circuit. The sensor, its supply, wiring and signal source are distinct possibilities.","explanationAr":"وحدة المحرك رصدت خللًا في دائرة إشارة موضع عمود المرفق. الحساس وتغذيته والأسلاك ومصدر الإشارة احتمالات منفصلة.","causesEn":["Crankshaft position sensor faulty (heat, age – typical hot-start failure)","Connector or wiring corroded, chafed, oil-soaked or open","5 V reference shorted by another sensor on the same supply","Tone wheel damaged, loose or clogged with chips; air gap wrong after engine work","Engine module"],"symptomsEn":["Engine cranks but does not start","Engine stalls while driving or at idle","Hot-start problem: starts again after cooling down","Tachometer drops out, check engine light on"],"related":["P0336","P0339","P0322","P0340","P0016","P2106"]},{"code":"P0401","explanationEn":"The vehicle measured insufficient exhaust-gas recirculation. A restriction, control issue or incorrect measurement can set this code.","explanationAr":"المركبة رصدت تدفقًا غير كافٍ في إعادة تدوير غازات العادم. قد يرجع ذلك لانسداد أو خلل في التحكم أو القراءة.","causesEn":["EGR passages, valve or cooler carboned up","EGR valve faulty or stuck closed","Ford: DPFE sensor or its hoses blocked, cracked or swapped","Diesel: air mass meter drifting or air leak after the turbo","Vacuum control of the valve faulty"],"symptomsEn":["Check engine light on","Pinging or knocking under load (petrol)","Higher NOx, emission test failed","Often no noticeable symptoms"],"related":["P0400","P0402","P0404","P042E","P2457","P0101"]},{"code":"P0420","explanationEn":"The bank 1 catalyst monitor fell below its threshold. Check related faults before concluding the converter itself is damaged.","explanationAr":"مراقبة كفاءة المحوّل الحفّاز في الصف الأول نزلت عن الحد المقرر. الأكواد المرتبطة مهمة قبل الحكم على المحوّل نفسه.","causesEn":["Catalyst aged or poisoned (oil consumption, silicone, coolant)","Catalyst overheated by misfire or rich running","Rear oxygen sensor sluggish, dirty or unsuitable","Exhaust leak ahead of or at the rear sensor","Diesel: oxidation catalyst sooted or poisoned, post-injection faulty"],"symptomsEn":["Check engine light on, otherwise often no change in driving","Emission test failed (higher HC, CO, NOx)","Rattling or loss of power if the catalyst has broken up"],"related":["P0430","P0421","P0422","P0136","P2270","P0300"]},{"code":"P0430","explanationEn":"The bank 2 catalyst monitor fell below its threshold. Check related faults before concluding the converter itself is damaged.","explanationAr":"مراقبة كفاءة المحوّل الحفّاز في الصف الثاني نزلت عن الحد المقرر. الأكواد المرتبطة مهمة قبل الحكم على المحوّل نفسه.","causesEn":["Catalyst aged or poisoned (oil consumption, silicone, coolant)","Catalyst overheated by misfire or rich running","Rear oxygen sensor sluggish, dirty or unsuitable","Exhaust leak ahead of or at the rear sensor"],"symptomsEn":["Check engine light on, otherwise often no change in driving","Emission test failed (higher HC, CO, NOx)","Rattling or loss of power if the catalyst has broken up"],"related":["P0420","P0431","P0432","P0156","P2272"]},{"code":"P0442","explanationEn":"The fuel-vapour system monitor found signs of a small leak. The code does not specify the leak location.","explanationAr":"مراقبة منظومة أبخرة الوقود رصدت مؤشرات تسرب صغير. الكود لا يحدد مكانه.","causesEn":["Fuel cap seal worn, wrong or not clicked in","Cracked or porous EVAP hoses or leaking connections","Purge or vent valve does not seal","Leak detection pump itself leaking (VW/Audi)","Filler neck corroded, tank or sender seal leaking"],"symptomsEn":["Check engine light on","Possibly slight fuel smell","Readiness or emission inspection not passed","No change in driving"],"related":["P0455","P0456","P0457","P0441","P043E","P0496"]},{"code":"P0455","explanationEn":"The fuel-vapour system monitor found signs of a large leak. The code does not specify the leak location.","explanationAr":"مراقبة منظومة أبخرة الوقود رصدت مؤشرات تسرب كبير. الكود لا يحدد مكانه.","causesEn":["Fuel cap missing, not clicked in or seal faulty (or capless flap)","Hose off or cracked (canister, filler neck, purge line)","Vent valve stuck open or purge valve stuck closed","Canister or filler neck cracked or corroded"],"symptomsEn":["Check engine light on (possibly a check fuel cap message)","Possibly fuel smell","EVAP readiness or emission inspection not passed"],"related":["P0442","P0456","P0457","P0446","P0496","P0441"]},{"code":"P0456","explanationEn":"The fuel-vapour system monitor found signs of a very small leak. The code does not specify the leak location.","explanationAr":"مراقبة منظومة أبخرة الوقود رصدت مؤشرات تسرب صغير جدًا. الكود لا يحدد مكانه.","causesEn":["Fuel cap seal worn or cap not clicked in","Purge or vent valve not sealing","Porous hoses or O-rings, hairline crack in canister or filler neck","Leak detection pump itself leaking (VW/Audi)"],"symptomsEn":["Check engine light on (possibly a check fuel cap message)","Possibly fuel smell","EVAP readiness or emission inspection not passed"],"related":["P0442","P0455","P0457","P0441","P0446","P043E"]},{"code":"P0480","explanationEn":"The vehicle detected an issue in fan 1 control. The code does not establish whether the problem is the fan itself, control circuit or supply.","explanationAr":"المركبة رصدت خللًا في تحكم المروحة 1. الكود لا يحدد إذا كان السبب في المروحة أو دائرة التحكم أو التغذية.","causesEn":["Fan relay (coil open) or fan control module faulty","Connector at fan or relay corroded, water ingress or pin pushed out","Control wire open or shorted to ground","Fan motor or fan assembly faulty","Driver in the engine module"],"symptomsEn":["Check engine light on","Radiator fan does not run, or runs constantly","Overheating at standstill or in traffic","Air conditioning weak at standstill"],"related":["P0481","P0482","P0483","P0691","P0692","P0217"]},{"code":"P0562","explanationEn":"An ECU saw low system voltage. This observation alone does not measure battery condition.","explanationAr":"وحدة تحكم رصدت انخفاض جهد المنظومة. القراءة وحدها لا تقيس صحة البطارية.","causesEn":["Alternator or regulator delivering too little","Battery faulty (shorted cell)","Corroded terminals, ground straps or alternator cable","High quiescent current or many consumers at idle"],"symptomsEn":["Battery or charge warning lamp","Starting problems, dim lights","Codes in several modules"],"related":["P0560","P0561","P0563","P0620","P0622"]},{"code":"P0563","explanationEn":"An ECU saw high system voltage. This observation alone does not identify the part responsible or measure battery condition.","explanationAr":"وحدة تحكم رصدت ارتفاع جهد المنظومة. القراءة وحدها لا تحدد القطعة المسببة ولا تقيس صحة البطارية.","causesEn":["Regulator or alternator overcharging","24 V jump start or fast charger","Missing battery or poor battery terminal (voltage spikes)","Alternator control line from the module (smart charging)"],"symptomsEn":["Charge warning","Bulbs burning out, flickering lights","Several modules switch off or report faults"],"related":["P0560","P0561","P0562","P0620","P0622"]},{"code":"P0700","explanationEn":"The transmission module requested the malfunction indicator. This code does not contain the underlying transmission fault.","explanationAr":"وحدة ناقل الحركة طلبت تشغيل لمبة الأعطال. الكود لا يحتوي على تفاصيل العطل الأساسي داخل الناقل.","causesEn":["Actual fault stored in the transmission module (sensor, solenoid, ratio, speed sensor)","Wrong transmission fluid level or condition causing slip or ratio codes","Harness or connector at the transmission corroded or damaged","Low system voltage or weak battery","Transmission module or software faulty"],"symptomsEn":["Check engine light, possibly transmission warning","Depending on the transmission fault: limp mode, harsh or delayed shifts","Often no symptoms if the fault was intermittent","Simple OBD reader shows only P0700"],"related":["P0701","P0702","P0613","P0614","P0705","P0710"]}]}
+{
+ "source": "https://github.com/foerbsnavi/obdex/tree/9ba1ffa095f3140d9e21b985b322ddea3134bb60",
+ "license": "CC0-1.0",
+ "sourceSha256": "b160e9ea689a1c0aebb67867c7b8c98c0287897ef929efc071683b6a27364a71",
+ "records": [
+  {
+   "code": "P0016",
+   "explanationEn": "The engine module found that crankshaft and camshaft timing signals disagree. A code alone does not distinguish timing alignment from a signal fault.",
+   "explanationAr": "وحدة المحرك لاحظت عدم توافق توقيت عمود المرفق وعمود الكامات. الكود وحده لا يفرق بين خلل التوقيت وخلل الإشارة.",
+   "causesEn": [
+    "Timing chain stretched, or belt or chain jumped a tooth",
+    "Camshaft phaser stuck at an end stop, oil control valve or oil pressure faulty",
+    "Incorrect assembly after a belt or chain replacement",
+    "Camshaft or crankshaft sensor signal disturbed",
+    "Reluctor wheel on crankshaft or camshaft slipped"
+   ],
+   "symptomsEn": [
+    "Check engine light on",
+    "Long cranking or hard starting",
+    "Rough idle and loss of power",
+    "Chain rattle at cold start on chain-driven engines",
+    "Risk of valve damage on interference engines if the timing has jumped"
+   ],
+   "related": [
+    "P0017",
+    "P0018",
+    "P0019",
+    "P0008",
+    "P0011",
+    "P0335",
+    "P0340"
+   ],
+   "area": {
+    "ar": "التوقيت",
+    "en": "Timing"
+   },
+   "causesAr": [
+    "سلسلة التوقيت متمددة، أو السير أو السلسلة نطّت سنة",
+    "بكرة الكامات واقفة على آخر مشوارها، أو صمام التحكم في الزيت أو ضغط الزيت فيه خلل",
+    "تركيب غلط بعد تغيير السير أو السلسلة",
+    "إشارة حساس الكامات أو حساس العمود المرفقي متأثرة",
+    "عجلة النبضات على العمود المرفقي أو الكامات انزلقت"
+   ],
+   "checksAr": [
+    "افحص شد السلسلة وعلامات التوقيت مقابل علامات المصنع قبل أي قطع غيار.",
+    "قارن قراءة حساس الكامات وحساس العمود المرفقي وافحص توصيلاتهما.",
+    "افحص ضغط الزيت وصمام التحكم في بكرة الكامات إن كانت المركبة فيها فايزر."
+   ],
+   "checksBasis": "derived-from-causes"
+  },
+  {
+   "code": "P0087",
+   "explanationEn": "Reported fuel pressure is below the requested value. Low pressure can originate in supply, regulation, a leak or an incorrect reading.",
+   "explanationAr": "ضغط الوقود المقروء أقل من المطلوب. قد يكون السبب في التغذية أو تنظيم الضغط أو تسرب أو قراءة غير صحيحة.",
+   "causesEn": [
+    "Low-pressure supply too weak: lift pump, clogged filter, low tank level or waxing",
+    "High-pressure pump worn",
+    "Pressure control or metering valve sticking",
+    "High-pressure leak or excessive injector return flow",
+    "Rail pressure sensor drifting"
+   ],
+   "symptomsEn": [
+    "Check engine light on",
+    "Loss of power or reduced power mode",
+    "Hard starting or stalling",
+    "Jerking under load"
+   ],
+   "related": [
+    "P0088",
+    "P0089",
+    "P0090",
+    "P0093",
+    "P008A",
+    "P0190",
+    "P0001"
+   ],
+   "area": {
+    "ar": "الوقود",
+    "en": "Fuel"
+   },
+   "causesAr": [
+    "تغذية الضغط المنخفض ضعيفة: مضخة السحب، فلتر مسدود، تانك شبه فاضي أو شمع في الديزل",
+    "مضخة الضغط العالي متآكلة",
+    "صمام التحكم في الضغط أو صمام القياس معلّق",
+    "تسريب في دائرة الضغط العالي أو رجوع زيادة من البخاخات",
+    "حساس ضغط الريل بيقرأ بانزياح"
+   ],
+   "checksAr": [
+    "افحص ضغط التغذية المنخفضة والفلتر ومستوى الوقود الأول.",
+    "افحص رجوع البخاخات والتسريبات في دائرة الضغط العالي.",
+    "قارن قراءة حساس ضغط الريل بجهاز قياس ضغط موثوق."
+   ],
+   "checksBasis": "derived-from-causes"
+  },
+  {
+   "code": "P0101",
+   "explanationEn": "Measured air flow does not fit the expected operating range. The intake or its wiring may be involved, not just the sensor.",
+   "explanationAr": "قراءة تدفق الهواء لا تتوافق مع نطاق التشغيل المتوقع. السبب قد يكون في مجرى الهواء أو التوصيلات، وليس الحساس وحده.",
+   "causesEn": [
+    "Air leak between sensor and engine (cracked or loose intake duct, boost leak)",
+    "Contaminated sensing element (oil from oiled sport filter, dust)",
+    "Leaking or disconnected crankcase ventilation",
+    "Clogged or wrongly fitted air filter, modified intake",
+    "Aged sensor or poor contact in the wiring"
+   ],
+   "symptomsEn": [
+    "Check engine light on, often without driveability problems",
+    "Hesitation, flat spot, poor throttle response",
+    "Rough idle or stalling",
+    "Higher consumption, often with lean codes P0171/P0174"
+   ],
+   "related": [
+    "P0100",
+    "P0102",
+    "P0103",
+    "P0106",
+    "P0121",
+    "P0171",
+    "P010B"
+   ],
+   "area": {
+    "ar": "الهواء والسحب",
+    "en": "Air intake"
+   },
+   "causesAr": [
+    "تسريب هواء بين الحساس والمحرك (وصلة سحب مشقوقة أو سايبة، تسريب ضغط التوربو)",
+    "عنصر الحساس متلوث (زيت من فلتر رياضي مزيت، تراب)",
+    "تهوية علبة المرفق بتسرب أو مفصولة",
+    "فلتر هواء مسدود أو مركب غلط، أو سحب معدّل",
+    "حساس قديم أو توصيل كهربائي ضعيف"
+   ],
+   "checksAr": [
+    "افحص وصلات السحب وخراطيم التهوية بحثًا عن تسريب أو شرخ.",
+    "افحص عنصر الحساس وفلتر الهواء، ونظّف أو استبدل المتلوث فقط.",
+    "راجع التوصيلات الكهربائية للحساس قبل استبداله."
+   ],
+   "checksBasis": "derived-from-causes"
+  },
+  {
+   "code": "P0106",
+   "explanationEn": "Reported pressure does not fit the operating conditions. The code can reflect either actual intake pressure or a faulty signal.",
+   "explanationAr": "ضغط الهواء المقروء لا يتوافق مع ظروف التشغيل. قد يعكس الكود ضغطًا فعليًا غير متوقع أو خللًا في الإشارة.",
+   "causesEn": [
+    "Vacuum leak at the intake manifold or boost leak (hose, clamp, charge air cooler)",
+    "Sensor oiled or sooted, port blocked (EGR soot), characteristic drifted",
+    "High resistance in signal, reference or ground wire",
+    "Comparison sensor wrong, or mechanical cause (dirty throttle, EGR stuck open)"
+   ],
+   "symptomsEn": [
+    "Check engine light on",
+    "Rough idle, hesitation, poor response",
+    "Higher consumption, black smoke possible on diesels",
+    "Loss of power or limp mode on turbo engines"
+   ],
+   "related": [
+    "P0105",
+    "P0107",
+    "P0108",
+    "P0069",
+    "P2227",
+    "P0236"
+   ],
+   "area": {
+    "ar": "الهواء والسحب",
+    "en": "Air intake"
+   }
+  },
+  {
+   "code": "P0116",
+   "explanationEn": "Coolant temperature changed or read differently from what was expected for the operating conditions. Verify the reading rather than assuming the sensor failed.",
+   "explanationAr": "قراءة حرارة سائل التبريد لا تتوافق مع المتوقع لظروف التشغيل. لا يعني ذلك وحده أن الحساس تالف.",
+   "causesEn": [
+    "Sensor drifting and reading too warm (ageing, coolant ingress)",
+    "Corrosion or contact resistance in connector or wiring",
+    "Block heater or preheater not detected",
+    "Comparison sensor (intake air, ambient) wrong",
+    "Control module calibration"
+   ],
+   "symptomsEn": [
+    "Check engine light on",
+    "Poor cold start (too little enrichment)",
+    "Higher consumption or idle problems",
+    "Often no noticeable symptoms"
+   ],
+   "related": [
+    "P0117",
+    "P0118",
+    "P0119",
+    "P0128",
+    "P011B",
+    "P011A"
+   ],
+   "area": {
+    "ar": "التبريد",
+    "en": "Cooling"
+   }
+  },
+  {
+   "code": "P0128",
+   "explanationEn": "The engine warmed more slowly than expected or remained below its thermostat-regulated temperature. Coolant level, the reading and operating conditions can also matter.",
+   "explanationAr": "المحرك لم يصل لدرجة الحرارة المتوقعة خلال الوقت المناسب. الحالة قد ترتبط بالثرموستات أو بمستوى السائل أو القراءة وظروف التشغيل.",
+   "causesEn": [
+    "Thermostat stuck open or opening too early",
+    "Coolant sensor reading too low, or corrosion and resistance in its circuit",
+    "Low coolant level or air in the system",
+    "Radiator fan running constantly (relay stuck, wrong control)",
+    "Driving pattern or conditions (much idling, extreme cold, strong heating)"
+   ],
+   "symptomsEn": [
+    "Check engine light on",
+    "Temperature gauge stays low or drops while driving",
+    "Heater does not get properly warm",
+    "Higher fuel consumption"
+   ],
+   "related": [
+    "P0125",
+    "P0126",
+    "P0116",
+    "P0117",
+    "P0118",
+    "P2181"
+   ],
+   "area": {
+    "ar": "التبريد",
+    "en": "Cooling"
+   },
+   "causesAr": [
+    "الثرموستات معلّق مفتوح أو بيفتح بدري",
+    "حساس الحرارة بيقرأ أقل من الحقيقي، أو صدأ ومقاومة في دايرته",
+    "مستوى التبريد منخفض أو هواء في الدورة",
+    "مروحة الردياتير شغالة على طول (ريلاي معلّق أو تحكم غلط)",
+    "نمط السواقة أو الظروف: وقوف طويل، برد شديد، تدفئة أو تكييف قوي"
+   ],
+   "checksAr": [
+    "قارن درجة الحرارة المقروءة بدرجة فعلية بجهاز قياس، وراجع الثرموستات.",
+    "اتأكد من مستوى التبريد وطرد الهواء من الدورة.",
+    "افحص تشغيل المروحة وريلايها."
+   ],
+   "checksBasis": "derived-from-causes"
+  },
+  {
+   "code": "P0133",
+   "explanationEn": "The upstream oxygen sensor signal reacted more slowly than expected. A sensor, exhaust leak or mixture issue can produce this result.",
+   "explanationAr": "استجابة حساس الأكسجين قبل المحوّل الحفّاز أبطأ من المتوقع. قد تكون المشكلة في الحساس أو تسرب العادم أو الخليط.",
+   "causesEn": [
+    "Aged, sooted or poisoned upstream sensor (oil, silicone, coolant, additives)",
+    "Exhaust leak ahead of the sensor (manifold gasket, crack)",
+    "Sensor heater weak or intermittent (sensor too cold)",
+    "Mixture fault: air leak, injectors, fuel pressure, air flow sensor",
+    "Wiring resistance or aftermarket sensor with different characteristics"
+   ],
+   "symptomsEn": [
+    "Check engine light on (after two drive cycles)",
+    "Slightly higher consumption",
+    "Higher emissions, possible emissions test failure",
+    "P0420 may follow"
+   ],
+   "related": [
+    "P0153",
+    "P0134",
+    "P0135",
+    "P0171",
+    "P0420",
+    "P2195"
+   ],
+   "area": {
+    "ar": "حساسات الانبعاثات",
+    "en": "Emissions sensors"
+   },
+   "causesAr": [
+    "الحساس الأمامي قديم أو متسخ أو متسمم (زيت، سيليكون، تبريد، إضافات)",
+    "تسريب في العادم قبل الحساس (جوان المنيفولد، شرخ)",
+    "سخان الحساس ضعيف أو متقطع فيخلي الحساس بارد زيادة",
+    "خلل في الخليط: تسريب هواء، بخاخات، ضغط وقود، حساس هواء",
+    "مقاومة في التوصيل أو حساس غير أصلي بخصائص مختلفة"
+   ],
+   "checksAr": [
+    "افحص العادم قبل الحساس بحثًا عن تسريب أو شرخ.",
+    "راجع الخليط أولًا: تسريب هواء، ضغط وقود، بخاخات.",
+    "استخدم حساسًا أصليًا أو مكافئًا بنفس المواصفات."
+   ],
+   "checksBasis": "derived-from-causes"
+  },
+  {
+   "code": "P0135",
+   "explanationEn": "The engine module detected a heater circuit issue at the upstream oxygen sensor in bank 1. This is not proof that the sensor itself failed.",
+   "explanationAr": "وحدة المحرك رصدت خللًا في دائرة سخان حساس الأكسجين قبل المحوّل الحفّاز في الصف الأول. لا يثبت الكود تلف الحساس نفسه.",
+   "causesEn": [
+    "Heater element of the sensor burnt out",
+    "Fuse or relay of the heater supply faulty",
+    "Heater wiring or connector open, corroded or shorted",
+    "Unsuitable replacement sensor (different heater resistance)",
+    "Heater driver in the control module faulty"
+   ],
+   "symptomsEn": [
+    "Check engine light on",
+    "Longer cold-start phase without mixture control, more fuel and emissions",
+    "Follow-up codes P0133/P0134 possible (cold sensor)"
+   ],
+   "related": [
+    "P0030",
+    "P0031",
+    "P0032",
+    "P0053",
+    "P0141",
+    "P0155"
+   ],
+   "area": {
+    "ar": "حساسات الانبعاثات",
+    "en": "Emissions sensors"
+   }
+  },
+  {
+   "code": "P0171",
+   "explanationEn": "The engine module had to add fuel beyond its expected range on bank 1. A lean indication can also come from an incorrect measurement.",
+   "explanationAr": "وحدة المحرك احتاجت تضيف وقودًا أكثر من المتوقع في الصف الأول. أحيانًا تكون إشارة الخليط الفقير ناتجة عن قراءة خاطئة.",
+   "causesEn": [
+    "Air leak after the air flow sensor (intake manifold gasket, vacuum hoses, throttle body gasket, brake booster line)",
+    "Crankcase ventilation leaking or faulty (PCV hose, diaphragm in valve cover, oil cap, dipstick)",
+    "Air flow sensor dirty or drifting (measures too little air)",
+    "Fuel pressure or delivery too low (weak pump, clogged filter, regulator, tank nearly empty)",
+    "Injectors clogged, or exhaust leak ahead of the oxygen sensor"
+   ],
+   "symptomsEn": [
+    "Check engine light on (after two drive cycles)",
+    "Rough or unsteady idle, possibly stalling",
+    "Hesitation or lack of power when accelerating",
+    "Hissing or whistling from the engine bay (air leak, PCV)"
+   ],
+   "related": [
+    "P0174",
+    "P0172",
+    "P0170",
+    "P0101",
+    "P2187",
+    "P2177"
+   ],
+   "area": {
+    "ar": "الوقود والهواء",
+    "en": "Fuel and air"
+   },
+   "causesAr": [
+    "تسريب هواء بعد حساس الهواء (جوان المنيفولد، خراطيم فاكيوم، جوان البوابة، خط الباكم)",
+    "تهوية علبة المرفق بتسرب أو خلل (خرطوم PCV، غشاء غطاء البخاخ، غطاء الزيت، عصا القياس)",
+    "حساس الهواء متسخ أو بيقرأ أقل من الهواء الفعلي",
+    "ضغط أو توصيل وقود ضعيف (مضخة، فلتر، منظم، تانك قريب من الفاضي)",
+    "بخاخات مسدودة، أو تسريب عادم قبل حساس الأكسجين"
+   ],
+   "checksAr": [
+    "ابحث عن تسريب هواء بعد حساس الهواء بدخان أو بمقياس فاكيوم.",
+    "افحص ضغط الوقود والفلتر والبخاخات.",
+    "نظّف حساس الهواء واتأكد من تهوية علبة المرفق."
+   ],
+   "checksBasis": "derived-from-causes"
+  },
+  {
+   "code": "P0172",
+   "explanationEn": "The engine module had to remove fuel beyond its expected range on bank 1. A rich indication can also come from an incorrect measurement.",
+   "explanationAr": "وحدة المحرك احتاجت تقلل الوقود أكثر من المتوقع في الصف الأول. أحيانًا تكون إشارة الخليط الغني ناتجة عن قراءة خاطئة.",
+   "causesEn": [
+    "Purge valve stuck open or charcoal canister saturated",
+    "Leaking or dripping injectors (also direct injection)",
+    "Fuel pressure too high (faulty regulator, blocked return, regulator vacuum hose)",
+    "Fuel in the engine oil (short trips, leaking injectors), vapour via crankcase ventilation",
+    "Clogged air filter or intake, air flow sensor reading high; flex-fuel: wrongly learned ethanol content"
+   ],
+   "symptomsEn": [
+    "Check engine light on (after two drive cycles)",
+    "Higher consumption, fuel smell",
+    "Black smoke, sooted spark plugs",
+    "Rough idle or starting problems after refuelling; converter damage possible later"
+   ],
+   "related": [
+    "P0175",
+    "P0171",
+    "P0170",
+    "P0496",
+    "P016B",
+    "P2178"
+   ],
+   "area": {
+    "ar": "الوقود والهواء",
+    "en": "Fuel and air"
+   }
+  },
+  {
+   "code": "P0191",
+   "explanationEn": "Fuel rail pressure feedback did not behave as expected. The code does not distinguish a genuine pressure problem from sensing or wiring.",
+   "explanationAr": "إشارة ضغط مسطرة الوقود لم تعمل في النطاق المتوقع. الكود لا يفرق وحده بين خلل فعلي في الضغط وخلل الحساس أو الأسلاك.",
+   "causesEn": [
+    "Rail pressure sensor drifting or stuck (wrong offset at 0 bar)",
+    "Genuine pressure fault: high-pressure pump, pressure or volume control valve, tank pump",
+    "Connector corroded, contact resistance in signal or ground",
+    "Fuel shortage or clogged filter",
+    "Control module software"
+   ],
+   "symptomsEn": [
+    "Check engine light on",
+    "Limp mode or 'Reduced Engine Power'",
+    "Hard starting, stalling",
+    "Rough running"
+   ],
+   "related": [
+    "P0190",
+    "P0192",
+    "P0193",
+    "P0194",
+    "P0087",
+    "P01BF"
+   ],
+   "area": {
+    "ar": "الوقود",
+    "en": "Fuel"
+   }
+  },
+  {
+   "code": "P0217",
+   "explanationEn": "The engine module recorded a coolant overtemperature condition. The stored code alone does not establish whether the engine is still overheating.",
+   "explanationAr": "وحدة المحرك سجلت ارتفاع حرارة سائل التبريد. الكود المخزّن وحده لا يثبت أن الحرارة ما زالت مرتفعة الآن.",
+   "causesEn": [
+    "Low coolant (leak, head gasket)",
+    "Thermostat stuck closed",
+    "Radiator fan, fan clutch or water pump faulty, radiator clogged",
+    "Coolant temperature sensor or harness faulty (false reading)",
+    "Extreme load (towing, gradient, heat) with an intact cooling system"
+   ],
+   "symptomsEn": [
+    "Temperature gauge in the red, overheat warning",
+    "Loss of power, limp mode, cylinders possibly shut off",
+    "Air conditioning switches off",
+    "Steam or coolant smell, coolant loss"
+   ],
+   "related": [
+    "P0116",
+    "P0117",
+    "P0118",
+    "P0128",
+    "P0480"
+   ],
+   "area": {
+    "ar": "التبريد",
+    "en": "Cooling"
+   }
+  },
+  {
+   "code": "P0299",
+   "explanationEn": "Measured boost fell below the expected level. An air leak, control issue or sensor problem can also cause an underboost indication.",
+   "explanationAr": "ضغط الشحن المقروء أقل من المطلوب. تسرب الهواء أو خلل التحكم أو الحساس قد يعطي النتيجة نفسها.",
+   "causesEn": [
+    "Leak in the charge air path (hose off or torn, cooler leaking, clamps)",
+    "Wastegate faulty (rod off, preload lost, vacuum or solenoid, diaphragm)",
+    "Turbo vanes sticking or turbo worn (diesel)",
+    "Bypass valve leaking (torn diaphragm) or its control",
+    "Ice in the charge air cooler, boost sensor or connector, or software"
+   ],
+   "symptomsEn": [
+    "Loss of power, sluggish acceleration",
+    "Limp mode, power limited",
+    "Check engine light on",
+    "Whistling or hissing from the charge air path under load"
+   ],
+   "related": [
+    "P0234",
+    "P2263",
+    "P0236",
+    "P0238",
+    "P0033",
+    "P259E"
+   ],
+   "area": {
+    "ar": "التوربو",
+    "en": "Turbo"
+   }
+  },
+  {
+   "code": "P0300",
+   "explanationEn": "The engine module detected irregular combustion affecting one or more cylinders without consistently identifying a single cylinder.",
+   "explanationAr": "وحدة المحرك رصدت تقطع احتراق عشوائيًا أو في عدة أسطوانات من غير تحديد أسطوانة واحدة باستمرار.",
+   "causesEn": [
+    "False air (vacuum leak, crankcase ventilation, intake gasket)",
+    "Worn or wrong spark plugs on several cylinders, faulty ignition coils",
+    "Fuel pressure too low or high, contaminated fuel",
+    "Valve timing (stretched chain), valves, compression on several cylinders",
+    "False detection: tone wheel or pulley, rough road, vibration, software"
+   ],
+   "symptomsEn": [
+    "Check engine light on, flashing at a catalyst-damaging rate",
+    "Rough idle, jerking, vibration",
+    "Loss of power, hesitation",
+    "Smell of unburnt fuel, higher consumption"
+   ],
+   "related": [
+    "P0301",
+    "P0302",
+    "P0316",
+    "P0315",
+    "P0171",
+    "P0420"
+   ],
+   "area": {
+    "ar": "الاشتعال",
+    "en": "Ignition"
+   },
+   "causesAr": [
+    "هواء دخيل (تسريب فاكيوم، تهوية علبة المرفق، جوان السحب)",
+    "بوجيهات قديمة أو غلط على أكتر من سلندر، أو كويلات فيها خلل",
+    "ضغط وقود منخفض أو عالي، أو وقود ملوث",
+    "توقيت الصمامات (سلسلة متمددة)، صمامات، أو ضغط ضعيف على أكتر من سلندر",
+    "إنذار كاذب: عجلة نبضات أو بكرة، طريق خشن، اهتزاز، سوفتوير"
+   ],
+   "checksAr": [
+    "افحص البوجيهات والكويلات وحالة الاشتعال لكل سلندر.",
+    "قِس الضغط في الأسطوانات وافحص ضغط الوقود.",
+    "ابحث عن تسرب هواء دخيل قبل أي قرار قطع غيار."
+   ],
+   "checksBasis": "derived-from-causes"
+  },
+  {
+   "code": "P0301",
+   "explanationEn": "Misfire was detected in cylinder 1. It can come from ignition, fuel delivery, air or a mechanical problem.",
+   "explanationAr": "رُصد تقطع احتراق في الأسطوانة 1. الاحتمالات تشمل الإشعال والوقود والهواء أو مشكلة ميكانيكية.",
+   "causesEn": [
+    "Ignition coil of cylinder 1 faulty (coil, connector, ground)",
+    "Spark plug of cylinder 1 worn, sooted, cracked or wrongly gapped",
+    "Injector of cylinder 1 clogged or leaking, or its control",
+    "Low compression on cylinder 1 (valve, rings, head gasket) or local false air",
+    "Water or oil in the plug well"
+   ],
+   "symptomsEn": [
+    "Check engine light on, flashing at a catalyst-damaging rate",
+    "Rough idle, jerking, vibration",
+    "Loss of power, hesitation",
+    "Smell of unburnt fuel, higher consumption"
+   ],
+   "related": [
+    "P0300",
+    "P0351",
+    "P0201",
+    "P0316",
+    "P0420"
+   ],
+   "area": {
+    "ar": "الاشتعال",
+    "en": "Ignition"
+   }
+  },
+  {
+   "code": "P0302",
+   "explanationEn": "Misfire was detected in cylinder 2. It can come from ignition, fuel delivery, air or a mechanical problem.",
+   "explanationAr": "رُصد تقطع احتراق في الأسطوانة 2. الاحتمالات تشمل الإشعال والوقود والهواء أو مشكلة ميكانيكية.",
+   "causesEn": [
+    "Ignition coil of cylinder 2 faulty (coil, connector, ground)",
+    "Spark plug of cylinder 2 worn, sooted, cracked or wrongly gapped",
+    "Injector of cylinder 2 clogged or leaking, or its control",
+    "Low compression on cylinder 2 (valve, rings, head gasket) or local false air",
+    "Water or oil in the plug well"
+   ],
+   "symptomsEn": [
+    "Check engine light on, flashing at a catalyst-damaging rate",
+    "Rough idle, jerking, vibration",
+    "Loss of power, hesitation",
+    "Smell of unburnt fuel, higher consumption"
+   ],
+   "related": [
+    "P0300",
+    "P0352",
+    "P0202",
+    "P0316",
+    "P0420"
+   ],
+   "area": {
+    "ar": "الاشتعال",
+    "en": "Ignition"
+   }
+  },
+  {
+   "code": "P0303",
+   "explanationEn": "Misfire was detected in cylinder 3. It can come from ignition, fuel delivery, air or a mechanical problem.",
+   "explanationAr": "رُصد تقطع احتراق في الأسطوانة 3. الاحتمالات تشمل الإشعال والوقود والهواء أو مشكلة ميكانيكية.",
+   "causesEn": [
+    "Ignition coil of cylinder 3 faulty (coil, connector, ground)",
+    "Spark plug of cylinder 3 worn, sooted, cracked or wrongly gapped",
+    "Injector of cylinder 3 clogged or leaking, or its control",
+    "Low compression on cylinder 3 (valve, rings, head gasket) or local false air",
+    "Water or oil in the plug well"
+   ],
+   "symptomsEn": [
+    "Check engine light on, flashing at a catalyst-damaging rate",
+    "Rough idle, jerking, vibration",
+    "Loss of power, hesitation",
+    "Smell of unburnt fuel, higher consumption"
+   ],
+   "related": [
+    "P0300",
+    "P0353",
+    "P0203",
+    "P0316",
+    "P0420"
+   ],
+   "area": {
+    "ar": "الاشتعال",
+    "en": "Ignition"
+   }
+  },
+  {
+   "code": "P0304",
+   "explanationEn": "Misfire was detected in cylinder 4. It can come from ignition, fuel delivery, air or a mechanical problem.",
+   "explanationAr": "رُصد تقطع احتراق في الأسطوانة 4. الاحتمالات تشمل الإشعال والوقود والهواء أو مشكلة ميكانيكية.",
+   "causesEn": [
+    "Ignition coil of cylinder 4 faulty (coil, connector, ground)",
+    "Spark plug of cylinder 4 worn, sooted, cracked or wrongly gapped",
+    "Injector of cylinder 4 clogged or leaking, or its control",
+    "Low compression on cylinder 4 (valve, rings, head gasket) or local false air",
+    "Water or oil in the plug well"
+   ],
+   "symptomsEn": [
+    "Check engine light on, flashing at a catalyst-damaging rate",
+    "Rough idle, jerking, vibration",
+    "Loss of power, hesitation",
+    "Smell of unburnt fuel, higher consumption"
+   ],
+   "related": [
+    "P0300",
+    "P0354",
+    "P0204",
+    "P0316",
+    "P0420"
+   ],
+   "area": {
+    "ar": "الاشتعال",
+    "en": "Ignition"
+   }
+  },
+  {
+   "code": "P0335",
+   "explanationEn": "The engine module detected an issue with the crankshaft position signal circuit. The sensor, its supply, wiring and signal source are distinct possibilities.",
+   "explanationAr": "وحدة المحرك رصدت خللًا في دائرة إشارة موضع عمود المرفق. الحساس وتغذيته والأسلاك ومصدر الإشارة احتمالات منفصلة.",
+   "causesEn": [
+    "Crankshaft position sensor faulty (heat, age – typical hot-start failure)",
+    "Connector or wiring corroded, chafed, oil-soaked or open",
+    "5 V reference shorted by another sensor on the same supply",
+    "Tone wheel damaged, loose or clogged with chips; air gap wrong after engine work",
+    "Engine module"
+   ],
+   "symptomsEn": [
+    "Engine cranks but does not start",
+    "Engine stalls while driving or at idle",
+    "Hot-start problem: starts again after cooling down",
+    "Tachometer drops out, check engine light on"
+   ],
+   "related": [
+    "P0336",
+    "P0339",
+    "P0322",
+    "P0340",
+    "P0016",
+    "P2106"
+   ],
+   "area": {
+    "ar": "الحساسات",
+    "en": "Sensors"
+   },
+   "causesAr": [
+    "حساس موضع العمود المرفقي فيه خلل (حرارة، عمر، فشل عند السخونة)",
+    "موصل أو توصيل متأكسد أو محتك أو متشبع زيت أو مقطوع",
+    "مرجع 5 فولت متقفل من حساس تاني على نفس التغذية",
+    "عجلة النبضات تالفة أو سايبة أو مليانة برادة، أو خلوص الهواء غلط بعد شغل الموتور",
+    "وحدة التحكم بالمحرك"
+   ],
+   "checksAr": [
+    "افحص موصل وتوصيل الحساس بحثًا عن تأكسد أو احتكاك أو زيت.",
+    "افحص عجلة النبضات والخلوص، خصوصًا بعد أي شغل في الموتور.",
+    "راجع مرجع 5 فولت المشترك بين الحساسات."
+   ],
+   "checksBasis": "derived-from-causes"
+  },
+  {
+   "code": "P0401",
+   "explanationEn": "The vehicle measured insufficient exhaust-gas recirculation. A restriction, control issue or incorrect measurement can set this code.",
+   "explanationAr": "المركبة رصدت تدفقًا غير كافٍ في إعادة تدوير غازات العادم. قد يرجع ذلك لانسداد أو خلل في التحكم أو القراءة.",
+   "causesEn": [
+    "EGR passages, valve or cooler carboned up",
+    "EGR valve faulty or stuck closed",
+    "Ford: DPFE sensor or its hoses blocked, cracked or swapped",
+    "Diesel: air mass meter drifting or air leak after the turbo",
+    "Vacuum control of the valve faulty"
+   ],
+   "symptomsEn": [
+    "Check engine light on",
+    "Pinging or knocking under load (petrol)",
+    "Higher NOx, emission test failed",
+    "Often no noticeable symptoms"
+   ],
+   "related": [
+    "P0400",
+    "P0402",
+    "P0404",
+    "P042E",
+    "P2457",
+    "P0101"
+   ],
+   "area": {
+    "ar": "نظام EGR",
+    "en": "EGR"
+   }
+  },
+  {
+   "code": "P0420",
+   "explanationEn": "The bank 1 catalyst monitor fell below its threshold. Check related faults before concluding the converter itself is damaged.",
+   "explanationAr": "مراقبة كفاءة المحوّل الحفّاز في الصف الأول نزلت عن الحد المقرر. الأكواد المرتبطة مهمة قبل الحكم على المحوّل نفسه.",
+   "causesEn": [
+    "Catalyst aged or poisoned (oil consumption, silicone, coolant)",
+    "Catalyst overheated by misfire or rich running",
+    "Rear oxygen sensor sluggish, dirty or unsuitable",
+    "Exhaust leak ahead of or at the rear sensor",
+    "Diesel: oxidation catalyst sooted or poisoned, post-injection faulty"
+   ],
+   "symptomsEn": [
+    "Check engine light on, otherwise often no change in driving",
+    "Emission test failed (higher HC, CO, NOx)",
+    "Rattling or loss of power if the catalyst has broken up"
+   ],
+   "related": [
+    "P0430",
+    "P0421",
+    "P0422",
+    "P0136",
+    "P2270",
+    "P0300"
+   ],
+   "area": {
+    "ar": "الانبعاثات",
+    "en": "Emissions"
+   },
+   "causesAr": [
+    "الكاتالست متقدم في العمر أو متسمم (استهلاك زيت، سيليكون، تبريد)",
+    "الكاتالست اتسخن زيادة بسبب ميسفاير أو خليط غني",
+    "حساس الأكسجين الخلفي بطيء أو متسخ أو غير مناسب",
+    "تسريب في العادم قبل الحساس الخلفي أو عنده",
+    "ديزل: كاتالست التأكسد متسخ أو متسمم، أو الحقن البعدي فيه خلل"
+   ],
+   "checksAr": [
+    "افحص العادم بحثًا عن تسريب قبل الحساس الخلفي.",
+    "راجع أسباب الخليط الغني والميسفاير قبل تغيير الكاتالست.",
+    "قارن قراءة الحساس الأمامي والخلفي بعد السخونة."
+   ],
+   "checksBasis": "derived-from-causes"
+  },
+  {
+   "code": "P0430",
+   "explanationEn": "The bank 2 catalyst monitor fell below its threshold. Check related faults before concluding the converter itself is damaged.",
+   "explanationAr": "مراقبة كفاءة المحوّل الحفّاز في الصف الثاني نزلت عن الحد المقرر. الأكواد المرتبطة مهمة قبل الحكم على المحوّل نفسه.",
+   "causesEn": [
+    "Catalyst aged or poisoned (oil consumption, silicone, coolant)",
+    "Catalyst overheated by misfire or rich running",
+    "Rear oxygen sensor sluggish, dirty or unsuitable",
+    "Exhaust leak ahead of or at the rear sensor"
+   ],
+   "symptomsEn": [
+    "Check engine light on, otherwise often no change in driving",
+    "Emission test failed (higher HC, CO, NOx)",
+    "Rattling or loss of power if the catalyst has broken up"
+   ],
+   "related": [
+    "P0420",
+    "P0431",
+    "P0432",
+    "P0156",
+    "P2272"
+   ],
+   "area": {
+    "ar": "الانبعاثات",
+    "en": "Emissions"
+   }
+  },
+  {
+   "code": "P0442",
+   "explanationEn": "The fuel-vapour system monitor found signs of a small leak. The code does not specify the leak location.",
+   "explanationAr": "مراقبة منظومة أبخرة الوقود رصدت مؤشرات تسرب صغير. الكود لا يحدد مكانه.",
+   "causesEn": [
+    "Fuel cap seal worn, wrong or not clicked in",
+    "Cracked or porous EVAP hoses or leaking connections",
+    "Purge or vent valve does not seal",
+    "Leak detection pump itself leaking (VW/Audi)",
+    "Filler neck corroded, tank or sender seal leaking"
+   ],
+   "symptomsEn": [
+    "Check engine light on",
+    "Possibly slight fuel smell",
+    "Readiness or emission inspection not passed",
+    "No change in driving"
+   ],
+   "related": [
+    "P0455",
+    "P0456",
+    "P0457",
+    "P0441",
+    "P043E",
+    "P0496"
+   ],
+   "area": {
+    "ar": "نظام التبخير",
+    "en": "Evaporative emissions"
+   }
+  },
+  {
+   "code": "P0455",
+   "explanationEn": "The fuel-vapour system monitor found signs of a large leak. The code does not specify the leak location.",
+   "explanationAr": "مراقبة منظومة أبخرة الوقود رصدت مؤشرات تسرب كبير. الكود لا يحدد مكانه.",
+   "causesEn": [
+    "Fuel cap missing, not clicked in or seal faulty (or capless flap)",
+    "Hose off or cracked (canister, filler neck, purge line)",
+    "Vent valve stuck open or purge valve stuck closed",
+    "Canister or filler neck cracked or corroded"
+   ],
+   "symptomsEn": [
+    "Check engine light on (possibly a check fuel cap message)",
+    "Possibly fuel smell",
+    "EVAP readiness or emission inspection not passed"
+   ],
+   "related": [
+    "P0442",
+    "P0456",
+    "P0457",
+    "P0446",
+    "P0496",
+    "P0441"
+   ],
+   "area": {
+    "ar": "نظام التبخير",
+    "en": "Evaporative emissions"
+   },
+   "causesAr": [
+    "غطاء الوقود ناقص أو مش مقفول لآخر تكّة أو سيله تالف، أو غطاء بدون سيل",
+    "خرطوم مفصول أو مشقوق (الكانستر، عنق التانك، خط التنفيس)",
+    "صمام التهوية معلّق مفتوح أو صمام التنظيف معلّق مقفول",
+    "الكانستر أو عنق التانك مشقوق أو متأكسد"
+   ],
+   "checksAr": [
+    "اتأكد من غطاء الوقود وسيله الأول، وأعد الفحص بعدها.",
+    "افحص خراطيم التبخير وعنق التانك بحثًا عن شرخ أو فصل.",
+    "افحص صمامات التنفيس والتنظيف بالجهاز."
+   ],
+   "checksBasis": "derived-from-causes"
+  },
+  {
+   "code": "P0456",
+   "explanationEn": "The fuel-vapour system monitor found signs of a very small leak. The code does not specify the leak location.",
+   "explanationAr": "مراقبة منظومة أبخرة الوقود رصدت مؤشرات تسرب صغير جدًا. الكود لا يحدد مكانه.",
+   "causesEn": [
+    "Fuel cap seal worn or cap not clicked in",
+    "Purge or vent valve not sealing",
+    "Porous hoses or O-rings, hairline crack in canister or filler neck",
+    "Leak detection pump itself leaking (VW/Audi)"
+   ],
+   "symptomsEn": [
+    "Check engine light on (possibly a check fuel cap message)",
+    "Possibly fuel smell",
+    "EVAP readiness or emission inspection not passed"
+   ],
+   "related": [
+    "P0442",
+    "P0455",
+    "P0457",
+    "P0441",
+    "P0446",
+    "P043E"
+   ],
+   "area": {
+    "ar": "نظام التبخير",
+    "en": "Evaporative emissions"
+   }
+  },
+  {
+   "code": "P0480",
+   "explanationEn": "The vehicle detected an issue in fan 1 control. The code does not establish whether the problem is the fan itself, control circuit or supply.",
+   "explanationAr": "المركبة رصدت خللًا في تحكم المروحة 1. الكود لا يحدد إذا كان السبب في المروحة أو دائرة التحكم أو التغذية.",
+   "causesEn": [
+    "Fan relay (coil open) or fan control module faulty",
+    "Connector at fan or relay corroded, water ingress or pin pushed out",
+    "Control wire open or shorted to ground",
+    "Fan motor or fan assembly faulty",
+    "Driver in the engine module"
+   ],
+   "symptomsEn": [
+    "Check engine light on",
+    "Radiator fan does not run, or runs constantly",
+    "Overheating at standstill or in traffic",
+    "Air conditioning weak at standstill"
+   ],
+   "related": [
+    "P0481",
+    "P0482",
+    "P0483",
+    "P0691",
+    "P0692",
+    "P0217"
+   ],
+   "area": {
+    "ar": "التبريد",
+    "en": "Cooling"
+   }
+  },
+  {
+   "code": "P0562",
+   "explanationEn": "An ECU saw low system voltage. This observation alone does not measure battery condition.",
+   "explanationAr": "وحدة تحكم رصدت انخفاض جهد المنظومة. القراءة وحدها لا تقيس صحة البطارية.",
+   "causesEn": [
+    "Alternator or regulator delivering too little",
+    "Battery faulty (shorted cell)",
+    "Corroded terminals, ground straps or alternator cable",
+    "High quiescent current or many consumers at idle"
+   ],
+   "symptomsEn": [
+    "Battery or charge warning lamp",
+    "Starting problems, dim lights",
+    "Codes in several modules"
+   ],
+   "related": [
+    "P0560",
+    "P0561",
+    "P0563",
+    "P0620",
+    "P0622"
+   ],
+   "area": {
+    "ar": "الشحن",
+    "en": "Charging"
+   }
+  },
+  {
+   "code": "P0563",
+   "explanationEn": "An ECU saw high system voltage. This observation alone does not identify the part responsible or measure battery condition.",
+   "explanationAr": "وحدة تحكم رصدت ارتفاع جهد المنظومة. القراءة وحدها لا تحدد القطعة المسببة ولا تقيس صحة البطارية.",
+   "causesEn": [
+    "Regulator or alternator overcharging",
+    "24 V jump start or fast charger",
+    "Missing battery or poor battery terminal (voltage spikes)",
+    "Alternator control line from the module (smart charging)"
+   ],
+   "symptomsEn": [
+    "Charge warning",
+    "Bulbs burning out, flickering lights",
+    "Several modules switch off or report faults"
+   ],
+   "related": [
+    "P0560",
+    "P0561",
+    "P0562",
+    "P0620",
+    "P0622"
+   ],
+   "area": {
+    "ar": "الشحن",
+    "en": "Charging"
+   }
+  },
+  {
+   "code": "P0700",
+   "explanationEn": "The transmission module requested the malfunction indicator. This code does not contain the underlying transmission fault.",
+   "explanationAr": "وحدة ناقل الحركة طلبت تشغيل لمبة الأعطال. الكود لا يحتوي على تفاصيل العطل الأساسي داخل الناقل.",
+   "causesEn": [
+    "Actual fault stored in the transmission module (sensor, solenoid, ratio, speed sensor)",
+    "Wrong transmission fluid level or condition causing slip or ratio codes",
+    "Harness or connector at the transmission corroded or damaged",
+    "Low system voltage or weak battery",
+    "Transmission module or software faulty"
+   ],
+   "symptomsEn": [
+    "Check engine light, possibly transmission warning",
+    "Depending on the transmission fault: limp mode, harsh or delayed shifts",
+    "Often no symptoms if the fault was intermittent",
+    "Simple OBD reader shows only P0700"
+   ],
+   "related": [
+    "P0701",
+    "P0702",
+    "P0613",
+    "P0614",
+    "P0705",
+    "P0710"
+   ],
+   "area": {
+    "ar": "ناقل الحركة",
+    "en": "Transmission"
+   }
+  }
+ ],
+ "batches": [
+  {
+   "id": "obdex-cc0-ar-1",
+   "source": "https://github.com/foerbsnavi/obdex/tree/9ba1ffa095f3140d9e21b985b322ddea3134bb60",
+   "license": "CC0-1.0",
+   "sourceSha256": "b160e9ea689a1c0aebb67867c7b8c98c0287897ef929efc071683b6a27364a71",
+   "addedAt": "2026-12-12",
+   "codes": [
+    "P0016",
+    "P0087",
+    "P0101",
+    "P0128",
+    "P0133",
+    "P0171",
+    "P0300",
+    "P0335",
+    "P0420",
+    "P0455"
+   ],
+   "note": "Arabic causes translate the same record causesEn; the English stays beside them. Suggested checks are inspection pointers derived one by one from those causes, not text the source contains, which is why checksBasis says derived-from-causes. Area is the system the code belongs to."
+  }
+ ],
+ "coverage": {
+  "records": 29,
+  "withArea": 29,
+  "withArabicCauses": 10,
+  "withChecks": 10
+ }
+}
