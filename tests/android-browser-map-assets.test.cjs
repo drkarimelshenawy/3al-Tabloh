@@ -7,7 +7,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { test } = require('node:test');
 
-test('Android packaging omits only the browser map experiment and preserves the web output', t => {
+test('Android staging excludes the retired browser map trial without mutating its input', t => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'tabloh-android-assets-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   function write(file, value = '') {
@@ -23,7 +23,7 @@ test('Android packaging omits only the browser map experiment and preserves the 
   }
   for (const f of ['sw.js','manifest.webmanifest','assets/pwa.js','version.json']) write('dist/' + f, '{}');
   write('dist/index.html', '<head><link rel="manifest" href="manifest.webmanifest"><script src="https://accounts.google.com/gsi/client"></script><script src="assets/pwa.js"></script><script src="assets/app.js"></script></head><main id="app"></main>');
-  for (const f of ['transfer','egypt-market','diagnostics','roadside','trips','install','privacy','terms']) {
+  for (const f of ['transfer','egypt-market','content','diagnostics','roadside','trips','install','privacy','terms']) {
     write('dist/' + f + '/index.html', '<head></head>');
   }
   write('dist/trips/parking.html', '<head></head>');
@@ -31,7 +31,9 @@ test('Android packaging omits only the browser map experiment and preserves the 
   assert.match(webPage, /maplibre-trial\.js/);
   assert.match(webPage, /maplibre-trial\.css/);
   write('dist/cockpit/index.html', webPage);
-  for (const f of ['native-platform.js','native-platform.css','native-update-notice.js']) write('src/native/' + f);
+  for (const f of ['native-platform.js','native-platform.css','native-update-notice.js']) {
+    write('src/native/' + f, fs.readFileSync(path.join(__dirname, '..', 'src', 'native', f)));
+  }
   const retained = ['assets/app.js','assets/app.css','assets/data-services.js','assets/trip-session.js',
     'assets/vendor/leaflet/leaflet.js','assets/vendor/leaflet-rotate/leaflet-rotate.js',
     'cockpit/integration-lab.js','cockpit/integration-lab.css','cockpit/integration-live.js',
@@ -67,16 +69,19 @@ test('Android packaging omits only the browser map experiment and preserves the 
 
   const {parity} = require(path.join(root, 'scripts/release-manifest.cjs'));
   const verify = () => parity(path.join(root, 'dist'), path.join(root, 'dist-android'));
+  assert.throws(verify, /Retired browser map trial included in Web/);
+  for (const f of omitted) fs.rmSync(path.join(root, 'dist', f));
+  write('dist/cockpit/index.html', webPage.replace(/^.*maplibre-trial\.(?:js|css).*(?:\r?\n|$)/gm, ''));
   const manifest = verify();
   for (const f of omitted) {
-    assert.ok(manifest.web[f]);
+    assert.ok(!manifest.web[f]);
     assert.ok(!manifest.android[f]);
     write('dist-android/' + f, f);
     assert.throws(verify, /Web map trial included in Android/);
     fs.rmSync(path.join(root, 'dist-android', f));
-    fs.rmSync(path.join(root, 'dist', f));
-    assert.throws(verify, /Missing Web map trial asset/);
     write('dist/' + f, f);
+    assert.throws(verify, /Retired browser map trial included in Web/);
+    fs.rmSync(path.join(root, 'dist', f));
   }
   write('dist-android/assets/app.js', 'changed');
   assert.throws(verify, /Shared bundle mismatch assets\/app\.js/);

@@ -81,6 +81,6 @@ test('PWA offline cache and Pages output include only published Egypt directory 
  assert.match(build,/'egypt-market'/);
  assert.doesNotMatch(build,/'data\/maintenance-research'/);
  const version=JSON.parse(read('package.json')).version;
- assert.ok(/^\d{1,2}(\.\d{1,2}){3}$/.test(version));
+ assert.ok(require('../scripts/release-version.cjs').releaseCode(version)>0);
  assert.match(sw,new RegExp("const CACHE='3al-tabloh-v"+version.replaceAll('.','\\.')+"-r([4-9]|[1-9][0-9]+)'"));
 });

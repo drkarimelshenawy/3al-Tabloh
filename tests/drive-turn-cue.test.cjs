@@ -11,7 +11,9 @@ test('Drive Mode displays the real maneuver without guessing an unknown turn',()
  assert.equal(turnCue({type:'arrive'},true).direction,'arrive');
 });
 test('Arabic speech is concise and names when to turn',()=>{
- assert.equal(arabicVoice('لف شمال','advance','٣٠٠'),'بعد ٣٠٠ متر، لف شمال');
- assert.equal(arabicVoice('لف يمين','now','٠'),'لف يمين دلوقتي');
- assert.equal(arabicVoice('وصلت للوجهة','arrived','٠'),'وصلت للوجهة');
+ const plain=s=>s.replace(/\p{M}/gu,'');
+ const step=(type,modifier)=>({maneuver:{type,modifier}});
+ assert.equal(plain(arabicVoice(step('turn','left'),'advance',300)),'بعد تلتمية متر، لف شمال.');
+ assert.equal(plain(arabicVoice(step('turn','right'),'now',0)),'دلوقتي، لف يمين.');
+ assert.equal(plain(arabicVoice(step('arrive','straight'),'arrived',0)),'وصلت لوجهتك.');
 });

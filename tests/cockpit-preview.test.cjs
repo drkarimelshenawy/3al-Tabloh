@@ -39,7 +39,11 @@ test('cockpit preview has no fake OBD, Android Auto or background network connec
 });
 test('cockpit URLs are wired into Pages and PWA offline shell',()=>{
  const sw=read('sw.js'),pub=read('scripts/build-pages.cjs'),app=read('assets/app.js');
- for(const f of ['cockpit/index.html','cockpit/cockpit.css?v=1','cockpit/cockpit.js?v=2'])assert.ok(sw.includes(f),f);
+ const html=read('cockpit/index.html');
+ const css=html.match(/href="(cockpit\.css\?v=\d+)"/)?.[1];
+ const js=html.match(/src="(cockpit\.js\?v=\d+)"/)?.[1];
+ assert.ok(css&&js,'cockpit entry includes versioned JS and CSS');
+ for(const f of ['cockpit/index.html','cockpit/'+css,'cockpit/'+js])assert.ok(sw.includes(f),f);
  assert.match(pub,/'cockpit'/);assert.match(sw,/isCockpit/);
  assert.match(app,/href="#\/module\/cockpit\?panel=autohome"[^>]*data-managed-section="autohome"/);
 });

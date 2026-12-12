@@ -12,7 +12,7 @@ test('parity rejects modified, missing and extra non-platform files',()=>{
  const w=path.join(tmp,'web'),n=path.join(tmp,'native');
  const put=(dir,file,body)=>{const p=path.join(dir,file);fs.mkdirSync(path.dirname(p),{recursive:true});fs.writeFileSync(p,body)};
  try{
-  for(const f of ['index.html','trips/parking.html',...['transfer','egypt-market','cockpit','diagnostics','roadside','trips','install','privacy','terms'].map(x=>x+'/index.html')]){put(w,f,'web');put(n,f,'native')}
+  for(const f of ['index.html','trips/parking.html',...['transfer','egypt-market','content','cockpit','diagnostics','roadside','trips','install','privacy','terms'].map(x=>x+'/index.html')]){put(w,f,'web');put(n,f,'native')}
   for(const f of ['sw.js','manifest.webmanifest','assets/pwa.js','version.json'])put(w,f,'web');
   for(const file of ['native-platform.js','native-platform.css','native-update-notice.js'])
    put(n,'assets/'+file,fs.readFileSync(path.join(__dirname,'..','src','native',file)));

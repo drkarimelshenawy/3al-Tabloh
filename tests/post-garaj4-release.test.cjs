@@ -2,7 +2,7 @@
 test('release version and identity are consistent',()=>{
  const {version,cacheRevision}=require('../package.json');
  assert.ok(Number.isSafeInteger(cacheRevision)&&cacheRevision>=4);
- assert.match(version,/^\d{1,2}(?:\.\d{1,2}){3}$/);
+ assert.ok(require('../scripts/release-version.cjs').releaseCode(version)>0);
  assert.ok(fs.readFileSync('assets/app.js','utf8').includes("const APP_VERSION='"+version+"'"));
  assert.ok(fs.readFileSync('assets/appcore-pair.mjs','utf8').includes("const webVersion='"+version+"'"));
  assert.ok(fs.readFileSync('sw.js','utf8').includes("const CACHE='3al-tabloh-v"+version+"-r"+cacheRevision+"'"));
