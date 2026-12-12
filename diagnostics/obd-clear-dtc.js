@@ -151,7 +151,7 @@
   }
   render();
  }
- doc.addEventListener('DOMContentLoaded',()=>{void load()});
+ doc.addEventListener('DOMContentLoaded',()=>{render();void load()});
  root.addEventListener('tabloh-active-vehicle',()=>{void load()});
  root.addEventListener('storage',()=>{void load()});
 })(typeof globalThis!=='undefined'?globalThis:this);

@@ -195,6 +195,7 @@
   kind?.addEventListener('change',()=>{state.filters.kind=kind.value;render()});
   code?.addEventListener('input',()=>{state.filters.code=code.value;render()});
   doc.getElementById('obd-history-add')?.addEventListener('click',addFromForm);
+  render();
   void load();
  });
  root.addEventListener('tabloh-active-vehicle',()=>{void load()});

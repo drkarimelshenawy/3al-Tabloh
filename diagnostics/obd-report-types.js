@@ -233,6 +233,7 @@
   const preview=node('div','obd-report-type-preview');
   preview.id='obd-report-type-preview';
   host.append(controls,statusLine,preview);
+  render();
   void load();
  });
  root.addEventListener('tabloh-active-vehicle',()=>{void load()});
