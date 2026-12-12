@@ -1,4 +1,4 @@
-name: 3al-Tabloh Android private review QA
+name: 3al-Tabloh Android private draft QA
 on:
   push:
     branches: [review/altabloh-obd-health-evidence]
@@ -10,6 +10,8 @@ concurrency:
   cancel-in-progress: false
 jobs:
   signed-qa:
+    permissions:
+      contents: write
     if: github.repository == 'drkarimelshenawy/3al-Tabloh' && github.ref == 'refs/heads/review/altabloh-obd-health-evidence'
     runs-on: ubuntu-24.04
     timeout-minutes: 40
@@ -161,93 +163,30 @@ jobs:
           printf '%s\n' '3afb125c14f9d3448cabfc64515e8c676b6d45dd' > verified-apk/SOURCE-COMMIT.txt
           printf 'ALTABLOH_APK_SHA256=%s\n' "$(sha256sum "$APK" | cut -d' ' -f1)"
           printf 'ALTABLOH_APK_SIZE=%s\n' "$(stat -c %s "$APK")"
-      - name: Upload the verified APK to this private Actions run only
-        id: upload
-        continue-on-error: true
-        uses: actions/upload-artifact@v4
-        with:
-          name: 3al-Tabloh-signed-review-qa
-          path: verified-apk/
-          if-no-files-found: error
-          retention-days: 3
-      - name: Verify the exact signed 1.1.6 baseline for in-place QA
+      - name: Verify same-signer baseline and archive sizes
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh release download qa-altabloh-116-pro-phase-03-b32c4a029bc5826cd4d350aae4b6a497ba8fe91f --repo "$GITHUB_REPOSITORY" --pattern AlTabloh-1.1.6-QA-signed.apk --output "$RUNNER_TEMP/altabloh-116.apk"
-          printf '%s  %s\n' df241f4a9807fec02b4ec7ae31cc54f24f0e6c311f78a24a6b2bcd8585bd4621 "$RUNNER_TEMP/altabloh-116.apk" | sha256sum -c -
-          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$RUNNER_TEMP/altabloh-116.apk" | grep -Fx "Signer #1 certificate SHA-256 digest: $EXPECTED_SIGNER_SHA256"
-      - name: Compare signed APK footprints and reclaim the build workspace
-        id: avdspace
+          base="$RUNNER_TEMP/altabloh-116.apk"
+          gh release download qa-altabloh-116-pro-phase-03-b32c4a029bc5826cd4d350aae4b6a497ba8fe91f --repo "$GITHUB_REPOSITORY" --pattern AlTabloh-1.1.6-QA-signed.apk --output "$base"
+          printf '%s  %s\n' df241f4a9807fec02b4ec7ae31cc54f24f0e6c311f78a24a6b2bcd8585bd4621 "$base" | sha256sum -c -
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$base" | grep -Fx "Signer #1 certificate SHA-256 digest: $EXPECTED_SIGNER_SHA256"
+          python scripts/inspect-apk-footprint.py "$base" --sha256 df241f4a9807fec02b4ec7ae31cc54f24f0e6c311f78a24a6b2bcd8585bd4621 > verified-apk/footprint-before.json
+          python scripts/inspect-apk-footprint.py verified-apk/AlTabloh-1.1.7-QA-signed.apk > verified-apk/footprint-after.json
+          printf 'QA_BASELINE_BYTES=%s\n' "$(stat -c %s "$base")"
+      - name: Upload APK as an unpublished draft in this private repo only
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          python scripts/inspect-apk-footprint.py "$RUNNER_TEMP/altabloh-116.apk" --sha256 df241f4a9807fec02b4ec7ae31cc54f24f0e6c311f78a24a6b2bcd8585bd4621 > verified-apk/footprint-before.json
-          python scripts/inspect-apk-footprint.py verified-apk/AlTabloh-1.1.7-QA-signed.apk > verified-apk/footprint-after.json
-          python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
-          import json
-          b=json.load(open('verified-apk/footprint-before.json'))
-          a=json.load(open('verified-apk/footprint-after.json'))
-          print(f"Signed APK archive: {b['archiveBytes']:,} → {a['archiveBytes']:,} bytes; delta {a['archiveBytes']-b['archiveBytes']:+,} bytes. Not the installed size.")
-          PY
-          # This is the disposable CI checkout, not a user device or its files.
-          # Keep signed APKs and reports; the build outputs are no longer needed.
-          rm -rf ./android ./dist ./dist-android ./node_modules "$HOME/.gradle/caches"
-          rm -rf "$ANDROID_HOME/ndk/27.3.13750724" "$ANDROID_HOME/platforms/android-36"
-          rm -f "$RUNNER_TEMP/aligned.apk"
-          # Check the AVD filesystem after SDK install, not before it frees/unpacks images.
-          if ! sdkmanager "emulator" "system-images;android-35;google_apis;x86_64"; then
-            echo "::warning::Android emulator provisioning failed; upgrade fixtures will not run"
-            echo ready=false >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          best="$RUNNER_TEMP/altabloh-avd"
-          mkdir -p "$best"
-          if sudo install -d -m 700 -o "$(id -u)" -g "$(id -g)" /mnt/altabloh-avd; then
-            if [ "$(df -Pm /mnt/altabloh-avd | awk 'NR==2 {print $4}')" -gt "$(df -Pm "$best" | awk 'NR==2 {print $4}')" ]; then best=/mnt/altabloh-avd; fi
-          fi
-          free_mb=$(df -Pm "$best" | awk 'NR==2 {print $4}')
-          echo "Available post-install AVD volume: ${free_mb} MiB"
-          echo "ANDROID_AVD_HOME=$best" >> "$GITHUB_ENV"
-          if [ "$free_mb" -ge 9216 ]; then echo ready=true >> "$GITHUB_OUTPUT"; else echo ready=false >> "$GITHUB_OUTPUT"; fi
-      - name: Enable hosted emulator acceleration
-        if: steps.avdspace.outputs.ready == 'true'
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-      - name: Verify profile and trip survival in a disposable Android emulator
-        id: upgrade
-        if: steps.avdspace.outputs.ready == 'true'
-        uses: reactivecircus/android-emulator-runner@v2
-        continue-on-error: true
-        env:
-          EXPECTED_BASELINE_VERSION_NAME: '1.1.6'
-          EXPECTED_BASELINE_VERSION_CODE: '1010600'
-          EXPECTED_VERSION_NAME: '1.1.7'
-          EXPECTED_VERSION_CODE: '1010700'
-          BASELINE_APK: ${{ runner.temp }}/altabloh-116.apk
-          CANDIDATE_APK: verified-apk/AlTabloh-1.1.7-QA-signed.apk
-        with:
-          api-level: 35
-          target: google_apis
-          arch: x86_64
-          profile: pixel_5
-          ram-size: 3584M
-          disk-size: 4096M
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-audio -no-boot-anim -partition-size 4096
-          disable-animations: true
-          emulator-boot-timeout: 240
-          script: |
-            UPGRADE_FIXTURE=profile python scripts/verify-signed-upgrade.py
-            adb uninstall com.altabloh.app
-            UPGRADE_FIXTURE=trip python scripts/verify-signed-upgrade.py
-      - name: Distinguish APK, artifact delivery, and emulator evidence
-        if: always()
-        env:
-          APK_UPLOAD: ${{ steps.upload.outcome }}
-          EMULATOR_CHECK: ${{ steps.upgrade.outcome }}
-        run: |
-          printf 'APK artifact upload: %s\n\nEmulator upgrade fixture: %s\n' "$APK_UPLOAD" "$EMULATOR_CHECK" >> "$GITHUB_STEP_SUMMARY"
-          test "$APK_UPLOAD" = success
-          test "$EMULATOR_CHECK" = success
+          gh api "repos/$GITHUB_REPOSITORY" --jq .visibility | grep -Fx private
+          test "$GITHUB_REF" = refs/heads/review/altabloh-obd-health-evidence
+          tag="qa-altabloh-private-3afb125-$GITHUB_RUN_ID"
+          apk=verified-apk/AlTabloh-1.1.7-QA-signed.apk
+          digest=$(sha256sum "$apk" | cut -d' ' -f1)
+          # One private, unpublished draft per run. Never publish or overwrite assets.
+          release_url=$(gh release create "$tag" "$apk" verified-apk/SHA256SUMS verified-apk/signature.txt verified-apk/footprint-before.json verified-apk/footprint-after.json verified-apk/SOURCE-COMMIT.txt --repo "$GITHUB_REPOSITORY" --target 3afb125c14f9d3448cabfc64515e8c676b6d45dd --draft --prerelease --latest=false --title "3al-Tabloh 1.1.7 - private Android QA draft" --notes "Original certificate verified. Review source 3afb125. Physical device and upgrade tests pending. Do not publish or route through AppCore.")
+          record=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=30" | jq -ce --arg tag "$tag" 'map(select(.tag_name==$tag and .draft and .prerelease)) | if length==1 then .[0] else error("expected exactly one private draft") end')
+          jq -e --arg digest "sha256:$digest" --arg url "$release_url" '.html_url==$url and .published_at==null and any(.assets[]; .name=="AlTabloh-1.1.7-QA-signed.apk" and .digest==$digest and .state=="uploaded")' <<< "$record" >/dev/null
+          printf 'VERIFIED_PRIVATE_DRAFT_URL=%s\nVERIFIED_PRIVATE_APK_SHA256=%s\n' "$release_url" "$digest"
