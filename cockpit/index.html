@@ -139,6 +139,10 @@
 <label for="mediaLocalFile"><span data-ar="اختيار ملف صوتي (حتى 100 ميجابايت)" data-en="Choose audio (up to 100 MB)">اختيار ملف صوتي (حتى 100 ميجابايت)</span></label>
 <input id="mediaLocalFile" type="file" accept="audio/*">
 <audio id="mediaPlayer" controls preload="none" style="display:block;width:100%;max-width:100%;margin-block:12px"></audio>
+<details class="media-focus-sim" id="media-focus-sim">
+ <summary data-ar="محاكي أولويات الصوت" data-en="Audio priority simulator">محاكي أولويات الصوت</summary>
+ <section id="media-focus-simulator"></section>
+</details>
 <div class="media-options" style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-block:12px">
 <label for="mediaSpeed"><span data-ar="سرعة التشغيل" data-en="Playback speed">سرعة التشغيل</span>
 <select id="mediaSpeed"><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label>
@@ -231,7 +235,7 @@
 <script src="precision-ui.js?v=15" defer></script>
 <script src="autohome-standby.js?v=6" defer></script>
 <script src="drive-route-card.js?v=5" defer></script>
-<script src="smart-media.js?v=9" defer></script><script src="drive-media-dock.js?v=1" defer></script>
+<script src="../assets/media-focus-manager.js?v=1" defer></script><script src="smart-media.js?v=9" defer></script><script src="drive-media-dock.js?v=1" defer></script>
 <link rel="stylesheet" href="drive-reference-themes.css?v=1">
 <link rel="stylesheet" href="autohome-reference-themes.css?v=1">
 <link rel="stylesheet" href="drive-live-gauges.css?v=1">
