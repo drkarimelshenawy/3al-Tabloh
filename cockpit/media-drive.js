@@ -14,6 +14,7 @@
    reason:moving?L({ar:'العربية بتتحرك، فالأزرار الكبيرة بس.','en':'The car is moving, so only the large controls.'},false)
     :L({ar:'العربية واقفة، كل التحكم متاح.','en':'The car is parked, so every control is available.'},false)};
  }
+ function phase(flags){return flags?.drivingSafety==='active'?'driving':'parked'}
  function view({surface='drive',track=null,playing=false,phase='parked',speedKph=0,sourceLabel='',lang='ar'}={}){
   const en=lang==='en',policy=lock({phase,speedKph});
   const name=track&&typeof track==='object'?String(track.name||track.title||'').trim():'';
@@ -32,7 +33,7 @@
   if(!viewState.lock.allowed.includes(action))return {allowed:false,reason:viewState.lock.reason};
   return {allowed:true};
  }
- const api={SURFACES,lock,view,act};
+ const api={SURFACES,lock,phase,view,act};
  root.TablohMediaDrive=api;
  if(typeof module==='object'&&module.exports)module.exports=api;
  if(!root.document)return;
@@ -64,7 +65,12 @@
   host.append(bar);
   void say;
  }
- doc.addEventListener('DOMContentLoaded',()=>{render()});
+ doc.addEventListener('DOMContentLoaded',()=>{
+  const body=doc.body;
+  if(body){state.phase=phase(body.dataset);if(typeof root.MutationObserver==='function'){const observer=new root.MutationObserver(()=>{const next=phase(body.dataset);if(next!==state.phase){state.phase=next;render()}});observer.observe(body,{attributes:true,attributeFilter:['data-driving-safety']})}}
+  render();
+ });
+ root.addEventListener('tabloh-speed',event=>{const detail=event.detail||{};if(Number.isFinite(detail.kmh)){state.speedKph=detail.kmh;render()}});
  root.addEventListener('tabloh-media-session',event=>{const detail=event.detail||{};state.track=detail.id?{id:detail.id,name:detail.title}:null;state.playing=detail.playing===true;render()});
  root.addEventListener('tabloh-media-drive-state',event=>{const detail=event.detail||{};if(detail.phase)state.phase=detail.phase;if(Number.isFinite(detail.speedKph))state.speedKph=detail.speedKph;render()});
 })(typeof globalThis!=='undefined'?globalThis:this);

@@ -40,24 +40,24 @@ as the contract in `docs/MEDIA-NATIVE-CONTRACT.md` and nothing is claimed to run
 | 21 | تطوير واجهة Now Playing | done | Now playing panel in the Media Center. |
 | 22 | تصميم كروت الوسائط | done | One card shape used by the center, Drive Mode, AutoHome and standby. |
 | 23 | تحسين أزرار التحكم | done | Transport buttons with the driving lock deciding what is offered. |
-| 24 | تطوير إدارة مستوى الصوت | done | `cockpit/media-levels.js`: four independent levels, ours only. |
+| 24 | تطوير إدارة مستوى الصوت | done | `cockpit/media-levels.js`: four independent levels. Wired to the local player element and to the navigation voice, both tested; adhan and alert audio paths do not exist in the repo yet. |
 | 25 | إنشاء Audio Focus Manager | done | `assets/media-focus-manager.js`. |
 | 26 | تطوير Audio Ducking | done | Transient ducking with a configurable depth, our player only. |
 | 27 | تطوير تكامل صوت الملاحة | partial | Guidance has its own level and priority slot; no navigation audio source. |
 | 28 | تطوير تكامل الأذان | partial | Adhan has its own level and the top priority slot. |
 | 29 | تطوير تنبيهات المركبة والصيانة | partial | Alerts have their own level and priority slot. |
 | 30 | إنشاء نظام ترتيب الأولوية الصوتية | done | music < guidance < adhan < alerts, with the simulator. |
-| 31 | تطوير استعادة جلسات التشغيل | done | `cockpit/media-session-restore.js`. |
+| 31 | تطوير استعادة جلسات التشغيل | done | `cockpit/media-session-restore.js`, fed by the session the controller publishes on change and on a 5s position step, tested. |
 | 32 | تطوير التشغيل التلقائي | done | Autoplay only when it was playing and the session is fresh. |
-| 33 | التعامل مع فقد الاتصال | done | `cockpit/media-fallback.js` says it and offers the next source. |
+| 33 | التعامل مع فقد الاتصال | done | `cockpit/media-fallback.js` says it and offers the next source from the list the controller publishes, tested including the empty case. |
 | 34 | تطوير إدارة مخارج الصوت | missing | Output routing is native. |
 | 35 | دراسة تطوير جودة الصوت | missing | Needs the native engine. |
 | 36 | دعم أزرار التحكم الخارجية | missing | Hardware keys are native. |
 | 37 | تطوير إشعارات الوسائط | missing | MediaSession notification is native; contract only. |
 | 38 | دعم التشغيل في الخلفية | missing | Foreground service is native; contract only. |
-| 39 | تطوير التكامل مع Drive Mode | done | `cockpit/media-drive.js` plus the existing dock. |
-| 40 | تطوير التكامل مع AutoHome | done | Same view and controller. |
-| 41 | تطوير التكامل مع شاشة الانتظار | done | Same view and controller. |
+| 39 | تطوير التكامل مع Drive Mode | done | `cockpit/media-drive.js` plus the existing dock; the driving lock reads the driving safety flag and the live speed feed, tested on both sides of the threshold. |
+| 40 | تطوير التكامل مع AutoHome | done | Same view and controller; the card itself is not placed on the AutoHome layout yet. |
+| 41 | تطوير التكامل مع شاشة الانتظار | done | Same view and controller; the card itself is not placed on the standby layout yet. |
 | 42 | تحسين واجهات الوسائط البصرية | partial | Panels are styled and checked as screenshots; no album artwork. |
 | 43 | إدارة صور الألبومات والأصول | partial | Track names and ids only, no artwork store. |
 | 44 | تطوير إعدادات الوسائط | done | `cockpit/media-settings.js`. |
@@ -75,3 +75,13 @@ as the contract in `docs/MEDIA-NATIVE-CONTRACT.md` and nothing is claimed to run
 | 56 | معايير قبول المرحلة | missing | Cannot be met without the native engine. |
 | 57 | ضوابط التنفيذ | n/a | Instruction section. |
 | 58 | المخرجات النهائية المطلوبة | partial | Code and the contract doc; no APK. |
+
+## What is wired and tested, as of this branch
+
+| Gap | State | Proof |
+| --- | --- | --- |
+| Session event from the controller | wired | `sessionEvent`/`sourcesEvent` exported and tested with synthetic sessions; the page publishes from the refresh path. |
+| Fallback offer list | wired | The panel fills from `tabloh-media-sources`; tests cover a real list, a single candidate and an empty one. |
+| Levels reaching our audio | music and guidance wired, adhan and alerts open | `bindPlayers` sets the media element volume; the navigation utterance takes `voiceVolume`; both asserted. There is no adhan or alert audio path in this repo to wire. |
+| Driving lock input | wired | The lock reads `data-driving-safety` through a MutationObserver and the `tabloh-speed` feed; tested at 7 and 8 km/h and for both phases. |
+| Cards on AutoHome and standby layouts | open, by choice | Not placed; the view and controller are ready and the user should look first. |

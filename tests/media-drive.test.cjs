@@ -33,4 +33,21 @@ test('the three surfaces all render from the same view shape',()=>{
   assert.ok(card.controls.length>=3);
   assert.ok(card.controls.every(control=>typeof control.label==='string'));
  }
+});test('the lock engages and releases on both sides of the speed threshold',()=>{
+ assert.equal(drive.lock({speedKph:7}).locked,false);
+ assert.equal(drive.lock({speedKph:8}).locked,true);
+ assert.equal(drive.lock({speedKph:0,phase:'driving'}).locked,true);
+ assert.equal(drive.lock({speedKph:120,phase:'parked'}).locked,true);
+ assert.equal(drive.lock({speedKph:0,phase:'parked'}).locked,false);
+});
+test('the drive flag and the speed feed reach the lock',()=>{
+ const fs=require('node:fs'),path=require('node:path');
+ assert.equal(drive.phase({drivingSafety:'active'}),'driving');
+ assert.equal(drive.phase({drivingSafety:'off'}),'parked');
+ assert.equal(drive.phase(undefined),'parked');
+ const card=drive.view({surface:'drive',track:{name:'Song'},playing:true,phase:drive.phase({drivingSafety:'active'}),speedKph:0,lang:'en'});
+ assert.equal(card.lock.locked,true);
+ const source=fs.readFileSync(path.join(__dirname,'..','cockpit','media-drive.js'),'utf8');
+ assert.match(source,/addEventListener\('tabloh-speed'/);
+ assert.match(source,/attributeFilter:\['data-driving-safety'\]/);
 });

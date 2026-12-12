@@ -2585,6 +2585,7 @@
      await nativeVoice.speak({text:words,lang:en?'en':'ar-EG',offline:offlineMode||root.navigator.onLine===false});
     }else if(root.speechSynthesis){
      const message=new SpeechSynthesisUtterance(words);
+     message.volume=root.TablohMediaLevels?.voiceVolume?.(root.TablohMediaLevels.read(root.localStorage))??1;
      const egyptian=en?null:root.speechSynthesis.getVoices?.().find(v=>v.lang.toLowerCase().replace('_','-')==='ar-eg'&&((!offlineMode&&root.navigator.onLine!==false)||v.localService));
      if(egyptian)message.voice=egyptian;
      message.onerror=voiceUnavailable;message.lang=en?'en':egyptian?'ar-EG':'ar';message.rate=en?1:.93;

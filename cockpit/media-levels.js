@@ -28,8 +28,21 @@
   }
   return {levels:next,applied,systemStream:{ar:'مستوى صوت النظام مش بنلمسه، بتاعك انت.',en:'The system stream is left to you and your volume keys.'}};
  }
+ // Our own audio only: the media element we own, and the guidance voice.
+ function voiceVolume(levels){return normalize(levels).guidance/100}
+ function bindPlayers(levels,targets={}){
+  const next=normalize(levels),applied=[];
+  for(const [name,element] of Object.entries(targets||{})){
+   if(!element||typeof element!=='object'||next[name]===undefined)continue;
+   try{element.volume=next[name]/100;applied.push(name)}catch{}
+  }
+  return {applied,levels:next};
+ }
+ function read(store){
+  try{return normalize(JSON.parse(store?.getItem(KEY)||'null'))}catch{return normalize(null)}
+ }
  function rows(lang='ar'){const en=lang==='en';return STREAMS.map(name=>({name,label:L({music:{ar:'الموسيقى',en:'Music'},guidance:{ar:'الإرشاد',en:'Guidance'},adhan:{ar:'الأذان',en:'Adhan'},alerts:{ar:'التنبيهات',en:'Alerts'}}[name],en)}))}
- const api={KEY,STREAMS,DEFAULT,normalize,setLevel,apply,rows};
+ const api={KEY,STREAMS,DEFAULT,normalize,setLevel,apply,rows,voiceVolume,bindPlayers,read};
  root.TablohMediaLevels=api;
  if(typeof module==='object'&&module.exports)module.exports=api;
  if(!root.document)return;
@@ -37,6 +50,7 @@
  function node(tag,cls,text){const element=doc.createElement(tag);if(cls)element.className=cls;if(text!==undefined)element.textContent=text;return element}
  function read(){try{return normalize(JSON.parse(root.localStorage?.getItem(KEY)||'null'))}catch{return normalize(null)}}
  function write(levels){try{root.localStorage?.setItem(KEY,JSON.stringify(normalize(levels)))}catch{}}
+ function sync(){const levels=read(root.localStorage);bindPlayers(levels,{music:doc.getElementById('mediaPlayer')});root.dispatchEvent(new CustomEvent('tabloh-media-levels-change',{detail:{levels}}));return levels}
  function render(){
   const host=doc.getElementById('media-levels');
   if(!host)return;
@@ -54,9 +68,10 @@
    input.setAttribute('aria-label',row.label);
    const value=node('output','obd-field-note',String(levels[row.name]));value.htmlFor=input.id;
    value.style.cssText='display:block;text-align:center;font-variant-numeric:tabular-nums';
-   input.addEventListener('input',()=>{levels=setLevel(levels,row.name,Number(input.value));value.textContent=String(levels[row.name]);write(levels)});
+   input.addEventListener('input',()=>{levels=setLevel(levels,row.name,Number(input.value));value.textContent=String(levels[row.name]);write(levels);sync()});
    wrap.append(input,value);host.append(wrap);
   }
  }
- doc.addEventListener('DOMContentLoaded',()=>{render()});
+ doc.addEventListener('DOMContentLoaded',()=>{sync();render()});
+ root.addEventListener('tabloh-media-levels-change',event=>{const levels=event.detail?.levels;if(levels)bindPlayers(levels,{music:doc.getElementById('mediaPlayer')})});
 })(typeof globalThis!=='undefined'?globalThis:this);

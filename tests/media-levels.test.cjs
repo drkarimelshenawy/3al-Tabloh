@@ -19,4 +19,16 @@ test('levels reach our own players only, and the system stream is left alone',()
  assert.deepEqual(calls,[['music',0.5]]);
  assert.deepEqual(result.applied,['music']);
  assert.match(result.systemStream.en,/system stream/);
+});test('our own element and our guidance voice take their own levels',()=>{
+ const fs=require('node:fs'),path=require('node:path');
+ assert.equal(levels.voiceVolume({guidance:45}),0.45);
+ assert.equal(levels.voiceVolume(null),levels.DEFAULT.guidance/100);
+ const element={volume:1};
+ const bound=levels.bindPlayers({music:25},{music:element,guidance:{volume:1}});
+ assert.equal(element.volume,0.25);
+ assert.deepEqual(bound.applied,['music','guidance']);
+ const navigation=fs.readFileSync(path.join(__dirname,'..','cockpit','hybrid-navigation.js'),'utf8');
+ assert.match(navigation,/message\.volume=root\.TablohMediaLevels\?\.voiceVolume/);
+ const page=fs.readFileSync(path.join(__dirname,'..','cockpit','media-levels.js'),'utf8');
+ assert.match(page,/bindPlayers\(levels,\{music:doc\.getElementById\('mediaPlayer'\)\}\)/);
 });
