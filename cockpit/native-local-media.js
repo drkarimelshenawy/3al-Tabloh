@@ -1,6 +1,10 @@
 /* Adapter only: the existing smart media controller owns source choice; Android owns the local player. */
 (function(root){'use strict';
- const EVENT='tabloh-native-local-media';
+ const EVENT='tabloh-native-local-media',OUTPUT_EVENT='tabloh-native-output-devices';
+ const TYPES=['speaker','earpiece','wired','bluetooth','usb','hdmi','other'];
+ function normalizeOutputs(value){
+  return {available:value?.available===true,devices:Array.isArray(value?.devices)?[...new Set(value.devices.filter(x=>TYPES.includes(x)))]:[]};
+ }
  const text=(s,n)=>typeof s==='string'?s.replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g,'').trim().slice(0,n):'';
  const ms=n=>Number.isFinite(n)&&n>=0?Math.round(n):0;
  function normalize(value){
@@ -14,8 +18,8 @@
    queue:loaded&&Array.isArray(value.queue)?value.queue.slice(0,30).map(track=>({
     id:text(track?.id,48),title:text(track?.title,120),current:track?.current===true})).filter(x=>x.id):[]};
  }
- function create({bridge,getDocument,emit}){
-  let current=normalize(null),listener=null,listening=false,revision=0,pending=false;
+ function create({bridge,getDocument,emit,emitOutputs=()=>{}}){
+  let current=normalize(null),outputs=normalizeOutputs(null),listener=null,outputListener=null,listening=false,revision=0,outputRevision=0,pending=false;
   const parked=()=>{const d=getDocument();return d&&!d.hidden&&d.body?.dataset.drivingSafety!=='active'};
   function apply(value){
    const next=normalize(value);
@@ -29,18 +33,34 @@
     const token=await native.addListener('stateChanged',value=>{if(listening){revision++;apply(value)}});
     if(!listening){await token.remove();return}
     listener=token;await refresh();
+    if(typeof native.outputs==='function'){
+     const out=await native.addListener('outputsChanged',value=>{if(listening){outputRevision++;updateOutputs(value)}});
+     if(!listening){await out.remove();return}
+     outputListener=out;await refreshOutputs();
+    }
    }catch{if(listening)listening=false}
   }
   async function unmount(){
    listening=false;
-   const before=listener;listener=null;
-   if(before)await before.remove().catch(()=>{});
+   const before=[listener,outputListener];listener=null;outputListener=null;
+   await Promise.all(before.filter(Boolean).map(handle=>handle.remove().catch(()=>{})));
   }
   async function refresh(){
    const native=bridge();if(!native)return current;
    const rev=revision;
    try{const result=await native.snapshot();return rev===revision?apply(result):current}
    catch{return current}
+  }
+  function updateOutputs(value){
+   const next=normalizeOutputs(value);
+   if(JSON.stringify(next)!==JSON.stringify(outputs)){outputs=next;emitOutputs(outputs)}
+   return outputs;
+  }
+  async function refreshOutputs(){
+   const native=bridge();if(typeof native?.outputs!=='function')return outputs;
+   const rev=outputRevision;
+   try{const next=await native.outputs();return rev===outputRevision?updateOutputs(next):outputs}
+   catch{return outputs}
   }
   async function choose(){
    const native=bridge();if(!native||!parked()||pending)throw Error('LOCAL_PICKER_UNAVAILABLE');
@@ -58,15 +78,15 @@
    const rev=revision,result=await native.control({...args,action});
    return rev===revision?apply(result):current;
   }
-  return Object.freeze({available:()=>!!bridge(),read:()=>current,mount,unmount,refresh,choose,command});
+  return Object.freeze({available:()=>!!bridge(),read:()=>current,readOutputs:()=>outputs,mount,unmount,refresh,refreshOutputs,choose,command});
  }
- if(typeof module==='object'&&module.exports){module.exports={normalize,create,EVENT};return}
+ if(typeof module==='object'&&module.exports){module.exports={normalize,normalizeOutputs,create,EVENT,OUTPUT_EVENT};return}
  const bridge=()=>{
   const cap=root.Capacitor;
   if(cap?.getPlatform?.()!=='android'||cap.isPluginAvailable?.('TablohLocalPlayback')!==true)return null;
   return cap.Plugins?.TablohLocalPlayback||cap.registerPlugin?.('TablohLocalPlayback')||null;
  };
- const api=create({bridge,getDocument:()=>root.document,emit:state=>root.dispatchEvent(new CustomEvent(EVENT,{detail:state}))});
+ const api=create({bridge,getDocument:()=>root.document,emit:state=>root.dispatchEvent(new CustomEvent(EVENT,{detail:state})),emitOutputs:value=>root.dispatchEvent(new CustomEvent(OUTPUT_EVENT,{detail:value}))});
  const startVolume=()=>{const v=root.TablohMediaLevels?.read?.(root.localStorage)?.music;return Number.isFinite(v)?v/100:0.7};
  const run=(action,args={})=>api.command(action,action==='play'?{volume:startVolume(),...args}:args);
  root.addEventListener('tabloh-media-levels-change',e=>{

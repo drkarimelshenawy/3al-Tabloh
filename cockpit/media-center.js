@@ -102,6 +102,12 @@
     stop.onclick=()=>void native.command('stop').catch(()=>{note.textContent=say('تعذر إيقاف المشغّل','Could not stop playback')});
     transport.append(stop);
    }
+   const outputs=native.readOutputs();
+   const routeLabels={speaker:say('سماعة الجهاز','Device speaker'),earpiece:say('سماعة الأذن','Earpiece'),wired:say('سلكي','Wired'),
+    bluetooth:say('بلوتوث','Bluetooth'),usb:'USB',hdmi:'HDMI',other:say('مخرج آخر','Other')};
+   host.append(node('p','obd-settings-note',outputs.available&&outputs.devices.length?
+    say('مخارج يراها أندرويد (مش المخرج النشط): ','Outputs reported by Android (not the active route): ')+outputs.devices.map(type=>routeLabels[type]).join(' · '):
+    say('قائمة مخارج الصوت غير متاحة حاليًا.','Audio output availability is not reported right now.')));
    host.append(note);
   }
   host.append(transport);
@@ -118,5 +124,6 @@
  doc.addEventListener('DOMContentLoaded',()=>{render()});
  root.addEventListener('tabloh-media-session',event=>{root.TablohMediaCenterSession=event.detail||null;render()});
  root.addEventListener('tabloh-native-local-media',render);
+ root.addEventListener('tabloh-native-output-devices',render);
  root.addEventListener('pageshow',()=>{render()});
 })(typeof globalThis!=='undefined'?globalThis:this);

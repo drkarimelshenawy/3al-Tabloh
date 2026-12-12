@@ -34,3 +34,19 @@ test('a slow snapshot cannot override a newer local player event',async()=>{
  const ready=api.mount();await Promise.resolve();observe({loaded:true,title:'New'});
  old({loaded:false});await ready;assert.equal(api.read().title,'New');
 });
+test('Android output inventory is only available kinds, not a claimed active output',async()=>{
+ const {normalizeOutputs}=require('../cockpit/native-local-media.js');
+ assert.deepEqual(normalizeOutputs({available:true,active:'bluetooth',devices:['speaker','bluetooth','speaker','unknown','usb']}),
+  {available:true,devices:['speaker','bluetooth','usb']});
+ let output,callback;
+ const native={addListener:async(name,fn)=>{if(name==='outputsChanged')callback=fn;return {remove:async()=>{}}},
+  snapshot:async()=>({}),outputs:()=>new Promise(resolve=>{output=resolve})};
+ const api=create({bridge:()=>native,getDocument:()=>({body:{dataset:{}}}),emit:()=>{}});
+ const ready=api.mount();
+ while(!output)await Promise.resolve();
+ callback({available:true,devices:['speaker']});
+ output({available:true,devices:['speaker','bluetooth']});
+ await ready;
+ assert.deepEqual(api.readOutputs(),{available:true,devices:['speaker']});
+ await api.unmount();
+});

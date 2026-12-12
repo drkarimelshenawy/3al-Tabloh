@@ -17,3 +17,16 @@ Base: 3afb125c14f9d3448cabfc64515e8c676b6d45dd. This branch does not modify or p
 - Real navigation/adhan/alert ducking and focus transitions need joint native/WebView integration and device tests; priority fixtures are not device evidence.
 - Approved internet stream catalogue/licensing; no claimed FM tuner, dedicated Bluetooth/USB library, full route chooser, artwork cache, or background restart after process death. Platform/hardware capability must be established before describing those items as supported.
 - Physical audio/head-unit QA, screenshots and baseline CPU/RAM/power measurements remain open. The previous 58-section Phase 06 matrix remains the baseline rather than implicitly marking uncovered items complete.
+
+## Trace against the user's Phase 06 brief and MyCar Pro reference
+The supplied MyCar Pro.zip was opened as an archive; the enclosed APK was not installed, launched or decompiled into source. Static inspection found Android media/notification-listener declarations, Bluetooth and optional USB-host declarations, media/session/audio symbols, and bundled prayer audio. These findings indicate areas to compare, not proof of runtime availability; neither the reference's code, artwork, audio, nor endpoints were imported.
+
+| User brief | Candidate evidence and remaining gate |
+| --- | --- |
+| 03–06, reference and architecture | Static reference inventory above; app-owned Media3 service and existing controller retained. Compare actual output and lifecycle on the test device. |
+| 07–16, 19–23, local/external playback and queue | Media Center + native user-picked queue and existing playlist/favourites. USB through the Android picker depends on a provider; no dedicated USB directory index or library after reconnect. External sessions remain permission/capability-gated. |
+| 17–18, radio | No copied station list or FM claim. Add user-supplied/authorized HTTPS streams and verify source rights, then assess documented FM APIs for identified hardware. |
+| 24–33, priority, resume and integrations | Native ExoPlayer requests system focus; existing visible WebView levels are used for local music. Full real-system navigation/adhan/alerts interruption policy and re-entry/restart behavior still need implementation and acceptance. |
+| 34–38, outputs and service | Android output types can be observed and shown as available, not reported as the actual chosen route. Service and session are implemented for native playback, but notification, unplug behavior, hardware keys, and quality controls are not device-proven. |
+| 39–50, surfaces, artwork and privacy | Drive/AutoHome/standby follow the same controller and retain the driving guard. Native artwork cache and full audio-settings validation remain open. No broad storage scan or leaked URIs. |
+| 51–59, verification, measurements and outputs | Local tests cover the adapter, bridge contracts, queue, observer staleness and configuration. Android compile and signed/physical QA are tracked separately. Screenshots, performance/battery measurements and remaining acceptance tests are not assumed. |

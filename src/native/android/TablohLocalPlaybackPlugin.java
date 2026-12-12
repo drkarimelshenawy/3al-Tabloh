@@ -6,6 +6,11 @@ import android.content.ComponentName;
 import android.content.Intent;
 import android.database.Cursor;
 import android.net.Uri;
+import android.media.AudioDeviceCallback;
+import android.media.AudioDeviceInfo;
+import android.media.AudioManager;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.Bundle;
 import android.provider.OpenableColumns;
 import androidx.activity.result.ActivityResult;
@@ -43,6 +48,12 @@ public final class TablohLocalPlaybackPlugin extends Plugin {
     private PluginCall picker;
     private volatile boolean destroyed;
     private String playbackError;
+    private boolean observeAudioOutputs;
+    private AudioManager observedAudioManager;
+    private final AudioDeviceCallback audioOutputs = new AudioDeviceCallback() {
+        @Override public void onAudioDevicesAdded(AudioDeviceInfo[] added) { emitOutputs(); }
+        @Override public void onAudioDevicesRemoved(AudioDeviceInfo[] removed) { emitOutputs(); }
+    };
 
     private final Player.Listener observer = new Player.Listener() {
         @Override public void onEvents(Player p, Player.Events events) { emit(); }
@@ -173,6 +184,90 @@ public final class TablohLocalPlaybackPlugin extends Plugin {
         }));
     }
 
+    @PluginMethod public void outputs(PluginCall call) {
+        getActivity().runOnUiThread(() -> {
+            if (destroyed) { call.reject("PLAYER_CLOSED"); return; }
+            observeAudioOutputs = true;
+            startObservingOutputs();
+            call.resolve(availableOutputs());
+        });
+    }
+
+    private AudioManager audioManager() {
+        return (AudioManager) getContext().getSystemService(android.content.Context.AUDIO_SERVICE);
+    }
+
+    private JSObject availableOutputs() {
+        JSObject out = new JSObject();
+        JSArray devices = new JSArray();
+        AudioManager manager = audioManager();
+        if (manager != null) {
+            LinkedHashSet<String> types = new LinkedHashSet<>();
+            try {
+                for (AudioDeviceInfo device : manager.getDevices(AudioManager.GET_DEVICES_OUTPUTS)) {
+                    types.add(outputType(device.getType()));
+                }
+                for (String type : types) devices.put(type);
+                out.put("available", true);
+            } catch (RuntimeException unavailable) { out.put("available", false); }
+        } else out.put("available", false);
+        out.put("devices", devices); // Not the active route, and no names or addresses are exposed.
+        return out;
+    }
+
+    static String outputType(int type) {
+        switch (type) {
+            case AudioDeviceInfo.TYPE_BUILTIN_SPEAKER: return "speaker";
+            case AudioDeviceInfo.TYPE_BUILTIN_EARPIECE: return "earpiece";
+            case AudioDeviceInfo.TYPE_WIRED_HEADPHONES:
+            case AudioDeviceInfo.TYPE_WIRED_HEADSET:
+            case AudioDeviceInfo.TYPE_LINE_ANALOG: return "wired";
+            case AudioDeviceInfo.TYPE_BLUETOOTH_A2DP:
+            case AudioDeviceInfo.TYPE_BLE_HEADSET:
+            case AudioDeviceInfo.TYPE_BLE_SPEAKER:
+            case AudioDeviceInfo.TYPE_HEARING_AID: return "bluetooth";
+            case AudioDeviceInfo.TYPE_USB_DEVICE:
+            case AudioDeviceInfo.TYPE_USB_HEADSET:
+            case AudioDeviceInfo.TYPE_USB_ACCESSORY: return "usb";
+            case AudioDeviceInfo.TYPE_HDMI:
+            case AudioDeviceInfo.TYPE_HDMI_ARC: return "hdmi";
+            default: return "other";
+        }
+    }
+
+    private void emitOutputs() {
+        if (!destroyed && observedAudioManager != null) notifyListeners("outputsChanged", availableOutputs());
+    }
+
+    private void startObservingOutputs() {
+        if (destroyed || !observeAudioOutputs || observedAudioManager != null) return;
+        AudioManager manager = audioManager();
+        if (manager == null) return;
+        try {
+            manager.registerAudioDeviceCallback(audioOutputs, new Handler(Looper.getMainLooper()));
+            observedAudioManager = manager;
+        } catch (RuntimeException unavailable) { /* Snapshot still reports what Android exposes. */ }
+    }
+
+    private void stopObservingOutputs() {
+        AudioManager manager = observedAudioManager;
+        observedAudioManager = null;
+        if (manager != null) {
+            try { manager.unregisterAudioDeviceCallback(audioOutputs); } catch (RuntimeException ignored) { }
+        }
+    }
+
+    @Override protected void handleOnResume() {
+        super.handleOnResume();
+        startObservingOutputs();
+        emitOutputs();
+    }
+
+    @Override protected void handleOnPause() {
+        stopObservingOutputs();
+        super.handleOnPause();
+    }
+
     private interface Consumer { void accept(MediaController media); }
     private void useController(PluginCall call, boolean start, Consumer consumer) {
         if (destroyed) { call.reject("PLAYER_CLOSED"); return; }
@@ -255,6 +350,7 @@ public final class TablohLocalPlaybackPlugin extends Plugin {
 
     @Override protected void handleOnDestroy() {
         destroyed = true;
+        stopObservingOutputs();
         picker = null;
         if (controller != null) controller.removeListener(observer);
         if (future != null) MediaController.releaseFuture(future);
