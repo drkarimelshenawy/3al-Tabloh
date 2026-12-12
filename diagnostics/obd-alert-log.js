@@ -1,7 +1,7 @@
 /* Technical alert log: the notices the app already raised, kept per vehicle with
    their time, cause and source. This screen only reads and clears that log. */
 (function(root){'use strict';
- const TYPES=Object.freeze({mil:{ar:'لمبة الأعطال',en:'Check-engine light'},'new-codes':{ar:'كود عطل جديد',en:'New fault code'},disconnect:{ar:'انقطاع اتصال المحوّل',en:'Adapter disconnected'}});
+ const TYPES=Object.freeze({mil:{ar:'لمبة الأعطال',en:'Check-engine light'},'new-codes':{ar:'كود عطل جديد',en:'New fault code'},disconnect:{ar:'انقطاع اتصال المحوّل',en:'Adapter disconnected'},threshold:{ar:'قراءة خارج الحد',en:'Reading past its limit'}});
  const SOURCES=Object.freeze({vehicle:{ar:'المركبة',en:'Vehicle'},scan:{ar:'فحص الأكواد',en:'Code scan'},connection:{ar:'الاتصال',en:'Connection'}});
  const SEVERITIES=Object.freeze({warning:{ar:'تحذير',en:'Warning'},notice:{ar:'تنبيه',en:'Notice'},info:{ar:'معلومة',en:'Info'}});
  const ORDER=Object.freeze(['warning','notice','info']);

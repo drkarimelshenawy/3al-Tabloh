@@ -169,7 +169,7 @@
  // User-saved telemetry stays in a private local store, outside Garage sync/backup.
  // Technical alerts the app actually raised, kept per vehicle next to the rest of
  // the OBD records. Nothing is inferred here; only what was already shown.
- const ALERT_KEY='obdAlertLog:',MAX_ALERTS=50,ALERT_TYPES=['mil','new-codes','disconnect'],ALERT_SEVERITIES=['warning','notice','info'];
+ const ALERT_KEY='obdAlertLog:',MAX_ALERTS=50,ALERT_TYPES=['mil','new-codes','disconnect','threshold'],ALERT_SEVERITIES=['warning','notice','info'];
  function normalizeAlert(value){
   if(!value||typeof value!=='object')return null;
   const id=typeof value.id==='string'&&/^[a-z-]+:\d{10,16}$/.test(value.id)?value.id:null;
