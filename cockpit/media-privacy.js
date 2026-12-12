@@ -19,6 +19,19 @@
    L({ar:'مفيش أي حاجة من الميديا بتترفع لأي سيرفر.',en:'Nothing from your media is uploaded to any server.'},en),
    L({ar:'جلسة تطبيق تاني بتتقرأ بس عشان نعرف إيه شغال، ومش بنتحكم فيها ولا بنسجّلها.',en:'Another app\'s session is only read so we know what is playing. We do not control it and do not record it.'},en)];
  }
+ function exportFile(store,now){
+  const stamp=new Date(Number.isFinite(now)?now:Date.now()).toISOString().slice(0,19).replace(/[:T]/g,'-');
+  return {filename:'tabloh-media-'+stamp+'.json',json:exportData(store)};
+ }
+ function download(store,doc=root.document,now){
+  const file=exportFile(store,now);
+  if(typeof root.Blob!=='function'||!root.URL?.createObjectURL)return {...file,downloaded:false};
+  const blob=new root.Blob([file.json],{type:'application/json'}),url=root.URL.createObjectURL(blob);
+  const link=doc.createElement('a');link.href=url;link.download=file.filename;link.rel='noopener';
+  doc.body.append(link);link.click();link.remove();
+  root.setTimeout(()=>{try{root.URL.revokeObjectURL(url)}catch{}},1000);
+  return {...file,downloaded:true};
+ }
  function exportData(store){
   const data={exportedAt:new Date().toISOString(),keys:{}};
   for(const key of KEYS){let raw=null;try{raw=store?.getItem(key)??null}catch{};if(raw!==null)data.keys[key]=raw}
@@ -29,7 +42,7 @@
   for(const key of KEYS){let had=false;try{had=store?.getItem(key)!==null;store?.removeItem(key)}catch{};if(had)removed.push(key)}
   return {removed};
  }
- const api={KEYS,inventory,statements,exportData,removeAll};
+ const api={KEYS,inventory,statements,exportData,exportFile,download,removeAll};
  root.TablohMediaPrivacy=api;
  if(typeof module==='object'&&module.exports)module.exports=api;
  if(!root.document)return;
@@ -47,7 +60,11 @@
   const row=node('div','obd-row');
   const copy=node('button','obd-button obd-quiet',L({ar:'صدّر البيانات',en:'Export the data'},lang==='en'));
   copy.type='button';copy.id='media-privacy-export';
-  copy.addEventListener('click',()=>{const text=exportData(root.localStorage);root.dispatchEvent(new CustomEvent('tabloh-media-export',{detail:{json:text}}));copy.textContent=L({ar:'اتصدّرت',en:'Exported'},lang==='en')});
+  copy.addEventListener('click',()=>{
+   const result=download(root.localStorage,doc);
+   copy.textContent=result.downloaded?L({ar:'اتنزّلت',en:'Downloaded'},lang==='en'):L({ar:'التنزيل مش مدعوم هنا',en:'Download is not supported here'},lang==='en');
+   root.dispatchEvent(new CustomEvent('tabloh-media-export',{detail:{filename:result.filename,bytes:result.json.length,downloaded:result.downloaded}}));
+  });
   const wipe=node('button','obd-button obd-quiet',L({ar:'امسح بيانات الميديا',en:'Delete the media data'},lang==='en'));
   wipe.type='button';wipe.id='media-privacy-delete';
   wipe.addEventListener('click',()=>{const result=removeAll(root.localStorage);root.dispatchEvent(new CustomEvent('tabloh-media-deleted',{detail:result}));render()});

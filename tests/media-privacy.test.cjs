@@ -18,3 +18,23 @@ test('media data can be exported and deleted',()=>{
  assert.equal(store.has('other'),true);
  assert.deepEqual(privacy.inventory(fake).filter(row=>row.stored),[]);
 });
+test('export writes a real file with a dated name',()=>{
+ const store=new Map([['3al-tabloh:media-library:v1','{"a":1}']]);
+ const fake={getItem:key=>store.has(key)?store.get(key):null,setItem:(key,value)=>store.set(key,value),removeItem:key=>store.delete(key)};
+ const file=privacy.exportFile(fake,Date.UTC(2026,11,12,14,5,6));
+ assert.match(file.filename,/^tabloh-media-2026-12-12-14-05-06\.json$/);
+ assert.equal(JSON.parse(file.json).keys['3al-tabloh:media-library:v1'],'{"a":1}');
+});
+test('the export button downloads the file instead of only announcing it',()=>{
+ const fs=require('node:fs'),path=require('node:path');
+ const clicked=[];
+ const link={href:'',download:'',rel:'',click(){clicked.push(this.download)},remove(){}};
+ const doc={createElement:()=>link,body:{append(){}}};
+ const store={getItem:()=>'{"a":1}',removeItem(){}};
+ const result=privacy.download(store,doc,Date.UTC(2026,11,12,14,5,6));
+ assert.equal(result.downloaded,true);
+ assert.deepEqual(clicked,[result.filename]);
+ const source=fs.readFileSync(path.join(__dirname,'..','cockpit','media-privacy.js'),'utf8');
+ assert.match(source,/link\.download=file\.filename/);
+ assert.match(source,/URL\.revokeObjectURL/);
+});
