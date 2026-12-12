@@ -25,15 +25,15 @@
  ]);
  const EXTRA=Object.freeze(Object.keys(LABELS).filter(pid=>!PIDS.includes(pid)));
  const TRANSPORT_NAMES=Object.freeze({wifi:'Wi-Fi TCP',classic:'Bluetooth Classic',ble:'Bluetooth LE',usb:'USB OTG'});
- const READ_ONLY_DIAGNOSTIC=/^(?:01[0-9A-F]{2}|020[25]00|020[CD]00|03|07|0A|0600|0900|0902)$/;
+ const READ_ONLY_DIAGNOSTIC=/^(?:01[0-9A-F]{2}|020[25]00|020[CD]00|03|07|0A|06[0-9A-F]{2}|ATDPN|0900|0902)$/;
  const DTC_QUERIES=Object.freeze([['storedDtc','03','43'],['pendingDtc','07','47'],['permanentDtc','0A','4A']]);
  const evidenceList=values=>[...new Set([...values].filter(value=>typeof value==='string'&&/^[0-9A-F]{2}$/.test(value)))].sort();
- function capabilitySnapshot({vehicleId,transport,connected,advertised=[],observed=[],pidDiscoveryComplete=false,report=null,extraModes={},observedAt}){
+ function capabilitySnapshot({vehicleId,transport,connected,advertised=[],observed=[],pidDiscoveryComplete=false,report=null,extraModes={},protocol=null,observedAt}){
   const active=connected===true&&typeof vehicleId==='string'&&vehicleId.length>0&&Object.hasOwn(TRANSPORTS,transport);
   const supportedPids=active?evidenceList(advertised):[],observedPids=active?evidenceList(observed):[];
   const mark=condition=>active&&condition?'supported':'unknown';
   return {version:1,scope:'standard-obd-ii',vehicleId:active?vehicleId:null,connected:active,adapter:active?'ELM327-compatible':null,
-   transport:active?transport:null,protocol:null,observedAt:active&&Number.isFinite(observedAt)?observedAt:null,
+   transport:active?transport:null,protocol:active&&typeof protocol==='string'?protocol:null,observedAt:active&&Number.isFinite(observedAt)?observedAt:null,
    mil:active&&typeof report?.readiness?.mil==='boolean'&&(report.readiness.mil||!report.readiness.partial)?report.readiness.mil:null,
    storedDtcCount:active&&Array.isArray(report?.storedDtc)?Math.min(report.storedDtc.length,999):null,
    supportedPids,observedPids,pidDiscoveryComplete:active&&pidDiscoveryComplete,
@@ -42,6 +42,27 @@
     pendingCodes:mark(Array.isArray(report?.pendingDtc)),permanentCodes:mark(Array.isArray(report?.permanentDtc)),
     freezeFrame:mark(Object.values(report?.freezeFrame??{}).some(value=>value!=null)),
     mode05:'unknown',mode06:mark(extraModes.mode06?.ids.length>0),mode09:mark(extraModes.mode09?.ids.length>0),clearCodes:'disabled'}};
+ }
+ // Explicit parked-only probe: establish a real ECU response, then adapter-reported
+ // protocol. CAN monitor pages are queried only when the previous page advertises them.
+ async function probeExtendedModes(readCommand,decoder,active=()=>true){
+  const read=async command=>{if(!active())throw Error('probe-cancelled');const raw=await readCommand(command);if(!active())throw Error('probe-cancelled');return raw};
+  const basic=decoder.supportedEvidence(await read('0100'),0);
+  const protocol=basic?decoder.adapterProtocol(await read('ATDPN')):null;
+  let mode06=null;
+  if(protocol?.can){
+   const ids=new Set(),pages=[];let partial=false,hasNextPage=false;
+   for(let base=0;base<=224;base+=32){
+    const page=decoder.modeSupport(await read('06'+base.toString(16).padStart(2,'0').toUpperCase()),'mode06',base);
+    if(!page){partial=true;break}
+    pages.push(base.toString(16).padStart(2,'0').toUpperCase());for(const id of page.ids)ids.add(id);
+    partial=partial||page.partial===true;hasNextPage=page.hasNextPage;
+    if(!page.hasNextPage)break;
+   }
+   if(pages.length)mode06={ids:[...ids],pages,hasNextPage,partial};
+  }
+  const mode09=decoder.modeSupport(await read('0900'),'mode09');
+  return {protocol,mode06,mode09};
  }
  async function scanDiagnostics(readCommand,decoder,supportedPids){
   const report={supportedPids,readiness:null,storedDtc:null,pendingDtc:null,permanentDtc:null,freezeFrame:{},freezeFrameEvidence:{},dtcEvidence:{}};
@@ -328,12 +349,12 @@
   });
   const liveButton=el('obdLive'),selfButton=el('obdSelfTest'),selfResult=el('obdSelfResult');
   selfButton?.closest?.('details')?.classList.add('obd-adapter-test');
-  let sessionTransport=null,sessionAdapterKey=null,capabilityReport=null,capabilityFingerprint=null,extendedModes={};
+  let sessionTransport=null,sessionAdapterKey=null,capabilityReport=null,capabilityFingerprint=null,extendedModes={},sessionProtocol=null;
   const observedPids=new Set();
   let sessionVehicle=null,retryCount=0,retryTimer=null,retrying=false,profileGeneration=0;
   function publishCapabilities(persist=false){
    const coverage=capabilitySnapshot({vehicleId:sessionVehicle,transport:sessionTransport,connected,advertised:advertisedSet,
-    observed:observedPids,pidDiscoveryComplete:supportedSet!==null,report:capabilityReport,extraModes:extendedModes,observedAt:Date.now()});
+    observed:observedPids,pidDiscoveryComplete:supportedSet!==null,report:capabilityReport,extraModes:extendedModes,protocol:sessionProtocol?.name,observedAt:Date.now()});
    const {observedAt,...evidence}=coverage,fingerprint=JSON.stringify(evidence);
    if(fingerprint!==capabilityFingerprint){
     capabilityFingerprint=fingerprint;
@@ -372,6 +393,8 @@
   const saveReport=doc.createElement('button');saveReport.type='button';saveReport.textContent=t('حفظ تقرير الفحص','Save inspection');saveReport.disabled=true;
   const probeModesButton=doc.createElement('button');probeModesButton.type='button';
   probeModesButton.textContent=t('تحقق من دعم التشخيص الإضافي','Check additional diagnostic support');
+  const monitorSelect=doc.createElement('select'),monitorRead=doc.createElement('button'),monitorResults=doc.createElement('ul');
+  monitorSelect.setAttribute('aria-label',t('معرف اختبار Mode 06','Mode 06 monitor ID'));monitorRead.type='button';monitorRead.textContent=t('قراءة نتيجة الاختبار','Read monitor result');monitorResults.className='obd-readiness';monitorResults.hidden=true;
   const vinButton=doc.createElement('button'),vinText=doc.createElement('p');
   vinButton.type='button';vinButton.textContent=t('قراءة رقم الهيكل مؤقتًا','Read VIN temporarily');vinButton.hidden=true;
   vinText.hidden=true;vinText.dir='ltr';vinText.className='obd-diagnostic-status';
@@ -407,8 +430,8 @@
     if(adapterTestRun===run){adapterTestRun=null;if(mark===token&&!closing){busy=false;controls()}}
    }
   };
-  tools.append(diagnosticButton,saveReport,detectButton,probeModesButton,vinButton,adapterTestButton);
-  advanced.append(vinText,adapterTestResult);
+  tools.append(diagnosticButton,saveReport,detectButton,probeModesButton,monitorSelect,monitorRead,vinButton,adapterTestButton);
+  advanced.append(vinText,adapterTestResult,monitorResults);
   const lab=doc.createElement('details'),labTitle=doc.createElement('summary');labTitle.textContent=t('ردود الحساسات الخام','Raw sensor responses');lab.append(labTitle,rawPid,rawRead);
   const history=doc.createElement('details'),historyTitle=doc.createElement('summary'),historyStatus=doc.createElement('p'),historyList=doc.createElement('div'),savedReport=doc.createElement('section');
   history.className='obd-history';historyTitle.textContent=t('سجل الفحوصات','Inspection history');historyStatus.setAttribute('role','status');
@@ -505,24 +528,41 @@
   };
   probeModesButton.onclick=async()=>{
    if(busy||!connected||live||isDriving()||doc.hidden)return;
-   busy=true;controls();const mark=token;
+   busy=true;extendedModes={};sessionProtocol=null;monitorSelect.replaceChildren();monitorResults.replaceChildren();monitorResults.hidden=true;controls();const mark=token;
+   const active=()=>mark===token&&connected&&!isDriving()&&!doc.hidden;
    try{
-    const decoder=root.TablohAdvancedObd;if(typeof decoder?.modeSupport!=='function')throw Error('decoder-unavailable');
-    const evidence={};
-    for(const [key,command] of [['mode06','0600'],['mode09','0900']]){
-     if(mark!==token||isDriving()||doc.hidden)return;
-     const parsed=decoder.modeSupport(await diagnostic(command),key);
-     if(mark!==token)return;
-     evidence[key]=parsed;
-    }
-    extendedModes=evidence;void publishCapabilities(true);
+    const decoder=root.TablohAdvancedObd;if(typeof decoder?.modeSupport!=='function'||typeof decoder?.adapterProtocol!=='function')throw Error('decoder-unavailable');
+    const evidence=await probeExtendedModes(diagnostic,decoder,active);
+    if(!active())return;
+    sessionProtocol=evidence.protocol;extendedModes={mode06:evidence.mode06,mode09:evidence.mode09};
+    for(const id of evidence.mode06?.ids||[]){const option=doc.createElement('option');option.value=option.textContent=id;monitorSelect.append(option)}
+    void publishCapabilities(true);
     const label=(key)=>evidence[key]?.partial?t('رد جزئي؛ التغطية غير مكتملة','Partial response; coverage incomplete'):evidence[key]?.ids.length?t('مُعلن','Advertised'):t('غير متحقق','Unverified');
     const ids=evidence.mode06?.ids||[];
-    advancedStatus.textContent='06 · '+label('mode06')+(ids.length?' · '+ids.join(', '):'')+(evidence.mode06?.hasNextPage?' · '+t('توجد صفحات إضافية لم تُفحص','Additional pages not checked'):'')+' · '+t('معرفات معلنة فقط، ليست نتائج اختبارات','Advertised IDs only, not test results')+'  |  09 · '+label('mode09')+'  |  05 · '+t('غير مختبر','Not probed');
+    advancedStatus.textContent=t('البروتوكول المعلن من المحول: ','Adapter-reported protocol: ')+(sessionProtocol?.name||t('غير متحقق','Unverified'))+' | 06 · '+label('mode06')+(ids.length?' · '+ids.join(', '):'')+(evidence.mode06?.hasNextPage?' · '+t('توجد صفحات إضافية لم تُفحص','Additional pages not checked'):'')+' · '+t('معرفات معلنة فقط، ليست نتائج اختبارات','Advertised IDs only, not test results')+'  |  09 · '+label('mode09')+'  |  05 · '+t('غير مختبر','Not probed');
    }catch{
     // The bridge may drop an errored transport; never present its old evidence as current.
-    if(mark===token){await close();advancedStatus.textContent=t('تعذر التحقق من دعم التشخيص الإضافي.','Additional diagnostic support could not be verified.');}
+    if(mark===token&&active()){await close();advancedStatus.textContent=t('تعذر التحقق من دعم التشخيص الإضافي.','Additional diagnostic support could not be verified.');}
    }finally{if(mark===token){busy=false;controls()}}
+  };
+  monitorSelect.onchange=()=>{monitorResults.replaceChildren();monitorResults.hidden=true};
+  monitorRead.onclick=async()=>{
+   const id=monitorSelect.value;
+   if(busy||live||!connected||isDriving()||doc.hidden||!sessionProtocol?.can||!extendedModes.mode06?.ids.includes(id))return;
+   const mark=token;busy=true;monitorResults.hidden=true;monitorResults.replaceChildren();controls();
+   try{
+    const raw=await diagnostic('06'+id);
+    if(mark!==token||!connected||isDriving()||doc.hidden)return;
+    const parsed=root.TablohAdvancedObd.mode06Tests(raw,id);
+    const heading=doc.createElement('li');heading.textContent=t('قيم خام بالنظام الست عشري؛ لم يُعتمد تحويل الوحدات أو نتيجة نجاح/فشل.','Raw hexadecimal values; scaling and pass/fail are not verified.');monitorResults.append(heading);
+    if(!parsed){const item=doc.createElement('li');item.textContent=t('لا يوجد رد صالح للاختبار.','No verified monitor response.');monitorResults.append(item)}
+    else{
+     if(parsed.partial){const item=doc.createElement('li');item.textContent=t('رد جزئي؛ النتائج التالية من السجلات المكتملة فقط.','Partial response; only complete records shown.');monitorResults.append(item)}
+     for(const row of parsed.tests){const item=doc.createElement('li');item.dir='ltr';item.textContent='MID '+row.mid+' · TID '+row.tid+' · UASID '+row.uasid+' · RAW 0x'+row.rawValue+' · MIN 0x'+row.rawMin+' · MAX 0x'+row.rawMax+(row.source?' · ECU '+row.source:'');monitorResults.append(item)}
+    }
+    monitorResults.hidden=false;
+   }catch{if(mark===token){await close();advancedStatus.textContent=t('تعذرت قراءة نتيجة Mode 06.','Mode 06 result read failed.')}}
+   finally{if(mark===token){busy=false;controls()}}
   };
   vinButton.onclick=async()=>{
    if(busy||!connected||live||isDriving()||doc.hidden||!extendedModes.mode09?.ids.includes('02'))return;
@@ -558,7 +598,7 @@
      mil:report.readiness?.mil===true?true:report.readiness?.partial!==true&&report.readiness?.mil===false?false:null
     }}));
     const coverage=capabilitySnapshot({vehicleId:sessionVehicle,transport:sessionTransport,connected,advertised:advertisedSet,
-     observed:observedPids,pidDiscoveryComplete:supportedSet!==null,report,extraModes:extendedModes,observedAt:Date.now()});
+     observed:observedPids,pidDiscoveryComplete:supportedSet!==null,report,extraModes:extendedModes,protocol:sessionProtocol?.name,observedAt:Date.now()});
     void publishCapabilities(true);
     renderDiagnostics(report);
     latestInspection=root.TablohObdProfiles?.normalizeInspection({...report,coverage:{...coverage,adapterKey:sessionAdapterKey},id:root.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2),at:Date.now(),transport:mode.value})||null;
@@ -850,6 +890,9 @@
    if(locked)for(const {fold} of powertrainViews.values())fold.open=false;
    detectButton.disabled=diagnosticButton.disabled=!connected||busy||live||closing||locked;
    probeModesButton.disabled=detectButton.disabled;
+   const monitorReady=connected&&sessionProtocol?.can&&!!extendedModes.mode06?.ids.length;
+   monitorSelect.hidden=monitorRead.hidden=!monitorReady;monitorSelect.disabled=monitorRead.disabled=!monitorReady||detectButton.disabled||doc.hidden;
+   if(!monitorReady||locked||doc.hidden){monitorResults.replaceChildren();monitorResults.hidden=true;}
    healthAction.disabled=diagnosticButton.disabled;
    adapterTestButton.disabled=detectButton.disabled||doc.hidden;
    if(locked||doc.hidden||!connected){if(adapterTestRun)adapterTestRun.cancelled=true;adapterTestResult.hidden=true;adapterTestResult.textContent='';}
@@ -922,7 +965,7 @@
    finally{if(mark===token&&!connected){plugin=null;busy=false;releaseClaim();controls()}}
   }
   async function close(message,retainingNative=false){
-   if(closing)return;closing=true;sessionTransport=null;sessionAdapterKey=null;capabilityReport=null;healthScanAt=null;healthScanning=false;extendedModes={};observedPids.clear();hideVin();rawPid.replaceChildren();supportedSet=null;advertisedSet=new Set();latestInspection=null;samples.clear();extraCursor=0;liveSchedule.cursor=0;advancedResults.hidden=true;advancedResults.textContent='';advancedStatus.textContent='';updateChartMetrics();resetChart();stopLive();token++;const old=plugin;plugin=null;connected=false;busy=false;
+   if(closing)return;closing=true;sessionTransport=null;sessionAdapterKey=null;capabilityReport=null;healthScanAt=null;healthScanning=false;extendedModes={};sessionProtocol=null;monitorSelect.replaceChildren();monitorResults.replaceChildren();monitorResults.hidden=true;observedPids.clear();hideVin();rawPid.replaceChildren();supportedSet=null;advertisedSet=new Set();latestInspection=null;samples.clear();extraCursor=0;liveSchedule.cursor=0;advancedResults.hidden=true;advancedResults.textContent='';advancedStatus.textContent='';updateChartMetrics();resetChart();stopLive();token++;const old=plugin;plugin=null;connected=false;busy=false;
    render(null);controls();
    try{if(!retainingNative)await old?.disconnect?.()}catch{}
    finally{releaseClaim();closing=false;controls()}
@@ -1037,7 +1080,7 @@
   root.addEventListener('pagehide',()=>clearTimeout(retryTimer));
   doc.addEventListener('visibilitychange',()=>{if(doc.hidden)clearTimeout(retryTimer)});
  }
- const api=Object.freeze({TRANSPORTS,PIDS,EXTRA,available,options,snapshot,livePollPlan,allowOptionalRead,selfTest,adapterPrecheck,adapterStabilityCheck,readingState,capabilitySnapshot,vehicleHealthSnapshot,powertrainEvidence,liveSeriesStats,recordedFuelEstimate,createLiveCapture,diagnosticAssistantEvidence,scanDiagnostics,init});
+ const api=Object.freeze({TRANSPORTS,PIDS,EXTRA,available,options,snapshot,livePollPlan,allowOptionalRead,selfTest,adapterPrecheck,adapterStabilityCheck,readingState,capabilitySnapshot,vehicleHealthSnapshot,powertrainEvidence,liveSeriesStats,recordedFuelEstimate,createLiveCapture,diagnosticAssistantEvidence,probeExtendedModes,scanDiagnostics,init});
  root.TablohObdTransports=api;
  if(typeof module!=='undefined'&&module.exports)module.exports=api;
  if(typeof document!=='undefined')document.addEventListener('DOMContentLoaded',init);
