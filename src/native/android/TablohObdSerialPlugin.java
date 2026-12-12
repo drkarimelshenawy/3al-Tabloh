@@ -50,7 +50,7 @@ import java.util.concurrent.RejectedExecutionException;
 public class TablohObdSerialPlugin extends Plugin {
     private static boolean diagnosticAllowed(String command,boolean confirmed){
         if("04".equals(command))return false; // Clearing is disabled regardless of bridge input.
-        return (command!=null&&command.matches("01[0-9A-F]{2}"))||java.util.Arrays.asList("0100","0120","0140","0101","03","07","0A","0600","0900","0902","020200","020500","020C00","020D00").contains(command);
+        return (command!=null&&command.matches("(?:01|06)[0-9A-F]{2}"))||java.util.Arrays.asList("ATDPN","0100","0120","0140","0101","03","07","0A","0600","0900","0902","020200","020500","020C00","020D00").contains(command);
     }
 
     private static final UUID SPP=UUID.fromString("00001101-0000-1000-8000-00805F9B34FB");
