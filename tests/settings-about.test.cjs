@@ -20,7 +20,7 @@ test('Android About contains only customer information, verified update entry an
  assert.ok(html.indexOf('settings-about-version')<html.indexOf('settings-about-update'));
  assert.ok(html.indexOf('settings-about-update')<html.indexOf('settings-about-credit'));
  assert.match(html,/data-appcore-update/);
- assert.match(source,/if\(approved\)showRelease\(approved\);else void check\(\)/);
+ assert.match(source,/if\(approved\)showRelease\(approved\);else if\(appCoreUpdateTask&&ongoing\(appCoreUpdateTask\.status\)\)showRelease\(appCoreUpdateTask\.release\);else void check\(\)/);
  const boot=read('src/app/09-reports-and-boot.part');
  assert.match(boot,/link&&window.TablohNativeApp===true\)\{event.preventDefault\(\);openAppCoreUpdate\(\)\}/);
  assert.doesNotMatch(html,/Firebase|pilot|تجريبي|تشخيص|إيقاف وحذف|notification/i);

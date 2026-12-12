@@ -52,8 +52,8 @@ test('map uses existing GPS and trip state, no additional watcher, raw coordinat
  assert.ok(js.includes("root.localStorage.setItem(PREF,'yes')"));
 });
 test('existing layout HTML/CSS remain untouched; new card content has scoped selectors',()=>{
- const css=read('cockpit/cockpit-v4.css'),live=read('cockpit/integration-live.js'),media=read('cockpit/smart-media.js');
+ const css=read('cockpit/cockpit-v4.css'),live=read('cockpit/integration-live.js'),nav=read('cockpit/hybrid-navigation.js'),media=read('cockpit/smart-media.js');
  assert.doesNotMatch(css,/\.auto-stage|\.auto-dock|\.auto-surface|\.precision-sidebar/);
- assert.ok(live.includes('root.TablohCockpitV4?.addMapControls(mapSettings)'));assert.ok(live.includes(".cockpit-v4-map,.cockpit-v4-map-control"));
+ assert.ok(nav.includes('root.TablohCockpitV4?.addMapControls(mapSettings)'));assert.ok(live.includes(".cockpit-v4-map,.cockpit-v4-map-control"));
  assert.ok(media.includes('cockpit-v4-media-time'));assert.ok(media.includes("action:'open'"));assert.ok(media.includes("title.dir='auto'"));
 });
