@@ -79,12 +79,11 @@ function install(){
  };
  for(const event of ['online','offline','pageshow'])root.addEventListener(event,refreshNetwork);
  refreshNetwork();
- const [gps,obd]=bar.querySelectorAll('button');
+ const gps=bar.querySelector('button');
  root.addEventListener('tabloh-gps-fix',e=>{
   const {phase,fix}=e.detail||{};
   if(gps)gps.dataset.proSignal=fix&&['located','tracking'].includes(phase)?'good':(['waiting','weak','recovering','approximate'].includes(phase)?'weak':'off');
  });
- root.addEventListener('tabloh-obd-readings',e=>{if(obd)obd.dataset.proSignal=e.detail?.connected===true?'good':'off'});
  root.addEventListener('tabloh-trip-summary',e=>{
   const trip=e.detail;
   badge.dataset.trip=trip?.phase==='running'?'running':trip?.phase==='paused'?'paused':'idle';

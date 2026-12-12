@@ -20,13 +20,44 @@ function obdReading(metric,session,coverage,now=Date.now()){
  const value=row?.reading?.value;
  if(Number.isFinite(value)&&value>=min&&value<=max&&row.reading.unit?.toLowerCase?.()===unit.toLowerCase()&&
     Number.isFinite(row.timestamp)&&row.timestamp<=now&&now-row.timestamp<=MAX_AGE)return {status:'live',value};
- if(coverage?.connected===true&&coverage.pidDiscoveryComplete===true&&Array.isArray(coverage.supportedPids)&&!coverage.supportedPids.includes(pid))
+ if(coverage?.connected===true&&coverage.pidDiscoveryComplete===true&&Array.isArray(coverage.supportedPids)&&!coverage.supportedPids.includes(pid)&&!(Array.isArray(coverage.observedPids)&&coverage.observedPids.includes(pid)))
   return {status:'unsupported',value:null};
  return {status:'unavailable',value:null};
 }
-if(typeof module==='object'&&module.exports)module.exports={speedReading,obdReading,metrics};
+
+const signalMetrics=[...metrics,['0D','','','km/h',0,255,0]];
+function obdSignal(session,now=Date.now()){
+ if(session?.connected!==true)return 'off';
+ const rows=Array.isArray(session.rows)?session.rows.filter(row=>row?.reading?.source==='obd-mode01-response'):[];
+ return signalMetrics.some(metric=>obdReading(metric,{connected:true,rows},null,now).status==='live')?'good':'weak';
+}
+if(typeof module==='object'&&module.exports)module.exports={speedReading,obdReading,obdSignal,metrics};
+root.TablohObdSignal=Object.freeze({state:obdSignal});
 const doc=root.document;
 if(!doc)return;
+doc.addEventListener('tabloh-cockpit-ready',()=>queueMicrotask(()=>{
+ const badge=doc.querySelector('.auto-signals [data-obd-signal]');
+ const say=(ar,en)=>doc.documentElement.lang==='en'?en:ar;
+ let session=null,expiry=null;
+ function render(){
+  clearTimeout(expiry);expiry=null;
+  if(!badge)return;
+  const now=Date.now(),state=obdSignal(session,now);
+  const label=state==='good'?say('OBD: قراءات حديثة','OBD: Fresh readings'):state==='weak'?say('OBD: متصل بلا قراءات حديثة','OBD: Connected, no fresh readings'):say('OBD: غير متصل','OBD: Disconnected');
+  if(badge.dataset.proSignal!==state)badge.dataset.proSignal=state;
+  if(badge.title!==label){badge.title=label;badge.setAttribute('aria-label',label)}
+  if(state==='good'){
+   const times=session.rows.filter(row=>row?.reading?.source==='obd-mode01-response'&&Number.isFinite(row.timestamp)&&row.timestamp<=now&&now-row.timestamp<=MAX_AGE).map(row=>row.timestamp+MAX_AGE+1);
+   if(times.length)expiry=setTimeout(render,Math.max(1,Math.min(...times)-now));
+  }
+ }
+ function reset(){session=null;render()}
+ root.addEventListener('tabloh-obd-readings',event=>{if(!doc.hidden){session=event.detail;render()}});
+ root.addEventListener('tabloh-active-vehicle',reset);
+ root.addEventListener('pagehide',reset);
+ doc.addEventListener('visibilitychange',()=>{if(doc.hidden)reset()});
+ render();
+}),{once:true});
 doc.addEventListener('tabloh-cockpit-ready',()=>queueMicrotask(()=>{
  const target=doc.querySelector('#cockpit-settings-drive-speed .settings-deck-rows');
  if(doc.body.dataset.runtime!=='drive'||!target)return;
@@ -64,7 +95,8 @@ doc.addEventListener('tabloh-cockpit-ready',()=>queueMicrotask(()=>{
   for(const view of views){
    if(view.panel.hasAttribute?.('data-pro-suppressed'))continue;
    if(view.speedField)write(view.speedField,current?current.value+' km/h · '+current.source:say('غير متاحة','Unavailable'));
-   write(view.connection,visibleSession?.connected===true?say('المحول متصل','Adapter connected'):say('المحول غير متصل','Adapter disconnected'));
+   const signal=obdSignal(visibleSession,now);
+   write(view.connection,signal==='good'?say('قراءات حديثة','Fresh readings'):signal==='weak'?say('المحول متصل بلا قراءات حديثة','Adapter connected, no fresh readings'):say('المحول غير متصل','Adapter disconnected'));
   }
   clearTimeout(timer);timer=null;
   // One shot expiry, not an idle polling interval.
@@ -84,6 +116,7 @@ doc.addEventListener('tabloh-cockpit-ready',()=>queueMicrotask(()=>{
  });
  doc.addEventListener('visibilitychange',()=>{if(doc.hidden)suspend()});
  root.addEventListener('pagehide',suspend);
+ root.addEventListener('tabloh-active-vehicle',suspend);
  doc.addEventListener('tabloh-pro-layout-changed',paint);
  paint();
 }),{once:true});

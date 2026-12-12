@@ -38,3 +38,5 @@ body.precision-ui[data-runtime=drive][data-drive-skin=oled] .pro-drive-obd,
 body.precision-ui[data-runtime=drive][data-drive-skin=oled] .pro-drive-obd dl>div{
  background:#000;color:#edf6f7;border-color:#47616f
 }
+.auto-signals [data-obd-signal][data-pro-signal="good"]{box-shadow:inset 0 -2px #78c9af}
+.auto-signals [data-obd-signal][data-pro-signal="weak"]{box-shadow:inset 0 -2px #dfae79}
