@@ -29,3 +29,12 @@
 }
 
 .autohome-card-content{box-sizing:border-box;min-inline-size:0;min-block-size:0;inline-size:100%;block-size:100%;border-radius:inherit}
+
+.ah-obd{display:grid;gap:8px}
+.ah-obd-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.ah-obd-card{display:flex;flex-direction:column;gap:3px;padding:8px;border-radius:12px;background:rgba(255,255,255,.06);min-width:0}
+.ah-obd-title{font-size:.68rem;opacity:.72}
+.ah-obd-value{font-size:.82rem;line-height:1.35;overflow-wrap:anywhere}
+.ah-obd-codes{font-size:.68rem;opacity:.8}
+.ah-obd-card[data-state=attention] .ah-obd-value{color:#ffcf8a}
+.ah-obd-card[data-state=empty] .ah-obd-value{opacity:.7}

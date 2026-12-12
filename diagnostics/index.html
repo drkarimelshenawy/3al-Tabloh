@@ -27,6 +27,8 @@
  <script src="ecu-discovery.js?v=1" defer></script>
  <script src="obd-clear-dtc.js?v=1" defer></script>
  <script src="vehicle-health.js?v=1" defer></script>
+ <script src="connection-diagnostics.js?v=1" defer></script>
+ <script src="obd-data-controls.js?v=1" defer></script>
  <script src="obd-pid-core.js?v=3" defer></script>
  <script src="advanced-core.js?v=2" defer></script>
  <script src="../cockpit/obd-wifi.js?v=1" defer></script>
@@ -154,6 +156,10 @@
      <summary data-ar="صحة المركبة" data-en="Vehicle health">صحة المركبة</summary>
      <section id="obd-health" class="obd-health"></section>
     </details>
+    <details class="obd-panel obd-overview-fold">
+     <summary data-ar="البيانات والخصوصية" data-en="Data and privacy">البيانات والخصوصية</summary>
+     <section id="obd-data-controls" class="obd-data-controls"></section>
+    </details>
     <details class="obd-panel obd-safety obd-overview-fold">
      <summary data-ar="إرشادات قبل الفحص" data-en="Before you scan">إرشادات قبل الفحص</summary>
      <p data-ar="الكود بداية الفحص، مش حكم على القطعة. لا تمسح الكود أو تستبدل قطعة اعتمادًا على الوصف وحده." data-en="A code starts the diagnosis. It does not identify a failed part. Do not clear a code or replace a part based on its description alone.">الكود بداية الفحص، مش حكم على القطعة. لا تمسح الكود أو تستبدل قطعة اعتمادًا على الوصف وحده.</p>
@@ -175,7 +181,11 @@
    <h1 id="obd-connection-title" tabindex="-1" data-ar="اتصال المحوّل" data-en="Adapter connection">اتصال المحوّل</h1>
    <p data-ar="اختار طريقة توصيل المحوّل والسيارة متوقفة. الفحص للقراءة فقط." data-en="Choose how to connect your adapter while parked. Scans are read-only.">اختار طريقة توصيل المحوّل والسيارة متوقفة. الفحص للقراءة فقط.</p>
   </header>
-  <section id="obdWifi">
+  <section class="obd-panel" id="obd-connection-diagnostics-panel">
+  <header class="obd-section-title"><div><p class="obd-kicker" data-ar="تشخيص الاتصال" data-en="CONNECTION DIAGNOSTICS">تشخيص الاتصال</p><h2 data-ar="حالة الجلسة" data-en="Session state">حالة الجلسة</h2></div></header>
+  <section id="obd-connection-diagnostics" class="obd-connection-diagnostics"></section>
+ </section>
+ <section id="obdWifi">
    <section class="obd-panel obd-connection-card" aria-labelledby="obd-connection-config">
     <h2 id="obd-connection-config" data-ar="إعداد الاتصال" data-en="Connection setup">إعداد الاتصال</h2>
     <div class="obd-transport-box"><label for="obdTransport" data-ar="وسيلة الاتصال" data-en="Connection method">وسيلة الاتصال</label>
