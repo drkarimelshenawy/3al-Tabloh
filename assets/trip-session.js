@@ -36,7 +36,38 @@
   }
   return {...totals,days:[...days.values()].sort((a,b)=>b.date-a.date)};
  }
- if(typeof module==='object'&&module.exports)module.exports={statistics};
+
+ // A time-window match is context, not proof an issue started during a journey.
+ function tripInspectionWindow(trip,activeVehicleId){
+  if(!trip||trip.unavailable||trip.phase!=='finished'||typeof activeVehicleId!=='string'||!activeVehicleId||trip.vehicleId!==activeVehicleId)return null;
+  const {startedAt,endedAt}=trip;
+  if(![startedAt,endedAt].every(at=>Number.isSafeInteger(at)&&at>0&&at<=8640000000000000)||endedAt<=startedAt)return null;
+  return {startedAt,endedAt};
+ }
+ function tripInspectionSummaries(trip,activeVehicleId,reports){
+  const window=tripInspectionWindow(trip,activeVehicleId);
+  if(!window||!Array.isArray(reports))return null;
+  const seen=new Set(),rows=[];
+  for(const report of reports.slice(0,20)){
+   if(typeof report?.id!=='string'||!report.id||seen.has(report.id)||!Number.isSafeInteger(report.at)||report.at<window.startedAt||report.at>window.endedAt)continue;
+   if(Object.hasOwn(report,'vehicleId')&&report.vehicleId!==activeVehicleId)continue;
+   seen.add(report.id);
+   const partial=report.dtcEvidence?.storedDtc?.partial===true;
+   const codes=report.storedDtc;
+   const verified=Array.isArray(codes)&&codes.length<=256&&Array.from(codes).every(c=>typeof c==='string'&&/^[PCBU][0-3][0-9A-F]{3}$/.test(c));
+   rows.push({at:report.at,status:partial?'partial':!verified?'unverified':codes.length?'codes':'none-reported',count:verified?new Set(codes).size:null});
+  }
+  return rows.sort((a,b)=>b.at-a.at);
+ }
+ async function readTripInspections(trip,profiles,canDisplay){
+  if(!canDisplay()||typeof trip?.vehicleId!=='string')return null;
+  const vehicle=await profiles.current();
+  if(!canDisplay()||!tripInspectionWindow(trip,vehicle))return null;
+  const reports=await profiles.listInspections(vehicle);
+  if(!canDisplay()||await profiles.current()!==vehicle||!canDisplay())return null;
+  return tripInspectionSummaries(trip,vehicle,reports);
+ }
+ if(typeof module==='object'&&module.exports)module.exports={statistics,tripInspectionWindow,tripInspectionSummaries,readTripInspections};
  async function availableStatsRows(){
   const api=plugin(),rowMap=new Map();let nativeOk=false,mirrorOk=false,partial=false;
   if(api)try{
@@ -290,7 +321,7 @@
     history.replaceChildren();let older=null;
      if(cockpit&&!rows.length&&!unreadable.length){const empty=doc.createElement('p');empty.textContent=say('مفيش رحلات محفوظة للمركبة دي.','No saved trips for this vehicle.');history.append(empty)}
      if(unreadable.length){const warning=doc.createElement('p');warning.textContent=say('تعذرت قراءة بعض ملفات الرحلات، ولم تُحذف: ','Some trip files could not be read and were not deleted: ')+unreadable.length;history.append(warning)}for(const [index,row] of rows.slice(0,100).entries()){
-     const p=doc.createElement(cockpit?'article':'p'),date=new Date(row.startedAt);
+     const p=doc.createElement(cockpit?'article':'div'),date=new Date(row.startedAt);
      const km=(row.distanceM||0)/1000,min=Math.floor((row.durationMs||0)/60000);
      if(cockpit){
       const stamp=doc.createElement('time'),vehicle=doc.createElement('bdi'),metrics=doc.createElement('div');
@@ -301,6 +332,38 @@
       p.append(vehicle,stamp,metrics);
      }else p.textContent=[date.toLocaleString(),row.vehicleLabel||row.vehicleId,km.toFixed(2)+' km',min+' min'].join(' · ');
     if(row.recordRoute||row.pointCount>=2){const view=doc.createElement('button');view.type='button';view.textContent=row.routeTruncated?say('عرض المسار المسجل (محدود)','View recorded route (truncated)'):say('عرض مسار GPS المسجل','View recorded GPS route');view.onclick=()=>void viewRoute(row.id);p.append(view)}
+
+     // Query only when opened, for the active vehicle and the selected finished trip.
+     const profiles=root.TablohObdProfiles;
+     if(profiles&&tripInspectionWindow(row,row.vehicleId)){
+      const logs=doc.createElement('details'),caption=doc.createElement('summary'),contents=doc.createElement('div');
+      logs.className='trip-obd-reports';caption.textContent=say('فحوصات OBD المحفوظة خلال وقت الرحلة','Saved OBD checks within this trip’s time window');
+      contents.setAttribute('role','status');logs.append(caption,contents);p.append(logs);
+      let token=0;
+      const allowed=()=>logs.isConnected&&logs.open&&!doc.hidden&&doc.body?.dataset.drivingSafety!=='active';
+      logs.addEventListener('toggle',async()=>{
+       const mark=++token;contents.replaceChildren();
+       if(!logs.open)return;
+       if(!allowed()){logs.open=false;return}
+       contents.textContent=say('جارٍ قراءة سجل المركبة…','Reading this vehicle’s saved history…');
+       try{
+        const checks=await readTripInspections(row,profiles,()=>mark===token&&allowed());
+        if(mark!==token||!allowed())return;
+        if(checks===null){contents.textContent=say('الفحوصات متاحة للمركبة النشطة فقط.','Checks are available for the active vehicle only.');return}
+        contents.textContent=checks.length?say('الربط بالتوقيت فقط؛ ليس دليلًا إن العطل بدأ أثناء الرحلة.','Matched by time only; this does not show when a fault began.'):
+         say('لا توجد فحوصات محفوظة في وقت الرحلة.','No saved checks in this time window.');
+        if(checks.length){
+         const list=doc.createElement('ul');
+         for(const check of checks){
+          const item=doc.createElement('li'),when=new Date(check.at).toLocaleString(en?'en-GB':'ar-EG',{dateStyle:'short',timeStyle:'short'});
+          const states={partial:say('رد ناقص','Partial reply'),unverified:say('غير متحقق','Unverified response'),codes:say('أكواد محفوظة: ','Stored codes: ')+check.count,'none-reported':say('لم تظهر أكواد محفوظة','No stored codes reported')};
+          item.textContent=when+' · '+states[check.status];list.append(item);
+         }
+         contents.append(list);
+        }
+       }catch{if(mark===token&&allowed())contents.textContent=say('تعذرت قراءة الفحوصات المحفوظة.','Could not read saved checks.')}
+      });
+     }
      if(cockpit&&index>=3){
       if(!older){const fold=doc.createElement('details'),label=doc.createElement('summary');fold.className='trip-older';label.textContent=say('رحلات أقدم','Older trips');older=doc.createElement('div');older.className='trip-history-list';fold.append(label,older);history.append(fold)}
       older.append(p);
@@ -322,12 +385,16 @@
    }catch(error){text.textContent=say('تعذر عرض المسار: ','Could not display route: ')+error.message}finally{db?.close()}
   }
   let timer=setInterval(()=>{if(!doc.hidden)void render()},2000);
-  doc.addEventListener('visibilitychange',()=>{if(doc.hidden){if(!prefs.background&&current.phase==='running')void control('pause').catch(()=>{})}else{void render();void refreshHistory()}});
+  function closeInspectionDetails(){
+   for(const panel of history.querySelectorAll('.trip-obd-reports[open]')){panel.lastElementChild?.replaceChildren();panel.open=false}
+  }
+  if(root.MutationObserver&&doc.body)new root.MutationObserver(()=>{if(doc.body.dataset.drivingSafety==='active')closeInspectionDetails()}).observe(doc.body,{attributes:true,attributeFilter:['data-driving-safety']});
+  doc.addEventListener('visibilitychange',()=>{if(doc.hidden){closeInspectionDetails();if(!prefs.background&&current.phase==='running')void control('pause').catch(()=>{})}else{void render();void refreshHistory()}});
   root.addEventListener('pagehide',()=>{clearInterval(timer);timer=null;if(!prefs.background&&current.phase==='running')void control('pause').catch(()=>{})});
   root.addEventListener('pageshow',()=>{if(!timer)timer=setInterval(()=>{if(!doc.hidden)void render()},2000)});
   let lastAutoAttempt=0;
   root.addEventListener('tabloh-speed',event=>{if(!autoArmed){if(event.detail&&event.detail.kmh<=2){standstillAt=standstillAt??Date.now();if(Date.now()-standstillAt>=30000){autoArmed=true;try{root.localStorage.removeItem(autoStopKey)}catch{}}}else standstillAt=null;}if(autoArmed&&Date.now()-lastAutoAttempt>60000&&prefs.autoStart&&!doc.hidden&&!busy&&plugin()&&!['running','paused'].includes(current.phase)&&event.detail?.kmh>=10){lastAutoAttempt=Date.now();void request('start',true)}});
-  root.addEventListener('tabloh-active-vehicle',()=>{void render();void refreshHistory()});
+  root.addEventListener('tabloh-active-vehicle',()=>{closeInspectionDetails();void render();void refreshHistory()});
   void render();void refreshHistory();
  });
 })(typeof globalThis!=='undefined'?globalThis:this);

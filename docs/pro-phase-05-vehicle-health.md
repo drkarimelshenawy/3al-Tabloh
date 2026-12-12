@@ -108,3 +108,9 @@ The service worker pre-cache now uses the exact controller, notice and report-sc
 The same four frame-00 fields now distinguish no verified reply, recognizable partial reply, conflicting valid replies, and verified agreement. No candidate reading or ECU identifier is exposed when answers conflict. The distinctions carry through diagnosis, saved inspections, existing backups, PDF text and CSV. Older reports without evidence remain readable; verified zero is preserved. No new commands, mode unlock, migration, or download. Cache versions align the changed script URLs.
 
 57 targeted Node tests passed across the integrated decoder, diagnostics, reports, CSV and Live Data. Android PDF rendering and physical vehicle reply behavior remain unverified. No APK or Actions dispatch requested.
+
+## Saved diagnostics in trip history
+
+Finished tracked trips in the cockpit and trip journal can show an on-demand summary of saved OBD checks for the active vehicle, matched by the trip's recorded start/end timestamps. No scans are initiated, no native session is started, and nothing is saved twice or automatically sent. A timing match does not establish fault onset. Rows distinguish confirmed stored-code count, no codes reported, partial and unverified results. They do not include the code strings, VIN, adapter data, GPS route or internal identifiers. Abort display if the view closes, vehicle changes or the app's driving lock engages. Missing intervals or another vehicle do not match.
+
+6 targeted Node tests passed covering trip-window boundaries, vehicle isolation, partial evidence and existing trip controls. Hardware and Android rendering remain pending. No APK/CI dispatch.
