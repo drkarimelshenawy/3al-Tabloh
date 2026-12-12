@@ -48,14 +48,17 @@
  if(!root.document)return;
  const doc=root.document;
  function node(tag,cls,text){const element=doc.createElement(tag);if(cls)element.className=cls;if(text!==undefined)element.textContent=text;return element}
- function read(){try{return normalize(JSON.parse(root.localStorage?.getItem(KEY)||'null'))}catch{return normalize(null)}}
+ let musicFactor=1;
+ function applyMusic(levels){const player=doc.getElementById('mediaPlayer');if(player)player.volume=normalize(levels).music/100*musicFactor}
+ function setMusicFactor(factor){if(Number.isFinite(factor)){musicFactor=Math.max(0,Math.min(1,factor));applyMusic(read(root.localStorage))}}
+ root.TablohMediaLevels={...api,setMusicFactor};
  function write(levels){try{root.localStorage?.setItem(KEY,JSON.stringify(normalize(levels)))}catch{}}
- function sync(){const levels=read(root.localStorage);bindPlayers(levels,{music:doc.getElementById('mediaPlayer')});root.dispatchEvent(new CustomEvent('tabloh-media-levels-change',{detail:{levels}}));return levels}
+ function sync(){const levels=read(root.localStorage);applyMusic(levels);root.dispatchEvent(new CustomEvent('tabloh-media-levels-change',{detail:{levels}}));return levels}
  function render(){
   const host=doc.getElementById('media-levels');
   if(!host)return;
   const lang=doc.documentElement.lang==='en'?'en':'ar';
-  let levels=read();
+  let levels=read(root.localStorage);
   host.replaceChildren();
   host.append(node('p','obd-settings-note',L({ar:'مستويات لمحطاتنا إحنا بس. صوت الموبايل العام بيفضل بزرار الصوت بتاعك.',en:'Levels for our own streams only. The phone\'s own media stream stays with your volume keys.'},lang==='en')));
   for(const row of rows(lang)){
@@ -73,5 +76,5 @@
   }
  }
  doc.addEventListener('DOMContentLoaded',()=>{sync();render()});
- root.addEventListener('tabloh-media-levels-change',event=>{const levels=event.detail?.levels;if(levels)bindPlayers(levels,{music:doc.getElementById('mediaPlayer')})});
+ root.addEventListener('tabloh-media-levels-change',event=>{const levels=event.detail?.levels;if(levels)applyMusic(levels)});
 })(typeof globalThis!=='undefined'?globalThis:this);

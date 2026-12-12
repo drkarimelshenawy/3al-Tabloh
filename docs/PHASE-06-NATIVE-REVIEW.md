@@ -7,14 +7,20 @@ Base: 3afb125c14f9d3448cabfc64515e8c676b6d45dd. This branch does not modify or p
 - The Android system picker grants read access only to files explicitly selected by the user. No global audio permission, no scanning or uploads, and no file URIs are sent to JavaScript or kept for reboot. Loading never autoplays. The library can open audio from mounted storage **when** the system document picker exposes it; this is not a full USB host browser.
 - The existing cockpit controller and Media Center render the observed native queue and issue supported play/pause/seek/skip/repeat/shuffle/stop operations, while the original web player and third-party session bridge remain. The Garage/OBD changes are inherited unchanged. Release identity, signing and AppCore were not modified.
 
+## App-owned audio priority: first real playback pass (24–29)
+- The parked Media Center adhan preview and alert tone now attenuate the app's actual web/Android music to 30% of the current music level. A simultaneous alert also attenuates the adhan preview; the alert and adhan release independently. This changes only the app's own player gain, not system volume or third-party players.
+- Completion, Stop, failure, page hide, and driving-lock changes release the interruption. The selected adhan file URL is revoked and a second preview of the same kind cannot overlap. Android also bounds the gain lease so an interrupted WebView cannot leave the service permanently quiet. Restore changes gain only, never restarts playback.
+- This does not wire scheduled adhan, real vehicle/OBD notifications, native navigation TTS, or call/system interruption priority into a shared coordinator. No behavior for those paths is inferred from the preview or the reference APK.
+
 ## Android acceptance still required
 1. Select local audio, verify no autoplay, then play/seek/skip. Pause via notification and stop from both UI and notification. Check that Stop clears the session and notification and that activity relaunch does not start audio.
 2. With the track playing, lock the screen, switch to another app, return to Drive and AutoHome, and test wired/Bluetooth media buttons where available. Disconnect audio output and verify the player does not unexpectedly continue on the loudspeaker. Bluetooth routing is system-managed, not a separate in-app source.
-3. Test denied/canceled picker, unsupported media, mounted storage availability, real audio focus, larger inputs, external player interactions, and retention of existing preferences. Use a parked device or simulator for input tests. Record actual Android/vehicle hardware, results and limitations.
+3. With parking mode active and app-owned music playing, play/stop an adhan preview, overlap the alert, adjust music volume, leave the page and repeat with audio off. Check external music and system volume stay unchanged, and independently validate phone-call/audio-focus behavior.
+4. Test denied/canceled picker, unsupported media, mounted storage availability, real audio focus, larger inputs, external player interactions, and retention of existing preferences. Use a parked device or simulator for input tests. Record actual Android/vehicle hardware, results and limitations.
 
 ## Remaining Phase 06 work
-- Native compile and end-to-end device tests are a separate acceptance gate; focused JavaScript and configuration tests do not prove Android behavior.
-- Real navigation/adhan/alert ducking and focus transitions need joint native/WebView integration and device tests; priority fixtures are not device evidence.
+- The first Media3 commit compiled successfully in run 49029699069. The later output observer and preview ducking need a fresh compile and physical acceptance. JavaScript and configuration tests do not prove Android behavior.
+- Navigation, scheduled adhan, vehicle alerts and real system focus transitions still need dedicated integration/device tests; the in-app preview is implemented, not field-verified.
 - Approved internet stream catalogue/licensing; no claimed FM tuner, dedicated Bluetooth/USB library, full route chooser, artwork cache, or background restart after process death. Platform/hardware capability must be established before describing those items as supported.
 - Physical audio/head-unit QA, screenshots and baseline CPU/RAM/power measurements remain open. The previous 58-section Phase 06 matrix remains the baseline rather than implicitly marking uncovered items complete.
 

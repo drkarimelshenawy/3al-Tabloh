@@ -5,6 +5,7 @@
  const STREAMS=['music','guidance','adhan','alerts'];
  const PRIORITY={music:0,guidance:1,adhan:2,alerts:3};
  const L=(value,en)=>value[en?'en':'ar'];
+ const MUSIC_DUCK=0.30,ADHAN_DUCK=0.25,ADHAN_LIMIT=360000,ALERT_LIMIT=2000;
  function channelVolume(levels,name){
   const levelsApi=root.TablohMediaLevels;
   const normalized=levelsApi&&typeof levelsApi.normalize==='function'?levelsApi.normalize(levels):levels;
@@ -15,9 +16,9 @@
  function plan({channel='music',playing=false,levels=null}={}){
   const ours=STREAMS.includes(channel)?channel:'music';
   const volume=channelVolume(levels,ours);
-  const ducksMusic=playing===true&&ours!=='music';
+  const ducksMusic=playing===true&&ours!=='music'&&volume>0;
   return {channel:ours,volume,ducksMusic,
-   duckedVolume:ducksMusic?Math.round(channelVolume(levels,'music')*100)/100:null,
+   duckedVolume:ducksMusic?channelVolume(levels,'music')*MUSIC_DUCK:null,
    silent:volume===0,
    reason:volume===0?L({ar:'المستوى صفر، فالصوت مقفول.',en:'The level is zero, so this stays silent.'},false)
     :L({ar:'بيتشغّل على مستواه إحنا، مش مستوى الموبايل.',en:'Plays at our own level, not the phone stream.'},false)};
@@ -29,10 +30,27 @@
  function adhanFile(file){
   const name=typeof file?.name==='string'?file.name.trim().slice(0,120):'';
   const type=typeof file?.type==='string'?file.type:'';
-  if(!name)return null;
+  if(!name||!type.startsWith('audio/')||!Number.isFinite(file.size)||file.size<=0||file.size>100*1024*1024)return null;
   return {name,type:type.startsWith('audio/')?type:'audio/*',size:Number.isFinite(file.size)?file.size:0};
  }
- const api={STREAMS,PRIORITY,channelVolume,plan,tone,adhanFile};
+ function createMix(apply,now=Date.now){
+  const active=new Map();let before='';
+  function sync(){
+   const adhan=active.has('adhan'),alert=active.has('alerts');
+   const state={music:adhan||alert?MUSIC_DUCK:1,adhan:alert?ADHAN_DUCK:1,
+    maxMs:active.size?Math.max(1,Math.max(...active.values())-now()):0};
+   const key=JSON.stringify(state);
+   if(key!==before){before=key;apply(state)}
+  }
+  function begin(channel,maxMs){
+   if(!['adhan','alerts'].includes(channel)||active.has(channel)||!Number.isFinite(maxMs)||maxMs<=0)return null;
+   active.set(channel,now()+maxMs);sync();
+   let ended=false;
+   return ()=>{if(!ended){ended=true;active.delete(channel);sync()}};
+  }
+  return {begin};
+ }
+ const api={STREAMS,PRIORITY,channelVolume,plan,tone,adhanFile,createMix};
  root.TablohMediaStreams=api;
  if(typeof module==='object'&&module.exports)module.exports=api;
  if(!root.document)return;
@@ -40,7 +58,16 @@
  const say=(ar,text)=>doc.documentElement.lang==='en'?text:ar;
  function node(tag,cls,text){const element=doc.createElement(tag);if(cls)element.className=cls;if(text!==undefined)element.textContent=text;return element}
  function levels(){return root.TablohMediaLevels?.read?.(root.localStorage)||null}
- let adhan=null;
+ let adhan=null,activeAdhan=null,activeAlert=null,adhanFactor=1;
+ const mix=createMix(({music,adhan:factor,maxMs})=>{
+  adhanFactor=factor;
+  if(adhan)adhan.volume=channelVolume(levels(),'adhan')*adhanFactor;
+  root.TablohMediaLevels?.setMusicFactor?.(music);
+  void root.TablohNativeLocal?.interruptionGain?.(music,maxMs)?.catch(()=>{});
+ });
+ const parked=()=>!doc.hidden&&doc.body.dataset.drivingSafety!=='active';
+ const failed=(ar,en)=>({played:false,reason:say(ar,en)});
+ const unavailable=()=>failed('التجربة متاحة وإنت واقف بس.','This preview is available only while parked.');
  function adhanPlayer(){
   if(adhan&&adhan.isConnected)return adhan;
   adhan=doc.getElementById('mediaAdhan')||node('audio');
@@ -48,38 +75,62 @@
   if(!adhan.isConnected)doc.body.append(adhan);
   return adhan;
  }
- function playAdhan(file){
+ async function playAdhan(file){
+  if(!parked())return unavailable();
+  if(activeAdhan)return failed('الأذان شغّال بالفعل.','Adhan is already playing.');
   const chosen=adhanFile(file);
-  if(!chosen)return {played:false,reason:say('اختار ملف أذان من جهازك الأول.','Choose an adhan audio file from your device first.')};
-  const player=adhanPlayer(),decision=plan({channel:'adhan',playing:true,levels:levels()});
-  player.volume=decision.volume;
-  if(!player.getAttribute('src')){player.src=root.URL.createObjectURL(file);player.dataset.local='true'}
-  const duck=doc.getElementById('mediaPlayer'),before=duck?duck.volume:null;
-  if(duck&&!duck.paused)duck.volume=Math.round(duck.volume*0.3*100)/100;
-  const restore=()=>{if(duck&&Number.isFinite(before))duck.volume=before};
-  player.addEventListener('ended',restore,{once:true});
-  const started=player.play?.();
-  if(started&&typeof started.catch==='function')started.catch(()=>restore());
-  root.dispatchEvent(new CustomEvent('tabloh-media-stream',{detail:{channel:'adhan',played:true,name:chosen.name}}));
-  return {played:true,volume:decision.volume,name:chosen.name};
- }
- function stopAdhan(){
-  if(adhan&&!adhan.paused)adhan.pause();
-  return {stopped:true};
- }
- function alert(){
-  const decision=plan({channel:'alerts',playing:true,levels:levels()});
-  if(decision.silent)return {played:false,reason:decision.reason};
-  const Context=root.AudioContext||root.webkitAudioContext;
-  if(!Context)return {played:false,reason:say('الجهاز مش بيدعم توليد النغمة.','This device cannot generate the tone.')};
+  if(!chosen)return failed('اختار ملف صوت من جهازك (لحد 100 ميجابايت).','Choose an audio file up to 100 MB.');
+  const decision=plan({channel:'adhan',playing:true,levels:levels()});
+  if(decision.silent)return failed('مستوى الأذان صفر.','The adhan level is zero.');
+  const player=adhanPlayer();let url,release,timeout,closed=false;
+  const cleanup=()=>{
+   if(closed)return;
+   closed=true;activeAdhan=null;root.clearTimeout(timeout);
+   for(const event of ['ended','error','pause'])player.removeEventListener(event,cleanup);
+   player.pause();player.removeAttribute('src');player.load();
+   if(url)root.URL.revokeObjectURL(url);
+   release?.();
+  };
   try{
-   const context=new Context(),spec=tone(levels()?.alerts??100),oscillator=context.createOscillator(),gain=context.createGain();
+   activeAdhan=cleanup;
+   url=root.URL.createObjectURL(file);
+   player.volume=decision.volume*adhanFactor;
+   player.src=url;
+   for(const event of ['ended','error','pause'])player.addEventListener(event,cleanup,{once:true});
+   release=mix.begin('adhan',ADHAN_LIMIT);
+   timeout=root.setTimeout(cleanup,ADHAN_LIMIT);
+   await player.play();
+  }catch{cleanup();return failed('تعذر تشغيل ملف الأذان.','Could not play the adhan audio file.')}
+  if(closed)return failed('الأذان اتوقف.','Adhan was stopped.');
+  root.dispatchEvent(new CustomEvent('tabloh-media-stream',{detail:{channel:'adhan',played:true}}));
+  return {played:true,volume:decision.volume};
+ }
+ function stopAdhan(){activeAdhan?.()}
+ async function alert(){
+  if(!parked())return unavailable();
+  if(activeAlert)return failed('التنبيه شغّال بالفعل.','The alert is already playing.');
+  const decision=plan({channel:'alerts',playing:true,levels:levels()});
+  if(decision.silent)return failed('مستوى التنبيهات صفر.','The alerts level is zero.');
+  const Context=root.AudioContext||root.webkitAudioContext;
+  if(!Context)return failed('الجهاز مش بيدعم توليد النغمة.','This device cannot generate the tone.');
+  let context,release,timeout,closed=false;
+  const cleanup=()=>{
+   if(closed)return;
+   closed=true;activeAlert=null;root.clearTimeout(timeout);release?.();
+   if(context)void context.close().catch(()=>{});
+  };
+  try{
+   activeAlert=cleanup;context=new Context();timeout=root.setTimeout(cleanup,ALERT_LIMIT);
+   if(context.state==='suspended')await context.resume();
+   if(closed||context.state!=='running'){cleanup();return failed('النغمة اتوقفت.','The alert stopped.')}
+   const spec=tone(levels()?.alerts??100),oscillator=context.createOscillator(),gain=context.createGain();
+   if(spec.silent){cleanup();return failed('مستوى التنبيهات صفر.','The alerts level is zero.')}
    oscillator.frequency.value=spec.frequency;gain.gain.value=spec.gain;
    oscillator.connect(gain);gain.connect(context.destination);
+   oscillator.onended=cleanup;
+   release=mix.begin('alerts',ALERT_LIMIT);
    oscillator.start();oscillator.stop(context.currentTime+spec.durationMs/1000);
-   oscillator.onended=()=>{try{context.close()}catch{}};
-   if(context.state==='suspended')context.resume?.().catch?.(()=>{});
-  }catch{return {played:false,reason:say('النغمة اتقفلت من المتصفح.','The browser blocked the tone.')}}
+  }catch{cleanup();return failed('تعذر تشغيل نغمة التنبيه.','Could not play the alert tone.')}
   root.dispatchEvent(new CustomEvent('tabloh-media-stream',{detail:{channel:'alerts',played:true}}));
   return {played:true,volume:decision.volume};
  }
@@ -95,12 +146,23 @@
   const stop=node('button','obd-button obd-quiet',say('وقّف الأذان','Stop adhan'));stop.type='button';stop.id='media-adhan-stop';
   const test=node('button','obd-button obd-quiet',say('جرّب نغمة التنبيه','Test the alert tone'));test.type='button';test.id='media-alert-test';
   const status=node('p','obd-settings-note','');status.id='media-streams-status';status.setAttribute('role','status');
-  play.addEventListener('click',()=>{const result=playAdhan(picker.files?.[0]);status.textContent=result.played?say('بيشتغل على مستوى '+Math.round(result.volume*100)+'%.','Playing at '+Math.round(result.volume*100)+'%.'):result.reason});
+  play.addEventListener('click',async()=>{const result=await playAdhan(picker.files?.[0]);status.textContent=result.played?say('بيشتغل على مستوى '+Math.round(result.volume*100)+'%.','Playing at '+Math.round(result.volume*100)+'%.'):result.reason});
   stop.addEventListener('click',()=>{stopAdhan();status.textContent=say('اتوقف.','Stopped.')});
-  test.addEventListener('click',()=>{const result=alert();status.textContent=result.played?say('النغمة اشتغلت على مستوى التنبيهات.','The tone played at the alerts level.'):result.reason});
+  test.addEventListener('click',async()=>{const result=await alert();status.textContent=result.played?say('النغمة اشتغلت على مستوى التنبيهات.','The tone played at the alerts level.'):result.reason});
   const row=node('div','obd-row');row.append(picker,play,stop,test);
   host.append(row,status);
  }
  doc.addEventListener('DOMContentLoaded',()=>{render()});
- root.addEventListener('tabloh-media-levels-change',()=>{if(adhan&&!adhan.paused)adhan.volume=channelVolume(levels(),'adhan')});
+ root.addEventListener('tabloh-media-levels-change',()=>{
+  if(adhan&&activeAdhan){const volume=channelVolume(levels(),'adhan');if(volume===0)stopAdhan();else adhan.volume=volume*adhanFactor}
+  if(activeAlert&&channelVolume(levels(),'alerts')===0)activeAlert();
+ });
+ const stopPreviews=()=>{stopAdhan();activeAlert?.()};
+ doc.addEventListener('visibilitychange',()=>{if(doc.hidden)stopPreviews()});
+ if(root.MutationObserver){
+  doc.addEventListener('DOMContentLoaded',()=>new root.MutationObserver(()=>{
+   if(!parked())stopPreviews();
+  }).observe(doc.body,{attributes:true,attributeFilter:['data-driving-safety']}));
+ }
+ root.addEventListener('pagehide',stopPreviews);
 })(typeof globalThis!=='undefined'?globalThis:this);

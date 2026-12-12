@@ -93,7 +93,11 @@
   const v=e.detail?.levels?.music;
   if(api.read().loaded&&Number.isFinite(v))void api.command('volume',{value:v/100}).catch(()=>{});
  });
- root.TablohNativeLocal=Object.freeze({...api,command:run});
+ root.TablohNativeLocal=Object.freeze({...api,command:run,interruptionGain:(factor,maxMs)=>{
+  const native=bridge();
+  if(typeof native?.interruptionGain!=='function')return Promise.resolve();
+  return native.interruptionGain({factor,maxMs});
+ }});
  root.document.addEventListener('DOMContentLoaded',()=>void api.mount());
  root.document.addEventListener('visibilitychange',()=>{if(!root.document.hidden)void api.refresh()});
  root.addEventListener('pageshow',()=>void api.mount());

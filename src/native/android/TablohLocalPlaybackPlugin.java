@@ -49,6 +49,7 @@ public final class TablohLocalPlaybackPlugin extends Plugin {
     private volatile boolean destroyed;
     private String playbackError;
     private boolean observeAudioOutputs;
+    private boolean paused;
     private AudioManager observedAudioManager;
     private final AudioDeviceCallback audioOutputs = new AudioDeviceCallback() {
         @Override public void onAudioDevicesAdded(AudioDeviceInfo[] added) { emitOutputs(); }
@@ -138,7 +139,7 @@ public final class TablohLocalPlaybackPlugin extends Plugin {
                     playbackError = null;
                     Double initialVolume = call.getDouble("volume");
                     if (initialVolume != null && Double.isFinite(initialVolume) && initialVolume >= 0 && initialVolume <= 1)
-                        media.setVolume(initialVolume.floatValue());
+                        TablohLocalPlaybackService.setMusicLevel(initialVolume.floatValue());
                     if (media.getPlaybackState() == Player.STATE_ENDED) media.seekToDefaultPosition();
                     if (media.getPlaybackState() == Player.STATE_IDLE) media.prepare();
                     media.play(); break;
@@ -160,7 +161,7 @@ public final class TablohLocalPlaybackPlugin extends Plugin {
                     if (value == null || !Double.isFinite(value) || value < 0 || value > 1) {
                         call.reject("BAD_VOLUME"); return;
                     }
-                    media.setVolume(value.floatValue()); break;
+                    TablohLocalPlaybackService.setMusicLevel(value.floatValue()); break;
                 }
                 case "repeat":
                     media.setRepeatMode(media.getRepeatMode() == Player.REPEAT_MODE_OFF
@@ -182,6 +183,19 @@ public final class TablohLocalPlaybackPlugin extends Plugin {
             call.resolve(state(media));
             emit();
         }));
+    }
+
+    @PluginMethod public void interruptionGain(PluginCall call) {
+        getActivity().runOnUiThread(() -> {
+            Double factor = call.getDouble("factor");
+            Long maxMs = call.getLong("maxMs");
+            if (destroyed || paused || factor == null || !Double.isFinite(factor) || factor < 0 || factor > 1
+                    || maxMs == null || maxMs < 0 || maxMs > 360000 || (factor < 1 && maxMs == 0)) {
+                call.reject("BAD_INTERRUPTION_GAIN"); return;
+            }
+            TablohLocalPlaybackService.setInterruptionGain(factor.floatValue(), maxMs);
+            call.resolve();
+        });
     }
 
     @PluginMethod public void outputs(PluginCall call) {
@@ -259,11 +273,14 @@ public final class TablohLocalPlaybackPlugin extends Plugin {
 
     @Override protected void handleOnResume() {
         super.handleOnResume();
+        paused = false;
         startObservingOutputs();
         emitOutputs();
     }
 
     @Override protected void handleOnPause() {
+        paused = true;
+        TablohLocalPlaybackService.setInterruptionGain(1f, 0L);
         stopObservingOutputs();
         super.handleOnPause();
     }

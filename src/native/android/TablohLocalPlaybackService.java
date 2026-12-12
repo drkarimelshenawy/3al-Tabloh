@@ -3,6 +3,8 @@ package com.altabloh.app;
 import android.app.PendingIntent;
 import android.content.Intent;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import androidx.annotation.OptIn;
 import androidx.media3.common.AudioAttributes;
 import androidx.media3.common.C;
@@ -23,7 +25,32 @@ import com.google.common.util.concurrent.ListenableFuture;
 public final class TablohLocalPlaybackService extends MediaSessionService {
     static final SessionCommand STOP = new SessionCommand("com.altabloh.app.media.STOP", Bundle.EMPTY);
     private static volatile boolean running;
+    private static TablohLocalPlaybackService current;
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private final Runnable restoreVolume = () -> applyDuck(1f, 0L);
     private MediaSession session;
+    private float musicLevel = 0.7f;
+    private float musicFactor = 1f;
+
+    // Same-process bridge, called only on the main looper. No service start or playback command.
+    static void setMusicLevel(float level) {
+        if (current != null) { current.musicLevel = level; current.applyVolume(); }
+    }
+
+    static void setInterruptionGain(float factor, long durationMs) {
+        if (current != null) current.applyDuck(factor, durationMs);
+    }
+
+    private void applyDuck(float factor, long durationMs) {
+        main.removeCallbacks(restoreVolume);
+        musicFactor = factor;
+        applyVolume();
+        if (factor < 1f && durationMs > 0) main.postDelayed(restoreVolume, durationMs);
+    }
+
+    private void applyVolume() {
+        if (session != null) session.getPlayer().setVolume(musicLevel * musicFactor);
+    }
 
     static boolean isRunning() { return running; }
 
@@ -64,6 +91,8 @@ public final class TablohLocalPlaybackService extends MediaSessionService {
                     return Futures.immediateFuture(new SessionResult(SessionResult.RESULT_SUCCESS));
                 }
             }).build();
+        current = this;
+        applyVolume();
         running = true;
     }
 
@@ -73,6 +102,8 @@ public final class TablohLocalPlaybackService extends MediaSessionService {
 
     @Override public void onDestroy() {
         running = false;
+        if (current == this) current = null;
+        main.removeCallbacks(restoreVolume);
         if (session != null) {
             session.getPlayer().release();
             session.release();
