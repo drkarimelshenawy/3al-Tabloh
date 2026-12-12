@@ -1,0 +1,135 @@
+'use strict';
+// CI only: this drives a disposable emulator, through the actual system picker and Media Center.
+const assert=require('node:assert/strict');
+const {execFileSync}=require('node:child_process');
+const {setTimeout:sleep}=require('node:timers/promises');
+const pkg='com.altabloh.app',fixture='Tabloh-QA-tone.wav';
+const adb=(...args)=>execFileSync('adb',args,{encoding:'utf8',timeout:20000}).trim();
+async function until(label,fn,{ms=35000,interval=650}={}){
+ const deadline=Date.now()+ms;let latest;
+ while(Date.now()<deadline){
+  try{const value=await fn();if(value)return value}catch(e){latest=e.message}
+  await sleep(interval);
+ }
+ throw Error(label+(latest?': '+latest:''));
+}
+const launch=()=>adb('shell','am','start','-W','-n',pkg+'/.MainActivity');
+function sessionPlaying(dump=adb('shell','dumpsys','media_session')){
+ return dump.split(/\n(?=\s+\S.*\(userId=)/).some(block=>{
+  const lines=block.split('\n');
+  // Bind playback state to this package's record, not another system session.
+  return lines.some(l=>l.includes('package='+pkg))&&lines.join('\n').split('package='+pkg).slice(1).some(t=>
+   /\bstate=PlaybackState\s*\{state=3(?:,|\s)/.test(t.split(/\n\s+(?:package=|[^=\n]+\(userId=)/)[0]));
+ });
+}
+function hasTransportNotification(dump=adb('shell','dumpsys','notification')){
+ const active=dump.split(/\n\s*(?:Enqueued Notification List|Snoozed notifications|Historical Notifications|Notification history):/i)[0];
+ return active.split(/NotificationRecord\(/).slice(1).some(block=>
+  /\bpkg=com\.altabloh\.app(?:\s|,|\))/.test(block)&&/\bcategory=transport\b/.test(block));
+}
+function readPicker(){
+ adb('shell','uiautomator','dump','/data/local/tmp/tabloh-qa-picker.xml');
+ const xml=adb('shell','cat','/data/local/tmp/tabloh-qa-picker.xml');
+ const nodes=[...xml.matchAll(/<node\b[^>]+>/g)].map(([line])=>{
+  const attributes=Object.fromEntries([...line.matchAll(/([\w-]+)="([^"]*)"/g)].map(([,k,v])=>[k,v]));
+  return attributes;
+ }).filter(n=>/^(?:com\.google\.android|com\.android)\.documentsui$/.test(n.package));
+ return nodes;
+}
+function tapNode(node){
+ const b=node?.bounds?.match(/\d+/g)?.map(Number);
+ if(b?.length!==4||b[2]<=b[0]||b[3]<=b[1])return false;
+ adb('shell','input','tap',String(Math.round((b[0]+b[2])/2)),String(Math.round((b[1]+b[3])/2)));
+ return true;
+}
+async function pickDownloads(){
+ let attempts=0;
+ await until('System picker did not select the synthetic audio file',()=>{
+  const nodes=readPicker();
+  const row=nodes.find(n=>n.text===fixture||n['content-desc']===fixture);
+  if(tapNode(row))return true;
+  const downloads=nodes.find(n=>n.text==='Downloads'&&/\btitle$/.test(n['resource-id']||''));
+  if(tapNode(downloads))return false;
+  const drawer=nodes.find(n=>/Show roots|Open navigation drawer/.test(n['content-desc']||''));
+  if(attempts++<3)tapNode(drawer);
+  return false;
+ },{ms:70000,interval:900});
+}
+async function connect(port){
+ const target=await until('No debuggable localhost WebView',async()=>{
+  const res=await fetch('http://127.0.0.1:'+port+'/json/list',{signal:AbortSignal.timeout(3000)});
+  return (await res.json()).find(x=>x.type==='page'&&/^https:\/\/localhost\//.test(x.url));
+ });
+ const remote=new URL(target.webSocketDebuggerUrl);
+ assert.equal(remote.hostname,'127.0.0.1');
+ assert.equal(remote.port,String(port));
+ const ws=new WebSocket(remote),callbacks=new Map();
+ let next=0;
+ ws.addEventListener('message',({data})=>{
+  const response=JSON.parse(data);
+  const ready=callbacks.get(response.id);
+  if(ready){callbacks.delete(response.id);ready(response)}
+ });
+ await new Promise((resolve,reject)=>{
+  const timer=setTimeout(()=>reject(Error('CDP connection timed out')),7000);
+  ws.addEventListener('open',()=>{clearTimeout(timer);resolve()},{once:true});
+  ws.addEventListener('error',()=>{clearTimeout(timer);reject(Error('CDP connection failed'))},{once:true});
+ });
+ const evaluate=(expression)=>new Promise((resolve,reject)=>{
+  const id=++next,timer=setTimeout(()=>{callbacks.delete(id);reject(Error('WebView evaluation timed out'))},6000);
+  callbacks.set(id,response=>{
+   clearTimeout(timer);
+   if(response.error||response.result?.exceptionDetails)reject(Error(response.error?.message||response.result.exceptionDetails.exception?.description||'WebView evaluation failed'));
+   else resolve(response.result?.result?.value);
+  });
+  ws.send(JSON.stringify({id,method:'Runtime.evaluate',params:{expression,returnByValue:true,userGesture:true,awaitPromise:true}}));
+ });
+ return {evaluate,close:()=>ws.close()};
+}
+async function main(){
+ launch();
+ const pid=await until('Android app did not start',()=>adb('shell','pidof','-s',pkg));
+ assert.match(pid,/^\d+$/);
+ const port=adb('forward','tcp:0','localabstract:webview_devtools_remote_'+pid);
+ let cdp;
+ try{
+  cdp=await connect(port);
+  const go=cdp.evaluate("void(location.href=new URL('/cockpit/index.html',location.origin).href)").catch(()=>{});
+  await go;
+  const evaluate=cdp.evaluate;
+  await until('Media Center and native playback bridge did not load',()=>evaluate("location.pathname==='/cockpit/index.html' && Boolean(document.querySelector('#media-center button') && window.TablohNativeLocal?.available())"));
+  console.log('PASS launched Android build and loaded Media Center');
+  // The visible-button listener opens Android ACTION_OPEN_DOCUMENT.
+  assert.equal(await evaluate("(() => {const b=[...document.querySelectorAll('#media-center button')].find(b=>/Choose audio files|اختيار ملفات صوتية/.test(b.textContent)); if(!b || b.disabled)return false;b.click();return true})()"),true,'No allowed picker button');
+  await pickDownloads();
+  await until('Picked audio did not enter the queue',()=>evaluate("window.TablohNativeLocal?.read()?.loaded"));
+  const initial=await evaluate('window.TablohNativeLocal.read()');
+  assert.equal(initial.playWhenReady,false,'Picker must not autoplay');
+  assert.equal(initial.playing,false);
+  assert.match(initial.title,/Tabloh-QA-tone/i,'Playback queue must contain the selected fixture');
+  console.log('PASS actual Android picker loaded the synthetic file without autoplay');
+  const play="document.querySelector('#media-center [data-media-transport=play]').click()";
+  await evaluate(play);
+  await until('Native player did not start',()=>evaluate("window.TablohNativeLocal?.read()?.playing"));
+  await until('Android has no playing media session for the app',sessionPlaying);
+  await until('Android has no active app media notification',hasTransportNotification);
+  adb('shell','input','keyevent','KEYCODE_HOME');
+  await sleep(1500);
+  assert.equal(sessionPlaying(),true,'App media session stopped while in background');
+  assert.equal(hasTransportNotification(),true,'App media notification disappeared in background');
+  adb('shell','input','keyevent','KEYCODE_MEDIA_PAUSE');
+  await until('System Media Pause did not stop playing',()=>!sessionPlaying());
+  console.log('PASS Android MediaSession, media notification, background playback and hardware Pause');
+  launch();
+  await until('UI did not reflect the paused session',()=>evaluate("!document.hidden && window.TablohNativeLocal?.read()?.loaded && !window.TablohNativeLocal.read().playWhenReady"));
+  assert.equal(await evaluate("(() => {const b=[...document.querySelectorAll('#media-center button')].find(b=>/Stop local playback|إيقاف التشغيل المحلي/.test(b.textContent)); if(!b || b.disabled)return false;b.click();return true})()"),true,'No Stop button');
+  await until('Stop did not clear local queue',()=>evaluate("window.TablohNativeLocal?.read()?.loaded===false"));
+  await until('Stop did not remove active media notification',()=>!hasTransportNotification());
+  console.log('PASS Stop cleared the local queue and removed the media notification');
+ }finally{
+  cdp?.close();
+  adb('forward','--remove','tcp:'+port);
+ }
+}
+if(require.main===module)main().catch(e=>{console.error(e.message);process.exitCode=1});
+else module.exports={sessionPlaying,hasTransportNotification};
