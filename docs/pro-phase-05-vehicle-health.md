@@ -144,3 +144,9 @@ The saved inspection can read its existing linked Garage plan by exact vehicle, 
 Diagnostics history now lets the user pick two distinct saved inspections for the active vehicle in chronological order. Stored, pending and permanent codes are compared separately, alongside reported MIL state. A partial or malformed reply cannot prove a code was absent; verified overlapping codes remain visible when evidence is incomplete. The comparison never declares a repair, creates a scan, writes history or sends data. The offline cache follows the updated script version.
 
 22 targeted local Node tests passed across the comparison picker, maintenance linkage, PDF/CSV and encrypted backup coverage. Hardware/Android and full upgrade acceptance remain pending; no APK/Actions run.
+
+## Opt-in local Live Data archive
+
+A stopped Live Data recording can be saved explicitly on this device. The archive is vehicle-scoped, stores validated timestamp/PID/value/unit only, and remains outside Garage sync and backups. The app never saves automatically. Limits are 1,000 samples per recording, five recordings per vehicle and 25 per device; reaching a limit refuses the new save rather than replacing old records. Saved recordings can be exported as the same privacy-limited CSV or explicitly deleted after confirmation. Active-vehicle and visibility/driving guards prevent leaking another vehicle's archive or opening the file chooser during a detected drive. No new vehicle requests or permission prompts.
+
+24 targeted Node tests passed across storage contract/mocked database, capture/CSV, cancellation and powertrain regressions. Actual Android IndexedDB persistence, chooser, upgrade and vehicle use remain unverified; no APK or CI triggered.

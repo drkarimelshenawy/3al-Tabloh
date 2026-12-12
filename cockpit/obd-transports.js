@@ -211,6 +211,10 @@
     }
    },
    status(){return {active,count:rows.length,startedAt,reason,limit:max}},
+   savedSnapshot(){
+    if(active||!rows.length)throw Error('capture-unavailable');
+    return {startedAt,rows:rows.map(row=>({...row}))};
+   },
    stats(pid){return liveSeriesStats(rows.filter(row=>row.pid===pid).map(row=>row.value));},
    fuelEstimate(){if(active)return null;if(cachedFuel===undefined)cachedFuel=recordedFuelEstimate(rows);return cachedFuel;},
    csv(){
@@ -373,7 +377,7 @@
    clearTimeout(retryTimer);retryCount=0;resetHistoryView();
    if(event.detail?.vehicleId===sessionVehicle&&sessionVehicle)return;
    const summary=el('obd-scan-state');if(summary)summary.textContent=t('لم يتم الفحص','Not scanned');
-   capture.clear();updateCapture();sessionVehicle=null;
+   capture.clear();captureVehicle=null;resetSavedCaptures();updateCapture();sessionVehicle=null;
    if(plugin||busy||connected)void close().then(loadProfile);
    else void loadProfile();
   });
@@ -791,15 +795,21 @@
   const chartMetric=doc.createElement('select'),chartLabel=node('p','obd-chart-caption');chartMetric.setAttribute('aria-label',t('قراءة الرسم البياني','Chart metric'));
   chartWrap.append(chartTitle,chartMetric,chart,chartLabel);results.append(chartWrap);
   const capture=createLiveCapture(),captureBox=node('section','obd-chart'),captureTitle=node('h3','obd-group-title',t('تسجيل القراءات الحية','Live data recording')),
-   captureInfo=node('p','obd-dashboard-subtitle',t('تسجيل مؤقت حتى ١٠٠٠ قراءة صالحة. احفظ CSV قبل مغادرة الصفحة؛ لا تُحفظ البيانات تلقائيًا.','Temporary capture of up to 1,000 valid samples. Export CSV before leaving; nothing is saved automatically.')),
+   captureInfo=node('p','obd-dashboard-subtitle',t('تسجيل مؤقت حتى ١٠٠٠ قراءة صالحة. بعد إيقافه، اختار حفظه على الجهاز أو تصديره. مفيش حفظ تلقائي.','Temporary capture of up to 1,000 valid samples. Stop it to save on this device or export. Nothing is saved automatically.')),
    captureStatus=node('p','obd-diagnostic-status'),captureSummary=node('p','obd-dashboard-subtitle'),captureActions=node('div','obd-advanced-tools'),captureFilter=doc.createElement('select'),
    captureStart=node('button',null,t('بدء التسجيل','Start recording')),captureStop=node('button',null,t('إيقاف التسجيل','Stop recording')),captureExport=node('button',null,t('حفظ CSV','Export CSV'));
+  const captureSave=node('button',null,t('احفظ التسجيل على الجهاز','Save recording on this device'));
+  const savedBox=node('details','obd-advanced'),savedTitle=node('summary',null,t('التسجيلات المحفوظة على هذا الجهاز','Recordings saved on this device'));
+  const savedInfo=node('p','obd-dashboard-subtitle',t('التسجيلات مرتبطة بالمركبة النشطة فقط ولا تدخل في المزامنة أو النسخة الاحتياطية. صدّر CSV لو عايز تحتفظ بنسخة خارج الجهاز.','Recordings belong to the active vehicle and are not synced or included in backups. Export CSV to keep an external copy.'));
+  const savedStatus=node('p','obd-diagnostic-status'),savedRows=node('ul','obd-readiness');
+  savedStatus.setAttribute('role','status');savedBox.append(savedTitle,savedInfo,savedStatus,savedRows);
+  let captureVehicle=null,savedBusy=false,savedGeneration=0;
   captureStatus.setAttribute('role','status');let captureSharing=false;const captureFormat=new Intl.NumberFormat(language(),{maximumFractionDigits:2});
-  for(const b of [captureStart,captureStop,captureExport])b.type='button';
+  for(const b of [captureStart,captureStop,captureExport,captureSave])b.type='button';
   captureFilter.setAttribute('aria-label',t('الحساسات المراد تسجيلها','Signals to record'));
   const allSignals=node('option',null,t('كل القراءات المتاحة','All available signals'));allSignals.value='';captureFilter.append(allSignals);
   for(const pid of [...PIDS,...EXTRA]){const option=node('option',null,LABELS[pid][language()==='ar'?0:1]);option.value=pid;captureFilter.append(option)}
-  captureActions.append(captureFilter,captureStart,captureStop,captureExport);captureBox.append(captureTitle,captureInfo,captureStatus,captureActions,captureSummary);results.append(captureBox);
+  captureActions.append(captureFilter,captureStart,captureStop,captureExport,captureSave);captureBox.append(captureTitle,captureInfo,captureStatus,captureActions,captureSummary,savedBox);results.append(captureBox);
   function updateCapture(){
    const state=capture.status(),locked=isDriving()||doc.hidden;
    captureBox.hidden=locked;
@@ -807,25 +817,91 @@
    captureFilter.disabled=locked||state.active||captureSharing;
    captureStop.disabled=locked||!state.active;
    captureExport.disabled=locked||state.active||!state.count||captureSharing;
+   captureSave.disabled=captureExport.disabled||savedBusy||!captureVehicle||typeof root.TablohObdProfiles?.saveLiveCapture!=='function';
+   if(locked&&savedBox.open)resetSavedCaptures();
    const label=state.active?t('جارٍ التسجيل','Recording'):state.reason==='limit'?t('تم بلوغ الحد؛ التسجيل متوقف','Limit reached; recording stopped'):state.count?t('تسجيل متوقف','Recording stopped'):t('لا يوجد تسجيل','No recording');
    const message=label+' · '+state.count+'/'+state.limit;if(captureStatus.textContent!==message)captureStatus.textContent=message;
    const fuel=state.active||locked?null:capture.fuelEstimate(),fmt=captureFormat;
    const summary=fuel?t('تقدير لفترات التسجيل المغطاة فقط: ','Estimate for covered recording intervals only: ')+fmt.format(fuel.coveredMs/1000)+' s · '+fmt.format(fuel.litres)+' L · '+fmt.format(fuel.distanceKm)+' km'+(fuel.litresPer100Km===null?'':' · '+fmt.format(fuel.litresPer100Km)+' L/100 km'):'';
    if(captureSummary.textContent!==summary)captureSummary.textContent=summary;
   }
-  captureStart.onclick=()=>{if(captureStart.disabled||isDriving()||doc.hidden||!live||!connected)return;if(capture.status().count&&!root.confirm(t('استبدال التسجيل المؤقت الحالي؟','Replace the current temporary recording?')))return;capture.start(Date.now(),captureFilter.value||null);updateCapture()};
+  captureStart.onclick=()=>{if(captureStart.disabled||isDriving()||doc.hidden||!live||!connected)return;if(capture.status().count&&!root.confirm(t('استبدال التسجيل المؤقت الحالي؟','Replace the current temporary recording?')))return;capture.start(Date.now(),captureFilter.value||null);captureVehicle=sessionVehicle;updateCapture()};
   captureStop.onclick=()=>{if(isDriving()||doc.hidden)return;capture.stop();updateCapture()};
   captureExport.onclick=async()=>{
    if(captureExport.disabled||isDriving()||doc.hidden)return;
    captureSharing=true;updateCapture();
    try{
     const csv=capture.csv(),name='3al-tabloh-obd-live-'+new Date(capture.status().startedAt).toISOString().slice(0,10)+'.csv';
-    const platform=root.TablohPlatform||nativeHost(root)?.TablohPlatform;
-    if(nativeHost(root)){if(typeof platform?.shareObdFile!=='function')throw Error('native-share-unavailable');await platform.shareObdFile(csv,name);}
-    else{const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const a=node('a',null);a.href=url;a.download=name;doc.body.append(a);try{a.click()}finally{a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}}
+    await shareCaptureCsv(csv,name);
    }catch{announce(t('تعذر تجهيز ملف التسجيل.','Could not prepare recording file.'))}
    finally{captureSharing=false;updateCapture()}
   };
+
+  function resetSavedCaptures(){
+   savedGeneration++;savedRows.replaceChildren();savedStatus.textContent='';savedBox.open=false;
+  }
+  async function shareCaptureCsv(csv,name){
+   const platform=root.TablohPlatform||nativeHost(root)?.TablohPlatform;
+   if(nativeHost(root)){if(typeof platform?.shareObdFile!=='function')throw Error('native-share-unavailable');await platform.shareObdFile(csv,name);}
+   else{const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const a=node('a',null);a.href=url;a.download=name;doc.body.append(a);try{a.click()}finally{a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}}
+  }
+  function captureNotice(error){
+   return error?.message==='capture-storage-full'?t('مساحة التسجيلات المحفوظة وصلت للحد. احذف تسجيلًا تختاره بنفسك.','The recording limit is reached. Delete a recording you choose.'):
+    error?.message==='active-vehicle-changed'?t('المركبة النشطة أو حالة الشاشة تغيّرت.','The active vehicle or screen state changed.'):
+    t('تعذر الوصول للتسجيل المحلي.','Could not access the local recording.');
+  }
+  captureSave.onclick=async()=>{
+   if(captureSave.disabled||doc.hidden||isDriving()||savedBusy)return;
+   const profiles=root.TablohObdProfiles,vehicle=captureVehicle,mark=savedGeneration;
+   const active=()=>mark===savedGeneration&&!doc.hidden&&!isDriving()&&captureVehicle===vehicle;
+   savedBusy=true;updateCapture();
+   try{
+    const added=await profiles.saveLiveCapture(vehicle,capture.savedSnapshot(),active);
+    if(active())announce(added?t('التسجيل اتحفظ على الجهاز.','Recording saved on this device.'):t('التسجيل ده محفوظ بالفعل.','This recording is already saved.'));
+   }catch(error){if(active())announce(captureNotice(error))}
+   finally{savedBusy=false;updateCapture();if(savedBox.open)void displaySavedCaptures()}
+  };
+  async function displaySavedCaptures(){
+   const mark=++savedGeneration;
+   const active=()=>mark===savedGeneration&&savedBox.open&&!doc.hidden&&!isDriving();
+   savedRows.replaceChildren();savedStatus.textContent='';
+   if(!active())return;
+   savedStatus.textContent=t('جارٍ قراءة التسجيلات…','Loading recordings…');
+   const profiles=root.TablohObdProfiles;
+   try{
+    const vehicle=await profiles.current();
+    if(!active())return;
+    const rows=await profiles.listLiveCaptures(vehicle,active);
+    if(!active()||await profiles.current()!==vehicle||!active())return;
+    savedStatus.textContent=rows.length?'':t('مفيش تسجيلات محفوظة للمركبة دي.','No saved recordings for this vehicle.');
+    for(const row of rows){
+     const li=node('li',null,new Date(row.startedAt).toLocaleString(language())+' · '+row.count+t(' قراءة',' samples'));
+     const exportBtn=node('button',null,t('تصدير CSV','Export CSV')),remove=node('button',null,t('احذف التسجيل','Delete recording'));
+     for(const button of [exportBtn,remove])button.type='button';
+     async function run(action){
+      if(savedBusy||!active())return;
+      savedBusy=true;updateCapture();exportBtn.disabled=remove.disabled=true;
+      try{
+       if(action==='delete'){
+        await profiles.deleteLiveCapture(vehicle,row.startedAt,active);
+        return true;
+       }else{
+        const capture=await profiles.loadLiveCapture(vehicle,row.startedAt,active);
+        if(active()&&await profiles.current()===vehicle&&active())await shareCaptureCsv(profiles.liveCaptureCsv(capture),'3al-tabloh-obd-live-'+new Date(row.startedAt).toISOString().slice(0,10)+'.csv');
+       }
+      }catch(error){if(active())savedStatus.textContent=captureNotice(error);return false}
+      finally{savedBusy=false;updateCapture();exportBtn.disabled=remove.disabled=false}
+     }
+     exportBtn.onclick=()=>void run('export');
+     remove.onclick=async()=>{
+      if(savedBusy||!active()||!root.confirm(t('تحذف التسجيل ده من الجهاز؟','Delete this recording from this device?')))return;
+      if(await run('delete')&&active())void displaySavedCaptures();
+     };
+     li.append(exportBtn,remove);savedRows.append(li);
+    }
+   }catch(error){if(active())savedStatus.textContent=captureNotice(error)}
+  }
+  savedBox.addEventListener('toggle',()=>{if(savedBox.open)void displaySavedCaptures();else{savedGeneration++;savedRows.replaceChildren();savedStatus.textContent=''}});
   function updateChartMetrics(){
    const old=chartMetric.value;
    const usable=[...PIDS.filter(pid=>!supportedSet||supportedSet.has(pid)),...EXTRA.filter(pid=>advertisedSet.has(pid))];

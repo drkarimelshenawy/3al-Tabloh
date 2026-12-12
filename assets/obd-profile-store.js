@@ -165,7 +165,83 @@
  }
  const saveCoverage=(vehicleId,snapshot)=>coverageTransaction(vehicleId,snapshot);
  const listCoverage=vehicleId=>coverageTransaction(vehicleId);
- const api=Object.freeze({current,read,write,normalizeInspection,normalizeDtcEvidence,normalizeFreezeEvidence,freezeFrameNotices,diagnosticCodeLines,compareInspections,saveInspection,listInspections,deleteInspection,normalizeCoverage,saveCoverage,listCoverage,mergeInspections,inspectionsBackup,verifyInspectionBackup,restoreInspections,adapterFingerprint});
+
+ // User-saved telemetry stays in a private local store, outside Garage sync/backup.
+ const liveLimits=Object.freeze({perVehicle:5,total:25,samples:1000});
+ const liveTime=a=>Number.isSafeInteger(a)&&a>=0&&a<=8640000000000000;
+ const liveVehicle=value=>typeof value==='string'&&value.length>0&&value.length<=96;
+ const pidCatalog=()=>root.TablohObdReadOnly?.PIDS||(typeof module==='object'&&module.exports?require('../diagnostics/obd-pid-core.js').PIDS:null);
+ function normalizeLiveCapture(value){
+  const catalog=pidCatalog();
+  if(!catalog||!liveTime(value?.startedAt)||!Array.isArray(value?.rows)||!value.rows.length||value.rows.length>liveLimits.samples)return null;
+  const rows=[],last=new Map();
+  for(const row of value.rows){
+   const spec=typeof row?.pid==='string'&&Object.hasOwn(catalog,row.pid)?catalog[row.pid]:null;
+   if(!spec||!liveTime(row.at)||row.at<value.startedAt||row.at<=(last.get(row.pid)??-1)||!Number.isFinite(row.value)||Math.abs(row.value)>100000||row.unit!==spec.unit)return null;
+   rows.push({at:row.at,pid:row.pid,value:row.value,unit:row.unit});last.set(row.pid,row.at);
+  }
+  return {startedAt:value.startedAt,rows};
+ }
+ function liveCaptureCsv(input){
+  const record=normalizeLiveCapture(input);
+  if(!record)throw Error('invalid-live-capture');
+  return '\uFEFFtime_utc,pid,value,unit\r\n'+record.rows.map(row=>[new Date(row.at).toISOString(),row.pid,String(row.value),row.unit].join(',')).join('\r\n')+'\r\n';
+ }
+ function openLiveCaptureDb(){
+  return new Promise((resolve,reject)=>{
+   if(!root.indexedDB){reject(Error('capture-storage-unavailable'));return}
+   const req=root.indexedDB.open('3al-tabloh-obd-live-local',1);let blocked=false;
+   req.onupgradeneeded=()=>req.result.createObjectStore('captures',{keyPath:['vehicleId','startedAt']}).createIndex('byVehicle','vehicleId');
+   req.onsuccess=()=>{if(blocked){req.result.close();return}resolve(req.result)};
+   req.onerror=()=>reject(req.error||Error('capture-storage-unavailable'));
+   req.onblocked=()=>{blocked=true;reject(Error('capture-storage-unavailable'))};
+  });
+ }
+ async function liveCaptureTransaction(vehicleId,mode,operation,allowed=()=>true){
+  if(!liveVehicle(vehicleId)||!allowed()||await current()!==vehicleId)throw Error('active-vehicle-changed');
+  const db=await openLiveCaptureDb();
+  try{
+   if(!allowed()||await current()!==vehicleId||!allowed())throw Error('active-vehicle-changed');
+   return await new Promise((resolve,reject)=>{
+    const tx=db.transaction('captures',mode);let output=null,failure=null;
+    tx.oncomplete=()=>resolve(output);
+    tx.onabort=()=>reject(failure||tx.error||Error('capture-storage-unavailable'));
+    operation(tx.objectStore('captures'),next=>{output=next},reason=>{failure=Error(reason);tx.abort()},allowed);
+   });
+  }finally{db.close()}
+ }
+ async function saveLiveCapture(vehicleId,input,allowed){
+  const capture=normalizeLiveCapture(input);if(!capture)throw Error('invalid-live-capture');
+  return liveCaptureTransaction(vehicleId,'readwrite',(set,result,abort,valid)=>{
+   const existing=set.get([vehicleId,capture.startedAt]),local=set.index('byVehicle').count(vehicleId),all=set.count();
+   all.onsuccess=()=>{
+    if(!valid()){abort('active-vehicle-changed');return}
+    if(existing.result){result(false);return}
+    if(local.result>=liveLimits.perVehicle||all.result>=liveLimits.total){abort('capture-storage-full');return}
+    set.add({vehicleId,...capture});result(true);
+   };
+  },allowed);
+ }
+ function listLiveCaptures(vehicleId,allowed){
+  return liveCaptureTransaction(vehicleId,'readonly',(set,result)=>{
+   const req=set.index('byVehicle').getAll(vehicleId,liveLimits.perVehicle);
+   req.onsuccess=()=>result(req.result.map(normalizeLiveCapture).filter(Boolean).map(r=>({startedAt:r.startedAt,count:r.rows.length})).sort((a,b)=>b.startedAt-a.startedAt));
+  },allowed);
+ }
+ function loadLiveCapture(vehicleId,startedAt,allowed){
+  if(!liveTime(startedAt))return Promise.reject(Error('invalid-live-capture'));
+  return liveCaptureTransaction(vehicleId,'readonly',(set,result)=>{
+   const req=set.get([vehicleId,startedAt]);req.onsuccess=()=>result(normalizeLiveCapture(req.result));
+  },allowed);
+ }
+ function deleteLiveCapture(vehicleId,startedAt,allowed){
+  if(!liveTime(startedAt))return Promise.reject(Error('invalid-live-capture'));
+  return liveCaptureTransaction(vehicleId,'readwrite',(set,result,abort,valid)=>{
+   if(!valid()){abort('active-vehicle-changed');return}
+   const req=set.delete([vehicleId,startedAt]);req.onsuccess=()=>result(true);
+  },allowed);
+ }
+ const api=Object.freeze({current,read,write,normalizeInspection,normalizeDtcEvidence,normalizeFreezeEvidence,freezeFrameNotices,diagnosticCodeLines,compareInspections,saveInspection,listInspections,deleteInspection,normalizeCoverage,saveCoverage,listCoverage,mergeInspections,inspectionsBackup,verifyInspectionBackup,restoreInspections,adapterFingerprint,normalizeLiveCapture,liveCaptureCsv,saveLiveCapture,listLiveCaptures,loadLiveCapture,deleteLiveCapture});
  root.TablohObdProfiles=api;
  if(typeof module==='object'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
