@@ -53,6 +53,16 @@
      ': '+codes.slice(index*6,index*6+6).join(', '),dir:'auto'})))
   ];
  }
+ const freezePids=['02',...Object.keys(freezeUnits)];
+ function normalizeFreezeEvidence(input){
+  const result={};
+  for(const pid of freezePids){const state=input?.[pid];if(['partial','conflicting','unavailable'].includes(state))result[pid]=state}
+  return result;
+ }
+ function freezeFrameNotices(report,t){
+  const translations={partial:t('رد ناقص','Partial reply'),conflicting:t('ردود متعارضة','Conflicting replies'),unavailable:t('لا يوجد رد مؤكد','No verified reply')};
+  return Object.entries(normalizeFreezeEvidence(report?.freezeFrameEvidence)).map(([pid,state])=>({pid,state,text:translations[state]}));
+ }
  function normalizeInspection(value){
   if(!value||!/^[-a-zA-Z0-9]{10,64}$/.test(value.id||'')||!Number.isSafeInteger(value.at)||value.at<=0||value.at>8640000000000000||
     !['wifi','classic','ble','usb'].includes(value.transport))return null;
@@ -71,14 +81,15 @@
   stored.readiness=typeof r?.mil==='boolean'?{mil:r.mil,...(r.partial===true?{partial:true}:{}),dtcCount:Number.isInteger(r.dtcCount)&&r.dtcCount>=0&&r.dtcCount<=127?r.dtcCount:null,
    monitors:(Array.isArray(r.monitors)?r.monitors:[]).slice(0,32).filter(m=>m?.supported===true&&typeof m.complete==='boolean'&&typeof m.name==='string'&&/^[A-Za-z0-9 /&-]{1,48}$/.test(m.name)).map(m=>({name:m.name,supported:true,complete:m.complete}))}:null;
   stored.freezeFrame={};
-  const frame=value.freezeFrame;
-  const trigger=codes(frame?.['02']?.dtc);if(trigger!==null)stored.freezeFrame['02']={dtc:trigger};
+  const frame=value.freezeFrame,evidence=normalizeFreezeEvidence(value.freezeFrameEvidence);
+  if(Object.keys(evidence).length)stored.freezeFrameEvidence=evidence;
+  const trigger=codes(frame?.['02']?.dtc);if(trigger!==null&&!evidence['02'])stored.freezeFrame['02']={dtc:trigger};
   for(const [pid,unit] of Object.entries(freezeUnits)){
-   const f=frame?.[pid];if(Number.isFinite(f?.value)&&Math.abs(f.value)<20000&&f.unit===unit)stored.freezeFrame[pid]={value:f.value,unit};
+   const f=frame?.[pid];if(!evidence[pid]&&Number.isFinite(f?.value)&&Math.abs(f.value)<20000&&f.unit===unit)stored.freezeFrame[pid]={value:f.value,unit};
   }
   const coverage=normalizeCoverage(value.coverage);
   if(coverage&&coverage.transport===stored.transport)stored.coverage=coverage;
-  return stored.readiness||modeKeys.some(k=>stored[k]!==null)||Object.keys(stored.freezeFrame).length||Object.keys(dtcEvidence).length?stored:null;
+  return stored.readiness||modeKeys.some(k=>stored[k]!==null)||Object.keys(stored.freezeFrame).length||Object.keys(dtcEvidence).length||Object.values(evidence).some(x=>x==='partial'||x==='conflicting')?stored:null;
  }
  function compareInspections(newer,older){
   if(!Array.isArray(newer?.storedDtc)||!Array.isArray(older?.storedDtc))return null;
@@ -154,7 +165,7 @@
  }
  const saveCoverage=(vehicleId,snapshot)=>coverageTransaction(vehicleId,snapshot);
  const listCoverage=vehicleId=>coverageTransaction(vehicleId);
- const api=Object.freeze({current,read,write,normalizeInspection,normalizeDtcEvidence,diagnosticCodeLines,compareInspections,saveInspection,listInspections,deleteInspection,normalizeCoverage,saveCoverage,listCoverage,mergeInspections,inspectionsBackup,verifyInspectionBackup,restoreInspections,adapterFingerprint});
+ const api=Object.freeze({current,read,write,normalizeInspection,normalizeDtcEvidence,normalizeFreezeEvidence,freezeFrameNotices,diagnosticCodeLines,compareInspections,saveInspection,listInspections,deleteInspection,normalizeCoverage,saveCoverage,listCoverage,mergeInspections,inspectionsBackup,verifyInspectionBackup,restoreInspections,adapterFingerprint});
  root.TablohObdProfiles=api;
  if(typeof module==='object'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

@@ -102,3 +102,9 @@ The saved inspection actions offer CSV with stable English column keys and UTC t
 The service worker pre-cache now uses the exact controller, notice and report-script URLs requested by the updated HTML, with a fresh cache revision. This prevents a fresh offline shell from referring to Phase 05 assets that weren't listed for pre-caching. The legacy cockpit assertion now matches the earlier, unchanged top-left zoom placement; no map behavior changed in this commit.
 
 113 targeted Node tests across 22 files passed on the pinned Phase 05 transaction, including OBD transport/decoding, diagnostics, notices, reports/CSV/backup, selected maintenance and cockpit regression contracts. This is not a full app suite or a device/Android/browser run. The signed upgrade and vehicle matrix still need an Android build, original certificate and representative hardware; no CI, AppCore publication or APK was triggered.
+
+## Freeze Frame quality through reports
+
+The same four frame-00 fields now distinguish no verified reply, recognizable partial reply, conflicting valid replies, and verified agreement. No candidate reading or ECU identifier is exposed when answers conflict. The distinctions carry through diagnosis, saved inspections, existing backups, PDF text and CSV. Older reports without evidence remain readable; verified zero is preserved. No new commands, mode unlock, migration, or download. Cache versions align the changed script URLs.
+
+57 targeted Node tests passed across the integrated decoder, diagnostics, reports, CSV and Live Data. Android PDF rendering and physical vehicle reply behavior remain unverified. No APK or Actions dispatch requested.

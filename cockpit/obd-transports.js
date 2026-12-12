@@ -44,7 +44,7 @@
     mode05:'unknown',mode06:mark(extraModes.mode06?.ids.length>0),mode09:mark(extraModes.mode09?.ids.length>0),clearCodes:'disabled'}};
  }
  async function scanDiagnostics(readCommand,decoder,supportedPids){
-  const report={supportedPids,readiness:null,storedDtc:null,pendingDtc:null,permanentDtc:null,freezeFrame:{},dtcEvidence:{}};
+  const report={supportedPids,readiness:null,storedDtc:null,pendingDtc:null,permanentDtc:null,freezeFrame:{},freezeFrameEvidence:{},dtcEvidence:{}};
   report.readiness=decoder.readiness(await readCommand('0101'));
   for(const [key,command,response] of DTC_QUERIES){
    const raw=await readCommand(command);
@@ -53,7 +53,13 @@
    report[key]=verified?.codes??null;
    if(verified)report.dtcEvidence[key]=verified;
   }
-  for(const pid of ['02','05','0C','0D'])report.freezeFrame[pid]=decoder.freeze(pid,await readCommand('02'+pid+'00'));
+  for(const pid of ['02','05','0C','0D']){
+   const raw=await readCommand('02'+pid+'00');
+   if(typeof decoder.freezeEvidence!=='function'){report.freezeFrame[pid]=decoder.freeze(pid,raw);continue}
+   const {state,reading}=decoder.freezeEvidence(pid,raw);
+   report.freezeFrame[pid]=reading;
+   if(state!=='verified')report.freezeFrameEvidence[pid]=state;
+  }
   return report;
  }
  const FRESH_MS=5000;
@@ -524,7 +530,7 @@
    try{
     const decoder=root.TablohAdvancedObd;if(!decoder)throw Error('decoder-unavailable');
     const report=await scanDiagnostics(diagnostic,decoder,await detectSensors(decoder));
-    if(inspectionToken!==token)return;
+    if(inspectionToken!==token||doc.hidden||isDriving())return;
     inspectionSummary(report.storedDtc,report.dtcEvidence.storedDtc?.partial===true);
     capabilityReport=report;healthScanAt=Date.now();healthScanning=false;render(null);
     if(sessionVehicle&&!doc.hidden&&!isDriving())root.dispatchEvent?.(new CustomEvent('tabloh-obd-scan-complete',{detail:{
@@ -536,7 +542,7 @@
     void publishCapabilities(true);
     renderDiagnostics(report);
     latestInspection=root.TablohObdProfiles?.normalizeInspection({...report,coverage:{...coverage,adapterKey:sessionAdapterKey},id:root.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2),at:Date.now(),transport:mode.value})||null;
-    const partial=report.readiness?.partial===true||Object.values(report.dtcEvidence).some(e=>e.partial===true);
+    const partial=report.readiness?.partial===true||Object.values(report.dtcEvidence).some(e=>e.partial===true)||Object.values(report.freezeFrameEvidence).some(s=>s==='partial'||s==='conflicting');
     advancedStatus.textContent=partial?t('الفحص غير مكتمل. النتائج المؤكدة فقط هي اللي معروضة.','Scan incomplete. Only verified results are shown.'):latestInspection?t('انتهت القراءة. احفظ التقرير لو عايز تراجعه بعدين.','Reading finished. Save the report to review it later.'):t('انتهى الطلب من غير بيانات كافية لحفظ تقرير.','The request finished without enough data to save a report.');
    }catch(error){if(inspectionToken===token){await close();inspectionSummary(null);advancedStatus.textContent=t('تعذر الفحص: ','Diagnostic failed: ')+error.message}}
    finally{if(inspectionToken===token){healthScanning=false;busy=false;controls();render(null)}}
@@ -670,9 +676,11 @@
    for(const monitor of monitors)readiness.append(node('li',null,monitor.name+' · '+(monitor.complete?(report.readiness?.partial?t('مكتمل في الردود الصالحة فقط','Complete in valid responses only'):t('جاهز','Ready')):t('غير مكتمل','Incomplete'))));
    if(!monitors.length)readiness.append(node('li',null,unavailable));
    const freeze=node('dl','obd-dtc-grid');
-   for(const [pid,frame] of Object.entries(report.freezeFrame)){
+   const evidence=new Map((root.TablohObdProfiles?.freezeFrameNotices(report,t)||[]).map(row=>[row.pid,row.text]));
+   for(const pid of new Set([...Object.keys(report.freezeFrame),...evidence.keys()])){
+    const frame=report.freezeFrame[pid];
     const item=node('div','obd-dtc-item'),label=pid==='02'?t('كود اللقطة','Freeze-frame code'):LABELS[pid][language()==='ar'?0:1];
-    const result=frame?Number.isFinite(frame.value)?frame.value+' '+frame.unit:frame.dtc?.join(', ')||empty:unavailable;
+    const result=frame?Number.isFinite(frame.value)?frame.value+' '+frame.unit:frame.dtc?.join(', ')||empty:evidence.get(pid)||unavailable;
     item.append(node('dt',null,label),node('dd',null,result));freeze.append(item);
    }
    details.append(summary,readiness,freeze);

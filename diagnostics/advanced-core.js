@@ -120,17 +120,19 @@
   const monitors=new Map();for(const report of reports)for(const item of report.monitors){const prior=monitors.get(item.name)||{name:item.name,supported:false,complete:true};if(item.supported){prior.supported=true;prior.complete=prior.complete&&item.complete}monitors.set(item.name,prior)}
   return {mil:reports.some(r=>r.mil),dtcCount:Math.max(...reports.map(r=>r.dtcCount)),reportedDtcCounts:reports.map(r=>r.dtcCount),ignition:[...new Set(reports.map(r=>r.ignition))].join('/'),monitors:[...monitors.values()],responseCount:reports.length,...(partial?{partial:true}:{})};
  }
- // A single display value must not silently select one of two conflicting ECU replies.
- function freeze(pid,raw){
-  const bytes={'02':2,'05':1,'0C':2,'0D':1}[pid];if(!bytes)return null;
+ // Do not select a value from incomplete or disagreeing replies.
+ const FREEZE_BYTES=Object.freeze({'02':2,'05':1,'0C':2,'0D':1});
+ function freezeEvidence(pid,raw){
+  if(typeof pid!=='string'||!Object.hasOwn(FREEZE_BYTES,pid))return {state:'unavailable',reading:null};
   const entries=payloadEntries(raw,'42'+pid+'00');
-  if(!entries.length||entries.some(e=>e.truncated||e.value.length!==bytes))return null;
-  const p=entries[0].value;if(entries.some(e=>e.value.some((v,i)=>v!==p[i])))return null;
-  if(pid==='02')return {dtc:dtc('43 '+p.map(x=>x.toString(16).padStart(2,'0')).join(' '))};
-  if(pid==='05')return {value:p[0]-40,unit:'°C'};
-  if(pid==='0C')return {value:(p[0]*256+p[1])/4,unit:'rpm'};
-  if(pid==='0D')return {value:p[0],unit:'km/h'};
-  return null;
+  if(!entries.length)return {state:'unavailable',reading:null};
+  if(entries.some(entry=>entry.truncated||entry.value.length!==FREEZE_BYTES[pid]))return {state:'partial',reading:null};
+  const p=entries[0].value;
+  if(entries.some(entry=>entry.value.some((value,index)=>value!==p[index])))return {state:'conflicting',reading:null};
+  const reading=pid==='02'?{dtc:dtc('43 '+p.map(value=>value.toString(16).padStart(2,'0')).join(' '))}:
+   pid==='05'?{value:p[0]-40,unit:'°C'}:pid==='0C'?{value:(p[0]*256+p[1])/4,unit:'rpm'}:{value:p[0],unit:'km/h'};
+  return {state:'verified',reading};
  }
- const api={payload,payloads,supported,supportedEvidence,modeSupport,readVin,dtc,dtcEvidence,readiness,freeze};root.TablohAdvancedObd=api;if(typeof module==='object'&&module.exports)module.exports=api;
+ function freeze(pid,raw){return freezeEvidence(pid,raw).reading}
+ const api={payload,payloads,supported,supportedEvidence,modeSupport,readVin,dtc,dtcEvidence,readiness,freeze,freezeEvidence};root.TablohAdvancedObd=api;if(typeof module==='object'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

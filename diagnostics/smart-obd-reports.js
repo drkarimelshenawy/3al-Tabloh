@@ -63,6 +63,7 @@
    }),
    {text:t('لقطة وقت العطل','Freeze frame'),kind:'heading'},
    ...((Object.keys(report.freezeFrame).length)?Object.entries(report.freezeFrame).map(([k,v])=>({text:k+': '+(Array.isArray(v.dtc)?v.dtc.join(' / '):fmt(v.value)+' '+v.unit),dir:'ltr',kind:'detail'})):[{text:t('لم تُحفظ لقطة','No snapshot saved'),kind:'detail'}]),
+   ...(reportProfiles()?.freezeFrameNotices(report,t)||[]).map(({pid,text})=>({text:pid+' · '+text,kind:'detail'})),
    {text:t('مراقبات الجاهزية','Readiness monitors'),kind:'heading'},
    {text:report.readiness?t('لمبة الأعطال: ','Malfunction indicator: ')+(report.readiness.mil?t('مضاءة','On'):report.readiness.partial?t('غير مؤكدة','Unverified'):t('غير مضاءة','Off'))+t(' · مراقبات غير مكتملة: ',' · Incomplete monitors: ')+fmt(inspection.incomplete):t('لم تُقرأ بيانات مؤكدة','No verified response'),kind:'detail'},
    ...(report.readiness?.partial?[{text:t('ردود الجاهزية جزئية؛ النتائج تخص الردود الصالحة فقط.','Partial readiness responses; results cover valid responses only.'),kind:'detail'}]:[]),
@@ -89,7 +90,9 @@
   add('readiness','coverage',!readiness?'unverified':readiness.partial?'partial':'reported');
   for(const item of readiness?.monitors??[])add('readiness',item.name,item.complete?readiness.partial?'complete_in_valid_replies':'complete':'incomplete');
   const frame=report.freezeFrame;
-  if(!Object.keys(frame).length)add('freeze_frame','snapshot','unavailable');
+  const freezeEvidence=reportProfiles()?.normalizeFreezeEvidence(report.freezeFrameEvidence)||{};
+  if(!Object.keys(frame).length&&!Object.keys(freezeEvidence).length)add('freeze_frame','snapshot','unavailable');
+  for(const [pid,state] of Object.entries(freezeEvidence))add('freeze_frame',pid,state);
   for(const [pid,row] of Object.entries(frame)){
    if(Array.isArray(row.dtc)){
     if(!row.dtc.length)add('freeze_frame',pid,'no_codes_reported');
@@ -252,9 +255,11 @@
      if(comparison.added!==null)group.append(labelValue(t('جديدة مقابل الفحص السابق','New since previous scan'),comparison.added));
      if(comparison.notSeen!==null)group.append(labelValue(t('لم تظهر مجددًا (مش دليل إصلاح)','Not reported again (not proof of repair)'),comparison.notSeen));
     }
-    if(Object.keys(report.freezeFrame).length){
+    const freezeNotices=profile.freezeFrameNotices?.(report,t)||[];
+    if(Object.keys(report.freezeFrame).length||freezeNotices.length){
      const freeze=node('details','smart-obd-freeze');freeze.append(node('summary','',t('لقطة وقت العطل','Freeze frame')));
      for(const [k,v] of Object.entries(report.freezeFrame))freeze.append(node('p','',k+' · '+(Array.isArray(v.dtc)?v.dtc.join(', '):v.value+' '+v.unit)));
+     for(const {pid,text} of freezeNotices)freeze.append(node('p','',pid+' · '+text));
      group.append(freeze);
     }
     const actions=node('div','smart-obd-report-actions');
