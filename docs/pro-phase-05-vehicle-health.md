@@ -138,3 +138,9 @@ Follow-up verification against 753680a0f627c48bbe6ad9513e2fe6a1a7c7bf33: eight a
 The saved inspection can read its existing linked Garage plan by exact vehicle, deterministic row key, source and report reference. The lookup runs only when the user asks or after saving a follow-up, uses a read-only transaction, rejects a changed active vehicle and exposes only status and valid due date. It does not copy notes, costs or maintenance IDs into any report or submit a repair record. "Completed" is a Garage label, not proof that the mechanical fault has been repaired. Existing dated follow-up creation is unchanged.
 
 18 targeted Node tests passed, including the explicit review button, strict linkage, active-vehicle isolation and PDF/CSV/backup regression checks. Actual Android rendering, upgrade and field checks remain pending. No APK or Actions run.
+
+## Before/after saved-inspection comparison
+
+Diagnostics history now lets the user pick two distinct saved inspections for the active vehicle in chronological order. Stored, pending and permanent codes are compared separately, alongside reported MIL state. A partial or malformed reply cannot prove a code was absent; verified overlapping codes remain visible when evidence is incomplete. The comparison never declares a repair, creates a scan, writes history or sends data. The offline cache follows the updated script version.
+
+22 targeted local Node tests passed across the comparison picker, maintenance linkage, PDF/CSV and encrypted backup coverage. Hardware/Android and full upgrade acceptance remain pending; no APK/Actions run.

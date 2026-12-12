@@ -17,6 +17,30 @@
   return {phase,known:[...known],repeated,incomplete,answered:modes.length};
  }
 
+
+ function compareSavedPair(reports,beforeId,afterId){
+  if(!Array.isArray(reports)||typeof beforeId!=='string'||typeof afterId!=='string'||!beforeId||beforeId===afterId)return null;
+  const list=reports.slice(0,20);
+  const beforeRow=list.find(row=>row?.id===beforeId),afterRow=list.find(row=>row?.id===afterId);
+  if(beforeRow?.vehicleId&&afterRow?.vehicleId&&beforeRow.vehicleId!==afterRow.vehicleId)return null;
+  const profile=reportProfiles();
+  const before=profile?.normalizeInspection(beforeRow),after=profile?.normalizeInspection(afterRow);
+  if(!before||!after||before.at>=after.at)return null;
+  const mode=(report,row,key)=>{
+   const original=row[key],normalized=report[key];
+   const malformed=Array.isArray(original)&&(original.length>256||Array.from(original).some(code=>typeof code!=='string'||!/^[PCBU][0-3][0-9A-F]{3}$/.test(code)));
+   return {codes:normalized,complete:Array.isArray(normalized)&&report.dtcEvidence?.[key]?.partial!==true&&!malformed};
+  };
+  const mil=report=>report.readiness?.mil===true?'on':report.readiness?.mil===false&&!report.readiness.partial?'off':'unverified';
+  return {beforeAt:before.at,afterAt:after.at,priorMil:mil(before),nextMil:mil(after),
+   modes:MODES.map(key=>{
+    const old=mode(before,beforeRow,key),fresh=mode(after,afterRow,key);
+    return {key,priorComplete:old.complete,nextComplete:fresh.complete,
+     added:old.complete&&fresh.codes?fresh.codes.filter(code=>!old.codes.includes(code)):null,
+     notSeen:fresh.complete&&old.codes?old.codes.filter(code=>!fresh.codes.includes(code)):null,
+     repeated:old.codes&&fresh.codes?fresh.codes.filter(code=>old.codes.includes(code)):null};
+   })};
+ }
  const validLink=(vehicleId,reportId)=>typeof vehicleId==='string'&&/^[A-Za-z0-9_.:-]{1,96}$/.test(vehicleId)&&typeof reportId==='string'&&/^[-a-zA-Z0-9]{10,64}$/.test(reportId);
  const planId=(vehicleId,reportId)=>'obd-review:'+vehicleId+':'+reportId;
  function followUpStatus(row,vehicleId,reportId){
@@ -162,7 +186,7 @@
   const xref=total;add('xref\n0 '+offsets.length+'\n0000000000 65535 f \n'+offsets.slice(1).map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')+'trailer\n<< /Size '+offsets.length+' /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF\n');
   return new Blob(parts,{type:'application/pdf'});
  }
- if(typeof module==='object'&&module.exports){module.exports={assess,makePlan,reportSections,pdfFromPages,inspectionCsv,followUpStatus,readFollowUp};return}
+ if(typeof module==='object'&&module.exports){module.exports={assess,makePlan,reportSections,pdfFromPages,inspectionCsv,followUpStatus,readFollowUp,compareSavedPair};return}
  const doc=root.document;
  const boot=()=>{
   const host=doc.getElementById('smart-obd-report-hub'),profile=root.TablohObdProfiles,garage=root.TablohActiveVehicle;
@@ -249,6 +273,38 @@
    file.onchange=()=>{preview=null;restore.hidden=true};controls.append(exportBtn,inspect,restore);
    box.append(head,explain,pass,file,controls);return box;
   }
+
+  function makeComparison(car,list){
+   const box=node('details','smart-obd-detail'),header=node('summary','',t('مقارنة فحصين محفوظين','Compare two saved inspections'));
+   const labelBefore=node('label','',t('الفحص الأقدم','Earlier inspection')),labelAfter=node('label','',t('الفحص الأحدث','Later inspection'));
+   const before=node('select'),after=node('select'),choices=node('div','smart-obd-report-actions'),output=node('div','smart-obd-report-lines');
+   const format=new Intl.DateTimeFormat(ar?'ar-EG':'en',{dateStyle:'short',timeStyle:'medium'});
+   for(const item of list){
+    for(const select of [before,after]){const option=node('option','',format.format(item.at));option.value=item.id;select.append(option)}
+   }
+   before.value=list[1].id;after.value=list[0].id;
+   labelBefore.append(before);labelAfter.append(after);output.setAttribute('role','status');
+   const textOfCodes=value=>value===null?t('المقارنة غير مؤكدة','Comparison unverified'):value.length?value.join(' · '):t('لا توجد في الردود المقارَنة','None in the compared replies');
+   const compare=btn(t('قارن الفحصين','Compare inspections'),()=>{
+    if(active?.id!==car.id||doc.hidden)return;
+    output.replaceChildren();
+    const pair=compareSavedPair(list,before.value,after.value);
+    if(!pair){output.textContent=t('اختر فحصين مختلفين، الأقدم أولًا.','Choose different inspections, earlier first.');return}
+    const mil={on:t('مضيئة','On'),off:t('غير مضيئة','Off'),unverified:t('غير مؤكدة','Unverified')};
+    output.append(node('p','smart-obd-muted',t('لمبة الأعطال: ','Check-engine light: ')+mil[pair.priorMil]+' → '+mil[pair.nextMil]));
+    const names={storedDtc:t('محفوظة','Stored'),pendingDtc:t('معلقة','Pending'),permanentDtc:t('دائمة','Permanent')};
+    for(const item of pair.modes){
+     output.append(node('strong','',names[item.key]));
+     if(!item.priorComplete||!item.nextComplete)output.append(node('p','smart-obd-muted',t('ردود غير مكتملة أو غير مؤكدة.','Some replies are incomplete or unverified.')));
+     output.append(node('p','smart-obd-muted',t('ظهرت في الفحص الأحدث: ','Reported in the later scan: ')+textOfCodes(item.added)),
+      node('p','smart-obd-muted',t('ظهرت في الفحصين: ','Reported in both scans: ')+textOfCodes(item.repeated)),
+      node('p','smart-obd-muted',t('لم تظهر مجددًا: ','Not reported again: ')+textOfCodes(item.notSeen)));
+    }
+    output.append(node('p','smart-obd-muted',t('عدم ظهور كود مرة أخرى مش دليل إن العطل اتصلح.','A code not reported again is not proof of repair.')));
+   });
+   for(const select of [before,after])select.onchange=()=>output.replaceChildren();
+   choices.append(labelBefore,labelAfter,compare);box.append(header,choices,output);return box;
+  }
   function render(){
    body.replaceChildren();
    if(!active){const a=node('a','smart-obd-action',t('افتح الجراج لاختيار مركبة','Open Garage to select a vehicle'));a.href='../index.html#/cars';body.append(a);return}
@@ -261,6 +317,7 @@
     block.append(h,node('p','smart-obd-muted',c.transport.toUpperCase()+(c.protocol?' · '+c.protocol:'')),list,node('p','smart-obd-muted',t('حساسات معلنة في خرائط الدعم: ','PIDs reported in support maps: ')+c.supportedPids.length+t(' · قراءات مؤكدة: ',' · Confirmed readings: ')+c.observedPids.length));body.append(block);
    }
    if(!reports.length)body.append(node('p','smart-obd-muted',t('مفيش فحوصات محفوظة. احفظ أول نتيجة من لوحة OBD.','No reports saved. Save the first scan from the live OBD panel.')));
+   if(reports.length>1)body.append(makeComparison(car,reports));
    for(const [index,report] of reports.entries()){
     const analysis=assess(report,reports.slice(index+1)),box=node('details','smart-obd-detail');box.open=index===0;
     const head=node('summary','',new Date(report.at).toLocaleString(ar?'ar-EG':'en')+' · '+phaseLabel[analysis.phase]);
