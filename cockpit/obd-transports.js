@@ -147,6 +147,31 @@
   const freezeCodeReported=Array.isArray(report.freezeFrame?.['02']?.dtc)&&report.freezeFrame['02'].dtc.includes(code);
   return {code,categories,incomplete,controllers,relatedObserved,freezeCodeReported,mil:typeof report.readiness?.mil==='boolean'&&(report.readiness.mil||!report.readiness.partial)?report.readiness.mil:null};
  }
+ // Explicit, bounded in-memory capture of actual Mode 01 samples. No identifiers or raw traffic.
+ function createLiveCapture(limit=1000){
+  const max=Number.isSafeInteger(limit)&&limit>0&&limit<=1000?limit:1000;
+  let active=false,startedAt=null,rows=[],last=new Map(),reason=null;
+  const units={'05':'°C','0C':'rpm','0D':'km/h','0F':'°C','11':'%','2F':'%','42':'V','06':'%','07':'%','08':'%','09':'%','0A':'kPa','0E':'°','14':'V','04':'%','0B':'kPa','10':'g/s','1F':'s','46':'°C','5C':'°C','5E':'L/h'};
+  return {
+   start(now=Date.now()){if(!Number.isFinite(now)||now<0||now>8640000000000000)throw Error('invalid-time');active=true;startedAt=now;rows=[];last=new Map();reason=null;},
+   stop(why='manual'){if(active){active=false;reason=why}},
+   clear(){active=false;startedAt=null;rows=[];last=new Map();reason=null},
+   add(samples,now=Date.now()){
+    if(!active)return;
+    for(const row of samples||[]){
+     const r=row?.reading,pid=row?.pid,at=row?.timestamp;
+     if(!Object.hasOwn(units,pid)||r?.pid!==pid||r.source!=='obd-mode01-response'||r.unit!==units[pid]||!Number.isFinite(r.value)||!Number.isFinite(at)||at<startedAt||at>now||now-at>5000||at<=(last.get(pid)??-1))continue;
+     last.set(pid,at);rows.push({at,pid,value:r.value,unit:r.unit});
+     if(rows.length>=max){active=false;reason='limit';break}
+    }
+   },
+   status(){return {active,count:rows.length,startedAt,reason,limit:max}},
+   csv(){
+    if(active||!rows.length)throw Error('capture-unavailable');
+    return '\uFEFFtime_utc,pid,value,unit\r\n'+rows.map(r=>[new Date(r.at).toISOString(),r.pid,String(r.value),r.unit].join(',')).join('\r\n')+'\r\n';
+   }
+  };
+ }
  function nativeHost(w){if((w?.TablohNativeApp||w?.Capacitor?.isNativePlatform?.()===true)&&typeof w.Capacitor?.registerPlugin==='function')return w;try{const p=w?.parent;if(p&&p!==w&&p.location.origin===w.location.origin&&p.TablohNativeApp&&typeof p.Capacitor?.registerPlugin==='function')return p}catch{}return null}
  function available(w,kind){const host=nativeHost(w);return !!(Object.hasOwn(TRANSPORTS,kind)&&host?.Capacitor?.isPluginAvailable?.(TRANSPORTS[kind])===true)}
  function options(kind,params){
@@ -301,7 +326,7 @@
    clearTimeout(retryTimer);retryCount=0;resetHistoryView();
    if(event.detail?.vehicleId===sessionVehicle&&sessionVehicle)return;
    const summary=el('obd-scan-state');if(summary)summary.textContent=t('لم يتم الفحص','Not scanned');
-   sessionVehicle=null;
+   capture.clear();updateCapture();sessionVehicle=null;
    if(plugin||busy||connected)void close().then(loadProfile);
    else void loadProfile();
   });
@@ -522,7 +547,7 @@
     if(selfResult)selfResult.textContent=t('اختبار محاكاة فقط: ','Simulation only: ')+result.passed+'/'+result.total+' · '+ready+' · '+t('لم يتم اختبار محول حقيقي.','No real adapter was tested.');
    }catch{if(selfResult)selfResult.textContent=t('فشل الاختبار البرمجي','Software self-test failed')}finally{selfButton.disabled=false}
   });
-  function stopLive(){live=false;clearTimeout(timer);timer=null;}
+  function stopLive(){live=false;clearTimeout(timer);timer=null;capture.stop('live-stopped');updateCapture();}
   const announce=s=>{status.textContent=s;const device=el('deviceStatus');if(device)device.textContent=s};
   const node=(tag,cls,text)=>{const n=doc.createElement(tag);if(cls)n.className=cls;if(text)n.textContent=text;return n};
   const head=node('header','obd-dashboard-header'),intro=node('div','obd-dashboard-intro'),
@@ -697,6 +722,35 @@
   chart.setAttribute('viewBox','0 0 300 100');chart.setAttribute('role','img');chart.setAttribute('aria-label',t('سجل قراءات الجلسة، ليس قراءة حية','Session history chart, not a live reading'));line.setAttribute('fill','none');line.setAttribute('stroke','currentColor');line.setAttribute('stroke-width','2');line.setAttribute('vector-effect','non-scaling-stroke');chart.append(line);
   const chartMetric=doc.createElement('select'),chartLabel=node('p','obd-chart-caption');chartMetric.setAttribute('aria-label',t('قراءة الرسم البياني','Chart metric'));
   chartWrap.append(chartTitle,chartMetric,chart,chartLabel);results.append(chartWrap);
+  const capture=createLiveCapture(),captureBox=node('section','obd-chart'),captureTitle=node('h3','obd-group-title',t('تسجيل القراءات الحية','Live data recording')),
+   captureInfo=node('p','obd-dashboard-subtitle',t('تسجيل مؤقت حتى ١٠٠٠ قراءة صالحة. احفظ CSV قبل مغادرة الصفحة؛ لا تُحفظ البيانات تلقائيًا.','Temporary capture of up to 1,000 valid samples. Export CSV before leaving; nothing is saved automatically.')),
+   captureStatus=node('p','obd-diagnostic-status'),captureActions=node('div','obd-advanced-tools'),
+   captureStart=node('button',null,t('بدء التسجيل','Start recording')),captureStop=node('button',null,t('إيقاف التسجيل','Stop recording')),captureExport=node('button',null,t('حفظ CSV','Export CSV'));
+  captureStatus.setAttribute('role','status');let captureSharing=false;
+  for(const b of [captureStart,captureStop,captureExport])b.type='button';
+  captureActions.append(captureStart,captureStop,captureExport);captureBox.append(captureTitle,captureInfo,captureStatus,captureActions);results.append(captureBox);
+  function updateCapture(){
+   const state=capture.status(),locked=isDriving()||doc.hidden;
+   captureBox.hidden=locked;
+   captureStart.disabled=locked||!connected||!live||!sessionVehicle||state.active||captureSharing;
+   captureStop.disabled=locked||!state.active;
+   captureExport.disabled=locked||state.active||!state.count||captureSharing;
+   const label=state.active?t('جارٍ التسجيل','Recording'):state.reason==='limit'?t('تم بلوغ الحد؛ التسجيل متوقف','Limit reached; recording stopped'):state.count?t('تسجيل متوقف','Recording stopped'):t('لا يوجد تسجيل','No recording');
+   const message=label+' · '+state.count+'/'+state.limit;if(captureStatus.textContent!==message)captureStatus.textContent=message;
+  }
+  captureStart.onclick=()=>{if(captureStart.disabled||isDriving()||doc.hidden||!live||!connected)return;if(capture.status().count&&!root.confirm(t('استبدال التسجيل المؤقت الحالي؟','Replace the current temporary recording?')))return;capture.start();updateCapture()};
+  captureStop.onclick=()=>{if(isDriving()||doc.hidden)return;capture.stop();updateCapture()};
+  captureExport.onclick=async()=>{
+   if(captureExport.disabled||isDriving()||doc.hidden)return;
+   captureSharing=true;updateCapture();
+   try{
+    const csv=capture.csv(),name='3al-tabloh-obd-live-'+new Date(capture.status().startedAt).toISOString().slice(0,10)+'.csv';
+    const platform=root.TablohPlatform||nativeHost(root)?.TablohPlatform;
+    if(nativeHost(root)){if(typeof platform?.shareObdFile!=='function')throw Error('native-share-unavailable');await platform.shareObdFile(csv,name);}
+    else{const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const a=node('a',null);a.href=url;a.download=name;doc.body.append(a);try{a.click()}finally{a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}}
+   }catch{announce(t('تعذر تجهيز ملف التسجيل.','Could not prepare recording file.'))}
+   finally{captureSharing=false;updateCapture()}
+  };
   function updateChartMetrics(){
    const old=chartMetric.value;
    const usable=[...PIDS.filter(pid=>!supportedSet||supportedSet.has(pid)),...EXTRA.filter(pid=>advertisedSet.has(pid))];
@@ -711,6 +765,7 @@
   const quickReadings=new Map(Array.from(doc.querySelectorAll('[data-summary-pid]'),node=>[node.dataset.summaryPid,node]));
   if(overviewToggle)overviewToggle.onclick=()=>liveButton?.click();
   const render=(incoming=[])=>{
+   if(connected&&live&&!doc.hidden)capture.add(incoming);updateCapture();
    for(const row of incoming||[]){samples.set(row.pid,row);if(connected&&Number.isFinite(row.reading?.value))observedPids.add(row.pid);}
    publishCapabilities();renderHealth();
    const now=Date.now(),rows=[];renderPowertrain(now);let liveCount=0;
@@ -755,7 +810,7 @@
    wifi.hidden=!onWifi;other.hidden=false;el('obdBaudLabel').hidden=kind!=='usb';
    mode.disabled=busy||connected||closing;
    scan.disabled=busy||connected||closing||!enabled;connect.disabled=busy||connected||closing||!enabled;
-   const locked=isDriving();
+   const locked=isDriving();updateCapture();
    powertrainPanels.hidden=locked;
    if(locked)for(const {fold} of powertrainViews.values())fold.open=false;
    detectButton.disabled=diagnosticButton.disabled=!connected||busy||live||closing||locked;
@@ -796,6 +851,7 @@
   }
   topView.navigation?.addEventListener('navigate',prepareHandoff);
   function leavingScreen(){
+   capture.stop('hidden');updateCapture();
    if(!plugin&&!busy)return;
    if(internalDestination&&connected&&sessionVehicle&&!inspectionBusy){
     try{
@@ -946,7 +1002,7 @@
   root.addEventListener('pagehide',()=>clearTimeout(retryTimer));
   doc.addEventListener('visibilitychange',()=>{if(doc.hidden)clearTimeout(retryTimer)});
  }
- const api=Object.freeze({TRANSPORTS,PIDS,EXTRA,available,options,snapshot,livePollPlan,allowOptionalRead,selfTest,adapterPrecheck,adapterStabilityCheck,readingState,capabilitySnapshot,vehicleHealthSnapshot,powertrainEvidence,liveSeriesStats,diagnosticAssistantEvidence,scanDiagnostics,init});
+ const api=Object.freeze({TRANSPORTS,PIDS,EXTRA,available,options,snapshot,livePollPlan,allowOptionalRead,selfTest,adapterPrecheck,adapterStabilityCheck,readingState,capabilitySnapshot,vehicleHealthSnapshot,powertrainEvidence,liveSeriesStats,createLiveCapture,diagnosticAssistantEvidence,scanDiagnostics,init});
  root.TablohObdTransports=api;
  if(typeof module!=='undefined'&&module.exports)module.exports=api;
  if(typeof document!=='undefined')document.addEventListener('DOMContentLoaded',init);
