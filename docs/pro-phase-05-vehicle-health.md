@@ -150,3 +150,9 @@ Diagnostics history now lets the user pick two distinct saved inspections for th
 A stopped Live Data recording can be saved explicitly on this device. The archive is vehicle-scoped, stores validated timestamp/PID/value/unit only, and remains outside Garage sync and backups. The app never saves automatically. Limits are 1,000 samples per recording, five recordings per vehicle and 25 per device; reaching a limit refuses the new save rather than replacing old records. Saved recordings can be exported as the same privacy-limited CSV or explicitly deleted after confirmation. Active-vehicle and visibility/driving guards prevent leaking another vehicle's archive or opening the file chooser during a detected drive. No new vehicle requests or permission prompts.
 
 24 targeted Node tests passed across storage contract/mocked database, capture/CSV, cancellation and powertrain regressions. Actual Android IndexedDB persistence, chooser, upgrade and vehicle use remain unverified; no APK or CI triggered.
+
+## Saved Live Data summaries and comparison
+
+One saved recording can be summarized on demand for the active vehicle, or the user can compare two archived sessions. Comparison shows only common measurements with matching units, range, mean and sample count, not a repair claim or a verdict on relative vehicle condition. Module-voltage samples can be grouped near zero and positive RPM using existing timestamps; only an unambiguous RPM observation within 2 s is used, and this is not a battery/alternator test. Fuel remains an estimate over explicitly covered intervals, not a trip total. The UI uses the existing local archive, drops results if the vehicle or view changes, and adds no vehicle queries, network traffic or data storage.
+
+28 targeted Node tests passed across summary, archive, capture, powertrain and cancellation. Real-device rendering/store behavior and physical validation remain open. No APK or Actions run.
