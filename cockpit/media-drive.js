@@ -39,31 +39,48 @@
  if(!root.document)return;
  const doc=root.document;
  const state={surface:'autohome',track:null,playing:false,phase:'parked',speedKph:0,sourceLabel:''};
- const say=(ar,text)=>doc.documentElement.lang==='en'?text:ar;
  function node(tag,cls,text){const element=doc.createElement(tag);if(cls)element.className=cls;if(text!==undefined)element.textContent=text;return element}
- function render(){
-  const host=doc.getElementById('auto-media-card')||doc.getElementById('media-transport');
-  if(!host)return;
+ // One controller, three places: the Media Center panel, the AutoHome stage and
+ // the standby widgets. Each mount creates its own container and never moves a
+ // card the user arranged.
+ function targets(){
+  const list=[];
+  const center=doc.getElementById('media-transport');
+  if(center)list.push({host:center,surface:'autohome',id:null});
+  const stage=doc.querySelector('.auto-stage');
+  if(stage)list.push({host:stage,surface:'autohome',id:'media-transport-autohome'});
+  const widgets=doc.querySelector('dialog.tabloh-standby .standby-widgets');
+  if(widgets)list.push({host:widgets,surface:'standby',id:'media-transport-standby'});
+  return list;
+ }
+ function draw(host,surface,prefix){
   const lang=doc.documentElement.lang==='en'?'en':'ar';
-  const card=view({...state,lang});
+  const card=view({...state,surface,lang});
   host.replaceChildren();
-  const title=node('p','obd-settings-note',card.title);title.id='media-transport-title';host.append(title);
-  if(card.subtitle){const sub=node('p','obd-settings-note',card.subtitle);sub.id='media-transport-subtitle';host.append(sub)}
-  if(card.lock.locked){const note=node('p','obd-settings-note',card.lock.reason);note.id='media-transport-lock';host.append(note)}
+  const title=node('p','obd-settings-note',card.title);title.id=prefix+'-title';host.append(title);
+  if(card.subtitle){const sub=node('p','obd-settings-note',card.subtitle);sub.id=prefix+'-subtitle';host.append(sub)}
+  if(card.lock.locked){const note=node('p','obd-settings-note',card.lock.reason);note.id=prefix+'-lock';host.append(note)}
   const bar=node('div','obd-row');
   for(const control of card.controls){
    const button=node('button','obd-button obd-quiet',control.label);
-   button.type='button';button.id='media-transport-'+control.action;
+   button.type='button';button.id=prefix+'-'+control.action;
    button.setAttribute('aria-label',control.label);
    button.addEventListener('click',()=>{
     const verdict=act(card,control.action);
-    if(!verdict.allowed){const note=doc.getElementById('media-transport-lock')||node('p','obd-settings-note');note.id='media-transport-lock';note.textContent=verdict.reason;host.append(note);return}
+    if(!verdict.allowed){const note=doc.getElementById(prefix+'-lock')||node('p','obd-settings-note');note.id=prefix+'-lock';note.textContent=verdict.reason;host.append(note);return}
     root.dispatchEvent(new CustomEvent('tabloh-media-transport',{detail:{action:control.action,surface:card.surface}}));
    });
    bar.append(button);
   }
   host.append(bar);
-  void say;
+ }
+ function render(){
+  for(const target of targets()){
+   if(!target.id){draw(target.host,target.surface,'media-transport');continue}
+   let mount=doc.getElementById(target.id);
+   if(!mount||mount.parentElement!==target.host){mount=node('section','media-surface-card');mount.id=target.id;target.host.append(mount)}
+   draw(mount,target.surface,target.id);
+  }
  }
  doc.addEventListener('DOMContentLoaded',()=>{
   const body=doc.body;

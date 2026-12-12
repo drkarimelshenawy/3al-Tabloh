@@ -51,3 +51,12 @@ test('the drive flag and the speed feed reach the lock',()=>{
  assert.match(source,/addEventListener\('tabloh-speed'/);
  assert.match(source,/attributeFilter:\['data-driving-safety'\]/);
 });
+test('the same card mounts on the AutoHome stage and the standby widgets',()=>{
+ const fs=require('node:fs'),path=require('node:path');
+ const source=fs.readFileSync(path.join(__dirname,'..','cockpit','media-drive.js'),'utf8');
+ assert.match(source,/doc\.querySelector\('\.auto-stage'\)/);
+ assert.match(source,/dialog\.tabloh-standby \.standby-widgets/);
+ assert.match(source,/media-transport-autohome/);
+ assert.match(source,/media-transport-standby/);
+ assert.match(source,/mount\.parentElement!==target\.host/);
+});
