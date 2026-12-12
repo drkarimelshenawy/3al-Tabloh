@@ -132,3 +132,9 @@ Verification at 33e6c39093455aac047c241ad547370da224fe55: 71/71 targeted test ca
 The existing shared header now distinguishes disconnected, connected without a fresh reading, and verified recent Mode 01 readings. It expires current evidence with a one-shot timer and clears it on hidden views or vehicle changes. A real zero is valid; stale, future, mock or incompatible samples don't turn the badge green. The Drive readings card uses the same connection wording and does not mark a previously observed PID unsupported when its sample becomes unavailable. No new polling, commands, prompts or data storage. Four local Node test cases passed, including the shared header handler in simulated Drive/AutoHome documents. Actual Android rendering, lifecycle and connected vehicle still require testing.
 
 Follow-up verification against 753680a0f627c48bbe6ad9513e2fe6a1a7c7bf33: eight additional Freeze Frame evidence and trip-window test callbacks passed in the JS harness. HTML and cache at that commit agree on controller v9, decoder v2, profile store v3, reports v4 and cache r183. These do not establish a full native build or full regression.
+
+## Garage follow-up visible in saved inspections
+
+The saved inspection can read its existing linked Garage plan by exact vehicle, deterministic row key, source and report reference. The lookup runs only when the user asks or after saving a follow-up, uses a read-only transaction, rejects a changed active vehicle and exposes only status and valid due date. It does not copy notes, costs or maintenance IDs into any report or submit a repair record. "Completed" is a Garage label, not proof that the mechanical fault has been repaired. Existing dated follow-up creation is unchanged.
+
+18 targeted Node tests passed, including the explicit review button, strict linkage, active-vehicle isolation and PDF/CSV/backup regression checks. Actual Android rendering, upgrade and field checks remain pending. No APK or Actions run.

@@ -16,12 +16,34 @@
   else if(Array.isArray(stored)&&!stored.length&&!report?.readiness?.partial&&!MODES.some(k=>report?.dtcEvidence?.[k]?.partial===true))phase='noStored';
   return {phase,known:[...known],repeated,incomplete,answered:modes.length};
  }
+
+ const validLink=(vehicleId,reportId)=>typeof vehicleId==='string'&&/^[A-Za-z0-9_.:-]{1,96}$/.test(vehicleId)&&typeof reportId==='string'&&/^[-a-zA-Z0-9]{10,64}$/.test(reportId);
+ const planId=(vehicleId,reportId)=>'obd-review:'+vehicleId+':'+reportId;
+ function followUpStatus(row,vehicleId,reportId){
+  if(!validLink(vehicleId,reportId)||row?.id!==planId(vehicleId,reportId)||row.vehicleId!==vehicleId||row.source!=='obd-inspection'||row.sourceRef!==reportId)return null;
+  return {state:row.status==='planned'?'planned':row.status==='completed'?'completed':'unknown',due:validDay(row.nextDueDate)?row.nextDueDate:null};
+ }
+ async function readFollowUp(garage,vehicleId,reportId){
+  if(!validLink(vehicleId,reportId))throw Error('invalid-plan');
+  const db=await garage.open();try{
+   return await new Promise((resolve,reject)=>{
+    const tx=db.transaction(['vehicles','settings','maintenanceEntries'],'readonly');
+    const cars=tx.objectStore('vehicles').getAll(),selected=tx.objectStore('settings').get('activeVehicleId');
+    const req=tx.objectStore('maintenanceEntries').get(planId(vehicleId,reportId));
+    tx.oncomplete=()=>{
+     const rows=Array.isArray(cars.result)?cars.result:[],active=rows.find(v=>v.id===selected.result?.value)||rows.find(v=>v.status==='active')||rows[0];
+     if(active?.id!==vehicleId){reject(Error('active-vehicle-changed'));return}
+     resolve(followUpStatus(req.result,vehicleId,reportId));
+    };
+    tx.onabort=()=>reject(tx.error||Error('follow-up-read-failed'));
+   });
+  }finally{db.close()}
+ }
  function makePlan(vehicleId,report,due,ar,now=Date.now()){
-  if(!validDay(due)||typeof vehicleId!=='string'||!vehicleId||!/^[A-Za-z0-9_.:-]{1,96}$/.test(vehicleId)||
-    !/^[-a-zA-Z0-9]{10,64}$/.test(report?.id||''))throw Error('invalid-plan');
+  if(!validDay(due)||!validLink(vehicleId,report?.id))throw Error('invalid-plan');
   const summary=assess(report);if(!['follow','inspect'].includes(summary.phase))throw Error('no-recommendation');
   const nowIso=new Date(now).toISOString();
-  return {id:'obd-review:'+vehicleId+':'+report.id,vehicleId,recordedAt:nowIso,createdAt:nowIso,updatedAt:nowIso,
+  return {id:planId(vehicleId,report.id),vehicleId,recordedAt:nowIso,createdAt:nowIso,updatedAt:nowIso,
    type:ar?'متابعة فحص OBD':'OBD inspection follow-up',maintenanceKind:'repair',status:'planned',
    dueMode:'date',nextDueDate:due,nextDueOdometer:null,total:0,source:'obd-inspection',sourceRef:report.id,
    notes:(ar?'راجِع نتيجة الفحص قبل تغيير أي قطعة.':'Review inspection findings before replacing parts.')+
@@ -140,7 +162,7 @@
   const xref=total;add('xref\n0 '+offsets.length+'\n0000000000 65535 f \n'+offsets.slice(1).map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')+'trailer\n<< /Size '+offsets.length+' /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF\n');
   return new Blob(parts,{type:'application/pdf'});
  }
- if(typeof module==='object'&&module.exports){module.exports={assess,makePlan,reportSections,pdfFromPages,inspectionCsv};return}
+ if(typeof module==='object'&&module.exports){module.exports={assess,makePlan,reportSections,pdfFromPages,inspectionCsv,followUpStatus,readFollowUp};return}
  const doc=root.document;
  const boot=()=>{
   const host=doc.getElementById('smart-obd-report-hub'),profile=root.TablohObdProfiles,garage=root.TablohActiveVehicle;
@@ -268,6 +290,25 @@
     actions.append(btn(nativeShare()?t('حفظ أو مشاركة CSV','Save or share CSV'):t('حفظ CSV','Save CSV'),()=>void shareCsv(report,car.id)));
     if(['follow','inspect'].includes(analysis.phase)){
      const due=node('input');due.type='date';due.setAttribute('aria-label',t('موعد متابعة الفحص','Inspection follow-up date'));
+     const linked=node('p','smart-obd-muted');linked.setAttribute('role','status');
+     const openPlan=node('a','smart-obd-action',t('افتح الصيانة في الجراج','Open Garage maintenance'));
+     openPlan.href='../index.html#/maintenance';openPlan.hidden=true;
+     let readingFollowUp=false;
+     const paintFollowUp=found=>{
+      linked.textContent=found?.state==='planned'?t('متابعة مخططة','Follow-up planned')+(found.due?' · '+found.due:''):
+       found?.state==='completed'?t('المتابعة مسجّلة كمكتملة في الجراج؛ ده مش تأكيد إن العطل اتصلح.','Garage marks the follow-up complete; this does not confirm the fault is repaired.'):
+       found?t('المتابعة موجودة، لكن حالتها مش مؤكدة.','A follow-up exists, but its status is unverified.'):
+       t('مفيش متابعة مرتبطة بالفحص ده.','No follow-up linked to this inspection.');
+      openPlan.hidden=!found;
+     };
+     async function refreshFollowUp(){
+      if(readingFollowUp||active?.id!==car.id||doc.hidden)return;
+      readingFollowUp=true;const token=mark;
+      try{const found=await readFollowUp(garage,car.id,report.id);if(token===mark&&active?.id===car.id&&!doc.hidden)paintFollowUp(found)}
+      catch{if(token===mark&&active?.id===car.id&&!doc.hidden)linked.textContent=t('تعذّر قراءة حالة المتابعة.','Could not read follow-up status.')}
+      finally{readingFollowUp=false}
+     }
+     const check=btn(t('حالة متابعة الصيانة','Check maintenance follow-up'),()=>void refreshFollowUp());
      const save=btn(t('أضف متابعة للصيانة','Add maintenance follow-up'),async()=>{
       if(writing||active?.id!==car.id)return;
       if(!validDay(due.value)){status.textContent=t('حدد تاريخ المتابعة الأول.','Choose a follow-up date first.');due.focus();return}
@@ -276,7 +317,8 @@
        status.textContent=added?t('اتضافت متابعة الفحص لخطة الصيانة.','Inspection follow-up added to the maintenance plan.'):t('المتابعة موجودة بالفعل في خطة الصيانة.','This follow-up already exists in your plan.');}
       catch{status.textContent=t('تعذر الحفظ. تأكد إن المركبة والفحص لسه متاحين.','Could not save. Check the vehicle and inspection are still available.')}
       finally{writing=false;save.disabled=false}
-     });actions.append(due,save);
+      void refreshFollowUp();
+     });actions.append(due,save,check,openPlan,linked);
     }
     box.append(head,group,actions);body.append(box);
    }
