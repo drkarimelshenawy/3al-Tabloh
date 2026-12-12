@@ -26,10 +26,13 @@
     const address=controller?.source;
     if(address!==null&&!ADDRESS.test(String(address)))continue;
     const listed=(Array.isArray(controller?.codes)?controller.codes:[]).filter(code=>DTC.test(code)&&codes.includes(code));
-    if(!listed.length)continue;
+    const verifiedEmpty=address!==null&&evidence.partial===false&&Array.isArray(report[key])&&
+     Array.isArray(controller?.codes)&&controller.codes.length===0;
+    if(!listed.length&&!verifiedEmpty)continue;
     const id=address===null?'unattributed':address;
     const module=rows.get(id)||{address:id,identity:address===null?null:address,identityProven:false,modes:new Map(),codes:new Set()};
-    for(const code of listed){module.modes.set(key,new Set([...(module.modes.get(key)||[]),code]));module.codes.add(code);attributed.add(code);}
+    if(!module.modes.has(key))module.modes.set(key,new Set());
+    for(const code of listed){module.modes.get(key).add(code);module.codes.add(code);attributed.add(code);}
     rows.set(id,module);
    }
    for(const code of codes)if(!attributed.has(code))unattributed.add(code);
@@ -62,16 +65,19 @@
  }
  function describe(result,lang='ar'){
   const en=lang==='en',summary=summarize(result);
-  if(!summary.modules&&!summary.unattributed)return {headline:en?'No module answered a code request':'مفيش وحدة ردّت على طلب الأكواد',
+  if(!result?.modules?.length&&!summary.unattributed)return {headline:en?'No ECU response could be verified':'مفيش رد مؤكد من وحدة تحكّم',
    lines:[],modules:[]};
   const lines=[]; 
   for(const module of result.modules){
    const title=module.address==='unattributed'?(en?'Codes with no identified address':'أكواد بدون عنوان محدد'):
     (en?'Module ':'وحدة ')+module.address;
-   const modes=module.modes.map(entry=>L(MODES.find(([key])=>key===entry.mode)[1],en)+': '+entry.codes.join(' ')).join(' · ');
+   const modes=module.modes.map(entry=>L(MODES.find(([key])=>key===entry.mode)[1],en)+': '+
+    (entry.codes.length?entry.codes.join(' '):(en?'Replied, no codes':'ردّت من غير أكواد'))).join(' · ');
    lines.push({title,detail:modes,address:module.address,standard:en?module.standardName:standardName(module.address,lang)});
   }
-  return {headline:en?summary.modules+(summary.modules===1?' module answered':' modules answered'):summary.modules+' وحدة ردّت',
+  const headline=summary.modules?(en?summary.modules+(summary.modules===1?' module answered':' modules answered'):summary.modules+' وحدة ردّت'):
+   (en?'Codes reported without a verified ECU address':'فيه أكواد من غير عنوان وحدة مؤكَّد');
+  return {headline,
    lines,modules:result.modules};
  }
  const api=Object.freeze({MODES,ADDRESS,DTC,discover,summarize,codeSources,unavailableSystems,describe,standardName});

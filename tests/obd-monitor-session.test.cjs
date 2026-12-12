@@ -67,3 +67,34 @@ test('the alert text names the rule, the reading and the limit in both languages
  assert.match(monitor.describe(alert,'en').detail,/112°C/);
  assert.equal(monitor.describe({rule:'zz',value:1},'ar'),null);
 });
+test('an explicitly stopped session does not accept or emit a queued reading',()=>{
+ const session=monitor.start({flags:{backgroundMonitor:true},vehicleId:'v1',now});
+ const stopped=monitor.stop(session,now+1);
+ const received=monitor.ingest(stopped,{pid:'05',value:112,at:now+2},now+2);
+ assert.equal(received.session,stopped);
+ assert.deepEqual(received.alerts,[]);
+});
+test('a queued window event after Stop neither saves nor displays a new alert',()=>{
+ const vm=require('node:vm'),fs=require('node:fs');
+ const source=fs.readFileSync(require.resolve('../assets/obd-monitor-session.js'),'utf8');
+ const listeners=new Map(),badge={textContent:''},saved=[];
+ const sandbox={document:{documentElement:{lang:'en'},getElementById:()=>badge,addEventListener(){}},
+  TablohObdMonitorFlags:{backgroundMonitor:true},
+  TablohObdProfiles:{saveAlert:async(...args)=>{saved.push(args)}},
+  addEventListener:(name,handler)=>listeners.set(name,handler)};
+ vm.runInNewContext(source,sandbox);
+ const event=(name,detail)=>listeners.get(name)({detail});
+ event('tabloh-obd-monitor-start',{vehicleId:'v1'});
+ assert.match(badge.textContent,/Monitoring on/);
+ event('tabloh-obd-monitor-stop');
+ assert.match(badge.textContent,/Monitoring is stopped/);
+ event('tabloh-obd-reading',{pid:'05',value:112,at:Date.now()});
+ assert.equal(saved.length,0);
+ assert.match(badge.textContent,/Monitoring is stopped/);
+ event('tabloh-obd-monitor-start',{vehicleId:'v1'});
+ event('tabloh-obd-reading',{pid:'05',value:113,at:Date.now()});
+ assert.equal(saved.length,1,'a deliberate new session can still save an alert');
+ sandbox.TablohObdMonitorFlags={backgroundMonitor:false};
+ event('tabloh-obd-reading',{pid:'42',value:11,at:Date.now()});
+ assert.equal(saved.length,1,'disabling the flag also blocks queued readings');
+});

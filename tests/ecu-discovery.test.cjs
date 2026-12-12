@@ -46,7 +46,7 @@ test('an empty or malformed inspection yields no modules instead of invented one
  assert.deepEqual(ecu.discover({}).modules,[]);
  assert.deepEqual(ecu.discover({storedDtc:['P0300'],dtcEvidence:{storedDtc:{controllers:[{source:'ZZZ',codes:['P0300']}]}}}).modules,[]);
  const empty=ecu.describe(ecu.discover(null),'en');
- assert.equal(empty.headline,'No module answered a code request');
+ assert.equal(empty.headline,'No ECU response could be verified');
  assert.deepEqual(empty.lines,[]);
 });
 test('the systems the adapter has not proved are always named as not established',()=>{
@@ -62,4 +62,36 @@ test('describe names each module with its address and its codes',()=>{
  assert.match(view.lines[1].detail,/Stored DTCs: P0300 P0420/);
  assert.equal(ecu.standardName('7E8','en'),'Engine response to the standard 7E0 request');
  assert.equal(ecu.standardName('18DAF110','en'),'');
+});
+test('a verified zero-code ECU survives decoding, inspection storage and rendering',async()=>{
+ const core=require('../diagnostics/advanced-core.js');
+ const obd=require('../cockpit/obd-transports.js');
+ const store=require('../assets/obd-profile-store.js');
+ const responses={'03':'7E8 02 43 00','07':'7E9 04 47 01 03 00'};
+ const scan=await obd.scanDiagnostics(async command=>responses[command]??'NO DATA',core,[]);
+ const stored=store.normalizeInspection({...scan,id:'insp-000002',at,transport:'wifi'});
+ assert.deepEqual(stored.dtcEvidence.storedDtc.controllers,[{source:'7E8',codes:[]}]);
+ assert.deepEqual(store.normalizeInspection(stored),stored,'the evidence survives a saved inspection round trip');
+ const result=ecu.discover(stored);
+ assert.deepEqual(result.modules.map(m=>[m.address,m.codes]),[['7E8',[]],['7E9',['P0300']]]);
+ const view=ecu.describe(result,'en');
+ assert.equal(view.headline,'2 modules answered');
+ assert.match(view.lines[0].detail,/Stored DTCs: Replied, no codes/);
+});
+test('partial, headerless or unverified evidence cannot invent a clean response',()=>{
+ const store=require('../assets/obd-profile-store.js');
+ for(const evidence of [
+  {partial:true,controllers:[{source:'7E8',codes:[]}]},
+  {partial:false,controllers:[{source:null,codes:[]}]},
+  {partial:false,controllers:[{source:'unknown',codes:[]}]},
+  {partial:false,controllers:[{source:'7E8',codes:['not a code']}]},
+  {partial:false,controllers:[{source:'7E8'}]}
+ ]){
+  const snapshot={storedDtc:[],dtcEvidence:{storedDtc:evidence}};
+  assert.equal(store.normalizeDtcEvidence(evidence,[])?.controllers.length??0,0);
+  assert.deepEqual(ecu.discover(snapshot).modules,[]);
+ }
+ const notRead={storedDtc:null,dtcEvidence:{storedDtc:{partial:false,controllers:[{source:'7E8',codes:[]}]}}};
+ assert.equal(store.normalizeDtcEvidence(notRead.dtcEvidence.storedDtc,null),null);
+ assert.deepEqual(ecu.discover(notRead).modules,[]);
 });

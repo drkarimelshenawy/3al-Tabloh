@@ -29,7 +29,7 @@
  // Retain only validated ECU addresses and codes already present in the decoded report.
  function normalizeDtcEvidence(value,field){
   if(!value||typeof value!=='object')return null;
-  const present=new Set(codes(field)||[]),partial=value.partial===true,controllers=[],seen=new Set();
+  const decoded=codes(field),present=new Set(decoded||[]),partial=value.partial===true,controllers=[],seen=new Set(),emptySeen=new Set();
   for(const row of Array.isArray(value.controllers)?value.controllers.slice(0,32):[]){
    const address=row?.source;
    if(address!==null&&(typeof address!=='string'||!/^(?:7E[89A-F]|18DAF1[0-9A-F]{2})$/.test(address)))continue;
@@ -39,6 +39,11 @@
     seen.add(pair);return true;
    });
    if(confirmed.length)controllers.push({source:address,codes:confirmed});
+   // An explicit empty response still proves a responding address, not a healthy vehicle.
+   else if(address!==null&&value.partial===false&&decoded!==null&&Array.isArray(row.codes)&&row.codes.length===0&&!emptySeen.has(address)){
+    emptySeen.add(address);
+    controllers.push({source:address,codes:[]});
+   }
   }
   return partial||controllers.length?{partial,controllers}:null;
  }

@@ -18,6 +18,7 @@
  }
  function ingest(session,reading,now=Date.now()){
   if(!session)return {session:null,alerts:[]};
+  if(Number.isSafeInteger(session.stoppedAt))return {session,alerts:[]};
   const next={...session,cooldowns:{...session.cooldowns}};
   const rule=Object.values(RULES).find(entry=>entry.pid===reading?.pid);
   const valid=rule&&Number.isFinite(reading?.value)&&Number.isSafeInteger(reading?.at)&&reading.at>0;
@@ -59,9 +60,10 @@
   const host=doc.getElementById('obd-monitor-state');
   if(!host)return;
   if(!enabled(root.TablohObdMonitorFlags)){host.textContent=say('المراقبة في الخلفية مقفولة.','Background monitoring is off.');return}
-  host.textContent=state.session?(say('المراقبة شغالة · تنبيهات: ','Monitoring on · alerts: ')+state.session.alerts):say('المراقبة متوقفة.','Monitoring is stopped.');
+  host.textContent=state.session&&!Number.isSafeInteger(state.session.stoppedAt)?(say('المراقبة شغالة · تنبيهات: ','Monitoring on · alerts: ')+state.session.alerts):say('المراقبة متوقفة.','Monitoring is stopped.');
  }
  function receive(event){
+  if(!enabled(root.TablohObdMonitorFlags)){state.session=stop(state.session);render();return}
   const {session,alerts}=ingest(state.session,event.detail);
   state.session=session;
   const store=root.TablohObdProfiles;
