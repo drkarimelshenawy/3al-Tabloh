@@ -490,7 +490,7 @@
      evidence[key]=parsed;
     }
     extendedModes=evidence;void publishCapabilities(true);
-    const label=(key)=>evidence[key]?.ids.length?t('مُعلن','Advertised'):t('غير متحقق','Unverified');
+    const label=(key)=>evidence[key]?.partial?t('رد جزئي؛ التغطية غير مكتملة','Partial response; coverage incomplete'):evidence[key]?.ids.length?t('مُعلن','Advertised'):t('غير متحقق','Unverified');
     const ids=evidence.mode06?.ids||[];
     advancedStatus.textContent='06 · '+label('mode06')+(ids.length?' · '+ids.join(', '):'')+(evidence.mode06?.hasNextPage?' · '+t('توجد صفحات إضافية لم تُفحص','Additional pages not checked'):'')+' · '+t('معرفات معلنة فقط، ليست نتائج اختبارات','Advertised IDs only, not test results')+'  |  09 · '+label('mode09')+'  |  05 · '+t('غير مختبر','Not probed');
    }catch{
