@@ -4,7 +4,8 @@
  const overview=document.getElementById('smart-obd');
  const views=[
   {hash:'#connection',view:document.getElementById('obd-connection-view'),title:document.getElementById('obd-connection-title'),open:document.getElementById('obd-open-connection'),back:document.getElementById('obd-back-overview')},
-  {hash:'#obd-settings',view:document.getElementById('obd-settings-view'),title:document.getElementById('obd-settings-title'),open:document.getElementById('obd-open-settings'),back:document.getElementById('obd-settings-back')}
+  {hash:'#obd-settings',view:document.getElementById('obd-settings-view'),title:document.getElementById('obd-settings-title'),open:document.getElementById('obd-open-settings'),back:document.getElementById('obd-settings-back')},
+  {hash:'#obd-alerts',view:document.getElementById('obd-alerts-view'),title:document.getElementById('obd-alerts-title'),open:document.getElementById('obd-open-alerts'),back:document.getElementById('obd-alerts-back')}
  ].filter(entry=>entry.view&&entry.open);
  if(!overview||!views.length)return;
  const initialScan=document.getElementById('obd-scan-state');

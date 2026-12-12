@@ -21,6 +21,7 @@
  <script src="diagnostics.js?v=2" defer></script>
  <script src="connection.js?v=1" defer></script>
  <script src="obd-settings.js?v=1" defer></script>
+ <script src="obd-alert-log.js?v=1" defer></script>
  <script src="obd-pid-core.js?v=3" defer></script>
  <script src="advanced-core.js?v=2" defer></script>
  <script src="../cockpit/obd-wifi.js?v=1" defer></script>
@@ -75,6 +76,11 @@
     <div><p data-ar="اتصال المحوّل" data-en="Adapter connection">اتصال المحوّل</p><strong id="obd-connection-state" role="status">يُعرض في شاشة الفحص</strong></div>
    </section>
    <section class="obd-context-item"><div><p data-ar="آخر فحص للأكواد المحفوظة" data-en="Last stored-code scan">آخر فحص للأكواد المحفوظة</p><strong id="obd-scan-state" role="status">لم يتم الفحص</strong></div></section>
+   <section class="obd-context-item">
+    <span class="obd-context-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 4a5 5 0 0 1 5 5v3l2 3H5l2-3V9a5 5 0 0 1 5-5Z"/><path d="M10 18a2 2 0 0 0 4 0"/></svg></span>
+    <div><p data-ar="تنبيهات فنية" data-en="Technical alerts">تنبيهات فنية</p><strong id="obd-alerts-state" role="status">لا توجد تنبيهات</strong></div>
+    <a class="obd-text-link" id="obd-open-alerts" href="#obd-alerts" data-ar="السجل" data-en="Log">السجل</a>
+   </section>
   </div>
 
   <section id="obd-overview-live" class="obd-panel" hidden>
@@ -192,6 +198,22 @@
    <p data-ar="كل إعداد هنا يستخدم التخزين الموجود بالفعل: ملف المحوّل المحفوظ لكل مركبة، وملف الإمكانيات، واختيار مصدر السرعة." data-en="Every setting here uses storage the app already has: the per-vehicle adapter profile, the capability profile and the speed-source choice.">كل إعداد هنا يستخدم التخزين الموجود بالفعل: ملف المحوّل المحفوظ لكل مركبة، وملف الإمكانيات، واختيار مصدر السرعة.</p>
   </header>
   <div id="obd-settings-body"></div>
+ </main>
+ <main id="obd-alerts-view" class="obd-layout" hidden aria-labelledby="obd-alerts-title">
+  <header class="obd-connection-heading">
+   <a id="obd-alerts-back" href="#overview" class="obd-button obd-quiet"><span aria-hidden="true" class="obd-back-glyph">←</span><span data-ar="رجوع للتشخيص" data-en="Back to diagnostics">رجوع للتشخيص</span></a>
+   <h1 id="obd-alerts-title" tabindex="-1" data-ar="سجل التنبيهات الفنية" data-en="Technical alerts log">سجل التنبيهات الفنية</h1>
+   <p data-ar="التنبيهات التي أظهرها التطبيق فعليًا، بوقتها ومصدرها وما تسبّب فيها. لا يُسجَّل هنا أي تنبيه لم تُثبته قراءة." data-en="The alerts the app actually raised, with their time, source and trigger. Nothing is logged that a reading did not establish.">التنبيهات التي أظهرها التطبيق فعليًا، بوقتها ومصدرها وما تسبّب فيها. لا يُسجَّل هنا أي تنبيه لم تُثبته قراءة.</p>
+  </header>
+  <section class="obd-panel" id="obd-alerts-panel">
+   <header class="obd-section-title">
+    <div><p class="obd-kicker" data-ar="السجل" data-en="LOG">السجل</p><h2 id="obd-alerts-count" data-ar="لا توجد تنبيهات" data-en="No alerts yet">لا توجد تنبيهات</h2></div>
+    <button id="obd-alerts-clear" type="button" class="obd-button obd-quiet" disabled data-ar="حذف السجل" data-en="Clear log">حذف السجل</button>
+   </header>
+   <p id="obd-alerts-vehicle" class="obd-settings-note"></p>
+   <ul id="obd-alerts-list" class="obd-alert-list"></ul>
+   <p id="obd-alerts-empty" class="obd-alert-empty" data-ar="مفيش تنبيهات مسجّلة للمركبة دي. التنبيهات بتتسجل لما لمبة الأعطال تنوّر، أو يظهر كود جديد في فحص، أو ينقطع اتصال المحوّل أثناء القيادة." data-en="No alerts are logged for this vehicle. Alerts are recorded when the check-engine light comes on, a scan finds a new code, or the adapter disconnects while driving.">مفيش تنبيهات مسجّلة للمركبة دي. التنبيهات بتتسجل لما لمبة الأعطال تنوّر، أو يظهر كود جديد في فحص، أو ينقطع اتصال المحوّل أثناء القيادة.</p>
+  </section>
  </main>
  <nav class="unified-module-nav" aria-label="أقسام التطبيق">
   <a href="../index.html#/home"><span aria-hidden="true">⌂</span><span data-ar="الرئيسية" data-en="Home">الرئيسية</span></a>

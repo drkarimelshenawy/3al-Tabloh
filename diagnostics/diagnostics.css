@@ -146,3 +146,20 @@ a{color:var(--obd-accent)}
 .obd-settings-row dd input[type=checkbox]{inline-size:20px;block-size:20px;accent-color:var(--obd-accent)}
 .obd-settings-row dd select{min-height:38px;padding:4px 9px;border:1px solid var(--obd-border);border-radius:9px;background:var(--obd-surface);color:var(--obd-text)}
 .obd-settings-note{flex-basis:100%;margin:0;color:var(--obd-muted);font-size:.78rem;line-height:1.6}
+/* Alert log: a quiet list; the chip carries the severity, the row stays readable. */
+.obd-alert-list{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+.obd-alert-list:empty{display:none}
+.obd-alert-row{padding:11px 12px;border:1px solid var(--obd-border);border-radius:12px;background:var(--obd-surface)}
+.obd-alert-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.obd-alert-head strong{font-size:.9rem}
+.obd-alert-head time{margin-inline-start:auto;color:var(--obd-muted);font-size:.76rem;font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate}
+.obd-alert-chip{padding:2px 8px;border-radius:999px;font-size:.72rem;font-weight:800;background:var(--obd-accent-bg);color:var(--obd-accent)}
+.obd-alert-row[data-severity=warning] .obd-alert-chip{background:#fde9c8;color:#7a4a00}
+.obd-alert-row[data-severity=notice] .obd-alert-chip{background:var(--obd-accent-bg);color:var(--obd-accent)}
+.obd-alert-row[data-severity=info] .obd-alert-chip{background:#e6edf1;color:#3d5561}
+:root[data-app-theme=dark] .obd-alert-row[data-severity=warning] .obd-alert-chip{background:#4a3512;color:#ffd08a}
+:root[data-app-theme=dark] .obd-alert-row[data-severity=info] .obd-alert-chip{background:#24373f;color:#bcd3da}
+.obd-alert-meta{margin:6px 0 0;color:var(--obd-muted);font-size:.78rem}
+.obd-alert-codes{display:flex;flex-wrap:wrap;gap:6px;margin:7px 0 0}
+.obd-alert-codes bdi{padding:2px 7px;border:1px solid var(--obd-border);border-radius:7px;background:var(--obd-panel);font-size:.78rem;font-weight:700}
+.obd-alert-empty{margin:0;color:var(--obd-muted);font-size:.85rem;line-height:1.7}

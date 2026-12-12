@@ -104,7 +104,7 @@
   const capability=snapshot.capability;
   capabilityRow.value.textContent=capability.state==='none'?say('لم يُبنَ بعد','Not built yet'):say('إعلان '+capability.advertised+' · مرصود '+capability.observed,capability.advertised+' advertised · '+capability.observed+' observed');
   note(capabilityRow,capability.state==='complete'?say('الاكتشاف اكتمل على آخر اتصال.','Discovery completed on the last connection.'):capability.state==='partial'?say('الاكتشاف كان جزئيًا: بعض الردود لم تُقرأ كاملة.','Discovery was partial: some replies were not read completely.'):say('يُبنى ملف الإمكانيات بعد أول اكتشاف للحساسات.','The profile is built after the first sensor discovery.'));
-  if(capability.at)note(capabilityRow,say('آخر تحديث: ','Last updated: ')+new Date(capability.at).toLocaleString(doc.documentElement.lang==='en'?'en-GB':'ar-EG'));
+  if(capability.at)note(capabilityRow,say('آخر تحديث: ','Last updated: ')+new Date(capability.at).toLocaleString(doc.documentElement.lang==='en'?'en':'ar-EG'));
   const detectRow=row(vehicle.list,say('إعادة اكتشاف الحساسات','Re-detect sensors'));
   const detect=doc.createElement('button');detect.type='button';detect.className='obd-button obd-quiet';
   detect.textContent=state.detecting?say('جارٍ الاكتشاف…','Detecting…'):say('اكتشف الآن','Detect now');
