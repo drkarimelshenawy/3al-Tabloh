@@ -8,25 +8,29 @@
  function build({session=null,local=null,nativeLocal=null,supported=false,queue=null,lang='ar'}={}){
   const en=lang==='en';
   const activeNative=nativeLocal?.loaded===true?nativeLocal:null;
+  const radio=local?.src&&local.kind==='radio'?local:null;
+  const deviceFile=radio?null:local;
+  const radioState=radio?.state||(radio?.paused?'paused':'playing');
   const sources=[
-   {id:'local',label:en?'Local file':'ملف محلي',state:activeNative?(activeNative.playing?'playing':'paused'):local?.src?(local.paused?'paused':'playing'):'idle',
-    note:activeNative?(en?'Android background player':'مشغّل أندرويد في الخلفية'):local?.src?(en?'Playing from this device':'بيتشغّل من الجهاز ده'):(en?'No local file loaded':'مفيش ملف محلي محمّل')},
+   {id:'local',label:en?'Local file':'ملف محلي',state:activeNative?(activeNative.playing?'playing':'paused'):deviceFile?.src?(deviceFile.paused?'paused':'playing'):'idle',
+    note:activeNative?(en?'Android background player':'مشغّل أندرويد في الخلفية'):deviceFile?.src?(en?'Playing from this device':'بيتشغّل من الجهاز ده'):(en?'No local file loaded':'مفيش ملف محلي محمّل')},
    {id:'apps',label:en?'Other app sessions':'جلسات تطبيقات تانية',state:session?'available':'idle',
     note:session?clean(session.packageName,60):(en?'No session reported by the system':'النظام مبلّغ عن أي جلسة')},
    {id:'bluetooth',label:en?'Bluetooth audio':'صوت البلوتوث',state:'unsupported',
     note:en?'Routed by the system, not a source here':'النظام بيتولى توجيهه، ومش مصدر هنا'},
+   {id:'internet-radio',label:'Tabloh Radio',state:radio&&!activeNative?radioState:'idle',note:en?'User-supplied internet streams, not FM':'بث إنترنت من الروابط اللي بتضيفها، مش FM'},
    {id:'fm',label:en?'FM radio':'راديو FM',state:'unsupported',note:en?'Not supported':'غير مدعوم'}
   ];
-  const nowPlaying=activeNative?{title:clean(activeNative.title)||(en?'Local file':'ملف محلي'),artist:en?'On this device':'على الجهاز ده',app:'',playing:activeNative.playing===true}:session?{title:clean(session.title)||(en?'Unknown title':'عنوان غير معروف'),
+  const nowPlaying=activeNative?{title:clean(activeNative.title)||(en?'Local file':'ملف محلي'),artist:en?'On this device':'على الجهاز ده',app:'',playing:activeNative.playing===true}:radio?{title:clean(radio.name)||'Tabloh Radio',artist:en?'Internet radio':'راديو إنترنت',app:'',playing:radioState==='playing'}:session?{title:clean(session.title)||(en?'Unknown title':'عنوان غير معروف'),
     artist:clean(session.artist)||(en?'Unknown artist':'فنان غير معروف'),
     app:clean(session.packageName,60)||'',playing:session.playing===true}
    :local?.src?{title:clean(local.name)||(en?'Local file':'ملف محلي'),artist:en?'On this device':'على الجهاز ده',app:'',playing:local.paused!==true}
    :null;
   const reason=supported?'':(en?'No native media control in this build':'مفيش تحكم أصلي في الوسائط في الإصدار ده');
   const transport=[
-   {action:'previous',label:en?'Previous':'السابق',enabled:activeNative?activeNative.canPrevious===true:supported,reason},
+   {action:'previous',label:en?'Previous':'السابق',enabled:activeNative?activeNative.canPrevious===true:!radio&&supported,reason},
    {action:'play',label:en?'Play or pause':'تشغيل أو إيقاف',enabled:!!activeNative||supported||Boolean(local?.src),reason:activeNative||supported||local?.src?'':reason},
-   {action:'next',label:en?'Next':'التالي',enabled:activeNative?activeNative.canNext===true:supported,reason}
+   {action:'next',label:en?'Next':'التالي',enabled:activeNative?activeNative.canNext===true:!radio&&supported,reason}
   ];
   if(activeNative)queue=activeNative.queue;
   const items=Array.isArray(queue)?queue.filter(entry=>entry&&typeof entry.title==='string'):[];
@@ -48,7 +52,7 @@
   const live=root.TablohIntegrationLive;
   const supported=Boolean(root.Capacitor?.isNativePlatform?.()&&root.TablohDriveNative?.plugin?.('TablohDrive')?.mediaSessions);
   const session=root.TablohMediaCenterSession||null;
-  return build({session,nativeLocal:root.TablohNativeLocal?.read(),local:player?.getAttribute('src')?{src:true,paused:player.paused,name:player.dataset.name||''}:null,supported,lang:lang()});
+  return build({session,nativeLocal:root.TablohNativeLocal?.read(),local:player?.getAttribute('src')?{src:true,paused:player.paused,name:player.dataset.name||'',kind:player.dataset.kind||'',state:player.error?'unavailable':player.paused?'paused':player.readyState<3?'buffering':'playing'}:null,supported,lang:lang()});
  }
  function render(){
   const host=doc.getElementById('media-center');
@@ -124,6 +128,7 @@
  doc.addEventListener('DOMContentLoaded',()=>{render()});
  root.addEventListener('tabloh-media-session',event=>{root.TablohMediaCenterSession=event.detail||null;render()});
  root.addEventListener('tabloh-native-local-media',render);
+ root.addEventListener('tabloh-radio-source',render);
  root.addEventListener('tabloh-native-output-devices',render);
  root.addEventListener('pageshow',()=>{render()});
 })(typeof globalThis!=='undefined'?globalThis:this);

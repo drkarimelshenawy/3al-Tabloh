@@ -111,7 +111,7 @@ function init(){
   volume.title=say('صوت الوسائط فقط، مش صوت الملاحة','Media volume only, not navigation guidance');
  }
  let source=live?'fallback':'local',resuming=false,feedback='',feedbackUntil=0,commandBusy=false,queued=false,lastGoodAt=0,lastPackage='',stale=false,prefsRevision=0,pendingResumePackage='',seekEditing=false;
- const prefersLocal=()=>useLocal(prefs,!!player.getAttribute('src'),source==='local',player.paused);
+ const prefersLocal=()=>player.dataset.kind==='radio'||useLocal(prefs,!!player.getAttribute('src'),source==='local',player.paused);
  function feedbackMessage(text){
   feedback=text;feedbackUntil=Date.now()+15000;
   if(detail)detail.textContent=text;
@@ -181,9 +181,10 @@ function init(){
  function showLocal(){
   stale=false;seekEditing=false;clearArt();title.removeAttribute('dir');title.removeAttribute('title');detail.removeAttribute('title');source='local';selected=null;seek.dataset.external='false';
   const file=doc.getElementById('mediaLocalFile')?.files?.[0],available=!!player.getAttribute('src');
-  title.textContent=file?.name||say('لا توجد وسائط مختارة','No media selected');
+  const radio=player.dataset.kind==='radio';
+  title.textContent=(radio?player.dataset.name:file?.name)||say('لا توجد وسائط مختارة','No media selected');
   if(drive)title.dir='auto';
-  detail.textContent=available?(player.paused?say('متوقف مؤقتًا • الجهاز','Paused • local'):say('تشغيل محلي','Local playback')):
+  detail.textContent=radio?(player.error?say('البث غير متاح','Stream unavailable'):say('راديو إنترنت','Internet radio')):available?(player.paused?say('متوقف مؤقتًا • الجهاز','Paused • local'):say('تشغيل محلي','Local playback')):
    say('تشغيل محلي من جهازك','Local playback from device');
   detail.hidden=false;syncPlay();
   const playing=available&&!player.paused;
@@ -191,14 +192,14 @@ function init(){
   play.setAttribute('aria-pressed',String(playing));
   play.setAttribute('aria-label',playing?say('إيقاف مؤقت','Pause'):say('تشغيل','Play'));
   play.querySelector('path')?.setAttribute('d',playing?'M8 5v14M16 5v14':'m9 5 11 7-11 7Z');
-  const valid=Number.isFinite(player.duration)&&player.duration>0;
+  const valid=!radio&&Number.isFinite(player.duration)&&player.duration>0;
   seek.disabled=!valid;seek.value=valid?String(player.currentTime/player.duration*100):'0';
   for(const name of ['previous','next','shuffle']){
    const b=media.querySelector('.precision-media-'+name);
    controlAvailability(b,false,say('الملف المحلي المفرد ليس قائمة تشغيل','A single local file is not a playlist'));
   }
   const rep=media.querySelector('.precision-media-repeat');
-  if(rep){rep.disabled=!available;rep.setAttribute('aria-pressed',String(player.loop))}
+  if(rep){rep.disabled=!available||radio;rep.setAttribute('aria-pressed',String(player.loop))}
  }
  function showFallback(){
   stale=false;seekEditing=false;clearArt();title.removeAttribute('dir');title.removeAttribute('title');detail.removeAttribute('title');source='fallback';selected=null;seek.dataset.external='true';seek.disabled=true;seek.value='0';
@@ -498,6 +499,7 @@ function init(){
   if(nextMode==='local')prefs.localOnly=true;else delete prefs.localOnly;
   feedback='';feedbackUntil=0;save();dialog.close();
   selected=null;seekEditing=false;source=prefs.mode==='local'||keepLocal?'local':'fallback';
+  if(nextMode==='fixed'&&player.dataset.kind==='radio')root.TablohLocalMedia?.clearRadio?.();
   if(source!=='local'&&player.getAttribute('src')&&!player.paused)player.pause();
   if(nextMode==='fixed'&&nativeState()?.loaded){void controlLocal('stop');return}
   void refresh();
@@ -545,7 +547,7 @@ function init(){
    :source==='remote'&&selected
    ?{source:'app',id:selected.id,title:selected.title||labels.get(selected.packageName)||'',artist:selected.artist||'',playing:selected.playing===true,positionMs:Number.isFinite(selected.position)?selected.position:0}
    :source==='local'
-    ?{source:'local',id:'local',title:file?.name||'',artist:'',playing:!!player.getAttribute('src')&&!player.paused,positionMs:Math.round((player.currentTime||0)*1000)}
+    ?{source:'local',id:'local',title:(player.dataset.kind==='radio'?player.dataset.name:file?.name)||'',artist:player.dataset.kind==='radio'?say('راديو إنترنت','Internet radio'):'',playing:!!player.getAttribute('src')&&!player.paused,positionMs:Math.round((player.currentTime||0)*1000)}
     :null;
   const decision=sessionEvent(published,current,Date.now());
   if(decision.emit){published=decision.detail;emit('tabloh-media-session',decision.detail)}
@@ -567,6 +569,8 @@ function init(){
  root.addEventListener('tabloh-media-changed',onMediaChanged);
  const onNativeLocal=()=>{if(!doc.hidden){if(nativeState()?.playWhenReady&&!player.paused)player.pause();void refresh()}};
  root.addEventListener('tabloh-native-local-media',onNativeLocal);
+ const onRadio=()=>{void refresh()};
+ root.addEventListener('tabloh-radio-source',onRadio);
  const onSurfaceTransport=event=>{
   const action=event.detail?.action;
   if(doc.hidden||disposed||!['play','pause','previous','next','seek','queue'].includes(action))return;
@@ -601,7 +605,7 @@ function init(){
    void refresh();
   });
  }
- root.addEventListener('pagehide',()=>{disposed=true;stopPoll();root.removeEventListener('tabloh-media-changed',onMediaChanged);root.removeEventListener('tabloh-native-local-media',onNativeLocal);root.removeEventListener('tabloh-media-transport',onSurfaceTransport);root.removeEventListener('tabloh-speed',syncPlay);clearArt()},{once:true});
+ root.addEventListener('pagehide',()=>{disposed=true;stopPoll();root.removeEventListener('tabloh-media-changed',onMediaChanged);root.removeEventListener('tabloh-native-local-media',onNativeLocal);root.removeEventListener('tabloh-radio-source',onRadio);root.removeEventListener('tabloh-media-transport',onSurfaceTransport);root.removeEventListener('tabloh-speed',syncPlay);clearArt()},{once:true});
  startPoll();
 }
 // One honest session event for the surfaces that read it. The payload is built

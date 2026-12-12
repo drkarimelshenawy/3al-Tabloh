@@ -5,7 +5,7 @@ test('with nothing playing every source is named and the screen is empty',()=>{
  const view=center.build({lang:'en'});
  assert.equal(view.empty,true);
  assert.equal(view.nowPlaying,null);
- assert.deepEqual(view.sources.map(source=>source.id),['local','apps','bluetooth','fm']);
+ assert.deepEqual(view.sources.map(source=>source.id),['local','apps','bluetooth','internet-radio','fm']);
  assert.equal(view.sources.find(source=>source.id==='bluetooth').state,'unsupported');
  assert.equal(view.sources.find(source=>source.id==='fm').state,'unsupported');
  assert.match(view.queue.note,/No queue source/);
@@ -49,4 +49,14 @@ test('native local playback uses its actual track and bounded queue, not an outs
  assert.equal(rows.transport.find(x=>x.action==='next').enabled,true);
  assert.equal(rows.transport.find(x=>x.action==='previous').enabled,false);
  assert.deepEqual(rows.queue.items.map(x=>x.title),['Picked','Next']);
+});
+
+test('manual internet radio is not a local file or FM and does not enable skip',()=>{
+ const view=center.build({lang:'en',supported:true,session:{title:'Other app'},local:{src:true,kind:'radio',name:'Live Test',paused:false}});
+ assert.equal(view.nowPlaying.title,'Live Test');
+ assert.equal(view.nowPlaying.artist,'Internet radio');
+ assert.equal(view.sources.find(s=>s.id==='local').state,'idle');
+ assert.equal(view.sources.find(s=>s.id==='internet-radio').state,'playing');
+ assert.equal(view.sources.find(s=>s.id==='fm').state,'unsupported');
+ assert.equal(view.transport.find(s=>s.action==='next').enabled,false);
 });

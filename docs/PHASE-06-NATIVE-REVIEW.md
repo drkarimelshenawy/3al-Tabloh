@@ -17,6 +17,11 @@ Base: 3afb125c14f9d3448cabfc64515e8c676b6d45dd. This branch does not modify or p
 - The existing Android navigation TTS still requests and relinquishes audio focus through Android; it now also uses the app's independent guidance slider per utterance. The web mixer does not send Android gain for guidance. System calls and third-party media remain subject to Android focus and device behavior.
 - All instructions / alerts only / mute and the existing offline Egyptian-voice preference remain. Test volume zero, change mode mid-prompt, rerouting, and returning after an interruption. No copied code, audio or assets from MyCar Pro.
 
+## Tabloh Radio (17–18): user-supplied links
+- The parked form accepts a direct public-style HTTPS address without authentication, query tokens, custom ports or local/IP addresses. It saves up to 24 favourites and one last selection locally. Reload restores the form only; explicit Play connects to the user-chosen stream. Stop unloads it. No background polling, recording, station discovery or imported stations/logos.
+- Radio shares the WebView audio element, music gain and transport surfaces; it is not an Android native radio service. Internet access, codecs and station/server policy determine availability. Browser/Android playback, interruption behavior and stable connection are eligibility checks, not established from synthetic fixtures.
+- Egyptian/Arabic station catalogue, licensed metadata and any device-specific documented FM integration are still open. FM is listed as unavailable, not simulated.
+
 ## Android acceptance still required
 1. Select local audio, verify no autoplay, then play/seek/skip. Pause via notification and stop from both UI and notification. Check that Stop clears the session and notification and that activity relaunch does not start audio.
 2. With the track playing, lock the screen, switch to another app, return to Drive and AutoHome, and test wired/Bluetooth media buttons where available. Disconnect audio output and verify the player does not unexpectedly continue on the loudspeaker. Bluetooth routing is system-managed, not a separate in-app source.
@@ -26,7 +31,7 @@ Base: 3afb125c14f9d3448cabfc64515e8c676b6d45dd. This branch does not modify or p
 ## Remaining Phase 06 work
 - The first Media3 commit compiled successfully in run 49029699069. The later output observer and preview ducking need a fresh compile and physical acceptance. JavaScript and configuration tests do not prove Android behavior.
 - Scheduled adhan, vehicle alerts, route playback acceptance and real system focus transitions still need dedicated integration/device tests; neither in-app previews nor navigation speech are field-verified.
-- Approved internet stream catalogue/licensing; no claimed FM tuner, dedicated Bluetooth/USB library, full route chooser, artwork cache, or background restart after process death. Platform/hardware capability must be established before describing those items as supported.
+- Approved internet stream catalogue/licensing remains open; no claimed FM tuner, dedicated Bluetooth/USB library, full route chooser, artwork cache, or background restart after process death. Platform/hardware capability must be established before describing those items as supported.
 - Physical audio/head-unit QA, screenshots and baseline CPU/RAM/power measurements remain open. The previous 58-section Phase 06 matrix remains the baseline rather than implicitly marking uncovered items complete.
 
 ## Trace against the user's Phase 06 brief and MyCar Pro reference

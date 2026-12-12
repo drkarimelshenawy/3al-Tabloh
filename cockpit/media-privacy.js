@@ -2,7 +2,7 @@
    exported and deleted, and states plainly that nothing is uploaded and that
    another app's session is only read. */
 (function(root){'use strict';
- const KEYS=['3al-tabloh:smart-media:v1','3al-tabloh:media-library:v1','3al-tabloh:media-levels:v1','3al-tabloh:media-session:v1'];
+ const KEYS=['3al-tabloh:smart-media:v1','3al-tabloh:media-library:v1','3al-tabloh:media-levels:v1','3al-tabloh:media-session:v1','3al-tabloh:radio:v1'];
  const L=(value,en)=>value[en?'en':'ar'];
  function inventory(store){
   const entries=[];
@@ -16,6 +16,7 @@
   const en=lang==='en';
   return [
    L({ar:'بيانات الميديا بتاعتك محفوظة على الجهاز بس: المكتبة والمستويات وآخر جلسة.',en:'Your media data stays on the device: the library, the levels and the last session.'},en),
+   L({ar:'الراديو بيتصل بمزوّد البث عند التشغيل؛ المفضلة وآخر رابط محفوظين على الجهاز.',en:'Radio playback connects to the station provider; favourites and the last link are kept on the device.'},en),
    L({ar:'مفيش أي حاجة من الميديا بتترفع لأي سيرفر.',en:'Nothing from your media is uploaded to any server.'},en),
    L({ar:'جلسة تطبيق تاني بتتقرأ بس عشان نعرف إيه شغال، ومش بنتحكم فيها ولا بنسجّلها.',en:'Another app\'s session is only read so we know what is playing. We do not control it and do not record it.'},en)];
  }
