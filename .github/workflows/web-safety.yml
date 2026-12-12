@@ -23,6 +23,12 @@ on:
       - fix/**
       - refactor/**
   workflow_dispatch:
+    inputs:
+      upload_preview:
+        description: 'Upload the local HTTP preview (uses Actions artifact storage)'
+        required: false
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -55,10 +61,10 @@ jobs:
       - name: Verify brand image quality against untouched original release
         run: python scripts/optimize_logos.py --verify
       - name: Package downloadable local HTTP preview
-        if: success()
+        if: ${{ success() && github.event_name == 'workflow_dispatch' && inputs.upload_preview }}
         uses: actions/upload-artifact@v4
         with:
           name: 3al-tabloh-smart-preview
           path: dist/
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 1
