@@ -1,7 +1,4 @@
-/* Session restore (spec 31) and autoplay rules (spec 32). The last source, track,
-   position, repeat and shuffle are remembered, and restored only when the source
-   is still there. Nothing autoplays unless it was playing when the app went away,
-   and even then the position is restored paused if the source came back empty. */
+/* Saved session summaries are inert. Only the still-live matching queue can seek explicitly. */
 (function(root){'use strict';
  const KEY='3al-tabloh:media-session:v1';
  const L=(value,en)=>value[en?'en':'ar'];
@@ -10,51 +7,101 @@
  function snapshot({source='local',track=null,positionMs=0,repeat='off',shuffle=false,playing=false}={},now=Date.now()){
   const position=Number.isFinite(positionMs)?Math.max(0,Math.min(24*3600*1000,Math.round(positionMs))):0;
   return {version:1,source:['local','app'].includes(source)?source:'local',
-   track:track&&typeof track==='object'?{id:clean(track.id,80),name:clean(track.name,120)}:null,
+   track:track&&typeof track==='object'?{id:forgetUris(track.id),name:clean(track.name,120)}:null,
    positionMs:position,repeat:['off','one','all'].includes(repeat)?repeat:'off',
    shuffle:shuffle===true,playing:playing===true,at:validAt(now)?now:Date.now()};
  }
- function normalize(value){return value?snapshot(value,value.at):null}
- function restore(saved,{available=true,now=Date.now()}={}){
-  const state=normalize(saved);
-  if(!state)return {state:null,action:'nothing',reason:{ar:'مفيش جلسة محفوظة',en:'No saved session'}};
-  if(!available)return {state:{...state,playing:false},action:'paused',
-   reason:{ar:'المصدر مش موجود، فالجلسة اتسترجعت متوقفة',en:'The source is gone, so the session is restored paused'}};
-  const fresh=now-state.at<12*3600*1000;
-  return {state:{...state,playing:state.playing&&fresh},action:state.playing&&fresh?'autoplay':'paused',
-   reason:state.playing&&fresh?{ar:'هيكمّل من حيث وقف',en:'Resumes where it stopped'}
-    :{ar:'مش هيتشغّل تلقائيًا',en:'Will not start on its own'}};
+ function normalize(value){return value&&typeof value==='object'?snapshot(value,value.at):null}
+ function forgetUris(value){const id=clean(value,80);return /^[a-z][a-z0-9+.-]*:\/\//i.test(id)||id.startsWith('blob:')?'':id}
+ function nativeTrack(saved){
+  const id=saved?.source==='local'?saved?.track?.id:'';
+  return typeof id==='string'&&/^android-[a-zA-Z0-9-]{1,48}$/.test(id)?id.slice(8):'';
  }
- function shouldAutoplay(state){return state?.playing===true}
- const api={KEY,snapshot,normalize,restore,shouldAutoplay};
+ function restore(saved,{native=null,parked=true}={}){
+  const value=normalize(saved);
+  if(!value)return {state:null,action:'nothing'};
+  const state={...value,playing:false},id=nativeTrack(state);
+  if(!id)return {state,action:'summary'};
+  if(!native?.loaded||native.id!==id||native.error)return {state,action:'reselect'};
+  if(native.playing||native.playWhenReady)return {state,action:'already-playing'};
+  if(!native.canSeek||!(native.durationMs>0)||state.positionMs<=0)return {state,action:'manual-play'};
+  if(!parked)return {state,action:'park-first'};
+  return {state,action:'seek-paused',id,positionMs:Math.min(state.positionMs,Math.max(0,native.durationMs-1))};
+ }
+ function shouldAutoplay(){return false}
+ function fromEvent(event,native,now){
+  const id=forgetUris(event?.id);
+  if(!id)return null;
+  const active=native?.loaded===true&&event?.source==='local'&&id==='android-'+native.id;
+  return snapshot({source:event?.source,track:{id,name:event?.title},positionMs:event?.positionMs,
+   repeat:active&&native.repeat?'all':'off',shuffle:active&&native.shuffle===true,playing:event?.playing===true},now);
+ }
+ const api={KEY,snapshot,normalize,restore,shouldAutoplay,fromEvent};
  root.TablohMediaRestore=api;
  if(typeof module==='object'&&module.exports)module.exports=api;
  if(!root.document)return;
  const doc=root.document;
  const say=(ar,text)=>doc.documentElement.lang==='en'?text:ar;
+ const parked=()=>!doc.hidden&&doc.body?.dataset.drivingSafety!=='active';
  function node(tag,cls,text){const element=doc.createElement(tag);if(cls)element.className=cls;if(text!==undefined)element.textContent=text;return element}
  function read(){try{return normalize(JSON.parse(root.localStorage?.getItem(KEY)||'null'))}catch{return null}}
+ function displayPosition(ms){
+  const seconds=Math.floor(ms/1000);
+  return Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
+ }
+ let busy=false,notice='',forgottenId='';
  function render(){
   const host=doc.getElementById('media-restore');
   if(!host)return;
-  const saved=read(),lang=doc.documentElement.lang==='en'?'en':'ar';
-  const result=restore(saved,{available:Boolean(saved?.track||saved?.source==='local')});
+  const saved=read(),native=root.TablohNativeLocal;
+  const result=restore(saved,{native:native?.read?.(),parked:parked()});
+  const details={
+   nothing:say('مفيش جلسة محفوظة لسه.','No saved session yet.'),
+   summary:say('ده سجل بس. اختار المصدر بنفسك عشان تشغّله.','History only. Choose the source yourself to play it.'),
+   reselect:say('الملف المحفوظ مش في الطابور الحالي أو مش قابل للقراءة. اختاره من جديد.','The saved file is not in the current queue or is unreadable. Select it again.'),
+   'already-playing':say('الجلسة دي شغّالة بالفعل. مش هنرجّعها لموضع أقدم.','This session is already playing. It will not be rewound.'),
+   'manual-play':say('الملف موجود. التشغيل يدوي والموضع المحفوظ مش متاح للتقديم.','The file is loaded. Play is manual; the saved position is not seekable.'),
+   'park-first':say('قف الأول عشان ترجع للموضع المحفوظ.','Park first to return to the saved position.'),
+   'seek-paused':say('الملف لسه متاح في الطابور. تقدر ترجع للموضع من غير تشغيل.','The file is still in the queue. You can return to the saved position without playing.')
+  };
   host.replaceChildren();
-  const line=node('p','obd-settings-note',saved
-   ?say('آخر جلسة: '+(saved.track?.name||saved.source)+' · '+result.reason.ar,saved.track?.name?saved.track.name+' · '+result.reason.en:saved.source+' · '+result.reason.en)
-   :say('مفيش جلسة محفوظة لسه.','No saved session yet.'));
-  line.id='media-restore-state';line.setAttribute('role','status');
-  host.append(line);
+  const heading=saved?(saved.track?.name||saved.source)+' · '+displayPosition(saved.positionMs)+' · ':'';
+  const line=node('p','obd-settings-note',heading+(notice||details[result.action]));
+  line.id='media-restore-state';line.setAttribute('role','status');host.append(line);
+  if(result.action==='seek-paused'&&native?.command){
+   const seek=node('button','obd-button obd-quiet',say('ارجع للموضع بدون تشغيل','Return to position without playing'));
+   seek.type='button';seek.id='media-restore-position';seek.disabled=busy;
+   seek.addEventListener('click',async()=>{
+    if(!parked()||busy)return;
+    const latest=restore(read(),{native:native.read(),parked:parked()});
+    if(latest.action!=='seek-paused'||latest.id!==result.id||latest.positionMs!==result.positionMs){render();return}
+    busy=true;notice='';render();
+    try{
+     await native.command('restorePosition',{expectedId:latest.id,positionMs:latest.positionMs});
+     notice=say('اتبعت طلب الرجوع للموضع. التشغيل لسه يدوي.','Position request sent. Playback remains manual.');
+    }catch{notice=say('تعذر الرجوع للموضع. اختار الملف مرة تانية لو مش متاح.','Could not return to the position. Reselect the file if unavailable.')}
+    finally{busy=false;render()}
+   });
+   host.append(seek);
+  }
   const clear=node('button','obd-button obd-quiet',say('امسح الجلسة المحفوظة','Forget the saved session'));
-  clear.type='button';clear.id='media-restore-clear';
-  clear.addEventListener('click',()=>{try{root.localStorage?.removeItem(KEY)}catch{}render()});
+  clear.type='button';clear.id='media-restore-clear';clear.disabled=busy;
+  clear.addEventListener('click',()=>{forgottenId=saved?.track?.id||'';notice='';try{root.localStorage?.removeItem(KEY)}catch{}render()});
   host.append(clear);
-  void lang;
  }
- doc.addEventListener('DOMContentLoaded',()=>{render()});
- root.addEventListener('tabloh-media-session',event=>{
-  const detail=event.detail||{};
-  try{root.localStorage?.setItem(KEY,JSON.stringify(snapshot({source:'app',track:{id:detail.id,name:detail.title},playing:detail.playing===true})))}catch{}
+ doc.addEventListener('DOMContentLoaded',()=>{
   render();
+  if(root.MutationObserver&&doc.body)new root.MutationObserver(()=>{notice='';render()})
+   .observe(doc.body,{attributes:true,attributeFilter:['data-driving-safety']});
+ });
+ doc.addEventListener('visibilitychange',()=>{notice='';render()});
+ root.addEventListener('tabloh-native-local-media',()=>{if(!busy){notice='';render()}});
+ root.addEventListener('tabloh-media-deleted',()=>{notice='';render()});
+ root.addEventListener('tabloh-media-session',event=>{
+  const value=fromEvent(event.detail,root.TablohNativeLocal?.read?.());
+  if(!value||value.track.id===forgottenId)return;
+  forgottenId='';
+  try{root.localStorage?.setItem(KEY,JSON.stringify(value))}catch{}
+  if(!busy){notice='';render()}
  });
 })(typeof globalThis!=='undefined'?globalThis:this);

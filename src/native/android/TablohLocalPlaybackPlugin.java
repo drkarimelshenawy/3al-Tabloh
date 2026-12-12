@@ -233,6 +233,19 @@ public final class TablohLocalPlaybackPlugin extends Plugin {
                 case "previous":
                     if (!media.hasPreviousMediaItem()) { call.reject("NO_PREVIOUS_TRACK"); return; }
                     media.seekToPreviousMediaItem(); break;
+                case "restorePosition": {
+                    String expectedId = call.getString("expectedId", "");
+                    Long target = call.getLong("positionMs");
+                    MediaItem active = media.getCurrentMediaItem();
+                    long duration = media.getDuration();
+                    if (paused || target == null || target < 0 || duration <= 0 || playbackError != null
+                            || active == null || expectedId.isEmpty() || !expectedId.equals(active.mediaId)
+                            || media.getPlayWhenReady() || media.isPlaying() || !media.isCurrentMediaItemSeekable()) {
+                        call.reject("RESTORE_POSITION_UNAVAILABLE"); return;
+                    }
+                    // Restore an explicit bookmark only; never open a document or enable playback here.
+                    media.seekTo(Math.min(target, duration - 1)); break;
+                }
                 case "seek": {
                     Long target = call.getLong("positionMs");
                     if (target == null || target < 0 || media.getDuration() <= 0

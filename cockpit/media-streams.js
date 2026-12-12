@@ -65,7 +65,7 @@
  const say=(ar,text)=>doc.documentElement.lang==='en'?text:ar;
  function node(tag,cls,text){const element=doc.createElement(tag);if(cls)element.className=cls;if(text!==undefined)element.textContent=text;return element}
  function levels(){return root.TablohMediaLevels?.read?.(root.localStorage)||null}
- let adhan=null,activeAdhan=null,activeAlert=null,adhanFactor=1,vehicleAudio=false;
+ let adhan=null,activeAdhan=null,activeAlert=null,toneChannel=null,adhanFactor=1,vehicleAudio=false;
  const mix=createMix(({music,adhan:factor})=>{
   adhanFactor=factor;
   if(adhan)adhan.volume=channelVolume(levels(),'adhan')*adhanFactor;
@@ -73,7 +73,8 @@
  },Date.now,(factor,maxMs)=>{
   void root.TablohNativeLocal?.interruptionGain?.(factor,maxMs)?.catch(()=>{});
  });
- root.TablohMediaStreams={...api,beginGuidance:maxMs=>mix.begin('guidance',maxMs),vehicleWarning:record=>vehicleWarning(record)};
+ root.TablohMediaStreams={...api,beginGuidance:maxMs=>mix.begin('guidance',maxMs),vehicleWarning:record=>vehicleWarning(record),
+  prayerReminder:()=>alert('adhan'),cancelPrayerReminder:()=>{if(toneChannel==='adhan')activeAlert?.()}};
  const parked=()=>!doc.hidden&&doc.body.dataset.drivingSafety!=='active';
  const failed=(ar,en)=>({played:false,reason:say(ar,en)});
  const unavailable=()=>failed('التجربة متاحة وإنت واقف بس.','This preview is available only while parked.');
@@ -86,7 +87,7 @@
  }
  async function playAdhan(file){
   if(!parked())return unavailable();
-  if(activeAdhan)return failed('الأذان شغّال بالفعل.','Adhan is already playing.');
+  if(activeAdhan||toneChannel==='adhan')return failed('صوت الصلاة شغّال بالفعل.','Prayer audio is already playing.');
   const chosen=adhanFile(file);
   if(!chosen)return failed('اختار ملف صوت من جهازك (لحد 100 ميجابايت).','Choose an audio file up to 100 MB.');
   const decision=plan({channel:'adhan',playing:true,levels:levels()});
@@ -115,32 +116,34 @@
   return {played:true,volume:decision.volume};
  }
  function stopAdhan(){activeAdhan?.()}
- async function alert(){
+ async function alert(channel='alerts'){
   if(!parked())return unavailable();
-  if(activeAlert)return failed('التنبيه شغّال بالفعل.','The alert is already playing.');
-  const decision=plan({channel:'alerts',playing:true,levels:levels()});
+  if(activeAlert||channel==='adhan'&&activeAdhan)return failed('الصوت شغّال بالفعل.','An app tone is already playing.');
+  const decision=plan({channel,playing:true,levels:levels()});
   if(decision.silent)return failed('مستوى التنبيهات صفر.','The alerts level is zero.');
   const Context=root.AudioContext||root.webkitAudioContext;
   if(!Context)return failed('الجهاز مش بيدعم توليد النغمة.','This device cannot generate the tone.');
   let context,release,timeout,closed=false;
   const cleanup=()=>{
    if(closed)return;
-   closed=true;activeAlert=null;root.clearTimeout(timeout);release?.();
+   closed=true;activeAlert=null;toneChannel=null;root.clearTimeout(timeout);release?.();
    if(context)void context.close().catch(()=>{});
   };
   try{
-   activeAlert=cleanup;context=new Context();timeout=root.setTimeout(cleanup,ALERT_LIMIT);
+   activeAlert=cleanup;toneChannel=channel;context=new Context();timeout=root.setTimeout(cleanup,ALERT_LIMIT);
    if(context.state==='suspended')await context.resume();
-   if(closed||context.state!=='running'){cleanup();return failed('النغمة اتوقفت.','The alert stopped.')}
-   const spec=tone(levels()?.alerts??100),oscillator=context.createOscillator(),gain=context.createGain();
+   if(closed||!parked()||context.state!=='running'){cleanup();return failed('النغمة اتوقفت.','The tone stopped.')}
+   const level=channelVolume(levels(),channel)*100;
+   const spec=channel==='adhan'?tone(level,{frequency:520,durationMs:260}):tone(level);
+   const oscillator=context.createOscillator(),gain=context.createGain();
    if(spec.silent){cleanup();return failed('مستوى التنبيهات صفر.','The alerts level is zero.')}
-   oscillator.frequency.value=spec.frequency;gain.gain.value=spec.gain;
+   oscillator.frequency.value=spec.frequency;gain.gain.value=spec.gain*(channel==='adhan'?adhanFactor:1);
    oscillator.connect(gain);gain.connect(context.destination);
    oscillator.onended=cleanup;
-   release=mix.begin('alerts',ALERT_LIMIT);
+   release=mix.begin(channel,ALERT_LIMIT);
    oscillator.start();oscillator.stop(context.currentTime+spec.durationMs/1000);
   }catch{cleanup();return failed('تعذر تشغيل نغمة التنبيه.','Could not play the alert tone.')}
-  root.dispatchEvent(new CustomEvent('tabloh-media-stream',{detail:{channel:'alerts',played:true}}));
+  root.dispatchEvent(new CustomEvent('tabloh-media-stream',{detail:{channel,played:true}}));
   return {played:true,volume:decision.volume};
  }
  function vehicleWarning(record){
@@ -176,7 +179,7 @@
  doc.addEventListener('DOMContentLoaded',()=>{render()});
  root.addEventListener('tabloh-media-levels-change',()=>{
   if(adhan&&activeAdhan){const volume=channelVolume(levels(),'adhan');if(volume===0)stopAdhan();else adhan.volume=volume*adhanFactor}
-  if(activeAlert&&channelVolume(levels(),'alerts')===0)activeAlert();
+  if(activeAlert&&toneChannel&&channelVolume(levels(),toneChannel)===0)activeAlert();
  });
  const stopPreviews=()=>{stopAdhan();activeAlert?.()};
  doc.addEventListener('visibilitychange',()=>{if(doc.hidden)stopPreviews()});

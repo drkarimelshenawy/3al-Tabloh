@@ -67,10 +67,17 @@ async function connect(port){
  const remote=new URL(target.webSocketDebuggerUrl);
  assert.equal(remote.hostname,'127.0.0.1');
  assert.equal(remote.port,String(port));
- const ws=new WebSocket(remote),callbacks=new Map();
+ const ws=new WebSocket(remote),callbacks=new Map(),localErrors=[];
  let next=0;
  ws.addEventListener('message',({data})=>{
   const response=JSON.parse(data);
+  if(response.method==='Runtime.exceptionThrown'){
+   const d=response.params?.exceptionDetails||{};
+   try{
+    const u=new URL(d.url||d.stackTrace?.callFrames?.[0]?.url||'');
+    if(u.hostname==='localhost'&&localErrors.length<12)localErrors.push({path:u.pathname,line:d.lineNumber,kind:d.exception?.className||'Exception'});
+   }catch{}
+  }
   const ready=callbacks.get(response.id);
   if(ready){callbacks.delete(response.id);ready(response)}
  });
@@ -79,16 +86,28 @@ async function connect(port){
   ws.addEventListener('open',()=>{clearTimeout(timer);resolve()},{once:true});
   ws.addEventListener('error',()=>{clearTimeout(timer);reject(Error('CDP connection failed'))},{once:true});
  });
- const evaluate=(expression)=>new Promise((resolve,reject)=>{
-  const id=++next,timer=setTimeout(()=>{callbacks.delete(id);reject(Error('WebView evaluation timed out'))},6000);
-  callbacks.set(id,response=>{
-   clearTimeout(timer);
-   if(response.error||response.result?.exceptionDetails)reject(Error(response.error?.message||response.result.exceptionDetails.exception?.description||'WebView evaluation failed'));
-   else resolve(response.result?.result?.value);
+ function call(method,params={},timeout=10000){
+  return new Promise((resolve,reject)=>{
+   const id=++next,timer=setTimeout(()=>{callbacks.delete(id);reject(Error('Chrome DevTools timed out: '+method))},timeout);
+   callbacks.set(id,response=>{
+    clearTimeout(timer);
+    if(response.error)reject(Error(response.error.message||method+' failed'));
+    else resolve(response.result);
+   });
+   ws.send(JSON.stringify({id,method,params}));
   });
-  ws.send(JSON.stringify({id,method:'Runtime.evaluate',params:{expression,returnByValue:true,userGesture:true,awaitPromise:true}}));
- });
- return {evaluate,close:()=>ws.close()};
+ }
+ const evaluate=async expression=>{
+  const result=await call('Runtime.evaluate',{expression,returnByValue:true,userGesture:true,awaitPromise:true});
+  if(result?.exceptionDetails)throw Error(result.exceptionDetails.exception?.className||'WebView evaluation failed');
+  return result?.result?.value;
+ };
+ await call('Runtime.enable');
+ await call('Page.enable');
+ return {evaluate,localErrors,navigate:async url=>{
+  const r=await call('Page.navigate',{url});
+  if(r?.errorText)throw Error('Cockpit navigation: '+r.errorText);
+ },close:()=>ws.close()};
 }
 async function main(){
  launch();
@@ -98,14 +117,24 @@ async function main(){
  let cdp;
  try{
   cdp=await connect(port);
-  const go=cdp.evaluate("void(location.href=new URL('/cockpit/index.html',location.origin).href)").catch(()=>{});
-  await go;
+  // Page.navigate acknowledges the real document request instead of racing a script's destroyed context.
+  await cdp.navigate('https://localhost/cockpit/index.html');
   const evaluate=cdp.evaluate;
-  await until('Media Center and native playback bridge did not load',()=>evaluate("location.pathname==='/cockpit/index.html' && Boolean(document.querySelector('#media-center button') && window.TablohNativeLocal?.available())"));
+  let lastView=null;
+  const inspect="(() => ({path:location.pathname,ready:document.readyState,host:!!document.getElementById('media-center'),controls:!!document.querySelector('#media-center button'),native:!!window.TablohNativeLocal,platform:window.Capacitor?.getPlatform?.()||null,plugin:window.Capacitor?.isPluginAvailable?.('TablohLocalPlayback')===true,available:window.TablohNativeLocal?.available?.()===true}))()";
+  try{
+   await until('Media Center and native playback bridge did not load',async()=>{
+    lastView=await evaluate(inspect);
+    return ['/cockpit','/cockpit/','/cockpit/index.html'].includes(lastView?.path)&&lastView?.controls&&lastView?.available;
+   },{ms:60000});
+  }catch(error){
+   console.error('Last app-only boot state: '+JSON.stringify(lastView)+'; script errors on localhost: '+JSON.stringify(cdp.localErrors));
+   throw error;
+  }
   console.log('PASS launched Android build and loaded Media Center');
   // The visible-button listener opens Android ACTION_OPEN_DOCUMENT.
   // Let the WebView send the CDP acknowledgement before the native picker backgrounds it.
-  const armPicker="(() => {const b=[...document.querySelectorAll('#media-center button')].find(b=>/Choose audio files|اختيار ملفات صوتية/.test(b.textContent)); if(!b || b.disabled)return false;setTimeout(()=>b.click(),250);return true})()";
+  const armPicker="(() => {const b=[...document.querySelectorAll('#media-center button')].find(b=>/Choose audio files|اختيار ملفات صوتية/.test(b.textContent)); if(!b || b.disabled)return false;setTimeout(()=>{const live=[...document.querySelectorAll('#media-center button')].find(x=>x.textContent===b.textContent);if(live&&!live.disabled)live.click()},250);return true})()";
   const armed=await until('No allowed local file picker button',()=>evaluate(armPicker));
   assert.equal(armed,true);
   console.log('PASS scheduled a Media Center click; waiting for Android document picker');

@@ -73,8 +73,8 @@
   }
   async function command(action,args={}){
    const native=bridge();if(!native||!current.loaded)throw Error('LOCAL_PLAYER_UNAVAILABLE');
-   if(!['play','pause','next','previous','seek','repeat','shuffle','volume','stop'].includes(action))throw Error('UNSUPPORTED_ACTION');
-   if(['seek','repeat','shuffle','volume'].includes(action)&&!parked())throw Error('DRIVING_LOCK');
+   if(!['play','pause','next','previous','seek','restorePosition','repeat','shuffle','volume','stop'].includes(action))throw Error('UNSUPPORTED_ACTION');
+   if(['seek','restorePosition','repeat','shuffle','volume'].includes(action)&&!parked())throw Error('DRIVING_LOCK');
    const rev=revision,result=await native.control({...args,action});
    return rev===revision?apply(result):current;
   }

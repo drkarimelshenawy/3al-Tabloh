@@ -28,6 +28,14 @@ Base: 3afb125c14f9d3448cabfc64515e8c676b6d45dd. This branch does not modify or p
 - Tabloh Radio can search saved stations, attach optional local country/language/category tags, and filter the saved list. There is still no packaged directory or FM, and retry is explicit. No assets, streams or private APIs were copied from MyCar Pro.
 - The smoke run after cleanup had 13G free, booted the emulator and installed and launched the debug app. The first WebView-controlled file picker interaction timed out before audio selection was proven. The test runner now acknowledges the click before the Android activity hides the WebView. This change doesn't count as playback evidence until the next run completes.
 
+## Explicit return and foreground prayer reminder
+- The Last Session panel shows a genuine source and position. With the same Android track still in the current, paused, seekable queue, an explicit parked request can return to its position. The native service checks the exact item again and never plays or opens a file as part of restore. A missing or unreadable track asks for a new selection; no stored content URIs or persistent grants.
+- An optional very short generated prayer chime uses the already-calculated Egyptian times and the card's existing foreground timer. Off by default, session-only, no duplicate alert across prayer cards and no catch-up alert after reopening, loss of visibility or recent movement. This is not a full adhan or a system alarm. Hardware audio and call interruption behavior still require device QA.
+
+## Follow-up validation
+- The cockpit CSP formerly blocked all off-origin radio media, including links accepted by the UI. HTTPS is now allowed only for the audio/media directive; scripts, objects and general connections remain restricted. Chromium played a decodable synthetic HTTPS WAV through the real radio form and policy, with no request before explicit Play and source removal on Stop. This was not an external station test.
+- The emulator script now navigates the actual app document with DevTools Page.navigate and reports whether the cockpit DOM, Capacitor bridge, plugin and player adapter individually became available. This prepares a stronger rerun; it is not proof the native picker or background service passed.
+
 ## Android acceptance still required
 1. Select local audio, verify no autoplay, then play/seek/skip. Pause via notification and stop from both UI and notification. Check that Stop clears the session and notification and that activity relaunch does not start audio.
 2. With the track playing, lock the screen, switch to another app, return to Drive and AutoHome, and test wired/Bluetooth media buttons where available. Disconnect audio output and verify the player does not unexpectedly continue on the loudspeaker. Bluetooth routing is system-managed, not a separate in-app source.

@@ -67,3 +67,15 @@ test('folder selection is a distinct, parked-only opt-in and exposes no provider
  cancelled=true;const second=api.chooseFolder();release();
  assert.equal((await second).cancelled,true);assert.equal(api.read().queue.length,1);
 });
+
+test('native restore command is forwarded only while parked and is not a Play',async()=>{
+ const docs={hidden:false,body:{dataset:{drivingSafety:'parked'}}},commands=[];
+ const native={snapshot:async()=>({loaded:true,id:'original'}),control:async args=>{commands.push(args);return {loaded:true,id:'original'}}};
+ const api=create({bridge:()=>native,getDocument:()=>docs,emit:()=>{}});
+ await api.refresh();
+ await api.command('restorePosition',{expectedId:'original',positionMs:12000});
+ assert.deepEqual(commands,[{expectedId:'original',positionMs:12000,action:'restorePosition'}]);
+ docs.body.dataset.drivingSafety='active';
+ await assert.rejects(api.command('restorePosition',{expectedId:'original',positionMs:12000}),/DRIVING_LOCK/);
+ assert.equal(commands.length,1);
+});

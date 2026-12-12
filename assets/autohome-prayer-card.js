@@ -56,17 +56,47 @@ function snapshot(adhan,p,now=new Date()){
  if(!Number.isFinite(+next.time)||next.time<=now)return null;
  return {rows,next,tomorrow,minutes:Math.max(1,Math.ceil((next.time-now)/60000))};
 }
-if(typeof module==='object'&&module.exports)module.exports={normalize,egyptDay,snapshot};
+// Consume an actual foreground crossing only. Opening/resuming the card just arms the next tick.
+function createReminderTracker(claim=()=>true){
+ let last=null;
+ return {
+  reset(){last=null},
+  tick({place,now,rows,eligible}){
+   const before=last;
+   last=eligible&&place&&Number.isFinite(now)&&Array.isArray(rows)?{place,now}:null;
+   if(!last||!before||before.place!==place||now<=before.now||now-before.now>75000)return null;
+   const due=rows.find(row=>names.includes(row?.id)&&+row.time>before.now&&+row.time<=now&&now-+row.time<=15000);
+   if(!due)return null;
+   const {year,month,day}=egyptDay(new Date(+due.time));
+   return claim(year+'-'+month+'-'+day+':'+due.id)?due.id:null;
+  }
+ };
+}
+function createReminderClaims(){
+ const seen=new Set();
+ return key=>{
+  if(seen.has(key))return false;
+  if(seen.size>=10)seen.delete(seen.values().next().value);
+  seen.add(key);return true;
+ };
+}
+if(typeof module==='object'&&module.exports)module.exports={normalize,egyptDay,snapshot,createReminderTracker,createReminderClaims};
 const doc=root.document;
 if(!doc)return;
-const registry=root.TablohAutoHomeCards ||= {};
-registry.prayer=card=>{
+const registry=root.TablohAutoHomeCards ||= {},claimReminder=createReminderClaims();
+let reminderEnabled=false,lastMovingAt=-Infinity;
+root.addEventListener('tabloh-speed',event=>{
+ const kmh=event.detail?.kmh;
+ if(Number.isFinite(kmh)&&kmh>=0)lastMovingAt=kmh>2?Date.now():-Infinity;
+});
+registry.prayer=(card,{locationOnly=false}={})=>{
  const en=doc.documentElement.lang==='en',say=(ar,eng)=>en?eng:ar;
  const lang=en?'en-GB':'ar-EG',format=new Intl.DateTimeFormat(lang,{timeZone:tz,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}),num=new Intl.NumberFormat(lang);
  const el=(tag,cls,txt='')=>{const node=doc.createElement(tag);if(cls)node.className=cls;if(txt)node.textContent=txt;return node;};
  const label=id=>({fajr:say('الفجر','Fajr'),dhuhr:say('الظهر','Dhuhr'),asr:say('العصر','Asr'),maghrib:say('المغرب','Maghrib'),isha:say('العشاء','Isha')})[id];
  const btn=(text,cls)=>{const b=el('button',cls,text);b.type='button';return b;};
  let p=null,disposed=false,timer=0,attempt=0;
+ const reminder=createReminderTracker(claimReminder);
  try{p=normalize(JSON.parse(root.localStorage.getItem(key)))}catch{}
  const wrap=el('section','autohome-prayer-card'),head=el('header','prayer-head');
  const heading=el('strong','prayer-title',say('مواقيت الصلاة','Prayer times'));
@@ -115,11 +145,28 @@ registry.prayer=card=>{
  }
  field.append(select);
  const locate=btn(say('استخدم موقعي الآن','Use my location now'));
- panel.append(legend,field,locate,hint,message,close);
+ const reminderToggle=el('input');reminderToggle.type='checkbox';
+ const reminderLabel=el('label','');reminderLabel.append(reminderToggle,el('span','',say(
+  ' نغمة قصيرة عند دخول وقت الصلاة (مش أذان كامل). وكارت الصلاة ظاهر والتطبيق مفتوح، للجلسة دي بس.',
+  ' Short prayer-time chime (not a full adhan). Only while this card is open and visible, for this session.')));
+ function safeForReminder(now){
+  return !doc.hidden&&doc.body?.dataset.drivingSafety!=='active'&&now-lastMovingAt>15000;
+ }
+ reminderToggle.onchange=()=>{
+  if(!safeForReminder(Date.now())){reminderToggle.checked=reminderEnabled;return;}
+  reminderEnabled=reminderToggle.checked;
+  reminder.reset();
+  if(!reminderEnabled)root.TablohMediaStreams?.cancelPrayerReminder?.();
+  draw();
+ };
+ panel.append(legend,field,locate,hint,message);
+ if(!locationOnly)panel.append(reminderLabel);
+ panel.append(close);
  close.onclick=()=>panel.close();
  settings.onclick=()=>{
   if(doc.body.dataset.drivingSafety==='active'||panel.open)return;
   select.value=p?.kind==='city'?p.id:'';
+  reminderToggle.checked=reminderEnabled;
   message.textContent='';if(!panel.isConnected)doc.body.append(panel);panel.showModal();
  };
  panel.addEventListener('close',()=>{attempt++;locate.disabled=false;});
@@ -128,7 +175,7 @@ registry.prayer=card=>{
   const c=cities.find(c=>c[0]===p.id);return c?.[en?2:1]||'';
  }
  function set(next){
-  attempt++;locate.disabled=false;p=next;
+  attempt++;locate.disabled=false;p=next;reminder.reset();
   try{root.localStorage.setItem(key,JSON.stringify(next))}catch{}
   draw();if(panel.open)panel.close();settings.focus({preventScroll:true});
  }
@@ -157,7 +204,15 @@ registry.prayer=card=>{
   root.clearTimeout(timer);if(disposed)return;
   rows.replaceChildren();
   let data=null;
-  try{data=snapshot(root.adhan,p)}catch{}
+  const now=Date.now();
+  try{data=snapshot(root.adhan,p,new Date(now))}catch{}
+  let savedPlace=p;
+  try{savedPlace=normalize(JSON.parse(root.localStorage.getItem(key)))}catch{}
+  const place=p&&JSON.stringify(p);
+  const due=reminder.tick({place,now,rows:data?.rows,eligible:
+   reminderEnabled&&!locationOnly&&place===JSON.stringify(savedPlace)&&safeForReminder(now)&&
+   wrap.isConnected&&wrap.getClientRects().length>0});
+  if(due)root.TablohMediaStreams?.prayerReminder?.();
   empty.hidden=!!data;rows.hidden=!data;detail.hidden=!data;count.hidden=!data;source.hidden=!data;
   if(!data){empty.textContent=p?say('المواقيت غير متاحة الآن.','Prayer times are unavailable now.'):say('اختار المدينة لعرض المواقيت.','Choose a city to show times.');}
   else {
@@ -174,11 +229,19 @@ registry.prayer=card=>{
    source.textContent=say('محسوبة • ','Calculated · ')+displayPlace();
   }
   if(full.open)updateFull();
-  if(p)timer=root.setTimeout(draw,60000-Date.now()%60000+50);
+  if(p&&!doc.hidden){
+   const tickAt=Date.now();
+   const minuteTick=60000-tickAt%60000+50;
+   const untilPrayer=data?.next?+data.next.time-tickAt:0;
+   // Reuse the card's timer and never miss a due second between regular minute draws.
+   const delay=reminderEnabled&&!locationOnly&&untilPrayer>0?Math.min(minuteTick,untilPrayer+50):minuteTick;
+   timer=root.setTimeout(draw,delay);
+  }
  }
  wrap.append(head,rows,detail,empty,count,source);card.append(wrap);draw();
- doc.addEventListener('visibilitychange',draw);
- return ()=>{disposed=true;attempt++;root.clearTimeout(timer);doc.removeEventListener('visibilitychange',draw);if(panel.open)panel.close();panel.remove();if(full.open)full.close();full.remove();wrap.remove();};
+ const visibility=()=>{reminder.reset();root.clearTimeout(timer);if(!doc.hidden)draw();};
+ doc.addEventListener('visibilitychange',visibility);
+ return ()=>{disposed=true;attempt++;root.clearTimeout(timer);doc.removeEventListener('visibilitychange',visibility);if(panel.open)panel.close();panel.remove();if(full.open)full.close();full.remove();wrap.remove();};
 };
 root.TablohPrayerLocation = {
  open() {
@@ -187,7 +250,7 @@ root.TablohPrayerLocation = {
   if(attached){attached.click();return !!doc.querySelector('.autohome-prayer-settings[open]');}
   // Reuse the actual location editor when Prayer is not one of the active cards.
   const host=doc.createElement('div');host.hidden=true;
-  const dispose=registry.prayer(host);
+  const dispose=registry.prayer(host,{locationOnly:true});
   host.querySelector('.prayer-choose')?.click();
   const panel=doc.querySelector('.autohome-prayer-settings[open]');
   if(!panel){dispose();return false;}

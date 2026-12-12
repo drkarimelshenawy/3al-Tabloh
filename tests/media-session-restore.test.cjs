@@ -18,21 +18,54 @@ test('junk is normalised instead of trusted',()=>{
  assert.equal(state.playing,false);
  assert.ok(state.at>0);
 });
-test('nothing autoplays unless it was playing, and a stale session never starts',()=>{
+test('saved state never becomes an automatic playback command',()=>{
  assert.equal(restore.restore(null).action,'nothing');
- const paused=restore.restore(restore.snapshot({track:{id:'t1',name:'S'},playing:false},at),{now:at+1000});
- assert.equal(paused.action,'paused');
- assert.equal(restore.shouldAutoplay(paused.state),false);
- const playing=restore.restore(restore.snapshot({track:{id:'t1',name:'S'},playing:true},at),{now:at+1000});
- assert.equal(playing.action,'autoplay');
- assert.equal(playing.state.positionMs,0);
- const stale=restore.restore(restore.snapshot({track:{id:'t1',name:'S'},playing:true},at),{now:at+13*3600*1000});
- assert.equal(stale.action,'paused');
- assert.equal(stale.state.playing,false);
-});
-test('a restored session whose source is gone comes back paused and says so',()=>{
- const result=restore.restore(restore.snapshot({track:{id:'t1',name:'S'},playing:true},at),{available:false,now:at+1000});
- assert.equal(result.action,'paused');
+ const state=restore.snapshot({source:'app',track:{id:'t1',name:'S'},playing:true},at);
+ const result=restore.restore(state);
+ assert.equal(result.action,'summary');
  assert.equal(result.state.playing,false);
- assert.match(result.reason.ar,/مش موجود/);
+ assert.equal(restore.shouldAutoplay(state),false);
+});
+test('session observation actually captures source, bookmark and current native settings',()=>{
+ const native={loaded:true,id:'opaque-01',canSeek:true,durationMs:100000,repeat:true,shuffle:true};
+ const saved=restore.fromEvent({source:'local',id:'android-opaque-01',title:'Music',positionMs:41000,playing:true},native,at);
+ assert.equal(saved.source,'local');assert.equal(saved.positionMs,41000);assert.equal(saved.repeat,'all');assert.equal(saved.shuffle,true);
+ assert.equal(restore.fromEvent({id:'content://provider/private.mp3'},native,at),null);
+ assert.equal(restore.normalize({source:'local',track:{id:'content://provider/private.mp3'}}).track.id,'');
+});
+test('bookmark can seek only the paused matching native item while parked',()=>{
+ const state=restore.snapshot({source:'local',track:{id:'android-opaque-01',name:'S'},positionMs:70000,playing:true},at);
+ const native={loaded:true,id:'opaque-01',canSeek:true,durationMs:40000};
+ assert.equal(restore.restore(state,{native}).action,'seek-paused');
+ assert.equal(restore.restore(state,{native}).positionMs,39999);
+ assert.equal(restore.restore(state,{native}).state.playing,false);
+ for(const n of [null,{...native,id:'other'},{...native,error:'PLAYBACK_UNAVAILABLE'}])
+  assert.equal(restore.restore(state,{native:n}).action,'reselect');
+ assert.equal(restore.restore(state,{native:{...native,playWhenReady:true}}).action,'already-playing');
+ assert.equal(restore.restore(state,{native:{...native,canSeek:false}}).action,'manual-play');
+ assert.equal(restore.restore(state,{native,parked:false}).action,'park-first');
+});
+
+test('restore panel renders a bookmark without touching player until explicit click',async()=>{
+ const fs=require('node:fs'),vm=require('node:vm');
+ class Node extends EventTarget{
+  constructor(){super();this.children=[];this.dataset={}}
+  setAttribute(){}
+  append(child){this.children.push(child)}
+  replaceChildren(){this.children=[]}
+ }
+ const doc=new EventTarget(),root=new EventTarget(),host=new Node(),calls=[];
+ Object.assign(doc,{hidden:false,body:new Node(),documentElement:{lang:'en'},getElementById:id=>id==='media-restore'?host:null,createElement:()=>new Node()});
+ const saved=restore.snapshot({source:'local',track:{id:'android-opaque-01',name:'Song'},positionMs:41000,playing:true},at);
+ const store=new Map([[restore.KEY,JSON.stringify(saved)]]);
+ Object.assign(root,{document:doc,localStorage:{getItem:key=>store.get(key),setItem:(key,value)=>store.set(key,value),removeItem:key=>store.delete(key)},
+  TablohNativeLocal:{read:()=>({loaded:true,id:'opaque-01',canSeek:true,durationMs:100000}),
+   command:async(action,args)=>{calls.push([action,args.expectedId,args.positionMs])}}});
+ vm.runInContext(fs.readFileSync(require.resolve('../cockpit/media-session-restore.js'),'utf8'),vm.createContext(root));
+ doc.dispatchEvent(new Event('DOMContentLoaded'));
+ assert.deepEqual(calls,[]);assert.match(host.children[0].textContent,/Song · 0:41/);
+ host.children.find(el=>el.id==='media-restore-position').dispatchEvent(new Event('click'));
+ await new Promise(setImmediate);
+ assert.deepEqual(calls,[['restorePosition','opaque-01',41000]]);
+ assert.match(host.children[0].textContent,/Playback remains manual/);
 });
