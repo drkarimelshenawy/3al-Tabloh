@@ -42,12 +42,36 @@
  function allCodes(report){
   return [...new Set(MODES.flatMap(([key])=>Array.isArray(report?.[key])?report[key]:[]))].sort();
  }
+ const notRead=en=>en?'Not read':'لم تُقرأ';
+ const incompleteScan=en=>en?'Incomplete scan':'الفحص غير مكتمل';
+ function readinessSummary(report,en){
+  const readiness=report?.readiness,partial=readiness?.partial===true;
+  const monitors=Array.isArray(readiness?.monitors)?readiness.monitors:[];
+  const known=monitors.length>0&&monitors.every(monitor=>typeof monitor?.complete==='boolean');
+  const incomplete=known?monitors.filter(monitor=>monitor.complete===false).length:null;
+  const mil=partial?(readiness.mil===true?(en?'On (partial response)':'مضاءة — قراءة جزئية'):
+   (en?'Unverified — partial response':'غير مؤكدة — قراءة جزئية')):
+   readiness?.mil===true?(en?'On':'مضاءة'):readiness?.mil===false?(en?'Off':'مطفية'):notRead(en);
+  return {mil,count:partial?incompleteScan(en):incomplete===null?notRead(en):String(incomplete),
+   status:partial?incompleteScan(en):incomplete===null?notRead(en):incomplete?
+    (en?incomplete+' incomplete':'عدد غير مكتمل: '+incomplete):(en?'All complete':'كلها مكتملة')};
+ }
+ function storedCodeStatus(report,en){
+  if(!report)return en?'No inspection':'لا يوجد فحص';
+  const partial=report.dtcEvidence?.storedDtc?.partial===true;
+  if(report.storedDtc?.length)return partial?(en?'Stored codes present (partial scan)':'توجد أكواد محفوظة — الفحص غير مكتمل'):
+   (en?'Stored codes present':'توجد أكواد محفوظة');
+  if(partial)return incompleteScan(en);
+  return Array.isArray(report.storedDtc)?(en?'No stored codes reported':'لا توجد أكواد محفوظة'):notRead(en);
+ }
  function verdict(report,lang){
   const en=lang==='en',codes=allCodes(report);
   if(!report)return en?'No inspection recorded':'لا يوجد فحص مسجّل';
   if(report.storedDtc?.length)return en?'Stored codes need inspection':'فيه أعطال محفوظة تحتاج فحص';
   if(report.pendingDtc?.length||report.permanentDtc?.length)return en?'Follow-up recommended':'يُنصح بالمتابعة';
-  if(report.readiness?.partial||MODES.some(([key])=>report.dtcEvidence?.[key]?.partial))return en?'Incomplete scan':'الفحص غير مكتمل';
+  if(report.readiness?.mil===true)return en?'Malfunction indicator reported on':'لمبة الأعطال مضاءة حسب الفحص';
+  if(!Array.isArray(report.storedDtc)||typeof report.readiness?.mil!=='boolean'||report.readiness?.partial||
+   MODES.some(([key])=>report.dtcEvidence?.[key]?.partial))return incompleteScan(en);
   return codes.length?(en?'Codes reported':'توجد أكواد'):(en?'No stored codes reported':'لا توجد أعطال محفوظة');
  }
  function coverageRows(report,lang){
@@ -89,11 +113,15 @@
    {label:en?'Transport':'نوع الاتصال',value:clean(report?.transport,12)?String(report.transport).toUpperCase():(en?'Not recorded':'غير مسجّل')}
   ]);
   if(type==='quick'){
+   const readiness=readinessSummary(report,en);
+   const codes=allCodes(report).join(' ');
+   const codeText=codes||(report?.dtcEvidence?.storedDtc?.partial?incompleteScan(en):
+    Array.isArray(report?.storedDtc)?(en?'None reported':'لا شيء'):notRead(en));
    sections.push(header,section(en?'Result':'النتيجة',[
     {label:en?'Verdict':'الحكم',value:verdict(report,lang)},
-    {label:en?'Codes':'الأكواد',value:allCodes(report).join(' ')||(en?'None reported':'لا شيء')},
-    {label:en?'Malfunction indicator':'لمبة الأعطال',value:report?.readiness?.mil===true?(en?'On':'مضاءة'):report?.readiness?.mil===false?(en?'Off':'مطفية'):(en?'Not read':'لم تُقرأ')},
-    {label:en?'Incomplete monitors':'مراقبات غير مكتملة',value:report?.readiness?.monitors?(String(report.readiness.monitors.filter(monitor=>!monitor.complete).length)):(en?'Not read':'لم تُقرأ')}
+    {label:en?'Codes':'الأكواد',value:codeText},
+    {label:en?'Malfunction indicator':'لمبة الأعطال',value:readiness.mil},
+    {label:en?'Incomplete monitors':'مراقبات غير مكتملة',value:readiness.count}
    ]));
   }else if(type==='full'){
    sections.push(header,section(en?'Codes':'الأكواد',codeRows(report,lang)));
@@ -107,13 +135,12 @@
    sections.push(section(en?'Supported PIDs':'الحساسات المدعومة',[{label:en?'Count':'العدد',value:String(Array.isArray(report?.supportedPids)?report.supportedPids.length:0)},
     {label:en?'List complete':'القائمة كاملة',value:report?.coverage?.pidDiscoveryComplete===true?(en?'Yes':'نعم'):(en?'Not established':'غير مثبت')}]));
   }else if(type==='health'){
-   const monitors=Array.isArray(report?.readiness?.monitors)?report.readiness.monitors:[];
-   const incomplete=monitors.filter(monitor=>!monitor.complete).length;
+   const readiness=readinessSummary(report,en);
    const area=(label,value)=>({label,value});
    sections.push(header,section(en?'Areas':'المحاور',[
-    area(en?'Engine fault codes':'أكواد المحرك',report?(report.storedDtc?.length?(en?'Stored codes present':'توجد أكواد محفوظة'):(en?'No stored codes reported':'لا توجد أكواد محفوظة')):(en?'No inspection':'لا يوجد فحص')),
-    area(en?'Malfunction indicator':'لمبة الأعطال',report?.readiness?(report.readiness.mil?(en?'On':'مضاءة'):(en?'Off':'مطفية')):(en?'Not read':'لم تُقرأ')),
-    area(en?'Readiness':'الجاهزية',monitors.length?(incomplete?(en?incomplete+' incomplete':'عدد غير مكتمل: '+incomplete):(en?'All complete':'كلها مكتملة')):(en?'Not read':'لم تُقرأ')),
+    area(en?'Engine fault codes':'أكواد المحرك',storedCodeStatus(report,en)),
+    area(en?'Malfunction indicator':'لمبة الأعطال',readiness.mil),
+    area(en?'Readiness':'الجاهزية',readiness.status),
     area(en?'Battery':'البطارية',en?'Not measured by OBD-II here':'غير مقاسة عبر OBD-II هنا'),
     area(en?'Transmission':'ناقل الحركة',en?'Not measured':'غير مقاس'),
     area(en?'TPMS':'ضغط الإطارات',en?'Not measured':'غير مقاس')

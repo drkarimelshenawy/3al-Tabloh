@@ -25,8 +25,9 @@
   return {fraction:clamped,d:`M${x0} ${y0} A${r} ${r} 0 ${large} 1 ${x} ${y}`,end:{x:Number(x),y:Number(y)}};
 }
  function readinessGauge(report){
+  if(report?.readiness?.partial===true)return {fraction:null,label:{ar:'رد الجاهزية غير مكتمل',en:'Readiness response incomplete'},complete:0,total:0};
   const monitors=Array.isArray(report?.readiness?.monitors)?report.readiness.monitors:[];
-  if(!monitors.length)return {fraction:null,label:{ar:'الجاهزية غير مقروءة',en:'Readiness not read'},complete:0,total:0};
+  if(!monitors.length||monitors.some(monitor=>typeof monitor?.complete!=='boolean'))return {fraction:null,label:{ar:'الجاهزية غير مقروءة',en:'Readiness not read'},complete:0,total:0};
   const complete=monitors.filter(monitor=>monitor.complete===true).length;
   return {fraction:complete/monitors.length,label:{ar:'مراقبات مكتملة',en:'Monitors complete'},complete,total:monitors.length};
  }
@@ -54,7 +55,11 @@
   const en=lang==='en';
   if(!report)return {state:'no-scan',text:en?'No stored inspection':'لا يوجد فحص محفوظ'};
   if(report.storedDtc?.length)return {state:'attention',text:en?'Stored codes need inspection':'توجد أعطال محفوظة تحتاج فحص'};
+  if(report.readiness?.mil===true)return {state:'attention',text:en?'Malfunction indicator reported on':'لمبة الأعطال مضاءة حسب الفحص'};
+  if(report.readiness?.partial===true||report.dtcEvidence?.storedDtc?.partial===true||!Array.isArray(report.storedDtc))
+   return {state:'partial',text:en?'Scan incomplete; vehicle health is not verified':'الفحص غير مكتمل؛ حالة المركبة لسه مش مؤكدة'};
   if(gauge.fraction===null)return {state:'unknown',text:en?'Health cannot be judged without readiness':'الحالة مش قابلة للحكم بدون قراءة الجاهزية'};
+  if(report.readiness?.mil!==false)return {state:'partial',text:en?'Malfunction indicator status is not verified':'حالة لمبة الأعطال مش مؤكدة'};
   if(tyres.stickerMissing&&tyres.measured)return {state:'partial',text:en?'Tire pressures have no sticker to compare against':'في قراءات إطارات بس مفيش ضغط استيكر للمقارنة'};
   return {state:gauge.fraction===1?'ok':'follow',text:gauge.fraction===1?(en?'Monitors complete, no stored codes':'المراقبات مكتملة ومفيش أعطال محفوظة'):(en?'Some monitors are still incomplete':'فيه مراقبات لسه غير مكتملة')};
 }

@@ -56,9 +56,30 @@ test('a sticker pressure outside the plausible range is refused',()=>{
 });
 test('the verdict follows the data it has',()=>{
  const tyres=health.tyreDiagram(null,health.stickerValue({kpa:230}),'en');
- assert.equal(health.verdict(health.readinessGauge({readiness:{monitors:[{complete:true},{complete:true}]}}),tyres,{storedDtc:[]},'en').state,'ok');
+ const clean={storedDtc:[],readiness:{mil:false,monitors:[{complete:true},{complete:true}]}};
+ assert.equal(health.verdict(health.readinessGauge(clean),tyres,clean,'en').state,'ok');
  assert.equal(health.verdict(health.readinessGauge(report),tyres,report,'en').state,'follow');
  const codes=health.verdict(health.readinessGauge(report),tyres,{storedDtc:['P0300']},'en');
  assert.equal(codes.state,'attention');
  assert.match(codes.text,/Stored codes/);
+});
+test('partial readiness never fills the gauge or returns a healthy verdict',()=>{
+ const partial={...report,storedDtc:null,readiness:{mil:false,partial:true,monitors:[{complete:true}]}};
+ const tyres=health.tyreDiagram(null,null,'en');
+ const gauge=health.readinessGauge(partial);
+ assert.equal(gauge.fraction,null);
+ assert.equal(gauge.label.en,'Readiness response incomplete');
+ assert.equal(health.verdict(gauge,tyres,partial,'en').state,'partial');
+});
+test('a missing stored-code read or unverified MIL cannot be interpreted as healthy',()=>{
+ const clean={...report,readiness:{mil:false,monitors:[{complete:true}]}};
+ const tyres=health.tyreDiagram(null,null,'en');
+ const check=value=>health.verdict(health.readinessGauge(value),tyres,value,'en');
+ assert.equal(check(clean).state,'ok');
+ assert.equal(check({...clean,storedDtc:null}).state,'partial');
+ assert.equal(check({...clean,dtcEvidence:{storedDtc:{partial:true}}}).state,'partial');
+ assert.equal(check({...clean,readiness:{...clean.readiness,mil:null}}).state,'partial');
+ const on=check({...clean,readiness:{...clean.readiness,mil:true}});
+ assert.equal(on.state,'attention');
+ assert.match(on.text,/Malfunction indicator/);
 });

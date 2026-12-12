@@ -83,3 +83,39 @@ test('the vehicle label falls back to make, model and year',()=>{
  assert.equal(types.vehicleLabel(null),'');
  assert.equal(types.adapterLabel(null,'en'),'Not recorded');
 });
+test('partial reads cannot report an off MIL, no codes, or complete readiness',()=>{
+ const partial={...report,storedDtc:null,pendingDtc:[],permanentDtc:[],
+  dtcEvidence:{storedDtc:{partial:true}},readiness:{mil:false,partial:true,monitors:[{complete:true}]}};
+ const health=build('health','en',{report:partial});
+ assert.equal(valueOf(health,'Areas','Engine fault codes'),'Incomplete scan');
+ assert.equal(valueOf(health,'Areas','Malfunction indicator'),'Unverified — partial response');
+ assert.equal(valueOf(health,'Areas','Readiness'),'Incomplete scan');
+ const quick=build('quick','ar',{report:partial});
+ assert.equal(valueOf(quick,'النتيجة','الحكم'),'الفحص غير مكتمل');
+ assert.equal(valueOf(quick,'النتيجة','الأكواد'),'الفحص غير مكتمل');
+ assert.equal(valueOf(quick,'النتيجة','لمبة الأعطال'),'غير مؤكدة — قراءة جزئية');
+ assert.equal(valueOf(quick,'النتيجة','مراقبات غير مكتملة'),'الفحص غير مكتمل');
+ assert.match(types.textShare(health,'en'),/Unverified — partial response/);
+});
+test('no stored-code read differs from an explicit clean, complete response',()=>{
+ const clean={...report,storedDtc:[],pendingDtc:[],permanentDtc:[],dtcEvidence:{},
+  readiness:{mil:false,monitors:[{complete:true}]}};
+ const built=build('health','en',{report:clean});
+ assert.equal(valueOf(built,'Areas','Engine fault codes'),'No stored codes reported');
+ assert.equal(valueOf(built,'Areas','Malfunction indicator'),'Off');
+ assert.equal(valueOf(built,'Areas','Readiness'),'All complete');
+ const unread={...clean,storedDtc:null,readiness:{mil:null,monitors:[]}};
+ const incomplete=build('health','en',{report:unread});
+ assert.equal(valueOf(incomplete,'Areas','Engine fault codes'),'Not read');
+ assert.equal(valueOf(incomplete,'Areas','Malfunction indicator'),'Not read');
+ assert.equal(valueOf(incomplete,'Areas','Readiness'),'Not read');
+ assert.equal(valueOf(build('quick','en',{report:unread}),'Result','Verdict'),'Incomplete scan');
+});
+test('known codes and a reported on MIL stay visible even in a partial scan',()=>{
+ const observed={...report,dtcEvidence:{storedDtc:{partial:true}},
+  readiness:{...report.readiness,partial:true}};
+ const built=build('health','en',{report:observed});
+ assert.equal(valueOf(built,'Areas','Engine fault codes'),'Stored codes present (partial scan)');
+ assert.equal(valueOf(built,'Areas','Malfunction indicator'),'On (partial response)');
+ assert.equal(valueOf(built,'Areas','Readiness'),'Incomplete scan');
+});
