@@ -1,0 +1,57 @@
+/* Media privacy and data (spec 46, 48). Says what media data is kept, lets it be
+   exported and deleted, and states plainly that nothing is uploaded and that
+   another app's session is only read. */
+(function(root){'use strict';
+ const KEYS=['3al-tabloh:smart-media:v1','3al-tabloh:media-library:v1','3al-tabloh:media-levels:v1','3al-tabloh:media-session:v1'];
+ const L=(value,en)=>value[en?'en':'ar'];
+ function inventory(store){
+  const entries=[];
+  for(const key of KEYS){
+   let raw=null;try{raw=store?.getItem(key)??null}catch{}
+   entries.push({key,stored:raw!==null,bytes:raw?raw.length:0});
+  }
+  return entries;
+ }
+ function statements(lang='ar'){
+  const en=lang==='en';
+  return [
+   L({ar:'بيانات الميديا بتاعتك محفوظة على الجهاز بس: المكتبة والمستويات وآخر جلسة.',en:'Your media data stays on the device: the library, the levels and the last session.'},en),
+   L({ar:'مفيش أي حاجة من الميديا بتترفع لأي سيرفر.',en:'Nothing from your media is uploaded to any server.'},en),
+   L({ar:'جلسة تطبيق تاني بتتقرأ بس عشان نعرف إيه شغال، ومش بنتحكم فيها ولا بنسجّلها.',en:'Another app\'s session is only read so we know what is playing. We do not control it and do not record it.'},en)];
+ }
+ function exportData(store){
+  const data={exportedAt:new Date().toISOString(),keys:{}};
+  for(const key of KEYS){let raw=null;try{raw=store?.getItem(key)??null}catch{};if(raw!==null)data.keys[key]=raw}
+  return JSON.stringify(data,null,2);
+ }
+ function removeAll(store){
+  const removed=[];
+  for(const key of KEYS){let had=false;try{had=store?.getItem(key)!==null;store?.removeItem(key)}catch{};if(had)removed.push(key)}
+  return {removed};
+ }
+ const api={KEYS,inventory,statements,exportData,removeAll};
+ root.TablohMediaPrivacy=api;
+ if(typeof module==='object'&&module.exports)module.exports=api;
+ if(!root.document)return;
+ const doc=root.document;
+ function node(tag,cls,text){const element=doc.createElement(tag);if(cls)element.className=cls;if(text!==undefined)element.textContent=text;return element}
+ function render(){
+  const host=doc.getElementById('media-privacy');
+  if(!host)return;
+  const lang=doc.documentElement.lang==='en'?'en':'ar';
+  host.replaceChildren();
+  for(const text of statements(lang))host.append(node('p','obd-settings-note',text));
+  for(const entry of inventory(root.localStorage)){
+   host.append(node('p','obd-settings-note',entry.key+' · '+(entry.stored?entry.bytes+' bytes':L({ar:'فاضي',en:'empty'},lang==='en'))));
+  }
+  const row=node('div','obd-row');
+  const copy=node('button','obd-button obd-quiet',L({ar:'صدّر البيانات',en:'Export the data'},lang==='en'));
+  copy.type='button';copy.id='media-privacy-export';
+  copy.addEventListener('click',()=>{const text=exportData(root.localStorage);root.dispatchEvent(new CustomEvent('tabloh-media-export',{detail:{json:text}}));copy.textContent=L({ar:'اتصدّرت',en:'Exported'},lang==='en')});
+  const wipe=node('button','obd-button obd-quiet',L({ar:'امسح بيانات الميديا',en:'Delete the media data'},lang==='en'));
+  wipe.type='button';wipe.id='media-privacy-delete';
+  wipe.addEventListener('click',()=>{const result=removeAll(root.localStorage);root.dispatchEvent(new CustomEvent('tabloh-media-deleted',{detail:result}));render()});
+  row.append(copy,wipe);host.append(row);
+ }
+ doc.addEventListener('DOMContentLoaded',()=>{render()});
+})(typeof globalThis!=='undefined'?globalThis:this);
