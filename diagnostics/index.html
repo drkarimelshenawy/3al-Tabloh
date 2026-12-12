@@ -8,7 +8,7 @@
  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'self'; object-src 'none'">
  <title>التشخيص والصيانة الذكية | ع التابلوه</title>
  <link rel="stylesheet" href="../assets/module-shell.css">
- <link rel="stylesheet" href="diagnostics.css?v=2">
+ <link rel="stylesheet" href="diagnostics.css?v=3">
  <link rel="stylesheet" href="../cockpit/obd-transports.css?v=3">
  <link rel="stylesheet" href="connection.css?v=1">
  <link rel="stylesheet" href="smart-obd-reports.css">
@@ -20,6 +20,7 @@
  <script src="catalog-core.js" defer></script>
  <script src="diagnostics.js?v=2" defer></script>
  <script src="connection.js?v=1" defer></script>
+ <script src="obd-settings.js?v=1" defer></script>
  <script src="obd-pid-core.js?v=3" defer></script>
  <script src="advanced-core.js?v=2" defer></script>
  <script src="../cockpit/obd-wifi.js?v=1" defer></script>
@@ -45,6 +46,10 @@
      <a class="obd-button obd-secondary" href="#obd-reference">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/></svg>
       <span data-ar="البحث عن كود" data-en="Look up a code">البحث عن كود</span>
+     </a>
+     <a class="obd-button obd-quiet" id="obd-open-settings" href="#obd-settings">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 3.5v2.2M12 18.3v2.2M4.9 7.6l1.9 1.1M17.2 15.3l1.9 1.1M4.9 16.4l1.9-1.1M17.2 8.7l1.9-1.1"/></svg>
+      <span data-ar="إعدادات OBD" data-en="OBD settings">إعدادات OBD</span>
      </a>
     </div>
    </div>
@@ -179,6 +184,14 @@
     <summary data-ar="فحص الأعطال والتقارير" data-en="Fault scan and reports">فحص الأعطال والتقارير</summary>
    </details>
   </section>
+ </main>
+ <main id="obd-settings-view" class="obd-layout" hidden aria-labelledby="obd-settings-title">
+  <header class="obd-connection-heading">
+   <a id="obd-settings-back" href="#overview" class="obd-button obd-quiet"><span aria-hidden="true" class="obd-back-glyph">←</span><span data-ar="رجوع للتشخيص" data-en="Back to diagnostics">رجوع للتشخيص</span></a>
+   <h1 id="obd-settings-title" tabindex="-1" data-ar="إعدادات OBD" data-en="OBD settings">إعدادات OBD</h1>
+   <p data-ar="كل إعداد هنا يستخدم التخزين الموجود بالفعل: ملف المحوّل المحفوظ لكل مركبة، وملف الإمكانيات، واختيار مصدر السرعة." data-en="Every setting here uses storage the app already has: the per-vehicle adapter profile, the capability profile and the speed-source choice.">كل إعداد هنا يستخدم التخزين الموجود بالفعل: ملف المحوّل المحفوظ لكل مركبة، وملف الإمكانيات، واختيار مصدر السرعة.</p>
+  </header>
+  <div id="obd-settings-body"></div>
  </main>
  <nav class="unified-module-nav" aria-label="أقسام التطبيق">
   <a href="../index.html#/home"><span aria-hidden="true">⌂</span><span data-ar="الرئيسية" data-en="Home">الرئيسية</span></a>
