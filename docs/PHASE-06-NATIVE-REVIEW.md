@@ -12,6 +12,11 @@ Base: 3afb125c14f9d3448cabfc64515e8c676b6d45dd. This branch does not modify or p
 - Completion, Stop, failure, page hide, and driving-lock changes release the interruption. The selected adhan file URL is revoked and a second preview of the same kind cannot overlap. Android also bounds the gain lease so an interrupted WebView cannot leave the service permanently quiet. Restore changes gain only, never restarts playback.
 - This does not wire scheduled adhan, real vehicle/OBD notifications, native navigation TTS, or call/system interruption priority into a shared coordinator. No behavior for those paths is inferred from the preview or the reference APK.
 
+## Navigation speech (27)
+- Browser TTS attenuates the app's web music only while the actual utterance is speaking. End, playback error, interruption, mute, hidden page and a bounded timeout restore the gain without restarting music. A stale completion cannot release a newer utterance.
+- The existing Android navigation TTS still requests and relinquishes audio focus through Android; it now also uses the app's independent guidance slider per utterance. The web mixer does not send Android gain for guidance. System calls and third-party media remain subject to Android focus and device behavior.
+- All instructions / alerts only / mute and the existing offline Egyptian-voice preference remain. Test volume zero, change mode mid-prompt, rerouting, and returning after an interruption. No copied code, audio or assets from MyCar Pro.
+
 ## Android acceptance still required
 1. Select local audio, verify no autoplay, then play/seek/skip. Pause via notification and stop from both UI and notification. Check that Stop clears the session and notification and that activity relaunch does not start audio.
 2. With the track playing, lock the screen, switch to another app, return to Drive and AutoHome, and test wired/Bluetooth media buttons where available. Disconnect audio output and verify the player does not unexpectedly continue on the loudspeaker. Bluetooth routing is system-managed, not a separate in-app source.
@@ -20,7 +25,7 @@ Base: 3afb125c14f9d3448cabfc64515e8c676b6d45dd. This branch does not modify or p
 
 ## Remaining Phase 06 work
 - The first Media3 commit compiled successfully in run 49029699069. The later output observer and preview ducking need a fresh compile and physical acceptance. JavaScript and configuration tests do not prove Android behavior.
-- Navigation, scheduled adhan, vehicle alerts and real system focus transitions still need dedicated integration/device tests; the in-app preview is implemented, not field-verified.
+- Scheduled adhan, vehicle alerts, route playback acceptance and real system focus transitions still need dedicated integration/device tests; neither in-app previews nor navigation speech are field-verified.
 - Approved internet stream catalogue/licensing; no claimed FM tuner, dedicated Bluetooth/USB library, full route chooser, artwork cache, or background restart after process death. Platform/hardware capability must be established before describing those items as supported.
 - Physical audio/head-unit QA, screenshots and baseline CPU/RAM/power measurements remain open. The previous 58-section Phase 06 matrix remains the baseline rather than implicitly marking uncovered items complete.
 

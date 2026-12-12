@@ -33,17 +33,24 @@
   if(!name||!type.startsWith('audio/')||!Number.isFinite(file.size)||file.size<=0||file.size>100*1024*1024)return null;
   return {name,type:type.startsWith('audio/')?type:'audio/*',size:Number.isFinite(file.size)?file.size:0};
  }
- function createMix(apply,now=Date.now){
-  const active=new Map();let before='';
+ function createMix(apply,now=Date.now,applyNative=()=>{}){
+  const active=new Map();let before='',nativeBefore='';
   function sync(){
-   const adhan=active.has('adhan'),alert=active.has('alerts');
-   const state={music:adhan||alert?MUSIC_DUCK:1,adhan:alert?ADHAN_DUCK:1,
+   const adhan=active.has('adhan'),alert=active.has('alerts'),guide=active.has('guidance');
+   const state={music:adhan||alert||guide?MUSIC_DUCK:1,adhan:alert||guide?ADHAN_DUCK:1,
     maxMs:active.size?Math.max(1,Math.max(...active.values())-now()):0};
    const key=JSON.stringify(state);
    if(key!==before){before=key;apply(state)}
+   // Web guidance never sends custom gain to the Android service: native TTS already owns its focus.
+   const nativeDeadline=Math.max(active.get('adhan')||0,active.get('alerts')||0);
+   const nativeKey=String(nativeDeadline);
+   if(nativeKey!==nativeBefore&&(nativeBefore!==''||nativeDeadline)){
+    nativeBefore=nativeKey;
+    applyNative(nativeDeadline?MUSIC_DUCK:1,nativeDeadline?Math.max(1,nativeDeadline-now()):0);
+   }
   }
   function begin(channel,maxMs){
-   if(!['adhan','alerts'].includes(channel)||active.has(channel)||!Number.isFinite(maxMs)||maxMs<=0)return null;
+   if(!['guidance','adhan','alerts'].includes(channel)||active.has(channel)||!Number.isFinite(maxMs)||maxMs<=0)return null;
    active.set(channel,now()+maxMs);sync();
    let ended=false;
    return ()=>{if(!ended){ended=true;active.delete(channel);sync()}};
@@ -59,12 +66,14 @@
  function node(tag,cls,text){const element=doc.createElement(tag);if(cls)element.className=cls;if(text!==undefined)element.textContent=text;return element}
  function levels(){return root.TablohMediaLevels?.read?.(root.localStorage)||null}
  let adhan=null,activeAdhan=null,activeAlert=null,adhanFactor=1;
- const mix=createMix(({music,adhan:factor,maxMs})=>{
+ const mix=createMix(({music,adhan:factor})=>{
   adhanFactor=factor;
   if(adhan)adhan.volume=channelVolume(levels(),'adhan')*adhanFactor;
   root.TablohMediaLevels?.setMusicFactor?.(music);
-  void root.TablohNativeLocal?.interruptionGain?.(music,maxMs)?.catch(()=>{});
+ },Date.now,(factor,maxMs)=>{
+  void root.TablohNativeLocal?.interruptionGain?.(factor,maxMs)?.catch(()=>{});
  });
+ root.TablohMediaStreams={...api,beginGuidance:maxMs=>mix.begin('guidance',maxMs)};
  const parked=()=>!doc.hidden&&doc.body.dataset.drivingSafety!=='active';
  const failed=(ar,en)=>({played:false,reason:say(ar,en)});
  const unavailable=()=>failed('التجربة متاحة وإنت واقف بس.','This preview is available only while parked.');

@@ -43,7 +43,7 @@ jobs:
           npm run verify:bundle
           npm run check
           npm run check:android:native
-          node --test tests/native-local-media*.test.cjs tests/media-center.test.cjs tests/media-focus.test.cjs tests/media-library.test.cjs tests/media-drive.test.cjs tests/media-session-publish.test.cjs tests/media-stream-mix.test.cjs
+          node --test tests/native-local-media*.test.cjs tests/media-center.test.cjs tests/media-focus.test.cjs tests/media-library.test.cjs tests/media-drive.test.cjs tests/media-session-publish.test.cjs tests/media-stream-mix.test.cjs tests/guidance-audio.test.cjs
           node --test tests/obd-report-types.test.cjs tests/vehicle-health.test.cjs tests/ecu-discovery.test.cjs tests/obd-monitor-session.test.cjs tests/advanced-obd-core.test.cjs tests/garage-content-pilot.test.cjs tests/service-worker-precache.test.cjs
           node --test tests/perspective-fixture.test.cjs tests/native-navigation-voice.test.cjs tests/offline-trip.test.cjs tests/offline-download-safety.test.cjs tests/critical-data-safety.test.cjs tests/restore-settings-safety.test.cjs tests/content-staging.test.cjs tests/tabloh-asset-manager.test.cjs tests/native-trip-storage-summary.test.cjs
           node --test tests/release-version.test.cjs tests/appcore-web-update.test.cjs tests/autohome-standby.test.cjs tests/motorcycle-local-photo.test.cjs
@@ -51,7 +51,7 @@ jobs:
           node --test tests/pro-layout.test.cjs tests/pro-layout-editor.test.cjs tests/pro-drive-status.test.cjs tests/pro-drive-gauges.test.cjs tests/drive-media-card.test.cjs tests/cockpit-back.test.cjs tests/navigation-route-cut.test.cjs
           # Keep the existing 8 MiB WebView budget. Compact scoped identifiers
           # only; retain function/class names, license comments and public property names.
-          for source in cockpit/hybrid-navigation.js cockpit/navigation-core.js cockpit/cockpit-v4.js cockpit/routing-service.js cockpit/map-heading.js cockpit/offline-trip.js cockpit/map-tiles.js cockpit/autohome-standby.js assets/tabloh-asset-manager.js assets/tabloh-garage-content.js content/content.js cockpit/native-local-media.js cockpit/smart-media.js cockpit/media-center.js cockpit/pro-layout.js cockpit/pro-layout-editor.js cockpit/pro-drive-status.js cockpit/pro-drive-optional.js cockpit/pro-autohome-layout.js cockpit/drive-apps.js assets/autohome-card-layout.js; do
+          for source in cockpit/hybrid-navigation.js cockpit/navigation-core.js cockpit/cockpit-v4.js cockpit/routing-service.js cockpit/map-heading.js cockpit/offline-trip.js cockpit/map-tiles.js cockpit/autohome-standby.js assets/tabloh-asset-manager.js assets/tabloh-garage-content.js content/content.js cockpit/native-local-media.js cockpit/guidance-audio.js cockpit/smart-media.js cockpit/media-center.js cockpit/pro-layout.js cockpit/pro-layout-editor.js cockpit/pro-drive-status.js cockpit/pro-drive-optional.js cockpit/pro-autohome-layout.js cockpit/drive-apps.js assets/autohome-card-layout.js; do
             npm exec --yes --package=terser@5.44.0 -- terser "$source" --mangle keep_fnames=true,keep_classnames=true --comments '/^!|@license|@preserve|@cc_on|SPDX/' --output "$RUNNER_TEMP/packed.js"
             node --check "$RUNNER_TEMP/packed.js"
             test "$(stat -c %s "$RUNNER_TEMP/packed.js")" -lt "$(stat -c %s "$source")"

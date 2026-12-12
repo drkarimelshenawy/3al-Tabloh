@@ -6,6 +6,7 @@ import android.media.AudioAttributes;
 import android.media.AudioFocusRequest;
 import android.media.AudioManager;
 import android.os.Build;
+import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.speech.tts.TextToSpeech;
@@ -123,13 +124,20 @@ public class TablohNavigationPlugin extends Plugin {
     @PluginMethod public void speak(PluginCall call) {
         String text = call.getString("text", "").trim(), lang = call.getString("lang", "ar");
         boolean offline = Boolean.TRUE.equals(call.getBoolean("offline", false));
+        Double requestedVolume = call.getDouble("volume");
+        double volume = requestedVolume == null ? 1d : requestedVolume;
+        if (!Double.isFinite(volume) || volume < 0d || volume > 1d) {
+            call.reject("invalid-voice-volume");
+            return;
+        }
         if (text.isEmpty() || text.length() > 500 || !java.util.Arrays.asList("ar", "ar-EG", "en").contains(lang)) {
             call.reject("invalid-voice-instruction");
             return;
         }
         voiceThread.post(() -> {
+            if (volume == 0d) { finishVoice(true); call.resolve(); return; }
             if (voicePaused || voiceDestroyed || !ready || voice == null) { call.reject("voice-not-ready"); return; }
-            String speechKey = lang + ":" + offline + ":" + text;
+            String speechKey = lang + ":" + offline + ":" + volume + ":" + text;
             if (speechKey.equals(currentSpeech)) { call.resolve(); return; }
             Locale preferred = Locale.forLanguageTag(lang);
             boolean arabic = "ar".equals(preferred.getLanguage());
@@ -163,7 +171,9 @@ public class TablohNavigationPlugin extends Plugin {
                 // A broken TTS engine cannot leave music ducked indefinitely. Typical
                 // short directions finish via callbacks well before this limit.
                 voiceThread.postDelayed(voiceWatchdog, Math.min(20_000L, 5_000L + 110L * text.length()));
-                if (voice.speak(text, TextToSpeech.QUEUE_FLUSH, null, id) != TextToSpeech.SUCCESS) {
+                Bundle voiceOptions = new Bundle();
+                voiceOptions.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, (float) volume);
+                if (voice.speak(text, TextToSpeech.QUEUE_FLUSH, voiceOptions, id) != TextToSpeech.SUCCESS) {
                     finishVoice(true);
                     call.reject("voice-unavailable");
                     return;

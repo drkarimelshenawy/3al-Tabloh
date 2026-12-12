@@ -22,7 +22,7 @@ test('navigation speech only enters the TTS queue after focus and ignores duplic
  assert.ok(speak.indexOf('if (!acquireNavigationFocus())') < speak.indexOf('voice.speak('));
  assert.match(speak,/speechKey\.equals\(currentSpeech\)/);
  assert.match(speak,/String id = "tabloh-turn-" \+ \(\+\+utteranceSequence\)/);
- assert.match(speak,/TextToSpeech\.QUEUE_FLUSH, null, id/);
+ assert.match(speak,/TextToSpeech\.QUEUE_FLUSH, voiceOptions, id/);
  assert.match(speak,/voice\.speak\([^]*?finishVoice\(true\)/);
  assert.match(speak,/postDelayed\(voiceWatchdog, Math\.min\(20_000L,/);
 });
@@ -55,4 +55,11 @@ test('offline speech never chooses network or uninstalled voices; installed Egyp
  const speak=cut('@PluginMethod public void speak','private Voice embeddedVoice');
  assert.match(speak,/Locale\.forLanguageTag\("ar-EG"\)/);
  assert.match(speak,/if \(offline\) \{ call\.reject\("offline-voice-unavailable"\); return; \}/);
+});
+
+test('independent navigation level is per utterance; mute stops without acquiring focus',()=>{
+ const speak=cut('@PluginMethod public void speak','private Voice embeddedVoice');
+ assert.match(speak,/!Double\.isFinite\(volume\) \|\| volume < 0d \|\| volume > 1d/);
+ assert.match(speak,/voiceOptions\.putFloat\(TextToSpeech\.Engine\.KEY_PARAM_VOLUME, \(float\) volume\)/);
+ assert.ok(speak.indexOf('if (volume == 0d)')<speak.indexOf('if (!acquireNavigationFocus())'));
 });

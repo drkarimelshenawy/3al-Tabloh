@@ -2208,7 +2208,7 @@
   const fmtDistance=m=>format.format(m>=1000?m/1000:Math.ceil(m/5)*5)+' '+(m>=1000?say('كم','km'):say('م','m'));
   const fmtMinutes=m=>format.format(Math.max(0,Math.ceil(m/60)))+' '+say('دقيقة','min');
   function setText(element,value){if(element.textContent!==value)element.textContent=value}
-  function cancelVoice(){nativeVoice?.stop?.().catch(()=>{});root.speechSynthesis?.cancel()}
+  function cancelVoice(){nativeVoice?.stop?.().catch(()=>{});if(webVoice)webVoice.cancel();else root.speechSynthesis?.cancel()}
   function resetJourney(){routeIndex=0;pendingRouteIndex=0;lastPaintAt=0;matched=null;syncRoutePaint(true);matchedFix=null;stepIndex=1;spoken.clear();offRoute=0}
   function showPreview(){
    start.hidden=!route;stopButton.hidden=true;guidance.hidden=!route;guidance.dataset.mode='preview';distanceLabel.textContent=route?fmtDistance(route.distance):'';
@@ -2569,31 +2569,40 @@
    // Keep the arrival result visible; background noise cannot restart directions.
    if(p.arrived){cancelMapFollow(true);clearTripSession();pauseAutoTrip();guiding=false;nativeMap?.preview();following=false;stage.classList?.remove('tabloh-guiding');calculate.hidden=false;start.disabled=true;stopButton.hidden=false}
   }
-  let nativeVoice,nativeVoiceListener;
+  let nativeVoice,nativeVoiceListener,webVoice;
   function voiceUnavailable(){
    navMetrics.lastError='voice-unavailable';
    status.textContent=say('الصوت غير متاح؛ التعليمات المكتوبة مستمرة.','Voice unavailable; written guidance remains active.');
   }
   async function speak(words){
+   if(doc.hidden||voiceMode==='mute')return;
    try{
+    const levels=root.TablohMediaLevels;
+    const volume=levels?.voiceVolume?.(levels.read(root.localStorage))??1;
+    if(volume===0)return;
     const cap=root.Capacitor;
     if(cap?.isNativePlatform?.()&&cap.isPluginAvailable?.('TablohNavigation')){
      if(!nativeVoice){
       nativeVoice=root.TablohDriveNative?.plugin('TablohNavigation')||cap.registerPlugin('TablohNavigation');
       nativeVoiceListener=nativeVoice.addListener?.('navigationVoiceError',()=>{if(guiding&&voiceMode!=='mute')voiceUnavailable()});
      }
-     await nativeVoice.speak({text:words,lang:en?'en':'ar-EG',offline:offlineMode||root.navigator.onLine===false});
-    }else if(root.speechSynthesis){
+     await nativeVoice.speak({text:words,lang:en?'en':'ar-EG',volume,offline:offlineMode||root.navigator.onLine===false});
+    }else if(root.speechSynthesis&&root.TablohGuidanceAudio){
+     webVoice??=root.TablohGuidanceAudio.create({synthesis:root.speechSynthesis,
+      begin:maxMs=>root.TablohMediaStreams?.beginGuidance?.(maxMs),onUnavailable:voiceUnavailable});
      const message=new SpeechSynthesisUtterance(words);
-     message.volume=root.TablohMediaLevels?.voiceVolume?.(root.TablohMediaLevels.read(root.localStorage))??1;
+     message.volume=volume;
      const egyptian=en?null:root.speechSynthesis.getVoices?.().find(v=>v.lang.toLowerCase().replace('_','-')==='ar-eg'&&((!offlineMode&&root.navigator.onLine!==false)||v.localService));
      if(egyptian)message.voice=egyptian;
-     message.onerror=voiceUnavailable;message.lang=en?'en':egyptian?'ar-EG':'ar';message.rate=en?1:.93;
-     root.speechSynthesis.cancel();root.speechSynthesis.speak(message);
+     message.lang=en?'en':egyptian?'ar-EG':'ar';message.rate=en?1:.93;
+     webVoice.speak(message);
     }else voiceUnavailable();
    }catch{voiceUnavailable()}
   }
-  root.addEventListener('pagehide',()=>{nativeVoiceListener?.then(listener=>listener.remove()).catch(()=>{})});
+  root.addEventListener('tabloh-media-levels-change',event=>{
+   if(event.detail?.levels?.guidance===0)cancelVoice();
+  });
+  root.addEventListener('pagehide',()=>{cancelVoice();nativeVoiceListener?.then(listener=>listener.remove()).catch(()=>{})});
   function ensureLocation(prompt=true){
    if(!enabled||doc.hidden)return;
    const gps=root.TablohGpsScreen;
@@ -2822,6 +2831,7 @@
   root.addEventListener('pagehide',()=>{clearInterval(freshnessTimer);cancelMapFollow(true);resetNearby();cancelMotion();turnMarker.clear();compass?.destroy();compass=null});
   doc.addEventListener('visibilitychange',()=>{
    if(doc.hidden){
+    cancelVoice();
     if(guiding)saveTripSession();
     if(locationDeadline!==null&&sharedLocation&&root.TablohGpsScreen?.isRequestingPermission?.()){
      clearTimeout(locationDeadline);locationDeadline=null;pausedForPermission=true;return;
