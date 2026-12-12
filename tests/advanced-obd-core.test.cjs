@@ -64,3 +64,15 @@ test('partial PID bitmap discovery retains verified support without claiming com
  assert.equal(core.supportedEvidence('41 00 80 00'),null);
  assert.deepEqual(core.supported('41 00 80 00 00 00\r41 00 40 00 00 01'),['01','02','20']);
 });
+
+test('odd-nibble ECU replies retain partial evidence rather than silently disappearing',()=>{
+ assert.equal(core.readiness('41 01 00 07 01 00\r7E9 06 41 01 8').partial,true);
+ assert.equal(core.freeze('05','42 05 00 7B\r42 05 00 8'),null);
+ assert.deepEqual(core.dtcEvidence('43 00\r43 01 0'),{codes:null,controllers:[],partial:true});
+ assert.deepEqual(core.supportedEvidence('41 00 80 00 00 00\r41 00 4'),{pids:['01'],partial:true});
+});
+test('extended mode IDs retain partial evidence from recognized incomplete replies',()=>{
+ assert.deepEqual(core.modeSupport('46 00 80 00 00 01\r46 00 40 00 0','mode06'),{ids:['01'],hasNextPage:true,partial:true});
+ assert.deepEqual(core.modeSupport('49 00 40 00 00 00\r49 00 80','mode09'),{ids:['02'],hasNextPage:false,partial:true});
+ assert.equal(core.modeSupport('46 00 80 00 0','mode06'),null);
+});
