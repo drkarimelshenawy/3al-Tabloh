@@ -96,3 +96,9 @@ Node: 71 targeted tests passed over monitors, alert evidence and event callbacks
 The saved inspection actions offer CSV with stable English column keys and UTC time. Stored, pending and permanent code evidence retains partial, unverified, and no-codes-reported states; Readiness and Freeze Frame keep their available values and limitations. The file omits vehicle labels, VIN, adapter details, raw traffic and internal identifiers. Spreadsheet formula-like text is neutralized. Nothing is automatically shared, and encrypted backup remains separate. Android uses the existing chooser and UTF-8 temporary private cache; browser uses a download. Existing PDF and backup are unchanged.
 
 15 focused Node tests passed, including the CSV UI button with mocked UI/bridge, UTF-8 output, chooser and cleanup, and PDF/backup regressions. Android file chooser and physical upgrade remain untested. No APK or CI dispatch.
+
+## Consolidated software gate and offline shell
+
+The service worker pre-cache now uses the exact controller, notice and report-script URLs requested by the updated HTML, with a fresh cache revision. This prevents a fresh offline shell from referring to Phase 05 assets that weren't listed for pre-caching. The legacy cockpit assertion now matches the earlier, unchanged top-left zoom placement; no map behavior changed in this commit.
+
+113 targeted Node tests across 22 files passed on the pinned Phase 05 transaction, including OBD transport/decoding, diagnostics, notices, reports/CSV/backup, selected maintenance and cockpit regression contracts. This is not a full app suite or a device/Android/browser run. The signed upgrade and vehicle matrix still need an Android build, original certificate and representative hardware; no CI, AppCore publication or APK was triggered.

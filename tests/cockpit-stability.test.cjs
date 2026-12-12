@@ -58,7 +58,8 @@ test('night map is limited to tile pane and map gestures remain independent',()=
  const c=read('cockpit/cockpit-v4.css'),s=read('cockpit/cockpit-v4.js');
  assert.match(c,/\.cockpit-v4-dark \.leaflet-tile-pane\{filter:/);
  assert.match(c,/data-live-map=true\]::after\{display:none\}/);
- assert.ok(s.includes("map.zoomControl.setPosition('bottomleft')"));
+ // Phase 03 split the stacked controls; retain the shipped top-left zoom position.
+ assert.ok(s.includes("map.zoomControl.setPosition('topleft')"));
  assert.ok(s.includes("if(!adjusting)manualZoom=true"));
  assert.ok(s.includes('now-lastZoom>=15000'));
  assert.doesNotMatch(c,/\.auto-stage|\.auto-dock|\.auto-surface|\.precision-sidebar/);

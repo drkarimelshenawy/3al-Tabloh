@@ -45,6 +45,17 @@ test('no background polling, auto connect or leaking vehicle records',()=>{
  }
  assert.match(read('package.json'),/node --check cockpit\/obd-transports\.js/);
 });
+test('diagnostics and cockpit pre-cache the exact Phase 05 assets their HTML requests',()=>{
+ const sw=read('sw.js'),cockpit=read('cockpit/index.html'),diagnostics=read('diagnostics/index.html');
+ const asset=(html,stem)=>[...html.matchAll(/(?:src|href)="([^"]+)"/g)].map(x=>x[1]).find(x=>x.split('?')[0].endsWith('/'+stem)||x.split('?')[0]===stem);
+ const cockpitObd=asset(cockpit,'obd-transports.js'),diagnosticsObd=asset(diagnostics,'obd-transports.js');
+ assert.ok(cockpitObd&&diagnosticsObd);
+ assert.equal(cockpitObd.split('?')[1],diagnosticsObd.split('?')[1]);
+ for(const [html,folder,stem] of [[cockpit,'cockpit','obd-transports.js'],[cockpit,'cockpit','smart-obd-alerts.js'],[diagnostics,'diagnostics','smart-obd-reports.js']]){
+  const url=asset(html,stem);assert.match(url||'',/\?v=\d+$/);
+  assert.ok(sw.includes('./'+folder+'/'+url),url);
+ }
+});
 test('native bridge is reproducible and no scanner runs on app launch',()=>{
  const installer=read('scripts/inject-obd-wifi-native.cjs');
  for(const s of ['TablohObdSerialPlugin','TablohObdBlePlugin',"usb-serial-for-android:3.11.0",
