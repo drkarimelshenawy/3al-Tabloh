@@ -22,6 +22,7 @@
  <script src="connection.js?v=1" defer></script>
  <script src="obd-settings.js?v=1" defer></script>
  <script src="obd-alert-log.js?v=1" defer></script>
+ <script src="vehicle-history.js?v=1" defer></script>
  <script src="obd-pid-core.js?v=3" defer></script>
  <script src="advanced-core.js?v=2" defer></script>
  <script src="../cockpit/obd-wifi.js?v=1" defer></script>
@@ -81,6 +82,10 @@
     <div><p data-ar="تنبيهات فنية" data-en="Technical alerts">تنبيهات فنية</p><strong id="obd-alerts-state" role="status">لا توجد تنبيهات</strong></div>
     <a class="obd-text-link" id="obd-open-alerts" href="#obd-alerts" data-ar="السجل" data-en="Log">السجل</a>
    </section>
+  <section class="obd-context-item">
+   <div><p data-ar="سجل الحالة الفنية" data-en="Technical history">سجل الحالة الفنية</p><strong id="obd-history-state" role="status">لا توجد سجلات</strong></div>
+   <a class="obd-text-link" id="obd-open-history" href="#obd-history" data-ar="افتح" data-en="Open">افتح</a>
+  </section>
   </div>
 
   <section id="obd-overview-live" class="obd-panel" hidden>
@@ -213,6 +218,38 @@
    <p id="obd-alerts-vehicle" class="obd-settings-note"></p>
    <ul id="obd-alerts-list" class="obd-alert-list"></ul>
    <p id="obd-alerts-empty" class="obd-alert-empty" data-ar="مفيش تنبيهات مسجّلة للمركبة دي. التنبيهات بتتسجل لما لمبة الأعطال تنوّر، أو يظهر كود جديد في فحص، أو ينقطع اتصال المحوّل أثناء القيادة." data-en="No alerts are logged for this vehicle. Alerts are recorded when the check-engine light comes on, a scan finds a new code, or the adapter disconnects while driving.">مفيش تنبيهات مسجّلة للمركبة دي. التنبيهات بتتسجل لما لمبة الأعطال تنوّر، أو يظهر كود جديد في فحص، أو ينقطع اتصال المحوّل أثناء القيادة.</p>
+  </section>
+ </main>
+ <main id="obd-history-view" class="obd-layout" hidden aria-labelledby="obd-history-title">
+  <header class="obd-connection-heading">
+   <a id="obd-history-back" href="#overview" class="obd-button obd-quiet"><span aria-hidden="true" class="obd-back-glyph">←</span><span data-ar="رجوع للتشخيص" data-en="Back to diagnostics">رجوع للتشخيص</span></a>
+   <h1 id="obd-history-title" tabindex="-1" data-ar="سجل الحالة الفنية" data-en="Technical state history">سجل الحالة الفنية</h1>
+   <p data-ar="كل اللي اتسجل للمركبة دي في مكان واحد: الفحوصات، الأكواد الجديدة واللي اختفت، عمليات المسح، تغيّرات الاتصال والملاحظات. البحث والتصفية بيشتغلوا على السجلات المسجّلة فقط." data-en="Everything recorded for this vehicle in one place: inspections, codes that appeared or cleared, DTC clears, connection changes and notes. Search and filters work only over the records that exist.">كل اللي اتسجل للمركبة دي في مكان واحد: الفحوصات، الأكواد الجديدة واللي اختفت، عمليات المسح، تغيّرات الاتصال والملاحظات. البحث والتصفية بيشتغلوا على السجلات المسجّلة فقط.</p>
+  </header>
+  <section class="obd-panel" id="obd-history-panel">
+   <header class="obd-section-title">
+    <div><p class="obd-kicker" data-ar="السجل" data-en="HISTORY">السجل</p><h2 id="obd-history-count" data-ar="لا توجد سجلات" data-en="No records yet">لا توجد سجلات</h2></div>
+    <span id="obd-history-filtered" class="obd-settings-note" role="status"></span>
+   </header>
+   <p id="obd-history-vehicle" class="obd-settings-note"></p>
+   <div class="obd-history-filters">
+    <label class="obd-history-field"><span data-ar="بحث" data-en="Search">بحث</span><input id="obd-history-search" type="search" dir="auto" maxlength="60" autocomplete="off" spellcheck="false" placeholder="P0300 · 7E8 · ملاحظة" data-placeholder-ar="P0300 · 7E8 · ملاحظة" data-placeholder-en="P0300 · 7E8 · note"></label>
+    <label class="obd-history-field"><span data-ar="النوع" data-en="Type">النوع</span><select id="obd-history-kind">
+     <option value="" data-ar="كل الأنواع" data-en="All types">كل الأنواع</option>
+     <option value="inspection" data-ar="فحص OBD" data-en="OBD inspection">فحص OBD</option>
+     <option value="clear" data-ar="مسح أعطال" data-en="DTC clear">مسح أعطال</option>
+     <option value="alert" data-ar="تنبيه فني" data-en="Technical alert">تنبيه فني</option>
+     <option value="connection" data-ar="تغيّر اتصال" data-en="Connection change">تغيّر اتصال</option>
+     <option value="note" data-ar="ملاحظة" data-en="Note">ملاحظة</option>
+    </select></label>
+    <label class="obd-history-field"><span data-ar="كود العطل" data-en="Fault code">كود العطل</span><input id="obd-history-code" type="text" dir="ltr" maxlength="8" autocomplete="off" spellcheck="false" autocapitalize="characters" placeholder="P0300"></label>
+   </div>
+   <ul id="obd-history-list" class="obd-alert-list"></ul>
+   <p id="obd-history-empty" class="obd-settings-note"></p>
+   <div class="obd-history-note">
+    <label class="obd-history-field"><span data-ar="ملاحظة على المركبة" data-en="Note on this vehicle">ملاحظة على المركبة</span><textarea id="obd-history-note" rows="2" maxlength="500" dir="auto" placeholder="اكتب ملاحظة تتحفظ مع سجل المركبة." data-placeholder-ar="اكتب ملاحظة تتحفظ مع سجل المركبة." data-placeholder-en="Write a note that is kept with this vehicle's history."></textarea></label>
+    <button id="obd-history-add" type="button" class="obd-button obd-quiet" data-ar="أضف ملاحظة" data-en="Add note">أضف ملاحظة</button>
+   </div>
   </section>
  </main>
  <nav class="unified-module-nav" aria-label="أقسام التطبيق">

@@ -5,7 +5,8 @@
  const views=[
   {hash:'#connection',view:document.getElementById('obd-connection-view'),title:document.getElementById('obd-connection-title'),open:document.getElementById('obd-open-connection'),back:document.getElementById('obd-back-overview')},
   {hash:'#obd-settings',view:document.getElementById('obd-settings-view'),title:document.getElementById('obd-settings-title'),open:document.getElementById('obd-open-settings'),back:document.getElementById('obd-settings-back')},
-  {hash:'#obd-alerts',view:document.getElementById('obd-alerts-view'),title:document.getElementById('obd-alerts-title'),open:document.getElementById('obd-open-alerts'),back:document.getElementById('obd-alerts-back')}
+  {hash:'#obd-alerts',view:document.getElementById('obd-alerts-view'),title:document.getElementById('obd-alerts-title'),open:document.getElementById('obd-open-alerts'),back:document.getElementById('obd-alerts-back')},
+  {hash:'#obd-history',view:document.getElementById('obd-history-view'),title:document.getElementById('obd-history-title'),open:document.getElementById('obd-open-history'),back:document.getElementById('obd-history-back')}
  ].filter(entry=>entry.view&&entry.open);
  if(!overview||!views.length)return;
  const initialScan=document.getElementById('obd-scan-state');

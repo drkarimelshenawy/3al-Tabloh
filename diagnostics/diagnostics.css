@@ -163,3 +163,16 @@ a{color:var(--obd-accent)}
 .obd-alert-codes{display:flex;flex-wrap:wrap;gap:6px;margin:7px 0 0}
 .obd-alert-codes bdi{padding:2px 7px;border:1px solid var(--obd-border);border-radius:7px;background:var(--obd-panel);font-size:.78rem;font-weight:700}
 .obd-alert-empty{margin:0;color:var(--obd-muted);font-size:.85rem;line-height:1.7}
+
+.obd-history-filters{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 14px}
+#obd-history-panel .obd-section-title{flex-wrap:wrap}
+#obd-history-panel .obd-section-title>div{flex:1 1 12rem;min-width:0}
+#obd-history-filtered{flex:0 0 auto;text-align:end}
+.obd-history-field{display:flex;flex-direction:column;gap:6px;flex:1 1 11rem;min-width:8rem;font-size:.78rem;color:var(--obd-muted)}
+.obd-history-field input,.obd-history-field select,.obd-history-field textarea{min-height:44px;padding:9px 11px;border:1px solid var(--obd-border);border-radius:11px;background:var(--obd-surface);color:var(--obd-text);font:inherit;font-size:.86rem}
+.obd-history-field textarea{min-height:64px;resize:vertical}
+.obd-history-note{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px;margin-block-start:14px}
+.obd-history-note .obd-history-field{flex:1 1 16rem}
+.obd-alert-row[data-kind=note] .obd-alert-chip{background:var(--obd-accent-bg);color:var(--obd-accent)}
+.obd-alert-row[data-kind=clear] .obd-alert-chip{background:#fde9c8;color:#7a4a00}
+:root[data-app-theme=dark] .obd-alert-row[data-kind=clear] .obd-alert-chip{background:#4a3512;color:#ffd08a}
