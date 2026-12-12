@@ -37,7 +37,18 @@
  const bytes=v=>validBytes(v)?number.format(v>=1048576?v/1048576:v>=1024?v/1024:v)+(v>=1048576?' MiB':v>=1024?' KiB':' B'):unavailable;
  const native=()=>root.Capacitor?.getPlatform?.()==='android';
  const storageBridge=()=>native()?(root.Capacitor.Plugins?.TablohOfflineTrip || (root.Capacitor.isPluginAvailable?.('TablohOfflineTrip')?root.Capacitor.registerPlugin?.('TablohOfflineTrip'):null)):null;
+ const garage=root.TablohGarageContent;
  let manager, rows=[], active=null, category='all', epoch=0, previewUrl=null;
+ async function useInGarage(){
+  try{
+   const id=await garage.activeCar();
+   if(!id){say(T('اختار في الجراج عربية حالية بتستخدم الصورة الافتراضية الأول.','First select a current car that uses the default Garage image.'));return}
+   await garage.select(manager,id);
+   say(T('تم اختيار الرسم للعربية الحالية. افتح الجراج عشان تشوفه.','Illustration selected for the current car. Open the Garage to see it.'));
+  }catch{say(T('تعذّر اختيار الرسم؛ الصورة الحالية ما اتغيرتش.','Could not apply the illustration; the current image was not changed.'))}
+  await refreshAssets();
+ }
+
  const errorText=code=>{
   if(/space|quota|storage/.test(String(code||'')))return T('المساحة غير كافية أو التخزين مش متاح.','Storage is full or unavailable.');
   if(/wifi/.test(String(code||'')))return T('التنزيل محتاج اتصال Wi-Fi.','Download needs Wi-Fi.');
@@ -113,9 +124,17 @@
       releasePreview();previewUrl=URL.createObjectURL(blob);by('preview-img').src=previewUrl;by('preview-img').alt=title.textContent;by('asset-preview').showModal();
      }catch(e){say(errorText(e?.code));}
     });
+    const selected=garage?.selection()?.id===row.id;
+    if(row.id===garage?.ID){
+     button(actions,T('استخدم الرسم للعربية الحالية','Use for current car'),()=>void useInGarage());
+     if(selected){
+      button(actions,T('ارجع للصورة الافتراضية','Restore default image'),()=>void withAsset(()=>garage.clear()));
+      const link=doc.createElement('a');link.href='../index.html#/cars';link.textContent=T('افتح الجراج','Open Garage');actions.append(link);
+     }
+    }
     button(actions,T('حذف الأصل','Remove content'),()=>{
      if(root.confirm(T('تمسح الأصل الاختياري المحفوظ على الجهاز؟','Remove this optional content from the device?')))void withAsset(()=>manager.remove(row.id));
-    });
+    }).disabled=selected;
    }
    card.append(actions);host.append(card);
   }
@@ -169,7 +188,8 @@
   const api=root.TablohAssetManager;
   if(!api){by('asset-empty').textContent=unavailable;return;}
   try {
-   manager=await api.open({manifest:api.EMPTY_MANIFEST,approvedOrigins:[],appVersion:/^[0-9]+\.[0-9]+\.[0-9]+$/.test(doc.documentElement.dataset.appVersion)?doc.documentElement.dataset.appVersion:'0.0.0'});
+   const appVersion=/^[0-9]+\.[0-9]+\.[0-9]+$/.test(doc.documentElement.dataset.appVersion)?doc.documentElement.dataset.appVersion:'0.0.0';
+   manager=garage?garage.open(appVersion):api.open({manifest:api.EMPTY_MANIFEST,approvedOrigins:[],appVersion});
    await refreshAssets();
   } catch(e) {by('asset-empty').textContent=errorText(e?.code);}
  })();
