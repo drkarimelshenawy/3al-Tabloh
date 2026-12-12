@@ -40,12 +40,12 @@ as the contract in `docs/MEDIA-NATIVE-CONTRACT.md` and nothing is claimed to run
 | 21 | تطوير واجهة Now Playing | done | Now playing panel in the Media Center. |
 | 22 | تصميم كروت الوسائط | done | One card shape used by the center, Drive Mode, AutoHome and standby. |
 | 23 | تحسين أزرار التحكم | done | Transport buttons with the driving lock deciding what is offered. |
-| 24 | تطوير إدارة مستوى الصوت | done | `cockpit/media-levels.js`: four independent levels. Wired to the local player element and to the navigation voice, both tested; adhan and alert audio paths do not exist in the repo yet. |
+| 24 | تطوير إدارة مستوى الصوت | done | `cockpit/media-levels.js`: four independent levels, wired to the local player, the navigation voice, the adhan player and the alert tone, all tested. |
 | 25 | إنشاء Audio Focus Manager | done | `assets/media-focus-manager.js`. |
 | 26 | تطوير Audio Ducking | done | Transient ducking with a configurable depth, our player only. |
 | 27 | تطوير تكامل صوت الملاحة | partial | Guidance has its own level and priority slot; no navigation audio source. |
-| 28 | تطوير تكامل الأذان | partial | Adhan has its own level and the top priority slot. |
-| 29 | تطوير تنبيهات المركبة والصيانة | partial | Alerts have their own level and priority slot. |
+| 28 | تطوير تكامل الأذان | partial | `cockpit/media-streams.js` gives adhan its own player, level and music ducking. It plays a file the user chooses; nothing triggers it automatically at prayer time yet. |
+| 29 | تطوير تنبيهات المركبة والصيانة | partial | The alert tone plays at the alerts level from the existing OBD alert flow (`smart-obd-alerts.js`). Other alert sources are not wired to it. |
 | 30 | إنشاء نظام ترتيب الأولوية الصوتية | done | music < guidance < adhan < alerts, with the simulator. |
 | 31 | تطوير استعادة جلسات التشغيل | done | `cockpit/media-session-restore.js`, fed by the session the controller publishes on change and on a 5s position step, tested. |
 | 32 | تطوير التشغيل التلقائي | done | Autoplay only when it was playing and the session is fresh. |
@@ -56,13 +56,13 @@ as the contract in `docs/MEDIA-NATIVE-CONTRACT.md` and nothing is claimed to run
 | 37 | تطوير إشعارات الوسائط | missing | MediaSession notification is native; contract only. |
 | 38 | دعم التشغيل في الخلفية | missing | Foreground service is native; contract only. |
 | 39 | تطوير التكامل مع Drive Mode | done | `cockpit/media-drive.js` plus the existing dock; the driving lock reads the driving safety flag and the live speed feed, tested on both sides of the threshold. |
-| 40 | تطوير التكامل مع AutoHome | done | Same view and controller; the card itself is not placed on the AutoHome layout yet. |
-| 41 | تطوير التكامل مع شاشة الانتظار | done | Same view and controller; the card itself is not placed on the standby layout yet. |
+| 40 | تطوير التكامل مع AutoHome | done | The same card mounts into `.auto-stage` as `#media-transport-autohome`, in its own container, without moving the user's cards. |
+| 41 | تطوير التكامل مع شاشة الانتظار | done | The same card mounts into `dialog.tabloh-standby .standby-widgets` as `#media-transport-standby`. |
 | 42 | تحسين واجهات الوسائط البصرية | partial | Panels are styled and checked as screenshots; no album artwork. |
 | 43 | إدارة صور الألبومات والأصول | partial | Track names and ids only, no artwork store. |
 | 44 | تطوير إعدادات الوسائط | done | `cockpit/media-settings.js`. |
 | 45 | تطوير إدارة الصلاحيات | partial | Settings explain what is read; no runtime permission flow. |
-| 46 | الخصوصية وإدارة البيانات | done | `cockpit/media-privacy.js`: what is stored, export, delete, statements. |
+| 46 | الخصوصية وإدارة البيانات | done | `cockpit/media-privacy.js`: what is stored, export as a real downloaded JSON file, delete, statements. |
 | 47 | إنشاء مركز تشخيص الوسائط | done | Media diagnostics panel. |
 | 48 | تحسين الأداء واستهلاك الموارد | done | `cockpit/media-visibility.js` plus the test that proves the poll stops. |
 | 49 | تقليل التشتيت أثناء القيادة | done | The driving lock keeps the transport to play/pause/next while moving. |
@@ -82,6 +82,6 @@ as the contract in `docs/MEDIA-NATIVE-CONTRACT.md` and nothing is claimed to run
 | --- | --- | --- |
 | Session event from the controller | wired | `sessionEvent`/`sourcesEvent` exported and tested with synthetic sessions; the page publishes from the refresh path. |
 | Fallback offer list | wired | The panel fills from `tabloh-media-sources`; tests cover a real list, a single candidate and an empty one. |
-| Levels reaching our audio | music and guidance wired, adhan and alerts open | `bindPlayers` sets the media element volume; the navigation utterance takes `voiceVolume`; both asserted. There is no adhan or alert audio path in this repo to wire. |
-| Driving lock input | wired | The lock reads `data-driving-safety` through a MutationObserver and the `tabloh-speed` feed; tested at 7 and 8 km/h and for both phases. |
-| Cards on AutoHome and standby layouts | open, by choice | Not placed; the view and controller are ready and the user should look first. |
+| Levels reaching our audio | wired | Music, guidance, adhan and alerts each reach their own path: `bindPlayers` for the media element, `voiceVolume` for the navigation utterance, `media-streams.js` for the adhan player and the alert tone. All tested. |
+| Cards on AutoHome and standby layouts | wired | `media-drive.js` mounts the same card into `.auto-stage` and the standby widgets, each in its own container, and the driving lock applies on all three. Tested, and checked as a screenshot. |
+| Real file export | wired | The export button builds a Blob and downloads a dated JSON file, with a fallback message where download is unsupported. Tested. |
