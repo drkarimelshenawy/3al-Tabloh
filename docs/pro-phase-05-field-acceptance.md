@@ -15,3 +15,9 @@ All rows below are **NOT RUN on Android/hardware**. Record source commit and APK
 | Protocol and Mode 06 | Verify reported ATDPN against actual known protocols; on non-CAN no Mode 06 results request. For supported CAN, verify page continuation, exact MID selection, multi-record response, incomplete result handling, and no unsupported or automatic monitor reads. Raw words only; no pass/fail or scaling claims until separately validated. Confirm Mode 04 remains disabled on all native bridges. |
 
 Log each actually supported transport separately (Wi-Fi, Classic, BLE and USB where compatible hardware is available). A fixture result or one vehicle is not proof of general compatibility.
+
+## Consolidated source check — 2026-12-12
+
+On Phase 05 source `b6e4cbe843d7` plus the cache-metadata fix in this commit: `node --test tests/*obd*.test.cjs tests/*diagnost*.test.cjs` passed 154 test cases (fixtures/source assertions, not hardware). `npm run qa:drive:syntax`, `npm run build` and `npm run verify:bundle` passed. The generated application bundle and service-worker file matched the baseline Git blob hashes after aligning `package.json` with the committed cache revision. Without the fix the version generator could rewind cache revision 188 to 179, and the bundle verification would refuse the mismatch. The new regression tests check the package/worker contract and exact precached OBD script URLs in both entry pages.
+
+No signed APK, native Gradle build, browser offline first-load, Android upgrade, or adapter/vehicle validation was performed in this pass. The field matrix above remains open.
