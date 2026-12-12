@@ -66,8 +66,7 @@
    item.append(head,node('p','obd-alert-meta',source.note));
    sources.append(item);
   }
-  host.append(node('h3','',''),sources);
-  host.lastElementChild.textContent='';
+  host.append(node('h3','',say('المصادر','Sources')),sources);
   const transport=node('div','obd-report-type-controls');
   for(const control of view.transport){
    const button=node('button','obd-button obd-quiet',control.label);
