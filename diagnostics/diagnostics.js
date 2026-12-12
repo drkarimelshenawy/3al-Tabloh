@@ -95,8 +95,10 @@ function buildDetails(code){
     for(const value of values)if(typeof value==='string'&&value.trim())items.append(node('li','',value));
     if(items.childElementCount)body.append(node('h4','',label),items);
    }
+   addText(t('المجال','Area'),record.area?.ar,record.area?.en);
    addText(t('التفسير','Explanation'),record.explanationAr,record.explanationEn);
    addList(t('أسباب محتملة','Possible causes'),record.causesAr,record.causesEn);
+   addList(t('خطوات فحص مقترحة من الأسباب','Checks suggested by those causes'),record.checksAr,null);
    addList(t('أعراض محتملة','Possible symptoms'),record.symptomsAr,record.symptomsEn);
    if(Array.isArray(record.related)){
     const codes=record.related.filter(value=>typeof value==='string'&&core.CODE.test(value));

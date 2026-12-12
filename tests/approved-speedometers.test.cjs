@@ -5,17 +5,27 @@ const {test}=require('node:test');
 const vm=require('node:vm');
 const file=resolve(__dirname,'../cockpit/approved-speedometers.js');
 const m=require(file);
-test('all six faces share a progressive, equally-labeled 0 to 200 scale',()=>{
- assert.equal(m.ids.length,6);
+test('all ten approved faces share one progressive, equally-labeled 0 to 200 scale',()=>{
+ assert.equal(m.ids.length,10);
  assert.deepEqual(m.numerals,[0,20,40,60,80,100,120,160,200]);
+ const pointer=[],numberOnly=[];
  for(const id of m.ids){
   const angles=m.numerals.map(speed=>m.cursorPosition(id,speed));
+  if(angles[0]===null){
+   numberOnly.push(id);
+   assert.ok(angles.every(angle=>angle===null),id+' draws no cursor, so it must draw none at any numeral');
+   assert.equal(m.cursorPosition(id,null),null);
+   continue;
+  }
+  pointer.push(id);
   const interval=angles[1]-angles[0];
   assert.ok(interval>0);
   assert.ok(angles.slice(1).every((angle,index)=>Math.abs(angle-angles[index]-interval)<1e-5));
   assert.equal(m.cursorPosition(id,205),m.cursorPosition(id,200));
   assert.equal(m.cursorPosition(id,null),null);
  }
+ assert.equal(pointer.length,8,'eight faces draw a pointer');
+ assert.deepEqual(numberOnly,['pro-digital','pro-minimal'],'the two number-only faces draw none');
  assert.deepEqual(m.state(120),{value:120,scaleValue:120,fraction:.75});
  assert.deepEqual(m.state(205),{value:205,scaleValue:200,fraction:1});
  assert.deepEqual(m.state(0),{value:0,scaleValue:0,fraction:0});

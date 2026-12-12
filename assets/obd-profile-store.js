@@ -167,6 +167,46 @@
  const listCoverage=vehicleId=>coverageTransaction(vehicleId);
 
  // User-saved telemetry stays in a private local store, outside Garage sync/backup.
+ // Technical alerts the app actually raised, kept per vehicle next to the rest of
+ // the OBD records. Nothing is inferred here; only what was already shown.
+ const ALERT_KEY='obdAlertLog:',MAX_ALERTS=50,ALERT_TYPES=['mil','new-codes','disconnect','threshold'],ALERT_SEVERITIES=['warning','notice','info'];
+ function normalizeAlert(value){
+  if(!value||typeof value!=='object')return null;
+  const id=typeof value.id==='string'&&/^[a-z-]+:\d{10,16}$/.test(value.id)?value.id:null;
+  const at=Number.isSafeInteger(value.at)&&value.at>0&&value.at<=8640000000000000?value.at:null;
+  const type=ALERT_TYPES.includes(value.type)?value.type:null;
+  const severity=ALERT_SEVERITIES.includes(value.severity)?value.severity:null;
+  const source=typeof value.source==='string'&&/^[a-z]{2,24}$/.test(value.source)?value.source:null;
+  const codes=Array.isArray(value.codes)?[...new Set(value.codes.slice(0,32).filter(code=>typeof code==='string'&&DTC.test(code)))].sort():[];
+  if(!id||!at||!type||!severity||!source)return null;
+  return {id,at,type,severity,source,codes};
+ }
+ const alertRows=value=>Array.isArray(value)?value.slice(0,MAX_ALERTS).map(normalizeAlert).filter(Boolean).sort((a,b)=>b.at-a.at):[];
+ async function alertTransaction(vehicleId,mutate){
+  if(typeof vehicleId!=='string'||!vehicleId||vehicleId.length>96)throw Error('vehicle-required');
+  const db=await root.TablohActiveVehicle.open();
+  try{return await new Promise((resolve,reject)=>{
+   const tx=db.transaction(['vehicles','settings'],mutate?'readwrite':'readonly'),settings=tx.objectStore('settings'),key=ALERT_KEY+vehicleId;
+   const car=tx.objectStore('vehicles').get(vehicleId),read=settings.get(key);let rows=[],failure=null;
+   read.onsuccess=()=>{
+    if(!car.result){failure=Error('vehicle-missing');tx.abort();return}
+    rows=alertRows(read.result?.value);
+    if(!mutate)return;
+    const next=alertRows(mutate(rows)).slice(0,MAX_ALERTS);
+    if(next.length)settings.put({id:key,value:next,updatedAt:new Date().toISOString()});
+    else settings.delete(key);
+    rows=next;
+   };
+   tx.oncomplete=()=>resolve(rows);tx.onabort=()=>reject(failure||tx.error||Error('alert-transaction-aborted'));
+  })}finally{db.close()}
+ }
+ async function saveAlert(vehicleId,alert){
+  const safe=normalizeAlert(alert);if(!safe)throw Error('invalid-alert');
+  return alertTransaction(vehicleId,rows=>[safe,...rows.filter(row=>row.id!==safe.id)].sort((a,b)=>b.at-a.at));
+ }
+ const listAlerts=vehicleId=>alertTransaction(vehicleId);
+ const clearAlerts=vehicleId=>alertTransaction(vehicleId,()=>[]);
+
  const liveLimits=Object.freeze({perVehicle:5,total:25,samples:1000});
  const liveTime=a=>Number.isSafeInteger(a)&&a>=0&&a<=8640000000000000;
  const liveVehicle=value=>typeof value==='string'&&value.length>0&&value.length<=96;
@@ -241,7 +281,7 @@
    const req=set.delete([vehicleId,startedAt]);req.onsuccess=()=>result(true);
   },allowed);
  }
- const api=Object.freeze({current,read,write,normalizeInspection,normalizeDtcEvidence,normalizeFreezeEvidence,freezeFrameNotices,diagnosticCodeLines,compareInspections,saveInspection,listInspections,deleteInspection,normalizeCoverage,saveCoverage,listCoverage,mergeInspections,inspectionsBackup,verifyInspectionBackup,restoreInspections,adapterFingerprint,normalizeLiveCapture,liveCaptureCsv,saveLiveCapture,listLiveCaptures,loadLiveCapture,deleteLiveCapture});
+ const api=Object.freeze({current,read,write,normalizeInspection,normalizeDtcEvidence,normalizeFreezeEvidence,freezeFrameNotices,diagnosticCodeLines,compareInspections,saveInspection,listInspections,deleteInspection,normalizeCoverage,saveCoverage,listCoverage,mergeInspections,inspectionsBackup,verifyInspectionBackup,restoreInspections,adapterFingerprint,normalizeAlert,saveAlert,listAlerts,clearAlerts,normalizeLiveCapture,liveCaptureCsv,saveLiveCapture,listLiveCaptures,loadLiveCapture,deleteLiveCapture});
  root.TablohObdProfiles=api;
  if(typeof module==='object'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

@@ -1,6 +1,6 @@
 /* AutoHome keeps the original four grid items; only their visible content changes. */
 (function(root){'use strict';
- const slots=['clock','navigation','media','vehicle'], choices=['original','maintenance','prayer','weather','parking'];
+ const slots=['clock','navigation','media','vehicle'], choices=['original','maintenance','prayer','weather','parking','obd'];
  const key='3al-tabloh:autohome:cards:v1', oldParking='3al-tabloh:autohome:parking-card:v1';
  function normalize(value){
   const next={};for(const slot of slots){const pick=value?.[slot];next[slot]=choices.includes(pick)?pick:'original'}
@@ -24,7 +24,7 @@
   const en=doc.documentElement.lang==='en',t=(ar,eng)=>en?eng:ar;
   const name={clock:t('الساعة','Clock'),navigation:t('الخريطة','Map'),media:t('الموسيقى','Music'),vehicle:t('المركبة','Vehicle')};
   const cardName={original:t('المحتوى الأصلي','Original card'),maintenance:t('الصيانة القادمة','Upcoming maintenance'),
-   prayer:t('مواقيت الصلاة','Prayer times'),weather:t('طقس اليوم','Today’s weather'),parking:t('آخر ركنة','Last parking')};
+   prayer:t('مواقيت الصلاة','Prayer times'),weather:t('طقس اليوم','Today’s weather'),parking:t('آخر ركنة','Last parking'),obd:t('التشخيص','Diagnostics')};
   const hint=(name,cls,text)=>{const node=doc.createElement(name);if(cls)node.className=cls;if(text)node.textContent=text;return node};
   const button=(label,cls)=>{const b=hint('button',cls,label);b.type='button';return b};
   const defaults=()=>themeDefaults(doc.body.dataset.cockpitTheme);

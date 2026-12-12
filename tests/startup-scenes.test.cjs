@@ -24,9 +24,9 @@ test('direct standalone cockpit routes get distinct Drive and AutoHome intros',(
 });
 test('production entry points include the shared startup assets in the offline shell',()=>{
  const root=read('index.html'),drive=read('cockpit/index.html'),sw=read('sw.js');
- assert.match(root,/<body><script src="assets\/startup-scenes\.js\?v=3" data-startup="app"/);
+ assert.match(root,/<body><script src="assets\/startup-scenes\.js\?v=6" data-startup="app"/);
  assert.match(drive,/<body[^>]*>\s*<script src="\.\.\/assets\/startup-scenes\.js\?v=6" data-startup="cockpit"/);
- for(const ext of ['js','css'])for(const rev of [3,ext==='js'?6:5])assert(sw.includes('./assets/startup-scenes.'+ext+'?v='+rev));
+ for(const ext of ['js','css'])for(const rev of [ext==='js'?6:5])assert(sw.includes('./assets/startup-scenes.'+ext+'?v='+rev));
  const css=read('assets/startup-scenes.css');assert.match(css,/pointer-events:none/);assert.match(css,/prefers-reduced-motion:reduce/);
 });
 

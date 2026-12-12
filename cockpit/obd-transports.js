@@ -559,16 +559,29 @@
    updateChartMetrics();render();
    return [...found];
   }
-  detectButton.onclick=async()=>{
-   if(busy||!connected||live||isDriving())return;busy=true;controls();
+  // One discovery path for the connection screen and for the OBD settings screen.
+  async function runSensorDetection(){
+   if(busy||!connected||live||isDriving()){
+    root.dispatchEvent?.(new CustomEvent('tabloh-obd-detect-result',{detail:{ok:false,reason:'unavailable'}}));
+    return {ok:false,reason:'unavailable'};
+   }
+   busy=true;controls();
    try{
     if(!root.TablohAdvancedObd)throw Error('decoder-unavailable');
     const pids=await detectSensors(root.TablohAdvancedObd);
     void publishCapabilities(true);
     advancedStatus.textContent=pids.length?t('الحساسات المعلنة: ','Advertised PIDs: ')+pids.length:t('لم يصل رد صالح لاكتشاف الحساسات.','No valid sensor discovery response.');
-   }catch(error){await close();advancedStatus.textContent=t('تعذر اكتشاف الحساسات: ','Sensor discovery failed: ')+error.message}
-   finally{busy=false;controls()}
-  };
+    root.dispatchEvent?.(new CustomEvent('tabloh-obd-detect-result',{detail:{ok:true,pids}}));
+    return {ok:true,pids};
+   }catch(error){
+    await close();
+    advancedStatus.textContent=t('تعذر اكتشاف الحساسات: ','Sensor discovery failed: ')+error.message;
+    root.dispatchEvent?.(new CustomEvent('tabloh-obd-detect-result',{detail:{ok:false,reason:'failed',message:error.message}}));
+    return {ok:false,reason:'failed',message:error.message};
+   }finally{busy=false;controls()}
+  }
+  detectButton.onclick=()=>{void runSensorDetection()};
+  root.addEventListener('tabloh-obd-detect-request',()=>{void runSensorDetection()});
   probeModesButton.onclick=async()=>{
    if(busy||!connected||live||isDriving()||doc.hidden)return;
    busy=true;extendedModes={};sessionProtocol=null;monitorSelect.replaceChildren();monitorResults.replaceChildren();monitorResults.hidden=true;controls();const mark=token;

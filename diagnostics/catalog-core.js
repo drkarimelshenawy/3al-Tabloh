@@ -132,8 +132,13 @@ function validateDetails(data){
  for(const row of data.records){
   if(!row||!DETAILS.has(row.code)||rows.has(row.code)||!validText(row.explanationEn,2200)||
    (row.explanationAr!=null&&!validText(row.explanationAr,600))||!validList(row.causesEn,8,s=>validText(s,300))||
-   !validList(row.symptomsEn,8,s=>validText(s,300))||!validList(row.related,14,c=>typeof c==='string'&&CODE.test(c)&&c!==row.code))throw Error('invalid-detail-row');
+   !validList(row.symptomsEn,8,s=>validText(s,300))||!validList(row.related,14,c=>typeof c==='string'&&CODE.test(c)&&c!==row.code)||
+   (row.causesAr!=null&&(!validList(row.causesAr,8,s=>validText(s,300))||row.causesAr.length!==row.causesEn.length))||
+   (row.checksAr!=null&&!validList(row.checksAr,8,s=>validText(s,300)))||
+   (row.area!=null&&!(row.area&&validText(row.area.ar,80)&&validText(row.area.en,80))))throw Error('invalid-detail-row');
   rows.set(row.code,Object.freeze({explanationEn:row.explanationEn,explanationAr:row.explanationAr??null,causesEn:Object.freeze([...row.causesEn]),
+   causesAr:row.causesAr?Object.freeze([...row.causesAr]):null,checksAr:row.checksAr?Object.freeze([...row.checksAr]):null,
+   area:row.area?Object.freeze({ar:row.area.ar,en:row.area.en}):null,checksBasis:row.checksBasis==='derived-from-causes'?'derived-from-causes':null,
    symptomsEn:Object.freeze([...row.symptomsEn]),related:Object.freeze([...row.related]),source:DETAIL_SOURCE}));
  }
  return rows;
