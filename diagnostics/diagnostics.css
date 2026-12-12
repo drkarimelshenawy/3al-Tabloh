@@ -185,3 +185,15 @@ a{color:var(--obd-accent)}
 .obd-report-type-rows>div{display:flex;justify-content:space-between;gap:12px;padding-block-end:6px;border-block-end:1px solid var(--obd-border)}
 .obd-report-type-rows dt{margin:0;color:var(--obd-muted);font-size:.78rem}
 .obd-report-type-rows dd{margin:0;font-size:.84rem;text-align:end;overflow-wrap:anywhere}
+
+.obd-health-gauge{display:block;width:min(230px,100%);height:auto;margin:0 auto}
+.obd-health-track{fill:none;stroke:var(--obd-border);stroke-width:14;stroke-linecap:round}
+.obd-health-fill{fill:none;stroke:var(--obd-accent);stroke-width:14;stroke-linecap:round}
+.obd-health-caption{margin:6px 0 12px;text-align:center;color:var(--obd-muted);font-size:.8rem}
+.obd-tyre-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-block:12px}
+.obd-tyre-card{display:flex;flex-direction:column;gap:4px;padding:10px;border:1px solid var(--obd-border);border-radius:12px;background:var(--obd-surface);text-align:center}
+.obd-tyre-name{color:var(--obd-muted);font-size:.76rem}
+.obd-tyre-value{font-size:.95rem}
+.obd-tyre-detail{color:var(--obd-muted);font-size:.72rem;line-height:1.5}
+.obd-tyre-card[data-status=low] .obd-tyre-value,.obd-tyre-card[data-status=high] .obd-tyre-value{color:#a4550a}
+:root[data-app-theme=dark] .obd-tyre-card[data-status=low] .obd-tyre-value,:root[data-app-theme=dark] .obd-tyre-card[data-status=high] .obd-tyre-value{color:#ffcf8a}
