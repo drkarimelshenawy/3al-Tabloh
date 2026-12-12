@@ -70,6 +70,40 @@
    {text:t('عدم ظهور أكواد لا يثبت سلامة السيارة بالكامل.','No reported codes does not establish that the vehicle is fault-free.'),kind:'detail'}
   ];
  }
+
+ // Shareable inspection table: no vehicle labels, IDs, adapter identifiers or raw replies.
+ function inspectionCsv(value){
+  const report=reportProfiles()?.normalizeInspection(value);
+  if(!report)throw Error('inspection-unavailable');
+  const rows=[];
+  const add=(section,field,state,data='',unit='')=>rows.push([section,field,state,data,unit]);
+  add('inspection','time_utc','recorded',new Date(report.at).toISOString());
+  add('inspection','scope','recorded','standard OBD-II; not a full-vehicle inspection');
+  for(const key of MODES){
+   const list=report[key],partial=report.dtcEvidence?.[key]?.partial===true;
+   add('dtc',key,partial?'partial':list===null?'unverified':list.length?'codes_reported':'no_codes_reported');
+   for(const code of list??[])add('dtc',key,'code',code);
+  }
+  const readiness=report.readiness;
+  add('readiness','mil',readiness?.mil?'on':!readiness||readiness.partial?'unverified':'off');
+  add('readiness','coverage',!readiness?'unverified':readiness.partial?'partial':'reported');
+  for(const item of readiness?.monitors??[])add('readiness',item.name,item.complete?readiness.partial?'complete_in_valid_replies':'complete':'incomplete');
+  const frame=report.freezeFrame;
+  if(!Object.keys(frame).length)add('freeze_frame','snapshot','unavailable');
+  for(const [pid,row] of Object.entries(frame)){
+   if(Array.isArray(row.dtc)){
+    if(!row.dtc.length)add('freeze_frame',pid,'no_codes_reported');
+    for(const code of row.dtc)add('freeze_frame',pid,'trigger_code',code);
+   }else add('freeze_frame',pid,'recorded',row.value,row.unit);
+  }
+  const cell=value=>{
+   let text=String(value);
+   // Protect spreadsheet readers: quoted strings can still be interpreted as formulas.
+   if(typeof value==='string'&&/^[\s\uFEFF]*[=+\-@]/.test(text))text="'"+text;
+   return '"'+text.replace(/"/g,'""')+'"';
+  };
+  return '\uFEFFsection,field,status,value,unit\r\n'+rows.map(row=>row.map(cell).join(',')).join('\r\n')+'\r\n';
+ }
  // Browser text shaping renders Arabic before JPEG embedding. No fonts loaded externally.
  function renderPages(rows,ar,doc){
   const pages=[];let canvas,ctx,y;
@@ -103,7 +137,7 @@
   const xref=total;add('xref\n0 '+offsets.length+'\n0000000000 65535 f \n'+offsets.slice(1).map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')+'trailer\n<< /Size '+offsets.length+' /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF\n');
   return new Blob(parts,{type:'application/pdf'});
  }
- if(typeof module==='object'&&module.exports){module.exports={assess,makePlan,reportSections,pdfFromPages};return}
+ if(typeof module==='object'&&module.exports){module.exports={assess,makePlan,reportSections,pdfFromPages,inspectionCsv};return}
  const doc=root.document;
  const boot=()=>{
   const host=doc.getElementById('smart-obd-report-hub'),profile=root.TablohObdProfiles,garage=root.TablohActiveVehicle;
@@ -144,6 +178,15 @@
     }
     fileDownload(pdf,name);
    }catch(error){if(error?.name!=='AbortError')status.textContent=t('تعذر تجهيز تقرير PDF.','Could not prepare the PDF report.')}
+  }
+  async function shareCsv(report,vehicleId){
+   if(active?.id!==vehicleId)return;
+   status.textContent='';
+   try{
+    const csv=inspectionCsv(report),name='3al-tabloh-obd-report-'+new Date(report.at).toISOString().slice(0,10)+'.csv';
+    if(nativeShare())await root.TablohPlatform.shareObdFile(csv,name);
+    else fileDownload(new Blob([csv],{type:'text/csv;charset=utf-8'}),name);
+   }catch(error){if(error?.name!=='AbortError')status.textContent=t('تعذر تجهيز تقرير CSV.','Could not prepare the CSV report.')}
   }
   const phaseLabel={inspect:t('يحتاج فحص','Needs inspection'),follow:t('يحتاج متابعة','Needs follow-up'),noStored:t('لا أعطال محفوظة في القراءة','No stored codes reported'),insufficient:t('بيانات غير كافية','Insufficient data')};
   function labelValue(kind,value){
@@ -217,6 +260,7 @@
     const actions=node('div','smart-obd-report-actions');
     actions.append(btn(nativeShare()?t('حفظ أو مشاركة PDF','Save or share PDF'):t('حفظ PDF','Save PDF'),()=>void shareOrSave(report,car)));
     if(!nativeShare())actions.append(btn(t('مشاركة PDF','Share PDF'),()=>void shareOrSave(report,car,true)));
+    actions.append(btn(nativeShare()?t('حفظ أو مشاركة CSV','Save or share CSV'):t('حفظ CSV','Save CSV'),()=>void shareCsv(report,car.id)));
     if(['follow','inspect'].includes(analysis.phase)){
      const due=node('input');due.type='date';due.setAttribute('aria-label',t('موعد متابعة الفحص','Inspection follow-up date'));
      const save=btn(t('أضف متابعة للصيانة','Add maintenance follow-up'),async()=>{

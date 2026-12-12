@@ -90,3 +90,9 @@ The existing session supplies three bilingual collapsible monitors. Values are v
 Cockpit notices compare stored-code identities between verified scans in the same visible session rather than comparing counts. An incomplete or unverified scan cannot replace the comparison baseline. A confirmed MIL may still be shown. Reconnection or vehicle changes clear the comparison; old saved reports cannot trigger a live notice. This is local and does not add data to persisted capabilities or reports.
 
 Node: 71 targeted tests passed over monitors, alert evidence and event callbacks, plus existing OBD diagnostics, reports and backup. Actual Android screen rendering, adapter readings, cross-screen continuity and installed upgrade remain pending. See [field acceptance](pro-phase-05-field-acceptance.md). No APK or CI requested.
+
+## Saved inspection CSV export
+
+The saved inspection actions offer CSV with stable English column keys and UTC time. Stored, pending and permanent code evidence retains partial, unverified, and no-codes-reported states; Readiness and Freeze Frame keep their available values and limitations. The file omits vehicle labels, VIN, adapter details, raw traffic and internal identifiers. Spreadsheet formula-like text is neutralized. Nothing is automatically shared, and encrypted backup remains separate. Android uses the existing chooser and UTF-8 temporary private cache; browser uses a download. Existing PDF and backup are unchanged.
+
+15 focused Node tests passed, including the CSV UI button with mocked UI/bridge, UTF-8 output, chooser and cleanup, and PDF/backup regressions. Android file chooser and physical upgrade remain untested. No APK or CI dispatch.

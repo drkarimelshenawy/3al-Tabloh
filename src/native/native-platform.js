@@ -234,7 +234,7 @@
   // Capacitor's app cache is private and shareable through its FileProvider.
   // Android WebView blob:// anchor downloads are not a reliable backup export.
   const exportPattern = /^3al-tabloh-(?:backup|encrypted|transfer)-\d{4}-\d{2}-\d{2}-(\d{13})-[a-z0-9]{6,20}\.json$/;
-  const obdExportPattern = /^3al-tabloh-obd-(?:report|backup)-\d{4}-\d{2}-\d{2}-(\d{13})-[a-z0-9]{6,20}\.(?:pdf|altobd)$/;
+  const obdExportPattern = /^3al-tabloh-obd-(?:report|backup)-\d{4}-\d{2}-\d{2}-(\d{13})-[a-z0-9]{6,20}\.(?:pdf|csv|altobd)$/;
   const maxText = 64 * 1024 * 1024;
   const fsPlugin = () => w.Capacitor?.Plugins?.Filesystem;
   const sharePlugin = () => w.Capacitor?.Plugins?.Share;
@@ -316,11 +316,14 @@
   async function shareObdFile(data, filename) {
     if (!shareAvailable()) throw Error('native-file-share-unavailable');
     const pdf = /^3al-tabloh-obd-report-\d{4}-\d{2}-\d{2}\.pdf$/.test(filename);
+    const csv = /^3al-tabloh-obd-report-\d{4}-\d{2}-\d{2}\.csv$/.test(filename);
     const backup = /^3al-tabloh-obd-backup-\d{4}-\d{2}-\d{2}\.altobd$/.test(filename);
-    if ((!pdf && !backup) || typeof data !== 'string' || !data.length || data.length > 8 * 1024 * 1024)
+    if ((!pdf && !csv && !backup) || typeof data !== 'string' || !data.length || data.length > 8 * 1024 * 1024)
       throw Error('native-export-invalid-file');
     if (pdf && (!data.startsWith('JVBERi0') || data.length % 4 !== 0 || !/^[A-Za-z0-9+/]+={0,2}$/.test(data)))
       throw Error('native-export-invalid-pdf');
+    if (csv && (data.length > 128 * 1024 || !data.startsWith('\uFEFFsection,field,status,value,unit\r\n') || /\0/.test(data)))
+      throw Error('native-export-invalid-csv');
     if (backup) {
       let record;try { record = JSON.parse(data); } catch { throw Error('native-export-invalid-backup'); }
       if (record?.format !== '3al-tabloh-encrypted-transfer' || record?.cipher !== 'AES-256-GCM' || typeof record?.ciphertext !== 'string')
@@ -329,10 +332,10 @@
     const fs = fsPlugin(), share = sharePlugin();
     if (share.canShare && (await share.canShare())?.value === false) throw Error('native-file-share-unavailable');
     const random = Math.random().toString(36).slice(2, 12).padEnd(6, '0');
-    const path = filename.replace(/(\.pdf|\.altobd)$/, '-' + Date.now() + '-' + random + '$1');
+    const path = filename.replace(/(\.pdf|\.csv|\.altobd)$/, '-' + Date.now() + '-' + random + '$1');
     let written = false, shared = false;
     try {
-      const result = await fs.writeFile({ path, data, directory: 'CACHE', ...(backup ? { encoding: 'utf8' } : {}) });
+      const result = await fs.writeFile({ path, data, directory: 'CACHE', ...((backup || csv) ? { encoding: 'utf8' } : {}) });
       written = true;
       if (!result?.uri?.startsWith('file://')) throw Error('native-export-missing-file-uri');
       if (fs.stat && !(Number((await fs.stat({ path, directory: 'CACHE' }))?.size) > 0)) throw Error('native-export-empty-file');
