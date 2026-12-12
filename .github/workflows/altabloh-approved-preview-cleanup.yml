@@ -1,0 +1,48 @@
+name: Remove 42 approved old web previews
+on:
+  push:
+    branches: [review/altabloh-actions-storage]
+    paths: ['.github/workflows/altabloh-approved-preview-cleanup.yml']
+permissions:
+  actions: write
+concurrency:
+  group: altabloh-approved-preview-cleanup
+  cancel-in-progress: false
+jobs:
+  remove-reviewed-preview-artifacts:
+    if: github.repository == 'drkarimelshenawy/3al-Tabloh' && github.event.repository.private && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Validate exact approved IDs, then remove only those
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = drkarimelshenawy/3al-Tabloh
+          test "$GITHUB_REF" = refs/heads/review/altabloh-actions-storage
+          gh api "repos/$GITHUB_REPOSITORY" --jq .visibility | grep -Fx private
+          cat > "$RUNNER_TEMP/approved.json" <<'JSON'
+          {"approved":[{"id":15970671640,"name":"3al-tabloh-smart-preview","size":26014069,"created":"2026-12-06T04:33:19Z"},{"id":15969718025,"name":"3al-tabloh-smart-preview","size":26014069,"created":"2026-12-06T04:26:17Z"},{"id":15969756999,"name":"3al-tabloh-smart-preview","size":26014069,"created":"2026-12-06T04:12:02Z"},{"id":15968983161,"name":"3al-tabloh-smart-preview","size":26013224,"created":"2026-12-06T04:04:24Z"},{"id":15969496220,"name":"3al-tabloh-smart-preview","size":26013165,"created":"2026-12-06T03:57:48Z"},{"id":15558689676,"name":"3al-tabloh-smart-preview","size":25216338,"created":"2026-12-02T01:37:16Z"},{"id":15558724767,"name":"3al-tabloh-smart-preview","size":25216338,"created":"2026-12-02T01:37:05Z"},{"id":15560099562,"name":"3al-tabloh-smart-preview","size":25216288,"created":"2026-12-02T01:35:57Z"},{"id":15560389378,"name":"3al-tabloh-smart-preview","size":25216288,"created":"2026-12-02T01:35:55Z"},{"id":15559329701,"name":"3al-tabloh-smart-preview","size":25216303,"created":"2026-12-02T01:35:04Z"},{"id":15559853449,"name":"3al-tabloh-smart-preview","size":25216303,"created":"2026-12-02T01:35:03Z"},{"id":15560222843,"name":"3al-tabloh-smart-preview","size":25216290,"created":"2026-12-02T01:29:15Z"},{"id":15560442454,"name":"3al-tabloh-smart-preview","size":25216290,"created":"2026-12-02T01:29:12Z"},{"id":15559473148,"name":"3al-tabloh-smart-preview","size":25216296,"created":"2026-12-02T01:29:06Z"},{"id":15559224129,"name":"3al-tabloh-smart-preview","size":25216290,"created":"2026-12-02T01:29:00Z"},{"id":15521939326,"name":"3al-tabloh-smart-preview","size":25193243,"created":"2026-12-01T18:29:10Z"},{"id":15480319948,"name":"3al-tabloh-smart-preview","size":25176477,"created":"2026-12-01T11:32:06Z"},{"id":15482220512,"name":"3al-tabloh-smart-preview","size":25176477,"created":"2026-12-01T11:30:30Z"},{"id":15481807180,"name":"3al-tabloh-smart-preview","size":25176251,"created":"2026-12-01T11:30:08Z"},{"id":15482830347,"name":"3al-tabloh-smart-preview","size":25176120,"created":"2026-12-01T11:29:51Z"},{"id":15482220389,"name":"3al-tabloh-smart-preview","size":25176120,"created":"2026-12-01T11:29:40Z"},{"id":15480373396,"name":"3al-tabloh-smart-preview","size":25176120,"created":"2026-12-01T11:21:57Z"},{"id":15480618919,"name":"3al-tabloh-smart-preview","size":25176120,"created":"2026-12-01T11:21:40Z"},{"id":15479768753,"name":"3al-tabloh-smart-preview","size":25176120,"created":"2026-12-01T11:20:20Z"},{"id":15481765903,"name":"3al-tabloh-smart-preview","size":25176120,"created":"2026-12-01T11:19:41Z"},{"id":15479918737,"name":"3al-tabloh-smart-preview","size":25175804,"created":"2026-12-01T11:19:23Z"},{"id":15481785770,"name":"3al-tabloh-smart-preview","size":25175354,"created":"2026-12-01T11:18:56Z"},{"id":15481297917,"name":"3al-tabloh-smart-preview","size":25175354,"created":"2026-12-01T11:18:14Z"},{"id":15481432881,"name":"3al-tabloh-smart-preview","size":25175354,"created":"2026-12-01T11:18:04Z"},{"id":15480555515,"name":"3al-tabloh-smart-preview","size":25175354,"created":"2026-12-01T11:02:22Z"},{"id":15479935900,"name":"3al-tabloh-smart-preview","size":25175354,"created":"2026-12-01T11:01:23Z"},{"id":15478143680,"name":"3al-tabloh-smart-preview","size":25175354,"created":"2026-12-01T11:01:04Z"},{"id":15454265362,"name":"3al-tabloh-smart-preview","size":25174466,"created":"2026-12-01T04:47:26Z"},{"id":15454225533,"name":"3al-tabloh-smart-preview","size":25174466,"created":"2026-12-01T04:47:09Z"},{"id":15453866920,"name":"3al-tabloh-smart-preview","size":25174255,"created":"2026-12-01T04:47:04Z"},{"id":15451425863,"name":"3al-tabloh-smart-preview","size":25193243,"created":"2026-12-01T04:03:29Z"},{"id":15450153126,"name":"3al-tabloh-smart-preview","size":25193243,"created":"2026-12-01T03:51:35Z"},{"id":15449367705,"name":"3al-tabloh-smart-preview","size":25193243,"created":"2026-12-01T03:29:39Z"},{"id":15448314586,"name":"3al-tabloh-smart-preview","size":25193243,"created":"2026-12-01T03:28:18Z"},{"id":15449182667,"name":"3al-tabloh-smart-preview","size":25193214,"created":"2026-12-01T03:26:08Z"},{"id":15448428196,"name":"3al-tabloh-smart-preview","size":25191877,"created":"2026-12-01T03:21:36Z"},{"id":15449007383,"name":"3al-tabloh-smart-preview","size":25191159,"created":"2026-12-01T03:20:38Z"}],"keep":[15970323528,15971135553,15970094756,15970398061,15970367699]}
+          JSON
+          approved="$RUNNER_TEMP/approved.json"
+          jq -e '(.approved | length == 42 and (map(.id) | unique | length == 42)) and (.keep|length==5) and all(.approved[]; .name=="3al-tabloh-smart-preview" and (.created>="2026-12-01T00:00:00Z" and .created<"2026-12-07T00:00:00Z")) and ([.approved[].id] - .keep | length==42)' "$approved" >/dev/null
+          inventory() { gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100" | jq '[.[].artifacts[]]'; }
+          inventory > "$RUNNER_TEMP/before.json"
+          jq -ne --slurpfile plan "$approved" --slurpfile before "$RUNNER_TEMP/before.json" '
+            ($before[0] | INDEX(.id|tostring)) as $b |
+            all($plan[0].approved[]; . as $x | $b[$x.id|tostring] | .name==$x.name and .size_in_bytes==$x.size and .created_at==$x.created and .expired==false)
+            and all($plan[0].keep[]; . as $id | $b[$id|tostring].name=="3al-tabloh-smart-preview")
+          ' >/dev/null
+          removed=0
+          while IFS= read -r id; do
+            gh api --method DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$id" --silent
+            removed=$((removed+1))
+          done < <(jq -r '.approved[].id' "$approved")
+          inventory > "$RUNNER_TEMP/after.json"
+          jq -ne --slurpfile plan "$approved" --slurpfile after "$RUNNER_TEMP/after.json" '
+            ($after[0] | INDEX(.id|tostring)) as $a |
+            all($plan[0].approved[]; . as $x | $a[$x.id|tostring]==null)
+            and all($plan[0].keep[]; . as $id | $a[$id|tostring].name=="3al-tabloh-smart-preview")
+          ' >/dev/null
+          printf 'VERIFIED_REMOVED_PREVIEWS=%s\n' "$removed"
