@@ -76,6 +76,16 @@ jobs:
           cd android
           ./gradlew --no-daemon :app:assembleDebug
           ./gradlew --stop
+          install -m 0600 app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/tabloh-qa.apk"
+      - name: Reclaim disk from this disposable build only
+        run: |
+          set -euo pipefail
+          test -s "$RUNNER_TEMP/tabloh-qa.apk"
+          # Generated or downloaded on this runner only; never deletes repository records or releases.
+          rm -rf -- "${GITHUB_WORKSPACE:?}/android" "$GITHUB_WORKSPACE/node_modules" "$GITHUB_WORKSPACE/dist-android" "$GITHUB_WORKSPACE/dist" "${HOME:?}/.gradle/caches" "$HOME/.gradle/wrapper" "$HOME/.npm/_cacache"
+          # The build's NDK is not required by emulator or adb.
+          rm -rf -- "${ANDROID_HOME:?}/ndk/27.3.13750724"
+          df -h "$RUNNER_TEMP"
       - name: Start the Android 14 emulator and check playback
         run: |
           set -euo pipefail
@@ -90,12 +100,28 @@ jobs:
           export ANDROID_AVD_HOME="$RUNNER_TEMP/tabloh-avd"
           mkdir -p "$ANDROID_AVD_HOME"
           sdkmanager --install emulator 'system-images;android-34;google_apis;x86_64'
+          # Google APIs x86_64 required 7.4 GB of writable storage on first boot.
+          available="$(df -Pk "$ANDROID_AVD_HOME" | awk 'NR==2 {print $4}')"
+          if (( available < 8000000 )); then
+            df -h "$ANDROID_AVD_HOME"
+            echo "::error::Free disk after system image install is below emulator boot minimum."
+            exit 1
+          fi
           "$ANDROID_HOME/emulator/emulator" -accel-check
           echo no | avdmanager create avd --force --name tabloh_qa --package 'system-images;android-34;google_apis;x86_64'
           "$ANDROID_HOME/emulator/emulator" -avd tabloh_qa -no-window -no-snapshot -no-boot-anim -no-audio -gpu swiftshader_indirect -memory 2048 -partition-size 1536 > "$RUNNER_TEMP/tabloh-emulator.log" 2>&1 &
           emulator_pid=$!
           trap 'adb emu kill >/dev/null 2>&1 || kill "$emulator_pid" 2>/dev/null || true' EXIT
-          if ! timeout 330 bash -c 'adb wait-for-device; until [[ $(adb shell getprop sys.boot_completed | tr -d "\r") == 1 ]]; do sleep 5; done'; then
+          booted=0
+          for ((elapsed=0; elapsed<330; elapsed+=5)); do
+            kill -0 "$emulator_pid" 2>/dev/null || break
+            if [[ $(timeout 6 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true) == 1 ]]; then
+              booted=1
+              break
+            fi
+            sleep 5
+          done
+          if (( ! booted )); then
             tail -60 "$RUNNER_TEMP/tabloh-emulator.log"
             echo "::error::Android emulator did not finish booting."
             exit 1
@@ -106,7 +132,7 @@ jobs:
           adb shell settings put global window_animation_scale 0
           adb shell settings put global transition_animation_scale 0
           adb shell settings put global animator_duration_scale 0
-          adb install android/app/build/outputs/apk/debug/app-debug.apk
+          adb install "$RUNNER_TEMP/tabloh-qa.apk"
           python - <<'PY'
           import array, math, os, wave
           rate = 8000
