@@ -540,9 +540,9 @@
     const label=(key)=>evidence[key]?.partial?t('رد جزئي؛ التغطية غير مكتملة','Partial response; coverage incomplete'):evidence[key]?.ids.length?t('مُعلن','Advertised'):t('غير متحقق','Unverified');
     const ids=evidence.mode06?.ids||[];
     advancedStatus.textContent=t('البروتوكول المعلن من المحول: ','Adapter-reported protocol: ')+(sessionProtocol?.name||t('غير متحقق','Unverified'))+' | 06 · '+label('mode06')+(ids.length?' · '+ids.join(', '):'')+(evidence.mode06?.hasNextPage?' · '+t('توجد صفحات إضافية لم تُفحص','Additional pages not checked'):'')+' · '+t('معرفات معلنة فقط، ليست نتائج اختبارات','Advertised IDs only, not test results')+'  |  09 · '+label('mode09')+'  |  05 · '+t('غير مختبر','Not probed');
-   }catch{
+   }catch(error){
     // The bridge may drop an errored transport; never present its old evidence as current.
-    if(mark===token&&active()){await close();advancedStatus.textContent=t('تعذر التحقق من دعم التشخيص الإضافي.','Additional diagnostic support could not be verified.');}
+    if(mark===token&&error?.message!=='probe-cancelled'){await close();advancedStatus.textContent=t('تعذر التحقق من دعم التشخيص الإضافي.','Additional diagnostic support could not be verified.');}
    }finally{if(mark===token){busy=false;controls()}}
   };
   monitorSelect.onchange=()=>{monitorResults.replaceChildren();monitorResults.hidden=true};
