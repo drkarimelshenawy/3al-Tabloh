@@ -197,3 +197,9 @@ a{color:var(--obd-accent)}
 .obd-tyre-detail{color:var(--obd-muted);font-size:.72rem;line-height:1.5}
 .obd-tyre-card[data-status=low] .obd-tyre-value,.obd-tyre-card[data-status=high] .obd-tyre-value{color:#a4550a}
 :root[data-app-theme=dark] .obd-tyre-card[data-status=low] .obd-tyre-value,:root[data-app-theme=dark] .obd-tyre-card[data-status=high] .obd-tyre-value{color:#ffcf8a}
+
+.obd-live-chart{display:block;width:100%;height:auto;margin:8px 0 12px;background:var(--obd-surface);border:1px solid var(--obd-border);border-radius:12px}
+.obd-live-line{fill:none;stroke:var(--obd-accent);stroke-width:2.5;stroke-linejoin:round}
+.obd-live-empty{fill:none;stroke:var(--obd-border);stroke-width:2;stroke-dasharray:4 4}
+.obd-report-type-rows>div[data-state=missing] dd{color:var(--obd-muted)}
+.obd-assistant-steps{display:grid;gap:10px;margin:0 0 10px;padding:0;list-style:none}
