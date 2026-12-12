@@ -14,7 +14,8 @@
    positionMs:loaded?ms(value.positionMs):0,durationMs:loaded?ms(value.durationMs):0,
    canNext:loaded&&value.canNext===true,canPrevious:loaded&&value.canPrevious===true,canSeek:loaded&&value.canSeek===true,
    repeat:loaded&&value.repeat===true,shuffle:loaded&&value.shuffle===true,
-   error:loaded&&value.error==='PLAYBACK_UNAVAILABLE'?'PLAYBACK_UNAVAILABLE':'',
+   error:value?.error==='SOURCE_RESELECT_REQUIRED'?'SOURCE_RESELECT_REQUIRED':
+    loaded&&value.error==='PLAYBACK_UNAVAILABLE'?'PLAYBACK_UNAVAILABLE':'',
    queue:loaded&&Array.isArray(value.queue)?value.queue.slice(0,30).map(track=>({
     id:text(track?.id,48),title:text(track?.title,120),current:track?.current===true})).filter(x=>x.id):[]};
  }
@@ -73,6 +74,7 @@
   }
   async function command(action,args={}){
    const native=bridge();if(!native||!current.loaded)throw Error('LOCAL_PLAYER_UNAVAILABLE');
+   if(action==='play'&&current.error==='SOURCE_RESELECT_REQUIRED')throw Error('SOURCE_RESELECT_REQUIRED');
    if(!['play','pause','next','previous','seek','restorePosition','repeat','shuffle','volume','stop'].includes(action))throw Error('UNSUPPORTED_ACTION');
    if(['seek','restorePosition','repeat','shuffle','volume'].includes(action)&&!parked())throw Error('DRIVING_LOCK');
    const rev=revision,result=await native.control({...args,action});

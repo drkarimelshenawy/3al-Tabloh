@@ -79,3 +79,43 @@ test('native restore command is forwarded only while parked and is not a Play',a
  await assert.rejects(api.command('restorePosition',{expectedId:'original',positionMs:12000}),/DRIVING_LOCK/);
  assert.equal(commands.length,1);
 });
+
+test('source-loss remains visible with no queue, and reconnect never autoplays',async()=>{
+ const calls=[];let cb;
+ const document={hidden:false,body:{dataset:{drivingSafety:'parked'}}};
+ const state={loaded:false,error:'SOURCE_RESELECT_REQUIRED',uri:'content://private'};
+ const native={addListener:async(_,handler)=>{cb=handler;return {remove:async()=>{}}},snapshot:async()=>state,
+  chooseAudioFolder:async()=>({loaded:true,playing:false,queue:[{id:'new',title:'Song'}]}),
+  control:async value=>calls.push(value)};
+ const api=create({bridge:()=>native,getDocument:()=>document,emit:()=>{}});
+ await api.mount();
+ assert.equal(api.read().error,'SOURCE_RESELECT_REQUIRED');
+ assert.equal(api.read().loaded,false);
+ assert.equal(Object.hasOwn(api.read(),'uri'),false);
+ await assert.rejects(api.command('play'),/LOCAL_PLAYER_UNAVAILABLE/);
+ cb({loaded:true,id:'old',error:'SOURCE_RESELECT_REQUIRED'});
+ await assert.rejects(api.command('play'),/SOURCE_RESELECT_REQUIRED/);
+ const again=await api.chooseFolder();
+ assert.equal(again.state.queue[0].id,'new');
+ assert.equal(again.state.playing,false);
+ assert.deepEqual(calls,[]);
+});
+test('native source-loss handler is exact-item guarded, read-only and has no auto-resume',()=>{
+ const fs=require('node:fs'),path=require('node:path');
+ const service=fs.readFileSync(path.join(__dirname,'../src/native/android/TablohLocalPlaybackService.java'),'utf8');
+ const plugin=fs.readFileSync(path.join(__dirname,'../src/native/android/TablohLocalPlaybackPlugin.java'),'utf8');
+ const guarded=service.slice(service.indexOf('private void discardUnreadableQueue'),service.indexOf('private static boolean isSourceReadFailure'));
+ assert.match(guarded,/!now\.mediaId\.equals\(expected\.mediaId\)/);
+ assert.match(guarded,/reselectRequired = true/);
+ assert.match(guarded,/player\.pause\(\);[\s\S]*player\.stop\(\);[\s\S]*player\.clearMediaItems\(\);[\s\S]*stopForeground\(STOP_FOREGROUND_REMOVE\)/);
+ assert.doesNotMatch(guarded,/player\.play\(|setPlayWhenReady\(true\)/);
+ const verify=service.slice(service.indexOf('private void verifySelectedExternalStorageItem'),service.indexOf('@Override public void onCreate'));
+ assert.match(verify,/com\.android\.externalstorage\.documents/);
+ assert.match(verify,/openFileDescriptor\(uri, "r", probe\)/);
+ assert.match(verify,/FileNotFoundException \| SecurityException/);
+ assert.match(verify,/if \(verified && !probe\.isCanceled\(\)\)/);
+ assert.doesNotMatch(service+plugin,/takePersistableUriPermission|MANAGE_EXTERNAL_STORAGE|READ_MEDIA_AUDIO/);
+ const errors=service.slice(service.indexOf('private static boolean isSourceReadFailure'),service.indexOf('private void watchMountedStorage'));
+ assert.match(errors,/ERROR_CODE_IO_FILE_NOT_FOUND|ERROR_CODE_IO_NO_PERMISSION/);
+ assert.doesNotMatch(errors,/ERROR_CODE_DECODER|ERROR_CODE_PARSING/);
+});

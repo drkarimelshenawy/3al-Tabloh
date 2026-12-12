@@ -199,6 +199,7 @@ public final class TablohLocalPlaybackPlugin extends Plugin {
         if (items.isEmpty()) { call.reject("NO_SUPPORTED_AUDIO"); return; }
         useController(call, true, media -> {
             playbackError = null;
+            TablohLocalPlaybackService.clearReselection();
             media.pause();
             media.setMediaItems(items, true);
             media.prepare();
@@ -219,6 +220,7 @@ public final class TablohLocalPlaybackPlugin extends Plugin {
             String action = call.getString("action", "");
             switch (action) {
                 case "play":
+                    if (TablohLocalPlaybackService.requiresReselection()) { call.reject("SOURCE_RESELECT_REQUIRED"); return; }
                     playbackError = null;
                     Double initialVolume = call.getDouble("volume");
                     if (initialVolume != null && Double.isFinite(initialVolume) && initialVolume >= 0 && initialVolume <= 1)
@@ -429,7 +431,8 @@ public final class TablohLocalPlaybackPlugin extends Plugin {
         value.put("canSeek", loaded && media.isCurrentMediaItemSeekable());
         value.put("repeat", loaded && media.getRepeatMode() != Player.REPEAT_MODE_OFF);
         value.put("shuffle", loaded && media.getShuffleModeEnabled());
-        value.put("error", playbackError == null ? "" : playbackError);
+        value.put("error", TablohLocalPlaybackService.requiresReselection() ? "SOURCE_RESELECT_REQUIRED"
+            : (loaded && playbackError != null ? playbackError : ""));
         if (loaded) {
             for (int i = 0; i < media.getMediaItemCount(); i++) {
                 MediaItem item = media.getMediaItemAt(i);

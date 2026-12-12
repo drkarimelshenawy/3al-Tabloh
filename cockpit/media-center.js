@@ -96,7 +96,10 @@
   }
   const native=root.TablohNativeLocal,state=native?.read();
   if(native?.available()){
-   const note=node('p','obd-settings-note',state?.error?say('تعذر تشغيل الملف الصوتي','The selected audio could not be played'):'');note.id='media-center-native-note';note.setAttribute('role','status');
+   const sourceNotice=state?.error==='SOURCE_RESELECT_REQUIRED'
+    ?say('الملفات مبقتش متاحة. لو رجّعت وحدة USB اختار الملف أو المجلد تاني؛ الصوت مش هيشتغل لوحده.','The files are no longer accessible. If you reconnect USB, pick the file or folder again. Playback will not restart on its own.')
+    :state?.error?say('تعذر تشغيل الملف الصوتي','The selected audio could not be played'):'';
+   const note=node('p','obd-settings-note',sourceNotice);note.id='media-center-native-note';note.setAttribute('role','status');
    const choose=node('button','obd-button obd-quiet',say('اختيار ملفات صوتية','Choose audio files'));choose.type='button';
    choose.disabled=doc.body.dataset.drivingSafety==='active';
    choose.onclick=()=>void native.choose().catch(()=>{note.textContent=say('تعذر اختيار الملفات','Could not choose audio files')});

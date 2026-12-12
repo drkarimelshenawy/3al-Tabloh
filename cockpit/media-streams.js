@@ -65,22 +65,26 @@
  const say=(ar,text)=>doc.documentElement.lang==='en'?text:ar;
  function node(tag,cls,text){const element=doc.createElement(tag);if(cls)element.className=cls;if(text!==undefined)element.textContent=text;return element}
  function levels(){return root.TablohMediaLevels?.read?.(root.localStorage)||null}
- let adhan=null,activeAdhan=null,activeAlert=null,toneChannel=null,toneGain=null,adhanFactor=1,vehicleAudio=false;
- function syncToneGain(){
-  if(!toneGain||!toneChannel)return;
-  const level=channelVolume(levels(),toneChannel)*100;
-  toneGain.gain.value=tone(level).gain*(toneChannel==='adhan'?adhanFactor:1);
+ let adhan=null,activeAdhan=null,adhanFactor=1,vehicleAudio=false;
+ // One short tone per channel. An alert can coexist with and duck a prayer chime.
+ const activeTones=new Map();
+ function syncToneGain(channel){
+  const node=activeTones.get(channel)?.gain;
+  if(!node)return;
+  const level=channelVolume(levels(),channel)*100;
+  node.gain.value=tone(level).gain*(channel==='adhan'?adhanFactor:1);
  }
+ function stopTone(channel){activeTones.get(channel)?.stop()}
  const mix=createMix(({music,adhan:factor})=>{
   adhanFactor=factor;
   if(adhan)adhan.volume=channelVolume(levels(),'adhan')*adhanFactor;
-  syncToneGain();
+  syncToneGain('adhan');
   root.TablohMediaLevels?.setMusicFactor?.(music);
  },Date.now,(factor,maxMs)=>{
   void root.TablohNativeLocal?.interruptionGain?.(factor,maxMs)?.catch(()=>{});
  });
  root.TablohMediaStreams={...api,beginGuidance:maxMs=>mix.begin('guidance',maxMs),vehicleWarning:record=>vehicleWarning(record),
-  prayerReminder:()=>alert('adhan'),cancelPrayerReminder:()=>{if(toneChannel==='adhan')activeAlert?.()}};
+  prayerReminder:()=>alert('adhan'),cancelPrayerReminder:()=>stopTone('adhan')};
  const parked=()=>!doc.hidden&&doc.body.dataset.drivingSafety!=='active';
  const failed=(ar,en)=>({played:false,reason:say(ar,en)});
  const unavailable=()=>failed('التجربة متاحة وإنت واقف بس.','This preview is available only while parked.');
@@ -93,7 +97,7 @@
  }
  async function playAdhan(file){
   if(!parked())return unavailable();
-  if(activeAdhan||toneChannel==='adhan')return failed('صوت الصلاة شغّال بالفعل.','Prayer audio is already playing.');
+  if(activeAdhan||activeTones.has('adhan'))return failed('صوت الصلاة شغّال بالفعل.','Prayer audio is already playing.');
   const chosen=adhanFile(file);
   if(!chosen)return failed('اختار ملف صوت من جهازك (لحد 100 ميجابايت).','Choose an audio file up to 100 MB.');
   const decision=plan({channel:'adhan',playing:true,levels:levels()});
@@ -124,27 +128,28 @@
  function stopAdhan(){activeAdhan?.()}
  async function alert(channel='alerts'){
   if(!parked())return unavailable();
-  if(activeAlert||channel==='adhan'&&activeAdhan)return failed('الصوت شغّال بالفعل.','An app tone is already playing.');
+  if(activeTones.has(channel)||channel==='adhan'&&activeAdhan)return failed('الصوت شغّال بالفعل.','An app tone is already playing.');
   const silent=()=>channel==='adhan'?failed('مستوى صوت الصلاة صفر.','The prayer audio level is zero.'):
    failed('مستوى التنبيهات صفر.','The alerts level is zero.');
   if(channelVolume(levels(),channel)===0)return silent();
   const Context=root.AudioContext||root.webkitAudioContext;
   if(!Context)return failed('الجهاز مش بيدعم توليد النغمة.','This device cannot generate the tone.');
   let context,release,timeout,closed=false,playedVolume=0;
-  const cleanup=()=>{
+  const slot={gain:null,stop:cleanup};
+  function cleanup(){
    if(closed)return;
-   closed=true;activeAlert=null;toneChannel=null;toneGain=null;root.clearTimeout(timeout);release?.();
+   closed=true;activeTones.delete(channel);root.clearTimeout(timeout);release?.();
    if(context)void context.close().catch(()=>{});
-  };
+  }
   try{
-   activeAlert=cleanup;toneChannel=channel;context=new Context();timeout=root.setTimeout(cleanup,ALERT_LIMIT);
+   activeTones.set(channel,slot);context=new Context();timeout=root.setTimeout(cleanup,ALERT_LIMIT);
    if(context.state==='suspended')await context.resume();
    if(closed||!parked()||context.state!=='running'){cleanup();return failed('النغمة اتوقفت.','The tone stopped.')}
    playedVolume=channelVolume(levels(),channel); // A suspended WebView may resume after the user changed levels.
    if(playedVolume===0){cleanup();return silent()}
    const spec=channel==='adhan'?tone(playedVolume*100,{frequency:520,durationMs:260}):tone(playedVolume*100);
    const oscillator=context.createOscillator(),gain=context.createGain();
-   toneGain=gain;syncToneGain();
+   slot.gain=gain;syncToneGain(channel);
    oscillator.frequency.value=spec.frequency;
    oscillator.connect(gain);gain.connect(context.destination);
    oscillator.onended=cleanup;
@@ -187,12 +192,12 @@
  doc.addEventListener('DOMContentLoaded',()=>{render()});
  root.addEventListener('tabloh-media-levels-change',()=>{
   if(adhan&&activeAdhan){const volume=channelVolume(levels(),'adhan');if(volume===0)stopAdhan();else adhan.volume=volume*adhanFactor}
-  if(activeAlert&&toneChannel){
-   if(channelVolume(levels(),toneChannel)===0)activeAlert();
-   else syncToneGain();
+  for(const channel of activeTones.keys()){
+   if(channelVolume(levels(),channel)===0)stopTone(channel);
+   else syncToneGain(channel);
   }
  });
- const stopPreviews=()=>{stopAdhan();activeAlert?.()};
+ const stopPreviews=()=>{stopAdhan();stopTone('adhan');stopTone('alerts')};
  doc.addEventListener('visibilitychange',()=>{if(doc.hidden)stopPreviews()});
  if(root.MutationObserver){
   doc.addEventListener('DOMContentLoaded',()=>new root.MutationObserver(()=>{

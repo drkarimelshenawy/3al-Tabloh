@@ -23,29 +23,43 @@ test('zero-volume previews do not duck and file input requires real audio MIME a
  assert.equal(adhanFile({name:'clip.mp3',size:100,type:'audio/mpeg'}).name,'clip.mp3');
 });
 class Element extends EventTarget {
- constructor(tag){super();this.tagName=tag;this.isConnected=false;this.children=[];this.dataset={};this.paused=true}
+ constructor(tag){super();this.tagName=tag;this.isConnected=false;this.children=[];this.dataset={};this.paused=true;this.playCalls=0}
  append(...nodes){for(const n of nodes){this.children.push(n);n.isConnected=true}}
  replaceChildren(){this.children=[]}
  setAttribute(){}
+ getAttribute(name){return this[name]??null}
  removeAttribute(name){delete this[name]}
  load(){}
- pause(){this.paused=true}
- play(){if(this.rejectPlay)return Promise.reject(Error('blocked'));this.paused=false;return Promise.resolve()}
+ pause(){const changed=!this.paused;this.paused=true;if(changed)this.dispatchEvent(new Event('pause'))}
+ play(){this.playCalls++;if(this.rejectPlay)return Promise.reject(Error('blocked'));this.paused=false;this.dispatchEvent(new Event('play'));return Promise.resolve()}
 }
-function page(){
+function page({includeLocal=false}={}){
  const root=new EventTarget(),doc=new EventTarget(),body=new Element('body'),music=new Element('audio'),streams=new Element('section'),leases=[],revoked=[];
  let levels={music:70,adhan:90,alerts:100};
+ const file=new Element('input'),clear=new Element('button'),status=new Element('p'),handlers=new Map(),tones=[],speech=[];
+ const session={setActionHandler:(key,fn)=>handlers.set(key,fn)};
+ class AudioContext{
+  constructor(){this.state='running';this.currentTime=0;this.destination={}}
+  createGain(){const gain={};this.gain=gain;return {gain,connect(){}}}
+  close(){this.state='closed';return Promise.resolve()}
+ }
+ // Each fake oscillator captures its own lifecycle without timing races or a speaker.
+ AudioContext.prototype.createOscillator=function(){
+  const owner=this;
+  return {frequency:{},connect(){},start(){owner.frequency=this.frequency.value;tones.push(owner)},stop(){owner.end=this.onended}};
+ };
  Object.assign(doc,{documentElement:{lang:'en'},body,createElement:tag=>new Element(tag),getElementById:id=>({
-  mediaPlayer:music,'media-streams':streams,mediaAdhan:body.children.find(x=>x.id==='mediaAdhan')
+  mediaPlayer:music,'media-streams':streams,mediaAdhan:body.children.find(x=>x.id==='mediaAdhan'),
+  ...(includeLocal?{mediaLocalFile:file,mediaStatus:status,mediaClear:clear}:{})
  })[id]});
- Object.assign(root,{document:doc,localStorage:{getItem:()=>JSON.stringify(levels)},CustomEvent,clearTimeout,setTimeout,
+ Object.assign(root,{document:doc,AudioContext,navigator:{mediaSession:session},speechSynthesis:{speak:message=>speech.push(message),cancel(){}},localStorage:{getItem:()=>JSON.stringify(levels)},CustomEvent,clearTimeout,setTimeout,
   URL:{createObjectURL:()=> 'blob:test',revokeObjectURL:x=>revoked.push(x)}, TablohNativeLocal:{interruptionGain:async(...a)=>leases.push(a)}});
  const context=vm.createContext(root);
- for(const name of ['media-levels','media-streams'])vm.runInContext(fs.readFileSync(require.resolve('../cockpit/'+name+'.js'),'utf8'),context);
+ for(const name of ['media-levels','media-streams',...(includeLocal?['local-media','guidance-audio']:[])])vm.runInContext(fs.readFileSync(require.resolve('../cockpit/'+name+'.js'),'utf8'),context);
  doc.dispatchEvent(new Event('DOMContentLoaded'));
  const [picker,play,stop]=streams.children[1].children;
  picker.files=[{name:'adhan.mp3',type:'audio/mpeg',size:403}];
- return {root,doc,music,leases,revoked,play,stop,adhan:()=>doc.getElementById('mediaAdhan'),
+ return {root,doc,music,leases,revoked,play,stop,file,clear,handlers,session,tones,speech,streams,adhan:()=>doc.getElementById('mediaAdhan'),
   changeLevels:next=>{levels={...levels,...next};root.dispatchEvent(new CustomEvent('tabloh-media-levels-change',{detail:{levels}}))}};
 }
 test('the parked UI ducks both players and Stop restores the latest level, never playback',async()=>{
@@ -68,4 +82,39 @@ test('denied playback and page hide release the interruption and driving blocks 
  p.play.dispatchEvent(new Event('click'));await new Promise(setImmediate);
  assert.deepEqual(p.leases.at(-1),[1,0]);assert.equal(p.music.volume,.7);
  assert.equal(p.revoked.length,2);
+});
+
+test('real web transport Pause and Stop never replay music when guidance, prayer and a confirmed alert overlap',async()=>{
+ const p=page({includeLocal:true});
+ p.file.files=[{name:'local.wav',type:'audio/wav',size:1024}];
+ p.file.dispatchEvent(new Event('change'));p.handlers.get('play')();
+ assert.equal(p.session.playbackState,'playing');
+ const toggle=p.streams.children.flatMap(node=>node.children).find(node=>node.id==='media-vehicle-warning');
+ toggle.checked=true;toggle.dispatchEvent(new Event('change'));
+ const guide=p.root.TablohGuidanceAudio.create({synthesis:p.root.speechSynthesis,begin:p.root.TablohMediaStreams.beginGuidance});
+ assert.equal((await p.root.TablohMediaStreams.prayerReminder()).played,true);
+ assert.equal(p.tones[0].gain.value,.315);
+ guide.speak({text:'Turn left',volume:1});p.speech[0].onstart();
+ assert.equal(p.tones[0].gain.value,.07875);
+ p.root.TablohMediaStreams.vehicleWarning({type:'mil',source:'vehicle',severity:'warning'});
+ assert.deepEqual(p.tones.map(tone=>tone.frequency),[520,880],'confirmed warning is not dropped behind prayer');
+ assert.equal(p.tones[1].gain.value,.35);
+ p.handlers.get('pause')();assert.equal(p.session.playbackState,'paused');
+ p.changeLevels({music:50});
+ p.speech[0].onend();
+ assert.equal(p.tones[0].gain.value,.07875,'prayer remains attenuated while alert still sounds');
+ p.tones[0].end();assert.equal(p.music.volume,.15,'alert alone still ducks');
+ p.tones[1].end();assert.equal(p.music.volume,.5);
+ assert.equal(p.session.playbackState,'paused');assert.equal(p.music.playCalls,1);
+ p.handlers.get('play')();
+ assert.equal(p.music.playCalls,2,'only the second explicit action starts again');
+ await p.root.TablohMediaStreams.prayerReminder();
+ guide.speak({text:'Turn right',volume:1});p.speech[1].onstart();
+ p.root.TablohMediaStreams.vehicleWarning({type:'mil',source:'vehicle',severity:'warning'});
+ p.clear.dispatchEvent(new Event('click'));
+ p.tones[3].end();p.tones[2].end();p.speech[1].onend();
+ assert.equal(p.session.playbackState,'none');
+ assert.equal(p.music.getAttribute('src'),null);
+ assert.equal(p.music.paused,true);assert.equal(p.music.playCalls,2);
+ assert.equal(p.music.volume,.5);
 });
