@@ -302,6 +302,28 @@
  }
  return [...new Map(items.map(x=>[x.id,x])).values()].sort((a,b)=>b.priority-a.priority||a.id.localeCompare(b.id));
 }
+  // Fixed read-only intents, not a general text or native command interpreter.
+  function commandKey(value){
+   return typeof value==='string'&&value.length<=120?value.normalize('NFKC').toLowerCase().replace(/[\u064b-\u065f\u0670\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').trim().replace(/\s+/g,' '):'';
+  }
+  const COMMANDS=Object.freeze(Object.fromEntries(Object.entries({
+   gps:['gps','location','check gps','check location','الموقع','فحص الموقع','حالة الموقع','جي بي اس'],
+   obd:['obd','adapter','check obd','check adapter','المحول','فحص المحول','حالة المحول','فحص او بي دي'],
+   internet:['internet','network','check network','الانترنت','الشبكة','فحص الشبكة','حالة الاتصال'],
+   battery:['battery','check battery','البطارية','فحص البطارية','حالة البطارية'],
+   storage:['storage','check storage','التخزين','المساحة','فحص التخزين','مساحة الجهاز'],
+   permissions:['permissions','check permissions','الاذونات','الصلاحيات','فحص الصلاحيات'],
+   thermal:['temperature','thermal status','الحرارة','الحالة الحرارية'],
+   checks:['suggest checks','system check','فحص النظام','اقترح فحص'],
+   report:['support report','preview report','تقرير الدعم','معاينة التقرير']
+  }).flatMap(([id,words])=>words.map(word=>[commandKey(word),id]))));
+  function assistantCommand(value){
+   const key=commandKey(value);return Object.hasOwn(COMMANDS,key)?COMMANDS[key]:null;
+  }
+  function localVoiceAvailable(win){
+   const api=win.SpeechRecognition||win.webkitSpeechRecognition;
+   return typeof api==='function'&&typeof api.available==='function'&&'processLocally' in api.prototype?api:null;
+  }
   function mountAssistant(win,panel,readings){
  const doc=win.document;
  if(typeof panel.append!=='function'||!win.TablohSupportReport)return;
@@ -311,11 +333,77 @@
  for(const button of [ask,preview,copy])button.type='button';
  report.readOnly=true;report.rows=6;report.hidden=copy.hidden=true;report.setAttribute('aria-label',say('معاينة تقرير الدعم','Support report preview'));notice.setAttribute('role','status');
  area.append(heading,ask,preview,out,report,copy,notice);panel.append(area);
- let prepared=null;const stationarity=createStationaryGate(win,()=>clear());
+ const command=doc.createElement('input'),runCommand=doc.createElement('button'),voice=doc.createElement('button'),commandHelp=doc.createElement('p'),commandOut=doc.createElement('div');
+ command.type='text';command.maxLength=120;command.autocomplete='off';command.placeholder=say('مثال: فحص البطارية','Example: check battery');command.setAttribute('aria-label',say('أمر المساعد المحلي','Local assistant command'));
+ runCommand.type=voice.type='button';runCommand.textContent=say('عرض نتيجة الأمر','Review command');voice.textContent=say('أمر صوتي محلي','Local voice command');
+ commandHelp.textContent=say('الأوامر: الموقع، المحول، الشبكة، البطارية، التخزين، الصلاحيات، الحرارة، فحص النظام، تقرير الدعم. الصوت يحتاج تعرفًا محليًا مثبتًا؛ لا يوجد بديل سحابي.','Commands: GPS, adapter, network, battery, storage, permissions, thermal status, system check, support report. Voice requires installed local recognition; no cloud fallback.');
+ voice.hidden=!localVoiceAvailable(win);commandOut.setAttribute('role','status');area.append(commandHelp,command,runCommand,voice,commandOut);
+ let prepared=null,commandEpoch=0,recognizer=null,voicePending=false;const stationarity=createStationaryGate(win,()=>clear());
  const assistantEnabled=()=>win.TablohManagement?.allowed?.('assistant')!==false;
  const outer=panel.parentElement?.closest?.('details');
  const safe=()=>assistantEnabled()&&area.open&&panel.open&&(!outer||outer.open)&&!doc.hidden&&doc.body?.dataset.drivingSafety!=='active'&&!doc.documentElement.dataset.managedCockpitBlocked&&stationarity.fresh();
- function clear(){stationarity.disarm();prepared=null;report.value='';report.hidden=copy.hidden=true;out.replaceChildren();notice.textContent=''}
+ function clear(){
+  stationarity.disarm();commandEpoch++;voicePending=false;
+  if(recognizer){const old=recognizer;recognizer=null;try{old.abort()}catch{}}
+  voice.disabled=false;runCommand.disabled=false;command.value='';commandOut.replaceChildren();
+  prepared=null;report.value='';report.hidden=copy.hidden=true;out.replaceChildren();notice.textContent='';
+ }
+ function answerCommand(id){
+  if(!safe())return;
+  clear();stationarity.arm();const stamp=commandEpoch;
+  const valid=()=>stamp===commandEpoch&&safe();
+  const show=text=>{if(valid()){const row=doc.createElement('p');row.textContent=text;commandOut.append(row)}};
+  const unknown=say('غير متحقق','Not verified');
+  if(!id){show(say('الأمر غير معروف؛ استخدم أحد الأوامر المحددة.','Unknown command; use a listed command.'));return}
+  if(id==='checks'){ask.onclick();return}
+  if(id==='report'){preview.onclick();return}
+  if(['gps','obd','internet'].includes(id)){
+   const row=readings.read().find(x=>x.channel===id);
+   show(row?(labels[id]?.[en()?1:0]||id)+': '+(labels[row.reason]?.[en()?1:0]||unknown):unknown);
+   if(row)for(const item of guidance([row],en()))show(item.text);
+   return;
+  }
+  runCommand.disabled=true;
+  void checkup(win).then(result=>{
+   if(!valid())return;
+   if(id==='battery'){
+    const b=result.battery;show(b?say('البطارية: ','Battery: ')+b.percent+'% · '+(b.charging?say('يشحن','Charging'):say('لا يشحن','Not charging')):unknown);
+   }else if(id==='storage'){
+    show(result.storage?say('المساحة المستخدمة من حصة WebView: ','WebView quota used: ')+result.storage.usedPercent+'%':unknown);
+    if(Number.isSafeInteger(result.nativeStorage?.availableBytes))show(say('المساحة المتاحة بالجيجابايت تقريبًا: ','Approximate available GB: ')+(result.nativeStorage.availableBytes/1e9).toFixed(2));
+   }else if(id==='thermal'){
+    const names={none:['لا ضغط حراري مُبلغ عنه','No reported thermal pressure'],light:['خفيف','Light'],moderate:['متوسط','Moderate'],severe:['شديد','Severe'],critical:['حرج','Critical'],emergency:['طارئ','Emergency'],shutdown:['إيقاف حراري','Thermal shutdown']};
+    show(names[result.nativeDevice?.thermal]?.[en()?1:0]||unknown);
+   }else if(id==='permissions'){
+    const names={granted:['مسموح','Granted'],denied:['مرفوض','Denied'],prompt:['يحتاج إذن','Permission required'],approximate:['تقريبي','Approximate'],'not-required':['غير مطلوب','Not required']};
+    for(const [ar,eng,value] of [['الموقع','Location',result.location?.state],['الإشعارات','Notifications',result.notifications?.state],['اتصال Bluetooth','Bluetooth connect',result.nativeDevice?.bluetoothConnect],['بحث Bluetooth','Bluetooth scan',result.nativeDevice?.bluetoothScan],['الموقع في الخلفية','Background location',result.nativeDevice?.backgroundLocation]])show(say(ar,eng)+': '+(names[value]?.[en()?1:0]||unknown));
+   }
+  }).catch(()=>show(unknown)).finally(()=>{if(valid())runCommand.disabled=false});
+ }
+ runCommand.onclick=()=>{if(safe()&&!runCommand.disabled)answerCommand(assistantCommand(command.value))};
+ voice.onclick=async()=>{
+  const api=localVoiceAvailable(win);if(!api||!safe()||voicePending||recognizer)return;
+  clear();stationarity.arm();const stamp=commandEpoch;voicePending=true;voice.disabled=true;
+  const valid=()=>stamp===commandEpoch&&safe();
+  const fail=()=>{if(valid()){voicePending=false;voice.disabled=false;commandOut.textContent=say('التعرف الصوتي المحلي غير متاح؛ استخدم الكتابة.','Local speech recognition unavailable; use typing.')}};
+  try{
+   const lang=en()?'en-US':'ar-EG';
+   if(await api.available({langs:[lang],processLocally:true})!=='available'){fail();return}
+   if(!valid())return;
+   const r=new api();r.processLocally=true;
+   if(r.processLocally!==true){fail();return}
+   recognizer=r;voicePending=false;r.lang=lang;r.continuous=false;r.interimResults=false;r.maxAlternatives=1;
+   r.onresult=event=>{
+    if(recognizer!==r||!valid())return;
+    const id=assistantCommand(event.results?.[0]?.[0]?.transcript);
+    recognizer=null;try{r.abort()}catch{}
+    answerCommand(id);
+   };
+   r.onerror=()=>{if(recognizer===r){recognizer=null;fail()}};
+   r.onend=()=>{if(recognizer===r){recognizer=null;if(valid())voice.disabled=false}};
+   r.start();
+  }catch{recognizer=null;fail()}
+ };
  const texts={location:['راجع دقة الموقع وصلاحياته بعد الركن. لا توقف الملاحة لإجراء الفحص.','While parked, review location accuracy and permission. Do not stop navigation to run a check.'],adapter:['راجع المحول وتغذيته وصلاحية الاتصال بعد الركن. لا ترسل أوامر للمركبة.','While parked, check adapter power and connection permissions. Do not send vehicle commands.'],offline:['راجع الخرائط التي نزلتها مسبقًا؛ اتصال الشبكة لا يثبت الوصول للإنترنت.','Review previously downloaded maps; network connectivity does not prove internet access.']};
  ask.onclick=()=>{if(!safe())return;clear();stationarity.arm();const items=assistantSuggestions(readings.read());for(const item of items){const p=doc.createElement('p');p.textContent=texts[item.id][en()?1:0];out.append(p)}
   if(items.some(item=>item.id==='location')&&readings.gpsDiagnostics?.().phase==='error-active'&&typeof win.TablohGpsScreen?.requestReviewedRecovery==='function'){
@@ -433,5 +521,5 @@
     offline();
   }
 
-  return Object.freeze({ collect, mount, guidance, nativeDeviceSnapshot, createStationaryGate, checkup, mountCheckup, assistantSuggestions, mountAssistant, journeyAdvice, mountJourney });
+  return Object.freeze({ collect, mount, guidance, nativeDeviceSnapshot, createStationaryGate, checkup, mountCheckup, assistantSuggestions, assistantCommand, localVoiceAvailable, mountAssistant, journeyAdvice, mountJourney });
 });
