@@ -26,6 +26,7 @@
   const parked=()=>{const d=getDocument();return d&&!d.hidden&&d.body?.dataset.drivingSafety!=='active'};
   function apply(value){
    const next=normalize(value);
+   if(!next.loaded)artCache.clear();
    if(JSON.stringify(current)!==JSON.stringify(next)){current=next;emit(current)}
    return current;
   }
@@ -96,7 +97,21 @@
    const rev=revision,result=await native.control({...args,action});
    return rev===revision?apply(result):current;
   }
-  return Object.freeze({available:()=>!!bridge(),read:()=>current,readOutputs:()=>outputs,mount,unmount,refresh,refreshOutputs,choose:remember=>chooseFrom('chooseAudio',remember),chooseFolder:remember=>chooseFrom('chooseAudioFolder',remember),restoreRemembered:()=>chooseFrom('restoreRemembered'),forgetRemembered,command});
+  const artCache=new Map();
+  async function artwork(id){
+   if(!current.loaded||current.id!==id||getDocument()?.hidden)return null;
+   if(artCache.has(id)){const cached=artCache.get(id);artCache.delete(id);artCache.set(id,cached);return cached}
+   const native=bridge();if(typeof native?.artwork!=='function')return null;
+   try{
+    const value=await native.artwork({id});
+    const src=value?.dataUrl;
+    if(!current.loaded||current.id!==id||getDocument()?.hidden||value?.id!==id||typeof src!=='string'||src.length>90000||!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(src))return null;
+    artCache.set(id,src);
+    while(artCache.size>8)artCache.delete(artCache.keys().next().value);
+    return src;
+   }catch{return null}
+  }
+  return Object.freeze({available:()=>!!bridge(),read:()=>current,readOutputs:()=>outputs,artwork,mount,unmount,refresh,refreshOutputs,choose:remember=>chooseFrom('chooseAudio',remember),chooseFolder:remember=>chooseFrom('chooseAudioFolder',remember),restoreRemembered:()=>chooseFrom('restoreRemembered'),forgetRemembered,command});
  }
  if(typeof module==='object'&&module.exports){module.exports={normalize,normalizeOutputs,create,EVENT,OUTPUT_EVENT};return}
  const bridge=()=>{
