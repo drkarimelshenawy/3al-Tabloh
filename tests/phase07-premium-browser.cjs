@@ -96,6 +96,13 @@ async function checkLibraries(page) {
   assert.ok(await page.evaluate(()=>window.__catalogBefore===document.querySelector('.catalog-card')),'paint selection should not rebuild catalog');
   await page.selectOption('#field-color','silver');
   await capture(page,'autohome','#preview');
+  await page.locator('#expand-preview').click();
+  assert.ok(await page.locator('#expanded-preview').evaluate(x=>x.open));
+  assert.equal(await page.locator('#expanded-content #preview').count(),1);
+  assert.equal(await page.locator('#preview').count(),1);
+  await page.keyboard.press('Escape');
+  assert.ok(!await page.locator('#expanded-preview').evaluate(x=>x.open));
+  assert.equal(await page.locator('main > #preview').count(),1);
   await page.locator('#open-standby').click();
   assert.ok(await page.locator('#standby-dialog').evaluate(x=>x.open));
   await capture(page,'standby-full','#standby-dialog');

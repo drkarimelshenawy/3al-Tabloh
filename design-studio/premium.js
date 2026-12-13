@@ -146,6 +146,19 @@
     }));
     const rpm=I.demo('rpm',demo).value;
     const nextTach=JSON.stringify([p.rpmFace,t,rpm]);if(nextTach!==tachKey){R.gauge(by('tachometer'),p.rpmFace==='theme'?C.themes[p.theme].face:p.rpmFace,t,rpm,7000,'rpm');tachKey=nextTach;}
+    by('expand-preview').textContent=tr('توسيع المعاينة','Expand preview');
+    by('expanded-title').textContent=tr('معاينة موسعة','Expanded preview');
+    by('close-expanded').textContent=tr('إغلاق','Close');
+    const expanded=by('expanded-preview'),expand=by('expand-preview'),preview=by('preview');
+    expand.onclick=()=>{
+      if(expanded.open)return;
+      // Move the original live preview; no cloned IDs, listeners or extra decoded images.
+      const anchor=document.createComment('preview position');
+      preview.before(anchor);by('expanded-content').append(preview);
+      try{expanded.showModal();}catch{anchor.replaceWith(preview);throw Error('expanded preview unavailable');}
+      expand.hidden=true;
+      expanded.addEventListener('close',()=>{anchor.replaceWith(preview);expand.hidden=false;expand.focus({preventScroll:true});},{once:true});
+    };
     by('open-standby').textContent=tr('انتظار بملء الشاشة','Full-screen standby');
     const dialog=by('standby-dialog');
     by('standby-title').textContent=tr('شاشة الانتظار','Standby');

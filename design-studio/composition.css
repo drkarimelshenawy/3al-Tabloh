@@ -101,3 +101,22 @@
  #preview[data-surface=autohome] #launcher-preview{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(prefers-reduced-motion:reduce){#preview .dashboard,#preview .dashboard *{animation:none!important;transition:none!important}}
+
+/* Preserve an explicitly selected wallpaper inside the unified stage. */
+#preview:not([data-mode=amoled])[data-v3-wall]:not([data-v3-wall=""])[data-surface] .dashboard{
+ background:linear-gradient(155deg,color-mix(in srgb,var(--bg) 78%,transparent),color-mix(in srgb,var(--bg) 48%,transparent));
+}
+#preview:not([data-mode=amoled])[data-background=personal][data-surface] .dashboard{
+ background:color-mix(in srgb,var(--bg) 65%,transparent);
+}
+#preview .preview-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#preview .preview-heading h2{margin:0;font-size:1.1rem}
+#expand-preview{font-size:.78rem;min-height:44px}
+#expanded-preview{width:min(96vw,1440px);max-width:96vw;max-height:94dvh;overflow:auto;border:1px solid #46627e;border-radius:16px;padding:12px;background:#111c2a;color:#fff}
+#expanded-preview::backdrop{background:#000d}
+#expanded-preview>header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+#expanded-preview>header h2{margin:0}
+#expanded-content{display:grid;min-width:0}
+#expanded-content>#preview{grid-column:auto;grid-row:auto;justify-self:center;width:100%}
+#expanded-content>#preview[data-orientation=portrait]{max-width:440px}
+#standby-screen>div{transform:translate(var(--shift-x,0px),var(--shift-y,0px))}
