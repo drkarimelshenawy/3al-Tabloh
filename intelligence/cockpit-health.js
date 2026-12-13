@@ -112,6 +112,8 @@
  const permissionState=value=>['granted','denied','prompt','prompt-with-rationale'].includes(value)?(value==='prompt-with-rationale'?'prompt':value):'unknown';
  const attempt=async fn=>{try{return await fn()}catch{return null}};
  const native=win.Capacitor?.isNativePlatform?.()===true;
+ const bytes=n=>Number.isSafeInteger(n)&&n>=0?n:null;
+ const storagePlugin=()=>win.TablohDriveNative?.plugin('TablohOfflineTrip')||win.Capacitor?.Plugins?.TablohOfflineTrip;
  const checks=[
   attempt(async()=>{
    if(typeof nav.getBattery!=='function')return null;
@@ -146,9 +148,25 @@
    if(!win.Notification)return null;
    return {scope:'browser-notifications',state:win.Notification.permission==='default'?'prompt':permissionState(win.Notification.permission)};
   }),
+  attempt(async()=>{
+   if(!native)return null;
+   const plugin=storagePlugin();if(typeof plugin?.storageSummary!=='function')return null;
+   const x=await plugin.storageSummary();if(x?.schema!==1)return null;
+   const availableBytes=bytes(x.availableBytes);
+   const packagesBusy=typeof x.packageBusy==='boolean'?x.packageBusy:null;
+   const partialBytes=packagesBusy===false?bytes(x.partialBytes):null;
+   return {availableBytes,partialBytes,packagesBusy};
+  }),
+  attempt(async()=>{
+   if(!native)return null;
+   const plugin=storagePlugin();if(typeof plugin?.appStorageStats!=='function')return null;
+   const x=await plugin.appStorageStats(),appBytes=bytes(x?.appBytes),dataBytes=bytes(x?.dataBytes),cacheBytes=bytes(x?.cacheBytes);
+   if(appBytes===null&&dataBytes===null&&cacheBytes===null)return null;
+   return {appBytes,dataBytes,cacheBytes};
+  }),
  ];
- return Promise.all(checks).then(([battery,storage,location,notifications])=>Object.freeze({
-  battery,storage,location,notifications,
+ return Promise.all(checks).then(([battery,storage,location,notifications,nativeStorage,appStorage])=>Object.freeze({
+  battery,storage,location,notifications,nativeStorage,appStorage,
   network:nav.onLine===false?'offline':'unverified',
   dataSaver:typeof nav.connection?.saveData==='boolean'?nav.connection.saveData:null,
  }));
@@ -190,6 +208,14 @@
   if(result.battery?.low)add(say('اقتراح الطاقة','Power suggestion'),say('اشحن الجهاز عند التوقف؛ لن يتم إيقاف الرحلة أو الملاحة تلقائيًا.','Charge while parked; trips and navigation will not be stopped automatically.'));
   add(say('مساحة تخزين التطبيق المقدرة (ليست مساحة الجهاز)','Estimated app origin quota use (not device storage)'),result.storage?result.storage.usedPercent+'%':unknown);
   if(result.storage?.limited)add(say('اقتراح التخزين','Storage suggestion'),say('راجع التنزيلات من مديرها الحالي؛ لن يُحذف شيء تلقائيًا.','Review downloads in their existing manager; nothing is deleted automatically.'));
+  if(result.nativeStorage||result.appStorage){
+   const formatBytes=n=>Number.isSafeInteger(n)?new Intl.NumberFormat(en()?'en-GB':'ar-EG',{maximumFractionDigits:1}).format(n/1048576)+' MiB':unknown;
+   add(say('المتاح على وحدة تخزين التطبيق','Available on app storage volume'),formatBytes(result.nativeStorage?.availableBytes));
+   add(say('حزم خرائط جزئية محفوظة','Saved partial map packages'),result.nativeStorage?.packagesBusy===true?say('التنزيل قيد العمل؛ القياس غير مستقر','Download active; measurement unstable'):formatBytes(result.nativeStorage?.partialBytes));
+   add(say('حجم التطبيق حسب Android','Android app size'),formatBytes(result.appStorage?.appBytes));
+   add(say('بيانات التطبيق (تشمل الكاش)','App data (includes cache)'),formatBytes(result.appStorage?.dataBytes));
+   add(say('الكاش (جزء من البيانات)','Cache (part of data)'),formatBytes(result.appStorage?.cacheBytes));
+  }
   add(result.location?.scope==='native-location'?say('صلاحية الموقع الدقيق','Precise location permission'):say('صلاحية الموقع (لا تثبت الدقة)','Location permission (does not prove precision)'),pstate(result.location));
   add(say('صلاحية الإشعارات','Notification permission'),pstate(result.notifications));
   add(say('حالة الشبكة','Network status'),result.network==='offline'?say('الجهاز يبلغ عن عدم الاتصال','Device reports offline'):say('الوصول للإنترنت غير متحقق','Internet reachability unverified'));
