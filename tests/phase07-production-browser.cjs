@@ -36,6 +36,9 @@ const pairs=[
     const fetchAudit=await page.evaluate(async entries=>{
       for(const a of entries){
         const url='production-assets/'+a.path,img=new Image();img.src=url;await img.decode();
+        const response=await fetch(url);if(!response.ok)throw Error('asset '+a.path);
+        const checked=await window.TablohAssetManager.verifyBundled(a,await response.blob());
+        if(!checked.verified)throw Error('integrity '+a.path);
         if(img.naturalWidth!==a.width||img.naturalHeight!==a.height)throw Error('dimensions '+a.path);
         const canvas=new OffscreenCanvas(a.width,a.height), ctx=canvas.getContext('2d');ctx.drawImage(img,0,0);
         const pixels=ctx.getImageData(0,0,a.width,a.height).data;

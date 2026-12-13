@@ -33,7 +33,8 @@ const server=http.createServer((req,res)=>{
    await show();const start=performance.now();
    await host.getByRole('button',{name:'Apply saved design',exact:true}).click();
    await page.waitForFunction(({theme,surface})=>document.body.dataset.p7Theme===theme&&document.body.dataset.p7Surface===surface,{theme,surface});
-   measurements.push({surface,theme,width,height,applyMs:Math.round(performance.now()-start)});
+   const paint=await page.evaluate(async()=>{await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));return {heap:performance.memory?.usedJSHeapSize??null,art:document.body.style.getPropertyValue('--p7-gauge-art')}});
+   measurements.push({surface,theme,width,height,applyMs:Math.round(performance.now()-start),heapBytes:paint.heap});
    assert.equal(await page.locator('body').getAttribute(surface==='drive'?'data-pro-profile':'data-pro-home-layout'),surface==='drive'?'navigation':'smart');
    await panel.locator('.runtime-close').click();await panel.waitFor({state:'hidden'});
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'overflow '+surface+' '+theme);

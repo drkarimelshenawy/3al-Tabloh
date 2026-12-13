@@ -250,7 +250,9 @@
   function open(){
    tap=null;down=null;
    if(!safe()||returning||standby.open||gated())return;
-   present(prefs,false);
+   const R=root.TablohAppearanceRuntime,p=R?.current('autohome')?.appearance;
+   // Appearance does not change the legacy idle, wake, touch, widget or media policy.
+   present(preferences(R?.standbyPreferences(prefs,p)||prefs),false);
   }
   function present(config,draft){
    shown=config;previewing=draft;standby.dataset.theme=shown.theme;standby.dataset.size=shown.size;standby.dataset.palette=shown.palette;
@@ -366,6 +368,7 @@
   };
   form.onsubmit=e=>{
    e.preventDefault();if(!safe()){settings.close();return}
+   const R=root.TablohAppearanceRuntime;if(R?.current('autohome')){if(!R.deactivate('autohome'))return;doc.dispatchEvent(new CustomEvent('tabloh-p7-appearance-changed',{detail:{surface:'autohome'}}));}
    prefs=draft();
    try{root.localStorage.setItem(key,JSON.stringify(prefs))}catch{}
    tap=null;down=null;settings.close();bumpIdle();

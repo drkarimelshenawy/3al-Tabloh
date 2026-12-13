@@ -42,8 +42,16 @@
   dial.setAttribute('aria-hidden','true');dial.hidden=true;
   for(let i=0;i<12;i++){const tick=make('i','pro-home-tick');tick.style.setProperty('--pro-angle',i*30+'deg');dial.append(tick)}
   const hour=make('span','pro-home-hand is-hour'),minute=make('span','pro-home-hand is-minute');
-  dial.append(hour,minute);clockHost.append(dial);
+  const second=make('span','pro-home-hand is-second');second.hidden=true;dial.append(hour,minute,second);clockHost.append(dial);
   const timeModes=new Map(['12','24'].map(format=>[format,new Intl.DateTimeFormat(doc.documentElement.lang,{hour:'2-digit',minute:'2-digit',hour12:format==='12'})]));
+  const proFormatters=new Map();
+  function proTime(p,now){
+   const locale=p.digits==='arabic'?'ar-EG-u-nu-arab':doc.documentElement.lang+'-u-nu-latn';
+   const key=[locale,p.clockFormat,p.seconds].join(':');
+   if(!proFormatters.has(key))proFormatters.set(key,new Intl.DateTimeFormat(locale,{hour:'2-digit',minute:'2-digit',...(p.seconds?{second:'2-digit'}:{}),hour12:p.clockFormat==='12'}));
+   return proFormatters.get(key).format(now);
+  }
+  let secondsTimer=0;
   function paintTime({epoch=Date.now(),originalText}={}){
    const now=new Date(epoch),p=root.TablohAppearanceRuntime?.current('autohome')?.appearance;
    const baseClock=clockPrefs;
@@ -52,13 +60,19 @@
    dial.hidden=clockPrefsEffective.mode!=='analog';
    time.classList.toggle('pro-home-clock-sr',!dial.hidden);
    date.hidden=!clockPrefsEffective.date;
-   if(clockPrefsEffective.format!=='original')time.textContent=timeModes.get(clockPrefsEffective.format).format(now);
+   if(p)time.textContent=proTime(p,now);
+   else if(clockPrefsEffective.format!=='original')time.textContent=timeModes.get(clockPrefsEffective.format).format(now);
    else if(originalText)time.textContent=originalText;
-   if(!dial.hidden){hour.style.setProperty('--pro-angle',(now.getHours()%12*30+now.getMinutes()/2)+'deg');minute.style.setProperty('--pro-angle',now.getMinutes()*6+'deg')}
+   second.hidden=dial.hidden||!p?.seconds;
+   if(!dial.hidden){hour.style.setProperty('--pro-angle',(now.getHours()%12*30+now.getMinutes()/2)+'deg');minute.style.setProperty('--pro-angle',now.getMinutes()*6+'deg');if(!second.hidden)second.style.setProperty('--pro-angle',now.getSeconds()*6+'deg')}
+   root.clearTimeout(secondsTimer);secondsTimer=0;
+   if(p?.seconds&&!doc.hidden)secondsTimer=root.setTimeout(()=>paintTime(),1000-Date.now()%1000+15);
   }
   let lastTick={epoch:Date.now(),originalText:time.textContent};
   root.addEventListener('tabloh-cockpit-clock',e=>{lastTick=e.detail;paintTime(lastTick)});
   paintTime();
+  doc.addEventListener('visibilitychange',()=>{root.clearTimeout(secondsTimer);secondsTimer=0;if(!doc.hidden)paintTime()});
+  root.addEventListener('pagehide',()=>root.clearTimeout(secondsTimer));
   const miniKey='3al-tabloh:autohome:pro-mini-map:v1';
   let mini=false;try{mini=root.localStorage.getItem(miniKey)==='yes'}catch{}
   const arrangementKey=KEY+':cards';

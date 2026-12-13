@@ -20,3 +20,12 @@ body[data-p7-mode=amoled]{background:#000!important}
 body[data-p7-surface][data-p7-mode=dark-blue] :is(.auto-cluster,.precision-home-clock){background-image:linear-gradient(155deg,color-mix(in srgb,var(--p7-surface) calc(var(--p7-dim)*100%),transparent),var(--p7-bg)),var(--p7-wall),var(--p7-material);background-size:cover;background-position:center}
 body[data-p7-surface][data-p7-mode=amoled] :is(.auto-cluster,.precision-home-clock){background-image:none!important;background-color:#000}
 :root[data-p7-surface=app] .pg7-preview-art{background-image:linear-gradient(155deg,color-mix(in srgb,var(--p7-surface) 85%,transparent),var(--p7-bg)),var(--p7-wall);background-size:cover}
+
+/* Decorate only the static layers; existing live scale, cursor, speed and clock hands remain on top. */
+body[data-p7-surface=drive] .approved-speedometer-live{--as-ink:var(--p7-ink);--as-muted:var(--p7-muted);--as-tick:var(--p7-muted);--as-accent:var(--p7-accent);--as-cursor:var(--p7-ink);--as-track:var(--p7-edge);--as-bezel:var(--p7-edge);--as-inner:var(--p7-surface)}
+body[data-p7-surface=drive][data-p7-mode=dark-blue] .approved-speedometer-live:is([data-face=pro-classic],[data-face=pro-digital]) .approved-speedometer-frame::before{background:var(--p7-gauge-art) center/contain no-repeat,var(--as-face)}
+body[data-p7-surface=drive][data-p7-mode=light] .approved-speedometer-live .approved-speedometer-frame::before{background:var(--p7-surface);box-shadow:none}
+body[data-p7-surface=drive][data-p7-mode=amoled] .approved-speedometer-live .approved-speedometer-frame::before{background:#000;box-shadow:none}
+body[data-p7-surface=autohome][data-p7-mode=dark-blue] .pro-home-analog{background-image:var(--p7-clock-art);background-size:contain;background-position:center;background-repeat:no-repeat}
+body[data-p7-surface=autohome] .pro-home-hand.is-second{position:absolute;inset:10% 49.5% 50%;width:1%;background:var(--p7-accent);transform-origin:50% 100%;transform:rotate(var(--pro-angle,0deg));pointer-events:none}
+body[data-p7-surface=autohome] .pro-home-hand.is-second[hidden]{display:none!important}

@@ -39,7 +39,7 @@ jobs:
         run: |
           node tests/phase07-studio-browser.cjs
           node tests/phase07-premium-browser.cjs
-      - name: Asset and paint verification
+      - name: Asset SHA-256, decode and paint verification
         if: success() || failure()
         env:
           NODE_PATH: ${{ runner.temp }}/tabloh-browser/node_modules
