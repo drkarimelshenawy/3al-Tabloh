@@ -159,7 +159,7 @@ function init(){
  }
  host.append(saveNotice);
  const R=global.TablohAppearanceRuntime;
- R?.controls(host,mode,{studioPath:'../design-studio/index.html',allowed:()=>allowed()&&(mode==='drive'?global.TablohCockpitLayout?.canEdit?.()===true:global.TablohProHomeAppearance?.canEdit?.()===true),apply:()=>{apply();sync();d.dispatchEvent(new CustomEvent('tabloh-p7-appearance-changed',{detail:{surface:mode}}))}});
+ R?.controls(host,mode,{studioPath:'../design-studio/index.html',allowed:()=>allowed()&&(mode==='drive'?global.TablohCockpitLayout?.canEdit?.()===true:global.TablohProHomeAppearance?.canEdit?.()===true),apply:()=>d.dispatchEvent(new CustomEvent('tabloh-p7-appearance-changed',{detail:{surface:mode}}))});
  apply();sync();
 }
 global.TablohCockpitAppearance=Object.freeze({

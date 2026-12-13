@@ -164,15 +164,29 @@ async function main(){
    await navigateReady('https://localhost/design-studio/index.html?surface=drive',
     "location.pathname.includes('/design-studio/')&&!!document.querySelector('#field-theme')&&!!window.TablohDesignStudio&&!!window.TablohAppearanceIntegration",'Studio');
    assert.equal(await cdp.evaluate("document.querySelector('#field-surface').value"),'drive');
-   await cdp.evaluate("(()=>{const s=document.querySelector('#field-theme');s.value='luxury';s.dispatchEvent(new Event('change',{bubbles:true}));document.querySelector('#surface-save').click();return true})()",30000);
+   await cdp.evaluate("(()=>{localStorage.setItem('3al-tabloh:cockpit:guide:v1:drive','done');const s=document.querySelector('#field-theme');s.value='luxury';s.dispatchEvent(new Event('change',{bubbles:true}));document.querySelector('#surface-save').click();return true})()",30000);
    await until('Saved Android profile missing',()=>cdp.evaluate("TablohAppearanceIntegration.loadProfile(localStorage,'drive')?.theme==='luxury'"),{ms:30000});
    console.log('Phase 07 Android: saved Studio profile verified');
    await navigateReady('https://localhost/cockpit/index.html?mode=drive',
     "location.pathname.includes('/cockpit/')&&!!document.querySelector('[data-p7-controls]')&&window.TablohCockpitLayout?.canEdit?.()===true",'Drive');
-   await cdp.evaluate("(()=>{document.querySelector('[data-p7-controls]').querySelectorAll('button')[1].click();return true})()",30000);
-   await until('Packaged Pro live surface did not activate',()=>cdp.evaluate("document.body.dataset.p7Surface==='drive'&&document.body.dataset.p7Theme==='luxury'"),{ms:30000});
-   await cdp.evaluate("(()=>{document.querySelector('[data-p7-controls]').querySelectorAll('button')[2].click();return true})()",30000);
-   await until('Packaged Pro rollback did not complete',()=>cdp.evaluate("!document.body.dataset.p7Theme"),{ms:30000});
+   const visible=selector=>"(function(){const b=document.querySelector("+JSON.stringify(selector)+");return !!(b&&b.getClientRects().length&&!b.disabled&&!b.closest('[hidden]')&&getComputedStyle(b).visibility==='visible')})()";
+   const clickVisible=async(selector,label)=>{
+    await until(label+' control not visible',()=>cdp.evaluate(visible(selector),8000),{ms:30000});
+    // Acknowledge CDP before the click triggers layout/native events.
+    assert.equal(await cdp.evaluate("(()=>{const b=document.querySelector("+JSON.stringify(selector)+");if(!b||b.disabled)return false;setTimeout(()=>b.click(),100);return true})()",10000),true);
+    console.log('Phase 07 Android: '+label+' click armed');
+   };
+   const panel='#driveLauncherPanel',applyButton='[data-p7-controls] [data-p7-action="apply"]';
+   if(!await cdp.evaluate("!!document.querySelector('#driveLauncherPanel')?.open"))await clickVisible('.auto-dock [data-auto-action=settings]','settings');
+   await until('Drive settings not open',()=>cdp.evaluate("!!document.querySelector('#driveLauncherPanel')?.open"),{ms:30000});
+   if(!await cdp.evaluate(visible(applyButton)))await clickVisible(panel+' [data-settings-section=theme]','theme section');
+   await clickVisible(applyButton,'apply saved appearance');
+   await until('Packaged Pro live surface did not activate',()=>cdp.evaluate("document.body.dataset.p7Surface==='drive'&&document.body.dataset.p7Theme==='luxury'&&TablohAppearanceRuntime.active(localStorage,'drive')?.appearance.theme==='luxury'",8000),{ms:45000});
+   console.log('PASS Android activated persisted appearance');
+   await clickVisible('[data-p7-controls] [data-p7-action="revert"]','revert appearance');
+   await until('Packaged Pro rollback did not complete',()=>cdp.evaluate("!document.body.dataset.p7Theme&&TablohAppearanceRuntime.active(localStorage,'drive')===null",8000),{ms:45000});
+   await clickVisible(panel+' .runtime-close','close settings');
+   await until('Drive settings did not close',()=>cdp.evaluate("!document.querySelector('#driveLauncherPanel')?.open"),{ms:30000});
    console.log('PASS packaged Android Design Studio, saved profile, actual Drive appearance and rollback');
   }
   // Page.navigate acknowledges the real document request instead of racing a script's destroyed context.

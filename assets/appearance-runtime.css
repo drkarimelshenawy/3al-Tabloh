@@ -29,3 +29,20 @@ body[data-p7-surface=drive][data-p7-mode=amoled] .approved-speedometer-live .app
 body[data-p7-surface=autohome][data-p7-mode=dark-blue] .pro-home-analog{background-image:var(--p7-clock-art);background-size:contain;background-position:center;background-repeat:no-repeat}
 body[data-p7-surface=autohome] .pro-home-hand.is-second{position:absolute;inset:10% 49.5% 50%;width:1%;background:var(--p7-accent);transform-origin:50% 100%;transform:rotate(var(--pro-angle,0deg));pointer-events:none}
 body[data-p7-surface=autohome] .pro-home-hand.is-second[hidden]{display:none!important}
+
+/* Final production face treatment: keep native speed source, calibrations and warning DOM. */
+body[data-p7-surface=drive][data-p7-mode=dark-blue][data-cockpit-gauge=hybrid] .hero-tile .dial{background:var(--p7-gauge-art) center/contain no-repeat,var(--p7-bg)}
+body[data-p7-surface=drive] .hero-tile .dial[data-approved-speedometer] .dial-inner b{color:var(--p7-ink);text-shadow:none}
+body[data-p7-surface=drive] .hero-tile .dial[data-approved-speedometer] .dial-inner span{color:var(--p7-muted)}
+body[data-p7-surface=drive][data-p7-face=retro-analog] .hero-tile .dial[data-approved-speedometer] .dial-inner b,
+body[data-p7-surface=drive][data-p7-face=luxury-analog] .hero-tile .dial[data-approved-speedometer] .dial-inner b{font-family:Georgia,serif;letter-spacing:-.045em}
+body[data-p7-surface=drive][data-p7-face=retro-analog] .approved-speedometer-live .as-number,
+body[data-p7-surface=drive][data-p7-face=luxury-analog] .approved-speedometer-live .as-number{font-family:Georgia,serif}
+body[data-p7-surface=drive][data-p7-face=linear] .hero-tile .dial{border-radius:6px}
+body[data-p7-surface=drive][data-p7-face=linear] .drive-sport-track i{border-radius:0}
+body[data-p7-surface=autohome][data-p7-clock=future] .precision-home-clock #time{font-family:ui-monospace,monospace}
+body[data-p7-surface=autohome][data-p7-clock=sport] .precision-home-clock #time{font-weight:800;font-style:italic}
+body[data-p7-surface=autohome][data-p7-clock=retro] .precision-home-clock .pro-home-analog{border-color:var(--p7-accent)}
+body[data-p7-surface][data-p7-motion="0"] :is(.drive-gauge-needle,.drive-sport-track i::before,.approved-speedometer .as-trace,.pro-home-hand){transition:none!important;animation:none!important}
+body[data-p7-surface] #media-center :is(button,select,input){accent-color:var(--p7-accent)}
+body[data-p7-surface] #obd-health :is(button,select,input){accent-color:var(--p7-accent)}

@@ -36,6 +36,8 @@ const server=http.createServer((req,res)=>{
    const paint=await page.evaluate(async()=>{await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));return {heap:performance.memory?.usedJSHeapSize??null,art:document.body.style.getPropertyValue('--p7-gauge-art')}});
    measurements.push({surface,theme,width,height,applyMs:Math.round(performance.now()-start),heapBytes:paint.heap});
    assert.equal(await page.locator('body').getAttribute(surface==='drive'?'data-pro-profile':'data-pro-home-layout'),surface==='drive'?'navigation':'smart');
+   if(surface==='drive'&&theme==='motorsport'){assert.equal(await page.locator('body').getAttribute('data-cockpit-gauge'),'sport-bar');assert.equal(await page.locator('body').getAttribute('data-p7-face'),'linear')}
+   if(surface==='drive'&&['luxury','retro'].includes(theme))assert.equal(await page.locator('body').getAttribute('data-p7-face'),theme+'-analog');
    await panel.locator('.runtime-close').click();await panel.waitFor({state:'hidden'});
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'overflow '+surface+' '+theme);
    assert.equal(await page.locator('#media-center').count(),1);

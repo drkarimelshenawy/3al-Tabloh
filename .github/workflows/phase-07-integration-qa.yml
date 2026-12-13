@@ -44,7 +44,7 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/tabloh-browser/node_modules
         run: node tests/phase07-production-browser.cjs
-      - name: Actual integrated live surface matrix and measurements
+      - name: Actual integrated live surface matrix, geometry and measurements
         if: success() || failure()
         env:
           NODE_PATH: ${{ runner.temp }}/tabloh-browser/node_modules

@@ -22,7 +22,7 @@
   else delete state[surface];
   storage.setItem(key,JSON.stringify({version:1,surfaces:state}));
  }
- const gaugeMap={theme:'theme',ring:'hybrid',analog:'pro-classic',digital:'pro-digital',linear:'pro-sport',minimal:'pro-minimal',motorcycle:'pro-classic',dual:'hybrid',hud:'blue-hud','luxury-analog':'pro-classic','retro-analog':'pro-classic'};
+ const gaugeMap={theme:'theme',ring:'hybrid',analog:'pro-classic',digital:'pro-digital',linear:'sport-bar',minimal:'pro-minimal',motorcycle:'pro-classic',dual:'hybrid',hud:'blue-hud','luxury-analog':'pro-classic','retro-analog':'pro-classic'};
  function gauge(p){const id=p.gauge==='theme'?C.themes[p.theme].face:p.gauge;return gaugeMap[id]||'theme'}
  function shell(surface,t){return surface==='drive'?(t.mode==='light'?'day-sport':'night-gt'):(t.mode==='light'?'studio':'lounge')}
  function local(){try{return globalThis.localStorage}catch{return null}}
@@ -59,19 +59,25 @@
   if(['ring','analog','dual','motorcycle'].includes(face))return 'signature-steel';
   return null;
  }
- const vars=['bg','surface','ink','muted','accent','edge','button-ink','radius','wall','material','dim','gauge-art','clock-art'];
+ const vars=['bg','surface','ink','muted','accent','edge','button-ink','radius','wall','material','dim','gauge-art','clock-art','motion'];
+ const painted=new WeakMap();
  function paint(node,surface,result=current(surface)){
   if(!node)return;
-  if(!result){delete node.dataset.p7Surface;delete node.dataset.p7Theme;delete node.dataset.p7Mode;for(const k of vars)node.style.removeProperty('--p7-'+k);return}
-  const t=result.tokens;
+  const before=painted.get(node);
+  if(before&&before.surface===surface&&before.result===result)return;
+  if(!result){for(const key of ['p7Surface','p7Theme','p7Mode','p7Face','p7Motion','p7Clock'])delete node.dataset[key];for(const k of vars)node.style.removeProperty('--p7-'+k);painted.set(node,{surface,result});return}
+  const t=result.tokens,p=result.appearance;
   node.dataset.p7Surface=surface;node.dataset.p7Theme=t.theme;node.dataset.p7Mode=t.mode;
+  node.dataset.p7Face=p.gauge==='theme'?C.themes[p.theme].face:p.gauge;
+  node.dataset.p7Clock=p.clock;node.dataset.p7Motion=String(t.motion);
   const rgb=t.accent.slice(1).match(/../g).map(s=>parseInt(s,16)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);
   const luminance=.2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2];
   const face=faceArtwork(result.appearance,t);
   const clockFaces={analog:'minimal',luxury:'luxury',retro:'retro'};
   const clock=t.artwork&&t.mode==='dark-blue'&&t.theme!=='minimal'&&Object.hasOwn(clockFaces,result.appearance.clock)?clockFaces[result.appearance.clock]:null;
-  const values={'gauge-art':assetBase&&face?'url("'+assetBase+'gauge-frames/'+face+'.webp")':'none','clock-art':assetBase&&clock?'url("'+assetBase+'clock-faces/'+clock+'.webp")':'none',bg:t.background,surface:t.surface,ink:t.ink,muted:t.muted,accent:t.accent,edge:`color-mix(in srgb,${t.muted} 42%,${t.surface})`,'button-ink':luminance>.179?'#000':'#fff',radius:t.radius+'px',...artwork(result)};
+  const values={'gauge-art':assetBase&&face?'url("'+assetBase+'gauge-frames/'+face+'.webp")':'none','clock-art':assetBase&&clock?'url("'+assetBase+'clock-faces/'+clock+'.webp")':'none',bg:t.background,surface:t.surface,ink:t.ink,muted:t.muted,accent:t.accent,edge:`color-mix(in srgb,${t.muted} 42%,${t.surface})`,'button-ink':luminance>.179?'#000':'#fff',radius:t.radius+'px',motion:t.motion+'ms',...artwork(result)};
   for(const [k,v] of Object.entries(values))node.style.setProperty('--p7-'+k,v);
+  painted.set(node,{surface,result});
  }
  function controls(host,surface,{allowed=()=>true,apply=()=>{},studioPath='design-studio/index.html'}={}){
   if(!host||host.querySelector('[data-p7-controls]'))return;
@@ -87,6 +93,7 @@
   const use=button(t('تطبيق التصميم المحفوظ','Apply saved design'),()=>{if(!can())return;try{changeLocal(surface,true);apply();refresh()}catch{info.textContent=t('تعذّر التطبيق؛ احفظ تصميم الواجهة أولًا.','Could not apply; save the surface design first.')}});
   const revert=button(t('الرجوع للمظهر السابق','Return to previous appearance'),()=>{if(!can())return;try{changeLocal(surface,false);apply();refresh()}catch{info.textContent=t('تعذّر الرجوع','Could not restore previous appearance')}});
   const open=button(t('فتح الاستوديو','Open Design Studio'),()=>{if(can())globalThis.location.assign(studioPath+'?surface='+surface)});
+  open.dataset.p7Action='open';use.dataset.p7Action='apply';revert.dataset.p7Action='revert';
   wrap.append(h,note,open,use,revert,info);host.append(wrap);refresh();wrap.addEventListener('p7-refresh',refresh);
  }
  function diagnostics(){const root=globalThis.document?.documentElement;if(root)paint(root,'app',current('app'))}
