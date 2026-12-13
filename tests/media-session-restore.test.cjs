@@ -69,3 +69,25 @@ test('restore panel renders a bookmark without touching player until explicit cl
  assert.deepEqual(calls,[['restorePosition','opaque-01',41000]]);
  assert.match(host.children[0].textContent,/Playback remains manual/);
 });
+
+test('a native bookmark retains bounded queue metadata, not document permissions or URIs',()=>{
+ const native={loaded:true,id:'opaque-01',queue:[{id:'opaque-01',title:'Song',uri:'content://private'},{id:'content://secret',title:'bad'},...Array.from({length:40},(_,i)=>({id:'id-'+i,title:'Track'}))]};
+ const saved=restore.fromEvent({source:'local',id:'android-opaque-01',title:'Song',positionMs:41000},native,at);
+ assert.equal(saved.queue.length,29);
+ assert.deepEqual(saved.queue[0],{id:'opaque-01',title:'Song'});
+ assert.doesNotMatch(JSON.stringify(saved),/content:\/\//);
+ assert.equal(restore.restore(saved,{native:{error:'LOCAL_PLAYER_UNAVAILABLE'}}).action,'connection-unavailable');
+ assert.equal(restore.restore(saved,{native:null}).action,'reselect');
+ assert.equal(restore.shouldAutoplay(saved),false);
+});
+test('deleting media data does not immediately recreate the current observed bookmark',()=>{
+ const fs=require('node:fs'),vm=require('node:vm');
+ const doc=new EventTarget(),root=new EventTarget(),store=new Map();
+ Object.assign(doc,{getElementById:()=>null,documentElement:{lang:'en'}});
+ Object.assign(root,{document:doc,localStorage:{getItem:key=>store.get(key),setItem:(key,value)=>store.set(key,value),removeItem:key=>store.delete(key)}});
+ vm.runInContext(fs.readFileSync(require.resolve('../cockpit/media-session-restore.js'),'utf8'),vm.createContext(root));
+ const publish=id=>{const e=new Event('tabloh-media-session');e.detail={id,source:'app',title:'Track'};root.dispatchEvent(e)};
+ publish('one');assert.equal(store.has(restore.KEY),true);
+ store.delete(restore.KEY);root.dispatchEvent(new Event('tabloh-media-deleted'));publish('one');
+ assert.equal(store.has(restore.KEY),false);publish('two');assert.equal(store.has(restore.KEY),true);
+});
