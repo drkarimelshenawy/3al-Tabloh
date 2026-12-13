@@ -227,13 +227,13 @@ function init(){
    if(showNativeLocal(nativeState()))return;
    if(prefs.mode==='local'&&(!live||player.getAttribute('src'))){showLocal();return}
    if(prefersLocal()){showLocal();return}
-   if(!supported()){access=false;player.getAttribute('src')&&prefs.mode!=='fixed'?showLocal():showFallback();return}
+   if(!supported()){access=false;lastSessions=[];player.getAttribute('src')&&prefs.mode!=='fixed'?showLocal():showFallback();return}
    const response=live?await live.snapshot():await native().mediaSessions();
    if(disposed||doc.hidden||revision!==prefsRevision)return;
    if(showNativeLocal(nativeState()))return;
    if(prefersLocal()){showLocal();return}
    access=response?.access===true;
-   lastSessions=Array.isArray(response?.sessions)?response.sessions:[];
+   lastSessions=access&&Array.isArray(response?.sessions)?response.sessions:[];
    const session=access?(live?chooseLive(response?.sessions):selectSession(response?.sessions,prefs.mode||'auto',prefs.defaultApp)):null;
    if(session){
     selected=session;describeSession(session);
@@ -242,6 +242,7 @@ function init(){
    }else{showFallback()}
   }catch{
    if(disposed||doc.hidden||revision!==prefsRevision)return;
+   lastSessions=[];
    if(live&&selected&&Date.now()-lastGoodAt<6000){stale=true;setDriveState('reconnecting');detail.textContent=say('جارٍ إعادة الاتصال بالمشغّل…','Reconnecting to player…');seek.disabled=true;play.disabled=true;for(const name of ['previous','next']){const b=media.querySelector('.precision-media-'+name);if(b)b.disabled=true}}
    else{if(!live)access=false;if(player.getAttribute('src')&&prefs.mode!=='fixed')showLocal();else showFallback()}
   }
@@ -544,9 +545,9 @@ function init(){
   const observed=nativeState();
   const current=source==='native-local'&&observed?.loaded
    ?{source:'local',id:'android-'+observed.id,title:observed.title,artist:'',playing:observed.playing,positionMs:observed.positionMs}
-   :source==='remote'&&selected
-   ?{source:'app',id:selected.id,title:selected.title||labels.get(selected.packageName)||'',artist:selected.artist||'',playing:selected.playing===true,positionMs:Number.isFinite(selected.position)?selected.position:0}
-   :source==='local'
+   :source==='remote'&&selected&&!stale
+   ?{source:'app',id:selected.id,title:selected.title||labels.get(selected.packageName)||'',artist:selected.artist||'',playing:selected.playing===true,canPlay:selected.canPlay===true,canPause:selected.canPause===true,canNext:selected.canNext===true,canPrevious:selected.canPrevious===true,canSeek:selected.canSeek===true,positionMs:Number.isFinite(selected.position)?selected.position:0}
+   :source==='local'&&player.getAttribute('src')
     ?{source:'local',id:'local',title:(player.dataset.kind==='radio'?player.dataset.name:file?.name)||'',artist:player.dataset.kind==='radio'?say('راديو إنترنت','Internet radio'):'',playing:!!player.getAttribute('src')&&!player.paused,positionMs:Math.round((player.currentTime||0)*1000)}
     :null;
   const decision=sessionEvent(published,current,Date.now());
@@ -623,15 +624,16 @@ function sessionDetail(state){
  const position=Number.isFinite(input.positionMs)?Math.max(0,Math.min(24*3600*1000,Math.round(input.positionMs))):0;
  return {source:['local','app'].includes(input.source)?input.source:'app',
   id:cleanText(input.id,80),title:cleanText(input.title,120),artist:cleanText(input.artist,80),
-  playing:input.playing===true,positionMs:position};
+  playing:input.playing===true,positionMs:position,
+  ...(input.source==='app'&&['canPlay','canPause','canNext','canPrevious','canSeek'].some(k=>Object.hasOwn(input,k))?Object.fromEntries(['canPlay','canPause','canNext','canPrevious','canSeek'].map(k=>[k,input[k]===true])):{})};
 }
 // Emit on a real change, and on a coarse position step while playing. A tick
 // that changed nothing must not publish anything.
 function sessionEvent(previous,next,now){
  const detail=sessionDetail(next);
- if(!detail.id)return {emit:false,detail:null};
+ if(!detail.id)return previous?{emit:true,detail:null,reason:'cleared'}:{emit:false,detail:null};
  if(!previous)return {emit:true,detail,reason:'first'};
- const changed=previous.id!==detail.id||previous.playing!==detail.playing||previous.source!==detail.source||previous.title!==detail.title;
+ const changed=previous.id!==detail.id||previous.playing!==detail.playing||previous.source!==detail.source||previous.title!==detail.title||['canPlay','canPause','canNext','canPrevious','canSeek'].some(k=>previous[k]!==detail[k]);
  const moved=Math.abs((detail.positionMs||0)-(previous.positionMs||0))>=5000;
  return {emit:Boolean(changed||moved),detail,reason:changed?'changed':moved?'position':'none',at:Number.isFinite(now)?now:null};
 }
