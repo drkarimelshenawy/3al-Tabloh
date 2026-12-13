@@ -30,7 +30,8 @@
    dial?.setAttribute('aria-label',current?current.source.toUpperCase()+': '+Math.round(current.kmh)+' km/h':say('السرعة غير متاحة','Speed unavailable'));
    const description=doc.getElementById('gpsDescription');if(description)description.textContent=current?say('مصدر السرعة الحالي: ','Current speed source: ')+current.source.toUpperCase():say('لا توجد قراءة حديثة موثوقة.','No fresh reliable speed reading.');
    status.textContent=current?say('المصدر الحالي: ','Current source: ')+current.source.toUpperCase():say('لا توجد قراءة حديثة موثوقة للمصدر المحدد. شغّل GPS أو قراءات OBD عند الحاجة.','No fresh reading for the selected source. Enable GPS or OBD readings when needed.');
-   root.dispatchEvent(new CustomEvent('tabloh-speed',{detail:current}));
+   // Preserve the real acquisition timestamp; the repaint timer is not a new sample.
+   root.dispatchEvent(new CustomEvent('tabloh-speed',{detail:current?{...current,timestamp:readings[current.source].timestamp}:null}));
   }
   select.addEventListener('change',()=>{mode=select.value;try{root.localStorage.setItem('3al-tabloh:speed-source:v1',mode)}catch{}render()});
   root.addEventListener('tabloh-speed-reading',event=>{const x=event.detail;if(!x||!Object.hasOwn(MAX_AGE,x.source))return;producers[x.source][typeof x.producer==='string'?x.producer:'default']=x;render()});
