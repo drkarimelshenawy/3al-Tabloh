@@ -119,3 +119,31 @@ test('native source-loss handler is exact-item guarded, read-only and has no aut
  assert.match(errors,/ERROR_CODE_IO_FILE_NOT_FOUND|ERROR_CODE_IO_NO_PERMISSION/);
  assert.doesNotMatch(errors,/ERROR_CODE_DECODER|ERROR_CODE_PARSING/);
 });
+
+test('bridge snapshot failure clears stale playback and a later snapshot recovers without playing',async()=>{
+ let fail=false,controls=0;
+ const native={snapshot:async()=>{if(fail)throw Error('offline');return {loaded:true,id:'live',playing:true}},control:async()=>{controls++}};
+ const api=create({bridge:()=>native,getDocument:()=>({body:{dataset:{}}}),emit:()=>{}});
+ await api.refresh();assert.equal(api.read().playing,true);
+ fail=true;await api.refresh();assert.equal(api.read().loaded,false);assert.equal(api.read().error,'LOCAL_PLAYER_UNAVAILABLE');
+ await assert.rejects(api.command('play'),/LOCAL_PLAYER_UNAVAILABLE/);
+ fail=false;await api.refresh();assert.equal(api.read().id,'live');assert.equal(controls,0);
+});
+test('an optional output listener failure leaves exactly one working state listener',async()=>{
+ let callback,subscriptions=0,removed=0;
+ const native={addListener:async(name,on)=>{if(name==='outputsChanged')throw Error('denied');subscriptions++;callback=on;return {remove:async()=>{removed++}}},snapshot:async()=>({loaded:false}),outputs:async()=>({available:true,devices:['speaker']})};
+ const api=create({bridge:()=>native,getDocument:()=>({body:{dataset:{}}}),emit:()=>{}});
+ await api.mount();await api.mount();assert.equal(subscriptions,1);
+ callback({loaded:true,id:'live'});assert.equal(api.read().id,'live');
+ await api.unmount();assert.equal(removed,1);
+ callback({loaded:true,id:'stale'});assert.equal(api.read().id,'live');
+});
+test('late observer registration from a previous mount cannot overwrite the new player',async()=>{
+ let resolveOld,oldCallback,newCallback,removed=0,count=0;
+ const native={addListener:(_,cb)=>{count++;if(count===1){oldCallback=cb;return new Promise(r=>{resolveOld=r})}newCallback=cb;return Promise.resolve({remove:async()=>{}})},snapshot:async()=>({loaded:false})};
+ const api=create({bridge:()=>native,getDocument:()=>({body:{dataset:{}}}),emit:()=>{}});
+ const first=api.mount();await api.unmount();await api.mount();
+ newCallback({loaded:true,id:'new'});oldCallback({loaded:true,id:'old'});
+ resolveOld({remove:async()=>{removed++}});await first;
+ assert.equal(api.read().id,'new');assert.equal(removed,1);await api.unmount();
+});
