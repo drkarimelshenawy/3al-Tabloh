@@ -12,15 +12,15 @@
   const cache=new Map(),pending=new Map();let epoch=0;
   function clear(){epoch++;cache.clear();pending.clear()}
   async function get(id){
-   const state=read();if(!state?.loaded||state.id!==id||!state.artworkAvailable)return '';
+   const state=read();if(!state?.loaded||state.id!==id||!state.artworkAvailable)return null;
    if(cache.has(id)){const value=cache.get(id);cache.delete(id);cache.set(id,value);return value}
    if(pending.has(id))return pending.get(id);
    const before=epoch;
    const task=Promise.resolve().then(()=>fetch(id)).then(value=>{
     const current=read(),src=safeArtwork(value?.dataUrl);
-    if(before!==epoch||!current?.loaded||current.id!==id||!current.artworkAvailable)return '';
+    if(before!==epoch||!current?.loaded||current.id!==id||!current.artworkAvailable||value?.id&&value.id!==id||!src)return null;
     cache.set(id,src);while(cache.size>max)cache.delete(cache.keys().next().value);return src;
-   }).catch(()=> '').finally(()=>{if(pending.get(id)===task)pending.delete(id)});
+   }).catch(()=> null).finally(()=>{if(pending.get(id)===task)pending.delete(id)});
    pending.set(id,task);return task;
   }
   return {get,clear};
