@@ -186,6 +186,7 @@
   const pstate=x=>({granted:say('مسموح','Granted'),denied:say('مرفوض','Denied'),prompt:say('لم يتم السماح بعد','Not yet granted'),approximate:say('تقريبي فقط','Approximate only')})[x?.state]||unknown;
   if(!result){add(say('الفحص','Checkup'),say('تعذرت القراءة؛ لا يوجد تغيير في الإعدادات.','Reading timed out; settings were not changed.'));return}
   add(say('بطارية الجهاز','Device battery'),result.battery?result.battery.percent+'% · '+(result.battery.charging?say('يشحن','Charging'):say('لا يشحن','Not charging')):unknown);
+  if(result.battery&&typeof win.CustomEvent==='function'&&typeof win.dispatchEvent==='function')win.dispatchEvent(new win.CustomEvent('tabloh-device-power-check',{detail:{low:result.battery.low,at:Date.now()}}));
   if(result.battery?.low)add(say('اقتراح الطاقة','Power suggestion'),say('اشحن الجهاز عند التوقف؛ لن يتم إيقاف الرحلة أو الملاحة تلقائيًا.','Charge while parked; trips and navigation will not be stopped automatically.'));
   add(say('مساحة تخزين التطبيق المقدرة (ليست مساحة الجهاز)','Estimated app origin quota use (not device storage)'),result.storage?result.storage.usedPercent+'%':unknown);
   if(result.storage?.limited)add(say('اقتراح التخزين','Storage suggestion'),say('راجع التنزيلات من مديرها الحالي؛ لن يُحذف شيء تلقائيًا.','Review downloads in their existing manager; nothing is deleted automatically.'));
@@ -193,6 +194,7 @@
   add(say('صلاحية الإشعارات','Notification permission'),pstate(result.notifications));
   add(say('حالة الشبكة','Network status'),result.network==='offline'?say('الجهاز يبلغ عن عدم الاتصال','Device reports offline'):say('الوصول للإنترنت غير متحقق','Internet reachability unverified'));
   add(say('توفير البيانات المبلغ عنه','Reported data saver'),result.dataSaver===null?unknown:result.dataSaver?say('مفعّل','On'):say('غير مفعّل','Off'));
+  if(result.dataSaver===true||result.network==='offline')add(say('اقتراح الاتصال','Connection suggestion'),say('استخدم الخرائط المحفوظة إن كانت تغطي المسار، وأجّل التنزيلات الاختيارية. لا يتم تبديل شبكة OBD أو إيقاف الملاحة.','Use saved maps if they cover the route and defer optional downloads. OBD network and navigation are not changed.'));
   add(say('الحرارة والبلوتوث','Thermal status and Bluetooth'),unknown);
   const note=doc.createElement('p');note.textContent=say('لقطة وقت الفحص فقط، بدون طلب صلاحيات أو قياس حرارة أو تعديل إعدادات.','Snapshot at check time only; no permission prompts, thermal measurement or settings changes.');out.append(note);
  };
