@@ -2211,7 +2211,7 @@
    if(mapIsVisible()&&!nativeMap)refreshMapOverlays();
    compass?.setGuidance(guiding&&!['idle','preview','arrived'].includes(phase));
    setText(turnIcon,nextTurn&&Object.hasOwn(turnGlyphs,nextTurn.direction)?turnGlyphs[nextTurn.direction]:'');
-   const summary={phase,source:route?.source||(route?(offlineMode?'downloaded':'online'):null),destination:route?selectedText.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g,'').slice(0,160):'',instruction:cue.textContent,turnDirection:turn?.direction??null,turnLabel:turn&&!en?turn.label:null,distanceLabel:distanceLabel.textContent,tripLabel:progress.textContent,turnKey:nextTurn?routeRevision+':'+stepIndex:null,points:route?summaryPoints:[],nextTurn,routeIndex:routeIndex};
+   const summary={phase,routeRevision,source:route?.source||(route?(offlineMode?'downloaded':'online'):null),destination:route?selectedText.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g,'').slice(0,160):'',instruction:cue.textContent,turnDirection:turn?.direction??null,turnLabel:turn&&!en?turn.label:null,distanceLabel:distanceLabel.textContent,tripLabel:progress.textContent,turnKey:nextTurn?routeRevision+':'+stepIndex:null,points:route?summaryPoints:[],nextTurn,routeIndex:routeIndex};
    const {points,...state}=summary;const signature=JSON.stringify([routeRevision,state]);
    if(signature!==summarySignature){summarySignature=signature;root.dispatchEvent(new CustomEvent('tabloh-drive-navigation-summary',{detail:summary}))}
   }

@@ -45,7 +45,7 @@ public class TablohTripPlugin extends Plugin {
     }
     @PluginMethod public void control(PluginCall call){
         String command=call.getString("command");
-        if(!java.util.Arrays.asList("start","pause","resume","finish","options","navigation").contains(command)){call.reject("invalid-trip-command");return;}
+        if(!java.util.Arrays.asList("start","pause","resume","finish","finishAutomatic","options","navigation").contains(command)){call.reject("invalid-trip-command");return;}
         if(("start".equals(command)||"resume".equals(command))&&getContext().checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION)!=PackageManager.PERMISSION_GRANTED){call.reject("precise-location-required");return;}
         if(("start".equals(command)||"resume".equals(command))&&Build.VERSION.SDK_INT>=33&&getContext().checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED){call.reject("notification-permission-required");return;}
         if("start".equals(command)){
@@ -57,11 +57,17 @@ public class TablohTripPlugin extends Plugin {
             }catch(Exception incomplete){call.reject("trip-storage-unreadable");return;}
         }
         Intent intent=new Intent(getContext(),TablohTripService.class).setAction(command);
+        if("finishAutomatic".equals(command)){
+            String id=call.getString("expectedTripId",""),vehicle=call.getString("vehicleId","");
+            Long requested=call.getLong("requestedAt");long now=System.currentTimeMillis();
+            if(!TablohTripService.alive||!id.matches("[a-f0-9-]{36}")||vehicle.isEmpty()||vehicle.length()>96||requested==null||requested>now||requested<now-3000){call.reject("automatic-finish-unavailable");return;}
+            intent.putExtra("expectedTripId",id);intent.putExtra("requestedAt",requested.longValue());
+        }
         Double lat=call.getDouble("destinationLat"),lon=call.getDouble("destinationLon");
         if(lat!=null&&lon!=null&&Double.isFinite(lat)&&Double.isFinite(lon)&&Math.abs(lat)<=90&&Math.abs(lon)<=180){intent.putExtra("destinationLat",lat.doubleValue());intent.putExtra("destinationLon",lon.doubleValue());}
         intent.putExtra("vehicleId",call.getString("vehicleId"));intent.putExtra("vehicleLabel",call.getString("vehicleLabel",""));
         intent.putExtra("background",call.getBoolean("background",false));intent.putExtra("extraNotifications",call.getBoolean("extraNotifications",false));
         intent.putExtra("recordRoute",call.getBoolean("recordRoute",false));intent.putExtra("statistics",call.getBoolean("statistics",true));
-        getActivity().runOnUiThread(()->{try{if(Build.VERSION.SDK_INT>=26)getContext().startForegroundService(intent);else getContext().startService(intent);JSObject reply=new JSObject();reply.put("requested",true);call.resolve(reply);}catch(Exception e){call.reject("trip-service-start-denied");}});
+        getActivity().runOnUiThread(()->{try{if("finishAutomatic".equals(command)){if(!TablohTripService.alive){call.reject("automatic-finish-unavailable");return;}getContext().startService(intent);}else if(Build.VERSION.SDK_INT>=26)getContext().startForegroundService(intent);else getContext().startService(intent);JSObject reply=new JSObject();reply.put("requested",true);call.resolve(reply);}catch(Exception e){call.reject("trip-service-start-denied");}});
     }
 }

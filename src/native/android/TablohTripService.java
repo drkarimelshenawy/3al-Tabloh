@@ -232,6 +232,22 @@ public class TablohTripService extends Service implements LocationListener {
         String command=intent==null?"recover":intent.getAction();
         if("trip-storage-unreadable".equals(state.optString("error"))){stopSelf();return START_NOT_STICKY;}
         try{
+            if("finishAutomatic".equals(command)){
+                long requested=intent.getLongExtra("requestedAt",-1),now=System.currentTimeMillis();
+                long at=lastGoodFix==null?-1:lastGoodFix.getElapsedRealtimeNanos(),age=SystemClock.elapsedRealtimeNanos()-at;
+                if(!running||!"running".equals(state.optString("phase"))||state.has("error")
+                        ||!state.optString("id").equals(intent.getStringExtra("expectedTripId"))
+                        ||!state.optString("vehicleId").equals(intent.getStringExtra("vehicleId"))
+                        ||requested<0||requested>now||now-requested>3000
+                        ||lastGoodFix==null||at<=0||age<0||age>5_000_000_000L
+                        ||!lastGoodFix.hasAccuracy()||lastGoodFix.getAccuracy()>25
+                        ||!lastGoodFix.hasSpeed()||!Float.isFinite(lastGoodFix.getSpeed())
+                        ||lastGoodFix.getSpeed()<0||lastGoodFix.getSpeed()>0.55f){
+                    if(!running)stopSelf();
+                    return START_NOT_STICKY;
+                }
+                command="finish";
+            }
             if("start".equals(command)){
                 if(running||"running".equals(state.optString("phase"))||"paused".equals(state.optString("phase"))){notifyState();return START_NOT_STICKY;}
                 String vehicle=intent.getStringExtra("vehicleId");if(vehicle==null||vehicle.isEmpty()||vehicle.length()>96)throw new IllegalArgumentException("vehicle-required");
