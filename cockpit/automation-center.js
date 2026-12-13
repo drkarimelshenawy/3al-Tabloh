@@ -1,0 +1,139 @@
+/* Phase 08: local suggestion rules; no automatic native actions. */
+(function(root,factory){if(typeof module==='object'&&module.exports)module.exports=factory(require('../intelligence/core.js'));else if(root.TablohIntelligenceCore)root.document.addEventListener('DOMContentLoaded',()=>factory(root.TablohIntelligenceCore).mount(root));})(globalThis,function factory(core){
+ 'use strict';
+ const EVENTS=Object.freeze(['obd.connected','obd.lost','gps.lost','gps.restored','internet.lost','trip.ended']);
+ const ACTIONS=Object.freeze(['suggest.health','suggest.parking','suggest.maps']);
+ const CONDITIONS=Object.freeze(['always','offline','obd-disconnected']);
+ const KEY='3al-tabloh:automation-center:v1';
+ function normalize(value){
+  if(!value||value.version!==1||!Array.isArray(value.rules)||value.rules.length>20||typeof value.enabled!=='boolean')throw Error('invalid-automation-settings');
+  const ids=new Set();
+  const rules=value.rules.map(r=>{
+   if(!r||typeof r.id!=='string'||!/^r[0-9]{1,12}$/.test(r.id)||ids.has(r.id)||!EVENTS.includes(r.when)||!ACTIONS.includes(r.action)||!CONDITIONS.includes(r.condition)||typeof r.enabled!=='boolean')throw Error('invalid-automation-rule');
+   ids.add(r.id);return {id:r.id,when:r.when,action:r.action,condition:r.condition,enabled:r.enabled};
+  });
+  return {version:1,enabled:value.enabled,rules};
+ }
+ function defaults(){return {version:1,enabled:false,rules:[
+  {id:'r1',when:'obd.lost',action:'suggest.health',condition:'always',enabled:false},
+  {id:'r2',when:'gps.lost',action:'suggest.health',condition:'always',enabled:false},
+  {id:'r3',when:'internet.lost',action:'suggest.maps',condition:'offline',enabled:false},
+  {id:'r4',when:'trip.ended',action:'suggest.parking',condition:'always',enabled:false}
+ ]}}
+ function createSession({clock=Date.now,onSuggestion=()=>{}}={}){
+  const handlers=Object.fromEntries(ACTIONS.map(action=>[action,()=>{onSuggestion(action);return true}]));
+  const engine=core.createAutomation({clock,handlers,maxHistory:50,cooldownMs:60000});
+  const bus=core.createBus({clock,maxEntries:256});
+  let config=defaults(),states={},context={},counter=0,epoch=0,delivery=Promise.resolve([]);
+  bus.subscribe('*',event=>{const mark=epoch,snapshot={...context};delivery=engine.run(event,snapshot).then(rows=>mark===epoch?rows:[])});
+  function configure(value){config=normalize(value);engine.setEnabled(false);engine.setRules(config.rules.map(r=>({id:r.id,when:r.when,action:r.action,enabled:r.enabled,priority:0,conditions:r.condition==='offline'?[{key:'internet',equals:false}]:r.condition==='obd-disconnected'?[{key:'obd',equals:false}]:[]})));engine.setEnabled(config.enabled);reset();return config}
+  function reset(){states={};context={};epoch++;}
+  function edge(key,value,on,off){
+   const previous=states[key];states[key]=value;
+   if(previous===undefined||previous===value)return null;
+   return value===true?on:off;
+  }
+  function observe(channel,detail){
+   if(!config.enabled)return Promise.resolve([]);
+   let type=null;
+   if(channel==='obd'&&typeof detail?.connected==='boolean'){
+    context.obd=detail.connected;type=edge('obd',detail.connected,'obd.connected','obd.lost');
+   }else if(channel==='network'){
+    context.internet=detail===false?false:undefined;
+    type=edge('network',detail===false?false:true,null,'internet.lost');
+   }else if(channel==='gps'){
+    const f=detail?.fix,now=clock();
+    const good=['tracking','located'].includes(detail?.phase)&&Number.isSafeInteger(f?.timestamp)&&f.timestamp<=now&&now-f.timestamp<=15000&&Number.isFinite(f.accuracy)&&f.accuracy>0&&f.accuracy<=50&&f.approximatePermission!==true;
+    const lost=['denied','unavailable','error','error-active','unsupported'].includes(detail?.phase);
+    if(good||lost)type=edge('gps',good,'gps.restored','gps.lost');
+    else if(detail?.phase==='stopped')delete states.gps;
+   }else if(channel==='trip'){
+    const phase=detail?.error?null:detail?.phase;
+    if(['running','paused'].includes(phase))states.trip=true;
+    else if(phase==='finished'){if(states.trip===true)type='trip.ended';states.trip=false}
+    else delete states.trip;
+   }
+   if(!type)return Promise.resolve([]);
+   const event={id:'edge:'+ ++counter,source:'cockpit',type,at:clock()};
+   const outcome=bus.publish(event);return outcome.status==='delivered'?delivery:Promise.resolve([]);
+  }
+  async function simulate(ruleId){
+   const rule=config.rules.find(r=>r.id===ruleId);
+   if(!rule)return [];
+   // Separate engine prevents simulation changing production history or cooldown.
+   const preview=core.createAutomation({clock,handlers:Object.fromEntries(ACTIONS.map(a=>[a,()=>{throw Error('dry-run-only')}]))});
+   preview.setRules([{id:rule.id,when:rule.when,action:rule.action,enabled:true,conditions:rule.condition==='offline'?[{key:'internet',equals:false}]:rule.condition==='obd-disconnected'?[{key:'obd',equals:false}]:[]}]);
+   return preview.run({id:'preview',source:'preview',type:rule.when,at:clock()},{...context},{dryRun:true});
+  }
+  return Object.freeze({configure,observe,reset,simulate,history:engine.history,clearHistory:engine.clearHistory});
+ }
+ function mount(win){
+  const doc=win.document,panel=doc?.getElementById('gpsPanel');if(!panel||!core)return;
+  const en=()=>doc.documentElement.lang==='en',say=(a,b)=>en()?b:a;
+  const names={
+   'obd.connected':['اتصال OBD','OBD connected'],'obd.lost':['انقطاع OBD','OBD disconnected'],'gps.lost':['فقد GPS','GPS lost'],'gps.restored':['استعادة GPS','GPS restored'],'internet.lost':['انقطاع الشبكة','Device offline'],'trip.ended':['انتهاء الرحلة','Trip finished'],
+   'suggest.health':['اقتراح فحص النظام','Suggest system checkup'],'suggest.parking':['اقتراح حفظ الركنة بعد التوقف','Suggest parking after stopping'],'suggest.maps':['اقتراح مراجعة الخرائط غير المتصلة','Suggest reviewing offline maps'],
+   always:['بدون شرط إضافي','No additional condition'],offline:['الجهاز يبلغ عن عدم الاتصال','Device reports offline'],'obd-disconnected':['محول OBD غير متصل','OBD disconnected'],
+   executed:['تم تسجيل الاقتراح','Suggestion recorded'],'would-run':['كان سيُسجل اقتراح','Would record suggestion'],'unknown-condition':['الشرط غير متحقق','Condition unverified'],'condition-false':['الشرط غير مستوفى','Condition false'],cooldown:['فترة منع التكرار','Cooldown'],conflict:['تعارض','Conflict'],duplicate:['مكرر','Duplicate']
+  };
+  const label=x=>names[x]?.[en()?1:0]||say('غير متاح','Unavailable');
+  const el=(tag,text)=>{const n=doc.createElement(tag);if(text)n.textContent=text;return n};
+  const section=el('details');section.dataset.automationCenter='true';section.append(el('summary',say('مركز الأتمتة الذكية','Smart Automation Center')));
+  const note=el('p',say('اقتراحات محلية فقط أثناء فتح الشاشة. لا تشغيل تلقائي للخدمات أو حفظ موقع أو تغيير مركبة. عدّل القواعد بعد الركن.','Local suggestions only while the screen is open. No automatic service launch, location save or vehicle change. Edit rules while parked.'));
+  const controls=el('div'),rows=el('div'),history=el('div'),status=el('p');status.setAttribute('role','status');
+  const global=el('input');global.type='checkbox';const master=el('label');master.append(global,doc.createTextNode(say(' تفعيل الأتمتة',' Enable automation')));
+  const add=el('button',say('إضافة قاعدة','Add rule')),clear=el('button',say('مسح سجل الجلسة','Clear session history'));add.type=clear.type='button';
+  controls.append(master,add,clear);section.append(note,controls,rows,status,history);panel.append(section);
+  let config=defaults(),moving=false;
+  try{const raw=win.localStorage.getItem(KEY);if(raw)config=normalize(JSON.parse(raw))}catch{status.textContent=say('الإعدادات غير متاحة؛ الأتمتة متوقفة.','Settings unavailable; automation is off.')}
+  const session=createSession();
+  session.configure(config);
+  const running=()=>!doc.hidden&&['drive','autohome'].includes(doc.body?.dataset.runtime)&&!doc.documentElement.dataset.managedCockpitBlocked;
+  const editing=()=>running()&&section.open&&panel.open&&!moving&&doc.body.dataset.drivingSafety!=='active';
+  function drawHistory(){
+   history.replaceChildren();
+   if(!editing())return;
+   history.append(el('p',say('سجل الجلسة (آخر 50 نتيجة، لا يُحفظ بعد الإغلاق)','Session history (last 50 results, not saved after closing)')));
+   for(const entry of session.history().slice().reverse())history.append(el('p',label(entry.eventType)+' · '+label(entry.action)+' · '+label(entry.result)));
+  }
+  function save(next){
+   if(!editing())return;
+   try{const valid=normalize(next);win.localStorage.setItem(KEY,JSON.stringify(valid));config=valid;session.configure(config);status.textContent='';render()}
+   catch{status.textContent=say('تعذر حفظ الإعدادات؛ لم يتم تفعيل التغيير.','Settings could not be saved; change not applied.');render()}
+  }
+  function modify(id,patch){save({...config,rules:config.rules.map(r=>r.id===id?{...r,...patch}:r)})}
+  function selector(title,values,value,change){
+   const l=el('label',title+' '),select=el('select');
+   for(const v of values){const option=el('option',label(v));option.value=v;select.append(option)}
+   select.value=value;select.onchange=()=>change(select.value);l.append(select);return l;
+  }
+  function render(){
+   global.checked=config.enabled;rows.replaceChildren();
+   controls.hidden=rows.hidden=!editing();
+   if(!editing()){history.replaceChildren();return}
+   for(const rule of config.rules){
+    const row=el('div'),enabled=el('input'),check=el('label');enabled.type='checkbox';enabled.checked=rule.enabled;enabled.onchange=()=>modify(rule.id,{enabled:enabled.checked});
+    check.append(enabled,doc.createTextNode(say(' مفعلة',' Enabled')));
+    const preview=el('button',say('محاكاة','Simulate')),remove=el('button',say('حذف القاعدة','Delete rule'));preview.type=remove.type='button';
+    preview.onclick=async()=>{if(!editing())return;const result=await session.simulate(rule.id);if(editing())status.textContent=say('المحاكاة: ','Simulation: ')+label(result[0]?.result)};
+    remove.onclick=()=>save({...config,rules:config.rules.filter(x=>x.id!==rule.id)});
+    row.append(check,selector(say('عندما','When'),EVENTS,rule.when,when=>modify(rule.id,{when})),selector(say('إذا','If'),CONDITIONS,rule.condition,condition=>modify(rule.id,{condition})),selector(say('نفّذ اقتراحًا','Then suggest'),ACTIONS,rule.action,action=>modify(rule.id,{action})),preview,remove);rows.append(row);
+   }
+   add.disabled=config.rules.length>=20;drawHistory();
+  }
+  global.onchange=()=>save({...config,enabled:global.checked});
+  add.onclick=()=>{let i=1;while(config.rules.some(r=>r.id==='r'+i))i++;save({...config,rules:[...config.rules,{id:'r'+i,when:'obd.lost',action:'suggest.health',condition:'always',enabled:false}]})};
+  clear.onclick=()=>{if(editing()){session.clearHistory();drawHistory()}};
+  const receive=(channel,detail)=>{if(running()&&config.enabled)void session.observe(channel,detail).then(()=>{if(editing())drawHistory()})};
+  for(const [event,channel] of [['tabloh-obd-readings','obd'],['tabloh-gps-fix','gps'],['tabloh-trip-summary','trip']])win.addEventListener(event,e=>receive(channel,e.detail));
+  win.addEventListener('offline',()=>receive('network',false));win.addEventListener('online',()=>receive('network',true));
+  win.addEventListener('tabloh-speed',e=>{const next=Number.isFinite(e.detail?.kmh)&&e.detail.kmh>2;if(next!==moving){moving=next;status.textContent='';render()}});
+  section.addEventListener('toggle',render);panel.addEventListener('toggle',render);
+  const reset=()=>{session.reset();status.textContent='';render()};
+  doc.addEventListener('visibilitychange',()=>{reset();if(!doc.hidden)receive('network',win.navigator?.onLine)});
+  win.addEventListener('pagehide',reset);
+  if(win.MutationObserver&&doc.body)new win.MutationObserver(render).observe(doc.body,{attributes:true,attributeFilter:['data-driving-safety']});
+  receive('network',win.navigator?.onLine);render();
+ }
+ return Object.freeze({normalize,defaults,createSession,mount});
+});
