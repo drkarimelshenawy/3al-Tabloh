@@ -39,6 +39,31 @@
       "source": "device system fonts",
       "license": "not redistributed",
       "redistribution": "not bundled"
+    },
+    {
+      "id": "premium-v2-materials",
+      "source": "design-studio/premium.css",
+      "author": "project implementation",
+      "license": "original CSS and gradients",
+      "redistribution": "subject to project release approval",
+      "attribution": "none external"
+    },
+    {
+      "id": "premium-v2-icons",
+      "source": "design-studio/premium.js",
+      "author": "project implementation",
+      "license": "original vector paths",
+      "redistribution": "subject to project release approval",
+      "attribution": "none external"
+    },
+    {
+      "id": "existing-project-wordmark",
+      "source": "assets/studio/header-logo.webp",
+      "author": "3al-Tabloh project",
+      "license": "existing project branding",
+      "redistribution": "unchanged repository asset",
+      "attribution": "3al-Tabloh",
+      "size_bytes": 54144
     }
   ],
   "excluded": [

@@ -27,4 +27,6 @@ jobs:
       - name: Studio browser matrix
         env:
           NODE_PATH: ${{ runner.temp }}/tabloh-browser/node_modules
-        run: node tests/phase07-studio-browser.cjs
+        run: |
+          node tests/phase07-studio-browser.cjs
+          node tests/phase07-premium-browser.cjs

@@ -1,0 +1,123 @@
+/* Studio workbench, kept separate from production cockpit and launcher. */
+:root{background:#070d17;color:#f1f6fd;--studio-border:#344862;--shell:#101c2d;--blue:#71baff;accent-color:#71baff}
+body{max-width:1680px;padding:clamp(12px,2vw,28px)}
+body>header{align-items:center;justify-content:start;margin-bottom:16px;padding:0 0 12px}
+header>div{flex:1}
+header p{margin:.25rem 0;font-size:.84rem}
+.brand{width:clamp(84px,12vw,148px);height:auto;max-width:28%;border-radius:8px;object-fit:contain}
+.workbench{grid-template-columns:168px minmax(240px,.8fr) minmax(330px,1.15fr);gap:14px}
+.workbench>*{scroll-margin-top:12px}
+#studio-nav{grid-column:1;grid-row:1 / span 3;position:sticky;top:12px;display:grid;gap:5px}
+#studio-nav :is(button,a){display:flex;gap:9px;align-items:center;text-align:start;padding:8px;width:100%;color:inherit;border:1px solid transparent;border-radius:8px;min-height:44px;text-decoration:none;background:#0d1726;font-size:.88rem}
+#studio-nav svg,#launcher-preview svg{width:20px;height:20px;flex:none;color:var(--blue)}
+#studio-nav [aria-pressed=true],#studio-nav :is(button,a):hover{border-color:#598abd;background:#182d48}
+:where(button,a,input,select,textarea):focus-visible{outline:3px solid #ffb66d;outline-offset:2px}
+.controls{background:var(--shell);border-color:var(--studio-border);border-radius:14px;padding:14px}
+#design-library{grid-column:2;grid-row:1}
+#preview{grid-column:3;grid-row:1;position:static;padding:clamp(10px,1.3vw,22px);overflow:clip}
+#settings{grid-column:2/-1;grid-row:3}
+#settings #fields{grid-template-columns:repeat(auto-fit,minmax(145px,1fr))}
+#vehicle-library{grid-column:2/-1;grid-row:2}
+.gallery-heading{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+#gallery-count{color:#b9cadd;font-variant-numeric:tabular-nums}
+.gallery-search{margin-block-end:12px;color:#c2d0e0}
+.design-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.design-card{display:grid;grid-template-rows:auto 1fr;min-width:0;background:#0c1625;border-color:#394c66;padding:4px;color:#eaf2fd;text-align:start}
+.design-card>span{align-self:center;padding:5px 7px;font-size:.82rem;line-height:1.25;overflow-wrap:anywhere}
+.design-card[aria-pressed=true]{border-color:#79baff;box-shadow:inset 0 0 0 1px #79baff}
+.design-art{background:radial-gradient(ellipse at 50% 70%,var(--surface),var(--bg) 75%);color:var(--ink);border-radius:6px;min-width:0;min-height:66px;aspect-ratio:1.85;display:grid;align-content:center;justify-items:center;position:relative;overflow:hidden}
+.design-art[data-mode=amoled]{background:#000}
+.design-art svg{display:block;width:100%;height:auto;max-height:100px}
+.design-art small{font-size:.62rem;text-align:center}
+.design-art b{font-size:clamp(1.06rem,2vw,1.75rem)}
+.design-art[data-background] span{font-size:1.4rem;font-weight:750}
+.technical-sample{width:78%;font-size:1.15rem;text-align:center}
+.technical-track{display:block}
+.surface-controls{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:12px}
+.surface-controls button,#open-standby{min-height:44px;font-size:.78rem}
+.surface-controls button[aria-pressed=true]{background:#25466d;border-color:#8ebffa;color:#fff}
+.preview .dashboard{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;direction:ltr}
+.preview .dashboard>.panel{grid-row:auto;grid-column:auto;min-height:0;margin:0}
+.preview .dashboard>.gauge,.preview .dashboard>.tach{padding:0;align-content:center}
+.preview .dashboard>.gauge svg,.tach svg{width:100%;max-width:none}
+.preview .dashboard>.gauge{grid-column:1/-1}
+.preview .dashboard>.tach{display:none}
+.preview[data-surface=drive] .dashboard>.tach{display:grid}
+.preview[data-surface=drive] .dashboard>.gauge{grid-column:auto}
+.preview[data-surface=drive] .dashboard>.clock,.preview[data-surface=drive] .dashboard>.standby{display:none}
+.preview[data-surface=drive] .dashboard>.vehicle{grid-column:1/-1}
+.preview[data-surface=drive] .dashboard>.vehicle svg{max-width:180px}
+.preview[data-surface=drive] .technical-heading label{display:flex}
+.preview[data-surface=autohome] .dashboard>.clock{grid-row:1;grid-column:1/-1;min-height:94px}
+.preview[data-surface=autohome] .dashboard>.gauge{display:none}
+.preview[data-surface=autohome] .dashboard>.standby{display:none}
+#launcher-preview{display:none}
+.preview[data-surface=autohome] #launcher-preview{display:grid;grid-row:2;grid-column:1/-1;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;direction:inherit}
+#launcher-preview div{display:grid;place-items:center;align-content:center;gap:5px;background:var(--surface);color:var(--ink);font-size:.72rem;min-height:64px;text-align:center;border:1px solid color-mix(in srgb,var(--muted) 33%,transparent);border-radius:10px}
+#launcher-preview svg{color:var(--ink)}
+.preview[data-theme=signature] .dashboard>.gauge{background:radial-gradient(ellipse at 50% 68%,color-mix(in srgb,var(--accent) 26%,var(--surface)),var(--bg) 78%);border-top-width:1px}
+.preview[data-theme=luxury] .dashboard>.gauge,.preview[data-theme=luxury] .dashboard>.tach{background:radial-gradient(ellipse at 50% 78%,color-mix(in srgb,var(--accent) 24%,var(--surface)),var(--bg) 77%);border-radius:14px}
+.preview[data-theme=motorsport] .dashboard>.gauge{grid-column:1/-1;clip-path:polygon(0 0,96% 0,100% 16%,100% 100%,4% 100%,0 84%);border-inline-start:3px solid var(--accent)}
+.preview[data-theme=motorsport][data-surface=drive] .dashboard>.tach,.preview[data-theme=motorsport][data-surface=drive] .dashboard>.vehicle{grid-column:auto}
+.preview[data-theme=future] .dashboard>.gauge,.preview[data-theme=future] .dashboard>.tach{background:linear-gradient(140deg,var(--surface),color-mix(in srgb,#9d7aff 16%,var(--bg)));clip-path:polygon(7% 0,93% 0,100% 14%,100% 86%,93% 100%,7% 100%,0 86%,0 14%)}
+.preview[data-theme=minimal] .dashboard{gap:14px}
+.preview[data-theme=minimal] .dashboard>.panel{background:transparent}
+.preview[data-theme=retro] .dashboard>.gauge,.preview[data-theme=retro] .dashboard>.tach{background:linear-gradient(135deg,var(--surface),var(--bg));border-radius:22px}
+.preview[data-layout=focus] .dashboard>.vehicle,.preview[data-layout=focus] .dashboard>.standby,.preview[data-layout=minimal] .dashboard>.vehicle{display:none}
+.preview[data-layout=focus][data-surface=drive] .dashboard>.gauge{grid-column:1/-1}
+.preview[data-layout=focus][data-surface=drive] .dashboard>.tach{display:none}
+.preview[data-orientation=portrait] .dashboard{grid-template-columns:1fr}
+.preview[data-orientation=portrait] .dashboard>.panel{grid-column:1}
+.preview[data-orientation=portrait] .dashboard>#launcher-preview{grid-template-columns:repeat(2,minmax(0,1fr))}
+.preview[data-mode=amoled] .dashboard>.panel,.preview[data-mode=amoled] .design-art{background:#080808}
+.metrics{grid-template-columns:repeat(auto-fit,minmax(min(100%,115px),1fr))}
+.metric{min-height:100px}
+.metric small{color:var(--muted)}
+#open-standby{margin-block-start:9px}
+#standby-dialog{width:min(94vw,1050px);max-height:94vh;border:1px solid #46627e;border-radius:16px;padding:12px;background:#111c2a;color:#fff}
+#standby-dialog::backdrop{background:#000b}
+#standby-dialog header{padding:0;margin:0 0 8px}
+#standby-screen{min-height:min(68vh,550px);display:grid;place-content:center;justify-items:center;text-align:center;gap:10px;overflow:hidden}
+#standby-screen b{font-size:clamp(2.7rem,11vw,8rem);font-variant-numeric:tabular-nums;line-height:1}
+#standby-screen svg{width:min(66vw,430px);height:auto;max-height:45vh}
+#standby-screen[data-face=analog] svg{max-width:280px}
+#standby-screen[data-face=scenic]:not([data-mode=amoled]),.design-art[data-face=scenic]:not([data-mode=amoled]){
+ background:radial-gradient(ellipse at 65% 64%,color-mix(in srgb,var(--accent) 30%,transparent),transparent 35%),linear-gradient(150deg,transparent 60%,var(--bg) 60%),linear-gradient(36deg,var(--surface) 42%,transparent 42%),linear-gradient(var(--bg),var(--surface))
+}
+.preview[data-background=mountain]{background:linear-gradient(143deg,transparent 52%,color-mix(in srgb,var(--accent) 16%,var(--bg)) 52% 67%,transparent 67%),linear-gradient(35deg,var(--bg) 45%,transparent 45%),linear-gradient(var(--bg),var(--surface))}
+.preview[data-mode=amoled],#standby-screen[data-mode=amoled]{background:#000}
+.vehicle-workspace{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(240px,1fr);gap:12px}
+.vehicle-detail{background:radial-gradient(ellipse at 50% 44%,#293e56,#0c1726 78%);padding:12px;border:1px solid var(--studio-border);border-radius:14px;align-self:start;min-width:0}
+.library .vehicle-detail h3{margin-block:0}
+.vehicle-detail svg{width:100%;height:auto;max-height:230px}
+.vehicle-detail p{color:#c3d4e7;font-size:.82rem}
+.vehicle-detail .actions{gap:4px}
+.vehicle-detail button[aria-pressed=true]{border-color:#8ac7ff}
+.swatch{min-width:44px;display:grid;place-items:center}
+.swatch::after{content:'';display:block;width:18px;height:18px;border-radius:50%;background:var(--paint);border:1px solid #d2e1f2}
+.library #catalog{grid-template-columns:repeat(auto-fit,minmax(min(100%,126px),1fr))}
+#save{background:#77b9ff;color:#0c2139}
+@media(max-width:1120px){
+ .workbench{grid-template-columns:minmax(180px,.85fr) minmax(0,1.15fr)}
+ #studio-nav{grid-column:1/-1;grid-row:1;position:static;display:flex;flex-wrap:wrap}
+ #studio-nav :is(button,a){width:auto}
+ #design-library,#preview{grid-row:2}
+ #design-library{grid-column:1}
+ #preview{grid-column:2;width:100%}
+ #vehicle-library{grid-column:1/-1;grid-row:3}
+ #settings{grid-column:1/-1;grid-row:4}
+}
+@media(max-width:690px){
+ .workbench{display:flex;flex-direction:column}
+ .workbench>*{width:100%}
+ #studio-nav{order:0}
+ #preview{order:1}
+ #design-library{order:2}
+ #vehicle-library{order:3}
+ #settings{order:4}
+ .vehicle-workspace{grid-template-columns:1fr}
+ .preview .dashboard{grid-template-columns:1fr}
+ .preview .dashboard>.panel,.preview[data-surface=drive] .dashboard>.panel{grid-column:1}
+ .preview[data-surface=autohome] #launcher-preview{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:370px){#settings #fields{grid-template-columns:1fr}}
