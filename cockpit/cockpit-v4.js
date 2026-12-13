@@ -80,7 +80,8 @@
   function quickState(){
    const waiting=retrying||['request','waiting','recovering'].includes(gpsPhase);
    const retry=['error','error-active','weak','denied'].includes(gpsPhase);
-   quick.hidden=isDrive||!!map||blocked()||!root.TablohGpsScreen||!L;
+   // Drive uses the eye to opt in. After opt-in, keep a recovery action visible if GPS is denied or lost before a map exists.
+   quick.hidden=(isDrive&&!enabled)||!!map||blocked()||!root.TablohGpsScreen||!L;
    quick.disabled=waiting||!safe();
    const label=waiting?t('جارٍ تحديد موقعك…','Finding your location…'):retry?t('إعادة محاولة تحديد الموقع','Retry location'):t('عرض خريطة موقعي','Show my location map');
    const short=doc.body.dataset.runtime==='drive'&&retry?t('إعادة المحاولة','Retry location'):label;
