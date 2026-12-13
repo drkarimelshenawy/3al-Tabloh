@@ -240,6 +240,74 @@
   if(fuel)fuel.litresPer100Km=fuel.distanceKm>0?fuel.litres*100/fuel.distanceKm:null;
   return {used,omitted,elapsedMs:summary.elapsedMs,fuel,patterns};
  }
+ // A streaming accumulator uses only the existing OBD poll. No raw sample history.
+ function createTripFuelCollector(){
+  let previous=null;
+  const reset=()=>{previous=null};
+  function sample(rows,now,startedAt){
+   const pick=(pid,unit,max)=>{
+    const matches=Array.isArray(rows)?rows.filter(r=>r?.pid===pid):[];
+    if(matches.length!==1)return null;
+    const r=matches[0];
+    return r.reading?.unit===unit&&Number.isFinite(r.reading.value)&&r.reading.value>=0&&r.reading.value<=max&&Number.isSafeInteger(r.timestamp)&&r.timestamp>=startedAt&&r.timestamp<=now&&now-r.timestamp<=5000?{at:r.timestamp,value:r.reading.value}:null;
+   };
+   const flow=pick('5E','L/h',3276.75),speed=pick('0D','km/h',255);
+   if(!flow||!speed||Math.abs(flow.at-speed.at)>2000){reset();return null}
+   const pair={flow,speed};
+   if(!previous){previous=pair;return null}
+   const a=previous;
+   if(flow.at<a.flow.at||speed.at<a.speed.at||flow.at===a.flow.at&&flow.value!==a.flow.value||speed.at===a.speed.at&&speed.value!==a.speed.value){reset();return null}
+   if(flow.at===a.flow.at||speed.at===a.speed.at)return null;
+   previous=pair;
+   const dt=flow.at-a.flow.at;
+   if(dt>5000||speed.at-a.speed.at>5000)return null;
+   const hours=dt/3600000;
+   return {start:a.flow.at,end:flow.at,litres:(a.flow.value+flow.value)/2*hours,distanceKm:(a.speed.value+speed.value)/2*hours};
+  }
+  return Object.freeze({sample,reset});
+ }
+ const TRIP_FUEL_KEY='trackedTripFuel:';
+ function validFuelAggregate(value,trip){
+  return value?.schema===1&&value.tripId===trip.id&&value.vehicleId===trip.vehicleId&&value.startedAt===trip.startedAt&&
+   Number.isSafeInteger(value.firstAt)&&Number.isSafeInteger(value.lastAt)&&value.firstAt>=trip.startedAt&&value.lastAt>value.firstAt&&
+   Number.isSafeInteger(value.coveredMs)&&value.coveredMs>0&&value.coveredMs<=value.lastAt-value.firstAt&&Number.isSafeInteger(value.intervals)&&value.intervals>0&&
+   Number.isFinite(value.litres)&&value.litres>=0&&value.litres<=3276.75*value.coveredMs/3600000+1e-7&&
+   Number.isFinite(value.distanceKm)&&value.distanceKm>=0&&value.distanceKm<=255*value.coveredMs/3600000+1e-7;
+ }
+ function mergeTripFuel(trip,old,intervals){
+  if(!/^[a-f0-9-]{36}$/.test(trip?.id||'')||typeof trip.vehicleId!=='string'||!trip.vehicleId||!Number.isSafeInteger(trip.startedAt)||trip.startedAt<=0||!Array.isArray(intervals)||intervals.length>120)throw Error('trip-fuel-invalid');
+  if(old&&!validFuelAggregate(old,trip))throw Error('trip-fuel-conflict');
+  let next=old?{...old}:null;
+  for(const row of intervals){
+   const dt=row?.end-row?.start;
+   if(!Number.isSafeInteger(row?.start)||!Number.isSafeInteger(row?.end)||row.start<trip.startedAt||dt<=0||dt>5000||
+      !Number.isFinite(row.litres)||row.litres<0||row.litres>3276.75*dt/3600000+1e-9||
+      !Number.isFinite(row.distanceKm)||row.distanceKm<0||row.distanceKm>255*dt/3600000+1e-9)throw Error('trip-fuel-invalid');
+   if(next&&row.start<next.lastAt)continue; // Duplicate or overlapping writes never count twice.
+   if(!next)next={schema:1,tripId:trip.id,vehicleId:trip.vehicleId,startedAt:trip.startedAt,firstAt:row.start,lastAt:row.start,coveredMs:0,litres:0,distanceKm:0,intervals:0};
+   next.lastAt=row.end;next.coveredMs+=dt;next.litres+=row.litres;next.distanceKm+=row.distanceKm;next.intervals++;
+  }
+  return next;
+ }
+ async function tripFuelStorage(win,trip,intervals=null){
+  const db=await win.TablohActiveVehicle.open();
+  try{return await new Promise((resolve,reject)=>{
+   const tx=db.transaction(['vehicles','settings'],intervals?'readwrite':'readonly'),settings=tx.objectStore('settings');
+   const car=tx.objectStore('vehicles').get(trip.vehicleId),selected=settings.get('activeVehicleId'),record=settings.get(TRIP_FUEL_KEY+trip.id);
+   let result=null,error=null;
+   record.onsuccess=()=>{
+    try{
+     if(!car.result||selected.result?.value!==trip.vehicleId)throw Error('trip-fuel-scope');
+     const old=record.result?.value??null;
+     if(intervals){
+      const next=mergeTripFuel(trip,old,intervals);
+      if(next){settings.put({id:TRIP_FUEL_KEY+trip.id,value:next,updatedAt:new Date().toISOString()});result=next}
+     }else if(validFuelAggregate(old,trip)&&old.lastAt<=trip.endedAt&&old.coveredMs<=trip.endedAt-trip.startedAt)result=old;
+    }catch(e){error=e;tx.abort()}
+   };
+   tx.oncomplete=()=>resolve(result);tx.onabort=()=>reject(error||tx.error||Error('trip-fuel-storage'));
+  })}finally{db.close()}
+ }
  function sampledFuelCost(evidence,price){
   const litres=evidence?.fuel?.litres;
   return Number.isFinite(litres)&&litres>=0&&Number.isFinite(price)&&price>0&&price<=100000?litres*price:null;
@@ -262,7 +330,7 @@
   if(!allowed()||await profiles.current()!==vehicle||!allowed())return null;
   return tripCaptureEvidence(trip,vehicle,captures,analytics,now);
  }
- if(typeof module==='object'&&module.exports)module.exports={createArrivalFinishGate,tripCaptureEvidence,sampledFuelCost,readTripCaptureEvidence,statistics,tripInspectionWindow,tripInspectionSummaries,readTripInspections,mountTripStatistics,createAutoTripEvidence,autoTripIdle,normalizeEndStopMinutes,endSuggestionScope,normalizeTripMetadata,mirrorTripDecision,finishedTripSummary,recordedTripCsv,routeEvidence,interruptedTripState};
+ if(typeof module==='object'&&module.exports)module.exports={createTripFuelCollector,mergeTripFuel,validFuelAggregate,createArrivalFinishGate,tripCaptureEvidence,sampledFuelCost,readTripCaptureEvidence,statistics,tripInspectionWindow,tripInspectionSummaries,readTripInspections,mountTripStatistics,createAutoTripEvidence,autoTripIdle,normalizeEndStopMinutes,endSuggestionScope,normalizeTripMetadata,mirrorTripDecision,finishedTripSummary,recordedTripCsv,routeEvidence,interruptedTripState};
  async function availableStatsRows(){
   const api=plugin(),rowMap=new Map();let nativeOk=false,mirrorOk=false,partial=false,garage=null;
   if(api)try{
@@ -404,7 +472,7 @@
   const options=cockpit?doc.createElement('details'):section;
   if(cockpit){const title=doc.createElement('summary');title.textContent=say('خيارات تسجيل الرحلة','Trip recording options');options.className='trip-card trip-options';options.append(title);section.append(options)}
   const autoStopKey='3al-tabloh:trip-auto-stop:v1';let autoArmed=true,observedFinish=null;const autoEvidence=createAutoTripEvidence();try{autoArmed=!root.localStorage.getItem(autoStopKey)}catch{}
-  const key='3al-tabloh:trip-preferences:v1';let prefs={statistics:true,route:false,background:false,extraNotifications:false,autoStart:false,endSuggestion:false,endStopMinutes:2};
+  const key='3al-tabloh:trip-preferences:v1';let prefs={statistics:true,route:false,background:false,extraNotifications:false,autoStart:false,recordFuel:false,endSuggestion:false,endStopMinutes:2};
   try{const saved=JSON.parse(root.localStorage.getItem(key)||'{}');for(const name of Object.keys(prefs))if(typeof prefs[name]==='boolean'&&typeof saved[name]==='boolean')prefs[name]=saved[name];prefs.endStopMinutes=normalizeEndStopMinutes(saved.endStopMinutes)}catch{}
   let endEvidence=createAutoTripEvidence({stationaryMs:prefs.endStopMinutes*60000});
   let lastSummarySpeed=null,parkingFinishIntent=null,parkingIntentEpoch=0;
@@ -419,8 +487,8 @@
    if(show!==!endHint.hidden){endHint.hidden=!show;endHint.textContent=show?say('توقف مستمر؛ لو المشوار انتهى، استخدم زر إنهاء بعد الركن. ممكن يكون توقف مؤقت.','Sustained stop; if the trip is over, use Finish once parked. This may be a temporary stop.'):''}
   };
   const stopDuration=doc.createElement('select');
-  for(const [name,label] of [['statistics',say('عرض إحصائيات الرحلة','Display trip statistics')],['route',say('تسجيل المسار','Record route')],['background',say('استمرار الرحلة عند قفل الشاشة أو ترك التطبيق','Continue when screen locks or app is left')],['extraNotifications',say('إشعارات إضافية (إشعار الخدمة إلزامي)','Extra notifications (service notification is required)')],['autoStart',say('بدء تلقائي بعد استمرار حركة موثوقة للمركبة المختارة أثناء فتح وضع القيادة','Auto start after sustained reliable motion for the selected vehicle while Drive is open')],['endSuggestion',say('اقتراح إنهاء الرحلة بعد توقف طويل (دون إنهاء تلقائي)','Suggest finishing after a long stop (never auto-finish)')]]){
-   const labelEl=doc.createElement('label'),input=doc.createElement('input');input.type='checkbox';input.checked=prefs[name];if(cockpit){labelEl.className='trip-option-row';const words=doc.createElement('span');words.className='trip-option-text';words.textContent=label;labelEl.append(words,input)}else labelEl.append(input,doc.createTextNode(label));options.append(labelEl);input.onchange=()=>{prefs[name]=input.checked;if(name==='endSuggestion'){clearEndHint();stopDuration.disabled=!prefs.endSuggestion}if(name==='autoStart')autoEvidence.reset();if(name==='autoStart'&&input.checked){autoArmed=true;try{root.localStorage.removeItem(autoStopKey)}catch{}}try{root.localStorage.setItem(key,JSON.stringify(prefs))}catch{text.textContent=say('تعذر حفظ الخيارات','Could not save preferences')}if(name!=='endSuggestion'&&['running','paused'].includes(current.phase)&&plugin())void control('options',{recordRoute:prefs.route,background:prefs.background,extraNotifications:prefs.extraNotifications}).catch(()=>{text.textContent=say('تعذر تطبيق الخيارات على الرحلة النشطة؛ حاول مجددًا.','Could not apply preferences to the active trip; retry.')})};
+  for(const [name,label] of [['statistics',say('عرض إحصائيات الرحلة','Display trip statistics')],['route',say('تسجيل المسار','Record route')],['background',say('استمرار الرحلة عند قفل الشاشة أو ترك التطبيق','Continue when screen locks or app is left')],['extraNotifications',say('إشعارات إضافية (إشعار الخدمة إلزامي)','Extra notifications (service notification is required)')],['recordFuel',say('حفظ تقدير الوقود تلقائيًا أثناء تسجيل الرحلة ووجود قراءات OBD حية في Drive Mode (الفترات المغطاة فقط)','Automatically save fuel estimates while recording a trip with live OBD in Drive Mode (covered intervals only)')],['autoStart',say('بدء تلقائي بعد استمرار حركة موثوقة للمركبة المختارة أثناء فتح وضع القيادة','Auto start after sustained reliable motion for the selected vehicle while Drive is open')],['endSuggestion',say('اقتراح إنهاء الرحلة بعد توقف طويل (دون إنهاء تلقائي)','Suggest finishing after a long stop (never auto-finish)')]]){
+   const labelEl=doc.createElement('label'),input=doc.createElement('input');input.type='checkbox';input.checked=prefs[name];if(cockpit){labelEl.className='trip-option-row';const words=doc.createElement('span');words.className='trip-option-text';words.textContent=label;labelEl.append(words,input)}else labelEl.append(input,doc.createTextNode(label));options.append(labelEl);input.onchange=()=>{if(name==='recordFuel'&&(doc.hidden||doc.body.dataset.drivingSafety==='active')){input.checked=prefs[name];return}prefs[name]=input.checked;if(name==='recordFuel'&&!prefs.recordFuel)stopFuelCapture();if(name==='endSuggestion'){clearEndHint();stopDuration.disabled=!prefs.endSuggestion}if(name==='autoStart')autoEvidence.reset();if(name==='autoStart'&&input.checked){autoArmed=true;try{root.localStorage.removeItem(autoStopKey)}catch{}}try{root.localStorage.setItem(key,JSON.stringify(prefs))}catch{text.textContent=say('تعذر حفظ الخيارات','Could not save preferences')}if(name!=='endSuggestion'&&name!=='recordFuel'&&['running','paused'].includes(current.phase)&&plugin())void control('options',{recordRoute:prefs.route,background:prefs.background,extraNotifications:prefs.extraNotifications}).catch(()=>{text.textContent=say('تعذر تطبيق الخيارات على الرحلة النشطة؛ حاول مجددًا.','Could not apply preferences to the active trip; retry.')})};
   }
   const durationLabel=doc.createElement('label');if(cockpit)durationLabel.className='trip-option-row';
   durationLabel.append(doc.createTextNode(say('مدة التوقف قبل اقتراح الإنهاء','Stop duration before finish suggestion')));
@@ -433,6 +501,30 @@
   const target=()=>garage.vehicles.find(row=>row.id===tripVehicleId)||garage.active;
   const autoVehicle=()=>portrait()?target()?.id:garage.active?.id;
   const autoContext=()=>!!cockpit&&doc.body.dataset.runtime==='drive'&&prefs.autoStart&&!doc.hidden&&eligible&&autoTripIdle(current)&&!!autoVehicle();
+  const fuelCollector=createTripFuelCollector();let fuelOwner=null,fuelPending=[],fuelWriting=false,fuelLastFlush=0;
+  const fuelStatus=doc.createElement('p');fuelStatus.setAttribute('role','status');if(cockpit&&doc.body.dataset.runtime==='drive')options.append(fuelStatus);
+  function flushFuel(){
+   if(fuelWriting||!fuelOwner||!fuelPending.length)return;
+   const owner=fuelOwner,items=fuelPending.splice(0);fuelWriting=true;fuelLastFlush=Date.now();
+   void tripFuelStorage(root,owner,items).then(result=>{
+    if(result&&fuelOwner?.id===owner.id&&!doc.hidden)fuelStatus.textContent=say('تم حفظ تقدير العينات المغطاة فقط.','Covered-sample estimate saved.');
+   }).catch(()=>{if(!doc.hidden)fuelStatus.textContent=say('تعذر تأكيد حفظ بعض عينات الوقود؛ التغطية جزئية.','Some fuel samples could not be saved; coverage is partial.')}).finally(()=>{fuelWriting=false;if(fuelPending.length>=10)flushFuel()});
+  }
+  function stopFuelCapture(){fuelCollector.reset();flushFuel()}
+  root.addEventListener('tabloh-obd-readings',event=>{
+   const now=Date.now(),s=current,d=event.detail;
+   if(!prefs.recordFuel||!cockpit||doc.body.dataset.runtime!=='drive'||doc.hidden||doc.documentElement.dataset.managedCockpitBlocked||
+      s.phase!=='running'||s.error||!Number.isSafeInteger(s.updatedAt)||s.updatedAt>now||now-s.updatedAt>10000||
+      !Number.isSafeInteger(s.startedAt)||s.startedAt>now||garage.active?.id!==s.vehicleId||d?.vehicleId!==s.vehicleId||d.connected!==true||d.live!==true){stopFuelCapture();return}
+   if(fuelOwner?.id!==s.id||fuelOwner?.vehicleId!==s.vehicleId){
+    stopFuelCapture();if(fuelWriting||fuelPending.length)return;
+    fuelOwner={id:s.id,vehicleId:s.vehicleId,startedAt:s.startedAt};fuelLastFlush=now;
+   }
+   const row=fuelCollector.sample(d.rows,now,s.startedAt);
+   if(!row)return;
+   if(fuelPending.length>=120){fuelCollector.reset();fuelStatus.textContent=say('تغطية الوقود جزئية؛ التخزين مشغول.','Fuel coverage partial; storage busy.');return}
+   fuelPending.push(row);if(fuelPending.length>=10||now-fuelLastFlush>=30000)flushFuel();
+  });
   const arrivalFinish=createArrivalFinishGate();let navForFinish=null,finishAttempt=false;
   const arrivalArm=doc.createElement('button'),arrivalCancel=doc.createElement('button'),arrivalNotice=doc.createElement('p');
   arrivalArm.type=arrivalCancel.type='button';arrivalArm.textContent=say('فعّل إنهاء الرحلة الحالية بعد الوصول','Arm finish after arrival for this trip');arrivalCancel.textContent=say('إلغاء الإنهاء التلقائي','Cancel automatic finish');arrivalCancel.hidden=true;arrivalNotice.setAttribute('role','status');
@@ -542,6 +634,7 @@
    try{
     const s=await status(),active=['running','paused'].includes(s.phase);
     eligible=!s.error;
+    if(!eligible||s.phase!=='running'||!prefs.recordFuel)stopFuelCapture();else if(Date.now()-fuelLastFlush>=30000)flushFuel();
     if(!eligible||s.phase!=='running')clearEndHint();
     if(bar){try{await refreshGarage()}catch{eligible=false;autoEvidence.reset()}drawBar(s)}
     updateEndHint(endScope());
@@ -684,6 +777,14 @@
        metric(say('مدة التسجيل بالدقائق','Recorded minutes'),summary.durationMs===null?missing:fmt.format(summary.durationMs/60000));
        metric(say('المسافة المسجلة كم','Recorded distance km'),summary.distanceM===null?missing:fmt.format(summary.distanceM/1000));
        metric(say('متوسط تقديري خلال التسجيل كم/س','Estimated recorded average km/h'),summary.recordedAverageKmh===null?missing:fmt.format(summary.recordedAverageKmh));
+       const fuelMark=historyRevision;
+       void tripFuelStorage(root,row).then(value=>{if(!value||fuelMark!==historyRevision||!fold.open||!fold.isConnected||!summarySafe())return;
+        metric(say('تقدير الوقود المحفوظ تلقائيًا (لتر؛ عينات فقط)','Automatic saved fuel estimate (L; samples only)'),fmt.format(value.litres));
+        metric(say('زمن تغطية عينات الوقود بالدقائق','Fuel sample coverage minutes'),fmt.format(value.coveredMs/60000));
+        if(value.distanceKm>0)metric(say('استهلاك العينات لتر/١٠٠ كم','Sample consumption L/100 km'),fmt.format(value.litres*100/value.distanceKm));
+        const costLabel=doc.createElement('label'),price=doc.createElement('input'),cost=doc.createElement('p');costLabel.textContent=say('سعر اللتر بالجنيه (اختياري)','Price per litre EGP (optional)');price.type='number';price.min='0.01';price.max='100000';price.step='0.01';costLabel.append(price);price.oninput=()=>{const v=sampledFuelCost({fuel:{litres:value.litres}},price.valueAsNumber);cost.textContent=v===null||!summarySafe()?'':say('تكلفة العينات فقط: ','Sample cost only: ')+fmt.format(v)+say(' جنيه',' EGP')};body.append(costLabel,cost);
+        metric(say('تنبيه','Note'),say('لا تجمع هذا التقدير مع تسجيلات OBD اليدوية؛ قد تتداخل العينات.','Do not add this estimate to manual OBD captures; samples may overlap.'));
+       }).catch(()=>{});
        const purposes={'':say('غير مصنفة','Unclassified'),personal:say('شخصية','Personal'),work:say('عمل','Work'),commute:say('ذهاب للعمل أو الدراسة','Commute'),errand:say('مشاوير','Errands'),maintenance:say('صيانة','Maintenance'),other:say('أخرى','Other'),custom:say('تصنيف مخصص','Custom category')};
        let metadata;try{metadata=normalizeTripMetadata({purpose:row.purpose??'',categoryLabel:row.categoryLabel,notes:row.notes})}catch{metadata=null}
        if(metadata){
@@ -838,8 +939,8 @@
    for(const panel of history.querySelectorAll('.trip-obd-reports[open], .trip-finished-summary[open]')){panel.lastElementChild?.replaceChildren();panel.open=false}
   }
   if(root.MutationObserver&&doc.body)new root.MutationObserver(()=>{if(doc.body.dataset.drivingSafety==='active'){clearEndHint();closeInspectionDetails()}}).observe(doc.body,{attributes:true,attributeFilter:['data-driving-safety']});
-  doc.addEventListener('visibilitychange',()=>{if(doc.hidden){cancelArrival();clearParkingIntent();lastSummarySpeed=null;autoEvidence.reset();clearEndHint();closeInspectionDetails();if(!prefs.background&&current.phase==='running')void control('pause').catch(()=>{})}else{void render();void refreshHistory()}});
-  root.addEventListener('pagehide',()=>{cancelArrival();clearParkingIntent();lastSummarySpeed=null;autoEvidence.reset();clearEndHint();clearInterval(timer);timer=null;if(!prefs.background&&current.phase==='running')void control('pause').catch(()=>{})});
+  doc.addEventListener('visibilitychange',()=>{if(doc.hidden){stopFuelCapture();cancelArrival();clearParkingIntent();lastSummarySpeed=null;autoEvidence.reset();clearEndHint();closeInspectionDetails();if(!prefs.background&&current.phase==='running')void control('pause').catch(()=>{})}else{void render();void refreshHistory()}});
+  root.addEventListener('pagehide',()=>{stopFuelCapture();cancelArrival();clearParkingIntent();lastSummarySpeed=null;autoEvidence.reset();clearEndHint();clearInterval(timer);timer=null;if(!prefs.background&&current.phase==='running')void control('pause').catch(()=>{})});
   root.addEventListener('pageshow',()=>{if(!timer)timer=setInterval(()=>{if(!doc.hidden)void render()},2000)});
   let lastAutoAttempt=0;
   root.addEventListener('tabloh-speed',event=>{
@@ -862,7 +963,7 @@
     lastAutoAttempt=now;void request('start',true,vehicleId);
    }
   });
-  root.addEventListener('tabloh-active-vehicle',()=>{cancelArrival();clearParkingIntent();historyRevision++;history.replaceChildren();autoEvidence.reset();clearEndHint();closeInspectionDetails();void render();void refreshHistory()});
+  root.addEventListener('tabloh-active-vehicle',()=>{fuelCollector.reset();fuelPending=[];cancelArrival();clearParkingIntent();historyRevision++;history.replaceChildren();autoEvidence.reset();clearEndHint();closeInspectionDetails();void render();void refreshHistory()});
   void render();void refreshHistory();
  });
 })(typeof globalThis!=='undefined'?globalThis:this);

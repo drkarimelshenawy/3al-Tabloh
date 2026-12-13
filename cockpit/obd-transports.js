@@ -1126,7 +1126,7 @@
    const discovered=advertisedSet.size?t(' · معلنة من الوحدة: ',' · Advertised by ECU: ')+advertisedSet.size:'';
    const summaryText=t('قراءات حديثة: ','Fresh readings: ')+liveCount+discovered;
    if(coverage.textContent!==summaryText)coverage.textContent=summaryText;
-   root.dispatchEvent?.(new CustomEvent('tabloh-obd-readings',{detail:{rows,connected}}));
+   root.dispatchEvent?.(new CustomEvent('tabloh-obd-readings',{detail:{rows,connected,live,vehicleId:sessionVehicle}}));
    clearTimeout(freshness);const expiries=rows.filter(row=>row.reading).map(row=>row.timestamp+FRESH_MS);
    if(expiries.length)freshness=setTimeout(render,Math.max(1,Math.min(...expiries)-now+1));
    const speed=rows.find(x=>x.pid==='0D'),rpm=rows.find(x=>x.pid==='0C')?.reading?.value;
