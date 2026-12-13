@@ -204,6 +204,41 @@
  if(win.MutationObserver&&doc.body)new win.MutationObserver(()=>{if(!visible())clear()}).observe(doc.body,{attributes:true,attributeFilter:['data-driving-safety']});
 }
 
+  function assistantSuggestions(records){
+ const codes=new Set(),items=[];
+ for(const row of Array.isArray(records)?records.slice(0,16):[]){
+  const key=row?.channel+':'+row?.reason;
+  if(codes.has(key))continue;codes.add(key);
+  if(['gps:limited','gps:stale','gps:unavailable'].includes(key))items.push({id:'location',priority:2});
+  if(key==='obd:disconnected')items.push({id:'adapter',priority:2});
+  if(key==='internet:offline')items.push({id:'offline',priority:1});
+ }
+ return [...new Map(items.map(x=>[x.id,x])).values()].sort((a,b)=>b.priority-a.priority||a.id.localeCompare(b.id));
+}
+  function mountAssistant(win,panel,readings){
+ const doc=win.document;
+ if(typeof panel.append!=='function'||!win.TablohSupportReport)return;
+ const en=()=>doc.documentElement.lang==='en',say=(a,b)=>en()?b:a;
+ const area=doc.createElement('details'),heading=doc.createElement('summary'),ask=doc.createElement('button'),preview=doc.createElement('button'),copy=doc.createElement('button'),out=doc.createElement('div'),report=doc.createElement('textarea'),notice=doc.createElement('p');
+ heading.textContent=say('مساعد التابلوه المحلي','Local Tabloh assistant');ask.textContent=say('اقترح خطوات الفحص','Suggest checks');preview.textContent=say('معاينة تقرير الدعم المنقح','Preview redacted support report');copy.textContent=say('نسخ التقرير بعد مراجعته','Copy reviewed report');
+ for(const button of [ask,preview,copy])button.type='button';
+ report.readOnly=true;report.rows=6;report.hidden=copy.hidden=true;report.setAttribute('aria-label',say('معاينة تقرير الدعم','Support report preview'));notice.setAttribute('role','status');
+ area.append(heading,ask,preview,out,report,copy,notice);panel.append(area);
+ let sample=null,prepared=null;
+ const outer=panel.parentElement?.closest?.('details');
+ const safe=()=>area.open&&panel.open&&(!outer||outer.open)&&!doc.hidden&&doc.body?.dataset.drivingSafety!=='active'&&!doc.documentElement.dataset.managedCockpitBlocked&&sample&&sample.kmh<=2&&Date.now()>=sample.timestamp&&Date.now()-sample.timestamp<=5000;
+ function clear(){prepared=null;report.value='';report.hidden=copy.hidden=true;out.replaceChildren();notice.textContent=''}
+ const texts={location:['راجع دقة الموقع وصلاحياته بعد الركن. لا توقف الملاحة لإجراء الفحص.','While parked, review location accuracy and permission. Do not stop navigation to run a check.'],adapter:['راجع المحول وتغذيته وصلاحية الاتصال بعد الركن. لا ترسل أوامر للمركبة.','While parked, check adapter power and connection permissions. Do not send vehicle commands.'],offline:['راجع الخرائط التي نزلتها مسبقًا؛ اتصال الشبكة لا يثبت الوصول للإنترنت.','Review previously downloaded maps; network connectivity does not prove internet access.']};
+ ask.onclick=()=>{if(!safe())return;clear();const items=assistantSuggestions(readings.read());for(const item of items){const p=doc.createElement('p');p.textContent=texts[item.id][en()?1:0];out.append(p)}if(!items.length){const p=doc.createElement('p');p.textContent=say('لا يوجد اقتراح مؤكد من الحالات الحالية؛ هذا لا يعني أن جميع الخدمات سليمة.','No suggestion supported by current observations; this is not an all-clear.');out.append(p)}};
+ preview.onclick=()=>{if(!safe())return;clear();const result=win.TablohSupportReport.prepare(readings.read(),en()?'en':'ar');if(result.status!=='ready'){notice.textContent=say('لا توجد حالات حديثة كافية للتقرير.','No sufficient current observations.');return}prepared=result.text;report.value=prepared;report.hidden=false;copy.hidden=typeof win.navigator?.clipboard?.writeText!=='function';notice.textContent=say('التقرير محلي ومنقح. راجعه قبل النسخ؛ لا يتم إرساله.','Local redacted report. Review before copying; nothing is sent.');};
+ copy.onclick=async()=>{if(!safe()||!prepared||report.value!==prepared)return;const text=prepared;try{await win.navigator.clipboard.writeText(text);if(safe()&&prepared===text)notice.textContent=say('تم نسخ التقرير.','Report copied.')}catch{if(safe()&&prepared===text)notice.textContent=say('تعذر النسخ؛ يمكنك تحديد النص بنفسك.','Copy failed; you can select the text manually.')}};
+ win.addEventListener('tabloh-speed',e=>{const v=e.detail;sample=['gps','obd'].includes(v?.source)&&Number.isFinite(v.kmh)&&v.kmh>=0&&Number.isSafeInteger(v.timestamp)?{kmh:v.kmh,timestamp:v.timestamp}:null;if(!safe())clear()});
+ for(const node of [area,panel,outer])node?.addEventListener('toggle',()=>{if(!safe())clear()});
+ doc.addEventListener('visibilitychange',()=>{if(doc.hidden){sample=null;clear()}});
+ win.addEventListener('pagehide',()=>{sample=null;clear()});
+ if(win.MutationObserver&&doc.body)new win.MutationObserver(()=>{if(!safe())clear()}).observe(doc.body,{attributes:true,attributeFilter:['data-driving-safety']});
+}
+
   function mount(win) {
     const doc = win.document;
     const panel = doc?.getElementById('phase08-system-health');
@@ -212,6 +247,7 @@
     if (!list) return;
     const readings = collect();
     mountCheckup(win,panel);
+    mountAssistant(win,panel,readings);
     let timer = null;
     let rendered = '';
     function draw() {
@@ -265,5 +301,5 @@
     offline();
   }
 
-  return Object.freeze({ collect, mount, guidance, checkup, mountCheckup });
+  return Object.freeze({ collect, mount, guidance, checkup, mountCheckup, assistantSuggestions, mountAssistant });
 });
