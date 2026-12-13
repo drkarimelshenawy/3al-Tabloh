@@ -37,3 +37,30 @@ test('live connection recognition precedes measurements and saved profile write;
  assert.ok(read('cockpit/smart-obd-alerts.js').includes("detail:{kind:type,at:now}"));
  assert.ok(read('cockpit/automation-center.js').includes("inboxPanel.dataset.localNotificationCenter='true'"));
 });
+
+test('handoff must match a fresh stored profile and unique Bluetooth binding without changing Garage',async()=>{
+ const {verifyHandoffBinding}=require('../cockpit/obd-transports.js');
+ const core=require('../intelligence/core.js'),now=100000,key='a'.repeat(64);
+ const saved={vehicle:'car-a',transport:'classic',key,at:now};
+ const profile={kind:'classic',id:'AA:BB:CC:DD:EE:FF'};
+ const binding={vehicleId:'car-a',adapter:profile};
+ const api={read:async()=>profile,adapterFingerprint:async()=>key,adapterBindings:async()=>[binding],current:async()=>'car-a'};
+ assert.equal(await verifyHandoffBinding(saved,'car-a',api,core,()=>now),true);
+ for(const patch of [{key:null},{at:now-15001},{at:now+1},{vehicle:'car-b'},{transport:'wifi'}])assert.equal(await verifyHandoffBinding({...saved,...patch},'car-a',api,core,()=>now),false);
+ for(const patch of [{adapterFingerprint:async()=>'b'.repeat(64)},{adapterBindings:async()=>[binding,{...binding,vehicleId:'car-b'}]},{current:async()=>'car-b'},{read:async()=>{throw Error('private')}}])assert.equal(await verifyHandoffBinding(saved,'car-a',{...api,...patch},core,()=>now),false);
+ assert.equal(await verifyHandoffBinding(saved,'car-a',api,null,()=>now),false);
+ const fs=require('node:fs'),path=require('node:path'),html=fs.readFileSync(path.join(__dirname,'../diagnostics/index.html'),'utf8');
+ assert.ok(html.indexOf('../intelligence/core.js')>=0&&html.indexOf('../intelligence/core.js')<html.indexOf('../cockpit/obd-transports.js'));
+});
+test('service edges work independently of automation and quiet inbox retains warnings',async()=>{
+ const {createSession,createNoticeInbox}=require('../cockpit/automation-center.js');
+ let now=100000;const events=[],inbox=createNoticeInbox(()=>now);
+ const session=createSession({clock:()=>now,onEvent:e=>events.push(e),onSuggestion:()=>{throw Error('unexpected suggestion')}});
+ await session.observe('network',true);assert.deepEqual(await session.observe('network',false),[]);
+ assert.deepEqual(events,[{type:'internet.lost',at:now}]);assert.equal(session.history().length,0);
+ assert.equal(inbox.add(events[0].type,now),true);
+ inbox.setQuiet(true);assert.equal(inbox.add('gps.restored',now),false);assert.equal(inbox.add('mil',now),true);
+ assert.equal(inbox.list('unread').length,2);inbox.readAll();assert.equal(inbox.list('unread').length,0);
+ inbox.setQuiet(false);assert.equal(inbox.add('gps.restored',now),true);
+ assert.equal(inbox.add('gps.lost',-1),false);
+});

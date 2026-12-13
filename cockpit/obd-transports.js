@@ -328,6 +328,20 @@
   if(!/^(?:[a-fA-F0-9]{2}:){5}[a-fA-F0-9]{2}$/.test(params.id))throw Error('invalid-bt-id');
   return kind==='classic'?{transport:'classic',id:params.id}:{id:params.id};
  }
+ // Handoff is continuation of a user-authorized session, not vehicle recognition.
+ async function verifyHandoffBinding(saved,vehicle,profiles,core,clock=Date.now){
+  const fresh=()=>Number.isSafeInteger(saved?.at)&&clock()>=saved.at&&clock()-saved.at<=15000;
+  if(!fresh()||typeof vehicle!=='string'||!vehicle||saved.vehicle!==vehicle||!Object.hasOwn(TRANSPORTS,saved.transport)||!/^[a-f0-9]{64}$/.test(saved.key||''))return false;
+  try{
+   const profile=await profiles.read(vehicle);
+   if(profile?.kind!==saved.transport||await profiles.adapterFingerprint(saved.transport,profile)!==saved.key)return false;
+   if(['classic','ble'].includes(saved.transport)){
+    const at=clock(),bindings=await profiles.adapterBindings(),result=core?.recognizeVehicle(bindings,{kind:saved.transport,id:profile.id,connected:true,at},{now:clock()});
+    if(result?.state!=='candidate'||result.vehicleId!==vehicle)return false;
+   }
+   return fresh()&&await profiles.current()===vehicle&&fresh();
+  }catch{return false}
+ }
  // Live dashboard only: keep motion/coolant at the front and rotate the other
  // base readings. This is a request budget, not a guaranteed sampling rate.
  function livePollPlan(supported,cursor=0){
@@ -458,9 +472,9 @@
     return Promise.resolve().then(()=>save(sealed.vehicleId,sealed)).catch(()=>{});
    }
   }
-  const reconnect=doc.createElement('input'),reconnectLabel=doc.createElement('label');reconnect.type='checkbox';reconnectLabel.className='obd-reconnect';reconnectLabel.append(reconnect,doc.createTextNode(t('إعادة اتصال اختيارية، 3 محاولات بحد أقصى','Optional reconnect, maximum 3 attempts')));(doc.querySelector('.obd-connection-help')||el('obdWifi')).append(reconnectLabel);
+  const reconnect=doc.createElement('input'),reconnectLabel=doc.createElement('label');reconnect.type='checkbox';reconnectLabel.className='obd-reconnect';reconnectLabel.append(reconnect,doc.createTextNode(t('إعادة اتصال بلوتوث اختيارية مع ربط متحقق، 3 محاولات بحد أقصى','Optional Bluetooth reconnect with verified binding, maximum 3 attempts')));(doc.querySelector('.obd-connection-help')||el('obdWifi')).append(reconnectLabel);
   async function loadProfile(){const mark=++profileGeneration;if(connected||busy||closing)return;clearDevices();reconnect.checked=false;mode.value='wifi';el('obdHost').value='';el('obdPort').value='35000';controls();idle();try{const store=root.TablohObdProfiles;if(!store)return;const id=await store.current(),p=await store.read(id);if(mark!==profileGeneration||busy||connected||closing)return;if(!p)return;mode.value=p.kind;el('obdHost').value=p.host;el('obdPort').value=p.port;baud.value=p.baud;if(p.id){const option=doc.createElement('option');option.value=p.id;option.textContent=p.label||p.id;devices.append(option);devices.value=p.id}reconnect.checked=p.reconnect===true;controls()}catch{/* No saved adapter yet. */}}
-  function scheduleReconnect(){if(!reconnect.checked||doc.hidden||isDriving()||retryCount>=3||!sessionVehicle)return;clearTimeout(retryTimer);const vehicle=sessionVehicle,mark=profileGeneration;retryTimer=setTimeout(async()=>{try{if(await root.TablohObdProfiles.current()!==vehicle)return;if(mark!==profileGeneration||sessionVehicle!==vehicle||doc.hidden||isDriving()||!reconnect.checked||busy||connected||closing)return;retryCount++;retrying=true;connect.click()}catch{}},[2000,5000,10000][retryCount]);}
+  function scheduleReconnect(){if(!reconnect.checked||doc.hidden||isDriving()||retryCount>=3||!sessionVehicle||!['classic','ble'].includes(mode.value))return;clearTimeout(retryTimer);const vehicle=sessionVehicle,mark=profileGeneration;retryTimer=setTimeout(async()=>{try{if(await root.TablohObdProfiles.current()!==vehicle)return;if(mark!==profileGeneration||sessionVehicle!==vehicle||doc.hidden||isDriving()||!reconnect.checked||busy||connected||closing)return;retryCount++;retrying=true;connect.click()}catch{}},[2000,5000,10000][retryCount]);}
   root.addEventListener('tabloh-active-vehicle',event=>{
    clearTimeout(retryTimer);retryCount=0;resetHistoryView();
    if(event.detail?.vehicleId===sessionVehicle&&sessionVehicle)return;
@@ -1182,7 +1196,7 @@
   function leavingScreen(){
    capture.stop('hidden');updateCapture();
    if(!plugin&&!busy)return;
-   if(internalDestination&&connected&&sessionVehicle&&!inspectionBusy){
+   if(internalDestination&&connected&&sessionVehicle&&!inspectionBusy&&/^[a-f0-9]{64}$/.test(sessionAdapterKey||'')){
     try{
      root.sessionStorage.setItem(handoffKey,JSON.stringify({destination:internalDestination,vehicle:sessionVehicle,
       transport:sessionTransport,key:sessionAdapterKey,live,at:Date.now()}));
@@ -1208,6 +1222,9 @@
     const vehicle=await root.TablohObdProfiles.current(),age=Date.now()-saved.at;
     if(mark!==token)return;
     if(!Number.isFinite(age)||age<0||age>15000||doc.hidden||vehicle!==saved.vehicle){await close();return}
+    const bindingOK=await verifyHandoffBinding(saved,vehicle,root.TablohObdProfiles,root.TablohIntelligenceCore);
+    if(mark!==token)return;
+    if(!bindingOK||doc.hidden||(await adapter.connectionStatus())?.connected!==true||mark!==token){if(mark===token)await close(t('تعذر تأكيد الجلسة السابقة؛ اتصل يدويًا.','Previous session could not be verified; connect manually.'));return}
     sessionVehicle=saved.vehicle;mode.value=sessionTransport=saved.transport;sessionAdapterKey=saved.key;
     connected=true;busy=false;render(null);controls();
     announce(t('تم استكمال جلسة المحوّل.','Adapter session resumed.'));
@@ -1257,6 +1274,7 @@
    profileGeneration++;
    if(busy||connected||closing||isDriving())return;
    const kind=mode.value,adapter=use(kind);if(!adapter)return idle();
+   if(automatic&&!['classic','ble'].includes(kind))return;
    let opts;
    try{opts=options(kind,{
     host:el('obdHost').value.trim(),port:Number(el('obdPort').value),id:devices.value,baud:Number(baud.value)
@@ -1267,6 +1285,12 @@
     const vehicle=await root.TablohObdProfiles.current();
     if(mark!==token)return;
     if(doc.hidden||isDriving()){await close();return;}
+    if(automatic){
+     const at=Date.now();let candidate;
+     try{candidate=root.TablohIntelligenceCore?.recognizeVehicle(await root.TablohObdProfiles.adapterBindings(),{kind,id:opts.id,connected:true,at})}catch{}
+     if(mark!==token)return;
+     if(candidate?.state!=='candidate'||candidate.vehicleId!==vehicle||doc.hidden||isDriving()){cancelPendingRetry();await close(t('أعد الاتصال يدويًا بعد مراجعة ربط المركبة.','Reconnect manually after reviewing the vehicle binding.'));return}
+    }
     if(!await claimAdapter(mark)){
      if(mark===token){busy=false;controls();announce(t('المحوّل قيد الاستخدام في شاشة أخرى.','Adapter in use on another screen.'))}
      return;
@@ -1282,7 +1306,7 @@
     // Evaluate the existing per-vehicle binding after actual connection, before any read/profile write.
     // A matching address is only a candidate; it never identifies the physical car or changes Garage.
     let preserveProfile=false;
-    if(['classic','ble'].includes(kind)&&root.TablohIntelligenceCore?.recognizeVehicle&&root.TablohObdProfiles.adapterBindings){
+    if(['classic','ble'].includes(kind)){
      const observedAt=Date.now();
      let recognition;
      try{recognition=root.TablohIntelligenceCore.recognizeVehicle(await root.TablohObdProfiles.adapterBindings(),{kind,id:opts.id,connected:true,at:observedAt})}
@@ -1297,6 +1321,7 @@
      }
      if(doc.hidden||isDriving()||mark!==token){if(mark===token)await close();return}
     }
+    if(await root.TablohObdProfiles.current()!==vehicle||doc.hidden||isDriving()||mark!==token){if(mark===token)await close();return}
     sessionAdapterKey=key;sessionTransport=kind;connected=true;busy=false;render(null);controls();
     if(!preserveProfile)void root.TablohObdProfiles.write(sessionVehicle,{kind,...opts,id:devices.value,host:el('obdHost').value,port:el('obdPort').value,baud:baud.value,label:devices.selectedOptions?.[0]?.textContent||'',reconnect:reconnect.checked}).catch(()=>announce(t('متصل، لكن تعذر حفظ المحول للمركبة.','Connected, but adapter profile could not be saved.')));
     announce(t('متصل بالمحول. اضغط قراءة مرة واحدة.','Connected. Press Read once.'));
@@ -1349,7 +1374,7 @@
   root.addEventListener('pagehide',()=>clearTimeout(retryTimer));
   doc.addEventListener('visibilitychange',()=>{if(doc.hidden)clearTimeout(retryTimer)});
  }
- const api=Object.freeze({savedCaptureSummary,drivingPatternEvidence,compareSavedCaptures,TRANSPORTS,PIDS,EXTRA,available,options,snapshot,livePollPlan,allowOptionalRead,selfTest,adapterPrecheck,adapterStabilityCheck,readingState,capabilitySnapshot,vehicleHealthSnapshot,powertrainEvidence,liveSeriesStats,recordedFuelEstimate,createLiveCapture,diagnosticAssistantEvidence,probeExtendedModes,scanDiagnostics,init});
+ const api=Object.freeze({savedCaptureSummary,drivingPatternEvidence,compareSavedCaptures,verifyHandoffBinding,TRANSPORTS,PIDS,EXTRA,available,options,snapshot,livePollPlan,allowOptionalRead,selfTest,adapterPrecheck,adapterStabilityCheck,readingState,capabilitySnapshot,vehicleHealthSnapshot,powertrainEvidence,liveSeriesStats,recordedFuelEstimate,createLiveCapture,diagnosticAssistantEvidence,probeExtendedModes,scanDiagnostics,init});
  root.TablohObdTransports=api;
  if(typeof module!=='undefined'&&module.exports)module.exports=api;
  if(typeof document!=='undefined')document.addEventListener('DOMContentLoaded',init);
