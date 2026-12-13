@@ -11,6 +11,10 @@ import android.media.AudioDeviceInfo;
 import android.media.AudioManager;
 import android.os.Handler;
 import android.os.Build;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.util.Base64;
+import java.io.ByteArrayOutputStream;
 import org.json.JSONObject;
 import android.os.Looper;
 import android.os.Bundle;
@@ -323,6 +327,54 @@ public final class TablohLocalPlaybackPlugin extends Plugin {
         }));
     }
 
+    @PluginMethod public void artwork(PluginCall call) {
+        getActivity().runOnUiThread(() -> useController(call, false, media -> {
+            String expectedId = call.getString("id", "");
+            MediaItem item = media == null ? null : media.getCurrentMediaItem();
+            if (destroyed || paused || item == null || !item.mediaId.equals(expectedId)) {
+                call.reject("ARTWORK_UNAVAILABLE"); return;
+            }
+            // Embedded metadata only. Do not open artwork URLs or fetch network images.
+            byte[] data = media.getMediaMetadata().artworkData;
+            if (data == null || data.length == 0 || data.length > 2 * 1024 * 1024) {
+                call.resolve(new JSObject()); return;
+            }
+            new Thread(() -> {
+                Bitmap bitmap = null, scaled = null;
+                JSObject result = new JSObject();
+                try {
+                    BitmapFactory.Options bounds = new BitmapFactory.Options();
+                    bounds.inJustDecodeBounds = true;
+                    BitmapFactory.decodeByteArray(data, 0, data.length, bounds);
+                    if (bounds.outWidth < 1 || bounds.outHeight < 1 || bounds.outWidth > 8192 || bounds.outHeight > 8192)
+                        throw new IllegalArgumentException();
+                    BitmapFactory.Options options = new BitmapFactory.Options();
+                    options.inSampleSize = 1;
+                    while (Math.max(bounds.outWidth, bounds.outHeight) / options.inSampleSize > 384)
+                        options.inSampleSize *= 2;
+                    bitmap = BitmapFactory.decodeByteArray(data, 0, data.length, options);
+                    if (bitmap == null) throw new IllegalArgumentException();
+                    float scale = Math.min(1f, 192f / Math.max(bitmap.getWidth(), bitmap.getHeight()));
+                    scaled = Bitmap.createScaledBitmap(bitmap, Math.max(1, Math.round(bitmap.getWidth()*scale)),
+                        Math.max(1, Math.round(bitmap.getHeight()*scale)), true);
+                    ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+                    if (scaled.compress(Bitmap.CompressFormat.JPEG, 75, bytes) && bytes.size() <= 60000)
+                        result.put("dataUrl", "data:image/jpeg;base64," + Base64.encodeToString(bytes.toByteArray(), Base64.NO_WRAP));
+                } catch (RuntimeException | OutOfMemoryError unavailable) { /* Fall back to the app's icon. */ }
+                finally {
+                    if (scaled != null && scaled != bitmap) scaled.recycle();
+                    if (bitmap != null) bitmap.recycle();
+                }
+                if (getActivity() == null) { call.reject("ARTWORK_UNAVAILABLE"); return; }
+                getActivity().runOnUiThread(() -> {
+                    MediaItem active = media.isConnected() ? media.getCurrentMediaItem() : null;
+                    if (destroyed || paused || active == null || !expectedId.equals(active.mediaId)) call.reject("ARTWORK_UNAVAILABLE");
+                    else call.resolve(result);
+                });
+            }, "TablohArtworkThumbnail").start();
+        }));
+    }
+
     @PluginMethod public void snapshot(PluginCall call) {
         getActivity().runOnUiThread(() -> useController(call, false, media -> call.resolve(state(media))));
     }
@@ -548,6 +600,8 @@ public final class TablohLocalPlaybackPlugin extends Plugin {
         JSArray queue = new JSArray();
         boolean loaded = media != null && media.getMediaItemCount() > 0;
         value.put("loaded", loaded);
+        byte[] artwork = loaded ? media.getMediaMetadata().artworkData : null;
+        value.put("artworkAvailable", artwork != null && artwork.length > 0 && artwork.length <= 2 * 1024 * 1024);
         value.put("remembered", TablohLocalPlaybackService.RememberedQueue.read(getContext()) != null);
         value.put("playing", loaded && media.isPlaying());
         value.put("playWhenReady", loaded && media.getPlayWhenReady() && media.getPlaybackState() != Player.STATE_ENDED);
