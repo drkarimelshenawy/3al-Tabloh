@@ -275,58 +275,6 @@ public final class TablohLocalPlaybackPlugin extends Plugin {
         });
     }
 
-    /** Only embedded artwork already reported by Media3 for the current local item. */
-    @PluginMethod public void artwork(PluginCall call) {
-        getActivity().runOnUiThread(() -> useController(call, false, media -> {
-            String id = call.getString("id", "");
-            JSObject empty = new JSObject();
-            empty.put("id", id);
-            MediaItem active = media == null ? null : media.getCurrentMediaItem();
-            if (paused || active == null || !active.mediaId.equals(id)) { call.resolve(empty); return; }
-            byte[] data = media.getMediaMetadata().artworkData;
-            if (data == null || data.length == 0 || data.length > 4 * 1024 * 1024) {
-                call.resolve(empty); return;
-            }
-            new Thread(() -> {
-                String encoded = null;
-                android.graphics.Bitmap bitmap = null, scaled = null;
-                try {
-                    android.graphics.BitmapFactory.Options opts = new android.graphics.BitmapFactory.Options();
-                    opts.inJustDecodeBounds = true;
-                    android.graphics.BitmapFactory.decodeByteArray(data, 0, data.length, opts);
-                    if (opts.outWidth > 0 && opts.outHeight > 0 && opts.outWidth <= 16384 && opts.outHeight <= 16384) {
-                        int max = Math.max(opts.outWidth, opts.outHeight);
-                        opts.inSampleSize = 1;
-                        while (max / opts.inSampleSize > 512) opts.inSampleSize *= 2;
-                        opts.inJustDecodeBounds = false;
-                        bitmap = android.graphics.BitmapFactory.decodeByteArray(data, 0, data.length, opts);
-                        if (bitmap != null) {
-                            float ratio = Math.min(1f, 192f / Math.max(bitmap.getWidth(), bitmap.getHeight()));
-                            scaled = android.graphics.Bitmap.createScaledBitmap(bitmap,
-                                Math.max(1, Math.round(bitmap.getWidth() * ratio)),
-                                Math.max(1, Math.round(bitmap.getHeight() * ratio)), true);
-                            java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
-                            if (scaled.compress(android.graphics.Bitmap.CompressFormat.JPEG, 72, bytes)
-                                    && bytes.size() <= 65000)
-                                encoded = "data:image/jpeg;base64," + android.util.Base64.encodeToString(bytes.toByteArray(), android.util.Base64.NO_WRAP);
-                        }
-                    }
-                } catch (RuntimeException invalid) { /* Optional artwork falls back to the existing icon. */ }
-                finally {
-                    if (scaled != null && scaled != bitmap) scaled.recycle();
-                    if (bitmap != null) bitmap.recycle();
-                }
-                final String result = encoded;
-                new Handler(Looper.getMainLooper()).post(() -> {
-                    MediaItem now = destroyed || paused || media != controller || !media.isConnected()
-                        ? null : media.getCurrentMediaItem();
-                    if (now != null && now.mediaId.equals(id) && result != null) empty.put("dataUrl", result);
-                    call.resolve(empty);
-                });
-            }, "TablohLocalArtwork").start();
-        }));
-    }
-
     @PluginMethod public void artwork(PluginCall call) {
         getActivity().runOnUiThread(() -> useController(call, false, media -> {
             String expectedId = call.getString("id", "");
