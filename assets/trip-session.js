@@ -15,6 +15,8 @@
  });
 
 
+ // Native status returns an empty object when active.json does not exist.
+ function autoTripIdle(value){return !!value&&typeof value==='object'&&!Array.isArray(value)&&!value.error&&(value.phase==='idle'||value.phase==='finished'||Object.keys(value).length===0)}
  // Foreground policy only: distinct, fresh samples from the existing source.
  function createAutoTripEvidence(){
  let run=null;
@@ -105,7 +107,7 @@
   if(!canDisplay()||await profiles.current()!==vehicle||!canDisplay())return null;
   return tripInspectionSummaries(trip,vehicle,reports);
  }
- if(typeof module==='object'&&module.exports)module.exports={statistics,tripInspectionWindow,tripInspectionSummaries,readTripInspections,mountTripStatistics,createAutoTripEvidence};
+ if(typeof module==='object'&&module.exports)module.exports={statistics,tripInspectionWindow,tripInspectionSummaries,readTripInspections,mountTripStatistics,createAutoTripEvidence,autoTripIdle};
  async function availableStatsRows(){
   const api=plugin(),rowMap=new Map();let nativeOk=false,mirrorOk=false,partial=false,garage=null;
   if(api)try{
@@ -257,7 +259,7 @@
   const labelFor=row=>[row?.make,row?.model].filter(Boolean).join(' ')||row?.name||say('مركبة','Vehicle');
   const target=()=>garage.vehicles.find(row=>row.id===tripVehicleId)||garage.active;
   const autoVehicle=()=>portrait()?target()?.id:garage.active?.id;
-  const autoContext=()=>!!cockpit&&doc.body.dataset.runtime==='drive'&&prefs.autoStart&&!doc.hidden&&eligible&&!current.error&&['idle','finished'].includes(current.phase)&&!!autoVehicle();
+  const autoContext=()=>!!cockpit&&doc.body.dataset.runtime==='drive'&&prefs.autoStart&&!doc.hidden&&eligible&&autoTripIdle(current)&&!!autoVehicle();
   let bar,pick,popup,quick,caption,quickStatus;
   function dismiss(restore=false){if(!popup||popup.hidden)return;popup.hidden=true;pick.setAttribute('aria-expanded','false');if(restore)pick.focus()}
   function drawBar(s){
@@ -372,7 +374,7 @@
       if(vehicle.id!==expectedVehicleId)return;
       // Recheck the native owner and Garage after asynchronous permission checks.
       const native=await status();
-      if(native.error||!['idle','finished'].includes(native.phase))return;
+      if(!autoTripIdle(native))return;
       await refreshGarage();
       if(!autoContext()||!autoArmed||autoVehicle()!==expectedVehicleId||!autoEvidence.read(Date.now(),expectedVehicleId).moving)return;
      }
