@@ -54,6 +54,25 @@
   const speed=distanceM!==null&&durationMs!==null?distanceM/durationMs*3600:null;
   return Object.freeze({startedAt:row.startedAt,endedAt:row.endedAt,elapsedMs,durationMs,distanceM:speed!==null&&speed>360?null:distanceM,recordedAverageKmh:speed!==null&&speed<=360?speed:null});
  }
+ function routeEvidence(record,now=Date.now()){
+ const summary=finishedTripSummary(record,now);
+ if(!summary||!Array.isArray(record.points)||record.points.length>20000||record.points.length<2)return null;
+ const segments=[];let segment=[],last=null,valid=0,rejected=0,gaps=0,longestGapMs=0;
+ for(const p of record.points){
+  if(!Number.isFinite(p?.lat)||Math.abs(p.lat)>90||!Number.isFinite(p.lon)||Math.abs(p.lon)>180||!Number.isSafeInteger(p.at)||p.at<summary.startedAt||p.at>summary.endedAt||last!==null&&p.at<=last){
+   rejected++;if(segment.length)segments.push(segment);segment=[];continue;
+  }
+  if(last!==null&&p.at-last>30000){gaps++;longestGapMs=Math.max(longestGapMs,p.at-last);if(segment.length)segments.push(segment);segment=[]}
+  segment.push([p.lat,p.lon]);last=p.at;valid++;
+ }
+ if(segment.length)segments.push(segment);
+ return {segments,valid,rejected,gaps,longestGapMs,truncated:record.routeTruncated===true};
+}
+ function interruptedTripState(row){
+ if(row?.error)return 'unreadable';
+ if(row?.phase==='paused'&&row.interrupted===true&&typeof row.id==='string'&&row.id&&typeof row.vehicleId==='string'&&row.vehicleId)return 'interrupted';
+ return null;
+}
  // Stats are read-only over the trip journal. Reset is a separate local cutoff.
  const statsKey='3al-tabloh:trip-stats-since:v1';
  function statistics(rows,period,now=Date.now(),since=0,options=null){
@@ -118,7 +137,7 @@
   if(!canDisplay()||await profiles.current()!==vehicle||!canDisplay())return null;
   return tripInspectionSummaries(trip,vehicle,reports);
  }
- if(typeof module==='object'&&module.exports)module.exports={statistics,tripInspectionWindow,tripInspectionSummaries,readTripInspections,mountTripStatistics,createAutoTripEvidence,autoTripIdle,finishedTripSummary};
+ if(typeof module==='object'&&module.exports)module.exports={statistics,tripInspectionWindow,tripInspectionSummaries,readTripInspections,mountTripStatistics,createAutoTripEvidence,autoTripIdle,finishedTripSummary,routeEvidence,interruptedTripState};
  async function availableStatsRows(){
   const api=plugin(),rowMap=new Map();let nativeOk=false,mirrorOk=false,partial=false,garage=null;
   if(api)try{
@@ -359,9 +378,10 @@
     if(cockpit&&!doc.hidden)root.dispatchEvent(new CustomEvent('tabloh-trip-summary',{detail:{phase:s.phase,statistics:prefs.statistics&&s.statistics!==false,error:!!s.error,distanceM:s.distanceM,durationMs:s.durationMs}}));
     if(s.phase==='finished'&&observedFinish!==(s.id||s.endedAt||'finished')){observedFinish=s.id||s.endedAt||'finished';autoArmed=false;autoEvidence.reset();try{root.localStorage.setItem(autoStopKey,String(Date.now()))}catch{}}
     if(s.phase==='running'&&Number.isFinite(s.lastSpeedKmh))root.dispatchEvent(new CustomEvent('tabloh-speed-reading',{detail:{source:'gps',producer:'trip',kmh:s.lastSpeedKmh,timestamp:s.locationAt}}));
-    buttons.start.disabled=busy||active;buttons.pause.disabled=busy||s.phase!=='running';buttons.resume.disabled=busy||s.phase!=='paused';buttons.finish.disabled=busy||!active;
+    buttons.start.disabled=busy||!eligible||active;buttons.pause.disabled=busy||!eligible||s.phase!=='running';buttons.resume.disabled=busy||!eligible||s.phase!=='paused';buttons.finish.disabled=busy||!eligible||!active;
     if(cockpit){buttons.start.hidden=active;buttons.pause.hidden=s.phase!=='running';buttons.resume.hidden=s.phase!=='paused';buttons.finish.hidden=!active}
     const minutes=Math.floor((s.durationMs||0)/60000),km=(s.distanceM||0)/1000;
+    const recovery=interruptedTripState(s);
     const locationNotice=s.phase==='running'&&(!Number.isFinite(s.locationAt)||Date.now()-s.locationAt>15000)?say(' · انتظار موقع موثوق؛ الزمن يستمر',' · Waiting for a reliable fix; duration continues'):'';
     if(cockpit&&!s.error&&active){
      const vehicle=doc.createElement('bdi');vehicle.textContent=s.vehicleLabel||s.vehicleId||say('المركبة','Vehicle');
@@ -369,7 +389,10 @@
      text.replaceChildren(vehicle,doc.createTextNode(' · '+phase));
      if(prefs.statistics){const metrics=doc.createElement('bdi');metrics.textContent=km.toFixed(2)+' '+say('كم','km')+' · '+minutes+' '+say('دقيقة','min');text.append(doc.createTextNode(' · '),metrics)}
      if(locationNotice)text.append(doc.createTextNode(locationNotice));
+     if(recovery==='interrupted')text.append(doc.createTextNode(' · '+say('تم العثور على رحلة متوقفة بعد انقطاع الخدمة؛ راجعها واختر الاستئناف أو الإنهاء يدويًا بعد الركن.','Interrupted trip recovered in paused state; review and choose Resume or Finish manually while parked.')));
     }else text.textContent=s.error?String(s.error):active?`${s.vehicleLabel||s.vehicleId} · ${s.phase} · ${prefs.statistics?km.toFixed(2)+' km · '+minutes+' min · '+((s.durationMs||0)>0?(km*3600000/s.durationMs).toFixed(1):'0')+' km/h':''}${locationNotice}`:say('لا توجد رحلة نشطة. البدء يدوي افتراضيًا.','No active trip. Manual start is the default.');
+    if(!cockpit&&recovery==='interrupted')text.append(doc.createTextNode(' · '+say('رحلة مستعادة في حالة توقف مؤقت؛ الاستئناف أو الإنهاء يدويًا.','Recovered paused trip; resume or finish manually.')));
+    if(recovery==='unreadable')text.textContent=say('تعذرت قراءة حالة الرحلة؛ البيانات لم تُحذف. لا تبدأ رحلة جديدة قبل مراجعة الحالة.','Trip status unreadable; data was not deleted. Review status before starting another trip.');
    }catch{eligible=false;clearEndHint();drawBar(current);if(cockpit&&!doc.hidden)root.dispatchEvent(new CustomEvent('tabloh-trip-summary',{detail:{error:true}}));text.textContent=say('تعذرت قراءة حالة الرحلة','Could not read trip state')}
   }
   async function request(command,automatic=false,expectedVehicleId=null){
@@ -484,22 +507,29 @@
      }else history.append(p);
    }}catch{/* History remains on device; do not overwrite on read failure. */}
   }
+  let routeDialog=null,routeRequest=0;
   async function viewRoute(id){
+   if(!summarySafe())return;
+   const token=++routeRequest;
    let db,record;
    try{
     db=await root.TablohActiveVehicle.open();record=await new Promise((resolve,reject)=>{const tx=db.transaction('settings'),request=tx.objectStore('settings').get('trackedTrip:'+id);tx.oncomplete=()=>resolve(request.result?.value);tx.onabort=()=>reject(tx.error)});
     if(!record&&plugin())record=await plugin().trip({id});
-    const points=Array.isArray(record?.points)?record.points.filter(p=>Number.isFinite(p.lat)&&Number.isFinite(p.lon)&&Math.abs(p.lat)<=90&&Math.abs(p.lon)<=180).slice(0,20000):[];
-    if(points.length<2)throw Error('route-points-unavailable');
+    const evidence=routeEvidence(record);
+    if(!evidence||evidence.valid<2)throw Error('route-points-unavailable');
+    if(token!==routeRequest||!summarySafe())return;
     if(!root.L){await new Promise((resolve,reject)=>{const script=doc.createElement('script');script.src='../assets/vendor/leaflet/leaflet.js';script.onload=resolve;script.onerror=()=>reject(Error('map-library-unavailable'));doc.head.append(script)});const css=doc.createElement('link');css.rel='stylesheet';css.href='../assets/vendor/leaflet/leaflet.css';doc.head.append(css)}
-    const dialog=doc.createElement('dialog'),label=doc.createElement('p'),canvas=doc.createElement('div'),close=doc.createElement('button');
+    if(token!==routeRequest||!summarySafe())return;
+    const dialog=doc.createElement('dialog'),label=doc.createElement('p'),canvas=doc.createElement('div'),close=doc.createElement('button'),coverage=doc.createElement('p');
     label.textContent=say('مسار GPS تاريخي. لا تُرسل النقاط إلى خادم ولا تُحمّل خريطة خارجية.','Historical GPS path. Points are not sent to a server and no external basemap is downloaded.');
-    canvas.style.height='360px';canvas.style.width='100%';dialog.style.width='min(90vw,800px)';close.type='button';close.textContent=say('إغلاق','Close');close.onclick=()=>dialog.close();dialog.append(label,canvas,close);doc.body.append(dialog);dialog.showModal();
-    const map=root.L.map(canvas),line=root.L.polyline(points.map(p=>[p.lat,p.lon])).addTo(map);map.fitBounds(line.getBounds());dialog.addEventListener('close',()=>{map.remove();dialog.remove()},{once:true});
+    canvas.style.height='360px';canvas.style.width='100%';dialog.style.width='min(90vw,800px)';close.type='button';close.textContent=say('إغلاق','Close');close.onclick=()=>dialog.close();coverage.textContent=say('نقاط صالحة: ','Valid points: ')+evidence.valid+' · '+say('فجوات زمنية أكبر من 30 ثانية: ','Time gaps over 30 seconds: ')+evidence.gaps+' · '+say('عينات مرفوضة: ','Rejected samples: ')+evidence.rejected+(evidence.truncated?' · '+say('المسار محدود','Route truncated'):'')+'. '+say('الفجوات لا تثبت فقد GPS أو توقف السيارة، ولا تُستخدم لتقييم السائق.','Gaps do not prove GPS loss or a stop and are not a driver rating.');
+    dialog.append(label,coverage,canvas,close);doc.body.append(dialog);routeDialog=dialog;dialog.showModal();
+    const map=root.L.map(canvas),line=root.L.polyline(evidence.segments).addTo(map);map.fitBounds(line.getBounds());dialog.addEventListener('close',()=>{map.remove();dialog.remove();if(routeDialog===dialog)routeDialog=null},{once:true});
    }catch(error){text.textContent=say('تعذر عرض المسار: ','Could not display route: ')+error.message}finally{db?.close()}
   }
   let timer=setInterval(()=>{if(!doc.hidden)void render()},2000);
   function closeInspectionDetails(){
+   routeRequest++;if(routeDialog?.open)routeDialog.close();
    closeTripStatistics?.();
    for(const panel of history.querySelectorAll('.trip-obd-reports[open], .trip-finished-summary[open]')){panel.lastElementChild?.replaceChildren();panel.open=false}
   }
@@ -511,6 +541,7 @@
   root.addEventListener('tabloh-speed',event=>{
    const sample=event.detail;
    lastSummarySpeed=sample&&['gps','obd'].includes(sample.source)&&Number.isFinite(sample.kmh)&&sample.kmh>=0&&sample.kmh<=360&&Number.isSafeInteger(sample.timestamp)?{kmh:sample.kmh,timestamp:sample.timestamp}:null;
+   if(!summarySafe()&&routeDialog?.open)routeDialog.close();
    if(!summarySafe())for(const fold of history.querySelectorAll('.trip-finished-summary[open]')){fold.lastElementChild?.replaceChildren();fold.open=false}
    if(cockpit&&doc.body.dataset.runtime==='drive'&&prefs.endSuggestion&&!doc.hidden&&eligible&&!current.error&&
       current.phase==='running'&&typeof current.id==='string'&&current.id&&typeof current.vehicleId==='string'&&current.vehicleId){
