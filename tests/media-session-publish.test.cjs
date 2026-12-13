@@ -41,5 +41,12 @@ test('the page dispatches the session event from the refresh path',()=>{
  assert.match(source,/emit\('tabloh-media-sources'/);
  assert.match(source,/new root\.CustomEvent\(name,\{detail\}\)/);
  assert.match(source,/finally\{ticking=false;publish\(\);/);
- assert.match(source,/lastSessions=Array\.isArray\(response\?\.sessions\)/);
+ assert.match(source,/lastSessions=access&&Array\.isArray\(response\?\.sessions\)/);
+});
+
+test('lost sessions emit a clear event and capability changes publish even without position changes',()=>{
+ const before=media.sessionEvent(null,{source:'app',id:'a',canPause:true,playing:true},at).detail;
+ const after=media.sessionEvent(before,{source:'app',id:'a',canPause:false,playing:true},at);
+ assert.equal(after.emit,true);assert.equal(after.detail.canPause,false);
+ assert.deepEqual(media.sessionEvent(before,null,at),{emit:true,detail:null,reason:'cleared'});
 });
