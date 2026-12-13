@@ -44,7 +44,24 @@
  if(!root.document)return;
  const doc=root.document;
  const say=(ar,text)=>doc.documentElement.lang==='en'?text:ar;
- const parked=()=>!doc.hidden&&doc.body?.dataset.drivingSafety!=='active';
+ let motion=null,lastSample=null,expiry=null;
+ const parked=()=>!doc.hidden&&doc.body?.dataset.drivingSafety!=='active'&&
+  motion?.motion==='stationary'&&Date.now()>=motion.at&&Date.now()-motion.at<=5000;
+ function clearMotion(){
+  if(expiry!==null)root.clearTimeout(expiry);
+  expiry=null;motion=null;
+ }
+ root.addEventListener('tabloh-speed',event=>{
+  const before=parked(),next=doc.hidden?null:root.TablohIntelligenceCore?.selectedSpeed(event.detail,Date.now());
+  if(next&&lastSample!==null&&next.at<=lastSample)return;
+  clearMotion();
+  if(next){
+   lastSample=next.at;motion=next;
+   if(next.motion==='stationary')expiry=root.setTimeout(()=>{expiry=null;motion=null;render()},Math.max(1,next.at+5001-Date.now()));
+  }
+  if(parked()!==before)render();
+ });
+ root.addEventListener('pagehide',clearMotion);
  function node(tag,cls,text){const element=doc.createElement(tag);if(cls)element.className=cls;if(text!==undefined)element.textContent=text;return element}
  function read(){try{return normalize(JSON.parse(root.localStorage?.getItem(KEY)||'null'))}catch{return null}}
  function displayPosition(ms){
@@ -98,7 +115,7 @@
   if(root.MutationObserver&&doc.body)new root.MutationObserver(()=>{notice='';render()})
    .observe(doc.body,{attributes:true,attributeFilter:['data-driving-safety']});
  });
- doc.addEventListener('visibilitychange',()=>{notice='';render()});
+ doc.addEventListener('visibilitychange',()=>{if(doc.hidden)clearMotion();notice='';render()});
  root.addEventListener('tabloh-native-local-media',()=>{if(!busy){notice='';render()}});
  root.addEventListener('tabloh-media-deleted',()=>{forgottenId=lastObservedId;notice='';render()});
  root.addEventListener('tabloh-media-session',event=>{

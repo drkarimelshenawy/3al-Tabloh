@@ -55,15 +55,31 @@ test('restore panel renders a bookmark without touching player until explicit cl
   replaceChildren(){this.children=[]}
  }
  const doc=new EventTarget(),root=new EventTarget(),host=new Node(),calls=[];
+ let now=1700000000000,expiry;
+ const speed=(kmh,timestamp=now,source='gps')=>{const e=new Event('tabloh-speed');e.detail={kmh,timestamp,source};root.dispatchEvent(e)};
  Object.assign(doc,{hidden:false,body:new Node(),documentElement:{lang:'en'},getElementById:id=>id==='media-restore'?host:null,createElement:()=>new Node()});
  const saved=restore.snapshot({source:'local',track:{id:'android-opaque-01',name:'Song'},positionMs:41000,playing:true},at);
  const store=new Map([[restore.KEY,JSON.stringify(saved)]]);
  Object.assign(root,{document:doc,localStorage:{getItem:key=>store.get(key),setItem:(key,value)=>store.set(key,value),removeItem:key=>store.delete(key)},
+  TablohIntelligenceCore:require('../intelligence/core.js'),Date:{now:()=>now},setTimeout:callback=>{expiry=callback;return 1},clearTimeout:()=>{expiry=null},
   TablohNativeLocal:{read:()=>({loaded:true,id:'opaque-01',canSeek:true,durationMs:100000}),
    command:async(action,args)=>{calls.push([action,args.expectedId,args.positionMs])}}});
  vm.runInContext(fs.readFileSync(require.resolve('../cockpit/media-session-restore.js'),'utf8'),vm.createContext(root));
  doc.dispatchEvent(new Event('DOMContentLoaded'));
  assert.deepEqual(calls,[]);assert.match(host.children[0].textContent,/Song · 0:41/);
+ const button=()=>host.children.find(el=>el.id==='media-restore-position');
+ assert.equal(button(),undefined,'missing speed is not evidence the car is stopped');
+ speed(0,now-5001);assert.equal(button(),undefined);
+ speed(0,now,'debug');assert.equal(button(),undefined);
+ speed(30);assert.equal(button(),undefined);
+ now++;speed(0);
+ const obsolete=button();assert.ok(obsolete);
+ now++;speed(42);assert.equal(button(),undefined);
+ speed(0,now-1);assert.equal(button(),undefined,'late stationary sample cannot re-enable seek');
+ obsolete.dispatchEvent(new Event('click'));assert.deepEqual(calls,[]);
+ now++;speed(0);assert.ok(button());
+ now+=5001;expiry();assert.equal(button(),undefined,'a stopped reading expires without another event');
+ now++;speed(0);
  host.children.find(el=>el.id==='media-restore-position').dispatchEvent(new Event('click'));
  await new Promise(setImmediate);
  assert.deepEqual(calls,[['restorePosition','opaque-01',41000]]);
