@@ -118,3 +118,32 @@ test('collapsed cockpit panel attaches passive listeners; opening shows real eve
   assert.equal(timers.size, 0);
   assert.equal(list.children.length, 0);
 });
+
+test('GPS diagnostics use current real accuracy and acquisition time, without coordinates', () => {
+  let now=20000;
+  const state=collect(()=>now);
+  state.gps({phase:'tracking',fix:{timestamp:18000,accuracy:12.5,lat:30.123,lon:31.123}});
+  assert.deepEqual(state.gpsDiagnostics(),{phase:'tracking',accuracyM:12.5,ageMs:2000,approximate:false,stale:false});
+  state.gps({phase:'tracking',fix:{timestamp:17000,accuracy:2}});
+  assert.equal(state.gpsDiagnostics().accuracyM,12.5);
+  now=33001;
+  assert.equal(state.gpsDiagnostics().accuracyM,null);
+  assert.equal(state.gpsDiagnostics().stale,true);
+  state.gps({phase:'stopped'});
+  assert.equal(state.gpsDiagnostics().stale,false);
+  assert.equal(state.gpsDiagnostics().ageMs,null);
+  state.reset();assert.equal(state.gpsDiagnostics().phase,null);
+});
+test('approximate permission never claims precise readiness; guidance is bounded and local',()=>{
+  const {guidance}=require('../intelligence/cockpit-health.js');
+  const state=collect(()=>30000);
+  state.gps({phase:'tracking',fix:{timestamp:30000,accuracy:8,approximatePermission:true}});
+  assert.equal(by(state,'gps').reason,'limited');
+  assert.equal(state.gpsDiagnostics().approximate,true);
+  state.network(false);
+  const tips=guidance(state.read(),true);
+  assert.ok(tips.some(x=>x.channel==='gps'&&x.text.includes('precise location')));
+  assert.ok(tips.some(x=>x.channel==='internet'&&x.text.includes('Wi-Fi')));
+  assert.ok(tips.some(x=>x.channel==='obd'&&x.text.includes('unverified')===false&&x.text.includes('verified')));
+  assert.deepEqual(guidance([{channel:'gps',reason:'ready'},{channel:'gps',reason:'unknown arbitrary data'}],true),[]);
+});
