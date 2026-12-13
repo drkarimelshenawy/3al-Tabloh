@@ -119,3 +119,38 @@ test('native first-use empty state is idle, but interrupted and invalid states a
  assert.equal(autoTripIdle({phase:'finished',id:'old-trip'}),true);
  for(const state of [null,[],{error:'trip-storage-unreadable'},{phase:'paused',interrupted:true},{phase:'running'},{id:'unknown'},{phase:'unexpected'}])assert.equal(autoTripIdle(state),false);
 });
+
+test('finish suggestion requires two minutes of distinct stationary evidence for the same trip',()=>{
+ const {createAutoTripEvidence}=require('../assets/trip-session.js');
+ const gate=createAutoTripEvidence({stationaryMs:120000}),base=100000;
+ const sample=(at,kmh=0)=>({source:'obd',timestamp:at,kmh});
+ for(let i=0;i<=24;i++){const t=base+i*5000;assert.equal(gate.observe(sample(t),t,'trip-a/car').stationary,i===24)}
+ assert.equal(gate.observe(sample(base+121000,20),base+121000,'trip-a/car').stationary,false);
+ assert.equal(gate.observe(sample(base+122000),base+122000,'trip-b/car').stationary,false);
+ assert.equal(gate.observe(null,base+123000,'trip-b/car').stationary,false);
+});
+test('finished summary validates timing and reports only measured metrics',()=>{
+ const {finishedTripSummary}=require('../assets/trip-session.js');
+ const row=trip('a','car'),summary=finishedTripSummary(row,at);
+ assert.equal(summary.elapsedMs,3599000);
+ assert.equal(summary.durationMs,1800000);
+ assert.equal(summary.distanceM,10000);
+ assert.equal(summary.recordedAverageKmh,20);
+ assert.equal(finishedTripSummary({...row,phase:'running'},at),null);
+ assert.equal(finishedTripSummary({...row,endedAt:at+1},at),null);
+ assert.equal(finishedTripSummary({...row,statistics:false},at).distanceM,null);
+ assert.equal(finishedTripSummary({...row,locationAt:undefined},at).recordedAverageKmh,null);
+ assert.equal(finishedTripSummary({...row,distanceM:0},at).distanceM,null);
+ assert.equal(finishedTripSummary({...row,distanceM:99999999},at).recordedAverageKmh,null);
+ assert.equal(finishedTripSummary({...row,durationMs:99999999},at).durationMs,null);
+ assert.ok(!JSON.stringify(summary).includes('car'));
+});
+test('end hint is opt-in and historical detail closes through the existing safety flow',()=>{
+ const fs=require('node:fs'),path=require('node:path');
+ const source=fs.readFileSync(path.join(__dirname,'../assets/trip-session.js'),'utf8');
+ assert.ok(source.includes('endSuggestion:false'));
+ assert.ok(source.includes('stationaryMs:120000'));
+ assert.ok(source.includes('This may be a temporary stop.'));
+ assert.ok(source.includes('.trip-finished-summary[open]'));
+ assert.ok(source.includes("if(doc.hidden||doc.body?.dataset.drivingSafety==='active'){fold.open=false;return}"));
+});
