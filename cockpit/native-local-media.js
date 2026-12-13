@@ -3,13 +3,14 @@
  const EVENT='tabloh-native-local-media',OUTPUT_EVENT='tabloh-native-output-devices';
  const TYPES=['speaker','earpiece','wired','bluetooth','usb','hdmi','other'];
  function normalizeOutputs(value){
-  return {available:value?.available===true,devices:Array.isArray(value?.devices)?[...new Set(value.devices.filter(x=>TYPES.includes(x)))]:[]};
+  return {available:value?.available===true,devices:Array.isArray(value?.devices)?[...new Set(value.devices.filter(x=>TYPES.includes(x)))]:[],
+   ...(Array.isArray(value?.expected)?{expected:[...new Set(value.expected.filter(x=>TYPES.includes(x)))]}:{})};
  }
  const text=(s,n)=>typeof s==='string'?s.replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g,'').trim().slice(0,n):'';
  const ms=n=>Number.isFinite(n)&&n>=0?Math.round(n):0;
  function normalize(value){
   const loaded=value?.loaded===true;
-  return {loaded,playing:loaded&&value.playing===true,playWhenReady:loaded&&value.playWhenReady===true,
+  return {loaded,remembered:value?.remembered===true,playing:loaded&&value.playing===true,playWhenReady:loaded&&value.playWhenReady===true,
    id:loaded?text(value.id,48):'',title:loaded?text(value.title,120):'',
    positionMs:loaded?ms(value.positionMs):0,durationMs:loaded?ms(value.durationMs):0,
    canNext:loaded&&value.canNext===true,canPrevious:loaded&&value.canPrevious===true,canSeek:loaded&&value.canSeek===true,
@@ -74,14 +75,18 @@
    try{const next=await native.outputs();return rev===outputRevision&&epoch===generation?updateOutputs(next):outputs}
    catch{return rev===outputRevision&&epoch===generation?updateOutputs(null):outputs}
   }
-  async function chooseFrom(method){
+  async function chooseFrom(method,remember=false){
    const native=bridge();if(typeof native?.[method]!=='function'||!parked()||pending)throw Error('LOCAL_PICKER_UNAVAILABLE');
    pending=true;
    try{
-    const rev=revision,result=await native[method]();
+    const rev=revision,result=await native[method](method==='restoreRemembered'?{}:{remember:remember===true});
     if(result?.cancelled===true)return {cancelled:true,state:current};
-    return {cancelled:false,state:rev===revision?apply(result):current,...(method==='chooseAudioFolder'?{limited:result?.folderLimited===true}:{})};
+    return {cancelled:false,state:rev===revision?apply(result):current,rememberDenied:result?.rememberDenied===true,...(method==='chooseAudioFolder'?{limited:result?.folderLimited===true}:{})};
    }finally{pending=false}
+  }
+  async function forgetRemembered(){
+   const native=bridge();if(typeof native?.forgetRemembered!=='function')throw Error('LOCAL_PLAYER_UNAVAILABLE');
+   const rev=revision,result=await native.forgetRemembered();return rev===revision?apply(result):current;
   }
   async function command(action,args={}){
    const native=bridge();if(!native||!current.loaded)throw Error('LOCAL_PLAYER_UNAVAILABLE');
@@ -91,7 +96,7 @@
    const rev=revision,result=await native.control({...args,action});
    return rev===revision?apply(result):current;
   }
-  return Object.freeze({available:()=>!!bridge(),read:()=>current,readOutputs:()=>outputs,mount,unmount,refresh,refreshOutputs,choose:()=>chooseFrom('chooseAudio'),chooseFolder:()=>chooseFrom('chooseAudioFolder'),command});
+  return Object.freeze({available:()=>!!bridge(),read:()=>current,readOutputs:()=>outputs,mount,unmount,refresh,refreshOutputs,choose:remember=>chooseFrom('chooseAudio',remember),chooseFolder:remember=>chooseFrom('chooseAudioFolder',remember),restoreRemembered:()=>chooseFrom('restoreRemembered'),forgetRemembered,command});
  }
  if(typeof module==='object'&&module.exports){module.exports={normalize,normalizeOutputs,create,EVENT,OUTPUT_EVENT};return}
  const bridge=()=>{
@@ -111,6 +116,7 @@
   if(typeof native?.interruptionGain!=='function')return Promise.resolve();
   return native.interruptionGain({factor,maxMs});
  }});
+ root.addEventListener('tabloh-media-deleted',()=>void api.forgetRemembered().catch(()=>{}));
  root.document.addEventListener('DOMContentLoaded',()=>void api.mount());
  root.document.addEventListener('visibilitychange',()=>{if(!root.document.hidden)void api.refresh()});
  root.addEventListener('pageshow',()=>void api.mount());
