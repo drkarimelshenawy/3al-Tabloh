@@ -107,6 +107,123 @@ jobs:
           node scripts/prepare-android.cjs
           node scripts/verify-native-bundle.cjs
           git restore --worktree -- cockpit/hybrid-navigation.js cockpit/navigation-core.js cockpit/cockpit-v4.js cockpit/routing-service.js cockpit/map-heading.js cockpit/offline-trip.js cockpit/map-tiles.js cockpit/autohome-standby.js assets/tabloh-asset-manager.js assets/tabloh-garage-content.js content/content.js cockpit/native-local-media.js cockpit/guidance-audio.js cockpit/media-radio.js cockpit/smart-media.js cockpit/media-center.js cockpit/pro-layout.js cockpit/pro-layout-editor.js cockpit/pro-drive-status.js cockpit/pro-drive-optional.js cockpit/pro-autohome-layout.js cockpit/drive-apps.js assets/autohome-card-layout.js
+      - name: Verify shared web and Android asset parity on generated bundles
+        if: matrix.batch == 1
+        run: |
+          set -euo pipefail
+          mapfile -t parity_tests < <(grep -lF 'all shared web/native files match outside explicit platform adapters' tests/*.test.cjs tests/*.test.mjs)
+          test "${#parity_tests[@]}" -eq 1
+          node --test "${parity_tests[0]}" | tee "$RUNNER_TEMP/tabloh-parity.tap"
+          grep -E '^ok [0-9]+ - all shared web/native files match outside explicit platform adapters        run: |
+          npm install --no-save --no-audit --no-fund playwright@1.56.1
+          npx playwright install --with-deps chromium
+          executable="$(node -p "require('playwright').chromium.executablePath()")"
+          echo "TABLOH_CHROMIUM_EXECUTABLE=$executable" >> "$GITHUB_ENV"
+          echo "TABLOH_CHROMIUM=$executable" >> "$GITHUB_ENV"
+          echo "CHROMIUM_PATH=$executable" >> "$GITHUB_ENV"
+      - name: Execute all assigned browser suites and report individual failures
+        env:
+          SUITES: ${{ matrix.suites }}
+        run: |
+          set -euo pipefail
+          failures=()
+          for suite in $SUITES; do
+            echo "::group::$suite"
+            if timeout --kill-after=10s 180s node "$suite"; then
+              echo "PASS $suite"
+            else
+              failures+=("$suite")
+              echo "::error::FAIL $suite"
+            fi
+            echo "::endgroup::"
+          done
+          if (( ${#failures[@]} > 0 )); then
+            printf '::error::Browser suite failed: %s\n' "${failures[@]}"
+            exit 1
+          fi
+  native-unit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.3'
+          cache-disabled: true
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0 ndk;27.3.13750724'
+          log-accepted-android-sdk-licenses: 'false'
+      - name: Prepare source and run Android Java unit tests and lint (no app assembly)
+        run: |
+          set -euo pipefail
+          npm ci --no-audit --no-fund
+          npm run build
+          # Keep the existing 8 MiB WebView budget. Compact scoped identifiers
+          # only; retain function/class names, license comments and public property names.
+          for source in cockpit/hybrid-navigation.js cockpit/navigation-core.js cockpit/cockpit-v4.js cockpit/routing-service.js cockpit/map-heading.js cockpit/offline-trip.js cockpit/map-tiles.js cockpit/autohome-standby.js assets/tabloh-asset-manager.js assets/tabloh-garage-content.js content/content.js cockpit/native-local-media.js cockpit/guidance-audio.js cockpit/media-radio.js cockpit/smart-media.js cockpit/media-center.js cockpit/pro-layout.js cockpit/pro-layout-editor.js cockpit/pro-drive-status.js cockpit/pro-drive-optional.js cockpit/pro-autohome-layout.js cockpit/drive-apps.js assets/autohome-card-layout.js; do
+            npm exec --yes --package=terser@5.44.0 -- terser "$source" --mangle keep_fnames=true,keep_classnames=true --comments '/^!|@license|@preserve|@cc_on|SPDX/' --output "$RUNNER_TEMP/packed.js"
+            node --check "$RUNNER_TEMP/packed.js"
+            test "$(stat -c %s "$RUNNER_TEMP/packed.js")" -lt "$(stat -c %s "$source")"
+            mv "$RUNNER_TEMP/packed.js" "$source"
+          done
+          node --test tests/navigation-guidance.test.cjs tests/photon-search.test.cjs
+          node scripts/build-pages.cjs
+          node scripts/prepare-android.cjs
+          node scripts/verify-native-bundle.cjs
+          npx cap add android
+          npx cap sync android
+          node scripts/inject-obd-wifi-native.cjs
+          python -m pip install --quiet Pillow==12.3.0
+          python scripts/brand-android.py
+          env -u TABLOH_TRIP_LOOPBACK_QA node scripts/configure-android.cjs
+          env -u TABLOH_TRIP_LOOPBACK_QA node scripts/configure-android.cjs --check
+          cat >> android/app/build.gradle <<'GRADLE'
+          android {
+              defaultConfig {
+                  ndk {
+                      abiFilters 'armeabi-v7a', 'arm64-v8a', 'x86_64'
+                  }
+              }
+          }
+          GRADLE
+          cd android
+          cat > "$RUNNER_TEMP/tabloh-test-mirror.gradle" <<'GRADLE'
+          gradle.beforeProject { project ->
+            if (project.path != ':app') return
+            def repositories = project.repositories
+            def mirror = repositories.maven { repository ->
+              repository.setUrl('https://maven-central.storage-download.googleapis.com/maven2')
+            }
+            repositories.exclusiveContent { spec ->
+              spec.forRepositories(mirror)
+              spec.filter { rule -> rule.includeModule('org.robolectric', 'nativeruntime-dist-compat') }
+            }
+          }
+          GRADLE
+          unit_result=0
+          JAVA_TOOL_OPTIONS="-Drobolectric.dependency.repo.url=https://maven-central.storage-download.googleapis.com/maven2" ./gradlew --no-daemon -I "$RUNNER_TEMP/tabloh-test-mirror.gradle" :app:compileDebugJavaWithJavac :app:testDebugUnitTest || unit_result=$?
+          lint_result=0
+          ./gradlew --no-daemon :app:lintDebug || lint_result=$?
+          report=app/build/intermediates/lint_intermediate_text_report/debug/lintReportDebug/lint-results-debug.txt
+          if [ -f "$report" ]; then
+            cat "$report"
+          fi
+          echo "Android Unit result: $unit_result; Lint result: $lint_result"
+          test "$unit_result" -eq 0 && test "$lint_result" -eq 0
+ "$RUNNER_TEMP/tabloh-parity.tap"
       - name: Install pinned Chromium browser harness
         run: |
           npm install --no-save --no-audit --no-fund playwright@1.56.1
