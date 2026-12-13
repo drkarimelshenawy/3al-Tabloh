@@ -7,6 +7,7 @@
   navigation:Object.freeze({ar:'الملاحة',en:'Navigation',optional:Object.freeze(['trip','media','maintenance','prayer','weather'])}),
   digital:Object.freeze({ar:'العدادات الرقمية',en:'Digital',optional:Object.freeze(['obd','trip','media','maintenance','prayer','weather'])}),
   hybrid:Object.freeze({ar:'متوازن',en:'Hybrid',optional:Object.freeze(['obd','trip','media','maintenance','prayer','weather'])}),
+  'on-the-road':Object.freeze({ar:'عَ الطريق',en:'On the Road',optional:Object.freeze([])}),
   focus:Object.freeze({ar:'تركيز',en:'Focus',optional:Object.freeze([])})
  });
  const cardIds=Object.freeze(['trip','media','obd','maintenance','prayer','weather']);
@@ -15,7 +16,7 @@
   navigation:{order:['trip','media','maintenance','prayer','weather'],cards:{trip:true,media:true},sizes:{trip:'medium',media:'medium'}},
   digital:{order:['obd','trip','media','maintenance','prayer','weather'],cards:{obd:true,trip:true,media:false},sizes:{obd:'wide',trip:'medium',media:'medium'}},
   hybrid:{order:['obd','trip','media','maintenance','prayer','weather'],cards:{obd:true,trip:true,media:true},sizes:{obd:'medium',trip:'compact',media:'compact'}},
-  focus:{order:[],cards:{},sizes:{}}
+  focus:{order:[],cards:{},sizes:{}},'on-the-road':{order:[],cards:{},sizes:{}}
  };
  const gauges=Object.freeze(['theme','classic','hybrid','digital','sport-bar','track-sport','pit-lane','apex-gt','light-arc','road-sport','blue-hud','pro-classic','pro-digital','pro-sport','pro-minimal']);
  const sizes=Object.freeze(['compact','medium','wide']),slots=Object.freeze(['auto','start','end']);
@@ -39,11 +40,28 @@
  }
  function visibility(value){
   const s=normalize(value),map=['legacy','navigation','hybrid'].includes(s.layout);
+  if(s.layout==='on-the-road')return ['navigation','speed','trip','guidance'];
   return ['speed',map?'navigation':'guidance',...s.order.filter(id=>s.cards[id])];
+ }
+ function roadPlan(state,{wide=false,available,guide=true,tiny=false}={}){
+  const rows=[],heights=[],isWide=wide&&!tiny,withTrip=available?.includes('trip');
+  if(isWide){
+   rows.push(state.side==='end'?'"rail companion navigation"':'"rail navigation companion"');
+   heights.push('minmax(250px,1fr)');
+   if(guide){rows.push('"guidance guidance guidance"');heights.push('auto');}
+   if(withTrip){rows.push('"trip trip trip"');heights.push('auto');}
+   return {columns:state.side==='end'?'64px minmax(138px,23%) minmax(0,1fr)':'64px minmax(0,1fr) minmax(138px,23%)',areas:rows.join(' '),tracks:heights.join(' ')};
+  }
+  rows.push('"navigation"','"rail"','"companion"');heights.push('minmax(max(320px,70svh),1fr)','minmax(64px,auto)','minmax(88px,auto)');
+  if(guide){rows.push('"guidance"');heights.push('auto');}
+  if(withTrip){rows.push('"trip"');heights.push('auto');}
+  return {columns:'minmax(0,1fr)',areas:rows.join(' '),tracks:heights.join(' ')};
  }
  const fill=(name,n)=>Array(n).fill(name);
  function plan(value,{wide=false,available,guide=true,tiny=false}={}){
-  const s=normalize(value),columns=s.layout==='navigation'||s.layout==='digital'?5:4;
+  const s=normalize(value);
+  if(s.layout==='on-the-road')return roadPlan(s,{wide,available,guide,tiny});
+  const columns=s.layout==='navigation'||s.layout==='digital'?5:4;
   const rows=[],tracks=[];
   const entire=id=>fill(id,columns);
   const push=(row,height)=>{rows.push(row);tracks.push(height)};
@@ -106,7 +124,7 @@
   for(const id of Object.keys(profiles))if(raw?.profiles?.[id])saved[id]=normalize({...raw.profiles[id],layout:id});
   if(Object.hasOwn(profiles,raw?.selected))selected=raw.selected;
  }catch{}
- function getState(layout){const pro=root.TablohAppearanceRuntime?.current('drive');const id=layout??pro?.appearance.layout??selected;return normalize(saved[id]||{layout:id});}
+ function getState(layout){const pro=root.TablohAppearanceRuntime?.current('drive');const id=layout??(selected==='on-the-road'?selected:pro?.appearance.layout??selected);return normalize(saved[id]||{layout:id});}
  function canEdit(){
   return doc.body?.dataset.runtime==='drive'&&editingAllowed({hidden:doc.hidden,safety:doc.body.dataset.drivingSafety==='active',active:navActive||tripActive,unresolvedMotion,readings});
  }
@@ -135,7 +153,7 @@
   };
   const visible=visibility(state);
   function suppress(node,hide){if(node)node.toggleAttribute('data-pro-suppressed',hide);}
-  for(const k of ['navigation','speed','media','obd','guidance','maintenance','prayer','weather'])suppress(nodes[k],!visible.includes(k));
+  for(const k of ['navigation','speed','media','obd','guidance','maintenance','prayer','weather'])suppress(nodes[k],!visible.includes(k)||(k==='speed'&&state.layout==='on-the-road'));
   suppress(nodes.wideTrip,!visible.includes('trip'));suppress(nodes.narrowTrip,!visible.includes('trip'));
   suppress(nodes.vehicle,!state.cards.trip||!['digital','hybrid'].includes(state.layout));
   for(const [kind,node] of [['media',nodes.media],['obd',nodes.obd],['trip',nodes.wideTrip],['trip',nodes.narrowTrip]])
@@ -145,7 +163,7 @@
   const available=cardIds.filter(k=>k==='trip'?!!(nodes.wideTrip||nodes.narrowTrip):!!nodes[k]&&!nodes[k].hidden);
   if(nodes.vehicle&&!nodes.vehicle.hidden)available.push('vehicle');
   for(const [name,wide] of [['wide',true],['narrow',false]]){
-   const template=plan(state,{wide,available,tiny:!wide&&(doc.documentElement?.clientWidth||root.innerWidth)<440,guide:!!nodes.guidance&&!nodes.guidance.hidden});
+   const template=plan(state,{wide,available,tiny:(doc.documentElement?.clientWidth||root.innerWidth)<440,guide:!!nodes.guidance&&!nodes.guidance.hidden});
    stage.style.setProperty('--pro-'+name+'-columns',template.columns);
    stage.style.setProperty('--pro-'+name+'-areas',template.areas);
    stage.style.setProperty('--pro-'+name+'-rows',template.tracks);
@@ -176,7 +194,14 @@
   const next={...saved,[state.layout]:state};
   try{root.localStorage.setItem(KEY,JSON.stringify({selected:state.layout,profiles:next}));}
   catch{return false;}
-  saved=next;selected=state.layout;if(root.TablohAppearanceRuntime?.current('drive')){if(!root.TablohAppearanceRuntime.deactivate('drive'))return false;doc.dispatchEvent(new root.CustomEvent('tabloh-p7-appearance-changed',{detail:{surface:'drive'}}));}return apply();
+  saved=next;selected=state.layout;
+  // The Road override changes only the arrangement, not the saved Studio palette.
+  const studio=root.TablohAppearanceRuntime?.current('drive');
+  if(studio&&state.layout!=='on-the-road'&&state.layout!==studio.appearance.layout){
+   if(!root.TablohAppearanceRuntime.deactivate('drive'))return false;
+   doc.dispatchEvent(new root.CustomEvent('tabloh-p7-appearance-changed',{detail:{surface:'drive'}}));
+  }
+  return apply();
  }
  function update(patch={}){
   if(!patch||typeof patch!=='object'||(patch.layout!==undefined&&!Object.hasOwn(profiles,patch.layout)))return false;

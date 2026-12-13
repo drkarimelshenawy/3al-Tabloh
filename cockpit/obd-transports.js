@@ -177,22 +177,71 @@
  // Estimate only intervals bounded by aligned actual fuel-flow and speed readings.
  // Never extrapolate missing intervals or call the result a trip total.
  function recordedFuelEstimate(rows){
-  const valid=(pid,unit)=>rows.filter(r=>r.pid===pid&&r.unit===unit&&Number.isFinite(r.value)&&r.value>=0&&Number.isFinite(r.at)).sort((a,b)=>a.at-b.at);
-  const fuel=valid('5E','L/h'),speed=valid('0D','km/h');
+  if(!Array.isArray(rows)||rows.length>1000)return null;
+  // Keep invalid/conflicting acquisitions as barriers rather than bridging them.
+  const series=(pid,unit,max)=>{
+   const points=new Map();
+   for(const r of rows){
+    if(r?.pid!==pid)continue;
+    if(!Number.isSafeInteger(r.at)||r.at<0)return null;
+    const value=r.unit===unit&&Number.isFinite(r.value)&&r.value>=0&&r.value<=max?r.value:null;
+    if(!points.has(r.at))points.set(r.at,value);
+    else if(points.get(r.at)!==value)points.set(r.at,null);
+   }
+   return [...points].sort((a,b)=>a[0]-b[0]).map(([at,value])=>({at,value}));
+  };
+  const fuel=series('5E','L/h',3276.75),speed=series('0D','km/h',255);
+  if(!fuel||!speed||fuel.length<2||speed.length<2)return null;
   let coveredMs=0,litres=0,distanceKm=0,intervals=0;
-  const nearest=at=>speed.reduce((best,row)=>Math.abs(row.at-at)<=2000&&(!best||Math.abs(row.at-at)<Math.abs(best.at-at))?row:best,null);
+  const nearest=at=>{
+   let best=-1,delta=2001,ambiguous=false;
+   for(let j=0;j<speed.length;j++){
+    const d=Math.abs(speed[j].at-at);
+    if(d<delta){best=j;delta=d;ambiguous=false}
+    else if(d===delta&&best>=0&&speed[j].value!==speed[best].value)ambiguous=true;
+   }
+   return delta<=2000&&!ambiguous&&best>=0&&speed[best].value!==null?best:-1;
+  };
   for(let i=1;i<fuel.length;i++){
    const a=fuel[i-1],b=fuel[i],dt=b.at-a.at;
-   if(dt<=0||dt>5000)continue;
+   if(dt<=0||dt>5000||a.value===null||b.value===null)continue;
    const x=nearest(a.at),y=nearest(b.at);
-   if(!x||!y||y.at<=x.at)continue;
+   if(x<0||y<=x)continue;
+   // Also reject contradictory or missing speed evidence within the aligned span.
+   const from=Math.min(a.at,speed[x].at),to=Math.max(b.at,speed[y].at);
+   if(speed.some(r=>r.at>=from&&r.at<=to&&r.value===null))continue;
+   let valid=true;for(let j=x+1;j<=y;j++)if(speed[j].at-speed[j-1].at>5000){valid=false;break}
+   if(!valid)continue;
    const hours=dt/3600000;
-   litres+=(a.value+b.value)/2*hours;distanceKm+=(x.value+y.value)/2*hours;coveredMs+=dt;intervals++;
+   litres+=(a.value+b.value)/2*hours;distanceKm+=(speed[x].value+speed[y].value)/2*hours;coveredMs+=dt;intervals++;
   }
   if(!intervals)return null;
   return {coveredMs,litres,distanceKm,intervals,litresPer100Km:distanceKm>0?litres*100/distanceKm:null};
  }
 
+
+ function drivingPatternEvidence(rows){
+ if(!Array.isArray(rows)||rows.length>1000)return null;
+ const speed=rows.filter(r=>r?.pid==='0D'&&r.unit==='km/h'&&Number.isFinite(r.value)&&r.value>=0&&r.value<=360&&Number.isSafeInteger(r.at)&&r.at>=0).sort((a,b)=>a.at-b.at);
+ if(speed.length<2)return null;
+ // Conflicting samples with the same acquisition time must never be integrated.
+ const byTime=new Map();for(const p of speed){if(!byTime.has(p.at))byTime.set(p.at,p.value);else if(byTime.get(p.at)!==p.value)byTime.set(p.at,null)}
+ const samples=[...byTime].map(([at,value])=>({at,value}));
+ let coveredMs=0,stationaryMs=0,movingMs=0,transitionMs=0,uncoveredMs=0,accelerationIntervals=0,decelerationIntervals=0,intervals=0,estimatedDistanceKm=0;
+ for(let i=1;i<samples.length;i++){
+  const a=samples[i-1],b=samples[i],dt=b.at-a.at;
+  if(dt<500||dt>5000||a.value===null||b.value===null){uncoveredMs+=dt;continue}
+  intervals++;coveredMs+=dt;estimatedDistanceKm+=(a.value+b.value)/2*dt/3600000;
+  if(a.value<=2&&b.value<=2)stationaryMs+=dt;
+  else if(a.value>=5&&b.value>=5)movingMs+=dt;
+  else transitionMs+=dt;
+  const change=(b.value-a.value)/3.6/(dt/1000);
+  if(change>=2.5)accelerationIntervals++;
+  if(change<=-2.5)decelerationIntervals++;
+ }
+ if(!intervals)return null;
+ return {samples:samples.filter(x=>x.value!==null).length,intervals,coveredMs,stationaryMs,movingMs,transitionMs,uncoveredMs,estimatedDistanceKm,accelerationIntervals,decelerationIntervals};
+}
  // Summaries describe samples, not a diagnosis or a whole-trip estimate.
  function savedCaptureSummary(input){
   const profiles=root.TablohObdProfiles||(typeof module==='object'&&module.exports?require('../assets/obd-profile-store.js'):null);
@@ -220,7 +269,7 @@
     (latest.value===0?rest:running).push(point.value);
    }
   }
-  return {metrics,fuel:recordedFuelEstimate(validated.rows),voltageByRpm:{zero:liveSeriesStats(rest),positive:liveSeriesStats(running)}};
+  return {metrics,patterns:drivingPatternEvidence(validated.rows),fuel:recordedFuelEstimate(validated.rows),voltageByRpm:{zero:liveSeriesStats(rest),positive:liveSeriesStats(running)}};
  }
  function compareSavedCaptures(before,after){
   if(!Number.isSafeInteger(before?.startedAt)||!Number.isSafeInteger(after?.startedAt)||before.startedAt>=after.startedAt)return null;
@@ -278,6 +327,20 @@
   }
   if(!/^(?:[a-fA-F0-9]{2}:){5}[a-fA-F0-9]{2}$/.test(params.id))throw Error('invalid-bt-id');
   return kind==='classic'?{transport:'classic',id:params.id}:{id:params.id};
+ }
+ // Handoff is continuation of a user-authorized session, not vehicle recognition.
+ async function verifyHandoffBinding(saved,vehicle,profiles,core,clock=Date.now){
+  const fresh=()=>Number.isSafeInteger(saved?.at)&&clock()>=saved.at&&clock()-saved.at<=15000;
+  if(!fresh()||typeof vehicle!=='string'||!vehicle||saved.vehicle!==vehicle||!Object.hasOwn(TRANSPORTS,saved.transport)||!/^[a-f0-9]{64}$/.test(saved.key||''))return false;
+  try{
+   const profile=await profiles.read(vehicle);
+   if(profile?.kind!==saved.transport||await profiles.adapterFingerprint(saved.transport,profile)!==saved.key)return false;
+   if(['classic','ble'].includes(saved.transport)){
+    const at=clock(),bindings=await profiles.adapterBindings(),result=core?.recognizeVehicle(bindings,{kind:saved.transport,id:profile.id,connected:true,at},{now:clock()});
+    if(result?.state!=='candidate'||result.vehicleId!==vehicle)return false;
+   }
+   return fresh()&&await profiles.current()===vehicle&&fresh();
+  }catch{return false}
  }
  // Live dashboard only: keep motion/coolant at the front and rotate the other
  // base readings. This is a request budget, not a guaranteed sampling rate.
@@ -409,9 +472,9 @@
     return Promise.resolve().then(()=>save(sealed.vehicleId,sealed)).catch(()=>{});
    }
   }
-  const reconnect=doc.createElement('input'),reconnectLabel=doc.createElement('label');reconnect.type='checkbox';reconnectLabel.className='obd-reconnect';reconnectLabel.append(reconnect,doc.createTextNode(t('إعادة اتصال اختيارية، 3 محاولات بحد أقصى','Optional reconnect, maximum 3 attempts')));(doc.querySelector('.obd-connection-help')||el('obdWifi')).append(reconnectLabel);
+  const reconnect=doc.createElement('input'),reconnectLabel=doc.createElement('label');reconnect.type='checkbox';reconnectLabel.className='obd-reconnect';reconnectLabel.append(reconnect,doc.createTextNode(t('إعادة اتصال بلوتوث اختيارية مع ربط متحقق، 3 محاولات بحد أقصى','Optional Bluetooth reconnect with verified binding, maximum 3 attempts')));(doc.querySelector('.obd-connection-help')||el('obdWifi')).append(reconnectLabel);
   async function loadProfile(){const mark=++profileGeneration;if(connected||busy||closing)return;clearDevices();reconnect.checked=false;mode.value='wifi';el('obdHost').value='';el('obdPort').value='35000';controls();idle();try{const store=root.TablohObdProfiles;if(!store)return;const id=await store.current(),p=await store.read(id);if(mark!==profileGeneration||busy||connected||closing)return;if(!p)return;mode.value=p.kind;el('obdHost').value=p.host;el('obdPort').value=p.port;baud.value=p.baud;if(p.id){const option=doc.createElement('option');option.value=p.id;option.textContent=p.label||p.id;devices.append(option);devices.value=p.id}reconnect.checked=p.reconnect===true;controls()}catch{/* No saved adapter yet. */}}
-  function scheduleReconnect(){if(!reconnect.checked||doc.hidden||isDriving()||retryCount>=3||!sessionVehicle)return;clearTimeout(retryTimer);const vehicle=sessionVehicle,mark=profileGeneration;retryTimer=setTimeout(async()=>{try{if(await root.TablohObdProfiles.current()!==vehicle)return;if(mark!==profileGeneration||sessionVehicle!==vehicle||doc.hidden||isDriving()||!reconnect.checked||busy||connected||closing)return;retryCount++;retrying=true;connect.click()}catch{}},[2000,5000,10000][retryCount]);}
+  function scheduleReconnect(){if(!reconnect.checked||doc.hidden||isDriving()||retryCount>=3||!sessionVehicle||!['classic','ble'].includes(mode.value))return;clearTimeout(retryTimer);const vehicle=sessionVehicle,mark=profileGeneration;retryTimer=setTimeout(async()=>{try{if(await root.TablohObdProfiles.current()!==vehicle)return;if(mark!==profileGeneration||sessionVehicle!==vehicle||doc.hidden||isDriving()||!reconnect.checked||busy||connected||closing)return;retryCount++;retrying=true;connect.click()}catch{}},[2000,5000,10000][retryCount]);}
   root.addEventListener('tabloh-active-vehicle',event=>{
    clearTimeout(retryTimer);retryCount=0;resetHistoryView();
    if(event.detail?.vehicleId===sessionVehicle&&sessionVehicle)return;
@@ -932,6 +995,20 @@
     if(metric)target.append(node('p',null,name+' · '+savedMetricLine({...metric,unit:'V'})));
    }
    if(summary.voltageByRpm.zero||summary.voltageByRpm.positive)target.append(node('p','obd-dashboard-subtitle',t('المقارنة من قراءات متقاربة في الوقت فقط، ومش اختبار بطارية أو دينامو.','Pairs are matched by time; this is not a battery or alternator test.')));
+   const patterns=summary.patterns;
+   if(patterns){
+    const metric=(ar,en,value)=>target.append(node('p',null,t(ar,en)+' · '+captureFormat.format(value)));
+    target.append(node('h4',null,t('أنماط السرعة في التسجيل المحفوظ','Speed patterns in saved capture')));
+    metric('عينات سرعة صالحة','Valid speed samples',patterns.samples);
+    metric('ثواني مغطاة','Covered seconds',patterns.coveredMs/1000);
+    metric('ثواني بين قراءات منخفضة (≤2 كم/س)','Seconds between low-speed readings (≤2 km/h)',patterns.stationaryMs/1000);
+    metric('ثواني بين قراءات حركة (≥5 كم/س)','Seconds between moving readings (≥5 km/h)',patterns.movingMs/1000);
+    metric('ثواني انتقالية أو غير مصنفة','Transition or unclassified seconds',patterns.transitionMs/1000);
+    metric('ثواني غير مغطاة بين العينات','Uncovered seconds between samples',patterns.uncoveredMs/1000);
+    metric('فترات زيادة سرعة ≥2.5 م/ث²','Intervals with speed increase ≥2.5 m/s²',patterns.accelerationIntervals);
+    metric('فترات انخفاض سرعة ≥2.5 م/ث²','Intervals with speed decrease ≥2.5 m/s²',patterns.decelerationIntervals);
+    target.append(node('p','obd-dashboard-subtitle',t('تحليل عينات OBD المحفوظة فقط؛ التغيرات ليست إثباتًا للفرملة أو التسارع العنيف ولا تقييمًا للسائق أو الرحلة بالكامل.','Saved OBD samples only; changes do not establish harsh braking or acceleration, a driver rating, or whole-trip coverage.')));
+   }
    const fuel=summary.fuel;
    if(fuel)target.append(node('p','obd-dashboard-subtitle',t('وقود تقديري لفترات مغطاة فقط: ','Estimated fuel for covered intervals only: ')+captureFormat.format(fuel.litres)+' L · '+captureFormat.format(fuel.coveredMs/1000)+' s'));
   }
@@ -1049,7 +1126,7 @@
    const discovered=advertisedSet.size?t(' · معلنة من الوحدة: ',' · Advertised by ECU: ')+advertisedSet.size:'';
    const summaryText=t('قراءات حديثة: ','Fresh readings: ')+liveCount+discovered;
    if(coverage.textContent!==summaryText)coverage.textContent=summaryText;
-   root.dispatchEvent?.(new CustomEvent('tabloh-obd-readings',{detail:{rows,connected}}));
+   root.dispatchEvent?.(new CustomEvent('tabloh-obd-readings',{detail:{rows,connected,live,vehicleId:sessionVehicle}}));
    clearTimeout(freshness);const expiries=rows.filter(row=>row.reading).map(row=>row.timestamp+FRESH_MS);
    if(expiries.length)freshness=setTimeout(render,Math.max(1,Math.min(...expiries)-now+1));
    const speed=rows.find(x=>x.pid==='0D'),rpm=rows.find(x=>x.pid==='0C')?.reading?.value;
@@ -1119,7 +1196,7 @@
   function leavingScreen(){
    capture.stop('hidden');updateCapture();
    if(!plugin&&!busy)return;
-   if(internalDestination&&connected&&sessionVehicle&&!inspectionBusy){
+   if(internalDestination&&connected&&sessionVehicle&&!inspectionBusy&&/^[a-f0-9]{64}$/.test(sessionAdapterKey||'')){
     try{
      root.sessionStorage.setItem(handoffKey,JSON.stringify({destination:internalDestination,vehicle:sessionVehicle,
       transport:sessionTransport,key:sessionAdapterKey,live,at:Date.now()}));
@@ -1145,6 +1222,9 @@
     const vehicle=await root.TablohObdProfiles.current(),age=Date.now()-saved.at;
     if(mark!==token)return;
     if(!Number.isFinite(age)||age<0||age>15000||doc.hidden||vehicle!==saved.vehicle){await close();return}
+    const bindingOK=await verifyHandoffBinding(saved,vehicle,root.TablohObdProfiles,root.TablohIntelligenceCore);
+    if(mark!==token)return;
+    if(!bindingOK||doc.hidden||(await adapter.connectionStatus())?.connected!==true||mark!==token){if(mark===token)await close(t('تعذر تأكيد الجلسة السابقة؛ اتصل يدويًا.','Previous session could not be verified; connect manually.'));return}
     sessionVehicle=saved.vehicle;mode.value=sessionTransport=saved.transport;sessionAdapterKey=saved.key;
     connected=true;busy=false;render(null);controls();
     announce(t('تم استكمال جلسة المحوّل.','Adapter session resumed.'));
@@ -1194,6 +1274,7 @@
    profileGeneration++;
    if(busy||connected||closing||isDriving())return;
    const kind=mode.value,adapter=use(kind);if(!adapter)return idle();
+   if(automatic&&!['classic','ble'].includes(kind))return;
    let opts;
    try{opts=options(kind,{
     host:el('obdHost').value.trim(),port:Number(el('obdPort').value),id:devices.value,baud:Number(baud.value)
@@ -1204,6 +1285,12 @@
     const vehicle=await root.TablohObdProfiles.current();
     if(mark!==token)return;
     if(doc.hidden||isDriving()){await close();return;}
+    if(automatic){
+     const at=Date.now();let candidate;
+     try{candidate=root.TablohIntelligenceCore?.recognizeVehicle(await root.TablohObdProfiles.adapterBindings(),{kind,id:opts.id,connected:true,at})}catch{}
+     if(mark!==token)return;
+     if(candidate?.state!=='candidate'||candidate.vehicleId!==vehicle||doc.hidden||isDriving()){cancelPendingRetry();await close(t('أعد الاتصال يدويًا بعد مراجعة ربط المركبة.','Reconnect manually after reviewing the vehicle binding.'));return}
+    }
     if(!await claimAdapter(mark)){
      if(mark===token){busy=false;controls();announce(t('المحوّل قيد الاستخدام في شاشة أخرى.','Adapter in use on another screen.'))}
      return;
@@ -1216,8 +1303,27 @@
     let key=null;try{key=await root.TablohObdProfiles.adapterFingerprint?.(kind,opts)||null}catch{}
     if(mark!==token){await adapter.disconnect();return}
     if(doc.hidden||isDriving()){await close();return;}
+    // Evaluate the existing per-vehicle binding after actual connection, before any read/profile write.
+    // A matching address is only a candidate; it never identifies the physical car or changes Garage.
+    let preserveProfile=false;
+    if(['classic','ble'].includes(kind)){
+     const observedAt=Date.now();
+     let recognition;
+     try{recognition=root.TablohIntelligenceCore.recognizeVehicle(await root.TablohObdProfiles.adapterBindings(),{kind,id:opts.id,connected:true,at:observedAt})}
+     catch{recognition={state:'unknown',reason:'bindings-unavailable'}}
+     if(mark!==token)return;
+     if(doc.hidden||isDriving()||await root.TablohObdProfiles.current()!==vehicle||mark!==token){if(mark===token)await close();return}
+     if(automatic&&(recognition.state!=='candidate'||recognition.vehicleId!==vehicle)||recognition.state==='ambiguous'||recognition.state==='candidate'&&recognition.vehicleId!==vehicle||recognition.state==='unknown'&&recognition.reason!=='no-binding'){
+      preserveProfile=true;
+      if(automatic||!root.confirm(t('لم يتم تأكيد تطابق المحوّل مع المركبة المختارة. لو متأكد إنك اخترت المركبة الصحيحة، يمكنك الاتصال دون تغيير الربط المحفوظ. متابعة؟','Adapter binding does not verify the selected vehicle. If you have confirmed the correct vehicle, connect without changing saved bindings. Continue?'))){
+       cancelPendingRetry();await close(t('تم إلغاء الاتصال؛ راجع اختيار المركبة والمحوّل.','Connection cancelled; review vehicle and adapter selection.'));return;
+      }
+     }
+     if(doc.hidden||isDriving()||mark!==token){if(mark===token)await close();return}
+    }
+    if(await root.TablohObdProfiles.current()!==vehicle||doc.hidden||isDriving()||mark!==token){if(mark===token)await close();return}
     sessionAdapterKey=key;sessionTransport=kind;connected=true;busy=false;render(null);controls();
-    void root.TablohObdProfiles.write(sessionVehicle,{kind,...opts,id:devices.value,host:el('obdHost').value,port:el('obdPort').value,baud:baud.value,label:devices.selectedOptions?.[0]?.textContent||'',reconnect:reconnect.checked}).catch(()=>announce(t('متصل، لكن تعذر حفظ المحول للمركبة.','Connected, but adapter profile could not be saved.')));
+    if(!preserveProfile)void root.TablohObdProfiles.write(sessionVehicle,{kind,...opts,id:devices.value,host:el('obdHost').value,port:el('obdPort').value,baud:baud.value,label:devices.selectedOptions?.[0]?.textContent||'',reconnect:reconnect.checked}).catch(()=>announce(t('متصل، لكن تعذر حفظ المحول للمركبة.','Connected, but adapter profile could not be saved.')));
     announce(t('متصل بالمحول. اضغط قراءة مرة واحدة.','Connected. Press Read once.'));
    }catch{if(mark===token)void close(t('فشل الاتصال؛ راجع الجهاز والصلاحيات.','Connection failed; check adapter and permissions.')).then(scheduleReconnect)}
   });
@@ -1268,7 +1374,7 @@
   root.addEventListener('pagehide',()=>clearTimeout(retryTimer));
   doc.addEventListener('visibilitychange',()=>{if(doc.hidden)clearTimeout(retryTimer)});
  }
- const api=Object.freeze({savedCaptureSummary,compareSavedCaptures,TRANSPORTS,PIDS,EXTRA,available,options,snapshot,livePollPlan,allowOptionalRead,selfTest,adapterPrecheck,adapterStabilityCheck,readingState,capabilitySnapshot,vehicleHealthSnapshot,powertrainEvidence,liveSeriesStats,recordedFuelEstimate,createLiveCapture,diagnosticAssistantEvidence,probeExtendedModes,scanDiagnostics,init});
+ const api=Object.freeze({savedCaptureSummary,drivingPatternEvidence,compareSavedCaptures,verifyHandoffBinding,TRANSPORTS,PIDS,EXTRA,available,options,snapshot,livePollPlan,allowOptionalRead,selfTest,adapterPrecheck,adapterStabilityCheck,readingState,capabilitySnapshot,vehicleHealthSnapshot,powertrainEvidence,liveSeriesStats,recordedFuelEstimate,createLiveCapture,diagnosticAssistantEvidence,probeExtendedModes,scanDiagnostics,init});
  root.TablohObdTransports=api;
  if(typeof module!=='undefined'&&module.exports)module.exports=api;
  if(typeof document!=='undefined')document.addEventListener('DOMContentLoaded',init);

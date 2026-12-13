@@ -54,6 +54,33 @@
   const session=root.TablohMediaCenterSession?.source==='app'?root.TablohMediaCenterSession:null;
   return build({session,nativeLocal:root.TablohNativeLocal?.read(),local:player?.getAttribute('src')?{src:true,paused:player.paused,name:player.dataset.name||'',kind:player.dataset.kind||'',state:player.error?'unavailable':player.paused?'paused':player.readyState<3?'buffering':'playing'}:null,supported,lang:lang()});
  }
+ function transportAction(action,status){
+  const native=root.TablohNativeLocal,current=native?.read();
+  if(current?.loaded){
+   if(action==='previous'&&doc.body.dataset.drivingSafety==='active')return false;
+   const command=action==='play'?(current.playWhenReady?'pause':'play'):action;
+   void native.command(command).catch(()=>{if(status)status.textContent=say('تعذر تنفيذ أمر التشغيل','Could not complete playback action')});
+   return true;
+  }
+  const target=doc.querySelector('[data-auto-action="'+action+'"]');
+  if(target){if(target.disabled)return false;target.click();return true}
+  const player=doc.getElementById('mediaPlayer');
+  if(action==='play'&&player?.getAttribute('src')){
+   if(player.paused)void player.play().catch(()=>{});else player.pause();
+   return true;
+  }
+  return false;
+ }
+ api.readRoad=function(kind){
+  if(kind!=='music'&&kind!=='radio')return null;
+  const view=snapshot(),radio=view.sources.find(s=>s.id==='internet-radio');
+  if(!view.nowPlaying||(kind==='radio')!==(radio?.state!=='idle'))return null;
+  return {title:view.nowPlaying.title,artist:view.nowPlaying.artist,playing:view.nowPlaying.playing,canPlay:view.transport.some(x=>x.action==='play'&&x.enabled)};
+ };
+ api.toggleRoad=function(kind){
+  if(doc.hidden||doc.body.dataset.runtime!=='drive'||doc.body.dataset.proLayout!=='on-the-road'||!api.readRoad(kind)?.canPlay)return false;
+  return transportAction('play',null);
+ };
  let rememberChoice=false;
  function render(){
   const host=doc.getElementById('media-center');
@@ -80,19 +107,7 @@
    button.type='button';button.dataset.mediaTransport=control.action;
    button.disabled=!control.enabled;
    if(!control.enabled&&control.reason)button.title=control.reason;
-   button.addEventListener('click',()=>{
-    const native=root.TablohNativeLocal,current=native?.read();
-    if(current?.loaded){
-     if(control.action==='previous'&&doc.body.dataset.drivingSafety==='active')return;
-     const action=control.action==='play'?(current.playWhenReady?'pause':'play'):control.action;
-     void native.command(action).catch(()=>{status.textContent=say('تعذر تنفيذ أمر التشغيل','Could not complete playback action')});
-     return;
-    }
-    const target=doc.querySelector('[data-auto-action="'+(control.action==='play'?'play':control.action)+'"]');
-    if(target){target.click();return}
-    const player=doc.getElementById('mediaPlayer');
-    if(control.action==='play'&&player){if(player.paused)void player.play().catch(()=>{});else player.pause()}
-   });
+   button.addEventListener('click',()=>transportAction(control.action,status));
    transport.append(button);
   }
   const native=root.TablohNativeLocal,state=native?.read();

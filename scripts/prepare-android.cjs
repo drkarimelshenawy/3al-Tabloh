@@ -113,7 +113,7 @@ const referencedInNative = fs.readdirSync(target,{recursive:true,withFileTypes:t
 });
 if(!referencedInNative)fs.rmSync(path.join(target,'assets',maskableIcon),{force:true});
 
-for (const required of ['assets/app.js', 'assets/app.css', 'assets/data-services.js']) {
+for (const required of ['assets/app.js', 'assets/app.css', 'assets/data-services.js', 'assets/vehicle-report.mjs']) {
   if (!fs.existsSync(path.join(target, required))) {
     throw new Error('Native bundle missing ' + required);
   }

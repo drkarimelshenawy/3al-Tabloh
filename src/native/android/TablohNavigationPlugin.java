@@ -99,8 +99,10 @@ public class TablohNavigationPlugin extends Plugin {
 
     @SuppressWarnings("deprecation")
     private void finishVoice(boolean stopPlayback) {
+        boolean wasActive = currentUtterance != null;
         currentUtterance = null;
         currentSpeech = null;
+        if (wasActive) notifyListeners("navigationVoiceState", new JSObject().put("active", false).put("sequence", utteranceSequence));
         if (voiceWatchdog != null) voiceThread.removeCallbacks(voiceWatchdog);
         voiceWatchdog = null;
         AudioManager.OnAudioFocusChangeListener listener = voiceFocusListener;
@@ -170,7 +172,8 @@ public class TablohNavigationPlugin extends Plugin {
                 };
                 // A broken TTS engine cannot leave music ducked indefinitely. Typical
                 // short directions finish via callbacks well before this limit.
-                voiceThread.postDelayed(voiceWatchdog, Math.min(20_000L, 5_000L + 110L * text.length()));
+                long maxVoiceMs = Math.min(20_000L, 5_000L + 110L * text.length());
+                voiceThread.postDelayed(voiceWatchdog, maxVoiceMs);
                 Bundle voiceOptions = new Bundle();
                 voiceOptions.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, (float) volume);
                 if (voice.speak(text, TextToSpeech.QUEUE_FLUSH, voiceOptions, id) != TextToSpeech.SUCCESS) {
@@ -178,6 +181,7 @@ public class TablohNavigationPlugin extends Plugin {
                     call.reject("voice-unavailable");
                     return;
                 }
+                notifyListeners("navigationVoiceState", new JSObject().put("active", true).put("sequence", utteranceSequence).put("maxMs", maxVoiceMs));
                 call.resolve();
             } catch (RuntimeException unavailable) {
                 finishVoice(true);

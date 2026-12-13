@@ -2,10 +2,11 @@
 (function(root){
 'use strict';
 const d=root.document;
-const modes=['legacy','navigation','digital','hybrid','focus'],keys=['media','obd','trip','maintenance','prayer','weather'];
+const modes=['legacy','navigation','digital','hybrid','focus','on-the-road'],keys=['media','obd','trip','maintenance','prayer','weather'];
 const names={
  legacy:['الواجهة الحالية','Original interface'],
  navigation:['ملاحة','Navigation'],digital:['رقمي','Digital'],hybrid:['متوازن','Hybrid'],focus:['تركيز','Focus'],
+ 'on-the-road':['عَ الطريق','On the Road'],
  map:['الخريطة','Map'],speed:['عداد السرعة','Speedometer'],guide:['التوجيه','Guidance'],
  maintenance:['الصيانة','Maintenance'],prayer:['مواقيت الصلاة','Prayer times'],weather:['الطقس','Weather'],
  media:['الوسائط','Media'],obd:['بيانات OBD','OBD data'],trip:['الرحلة','Trip'],
@@ -14,7 +15,7 @@ const names={
 };
 function copy(state){
  const layout=modes.includes(state?.layout)?state.layout:'legacy';
- const allowed=layout==='focus'||layout==='legacy'?[]:layout==='navigation'?keys.filter(key=>key!=='obd'):keys;
+ const allowed=['focus','legacy','on-the-road'].includes(layout)?[]:layout==='navigation'?keys.filter(key=>key!=='obd'):keys;
  const order=[...new Set([...(Array.isArray(state?.order)?state.order:[]),...allowed].filter(key=>allowed.includes(key)))];
  return {layout,cards:{...state?.cards},order,
   sizes:{...state?.sizes},slots:{...state?.slots},side:state?.side==='end'?'end':'start',gauge:state?.gauge??null};
@@ -107,7 +108,7 @@ function draw(){
   draft=copy(saved?.layout===id?saved:engine().preset(id));draw();
  },'pattern'));
  const gauges=appearance()?.driveGaugeOptions?.();
- if(gauges?.length){
+ if(draft.layout!=='on-the-road'&&gauges?.length){
   editable.append(picker(t('شكل عداد السرعة','Speedometer style'),
    [['',t('احتفظ باختيار المظهر','Keep appearance setting')],...gauges.map(([id,ar,en])=>[id,t(ar,en)])],
    draft.gauge||'',id=>{draft.gauge=id||null;draw()},'gauge'));
@@ -136,7 +137,8 @@ function draw(){
   }
   cards.append(row);
  }
- editable.append(cards);
+ if(draft.layout==='on-the-road')editable.append(element('p','',t('الخريطة بتفضل ظاهرة؛ افتح الكارت من شريط الاختصارات بعد الحفظ.','The map stays visible. After saving, open a card from the shortcut rail.')));
+ else editable.append(cards);
  if(focused){
   const replacement=[...editable.querySelectorAll('[data-pro-layout-focus]')].find(node=>node.dataset.proLayoutFocus===focused);
   if(replacement&&!replacement.disabled)replacement.focus({preventScroll:true});

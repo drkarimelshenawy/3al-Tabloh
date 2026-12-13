@@ -12,3 +12,37 @@ function context(){
 test('actual application backup builder includes saved designs but no active appearance or photo bytes',async()=>{const {ctx,storage}=context();A.saveProfile(storage,{...C.defaults,surface:'drive',theme:'retro',photo:'secret'});const fn=vm.runInNewContext(make+';makeBackupObject',ctx),b=await fn();assert.equal(b.surfaceAppearance.profiles.drive.theme,'retro');assert.ok(!JSON.stringify(b).includes('secret'));});
 test('actual restore validates before write, checks Drive owner and preserves conflicting local appearance',async()=>{const {ctx,storage,events,alerts}=context();A.saveProfile(storage,{...C.defaults,surface:'drive',theme:'retro'});const fn=vm.runInNewContext(apply+';applyBackupObject',ctx);const data={surfaceAppearance:{format:'tabloh-surface-appearance',version:1,profiles:{drive:{...C.defaults,surface:'drive',theme:'luxury'},autohome:{...C.defaults,surface:'autohome',theme:'future'}}}};assert.equal(await fn(data,{owner:'mock',epoch:1}),true);assert.deepEqual(events,['owner','restore','owner']);assert.equal(A.loadProfile(storage,'drive').theme,'retro');assert.equal(A.loadProfile(storage,'autohome').theme,'future');assert.equal(alerts.length,1);});
 test('invalid surface payload fails before replacing any data',async()=>{const {ctx,events}=context();const fn=vm.runInNewContext(apply+';applyBackupObject',ctx);await assert.rejects(()=>fn({surfaceAppearance:{format:'tabloh-surface-appearance',version:1,profiles:{drive:{version:1,surface:'app'}}}}));assert.deepEqual(events,[]);});
+
+test('the real app backup and restore carry Road layout separately from the Studio palette',async()=>{
+ const from=context(),to=context(),mk=vm.runInNewContext(make+';makeBackupObject',from.ctx);
+ A.saveProfile(from.storage,{...C.defaults,surface:'drive',theme:'luxury'});
+ from.storage.setItem(A.keys.driveLayout,JSON.stringify({selected:'on-the-road',profiles:{'on-the-road':{layout:'on-the-road',side:'end',doNotExport:'synthetic-private'}},other:'synthetic-private'}));
+ const serialized=JSON.stringify(await mk());
+ assert.ok(!serialized.includes('synthetic-private'));
+ const data=JSON.parse(serialized);
+ assert.deepEqual(data.surfaceAppearance.roadLayout,{side:'end'});
+ assert.equal(await vm.runInNewContext(apply+';applyBackupObject',to.ctx)(data,{owner:'fixture',epoch:1}),true);
+ assert.deepEqual(JSON.parse(to.storage.getItem(A.keys.driveLayout)),{selected:'on-the-road',profiles:{'on-the-road':{layout:'on-the-road',side:'end'}}});
+ assert.equal(A.loadProfile(to.storage,'drive').theme,'luxury');
+});
+test('Road-only backup needs no Studio profile, and old backups preserve the destination layout',async()=>{
+ const from=context(),to=context(),road={selected:'on-the-road',profiles:{'on-the-road':{layout:'on-the-road',side:'start'}}};
+ from.storage.setItem(A.keys.driveLayout,JSON.stringify(road));
+ const data=await vm.runInNewContext(make+';makeBackupObject',from.ctx)();
+ assert.deepEqual(Object.keys(data.surfaceAppearance.profiles),[]);
+ const restore=vm.runInNewContext(apply+';applyBackupObject',to.ctx);
+ assert.equal(await restore(data),true);
+ assert.deepEqual(JSON.parse(to.storage.getItem(A.keys.driveLayout)),road);
+ assert.equal(await restore({surfaceAppearance:{format:'tabloh-surface-appearance',version:1,profiles:{}}}),true);
+ assert.deepEqual(JSON.parse(to.storage.getItem(A.keys.driveLayout)),road);
+});
+test('invalid Road input stops before record writes and conflicting local layout is retained',async()=>{
+ const to=context(),restore=vm.runInNewContext(apply+';applyBackupObject',to.ctx),base={format:'tabloh-surface-appearance',version:1,profiles:{}};
+ const local='{"selected":"hybrid","profiles":{}}';
+ to.storage.setItem(A.keys.driveLayout,local);
+ for(const roadLayout of [null,{side:'other'},{side:'end',extra:true}]) await assert.rejects(()=>restore({surfaceAppearance:{...base,roadLayout}}),/invalid-road-layout/);
+ assert.deepEqual(to.events,[]);
+ assert.equal(await restore({surfaceAppearance:{...base,roadLayout:{side:'end'}}}),true);
+ assert.equal(to.storage.getItem(A.keys.driveLayout),local);
+ assert.equal(to.alerts.length,1);
+});

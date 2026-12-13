@@ -1,0 +1,42 @@
+/* Map area stays put; theming comes from the existing Drive surface. */
+body.precision-ui[data-runtime="drive"][data-pro-layout="on-the-road"] .auto-stage[data-pro-layout-stage]{
+ direction:ltr;align-items:stretch;
+}
+body[data-pro-layout="on-the-road"] .auto-stage > .on-road-rail{grid-area:rail!important}
+body[data-pro-layout="on-the-road"] .auto-stage > .on-road-card{grid-area:companion!important}
+html[lang="ar"] body[data-pro-layout="on-the-road"] .auto-stage > :is(.auto-nav,.on-road-card,.precision-trip,.portrait-trip-bar){direction:rtl}
+.on-road-rail[hidden],.on-road-card[hidden],.on-road-transport[hidden],[data-road-owner][hidden]{display:none!important}
+.on-road-rail,.on-road-card{box-sizing:border-box;min-inline-size:0;padding:7px;border-radius:14px}
+.on-road-rail{display:grid;align-content:space-between;gap:5px}
+.on-road-buttons{display:grid;gap:3px}
+.on-road-buttons button,.on-road-transport{
+ min-height:44px;min-width:0;border:1px solid transparent;border-radius:9px;
+ appearance:none;color:inherit;background:transparent;cursor:pointer;font:inherit;
+}
+.on-road-buttons button{display:grid;align-content:center;justify-items:center;padding:2px 1px;font-size:10px;line-height:1.08}
+.on-road-buttons button span:last-child{max-width:100%;overflow-wrap:anywhere;text-align:center}
+.on-road-buttons button[aria-pressed=true]{border-color:currentColor;background:color-mix(in srgb,currentColor 12%,transparent)}
+.on-road-buttons button:focus-visible,.on-road-transport:focus-visible{outline:2px solid currentColor;outline-offset:1px}
+.on-road-icon{width:21px;height:21px}
+.on-road-icon svg{display:block;width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.on-road-speed{text-align:center;font-variant-numeric:tabular-nums;font-size:11px;white-space:nowrap;min-width:0}
+.on-road-card{display:grid;align-content:center;justify-items:start;gap:7px;padding:12px;overflow-wrap:anywhere}
+.on-road-title,.on-road-note{font-size:12px}
+.on-road-value{font-size:clamp(15px,2.4vw,26px);line-height:1.22}
+.on-road-transport{border-color:currentColor;padding-inline:8px;min-width:44px}
+@media (orientation:portrait),(max-width:439px){
+ .on-road-buttons{grid-template-columns:repeat(6,minmax(0,1fr));gap:1px}
+ .on-road-rail{padding:3px}
+ .on-road-card{grid-template-columns:minmax(0,1fr) auto;column-gap:7px;row-gap:3px;padding:5px 8px}
+ .on-road-title,.on-road-value,.on-road-note{grid-column:1}
+ .on-road-transport{grid-column:2;grid-row:1/span 3}
+}
+@media(max-height:405px) and (min-width:440px) and (orientation:landscape){
+ .on-road-buttons{gap:0}
+ .on-road-buttons button{min-height:44px}
+}
+/* Keep buttons reachable when the cockpit's viewport constrains grid tracks. */
+@media (orientation:portrait),(max-width:439px){
+ body[data-pro-layout="on-the-road"] .auto-stage > .on-road-rail{min-block-size:64px}
+ body[data-pro-layout="on-the-road"] .auto-stage > .on-road-card{min-block-size:88px}
+}

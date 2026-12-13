@@ -243,6 +243,7 @@
   // Android WebView blob:// anchor downloads are not a reliable backup export.
   const exportPattern = /^3al-tabloh-(?:backup|encrypted|transfer)-\d{4}-\d{2}-\d{2}-(\d{13})-[a-z0-9]{6,20}\.json$/;
   const obdExportPattern = /^3al-tabloh-obd-(?:report|backup|live)-\d{4}-\d{2}-\d{2}-(\d{13})-[a-z0-9]{6,20}\.(?:pdf|csv|altobd)$/;
+  const tripExportPattern = /^3al-tabloh-trip-\d{4}-\d{2}-\d{2}-(\d{13})-[a-z0-9]{6,20}\.csv$/;
   const maxText = 64 * 1024 * 1024;
   const fsPlugin = () => w.Capacitor?.Plugins?.Filesystem;
   const sharePlugin = () => w.Capacitor?.Plugins?.Share;
@@ -265,7 +266,7 @@
       for (const item of files.slice(0, 200)) {
         const name = typeof item === 'string' ? item : item?.name;
         const match = typeof name === 'string'
-          ? (exportPattern.exec(name) || obdExportPattern.exec(name)) : null;
+          ? (exportPattern.exec(name) || obdExportPattern.exec(name) || tripExportPattern.exec(name)) : null;
         if (match && Number(match[1]) < threshold) await removeExport(name);
       }
     } catch (_) {
@@ -321,13 +322,14 @@
   }
 
   // Standalone diagnostics uses the same private CACHE and platform chooser.
-  async function shareObdFile(data, filename) {
+  async function sharePrivateFile(data, filename, trip = false) {
     if (!shareAvailable()) throw Error('native-file-share-unavailable');
     const pdf = /^3al-tabloh-obd-report-\d{4}-\d{2}-\d{2}\.pdf$/.test(filename);
     const csv = /^3al-tabloh-obd-report-\d{4}-\d{2}-\d{2}\.csv$/.test(filename);
     const live = /^3al-tabloh-obd-live-\d{4}-\d{2}-\d{2}\.csv$/.test(filename);
     const backup = /^3al-tabloh-obd-backup-\d{4}-\d{2}-\d{2}\.altobd$/.test(filename);
-    if ((!pdf && !csv && !live && !backup) || typeof data !== 'string' || !data.length || data.length > 8 * 1024 * 1024)
+    const tripCsv = trip && /^3al-tabloh-trip-\d{4}-\d{2}-\d{2}\.csv$/.test(filename);
+    if ((trip ? !tripCsv : !pdf && !csv && !live && !backup) || typeof data !== 'string' || !data.length || data.length > 8 * 1024 * 1024)
       throw Error('native-export-invalid-file');
     if (pdf && (!data.startsWith('JVBERi0') || data.length % 4 !== 0 || !/^[A-Za-z0-9+/]+={0,2}$/.test(data)))
       throw Error('native-export-invalid-pdf');
@@ -335,6 +337,8 @@
       throw Error('native-export-invalid-csv');
     if (live && (data.length > 128 * 1024 || !data.startsWith('\uFEFFtime_utc,pid,value,unit\r\n') || /\0/.test(data)))
       throw Error('native-export-invalid-live-csv');
+    if (tripCsv && (data.length > 16 * 1024 || !data.startsWith('\uFEFFstarted_utc,ended_utc,elapsed_min,recorded_min,recorded_km,estimated_avg_kmh,purpose,custom_category,notes\r\n') || /\0/.test(data)))
+      throw Error('native-export-invalid-trip-csv');
     if (backup) {
       let record;try { record = JSON.parse(data); } catch { throw Error('native-export-invalid-backup'); }
       if (record?.format !== '3al-tabloh-encrypted-transfer' || record?.cipher !== 'AES-256-GCM' || typeof record?.ciphertext !== 'string')
@@ -346,12 +350,12 @@
     const path = filename.replace(/(\.pdf|\.csv|\.altobd)$/, '-' + Date.now() + '-' + random + '$1');
     let written = false, shared = false;
     try {
-      const result = await fs.writeFile({ path, data, directory: 'CACHE', ...((backup || csv || live) ? { encoding: 'utf8' } : {}) });
+      const result = await fs.writeFile({ path, data, directory: 'CACHE', ...((backup || csv || live || tripCsv) ? { encoding: 'utf8' } : {}) });
       written = true;
       if (!result?.uri?.startsWith('file://')) throw Error('native-export-missing-file-uri');
       if (fs.stat && !(Number((await fs.stat({ path, directory: 'CACHE' }))?.size) > 0)) throw Error('native-export-empty-file');
       await share.share({ title: filename, files: [result.uri], dialogTitle: document.documentElement.lang === 'en'
-        ? 'Save or share this diagnostic file' : 'احفظ ملف التشخيص أو شاركه' });
+        ? (tripCsv ? 'Save or share this trip summary' : 'Save or share this diagnostic file') : (tripCsv ? 'احفظ ملخص الرحلة أو شاركه' : 'احفظ ملف التشخيص أو شاركه') });
       shared = true;
       setTimeout(() => { void removeExport(path); }, 15 * 60 * 1000);
       return { chooserShown: true };
@@ -360,6 +364,8 @@
     }
   }
 
+  const shareObdFile = (data,filename) => sharePrivateFile(data,filename);
+  const shareTripFile = (data,filename) => sharePrivateFile(data,filename,true);
   w.TablohPlatform = Object.freeze({
     type: 'android-capacitor',
     capabilities,
@@ -368,6 +374,7 @@
     reminderQueue,
     shareBackup,
     shareObdFile,
+    shareTripFile,
     handleBack
   });
   const registryHeartbeat=()=>{try{Promise.resolve(w.Capacitor?.Plugins?.TablohAppCore?.registryHeartbeat?.()).catch(()=>{})}catch{}try{Promise.resolve(w.Capacitor?.Plugins?.TablohAppCore?.managedNotificationHeartbeat?.()).catch(()=>{})}catch{}};

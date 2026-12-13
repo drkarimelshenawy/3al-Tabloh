@@ -34,7 +34,7 @@ test('Android staging excludes the retired browser map trial without mutating it
   for (const f of ['native-platform.js','native-platform.css','native-update-notice.js']) {
     write('src/native/' + f, fs.readFileSync(path.join(__dirname, '..', 'src', 'native', f)));
   }
-  const retained = ['assets/app.js','assets/app.css','assets/data-services.js','assets/trip-session.js',
+  const retained = ['assets/app.js','assets/app.css','assets/data-services.js','assets/vehicle-report.mjs','assets/trip-session.js',
     'assets/vendor/leaflet/leaflet.js','assets/vendor/leaflet-rotate/leaflet-rotate.js',
     'cockpit/integration-lab.js','cockpit/integration-lab.css','cockpit/integration-live.js',
     'cockpit/integration-live.css','cockpit/cockpit-v4.js','cockpit/cockpit-v4.css',

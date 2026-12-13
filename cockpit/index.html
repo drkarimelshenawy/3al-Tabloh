@@ -21,10 +21,10 @@
 <script src="cockpit.js?v=3" defer></script>
 <script src="../diagnostics/obd-pid-core.js?v=3" defer></script>
 <script src="obd-wifi.js?v=1" defer></script>
-<script src="../diagnostics/advanced-core.js?v=2" defer></script><script src="../assets/obd-profile-store.js?v=4" defer></script><script src="obd-transports.js?v=11" defer></script><script src="smart-obd-alerts.js?v=4" defer></script><link rel="stylesheet" href="smart-obd-alerts.css">
+<script src="../diagnostics/advanced-core.js?v=2" defer></script><script src="../assets/obd-profile-store.js?v=4" defer></script><script src="../intelligence/system-health.js" defer></script><script src="../intelligence/support-report.js" defer></script><script src="../intelligence/cockpit-health.js" defer></script><script src="../intelligence/core.js" defer></script><script src="automation-center.js" defer></script><script src="obd-transports.js?v=11" defer></script><script src="smart-obd-alerts.js?v=4" defer></script><link rel="stylesheet" href="smart-obd-alerts.css">
 <script src="navigation.js?v=4" defer></script>
 <script src="local-media.js?v=6" defer></script><script src="media-radio.js?v=3" defer></script>
-<link rel="stylesheet" href="trip-panel.css?v=1"><link rel="stylesheet" href="../assets/parking-ui.css?v=2"><script src="../assets/google-drive-session.js" defer></script><script src="../assets/parking-log.js" defer></script><link rel="stylesheet" href="../assets/autohome-card-layout.css"><link rel="stylesheet" href="../assets/autohome-maintenance-card.css"><link rel="stylesheet" href="../assets/autohome-prayer-card.css?v=2"><link rel="stylesheet" href="../assets/autohome-weather-card.css?v=2"><script src="../assets/autohome-card-layout.js?v=3" defer></script><script src="../assets/smart-maintenance.js?v=0.9.10.1-maintunified1" defer></script><script src="../assets/adhan-4.4.6.umd.min.js" defer></script><script src="../assets/autohome-maintenance-card.js" defer></script><script src="../assets/autohome-prayer-card.js?v=3" defer></script><script src="../assets/autohome-weather-card.js?v=2" defer></script><script src="../assets/autohome-obd-cards.js?v=1" defer></script><script src="../assets/parking-ui.js?v=4" defer></script><script src="../assets/trip-session.js?v=5" defer></script><script src="hidden-apps.js" defer></script><script src="driving-safety.js" defer></script><script src="sensor-summary.js?v=3" defer></script><script src="speed-source.js" defer></script><script src="gps-speed.js?v=8" defer></script>
+<link rel="stylesheet" href="trip-panel.css?v=1"><link rel="stylesheet" href="../assets/parking-ui.css?v=2"><script src="../assets/google-drive-session.js" defer></script><script src="../assets/parking-log.js" defer></script><link rel="stylesheet" href="../assets/autohome-card-layout.css"><link rel="stylesheet" href="../assets/autohome-maintenance-card.css"><link rel="stylesheet" href="../assets/autohome-prayer-card.css?v=2"><link rel="stylesheet" href="../assets/autohome-weather-card.css?v=2"><script src="../assets/autohome-card-layout.js?v=3" defer></script><script src="../assets/smart-maintenance.js?v=0.9.10.1-maintunified1" defer></script><script src="../assets/adhan-4.4.6.umd.min.js" defer></script><script src="../assets/autohome-maintenance-card.js" defer></script><script src="../assets/autohome-prayer-card.js?v=4" defer></script><script src="../assets/autohome-weather-card.js?v=2" defer></script><script src="../assets/autohome-obd-cards.js?v=1" defer></script><script src="../assets/parking-ui.js?v=4" defer></script><script src="../assets/trip-session.js?v=6" defer></script><script src="hidden-apps.js" defer></script><script src="driving-safety.js" defer></script><script src="sensor-summary.js?v=3" defer></script><script src="speed-source.js" defer></script><script src="gps-speed.js?v=8" defer></script>
 <script src="drive-launcher.js?v=5" defer></script>
 <script src="drive-hub.js?v=3" defer></script>
 
@@ -36,8 +36,8 @@
 <link rel="stylesheet" href="instrument-profiles.css"><script src="instrument-profiles.js" defer></script>
 <link rel="stylesheet" href="../assets/arabic-ui.css?v=1"><link rel="stylesheet" href="autohome-standby.css?v=4">
 <link rel="stylesheet" href="pro-drive-status.css?v=2"><script src="pro-drive-status.js?v=2" defer></script>
-<link rel="stylesheet" href="pro-layout.css?v=1"><script src="pro-layout.js?v=1" defer></script><link rel="stylesheet" href="pro-layout-editor.css?v=1"><script src="pro-layout-editor.js?v=1" defer></script>
-<script src="pro-drive-optional.js?v=1" defer></script>
+<link rel="stylesheet" href="pro-layout.css?v=1"><script src="pro-layout.js?v=2" defer></script><link rel="stylesheet" href="pro-layout-editor.css?v=1"><script src="pro-layout-editor.js?v=2" defer></script>
+<script src="pro-drive-optional.js?v=2" defer></script><link rel="stylesheet" href="on-the-road.css?v=1"><script src="on-the-road.js?v=1" defer></script>
 <link rel="stylesheet" href="pro-autohome-layout.css?v=2"><script src="pro-autohome-layout.js?v=2" defer></script>
 </head>
 <body data-layout="panorama" data-palette="ocean">
@@ -104,6 +104,10 @@
 <p class="gps-help" data-ar="على Android فقط، اضغط بدء للسماح بالموقع الدقيق وقراءة سرعة الهاتف في المقدمة. لا نحفظ إحداثيات أو مسارات أو نرسل بيانات، والقراءة لا تحل محل عداد السيارة. أوقفه والسيارة متوقفة." data-en="On Android only, tap Start to allow precise foreground location and read phone GPS speed. No coordinates, routes or uploads are stored. This never replaces your car speedometer. Configure while parked.">على Android فقط، اضغط بدء للسماح بالموقع الدقيق وقراءة سرعة الهاتف في المقدمة. لا نحفظ إحداثيات أو مسارات أو نرسل بيانات، والقراءة لا تحل محل عداد السيارة. أوقفه والسيارة متوقفة.</p>
 <div class="gps-actions"><button id="gpsStart" type="button" disabled data-ar="بدء قراءة GPS" data-en="Start GPS speed">بدء قراءة GPS</button><button id="gpsStop" type="button" class="secondary" disabled data-ar="إيقاف GPS" data-en="Stop GPS">إيقاف GPS</button></div>
 <p id="gpsStatus" role="status" aria-live="polite"></p>
+<details id="phase08-system-health">
+  <summary data-ar="حالة النظام: الموقع والمحوّل والشبكة" data-en="System health: location, adapter and network">حالة النظام: الموقع والمحوّل والشبكة</summary>
+  <dl></dl>
+</details>
 </div></details>
 <details class="config nav-card" id="navigationPanel">
 <summary><span data-ar="الملاحة والاتجاهات" data-en="Navigation & directions">الملاحة والاتجاهات</span></summary>
@@ -279,7 +283,7 @@
 <script src="precision-ui.js?v=15" defer></script>
 <script src="autohome-standby.js?v=6" defer></script>
 <script src="drive-route-card.js?v=5" defer></script>
-<script src="../assets/media-focus-manager.js?v=1" defer></script><script src="native-local-media.js?v=6" defer></script><script src="media-center.js?v=7" defer></script><script src="media-settings.js?v=1" defer></script><script src="media-library.js?v=1" defer></script><script src="media-session-restore.js?v=2" defer></script><script src="media-fallback.js?v=1" defer></script><script src="media-levels.js?v=2" defer></script><script src="media-drive.js?v=2" defer></script><script src="media-privacy.js?v=3" defer></script><script src="media-visibility.js?v=1" defer></script><script src="media-streams.js?v=7" defer></script><script src="smart-media.js?v=12" defer></script><script src="drive-media-dock.js?v=1" defer></script>
+<script src="../assets/media-focus-manager.js?v=1" defer></script><script src="native-local-media.js?v=6" defer></script><script src="media-center.js?v=8" defer></script><script src="media-settings.js?v=1" defer></script><script src="media-library.js?v=1" defer></script><script src="media-session-restore.js?v=2" defer></script><script src="media-fallback.js?v=1" defer></script><script src="media-levels.js?v=2" defer></script><script src="media-drive.js?v=2" defer></script><script src="media-privacy.js?v=3" defer></script><script src="media-visibility.js?v=1" defer></script><script src="media-streams.js?v=7" defer></script><script src="smart-media.js?v=12" defer></script><script src="drive-media-dock.js?v=1" defer></script>
 <link rel="stylesheet" href="drive-reference-themes.css?v=2">
 <link rel="stylesheet" href="autohome-reference-themes.css?v=1">
 <link rel="stylesheet" href="drive-live-gauges.css?v=1">
@@ -291,6 +295,6 @@
 <link rel="stylesheet" href="cockpit-theme-preview.css?v=1">
 <script src="approved-speedometers.js?v=2" defer></script>
 <script src="cockpit-theme-preview.js?v=1" defer></script>
-<script src="../design-studio/core.js" defer></script><script src="../design-studio/appearance-integration.js" defer></script><script src="../assets/appearance-runtime.js" defer></script><link rel="stylesheet" href="../assets/appearance-runtime.css"><script src="cockpit-theme-picker.js?v=3" defer></script>
+<script src="../design-studio/core.js" defer></script><script src="../design-studio/appearance-integration.js?v=2" defer></script><script src="../assets/appearance-runtime.js" defer></script><link rel="stylesheet" href="../assets/appearance-runtime.css"><script src="cockpit-theme-picker.js?v=3" defer></script>
 </body>
 </html>

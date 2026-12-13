@@ -14,9 +14,10 @@ const rows=({areas})=>Array.from(areas.matchAll(/"([^"]+)"/g),x=>x[1].split(' ')
 test('layouts contain only expected roles, with map and speed prioritized predictably',()=>{
  for(const id of Object.keys(profiles).filter(id=>id!=='legacy'))for(const wide of [false,true]){
   const actual=rows(plan(preset(id),{wide,available:['trip','media','obd','vehicle']})),cells=actual.flat();
-  assert.ok(cells.includes('cluster'));
-  assert.equal(cells.includes('navigation'),['navigation','hybrid'].includes(id));
-  assert.equal(cells.includes('guidance'),['digital','focus'].includes(id));
+  assert.equal(cells.includes('cluster'),id!=='on-the-road');
+  if(id==='on-the-road'){assert.ok(cells.includes('rail'));assert.ok(cells.includes('companion'));assert.ok(visibility(preset(id)).includes('speed'));}
+  assert.equal(cells.includes('navigation'),['navigation','hybrid','on-the-road'].includes(id));
+  assert.equal(cells.includes('guidance'),['digital','focus','on-the-road'].includes(id));
   assert.equal(cells.includes('obd'),['digital','hybrid'].includes(id));
   assert.equal(cells.includes('trip'),id!=='focus');
   assert.ok(actual.every(row=>row.length===actual[0].length));

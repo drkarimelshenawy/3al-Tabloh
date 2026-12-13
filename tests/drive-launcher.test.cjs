@@ -97,7 +97,7 @@ test('only visible native Drive Mode or active AutoHome Standby keep the screen 
  assert.match(native,/setKeepScreenOn\(foreground && \(\(driveScreenRequested && isDriveScreen\(url\)\)\s*\|\| \(standbyScreenRequested && isAutoHomeScreen\(url\)\)\)\)/);
  assert.match(native,/isAutoHomeScreen\(String url\)[\s\S]*?"autohome"\.equals\(page\.getQueryParameter\("mode"\)\)/);
  assert.match(native,/handleOnResume\(\) \{[\s\S]*?foreground = true;\s+updateDriveScreen\(\)/);
- assert.match(native,/handleOnPause\(\) \{\s+foreground = false;\s+updateDriveScreen\(\)/);
+ assert.match(native,/handleOnPause\(\) \{\s+foreground = false;\s+standbyScreenRequested = false;\s+updateDriveScreen\(\)/);
  assert.match(native,/onPageStarted\(WebView view\) \{[\s\S]*?driveScreenRequested = false;\s+standbyScreenRequested = false;\s+view\.setKeepScreenOn\(false\)/);
  assert.match(native,/handleOnResume\(\) \{[\s\S]*?if \(!driveScreenListenerRegistered\) \{\s+getBridge\(\)\.addWebViewListener\(driveScreenNavigation\);\s+driveScreenListenerRegistered = true;/);
  assert.match(native,/handleOnDestroy\(\)\{\s+foreground = false;\s+driveScreenRequested = false;\s+standbyScreenRequested = false;\s+updateDriveScreen\(\)/);

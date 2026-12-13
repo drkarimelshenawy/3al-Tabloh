@@ -117,6 +117,39 @@
   if(count)storage.setItem(profileKey,JSON.stringify({version:1,profiles:next}));
   return Object.freeze({restored:count,skipped:replace===true?0:plan.conflicts.length});
  }
+ // App backups add the explicit Road layout, without copying raw cockpit settings.
+ function exportAppAppearance(storage){
+  const data=JSON.parse(exportProfiles(storage));
+  const layout=read(storage,keys.driveLayout,true).value;
+  if(layout?.selected==='on-the-road'){
+   data.roadLayout={side:layout.profiles?.['on-the-road']?.side==='end'?'end':'start'};
+  }
+  return data;
+ }
+ function inspectAppAppearance(data){
+  if(!obj(data)||data.format!=='tabloh-surface-appearance'||data.version!==1||!obj(data.profiles))throw Error('invalid-surface-appearance');
+  const hasProfiles=Object.keys(data.profiles).length>0;
+  if(hasProfiles)inspectBackup(JSON.stringify(data));
+  if(Object.hasOwn(data,'roadLayout')){
+   const r=data.roadLayout;
+   if(!obj(r)||Object.keys(r).length!==1||!Object.hasOwn(r,'side')||!['start','end'].includes(r.side))throw Error('invalid-road-layout');
+  }
+  return hasProfiles||Object.hasOwn(data,'roadLayout');
+ }
+ function restoreAppAppearance(storage,data){
+  if(!inspectAppAppearance(data))return {restored:0,skipped:0};
+  const result=Object.keys(data.profiles).length?restoreBackup(storage,JSON.stringify(data)):{restored:0,skipped:0};
+  let restored=result.restored,skipped=result.skipped;
+  if(data.roadLayout){
+   const road='on-the-road',side=data.roadLayout.side,current=read(storage,keys.driveLayout,true);
+   // Do not replace a destination's independently selected layout or unreadable settings.
+   if(current.state==='absent'){
+    storage.setItem(keys.driveLayout,JSON.stringify({selected:road,profiles:{[road]:{layout:road,side}}}));
+    restored++;
+   }else if(current.value?.selected!==road||(current.value.profiles?.[road]?.side==='end'?'end':'start')!==side)skipped++;
+  }
+  return {restored,skipped};
+ }
  // Future production consumers read an explicitly saved preview only, and opt in outside this module.
  function savedProjection(storage,surface,systemDark=false){
   if(!['app','drive','autohome'].includes(surface))return null;
@@ -133,5 +166,5 @@
   // Local photo bytes, vehicle identities and live service data are not included.
   return Object.freeze({version:1,surface,appearance:Object.freeze(appearance),tokens:t});
  }
- return Object.freeze({keys,profileKey,previewLegacy,savedProjection,loadProfile,saveProfile,removeProfile,exportProfiles,inspectBackup,previewBackup,restoreBackup});
+ return Object.freeze({keys,profileKey,previewLegacy,savedProjection,loadProfile,saveProfile,removeProfile,exportProfiles,inspectBackup,previewBackup,restoreBackup,exportAppAppearance,inspectAppAppearance,restoreAppAppearance});
 })(C);if(typeof module==='object'&&module.exports)module.exports=api;else root.TablohAppearanceIntegration=api;})(typeof globalThis==='object'?globalThis:this);

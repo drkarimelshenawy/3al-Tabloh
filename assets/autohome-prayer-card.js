@@ -248,7 +248,7 @@ registry.prayer=(card,{locationOnly=false}={})=>{
 root.TablohPrayerLocation = {
  open() {
   if(doc.body.dataset.drivingSafety==='active'||doc.querySelector('dialog[open]'))return false;
-  const attached=doc.querySelector('.autohome-prayer-card .prayer-choose');
+  const attached=doc.querySelector('.autohome-prayer-card:not([data-road-owner]) .prayer-choose');
   if(attached){attached.click();return !!doc.querySelector('.autohome-prayer-settings[open]');}
   // Reuse the actual location editor when Prayer is not one of the active cards.
   const host=doc.createElement('div');host.hidden=true;
