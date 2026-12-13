@@ -74,6 +74,11 @@ test('actual form restores only fields, stops native audio before selecting, pla
  play.dispatchEvent(new Event('click'));
  assert.equal(player.plays,2);assert.equal(player.loads,loadsBeforeRetry+1);
  assert.equal(timers.size,0);assert.match(status.textContent,/playing/i);
+ root.navigator={onLine:false};root.dispatchEvent(new Event('offline'));
+ assert.equal(player.paused,true);assert.equal(play.disabled,true);assert.equal(player.plays,2);
+ root.navigator.onLine=true;root.dispatchEvent(new Event('online'));
+ assert.equal(play.disabled,false);assert.equal(player.plays,2);assert.match(status.textContent,/Retry/);
+ play.dispatchEvent(new Event('click'));assert.equal(player.plays,3);
  player.pause();
  let rejectOld;
  player.blockPlay=()=>new Promise((resolve,reject)=>{rejectOld=reject});
