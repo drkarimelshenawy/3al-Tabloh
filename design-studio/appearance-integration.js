@@ -80,6 +80,42 @@
   if(!storage)throw Error('storage-unavailable');
   storage.setItem(profileKey,JSON.stringify({version:1,profiles:all}));
  }
+ // A single-key appearance-only backup. No user photos, telemetry, account data, or production settings.
+ function exportProfiles(storage){
+  return JSON.stringify({format:'tabloh-surface-appearance',version:1,profiles:profiles(storage)},null,2);
+ }
+ function inspectBackup(text){
+  if(typeof text!=='string'||text.length>32768)throw Error('invalid-size');
+  const data=JSON.parse(text);
+  if(!obj(data)||data.format!=='tabloh-surface-appearance'||data.version!==1||!obj(data.profiles))throw Error('unsupported-backup');
+  const result={};
+  for(const key of Object.keys(data.profiles)){
+   const p=data.profiles[key];
+   if(!surfaces.includes(key)||!obj(p)||p.version!==1||p.surface!==key)throw Error('invalid-profile');
+   result[key]=C.normalize(p);
+  }
+  if(!Object.keys(result).length)throw Error('empty-backup');
+  return Object.freeze(result);
+ }
+ function previewBackup(storage,text){
+  const incoming=inspectBackup(text),current=profiles(storage);
+  const added=[],conflicts=[],unchanged=[];
+  for(const key of Object.keys(incoming)){
+   if(!Object.hasOwn(current,key))added.push(key);
+   else if(JSON.stringify(current[key])===JSON.stringify(incoming[key]))unchanged.push(key);
+   else conflicts.push(key);
+  }
+  return Object.freeze({incoming,added:Object.freeze(added),conflicts:Object.freeze(conflicts),unchanged:Object.freeze(unchanged)});
+ }
+ function restoreBackup(storage,text,{replace=false}={}){
+  if(!storage)throw Error('storage-unavailable');
+  const plan=previewBackup(storage,text),current=profiles(storage),next={...current};
+  for(const key of [...plan.added,...(replace===true?plan.conflicts:[])])next[key]=plan.incoming[key];
+  // Never clear a surface absent from the incoming backup, and never write if nothing changes.
+  const count=plan.added.length+(replace===true?plan.conflicts.length:0);
+  if(count)storage.setItem(profileKey,JSON.stringify({version:1,profiles:next}));
+  return Object.freeze({restored:count,skipped:replace===true?0:plan.conflicts.length});
+ }
  // Future production consumers read an explicitly saved preview only, and opt in outside this module.
  function savedProjection(storage,surface,systemDark=false){
   if(!['app','drive','autohome'].includes(surface))return null;
@@ -96,5 +132,5 @@
   // Local photo bytes, vehicle identities and live service data are not included.
   return Object.freeze({version:1,surface,appearance:Object.freeze(appearance),tokens:t});
  }
- return Object.freeze({keys,profileKey,previewLegacy,savedProjection,loadProfile,saveProfile,removeProfile});
+ return Object.freeze({keys,profileKey,previewLegacy,savedProjection,loadProfile,saveProfile,removeProfile,exportProfiles,inspectBackup,previewBackup,restoreBackup});
 })(C);if(typeof module==='object'&&module.exports)module.exports=api;else root.TablohAppearanceIntegration=api;})(typeof globalThis==='object'?globalThis:this);

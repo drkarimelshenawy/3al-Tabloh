@@ -165,3 +165,24 @@
 #preview[data-orientation=portrait][data-surface=drive][data-layout]:not([data-layout=focus]) .dashboard{grid-template-columns:repeat(2,minmax(0,1fr))}
 #preview[data-orientation=portrait][data-surface=drive][data-layout=digital] .dashboard,#preview[data-orientation=portrait][data-surface=drive][data-layout=legacy] .dashboard{grid-template-areas:"caption caption" "speed rpm" "vehicle vehicle"}
 @media(max-width:690px){#preview[data-surface=app] .dashboard>.panel{grid-column:1/-1}}
+
+/* Keep the navigation region useful at portrait sizes, while the instruments stay legible. */
+#preview[data-orientation=portrait][data-surface=drive][data-layout=navigation] .dashboard,
+#preview[data-orientation=portrait][data-surface=drive][data-layout=hybrid] .dashboard{
+ grid-template-areas:"caption caption" "nav nav" "speed rpm" "vehicle vehicle";
+}
+#preview[data-orientation=portrait][data-surface=drive] #navigation-preview{
+ min-height:clamp(240px,78cqw,350px);align-content:center;
+ background:radial-gradient(ellipse at center,color-mix(in srgb,var(--surface) 75%,var(--bg)),var(--bg));
+}
+#preview[data-orientation=portrait] #navigation-preview svg{width:min(100%,240px)}
+#preview[data-surface=drive][data-layout=focus] .dashboard>.gauge{grid-column:1/-1}
+#preview[data-theme=minimal] .metric{background:transparent;border-inline-start:0;border-block-end:1px solid color-mix(in srgb,var(--muted) 25%,transparent);border-radius:0}
+#preview[data-theme=retro] .metric{font-family:Georgia,serif;border-block-start:1px solid color-mix(in srgb,var(--accent) 40%,transparent)}
+#preview[data-theme=future] .metric{border-inline-start:2px solid var(--accent);border-radius:2px}
+#preview[data-theme=motorsport] .metric>strong{font-style:italic;font-weight:800}
+#preview[data-theme=luxury] .metric{border-block-start:1px solid color-mix(in srgb,var(--accent) 45%,transparent)}
+#preview[data-mode=amoled] #navigation-preview,#preview[data-mode=amoled] .metric{background:#000}
+#preview[data-mode=amoled] .stage-caption{border-color:#333}
+#appearance-backup-json{width:100%;max-width:100%;resize:vertical}
+#appearance-backup-replace{min-height:0;width:20px;height:20px;vertical-align:middle}
