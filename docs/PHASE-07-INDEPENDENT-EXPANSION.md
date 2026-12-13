@@ -1,0 +1,8 @@
+# Phase 07 — independent batch expansion
+Standalone preview only. All production integration remains gated. 
+- Original SVG rendering: 7 generic car types and 5 generic motorcycle types; no exact OEM models. Side/front/rear, top for cars; related bike types share geometry. No 3D engine.
+- Six theme visual grammars; ten selectable clocks and nine standby names, some simplified/shared renderers; SVG speed faces and explicit unavailable technical sample values. No fabricated live readings or universal RPM limits.
+- Named local design CRUD, whitelisted JSON import/export, local image crop and JPEG compression; separate local storage, no upload, no personal photos in presets. Image writes are explicit and independent of appearance cancel.
+- Built-in CSS background options and optional animated ambient; reduced motion/drive/hidden pause; OLED black and bounded standby offset, not a burn-in guarantee.
+- Asset manager adapter calls existing manager with an empty approved-download catalog; no alternative downloader and no claim of downloadable content. Artwork source: render.js, studio.css, project-original generic geometry; system fonts, no external assets. Final legal approval and complete registry remain pending.
+- Test: node --test tests/phase07-design-core.test.cjs tests/phase07-design-library.test.cjs. Browser visual validation required; no APK, no shared file changes, no production migration. No performance measurements claimed. MyCar Pro.zip unavailable during preparation. No manufacturer catalog, real downloadable packs, full accessibility audit, live technical gauge renderer integration or complete screen-specific production layouts yet.
