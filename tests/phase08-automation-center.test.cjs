@@ -39,11 +39,11 @@ test('offline condition requires explicit evidence; simulation has no effects on
 });
 test('GPS explicit loss needs an observed recent usable fix; stopping a watch is not a failure',async()=>{
  let now=100000;const s=createSession({clock:()=>now});s.configure(settings([rule('r1','gps.lost')]));
- const fix=()=>({phase:'tracking',fix:{timestamp:now,accuracy:12}});
+ const fix=()=>({phase:'tracking',fix:{lat:30,lon:31,timestamp:now,accuracy:12}});
  assert.deepEqual(await s.observe('gps',{phase:'denied'}),[]);
- await s.observe('gps',fix());await s.observe('gps',{phase:'stopped'});
+ now++;await s.observe('gps',fix());now++;await s.observe('gps',{phase:'stopped'});
  assert.deepEqual(await s.observe('gps',{phase:'unavailable'}),[]);
- await s.observe('gps',fix());
+ now++;await s.observe('gps',fix());
  assert.equal((await s.observe('gps',{phase:'unavailable'}))[0].result,'executed');
 });
 test('production wiring and no automatic native or network actions',()=>{
@@ -55,4 +55,35 @@ test('production wiring and no automatic native or network actions',()=>{
  assert.ok(src.includes('maxHistory:50'));
  assert.doesNotMatch(src,/\.requestPermissions\(|\.control\(|\.fetch\(|\.save\(/);
  for(const p of ['./intelligence/core.js','./cockpit/automation-center.js'])assert.ok(read('sw.js').includes(p));
+});
+
+test('GPS edges reject stale and replayed fixes; new automation conditions expire',async()=>{
+ let now=100000;const s=createSession({clock:()=>now});
+ const state=(at=now,extra={})=>({phase:'tracking',fix:{lat:30,lon:31,accuracy:12,timestamp:at,...extra}});
+ s.configure(settings([rule('r1','gps.lost'),rule('r2','gps.restored'),rule('r3','trip.ended','suggest.parking','gps-ready'),rule('r4','navigation.ended','suggest.trip.end','motion-stationary')]));
+ assert.equal((await s.simulate('r3'))[0].result,'unknown-condition');
+ await s.observe('gps',state());
+ assert.equal((await s.simulate('r3'))[0].result,'would-run');
+ now+=15001;
+ assert.equal((await s.simulate('r3'))[0].result,'unknown-condition');
+ assert.deepEqual(await s.observe('gps',{phase:'unavailable'}),[]);
+ assert.deepEqual(await s.observe('gps',state(now-1)),[]);
+ assert.equal((await s.simulate('r3'))[0].result,'condition-false');
+ now++;
+ assert.equal((await s.observe('gps',state()))[0].result,'executed');
+ now++;
+ await s.observe('gps',state(now,{approximatePermission:true}));
+ assert.equal((await s.simulate('r3'))[0].result,'condition-false');
+ await s.observe('motion',{source:'obd',kmh:0,timestamp:now});
+ assert.equal((await s.simulate('r4'))[0].result,'would-run');
+ await s.observe('motion',{source:'unknown',kmh:0,timestamp:now});
+ assert.equal((await s.simulate('r4'))[0].result,'unknown-condition');
+ await s.observe('motion',{source:'obd',kmh:0,timestamp:now});
+ assert.equal((await s.simulate('r4'))[0].result,'unknown-condition');
+ now++;
+ await s.observe('motion',{source:'gps',kmh:15,timestamp:now});
+ assert.equal((await s.simulate('r4'))[0].result,'condition-false');
+ now+=5001;
+ assert.equal((await s.simulate('r4'))[0].result,'unknown-condition');
+ assert.doesNotMatch(JSON.stringify(s.history()),/longitude|latitude|timestamp/);
 });

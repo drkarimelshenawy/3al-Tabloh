@@ -23,11 +23,22 @@
   return Object.freeze({publish,subscribe});
  }
  function quality(fix,{now=Date.now(),purpose='trip'}={}){
-  if(!fix||!finite(fix.latitude)||Math.abs(fix.latitude)>90||!finite(fix.longitude)||Math.abs(fix.longitude)>180||!finite(fix.accuracy)||fix.accuracy<=0||!finite(fix.timestamp))return 'unavailable';
+  if(!fix||typeof fix!=='object'||Array.isArray(fix)||!finite(now))return 'unavailable';
+  const coord=(canonical,alias)=>{
+   if(Object.hasOwn(fix,canonical)&&Object.hasOwn(fix,alias)&&fix[canonical]!==fix[alias])return NaN;
+   return Object.hasOwn(fix,canonical)?fix[canonical]:fix[alias];
+  };
+  const lat=coord('latitude','lat'),lon=coord('longitude','lon');
+  if(!finite(lat)||Math.abs(lat)>90||!finite(lon)||Math.abs(lon)>180||!finite(fix.accuracy)||fix.accuracy<=0||!Number.isSafeInteger(fix.timestamp)||fix.timestamp<0)return 'unavailable';
   if(fix.timestamp>now+1000||now-fix.timestamp>15000)return 'stale';
-  if(fix.approximate===true)return 'approximate';
+  if(fix.approximate===true||fix.approximatePermission===true)return 'approximate';
   const limit=purpose==='parking'?25:purpose==='navigation'?50:35;
   return fix.accuracy<=limit?'good':'limited';
+ }
+ // Selected-source speed only; a stationary reading is not proof of parking.
+ function selectedSpeed(sample,now=Date.now()){
+  if(!['gps','obd'].includes(sample?.source)||!finite(now)||!finite(sample.kmh)||sample.kmh<0||sample.kmh>360||!Number.isSafeInteger(sample.timestamp)||sample.timestamp<0||sample.timestamp>now||now-sample.timestamp>5000)return null;
+  return Object.freeze({at:sample.timestamp,motion:sample.kmh<=2?'stationary':'moving'});
  }
  function createContext({clock=Date.now,confirmMs=8000,stopMs=120000,signalAge=15000}={}){
   let firstMoving=null,lastMoving=null,firstStopped=null,lastSample=null,lastEvidence=null,state='unknown';
@@ -122,5 +133,5 @@
   ];
   return definitions.map(([name,when,action,conditions])=>({id:'template:'+name,when,action,conditions,enabled:false,priority:0}));
  }
- return Object.freeze({TYPES,ACTIONS,createBus,quality,createContext,createAutomation,recognizeVehicle,automationTemplates});
+ return Object.freeze({TYPES,ACTIONS,createBus,quality,selectedSpeed,createContext,createAutomation,recognizeVehicle,automationTemplates});
 });

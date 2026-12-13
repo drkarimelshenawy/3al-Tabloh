@@ -95,3 +95,16 @@ test('all eight automation starter templates are valid, opt-in and independently
  assert.deepEqual(await a.run(event(now,'template','bluetooth.connected')),[]);
  rules[0].enabled=true;assert.equal(automationTemplates()[0].enabled,false);
 });
+
+test('GPS quality accepts native lat/lon and rejects conflicting aliases or approximate permission',()=>{
+ const {quality,selectedSpeed}=require('../intelligence/core.js'),now=100000,fix={lat:30,lon:31,accuracy:12,timestamp:now};
+ assert.equal(quality(fix,{now}),'good');
+ assert.equal(quality({...fix,latitude:30,longitude:31},{now}),'good');
+ assert.equal(quality({...fix,latitude:29},{now}),'unavailable');
+ assert.equal(quality({...fix,lon:181},{now}),'unavailable');
+ assert.equal(quality({...fix,approximatePermission:true},{now}),'approximate');
+ assert.equal(quality({...fix,timestamp:now-15001},{now}),'stale');
+ assert.deepEqual(selectedSpeed({source:'gps',kmh:2,timestamp:now-5000},now),{at:now-5000,motion:'stationary'});
+ assert.deepEqual(selectedSpeed({source:'obd',kmh:2.1,timestamp:now},now),{at:now,motion:'moving'});
+ for(const value of [null,{source:'unknown',kmh:0,timestamp:now},{source:'gps',kmh:0,timestamp:now-5001},{source:'obd',kmh:0,timestamp:now+1},{source:'gps',kmh:-1,timestamp:now}])assert.equal(selectedSpeed(value,now),null);
+});

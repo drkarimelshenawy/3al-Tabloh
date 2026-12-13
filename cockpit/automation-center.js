@@ -3,7 +3,7 @@
  'use strict';
  const EVENTS=Object.freeze(['obd.connected','obd.lost','gps.lost','gps.restored','internet.lost','trip.ended','navigation.started','navigation.ended','vehicle.alert','power.changed']);
  const ACTIONS=Object.freeze(['suggest.health','suggest.parking','suggest.maps','suggest.trip.end','notify']);
- const CONDITIONS=Object.freeze(['always','offline','obd-disconnected','low-battery','navigation-active']);
+ const CONDITIONS=Object.freeze(['always','offline','obd-disconnected','low-battery','navigation-active','gps-ready','motion-stationary']);
  const KEY='3al-tabloh:automation-center:v1';
  const HISTORY_KEY='3al-tabloh:automation-history:v1';
  const RESULTS=['executed','declined','failed','unknown-condition','condition-false','duplicate','conflict','cooldown','unsupported','capacity','disabled'];
@@ -27,7 +27,7 @@
   {id:'r4',when:'trip.ended',action:'suggest.parking',condition:'always',enabled:false}
  ]}}
  function ruleConditions(condition){
-  return condition==='offline'?[{key:'internet',equals:false}]:condition==='obd-disconnected'?[{key:'obd',equals:false}]:condition==='low-battery'?[{key:'batteryLow',equals:true}]:condition==='navigation-active'?[{key:'navigation',equals:true}]:[];
+  return condition==='offline'?[{key:'internet',equals:false}]:condition==='obd-disconnected'?[{key:'obd',equals:false}]:condition==='low-battery'?[{key:'batteryLow',equals:true}]:condition==='navigation-active'?[{key:'navigation',equals:true}]:condition==='gps-ready'?[{key:'gps',equals:'good'}]:condition==='motion-stationary'?[{key:'motion',equals:'stationary'}]:[];
  }
  function additionalTemplates(){return [
   {when:'navigation.started',action:'suggest.maps',condition:'offline',enabled:false,priority:1},
@@ -39,11 +39,11 @@
   const handlers=Object.fromEntries(ACTIONS.map(action=>[action,()=>{onSuggestion(action);return true}]));
   const engine=core.createAutomation({clock,handlers,maxHistory:50,cooldownMs:60000});
   const bus=core.createBus({clock,maxEntries:256});
-  let config=defaults(),states={},context={},obdAt=null,powerAt=null,navAt=null,lastAlertAt=null,counter=0,epoch=0,delivery=Promise.resolve([]);
-  function snapshot(){const copy={...context};if(obdAt===null||clock()-obdAt>15000||clock()<obdAt)delete copy.obd;if(powerAt===null||clock()-powerAt>15000||clock()<powerAt)delete copy.batteryLow;if(navAt===null||clock()-navAt>30000||clock()<navAt)delete copy.navigation;return copy}
+  let config=defaults(),states={},context={},obdAt=null,powerAt=null,navAt=null,lastAlertAt=null,gpsAt=null,gpsGoodAt=null,gpsLastSample=null,gpsBarrier=null,motionAt=null,motionLastSample=null,counter=0,epoch=0,delivery=Promise.resolve([]);
+  function snapshot(){const copy={...context};if(obdAt===null||clock()-obdAt>15000||clock()<obdAt)delete copy.obd;if(powerAt===null||clock()-powerAt>15000||clock()<powerAt)delete copy.batteryLow;if(navAt===null||clock()-navAt>30000||clock()<navAt)delete copy.navigation;if(gpsAt===null||clock()-gpsAt>15000||clock()<gpsAt)delete copy.gps;if(motionAt===null||clock()-motionAt>5000||clock()<motionAt)delete copy.motion;return copy}
   bus.subscribe('*',event=>{const mark=epoch,current=snapshot();delivery=engine.run(event,current).then(rows=>mark===epoch?rows:[])});
   function configure(value){config=normalize(value);engine.setEnabled(false);engine.setRules(config.rules.map(r=>({id:r.id,when:r.when,action:r.action,enabled:r.enabled,priority:r.priority,conditions:ruleConditions(r.condition)})));engine.setEnabled(config.enabled);reset();return config}
-  function reset(){states={};context={};obdAt=null;powerAt=null;navAt=null;lastAlertAt=null;epoch++;}
+  function reset(){states={};context={};obdAt=null;powerAt=null;navAt=null;lastAlertAt=null;gpsAt=null;gpsGoodAt=null;gpsLastSample=null;gpsBarrier=null;motionAt=null;motionLastSample=null;epoch++;}
   function edge(key,value,on,off){
    const previous=states[key];states[key]=value;
    if(previous===undefined||previous===value)return null;
@@ -58,11 +58,27 @@
     context.internet=detail===false?false:undefined;
     if(typeof detail==='boolean')type=edge('network',detail,null,'internet.lost');else delete states.network;
    }else if(channel==='gps'){
-    const f=detail?.fix,now=clock();
-    const good=['tracking','located'].includes(detail?.phase)&&Number.isSafeInteger(f?.timestamp)&&f.timestamp<=now&&now-f.timestamp<=15000&&Number.isFinite(f.accuracy)&&f.accuracy>0&&f.accuracy<=50&&f.approximatePermission!==true;
-    const lost=['denied','unavailable','error','error-active','unsupported'].includes(detail?.phase);
-    if(good||lost)type=edge('gps',good,'gps.restored','gps.lost');
-    else if(detail?.phase==='stopped')delete states.gps;
+    const now=clock(),phase=detail?.phase,fix=detail?.fix||detail?.mapFix;
+    if(['tracking','located','approximate','weak'].includes(phase)){
+     const quality=core.quality(fix,{now,purpose:'navigation'}),at=fix?.timestamp;
+     if(['good','limited','approximate'].includes(quality)&&at<=now&&(gpsLastSample===null||at>gpsLastSample)&&(gpsBarrier===null||at>gpsBarrier)){
+      gpsLastSample=at;gpsAt=at;
+      const good=quality==='good'&&['tracking','located'].includes(phase)&&fix===detail.fix;
+      context.gps=good?'good':quality==='approximate'||phase==='approximate'?'approximate':'limited';
+      if(good){gpsGoodAt=at;type=edge('gps',true,'gps.restored','gps.lost')}
+     }
+    }else if(['denied','unavailable','error','error-active','unsupported'].includes(phase)){
+     const recent=states.gps===true&&gpsGoodAt!==null&&now>=gpsGoodAt&&now-gpsGoodAt<=15000;
+     gpsAt=now;gpsBarrier=now;context.gps='unavailable';states.gps=false;gpsGoodAt=null;
+     if(recent)type='gps.lost';
+    }else if(['stopped','request','waiting','recovering'].includes(phase)){
+     delete context.gps;gpsAt=null;gpsBarrier=now;
+     if(phase==='stopped'){delete states.gps;gpsGoodAt=null}
+    }
+   }else if(channel==='motion'){
+    const evidence=core.selectedSpeed(detail,clock());
+    if(!evidence){delete context.motion;motionAt=null}
+    else if(motionLastSample===null||evidence.at>motionLastSample){motionLastSample=evidence.at;motionAt=evidence.at;context.motion=evidence.motion}
    }else if(channel==='navigation'){
     const phase=detail?.phase,active=['guidance','guiding','waiting','rerouting'].includes(phase),inactive=['idle','preview','arrived'].includes(phase);
     if(active||inactive){context.navigation=active;navAt=clock();type=edge('navigation',active,'navigation.started','navigation.ended')}
@@ -116,7 +132,7 @@
    'obd.connected':['اتصال OBD','OBD connected'],'obd.lost':['انقطاع OBD','OBD disconnected'],'gps.lost':['فقد GPS','GPS lost'],'gps.restored':['استعادة GPS','GPS restored'],'internet.lost':['انقطاع الشبكة','Device offline'],'trip.ended':['انتهاء الرحلة','Trip finished'],
    'suggest.health':['اقتراح فحص النظام','Suggest system checkup'],'suggest.parking':['اقتراح حفظ الركنة بعد التوقف','Suggest parking after stopping'],'suggest.maps':['اقتراح مراجعة الخرائط غير المتصلة','Suggest reviewing offline maps'],
    'navigation.started':['بدء الملاحة','Navigation started'],'navigation.ended':['انتهاء الملاحة','Navigation ended'],'vehicle.alert':['تنبيه فحص المركبة','Vehicle check alert'],'power.changed':['قراءة انخفاض البطارية','Low battery observation'],'suggest.trip.end':['اقتراح مراجعة الرحلة بعد الركن','Suggest reviewing trip after parking'],notify:['اقتراح مراجعة الطاقة','Suggest reviewing power'],'low-battery':['بطارية منخفضة حسب الفحص','Low battery reported by checkup'],'navigation-active':['الملاحة نشطة حسب آخر حالة','Navigation active in last observation'],
-   always:['بدون شرط إضافي','No additional condition'],offline:['الجهاز يبلغ عن عدم الاتصال','Device reports offline'],'obd-disconnected':['محول OBD غير متصل','OBD disconnected'],
+   'gps-ready':['موقع دقيق وحديث','Recent precise location'],'motion-stationary':['آخر قراءة سرعة حديثة تشير للتوقف','Recent speed reading indicates stationary'],always:['بدون شرط إضافي','No additional condition'],offline:['الجهاز يبلغ عن عدم الاتصال','Device reports offline'],'obd-disconnected':['محول OBD غير متصل','OBD disconnected'],
    executed:['تم تسجيل الاقتراح','Suggestion recorded'],'would-run':['كان سيُسجل اقتراح','Would record suggestion'],'unknown-condition':['الشرط غير متحقق','Condition unverified'],'condition-false':['الشرط غير مستوفى','Condition false'],cooldown:['فترة منع التكرار','Cooldown'],conflict:['تعارض','Conflict'],duplicate:['مكرر','Duplicate']
   };
   const label=x=>names[x]?.[en()?1:0]||say('غير متاح','Unavailable');
@@ -202,7 +218,7 @@
   const receive=(channel,detail)=>{if(running()&&config.enabled)void session.observe(channel,detail).then(results=>{if(running()&&config.enabled){for(const row of results)if(row.result==='executed')inbox.add(row.action,row.at);if(results.length)drawInbox()}if(config.retainHistory&&results.length){storedHistory=normalizeHistory([...storedHistory,...results]);persistHistory()}if(editing())drawHistory()})};
   for(const [event,channel] of [['tabloh-obd-readings','obd'],['tabloh-gps-fix','gps'],['tabloh-trip-summary','trip'],['tabloh-drive-navigation-summary','navigation'],['tabloh-device-power-check','power'],['tabloh-local-notice','vehicle-alert']])win.addEventListener(event,e=>receive(channel,channel==='navigation'?{phase:e.detail?.phase}:channel==='vehicle-alert'?{kind:e.detail?.kind,at:e.detail?.at}:e.detail));
   win.addEventListener('offline',()=>receive('network',false));win.addEventListener('online',()=>receive('network',true));
-  win.addEventListener('tabloh-speed',e=>{const x=e.detail,now=Date.now();const next=['gps','obd'].includes(x?.source)&&Number.isFinite(x.kmh)&&x.kmh>=0&&x.kmh<=2&&Number.isSafeInteger(x.timestamp)&&x.timestamp<=now&&now-x.timestamp<=5000;stationaryAt=next?x.timestamp:null;if(next!==stationary){stationary=next;status.textContent='';render()}});
+   win.addEventListener('tabloh-speed',e=>{const x=e.detail,evidence=core.selectedSpeed(x,Date.now());receive('motion',x);const next=evidence?.motion==='stationary';stationaryAt=next?evidence.at:null;if(next!==stationary){stationary=next;status.textContent='';render()}});
   section.addEventListener('toggle',render);panel.addEventListener('toggle',render);
   const reset=()=>{stationary=false;stationaryAt=null;session.reset();status.textContent='';render()};
   doc.addEventListener('visibilitychange',()=>{reset();if(!doc.hidden)receive('network',win.navigator?.onLine)});
