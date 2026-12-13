@@ -61,6 +61,7 @@
    permission:say('اسمح بالموقع الدقيق لتسجيل الركنة.','Allow precise location to save parking.'),
    unavailable:say('تعذّر تحديد الموقع دلوقتي. جرّب تاني.','Location unavailable. Try again.'),
    'vehicle-changed':say('اختار المركبة وتأكد إنها لسه المختارة قبل حفظ الركنة.','Select the vehicle and confirm it is still selected before saving parking.'),
+   'parking-invalid-note':say('الملاحظات بحد أقصى 200 حرف وبدون رموز تحكم.','Notes must be at most 200 characters without control characters.'),
    failed:say('تعذّر حفظ الركنة. جرّب تاني.','Could not save parking. Try again.')
   })[key]||'';
  }
@@ -105,12 +106,13 @@
   let db;try{db=await api.open();const row=(await api.list(db)).active;return row?{vehicleId:String(row.id||''),vehicleLabel:[row.make,row.model].filter(Boolean).join(' ')||row.name||''}:{}}catch{return {}}finally{db?.close()}
  }
  const kind=row=>row.syncStatus==='synced'?'synced':row.syncStatus==='pending'?'pending':'saved';
- async function capture(selected,target){
+ async function capture(selected,target,note=''){
   if(running)return false;
   const set=key=>{target.textContent=stageText(key)};
   if(moving()||doc.body?.dataset.drivingSafety==='active'){set('moving');return false}
   running=true;recentId='';reportTo=target;set('checking');
   try{
+   if(typeof note!=='string'||note.length>200||/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(note))throw Error('parking-invalid-note');
    const car=selected?selected():await vehicle();
    if(!car?.vehicleId)throw Error('vehicle-changed');
    const place=await locate(()=>set('confirming'));
@@ -120,7 +122,7 @@
    if(!log?.save)throw Error('failed');
    if(doc.hidden||moving()||doc.body?.dataset.drivingSafety==='active')throw Error(moving()||doc.body?.dataset.drivingSafety==='active'?'moving':'unavailable');
    if(!parkingFixFresh(place))throw Error('inaccurate');
-   const saved=await log.save({latitude:place.latitude,longitude:place.longitude,accuracy:place.accuracy,vehicleId:car.vehicleId||'',vehicleLabel:car.vehicleLabel||'',parkedAt:new Date(place.timestamp).toISOString()});
+   const saved=await log.save({latitude:place.latitude,longitude:place.longitude,accuracy:place.accuracy,vehicleId:car.vehicleId||'',vehicleLabel:car.vehicleLabel||'',parkedAt:new Date(place.timestamp).toISOString(),note});
    if(!saved?.id)throw Error('failed');
    recentId=saved.id;set(kind(saved));
    // Re-read in case the upload acknowledgement arrived within the local save turn.
@@ -158,7 +160,7 @@
   };
  }
 
- function attachCapture(parent,selected,compact=false){
+ function attachCapture(parent,selected,compact=false,getNote=()=>'',onSaved=()=>{}){
   const label=say('حفظ الركنة','Save parking');
   const b=btn('',compact?'portrait-parking-action parking-shift':'parking-save parking-shift');
   b.title=label;b.setAttribute('aria-label',label);b.dataset.parkingState='idle';
@@ -168,7 +170,7 @@
   b.onclick=async()=>{
    if(b.disabled)return;
    b.disabled=true;b.setAttribute('aria-busy','true');b.dataset.parkingState='working';
-   try{b.dataset.parkingState=await capture(selected,p)?'saved':'idle'}
+   try{const saved=await capture(selected,p,getNote());b.dataset.parkingState=saved?'saved':'idle';if(saved)onSaved()}
    finally{b.removeAttribute('aria-busy');b.disabled=false}
   };
   root.addEventListener('tabloh-speed',e=>{if((e.detail?.kmh||0)>4&&b.dataset.parkingState==='saved')b.dataset.parkingState='idle'});
@@ -223,17 +225,21 @@
   if(!list||!syncButton||!notice||!refresh)return;
   const log=root.TablohParkingLog;
   if(!log){notice.textContent=say('السجل مش متاح حاليًا.','Parking history is unavailable.');return}
+  const captureArea=doc.getElementById('parkingCapture'),note=doc.getElementById('parkingNote');
+  if(captureArea&&note)attachCapture(captureArea,null,false,()=>note.value,()=>{note.value=''});
+  let renderVersion=0;
   async function render(){
+   const mark=++renderVersion;
    try{
-    const rows=await log.list();
+    const rows=await log.list();if(mark!==renderVersion)return;
     list.replaceChildren();
     for(const row of rows){
      if(!directions(row))continue;
      const block=el('article','','parking-entry');
-     block.append(el('strong',row.vehicleLabel||say('ركنة محفوظة','Saved parking')),el('span',when(row)),el('span',accuracyText(row)),el('span',stageText(kind(row)),'parking-sync-state'),navLink(row));list.append(block)
+     block.append(el('strong',row.vehicleLabel||say('ركنة محفوظة','Saved parking')),el('span',when(row)),el('span',accuracyText(row)),el('span',stageText(kind(row)),'parking-sync-state'),navLink(row));if(row.note)block.append(el('p',row.note));list.append(block)
     }
     if(!list.children.length)list.append(el('p',say('لسه مفيش ركنات محفوظة.','No parking spots saved yet.')));
-    const state=await log.status();
+    const state=await log.status();if(mark!==renderVersion)return;
     syncButton.disabled=!state.linked;syncButton.dataset.enabled=String(state.enabled);
     syncButton.textContent=state.enabled?say('إيقاف مزامنة الركنات','Turn off parking sync'):say('تفعيل مزامنة الركنات','Turn on parking sync');
     refresh.hidden=!state.enabled||!state.linked;

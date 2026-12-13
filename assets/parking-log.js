@@ -7,12 +7,18 @@
  const SUBJECT=/^[A-Za-z0-9_-]{1,255}$/;
  const states=['local','pending','synced'];
  const code=e=>e instanceof Error?e.message:'';
+ function cleanNote(value){
+  if(value===undefined||value===null)return '';
+  if(typeof value!=='string'||value.length>200||/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(value))throw Error('parking-invalid-note');
+  return value.trim();
+ }
  function cleanEntry(x){
   const at=typeof x?.parkedAt==='string'?Date.parse(x.parkedAt):NaN;
   if(!ID.test(x?.id||'')||!Number.isFinite(x.latitude)||Math.abs(x.latitude)>90||!Number.isFinite(x.longitude)||Math.abs(x.longitude)>180||
      (x.accuracy!=null&&(!Number.isFinite(x.accuracy)||x.accuracy<0||x.accuracy>10000))||typeof x.vehicleId!=='string'||x.vehicleId.length>150||
      typeof x.vehicleLabel!=='string'||x.vehicleLabel.length>180||!Number.isFinite(at))throw Error('parking-invalid-record');
-  return {id:x.id,latitude:x.latitude,longitude:x.longitude,accuracy:x.accuracy??null,vehicleId:x.vehicleId,vehicleLabel:x.vehicleLabel,parkedAt:new Date(at).toISOString()};
+  const note=cleanNote(x.note);
+  return {id:x.id,latitude:x.latitude,longitude:x.longitude,accuracy:x.accuracy??null,vehicleId:x.vehicleId,vehicleLabel:x.vehicleLabel,parkedAt:new Date(at).toISOString(),...(note?{note}:{})};
  }
  const equal=(a,b)=>JSON.stringify(cleanEntry(a))===JSON.stringify(cleanEntry(b));
  const publicRow=x=>({...cleanEntry(x),syncStatus:x.syncStatus});
@@ -253,6 +259,6 @@
   root.setInterval(refresh,120000);
   return app;
  }
- if(typeof module==='object'&&module.exports)module.exports={createEngine,cleanEntry,idbStore,normalize};
+ if(typeof module==='object'&&module.exports)module.exports={createEngine,cleanEntry,cleanNote,idbStore,normalize};
  else if(root.document&&root.TablohDriveSession)root.TablohParkingLog=browserApp(root);
 })(globalThis);

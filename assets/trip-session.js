@@ -77,6 +77,20 @@
   const speed=distanceM!==null&&durationMs!==null?distanceM/durationMs*3600:null;
   return Object.freeze({startedAt:row.startedAt,endedAt:row.endedAt,elapsedMs,durationMs,distanceM:speed!==null&&speed>360?null:distanceM,recordedAverageKmh:speed!==null&&speed<=360?speed:null});
  }
+ // Explicit summary export; no route coordinates, identifiers or unverified numbers.
+ function recordedTripCsv(row,now=Date.now()){
+  const summary=finishedTripSummary(row,now);
+  if(!summary)throw Error('trip-export-unavailable');
+  const metadata=normalizeTripMetadata({purpose:row.purpose??'',categoryLabel:row.categoryLabel,notes:row.notes});
+  const field=value=>{
+   let text=value==null?'':String(value);
+   if(typeof value==='string'&&/^[\s\uFEFF]*[=+@-]|^[\t\r\n]/.test(text))text="'"+text;
+   return '"'+text.replace(/"/g,'""')+'"';
+  };
+  const columns=['started_utc','ended_utc','elapsed_min','recorded_min','recorded_km','estimated_avg_kmh','purpose','custom_category','notes'];
+  const values=[new Date(summary.startedAt).toISOString(),new Date(summary.endedAt).toISOString(),summary.elapsedMs/60000,summary.durationMs===null?null:summary.durationMs/60000,summary.distanceM===null?null:summary.distanceM/1000,summary.recordedAverageKmh,metadata.purpose,metadata.categoryLabel,metadata.notes];
+  return '\uFEFF'+columns.join(',')+'\r\n'+values.map(field).join(',')+'\r\n';
+ }
  function routeEvidence(record,now=Date.now()){
  const summary=finishedTripSummary(record,now);
  if(!summary||!Array.isArray(record.points)||record.points.length>20000||record.points.length<2)return null;
@@ -160,7 +174,7 @@
   if(!canDisplay()||await profiles.current()!==vehicle||!canDisplay())return null;
   return tripInspectionSummaries(trip,vehicle,reports);
  }
- if(typeof module==='object'&&module.exports)module.exports={statistics,tripInspectionWindow,tripInspectionSummaries,readTripInspections,mountTripStatistics,createAutoTripEvidence,autoTripIdle,normalizeEndStopMinutes,endSuggestionScope,normalizeTripMetadata,mirrorTripDecision,finishedTripSummary,routeEvidence,interruptedTripState};
+ if(typeof module==='object'&&module.exports)module.exports={statistics,tripInspectionWindow,tripInspectionSummaries,readTripInspections,mountTripStatistics,createAutoTripEvidence,autoTripIdle,normalizeEndStopMinutes,endSuggestionScope,normalizeTripMetadata,mirrorTripDecision,finishedTripSummary,recordedTripCsv,routeEvidence,interruptedTripState};
  async function availableStatsRows(){
   const api=plugin(),rowMap=new Map();let nativeOk=false,mirrorOk=false,partial=false,garage=null;
   if(api)try{
@@ -543,6 +557,24 @@
         metric(say('نوع الرحلة','Trip type'),metadata.purpose==='custom'?metadata.categoryLabel:purposes[metadata.purpose]);
         if(metadata.notes)metric(say('ملاحظات','Notes'),metadata.notes);
        }
+       const exportButton=doc.createElement('button');exportButton.type='button';exportButton.textContent=say('تصدير ملخص الرحلة CSV','Export trip summary CSV');body.append(exportButton);
+       exportButton.onclick=async()=>{
+        if(mark!==historyRevision||!fold.isConnected||!fold.open||!summarySafe()||exportButton.disabled)return;
+        exportButton.disabled=true;let exportDb;
+        try{
+         exportDb=await root.TablohActiveVehicle.open();const selection=await root.TablohActiveVehicle.list(exportDb);
+         if(mark!==historyRevision||!fold.isConnected||!fold.open||!summarySafe()||historyVehicle(selection)!==row.vehicleId)return;
+         const csv=recordedTripCsv(row),filename='3al-tabloh-trip-'+new Date(summary.startedAt).toISOString().slice(0,10)+'.csv';
+         if(root.Capacitor?.isNativePlatform?.()){
+          if(typeof root.TablohPlatform?.shareTripFile!=='function')throw Error('native-file-share-unavailable');
+          await root.TablohPlatform.shareTripFile(csv,filename);
+         }else{
+          const url=root.URL.createObjectURL(new root.Blob([csv],{type:'text/csv;charset=utf-8'})),link=doc.createElement('a');link.href=url;link.download=filename;
+          try{link.click()}finally{root.setTimeout(()=>root.URL.revokeObjectURL(url),1000)}
+         }
+        }catch{if(mark===historyRevision&&fold.isConnected&&summarySafe())errorBox.textContent=say('تعذر تصدير ملخص الرحلة.','Could not export trip summary.')}
+        finally{exportDb?.close();exportButton.disabled=false}
+       };
        const api=plugin(),version=editable.get(row.id);
        if(!metadata||!Number.isSafeInteger(version)||version<0||typeof api?.editTripMetadata!=='function')return;
        const category=doc.createElement('select'),custom=doc.createElement('input'),notes=doc.createElement('textarea'),save=doc.createElement('button'),notice=doc.createElement('p');
