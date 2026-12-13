@@ -107,6 +107,43 @@
     });
   }
 
+  // Normalize only the small native snapshot contract; no device IDs, temperatures or raw details.
+  function nativeDeviceSnapshot(value){
+   if(value?.schema!==1)return null;
+   const permission=x=>['granted','denied','not-required','unknown'].includes(x)?x:'unknown';
+   const thermal=['none','light','moderate','severe','critical','emergency','shutdown'];
+   const percent=Number.isInteger(value.batteryPercent)&&value.batteryPercent>=0&&value.batteryPercent<=100?value.batteryPercent:null;
+   const charging=typeof value.charging==='boolean'?value.charging:null;
+   return Object.freeze({
+    battery:percent!==null&&charging!==null?{percent,charging,low:percent<=15&&!charging}:null,
+    powerSaver:typeof value.powerSaver==='boolean'?value.powerSaver:null,
+    thermal:Number.isInteger(value.thermalStatus)&&value.thermalStatus>=0&&value.thermalStatus<thermal.length?thermal[value.thermalStatus]:null,
+    bluetooth:['enabled','disabled','unsupported'].includes(value.bluetooth)?value.bluetooth:null,
+    bluetoothConnect:permission(value.bluetoothConnect),bluetoothScan:permission(value.bluetoothScan),backgroundLocation:permission(value.backgroundLocation)
+   });
+  }
+
+  // A stationary reading expires even if the speed producer stops sending events.
+  function createStationaryGate(win,onUnsafe,clock=Date.now){
+   let sample=null,lastAt=null,lastKmh=null,timer=null,armed=false;
+   const disarm=()=>{armed=false;if(timer!==null)win.clearTimeout?.(timer);timer=null};
+   const fresh=()=>!!sample&&clock()>=sample.at&&clock()-sample.at<=5000&&sample.kmh<=2;
+   function schedule(){
+    if(timer!==null)win.clearTimeout?.(timer);timer=null;
+    if(armed&&fresh()&&typeof win.setTimeout==='function')timer=win.setTimeout(()=>{timer=null;if(!fresh()){disarm();onUnsafe()}else schedule()},Math.max(1,5001-(clock()-sample.at)));
+   }
+   function update(value){
+    const now=clock(),at=value?.timestamp,kmh=value?.kmh;
+    const valid=['gps','obd'].includes(value?.source)&&Number.isSafeInteger(at)&&at>=0&&at<=now&&now-at<=5000&&Number.isFinite(kmh)&&kmh>=0&&kmh<=360;
+    if(!valid||lastAt!==null&&(at<lastAt||at===lastAt&&(!sample||kmh!==lastKmh))){sample=null;disarm();onUnsafe();return}
+    lastAt=at;lastKmh=kmh;sample={at,kmh};
+    if(!fresh()){disarm();onUnsafe();return}
+    schedule();
+   }
+   function reset(){sample=null;lastAt=lastKmh=null;disarm();onUnsafe()}
+   return Object.freeze({fresh,update,reset,disarm,arm:()=>{armed=true;schedule()}});
+  }
+
   function checkup(win){
  const nav=win.navigator||{};
  const permissionState=value=>['granted','denied','prompt','prompt-with-rationale'].includes(value)?(value==='prompt-with-rationale'?'prompt':value):'unknown';
@@ -164,9 +201,15 @@
    if(appBytes===null&&dataBytes===null&&cacheBytes===null)return null;
    return {appBytes,dataBytes,cacheBytes};
   }),
+  attempt(async()=>{
+   if(!native)return null;
+   const drive=win.TablohDriveNative?.plugin('TablohDrive')||win.Capacitor?.Plugins?.TablohDrive;
+   if(typeof drive?.deviceCheckup!=='function')return null;
+   return nativeDeviceSnapshot(await drive.deviceCheckup());
+  }),
  ];
- return Promise.all(checks).then(([battery,storage,location,notifications,nativeStorage,appStorage])=>Object.freeze({
-  battery,storage,location,notifications,nativeStorage,appStorage,
+ return Promise.all(checks).then(([battery,storage,location,notifications,nativeStorage,appStorage,nativeDevice])=>Object.freeze({
+  battery:battery||nativeDevice?.battery||null,storage,location,notifications,nativeStorage,appStorage,nativeDevice,
   network:nav.onLine===false?'offline':'unverified',
   dataSaver:typeof nav.connection?.saveData==='boolean'?nav.connection.saveData:null,
  }));
@@ -181,15 +224,16 @@
  button.textContent=say('فحص حالة الجهاز والصلاحيات بعد الركن','Check device and permissions while parked');
  panel.append(button,out);
  let serial=0,timer=null,cancelWait=null,knownMoving=false;
+ const stationarity=createStationaryGate(win,()=>clear());
  const outer=panel.parentElement?.closest?.('details');
- const visible=()=>panel.open&&(!outer||outer.open)&&!knownMoving&&!doc.hidden&&doc.body?.dataset.drivingSafety!=='active'&&!doc.documentElement.dataset.managedCockpitBlocked;
+ const visible=()=>panel.open&&(!outer||outer.open)&&!knownMoving&&(!['drive','autohome'].includes(doc.body?.dataset.runtime)||stationarity.fresh())&&!doc.hidden&&doc.body?.dataset.drivingSafety!=='active'&&!doc.documentElement.dataset.managedCockpitBlocked;
  function clear(){
-  serial++;if(timer!==null)win.clearTimeout(timer);timer=null;cancelWait?.(null);cancelWait=null;
+  stationarity.disarm();serial++;if(timer!==null)win.clearTimeout(timer);timer=null;cancelWait?.(null);cancelWait=null;
   out.replaceChildren();button.disabled=false;
  }
  button.onclick=async()=>{
   if(!visible()||button.disabled)return;
-  clear();const mark=serial;button.disabled=true;
+  clear();stationarity.arm();const mark=serial;button.disabled=true;
   out.textContent=say('جارٍ قراءة الحالات المتاحة…','Reading available status…');
   const timeout=new Promise(resolve=>{cancelWait=resolve;timer=win.setTimeout(()=>resolve(null),4500)});
   let result=null;
@@ -201,7 +245,7 @@
   out.replaceChildren();
   const add=(label,value)=>{const p=doc.createElement('p');p.textContent=label+': '+value;out.append(p)};
   const unknown=say('غير متحقق','Not verified');
-  const pstate=x=>({granted:say('مسموح','Granted'),denied:say('مرفوض','Denied'),prompt:say('لم يتم السماح بعد','Not yet granted'),approximate:say('تقريبي فقط','Approximate only')})[x?.state]||unknown;
+  const pstate=x=>({granted:say('مسموح','Granted'),denied:say('مرفوض','Denied'),prompt:say('لم يتم السماح بعد','Not yet granted'),approximate:say('تقريبي فقط','Approximate only'),'not-required':say('غير مطلوبة في إصدار النظام','Not required on this OS version')})[x?.state]||unknown;
   if(!result){add(say('الفحص','Checkup'),say('تعذرت القراءة؛ لا يوجد تغيير في الإعدادات.','Reading timed out; settings were not changed.'));return}
   add(say('بطارية الجهاز','Device battery'),result.battery?result.battery.percent+'% · '+(result.battery.charging?say('يشحن','Charging'):say('لا يشحن','Not charging')):unknown);
   if(result.battery&&typeof win.CustomEvent==='function'&&typeof win.dispatchEvent==='function')win.dispatchEvent(new win.CustomEvent('tabloh-device-power-check',{detail:{low:result.battery.low,at:Date.now()}}));
@@ -221,15 +265,27 @@
   add(say('حالة الشبكة','Network status'),result.network==='offline'?say('الجهاز يبلغ عن عدم الاتصال','Device reports offline'):say('الوصول للإنترنت غير متحقق','Internet reachability unverified'));
   add(say('توفير البيانات المبلغ عنه','Reported data saver'),result.dataSaver===null?unknown:result.dataSaver?say('مفعّل','On'):say('غير مفعّل','Off'));
   if(result.dataSaver===true||result.network==='offline')add(say('اقتراح الاتصال','Connection suggestion'),say('استخدم الخرائط المحفوظة إن كانت تغطي المسار، وأجّل التنزيلات الاختيارية. لا يتم تبديل شبكة OBD أو إيقاف الملاحة.','Use saved maps if they cover the route and defer optional downloads. OBD network and navigation are not changed.'));
-  add(say('الحرارة والبلوتوث','Thermal status and Bluetooth'),unknown);
-  const note=doc.createElement('p');note.textContent=say('لقطة وقت الفحص فقط، بدون طلب صلاحيات أو قياس حرارة أو تعديل إعدادات.','Snapshot at check time only; no permission prompts, thermal measurement or settings changes.');out.append(note);
+  const device=result.nativeDevice;
+  const thermalLabels={none:say('لا ضغط حراري مُبلغ عنه','No reported thermal pressure'),light:say('خفيف','Light'),moderate:say('متوسط','Moderate'),severe:say('شديد','Severe'),critical:say('حرج','Critical'),emergency:say('طارئ','Emergency'),shutdown:say('إيقاف حراري','Thermal shutdown')};
+  add(say('الحالة الحرارية حسب Android (ليست درجة حرارة)','Android thermal status (not a temperature)'),thermalLabels[device?.thermal]||unknown);
+  add(say('وضع توفير الطاقة في Android','Android power saver'),typeof device?.powerSaver==='boolean'?(device.powerSaver?say('مفعّل','On'):say('متوقف','Off')):unknown);
+  add(say('راديو البلوتوث (ليس اتصال OBD)','Bluetooth radio (not OBD connection)'),({enabled:say('مفعّل','Enabled'),disabled:say('متوقف','Off'),unsupported:say('غير مدعوم','Unsupported')})[device?.bluetooth]||unknown);
+  if(device){
+   add(say('صلاحية اتصال Bluetooth','Bluetooth connect permission'),pstate({state:device.bluetoothConnect}));
+   add(say('صلاحية البحث عن Bluetooth','Bluetooth scan permission'),pstate({state:device.bluetoothScan}));
+   add(say('صلاحية الموقع في الخلفية','Background location permission'),pstate({state:device.backgroundLocation}));
+   if(['severe','critical','emergency','shutdown'].includes(device.thermal))add(say('اقتراح الحرارة','Thermal suggestion'),say('أجّل التنزيلات والفحص الاختياري وراجع تبريد الجهاز عند التوقف. لن يتم إيقاف خدمات القيادة تلقائيًا.','Defer optional downloads and checks; review device cooling while parked. Driving services are not stopped automatically.'));
+   if(device.bluetoothConnect==='denied'||device.bluetoothScan==='denied')add(say('اقتراح الصلاحيات','Permission suggestion'),say('راجع أذونات الأجهزة القريبة في إعدادات Android فقط إذا كنت تستخدم محوّل Bluetooth.','Review Nearby devices permissions in Android settings only if you use a Bluetooth adapter.'));
+  }
+  const note=doc.createElement('p');note.textContent=say('لقطة وقت الفحص فقط، بدون طلب صلاحيات أو تعديل إعدادات أو قياس درجات حرارة مباشرة.','Snapshot at check time only; no permission prompts, settings changes or direct temperature measurements.');out.append(note);
  };
  panel.addEventListener('toggle',()=>{if(!panel.open)clear()});
  outer?.addEventListener('toggle',()=>{if(!outer.open)clear()});
- win.addEventListener('tabloh-speed',event=>{const s=event.detail,now=Date.now();if(['gps','obd'].includes(s?.source)&&Number.isFinite(s.kmh)&&s.kmh>=0&&s.kmh<=360&&Number.isSafeInteger(s.timestamp)&&s.timestamp<=now&&now-s.timestamp<=5000){const moving=s.kmh>2;if(moving&&!knownMoving)clear();knownMoving=moving}});
- doc.addEventListener('tabloh-cockpit-blocked',clear);
- doc.addEventListener('visibilitychange',()=>{if(doc.hidden)clear()});
- win.addEventListener('pagehide',clear);
+ win.addEventListener('tabloh-speed',event=>{knownMoving=Number.isFinite(event.detail?.kmh)&&event.detail.kmh>2;stationarity.update(event.detail)});
+ doc.addEventListener('tabloh-cockpit-blocked',stationarity.reset);
+ doc.addEventListener('visibilitychange',()=>{if(doc.hidden)stationarity.reset()});
+ win.addEventListener('pagehide',stationarity.reset);
+ win.addEventListener('tabloh-active-vehicle',stationarity.reset);
  if(win.MutationObserver&&doc.body)new win.MutationObserver(()=>{if(!visible())clear()}).observe(doc.body,{attributes:true,attributeFilter:['data-driving-safety']});
 }
 
@@ -255,21 +311,22 @@
  for(const button of [ask,preview,copy])button.type='button';
  report.readOnly=true;report.rows=6;report.hidden=copy.hidden=true;report.setAttribute('aria-label',say('معاينة تقرير الدعم','Support report preview'));notice.setAttribute('role','status');
  area.append(heading,ask,preview,out,report,copy,notice);panel.append(area);
- let sample=null,prepared=null;
+ let prepared=null;const stationarity=createStationaryGate(win,()=>clear());
  const assistantEnabled=()=>win.TablohManagement?.allowed?.('assistant')!==false;
  const outer=panel.parentElement?.closest?.('details');
- const safe=()=>assistantEnabled()&&area.open&&panel.open&&(!outer||outer.open)&&!doc.hidden&&doc.body?.dataset.drivingSafety!=='active'&&!doc.documentElement.dataset.managedCockpitBlocked&&sample&&sample.kmh<=2&&Date.now()>=sample.timestamp&&Date.now()-sample.timestamp<=5000;
- function clear(){prepared=null;report.value='';report.hidden=copy.hidden=true;out.replaceChildren();notice.textContent=''}
+ const safe=()=>assistantEnabled()&&area.open&&panel.open&&(!outer||outer.open)&&!doc.hidden&&doc.body?.dataset.drivingSafety!=='active'&&!doc.documentElement.dataset.managedCockpitBlocked&&stationarity.fresh();
+ function clear(){stationarity.disarm();prepared=null;report.value='';report.hidden=copy.hidden=true;out.replaceChildren();notice.textContent=''}
  const texts={location:['راجع دقة الموقع وصلاحياته بعد الركن. لا توقف الملاحة لإجراء الفحص.','While parked, review location accuracy and permission. Do not stop navigation to run a check.'],adapter:['راجع المحول وتغذيته وصلاحية الاتصال بعد الركن. لا ترسل أوامر للمركبة.','While parked, check adapter power and connection permissions. Do not send vehicle commands.'],offline:['راجع الخرائط التي نزلتها مسبقًا؛ اتصال الشبكة لا يثبت الوصول للإنترنت.','Review previously downloaded maps; network connectivity does not prove internet access.']};
- ask.onclick=()=>{if(!safe())return;clear();const items=assistantSuggestions(readings.read());for(const item of items){const p=doc.createElement('p');p.textContent=texts[item.id][en()?1:0];out.append(p)}if(!items.length){const p=doc.createElement('p');p.textContent=say('لا يوجد اقتراح مؤكد من الحالات الحالية؛ هذا لا يعني أن جميع الخدمات سليمة.','No suggestion supported by current observations; this is not an all-clear.');out.append(p)}};
- preview.onclick=()=>{if(!safe())return;clear();const result=win.TablohSupportReport.prepare(readings.read(),en()?'en':'ar');if(result.status!=='ready'){notice.textContent=say('لا توجد حالات حديثة كافية للتقرير.','No sufficient current observations.');return}prepared=result.text;report.value=prepared;report.hidden=false;copy.hidden=typeof win.navigator?.clipboard?.writeText!=='function';notice.textContent=say('التقرير محلي ومنقح. راجعه قبل النسخ؛ لا يتم إرساله.','Local redacted report. Review before copying; nothing is sent.');};
+ ask.onclick=()=>{if(!safe())return;clear();stationarity.arm();const items=assistantSuggestions(readings.read());for(const item of items){const p=doc.createElement('p');p.textContent=texts[item.id][en()?1:0];out.append(p)}if(!items.length){const p=doc.createElement('p');p.textContent=say('لا يوجد اقتراح مؤكد من الحالات الحالية؛ هذا لا يعني أن جميع الخدمات سليمة.','No suggestion supported by current observations; this is not an all-clear.');out.append(p)}};
+ preview.onclick=()=>{if(!safe())return;clear();stationarity.arm();const result=win.TablohSupportReport.prepare(readings.read(),en()?'en':'ar');if(result.status!=='ready'){notice.textContent=say('لا توجد حالات حديثة كافية للتقرير.','No sufficient current observations.');return}prepared=result.text;report.value=prepared;report.hidden=false;copy.hidden=typeof win.navigator?.clipboard?.writeText!=='function';notice.textContent=say('التقرير محلي ومنقح. راجعه قبل النسخ؛ لا يتم إرساله.','Local redacted report. Review before copying; nothing is sent.');};
  copy.onclick=async()=>{if(!safe()||!prepared||report.value!==prepared)return;const text=prepared;try{await win.navigator.clipboard.writeText(text);if(safe()&&prepared===text)notice.textContent=say('تم نسخ التقرير.','Report copied.')}catch{if(safe()&&prepared===text)notice.textContent=say('تعذر النسخ؛ يمكنك تحديد النص بنفسك.','Copy failed; you can select the text manually.')}};
- win.addEventListener('tabloh-speed',e=>{const v=e.detail;sample=['gps','obd'].includes(v?.source)&&Number.isFinite(v.kmh)&&v.kmh>=0&&Number.isSafeInteger(v.timestamp)?{kmh:v.kmh,timestamp:v.timestamp}:null;if(!safe())clear()});
+ win.addEventListener('tabloh-speed',e=>stationarity.update(e.detail));
  for(const node of [area,panel,outer])node?.addEventListener('toggle',()=>{if(!safe())clear()});
- doc.addEventListener('visibilitychange',()=>{if(doc.hidden){sample=null;clear()}});
- win.addEventListener('pagehide',()=>{sample=null;clear()});
+ doc.addEventListener('visibilitychange',()=>{if(doc.hidden)stationarity.reset()});
+ win.addEventListener('pagehide',stationarity.reset);
+ win.addEventListener('tabloh-active-vehicle',stationarity.reset);
  const syncAvailability=()=>{area.hidden=!assistantEnabled();if(area.hidden){area.open=false;clear()}};
- win.addEventListener('tabloh-management-change',syncAvailability);doc.addEventListener('tabloh-cockpit-blocked',()=>{sample=null;clear()});syncAvailability();
+ win.addEventListener('tabloh-management-change',syncAvailability);doc.addEventListener('tabloh-cockpit-blocked',stationarity.reset);syncAvailability();
  if(win.MutationObserver&&doc.body)new win.MutationObserver(()=>{if(!safe())clear()}).observe(doc.body,{attributes:true,attributeFilter:['data-driving-safety']});
 }
 
@@ -289,15 +346,15 @@
  const area=doc.createElement('details'),heading=doc.createElement('summary'),button=doc.createElement('button'),out=doc.createElement('div');
  const en=()=>doc.documentElement.lang==='en',say=(a,b)=>en()?b:a;
  heading.textContent=say('مساعد جاهزية الرحلة','Journey readiness assistant');button.type='button';button.textContent=say('راجع حالة المسار بعد الركن','Review route while parked');area.append(heading,button,out);panel.append(area);
- let route=null,speed=null;const outer=panel.parentElement?.closest?.('details');
- const safe=()=>area.open&&panel.open&&(!outer||outer.open)&&!doc.hidden&&!doc.documentElement.dataset.managedCockpitBlocked&&doc.body?.dataset.drivingSafety!=='active'&&speed&&speed.kmh<=2&&Date.now()>=speed.timestamp&&Date.now()-speed.timestamp<=5000;
- const clear=()=>out.replaceChildren();
+ let route=null;const stationarity=createStationaryGate(win,()=>clear());const outer=panel.parentElement?.closest?.('details');
+ const safe=()=>area.open&&panel.open&&(!outer||outer.open)&&!doc.hidden&&!doc.documentElement.dataset.managedCockpitBlocked&&doc.body?.dataset.drivingSafety!=='active'&&stationarity.fresh();
+ const clear=()=>{stationarity.disarm();out.replaceChildren()};
  const texts={unverified:['حالة المسار غير متحققة من قراءة حديثة.','No recent verified route status.'],'saved-route':['المصدر المبلغ عنه للمسار حزمة محفوظة؛ لا يثبت تغطية طريق بديل.','Reported route source is a downloaded package; alternative-route coverage is not established.'],'online-route':['المسار الحالي محسوب من مصدر متصل.','Current route was calculated using an online source.'],'source-unverified':['مصدر المسار غير متحقق.','Route source unverified.'],'offline-review':['الجهاز يبلغ عن عدم الاتصال. راجع التغطية المحفوظة قبل استكمال الرحلة.','Device reports offline. Review saved coverage before continuing.'],'route-waiting':['الملاحة تنتظر أو تعيد الحساب؛ لا يتم إيقافها أو إعادة تشغيلها من هنا.','Navigation is waiting or rerouting; this does not stop or restart it.'],arrived:['الملاحة أبلغت عن الوصول؛ إنهاء تسجيل الرحلة يظل قرارك.','Navigation reported arrival; trip recording remains under your control.']};
- button.onclick=()=>{clear();if(!safe())return;for(const code of journeyAdvice(route,win.navigator?.onLine)){const p=doc.createElement('p');p.textContent=texts[code][en()?1:0];out.append(p)}};
+ button.onclick=()=>{clear();if(!safe())return;stationarity.arm();for(const code of journeyAdvice(route,win.navigator?.onLine)){const p=doc.createElement('p');p.textContent=texts[code][en()?1:0];out.append(p)}};
  win.addEventListener('tabloh-drive-navigation-summary',e=>{const x=e.detail;route={phase:x?.phase,source:x?.source,at:Date.now()};clear()});
- win.addEventListener('tabloh-speed',e=>{const x=e.detail;speed=['gps','obd'].includes(x?.source)&&Number.isFinite(x.kmh)&&x.kmh>=0&&Number.isSafeInteger(x.timestamp)?{kmh:x.kmh,timestamp:x.timestamp}:null;if(!safe())clear()});
+ win.addEventListener('tabloh-speed',e=>stationarity.update(e.detail));
  for(const node of [area,panel,outer])node?.addEventListener('toggle',()=>{if(!safe())clear()});
- const reset=()=>{route=speed=null;clear()};doc.addEventListener('visibilitychange',()=>{if(doc.hidden)reset()});win.addEventListener('pagehide',reset);
+ const reset=()=>{route=null;stationarity.reset()};doc.addEventListener('visibilitychange',()=>{if(doc.hidden)reset()});win.addEventListener('pagehide',reset);win.addEventListener('tabloh-active-vehicle',reset);doc.addEventListener('tabloh-cockpit-blocked',reset);
  win.addEventListener('offline',clear);win.addEventListener('online',clear);
  if(win.MutationObserver&&doc.body)new win.MutationObserver(()=>{if(!safe())clear()}).observe(doc.body,{attributes:true,attributeFilter:['data-driving-safety']});
 }
@@ -364,5 +421,5 @@
     offline();
   }
 
-  return Object.freeze({ collect, mount, guidance, checkup, mountCheckup, assistantSuggestions, mountAssistant, journeyAdvice, mountJourney });
+  return Object.freeze({ collect, mount, guidance, nativeDeviceSnapshot, createStationaryGate, checkup, mountCheckup, assistantSuggestions, mountAssistant, journeyAdvice, mountJourney });
 });
