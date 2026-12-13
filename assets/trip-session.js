@@ -15,6 +15,22 @@
  });
 
 
+ const TRIP_PURPOSES=Object.freeze(['','personal','work','commute','errand','maintenance','other','custom']);
+ function normalizeTripMetadata(value){
+  const purpose=value?.purpose,categoryLabel=value?.categoryLabel??'',notes=value?.notes??'';
+  const validText=(v,n,multiline)=>typeof v==='string'&&v.length<=n&&!(multiline?/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/:/[\u0000-\u001f\u007f]/).test(v);
+  if(!TRIP_PURPOSES.includes(purpose)||!validText(categoryLabel,60,false)||!validText(notes,400,true)||
+     (purpose==='custom'?!categoryLabel.trim():!!categoryLabel.trim()))throw Error('invalid-trip-metadata');
+  return Object.freeze({purpose,categoryLabel:categoryLabel.trim(),notes:notes.trim()});
+ }
+ function mirrorTripDecision(native,mirror){
+  if(!native||typeof native.id!=='string'||!native.id||typeof native.vehicleId!=='string'||!native.vehicleId||native.phase!=='finished'||native.unavailable||native.error)return 'reject';
+  if(!mirror)return 'copy';
+  if(mirror.id!==native.id||mirror.vehicleId!==native.vehicleId)return 'conflict';
+  if(native.updatedAt===mirror.updatedAt)return 'same';
+  if(!Number.isSafeInteger(native.updatedAt)||!Number.isSafeInteger(mirror.updatedAt)||native.updatedAt<=mirror.updatedAt)return 'conflict';
+  return 'copy';
+ }
  // Native status returns an empty object when active.json does not exist.
  function autoTripIdle(value){return !!value&&typeof value==='object'&&!Array.isArray(value)&&!value.error&&(value.phase==='idle'||value.phase==='finished'||Object.keys(value).length===0)}
  // Foreground policy only: distinct, fresh samples from the existing source.
@@ -142,7 +158,7 @@
   if(!canDisplay()||await profiles.current()!==vehicle||!canDisplay())return null;
   return tripInspectionSummaries(trip,vehicle,reports);
  }
- if(typeof module==='object'&&module.exports)module.exports={statistics,tripInspectionWindow,tripInspectionSummaries,readTripInspections,mountTripStatistics,createAutoTripEvidence,autoTripIdle,normalizeEndStopMinutes,endSuggestionScope,finishedTripSummary,routeEvidence,interruptedTripState};
+ if(typeof module==='object'&&module.exports)module.exports={statistics,tripInspectionWindow,tripInspectionSummaries,readTripInspections,mountTripStatistics,createAutoTripEvidence,autoTripIdle,normalizeEndStopMinutes,endSuggestionScope,normalizeTripMetadata,mirrorTripDecision,finishedTripSummary,routeEvidence,interruptedTripState};
  async function availableStatsRows(){
   const api=plugin(),rowMap=new Map();let nativeOk=false,mirrorOk=false,partial=false,garage=null;
   if(api)try{
@@ -443,18 +459,46 @@
    }catch(error){const reasons={'precise-location-required':say('يلزم السماح بالموقع الدقيق.','Precise location permission is required.'),'notification-permission-required':say('يلزم السماح بإشعار الرحلة.','Trip notification permission is required.'),'vehicle-required':say('اختر مركبة من الجراج أولًا.','Choose a Garage vehicle first.'),'trip-already-active':say('توجد رحلة نشطة؛ أنهِها قبل بدء أخرى.','A trip is active; finish it before starting another.')};errorBox.textContent=say('تعذر تنفيذ الأمر: ','Could not execute: ')+(reasons[error.message]||error.message);if(quickStatus)quickStatus.textContent=errorBox.textContent}
    finally{busy=false;void render()}
   }
+  let historyRevision=0;
+  const historyVehicle=selection=>portrait()?(['running','paused'].includes(current.phase)?current.vehicleId:selection.vehicles.find(v=>v.id===tripVehicleId)?.id||selection.active?.id):selection.active?.id;
   async function refreshHistory(){
-   try{const received=plugin()?(await plugin().history()).trips||[]:[],unreadable=received.filter(row=>row.unavailable),nativeRows=received.filter(row=>!row.unavailable);let rows=nativeRows;
+   const mark=++historyRevision;
+   try{const received=plugin()?(await plugin().history()).trips||[]:[],unreadable=received.filter(row=>row.unavailable),nativeRows=received.filter(row=>!row.unavailable);let rows=[],selectedId=null;const editable=new Map();let conflicts=0,syncFailed=false;
     let db;
     try{db=await root.TablohActiveVehicle.open();
      const saved=await new Promise((resolve,reject)=>{const tx=db.transaction('settings','readonly'),req=tx.objectStore('settings').openCursor(IDBKeyRange.bound('trackedTrip:','trackedTrip:\uffff')),summaries=[];req.onsuccess=()=>{const cursor=req.result;if(!cursor)return;const {points,...summary}=cursor.value.value||{};summaries.push({value:{...summary,pointCount:Array.isArray(points)?points.length:0}});cursor.continue()};tx.oncomplete=()=>resolve(summaries);tx.onabort=()=>reject(tx.error)});
      const known=new Map(saved.map(x=>[x.value.id,x.value]));
-     for(const item of nativeRows){if(known.get(item.id)?.updatedAt===item.updatedAt)continue;const full=await plugin().trip({id:item.id});await new Promise((resolve,reject)=>{const tx=db.transaction('settings','readwrite');tx.objectStore('settings').put({id:'trackedTrip:'+full.id,value:full,updatedAt:new Date().toISOString()});tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error)});const {points,...summary}=full;known.set(full.id,{...summary,pointCount:Array.isArray(points)?points.length:0})}
-     const selection=await root.TablohActiveVehicle.list(db);
-     const id=portrait()?( ['running','paused'].includes(current.phase)?current.vehicleId:selection.vehicles.find(v=>v.id===tripVehicleId)?.id||selection.active?.id):selection.active?.id;
-     rows=[...known.values()].filter(row=>row.vehicleId===id).sort((a,b)=>b.startedAt-a.startedAt);
-    }catch{rows=nativeRows;}finally{db?.close()}
+     const selection=await root.TablohActiveVehicle.list(db);selectedId=historyVehicle(selection);
+     const validVehicles=new Set(selection.vehicles.map(v=>v.id));
+     for(const item of nativeRows){
+      if(!validVehicles.has(item.vehicleId))continue;
+      const decision=mirrorTripDecision(item,known.get(item.id));
+      if(decision==='reject')continue;
+      if(decision==='conflict'){if(item.vehicleId===selectedId)conflicts++;continue}
+      if(decision==='same'){editable.set(item.id,item.updatedAt);continue}
+      try{
+       const full=await plugin().trip({id:item.id});
+       if(mirrorTripDecision(full,item)!=='same'||full.phase!=='finished'||!Array.isArray(full.points))throw Error('trip-history-changed');
+       const stored=await new Promise((resolve,reject)=>{
+        const tx=db.transaction(['vehicles','settings'],'readwrite'),settings=tx.objectStore('settings'),car=tx.objectStore('vehicles').get(full.vehicleId),get=settings.get('trackedTrip:'+full.id);
+        let written=false;
+        const apply=()=>{if(car.readyState!=='done'||get.readyState!=='done')return;if(!car.result)return;
+         const d=mirrorTripDecision(full,get.result?.value);
+         if(d==='copy'){settings.put({id:'trackedTrip:'+full.id,value:full,updatedAt:new Date().toISOString()});written=true}else if(d==='same')written=true
+        };
+        car.onsuccess=apply;get.onsuccess=apply;tx.oncomplete=()=>resolve(written);tx.onabort=()=>reject(tx.error);
+       });
+       if(!stored){if(item.vehicleId===selectedId)conflicts++;continue}
+       const {points,...summary}=full;known.set(full.id,{...summary,pointCount:points.length});editable.set(full.id,full.updatedAt);
+      }catch{if(item.vehicleId===selectedId){syncFailed=true;if(!known.has(item.id))known.set(item.id,item)}}
+     }
+     const after=await root.TablohActiveVehicle.list(db);
+     if(mark!==historyRevision||historyVehicle(after)!==selectedId)return false;
+     rows=[...known.values()].filter(row=>selectedId&&row.vehicleId===selectedId).sort((a,b)=>b.startedAt-a.startedAt);
+    }catch{if(mark===historyRevision){history.replaceChildren();const note=doc.createElement('p');note.textContent=say('تعذر تأكيد المركبة أو قراءة السجل؛ لم يتم عرض رحلات غير محددة.','Vehicle or history could not be verified; unscoped trips were not displayed.');history.append(note)}return false}finally{db?.close()}
+    if(mark!==historyRevision)return false;
     history.replaceChildren();let older=null;
+    if(conflicts||syncFailed){const warning=doc.createElement('p');warning.textContent=say('بعض نسخ الرحلات تحتاج مراجعة أو لم تدخل النسخة الاحتياطية بعد؛ تم الحفاظ على النسخ الموجودة.','Some trip copies require review or have not entered backup yet; existing copies were preserved.');history.append(warning)}
      if(cockpit&&!rows.length&&!unreadable.length){const empty=doc.createElement('p');empty.textContent=say('مفيش رحلات محفوظة للمركبة دي.','No saved trips for this vehicle.');history.append(empty)}
      if(unreadable.length){const warning=doc.createElement('p');warning.textContent=say('تعذرت قراءة بعض ملفات الرحلات، ولم تُحذف: ','Some trip files could not be read and were not deleted: ')+unreadable.length;history.append(warning)}for(const [index,row] of rows.slice(0,100).entries()){
      const p=doc.createElement(cockpit?'article':'div'),date=new Date(row.startedAt);
@@ -487,6 +531,37 @@
        metric(say('مدة التسجيل بالدقائق','Recorded minutes'),summary.durationMs===null?missing:fmt.format(summary.durationMs/60000));
        metric(say('المسافة المسجلة كم','Recorded distance km'),summary.distanceM===null?missing:fmt.format(summary.distanceM/1000));
        metric(say('متوسط تقديري خلال التسجيل كم/س','Estimated recorded average km/h'),summary.recordedAverageKmh===null?missing:fmt.format(summary.recordedAverageKmh));
+       const purposes={'':say('غير مصنفة','Unclassified'),personal:say('شخصية','Personal'),work:say('عمل','Work'),commute:say('ذهاب للعمل أو الدراسة','Commute'),errand:say('مشاوير','Errands'),maintenance:say('صيانة','Maintenance'),other:say('أخرى','Other'),custom:say('تصنيف مخصص','Custom category')};
+       let metadata;try{metadata=normalizeTripMetadata({purpose:row.purpose??'',categoryLabel:row.categoryLabel,notes:row.notes})}catch{metadata=null}
+       if(metadata){
+        metric(say('نوع الرحلة','Trip type'),metadata.purpose==='custom'?metadata.categoryLabel:purposes[metadata.purpose]);
+        if(metadata.notes)metric(say('ملاحظات','Notes'),metadata.notes);
+       }
+       const api=plugin(),version=editable.get(row.id);
+       if(!metadata||!Number.isSafeInteger(version)||version<0||typeof api?.editTripMetadata!=='function')return;
+       const category=doc.createElement('select'),custom=doc.createElement('input'),notes=doc.createElement('textarea'),save=doc.createElement('button'),notice=doc.createElement('p');
+       category.setAttribute('aria-label',say('نوع الرحلة','Trip type'));custom.setAttribute('aria-label',say('اسم التصنيف المخصص','Custom category name'));notes.setAttribute('aria-label',say('ملاحظات الرحلة','Trip notes'));custom.maxLength=60;notes.maxLength=400;notes.rows=2;
+       for(const purpose of TRIP_PURPOSES){const option=doc.createElement('option');option.value=purpose;option.textContent=purposes[purpose];category.append(option)}
+       category.value=metadata.purpose;custom.value=metadata.categoryLabel;custom.hidden=category.value!=='custom';notes.value=metadata.notes;save.type='button';save.textContent=say('حفظ التصنيف والملاحظات','Save classification and notes');notice.setAttribute('role','status');
+       category.onchange=()=>{custom.hidden=category.value!=='custom';if(custom.hidden)custom.value=''};
+       save.onclick=async()=>{
+        const allowed=()=>mark===historyRevision&&fold.isConnected&&fold.open&&summarySafe()&&!save.disabled;
+        if(!allowed())return;
+        let next;try{next=normalizeTripMetadata({purpose:category.value,categoryLabel:custom.hidden?'':custom.value,notes:notes.value})}catch{notice.textContent=say('راجع التصنيف والملاحظات.','Check the classification and notes.');return}
+        let checkDb;
+        try{
+         checkDb=await root.TablohActiveVehicle.open();const selection=await root.TablohActiveVehicle.list(checkDb);
+         if(!allowed()||historyVehicle(selection)!==row.vehicleId)return;
+         save.disabled=true;
+         const result=await api.editTripMetadata({id:row.id,vehicleId:row.vehicleId,expectedUpdatedAt:version,...next});
+         if(result?.id!==row.id||result.vehicleId!==row.vehicleId||!Number.isSafeInteger(result.updatedAt)||result.updatedAt<=version||
+            result.purpose!==next.purpose||result.categoryLabel!==next.categoryLabel||result.notes!==next.notes)throw Error('trip-metadata-unconfirmed');
+         const mirrored=await refreshHistory();
+         errorBox.textContent=mirrored?say('تم حفظ التصنيف والملاحظات ومراجعة نسخة السجل.','Classification and notes saved; history copy checked.'):say('تم حفظها في Android؛ مزامنة نسخة السجل تحتاج مراجعة.','Saved in Android; the history copy needs review.');
+        }catch{if(mark===historyRevision&&fold.isConnected)notice.textContent=say('تعذر تأكيد الحفظ؛ قد تكون الرحلة تغيرت. أعد فتح السجل.','Save not confirmed; the trip may have changed. Reopen history.')}
+        finally{checkDb?.close();save.disabled=false}
+       };
+       body.append(category,custom,notes,save,notice);
       });
      }
      // Query only when opened, for the active vehicle and the selected finished trip.
@@ -524,7 +599,7 @@
       if(!older){const fold=doc.createElement('details'),label=doc.createElement('summary');fold.className='trip-older';label.textContent=say('رحلات أقدم','Older trips');older=doc.createElement('div');older.className='trip-history-list';fold.append(label,older);history.append(fold)}
       older.append(p);
      }else history.append(p);
-   }}catch{/* History remains on device; do not overwrite on read failure. */}
+   }return !conflicts&&!syncFailed;}catch{return false;/* History remains on device; do not overwrite on read failure. */}
   }
   let routeDialog=null,routeRequest=0;
   async function viewRoute(id){
@@ -576,7 +651,7 @@
     lastAutoAttempt=now;void request('start',true,vehicleId);
    }
   });
-  root.addEventListener('tabloh-active-vehicle',()=>{autoEvidence.reset();clearEndHint();closeInspectionDetails();void render();void refreshHistory()});
+  root.addEventListener('tabloh-active-vehicle',()=>{historyRevision++;history.replaceChildren();autoEvidence.reset();clearEndHint();closeInspectionDetails();void render();void refreshHistory()});
   void render();void refreshHistory();
  });
 })(typeof globalThis!=='undefined'?globalThis:this);

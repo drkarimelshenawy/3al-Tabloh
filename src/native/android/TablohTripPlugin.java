@@ -19,6 +19,23 @@ public class TablohTripPlugin extends Plugin {
         String id=call.getString("id","");if(!id.matches("[a-f0-9-]{36}")){call.reject("invalid-trip-id");return;}
         try{call.resolve(new JSObject(TablohTripService.fullTrip(getContext(),id).toString()));}catch(Exception e){call.reject("trip-unavailable");}
     }
+    @PluginMethod public void editTripMetadata(PluginCall call) {
+        Object input=call.getData().opt("expectedUpdatedAt");
+        if(!(input instanceof Number)){call.reject("invalid-trip-metadata");return;}
+        double number=((Number)input).doubleValue();long expected=((Number)input).longValue();
+        if(!Double.isFinite(number)||number!=(double)expected||expected<0||expected>=9007199254740991L){
+            call.reject("invalid-trip-metadata");return;
+        }
+        try{
+            org.json.JSONObject result=TablohTripService.editTripMetadata(getContext(),call.getString("id"),call.getString("vehicleId"),expected,
+                    call.getString("purpose"),call.getString("categoryLabel",""),call.getString("notes",""));
+            call.resolve(new JSObject(result.toString()));
+        }catch(Exception failure){
+            String reason=failure.getMessage();
+            call.reject("active-trip-locked".equals(reason)||"trip-metadata-conflict".equals(reason)||"invalid-trip-metadata".equals(reason)
+                    ? reason : "trip-metadata-unavailable");
+        }
+    }
     @PluginMethod public void history(PluginCall call){
         try{JSObject result=new JSObject();result.put("trips",TablohTripService.history(getContext()));call.resolve(result);}catch(Exception e){call.reject("trip-history-unreadable");}
     }

@@ -54,9 +54,57 @@ public class TablohTripService extends Service implements LocationListener {
     private static File pointsFile(Context c,String id)throws IOException{
         if(id==null||!id.matches("[a-f0-9-]{36}"))throw new IOException("invalid-trip-id");return new File(directory(c),"points-"+id+".ndjson");
     }
+    private static JSONObject readTripRecord(Context c,String id)throws Exception {
+        if (id==null||!id.matches("[a-f0-9-]{36}")) throw new IOException("invalid-trip-id");
+        synchronized (LOCK) {
+            try (FileInputStream in=new AtomicFile(new File(directory(c),"trip-"+id+".json")).openRead()) {
+                ByteArrayOutputStream out=new ByteArrayOutputStream();
+                byte[] b=new byte[4096]; int n;
+                while ((n=in.read(b))!=-1) {out.write(b,0,n);if(out.size()>8*1024*1024)throw new IOException("trip-size-limit");}
+                return new JSONObject(out.toString("UTF-8"));
+            }
+        }
+    }
+
+    private static String metadataText(String value,int limit,boolean multiline)throws IOException {
+        if(value==null||value.length()>limit)throw new IOException("invalid-trip-metadata");
+        for(int i=0;i<value.length();i++){
+            char ch=value.charAt(i);
+            if((ch<32||ch==127)&&!(multiline&&(ch=='\n'||ch=='\r'||ch=='\t')))throw new IOException("invalid-trip-metadata");
+        }
+        return value.trim();
+    }
+
+    // Modify only the existing finished record, never the active service or GPS journal.
+    static JSONObject editTripMetadata(Context c,String id,String vehicleId,long expected,String purpose,String category,String notes)throws Exception {
+        if(id==null||!id.matches("[a-f0-9-]{36}")||vehicleId==null||vehicleId.isEmpty()||vehicleId.length()>150
+                ||expected<0||expected>=9007199254740991L
+                ||!java.util.Arrays.asList("","personal","work","commute","errand","maintenance","other","custom").contains(purpose))
+            throw new IOException("invalid-trip-metadata");
+        String label=metadataText(category,60,false),text=metadataText(notes,400,true);
+        if(("custom".equals(purpose)&&label.isEmpty())||(!"custom".equals(purpose)&&!label.isEmpty()))
+            throw new IOException("invalid-trip-metadata");
+        synchronized (LOCK) {
+            JSONObject active=read(c);
+            if(active.has("error")||"running".equals(active.optString("phase"))||"paused".equals(active.optString("phase")))
+                throw new IOException("active-trip-locked");
+            JSONObject row=readTripRecord(c,id);
+            if(!id.equals(row.optString("id"))||!vehicleId.equals(row.optString("vehicleId"))||
+                    !"finished".equals(row.optString("phase"))||row.has("error")||
+                    row.optLong("updatedAt",-1)!=expected)
+                throw new IOException("trip-metadata-conflict");
+            long updated=Math.max(System.currentTimeMillis(),expected+1);
+            row.put("purpose",purpose).put("categoryLabel",label).put("notes",text).put("updatedAt",updated);
+            if(row.toString().getBytes(StandardCharsets.UTF_8).length>8*1024*1024)throw new IOException("trip-size-limit");
+            write(c,"trip-"+id+".json",row);
+            return new JSONObject().put("id",id).put("vehicleId",vehicleId).put("updatedAt",updated)
+                    .put("purpose",purpose).put("categoryLabel",label).put("notes",text);
+        }
+    }
+
     static JSONObject fullTrip(Context c,String id)throws Exception{
         if(id==null||!id.matches("[a-f0-9-]{36}"))throw new IOException("invalid-trip-id");
-        JSONObject row;try(FileInputStream in=new FileInputStream(new File(directory(c),"trip-"+id+".json"))){ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] b=new byte[4096];int n;while((n=in.read(b))!=-1){out.write(b,0,n);if(out.size()>8*1024*1024)throw new IOException("trip-size-limit");}row=new JSONObject(out.toString("UTF-8"));}
+        JSONObject row=readTripRecord(c,id);
         if(!row.has("points")){
             JSONArray points=new JSONArray();File file=pointsFile(c,id);if(!file.exists()&&row.optInt("pointCount")>0)throw new IOException("route-journal-missing");
             if(file.exists())try(BufferedReader reader=new BufferedReader(new InputStreamReader(new FileInputStream(file),StandardCharsets.UTF_8))){String line;while((line=reader.readLine())!=null){if(points.length()>=20000||line.length()>1024)throw new IOException("route-size-limit");points.put(new JSONObject(line));}}
@@ -95,9 +143,9 @@ public class TablohTripService extends Service implements LocationListener {
         JSONArray rows=new JSONArray();File[] files=directory(c).listFiles((d,n)->n.startsWith("trip-")&&n.endsWith(".json"));
         if(files==null)return rows;
         java.util.Arrays.sort(files,(a,b)->Long.compare(b.lastModified(),a.lastModified()));
-        for(int i=0;i<Math.min(files.length,1000);i++)try(FileInputStream in=new FileInputStream(files[i])){
-            ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] bytes=new byte[4096];int n;while((n=in.read(bytes))!=-1){out.write(bytes,0,n);if(out.size()>8*1024*1024)throw new IOException("trip-size-limit");}
-            JSONObject row=new JSONObject(out.toString("UTF-8"));JSONArray points=row.optJSONArray("points");row.put("pointCount",points==null?row.optInt("pointCount"):points.length());row.remove("points");rows.put(row);
+        for(int i=0;i<Math.min(files.length,1000);i++)try{
+            String filename=files[i].getName(),id=filename.substring(5,filename.length()-5);
+            JSONObject row=readTripRecord(c,id);JSONArray points=row.optJSONArray("points");row.put("pointCount",points==null?row.optInt("pointCount"):points.length());row.remove("points");rows.put(row);
         }catch(Exception unreadable){rows.put(new JSONObject().put("unavailable",true).put("file",files[i].getName()));}
         return rows;
     }
