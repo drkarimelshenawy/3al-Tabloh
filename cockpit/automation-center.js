@@ -98,10 +98,12 @@
   try{const raw=win.localStorage.getItem(KEY);if(raw)config=normalize(JSON.parse(raw))}catch{status.textContent=say('الإعدادات غير متاحة؛ الأتمتة متوقفة.','Settings unavailable; automation is off.')}
   try{if(config.retainHistory)storedHistory=normalizeHistory(JSON.parse(win.localStorage.getItem(HISTORY_KEY)||'[]'));else win.localStorage.removeItem(HISTORY_KEY)}catch{}
   function persistHistory(){try{if(config.retainHistory)win.localStorage.setItem(HISTORY_KEY,JSON.stringify(normalizeHistory(storedHistory)));else win.localStorage.removeItem(HISTORY_KEY)}catch{status.textContent=say('تعذر تحديث سجل الجهاز.','Could not update on-device history.')}}
+  persistHistory();
   const session=createSession();
   session.configure(config);
   const running=()=>!doc.hidden&&['drive','autohome'].includes(doc.body?.dataset.runtime)&&!doc.documentElement.dataset.managedCockpitBlocked;
-  const editing=()=>running()&&section.open&&panel.open&&stationary&&doc.body.dataset.drivingSafety!=='active';
+  let stationaryAt=null;
+  const editing=()=>running()&&section.open&&panel.open&&stationary&&doc.body.dataset.drivingSafety!=='active'&&stationaryAt!==null&&Date.now()>=stationaryAt&&Date.now()-stationaryAt<=5000;
   function drawHistory(){
    history.replaceChildren();
    if(!editing())return;
@@ -141,9 +143,9 @@
   const receive=(channel,detail)=>{if(running()&&config.enabled)void session.observe(channel,detail).then(results=>{if(config.retainHistory&&results.length){storedHistory=normalizeHistory([...storedHistory,...results]);persistHistory()}if(editing())drawHistory()})};
   for(const [event,channel] of [['tabloh-obd-readings','obd'],['tabloh-gps-fix','gps'],['tabloh-trip-summary','trip']])win.addEventListener(event,e=>receive(channel,e.detail));
   win.addEventListener('offline',()=>receive('network',false));win.addEventListener('online',()=>receive('network',true));
-  win.addEventListener('tabloh-speed',e=>{const x=e.detail,now=Date.now();const next=['gps','obd'].includes(x?.source)&&Number.isFinite(x.kmh)&&x.kmh>=0&&x.kmh<=2&&Number.isSafeInteger(x.timestamp)&&x.timestamp<=now&&now-x.timestamp<=5000;if(next!==stationary){stationary=next;status.textContent='';render()}});
+  win.addEventListener('tabloh-speed',e=>{const x=e.detail,now=Date.now();const next=['gps','obd'].includes(x?.source)&&Number.isFinite(x.kmh)&&x.kmh>=0&&x.kmh<=2&&Number.isSafeInteger(x.timestamp)&&x.timestamp<=now&&now-x.timestamp<=5000;stationaryAt=next?x.timestamp:null;if(next!==stationary){stationary=next;status.textContent='';render()}});
   section.addEventListener('toggle',render);panel.addEventListener('toggle',render);
-  const reset=()=>{stationary=false;session.reset();status.textContent='';render()};
+  const reset=()=>{stationary=false;stationaryAt=null;session.reset();status.textContent='';render()};
   doc.addEventListener('visibilitychange',()=>{reset();if(!doc.hidden)receive('network',win.navigator?.onLine)});
   win.addEventListener('pagehide',reset);
   if(win.MutationObserver&&doc.body)new win.MutationObserver(render).observe(doc.body,{attributes:true,attributeFilter:['data-driving-safety']});
