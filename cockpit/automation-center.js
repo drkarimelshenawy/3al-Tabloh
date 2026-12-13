@@ -1,9 +1,9 @@
 /* Phase 08: local suggestion rules; no automatic native actions. */
 (function(root,factory){if(typeof module==='object'&&module.exports)module.exports=factory(require('../intelligence/core.js'));else if(root.TablohIntelligenceCore)root.document.addEventListener('DOMContentLoaded',()=>factory(root.TablohIntelligenceCore).mount(root));})(globalThis,function factory(core){
  'use strict';
- const EVENTS=Object.freeze(['obd.connected','obd.lost','gps.lost','gps.restored','internet.lost','trip.ended']);
- const ACTIONS=Object.freeze(['suggest.health','suggest.parking','suggest.maps']);
- const CONDITIONS=Object.freeze(['always','offline','obd-disconnected']);
+ const EVENTS=Object.freeze(['obd.connected','obd.lost','gps.lost','gps.restored','internet.lost','trip.ended','navigation.started','navigation.ended','vehicle.alert','power.changed']);
+ const ACTIONS=Object.freeze(['suggest.health','suggest.parking','suggest.maps','suggest.trip.end','notify']);
+ const CONDITIONS=Object.freeze(['always','offline','obd-disconnected','low-battery','navigation-active']);
  const KEY='3al-tabloh:automation-center:v1';
  const HISTORY_KEY='3al-tabloh:automation-history:v1';
  const RESULTS=['executed','declined','failed','unknown-condition','condition-false','duplicate','conflict','cooldown','unsupported','capacity','disabled'];
@@ -26,15 +26,24 @@
   {id:'r3',when:'internet.lost',action:'suggest.maps',condition:'offline',enabled:false},
   {id:'r4',when:'trip.ended',action:'suggest.parking',condition:'always',enabled:false}
  ]}}
+ function ruleConditions(condition){
+  return condition==='offline'?[{key:'internet',equals:false}]:condition==='obd-disconnected'?[{key:'obd',equals:false}]:condition==='low-battery'?[{key:'batteryLow',equals:true}]:condition==='navigation-active'?[{key:'navigation',equals:true}]:[];
+ }
+ function additionalTemplates(){return [
+  {when:'navigation.started',action:'suggest.maps',condition:'offline',enabled:false,priority:1},
+  {when:'navigation.ended',action:'suggest.trip.end',condition:'always',enabled:false,priority:0},
+  {when:'vehicle.alert',action:'suggest.health',condition:'always',enabled:false,priority:5},
+  {when:'power.changed',action:'notify',condition:'low-battery',enabled:false,priority:2}
+ ]}
  function createSession({clock=Date.now,onSuggestion=()=>{}}={}){
   const handlers=Object.fromEntries(ACTIONS.map(action=>[action,()=>{onSuggestion(action);return true}]));
   const engine=core.createAutomation({clock,handlers,maxHistory:50,cooldownMs:60000});
   const bus=core.createBus({clock,maxEntries:256});
-  let config=defaults(),states={},context={},obdAt=null,counter=0,epoch=0,delivery=Promise.resolve([]);
-  function snapshot(){const copy={...context};if(obdAt===null||clock()-obdAt>15000||clock()<obdAt)delete copy.obd;return copy}
+  let config=defaults(),states={},context={},obdAt=null,powerAt=null,navAt=null,lastAlertAt=null,counter=0,epoch=0,delivery=Promise.resolve([]);
+  function snapshot(){const copy={...context};if(obdAt===null||clock()-obdAt>15000||clock()<obdAt)delete copy.obd;if(powerAt===null||clock()-powerAt>15000||clock()<powerAt)delete copy.batteryLow;if(navAt===null||clock()-navAt>30000||clock()<navAt)delete copy.navigation;return copy}
   bus.subscribe('*',event=>{const mark=epoch,current=snapshot();delivery=engine.run(event,current).then(rows=>mark===epoch?rows:[])});
-  function configure(value){config=normalize(value);engine.setEnabled(false);engine.setRules(config.rules.map(r=>({id:r.id,when:r.when,action:r.action,enabled:r.enabled,priority:r.priority,conditions:r.condition==='offline'?[{key:'internet',equals:false}]:r.condition==='obd-disconnected'?[{key:'obd',equals:false}]:[]})));engine.setEnabled(config.enabled);reset();return config}
-  function reset(){states={};context={};obdAt=null;epoch++;}
+  function configure(value){config=normalize(value);engine.setEnabled(false);engine.setRules(config.rules.map(r=>({id:r.id,when:r.when,action:r.action,enabled:r.enabled,priority:r.priority,conditions:ruleConditions(r.condition)})));engine.setEnabled(config.enabled);reset();return config}
+  function reset(){states={};context={};obdAt=null;powerAt=null;navAt=null;lastAlertAt=null;epoch++;}
   function edge(key,value,on,off){
    const previous=states[key];states[key]=value;
    if(previous===undefined||previous===value)return null;
@@ -54,6 +63,20 @@
     const lost=['denied','unavailable','error','error-active','unsupported'].includes(detail?.phase);
     if(good||lost)type=edge('gps',good,'gps.restored','gps.lost');
     else if(detail?.phase==='stopped')delete states.gps;
+   }else if(channel==='navigation'){
+    const phase=detail?.phase,active=['guidance','guiding','waiting','rerouting'].includes(phase),inactive=['idle','preview','arrived'].includes(phase);
+    if(active||inactive){context.navigation=active;navAt=clock();type=edge('navigation',active,'navigation.started','navigation.ended')}
+    else{delete context.navigation;delete states.navigation;navAt=null}
+   }else if(channel==='power'){
+    const now=clock();
+    if(typeof detail?.low==='boolean'&&Number.isSafeInteger(detail.at)&&detail.at<=now&&now-detail.at<=15000&&(powerAt===null||detail.at>powerAt)){
+     powerAt=detail.at;context.batteryLow=detail.low;
+     const previous=states.power;states.power=detail.low;
+     if(detail.low&&previous!==true)type='power.changed';
+    }
+   }else if(channel==='vehicle-alert'){
+    const now=clock();
+    if(['mil','new-codes'].includes(detail?.kind)&&Number.isSafeInteger(detail.at)&&detail.at<=now&&now-detail.at<=30000&&(lastAlertAt===null||detail.at>lastAlertAt)){lastAlertAt=detail.at;type='vehicle.alert'}
    }else if(channel==='trip'){
     const phase=detail?.error?null:detail?.phase;
     if(['running','paused'].includes(phase))states.trip=true;
@@ -69,13 +92,13 @@
    if(!rule)return [];
    // Separate engine prevents simulation changing production history or cooldown.
    const preview=core.createAutomation({clock,handlers:Object.fromEntries(ACTIONS.map(a=>[a,()=>{throw Error('dry-run-only')}]))});
-   preview.setRules([{id:rule.id,when:rule.when,action:rule.action,enabled:true,conditions:rule.condition==='offline'?[{key:'internet',equals:false}]:rule.condition==='obd-disconnected'?[{key:'obd',equals:false}]:[]}]);
+   preview.setRules([{id:rule.id,when:rule.when,action:rule.action,enabled:true,conditions:ruleConditions(rule.condition)}]);
    return preview.run({id:'preview',source:'preview',type:rule.when,at:clock()},snapshot(),{dryRun:true});
   }
   return Object.freeze({configure,observe,reset,simulate,history:engine.history,clearHistory:engine.clearHistory});
  }
  function createNoticeInbox(clock=Date.now){
- const kinds=Object.freeze({mil:'warning','new-codes':'notice',disconnect:'info','suggest.health':'notice','suggest.maps':'info','suggest.parking':'info'});
+ const kinds=Object.freeze({mil:'warning','new-codes':'notice',disconnect:'info','suggest.health':'notice','suggest.maps':'info','suggest.parking':'info','suggest.trip.end':'info',notify:'notice'});
  let rows=[],sequence=0;const last=new Map();
  function add(kind,at=clock()){
   const now=clock();
@@ -92,6 +115,7 @@
   const names={
    'obd.connected':['اتصال OBD','OBD connected'],'obd.lost':['انقطاع OBD','OBD disconnected'],'gps.lost':['فقد GPS','GPS lost'],'gps.restored':['استعادة GPS','GPS restored'],'internet.lost':['انقطاع الشبكة','Device offline'],'trip.ended':['انتهاء الرحلة','Trip finished'],
    'suggest.health':['اقتراح فحص النظام','Suggest system checkup'],'suggest.parking':['اقتراح حفظ الركنة بعد التوقف','Suggest parking after stopping'],'suggest.maps':['اقتراح مراجعة الخرائط غير المتصلة','Suggest reviewing offline maps'],
+   'navigation.started':['بدء الملاحة','Navigation started'],'navigation.ended':['انتهاء الملاحة','Navigation ended'],'vehicle.alert':['تنبيه فحص المركبة','Vehicle check alert'],'power.changed':['قراءة انخفاض البطارية','Low battery observation'],'suggest.trip.end':['اقتراح مراجعة الرحلة بعد الركن','Suggest reviewing trip after parking'],notify:['اقتراح مراجعة الطاقة','Suggest reviewing power'],'low-battery':['بطارية منخفضة حسب الفحص','Low battery reported by checkup'],'navigation-active':['الملاحة نشطة حسب آخر حالة','Navigation active in last observation'],
    always:['بدون شرط إضافي','No additional condition'],offline:['الجهاز يبلغ عن عدم الاتصال','Device reports offline'],'obd-disconnected':['محول OBD غير متصل','OBD disconnected'],
    executed:['تم تسجيل الاقتراح','Suggestion recorded'],'would-run':['كان سيُسجل اقتراح','Would record suggestion'],'unknown-condition':['الشرط غير متحقق','Condition unverified'],'condition-false':['الشرط غير مستوفى','Condition false'],cooldown:['فترة منع التكرار','Cooldown'],conflict:['تعارض','Conflict'],duplicate:['مكرر','Duplicate']
   };
@@ -105,7 +129,8 @@
   filter.setAttribute('aria-label',say('تصفية نتائج الأتمتة','Filter automation results'));status.setAttribute('role','status');
   const global=el('input');global.type='checkbox';const master=el('label');master.append(global,doc.createTextNode(say(' تفعيل الأتمتة',' Enable automation')));
   const add=el('button',say('إضافة قاعدة','Add rule')),clear=el('button',say('مسح سجل الجلسة','Clear session history'));add.type=clear.type='button';
-  controls.append(master,retainLabel,filter,add,clear);section.append(note,controls,rows,status,history);panel.append(section);
+  const templates=el('button',say('إضافة قوالب الملاحة والطاقة والفحص','Add navigation, power and check templates'));templates.type='button';
+  controls.append(master,retainLabel,filter,add,templates,clear);section.append(note,controls,rows,status,history);panel.append(section);
   const inbox=createNoticeInbox(),inboxPanel=el('details'),inboxHeading=el('summary',say('مركز التنبيهات المحلية','Local notification center')),noticeFilter=el('select'),noticeList=el('div');
   inboxPanel.dataset.localNotificationCenter='true';
   for(const [v,ar,eng] of [['all','الكل','All'],['unread','غير مقروء','Unread'],['warning','تحذير','Warning'],['notice','ملاحظة','Notice'],['info','معلومة','Info']]){const option=el('option',say(ar,eng));option.value=v;noticeFilter.append(option)}
@@ -167,14 +192,15 @@
     const priority=el('input'),priorityLabel=el('label',say('الأولوية (-10 إلى 10) ','Priority (-10 to 10) '));priority.type='number';priority.min='-10';priority.max='10';priority.step='1';priority.value=String(rule.priority??0);priority.onchange=()=>{const n=priority.valueAsNumber;if(Number.isInteger(n)&&n>=-10&&n<=10)modify(rule.id,{priority:n});else priority.value=String(rule.priority??0)};priorityLabel.append(priority);
     row.append(check,priorityLabel,selector(say('عندما','When'),EVENTS,rule.when,when=>modify(rule.id,{when})),selector(say('إذا','If'),CONDITIONS,rule.condition,condition=>modify(rule.id,{condition})),selector(say('نفّذ اقتراحًا','Then suggest'),ACTIONS,rule.action,action=>modify(rule.id,{action})),preview,remove);rows.append(row);
    }
-   add.disabled=config.rules.length>=20;drawHistory();
+   add.disabled=config.rules.length>=20;templates.disabled=config.rules.length>=20;drawHistory();
   }
   global.onchange=()=>save({...config,enabled:global.checked});
   retain.onchange=()=>save({...config,retainHistory:retain.checked});filter.onchange=drawHistory;
   add.onclick=()=>{let i=1;while(config.rules.some(r=>r.id==='r'+i))i++;save({...config,rules:[...config.rules,{id:'r'+i,when:'obd.lost',action:'suggest.health',condition:'always',enabled:false}]})};
+  templates.onclick=()=>{if(!editing())return;const rules=config.rules.slice();for(const template of additionalTemplates()){if(rules.length>=20)break;if(rules.some(r=>r.when===template.when&&r.action===template.action&&r.condition===template.condition))continue;let i=1;while(rules.some(r=>r.id==='r'+i))i++;rules.push({...template,id:'r'+i})}save({...config,rules})};
   clear.onclick=()=>{if(editing()){session.clearHistory();storedHistory=[];persistHistory();drawHistory()}};
   const receive=(channel,detail)=>{if(running()&&config.enabled)void session.observe(channel,detail).then(results=>{if(running()&&config.enabled){for(const row of results)if(row.result==='executed')inbox.add(row.action,row.at);if(results.length)drawInbox()}if(config.retainHistory&&results.length){storedHistory=normalizeHistory([...storedHistory,...results]);persistHistory()}if(editing())drawHistory()})};
-  for(const [event,channel] of [['tabloh-obd-readings','obd'],['tabloh-gps-fix','gps'],['tabloh-trip-summary','trip']])win.addEventListener(event,e=>receive(channel,e.detail));
+  for(const [event,channel] of [['tabloh-obd-readings','obd'],['tabloh-gps-fix','gps'],['tabloh-trip-summary','trip'],['tabloh-drive-navigation-summary','navigation'],['tabloh-device-power-check','power'],['tabloh-local-notice','vehicle-alert']])win.addEventListener(event,e=>receive(channel,channel==='navigation'?{phase:e.detail?.phase}:channel==='vehicle-alert'?{kind:e.detail?.kind,at:e.detail?.at}:e.detail));
   win.addEventListener('offline',()=>receive('network',false));win.addEventListener('online',()=>receive('network',true));
   win.addEventListener('tabloh-speed',e=>{const x=e.detail,now=Date.now();const next=['gps','obd'].includes(x?.source)&&Number.isFinite(x.kmh)&&x.kmh>=0&&x.kmh<=2&&Number.isSafeInteger(x.timestamp)&&x.timestamp<=now&&now-x.timestamp<=5000;stationaryAt=next?x.timestamp:null;if(next!==stationary){stationary=next;status.textContent='';render()}});
   section.addEventListener('toggle',render);panel.addEventListener('toggle',render);
@@ -184,5 +210,5 @@
   if(win.MutationObserver&&doc.body)new win.MutationObserver(render).observe(doc.body,{attributes:true,attributeFilter:['data-driving-safety']});
   receive('network',win.navigator?.onLine);render();
  }
- return Object.freeze({normalize,defaults,createSession,mount,normalizeHistory,createNoticeInbox});
+ return Object.freeze({normalize,defaults,createSession,mount,normalizeHistory,createNoticeInbox,additionalTemplates,ruleConditions});
 });
