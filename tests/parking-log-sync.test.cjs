@@ -131,7 +131,9 @@ test('native automatic access cannot start consent and parking settings stay out
  assert.match(branch,/grant\.hasResolution\(\).*reject/);assert.doesNotMatch(branch,/startActivity|\.launch\(/);
  const data=fs.readFileSync('assets/data-services.js','utf8');
  assert.match(data,/isParkingSetting=id=>id==='parkingLogV1'/);
- assert.match(data,/keep\.result\.filter\(r=>isParkingSetting\(r\.id\)/);
+ assert.match(data,/isLocalSetting=id=>isParkingSetting\(id\)/);
+ assert.match(data,/keep=isParkingSetting\(key\)\|\|isOfflineRoadSetting\(key\)/);
+ assert.match(data,/if\(!keep\)entry\.delete\(\)/);
 });
 test('location validation fails closed',()=>{
  assert.throws(()=>cleanEntry({...base,id:'not-a-uuid'}));

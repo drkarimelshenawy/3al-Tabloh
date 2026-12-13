@@ -66,24 +66,37 @@ const server=http.createServer(async(req,res)=>{const f=path.resolve(root,'.'+ne
      await tab.goto(origin+'/index.html?backup-qa=1#/settings/backup');
      await tab.locator('#export').waitFor();
     };
+    const mapPack=(tab,source=null)=>tab.evaluate(source=>new Promise((resolve,reject)=>{
+      const req=indexedDB.open('3alTablohDB');req.onerror=()=>reject(req.error);
+      req.onsuccess=()=>{
+       const db=req.result,tx=db.transaction('settings',source?'readwrite':'readonly'),settings=tx.objectStore('settings');
+       const key='offlineRoads:fixture',request=source?settings.put({id:key,value:{source,nodes:[[31,30]]}}):settings.get(key);
+       tx.oncomplete=()=>{db.close();resolve(source?true:request.result?.value)};tx.onabort=()=>{db.close();reject(tx.error)};
+      };
+     }),source);
     const exported=await ctx.newPage();
     await bootBackup(exported);
+    await mapPack(exported,'source-fixture');
     const download=exported.waitForEvent('download');
     await exported.locator('#export').click();
     const payload=await fs.readFile(await (await download).path());
-    assert.ok(JSON.parse(payload).surfaceAppearance.roadLayout);
+    const backup=JSON.parse(payload);
+    assert.ok(backup.surfaceAppearance.roadLayout);
+    assert.equal(backup.stores.settings.some(row=>row.id.startsWith('offlineRoads:')),false);
     await exported.close();
     const fresh=await browser.newPage({viewport:{width,height},serviceWorkers:'block',reducedMotion:'reduce'});
     await fresh.route('**/*',r=>r.request().url().startsWith(origin)?r.continue():r.abort());
     fresh.on('dialog',dialog=>dialog.accept());
     await bootBackup(fresh);
+    await mapPack(fresh,'destination-fixture');
     await fresh.locator('#import').setInputFiles({name:'test-backup.json',mimeType:'application/json',buffer:payload});
     await fresh.waitForFunction(()=>JSON.parse(localStorage.getItem('3al-tabloh:pro-layout:v1')||'null')?.selected==='on-the-road');
     assert.equal(await fresh.evaluate(()=>TablohAppearanceIntegration.loadProfile(localStorage,'drive').theme),'luxury');
+    assert.deepEqual(await mapPack(fresh),{source:'destination-fixture',nodes:[[31,30]]});
     await fresh.goto(origin+'/cockpit/index.html?mode=drive');
     await fresh.locator('.on-road-rail').waitFor();
     assert.ok((await fresh.locator('.auto-stage > .auto-nav').boundingBox()).height>=height*.69);
-    console.log('Fresh Chromium profile restored Road layout and saved Studio palette through real app backup/restore');
+    console.log('Fresh Chromium profile restored Road layout and saved Studio palette and retained local offline maps through real app backup/restore');
     await fresh.close();
    }
    await open();await page.selectOption('[data-pro-layout-focus=pattern]','hybrid');await page.locator('.pro-layout-save').click();

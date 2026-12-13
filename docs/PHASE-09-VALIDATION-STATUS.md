@@ -38,3 +38,7 @@ No hardware, live Google Drive or live AppCore result is asserted here.
 ## Local database upgrade check
 
 `node tests/phase09-legacy-database-browser.cjs` seeds existing v5 and v6 IndexedDB stores before loading the staged app. On the v5 upgrade, missing vehicle indexes are created without replacing rows. An existing v6 database with a missing index can still update odometer readings and document links within the selected vehicle. The fixture verifies that another car, the selected vehicle, and existing settings are preserved. This is browser evidence for database compatibility, not an APK upgrade or signer check.
+
+## Offline maps during data restore
+
+Full restore replaces portable records, not the routing packs already installed on the destination device. The application excludes these device-owned packs from export and ignores map-pack entries from imported backups. An end-to-end browser check exports from one profile, imports into a fresh profile that has a different local map pack, and verifies the destination pack, restored Road layout and saved Studio palette.

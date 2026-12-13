@@ -98,3 +98,26 @@ test('backups retain manual/GPS trips and adapter settings but omit replaceable 
  ]});
  const snapshot=await make(db).snapshot();assert.equal(snapshot.settings.length,3);assert.ok(snapshot.settings.some(x=>x.id==='trackedTrip:trip-1'));assert.ok(snapshot.settings.some(x=>x.id==='obdAdapter:car-1'));assert.equal(db.data.settings.length,4,'export must not delete any stored maps or records');
 });
+
+test('restore keeps installed offline maps in place and ignores map entries from the backup',async()=>{
+ const oldPack={id:'offlineRoads:local',value:{nodes:[[31,30]],source:'local'}};
+ const db=fakeDB({vehicles:[{id:'car-1',status:'active'}],settings:[
+  oldPack,{id:'parkingLogV1',value:{version:1}},
+  {id:'obdInspection:car-1',value:[1]},{id:'obdInspection:other',value:[2]},
+  {id:'obsolete',value:true}
+ ]});
+ const service=make(db);
+ await service.restore({vehicles:[{id:'car-1',status:'active'}],settings:[
+  {id:'offlineRoads:local',value:{nodes:[],source:'foreign'}},
+  {id:'offlineRoads:foreign',value:{nodes:[]}},
+  {id:'regular',value:true}
+ ]},null,'1.1.7');
+ assert.deepEqual(db.data.settings.find(x=>x.id===oldPack.id),oldPack);
+ assert.equal(db.data.settings.some(x=>x.id==='offlineRoads:foreign'),false);
+ assert.equal(db.data.settings.some(x=>x.id==='parkingLogV1'),true);
+ assert.equal(db.data.settings.some(x=>x.id==='obdInspection:car-1'),true);
+ assert.equal(db.data.settings.some(x=>x.id==='obdInspection:other'),false);
+ assert.equal(db.data.settings.some(x=>x.id==='obsolete'),false);
+ assert.equal(db.data.settings.some(x=>x.id==='regular'),true);
+ assert.equal((await service.snapshot()).settings.some(x=>x.id.startsWith('offlineRoads:')),false);
+});
