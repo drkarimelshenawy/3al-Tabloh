@@ -10,7 +10,8 @@ test('local media accepts bounded audio only',()=>{
 test('local media has a visible cockpit entry and offline Android/PWA asset',()=>{
  const html=read('cockpit/index.html'),sw=read('sw.js'),code=read('cockpit/local-media.js');
  for(const id of ['mediaLocalFile','mediaPlayer','mediaStatus','mediaClear'])assert.ok(html.includes('id="'+id+'"'));
- assert.match(html,/local-media\.js\?v=5/);assert.match(sw,/cockpit\/local-media\.js\?v=5/);
+ const script=html.match(/src="(local-media\.js\?v=\d+)"/);
+ assert.ok(script,'exact local media script tag');assert.ok(sw.includes("'./cockpit/"+script[1]+"'"),'precache matches the shipped script');
  assert.match(html,/media-src 'self' blob:/);
  assert.match(code,/URL\.revokeObjectURL/);
  assert.doesNotMatch(code,/fetch\s*\(|XMLHttpRequest|localStorage|indexedDB|navigator\.mediaDevices/);
@@ -43,9 +44,9 @@ test('playback speed and repeat controls are wired to actual audio element',()=>
 
 test('MediaSession actions do not act on cleared audio and unregister on exit',()=>{
  const code=read('cockpit/local-media.js');
- assert.match(code,/\['play',\(\)=>\{if\(url\)player\.play\(\)/);
- assert.match(code,/const seek=\(offset\)=>\{if\(url&&Number\.isFinite/);
- assert.match(code,/if\(url&&Number\.isFinite\(details\?\.seekTime\)/);
+ assert.match(code,/\['play',\(\)=>\{if\(player\.getAttribute\('src'\)\)player\.play\(\)/);
+ assert.match(code,/const seek=\(offset\)=>\{if\(url&&!isRadio\(\)&&Number\.isFinite/);
+ assert.match(code,/if\(url&&!isRadio\(\)&&Number\.isFinite\(details\?\.seekTime\)/);
  assert.match(code,/session\.setActionHandler\(action,null\)/);
  assert.match(code,/pagehide/);
 });
@@ -71,7 +72,7 @@ test('MediaSession forward and backward use the same safe offset normalizer',()=
 
 test('stale playback events cannot resurrect cleared MediaSession state',()=>{
  const code=read('cockpit/local-media.js');
- assert.match(code,/const syncPlayback=\(\)=>\{if\(session\)session\.playbackState=!url\?'none':player\.paused\?'paused':'playing';\}/);
+ assert.match(code,/const syncPlayback=\(\)=>\{if\(session\)session\.playbackState=!player\.getAttribute\('src'\)\?'none':player\.paused\?'paused':'playing';\}/);
  assert.match(code,/player\.addEventListener\('pause',syncPlayback\)/);
- assert.match(code,/const release=\(\)=>\{player\.pause\(\)/);
+ assert.match(code,/const release=\(\)=>\{const wasRadio=isRadio\(\);player\.pause\(\);player\.removeAttribute\('src'\);player\.load\(\);/);
 });

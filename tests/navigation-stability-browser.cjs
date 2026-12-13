@@ -14,7 +14,7 @@ async function context(browser){
  const ctx=await browser.newContext({viewport:{width:800,height:480},reducedMotion:'reduce',serviceWorkers:'block',userAgent:'Mozilla/5.0 3al-Tabloh (+https://github.com/drkarimelshenawy/3al-Tabloh)'});
  await ctx.addInitScript(()=>{
   localStorage.setItem('3at-lang','en');
-  localStorage.setItem('3al-tabloh:online-map-consent:v1','accepted');
+  localStorage.setItem('3al-tabloh:online-map-consent:v2','accepted');
   localStorage.setItem('3al-tabloh:cockpit-live-map:v1','yes');
   window.navQA={watches:0,clears:0,fix:null};
   window.Capacitor={

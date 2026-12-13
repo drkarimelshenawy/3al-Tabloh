@@ -27,7 +27,7 @@ async function replay(browser, base) {
     await page.route('https://tile.openstreetmap.org/**', route => route.fulfill({contentType: 'image/png', body: tile}));
     await page.addInitScript(() => {
       localStorage.setItem('3at-lang', 'en');
-      localStorage.setItem('3al-tabloh:online-map-consent:v1', 'accepted');
+      localStorage.setItem('3al-tabloh:online-map-consent:v2', 'accepted');
       const log = window.replay = { resize: 0, pan: 0, tiles: 0, watches: 0, marker: 0, open: null, fix: null };
       navigator.geolocation.watchPosition = callback => {
         log.watches += 1;

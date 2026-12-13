@@ -17,7 +17,7 @@ const path=require('node:path'),http=require('node:http');
   const context=await browser.newContext({viewport:{width:1024,height:350},geolocation:{longitude:31.2,latitude:30.03,accuracy:4},permissions:['geolocation'],serviceWorkers:'block'});
   const page=await context.newPage(),errors=[];page.setDefaultTimeout(10000);
   page.on('pageerror',e=>errors.push(e.message));
-  await page.addInitScript(()=>{localStorage.setItem('3at-lang','en');
+  await page.addInitScript(()=>{localStorage.setItem('3at-lang','en');localStorage.setItem('3al-tabloh:online-map-consent:v2','accepted');
    const listeners=new Map();let seq=0;
    const make=(lon,lat,heading,speed)=>({coords:{longitude:lon,latitude:lat,accuracy:4,heading,speed},timestamp:Date.now()});
    navigator.geolocation.getCurrentPosition=ok=>setTimeout(()=>ok(make(31.2,30.03,90,0)),0);

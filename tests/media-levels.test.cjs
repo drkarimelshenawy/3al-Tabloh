@@ -28,7 +28,10 @@ test('levels reach our own players only, and the system stream is left alone',()
  assert.equal(element.volume,0.25);
  assert.deepEqual(bound.applied,['music','guidance']);
  const navigation=fs.readFileSync(path.join(__dirname,'..','cockpit','hybrid-navigation.js'),'utf8');
- assert.match(navigation,/message\.volume=root\.TablohMediaLevels\?\.voiceVolume/);
+ assert.match(navigation,/const levels=root\.TablohMediaLevels;/);
+ assert.match(navigation,/const volume=levels\?\.voiceVolume\?\.\(levels\.read\(root\.localStorage\)\)/);
+ assert.match(navigation,/nativeVoice\.speak\(\{text:words,[^}]*volume,/);
+ assert.match(navigation,/message\.volume=volume;/);
  const page=fs.readFileSync(path.join(__dirname,'..','cockpit','media-levels.js'),'utf8');
- assert.match(page,/bindPlayers\(levels,\{music:doc\.getElementById\('mediaPlayer'\)\}\)/);
+ assert.match(page,/const player=doc\.getElementById\('mediaPlayer'\);if\(player\)player\.volume=normalize\(levels\)\.music\/100\*musicFactor/);
 });

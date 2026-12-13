@@ -43,7 +43,7 @@ await page.getByRole('button',{name:'My location',exact:true}).click();
 await page.waitForFunction(()=>document.getElementById('navigationPanel').textContent.includes('Location ready'));
 await page.route('https://photon.komoot.io/api/**',async request=>{
  const params=new URL(request.request().url()).searchParams;
- assert.equal(params.get('q'),'محطة مصر');
+ assert.equal(params.get('q'),'محطه مصر'); // same deterministic normalization as the search adapter
  assert.equal(params.has('lang'),false,'the public Photon instance rejects an explicit Arabic language override');
  await request.fulfill({json:{features:[{geometry:{coordinates:[31.246,30.062]},properties:{name:'محطة رمسيس',city:'القاهرة'}}]}});
 });

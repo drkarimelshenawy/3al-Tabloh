@@ -35,13 +35,16 @@ test('an adhan file is accepted only when it is really an audio file',()=>{
  assert.equal(streams.adhanFile({name:'  '}),null);
  const file=streams.adhanFile({name:'adhan.mp3',type:'audio/mpeg',size:1200});
  assert.deepEqual(file,{name:'adhan.mp3',type:'audio/mpeg',size:1200});
- assert.equal(streams.adhanFile({name:'clip.mp4',type:'video/mp4'}).type,'audio/*');
+ assert.equal(streams.adhanFile({name:'clip.mp4',type:'video/mp4',size:1200}),null);
+ assert.equal(streams.adhanFile({name:'empty.mp3',type:'audio/mpeg',size:0}),null);
 });
 test('the alert path is called from the existing OBD alert flow',()=>{
  const fs=require('node:fs'),path=require('node:path');
  const alerts=fs.readFileSync(path.join(__dirname,'..','cockpit','smart-obd-alerts.js'),'utf8');
- assert.match(alerts,/root\.TablohMediaStreams\?\.alert\?\.\(\)/);
+ assert.match(alerts,/root\.TablohMediaStreams\?\.vehicleWarning\?\.\(record\)/);
+ assert.match(alerts,/audibleScanTransition\(previous,result\)/);
  const streamsSource=fs.readFileSync(path.join(__dirname,'..','cockpit','media-streams.js'),'utf8');
  assert.match(streamsSource,/player\.volume=decision\.volume/);
- assert.match(streamsSource,/duck\.volume=Math\.round\(duck\.volume\*0\.3/);
+ assert.match(streamsSource,/MUSIC_DUCK=0\.30/);
+ assert.match(streamsSource,/setMusicFactor\?\.\(music\)/);
 });

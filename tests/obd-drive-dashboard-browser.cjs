@@ -75,7 +75,7 @@ const assert = require('node:assert/strict');
     await page.getByText('Report saved to this vehicle’s history.').waitFor();
     await page.evaluate(()=>obdMock.storedReply='43 03 00');
     await button('Read advanced diagnostics').click();
-    await find('obdDiagnosticReport').getByText('P0300',{exact:true}).waitFor();
+    await find('obdDiagnosticReport').locator('dd').getByText('P0300',{exact:true}).waitFor();
     await button('Save inspection').click();
     await page.getByText('Report saved to this vehicle’s history.').waitFor();
     await page.getByText('Inspection history',{exact:true}).click();
