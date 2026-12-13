@@ -71,12 +71,13 @@ const server=http.createServer((req,res)=>{
     await page.locator('.standby-open').click();const saver=page.locator('.tabloh-standby[open]');await saver.waitFor();assert.equal(await saver.getAttribute('data-theme'),'mono');assert.equal(await saver.getAttribute('data-pro-seconds'),'');assert.match(await saver.locator('.standby-time').textContent(),/\d{2}:\d{2}:\d{2}/);await saver.evaluate(x=>x.close());await saver.waitFor({state:'hidden'});
    }
    if(surface==='drive'&&layout==='navigation'){
-    const geometry=await page.evaluate(()=>{const a=document.querySelector('#autoTrack'),b=document.querySelector('#autoPlayback');if(!a||!b||!b.getClientRects().length||getComputedStyle(b).visibility==='hidden')return null;const x=a.getBoundingClientRect(),y=b.getBoundingClientRect();return {bottom:x.bottom,top:y.top}});
-    if(geometry)assert.ok(geometry.bottom<=geometry.top+1,'live media text rows overlap '+JSON.stringify(geometry));
+    const geometry=await page.evaluate(()=>{const a=[...document.querySelectorAll('.precision-media-metadata :is(#autoTrack,.drive-media-state,#autoPlayback)')].filter(n=>n.getClientRects().length&&getComputedStyle(n).visibility!=='hidden'&&!n.hidden).map(n=>({id:n.id||n.className,top:n.getBoundingClientRect().top,bottom:n.getBoundingClientRect().bottom}));return a});
+    for(let i=1;i<geometry.length;i++)assert.ok(geometry[i-1].bottom<=geometry[i].top+1,'live media text rows overlap '+JSON.stringify(geometry));
    }
    if(surface==='autohome'&&width===390){
     const slots=await page.evaluate(()=>{const a=document.querySelector('.auto-stage > .auto-nav.autohome-slot-custom'),b=document.querySelector('.auto-stage > .auto-vehicle');if(!a||!b)return null;const x=a.getBoundingClientRect(),y=b.getBoundingClientRect();return {aw:x.width,bw:y.width,overlap:Math.min(x.right,y.right)-Math.max(x.left,y.left)}});
     if(slots){assert.ok(slots.aw>=100&&slots.bw>=100,'collapsed smart card '+JSON.stringify(slots));assert.ok(slots.overlap<=1,'overlapping smart cards '+JSON.stringify(slots))}
+    const shortcuts=await page.evaluate(()=>{const a=document.querySelector('.ah-reference-shortcuts'),b=document.querySelector('.pro-home-open-map');if(!a?.getClientRects().length||!b?.getClientRects().length)return null;const x=a.getBoundingClientRect(),y=b.getBoundingClientRect();return Math.min(x.right,y.right)-Math.max(x.left,y.left)});if(shortcuts!==null)assert.ok(shortcuts<=1,'map button overlaps shortcuts');
    }
    const tokens=await page.evaluate(()=>{const body=document.body,media=document.getElementById('media-center'),t=getComputedStyle(body),m=getComputedStyle(media);return {mode:body.dataset.p7Mode,accent:t.getPropertyValue('--p7-accent').trim(),mediaAccent:m.getPropertyValue('--cm-accent').trim(),bg:t.getPropertyValue('--p7-bg').trim(),art:body.style.getPropertyValue('--p7-gauge-art')}});
    assert.equal(tokens.mode,display);assert.equal(tokens.mediaAccent,tokens.accent);

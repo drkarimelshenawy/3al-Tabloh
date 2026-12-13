@@ -30,7 +30,7 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/tabloh-browser/node_modules
         run: node tests/phase07-app-health-browser.cjs
-      - name: Cockpit, specialized standby and explicit Pro grid ownership
+      - name: Cockpit, specialized standby and final metadata/shortcut separation
         if: success() || failure()
         env:
           NODE_PATH: ${{ runner.temp }}/tabloh-browser/node_modules

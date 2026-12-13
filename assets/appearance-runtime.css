@@ -70,15 +70,15 @@ body[data-p7-surface][data-p7-motion="0"] .drive-sport-track i::before{transitio
 /* Phase 07 portrait visual QA: isolate metadata rows and prevent legacy
  * lounge placement from squeezing the two Smart dashboard slots. */
 body.precision-ui[data-p7-surface=drive] #cockpit .auto-media .precision-media-metadata {
- display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;
- align-content:center;gap:3px;min-inline-size:0;
+ display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto;
+ grid-template-areas:"title" "state" "detail";align-content:center;gap:2px;min-inline-size:0;
 }
 body.precision-ui[data-p7-surface=drive] #cockpit .auto-media .precision-media-metadata #autoTrack {
- grid-area:1/1!important;position:static!important;inset:auto!important;
+ grid-area:title!important;position:static!important;inset:auto!important;
  display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3;margin:0;padding:0;
 }
 body.precision-ui[data-p7-surface=drive] #cockpit .auto-media .precision-media-metadata #autoPlayback:not([hidden]) {
- grid-area:2/1!important;position:static!important;inset:auto!important;
+ grid-area:detail!important;position:static!important;inset:auto!important;
  display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.25;margin:0;padding:0;color:var(--p7-muted);
 }
 @media (orientation:portrait){
@@ -110,4 +110,13 @@ body.sovereign-ui.precision-ui[data-runtime=autohome][data-p7-surface=autohome][
  body.sovereign-ui.precision-ui[data-runtime=autohome][data-p7-surface=autohome][data-pro-home-layout=smart] #cockpit .auto-stage:has(>.auto-nav.autohome-slot-custom) > .auto-vehicle{
   grid-area:var(--p4-target-area,4/4/7/7)!important;
  }
+}
+
+body.precision-ui[data-p7-surface=drive] #cockpit .auto-media .precision-media-metadata .drive-media-state{grid-area:state!important;position:static!important;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+@media (orientation:portrait){
+ body.sovereign-ui.precision-ui[data-runtime=autohome][data-p7-surface=autohome][data-pro-home-layout=smart] #cockpit .auto-stage > .ah-reference-shortcuts{
+ grid-area:11/1/13/5!important;align-self:stretch;align-content:center;grid-template-columns:repeat(4,minmax(0,1fr));
+ }
+ body.sovereign-ui.precision-ui[data-runtime=autohome][data-p7-surface=autohome][data-pro-home-layout=smart] #cockpit .auto-stage > .ah-reference-shortcuts .ah-reference-action{height:clamp(44px,8dvh,70px);min-width:0;gap:2px;padding:2px;font-size:clamp(9px,2.3vmin,12px)}
+ body.sovereign-ui.precision-ui[data-runtime=autohome][data-p7-surface=autohome][data-pro-home-layout=smart] #cockpit .auto-stage > .pro-home-open-map{grid-area:11/5/13/7!important;width:100%;min-width:0;justify-self:stretch;padding-inline:3px}
 }
