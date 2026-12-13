@@ -1216,8 +1216,26 @@
     let key=null;try{key=await root.TablohObdProfiles.adapterFingerprint?.(kind,opts)||null}catch{}
     if(mark!==token){await adapter.disconnect();return}
     if(doc.hidden||isDriving()){await close();return;}
+    // Evaluate the existing per-vehicle binding after actual connection, before any read/profile write.
+    // A matching address is only a candidate; it never identifies the physical car or changes Garage.
+    let preserveProfile=false;
+    if(['classic','ble'].includes(kind)&&root.TablohIntelligenceCore?.recognizeVehicle&&root.TablohObdProfiles.adapterBindings){
+     const observedAt=Date.now();
+     let recognition;
+     try{recognition=root.TablohIntelligenceCore.recognizeVehicle(await root.TablohObdProfiles.adapterBindings(),{kind,id:opts.id,connected:true,at:observedAt})}
+     catch{recognition={state:'unknown',reason:'bindings-unavailable'}}
+     if(mark!==token)return;
+     if(doc.hidden||isDriving()||await root.TablohObdProfiles.current()!==vehicle||mark!==token){if(mark===token)await close();return}
+     if(recognition.state==='ambiguous'||recognition.state==='candidate'&&recognition.vehicleId!==vehicle||recognition.state==='unknown'&&recognition.reason!=='no-binding'){
+      preserveProfile=true;
+      if(automatic||!root.confirm(t('لم يتم تأكيد تطابق المحوّل مع المركبة المختارة. لو متأكد إنك اخترت المركبة الصحيحة، يمكنك الاتصال دون تغيير الربط المحفوظ. متابعة؟','Adapter binding does not verify the selected vehicle. If you have confirmed the correct vehicle, connect without changing saved bindings. Continue?'))){
+       cancelPendingRetry();await close(t('تم إلغاء الاتصال؛ راجع اختيار المركبة والمحوّل.','Connection cancelled; review vehicle and adapter selection.'));return;
+      }
+     }
+     if(doc.hidden||isDriving()||mark!==token){if(mark===token)await close();return}
+    }
     sessionAdapterKey=key;sessionTransport=kind;connected=true;busy=false;render(null);controls();
-    void root.TablohObdProfiles.write(sessionVehicle,{kind,...opts,id:devices.value,host:el('obdHost').value,port:el('obdPort').value,baud:baud.value,label:devices.selectedOptions?.[0]?.textContent||'',reconnect:reconnect.checked}).catch(()=>announce(t('متصل، لكن تعذر حفظ المحول للمركبة.','Connected, but adapter profile could not be saved.')));
+    if(!preserveProfile)void root.TablohObdProfiles.write(sessionVehicle,{kind,...opts,id:devices.value,host:el('obdHost').value,port:el('obdPort').value,baud:baud.value,label:devices.selectedOptions?.[0]?.textContent||'',reconnect:reconnect.checked}).catch(()=>announce(t('متصل، لكن تعذر حفظ المحول للمركبة.','Connected, but adapter profile could not be saved.')));
     announce(t('متصل بالمحول. اضغط قراءة مرة واحدة.','Connected. Press Read once.'));
    }catch{if(mark===token)void close(t('فشل الاتصال؛ راجع الجهاز والصلاحيات.','Connection failed; check adapter and permissions.')).then(scheduleReconnect)}
   });
