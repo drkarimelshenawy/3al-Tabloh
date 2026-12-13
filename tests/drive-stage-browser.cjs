@@ -124,6 +124,9 @@ const path=require('node:path'),http=require('node:http');
     finally{await page.mouse.up()}
     const input=page.locator('#navDestination');const pin=await input.inputValue();
     const picker=page.locator('.tabloh-map-destination');
+    // The selected pin now opens destination options directly.
+    assert.equal(await picker.getAttribute('aria-expanded'),'true');
+    await picker.click();
     assert.equal(await picker.getAttribute('aria-expanded'),'false');
     await picker.click();
     assert.equal(await picker.getAttribute('aria-expanded'),'true');
