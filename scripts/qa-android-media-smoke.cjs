@@ -78,10 +78,15 @@ async function pickDownloads(){
   return false;
  },{ms:70000,interval:900});
 }
-async function connect(port){
+function selectTarget(targets,expectedUrl){
+ if(!Array.isArray(targets))return null;
+ return targets.find(x=>x?.type==='page'&&typeof x.url==='string'&&typeof x.webSocketDebuggerUrl==='string'&&
+  /^https:\/\/localhost\//.test(x.url)&&(!expectedUrl||x.url.split('#')[0]===expectedUrl.split('#')[0]))||null;
+}
+async function connect(port,expectedUrl){
  const target=await until('No debuggable localhost WebView',async()=>{
   const res=await fetch('http://127.0.0.1:'+port+'/json/list',{signal:AbortSignal.timeout(3000)});
-  return (await res.json()).find(x=>x.type==='page'&&/^https:\/\/localhost\//.test(x.url));
+  return selectTarget(await res.json(),expectedUrl);
  });
  const remote=new URL(target.webSocketDebuggerUrl);
  assert.equal(remote.hostname,'127.0.0.1');
@@ -116,8 +121,8 @@ async function connect(port){
    ws.send(JSON.stringify({id,method,params}));
   });
  }
- const evaluate=async (expression,timeout=15000)=>{
-  const result=await call('Runtime.evaluate',{expression,returnByValue:true,userGesture:true,awaitPromise:true},timeout);
+ const evaluate=async (expression,timeout=15000,{probe=false}={})=>{
+  const result=await call('Runtime.evaluate',{expression,returnByValue:true,userGesture:!probe,awaitPromise:!probe},timeout);
   if(result?.exceptionDetails)throw Error(result.exceptionDetails.exception?.className||'WebView evaluation failed');
   return result?.result?.value;
  };
@@ -125,9 +130,9 @@ async function connect(port){
  // A bounded round trip verifies that this socket actually belongs to a responsive WebView.
  try{
   await call('Runtime.enable',{},15000);
-  if(await evaluate('location.hostname',15000)!=='localhost')throw Error('unexpected WebView origin');
+  if(await evaluate('location.hostname',15000,{probe:true})!=='localhost')throw Error('unexpected WebView origin');
  }catch(error){ws.close();throw error}
- return {evaluate,localErrors,navigate:async url=>{
+ return {evaluate,probe:(expression,timeout)=>evaluate(expression,timeout,{probe:true}),localErrors,navigate:async url=>{
   const r=await call('Page.navigate',{url},20000);
   if(r?.errorText)throw Error('Cockpit navigation: '+r.errorText);
  },close:()=>ws.close()};
@@ -153,15 +158,24 @@ async function main(){
    throw lastError||Error('No responsive Android WebView');
   }
   if(process.env.TABLOH_PHASE07_QA==='1'){
+   const mode=process.env.TABLOH_PHASE07_CASE||'warm';
+   assert.ok(['baseline','studio','cold','warm'].includes(mode),'Unknown appearance QA case');
+   console.log('Phase 07 Android case: '+mode);
    // Wait for the Activity's initial document, then use the same local WebView target.
    await until('Initial Android document did not respond',()=>cdp.evaluate("document.readyState!=='loading'&&location.hostname==='localhost'",8000),{ms:90000});
    const navigateReady=async(url,expression,label)=>{
     console.log('Phase 07 Android: '+label+' navigation');
     await cdp.navigate(url);
-    await until(label+' not ready',()=>cdp.evaluate(expression,10000),{ms:90000,interval:1000});
-    await until(label+' document not fully initialized',()=>cdp.evaluate("document.readyState==='complete'&&!document.hidden",10000),{ms:45000});
+    // Reattach to the new document without restarting or retrying a failed UI assertion.
+    cdp.close();cdp=null;
+    cdp=await connect(port,url);
+    console.log('Phase 07 Android: '+label+' CDP reattached');
+    await until(label+' not ready',()=>cdp.probe(expression,10000),{ms:90000,interval:1000});
+    await until(label+' document not fully initialized',()=>cdp.probe("document.readyState==='complete'&&!document.hidden",10000),{ms:45000});
     console.log('Phase 07 Android: '+label+' ready');
    };
+   await cdp.evaluate("localStorage.setItem('3al-tabloh:cockpit:guide:v1:drive','done')");
+   if(mode==='studio'||mode==='warm'){
    await navigateReady('https://localhost/design-studio/index.html?surface=drive',
     "location.pathname.includes('/design-studio/')&&!!document.querySelector('#field-theme')&&!!window.TablohDesignStudio&&!!window.TablohAppearanceIntegration",'Studio');
    console.log('Phase 07 Android: checking initialized Studio controls');
@@ -173,8 +187,15 @@ async function main(){
    await cdp.evaluate("(()=>{const b=document.querySelector('#surface-save');setTimeout(()=>b.click(),100);return true})()",15000);
    await until('Saved Android profile missing',()=>cdp.evaluate("TablohAppearanceIntegration.loadProfile(localStorage,'drive')?.theme==='luxury'"),{ms:30000});
    console.log('Phase 07 Android: saved Studio profile verified');
+    if(mode==='studio'){console.log('PASS isolated Studio theme render and save');return;}
+   }
    await navigateReady('https://localhost/cockpit/index.html?mode=drive',
     "location.pathname.includes('/cockpit/')&&!!document.querySelector('[data-p7-controls]')&&window.TablohCockpitLayout?.canEdit?.()===true",'Drive');
+   for(let i=1;i<=3;i++){
+    const view=await cdp.probe("({path:location.pathname,mode:document.body.dataset.runtime,theme:document.body.dataset.p7Theme||null,hidden:document.hidden,ready:document.readyState})",10000);
+    assert.equal(view.mode,'drive');assert.equal(view.hidden,false);assert.equal(view.ready,'complete');assert.equal(view.theme,null,'Drive must start without Pro activation');
+    console.log('PASS '+mode+' original Drive heartbeat '+i+'/3');await sleep(700);
+   }
    const visible=selector=>"(function(){const b=document.querySelector("+JSON.stringify(selector)+");return !!(b&&b.getClientRects().length&&!b.disabled&&!b.closest('[hidden]')&&getComputedStyle(b).visibility==='visible')})()";
    const clickVisible=async(selector,label)=>{
     await until(label+' control not visible',()=>cdp.evaluate(visible(selector),8000),{ms:30000});
@@ -183,12 +204,20 @@ async function main(){
     console.log('Phase 07 Android: '+label+' click armed');
    };
    const panel='#driveLauncherPanel',applyButton='[data-p7-controls] [data-p7-action="apply"]';
-   console.log('Phase 07 Android: verify saved profile on Drive before opening settings');
-   assert.equal(await cdp.evaluate("TablohAppearanceIntegration.loadProfile(localStorage,'drive')?.theme",15000),'luxury');
-   console.log('Phase 07 Android: Drive profile persisted; checking settings state');
+   console.log('Phase 07 Android: checking settings state');
+   if(mode!=='baseline'){
+    assert.equal(await cdp.probe("TablohAppearanceIntegration.loadProfile(localStorage,'drive')?.theme",15000),'luxury');
+    console.log('Phase 07 Android: Drive profile persisted');
+   }
    if(!await cdp.evaluate("!!document.querySelector('#driveLauncherPanel')?.open"))await clickVisible('.auto-dock [data-auto-action=settings]','settings');
    await until('Drive settings not open',()=>cdp.evaluate("!!document.querySelector('#driveLauncherPanel')?.open"),{ms:30000});
    if(!await cdp.evaluate(visible(applyButton)))await clickVisible(panel+' [data-settings-section=theme]','theme section');
+   if(mode==='baseline'){
+    assert.equal(await cdp.probe("TablohAppearanceRuntime.active(localStorage,'drive')===null"),true);
+    await clickVisible(panel+' .runtime-close','close original settings');
+    await until('Original Drive settings did not close',()=>cdp.probe("!document.querySelector('#driveLauncherPanel')?.open"),{ms:30000});
+    console.log('PASS isolated original Drive settings and responsive WebView');return;
+   }
    await clickVisible(applyButton,'apply saved appearance');
    await until('Packaged Pro live surface did not activate',()=>cdp.evaluate("document.body.dataset.p7Surface==='drive'&&document.body.dataset.p7Theme==='luxury'&&TablohAppearanceRuntime.active(localStorage,'drive')?.appearance.theme==='luxury'",8000),{ms:45000});
    console.log('PASS Android activated persisted appearance');
@@ -196,7 +225,7 @@ async function main(){
    await until('Packaged Pro rollback did not complete',()=>cdp.evaluate("!document.body.dataset.p7Theme&&TablohAppearanceRuntime.active(localStorage,'drive')===null",8000),{ms:45000});
    await clickVisible(panel+' .runtime-close','close settings');
    await until('Drive settings did not close',()=>cdp.evaluate("!document.querySelector('#driveLauncherPanel')?.open"),{ms:30000});
-   console.log('PASS packaged Android Design Studio, saved profile, actual Drive appearance and rollback');
+   console.log('PASS '+mode+' actual Drive appearance and rollback');
    if(process.env.TABLOH_PHASE07_ONLY==='1')return;
   }
   // Page.navigate acknowledges the real document request instead of racing a script's destroyed context.
@@ -248,8 +277,8 @@ async function main(){
   console.log('PASS Stop cleared the local queue and removed the media notification');
  }finally{
   cdp?.close();
-  if(port)adb('forward','--remove','tcp:'+port);
+  if(port){try{adb('forward','--remove','tcp:'+port)}catch(error){console.error('QA forwarding cleanup: '+error.message)}}
  }
 }
 if(require.main===module)main().catch(e=>{console.error(e.message);process.exitCode=1});
-else module.exports={playbackStatesForApp,sessionPlaying,sessionPaused,hasTransportNotification};
+else module.exports={playbackStatesForApp,sessionPlaying,sessionPaused,hasTransportNotification,selectTarget};
