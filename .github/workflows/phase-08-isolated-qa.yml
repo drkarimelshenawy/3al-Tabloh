@@ -1,0 +1,22 @@
+name: Phase 08 isolated intelligence QA
+on:
+  push:
+    branches: ['feat/altabloh-pro-phase-08']
+    paths: ['intelligence/**', 'tests/phase08-*.test.cjs', '.github/workflows/phase-08-isolated-qa.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: phase08-isolated-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  policy-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check intelligence/core.js
+      - run: node --test tests/phase08-*.test.cjs
