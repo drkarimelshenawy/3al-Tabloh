@@ -200,7 +200,8 @@
  };
  panel.addEventListener('toggle',()=>{if(!panel.open)clear()});
  outer?.addEventListener('toggle',()=>{if(!outer.open)clear()});
- win.addEventListener('tabloh-speed',event=>{const v=event.detail?.kmh;if(Number.isFinite(v)&&v>=0){const moving=v>2;if(moving&&!knownMoving)clear();knownMoving=moving}});
+ win.addEventListener('tabloh-speed',event=>{const s=event.detail,now=Date.now();if(['gps','obd'].includes(s?.source)&&Number.isFinite(s.kmh)&&s.kmh>=0&&s.kmh<=360&&Number.isSafeInteger(s.timestamp)&&s.timestamp<=now&&now-s.timestamp<=5000){const moving=s.kmh>2;if(moving&&!knownMoving)clear();knownMoving=moving}});
+ doc.addEventListener('tabloh-cockpit-blocked',clear);
  doc.addEventListener('visibilitychange',()=>{if(doc.hidden)clear()});
  win.addEventListener('pagehide',clear);
  if(win.MutationObserver&&doc.body)new win.MutationObserver(()=>{if(!visible())clear()}).observe(doc.body,{attributes:true,attributeFilter:['data-driving-safety']});
@@ -229,8 +230,9 @@
  report.readOnly=true;report.rows=6;report.hidden=copy.hidden=true;report.setAttribute('aria-label',say('معاينة تقرير الدعم','Support report preview'));notice.setAttribute('role','status');
  area.append(heading,ask,preview,out,report,copy,notice);panel.append(area);
  let sample=null,prepared=null;
+ const assistantEnabled=()=>win.TablohManagement?.allowed?.('assistant')!==false;
  const outer=panel.parentElement?.closest?.('details');
- const safe=()=>area.open&&panel.open&&(!outer||outer.open)&&!doc.hidden&&doc.body?.dataset.drivingSafety!=='active'&&!doc.documentElement.dataset.managedCockpitBlocked&&sample&&sample.kmh<=2&&Date.now()>=sample.timestamp&&Date.now()-sample.timestamp<=5000;
+ const safe=()=>assistantEnabled()&&area.open&&panel.open&&(!outer||outer.open)&&!doc.hidden&&doc.body?.dataset.drivingSafety!=='active'&&!doc.documentElement.dataset.managedCockpitBlocked&&sample&&sample.kmh<=2&&Date.now()>=sample.timestamp&&Date.now()-sample.timestamp<=5000;
  function clear(){prepared=null;report.value='';report.hidden=copy.hidden=true;out.replaceChildren();notice.textContent=''}
  const texts={location:['راجع دقة الموقع وصلاحياته بعد الركن. لا توقف الملاحة لإجراء الفحص.','While parked, review location accuracy and permission. Do not stop navigation to run a check.'],adapter:['راجع المحول وتغذيته وصلاحية الاتصال بعد الركن. لا ترسل أوامر للمركبة.','While parked, check adapter power and connection permissions. Do not send vehicle commands.'],offline:['راجع الخرائط التي نزلتها مسبقًا؛ اتصال الشبكة لا يثبت الوصول للإنترنت.','Review previously downloaded maps; network connectivity does not prove internet access.']};
  ask.onclick=()=>{if(!safe())return;clear();const items=assistantSuggestions(readings.read());for(const item of items){const p=doc.createElement('p');p.textContent=texts[item.id][en()?1:0];out.append(p)}if(!items.length){const p=doc.createElement('p');p.textContent=say('لا يوجد اقتراح مؤكد من الحالات الحالية؛ هذا لا يعني أن جميع الخدمات سليمة.','No suggestion supported by current observations; this is not an all-clear.');out.append(p)}};
@@ -240,6 +242,8 @@
  for(const node of [area,panel,outer])node?.addEventListener('toggle',()=>{if(!safe())clear()});
  doc.addEventListener('visibilitychange',()=>{if(doc.hidden){sample=null;clear()}});
  win.addEventListener('pagehide',()=>{sample=null;clear()});
+ const syncAvailability=()=>{area.hidden=!assistantEnabled();if(area.hidden){area.open=false;clear()}};
+ win.addEventListener('tabloh-management-change',syncAvailability);doc.addEventListener('tabloh-cockpit-blocked',()=>{sample=null;clear()});syncAvailability();
  if(win.MutationObserver&&doc.body)new win.MutationObserver(()=>{if(!safe())clear()}).observe(doc.body,{attributes:true,attributeFilter:['data-driving-safety']});
 }
 
