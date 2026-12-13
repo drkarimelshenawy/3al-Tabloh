@@ -10,13 +10,13 @@
    if(dispatching)return {status:'reentrant'};
    if(!e||!id(e.id)||!id(e.source)||!TYPES.includes(e.type)||!Number.isSafeInteger(e.at)||e.at>now+1000||now-e.at>maxAge||!Number.isInteger(e.depth??0)||(e.depth??0)<0||(e.depth??0)>maxDepth)return {status:'invalid'};
    for(const [key,t] of seen)if(now-t>maxAge+1000)seen.delete(key);
-   const key=e.source+':'+e.id;
+   const key=JSON.stringify([e.source,e.id]);
    if(seen.has(key))return {status:'duplicate'};
    if(seen.size>=maxEntries)return {status:'capacity'};
    seen.set(key,now);
    const evt=Object.freeze({id:e.id,type:e.type,source:e.source,at:e.at,depth:e.depth??0,data:Object.freeze({...e.data})});
    dispatching=true;let errors=0;
-   try{for(const fn of [...(listeners.get(e.type)||[]),...(listeners.get('*')||[])])try{fn(evt)}catch{errors++;try{onError('subscriber-failed')}catch{}}}finally{dispatching=false}
+   try{for(const fn of new Set([...(listeners.get(e.type)||[]),...(listeners.get('*')||[])]))try{fn(evt)}catch{errors++;try{onError('subscriber-failed')}catch{}}}finally{dispatching=false}
    return {status:'delivered',errors};
   }
   function subscribe(type,fn){if((type!=='*'&&!TYPES.includes(type))||typeof fn!=='function')throw Error('invalid-subscription');if(!listeners.has(type))listeners.set(type,new Set());const set=listeners.get(type);set.add(fn);return ()=>set.delete(fn)}
@@ -42,7 +42,7 @@
    if(!reliable){firstMoving=null;firstStopped=null;state='unknown';return snapshot()}
    lastEvidence=at;
    const vehicle=sample.vehicleConfirmed===true;
-   if(speed>=12){firstStopped=null;lastMoving=at;if(firstMoving===null)firstMoving=at;state=vehicle&&at-firstMoving>=confirmMs?'driving':'possible-motion'}
+   if(speed>=12){firstStopped=null;lastMoving=at;if(!vehicle)firstMoving=null;else if(firstMoving===null)firstMoving=at;state=vehicle&&firstMoving!==null&&at-firstMoving>=confirmMs?'driving':'possible-motion'}
    else if(speed<=2){firstMoving=null;if(firstStopped===null)firstStopped=at;state=lastMoving!==null&&at-firstStopped<stopMs?'temporary-stop':lastMoving!==null?'possible-trip-end':'stationary'}
    else{firstMoving=null;firstStopped=null;state='possible-motion'}
    return snapshot();
@@ -71,13 +71,13 @@
     if(executed.size>=1024&&!dryRun)return [{result:'capacity'}];
     const result=[],claimed=new Set();
     for(const r of rules.filter(r=>r.enabled&&r.when===event.type).sort((a,b)=>b.priority-a.priority||a.id.localeCompare(b.id))){
-     let reason;const key=event.source+':'+event.id+':'+r.id;const group=r.action.startsWith('suggest.')?r.action:r.action;
+     let reason;const key=JSON.stringify([event.source,event.id,r.id]);const group=['suggest.drive','suggest.autohome'].includes(r.action)?'surface':['suggest.trip.start','suggest.trip.end'].includes(r.action)?'trip':r.action;
      if(r.conditions.some(c=>!Object.hasOwn(context,c.key)||context[c.key]==null||context[c.key]==='unknown'))reason='unknown-condition';
      else if(r.conditions.some(c=>context[c.key]!==c.equals))reason='condition-false';
      else if(executed.has(key))reason='duplicate';
      else if(claimed.has(group))reason='conflict';
      else if(lastAction.has(group)&&now-lastAction.get(group)<cooldownMs)reason='cooldown';
-     else if(typeof handlers[r.action]!=='function')reason='unsupported';
+     else if(!Object.hasOwn(handlers,r.action)||typeof handlers[r.action]!=='function')reason='unsupported';
      else if(dryRun){claimed.add(group);reason='would-run'}
      else if(!enabled)reason='disabled';
      else{if(executed.size>=1024){reason='capacity'}else{claimed.add(group);executed.set(key,now);lastAction.set(group,now);try{const outcome=await handlers[r.action]({ruleId:r.id,eventType:event.type});reason=outcome===true?'executed':'declined'}catch{reason='failed'}}}
