@@ -15,10 +15,11 @@ const observer=new IntersectionObserver(entries=>{
  for(const {target,isIntersecting} of entries){
   if(!isIntersecting&&target.isConnected) continue;
   observer.unobserve(target);
-  if(isIntersecting) deferred.get(target)?.();
-  deferred.delete(target);
+  const draw=deferred.get(target);deferred.delete(target);
+  if(isIntersecting&&target.isConnected)draw?.();
  }
 },{rootMargin:'160px'});
+function deferArt(node,draw){deferred.set(node,draw);observer.observe(node);}
 function photoVehicle(g,p,t,lazy) {
  const id=A.vehicleId(p.vehicle,p.view);
  if(!id||!A.enabled(t)) return;
@@ -52,7 +53,7 @@ function photoVehicle(g,p,t,lazy) {
   paint.setAttribute('filter','url(#'+filterId+')');
   paint.addEventListener('load',loaded,{once:true});
  };
- if(lazy){deferred.set(g,mount);observer.observe(g);} else mount();
+ if(lazy)deferArt(g,mount);else mount();
 }
 function gauge(g, face, t, value=82, max=200, unit='km/h', auxiliary=null) {
  const valid=Number.isFinite(value), scaled=valid&&Number.isFinite(max)&&max>0;
@@ -224,6 +225,6 @@ function clock(host,p,t){
  }
  if(p.date){const d=document.createElement('small');d.textContent=digits('13 / 12 / 2026');host.append(d);}
 }
-function release(host){for(const g of host.querySelectorAll('svg')){if(deferred.has(g)){observer.unobserve(g);deferred.delete(g);}}}
-root.TablohStudioRender=Object.freeze({gauge,vehicle,clock,release});
+function release(host){for(const g of host.querySelectorAll('svg,.design-art')){if(deferred.has(g)){observer.unobserve(g);deferred.delete(g);}}}
+root.TablohStudioRender=Object.freeze({gauge,vehicle,clock,release,deferArt});
 })(window);

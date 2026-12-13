@@ -136,7 +136,7 @@ jobs:
           # The build's NDK is not required by emulator or adb.
           rm -rf -- "${ANDROID_HOME:?}/ndk/27.3.13750724"
           df -h "$RUNNER_TEMP"
-      - name: Start the Android 14 emulator and check playback
+      - name: Start Android 14 with GLES-only graphics and check appearance/playback
         run: |
           set -euo pipefail
           df -h "$RUNNER_TEMP"
@@ -163,8 +163,8 @@ jobs:
           # Prefer the supported current software renderer when advertised by this SDK.
           gpu_help="$("$ANDROID_HOME/emulator/emulator" -help-gpu 2>&1 || true)"
           if grep -Eq '(^|[[:space:]])swiftshader([[:space:]]|$)' <<< "$gpu_help"; then gpu=swiftshader; fi
-          echo "QA emulator graphics: $gpu"
-          "$ANDROID_HOME/emulator/emulator" -avd tabloh_qa -no-window -no-snapshot -no-boot-anim -no-audio -gpu "$gpu" -memory 3072 -cores 2 -partition-size 1536 > "$RUNNER_TEMP/tabloh-emulator.log" 2>&1 &
+          echo "QA emulator graphics: $gpu; Vulkan disabled for this disposable runner"
+          "$ANDROID_HOME/emulator/emulator" -avd tabloh_qa -no-window -no-snapshot -no-boot-anim -no-audio -gpu "$gpu" -feature -Vulkan -memory 3072 -cores 2 -partition-size 1536 > "$RUNNER_TEMP/tabloh-emulator.log" 2>&1 &
           emulator_pid=$!
           trap 'adb emu kill >/dev/null 2>&1 || kill "$emulator_pid" 2>/dev/null || true' EXIT
           booted=0

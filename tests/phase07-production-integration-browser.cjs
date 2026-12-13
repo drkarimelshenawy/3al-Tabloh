@@ -72,6 +72,17 @@ const server=http.createServer((req,res)=>{
   }
   assert.deepEqual(errors,[]);await page.close();
  }
+ // Simulate only native layout marker in Chromium; actual Android remains independently tested.
+ const compact=await browser.newPage({viewport:{width:320,height:568},colorScheme:'dark'});
+ const compactErrors=[];compact.on('pageerror',e=>compactErrors.push(e.message));await compact.addInitScript(()=>{window.TablohNativeApp=true});
+ await compact.goto(origin+'/design-studio/index.html?surface=drive');await compact.locator('#field-theme').waitFor();
+ const cards=compact.locator('#design-grid .design-card');assert.equal(await cards.count(),6);
+ await compact.locator('#studio-nav [data-control="gauge"]').click();assert.equal(await cards.count(),11);
+ const last=cards.last();await last.scrollIntoViewIfNeeded();await last.locator('.design-art[data-art-ready=yes]').waitFor();
+ assert.ok(await last.locator('svg').count()>0);await last.click();assert.equal(await last.getAttribute('aria-pressed'),'true');
+ await compact.locator('#studio-nav [data-control="clock"]').click();
+ const clock=cards.last();await clock.scrollIntoViewIfNeeded();await clock.locator('.design-art[data-art-ready=yes]').waitFor();
+ assert.deepEqual(compactErrors,[]);await compact.close();console.log('PASS compact native gallery deferred art and category switching');
  console.log('Phase 07 production appearance: '+measurements.length+' live-surface cases');console.log(JSON.stringify(measurements));
  }finally{await browser?.close();await new Promise(r=>server.close(r))}
 })().catch(e=>{console.error(e);process.exitCode=1});

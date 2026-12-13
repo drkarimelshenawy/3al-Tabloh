@@ -23,7 +23,7 @@ by('navigation-title').textContent=tr('مساحة الملاحة','Navigation ar
 by('navigation-note').textContent=tr('توزيع توضيحي فقط · لا مسار حي','Layout placeholder · no live route');
 profileLabels();for(const [k,v] of Object.entries({bg:t.background,surface:t.surface,ink:t.ink,muted:t.muted,accent:t.accent,radius:t.radius+'px',motion:t.motion+'ms'}))box.style.setProperty('--'+k,v);for(const k of ['theme','background','surface','layout','clock','performance'])box.dataset[k]=p[k];window.TablohProductionArt.surface(box,p,t);box.dataset.orientation=orientation;box.dataset.mode=t.mode;box.dataset.motion=t.motion?'on':'off';paintOnce('gauge',[t,I.demo('rpm',by('technical-demo').checked).value],()=>R.gauge(by('gauge'),t.gauge,t,82,200,'km/h',I.demo('rpm',by('technical-demo').checked).value));paintOnce('vehicle',[p.vehicle,p.view,p.color,t.mode,t.artwork],()=>R.vehicle(by('vehicle'),p,t));paintOnce('clock',[p.clock,p.clockFormat,p.digits,p.seconds,p.date,p.vehicle,t],()=>R.clock(by('clock'),p,t));by('vehicle-name').textContent=name('vehicle',p.vehicle);const photo=p.vehicleImage==='personal'?photos.get('vehicle'):null,img=by('personal-vehicle');img.hidden=!photo;by('vehicle').hidden=!!photo;if(photo)img.src=photo;else img.removeAttribute('src');const wall=p.background==='personal'?photos.get('wallpaper'):null;box.style.setProperty('--personal-wall',wall?'url("'+wall+'")':'none');box.style.setProperty('--wall-opacity',String(1-p.wallDim/100));paintOnce('standby',[p,t,ar],()=>window.TablohPremium.standby(by('standby'),p,t,tr,name));
 window.TablohPremium.render({p,t,tr,name,choose:(key,value)=>{s.change({[key]:value});render(true)},dark:mq.matches,demo:by('technical-demo').checked});
-metrics(p,t);shift();catalog();if(rebuild)fields()}
+paintOnce('metrics',[p.technicalFace,by('technical-demo').checked,ar],()=>metrics(p,t));shift();catalog();if(rebuild)fields()}
 function refreshPresets(){const select=by('saved-presets'),id=select.value;select.replaceChildren();for(const row of savedPresets.list()){const o=document.createElement('option');o.value=row.id;o.textContent=row.name;select.append(o)}if(savedPresets.get(id))select.value=id}
 function presetAction(fn){try{fn();refreshPresets();status('تمت العملية','Done')}catch{status('تعذرت العملية؛ تحقق من الاسم والتخزين','Could not complete; check name and storage')}}
 by('save-preset').onclick=()=>presetAction(()=>savedPresets.put('p-'+(globalThis.crypto?.randomUUID?.()||Date.now().toString(36)),by('preset-name').value,s.preview()));
@@ -66,7 +66,7 @@ by('appearance-backup-restore').onclick=()=>{try{
  if(!backupPlan||backupText!==by('appearance-backup-json').value)throw Error('inspect-first');
  const fresh=integration.previewBackup(storage,backupText);
  if(JSON.stringify(fresh)!==JSON.stringify(backupPlan)){backupPlan=fresh;by('appearance-backup-replace').checked=false;backupLabels();status('تغيّرت التصميمات؛ راجع الفحص الجديد','Saved designs changed; review new inspection');return}
- const result=integration.restoreBackup(storage,backupText,{replace:by('appearance-backup-replace').checked});
+ const result=integration.restoreBackup(storage,backupText,{replace:by('appearance-backup-replace').checked,expectedCurrent:backupPlan.current});
  resetBackup();profileLabels();status('تمت استعادة '+result.restored+' · تم تخطي '+result.skipped,'Restored '+result.restored+' · Skipped '+result.skipped);
  }catch{status('تعذرت الاستعادة؛ راجع النسخة والتخزين','Restore failed; check backup and storage')}};
 

@@ -60,7 +60,7 @@
   if(record.state==='absent')return {};
   if(record.state!=='ok'||record.value.version!==1||!obj(record.value.profiles))throw Error('profile-store-unreadable');
   const result={};
-  for(const surface of surfaces){const p=record.value.profiles[surface];if(obj(p)&&p.version===1&&p.surface===surface)result[surface]=C.normalize(p)}
+  for(const surface of Object.keys(record.value.profiles)){const p=record.value.profiles[surface];if(!surfaces.includes(surface)||!obj(p)||p.version!==1||p.surface!==surface)throw Error('profile-store-unreadable');result[surface]=C.normalize(p)}
   return result;
  }
  function loadProfile(storage,surface){
@@ -105,11 +105,12 @@
    else if(JSON.stringify(current[key])===JSON.stringify(incoming[key]))unchanged.push(key);
    else conflicts.push(key);
   }
-  return Object.freeze({incoming,added:Object.freeze(added),conflicts:Object.freeze(conflicts),unchanged:Object.freeze(unchanged)});
+  return Object.freeze({incoming,current:Object.freeze(current),added:Object.freeze(added),conflicts:Object.freeze(conflicts),unchanged:Object.freeze(unchanged)});
  }
- function restoreBackup(storage,text,{replace=false}={}){
+ function restoreBackup(storage,text,{replace=false,expectedCurrent}={}){
   if(!storage)throw Error('storage-unavailable');
-  const plan=previewBackup(storage,text),current=profiles(storage),next={...current};
+  const plan=previewBackup(storage,text),current=plan.current,next={...current};
+  if(expectedCurrent!==undefined&&JSON.stringify(expectedCurrent)!==JSON.stringify(current))throw Error('profile-review-stale');
   for(const key of [...plan.added,...(replace===true?plan.conflicts:[])])next[key]=plan.incoming[key];
   // Never clear a surface absent from the incoming backup, and never write if nothing changes.
   const count=plan.added.length+(replace===true?plan.conflicts.length:0);

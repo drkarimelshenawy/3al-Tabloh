@@ -183,6 +183,9 @@ async function main(){
     console.log('Phase 07 Android: '+label+' click armed');
    };
    const panel='#driveLauncherPanel',applyButton='[data-p7-controls] [data-p7-action="apply"]';
+   console.log('Phase 07 Android: verify saved profile on Drive before opening settings');
+   assert.equal(await cdp.evaluate("TablohAppearanceIntegration.loadProfile(localStorage,'drive')?.theme",15000),'luxury');
+   console.log('Phase 07 Android: Drive profile persisted; checking settings state');
    if(!await cdp.evaluate("!!document.querySelector('#driveLauncherPanel')?.open"))await clickVisible('.auto-dock [data-auto-action=settings]','settings');
    await until('Drive settings not open',()=>cdp.evaluate("!!document.querySelector('#driveLauncherPanel')?.open"),{ms:30000});
    if(!await cdp.evaluate(visible(applyButton)))await clickVisible(panel+' [data-settings-section=theme]','theme section');

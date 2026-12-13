@@ -75,29 +75,32 @@
     if(active==='clock')delete visual.clock;
     if(active==='standby')delete visual.standby;
     if(active==='background')delete visual.background;
-    const key=JSON.stringify([active,matches,visual,dark,demo,document.documentElement.lang]);
+    const compactNative=root.TablohNativeApp===true&&root.matchMedia('(max-width: 700px)').matches;
+    const key=JSON.stringify([active,matches,visual,dark,demo,document.documentElement.lang,compactNative]);
     const host=by('design-grid');
     if(key===galleryKey){for(const b of host.querySelectorAll('.design-card'))b.setAttribute('aria-pressed',String(b.dataset.control===active+':'+p[active]));return;}
     R.release(host);galleryKey=key;
+    const category=active;
     fill(host,matches.map(value=>{
       const b=button('',()=>choose(active,value),p[active]===value);
       b.className='design-card'; b.dataset.control=active+':'+value;
       const art=document.createElement('div'); art.className='design-art';
       const t=C.resolve(active==='theme'?{...p,theme:value,gauge:'theme'}:p,dark);
       decorate(art,t);art.dataset.gallery=active;
-      if(active==='background') A.surface(art,{...p,background:value},t);
-      if(['theme','gauge','rpmFace'].includes(active)) {
-        const g=svg(), tach=active==='rpmFace';
+      const draw=()=>{
+      if(category==='background') A.surface(art,{...p,background:value},t);
+      if(['theme','gauge','rpmFace'].includes(category)) {
+        const g=svg(), tach=category==='rpmFace';
         g.setAttribute('aria-hidden','true');
-        R.gauge(g,active==='theme'||value==='theme'?C.themes[t.theme].face:value,t,
+        R.gauge(g,category==='theme'||value==='theme'?C.themes[t.theme].face:value,t,
           tach?I.demo('rpm',demo).value:82,tach?7000:200,tach?'rpm':'km/h');
         art.append(g);
-        if(active==='theme'){const vehicle=svg();vehicle.setAttribute('aria-hidden','true');R.vehicle(vehicle,{...p,vehicle:'sedan',view:'three-quarter',color:'silver'},t,true);art.append(vehicle);}
-      } else if(active==='clock') {
+        if(category==='theme'){const vehicle=svg();vehicle.setAttribute('aria-hidden','true');R.vehicle(vehicle,{...p,vehicle:'sedan',view:'three-quarter',color:'silver'},t,true);art.append(vehicle);}
+      } else if(category==='clock') {
         R.clock(art,{...p,clock:value},t);
-      } else if(active==='standby') {
+      } else if(category==='standby') {
         standby(art,{...p,standby:value},t,tr,name);
-      } else if(active==='background') {
+      } else if(category==='background') {
         art.classList.add('preview'); art.dataset.background=value;
         const mark=document.createElement('span'); mark.textContent='12:45'; art.append(mark);
       } else {
@@ -110,6 +113,9 @@
         }
         art.append(tile);
       }
+        art.dataset.artReady='yes';
+      };
+      if(compactNative){art.dataset.artReady='pending';R.deferArt(art,draw);}else draw();
       const label=document.createElement('span'); label.textContent=name(labelKey,value);
       b.append(art,label); return b;
     }));
