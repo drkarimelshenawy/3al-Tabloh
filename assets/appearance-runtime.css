@@ -15,3 +15,8 @@ body[data-p7-theme=minimal] :is(.auto-cluster,.auto-vehicle,.precision-home-cloc
 body[data-p7-theme=retro] .precision-home-clock{font-family:Georgia,serif}
 body[data-p7-theme=motorsport] .auto-cluster{border-block-start:2px solid var(--p7-accent)}
 body[data-p7-mode=amoled]{background:#000!important}
+
+/* A subtle real V3 texture/scenery behind live instrumentation, never over map, text or warning layers. */
+body[data-p7-surface][data-p7-mode=dark-blue] :is(.auto-cluster,.precision-home-clock){background-image:linear-gradient(155deg,color-mix(in srgb,var(--p7-surface) calc(var(--p7-dim)*100%),transparent),var(--p7-bg)),var(--p7-wall),var(--p7-material);background-size:cover;background-position:center}
+body[data-p7-surface][data-p7-mode=amoled] :is(.auto-cluster,.precision-home-clock){background-image:none!important;background-color:#000}
+:root[data-p7-surface=app] .pg7-preview-art{background-image:linear-gradient(155deg,color-mix(in srgb,var(--p7-surface) 85%,transparent),var(--p7-bg)),var(--p7-wall);background-size:cover}

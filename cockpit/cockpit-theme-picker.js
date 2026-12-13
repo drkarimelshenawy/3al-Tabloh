@@ -172,6 +172,7 @@ global.TablohCockpitAppearance=Object.freeze({
   return render;
  }
 });
+d.addEventListener('tabloh-p7-appearance-changed',e=>{if(e.detail?.surface===currentMode){apply();sync();host?.querySelector('[data-p7-controls]')?.dispatchEvent(new Event('p7-refresh'))}});
 d.addEventListener('tabloh-pro-layout-changed',()=>{if(currentMode==='drive')apply()});
 d.addEventListener('tabloh-cockpit-ready',init);
 if(d.readyState!=='loading')init();

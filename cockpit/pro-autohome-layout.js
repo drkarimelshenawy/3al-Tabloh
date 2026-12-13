@@ -96,7 +96,7 @@
     const value=key==='date'?select.value==='true':select.value;
     const next={...clockPrefs,[key]:value};
     try{root.localStorage.setItem(clockKey,JSON.stringify(next))}catch{select.value=String(clockPrefs[key]);return}
-    clockPrefs=next;paintTime(lastTick);
+    if(root.TablohAppearanceRuntime?.current('autohome')){if(!root.TablohAppearanceRuntime.deactivate('autohome'))return;doc.dispatchEvent(new CustomEvent('tabloh-p7-appearance-changed',{detail:{surface:'autohome'}}));}clockPrefs=next;paintTime(lastTick);
    };
   }
   clockOption(t('شكل الساعة','Clock face'),[['original','الحالية','Original'],['digital','رقمية','Digital'],['large','رقمية كبيرة','Large digital'],['analog','عقارب','Analog'],['compact','مصغرة','Compact']],'mode');

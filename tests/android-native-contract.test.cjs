@@ -74,18 +74,21 @@ nativeTest('no broken local scripts or styles and no unexpectedly huge app shell
   ...['maplibre-gl-csp.js','maplibre-gl-csp-worker.js','maplibre-gl.css','LICENSE.txt'].map(file=>'assets/vendor/maplibre/'+file)];
  for(const file of browserTrial)assert.ok(!fs.existsSync(path.join(native,file)),'browser map trial packed in Android: '+file);
  assert.ok(!fs.existsSync(path.join(native,'assets/vendor/maplibre')),'browser MapLibre vendor directory packed in Android');
- const totals={core:0,garaj:0};
+ const totals={core:0,garaj:0,studio:0};
  for(const x of fs.readdirSync(native,{recursive:true,withFileTypes:true}).filter(x=>x.isFile())){
   const pathname=path.join(x.parentPath||x.path,x.name);
   const rel=path.relative(native,pathname).split(path.sep).join('/');
-  totals[/^assets\/(?:garaj|garaj-pro)\//.test(rel)?'garaj':'core']+=fs.statSync(pathname).size;
+  totals[rel.startsWith('design-studio/')?'studio':/^assets\/(?:garaj|garaj-pro)\//.test(rel)?'garaj':'core']+=fs.statSync(pathname).size;
  }
  const parking=read(native,'trips/parking.html');
  assert.match(parking,/assets\/native-platform\.js/,'parking has the existing native bridge');
  assert.match(parking,/id="parkingEntries"/,'parking journal is packaged');
  assert.ok(totals.core<8*1024*1024,'native core assets exceed 8MiB: '+totals.core);
  assert.ok(totals.garaj>0&&totals.garaj<25*1024*1024,'offline GARAJ assets missing or exceed 25MiB: '+totals.garaj);
- assert.ok(totals.core+totals.garaj<33*1024*1024,'native assets exceed combined 33MiB budget');
+ assert.ok(totals.core+totals.garaj<33*1024*1024,'existing native assets exceed combined 33MiB budget');
+ assert.ok(totals.studio>0&&totals.studio<3*1024*1024,'Studio missing or exceeds separate 3MiB budget: '+totals.studio);
+ assert.ok(totals.core+totals.garaj+totals.studio<36*1024*1024,'integrated native payload exceeds 36MiB budget');
+ for(const file of ['design-studio/index.html','design-studio/core.js','design-studio/appearance-integration.js','assets/appearance-runtime.js','design-studio/production-assets/manifest.json'])assert.ok(fs.existsSync(path.join(native,file)),file+' not packaged');
  console.log('Native payload bytes:',JSON.stringify(totals));
 });
 
