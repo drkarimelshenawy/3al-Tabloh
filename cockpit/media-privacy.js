@@ -18,7 +18,8 @@
    L({ar:'بيانات الميديا بتاعتك محفوظة على الجهاز بس: المكتبة والمستويات وآخر جلسة.',en:'Your media data stays on the device: the library, the levels and the last session.'},en),
    L({ar:'الراديو بيتصل بمزوّد البث عند التشغيل؛ المفضلة وآخر رابط محفوظين على الجهاز.',en:'Radio playback connects to the station provider; favourites and the last link are kept on the device.'},en),
    L({ar:'مفيش أي حاجة من الميديا بتترفع لأي سيرفر.',en:'Nothing from your media is uploaded to any server.'},en),
-   L({ar:'جلسة تطبيق تاني بتتقرأ بس عشان نعرف إيه شغال، ومش بنتحكم فيها ولا بنسجّلها.',en:'Another app\'s session is only read so we know what is playing. We do not control it and do not record it.'},en)];
+   L({ar:'بيانات جلسة تطبيق تاني بتتقرأ للعرض والتحكم في الأوامر المدعومة بناءً على اختيارك، وقد يتحفظ ملخص آخر جلسة محليًا.',en:'Other app sessions are read for display and supported controls you request. The last session summary may be saved locally.'},en),
+   L({ar:'حفظ صلاحيات الملفات اختياري وداخل أندرويد فقط. مسح قائمة الملفات المحفوظة يلغي الصلاحيات التي حفظها المشغّل؛ لا تُصدَّر الصلاحيات أو مسارات الملفات.',en:'Remembered file access is optional and private to Android. Forget the saved queue to revoke player-owned grants; permissions and document URIs are not exported.'},en)];
  }
  function exportFile(store,now){
   const stamp=new Date(Number.isFinite(now)?now:Date.now()).toISOString().slice(0,19).replace(/[:T]/g,'-');
