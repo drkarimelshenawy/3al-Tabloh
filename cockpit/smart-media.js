@@ -558,7 +558,12 @@ function init(){
  function stopPoll(){if(timer!==null){root.clearInterval(timer);timer=null}}
  function startPoll(){
   if(disposed||doc.hidden||timer!==null)return;
-  timer=root.setInterval(()=>{void refresh()},live?2000:3000);
+  timer=root.setInterval(()=>{
+   // Media3 does not emit events for normal position progression. Sample only
+   // on the existing foreground poll; never refresh recursively from a state event.
+   if(localNative?.read()?.loaded)void localNative.refresh();
+   void refresh();
+  },live?2000:3000);
   void refresh();
  }
  const onMediaChanged=()=>{if(live&&!doc.hidden)void refresh()};
