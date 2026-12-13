@@ -30,7 +30,7 @@ const path=require('node:path'),http=require('node:http');
    page.setDefaultTimeout(15000);page.on('pageerror',e=>errors.push(e.message));
    await page.addInitScript(({lang,skin})=>{
     localStorage.setItem('3at-lang',lang);
-    localStorage.setItem('3al-tabloh:online-map-consent:v1','accepted');
+    localStorage.setItem('3al-tabloh:online-map-consent:v2','accepted');
     if(skin)localStorage.setItem('3al-tabloh:drive:design:v1',JSON.stringify({skin,scene:'original'}));
    },{lang,skin});
    await page.route('https://tile.openstreetmap.org/**',route=>route.fulfill({contentType:'image/png',body:png}));
@@ -88,10 +88,21 @@ const path=require('node:path'),http=require('node:http');
    if(mode==='drive'&&width===390&&height===844){
     for(const [label,id] of [['GPS','gpsPanel'],['OBD','obdWifi']]){
      await page.locator('.auto-signals').getByRole('button',{name:new RegExp('^'+label)}).click();
-     const panel=page.locator('#'+id);
-     assert.ok(await panel.evaluate(el=>el.open),key+' '+label+' panel did not open');
+     if(label==='GPS'){
+      const speed=page.locator('#cockpit-settings-drive-speed');
+      await speed.waitFor();
+      await speed.getByRole('button',{name:lang==='ar'?'قراءة GPS والأذونات':'GPS reading and permissions',exact:true}).click();
+     }
+     const panel=page.locator('#'+id+'[open]');
+     await panel.waitFor();
      await panel.locator('.runtime-close').click();
-     assert.ok(!(await panel.evaluate(el=>el.open)),key+' '+label+' panel did not close');
+     await panel.waitFor({state:'hidden'});
+     if(label==='GPS'){
+      const settings=page.locator('#driveLauncherPanel[open]');
+      await settings.waitFor();
+      await settings.locator('.runtime-close').click();
+      await settings.waitFor({state:'hidden'});
+     }
     }
     const player=page.locator('#mediaPlayer');
     await player.evaluate(x=>x.volume=.5);
