@@ -63,6 +63,7 @@ const close=(a,b)=>Math.abs(a-b)<3;
    await page.keyboard.press('Escape');
    await page.locator('.tabloh-standby[open]').waitFor({state:'hidden'});
    await page.locator('.precision-sidebar [data-auto-action=settings]').click();
+   await page.locator('#driveLauncherPanel [data-settings-section=visual]').click();
    await page.locator('.autohome-card-config').click();
    const editor=page.locator('.autohome-card-editor');
    await editor.locator('[data-slot=clock]').click();

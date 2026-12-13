@@ -56,7 +56,8 @@ async function run(){
     assert.equal(page.url(),url);
     if(mode==='drive'){
      assert.equal(await page.locator('.auto-dock :is([data-auto-action=navigation],[data-auto-action=gps])').count(),0);
-     assert.equal(await page.locator('.auto-nav .navigation-tools button').count(),3);
+     assert.equal(await page.locator('.auto-nav .navigation-tools button').count(),4);
+     assert.equal(await page.locator('.auto-nav [data-nav-live-toggle]').getAttribute('aria-pressed'),'false');
      await page.locator('.drive-speed-source-shortcut').click();
      const speed=panel.locator('#cockpit-settings-drive-speed select');
      await speed.selectOption('gps');
@@ -64,11 +65,11 @@ async function run(){
      await back();await back();
      const mapTools=page.locator('.auto-nav .navigation-tools');
      const mapPanel=page.locator('#navigationPanel');
-     await mapTools.locator('button').nth(2).click();
+     await mapTools.locator('[data-nav-settings]').click();
      const navSettings=page.locator('#navSettingsDialog');
      await navSettings.waitFor();
      assert.ok(await back());assert.equal(await navSettings.evaluate(n=>n.open),false);
-     await mapTools.locator('button').first().click();
+     await mapTools.locator('[data-nav-expand-map]').click();
      await mapPanel.locator('.tabloh-map').waitFor();
      await mapPanel.locator('.tabloh-map-destination').click();
      await mapPanel.locator('#navDestination').fill('Damanhur');

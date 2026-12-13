@@ -36,6 +36,7 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
   async function settings(page) {
    const b=page.locator('.cockpit-guide-replay');
    if(!await b.isVisible())await page.locator('[data-auto-action="settings"]:visible').first().click();
+   if(!await b.isVisible())await page.locator('#driveLauncherPanel [data-settings-section=shortcut]').click();
    await b.waitFor();
    return b;
   }

@@ -60,6 +60,8 @@ async function run(){
      assert.ok(bounds.width<=width+1&&bounds.height<=height+1,'Unexpected page overflow: '+JSON.stringify(bounds));
      assert.ok(bounds.dock.y>=0&&bounds.dock.bottom<=height+1,JSON.stringify(bounds.dock));
      if(mode==='drive'){
+      const eye=page.locator('[data-nav-live-toggle]');
+      if(await eye.getAttribute('aria-pressed')!=='true')await eye.click();
       await page.evaluate(()=>{window.dispatchEvent(new CustomEvent('tabloh-speed-reading',{detail:{source:'gps',producer:'fixture',kmh:68,timestamp:Date.now()}}));
        const fix={lat:30.047,lon:31.235,heading:20,accuracy:4,timestamp:Date.now()};
        window.dispatchEvent(new CustomEvent('tabloh-gps-fix',{detail:{phase:'tracking',kmh:68,fix,mapFix:fix}}));

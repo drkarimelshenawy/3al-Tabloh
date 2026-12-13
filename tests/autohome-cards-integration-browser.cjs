@@ -23,6 +23,7 @@ const root=path.resolve(__dirname,'..'),mime={'.html':'text/html','.js':'text/ja
    const slot=page.locator('.auto-vehicle'),editor=page.locator('.autohome-card-editor'),config=page.locator('.autohome-card-config');
    async function choose(label){
     if(!await config.isVisible())await page.locator('.precision-sidebar [data-auto-action=settings]').click();
+    if(!await config.isVisible())await page.locator('#driveLauncherPanel [data-settings-section=visual]').click();
     await config.click();await editor.getByRole('button',{name:/^Vehicle/}).click();await editor.getByRole('radio',{name:label,exact:true}).check();
     await editor.getByRole('button',{name:'Save',exact:true}).click();
     const settings=page.locator('#driveLauncherPanel');if(await settings.evaluate(el=>el.open))await settings.locator('.runtime-close').click();

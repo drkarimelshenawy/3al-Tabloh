@@ -64,6 +64,7 @@ async function retainMapAfterLoss(browser,mode){
   await page.route('https://tile.openstreetmap.org/**',r=>r.fulfill({status:200,contentType:'image/png',body:png}));
   await page.goto('http://127.0.0.1:'+server.address().port+'/cockpit/index.html?mode='+mode);
   await page.locator('.auto-stage').waitFor();
+  if(mode==='drive')await page.locator('[data-nav-live-toggle]').click();
   await page.waitForFunction(()=>typeof window.navQA.fix==='function');
   await page.evaluate(()=>window.navQA.fix({timestamp:Date.now(),coords:{latitude:30.04,longitude:31.23,accuracy:10,speed:2,heading:50}}));
   const mini=page.locator('.cockpit-v4-map');

@@ -40,6 +40,7 @@ import androidx.media3.session.MediaSession;
 import androidx.media3.session.MediaSessionService;
 import androidx.media3.session.SessionCommand;
 import androidx.media3.session.SessionResult;
+import androidx.media3.session.SessionError;
 import com.google.common.collect.ImmutableList;
 import com.google.common.util.concurrent.Futures;
 import com.google.common.util.concurrent.ListenableFuture;
@@ -195,7 +196,7 @@ public final class TablohLocalPlaybackService extends MediaSessionService {
                 @Override public ListenableFuture<SessionResult> onCustomCommand(MediaSession mediaSession,
                         MediaSession.ControllerInfo caller, SessionCommand command, Bundle args) {
                     if (!STOP.customAction.equals(command.customAction)) {
-                        return Futures.immediateFuture(new SessionResult(SessionResult.RESULT_ERROR_NOT_SUPPORTED));
+                        return Futures.immediateFuture(new SessionResult(SessionError.ERROR_NOT_SUPPORTED));
                     }
                     Player local = mediaSession.getPlayer();
                     RememberedQueue.forget(TablohLocalPlaybackService.this);

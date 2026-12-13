@@ -29,7 +29,8 @@ const html=fs.readFileSync('cockpit/index.html','utf8').replace(/<script\b[^>]*>
    const input=page.locator('#navDestination'),panel=page.locator('#navigationPanel');
    const prefs=page.getByRole('dialog',{name:'إعدادات الملاحة'});
    await settingsButton.click();await prefs.waitFor();assert.equal(await panel.evaluate(x=>x.open),false);assert.equal(await prefs.locator('#navDestination').count(),0);
-   assert.equal(await prefs.getByRole('button',{name:'تفعيل خريطة الموقع الحية'}).count(),1);
+   const eye=page.locator('.navigation-tools [data-nav-live-toggle]');
+   assert.equal(await eye.count(),1);assert.equal(await eye.getAttribute('aria-pressed'),'false');
    await page.keyboard.press('Escape');await prefs.waitFor({state:'hidden'});
    await page.locator('.nav-compass').click({position:{x:45,y:65}});
    assert.equal(await panel.evaluate(x=>x.open),false,'tapping the card must not open any panel');

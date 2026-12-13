@@ -38,6 +38,7 @@ const routed={distance:270,duration:40,geometry:{type:'LineString',coordinates:l
  });
  await page.goto('http://test.invalid/',{timeout:5000});
  await page.evaluate(()=>document.dispatchEvent(new Event('tabloh-cockpit-ready')));
+ await page.evaluate(()=>document.dispatchEvent(new CustomEvent('tabloh-drive-live-card-toggle')));
  await page.evaluate(()=>fix(30,31,180));
  const compact=page.locator('.cockpit-v4-map');
  await compact.locator('.tabloh-vehicle-marker').waitFor();
