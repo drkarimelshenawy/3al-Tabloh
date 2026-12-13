@@ -53,17 +53,48 @@
   const count=notes.filter(n=>n.status==='mapped').length;
   return Object.freeze({surface,appearance:C.normalize({...before,...patch}),notes:Object.freeze(notes),count});
  }
+ const profileKey='3al-tabloh:design-studio:surface-profiles:v1';
+ const surfaces=['app','drive','autohome'];
+ function profiles(storage){
+  const record=read(storage,profileKey,true);
+  if(record.state==='absent')return {};
+  if(record.state!=='ok'||record.value.version!==1||!obj(record.value.profiles))throw Error('profile-store-unreadable');
+  const result={};
+  for(const surface of surfaces){const p=record.value.profiles[surface];if(obj(p)&&p.version===1&&p.surface===surface)result[surface]=C.normalize(p)}
+  return result;
+ }
+ function loadProfile(storage,surface){
+  if(!surfaces.includes(surface))throw Error('unsupported-surface');
+  return profiles(storage)[surface]||null;
+ }
+ function saveProfile(storage,raw){
+  if(!obj(raw)||!surfaces.includes(raw.surface))throw Error('unsupported-surface');
+  const p=C.normalize(raw),all=profiles(storage);
+  if(!storage)throw Error('storage-unavailable');
+  storage.setItem(profileKey,JSON.stringify({version:1,profiles:{...all,[p.surface]:p}}));
+  return p;
+ }
+ function removeProfile(storage,surface){
+  if(!surfaces.includes(surface))throw Error('unsupported-surface');
+  const all=profiles(storage);delete all[surface];
+  if(!storage)throw Error('storage-unavailable');
+  storage.setItem(profileKey,JSON.stringify({version:1,profiles:all}));
+ }
  // Future production consumers read an explicitly saved preview only, and opt in outside this module.
  function savedProjection(storage,surface,systemDark=false){
   if(!['app','drive','autohome'].includes(surface))return null;
-  const r=read(storage,C.key,true);
-  if(r.state!=='ok'||r.value.version!==1||r.value.surface!==surface)return null;
-  const p=C.normalize(r.value),t=C.resolve(p,systemDark);
+  let p;
+  try{p=loadProfile(storage,surface)}catch{return null}
+  if(!p){const r=read(storage,C.key,true);
+   if(r.state!=='ok'||r.value.version!==1||r.value.surface!==surface)return null;
+   p=C.normalize(r.value);
+  }
+  const t=C.resolve(p,systemDark);
   const appearance={theme:p.theme,display:p.display,variant:p.variant,background:p.background,wallDim:p.wallDim,performance:p.performance,reducedMotion:p.reducedMotion};
   if(surface==='drive')Object.assign(appearance,{layout:p.layout,gauge:p.gauge,rpmFace:p.rpmFace,technicalFace:p.technicalFace});
   if(surface==='autohome')Object.assign(appearance,{layout:p.layout,clock:p.clock,clockFormat:p.clockFormat,digits:p.digits,seconds:p.seconds,date:p.date,standby:p.standby});
   // Local photo bytes, vehicle identities and live service data are not included.
   return Object.freeze({version:1,surface,appearance:Object.freeze(appearance),tokens:t});
  }
- return Object.freeze({keys,previewLegacy,savedProjection});
+ return Object.freeze({keys,profileKey,previewLegacy,savedProjection,loadProfile,saveProfile,removeProfile});
 })(C);if(typeof module==='object'&&module.exports)module.exports=api;else root.TablohAppearanceIntegration=api;})(typeof globalThis==='object'?globalThis:this);

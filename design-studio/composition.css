@@ -122,3 +122,41 @@
 #standby-screen>div{transform:translate(var(--shift-x,0px),var(--shift-y,0px))}
 
 .legacy-import{margin-block:16px;padding:12px;border:1px solid var(--studio-border);border-radius:12px;display:grid;gap:8px}.legacy-import h3,.legacy-import p{margin:0}.legacy-import p,.legacy-import output{font-size:.82rem;color:#c3d4e7;overflow-wrap:anywhere}.legacy-import button{justify-self:start;min-height:44px}
+
+/* Layout composition — existing V3 assets, no external content. */
+#preview .stage-caption{grid-area:caption;display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--muted);font-size:.73rem;line-height:1.3;padding:3px 6px;border-block-end:1px solid color-mix(in srgb,var(--muted) 20%,transparent);min-width:0}
+#preview .stage-caption span:first-child{color:var(--ink);font-weight:650;overflow-wrap:anywhere}
+#preview .stage-caption span:last-child{white-space:nowrap}
+#preview[data-surface=app] .stage-caption{grid-area:auto;grid-column:1/-1;grid-row:1}
+#preview[data-surface=drive] .dashboard{grid-template-areas:"caption caption caption" "speed vehicle rpm"}
+#preview[data-surface=drive][data-theme=motorsport] .dashboard{grid-template-areas:"caption caption" "speed rpm" "vehicle vehicle"}
+#preview[data-surface=drive][data-layout=legacy] .dashboard{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"caption caption" "speed rpm" "vehicle vehicle"}
+#preview[data-surface=drive][data-layout=digital] .dashboard{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);grid-template-areas:"caption caption" "speed rpm" "speed vehicle"}
+#preview[data-surface=drive][data-layout=navigation] .dashboard{grid-template-columns:minmax(0,1.4fr) repeat(2,minmax(0,1fr));grid-template-areas:"caption caption caption" "nav speed rpm" "nav vehicle vehicle"}
+#preview[data-surface=drive][data-layout=hybrid] .dashboard{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-areas:"caption caption caption" "speed nav rpm" "vehicle nav nav"}
+#preview[data-surface=drive][data-layout=focus] .dashboard{grid-template-columns:1fr;grid-template-areas:"caption" "speed"}
+#preview #navigation-preview{grid-area:nav;position:relative;display:grid;place-items:center;align-content:center;gap:6px;min-height:140px;padding:12px;border:1px dashed color-mix(in srgb,var(--muted) 45%,transparent);border-radius:12px;color:var(--muted);text-align:center}
+#preview #navigation-preview[hidden]{display:none!important}
+#navigation-preview svg{width:min(100%,180px);height:auto}
+#navigation-preview strong{color:var(--ink);font-size:.84rem}
+#navigation-preview small{font-size:.7rem}
+#preview[data-surface=autohome] .dashboard{grid-template-areas:"caption caption" "clock vehicle" "apps apps"}
+#preview[data-surface=autohome][data-layout=classic] .dashboard{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);grid-template-areas:"caption caption" "clock vehicle" "apps apps"}
+#preview[data-surface=autohome][data-layout=smart] .dashboard{grid-template-areas:"caption caption" "clock apps" "vehicle apps"}
+#preview[data-surface=autohome][data-layout=smart] #launcher-preview{grid-template-columns:repeat(2,minmax(0,1fr))}
+#preview[data-surface=autohome][data-layout=apps] .dashboard{grid-template-areas:"caption caption" "apps apps" "clock vehicle"}
+#preview[data-surface=autohome][data-layout=minimal] .dashboard{grid-template-areas:"caption caption" "clock clock" "apps apps"}
+#preview[data-surface=autohome][data-layout=minimal] .dashboard>.vehicle{display:none}
+#preview[data-surface=autohome] .dashboard>.clock{grid-row:auto}
+#preview[data-surface=autohome] #launcher-preview{grid-row:auto;grid-column:auto;grid-area:apps}
+#preview[data-surface=autohome] .dashboard>.clock{grid-area:clock}
+@container cockpit (max-width:640px){
+ #preview[data-surface=drive] .dashboard,#preview[data-surface=drive][data-theme=motorsport] .dashboard,#preview[data-surface=drive][data-layout=digital] .dashboard,#preview[data-surface=drive][data-layout=legacy] .dashboard{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"caption caption" "speed rpm" "vehicle vehicle"}
+ #preview[data-surface=drive][data-layout=navigation] .dashboard,#preview[data-surface=drive][data-layout=hybrid] .dashboard{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"caption caption" "speed rpm" "nav nav" "vehicle vehicle"}
+ #preview[data-surface=drive][data-layout=focus] .dashboard{grid-template-columns:1fr;grid-template-areas:"caption" "speed"}
+ #preview[data-surface=autohome][data-layout=smart] .dashboard{grid-template-areas:"caption caption" "clock vehicle" "apps apps"}
+}
+#preview[data-orientation=portrait][data-surface=drive] .dashboard{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"caption caption" "speed rpm" "vehicle vehicle"}
+#preview[data-orientation=portrait][data-surface=drive][data-layout=navigation] .dashboard,#preview[data-orientation=portrait][data-surface=drive][data-layout=hybrid] .dashboard{grid-template-areas:"caption caption" "speed rpm" "nav nav" "vehicle vehicle"}
+#preview[data-orientation=portrait][data-surface=drive][data-layout=focus] .dashboard{grid-template-columns:1fr;grid-template-areas:"caption" "speed"}
+#preview[data-orientation=portrait][data-surface=autohome][data-layout=smart] .dashboard{grid-template-areas:"caption caption" "clock vehicle" "apps apps"}

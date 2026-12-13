@@ -101,6 +101,17 @@ async function checkLibraries(page) {
   await page.selectOption('#field-color','red');
   assert.ok(await page.evaluate(()=>window.__catalogBefore===document.querySelector('.catalog-card')),'paint selection should not rebuild catalog');
   await page.selectOption('#field-color','silver');
+  await page.selectOption('#field-layout','smart');
+  await page.locator('#surface-save').click();
+  await page.selectOption('#field-layout','apps');
+  await page.locator('#surface-load').click();
+  assert.equal(await page.locator('#field-layout').inputValue(),'smart');
+  await page.locator('[data-control="surface:drive"]').click();
+  await page.selectOption('#field-layout','navigation');
+  assert.ok(await page.locator('#navigation-preview').isVisible());
+  await page.selectOption('#field-layout','focus');
+  assert.ok(!await page.locator('#navigation-preview').isVisible());
+  await page.locator('[data-control="surface:autohome"]').click();
   await capture(page,'autohome','#preview');
   await page.locator('#expand-preview').click();
   assert.ok(await page.locator('#expanded-preview').evaluate(x=>x.open));
