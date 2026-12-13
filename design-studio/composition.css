@@ -133,7 +133,7 @@
 #preview[data-surface=drive][data-layout=legacy] .dashboard{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"caption caption" "speed rpm" "vehicle vehicle"}
 #preview[data-surface=drive][data-layout=digital] .dashboard{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);grid-template-areas:"caption caption" "speed rpm" "speed vehicle"}
 #preview[data-surface=drive][data-layout=navigation] .dashboard{grid-template-columns:minmax(0,1.4fr) repeat(2,minmax(0,1fr));grid-template-areas:"caption caption caption" "nav speed rpm" "nav vehicle vehicle"}
-#preview[data-surface=drive][data-layout=hybrid] .dashboard{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-areas:"caption caption caption" "speed nav rpm" "vehicle nav nav"}
+#preview[data-surface=drive][data-layout=hybrid] .dashboard{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-areas:"caption caption caption" "speed nav rpm" "vehicle nav rpm"}
 #preview[data-surface=drive][data-layout=focus] .dashboard{grid-template-columns:1fr;grid-template-areas:"caption" "speed"}
 #preview #navigation-preview{grid-area:nav;position:relative;display:grid;place-items:center;align-content:center;gap:6px;min-height:140px;padding:12px;border:1px dashed color-mix(in srgb,var(--muted) 45%,transparent);border-radius:12px;color:var(--muted);text-align:center}
 #preview #navigation-preview[hidden]{display:none!important}
@@ -160,3 +160,8 @@
 #preview[data-orientation=portrait][data-surface=drive][data-layout=navigation] .dashboard,#preview[data-orientation=portrait][data-surface=drive][data-layout=hybrid] .dashboard{grid-template-areas:"caption caption" "speed rpm" "nav nav" "vehicle vehicle"}
 #preview[data-orientation=portrait][data-surface=drive][data-layout=focus] .dashboard{grid-template-columns:1fr;grid-template-areas:"caption" "speed"}
 #preview[data-orientation=portrait][data-surface=autohome][data-layout=smart] .dashboard{grid-template-areas:"caption caption" "clock vehicle" "apps apps"}
+
+/* Prevent the earlier theme rules from creating implicit tracks on narrow previews. */
+#preview[data-orientation=portrait][data-surface=drive][data-layout]:not([data-layout=focus]) .dashboard{grid-template-columns:repeat(2,minmax(0,1fr))}
+#preview[data-orientation=portrait][data-surface=drive][data-layout=digital] .dashboard,#preview[data-orientation=portrait][data-surface=drive][data-layout=legacy] .dashboard{grid-template-areas:"caption caption" "speed rpm" "vehicle vehicle"}
+@media(max-width:690px){#preview[data-surface=app] .dashboard>.panel{grid-column:1/-1}}

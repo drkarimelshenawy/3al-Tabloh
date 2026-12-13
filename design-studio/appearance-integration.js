@@ -85,7 +85,7 @@
   if(!['app','drive','autohome'].includes(surface))return null;
   let p;
   try{p=loadProfile(storage,surface)}catch{return null}
-  if(!p){const r=read(storage,C.key,true);
+  if(!p){const profileRecord=read(storage,profileKey,true);if(profileRecord.state!=='absent')return null;const r=read(storage,C.key,true);
    if(r.state!=='ok'||r.value.version!==1||r.value.surface!==surface)return null;
    p=C.normalize(r.value);
   }
