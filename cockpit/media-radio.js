@@ -73,6 +73,7 @@
   address.setAttribute('aria-label',s('رابط البث المباشر','Direct audio URL'));
   presets.setAttribute('aria-label',s('المحطات المحفوظة','Saved stations'));state.setAttribute('role','status');state.id='media-radio-status';
   const load=button('اختار المحطة','Load station'),play=button('تشغيل / إيقاف مؤقت','Play / pause'),stop=button('أوقف البث','Stop stream'),fav=button('أضف للمفضلة','Add favourite'),remove=button('احذف من المفضلة','Remove favourite');
+  const online=()=>root.navigator?.onLine!==false;
   const parked=()=>!doc.hidden&&doc.body.dataset.drivingSafety!=='active';
   const isRadio=()=>player.dataset.kind==='radio';
   let busy=false,listed=new Map(),streamState='idle',streamEpoch=0,timeout=null;
@@ -111,7 +112,7 @@
   }
   function sync(){
    for(const c of [hostName,address,presets,load,fav,remove,search,genreFilter,languageFilter,country,genre,language])c.disabled=!parked()||busy;
-   play.disabled=!isRadio()||doc.hidden||busy;
+   play.disabled=!isRadio()||doc.hidden||busy||!online();
    stop.disabled=!isRadio()||doc.hidden||busy;
    play.textContent=streamState==='failed'?s('جرّب اتصال تاني','Retry stream'):s('تشغيل / إيقاف مؤقت','Play / pause');
   }
@@ -160,7 +161,7 @@
    },WAIT_MS);
   }
   play.addEventListener('click',()=>{
-   if(!isRadio()||doc.hidden||busy)return;
+   if(!isRadio()||doc.hidden||busy||!online())return;
    if(!player.paused){player.pause();return}
    const retry=streamState==='failed'||!!player.error;
    streamEpoch++;endWait();
@@ -207,11 +208,21 @@
   root.addEventListener('tabloh-radio-source',()=>{
    endWait();streamEpoch++;streamState=isRadio()?'ready':'idle';sync();
   });
+  root.addEventListener('offline',()=>{
+   if(isRadio()&&(!player.paused||['connecting','buffering','playing'].includes(streamState)))
+    failStream(s('الاتصال بالإنترنت انقطع. هنستنى اختيارك بعد رجوعه.','Internet connection lost. Retry manually when it returns.'));
+   sync();
+  });
+  root.addEventListener('online',()=>{
+   if(isRadio()&&streamState==='failed')say(s('الاتصال رجع. اضغط جرّب اتصال تاني.','Connection returned. Press Retry to reconnect.'));
+   sync(); // Never restart playback automatically.
+  });
   root.addEventListener('pagehide',()=>{endWait();streamEpoch++});
   root.addEventListener('tabloh-media-deleted',()=>{root.TablohLocalMedia?.clearRadio?.();form(null);list();sync()});
   doc.addEventListener('visibilitychange',sync);
   if(root.MutationObserver)new root.MutationObserver(sync).observe(doc.body,{attributes:true,attributeFilter:['data-driving-safety']});
-  row.append(load,play,stop,fav,remove);host.append(note,chooser,presets,hostName,address,stationFields,row,state);
+  const rights=el('p',s('مفيش محطات جاهزة مضافة لحد ما يتم اعتماد حق استخدامها داخل التطبيق.','No bundled stations until in-app playback rights are confirmed.'));
+  row.append(load,play,stop,fav,remove);host.append(note,chooser,presets,hostName,address,stationFields,row,state,rights);
   list();form(read(root.localStorage).last);sync(); // Restore the form, never fetch or autoplay.
  });
 })(typeof globalThis!=='undefined'?globalThis:this);
