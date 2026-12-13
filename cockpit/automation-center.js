@@ -116,6 +116,19 @@
   return Object.freeze({configure,observe,reset,simulate,history:engine.history,clearHistory:engine.clearHistory});
  }
  const SERVICE_NOTICES=Object.freeze({'gps.lost':'notice','gps.restored':'info','internet.lost':'notice','power.changed':'notice','navigation.ended':'info'});
+ // Retain only device-level notices, not OBD, navigation, trip or vehicle data.
+ const NOTICE_KEY='tabloh:local-device-notices:v1',NOTICE_AGE=7*24*60*60*1000;
+ const RETAINED_NOTICE_KINDS=Object.freeze(['gps.lost','gps.restored','internet.lost','power.changed']);
+ function normalizeDeviceNotices(value,now=Date.now()){
+  if(!Array.isArray(value)||!Number.isSafeInteger(now))return [];
+  const unique=new Map();
+  for(const row of value.slice(-100)){
+   if(!RETAINED_NOTICE_KINDS.includes(row?.kind)||!Number.isSafeInteger(row.at)||row.at<0||row.at>now||now-row.at>NOTICE_AGE||typeof row.read!=='boolean')continue;
+   const key=row.kind+':'+row.at,old=unique.get(key);
+   unique.set(key,{kind:row.kind,at:row.at,read:row.read||old?.read===true});
+  }
+  return [...unique.values()].sort((a,b)=>a.at-b.at||a.kind.localeCompare(b.kind)).slice(-30);
+ }
  function createNoticeInbox(clock=Date.now){
  const kinds=Object.freeze({mil:'warning','new-codes':'notice',disconnect:'info','suggest.health':'notice','suggest.maps':'info','suggest.parking':'info','suggest.trip.end':'info',notify:'notice',...SERVICE_NOTICES});
  let rows=[],sequence=0,quiet=false;const last=new Map();
@@ -125,8 +138,17 @@
   if(last.has(kind)&&at-last.get(kind)<90000)return false;
   last.set(kind,at);rows.push({id:++sequence,kind,severity:kinds[kind],at,read:false});if(rows.length>30)rows.shift();return true;
  }
- function list(filter='all'){return rows.filter(row=>filter==='all'||filter==='unread'&&!row.read||row.severity===filter).map(row=>({...row})).sort((a,b)=>Number(a.read)-Number(b.read)||({warning:3,notice:2,info:1}[b.severity]-{warning:3,notice:2,info:1}[a.severity])||b.at-a.at||b.id-a.id)}
- return Object.freeze({add,list,read:id=>{const row=rows.find(x=>x.id===id);if(row)row.read=true},readAll:()=>{for(const row of rows)row.read=true},setQuiet:value=>{quiet=value===true},clear:()=>{rows=[];last.clear()}});
+ function prune(){const now=clock();rows=rows.filter(row=>row.at<=now&&now-row.at<=NOTICE_AGE)}
+ function list(filter='all'){prune();return rows.filter(row=>filter==='all'||filter==='unread'&&!row.read||row.severity===filter).map(row=>({...row})).sort((a,b)=>Number(a.read)-Number(b.read)||({warning:3,notice:2,info:1}[b.severity]-{warning:3,notice:2,info:1}[a.severity])||b.at-a.at||b.id-a.id)}
+ function restoreDevice(value){
+  rows=rows.filter(row=>!RETAINED_NOTICE_KINDS.includes(row.kind));
+  for(const kind of RETAINED_NOTICE_KINDS)last.delete(kind);
+  for(const row of normalizeDeviceNotices(value,clock())){
+   rows.push({...row,id:++sequence,severity:kinds[row.kind]});last.set(row.kind,row.at);
+  }
+  rows.sort((a,b)=>a.at-b.at||a.id-b.id);rows=rows.slice(-30);
+ }
+ return Object.freeze({add,list,read:id=>{const row=rows.find(x=>x.id===id);if(row)row.read=true},readAll:()=>{for(const row of rows)row.read=true},setQuiet:value=>{quiet=value===true},clear:()=>{rows=[];last.clear()},restoreDevice,deviceSnapshot:()=>normalizeDeviceNotices(rows,clock())});
 }
  function mount(win){
   const doc=win.document,panel=doc?.getElementById('gpsPanel');if(!panel||!core)return;
@@ -155,18 +177,23 @@
   for(const [v,ar,eng] of [['all','الكل','All'],['unread','غير مقروء','Unread'],['warning','تحذير','Warning'],['notice','ملاحظة','Notice'],['info','معلومة','Info']]){const option=el('option',say(ar,eng));option.value=v;noticeFilter.append(option)}
   noticeFilter.setAttribute('aria-label',say('تصفية التنبيهات','Filter notices'));
   const inboxClear=el('button',say('مسح تنبيهات الجلسة','Clear session notices')),markAll=el('button',say('تعليم الكل كمقروء','Mark all read'));inboxClear.type=markAll.type='button';
-  const serviceNotices=el('input'),quietNotices=el('input'),serviceLabel=el('label'),quietLabel=el('label');
-  serviceNotices.type=quietNotices.type='checkbox';
+  const serviceNotices=el('input'),quietNotices=el('input'),retainNotices=el('input'),serviceLabel=el('label'),quietLabel=el('label'),retainedLabel=el('label'),noticeStatus=el('p');
+  serviceNotices.type=quietNotices.type=retainNotices.type='checkbox';noticeStatus.setAttribute('role','status');
+  retainedLabel.append(retainNotices,doc.createTextNode(say(' حفظ تنبيهات الجهاز المنقحة لمدة 7 أيام (بدون تنبيهات المركبة)',' Keep redacted device notices for 7 days (excludes vehicle notices)')));
   serviceLabel.append(serviceNotices,doc.createTextNode(say(' تنبيهات الخدمات لهذه الجلسة',' Service notices for this session')));
   quietLabel.append(quietNotices,doc.createTextNode(say(' إخفاء التنبيهات المعلوماتية الجديدة (لا يغير أصوات التطبيق)',' Suppress new informational inbox notices (does not change app audio)')));
-  let serviceNoticeOptIn=false;
-  inboxPanel.append(inboxHeading,el('p',say('مراجعة بعد الركن فقط. لا يقرأ المركز إشعارات الهاتف ولا يضيف أصواتًا أو تنبيهات خارجية.','Review while parked. This does not read phone notifications or add sounds or external alerts.')),serviceLabel,quietLabel,noticeFilter,noticeList,markAll,inboxClear);panel.append(inboxPanel);
+  let serviceNoticeOptIn=false,retainDevice=false;
+  try{const saved=JSON.parse(win.localStorage.getItem(NOTICE_KEY)||'null');if(saved?.enabled===true){retainDevice=true;inbox.restoreDevice(saved.rows)}}catch{}
+  retainNotices.checked=retainDevice;
+  function persistNotices(){try{if(retainDevice)win.localStorage.setItem(NOTICE_KEY,JSON.stringify({enabled:true,rows:inbox.deviceSnapshot()}));else win.localStorage.removeItem(NOTICE_KEY);return true}catch{noticeStatus.textContent=say('تعذر تحديث سجل التنبيهات المحفوظ.','Could not update saved notice history.');return false}}
+  persistNotices();
+  inboxPanel.append(inboxHeading,el('p',say('مراجعة بعد الركن فقط. لا يقرأ المركز إشعارات الهاتف ولا يضيف أصواتًا أو تنبيهات خارجية.','Review while parked. This does not read phone notifications or add sounds or external alerts.')),serviceLabel,quietLabel,retainedLabel,noticeFilter,noticeList,markAll,inboxClear,noticeStatus);panel.append(inboxPanel);
   let config=defaults(),stationary=false,storedHistory=[];
   try{const raw=win.localStorage.getItem(KEY);if(raw)config=normalize(JSON.parse(raw))}catch{status.textContent=say('الإعدادات غير متاحة؛ الأتمتة متوقفة.','Settings unavailable; automation is off.')}
   try{if(config.retainHistory)storedHistory=normalizeHistory(JSON.parse(win.localStorage.getItem(HISTORY_KEY)||'[]'));else win.localStorage.removeItem(HISTORY_KEY)}catch{}
   function persistHistory(){try{if(config.retainHistory)win.localStorage.setItem(HISTORY_KEY,JSON.stringify(normalizeHistory(storedHistory)));else win.localStorage.removeItem(HISTORY_KEY)}catch{status.textContent=say('تعذر تحديث سجل الجهاز.','Could not update on-device history.')}}
   persistHistory();
-  const session=createSession({onEvent:event=>{if(serviceNoticeOptIn&&Object.hasOwn(SERVICE_NOTICES,event.type)&&running()&&inbox.add(event.type,event.at))drawInbox()}});
+  const session=createSession({onEvent:event=>{if(serviceNoticeOptIn&&Object.hasOwn(SERVICE_NOTICES,event.type)&&running()&&inbox.add(event.type,event.at)){persistNotices();drawInbox()}}});
   session.configure(config);
   const running=()=>!doc.hidden&&['drive','autohome'].includes(doc.body?.dataset.runtime)&&!doc.documentElement.dataset.managedCockpitBlocked;
   let stationaryAt=null;
@@ -174,19 +201,26 @@
   const canReview=()=>running()&&panel.open&&inboxPanel.open&&stationary&&stationaryAt!==null&&Date.now()>=stationaryAt&&Date.now()-stationaryAt<=5000&&doc.body.dataset.drivingSafety!=='active';
   function drawInbox(){
    inboxHeading.textContent=say('مركز التنبيهات المحلية','Local notification center')+' ('+inbox.list('unread').length+')';
-   noticeList.replaceChildren();serviceLabel.hidden=quietLabel.hidden=noticeFilter.hidden=markAll.hidden=inboxClear.hidden=!canReview();
+   noticeList.replaceChildren();serviceLabel.hidden=quietLabel.hidden=retainedLabel.hidden=noticeStatus.hidden=noticeFilter.hidden=markAll.hidden=inboxClear.hidden=!canReview();
    if(!canReview())return;
    const titles={mil:say('لمبة الأعطال مضاءة؛ راجع الفحص بعد الركن','Check-engine light; review while parked'),'new-codes':say('كود محفوظ جديد مقارنة بالفحص السابق','Stored code not seen in previous scan'),disconnect:say('انقطاع محوّل OBD','OBD adapter disconnected')};
    const severity={warning:say('تحذير','Warning'),notice:say('ملاحظة','Notice'),info:say('معلومة','Info')};
    const entries=inbox.list(noticeFilter.value||'all');
    for(const row of entries){const item=el('div'),p=el('p',severity[row.severity]+' · '+(titles[row.kind]||label(row.kind))+' · '+new Date(row.at).toLocaleTimeString(en()?'en-GB':'ar-EG'));item.append(p);
-    if(!row.read){const button=el('button',say('تمت القراءة','Mark read'));button.type='button';button.onclick=()=>{if(canReview()){inbox.read(row.id);drawInbox()}};item.append(button)}noticeList.append(item)}
+    if(!row.read){const button=el('button',say('تمت القراءة','Mark read'));button.type='button';button.onclick=()=>{if(canReview()){inbox.read(row.id);persistNotices();drawInbox()}};item.append(button)}noticeList.append(item)}
    if(!entries.length)noticeList.append(el('p',say('لا توجد تنبيهات مطابقة','No matching notices')));
   }
-  noticeFilter.onchange=drawInbox;inboxClear.onclick=()=>{if(canReview()){inbox.clear();drawInbox()}};
-  markAll.onclick=()=>{if(canReview()){inbox.readAll();drawInbox()}};
+  noticeFilter.onchange=drawInbox;inboxClear.onclick=()=>{if(canReview()){inbox.clear();persistNotices();drawInbox()}};
+  markAll.onclick=()=>{if(canReview()){inbox.readAll();persistNotices();drawInbox()}};
   serviceNotices.onchange=()=>{if(canReview()){serviceNoticeOptIn=serviceNotices.checked;session.reset();if(serviceNoticeOptIn)receive('network',win.navigator?.onLine)}else serviceNotices.checked=serviceNoticeOptIn};
   quietNotices.onchange=()=>{if(canReview())inbox.setQuiet(quietNotices.checked);else quietNotices.checked=!quietNotices.checked};
+  retainNotices.onchange=()=>{
+   if(!canReview()){retainNotices.checked=retainDevice;return}
+   const previous=retainDevice;retainDevice=retainNotices.checked;
+   if(!persistNotices()){retainDevice=previous;retainNotices.checked=previous;return}
+   noticeStatus.textContent=retainDevice?say('التنبيهات العامة فقط تُحفظ على الجهاز؛ لا تتم مزامنتها.','Only general device notices are saved locally; they are not synced.'):say('تم حذف سجل التنبيهات المحفوظ؛ تظل الجلسة الحالية مؤقتة.','Saved notice history cleared; the current session remains temporary.');
+   drawInbox();
+  };
   inboxPanel.addEventListener('toggle',drawInbox);
   win.addEventListener('tabloh-local-notice',e=>{if(running()&&['mil','new-codes','disconnect'].includes(e.detail?.kind)&&inbox.add(e.detail.kind,e.detail.at))drawInbox()});
   function drawHistory(){
@@ -226,7 +260,7 @@
   add.onclick=()=>{let i=1;while(config.rules.some(r=>r.id==='r'+i))i++;save({...config,rules:[...config.rules,{id:'r'+i,when:'obd.lost',action:'suggest.health',condition:'always',enabled:false}]})};
   templates.onclick=()=>{if(!editing())return;const rules=config.rules.slice();for(const template of additionalTemplates()){if(rules.length>=20)break;if(rules.some(r=>r.when===template.when&&r.action===template.action&&r.condition===template.condition))continue;let i=1;while(rules.some(r=>r.id==='r'+i))i++;rules.push({...template,id:'r'+i})}save({...config,rules})};
   clear.onclick=()=>{if(editing()){session.clearHistory();storedHistory=[];persistHistory();drawHistory()}};
-  const receive=(channel,detail)=>{if(running()&&(config.enabled||serviceNoticeOptIn))void session.observe(channel,detail).then(results=>{if(running()&&config.enabled){for(const row of results)if(row.result==='executed')inbox.add(row.action,row.at);if(results.length)drawInbox()}if(config.retainHistory&&results.length){storedHistory=normalizeHistory([...storedHistory,...results]);persistHistory()}if(editing())drawHistory()})};
+  const receive=(channel,detail)=>{if(running()&&(config.enabled||serviceNoticeOptIn))void session.observe(channel,detail).then(results=>{if(running()&&config.enabled){for(const row of results)if(row.result==='executed')inbox.add(row.action,row.at);if(results.length){persistNotices();drawInbox()}}if(config.retainHistory&&results.length){storedHistory=normalizeHistory([...storedHistory,...results]);persistHistory()}if(editing())drawHistory()})};
   for(const [event,channel] of [['tabloh-obd-readings','obd'],['tabloh-gps-fix','gps'],['tabloh-trip-summary','trip'],['tabloh-drive-navigation-summary','navigation'],['tabloh-device-power-check','power'],['tabloh-local-notice','vehicle-alert']])win.addEventListener(event,e=>receive(channel,channel==='navigation'?{phase:e.detail?.phase}:channel==='vehicle-alert'?{kind:e.detail?.kind,at:e.detail?.at}:e.detail));
   win.addEventListener('offline',()=>receive('network',false));win.addEventListener('online',()=>receive('network',true));
   let reviewTimer=null;
@@ -234,12 +268,13 @@
   win.addEventListener('tabloh-speed',e=>{const x=e.detail,evidence=core.selectedSpeed(x,Date.now());receive('motion',x);const next=evidence?.motion==='stationary';stationaryAt=next?evidence.at:null;clearReviewTimer();if(next){reviewTimer=win.setTimeout(()=>{stationary=false;stationaryAt=null;reviewTimer=null;render()},Math.max(1,5001-(Date.now()-evidence.at)))}if(next!==stationary){stationary=next;status.textContent='';render()}});
   section.addEventListener('toggle',render);panel.addEventListener('toggle',render);
   const reset=()=>{clearReviewTimer();stationary=false;stationaryAt=null;session.reset();status.textContent='';render()};
-  doc.addEventListener('visibilitychange',()=>{reset();if(!doc.hidden)receive('network',win.navigator?.onLine)});
+  doc.addEventListener('visibilitychange',()=>{reset();if(!doc.hidden){persistNotices();receive('network',win.navigator?.onLine)}});
   win.addEventListener('pagehide',reset);
-  win.addEventListener('tabloh-active-vehicle',()=>{inbox.clear();reset()});
+  win.addEventListener('storage',e=>{if(e.key!==NOTICE_KEY)return;try{const saved=JSON.parse(e.newValue||'null');retainDevice=saved?.enabled===true;retainNotices.checked=retainDevice;inbox.restoreDevice(retainDevice?saved.rows:[]);drawInbox()}catch{retainDevice=false;retainNotices.checked=false;inbox.restoreDevice([]);drawInbox()}});
+  win.addEventListener('tabloh-active-vehicle',()=>{inbox.clear();persistNotices();reset()});
   doc.addEventListener('tabloh-cockpit-blocked',reset);
   if(win.MutationObserver&&doc.body)new win.MutationObserver(render).observe(doc.body,{attributes:true,attributeFilter:['data-driving-safety']});
   receive('network',win.navigator?.onLine);render();
  }
- return Object.freeze({normalize,defaults,createSession,mount,normalizeHistory,createNoticeInbox,additionalTemplates,ruleConditions});
+ return Object.freeze({normalize,defaults,createSession,mount,normalizeHistory,createNoticeInbox,normalizeDeviceNotices,additionalTemplates,ruleConditions});
 });

@@ -64,3 +64,16 @@ test('service edges work independently of automation and quiet inbox retains war
  inbox.setQuiet(false);assert.equal(inbox.add('gps.restored',now),true);
  assert.equal(inbox.add('gps.lost',-1),false);
 });
+
+test('optional retained notices are bounded, expiring and device-only',()=>{
+ const {createNoticeInbox,normalizeDeviceNotices}=require('../cockpit/automation-center.js');
+ const now=8*86400000,age=7*86400000;
+ const raw=[{kind:'gps.lost',at:now-100,read:false,secret:'private'},{kind:'gps.lost',at:now-100,read:true},{kind:'mil',at:now,read:false},{kind:'navigation.ended',at:now,read:false},{kind:'internet.lost',at:now-age-1,read:false},{kind:'power.changed',at:now+1,read:false},{kind:'gps.restored',at:now,read:false}];
+ const rows=normalizeDeviceNotices(raw,now);
+ assert.deepEqual(rows,[{kind:'gps.lost',at:now-100,read:true},{kind:'gps.restored',at:now,read:false}]);
+ const inbox=createNoticeInbox(()=>now);inbox.restoreDevice(rows);assert.equal(inbox.list('unread').length,1);
+ assert.equal(inbox.add('mil',now),true);assert.equal(inbox.add('gps.lost',now),false);
+ assert.deepEqual(inbox.deviceSnapshot(),rows);inbox.readAll();assert.equal(inbox.deviceSnapshot().every(x=>x.read),true);
+ inbox.clear();assert.deepEqual(inbox.deviceSnapshot(),[]);
+ assert.equal(normalizeDeviceNotices(Array.from({length:60},(_,i)=>({kind:'gps.lost',at:now-i,read:false})),now).length,30);
+});
