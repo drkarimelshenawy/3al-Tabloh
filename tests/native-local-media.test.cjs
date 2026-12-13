@@ -173,15 +173,15 @@ test('remembered USB queue is opt-in, explicitly restored and never plays on res
 });
 
 test('artwork cache accepts only current bounded JPEG and clears on source loss',async()=>{
- let state={loaded:true,id:'a'},calls=0,reply={id:'a',dataUrl:'data:image/jpeg;base64,YQ=='};
+ let state={loaded:true,id:'a',artworkAvailable:true},calls=0,reply={id:'a',dataUrl:'data:image/jpeg;base64,YQ=='};
  const native={snapshot:async()=>state,artwork:async()=>{calls++;return reply}};
  const api=create({bridge:()=>native,getDocument:()=>({hidden:false,body:{dataset:{}}}),emit:()=>{}});
  await api.refresh();assert.equal(await api.artwork('a'),reply.dataUrl);
  assert.equal(await api.artwork('a'),reply.dataUrl);assert.equal(calls,1);
- assert.equal(await api.artwork('other'),null);
+ assert.equal(await api.artwork('other'),'');
  state={loaded:false,error:'SOURCE_RESELECT_REQUIRED'};await api.refresh();
- assert.equal(await api.artwork('a'),null);
- state={loaded:true,id:'a'};reply={id:'a',dataUrl:'https://example.test/private'};await api.refresh();
- assert.equal(await api.artwork('a'),null);assert.equal(calls,2);
- reply={id:'stale',dataUrl:'data:image/jpeg;base64,YQ=='};assert.equal(await api.artwork('a'),null);
+ assert.equal(await api.artwork('a'),'');
+ state={loaded:true,id:'a',artworkAvailable:true};reply={id:'a',dataUrl:'https://example.test/private'};await api.refresh();
+ assert.equal(await api.artwork('a'),'');assert.equal(calls,2);
+ reply={id:'stale',dataUrl:'data:image/jpeg;base64,YQ=='};assert.equal(await api.artwork('a'),'');
 });
