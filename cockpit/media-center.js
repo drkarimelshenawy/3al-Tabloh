@@ -26,11 +26,11 @@
     app:clean(session.packageName,60)||'',playing:session.playing===true}
    :local?.src?{title:clean(local.name)||(en?'Local file':'ملف محلي'),artist:en?'On this device':'على الجهاز ده',app:'',playing:local.paused!==true}
    :null;
-  const reason=supported?'':(en?'No native media control in this build':'مفيش تحكم أصلي في الوسائط في الإصدار ده');
+  const external=Boolean(supported&&session),reason=supported?'':(en?'No native media control in this build':'مفيش تحكم أصلي في الوسائط في الإصدار ده');
   const transport=[
-   {action:'previous',label:en?'Previous':'السابق',enabled:activeNative?activeNative.canPrevious===true:!radio&&supported,reason},
-   {action:'play',label:en?'Play or pause':'تشغيل أو إيقاف',enabled:!!activeNative||supported||Boolean(local?.src),reason:activeNative||supported||local?.src?'':reason},
-   {action:'next',label:en?'Next':'التالي',enabled:activeNative?activeNative.canNext===true:!radio&&supported,reason}
+   {action:'previous',label:en?'Previous':'السابق',enabled:activeNative?activeNative.canPrevious===true:!radio&&external&&session.canPrevious===true,reason},
+   {action:'play',label:en?'Play or pause':'تشغيل أو إيقاف',enabled:!!activeNative||Boolean(local?.src)||external&&(session.playing?session.canPause===true:session.canPlay===true),reason:activeNative||local?.src||external&&(session.playing?session.canPause===true:session.canPlay===true)?'':reason|| (en?'Current session does not expose this action':'الجلسة الحالية لا تدعم الأمر')},
+   {action:'next',label:en?'Next':'التالي',enabled:activeNative?activeNative.canNext===true:!radio&&external&&session.canNext===true,reason}
   ];
   if(activeNative)queue=activeNative.queue;
   const items=Array.isArray(queue)?queue.filter(entry=>entry&&typeof entry.title==='string'):[];
@@ -51,9 +51,10 @@
   const player=doc.getElementById('mediaPlayer');
   const live=root.TablohIntegrationLive;
   const supported=Boolean(root.Capacitor?.isNativePlatform?.()&&root.TablohDriveNative?.plugin?.('TablohDrive')?.mediaSessions);
-  const session=root.TablohMediaCenterSession||null;
+  const session=root.TablohMediaCenterSession?.source==='app'?root.TablohMediaCenterSession:null;
   return build({session,nativeLocal:root.TablohNativeLocal?.read(),local:player?.getAttribute('src')?{src:true,paused:player.paused,name:player.dataset.name||'',kind:player.dataset.kind||'',state:player.error?'unavailable':player.paused?'paused':player.readyState<3?'buffering':'playing'}:null,supported,lang:lang()});
  }
+ let rememberChoice=false;
  function render(){
   const host=doc.getElementById('media-center');
   if(!host)return;
@@ -101,9 +102,9 @@
     :state?.error==='LOCAL_PLAYER_UNAVAILABLE'?say('الاتصال بالمشغّل المحلي مش متاح حاليًا. حاول تفتح مركز الوسائط تاني.','The local player connection is unavailable. Try reopening the Media Center.')
     :state?.error?say('تعذر تشغيل الملف الصوتي','The selected audio could not be played'):'';
    const note=node('p','obd-settings-note',sourceNotice);note.id='media-center-native-note';note.setAttribute('role','status');
-   const remember=node('input');remember.type='checkbox';remember.disabled=doc.body.dataset.drivingSafety==='active';
+   const remember=node('input');remember.type='checkbox';remember.checked=rememberChoice;remember.onchange=()=>{rememberChoice=remember.checked};remember.disabled=doc.body.dataset.drivingSafety==='active';
    const label=node('label','obd-settings-note');label.append(remember,node('span','',say(' احتفظ بصلاحية الملفات المختارة للجلسة القادمة (اختياري).',' Remember selected file access for the next session (optional).')));host.append(label);
-   const reportSelection=result=>{if(result.rememberDenied){const active=doc.getElementById('media-center-native-note');if(active)active.textContent=say('أندرويد لم يسمح بحفظ الصلاحية. الاختيار الحالي مؤقت.','Android did not allow persistent access. The current selection is temporary.')}};
+   const reportSelection=result=>{if(!result.cancelled){rememberChoice=false;remember.checked=false}if(result.rememberDenied){const active=doc.getElementById('media-center-native-note');if(active)active.textContent=say('أندرويد لم يسمح بحفظ الصلاحية. الاختيار الحالي مؤقت.','Android did not allow persistent access. The current selection is temporary.')}};
    const choose=node('button','obd-button obd-quiet',say('اختيار ملفات صوتية','Choose audio files'));choose.type='button';
    choose.disabled=doc.body.dataset.drivingSafety==='active';
    choose.onclick=()=>void native.choose(remember.checked).then(reportSelection).catch(()=>{const active=doc.getElementById('media-center-native-note');if(active)active.textContent=say('تعذر اختيار الملفات','Could not choose audio files')});
