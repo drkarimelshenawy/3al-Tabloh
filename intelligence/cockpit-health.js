@@ -160,23 +160,24 @@
  button.type='button';button.dataset.systemCheckup='true';out.setAttribute('role','status');
  const en=()=>doc.documentElement.lang==='en';
  const say=(ar,eng)=>en()?eng:ar;
- button.textContent=say('فحص حالة الجهاز والصلاحيات','Check device and permissions');
+ button.textContent=say('فحص حالة الجهاز والصلاحيات بعد الركن','Check device and permissions while parked');
  panel.append(button,out);
- let serial=0,timer=null;
- const visible=()=>panel.open&&!doc.hidden&&doc.body?.dataset.drivingSafety!=='active'&&!doc.documentElement.dataset.managedCockpitBlocked;
+ let serial=0,timer=null,cancelWait=null,knownMoving=false;
+ const outer=panel.parentElement?.closest?.('details');
+ const visible=()=>panel.open&&(!outer||outer.open)&&!knownMoving&&!doc.hidden&&doc.body?.dataset.drivingSafety!=='active'&&!doc.documentElement.dataset.managedCockpitBlocked;
  function clear(){
-  serial++;if(timer!==null)win.clearTimeout(timer);timer=null;
+  serial++;if(timer!==null)win.clearTimeout(timer);timer=null;cancelWait?.(null);cancelWait=null;
   out.replaceChildren();button.disabled=false;
  }
  button.onclick=async()=>{
   if(!visible()||button.disabled)return;
   clear();const mark=serial;button.disabled=true;
   out.textContent=say('جارٍ قراءة الحالات المتاحة…','Reading available status…');
-  const timeout=new Promise(resolve=>{timer=win.setTimeout(()=>resolve(null),4500)});
+  const timeout=new Promise(resolve=>{cancelWait=resolve;timer=win.setTimeout(()=>resolve(null),4500)});
   let result=null;
   try{result=await Promise.race([checkup(win),timeout])}catch{}
   if(mark!==serial)return;
-  if(timer!==null)win.clearTimeout(timer);timer=null;
+  if(timer!==null)win.clearTimeout(timer);timer=null;cancelWait=null;
   button.disabled=false;
   if(!visible()){clear();return}
   out.replaceChildren();
@@ -196,6 +197,8 @@
   const note=doc.createElement('p');note.textContent=say('لقطة وقت الفحص فقط، بدون طلب صلاحيات أو قياس حرارة أو تعديل إعدادات.','Snapshot at check time only; no permission prompts, thermal measurement or settings changes.');out.append(note);
  };
  panel.addEventListener('toggle',()=>{if(!panel.open)clear()});
+ outer?.addEventListener('toggle',()=>{if(!outer.open)clear()});
+ win.addEventListener('tabloh-speed',event=>{const v=event.detail?.kmh;if(Number.isFinite(v)&&v>=0){const moving=v>2;if(moving&&!knownMoving)clear();knownMoving=moving}});
  doc.addEventListener('visibilitychange',()=>{if(doc.hidden)clear()});
  win.addEventListener('pagehide',clear);
  if(win.MutationObserver&&doc.body)new win.MutationObserver(()=>{if(!visible())clear()}).observe(doc.body,{attributes:true,attributeFilter:['data-driving-safety']});
