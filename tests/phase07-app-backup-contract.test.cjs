@@ -1,0 +1,14 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+const A=require('../design-studio/appearance-integration.js'),C=require('../design-studio/core.js');
+const source=fs.readFileSync(path.join(__dirname,'../src/app/06-install-and-settings.part'),'utf8');
+const make=source.slice(source.indexOf('async function makeBackupObject('),source.indexOf('async function driveBackup('));
+const apply=source.slice(source.indexOf('async function applyBackupObject('),source.indexOf('let driveSyncBusy='));
+function context(){
+ const m=new Map(),storage={getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v)},events=[],alerts=[];
+ const clean={settings:[],vehicles:[]},ctx={localStorage:storage,TablohAppearanceIntegration:A,TablohCore:{validateBackup:()=>structuredClone(clean)},TablohDriveSession:{compareSnapshots:()=>({localOnly:0,remoteOnly:0,changed:0})},STORES:['settings','vehicles'],VER:6,APP_VERSION:'test',currentLang:'en',T:(a,b)=>b,now:()=> '2026-12-13T00:00:00Z',backupDisplayPreferences:()=>({}),dataServices:{snapshot:async()=>({settings:[],vehicles:[]}),restore:async()=>{events.push('restore')}},confirm:()=>true,getSetting:async()=>null,driveSession:{assertOwner:async()=>{events.push('owner')}},alert:s=>alerts.push(s),applyTheme:()=>{},applyLocale:()=>{},uiGoogleProfile:null};
+ ctx.window=ctx;return {ctx,storage,events,alerts};
+}
+test('actual application backup builder includes saved designs but no active appearance or photo bytes',async()=>{const {ctx,storage}=context();A.saveProfile(storage,{...C.defaults,surface:'drive',theme:'retro',photo:'secret'});const fn=vm.runInNewContext(make+';makeBackupObject',ctx),b=await fn();assert.equal(b.surfaceAppearance.profiles.drive.theme,'retro');assert.ok(!JSON.stringify(b).includes('secret'));});
+test('actual restore validates before write, checks Drive owner and preserves conflicting local appearance',async()=>{const {ctx,storage,events,alerts}=context();A.saveProfile(storage,{...C.defaults,surface:'drive',theme:'retro'});const fn=vm.runInNewContext(apply+';applyBackupObject',ctx);const data={surfaceAppearance:{format:'tabloh-surface-appearance',version:1,profiles:{drive:{...C.defaults,surface:'drive',theme:'luxury'},autohome:{...C.defaults,surface:'autohome',theme:'future'}}}};assert.equal(await fn(data,{owner:'mock',epoch:1}),true);assert.deepEqual(events,['owner','restore','owner']);assert.equal(A.loadProfile(storage,'drive').theme,'retro');assert.equal(A.loadProfile(storage,'autohome').theme,'future');assert.equal(alerts.length,1);});
+test('invalid surface payload fails before replacing any data',async()=>{const {ctx,events}=context();const fn=vm.runInNewContext(apply+';applyBackupObject',ctx);await assert.rejects(()=>fn({surfaceAppearance:{format:'tabloh-surface-appearance',version:1,profiles:{drive:{version:1,surface:'app'}}}}));assert.deepEqual(events,[]);});

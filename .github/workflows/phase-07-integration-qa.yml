@@ -21,7 +21,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Verify source bundle and Node suite
+      - name: Verify source bundle, offline parity and Node suite
         run: |
           npm run verify:bundle
           npm run check

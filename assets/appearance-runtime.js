@@ -29,8 +29,11 @@
  // A document retains its activated snapshot. Another tab cannot change the layout while driving.
  const session=new Map();
  function current(surface){
-  if(!session.has(surface))session.set(surface,active(local(),surface)?.appearance||null);
-  const p=session.get(surface);return p?Object.freeze({appearance:p,tokens:C.resolve(p,globalThis.matchMedia?.('(prefers-color-scheme: dark)').matches===true)}):null;
+  if(!session.has(surface)){const p=active(local(),surface)?.appearance||null;session.set(surface,p?{p,results:new Map()}:null)}
+  const entry=session.get(surface);if(!entry)return null;
+  const dark=globalThis.matchMedia?.('(prefers-color-scheme: dark)').matches===true;
+  if(!entry.results.has(dark))entry.results.set(dark,Object.freeze({appearance:entry.p,tokens:C.resolve(entry.p,dark)}));
+  return entry.results.get(dark);
  }
  function changeLocal(surface,enabled){set(local(),surface,enabled);session.delete(surface);}
  const wallpapers={road:'night-circuit',horizon:'coastal-sunset',mountain:'mountain-sunset',grid:'night-city',gradient:'golden-abstract',ambient:'neon-wave'};

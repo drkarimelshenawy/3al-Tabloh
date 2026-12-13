@@ -121,21 +121,37 @@ async function connect(port){
   if(result?.exceptionDetails)throw Error(result.exceptionDetails.exception?.className||'WebView evaluation failed');
   return result?.result?.value;
  };
- await call('Runtime.enable');
- await call('Page.enable');
+ // Page.navigate and Runtime.evaluate do not require Page.enable subscriptions.
+ // A bounded round trip verifies that this socket actually belongs to a responsive WebView.
+ try{
+  await call('Runtime.enable',{},15000);
+  if(await evaluate('location.hostname',15000)!=='localhost')throw Error('unexpected WebView origin');
+ }catch(error){ws.close();throw error}
  return {evaluate,localErrors,navigate:async url=>{
   const r=await call('Page.navigate',{url},20000);
   if(r?.errorText)throw Error('Cockpit navigation: '+r.errorText);
  },close:()=>ws.close()};
 }
 async function main(){
- launch();
- const pid=await until('Android app did not start',()=>adb('shell','pidof','-s',pkg));
- assert.match(pid,/^\d+$/);
- const port=adb('forward','tcp:0','localabstract:webview_devtools_remote_'+pid);
- let cdp;
+ let cdp,port;
  try{
-  cdp=await connect(port);
+  // Only the disposable QA emulator is restarted. Never reset app data.
+  let lastError;
+  for(let attempt=1;attempt<=3&&!cdp;attempt++){
+   try{
+    if(attempt>1){adb('shell','am','force-stop',pkg);await sleep(1200)}
+    launch();
+    const pid=await until('Android app did not start',()=>adb('shell','pidof','-s',pkg));
+    assert.match(pid,/^\d+$/);
+    port=adb('forward','tcp:0','localabstract:webview_devtools_remote_'+pid);
+    cdp=await connect(port);
+    console.log('PASS Android WebView CDP responsive (attempt '+attempt+')');
+   }catch(error){lastError=error;console.error('WebView handshake attempt '+attempt+': '+error.message);if(port){try{adb('forward','--remove','tcp:'+port)}catch{}port=null}}
+  }
+  if(!cdp){
+   try{const lines=adb('logcat','-d','-t','250','-s','chromium:W','AndroidRuntime:E').split('\n').filter(x=>/chromium|AndroidRuntime/.test(x));console.error('Emulator-only WebView diagnostics: '+lines.slice(-15).join('\n'))}catch{}
+   throw lastError||Error('No responsive Android WebView');
+  }
   if(process.env.TABLOH_PHASE07_QA==='1'){
    // Wait for the Activity's initial document, then use the same local WebView target.
    await until('Initial Android document did not respond',()=>cdp.evaluate("document.readyState!=='loading'&&location.hostname==='localhost'",8000),{ms:90000});
@@ -208,7 +224,7 @@ async function main(){
   console.log('PASS Stop cleared the local queue and removed the media notification');
  }finally{
   cdp?.close();
-  adb('forward','--remove','tcp:'+port);
+  if(port)adb('forward','--remove','tcp:'+port);
  }
 }
 if(require.main===module)main().catch(e=>{console.error(e.message);process.exitCode=1});
