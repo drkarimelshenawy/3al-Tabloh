@@ -72,3 +72,26 @@ test('handler failures do not leak details; history is bounded',async()=>{
  for(let i=0;i<3;i++){assert.equal((await a.run(event(now,String(i))))[0].result,'failed')}
  assert.equal(a.history().length,2);assert.ok(!JSON.stringify(a.history()).includes('secret'));
 });
+
+test('vehicle recognition requires a recent connected explicit adapter binding and never resolves ambiguity',()=>{
+ const {recognizeVehicle}=require('../intelligence/core.js');
+ const now=100000,observation={kind:'classic',id:'AA:BB:CC:DD:EE:FF',connected:true,at:now};
+ const profiles=[{vehicleId:'car-a',adapter:{kind:'classic',id:'aa:bb:cc:dd:ee:ff'}}];
+ assert.deepEqual(recognizeVehicle(profiles,observation,{now}),{state:'candidate',reason:'matching-adapter',vehicleId:'car-a'});
+ assert.equal(recognizeVehicle(profiles,{...observation,at:now-15001},{now}).state,'unknown');
+ assert.equal(recognizeVehicle(profiles,{...observation,connected:false},{now}).state,'unknown');
+ assert.equal(recognizeVehicle(profiles,{...observation,kind:'wifi'},{now}).reason,'identity-unverified');
+ assert.equal(recognizeVehicle(profiles,{...observation,id:'Car Bluetooth'},{now}).state,'unknown');
+ assert.equal(recognizeVehicle([...profiles,{...profiles[0],vehicleId:'car-b'}],observation,{now}).state,'ambiguous');
+ assert.equal(recognizeVehicle(profiles,observation,{now,activeTripVehicleId:'car-b'}).state,'conflict');
+ assert.doesNotMatch(JSON.stringify(recognizeVehicle(profiles,observation,{now})),/AA:BB/i);
+});
+test('all eight automation starter templates are valid, opt-in and independently editable',async()=>{
+ const {automationTemplates,createAutomation}=require('../intelligence/core.js');
+ const now=100000,rules=automationTemplates(),a=createAutomation({clock:()=>now,handlers:{'suggest.autohome':()=>{throw Error('must not run')}}});
+ assert.equal(rules.length,8);
+ assert.ok(rules.every(r=>r.enabled===false));
+ a.setRules(rules);a.setEnabled(true);
+ assert.deepEqual(await a.run(event(now,'template','bluetooth.connected')),[]);
+ rules[0].enabled=true;assert.equal(automationTemplates()[0].enabled,false);
+});
