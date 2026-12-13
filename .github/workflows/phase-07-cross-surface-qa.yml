@@ -20,6 +20,7 @@ jobs:
       - name: Stage verified Web source
         run: |
           npm run verify:bundle
+          node --test tests/instrument-profiles.test.cjs
           node scripts/build-pages.cjs
       - name: Prepare Chromium
         run: |
@@ -29,7 +30,7 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/tabloh-browser/node_modules
         run: node tests/phase07-app-health-browser.cjs
-      - name: Cockpit dark, light, AMOLED and media palette
+      - name: Cockpit dark, light, AMOLED, media and auxiliary instrument evidence
         if: success() || failure()
         env:
           NODE_PATH: ${{ runner.temp }}/tabloh-browser/node_modules

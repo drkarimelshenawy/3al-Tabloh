@@ -23,7 +23,9 @@ const server=http.createServer((req,res)=>{
   for(const [theme,display] of [...themes.map(theme=>[theme,'dark-blue']),['luxury','light'],['minimal','amoled']]){
    await page.selectOption('#field-theme',theme);
    await page.selectOption('#field-display',display);
-   await page.selectOption('#field-layout',surface==='drive'?'navigation':'smart');
+   const layout=surface==='drive'?(theme==='future'?'digital':'navigation'):'smart';
+   await page.selectOption('#field-layout',layout);
+   if(surface==='drive'&&theme==='future'){await page.selectOption('#field-rpmFace','digital');await page.selectOption('#field-technicalFace','segment')}
    await page.locator('#surface-save').click();
    await page.goto(origin+'/cockpit/index.html?mode='+surface,{waitUntil:'domcontentloaded'});
    await page.locator('body[data-runtime="'+surface+'"] .auto-stage').waitFor();
@@ -35,12 +37,22 @@ const server=http.createServer((req,res)=>{
    await page.waitForFunction(({theme,surface})=>document.body.dataset.p7Theme===theme&&document.body.dataset.p7Surface===surface,{theme,surface});
    const paint=await page.evaluate(async()=>{await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));return {heap:performance.memory?.usedJSHeapSize??null,art:document.body.style.getPropertyValue('--p7-gauge-art')}});
    measurements.push({surface,theme,display,width,height,applyMs:Math.round(performance.now()-start),heapBytes:paint.heap});
-   assert.equal(await page.locator('body').getAttribute(surface==='drive'?'data-pro-profile':'data-pro-home-layout'),surface==='drive'?'navigation':'smart');
+   assert.equal(await page.locator('body').getAttribute(surface==='drive'?'data-pro-profile':'data-pro-home-layout'),layout);
    if(surface==='drive'&&theme==='motorsport'){assert.equal(await page.locator('body').getAttribute('data-cockpit-gauge'),'sport-bar');assert.equal(await page.locator('body').getAttribute('data-p7-face'),'linear')}
    if(surface==='drive'&&['luxury','retro'].includes(theme))assert.equal(await page.locator('body').getAttribute('data-p7-face'),theme+'-analog');
    await panel.locator('.runtime-close').click();await panel.waitFor({state:'hidden'});
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'overflow '+surface+' '+theme);
    assert.equal(await page.locator('#media-center').count(),1);
+   if(surface==='drive'&&theme==='future'){
+    const aux=page.locator('.cyber-instruments[data-pro-instruments=yes]');await aux.waitFor();
+    // Synthetic readings exercise the existing local event interface; this is not hardware evidence.
+    await page.evaluate(()=>window.dispatchEvent(new CustomEvent('tabloh-obd-readings',{detail:{connected:true,rows:[{pid:'0C',timestamp:Date.now(),reading:{value:2350,unit:'rpm'}},{pid:'05',timestamp:Date.now(),reading:{value:91,unit:'°C'}},{pid:'2F',timestamp:Date.now(),reading:{value:0,unit:'%'}}]}})));
+    const rpm=aux.locator('[data-pid="0C"]'),fuel=aux.locator('[data-pid="2F"]');
+    assert.equal(await rpm.getAttribute('data-face'),'numeric');assert.equal(await rpm.getAttribute('data-scaled'),'no');assert.match(await rpm.locator('.cyber-gauge-value').textContent(),/2,?350 rpm/);
+    assert.equal(await fuel.getAttribute('data-face'),'segment');assert.equal(await fuel.getAttribute('data-fresh'),'yes');assert.equal(await fuel.locator('.cyber-gauge-value').textContent(),'0 %');
+    await page.evaluate(()=>window.dispatchEvent(new CustomEvent('tabloh-obd-readings',{detail:{connected:false,rows:[]}})));
+    assert.equal(await fuel.locator('.cyber-gauge-value').textContent(),'—');
+   }
    const tokens=await page.evaluate(()=>{const body=document.body,media=document.getElementById('media-center'),t=getComputedStyle(body),m=getComputedStyle(media);return {mode:body.dataset.p7Mode,accent:t.getPropertyValue('--p7-accent').trim(),mediaAccent:m.getPropertyValue('--cm-accent').trim(),bg:t.getPropertyValue('--p7-bg').trim(),art:body.style.getPropertyValue('--p7-gauge-art')}});
    assert.equal(tokens.mode,display);assert.equal(tokens.mediaAccent,tokens.accent);
    if(display==='amoled'){assert.equal(tokens.bg,'#000000');assert.equal(tokens.art,'none')}

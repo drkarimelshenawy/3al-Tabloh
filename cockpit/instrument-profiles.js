@@ -13,7 +13,19 @@
      reading.value<spec.min||reading.value>spec.max)return null;
   return {value:reading.value,fill:(reading.value-spec.min)/(spec.max-spec.min),expires:row.timestamp+TTL_MS+1};
  }
- const api=Object.freeze({GAUGES,TTL_MS,gaugeSample});
+ // Select display geometry, not a vehicle-specific operating limit or health verdict.
+ function presentation(spec,sample,profile){
+  if(!profile)return {face:'arc',fraction:sample?.fill??null};
+  const technical=['arc','bar','numeric','segment'].includes(profile.technicalFace)?profile.technicalFace:'arc';
+  const faceMap={ring:'arc',analog:'arc','luxury-analog':'arc','retro-analog':'arc',motorcycle:'arc',dual:'arc',linear:'segment',digital:'numeric',minimal:'numeric',hud:'bar'};
+  const themeFace={signature:'ring',luxury:'luxury-analog',motorsport:'linear',future:'digital',minimal:'minimal',retro:'retro-analog'};
+  const rpmFace=profile.rpmFace==='theme'?themeFace[profile.theme]:profile.rpmFace;
+  const face=spec.pid==='0C'?(Object.hasOwn(faceMap,rpmFace)?faceMap[rpmFace]:'arc'):technical;
+  // Fuel has a known percentage scale; RPM and temperature have no verified
+  // vehicle-specific range. Do not turn the protocol encoding maximum into a redline.
+  return {face,fraction:sample&&spec.pid==='2F'?sample.fill:null};
+ }
+ const api=Object.freeze({GAUGES,TTL_MS,gaugeSample,presentation});
  if(typeof module==='object'&&module.exports)module.exports=api;
  if(!root.document)return;
  function init(){
@@ -27,26 +39,38 @@
   const heading=node('div','cyber-instruments-heading');heading.append(title,status);section.append(heading,grid);host.append(section);
   const tracks=GAUGES.map(spec=>{
    const card=node('article','cyber-gauge'),dial=svg('svg'),bed=svg('path'),pulse=svg('path');
+   card.dataset.pid=spec.pid;
    dial.setAttribute('viewBox','0 0 92 33');dial.setAttribute('aria-hidden','true');
    for(const path of [bed,pulse]){path.setAttribute('d','M 7 28 Q 46 -15 85 28');path.setAttribute('pathLength','100');}
    bed.setAttribute('class','cyber-gauge-track');pulse.setAttribute('class','cyber-gauge-fill');pulse.setAttribute('stroke-dasharray','0 100');dial.append(bed,pulse);
    const value=node('strong','cyber-gauge-value','—');value.dir='ltr';
-   card.append(dial,node('span','cyber-gauge-label',t(spec.ar,spec.en)),value);grid.append(card);
-   return {spec,card,value,pulse};
+   const segments=node('div','cyber-gauge-segments');segments.setAttribute('aria-hidden','true');
+   const cells=Array.from({length:10},()=>node('i',''));segments.append(...cells);
+   card.append(dial,segments,node('span','cyber-gauge-label',t(spec.ar,spec.en)),value);grid.append(card);
+   return {spec,card,value,bed,pulse,cells};
   });
   const formatter=new Intl.NumberFormat(doc.documentElement.lang==='en'?'en':'ar-EG',{maximumFractionDigits:1});
   let timer=null,state=null;
   function render(){
    root.clearTimeout(timer);timer=null;
    const now=Date.now(),connected=state?.connected===true;
-   const presented=tracks.map(({spec,card,value,pulse})=>{
+   const profile=doc.body.dataset.runtime==='drive'?root.TablohAppearanceRuntime?.current('drive')?.appearance:null;
+   const visiblePro=profile&&['digital','hybrid'].includes(profile.layout);
+   section.dataset.proInstruments=visiblePro?'yes':'no';
+   const titleText=visiblePro?'OBD-II':'CYBER / OBD-II';if(title.textContent!==titleText)title.textContent=titleText;
+   const presented=tracks.map(({spec,card,value,bed,pulse,cells})=>{
     const row=Array.isArray(state?.rows)?state.rows.find(item=>item?.pid===spec.pid):null;
     const sample=gaugeSample(spec,row,connected,now);
     const text=sample?formatter.format(spec.digits?sample.value:Math.round(sample.value))+' '+spec.unit:'—';
     if(value.textContent!==text)value.textContent=text;
     card.dataset.fresh=sample?'yes':'no';
-    const dash=sample?(sample.fill*100).toFixed(2)+' 100':'0 100';
+    const view=presentation(spec,sample,visiblePro?profile:null);
+    card.dataset.face=view.face;card.dataset.scaled=view.fraction===null?'no':'yes';
+    const shape=view.face==='bar'?'M 7 17 H 85':'M 7 28 Q 46 -15 85 28';
+    for(const path of [bed,pulse])if(path.getAttribute('d')!==shape)path.setAttribute('d',shape);
+    const dash=view.fraction===null?'0 100':(view.fraction*100).toFixed(2)+' 100';
     if(pulse.getAttribute('stroke-dasharray')!==dash)pulse.setAttribute('stroke-dasharray',dash);
+    for(const [i,cell] of cells.entries()){const filled=view.fraction===null?0:Math.max(0,Math.min(1,view.fraction*10-i));const v=String(filled);if(cell.style.getPropertyValue('--obd-segment')!==v)cell.style.setProperty('--obd-segment',v);}
     return sample;
    }).filter(Boolean);
    const label=presented.length?t('قراءات حديثة','Fresh samples'):connected?t('في انتظار قراءات حديثة','Waiting for fresh samples'):t('OBD غير متصل','OBD disconnected');
@@ -54,6 +78,8 @@
    if(presented.length)timer=root.setTimeout(render,Math.max(1,Math.min(...presented.map(s=>s.expires))-now));
   }
   root.addEventListener('tabloh-obd-readings',e=>{state=doc.hidden?null:e.detail;render()});
+  doc.addEventListener('tabloh-p7-appearance-changed',render);
+  doc.addEventListener('tabloh-pro-layout-changed',render);
   root.addEventListener('pagehide',()=>{state=null;render()});
   doc.addEventListener('visibilitychange',()=>{if(doc.hidden){state=null;render()}});
   render();

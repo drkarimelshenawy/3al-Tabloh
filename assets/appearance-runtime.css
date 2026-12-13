@@ -43,7 +43,7 @@ body[data-p7-surface=drive][data-p7-face=linear] .drive-sport-track i{border-rad
 body[data-p7-surface=autohome][data-p7-clock=future] .precision-home-clock #time{font-family:ui-monospace,monospace}
 body[data-p7-surface=autohome][data-p7-clock=sport] .precision-home-clock #time{font-weight:800;font-style:italic}
 body[data-p7-surface=autohome][data-p7-clock=retro] .precision-home-clock .pro-home-analog{border-color:var(--p7-accent)}
-body[data-p7-surface][data-p7-motion="0"] :is(.drive-gauge-needle,.drive-sport-track i::before,.approved-speedometer .as-trace,.pro-home-hand){transition:none!important;animation:none!important}
+body[data-p7-surface][data-p7-motion="0"] :is(.drive-gauge-needle,.approved-speedometer .as-trace,.pro-home-hand){transition:none!important;animation:none!important}
 body[data-p7-surface] #media-center :is(button,select,input){accent-color:var(--p7-accent)}
 body[data-p7-surface] #obd-health :is(button,select,input){accent-color:var(--p7-accent)}
 

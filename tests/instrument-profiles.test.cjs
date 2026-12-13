@@ -16,3 +16,5 @@ test('invalid, future, disconnected or expired samples are not rendered as data'
   assert.equal(gaugeSample(fuel,sample,true,now),null);
  assert.equal(gaugeSample(fuel,row(fuel,48),false,now),null);
 });
+
+test('Pro faces preserve true values and do not invent vehicle-specific limits',()=>{const {presentation}=require('../cockpit/instrument-profiles.js'),profile={theme:'motorsport',rpmFace:'theme',technicalFace:'segment'};const r=gaugeSample(rpm,row(rpm,2350),true,now);assert.deepEqual(presentation(rpm,r,profile),{face:'segment',fraction:null});assert.deepEqual(presentation(coolant,gaugeSample(coolant,row(coolant,91),true,now),profile),{face:'segment',fraction:null});assert.deepEqual(presentation(fuel,gaugeSample(fuel,row(fuel,0),true,now),profile),{face:'segment',fraction:0});assert.deepEqual(presentation(fuel,null,profile),{face:'segment',fraction:null});assert.deepEqual(presentation(fuel,gaugeSample(fuel,row(fuel,52),true,now),{...profile,technicalFace:'bar'}),{face:'bar',fraction:.52});assert.equal(presentation(rpm,r,{...profile,rpmFace:'digital'}).face,'numeric');assert.equal(presentation(rpm,r,null).fraction,r.fill)});
