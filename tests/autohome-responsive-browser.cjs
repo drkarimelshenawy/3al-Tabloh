@@ -61,7 +61,10 @@ const { chromium } = require('playwright');
    assert.ok(box.entry.height>=44&&box.pin.height>=44&&box.pin.width>=44);
    assert.ok(box.entry.right<=box.title.left&&box.title.right<=box.exit.left);
    if(width<height){
-    assert.ok(box.clock.bottom<=box.map.top&&box.map.bottom<=box.car.top&&box.car.bottom<=box.media.top&&box.media.bottom<=box.pins.top);
+    // Approved portrait layout: full-width navigation, clock/vehicle pair, then media and favorites.
+    assert.ok(box.map.bottom<=Math.min(box.clock.top,box.car.top)+1,JSON.stringify(box));
+    assert.ok(Math.abs(box.clock.top-box.car.top)<=1&&Math.abs(box.clock.height-box.car.height)<=1&&box.clock.right<=box.car.left+1,JSON.stringify(box));
+    assert.ok(Math.max(box.clock.bottom,box.car.bottom)<=box.media.top+1&&box.media.bottom<=box.pins.top+1,JSON.stringify(box));
     assert.ok(box.stage.bottom<=box.nav.top&&box.map.width>=box.stage.width*.94);
     assert.ok(await page.locator('.auto-nav .navigation-tools button').first().isVisible());
    }else{
