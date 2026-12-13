@@ -218,7 +218,7 @@ jobs:
           unit_result=0
           JAVA_TOOL_OPTIONS="-Drobolectric.dependency.repo.url=https://maven-central.storage-download.googleapis.com/maven2" ./gradlew --no-daemon -I "$RUNNER_TEMP/tabloh-test-mirror.gradle" :app:compileDebugJavaWithJavac :app:testDebugUnitTest || unit_result=$?
           lint_result=0
-          ./gradlew --no-daemon :app:lintDebug || lint_result=$?
+          ./gradlew --no-daemon -I "$RUNNER_TEMP/tabloh-test-mirror.gradle" :app:lintDebug || lint_result=$?
           report=app/build/intermediates/lint_intermediate_text_report/debug/lintReportDebug/lint-results-debug.txt
           if [ -f "$report" ]; then
             cat "$report"
