@@ -43,18 +43,12 @@
  const doc=root.document;
  const state={surface:'autohome',track:null,playing:false,phase:'parked',speedKph:0,sourceLabel:'',capabilities:null};
  function node(tag,cls,text){const element=doc.createElement(tag);if(cls)element.className=cls;if(text!==undefined)element.textContent=text;return element}
- // One controller, three places: the Media Center panel, the AutoHome stage and
- // the standby widgets. Each mount creates its own container and never moves a
- // card the user arranged.
+ // The existing smart-media card owns Drive/AutoHome transport and the
+ // standby controller already mirrors those same buttons. Do not inject
+ // another grid/flex child into either layout or duplicate their controls.
  function targets(){
-  const list=[];
   const center=doc.getElementById('media-transport');
-  if(center)list.push({host:center,surface:'autohome',id:null});
-  const stage=doc.querySelector('.auto-stage');
-  if(stage)list.push({host:stage,surface:'autohome',id:'media-transport-autohome'});
-  const widgets=doc.querySelector('dialog.tabloh-standby .standby-widgets');
-  if(widgets)list.push({host:widgets,surface:'standby',id:'media-transport-standby'});
-  return list;
+  return center?[{host:center,surface:'autohome'}]:[];
  }
  function draw(host,surface,prefix){
   const lang=doc.documentElement.lang==='en'?'en':'ar';
@@ -78,12 +72,7 @@
   host.append(bar);
  }
  function render(){
-  for(const target of targets()){
-   if(!target.id){draw(target.host,target.surface,'media-transport');continue}
-   let mount=doc.getElementById(target.id);
-   if(!mount||mount.parentElement!==target.host){mount=node('section','media-surface-card');mount.id=target.id;target.host.append(mount)}
-   draw(mount,target.surface,target.id);
-  }
+  for(const target of targets())draw(target.host,target.surface,'media-transport');
  }
  doc.addEventListener('DOMContentLoaded',()=>{
   const body=doc.body;
