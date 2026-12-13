@@ -107,6 +107,100 @@
     });
   }
 
+  function checkup(win){
+ const nav=win.navigator||{};
+ const permissionState=value=>['granted','denied','prompt','prompt-with-rationale'].includes(value)?(value==='prompt-with-rationale'?'prompt':value):'unknown';
+ const attempt=async fn=>{try{return await fn()}catch{return null}};
+ const native=win.Capacitor?.isNativePlatform?.()===true;
+ const checks=[
+  attempt(async()=>{
+   if(typeof nav.getBattery!=='function')return null;
+   const v=await nav.getBattery();
+   if(!Number.isFinite(v?.level)||v.level<0||v.level>1||typeof v.charging!=='boolean')return null;
+   return {percent:Math.round(v.level*100),charging:v.charging,low:v.level<=0.15&&!v.charging};
+  }),
+  attempt(async()=>{
+   if(typeof nav.storage?.estimate!=='function')return null;
+   const x=await nav.storage.estimate();
+   if(!Number.isFinite(x?.usage)||!Number.isFinite(x?.quota)||x.usage<0||x.quota<=0)return null;
+   return {usedPercent:Math.min(100,Math.round(x.usage/x.quota*100)),limited:x.usage/x.quota>=0.9};
+  }),
+  attempt(async()=>{
+   if(native){
+    const geo=win.TablohDriveNative?.plugin('Geolocation')||win.Capacitor?.Plugins?.Geolocation;
+    if(typeof geo?.checkPermissions!=='function')return null;
+    const p=await geo.checkPermissions();
+    const precise=permissionState(p?.location),approximate=permissionState(p?.coarseLocation);
+    return {scope:'native-location',state:precise==='granted'?'granted':approximate==='granted'?'approximate':precise};
+   }
+   if(typeof nav.permissions?.query!=='function')return null;
+   const p=await nav.permissions.query({name:'geolocation'});
+   return {scope:'browser-location',state:permissionState(p?.state)};
+  }),
+  attempt(async()=>{
+   if(native){
+    const notices=win.Capacitor?.Plugins?.LocalNotifications;
+    if(typeof notices?.checkPermissions!=='function')return null;
+    return {scope:'native-notifications',state:permissionState((await notices.checkPermissions())?.display)};
+   }
+   if(!win.Notification)return null;
+   return {scope:'browser-notifications',state:win.Notification.permission==='default'?'prompt':permissionState(win.Notification.permission)};
+  }),
+ ];
+ return Promise.all(checks).then(([battery,storage,location,notifications])=>Object.freeze({
+  battery,storage,location,notifications,
+  network:nav.onLine===false?'offline':'unverified',
+  dataSaver:typeof nav.connection?.saveData==='boolean'?nav.connection.saveData:null,
+ }));
+}
+  function mountCheckup(win,panel){
+ const doc=win.document;
+ if(typeof panel.append!=='function')return;
+ const button=doc.createElement('button'),out=doc.createElement('div');
+ button.type='button';button.dataset.systemCheckup='true';out.setAttribute('role','status');
+ const en=()=>doc.documentElement.lang==='en';
+ const say=(ar,eng)=>en()?eng:ar;
+ button.textContent=say('فحص حالة الجهاز والصلاحيات','Check device and permissions');
+ panel.append(button,out);
+ let serial=0,timer=null;
+ const visible=()=>panel.open&&!doc.hidden&&doc.body?.dataset.drivingSafety!=='active'&&!doc.documentElement.dataset.managedCockpitBlocked;
+ function clear(){
+  serial++;if(timer!==null)win.clearTimeout(timer);timer=null;
+  out.replaceChildren();button.disabled=false;
+ }
+ button.onclick=async()=>{
+  if(!visible()||button.disabled)return;
+  clear();const mark=serial;button.disabled=true;
+  out.textContent=say('جارٍ قراءة الحالات المتاحة…','Reading available status…');
+  const timeout=new Promise(resolve=>{timer=win.setTimeout(()=>resolve(null),4500)});
+  let result=null;
+  try{result=await Promise.race([checkup(win),timeout])}catch{}
+  if(mark!==serial)return;
+  if(timer!==null)win.clearTimeout(timer);timer=null;
+  button.disabled=false;
+  if(!visible()){clear();return}
+  out.replaceChildren();
+  const add=(label,value)=>{const p=doc.createElement('p');p.textContent=label+': '+value;out.append(p)};
+  const unknown=say('غير متحقق','Not verified');
+  const pstate=x=>({granted:say('مسموح','Granted'),denied:say('مرفوض','Denied'),prompt:say('لم يتم السماح بعد','Not yet granted'),approximate:say('تقريبي فقط','Approximate only')})[x?.state]||unknown;
+  if(!result){add(say('الفحص','Checkup'),say('تعذرت القراءة؛ لا يوجد تغيير في الإعدادات.','Reading timed out; settings were not changed.'));return}
+  add(say('بطارية الجهاز','Device battery'),result.battery?result.battery.percent+'% · '+(result.battery.charging?say('يشحن','Charging'):say('لا يشحن','Not charging')):unknown);
+  if(result.battery?.low)add(say('اقتراح الطاقة','Power suggestion'),say('اشحن الجهاز عند التوقف؛ لن يتم إيقاف الرحلة أو الملاحة تلقائيًا.','Charge while parked; trips and navigation will not be stopped automatically.'));
+  add(say('مساحة تخزين التطبيق المقدرة (ليست مساحة الجهاز)','Estimated app origin quota use (not device storage)'),result.storage?result.storage.usedPercent+'%':unknown);
+  if(result.storage?.limited)add(say('اقتراح التخزين','Storage suggestion'),say('راجع التنزيلات من مديرها الحالي؛ لن يُحذف شيء تلقائيًا.','Review downloads in their existing manager; nothing is deleted automatically.'));
+  add(result.location?.scope==='native-location'?say('صلاحية الموقع الدقيق','Precise location permission'):say('صلاحية الموقع (لا تثبت الدقة)','Location permission (does not prove precision)'),pstate(result.location));
+  add(say('صلاحية الإشعارات','Notification permission'),pstate(result.notifications));
+  add(say('حالة الشبكة','Network status'),result.network==='offline'?say('الجهاز يبلغ عن عدم الاتصال','Device reports offline'):say('الوصول للإنترنت غير متحقق','Internet reachability unverified'));
+  add(say('توفير البيانات المبلغ عنه','Reported data saver'),result.dataSaver===null?unknown:result.dataSaver?say('مفعّل','On'):say('غير مفعّل','Off'));
+  add(say('الحرارة والبلوتوث','Thermal status and Bluetooth'),unknown);
+  const note=doc.createElement('p');note.textContent=say('لقطة وقت الفحص فقط، بدون طلب صلاحيات أو قياس حرارة أو تعديل إعدادات.','Snapshot at check time only; no permission prompts, thermal measurement or settings changes.');out.append(note);
+ };
+ panel.addEventListener('toggle',()=>{if(!panel.open)clear()});
+ doc.addEventListener('visibilitychange',()=>{if(doc.hidden)clear()});
+ win.addEventListener('pagehide',clear);
+ if(win.MutationObserver&&doc.body)new win.MutationObserver(()=>{if(!visible())clear()}).observe(doc.body,{attributes:true,attributeFilter:['data-driving-safety']});
+}
+
   function mount(win) {
     const doc = win.document;
     const panel = doc?.getElementById('phase08-system-health');
@@ -114,6 +208,7 @@
     const list = panel.querySelector('dl');
     if (!list) return;
     const readings = collect();
+    mountCheckup(win,panel);
     let timer = null;
     let rendered = '';
     function draw() {
@@ -167,5 +262,5 @@
     offline();
   }
 
-  return Object.freeze({ collect, mount, guidance });
+  return Object.freeze({ collect, mount, guidance, checkup, mountCheckup });
 });
