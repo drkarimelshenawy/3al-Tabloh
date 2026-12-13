@@ -9,6 +9,14 @@
  future:freeze({ar:'المستقبل الرقمي',en:'Digital Future',accent:'#39d8e9',radius:6,face:'digital',style:'future'}),
  minimal:freeze({ar:'البساطة',en:'Minimal',accent:'#a6b2bd',radius:8,face:'minimal',style:'minimal'}),
  retro:freeze({ar:'كلاسيكي',en:'Retro Classic',accent:'#ca9c5c',radius:24,face:'retro-analog',style:'retro'})});
+ const palettes=freeze({
+ signature:['#101c2a','#1b2b3e','#f0f3f7','#ffffff'],
+ luxury:['#211c18','#322921','#f5eee2','#fffaf1'],
+ motorsport:['#171a20','#252a34','#edf0f4','#fbfcff'],
+ future:['#091f25','#132f38','#e9f5f6','#f6feff'],
+ minimal:['#1a2026','#252d34','#edf1f2','#ffffff'],
+ retro:['#23241d','#32372c','#f4efdf','#fff9e9']
+ });
  const modes=freeze(['automatic','light','dark-blue','amoled']), gauges=freeze(['theme','ring','analog','digital','linear','minimal','motorcycle','dual','hud','luxury-analog','retro-analog']), clocks=freeze(['digital','analog','large','minimal','luxury','sport','retro','future','dual','vehicle']), layouts=freeze({app:freeze(['original']),drive:freeze(['legacy','navigation','digital','hybrid','focus']),autohome:freeze(['original','classic','smart','apps','minimal'])});
  const variants=freeze({ocean:'#1676bb',emerald:'#16865c',titanium:'#8696a5',amber:'#be812a',red:'#d94343',graphite:'#697681',sand:'#a98759'});
  const vehicles=freeze({sedan:freeze({type:'car',ar:'سيدان',en:'Generic Sedan'}),hatchback:freeze({type:'car',ar:'هاتشباك',en:'Generic Hatchback'}),suv:freeze({type:'car',ar:'دفع رباعي',en:'Generic SUV'}),coupe:freeze({type:'car',ar:'كوبيه',en:'Generic Coupe'}),pickup:freeze({type:'car',ar:'بيك أب',en:'Generic Pickup'}),van:freeze({type:'car',ar:'فان',en:'Generic Van'}),wagon:freeze({type:'car',ar:'ستيشن',en:'Generic Wagon'}),scooter:freeze({type:'motorcycle',ar:'سكوتر',en:'Generic Scooter'}),motorcycle:freeze({type:'motorcycle',ar:'موتوسيكل',en:'Generic Motorcycle'}),sportbike:freeze({type:'motorcycle',ar:'موتوسيكل رياضي',en:'Generic Sport Bike'}),cruiser:freeze({type:'motorcycle',ar:'كروزر',en:'Generic Cruiser'}),adventure:freeze({type:'motorcycle',ar:'مغامرات',en:'Generic Adventure Bike'})});
@@ -24,8 +32,8 @@
  }
  function resolve(raw,systemDark=false){
   const p=normalize(raw),t=themes[p.theme],mode=p.display==='automatic'?(systemDark?'dark-blue':'light'):p.display;
-  const dark=mode!=='light';
-  return freeze({mode,theme:p.theme,background:mode==='amoled'?'#000000':dark?'#081c30':'#f3f6fa',surface:mode==='amoled'?'#101010':dark?'#132c44':'#ffffff',ink:dark?'#f4f7fa':'#142c43',muted:dark?'#b8c9d8':'#4c6175',accent:p.variant==='default'?t.accent:variants[p.variant],radius:t.radius,gauge:p.gauge==='theme'?t.face:p.gauge,danger:dark?'#ff8a89':'#ad2222',warning:dark?'#ffd17c':'#805000',success:dark?'#84e4b1':'#126b42',motion:p.reducedMotion||p.performance==='performance'?0:160});
+  const dark=mode!=='light', palette=palettes[p.theme];
+  return freeze({mode,theme:p.theme,background:mode==='amoled'?'#000000':dark?palette[0]:palette[2],surface:mode==='amoled'?'#101010':dark?palette[1]:palette[3],ink:dark?'#f4f7fa':'#142c43',muted:dark?'#b8c9d8':'#4c6175',accent:p.variant==='default'?t.accent:variants[p.variant],radius:t.radius,gauge:p.gauge==='theme'?t.face:p.gauge,danger:dark?'#ff8a89':'#ad2222',warning:dark?'#ffd17c':'#805000',success:dark?'#84e4b1':'#126b42',motion:p.reducedMotion||p.performance==='performance'?0:160});
  }
  const key='3al-tabloh:design-studio:prototype:v1';
  function store(storage){

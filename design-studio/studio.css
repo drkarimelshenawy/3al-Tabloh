@@ -7,3 +7,91 @@
 .technical-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.technical-heading label{display:flex;align-items:center;gap:6px}.technical-heading input{width:22px;min-height:22px}.metric-icon{width:24px;height:24px;color:var(--ink)}.metric{position:relative;display:grid;gap:5px;min-width:0}.technical-track{height:8px;background:color-mix(in srgb,var(--muted) 25%,transparent);overflow:hidden;border-radius:5px}.technical-track i{display:block;height:100%;width:calc(var(--fraction)*100%);background:var(--ink)}.technical-track[data-face=arc]{height:22px;border-radius:50% 50% 0 0;border:2px solid var(--muted);background:transparent}.technical-track[data-face=arc] i{background:linear-gradient(90deg,var(--ink),var(--muted));opacity:.65}.technical-track[data-face=segment]{background:repeating-linear-gradient(90deg,var(--muted) 0 6px,transparent 6px 9px);height:12px}.technical-track[data-unscaled=true]{background:transparent;border:1px dashed var(--muted)}.technical-track[data-unscaled=true] i{display:none}.standby[data-face=scenic]{background:linear-gradient(160deg,var(--bg),var(--surface) 45%,var(--bg));border-radius:12px}.standby[data-face=sport]{border-inline-start:4px solid var(--accent);font-style:italic}.standby[data-face=digital]{font-variant-numeric:tabular-nums;letter-spacing:.05em}.standby[data-face=minimal]{border:0;box-shadow:none}.standby[data-face=vehicle] svg{width:100%;max-width:200px}.standby[data-face=analog] svg{width:96px;height:96px}.standby[data-face=weather],.standby[data-face=prayer],.standby[data-face=media]{border-style:dashed}.standby[data-face=weather] strong,.standby[data-face=prayer] strong,.standby[data-face=media] strong{font-size:14px}.model-row{display:grid;gap:4px;padding:10px 0;border-bottom:1px solid var(--studio-border)}.model-row small{color:#c4d4e2}#model-results{max-height:360px;overflow:auto}#model-search{margin-bottom:8px}.preview[data-mode=amoled] .standby{background:#000}.preview[data-surface=drive] .technical-heading label{display:none}
 
 main>*{min-width:0}#fields>label{min-width:0}#fields select{min-width:0}header>div{min-width:0}h1{overflow-wrap:anywhere}.technical-heading input[type=checkbox]{width:22px;min-height:22px}.model-row{overflow-wrap:anywhere}.preview .panel{overflow:hidden}.metric small{overflow-wrap:anywhere}
+
+/* Studio workbench and instrument finishes. */
+:root {
+  --studio-border: #344351;
+  background: #0c1117;
+  color: #eef2f6;
+  font-family: system-ui, "Noto Sans Arabic", Tahoma, sans-serif;
+}
+header {
+  padding-block: 12px 18px;
+  margin-block-end: 22px;
+  border-block-end: 1px solid var(--studio-border);
+}
+header h1 { border-inline-start: 3px solid #ff963c; padding-inline-start: 12px; }
+header p, #model-note { color: #b4c1cf; margin-block-end: 0; }
+.controls { background: #151d26; border-color: var(--studio-border); }
+.controls h2 { margin-block: 0 16px; }
+.library h3 { margin-block-start: 28px; }
+select, button, textarea, input:not([type=range]) {
+  background: #1c2935;
+  border-color: #526477;
+}
+button:hover { border-color: #ffb072; }
+#save { background: #ffad65; color: #18100a; border-color: transparent; font-weight: 750; }
+.catalog-card {
+  background: linear-gradient(170deg, #253644, #151d26 75%);
+  grid-template-rows: 70px auto auto;
+}
+.catalog-card svg { height: 70px; }
+.model-row:nth-child(odd) { background: #202a34; }
+.model-row { padding-inline: 10px; }
+#preview-title { margin-block: 0 4px; font-size: clamp(18px, 2.5vw, 25px); }
+#sample { color: var(--muted); margin-block: 0 18px; font-size: .875rem; }
+.preview { border-color: color-mix(in srgb, var(--muted) 36%, var(--bg)); }
+.preview[data-mode=light] { color-scheme: light; }
+.preview .panel { border-color: color-mix(in srgb, var(--muted) 30%, transparent); }
+.gauge svg { max-width: 390px; }
+.clock, .standby > div { font-variant-numeric: tabular-nums; line-height: 1.12; }
+.clock b { font-size: clamp(1.35rem, 4vw, 3.6rem); letter-spacing: -.055em; }
+.clock[data-clock-face=large] b { font-size: clamp(1.65rem, 5vw, 4.5rem); }
+.clock small { color: var(--muted); }
+.vehicle { font-size: .875rem; font-weight: 650; }
+.standby { align-content: center; gap: 8px; }
+.standby small { color: var(--muted); text-align: center; }
+.standby > div { font-size: clamp(1.25rem, 3vw, 2.25rem); }
+.standby[data-face=scenic] {
+  background: radial-gradient(ellipse at 50% 100%, color-mix(in srgb, var(--accent) 27%, var(--surface)), var(--surface) 64%);
+}
+.metric { background: var(--surface); border-color: color-mix(in srgb, var(--muted) 32%, transparent); }
+.metric-icon { color: var(--muted); }
+.metric strong { font-size: clamp(18px, 3vw, 25px); line-height: 1.2; }
+.technical-track i { background: color-mix(in srgb, var(--accent) 65%, var(--ink)); }
+.technical-track[data-face=segment] i { mask-image: repeating-linear-gradient(to right, #000 0 6px, transparent 6px 9px); }
+.preview[data-background=carbon] {
+  background: repeating-linear-gradient(135deg, transparent 0 3px, color-mix(in srgb, var(--muted) 11%, transparent) 3px 5px), var(--bg);
+}
+.preview[data-background=horizon] {
+  background: radial-gradient(ellipse at 50% 64%, color-mix(in srgb, var(--accent) 18%, var(--surface)), var(--bg) 66%);
+}
+.preview[data-background=road] {
+  background: repeating-linear-gradient(130deg, transparent 0 30px, color-mix(in srgb, var(--muted) 12%, transparent) 30px 31px), var(--bg);
+}
+.preview[data-theme=signature] .gauge {
+  background: radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--accent) 20%, var(--surface)), var(--surface) 68%);
+}
+.preview[data-theme=luxury] .panel {
+  border: 1px solid color-mix(in srgb, var(--accent) 48%, var(--bg));
+  background: linear-gradient(155deg, var(--surface), var(--bg));
+}
+.preview[data-theme=luxury] .clock { font-family: Georgia, serif; }
+.preview[data-theme=motorsport] .gauge { background: linear-gradient(112deg, var(--surface), var(--bg)); }
+.preview[data-theme=motorsport] .clock { font-style: italic; font-weight: 900; }
+.preview[data-theme=future] .panel { border-inline-end: 2px solid var(--accent); }
+.preview[data-theme=future] .clock { font-family: ui-monospace, monospace; }
+.preview[data-theme=minimal] .panel {
+  border: 0;
+  border-block-end: 1px solid color-mix(in srgb, var(--muted) 37%, transparent);
+  border-radius: 0;
+  box-shadow: none;
+}
+.preview[data-theme=minimal] .clock b { font-weight: 450; }
+.preview[data-theme=retro] .panel { border: 3px double color-mix(in srgb, var(--accent) 72%, var(--muted)); }
+.preview[data-mode=amoled] .panel { background: var(--surface); }
+.preview[data-mode=amoled] .standby { background: #000; }
+@media (max-width: 460px) {
+  .controls { padding: 12px; }
+  .actions > button { flex: 1 1 auto; }
+}
