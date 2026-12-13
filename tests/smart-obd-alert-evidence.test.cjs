@@ -35,10 +35,12 @@ function fixture(){
  const register=target=>(name,fn)=>{target[name]=fn};
  const document={body:{dataset:{drivingSafety:'active'}},documentElement:{lang:'en'},hidden:false,
   createElement:()=>mailbox,querySelector:()=>({append(){}}),addEventListener:register(docEvents)};
- let seq=0;
- vm.runInNewContext(source,{document,addEventListener:register(events),setTimeout(fn){timers.set(++seq,fn);return seq},clearTimeout(id){timers.delete(id)}});
+ let seq=0,now=1750000000000;
+ const saved=[],published=[],warnings=[];
+ class CustomEvent{constructor(type,{detail}){this.type=type;this.detail=detail;}}
+ vm.runInNewContext(source,{document,Date:{now:()=>now},CustomEvent,dispatchEvent:e=>published.push(e),TablohObdProfiles:{saveAlert:(id,row)=>{saved.push({id,row});return Promise.resolve()}},TablohMediaStreams:{vehicleWarning:row=>warnings.push(row)},addEventListener:register(events),setTimeout(fn){timers.set(++seq,fn);return seq},clearTimeout(id){timers.delete(id)}});
  docEvents['tabloh-cockpit-ready']();
- return {document,mailbox,cap:detail=>events['tabloh-obd-capabilities']({detail}),scan:detail=>events['tabloh-obd-scan-complete']({detail}),
+ return {document,mailbox,saved,published,warnings,advance:ms=>{now+=ms},select:detail=>events['tabloh-active-vehicle']({detail}),cap:detail=>events['tabloh-obd-capabilities']({detail}),scan:detail=>events['tabloh-obd-scan-complete']({detail}),
   flush(){for(const [id,fn] of [...timers])if(timers.delete(id))fn()}};
 }
 test('presenter ignores capabilities counts, partial evidence and scans from other cars',()=>{
@@ -62,4 +64,44 @@ test('reconnection resets the baseline and cancels the pending disconnect notice
  assert.equal(f.mailbox.hidden,true);
  f.cap({vehicleId:null,connected:false});f.document.body.dataset.drivingSafety='inactive';f.flush();
  assert.equal(f.mailbox.hidden,true);
+});
+
+test('cooldown applies to persistence and the local notice, but distinct code changes still arrive',()=>{
+ const f=fixture();
+ f.cap({vehicleId:'qa-car',connected:true});
+ f.scan(scan(['P0133']));
+ f.scan(scan(['P0133','P0300'])); // verified new code
+ f.advance(1000);f.scan(scan(['P0133']));f.scan(scan(['P0133','P0300']));
+ assert.equal(f.saved.length,1,'duplicate must not occupy the vehicle history');
+ assert.equal(f.published.length,1,'duplicate must not cross into automation');
+ f.advance(1000);f.scan(scan(['P0133','P0420'])); // distinct code while original is cooling down
+ assert.equal(f.saved.length,2);
+ assert.equal(f.published.length,2);
+ assert.equal(f.saved[1].row.codes.join(','),'P0420');
+ assert.deepEqual(Object.keys(f.published[1].detail).sort(),['at','kind']);
+ f.advance(90000);f.scan(scan(['P0133']));f.scan(scan(['P0133','P0300']));
+ assert.equal(f.saved.length,3,'fresh repeated evidence after the cooldown remains eligible');
+});
+test('vehicle changes cancel pending disconnect side effects and reject late scans',()=>{
+ const f=fixture();
+ f.cap({vehicleId:'qa-car',connected:true});
+ f.cap({vehicleId:null,connected:false});
+ f.select({vehicleId:'other-car'});f.flush();
+ f.scan(scan(['P0300'],{mil:true}));
+ assert.equal(f.saved.length,0);
+ assert.equal(f.published.length,0);
+ assert.equal(f.warnings.length,0);
+ assert.equal(f.mailbox.hidden,true);
+});
+test('hidden events neither persist nor notify; per-vehicle cooldown stays isolated',()=>{
+ const f=fixture();
+ f.document.hidden=true;
+ f.cap({vehicleId:'qa-car',connected:true});f.scan(scan(null,{mil:true}));
+ assert.equal(f.saved.length,0);
+ f.document.hidden=false;
+ f.cap({vehicleId:'qa-car',connected:true});f.scan(scan(null,{mil:true}));
+ f.select({vehicleId:'second-car'});
+ f.cap({vehicleId:'second-car',connected:true});f.scan(scan(null,{vehicleId:'second-car',mil:true}));
+ assert.deepEqual(f.saved.map(x=>x.id),['qa-car','second-car']);
+ assert.equal(f.warnings.length,0,'initial confirmed MIL remains visual, not audible');
 });

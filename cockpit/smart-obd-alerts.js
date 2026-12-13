@@ -38,12 +38,15 @@
  function clear(){clearTimeout(timer);clearTimeout(disconnect);timer=disconnect=null;if(mailbox){mailbox.textContent='';mailbox.hidden=true}}
  function notify(type,vehicleId,detail=[],audible=false){
   const record=alertRecord(type,vehicleId,Date.now(),detail);
-  if(record)void root.TablohObdProfiles?.saveAlert?.(vehicleId,record)?.catch?.(()=>{});
   if(doc.hidden||!record)return;
-  const now=Date.now(),key=vehicleId+':'+type;
-  if(lastByType.has(key)&&now-lastByType.get(key)<90000)return;
+  // Deduplicate before any persistent or visible effect, but keep distinct verified code sets.
+  const now=record.at,key=JSON.stringify([vehicleId,type,type==='new-codes'?record.codes:[]]);
+  const previous=lastByType.get(key);
+  if(previous!==undefined&&now>=previous&&now-previous<90000)return;
+  lastByType.delete(key);
   if(lastByType.size>=24)lastByType.delete(lastByType.keys().next().value);
   lastByType.set(key,now);
+  void root.TablohObdProfiles?.saveAlert?.(vehicleId,record)?.catch?.(()=>{});
   // The local notification center consumes only an already accepted alert category.
   // No vehicle identifiers, trouble codes, or sensor values cross this boundary.
   if(typeof root.CustomEvent==='function'&&typeof root.dispatchEvent==='function')root.dispatchEvent(new root.CustomEvent('tabloh-local-notice',{detail:{kind:type,at:now}}));
