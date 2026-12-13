@@ -1,0 +1,50 @@
+{
+  "schema": 1,
+  "status": "project-original source; release legal review pending",
+  "entries": [
+    {
+      "id": "generic-vehicle-vectors",
+      "source": "design-studio/render.js",
+      "author": "project implementation",
+      "license": "original project contribution; no third-party manufacturer artwork",
+      "redistribution": "subject to project release approval",
+      "attribution": "none external"
+    },
+    {
+      "id": "gauges-clocks",
+      "source": "design-studio/render.js",
+      "author": "project implementation",
+      "license": "original project contribution",
+      "redistribution": "subject to project release approval",
+      "attribution": "none external"
+    },
+    {
+      "id": "technical-icons",
+      "source": "design-studio/instruments.js",
+      "author": "project implementation",
+      "license": "original vector paths",
+      "redistribution": "subject to project release approval",
+      "attribution": "none external"
+    },
+    {
+      "id": "backgrounds",
+      "source": "design-studio/studio.css",
+      "author": "project implementation",
+      "license": "original CSS",
+      "redistribution": "subject to project release approval",
+      "attribution": "none external"
+    },
+    {
+      "id": "system-fonts",
+      "source": "device system fonts",
+      "license": "not redistributed",
+      "redistribution": "not bundled"
+    }
+  ],
+  "excluded": [
+    "MyCar Pro artwork",
+    "manufacturer logos",
+    "unverified remote assets",
+    "user photos"
+  ]
+}
