@@ -277,7 +277,7 @@
  function mergeTripFuel(trip,old,intervals){
   if(!/^[a-f0-9-]{36}$/.test(trip?.id||'')||typeof trip.vehicleId!=='string'||!trip.vehicleId||!Number.isSafeInteger(trip.startedAt)||trip.startedAt<=0||!Array.isArray(intervals)||intervals.length>120)throw Error('trip-fuel-invalid');
   if(old&&!validFuelAggregate(old,trip))throw Error('trip-fuel-conflict');
-  let next=old?{...old}:null;
+  let next=old?{schema:1,tripId:old.tripId,vehicleId:old.vehicleId,startedAt:old.startedAt,firstAt:old.firstAt,lastAt:old.lastAt,coveredMs:old.coveredMs,litres:old.litres,distanceKm:old.distanceKm,intervals:old.intervals}:null;
   for(const row of intervals){
    const dt=row?.end-row?.start;
    if(!Number.isSafeInteger(row?.start)||!Number.isSafeInteger(row?.end)||row.start<trip.startedAt||dt<=0||dt>5000||
@@ -501,16 +501,17 @@
   const target=()=>garage.vehicles.find(row=>row.id===tripVehicleId)||garage.active;
   const autoVehicle=()=>portrait()?target()?.id:garage.active?.id;
   const autoContext=()=>!!cockpit&&doc.body.dataset.runtime==='drive'&&prefs.autoStart&&!doc.hidden&&eligible&&autoTripIdle(current)&&!!autoVehicle();
-  const fuelCollector=createTripFuelCollector();let fuelOwner=null,fuelPending=[],fuelWriting=false,fuelLastFlush=0;
+  const fuelCollector=createTripFuelCollector();let fuelOwner=null,fuelPending=[],fuelWriting=false,fuelLastFlush=0,fuelDrain=false;
   const fuelStatus=doc.createElement('p');fuelStatus.setAttribute('role','status');if(cockpit&&doc.body.dataset.runtime==='drive')options.append(fuelStatus);
   function flushFuel(){
    if(fuelWriting||!fuelOwner||!fuelPending.length)return;
+   fuelDrain=false;
    const owner=fuelOwner,items=fuelPending.splice(0);fuelWriting=true;fuelLastFlush=Date.now();
    void tripFuelStorage(root,owner,items).then(result=>{
     if(result&&fuelOwner?.id===owner.id&&!doc.hidden)fuelStatus.textContent=say('تم حفظ تقدير العينات المغطاة فقط.','Covered-sample estimate saved.');
-   }).catch(()=>{if(!doc.hidden)fuelStatus.textContent=say('تعذر تأكيد حفظ بعض عينات الوقود؛ التغطية جزئية.','Some fuel samples could not be saved; coverage is partial.')}).finally(()=>{fuelWriting=false;if(fuelPending.length>=10)flushFuel()});
+   }).catch(()=>{if(!doc.hidden)fuelStatus.textContent=say('تعذر تأكيد حفظ بعض عينات الوقود؛ التغطية جزئية.','Some fuel samples could not be saved; coverage is partial.')}).finally(()=>{fuelWriting=false;if(fuelPending.length&&(fuelDrain||fuelPending.length>=10))flushFuel()});
   }
-  function stopFuelCapture(){fuelCollector.reset();flushFuel()}
+  function stopFuelCapture(){fuelCollector.reset();fuelDrain=true;flushFuel()}
   root.addEventListener('tabloh-obd-readings',event=>{
    const now=Date.now(),s=current,d=event.detail;
    if(!prefs.recordFuel||!cockpit||doc.body.dataset.runtime!=='drive'||doc.hidden||doc.documentElement.dataset.managedCockpitBlocked||
@@ -764,8 +765,9 @@
      if(summary){
       const fold=doc.createElement('details'),heading=doc.createElement('summary'),body=doc.createElement('div');
       fold.className='trip-finished-summary';heading.textContent=say('ملخص الرحلة المحفوظة','Saved trip summary');fold.append(heading,body);p.append(fold);
+      let summaryRender=0;
       fold.addEventListener('toggle',()=>{
-       body.replaceChildren();
+       const summaryToken=++summaryRender;body.replaceChildren();
        if(!fold.open)return;
        if(!summarySafe()){fold.open=false;return}
        const fmt=new Intl.NumberFormat(en?'en-GB':'ar-EG',{maximumFractionDigits:1});
@@ -778,11 +780,11 @@
        metric(say('المسافة المسجلة كم','Recorded distance km'),summary.distanceM===null?missing:fmt.format(summary.distanceM/1000));
        metric(say('متوسط تقديري خلال التسجيل كم/س','Estimated recorded average km/h'),summary.recordedAverageKmh===null?missing:fmt.format(summary.recordedAverageKmh));
        const fuelMark=historyRevision;
-       void tripFuelStorage(root,row).then(value=>{if(!value||fuelMark!==historyRevision||!fold.open||!fold.isConnected||!summarySafe())return;
+       void tripFuelStorage(root,row).then(value=>{if(!value||summaryToken!==summaryRender||fuelMark!==historyRevision||!fold.open||!fold.isConnected||!summarySafe())return;
         metric(say('تقدير الوقود المحفوظ تلقائيًا (لتر؛ عينات فقط)','Automatic saved fuel estimate (L; samples only)'),fmt.format(value.litres));
         metric(say('زمن تغطية عينات الوقود بالدقائق','Fuel sample coverage minutes'),fmt.format(value.coveredMs/60000));
         if(value.distanceKm>0)metric(say('استهلاك العينات لتر/١٠٠ كم','Sample consumption L/100 km'),fmt.format(value.litres*100/value.distanceKm));
-        const costLabel=doc.createElement('label'),price=doc.createElement('input'),cost=doc.createElement('p');costLabel.textContent=say('سعر اللتر بالجنيه (اختياري)','Price per litre EGP (optional)');price.type='number';price.min='0.01';price.max='100000';price.step='0.01';costLabel.append(price);price.oninput=()=>{const v=sampledFuelCost({fuel:{litres:value.litres}},price.valueAsNumber);cost.textContent=v===null||!summarySafe()?'':say('تكلفة العينات فقط: ','Sample cost only: ')+fmt.format(v)+say(' جنيه',' EGP')};body.append(costLabel,cost);
+        const costLabel=doc.createElement('label'),price=doc.createElement('input'),cost=doc.createElement('p');costLabel.textContent=say('سعر اللتر بالجنيه (اختياري)','Price per litre EGP (optional)');price.type='number';price.min='0.01';price.max='100000';price.step='0.01';costLabel.append(price);price.oninput=()=>{const v=sampledFuelCost({fuel:{litres:value.litres}},price.valueAsNumber);cost.textContent=v===null||summaryToken!==summaryRender||!fold.open||!summarySafe()?'':say('تكلفة العينات فقط: ','Sample cost only: ')+fmt.format(v)+say(' جنيه',' EGP')};body.append(costLabel,cost);
         metric(say('تنبيه','Note'),say('لا تجمع هذا التقدير مع تسجيلات OBD اليدوية؛ قد تتداخل العينات.','Do not add this estimate to manual OBD captures; samples may overlap.'));
        }).catch(()=>{});
        const purposes={'':say('غير مصنفة','Unclassified'),personal:say('شخصية','Personal'),work:say('عمل','Work'),commute:say('ذهاب للعمل أو الدراسة','Commute'),errand:say('مشاوير','Errands'),maintenance:say('صيانة','Maintenance'),other:say('أخرى','Other'),custom:say('تصنيف مخصص','Custom category')};
@@ -963,7 +965,7 @@
     lastAutoAttempt=now;void request('start',true,vehicleId);
    }
   });
-  root.addEventListener('tabloh-active-vehicle',()=>{fuelCollector.reset();fuelPending=[];cancelArrival();clearParkingIntent();historyRevision++;history.replaceChildren();autoEvidence.reset();clearEndHint();closeInspectionDetails();void render();void refreshHistory()});
+  root.addEventListener('tabloh-active-vehicle',()=>{fuelCollector.reset();fuelPending=[];fuelDrain=false;cancelArrival();clearParkingIntent();historyRevision++;history.replaceChildren();autoEvidence.reset();clearEndHint();closeInspectionDetails();void render();void refreshHistory()});
   void render();void refreshHistory();
  });
 })(typeof globalThis!=='undefined'?globalThis:this);

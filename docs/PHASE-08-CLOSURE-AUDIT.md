@@ -198,3 +198,18 @@
 **Acceptance:** last isolated run 49108990200 succeeded; last full Web run 49108990201 failed due to CustomEvent absence in legacy fixture (addressed in c1d65e94; targeted scenario passed, complete regression not rerun). Later heads have intentionally skipped CI. Run one consolidated current-head suite after code closure, then Android/browser/physical-device matrix, actual screenshots, performance baseline, upgrade/data preservation, signing and authorized APK/AppCore candidate. No new Actions runs, Work, Codex, merge, APK build or release during audit.
 
 **Decision:** Phase 08 is not closed. This register prevents duplicate implementations and identifies concrete code gaps separately from blocked acceptance. Phase 09 remains gated.
+
+## Implementation checkpoint — 2026-12-13, through 20ee5049
+
+The preceding 86-check register is a historical baseline, not a current completion count. Subsequent branch work includes actual scoped trip metadata and CSV, local parking notes and photos, opt-in parking after verified manual finish, notification retention, native health/permissions, known partial-map cleanup, sample-matched and streaming fuel evidence, native GPS review recovery, local bilingual assistant with optional on-device recognition, AutoHome standby brightness and adaptive economy, native guidance audio coordination, interrupted finish history recovery, one-trip arrival-based automatic finish, and local reviewed automation actions. These are implementation observations, not release acceptance.
+
+Recent checkpoints:
+- `a010799`: local-only parking photos, scoped journal association, no Drive photo upload.
+- `d61f0f4`: per-trip arrival finish, five-minute stationary GPS evidence plus cancellation period; native same-trip and fresh-fix guards. Manual finish remains available.
+- `21fd957`: allowlisted same-page review actions from the automation notice center. No arbitrary command execution or unattended service changes.
+- `20ee5049`: optional foreground Drive Mode live OBD fuel integration using valid PID 5E and speed 0D pairs, bounded intervals and per-trip durable aggregate. Estimates cover observed samples only; no extrapolation or summing with manual captures.
+- This checkpoint also drains pending fuel samples after a pending write at session end, strips non-contract aggregate properties and invalidates late results on reopened summary panels. Cache revision 254; application version remains 1.1.7.
+
+Targeted JS checks at the three immediately preceding commits: 2/2 arrival-finish cases (11 assertions), 1/1 review-actions case (16 assertions), 2/2 streaming fuel cases (17 assertions). These are isolated JavaScript checks, not full Node, Chromium, Java or device validation.
+
+Remaining implementation and acceptance: confirm actual WebView and Android behaviors (particularly trip finish/stop recovery, GPS/OBD association, audio lifecycle, photo storage and speech capability); continuous background fuel coverage is not implemented; wider automation actions and safe recovery for other services, unified settings, physical adapter identity for non-Bluetooth transports, route limits/licensed POI data, cross-service/Drive backup and conflict behavior, full performance controls and measurements remain open. Do not invent missing evidence, force integration with Phase 07, change application identity/signing, or release an APK. Run existing applicable branch CI on the consolidated head; no successful full suite is asserted here. Phase 08 and Phase 09 acceptance remain gated.
