@@ -92,3 +92,22 @@ body.precision-ui[data-p7-surface=drive] #cockpit .auto-media .precision-media-m
   --p4-area:4/4/7/7;
  }
 }
+
+/* The legacy Lounge/Studio theme owns a two-column portrait grid with
+ * !important. An active Pro Smart layout must own all six explicit tracks. */
+body.sovereign-ui.precision-ui[data-runtime=autohome][data-p7-surface=autohome][data-pro-home-layout] #cockpit .auto-stage{
+ grid-template-columns:repeat(6,minmax(0,1fr))!important;
+ grid-template-rows:repeat(12,minmax(0,1fr))!important;
+ grid-template-areas:none!important;
+}
+body.sovereign-ui.precision-ui[data-runtime=autohome][data-p7-surface=autohome][data-pro-home-layout] #cockpit .auto-stage > .ah-reference-shortcuts{
+ grid-area:12/1/13/7!important;min-width:0;min-height:0;
+}
+body.sovereign-ui.precision-ui[data-runtime=autohome][data-p7-surface=autohome][data-pro-home-layout] #cockpit .auto-stage:has(>#autoFavorites:not([hidden])) > .ah-reference-shortcuts{
+ display:none;
+}
+@media (orientation:portrait){
+ body.sovereign-ui.precision-ui[data-runtime=autohome][data-p7-surface=autohome][data-pro-home-layout=smart] #cockpit .auto-stage:has(>.auto-nav.autohome-slot-custom) > .auto-vehicle{
+  grid-area:var(--p4-target-area,4/4/7/7)!important;
+ }
+}

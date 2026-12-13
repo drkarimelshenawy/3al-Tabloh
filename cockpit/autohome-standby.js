@@ -84,6 +84,8 @@
   standby.append(lock,feedback);
   const extra=node('div','standby-widgets');face.append(extra);
   const date=node('span','standby-date'),music=node('span','standby-track'),power=node('span','standby-battery');extra.append(date,music,power);
+  const context=node('section','standby-context');context.hidden=true;const contextTitle=node('strong','standby-context-title'),contextValue=node('span','standby-context-value'),contextNote=node('small','standby-context-note');context.append(contextTitle,contextValue,contextNote);extra.append(context);
+  let contextMinute=-1,contextFace=null;
   doc.body.append(standby);
   const digital=node('span','standby-time');digital.dir='ltr';
   const meridiem=node('small','standby-period');
@@ -121,6 +123,23 @@
     battery=b;b?.addEventListener?.('levelchange',refreshWidgets);refreshWidgets();
    }).catch(()=>{}).finally(()=>{batteryPending=false});
   }
+  function refreshContext(song){
+   const kind=proClock?.standby,now=Date.now();context.hidden=!['weather','prayer','media'].includes(kind);
+   if(context.hidden)return;
+   if(kind!=='media'&&contextFace===kind&&contextMinute===Math.floor(now/60000))return;
+   contextFace=kind;contextMinute=Math.floor(now/60000);contextNote.textContent='';
+   if(kind==='weather'){
+    contextTitle.textContent=say('طقس اليوم','Today’s weather');const data=root.TablohStandbyWeather?.read(now);
+    contextValue.textContent=data?data.label[lang==='en'?1:0]+' · '+new Intl.NumberFormat(lang,{maximumFractionDigits:0}).format(data.temp)+' °C · '+data.condition[lang==='en'?1:0]:say('الطقس غير متاح','Weather unavailable');
+    if(data)contextNote.textContent=data.state==='stale'?say('تقدير محفوظ · قديم','Cached estimate · stale'):say('تقدير محفوظ · Open-Meteo','Cached estimate · Open-Meteo');
+   }else if(kind==='prayer'){
+    contextTitle.textContent=say('الصلاة القادمة','Next prayer');const data=root.TablohStandbyPrayer?.read(now),names={fajr:['الفجر','Fajr'],dhuhr:['الظهر','Dhuhr'],asr:['العصر','Asr'],maghrib:['المغرب','Maghrib'],isha:['العشاء','Isha']};
+    contextValue.textContent=data&&names[data.id]?say(...names[data.id])+' · '+new Intl.DateTimeFormat(lang,{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Cairo',hour12:shown.format==='12'}).format(new Date(data.time)):say('اختار مكان الصلاة أولًا','Choose a prayer location first');
+    if(data)contextNote.textContent=say('محسوبة بالطريقة المصرية','Calculated · Egyptian method')+(data.tomorrow?say(' · غدًا',' · tomorrow'):'');
+   }else{
+    contextTitle.textContent=say('الوسائط','Media');contextValue.textContent=song?song.slice(0,160):say('لا توجد وسائط نشطة','No active media');
+   }
+  }
   function refreshWidgets(){
    if(!standby.open)return;
    const song=transport?.getAttribute('aria-pressed')==='true'?(track?.textContent||'').trim():'';
@@ -128,7 +147,7 @@
    const level=battery?.level;
    power.hidden=!shown.battery||!Number.isFinite(level)||level<0||level>1;
    if(!power.hidden)power.textContent=say('البطارية ','Battery ')+percent.format(level);
-   date.hidden=!shown.date;extra.hidden=date.hidden&&music.hidden&&power.hidden;
+   refreshContext(song);date.hidden=!shown.date;extra.hidden=date.hidden&&music.hidden&&power.hidden&&context.hidden;
    playback.hidden=!shown.controls||(!previewing&&!transport);
    for(const [action] of actions){
     const b=playerSource[action],t=actionTarget(action);b.hidden=!previewing&&(!t||t.hidden);
@@ -261,7 +280,7 @@
    present(preferences(R?.standbyPreferences(prefs,p)||prefs),false,p||null);
   }
   function present(config,draft,profile=null){
-   proClock=draft?null:profile;
+   proClock=draft?null:profile;contextMinute=-1;contextFace=null;
    proFormatter=proClock?clockFormatter(lang,config.format,proClock):null;
    standby.toggleAttribute('data-pro-seconds',proClock?.seconds===true);
    shown=config;previewing=draft;standby.dataset.theme=shown.theme;standby.dataset.size=shown.size;standby.dataset.palette=shown.palette;

@@ -20,7 +20,7 @@ jobs:
       - name: Stage verified Web source
         run: |
           npm run verify:bundle
-          node --test tests/instrument-profiles.test.cjs tests/obd-powertrain-evidence.test.cjs tests/phase07-appearance-backup.test.cjs tests/phase07-app-backup-contract.test.cjs tests/autohome-standby.test.cjs
+          node --test tests/instrument-profiles.test.cjs tests/obd-powertrain-evidence.test.cjs tests/phase07-appearance-backup.test.cjs tests/phase07-app-backup-contract.test.cjs tests/autohome-standby.test.cjs tests/phase07-runtime.test.cjs
           node scripts/build-pages.cjs
       - name: Prepare Chromium
         run: |
@@ -30,7 +30,7 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/tabloh-browser/node_modules
         run: node tests/phase07-app-health-browser.cjs
-      - name: Cockpit, live clocks, standby and portrait geometry regression
+      - name: Cockpit, specialized standby and explicit Pro grid ownership
         if: success() || failure()
         env:
           NODE_PATH: ${{ runner.temp }}/tabloh-browser/node_modules

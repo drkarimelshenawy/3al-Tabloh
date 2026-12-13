@@ -149,7 +149,8 @@
    for(const el of Object.values(cards)){el.style.removeProperty('--p4-target-area');delete el.dataset.proHomeCardSize}
    if(tuning){
     const areas=cardIds.map(key=>root.getComputedStyle(cards[key]).getPropertyValue('--p4-area').trim());
-    tuning.order.forEach((key,index)=>{const el=cards[key];if(areas[index])el.style.setProperty('--p4-target-area',areas[index]);el.dataset.proHomeCardSize=tuning.sizes[key]});
+    const reordered=tuning.order.some((key,index)=>key!==cardIds[index]);
+    tuning.order.forEach((key,index)=>{const el=cards[key];if(reordered&&areas[index])el.style.setProperty('--p4-target-area',areas[index]);el.dataset.proHomeCardSize=tuning.sizes[key]});
    }
   }
   function redrawCards(){

@@ -83,6 +83,8 @@ function createReminderClaims(){
 if(typeof module==='object'&&module.exports)module.exports={normalize,egyptDay,snapshot,createReminderTracker,createReminderClaims};
 const doc=root.document;
 if(!doc)return;
+// Read-only calculation from saved place, without arming a second prayer reminder.
+root.TablohStandbyPrayer=Object.freeze({read(now=Date.now()){try{const place=normalize(JSON.parse(root.localStorage.getItem(key)));const data=snapshot(root.adhan,place,new Date(now));return data?{id:data.next.id,time:+data.next.time,minutes:data.minutes,tomorrow:data.tomorrow}:null}catch{return null}}});
 const registry=root.TablohAutoHomeCards ||= {},claimReminder=createReminderClaims();
 let reminderEnabled=false,lastMovingAt=-Infinity;
 root.addEventListener('tabloh-speed',event=>{

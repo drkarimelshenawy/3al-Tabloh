@@ -26,7 +26,7 @@ const server=http.createServer((req,res)=>{
    const layout=surface==='drive'?(theme==='future'?'digital':'navigation'):'smart';
    await page.selectOption('#field-layout',layout);
    if(surface==='drive'&&theme==='future'){await page.selectOption('#field-rpmFace','digital');await page.selectOption('#field-technicalFace','segment')}
-   if(surface==='autohome'){await page.selectOption('#field-clock',theme==='future'?'dual':'digital');await page.selectOption('#field-seconds',theme==='future'?'true':'false');await page.selectOption('#field-digits','western');await page.selectOption('#field-standby','digital')}
+   if(surface==='autohome'){await page.selectOption('#field-clock',theme==='future'?'dual':'digital');await page.selectOption('#field-seconds',theme==='future'?'true':'false');await page.selectOption('#field-digits','western');await page.selectOption('#field-standby',theme==='signature'?'weather':theme==='luxury'?'prayer':theme==='retro'?'media':'digital')}
    await page.locator('#surface-save').click();
    await page.goto(origin+'/cockpit/index.html?mode='+surface,{waitUntil:'domcontentloaded'});
    await page.locator('body[data-runtime="'+surface+'"] .auto-stage').waitFor();
@@ -61,6 +61,9 @@ const server=http.createServer((req,res)=>{
     await page.evaluate(()=>window.dispatchEvent(new CustomEvent('tabloh-obd-readings',{detail:{connected:false,rows:[]}})));
     assert.equal(await fuel.locator('.cyber-gauge-value').textContent(),'—');
     assert.equal(await extra.locator('[data-pid="efficiency"] .cyber-gauge-value').textContent(),'—');
+   }
+   if(surface==='autohome'&&display==='dark-blue'&&['signature','luxury','retro'].includes(theme)){
+    await page.locator('.standby-open').click();const saver=page.locator('.tabloh-standby[open]');await saver.waitFor();const context=saver.locator('.standby-context');await context.waitFor();assert.equal(await context.locator('.standby-context-title').textContent(),{signature:'Today’s weather',luxury:'Next prayer',retro:'Media'}[theme]);assert.equal(await context.locator('.standby-context-value').textContent(),{signature:'Weather unavailable',luxury:'Choose a prayer location first',retro:'No active media'}[theme]);await saver.evaluate(x=>x.close());await saver.waitFor({state:'hidden'});
    }
    if(surface==='autohome'&&theme==='future'){
     const utc=page.locator('.pro-home-secondary-clock');await utc.waitFor();assert.match(await utc.textContent(),/^UTC /);

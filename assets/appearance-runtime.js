@@ -47,7 +47,7 @@
  }
  function standbyPreferences(base,p){
   if(!p)return base;
-  const faces={digital:'mono',analog:'signature',vehicle:'vehicle',minimal:'minimal',sport:'sport-analog',scenic:'night-tunnel'};
+  const faces={digital:'mono',analog:'signature',vehicle:'vehicle',minimal:'minimal',sport:'sport-analog',scenic:'night-tunnel',weather:'mono',prayer:'mono',media:'mono'};
   return {...base,theme:Object.hasOwn(faces,p.standby)?faces[p.standby]:base.theme,format:p.clockFormat,date:p.date};
  }
  function faceArtwork(p,t){

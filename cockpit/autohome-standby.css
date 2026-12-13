@@ -241,3 +241,6 @@
 
 .tabloh-standby[data-pro-seconds] .standby-time{font-size:clamp(24px,calc(min(11vw,18dvh) * var(--clock-scale)),112px);letter-spacing:-.06em}
 .tabloh-standby[data-pro-seconds] .standby-analog-readout{font-variant-numeric:tabular-nums}
+
+.standby-context{display:grid;gap:4px;text-align:center;max-width:min(90vw,36rem);margin-inline:auto;padding:7px 12px;border:1px solid #ffffff38;border-radius:12px;color:inherit;line-height:1.25}
+.standby-context[hidden]{display:none!important}.standby-context-title{font-size:clamp(11px,2.4vmin,16px)}.standby-context-value{font-size:clamp(14px,3vmin,23px);overflow-wrap:anywhere}.standby-context-note{font-size:clamp(10px,1.8vmin,13px);opacity:.8}

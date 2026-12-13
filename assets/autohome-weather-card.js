@@ -75,6 +75,8 @@
  if(!root.document)return;
  const read=(key)=>{try{return JSON.parse(root.localStorage.getItem(key))}catch{return null}};
  const write=(key,value)=>{try{root.localStorage.setItem(key,JSON.stringify(value))}catch{}};
+ // Read-only consumer: never fetch, prompt for location or expose coordinates.
+ root.TablohStandbyWeather=Object.freeze({read(now=Date.now()){const loc=location(read(PREF)),item=read(CACHE),state=usability(item,loc,now);if(!['fresh','stale'].includes(state))return null;const label=Object.hasOwn(cities,loc.key)?cities[loc.key].slice(0,2):['الموقع المحفوظ','Saved location'];return {state,label,temp:item.temp,condition:condition(item.code,item.isDay).slice(0,2),fetchedAt:item.fetchedAt}}});
  function register(card){
   const doc=root.document,ar=doc.documentElement.lang==='ar';
   const say=(a,b)=>ar?a:b,num=new Intl.NumberFormat(ar?'ar-EG':'en',{maximumFractionDigits:0});
