@@ -193,6 +193,28 @@
   return {coveredMs,litres,distanceKm,intervals,litresPer100Km:distanceKm>0?litres*100/distanceKm:null};
  }
 
+ function drivingPatternEvidence(rows){
+ if(!Array.isArray(rows)||rows.length>1000)return null;
+ const speed=rows.filter(r=>r?.pid==='0D'&&r.unit==='km/h'&&Number.isFinite(r.value)&&r.value>=0&&r.value<=360&&Number.isSafeInteger(r.at)&&r.at>=0).sort((a,b)=>a.at-b.at);
+ if(speed.length<2)return null;
+ // Conflicting samples with the same acquisition time must never be integrated.
+ const byTime=new Map();for(const p of speed){if(!byTime.has(p.at))byTime.set(p.at,p.value);else if(byTime.get(p.at)!==p.value)byTime.set(p.at,null)}
+ const samples=[...byTime].map(([at,value])=>({at,value}));
+ let coveredMs=0,stationaryMs=0,movingMs=0,transitionMs=0,uncoveredMs=0,accelerationIntervals=0,decelerationIntervals=0,intervals=0,estimatedDistanceKm=0;
+ for(let i=1;i<samples.length;i++){
+  const a=samples[i-1],b=samples[i],dt=b.at-a.at;
+  if(dt<500||dt>5000||a.value===null||b.value===null){uncoveredMs+=dt;continue}
+  intervals++;coveredMs+=dt;estimatedDistanceKm+=(a.value+b.value)/2*dt/3600000;
+  if(a.value<=2&&b.value<=2)stationaryMs+=dt;
+  else if(a.value>=5&&b.value>=5)movingMs+=dt;
+  else transitionMs+=dt;
+  const change=(b.value-a.value)/3.6/(dt/1000);
+  if(change>=2.5)accelerationIntervals++;
+  if(change<=-2.5)decelerationIntervals++;
+ }
+ if(!intervals)return null;
+ return {samples:samples.filter(x=>x.value!==null).length,intervals,coveredMs,stationaryMs,movingMs,transitionMs,uncoveredMs,estimatedDistanceKm,accelerationIntervals,decelerationIntervals};
+}
  // Summaries describe samples, not a diagnosis or a whole-trip estimate.
  function savedCaptureSummary(input){
   const profiles=root.TablohObdProfiles||(typeof module==='object'&&module.exports?require('../assets/obd-profile-store.js'):null);
@@ -220,7 +242,7 @@
     (latest.value===0?rest:running).push(point.value);
    }
   }
-  return {metrics,fuel:recordedFuelEstimate(validated.rows),voltageByRpm:{zero:liveSeriesStats(rest),positive:liveSeriesStats(running)}};
+  return {metrics,patterns:drivingPatternEvidence(validated.rows),fuel:recordedFuelEstimate(validated.rows),voltageByRpm:{zero:liveSeriesStats(rest),positive:liveSeriesStats(running)}};
  }
  function compareSavedCaptures(before,after){
   if(!Number.isSafeInteger(before?.startedAt)||!Number.isSafeInteger(after?.startedAt)||before.startedAt>=after.startedAt)return null;
@@ -932,6 +954,20 @@
     if(metric)target.append(node('p',null,name+' · '+savedMetricLine({...metric,unit:'V'})));
    }
    if(summary.voltageByRpm.zero||summary.voltageByRpm.positive)target.append(node('p','obd-dashboard-subtitle',t('المقارنة من قراءات متقاربة في الوقت فقط، ومش اختبار بطارية أو دينامو.','Pairs are matched by time; this is not a battery or alternator test.')));
+   const patterns=summary.patterns;
+   if(patterns){
+    const metric=(ar,en,value)=>target.append(node('p',null,t(ar,en)+' · '+captureFormat.format(value)));
+    target.append(node('h4',null,t('أنماط السرعة في التسجيل المحفوظ','Speed patterns in saved capture')));
+    metric('عينات سرعة صالحة','Valid speed samples',patterns.samples);
+    metric('ثواني مغطاة','Covered seconds',patterns.coveredMs/1000);
+    metric('ثواني بين قراءات منخفضة (≤2 كم/س)','Seconds between low-speed readings (≤2 km/h)',patterns.stationaryMs/1000);
+    metric('ثواني بين قراءات حركة (≥5 كم/س)','Seconds between moving readings (≥5 km/h)',patterns.movingMs/1000);
+    metric('ثواني انتقالية أو غير مصنفة','Transition or unclassified seconds',patterns.transitionMs/1000);
+    metric('ثواني غير مغطاة بين العينات','Uncovered seconds between samples',patterns.uncoveredMs/1000);
+    metric('فترات زيادة سرعة ≥2.5 م/ث²','Intervals with speed increase ≥2.5 m/s²',patterns.accelerationIntervals);
+    metric('فترات انخفاض سرعة ≥2.5 م/ث²','Intervals with speed decrease ≥2.5 m/s²',patterns.decelerationIntervals);
+    target.append(node('p','obd-dashboard-subtitle',t('تحليل عينات OBD المحفوظة فقط؛ التغيرات ليست إثباتًا للفرملة أو التسارع العنيف ولا تقييمًا للسائق أو الرحلة بالكامل.','Saved OBD samples only; changes do not establish harsh braking or acceleration, a driver rating, or whole-trip coverage.')));
+   }
    const fuel=summary.fuel;
    if(fuel)target.append(node('p','obd-dashboard-subtitle',t('وقود تقديري لفترات مغطاة فقط: ','Estimated fuel for covered intervals only: ')+captureFormat.format(fuel.litres)+' L · '+captureFormat.format(fuel.coveredMs/1000)+' s'));
   }
@@ -1286,7 +1322,7 @@
   root.addEventListener('pagehide',()=>clearTimeout(retryTimer));
   doc.addEventListener('visibilitychange',()=>{if(doc.hidden)clearTimeout(retryTimer)});
  }
- const api=Object.freeze({savedCaptureSummary,compareSavedCaptures,TRANSPORTS,PIDS,EXTRA,available,options,snapshot,livePollPlan,allowOptionalRead,selfTest,adapterPrecheck,adapterStabilityCheck,readingState,capabilitySnapshot,vehicleHealthSnapshot,powertrainEvidence,liveSeriesStats,recordedFuelEstimate,createLiveCapture,diagnosticAssistantEvidence,probeExtendedModes,scanDiagnostics,init});
+ const api=Object.freeze({savedCaptureSummary,drivingPatternEvidence,compareSavedCaptures,TRANSPORTS,PIDS,EXTRA,available,options,snapshot,livePollPlan,allowOptionalRead,selfTest,adapterPrecheck,adapterStabilityCheck,readingState,capabilitySnapshot,vehicleHealthSnapshot,powertrainEvidence,liveSeriesStats,recordedFuelEstimate,createLiveCapture,diagnosticAssistantEvidence,probeExtendedModes,scanDiagnostics,init});
  root.TablohObdTransports=api;
  if(typeof module!=='undefined'&&module.exports)module.exports=api;
  if(typeof document!=='undefined')document.addEventListener('DOMContentLoaded',init);
