@@ -115,7 +115,7 @@
   const visibleControl=node=>node?.isConnected && !node.disabled && node.getClientRects().length>0 && !node.closest('[inert]');
   // Capture the actual trigger before card/rail handlers open a panel programmatically.
   document.addEventListener('click',event=>{
-   const button=event.target.closest?.('button,a,[role="button"],summary');
+   const button=event.target.closest?.('button,a,[role="button"],summary,.nav-compass[tabindex]');
    if(!button||button.closest('dialog'))return;
    const from=panels.find(panel=>panel.contains(button));
    if(from&&!button.dataset.autoAction)return;
@@ -157,7 +157,10 @@
    }else if(activePanel&&!activePanel.open){
     const former=activePanel;activePanel=null;
     const opener=openers.get(former);openers.delete(former);
-    if(visibleControl(opener)&&!panels.some(other=>other.open)&&!document.querySelector('dialog[open]'))opener.focus({preventScroll:true});
+    // A specialized map close may already have restored focus to its explicit trigger.
+    const focused=document.activeElement;
+    if(visibleControl(opener)&&!panels.some(other=>other.open)&&!document.querySelector('dialog[open]')&&
+       (!visibleControl(focused)||focused===document.body||former.contains(focused)))opener.focus({preventScroll:true});
    }
   });
   for(const panel of panels){
