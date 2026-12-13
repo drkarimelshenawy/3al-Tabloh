@@ -65,7 +65,7 @@
  const say=(ar,text)=>doc.documentElement.lang==='en'?text:ar;
  function node(tag,cls,text){const element=doc.createElement(tag);if(cls)element.className=cls;if(text!==undefined)element.textContent=text;return element}
  function levels(){return root.TablohMediaLevels?.read?.(root.localStorage)||null}
- let adhan=null,activeAdhan=null,adhanFactor=1,vehicleAudio=false;
+ let adhan=null,activeAdhan=null,adhanFactor=1,vehicleAudio=false,reminderFile=null;
  // One short tone per channel. An alert can coexist with and duck a prayer chime.
  const activeTones=new Map();
  function syncToneGain(channel){
@@ -84,7 +84,7 @@
   void root.TablohNativeLocal?.interruptionGain?.(factor,maxMs)?.catch(()=>{});
  });
  root.TablohMediaStreams={...api,beginGuidance:maxMs=>mix.begin('guidance',maxMs),vehicleWarning:record=>vehicleWarning(record),
-  prayerReminder:()=>alert('adhan'),cancelPrayerReminder:()=>stopTone('adhan')};
+  prayerReminder:()=>reminderFile?playAdhan(reminderFile):alert('adhan'),cancelPrayerReminder:()=>{stopAdhan();stopTone('adhan')}};
  const parked=()=>!doc.hidden&&doc.body.dataset.drivingSafety!=='active';
  const failed=(ar,en)=>({played:false,reason:say(ar,en)});
  const unavailable=()=>failed('التجربة متاحة وإنت واقف بس.','This preview is available only while parked.');
@@ -186,8 +186,17 @@
   const vehicleLabel=node('label','obd-settings-note');vehicleLabel.append(vehicleToggle,node('span','',say(
    ' نغمة خفيفة لو فحص السيارة أكد إن لمبة الأعطال نورت بعد ما كانت مطفية (اختياري، وإنت واقف، للجلسة دي بس).',
    ' Soft chime if a scan confirms the check-engine light changed from off to on (optional, parked, this session only).')));
+  const scheduled=node('input');scheduled.type='checkbox';scheduled.id='media-adhan-reminder-file';
+  scheduled.addEventListener('change',()=>{
+   const file=picker.files?.[0];
+   reminderFile=scheduled.checked&&parked()&&adhanFile(file)?file:null;
+   scheduled.checked=!!reminderFile;
+   status.textContent=reminderFile?say('ملف الأذان جاهز لتذكير الصلاة لو فعلته في بطاقة المواقيت.','Selected adhan is ready if the prayer card reminder is enabled.'):say('التذكير يستخدم النغمة القصيرة.','Reminder uses the short chime.');
+  });
+  picker.addEventListener('change',()=>{reminderFile=null;scheduled.checked=false});
+  const scheduledLabel=node('label','obd-settings-note');scheduledLabel.append(scheduled,node('span','',say(' استخدم الملف المختار بدل النغمة القصيرة في تذكير الصلاة (الجلسة الحالية فقط، أثناء ظهور البطاقة وإنت واقف).',' Use the selected file instead of the short prayer chime (current session only, card visible and parked).')));
   const row=node('div','obd-row');row.append(picker,play,stop,test);
-  host.append(row,status,vehicleLabel);
+  host.append(row,scheduledLabel,status,vehicleLabel);
  }
  doc.addEventListener('DOMContentLoaded',()=>{render()});
  root.addEventListener('tabloh-media-levels-change',()=>{
