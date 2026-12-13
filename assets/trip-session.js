@@ -262,10 +262,12 @@
   const autoStopKey='3al-tabloh:trip-auto-stop:v1';let autoArmed=true,observedFinish=null;const autoEvidence=createAutoTripEvidence(),endEvidence=createAutoTripEvidence({stationaryMs:120000});try{autoArmed=!root.localStorage.getItem(autoStopKey)}catch{}
   const key='3al-tabloh:trip-preferences:v1';let prefs={statistics:true,route:false,background:false,extraNotifications:false,autoStart:false,endSuggestion:false};
   try{const saved=JSON.parse(root.localStorage.getItem(key)||'{}');for(const name of Object.keys(prefs))if(typeof saved[name]==='boolean')prefs[name]=saved[name]}catch{}
+  let lastSummarySpeed=null;
+  const summarySafe=()=>!doc.hidden&&doc.body?.dataset.drivingSafety!=='active'&&(!cockpit||!!lastSummarySpeed&&Date.now()>=lastSummarySpeed.timestamp&&Date.now()-lastSummarySpeed.timestamp<=5000&&lastSummarySpeed.kmh<=2&&!['running','paused'].includes(current.phase));
   const endHint=doc.createElement('p');endHint.hidden=true;state.append(endHint);
   const clearEndHint=()=>{endEvidence.reset();endHint.hidden=true;endHint.textContent=''};
   for(const [name,label] of [['statistics',say('عرض إحصائيات الرحلة','Display trip statistics')],['route',say('تسجيل المسار','Record route')],['background',say('استمرار الرحلة عند قفل الشاشة أو ترك التطبيق','Continue when screen locks or app is left')],['extraNotifications',say('إشعارات إضافية (إشعار الخدمة إلزامي)','Extra notifications (service notification is required)')],['autoStart',say('بدء تلقائي بعد استمرار حركة موثوقة للمركبة المختارة أثناء فتح وضع القيادة','Auto start after sustained reliable motion for the selected vehicle while Drive is open')],['endSuggestion',say('اقتراح إنهاء الرحلة بعد توقف طويل (دون إنهاء تلقائي)','Suggest finishing after a long stop (never auto-finish)')]]){
-   const labelEl=doc.createElement('label'),input=doc.createElement('input');input.type='checkbox';input.checked=prefs[name];if(cockpit){labelEl.className='trip-option-row';const words=doc.createElement('span');words.className='trip-option-text';words.textContent=label;labelEl.append(words,input)}else labelEl.append(input,doc.createTextNode(label));options.append(labelEl);input.onchange=()=>{prefs[name]=input.checked;if(name==='endSuggestion')clearEndHint();if(name==='autoStart')autoEvidence.reset();if(name==='autoStart'&&input.checked){autoArmed=true;try{root.localStorage.removeItem(autoStopKey)}catch{}}try{root.localStorage.setItem(key,JSON.stringify(prefs))}catch{text.textContent=say('تعذر حفظ الخيارات','Could not save preferences')}if(['running','paused'].includes(current.phase)&&plugin())void control('options',{recordRoute:prefs.route,background:prefs.background,extraNotifications:prefs.extraNotifications}).catch(()=>{text.textContent=say('تعذر تطبيق الخيارات على الرحلة النشطة؛ حاول مجددًا.','Could not apply preferences to the active trip; retry.')})};
+   const labelEl=doc.createElement('label'),input=doc.createElement('input');input.type='checkbox';input.checked=prefs[name];if(cockpit){labelEl.className='trip-option-row';const words=doc.createElement('span');words.className='trip-option-text';words.textContent=label;labelEl.append(words,input)}else labelEl.append(input,doc.createTextNode(label));options.append(labelEl);input.onchange=()=>{prefs[name]=input.checked;if(name==='endSuggestion')clearEndHint();if(name==='autoStart')autoEvidence.reset();if(name==='autoStart'&&input.checked){autoArmed=true;try{root.localStorage.removeItem(autoStopKey)}catch{}}try{root.localStorage.setItem(key,JSON.stringify(prefs))}catch{text.textContent=say('تعذر حفظ الخيارات','Could not save preferences')}if(name!=='endSuggestion'&&['running','paused'].includes(current.phase)&&plugin())void control('options',{recordRoute:prefs.route,background:prefs.background,extraNotifications:prefs.extraNotifications}).catch(()=>{text.textContent=say('تعذر تطبيق الخيارات على الرحلة النشطة؛ حاول مجددًا.','Could not apply preferences to the active trip; retry.')})};
   }
   const portrait=()=>cockpit&&doc.body.dataset.runtime==='drive'&&root.matchMedia('(orientation: portrait)').matches;
   let tripVehicleId='',garage={vehicles:[],active:null},eligible=false;
@@ -351,7 +353,7 @@
    try{
     const s=await status(),active=['running','paused'].includes(s.phase);
     eligible=!s.error;
-    if(!eligible||!['running','paused'].includes(s.phase))clearEndHint();
+    if(!eligible||s.phase!=='running')clearEndHint();
     if(bar){try{await refreshGarage()}catch{eligible=false;autoEvidence.reset()}drawBar(s)}
     // The cockpit summary consumes this existing status poll; never starts a trip or a GPS watch.
     if(cockpit&&!doc.hidden)root.dispatchEvent(new CustomEvent('tabloh-trip-summary',{detail:{phase:s.phase,statistics:prefs.statistics&&s.statistics!==false,error:!!s.error,distanceM:s.distanceM,durationMs:s.durationMs}}));
@@ -433,7 +435,7 @@
       fold.addEventListener('toggle',()=>{
        body.replaceChildren();
        if(!fold.open)return;
-       if(doc.hidden||doc.body?.dataset.drivingSafety==='active'){fold.open=false;return}
+       if(!summarySafe()){fold.open=false;return}
        const fmt=new Intl.NumberFormat(en?'en-GB':'ar-EG',{maximumFractionDigits:1});
        const missing=say('غير متاح','Unavailable'),stamp=ms=>new Date(ms).toLocaleString(en?'en-GB':'ar-EG');
        const metric=(label,value)=>{const item=doc.createElement('p');item.textContent=label+': '+value;body.append(item)};
@@ -502,11 +504,14 @@
    for(const panel of history.querySelectorAll('.trip-obd-reports[open], .trip-finished-summary[open]')){panel.lastElementChild?.replaceChildren();panel.open=false}
   }
   if(root.MutationObserver&&doc.body)new root.MutationObserver(()=>{if(doc.body.dataset.drivingSafety==='active'){endHint.hidden=true;endHint.textContent='';closeInspectionDetails()}}).observe(doc.body,{attributes:true,attributeFilter:['data-driving-safety']});
-  doc.addEventListener('visibilitychange',()=>{if(doc.hidden){autoEvidence.reset();clearEndHint();closeInspectionDetails();if(!prefs.background&&current.phase==='running')void control('pause').catch(()=>{})}else{void render();void refreshHistory()}});
-  root.addEventListener('pagehide',()=>{autoEvidence.reset();clearEndHint();clearInterval(timer);timer=null;if(!prefs.background&&current.phase==='running')void control('pause').catch(()=>{})});
+  doc.addEventListener('visibilitychange',()=>{if(doc.hidden){lastSummarySpeed=null;autoEvidence.reset();clearEndHint();closeInspectionDetails();if(!prefs.background&&current.phase==='running')void control('pause').catch(()=>{})}else{void render();void refreshHistory()}});
+  root.addEventListener('pagehide',()=>{lastSummarySpeed=null;autoEvidence.reset();clearEndHint();clearInterval(timer);timer=null;if(!prefs.background&&current.phase==='running')void control('pause').catch(()=>{})});
   root.addEventListener('pageshow',()=>{if(!timer)timer=setInterval(()=>{if(!doc.hidden)void render()},2000)});
   let lastAutoAttempt=0;
   root.addEventListener('tabloh-speed',event=>{
+   const sample=event.detail;
+   lastSummarySpeed=sample&&['gps','obd'].includes(sample.source)&&Number.isFinite(sample.kmh)&&sample.kmh>=0&&sample.kmh<=360&&Number.isSafeInteger(sample.timestamp)?{kmh:sample.kmh,timestamp:sample.timestamp}:null;
+   if(!summarySafe())for(const fold of history.querySelectorAll('.trip-finished-summary[open]')){fold.lastElementChild?.replaceChildren();fold.open=false}
    if(cockpit&&doc.body.dataset.runtime==='drive'&&prefs.endSuggestion&&!doc.hidden&&eligible&&!current.error&&
       current.phase==='running'&&typeof current.id==='string'&&current.id&&typeof current.vehicleId==='string'&&current.vehicleId){
     const evidence=endEvidence.observe(event.detail,Date.now(),JSON.stringify([current.id,current.vehicleId]));
