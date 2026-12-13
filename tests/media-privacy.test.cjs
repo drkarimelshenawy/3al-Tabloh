@@ -1,10 +1,11 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict');
 const privacy=require('../cockpit/media-privacy.js');
-test('the privacy statement says nothing is uploaded and other sessions are only read',()=>{
+test('the privacy statement says nothing is uploaded and other sessions have explicitly requested controls',()=>{
  const text=privacy.statements('en').join(' ');
  assert.match(text,/Nothing from your media is uploaded/);
- assert.match(text,/only read/);
+ assert.match(text,/supported controls you request/);
+ assert.match(text,/document URIs are not exported/);
  assert.equal(privacy.KEYS.length,5);
 });
 test('media data can be exported and deleted',()=>{
