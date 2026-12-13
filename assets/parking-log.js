@@ -82,6 +82,16 @@
    },true,true);
    notify({row,status:'local'});return row;
   }
+  // Photos are separate local blobs; they never enter the Drive JSON record.
+  function photoScope(parkingId,vehicleId){
+   if(!ID.test(parkingId||'')||typeof vehicleId!=='string'||!vehicleId)return Promise.resolve(null);
+   return store((state,profile,selected)=>{
+    if(selected!==vehicleId)return null;
+    const owner=context(profile)?.subject||null;
+    const row=state.rows.find(r=>r.id===parkingId&&r.vehicleId===vehicleId&&(!r.owner||r.owner===owner)&&states.includes(r.syncStatus));
+    return row?JSON.stringify([owner,vehicleId,parkingId]):null;
+   },false,true);
+  }
   async function requireActive(owner){
    await store((state,profile)=>{if(state.enabledOwner!==owner||context(profile)?.subject!==owner)throw Error('parking-account')});
   }
@@ -219,7 +229,7 @@
    });
    return active;
   }
-  return Object.freeze({save,saveAfterTrip,list,status,setEnabled,sync});
+  return Object.freeze({save,saveAfterTrip,list,status,setEnabled,sync,photoScope});
  }
  function idbStore(root){
   function open(){return new Promise((resolve,reject)=>{
@@ -242,6 +252,59 @@
     tx.oncomplete=()=>resolve(result);
     tx.onabort=tx.onerror=()=>reject(tx.error||Error('parking-storage-failed'));
    })}finally{db.close()}
+  };
+ }
+ // Separate local-only database, never part of Garage settings or Drive journal.
+ const PHOTO_LIMIT=50,PHOTO_BYTES=256*1024;
+ function photoAllowed(blob){return blob?.type==='image/jpeg'&&Number.isSafeInteger(blob.size)&&blob.size>0&&blob.size<=PHOTO_BYTES&&typeof blob.arrayBuffer==='function'}
+ async function jpegBlob(blob){
+  if(!photoAllowed(blob))return false;
+  const bytes=new Uint8Array(await blob.arrayBuffer());
+  return bytes.length===blob.size&&bytes.length>=4&&bytes[0]===255&&bytes[1]===216&&bytes[bytes.length-2]===255&&bytes[bytes.length-1]===217;
+ }
+ function createPhotoVault({scope,store}){
+  async function operate(parkingId,vehicleId,allowed,action,blob){
+   if(typeof allowed!=='function'||!allowed())throw Error('parking-photo-unavailable');
+   const key=await scope(parkingId,vehicleId);
+   if(!key||!allowed())throw Error('parking-photo-unavailable');
+   if(action==='put'&&!await jpegBlob(blob))throw Error('parking-photo-invalid');
+   if(!allowed()||await scope(parkingId,vehicleId)!==key||!allowed())throw Error('parking-photo-unavailable');
+   const result=await store(key,action,blob,allowed);
+   if(!allowed()||await scope(parkingId,vehicleId)!==key||!allowed())throw Error('parking-photo-unavailable');
+   if(action==='get'&&result&&!await jpegBlob(result))throw Error('parking-photo-invalid');
+   if(!allowed())throw Error('parking-photo-unavailable');
+   return result;
+  }
+  return Object.freeze({
+   get:(id,vehicle,allowed)=>operate(id,vehicle,allowed,'get'),
+   put:(id,vehicle,blob,allowed)=>operate(id,vehicle,allowed,'put',blob),
+   remove:(id,vehicle,allowed)=>operate(id,vehicle,allowed,'delete')
+  });
+ }
+ function localPhotoStore(win){
+  return async (key,action,blob,allowed)=>{
+   if(!win.indexedDB||!allowed())throw Error('parking-photo-unavailable');
+   const db=await new Promise((resolve,reject)=>{
+    const req=win.indexedDB.open('3al-tabloh-parking-photos-local',1);let blocked=false;
+    req.onupgradeneeded=()=>req.result.createObjectStore('photos',{keyPath:'key'});
+    req.onblocked=()=>{blocked=true;reject(Error('parking-photo-unavailable'))};
+    req.onerror=()=>reject(Error('parking-photo-unavailable'));
+    req.onsuccess=()=>{if(blocked)req.result.close();else resolve(req.result)};
+   });
+   try{
+    if(!allowed())throw Error('parking-photo-unavailable');
+    return await new Promise((resolve,reject)=>{
+     const tx=db.transaction('photos',action==='get'?'readonly':'readwrite'),table=tx.objectStore('photos');let result=null,error=null;
+     const abort=reason=>{error=Error(reason);tx.abort()};
+     tx.oncomplete=()=>resolve(result);tx.onabort=()=>reject(error||tx.error||Error('parking-photo-unavailable'));
+     if(action==='get'){const req=table.get(key);req.onsuccess=()=>{if(!allowed())abort('parking-photo-unavailable');else result=req.result?.blob||null}}
+     else if(action==='delete'){if(!allowed())abort('parking-photo-unavailable');else table.delete(key)}
+     else if(action==='put'){
+      const existing=table.getKey(key),count=table.count();
+      count.onsuccess=()=>{if(!allowed())abort('parking-photo-unavailable');else if(existing.result===undefined&&count.result>=PHOTO_LIMIT)abort('parking-photo-limit');else table.put({key,blob})};
+     }else abort('parking-photo-invalid');
+    });
+   }finally{db.close()}
   };
  }
  function browserApp(root){
@@ -273,8 +336,9 @@
   root.addEventListener('pageshow',refresh);root.addEventListener('online',refresh);root.addEventListener('focus',refresh);
   root.document.addEventListener('visibilitychange',refresh);
   root.setInterval(refresh,120000);
-  return app;
+  const photos=createPhotoVault({scope:app.photoScope,store:localPhotoStore(root)});
+  return Object.freeze({...app,photos});
  }
- if(typeof module==='object'&&module.exports)module.exports={createEngine,cleanEntry,cleanNote,idbStore,normalize};
+ if(typeof module==='object'&&module.exports)module.exports={createEngine,cleanEntry,cleanNote,idbStore,normalize,photoAllowed,createPhotoVault};
  else if(root.document&&root.TablohDriveSession)root.TablohParkingLog=browserApp(root);
 })(globalThis);

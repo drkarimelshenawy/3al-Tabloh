@@ -99,8 +99,8 @@ public class TablohTripService extends Service implements LocationListener {
     static JSONObject statusRecord(Context c)throws Exception{
         synchronized(LOCK){
             JSONObject value=read(c);
+            if("finished".equals(value.optString("phase")))ensureFinishedHistory(c,value);
             if(!alive){
-                if("finished".equals(value.optString("phase")))ensureFinishedHistory(c,value);
                 if("running".equals(value.optString("phase"))){
                     value.put("phase","paused").put("interrupted",true);
                     write(c,"active.json",value);

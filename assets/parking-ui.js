@@ -287,15 +287,50 @@
   const captureArea=doc.getElementById('parkingCapture'),note=doc.getElementById('parkingNote');
   if(captureArea&&note)attachCapture(captureArea,null,false,()=>note.value,()=>{note.value=''});
   let renderVersion=0;
-  async function render(){
-   const mark=++renderVersion;
+  const photoUrls=new Set();
+  function revokePhotos(){for(const url of photoUrls)root.URL.revokeObjectURL(url);photoUrls.clear()}
+  async function resizedPhoto(file,allowed){
+   if(!file||!['image/jpeg','image/png','image/webp'].includes(file.type)||!Number.isFinite(file.size)||file.size<=0||file.size>10*1024*1024||!allowed())throw Error('parking-photo-invalid');
+   if(typeof root.createImageBitmap!=='function')throw Error('parking-photo-unavailable');
+   const image=await root.createImageBitmap(file,{imageOrientation:'from-image'});
    try{
-    const rows=await log.list();if(mark!==renderVersion)return;
-    list.replaceChildren();
+    if(!allowed()||!image.width||!image.height||image.width*image.height>40000000)throw Error('parking-photo-invalid');
+    const scale=Math.min(1,1024/Math.max(image.width,image.height)),canvas=doc.createElement('canvas');
+    canvas.width=Math.max(1,Math.round(image.width*scale));canvas.height=Math.max(1,Math.round(image.height*scale));
+    const ctx=canvas.getContext('2d');if(!ctx)throw Error('parking-photo-unavailable');
+    ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(image,0,0,canvas.width,canvas.height);
+    // Canvas re-encoding drops original EXIF/location metadata.
+    for(const quality of [.8,.6,.4]){
+     const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',quality));
+     if(!allowed())throw Error('parking-photo-unavailable');
+     if(blob?.type==='image/jpeg'&&blob.size>0&&blob.size<=256*1024)return blob;
+    }
+    throw Error('parking-photo-invalid');
+   }finally{image.close()}
+  }
+  function photoControls(block,row,mark){
+   if(!log.photos)return;
+   const box=el('div','','parking-photo-controls'),help=el('p',say('صورة اختيارية محلية فقط؛ لا تدخل مزامنة Drive أو النسخة الاحتياطية.','Optional local-only photo; not included in Drive sync or backup.')),picker=el('input'),show=btn(say('عرض الصورة','Show photo')),remove=btn(say('حذف الصورة','Delete photo')),status=el('p'),preview=el('div');
+   picker.type='file';picker.accept='image/jpeg,image/png,image/webp';picker.setAttribute('aria-label',say('اختيار صورة الركنة أو استبدالها','Choose or replace parking photo'));status.setAttribute('role','status');
+   box.append(help,picker,show,remove,status,preview);block.append(box);
+   let busy=false,url=null;
+   const allowed=()=>mark===renderVersion&&block.isConnected&&!doc.hidden&&!moving()&&doc.body?.dataset.drivingSafety!=='active';
+   const setBusy=value=>{busy=value;picker.disabled=show.disabled=remove.disabled=value};
+   function hide(){preview.replaceChildren();if(url){root.URL.revokeObjectURL(url);photoUrls.delete(url);url=null}}
+   async function run(fn){if(busy||!allowed())return;setBusy(true);try{await fn()}catch{if(allowed())status.textContent=say('تعذرت العملية. تأكد من اختيار المركبة وتوفر المساحة؛ الحد 50 صورة على الجهاز.','Operation failed. Check selected vehicle and available space; limit 50 photos per device.')}finally{picker.value='';setBusy(false)}}
+   picker.onchange=()=>{const file=picker.files?.[0];if(!file)return;void run(async()=>{const blob=await resizedPhoto(file,allowed);await log.photos.put(row.id,row.vehicleId,blob,allowed);if(allowed()){hide();status.textContent=say('تم حفظ الصورة على الجهاز فقط.','Photo saved locally only.')}})};
+   show.onclick=()=>void run(async()=>{const blob=await log.photos.get(row.id,row.vehicleId,allowed);if(!allowed())return;hide();if(!blob){status.textContent=say('لا توجد صورة محلية.','No local photo.');return}url=root.URL.createObjectURL(blob);photoUrls.add(url);const image=el('img');image.alt=say('صورة مكان الركن','Parking location photo');image.src=url;preview.append(image);status.textContent=''});
+   remove.onclick=()=>{if(!allowed()||!root.confirm(say('حذف الصورة المحلية فقط؟','Delete the local photo only?')))return;void run(async()=>{await log.photos.remove(row.id,row.vehicleId,allowed);if(allowed()){hide();status.textContent=say('تم حذف الصورة المحلية.','Local photo deleted.')}})};
+  }
+  function hideJournal(){renderVersion++;revokePhotos();list.replaceChildren()}
+  async function render(){
+   const mark=++renderVersion;revokePhotos();list.replaceChildren();if(doc.hidden)return;
+   try{
+    const car=await vehicle(),rows=await log.list();if(mark!==renderVersion||doc.hidden)return;
     for(const row of rows){
      if(!directions(row))continue;
      const block=el('article','','parking-entry');
-     block.append(el('strong',row.vehicleLabel||say('ركنة محفوظة','Saved parking')),el('span',when(row)),el('span',accuracyText(row)),el('span',stageText(kind(row)),'parking-sync-state'),navLink(row));if(row.note)block.append(el('p',row.note));list.append(block)
+     block.append(el('strong',row.vehicleLabel||say('ركنة محفوظة','Saved parking')),el('span',when(row)),el('span',accuracyText(row)),el('span',stageText(kind(row)),'parking-sync-state'),navLink(row));if(row.note)block.append(el('p',row.note));if(car.vehicleId===row.vehicleId)photoControls(block,row,mark);list.append(block)
     }
     if(!list.children.length)list.append(el('p',say('لسه مفيش ركنات محفوظة.','No parking spots saved yet.')));
     const state=await log.status();if(mark!==renderVersion)return;
@@ -311,6 +346,6 @@
    catch{}finally{refresh.disabled=false;void render()}
   }
   syncButton.onclick=()=>void run(true);refresh.onclick=()=>void run(false);
-  listen(render);void render();
+  listen(render);root.addEventListener('tabloh-active-vehicle',()=>{hideJournal();void render()});root.addEventListener('pagehide',hideJournal);doc.addEventListener('visibilitychange',()=>{if(doc.hidden)hideJournal();else void render()});root.addEventListener('tabloh-speed',()=>{if(moving())hideJournal()});void render();
  });
 })(globalThis);
