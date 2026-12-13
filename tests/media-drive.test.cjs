@@ -51,14 +51,15 @@ test('the drive flag and the speed feed reach the lock',()=>{
  assert.match(source,/addEventListener\('tabloh-speed'/);
  assert.match(source,/attributeFilter:\['data-driving-safety'\]/);
 });
-test('the same card mounts on the AutoHome stage and the standby widgets',()=>{
+test('transport panel does not inject duplicate cards into fixed cockpit and standby layouts',()=>{
  const fs=require('node:fs'),path=require('node:path');
- const source=fs.readFileSync(path.join(__dirname,'..','cockpit','media-drive.js'),'utf8');
- assert.match(source,/doc\.querySelector\('\.auto-stage'\)/);
- assert.match(source,/dialog\.tabloh-standby \.standby-widgets/);
- assert.match(source,/media-transport-autohome/);
- assert.match(source,/media-transport-standby/);
- assert.match(source,/mount\.parentElement!==target\.host/);
+ const read=name=>fs.readFileSync(path.join(__dirname,'..','cockpit',name),'utf8');
+ const source=read('media-drive.js'),standby=read('autohome-standby.js'),smart=read('smart-media.js');
+ assert.match(source,/getElementById\('media-transport'\)/);
+ assert.doesNotMatch(source,/target\.host\.append|media-transport-autohome|media-transport-standby/);
+ assert.match(standby,/actionTarget/);
+ assert.match(standby,/\.auto-media/);
+ assert.match(smart,/function showNativeLocal/);
 });
 
 test('shared cards disable unsupported transport actions and retain the driving lock',()=>{
