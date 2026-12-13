@@ -2455,7 +2455,7 @@
   function useRoute(r,preview,approximate=false){
    route=r;routeRevision++;const coords=r.geometry.coordinates,count=Math.min(192,coords.length);summaryPoints=Array.from({length:count},(_,i)=>{const [lon,lat]=coords[Math.round(i*(coords.length-1)/(count-1))];return {lat,lon}});resetJourney();if(nativeMap)nativeMap.route(coords);else{routeLayer?.remove();remainingLayer?.remove();routeLayer=L.geoJSON(r.geometry,{style:{renderer:routeRenderer,color:routeTint(),weight:8,opacity:.98,lineCap:'round',lineJoin:'round'},interactive:false}).addTo(map);routeTipLayer?.remove();const style={renderer:routeRenderer,color:routeTint(),weight:8,opacity:.98,lineCap:'round',lineJoin:'round',interactive:false};remainingLayer=L.polyline?.([],style)?.addTo(map);routeTipLayer=L.polyline?.([],style)?.addTo(map);paintedTailSegment=-1;paintedRouteIndex=0;positionMarker?.bringToFront?.();}
    paintedRouteIndex=0;refreshRouteChoices();
-   root.dispatchEvent(new CustomEvent('tabloh-navigation-route',{detail:{destination:[...destination],distance:r.distance,duration:r.duration}}));
+   root.dispatchEvent(new CustomEvent('tabloh-navigation-route',{detail:{destination:[...destination],distance:r.distance,duration:r.duration,routeRevision}}));
    syncDownloadedMap();refreshTripOffer();
    if(preview){showPreview();fitPreview();status.textContent=r.source==='downloaded'?say('مسار من الطرق المحمّلة: ','Route from downloaded roads: ')+r.area:offlineMode?say('مسار محلي من بيانات الطرق المحمّلة.','Local route from downloaded roads.'):say('اختَر «بدء التوجيه» عند الاستعداد.','Choose Start guidance when ready.')}
    else{offlineRerouteBlocked=false;saveTripSession();updateProgress(false);maybeDownloadTrip()}

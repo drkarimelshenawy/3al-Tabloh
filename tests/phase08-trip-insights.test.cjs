@@ -39,7 +39,7 @@ test('reuses the existing statistics surface and loads the updated script in app
  assert.match(ui,/drivingSafety!=='active'/);
  assert.match(ui,/closeTripStatistics\?\.\(\)/);
  for(const p of ['index.html','cockpit/index.html','trips/index.html','sw.js'])
-  assert.ok(read(p).includes('trip-session.js?v=6'));
+  assert.ok(read(p).includes('trip-session.js?v=7'));
  assert.match(read('sw.js'),new RegExp('-r'+JSON.parse(read('package.json')).cacheRevision+"'"));
 });
 

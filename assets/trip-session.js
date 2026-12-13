@@ -1,17 +1,44 @@
 /* Native trip session adapter shared by app, cockpit and journal. */
 (function(root){'use strict';
- let registered,current={},busy=false,navigation=null;
- try{const saved=JSON.parse(root.sessionStorage?.getItem('3al-tabloh:trip-navigation:v1')||'null');if(saved&&Date.now()-saved.at<300000)navigation=saved}catch{}
+ const NAV_BOOKMARK='3al-tabloh:trip-navigation:v1';
+ let registered,current={},busy=false,navigation=null,liveRevision=null;
+ function navigationBookmark(value,now=Date.now()){
+  if(!Number.isSafeInteger(now)||!Number.isSafeInteger(value?.at)||value.at<=0||value.at>now||now-value.at>=300000||
+     !Number.isFinite(value.destinationLat)||Math.abs(value.destinationLat)>90||
+     !Number.isFinite(value.destinationLon)||Math.abs(value.destinationLon)>180)return null;
+  return {destinationLat:value.destinationLat,destinationLon:value.destinationLon,at:value.at};
+ }
+ function writeNavigation(value){
+  navigation=value;
+  try{if(value)root.sessionStorage?.setItem(NAV_BOOKMARK,JSON.stringify(value));else root.sessionStorage?.removeItem(NAV_BOOKMARK)}catch{}
+ }
+ try{
+  const saved=JSON.parse(root.sessionStorage?.getItem(NAV_BOOKMARK)||'null');
+  navigation=navigationBookmark(saved);
+  if(saved&&!navigation)writeNavigation(null);
+ }catch{writeNavigation(null)}
  function plugin(){const cap=root.Capacitor;if(!cap?.isNativePlatform?.())return null;return cap.Plugins?.TablohTrip||(cap.isPluginAvailable?.('TablohTrip')?registered||(registered=cap.registerPlugin('TablohTrip')):null)}
  async function status(){const api=plugin();if(!api)return {};current=await api.status();return current}
  async function assertVehicle(id){const s=await status();if(s.error)throw Error(s.error);if(['running','paused'].includes(s.phase)&&s.vehicleId!==id)throw Error('active-trip-vehicle-locked')}
  async function assertIdle(){const s=await status();if(s.error)throw Error(s.error);if(['running','paused'].includes(s.phase))throw Error('active-trip-vehicle-locked')}
- async function control(command,extra={}){if(!plugin())throw Error('android-trip-unavailable');return plugin().control({command,...extra})}
+ async function control(command,extra={}){if(!plugin())throw Error('android-trip-unavailable');return plugin().control({...extra,command})}
  root.TablohTripSession=Object.freeze({plugin,status,control,assertVehicle,assertIdle});
  root.addEventListener?.('tabloh-navigation-route',event=>{
   const p=event.detail?.destination;if(!Array.isArray(p)||p.length!==2||!p.every(Number.isFinite)||Math.abs(p[0])>180||Math.abs(p[1])>90)return;
-  navigation={destinationLat:p[1],destinationLon:p[0],at:Date.now()};try{root.sessionStorage?.setItem('3al-tabloh:trip-navigation:v1',JSON.stringify(navigation))}catch{}
-  if(plugin()&&['running','paused'].includes(current.phase))void control('navigation',navigation).catch(()=>{});
+  liveRevision=Number.isSafeInteger(event.detail.routeRevision)?event.detail.routeRevision:null;
+  const fresh=navigationBookmark({destinationLat:p[1],destinationLon:p[0],at:Date.now()});
+  writeNavigation(fresh);
+  if(fresh&&plugin()&&['running','paused'].includes(current.phase))void control('navigation',fresh).catch(()=>{});
+ });
+ root.addEventListener?.('tabloh-drive-navigation-summary',event=>{
+  const data=event.detail;
+  if(liveRevision!==null&&Number.isSafeInteger(data?.routeRevision)&&data.routeRevision<liveRevision)return;
+  if(data?.phase==='idle'||data?.phase==='arrived'){liveRevision=null;writeNavigation(null);return}
+  // A restored checkpoint is not live. Only the route just emitted in this page can refresh its age.
+  if(navigation&&liveRevision!==null&&data?.routeRevision===liveRevision&&
+     ['guidance','waiting'].includes(data.phase)&&Date.now()-navigation.at>=30000){
+   writeNavigation(navigationBookmark({...navigation,at:Date.now()}));
+  }
  });
 
 
@@ -330,7 +357,7 @@
   if(!allowed()||await profiles.current()!==vehicle||!allowed())return null;
   return tripCaptureEvidence(trip,vehicle,captures,analytics,now);
  }
- if(typeof module==='object'&&module.exports)module.exports={createTripFuelCollector,mergeTripFuel,validFuelAggregate,createArrivalFinishGate,tripCaptureEvidence,sampledFuelCost,readTripCaptureEvidence,statistics,tripInspectionWindow,tripInspectionSummaries,readTripInspections,mountTripStatistics,createAutoTripEvidence,autoTripIdle,normalizeEndStopMinutes,endSuggestionScope,normalizeTripMetadata,mirrorTripDecision,finishedTripSummary,recordedTripCsv,routeEvidence,interruptedTripState};
+ if(typeof module==='object'&&module.exports)module.exports={navigationBookmark,createTripFuelCollector,mergeTripFuel,validFuelAggregate,createArrivalFinishGate,tripCaptureEvidence,sampledFuelCost,readTripCaptureEvidence,statistics,tripInspectionWindow,tripInspectionSummaries,readTripInspections,mountTripStatistics,createAutoTripEvidence,autoTripIdle,normalizeEndStopMinutes,endSuggestionScope,normalizeTripMetadata,mirrorTripDecision,finishedTripSummary,recordedTripCsv,routeEvidence,interruptedTripState};
  async function availableStatsRows(){
   const api=plugin(),rowMap=new Map();let nativeOk=false,mirrorOk=false,partial=false,garage=null;
   if(api)try{
@@ -694,7 +721,7 @@
       await refreshGarage();
       if(!autoContext()||!autoArmed||autoVehicle()!==expectedVehicleId||!autoEvidence.read(Date.now(),expectedVehicleId).moving)return;
      }
-     extra={...(navigation||{}),vehicleId:vehicle.id,vehicleLabel:labelFor(vehicle),recordRoute:prefs.route,statistics:prefs.statistics,background:prefs.background,extraNotifications:prefs.extraNotifications};
+     extra={...(navigationBookmark(navigation)||{}),vehicleId:vehicle.id,vehicleLabel:labelFor(vehicle),recordRoute:prefs.route,statistics:prefs.statistics,background:prefs.background,extraNotifications:prefs.extraNotifications};
     }
     const finishIntent=command==='finish'&&cockpit&&doc.body.dataset.runtime==='drive'&&!doc.hidden&&['running','paused'].includes(current.phase)&&current.id&&current.vehicleId?{id:current.id,vehicleId:current.vehicleId,at:Date.now(),epoch:parkingIntentEpoch}:null;
     await control(command,extra);if(command==='finish'){parkingFinishIntent=finishIntent&&finishIntent.epoch===parkingIntentEpoch&&!doc.hidden?finishIntent:null;autoArmed=false;autoEvidence.reset();try{root.localStorage.setItem(autoStopKey,String(Date.now()))}catch{}}text.textContent=say('طُلب الأمر؛ جارٍ التحقق من حالة الخدمة…','Command requested; checking service state…');
