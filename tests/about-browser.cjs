@@ -63,7 +63,9 @@ const types={'.html':'text/html','.js':'application/javascript','.mjs':'applicat
     await update.click();
     await page.locator('#settingsUpdate[data-state="current"]').waitFor();
     assert.equal(await page.evaluate(()=>aboutChecks),1);
-    await page.locator('#settingsBack').click();
+    // The manual update flow is now a modal, not a separate settings page.
+    await page.locator('#settingsUpdate #updateLater').click();
+    await page.locator('#settingsUpdate').waitFor({state:'hidden'});
     await page.waitForURL('**#/settings/about');
     await about.waitFor();
    }
