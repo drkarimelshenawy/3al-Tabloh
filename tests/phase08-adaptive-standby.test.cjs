@@ -42,3 +42,29 @@ test('production uses original theme owner and only reduces standby clock update
  assert.ok(standby.includes("removeEventListener?.('chargingchange',batteryChanged)"));
  assert.ok(standby.includes("step=highRate?1000:60000"));
 });
+
+test('standby window brightness is opt-in and bounded; Android economy requires fresh evidence',()=>{
+ const now=1000000;
+ assert.equal(preferences().windowBrightness,null);
+ for(const value of [0,49,101,'65',NaN])assert.equal(preferences({windowBrightness:value}).windowBrightness,null);
+ assert.equal(preferences({windowBrightness:65}).windowBrightness,65);
+ assert.equal(economyActive('android-adaptive',null,{at:now,powerSaver:true},now),true);
+ assert.equal(economyActive('android-adaptive',null,{at:now,thermalStatus:3},now),true);
+ assert.equal(economyActive('android-adaptive',null,{at:now,thermalStatus:2},now),false);
+ assert.equal(economyActive('android-adaptive',null,{at:now-120001,powerSaver:true},now),false);
+ assert.equal(economyActive('android-adaptive',null,{at:now+1,powerSaver:true},now),false);
+ assert.equal(economyActive('low-battery',null,{at:now,batteryPercent:12,charging:false},now),true);
+ assert.equal(economyActive('low-battery',null,{at:now,batteryPercent:12,charging:true},now),false);
+ assert.equal(economyActive('off',null,{at:now,powerSaver:true},now),false);
+});
+test('native brightness stays in the existing AutoHome window lifecycle',()=>{
+ const fs=require('node:fs'),path=require('node:path'),read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
+ const java=read('src/native/android/TablohDrivePlugin.java'),ui=read('cockpit/autohome-standby.js');
+ assert.ok(java.includes('!foreground || !standbyScreenRequested || page == null || !isAutoHomeScreen(page.getUrl())'));
+ assert.ok(java.includes('attrs.screenBrightness = previousStandbyBrightness'));
+ assert.ok(java.includes('Float.compare(attrs.screenBrightness, appliedStandbyBrightness) == 0'));
+ assert.ok(java.includes('if (!foreground || !standbyScreenRequested || !isAutoHomeScreen(url)) restoreStandbyBrightness()'));
+ assert.ok(ui.includes('if(!wakeWanted||epoch!==wakeEpoch)return'));
+ assert.ok(ui.includes('deviceAttempt<60000'));
+ assert.ok(ui.includes('deviceEpoch++;device=null'));
+});

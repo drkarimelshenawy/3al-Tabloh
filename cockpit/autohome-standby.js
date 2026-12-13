@@ -6,9 +6,16 @@
   const p=value&&typeof value==='object'?value:{};
   return {idleSeconds:idleChoices.includes(p.idleSeconds)?p.idleSeconds:0,theme:themes.includes(p.theme)?p.theme:'signature',doubleTap:p.doubleTap!==false,
    format:p.format==='12'?'12':'24',palette:palettes.includes(p.palette)?p.palette:'green',controls:p.controls===true,size:sizes.includes(p.size)?p.size:'medium',date:p.date===true,music:p.music===true,battery:p.battery===true,
-   dim:Number.isInteger(p.dim)?Math.max(35,Math.min(100,p.dim)):85,economy:['manual','low-battery'].includes(p.economy)?p.economy:'off'};
+   dim:Number.isInteger(p.dim)?Math.max(35,Math.min(100,p.dim)):85,economy:['manual','low-battery','android-adaptive'].includes(p.economy)?p.economy:'off',windowBrightness:[50,65,80,100].includes(p.windowBrightness)?p.windowBrightness:null};
  }
- function economyActive(mode,battery){return mode==='manual'||mode==='low-battery'&&Number.isFinite(battery?.level)&&battery.level>=0&&battery.level<=0.15&&battery.charging===false}
+ function economyActive(mode,battery,device=null,now=Date.now()){
+  const low=Number.isFinite(battery?.level)&&battery.level>=0&&battery.level<=0.15&&battery.charging===false;
+  if(mode==='manual')return true;
+  if(mode==='low-battery'&&low)return true;
+  if(!['android-adaptive','low-battery'].includes(mode)||!Number.isSafeInteger(device?.at)||device.at>now||now-device.at>120000)return false;
+  const nativeLow=Number.isInteger(device.batteryPercent)&&device.batteryPercent>=0&&device.batteryPercent<=15&&device.charging===false;
+  return nativeLow||mode==='android-adaptive'&&(low||device.powerSaver===true||[3,4,5,6].includes(device.thermalStatus));
+ }
  function angles(hour,minute){return {hour:(hour%12)*30+minute/2,minute:minute*6}}
  function isDouble(first,second){return !!first&&second.at>=first.at&&second.at-first.at<=330&&Math.hypot(first.x-second.x,first.y-second.y)<=28}
  const blocksRoute=phase=>['guidance','guiding','waiting','rerouting'].includes(phase);
@@ -57,7 +64,7 @@
   const bar=doc.querySelector('.runtime-bar.auto-status'),stage=doc.querySelector('#cockpit .auto-stage'),panel=doc.getElementById('driveLauncherPanel');
   if(!bar||!stage||!panel)return;
   const en=doc.documentElement.lang==='en',say=(ar,english)=>en?english:ar,lang=en?'en-GB':'ar-EG';
-  let prefs=preferences(),shown=prefs,previewing=false,timer=0,down=null,tap=null,speedUntil=0,route='',battery=null,batteryPending=false,batteryEpoch=0;
+  let prefs=preferences(),shown=prefs,previewing=false,timer=0,down=null,tap=null,speedUntil=0,route='',battery=null,batteryPending=false,batteryEpoch=0,device=null,devicePending=false,deviceEpoch=0,deviceAttempt=null;
   try{prefs=preferences(JSON.parse(root.localStorage.getItem(key)||'null'))}catch{}
   const node=(tag,cls,text)=>{const el=doc.createElement(tag);if(cls)el.className=cls;if(text)el.textContent=text;return el};
   const addBtn=(label,cls)=>{const b=node('button',cls,label);b.type='button';return b};
@@ -111,20 +118,32 @@
    playerSource[action]=b;playback.append(b);
   }
   function batteryChanged(){if(standby.open&&!doc.hidden)tick()}
-  function releaseBattery(){batteryEpoch++;batteryPending=false;battery?.removeEventListener?.('levelchange',batteryChanged);battery?.removeEventListener?.('chargingchange',batteryChanged);battery=null}
+  function releaseBattery(){deviceEpoch++;device=null;devicePending=false;deviceAttempt=null;batteryEpoch++;batteryPending=false;battery?.removeEventListener?.('levelchange',batteryChanged);battery?.removeEventListener?.('chargingchange',batteryChanged);battery=null}
   function captureBattery(){
-   if(previewing||(!shown.battery&&shown.economy!=='low-battery')||battery||batteryPending||typeof root.navigator?.getBattery!=='function')return;
+   if(previewing||(!shown.battery&&!['low-battery','android-adaptive'].includes(shown.economy))||battery||batteryPending||typeof root.navigator?.getBattery!=='function')return;
    const epoch=++batteryEpoch;
    batteryPending=true;Promise.resolve().then(()=>root.navigator.getBattery()).then(b=>{
     if(epoch!==batteryEpoch||!standby.open||doc.hidden||previewing)return;
     battery=b;b?.addEventListener?.('levelchange',batteryChanged);b?.addEventListener?.('chargingchange',batteryChanged);tick();
    }).catch(()=>{}).finally(()=>{if(epoch===batteryEpoch)batteryPending=false});
   }
+  // Reuse the existing native read-only snapshot on the existing clock tick.
+  // Never schedule a second polling timer or change driving services.
+  function captureDevice(){
+   if(previewing||!standby.open||doc.hidden||!safe()||(!shown.battery&&!['android-adaptive','low-battery'].includes(shown.economy))||devicePending)return;
+   const api=bridge(),now=Date.now();if(typeof api?.deviceCheckup!=='function'||deviceAttempt!==null&&now-deviceAttempt<60000)return;
+   deviceAttempt=now;devicePending=true;const epoch=++deviceEpoch;
+   Promise.resolve().then(()=>api.deviceCheckup()).then(value=>{
+    if(epoch!==deviceEpoch||!standby.open||doc.hidden||previewing||!safe())return;
+    device=value?.schema===1?{at:now,batteryPercent:value.batteryPercent,charging:value.charging,powerSaver:value.powerSaver,thermalStatus:value.thermalStatus}:null;
+    tick();
+   }).catch(()=>{}).finally(()=>{if(epoch===deviceEpoch)devicePending=false});
+  }
   function refreshWidgets(){
    if(!standby.open)return;
    const song=transport?.getAttribute('aria-pressed')==='true'?(track?.textContent||'').trim():'';
    music.hidden=!shown.music||!song;if(!music.hidden)music.textContent=song.slice(0,160);
-   const level=battery?.level;
+   const level=Number.isFinite(battery?.level)?battery.level:device&&Date.now()-device.at<=120000&&Date.now()>=device.at&&Number.isInteger(device.batteryPercent)&&device.batteryPercent>=0&&device.batteryPercent<=100?device.batteryPercent/100:null;
    power.hidden=!shown.battery||!Number.isFinite(level)||level<0||level>1;
    if(!power.hidden)power.textContent=say('البطارية ','Battery ')+percent.format(level);
    date.hidden=!shown.date;extra.hidden=date.hidden&&music.hidden&&power.hidden;
@@ -154,7 +173,8 @@
     const m=now.getMinutes();face.dataset.driftMinute=String(m);
     face.style.setProperty('--standby-shift-x',(m%5-2)*2+'px');face.style.setProperty('--standby-shift-y',((m*3)%5-2)*2+'px');
    }
-   const saving=economyActive(shown.economy,battery),dial=designer[shown.theme], seconds=now.getSeconds(), highRate=shown.theme==='sport-analog'&&!saving;
+   captureDevice();
+   const saving=economyActive(shown.economy,battery,device,now.getTime()),dial=designer[shown.theme], seconds=now.getSeconds(), highRate=shown.theme==='sport-analog'&&!saving;
    standby.dataset.economy=saving?'active':'off';
    if(dial){
     const mid=now.getMinutes()+(highRate?seconds/60:0),rot=angles(now.getHours(),mid);
@@ -176,7 +196,16 @@
    }
    void (async()=>{
     if(api?.setStandbyScreenOn){
-     try{const current=await api.setStandbyScreenOn({enabled:true});if(current?.enabled!==false)return}catch{}
+     try{
+      const current=await api.setStandbyScreenOn({enabled:true});
+      if(!wakeWanted||epoch!==wakeEpoch)return;
+      if(current?.enabled!==false){
+       if(shown.windowBrightness!==null&&typeof api.setStandbyBrightness==='function'&&standby.open&&!doc.hidden&&!previewing&&safe()){
+        try{await api.setStandbyBrightness({percent:shown.windowBrightness})}catch{}
+       }
+       return;
+      }
+     }catch{}
     }
     if(!wakeWanted||epoch!==wakeEpoch||!root.navigator?.wakeLock?.request)return;
     try{const lease=await root.navigator.wakeLock.request('screen');
@@ -353,7 +382,9 @@
   const format=select(say('نظام عرض الوقت','Time format'),[['24',say('٢٤ ساعة','24-hour')],['12',say('١٢ ساعة','12-hour')]]);
   const dim=node('input');dim.type='range';dim.min='35';dim.max='100';dim.step='5';setting(form,say('سطوع عناصر الشاشة','Clock and widget brightness'),dim);
   const toggle=(parent,label)=>{const box=node('input');box.type='checkbox';return setting(parent,label,box)};
-  const economy=select(say('تقليل تحديث الساعة (لا يغيّر خدمات القيادة)','Reduce clock updates (driving services unchanged)'),[['off',say('متوقف','Off')],['manual',say('دائمًا في الاستعداد','Always in standby')],['low-battery',say('عند انخفاض البطارية إلى 15%','At 15% battery or lower')]]);
+  const economy=select(say('تقليل تحديث الساعة (لا يغيّر خدمات القيادة)','Reduce clock updates (driving services unchanged)'),[['off',say('متوقف','Off')],['manual',say('دائمًا في الاستعداد','Always in standby')],['low-battery',say('عند انخفاض البطارية إلى 15%','At 15% battery or lower')],['android-adaptive',say('حسب البطارية وتوفير الطاقة والضغط الحراري في Android','Android battery, power saver and thermal status')]]);
+  const windowBrightness=select(say('سطوع نافذة الاستعداد فقط (Android)','Standby window brightness only (Android)'),[['system',say('إعداد النظام','System default')],... [50,65,80,100].map(v=>[String(v),v+'%'])]);
+  windowBrightness.disabled=!android()||typeof bridge()?.setStandbyBrightness!=='function';
   const double=toggle(form,say('الضغط مرتين على الخلفية الفارغة','Double-tap the empty background'));
   const showDate=toggle(fieldset,say('اليوم والتاريخ','Day and date')),showMusic=toggle(fieldset,say('الأغنية أثناء التشغيل','Now playing')),
    showBattery=toggle(fieldset,say('بطارية الجهاز عند توافرها','Device battery when available'));
@@ -363,12 +394,12 @@
   const buttons=node('div','standby-settings-actions');buttons.append(preview,save);
   form.append(fieldset,buttons);settings.append(form);doc.body.append(settings);
   const draft=()=>preferences({idleSeconds:Number(idle.value),theme:theme.value,palette:palette.value,controls:controls.checked,size:size.value,format:format.value,
-   dim:Number(dim.value),economy:economy.value,doubleTap:double.checked,date:showDate.checked,music:showMusic.checked,battery:showBattery.checked});
+   dim:Number(dim.value),economy:economy.value,windowBrightness:windowBrightness.disabled?null:Number(windowBrightness.value),doubleTap:double.checked,date:showDate.checked,music:showMusic.checked,battery:showBattery.checked});
   preview.onclick=()=>{if(safe()&&settings.open&&!standby.open)present(draft(),true)};
   settings.addEventListener('close',()=>{if(previewing&&standby.open)standby.close()});
   configure.onclick=()=>{
    if(!safe()||settings.open)return;
-   idle.value=String(prefs.idleSeconds);theme.value=prefs.theme;palette.value=prefs.palette;controls.checked=prefs.controls;syncPalette();size.value=prefs.size;format.value=prefs.format;dim.value=String(prefs.dim);economy.value=prefs.economy;double.checked=prefs.doubleTap;
+   idle.value=String(prefs.idleSeconds);theme.value=prefs.theme;palette.value=prefs.palette;controls.checked=prefs.controls;syncPalette();size.value=prefs.size;format.value=prefs.format;dim.value=String(prefs.dim);economy.value=prefs.economy;windowBrightness.value=prefs.windowBrightness===null?'system':String(prefs.windowBrightness);double.checked=prefs.doubleTap;
    showDate.checked=prefs.date;showMusic.checked=prefs.music;showBattery.checked=prefs.battery;settings.showModal();
   };
   form.onsubmit=e=>{
