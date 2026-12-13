@@ -457,7 +457,11 @@ const driveSession=TablohDriveSession.createSession({
 });
 async function requestDriveToken(){return (await driveSession.token()).token}
 function backupDisplayPreferences(){const out={};try{for(const [key,allowed] of [['3at-lang',['ar','en']],['3at-theme',['light','dark']],['3at-gpro-accent',['orange','teal','blue','purple']],['3at-gpro-background',['none','glow','titanium']]]){const value=localStorage.getItem(key);if(allowed.includes(value))out[key]=value}}catch{}return out}
-async function makeBackupObject(){let snapshot=await dataServices.snapshot();snapshot.settings=snapshot.settings.filter(x=>!['googleProfile','lastDriveBackup','lastDriveRestore','lastDriveSyncV1','nativeScheduledIds','driverReminderQueueStatus','driverBackgroundReminders'].includes(x.id));return{format:'3al-tabloh-backup',version:2,schemaVersion:VER,appVersion:APP_VERSION,exportedAt:now(),displayPreferences:backupDisplayPreferences(),surfaceAppearance:globalThis.TablohAppearanceIntegration?.exportAppAppearance(localStorage),stores:snapshot}}
+async function makeBackupObject(existing=null){
+ const snapshot=existing||await dataServices.snapshot();
+ const stores={...snapshot,settings:snapshot.settings.filter(x=>!['googleProfile','lastDriveBackup','lastDriveRestore','lastDriveSyncV1','nativeScheduledIds','driverReminderQueueStatus','driverBackgroundReminders'].includes(x.id))};
+ return {format:'3al-tabloh-backup',version:2,schemaVersion:VER,appVersion:APP_VERSION,exportedAt:now(),displayPreferences:backupDisplayPreferences(),surfaceAppearance:globalThis.TablohAppearanceIntegration?.exportAppAppearance(localStorage),stores};
+}
 async function driveFetch(url,opts={},operation=null){
  if(!TablohDriveSession.validDriveUrl(url))throw Error('drive-url-invalid');
  if(operation)await driveSession.assertOwner(operation.owner,operation.epoch);
@@ -494,9 +498,6 @@ async function writeSyncBackup(object,name,appProperties,op){
 }
 function syncObject(stores,meta){
  return {format:'3al-tabloh-backup',version:2,schemaVersion:VER,appVersion:APP_VERSION,exportedAt:now(),stores,...(meta?{syncMeta:meta}:{})};
-}
-function syncRescue(snapshot){
- return Object.fromEntries(STORES.map(n=>[n,n==='settings'?snapshot.settings.filter(r=>!['googleProfile','lastDriveBackup','lastDriveRestore','lastDriveSyncV1','nativeScheduledIds','driverReminderQueueStatus','driverBackgroundReminders'].includes(r.id)):snapshot[n]]));
 }
 function describeSyncRow(row){
  if(!row)return T('محذوف / غير موجود','Deleted / absent');
@@ -541,7 +542,7 @@ async function driveSynchronize(){
   await driveSession.assertOwner(op.owner,op.epoch);
   const prefix=DRIVE_BACKUP_PREFIX,unique=crypto.randomUUID();
   // Rescue copy contains original local data and is read back before any destructive local operation.
-  await writeSyncBackup(syncObject(syncRescue(local)),prefix+'rescue-'+unique+'.json',{},op);
+  await writeSyncBackup(await makeBackupObject(local),prefix+'rescue-'+unique+'.json',{},op);
   await sameHead();
   const file=await writeSyncBackup(object,prefix+'sync-'+unique+'.json',{tablohSync:'1',tablohParent:head||'root'},op);
   savedCloud=true;
@@ -557,5 +558,9 @@ async function driveSynchronize(){
  }finally{driveSyncBusy=false;buttons.forEach(b=>b.disabled=false)}
 }
 
-async function driveRestore(){let ar=currentLang==='ar',btn=document.getElementById('driveRestore');if(btn){btn.disabled=true;btn.textContent=ar?'جاري البحث عن النسخة...':'Looking for backup...'}try{let operation=await driveSession.capture(),files=await listDriveBackups(operation);if(!files.length){toast(ar?'لا توجد نسخة احتياطية أنشأها عَ التابلوه على Google Drive':'No 3al-Tabloh backup found on Google Drive');if(btn){btn.disabled=false;btn.textContent=ar?'استعادة من Google Drive':'Restore from Google Drive'}return}let menu=files.map((f,i)=>`${i+1}. ${f.name} (${date(f.modifiedTime)})`).join('\n'),choice=prompt((ar?'اختر رقم النسخة لاستعادتها:\n':'Choose backup number to restore:\n')+menu,'1');if(choice===null){if(btn){btn.disabled=false;btn.textContent=ar?'استعادة من Google Drive':'Restore from Google Drive'}return}let index=Number(choice);if(!Number.isSafeInteger(index)||index<1||index>files.length){toast(ar?'رقم النسخة غير صالح':'Invalid backup number');if(btn){btn.disabled=false;btn.textContent=ar?'استعادة من Google Drive':'Restore from Google Drive'}return}let f=files[index-1];if(!confirm((ar?'سيتم استعادة النسخة:\n':'Restore backup:\n')+f.name+'\n'+date(f.modifiedTime)+'\n\n'+(ar?'سيتم التحقق منها قبل استبدال البيانات.':'It will be validated before replacing local data.'))) {if(btn){btn.disabled=false;btn.textContent=ar?'استعادة من Google Drive':'Restore from Google Drive'}return}if(btn)btn.textContent=ar?'جاري الاستعادة...':'Restoring...';let r=await driveFetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(f.id)}?alt=media`,{},operation),raw=await r.text();if(raw.length>100000000)throw Error('drive-backup-too-large');await driveSession.assertOwner(operation.owner,operation.epoch);let x=JSON.parse(raw),ok=await applyBackupObject(x,operation);if(!ok){settingsBackup();return}await saveSetting('lastDriveRestore',{id:f.id,name:f.name,modifiedTime:f.modifiedTime,restoredAt:now()});telemetryEvent('backup_restored',{backup_method:'drive'});toast(ar?'نجحت الاستعادة من Google Drive':'Google Drive restore completed');routePath('#/home')}catch(e){console.error(e);let msg=String(e.message||'');toast(ar?(msg.includes('newer-schema')?'النسخة أحدث من إصدار التطبيق الحالي':'فشلت الاستعادة من Google Drive'):(msg.includes('newer-schema')?'Backup is newer than this app version':'Google Drive restore failed'));if(btn){btn.disabled=false;btn.textContent=ar?'استعادة من Google Drive':'Restore from Google Drive'}}}
+function restoreChoices(files){
+ const isJournal=f=>f.appProperties?.tablohSync==='1';
+ return [...files.filter(f=>!isJournal(f)),...files.filter(isJournal)];
+}
+async function driveRestore(){let ar=currentLang==='ar',btn=document.getElementById('driveRestore');if(btn){btn.disabled=true;btn.textContent=ar?'جاري البحث عن النسخة...':'Looking for backup...'}try{let operation=await driveSession.capture(),files=restoreChoices(await listDriveBackups(operation));if(!files.length){toast(ar?'لا توجد نسخة احتياطية أنشأها عَ التابلوه على Google Drive':'No 3al-Tabloh backup found on Google Drive');if(btn){btn.disabled=false;btn.textContent=ar?'استعادة من Google Drive':'Restore from Google Drive'}return}let menu=files.map((f,i)=>`${i+1}. ${f.name} (${date(f.modifiedTime)})${f.appProperties?.tablohSync==='1'?T(' • مزامنة السجلات فقط',' • Records sync only'):''}`).join('\n'),choice=prompt((ar?'اختر رقم النسخة لاستعادتها:\n':'Choose backup number to restore:\n')+menu,'1');if(choice===null){if(btn){btn.disabled=false;btn.textContent=ar?'استعادة من Google Drive':'Restore from Google Drive'}return}let index=Number(choice);if(!Number.isSafeInteger(index)||index<1||index>files.length){toast(ar?'رقم النسخة غير صالح':'Invalid backup number');if(btn){btn.disabled=false;btn.textContent=ar?'استعادة من Google Drive':'Restore from Google Drive'}return}let f=files[index-1];if(!confirm((ar?'سيتم استعادة النسخة:\n':'Restore backup:\n')+f.name+'\n'+date(f.modifiedTime)+'\n\n'+(ar?'سيتم التحقق منها قبل استبدال البيانات.':'It will be validated before replacing local data.'))) {if(btn){btn.disabled=false;btn.textContent=ar?'استعادة من Google Drive':'Restore from Google Drive'}return}if(btn)btn.textContent=ar?'جاري الاستعادة...':'Restoring...';let r=await driveFetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(f.id)}?alt=media`,{},operation),raw=await r.text();if(raw.length>100000000)throw Error('drive-backup-too-large');await driveSession.assertOwner(operation.owner,operation.epoch);let x=JSON.parse(raw),ok=await applyBackupObject(x,operation);if(!ok){settingsBackup();return}await saveSetting('lastDriveRestore',{id:f.id,name:f.name,modifiedTime:f.modifiedTime,restoredAt:now()});telemetryEvent('backup_restored',{backup_method:'drive'});toast(ar?'نجحت الاستعادة من Google Drive':'Google Drive restore completed');routePath('#/home')}catch(e){console.error(e);let msg=String(e.message||'');toast(ar?(msg.includes('newer-schema')?'النسخة أحدث من إصدار التطبيق الحالي':'فشلت الاستعادة من Google Drive'):(msg.includes('newer-schema')?'Backup is newer than this app version':'Google Drive restore failed'));if(btn){btn.disabled=false;btn.textContent=ar?'استعادة من Google Drive':'Restore from Google Drive'}}}
 

@@ -46,3 +46,35 @@ test('invalid Road input stops before record writes and conflicting local layout
  assert.equal(to.storage.getItem(A.keys.driveLayout),local);
  assert.equal(to.alerts.length,1);
 });
+
+test('sync safety copy preserves original appearance without changing the records-only journal',async()=>{
+ const from=context(), writes=[], op={owner:'fixture',epoch:1}, journal=source.slice(source.indexOf('function syncObject('),source.indexOf('function restoreChoices('));
+ const local={settings:[{id:'googleProfile',value:'private'}, {id:'fuelPrices',value:{test:1}}],vehicles:[]};
+ A.saveProfile(from.storage,{...C.defaults,surface:'drive',theme:'luxury'});
+ from.storage.setItem(A.keys.driveLayout,JSON.stringify({selected:'on-the-road',profiles:{'on-the-road':{side:'end'}}}));
+ let snapshots=0; from.ctx.dataServices.snapshot=async()=>{snapshots++;return local};
+ from.ctx.dataServices.commitDriveSync=async()=>writes.push({type:'device'});
+ Object.assign(from.ctx,{driveSyncBusy:false,document:{getElementById:()=>null},localStorage:from.storage,
+  driveSession:{capture:async()=>op,assertOwner:async()=>{}},DRIVE_BACKUP_PREFIX:'backup-',crypto:{randomUUID:()=> 'qa'},
+  listDriveBackups:async()=>[],writeSyncBackup:async (data,name,props)=>{writes.push({data,name,props});return {id:name}},
+  TablohDriveSync:{journal:()=>({head:writes[1]?.name||null,files:new Map()}),plan:()=>({conflicts:[],changes:{added:0,updated:0,deleted:0}}),resolve:()=>({settings:[],vehicles:[]})},
+  toast:()=>{},routePath:()=>{}});
+ await vm.runInNewContext(make.slice(0,make.indexOf('async function driveFetch('))+journal+';driveSynchronize()',from.ctx);
+ assert.equal(snapshots,1,'rescue must reuse the checked local snapshot');
+ assert.equal(writes.length,3);
+ assert.match(writes[0].name,/rescue/);
+ assert.equal(writes[0].data.surfaceAppearance.profiles.drive.theme,'luxury');
+ assert.equal(writes[0].data.surfaceAppearance.roadLayout.side,'end');
+ assert.deepEqual(writes[0].data.stores.settings.map(x=>x.id),['fuelPrices']);
+ assert.equal(local.settings.length,2,'rescue must not mutate the sync comparison snapshot');
+ assert.equal(writes[1].props.tablohSync,'1');
+ assert.equal(writes[1].data.surfaceAppearance,undefined);
+ assert.equal(writes[2].type,'device');
+});
+test('restore offers full copies before records-only journal entries without dropping either',()=>{
+ const start=source.indexOf('function restoreChoices('),end=source.indexOf('async function driveRestore(',start);
+ const pick=vm.runInNewContext(source.slice(start,end)+';restoreChoices');
+ const files=[{id:'new-journal',appProperties:{tablohSync:'1'}},{id:'rescue'},{id:'old-journal',appProperties:{tablohSync:'1'}},{id:'older-full'}];
+ assert.deepEqual(Array.from(pick(files),x=>x.id),['rescue','older-full','new-journal','old-journal']);
+ assert.equal(files[0].id,'new-journal');
+});
