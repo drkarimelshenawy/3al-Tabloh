@@ -10,6 +10,8 @@ import android.media.AudioDeviceCallback;
 import android.media.AudioDeviceInfo;
 import android.media.AudioManager;
 import android.os.Handler;
+import android.os.Build;
+import org.json.JSONObject;
 import android.os.Looper;
 import android.os.Bundle;
 import android.os.CancellationSignal;
@@ -76,6 +78,8 @@ public final class TablohLocalPlaybackPlugin extends Plugin {
             intent.setType("audio/*");
             intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
             intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            if (Boolean.TRUE.equals(call.getBoolean("remember", false)))
+                intent.addFlags(Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
             picker = call;
             try { startActivityForResult(call, intent, "onAudioChosen"); }
             catch (RuntimeException error) { picker = null; call.reject("PICKER_UNAVAILABLE"); }
@@ -87,6 +91,8 @@ public final class TablohLocalPlaybackPlugin extends Plugin {
             if (destroyed || picker != null) { call.reject("PICKER_BUSY"); return; }
             Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
             intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            if (Boolean.TRUE.equals(call.getBoolean("remember", false)))
+                intent.addFlags(Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
             picker = call;
             try { startActivityForResult(call, intent, "onAudioFolderChosen"); }
             catch (RuntimeException error) { picker = null; call.reject("PICKER_UNAVAILABLE"); }
@@ -106,6 +112,7 @@ public final class TablohLocalPlaybackPlugin extends Plugin {
         if (tree == null || !"content".equals(tree.getScheme()) || !DocumentsContract.isTreeUri(tree)) {
             picker = null; call.reject("FOLDER_UNAVAILABLE"); return;
         }
+        final int grantFlags = result.getData().getFlags();
         CancellationSignal signal = new CancellationSignal();
         folderScan = signal;
         new Thread(() -> {
@@ -114,7 +121,7 @@ public final class TablohLocalPlaybackPlugin extends Plugin {
             boolean failed = false;
             String queueId = UUID.randomUUID().toString();
             try {
-                // The temporary read grant authorises this directory only. Never persist it or walk descendants.
+                // Only direct children of the selected directory; no recursive scanning.
                 String rootId = DocumentsContract.getTreeDocumentId(tree);
                 Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, rootId);
                 String[] projection = { DocumentsContract.Document.COLUMN_DOCUMENT_ID,
@@ -152,7 +159,7 @@ public final class TablohLocalPlaybackPlugin extends Plugin {
                 if (unavailable) {
                     picker = null; call.reject("FOLDER_UNAVAILABLE"); return;
                 }
-                applyPicked(call, items, scanLimited);
+                applyPicked(call, items, scanLimited, tree, grantFlags);
             });
         }, "TablohAudioFolderMetadata").start();
     }
@@ -190,22 +197,76 @@ public final class TablohLocalPlaybackPlugin extends Plugin {
                 } catch (RuntimeException unavailable) { /* One bad provider cannot authorize another URI. */ }
             }
             if (destroyed || getActivity() == null) { call.reject("PLAYER_CLOSED"); return; }
-            getActivity().runOnUiThread(() -> applyPicked(call, items, false));
+            getActivity().runOnUiThread(() -> applyPicked(call, items, false, null, data.getFlags()));
         }, "TablohAudioPickerMetadata").start();
     }
 
-    private void applyPicked(PluginCall call, List<MediaItem> items, boolean limited) {
+    private void applyPicked(PluginCall call, List<MediaItem> items, boolean limited, Uri tree, int grantFlags) {
         picker = null;
         if (items.isEmpty()) { call.reject("NO_SUPPORTED_AUDIO"); return; }
         useController(call, true, media -> {
             playbackError = null;
             TablohLocalPlaybackService.clearReselection();
             media.pause();
+            boolean requested = Boolean.TRUE.equals(call.getBoolean("remember", false));
+            boolean remembered = requested && TablohLocalPlaybackService.RememberedQueue.remember(getContext(), items, tree, grantFlags);
+            if (!remembered) TablohLocalPlaybackService.RememberedQueue.forget(getContext());
             media.setMediaItems(items, true);
             media.prepare();
             JSObject value = state(media);
             if (limited) value.put("folderLimited", true);
+            value.put("rememberDenied", requested && !remembered);
             call.resolve(value); // Initial load is paused; separate explicit Play is required.
+            emit();
+        });
+    }
+
+    @PluginMethod public void restoreRemembered(PluginCall call) {
+        getActivity().runOnUiThread(() -> {
+            if (destroyed || paused || picker != null) { call.reject("RESTORE_UNAVAILABLE"); return; }
+            if (controller != null && controller.getMediaItemCount() > 0) { call.reject("QUEUE_ALREADY_LOADED"); return; }
+            JSONObject record = TablohLocalPlaybackService.RememberedQueue.read(getContext());
+            if (record == null) { call.reject("NO_REMEMBERED_QUEUE"); return; }
+            picker = call;
+            new Thread(() -> {
+                List<MediaItem> items;
+                try { items = TablohLocalPlaybackService.RememberedQueue.validate(getContext(), record); }
+                catch (Exception unavailable) {
+                    if (getActivity() != null) getActivity().runOnUiThread(() -> {
+                        picker = null; call.reject("SOURCE_RESELECT_REQUIRED");
+                    });
+                    return;
+                }
+                if (getActivity() == null || destroyed) { call.reject("PLAYER_CLOSED"); return; }
+                getActivity().runOnUiThread(() -> {
+                    JSONObject latest = TablohLocalPlaybackService.RememberedQueue.read(getContext());
+                    if (destroyed || paused || picker != call || latest == null || !latest.toString().equals(record.toString())) {
+                        picker = null; call.reject("RESTORE_UNAVAILABLE"); return;
+                    }
+                    picker = null;
+                    useController(call, true, media -> {
+                        if (destroyed || paused || media.getMediaItemCount() > 0) { call.reject("QUEUE_ALREADY_LOADED"); return; }
+                        playbackError = null;
+                        TablohLocalPlaybackService.clearReselection();
+                        media.pause();
+                        int index = Math.max(0, Math.min(items.size()-1, record.optInt("index")));
+                        long position = Math.max(0L, Math.min(86400000L, record.optLong("positionMs")));
+                        media.setMediaItems(items, index, position);
+                        media.setRepeatMode(record.optBoolean("repeat") ? Player.REPEAT_MODE_ALL : Player.REPEAT_MODE_OFF);
+                        media.setShuffleModeEnabled(record.optBoolean("shuffle"));
+                        media.prepare();
+                        call.resolve(state(media));
+                        emit();
+                    });
+                });
+            }, "TablohRestoreSelectedAudio").start();
+        });
+    }
+
+    @PluginMethod public void forgetRemembered(PluginCall call) {
+        getActivity().runOnUiThread(() -> {
+            TablohLocalPlaybackService.RememberedQueue.forget(getContext());
+            call.resolve(state(controller));
             emit();
         });
     }
@@ -321,6 +382,19 @@ public final class TablohLocalPlaybackPlugin extends Plugin {
                 }
                 for (String type : types) devices.put(type);
                 out.put("available", true);
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    try {
+                        LinkedHashSet<String> expected = new LinkedHashSet<>();
+                        android.media.AudioAttributes attrs = new android.media.AudioAttributes.Builder()
+                            .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
+                            .setContentType(android.media.AudioAttributes.CONTENT_TYPE_MUSIC).build();
+                        for (AudioDeviceInfo device : manager.getAudioDevicesForAttributes(attrs))
+                            expected.add(outputType(device.getType()));
+                        JSArray routes = new JSArray();
+                        for (String type : expected) routes.put(type);
+                        out.put("expected", routes);
+                    } catch (RuntimeException denied) { /* Expected routing is optional. */ }
+                }
             } catch (RuntimeException unavailable) { out.put("available", false); }
         } else out.put("available", false);
         out.put("devices", devices); // Not the active route, and no names or addresses are exposed.
@@ -422,6 +496,7 @@ public final class TablohLocalPlaybackPlugin extends Plugin {
         JSArray queue = new JSArray();
         boolean loaded = media != null && media.getMediaItemCount() > 0;
         value.put("loaded", loaded);
+        value.put("remembered", TablohLocalPlaybackService.RememberedQueue.read(getContext()) != null);
         value.put("playing", loaded && media.isPlaying());
         value.put("playWhenReady", loaded && media.getPlayWhenReady() && media.getPlaybackState() != Player.STATE_ENDED);
         value.put("positionMs", loaded ? Math.max(0, media.getCurrentPosition()) : 0);
