@@ -102,7 +102,7 @@ body.precision-ui[data-runtime=drive]:is([data-cockpit-theme=night-gt],[data-coc
   color:var(--drive-ink);background:var(--drive-map-card);border-color:var(--drive-stroke);box-shadow:none;
 }
 body.precision-ui[data-runtime=drive]:is([data-cockpit-theme=night-gt],[data-cockpit-theme=day-sport]) .auto-nav .navigation-tools{
-  position:absolute;top:6px;right:6px;z-index:5;padding:0;display:grid;grid-template-columns:repeat(3,44px);width:max-content;gap:3px;
+  position:absolute;top:6px;right:6px;z-index:5;padding:0;display:grid;grid-template-columns:repeat(4,44px);width:max-content;gap:3px;
 }
 body.precision-ui[data-runtime=drive]:is([data-cockpit-theme=night-gt],[data-cockpit-theme=day-sport]) .auto-nav .navigation-tools button{
   width:44px;height:44px;min-height:44px;padding:0;display:grid;place-items:center;grid-template-columns:minmax(0,1fr);border-radius:8px;

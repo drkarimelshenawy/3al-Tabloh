@@ -33,8 +33,7 @@ const html=fs.readFileSync('cockpit/index.html','utf8').replace(/<script\b[^>]*>
    assert.equal(await eye.count(),1);assert.equal(await eye.getAttribute('aria-pressed'),'false');
    await page.keyboard.press('Escape');await prefs.waitFor({state:'hidden'});
    await page.locator('.nav-compass').click({position:{x:45,y:65}});
-   assert.equal(await panel.evaluate(x=>x.open),false,'tapping the card must not open any panel');
-   await mapButton.click();await panel.locator('.tabloh-search-consent').waitFor();assert.equal(await input.isVisible(),false);
+   assert.equal(await panel.evaluate(x=>x.open),true,'tapping the card opens the map consent view');await panel.locator('.tabloh-search-consent').waitFor();assert.equal(await input.isVisible(),false);
    await panel.getByRole('button',{name:'اعرض الخريطة'}).click();
    await page.locator('#navigationPanel.tabloh-map-expanded').waitFor();
    assert.equal(await input.isVisible(),false);

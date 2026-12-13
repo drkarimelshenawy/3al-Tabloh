@@ -1527,6 +1527,12 @@
    if(route&&routeChoices.length>1&&!guiding&&!view?.startPin){setRouteChoicesOpen(true);if(!view?.cardTap&&!view?.cardFraction)fitPreview();}
    if(view?.fromQuick&&!destination&&!view?.startPin){panel.classList.add('tabloh-map-show-options');openPicker.setAttribute('aria-expanded','true');resizeMap();}
    syncPlan();mountTrial();
+   if(['hospital','pharmacy','police','fuel'].includes(view?.nearby)){
+    if(!panel.classList.contains('tabloh-map-show-options'))openPicker.click();
+    const fold=nearTitle.parentElement;if(fold)fold.open=true;
+    nearby(view.nearby);
+    nearTitle.scrollIntoView?.({block:'nearest'});
+   }
   }
   doc.addEventListener('tabloh-open-navigation-map',openBigMap);
   doc.addEventListener('tabloh-open-destination-search',event=>{
@@ -2814,9 +2820,7 @@
   const emergencyPlace=root.location?.search&&new URLSearchParams(root.location.search).get('nearby');
   if(['hospital','pharmacy','police','fuel'].includes(emergencyPlace)){
    root.addEventListener('load',()=>{
-    openBigMap();if(!panel.classList.contains('tabloh-map-expanded'))return;
-    openPicker.click();nearby(emergencyPlace);
-    nearTitle.scrollIntoView?.({block:'nearest'});
+    openBigMap({detail:{nearby:emergencyPlace}});
    },{once:true});
   }
   const freshnessTimer=setInterval(()=>{
