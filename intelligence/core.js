@@ -88,5 +88,39 @@
   }
   return Object.freeze({setRules,setEnabled:value=>{enabled=value===true},run,history:()=>history.slice(),clearHistory:()=>{history=[]}});
  }
- return Object.freeze({TYPES,ACTIONS,createBus,quality,createContext,createAutomation});
+ // Match explicit per-vehicle adapter bindings only. Wi-Fi endpoints and display
+ // names are not unique identities. Never select or write a Garage vehicle here.
+ function recognizeVehicle(profiles,observation,{now=Date.now(),activeTripVehicleId=null}={}){
+  const unknown=reason=>Object.freeze({state:'unknown',reason,vehicleId:null});
+  if(!Array.isArray(profiles)||profiles.length>1000||!observation||observation.connected!==true||
+     !Number.isSafeInteger(observation.at)||observation.at>now||now-observation.at>15000)return unknown('no-fresh-connection');
+  const validAddress=v=>typeof v==='string'&&/^(?:[0-9a-f]{2}:){5}[0-9a-f]{2}$/i.test(v);
+  if(!['classic','ble'].includes(observation.kind)||!validAddress(observation.id))return unknown('identity-unverified');
+  const matches=new Set();
+  for(const row of profiles){
+   if(!id(row?.vehicleId)||row.adapter?.kind!==observation.kind||!validAddress(row.adapter.id))continue;
+   if(row.adapter.id.toUpperCase()===observation.id.toUpperCase())matches.add(row.vehicleId);
+  }
+  if(!matches.size)return unknown('no-binding');
+  if(matches.size!==1)return Object.freeze({state:'ambiguous',reason:'multiple-bindings',vehicleId:null});
+  const vehicleId=[...matches][0];
+  if(activeTripVehicleId!==null&&activeTripVehicleId!==vehicleId)return Object.freeze({state:'conflict',reason:'active-trip-locked',vehicleId:null});
+  return Object.freeze({state:'candidate',reason:'matching-adapter',vehicleId});
+ }
+ // Starter suggestions only. Users must edit and explicitly enable each rule;
+ // these definitions do not register listeners or invoke production actions.
+ function automationTemplates(){
+  const definitions=[
+   ['car-start','bluetooth.connected','suggest.autohome',[]],
+   ['driving','motion.sample','suggest.trip.start',[{key:'motion',equals:'driving'}]],
+   ['parking','trip.ended','suggest.parking',[{key:'motion',equals:'stationary'},{key:'gps',equals:'good'}]],
+   ['night-driving','light.changed','theme.temporary',[{key:'light',equals:'night'}]],
+   ['prayer','prayer.due','notify',[]],
+   ['offline-travel','navigation.started','suggest.maps',[{key:'internet',equals:false}]],
+   ['low-battery','power.changed','notify',[{key:'batteryLow',equals:true}]],
+   ['vehicle-health','vehicle.alert','suggest.health',[]],
+  ];
+  return definitions.map(([name,when,action,conditions])=>({id:'template:'+name,when,action,conditions,enabled:false,priority:0}));
+ }
+ return Object.freeze({TYPES,ACTIONS,createBus,quality,createContext,createAutomation,recognizeVehicle,automationTemplates});
 });
