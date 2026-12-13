@@ -1,0 +1,37 @@
+name: Phase 07 and 08 integration candidate
+on:
+  push:
+    branches: [review/altabloh-phase07-08-integration]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  combined:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Source, syntax, staging and full regression
+        run: |
+          npm run verify:bundle
+          npm run check
+          npm run check:android:native
+          node scripts/build-pages.cjs
+          node scripts/prepare-android.cjs
+          npm test
+      - name: Prepare Chromium
+        run: |
+          npm install --prefix "$RUNNER_TEMP/tabloh-browser" --no-save playwright@1.51.1
+          "$RUNNER_TEMP/tabloh-browser/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Phase 07 production and visual evidence
+        env:
+          NODE_PATH: ${{ runner.temp }}/tabloh-browser/node_modules
+          TABLOH_VISUAL_LOG: '1'
+        run: |
+          node tests/phase07-app-health-browser.cjs
+          node tests/phase07-production-integration-browser.cjs

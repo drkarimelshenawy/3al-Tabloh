@@ -18,16 +18,35 @@ function normalize(mode,raw){
  return {theme,gauge};
 }
 function read(store,mode){try{return normalize(mode,JSON.parse(store.getItem(key+mode)||'null'))}catch{return normalize(mode,null)}}
+function adaptivePreferences(raw){
+ const source=['manual','system','schedule'].includes(raw?.source)?raw.source:'manual';
+ const hour=(v,fallback)=>Number.isInteger(v)&&v>=0&&v<=23?v:fallback;
+ const day=hour(raw?.day,6),night=hour(raw?.night,18);
+ return {source,day:day===night?6:day,night:day===night?18:night};
+}
+function adaptiveTheme(mode,raw,{hour,dark}={}){
+ const p=adaptivePreferences(raw);if(p.source==='manual'||!['drive','autohome'].includes(mode))return null;
+ let isDark;
+ if(p.source==='system'){if(typeof dark!=='boolean')return null;isDark=dark}
+ else{if(!Number.isInteger(hour)||hour<0||hour>23)return null;const daytime=p.day<p.night?hour>=p.day&&hour<p.night:hour>=p.day||hour<p.night;isDark=!daytime}
+ return mode==='drive'?(isDark?'night-gt':'day-sport'):(isDark?'lounge':'studio');
+}
+function adaptiveSafe(speed,now,hidden,safety){
+ return !hidden&&!safety&&['gps','obd'].includes(speed?.source)&&Number.isFinite(speed.kmh)&&speed.kmh>=0&&speed.kmh<=2&&Number.isSafeInteger(speed.timestamp)&&speed.timestamp<=now&&now-speed.timestamp<=5000;
+}
 const effective=(mode,value)=>mode==='drive'?(value.gauge==='theme'?defaults[value.theme]:value.gauge):null;
-if(typeof module==='object'&&module.exports)module.exports={normalize,read,effective,key};
+if(typeof module==='object'&&module.exports)module.exports={normalize,read,effective,key,adaptivePreferences,adaptiveTheme,adaptiveSafe};
 const d=global.document;if(!d)return;
 let prefs,currentMode,host,saveNotice,dialog,previewPick,previewGauge;
+let adaptive=adaptivePreferences(),temporaryTheme=null,latestSpeed=null,adaptiveControls=null;
+const adaptiveKey='3al-tabloh:adaptive-appearance:v1:';
+const systemDark=global.matchMedia?.('(prefers-color-scheme: dark)');
 const allowed=()=>!d.hidden&&d.body.dataset.drivingSafety!=='active';
 const t=(ar,en)=>d.documentElement.lang==='en'?en:ar;
 function local(){try{return global.localStorage}catch{return null}}
 function apply(){
  const R=global.TablohAppearanceRuntime,pro=R?.current(currentMode);
- const theme=pro?R.shell(currentMode,pro.tokens):prefs?.theme||'original',gauge=pro&&currentMode==='drive'?R.gauge(pro.appearance):prefs&&effective(currentMode,prefs);
+ const theme=pro?R.shell(currentMode,pro.tokens):temporaryTheme||prefs?.theme||'original',gauge=pro&&currentMode==='drive'?R.gauge(pro.appearance):prefs&&effective(currentMode,{...prefs,theme});
  R?.paint(d.body,currentMode,pro);
  const layoutGauge=currentMode==='drive'&&global.TablohCockpitLayout?.getState?.().gauge;
  const resolvedGauge=pro?gauge:layoutGauge&&gauges.some(([id])=>id===layoutGauge)?effective('drive',{theme,gauge:layoutGauge}):gauge;
@@ -41,6 +60,7 @@ function apply(){
 }
 function sync(){
  host?.querySelectorAll('button[data-cockpit-choice]').forEach(b=>b.setAttribute('aria-pressed',String(!global.TablohAppearanceRuntime?.current(currentMode)&&prefs[b.dataset.cockpitChoice]===b.value)));
+ adaptiveControls?.sync();
 }
 function commit(type,value){
  if(!allowed())return false;
@@ -57,6 +77,7 @@ function commit(type,value){
    return false;
   }
  }
+ if(type==='theme'){adaptive=adaptivePreferences({...adaptive,source:'manual'});temporaryTheme=null;try{local()?.setItem(adaptiveKey+currentMode,JSON.stringify(adaptive))}catch{}}
  prefs=normalize(currentMode,{...prefs,[type]:value});
  let saved=false;try{const store=local();if(store){store.setItem(key+currentMode,JSON.stringify(prefs));saved=true}}catch{}
  apply();sync();
@@ -135,10 +156,35 @@ function preview(type,value,label,trigger){
  if(!dialog.open)dialog.showModal();
  dialog.querySelector('.cockpit-preview-cross').focus({preventScroll:true});
 }
+function refreshAdaptive(){
+ if(!currentMode||global.TablohAppearanceRuntime?.current(currentMode)||adaptive.source==='manual'||dialog?.open||!adaptiveSafe(latestSpeed,Date.now(),d.hidden,d.body.dataset.drivingSafety==='active'))return;
+ const next=adaptiveTheme(currentMode,adaptive,{hour:new Date().getHours(),dark:systemDark?.matches});
+ if(next&&next!==temporaryTheme){temporaryTheme=next;apply();adaptiveControls?.sync()}
+}
+function mountAdaptive(make){
+ const area=make('section','cockpit-adaptive-appearance'),title=make('h4',null,t('المظهر التكيفي','Adaptive appearance')),status=make('p',null);
+ status.setAttribute('role','status');area.append(title);
+ const source=make('select'),day=make('input'),night=make('input');
+ for(const [id,ar,en] of [['manual','اختيار يدوي','Manual'],['system','حسب مظهر النظام','System appearance'],['schedule','جدول نهاري وليلي','Day/night schedule']]){
+  const option=make('option',null,t(ar,en));option.value=id;source.append(option);
+ }
+ for(const n of [day,night]){n.type='number';n.min='0';n.max='23';n.step='1'}
+ for(const [label,control] of [[t('الطريقة','Mode'),source],[t('ساعة بدء النهار (0–23)','Day starts (0–23)'),day],[t('ساعة بدء الليل (0–23)','Night starts (0–23)'),night]]){const l=make('label',null,label+' ');l.append(control);area.append(l)}
+ area.append(make('p',null,t('التغيير التلقائي عند التوقف فقط. اختيار ثيم يدوي يلغي الوضع التلقائي. لا يغيّر سطوع الجهاز.','Automatic changes only with a recent stopped reading. Manual theme choice disables automation. Device brightness is not changed.')),status);
+ const syncControls=()=>{source.value=adaptive.source;day.value=String(adaptive.day);night.value=String(adaptive.night);const pro=!!global.TablohAppearanceRuntime?.current(currentMode);source.disabled=pro;day.disabled=night.disabled=pro||adaptive.source!=='schedule';status.textContent=pro?t('تصميم Pro له الأولوية','Active Pro design takes precedence'):temporaryTheme?t('المظهر المؤقت نشط','Temporary appearance active'):adaptive.source==='manual'?t('الاختيار اليدوي نشط','Manual appearance active'):t('بانتظار قراءة توقف حديثة','Waiting for recent stationary evidence')};
+ const update=()=>{
+  if(global.TablohAppearanceRuntime?.current(currentMode)||!adaptiveSafe(latestSpeed,Date.now(),d.hidden,d.body.dataset.drivingSafety==='active')){syncControls();return}
+  const next=adaptivePreferences({source:source.value,day:day.valueAsNumber,night:night.valueAsNumber});
+  try{const store=local();if(!store)throw Error('storage');store.setItem(adaptiveKey+currentMode,JSON.stringify(next))}catch{syncControls();status.textContent=t('تعذر حفظ الإعداد','Could not save preference');return}
+  adaptive=next;if(adaptive.source==='manual'){temporaryTheme=null;apply()}else refreshAdaptive();syncControls();
+ };
+ source.onchange=day.onchange=night.onchange=update;host.append(area);adaptiveControls={sync:syncControls};syncControls();
+}
 function init(){
  const mode=d.body?.dataset.runtime;if(!Object.hasOwn(themes,mode)||currentMode===mode)return;
  host=d.querySelector('#cockpit-settings-'+mode+'-theme .settings-deck-rows');if(!host)return;
  currentMode=mode;prefs=read(local(),mode);
+ try{adaptive=adaptivePreferences(JSON.parse(local()?.getItem(adaptiveKey+mode)||'null'))}catch{adaptive=adaptivePreferences()}
  for(const label of d.querySelectorAll('.auto-dock [data-auto-action=settings] span,.precision-sidebar [data-auto-action=settings] span'))label.textContent=t('الإعدادات','Settings');
  const make=(tag,cls,text)=>{const e=d.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e};
  const deck=make('div','cockpit-theme-choices');
@@ -157,7 +203,7 @@ function init(){
   for(const [id,ar,en] of gauges){const b=control('gauge',id,t(ar,en));b.textContent=t(ar,en);buttons.append(b)}
   group.append(heading,buttons);host.append(group);
  }
- host.append(saveNotice);
+ host.append(saveNotice);mountAdaptive(make);
  const R=global.TablohAppearanceRuntime;
  R?.controls(host,mode,{studioPath:'../design-studio/index.html',allowed:()=>allowed()&&(mode==='drive'?global.TablohCockpitLayout?.canEdit?.()===true:global.TablohProHomeAppearance?.canEdit?.()===true),apply:()=>d.dispatchEvent(new CustomEvent('tabloh-p7-appearance-changed',{detail:{surface:mode}}))});
  apply();sync();
@@ -173,6 +219,10 @@ global.TablohCockpitAppearance=Object.freeze({
  }
 });
 d.addEventListener('tabloh-p7-appearance-changed',e=>{if(e.detail?.surface===currentMode){apply();sync();host?.querySelector('[data-p7-controls]')?.dispatchEvent(new Event('p7-refresh'))}});
+global.addEventListener('tabloh-speed',e=>{latestSpeed=e.detail;refreshAdaptive()});
+systemDark?.addEventListener?.('change',refreshAdaptive);
+d.addEventListener('visibilitychange',()=>{if(d.hidden)latestSpeed=null;else refreshAdaptive()});
+global.addEventListener('pagehide',()=>{latestSpeed=null});
 d.addEventListener('tabloh-pro-layout-changed',()=>{if(currentMode==='drive')apply()});
 d.addEventListener('tabloh-cockpit-ready',init);
 if(d.readyState!=='loading')init();

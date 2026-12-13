@@ -245,9 +245,11 @@
   const plugin=(root.Capacitor?.isNativePlatform?.()===true||root.TablohNativeApp===true)?(root.TablohDriveNative?.plugin('Geolocation')||root.Capacitor?.Plugins?.Geolocation):null;
   let session,wanted=false,navigationWanted=false,currentPhase='stopped',lastUpdate=null;
   let retrying=false,request=0,explicitStopped=false;
+  const networkRecovery=createNetworkRecoveryGate();
   function update({phase,kmh=null,timestamp=0,fix=null,mapFix=null}){
    if(retrying&&phase==='stopped')phase='recovering';
    currentPhase=phase;
+   if(phase==='tracking'&&Number.isFinite(kmh)&&Number.isSafeInteger(timestamp)&&timestamp<=Date.now()&&Date.now()-timestamp<=MAX_AGE_MS)networkRecovery.reset();
    lastUpdate={phase,fix,mapFix,kmh};
    // In-memory, foreground-only map input. No second watch, persistence or upload.
    if(!doc.hidden||phase==='stopped')root.dispatchEvent?.(new CustomEvent('tabloh-gps-fix',{detail:doc.hidden?{phase,fix:null,mapFix:null,kmh:null}:lastUpdate}));
@@ -273,14 +275,19 @@
    return session.start(prompt);
   }
   // The map can explicitly retry the same foreground session after a GPS error.
-  async function retry(forScreen=true,prompt=true){
-   if(retrying||doc.hidden||session.isPending())return;
+  async function retry(forScreen=true,prompt=true,allowed=()=>true){
+   if(retrying||doc.hidden||session.isPending()||!allowed())return false;
    retrying=true;explicitStopped=false;const token=++request;
-   try{await session.stop();if(token===request&&!doc.hidden)await start(prompt,forScreen)}finally{retrying=false}
+   try{await session.stop();if(token===request&&!doc.hidden&&allowed()){await start(prompt,forScreen);return true}return false}finally{retrying=false}
+  }
+  const reviewedRecovery=createReviewedRecoveryGate();
+  async function requestReviewedRecovery(allowed){
+   if(typeof allowed!=='function'||!allowed()||!reviewedRecovery.claim({phase:currentPhase,wanted,navigationWanted,hidden:doc.hidden,explicitStopped,retrying,pending:session.isPending()}))return 'unavailable';
+   try{return await retry(wanted,false,allowed)?'requested':'cancelled'}catch{return 'unconfirmed'}
   }
   root.TablohGpsScreen=Object.freeze({
    startIfGranted(){if(!explicitStopped)return start(false)},
-   retry,
+   retry,requestReviewedRecovery,
    isRequestingPermission:session.isRequestingPermission,
    acquireNavigation(prompt=true){
     if(doc.hidden||(!prompt&&explicitStopped))return;
@@ -303,8 +310,8 @@
     if(!session.isActive()){explicitStopped=false;return start();}
    }
   });
-  startButton.addEventListener('click',()=>{explicitStopped=false;void start()});
-  stopButton.addEventListener('click',()=>{request++;explicitStopped=true;wanted=false;navigationWanted=false;void session.stop();});
+  startButton.addEventListener('click',()=>{networkRecovery.reset();explicitStopped=false;void start()});
+  stopButton.addEventListener('click',()=>{networkRecovery.reset();request++;explicitStopped=true;wanted=false;navigationWanted=false;void session.stop();});
   doc.addEventListener('visibilitychange',()=>{
    if(doc.hidden){
     if(session.isRequestingPermission())return;
@@ -314,12 +321,32 @@
    else if((wanted||navigationWanted)&&!session.isActive()&&!session.isPending())void session.start(false);
   });
   root.addEventListener('online',()=>{
-   if((wanted||navigationWanted)&&currentPhase==='error-active')void retry(wanted,false);
+   if(networkRecovery.claim({phase:currentPhase,wanted,navigationWanted,hidden:doc.hidden,explicitStopped,retrying,pending:session.isPending()}))void retry(wanted,false);
   });
   root.addEventListener('pagehide',()=>{request++;void session.stop();},{once:true});
   update({phase:'stopped'});
  }
- const api=Object.freeze({MAX_AGE_MS,MAX_ACCURACY_M,MAX_SPEED_MPS,speedKmh,locationFix,observedCourse,createCourseTracker,createSession});
+ // Explicit parked review may retry an already-requested failed foreground
+ // location owner. It cannot enable a stopped service or request permission.
+ function createReviewedRecoveryGate(clock=Date.now){
+  let last=null;
+  return Object.freeze({claim(state){
+   const now=clock();
+   if(!Number.isSafeInteger(now)||state?.phase!=='error-active'||!(state.wanted===true||state.navigationWanted===true)||state.hidden!==false||state.explicitStopped!==false||state.retrying!==false||state.pending!==false||last!==null&&(now<last||now-last<30000))return false;
+   last=now;return true;
+  }});
+ }
+ function createNetworkRecoveryGate(){
+  let used=false;
+  return Object.freeze({
+   reset(){used=false},
+   claim({phase,wanted,navigationWanted,hidden,explicitStopped,retrying,pending}){
+    if(used||phase!=='error-active'||(!wanted&&!navigationWanted)||hidden||explicitStopped||retrying||pending)return false;
+    used=true;return true;
+   }
+  });
+ }
+ const api=Object.freeze({MAX_AGE_MS,MAX_ACCURACY_M,MAX_SPEED_MPS,speedKmh,locationFix,observedCourse,createCourseTracker,createSession,createNetworkRecoveryGate,createReviewedRecoveryGate});
  root.TablohGpsSpeed=api;
  if(typeof module!=='undefined'&&module.exports)module.exports=api;
  if(typeof document!=='undefined')document.addEventListener('DOMContentLoaded',init);

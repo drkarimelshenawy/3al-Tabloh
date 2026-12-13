@@ -40,3 +40,5 @@
 @media(prefers-reduced-motion:reduce){
  .parking-shift .parking-shift-knob{animation:none!important;transition:none}
 }
+
+.parking-photo-controls{display:grid;gap:6px;margin-top:8px}.parking-photo-controls input{max-width:100%;min-width:0}.parking-photo-controls img{display:block;max-width:100%;max-height:320px;object-fit:contain;border-radius:8px}

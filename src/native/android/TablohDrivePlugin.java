@@ -50,6 +50,8 @@ public class TablohDrivePlugin extends Plugin {
     private boolean foreground;
     private boolean driveScreenRequested;
     private boolean standbyScreenRequested;
+    private Float previousStandbyBrightness;
+    private Float appliedStandbyBrightness;
     private boolean driveScreenListenerRegistered;
     private final WebViewListener driveScreenNavigation = new WebViewListener() {
         @Override public void onPageStarted(WebView view) {
@@ -57,6 +59,7 @@ public class TablohDrivePlugin extends Plugin {
             driveScreenRequested = false;
             standbyScreenRequested = false;
             view.setKeepScreenOn(false);
+            restoreStandbyBrightness();
         }
 
         @Override public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
@@ -95,6 +98,52 @@ public class TablohDrivePlugin extends Plugin {
             standbyScreenRequested = enabled;
             updateDriveScreen();
             call.resolve();
+        });
+    }
+
+    // Window-scoped only: no WRITE_SETTINGS permission or system brightness changes.
+    // Main thread, owned by the existing visible AutoHome standby lease.
+    private void restoreStandbyBrightness() {
+        if (previousStandbyBrightness == null) return;
+        try {
+            android.view.Window window = getActivity().getWindow();
+            android.view.WindowManager.LayoutParams attrs = window.getAttributes();
+            if (appliedStandbyBrightness != null && Float.compare(attrs.screenBrightness, appliedStandbyBrightness) == 0) {
+                attrs.screenBrightness = previousStandbyBrightness;
+                window.setAttributes(attrs);
+            }
+        } finally {
+            previousStandbyBrightness = null;
+            appliedStandbyBrightness = null;
+        }
+    }
+
+    @PluginMethod public void setStandbyBrightness(PluginCall call) {
+        Object input = call.getData().opt("percent");
+        if (!(input instanceof Number)) { call.reject("standby-brightness-invalid"); return; }
+        double percent = ((Number) input).doubleValue();
+        if (percent != 50 && percent != 65 && percent != 80 && percent != 100) {
+            call.reject("standby-brightness-invalid"); return;
+        }
+        getActivity().runOnUiThread(() -> {
+            WebView page = getBridge().getWebView();
+            if (!foreground || !standbyScreenRequested || page == null || !isAutoHomeScreen(page.getUrl())) {
+                call.reject("standby-brightness-not-visible"); return;
+            }
+            try {
+                android.view.Window window = getActivity().getWindow();
+                android.view.WindowManager.LayoutParams attrs = window.getAttributes();
+                if (previousStandbyBrightness == null || (appliedStandbyBrightness != null
+                        && Float.compare(attrs.screenBrightness, appliedStandbyBrightness) != 0))
+                    previousStandbyBrightness = attrs.screenBrightness;
+                appliedStandbyBrightness = (float) (percent / 100.0);
+                attrs.screenBrightness = appliedStandbyBrightness;
+                window.setAttributes(attrs);
+                call.resolve(new JSObject().put("percent", (int) percent));
+            } catch (RuntimeException unavailable) {
+                restoreStandbyBrightness();
+                call.reject("standby-brightness-unavailable");
+            }
         });
     }
 
@@ -148,6 +197,63 @@ public class TablohDrivePlugin extends Plugin {
         });
     }
 
+    // Read-only, on-demand device snapshot. No permission requests, receivers,
+    // device identifiers, service control or background monitoring.
+    private String devicePermission(String permission, int requiredSdk) {
+        if (Build.VERSION.SDK_INT < requiredSdk) return "not-required";
+        try {
+            return getContext().checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
+                    ? "granted" : "denied";
+        } catch (RuntimeException unavailable) { return "unknown"; }
+    }
+
+    @PluginMethod public void deviceCheckup(PluginCall call) {
+        JSObject result = new JSObject();
+        result.put("schema", 1);
+        String connect = devicePermission(Manifest.permission.BLUETOOTH_CONNECT, 31);
+        result.put("bluetoothConnect", connect);
+        result.put("bluetoothScan", devicePermission(Manifest.permission.BLUETOOTH_SCAN, 31));
+        result.put("backgroundLocation", devicePermission(Manifest.permission.ACCESS_BACKGROUND_LOCATION, 29));
+        try {
+            android.os.PowerManager power = getContext().getSystemService(android.os.PowerManager.class);
+            if (power != null) {
+                result.put("powerSaver", power.isPowerSaveMode());
+                if (Build.VERSION.SDK_INT >= 29) {
+                    int thermal = power.getCurrentThermalStatus();
+                    if (thermal >= 0 && thermal <= 6) result.put("thermalStatus", thermal);
+                }
+            }
+        } catch (RuntimeException unavailable) { /* Unknown stays absent. */ }
+        try {
+            android.bluetooth.BluetoothManager manager =
+                    getContext().getSystemService(android.bluetooth.BluetoothManager.class);
+            if (manager != null) {
+                android.bluetooth.BluetoothAdapter adapter = manager.getAdapter();
+                if (adapter == null) result.put("bluetooth", "unsupported");
+                else if ("granted".equals(connect) || "not-required".equals(connect))
+                    result.put("bluetooth", adapter.isEnabled() ? "enabled" : "disabled");
+            }
+        } catch (RuntimeException unavailable) { /* No inference from an exception. */ }
+        try {
+            // ACTION_BATTERY_CHANGED is a sticky system broadcast; no receiver is installed.
+            Intent battery = getContext().registerReceiver(null,
+                    new android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+            if (battery != null) {
+                int level = battery.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1);
+                int scale = battery.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, -1);
+                int status = battery.getIntExtra(android.os.BatteryManager.EXTRA_STATUS, -1);
+                if (scale > 0 && level >= 0 && level <= scale) {
+                    result.put("batteryPercent", (int)Math.round(100.0 * level / scale));
+                }
+                if (status == android.os.BatteryManager.BATTERY_STATUS_CHARGING
+                        || status == android.os.BatteryManager.BATTERY_STATUS_FULL) result.put("charging", true);
+                else if (status == android.os.BatteryManager.BATTERY_STATUS_DISCHARGING
+                        || status == android.os.BatteryManager.BATTERY_STATUS_NOT_CHARGING) result.put("charging", false);
+            }
+        } catch (RuntimeException unavailable) { /* Unsupported values remain unknown. */ }
+        call.resolve(result);
+    }
+
     /** A visible Drive Mode control adjusts only the Android media stream. */
     @PluginMethod public void adjustMediaVolume(PluginCall call) {
         Integer step = call.getInt("step");
@@ -172,8 +278,9 @@ public class TablohDrivePlugin extends Plugin {
 
     private void updateDriveScreen() {
         WebView view = getBridge() == null ? null : getBridge().getWebView();
-        if (view == null) return;
+        if (view == null) { restoreStandbyBrightness(); return; }
         String url = view.getUrl();
+        if (!foreground || !standbyScreenRequested || !isAutoHomeScreen(url)) restoreStandbyBrightness();
         view.setKeepScreenOn(foreground && ((driveScreenRequested && isDriveScreen(url))
                 || (standbyScreenRequested && isAutoHomeScreen(url))));
     }
@@ -191,6 +298,7 @@ public class TablohDrivePlugin extends Plugin {
 
     @Override protected void handleOnPause() {
         foreground = false;
+        standbyScreenRequested = false;
         updateDriveScreen();
         super.handleOnPause();
     }

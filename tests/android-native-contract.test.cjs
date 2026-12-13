@@ -265,7 +265,7 @@ test('AutoHome standby wake and device locking remain local, narrow, and opt-in'
  assert.match(plugin,/standbyScreenRequested && isAutoHomeScreen\(url\)/);
  assert.match(plugin,/driveScreenRequested && isDriveScreen\(url\)/);
  assert.match(plugin,/onPageStarted\(WebView view\)[\s\S]{0,310}standbyScreenRequested = false/);
- assert.match(plugin,/handleOnPause\(\)[\s\S]{0,100}foreground = false;[\s\S]{0,30}updateDriveScreen\(\)/);
+ assert.match(plugin,/handleOnPause\(\)[\s\S]{0,100}foreground = false;\s+standbyScreenRequested = false;\s+updateDriveScreen\(\)/);
  assert.match(plugin,/handleOnDestroy\(\)[\s\S]{0,135}standbyScreenRequested = false/);
  const lock=plugin.slice(plugin.indexOf('public void lockStandbyScreen'),plugin.indexOf('public void adjustMediaVolume'));
  assert.match(lock,/!foreground \|\| !standbyScreenRequested \|\| page == null \|\| !isAutoHomeScreen/);
