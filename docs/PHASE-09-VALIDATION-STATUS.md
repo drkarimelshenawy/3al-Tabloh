@@ -15,6 +15,10 @@ This is evidence for the review candidate, not an approval to release. App ID `c
 
 These checks do not cover every requirement in the original eight briefs. Do not compute a completion percentage by dividing test counts or treating historical audit rows as current.
 
+## Vehicle switch isolation
+
+The local inbox drops prior vehicle and trip notices on a Garage selection change. GPS, connectivity and battery notices remain on the device under their existing opt-in and expiry rules. No vehicle identifiers or notice history are sent to Drive or AppCore by this change.
+
 ## Final acceptance, after code stabilization
 
 1. Pin the specific candidate commit and approved test build. Record device, Android version, package ID, signer and SHA-256. Upgrade in place; an uninstall/reinstall is not a migration test.

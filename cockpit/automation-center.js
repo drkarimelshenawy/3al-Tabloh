@@ -166,7 +166,12 @@
   }
   rows.sort((a,b)=>a.at-b.at||a.id-b.id);rows=rows.slice(-30);
  }
- return Object.freeze({add,list,read:id=>{const row=rows.find(x=>x.id===id);if(row)row.read=true},readAll:()=>{for(const row of rows)row.read=true},setQuiet:value=>{quiet=value===true},clear:()=>{rows=[];last.clear()},restoreDevice,deviceSnapshot:()=>normalizeDeviceNotices(rows,clock())});
+ function clearVehicleContext(){
+  prune();
+  rows=rows.filter(row=>RETAINED_NOTICE_KINDS.includes(row.kind));
+  for(const kind of last.keys())if(!RETAINED_NOTICE_KINDS.includes(kind))last.delete(kind);
+ }
+ return Object.freeze({add,list,clearVehicleContext,read:id=>{const row=rows.find(x=>x.id===id);if(row)row.read=true},readAll:()=>{for(const row of rows)row.read=true},setQuiet:value=>{quiet=value===true},clear:()=>{rows=[];last.clear()},restoreDevice,deviceSnapshot:()=>normalizeDeviceNotices(rows,clock())});
 }
  function mount(win){
   const doc=win.document,panel=doc?.getElementById('gpsPanel');if(!panel||!core)return;
@@ -219,6 +224,7 @@
   const canReview=()=>running()&&panel.open&&inboxPanel.open&&stationary&&stationaryAt!==null&&Date.now()>=stationaryAt&&Date.now()-stationaryAt<=5000&&doc.body.dataset.drivingSafety!=='active';
   function drawInbox(){
    inboxHeading.textContent=say('مركز التنبيهات المحلية','Local notification center')+' ('+inbox.list('unread').length+')';
+   inboxClear.textContent=retainDevice?say('مسح التنبيهات الحالية والمحفوظة','Clear current and saved notices'):say('مسح تنبيهات الجلسة','Clear session notices');
    noticeList.replaceChildren();serviceLabel.hidden=quietLabel.hidden=retainedLabel.hidden=noticeStatus.hidden=noticeFilter.hidden=markAll.hidden=inboxClear.hidden=!canReview();
    if(!canReview())return;
    const titles={mil:say('لمبة الأعطال مضاءة؛ راجع الفحص بعد الركن','Check-engine light; review while parked'),'new-codes':say('كود محفوظ جديد مقارنة بالفحص السابق','Stored code not seen in previous scan'),disconnect:say('انقطاع محوّل OBD','OBD adapter disconnected')};
@@ -299,7 +305,7 @@
   doc.addEventListener('visibilitychange',()=>{reset();if(!doc.hidden){persistNotices();receive('network',win.navigator?.onLine)}});
   win.addEventListener('pagehide',reset);
   win.addEventListener('storage',e=>{if(e.key!==NOTICE_KEY)return;try{const saved=JSON.parse(e.newValue||'null');retainDevice=saved?.enabled===true;retainNotices.checked=retainDevice;inbox.restoreDevice(retainDevice?saved.rows:[]);drawInbox()}catch{retainDevice=false;retainNotices.checked=false;inbox.restoreDevice([]);drawInbox()}});
-  win.addEventListener('tabloh-active-vehicle',()=>{inbox.clear();persistNotices();reset()});
+  win.addEventListener('tabloh-active-vehicle',()=>{inbox.clearVehicleContext();persistNotices();reset();drawInbox()});
   doc.addEventListener('tabloh-cockpit-blocked',reset);
   if(win.MutationObserver&&doc.body)new win.MutationObserver(render).observe(doc.body,{attributes:true,attributeFilter:['data-driving-safety']});
   receive('network',win.navigator?.onLine);render();

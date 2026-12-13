@@ -77,3 +77,20 @@ test('optional retained notices are bounded, expiring and device-only',()=>{
  inbox.clear();assert.deepEqual(inbox.deviceSnapshot(),[]);
  assert.equal(normalizeDeviceNotices(Array.from({length:60},(_,i)=>({kind:'gps.lost',at:now-i,read:false})),now).length,30);
 });
+
+test('changing vehicles clears vehicle and trip notices but keeps redacted device history',()=>{
+ const now=8*86400000;
+ const inbox=createNoticeInbox(()=>now);
+ inbox.add('gps.lost',now);inbox.add('internet.lost',now);
+ inbox.add('mil',now);inbox.add('navigation.ended',now);inbox.add('suggest.trip.end',now);
+ const internet=inbox.list().find(row=>row.kind==='internet.lost');
+ inbox.read(internet.id);
+ const retained=inbox.deviceSnapshot();
+ inbox.clearVehicleContext();
+ assert.deepEqual(inbox.deviceSnapshot(),retained);
+ assert.deepEqual(inbox.list().map(row=>row.kind).sort(),['gps.lost','internet.lost']);
+ assert.equal(inbox.list().find(row=>row.kind==='internet.lost').id,internet.id);
+ assert.equal(inbox.list().find(row=>row.kind==='internet.lost').read,true);
+ assert.equal(inbox.add('gps.lost',now),false,'a device notification keeps its cooldown');
+ assert.equal(inbox.add('mil',now),true,'a new vehicle is not subject to prior vehicle cooldown');
+});
