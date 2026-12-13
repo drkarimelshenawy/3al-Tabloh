@@ -375,8 +375,8 @@
   const key='3al-tabloh:trip-preferences:v1';let prefs={statistics:true,route:false,background:false,extraNotifications:false,autoStart:false,endSuggestion:false,endStopMinutes:2};
   try{const saved=JSON.parse(root.localStorage.getItem(key)||'{}');for(const name of Object.keys(prefs))if(typeof prefs[name]==='boolean'&&typeof saved[name]==='boolean')prefs[name]=saved[name];prefs.endStopMinutes=normalizeEndStopMinutes(saved.endStopMinutes)}catch{}
   let endEvidence=createAutoTripEvidence({stationaryMs:prefs.endStopMinutes*60000});
-  let lastSummarySpeed=null,parkingFinishIntent=null;
-  const clearParkingIntent=()=>{parkingFinishIntent=null};
+  let lastSummarySpeed=null,parkingFinishIntent=null,parkingIntentEpoch=0;
+  const clearParkingIntent=()=>{parkingFinishIntent=null;parkingIntentEpoch++};
   const summarySafe=()=>!doc.hidden&&doc.body?.dataset.drivingSafety!=='active'&&(!cockpit||!!lastSummarySpeed&&Date.now()>=lastSummarySpeed.timestamp&&Date.now()-lastSummarySpeed.timestamp<=5000&&lastSummarySpeed.kmh<=2&&!['running','paused'].includes(current.phase));
   const endHint=doc.createElement('p');endHint.hidden=true;state.append(endHint);
   const clearEndHint=()=>{endEvidence.reset();endHint.hidden=true;endHint.textContent=''};
@@ -511,7 +511,7 @@
     }else text.textContent=s.error?String(s.error):active?`${s.vehicleLabel||s.vehicleId} · ${s.phase} · ${prefs.statistics?km.toFixed(2)+' km · '+minutes+' min · '+((s.durationMs||0)>0?(km*3600000/s.durationMs).toFixed(1):'0')+' km/h':''}${locationNotice}`:say('لا توجد رحلة نشطة. البدء يدوي افتراضيًا.','No active trip. Manual start is the default.');
     if(!cockpit&&recovery==='interrupted')text.append(doc.createTextNode(' · '+say('رحلة مستعادة في حالة توقف مؤقت؛ الاستئناف أو الإنهاء يدويًا.','Recovered paused trip; resume or finish manually.')));
     if(recovery==='unreadable')text.textContent=say('تعذرت قراءة حالة الرحلة؛ البيانات لم تُحذف. لا تبدأ رحلة جديدة قبل مراجعة الحالة.','Trip status unreadable; data was not deleted. Review status before starting another trip.');
-   }catch{eligible=false;clearEndHint();drawBar(current);if(cockpit&&!doc.hidden)root.dispatchEvent(new CustomEvent('tabloh-trip-summary',{detail:{error:true}}));text.textContent=say('تعذرت قراءة حالة الرحلة','Could not read trip state')}
+   }catch{eligible=false;clearParkingIntent();clearEndHint();drawBar(current);if(cockpit&&!doc.hidden)root.dispatchEvent(new CustomEvent('tabloh-trip-summary',{detail:{error:true}}));text.textContent=say('تعذرت قراءة حالة الرحلة','Could not read trip state')}
   }
   async function request(command,automatic=false,expectedVehicleId=null){
    if(busy)return;if(automatic&&(!autoContext()||!autoArmed||autoVehicle()!==expectedVehicleId||!autoEvidence.read(Date.now(),expectedVehicleId).moving))return;if(command==='finish'&&!root.confirm(say('إنهاء الرحلة وحفظها؟','Finish and save this trip?')))return;
@@ -537,8 +537,8 @@
      }
      extra={...(navigation||{}),vehicleId:vehicle.id,vehicleLabel:labelFor(vehicle),recordRoute:prefs.route,statistics:prefs.statistics,background:prefs.background,extraNotifications:prefs.extraNotifications};
     }
-    const finishIntent=command==='finish'&&cockpit&&doc.body.dataset.runtime==='drive'&&!doc.hidden&&['running','paused'].includes(current.phase)&&current.id&&current.vehicleId?{id:current.id,vehicleId:current.vehicleId,at:Date.now()}:null;
-    await control(command,extra);if(command==='finish'){parkingFinishIntent=finishIntent;autoArmed=false;autoEvidence.reset();try{root.localStorage.setItem(autoStopKey,String(Date.now()))}catch{}}text.textContent=say('طُلب الأمر؛ جارٍ التحقق من حالة الخدمة…','Command requested; checking service state…');
+    const finishIntent=command==='finish'&&cockpit&&doc.body.dataset.runtime==='drive'&&!doc.hidden&&['running','paused'].includes(current.phase)&&current.id&&current.vehicleId?{id:current.id,vehicleId:current.vehicleId,at:Date.now(),epoch:parkingIntentEpoch}:null;
+    await control(command,extra);if(command==='finish'){parkingFinishIntent=finishIntent&&finishIntent.epoch===parkingIntentEpoch&&!doc.hidden?finishIntent:null;autoArmed=false;autoEvidence.reset();try{root.localStorage.setItem(autoStopKey,String(Date.now()))}catch{}}text.textContent=say('طُلب الأمر؛ جارٍ التحقق من حالة الخدمة…','Command requested; checking service state…');
     setTimeout(()=>{void render();void refreshHistory()},500);
    }catch(error){const reasons={'precise-location-required':say('يلزم السماح بالموقع الدقيق.','Precise location permission is required.'),'notification-permission-required':say('يلزم السماح بإشعار الرحلة.','Trip notification permission is required.'),'vehicle-required':say('اختر مركبة من الجراج أولًا.','Choose a Garage vehicle first.'),'trip-already-active':say('توجد رحلة نشطة؛ أنهِها قبل بدء أخرى.','A trip is active; finish it before starting another.')};errorBox.textContent=say('تعذر تنفيذ الأمر: ','Could not execute: ')+(reasons[error.message]||error.message);if(quickStatus)quickStatus.textContent=errorBox.textContent}
    finally{busy=false;void render()}

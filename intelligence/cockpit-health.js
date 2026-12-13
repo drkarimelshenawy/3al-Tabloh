@@ -317,7 +317,19 @@
  const safe=()=>assistantEnabled()&&area.open&&panel.open&&(!outer||outer.open)&&!doc.hidden&&doc.body?.dataset.drivingSafety!=='active'&&!doc.documentElement.dataset.managedCockpitBlocked&&stationarity.fresh();
  function clear(){stationarity.disarm();prepared=null;report.value='';report.hidden=copy.hidden=true;out.replaceChildren();notice.textContent=''}
  const texts={location:['راجع دقة الموقع وصلاحياته بعد الركن. لا توقف الملاحة لإجراء الفحص.','While parked, review location accuracy and permission. Do not stop navigation to run a check.'],adapter:['راجع المحول وتغذيته وصلاحية الاتصال بعد الركن. لا ترسل أوامر للمركبة.','While parked, check adapter power and connection permissions. Do not send vehicle commands.'],offline:['راجع الخرائط التي نزلتها مسبقًا؛ اتصال الشبكة لا يثبت الوصول للإنترنت.','Review previously downloaded maps; network connectivity does not prove internet access.']};
- ask.onclick=()=>{if(!safe())return;clear();stationarity.arm();const items=assistantSuggestions(readings.read());for(const item of items){const p=doc.createElement('p');p.textContent=texts[item.id][en()?1:0];out.append(p)}if(!items.length){const p=doc.createElement('p');p.textContent=say('لا يوجد اقتراح مؤكد من الحالات الحالية؛ هذا لا يعني أن جميع الخدمات سليمة.','No suggestion supported by current observations; this is not an all-clear.');out.append(p)}};
+ ask.onclick=()=>{if(!safe())return;clear();stationarity.arm();const items=assistantSuggestions(readings.read());for(const item of items){const p=doc.createElement('p');p.textContent=texts[item.id][en()?1:0];out.append(p)}
+  if(items.some(item=>item.id==='location')&&readings.gpsDiagnostics?.().phase==='error-active'&&typeof win.TablohGpsScreen?.requestReviewedRecovery==='function'){
+   const retry=doc.createElement('button');retry.type='button';retry.textContent=say('إعادة محاولة GPS الحالية دون طلب صلاحيات','Retry current GPS session without permission prompts');out.append(retry);
+   retry.onclick=async()=>{
+    if(!safe()||!retry.isConnected||retry.disabled||readings.gpsDiagnostics?.().phase!=='error-active')return;
+    retry.disabled=true;const allowed=()=>safe()&&retry.isConnected;
+    try{const result=await win.TablohGpsScreen.requestReviewedRecovery(allowed);
+     if(allowed())notice.textContent=result==='requested'?say('تم طلب إعادة المحاولة؛ راجع قراءة الموقع الفعلية.','Retry requested; review the actual location reading.'):say('إعادة المحاولة غير متاحة أو لم تتأكد.','Retry unavailable or unconfirmed.');
+    }catch{if(allowed())notice.textContent=say('تعذرت إعادة المحاولة.','Retry could not be requested.')}
+    finally{retry.disabled=false}
+   };
+  }
+  if(!items.length){const p=doc.createElement('p');p.textContent=say('لا يوجد اقتراح مؤكد من الحالات الحالية؛ هذا لا يعني أن جميع الخدمات سليمة.','No suggestion supported by current observations; this is not an all-clear.');out.append(p)}};
  preview.onclick=()=>{if(!safe())return;clear();stationarity.arm();const result=win.TablohSupportReport.prepare(readings.read(),en()?'en':'ar');if(result.status!=='ready'){notice.textContent=say('لا توجد حالات حديثة كافية للتقرير.','No sufficient current observations.');return}prepared=result.text;report.value=prepared;report.hidden=false;copy.hidden=typeof win.navigator?.clipboard?.writeText!=='function';notice.textContent=say('التقرير محلي ومنقح. راجعه قبل النسخ؛ لا يتم إرساله.','Local redacted report. Review before copying; nothing is sent.');};
  copy.onclick=async()=>{if(!safe()||!prepared||report.value!==prepared)return;const text=prepared;try{await win.navigator.clipboard.writeText(text);if(safe()&&prepared===text)notice.textContent=say('تم نسخ التقرير.','Report copied.')}catch{if(safe()&&prepared===text)notice.textContent=say('تعذر النسخ؛ يمكنك تحديد النص بنفسك.','Copy failed; you can select the text manually.')}};
  win.addEventListener('tabloh-speed',e=>stationarity.update(e.detail));

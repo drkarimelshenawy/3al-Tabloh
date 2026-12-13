@@ -221,7 +221,7 @@
   const report=message=>{if(autoStatus&&stamp===autoGeneration&&!doc.hidden)autoStatus.textContent=message};
   if(!place){report(say('لم تُحفظ الركنة تلقائيًا: أدلة التوقف أو الموقع غير كافية.','Automatic parking skipped: insufficient stationary or location evidence.'));return}
   running=true;
-  const allowed=()=>stamp===autoGeneration&&autoVisible()&&!!autoEvidence.read(trip.endedAt);
+  const allowed=()=>{const latest=autoEvidence.read(trip.endedAt),now=Date.now();return stamp===autoGeneration&&autoVisible()&&!!latest&&place.timestamp<=now&&now-place.timestamp<=5000&&distance(place,latest)<=Math.min(25,place.accuracy+latest.accuracy)};
   try{
    const car=await vehicle(),log=root.TablohParkingLog;
    if(!allowed()||car.vehicleId!==trip.vehicleId||typeof log?.saveAfterTrip!=='function')throw Error('parking-unavailable');
