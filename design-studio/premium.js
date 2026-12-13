@@ -1,7 +1,7 @@
 /* Presentation only. All appearance changes go through the existing draft store. */
 (function(root) {
   'use strict';
-  const C=root.TablohDesignStudio, R=root.TablohStudioRender, I=root.TablohStudioInstruments;
+  const C=root.TablohDesignStudio, R=root.TablohStudioRender, I=root.TablohStudioInstruments, A=root.TablohProductionArt;
   const by=id=>document.getElementById(id);
   const svg=()=>document.createElementNS('http://www.w3.org/2000/svg','svg');
   const categories=[
@@ -44,7 +44,7 @@
     node.dataset.mode=t.mode;
   }
   function standby(host, p, t, tr, name) {
-    decorate(host,t); host.dataset.face=p.standby; host.dataset.background=p.background;
+    decorate(host,t); A.surface(host,p,t); host.dataset.face=p.standby; host.dataset.background=p.background;
     const label=document.createElement('small');
     label.textContent=tr('معاينة الانتظار','Standby preview')+' · '+name('standby',p.standby);
     const content=document.createElement('div');
@@ -71,6 +71,7 @@
       const art=document.createElement('div'); art.className='design-art';
       const t=C.resolve(active==='theme'?{...p,theme:value,gauge:'theme'}:p,dark);
       decorate(art,t);
+      if(active==='background') A.surface(art,{...p,background:value},t);
       if(['theme','gauge','rpmFace'].includes(active)) {
         const g=svg(), tach=active==='rpmFace';
         g.setAttribute('aria-hidden','true');
@@ -111,11 +112,11 @@
         active=id; by('gallery-search').value=''; render(state);
         by('design-library').scrollIntoView({block:'nearest'});
       },id===active);
-      b.dataset.control=id;b.prepend(icon(shape));return b;
+      b.dataset.control=id;b.prepend(A.icon({theme:'customize',gauge:'speed',rpmFace:'rpm'}[id],icon(shape)));return b;
     }).concat(['vehicle-library','settings'].map((id,i)=>{
       const a=document.createElement('a');a.href='#'+id;
       a.textContent=i?tr('الإعدادات','Settings'):tr('مكتبة المركبات','Vehicle library');
-      a.prepend(icon(i?I.icons.load:launcher[2][2]));return a;
+      a.prepend(A.icon(i?'settings':'garage',icon(i?I.icons.load:launcher[2][2])));return a;
     })));
     by('gallery-search').oninput=gallery;
     gallery();
@@ -135,8 +136,8 @@
     by('standby-title').textContent=tr('شاشة الانتظار','Standby');
     by('close-standby').textContent=tr('إغلاق','Close');
     by('open-standby').onclick=()=>{standby(by('standby-screen'),p,t,tr,name);dialog.showModal();};
-    by('launcher-preview').replaceChildren(...launcher.map(([ar,en,shape])=>{
-      const tile=document.createElement('div');tile.append(icon(shape),tr(ar,en));return tile;
+    by('launcher-preview').replaceChildren(...launcher.map(([ar,en,shape], index)=>{
+      const tile=document.createElement('div');tile.append(A.enabled(t)?A.icon(['navigation','music','car','settings'][index],icon(shape)):icon(shape),tr(ar,en));return tile;
     }));
     const vehicle=name('vehicle',p.vehicle);
     by('vehicle-detail-title').textContent=vehicle;
@@ -145,7 +146,7 @@
     decorate(by('vehicle-detail-art'),t);R.vehicle(by('vehicle-detail-art'),p,t);
     by('vehicle-angles').setAttribute('aria-label',tr('زوايا العرض','View angles'));
     by('vehicle-swatches').setAttribute('aria-label',tr('ألوان المركبة','Vehicle colors'));
-    fill(by('vehicle-angles'),(C.vehicles[p.vehicle].type==='car'?['side','front','rear','top']:['side','front','rear']).map(key=>{
+    fill(by('vehicle-angles'),C.views(p.vehicle).map(key=>{
       const b=button(name('view',key),()=>choose('view',key),p.view===key); b.dataset.control=key;return b;
     }));
     fill(by('vehicle-swatches'),Object.entries(C.colors).map(([key,color])=>{

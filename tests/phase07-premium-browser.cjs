@@ -91,11 +91,11 @@ async function checkLibraries(page) {
   await page.selectOption('#catalog-type','motorcycle');
   assert.equal(await page.locator('.catalog-card').count(),5);
   await page.locator('.catalog-card').first().click();
-  assert.equal(await page.locator('#vehicle-angles button').count(),3);
+  assert.equal(await page.locator('#vehicle-angles button').count(),4);
   await page.selectOption('#catalog-type','car');
   assert.equal(await page.locator('.catalog-card').count(),7);
   await page.locator('.catalog-card').first().click();
-  assert.equal(await page.locator('#vehicle-angles button').count(),4);
+  assert.equal(await page.locator('#vehicle-angles button').count(),5);
   await page.locator('#vehicle-angles [data-control="rear"]').click();
   await page.locator('#vehicle-swatches [data-control="blue"]').click();
   assert.equal(await page.locator('#field-color').inputValue(),'blue');

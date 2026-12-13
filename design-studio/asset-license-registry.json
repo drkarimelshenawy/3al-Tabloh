@@ -64,6 +64,15 @@
       "redistribution": "unchanged repository asset",
       "attribution": "3al-Tabloh",
       "size_bytes": 54144
+    },
+    {
+      "id": "premium-production-assets-v3",
+      "source": "design-studio/production-assets/manifest.json",
+      "author": "user-supplied candidate artwork; derived paint layers prepared for this review",
+      "license": "candidate art; legal and release review pending",
+      "redistribution": "standalone Phase 07 review only",
+      "attribution": "user handoff",
+      "size_bytes": 2059270
     }
   ],
   "excluded": [
