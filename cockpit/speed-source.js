@@ -32,13 +32,32 @@
  }
  return Object.freeze({observe,reset});
 }
- const api=Object.freeze({choose,MAX_AGE,latest,createSpeedWarning});root.TablohSpeedSource=api;
+ function createArbitrator(){
+  let selected=null,pending=null,lastMode=null;
+  const reset=()=>{selected=null;pending=null;lastMode=null};
+  function select(mode,readings,now=Date.now()){
+   if(mode!==lastMode){reset();lastMode=mode}
+   if(mode!=='auto'){selected=choose(mode,readings,now)?.source||null;return choose(mode,readings,now)}
+   const gps=choose('gps',readings,now),obd=choose('obd',readings,now);
+   // A missing current source always falls back immediately. Hold only recovery
+   // of the preferred source while GPS still has a valid reading.
+   if(!gps||!obd||selected!=='gps'){const value=obd||gps;selected=value?.source||null;pending=null;return value}
+   const at=readings.obd.timestamp;
+   if(!pending||at<pending.last||at-pending.last>5000)pending={first:at,last:at,count:1};
+   else if(at>pending.last){pending.last=at;pending.count++}
+   if(pending.count>=3&&pending.last-pending.first>=2000){selected='obd';pending=null;return obd}
+   return gps;
+  }
+  return Object.freeze({select,reset});
+ }
+ const api=Object.freeze({choose,MAX_AGE,latest,createSpeedWarning,createArbitrator});root.TablohSpeedSource=api;
  if(typeof module==='object'&&module.exports)module.exports=api;
  if(!root.document)return;
  root.document.addEventListener('DOMContentLoaded',()=>{
   const doc=root.document,panel=doc.getElementById('gpsPanel');if(!panel)return;
   const en=doc.documentElement.lang==='en',say=(a,b)=>en?b:a;
   let mode='auto',readings={},producers={gps:Object.create(null),obd:Object.create(null)},timer;
+  const arbitrator=createArbitrator();
   try{const saved=root.localStorage.getItem('3al-tabloh:speed-source:v1');if(MODES.includes(saved))mode=saved}catch{}
   const label=doc.createElement('label'),select=doc.createElement('select'),status=doc.createElement('p');
   label.textContent=say('مصدر السرعة','Speed source');
@@ -77,7 +96,7 @@
   };
   function render(){
    for(const source of ['gps','obd'])readings[source]=latest(source,producers[source]);
-   const current=choose(mode,readings),dial=doc.querySelector('.dial'),number=dial?.querySelector('.dial-inner b');
+   const current=arbitrator.select(mode,readings),dial=doc.querySelector('.dial'),number=dial?.querySelector('.dial-inner b');
    if(number)number.textContent=current?String(Math.round(current.kmh)):'—';
    dial?.setAttribute('aria-label',current?current.source.toUpperCase()+': '+Math.round(current.kmh)+' km/h':say('السرعة غير متاحة','Speed unavailable'));
    const description=doc.getElementById('gpsDescription');if(description)description.textContent=current?say('مصدر السرعة الحالي: ','Current speed source: ')+current.source.toUpperCase():say('لا توجد قراءة حديثة موثوقة.','No fresh reliable speed reading.');
@@ -93,8 +112,8 @@
   }
   select.addEventListener('change',()=>{mode=select.value;try{root.localStorage.setItem('3al-tabloh:speed-source:v1',mode)}catch{}render()});
   root.addEventListener('tabloh-speed-reading',event=>{const x=event.detail;if(!x||!Object.hasOwn(MAX_AGE,x.source))return;producers[x.source][typeof x.producer==='string'?x.producer:'default']=x;render()});
-  doc.addEventListener('visibilitychange',()=>{if(doc.hidden){readings={};producers={gps:Object.create(null),obd:Object.create(null)};clearInterval(timer);timer=null;render()}else{clearInterval(timer);timer=setInterval(render,1000);render()}});
-  root.addEventListener('pagehide',()=>{warning.reset();warningDisplay.hidden=true;warningDisplay.textContent='';readings={};producers={gps:Object.create(null),obd:Object.create(null)};selectedSample=null;clearInterval(timer);timer=null});
+  doc.addEventListener('visibilitychange',()=>{if(doc.hidden){arbitrator.reset();readings={};producers={gps:Object.create(null),obd:Object.create(null)};clearInterval(timer);timer=null;render()}else{clearInterval(timer);timer=setInterval(render,1000);render()}});
+  root.addEventListener('pagehide',()=>{arbitrator.reset();warning.reset();warningDisplay.hidden=true;warningDisplay.textContent='';readings={};producers={gps:Object.create(null),obd:Object.create(null)};selectedSample=null;clearInterval(timer);timer=null});
   root.addEventListener('pageshow',()=>{if(!timer&&!doc.hidden)timer=setInterval(render,1000)});
   timer=setInterval(render,1000);render();
  });
