@@ -51,8 +51,12 @@ const path=require('node:path'),http=require('node:http');
   await nickname.fill('Saved hospital');await nickname.locator('..').getByRole('button',{name:'Save',exact:true}).click();
   await panel.getByRole('button',{name:'Saved hospital',exact:true}).click();
   const quick=panel.locator('.tabloh-map-route-action');
-  await quick.click();await page.waitForFunction(()=>document.querySelector('.tabloh-map-route-action')?.textContent==='Start guidance');
-  assert.equal(routes,1);await quick.click();
+  // The current expanded map uses the planner's explicit Directions and Start actions.
+  await panel.getByRole('button',{name:'Directions',exact:true}).click();
+  const planStart=panel.locator('.tabloh-full-plan-action');
+  await panel.locator('.tabloh-nav-guidance[data-mode=preview]').waitFor();
+  await page.waitForFunction(()=>{const b=document.querySelector('.tabloh-full-plan-action');return b?.textContent==='Start'&&!b.hidden&&!b.disabled});
+  assert.equal(routes,1);await planStart.click();
   await panel.locator('.tabloh-nav-guidance[data-mode=live]').waitFor();
   await panel.locator('.tabloh-nav-turn-icon').waitFor();
   await page.evaluate(()=>driveTestFix(31.20025,30.03,90,8));
