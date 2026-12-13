@@ -45,12 +45,14 @@
   dial.append(hour,minute);clockHost.append(dial);
   const timeModes=new Map(['12','24'].map(format=>[format,new Intl.DateTimeFormat(doc.documentElement.lang,{hour:'2-digit',minute:'2-digit',hour12:format==='12'})]));
   function paintTime({epoch=Date.now(),originalText}={}){
-   const now=new Date(epoch);
-   if(clockPrefs.mode==='original')delete clockHost.dataset.proClock;else clockHost.dataset.proClock=clockPrefs.mode;
-   dial.hidden=clockPrefs.mode!=='analog';
+   const now=new Date(epoch),p=root.TablohAppearanceRuntime?.current('autohome')?.appearance;
+   const baseClock=clockPrefs;
+   const clockPrefsEffective=p?{mode:['analog','luxury','retro'].includes(p.clock)?'analog':p.clock==='large'?'large':p.clock==='minimal'?'compact':'digital',format:p.clockFormat,date:p.date}:baseClock;
+   if(clockPrefsEffective.mode==='original')delete clockHost.dataset.proClock;else clockHost.dataset.proClock=clockPrefsEffective.mode;
+   dial.hidden=clockPrefsEffective.mode!=='analog';
    time.classList.toggle('pro-home-clock-sr',!dial.hidden);
-   date.hidden=!clockPrefs.date;
-   if(clockPrefs.format!=='original')time.textContent=timeModes.get(clockPrefs.format).format(now);
+   date.hidden=!clockPrefsEffective.date;
+   if(clockPrefsEffective.format!=='original')time.textContent=timeModes.get(clockPrefsEffective.format).format(now);
    else if(originalText)time.textContent=originalText;
    if(!dial.hidden){hour.style.setProperty('--pro-angle',(now.getHours()%12*30+now.getMinutes()/2)+'deg');minute.style.setProperty('--pro-angle',now.getMinutes()*6+'deg')}
   }
@@ -173,7 +175,10 @@
    mapButton.hidden=id!=='classic'&&id!=='smart';
    doc.dispatchEvent(new CustomEvent('tabloh-pro-home-layout-changed',{detail:{layout:id}}));
   }
-  function cancelPreview(){if(cardDialog.open)cardDialog.close();draft=null;cardDraft=null;toolbar.hidden=true;apply(saved)}
+  const activeLayout=()=>root.TablohAppearanceRuntime?.current('autohome')?.appearance.layout||saved;
+  root.TablohProHomeAppearance=Object.freeze({canEdit:safe});
+  doc.addEventListener('tabloh-p7-appearance-changed',e=>{if(e.detail?.surface==='autohome'&&safe()){apply(activeLayout());paintTime(lastTick)}});
+  function cancelPreview(){if(cardDialog.open)cardDialog.close();draft=null;cardDraft=null;toolbar.hidden=true;apply(activeLayout())}
   toolbar.id='tablohProHomePreview';cancel.dataset.proHomeCancel='true';
   function show(){
    options.replaceChildren();
@@ -193,7 +198,7 @@
   save.onclick=()=>{
    if(!safe()||draft===null)return;
    try{if(cardDraft){const next={...savedCards,[draft]:cardDraft};root.localStorage.setItem(arrangementKey,JSON.stringify(next));savedCards=next}root.localStorage.setItem(KEY,draft)}catch{badge.textContent=t('تعذّر حفظ التصميم','Could not save this layout');return}
-   saved=draft;draft=null;cardDraft=null;toolbar.hidden=true;apply(saved);
+   if(root.TablohAppearanceRuntime?.current('autohome')){if(!root.TablohAppearanceRuntime.deactivate('autohome'))return;doc.dispatchEvent(new CustomEvent('tabloh-p7-appearance-changed',{detail:{surface:'autohome'}}));}saved=draft;draft=null;cardDraft=null;toolbar.hidden=true;apply(saved);
   };
   cancel.onclick=cancelPreview;
   root.addEventListener('resize',()=>{if(!frame)frame=root.requestAnimationFrame(()=>{frame=0;putCards(draft||saved)})});
@@ -216,7 +221,7 @@
   root.addEventListener('pagehide',()=>{if(draft!==null)cancelPreview()});
   root.addEventListener('tabloh-trip-summary',e=>{const phase=e.detail?.phase||e.detail?.state||e.detail?.status;tripActive=e.detail?.active===true||['running','recording','paused'].includes(phase);guard()});
   new MutationObserver(guard).observe(body,{attributes:true,attributeFilter:['data-driving-safety']});
-  apply(saved);guard();
+  apply(activeLayout());guard();
  }
  doc.addEventListener('tabloh-cockpit-ready',init);
  if(doc.readyState==='loading')doc.addEventListener('DOMContentLoaded',init,{once:true});else init();

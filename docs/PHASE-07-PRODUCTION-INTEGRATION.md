@@ -1,0 +1,6 @@
+# Phase 07 integration candidate
+Combined Phase 06 native review 8c9770d and isolated Phase 07 b8563c8 on a separate review branch; original branches and main untouched. Phase 08 is not merged: its ancestry differs by two Phase 06 commits.
+- Explicit opt-in saved appearance snapshot for app, Drive, AutoHome. Revert keeps original preferences. Live gauge mapped to existing approved gauge renderer; layout uses existing guarded owners; AutoHome clock uses real clock tick. Theme palette reused in Media Center and Vehicle Health, no duplicate services or simulated data. Full V3 artwork/face parity in live cockpit is not claimed.
+- App local and Google Drive backup use the shared backup builder and restore path. Only saved surface preferences; conflicts preserved, no personal photo bytes, activation or accounts. Journal sync remains separate. Existing owner and data replacement guards retained.
+- Studio packaged in web and Android outputs, offline entries included; bundled Asset Manager audit is explicit and checks hashes, type/dimensions. Download catalog remains approval-gated.
+- Candidate only; no release/version/signing changes. Android hardware, live Google account round trip, final reference matching, and performance acceptance require actual execution.

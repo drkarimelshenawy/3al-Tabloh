@@ -1,0 +1,17 @@
+/* Opt-in surface tokens. Never replace the live navigation, OBD or media DOM. */
+.p7-controls{display:grid;gap:8px;padding:12px;border:1px solid currentColor;border-radius:12px;margin-block:10px;min-width:0}
+.p7-controls p,.p7-controls small{margin:0;line-height:1.5}
+.p7-controls button{min-height:44px;text-align:start}
+:root[data-p7-surface=app]{--gpro-bg:var(--p7-bg)!important;--gpro-surface:var(--p7-surface)!important;--gpro-text:var(--p7-ink)!important;--gpro-muted:var(--p7-muted)!important;--gpro-accent:var(--p7-accent)!important;--gpro-border:var(--p7-edge)!important;--gpro-radius:var(--p7-radius)!important;--obd-bg:var(--p7-bg);--obd-panel:var(--p7-surface);--obd-surface:var(--p7-surface);--obd-text:var(--p7-ink);--obd-muted:var(--p7-muted);--obd-border:var(--p7-edge)}
+:root[data-p7-surface=app] :is(.screen,.sheet-shade) .primary{color:var(--p7-button-ink)}
+:root[data-p7-surface=app][data-p7-mode=light]{color-scheme:light}
+:root[data-p7-surface=app]:not([data-p7-mode=light]){color-scheme:dark}
+body[data-p7-surface=drive]{--drive-bg:var(--p7-bg)!important;--drive-floor:var(--p7-bg)!important;--drive-card:var(--p7-surface)!important;--drive-panel:var(--p7-surface)!important;--drive-ink:var(--p7-ink)!important;--drive-muted:var(--p7-muted)!important;--drive-stroke:var(--p7-edge)!important;--drive-trim:var(--p7-accent)!important;--drive-sheet:var(--p7-bg)!important;--live-gauge-ink:var(--p7-ink)!important;--live-gauge-muted:var(--p7-muted)!important;--live-gauge-accent:var(--p7-accent)!important;--live-gauge-card:var(--p7-surface)!important;--live-gauge-face:var(--p7-bg)!important}
+body[data-p7-surface=autohome]{--ah-bg:var(--p7-bg)!important;--ah-text:var(--p7-ink)!important;--ah-muted:var(--p7-muted)!important;--ah-accent:var(--p7-accent)!important;--ah-edge:var(--p7-edge)!important;--ah-chrome:var(--p7-bg)!important;--ah-tile:var(--p7-surface)!important;--ah-surface:var(--p7-surface)!important}
+body:is([data-p7-surface=drive],[data-p7-surface=autohome]){--cm-base:var(--p7-bg)!important;--cm-text:var(--p7-ink)!important;--cm-muted:var(--p7-muted)!important;--cm-accent:var(--p7-accent)!important;--cm-line:var(--p7-edge)!important;--cm-panel:var(--p7-surface)!important;--cm-tile:var(--p7-surface)!important;--cm-control:var(--p7-surface)!important;--cm-header:var(--p7-bg)!important}
+body[data-p7-surface] #obd-health{background:var(--p7-surface);color:var(--p7-ink);border-color:var(--p7-edge)}
+body[data-p7-surface] #media-center{background:var(--p7-surface);color:var(--p7-ink)}
+body[data-p7-theme=minimal] :is(.auto-cluster,.auto-vehicle,.precision-home-clock){box-shadow:none!important}
+body[data-p7-theme=retro] .precision-home-clock{font-family:Georgia,serif}
+body[data-p7-theme=motorsport] .auto-cluster{border-block-start:2px solid var(--p7-accent)}
+body[data-p7-mode=amoled]{background:#000!important}

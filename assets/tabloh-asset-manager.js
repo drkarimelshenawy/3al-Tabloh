@@ -313,5 +313,15 @@
   return Object.freeze({revision:manifest.revision,list:()=>Promise.all([...catalog.keys()].map(info)),info,read,download,
     pause:id=>stop(id,'download-paused'),cancel,remove});
  }
- return Object.freeze({EMPTY_MANIFEST,indexedStore,validateManifest,open});
+ async function verifyBundled(entry,blob,{subtle=root.crypto?.subtle,decoder=root.createImageBitmap?.bind(root)}={}){
+  if(!entry||typeof entry.path!=='string'||!/^(vehicles|paint|gauge-frames|clock-faces|materials|trims|icons|wallpapers)\/[a-z0-9-]+\.webp$/.test(entry.path)||!hashOK(entry.sha256)||!Number.isSafeInteger(entry.bytes)||entry.bytes<1||entry.bytes>LIMIT||!Number.isSafeInteger(entry.width)||!Number.isSafeInteger(entry.height)||entry.width<1||entry.height<1||entry.width*entry.height>MAX_PIXELS)throw e('bad-bundled-asset');
+  if(!(blob instanceof Blob)||blob.size!==entry.bytes||!subtle)throw e('wrong-size');
+  const bytes=await blob.arrayBuffer(),size=dimensions(bytes,'image/webp');
+  if(!size||size[0]!==entry.width||size[1]!==entry.height)throw e('wrong-image-type');
+  const hash=Array.from(new Uint8Array(await subtle.digest('SHA-256',bytes)),x=>x.toString(16).padStart(2,'0')).join('');
+  if(hash!==entry.sha256)throw e('hash-mismatch');
+  if(decoder){let image;try{image=await decoder(blob);if(image.width!==entry.width||image.height!==entry.height)throw e('invalid-image')}finally{image?.close?.()}}
+  return Object.freeze({path:entry.path,bytes:entry.bytes,verified:true});
+ }
+ return Object.freeze({EMPTY_MANIFEST,indexedStore,validateManifest,open,verifyBundled});
 });

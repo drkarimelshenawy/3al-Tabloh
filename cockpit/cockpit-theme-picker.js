@@ -26,9 +26,11 @@ const allowed=()=>!d.hidden&&d.body.dataset.drivingSafety!=='active';
 const t=(ar,en)=>d.documentElement.lang==='en'?en:ar;
 function local(){try{return global.localStorage}catch{return null}}
 function apply(){
- const theme=prefs?.theme||'original',gauge=prefs&&effective(currentMode,prefs);
+ const R=global.TablohAppearanceRuntime,pro=R?.current(currentMode);
+ const theme=pro?R.shell(currentMode,pro.tokens):prefs?.theme||'original',gauge=pro&&currentMode==='drive'?R.gauge(pro.appearance):prefs&&effective(currentMode,prefs);
+ R?.paint(d.body,currentMode,pro);
  const layoutGauge=currentMode==='drive'&&global.TablohCockpitLayout?.getState?.().gauge;
- const resolvedGauge=layoutGauge&&gauges.some(([id])=>id===layoutGauge)?effective('drive',{theme,gauge:layoutGauge}):gauge;
+ const resolvedGauge=pro?gauge:layoutGauge&&gauges.some(([id])=>id===layoutGauge)?effective('drive',{theme,gauge:layoutGauge}):gauge;
  const changed=(d.body.dataset.cockpitTheme||'original')!==theme||(d.body.dataset.cockpitGauge||null)!==resolvedGauge;
  if(theme==='original')delete d.body.dataset.cockpitTheme;else d.body.dataset.cockpitTheme=theme;
  if(resolvedGauge)d.body.dataset.cockpitGauge=resolvedGauge;else delete d.body.dataset.cockpitGauge;
@@ -38,10 +40,15 @@ function apply(){
  }
 }
 function sync(){
- host?.querySelectorAll('button[data-cockpit-choice]').forEach(b=>b.setAttribute('aria-pressed',String(prefs[b.dataset.cockpitChoice]===b.value)));
+ host?.querySelectorAll('button[data-cockpit-choice]').forEach(b=>b.setAttribute('aria-pressed',String(!global.TablohAppearanceRuntime?.current(currentMode)&&prefs[b.dataset.cockpitChoice]===b.value)));
 }
 function commit(type,value){
  if(!allowed())return false;
+ if(global.TablohAppearanceRuntime?.current(currentMode)){
+  const safe=currentMode==='drive'?global.TablohCockpitLayout?.canEdit?.():global.TablohProHomeAppearance?.canEdit?.();
+  if(safe!==true||!global.TablohAppearanceRuntime.deactivate(currentMode))return false;
+  d.dispatchEvent(new CustomEvent('tabloh-p7-appearance-changed',{detail:{surface:currentMode}}));
+ }
  // The existing appearance picker can intentionally supersede an editor override
  // only while it is safe to change the Drive layout.
  if(currentMode==='drive'&&type==='gauge'&&global.TablohCockpitLayout?.getState?.().gauge){
@@ -150,7 +157,10 @@ function init(){
   for(const [id,ar,en] of gauges){const b=control('gauge',id,t(ar,en));b.textContent=t(ar,en);buttons.append(b)}
   group.append(heading,buttons);host.append(group);
  }
- host.append(saveNotice);apply();sync();
+ host.append(saveNotice);
+ const R=global.TablohAppearanceRuntime;
+ R?.controls(host,mode,{studioPath:'../design-studio/index.html',allowed:()=>allowed()&&(mode==='drive'?global.TablohCockpitLayout?.canEdit?.()===true:global.TablohProHomeAppearance?.canEdit?.()===true),apply:()=>{apply();sync();d.dispatchEvent(new CustomEvent('tabloh-p7-appearance-changed',{detail:{surface:mode}}))}});
+ apply();sync();
 }
 global.TablohCockpitAppearance=Object.freeze({
  driveGaugeOptions:()=>gauges.map(row=>row.slice()),

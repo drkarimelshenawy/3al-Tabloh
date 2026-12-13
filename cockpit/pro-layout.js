@@ -106,7 +106,7 @@
   for(const id of Object.keys(profiles))if(raw?.profiles?.[id])saved[id]=normalize({...raw.profiles[id],layout:id});
   if(Object.hasOwn(profiles,raw?.selected))selected=raw.selected;
  }catch{}
- function getState(layout=selected){return normalize(saved[layout]||{layout});}
+ function getState(layout){const pro=root.TablohAppearanceRuntime?.current('drive');const id=layout??pro?.appearance.layout??selected;return normalize(saved[id]||{layout:id});}
  function canEdit(){
   return doc.body?.dataset.runtime==='drive'&&editingAllowed({hidden:doc.hidden,safety:doc.body.dataset.drivingSafety==='active',active:navActive||tripActive,unresolvedMotion,readings});
  }
@@ -176,7 +176,7 @@
   const next={...saved,[state.layout]:state};
   try{root.localStorage.setItem(KEY,JSON.stringify({selected:state.layout,profiles:next}));}
   catch{return false;}
-  saved=next;selected=state.layout;return apply();
+  saved=next;selected=state.layout;if(root.TablohAppearanceRuntime?.current('drive')){if(!root.TablohAppearanceRuntime.deactivate('drive'))return false;doc.dispatchEvent(new root.CustomEvent('tabloh-p7-appearance-changed',{detail:{surface:'drive'}}));}return apply();
  }
  function update(patch={}){
   if(!patch||typeof patch!=='object'||(patch.layout!==undefined&&!Object.hasOwn(profiles,patch.layout)))return false;
@@ -224,6 +224,7 @@
  }
  if(doc.readyState==='loading')doc.addEventListener('DOMContentLoaded',()=>root.queueMicrotask(mount),{once:true});
  else root.queueMicrotask(mount);
+ doc.addEventListener('tabloh-p7-appearance-changed',e=>{if(e.detail?.surface==='drive'&&canEdit())apply()});
  doc.addEventListener('tabloh-cockpit-ready',mount);
  doc.addEventListener('tabloh-cockpit-visible',mount);
 })(typeof globalThis!=='undefined'?globalThis:this);
