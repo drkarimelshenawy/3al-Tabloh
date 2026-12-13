@@ -112,6 +112,16 @@ const routed={distance:270,duration:40,geometry:{type:'LineString',coordinates:l
  assert.ok(Math.hypot(pinched.x-pivot.x,pinched.y-pivot.y)<4,'touch zoom stays on vehicle');
  while(await page.evaluate(()=>maps[1].getZoom())>zoom)await full.locator('.leaflet-control-zoom-out').click();
 
+ // Establish a visible loaded-tile baseline at the restored zoom before
+ // measuring bearing-only continuity. Keep the every-sample assertion below.
+ await page.waitForFunction(()=>{
+  const box=maps[1].getContainer().getBoundingClientRect();
+  return [...maps[1].getContainer().querySelectorAll('.leaflet-tile-loaded')].some(img=>{
+   const r=img.getBoundingClientRect();
+   return img.naturalWidth>0&&r.bottom>box.top&&r.top<box.bottom&&r.right>box.left&&r.left<box.right;
+  });
+ },null,{timeout:4000});
+
  // Follow a sharp bend and two consistent reverse-heading fixes. Monitor the anchor throughout,
  // including frames where Leaflet's rotate plugin formerly reset the entire base view.
  const beat=async(lat,lon,h)=>{
