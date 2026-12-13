@@ -112,3 +112,10 @@ test('production trip gate uses selected source acquisition timestamp and checks
  assert.ok(trip.includes("autoEvidence.read(Date.now(),expectedVehicleId).moving"));
  assert.ok(trip.includes("request('start',true,vehicleId)"));
 });
+
+test('native first-use empty state is idle, but interrupted and invalid states are not',()=>{
+ const {autoTripIdle}=require('../assets/trip-session.js');
+ assert.equal(autoTripIdle({}),true);
+ assert.equal(autoTripIdle({phase:'finished',id:'old-trip'}),true);
+ for(const state of [null,[],{error:'trip-storage-unreadable'},{phase:'paused',interrupted:true},{phase:'running'},{id:'unknown'},{phase:'unexpected'}])assert.equal(autoTripIdle(state),false);
+});
