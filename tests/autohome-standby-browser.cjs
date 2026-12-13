@@ -48,7 +48,7 @@ const layouts=[['signature',1280,640,'ar'],['mono',390,844,'en'],['night',640,24
    });
    assert.equal(geo.bg,'rgb(0, 0, 0)');
    assert.equal(geo.tapBg,'rgba(0, 0, 0, 0)');assert.equal(geo.tapImage,'none');
-   assert.ok(geo.box.width>=width-1&&geo.box.height>=height-1&&geo.watch.height>20&&geo.watch.top>=0&&geo.watch.bottom<=height);
+   assert.ok(geo.box.width>=width-1&&geo.box.height>=height-1&&geo.watch.height>20&&geo.watch.top>=0&&geo.watch.bottom<=height,JSON.stringify({theme,width,height,geo}));
    if(theme==='night')assert.ok(geo.watch.y+geo.watch.height/2>height*.55,'Night belongs low in the display');
    if(theme==='signature')assert.equal(await dialog.locator('.standby-analog i').count(),63);
    if(theme==='split')assert.equal(await dialog.locator('.standby-split span').count(),2);

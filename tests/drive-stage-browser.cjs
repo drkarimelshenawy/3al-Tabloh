@@ -58,7 +58,7 @@ const path=require('node:path'),http=require('node:http');
       const box=s=>{const r=stage.querySelector(s).getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,right:r.right,bottom:r.bottom}};
       return {stage:stage.clientWidth,full:stage.scrollWidth,stageHeight:stage.clientHeight,scrollHeight:stage.scrollHeight,map:box('.auto-nav'),dial:box('.auto-cluster'),car:box('.auto-vehicle'),media:box('.auto-media'),trip:box('.portrait-trip-bar'),play:box('[data-auto-action="play"]'),volume:box('.portrait-media-volume')};
      });
-     assert.ok(portrait.map.w>=portrait.stage*.94 && portrait.map.bottom<=portrait.trip.y);
+     assert.ok(portrait.map.w>=portrait.stage*.94 && portrait.map.bottom<=portrait.trip.y,JSON.stringify({w,h,portrait}));
      assert.equal(portrait.dial.y,portrait.media.y);
      assert.ok(portrait.trip.bottom<=portrait.media.y && portrait.media.right<=portrait.dial.x);
      assert.equal(portrait.car.h,0,'portrait must not show the duplicate vehicle card');

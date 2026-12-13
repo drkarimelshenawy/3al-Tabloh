@@ -39,11 +39,11 @@ const html=fs.readFileSync('cockpit/index.html','utf8').replace(/<script\b[^>]*>
    assert.equal(await input.isVisible(),false);
    await panel.locator('.tabloh-map-back').click();
    assert.equal(await panel.evaluate(x=>x.open),false);
-   assert.equal(await mapButton.evaluate(x=>document.activeElement===x),true);
+   assert.equal(await page.locator('.nav-compass').evaluate(x=>document.activeElement===x),true,'focus returns to the actual card trigger');
    await searchButton.click();await input.waitFor();
    assert.equal(await panel.evaluate(x=>x.classList.contains('tabloh-map-expanded')),false);
    await input.fill('دمنهور');
-   await panel.getByRole('button',{name:'إعدادات الملاحة',exact:true}).click();await prefs.waitFor();
+   await settingsButton.click();await prefs.waitFor();
    assert.equal(await prefs.locator('#navDestination').count(),0);
    await prefs.getByRole('button',{name:'إغلاق',exact:true}).click();
    await prefs.waitFor({state:'hidden'});assert.equal(await input.inputValue(),'دمنهور');

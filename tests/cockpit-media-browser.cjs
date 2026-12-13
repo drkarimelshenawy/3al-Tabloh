@@ -23,7 +23,7 @@ const server=http.createServer((req,res)=>{
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   const url='http://127.0.0.1:'+server.address().port+'/cockpit/index.html?mode='+mode;
   await page.goto(url);await page.waitForSelector('.auto-media .precision-seek');
-  await page.locator('.auto-media .precision-media-source').click();await page.waitForSelector('.smart-media-dialog[open]');
+  await page.locator('.auto-media .precision-media-source').click().catch(async error=>{console.error(await page.locator('.auto-stage').evaluate(el=>[...el.children].map(n=>({class:n.className,rect:n.getBoundingClientRect().toJSON(),grid:getComputedStyle(n).gridArea}))));throw error});await page.waitForSelector('.smart-media-dialog[open]');
   await page.locator('.smart-media-dialog button').filter({hasText:/اختيار ملف صوتي|Choose a local audio file/}).click();
   await page.locator('#mediaLocalFile').setInputFiles({name:'sample.wav',mimeType:'audio/wav',buffer:wave});
   const aud=page.locator('#mediaPlayer'),seek=page.locator('.precision-seek'),btn=page.locator('.auto-media [data-auto-action=play]');

@@ -666,16 +666,18 @@
    if(quickPanel.hidden&&panel.classList.contains('tabloh-map-expanded')){panel.classList.remove('tabloh-map-show-options');openPicker.setAttribute('aria-expanded','false');resizeMap();}
    syncPlan();void previewRoute();
   }
+  let destinationDraft='';
+  input.addEventListener('input',()=>{if(searchTarget==='destination')destinationDraft=input.value.slice(0,256)});
   function restoreDestinationField(){
    searchTarget='destination';editingDestination=false;input.placeholder=say('رايح فين؟','Where to?');
-   input.value=selectedText;results.replaceChildren();setSearchStatus('');
+   input.value=destinationDraft||selectedText;results.replaceChildren();setSearchStatus('');
   }
   function showPlanSearch(target){
    if(!safe()||guiding)return;
    searchGeneration++;searchRequest?.abort();searchRequest=null;search.disabled=false;
    searchTarget=target;editingDestination=target==='destination';pinTarget=target;originChoices.hidden=true;results.replaceChildren();setSearchStatus('');
    input.placeholder=target==='start'?say('ابدأ منين؟','Where from?'):say('رايح فين؟','Where to?');
-   input.value=target==='start'?'':selectedText;
+   input.value=target==='start'?'':destinationDraft||selectedText;
    if(quickPanel.hidden&&panel.classList.contains('tabloh-map-expanded')){setRouteChoicesOpen(false);panel.classList.add('tabloh-map-show-options');openPicker.setAttribute('aria-expanded','true');resizeMap();}
    syncPlan();
   }
@@ -2111,7 +2113,7 @@
    map.on('zoomend',()=>{autoZoomPending=false});
    syncMapVisibility();
   }
-  function select(point,label){if(!core.valid(point))return;destination=point;invalidateRoute();renderPlaces();
+  function select(point,label){if(!core.valid(point))return;destinationDraft='';destination=point;invalidateRoute();renderPlaces();
    if(nativeMap)nativeMap.destination();
    else{
     marker?.remove();marker=L.circleMarker([point[1],point[0]],{renderer:routeRenderer,radius:8,color:'#ff515d',fillOpacity:.8}).addTo(map);

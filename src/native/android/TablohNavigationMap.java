@@ -40,6 +40,7 @@ import org.maplibre.android.style.layers.LineLayer;
 import org.maplibre.android.style.layers.FillExtrusionLayer;
 import org.maplibre.android.style.sources.GeoJsonSource;
 import org.json.JSONArray;
+import org.maplibre.android.style.layers.Property;
 import static org.maplibre.android.style.layers.PropertyFactory.*;
 
 /** One renderer for the navigation panel, independent of the existing location subscription. */
@@ -680,7 +681,7 @@ final class TablohNavigationMap {
         if (style == null) return;
         for (String id : new String[]{"building-3d", "tabloh-building-3d"}) {
             org.maplibre.android.style.layers.Layer layer = style.getLayer(id);
-            if (layer instanceof FillExtrusionLayer) layer.setProperties(visibility(showBuildings ? "visible" : "none"));
+            if (layer instanceof FillExtrusionLayer) layer.setProperties(visibility(showBuildings ? Property.VISIBLE : Property.NONE));
         }
     }
 
@@ -693,7 +694,7 @@ final class TablohNavigationMap {
             .withFilter(Expression.all(Expression.has("render_height"), Expression.has("render_min_height")))
             .withProperties(fillExtrusionColor(darkMap ? 0xff566c86 : 0xffc9bcc0),
                 fillExtrusionHeight(Expression.get("render_height")), fillExtrusionBase(Expression.get("render_min_height")),
-                fillExtrusionOpacity(0.83f), visibility(showBuildings ? "visible" : "none"));
+                fillExtrusionOpacity(0.83f), visibility(showBuildings ? Property.VISIBLE : Property.NONE));
         buildings.setMinZoom(15f);
         // Insert below main road labels where possible. Route and vehicle layers are added next.
         String before = loaded.getLayer("highway-name-major") != null ? "highway-name-major" : "highway_name_other";
@@ -728,23 +729,23 @@ final class TablohNavigationMap {
             }
             loaded.addSource(new GeoJsonSource("tabloh-offline-roads", roads));
             loaded.addLayer(new LineLayer("tabloh-offline-roads", "tabloh-offline-roads").withProperties(
-                lineColor(0xff637482), lineWidth(2f), lineCap("round"), lineJoin("round")));
+                lineColor(0xff637482), lineWidth(2f), lineCap(Property.LINE_CAP_ROUND), lineJoin(Property.LINE_JOIN_ROUND)));
             loaded.addSource(new GeoJsonSource("tabloh-route-alternatives", alternatives));
             loaded.addLayer(new LineLayer("tabloh-route-alternatives", "tabloh-route-alternatives").withProperties(
-                lineColor(alternativeRouteColor()), lineWidth(5f), lineDasharray(new Float[]{2f, 1.5f}), lineCap("round"), lineJoin("round")));
+                lineColor(alternativeRouteColor()), lineWidth(5f), lineDasharray(new Float[]{2f, 1.5f}), lineCap(Property.LINE_CAP_ROUND), lineJoin(Property.LINE_JOIN_ROUND)));
             loaded.addSource(new GeoJsonSource("tabloh-route", route));
             loaded.addSource(new GeoJsonSource("tabloh-route-remaining", remainingRoute));
             loaded.addSource(new GeoJsonSource("tabloh-destination", destination));
             loaded.addSource(new GeoJsonSource("tabloh-origin", origin));
             loaded.addSource(new GeoJsonSource("tabloh-vehicle", vehicle));
             loaded.addLayer(new LineLayer("tabloh-route-outline", "tabloh-route").withProperties(
-                lineColor(routeOutlineColor()), lineWidth(10f), lineCap("round"), lineJoin("round")));
+                lineColor(routeOutlineColor()), lineWidth(10f), lineCap(Property.LINE_CAP_ROUND), lineJoin(Property.LINE_JOIN_ROUND)));
             loaded.addLayer(new LineLayer("tabloh-route", "tabloh-route").withProperties(
-                lineColor(routeColor()), lineWidth(6f), lineCap("round"), lineJoin("round")));
+                lineColor(routeColor()), lineWidth(6f), lineCap(Property.LINE_CAP_ROUND), lineJoin(Property.LINE_JOIN_ROUND)));
             loaded.addLayer(new LineLayer("tabloh-route-remaining-outline", "tabloh-route-remaining").withProperties(
-                lineColor(routeOutlineColor()), lineWidth(10f), lineCap("round"), lineJoin("round")));
+                lineColor(routeOutlineColor()), lineWidth(10f), lineCap(Property.LINE_CAP_ROUND), lineJoin(Property.LINE_JOIN_ROUND)));
             loaded.addLayer(new LineLayer("tabloh-route-remaining", "tabloh-route-remaining").withProperties(
-                lineColor(routeColor()), lineWidth(6f), lineCap("round"), lineJoin("round")));
+                lineColor(routeColor()), lineWidth(6f), lineCap(Property.LINE_CAP_ROUND), lineJoin(Property.LINE_JOIN_ROUND)));
             updateRoutePalette();
             loaded.addLayer(new CircleLayer("tabloh-origin", "tabloh-origin").withProperties(
                 circleColor(0xff6e4aa0), circleRadius(7f), circleStrokeWidth(2f), circleStrokeColor(Color.WHITE)));
@@ -758,7 +759,7 @@ final class TablohNavigationMap {
             loaded.addLayer(new SymbolLayer("tabloh-vehicle-direction", "tabloh-vehicle")
                 .withFilter(Expression.has("bearing"))
                 .withProperties(iconImage(Expression.get("icon")), iconRotate(Expression.get("bearing")),
-                    iconRotationAlignment("map"), iconPitchAlignment("viewport"), iconAllowOverlap(true), iconIgnorePlacement(true)));
+                    iconRotationAlignment(Property.ICON_ROTATION_ALIGNMENT_MAP), iconPitchAlignment(Property.ICON_PITCH_ALIGNMENT_VIEWPORT), iconAllowOverlap(true), iconIgnorePlacement(true)));
             map.getUiSettings().setAttributionEnabled(!offline);
             applyPendingCamera();
         });
