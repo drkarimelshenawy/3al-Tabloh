@@ -12,6 +12,18 @@ import android.os.storage.StorageManager;
 import android.os.storage.StorageVolume;
 import java.io.FileNotFoundException;
 import java.io.IOException;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
+import android.content.UriPermission;
+import android.util.AtomicFile;
+import org.json.JSONArray;
+import org.json.JSONObject;
+import androidx.media3.common.MediaMetadata;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -47,6 +59,13 @@ public final class TablohLocalPlaybackService extends MediaSessionService {
     private CancellationSignal storageProbe;
     private float musicLevel = 0.7f;
     private float musicFactor = 1f;
+    private final Runnable checkpoint = new Runnable() {
+        @Override public void run() {
+            if (session == null) return;
+            RememberedQueue.checkpoint(TablohLocalPlaybackService.this, session.getPlayer());
+            main.postDelayed(this, 5000L);
+        }
+    };
 
     // Same-process bridge, called only on the main looper. No service start or playback command.
     static void setMusicLevel(float level) {
@@ -84,6 +103,7 @@ public final class TablohLocalPlaybackService extends MediaSessionService {
         MediaItem now = player.getCurrentMediaItem();
         if (now == null || !now.mediaId.equals(expected.mediaId)) return;
         reselectRequired = true;
+        RememberedQueue.checkpoint(this, player);
         player.pause();
         player.stop();
         player.clearMediaItems();
@@ -178,6 +198,7 @@ public final class TablohLocalPlaybackService extends MediaSessionService {
                         return Futures.immediateFuture(new SessionResult(SessionResult.RESULT_ERROR_NOT_SUPPORTED));
                     }
                     Player local = mediaSession.getPlayer();
+                    RememberedQueue.forget(TablohLocalPlaybackService.this);
                     local.pause();
                     local.stop();
                     local.clearMediaItems();
@@ -191,6 +212,11 @@ public final class TablohLocalPlaybackService extends MediaSessionService {
         applyVolume();
         running = true;
         player.addListener(new Player.Listener() {
+            @Override public void onEvents(Player p, Player.Events events) {
+                if (events.contains(Player.EVENT_PLAY_WHEN_READY_CHANGED) || events.contains(Player.EVENT_POSITION_DISCONTINUITY)
+                        || events.contains(Player.EVENT_REPEAT_MODE_CHANGED) || events.contains(Player.EVENT_SHUFFLE_MODE_ENABLED_CHANGED))
+                    RememberedQueue.checkpoint(TablohLocalPlaybackService.this, p);
+            }
             @Override public void onPlayerError(PlaybackException error) {
                 MediaItem failed = player.getCurrentMediaItem();
                 if (failed != null && currentSource(player) != null && isSourceReadFailure(error)) {
@@ -199,6 +225,143 @@ public final class TablohLocalPlaybackService extends MediaSessionService {
             }
         });
         watchMountedStorage(player);
+        main.postDelayed(checkpoint, 5000L);
+    }
+
+
+    /** One opt-in SAF queue in app-private no-backup storage. Never exported to the WebView. */
+    static final class RememberedQueue {
+        private static final int READ = Intent.FLAG_GRANT_READ_URI_PERMISSION;
+        private static AtomicFile file(Context c) {
+            return new AtomicFile(new File(c.getNoBackupFilesDir(), "tabloh-local-queue-v1.json"));
+        }
+        static synchronized JSONObject read(Context c) {
+            try {
+                byte[] bytes = file(c).readFully();
+                if (bytes.length > 262144) return null;
+                JSONObject data = new JSONObject(new String(bytes, StandardCharsets.UTF_8));
+                return data.optInt("version") == 1 ? data : null;
+            } catch (Exception invalid) { return null; }
+        }
+        private static boolean write(Context c, JSONObject data) {
+            AtomicFile target = file(c);
+            FileOutputStream stream = null;
+            try {
+                byte[] bytes = data.toString().getBytes(StandardCharsets.UTF_8);
+                if (bytes.length > 262144) return false;
+                stream = target.startWrite();
+                stream.write(bytes);
+                target.finishWrite(stream);
+                return true;
+            } catch (Exception failure) {
+                if (stream != null) target.failWrite(stream);
+                return false;
+            }
+        }
+        private static Set<Uri> uris(JSONObject data, String key) {
+            Set<Uri> set = new LinkedHashSet<>();
+            JSONArray values = data == null ? null : data.optJSONArray(key);
+            if (values != null) for (int i=0; i<Math.min(30, values.length()); i++) {
+                Uri uri = Uri.parse(values.optString(i));
+                if ("content".equals(uri.getScheme())) set.add(uri);
+            }
+            return set;
+        }
+        private static JSONArray array(Set<Uri> values) {
+            JSONArray out = new JSONArray();
+            for (Uri uri : values) out.put(uri.toString());
+            return out;
+        }
+        private static Set<Uri> granted(Context c) {
+            Set<Uri> out = new LinkedHashSet<>();
+            for (UriPermission grant : c.getContentResolver().getPersistedUriPermissions())
+                if (grant.isReadPermission()) out.add(grant.getUri());
+            return out;
+        }
+        private static void release(Context c, Set<Uri> owned, Set<Uri> keep) {
+            for (Uri uri : owned) if (!keep.contains(uri)) {
+                try { c.getContentResolver().releasePersistableUriPermission(uri, READ); }
+                catch (RuntimeException ignored) { }
+            }
+        }
+        static synchronized boolean remember(Context c, List<MediaItem> items, Uri tree, int flags) {
+            if ((flags & READ) == 0 || (flags & Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION) == 0
+                    || items.isEmpty() || items.size() > 30) return false;
+            JSONObject old = read(c);
+            Set<Uri> oldOwned = uris(old, "owned"), acquired = new LinkedHashSet<>(), wanted = new LinkedHashSet<>();
+            try {
+                JSONArray tracks = new JSONArray();
+                for (MediaItem item : items) {
+                    if (item.localConfiguration == null) throw new IllegalArgumentException();
+                    Uri uri = item.localConfiguration.uri;
+                    if (!"content".equals(uri.getScheme())) throw new IllegalArgumentException();
+                    wanted.add(tree == null ? uri : tree);
+                    tracks.put(new JSONObject().put("uri", uri.toString()).put("id", item.mediaId)
+                        .put("title", item.mediaMetadata.title == null ? "" : item.mediaMetadata.title.toString())
+                        .put("type", item.localConfiguration.mimeType));
+                }
+                Set<Uri> existing = granted(c);
+                for (Uri uri : wanted) if (!existing.contains(uri)) {
+                    c.getContentResolver().takePersistableUriPermission(uri, READ);
+                    acquired.add(uri);
+                }
+                if (!granted(c).containsAll(wanted)) throw new SecurityException();
+                Set<Uri> owned = new LinkedHashSet<>(oldOwned);
+                owned.retainAll(wanted); owned.addAll(acquired);
+                JSONObject record = new JSONObject().put("version", 1).put("tracks", tracks)
+                    .put("grants", array(wanted)).put("owned", array(owned))
+                    .put("index", 0).put("positionMs", 0).put("repeat", false).put("shuffle", false);
+                if (!write(c, record)) throw new IOException();
+                release(c, oldOwned, wanted);
+                return true;
+            } catch (Exception denied) {
+                release(c, acquired, oldOwned);
+                return false;
+            }
+        }
+        static synchronized void forget(Context c) {
+            JSONObject old = read(c);
+            file(c).delete();
+            release(c, uris(old, "owned"), new LinkedHashSet<>());
+        }
+        static synchronized void checkpoint(Context c, Player player) {
+            JSONObject record = read(c);
+            if (record == null || player.getMediaItemCount() == 0) return;
+            JSONArray tracks = record.optJSONArray("tracks");
+            if (tracks == null || tracks.length() != player.getMediaItemCount()) return;
+            try {
+                for (int i=0; i<tracks.length(); i++)
+                    if (!tracks.getJSONObject(i).getString("id").equals(player.getMediaItemAt(i).mediaId)) return;
+                int index = player.getCurrentMediaItemIndex();
+                long position = Math.max(0L, Math.min(86400000L, player.getCurrentPosition()));
+                boolean repeat = player.getRepeatMode() != Player.REPEAT_MODE_OFF, shuffle = player.getShuffleModeEnabled();
+                if (record.optInt("index") == index && record.optLong("positionMs") == position
+                        && record.optBoolean("repeat") == repeat && record.optBoolean("shuffle") == shuffle) return;
+                record.put("index", index).put("positionMs", position).put("repeat", repeat).put("shuffle", shuffle);
+                write(c, record);
+            } catch (Exception invalid) { }
+        }
+        static List<MediaItem> validate(Context c, JSONObject record) throws Exception {
+            Set<Uri> grants = uris(record, "grants");
+            if (grants.isEmpty() || !granted(c).containsAll(grants)) throw new SecurityException();
+            JSONArray tracks = record.getJSONArray("tracks");
+            if (tracks.length() < 1 || tracks.length() > 30) throw new IOException();
+            List<MediaItem> items = new ArrayList<>();
+            for (int i=0; i<tracks.length(); i++) {
+                JSONObject entry = tracks.getJSONObject(i);
+                Uri uri = Uri.parse(entry.getString("uri"));
+                String id = entry.getString("id"), type = entry.optString("type");
+                if (!"content".equals(uri.getScheme()) || !id.matches("[a-zA-Z0-9-]{1,48}") || !type.startsWith("audio/"))
+                    throw new IOException();
+                // Only documents previously selected; no directory rescans or remote URL imports.
+                try (ParcelFileDescriptor fd = c.getContentResolver().openFileDescriptor(uri, "r")) {
+                    if (fd == null) throw new IOException();
+                }
+                items.add(new MediaItem.Builder().setUri(uri).setMimeType(type).setMediaId(id)
+                    .setMediaMetadata(new MediaMetadata.Builder().setTitle(entry.optString("title")).build()).build());
+            }
+            return items;
+        }
     }
 
     @Override public MediaSession onGetSession(MediaSession.ControllerInfo controllerInfo) {
@@ -209,6 +372,8 @@ public final class TablohLocalPlaybackService extends MediaSessionService {
         running = false;
         if (current == this) current = null;
         main.removeCallbacks(restoreVolume);
+        main.removeCallbacks(checkpoint);
+        if (session != null) RememberedQueue.checkpoint(this, session.getPlayer());
         if (stopWatchingStorage != null) {
             try { stopWatchingStorage.run(); } catch (RuntimeException ignored) { }
             stopWatchingStorage = null;
