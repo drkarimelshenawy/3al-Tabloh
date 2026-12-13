@@ -220,7 +220,7 @@
    if(root.TablohAppearanceRuntime?.current('autohome')){if(!root.TablohAppearanceRuntime.deactivate('autohome'))return;doc.dispatchEvent(new CustomEvent('tabloh-p7-appearance-changed',{detail:{surface:'autohome'}}));}saved=draft;draft=null;cardDraft=null;toolbar.hidden=true;apply(saved);
   };
   cancel.onclick=cancelPreview;
-  root.addEventListener('resize',()=>{if(!frame)frame=root.requestAnimationFrame(()=>{frame=0;putCards(draft||saved)})});
+  root.addEventListener('resize',()=>{if(!frame)frame=root.requestAnimationFrame(()=>{frame=0;putCards(draft||activeLayout())})});
   doc.addEventListener('keydown',e=>{if(draft!==null&&!cardDialog.open&&e.key==='Escape'){e.preventDefault();cancelPreview()}});
   let previousLocked=null;
   function guard(){

@@ -30,7 +30,7 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/tabloh-browser/node_modules
         run: node tests/phase07-app-health-browser.cjs
-      - name: Cockpit, live clocks, standby and compact visual evidence
+      - name: Cockpit, live clocks, standby and portrait geometry regression
         if: success() || failure()
         env:
           NODE_PATH: ${{ runner.temp }}/tabloh-browser/node_modules
