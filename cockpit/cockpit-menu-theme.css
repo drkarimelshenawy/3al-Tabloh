@@ -83,3 +83,14 @@ body.sovereign-ui.precision-ui[data-runtime] #driveAppsPanel :is(.drive-app-item
  background:transparent;border:0;color:var(--cm-accent);box-shadow:none;
 }
 body.sovereign-ui.precision-ui[data-runtime] .drive-app-context::backdrop{background:#0002}
+
+/* Legacy skins still have their own menu palette. Explicit cockpit themes
+   override this palette through their separate reference-theme stylesheet. */
+body.sovereign-ui.precision-ui[data-runtime][data-drive-skin=carbon]:not([data-cockpit-theme]){
+ --cm-accent:var(--metal,#ff675a);--cm-base:#101114;--cm-tile:#27292e;
+ --cm-text:#f7f7f8;--cm-muted:#c4c5cb;
+}
+body.sovereign-ui.precision-ui[data-runtime][data-drive-skin=pearl]:not([data-cockpit-theme]){
+ --cm-accent:var(--instrument,#126fa0);--cm-base:#e1eef5;--cm-tile:#fff;
+ --cm-text:#142e42;--cm-muted:#3e596a;--cm-line:#98afbf;
+}
