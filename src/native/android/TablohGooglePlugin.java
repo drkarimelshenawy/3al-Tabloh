@@ -13,6 +13,7 @@ import androidx.credentials.GetCredentialResponse;
 import androidx.credentials.CustomCredential;
 import androidx.credentials.ClearCredentialStateRequest;
 import androidx.credentials.exceptions.GetCredentialException;
+import androidx.credentials.exceptions.NoCredentialException;
 import androidx.credentials.exceptions.ClearCredentialException;
 import com.google.android.gms.auth.api.identity.AuthorizationRequest;
 import com.google.android.gms.auth.api.identity.Identity;
@@ -53,7 +54,11 @@ public final class TablohGooglePlugin extends Plugin {
                             JSObject result=new JSObject();result.put("credential",token);call.resolve(result);
                         }catch(Exception e){call.reject("Google credential unavailable");}finally{busy.set(false);}
                     }
-                    @Override public void onError(GetCredentialException e){busy.set(false);call.reject("Google sign-in cancelled or unavailable");}
+                    @Override public void onError(GetCredentialException e){
+                        busy.set(false);
+                        if(e instanceof NoCredentialException){call.reject("Google credential unavailable");return;}
+                        call.reject("Google sign-in cancelled or unavailable");
+                    }
                 });
         }catch(Exception e){busy.set(false);call.reject("Google sign-in unavailable");}
     }
