@@ -12,7 +12,7 @@ let duplicateBytes=0;
 const excluded = new Set(['cockpit/maplibre-trial.js','cockpit/maplibre-trial.css']);
 const isExcluded = relative => excluded.has(relative) ||
  relative === 'assets/vendor/maplibre' || relative.startsWith('assets/vendor/maplibre/');
-const publishedFiles=['index.html','sw.js','manifest.webmanifest','intelligence/system-health.js','intelligence/cockpit-health.js','intelligence/core.js'];
+const publishedFiles=['index.html','sw.js','manifest.webmanifest','intelligence/system-health.js','intelligence/cockpit-health.js','intelligence/core.js','intelligence/support-report.js'];
 const publishedDirectories=['assets','diagnostics','roadside','trips','transfer','install','privacy','terms','egypt-market','cockpit','content'];
 fs.rmSync(destination,{recursive:true,force:true});fs.mkdirSync(destination,{recursive:true});
 function copyPublic(relativePath){
