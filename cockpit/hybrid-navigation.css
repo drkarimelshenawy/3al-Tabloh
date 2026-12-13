@@ -526,7 +526,8 @@ body[data-driving-safety=active] #tablohQuickNav{display:none!important}
  padding:8px;background:#0d2438;box-shadow:0 4px 14px #05142052
 }
 #navigationPanel.tabloh-map-expanded.tabloh-has-plan #navJourney>.tabloh-route-choices{
- top:calc(var(--tabloh-toolbar-edge,63px) + 9px + var(--tabloh-plan-height,126px));max-height:calc(100% - var(--tabloh-toolbar-edge,63px) - 19px - var(--tabloh-plan-height,126px))
+ top:var(--tabloh-plan-edge,calc(var(--tabloh-toolbar-edge,63px) + 9px + var(--tabloh-plan-height,126px)));bottom:auto;box-sizing:border-box;
+ max-height:max(0px,calc(100% - var(--tabloh-plan-edge,198px) - 10px))
 }
 #navigationPanel.tabloh-map-expanded.tabloh-has-plan .tabloh-map-route-action{display:none!important}
 #navigationPanel.tabloh-map-expanded .tabloh-full-plan-action{font:inherit;color:#fff;font-weight:700;background:#12688f;border:1px solid #6297aa;border-radius:8px;min-height:38px}
@@ -534,7 +535,10 @@ body[data-driving-safety=active] #tablohQuickNav{display:none!important}
 #navigationPanel.tabloh-map-expanded .tabloh-nav-map-tools>.tabloh-plan-launch{min-width:115px}
 @media (orientation:portrait),(max-width:579px){
  #navigationPanel.tabloh-map-expanded #navJourney>.tabloh-route-plan:not([hidden]){top:var(--tabloh-toolbar-edge,59px);right:8px;left:8px;width:auto}
- #navigationPanel.tabloh-map-expanded.tabloh-has-plan #navJourney>.tabloh-route-choices{top:auto;max-height:29%;bottom:27px}
+ #navigationPanel.tabloh-map-expanded.tabloh-has-plan #navJourney>.tabloh-route-choices{
+  top:var(--tabloh-plan-edge,calc(var(--tabloh-toolbar-edge,59px) + var(--tabloh-plan-height,126px) + 9px));bottom:auto;
+  max-height:max(0px,min(29%,calc(100% - var(--tabloh-plan-edge,194px) - 27px)));
+ }
 }
 /* Keep only the active search task in the short sheet. A list can scroll;
    the primary action and the from/to fields must never be truncated. */
