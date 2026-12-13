@@ -207,7 +207,9 @@
   function assistantSuggestions(records){
  const codes=new Set(),items=[];
  for(const row of Array.isArray(records)?records.slice(0,16):[]){
-  const key=row?.channel+':'+row?.reason;
+  if(!row||!['gps','obd','internet'].includes(row.channel)||!['degraded','unknown'].includes(row.state))continue;
+  if(row.reason==='stale'?row.state!=='unknown':row.state!=='degraded')continue;
+  const key=row.channel+':'+row.reason;
   if(codes.has(key))continue;codes.add(key);
   if(['gps:limited','gps:stale','gps:unavailable'].includes(key))items.push({id:'location',priority:2});
   if(key==='obd:disconnected')items.push({id:'adapter',priority:2});
