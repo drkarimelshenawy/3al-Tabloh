@@ -15,22 +15,25 @@
     :L({ar:'العربية واقفة، كل التحكم متاح.','en':'The car is parked, so every control is available.'},false)};
  }
  function phase(flags){return flags?.drivingSafety==='active'?'driving':'parked'}
- function view({surface='drive',track=null,playing=false,phase='parked',speedKph=0,sourceLabel='',lang='ar'}={}){
+ function view({surface='drive',track=null,playing=false,phase='parked',speedKph=0,sourceLabel='',capabilities=null,lang='ar'}={}){
   const en=lang==='en',policy=lock({phase,speedKph});
   const name=track&&typeof track==='object'?String(track.name||track.title||'').trim():'';
   const empty=!name;
+  const key={play:'canPlay',pause:'canPause',next:'canNext',previous:'canPrevious',seek:'canSeek'};
+  const allowed=action=>!empty&&(!capabilities||action==='queue'||capabilities[key[action]]===true);
   return {surface:SURFACES.includes(surface)?surface:'drive',
    title:empty?L({ar:'مفيش حاجة شغالة',en:'Nothing is playing'},en):name,
    subtitle:empty?L({ar:'اختار حاجة من المكتبة على التابلوه.',en:'Pick something from the library on the tablet.'},en):(sourceLabel||''),
    playing:!empty&&playing===true,
    empty,lock:policy,
-   controls:policy.allowed.map(action=>({action,disabled:false,
+   controls:policy.allowed.map(action=>({action,disabled:!allowed(action),
     label:{play:L({ar:'شغّل',en:'Play'},en),pause:L({ar:'وقّف',en:'Pause'},en),next:L({ar:'التالي',en:'Next'},en),previous:L({ar:'السابق',en:'Previous'},en),seek:L({ar:'تقديم/تأخير',en:'Seek'},en),queue:L({ar:'قائمة التشغيل',en:'Queue'},en)}[action]})),
    hiddenControls:policy.blocked};
  }
  function act(viewState,action){
   if(!viewState||viewState.empty)return {allowed:false,reason:L({ar:'مفيش حاجة شغالة.',en:'Nothing is playing.'},false)};
   if(!viewState.lock.allowed.includes(action))return {allowed:false,reason:viewState.lock.reason};
+  if(viewState.controls.find(control=>control.action===action)?.disabled)return {allowed:false,reason:'Source does not support this action'};
   return {allowed:true};
  }
  const api={SURFACES,lock,phase,view,act};
@@ -38,7 +41,7 @@
  if(typeof module==='object'&&module.exports)module.exports=api;
  if(!root.document)return;
  const doc=root.document;
- const state={surface:'autohome',track:null,playing:false,phase:'parked',speedKph:0,sourceLabel:''};
+ const state={surface:'autohome',track:null,playing:false,phase:'parked',speedKph:0,sourceLabel:'',capabilities:null};
  function node(tag,cls,text){const element=doc.createElement(tag);if(cls)element.className=cls;if(text!==undefined)element.textContent=text;return element}
  // One controller, three places: the Media Center panel, the AutoHome stage and
  // the standby widgets. Each mount creates its own container and never moves a
@@ -63,7 +66,7 @@
   const bar=node('div','obd-row');
   for(const control of card.controls){
    const button=node('button','obd-button obd-quiet',control.label);
-   button.type='button';button.id=prefix+'-'+control.action;
+   button.type='button';button.id=prefix+'-'+control.action;button.disabled=control.disabled;
    button.setAttribute('aria-label',control.label);
    button.addEventListener('click',()=>{
     const verdict=act(card,control.action);
@@ -88,6 +91,6 @@
   render();
  });
  root.addEventListener('tabloh-speed',event=>{const detail=event.detail||{};if(Number.isFinite(detail.kmh)){state.speedKph=detail.kmh;render()}});
- root.addEventListener('tabloh-media-session',event=>{const detail=event.detail||{};state.track=detail.id?{id:detail.id,name:detail.title}:null;state.playing=detail.playing===true;render()});
+ root.addEventListener('tabloh-media-session',event=>{const detail=event.detail||{};state.track=detail.id?{id:detail.id,name:detail.title}:null;state.playing=detail.playing===true;state.capabilities=detail.id?detail:null;render()});
  root.addEventListener('tabloh-media-drive-state',event=>{const detail=event.detail||{};if(detail.phase)state.phase=detail.phase;if(Number.isFinite(detail.speedKph))state.speedKph=detail.speedKph;render()});
 })(typeof globalThis!=='undefined'?globalThis:this);
