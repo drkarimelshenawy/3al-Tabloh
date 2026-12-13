@@ -185,3 +185,16 @@ test('artwork cache accepts only current bounded JPEG and clears on source loss'
  assert.equal(await api.artwork('a'),'');assert.equal(calls,2);
  reply={id:'stale',dataUrl:'data:image/jpeg;base64,YQ=='};assert.equal(await api.artwork('a'),'');
 });
+
+test('route predictions are sanitized and are never relabeled as measured active routes',()=>{
+ const {normalizeOutputs}=require('../cockpit/native-local-media.js');
+ assert.deepEqual(normalizeOutputs({available:true,devices:['speaker'],expected:['bluetooth','bad','bluetooth'],active:'speaker'}),{available:true,devices:['speaker'],expected:['bluetooth']});
+});
+test('artwork cache does not publish a late result after source loss',async()=>{
+ const {createArtworkCache}=require('../cockpit/native-local-media.js');
+ let state={loaded:true,id:'a',artworkAvailable:true},finish;
+ const cache=createArtworkCache(()=>new Promise(r=>finish=r),()=>state);
+ const pending=cache.get('a');await Promise.resolve();state={loaded:false};cache.clear();
+ finish({id:'a',dataUrl:'data:image/jpeg;base64,YQ=='});
+ assert.equal(await pending,null);
+});
