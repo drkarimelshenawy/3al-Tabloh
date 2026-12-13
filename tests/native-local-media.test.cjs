@@ -114,7 +114,8 @@ test('native source-loss handler is exact-item guarded, read-only and has no aut
  assert.match(verify,/openFileDescriptor\(uri, "r", probe\)/);
  assert.match(verify,/FileNotFoundException \| SecurityException/);
  assert.match(verify,/if \(verified && !probe\.isCanceled\(\)\)/);
- assert.doesNotMatch(service+plugin,/takePersistableUriPermission|MANAGE_EXTERNAL_STORAGE|READ_MEDIA_AUDIO/);
+ assert.doesNotMatch(service+plugin,/MANAGE_EXTERNAL_STORAGE|READ_MEDIA_AUDIO/);
+ assert.doesNotMatch(guarded+verify,/takePersistableUriPermission|restoreRemembered|setPlayWhenReady\(true\)/);
  const errors=service.slice(service.indexOf('private static boolean isSourceReadFailure'),service.indexOf('private void watchMountedStorage'));
  assert.match(errors,/ERROR_CODE_IO_FILE_NOT_FOUND|ERROR_CODE_IO_NO_PERMISSION/);
  assert.doesNotMatch(errors,/ERROR_CODE_DECODER|ERROR_CODE_PARSING/);
@@ -146,4 +147,27 @@ test('late observer registration from a previous mount cannot overwrite the new 
  newCallback({loaded:true,id:'new'});oldCallback({loaded:true,id:'old'});
  resolveOld({remove:async()=>{removed++}});await first;
  assert.equal(api.read().id,'new');assert.equal(removed,1);await api.unmount();
+});
+
+test('remembered USB queue is opt-in, explicitly restored and never plays on restore',async()=>{
+ const calls=[],doc={hidden:false,body:{dataset:{drivingSafety:'parked'}}};
+ let disconnected=true;
+ const native={
+  chooseAudio:async args=>{calls.push(['choose',args]);return {loaded:true,id:'first',rememberDenied:args.remember}},
+  restoreRemembered:async args=>{calls.push(['restore',args]);if(disconnected)throw Error('SOURCE_RESELECT_REQUIRED');return {loaded:true,id:'first',positionMs:12000,playing:false,queue:[{id:'first',title:'One'},{id:'second',title:'Two'}]}},
+  forgetRemembered:async()=>{calls.push(['forget']);return {loaded:false}},
+  control:async args=>{calls.push(['control',args]);return {}}
+ };
+ const api=create({bridge:()=>native,getDocument:()=>doc,emit:()=>{}});
+ await api.choose();assert.deepEqual(calls[0],['choose',{remember:false}]);
+ const denied=await api.choose(true);assert.equal(denied.rememberDenied,true);
+ await api.forgetRemembered();
+ await assert.rejects(api.restoreRemembered(),/SOURCE_RESELECT_REQUIRED/);
+ assert.equal(api.read().loaded,false);
+ disconnected=false;doc.body.dataset.drivingSafety='active';
+ await assert.rejects(api.restoreRemembered(),/LOCAL_PICKER_UNAVAILABLE/);
+ doc.body.dataset.drivingSafety='parked';
+ const restored=await api.restoreRemembered();
+ assert.equal(restored.state.playing,false);assert.equal(restored.state.positionMs,12000);assert.equal(restored.state.queue.length,2);
+ assert.deepEqual(calls.filter(x=>x[0]==='control'),[]);
 });
