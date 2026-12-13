@@ -1,5 +1,19 @@
 (function (root, doc) {
  'use strict';
+ // A fresh idle storage preview is the only source of cleanup candidates.
+ function partialCleanupCandidates(snapshot){
+  if(snapshot?.schema!==1||snapshot.packageBusy!==false||!Array.isArray(snapshot.packages)||snapshot.packages.length>64)return [];
+  const ids=new Set(),out=[];
+  for(const row of snapshot.packages){
+   if(typeof row?.id!=='string'||!/^[a-z0-9][a-z0-9-]{0,63}$/.test(row.id)||ids.has(row.id))return [];
+   ids.add(row.id);
+   if(!Number.isSafeInteger(row.partialBytes)||row.partialBytes<0)return [];
+   if(row.partialBytes>0)out.push({id:row.id,name:typeof row.name==='string'&&row.name.length>0&&row.name.length<=160?row.name:row.id,bytes:row.partialBytes});
+  }
+  return out;
+ }
+ if(typeof module==='object'&&module.exports){module.exports={partialCleanupCandidates};return}
+
  const by = id => doc.getElementById(id);
  const lang = (() => { try { return root.localStorage.getItem('3at-lang') === 'en' ? 'en' : 'ar'; } catch { return 'ar'; } })();
  const T=(ar,en)=>lang==='ar'?ar:en;
@@ -13,7 +27,7 @@
   wifi:T('Wi-Fi فقط','Wi-Fi only'),loading:T('جارٍ قراءة المحتويات…','Loading content…'),
   device:T('على جهازك','On your device'),refresh:T('تحديث','Refresh'),
   meaning:T('حجم ملف التطبيق مش هو الحجم بعد التثبيت. القياسات اللي الجهاز ما بيتيحهاش بنعرضها كـ«غير متاح».','APK archive size is not installed size. Measurements not exposed by the device are shown as unavailable.'),
-  safe:T('المركز ما بيمسحش بيانات المركبات أو الرحلات أو الكاش العام أو خرائط الملاحة.','The center does not delete vehicles, trips, general cache, or navigation maps.'),
+  safe:T('المركز ما بيمسحش بيانات المركبات أو الرحلات أو الكاش العام أو خرائط الملاحة المثبتة.','The center does not delete vehicles, trips, general cache, or installed navigation maps.'),
   mapsManaged:T('إدارة حزم الملاحة بتفضل في إعدادات Drive Mode.','Manage navigation packages in Drive Mode settings.'),
   navSettings:T('افتح الملاحة','Open navigation'),close:T('إغلاق','Close')
  };
@@ -38,7 +52,7 @@
  const native=()=>root.Capacitor?.getPlatform?.()==='android';
  const storageBridge=()=>native()?(root.Capacitor.Plugins?.TablohOfflineTrip || (root.Capacitor.isPluginAvailable?.('TablohOfflineTrip')?root.Capacitor.registerPlugin?.('TablohOfflineTrip'):null)):null;
  const garage=root.TablohGarageContent;
- let manager, rows=[], active=null, category='all', epoch=0, previewUrl=null;
+ let manager, rows=[], active=null, category='all', epoch=0, previewUrl=null,cleanupBusy=false;
  async function useInGarage(){
   try{
    const id=await garage.activeCar();
@@ -143,8 +157,42 @@
   if(!manager)return;
   try{rows=await manager.list();renderRows();}catch(e){by('asset-empty').textContent=errorText(e?.code);}
  }
+ function renderCleanup(snapshot,bridge,ticket){
+  const box=by('partial-cleanup');box.replaceChildren();box.hidden=true;
+  if(typeof bridge?.discardPartial!=='function'||cleanupBusy||by('storage-area').hidden)return;
+  const candidates=partialCleanupCandidates(snapshot);
+  if(!candidates.length)return;
+  box.hidden=false;
+  const heading=doc.createElement('h3'),note=doc.createElement('p');
+  heading.textContent=T('تنظيف التنزيلات غير المكتملة','Clean incomplete downloads');
+  note.textContent=T('حذف الملفات المؤقتة يلغي تقدم التنزيل المحدد، لكنه لا يحذف الخرائط والطرق المثبتة.','Discarding temporary files resets the selected download progress, but preserves installed maps and routing data.');
+  box.append(heading,note);
+  for(const row of candidates){
+   const group=doc.createElement('div'),label=doc.createElement('p'),action=doc.createElement('button');
+   label.textContent=row.name+' · '+bytes(row.bytes);
+   action.type='button';action.textContent=T('حذف التنزيل الجزئي فقط','Discard partial download only');
+   action.onclick=async()=>{
+    if(cleanupBusy||ticket!==epoch||doc.hidden||by('storage-area').hidden)return;
+    if(!root.confirm(T('تحذف الملفات المؤقتة للتنزيل المحدد فقط؟','Discard temporary files for this download only?')+' '+row.name+' · '+bytes(row.bytes)))return;
+    if(cleanupBusy||ticket!==epoch||doc.hidden||by('storage-area').hidden)return;
+    cleanupBusy=true;for(const button of box.querySelectorAll('button'))button.disabled=true;
+    by('cleanup-status').textContent=T('جارٍ تنظيف التنزيل المحدد…','Discarding the selected partial download…');
+    try{
+     const result=await bridge.discardPartial({packageId:row.id,expectedBytes:row.bytes});
+     if(result?.schema!==1||result.freedBytes!==row.bytes)throw Error('partial-unverified');
+     by('cleanup-status').textContent=T('تم تحرير ','Freed ')+bytes(result.freedBytes);
+    }catch{
+     by('cleanup-status').textContent=T('التنظيف لم يتأكد أو تغيرت الملفات؛ راجع القياس الجديد.','Cleanup was not confirmed or the files changed; review the refreshed measurement.');
+    }finally{
+     cleanupBusy=false;
+     if(!by('storage-area').hidden&&!doc.hidden)await refreshStorage();
+    }
+   };
+   group.append(label,action);box.append(group);
+  }
+ }
  async function refreshStorage() {
-  const ticket=++epoch,grid=by('storage-grid');
+  const ticket=++epoch,grid=by('storage-grid');by('partial-cleanup').hidden=true;by('partial-cleanup').replaceChildren();
   const bridge=storageBridge();
   let m={},spaces={};
   const read=async method=>{
@@ -154,7 +202,7 @@
    catch{return {};}finally{clearTimeout(timer);}
   };
   [m,spaces]=await Promise.all([read('storageSummary'),read('appStorageStats')]);
-  if(ticket!==epoch)return;
+  if(ticket!==epoch||doc.hidden||by('storage-area').hidden)return;
   if(m.schema!==1)m={};
   const installed=rows.filter(x=>x.installedVersion);
   const optionalBytes=installed.every(x=>validBytes(x.installedBytes))?installed.reduce((n,x)=>n+x.installedBytes,0):null;
@@ -166,12 +214,13 @@
    [T('الأصول الاختيارية المحفوظة','Stored optional assets'),manager?bytes(optionalBytes):unavailable],
    [T('ملفات الخرائط','Offline map files'),bytes(m.mapBytes)],
    [T('بيانات حساب الطريق','Routing data'),bytes(m.routingBytes)],
-   [T('تنزيلات الخرائط الجزئية','Partial map downloads'),bytes(m.partialBytes)],
+   [T('تنزيلات الخرائط الجزئية','Partial map downloads'),m.packageBusy===false?bytes(m.partialBytes):unavailable],
    [T('حزم خريطة وطرق جاهزة','Ready map and routing packages'),validBytes(m.readyPackages)?number.format(m.readyPackages):unavailable],
    [T('المساحة المتاحة','Free device space'),bytes(m.availableBytes)]
   ];
   grid.replaceChildren();
   for(const [key,value] of specs){const dt=doc.createElement('dt'),dd=doc.createElement('dd');dt.textContent=key;dd.textContent=value;grid.append(dt,dd);}
+  renderCleanup(m,bridge,ticket);
  }
  function releasePreview(){if(previewUrl){URL.revokeObjectURL(previewUrl);previewUrl=null;}by('preview-img').removeAttribute('src');}
  by('close-preview').addEventListener('click',()=>by('asset-preview').close());
@@ -180,9 +229,10 @@
  for(const b of doc.querySelectorAll('[data-view]'))b.addEventListener('click',()=>{
   for(const tab of doc.querySelectorAll('[data-view]'))tab.setAttribute('aria-pressed',String(tab===b));
   const assets=b.dataset.view==='assets';by('asset-area').hidden=!assets;by('storage-area').hidden=assets;
-  if(!assets)void refreshStorage();
+  if(!assets)void refreshStorage();else{epoch++;by('partial-cleanup').hidden=true;by('partial-cleanup').replaceChildren()}
  });
  by('refresh').addEventListener('click',()=>void refreshStorage());
+ doc.addEventListener('visibilitychange',()=>{if(doc.hidden){epoch++;by('partial-cleanup').hidden=true;by('partial-cleanup').replaceChildren()}else if(!by('storage-area').hidden)void refreshStorage()});
  by('native-maps-link').hidden=!storageBridge();
  (async()=>{
   const api=root.TablohAssetManager;
@@ -193,4 +243,4 @@
    await refreshAssets();
   } catch(e) {by('asset-empty').textContent=errorText(e?.code);}
  })();
-})(window,document);
+})(typeof window==='undefined'?globalThis:window,typeof document==='undefined'?null:document);

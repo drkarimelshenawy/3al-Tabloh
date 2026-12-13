@@ -148,7 +148,7 @@ public class TablohOfflineTripPlugin extends Plugin {
             boolean readyRouting = store.graphInstalled(), readyPair = readyMap && readyRouting;
             if (readyPair) readyPackages++;
             mapBytes += maps; routingBytes += roads; partialBytes += partial;
-            packages.put(new JSObject().put("id", store.id)
+            packages.put(new JSObject().put("id", store.id).put("name", store.name)
                 .put("mapBytes", maps).put("routingBytes", roads).put("partialBytes", partial)
                 .put("readyMap", readyMap).put("readyRouting", readyRouting).put("readyPair", readyPair));
         }
@@ -196,6 +196,33 @@ public class TablohOfflineTripPlugin extends Plugin {
     @PluginMethod public void pause(PluginCall call) {
         paused.set(true);
         call.resolve();
+    }
+
+    @PluginMethod public void discardPartial(PluginCall call) {
+        TripPackageStore store = stores.get(call.getString("packageId"));
+        Object input = call.getData().opt("expectedBytes");
+        if (store == null || !(input instanceof Number)) { call.reject("trip-partial-invalid"); return; }
+        double number = ((Number)input).doubleValue();
+        long expected = ((Number)input).longValue();
+        if (!Double.isFinite(number) || expected <= 0 || number != (double)expected
+                || expected > 9007199254740991L) { call.reject("trip-partial-invalid"); return; }
+        if (!active.compareAndSet(false, true)) { call.reject("trip-package-busy"); return; }
+        try {
+            downloads.execute(() -> {
+                long freed = 0;
+                String error = null;
+                try { freed = store.discardPartial(expected); }
+                catch (Exception failure) {
+                    error = "trip-partial-changed".equals(failure.getMessage())
+                            ? "trip-partial-changed" : "trip-partial-delete-failed";
+                } finally { active.set(false); }
+                if (error != null) call.reject(error);
+                else call.resolve(new JSObject().put("schema", 1).put("freedBytes", freed));
+            });
+        } catch (java.util.concurrent.RejectedExecutionException unavailable) {
+            active.set(false);
+            call.reject("trip-partial-delete-failed");
+        }
     }
 
     @PluginMethod public void remove(PluginCall call) {
