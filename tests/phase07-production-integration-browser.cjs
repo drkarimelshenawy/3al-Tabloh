@@ -20,9 +20,9 @@ const server=http.createServer((req,res)=>{
   await page.addInitScript(()=>{localStorage.setItem('3at-lang','en');localStorage.setItem('3al-tabloh:cockpit:guide:v1:drive','done');localStorage.setItem('3al-tabloh:cockpit:guide:v1:autohome','done');window.Capacitor={isNativePlatform:()=>true,getPlatform:()=> 'android',isPluginAvailable:()=>false,Plugins:{}}});
   await page.goto(origin+'/design-studio/index.html?surface='+surface);await page.locator('#field-theme').waitFor();
   assert.equal(await page.locator('#field-surface').inputValue(),surface);
-  for(const theme of themes){
+  for(const [theme,display] of [...themes.map(theme=>[theme,'dark-blue']),['luxury','light'],['minimal','amoled']]){
    await page.selectOption('#field-theme',theme);
-   await page.selectOption('#field-display','dark-blue');
+   await page.selectOption('#field-display',display);
    await page.selectOption('#field-layout',surface==='drive'?'navigation':'smart');
    await page.locator('#surface-save').click();
    await page.goto(origin+'/cockpit/index.html?mode='+surface,{waitUntil:'domcontentloaded'});
@@ -34,14 +34,18 @@ const server=http.createServer((req,res)=>{
    await host.getByRole('button',{name:'Apply saved design',exact:true}).click();
    await page.waitForFunction(({theme,surface})=>document.body.dataset.p7Theme===theme&&document.body.dataset.p7Surface===surface,{theme,surface});
    const paint=await page.evaluate(async()=>{await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));return {heap:performance.memory?.usedJSHeapSize??null,art:document.body.style.getPropertyValue('--p7-gauge-art')}});
-   measurements.push({surface,theme,width,height,applyMs:Math.round(performance.now()-start),heapBytes:paint.heap});
+   measurements.push({surface,theme,display,width,height,applyMs:Math.round(performance.now()-start),heapBytes:paint.heap});
    assert.equal(await page.locator('body').getAttribute(surface==='drive'?'data-pro-profile':'data-pro-home-layout'),surface==='drive'?'navigation':'smart');
    if(surface==='drive'&&theme==='motorsport'){assert.equal(await page.locator('body').getAttribute('data-cockpit-gauge'),'sport-bar');assert.equal(await page.locator('body').getAttribute('data-p7-face'),'linear')}
    if(surface==='drive'&&['luxury','retro'].includes(theme))assert.equal(await page.locator('body').getAttribute('data-p7-face'),theme+'-analog');
    await panel.locator('.runtime-close').click();await panel.waitFor({state:'hidden'});
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'overflow '+surface+' '+theme);
    assert.equal(await page.locator('#media-center').count(),1);
-   if(process.env.TABLOH_SCREENSHOTS){fs.mkdirSync(process.env.TABLOH_SCREENSHOTS,{recursive:true});await page.screenshot({path:path.join(process.env.TABLOH_SCREENSHOTS,'live-'+surface+'-'+theme+'-'+width+'x'+height+'.png'),animations:'disabled'})}
+   const tokens=await page.evaluate(()=>{const body=document.body,media=document.getElementById('media-center'),t=getComputedStyle(body),m=getComputedStyle(media);return {mode:body.dataset.p7Mode,accent:t.getPropertyValue('--p7-accent').trim(),mediaAccent:m.getPropertyValue('--cm-accent').trim(),bg:t.getPropertyValue('--p7-bg').trim(),art:body.style.getPropertyValue('--p7-gauge-art')}});
+   assert.equal(tokens.mode,display);assert.equal(tokens.mediaAccent,tokens.accent);
+   if(display==='amoled'){assert.equal(tokens.bg,'#000000');assert.equal(tokens.art,'none')}
+   if(display==='light')assert.equal(tokens.art,'none');
+   if(process.env.TABLOH_SCREENSHOTS){fs.mkdirSync(process.env.TABLOH_SCREENSHOTS,{recursive:true});await page.screenshot({path:path.join(process.env.TABLOH_SCREENSHOTS,'live-'+surface+'-'+theme+'-'+display+'-'+width+'x'+height+'.png'),animations:'disabled'})}
    await show();await host.getByRole('button',{name:'Return to previous appearance',exact:true}).click();
    await page.waitForFunction(()=>!document.body.dataset.p7Theme);
    await page.goto(origin+'/design-studio/index.html?surface='+surface);await page.locator('#field-theme').waitFor();

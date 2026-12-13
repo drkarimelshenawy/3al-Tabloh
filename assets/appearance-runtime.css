@@ -46,3 +46,23 @@ body[data-p7-surface=autohome][data-p7-clock=retro] .precision-home-clock .pro-h
 body[data-p7-surface][data-p7-motion="0"] :is(.drive-gauge-needle,.drive-sport-track i::before,.approved-speedometer .as-trace,.pro-home-hand){transition:none!important;animation:none!important}
 body[data-p7-surface] #media-center :is(button,select,input){accent-color:var(--p7-accent)}
 body[data-p7-surface] #obd-health :is(button,select,input){accent-color:var(--p7-accent)}
+
+/* Cross-surface palette parity. Diagnostic severity colors are deliberately not themed. */
+:root[data-p7-surface=app] #smart-obd{
+ --obd-accent:var(--p7-accent);
+ --obd-accent-bg:color-mix(in srgb,var(--p7-accent) 10%,var(--p7-surface));
+}
+:root[data-p7-surface=app] #smart-obd .obd-primary{background:var(--p7-accent);color:var(--p7-button-ink)}
+:root[data-p7-surface=app] #smart-obd .obd-health-gauge{max-inline-size:230px}
+:root[data-p7-surface=app] #smart-obd .obd-tyre-card{border-radius:var(--p7-radius)}
+:root[data-p7-surface=app][data-p7-mode=light] #smart-obd .obd-tyre-card:is([data-status=low],[data-status=high]) .obd-tyre-value{color:#a4550a}
+:root[data-p7-surface=app]:not([data-p7-mode=light]) #smart-obd .obd-tyre-card:is([data-status=low],[data-status=high]) .obd-tyre-value{color:#ffcf8a}
+:root[data-p7-surface=app] :is(.module-app-header,.unified-module-nav){background:var(--p7-bg);color:var(--p7-ink);border-color:var(--p7-edge)}
+:root[data-p7-surface=app] :is(.module-app-header,.unified-module-nav) a:focus-visible{outline-color:var(--p7-accent)}
+body[data-p7-surface] .drive-media-dock-menu{background:var(--p7-bg);color:var(--p7-ink);border-color:var(--p7-edge)}
+body[data-p7-surface] .drive-media-dock-menu h2{color:var(--p7-accent)}
+body[data-p7-surface] .drive-media-dock-menu p{color:var(--p7-muted)}
+body[data-p7-surface] .drive-media-dock-menu button{background:var(--p7-surface);color:var(--p7-ink)}
+body[data-p7-surface] .drive-media-dock-menu button:is(:active,:focus-visible,[aria-pressed=true]){border-color:var(--p7-accent);color:var(--p7-ink)}
+body[data-p7-surface=drive] .drive-media-card .drive-media-state{color:var(--p7-muted)}
+body[data-p7-surface][data-p7-motion="0"] .drive-sport-track i::before{transition:none!important;animation:none!important}
