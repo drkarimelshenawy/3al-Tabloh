@@ -27,3 +27,10 @@ The local inbox drops prior vehicle and trip notices on a Garage selection chang
 4. Check actual update discovery and installation separately. No production release, signing change, or Main merge without approval.
 
 No hardware, live Google Drive or live AppCore result is asserted here.
+
+## Original Phase 08 scope checked during stabilization
+
+- §09–11: the supported Android HOME choice remains opt-in. Garage recognition uses fresh unique Classic/BLE bindings, does not trust a Bluetooth name, and does not silently switch vehicles. This does not establish VIN recognition, every automatic trigger, or a background Android launch.
+- §14: temporary-stop and arrival gates do not treat loss of a GPS sample as proof the trip ended. The code and fixtures cover resumption and explicit finish; the city/traffic field scenarios in §80 remain pending.
+- §48: disabling automation, changing rules, or resetting context while an operation is pending drops the stale result and prevents subsequent old-context rules from running. This does not attempt to undo a handler already in progress. Production handlers provide local suggestions, not automatic native commands.
+- §58 and §64: the app uses its existing recovery owners. Navigation replay, manual media bookmark recovery and interrupted trips have scoped checks. A universal recovery path for all services, and real hardware or cloud recovery, have not been established.

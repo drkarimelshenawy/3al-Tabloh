@@ -25,7 +25,7 @@ test('target HTML, linked offline URLs and package cache revision stay coordinat
  const sw=read('sw.js'), core=vm.runInNewContext(sw.match(/^const CORE=(\[[^\n]*\]);/m)[1]);
  assert.equal(new Set(core).size,core.length);
  assert.ok(sw.includes('r'+JSON.parse(read('package.json')).cacheRevision+"',PREFIX"));
- for(const url of ['./assets/trip-session.js?v=6','./cockpit/approved-favorite-arc.js?v=2','./design-studio/index.html','./intelligence/core.js','./intelligence/cockpit-health.js'])assert.ok(core.includes(url),url);
+ for(const url of ['./assets/trip-session.js?v=6','./cockpit/approved-favorite-arc.js?v=2','./design-studio/index.html','./intelligence/core.js?v=2','./intelligence/cockpit-health.js'])assert.ok(core.includes(url),url);
  for(const url of ['./assets/trip-session.js?v=5','./cockpit/approved-favorite-arc.js?v=1'])assert.ok(!core.includes(url),url);
  assert.ok(read('index.html').includes('assets/trip-session.js?v=6'));
  assert.ok(read('index.html').includes('design-studio/appearance-integration.js'));

@@ -43,7 +43,7 @@
   function snapshot(){const copy={...context};if(obdAt===null||clock()-obdAt>15000||clock()<obdAt)delete copy.obd;if(powerAt===null||clock()-powerAt>15000||clock()<powerAt)delete copy.batteryLow;if(navAt===null||clock()-navAt>30000||clock()<navAt)delete copy.navigation;if(gpsAt===null||clock()-gpsAt>15000||clock()<gpsAt)delete copy.gps;if(motionAt===null||clock()-motionAt>5000||clock()<motionAt)delete copy.motion;return copy}
   bus.subscribe('*',event=>{const mark=epoch,current=snapshot();delivery=engine.run(event,current).then(rows=>mark===epoch?rows:[])});
   function configure(value){config=normalize(value);engine.setEnabled(false);engine.setRules(config.rules.map(r=>({id:r.id,when:r.when,action:r.action,enabled:r.enabled,priority:r.priority,conditions:ruleConditions(r.condition)})));engine.setEnabled(config.enabled);reset();return config}
-  function reset(){states={};context={};obdAt=null;powerAt=null;navAt=null;lastAlertAt=null;gpsAt=null;gpsGoodAt=null;gpsLastSample=null;gpsBarrier=null;motionAt=null;motionLastSample=null;epoch++;}
+  function reset(){states={};context={};obdAt=null;powerAt=null;navAt=null;lastAlertAt=null;gpsAt=null;gpsGoodAt=null;gpsLastSample=null;gpsBarrier=null;motionAt=null;motionLastSample=null;epoch++;engine.invalidate();}
   function edge(key,value,on,off){
    const previous=states[key];states[key]=value;
    if(previous===undefined||previous===value)return null;

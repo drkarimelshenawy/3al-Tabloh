@@ -87,3 +87,14 @@ test('GPS edges reject stale and replayed fixes; new automation conditions expir
  assert.equal((await s.simulate('r4'))[0].result,'unknown-condition');
  assert.doesNotMatch(JSON.stringify(s.history()),/longitude|latitude|timestamp/);
 });
+
+test('reset during a live suggestion prevents the old vehicle context from recording a result',async()=>{
+ const {createSession}=require('../cockpit/automation-center.js');
+ let now=100000, session,called=0;
+ session=createSession({clock:()=>now,onSuggestion:()=>{called++;session.reset()}});
+ session.configure({version:1,enabled:true,rules:[{id:'r1',when:'internet.lost',action:'suggest.maps',condition:'offline',enabled:true}]});
+ await session.observe('network',true);now++;
+ assert.deepEqual(await session.observe('network',false),[]);
+ assert.equal(called,1);
+ assert.deepEqual(session.history(),[]);
+});

@@ -64,24 +64,27 @@
  const CONDITIONS=Object.freeze(['vehicleId','motion','gps','obd','bluetooth','internet','batteryLow','navigation','trip','media','screen','light','storageLow']);
  const ACTIONS=Object.freeze(['suggest.drive','suggest.autohome','suggest.trip.start','suggest.trip.end','suggest.parking','suggest.maps','suggest.health','notify','profile.select','theme.temporary','sync.request']);
  function createAutomation({clock=Date.now,handlers={},maxHistory=200,cooldownMs=30000}={}){
-  let enabled=false,rules=[],history=[],busy=false;const executed=new Map(),lastAction=new Map();
+  let enabled=false,rules=[],history=[],busy=false,generation=0;const executed=new Map(),lastAction=new Map();
+  const invalidate=()=>{generation++};
   function setRules(input){if(!Array.isArray(input)||input.length>100)throw Error('invalid-rules');const ids=new Set();const next=input.map(r=>{
    if(!r||!id(r.id)||ids.has(r.id)||!TYPES.includes(r.when)||!ACTIONS.includes(r.action)||!Array.isArray(r.conditions)||r.conditions.length>12)throw Error('invalid-rule');ids.add(r.id);
    const conditions=r.conditions.map(c=>{if(!c||!CONDITIONS.includes(c.key)||!(typeof c.equals==='boolean'||id(c.equals))||c.equals==='unknown')throw Error('invalid-condition');return {key:c.key,equals:c.equals}});
    return {id:r.id,when:r.when,action:r.action,conditions,enabled:r.enabled===true,priority:Number.isInteger(r.priority)?Math.max(-100,Math.min(100,r.priority)):0};
-  });rules=next}
+  });rules=next;invalidate()}
   function record(rule,event,result){const entry=Object.freeze({ruleId:rule.id,eventType:event.type,action:rule.action,at:clock(),result});history.push(entry);if(history.length>maxHistory)history.shift();return entry}
   async function run(event,context={}, {dryRun=false}={}){
    if(busy)return [{result:'busy'}];
    const now=clock();
    if(!event||!id(event.id)||!id(event.source)||!TYPES.includes(event.type)||!finite(event.at)||event.at>now+1000||now-event.at>30000)return [{result:'stale-or-invalid'}];
    if(!enabled&&!dryRun)return [{result:'disabled'}];
+   const contextGeneration=generation;
    busy=true;
    try{
     for(const [k,t] of executed)if(now-t>31000)executed.delete(k);
     if(executed.size>=1024&&!dryRun)return [{result:'capacity'}];
     const result=[],claimed=new Set();
     for(const r of rules.filter(r=>r.enabled&&r.when===event.type).sort((a,b)=>b.priority-a.priority||a.id.localeCompare(b.id))){
+     if(contextGeneration!==generation)return [];
      let reason;const key=JSON.stringify([event.source,event.id,r.id]);const group=['suggest.drive','suggest.autohome'].includes(r.action)?'surface':['suggest.trip.start','suggest.trip.end'].includes(r.action)?'trip':r.action;
      if(r.conditions.some(c=>!Object.hasOwn(context,c.key)||context[c.key]==null||context[c.key]==='unknown'))reason='unknown-condition';
      else if(r.conditions.some(c=>context[c.key]!==c.equals))reason='condition-false';
@@ -92,12 +95,13 @@
      else if(dryRun){claimed.add(group);reason='would-run'}
      else if(!enabled)reason='disabled';
      else{if(executed.size>=1024){reason='capacity'}else{claimed.add(group);executed.set(key,now);lastAction.set(group,now);try{const outcome=await handlers[r.action]({ruleId:r.id,eventType:event.type});reason=outcome===true?'executed':'declined'}catch{reason='failed'}}}
+     if(contextGeneration!==generation)return [];
      result.push(dryRun?{ruleId:r.id,action:r.action,result:reason}:record(r,event,reason));
     }
     return result;
    }finally{busy=false}
   }
-  return Object.freeze({setRules,setEnabled:value=>{enabled=value===true},run,history:()=>history.slice(),clearHistory:()=>{history=[]}});
+  return Object.freeze({setRules,setEnabled:value=>{const next=value===true;if(next!==enabled){enabled=next;invalidate()}},invalidate,run,history:()=>history.slice(),clearHistory:()=>{history=[];invalidate()}});
  }
  // Match explicit per-vehicle adapter bindings only. Wi-Fi endpoints and display
  // names are not unique identities. Never select or write a Garage vehicle here.

@@ -108,3 +108,38 @@ test('GPS quality accepts native lat/lon and rejects conflicting aliases or appr
  assert.deepEqual(selectedSpeed({source:'obd',kmh:2.1,timestamp:now},now),{at:now,motion:'moving'});
  for(const value of [null,{source:'unknown',kmh:0,timestamp:now},{source:'gps',kmh:0,timestamp:now-5001},{source:'obd',kmh:0,timestamp:now+1},{source:'gps',kmh:-1,timestamp:now}])assert.equal(selectedSpeed(value,now),null);
 });
+
+test('invalidating an in-flight context drops its result and prevents later rules from acting',async()=>{
+ let unblock;const invoked=[];
+ const engine=createAutomation({clock:()=>100000,handlers:{
+  notify:()=>{invoked.push('notify');return new Promise(resolve=>{unblock=resolve})},
+  'suggest.health':()=>{invoked.push('health');return true}
+ }});
+ const rule=(id,action,priority)=>({id,when:'app.start',action,priority,enabled:true,conditions:[]});
+ engine.setRules([rule('first','notify',10),rule('second','suggest.health',0)]);
+ engine.setEnabled(true);
+ const pending=engine.run(event(100000));
+ assert.deepEqual(invoked,['notify']);
+ engine.invalidate();unblock(true);
+ assert.deepEqual(await pending,[]);
+ assert.deepEqual(engine.history(),[]);
+ assert.deepEqual(invoked,['notify']);
+ assert.equal((await engine.run(event(100000,'fresh')))[1].result,'executed');
+});
+test('turning automation off and back on cannot revive earlier in-flight rules',async()=>{
+ let unblock;const fired=[];
+ const engine=createAutomation({clock:()=>100000,handlers:{
+  notify:()=>new Promise(resolve=>{unblock=resolve}),
+  'suggest.health':()=>{fired.push('old-context');return true}
+ }});
+ engine.setRules([
+  {id:'first',when:'app.start',action:'notify',priority:1,enabled:true,conditions:[]},
+  {id:'second',when:'app.start',action:'suggest.health',enabled:true,conditions:[]}
+ ]);
+ engine.setEnabled(true);
+ const pending=engine.run(event(100000));
+ engine.setEnabled(false);engine.setEnabled(true);unblock(true);
+ assert.deepEqual(await pending,[]);
+ assert.deepEqual(fired,[]);
+ assert.deepEqual(engine.history(),[]);
+});
