@@ -40,3 +40,18 @@ test('production integration uses existing selected speed and opt-in local prefe
  assert.ok(s.includes("timestamp:readings[current.source].timestamp"));
  assert.ok(s.includes('warning.reset();warningDisplay.hidden=true'));
 });
+
+test('automatic source fallback is immediate; return to OBD requires sustained fresh samples',()=>{
+ const {createArbitrator}=require('../cockpit/speed-source.js'),a=createArbitrator(),t=100000;
+ const gps={kmh:25,timestamp:t};
+ const choose=(at,obd)=>a.select('auto',{gps,obd},at);
+ assert.equal(choose(t,null).source,'gps');
+ const first={kmh:30,timestamp:t+1000};
+ assert.equal(choose(t+1000,first).source,'gps');
+ assert.equal(choose(t+3000,first).source,'gps');
+ assert.equal(choose(t+3000,{kmh:30,timestamp:t+3000}).source,'gps');
+ assert.equal(choose(t+4000,{kmh:30,timestamp:t+4000}).source,'obd');
+ assert.equal(choose(t+10000,{kmh:30,timestamp:t+4000}).source,'gps');
+ assert.equal(a.select('obd',{gps},t+10000),null);
+ a.reset();assert.equal(a.select('auto',{gps,obd:first},t+1000).source,'obd');
+});
