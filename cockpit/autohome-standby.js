@@ -6,15 +6,16 @@
   const p=value&&typeof value==='object'?value:{};
   return {idleSeconds:idleChoices.includes(p.idleSeconds)?p.idleSeconds:0,theme:themes.includes(p.theme)?p.theme:'signature',doubleTap:p.doubleTap!==false,
    format:p.format==='12'?'12':'24',palette:palettes.includes(p.palette)?p.palette:'green',controls:p.controls===true,size:sizes.includes(p.size)?p.size:'medium',date:p.date===true,music:p.music===true,battery:p.battery===true,
-   dim:Number.isInteger(p.dim)?Math.max(35,Math.min(100,p.dim)):85};
+   dim:Number.isInteger(p.dim)?Math.max(35,Math.min(100,p.dim)):85,economy:['manual','low-battery'].includes(p.economy)?p.economy:'off'};
  }
+ function economyActive(mode,battery){return mode==='manual'||mode==='low-battery'&&Number.isFinite(battery?.level)&&battery.level>=0&&battery.level<=0.15&&battery.charging===false}
  function angles(hour,minute){return {hour:(hour%12)*30+minute/2,minute:minute*6}}
  function isDouble(first,second){return !!first&&second.at>=first.at&&second.at-first.at<=330&&Math.hypot(first.x-second.x,first.y-second.y)<=28}
  const blocksRoute=phase=>['guidance','guiding','waiting','rerouting'].includes(phase);
  function idleAllowed({stationaryAt,now,unsafe,trip,visible,busy}){
   return visible&&!unsafe&&!trip&&!busy&&Number.isFinite(stationaryAt)&&stationaryAt<=now&&now-stationaryAt<=5000;
  }
- if(typeof module==='object'&&module.exports)module.exports={preferences,angles,isDouble,blocksRoute,idleAllowed};
+ if(typeof module==='object'&&module.exports)module.exports={preferences,angles,isDouble,blocksRoute,idleAllowed,economyActive};
  if(!root.document)return;
  const doc=root.document;
  const sportsDigits=[
@@ -56,7 +57,7 @@
   const bar=doc.querySelector('.runtime-bar.auto-status'),stage=doc.querySelector('#cockpit .auto-stage'),panel=doc.getElementById('driveLauncherPanel');
   if(!bar||!stage||!panel)return;
   const en=doc.documentElement.lang==='en',say=(ar,english)=>en?english:ar,lang=en?'en-GB':'ar-EG';
-  let prefs=preferences(),shown=prefs,previewing=false,timer=0,down=null,tap=null,speedUntil=0,route='',battery=null,batteryPending=false;
+  let prefs=preferences(),shown=prefs,previewing=false,timer=0,down=null,tap=null,speedUntil=0,route='',battery=null,batteryPending=false,batteryEpoch=0;
   try{prefs=preferences(JSON.parse(root.localStorage.getItem(key)||'null'))}catch{}
   const node=(tag,cls,text)=>{const el=doc.createElement(tag);if(cls)el.className=cls;if(text)el.textContent=text;return el};
   const addBtn=(label,cls)=>{const b=node('button',cls,label);b.type='button';return b};
@@ -109,11 +110,15 @@
    b.onclick=()=>{if(!previewing&&standby.open&&safe()&&!doc.hidden){const t=actionTarget(action);if(t&&!t.disabled&&!t.hidden)t.click()}};
    playerSource[action]=b;playback.append(b);
   }
+  function batteryChanged(){if(standby.open&&!doc.hidden)tick()}
+  function releaseBattery(){batteryEpoch++;batteryPending=false;battery?.removeEventListener?.('levelchange',batteryChanged);battery?.removeEventListener?.('chargingchange',batteryChanged);battery=null}
   function captureBattery(){
-   if(previewing||!shown.battery||battery||batteryPending||typeof root.navigator?.getBattery!=='function')return;
+   if(previewing||(!shown.battery&&shown.economy!=='low-battery')||battery||batteryPending||typeof root.navigator?.getBattery!=='function')return;
+   const epoch=++batteryEpoch;
    batteryPending=true;Promise.resolve().then(()=>root.navigator.getBattery()).then(b=>{
-    battery=b;b?.addEventListener?.('levelchange',refreshWidgets);refreshWidgets();
-   }).catch(()=>{}).finally(()=>{batteryPending=false});
+    if(epoch!==batteryEpoch||!standby.open||doc.hidden||previewing)return;
+    battery=b;b?.addEventListener?.('levelchange',batteryChanged);b?.addEventListener?.('chargingchange',batteryChanged);tick();
+   }).catch(()=>{}).finally(()=>{if(epoch===batteryEpoch)batteryPending=false});
   }
   function refreshWidgets(){
    if(!standby.open)return;
@@ -149,12 +154,13 @@
     const m=now.getMinutes();face.dataset.driftMinute=String(m);
     face.style.setProperty('--standby-shift-x',(m%5-2)*2+'px');face.style.setProperty('--standby-shift-y',((m*3)%5-2)*2+'px');
    }
-   const dial=designer[shown.theme], seconds=now.getSeconds(), highRate=shown.theme==='sport-analog';
+   const saving=economyActive(shown.economy,battery),dial=designer[shown.theme], seconds=now.getSeconds(), highRate=shown.theme==='sport-analog'&&!saving;
+   standby.dataset.economy=saving?'active':'off';
    if(dial){
     const mid=now.getMinutes()+(highRate?seconds/60:0),rot=angles(now.getHours(),mid);
     dial.querySelector('.standby-dial-hour').setAttribute('transform','rotate('+rot.hour+')');
     dial.querySelector('.standby-dial-minute').setAttribute('transform','rotate('+rot.minute+')');
-    dial.querySelector('.standby-dial-second')?.setAttribute('transform','rotate('+seconds*6+')');
+    const second=dial.querySelector('.standby-dial-second');if(second){second.style.display=saving?'none':'';if(!saving)second.setAttribute('transform','rotate('+seconds*6+')')}
    }
    const step=highRate?1000:60000;
    refreshWidgets();timer=root.setTimeout(tick,step-now.getTime()%step+22);
@@ -282,11 +288,11 @@
   }
   start.onclick=open;tapExit.onclick=()=>standby.close();
   standby.addEventListener('close',()=>{
-   root.clearTimeout(timer);timer=0;bumpIdle();
+   root.clearTimeout(timer);timer=0;releaseBattery();bumpIdle();
    if(previewing){previewing=false;shown=prefs;if(settings.open)preview.focus();return;}
    doc.dispatchEvent(new CustomEvent('tabloh-standby-visibility',{detail:{open:false}}));awake(false);returnToAutoHome();
   });
-  doc.addEventListener('visibilitychange',()=>{if(doc.hidden){cancelIdle();stationaryAt=null;awake(false);root.clearTimeout(timer);timer=0;tap=null;down=null}else{bumpIdle();syncSafety();if(standby.open&&safe()&&!previewing)awake(true);tick()}});
+  doc.addEventListener('visibilitychange',()=>{if(doc.hidden){releaseBattery();cancelIdle();stationaryAt=null;awake(false);root.clearTimeout(timer);timer=0;tap=null;down=null}else{bumpIdle();syncSafety();if(standby.open&&safe()&&!previewing){awake(true);captureBattery()}tick()}});
   root.addEventListener('pagehide',()=>{leaving=true;cancelIdle();awake(false);root.clearTimeout(timer);timer=0;if(standby.open)standby.close()});
   root.addEventListener('tabloh-drive-navigation-summary',e=>{route=e.detail?.phase||'';syncSafety()});
   let speedTimer=0;
@@ -347,6 +353,7 @@
   const format=select(say('نظام عرض الوقت','Time format'),[['24',say('٢٤ ساعة','24-hour')],['12',say('١٢ ساعة','12-hour')]]);
   const dim=node('input');dim.type='range';dim.min='35';dim.max='100';dim.step='5';setting(form,say('سطوع عناصر الشاشة','Clock and widget brightness'),dim);
   const toggle=(parent,label)=>{const box=node('input');box.type='checkbox';return setting(parent,label,box)};
+  const economy=select(say('تقليل تحديث الساعة (لا يغيّر خدمات القيادة)','Reduce clock updates (driving services unchanged)'),[['off',say('متوقف','Off')],['manual',say('دائمًا في الاستعداد','Always in standby')],['low-battery',say('عند انخفاض البطارية إلى 15%','At 15% battery or lower')]]);
   const double=toggle(form,say('الضغط مرتين على الخلفية الفارغة','Double-tap the empty background'));
   const showDate=toggle(fieldset,say('اليوم والتاريخ','Day and date')),showMusic=toggle(fieldset,say('الأغنية أثناء التشغيل','Now playing')),
    showBattery=toggle(fieldset,say('بطارية الجهاز عند توافرها','Device battery when available'));
@@ -356,12 +363,12 @@
   const buttons=node('div','standby-settings-actions');buttons.append(preview,save);
   form.append(fieldset,buttons);settings.append(form);doc.body.append(settings);
   const draft=()=>preferences({idleSeconds:Number(idle.value),theme:theme.value,palette:palette.value,controls:controls.checked,size:size.value,format:format.value,
-   dim:Number(dim.value),doubleTap:double.checked,date:showDate.checked,music:showMusic.checked,battery:showBattery.checked});
+   dim:Number(dim.value),economy:economy.value,doubleTap:double.checked,date:showDate.checked,music:showMusic.checked,battery:showBattery.checked});
   preview.onclick=()=>{if(safe()&&settings.open&&!standby.open)present(draft(),true)};
   settings.addEventListener('close',()=>{if(previewing&&standby.open)standby.close()});
   configure.onclick=()=>{
    if(!safe()||settings.open)return;
-   idle.value=String(prefs.idleSeconds);theme.value=prefs.theme;palette.value=prefs.palette;controls.checked=prefs.controls;syncPalette();size.value=prefs.size;format.value=prefs.format;dim.value=String(prefs.dim);double.checked=prefs.doubleTap;
+   idle.value=String(prefs.idleSeconds);theme.value=prefs.theme;palette.value=prefs.palette;controls.checked=prefs.controls;syncPalette();size.value=prefs.size;format.value=prefs.format;dim.value=String(prefs.dim);economy.value=prefs.economy;double.checked=prefs.doubleTap;
    showDate.checked=prefs.date;showMusic.checked=prefs.music;showBattery.checked=prefs.battery;settings.showModal();
   };
   form.onsubmit=e=>{
