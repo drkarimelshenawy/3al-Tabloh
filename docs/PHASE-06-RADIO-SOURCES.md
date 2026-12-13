@@ -24,3 +24,11 @@ No underlying stream was requested, extracted, recorded, or entered in the catal
 - [AfricaRadioHub rights statement](https://africaradiohub.com/stream-rights) describes community-maintained directory metadata. It does not supply an express broadcaster grant for Tabloh.
 
 No additional eligible preset was verified. Keep manual authorized-link entry. No new network endpoints or presets added.
+
+## Permission request route (2026-12-13)
+
+- [Nile FM official contact form](https://nilefm.com/contact-us) and [Nogoum FM official privacy contact](https://policy.nogoumfm.net/) can route a request to Nile Radio Productions. Ask for the licensing/distribution team; these are contact routes, not a permission grant.
+- [France Médias Monde distribution information](https://www.francemediasmonde.com/en/our-media/fmms-media-reception/) identifies the official distribution context for Monte Carlo Doualiya.
+- [RadioHear terms](https://radiohear.com/terms) and [Open Air terms](https://openairglobalradio.com/terms) confirm directory listings alone do not grant redistribution/commercial use rights.
+
+Suggested request (not sent): We are developing 3al-Tabloh, an Egyptian vehicle-management application. Would you authorize direct live HTTPS playback of your station inside our Android and web app in Egypt, including personal in-vehicle use, without recording or restreaming? Please specify the approved endpoint or player, territories, commercial/advertising restrictions, station-name/logo permissions, reporting requirements and any written agreement required. No permission or affiliation is assumed before your response.
