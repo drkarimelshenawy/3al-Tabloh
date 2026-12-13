@@ -3,6 +3,9 @@ package com.altabloh.app;
 import android.app.PendingIntent;
 import android.content.Intent;
 import android.content.Context;
+import android.media.AudioDeviceInfo;
+import android.media.AudioRouting;
+import android.media.AudioTrack;
 import android.net.Uri;
 import android.os.Build;
 import android.os.CancellationSignal;
@@ -35,6 +38,9 @@ import androidx.media3.common.MediaItem;
 import androidx.media3.common.PlaybackException;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.exoplayer.ExoPlayer;
+import androidx.media3.exoplayer.DefaultRenderersFactory;
+import androidx.media3.exoplayer.audio.AudioSink;
+import androidx.media3.exoplayer.audio.DefaultAudioSink;
 import androidx.media3.session.CommandButton;
 import androidx.media3.session.MediaSession;
 import androidx.media3.session.MediaSessionService;
@@ -53,9 +59,15 @@ public final class TablohLocalPlaybackService extends MediaSessionService {
     // In-memory only, so Activity recreation can explain an emptied service queue.
     private static volatile boolean reselectRequired;
     private static TablohLocalPlaybackService current;
+    private static final Set<Runnable> routeObservers = new LinkedHashSet<>();
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Runnable restoreVolume = () -> applyDuck(1f, 0L);
+    private final Runnable resampleRoute = TablohLocalPlaybackService::announceRouteChange;
     private MediaSession session;
+    private AudioTrack observedTrack;
+    private final AudioRouting.OnRoutingChangedListener routeChanged = routing -> {
+        if (routing == observedTrack && current == this) announceRouteChange();
+    };
     private Runnable stopWatchingStorage;
     private CancellationSignal storageProbe;
     private float musicLevel = 0.7f;
@@ -86,6 +98,55 @@ public final class TablohLocalPlaybackService extends MediaSessionService {
 
     private void applyVolume() {
         if (session != null) session.getPlayer().setVolume(musicLevel * musicFactor);
+    }
+
+    // Reads on the player's application (main) looper. Only the exact local track is observed;
+    // system policies and available-device lists cannot establish this stream's actual route.
+    static void addRouteObserver(Runnable observer) { routeObservers.add(observer); }
+    static void removeRouteObserver(Runnable observer) { routeObservers.remove(observer); }
+    private static void announceRouteChange() {
+        for (Runnable observer : new ArrayList<>(routeObservers)) {
+            try { observer.run(); } catch (RuntimeException unavailable) { /* UI is optional. */ }
+        }
+    }
+
+    private void observeTrack(AudioTrack track) {
+        if (observedTrack == track) return;
+        if (observedTrack != null) {
+            try { observedTrack.removeOnRoutingChangedListener(routeChanged); }
+            catch (RuntimeException unavailable) { /* Track may already be released by Media3. */ }
+        }
+        observedTrack = track;
+        if (track != null) {
+            try { track.addOnRoutingChangedListener(routeChanged, main); }
+            catch (RuntimeException unavailable) { /* A later snapshot may still observe the route. */ }
+        }
+        sampleRouteAfterTransition();
+    }
+
+    private void sampleRouteAfterTransition() {
+        announceRouteChange(); // Clear promptly on pause, stop or track replacement.
+        main.removeCallbacks(resampleRoute);
+        // A new sink's routing can settle just after the player changes state or registers a listener.
+        if (current == this && !routeObservers.isEmpty()) main.postDelayed(resampleRoute, 250L);
+    }
+
+    static List<Integer> actualLocalOutputTypes() {
+        TablohLocalPlaybackService service = current;
+        List<Integer> result = new ArrayList<>();
+        if (service == null || service.session == null || !service.session.getPlayer().isPlaying()) return result;
+        AudioTrack track = service.observedTrack;
+        if (track == null) return result;
+        try {
+            if (track.getState() != AudioTrack.STATE_INITIALIZED || track.getPlayState() != AudioTrack.PLAYSTATE_PLAYING) return result;
+            if (Build.VERSION.SDK_INT >= 36) {
+                for (AudioDeviceInfo device : track.getRoutedDevices()) result.add(device.getType());
+            } else {
+                AudioDeviceInfo device = track.getRoutedDevice();
+                if (device != null) result.add(device.getType());
+            }
+        } catch (RuntimeException unavailable) { result.clear(); }
+        return result;
     }
 
     static boolean isRunning() { return running; }
@@ -172,7 +233,20 @@ public final class TablohLocalPlaybackService extends MediaSessionService {
 
     @Override public void onCreate() {
         super.onCreate();
-        ExoPlayer player = new ExoPlayer.Builder(this).setHandleAudioBecomingNoisy(true).build();
+        DefaultRenderersFactory renderers = new DefaultRenderersFactory(this) {
+            @Override protected AudioSink buildAudioSink(Context context, boolean floatOutput, boolean playbackParams) {
+                return new DefaultAudioSink.Builder(context)
+                    .setEnableFloatOutput(floatOutput)
+                    .setEnableAudioTrackPlaybackParams(playbackParams)
+                    .setAudioTrackProvider((config, attributes, audioSessionId, trackContext) -> {
+                        AudioTrack track = DefaultAudioSink.AudioTrackProvider.DEFAULT
+                            .getAudioTrack(config, attributes, audioSessionId, trackContext);
+                        main.post(() -> { if (current == TablohLocalPlaybackService.this) observeTrack(track); });
+                        return track;
+                    }).build();
+            }
+        };
+        ExoPlayer player = new ExoPlayer.Builder(this, renderers).setHandleAudioBecomingNoisy(true).build();
         player.setAudioAttributes(new AudioAttributes.Builder()
             .setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(), true);
         Intent launch = new Intent(this, MainActivity.class)
@@ -214,6 +288,7 @@ public final class TablohLocalPlaybackService extends MediaSessionService {
         running = true;
         player.addListener(new Player.Listener() {
             @Override public void onEvents(Player p, Player.Events events) {
+                if (events.contains(Player.EVENT_IS_PLAYING_CHANGED)) sampleRouteAfterTransition();
                 if (events.contains(Player.EVENT_PLAY_WHEN_READY_CHANGED) || events.contains(Player.EVENT_POSITION_DISCONTINUITY)
                         || events.contains(Player.EVENT_REPEAT_MODE_CHANGED) || events.contains(Player.EVENT_SHUFFLE_MODE_ENABLED_CHANGED))
                     RememberedQueue.checkpoint(TablohLocalPlaybackService.this, p);
@@ -237,6 +312,14 @@ public final class TablohLocalPlaybackService extends MediaSessionService {
             return new AtomicFile(new File(c.getNoBackupFilesDir(), "tabloh-local-queue-v1.json"));
         }
         static synchronized JSONObject read(Context c) {
+            JSONObject data = readLedger(c);
+            return data != null && !data.optBoolean("cleanupPending") ? data : null;
+        }
+        static synchronized boolean cleanupPending(Context c) {
+            JSONObject data = readLedger(c);
+            return data != null && data.optBoolean("cleanupPending");
+        }
+        private static JSONObject readLedger(Context c) {
             try {
                 byte[] bytes = file(c).readFully();
                 if (bytes.length > 262144) return null;
@@ -288,6 +371,7 @@ public final class TablohLocalPlaybackService extends MediaSessionService {
         static synchronized boolean remember(Context c, List<MediaItem> items, Uri tree, int flags) {
             if ((flags & READ) == 0 || (flags & Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION) == 0
                     || items.isEmpty() || items.size() > 30) return false;
+            if (cleanupPending(c) && !forget(c)) return false;
             JSONObject old = read(c);
             Set<Uri> oldOwned = uris(old, "owned"), acquired = new LinkedHashSet<>(), wanted = new LinkedHashSet<>();
             try {
@@ -320,10 +404,32 @@ public final class TablohLocalPlaybackService extends MediaSessionService {
                 return false;
             }
         }
-        static synchronized void forget(Context c) {
-            JSONObject old = read(c);
-            file(c).delete();
-            release(c, uris(old, "owned"), new LinkedHashSet<>());
+        static synchronized boolean forget(Context c) {
+            AtomicFile target = file(c);
+            JSONObject old;
+            try {
+                byte[] bytes = target.readFully();
+                if (bytes.length > 262144) return false;
+                old = new JSONObject(new String(bytes, StandardCharsets.UTF_8));
+                if (old.optInt("version") != 1 || old.optJSONArray("owned") == null) return false;
+            } catch (FileNotFoundException absent) {
+                return !target.getBaseFile().exists();
+            } catch (Exception unreadable) {
+                return false;
+            }
+            Set<Uri> owned = uris(old, "owned");
+            if (owned.size() != old.optJSONArray("owned").length()) return false;
+            try {
+                if (!old.optBoolean("cleanupPending") && !write(c, old.put("cleanupPending", true))) return false;
+                release(c, owned, new LinkedHashSet<>());
+                // Keep the durable ownership ledger until Android confirms all its read grants are gone.
+                Set<Uri> remaining = granted(c);
+                for (Uri uri : owned) if (remaining.contains(uri)) return false;
+                target.delete();
+                return !target.getBaseFile().exists();
+            } catch (Exception unverified) {
+                return false;
+            }
         }
         static synchronized void checkpoint(Context c, Player player) {
             JSONObject record = read(c);
@@ -372,6 +478,8 @@ public final class TablohLocalPlaybackService extends MediaSessionService {
     @Override public void onDestroy() {
         running = false;
         if (current == this) current = null;
+        observeTrack(null);
+        main.removeCallbacks(resampleRoute);
         main.removeCallbacks(restoreVolume);
         main.removeCallbacks(checkpoint);
         if (session != null) RememberedQueue.checkpoint(this, session.getPlayer());

@@ -128,9 +128,12 @@
     });
     transport.append(folder);
    }
-   if(state?.remembered){
+   if(state?.remembered&&!state?.rememberCleanupPending){
     const restore=node('button','obd-button obd-quiet',say('استرجع القائمة بدون تشغيل','Restore queue without playing'));restore.type='button';restore.disabled=choose.disabled||state.loaded;
     restore.onclick=()=>void native.restoreRemembered().catch(()=>{const active=doc.getElementById('media-center-native-note');if(active)active.textContent=say('القائمة مش متاحة دلوقتي. وصل وحدة التخزين أو اختار الملفات من جديد.','Queue unavailable. Reconnect storage or select the files again.')});transport.append(restore);
+   }
+   if(state?.remembered||state?.rememberCleanupPending){
+    if(state.rememberCleanupPending)note.textContent=say('حذف الصلاحية لسه مش مؤكد. جرّب الحذف تاني.','Access revocation is unconfirmed. Retry forgetting access.');
     const forget=node('button','obd-button obd-quiet',say('امسح القائمة والصلاحيات المحفوظة','Forget saved queue and access'));forget.type='button';forget.disabled=choose.disabled;
     forget.onclick=()=>void native.forgetRemembered().catch(()=>{const active=doc.getElementById('media-center-native-note');if(active)active.textContent=say('تعذر حذف الصلاحيات','Could not forget access')});transport.append(forget);
    }
@@ -145,6 +148,8 @@
    host.append(node('p','obd-settings-note',outputs.available&&outputs.devices.length?
     say('مخارج يراها أندرويد (مش المخرج النشط): ','Outputs reported by Android (not the active route): ')+outputs.devices.map(type=>routeLabels[type]).join(' · '):
     say('قائمة مخارج الصوت غير متاحة حاليًا.','Audio output availability is not reported right now.')));
+   if(state?.playing&&outputs.localPlaybackRoute?.length)host.append(node('p','obd-settings-note',
+    say('المخرج الفعلي لمشغّل التابلوه المحلي: ','Measured output of Tabloh local playback: ')+outputs.localPlaybackRoute.map(type=>routeLabels[type]).join(' · ')));
    if(outputs.expected?.length)host.append(node('p','obd-settings-note',say('المخرج المتوقع حسب سياسة أندرويد (مش قياس فعلي): ','Expected media route from Android policy (not measured): ')+outputs.expected.map(type=>routeLabels[type]).join(' · ')));
    host.append(note);
   }

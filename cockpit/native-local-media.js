@@ -4,7 +4,8 @@
  const TYPES=['speaker','earpiece','wired','bluetooth','usb','hdmi','other'];
  function normalizeOutputs(value){
   return {available:value?.available===true,devices:Array.isArray(value?.devices)?[...new Set(value.devices.filter(x=>TYPES.includes(x)))]:[],
-   ...(Array.isArray(value?.expected)?{expected:[...new Set(value.expected.filter(x=>TYPES.includes(x)))]}:{})};
+   ...(Array.isArray(value?.expected)?{expected:[...new Set(value.expected.filter(x=>TYPES.includes(x)))]}:{}),
+   ...(Array.isArray(value?.localPlaybackRoute)?{localPlaybackRoute:[...new Set(value.localPlaybackRoute.filter(x=>TYPES.includes(x)))]}:{})};
  }
  const text=(s,n)=>typeof s==='string'?s.replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g,'').trim().slice(0,n):'';
  const safeArtwork=value=>typeof value==='string'&&value.length<=90000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(value)?value:'';
@@ -28,7 +29,7 @@
  const ms=n=>Number.isFinite(n)&&n>=0?Math.round(n):0;
  function normalize(value){
   const loaded=value?.loaded===true;
-  return {loaded,remembered:value?.remembered===true,artworkAvailable:loaded&&value?.artworkAvailable===true,playing:loaded&&value.playing===true,playWhenReady:loaded&&value.playWhenReady===true,
+  return {loaded,remembered:value?.remembered===true,rememberCleanupPending:value?.rememberCleanupPending===true,artworkAvailable:loaded&&value?.artworkAvailable===true,playing:loaded&&value.playing===true,playWhenReady:loaded&&value.playWhenReady===true,
    id:loaded?text(value.id,48):'',title:loaded?text(value.title,120):'',
    positionMs:loaded?ms(value.positionMs):0,durationMs:loaded?ms(value.durationMs):0,
    canNext:loaded&&value.canNext===true,canPrevious:loaded&&value.canPrevious===true,canSeek:loaded&&value.canSeek===true,
@@ -138,7 +139,7 @@
  }});
  root.addEventListener('tabloh-media-deleted',()=>{api.clearArtwork();void api.forgetRemembered().catch(()=>{})});
  root.document.addEventListener('DOMContentLoaded',()=>void api.mount());
- root.document.addEventListener('visibilitychange',()=>{if(!root.document.hidden)void api.refresh()});
+ root.document.addEventListener('visibilitychange',()=>{if(!root.document.hidden){void api.refresh();void api.refreshOutputs()}});
  root.addEventListener('pageshow',()=>void api.mount());
  root.addEventListener('pagehide',()=>void api.unmount());
 })(typeof globalThis==='undefined'?this:globalThis);

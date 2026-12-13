@@ -208,3 +208,42 @@ test('late restore response after USB loss cannot replace a newer source state',
  resolve({loaded:true,id:'old',playing:false});await pending;
  assert.equal(api.read().loaded,false);assert.equal(api.read().error,'SOURCE_RESELECT_REQUIRED');assert.equal(control,0);
 });
+
+test('measured route comes only from playing local AudioTrack and remains independent of policy or inventory',()=>{
+ const {normalizeOutputs}=require('../cockpit/native-local-media.js');
+ assert.deepEqual(normalizeOutputs({available:true,devices:['speaker','wired'],expected:['wired'],
+   localPlaybackRoute:['bluetooth','unknown','bluetooth','usb'],active:'speaker'}),
+   {available:true,devices:['speaker','wired'],expected:['wired'],localPlaybackRoute:['bluetooth','usb']});
+ assert.deepEqual(normalizeOutputs({available:true,devices:['speaker'],expected:['speaker'],localPlaybackRoute:[]}),
+   {available:true,devices:['speaker'],expected:['speaker'],localPlaybackRoute:[]});
+ const fs=require('node:fs'), path=require('node:path');
+ const read=name=>fs.readFileSync(path.join(__dirname,'..',name),'utf8');
+ const service=read('src/native/android/TablohLocalPlaybackService.java');
+ const plugin=read('src/native/android/TablohLocalPlaybackPlugin.java');
+ const center=read('cockpit/media-center.js');
+ assert.match(service,/AudioTrackProvider\.DEFAULT\s*\.getAudioTrack\(config, attributes, audioSessionId, trackContext\)/);
+ const actual=service.slice(service.indexOf('static List<Integer> actualLocalOutputTypes()'),service.indexOf('static boolean isRunning()'));
+ assert.match(actual,/!service\.session\.getPlayer\(\)\.isPlaying\(\)/);
+ assert.match(actual,/track\.getPlayState\(\) != AudioTrack\.PLAYSTATE_PLAYING/);
+ assert.match(actual,/track\.getRoutedDevices\(\)/);assert.match(actual,/track\.getRoutedDevice\(\)/);
+ assert.doesNotMatch(actual,/getAudioDevicesForAttributes|getDevices|setPreferredDevice/);
+ assert.match(plugin,/localPlaybackRoute", local/);
+ assert.match(center,/state\?\.playing&&outputs\.localPlaybackRoute\?\.length/);
+});
+
+test('unconfirmed saved access deletion is a separate state and is not presented as restorable',()=>{
+ const fs=require('node:fs'),path=require('node:path');
+ const file=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
+ const center=file('cockpit/media-center.js');
+ const service=file('src/native/android/TablohLocalPlaybackService.java');
+ const plugin=file('src/native/android/TablohLocalPlaybackPlugin.java');
+ const state=normalize({loaded:false,remembered:false,rememberCleanupPending:true});
+ assert.equal(state.remembered,false);
+ assert.equal(state.rememberCleanupPending,true);
+ assert.match(center,/state\?\.remembered&&!state\?\.rememberCleanupPending/);
+ assert.match(center,/remembered\|\|state\?\.rememberCleanupPending/);
+ const clear=service.slice(service.indexOf('static synchronized boolean forget(Context c)'));
+ assert.ok(clear.indexOf('write(c, old.put("cleanupPending", true))')<clear.indexOf('release(c, owned'));
+ assert.ok(clear.indexOf('remaining.contains(uri)')<clear.indexOf('target.delete()'));
+ assert.match(plugin,/SAVED_ACCESS_REVOCATION_UNVERIFIED/);
+});

@@ -59,6 +59,8 @@ public final class TablohLocalPlaybackPlugin extends Plugin {
     private volatile boolean destroyed;
     private String playbackError;
     private boolean observeAudioOutputs;
+    private boolean observingLocalRoute;
+    private final Runnable localRouteObserver = this::emitOutputs;
     private boolean paused;
     private AudioManager observedAudioManager;
     private final AudioDeviceCallback audioOutputs = new AudioDeviceCallback() {
@@ -250,6 +252,10 @@ public final class TablohLocalPlaybackPlugin extends Plugin {
                     picker = null;
                     useController(call, true, media -> {
                         if (destroyed || paused || media.getMediaItemCount() > 0) { call.reject("QUEUE_ALREADY_LOADED"); return; }
+                        JSONObject currentRecord = TablohLocalPlaybackService.RememberedQueue.read(getContext());
+                        if (currentRecord == null || !record.toString().equals(currentRecord.toString())) {
+                            call.reject("RESTORE_UNAVAILABLE"); return;
+                        }
                         playbackError = null;
                         TablohLocalPlaybackService.clearReselection();
                         media.pause();
@@ -269,7 +275,11 @@ public final class TablohLocalPlaybackPlugin extends Plugin {
 
     @PluginMethod public void forgetRemembered(PluginCall call) {
         getActivity().runOnUiThread(() -> {
-            TablohLocalPlaybackService.RememberedQueue.forget(getContext());
+            if (!TablohLocalPlaybackService.RememberedQueue.forget(getContext())) {
+                emit();
+                call.reject("SAVED_ACCESS_REVOCATION_UNVERIFIED");
+                return;
+            }
             call.resolve(state(controller));
             emit();
         });
@@ -449,7 +459,12 @@ public final class TablohLocalPlaybackPlugin extends Plugin {
                 }
             } catch (RuntimeException unavailable) { out.put("available", false); }
         } else out.put("available", false);
-        out.put("devices", devices); // Not the active route, and no names or addresses are exposed.
+        out.put("devices", devices); // Inventory only.
+        LinkedHashSet<String> measured = new LinkedHashSet<>();
+        for (int type : TablohLocalPlaybackService.actualLocalOutputTypes()) measured.add(outputType(type));
+        JSArray local = new JSArray();
+        for (String type : measured) local.put(type);
+        out.put("localPlaybackRoute", local); // Device type only, no names, IDs, addresses or third-party routes.
         return out;
     }
 
@@ -474,11 +489,16 @@ public final class TablohLocalPlaybackPlugin extends Plugin {
     }
 
     private void emitOutputs() {
-        if (!destroyed && observedAudioManager != null) notifyListeners("outputsChanged", availableOutputs());
+        if (!destroyed && !paused && observeAudioOutputs) notifyListeners("outputsChanged", availableOutputs());
     }
 
     private void startObservingOutputs() {
-        if (destroyed || !observeAudioOutputs || observedAudioManager != null) return;
+        if (destroyed || paused || !observeAudioOutputs) return;
+        if (!observingLocalRoute) {
+            TablohLocalPlaybackService.addRouteObserver(localRouteObserver);
+            observingLocalRoute = true;
+        }
+        if (observedAudioManager != null) return;
         AudioManager manager = audioManager();
         if (manager == null) return;
         try {
@@ -488,6 +508,10 @@ public final class TablohLocalPlaybackPlugin extends Plugin {
     }
 
     private void stopObservingOutputs() {
+        if (observingLocalRoute) {
+            TablohLocalPlaybackService.removeRouteObserver(localRouteObserver);
+            observingLocalRoute = false;
+        }
         AudioManager manager = observedAudioManager;
         observedAudioManager = null;
         if (manager != null) {
@@ -551,6 +575,7 @@ public final class TablohLocalPlaybackPlugin extends Plugin {
         byte[] artwork = loaded ? media.getMediaMetadata().artworkData : null;
         value.put("artworkAvailable", artwork != null && artwork.length > 0 && artwork.length <= 2 * 1024 * 1024);
         value.put("remembered", TablohLocalPlaybackService.RememberedQueue.read(getContext()) != null);
+        value.put("rememberCleanupPending", TablohLocalPlaybackService.RememberedQueue.cleanupPending(getContext()));
         value.put("playing", loaded && media.isPlaying());
         value.put("playWhenReady", loaded && media.getPlayWhenReady() && media.getPlaybackState() != Player.STATE_ENDED);
         value.put("positionMs", loaded ? Math.max(0, media.getCurrentPosition()) : 0);
