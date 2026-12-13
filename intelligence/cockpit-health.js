@@ -243,6 +243,34 @@
  if(win.MutationObserver&&doc.body)new win.MutationObserver(()=>{if(!safe())clear()}).observe(doc.body,{attributes:true,attributeFilter:['data-driving-safety']});
 }
 
+  function journeyAdvice(summary,network,now=Date.now()){
+ if(!summary||!Number.isSafeInteger(summary.at)||summary.at>now||now-summary.at>30000||!['preview','guidance','waiting','rerouting','arrived'].includes(summary.phase))return ['unverified'];
+ const codes=[];
+ if(summary.phase==='arrived')return ['arrived'];
+ if(summary.source==='downloaded')codes.push('saved-route');
+ else if(summary.source==='online')codes.push('online-route');
+ else codes.push('source-unverified');
+ if(network===false&&summary.source!=='downloaded')codes.push('offline-review');
+ if(['waiting','rerouting'].includes(summary.phase))codes.push('route-waiting');
+ return codes;
+}
+  function mountJourney(win,panel){
+ const doc=win.document;if(typeof panel.append!=='function')return;
+ const area=doc.createElement('details'),heading=doc.createElement('summary'),button=doc.createElement('button'),out=doc.createElement('div');
+ const en=()=>doc.documentElement.lang==='en',say=(a,b)=>en()?b:a;
+ heading.textContent=say('مساعد جاهزية الرحلة','Journey readiness assistant');button.type='button';button.textContent=say('راجع حالة المسار بعد الركن','Review route while parked');area.append(heading,button,out);panel.append(area);
+ let route=null,speed=null;const outer=panel.parentElement?.closest?.('details');
+ const safe=()=>area.open&&panel.open&&(!outer||outer.open)&&!doc.hidden&&!doc.documentElement.dataset.managedCockpitBlocked&&doc.body?.dataset.drivingSafety!=='active'&&speed&&speed.kmh<=2&&Date.now()>=speed.timestamp&&Date.now()-speed.timestamp<=5000;
+ const clear=()=>out.replaceChildren();
+ const texts={unverified:['حالة المسار غير متحققة من قراءة حديثة.','No recent verified route status.'],'saved-route':['المصدر المبلغ عنه للمسار حزمة محفوظة؛ لا يثبت تغطية طريق بديل.','Reported route source is a downloaded package; alternative-route coverage is not established.'],'online-route':['المسار الحالي محسوب من مصدر متصل.','Current route was calculated using an online source.'],'source-unverified':['مصدر المسار غير متحقق.','Route source unverified.'],'offline-review':['الجهاز يبلغ عن عدم الاتصال. راجع التغطية المحفوظة قبل استكمال الرحلة.','Device reports offline. Review saved coverage before continuing.'],'route-waiting':['الملاحة تنتظر أو تعيد الحساب؛ لا يتم إيقافها أو إعادة تشغيلها من هنا.','Navigation is waiting or rerouting; this does not stop or restart it.'],arrived:['الملاحة أبلغت عن الوصول؛ إنهاء تسجيل الرحلة يظل قرارك.','Navigation reported arrival; trip recording remains under your control.']};
+ button.onclick=()=>{clear();if(!safe())return;for(const code of journeyAdvice(route,win.navigator?.onLine)){const p=doc.createElement('p');p.textContent=texts[code][en()?1:0];out.append(p)}};
+ win.addEventListener('tabloh-drive-navigation-summary',e=>{const x=e.detail;route={phase:x?.phase,source:x?.source,at:Date.now()};clear()});
+ win.addEventListener('tabloh-speed',e=>{const x=e.detail;speed=['gps','obd'].includes(x?.source)&&Number.isFinite(x.kmh)&&x.kmh>=0&&Number.isSafeInteger(x.timestamp)?{kmh:x.kmh,timestamp:x.timestamp}:null;if(!safe())clear()});
+ for(const node of [area,panel,outer])node?.addEventListener('toggle',()=>{if(!safe())clear()});
+ const reset=()=>{route=speed=null;clear()};doc.addEventListener('visibilitychange',()=>{if(doc.hidden)reset()});win.addEventListener('pagehide',reset);
+ win.addEventListener('offline',clear);win.addEventListener('online',clear);
+ if(win.MutationObserver&&doc.body)new win.MutationObserver(()=>{if(!safe())clear()}).observe(doc.body,{attributes:true,attributeFilter:['data-driving-safety']});
+}
   function mount(win) {
     const doc = win.document;
     const panel = doc?.getElementById('phase08-system-health');
@@ -252,6 +280,7 @@
     const readings = collect();
     mountCheckup(win,panel);
     mountAssistant(win,panel,readings);
+    mountJourney(win,panel);
     let timer = null;
     let rendered = '';
     function draw() {
@@ -305,5 +334,5 @@
     offline();
   }
 
-  return Object.freeze({ collect, mount, guidance, checkup, mountCheckup, assistantSuggestions, mountAssistant });
+  return Object.freeze({ collect, mount, guidance, checkup, mountCheckup, assistantSuggestions, mountAssistant, journeyAdvice, mountJourney });
 });
