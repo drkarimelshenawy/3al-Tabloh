@@ -1226,7 +1226,7 @@
      catch{recognition={state:'unknown',reason:'bindings-unavailable'}}
      if(mark!==token)return;
      if(doc.hidden||isDriving()||await root.TablohObdProfiles.current()!==vehicle||mark!==token){if(mark===token)await close();return}
-     if(recognition.state==='ambiguous'||recognition.state==='candidate'&&recognition.vehicleId!==vehicle||recognition.state==='unknown'&&recognition.reason!=='no-binding'){
+     if(automatic&&(recognition.state!=='candidate'||recognition.vehicleId!==vehicle)||recognition.state==='ambiguous'||recognition.state==='candidate'&&recognition.vehicleId!==vehicle||recognition.state==='unknown'&&recognition.reason!=='no-binding'){
       preserveProfile=true;
       if(automatic||!root.confirm(t('لم يتم تأكيد تطابق المحوّل مع المركبة المختارة. لو متأكد إنك اخترت المركبة الصحيحة، يمكنك الاتصال دون تغيير الربط المحفوظ. متابعة؟','Adapter binding does not verify the selected vehicle. If you have confirmed the correct vehicle, connect without changing saved bindings. Continue?'))){
        cancelPendingRetry();await close(t('تم إلغاء الاتصال؛ راجع اختيار المركبة والمحوّل.','Connection cancelled; review vehicle and adapter selection.'));return;
