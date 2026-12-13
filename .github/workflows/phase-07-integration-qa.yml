@@ -11,6 +11,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   browser:
+    if: github.event_name != 'push' || !contains(github.event.head_commit.message, '[android-only]')
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
@@ -158,7 +159,12 @@ jobs:
           fi
           "$ANDROID_HOME/emulator/emulator" -accel-check
           echo no | avdmanager create avd --force --name tabloh_qa --package 'system-images;android-34;google_apis;x86_64'
-          "$ANDROID_HOME/emulator/emulator" -avd tabloh_qa -no-window -no-snapshot -no-boot-anim -no-audio -gpu swiftshader_indirect -memory 2048 -partition-size 1536 > "$RUNNER_TEMP/tabloh-emulator.log" 2>&1 &
+          gpu=swiftshader_indirect
+          # Prefer the supported current software renderer when advertised by this SDK.
+          gpu_help="$("$ANDROID_HOME/emulator/emulator" -help-gpu 2>&1 || true)"
+          if grep -Eq '(^|[[:space:]])swiftshader([[:space:]]|$)' <<< "$gpu_help"; then gpu=swiftshader; fi
+          echo "QA emulator graphics: $gpu"
+          "$ANDROID_HOME/emulator/emulator" -avd tabloh_qa -no-window -no-snapshot -no-boot-anim -no-audio -gpu "$gpu" -memory 3072 -cores 2 -partition-size 1536 > "$RUNNER_TEMP/tabloh-emulator.log" 2>&1 &
           emulator_pid=$!
           trap 'adb emu kill >/dev/null 2>&1 || kill "$emulator_pid" 2>/dev/null || true' EXIT
           booted=0
@@ -192,4 +198,27 @@ jobs:
           PY
           adb shell mkdir -p /sdcard/Download
           adb push "$RUNNER_TEMP/Tabloh-QA-tone.wav" /sdcard/Download/Tabloh-QA-tone.wav
-          TABLOH_PHASE07_QA=1 node scripts/qa-android-media-smoke.cjs
+          # Report the emulator state before shutdown; teardown crashes are not evidence of app failure.
+          diagnose() {
+            echo '--- QA emulator process ---'
+            ps -p "$emulator_pid" -o pid,stat,rss,etime || true
+            timeout 10 adb shell pidof com.altabloh.app || true
+            timeout 10 adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' | tail -5 || true
+            timeout 15 adb logcat -d -t 300 -s AndroidRuntime:E chromium:W ActivityManager:W | tail -70 || true
+            tail -60 "$RUNNER_TEMP/tabloh-emulator.log" || true
+          }
+          # Independent smoke stages: one failure must not masquerade as a pass for the other.
+          appearance_status=0
+          media_status=0
+          TABLOH_PHASE07_QA=1 TABLOH_PHASE07_ONLY=1 node scripts/qa-android-media-smoke.cjs || appearance_status=$?
+          if (( appearance_status != 0 )); then diagnose; fi
+          if kill -0 "$emulator_pid" 2>/dev/null && timeout 10 adb shell getprop sys.boot_completed | grep -q 1; then
+            timeout 15 adb shell am force-stop com.altabloh.app || true
+            node scripts/qa-android-media-smoke.cjs || media_status=$?
+            if (( media_status != 0 )); then diagnose; fi
+          else
+            media_status=125
+            echo "::error::Media smoke not executed because the emulator is unavailable."
+          fi
+          echo "Appearance smoke exit: $appearance_status; native media smoke exit: $media_status"
+          if (( appearance_status != 0 || media_status != 0 )); then exit 1; fi

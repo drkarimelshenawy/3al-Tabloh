@@ -188,6 +188,7 @@ async function main(){
    await clickVisible(panel+' .runtime-close','close settings');
    await until('Drive settings did not close',()=>cdp.evaluate("!document.querySelector('#driveLauncherPanel')?.open"),{ms:30000});
    console.log('PASS packaged Android Design Studio, saved profile, actual Drive appearance and rollback');
+   if(process.env.TABLOH_PHASE07_ONLY==='1')return;
   }
   // Page.navigate acknowledges the real document request instead of racing a script's destroyed context.
   await cdp.navigate('https://localhost/cockpit/index.html');
