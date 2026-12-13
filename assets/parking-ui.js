@@ -2,9 +2,10 @@
 (function(root){'use strict';
  const prefKey='3al-tabloh:autohome:parking-card:v1';
  const within=(v,min,max)=>Number.isFinite(v)&&v>=min&&v<=max;
+ function parkingFixFresh(fix,now=Date.now()){return Number.isFinite(now)&&within(fix?.timestamp,now-15000,now+3000)}
  function readFix(position,now=Date.now()){
   const c=position?.coords,t=position?.timestamp;
-  if(!within(c?.latitude,-90,90)||!within(c?.longitude,-180,180)||!within(c?.accuracy,0.1,5000)||!within(t,now-15000,now+3000))return null;
+  if(!within(c?.latitude,-90,90)||!within(c?.longitude,-180,180)||!within(c?.accuracy,0.1,5000)||!parkingFixFresh({timestamp:t},now))return null;
   return {latitude:c.latitude,longitude:c.longitude,accuracy:c.accuracy,speed:Number.isFinite(c.speed)?c.speed:null,timestamp:t};
  }
  function distance(a,b){
@@ -13,8 +14,13 @@
   return 12742000*Math.asin(Math.sqrt(Math.min(1,Math.max(0,p))));
  }
  function canSaveFix(previous,fix){
-  if(!fix||fix.accuracy>25||fix.speed>1.2)return false;
+  if(!fix||!Number.isFinite(fix.timestamp)||!within(fix.accuracy,0.1,25)||fix.speed>1.2)return false;
+  if(previous&&(!Number.isFinite(previous.timestamp)||fix.timestamp<=previous.timestamp))return false;
   return fix.accuracy<=10||!!previous&&Number.isFinite(previous.timestamp)&&Number.isFinite(fix.timestamp)&&fix.timestamp>previous.timestamp&&fix.timestamp-previous.timestamp<=15000&&previous.accuracy<=25&&!(previous.speed>1.2)&&distance(previous,fix)<=Math.min(25,previous.accuracy+fix.accuracy);
+ }
+ function nextParkingCandidate(previous,fix){
+  if(!fix||!Number.isFinite(fix.timestamp)||!within(fix.accuracy,0.1,25)||fix.speed>1.2)return previous;
+  return !previous||fix.timestamp>previous.timestamp?fix:previous;
  }
  function parkingMotion(sample,now=Date.now()){
   const age=sample?.source==='obd'?5000:sample?.source==='gps'?15000:0;
@@ -38,7 +44,7 @@
   url.search=new URLSearchParams({api:'1',destination:row.latitude+','+row.longitude,travelmode:'walking'}).toString();
   return url.href;
  }
- if(typeof module==='object'&&module.exports)module.exports={readFix,canSaveFix,directions,parkingMotion,sameVehicle,latestForVehicle};
+ if(typeof module==='object'&&module.exports)module.exports={readFix,canSaveFix,directions,parkingMotion,sameVehicle,latestForVehicle,parkingFixFresh,nextParkingCandidate};
  const doc=root.document;if(!doc)return;
  const lang=()=>doc.documentElement.lang==='en'?'en':'ar',say=(a,b)=>lang()==='en'?b:a;
  const el=(name,text='',cls='')=>{const node=doc.createElement(name);if(text)node.textContent=text;if(cls)node.className=cls;return node};
@@ -70,7 +76,7 @@
   }
   if(!api?.watchPosition&&!root.navigator?.geolocation)throw Error('unavailable');
   return new Promise((resolve,reject)=>{
-   let watch,ended=false,best=null;
+   let watch,ended=false,best=null,previous=null;
    const options={enableHighAccuracy:true,maximumAge:0,timeout:10500};
    const clear=id=>{if(id==null)return;try{if(api?.watchPosition)void Promise.resolve(api.clearWatch({id})).catch(()=>{});else root.navigator.geolocation.clearWatch(id)}catch{}};
    const finish=(error,fix)=>{
@@ -82,8 +88,9 @@
     if(ended)return;
     if(moving()||doc.hidden||doc.body?.dataset.drivingSafety==='active')return finish(moving()||doc.body?.dataset.drivingSafety==='active'?'moving':'unavailable');
     const fix=readFix(pos);if(!fix)return;if(fix.speed>1.2)return finish('moving');
-    if(canSaveFix(best,fix)){onConfirming();finish(null,fix);return}
-    if(!best||fix.accuracy<best.accuracy||best.timestamp===fix.timestamp)best=fix;
+    if(canSaveFix(previous,fix)){onConfirming();finish(null,fix);return}
+    if(!best||fix.accuracy<best.accuracy)best=fix;
+    previous=nextParkingCandidate(previous,fix);
     if(fix.accuracy<=25)onConfirming();
    };
    const fail=e=>finish(e?.code===1?'permission':best?'inaccurate':'unavailable');
@@ -112,7 +119,8 @@
    if(!sameVehicle(car,verified))throw Error('vehicle-changed');
    if(!log?.save)throw Error('failed');
    if(doc.hidden||moving()||doc.body?.dataset.drivingSafety==='active')throw Error(moving()||doc.body?.dataset.drivingSafety==='active'?'moving':'unavailable');
-   const saved=await log.save({latitude:place.latitude,longitude:place.longitude,accuracy:place.accuracy,vehicleId:car.vehicleId||'',vehicleLabel:car.vehicleLabel||'',parkedAt:new Date().toISOString()});
+   if(!parkingFixFresh(place))throw Error('inaccurate');
+   const saved=await log.save({latitude:place.latitude,longitude:place.longitude,accuracy:place.accuracy,vehicleId:car.vehicleId||'',vehicleLabel:car.vehicleLabel||'',parkedAt:new Date(place.timestamp).toISOString()});
    if(!saved?.id)throw Error('failed');
    recentId=saved.id;set(kind(saved));
    // Re-read in case the upload acknowledgement arrived within the local save turn.

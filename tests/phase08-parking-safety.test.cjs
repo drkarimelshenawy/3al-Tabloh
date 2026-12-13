@@ -27,3 +27,17 @@ test('parking selection must remain the same known vehicle through capture',()=>
  assert.ok(source.includes("if(!sameVehicle(car,verified))throw Error('vehicle-changed')"));
  assert.ok(source.includes('accuracyText(row)'));
 });
+
+test('parking candidate advances with fresh ordered fixes, even when accuracy does not improve',()=>{
+ const {nextParkingCandidate,parkingFixFresh}=require('../assets/parking-ui.js');
+ const old=fix(20000,15),next=fix(34000,20),last=fix(36000,21);
+ assert.equal(canSaveFix(old,last),false);
+ assert.equal(nextParkingCandidate(old,next),next);
+ assert.equal(canSaveFix(next,last),true);
+ assert.equal(nextParkingCandidate(next,old),next);
+ assert.equal(nextParkingCandidate(next,fix(35000,30)),next);
+ assert.equal(canSaveFix(next,fix(33000,8)),false);
+ assert.equal(parkingFixFresh(last,51000),true);
+ assert.equal(parkingFixFresh(last,51001),false);
+ assert.equal(parkingFixFresh(last,32999),false);
+});

@@ -149,10 +149,26 @@ test('end hint is opt-in and historical detail closes through the existing safet
  const fs=require('node:fs'),path=require('node:path');
  const source=fs.readFileSync(path.join(__dirname,'../assets/trip-session.js'),'utf8');
  assert.ok(source.includes('endSuggestion:false'));
- assert.ok(source.includes('stationaryMs:120000'));
+ assert.ok(source.includes('stationaryMs:prefs.endStopMinutes*60000'));
+ assert.ok(source.includes('updateEndHint(endScope())'));
  assert.ok(source.includes('This may be a temporary stop.'));
  assert.ok(source.includes('.trip-finished-summary[open]'));
  assert.ok(source.includes("if(!summarySafe()){fold.open=false;return}"));
  assert.ok(source.includes('Date.now()-lastSummarySpeed.timestamp<=5000'));
  assert.ok(source.includes('lastSummarySpeed.kmh<=2'));
+});
+
+test('stop duration is bounded and the finish hint is scoped to a valid active trip',()=>{
+ const {normalizeEndStopMinutes,endSuggestionScope,createAutoTripEvidence}=require('../assets/trip-session.js');
+ for(const value of [undefined,null,0,1,11,'5',true,Infinity])assert.equal(normalizeEndStopMinutes(value),2);
+ for(const minutes of [2,3,5,10]){
+  assert.equal(normalizeEndStopMinutes(minutes),minutes);
+  const gate=createAutoTripEvidence({stationaryMs:minutes*60000}),base=100000;
+  const scope=endSuggestionScope({phase:'running',id:'t',vehicleId:'v'},true);
+  for(let i=0;i<=minutes*12;i++){const at=base+i*5000;assert.equal(gate.observe({source:'obd',kmh:0,timestamp:at},at,scope).stationary,i===minutes*12)}
+  assert.equal(gate.read(base+minutes*60000+5001,scope).stationary,false);
+  assert.equal(gate.read(base+minutes*60000,endSuggestionScope({phase:'running',id:'t2',vehicleId:'v'},true)).stationary,false);
+ }
+ for(const state of [null,{}, {phase:'paused',id:'t',vehicleId:'v'},{phase:'running',id:'t'},{phase:'running',id:'t',vehicleId:'v',error:true}])assert.equal(endSuggestionScope(state,true),null);
+ assert.equal(endSuggestionScope({phase:'running',id:'t',vehicleId:'v'},false),null);
 });
