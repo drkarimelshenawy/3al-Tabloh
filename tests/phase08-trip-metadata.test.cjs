@@ -12,6 +12,8 @@ test('native mirror only replaces an older matching finished record and preserve
  assert.equal(mirrorTripDecision(native,null),'copy');assert.equal(mirrorTripDecision(native,{...native}),'same');
  assert.equal(mirrorTripDecision(native,{...native,updatedAt:99}),'copy');
  assert.equal(mirrorTripDecision(native,{...native,updatedAt:101}),'conflict');
+ assert.equal(mirrorTripDecision({...native,notes:'native'},{...native,notes:'restored'}),'conflict');
+ assert.equal(mirrorTripDecision({...native,updatedAt:undefined},{...native,updatedAt:undefined}),'conflict');
  assert.equal(mirrorTripDecision(native,{...native,vehicleId:'b'}),'conflict');
  assert.equal(mirrorTripDecision(native,{...native,updatedAt:'99'}),'conflict');
  assert.equal(mirrorTripDecision({...native,phase:'running'},null),'reject');
@@ -23,5 +25,7 @@ test('native owner edits existing finished record atomically, while UI checks se
  assert.ok(method.includes('write(c,"trip-"+id+".json",row)'));assert.doesNotMatch(method,/write\(c,"active\.json"|appendPoint\(/);
  const ui=read('assets/trip-session.js');assert.ok(ui.includes('historyVehicle(selection)!==row.vehicleId'));assert.ok(ui.includes('expectedUpdatedAt:version'));
  assert.doesNotMatch(ui,/catch\{rows=nativeRows/);
+ assert.ok(ui.includes('catch{nativeReadFailed=true}'));
+ assert.ok(ui.includes('only this vehicle’s local copy is displayed.'));
  assert.ok(read('src/native/android/TablohTripPlugin.java').includes('@PluginMethod public void editTripMetadata(PluginCall call)'));
 });
