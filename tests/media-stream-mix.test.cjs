@@ -118,3 +118,21 @@ test('real web transport Pause and Stop never replay music when guidance, prayer
  assert.equal(p.music.paused,true);assert.equal(p.music.playCalls,2);
  assert.equal(p.music.volume,.5);
 });
+
+test('selected file is opt-in for scheduled prayer and releases gain on cancellation',async()=>{
+ const p=page();
+ const picker=p.streams.children[1].children[0];
+ const toggle=p.streams.children.flatMap(node=>node.children).find(node=>node.id==='media-adhan-reminder-file');
+ assert.ok(toggle);
+ toggle.checked=true;toggle.dispatchEvent(new Event('change'));
+ assert.equal((await p.root.TablohMediaStreams.prayerReminder()).played,true);
+ assert.equal(p.adhan().playCalls,1);assert.equal(p.tones.length,0);
+ p.root.TablohMediaStreams.cancelPrayerReminder();
+ assert.equal(p.adhan().paused,true);assert.equal(p.music.volume,.7);
+ assert.equal(p.music.playCalls,0);
+ picker.dispatchEvent(new Event('change'));
+ assert.equal(toggle.checked,false);
+ assert.equal((await p.root.TablohMediaStreams.prayerReminder()).played,true);
+ assert.equal(p.tones[0].frequency,520);
+ p.root.TablohMediaStreams.cancelPrayerReminder();
+});
