@@ -24,10 +24,11 @@
   const handlers=Object.fromEntries(ACTIONS.map(action=>[action,()=>{onSuggestion(action);return true}]));
   const engine=core.createAutomation({clock,handlers,maxHistory:50,cooldownMs:60000});
   const bus=core.createBus({clock,maxEntries:256});
-  let config=defaults(),states={},context={},counter=0,epoch=0,delivery=Promise.resolve([]);
-  bus.subscribe('*',event=>{const mark=epoch,snapshot={...context};delivery=engine.run(event,snapshot).then(rows=>mark===epoch?rows:[])});
+  let config=defaults(),states={},context={},obdAt=null,counter=0,epoch=0,delivery=Promise.resolve([]);
+  function snapshot(){const copy={...context};if(obdAt===null||clock()-obdAt>15000||clock()<obdAt)delete copy.obd;return copy}
+  bus.subscribe('*',event=>{const mark=epoch,current=snapshot();delivery=engine.run(event,current).then(rows=>mark===epoch?rows:[])});
   function configure(value){config=normalize(value);engine.setEnabled(false);engine.setRules(config.rules.map(r=>({id:r.id,when:r.when,action:r.action,enabled:r.enabled,priority:0,conditions:r.condition==='offline'?[{key:'internet',equals:false}]:r.condition==='obd-disconnected'?[{key:'obd',equals:false}]:[]})));engine.setEnabled(config.enabled);reset();return config}
-  function reset(){states={};context={};epoch++;}
+  function reset(){states={};context={};obdAt=null;epoch++;}
   function edge(key,value,on,off){
    const previous=states[key];states[key]=value;
    if(previous===undefined||previous===value)return null;
@@ -37,10 +38,10 @@
    if(!config.enabled)return Promise.resolve([]);
    let type=null;
    if(channel==='obd'&&typeof detail?.connected==='boolean'){
-    context.obd=detail.connected;type=edge('obd',detail.connected,'obd.connected','obd.lost');
+    context.obd=detail.connected;obdAt=clock();type=edge('obd',detail.connected,'obd.connected','obd.lost');
    }else if(channel==='network'){
     context.internet=detail===false?false:undefined;
-    type=edge('network',detail===false?false:true,null,'internet.lost');
+    if(typeof detail==='boolean')type=edge('network',detail,null,'internet.lost');else delete states.network;
    }else if(channel==='gps'){
     const f=detail?.fix,now=clock();
     const good=['tracking','located'].includes(detail?.phase)&&Number.isSafeInteger(f?.timestamp)&&f.timestamp<=now&&now-f.timestamp<=15000&&Number.isFinite(f.accuracy)&&f.accuracy>0&&f.accuracy<=50&&f.approximatePermission!==true;
@@ -63,7 +64,7 @@
    // Separate engine prevents simulation changing production history or cooldown.
    const preview=core.createAutomation({clock,handlers:Object.fromEntries(ACTIONS.map(a=>[a,()=>{throw Error('dry-run-only')}]))});
    preview.setRules([{id:rule.id,when:rule.when,action:rule.action,enabled:true,conditions:rule.condition==='offline'?[{key:'internet',equals:false}]:rule.condition==='obd-disconnected'?[{key:'obd',equals:false}]:[]}]);
-   return preview.run({id:'preview',source:'preview',type:rule.when,at:clock()},{...context},{dryRun:true});
+   return preview.run({id:'preview',source:'preview',type:rule.when,at:clock()},snapshot(),{dryRun:true});
   }
   return Object.freeze({configure,observe,reset,simulate,history:engine.history,clearHistory:engine.clearHistory});
  }
@@ -79,17 +80,17 @@
   const label=x=>names[x]?.[en()?1:0]||say('غير متاح','Unavailable');
   const el=(tag,text)=>{const n=doc.createElement(tag);if(text)n.textContent=text;return n};
   const section=el('details');section.dataset.automationCenter='true';section.append(el('summary',say('مركز الأتمتة الذكية','Smart Automation Center')));
-  const note=el('p',say('اقتراحات محلية فقط أثناء فتح الشاشة. لا تشغيل تلقائي للخدمات أو حفظ موقع أو تغيير مركبة. عدّل القواعد بعد الركن.','Local suggestions only while the screen is open. No automatic service launch, location save or vehicle change. Edit rules while parked.'));
+  const note=el('p',say('اقتراحات محلية فقط أثناء فتح الشاشة. لا تشغيل تلقائي للخدمات أو حفظ موقع أو تغيير مركبة. عدّل القواعد بعد الركن مع وجود قراءة سرعة حديثة تؤكد التوقف.','Local suggestions only while the screen is open. No automatic service launch, location save or vehicle change. Edit rules while parked with a fresh stationary speed reading.'));
   const controls=el('div'),rows=el('div'),history=el('div'),status=el('p');status.setAttribute('role','status');
   const global=el('input');global.type='checkbox';const master=el('label');master.append(global,doc.createTextNode(say(' تفعيل الأتمتة',' Enable automation')));
   const add=el('button',say('إضافة قاعدة','Add rule')),clear=el('button',say('مسح سجل الجلسة','Clear session history'));add.type=clear.type='button';
   controls.append(master,add,clear);section.append(note,controls,rows,status,history);panel.append(section);
-  let config=defaults(),moving=false;
+  let config=defaults(),stationary=false;
   try{const raw=win.localStorage.getItem(KEY);if(raw)config=normalize(JSON.parse(raw))}catch{status.textContent=say('الإعدادات غير متاحة؛ الأتمتة متوقفة.','Settings unavailable; automation is off.')}
   const session=createSession();
   session.configure(config);
   const running=()=>!doc.hidden&&['drive','autohome'].includes(doc.body?.dataset.runtime)&&!doc.documentElement.dataset.managedCockpitBlocked;
-  const editing=()=>running()&&section.open&&panel.open&&!moving&&doc.body.dataset.drivingSafety!=='active';
+  const editing=()=>running()&&section.open&&panel.open&&stationary&&doc.body.dataset.drivingSafety!=='active';
   function drawHistory(){
    history.replaceChildren();
    if(!editing())return;
@@ -127,9 +128,9 @@
   const receive=(channel,detail)=>{if(running()&&config.enabled)void session.observe(channel,detail).then(()=>{if(editing())drawHistory()})};
   for(const [event,channel] of [['tabloh-obd-readings','obd'],['tabloh-gps-fix','gps'],['tabloh-trip-summary','trip']])win.addEventListener(event,e=>receive(channel,e.detail));
   win.addEventListener('offline',()=>receive('network',false));win.addEventListener('online',()=>receive('network',true));
-  win.addEventListener('tabloh-speed',e=>{const next=Number.isFinite(e.detail?.kmh)&&e.detail.kmh>2;if(next!==moving){moving=next;status.textContent='';render()}});
+  win.addEventListener('tabloh-speed',e=>{const x=e.detail,now=Date.now();const next=['gps','obd'].includes(x?.source)&&Number.isFinite(x.kmh)&&x.kmh>=0&&x.kmh<=2&&Number.isSafeInteger(x.timestamp)&&x.timestamp<=now&&now-x.timestamp<=5000;if(next!==stationary){stationary=next;status.textContent='';render()}});
   section.addEventListener('toggle',render);panel.addEventListener('toggle',render);
-  const reset=()=>{session.reset();status.textContent='';render()};
+  const reset=()=>{stationary=false;session.reset();status.textContent='';render()};
   doc.addEventListener('visibilitychange',()=>{reset();if(!doc.hidden)receive('network',win.navigator?.onLine)});
   win.addEventListener('pagehide',reset);
   if(win.MutationObserver&&doc.body)new win.MutationObserver(render).observe(doc.body,{attributes:true,attributeFilter:['data-driving-safety']});
