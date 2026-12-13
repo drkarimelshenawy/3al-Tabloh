@@ -28,14 +28,15 @@ const path=require('node:path'),http=require('node:http');
    const [mode,width,height,lang,skin]=boxes[at],errors=[];
    const page=await context.newPage();await page.setViewportSize({width,height});
    page.setDefaultTimeout(15000);page.on('pageerror',e=>errors.push(e.message));
-   await page.addInitScript(({lang,skin})=>{
+   await page.addInitScript(lang=>{
     localStorage.setItem('3at-lang',lang);
     localStorage.setItem('3al-tabloh:online-map-consent:v2','accepted');
-    if(skin)localStorage.setItem('3al-tabloh:drive:design:v1',JSON.stringify({skin,scene:'original'}));
-   },{lang,skin});
+   },lang);
    await page.route('https://tile.openstreetmap.org/**',route=>route.fulfill({contentType:'image/png',body:png}));
    page.on('dialog',dlg=>dlg.accept());
    await page.goto(base+'?mode='+mode);const stage=page.locator('.auto-stage');await stage.waitFor();
+   // Keep coverage for the Pearl palette without restoring the retired Drive Studio preference.
+   if(skin)await page.evaluate(value=>{document.body.dataset.driveSkin=value},skin);
    const layout=await stage.evaluate(el=>{
     const box=sel=>el.querySelector(sel)?.getBoundingClientRect().toJSON();
     const drive=document.body.dataset.runtime==='drive',portrait=matchMedia('(orientation: portrait)').matches;
