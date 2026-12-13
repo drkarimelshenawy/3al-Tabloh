@@ -375,7 +375,8 @@
   const key='3al-tabloh:trip-preferences:v1';let prefs={statistics:true,route:false,background:false,extraNotifications:false,autoStart:false,endSuggestion:false,endStopMinutes:2};
   try{const saved=JSON.parse(root.localStorage.getItem(key)||'{}');for(const name of Object.keys(prefs))if(typeof prefs[name]==='boolean'&&typeof saved[name]==='boolean')prefs[name]=saved[name];prefs.endStopMinutes=normalizeEndStopMinutes(saved.endStopMinutes)}catch{}
   let endEvidence=createAutoTripEvidence({stationaryMs:prefs.endStopMinutes*60000});
-  let lastSummarySpeed=null;
+  let lastSummarySpeed=null,parkingFinishIntent=null;
+  const clearParkingIntent=()=>{parkingFinishIntent=null};
   const summarySafe=()=>!doc.hidden&&doc.body?.dataset.drivingSafety!=='active'&&(!cockpit||!!lastSummarySpeed&&Date.now()>=lastSummarySpeed.timestamp&&Date.now()-lastSummarySpeed.timestamp<=5000&&lastSummarySpeed.kmh<=2&&!['running','paused'].includes(current.phase));
   const endHint=doc.createElement('p');endHint.hidden=true;state.append(endHint);
   const clearEndHint=()=>{endEvidence.reset();endHint.hidden=true;endHint.textContent=''};
@@ -484,6 +485,15 @@
     if(!summarySafe())closeInspectionDetails();
     // The cockpit summary consumes this existing status poll; never starts a trip or a GPS watch.
     if(cockpit&&!doc.hidden)root.dispatchEvent(new CustomEvent('tabloh-trip-summary',{detail:{phase:s.phase,statistics:prefs.statistics&&s.statistics!==false,error:!!s.error,distanceM:s.distanceM,durationMs:s.durationMs}}));
+    if(parkingFinishIntent){
+     const intent=parkingFinishIntent,now=Date.now();
+     if(doc.hidden||doc.body.dataset.drivingSafety==='active'||now-intent.at>15000||now<intent.at||s.error||s.id!==intent.id||s.vehicleId!==intent.vehicleId)clearParkingIntent();
+     else if(s.phase==='finished'){
+      clearParkingIntent();
+      if(Number.isSafeInteger(s.endedAt)&&s.endedAt>=intent.at-1000&&s.endedAt<=now)
+       root.dispatchEvent(new CustomEvent('tabloh-trip-finished-confirmed',{detail:{id:s.id,vehicleId:s.vehicleId,endedAt:s.endedAt}}));
+     }
+    }
     if(s.phase==='finished'&&observedFinish!==(s.id||s.endedAt||'finished')){observedFinish=s.id||s.endedAt||'finished';autoArmed=false;autoEvidence.reset();try{root.localStorage.setItem(autoStopKey,String(Date.now()))}catch{}}
     if(s.phase==='running'&&Number.isFinite(s.lastSpeedKmh))root.dispatchEvent(new CustomEvent('tabloh-speed-reading',{detail:{source:'gps',producer:'trip',kmh:s.lastSpeedKmh,timestamp:s.locationAt}}));
     buttons.start.disabled=busy||!eligible||active;buttons.pause.disabled=busy||!eligible||s.phase!=='running';buttons.resume.disabled=busy||!eligible||s.phase!=='paused';buttons.finish.disabled=busy||!eligible||!active;
@@ -527,7 +537,8 @@
      }
      extra={...(navigation||{}),vehicleId:vehicle.id,vehicleLabel:labelFor(vehicle),recordRoute:prefs.route,statistics:prefs.statistics,background:prefs.background,extraNotifications:prefs.extraNotifications};
     }
-    await control(command,extra);if(command==='finish'){autoArmed=false;autoEvidence.reset();try{root.localStorage.setItem(autoStopKey,String(Date.now()))}catch{}}text.textContent=say('طُلب الأمر؛ جارٍ التحقق من حالة الخدمة…','Command requested; checking service state…');
+    const finishIntent=command==='finish'&&cockpit&&doc.body.dataset.runtime==='drive'&&!doc.hidden&&['running','paused'].includes(current.phase)&&current.id&&current.vehicleId?{id:current.id,vehicleId:current.vehicleId,at:Date.now()}:null;
+    await control(command,extra);if(command==='finish'){parkingFinishIntent=finishIntent;autoArmed=false;autoEvidence.reset();try{root.localStorage.setItem(autoStopKey,String(Date.now()))}catch{}}text.textContent=say('طُلب الأمر؛ جارٍ التحقق من حالة الخدمة…','Command requested; checking service state…');
     setTimeout(()=>{void render();void refreshHistory()},500);
    }catch(error){const reasons={'precise-location-required':say('يلزم السماح بالموقع الدقيق.','Precise location permission is required.'),'notification-permission-required':say('يلزم السماح بإشعار الرحلة.','Trip notification permission is required.'),'vehicle-required':say('اختر مركبة من الجراج أولًا.','Choose a Garage vehicle first.'),'trip-already-active':say('توجد رحلة نشطة؛ أنهِها قبل بدء أخرى.','A trip is active; finish it before starting another.')};errorBox.textContent=say('تعذر تنفيذ الأمر: ','Could not execute: ')+(reasons[error.message]||error.message);if(quickStatus)quickStatus.textContent=errorBox.textContent}
    finally{busy=false;void render()}
@@ -762,8 +773,8 @@
    for(const panel of history.querySelectorAll('.trip-obd-reports[open], .trip-finished-summary[open]')){panel.lastElementChild?.replaceChildren();panel.open=false}
   }
   if(root.MutationObserver&&doc.body)new root.MutationObserver(()=>{if(doc.body.dataset.drivingSafety==='active'){clearEndHint();closeInspectionDetails()}}).observe(doc.body,{attributes:true,attributeFilter:['data-driving-safety']});
-  doc.addEventListener('visibilitychange',()=>{if(doc.hidden){lastSummarySpeed=null;autoEvidence.reset();clearEndHint();closeInspectionDetails();if(!prefs.background&&current.phase==='running')void control('pause').catch(()=>{})}else{void render();void refreshHistory()}});
-  root.addEventListener('pagehide',()=>{lastSummarySpeed=null;autoEvidence.reset();clearEndHint();clearInterval(timer);timer=null;if(!prefs.background&&current.phase==='running')void control('pause').catch(()=>{})});
+  doc.addEventListener('visibilitychange',()=>{if(doc.hidden){clearParkingIntent();lastSummarySpeed=null;autoEvidence.reset();clearEndHint();closeInspectionDetails();if(!prefs.background&&current.phase==='running')void control('pause').catch(()=>{})}else{void render();void refreshHistory()}});
+  root.addEventListener('pagehide',()=>{clearParkingIntent();lastSummarySpeed=null;autoEvidence.reset();clearEndHint();clearInterval(timer);timer=null;if(!prefs.background&&current.phase==='running')void control('pause').catch(()=>{})});
   root.addEventListener('pageshow',()=>{if(!timer)timer=setInterval(()=>{if(!doc.hidden)void render()},2000)});
   let lastAutoAttempt=0;
   root.addEventListener('tabloh-speed',event=>{
@@ -785,7 +796,7 @@
     lastAutoAttempt=now;void request('start',true,vehicleId);
    }
   });
-  root.addEventListener('tabloh-active-vehicle',()=>{historyRevision++;history.replaceChildren();autoEvidence.reset();clearEndHint();closeInspectionDetails();void render();void refreshHistory()});
+  root.addEventListener('tabloh-active-vehicle',()=>{clearParkingIntent();historyRevision++;history.replaceChildren();autoEvidence.reset();clearEndHint();closeInspectionDetails();void render();void refreshHistory()});
   void render();void refreshHistory();
  });
 })(typeof globalThis!=='undefined'?globalThis:this);

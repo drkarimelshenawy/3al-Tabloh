@@ -66,6 +66,22 @@
    if(row.syncStatus==='pending'){if(active)pendingAgain=true;else void sync()}
    return row;
   }
+  // Local-only automatic entries are idempotent per finished trip and require
+  // the selected Garage vehicle to still match inside the same transaction.
+  async function saveAfterTrip(value,tripId,allowed){
+   if(!ID.test(tripId||'')||typeof allowed!=='function'||!allowed()||typeof value?.vehicleId!=='string'||!value.vehicleId)throw Error('parking-auto-invalid');
+   const record=cleanEntry({...value,id:id(),vehicleLabel:value.vehicleLabel??''});
+   const row=await store((state,profile,selected)=>{
+    if(!allowed()||selected!==record.vehicleId)throw Error('parking-vehicle-changed');
+    const owner=context(profile)?.subject||null;
+    const duplicate=state.rows.find(r=>r.autoTripId===tripId&&r.vehicleId===record.vehicleId&&r.owner===owner);
+    if(duplicate)return publicRow(duplicate);
+    if(state.rows.length>=MAX)throw Error('parking-history-limit');
+    const entry={...record,owner,driveId:null,syncStatus:'local',autoTripId:tripId};
+    state.rows.push(entry);return publicRow(entry);
+   },true,true);
+   notify({row,status:'local'});return row;
+  }
   async function requireActive(owner){
    await store((state,profile)=>{if(state.enabledOwner!==owner||context(profile)?.subject!==owner)throw Error('parking-account')});
   }
@@ -203,7 +219,7 @@
    });
    return active;
   }
-  return Object.freeze({save,list,status,setEnabled,sync});
+  return Object.freeze({save,saveAfterTrip,list,status,setEnabled,sync});
  }
  function idbStore(root){
   function open(){return new Promise((resolve,reject)=>{
@@ -213,14 +229,14 @@
    req.onblocked=()=>reject(Error('parking-storage-blocked'));
    req.onsuccess=()=>{const db=req.result;if(!db.objectStoreNames.contains('settings')){db.close();reject(Error('parking-storage-unavailable'));return}resolve(db)};
   })}
-  return async (change,write=false)=>{
+  return async (change,write=false,checkVehicle=false)=>{
    const db=await open();
    try{return await new Promise((resolve,reject)=>{
     const tx=db.transaction('settings',write?'readwrite':'readonly'),table=tx.objectStore('settings');
-    const stored=table.get(KEY),profile=table.get('googleProfile');
+    const stored=table.get(KEY),profile=table.get('googleProfile'),selected=checkVehicle?table.get('activeVehicleId'):null;
     let result;
-    profile.onsuccess=()=>{
-     try{const state=normalize(stored.result?.value);result=change(state,profile.result?.value);if(write)table.put({id:KEY,value:state,updatedAt:new Date().toISOString()})}
+    (selected||profile).onsuccess=()=>{
+     try{const state=normalize(stored.result?.value);result=change(state,profile.result?.value,selected?.result?.value);if(write)table.put({id:KEY,value:state,updatedAt:new Date().toISOString()})}
      catch(e){reject(e);try{tx.abort()}catch{}}
     };
     tx.oncomplete=()=>resolve(result);

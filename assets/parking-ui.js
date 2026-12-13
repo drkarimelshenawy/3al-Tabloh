@@ -1,4 +1,4 @@
-/* User-initiated parking fixes only; saving parking never changes trip state. */
+/* Manual parking and opt-in parking after a confirmed trip finish; never changes trip state. */
 (function(root){'use strict';
  const prefKey='3al-tabloh:autohome:parking-card:v1';
  const within=(v,min,max)=>Number.isFinite(v)&&v>=min&&v<=max;
@@ -27,6 +27,32 @@
   if(!age||!Number.isFinite(sample?.kmh)||sample.kmh<0||sample.kmh>360||!Number.isSafeInteger(sample.timestamp)||sample.timestamp>now||now-sample.timestamp>age)return null;
   return {at:sample.timestamp,kmh:sample.kmh};
  }
+ // No separate location watch or inferred parking from traffic stops.
+ function createFinishParkingEvidence(clock=Date.now){
+  let speed=null,first=null,last=null;
+  const reset=()=>{speed=first=last=null};
+  function observeSpeed(sample){
+   const v=parkingMotion(sample,clock());
+   if(!v||v.kmh>2||speed&&v.at<speed.at){reset();return}
+   speed=v;
+  }
+  function observeGps(detail){
+   const now=clock(),f=detail?.fix;
+   if(detail?.phase!=='tracking'||!within(detail.kmh,0,2)||f?.approximatePermission===true||f?.approximate===true||!Number.isSafeInteger(f?.timestamp)||f.timestamp>now||now-f.timestamp>5000){first=last=null;return}
+   const fix=readFix({timestamp:f.timestamp,coords:{latitude:f.lat,longitude:f.lon,accuracy:f.accuracy,speed:detail.kmh/3.6}},now);
+   if(!fix||fix.accuracy>25){first=last=null;return}
+   if(last&&fix.timestamp<last.timestamp){first=last=null;return}
+   if(last&&fix.timestamp===last.timestamp)return;
+   if(!first||fix.timestamp-first.timestamp>12000||distance(first,fix)>Math.min(25,first.accuracy+fix.accuracy)){first=last=fix;return}
+   last=fix;
+  }
+  function read(endedAt){
+   const now=clock();
+   if(!Number.isSafeInteger(endedAt)||endedAt>now||now-endedAt>15000||!speed||now<speed.at||now-speed.at>5000||speed.kmh>2||!first||!last||last.timestamp-first.timestamp<3000||now<last.timestamp||now-last.timestamp>5000||Math.abs(last.timestamp-endedAt)>5000)return null;
+   return {...last};
+  }
+  return Object.freeze({observeSpeed,observeGps,read,reset});
+ }
  function sameVehicle(before,after){
   return typeof before?.vehicleId==='string'&&!!before.vehicleId&&before.vehicleId===after?.vehicleId;
  }
@@ -44,7 +70,7 @@
   url.search=new URLSearchParams({api:'1',destination:row.latitude+','+row.longitude,travelmode:'walking'}).toString();
   return url.href;
  }
- if(typeof module==='object'&&module.exports)module.exports={readFix,canSaveFix,directions,parkingMotion,sameVehicle,latestForVehicle,parkingFixFresh,nextParkingCandidate};
+ if(typeof module==='object'&&module.exports)module.exports={readFix,canSaveFix,directions,parkingMotion,sameVehicle,latestForVehicle,parkingFixFresh,nextParkingCandidate,createFinishParkingEvidence};
  const doc=root.document;if(!doc)return;
  const lang=()=>doc.documentElement.lang==='en'?'en':'ar',say=(a,b)=>lang()==='en'?b:a;
  const el=(name,text='',cls='')=>{const node=doc.createElement(name);if(text)node.textContent=text;if(cls)node.className=cls;return node};
@@ -177,12 +203,45 @@
   parent.append(b,p);return b;
  }
  root.TablohParkingUI={attachCapture};
+ const autoKey='3al-tabloh:parking-after-finish:v1',autoEvidence=createFinishParkingEvidence();
+ let autoStatus=null,autoChoice=null,autoGeneration=0;
+ const autoEnabled=()=>{try{return root.localStorage.getItem(autoKey)==='yes'}catch{return false}};
+ const autoVisible=()=>autoEnabled()&&!doc.hidden&&doc.body?.dataset.runtime==='drive'&&doc.body?.dataset.drivingSafety!=='active'&&!doc.documentElement.dataset.managedCockpitBlocked;
+ const resetAuto=()=>{autoGeneration++;autoEvidence.reset()};
+ root.addEventListener('tabloh-speed',e=>{if(autoVisible())autoEvidence.observeSpeed(e.detail);else resetAuto()});
+ root.addEventListener('tabloh-gps-fix',e=>{if(autoVisible())autoEvidence.observeGps(e.detail);else resetAuto()});
+ root.addEventListener('tabloh-active-vehicle',resetAuto);
+ root.addEventListener('pagehide',resetAuto);
+ doc.addEventListener('visibilitychange',resetAuto);
+ doc.addEventListener('tabloh-cockpit-blocked',resetAuto);
+ root.addEventListener('storage',e=>{if(e.key===autoKey){resetAuto();if(autoChoice)autoChoice.checked=autoEnabled()}});
+ root.addEventListener('tabloh-trip-finished-confirmed',async e=>{
+  if(!autoVisible()||running)return;
+  const trip=e.detail,stamp=autoGeneration,place=autoEvidence.read(trip?.endedAt);
+  const report=message=>{if(autoStatus&&stamp===autoGeneration&&!doc.hidden)autoStatus.textContent=message};
+  if(!place){report(say('لم تُحفظ الركنة تلقائيًا: أدلة التوقف أو الموقع غير كافية.','Automatic parking skipped: insufficient stationary or location evidence.'));return}
+  running=true;
+  const allowed=()=>stamp===autoGeneration&&autoVisible()&&!!autoEvidence.read(trip.endedAt);
+  try{
+   const car=await vehicle(),log=root.TablohParkingLog;
+   if(!allowed()||car.vehicleId!==trip.vehicleId||typeof log?.saveAfterTrip!=='function')throw Error('parking-unavailable');
+   await log.saveAfterTrip({...place,vehicleId:car.vehicleId,vehicleLabel:car.vehicleLabel,parkedAt:new Date(place.timestamp).toISOString()},trip.id,allowed);
+   report(say('تم حفظ الركنة تلقائيًا على الجهاز.','Parking saved automatically on this device.'));
+  }catch{report(say('لم يتأكد حفظ الركنة تلقائيًا؛ يمكنك حفظها يدويًا.','Automatic parking not confirmed; you can save manually.'))}
+  finally{running=false}
+ });
  function cockpit(){
   const mode=doc.body.dataset.runtime,panel=doc.getElementById('tripTrackingPanel'),stage=doc.querySelector('.auto-stage'),settings=doc.getElementById('driveLauncherPanel');
   if(!stage||!settings||!['drive','autohome'].includes(mode))return;
   if(mode==='drive'&&panel){
    const section=el('div','','parking-cockpit-actions');
    attachCapture(section);section.append(journalLink('../trips/parking.html'));panel.append(section);
+   if(!autoChoice){
+    const label=el('label',say('حفظ الركنة على الجهاز بعد إنهاء الرحلة يدويًا عند توفر أدلة توقف وموقع دقيق (اختياري، دون مزامنة تلقائية)','Save parking locally after manually finishing a trip when stationary and precise location evidence is available (optional, no automatic sync)'));
+    autoChoice=el('input');autoChoice.type='checkbox';autoChoice.checked=autoEnabled();label.prepend(autoChoice);autoStatus=el('p');autoStatus.setAttribute('role','status');
+    autoChoice.onchange=()=>{if(doc.hidden||doc.body.dataset.drivingSafety==='active'){autoChoice.checked=autoEnabled();return}try{root.localStorage.setItem(autoKey,autoChoice.checked?'yes':'no')}catch{autoChoice.checked=autoEnabled()}resetAuto()};
+    section.append(label,autoStatus);
+   }
   }
   if(mode==='autohome'&&!root.TablohAutoHomeCardLayout?.enabled){
    const current=stage.querySelector('.auto-vehicle');if(!current)return;
