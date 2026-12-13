@@ -115,7 +115,10 @@
   grid-template-rows:minmax(0,1fr);grid-template-areas:"clock title signals exit";
   gap:3px;padding:1px 4px
  }
- .precision-ui[data-runtime=drive] .auto-status>strong{letter-spacing:.07em;font-size:clamp(.66rem,3.25vw,1.3rem)}
+ .precision-ui[data-runtime=drive] .auto-status>strong{letter-spacing:.07em;font-size:clamp(.66rem,3.25vw,1.3rem);min-inline-size:0;box-sizing:border-box;padding-inline:2px;overflow-wrap:anywhere}
+ .precision-ui[data-runtime=drive] .auto-status>.auto-clock{min-inline-size:0;max-inline-size:100%}
+ .precision-ui[data-runtime=drive] .auto-status>.auto-clock .date{max-inline-size:100%;overflow-wrap:anywhere}
+ .precision-ui[data-runtime=drive] .auto-status>button{box-sizing:border-box;max-inline-size:100%;overflow-wrap:anywhere}
  .precision-ui[data-runtime=drive] .auto-status .date{font-size:clamp(.49rem,2.1vw,.79rem)}
  .precision-ui[data-runtime=drive] .auto-status>button{padding:1px 2px;line-height:1.15;min-width:44px;font-size:clamp(.54rem,2.25vw,.88rem)}
  .precision-ui[data-runtime=drive] .auto-signals{gap:2px}
