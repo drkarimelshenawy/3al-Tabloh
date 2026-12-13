@@ -1,0 +1,50 @@
+'use strict';
+const {chromium}=require('playwright'),fs=require('node:fs'),http=require('node:http'),path=require('node:path'),assert=require('node:assert/strict');
+const root=path.resolve(__dirname,'..'),types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.webp':'image/webp','.png':'image/png','.jpg':'image/jpeg'};
+const server=http.createServer((req,res)=>{
+ const file=path.resolve(root,'.'+new URL(req.url,'http://localhost').pathname);
+ if(!file.startsWith(root+path.sep))return res.writeHead(404).end();
+ fs.readFile(file,(err,data)=>{if(!err&&file.endsWith('/cockpit/index.html'))data=data.toString().replace('</head>','<link rel="stylesheet" href="cockpit-v4.css"><script src="cockpit-v4.js" defer></script></head>');res.writeHead(err?404:200,{'Content-Type':types[path.extname(file)]||'application/octet-stream'}).end(err?null:data)});
+});
+(async()=>{
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));
+ const origin='http://127.0.0.1:'+server.address().port;
+ let browser;
+ const measurements=[],themes=['signature','luxury','motorsport','future','minimal','retro'];
+ try{
+ browser=await chromium.launch({headless:true,executablePath:process.env.TABLOH_CHROMIUM_EXECUTABLE,args:['--no-sandbox']});
+ for(const [surface,width,height] of [['drive',1280,720],['drive',390,844],['autohome',1280,720],['autohome',390,844]]){
+  const page=await browser.newPage({viewport:{width,height},colorScheme:'dark'}),errors=[];
+  page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(15000);
+  await page.route('**/*',r=>r.request().url().startsWith(origin)?r.continue():r.abort());
+  await page.addInitScript(()=>{localStorage.setItem('3at-lang','en');localStorage.setItem('3al-tabloh:cockpit:guide:v1:drive','done');localStorage.setItem('3al-tabloh:cockpit:guide:v1:autohome','done');window.Capacitor={isNativePlatform:()=>true,getPlatform:()=> 'android',isPluginAvailable:()=>false,Plugins:{}}});
+  await page.goto(origin+'/design-studio/index.html?surface='+surface);await page.locator('#field-theme').waitFor();
+  assert.equal(await page.locator('#field-surface').inputValue(),surface);
+  for(const theme of themes){
+   await page.selectOption('#field-theme',theme);
+   await page.selectOption('#field-display','dark-blue');
+   await page.selectOption('#field-layout',surface==='drive'?'navigation':'smart');
+   await page.locator('#surface-save').click();
+   await page.goto(origin+'/cockpit/index.html?mode='+surface,{waitUntil:'domcontentloaded'});
+   await page.locator('body[data-runtime="'+surface+'"] .auto-stage').waitFor();
+   const host=page.locator('#cockpit-settings-'+surface+'-theme');
+   const panel=page.locator('#driveLauncherPanel');
+   const show=async()=>{if(!await panel.evaluate(x=>x.open))await page.locator(surface==='drive'?'.auto-dock [data-auto-action=settings]':'.precision-sidebar [data-auto-action=settings]').click();if(!await host.locator('[data-p7-controls]').isVisible())await panel.locator('[data-settings-section=theme]').click();await host.locator('[data-p7-controls]').waitFor()};
+   await show();const start=performance.now();
+   await host.getByRole('button',{name:'Apply saved design',exact:true}).click();
+   await page.waitForFunction(({theme,surface})=>document.body.dataset.p7Theme===theme&&document.body.dataset.p7Surface===surface,{theme,surface});
+   measurements.push({surface,theme,width,height,applyMs:Math.round(performance.now()-start)});
+   assert.equal(await page.locator('body').getAttribute(surface==='drive'?'data-pro-profile':'data-pro-home-layout'),surface==='drive'?'navigation':'smart');
+   await panel.locator('.runtime-close').click();await panel.waitFor({state:'hidden'});
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'overflow '+surface+' '+theme);
+   assert.equal(await page.locator('#media-center').count(),1);
+   if(process.env.TABLOH_SCREENSHOTS){fs.mkdirSync(process.env.TABLOH_SCREENSHOTS,{recursive:true});await page.screenshot({path:path.join(process.env.TABLOH_SCREENSHOTS,'live-'+surface+'-'+theme+'-'+width+'x'+height+'.png'),animations:'disabled'})}
+   await show();await host.getByRole('button',{name:'Return to previous appearance',exact:true}).click();
+   await page.waitForFunction(()=>!document.body.dataset.p7Theme);
+   await page.goto(origin+'/design-studio/index.html?surface='+surface);await page.locator('#field-theme').waitFor();
+  }
+  assert.deepEqual(errors,[]);await page.close();
+ }
+ console.log('Phase 07 production appearance: '+measurements.length+' live-surface cases');console.log(JSON.stringify(measurements));
+ }finally{await browser?.close();await new Promise(r=>server.close(r))}
+})().catch(e=>{console.error(e);process.exitCode=1});

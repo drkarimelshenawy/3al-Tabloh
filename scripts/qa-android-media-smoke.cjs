@@ -136,6 +136,18 @@ async function main(){
  let cdp;
  try{
   cdp=await connect(port);
+  if(process.env.TABLOH_PHASE07_QA==='1'){
+   await cdp.navigate('https://localhost/design-studio/index.html?surface=drive');
+   await until('Packaged design studio not ready',()=>cdp.evaluate("document.readyState==='complete'&&!!document.querySelector('#field-theme')"));
+   assert.equal(await cdp.evaluate("document.querySelector('#field-surface').value"),'drive');
+   await cdp.evaluate("(()=>{const s=document.querySelector('#field-theme');s.value='luxury';s.dispatchEvent(new Event('change',{bubbles:true}));document.querySelector('#surface-save').click();return true})()");
+   await cdp.navigate('https://localhost/cockpit/index.html?mode=drive');
+   await until('Packaged Pro controls or parked guard not ready',()=>cdp.evaluate("!!document.querySelector('[data-p7-controls]')&&window.TablohCockpitLayout?.canEdit?.()===true"));
+   assert.equal(await cdp.evaluate("(()=>{const h=document.querySelector('[data-p7-controls]');h.querySelectorAll('button')[1].click();return document.body.dataset.p7Theme})()"),'luxury');
+   await until('Packaged Pro live surface did not activate',()=>cdp.evaluate("document.body.dataset.p7Surface==='drive'"));
+   assert.equal(await cdp.evaluate("(()=>{document.querySelector('[data-p7-controls]').querySelectorAll('button')[2].click();return !document.body.dataset.p7Theme})()"),true);
+   console.log('PASS packaged Android Design Studio, saved profile, actual Drive appearance and rollback');
+  }
   // Page.navigate acknowledges the real document request instead of racing a script's destroyed context.
   await cdp.navigate('https://localhost/cockpit/index.html');
   const evaluate=cdp.evaluate;
