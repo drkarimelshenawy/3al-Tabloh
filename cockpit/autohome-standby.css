@@ -238,3 +238,6 @@
 .standby-face .standby-vehicle-art img{height:100%;width:100%;object-fit:contain;opacity:.65}
 .tabloh-standby[data-theme=vehicle]:has(.standby-vehicle-art:not([hidden])) .standby-watch{margin-block-end:min(25vh,160px)}
 .tabloh-standby[data-theme=minimal] .standby-watch{color:#eee;font-size:clamp(42px,13vmin,104px)}
+
+.tabloh-standby[data-pro-seconds] .standby-time{font-size:clamp(24px,calc(min(11vw,18dvh) * var(--clock-scale)),112px);letter-spacing:-.06em}
+.tabloh-standby[data-pro-seconds] .standby-analog-readout{font-variant-numeric:tabular-nums}

@@ -26,6 +26,7 @@ const server=http.createServer((req,res)=>{
    const layout=surface==='drive'?(theme==='future'?'digital':'navigation'):'smart';
    await page.selectOption('#field-layout',layout);
    if(surface==='drive'&&theme==='future'){await page.selectOption('#field-rpmFace','digital');await page.selectOption('#field-technicalFace','segment')}
+   if(surface==='autohome'){await page.selectOption('#field-clock',theme==='future'?'dual':'digital');await page.selectOption('#field-seconds',theme==='future'?'true':'false');await page.selectOption('#field-digits','western');await page.selectOption('#field-standby','digital')}
    await page.locator('#surface-save').click();
    await page.goto(origin+'/cockpit/index.html?mode='+surface,{waitUntil:'domcontentloaded'});
    await page.locator('body[data-runtime="'+surface+'"] .auto-stage').waitFor();
@@ -61,10 +62,20 @@ const server=http.createServer((req,res)=>{
     assert.equal(await fuel.locator('.cyber-gauge-value').textContent(),'—');
     assert.equal(await extra.locator('[data-pid="efficiency"] .cyber-gauge-value').textContent(),'—');
    }
+   if(surface==='autohome'&&theme==='future'){
+    const utc=page.locator('.pro-home-secondary-clock');await utc.waitFor();assert.match(await utc.textContent(),/^UTC /);
+    const check=await page.evaluate(()=>{const now=new Date(),text=document.querySelector('.pro-home-secondary-clock').textContent;return [text,new Intl.DateTimeFormat('en-u-nu-latn',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false,timeZone:'UTC'}).format(now)]});assert.equal(check[0].slice(4,9),check[1].slice(0,5));
+    await page.locator('.standby-open').click();const saver=page.locator('.tabloh-standby[open]');await saver.waitFor();assert.equal(await saver.getAttribute('data-theme'),'mono');assert.equal(await saver.getAttribute('data-pro-seconds'),'');assert.match(await saver.locator('.standby-time').textContent(),/\d{2}:\d{2}:\d{2}/);await saver.evaluate(x=>x.close());await saver.waitFor({state:'hidden'});
+   }
    const tokens=await page.evaluate(()=>{const body=document.body,media=document.getElementById('media-center'),t=getComputedStyle(body),m=getComputedStyle(media);return {mode:body.dataset.p7Mode,accent:t.getPropertyValue('--p7-accent').trim(),mediaAccent:m.getPropertyValue('--cm-accent').trim(),bg:t.getPropertyValue('--p7-bg').trim(),art:body.style.getPropertyValue('--p7-gauge-art')}});
    assert.equal(tokens.mode,display);assert.equal(tokens.mediaAccent,tokens.accent);
    if(display==='amoled'){assert.equal(tokens.bg,'#000000');assert.equal(tokens.art,'none')}
    if(display==='light')assert.equal(tokens.art,'none');
+   if(process.env.TABLOH_VISUAL_LOG==='1'&&width===390&&display==='dark-blue'&&['signature','luxury','future'].includes(theme)){
+    // Only synthetic fixtures, small JPEGs in existing restricted CI logs, no artifact storage required.
+    const jpeg=await page.screenshot({type:'jpeg',quality:38,animations:'disabled',scale:'css'}),encoded=jpeg.toString('base64');
+    const id=surface+'-'+theme;const total=Math.ceil(encoded.length/2400);for(let k=0;k<total;k++)console.log('P7_VISUAL '+id+' '+(k+1)+'/'+total+' '+encoded.slice(k*2400,(k+1)*2400));
+   }
    if(process.env.TABLOH_SCREENSHOTS){fs.mkdirSync(process.env.TABLOH_SCREENSHOTS,{recursive:true});await page.screenshot({path:path.join(process.env.TABLOH_SCREENSHOTS,'live-'+surface+'-'+theme+'-'+display+'-'+width+'x'+height+'.png'),animations:'disabled'})}
    await show();await host.getByRole('button',{name:'Return to previous appearance',exact:true}).click();
    await page.waitForFunction(()=>!document.body.dataset.p7Theme);

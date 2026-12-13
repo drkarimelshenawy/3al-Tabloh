@@ -45,3 +45,5 @@ test('automatic standby requires a current stationary fix, visible AutoHome and 
  for(const patch of [{stationaryAt:null},{stationaryAt:4000},{stationaryAt:11000},{unsafe:true},{trip:true},{visible:false},{busy:true}])
   assert.equal(idleAllowed({...state,...patch}),false);
 });
+
+test('Pro standby format uses real local time, seconds and selected numeral system',()=>{const {clockParts}=require('../cockpit/autohome-standby.js');const now=new Date(2026,11,13,21,7,9),get=(profile,format='24')=>Object.fromEntries(clockParts(now,'en',format,profile).map(p=>[p.type,p.value]));assert.equal(get(null).hour,'21');assert.equal(get(null).second,undefined);assert.equal(get({digits:'western',seconds:true}).second,'09');assert.equal(get({digits:'arabic',seconds:true}).minute,'٠٧');assert.equal(get({digits:'western',seconds:true},'12').hour,'09');});

@@ -134,3 +134,7 @@ body.precision-ui[data-runtime=autohome][data-pro-home-layout=smart][data-pro-ho
 .pro-home-card-row strong{flex:1 1 5rem}
 .pro-home-card-row :is(button,select){min-height:44px;font:inherit}
 body.precision-ui[data-runtime=autohome][data-pro-home-layout] #cockpit .auto-stage > [data-pro-home-card-size=compact]{inline-size:min(100%,22rem);align-self:stretch;justify-self:center}
+
+.precision-home-clock .pro-home-secondary-clock{display:block;color:var(--p7-muted,currentColor);font-size:clamp(11px,2.3vmin,17px);line-height:1.2;font-variant-numeric:tabular-nums;max-inline-size:100%;overflow-wrap:anywhere;text-align:center}
+.precision-home-clock .pro-home-secondary-clock[hidden]{display:none!important}
+.precision-home-clock[data-pro-clock-seconds]:is([data-pro-clock=digital],[data-pro-clock=large]) #time{font-size:clamp(18px,6vmin,60px)}

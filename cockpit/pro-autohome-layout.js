@@ -45,10 +45,11 @@
   const second=make('span','pro-home-hand is-second');second.hidden=true;dial.append(hour,minute,second);clockHost.append(dial);
   const timeModes=new Map(['12','24'].map(format=>[format,new Intl.DateTimeFormat(doc.documentElement.lang,{hour:'2-digit',minute:'2-digit',hour12:format==='12'})]));
   const proFormatters=new Map();
-  function proTime(p,now){
+  const secondaryClock=make('small','pro-home-secondary-clock');secondaryClock.hidden=true;secondaryClock.dir='auto';clockHost.append(secondaryClock);
+  function proTime(p,now,utc=false){
    const locale=p.digits==='arabic'?'ar-EG-u-nu-arab':doc.documentElement.lang+'-u-nu-latn';
-   const key=[locale,p.clockFormat,p.seconds].join(':');
-   if(!proFormatters.has(key))proFormatters.set(key,new Intl.DateTimeFormat(locale,{hour:'2-digit',minute:'2-digit',...(p.seconds?{second:'2-digit'}:{}),hour12:p.clockFormat==='12'}));
+   const key=[locale,p.clockFormat,p.seconds,utc].join(':');
+   if(!proFormatters.has(key))proFormatters.set(key,new Intl.DateTimeFormat(locale,{hour:'2-digit',minute:'2-digit',...(p.seconds?{second:'2-digit'}:{}),hour12:p.clockFormat==='12',...(utc?{timeZone:'UTC'}:{})}));
    return proFormatters.get(key).format(now);
   }
   let secondsTimer=0;
@@ -63,10 +64,14 @@
    if(p)time.textContent=proTime(p,now);
    else if(clockPrefsEffective.format!=='original')time.textContent=timeModes.get(clockPrefsEffective.format).format(now);
    else if(originalText)time.textContent=originalText;
+   secondaryClock.hidden=p?.clock!=='dual';
+   if(!secondaryClock.hidden)secondaryClock.textContent='UTC '+proTime(p,now,true);
+   else secondaryClock.textContent='';
+   clockHost.toggleAttribute('data-pro-clock-seconds',p?.seconds===true);
    second.hidden=dial.hidden||!p?.seconds;
    if(!dial.hidden){hour.style.setProperty('--pro-angle',(now.getHours()%12*30+now.getMinutes()/2)+'deg');minute.style.setProperty('--pro-angle',now.getMinutes()*6+'deg');if(!second.hidden)second.style.setProperty('--pro-angle',now.getSeconds()*6+'deg')}
    root.clearTimeout(secondsTimer);secondsTimer=0;
-   if(p?.seconds&&!doc.hidden)secondsTimer=root.setTimeout(()=>paintTime(),1000-Date.now()%1000+15);
+   if(p?.seconds&&!doc.hidden&&clockHost.getClientRects().length)secondsTimer=root.setTimeout(()=>paintTime(),1000-Date.now()%1000+15);
   }
   let lastTick={epoch:Date.now(),originalText:time.textContent};
   root.addEventListener('tabloh-cockpit-clock',e=>{lastTick=e.detail;paintTime(lastTick)});

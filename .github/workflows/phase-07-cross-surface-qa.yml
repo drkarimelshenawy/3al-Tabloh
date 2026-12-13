@@ -20,7 +20,7 @@ jobs:
       - name: Stage verified Web source
         run: |
           npm run verify:bundle
-          node --test tests/instrument-profiles.test.cjs tests/obd-powertrain-evidence.test.cjs tests/phase07-appearance-backup.test.cjs tests/phase07-app-backup-contract.test.cjs
+          node --test tests/instrument-profiles.test.cjs tests/obd-powertrain-evidence.test.cjs tests/phase07-appearance-backup.test.cjs tests/phase07-app-backup-contract.test.cjs tests/autohome-standby.test.cjs
           node scripts/build-pages.cjs
       - name: Prepare Chromium
         run: |
@@ -30,8 +30,9 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/tabloh-browser/node_modules
         run: node tests/phase07-app-health-browser.cjs
-      - name: Cockpit, auxiliary instruments and deferred compact Studio gallery
+      - name: Cockpit, live clocks, standby and compact visual evidence
         if: success() || failure()
         env:
           NODE_PATH: ${{ runner.temp }}/tabloh-browser/node_modules
+          TABLOH_VISUAL_LOG: '1'
         run: node tests/phase07-production-integration-browser.cjs

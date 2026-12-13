@@ -8,13 +8,18 @@
    format:p.format==='12'?'12':'24',palette:palettes.includes(p.palette)?p.palette:'green',controls:p.controls===true,size:sizes.includes(p.size)?p.size:'medium',date:p.date===true,music:p.music===true,battery:p.battery===true,
    dim:Number.isInteger(p.dim)?Math.max(35,Math.min(100,p.dim)):85};
  }
+ function clockFormatter(lang,format,profile=null){
+  const locale=profile?(profile.digits==='arabic'?'ar-EG-u-nu-arab':lang+'-u-nu-latn'):lang;
+  return new Intl.DateTimeFormat(locale,{hour:'2-digit',minute:'2-digit',...(profile?.seconds?{second:'2-digit'}:{}),hourCycle:format==='12'?'h12':'h23'});
+ }
+ function clockParts(now,lang,format,profile=null){return clockFormatter(lang,format,profile).formatToParts(now)}
  function angles(hour,minute){return {hour:(hour%12)*30+minute/2,minute:minute*6}}
  function isDouble(first,second){return !!first&&second.at>=first.at&&second.at-first.at<=330&&Math.hypot(first.x-second.x,first.y-second.y)<=28}
  const blocksRoute=phase=>['guidance','guiding','waiting','rerouting'].includes(phase);
  function idleAllowed({stationaryAt,now,unsafe,trip,visible,busy}){
   return visible&&!unsafe&&!trip&&!busy&&Number.isFinite(stationaryAt)&&stationaryAt<=now&&now-stationaryAt<=5000;
  }
- if(typeof module==='object'&&module.exports)module.exports={preferences,angles,isDouble,blocksRoute,idleAllowed};
+ if(typeof module==='object'&&module.exports)module.exports={preferences,angles,isDouble,blocksRoute,idleAllowed,clockParts};
  if(!root.document)return;
  const doc=root.document;
  const sportsDigits=[
@@ -56,7 +61,7 @@
   const bar=doc.querySelector('.runtime-bar.auto-status'),stage=doc.querySelector('#cockpit .auto-stage'),panel=doc.getElementById('driveLauncherPanel');
   if(!bar||!stage||!panel)return;
   const en=doc.documentElement.lang==='en',say=(ar,english)=>en?english:ar,lang=en?'en-GB':'ar-EG';
-  let prefs=preferences(),shown=prefs,previewing=false,timer=0,down=null,tap=null,speedUntil=0,route='',battery=null,batteryPending=false;
+  let prefs=preferences(),shown=prefs,proClock=null,previewing=false,timer=0,down=null,tap=null,speedUntil=0,route='',battery=null,batteryPending=false;
   try{prefs=preferences(JSON.parse(root.localStorage.getItem(key)||'null'))}catch{}
   const node=(tag,cls,text)=>{const el=doc.createElement(tag);if(cls)el.className=cls;if(text)el.textContent=text;return el};
   const addBtn=(label,cls)=>{const b=node('button',cls,label);b.type='button';return b};
@@ -94,6 +99,7 @@
   const designer={};
   const digitalClock=new Intl.DateTimeFormat(lang,{hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
   const digital12=new Intl.DateTimeFormat(lang,{hour:'2-digit',minute:'2-digit',hourCycle:'h12'});
+  let proFormatter=null;
   const dateFmt=new Intl.DateTimeFormat(lang,{weekday:'short',day:'numeric',month:'short'});
   const percent=new Intl.NumberFormat(lang,{style:'percent',maximumFractionDigits:0});
   const track=doc.getElementById('autoTrack'),transport=doc.querySelector('.auto-media [data-auto-action="play"]');
@@ -136,9 +142,9 @@
   function tick(){
    root.clearTimeout(timer);timer=0;if(!standby.open||doc.hidden)return;
    if(!safe()){standby.close();return}
-   const now=new Date(),parts=(shown.format==='12'?digital12:digitalClock).formatToParts(now);
+   const now=new Date(),parts=proFormatter?proFormatter.formatToParts(now):(shown.format==='12'?digital12:digitalClock).formatToParts(now);
    const part=t=>parts.find(p=>p.type===t)?.value||'';
-   const h=part('hour'),m=part('minute'),period=part('dayPeriod'),time=h+':'+m;
+   const h=part('hour'),m=part('minute'),s=part('second'),period=part('dayPeriod'),time=h+':'+m+(s?':'+s:'');
    face.setAttribute('aria-label',time+(period?' '+period:''));
    digital.textContent=time;meridiem.textContent=period;meridiem.hidden=!period;
    analogReadout.textContent=time+(period?' '+period:'');
@@ -156,7 +162,7 @@
     dial.querySelector('.standby-dial-minute').setAttribute('transform','rotate('+rot.minute+')');
     dial.querySelector('.standby-dial-second')?.setAttribute('transform','rotate('+seconds*6+')');
    }
-   const step=highRate?1000:60000;
+   const step=highRate||proClock?.seconds?1000:60000;
    refreshWidgets();timer=root.setTimeout(tick,step-now.getTime()%step+22);
   }
   let wakeWanted=false,wakeEpoch=0,wakeLease=null;
@@ -252,9 +258,12 @@
    if(!safe()||returning||standby.open||gated())return;
    const R=root.TablohAppearanceRuntime,p=R?.current('autohome')?.appearance;
    // Appearance does not change the legacy idle, wake, touch, widget or media policy.
-   present(preferences(R?.standbyPreferences(prefs,p)||prefs),false);
+   present(preferences(R?.standbyPreferences(prefs,p)||prefs),false,p||null);
   }
-  function present(config,draft){
+  function present(config,draft,profile=null){
+   proClock=draft?null:profile;
+   proFormatter=proClock?clockFormatter(lang,config.format,proClock):null;
+   standby.toggleAttribute('data-pro-seconds',proClock?.seconds===true);
    shown=config;previewing=draft;standby.dataset.theme=shown.theme;standby.dataset.size=shown.size;standby.dataset.palette=shown.palette;
    standby.dataset.preview=draft?'true':'false';standby.dataset.controls=shown.controls?'on':'off';tell('');
    standby.setAttribute('aria-label',draft?say('معاينة شاشة الاستعداد','Standby preview'):say('شاشة الاستعداد','Standby'));
@@ -284,7 +293,7 @@
   }
   start.onclick=open;tapExit.onclick=()=>standby.close();
   standby.addEventListener('close',()=>{
-   root.clearTimeout(timer);timer=0;bumpIdle();
+   root.clearTimeout(timer);timer=0;proClock=null;proFormatter=null;standby.removeAttribute('data-pro-seconds');bumpIdle();
    if(previewing){previewing=false;shown=prefs;if(settings.open)preview.focus();return;}
    doc.dispatchEvent(new CustomEvent('tabloh-standby-visibility',{detail:{open:false}}));awake(false);returnToAutoHome();
   });
