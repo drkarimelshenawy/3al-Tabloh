@@ -98,6 +98,7 @@
   if(native?.available()){
    const sourceNotice=state?.error==='SOURCE_RESELECT_REQUIRED'
     ?say('الملفات مبقتش متاحة. لو رجّعت وحدة USB اختار الملف أو المجلد تاني؛ الصوت مش هيشتغل لوحده.','The files are no longer accessible. If you reconnect USB, pick the file or folder again. Playback will not restart on its own.')
+    :state?.error==='LOCAL_PLAYER_UNAVAILABLE'?say('الاتصال بالمشغّل المحلي مش متاح حاليًا. حاول تفتح مركز الوسائط تاني.','The local player connection is unavailable. Try reopening the Media Center.')
     :state?.error?say('تعذر تشغيل الملف الصوتي','The selected audio could not be played'):'';
    const note=node('p','obd-settings-note',sourceNotice);note.id='media-center-native-note';note.setAttribute('role','status');
    const choose=node('button','obd-button obd-quiet',say('اختيار ملفات صوتية','Choose audio files'));choose.type='button';
