@@ -102,11 +102,15 @@ const { chromium } = require('playwright');
   await native.locator('.precision-sidebar [data-auto-action="apps"]').click();
   await native.locator('#driveAppsPanel[open]').waitFor();
   await native.getByRole('button',{name:'Manage apps',exact:true}).click();
-  const add=native.getByRole('button',{name:'Add to favorites: Radio',exact:true});
-  await add.waitFor();
-  await add.click();
-  await native.getByRole('button',{name:'Remove from favorites: Radio',exact:true}).waitFor();
-  await native.getByRole('button',{name:'Add to favorites: Maps',exact:true}).click();
+  const drawer=native.locator('#driveAppsPanel');
+  await drawer.getByRole('button',{name:'Radio',exact:true}).waitFor();
+  for(const app of ['Radio','Maps']){
+   await drawer.getByRole('button',{name:'Options for '+app,exact:true}).click();
+   const menu=native.getByRole('dialog').filter({has:native.getByRole('heading',{name:app,exact:true})});
+   await menu.getByRole('button',{name:'Add to favorites',exact:true}).click();
+   await menu.waitFor({state:'hidden'});
+   assert.equal(await drawer.locator('.drive-app-favorite').filter({hasNotText:'☆'}).count(),app==='Radio'?1:2);
+  }
   await native.locator('.precision-fav-edit').click();
   await native.getByRole('button',{name:'Move up Maps',exact:true}).click();
   await native.getByRole('button',{name:'Done',exact:true}).click();
