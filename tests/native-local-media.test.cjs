@@ -178,12 +178,12 @@ test('artwork cache accepts only current bounded JPEG and clears on source loss'
  const api=create({bridge:()=>native,getDocument:()=>({hidden:false,body:{dataset:{}}}),emit:()=>{}});
  await api.refresh();assert.equal(await api.artwork('a'),reply.dataUrl);
  assert.equal(await api.artwork('a'),reply.dataUrl);assert.equal(calls,1);
- assert.equal(await api.artwork('other'),'');
+ assert.equal(await api.artwork('other'),null);
  state={loaded:false,error:'SOURCE_RESELECT_REQUIRED'};await api.refresh();
- assert.equal(await api.artwork('a'),'');
+ assert.equal(await api.artwork('a'),null);
  state={loaded:true,id:'a',artworkAvailable:true};reply={id:'a',dataUrl:'https://example.test/private'};await api.refresh();
- assert.equal(await api.artwork('a'),'');assert.equal(calls,2);
- reply={id:'stale',dataUrl:'data:image/jpeg;base64,YQ=='};assert.equal(await api.artwork('a'),'');
+ assert.equal(await api.artwork('a'),null);assert.equal(calls,2);
+ reply={id:'stale',dataUrl:'data:image/jpeg;base64,YQ=='};assert.equal(await api.artwork('a'),null);
 });
 
 test('route predictions are sanitized and are never relabeled as measured active routes',()=>{
@@ -197,4 +197,14 @@ test('artwork cache does not publish a late result after source loss',async()=>{
  const pending=cache.get('a');await Promise.resolve();state={loaded:false};cache.clear();
  finish({id:'a',dataUrl:'data:image/jpeg;base64,YQ=='});
  assert.equal(await pending,null);
+});
+
+test('late restore response after USB loss cannot replace a newer source state',async()=>{
+ let resolve,observe,control=0;
+ const native={addListener:async(_,cb)=>{observe=cb;return {remove:async()=>{}}},snapshot:async()=>({loaded:false,remembered:true}),restoreRemembered:()=>new Promise(r=>resolve=r),control:async()=>{control++}};
+ const api=create({bridge:()=>native,getDocument:()=>({hidden:false,body:{dataset:{}}}),emit:()=>{}});
+ await api.mount();const pending=api.restoreRemembered();
+ observe({loaded:false,remembered:true,error:'SOURCE_RESELECT_REQUIRED'});
+ resolve({loaded:true,id:'old',playing:false});await pending;
+ assert.equal(api.read().loaded,false);assert.equal(api.read().error,'SOURCE_RESELECT_REQUIRED');assert.equal(control,0);
 });
