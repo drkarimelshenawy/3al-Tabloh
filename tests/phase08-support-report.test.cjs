@@ -68,11 +68,15 @@ test('duplicates require fresh evidence, and stale observations are identified w
   assert.match(report.text, /OBD adapter connection: Observation is stale/);
 });
 
-test('helper remains unmounted and unpublished until an actual parked workflow is approved', () => {
+test('helper is published only with a voluntary stationary preview and explicit copy', () => {
   const fs = require('node:fs'), path = require('node:path');
   const read = name => fs.readFileSync(path.join(__dirname, '..', name), 'utf8');
-  for (const name of ['cockpit/index.html', 'intelligence/cockpit-health.js', 'scripts/build-pages.cjs', 'sw.js']) {
-    assert.doesNotMatch(read(name), /support-report\.js|TablohSupportReport/);
+  for (const name of ['cockpit/index.html', 'scripts/build-pages.cjs', 'sw.js']) {
+    assert.match(read(name), /support-report\.js/);
   }
+  const health=read('intelligence/cockpit-health.js');
+  assert.ok(health.includes('win.TablohSupportReport.prepare(readings.read()'));
+  assert.ok(health.includes('Date.now()-sample.timestamp<=5000'));
+  assert.ok(health.includes('if(!safe()||!prepared||report.value!==prepared)return'));
   assert.doesNotMatch(read('intelligence/support-report.js'), /navigator|localStorage|sessionStorage|fetch\(/);
 });
