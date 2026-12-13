@@ -17,24 +17,36 @@
 
  // Stats are read-only over the trip journal. Reset is a separate local cutoff.
  const statsKey='3al-tabloh:trip-stats-since:v1';
- function statistics(rows,period,now=Date.now(),since=0){
+ function statistics(rows,period,now=Date.now(),since=0,options=null){
+  const scoped=options?.vehicleId??null;
+  let speedSamples=0,speedDistanceM=0,speedDurationMs=0;
   const start=new Date(now);start.setHours(0,0,0,0);
   if(period==='week')start.setDate(start.getDate()-6); // Seven local dates including today.
   if(period==='month')start.setDate(1);
   const days=new Map(),seen=new Set(),totals={count:0,distanceM:0,durationMs:0};
   for(const row of rows){
    const at=row?.endedAt??row?.startedAt;
-   if(!row?.id||row.unavailable||seen.has(row.id)||(row.phase&&row.phase!=='finished')||
+   if(!row?.id||row.unavailable||seen.has(row.id)||(scoped!==null&&row.vehicleId!==scoped)||(row.phase&&row.phase!=='finished')||
       !Number.isFinite(at)||at<start.getTime()||at>now||at<=since)continue;
    seen.add(row.id);
    const date=new Date(at);date.setHours(0,0,0,0);
    const dateKey=date.getTime(),day=days.get(dateKey)||{date:dateKey,count:0,distanceM:0,durationMs:0};
    const distanceM=Number.isFinite(row.distanceM)&&row.distanceM>0?row.distanceM:0;
    const durationMs=Number.isFinite(row.durationMs)&&row.durationMs>0?row.durationMs:0;
+   // Recorded duration excludes tracker pauses, but is not proof of continuous motion.
+   // Require a real completed window and a valid distance/time pair; never infer a
+   // moving average, peak speed, fuel consumption or a driving score from summaries.
+   const {startedAt,endedAt}=row;
+   if(options&&row.phase==='finished'&&row.statistics!==false&&Number.isSafeInteger(startedAt)&&startedAt>0&&Number.isSafeInteger(endedAt)&&endedAt>startedAt&&
+      Number.isSafeInteger(row.locationAt)&&row.locationAt>=startedAt&&row.locationAt<=endedAt&&Number.isFinite(row.distanceM)&&row.distanceM>0&&Number.isSafeInteger(row.durationMs)&&durationMs>0&&durationMs<=endedAt-startedAt+2000&&
+      (distanceM/durationMs)*3600<=360){
+    speedSamples++;speedDistanceM+=distanceM;speedDurationMs+=durationMs;
+   }
    for(const metric of [day,totals]){metric.count++;metric.distanceM+=distanceM;metric.durationMs+=durationMs}
    days.set(dateKey,day);
   }
-  return {...totals,days:[...days.values()].sort((a,b)=>b.date-a.date)};
+  const result={...totals,days:[...days.values()].sort((a,b)=>b.date-a.date)};
+  return options?{...result,speedSamples,recordedAverageKmh:speedDurationMs?speedDistanceM/speedDurationMs*3600:null}:result;
  }
 
  // A time-window match is context, not proof an issue started during a journey.
@@ -67,9 +79,9 @@
   if(!canDisplay()||await profiles.current()!==vehicle||!canDisplay())return null;
   return tripInspectionSummaries(trip,vehicle,reports);
  }
- if(typeof module==='object'&&module.exports)module.exports={statistics,tripInspectionWindow,tripInspectionSummaries,readTripInspections};
+ if(typeof module==='object'&&module.exports)module.exports={statistics,tripInspectionWindow,tripInspectionSummaries,readTripInspections,mountTripStatistics};
  async function availableStatsRows(){
-  const api=plugin(),rowMap=new Map();let nativeOk=false,mirrorOk=false,partial=false;
+  const api=plugin(),rowMap=new Map();let nativeOk=false,mirrorOk=false,partial=false,garage=null;
   if(api)try{
    const result=await api.history();
    if(!Array.isArray(result?.trips))throw Error('invalid-trip-history');
@@ -92,11 +104,12 @@
    });
    for(const row of rows)if(!rowMap.has(row.id))rowMap.set(row.id,row);
    mirrorOk=true;
+   try{garage=await root.TablohActiveVehicle.list(db)}catch{partial=true}
   }catch{partial=true}finally{db?.close()}
   if(!nativeOk&&!mirrorOk)throw Error('trip-history-unreadable');
-  return {rows:[...rowMap.values()],partial};
+  return {rows:[...rowMap.values()],partial,garage};
  }
- function mountTripStatistics(doc,container,en){
+ function mountTripStatistics(doc,container,en,loadStats=availableStatsRows,clock=Date.now){
   const say=(ar,eng)=>en?eng:ar,lang=en?'en-GB':'ar-EG';
   const element=(tag,label)=>{const el=doc.createElement(tag);if(label)el.textContent=label;return el};
   const button=(label)=>{const el=element('button',label);el.type='button';return el};
@@ -109,12 +122,32 @@
   close.onclick=()=>dialog.close();header.append(title,close);
   const periods=element('div');periods.className='trip-stats-periods';
   periods.setAttribute('role','group');periods.setAttribute('aria-label',say('الفترة','Time period'));
+  const vehicleLabel=element('label',say('المركبة','Vehicle')),vehicleSelect=element('select');vehicleLabel.append(vehicleSelect);
   const note=element('p');note.className='trip-stats-note';note.setAttribute('role','status');
+  const evidence=element('p');evidence.className='trip-stats-note';
   const summary=element('div');summary.className='trip-stats-totals';
   const breakdown=element('div');breakdown.className='trip-stats-days';
-  const footer=element('footer'),reset=button(say('تصفير الإحصائيات','Reset statistics'));footer.append(reset);
-  dialog.append(header,periods,note,summary,breakdown,footer);doc.body.append(dialog);
-  let period='day',rows=[],revision=0,error=false,partial=false,loading=false,notice='';
+  const footer=element('footer'),reset=button(say('تصفير إحصائيات كل المركبات','Reset statistics for all vehicles'));footer.append(reset);
+  dialog.append(header,periods,vehicleLabel,note,summary,evidence,breakdown,footer);doc.body.append(dialog);
+  let period='day',rows=[],revision=0,error=false,partial=false,loading=false,notice='',vehicles=[];
+  const canView=()=>!doc.hidden&&doc.body.dataset.drivingSafety!=='active';
+  function chooseVehicles(garage){
+   const known=new Set();
+   vehicles=(Array.isArray(garage?.vehicles)?garage.vehicles:[]).filter(row=>{
+    if(typeof row?.id!=='string'||!row.id||known.has(row.id))return false;
+    known.add(row.id);return true;
+   });
+   const all=element('option',say('كل المركبات','All vehicles'));all.value='all';
+   vehicleSelect.replaceChildren(all,...vehicles.map((vehicle,index)=>{
+    const label=[vehicle.make,vehicle.model].filter(value=>typeof value==='string'&&value.trim()).join(' ')||
+      (typeof vehicle.name==='string'&&vehicle.name.trim())||say('مركبة','Vehicle');
+    const option=element('option',label);option.value=String(index);return option;
+   }));
+   const activeIndex=vehicles.findIndex(vehicle=>vehicle.id===garage?.active?.id);
+   vehicleSelect.value=activeIndex<0?'all':String(activeIndex);
+  }
+  vehicleSelect.onchange=()=>draw();
+  chooseVehicles(null);
   let cutoff=0;try{cutoff=Math.max(0,Number(root.localStorage.getItem(statsKey))||0);if(!Number.isFinite(cutoff))cutoff=0}catch{}
   const format=new Intl.NumberFormat(lang,{maximumFractionDigits:1});
   const dateLabel=new Intl.DateTimeFormat(lang,{weekday:'short',day:'numeric',month:'short'});
@@ -130,11 +163,16 @@
   function draw(){
    for(const [id,b] of periodButtons)b.setAttribute('aria-pressed',String(id===period));
    reset.disabled=loading||error;
+   vehicleSelect.disabled=loading||error||!vehicles.length;
    note.textContent=notice||(loading?say('جاري قراءة المشاوير…','Reading trips…'):error?say('مش قادرين نقرأ السجل دلوقتي. جرّب تفتح الإحصائيات تاني.','Could not read the journal. Reopen statistics to retry.'):partial?say('بعض المشاوير مش متاحة للقراءة.','Some trips could not be read.'):'');
-   summary.replaceChildren();breakdown.replaceChildren();
+   summary.replaceChildren();evidence.textContent='';breakdown.replaceChildren();
    if(loading||error)return;
-   const s=statistics(rows,period,Date.now(),cutoff);
+   const car=vehicleSelect.value==='all'?null:vehicles[Number(vehicleSelect.value)]?.id;
+   if(car===undefined)return;
+   const s=statistics(rows,period,clock(),cutoff,{vehicleId:car});
    for(const v of display(s)){const cell=element('bdi',v);summary.append(cell)}
+   if(s.recordedAverageKmh!==null)evidence.textContent=say('سرعة تقديرية من المسافة ووقت التسجيل: ','Estimated speed from distance and recording time: ')+format.format(s.recordedAverageKmh)+say(' كم/س',' km/h')+say(' · بيانات صالحة في ',' · usable data in ')+format.format(s.speedSamples)+' / '+format.format(s.count);
+   else if(s.count)evidence.textContent=say('مفيش بيانات كافية لحساب متوسط السرعة.','Not enough data for an average speed.');
    if(!s.days.length){breakdown.append(element('p',say('مفيش مشاوير مكتملة في الفترة دي.','No completed trips in this period.')));return}
    for(const day of s.days){
     const row=element('div');row.className='trip-stats-day';
@@ -142,20 +180,22 @@
    }
   }
   launch.onclick=async()=>{
-   if(dialog.open)return;
+   if(dialog.open||!canView())return;
    const request=++revision;loading=true;notice='';error=false;draw();dialog.showModal();
-   try{const result=await availableStatsRows();if(request===revision){rows=result.rows;partial=result.partial}}
+   try{const result=await loadStats();if(request===revision&&canView()){rows=result.rows;partial=result.partial;chooseVehicles(result.garage)}}
    catch{if(request===revision)error=true}
    finally{if(request===revision){loading=false;draw()}}
   };
-  dialog.addEventListener('close',()=>{revision++;launch.focus({preventScroll:true})});
+  dialog.addEventListener('close',()=>{revision++;rows=[];chooseVehicles(null);if(canView())launch.focus({preventScroll:true})});
   reset.onclick=()=>{
-   if(!root.confirm(say('تبدأ حساب الإحصائيات من دلوقتي؟ سجل الرحلات نفسه مش هيتحذف.','Start counting statistics from now? Your trip journal will not be deleted.')))return;
+   if(!canView())return;
+   if(!root.confirm(say('تبدأ حساب إحصائيات كل المركبات من دلوقتي؟ سجل الرحلات نفسه مش هيتحذف.','Start counting statistics for all vehicles from now? Your trip journal will not be deleted.')))return;
    const next=Date.now();
    try{root.localStorage.setItem(statsKey,String(next));cutoff=next;notice=say('تم تصفير الإحصائيات. سجل الرحلات زي ما هو.','Statistics reset. Your trip journal is unchanged.')}
    catch{notice=say('تعذّر حفظ التصفير. الإحصائيات زي ما هي.','Could not save the reset. Statistics are unchanged.')}
    draw();
   };
+  return ()=>{if(dialog.open)dialog.close()};
  }
  if(!root.document)return;
  root.document.addEventListener('DOMContentLoaded',()=>{
@@ -252,7 +292,7 @@
   const buttons={};for(const [command,label] of [['start',say('بدء رحلة','Start trip')],['pause',say('توقف مؤقت','Pause')],['resume',say('استئناف','Resume')],['finish',say('إنهاء','Finish')]]){
    const b=doc.createElement('button');b.type='button';b.dataset.tripCommand=command;b.textContent=label;buttons[command]=b;actions.append(b);if(cockpit)b.hidden=command!=='start';b.onclick=()=>void request(command);
   }
-  if(cockpit&&doc.body.dataset.runtime==='drive')mountTripStatistics(doc,actions,en);
+  const closeTripStatistics=cockpit&&doc.body.dataset.runtime==='drive'?mountTripStatistics(doc,actions,en):null;
   const battery=doc.createElement('button');battery.type='button';battery.textContent=say('إعدادات بطارية Android','Android battery settings');battery.onclick=async()=>{try{if(!plugin()?.openBatterySettings)throw Error('unavailable');await plugin().openBatterySettings()}catch{text.textContent=say('إعدادات البطارية غير متاحة هنا.','Battery settings are unavailable here.')}};options.append(battery);
   const batteryNotice=doc.createElement('p');batteryNotice.textContent=say('قد يوقف النظام أو الشركة المصنّعة الخدمة. عند انقطاع العملية تُستعاد البيانات المحفوظة كرحلة متوقفة مؤقتًا؛ راجعها قبل الاستئناف.','Android or the device vendor may stop the service. After interruption, saved data is restored paused; review it before resuming.');if(cockpit)batteryNotice.className='trip-battery-note';options.append(batteryNotice);
   const history=doc.createElement('div');
@@ -386,6 +426,7 @@
   }
   let timer=setInterval(()=>{if(!doc.hidden)void render()},2000);
   function closeInspectionDetails(){
+   closeTripStatistics?.();
    for(const panel of history.querySelectorAll('.trip-obd-reports[open]')){panel.lastElementChild?.replaceChildren();panel.open=false}
   }
   if(root.MutationObserver&&doc.body)new root.MutationObserver(()=>{if(doc.body.dataset.drivingSafety==='active')closeInspectionDetails()}).observe(doc.body,{attributes:true,attributeFilter:['data-driving-safety']});
