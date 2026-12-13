@@ -33,6 +33,19 @@
   if(!name||!type.startsWith('audio/')||!Number.isFinite(file.size)||file.size<=0||file.size>100*1024*1024)return null;
   return {name,type:type.startsWith('audio/')?type:'audio/*',size:Number.isFinite(file.size)?file.size:0};
  }
+ // Explicitly recorded due points only. Estimated plans remain visual.
+ function manualMaintenanceDue(vehicle,records,snooze={},today='',now=Date.now()){
+  const validDay=value=>typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&
+   Number.isFinite(Date.parse(value+'T00:00:00Z'))&&new Date(value+'T00:00:00Z').toISOString().slice(0,10)===value;
+  const km=value=>value!==null&&value!==undefined&&String(value).trim()!==''&&Number.isSafeInteger(Number(value))&&Number(value)>=0&&Number(value)<=9999999;
+  if(typeof vehicle?.id!=='string'||!vehicle.id||!validDay(today))return [];
+  return (Array.isArray(records)?records:[]).filter(row=>{
+   if(row?.vehicleId!==vehicle.id||typeof row.id!=='string'||!row.id||!['planned','completed'].includes(row.status)||row.estimated===true||row.smartKey||row.needsCalibration)return false;
+   if(Number(snooze?.['maint:'+row.id]?.until||snooze?.['maint:'+row.id]||0)>now)return false;
+   return (km(vehicle.currentOdometer)&&km(row.nextDueOdometer)&&Number(row.nextDueOdometer)<=Number(vehicle.currentOdometer))||
+    (validDay(row.nextDueDate)&&row.nextDueDate<=today);
+  }).map(row=>({id:row.id,point:String(row.nextDueOdometer??'')+'|'+String(row.nextDueDate??'')}));
+ }
  function createMix(apply,now=Date.now,applyNative=()=>{}){
   const active=new Map();let before='',nativeBefore='';
   function sync(){
@@ -55,9 +68,9 @@
    let ended=false;
    return ()=>{if(!ended){ended=true;active.delete(channel);sync()}};
   }
-  return {begin};
+  return {begin,busy:()=>active.size>0};
  }
- const api={STREAMS,PRIORITY,channelVolume,plan,tone,adhanFile,createMix};
+ const api={STREAMS,PRIORITY,channelVolume,plan,tone,adhanFile,createMix,manualMaintenanceDue};
  root.TablohMediaStreams=api;
  if(typeof module==='object'&&module.exports)module.exports=api;
  if(!root.document)return;
@@ -65,7 +78,8 @@
  const say=(ar,text)=>doc.documentElement.lang==='en'?text:ar;
  function node(tag,cls,text){const element=doc.createElement(tag);if(cls)element.className=cls;if(text!==undefined)element.textContent=text;return element}
  function levels(){return root.TablohMediaLevels?.read?.(root.localStorage)||null}
- let adhan=null,activeAdhan=null,adhanFactor=1,vehicleAudio=false,reminderFile=null;
+ let adhan=null,activeAdhan=null,adhanFactor=1,vehicleAudio=false,reminderFile=null,maintenanceAudio=false,maintenanceBusy=false;
+ const maintenanceSeen=new Set();
  // One short tone per channel. An alert can coexist with and duck a prayer chime.
  const activeTones=new Map();
  function syncToneGain(channel){
@@ -165,6 +179,34 @@
   // No focus requests or device-volume changes: this short in-app tone may be blocked by Android or the browser.
   void alert().catch(()=>{});
  }
+ async function checkMaintenance(){
+  if(!maintenanceAudio||maintenanceBusy||!parked()||mix.busy()||channelVolume(levels(),'alerts')===0)return;
+  const garage=root.TablohActiveVehicle;if(!garage?.open||!garage?.list)return;
+  maintenanceBusy=true;let db;
+  try{
+   db=await garage.open();
+   const {active}=await garage.list(db);
+   if(!active||!db.objectStoreNames.contains('maintenanceEntries'))return;
+   const rows=await new Promise((resolve,reject)=>{
+    const tx=db.transaction(['maintenanceEntries','settings'],'readonly');
+    const records=tx.objectStore('maintenanceEntries'),settings=tx.objectStore('settings');
+    // No full-database scan if the expected per-vehicle index is absent.
+    if(!records.indexNames.contains('vehicleId')){tx.abort();reject(Error('maintenance-index-unavailable'));return}
+    const req=records.index('vehicleId').getAll(active.id),snooze=settings.get('notificationSnooze');
+    tx.oncomplete=()=>resolve({records:req.result||[],snooze:snooze.result?.value||{}});
+    tx.onabort=()=>reject(Error('maintenance-read-failed'));
+   });
+   const current=await garage.list(db);
+   if(current.active?.id!==active.id||!maintenanceAudio||!parked()||mix.busy())return;
+   const now=new Date(),today=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
+   const due=manualMaintenanceDue(current.active,rows.records,rows.snooze,today,now.getTime());
+   const keys=due.map(item=>JSON.stringify([active.id,item.id,item.point])).filter(key=>!maintenanceSeen.has(key));
+   if(!keys.length)return;
+   const result=await alert();
+   if(result.played)for(const key of keys)maintenanceSeen.add(key);
+  }catch{/* Unknown database state is not a reason to sound an alert. */}
+  finally{db?.close();maintenanceBusy=false}
+ }
  function render(){
   const host=doc.getElementById('media-streams');
   if(!host)return;
@@ -196,7 +238,13 @@
   picker.addEventListener('change',()=>{reminderFile=null;scheduled.checked=false});
   const scheduledLabel=node('label','obd-settings-note');scheduledLabel.append(scheduled,node('span','',say(' استخدم الملف المختار بدل النغمة القصيرة في تذكير الصلاة (الجلسة الحالية فقط، أثناء ظهور البطاقة وإنت واقف).',' Use the selected file instead of the short prayer chime (current session only, card visible and parked).')));
   const row=node('div','obd-row');row.append(picker,play,stop,test);
-  host.append(row,scheduledLabel,status,vehicleLabel);
+  const maintenanceToggle=node('input');maintenanceToggle.type='checkbox';maintenanceToggle.id='media-maintenance-warning';
+  maintenanceToggle.checked=maintenanceAudio;
+  maintenanceToggle.addEventListener('change',()=>{maintenanceAudio=parked()&&maintenanceToggle.checked;maintenanceToggle.checked=maintenanceAudio;if(maintenanceAudio)void checkMaintenance()});
+  const maintenanceLabel=node('label','obd-settings-note');maintenanceLabel.append(maintenanceToggle,node('span','',say(
+   ' نغمة للصيانة المسجلة المستحقة أو المتأخرة (اختياري، للمركبة الحالية، وإنت واقف، للجلسة دي فقط).',
+   ' Chime for recorded maintenance already due or overdue (optional, current vehicle, parked, this session only).')));
+  host.append(row,scheduledLabel,status,vehicleLabel,maintenanceLabel);
  }
  doc.addEventListener('DOMContentLoaded',()=>{render()});
  root.addEventListener('tabloh-media-levels-change',()=>{
@@ -207,7 +255,8 @@
   }
  });
  const stopPreviews=()=>{stopAdhan();stopTone('adhan');stopTone('alerts')};
- doc.addEventListener('visibilitychange',()=>{if(doc.hidden)stopPreviews()});
+ doc.addEventListener('visibilitychange',()=>{if(doc.hidden)stopPreviews();else void checkMaintenance()});
+ root.addEventListener('tabloh-active-vehicle',()=>void checkMaintenance());
  if(root.MutationObserver){
   doc.addEventListener('DOMContentLoaded',()=>new root.MutationObserver(()=>{
    if(!parked())stopPreviews();
