@@ -147,8 +147,8 @@ registry.prayer=(card,{locationOnly=false}={})=>{
  const locate=btn(say('استخدم موقعي الآن','Use my location now'));
  const reminderToggle=el('input');reminderToggle.type='checkbox';
  const reminderLabel=el('label','');reminderLabel.append(reminderToggle,el('span','',say(
-  ' نغمة قصيرة عند دخول وقت الصلاة (مش أذان كامل). وكارت الصلاة ظاهر والتطبيق مفتوح، للجلسة دي بس.',
-  ' Short prayer-time chime (not a full adhan). Only while this card is open and visible, for this session.')));
+  ' تذكير عند دخول وقت الصلاة: نغمة قصيرة أو ملف الأذان المختار في مركز الوسائط. أثناء ظهور البطاقة وإنت واقف، للجلسة دي بس.',
+  ' Prayer-time reminder: short chime or selected adhan in Media Center. Only while this card is visible and parked, for this session.')));
  function safeForReminder(now){
   return !doc.hidden&&doc.body?.dataset.drivingSafety!=='active'&&now-lastMovingAt>15000;
  }
