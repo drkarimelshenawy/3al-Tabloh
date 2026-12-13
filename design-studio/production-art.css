@@ -1,0 +1,39 @@
+/* Candidate V3 artwork is local and decorative. Color and state remain live. */
+[data-v3-art=true] .dashboard>.panel {
+  background-image:linear-gradient(145deg,var(--surface) 24%,color-mix(in srgb,var(--surface) 92%,transparent)),var(--v3-material);
+  background-size:cover;
+}
+[data-v3-art=true] .dashboard>.vehicle {
+  background-image:linear-gradient(0deg,var(--surface) 2%,transparent 7%),var(--v3-trim),radial-gradient(ellipse at 50% 62%,var(--surface),var(--bg));
+  background-size:100% 100%,100% 7%,100% 100%;
+  background-position:center,bottom,center;
+  background-repeat:no-repeat;
+}
+.preview[data-v3-wall]:not([data-v3-wall=""]):is(#preview,#standby-screen,.design-art) {
+  background-image:linear-gradient(rgb(0 0 0 / var(--v3-dim)),rgb(0 0 0 / var(--v3-dim))),var(--v3-wall);
+  background-position:center;background-size:cover;
+}
+#preview[data-mode=light][data-v3-wall]:not([data-v3-wall=""]),
+#standby-screen[data-mode=light][data-v3-wall]:not([data-v3-wall=""]),
+.design-art[data-mode=light][data-v3-wall]:not([data-v3-wall=""]) {
+  background-image:linear-gradient(rgb(245 248 253 / calc(.8 + var(--v3-dim) * .18)),rgb(245 248 253 / calc(.8 + var(--v3-dim) * .18))),var(--v3-wall);
+}
+#standby-screen[data-mode=dark-blue][data-v3-wall]:not([data-v3-wall=""]) {
+  color:#f7fbff;
+  text-shadow:0 2px 8px #000;
+}
+#standby-screen[data-v3-art=false] { text-shadow:none; }
+[data-v3-clock]:is(.clock,.design-art,[data-clock-face]) { position:relative;isolation:isolate; }
+.v3-clock-frame {
+  position:absolute;inset:0;width:100%;height:100%;object-fit:contain;
+  opacity:0;z-index:-1;pointer-events:none;
+}
+[data-v3-clock]>.v3-clock-frame {opacity:.4}
+[data-mode=light] [data-v3-clock]>.v3-clock-frame {opacity:.16}
+.design-art[data-mode=light][data-v3-clock]>.v3-clock-frame {opacity:.16}
+#studio-nav .v3-icon,#launcher-preview .v3-icon {width:24px;height:24px;object-fit:contain;flex:none}
+.vehicle-detail [data-v3-vehicle] {max-height:260px}
+@media(prefers-reduced-motion:reduce) {
+  [data-v3-art] {animation:none!important;transition:none!important}
+}
+[data-v3-clock]:is([data-clock-face=dual],[data-clock-face=sport],[data-clock-face=future],[data-clock-face=minimal])>.v3-clock-frame {opacity:.22}

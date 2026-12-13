@@ -1,0 +1,635 @@
+{
+  "schema": "tabloh-studio-local-assets/3",
+  "releaseApproved": false,
+  "assets": [
+    {
+      "path": "gauge-frames/signature-steel.webp",
+      "bytes": 48744,
+      "width": 356,
+      "height": 368,
+      "alpha": true,
+      "sha256": "bd65c85d972e1d1619e71c288e29db52c2fdb7f4cc160d8e6d80d40644a0b74c",
+      "sourceSha256": "bd65c85d972e1d1619e71c288e29db52c2fdb7f4cc160d8e6d80d40644a0b74c"
+    },
+    {
+      "path": "gauge-frames/signature-arc.webp",
+      "bytes": 23282,
+      "width": 331,
+      "height": 239,
+      "alpha": true,
+      "sha256": "d85cf6dc1612a0fff8cffaec5347fbba7241aea4e0e1800d38d1c508c509cb26",
+      "sourceSha256": "d85cf6dc1612a0fff8cffaec5347fbba7241aea4e0e1800d38d1c508c509cb26"
+    },
+    {
+      "path": "gauge-frames/luxury-gold.webp",
+      "bytes": 52792,
+      "width": 348,
+      "height": 357,
+      "alpha": true,
+      "sha256": "98e627355f7c00569939a61ee15437185ec423300e337a06e072748730ae9604",
+      "sourceSha256": "98e627355f7c00569939a61ee15437185ec423300e337a06e072748730ae9604"
+    },
+    {
+      "path": "gauge-frames/motorsport-carbon.webp",
+      "bytes": 45034,
+      "width": 359,
+      "height": 371,
+      "alpha": true,
+      "sha256": "e17b685a13ccec15c749b707da3e0cfad71a34fa1f6c1fd9dce000a3fc79b339",
+      "sourceSha256": "e17b685a13ccec15c749b707da3e0cfad71a34fa1f6c1fd9dce000a3fc79b339"
+    },
+    {
+      "path": "gauge-frames/future-octagon.webp",
+      "bytes": 35496,
+      "width": 357,
+      "height": 358,
+      "alpha": true,
+      "sha256": "021fc96e6c8235acd703298278d93b1a29b950a6479d0041d8ade43bd8813aeb",
+      "sourceSha256": "021fc96e6c8235acd703298278d93b1a29b950a6479d0041d8ade43bd8813aeb"
+    },
+    {
+      "path": "gauge-frames/retro-brass.webp",
+      "bytes": 55294,
+      "width": 355,
+      "height": 368,
+      "alpha": true,
+      "sha256": "d0e3c1aa0c9ced012a0c3e4cff52cb09dcfb84e73e53f7d517b74dbc3b950ed3",
+      "sourceSha256": "d0e3c1aa0c9ced012a0c3e4cff52cb09dcfb84e73e53f7d517b74dbc3b950ed3"
+    },
+    {
+      "path": "gauge-frames/digital-rect.webp",
+      "bytes": 25464,
+      "width": 374,
+      "height": 236,
+      "alpha": true,
+      "sha256": "baa60f4048128f07955d8037a57536707eeb2fe462bfe49344b9d31ea9961f93",
+      "sourceSha256": "baa60f4048128f07955d8037a57536707eeb2fe462bfe49344b9d31ea9961f93"
+    },
+    {
+      "path": "clock-faces/luxury.webp",
+      "bytes": 54068,
+      "width": 358,
+      "height": 374,
+      "alpha": true,
+      "sha256": "337667249df455779b239e0c8190312d9575c0f3e6c7aae8f70b98035771bad1",
+      "sourceSha256": "337667249df455779b239e0c8190312d9575c0f3e6c7aae8f70b98035771bad1"
+    },
+    {
+      "path": "clock-faces/retro.webp",
+      "bytes": 55720,
+      "width": 341,
+      "height": 368,
+      "alpha": true,
+      "sha256": "9224f71cb4ba80614c8857e295372852586722ef6ded68d49d3f86bd2e45adee",
+      "sourceSha256": "9224f71cb4ba80614c8857e295372852586722ef6ded68d49d3f86bd2e45adee"
+    },
+    {
+      "path": "clock-faces/motorsport.webp",
+      "bytes": 48400,
+      "width": 363,
+      "height": 377,
+      "alpha": true,
+      "sha256": "4ffbcdc24c4bdde380adbebbed7ea5caed11687c6655ea954c7dbbce045509b8",
+      "sourceSha256": "4ffbcdc24c4bdde380adbebbed7ea5caed11687c6655ea954c7dbbce045509b8"
+    },
+    {
+      "path": "clock-faces/future.webp",
+      "bytes": 46446,
+      "width": 362,
+      "height": 372,
+      "alpha": true,
+      "sha256": "020fb11ab895004bf010c61caf74cd47b60c76b3463909882f6c1a699c5ecb7f",
+      "sourceSha256": "020fb11ab895004bf010c61caf74cd47b60c76b3463909882f6c1a699c5ecb7f"
+    },
+    {
+      "path": "clock-faces/digital-blue.webp",
+      "bytes": 25034,
+      "width": 335,
+      "height": 330,
+      "alpha": true,
+      "sha256": "689ad90620682ab13b025f89dc93ec9aa2230b66d13cdfef789180f379e9313d",
+      "sourceSha256": "689ad90620682ab13b025f89dc93ec9aa2230b66d13cdfef789180f379e9313d"
+    },
+    {
+      "path": "clock-faces/digital-amber.webp",
+      "bytes": 26282,
+      "width": 349,
+      "height": 325,
+      "alpha": true,
+      "sha256": "159546e96501bcc72e37e84586a349aa3ee86cbe02ec7322e1b02f52889eb62a",
+      "sourceSha256": "159546e96501bcc72e37e84586a349aa3ee86cbe02ec7322e1b02f52889eb62a"
+    },
+    {
+      "path": "clock-faces/dual.webp",
+      "bytes": 38042,
+      "width": 414,
+      "height": 251,
+      "alpha": true,
+      "sha256": "133145db33ea6cf613a40076f993d4aa8191a46a822699b3da49676a9f273946",
+      "sourceSha256": "133145db33ea6cf613a40076f993d4aa8191a46a822699b3da49676a9f273946"
+    },
+    {
+      "path": "clock-faces/minimal.webp",
+      "bytes": 28078,
+      "width": 332,
+      "height": 359,
+      "alpha": true,
+      "sha256": "98cd2451e27a257bd2b3d8ea22c6c3833a60c8c8017999f3519374fdcb666f00",
+      "sourceSha256": "98cd2451e27a257bd2b3d8ea22c6c3833a60c8c8017999f3519374fdcb666f00"
+    },
+    {
+      "path": "materials/brushed-metal.webp",
+      "bytes": 9068,
+      "width": 266,
+      "height": 201,
+      "alpha": false,
+      "sha256": "5be11506288cbd6a22a49d1887b97852b9ed064fa2ce962dede8800ec61cc2fc",
+      "sourceSha256": "5be11506288cbd6a22a49d1887b97852b9ed064fa2ce962dede8800ec61cc2fc"
+    },
+    {
+      "path": "materials/carbon-fiber.webp",
+      "bytes": 18532,
+      "width": 270,
+      "height": 201,
+      "alpha": false,
+      "sha256": "c4567e043c13150d36aa1e30bcb6750e4f6abd83f3fbb638b01a5d33ecbda2c5",
+      "sourceSha256": "c4567e043c13150d36aa1e30bcb6750e4f6abd83f3fbb638b01a5d33ecbda2c5"
+    },
+    {
+      "path": "materials/champagne-metal.webp",
+      "bytes": 10804,
+      "width": 271,
+      "height": 201,
+      "alpha": false,
+      "sha256": "9719e9d36035f9de15fb5d301d2d5122a8300ecd21b82cbbb9c7109f281c520f",
+      "sourceSha256": "9719e9d36035f9de15fb5d301d2d5122a8300ecd21b82cbbb9c7109f281c520f"
+    },
+    {
+      "path": "materials/matte-graphite.webp",
+      "bytes": 9552,
+      "width": 265,
+      "height": 188,
+      "alpha": false,
+      "sha256": "d188a375cf3f75bb874311687610ccb398d49678ce26fb29056561392059168f",
+      "sourceSha256": "d188a375cf3f75bb874311687610ccb398d49678ce26fb29056561392059168f"
+    },
+    {
+      "path": "materials/radial-metal.webp",
+      "bytes": 10808,
+      "width": 265,
+      "height": 201,
+      "alpha": false,
+      "sha256": "90019f9be0bd339cfe9a7062b3192d5b8b98e2d0fd71bac8423d7cbf86c4255a",
+      "sourceSha256": "90019f9be0bd339cfe9a7062b3192d5b8b98e2d0fd71bac8423d7cbf86c4255a"
+    },
+    {
+      "path": "materials/walnut.webp",
+      "bytes": 14808,
+      "width": 266,
+      "height": 188,
+      "alpha": false,
+      "sha256": "3fff996256c0a1f9c8516b1e6070b63880cf60143ba8abafcad1418dc0c71d92",
+      "sourceSha256": "3fff996256c0a1f9c8516b1e6070b63880cf60143ba8abafcad1418dc0c71d92"
+    },
+    {
+      "path": "trims/amber.webp",
+      "bytes": 7048,
+      "width": 663,
+      "height": 113,
+      "alpha": false,
+      "sha256": "80eaedd9e76cad3d16a972772948fd34d59b8122a4351f924da1eecabb838c15",
+      "sourceSha256": "80eaedd9e76cad3d16a972772948fd34d59b8122a4351f924da1eecabb838c15"
+    },
+    {
+      "path": "trims/cyan.webp",
+      "bytes": 6860,
+      "width": 674,
+      "height": 113,
+      "alpha": false,
+      "sha256": "bc05806ecd549699ce44bc08b76e12dedd1e9ca0be8c2f0921bf5cf1b795e63c",
+      "sourceSha256": "bc05806ecd549699ce44bc08b76e12dedd1e9ca0be8c2f0921bf5cf1b795e63c"
+    },
+    {
+      "path": "trims/red.webp",
+      "bytes": 7454,
+      "width": 674,
+      "height": 113,
+      "alpha": false,
+      "sha256": "3af7b336289d300b8cb0adc497984c1bbf6ce859a395cc7a31828578133b22e2",
+      "sourceSha256": "3af7b336289d300b8cb0adc497984c1bbf6ce859a395cc7a31828578133b22e2"
+    },
+    {
+      "path": "trims/steel.webp",
+      "bytes": 5824,
+      "width": 663,
+      "height": 113,
+      "alpha": false,
+      "sha256": "cc0b558be8b91074398bd1c4626a7f0fe45fe7e6ff196b052c35cd3f57cd59ea",
+      "sourceSha256": "cc0b558be8b91074398bd1c4626a7f0fe45fe7e6ff196b052c35cd3f57cd59ea"
+    },
+    {
+      "path": "wallpapers/coastal-sunset.webp",
+      "bytes": 53462,
+      "width": 766,
+      "height": 236,
+      "alpha": false,
+      "sha256": "8f286bd6f08292a471e8dc918cbb95333f13af82dd96807e0d579b4ad8f2bd0a",
+      "sourceSha256": "8f286bd6f08292a471e8dc918cbb95333f13af82dd96807e0d579b4ad8f2bd0a"
+    },
+    {
+      "path": "wallpapers/night-circuit.webp",
+      "bytes": 45704,
+      "width": 761,
+      "height": 236,
+      "alpha": false,
+      "sha256": "aba562923936393e8e8f3f1b561fd9318ddeaee8a695e96360dd80edb83d4579",
+      "sourceSha256": "aba562923936393e8e8f3f1b561fd9318ddeaee8a695e96360dd80edb83d4579"
+    },
+    {
+      "path": "wallpapers/neon-wave.webp",
+      "bytes": 35602,
+      "width": 766,
+      "height": 222,
+      "alpha": false,
+      "sha256": "a1d80221540d39aa790bff4707639a6f4b562e578a639bc681a7d56f8fe84412",
+      "sourceSha256": "a1d80221540d39aa790bff4707639a6f4b562e578a639bc681a7d56f8fe84412"
+    },
+    {
+      "path": "wallpapers/golden-abstract.webp",
+      "bytes": 7872,
+      "width": 761,
+      "height": 222,
+      "alpha": false,
+      "sha256": "db6e702d2eb4e25dc57617abd49cda23e762819205dcea0c86ea8da9e5dcc24f",
+      "sourceSha256": "db6e702d2eb4e25dc57617abd49cda23e762819205dcea0c86ea8da9e5dcc24f"
+    },
+    {
+      "path": "wallpapers/mountain-sunset.webp",
+      "bytes": 46610,
+      "width": 766,
+      "height": 239,
+      "alpha": false,
+      "sha256": "145ddb4c3d5e4bdb3fb22b3efe4e893feba59e9f748a0d427caa1bf6dac588c1",
+      "sourceSha256": "145ddb4c3d5e4bdb3fb22b3efe4e893feba59e9f748a0d427caa1bf6dac588c1"
+    },
+    {
+      "path": "wallpapers/night-city.webp",
+      "bytes": 40782,
+      "width": 761,
+      "height": 239,
+      "alpha": false,
+      "sha256": "a9bf0f1cacaaa27ab6c7ab56d748a98085f75279017a4feac10a174caa6d32af",
+      "sourceSha256": "a9bf0f1cacaaa27ab6c7ab56d748a98085f75279017a4feac10a174caa6d32af"
+    },
+    {
+      "path": "icons/navigation.webp",
+      "bytes": 5838,
+      "width": 128,
+      "height": 128,
+      "alpha": true,
+      "sha256": "1a10abbfe9df4103a573de04ac3d57e572f4a41029cadcb982ed37a5ccc3d997",
+      "sourceSha256": "1a10abbfe9df4103a573de04ac3d57e572f4a41029cadcb982ed37a5ccc3d997"
+    },
+    {
+      "path": "icons/music.webp",
+      "bytes": 6244,
+      "width": 128,
+      "height": 128,
+      "alpha": true,
+      "sha256": "ddd45518bd2be1b2545ec366b2533ee68a9fcc74915692d06693e5ccf39a727b",
+      "sourceSha256": "ddd45518bd2be1b2545ec366b2533ee68a9fcc74915692d06693e5ccf39a727b"
+    },
+    {
+      "path": "icons/car.webp",
+      "bytes": 5092,
+      "width": 128,
+      "height": 128,
+      "alpha": true,
+      "sha256": "a336cd058c88e78572175071a3dbade35b8716bb6d413b768902c6ddcdcf19f1",
+      "sourceSha256": "a336cd058c88e78572175071a3dbade35b8716bb6d413b768902c6ddcdcf19f1"
+    },
+    {
+      "path": "icons/settings.webp",
+      "bytes": 7534,
+      "width": 128,
+      "height": 128,
+      "alpha": true,
+      "sha256": "6aa8724ee465dbcdff555d2be1d96cfda0f0c7ba6971798d90b3443f4c1ec2c5",
+      "sourceSha256": "6aa8724ee465dbcdff555d2be1d96cfda0f0c7ba6971798d90b3443f4c1ec2c5"
+    },
+    {
+      "path": "icons/speed.webp",
+      "bytes": 6420,
+      "width": 128,
+      "height": 128,
+      "alpha": true,
+      "sha256": "e3f144f8269bc405eef21f80db6637566d137869d20d6fcd4be28cbc354d5c01",
+      "sourceSha256": "e3f144f8269bc405eef21f80db6637566d137869d20d6fcd4be28cbc354d5c01"
+    },
+    {
+      "path": "icons/rpm.webp",
+      "bytes": 6574,
+      "width": 128,
+      "height": 128,
+      "alpha": true,
+      "sha256": "5ecece34090f014bb4db1a126ff286c8981e4dfae3f7d229eea81b65c3aecc71",
+      "sourceSha256": "5ecece34090f014bb4db1a126ff286c8981e4dfae3f7d229eea81b65c3aecc71"
+    },
+    {
+      "path": "icons/garage.webp",
+      "bytes": 5510,
+      "width": 128,
+      "height": 128,
+      "alpha": true,
+      "sha256": "47166e7f8540734f3468663eae5286bd99c49f176db68acf3a36ad105cbb55e8",
+      "sourceSha256": "47166e7f8540734f3468663eae5286bd99c49f176db68acf3a36ad105cbb55e8"
+    },
+    {
+      "path": "icons/customize.webp",
+      "bytes": 8358,
+      "width": 128,
+      "height": 128,
+      "alpha": true,
+      "sha256": "c372f5815d33b9e86748cb0ecaf61dad750f178898bcd4df5b2f9000dcc26a44",
+      "sourceSha256": "c372f5815d33b9e86748cb0ecaf61dad750f178898bcd4df5b2f9000dcc26a44"
+    },
+    {
+      "path": "icons/home.webp",
+      "bytes": 5820,
+      "width": 128,
+      "height": 128,
+      "alpha": true,
+      "sha256": "145d6d9ebc77c5c1a3d1bacc2953212b75ee610079744c77b95f30f811212b11",
+      "sourceSha256": "145d6d9ebc77c5c1a3d1bacc2953212b75ee610079744c77b95f30f811212b11"
+    },
+    {
+      "path": "icons/apps.webp",
+      "bytes": 6546,
+      "width": 128,
+      "height": 128,
+      "alpha": true,
+      "sha256": "59ccfc566c69f3c69b65da79282fa0c05d20c953ef48e1b765afc622ed97e2c9",
+      "sourceSha256": "59ccfc566c69f3c69b65da79282fa0c05d20c953ef48e1b765afc622ed97e2c9"
+    },
+    {
+      "path": "vehicles/sedan-side.webp",
+      "bytes": 50858,
+      "width": 675,
+      "height": 223,
+      "alpha": true,
+      "sha256": "4b5c7dc3fd9bf2e48b7488df33d50a4f84b0c70b8f121f6575151663bc1cc618",
+      "sourceSha256": "4b5c7dc3fd9bf2e48b7488df33d50a4f84b0c70b8f121f6575151663bc1cc618"
+    },
+    {
+      "path": "vehicles/sedan-three-quarter.webp",
+      "bytes": 45504,
+      "width": 515,
+      "height": 257,
+      "alpha": true,
+      "sha256": "a2508968569f66353f10849a4dd1492e3fe21d4deb0f0ff0f972c9d7ae824573",
+      "sourceSha256": "a2508968569f66353f10849a4dd1492e3fe21d4deb0f0ff0f972c9d7ae824573"
+    },
+    {
+      "path": "vehicles/coupe-side.webp",
+      "bytes": 49846,
+      "width": 680,
+      "height": 214,
+      "alpha": true,
+      "sha256": "5505a333449241adc8ac940e89530ad9851cc8af4e322f532a4fafe76d80ea21",
+      "sourceSha256": "5505a333449241adc8ac940e89530ad9851cc8af4e322f532a4fafe76d80ea21"
+    },
+    {
+      "path": "vehicles/coupe-three-quarter.webp",
+      "bytes": 42058,
+      "width": 517,
+      "height": 236,
+      "alpha": true,
+      "sha256": "57e5fe604cbd57379af4388515dc12b713626a6eafe924e643769ccb76a91f31",
+      "sourceSha256": "57e5fe604cbd57379af4388515dc12b713626a6eafe924e643769ccb76a91f31"
+    },
+    {
+      "path": "vehicles/suv-side.webp",
+      "bytes": 54474,
+      "width": 666,
+      "height": 266,
+      "alpha": true,
+      "sha256": "9b730f2c1cce0e4b76cf6d7cbaabf2e6e3300dea363b6c01bffbaee896c7e18a",
+      "sourceSha256": "9b730f2c1cce0e4b76cf6d7cbaabf2e6e3300dea363b6c01bffbaee896c7e18a"
+    },
+    {
+      "path": "vehicles/suv-three-quarter.webp",
+      "bytes": 48750,
+      "width": 508,
+      "height": 279,
+      "alpha": true,
+      "sha256": "d0a1b1841b13dbae82743315c7909eacb67d30d40939e2e5c54fd98d1542ad69",
+      "sourceSha256": "d0a1b1841b13dbae82743315c7909eacb67d30d40939e2e5c54fd98d1542ad69"
+    },
+    {
+      "path": "vehicles/pickup-side.webp",
+      "bytes": 50790,
+      "width": 708,
+      "height": 238,
+      "alpha": true,
+      "sha256": "297e19675664b9cf5dccfd0da9bf722be1e1117cde3c5b65e15c8c519bd8dd84",
+      "sourceSha256": "297e19675664b9cf5dccfd0da9bf722be1e1117cde3c5b65e15c8c519bd8dd84"
+    },
+    {
+      "path": "vehicles/hatchback-side.webp",
+      "bytes": 44212,
+      "width": 555,
+      "height": 220,
+      "alpha": true,
+      "sha256": "56f6467befd788dc3f9a93968168a03026a5fbcee3c911f865be8fad5d0df64c",
+      "sourceSha256": "56f6467befd788dc3f9a93968168a03026a5fbcee3c911f865be8fad5d0df64c"
+    },
+    {
+      "path": "vehicles/scooter.webp",
+      "bytes": 48558,
+      "width": 379,
+      "height": 346,
+      "alpha": true,
+      "sha256": "75cb0ef6417d0e93cb242e634be2d474553dcc8c343727f2288bb875201fc6ed",
+      "sourceSha256": "75cb0ef6417d0e93cb242e634be2d474553dcc8c343727f2288bb875201fc6ed"
+    },
+    {
+      "path": "vehicles/motorcycle.webp",
+      "bytes": 63666,
+      "width": 414,
+      "height": 351,
+      "alpha": true,
+      "sha256": "fdddd5b2f8cb0b1c457ab908642df736775334dbac43f29caf88d57bccdeb726",
+      "sourceSha256": "fdddd5b2f8cb0b1c457ab908642df736775334dbac43f29caf88d57bccdeb726"
+    },
+    {
+      "path": "vehicles/sportbike.webp",
+      "bytes": 66152,
+      "width": 447,
+      "height": 333,
+      "alpha": true,
+      "sha256": "f6b47d5fb0d66c91117d41e745d1ee4cfe813d4d2245588231952924d8b8f5a6",
+      "sourceSha256": "f6b47d5fb0d66c91117d41e745d1ee4cfe813d4d2245588231952924d8b8f5a6"
+    },
+    {
+      "path": "vehicles/cruiser.webp",
+      "bytes": 69214,
+      "width": 547,
+      "height": 339,
+      "alpha": true,
+      "sha256": "625292a69ddef1ef3b1807cf6eb14835a4142981cb4c44963648a4e689ef852a",
+      "sourceSha256": "625292a69ddef1ef3b1807cf6eb14835a4142981cb4c44963648a4e689ef852a"
+    },
+    {
+      "path": "vehicles/adventure.webp",
+      "bytes": 83566,
+      "width": 508,
+      "height": 374,
+      "alpha": true,
+      "sha256": "b1b85cd3a7bbb9e0d3b50c2f7b103cee9ca7d89225ac9aa616f88e26946b4225",
+      "sourceSha256": "b1b85cd3a7bbb9e0d3b50c2f7b103cee9ca7d89225ac9aa616f88e26946b4225"
+    },
+    {
+      "path": "paint/sedan-side.webp",
+      "bytes": 35536,
+      "width": 675,
+      "height": 223,
+      "alpha": true,
+      "sha256": "7ff2e34ccc9311729a378fcadb7f5a5b89391e89af2074fcb5c6ea91e8823c8d",
+      "sourceSha256": "f190c614b348cedafc42f2cf258f64309b23abd761639d965610271f8e1c1de7",
+      "vehicleSha256": "4b5c7dc3fd9bf2e48b7488df33d50a4f84b0c70b8f121f6575151663bc1cc618",
+      "derivation": "eroded alpha and protected luminance extremes; source luminance RGB"
+    },
+    {
+      "path": "paint/sedan-three-quarter.webp",
+      "bytes": 34674,
+      "width": 515,
+      "height": 257,
+      "alpha": true,
+      "sha256": "166b9370096c7c4d3a29f48101c8b8343a73892960d5c4d193eed95962759951",
+      "sourceSha256": "fefa9f73eaf4cfa82b277937d715a1841f32c37769e4c76ea21707f88dba9e87",
+      "vehicleSha256": "a2508968569f66353f10849a4dd1492e3fe21d4deb0f0ff0f972c9d7ae824573",
+      "derivation": "eroded alpha and protected luminance extremes; source luminance RGB"
+    },
+    {
+      "path": "paint/coupe-side.webp",
+      "bytes": 35300,
+      "width": 680,
+      "height": 214,
+      "alpha": true,
+      "sha256": "e9a66f149152ea2ac3eaa40b99f033ed67fdeaee17592a3472596ba72586d9f5",
+      "sourceSha256": "6385539f46025f2fc87d98b21bfc9676fdcca5bb3b41b92a373205c007ed900c",
+      "vehicleSha256": "5505a333449241adc8ac940e89530ad9851cc8af4e322f532a4fafe76d80ea21",
+      "derivation": "eroded alpha and protected luminance extremes; source luminance RGB"
+    },
+    {
+      "path": "paint/coupe-three-quarter.webp",
+      "bytes": 30796,
+      "width": 517,
+      "height": 236,
+      "alpha": true,
+      "sha256": "c0f30f2b9fe95d88f3553a25118c576160526f64b574e395ba7f0bb08b8c8abb",
+      "sourceSha256": "421c224b7f075a664255b9041c65ac479df993fe61a297bbd9846b1ddf0e7e64",
+      "vehicleSha256": "57e5fe604cbd57379af4388515dc12b713626a6eafe924e643769ccb76a91f31",
+      "derivation": "eroded alpha and protected luminance extremes; source luminance RGB"
+    },
+    {
+      "path": "paint/suv-side.webp",
+      "bytes": 39242,
+      "width": 666,
+      "height": 266,
+      "alpha": true,
+      "sha256": "03b334894865dd08b5df593a0ae907f3d265df7e94a59e04501c9aaa3c18c702",
+      "sourceSha256": "35924256a749b8e66766c71cf61e35f50335df3fc8af912ad169eaecba130e06",
+      "vehicleSha256": "9b730f2c1cce0e4b76cf6d7cbaabf2e6e3300dea363b6c01bffbaee896c7e18a",
+      "derivation": "eroded alpha and protected luminance extremes; source luminance RGB"
+    },
+    {
+      "path": "paint/suv-three-quarter.webp",
+      "bytes": 33350,
+      "width": 508,
+      "height": 279,
+      "alpha": true,
+      "sha256": "e24d2a5a1520c6b7f83bfe7addbaac23d6147f47a4656a82c2b917b3ef9cdabc",
+      "sourceSha256": "45b8a2b10c604e2618e26176b3c316b8db08bbab3e9b284aebd6ae26adc3db8c",
+      "vehicleSha256": "d0a1b1841b13dbae82743315c7909eacb67d30d40939e2e5c54fd98d1542ad69",
+      "derivation": "eroded alpha and protected luminance extremes; source luminance RGB"
+    },
+    {
+      "path": "paint/pickup-side.webp",
+      "bytes": 35900,
+      "width": 708,
+      "height": 238,
+      "alpha": true,
+      "sha256": "7de995c47d1454bb854192641a036079ab851d9444c45cfce5759506e7eb1d33",
+      "sourceSha256": "fa4ed42ba9b87c05657ff10d74db96b7e5bf81e7fc24616bf49cedbc37470856",
+      "vehicleSha256": "297e19675664b9cf5dccfd0da9bf722be1e1117cde3c5b65e15c8c519bd8dd84",
+      "derivation": "eroded alpha and protected luminance extremes; source luminance RGB"
+    },
+    {
+      "path": "paint/hatchback-side.webp",
+      "bytes": 32266,
+      "width": 555,
+      "height": 220,
+      "alpha": true,
+      "sha256": "d0462380f4f4588a4485f80ccdf17853de8f8800f5399ef7fbb546371eeb6a51",
+      "sourceSha256": "9a24baffcc5782df4c3a6af5789ffae1bcfa6065bc0ac3422e5d069b82780f28",
+      "vehicleSha256": "56f6467befd788dc3f9a93968168a03026a5fbcee3c911f865be8fad5d0df64c",
+      "derivation": "eroded alpha and protected luminance extremes; source luminance RGB"
+    },
+    {
+      "path": "paint/scooter.webp",
+      "bytes": 15870,
+      "width": 379,
+      "height": 346,
+      "alpha": true,
+      "sha256": "bb662ec8cc66883e10ec63e004dd3cd3b7800ba4a80129b5a2999b27cd74a8ab",
+      "sourceSha256": "6a926c53f707558610d27e66bc71177f1bae8c41eb4e3bb29cafe9295ccff4b6",
+      "vehicleSha256": "75cb0ef6417d0e93cb242e634be2d474553dcc8c343727f2288bb875201fc6ed",
+      "derivation": "eroded alpha and protected luminance extremes; source luminance RGB"
+    },
+    {
+      "path": "paint/motorcycle.webp",
+      "bytes": 6792,
+      "width": 414,
+      "height": 351,
+      "alpha": true,
+      "sha256": "e892241b6f58333e368591c27da5d4f456385abef370d5dea8514c4957063cd1",
+      "sourceSha256": "67df8addad042e3c4f80388c98b065e7b1c48f33f13ea3a6631acfeddda8024e",
+      "vehicleSha256": "fdddd5b2f8cb0b1c457ab908642df736775334dbac43f29caf88d57bccdeb726",
+      "derivation": "eroded alpha and protected luminance extremes; source luminance RGB"
+    },
+    {
+      "path": "paint/sportbike.webp",
+      "bytes": 20394,
+      "width": 447,
+      "height": 333,
+      "alpha": true,
+      "sha256": "1890d817f03578163487f4daafedfabe6b1a7a17316f43910af7c85ab999c434",
+      "sourceSha256": "bede0f8ac014c566aafd0dc0d52d85d458be1a12a9c78095cc45d3680649bffc",
+      "vehicleSha256": "f6b47d5fb0d66c91117d41e745d1ee4cfe813d4d2245588231952924d8b8f5a6",
+      "derivation": "eroded alpha and protected luminance extremes; source luminance RGB"
+    },
+    {
+      "path": "paint/cruiser.webp",
+      "bytes": 7906,
+      "width": 547,
+      "height": 339,
+      "alpha": true,
+      "sha256": "849d4404c148dc3674fb0a79a077b282371d4c602cbfdffe6adbd258759030e7",
+      "sourceSha256": "59216278a9e73d84d00bacfd24face0932da7f9c165553b778cfbee652fa6cad",
+      "vehicleSha256": "625292a69ddef1ef3b1807cf6eb14835a4142981cb4c44963648a4e689ef852a",
+      "derivation": "eroded alpha and protected luminance extremes; source luminance RGB"
+    },
+    {
+      "path": "paint/adventure.webp",
+      "bytes": 10694,
+      "width": 508,
+      "height": 374,
+      "alpha": true,
+      "sha256": "579c26a49e8a3ab346b7e49d65fc07fa103cb3d05035b2be647620eeae7edd29",
+      "sourceSha256": "75652c3e29ce3a6fac381839ebb46edfc2786a89d22a22166318bc238838dbd9",
+      "vehicleSha256": "b1b85cd3a7bbb9e0d3b50c2f7b103cee9ca7d89225ac9aa616f88e26946b4225",
+      "derivation": "eroded alpha and protected luminance extremes; source luminance RGB"
+    }
+  ]
+}
