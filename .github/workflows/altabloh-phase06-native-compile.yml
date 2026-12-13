@@ -2,7 +2,15 @@ name: 3al-Tabloh Phase 06 native media compile
 on:
   push:
     branches: [review/altabloh-phase06-native-media]
-    paths: ['.github/workflows/altabloh-phase06-native-compile.yml', 'tests/navigation-guidance.test.cjs']
+    paths:
+      - '.github/workflows/altabloh-phase06-native-compile.yml'
+      - 'src/native/**'
+      - 'cockpit/**'
+      - 'assets/**'
+      - 'scripts/**'
+      - 'tests/**'
+      - 'package*.json'
+      - 'sw.js'
 permissions:
   contents: read
 concurrency:
@@ -43,7 +51,7 @@ jobs:
           npm run verify:bundle
           npm run check
           npm run check:android:native
-          node --test tests/native-local-media*.test.cjs tests/media-center.test.cjs tests/media-focus.test.cjs tests/media-library.test.cjs tests/media-drive.test.cjs tests/media-session-publish.test.cjs tests/media-stream-mix.test.cjs tests/guidance-audio.test.cjs tests/media-radio.test.cjs tests/media-privacy.test.cjs
+          node --test tests/native-local-media*.test.cjs tests/media-center.test.cjs tests/media-focus.test.cjs tests/media-library.test.cjs tests/media-drive.test.cjs tests/media-session-publish.test.cjs tests/media-stream-mix.test.cjs tests/guidance-audio.test.cjs tests/media-radio.test.cjs tests/media-privacy.test.cjs tests/media-session-restore.test.cjs tests/media-fallback.test.cjs tests/media-settings.test.cjs tests/vehicle-audio-alert.test.cjs tests/prayer-audio-reminder.test.cjs tests/radio-csp.test.cjs
           node --test tests/obd-report-types.test.cjs tests/vehicle-health.test.cjs tests/ecu-discovery.test.cjs tests/obd-monitor-session.test.cjs tests/advanced-obd-core.test.cjs tests/garage-content-pilot.test.cjs tests/service-worker-precache.test.cjs
           node --test tests/perspective-fixture.test.cjs tests/native-navigation-voice.test.cjs tests/offline-trip.test.cjs tests/offline-download-safety.test.cjs tests/critical-data-safety.test.cjs tests/restore-settings-safety.test.cjs tests/content-staging.test.cjs tests/tabloh-asset-manager.test.cjs tests/native-trip-storage-summary.test.cjs
           node --test tests/release-version.test.cjs tests/appcore-web-update.test.cjs tests/autohome-standby.test.cjs tests/motorcycle-local-photo.test.cjs
