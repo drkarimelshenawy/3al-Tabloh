@@ -24,7 +24,9 @@ test('navigation speech only enters the TTS queue after focus and ignores duplic
  assert.match(speak,/String id = "tabloh-turn-" \+ \(\+\+utteranceSequence\)/);
  assert.match(speak,/TextToSpeech\.QUEUE_FLUSH, voiceOptions, id/);
  assert.match(speak,/voice\.speak\([^]*?finishVoice\(true\)/);
- assert.match(speak,/postDelayed\(voiceWatchdog, Math\.min\(20_000L,/);
+ assert.match(speak,/long maxVoiceMs = Math\.min\(20_000L, 5_000L \+ 110L \* text\.length\(\)\)/);
+ assert.match(speak,/postDelayed\(voiceWatchdog, maxVoiceMs\)/);
+ assert.match(speak,/notifyListeners\("navigationVoiceState", new JSObject\(\)\.put\("active", true\)\.put\("sequence", utteranceSequence\)\.put\("maxMs", maxVoiceMs\)\)/);
 });
 
 test('stale callback cannot abandon the next utterance and every current terminal callback releases focus',()=>{

@@ -11,7 +11,7 @@
  function economyActive(mode,battery,device=null,now=Date.now()){
   const low=Number.isFinite(battery?.level)&&battery.level>=0&&battery.level<=0.15&&battery.charging===false;
   if(mode==='manual')return true;
-  if(mode==='low-battery'&&low)return true;
+  if(['low-battery','android-adaptive'].includes(mode)&&low)return true;
   if(!['android-adaptive','low-battery'].includes(mode)||!Number.isSafeInteger(device?.at)||device.at>now||now-device.at>120000)return false;
   const nativeLow=Number.isInteger(device.batteryPercent)&&device.batteryPercent>=0&&device.batteryPercent<=15&&device.charging===false;
   return nativeLow||mode==='android-adaptive'&&(low||device.powerSaver===true||[3,4,5,6].includes(device.thermalStatus));

@@ -76,7 +76,11 @@ test('helper is published only with a voluntary stationary preview and explicit 
   }
   const health=read('intelligence/cockpit-health.js');
   assert.ok(health.includes('win.TablohSupportReport.prepare(readings.read()'));
-  assert.ok(health.includes('Date.now()-sample.timestamp<=5000'));
+  assert.ok(health.includes('clock()-sample.at<=5000'));
+  assert.ok(health.includes('clock()>=sample.at'));
+  assert.ok(health.includes('sample.kmh<=2'));
+  assert.ok(health.includes('&&stationarity.fresh()'));
+  assert.ok(health.includes("win.addEventListener('tabloh-speed',e=>stationarity.update(e.detail))"));
   assert.ok(health.includes('if(!safe()||!prepared||report.value!==prepared)return'));
   assert.doesNotMatch(read('intelligence/support-report.js'), /navigator|localStorage|sessionStorage|fetch\(/);
 });

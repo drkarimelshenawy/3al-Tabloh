@@ -2220,7 +2220,7 @@
   const fmtDistance=m=>format.format(m>=1000?m/1000:Math.ceil(m/5)*5)+' '+(m>=1000?say('كم','km'):say('م','m'));
   const fmtMinutes=m=>format.format(Math.max(0,Math.ceil(m/60)))+' '+say('دقيقة','min');
   function setText(element,value){if(element.textContent!==value)element.textContent=value}
-  function cancelVoice(){nativeVoice?.stop?.().catch(()=>{});if(webVoice)webVoice.cancel();else root.speechSynthesis?.cancel()}
+  function cancelVoice(){voiceRequestEpoch++;nativeVoice?.stop?.().catch(()=>{});if(webVoice)webVoice.cancel();else root.speechSynthesis?.cancel()}
   function resetJourney(){routeIndex=0;pendingRouteIndex=0;lastPaintAt=0;matched=null;syncRoutePaint(true);matchedFix=null;stepIndex=1;spoken.clear();offRoute=0}
   function showPreview(){
    start.hidden=!route;stopButton.hidden=true;guidance.hidden=!route;guidance.dataset.mode='preview';distanceLabel.textContent=route?fmtDistance(route.distance):'';
@@ -2581,13 +2581,14 @@
    // Keep the arrival result visible; background noise cannot restart directions.
    if(p.arrived){cancelMapFollow(true);clearTripSession();pauseAutoTrip();guiding=false;nativeMap?.preview();following=false;stage.classList?.remove('tabloh-guiding');calculate.hidden=false;start.disabled=true;stopButton.hidden=false}
   }
-  let nativeVoice,nativeVoiceStateListener=null,nativeVoiceListener,webVoice;
+  let nativeVoice,nativeVoiceStateListener=null,nativeVoiceListener,webVoice,voiceRequestEpoch=0;
   function voiceUnavailable(){
    navMetrics.lastError='voice-unavailable';
    status.textContent=say('الصوت غير متاح؛ التعليمات المكتوبة مستمرة.','Voice unavailable; written guidance remains active.');
   }
   async function speak(words){
    if(doc.hidden||voiceMode==='mute')return;
+   const voiceEpoch=++voiceRequestEpoch;
    try{
     const levels=root.TablohMediaLevels;
     const volume=levels?.voiceVolume?.(levels.read(root.localStorage))??1;
@@ -2600,7 +2601,8 @@
       nativeVoiceStateListener=nativeVoice.addListener?.('navigationVoiceState',event=>root.TablohMediaStreams?.nativeGuidanceState?.(event));
      }
      await nativeVoiceStateListener?.catch?.(()=>{});
-     if(doc.hidden||!guiding||voiceMode==='mute')return;
+     // Arrival ends guidance synchronously; allow its final cue, but never a cancelled or superseded request.
+     if(doc.hidden||voiceEpoch!==voiceRequestEpoch||voiceMode==='mute')return;
      await nativeVoice.speak({text:words,lang:en?'en':'ar-EG',volume,offline:offlineMode||root.navigator.onLine===false});
     }else if(root.speechSynthesis&&root.TablohGuidanceAudio){
      webVoice??=root.TablohGuidanceAudio.create({synthesis:root.speechSynthesis,
