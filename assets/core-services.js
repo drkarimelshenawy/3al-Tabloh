@@ -120,7 +120,8 @@ function intelligencePeriods(vehicle,sets,now=new Date()){
 function maintenanceUsageEstimate(vehicle,odos,plans,now=Date.now()){
  const id=vehicle?.id,current=vehicle?.currentOdometer;
  if(typeof id!=='string'||!id||current==null||current===''||!Number.isSafeInteger(Number(current))||Number(current)<0||!Number.isFinite(now))return null;
- const rows=(Array.isArray(odos)?odos:[]).filter(x=>x?.vehicleId===id&&typeof x.recordedAt==='string'&&validDate(x.recordedAt)).map(x=>({at:Date.parse(x.recordedAt),km:x.reading==null||x.reading===''?NaN:Number(x.reading)})).filter(x=>x.at>=now-90*86400000&&x.at<=now).sort((a,b)=>a.at-b.at||a.km-b.km);
+ const input=(Array.isArray(odos)?odos:[]).filter(x=>x?.vehicleId===id&&typeof x.recordedAt==='string'&&validDate(x.recordedAt)).map(x=>({at:Date.parse(x.recordedAt),km:x.reading==null||x.reading===''?NaN:Number(x.reading)})).filter(x=>x.at>=now-90*86400000&&x.at<=now).sort((a,b)=>a.at-b.at||a.km-b.km);
+ const rows=[];for(const row of input){const previous=rows.at(-1);if(previous?.at===row.at){if(previous.km!==row.km)return null;continue}rows.push(row)}
  if(rows.length<3||rows.some((r,i)=>!Number.isSafeInteger(r.km)||r.km<0||r.km>9999999||i>0&&r.km<rows[i-1].km))return null;
  const first=rows[0],last=rows.at(-1),days=(last.at-first.at)/86400000,km=last.km-first.km;
  if(days<14||now-last.at>14*86400000||last.km!==Number(current)||km<=0)return null;
@@ -128,10 +129,33 @@ function maintenanceUsageEstimate(vehicle,odos,plans,now=Date.now()){
  const due=(Array.isArray(plans)?plans:[]).filter(x=>x?.vehicleId===id&&x.status==='planned'&&x.nextDueOdometer!=null&&x.nextDueOdometer!==''&&Number.isSafeInteger(Number(x.nextDueOdometer))&&Number(x.nextDueOdometer)>Number(current)).map(x=>Number(x.nextDueOdometer)-Number(current)).sort((a,b)=>a-b)[0];
  return {kmPerDay:rate,sampleDays:days,remainingKm:due??null,estimatedDays:due===undefined?null:Math.ceil(due/rate)};
 }
+function maintenanceScheduleOutlook(vehicle,plans,usage,today){
+ if(typeof vehicle?.id!=='string'||!vehicle.id||typeof today!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(today)||!validDate(today))return null;
+ const current=vehicle.currentOdometer==null||vehicle.currentOdometer===''?null:Number(vehicle.currentOdometer);
+ const kmKnown=Number.isSafeInteger(current)&&current>=0&&current<=9999999;
+ const pace=Number.isFinite(usage?.kmPerDay)&&usage.kmPerDay>0?usage.kmPerDay:null;
+ const seen=new Set();let due=0,within30=0,unknown=0,planned=0,nearestDays=null,unestimatedDistance=0;
+ for(const row of Array.isArray(plans)?plans:[]){
+  if(row?.vehicleId!==vehicle.id||row.status!=='planned'||typeof row.id!=='string'||!row.id||seen.has(row.id))continue;
+  seen.add(row.id);planned++;
+  const target=row.nextDueOdometer==null||row.nextDueOdometer===''?null:Number(row.nextDueOdometer);
+  const hasTarget=Number.isSafeInteger(target)&&target>0&&target<=9999999;
+  const remaining=kmKnown&&hasTarget?target-current:null;
+  const days=typeof row.nextDueDate==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(row.nextDueDate)?calendarDays(row.nextDueDate,today):null;
+  const estimated=remaining===null?null:remaining<=0?0:pace?Math.ceil(remaining/pace):null;
+  if(hasTarget&&estimated===null)unestimatedDistance++;
+  const candidates=[days,estimated].filter(Number.isFinite);
+  if(!candidates.length){unknown++;continue}
+  const earliest=Math.min(...candidates);
+  nearestDays=nearestDays===null?Math.max(0,earliest):Math.min(nearestDays,Math.max(0,earliest));
+  if(earliest<=0)due++;else if(earliest<=30)within30++;
+ }
+ return {planned,due,within30,unknown,unestimatedDistance,nearestDays};
+}
 function periodStart(period){let d=new Date();return period==='month'?new Date(d.getFullYear(),d.getMonth(),1):period==='3m'?new Date(d.getFullYear(),d.getMonth()-2,1):period==='year'?new Date(d.getFullYear(),0,1):null}
 function bytes64(a){let s='';for(let b of new Uint8Array(a))s+=String.fromCharCode(b);return btoa(s)}
 function from64(s){return Uint8Array.from(atob(s),c=>c.charCodeAt(0))}
 async function cryptKey(password,salt,iterations){let key=await crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt,iterations},key,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
 async function encryptBackup(data,password){if(password.length<8)throw Error('password-short');let salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),iterations=250000,key=await cryptKey(password,salt,iterations),cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(JSON.stringify(data)));return {format:'3al-tabloh-encrypted',version:1,kdf:'PBKDF2-SHA256',iterations,salt:bytes64(salt),iv:bytes64(iv),ciphertext:bytes64(cipher)}}
 async function decryptBackup(data,password){if(data.version!==1||data.kdf!=='PBKDF2-SHA256'||data.iterations!==250000||typeof data.ciphertext!=='string'||data.ciphertext.length>150000000)throw Error('invalid-encryption-format');let salt=from64(data.salt),iv=from64(data.iv);if(salt.length!==16||iv.length!==12)throw Error('invalid-encryption-format');let key=await cryptKey(password,salt,data.iterations),plain=await crypto.subtle.decrypt({name:'AES-GCM',iv},key,from64(data.ciphertext));return JSON.parse(new TextDecoder().decode(plain))}
-globalThis.TablohCore=Object.freeze({validateDrivers,validDate,calendarDays,safeMedia,validateRow,validateBackup,odometerPoints,validateOdometerTimeline,isCurrentDocument,ledger,finance,intelligencePeriods,maintenanceUsageEstimate,periodStart,encryptBackup,decryptBackup});})();
+globalThis.TablohCore=Object.freeze({validateDrivers,validDate,calendarDays,safeMedia,validateRow,validateBackup,odometerPoints,validateOdometerTimeline,isCurrentDocument,ledger,finance,intelligencePeriods,maintenanceUsageEstimate,maintenanceScheduleOutlook,periodStart,encryptBackup,decryptBackup});})();
