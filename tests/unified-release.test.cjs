@@ -12,12 +12,13 @@ test('parity rejects modified, missing and extra non-platform files',()=>{
  const w=path.join(tmp,'web'),n=path.join(tmp,'native');
  const put=(dir,file,body)=>{const p=path.join(dir,file);fs.mkdirSync(path.dirname(p),{recursive:true});fs.writeFileSync(p,body)};
  try{
-  for(const f of ['index.html','trips/parking.html',...['transfer','egypt-market','content','cockpit','diagnostics','roadside','trips','install','privacy','terms'].map(x=>x+'/index.html')]){put(w,f,'web');put(n,f,'native')}
+  for(const f of ['index.html','trips/parking.html',...['transfer','egypt-market','content','cockpit','diagnostics','roadside','trips','install','privacy','terms','design-studio'].map(x=>x+'/index.html')]){put(w,f,'web');put(n,f,'native')}
   for(const f of ['sw.js','manifest.webmanifest','assets/pwa.js','version.json'])put(w,f,'web');
   for(const file of ['native-platform.js','native-platform.css','native-update-notice.js'])
    put(n,'assets/'+file,fs.readFileSync(path.join(__dirname,'..','src','native',file)));
   put(w,'assets/shared.js','same');put(n,'assets/shared.js','same');
-  assert.equal(parity(w,n).shared.length,1);
+  put(w,'design-studio/core.js','same studio code');put(n,'design-studio/core.js','same studio code');
+  assert.equal(parity(w,n).shared.length,2);
   const invalidDownload='offline-data/unlisted-region/map.pmtiles';
   put(w,invalidDownload,'unexpected');
   assert.throws(()=>parity(w,n),/Hosted trip manifest does not match source/);
@@ -27,11 +28,12 @@ test('parity rejects modified, missing and extra non-platform files',()=>{
   put(w,'manifest.webmanifest',JSON.stringify({icons:[{src:icon,purpose:'any'}]}));
   assert.throws(()=>parity(w,n),/not a declared PWA maskable icon/);
   put(w,'manifest.webmanifest',JSON.stringify({icons:[{src:icon,purpose:'maskable'}]}));
-  assert.equal(parity(w,n).shared.length,1);
+  assert.equal(parity(w,n).shared.length,2);
   const adapter='assets/native-update-notice.js',actual=fs.readFileSync(path.join(n,adapter));
   put(w,adapter,actual);assert.throws(()=>parity(w,n),/Android adapter leaked into Web bundle/);
   fs.rmSync(path.join(w,adapter));put(n,adapter,'unexpected');assert.throws(()=>parity(w,n),/Android adapter does not match source/);
   put(n,adapter,actual);
+  put(n,'design-studio/core.js','changed');assert.throws(()=>parity(w,n),/Shared bundle mismatch design-studio\/core\.js/);put(n,'design-studio/core.js','same studio code');
   put(n,'assets/shared.js','changed');assert.throws(()=>parity(w,n),/Shared bundle mismatch/);
   fs.rmSync(path.join(n,'assets/shared.js'));assert.throws(()=>parity(w,n),/Missing Android asset/);
   put(n,'assets/shared.js','same');put(n,'assets/unexpected.js','extra');assert.throws(()=>parity(w,n),/Unexpected Android asset/);
