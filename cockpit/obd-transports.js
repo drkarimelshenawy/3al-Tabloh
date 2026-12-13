@@ -177,21 +177,48 @@
  // Estimate only intervals bounded by aligned actual fuel-flow and speed readings.
  // Never extrapolate missing intervals or call the result a trip total.
  function recordedFuelEstimate(rows){
-  const valid=(pid,unit)=>rows.filter(r=>r.pid===pid&&r.unit===unit&&Number.isFinite(r.value)&&r.value>=0&&Number.isFinite(r.at)).sort((a,b)=>a.at-b.at);
-  const fuel=valid('5E','L/h'),speed=valid('0D','km/h');
+  if(!Array.isArray(rows)||rows.length>1000)return null;
+  // Keep invalid/conflicting acquisitions as barriers rather than bridging them.
+  const series=(pid,unit,max)=>{
+   const points=new Map();
+   for(const r of rows){
+    if(r?.pid!==pid)continue;
+    if(!Number.isSafeInteger(r.at)||r.at<0)return null;
+    const value=r.unit===unit&&Number.isFinite(r.value)&&r.value>=0&&r.value<=max?r.value:null;
+    if(!points.has(r.at))points.set(r.at,value);
+    else if(points.get(r.at)!==value)points.set(r.at,null);
+   }
+   return [...points].sort((a,b)=>a[0]-b[0]).map(([at,value])=>({at,value}));
+  };
+  const fuel=series('5E','L/h',3276.75),speed=series('0D','km/h',255);
+  if(!fuel||!speed||fuel.length<2||speed.length<2)return null;
   let coveredMs=0,litres=0,distanceKm=0,intervals=0;
-  const nearest=at=>speed.reduce((best,row)=>Math.abs(row.at-at)<=2000&&(!best||Math.abs(row.at-at)<Math.abs(best.at-at))?row:best,null);
+  const nearest=at=>{
+   let best=-1,delta=2001,ambiguous=false;
+   for(let j=0;j<speed.length;j++){
+    const d=Math.abs(speed[j].at-at);
+    if(d<delta){best=j;delta=d;ambiguous=false}
+    else if(d===delta&&best>=0&&speed[j].value!==speed[best].value)ambiguous=true;
+   }
+   return delta<=2000&&!ambiguous&&best>=0&&speed[best].value!==null?best:-1;
+  };
   for(let i=1;i<fuel.length;i++){
    const a=fuel[i-1],b=fuel[i],dt=b.at-a.at;
-   if(dt<=0||dt>5000)continue;
+   if(dt<=0||dt>5000||a.value===null||b.value===null)continue;
    const x=nearest(a.at),y=nearest(b.at);
-   if(!x||!y||y.at<=x.at)continue;
+   if(x<0||y<=x)continue;
+   // Also reject contradictory or missing speed evidence within the aligned span.
+   const from=Math.min(a.at,speed[x].at),to=Math.max(b.at,speed[y].at);
+   if(speed.some(r=>r.at>=from&&r.at<=to&&r.value===null))continue;
+   let valid=true;for(let j=x+1;j<=y;j++)if(speed[j].at-speed[j-1].at>5000){valid=false;break}
+   if(!valid)continue;
    const hours=dt/3600000;
-   litres+=(a.value+b.value)/2*hours;distanceKm+=(x.value+y.value)/2*hours;coveredMs+=dt;intervals++;
+   litres+=(a.value+b.value)/2*hours;distanceKm+=(speed[x].value+speed[y].value)/2*hours;coveredMs+=dt;intervals++;
   }
   if(!intervals)return null;
   return {coveredMs,litres,distanceKm,intervals,litresPer100Km:distanceKm>0?litres*100/distanceKm:null};
  }
+
 
  function drivingPatternEvidence(rows){
  if(!Array.isArray(rows)||rows.length>1000)return null;

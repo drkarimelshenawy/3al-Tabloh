@@ -152,10 +152,23 @@ function maintenanceScheduleOutlook(vehicle,plans,usage,today){
  }
  return {planned,due,within30,unknown,unestimatedDistance,nearestDays};
 }
+// Generated suggestions are a separate read-only view, never counted as paid/manual services.
+function smartMaintenanceOutlook(vehicle,suggestions,usage,today){
+ if(!Array.isArray(suggestions))return null;
+ const seen=new Set(),calibrated=[];let needsCalibration=0;
+ for(const row of suggestions){
+  if(row?.vehicleId!==vehicle?.id||row.status!=='smart'||row.estimated!==true||typeof row.id!=='string'||!/^smart:[a-zA-Z0-9_-]+$/.test(row.id)||seen.has(row.id))continue;
+  seen.add(row.id);
+  if(row.needsCalibration!==false){needsCalibration++;continue}
+  calibrated.push({...row,status:'planned'});
+ }
+ const result=maintenanceScheduleOutlook(vehicle,calibrated,usage,today);
+ return result?{...result,suggestions:seen.size,needsCalibration}:null;
+}
 function periodStart(period){let d=new Date();return period==='month'?new Date(d.getFullYear(),d.getMonth(),1):period==='3m'?new Date(d.getFullYear(),d.getMonth()-2,1):period==='year'?new Date(d.getFullYear(),0,1):null}
 function bytes64(a){let s='';for(let b of new Uint8Array(a))s+=String.fromCharCode(b);return btoa(s)}
 function from64(s){return Uint8Array.from(atob(s),c=>c.charCodeAt(0))}
 async function cryptKey(password,salt,iterations){let key=await crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt,iterations},key,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
 async function encryptBackup(data,password){if(password.length<8)throw Error('password-short');let salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),iterations=250000,key=await cryptKey(password,salt,iterations),cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(JSON.stringify(data)));return {format:'3al-tabloh-encrypted',version:1,kdf:'PBKDF2-SHA256',iterations,salt:bytes64(salt),iv:bytes64(iv),ciphertext:bytes64(cipher)}}
 async function decryptBackup(data,password){if(data.version!==1||data.kdf!=='PBKDF2-SHA256'||data.iterations!==250000||typeof data.ciphertext!=='string'||data.ciphertext.length>150000000)throw Error('invalid-encryption-format');let salt=from64(data.salt),iv=from64(data.iv);if(salt.length!==16||iv.length!==12)throw Error('invalid-encryption-format');let key=await cryptKey(password,salt,data.iterations),plain=await crypto.subtle.decrypt({name:'AES-GCM',iv},key,from64(data.ciphertext));return JSON.parse(new TextDecoder().decode(plain))}
-globalThis.TablohCore=Object.freeze({validateDrivers,validDate,calendarDays,safeMedia,validateRow,validateBackup,odometerPoints,validateOdometerTimeline,isCurrentDocument,ledger,finance,intelligencePeriods,maintenanceUsageEstimate,maintenanceScheduleOutlook,periodStart,encryptBackup,decryptBackup});})();
+globalThis.TablohCore=Object.freeze({validateDrivers,validDate,calendarDays,safeMedia,validateRow,validateBackup,odometerPoints,validateOdometerTimeline,isCurrentDocument,ledger,finance,intelligencePeriods,maintenanceUsageEstimate,maintenanceScheduleOutlook,smartMaintenanceOutlook,periodStart,encryptBackup,decryptBackup});})();

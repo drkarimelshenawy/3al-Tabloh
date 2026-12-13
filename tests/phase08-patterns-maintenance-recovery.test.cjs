@@ -40,3 +40,34 @@ test('new analytics are connected to existing owners',()=>{
  assert.ok(read('src/app/05-vehicle-profile.part').includes('TablohCore.maintenanceScheduleOutlook(v,allData.maint,usage,localDay(nowD))'));
  assert.ok(read('cockpit/gps-speed.js').includes('if(networkRecovery.claim('));
 });
+
+test('fuel estimates never bridge conflicting or invalid acquisitions or uncovered speed gaps',()=>{
+ const {recordedFuelEstimate}=require('../cockpit/obd-transports.js');
+ const fuel=(at,value)=>({pid:'5E',unit:'L/h',at,value}),speed=(at,value)=>({pid:'0D',unit:'km/h',at,value});
+ const rows=[fuel(10000,6),fuel(12000,6),speed(10000,60),speed(12000,60)];
+ const result=recordedFuelEstimate(rows);
+ assert.equal(result.coveredMs,2000);assert.equal(result.intervals,1);assert.ok(Math.abs(result.litresPer100Km-10)<1e-9);
+ assert.deepEqual(recordedFuelEstimate([...rows,fuel(10000,6)]),result);
+ assert.equal(recordedFuelEstimate([...rows,fuel(10000,7)]),null);
+ assert.equal(recordedFuelEstimate([...rows,speed(11000,Infinity)]),null);
+ assert.equal(recordedFuelEstimate([...rows,speed(10000,50)]),null);
+ assert.equal(recordedFuelEstimate([...rows,fuel(11000,-1)]),null);
+ assert.equal(recordedFuelEstimate([fuel(10000,6),fuel(15000,6),speed(8000,60),speed(17000,60)]),null);
+ assert.equal(recordedFuelEstimate([fuel(10000,6),fuel(12000,6),speed(9000,10),speed(11000,50),speed(12000,60)]),null);
+ assert.equal(recordedFuelEstimate(null),null);
+ assert.equal(recordedFuelEstimate([fuel(10000,6),fuel(12000,6),speed(10000,0),speed(12000,0)]).litresPer100Km,null);
+});
+test('smart maintenance reports reuse calibrated suggestions without mixing manual plans or creating costs',()=>{
+ const {smartMaintenanceOutlook}=globalThis.TablohCore;
+ const car={id:'car',currentOdometer:2000},today='2026-12-13';
+ const smart=(id,patch)=>({id:'smart:'+id,vehicleId:'car',status:'smart',estimated:true,needsCalibration:false,...patch});
+ const rows=[smart('oil',{nextDueOdometer:1900}),smart('filter',{nextDueDate:'2026-12-20'}),smart('belt',{needsCalibration:true,nextDueOdometer:1800}),smart('foreign',{vehicleId:'other',nextDueOdometer:1000}),smart('manual',{status:'planned',nextDueOdometer:1000}),smart('unknown',{}),smart('oil',{nextDueOdometer:1000})];
+ const before=JSON.stringify(rows);
+ const x=smartMaintenanceOutlook(car,rows,{kmPerDay:25},today);
+ assert.deepEqual(x,{planned:3,due:1,within30:1,unknown:1,unestimatedDistance:0,nearestDays:0,suggestions:4,needsCalibration:1});
+ assert.equal(JSON.stringify(rows),before);
+ assert.equal(smartMaintenanceOutlook(car,[],null,today).suggestions,0);
+ assert.equal(smartMaintenanceOutlook(car,null,null,today),null);
+ const fs=require('node:fs'),path=require('node:path'),read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
+ for(const p of ['assets/app.js','src/app/05-vehicle-profile.part'])assert.ok(read(p).includes('TablohCore.smartMaintenanceOutlook(v,allData.smartMaint,usage,localDay(nowD))'));
+});
