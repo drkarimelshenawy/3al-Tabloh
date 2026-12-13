@@ -16,3 +16,11 @@ No underlying stream was requested, extracted, recorded, or entered in the catal
 1. Save dated, official permission that specifically covers reproducing the station name and playing the **live feed in a third-party app** on intended platforms, in relevant territories and with the intended monetization. Check separately for artwork and marks. Confirm whether the permitted method is the official player only or a direct feed; do not convert an official player embed into a raw audio integration.
 2. For an approved direct feed, record its provider-supplied HTTPS address, any expiry/region/authentication limits and media format. Check that it fits the current parked-entry constraints (public-style hostname; no credentials, query tokens, or custom port) and test playback, timeout, retry and Stop on authorized targets. Do not bypass access, preserve a playback-only distinction, and do not add recording.
 3. Until the rights and technical checks pass, leave the station out of bundled presets. Keep the current manual entry for sources the user has permission to use. Internet radio is not FM.
+
+## Directory follow-up (2026-12-13)
+
+- [Radios Arabic terms](https://www.radioarabic.org/terms) describe an intermediary directory and restrict use of its service to personal/non-commercial purposes. This does not authorize Tabloh to package its directory or underlying feeds.
+- [OpenRadio terms](https://openradio.world/terms) describe a Radio Garden-sourced directory and MIT licensing of the project's own code, not a blanket licence to use broadcasters' streams.
+- [AfricaRadioHub rights statement](https://africaradiohub.com/stream-rights) describes community-maintained directory metadata. It does not supply an express broadcaster grant for Tabloh.
+
+No additional eligible preset was verified. Keep manual authorized-link entry. No new network endpoints or presets added.
