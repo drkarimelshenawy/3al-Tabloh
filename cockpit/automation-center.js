@@ -5,14 +5,20 @@
  const ACTIONS=Object.freeze(['suggest.health','suggest.parking','suggest.maps']);
  const CONDITIONS=Object.freeze(['always','offline','obd-disconnected']);
  const KEY='3al-tabloh:automation-center:v1';
+ const HISTORY_KEY='3al-tabloh:automation-history:v1';
+ const RESULTS=['executed','declined','failed','unknown-condition','condition-false','duplicate','conflict','cooldown','unsupported','capacity','disabled'];
+ function normalizeHistory(value,now=Date.now()){
+  if(!Array.isArray(value))return [];
+  return value.slice(-100).filter(x=>x&&EVENTS.includes(x.eventType)&&ACTIONS.includes(x.action)&&RESULTS.includes(x.result)&&Number.isSafeInteger(x.at)&&x.at<=now&&now-x.at<=7*86400000).map(x=>({eventType:x.eventType,action:x.action,result:x.result,at:x.at})).slice(-50);
+ }
  function normalize(value){
   if(!value||value.version!==1||!Array.isArray(value.rules)||value.rules.length>20||typeof value.enabled!=='boolean')throw Error('invalid-automation-settings');
   const ids=new Set();
   const rules=value.rules.map(r=>{
    if(!r||typeof r.id!=='string'||!/^r[0-9]{1,12}$/.test(r.id)||ids.has(r.id)||!EVENTS.includes(r.when)||!ACTIONS.includes(r.action)||!CONDITIONS.includes(r.condition)||typeof r.enabled!=='boolean')throw Error('invalid-automation-rule');
-   ids.add(r.id);return {id:r.id,when:r.when,action:r.action,condition:r.condition,enabled:r.enabled};
+   ids.add(r.id);return {id:r.id,when:r.when,action:r.action,condition:r.condition,enabled:r.enabled,priority:Number.isInteger(r.priority)?Math.max(-10,Math.min(10,r.priority)):0};
   });
-  return {version:1,enabled:value.enabled,rules};
+  return {version:1,enabled:value.enabled,retainHistory:value.retainHistory===true,rules};
  }
  function defaults(){return {version:1,enabled:false,rules:[
   {id:'r1',when:'obd.lost',action:'suggest.health',condition:'always',enabled:false},
@@ -27,7 +33,7 @@
   let config=defaults(),states={},context={},obdAt=null,counter=0,epoch=0,delivery=Promise.resolve([]);
   function snapshot(){const copy={...context};if(obdAt===null||clock()-obdAt>15000||clock()<obdAt)delete copy.obd;return copy}
   bus.subscribe('*',event=>{const mark=epoch,current=snapshot();delivery=engine.run(event,current).then(rows=>mark===epoch?rows:[])});
-  function configure(value){config=normalize(value);engine.setEnabled(false);engine.setRules(config.rules.map(r=>({id:r.id,when:r.when,action:r.action,enabled:r.enabled,priority:0,conditions:r.condition==='offline'?[{key:'internet',equals:false}]:r.condition==='obd-disconnected'?[{key:'obd',equals:false}]:[]})));engine.setEnabled(config.enabled);reset();return config}
+  function configure(value){config=normalize(value);engine.setEnabled(false);engine.setRules(config.rules.map(r=>({id:r.id,when:r.when,action:r.action,enabled:r.enabled,priority:r.priority,conditions:r.condition==='offline'?[{key:'internet',equals:false}]:r.condition==='obd-disconnected'?[{key:'obd',equals:false}]:[]})));engine.setEnabled(config.enabled);reset();return config}
   function reset(){states={};context={};obdAt=null;epoch++;}
   function edge(key,value,on,off){
    const previous=states[key];states[key]=value;
@@ -81,12 +87,17 @@
   const el=(tag,text)=>{const n=doc.createElement(tag);if(text)n.textContent=text;return n};
   const section=el('details');section.dataset.automationCenter='true';section.append(el('summary',say('مركز الأتمتة الذكية','Smart Automation Center')));
   const note=el('p',say('اقتراحات محلية فقط أثناء فتح الشاشة. لا تشغيل تلقائي للخدمات أو حفظ موقع أو تغيير مركبة. عدّل القواعد بعد الركن مع وجود قراءة سرعة حديثة تؤكد التوقف.','Local suggestions only while the screen is open. No automatic service launch, location save or vehicle change. Edit rules while parked with a fresh stationary speed reading.'));
-  const controls=el('div'),rows=el('div'),history=el('div'),status=el('p');status.setAttribute('role','status');
+  const controls=el('div'),rows=el('div'),history=el('div'),status=el('p');
+  const retain=el('input'),retainLabel=el('label'),filter=el('select');retain.type='checkbox';retainLabel.append(retain,doc.createTextNode(say(' حفظ سجل منقح على الجهاز لمدة 7 أيام',' Keep redacted history on device for 7 days')));
+  for(const value of ['all',...RESULTS]){const option=el('option',value==='all'?say('كل النتائج','All results'):label(value));option.value=value;filter.append(option)}
+  filter.setAttribute('aria-label',say('تصفية نتائج الأتمتة','Filter automation results'));status.setAttribute('role','status');
   const global=el('input');global.type='checkbox';const master=el('label');master.append(global,doc.createTextNode(say(' تفعيل الأتمتة',' Enable automation')));
   const add=el('button',say('إضافة قاعدة','Add rule')),clear=el('button',say('مسح سجل الجلسة','Clear session history'));add.type=clear.type='button';
-  controls.append(master,add,clear);section.append(note,controls,rows,status,history);panel.append(section);
-  let config=defaults(),stationary=false;
+  controls.append(master,retainLabel,filter,add,clear);section.append(note,controls,rows,status,history);panel.append(section);
+  let config=defaults(),stationary=false,storedHistory=[];
   try{const raw=win.localStorage.getItem(KEY);if(raw)config=normalize(JSON.parse(raw))}catch{status.textContent=say('الإعدادات غير متاحة؛ الأتمتة متوقفة.','Settings unavailable; automation is off.')}
+  try{if(config.retainHistory)storedHistory=normalizeHistory(JSON.parse(win.localStorage.getItem(HISTORY_KEY)||'[]'));else win.localStorage.removeItem(HISTORY_KEY)}catch{}
+  function persistHistory(){try{if(config.retainHistory)win.localStorage.setItem(HISTORY_KEY,JSON.stringify(normalizeHistory(storedHistory)));else win.localStorage.removeItem(HISTORY_KEY)}catch{status.textContent=say('تعذر تحديث سجل الجهاز.','Could not update on-device history.')}}
   const session=createSession();
   session.configure(config);
   const running=()=>!doc.hidden&&['drive','autohome'].includes(doc.body?.dataset.runtime)&&!doc.documentElement.dataset.managedCockpitBlocked;
@@ -94,12 +105,12 @@
   function drawHistory(){
    history.replaceChildren();
    if(!editing())return;
-   history.append(el('p',say('سجل الجلسة (آخر 50 نتيجة، لا يُحفظ بعد الإغلاق)','Session history (last 50 results, not saved after closing)')));
-   for(const entry of session.history().slice().reverse())history.append(el('p',label(entry.eventType)+' · '+label(entry.action)+' · '+label(entry.result)));
+   history.append(el('p',config.retainHistory?say('آخر 50 نتيجة منقحة خلال 7 أيام','Last 50 redacted results within 7 days'):say('سجل الجلسة (آخر 50 نتيجة، لا يُحفظ بعد الإغلاق)','Session history (last 50 results, not saved after closing)')));
+   for(const entry of (config.retainHistory?normalizeHistory(storedHistory):session.history()).slice().reverse().filter(x=>filter.value==='all'||x.result===filter.value))history.append(el('p',label(entry.eventType)+' · '+label(entry.action)+' · '+label(entry.result)));
   }
   function save(next){
    if(!editing())return;
-   try{const valid=normalize(next);win.localStorage.setItem(KEY,JSON.stringify(valid));config=valid;session.configure(config);status.textContent='';render()}
+   try{const valid=normalize(next);win.localStorage.setItem(KEY,JSON.stringify(valid));const previouslyRetained=config.retainHistory;config=valid;if(!config.retainHistory){storedHistory=[];persistHistory()}else if(!previouslyRetained){storedHistory=[];persistHistory()}session.configure(config);status.textContent='';render()}
    catch{status.textContent=say('تعذر حفظ الإعدادات؛ لم يتم تفعيل التغيير.','Settings could not be saved; change not applied.');render()}
   }
   function modify(id,patch){save({...config,rules:config.rules.map(r=>r.id===id?{...r,...patch}:r)})}
@@ -109,7 +120,7 @@
    select.value=value;select.onchange=()=>change(select.value);l.append(select);return l;
   }
   function render(){
-   global.checked=config.enabled;rows.replaceChildren();
+   global.checked=config.enabled;retain.checked=config.retainHistory===true;rows.replaceChildren();
    controls.hidden=rows.hidden=!editing();
    if(!editing()){history.replaceChildren();return}
    for(const rule of config.rules){
@@ -118,14 +129,16 @@
     const preview=el('button',say('محاكاة','Simulate')),remove=el('button',say('حذف القاعدة','Delete rule'));preview.type=remove.type='button';
     preview.onclick=async()=>{if(!editing())return;const result=await session.simulate(rule.id);if(editing())status.textContent=say('المحاكاة: ','Simulation: ')+label(result[0]?.result)};
     remove.onclick=()=>save({...config,rules:config.rules.filter(x=>x.id!==rule.id)});
-    row.append(check,selector(say('عندما','When'),EVENTS,rule.when,when=>modify(rule.id,{when})),selector(say('إذا','If'),CONDITIONS,rule.condition,condition=>modify(rule.id,{condition})),selector(say('نفّذ اقتراحًا','Then suggest'),ACTIONS,rule.action,action=>modify(rule.id,{action})),preview,remove);rows.append(row);
+    const priority=el('input'),priorityLabel=el('label',say('الأولوية (-10 إلى 10) ','Priority (-10 to 10) '));priority.type='number';priority.min='-10';priority.max='10';priority.step='1';priority.value=String(rule.priority??0);priority.onchange=()=>{const n=priority.valueAsNumber;if(Number.isInteger(n)&&n>=-10&&n<=10)modify(rule.id,{priority:n});else priority.value=String(rule.priority??0)};priorityLabel.append(priority);
+    row.append(check,priorityLabel,selector(say('عندما','When'),EVENTS,rule.when,when=>modify(rule.id,{when})),selector(say('إذا','If'),CONDITIONS,rule.condition,condition=>modify(rule.id,{condition})),selector(say('نفّذ اقتراحًا','Then suggest'),ACTIONS,rule.action,action=>modify(rule.id,{action})),preview,remove);rows.append(row);
    }
    add.disabled=config.rules.length>=20;drawHistory();
   }
   global.onchange=()=>save({...config,enabled:global.checked});
+  retain.onchange=()=>save({...config,retainHistory:retain.checked});filter.onchange=drawHistory;
   add.onclick=()=>{let i=1;while(config.rules.some(r=>r.id==='r'+i))i++;save({...config,rules:[...config.rules,{id:'r'+i,when:'obd.lost',action:'suggest.health',condition:'always',enabled:false}]})};
-  clear.onclick=()=>{if(editing()){session.clearHistory();drawHistory()}};
-  const receive=(channel,detail)=>{if(running()&&config.enabled)void session.observe(channel,detail).then(()=>{if(editing())drawHistory()})};
+  clear.onclick=()=>{if(editing()){session.clearHistory();storedHistory=[];persistHistory();drawHistory()}};
+  const receive=(channel,detail)=>{if(running()&&config.enabled)void session.observe(channel,detail).then(results=>{if(config.retainHistory&&results.length){storedHistory=normalizeHistory([...storedHistory,...results]);persistHistory()}if(editing())drawHistory()})};
   for(const [event,channel] of [['tabloh-obd-readings','obd'],['tabloh-gps-fix','gps'],['tabloh-trip-summary','trip']])win.addEventListener(event,e=>receive(channel,e.detail));
   win.addEventListener('offline',()=>receive('network',false));win.addEventListener('online',()=>receive('network',true));
   win.addEventListener('tabloh-speed',e=>{const x=e.detail,now=Date.now();const next=['gps','obd'].includes(x?.source)&&Number.isFinite(x.kmh)&&x.kmh>=0&&x.kmh<=2&&Number.isSafeInteger(x.timestamp)&&x.timestamp<=now&&now-x.timestamp<=5000;if(next!==stationary){stationary=next;status.textContent='';render()}});
@@ -136,5 +149,5 @@
   if(win.MutationObserver&&doc.body)new win.MutationObserver(render).observe(doc.body,{attributes:true,attributeFilter:['data-driving-safety']});
   receive('network',win.navigator?.onLine);render();
  }
- return Object.freeze({normalize,defaults,createSession,mount});
+ return Object.freeze({normalize,defaults,createSession,mount,normalizeHistory});
 });
