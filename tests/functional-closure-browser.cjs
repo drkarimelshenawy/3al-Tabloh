@@ -1,6 +1,16 @@
 // Optional browser integration test. Requires Playwright and an installed Chromium. Mock transports are fixtures only.
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs');
-(async()=>{const http=require('node:http'),path=require('node:path');let resumedRanges=0;const server=http.createServer((req,res)=>{const requested=decodeURIComponent(new URL(req.url,'http://localhost').pathname);const name=path.join(process.cwd(),requested.startsWith('/qa-fixture/')?'/tests/fixtures/functional-closure/'+path.basename(requested):requested);const type=name.endsWith('.js')?'application/javascript':name.endsWith('.css')?'text/css':name.endsWith('.json')?'application/json':'text/html';fs.readFile(name,(error,data)=>{if(!error&&name.endsWith('.roads')){let offset=Number(/^bytes=(\d+)-$/.exec(req.headers.range||'')?.[1]||0),cursor=offset;const headers={'Content-Type':'application/octet-stream','ETag':'qa-roads-stable','Accept-Ranges':'bytes','Content-Length':data.length-offset};if(offset){resumedRanges++;headers['Content-Range']='bytes '+offset+'-'+(data.length-1)+'/'+data.length}res.writeHead(offset?206:200,headers);const timer=setInterval(()=>{res.write(data.subarray(cursor,Math.min(data.length,cursor+65536)));cursor+=65536;if(cursor>=data.length){clearInterval(timer);res.end()}},20);res.on('close',()=>clearInterval(timer));return}res.writeHead(error?404:200,{'Content-Type':type});res.end(error?'missing':data)})});await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));const browser=await chromium.launch({headless:true,...(process.env.TABLOH_CHROMIUM_EXECUTABLE?{executablePath:process.env.TABLOH_CHROMIUM_EXECUTABLE}:{}),args:['--no-sandbox']}),page=await browser.newPage({viewport:{width:900,height:900}}),errors=[];
+// Test-only graph and transport fixture: never add synthetic roads to the production catalog.
+const qaPath='/assets/offline-regions/phase06-browser-qa.json';
+const qaPack={schema:'tabloh-offline-roads/1',profile:'motorcar-directed-turn-aware',id:'phase06-browser-qa',
+ name:'Synthetic range-resume graph',source:'https://example.test/qa-only',license:'Test fixture',
+ attribution:'Synthetic test roads, never production',updated:'2026-12-13',bounds:[31.23,30.04,31.25,30.06],
+ nodes:Array.from({length:26},(_,i)=>[31.2357+(31.24-31.2357)*i/25,30.0444+(30.05-30.0444)*i/25]),
+ edges:Array.from({length:25},(_,i)=>[i,i+1,50,6,'Fixture road'])};
+const qaBytes=Buffer.from(JSON.stringify(qaPack)+' '.repeat(300000));
+const qaMeta={id:qaPack.id,name:qaPack.name,url:qaPath,bytes:qaBytes.length,
+ sha256:require('node:crypto').createHash('sha256').update(qaBytes).digest('hex'),compression:'none'};
+(async()=>{const http=require('node:http'),path=require('node:path');let resumedRanges=0;const server=http.createServer((req,res)=>{const requested=decodeURIComponent(new URL(req.url,'http://localhost').pathname);const name=path.join(process.cwd(),requested.startsWith('/qa-fixture/')?'/tests/fixtures/functional-closure/'+path.basename(requested):requested);const type=name.endsWith('.js')?'application/javascript':name.endsWith('.css')?'text/css':name.endsWith('.json')?'application/json':'text/html';const serve=(error,data)=>{if(!error&&(requested===qaPath||name.endsWith('.roads'))){let offset=Number(/^bytes=(\d+)-$/.exec(req.headers.range||'')?.[1]||0),cursor=offset;const headers={'Content-Type':'application/octet-stream','ETag':'qa-roads-stable','Accept-Ranges':'bytes','Content-Length':data.length-offset};if(offset){resumedRanges++;headers['Content-Range']='bytes '+offset+'-'+(data.length-1)+'/'+data.length}res.writeHead(offset?206:200,headers);const timer=setInterval(()=>{res.write(data.subarray(cursor,Math.min(data.length,cursor+65536)));cursor+=65536;if(cursor>=data.length){clearInterval(timer);res.end()}},20);res.on('close',()=>clearInterval(timer));return}res.writeHead(error?404:200,{'Content-Type':type});res.end(error?'missing':data)};if(requested===qaPath)serve(null,qaBytes);else fs.readFile(name,serve)});await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));const browser=await chromium.launch({headless:true,...(process.env.TABLOH_CHROMIUM_EXECUTABLE?{executablePath:process.env.TABLOH_CHROMIUM_EXECUTABLE}:{}),args:['--no-sandbox']}),page=await browser.newPage({viewport:{width:900,height:900}}),errors=[];
 page.on('pageerror',e=>errors.push(e.message));await page.goto('http://127.0.0.1:'+server.address().port+'/qa-fixture/integration.html');
 await page.evaluate(async()=>{await new Promise((resolve,reject)=>{const req=indexedDB.open('3alTablohDB',1);req.onupgradeneeded=()=>{req.result.createObjectStore('settings',{keyPath:'id'});req.result.createObjectStore('vehicles',{keyPath:'id'})};req.onsuccess=()=>{const db=req.result,tx=db.transaction(['vehicles','settings'],'readwrite');tx.objectStore('vehicles').put({id:'car-a',make:'Test',model:'A',status:'active'});tx.objectStore('settings').put({id:'activeVehicleId',value:'car-a'});tx.oncomplete=()=>{db.close();resolve()}};req.onerror=reject})});
 await page.locator('#driveAppsPanel summary').click();await page.waitForFunction(()=>document.getElementById('driveAppsStatus').textContent.includes('220'));
@@ -59,14 +69,23 @@ assert.equal(preview.points.length,3,'summary provides the actual preview geomet
 assert.match(preview.instruction,/guidance not started/);
 assert.equal(await page.evaluate(()=>window.navVoice.length),0,'preview must not start speech');
 assert.ok(await page.locator('.tabloh-map svg path').count()>0,'actual Leaflet route geometry must render');
-const tripDownload = page.locator('.tabloh-trip-download');
-await tripDownload.getByText('Download trip area', { exact: true }).click();
-assert.match(await tripDownload.getByRole('status').textContent(), /Local trip roads · 1\.15 MB/);
-const paused=await page.evaluate(async()=>{const catalog=await (await fetch('/assets/offline-regions.json')).json(),controller=new AbortController();try{await TablohRegionDownload.download(catalog.regions[0],{signal:controller.signal,onProgress:p=>{if(p.received>=131072)controller.abort()}});return false}catch(e){return e.name==='AbortError'}});assert.equal(paused,true);
-await tripDownload.getByRole('button',{name:'Download trip roads',exact:true}).click();
-await tripDownload.getByText('Road package is stored on this device.').waitFor();
-assert.equal(resumedRanges,1,'confirmed the browser resumed the same package by HTTP Range');
-assert.equal(await tripDownload.getByRole('button',{name:'Download trip roads',exact:true}).count(),0);
+const tripDownload=page.locator('.tabloh-trip-download');
+// Current product only offers verified native map+road packages, never a legacy web package.
+await tripDownload.getByText('No offline package for this trip',{exact:true}).waitFor();
+assert.equal(await tripDownload.getByRole('button',{name:/Download trip (?:roads|package)/}).count(),0);
+// Retain the transport regression on a same-origin, checksummed test-only graph.
+const paused=await page.evaluate(async meta=>{const controller=new AbortController();try{
+ await TablohRegionDownload.download(meta,{signal:controller.signal,onProgress:p=>{if(p.received>=131072)controller.abort()}});
+ return false;
+ }catch(e){return e.name==='AbortError'}},qaMeta);
+assert.equal(paused,true);
+const resumed=await page.evaluate(async meta=>{const saved=await TablohRegionDownload.resumableBytes(meta);
+ const downloaded=await TablohRegionDownload.download(meta);
+ await downloaded.complete();return {saved,pack:downloaded.pack,bytes:downloaded.bytes}},qaMeta);
+assert.ok(resumed.saved>=131072&&resumed.saved<qaMeta.bytes);
+assert.equal(resumed.bytes,qaMeta.bytes);
+assert.equal(resumedRanges,1,'confirmed HTTP Range resumed the same test-only graph');
+assert.deepEqual(resumed.pack,qaPack);
 await page.getByRole('button',{name:'Start guidance',exact:true}).click();
 await page.waitForFunction(()=>navSummaries.at(-1)?.phase==='guidance'&&navVoice.length===1);
 const live=await page.evaluate(()=>({summary:navSummaries.at(-1),voice:navVoice[0]}));
@@ -75,13 +94,27 @@ assert.match(live.voice.text,/^In .* meters, Turn left/);assert.equal(live.voice
 assert.match(await page.locator('.tabloh-nav-progress').textContent(),/ETA/);
 await page.getByRole('button',{name:'Stop guidance',exact:true}).click();
 await page.waitForFunction(()=>navSummaries.at(-1)?.phase==='preview'&&window.navCallback===null);
-const region={schema:'tabloh-offline-roads/1',profile:'motorcar-directed-turn-aware',id:'browser-test-only',name:'Synthetic test region',source:'https://example.test/test-only',license:'Test fixture',attribution:'Synthetic data, never production',updated:'2026-11-30',nodes:[[31.2357,30.0444],[31.2367,30.0444]],edges:[[0,1,100,10,'Test road']]};
-await page.locator('#navSettings details summary').click();await page.locator('#navigationPanel input[type=file]').setInputFiles({name:'test.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(region))});await page.waitForFunction(()=>document.querySelector('#navigationPanel select[aria-label="Region"]').value==='browser-test-only');await page.getByRole('button',{name:'Use region offline',exact:true}).click();assert.ok((await page.locator('#navSettings details').textContent()).includes('Test fixture'));
-
-// Reuse the verified Cairo pack installed from the trip preview.
-await page.getByRole('combobox',{name:'Region',exact:true}).selectOption('cairo-centre-qa');
-const localProof=await page.evaluate(async()=>{const db=await TablohActiveVehicle.open();try{const pack=await new Promise((resolve,reject)=>{const tx=db.transaction('settings'),r=tx.objectStore('settings').get('offlineRoads:cairo-centre-qa');tx.oncomplete=()=>resolve(r.result.value);tx.onabort=reject});const result=TablohOfflineRouting.route(pack,[31.2357,30.0444],[31.24,30.05]);return {distance:result.distance,points:result.geometry.coordinates.length}}finally{db.close()}});assert.ok(localProof.distance>1000&&localProof.points>20);await page.getByRole('button',{name:'Use region offline',exact:true}).click();assert.equal(await page.locator('.tabloh-map .leaflet-tile-container').count(),0,'offline road map must not use web tiles');
-assert.ok(await page.locator('.tabloh-map canvas').count()>=1,'real regional vector road map must render offline');
+const region={schema:'tabloh-offline-roads/1',profile:'motorcar-directed-turn-aware',id:'browser-test-only',name:'Synthetic test region',source:'https://example.test/test-only',license:'Test fixture',attribution:'Synthetic data, never production',updated:'2026-11-30',bounds:[31.23,30.04,31.25,30.06],nodes:[[31.2357,30.0444],[31.2367,30.0444]],edges:[[0,1,100,10,'Test road']]};
+await page.getByRole('button',{name:'Navigation settings',exact:true}).click();
+const navSettings=page.getByRole('dialog',{name:'Navigation settings'});
+await navSettings.getByText('Downloaded maps',{exact:true}).click();
+await navSettings.getByText('Import and manage road-only bundles',{exact:true}).click();
+const regionInput=navSettings.getByLabel('Import roads bundle',{exact:true}),regionSelect=navSettings.getByRole('combobox',{name:'Local road bundle',exact:true});
+await regionInput.setInputFiles({name:'test.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(region))});
+await page.waitForFunction(()=>document.querySelector('#navSettings select[aria-label="Local road bundle"]')?.value==='browser-test-only');
+await navSettings.getByRole('button',{name:'Use downloaded roads',exact:true}).click();
+assert.match(await navSettings.textContent(),/Using a legacy roads-only bundle; full map unavailable/);
+await regionInput.setInputFiles({name:'resumed.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(resumed.pack))});
+await page.waitForFunction(id=>document.querySelector('#navSettings select[aria-label="Local road bundle"]')?.value===id,qaPack.id);
+const localProof=await page.evaluate(async id=>{const db=await TablohActiveVehicle.open();try{
+ const pack=await new Promise((resolve,reject)=>{const tx=db.transaction('settings'),r=tx.objectStore('settings').get('offlineRoads:'+id);tx.oncomplete=()=>resolve(r.result.value);tx.onabort=reject});
+ const result=TablohOfflineRouting.route(pack,[31.2357,30.0444],[31.24,30.05]);return {distance:result.distance,points:result.geometry.coordinates.length}
+ }finally{db.close()}},qaPack.id);
+assert.ok(localProof.distance>1000&&localProof.points>20);
+await navSettings.getByRole('button',{name:'Use downloaded roads',exact:true}).click();
+await navSettings.getByRole('button',{name:'Close',exact:true}).click();
+assert.equal(await page.locator('.tabloh-map .leaflet-tile-container').count(),0,'roads-only map must not use web tiles');
+assert.ok(await page.locator('.tabloh-map canvas').count()>=1,'imported local graph renders offline');
 
 console.log('PASS browser Drive apps, trip lock, navigation, Smart Offline Trip, offline map and Range resume');
 await page.goto('http://127.0.0.1:'+server.address().port+'/qa-fixture/obd.html');
@@ -108,4 +141,4 @@ assert.ok((await page.evaluate(()=>obdMock.commands)).every(({command})=>/^(?:01
 const mismatch=await page.evaluate(async()=>{const db=await TablohActiveVehicle.open();try{await TablohActiveVehicle.select(db,'car-b');return 'allowed'}catch(e){return e.message}finally{db.close()}});assert.equal(mismatch,'active-obd-vehicle-locked');
 await page.locator('#obdDisconnect').click();await page.waitForFunction(()=>!obdMock.connected&&!document.getElementById('obdConnect').disabled);
 await page.evaluate(()=>{obdMock.fail=true;obdMock.connectCalls=0;const old=setTimeout;window.setTimeout=(fn,ms,...args)=>old(fn,[2000,5000,10000].includes(ms)?10:ms,...args)});await page.getByLabel('Optional reconnect, maximum 3 attempts').check();await page.locator('#obdConnect').click();await page.waitForFunction(()=>obdMock.connectCalls>=4);await page.waitForTimeout(100);assert.equal(await page.evaluate(()=>obdMock.connectCalls),4,'initial connection plus three retries only');
-assert.deepEqual(errors,[]);console.log(JSON.stringify({passed:['220-app batching','lazy icons','authentication denies inventory','hidden search filtering','manual folder assignment','trip start vehicle binding','trip prevents vehicle switch','Leaflet route/ETA with simulated position','synthetic region import','real Cairo package download and Range resume','offline routing on real OSM road data','OBD PID and diagnostics UI on synthetic responses','discovered Mode01 raw inspection','Drive dashboard cannot clear DTCs','OBD vehicle switch guard','bounded reconnect attempts'],pageErrors:errors}));await browser.close();server.close();})().catch(e=>{console.error(e);process.exit(1)});
+assert.deepEqual(errors,[]);console.log(JSON.stringify({passed:['220-app batching','lazy icons','authentication denies inventory','hidden search filtering','manual folder assignment','trip start vehicle binding','trip prevents vehicle switch','Leaflet route/ETA with simulated position','synthetic region import','checksummed synthetic package download and Range resume','offline routing on imported synthetic test graph','OBD PID and diagnostics UI on synthetic responses','discovered Mode01 raw inspection','Drive dashboard cannot clear DTCs','OBD vehicle switch guard','bounded reconnect attempts'],pageErrors:errors}));await browser.close();server.close();})().catch(e=>{console.error(e);process.exit(1)});
