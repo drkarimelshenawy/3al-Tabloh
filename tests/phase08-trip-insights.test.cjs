@@ -152,5 +152,7 @@ test('end hint is opt-in and historical detail closes through the existing safet
  assert.ok(source.includes('stationaryMs:120000'));
  assert.ok(source.includes('This may be a temporary stop.'));
  assert.ok(source.includes('.trip-finished-summary[open]'));
- assert.ok(source.includes("if(doc.hidden||doc.body?.dataset.drivingSafety==='active'){fold.open=false;return}"));
+ assert.ok(source.includes("if(!summarySafe()){fold.open=false;return}"));
+ assert.ok(source.includes('Date.now()-lastSummarySpeed.timestamp<=5000'));
+ assert.ok(source.includes('lastSummarySpeed.kmh<=2'));
 });
