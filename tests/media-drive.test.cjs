@@ -60,3 +60,12 @@ test('the same card mounts on the AutoHome stage and the standby widgets',()=>{
  assert.match(source,/media-transport-standby/);
  assert.match(source,/mount\.parentElement!==target\.host/);
 });
+
+test('shared cards disable unsupported transport actions and retain the driving lock',()=>{
+ const card=drive.view({surface:'standby',track:{name:'Live radio'},capabilities:{canPlay:true,canPause:true,canNext:false,canPrevious:false,canSeek:false}});
+ assert.equal(card.controls.find(c=>c.action==='next').disabled,true);
+ assert.equal(drive.act(card,'next').allowed,false);
+ assert.equal(drive.act(card,'play').allowed,true);
+ const moving=drive.view({track:{name:'Song'},phase:'driving',capabilities:{canPlay:true,canSeek:true}});
+ assert.equal(drive.act(moving,'seek').allowed,false);
+});
