@@ -632,7 +632,6 @@
    fullRouteAction.hidden=!open||!quickPanel.hidden||pinTarget==='start';
    fullRouteAction.textContent=route?(startPoint?say('احسب من موقعي','Route from my location'):say('ابدأ','Start')):say('معاينة المسار','Preview route');
    fullRouteAction.disabled=requesting||!!(route&&!startPoint&&!isFresh());
-   if(open&&quickPanel.hidden)measurePlan();
    calculate.classList.toggle('tabloh-planner-calculation',!!(quickTrigger||panel.classList.contains('tabloh-map-expanded')));
    calculate.hidden=guiding||!planOpen&&(!!quickTrigger&&!quickPanel.hidden||panel.classList.contains('tabloh-map-expanded'));
    startValue.textContent=startPoint?startLabel:say('موقعي الحالي','My location');
@@ -643,6 +642,7 @@
    if(startPoint&&!guiding)start.hidden=true;
    if(open&&!quickPanel.hidden)setText(planInfo,route?(fmtMinutes(route.duration)+' · '+fmtDistance(route.distance)):status.textContent);
    if(!quickPanel.hidden)alignQuick();
+   else if(open)measurePlan();
   }
   function measureToolbar(){
    if(!panel.classList.contains('tabloh-map-expanded'))return;
@@ -657,7 +657,11 @@
   function measurePlan(){
    measureToolbar();
    if(quickPanel.hidden&&!planBar.hidden&&panel.classList.contains('tabloh-map-expanded')){
-    stage.style?.setProperty('--tabloh-plan-height',Math.ceil(planBar.getBoundingClientRect().height)+'px');
+    const plan=planBar.getBoundingClientRect(),viewport=stage.getBoundingClientRect();
+    if(plan.height>0){
+     stage.style?.setProperty('--tabloh-plan-height',Math.ceil(plan.height)+'px');
+     stage.style?.setProperty('--tabloh-plan-edge',Math.ceil(plan.bottom-viewport.top+9)+'px');
+    }
    }
   }
   function openPlan(){
