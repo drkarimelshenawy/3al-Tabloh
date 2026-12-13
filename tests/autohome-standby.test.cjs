@@ -2,9 +2,9 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const {preferences,angles,isDouble,blocksRoute,idleAllowed}=require('../cockpit/autohome-standby.js');
 test('Signature and optional double tap default on; widgets stay off',()=>{
- assert.deepEqual(preferences(),{idleSeconds:0,theme:'signature',doubleTap:true,format:'24',palette:'green',controls:false,size:'medium',date:false,music:false,battery:false,dim:85});
+ assert.deepEqual(preferences(),{idleSeconds:0,theme:'signature',doubleTap:true,format:'24',palette:'green',controls:false,size:'medium',date:false,music:false,battery:false,dim:85,economy:'off'});
  assert.deepEqual(preferences({theme:'orbit',doubleTap:false,format:'12',size:'large',date:true,music:true,battery:true,dim:10}),
-  {idleSeconds:0,theme:'orbit',doubleTap:false,format:'12',palette:'green',controls:false,size:'large',date:true,music:true,battery:true,dim:35});
+  {idleSeconds:0,theme:'orbit',doubleTap:false,format:'12',palette:'green',controls:false,size:'large',date:true,music:true,battery:true,dim:35,economy:'off'});
  assert.equal(preferences({theme:'missing',dim:110}).theme,'signature');
  assert.equal(preferences({dim:110}).dim,100);
  assert.equal(preferences({size:'tiny'}).size,'medium');
