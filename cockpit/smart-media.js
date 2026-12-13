@@ -102,6 +102,20 @@ function init(){
  let artImg=null;
  function clearArt(){artKey='';artSeq++;if(artImg){artImg.removeAttribute('src');artImg.hidden=true}if(artSvg)artSvg.style.visibility='';art?.removeAttribute('role');art?.removeAttribute('tabindex');art?.removeAttribute('aria-label')}
  function updateArt(session){if(!live||!art)return;const key=JSON.stringify([session.id,session.mediaId,session.title,session.artist]);if(key===artKey)return;clearArt();artKey=key;const mark=artSeq;void live.artwork(session.id).then(r=>{if(mark!==artSeq||disposed||doc.hidden||!selected||selected.id!==session.id)return;const src=r?.dataUrl;if(typeof src!=='string'||!src.startsWith('data:image/jpeg;base64,')||src.length>90000)return;if(!artImg){artImg=doc.createElement('img');artImg.alt='';artImg.className='integration-live-art';art.append(artImg)}artImg.src=src;artImg.hidden=false;if(artSvg)artSvg.style.visibility='hidden'}).catch(()=>{})}
+ let localArtRetryAt=0,localArtPending=false;
+ function updateLocalArt(state){
+  if(!art||!state.id||!localNative?.artwork)return;
+  const key='local:'+state.id;
+  if(artKey!==key){clearArt();artKey=key;localArtRetryAt=0;localArtPending=false}
+  if(localArtPending||artImg&&!artImg.hidden||Date.now()<localArtRetryAt)return;
+  const mark=artSeq;
+  localArtPending=true;localArtRetryAt=Date.now()+15000;
+  void localNative.artwork(state.id).then(src=>{
+   if(mark!==artSeq||disposed||doc.hidden||nativeState()?.id!==state.id||!src)return;
+   if(!artImg){artImg=doc.createElement('img');artImg.alt='';artImg.className='integration-live-art';art.append(artImg)}
+   artImg.src=src;artImg.hidden=false;if(artSvg)artSvg.style.visibility='hidden';
+  }).catch(()=>{}).finally(()=>{if(mark===artSeq)localArtPending=false});
+ }
  function chooseLive(sessions){return selectLiveSession(sessions,prefs,selected?.id)}
  let prefs=safePrefs(root.localStorage),selected=null,access=null,ticking=false,labels=new Map();
  if(drive&&prefs.driveLocalMuted===true)player.muted=true;
@@ -157,7 +171,7 @@ function init(){
  }
  function showNativeLocal(state){
   if(!state?.loaded)return false;
-  stale=false;clearArt();selected=null;source='native-local';seek.dataset.external='true';
+  stale=false;selected=null;source='native-local';seek.dataset.external='true';updateLocalArt(state);
   title.dir='auto';title.textContent=state.title||say('ملف صوتي','Audio file');
   detail.hidden=false;detail.textContent=state.error?say('تعذر تشغيل الملف','Cannot play this file'):
    state.playing?say('تشغيل من أندرويد','Playing on Android'):state.playWhenReady?say('جارٍ التحميل','Buffering'):say('متوقف مؤقتًا','Paused');
