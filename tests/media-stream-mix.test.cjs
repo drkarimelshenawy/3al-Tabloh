@@ -147,5 +147,7 @@ test('maintenance sound is eligible only for explicitly due records for the acti
   {...row,id:'future',nextDueOdometer:10001,nextDueDate:'2026-12-14'},{...row,id:'snoozed'}];
  assert.deepEqual(manualMaintenanceDue(vehicle,records,{'maint:snoozed':{until:now+1000}},today,now).map(x=>x.id),['one','two']);
  assert.deepEqual(manualMaintenanceDue({id:'v1',currentOdometer:''},[row],{},today,now),[]);
+ for(const invalid of [true,0,[],{},'1e4',' 10000 '])assert.deepEqual(manualMaintenanceDue({id:'v1',currentOdometer:invalid},[row],{},today,now),[]);
+ assert.deepEqual(manualMaintenanceDue(vehicle,[{...row,nextDueOdometer:0}],{},today,now),[]);
  assert.deepEqual(manualMaintenanceDue(vehicle,[{...row,nextDueOdometer:null,nextDueDate:'2026-02-31'}],{},today,now),[]);
 });
