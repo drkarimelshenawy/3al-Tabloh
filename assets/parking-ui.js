@@ -24,13 +24,21 @@
  function sameVehicle(before,after){
   return typeof before?.vehicleId==='string'&&!!before.vehicleId&&before.vehicleId===after?.vehicleId;
  }
+ async function latestForVehicle(getVehicle,log){
+  const before=await getVehicle();
+  if(typeof before?.vehicleId!=='string'||!before.vehicleId||typeof log?.list!=='function')return null;
+  const rows=await log.list({vehicleId:before.vehicleId});
+  const after=await getVehicle();
+  if(!sameVehicle(before,after))return null;
+  return (Array.isArray(rows)?rows:[]).filter(row=>row?.vehicleId===before.vehicleId&&Number.isFinite(Date.parse(row.parkedAt))).sort((a,b)=>Date.parse(b.parkedAt)-Date.parse(a.parkedAt))[0]||null;
+ }
  function directions(row){
   if(!within(row?.latitude,-90,90)||!within(row?.longitude,-180,180))return '';
   const url=new URL('https://www.google.com/maps/dir/');
   url.search=new URLSearchParams({api:'1',destination:row.latitude+','+row.longitude,travelmode:'walking'}).toString();
   return url.href;
  }
- if(typeof module==='object'&&module.exports)module.exports={readFix,canSaveFix,directions,parkingMotion,sameVehicle};
+ if(typeof module==='object'&&module.exports)module.exports={readFix,canSaveFix,directions,parkingMotion,sameVehicle,latestForVehicle};
  const doc=root.document;if(!doc)return;
  const lang=()=>doc.documentElement.lang==='en'?'en':'ar',say=(a,b)=>lang()==='en'?b:a;
  const el=(name,text='',cls='')=>{const node=doc.createElement(name);if(text)node.textContent=text;if(cls)node.className=cls;return node};
@@ -72,7 +80,7 @@
    const timer=root.setTimeout(()=>finish(best?'inaccurate':'unavailable'),12000);
    const accept=pos=>{
     if(ended)return;
-    if(moving()||doc.hidden)return finish(moving()?'moving':'unavailable');
+    if(moving()||doc.hidden||doc.body?.dataset.drivingSafety==='active')return finish(moving()||doc.body?.dataset.drivingSafety==='active'?'moving':'unavailable');
     const fix=readFix(pos);if(!fix)return;if(fix.speed>1.2)return finish('moving');
     if(canSaveFix(best,fix)){onConfirming();finish(null,fix);return}
     if(!best||fix.accuracy<best.accuracy||best.timestamp===fix.timestamp)best=fix;
@@ -93,17 +101,17 @@
  async function capture(selected,target){
   if(running)return false;
   const set=key=>{target.textContent=stageText(key)};
-  if(moving()){set('moving');return false}
+  if(moving()||doc.body?.dataset.drivingSafety==='active'){set('moving');return false}
   running=true;recentId='';reportTo=target;set('checking');
   try{
    const car=selected?selected():await vehicle();
    if(!car?.vehicleId)throw Error('vehicle-changed');
    const place=await locate(()=>set('confirming'));
-   if(doc.hidden||moving())throw Error(moving()?'moving':'unavailable');
+   if(doc.hidden||moving()||doc.body?.dataset.drivingSafety==='active')throw Error(moving()||doc.body?.dataset.drivingSafety==='active'?'moving':'unavailable');
    const verified=selected?selected():await vehicle(),log=root.TablohParkingLog;
    if(!sameVehicle(car,verified))throw Error('vehicle-changed');
    if(!log?.save)throw Error('failed');
-   if(doc.hidden||moving())throw Error(moving()?'moving':'unavailable');
+   if(doc.hidden||moving()||doc.body?.dataset.drivingSafety==='active')throw Error(moving()||doc.body?.dataset.drivingSafety==='active'?'moving':'unavailable');
    const saved=await log.save({latitude:place.latitude,longitude:place.longitude,accuracy:place.accuracy,vehicleId:car.vehicleId||'',vehicleLabel:car.vehicleLabel||'',parkedAt:new Date().toISOString()});
    if(!saved?.id)throw Error('failed');
    recentId=saved.id;set(kind(saved));
@@ -130,15 +138,15 @@
    const body=el('div','','autohome-cards-parking');card.append(body);
    let disposed=false,version=0;
    async function draw(){
-    const rev=++version;let row;try{row=(await root.TablohParkingLog?.list())?.[0]}catch{}
+    const rev=++version;body.replaceChildren(el('strong',say('آخر ركنة للمركبة المختارة','Last parking for selected vehicle')));let row;try{row=await latestForVehicle(vehicle,root.TablohParkingLog)}catch{}
     if(disposed||rev!==version)return;
-    body.replaceChildren(el('strong',say('آخر ركنة','Last parking')));
+    body.replaceChildren(el('strong',say('آخر ركنة للمركبة المختارة','Last parking for selected vehicle')));
     if(row&&directions(row)){body.append(el('span',[row.vehicleLabel,when(row)].filter(Boolean).join(' · ')),el('span',accuracyText(row)),navLink(row))}
     else body.append(el('span',say('لسه مفيش ركنة محفوظة.','No saved parking yet.')));
     body.append(journalLink('../trips/parking.html'));
    }
-   listen(draw);void draw();
-   return ()=>{disposed=true;root.removeEventListener('tabloh-parking-changed',draw)};
+   listen(draw);root.addEventListener('tabloh-active-vehicle',draw);void draw();
+   return ()=>{disposed=true;root.removeEventListener('tabloh-parking-changed',draw);root.removeEventListener('tabloh-active-vehicle',draw)};
   };
  }
 
@@ -172,18 +180,19 @@
    const choice=el('input');choice.type='checkbox';label.prepend(choice);settings.append(label);
    try{choice.checked=root.localStorage.getItem(prefKey)==='yes'}catch{}
    const card=el('article','','auto-parking-card auto-surface');stage.append(card);
+   let version=0;
    async function draw(){
-    card.hidden=!choice.checked;current.classList.toggle('parking-replaced',choice.checked);
+    const rev=++version;card.hidden=!choice.checked;current.classList.toggle('parking-replaced',choice.checked);
     if(!choice.checked)return;
-    let row;try{row=(await root.TablohParkingLog?.list())?.[0]}catch{}
-    if(!choice.checked)return;
-    card.replaceChildren(el('strong',say('آخر ركنة','Last parking')));
+    card.replaceChildren(el('strong',say('آخر ركنة للمركبة المختارة','Last parking for selected vehicle')));
+    let row;try{row=await latestForVehicle(vehicle,root.TablohParkingLog)}catch{}
+    if(!choice.checked||rev!==version)return;
     if(row&&directions(row)){card.append(el('span',[row.vehicleLabel,when(row)].filter(Boolean).join(' · ')),el('span',accuracyText(row)),navLink(row))}
     else card.append(el('span',say('لسه مفيش ركنة محفوظة.','No saved parking yet.')));
     card.append(journalLink('../trips/parking.html'));
    }
    choice.onchange=()=>{if(doc.body.dataset.drivingSafety==='active'){choice.checked=!choice.checked;return}try{root.localStorage.setItem(prefKey,choice.checked?'yes':'no')}catch{}void draw()};
-   listen(draw);void draw();
+   listen(draw);root.addEventListener('tabloh-active-vehicle',draw);void draw();
   }
  }
  doc.addEventListener('tabloh-cockpit-ready',cockpit);
