@@ -39,7 +39,7 @@ test('native contract: hosted building height, render toggle, screen-fixed icons
  assert.match(java,/showBuildings = !"offline".equals\(nextMode\) && bounds.optBoolean\("showBuildings"\)/);
  assert.match(java,/new FillExtrusionLayer\("tabloh-building-3d", "openmaptiles"\)/);
  assert.match(java,/fillExtrusionHeight\(Expression.get\("render_height"\)\).*fillExtrusionBase\(Expression.get\("render_min_height"\)\)/);
- assert.match(java,/iconPitchAlignment\("viewport"\)/);
+ assert.match(java,/iconPitchAlignment\(Property\.ICON_PITCH_ALIGNMENT_VIEWPORT\)/);
  assert.match(js,/iconSize:\[26,26\],iconAnchor:\[13,13\]/);
  assert.match(css,/tabloh-map-perspective \{[\s\S]*max-inline-size:100%[\s\S]*min-block-size:44px/);
 });

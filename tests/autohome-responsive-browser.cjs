@@ -45,7 +45,7 @@ const { chromium } = require('playwright');
     window.dispatchEvent(new StorageEvent('storage',{key:'3al-tabloh:drive:favorites:v1'}));
    },labels);
    await pins.waitFor();
-   assert.deepEqual(await pins.locator('button').allTextContents(),[labels[3],labels[1],...labels.filter((_,i)=>i!==3&&i!==1)]);
+   assert.deepEqual(await pins.locator('.precision-favorite-list > button').allTextContents(),[labels[3],labels[1],...labels.filter((_,i)=>i!==3&&i!==1)]);
    const box=await page.evaluate(()=>{
     const rect=s=>document.querySelector(s).getBoundingClientRect().toJSON();
     const stage=document.querySelector('.auto-stage');
