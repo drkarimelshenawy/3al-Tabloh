@@ -121,3 +121,27 @@ header p{margin:.25rem 0;font-size:.84rem}
  .preview[data-surface=autohome] #launcher-preview{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(max-width:370px){#settings #fields{grid-template-columns:1fr}}
+
+/* Original scenery accent behind the instrument vehicle, without route data. */
+.preview[data-surface=drive] .dashboard > .vehicle,
+.vehicle-detail { isolation:isolate; }
+.preview[data-surface=drive] .dashboard > .vehicle::before,
+.preview[data-surface=drive] .dashboard > .vehicle::after {
+  content:""; position:absolute; inset:0; pointer-events:none; z-index:-1;
+}
+.preview[data-surface=drive] .dashboard > .vehicle::before {
+  background:radial-gradient(ellipse at 50% 65%, color-mix(in srgb,var(--accent) 34%,transparent),transparent 62%);
+}
+.preview[data-surface=drive] .dashboard > .vehicle::after {
+  inset:40% 0 0;
+  background:linear-gradient(0deg,transparent,color-mix(in srgb,var(--accent) 19%,var(--surface)));
+  clip-path:polygon(0 58%,13% 9%,22% 35%,37% 3%,56% 58%,69% 12%,81% 53%,92% 19%,100% 47%,100% 100%,0 100%);
+}
+.preview[data-surface=drive][data-mode=amoled] .dashboard > .vehicle::before,
+.preview[data-surface=drive][data-mode=amoled] .dashboard > .vehicle::after,
+.preview[data-surface=drive][data-theme=minimal] .dashboard > .vehicle::before,
+.preview[data-surface=drive][data-theme=minimal] .dashboard > .vehicle::after { content:none; }
+.preview[data-theme=retro][data-surface=drive] .dashboard > .vehicle::after {
+  clip-path:polygon(0 45%,24% 30%,50% 58%,75% 31%,100% 42%,100% 100%,0 100%);
+}
+.preview[data-performance=performance] .panel { box-shadow:none; }
