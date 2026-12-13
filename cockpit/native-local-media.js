@@ -15,12 +15,13 @@
    canNext:loaded&&value.canNext===true,canPrevious:loaded&&value.canPrevious===true,canSeek:loaded&&value.canSeek===true,
    repeat:loaded&&value.repeat===true,shuffle:loaded&&value.shuffle===true,
    error:value?.error==='SOURCE_RESELECT_REQUIRED'?'SOURCE_RESELECT_REQUIRED':
+    value?.error==='LOCAL_PLAYER_UNAVAILABLE'?'LOCAL_PLAYER_UNAVAILABLE':
     loaded&&value.error==='PLAYBACK_UNAVAILABLE'?'PLAYBACK_UNAVAILABLE':'',
    queue:loaded&&Array.isArray(value.queue)?value.queue.slice(0,30).map(track=>({
     id:text(track?.id,48),title:text(track?.title,120),current:track?.current===true})).filter(x=>x.id):[]};
  }
  function create({bridge,getDocument,emit,emitOutputs=()=>{}}){
-  let current=normalize(null),outputs=normalizeOutputs(null),listener=null,outputListener=null,listening=false,revision=0,outputRevision=0,pending=false;
+  let current=normalize(null),outputs=normalizeOutputs(null),listener=null,outputListener=null,listening=false,revision=0,outputRevision=0,pending=false,generation=0;
   const parked=()=>{const d=getDocument();return d&&!d.hidden&&d.body?.dataset.drivingSafety!=='active'};
   function apply(value){
    const next=normalize(value);
@@ -30,27 +31,37 @@
   async function mount(){
    const native=bridge();if(!native||listening)return;
    listening=true;
+   const epoch=++generation;
+   const live=()=>listening&&generation===epoch;
    try{
-    const token=await native.addListener('stateChanged',value=>{if(listening){revision++;apply(value)}});
-    if(!listening){await token.remove();return}
+    const token=await native.addListener('stateChanged',value=>{if(live()){revision++;apply(value)}});
+    if(!live()){await token.remove();return}
     listener=token;await refresh();
-    if(typeof native.outputs==='function'){
-     const out=await native.addListener('outputsChanged',value=>{if(listening){outputRevision++;updateOutputs(value)}});
-     if(!listening){await out.remove();return}
+    if(!live())return;
+   }catch{
+    if(live()){await unmount();apply({error:'LOCAL_PLAYER_UNAVAILABLE'})}
+    return;
+   }
+   // Output observation is optional: failure must not disable the player listener.
+   if(typeof native.outputs==='function'){
+    try{
+     const out=await native.addListener('outputsChanged',value=>{if(live()){outputRevision++;updateOutputs(value)}});
+     if(!live()){await out.remove();return}
      outputListener=out;await refreshOutputs();
-    }
-   }catch{if(listening)listening=false}
+    }catch{if(live())updateOutputs(null)}
+   }
   }
   async function unmount(){
-   listening=false;
+   listening=false;generation++;revision++;outputRevision++;
    const before=[listener,outputListener];listener=null;outputListener=null;
    await Promise.all(before.filter(Boolean).map(handle=>handle.remove().catch(()=>{})));
   }
   async function refresh(){
-   const native=bridge();if(!native)return current;
-   const rev=revision;
-   try{const result=await native.snapshot();return rev===revision?apply(result):current}
-   catch{return current}
+   const native=bridge();
+   if(!native)return current.loaded?apply({error:'LOCAL_PLAYER_UNAVAILABLE'}):current;
+   const rev=revision,epoch=generation;
+   try{const result=await native.snapshot();return rev===revision&&epoch===generation?apply(result):current}
+   catch{return rev===revision&&epoch===generation?apply({error:current.error==='SOURCE_RESELECT_REQUIRED'?current.error:'LOCAL_PLAYER_UNAVAILABLE'}):current}
   }
   function updateOutputs(value){
    const next=normalizeOutputs(value);
@@ -58,10 +69,10 @@
    return outputs;
   }
   async function refreshOutputs(){
-   const native=bridge();if(typeof native?.outputs!=='function')return outputs;
-   const rev=outputRevision;
-   try{const next=await native.outputs();return rev===outputRevision?updateOutputs(next):outputs}
-   catch{return outputs}
+   const native=bridge();if(typeof native?.outputs!=='function')return updateOutputs(null);
+   const rev=outputRevision,epoch=generation;
+   try{const next=await native.outputs();return rev===outputRevision&&epoch===generation?updateOutputs(next):outputs}
+   catch{return rev===outputRevision&&epoch===generation?updateOutputs(null):outputs}
   }
   async function chooseFrom(method){
    const native=bridge();if(typeof native?.[method]!=='function'||!parked()||pending)throw Error('LOCAL_PICKER_UNAVAILABLE');
