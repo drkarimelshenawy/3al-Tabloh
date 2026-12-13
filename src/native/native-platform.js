@@ -141,7 +141,7 @@
     // Resolve them to the actual packaged app shell, not the WebView's
     // directory route (which can render a blank fallback on Android).
     const isModule = modulePath.test(url.pathname);
-    const fromModule = /^\/trips\/parking\.html$/.test(w.location.pathname || '') || /^\/(?:cockpit|diagnostics|roadside|trips|transfer|egypt-market|install|privacy|terms)\/(?:index\.html)?$/.test(w.location.pathname || '');
+    const fromModule = /^\/trips\/parking\.html$/.test(w.location.pathname || '') || /^\/(?:cockpit|diagnostics|roadside|trips|transfer|egypt-market|install|privacy|terms|design-studio)\/(?:index\.html)?$/.test(w.location.pathname || '');
     const rootHashLink = fromModule && url.pathname === '/' && /^#\/[a-zA-Z0-9/?=&._%-]+$/.test(url.hash);
     if (!isModule && !rootHashLink) return;
     event.preventDefault();
@@ -190,6 +190,14 @@
     if (labClose) { labClose.click(); return 'integration-lab'; }
     const standbyExit = d.querySelector('.tabloh-standby[open] .standby-tap-zone');
     if (standbyExit) { standbyExit.click(); return 'standby'; }
+    // Design Studio owns its expanded preview/standby before leaving the page.
+    if (/\/design-studio\/(?:index\.html)?$/.test(w.location?.pathname || '')) {
+      const studioDialog=d.querySelector('#expanded-preview[open] #close-expanded,#standby-dialog[open] #close-standby');
+      if(studioDialog){studioDialog.click();return 'studio-dialog';}
+      const studioBack=d.querySelector('#studio-back');
+      if(studioBack){studioBack.click();return 'studio-return';}
+      w.location.replace('../index.html#/home');return 'subpage';
+    }
     const close = backTarget();
     if (close) { close.click(); return 'sheet'; }
     const layer = d.querySelector('.notification-layer');

@@ -18,3 +18,16 @@ test('invalid, future, disconnected or expired samples are not rendered as data'
 });
 
 test('Pro faces preserve true values and do not invent vehicle-specific limits',()=>{const {presentation}=require('../cockpit/instrument-profiles.js'),profile={theme:'motorsport',rpmFace:'theme',technicalFace:'segment'};const r=gaugeSample(rpm,row(rpm,2350),true,now);assert.deepEqual(presentation(rpm,r,profile),{face:'segment',fraction:null});assert.deepEqual(presentation(coolant,gaugeSample(coolant,row(coolant,91),true,now),profile),{face:'segment',fraction:null});assert.deepEqual(presentation(fuel,gaugeSample(fuel,row(fuel,0),true,now),profile),{face:'segment',fraction:0});assert.deepEqual(presentation(fuel,null,profile),{face:'segment',fraction:null});assert.deepEqual(presentation(fuel,gaugeSample(fuel,row(fuel,52),true,now),{...profile,technicalFace:'bar'}),{face:'bar',fraction:.52});assert.equal(presentation(rpm,r,{...profile,rpmFace:'digital'}).face,'numeric');assert.equal(presentation(rpm,r,null).fraction,r.fill)});
+
+test('extended instruments use documented units, provenance, and never invent TPMS data',()=>{const {EXTRA_GAUGES,extendedSample,presentation}=require('../cockpit/instrument-profiles.js');const [voltage,load,intake,consumption,tyre]=EXTRA_GAUGES;
+ const actual=(spec,value,timestamp=now)=>({pid:spec.pid,timestamp,reading:{pid:spec.pid,unit:spec.unit,value,source:'obd-mode01-response'}});
+ assert.equal(extendedSample(voltage,[actual(voltage,13.8)],true,now).value,13.8);
+ assert.equal(extendedSample(voltage,[row(voltage,13.8)],true,now),null);
+ assert.equal(extendedSample(intake,[actual(intake,48,now-TTL_MS-1)],true,now),null);
+ assert.equal(presentation(load,extendedSample(load,[actual(load,37)],true,now),{technicalFace:'bar'}).fraction,.37);
+ assert.equal(extendedSample(tyre,[actual(tyre,230)],true,now),null);
+ const calculated=()=>({fuel:{efficiency:{state:'calculated',source:'calculated-from-obd-speed-and-fuel-rate',value:7.4,unit:'L/100 km',timestamp:now}}});
+ assert.equal(extendedSample(consumption,[],true,now,calculated).value,7.4);
+ assert.equal(extendedSample(consumption,[],false,now,calculated),null);
+ assert.equal(extendedSample(consumption,[],true,now,()=>({fuel:{efficiency:{state:'stationary',value:null}}})),null);
+});

@@ -159,12 +159,18 @@ async function main(){
     console.log('Phase 07 Android: '+label+' navigation');
     await cdp.navigate(url);
     await until(label+' not ready',()=>cdp.evaluate(expression,10000),{ms:90000,interval:1000});
+    await until(label+' document not fully initialized',()=>cdp.evaluate("document.readyState==='complete'&&!document.hidden",10000),{ms:45000});
     console.log('Phase 07 Android: '+label+' ready');
    };
    await navigateReady('https://localhost/design-studio/index.html?surface=drive',
     "location.pathname.includes('/design-studio/')&&!!document.querySelector('#field-theme')&&!!window.TablohDesignStudio&&!!window.TablohAppearanceIntegration",'Studio');
+   console.log('Phase 07 Android: checking initialized Studio controls');
    assert.equal(await cdp.evaluate("document.querySelector('#field-surface').value"),'drive');
-   await cdp.evaluate("(()=>{localStorage.setItem('3al-tabloh:cockpit:guide:v1:drive','done');const s=document.querySelector('#field-theme');s.value='luxury';s.dispatchEvent(new Event('change',{bubbles:true}));document.querySelector('#surface-save').click();return true})()",30000);
+   console.log('Phase 07 Android: Studio surface verified; changing theme');
+   await cdp.evaluate("(()=>{localStorage.setItem('3al-tabloh:cockpit:guide:v1:drive','done');const s=document.querySelector('#field-theme');setTimeout(()=>{s.value='luxury';s.dispatchEvent(new Event('change',{bubbles:true}));},100);return true})()",30000);
+   await until('Android Studio theme change not applied',()=>cdp.evaluate("document.querySelector('#preview')?.dataset.theme==='luxury'",10000),{ms:45000});
+   console.log('Phase 07 Android: theme rendered; saving profile');
+   await cdp.evaluate("(()=>{const b=document.querySelector('#surface-save');setTimeout(()=>b.click(),100);return true})()",15000);
    await until('Saved Android profile missing',()=>cdp.evaluate("TablohAppearanceIntegration.loadProfile(localStorage,'drive')?.theme==='luxury'"),{ms:30000});
    console.log('Phase 07 Android: saved Studio profile verified');
    await navigateReady('https://localhost/cockpit/index.html?mode=drive',

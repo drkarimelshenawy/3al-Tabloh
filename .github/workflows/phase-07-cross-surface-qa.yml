@@ -20,7 +20,7 @@ jobs:
       - name: Stage verified Web source
         run: |
           npm run verify:bundle
-          node --test tests/instrument-profiles.test.cjs
+          node --test tests/instrument-profiles.test.cjs tests/obd-powertrain-evidence.test.cjs
           node scripts/build-pages.cjs
       - name: Prepare Chromium
         run: |

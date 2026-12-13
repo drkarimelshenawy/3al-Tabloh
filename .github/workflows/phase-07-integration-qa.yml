@@ -203,9 +203,11 @@ jobs:
             echo '--- QA emulator process ---'
             ps -p "$emulator_pid" -o pid,stat,rss,etime || true
             timeout 10 adb shell pidof com.altabloh.app || true
+            timeout 10 adb shell dumpsys activity exit-info com.altabloh.app | head -100 || true
+            timeout 10 adb shell dumpsys meminfo com.altabloh.app | head -40 || true
             timeout 10 adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' | tail -5 || true
             timeout 15 adb logcat -d -t 300 -s AndroidRuntime:E chromium:W ActivityManager:W | tail -70 || true
-            tail -60 "$RUNNER_TEMP/tabloh-emulator.log" || true
+            tail -60 "$RUNNER_TEMP/tabloh-emulator.log" | sed -E '/(adb public key|adb.pubkey)/d' || true
           }
           # Independent smoke stages: one failure must not masquerade as a pass for the other.
           appearance_status=0

@@ -275,3 +275,5 @@ test('AutoHome standby wake and device locking remain local, narrow, and opt-in'
  assert.match(launcher,/StandbyLockAdmin[\s\S]{0,650}android.permission.BIND_DEVICE_ADMIN/);
  assert.deepEqual([...launcher.matchAll(/<uses-policies>(.*?)<\/uses-policies>/g)].map(m=>m[1]),['<force-lock />']);
 });
+
+nativeTest('Android Back closes the Studio dialog before returning to its originating surface',()=>{let handler=null,dialog=true,closed=0,returned=0;const win={location:{pathname:'/design-studio/index.html',hash:'',replace:()=>{throw Error('unexpected fallback')}},addEventListener:()=>{},Capacitor:{Plugins:{App:{addListener:(name,callback)=>{handler=callback;return Promise.resolve()},minimizeApp:()=>{throw Error('must not minimize')}}}}};const doc={querySelector:s=>s.includes('#expanded-preview')&&dialog?{click(){closed++;dialog=false}}:s==='#studio-back'?{click(){returned++}}:null};vm.runInNewContext(read(native,'assets/native-platform.js'),{window:win,document:doc,console,setTimeout:()=>0});assert.equal(handler({canGoBack:true}),'studio-dialog');assert.equal(closed,1);assert.equal(handler({canGoBack:true}),'studio-return');assert.equal(returned,1)});

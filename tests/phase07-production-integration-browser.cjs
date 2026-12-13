@@ -48,10 +48,18 @@ const server=http.createServer((req,res)=>{
     // Synthetic readings exercise the existing local event interface; this is not hardware evidence.
     await page.evaluate(()=>window.dispatchEvent(new CustomEvent('tabloh-obd-readings',{detail:{connected:true,rows:[{pid:'0C',timestamp:Date.now(),reading:{value:2350,unit:'rpm'}},{pid:'05',timestamp:Date.now(),reading:{value:91,unit:'°C'}},{pid:'2F',timestamp:Date.now(),reading:{value:0,unit:'%'}}]}})));
     const rpm=aux.locator('[data-pid="0C"]'),fuel=aux.locator('[data-pid="2F"]');
+    const extra=page.locator('.p7-obd-extended');
+    assert.equal(await extra.locator('[data-pid="tyre"] .cyber-gauge-value').textContent(),'—');
+    await page.evaluate(()=>{const at=Date.now(),rows=[['42',13.8,'V'],['04',37,'%'],['0B',48,'kPa'],['0D',50,'km/h'],['5E',3.7,'L/h']].map(([pid,value,unit])=>({pid,timestamp:at,reading:{pid,value,unit,source:'obd-mode01-response'}}));window.dispatchEvent(new CustomEvent('tabloh-obd-readings',{detail:{connected:true,rows:[{pid:'0C',timestamp:at,reading:{value:2350,unit:'rpm'}},{pid:'2F',timestamp:at,reading:{value:0,unit:'%'}},...rows]}}))});
+    assert.equal(await extra.locator('[data-pid="42"] .cyber-gauge-value').textContent(),'13.8 V');
+    assert.equal(await extra.locator('[data-pid="04"] .cyber-gauge-value').textContent(),'37 %');
+    assert.equal(await extra.locator('[data-pid="0B"] .cyber-gauge-value').textContent(),'48 kPa');
+    assert.equal(await extra.locator('[data-pid="efficiency"] .cyber-gauge-value').textContent(),'7.4 L/100 km');
     assert.equal(await rpm.getAttribute('data-face'),'numeric');assert.equal(await rpm.getAttribute('data-scaled'),'no');assert.match(await rpm.locator('.cyber-gauge-value').textContent(),/2,?350 rpm/);
     assert.equal(await fuel.getAttribute('data-face'),'segment');assert.equal(await fuel.getAttribute('data-fresh'),'yes');assert.equal(await fuel.locator('.cyber-gauge-value').textContent(),'0 %');
     await page.evaluate(()=>window.dispatchEvent(new CustomEvent('tabloh-obd-readings',{detail:{connected:false,rows:[]}})));
     assert.equal(await fuel.locator('.cyber-gauge-value').textContent(),'—');
+    assert.equal(await extra.locator('[data-pid="efficiency"] .cyber-gauge-value').textContent(),'—');
    }
    const tokens=await page.evaluate(()=>{const body=document.body,media=document.getElementById('media-center'),t=getComputedStyle(body),m=getComputedStyle(media);return {mode:body.dataset.p7Mode,accent:t.getPropertyValue('--p7-accent').trim(),mediaAccent:m.getPropertyValue('--cm-accent').trim(),bg:t.getPropertyValue('--p7-bg').trim(),art:body.style.getPropertyValue('--p7-gauge-art')}});
    assert.equal(tokens.mode,display);assert.equal(tokens.mediaAccent,tokens.accent);
