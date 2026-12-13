@@ -106,12 +106,15 @@ const path=require('node:path'),http=require('node:http');
    await page.evaluate(()=>localStorage.setItem('3al-tabloh:online-map-consent:v2','accepted'));
    if(mode==='drive'){
     await page.locator('.auto-nav .navigation-tools [data-auto-action="navigation"]').click();
-    const consent=page.locator('#navigationPanel.tabloh-map-consent-only');
-    if(await consent.isVisible())await consent.getByRole('button',{name:'اعرض الخريطة',exact:true}).click();
    }else{
-    page.once('dialog',dialog=>dialog.accept());
     await page.locator('.auto-nav .nav-compass').press('Enter');
    }
+   // Consent is read when the controller initializes, not on late storage writes.
+   // Both language/mode entry points must accept the actual inline consent UI.
+   const consent=page.locator('#navigationPanel.tabloh-map-consent-only');
+   const expandedMap=page.locator('#navigationPanel.tabloh-map-expanded .tabloh-map');
+   await consent.or(expandedMap).first().waitFor({state:'visible'});
+   if(await consent.isVisible())await consent.getByRole('button',{name:en?'Show the map':'اعرض الخريطة',exact:true}).click();
    const expanded=page.locator('#navigationPanel.tabloh-map-expanded .tabloh-map');
    await expanded.waitFor();
    const expandedBox=await expanded.boundingBox();
