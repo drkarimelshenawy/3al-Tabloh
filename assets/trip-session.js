@@ -174,7 +174,63 @@
   if(!canDisplay()||await profiles.current()!==vehicle||!canDisplay())return null;
   return tripInspectionSummaries(trip,vehicle,reports);
  }
- if(typeof module==='object'&&module.exports)module.exports={statistics,tripInspectionWindow,tripInspectionSummaries,readTripInspections,mountTripStatistics,createAutoTripEvidence,autoTripIdle,normalizeEndStopMinutes,endSuggestionScope,normalizeTripMetadata,mirrorTripDecision,finishedTripSummary,recordedTripCsv,routeEvidence,interruptedTripState};
+ // Match existing explicit OBD recordings by vehicle and time, never infer whole-trip coverage.
+ function tripCaptureEvidence(trip,vehicle,captures,analytics,now=Date.now()){
+  const window=tripInspectionWindow(trip,vehicle),summary=finishedTripSummary(trip,now);
+  if(!window||!summary||!Array.isArray(captures)||captures.length>5||typeof analytics?.recordedFuelEstimate!=='function'||typeof analytics?.drivingPatternEvidence!=='function')return null;
+  const candidates=[];let omitted=0;
+  for(const capture of captures){
+   if(!Array.isArray(capture?.rows)||!capture.rows.length||capture.rows.length>1000||!Number.isSafeInteger(capture.startedAt)||capture.startedAt<0){omitted++;continue}
+   const rows=capture.rows.filter(r=>Number.isSafeInteger(r?.at)&&r.at>=window.startedAt&&r.at<=window.endedAt);
+   if(!rows.length)continue;
+   const first=Math.min(...rows.map(r=>r.at)),last=Math.max(...rows.map(r=>r.at));
+   if(first>=last)continue;
+   candidates.push({first,last,rows});
+  }
+  candidates.sort((a,b)=>a.first-b.first||a.last-b.last);
+  // Omit all intersecting capture windows, even if some samples agree.
+  // Never join samples across separate recordings.
+  const safe=candidates.filter((a,i)=>!candidates.some((b,j)=>i!==j&&a.first<=b.last&&b.first<=a.last));
+  omitted+=candidates.length-safe.length;
+  let fuel=null,patterns=null,used=0;
+  for(const {rows} of safe){
+   const a=analytics.recordedFuelEstimate(rows),b=analytics.drivingPatternEvidence(rows);
+   if(a||b)used++;
+   if(a){
+    fuel??={coveredMs:0,litres:0,distanceKm:0,intervals:0};
+    for(const k of Object.keys(fuel))fuel[k]+=a[k];
+   }
+   if(b){
+    patterns??={coveredMs:0,stationaryMs:0,movingMs:0,transitionMs:0,accelerationIntervals:0,decelerationIntervals:0};
+    for(const k of Object.keys(patterns))patterns[k]+=b[k];
+   }
+  }
+  if(fuel)fuel.litresPer100Km=fuel.distanceKm>0?fuel.litres*100/fuel.distanceKm:null;
+  return {used,omitted,elapsedMs:summary.elapsedMs,fuel,patterns};
+ }
+ function sampledFuelCost(evidence,price){
+  const litres=evidence?.fuel?.litres;
+  return Number.isFinite(litres)&&litres>=0&&Number.isFinite(price)&&price>0&&price<=100000?litres*price:null;
+ }
+ async function readTripCaptureEvidence(trip,profiles,analytics,allowed,now=Date.now()){
+  if(!allowed()||typeof profiles?.current!=='function'||typeof profiles.listLiveCaptures!=='function'||typeof profiles.loadLiveCapture!=='function'||!analytics)return null;
+  const vehicle=await profiles.current();
+  if(!allowed()||!tripInspectionWindow(trip,vehicle)||!finishedTripSummary(trip,now))return null;
+  const index=await profiles.listLiveCaptures(vehicle,allowed);
+  if(!Array.isArray(index)||index.length>5)throw Error('trip-capture-unavailable');
+  const captures=[],seen=new Set();
+  for(const item of index){
+   if(!allowed()||await profiles.current()!==vehicle||!allowed())return null;
+   if(!Number.isSafeInteger(item?.startedAt)||item.startedAt<0||seen.has(item.startedAt)||item.startedAt>trip.endedAt)continue;
+   seen.add(item.startedAt);
+   const record=await profiles.loadLiveCapture(vehicle,item.startedAt,allowed);
+   if(!record||record.startedAt!==item.startedAt)throw Error('trip-capture-changed');
+   captures.push(record);
+  }
+  if(!allowed()||await profiles.current()!==vehicle||!allowed())return null;
+  return tripCaptureEvidence(trip,vehicle,captures,analytics,now);
+ }
+ if(typeof module==='object'&&module.exports)module.exports={tripCaptureEvidence,sampledFuelCost,readTripCaptureEvidence,statistics,tripInspectionWindow,tripInspectionSummaries,readTripInspections,mountTripStatistics,createAutoTripEvidence,autoTripIdle,normalizeEndStopMinutes,endSuggestionScope,normalizeTripMetadata,mirrorTripDecision,finishedTripSummary,recordedTripCsv,routeEvidence,interruptedTripState};
  async function availableStatsRows(){
   const api=plugin(),rowMap=new Map();let nativeOk=false,mirrorOk=false,partial=false,garage=null;
   if(api)try{
@@ -425,6 +481,7 @@
     if(!eligible||s.phase!=='running')clearEndHint();
     if(bar){try{await refreshGarage()}catch{eligible=false;autoEvidence.reset()}drawBar(s)}
     updateEndHint(endScope());
+    if(!summarySafe())closeInspectionDetails();
     // The cockpit summary consumes this existing status poll; never starts a trip or a GPS watch.
     if(cockpit&&!doc.hidden)root.dispatchEvent(new CustomEvent('tabloh-trip-summary',{detail:{phase:s.phase,statistics:prefs.statistics&&s.statistics!==false,error:!!s.error,distanceM:s.distanceM,durationMs:s.durationMs}}));
     if(s.phase==='finished'&&observedFinish!==(s.id||s.endedAt||'finished')){observedFinish=s.id||s.endedAt||'finished';autoArmed=false;autoEvidence.reset();try{root.localStorage.setItem(autoStopKey,String(Date.now()))}catch{}}
@@ -609,7 +666,7 @@
       logs.className='trip-obd-reports';caption.textContent=say('فحوصات OBD المحفوظة خلال وقت الرحلة','Saved OBD checks within this trip’s time window');
       contents.setAttribute('role','status');logs.append(caption,contents);p.append(logs);
       let token=0;
-      const allowed=()=>logs.isConnected&&logs.open&&!doc.hidden&&doc.body?.dataset.drivingSafety!=='active';
+      const allowed=()=>logs.isConnected&&logs.open&&summarySafe();
       logs.addEventListener('toggle',async()=>{
        const mark=++token;contents.replaceChildren();
        if(!logs.open)return;
@@ -631,6 +688,45 @@
          contents.append(list);
         }
        }catch{if(mark===token&&allowed())contents.textContent=say('تعذرت قراءة الفحوصات المحفوظة.','Could not read saved checks.')}
+      });
+     }
+     if(profiles&&root.TablohObdTransports&&tripInspectionWindow(row,row.vehicleId)){
+      const fold=doc.createElement('details'),heading=doc.createElement('summary'),body=doc.createElement('div');
+      fold.className='trip-finished-summary';heading.textContent=say('تحليل عينات الوقود والقيادة المحفوظة','Saved fuel and driving sample analysis');fold.append(heading,body);p.append(fold);
+      let token=0;
+      fold.addEventListener('toggle',async()=>{
+       const stamp=++token;body.replaceChildren();
+       const allowed=()=>stamp===token&&fold.isConnected&&fold.open&&summarySafe();
+       if(!fold.open)return;
+       if(!allowed()){fold.open=false;return}
+       body.textContent=say('جارٍ قراءة تسجيلات OBD المحفوظة…','Reading saved OBD captures…');
+       try{
+        const result=await readTripCaptureEvidence(row,profiles,root.TablohObdTransports,allowed);
+        if(!allowed())return;body.replaceChildren();
+        const metric=(label,value)=>{const line=doc.createElement('p');line.textContent=label+': '+value;body.append(line)};
+        const fmt=n=>new Intl.NumberFormat(en?'en-GB':'ar-EG',{maximumFractionDigits:3}).format(n);
+        if(!result){metric(say('الحالة','Status'),say('متاح للمركبة النشطة فقط','Available for active vehicle only'));return}
+        metric(say('تسجيلات مستخدمة','Captures used'),fmt(result.used));
+        metric(say('تسجيلات مستبعدة أو متداخلة','Excluded or overlapping captures'),fmt(result.omitted));
+        metric(say('زمن الرحلة الكلي بالدقائق','Elapsed trip minutes'),fmt(result.elapsedMs/60000));
+        const note=doc.createElement('p');note.textContent=say('مطابقة بالتوقيت والمركبة فقط. الأرقام تخص الفترات المغطاة بالعينات، وليست قياسًا للرحلة بالكامل أو تقييمًا للسائق.','Matched by time and vehicle only. Figures describe covered samples, not whole-trip measurements or driver ratings.');body.append(note);
+        if(result.fuel){
+         metric(say('وقود مقدر من معدل OBD 5E باللتر','Estimated fuel from OBD 5E in litres'),fmt(result.fuel.litres));
+         metric(say('تغطية الوقود بالدقائق','Fuel sample coverage minutes'),fmt(result.fuel.coveredMs/60000));
+         metric(say('مسافة عينات الوقود كم','Fuel-sample distance km'),fmt(result.fuel.distanceKm));
+         if(result.fuel.litresPer100Km!==null)metric(say('لتر لكل 100 كم في العينات','Litres per 100 km in samples'),fmt(result.fuel.litresPer100Km));
+         const label=doc.createElement('label'),price=doc.createElement('input'),cost=doc.createElement('p');
+         label.textContent=say('سعر اللتر بالجنيه (اختياري، لا يُحفظ)','Price per litre in EGP (optional, not saved)');price.type='number';price.min='0.01';price.max='100000';price.step='0.01';price.inputMode='decimal';label.append(price);
+         price.oninput=()=>{if(!allowed()){price.value='';cost.textContent='';return}const v=sampledFuelCost(result,price.valueAsNumber);cost.textContent=v===null?'':say('تكلفة الوقود التقديرية للعينات فقط: ','Estimated sample fuel cost only: ')+fmt(v)+say(' جنيه',' EGP')};
+         body.append(label,cost);
+        }else metric(say('الوقود','Fuel'),say('عينات معدل الوقود والسرعة غير كافية','Insufficient fuel-rate and speed samples'));
+        if(result.patterns){
+         metric(say('تغطية السرعة بالدقائق','Speed sample coverage minutes'),fmt(result.patterns.coveredMs/60000));
+         metric(say('فترات التوقف المقاسة بالدقائق','Sampled stationary minutes'),fmt(result.patterns.stationaryMs/60000));
+         metric(say('فترات الحركة المقاسة بالدقائق','Sampled moving minutes'),fmt(result.patterns.movingMs/60000));
+         metric(say('فترات تغير السرعة بالعينات (زيادة / انخفاض)','Sample speed-change intervals (increase / decrease)'),fmt(result.patterns.accelerationIntervals)+' / '+fmt(result.patterns.decelerationIntervals));
+        }else metric(say('أنماط القيادة','Driving patterns'),say('عينات السرعة غير كافية','Insufficient speed samples'));
+       }catch{if(allowed())body.textContent=say('تعذرت قراءة التسجيلات المحفوظة.','Could not read saved captures.')}
       });
      }
      if(cockpit&&index>=3){
