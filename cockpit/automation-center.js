@@ -74,6 +74,18 @@
   }
   return Object.freeze({configure,observe,reset,simulate,history:engine.history,clearHistory:engine.clearHistory});
  }
+ function createNoticeInbox(clock=Date.now){
+ const kinds=Object.freeze({mil:'warning','new-codes':'notice',disconnect:'info','suggest.health':'notice','suggest.maps':'info','suggest.parking':'info'});
+ let rows=[],sequence=0;const last=new Map();
+ function add(kind,at=clock()){
+  const now=clock();
+  if(!Object.hasOwn(kinds,kind)||!Number.isSafeInteger(at)||at>now||now-at>30000)return false;
+  if(last.has(kind)&&at-last.get(kind)<90000)return false;
+  last.set(kind,at);rows.push({id:++sequence,kind,severity:kinds[kind],at,read:false});if(rows.length>30)rows.shift();return true;
+ }
+ function list(filter='all'){return rows.filter(row=>filter==='all'||filter==='unread'&&!row.read||row.severity===filter).map(row=>({...row})).sort((a,b)=>Number(a.read)-Number(b.read)||({warning:3,notice:2,info:1}[b.severity]-{warning:3,notice:2,info:1}[a.severity])||b.at-a.at||b.id-a.id)}
+ return Object.freeze({add,list,read:id=>{const row=rows.find(x=>x.id===id);if(row)row.read=true},clear:()=>{rows=[];last.clear()}});
+}
  function mount(win){
   const doc=win.document,panel=doc?.getElementById('gpsPanel');if(!panel||!core)return;
   const en=()=>doc.documentElement.lang==='en',say=(a,b)=>en()?b:a;
@@ -94,6 +106,12 @@
   const global=el('input');global.type='checkbox';const master=el('label');master.append(global,doc.createTextNode(say(' تفعيل الأتمتة',' Enable automation')));
   const add=el('button',say('إضافة قاعدة','Add rule')),clear=el('button',say('مسح سجل الجلسة','Clear session history'));add.type=clear.type='button';
   controls.append(master,retainLabel,filter,add,clear);section.append(note,controls,rows,status,history);panel.append(section);
+  const inbox=createNoticeInbox(),inboxPanel=el('details'),inboxHeading=el('summary',say('مركز التنبيهات المحلية','Local notification center')),noticeFilter=el('select'),noticeList=el('div');
+  inboxPanel.dataset.localNotificationCenter='true';
+  for(const [v,ar,eng] of [['all','الكل','All'],['unread','غير مقروء','Unread'],['warning','تحذير','Warning'],['notice','ملاحظة','Notice'],['info','معلومة','Info']]){const option=el('option',say(ar,eng));option.value=v;noticeFilter.append(option)}
+  noticeFilter.setAttribute('aria-label',say('تصفية التنبيهات','Filter notices'));
+  const inboxClear=el('button',say('مسح تنبيهات الجلسة','Clear session notices'));inboxClear.type='button';
+  inboxPanel.append(inboxHeading,el('p',say('مراجعة بعد الركن فقط. لا يقرأ المركز إشعارات الهاتف ولا يضيف أصواتًا أو تنبيهات خارجية.','Review while parked. This does not read phone notifications or add sounds or external alerts.')),noticeFilter,noticeList,inboxClear);panel.append(inboxPanel);
   let config=defaults(),stationary=false,storedHistory=[];
   try{const raw=win.localStorage.getItem(KEY);if(raw)config=normalize(JSON.parse(raw))}catch{status.textContent=say('الإعدادات غير متاحة؛ الأتمتة متوقفة.','Settings unavailable; automation is off.')}
   try{if(config.retainHistory)storedHistory=normalizeHistory(JSON.parse(win.localStorage.getItem(HISTORY_KEY)||'[]'));else win.localStorage.removeItem(HISTORY_KEY)}catch{}
@@ -104,6 +122,21 @@
   const running=()=>!doc.hidden&&['drive','autohome'].includes(doc.body?.dataset.runtime)&&!doc.documentElement.dataset.managedCockpitBlocked;
   let stationaryAt=null;
   const editing=()=>running()&&section.open&&panel.open&&stationary&&doc.body.dataset.drivingSafety!=='active'&&stationaryAt!==null&&Date.now()>=stationaryAt&&Date.now()-stationaryAt<=5000;
+  const canReview=()=>running()&&panel.open&&inboxPanel.open&&stationary&&stationaryAt!==null&&Date.now()>=stationaryAt&&Date.now()-stationaryAt<=5000&&doc.body.dataset.drivingSafety!=='active';
+  function drawInbox(){
+   inboxHeading.textContent=say('مركز التنبيهات المحلية','Local notification center')+' ('+inbox.list('unread').length+')';
+   noticeList.replaceChildren();noticeFilter.hidden=inboxClear.hidden=!canReview();
+   if(!canReview())return;
+   const titles={mil:say('لمبة الأعطال مضاءة؛ راجع الفحص بعد الركن','Check-engine light; review while parked'),'new-codes':say('كود محفوظ جديد مقارنة بالفحص السابق','Stored code not seen in previous scan'),disconnect:say('انقطاع محوّل OBD','OBD adapter disconnected')};
+   const severity={warning:say('تحذير','Warning'),notice:say('ملاحظة','Notice'),info:say('معلومة','Info')};
+   const entries=inbox.list(noticeFilter.value||'all');
+   for(const row of entries){const item=el('div'),p=el('p',severity[row.severity]+' · '+(titles[row.kind]||label(row.kind))+' · '+new Date(row.at).toLocaleTimeString(en()?'en-GB':'ar-EG'));item.append(p);
+    if(!row.read){const button=el('button',say('تمت القراءة','Mark read'));button.type='button';button.onclick=()=>{if(canReview()){inbox.read(row.id);drawInbox()}};item.append(button)}noticeList.append(item)}
+   if(!entries.length)noticeList.append(el('p',say('لا توجد تنبيهات مطابقة','No matching notices')));
+  }
+  noticeFilter.onchange=drawInbox;inboxClear.onclick=()=>{if(canReview()){inbox.clear();drawInbox()}};
+  inboxPanel.addEventListener('toggle',drawInbox);
+  win.addEventListener('tabloh-local-notice',e=>{if(running()&&['mil','new-codes','disconnect'].includes(e.detail?.kind)&&inbox.add(e.detail.kind,e.detail.at))drawInbox()});
   function drawHistory(){
    history.replaceChildren();
    if(!editing())return;
@@ -122,7 +155,7 @@
    select.value=value;select.onchange=()=>change(select.value);l.append(select);return l;
   }
   function render(){
-   global.checked=config.enabled;retain.checked=config.retainHistory===true;rows.replaceChildren();
+   drawInbox();global.checked=config.enabled;retain.checked=config.retainHistory===true;rows.replaceChildren();
    controls.hidden=rows.hidden=!editing();
    if(!editing()){history.replaceChildren();return}
    for(const rule of config.rules){
@@ -140,7 +173,7 @@
   retain.onchange=()=>save({...config,retainHistory:retain.checked});filter.onchange=drawHistory;
   add.onclick=()=>{let i=1;while(config.rules.some(r=>r.id==='r'+i))i++;save({...config,rules:[...config.rules,{id:'r'+i,when:'obd.lost',action:'suggest.health',condition:'always',enabled:false}]})};
   clear.onclick=()=>{if(editing()){session.clearHistory();storedHistory=[];persistHistory();drawHistory()}};
-  const receive=(channel,detail)=>{if(running()&&config.enabled)void session.observe(channel,detail).then(results=>{if(config.retainHistory&&results.length){storedHistory=normalizeHistory([...storedHistory,...results]);persistHistory()}if(editing())drawHistory()})};
+  const receive=(channel,detail)=>{if(running()&&config.enabled)void session.observe(channel,detail).then(results=>{if(running()&&config.enabled){for(const row of results)if(row.result==='executed')inbox.add(row.action,row.at);if(results.length)drawInbox()}if(config.retainHistory&&results.length){storedHistory=normalizeHistory([...storedHistory,...results]);persistHistory()}if(editing())drawHistory()})};
   for(const [event,channel] of [['tabloh-obd-readings','obd'],['tabloh-gps-fix','gps'],['tabloh-trip-summary','trip']])win.addEventListener(event,e=>receive(channel,e.detail));
   win.addEventListener('offline',()=>receive('network',false));win.addEventListener('online',()=>receive('network',true));
   win.addEventListener('tabloh-speed',e=>{const x=e.detail,now=Date.now();const next=['gps','obd'].includes(x?.source)&&Number.isFinite(x.kmh)&&x.kmh>=0&&x.kmh<=2&&Number.isSafeInteger(x.timestamp)&&x.timestamp<=now&&now-x.timestamp<=5000;stationaryAt=next?x.timestamp:null;if(next!==stationary){stationary=next;status.textContent='';render()}});
@@ -151,5 +184,5 @@
   if(win.MutationObserver&&doc.body)new win.MutationObserver(render).observe(doc.body,{attributes:true,attributeFilter:['data-driving-safety']});
   receive('network',win.navigator?.onLine);render();
  }
- return Object.freeze({normalize,defaults,createSession,mount,normalizeHistory});
+ return Object.freeze({normalize,defaults,createSession,mount,normalizeHistory,createNoticeInbox});
 });
