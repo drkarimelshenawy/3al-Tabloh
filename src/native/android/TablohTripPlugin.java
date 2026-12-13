@@ -11,8 +11,7 @@ public class TablohTripPlugin extends Plugin {
         try{getActivity().startActivity(new Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));call.resolve();}catch(Exception e){call.reject("battery-settings-unavailable");}
     }
     @PluginMethod public void status(PluginCall call){
-        try{org.json.JSONObject value=TablohTripService.read(getContext());
-            if(!TablohTripService.alive&&"running".equals(value.optString("phase"))){value.put("phase","paused");value.put("interrupted",true);TablohTripService.write(getContext(),"active.json",value);}
+        try{org.json.JSONObject value=TablohTripService.statusRecord(getContext());
             org.json.JSONArray points=value.optJSONArray("points");if(points!=null)value.put("pointCount",points.length());value.remove("points");call.resolve(new JSObject(value.toString()));}catch(Exception e){call.reject("trip-storage-unreadable");}
     }
     @PluginMethod public void trip(PluginCall call){
@@ -49,7 +48,14 @@ public class TablohTripPlugin extends Plugin {
         if(!java.util.Arrays.asList("start","pause","resume","finish","options","navigation").contains(command)){call.reject("invalid-trip-command");return;}
         if(("start".equals(command)||"resume".equals(command))&&getContext().checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION)!=PackageManager.PERMISSION_GRANTED){call.reject("precise-location-required");return;}
         if(("start".equals(command)||"resume".equals(command))&&Build.VERSION.SDK_INT>=33&&getContext().checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED){call.reject("notification-permission-required");return;}
-        if("start".equals(command)){String phase=TablohTripService.read(getContext()).optString("phase");if("running".equals(phase)||"paused".equals(phase)){call.reject("trip-already-active");return;}}
+        if("start".equals(command)){
+            try{
+                org.json.JSONObject saved=TablohTripService.statusRecord(getContext());
+                if(saved.has("error")){call.reject("trip-storage-unreadable");return;}
+                String phase=saved.optString("phase");
+                if("running".equals(phase)||"paused".equals(phase)){call.reject("trip-already-active");return;}
+            }catch(Exception incomplete){call.reject("trip-storage-unreadable");return;}
+        }
         Intent intent=new Intent(getContext(),TablohTripService.class).setAction(command);
         Double lat=call.getDouble("destinationLat"),lon=call.getDouble("destinationLon");
         if(lat!=null&&lon!=null&&Double.isFinite(lat)&&Double.isFinite(lon)&&Math.abs(lat)<=90&&Math.abs(lon)<=180){intent.putExtra("destinationLat",lat.doubleValue());intent.putExtra("destinationLon",lon.doubleValue());}
