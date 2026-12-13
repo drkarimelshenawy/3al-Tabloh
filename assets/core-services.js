@@ -74,10 +74,64 @@ function validateBackup(x,stores,version){if(!x||typeof x!=='object'||Array.isAr
 function isCurrentDocument(d){return !d.superseded&&d.status!=='previous'&&!d.renewedBy}
 function ledger(s){let entries=[],linked=new Map();for(let e of s.exp||[])if(['fuel','maintenance'].includes(e.source)&&e.sourceRef){let k=e.source+':'+e.sourceRef;if(!linked.has(k))linked.set(k,e)}for(let f of s.fuels||[])if(!linked.has('fuel:'+f.id))entries.push({kind:'fuel',amount:Number(f.total||0),date:f.recordedAt,id:f.id});let visits=new Map();for(let m of s.maint||[]){let k=m.visitId||m.id;if(linked.has('maintenance:'+k))continue;let x=visits.get(k)||{kind:'maintenance',amount:0,date:m.recordedAt,id:k};x.amount+=Number(m.total||0);visits.set(k,x)}entries.push(...visits.values());for(let e of s.exp||[]){let linkedKind=['fuel','maintenance'].includes(e.source);if(linkedKind&&e.sourceRef&&linked.get(e.source+':'+e.sourceRef)!==e)continue;entries.push({kind:linkedKind?e.source:'expenses',amount:Number(e.amount||0),date:e.recordedAt,id:e.id})}for(let [key,kind] of [['docs','documents'],['inc','incidents']])for(let r of s[key]||[])entries.push({kind,amount:Number(r.cost||0),date:r.recordedAt||r.createdAt||r.issueDate,id:r.id});return entries}
 function finance(s,start=null,end=null){let entries=ledger(s).filter(x=>(!start||new Date(x.date)>=start)&&(!end||new Date(x.date)<=end)),out={fuel:0,maintenance:0,expenses:0,documents:0,incidents:0,total:0,entries};for(let e of entries){out[e.kind]+=e.amount;out.total+=e.amount}return out}
+function intelligencePeriods(vehicle,sets,now=new Date()){
+ const id=vehicle?.id,today=new Date(now);if(typeof id!=='string'||!id||!Number.isFinite(today.getTime()))return null;
+ today.setHours(0,0,0,0);
+ const shift=(base,n)=>{const d=new Date(base);d.setDate(d.getDate()+n);return d};
+ const middle=shift(today,-30),begin=shift(today,-60);
+ const scoped={};for(const key of ['fuels','maint','exp','docs','inc','odos'])scoped[key]=(Array.isArray(sets?.[key])?sets[key]:[]).filter(x=>x?.vehicleId===id);
+ // Planned/fulfilled placeholders are not paid maintenance records.
+ scoped.maint=scoped.maint.filter(x=>!['planned','fulfilled','generated'].includes(x.status));
+ const validNumber=(x,min=0)=>x!==null&&x!==undefined&&x!==''&&['number','string'].includes(typeof x)&&Number.isFinite(Number(x))&&Number(x)>=min?Number(x):null;
+ const stamp=x=>typeof x==='string'&&validDate(x)?Date.parse(x):NaN;
+ function segment(from,to){
+  const inside=x=>{const t=stamp(x);return Number.isFinite(t)&&t>=+from&&t<+to};
+  const entries=ledger(scoped).filter(e=>inside(e.date));
+  const paid=entries.filter(e=>Number.isFinite(e.amount)&&e.amount>=0);
+  const totals={fuel:0,maintenance:0,total:0};
+  for(const e of paid){totals.total+=e.amount;if(e.kind==='fuel'||e.kind==='maintenance')totals[e.kind]+=e.amount}
+  const rows=scoped.fuels.filter(r=>inside(r.recordedAt));
+  const seen=new Set();let invalid=false;
+  const readings=[];
+  for(const r of rows){
+   const unit=r.fuelType==='غاز طبيعي'?'m3':r.fuelType==='كهرباء'?'kWh':'L';
+   const qty=validNumber(unit==='L'?r.liters:r.quantity),odo=validNumber(r.odometer),at=stamp(r.recordedAt);
+   if(typeof r.id!=='string'||!r.id||seen.has(r.id)||typeof r.fuelType!=='string'||!r.fuelType||qty===null||qty<=0||odo===null||!Number.isSafeInteger(odo)||odo>9999999){invalid=true;continue}
+   seen.add(r.id);readings.push({at,odo,qty,unit,type:r.fuelType,full:r.isFull===true});
+  }
+  readings.sort((a,b)=>a.at-b.at||a.odo-b.odo);
+  let energy=null;
+  if(!invalid&&readings.length>=2&&readings.every((r,i)=>r.type===readings[0].type&&r.unit!=='kWh'&&(!i||r.odo>readings[i-1].odo&&r.at>readings[i-1].at))){
+   const first=readings.findIndex(r=>r.full),last=readings.findLastIndex(r=>r.full);
+   if(first>=0&&last>first){
+    const km=readings[last].odo-readings[first].odo;
+    const quantity=readings.slice(first+1,last+1).reduce((n,r)=>n+r.qty,0);
+    const cycles=readings.slice(first+1,last+1).filter(r=>r.full).length;
+    if(km>0&&quantity>0&&Number.isFinite(quantity/km*100))energy={unit:readings[first].unit,type:readings[first].type,per100:quantity/km*100,km,cycles};
+   }
+  }
+  return {entries:paid.length,invalidCosts:entries.length-paid.length,totals,refuels:rows.length,energy};
+ }
+ const previous=segment(begin,middle),recent=segment(middle,today);
+ const comparable=previous.energy&&recent.energy&&previous.energy.type===recent.energy.type&&previous.energy.unit===recent.energy.unit;
+ const costChange=previous.entries&&recent.entries&&!previous.invalidCosts&&!recent.invalidCosts?recent.totals.total-previous.totals.total:null;
+ return {recent,previous,costChange,consumptionChange:comparable?recent.energy.per100-previous.energy.per100:null};
+}
+function maintenanceUsageEstimate(vehicle,odos,plans,now=Date.now()){
+ const id=vehicle?.id,current=vehicle?.currentOdometer;
+ if(typeof id!=='string'||!id||current==null||current===''||!Number.isSafeInteger(Number(current))||Number(current)<0||!Number.isFinite(now))return null;
+ const rows=(Array.isArray(odos)?odos:[]).filter(x=>x?.vehicleId===id&&typeof x.recordedAt==='string'&&validDate(x.recordedAt)).map(x=>({at:Date.parse(x.recordedAt),km:x.reading==null||x.reading===''?NaN:Number(x.reading)})).filter(x=>x.at>=now-90*86400000&&x.at<=now).sort((a,b)=>a.at-b.at||a.km-b.km);
+ if(rows.length<3||rows.some((r,i)=>!Number.isSafeInteger(r.km)||r.km<0||r.km>9999999||i>0&&r.km<rows[i-1].km))return null;
+ const first=rows[0],last=rows.at(-1),days=(last.at-first.at)/86400000,km=last.km-first.km;
+ if(days<14||now-last.at>14*86400000||last.km!==Number(current)||km<=0)return null;
+ const rate=km/days;
+ const due=(Array.isArray(plans)?plans:[]).filter(x=>x?.vehicleId===id&&x.status==='planned'&&x.nextDueOdometer!=null&&x.nextDueOdometer!==''&&Number.isSafeInteger(Number(x.nextDueOdometer))&&Number(x.nextDueOdometer)>Number(current)).map(x=>Number(x.nextDueOdometer)-Number(current)).sort((a,b)=>a-b)[0];
+ return {kmPerDay:rate,sampleDays:days,remainingKm:due??null,estimatedDays:due===undefined?null:Math.ceil(due/rate)};
+}
 function periodStart(period){let d=new Date();return period==='month'?new Date(d.getFullYear(),d.getMonth(),1):period==='3m'?new Date(d.getFullYear(),d.getMonth()-2,1):period==='year'?new Date(d.getFullYear(),0,1):null}
 function bytes64(a){let s='';for(let b of new Uint8Array(a))s+=String.fromCharCode(b);return btoa(s)}
 function from64(s){return Uint8Array.from(atob(s),c=>c.charCodeAt(0))}
 async function cryptKey(password,salt,iterations){let key=await crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt,iterations},key,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
 async function encryptBackup(data,password){if(password.length<8)throw Error('password-short');let salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),iterations=250000,key=await cryptKey(password,salt,iterations),cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(JSON.stringify(data)));return {format:'3al-tabloh-encrypted',version:1,kdf:'PBKDF2-SHA256',iterations,salt:bytes64(salt),iv:bytes64(iv),ciphertext:bytes64(cipher)}}
 async function decryptBackup(data,password){if(data.version!==1||data.kdf!=='PBKDF2-SHA256'||data.iterations!==250000||typeof data.ciphertext!=='string'||data.ciphertext.length>150000000)throw Error('invalid-encryption-format');let salt=from64(data.salt),iv=from64(data.iv);if(salt.length!==16||iv.length!==12)throw Error('invalid-encryption-format');let key=await cryptKey(password,salt,data.iterations),plain=await crypto.subtle.decrypt({name:'AES-GCM',iv},key,from64(data.ciphertext));return JSON.parse(new TextDecoder().decode(plain))}
-globalThis.TablohCore=Object.freeze({validateDrivers,validDate,calendarDays,safeMedia,validateRow,validateBackup,odometerPoints,validateOdometerTimeline,isCurrentDocument,ledger,finance,periodStart,encryptBackup,decryptBackup});})();
+globalThis.TablohCore=Object.freeze({validateDrivers,validDate,calendarDays,safeMedia,validateRow,validateBackup,odometerPoints,validateOdometerTimeline,isCurrentDocument,ledger,finance,intelligencePeriods,maintenanceUsageEstimate,periodStart,encryptBackup,decryptBackup});})();
