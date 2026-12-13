@@ -79,6 +79,10 @@
    },2200);
   }
  });
+ root.addEventListener('tabloh-active-vehicle',event=>{
+  if(last?.vehicleId&&event.detail?.vehicleId===last.vehicleId)return;
+  clear();last=null;scanBaseline=null;
+ });
  root.addEventListener('tabloh-obd-scan-complete',event=>{
   const scan=event.detail;
   if(doc.hidden||last?.connected!==true||scan?.vehicleId!==last.vehicleId)return;

@@ -16,7 +16,8 @@ function safeSpeed(reading){
 function clean(s){return typeof s==='string'?s.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g,'').replace(/\s+/g,' ').trim().slice(0,112):''}
 if(typeof module==='object'&&module.exports)module.exports={keys,safeSpeed,clean};
 const doc=root.document;if(!doc)return;
-let stage,rail,card,title,value,note,transport,chip,mounted=false,selected='music',speed=null,expire=null,obd=null,buttons=[];
+let stage,rail,card,title,value,note,transport,chip,mounted=false,selected='music',speed=null,expire=null,obd=null,obdVehicle=null,buttons=[];
+let observedOwner=null,ownerObserver=null;
 const en=()=>doc.documentElement.lang==='en';
 const t=(a,b)=>en()?b:a;
 const label=k=>t(...labels[k]);
@@ -63,9 +64,20 @@ function render(){
  transport.hidden=!media?.canPlay;transport.disabled=!media?.canPlay;
  put(transport,media?.playing?t('إيقاف مؤقت','Pause'):t('تشغيل','Play'));
 }
+// Optional owners update asynchronously. Watch just the selected owner's output,
+ // never the map or the companion itself; changing cards releases the observation.
+function watchOwner(){
+ const target=active()?(selected==='health'?stage.querySelector('.smart-obd-drive-notice'):
+  ['prayer','weather'].includes(selected)?stage.querySelector('[data-road-owner="'+selected+'"]'):null):null;
+ if(target===observedOwner)return;
+ ownerObserver?.disconnect();observedOwner=target;
+ if(!target)return;
+ ownerObserver??=new root.MutationObserver(()=>{if(active())render()});
+ ownerObserver.observe(target,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['hidden']});
+}
 function choose(k){
  if(!active()||!Object.hasOwn(labels,k))return;
- selected=k;doc.dispatchEvent(new root.CustomEvent('tabloh-on-the-road-card',{detail:{id:k}}));render();
+ selected=k;doc.dispatchEvent(new root.CustomEvent('tabloh-on-the-road-card',{detail:{id:k}}));watchOwner();render();
 }
 function build(){
  stage=doc.querySelector('.auto-stage');
@@ -86,7 +98,7 @@ function build(){
  return true;
 }
 doc.addEventListener('tabloh-pro-layout-changed',event=>{
- if(event.detail?.layout!=='on-the-road'){mounted=false;render();return}
+ if(event.detail?.layout!=='on-the-road'){mounted=false;watchOwner();render();return}
  if(doc.body.dataset.runtime==='drive'&&build()){mounted=true;choose(selected)}
 });
 root.addEventListener('tabloh-speed',event=>{
@@ -95,15 +107,22 @@ root.addEventListener('tabloh-speed',event=>{
  if(active())render();
 });
 root.addEventListener('tabloh-obd-capabilities',event=>{
- const connected=event.detail?.connected;obd=doc.hidden||typeof connected!=='boolean'?null:connected;
+ const details=event.detail,connected=details?.connected;obd=doc.hidden||typeof connected!=='boolean'?null:connected;
+ obdVehicle=typeof details?.vehicleId==='string'?details.vehicleId:null;
  if(active()&&selected==='health')render();
 });
+root.addEventListener('tabloh-active-vehicle',event=>{
+ if(obdVehicle&&event.detail?.vehicleId===obdVehicle)return;
+ obd=null;obdVehicle=null;
+ if(active()&&selected==='health')root.queueMicrotask(render);
+});
+doc.addEventListener('tabloh-cockpit-ready',()=>{watchOwner();if(active())render()},{once:true});
 for(const name of ['tabloh-media-session','tabloh-native-local-media','tabloh-radio-source'])root.addEventListener(name,()=>{
  if(active()&&['music','radio'].includes(selected))root.queueMicrotask(render);
 });
 for(const name of ['play','pause','ended','emptied','error','loadedmetadata'])
  doc.addEventListener(name,event=>{if(active()&&event.target?.id==='mediaPlayer'&&['music','radio'].includes(selected))render()},true);
-function suspend(){root.clearTimeout(expire);speed=null;obd=null;}
+function suspend(){root.clearTimeout(expire);speed=null;obd=null;obdVehicle=null;ownerObserver?.disconnect();observedOwner=null;}
 doc.addEventListener('visibilitychange',()=>{if(doc.hidden){suspend();render()}else if(active())choose(selected)});
 root.addEventListener('pagehide',suspend);
 root.addEventListener('pageshow',()=>{if(active())choose(selected)});
