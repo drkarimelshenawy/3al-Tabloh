@@ -70,3 +70,45 @@ test('actual dialog defaults to active Garage vehicle and reads after opening on
  select.value='all';select.onchange();assert.equal(dialog.find('bdi').textContent,'2 trips');
  close();assert.equal(dialog.open,false);assert.equal(select.children.length,1);
 });
+
+test('auto trip evidence requires distinct fresh samples over sustained movement',()=>{
+ const {createAutoTripEvidence}=require('../assets/trip-session.js');
+ const gate=createAutoTripEvidence(),base=100000;
+ const sample=(timestamp,kmh=25,source='gps')=>({timestamp,kmh,source});
+ assert.equal(gate.observe(sample(base),base,'car').moving,false);
+ assert.equal(gate.observe(sample(base),base+8000,'car').moving,false);
+ gate.reset();
+ for(let i=0;i<=4;i++)assert.equal(gate.observe(sample(base+i*2000),base+i*2000,'car').moving,i===4);
+ assert.equal(gate.read(base+18001,'car').moving,false);
+ assert.equal(gate.read(base+8000,'other-car').moving,false);
+});
+test('source change, missing or reversed sample and vehicle changes reset movement evidence',()=>{
+ const {createAutoTripEvidence}=require('../assets/trip-session.js');
+ const gate=createAutoTripEvidence(),sample=(timestamp,source='gps')=>({timestamp,kmh:20,source});
+ gate.observe(sample(100000),100000,'car');gate.observe(sample(104000),104000,'car');
+ assert.equal(gate.observe(sample(108000,'obd'),108000,'car').moving,false);
+ assert.equal(gate.observe(sample(112000,'obd'),112000,'other').moving,false);
+ assert.equal(gate.observe(sample(116000,'obd'),116000,'other').moving,false);
+ assert.equal(gate.observe(sample(115000,'obd'),116000,'other').moving,false);
+ assert.deepEqual(gate.observe(null,117000,'other'),{moving:false,stationary:false});
+ assert.equal(gate.observe(sample(100000),120000,'car').moving,false);
+ assert.equal(gate.observe(sample(121000),120000,'car').moving,false);
+});
+test('manual finish rearm needs real sustained stationary samples, not UI repaint time',()=>{
+ const {createAutoTripEvidence}=require('../assets/trip-session.js');
+ const gate=createAutoTripEvidence(),base=100000;
+ const sample=timestamp=>({source:'obd',timestamp,kmh:0});
+ gate.observe(sample(base),base,'car');
+ assert.equal(gate.observe(sample(base),base+30000,'car').stationary,false);
+ for(let i=0;i<=6;i++)assert.equal(gate.observe(sample(base+i*5000),base+i*5000,'car').stationary,i===6);
+ gate.reset();assert.equal(gate.read(base+30000,'car').stationary,false);
+});
+test('production trip gate uses selected source acquisition timestamp and checks foreground and vehicle',()=>{
+ const fs=require('node:fs'),path=require('node:path');
+ const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
+ assert.ok(read('cockpit/speed-source.js').includes('timestamp:readings[current.source].timestamp'));
+ const trip=read('assets/trip-session.js');
+ assert.ok(trip.includes("doc.body.dataset.runtime==='drive'&&prefs.autoStart&&!doc.hidden"));
+ assert.ok(trip.includes("autoEvidence.read(Date.now(),expectedVehicleId).moving"));
+ assert.ok(trip.includes("request('start',true,vehicleId)"));
+});
