@@ -136,3 +136,16 @@ test('selected file is opt-in for scheduled prayer and releases gain on cancella
  assert.equal(p.tones[0].frequency,520);
  p.root.TablohMediaStreams.cancelPrayerReminder();
 });
+
+test('maintenance sound is eligible only for explicitly due records for the active vehicle',()=>{
+ const {manualMaintenanceDue}=require('../cockpit/media-streams.js');
+ const vehicle={id:'v1',currentOdometer:10000},today='2026-12-13',now=Date.UTC(2026,11,13);
+ const row={id:'one',vehicleId:'v1',status:'planned',nextDueOdometer:10000};
+ const records=[row,{...row,id:'two',nextDueOdometer:null,nextDueDate:'2026-12-13'},
+  {...row,id:'other',vehicleId:'v2'},{...row,id:'estimated',estimated:true},
+  {...row,id:'uncalibrated',smartKey:'engineOil'},{...row,id:'done',status:'fulfilled'},
+  {...row,id:'future',nextDueOdometer:10001,nextDueDate:'2026-12-14'},{...row,id:'snoozed'}];
+ assert.deepEqual(manualMaintenanceDue(vehicle,records,{'maint:snoozed':{until:now+1000}},today,now).map(x=>x.id),['one','two']);
+ assert.deepEqual(manualMaintenanceDue({id:'v1',currentOdometer:''},[row],{},today,now),[]);
+ assert.deepEqual(manualMaintenanceDue(vehicle,[{...row,nextDueOdometer:null,nextDueDate:'2026-02-31'}],{},today,now),[]);
+});
