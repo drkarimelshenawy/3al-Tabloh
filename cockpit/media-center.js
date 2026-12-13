@@ -101,16 +101,20 @@
     :state?.error==='LOCAL_PLAYER_UNAVAILABLE'?say('الاتصال بالمشغّل المحلي مش متاح حاليًا. حاول تفتح مركز الوسائط تاني.','The local player connection is unavailable. Try reopening the Media Center.')
     :state?.error?say('تعذر تشغيل الملف الصوتي','The selected audio could not be played'):'';
    const note=node('p','obd-settings-note',sourceNotice);note.id='media-center-native-note';note.setAttribute('role','status');
+   const remember=node('input');remember.type='checkbox';remember.disabled=doc.body.dataset.drivingSafety==='active';
+   const label=node('label','obd-settings-note');label.append(remember,node('span','',say(' احتفظ بصلاحية الملفات المختارة للجلسة القادمة (اختياري).',' Remember selected file access for the next session (optional).')));host.append(label);
+   const reportSelection=result=>{if(result.rememberDenied){const active=doc.getElementById('media-center-native-note');if(active)active.textContent=say('أندرويد لم يسمح بحفظ الصلاحية. الاختيار الحالي مؤقت.','Android did not allow persistent access. The current selection is temporary.')}};
    const choose=node('button','obd-button obd-quiet',say('اختيار ملفات صوتية','Choose audio files'));choose.type='button';
    choose.disabled=doc.body.dataset.drivingSafety==='active';
-   choose.onclick=()=>void native.choose().catch(()=>{note.textContent=say('تعذر اختيار الملفات','Could not choose audio files')});
+   choose.onclick=()=>void native.choose(remember.checked).then(reportSelection).catch(()=>{const active=doc.getElementById('media-center-native-note');if(active)active.textContent=say('تعذر اختيار الملفات','Could not choose audio files')});
    transport.append(choose);
    if(typeof native.chooseFolder==='function'){
     const folder=node('button','obd-button obd-quiet',say('اختيار مجلد صوتيات','Choose audio folder'));
     folder.type='button';folder.disabled=choose.disabled;
     folder.title=say('الملفات الصوتية داخل المجلد فقط، ولو أندرويد أظهر وحدة USB تقدر تختار مجلد منها.','Direct audio files only. Pick from USB if Android shows it.');
-    folder.onclick=()=>void native.chooseFolder().then(result=>{
-     if(result.limited){
+    folder.onclick=()=>void native.chooseFolder(remember.checked).then(result=>{
+     reportSelection(result);
+     if(result.limited&&!result.rememberDenied){
       const activeNote=doc.getElementById('media-center-native-note');
       if(activeNote)activeNote.textContent=say('اتحمّل جزء من المجلد: لحد ٣٠ ملف صوتي من أول ٢٥٠ عنصر.','Partial folder: up to 30 audio files from the first 250 entries.');
      }
@@ -123,6 +127,12 @@
     });
     transport.append(folder);
    }
+   if(state?.remembered){
+    const restore=node('button','obd-button obd-quiet',say('استرجع القائمة بدون تشغيل','Restore queue without playing'));restore.type='button';restore.disabled=choose.disabled||state.loaded;
+    restore.onclick=()=>void native.restoreRemembered().catch(()=>{const active=doc.getElementById('media-center-native-note');if(active)active.textContent=say('القائمة مش متاحة دلوقتي. وصل وحدة التخزين أو اختار الملفات من جديد.','Queue unavailable. Reconnect storage or select the files again.')});transport.append(restore);
+    const forget=node('button','obd-button obd-quiet',say('امسح القائمة والصلاحيات المحفوظة','Forget saved queue and access'));forget.type='button';forget.disabled=choose.disabled;
+    forget.onclick=()=>void native.forgetRemembered().catch(()=>{const active=doc.getElementById('media-center-native-note');if(active)active.textContent=say('تعذر حذف الصلاحيات','Could not forget access')});transport.append(forget);
+   }
    if(state?.loaded){
     const stop=node('button','obd-button obd-quiet',say('إيقاف التشغيل المحلي','Stop local playback'));stop.type='button';
     stop.onclick=()=>void native.command('stop').catch(()=>{note.textContent=say('تعذر إيقاف المشغّل','Could not stop playback')});
@@ -134,6 +144,7 @@
    host.append(node('p','obd-settings-note',outputs.available&&outputs.devices.length?
     say('مخارج يراها أندرويد (مش المخرج النشط): ','Outputs reported by Android (not the active route): ')+outputs.devices.map(type=>routeLabels[type]).join(' · '):
     say('قائمة مخارج الصوت غير متاحة حاليًا.','Audio output availability is not reported right now.')));
+   if(outputs.expected?.length)host.append(node('p','obd-settings-note',say('المخرج المتوقع حسب سياسة أندرويد (مش قياس فعلي): ','Expected media route from Android policy (not measured): ')+outputs.expected.map(type=>routeLabels[type]).join(' · ')));
    host.append(note);
   }
   host.append(transport);
