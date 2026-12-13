@@ -2581,7 +2581,7 @@
    // Keep the arrival result visible; background noise cannot restart directions.
    if(p.arrived){cancelMapFollow(true);clearTripSession();pauseAutoTrip();guiding=false;nativeMap?.preview();following=false;stage.classList?.remove('tabloh-guiding');calculate.hidden=false;start.disabled=true;stopButton.hidden=false}
   }
-  let nativeVoice,nativeVoiceListener,webVoice;
+  let nativeVoice,nativeVoiceStateListener=null,nativeVoiceListener,webVoice;
   function voiceUnavailable(){
    navMetrics.lastError='voice-unavailable';
    status.textContent=say('الصوت غير متاح؛ التعليمات المكتوبة مستمرة.','Voice unavailable; written guidance remains active.');
@@ -2597,7 +2597,10 @@
      if(!nativeVoice){
       nativeVoice=root.TablohDriveNative?.plugin('TablohNavigation')||cap.registerPlugin('TablohNavigation');
       nativeVoiceListener=nativeVoice.addListener?.('navigationVoiceError',()=>{if(guiding&&voiceMode!=='mute')voiceUnavailable()});
+      nativeVoiceStateListener=nativeVoice.addListener?.('navigationVoiceState',event=>root.TablohMediaStreams?.nativeGuidanceState?.(event));
      }
+     await nativeVoiceStateListener?.catch?.(()=>{});
+     if(doc.hidden||!guiding||voiceMode==='mute')return;
      await nativeVoice.speak({text:words,lang:en?'en':'ar-EG',volume,offline:offlineMode||root.navigator.onLine===false});
     }else if(root.speechSynthesis&&root.TablohGuidanceAudio){
      webVoice??=root.TablohGuidanceAudio.create({synthesis:root.speechSynthesis,
@@ -2614,7 +2617,7 @@
   root.addEventListener('tabloh-media-levels-change',event=>{
    if(event.detail?.levels?.guidance===0)cancelVoice();
   });
-  root.addEventListener('pagehide',()=>{cancelVoice();nativeVoiceListener?.then(listener=>listener.remove()).catch(()=>{})});
+  root.addEventListener('pagehide',()=>{cancelVoice();nativeVoiceListener?.then(listener=>listener.remove()).catch(()=>{});nativeVoiceStateListener?.then(listener=>listener.remove()).catch(()=>{});root.TablohMediaStreams?.clearNativeGuidance?.()});
   function ensureLocation(prompt=true){
    if(!enabled||doc.hidden)return;
    const gps=root.TablohGpsScreen;
