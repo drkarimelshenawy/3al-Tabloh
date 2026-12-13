@@ -174,7 +174,7 @@ const path=require('node:path'),http=require('node:http');
   const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLbtAAAAABJRU5ErkJggg==','base64');
   let tiles=0;
   await native.route('https://tile.openstreetmap.org/**',route=>{tiles++;return route.fulfill({contentType:'image/png',body:png})});
-  await native.route('**/cockpit/index.html?mode=drive',async route=>{
+  await native.route('**/cockpit/index.html?mode=drive*',async route=>{
    const response=await route.fetch();
    let html=await response.text();
    if(!/src="cockpit-v4\.js(?:\?[^"]*)?"/.test(html))html=html.replace('</head>','<link rel="stylesheet" href="cockpit-v4.css"><script src="integration-live.js" defer></script><script src="cockpit-v4.js" defer></script></head>');
@@ -252,7 +252,8 @@ const path=require('node:path'),http=require('node:http');
   // While stationary the last reliable course may be retained; never adopt GPS yaw.
   const stopped=await mini.locator('.tabloh-vehicle-arrow').evaluate(el=>({hidden:el.hidden,angle:parseFloat(el.style.transform.replace('rotate(',''))}));
   assert.ok(stopped.hidden||Math.abs(stopped.angle-turn)<5);
-  await native.evaluate(()=>gpsMock.refresh({timestamp:Date.now(),coords:{latitude:30.0406,longitude:31.2306,accuracy:12,speed:4,heading:38}}));
+  // The Android bridge reports GPS course separately from phone heading.
+  await native.evaluate(()=>gpsMock.refresh({timestamp:Date.now(),coords:{latitude:30.0406,longitude:31.2306,accuracy:12,speed:4,heading:90,course:38}}));
   await mini.locator('.tabloh-vehicle-arrow:not([hidden])').waitFor();
   const compass=mini.locator('.tabloh-map-compass');
   // Preview orientation is user-controlled; guidance locks heading-up in the separate replay suite.
@@ -278,7 +279,7 @@ const path=require('node:path'),http=require('node:http');
    const positions=new Set();
    const observer=new MutationObserver(()=>positions.add(el.style.transform));
    observer.observe(el,{attributes:true,attributeFilter:['style']});
-   gpsMock.refresh({timestamp:Date.now(),coords:{latitude:30.041,longitude:31.231,accuracy:10,speed:4,heading:43}});
+   gpsMock.refresh({timestamp:Date.now(),coords:{latitude:30.041,longitude:31.231,accuracy:10,speed:4,heading:90,course:43}});
    try{
     const limit=performance.now()+1500;
     while(positions.size<4&&performance.now()<limit)await new Promise(requestAnimationFrame);
@@ -307,11 +308,13 @@ const path=require('node:path'),http=require('node:http');
   await native.route('https://photon.komoot.io/reverse?**',route=>{
    const query=new URL(route.request().url()).searchParams;
    assert.equal(query.get('osm_tag'),'amenity:fuel');
-   assert.ok(Math.abs(Number(query.get('lat'))-30.041)<.0005);
-   assert.ok(Math.abs(Number(query.get('lon'))-31.231)<.0005);
+   // The nearby service deliberately receives a rounded location for privacy.
+   assert.equal(query.get('lat'),(30.041).toFixed(2));
+   assert.equal(query.get('lon'),(31.231).toFixed(2));
    return route.fulfill({json:{features:[{geometry:{type:'Point',coordinates:[31.2345,30.041]},properties:{name:'Test Fuel',osm_key:'amenity',osm_value:'fuel'}}]}});
   });
   await native.locator('.tabloh-map-destination').click();
+  await native.locator('.tabloh-nav-nearby > summary').filter({hasText:'Nearby places'}).click();
   await native.getByRole('button',{name:'Fuel station',exact:true}).click();
   await native.getByRole('button',{name:/Test Fuel/}).click();
   assert.equal(await native.locator('#navDestination').inputValue(),'Test Fuel');
@@ -331,7 +334,7 @@ const path=require('node:path'),http=require('node:http');
   await locate.waitFor();
   await locate.click();
   await native.waitForFunction(()=>gpsMock.watches===3&&gpsMock.clears===2);
-  await native.evaluate(()=>gpsMock.refresh({timestamp:Date.now(),coords:{latitude:30.042,longitude:31.232,accuracy:10,speed:4,heading:45}}));
+  await native.evaluate(()=>gpsMock.refresh({timestamp:Date.now(),coords:{latitude:30.042,longitude:31.232,accuracy:10,speed:4,heading:90,course:45}}));
   await liveLarge.locator('.tabloh-vehicle-marker .tabloh-vehicle-arrow:not([hidden])').waitFor();
   assert.equal(await native.locator('#navDestination').inputValue(),'QA station');
   await native.locator('#navigationPanel .tabloh-map-back').click();
@@ -343,23 +346,6 @@ const path=require('node:path'),http=require('node:http');
   assert.equal(await native.locator('#navExternal').evaluate(p=>p.open),false);
   assert.equal(await native.locator('#navSettingsDialog').evaluate(p=>p.open),false);
   assert.equal(await native.getByRole('button',{name:'Start guidance',exact:true}).count(),0);
-  await native.locator('#navExternal summary').first().click();
-  await native.locator('#navDestination').fill('30.049196,31.370129');
-  await native.getByRole('link',{name:'Open Waze',exact:true}).click();
-  await native.getByText('Android could not open Waze.',{exact:false}).waitFor();
-  const wazeHref=new URL(await native.locator('#navWazeWeb').getAttribute('href'));
-  assert.equal(wazeHref.searchParams.get('ll'),'30.049196,31.370129');
-  assert.deepEqual(await native.evaluate(()=>wazeMock.calls),[{provider:'waze',destination:'30.049196,31.370129'}]);
-  await native.evaluate(()=>wazeMock.error='INVALID_DESTINATION');
-  await native.locator('#navDestination').fill('Alexandria');
-  await native.getByRole('link',{name:'Open Waze',exact:true}).click();
-  await native.getByText('Invalid destination.',{exact:false}).waitFor();
-  assert.equal(await native.locator('#navWazeWeb').isVisible(),false);
-  await native.getByRole('button',{name:'Navigation settings',exact:true}).click();
-  const settings=native.locator('#navSettingsDialog');
-  await settings.waitFor();
-  await settings.getByRole('button',{name:/Full guidance/}).waitFor();
-  await settings.getByRole('button',{name:'Close',exact:true}).click();
   // A valid route should be visible even with a stopped vehicle and no heading.
   const from=[31.232,30.042],turnPoint=[31.232,30.0422],end=[31.2312,30.0422];
   await native.route('https://router.project-osrm.org/route/**',r=>r.fulfill({json:{
@@ -369,7 +355,6 @@ const path=require('node:path'),http=require('node:http');
     {distance:0,maneuver:{type:'arrive',location:end}}
    ]}]}]
   }}));
-  await native.locator('#navigationPanel .tabloh-map-expand-action').click();
   await liveLarge.waitFor();
   await native.evaluate(()=>gpsMock.refresh({timestamp:Date.now(),coords:{latitude:30.042,longitude:31.232,accuracy:6,speed:0,heading:null}}));
   await native.locator('.tabloh-map-destination').click();
@@ -377,8 +362,7 @@ const path=require('node:path'),http=require('node:http');
   await native.getByRole('button',{name:'Search destination',exact:true}).click();
   await native.getByRole('button',{name:'Directions',exact:true}).click();
   await native.locator('.tabloh-nav-guidance[data-mode=preview]').waitFor();
-  await native.locator('.tabloh-full-plan-action').getByText('Start',{exact:true}).waitFor();
-  await native.locator('.tabloh-full-plan-action').click();
+  await native.locator('.tabloh-full-plan-action').filter({hasText:/^Start$/}).click();
   await native.locator('.tabloh-nav-guidance[data-mode=live]').waitFor();
   await liveLarge.locator('.tabloh-vehicle-marker').waitFor();
   await native.waitForFunction(()=>{
@@ -399,6 +383,25 @@ const path=require('node:path'),http=require('node:http');
    for(let i=0;i<5;i++)window.dispatchEvent(new CustomEvent('tabloh-speed-reading',{detail:{source:'gps',producer:'watch',kmh:0,timestamp:Date.now()-8000+i*2000}}));
   });
   assert.equal(await native.locator('.parked-video-entry,.parked-video-panel,script[src="parked-video.js"]').count(),0);
+  // The card button opens the expanded map. External links are in the compact panel.
+  await native.goto(base+'?mode=drive&panel=navigation');
+  await native.locator('#navigationPanel[open] #navExternal > summary').click();
+  await native.locator('#navDestination').fill('30.049196,31.370129');
+  await native.getByRole('link',{name:'Open Waze',exact:true}).click();
+  await native.getByText('Android could not open Waze.',{exact:false}).waitFor();
+  const wazeHref=new URL(await native.locator('#navWazeWeb').getAttribute('href'));
+  assert.equal(wazeHref.searchParams.get('ll'),'30.049196,31.370129');
+  assert.deepEqual(await native.evaluate(()=>wazeMock.calls),[{provider:'waze',destination:'30.049196,31.370129'}]);
+  await native.evaluate(()=>wazeMock.error='INVALID_DESTINATION');
+  await native.locator('#navDestination').fill('Alexandria');
+  await native.getByRole('link',{name:'Open Waze',exact:true}).click();
+  await native.getByText('Invalid destination.',{exact:false}).waitFor();
+  assert.equal(await native.locator('#navWazeWeb').isVisible(),false);
+  await native.locator('#navigationPanel').getByRole('button',{name:'Navigation settings',exact:true}).click();
+  const settings=native.locator('#navSettingsDialog');
+  await settings.waitFor();
+  await settings.getByRole('button',{name:/Full guidance/}).waitFor();
+  await settings.getByRole('button',{name:'Close',exact:true}).click();
   assert.deepEqual(nativeErrors,[]);
   await native.close();
   const preview=await browser.newPage({viewport:{width:390,height:844}});

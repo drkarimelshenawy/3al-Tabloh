@@ -23,6 +23,7 @@ const path=require('node:path'),http=require('node:http');
    navigator.geolocation.getCurrentPosition=ok=>setTimeout(()=>ok(make(31.2,30.03,90,0)),0);
    navigator.geolocation.watchPosition=ok=>{listeners.set(++seq,ok);setTimeout(()=>ok(make(31.2,30.03,90,0)),0);return seq};
    navigator.geolocation.clearWatch=id=>listeners.delete(id);
+   globalThis.activeNavigationWatches=()=>listeners.size;
    globalThis.driveTestFix=(lon,lat,heading,speed)=>{if(!listeners.size)throw Error('No active navigation GPS watch');for(const ok of listeners.values())ok(make(lon,lat,heading,speed))};});
   page.on('dialog',dlg=>dlg.accept());
   await page.route('**/*',r=>r.request().url().startsWith(origin)?r.continue():r.abort());
@@ -89,13 +90,16 @@ const path=require('node:path'),http=require('node:http');
   if(process.env.TABLOH_MENU_CAPTURES)await page.screenshot({path:path.join(process.env.TABLOH_MENU_CAPTURES,'compact-turn-1024.png')});
   assert.equal(await compass.isDisabled(),true,'heading-up is locked during guidance');
   await panel.locator('.tabloh-map-route-action').click();await page.waitForFunction(()=>!document.querySelector('#navJourney').classList.contains('tabloh-guiding'));
-  await page.evaluate(()=>driveTestFix(31.20025,30.03,90,0));
+  await page.waitForFunction(()=>activeNavigationWatches()===0);
+  // Stop releases the watch. Recenter explicitly requests a fresh stationary fix.
+  await panel.locator('.tabloh-map-location-control').getByRole('button',{name:'My location',exact:true}).click();
+  await page.waitForFunction(()=>activeNavigationWatches()>0);
   await compass.waitFor();
   await page.waitForFunction(()=>!document.querySelector('.tabloh-map-compass')?.disabled);
   if(await compass.getAttribute('aria-pressed')==='true')await compass.click();
   assert.equal(await compass.getAttribute('aria-pressed'),'false');
   await compass.click();assert.equal(await compass.getAttribute('aria-pressed'),'true');
-  await panel.locator('.leaflet-control-zoom-in').click();await panel.locator('.tabloh-map-location-control button').click();
+  await panel.locator('.leaflet-control-zoom-in').click();await panel.locator('.tabloh-map-location-control').getByRole('button',{name:'My location',exact:true}).click();
   assert.equal(await page.evaluate(()=>TablohPlatform.handleBack()),'map-card');await panel.waitFor({state:'hidden'});await page.locator('.auto-nav').waitFor();
   assert.deepEqual(errors,[]);console.log('PASS roadside choice, nearby search, favorite, route preview, Start, turn, compass, zoom, recenter, Stop and Android Back with synthetic GPS and services.');
  } finally {await browser?.close();server.close()}

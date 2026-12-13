@@ -777,7 +777,18 @@
    if(!safe()||!enable())return;
    cancelMapFollow(true);
    const fix=freshMapFix();
-   if(fix){clearRetry();centerOnPosition([fix.point[1],fix.point[0]]);return}
+   if(fix){
+    clearRetry();
+    const point=lastKnown||fix.point;
+    if(!guiding){
+     // A drag can interrupt the marker animation before it reaches the latest displayed fix.
+     cancelMotion();
+     if(nativeMap)nativeMap.vehicle(point,false);
+     else paintMarker(point);
+    }
+    centerOnPosition([point[1],point[0]]);
+    return;
+   }
    if(recenterPending)return;
    clearRetry();cancelLocationWait();
    following=true;recenterPending=true;

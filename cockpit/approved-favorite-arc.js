@@ -30,7 +30,7 @@ function mount(){
   toggle.textContent=value?t('قوس العداد: مفعّل','Gauge arc: On'):t('قوس العداد: متوقف','Gauge arc: Off');
   box.classList.toggle('favorite-arc-enabled',value);
   stage.hidden=!value;
-  if(value)layout(0,true);
+  rebuild();
  }
  toggle.onclick=()=>{if(!allowed())return;setEnabled(!enabled);try{root.localStorage.setItem(key,enabled?'on':'off')}catch{}};
  root.addEventListener('storage',e=>{if(e.key===key)setEnabled(read())});
@@ -64,6 +64,7 @@ function mount(){
   }
  }
  function rebuild(){
+  if(!enabled){buttons.replaceChildren();return}
   const selectedLabel=items[selected]?.label,oldFocus=buttons.contains(doc.activeElement);
   items=[...source.querySelectorAll(':scope > button')].map(original=>{
    const b=create('button','favorite-arc-app');b.type='button';
@@ -120,7 +121,7 @@ function mount(){
  if(typeof root.ResizeObserver==='function')new root.ResizeObserver(()=>layout()).observe(stage);
  root.addEventListener('resize',()=>layout(),{passive:true});
  new root.MutationObserver(rebuild).observe(source,{childList:true,subtree:true});
- setEnabled(enabled);rebuild();
+ setEnabled(enabled);
 }
 if(!doc)return;
 function possible(){

@@ -142,6 +142,17 @@ const path=require('node:path'),http=require('node:http');
     const back=page.locator('#navigationPanel .tabloh-map-back');assert.ok((await back.boundingBox()).height>=44);
     await back.click();
    }
+   if(mode==='drive'&&width===390&&height===844&&lang==='en'){
+    await page.goto(base+'?mode=drive&panel=navigation');
+    const title=page.getByRole('heading',{name:'Navigation & directions',exact:true});
+    await title.waitFor();
+    assert.ok(await title.evaluate(el=>{
+     const range=document.createRange();
+     range.selectNodeContents(el);
+     const lines=range.getClientRects(),bounds=el.getBoundingClientRect();
+     return lines.length===1&&lines[0].left>=bounds.left-1&&lines[0].right<=bounds.right+1;
+    }),key+' navigation title must fit on one line');
+   }
    assert.deepEqual(errors,[],key);await page.close();
   }
   }));

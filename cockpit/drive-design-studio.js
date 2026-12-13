@@ -47,11 +47,14 @@ function apply(doc,state){
 }
 function init(){
  const doc=root.document,studio=doc?.getElementById('driveStudio');
- if(!studio)return;
- const ar=doc.documentElement.lang!=='en';
- const say=(arabic,english)=>ar?arabic:english;
  let storage=null;try{storage=root.localStorage}catch{}
  let state=read(storage||{getItem:()=>null});
+ if(!studio){
+  if(doc.body.dataset.runtime)apply(doc,state);
+  return;
+ }
+ const ar=doc.documentElement.lang!=='en';
+ const say=(arabic,english)=>ar?arabic:english;
  const status=doc.getElementById('driveStudioStatus');
  const label=doc.getElementById('driveStudioCurrent');
  const reset=doc.getElementById('driveStudioReset');
