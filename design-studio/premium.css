@@ -145,3 +145,5 @@ header p{margin:.25rem 0;font-size:.84rem}
   clip-path:polygon(0 45%,24% 30%,50% 58%,75% 31%,100% 42%,100% 100%,0 100%);
 }
 .preview[data-performance=performance] .panel { box-shadow:none; }
+/* The existing artwork includes dark lettering; give it a neutral plate. */
+.brand{background:#edf3f9;padding:4px}

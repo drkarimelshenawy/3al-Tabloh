@@ -17,6 +17,10 @@
  minimal:['#10151e','#1a222e','#edf1f2','#ffffff'],
  retro:['#1c1912','#322b20','#f4efdf','#fff9e9']
  });
+ const lightAccents=freeze({
+  signature:'#1262b3',luxury:'#856018',motorsport:'#b02923',future:'#087485',minimal:'#505e77',retro:'#805814',
+  ocean:'#125d93',emerald:'#116c4a',titanium:'#4d6578',amber:'#85590d',red:'#a92c31',graphite:'#52606e',sand:'#725629'
+ });
  const modes=freeze(['automatic','light','dark-blue','amoled']), gauges=freeze(['theme','ring','analog','digital','linear','minimal','motorcycle','dual','hud','luxury-analog','retro-analog']), clocks=freeze(['digital','analog','large','minimal','luxury','sport','retro','future','dual','vehicle']), layouts=freeze({app:freeze(['original']),drive:freeze(['legacy','navigation','digital','hybrid','focus']),autohome:freeze(['original','classic','smart','apps','minimal'])});
  const variants=freeze({ocean:'#1676bb',emerald:'#16865c',titanium:'#8696a5',amber:'#be812a',red:'#d94343',graphite:'#697681',sand:'#a98759'});
  const vehicles=freeze({sedan:freeze({type:'car',ar:'سيدان',en:'Generic Sedan'}),hatchback:freeze({type:'car',ar:'هاتشباك',en:'Generic Hatchback'}),suv:freeze({type:'car',ar:'دفع رباعي',en:'Generic SUV'}),coupe:freeze({type:'car',ar:'كوبيه',en:'Generic Coupe'}),pickup:freeze({type:'car',ar:'بيك أب',en:'Generic Pickup'}),van:freeze({type:'car',ar:'فان',en:'Generic Van'}),wagon:freeze({type:'car',ar:'ستيشن',en:'Generic Wagon'}),scooter:freeze({type:'motorcycle',ar:'سكوتر',en:'Generic Scooter'}),motorcycle:freeze({type:'motorcycle',ar:'موتوسيكل',en:'Generic Motorcycle'}),sportbike:freeze({type:'motorcycle',ar:'موتوسيكل رياضي',en:'Generic Sport Bike'}),cruiser:freeze({type:'motorcycle',ar:'كروزر',en:'Generic Cruiser'}),adventure:freeze({type:'motorcycle',ar:'مغامرات',en:'Generic Adventure Bike'})});
@@ -33,7 +37,7 @@
  function resolve(raw,systemDark=false){
   const p=normalize(raw),t=themes[p.theme],mode=p.display==='automatic'?(systemDark?'dark-blue':'light'):p.display;
   const dark=mode!=='light', palette=palettes[p.theme];
-  return freeze({mode,theme:p.theme,background:mode==='amoled'?'#000000':dark?palette[0]:palette[2],surface:mode==='amoled'?'#101010':dark?palette[1]:palette[3],ink:dark?'#f4f7fa':'#142c43',muted:dark?'#b8c9d8':'#4c6175',accent:p.variant==='default'?t.accent:variants[p.variant],radius:t.radius,gauge:p.gauge==='theme'?t.face:p.gauge,danger:dark?'#ff8a89':'#ad2222',warning:dark?'#ffd17c':'#805000',success:dark?'#84e4b1':'#126b42',motion:p.reducedMotion||p.performance==='performance'?0:160});
+  return freeze({mode,theme:p.theme,background:mode==='amoled'?'#000000':dark?palette[0]:palette[2],surface:mode==='amoled'?'#101010':dark?palette[1]:palette[3],ink:dark?'#f4f7fa':'#142c43',muted:dark?'#b8c9d8':'#4c6175',accent:dark?(p.variant==='default'?t.accent:variants[p.variant]):lightAccents[p.variant==='default'?p.theme:p.variant],radius:t.radius,gauge:p.gauge==='theme'?t.face:p.gauge,danger:dark?'#ff8a89':'#ad2222',warning:dark?'#ffd17c':'#805000',success:dark?'#84e4b1':'#126b42',motion:p.reducedMotion||p.performance==='performance'?0:160});
  }
  const key='3al-tabloh:design-studio:prototype:v1';
  function store(storage){

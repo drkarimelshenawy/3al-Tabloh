@@ -4,3 +4,16 @@ test('draft, cancellation, save and reload',()=>{const m=new Map(),storage={getI
 test('failed save retains previous state and draft',()=>{const s=c.store({getItem:()=>null,setItem:()=>{throw Error('quota')}});s.begin();s.change({theme:'retro'});a.throws(()=>s.save());a.equal(s.get().theme,'signature');a.equal(s.preview().theme,'retro')});
 test('preset is data only and preserves independent choices',()=>{const p=c.applyPackage({display:'light'},'motorcycle');a.equal(p.vehicle,'motorcycle');a.equal(p.display,'light');const raw=c.exportPreset({...p,VIN:'secret'});a.ok(!raw.includes('secret'));a.deepEqual(c.importPreset(raw),p);a.throws(()=>c.importPreset('{"version":2}'));a.throws(()=>c.importPreset('x'.repeat(8193)))});
 test('semantic status colors independent of visual theme',()=>{a.equal(c.resolve({theme:'retro',display:'light'}).danger,c.resolve({theme:'motorsport',display:'light'}).danger);a.equal(c.resolve({performance:'performance'}).motion,0)});
+
+test('light instrument accents contrast with the preview panel', () => {
+  const luminance = hex => hex.slice(1).match(/../g)
+    .map(channel => parseInt(channel, 16) / 255)
+    .map(channel => channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4)
+    .reduce((total, channel, i) => total + channel * [0.2126, 0.7152, 0.0722][i], 0);
+  for (const theme of Object.keys(c.themes)) {
+    for (const variant of ['default', ...Object.keys(c.variants)]) {
+      const {accent,surface} = c.resolve({theme,variant,display:'light'});
+      a.ok((luminance(surface)+0.05)/(luminance(accent)+0.05) >= 3, theme + ':' + variant);
+    }
+  }
+});
