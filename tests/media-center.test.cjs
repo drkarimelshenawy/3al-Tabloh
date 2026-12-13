@@ -11,7 +11,7 @@ test('with nothing playing every source is named and the screen is empty',()=>{
  assert.match(view.queue.note,/No queue source/);
 });
 test('another app session becomes now playing with its package named',()=>{
- const view=center.build({session:{id:'s1',packageName:'com.spotify.music',title:'Song',artist:'Artist',playing:true},supported:true,lang:'en'});
+ const view=center.build({session:{id:'s1',packageName:'com.spotify.music',title:'Song',artist:'Artist',playing:true,canPause:true,canNext:true,canPrevious:true},supported:true,lang:'en'});
  assert.equal(view.nowPlaying.title,'Song');
  assert.equal(view.nowPlaying.app,'com.spotify.music');
  assert.equal(view.nowPlaying.playing,true);
@@ -59,4 +59,10 @@ test('manual internet radio is not a local file or FM and does not enable skip',
  assert.equal(view.sources.find(s=>s.id==='internet-radio').state,'playing');
  assert.equal(view.sources.find(s=>s.id==='fm').state,'unsupported');
  assert.equal(view.transport.find(s=>s.action==='next').enabled,false);
+});
+
+test('external transport is enabled only for the actions reported by the current session',()=>{
+ const view=center.build({supported:true,session:{title:'Track',playing:true,canPause:true,canNext:false},lang:'en'});
+ assert.deepEqual(view.transport.map(x=>[x.action,x.enabled]),[['previous',false],['play',true],['next',false]]);
+ assert.ok(center.build({supported:true}).transport.every(x=>!x.enabled));
 });
