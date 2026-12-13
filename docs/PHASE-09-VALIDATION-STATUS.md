@@ -34,3 +34,7 @@ No hardware, live Google Drive or live AppCore result is asserted here.
 - §14: temporary-stop and arrival gates do not treat loss of a GPS sample as proof the trip ended. The code and fixtures cover resumption and explicit finish; the city/traffic field scenarios in §80 remain pending.
 - §48: disabling automation, changing rules, or resetting context while an operation is pending drops the stale result and prevents subsequent old-context rules from running. This does not attempt to undo a handler already in progress. Production handlers provide local suggestions, not automatic native commands.
 - §58 and §64: the app uses its existing recovery owners. Navigation replay, manual media bookmark recovery and interrupted trips have scoped checks. Trip destination hints expire, and navigation completion clears the hint for the next trip without altering past trips. A universal recovery path for all services, and real hardware or cloud recovery, have not been established.
+
+## Local database upgrade check
+
+`node tests/phase09-legacy-database-browser.cjs` seeds existing v5 and v6 IndexedDB stores before loading the staged app. On the v5 upgrade, missing vehicle indexes are created without replacing rows. An existing v6 database with a missing index can still update odometer readings and document links within the selected vehicle. The fixture verifies that another car, the selected vehicle, and existing settings are preserved. This is browser evidence for database compatibility, not an APK upgrade or signer check.
