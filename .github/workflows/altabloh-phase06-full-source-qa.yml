@@ -1,0 +1,210 @@
+name: Phase 06 full source-only QA
+on:
+  push:
+    branches: [review/altabloh-phase06-native-media]
+    paths: ['.github/workflows/altabloh-phase06-full-source-qa.yml', 'src/native/**', 'cockpit/**', 'assets/**', 'scripts/**', 'tests/**', 'package*.json', 'sw.js']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: phase06-full-source-qa
+  cancel-in-progress: false
+jobs:
+  full-regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci --no-audit --no-fund
+      - name: Full Node suite, syntax and bundle checks
+        run: |
+          npm run verify:bundle
+          npm run check
+          npm run check:android:native
+          npm test
+      - name: Offline roads compiler
+        if: success() || failure()
+        run: npm run test:offline-roads
+      - name: Standalone Java host tests
+        if: success() || failure()
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/tabloh-jvm"
+          for name in AppCoreApkTransfer AppCoreGeneralNoticePolicy AppCoreNotificationTopics AppCoreUpdateNoticePolicy; do
+            javac -encoding UTF-8 -d "$RUNNER_TEMP/tabloh-jvm" "src/native/android/$name.java" "tests/java/${name}Test.java"
+            java -cp "$RUNNER_TEMP/tabloh-jvm" "com.altabloh.app.${name}Test"
+          done
+          javac -encoding UTF-8 -d "$RUNNER_TEMP/tabloh-jvm" src/native/android/TablohIntegrationPolicy.java tests/IntegrationPolicyHostTest.java
+          java -cp "$RUNNER_TEMP/tabloh-jvm" com.altabloh.app.IntegrationPolicyHostTest
+      - name: Verify generated Pages distribution
+        if: success() || failure()
+        run: |
+          set -euo pipefail
+          node scripts/build-pages.cjs
+          test -f dist/index.html
+          test -f dist/sw.js
+          test ! -e dist/src
+          test ! -e dist/tests
+          test ! -e dist/package.json
+      - name: Brand asset quality
+        if: success() || failure()
+        run: |
+          python -m pip install --quiet Pillow==12.3.0
+          python scripts/optimize_logos.py --verify
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - batch: 1
+            suites: 'tests/about-browser.cjs tests/autohome-card-layout-browser.cjs tests/autohome-responsive-browser.cjs tests/cockpit-media-browser.cjs tests/diagnostics-connection-browser.cjs tests/drive-plan-layout-browser.cjs tests/garage-entry-browser.cjs tests/map-renderer-comparison-browser.cjs tests/pro-autohome-layout-browser.cjs tests/workshop-assistant-browser.cjs'
+          - batch: 2
+            suites: 'tests/android-web-smoke.cjs tests/autohome-cards-integration-browser.cjs tests/autohome-standby-browser.cjs tests/cockpit-menu-matrix-browser.cjs tests/drive-auto-navigation-matrix-browser.cjs tests/drive-route-choices-browser.cjs tests/main-landscape-browser.cjs tests/navigation-stability-browser.cjs tests/pro-drive-mode-browser.cjs tests/workshop-browser.cjs'
+          - batch: 3
+            suites: 'tests/appcore-background-download-browser.cjs tests/autohome-favorite-arc-browser.cjs tests/autohome-standby-controls-browser.cjs tests/cockpit-recovery-replay-browser.cjs tests/drive-course-replay-browser.cjs tests/drive-stage-browser.cjs tests/maintenance-catalog-browser.cjs tests/obd-drive-dashboard-browser.cjs tests/roadside-navigation-browser.cjs'
+          - batch: 4
+            suites: 'tests/appcore-management-browser.cjs tests/autohome-maintenance-card-browser.cjs tests/cockpit-appearance-preview-browser.cjs tests/cockpit-reference-themes-browser.cjs tests/drive-destination-ui-browser.cjs tests/drive-turn-overlay-browser.cjs tests/maintenance-plan-compact-browser.cjs tests/odometer-studio-browser.cjs tests/smart-obd-report-browser.cjs'
+          - batch: 5
+            suites: 'tests/arabic-ui-font-browser.cjs tests/autohome-matrix-browser.cjs tests/cockpit-guide-browser.cjs tests/cockpit-shortcuts-deck-browser.cjs tests/drive-motion-browser.cjs tests/fuel-energy-browser.cjs tests/maintenance-repair-browser.cjs tests/parking-ui-browser.cjs tests/smart-obd-ui-browser.cjs'
+          - batch: 6
+            suites: 'tests/autohome-approved-cards-browser.cjs tests/autohome-portrait-approval-browser.cjs tests/cockpit-intro-browser.cjs tests/content-center-browser.cjs tests/drive-navigation-entry-browser.cjs tests/functional-closure-browser.cjs tests/maintenance-unified-browser.cjs tests/portrait-trip-update-browser.cjs tests/studio-dashboard-browser.cjs'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Prepare local source and native web fixture (no APK)
+        run: |
+          set -euo pipefail
+          npm ci --no-audit --no-fund
+          npm run build
+          # Keep the existing 8 MiB WebView budget. Compact scoped identifiers
+          # only; retain function/class names, license comments and public property names.
+          for source in cockpit/hybrid-navigation.js cockpit/navigation-core.js cockpit/cockpit-v4.js cockpit/routing-service.js cockpit/map-heading.js cockpit/offline-trip.js cockpit/map-tiles.js cockpit/autohome-standby.js assets/tabloh-asset-manager.js assets/tabloh-garage-content.js content/content.js cockpit/native-local-media.js cockpit/guidance-audio.js cockpit/media-radio.js cockpit/smart-media.js cockpit/media-center.js cockpit/pro-layout.js cockpit/pro-layout-editor.js cockpit/pro-drive-status.js cockpit/pro-drive-optional.js cockpit/pro-autohome-layout.js cockpit/drive-apps.js assets/autohome-card-layout.js; do
+            npm exec --yes --package=terser@5.44.0 -- terser "$source" --mangle keep_fnames=true,keep_classnames=true --comments '/^!|@license|@preserve|@cc_on|SPDX/' --output "$RUNNER_TEMP/packed.js"
+            node --check "$RUNNER_TEMP/packed.js"
+            test "$(stat -c %s "$RUNNER_TEMP/packed.js")" -lt "$(stat -c %s "$source")"
+            mv "$RUNNER_TEMP/packed.js" "$source"
+          done
+          node scripts/build-pages.cjs
+          node scripts/prepare-android.cjs
+          node scripts/verify-native-bundle.cjs
+          git restore --worktree -- cockpit/hybrid-navigation.js cockpit/navigation-core.js cockpit/cockpit-v4.js cockpit/routing-service.js cockpit/map-heading.js cockpit/offline-trip.js cockpit/map-tiles.js cockpit/autohome-standby.js assets/tabloh-asset-manager.js assets/tabloh-garage-content.js content/content.js cockpit/native-local-media.js cockpit/guidance-audio.js cockpit/media-radio.js cockpit/smart-media.js cockpit/media-center.js cockpit/pro-layout.js cockpit/pro-layout-editor.js cockpit/pro-drive-status.js cockpit/pro-drive-optional.js cockpit/pro-autohome-layout.js cockpit/drive-apps.js assets/autohome-card-layout.js
+      - name: Install pinned Chromium browser harness
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1.56.1
+          npx playwright install --with-deps chromium
+          executable="$(node -p "require('playwright').chromium.executablePath()")"
+          echo "TABLOH_CHROMIUM_EXECUTABLE=$executable" >> "$GITHUB_ENV"
+          echo "TABLOH_CHROMIUM=$executable" >> "$GITHUB_ENV"
+          echo "CHROMIUM_PATH=$executable" >> "$GITHUB_ENV"
+      - name: Execute all assigned browser suites and report individual failures
+        env:
+          SUITES: ${{ matrix.suites }}
+        run: |
+          set -euo pipefail
+          failures=()
+          for suite in $SUITES; do
+            echo "::group::$suite"
+            if timeout --kill-after=10s 180s node "$suite"; then
+              echo "PASS $suite"
+            else
+              failures+=("$suite")
+              echo "::error::FAIL $suite"
+            fi
+            echo "::endgroup::"
+          done
+          if (( ${#failures[@]} > 0 )); then
+            printf '::error::Browser suite failed: %s\n' "${failures[@]}"
+            exit 1
+          fi
+  native-unit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.3'
+          cache-disabled: true
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0 ndk;27.3.13750724'
+          log-accepted-android-sdk-licenses: 'false'
+      - name: Prepare source and run Android Java unit tests and lint (no app assembly)
+        run: |
+          set -euo pipefail
+          npm ci --no-audit --no-fund
+          npm run build
+          # Keep the existing 8 MiB WebView budget. Compact scoped identifiers
+          # only; retain function/class names, license comments and public property names.
+          for source in cockpit/hybrid-navigation.js cockpit/navigation-core.js cockpit/cockpit-v4.js cockpit/routing-service.js cockpit/map-heading.js cockpit/offline-trip.js cockpit/map-tiles.js cockpit/autohome-standby.js assets/tabloh-asset-manager.js assets/tabloh-garage-content.js content/content.js cockpit/native-local-media.js cockpit/guidance-audio.js cockpit/media-radio.js cockpit/smart-media.js cockpit/media-center.js cockpit/pro-layout.js cockpit/pro-layout-editor.js cockpit/pro-drive-status.js cockpit/pro-drive-optional.js cockpit/pro-autohome-layout.js cockpit/drive-apps.js assets/autohome-card-layout.js; do
+            npm exec --yes --package=terser@5.44.0 -- terser "$source" --mangle keep_fnames=true,keep_classnames=true --comments '/^!|@license|@preserve|@cc_on|SPDX/' --output "$RUNNER_TEMP/packed.js"
+            node --check "$RUNNER_TEMP/packed.js"
+            test "$(stat -c %s "$RUNNER_TEMP/packed.js")" -lt "$(stat -c %s "$source")"
+            mv "$RUNNER_TEMP/packed.js" "$source"
+          done
+          node --test tests/navigation-guidance.test.cjs tests/photon-search.test.cjs
+          node scripts/build-pages.cjs
+          node scripts/prepare-android.cjs
+          node scripts/verify-native-bundle.cjs
+          npx cap add android
+          npx cap sync android
+          node scripts/inject-obd-wifi-native.cjs
+          python -m pip install --quiet Pillow==12.3.0
+          python scripts/brand-android.py
+          env -u TABLOH_TRIP_LOOPBACK_QA node scripts/configure-android.cjs
+          env -u TABLOH_TRIP_LOOPBACK_QA node scripts/configure-android.cjs --check
+          cat >> android/app/build.gradle <<'GRADLE'
+          android {
+              defaultConfig {
+                  ndk {
+                      abiFilters 'armeabi-v7a', 'arm64-v8a', 'x86_64'
+                  }
+              }
+          }
+          GRADLE
+          cd android
+          cat > "$RUNNER_TEMP/tabloh-test-mirror.gradle" <<'GRADLE'
+          gradle.beforeProject { project ->
+            if (project.path != ':app') return
+            def repositories = project.repositories
+            def mirror = repositories.maven { repository ->
+              repository.setUrl('https://maven-central.storage-download.googleapis.com/maven2')
+            }
+            repositories.exclusiveContent { spec ->
+              spec.forRepositories(mirror)
+              spec.filter { rule -> rule.includeModule('org.robolectric', 'nativeruntime-dist-compat') }
+            }
+          }
+          GRADLE
+          JAVA_TOOL_OPTIONS="-Drobolectric.dependency.repo.url=https://maven-central.storage-download.googleapis.com/maven2" ./gradlew --no-daemon -I "$RUNNER_TEMP/tabloh-test-mirror.gradle" :app:compileDebugJavaWithJavac :app:testDebugUnitTest :app:lintDebug
