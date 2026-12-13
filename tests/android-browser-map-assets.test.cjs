@@ -23,7 +23,7 @@ test('Android staging excludes the retired browser map trial without mutating it
   }
   for (const f of ['sw.js','manifest.webmanifest','assets/pwa.js','version.json']) write('dist/' + f, '{}');
   write('dist/index.html', '<head><link rel="manifest" href="manifest.webmanifest"><script src="https://accounts.google.com/gsi/client"></script><script src="assets/pwa.js"></script><script src="assets/app.js"></script></head><main id="app"></main>');
-  for (const f of ['transfer','egypt-market','content','diagnostics','roadside','trips','install','privacy','terms']) {
+  for (const f of ['transfer','egypt-market','content','diagnostics','roadside','trips','install','privacy','terms','design-studio']) {
     write('dist/' + f + '/index.html', '<head></head>');
   }
   write('dist/trips/parking.html', '<head></head>');
@@ -60,6 +60,8 @@ test('Android staging excludes the retired browser map trial without mutating it
   }
   for (const f of retained) assert.equal(read('dist-android/' + f), f);
   assert.equal(read('dist/cockpit/index.html'), webPage);
+  assert.equal(read('dist/design-studio/index.html'),'<head></head>');
+  assert.match(read('dist-android/design-studio/index.html'),/native-platform\.js/);
   const androidPage = read('dist-android/cockpit/index.html');
   assert.doesNotMatch(androidPage, /maplibre-trial\.(?:js|css)/);
   assert.match(androidPage, /hybrid-navigation\.js/);

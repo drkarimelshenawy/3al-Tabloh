@@ -60,7 +60,7 @@ function parity(web,native){
  }
  const added=new Map(['native-platform.js','native-platform.css','native-update-notice.js']
   .map(file=>['assets/'+file,hash(path.join(root,'src','native',file))]));
- const changed=new Set(['index.html','trips/parking.html',...['transfer','egypt-market','cockpit','diagnostics','roadside','trips','install','privacy','terms','content'].map(x=>x+'/index.html')]);
+ const changed=new Set(['index.html','trips/parking.html',...['transfer','egypt-market','cockpit','diagnostics','roadside','trips','install','privacy','terms','content','design-studio'].map(x=>x+'/index.html')]);
  const shared=[];
  for(const [p,h] of w){
   if(added.has(p))throw Error('Android adapter leaked into Web bundle '+p);

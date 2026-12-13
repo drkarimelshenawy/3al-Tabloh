@@ -119,7 +119,9 @@ async function checkLibraries(page) {
   assert.equal(await page.locator('#preview').count(),1);
   await page.keyboard.press('Escape');
   assert.ok(!await page.locator('#expanded-preview').evaluate(x=>x.open));
+  await page.locator('main > #preview').waitFor({state:'attached'});
   assert.equal(await page.locator('main > #preview').count(),1);
+  await page.waitForFunction(()=>document.activeElement?.id==='expand-preview');
   await page.locator('#open-standby').click();
   assert.ok(await page.locator('#standby-dialog').evaluate(x=>x.open));
   await capture(page,'standby-full','#standby-dialog');

@@ -116,15 +116,15 @@ async function connect(port){
    ws.send(JSON.stringify({id,method,params}));
   });
  }
- const evaluate=async expression=>{
-  const result=await call('Runtime.evaluate',{expression,returnByValue:true,userGesture:true,awaitPromise:true});
+ const evaluate=async (expression,timeout=15000)=>{
+  const result=await call('Runtime.evaluate',{expression,returnByValue:true,userGesture:true,awaitPromise:true},timeout);
   if(result?.exceptionDetails)throw Error(result.exceptionDetails.exception?.className||'WebView evaluation failed');
   return result?.result?.value;
  };
  await call('Runtime.enable');
  await call('Page.enable');
  return {evaluate,localErrors,navigate:async url=>{
-  const r=await call('Page.navigate',{url});
+  const r=await call('Page.navigate',{url},20000);
   if(r?.errorText)throw Error('Cockpit navigation: '+r.errorText);
  },close:()=>ws.close()};
 }
@@ -137,15 +137,26 @@ async function main(){
  try{
   cdp=await connect(port);
   if(process.env.TABLOH_PHASE07_QA==='1'){
-   await cdp.navigate('https://localhost/design-studio/index.html?surface=drive');
-   await until('Packaged design studio not ready',()=>cdp.evaluate("document.readyState==='complete'&&!!document.querySelector('#field-theme')"));
+   // Wait for the Activity's initial document, then use the same local WebView target.
+   await until('Initial Android document did not respond',()=>cdp.evaluate("document.readyState!=='loading'&&location.hostname==='localhost'",8000),{ms:90000});
+   const navigateReady=async(url,expression,label)=>{
+    console.log('Phase 07 Android: '+label+' navigation');
+    await cdp.navigate(url);
+    await until(label+' not ready',()=>cdp.evaluate(expression,10000),{ms:90000,interval:1000});
+    console.log('Phase 07 Android: '+label+' ready');
+   };
+   await navigateReady('https://localhost/design-studio/index.html?surface=drive',
+    "location.pathname.includes('/design-studio/')&&!!document.querySelector('#field-theme')&&!!window.TablohDesignStudio&&!!window.TablohAppearanceIntegration",'Studio');
    assert.equal(await cdp.evaluate("document.querySelector('#field-surface').value"),'drive');
-   await cdp.evaluate("(()=>{const s=document.querySelector('#field-theme');s.value='luxury';s.dispatchEvent(new Event('change',{bubbles:true}));document.querySelector('#surface-save').click();return true})()");
-   await cdp.navigate('https://localhost/cockpit/index.html?mode=drive');
-   await until('Packaged Pro controls or parked guard not ready',()=>cdp.evaluate("!!document.querySelector('[data-p7-controls]')&&window.TablohCockpitLayout?.canEdit?.()===true"));
-   assert.equal(await cdp.evaluate("(()=>{const h=document.querySelector('[data-p7-controls]');h.querySelectorAll('button')[1].click();return document.body.dataset.p7Theme})()"),'luxury');
-   await until('Packaged Pro live surface did not activate',()=>cdp.evaluate("document.body.dataset.p7Surface==='drive'"));
-   assert.equal(await cdp.evaluate("(()=>{document.querySelector('[data-p7-controls]').querySelectorAll('button')[2].click();return !document.body.dataset.p7Theme})()"),true);
+   await cdp.evaluate("(()=>{const s=document.querySelector('#field-theme');s.value='luxury';s.dispatchEvent(new Event('change',{bubbles:true}));document.querySelector('#surface-save').click();return true})()",30000);
+   await until('Saved Android profile missing',()=>cdp.evaluate("TablohAppearanceIntegration.loadProfile(localStorage,'drive')?.theme==='luxury'"),{ms:30000});
+   console.log('Phase 07 Android: saved Studio profile verified');
+   await navigateReady('https://localhost/cockpit/index.html?mode=drive',
+    "location.pathname.includes('/cockpit/')&&!!document.querySelector('[data-p7-controls]')&&window.TablohCockpitLayout?.canEdit?.()===true",'Drive');
+   await cdp.evaluate("(()=>{document.querySelector('[data-p7-controls]').querySelectorAll('button')[1].click();return true})()",30000);
+   await until('Packaged Pro live surface did not activate',()=>cdp.evaluate("document.body.dataset.p7Surface==='drive'&&document.body.dataset.p7Theme==='luxury'"),{ms:30000});
+   await cdp.evaluate("(()=>{document.querySelector('[data-p7-controls]').querySelectorAll('button')[2].click();return true})()",30000);
+   await until('Packaged Pro rollback did not complete',()=>cdp.evaluate("!document.body.dataset.p7Theme"),{ms:30000});
    console.log('PASS packaged Android Design Studio, saved profile, actual Drive appearance and rollback');
   }
   // Page.navigate acknowledges the real document request instead of racing a script's destroyed context.

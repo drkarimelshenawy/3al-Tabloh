@@ -128,7 +128,7 @@
   const backTarget = () => d.querySelector('.sheet-shade .sheet-close');
   // Capacitor's local asset server is given explicit HTML files for bundled
   // tools; directory URLs may be resolved as an SPA fallback on some WebViews.
-  const modulePath = new RegExp('^/(?:cockpit|diagnostics|roadside|trips|transfer|egypt-market|install|privacy|terms)/$');
+  const modulePath = new RegExp('^/(?:cockpit|diagnostics|roadside|trips|transfer|egypt-market|install|privacy|terms|design-studio)/$');
   d.addEventListener?.('click', event => {
     const link = event.target?.closest?.('a[href]');
     if (!link || event.defaultPrevented || event.button > 0 ||
