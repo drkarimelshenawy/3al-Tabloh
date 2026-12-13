@@ -558,11 +558,11 @@ function init(){
   const file=doc.getElementById('mediaLocalFile')?.files?.[0];
   const observed=nativeState();
   const current=source==='native-local'&&observed?.loaded
-   ?{source:'local',id:'android-'+observed.id,title:observed.title,artist:'',playing:observed.playing,positionMs:observed.positionMs}
+   ?{source:'local',id:'android-'+observed.id,title:observed.title,artist:'',playing:observed.playing,canPlay:!observed.error,canPause:!observed.error,canNext:observed.canNext===true,canPrevious:observed.canPrevious===true,canSeek:observed.canSeek===true,positionMs:observed.positionMs}
    :source==='remote'&&selected&&!stale
    ?{source:'app',id:selected.id,title:selected.title||labels.get(selected.packageName)||'',artist:selected.artist||'',playing:selected.playing===true,canPlay:selected.canPlay===true,canPause:selected.canPause===true,canNext:selected.canNext===true,canPrevious:selected.canPrevious===true,canSeek:selected.canSeek===true,positionMs:Number.isFinite(selected.position)?selected.position:0}
    :source==='local'&&player.getAttribute('src')
-    ?{source:'local',id:'local',title:(player.dataset.kind==='radio'?player.dataset.name:file?.name)||'',artist:player.dataset.kind==='radio'?say('راديو إنترنت','Internet radio'):'',playing:!!player.getAttribute('src')&&!player.paused,positionMs:Math.round((player.currentTime||0)*1000)}
+    ?{source:'local',id:'local',title:(player.dataset.kind==='radio'?player.dataset.name:file?.name)||'',artist:player.dataset.kind==='radio'?say('راديو إنترنت','Internet radio'):'',playing:!!player.getAttribute('src')&&!player.paused,canPlay:true,canPause:true,canNext:false,canPrevious:false,canSeek:player.dataset.kind!=='radio'&&Number.isFinite(player.duration)&&player.duration>0,positionMs:Math.round((player.currentTime||0)*1000)}
     :null;
   const decision=sessionEvent(published,current,Date.now());
   if(decision.emit){published=decision.detail;emit('tabloh-media-session',decision.detail)}
@@ -639,7 +639,7 @@ function sessionDetail(state){
  return {source:['local','app'].includes(input.source)?input.source:'app',
   id:cleanText(input.id,80),title:cleanText(input.title,120),artist:cleanText(input.artist,80),
   playing:input.playing===true,positionMs:position,
-  ...(input.source==='app'&&['canPlay','canPause','canNext','canPrevious','canSeek'].some(k=>Object.hasOwn(input,k))?Object.fromEntries(['canPlay','canPause','canNext','canPrevious','canSeek'].map(k=>[k,input[k]===true])):{})};
+  ...(['local','app'].includes(input.source)&&['canPlay','canPause','canNext','canPrevious','canSeek'].some(k=>Object.hasOwn(input,k))?Object.fromEntries(['canPlay','canPause','canNext','canPrevious','canSeek'].map(k=>[k,input[k]===true])):{})};
 }
 // Emit on a real change, and on a coarse position step while playing. A tick
 // that changed nothing must not publish anything.
