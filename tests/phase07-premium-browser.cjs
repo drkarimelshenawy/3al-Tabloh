@@ -50,6 +50,16 @@ async function checkFrame(page, theme, mode, rtl) {
   assert.equal(info.dir,rtl?'rtl':'ltr');
   assert.ok(info.svg);
   assert.ok(info.width<=info.viewport+1,JSON.stringify(info));
+  const composition=await page.evaluate(()=>{
+    const preview=document.querySelector('#preview'),stage=preview.querySelector('.dashboard');
+    const speed=stage.querySelector('.gauge'),rpm=stage.querySelector('.tach');
+    return {stageWidth:stage.getBoundingClientRect().width,speedWidth:speed.getBoundingClientRect().width,
+      rpmWidth:rpm.getBoundingClientRect().width,speedBorder:getComputedStyle(speed).borderTopWidth,
+      rpmBorder:getComputedStyle(rpm).borderTopWidth,areas:getComputedStyle(stage).gridTemplateAreas};
+  });
+  assert.ok(composition.speedWidth>0&&composition.rpmWidth>0);
+  assert.equal(composition.speedBorder,'0px');assert.equal(composition.rpmBorder,'0px');
+  assert.match(composition.areas,/speed/);assert.match(composition.areas,/vehicle/);
 }
 
 async function checkLibraries(page) {
@@ -80,6 +90,11 @@ async function checkLibraries(page) {
   await page.locator('#technical-demo').uncheck();
   await page.locator('[data-control="surface:autohome"]').click();
   assert.equal(await page.locator('#launcher-preview > div').count(),4);
+  const retained=await page.evaluate(()=>{window.__catalogBefore=document.querySelector('.catalog-card');return !!window.__catalogBefore});
+  assert.ok(retained);
+  await page.selectOption('#field-color','red');
+  assert.ok(await page.evaluate(()=>window.__catalogBefore===document.querySelector('.catalog-card')),'paint selection should not rebuild catalog');
+  await page.selectOption('#field-color','silver');
   await capture(page,'autohome','#preview');
   await page.locator('#open-standby').click();
   assert.ok(await page.locator('#standby-dialog').evaluate(x=>x.open));

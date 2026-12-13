@@ -1,0 +1,103 @@
+/* V3 composition refinement — no additional images or production dependencies. */
+.workbench{grid-template-columns:176px minmax(0,1fr);align-items:start;gap:16px}
+#studio-nav{grid-column:1;grid-row:1 / span 4}
+#preview{grid-column:2;grid-row:1;width:100%;max-width:none;container:cockpit / inline-size;padding:clamp(12px,2vw,24px)}
+#design-library{grid-column:2;grid-row:2}
+#vehicle-library{grid-column:2;grid-row:3}
+#settings{grid-column:2;grid-row:4}
+#preview[data-orientation=portrait]{max-width:440px;justify-self:center}
+#preview>h2{margin:0;font-size:1.1rem}
+#preview>#sample{margin:4px 0 10px;font-size:.78rem;color:var(--muted)}
+.surface-controls{gap:6px;margin:0 0 14px}
+#preview .dashboard{position:relative;isolation:isolate;overflow:hidden;border-radius:clamp(14px,2vw,24px);border:1px solid color-mix(in srgb,var(--muted) 26%,transparent);gap:4px;padding:clamp(8px,1.8vw,20px);background:radial-gradient(ellipse at 50% 70%,color-mix(in srgb,var(--accent) 13%,var(--surface)),transparent 72%),linear-gradient(150deg,var(--bg),var(--surface))}
+#preview[data-v3-wall]:not([data-v3-wall=""]) .dashboard{background:color-mix(in srgb,var(--bg) 66%,transparent)}
+#preview .dashboard>.panel{border:0;box-shadow:none;clip-path:none;background:transparent;background-image:none;padding:4px;min-width:0;min-height:0;margin:0;border-radius:0}
+#preview .dashboard>.gauge,#preview .dashboard>.tach{align-self:center;justify-self:stretch}
+#preview .dashboard>.gauge svg,#preview .dashboard>.tach svg{width:100%;max-width:none;height:auto;display:block}
+#preview .dashboard>.vehicle{align-content:center;gap:2px;align-self:center}
+#preview .dashboard>.vehicle::before,#preview .dashboard>.vehicle::after{content:none}
+#preview .dashboard>.vehicle svg,#preview .dashboard>.vehicle img{width:100%;height:auto;max-width:360px;max-height:210px;object-fit:contain}
+#preview #vehicle-name{font-size:.8rem;color:var(--muted);text-align:center}
+#preview[data-surface=drive] .dashboard{grid-template-columns:minmax(0,1fr) minmax(0,.9fr) minmax(0,1fr);grid-template-areas:"speed vehicle rpm";align-items:center;min-height:clamp(155px,28vw,310px)}
+#preview[data-surface=drive] .dashboard>.gauge{grid-area:speed}
+#preview[data-surface=drive] .dashboard>.tach{grid-area:rpm}
+#preview[data-surface=drive] .dashboard>.vehicle{grid-area:vehicle}
+#preview[data-surface=drive][data-theme=signature] .dashboard{background:radial-gradient(ellipse at 50% 82%,color-mix(in srgb,var(--accent) 24%,transparent),transparent 65%),linear-gradient(165deg,var(--bg),var(--surface))}
+#preview[data-surface=drive][data-theme=luxury] .dashboard{border:1px solid color-mix(in srgb,var(--accent) 50%,var(--surface));background:radial-gradient(ellipse at 50% 50%,color-mix(in srgb,var(--accent) 13%,var(--surface)),var(--bg) 75%)}
+#preview[data-surface=drive][data-theme=motorsport] .dashboard{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-areas:"speed rpm" "vehicle vehicle";border-block-start:3px solid var(--accent);background:linear-gradient(155deg,var(--bg) 20%,var(--surface) 80%)}
+#preview[data-surface=drive][data-theme=motorsport] .dashboard>.vehicle svg{max-width:280px}
+#preview[data-surface=drive][data-theme=future] .dashboard{background:linear-gradient(155deg,var(--bg),color-mix(in srgb,var(--accent) 12%,var(--surface)));border-radius:10px;border-block-end:2px solid var(--accent)}
+#preview[data-surface=drive][data-theme=minimal] .dashboard{background:var(--bg);border:0;gap:8px}
+#preview[data-surface=drive][data-theme=retro] .dashboard{border:3px double var(--accent);background:radial-gradient(ellipse at center,var(--surface),var(--bg) 84%)}
+#preview[data-v3-art=true][data-surface=drive]:not([data-theme=minimal]):not([data-mode=light]) .dashboard::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:var(--v3-material) center/cover;opacity:.09}
+#preview[data-v3-art=true][data-surface=drive]:not([data-theme=minimal]):not([data-mode=light]) .dashboard::after{content:"";position:absolute;inset:auto 14% 0;height:5px;z-index:-1;pointer-events:none;background:var(--v3-trim) center/100% 100% no-repeat}
+#preview[data-surface=drive][data-layout=focus] .dashboard{grid-template-columns:1fr;grid-template-areas:"speed";min-height:0}
+#preview[data-surface=drive][data-layout=focus] .dashboard>.gauge svg{max-width:480px;margin-inline:auto}
+#preview[data-surface=autohome] .dashboard{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);grid-template-areas:"clock vehicle" "apps apps";gap:10px;padding:clamp(12px,2vw,24px)}
+#preview[data-surface=autohome] .dashboard>.clock{grid-area:clock;min-height:120px;font-size:clamp(26px,5vw,54px)}
+#preview[data-surface=autohome] .dashboard>.clock svg{width:min(100%,170px);height:auto}
+#preview[data-surface=autohome] .dashboard>.vehicle{grid-area:vehicle}
+#preview[data-surface=autohome] #launcher-preview{grid-area:apps;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#preview[data-surface=autohome] #launcher-preview>div{min-height:86px;background:linear-gradient(150deg,var(--surface),var(--bg));font-size:.88rem}
+#preview #launcher-preview .v3-icon,#preview #launcher-preview svg{width:30px;height:30px}
+#preview[data-surface=autohome][data-layout=minimal] .dashboard{grid-template-areas:"clock clock" "apps apps"}
+#preview[data-mode=amoled] .dashboard{background:#000!important;border-color:#444}
+#preview[data-mode=amoled] .dashboard>.panel{background:transparent}
+#preview[data-mode=light] .dashboard{box-shadow:none}
+#preview .technical-heading{margin-top:12px}
+#preview .technical-heading h3{font-size:.93rem;margin:6px 0}
+#preview .metrics{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:5px}
+#preview .metric{min-height:74px;padding:7px;border:0;border-inline-start:1px solid color-mix(in srgb,var(--muted) 32%,transparent);background:color-mix(in srgb,var(--surface) 86%,transparent);border-radius:6px;grid-template-columns:20px minmax(0,1fr);align-items:center;gap:3px}
+#preview .metric-icon{width:18px;height:18px;grid-row:1/3}
+#preview .metric>strong{font-size:clamp(16px,2vw,23px)}
+#preview .metric>small{font-size:.68rem;line-height:1.25}
+#preview .technical-track{grid-column:1/-1;max-height:12px}
+#preview #open-standby{margin-top:8px;min-height:44px}
+.design-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px}
+.design-card{padding:6px;border-radius:12px;min-height:108px}
+.design-art{aspect-ratio:1.65;min-height:90px}
+.design-art svg{max-height:135px}
+.design-art[data-gallery=theme]{aspect-ratio:1.45;grid-template-rows:minmax(0,1fr) minmax(0,.48fr);gap:0;padding:2px}
+.design-art[data-gallery=theme]>svg{height:100%;width:100%;max-height:none;min-height:0}
+.design-art[data-gallery=theme]>svg+svg{max-width:76%}
+.vehicle-workspace{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px}
+.library #catalog{grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));align-content:start}
+.catalog-card svg{max-height:100px}
+.vehicle-detail{padding:16px}
+.vehicle-detail svg{max-height:320px}
+.vehicle-detail [data-v3-vehicle]{max-height:320px}
+.vehicle-detail .actions{flex-wrap:wrap}
+#standby-screen{border:0;border-radius:12px;min-height:min(76vh,640px)}
+#standby-screen>small{font-size:.78rem}
+#standby-screen>div{max-width:100%}
+#standby-screen[data-face=vehicle] svg{width:min(80vw,680px);max-height:55vh}
+@container cockpit (max-width:640px){
+ #preview[data-surface=drive] .dashboard,#preview[data-surface=drive][data-theme=motorsport] .dashboard{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"speed rpm" "vehicle vehicle";min-height:0}
+ #preview[data-surface=drive] .dashboard>.vehicle svg{max-width:240px;max-height:130px}
+ #preview[data-surface=drive][data-layout=focus] .dashboard{grid-template-columns:1fr;grid-template-areas:"speed"}
+ #preview .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #preview[data-surface=autohome] #launcher-preview>div{min-height:64px;font-size:.75rem}
+}
+#preview[data-orientation=portrait][data-surface=drive] .dashboard{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"speed rpm" "vehicle vehicle";min-height:0}
+#preview[data-orientation=portrait][data-surface=drive][data-layout=focus] .dashboard{grid-template-columns:1fr;grid-template-areas:"speed"}
+#preview[data-orientation=portrait][data-surface=autohome] #launcher-preview{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:1120px){
+ .workbench{grid-template-columns:minmax(0,1fr)}
+ #studio-nav{grid-column:1;grid-row:1}
+ #preview{grid-column:1;grid-row:2}
+ #design-library{grid-column:1;grid-row:3}
+ #vehicle-library{grid-column:1;grid-row:4}
+ #settings{grid-column:1;grid-row:5}
+}
+@media(max-width:690px){
+ .workbench{display:flex;flex-direction:column}
+ #preview[data-orientation=portrait]{align-self:center}
+ #studio-nav{display:flex;overflow-x:auto;flex-wrap:nowrap;max-width:100%;padding-bottom:4px}
+ #studio-nav :is(button,a){flex:none;width:auto;white-space:nowrap}
+ .vehicle-workspace{grid-template-columns:1fr}
+ .vehicle-detail{grid-row:1}
+ .design-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .design-art{min-height:70px}
+ #preview[data-surface=autohome] #launcher-preview{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(prefers-reduced-motion:reduce){#preview .dashboard,#preview .dashboard *{animation:none!important;transition:none!important}}

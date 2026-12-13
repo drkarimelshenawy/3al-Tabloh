@@ -113,18 +113,11 @@ function gauge(g, face, t, value=82, max=200, unit='km/h', auxiliary=null) {
     text(160,face==='ring'?126:151,unit,10,subdued));
   return;
  }
- const carbon=face==='linear'&&t.theme==='motorsport'&&A.enabled(t);
  if(face==='linear'){
-  if(carbon){
-   const bezel=raster(A.url('gauge-frames','motorsport-carbon'),4,16,153,157);
-   bezel.addEventListener('load',()=>{if(bezel.isConnected)g.dataset.v3Frame='motorsport-carbon';},{once:true});
-   g.append(bezel,path('M151 119 L172 65 L308 52',accent,'none',1.5));
-  }else{
-   g.append(path('M12 90 L33 36 L292 19 L308 73',accent,'none',1.5));
-  }
-  const segments=carbon?13:23;
+  g.append(path('M12 90 L33 36 L292 19 L308 73',accent,'none',1.5));
+  const segments=23;
   for(let i=0;i<segments;i++){
-   const x=carbon?158+i*11.7:29+i*11.7,y=carbon?111-i*2.7:69-i*1.4;
+   const x=29+i*11.7,y=69-i*1.4;
    g.append(path('M'+x+' '+y+' l9 -1 -6 23 -9 1Z','none',
      scaled&&i<Math.ceil(fraction*segments)?accent:(dark?'#3a414d':'#bcc8d6'),0));
   }
@@ -142,15 +135,10 @@ function gauge(g, face, t, value=82, max=200, unit='km/h', auxiliary=null) {
  } else if(face==='hud'){
   g.append(path('M34 112 V73 H76 M286 112 V73 H244 M94 143 H226',accent,'none',1.5));
  } else {
-  if(face==='minimal'&&t.theme==='minimal'&&A.enabled(t)){
-   const bezel=raster(A.url('gauge-frames','signature-arc'),52,12,216,166);
-   bezel.addEventListener('load',()=>{if(bezel.isConnected)g.dataset.v3Frame='signature-arc';},{once:true});
-   g.append(bezel);
-  }
   g.append(path(arc(cx,103,77,155,385),t.muted,'none',1));
   if(scaled&&fraction>0) g.append(path(arc(cx,103,77,155,155+230*fraction),accent,'none',2.5));
  }
- g.append(text(carbon?81:160,carbon?104:118,shown,carbon?32:51,t.ink),text(carbon?81:160,carbon?122:138,unit,10,t.muted));
+ g.append(text(160,118,shown,51,t.ink),text(160,138,unit,10,t.muted));
 }
 const carShapes={sedan:'M27 97 L50 83 L92 48 Q135 40 185 49 L231 82 L287 91 Q307 94 309 113 L305 126 H20 L18 110Z',hatchback:'M22 95 L55 80 L88 44 H208 Q230 48 257 86 L302 98 V125 H20Z',suv:'M18 91 L42 63 L73 37 H232 L273 80 L306 92 V127 H17Z',coupe:'M24 100 L57 87 L115 47 Q164 36 203 56 L254 89 L306 99 V126 H20Z',pickup:'M20 97 L32 79 L71 43 H157 L188 84 H303 V128 H20Z',van:'M19 94 L37 45 Q43 32 65 32 H252 L303 81 V128 H19Z',wagon:'M20 94 L44 80 L79 43 H231 L273 82 L303 94 V126 H20Z'};
 function vectorVehicle(g,p,t){g.replaceChildren();g.setAttribute('viewBox','0 0 330 155');const body=c.colors[p.color],bike=c.vehicles[p.vehicle].type==='motorcycle',view=bike&&p.view==='top'?'side':p.view;const wheel=(x,y,r)=>{g.append(el('circle',{cx:x,cy:y,r,fill:'#111922',stroke:'#37434f','stroke-width':2}),el('circle',{cx:x,cy:y,r:r*.72,fill:'#aebac3',stroke:'#465461','stroke-width':2}));for(let i=0;i<10;i++){const q=point(x,y,r*.53,i*36);g.append(path('M'+x+' '+y+' L'+q.join(' '),'#344554','none',2))}g.append(el('circle',{cx:x,cy:y,r:r*.17,fill:'#d6dde3'}))};
@@ -236,5 +224,6 @@ function clock(host,p,t){
  }
  if(p.date){const d=document.createElement('small');d.textContent=digits('13 / 12 / 2026');host.append(d);}
 }
-root.TablohStudioRender=Object.freeze({gauge,vehicle,clock});
+function release(host){for(const g of host.querySelectorAll('svg')){if(deferred.has(g)){observer.unobserve(g);deferred.delete(g);}}}
+root.TablohStudioRender=Object.freeze({gauge,vehicle,clock,release});
 })(window);

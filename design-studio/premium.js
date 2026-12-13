@@ -38,7 +38,7 @@
     host.replaceChildren(...nodes);
     if(key) for(const n of nodes) if(n.dataset.control===key) n.focus({preventScroll:true});
   }
-  let active='theme', state;
+  let active='theme', state, galleryKey='',detailKey='',tachKey='';
   function decorate(node,t) {
     for(const [k,v] of Object.entries({bg:t.background,surface:t.surface,ink:t.ink,muted:t.muted,accent:t.accent})) node.style.setProperty('--'+k,v);
     node.dataset.mode=t.mode;
@@ -65,12 +65,26 @@
     const query=by('gallery-search').value.trim().toLowerCase();
     const matches=values.filter(x=>name(labelKey,x).toLowerCase().includes(query)||x.includes(query));
     by('gallery-count').textContent=String(matches.length);
-    fill(by('design-grid'),matches.map(value=>{
+    // Selection alone does not require replacing decoded artwork or keyboard focus.
+    const visual={...p};
+    delete visual.surface;delete visual.layout;delete visual.technicalFace;
+    if(active!=='standby'){delete visual.vehicle;delete visual.view;delete visual.color;delete visual.vehicleImage;}
+    if(active==='theme'){delete visual.theme;delete visual.gauge;}
+    if(active==='gauge')delete visual.gauge;
+    if(active==='rpmFace')delete visual.rpmFace;
+    if(active==='clock')delete visual.clock;
+    if(active==='standby')delete visual.standby;
+    if(active==='background')delete visual.background;
+    const key=JSON.stringify([active,matches,visual,dark,demo,document.documentElement.lang]);
+    const host=by('design-grid');
+    if(key===galleryKey){for(const b of host.querySelectorAll('.design-card'))b.setAttribute('aria-pressed',String(b.dataset.control===active+':'+p[active]));return;}
+    R.release(host);galleryKey=key;
+    fill(host,matches.map(value=>{
       const b=button('',()=>choose(active,value),p[active]===value);
       b.className='design-card'; b.dataset.control=active+':'+value;
       const art=document.createElement('div'); art.className='design-art';
       const t=C.resolve(active==='theme'?{...p,theme:value,gauge:'theme'}:p,dark);
-      decorate(art,t);
+      decorate(art,t);art.dataset.gallery=active;
       if(active==='background') A.surface(art,{...p,background:value},t);
       if(['theme','gauge','rpmFace'].includes(active)) {
         const g=svg(), tach=active==='rpmFace';
@@ -78,6 +92,7 @@
         R.gauge(g,active==='theme'||value==='theme'?C.themes[t.theme].face:value,t,
           tach?I.demo('rpm',demo).value:82,tach?7000:200,tach?'rpm':'km/h');
         art.append(g);
+        if(active==='theme'){const vehicle=svg();vehicle.setAttribute('aria-hidden','true');R.vehicle(vehicle,{...p,vehicle:'sedan',view:'three-quarter',color:'silver'},t,true);art.append(vehicle);}
       } else if(active==='clock') {
         R.clock(art,{...p,clock:value},t);
       } else if(active==='standby') {
@@ -130,7 +145,7 @@
       b.dataset.control=group+':'+key;return b;
     }));
     const rpm=I.demo('rpm',demo).value;
-    R.gauge(by('tachometer'),p.rpmFace==='theme'?C.themes[p.theme].face:p.rpmFace,t,rpm,7000,'rpm');
+    const nextTach=JSON.stringify([p.rpmFace,t,rpm]);if(nextTach!==tachKey){R.gauge(by('tachometer'),p.rpmFace==='theme'?C.themes[p.theme].face:p.rpmFace,t,rpm,7000,'rpm');tachKey=nextTach;}
     by('open-standby').textContent=tr('انتظار بملء الشاشة','Full-screen standby');
     const dialog=by('standby-dialog');
     by('standby-title').textContent=tr('شاشة الانتظار','Standby');
@@ -143,7 +158,7 @@
     by('vehicle-detail-title').textContent=vehicle;
     by('vehicle-detail-note').textContent=tr('رسم عام · زوايا ثنائية الأبعاد','Generic artwork · 2D views');
     by('vehicle-detail-art').setAttribute('aria-label',vehicle);
-    decorate(by('vehicle-detail-art'),t);R.vehicle(by('vehicle-detail-art'),p,t);
+    decorate(by('vehicle-detail-art'),t);const nextDetail=JSON.stringify([p.vehicle,p.view,p.color,t.mode,t.artwork]);if(nextDetail!==detailKey){R.vehicle(by('vehicle-detail-art'),p,t);detailKey=nextDetail;}
     by('vehicle-angles').setAttribute('aria-label',tr('زوايا العرض','View angles'));
     by('vehicle-swatches').setAttribute('aria-label',tr('ألوان المركبة','Vehicle colors'));
     fill(by('vehicle-angles'),C.views(p.vehicle).map(key=>{

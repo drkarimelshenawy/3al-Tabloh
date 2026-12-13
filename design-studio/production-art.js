@@ -8,10 +8,6 @@
     pickup:{side:'pickup-side'},hatchback:{side:'hatchback-side'}
   };
   const bikes=['scooter','motorcycle','sportbike','cruiser','adventure'];
-  const frames={
-    signature:'signature-steel',luxury:'luxury-gold',motorsport:'motorsport-carbon',
-    future:'future-octagon',minimal:'signature-arc',retro:'retro-brass'
-  };
   const clockFaces={
     analog:'minimal',luxury:'luxury',retro:'retro',sport:'motorsport',future:'future',
     digital:'digital-blue',large:'digital-blue',minimal:'minimal',dual:'dual',vehicle:'digital-amber'
@@ -35,10 +31,17 @@
     if(vehicleId(key,'three-quarter')) result.splice(1,0,'three-quarter');
     return result;
   };
-  const frame=(face,t)=>enabled(t)?(
-    face==='digital'&&t.theme!=='future'?'digital-rect':frames[t.theme]
-  ):null;
-  const clock=(face,t)=>enabled(t)&&Object.hasOwn(clockFaces,face)?url('clock-faces',clockFaces[face]):null;
+  const frame=(face,t)=>{
+    if(!enabled(t)||['minimal','hud','linear'].includes(face)||t.theme==='minimal') return null;
+    // The rendered scale must fit the physical opening; dark artwork is not a light-mode text background.
+    if(t.mode==='light'&&face!=='retro-analog') return null;
+    if(face==='retro-analog') return 'retro-brass';
+    if(face==='luxury-analog') return 'luxury-gold';
+    if(face==='digital') return t.theme==='future'?'future-octagon':'digital-rect';
+    return t.theme==='motorsport'?'motorsport-carbon':'signature-steel';
+  };
+  const clock=(face,t)=>enabled(t)&&face!=='minimal'&&t.theme!=='minimal'&&
+    (t.mode!=='light'||face==='retro')&&Object.hasOwn(clockFaces,face)?url('clock-faces',clockFaces[face]):null;
   const cssUrl=location=>'url("'+location+'")';
   function surface(node,p,t) {
     const art=enabled(t), wall=art&&Object.hasOwn(wallpapers,p.background)?wallpapers[p.background]:null;
