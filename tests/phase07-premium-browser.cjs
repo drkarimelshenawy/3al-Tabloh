@@ -79,6 +79,12 @@ async function checkLibraries(page) {
   await page.locator('#gallery-search').fill('hud');
   assert.equal(await page.locator('.design-card').count(),1);
   await page.locator('#gallery-search').clear();
+  await page.evaluate(()=>localStorage.setItem('3al-tabloh:cockpit-appearance:v1:drive','{"theme":"night-gt","gauge":"hybrid"}'));
+  await page.selectOption('#legacy-surface','drive');
+  await page.locator('#legacy-preview').click();
+  assert.equal(await page.locator('#field-theme').inputValue(),'luxury');
+  assert.equal(await page.locator('#field-gauge').inputValue(),'ring');
+  assert.equal(await page.evaluate(()=>localStorage.getItem('3al-tabloh:cockpit-appearance:v1:drive')),'{"theme":"night-gt","gauge":"hybrid"}');
   await page.locator('[data-control="surface:drive"]').click();
   assert.match(await page.locator('#tachometer').getAttribute('aria-label'),/unavailable/);
   await page.locator('#technical-demo').check();

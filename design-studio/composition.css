@@ -120,3 +120,5 @@
 #expanded-content>#preview{grid-column:auto;grid-row:auto;justify-self:center;width:100%}
 #expanded-content>#preview[data-orientation=portrait]{max-width:440px}
 #standby-screen>div{transform:translate(var(--shift-x,0px),var(--shift-y,0px))}
+
+.legacy-import{margin-block:16px;padding:12px;border:1px solid var(--studio-border);border-radius:12px;display:grid;gap:8px}.legacy-import h3,.legacy-import p{margin:0}.legacy-import p,.legacy-import output{font-size:.82rem;color:#c3d4e7;overflow-wrap:anywhere}.legacy-import button{justify-self:start;min-height:44px}

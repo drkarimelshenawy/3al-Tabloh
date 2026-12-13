@@ -1,0 +1,69 @@
+(function(root){const C=typeof module==='object'&&module.exports?require('./core.js'):root.TablohDesignStudio;const api=(function integration(C){
+ 'use strict';
+ const keys=Object.freeze({display:'3at-theme',accent:'3at-gpro-accent',background:'3at-gpro-background',drive:'3al-tabloh:cockpit-appearance:v1:drive',autohome:'3al-tabloh:cockpit-appearance:v1:autohome',driveLayout:'3al-tabloh:pro-layout:v1',homeLayout:'3al-tabloh:autohome:pro-layout:v1',homeClock:'3al-tabloh:autohome:clock-display:v1',standby:'3al-tabloh:autohome:standby:v1'});
+ const own=(o,k)=>typeof k==='string'&&Object.hasOwn(o,k);
+ const maps={
+ display:{system:'automatic',auto:'automatic',light:'light',dark:'dark-blue'},
+ accent:{orange:'amber',teal:'emerald',blue:'ocean'},
+ background:{none:'none',glow:'gradient',titanium:'solid'},
+ driveTheme:{'night-gt':'luxury','day-sport':'motorsport'},
+ homeTheme:{lounge:'luxury',studio:'minimal'},
+ gauge:{theme:'theme',classic:'analog',hybrid:'ring',digital:'digital','sport-bar':'linear','pro-classic':'analog','pro-digital':'digital','pro-sport':'linear','pro-minimal':'minimal','blue-hud':'hud'},
+ clock:{digital:'digital',large:'large',analog:'analog',compact:'minimal'},
+ standby:{signature:'digital',mono:'minimal',night:'digital',split:'digital',orbit:'analog',instrument:'analog',led:'digital','mono-xl':'minimal','flip-gt':'digital',champagne:'analog',midnight:'digital','sport-analog':'analog','night-tunnel':'scenic',vehicle:'vehicle',minimal:'minimal'}
+ };
+ const obj=x=>x&&typeof x==='object'&&!Array.isArray(x);
+ function read(storage,key,json=false){
+  try{const raw=storage?.getItem(key);if(raw===null||raw===undefined)return {state:'absent'};
+   if(typeof raw!=='string'||raw.length>32768)return {state:'invalid'};
+   if(!json)return {state:'ok',value:raw};
+   const value=JSON.parse(raw);return obj(value)?{state:'ok',value}:{state:'invalid'};
+  }catch{return {state:'unreadable'}}
+ }
+ // Read only selected appearance keys. Never expose raw objects or write legacy data.
+ function previewLegacy(storage,surface,current){
+  if(!['app','drive','autohome'].includes(surface))throw Error('unsupported-surface');
+  const before=C.normalize(current),patch={surface},notes=[];
+  function note(source,field,status){notes.push(Object.freeze({source,field,status}))}
+  function get(id,json=false){const r=read(storage,keys[id],json);if(r.state!=='ok')note(id,null,r.state);return r.state==='ok'?r.value:undefined}
+  function mapped(source,field,value,map){if(value===undefined)return;if(own(map,value)){patch[field]=map[value];note(source,field,'mapped')}else note(source,field,'unmapped')}
+  function allowed(source,field,value,values){if(value===undefined)return;if(values.includes(value)){patch[field]=value;note(source,field,'mapped')}else note(source,field,'unmapped')}
+  mapped('display','display',get('display'),maps.display);
+  // Main app accents and backgrounds are not asserted to be cockpit preferences.
+  if(surface==='app'){
+   mapped('accent','variant',get('accent'),maps.accent);
+   mapped('background','background',get('background'),maps.background);
+  }else if(surface==='drive'){
+   const appearance=get('drive',true),layout=get('driveLayout',true);
+   if(appearance){mapped('drive','theme',appearance.theme,maps.driveTheme);mapped('drive','gauge',appearance.gauge,maps.gauge)}
+   if(layout){allowed('driveLayout','layout',layout.selected,C.layouts.drive);
+    if(own(C.layouts, surface)&&C.layouts.drive.includes(layout.selected)&&obj(layout.profiles)&&Object.hasOwn(layout.profiles,layout.selected)){
+     const profile=layout.profiles[layout.selected];
+     if(obj(profile)&&profile.gauge!==null)mapped('driveLayout','gauge',profile.gauge,maps.gauge);
+    }
+    note('driveLayout',null,'retained-legacy-only'); // card sizes, order and slots stay with their original owner
+   }
+  }else{
+   const appearance=get('autohome',true),layout=get('homeLayout'),clock=get('homeClock',true),standby=get('standby',true);
+   if(appearance)mapped('autohome','theme',appearance.theme,maps.homeTheme);
+   allowed('homeLayout','layout',layout,C.layouts.autohome);
+   if(clock){mapped('homeClock','clock',clock.mode,maps.clock);allowed('homeClock','clockFormat',clock.format,['12','24']);allowed('homeClock','date',clock.date,[true,false])}
+   if(standby){mapped('standby','standby',standby.theme,maps.standby);note('standby',null,'retained-legacy-only')}
+  }
+  const count=notes.filter(n=>n.status==='mapped').length;
+  return Object.freeze({surface,appearance:C.normalize({...before,...patch}),notes:Object.freeze(notes),count});
+ }
+ // Future production consumers read an explicitly saved preview only, and opt in outside this module.
+ function savedProjection(storage,surface,systemDark=false){
+  if(!['app','drive','autohome'].includes(surface))return null;
+  const r=read(storage,C.key,true);
+  if(r.state!=='ok'||r.value.version!==1||r.value.surface!==surface)return null;
+  const p=C.normalize(r.value),t=C.resolve(p,systemDark);
+  const appearance={theme:p.theme,display:p.display,variant:p.variant,background:p.background,wallDim:p.wallDim,performance:p.performance,reducedMotion:p.reducedMotion};
+  if(surface==='drive')Object.assign(appearance,{layout:p.layout,gauge:p.gauge,rpmFace:p.rpmFace,technicalFace:p.technicalFace});
+  if(surface==='autohome')Object.assign(appearance,{layout:p.layout,clock:p.clock,clockFormat:p.clockFormat,digits:p.digits,seconds:p.seconds,date:p.date,standby:p.standby});
+  // Local photo bytes, vehicle identities and live service data are not included.
+  return Object.freeze({version:1,surface,appearance:Object.freeze(appearance),tokens:t});
+ }
+ return Object.freeze({keys,previewLegacy,savedProjection});
+})(C);if(typeof module==='object'&&module.exports)module.exports=api;else root.TablohAppearanceIntegration=api;})(typeof globalThis==='object'?globalThis:this);
