@@ -16,6 +16,9 @@ body[data-drive-skin="cyber"] .cyber-instruments{display:grid;gap:.38rem;width:m
 
 /* Opt-in Pro instruments use the existing three OBD signals; no additional polling. */
 .cyber-gauge-segments{display:none}
+.cyber-gauge:nth-child(n+4){display:none}
+.cyber-instruments[data-pro-instruments=yes] .cyber-gauge:nth-child(n+4){display:block}
+.cyber-instruments[data-pro-instruments=yes] .cyber-instruments-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
 body[data-p7-surface=drive]:is([data-pro-profile=digital],[data-pro-profile=hybrid]) .auto-cluster:has(>.cyber-instruments[data-pro-instruments=yes]){grid-template-rows:minmax(0,1fr) auto;min-height:0}
 body[data-p7-surface=drive]:is([data-pro-profile=digital],[data-pro-profile=hybrid]) .cyber-instruments[data-pro-instruments=yes]{grid-row:2;display:grid;width:100%;min-width:0;gap:3px;padding:3px;margin:0;align-self:end}
 body[data-p7-surface=drive] .cyber-instruments[data-pro-instruments=yes] :is(.cyber-instruments-title,.cyber-gauge-value){color:var(--p7-ink)}

@@ -66,3 +66,7 @@ body[data-p7-surface] .drive-media-dock-menu button{background:var(--p7-surface)
 body[data-p7-surface] .drive-media-dock-menu button:is(:active,:focus-visible,[aria-pressed=true]){border-color:var(--p7-accent);color:var(--p7-ink)}
 body[data-p7-surface=drive] .drive-media-card .drive-media-state{color:var(--p7-muted)}
 body[data-p7-surface][data-p7-motion="0"] .drive-sport-track i::before{transition:none!important;animation:none!important}
+
+/* Optional foreground economy reduces presentation work only; service owners continue. */
+body[data-adaptive-performance=economy][data-p7-surface] {--p7-gauge-art:none!important;--p7-wall:none!important;--p7-material:none!important;--p7-motion:0ms!important}
+body[data-adaptive-performance=economy] :is(.pro-home-hand,.drive-gauge-needle){transition:none!important}

@@ -286,7 +286,24 @@
    const req=set.delete([vehicleId,startedAt]);req.onsuccess=()=>result(true);
   },allowed);
  }
- const api=Object.freeze({current,read,write,normalizeInspection,normalizeDtcEvidence,normalizeFreezeEvidence,freezeFrameNotices,diagnosticCodeLines,compareInspections,saveInspection,listInspections,deleteInspection,normalizeCoverage,saveCoverage,listCoverage,mergeInspections,inspectionsBackup,verifyInspectionBackup,restoreInspections,adapterFingerprint,normalizeAlert,saveAlert,listAlerts,clearAlerts,normalizeLiveCapture,liveCaptureCsv,saveLiveCapture,listLiveCaptures,loadLiveCapture,deleteLiveCapture});
+ // Read existing adapter bindings from one consistent, read-only Garage transaction.
+ async function adapterBindings({includeEndpoints=false}={}){
+  const db=await root.TablohActiveVehicle.open();
+  try{return await new Promise((resolve,reject)=>{
+   const tx=db.transaction(['vehicles','settings'],'readonly'),cars=tx.objectStore('vehicles').getAll(undefined,1001),settings=tx.objectStore('settings');
+   const rows=[];let failure=null;
+   cars.onsuccess=()=>{
+    if(cars.result.length>1000){failure=Error('too-many-vehicles');tx.abort();return}
+    for(const car of cars.result){
+     if(typeof car?.id!=='string'||!car.id)continue;
+     const req=settings.get('obdAdapter:'+car.id);
+     req.onsuccess=()=>{const p=req.result?.value;if(['classic','ble'].includes(p?.kind)&&typeof p.id==='string')rows.push({vehicleId:car.id,adapter:{kind:p.kind,id:p.id}});else if(includeEndpoints&&p?.kind==='usb'&&typeof p.id==='string')rows.push({vehicleId:car.id,adapter:{kind:p.kind,id:p.id}});else if(includeEndpoints&&p?.kind==='wifi')rows.push({vehicleId:car.id,adapter:{kind:p.kind,host:p.host,port:p.port}})};
+    }
+   };
+   tx.oncomplete=()=>resolve(rows);tx.onabort=()=>reject(failure||tx.error||Error('adapter-bindings-unavailable'));
+  })}finally{db.close()}
+ }
+ const api=Object.freeze({current,read,write,adapterBindings,normalizeInspection,normalizeDtcEvidence,normalizeFreezeEvidence,freezeFrameNotices,diagnosticCodeLines,compareInspections,saveInspection,listInspections,deleteInspection,normalizeCoverage,saveCoverage,listCoverage,mergeInspections,inspectionsBackup,verifyInspectionBackup,restoreInspections,adapterFingerprint,normalizeAlert,saveAlert,listAlerts,clearAlerts,normalizeLiveCapture,liveCaptureCsv,saveLiveCapture,listLiveCaptures,loadLiveCapture,deleteLiveCapture});
  root.TablohObdProfiles=api;
  if(typeof module==='object'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

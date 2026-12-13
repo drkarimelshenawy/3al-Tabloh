@@ -4,10 +4,15 @@
  const GAUGES=Object.freeze([
   Object.freeze({pid:'0C',ar:'دورات المحرك',en:'Engine RPM',unit:'rpm',min:0,max:16383.75,digits:0}),
   Object.freeze({pid:'05',ar:'حرارة سائل التبريد',en:'Coolant',unit:'°C',min:-40,max:215,digits:0}),
-  Object.freeze({pid:'2F',ar:'مستوى الوقود',en:'Fuel level',unit:'%',min:0,max:100,digits:1})
+  Object.freeze({pid:'2F',ar:'مستوى الوقود',en:'Fuel level',unit:'%',min:0,max:100,digits:1}),
+  Object.freeze({pid:'42',ar:'جهد وحدة التحكم',en:'Control module voltage',unit:'V',min:0,max:65.535,digits:1}),
+  Object.freeze({pid:'04',ar:'حمل المحرك',en:'Engine load',unit:'%',min:0,max:100,digits:1}),
+  Object.freeze({pid:'0B',ar:'ضغط مجمع السحب',en:'Intake pressure',unit:'kPa',min:0,max:255,digits:0}),
+  Object.freeze({pid:'efficiency',ar:'استهلاك محسوب',en:'Calculated consumption',unit:'L/100km',min:0,max:Number.MAX_VALUE,digits:1}),
+  Object.freeze({pid:'tyre',ar:'ضغط الإطارات · غير متاح',en:'Tyre pressure · unavailable',unit:'kPa',min:0,max:0,digits:0})
  ]);
  function gaugeSample(spec,row,connected,now){
-  if(!connected||row?.pid!==spec.pid||!Number.isFinite(row.timestamp)||!Number.isFinite(now))return null;
+  if(spec.pid==='tyre'||!connected||row?.pid!==spec.pid||!Number.isFinite(row.timestamp)||!Number.isFinite(now))return null;
   const reading=row.reading,age=now-row.timestamp;
   if(age<0||age>TTL_MS||!Number.isFinite(reading?.value)||reading.unit!==spec.unit||
      reading.value<spec.min||reading.value>spec.max)return null;
@@ -25,7 +30,14 @@
   // vehicle-specific range. Do not turn the protocol encoding maximum into a redline.
   return {face,fraction:sample&&spec.pid==='2F'?sample.fill:null};
  }
- const api=Object.freeze({GAUGES,TTL_MS,gaugeSample,presentation});
+ function consumptionRow(rows,connected,now){
+  if(!Array.isArray(rows)||!connected)return null;
+  const read=(pid,unit,max)=>gaugeSample({pid,unit,min:0,max},rows.find(r=>r?.pid===pid),connected,now);
+  const speed=read('0D','km/h',255),rate=read('5E','L/h',3276.75);
+  if(!speed||!rate||speed.value<=0||Math.abs(speed.expires-rate.expires)>2000)return null;
+  return {pid:'efficiency',timestamp:Math.min(speed.expires,rate.expires)-TTL_MS-1,reading:{value:rate.value*100/speed.value,unit:'L/100km'}};
+ }
+ const api=Object.freeze({GAUGES,TTL_MS,gaugeSample,presentation,consumptionRow});
  if(typeof module==='object'&&module.exports)module.exports=api;
  if(!root.document)return;
  function init(){
@@ -59,7 +71,7 @@
    section.dataset.proInstruments=visiblePro?'yes':'no';
    const titleText=visiblePro?'OBD-II':'CYBER / OBD-II';if(title.textContent!==titleText)title.textContent=titleText;
    const presented=tracks.map(({spec,card,value,bed,pulse,cells})=>{
-    const row=Array.isArray(state?.rows)?state.rows.find(item=>item?.pid===spec.pid):null;
+    const row=spec.pid==='efficiency'?consumptionRow(state?.rows,connected,now):Array.isArray(state?.rows)?state.rows.find(item=>item?.pid===spec.pid):null;
     const sample=gaugeSample(spec,row,connected,now);
     const text=sample?formatter.format(spec.digits?sample.value:Math.round(sample.value))+' '+spec.unit:'—';
     if(value.textContent!==text)value.textContent=text;
@@ -81,6 +93,7 @@
   doc.addEventListener('tabloh-p7-appearance-changed',render);
   doc.addEventListener('tabloh-pro-layout-changed',render);
   root.addEventListener('pagehide',()=>{state=null;render()});
+  root.addEventListener('tabloh-active-vehicle',()=>{state=null;render()});
   doc.addEventListener('visibilitychange',()=>{if(doc.hidden){state=null;render()}});
   render();
  }

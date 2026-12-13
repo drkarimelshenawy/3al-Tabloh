@@ -88,6 +88,7 @@ async function connect(port){
  assert.equal(remote.port,String(port));
  const ws=new WebSocket(remote),callbacks=new Map(),localErrors=[];
  let next=0;
+ ws.addEventListener('close',()=>{for(const ready of callbacks.values())ready({error:{message:'WebView CDP target closed'}});callbacks.clear()});
  ws.addEventListener('message',({data})=>{
   const response=JSON.parse(data);
   if(response.method==='Runtime.exceptionThrown'){
@@ -163,8 +164,13 @@ async function main(){
    };
    await navigateReady('https://localhost/design-studio/index.html?surface=drive',
     "location.pathname.includes('/design-studio/')&&!!document.querySelector('#field-theme')&&!!window.TablohDesignStudio&&!!window.TablohAppearanceIntegration",'Studio');
-   assert.equal(await cdp.evaluate("document.querySelector('#field-surface').value"),'drive');
-   await cdp.evaluate("(()=>{localStorage.setItem('3al-tabloh:cockpit:guide:v1:drive','done');const s=document.querySelector('#field-theme');s.value='luxury';s.dispatchEvent(new Event('change',{bubbles:true}));document.querySelector('#surface-save').click();return true})()",30000);
+   console.log('Phase 07 Android: verify Studio document and controls');
+   await until('Studio initial paint did not settle',()=>cdp.evaluate("document.readyState==='complete'&&!document.hidden&&document.querySelector('#field-surface')?.value==='drive'"),{ms:45000});
+   // Return the protocol acknowledgement before changing the image-heavy preview.
+   assert.equal(await cdp.evaluate("(()=>{localStorage.setItem('3al-tabloh:cockpit:guide:v1:drive','done');setTimeout(()=>{const s=document.querySelector('#field-theme');s.value='luxury';s.dispatchEvent(new Event('change',{bubbles:true}))},100);return true})()"),true);
+   await until('Studio theme change did not settle',()=>cdp.evaluate("document.querySelector('#field-theme')?.value==='luxury'"),{ms:45000});
+   console.log('Phase 07 Android: theme selected; save scheduled');
+   assert.equal(await cdp.evaluate("(()=>{const save=document.querySelector('#surface-save');if(!save||save.disabled)return false;setTimeout(()=>save.click(),100);return true})()"),true);
    await until('Saved Android profile missing',()=>cdp.evaluate("TablohAppearanceIntegration.loadProfile(localStorage,'drive')?.theme==='luxury'"),{ms:30000});
    console.log('Phase 07 Android: saved Studio profile verified');
    await navigateReady('https://localhost/cockpit/index.html?mode=drive',

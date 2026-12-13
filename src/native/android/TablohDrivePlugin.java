@@ -51,8 +51,33 @@ public class TablohDrivePlugin extends Plugin {
     private boolean driveScreenRequested;
     private boolean standbyScreenRequested;
     private boolean driveScreenListenerRegistered;
+    private Float previousAdaptiveBrightness;
+    private void restoreAdaptiveBrightness() {
+        if (previousAdaptiveBrightness == null || getActivity() == null) return;
+        android.view.Window window = getActivity().getWindow();
+        android.view.WindowManager.LayoutParams attributes = window.getAttributes();
+        attributes.screenBrightness = previousAdaptiveBrightness;
+        window.setAttributes(attributes);
+        previousAdaptiveBrightness = null;
+    }
+    /** Temporary app-window override; never changes the system brightness setting. */
+    @PluginMethod public void adaptiveBrightness(PluginCall call) {
+        Boolean enabled = call.getBoolean("enabled",false);
+        Double level = call.getDouble("level");
+        getActivity().runOnUiThread(() -> {
+            if (!Boolean.TRUE.equals(enabled)) {restoreAdaptiveBrightness();call.resolve();return;}
+            WebView page = getBridge().getWebView();
+            if (!foreground || page == null || (!isDriveScreen(page.getUrl()) && !isAutoHomeScreen(page.getUrl())) ||
+                    level == null || !Double.isFinite(level) || level < 0.15 || level > 1) {call.reject("adaptive-brightness-unavailable");return;}
+            android.view.Window window = getActivity().getWindow();
+            android.view.WindowManager.LayoutParams attributes = window.getAttributes();
+            if (previousAdaptiveBrightness == null) previousAdaptiveBrightness = attributes.screenBrightness;
+            attributes.screenBrightness = level.floatValue();window.setAttributes(attributes);call.resolve();
+        });
+    }
     private final WebViewListener driveScreenNavigation = new WebViewListener() {
         @Override public void onPageStarted(WebView view) {
+            restoreAdaptiveBrightness();
             // Includes Android back, changes of cockpit mode and non-cockpit destinations.
             driveScreenRequested = false;
             standbyScreenRequested = false;
@@ -148,6 +173,63 @@ public class TablohDrivePlugin extends Plugin {
         });
     }
 
+    // Read-only, on-demand device snapshot. No permission requests, receivers,
+    // device identifiers, service control or background monitoring.
+    private String devicePermission(String permission, int requiredSdk) {
+        if (Build.VERSION.SDK_INT < requiredSdk) return "not-required";
+        try {
+            return getContext().checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
+                    ? "granted" : "denied";
+        } catch (RuntimeException unavailable) { return "unknown"; }
+    }
+
+    @PluginMethod public void deviceCheckup(PluginCall call) {
+        JSObject result = new JSObject();
+        result.put("schema", 1);
+        String connect = devicePermission(Manifest.permission.BLUETOOTH_CONNECT, 31);
+        result.put("bluetoothConnect", connect);
+        result.put("bluetoothScan", devicePermission(Manifest.permission.BLUETOOTH_SCAN, 31));
+        result.put("backgroundLocation", devicePermission(Manifest.permission.ACCESS_BACKGROUND_LOCATION, 29));
+        try {
+            android.os.PowerManager power = getContext().getSystemService(android.os.PowerManager.class);
+            if (power != null) {
+                result.put("powerSaver", power.isPowerSaveMode());
+                if (Build.VERSION.SDK_INT >= 29) {
+                    int thermal = power.getCurrentThermalStatus();
+                    if (thermal >= 0 && thermal <= 6) result.put("thermalStatus", thermal);
+                }
+            }
+        } catch (RuntimeException unavailable) { /* Unknown stays absent. */ }
+        try {
+            android.bluetooth.BluetoothManager manager =
+                    getContext().getSystemService(android.bluetooth.BluetoothManager.class);
+            if (manager != null) {
+                android.bluetooth.BluetoothAdapter adapter = manager.getAdapter();
+                if (adapter == null) result.put("bluetooth", "unsupported");
+                else if ("granted".equals(connect) || "not-required".equals(connect))
+                    result.put("bluetooth", adapter.isEnabled() ? "enabled" : "disabled");
+            }
+        } catch (RuntimeException unavailable) { /* No inference from an exception. */ }
+        try {
+            // ACTION_BATTERY_CHANGED is a sticky system broadcast; no receiver is installed.
+            Intent battery = getContext().registerReceiver(null,
+                    new android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+            if (battery != null) {
+                int level = battery.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1);
+                int scale = battery.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, -1);
+                int status = battery.getIntExtra(android.os.BatteryManager.EXTRA_STATUS, -1);
+                if (scale > 0 && level >= 0 && level <= scale) {
+                    result.put("batteryPercent", (int)Math.round(100.0 * level / scale));
+                }
+                if (status == android.os.BatteryManager.BATTERY_STATUS_CHARGING
+                        || status == android.os.BatteryManager.BATTERY_STATUS_FULL) result.put("charging", true);
+                else if (status == android.os.BatteryManager.BATTERY_STATUS_DISCHARGING
+                        || status == android.os.BatteryManager.BATTERY_STATUS_NOT_CHARGING) result.put("charging", false);
+            }
+        } catch (RuntimeException unavailable) { /* Unsupported values remain unknown. */ }
+        call.resolve(result);
+    }
+
     /** A visible Drive Mode control adjusts only the Android media stream. */
     @PluginMethod public void adjustMediaVolume(PluginCall call) {
         Integer step = call.getInt("step");
@@ -192,6 +274,7 @@ public class TablohDrivePlugin extends Plugin {
     @Override protected void handleOnPause() {
         foreground = false;
         updateDriveScreen();
+        restoreAdaptiveBrightness();
         super.handleOnPause();
     }
 
@@ -208,6 +291,7 @@ public class TablohDrivePlugin extends Plugin {
         driveScreenRequested = false;
         standbyScreenRequested = false;
         updateDriveScreen();
+        restoreAdaptiveBrightness();
         if (driveScreenListenerRegistered && getBridge() != null) {
             getBridge().removeWebViewListener(driveScreenNavigation);
             driveScreenListenerRegistered = false;

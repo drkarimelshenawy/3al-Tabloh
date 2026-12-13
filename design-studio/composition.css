@@ -186,3 +186,6 @@
 #preview[data-mode=amoled] .stage-caption{border-color:#333}
 #appearance-backup-json{width:100%;max-width:100%;resize:vertical}
 #appearance-backup-replace{min-height:0;width:20px;height:20px;vertical-align:middle}
+
+/* Keep offscreen gallery artwork out of WebView paint and compositing work. */
+@supports(content-visibility:auto){#design-grid>*,#catalog>*{content-visibility:auto;contain-intrinsic-size:auto 180px}}

@@ -44,6 +44,9 @@
   if(lastByType.has(key)&&now-lastByType.get(key)<90000)return;
   if(lastByType.size>=24)lastByType.delete(lastByType.keys().next().value);
   lastByType.set(key,now);
+  // The local notification center consumes only an already accepted alert category.
+  // No vehicle identifiers, trouble codes, or sensor values cross this boundary.
+  if(typeof root.CustomEvent==='function'&&typeof root.dispatchEvent==='function')root.dispatchEvent(new root.CustomEvent('tabloh-local-notice',{detail:{kind:type,at:now}}));
   if(audible&&doc.body?.dataset.drivingSafety!=='active'){
    try{root.TablohMediaStreams?.vehicleWarning?.(record)}catch{}
   }

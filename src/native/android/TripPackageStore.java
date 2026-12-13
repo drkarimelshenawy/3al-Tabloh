@@ -371,6 +371,45 @@ final class TripPackageStore {
         }
     }
 
+    // Only the exact catalogued staging files can be discarded. Never recurse,
+    // enumerate arbitrary paths, delete installed maps, or touch vehicle data.
+    long discardPartial(long expectedBytes) throws IOException {
+        synchronized (TripPackageStore.class) {
+            File canonicalRoot = installed.getParentFile().getCanonicalFile();
+            if (!stage.getCanonicalFile().equals(new File(canonicalRoot, id + ".partial")))
+                throw new IOException("trip-partial-unsafe");
+            File build = new File(stage, "install");
+            if (!build.getCanonicalFile().equals(new File(stage.getCanonicalFile(), "install")))
+                throw new IOException("trip-partial-unsafe");
+            java.util.ArrayList<File> candidates = new java.util.ArrayList<>();
+            candidates.add(new File(stage, "routing.tar.gz"));
+            candidates.add(new File(build, "routing.tar"));
+            for (String profile : PROFILES) {
+                candidates.add(new File(stage, mapName(profile)));
+                candidates.add(new File(build, mapName(profile)));
+            }
+            long total = 0;
+            for (File file : candidates) {
+                if (!file.getCanonicalFile().equals(new File(file.getParentFile().getCanonicalFile(), file.getName()))
+                        || (file.exists() && !file.isFile()))
+                    throw new IOException("trip-partial-unsafe");
+                if (file.isFile()) total = Math.addExact(total, file.length());
+            }
+            if (expectedBytes <= 0 || total != expectedBytes) throw new IOException("trip-partial-changed");
+            long freed = 0;
+            for (File file : candidates) {
+                if (!file.exists()) continue;
+                long size = file.length();
+                if (!file.delete()) throw new IOException("trip-partial-delete-failed");
+                freed += size;
+            }
+            // Empty directories only; unknown files remain untouched.
+            build.delete();
+            stage.delete();
+            return freed;
+        }
+    }
+
     void remove() throws IOException {
         synchronized (TripPackageStore.class) {
             File removed = new File(installed.getParentFile(), id + ".removed");

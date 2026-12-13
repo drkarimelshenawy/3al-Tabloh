@@ -4,7 +4,7 @@ const {GAUGES,TTL_MS,gaugeSample}=require('../cockpit/instrument-profiles.js');
 const [rpm,coolant,fuel]=GAUGES,now=10000;
 const row=(spec,value,timestamp=now)=>({pid:spec.pid,timestamp,reading:{value,unit:spec.unit}});
 test('independent genuine OBD signals retain raw units and distinguish true zero',()=>{
- assert.deepEqual(GAUGES.map(x=>[x.pid,x.unit]),[['0C','rpm'],['05','°C'],['2F','%']]);
+ assert.deepEqual(GAUGES.map(x=>[x.pid,x.unit]),[['0C','rpm'],['05','°C'],['2F','%'],['42','V'],['04','%'],['0B','kPa'],['efficiency','L/100km'],['tyre','kPa']]);
  assert.deepEqual(gaugeSample(fuel,row(fuel,0),true,now),{value:0,fill:0,expires:now+TTL_MS+1});
  assert.equal(gaugeSample(rpm,row(rpm,2000),true,now).value,2000);
  assert.equal(gaugeSample(coolant,row(coolant,-15),true,now).value,-15);
