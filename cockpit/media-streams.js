@@ -37,7 +37,7 @@
  function manualMaintenanceDue(vehicle,records,snooze={},today='',now=Date.now()){
   const validDay=value=>typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&
    Number.isFinite(Date.parse(value+'T00:00:00Z'))&&new Date(value+'T00:00:00Z').toISOString().slice(0,10)===value;
-  const km=value=>value!==null&&value!==undefined&&String(value).trim()!==''&&Number.isSafeInteger(Number(value))&&Number(value)>=0&&Number(value)<=9999999;
+  const km=value=>(typeof value==='number'||typeof value==='string'&&/^\d+$/.test(value))&&Number.isSafeInteger(Number(value))&&Number(value)>0&&Number(value)<=9999999;
   if(typeof vehicle?.id!=='string'||!vehicle.id||!validDay(today))return [];
   return (Array.isArray(records)?records:[]).filter(row=>{
    if(row?.vehicleId!==vehicle.id||typeof row.id!=='string'||!row.id||!['planned','completed'].includes(row.status)||row.estimated===true||row.smartKey||row.needsCalibration)return false;
@@ -201,9 +201,9 @@
    const now=new Date(),today=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
    const due=manualMaintenanceDue(current.active,rows.records,rows.snooze,today,now.getTime());
    const keys=due.map(item=>JSON.stringify([active.id,item.id,item.point])).filter(key=>!maintenanceSeen.has(key));
-   if(!keys.length)return;
+   if(!keys.length||maintenanceSeen.size>=256)return;
    const result=await alert();
-   if(result.played)for(const key of keys)maintenanceSeen.add(key);
+   if(result.played)for(const key of keys){if(maintenanceSeen.size>=256)break;maintenanceSeen.add(key)};
   }catch{/* Unknown database state is not a reason to sound an alert. */}
   finally{db?.close();maintenanceBusy=false}
  }
