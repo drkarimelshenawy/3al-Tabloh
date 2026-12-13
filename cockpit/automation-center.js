@@ -129,6 +129,24 @@
   }
   return [...unique.values()].sort((a,b)=>a.at-b.at||a.kind.localeCompare(b.kind)).slice(-30);
  }
+ // Only existing same-page review surfaces; never route to arbitrary URLs,
+ // start tracking, send OBD commands or change a preference from a notice.
+ const REVIEW_TARGETS=Object.freeze({
+  'suggest.health':'phase08-system-health','suggest.maps':'navigationPanel','suggest.parking':'tripTrackingPanel','suggest.trip.end':'tripTrackingPanel',
+  notify:'phase08-system-health','gps.lost':'phase08-system-health','gps.restored':'phase08-system-health','internet.lost':'navigationPanel','power.changed':'phase08-system-health',
+  'navigation.ended':'tripTrackingPanel',mil:'phase08-system-health','new-codes':'phase08-system-health',disconnect:'phase08-system-health'
+ });
+ function reviewTarget(kind){return Object.hasOwn(REVIEW_TARGETS,kind)?REVIEW_TARGETS[kind]:null}
+ function openReview(doc,kind,allowed){
+  if(typeof allowed!=='function'||!allowed())return false;
+  const id=reviewTarget(kind),target=id&&doc.getElementById(id);
+  if(!target||target.tagName!=='DETAILS'||!target.isConnected||target.hidden||!allowed())return false;
+  const chain=[];for(let node=target;node;node=node.parentElement)if(node.tagName==='DETAILS')chain.unshift(node);
+  if(chain.some(node=>node.hidden)||!allowed())return false;
+  for(const node of chain)node.open=true;
+  const title=target.querySelector('summary');if(title){title.scrollIntoView?.({block:'nearest'});title.focus?.({preventScroll:true})}
+  return true;
+ }
  function createNoticeInbox(clock=Date.now){
  const kinds=Object.freeze({mil:'warning','new-codes':'notice',disconnect:'info','suggest.health':'notice','suggest.maps':'info','suggest.parking':'info','suggest.trip.end':'info',notify:'notice',...SERVICE_NOTICES});
  let rows=[],sequence=0,quiet=false;const last=new Map();
@@ -163,7 +181,7 @@
   const label=x=>names[x]?.[en()?1:0]||say('غير متاح','Unavailable');
   const el=(tag,text)=>{const n=doc.createElement(tag);if(text)n.textContent=text;return n};
   const section=el('details');section.dataset.automationCenter='true';section.append(el('summary',say('مركز الأتمتة الذكية','Smart Automation Center')));
-  const note=el('p',say('اقتراحات محلية فقط أثناء فتح الشاشة. لا تشغيل تلقائي للخدمات أو حفظ موقع أو تغيير مركبة. عدّل القواعد بعد الركن مع وجود قراءة سرعة حديثة تؤكد التوقف.','Local suggestions only while the screen is open. No automatic service launch, location save or vehicle change. Edit rules while parked with a fresh stationary speed reading.'));
+  const note=el('p',say('اقتراحات محلية أثناء فتح الشاشة، مع فتح المراجعة يدويًا من مركز التنبيهات. لا تشغيل تلقائي للخدمات أو حفظ موقع أو تغيير مركبة. عدّل القواعد بعد الركن مع وجود قراءة سرعة حديثة تؤكد التوقف.','Local suggestions while the screen is open, with explicit review actions in the notice center. No automatic service launch, location save or vehicle change. Edit rules while parked with a fresh stationary speed reading.'));
   const controls=el('div'),rows=el('div'),history=el('div'),status=el('p');
   const retain=el('input'),retainLabel=el('label'),filter=el('select');retain.type='checkbox';retainLabel.append(retain,doc.createTextNode(say(' حفظ سجل منقح على الجهاز لمدة 7 أيام',' Keep redacted history on device for 7 days')));
   for(const value of ['all',...RESULTS]){const option=el('option',value==='all'?say('كل النتائج','All results'):label(value));option.value=value;filter.append(option)}
@@ -207,6 +225,16 @@
    const severity={warning:say('تحذير','Warning'),notice:say('ملاحظة','Notice'),info:say('معلومة','Info')};
    const entries=inbox.list(noticeFilter.value||'all');
    for(const row of entries){const item=el('div'),p=el('p',severity[row.severity]+' · '+(titles[row.kind]||label(row.kind))+' · '+new Date(row.at).toLocaleTimeString(en()?'en-GB':'ar-EG'));item.append(p);
+    if(reviewTarget(row.kind)){
+     const action=el('button',say('افتح المراجعة','Open review'));action.type='button';
+     action.onclick=()=>{
+      const allowed=()=>canReview()&&action.isConnected&&inbox.list().some(x=>x.id===row.id&&x.kind===row.kind);
+      if(!allowed())return;
+      if(openReview(doc,row.kind,allowed)){inbox.read(row.id);persistNotices()}
+      else if(allowed())noticeStatus.textContent=say('واجهة المراجعة غير متاحة هنا.','Review surface unavailable here.');
+      drawInbox();
+     };item.append(action);
+    }
     if(!row.read){const button=el('button',say('تمت القراءة','Mark read'));button.type='button';button.onclick=()=>{if(canReview()){inbox.read(row.id);persistNotices();drawInbox()}};item.append(button)}noticeList.append(item)}
    if(!entries.length)noticeList.append(el('p',say('لا توجد تنبيهات مطابقة','No matching notices')));
   }
@@ -276,5 +304,5 @@
   if(win.MutationObserver&&doc.body)new win.MutationObserver(render).observe(doc.body,{attributes:true,attributeFilter:['data-driving-safety']});
   receive('network',win.navigator?.onLine);render();
  }
- return Object.freeze({normalize,defaults,createSession,mount,normalizeHistory,createNoticeInbox,normalizeDeviceNotices,additionalTemplates,ruleConditions});
+ return Object.freeze({normalize,defaults,createSession,mount,normalizeHistory,createNoticeInbox,normalizeDeviceNotices,additionalTemplates,ruleConditions,reviewTarget,openReview});
 });
