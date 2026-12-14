@@ -41,7 +41,11 @@ const server=http.createServer(async(req,res)=>{
    assert.ok(referenceLayouts['cm-'+theme]);
    cases.splice(0,cases.length,{...cases[1],theme},{...cases[2],theme});
   }
-  if(weatherFixture)cases.splice(0,cases.length,{...cases[1]},{...cases[2]});
+  if(weatherFixture){
+   const theme=process.env.TABLOH_CARMATE_THEME||'app-carmate';
+   assert.ok(referenceLayouts['cm-'+theme]);
+   cases.splice(0,cases.length,{...cases[1],theme},{...cases[2],theme});
+  }
   const onlyTheme=process.env.TABLOH_CARMATE_THEME||'';
   if(onlyTheme){
    assert.ok(referenceLayouts['cm-'+onlyTheme]);
@@ -86,6 +90,12 @@ const server=http.createServer(async(req,res)=>{
    const names=['.precision-home-clock','.auto-vehicle','.auto-media','[data-reference-card=weather]','[data-reference-card=prayer]',mini?'.auto-nav':'.pro-home-open-map','.ah-reference-shortcuts'];
    await page.locator('.auto-stage[data-cm-grid]').waitFor();
    for(const name of names)await page.locator('.auto-stage > '+name).waitFor();
+   if(process.env.TABLOH_CARMATE_CAPTURES){
+    const out=process.env.TABLOH_CARMATE_CAPTURES;
+    await fs.mkdir(out,{recursive:true});
+    await page.evaluate(()=>document.fonts.ready);
+    await page.locator('.auto-stage[data-cm-grid]').screenshot({path:path.join(out,theme+'-'+w+'-'+h+'-'+lang+'-initial.png'),animations:'disabled'});
+   }
    // Snapshot all geometry in one actual frame; independently sampled boxes
    // could span the RTL font loading or responsive layout's settling frame.
    const boxes=await page.evaluate(async names=>{
@@ -410,6 +420,9 @@ const server=http.createServer(async(req,res)=>{
    if(theme==='aurora'&&display==='dark-blue'&&!paperOverride){
     assert.match(meter.art,/carmate-aurora-dial\.svg/);
     assert.equal(meter.rim,'none');
+    const unit=await speed.locator('..').locator('small').first().evaluate(el=>({whiteSpace:getComputedStyle(el).whiteSpace,wrap:getComputedStyle(el).overflowWrap}));
+    assert.equal(unit.whiteSpace,'nowrap','Aurora speed unit stays on one line');
+    assert.equal(unit.wrap,'normal');
    }else{
     assert.ok(meter.art.startsWith(meter.style==='arc'?'repeating-conic-gradient(':'repeating-linear-gradient('),'decorative meter tracks must render');
    }
