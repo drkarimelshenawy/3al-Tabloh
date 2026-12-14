@@ -83,8 +83,10 @@ const server=http.createServer(async(req,res)=>{
    assert.equal(await page.locator('[data-reference-card=prayer] .autohome-prayer-card').count(),1);
    const clock=page.locator('.precision-home-clock');
    const stage=page.locator('.auto-stage[data-cm-grid]');
-   const metrics=await stage.evaluate(e=>({cols:getComputedStyle(e).gridTemplateColumns.split(/\s+/).length, width:e.clientWidth, scroll:e.scrollWidth}));
-   assert.equal(metrics.cols,12,'reference tracks may not fall into implicit columns');
+   const metrics=await stage.evaluate(e=>({cols:getComputedStyle(e).gridTemplateColumns.split(/\s+/).map(parseFloat),width:e.clientWidth,scroll:e.scrollWidth}));
+   assert.equal(metrics.cols.length,12,'reference tracks may not fall into implicit columns');
+   assert.ok(metrics.cols.every(w=>w>0)&&Math.max(...metrics.cols)-Math.min(...metrics.cols)<1,
+    theme+' must have twelve equally sized tracks, not six overridden plus implicit ones: '+metrics.cols.join(','));
    assert.equal(await stage.getAttribute('data-cm-paper'),['personal','performance'].includes(paperOverride)?null:'');
    const surfacePaper=await stage.evaluate(el=>{
     const visual=getComputedStyle(el,'::before');return {display:visual.display,image:visual.backgroundImage};

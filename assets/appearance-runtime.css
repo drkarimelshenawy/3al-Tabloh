@@ -95,7 +95,7 @@ body.precision-ui[data-p7-surface=drive] #cockpit .auto-media .precision-media-m
 
 /* The legacy Lounge/Studio theme owns a two-column portrait grid with
  * !important. An active Pro Smart layout must own all six explicit tracks. */
-body.sovereign-ui.precision-ui[data-runtime=autohome][data-p7-surface=autohome][data-pro-home-layout] #cockpit .auto-stage{
+body.sovereign-ui.precision-ui[data-runtime=autohome][data-p7-surface=autohome][data-pro-home-layout]:where(:not([data-pro-home-layout=carmate])) #cockpit .auto-stage{
  grid-template-columns:repeat(6,minmax(0,1fr))!important;
  grid-template-rows:repeat(12,minmax(0,1fr))!important;
  grid-template-areas:none!important;

@@ -70,7 +70,7 @@ const out=process.env.TABLOH_SCREENSHOTS;
   await page.locator('#tablohProHomePreview button').first().click();
   assert.equal(await page.locator('body').getAttribute('data-pro-home-layout'),null);
   await open();
-  await page.getByLabel(lang==='ar'?'إظهار كارت الخريطة في اللوحة الذكية':'Show map card in Smart Dashboard',{exact:true}).check();
+  await page.getByLabel(lang==='ar'?'إظهار كارت الخريطة في اللوحة الذكية وشبكة CarMate':'Show map in Smart and CarMate dashboards',{exact:true}).check();
   await page.locator('[data-home-layout=smart]').click();
   assert.equal(await stage.locator('.auto-nav').isVisible(),true);
   const clock=stage.locator('.precision-home-clock');
