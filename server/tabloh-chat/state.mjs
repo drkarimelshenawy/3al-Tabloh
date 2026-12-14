@@ -28,18 +28,22 @@ function createState({tx,random,hash,clock=Date.now}){
    a.pair={hash:hash(code),expires:t+600000};a.expires=t+day;s.accounts[key]=a;
    return {code,expiresAt:a.pair.expires};
   });},
-  status(token){return transact(s=>{const [,a]=byToken(s,token);return {linked:!!a.actor,actorId:a.actor||a.pair?.actor||null,claimed:!!a.pair?.actor,write:a.write===true};});},
+  status(token){return transact(s=>{const [,a]=byToken(s,token);return {linked:!!a.actor,actorId:a.actor||a.pair?.actor||null,claimed:!!a.pair?.actor,write:a.write===true,notify:a.notify===true};});},
   confirm(token,actor,write){return transact((s,t)=>{
    const [,a]=byToken(s,token);if(!validActor(actor)||a.actor||a.pair?.actor!==actor)throw Error("pair-mismatch");
    if(Object.values(s.accounts).some(b=>b.actor===actor))throw Error("actor-already-linked");
    a.actor=actor;a.linkId=random(24);a.write=write===true;a.expires=t+30*day;delete a.pair;return {linked:true};
   });},
+  preferences(token,body){return transact((s,t)=>{const [,a]=byToken(s,token);if(!a.actor||typeof body?.notify!=="boolean")throw Error("invalid-preferences");a.notify=body.notify;if(!a.notify)s.outbox=s.outbox.filter(m=>m.linkId!==a.linkId||!m.notice);return {notify:a.notify};});},
   sync(token,body){return transact((s,t)=>{
    const [,a]=byToken(s,token);if(!a.actor)throw Error("not-linked");
    if(!body||!cleanText(body.vehicleId,200)||!/^[A-Za-z0-9_.:-]+$/.test(body.vehicleId)||!cleanText(body.label,120)||!body.label.trim()||!body.reports||typeof body.reports!=="object"||Array.isArray(body.reports))throw Error("invalid-snapshot");
    const reports={};for(const k of reads){if(Object.hasOwn(body.reports,k)){if(!cleanText(body.reports[k],1500)||!body.reports[k].trim())throw Error("invalid-report");reports[k]=body.reports[k];}}
    if(!reports.status||!reports.vehicles)throw Error("invalid-snapshot");
-   a.snapshot={vehicleId:body.vehicleId,label:body.label,reports,syncedAt:new Date(t).toISOString(),expires:t+7*day};a.expires=t+30*day;return {syncedAt:a.snapshot.syncedAt};
+   const urgent=Number.isSafeInteger(body.urgent)&&body.urgent>=0&&body.urgent<=10000?body.urgent:null;
+   const previous=a.snapshot;
+   if(a.notify&&urgent!==null&&urgent>0&&(!previous||previous.vehicleId!==body.vehicleId||previous.urgent!==urgent)&&(!a.lastNotice||t-a.lastNotice>=3600000)&&s.outbox.length<1000){s.outbox.push({actorId:a.actor,eventId:"notice:"+random(24),text:body.label+"\nتنبيهات عاجلة أو متأخرة: "+urgent+"\nراجع /alerts أو افتح التطبيق. البيانات من آخر مزامنة وليست مراقبة لحظية.",linkId:a.linkId,notice:true,expires:t+day,attempts:0,next:t});a.lastNotice=t;}
+   a.snapshot={vehicleId:body.vehicleId,label:body.label,reports,urgent,syncedAt:new Date(t).toISOString(),expires:t+7*day};a.expires=t+30*day;return {syncedAt:a.snapshot.syncedAt};
   });},
   pending(token){return transact(s=>{const [,a]=byToken(s,token);if(!a.actor||!a.write)return [];return a.intents.filter(i=>i.status==="queued").map(({id,vehicleId,amount,description,createdAt})=>({id,vehicleId,amount,description,createdAt}));});},
   ack(token,id,status){return transact((s,t)=>{const [,a]=byToken(s,token);if(!a.actor||!a.write||!["applied","rejected"].includes(status))throw Error("unauthorized");const i=a.intents.find(x=>x.id===id);if(!i)throw Error("missing-intent");if(i.status===status)return {status};if(i.status!=="queued")throw Error("invalid-state");i.status=status;i.expires=t+7*day;if(s.outbox.length<1000)s.outbox.push({actorId:a.actor,eventId:"ack:"+i.id,text:status==="applied"?"تم تأكيد حفظ المصروف في عَ التابلوه.":"تم رفض طلب المصروف؛ لم يُحفظ.",linkId:a.linkId,expires:t+day,attempts:0,next:t});return {status};});},
