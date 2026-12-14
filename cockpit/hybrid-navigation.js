@@ -149,6 +149,52 @@
    throw error;
   } finally {clearTimeout(timer);signal.removeEventListener('abort',cancel)}
  }
+ // Explicit provider tags supply category evidence, not inferred POI identities.
+ const poiSearchTerms=Object.freeze({
+  'amenity:pharmacy':'صيدلية pharmacy',
+  'amenity:hospital':'مستشفى hospital',
+  'amenity:clinic':'عيادة clinic',
+  'amenity:fuel':'بنزينة محطة وقود fuel petrol gas station',
+  'amenity:police':'شرطة police',
+  'amenity:bank':'بنك bank',
+  'amenity:atm':'صراف atm',
+  'amenity:restaurant':'مطعم restaurant',
+  'amenity:cafe':'مقهى كافيه cafe',
+  'shop:supermarket':'سوبر ماركت supermarket',
+  'railway:station':'محطة قطار railway train station'
+ });
+ function photonCategoryWords(p){
+  const tag=String(p.osm_key??'').toLowerCase()+':'+String(p.osm_value??'').toLowerCase();
+  return Object.hasOwn(poiSearchTerms,tag)?searchWords(poiSearchTerms[tag]):[];
+ }
+ // Only names and coordinates already available in the installed road package.
+ function localRoadResults(places,query,origin=null,meters=null){
+  if(!Array.isArray(places)||places.length>10000||typeof query!=='string'||query.length>160)return [];
+  const terms=[...new Set(searchWords(query))],joined=tight(searchWords(correctKnownSearchTypos(query)));
+  if(!terms.length)return [];
+  const seen=new Set(),rows=[];
+  for(const [index,p] of places.entries()){
+   if(!validPoint(p?.location))continue;
+   const name=cleanName(p.name,160),nameEn=cleanName(p.nameEn,160);
+   if(!name)continue;
+   const labels=[searchWords(name),searchWords(nameEn)].filter(a=>a.length);
+   const words=[...new Set(labels.flat())],set=new Set(words);
+   if(terms.some(t=>/^\d+$/u.test(t)&&!set.has(t)))continue;
+   const exact=labels.some(a=>a.join(' ')===terms.join(' '));
+   const fused=joined.length>=4&&labels.some(a=>tight(a)===joined);
+   const all=terms.every(t=>set.has(t));
+   const approximate=terms.every(t=>set.has(t)||!/^\d+$/u.test(t)&&words.some(w=>searchAlias(t)===searchAlias(w)||oneSearchEdit(t,w)));
+   const last=terms.at(-1);
+   const prefix=last.length>=2&&!/\p{N}/u.test(last)&&terms.slice(0,-1).every(t=>set.has(t))&&words.some(w=>w.startsWith(last));
+   if(!exact&&!fused&&!all&&!approximate&&!prefix)continue;
+   const key=searchWords(name).join(' ')+'|'+searchWords(nameEn).join(' ')+'|'+p.location.join(',');
+   if(seen.has(key))continue;seen.add(key);
+   const d=validPoint(origin)&&typeof meters==='function'?meters(origin,p.location):null;
+   rows.push({name,nameEn,location:p.location.slice(),distance:Number.isFinite(d)&&d>=0?d:null,rank:exact?5:fused?4:all?3:approximate?2:1,index});
+  }
+  return rows.sort((a,b)=>b.rank-a.rank||(a.distance??Infinity)-(b.distance??Infinity)||a.index-b.index).slice(0,20)
+   .map(({name,nameEn,location,distance})=>({name,nameEn,location,distance}));
+ }
  function photonResults(data,query,origin,meters){
   const terms=[...new Set(searchWords(query))],knownWords=searchWords(correctKnownSearchTypos(query)),seen=new Set(),rows=[];
   const adminRequested=terms.some(t=>['محافظه','مركز','اقليم','ولايه','governorate','district','province','county','region'].includes(t));
@@ -165,7 +211,7 @@
    const key=kind+':'+searchWords(label).join(' ')+':'+point.map(x=>x.toFixed(5)).join(',');
    if(seen.has(key))continue;
    seen.add(key);
-   const title=searchWords(name),text=new Set([...searchWords(label),...searchWords(countryAliases[country]||'')]);
+   const title=searchWords(name),text=new Set([...searchWords(label),...searchWords(countryAliases[country]||''),...photonCategoryWords(p)]);
    if(kind==='admin')for(const term of ['محافظه','مركز','اقليم','ولايه','governorate','district','province','county','region'])text.add(term);
    const matched=terms.filter(t=>text.has(t)).length;
    const titleMatch=terms.filter(t=>title.includes(t)).length;
@@ -430,7 +476,7 @@
    searchMs:metric(input.searchMs,60000),routeMs:metric(input.routeMs,60000),rerouteMs:metric(input.rerouteMs,60000)
   };
  }
- if(typeof module==='object'&&module.exports)module.exports={navigationDiagnostics,parseRecents,parseCoordinateQuery,photonQuery,photonQueryVariants,safeSearchCorrection,photonSearchUrl,photonResults,fetchPhotonSearch,parsePlaces,parseFavorites,nearbyUrl,nearbyPlaces,interpolatePoint,createMotionFixFilter,zoomForSpeed,turnZoom,crossedHoldRadius,turnCue,arabicVoice,egyptianNumber,egyptianRoadName,screenHeading,followCenter,offscreen,remainingLine,routeIndexAt,routeCutForMarker};
+ if(typeof module==='object'&&module.exports)module.exports={navigationDiagnostics,parseRecents,parseCoordinateQuery,photonQuery,photonQueryVariants,safeSearchCorrection,photonSearchUrl,photonResults,localRoadResults,fetchPhotonSearch,parsePlaces,parseFavorites,nearbyUrl,nearbyPlaces,interpolatePoint,createMotionFixFilter,zoomForSpeed,turnZoom,crossedHoldRadius,turnCue,arabicVoice,egyptianNumber,egyptianRoadName,screenHeading,followCenter,offscreen,remainingLine,routeIndexAt,routeCutForMarker};
  root.document?.addEventListener('DOMContentLoaded',()=>{
   const doc=root.document,panel=doc.getElementById('navigationPanel'),core=root.TablohNavigationCore,L=root.L;
   if(!panel)return;
@@ -2176,10 +2222,11 @@
    if(point===null){coordinateOutOfRange();return}
    if(point){selectPlanPoint(point,'');map.setView([point[1],point[0]],15);results.replaceChildren();return}
    if(offlineMode){
-   results.replaceChildren();const normalize=x=>String(x||'').normalize('NFKD').toLowerCase().replace(/[\u064b-\u065f]/g,'').replace(/[أإآ]/g,'ا'),term=normalize(doc.getElementById('navDestination').value.trim());
-   if(!term)return;const matches=(region?.places||[]).filter(p=>normalize(p.name+' '+(p.nameEn||'')).includes(term)).slice(0,20);
-   for(const place of matches){const b=doc.createElement('button');b.type='button';b.textContent=place.name+(place.nameEn?' · '+place.nameEn:'');b.onclick=()=>{selectPlanPoint(place.location,place.name);map.setView([place.location[1],place.location[0]],16);results.replaceChildren()};results.append(b)}
-   setSearchStatus(matches.length?say('بحث محلي في أسماء الطرق المحمّلة؛ لا يشمل كل العناوين أو الأماكن.','Local search of loaded road names; not all addresses or places.'):say('لا يوجد اسم طريق مطابق في المنطقة؛ اختر من الخريطة.','No matching road name in this region; select on map.'));return}
+    results.replaceChildren();const term=input.value.trim();
+    if(!term)return;
+    const matches=localRoadResults(region?.places||[],term,freshMapFix()?.point,core.meters);
+    for(const place of matches){const b=doc.createElement('button');b.type='button';b.textContent=place.name+(place.nameEn?' · '+place.nameEn:'')+(Number.isFinite(place.distance)?' · '+fmtDistance(place.distance):'');b.onclick=()=>{selectPlanPoint(place.location,place.name);map.setView([place.location[1],place.location[0]],16);results.replaceChildren()};results.append(b)}
+    setSearchStatus(matches.length?say('بحث محلي في أسماء الطرق المحمّلة؛ لا يشمل كل العناوين أو الأماكن.','Local search of loaded road names; not all addresses or places.'):say('لا يوجد اسم طريق مطابق في المنطقة؛ اختر من الخريطة.','No matching road name in this region; select on map.'));return}
    if(!enabled||searchRequest)return;
    const q=input.value.trim();if(!q||q.length>160)return;
    const searchMark=++searchGeneration,controller=new AbortController();searchRequest=controller;search.disabled=true;results.replaceChildren();
