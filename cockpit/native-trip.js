@@ -4,6 +4,12 @@
  const region={id,name,nativeTrip:true,profile:'balanced'};
  const validId=value=>typeof value==='string'&&/^[a-z0-9][a-z0-9-]{0,63}$/.test(value);
  const profiles=['economy','balanced','extended'];
+ const owns=(object,key)=>Object.prototype.hasOwnProperty.call(object,key);
+ // Older bridges may not emit the two component flags. An explicit flag
+ // from a newer bridge has to agree before offline routing is offered.
+ const pairedPackage=(pack,profile)=>profile.installed===true&&
+  (!owns(pack,'roadsInstalled')||pack.roadsInstalled===true)&&
+  (!owns(profile,'mapInstalled')||profile.mapInstalled===true);
  const validPoint=value=>Array.isArray(value)&&value.length===2&&value.every(Number.isFinite)&&Math.abs(value[0])<=180&&Math.abs(value[1])<=85;
  // Package indexes are external metadata, not evidence until their tile ranges are valid.
  const validTileRange=range=>Array.isArray(range)&&range.length===2&&
@@ -62,13 +68,13 @@
     const candidate=pack.profiles[profile];
     if(!candidate||typeof candidate!=='object'||Array.isArray(candidate)||
       !Number.isSafeInteger(candidate.total)||candidate.total<=0)continue;
-    checked[profile]={...candidate,installed:candidate.installed===true,
+    checked[profile]={...candidate,installed:pairedPackage(pack,candidate),
      ...(Object.prototype.hasOwnProperty.call(candidate,'mapInstalled')?{mapInstalled:candidate.mapInstalled===true}:{}),
      received:Number.isSafeInteger(candidate.received)?Math.min(candidate.total,Math.max(0,candidate.received)):0};
    }
    if(!Object.keys(checked).length)return [];
    return [{...pack,id:packageId,name:packageId===id?name:String(pack.name||packageId),profiles:checked,
-    installed:pack.installed===true,downloading:pack.downloading===true,
+    installed:pack.installed===true&&Object.values(checked).some(profile=>profile.installed),downloading:pack.downloading===true,
     ...(Object.prototype.hasOwnProperty.call(pack,'roadsInstalled')?{roadsInstalled:pack.roadsInstalled===true}:{})}];
   });
  }
@@ -80,7 +86,7 @@
     const state=pack.profiles[profile];
     if(!state||!Number.isSafeInteger(state.total)||state.total<=0||!cover(state.coverageRows,points,margin,pack.id,profile))continue;
     const received=Number.isFinite(state.received)?Math.min(state.total,Math.max(0,state.received)):0;
-    const installed=state.installed===true;
+    const installed=pairedPackage(pack,state);
     const remaining=installed?0:state.total-received;
     offers.push({state:installed?'installed':'available',region:{id:pack.id,name:pack.name,nativeTrip:true,profile},
      bytes:remaining,remaining,total:state.total,received});

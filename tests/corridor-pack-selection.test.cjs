@@ -101,7 +101,7 @@ test('package metadata used by the settings UI is normalized before displaying r
  assert.equal(only.profiles.balanced.received,300);
  assert.equal(only.profiles.balanced.installed,false);
  assert.equal(only.profiles.balanced.mapInstalled,false);
- assert.equal(only.profiles.extended.installed,true);
+ assert.equal(only.profiles.extended.installed,false);
  assert.equal(only.installed,false);
  assert.equal(only.roadsInstalled,false);
  assert.equal(only.downloading,false);
@@ -115,4 +115,29 @@ test('a package without the preferred profile keeps only its real download choic
  assert.equal(packageProfileChoice(all,'extended').selected,'extended');
  assert.equal(packageProfileChoice(all,'not-available').selected,'balanced');
  assert.deepEqual(packageProfileChoice({},'extended'),{options:[],selected:''});
+});
+
+test('explicit missing maps or shared roads override aggregate installed status and prevent routing',async()=>{
+ const mk=(id,mapInstalled,roadsInstalled)=>{
+  const row=pack(id,'balanced',300,300,true);
+  row.installed=true;row.roadsInstalled=roadsInstalled;
+  row.profiles.balanced.mapInstalled=mapInstalled;
+  return row;
+ };
+ const rows={noMap:mk('noMap',false,true),noRoad:mk('noRoad',true,false),ready:mk('ready',true,true)};
+ const raw={packages:{'no-map':rows.noMap,'no-road':rows.noRoad,ready:rows.ready}};
+ const checked=packagesOf(raw);
+ assert.deepEqual(checked.map(p=>[p.id,p.installed,p.profiles.balanced.installed]),[
+  ['no-map',false,false],['no-road',false,false],['ready',true,true]
+ ]);
+ assert.equal(selectPack([rows.noMap,rows.noRoad],route,1500).state,'available');
+ const calls=[];
+ const plugin={async info(){return raw},async route({packageId}){
+  calls.push(packageId);return {code:'Ok',routes:[{geometry:{coordinates:route}}]};
+ }};
+ const bridge=await new Promise(resolve=>{
+  const instance=connect({getPlatform:()=> 'android',isPluginAvailable:()=>true,registerPlugin:()=>plugin},()=>resolve(instance));
+ });
+ assert.equal((await bridge.route(...route,false,{route:r=>r,meters:()=>0}))[0].area,'ready');
+ assert.deepEqual(calls,['ready']);
 });
