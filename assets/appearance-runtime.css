@@ -120,3 +120,35 @@ body.precision-ui[data-p7-surface=drive] #cockpit .auto-media .precision-media-m
  body.sovereign-ui.precision-ui[data-runtime=autohome][data-p7-surface=autohome][data-pro-home-layout=smart] #cockpit .auto-stage > .ah-reference-shortcuts .ah-reference-action{height:clamp(44px,8dvh,70px);min-width:0;gap:2px;padding:2px;font-size:clamp(9px,2.3vmin,12px)}
  body.sovereign-ui.precision-ui[data-runtime=autohome][data-p7-surface=autohome][data-pro-home-layout=smart] #cockpit .auto-stage > .pro-home-open-map{grid-area:11/5/13/7!important;width:100%;min-width:0;justify-self:stretch;padding-inline:3px}
 }
+
+/* The old Signature preview used two instrument faces. Scope to its digital dashboard only. */
+.pro-signature-rpm[hidden]{display:none!important}
+body.precision-ui[data-runtime=drive][data-p7-theme=signature][data-pro-layout=digital] .auto-cluster .hero-tile{
+ grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:minmax(0,1fr) auto auto;gap:4px
+}
+body.precision-ui[data-runtime=drive][data-p7-theme=signature][data-pro-layout=digital] .hero-tile>.precision-dial-slot{grid-area:1/1}
+body.precision-ui[data-runtime=drive][data-p7-theme=signature][data-pro-layout=digital] .hero-tile>.drive-speed-source-shortcut{grid-area:2/1/3/-1}
+body.precision-ui[data-runtime=drive][data-p7-theme=signature][data-pro-layout=digital] .hero-tile>.cyber-instruments{grid-area:3/1/4/-1}
+body.precision-ui[data-runtime=drive][data-p7-theme=signature][data-pro-layout=digital] .hero-tile>.cyber-instruments [data-pid="0C"]{display:none}
+body.precision-ui[data-runtime=drive][data-p7-theme=signature][data-pro-layout=digital] .pro-signature-rpm{
+ grid-area:1/2;position:relative;box-sizing:border-box;width:min(100%,clamp(66px,24vmin,210px));aspect-ratio:1;
+ align-self:center;justify-self:center;display:grid;align-content:center;justify-items:center;
+ color:var(--p7-ink);border:1px solid var(--p7-edge);border-radius:50%;
+ background:radial-gradient(circle,var(--p7-surface) 61%,transparent 62%),
+ radial-gradient(circle,transparent 67%,var(--p7-bg) 68%);
+ box-shadow:inset 0 0 0 4px var(--p7-bg),inset 0 0 0 5px var(--p7-accent);font-variant-numeric:tabular-nums
+}
+.pro-signature-rpm svg{position:absolute;inset:1px;width:calc(100% - 2px);height:calc(100% - 2px);fill:none;stroke:var(--p7-muted);stroke-width:.62;pointer-events:none}
+.pro-signature-rpm .pro-signature-rpm-rim{stroke:var(--p7-accent);stroke-width:.85;opacity:.67}
+.pro-signature-rpm .pro-signature-rpm-major{stroke:var(--p7-ink);stroke-width:1}
+.pro-signature-rpm strong{position:relative;font-size:clamp(20px,5vmin,44px);line-height:1}
+.pro-signature-rpm span{font-size:11px;color:var(--p7-muted)}
+@media (orientation:portrait){
+ body.precision-ui[data-runtime=drive][data-p7-theme=signature][data-pro-layout=digital] .auto-cluster .hero-tile{
+  grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(73px,1fr) minmax(73px,1fr) auto auto
+ }
+ body.precision-ui[data-runtime=drive][data-p7-theme=signature][data-pro-layout=digital] .pro-signature-rpm{grid-area:2/1;width:min(100%,73px,28vmin)}
+ body.precision-ui[data-runtime=drive][data-p7-theme=signature][data-pro-layout=digital] .hero-tile>.drive-speed-source-shortcut{grid-area:3/1/4/-1}
+ body.precision-ui[data-runtime=drive][data-p7-theme=signature][data-pro-layout=digital] .hero-tile>.cyber-instruments{grid-area:4/1/5/-1}
+ body.precision-ui[data-runtime=drive][data-p7-theme=signature][data-pro-layout=digital] .auto-stage>.auto-cluster{min-block-size:238px}
+}

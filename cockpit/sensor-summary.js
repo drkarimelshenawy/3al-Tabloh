@@ -77,12 +77,39 @@ doc.addEventListener('tabloh-cockpit-ready',()=>queueMicrotask(()=>{
   panel.append(heading,connection,summary);container.prepend(panel);
   return {panel,fields,speedField,connection};
  }
+ // Signature's second ring is a view of the existing session, never a second OBD reader.
+ const hero=doc.querySelector('.auto-cluster .hero-tile');
+ const rpmDial=doc.createElement('section'),rpmNumber=doc.createElement('strong'),rpmLabel=doc.createElement('span');
+ rpmDial.className='pro-signature-rpm';rpmDial.hidden=true;
+ rpmDial.setAttribute('aria-label',say('دورات المحرك','Engine RPM'));
+ const rpmFace=doc.createElementNS('http://www.w3.org/2000/svg','svg');
+ rpmFace.setAttribute('viewBox','0 0 100 100');rpmFace.setAttribute('aria-hidden','true');rpmFace.setAttribute('focusable','false');
+ const rim=doc.createElementNS('http://www.w3.org/2000/svg','path');
+ rim.setAttribute('class','pro-signature-rpm-rim');rim.setAttribute('d','M22 82a42 42 0 1 1 56 0');rpmFace.append(rim);
+ for(let i=0;i<=32;i++){
+  const tick=doc.createElementNS('http://www.w3.org/2000/svg','path');
+  tick.setAttribute('d',i%4?'M50 10v2':'M50 10v5');
+  tick.setAttribute('transform','rotate('+(-135+i*270/32)+' 50 50)');
+  if(i%4===0)tick.setAttribute('class','pro-signature-rpm-major');rpmFace.append(tick);
+ }
+ rpmLabel.textContent='RPM';rpmDial.append(rpmFace,rpmNumber,rpmLabel);hero?.append(rpmDial);
+ const rpmFormat=new Intl.NumberFormat(doc.documentElement.lang||'ar',{maximumFractionDigits:0});
+ let observedVehicle=null;
  const views=[view(target)],stage=doc.querySelector('.auto-stage');
  if(stage)views.push(view(stage,true));
  const write=(node,text)=>{if(node.textContent!==text)node.textContent=text};
  let session=null,coverage=null,speed=null,timer=null;
  function paint(){
   const now=Date.now(),current=!doc.hidden&&speedReading(speed),visibleSession=doc.hidden?null:session;
+  const signature=doc.body.dataset.p7Theme==='signature'&&doc.body.dataset.proLayout==='digital';
+  rpmDial.hidden=!signature;
+  const owner=visibleSession?.vehicleId;
+  const rows=Array.isArray(visibleSession?.rows)?visibleSession.rows:[];
+  const rpm=signature&&typeof owner==='string'&&owner&&(!observedVehicle||owner===observedVehicle)?
+   obdReading(metrics[0],{connected:visibleSession.connected,rows:rows.filter(r=>r?.pid==='0C'&&r?.reading?.pid==='0C'&&r.reading.source==='obd-mode01-response')},null,now).value:null;
+  rpmDial.dataset.quality=rpm===null?'unavailable':'live';
+  write(rpmNumber,rpm===null?'—':rpmFormat.format(rpm));
+
   metrics.forEach((metric,i)=>{
    const r=obdReading(metric,visibleSession,coverage,now),[,,,unit,,,precision]=metric;
    const state=r.status==='unsupported'?say('غير مدعوم','Not supported'):say('غير متاح','Unavailable');
@@ -116,7 +143,8 @@ doc.addEventListener('tabloh-cockpit-ready',()=>queueMicrotask(()=>{
  });
  doc.addEventListener('visibilitychange',()=>{if(doc.hidden)suspend()});
  root.addEventListener('pagehide',suspend);
- root.addEventListener('tabloh-active-vehicle',suspend);
+ root.addEventListener('tabloh-active-vehicle',event=>{observedVehicle=event.detail?.vehicleId??null;suspend()});
+ doc.addEventListener('tabloh-p7-appearance-changed',()=>queueMicrotask(paint));
  doc.addEventListener('tabloh-pro-layout-changed',paint);
  paint();
 }),{once:true});
