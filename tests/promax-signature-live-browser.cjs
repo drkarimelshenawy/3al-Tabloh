@@ -13,7 +13,7 @@ const server=http.createServer(async(req,res)=>{
  let browser;
  try{
   browser=await chromium.launch({headless:true,executablePath:process.env.TABLOH_CHROMIUM_EXECUTABLE,args:['--no-sandbox']});
-  for (const theme of ['signature','luxury','motorsport','future','minimal','retro']) for(const [w,h,lang] of [[390,844,'ar'],[1152,634,'en'],...(theme==='signature'?[[320,690,'ar']]:[])]){
+  for (const theme of ['signature','luxury','motorsport','future','minimal','retro']) for(const [w,h,lang] of [[390,844,'ar'],[1152,634,'en'],...(theme==='signature'?[[320,690,'ar'],[740,360,'en']]:[])]){
    const page=await browser.newPage({viewport:{width:w,height:h},serviceWorkers:'block',reducedMotion:'reduce'});
    await page.route('**/*', r=>r.request().url().startsWith(origin)?r.continue():r.abort());
    await page.addInitScript(({lang,theme})=>{
@@ -44,6 +44,21 @@ const server=http.createServer(async(req,res)=>{
    const a=await dial.boundingBox(),b=await rpm.boundingBox();
    assert.ok(a&&b&&Math.min(a.width,a.height,b.width,b.height)>=64,'paired faces must both be visible '+JSON.stringify([a,b]));
    assert.ok(h>w?a.y+a.height<=b.y+1:(a.x+a.width<=b.x+1||b.x+b.width<=a.x+1),'gauge faces collide '+JSON.stringify([a,b]));
+   if(theme==='signature'){
+    assert.ok(Math.abs(a.width-b.width)<=1&&Math.abs(a.height-b.height)<=1,
+     'Signature reference uses two equal circular faces '+JSON.stringify([a,b]));
+    assert.ok(h>w?Math.abs(a.x+a.width/2-b.x-b.width/2)<=1:Math.abs(a.y+a.height/2-b.y-b.height/2)<=1,
+     'Signature faces must line up along their shared visual axis '+JSON.stringify([a,b]));
+    const hero=await page.locator('.auto-cluster .hero-tile').boundingBox();
+    for(const element of [a,b,...await Promise.all([
+      page.locator('.hero-tile .drive-speed-source-shortcut').boundingBox(),
+      page.locator('.hero-tile .cyber-instruments').boundingBox()
+    ])]){
+     assert.ok(hero&&element&&element.x>=hero.x-1&&element.y>=hero.y-1&&
+      element.x+element.width<=hero.x+hero.width+1&&element.y+element.height<=hero.y+hero.height+1,
+      'each real instrument or readout stays in the cluster '+JSON.stringify([hero,element]));
+    }
+   }
    await page.evaluate(()=>window.dispatchEvent(new CustomEvent('tabloh-active-vehicle',{detail:{vehicleId:'qa-a'}})));
    const send=(vehicleId,source,offset,value,connected=true)=>page.evaluate(({vehicleId,source,offset,value,connected})=>
      window.dispatchEvent(new CustomEvent('tabloh-obd-readings',{detail:{connected,vehicleId,rows:[
