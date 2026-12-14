@@ -28,7 +28,35 @@ function rig(mesh){
 export async function create(bytes,mint){
  const loader=new GLTFLoader();
  loader.register(parser=>{parser.textureLoader=new T.TextureLoader(parser.options.manager);return {name:'TablohImageLoader'}});
- const {scene:model}=await loader.parseAsync(bytes,'');
+ const horizon=Array.isArray(bytes);
+ const {scene:model}=await loader.parseAsync(horizon?bytes[0]:bytes,'');
+ if(horizon){
+  model.traverse(o=>{if(o.isMesh){o.material.name='paint';o.material.metalness=.48;o.material.roughness=.26}});
+  const {scene:trim}=await loader.parseAsync(bytes[1],'');
+  const tyre=trim.children[0].children[0],g=tyre.geometry,pos=g.attributes.position;
+  // Separate the four tyre clusters around their local axle centers.
+  for(const x of [-1,1])for(const z of [-1,1]){
+   const ids=[],box=new T.Box3();
+   for(let i=0;i<g.index.count;i+=3){
+    const k=g.index.getX(i);
+    if(pos.getX(k)*x<0||pos.getZ(k)*z<0)continue;
+    for(let n=i;n<i+3;n++){
+     const j=g.index.getX(n);ids.push(j);box.expandByPoint(new T.Vector3().fromBufferAttribute(pos,j))
+    }
+   }
+   const geo=g.clone(),center=box.getCenter(new T.Vector3());geo.setIndex(ids);
+   geo.translate(-center.x,-center.y,-center.z);
+   const wheel=new T.Mesh(geo,tyre.material);wheel.name='wheel';wheel.position.copy(center);trim.add(wheel);
+   const radius=(box.max.y-box.min.y)*.34;
+   const rim=new T.Mesh(new T.CylinderGeometry(radius,radius,.018,24),new T.MeshStandardMaterial({color:0x8495a8,metalness:.7,roughness:.32}));
+   rim.rotation.z=Math.PI/2;rim.position.x=x*((box.max.x-box.min.x)/2+.005);wheel.add(rim);
+   for(let i=0;i<5;i++){
+    const spoke=new T.Mesh(new T.BoxGeometry(.02,radius*1.85,radius*.12),new T.MeshStandardMaterial({color:0x243344}));
+    spoke.position.x=rim.position.x+x*.009;spoke.rotation.x=i*Math.PI/5;wheel.add(spoke)
+   }
+  }
+  tyre.removeFromParent();g.dispose();model.add(trim);model.rotation.y=Math.PI
+ }
  if(mint&&!model.children[0]?.material?.map)throw Error('model texture unavailable');
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(29,1,.01,50);
  const renderer=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});
@@ -42,6 +70,7 @@ export async function create(bytes,mint){
   else if(/^wheel/i.test(part.name))wheels.push(part);
   const m=part.material;
   if(!mint&&!/^paint/i.test(m.name))continue;
+  if(horizon){m.color=paint;continue}
   m.onBeforeCompile=shader=>{
    shader.uniforms.bodyTint={value:paint};
    shader.fragmentShader='uniform vec3 bodyTint;\n'+shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>

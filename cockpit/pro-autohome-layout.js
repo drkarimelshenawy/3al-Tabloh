@@ -281,6 +281,14 @@
    const key=()=>KEY+':studio:'+encodeURIComponent(id);
    let engine=null,epoch=0,busy=false,photo=null;
    const library=root.TablohModels;
+   let picture=null,modelName='';
+   const selector=make('select','');
+   selector.dataset.bodyStyle='';selector.setAttribute('aria-label',t('هيكل توضيحي','Illustrative body'));
+   for(const m of library?.models||[])selector.add(new Option(m.shape?'Horizon · '+m.shape:'Mint · sedan',m.id));
+   selector.style.cssText='max-width:45%;min-height:44px;background:#162338;color:white;border-radius:12px;padding:5px';
+   const row=make('div','');row.style.cssText='display:flex;align-items:center;justify-content:center;gap:8px';
+   asset.style.margin='4px 0';view.append(row);row.append(selector,asset);
+   selector.onchange=()=>{if(parked()&&!busy)void loadAsset(true)};
    async function loadAsset(request){
     const token=++epoch;
     busy=true;asset.disabled=true;
@@ -288,7 +296,18 @@
     try{
      const v=id?await library.active():null;
      if(!current()||id&&v?.id!==id)return;
-     const m=request?library.models[0]:library.selected(v);
+     if(v)title.textContent=[v.make,v.model,v.year].filter(Boolean).join(' ')||t('المركبة النشطة','Active vehicle');
+     const m=request?library.models[selector.selectedIndex]:library.selected(v);
+     if(m){
+      selector.value=m.id;
+      if(m.shape)asset.textContent=t('عرض ثلاثي الأبعاد','Show 3D')
+     }
+     const style=m?.shape||(m?'sedan':v?.garajShape);
+     const personal=photo?.src?.startsWith('data:');
+     const art=personal?null:await library.picture(v,style).catch(()=>null);
+     if(!current())return;
+     picture=art;dirty=true;
+     if(lite.checked&&!request)return;
      if(!m)return;
      if(request&&!parked())return;
      const data=request?await library.choose(v,m):await library.bytes(m);
@@ -298,10 +317,10 @@
      const next=await module.create(data,m.id==='mint-sedan-v1');
      if(!current()){next.dispose();return}
      if(lite.checked&&!request){next.dispose();return}
-     engine?.dispose();engine=next;lite.checked=false;dirty=true;
+     engine?.dispose();engine=next;modelName=m.shape?("Horizon · "+m.shape):"Mint";lite.checked=false;dirty=true;
      asset.textContent=t('استخدام العرض الخفيف','Use light preview')
     }catch{
-     if(current())asset.textContent=t('تعذّر العرض · إعادة المحاولة','Preview failed · retry')
+     if(current()){engine?.dispose();engine=null;dirty=true;asset.textContent=t('تعذّر العرض · إعادة المحاولة','Preview failed · retry')}
     }finally{if(current()){busy=false;sync()}}
    }
    asset.onclick=()=>{if(!parked()||busy)return;if(engine){lite.checked=!lite.checked;dirty=true;sync()}else void loadAsset(true)};
@@ -312,10 +331,10 @@
     if(!view.open)return;
     if(doc.hidden||owner()!==id||body.dataset.drivingSafety==='active'){view.close();return}
     const idle=parked();
-    asset.disabled=!library||!idle||busy;
-    if(photo&&(!engine||lite.checked))color.disabled=true;
-    if(engine)asset.textContent=lite.checked?t('استخدام سيدان Mint','Show Mint sedan'):t('استخدام العرض الخفيف','Use light preview');
-    tag.textContent=engine&&!lite.checked?t('سيدان توضيحية · Mint','Illustrative sedan · Mint'):photo?t('صورة الجراج','Garage image'):t('مجسم توضيحي عام','Illustrative coupe');
+    asset.disabled=selector.disabled=!library||!idle||busy;
+    if((picture?!picture.tintable:photo)&&(!engine||lite.checked))color.disabled=true;
+    if(engine)asset.textContent=lite.checked?t('عرض ثلاثي الأبعاد','Show 3D'):t('استخدام العرض الخفيف','Use light preview');
+    tag.textContent=engine&&!lite.checked?t('هيكل توضيحي · ','Illustrative body · ')+modelName:picture?(picture.item.my?'MyCar · ':'CarMate · ')+(picture.item.names?.[0]||picture.item.shape):photo?t('صورة الجراج','Garage image'):t('مجسم توضيحي عام','Illustrative coupe');
     for(const el of [minus,plus,reset,color,lite])el.disabled=!idle;
     if(!idle){drag=null;if(zoom!==1||angle!==.86){zoom=1;angle=.86;dirty=true}}
     hint.textContent=idle?t('اسحب للدوران · استخدم + و− للتكبير والتصغير','Drag to orbit · use + and − to zoom'):t('التحكم متاح بعد تأكيد التوقف','Controls require a verified stop');
@@ -336,7 +355,8 @@
    }
    function render(time){
     raf=0;if(!view.open||doc.hidden)return;
-    const moving=(!photo||engine)&&!lite.checked&&kmh>0&&Date.now()-at<=5000;
+    const moving=(!(photo||picture)||engine)&&!lite.checked&&kmh>0&&Date.now()-at<=5000;
+    if(engine&&moving&&time-last<32){raf=root.requestAnimationFrame(render);return}
     if(moving&&last){spin=(spin-Math.min(80,time-last)*kmh/3600/.355)%(Math.PI*2);dirty=true}
     last=time;
     if(dirty){
@@ -348,6 +368,9 @@
       const style=root.getComputedStyle(body);
       engine.draw(ctx,w,h,angle,zoom,color.value,spin,body.dataset.p7Mode==='light',style.getPropertyValue('--p7-accent').trim());
       if(warning){ctx.fillStyle='#ffbe47';ctx.font='bold 24px sans-serif';ctx.fillText('!',w*.5,h*.18)}
+     }else if(picture){
+      const img=picture.draw(color.value),k=Math.min(w/img.width,h/img.height)*zoom;
+      ctx.clearRect(0,0,w,h);ctx.drawImage(img,(w-img.width*k)/2,(h-img.height*k)/2,img.width*k,img.height*k)
      }else if(photo?.naturalWidth){
       const k=Math.min(w/photo.naturalWidth,h/photo.naturalHeight)*zoom;
       ctx.clearRect(0,0,w,h);ctx.drawImage(photo,(w-photo.naturalWidth*k)/2,(h-photo.naturalHeight*k)/2,photo.naturalWidth*k,photo.naturalHeight*k)
@@ -364,12 +387,13 @@
     let saved='';try{saved=root.localStorage.getItem(key())}catch{}
     color.value=/^#[a-f0-9]{6}$/i.test(saved)?saved:'#298ac4';
     busy=false;
+    selector.selectedIndex=0;picture=null;
     photo=id?card.querySelector('img.garage-photo'):null;
     asset.textContent=t('تنزيل سيدان توضيحية · 1.9 MB','Get illustrative sedan · 1.9 MB');
-    view.showModal();if(library&&!lite.checked)void loadAsset(false);sync();timer=root.setInterval(sync,250)
+    view.showModal();if(library)void loadAsset(false);sync();timer=root.setInterval(sync,250)
    };
    close.onclick=()=>view.close();
-   view.onclose=()=>{epoch++;busy=false;engine?.dispose();engine=null;photo=null;root.clearInterval(timer);root.cancelAnimationFrame(raf);raf=0;drag=null;dirty=true;delete metrics.dataset.lines};
+   view.onclose=()=>{epoch++;busy=false;engine?.dispose();engine=null;picture=null;photo=null;root.clearInterval(timer);root.cancelAnimationFrame(raf);raf=0;drag=null;dirty=true;delete metrics.dataset.lines};
    canvas.onpointerdown=e=>{if(parked()){drag=[e.pointerId,e.clientX,angle];canvas.setPointerCapture(e.pointerId)}};
    canvas.onpointermove=e=>{if(parked()&&drag?.[0]===e.pointerId){angle=drag[2]+(e.clientX-drag[1])*6.283/canvas.clientWidth;dirty=true;sync()}};
    canvas.onlostpointercapture=()=>{drag=null};
