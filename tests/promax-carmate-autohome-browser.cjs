@@ -64,7 +64,14 @@ const server=http.createServer(async(req,res)=>{
    }
    assert.ok(await clock.locator('.pro-home-analog').isVisible());
    assert.ok(await clock.locator('#time').isVisible(),'mini analog and digital time are both visible');
-   assert.equal(await page.locator('[data-reference-card=weather].ah-weather').count(),1);
+   assert.equal(await page.locator('article[data-reference-card=weather].ah-weather').count(),1);
+   const weatherButton=await page.locator('[data-reference-card=weather] .ah-weather-settings').boundingBox();
+   const prayerButton=await page.locator('[data-reference-card=prayer] .prayer-choose').boundingBox();
+   assert.ok(weatherButton?.height>=44&&prayerButton?.height>=44,'compact cards preserve usable settings');
+   if(mini){
+    const emptyMap=page.locator('.auto-nav .nav-compass:not([data-live-map=true])');
+    if(await emptyMap.count())assert.ok(!await emptyMap.locator(':scope > svg:not(.drive-route-line)').isVisible(),'an inactive map must not present the decorative locator as live');
+   }
    assert.equal(weatherRequests,0,'selecting the layout must not start a new weather request');
    const speed=page.locator('.auto-vehicle .pro-home-reference-speed strong');
    await speed.waitFor();assert.equal(await speed.textContent(),'—');

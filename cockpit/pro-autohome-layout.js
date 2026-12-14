@@ -275,7 +275,7 @@
   stage.append(mapButton);
   const referenceCards=new Map();
   for(const [name,label] of [['weather',t('الطقس','Weather')],['prayer',t('الصلاة','Prayer times')]]){
-   const card=make('section','pro-home-reference-card auto-surface');card.dataset.referenceCard=name;
+   const card=make('article','pro-home-reference-card auto-surface');card.dataset.referenceCard=name;
    card.setAttribute('aria-label',label);card.hidden=true;stage.append(card);
    referenceCards.set(name,{card,mounted:false,cleanup:null});
   }

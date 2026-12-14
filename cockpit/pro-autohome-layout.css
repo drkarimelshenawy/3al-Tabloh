@@ -309,3 +309,35 @@ body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate] #cockpit 
  background:repeating-linear-gradient(45deg,var(--p7-accent) 0 1px,transparent 1px 3px);
  clip-path:polygon(0 0,28% 18%,38% 66%,62% 66%,72% 18%,100% 0,90% 100%,63% 73%,37% 73%,10% 100%);
 }
+
+/* Match the card finish without altering any data owner or permission prompt. */
+body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-surface=autohome] #cockpit>.auto-stage[data-cm-grid]{
+ background:radial-gradient(ellipse at 12% 18%,color-mix(in srgb,var(--p7-accent) 22%,transparent),transparent 62%),
+  radial-gradient(ellipse at 82% 75%,color-mix(in srgb,var(--p7-edge) 26%,transparent),transparent 68%),var(--p7-bg);
+}
+body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate] #cockpit .auto-stage>.pro-home-reference-card{
+ container-type:size;
+}
+body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate] #cockpit .auto-stage>[data-reference-card=weather]:not([hidden]){
+ grid-template-rows:auto minmax(0,1fr) auto;align-content:center;
+}
+body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate] #cockpit .pro-home-reference-card
+ :is(.ah-weather-settings,.prayer-choose){
+ box-sizing:border-box;min-width:44px;min-height:44px;color:var(--p7-accent);
+ border-color:var(--p7-edge);background:var(--p7-surface);
+}
+body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate] #cockpit .pro-home-reference-card :is(.ah-weather-title,.prayer-title){
+ color:var(--p7-ink);font-size:clamp(13px,8cqi,24px);line-height:1.15
+}
+body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate] #cockpit .pro-home-reference-card :is(.ah-weather-empty,.prayer-empty,.prayer-count){
+ color:var(--p7-muted)
+}
+body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate] #cockpit .pro-home-reference-card .autohome-prayer-card{
+ background:transparent;color:var(--p7-ink);box-shadow:none;border-color:transparent;padding:0;
+}
+body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate] #cockpit .auto-nav .nav-compass.precision-nav-art:not([data-live-map=true]):not(:has(.maplibregl-map,.leaflet-container)){
+ background:linear-gradient(165deg,var(--p7-bg),color-mix(in srgb,var(--p7-surface) 78%,var(--p7-bg)));
+}
+body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate] #cockpit .auto-nav .nav-compass.precision-nav-art:not([data-live-map=true])>svg:not(.drive-route-line){
+ display:none;
+}
