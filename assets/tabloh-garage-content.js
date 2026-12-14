@@ -66,6 +66,7 @@
   }catch{if(displayed.get(img)===entry)restore(img)}
  }
  function renderGarage(host=root.document){
+  root.TablohModels?.decorate(host);
   const selected=selection();
   for(const [img,e] of displayed)if(!img.isConnected||e.vehicleId!==selected?.vehicleId)restore(img);
   if(!sameSecureOrigin||!selected)return;

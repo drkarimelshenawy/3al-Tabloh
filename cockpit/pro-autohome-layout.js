@@ -264,19 +264,47 @@
    label.append(lite,t(' خفيف',' Lite'));
    const minus=btn('−'),plus=btn('+'),reset=btn('¾');
    controls.append(minus,reset,plus,color,label);top.append(title,close);
-   view.append(top,tag,canvas,metrics,controls,hint);body.append(view);
+   const asset=btn(t('تنزيل سيدان توضيحية · 1.9 MB','Get illustrative sedan · 1.9 MB'),'pro-home-entry');
+   asset.dataset.sedan='';asset.style.cssText='display:block;margin:5px auto;min-height:44px;max-width:100%;font-size:13px';
+   view.append(top,tag,canvas,metrics,controls,hint,asset);body.append(view);
    view.style.cssText='margin:auto;width:min(94vw,940px);max-height:96dvh;overflow:auto;padding:clamp(10px,2vmin,24px);box-sizing:border-box;border:1px solid #94accc55;border-radius:24px;background:var(--p7-bg,#101927);color:var(--p7-text,#eff7ff);text-align:center;box-shadow:0 24px 90px #0008';
    for(const row of [top,metrics,controls])row.style.cssText='display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px';
    top.style.justifyContent='space-between';
    for(const el of [close,minus,reset,plus,color,label])el.style.cssText='display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;border:1px solid #8da3bf66;border-radius:14px;background:#869fc51c;color:inherit;font:inherit;padding:4px 10px;box-sizing:border-box';
    color.style.width='54px';lite.style.width='18px';
-   canvas.style.cssText='display:block;width:100%;height:clamp(130px,min(49dvh,53vw),450px);background:radial-gradient(ellipse at 50% 72%,color-mix(in srgb,var(--p7-accent,#61d5ed) 26%,transparent),transparent 68%);touch-action:none';
+   canvas.style.cssText='display:block;width:100%;height:clamp(130px,min(43dvh,53vw),450px);background:radial-gradient(ellipse at 50% 72%,color-mix(in srgb,var(--p7-accent,#61d5ed) 26%,transparent),transparent 68%);touch-action:none';
    metrics.style.marginBlock='0 8px';hint.style.cssText='font-size:13px;margin-top:6px;opacity:.82';
    tag.style.cssText='color:var(--p7-accent,#6bdfea);font-size:15px';
    const card=stage.querySelector('.auto-vehicle');
    const owner=()=>card?.querySelector('[data-auto-action=vehicle]')?.dataset.vehicleId||'';
    let id='',session=null,warning=0,angle=.86,zoom=1,spin=0,drag=null,raf=0,last=0,timer=0,dirty=true;
    const key=()=>KEY+':studio:'+encodeURIComponent(id);
+   let engine=null,epoch=0,busy=false,photo=null;
+   const library=root.TablohModels;
+   async function loadAsset(request){
+    const token=++epoch;
+    busy=true;asset.disabled=true;
+    const current=()=>token===epoch&&view.open&&id===owner();
+    try{
+     const v=id?await library.active():null;
+     if(!current()||id&&v?.id!==id)return;
+     const m=request?library.models[0]:library.selected(v);
+     if(!m)return;
+     if(request&&!parked())return;
+     const data=request?await library.choose(v,m):await library.bytes(m);
+     if(!current())return;
+     const module=await import('./vehicle-three.mjs');
+     if(!current())return;
+     const next=await module.create(data,m.id==='mint-sedan-v1');
+     if(!current()){next.dispose();return}
+     if(lite.checked&&!request){next.dispose();return}
+     engine?.dispose();engine=next;lite.checked=false;dirty=true;
+     asset.textContent=t('استخدام العرض الخفيف','Use light preview')
+    }catch{
+     if(current())asset.textContent=t('تعذّر العرض · إعادة المحاولة','Preview failed · retry')
+    }finally{if(current()){busy=false;sync()}}
+   }
+   asset.onclick=()=>{if(!parked()||busy)return;if(engine){lite.checked=!lite.checked;dirty=true;sync()}else void loadAsset(true)};
    function parked(){return safe()&&kmh===0&&Date.now()-at<=5000}
    function invalidate(){dirty=true}
    function cancel(){session=null;warning=0;drag=null;dirty=true;metrics.replaceChildren()}
@@ -284,6 +312,10 @@
     if(!view.open)return;
     if(doc.hidden||owner()!==id||body.dataset.drivingSafety==='active'){view.close();return}
     const idle=parked();
+    asset.disabled=!library||!idle||busy;
+    if(photo&&(!engine||lite.checked))color.disabled=true;
+    if(engine)asset.textContent=lite.checked?t('استخدام سيدان Mint','Show Mint sedan'):t('استخدام العرض الخفيف','Use light preview');
+    tag.textContent=engine&&!lite.checked?t('سيدان توضيحية · Mint','Illustrative sedan · Mint'):photo?t('صورة الجراج','Garage image'):t('مجسم توضيحي عام','Illustrative coupe');
     for(const el of [minus,plus,reset,color,lite])el.disabled=!idle;
     if(!idle){drag=null;if(zoom!==1||angle!==.86){zoom=1;angle=.86;dirty=true}}
     hint.textContent=idle?t('اسحب للدوران · استخدم + و− للتكبير والتصغير','Drag to orbit · use + and − to zoom'):t('التحكم متاح بعد تأكيد التوقف','Controls require a verified stop');
@@ -304,14 +336,23 @@
    }
    function render(time){
     raf=0;if(!view.open||doc.hidden)return;
-    const moving=!lite.checked&&kmh>0&&Date.now()-at<=5000;
+    const moving=(!photo||engine)&&!lite.checked&&kmh>0&&Date.now()-at<=5000;
     if(moving&&last){spin=(spin-Math.min(80,time-last)*kmh/3600/.355)%(Math.PI*2);dirty=true}
     last=time;
     if(dirty){
      const scale=lite.checked?1:Math.min(root.devicePixelRatio||1,2);
      const w=Math.round(canvas.clientWidth*scale),h=Math.round(canvas.clientHeight*scale);
      if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
-     drawCoupe(canvas,angle,zoom,color.value,spin,lite.checked,warning>0);dirty=false
+     const ctx=canvas.getContext('2d');
+     if(engine&&!lite.checked){
+      const style=root.getComputedStyle(body);
+      engine.draw(ctx,w,h,angle,zoom,color.value,spin,body.dataset.p7Mode==='light',style.getPropertyValue('--p7-accent').trim());
+      if(warning){ctx.fillStyle='#ffbe47';ctx.font='bold 24px sans-serif';ctx.fillText('!',w*.5,h*.18)}
+     }else if(photo?.naturalWidth){
+      const k=Math.min(w/photo.naturalWidth,h/photo.naturalHeight)*zoom;
+      ctx.clearRect(0,0,w,h);ctx.drawImage(photo,(w-photo.naturalWidth*k)/2,(h-photo.naturalHeight*k)/2,photo.naturalWidth*k,photo.naturalHeight*k)
+     }else drawCoupe(canvas,angle,zoom,color.value,spin,lite.checked,warning>0);
+     dirty=false
     }
     if(moving)raf=root.requestAnimationFrame(render)
    }
@@ -322,16 +363,19 @@
     title.textContent=id?card.querySelector('b')?.textContent:t('معاينة السيارة','Vehicle preview');
     let saved='';try{saved=root.localStorage.getItem(key())}catch{}
     color.value=/^#[a-f0-9]{6}$/i.test(saved)?saved:'#298ac4';
-    view.showModal();sync();timer=root.setInterval(sync,250)
+    busy=false;
+    photo=id?card.querySelector('img.garage-photo'):null;
+    asset.textContent=t('تنزيل سيدان توضيحية · 1.9 MB','Get illustrative sedan · 1.9 MB');
+    view.showModal();if(library&&!lite.checked)void loadAsset(false);sync();timer=root.setInterval(sync,250)
    };
    close.onclick=()=>view.close();
-   view.onclose=()=>{root.clearInterval(timer);root.cancelAnimationFrame(raf);raf=0;drag=null;dirty=true;delete metrics.dataset.lines};
+   view.onclose=()=>{epoch++;busy=false;engine?.dispose();engine=null;photo=null;root.clearInterval(timer);root.cancelAnimationFrame(raf);raf=0;drag=null;dirty=true;delete metrics.dataset.lines};
    canvas.onpointerdown=e=>{if(parked()){drag=[e.pointerId,e.clientX,angle];canvas.setPointerCapture(e.pointerId)}};
    canvas.onpointermove=e=>{if(parked()&&drag?.[0]===e.pointerId){angle=drag[2]+(e.clientX-drag[1])*6.283/canvas.clientWidth;dirty=true;sync()}};
    canvas.onlostpointercapture=()=>{drag=null};
    for(const [b,d] of [[plus,.1],[minus,-.1],[reset,0]])b.onclick=()=>{if(parked()){zoom=d?Math.max(.65,Math.min(1.6,zoom+d)):1;if(!d)angle=.86;dirty=true;sync()}};
    color.oninput=()=>{if(parked()){try{root.localStorage.setItem(key(),color.value)}catch{}dirty=true;sync()}};
-   lite.onchange=()=>{dirty=true;sync()};
+   lite.onchange=()=>{dirty=true;if(!lite.checked&&!busy&&!engine&&library)void loadAsset(false);sync()};
    root.addEventListener('resize',invalidate);
    root.addEventListener('tabloh-obd-readings',e=>{
     session=owner()&&e.detail?.vehicleId===owner()&&e.detail.connected===true?e.detail:null;
