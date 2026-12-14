@@ -60,7 +60,12 @@
   }
   function gallery() {
     const {p,tr,name,choose,dark,demo}=state;
-    const values={theme:Object.keys(C.themes),gauge:C.gauges,rpmFace:C.gauges,technicalFace:I.faces,clock:C.clocks,standby:C.standbys,background:C.backgrounds}[active];
+    const more=by('theme-archive');
+    more.hidden=active!=='theme';
+    more.onchange=gallery;
+    by('theme-archive-label').hidden=more.hidden;
+    by('theme-archive-text').textContent=tr('إظهار باقي التصميمات · تحت التطوير','Include remaining designs · in development');
+    const values={theme:more.checked?Object.keys(C.themes):C.featured,gauge:C.gauges,rpmFace:C.gauges,technicalFace:I.faces,clock:C.clocks,standby:C.standbys,background:C.backgrounds}[active];
     const labelKey=active==='rpmFace'?'gauge':active;
     const query=by('gallery-search').value.trim().toLowerCase();
     const matches=values.filter(x=>name(labelKey,x).toLowerCase().includes(query)||x.includes(query));
@@ -87,6 +92,7 @@
       const art=document.createElement('div'); art.className='design-art';
       const t=C.resolve(active==='theme'?{...p,theme:value,gauge:'theme'}:p,dark);
       decorate(art,t);art.dataset.gallery=active;
+      if(active==='theme')art.dataset.theme=value;
       const draw=()=>{
       if(category==='background') A.surface(art,{...p,background:value},t);
       if(['theme','gauge','rpmFace'].includes(category)) {

@@ -97,3 +97,29 @@ button:hover { border-color: #ffb072; }
 }
 
 #studio-active-art{margin:12px auto;text-align:center}#studio-active-art img{display:block;width:min(240px,100%);height:auto;max-height:160px;object-fit:contain;margin:auto}#studio-active-art figcaption{overflow-wrap:anywhere}
+
+/* Original series: only panel surfaces, never replace live readouts. */
+:is(#preview,.design-art)[data-theme="titanium"]:not([data-mode=amoled]):not([data-performance=performance]) .panel, .design-art[data-theme="titanium"]{
+ --edge:var(--p7-accent,var(--accent));
+ background-image:repeating-linear-gradient(174deg,#abbfce0a 0 1px,transparent 1px 4px),linear-gradient(132deg,#deebff28,transparent 33%,#8793ac22 68%,transparent)!important;
+ box-shadow:inset 0 1px #fff5,inset 0 -2px #0004,0 8px 20px #050b1426!important;border-radius:10px!important;
+}
+:is(#preview,.design-art)[data-theme="titanium"]:not([data-mode=amoled]):not([data-performance=performance]) .clock{font-family:monospace;letter-spacing:-.055em}
+:is(#preview,.design-art)[data-theme="neon-pulse"]:not([data-mode=amoled]):not([data-performance=performance]) .panel, .design-art[data-theme="neon-pulse"]{
+ --edge:var(--p7-accent,var(--accent));
+ background-image:linear-gradient(116deg,transparent 68%,#da36fc1a 68% 70%,transparent 70% 74%,#da36fc18 74% 79%,transparent 79%),linear-gradient(20deg,#04ffcf13,transparent)!important;
+ box-shadow:inset 3px 0 var(--edge),inset 0 -1px #d156f7a3,0 5px 16px #14003530!important;border-radius:5px 19px!important;
+}
+:is(#preview,.design-art)[data-theme="neon-pulse"]:not([data-mode=amoled]):not([data-performance=performance]) .clock{font-style:italic;font-weight:900;letter-spacing:-.04em}
+:is(#preview,.design-art)[data-theme="crystal"]:not([data-mode=amoled]):not([data-performance=performance]) .panel, .design-art[data-theme="crystal"]{
+ --edge:var(--p7-accent,var(--accent));
+ background-image:radial-gradient(ellipse at 9% 0%,#d5ffff47,transparent 62%),linear-gradient(135deg,#4385fb22,#87ffe115)!important;
+ box-shadow:inset 0 1px #ffffffaa,inset 0 0 18px #cfffff20,0 8px 24px #0e47652b!important;border-radius:26px!important;
+}
+:is(#preview,.design-art)[data-theme="crystal"]:not([data-mode=amoled]):not([data-performance=performance]) .clock{font-weight:400;letter-spacing:-.035em}
+:is(#preview,.design-art)[data-theme="egyptian-gt"]:not([data-mode=amoled]):not([data-performance=performance]) .panel, .design-art[data-theme="egyptian-gt"]{
+ --edge:var(--p7-accent,var(--accent));
+ background-image:linear-gradient(52deg,transparent 82%,#e9b55730 82% 83%,transparent 83% 87%,#e9b55730 87% 88%,transparent 88%),linear-gradient(-52deg,transparent 82%,#e9b55730 82% 83%,transparent 83% 87%,#e9b55730 87% 88%,transparent 88%),linear-gradient(0deg,#00756823,transparent)!important;
+ box-shadow:inset 0 -2px var(--edge),inset 0 1px #ffc87259,0 6px 15px #091f2440!important;border-radius:18px 18px 6px 6px!important;
+}
+:is(#preview,.design-art)[data-theme="egyptian-gt"]:not([data-mode=amoled]):not([data-performance=performance]) .clock{font-family:Georgia,serif;font-variant-numeric:lining-nums}

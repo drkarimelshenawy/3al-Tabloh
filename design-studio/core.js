@@ -3,7 +3,12 @@
  'use strict';
  const freeze=Object.freeze;
  // CarMate reference-derived, Tabloh-native palettes; no foreign executable code.
+ const featured=freeze(["cm-aurora","cm-alpine","cm-lagoon","cm-app-copper","cm-app-carmate","cm-pitlane","cm-app-rose","cm-terracotta","titanium","neon-pulse","crystal","egyptian-gt"]);
  const themes=freeze({
+  titanium:freeze({ar:'تيتانيوم',en:'Titanium',accent:'#c3daf3',radius:10,face:'analog',style:'signature'}),
+  'neon-pulse':freeze({ar:'نبض النيون',en:'Neon Pulse',accent:'#3dfada',radius:6,face:'linear',style:'motorsport'}),
+  crystal:freeze({ar:'كريستال',en:'Crystal',accent:'#9ee8ff',radius:26,face:'ring',style:'future'}),
+  'egyptian-gt':freeze({ar:'إيجيبشن GT',en:'Egyptian GT',accent:'#ffcc73',radius:14,face:'dual',style:'luxury'}),
  signature:freeze({ar:'الهوية الرسمية',en:'Tabloh Signature',accent:'#268bff',radius:18,face:'ring',style:'signature'}),
  luxury:freeze({ar:'الفخامة',en:'Automotive Luxury',accent:'#d8b473',radius:12,face:'luxury-analog',style:'luxury'}),
  motorsport:freeze({ar:'رياضي',en:'Motorsport',accent:'#ff4a42',radius:4,face:'linear',style:'motorsport'}),
@@ -43,6 +48,10 @@
   "cm-terracotta":freeze({ar:"كار ميت — طيني",en:"CarMate — Terracotta",accent:'#f5c095',radius:18,face:'analog',style:'signature'}),
   "cm-violet":freeze({ar:"كار ميت — بنفسجي",en:"CarMate — Violet",accent:'#d5b1ff',radius:22,face:'ring',style:'signature'})});
  const palettes=freeze({
+ titanium:freeze(['#10151d','#232d38','#e1e8ef','#f7f9fc']),
+ 'neon-pulse':freeze(['#08091c','#191634','#eeebff','#fcfaff']),
+ crystal:freeze(['#0b2540','#173f58','#dff5fc','#f6fdff']),
+ 'egyptian-gt':freeze(['#081d22','#113239','#f7ecd5','#fffbef']),
  signature:['#071322','#10243a','#f0f3f7','#ffffff'],
  luxury:['#11100e','#242019','#f5eee2','#fffaf1'],
  motorsport:['#0c1016','#1b2029','#edf0f4','#fbfcff'],
@@ -83,6 +92,7 @@
   "cm-violet":freeze(['#2a1e3e','#3a284f','#ece4f9','#faf6ff'])
  });
  const lightAccents=freeze({
+ titanium:'#314b63','neon-pulse':'#5c2197',crystal:'#03587a','egyptian-gt':'#824b0a',
   signature:'#1262b3',luxury:'#856018',motorsport:'#b02923',future:'#087485',minimal:'#505e77',retro:'#805814',
   ocean:'#125d93',emerald:'#116c4a',titanium:'#4d6578',amber:'#85590d',red:'#a92c31',graphite:'#52606e',sand:'#725629',
   "cm-alpine":'#185b83',
@@ -153,5 +163,5 @@
  function applyPackage(current,id){if(!own(packages,id))throw Error('unknown-preset');return normalize({...normalize(current),...packages[id]})}
  function exportPreset(raw){return JSON.stringify({format:'tabloh-visual-preset',version:1,appearance:normalize(raw)})}
  function importPreset(raw){if(typeof raw!=='string'||raw.length>8192)throw Error('invalid-size');const x=JSON.parse(raw);if(x?.format!=='tabloh-visual-preset'||x.version!==1||x.appearance?.version!==1||typeof x.appearance!=='object'||Array.isArray(x.appearance))throw Error('unsupported-preset');return normalize(x.appearance)}
- return freeze({themes,modes,gauges,clocks,layouts,vehicles,views,colors,variants,backgrounds,standbys,performance,defaults,normalize,resolve,store,packages,applyPackage,exportPreset,importPreset,key});
+ return freeze({featured,themes,modes,gauges,clocks,layouts,vehicles,views,colors,variants,backgrounds,standbys,performance,defaults,normalize,resolve,store,packages,applyPackage,exportPreset,importPreset,key});
 })();if(typeof module==='object'&&module.exports)module.exports=api;else root.TablohDesignStudio=api;})(typeof globalThis==='object'?globalThis:this);

@@ -73,6 +73,8 @@
  });
  const wingMeters=new Set(['cm-app-rose','cm-app-silver','cm-app-violet','cm-dark','cm-mono','cm-pearl','cm-violet']);
  const barMeters=new Set(['cm-amber','cm-app-amber','cm-app-cockpit','cm-app-lime','cm-app-ruby','cm-mint','cm-pitlane','cm-signal']);
+ // Reuse tested seven-widget grids, without adding new archive references.
+ const originalGrids=Object.freeze({titanium:'cm-app-carmate','neon-pulse':'cm-app-ruby',crystal:'cm-blueprint','egyptian-gt':'cm-app-rose'});
  function referenceMeter(theme){
   if(!Object.hasOwn(referenceLayouts,theme))return null;
   return wingMeters.has(theme)?'wing':barMeters.has(theme)?'bar':'arc';
@@ -519,7 +521,7 @@
   const status=make('p','pro-home-feedback');status.setAttribute('role','status');settings.prepend(status);
   function paintReferenceGrid(id){
    const appearance=root.TablohAppearanceRuntime?.current('autohome')?.appearance;
-   const theme=appearance?.theme;
+   const theme=Object.hasOwn(originalGrids,appearance?.theme)?originalGrids[appearance.theme]:appearance?.theme;
    const layout=id==='carmate'&&Object.hasOwn(referenceLayouts,theme)?referenceLayouts[theme]:null;
    stage.toggleAttribute('data-cm-grid',!!layout);
    stage.toggleAttribute('data-cm-paper',!!layout&&appearance.background==='none'&&appearance.performance!=='performance');
