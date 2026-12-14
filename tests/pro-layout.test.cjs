@@ -87,3 +87,16 @@ test('Drive Mode public API persists per-profile preferences without replacing c
  assert.equal(root.document.body.dataset.proMapVisible,'true');
  assert.equal(map.attrs.has('data-pro-suppressed'),false);
 });
+
+test('reference Digital composition places the existing vehicle once below the cluster at both widths',()=>{
+ const state=preset('digital');
+ for(const wide of [false,true]){
+  const opts={wide,available:['vehicle','obd','trip'],referenceVehicle:true};
+  const rows=plan(state,opts).areas.match(/"[^"]+"/g);
+  assert.match(rows[0],/cluster/u);
+  assert.equal(rows[1],'"vehicle vehicle vehicle vehicle vehicle"');
+  assert.equal(rows.filter(row=>row.includes('vehicle')).length,1);
+  assert.doesNotMatch(plan({...state,cards:{...state.cards,trip:false}},opts).areas,/vehicle/u);
+  assert.doesNotMatch(plan(state,{...opts,available:['obd','trip']}).areas,/vehicle/u);
+ }
+});

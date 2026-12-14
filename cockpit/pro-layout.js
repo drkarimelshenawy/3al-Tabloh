@@ -10,6 +10,7 @@
   'on-the-road':Object.freeze({ar:'عَ الطريق',en:'On the Road',optional:Object.freeze([])}),
   focus:Object.freeze({ar:'تركيز',en:'Focus',optional:Object.freeze([])})
  });
+ const referenceThemes=new Set(['signature','luxury','motorsport','future','minimal','retro']);
  const cardIds=Object.freeze(['trip','media','obd','maintenance','prayer','weather']);
  const presets={
   legacy:{order:[],cards:{},sizes:{}},
@@ -58,7 +59,7 @@
   return {columns:'minmax(0,1fr)',areas:rows.join(' '),tracks:heights.join(' ')};
  }
  const fill=(name,n)=>Array(n).fill(name);
- function plan(value,{wide=false,available,guide=true,tiny=false}={}){
+ function plan(value,{wide=false,available,guide=true,tiny=false,referenceVehicle=false,short=false,narrow=false}={}){
   const s=normalize(value);
   if(s.layout==='on-the-road')return roadPlan(s,{wide,available,guide,tiny});
   const columns=s.layout==='navigation'||s.layout==='digital'?5:4;
@@ -76,17 +77,20 @@
    }
    return {columns:'repeat('+columns+',minmax(0,1fr))',areas:rows.map(r=>'"'+r.join(' ')+'"').join(' '),tracks:tracks.join(' ')};
   }
+  const fullVehicle=referenceVehicle&&s.layout==='digital'&&s.cards.trip&&available?.includes('vehicle');
   if(wide){
    push(map?pair('navigation',first,'cluster'):guide?pair('cluster',first,'guidance'):entire('cluster'),
-    s.layout==='focus'?'minmax(140px,1fr)':'minmax(112px,1fr)');
+    s.layout==='focus'?'minmax(140px,1fr)':fullVehicle?(short?'minmax(145px,1fr)':'minmax(254px,1fr)'):'minmax(112px,1fr)');
   }else{
    if(map)push(entire('navigation'),'minmax(170px,1.45fr)');
-   push(entire('cluster'),s.layout==='navigation'?'minmax(96px,.55fr)':s.layout==='hybrid'?'minmax(112px,.8fr)':'minmax(170px,1.4fr)');
-   if(!map&&guide)push(entire('guidance'),'minmax(72px,.65fr)');
+   push(entire('cluster'),s.layout==='navigation'?'minmax(96px,.55fr)':s.layout==='hybrid'?'minmax(112px,.8fr)':fullVehicle?(narrow?'minmax(238px,1.4fr)':'minmax(320px,1.4fr)'):'minmax(170px,1.4fr)');
+   if(fullVehicle)push(entire('vehicle'),'minmax(88px,auto)');
+   if(!map&&guide)push(entire('guidance'),fullVehicle?'minmax(48px,auto)':'minmax(72px,.65fr)');
   }
+  if(wide&&fullVehicle)push(entire('vehicle'),'minmax(78px,auto)');
   let row=entire('.'),capacity=0;
   const flush=()=>{if(capacity)push(row,'minmax(max-content,auto)');row=entire('.');capacity=0};
-  const secondary=wide&&available?.includes('vehicle')&&['digital','hybrid'].includes(s.layout)
+  const secondary=wide&&!fullVehicle&&available?.includes('vehicle')&&['digital','hybrid'].includes(s.layout)
    ?s.order.flatMap(id=>id==='trip'?['trip','vehicle']:[id]):s.order;
   for(const id of secondary){
    const setting=id==='vehicle'?'trip':id;
@@ -141,6 +145,7 @@
   if(state.layout==='legacy'){
    stage.removeAttribute('data-pro-layout-stage');
    stage.removeAttribute('data-pro-has-portrait-trip');
+   stage.removeAttribute('data-pro-reference-vehicle');
    for(const child of stage.children){child.removeAttribute('data-pro-suppressed');child.removeAttribute('data-pro-card-size');}
    return;
   }
@@ -162,8 +167,11 @@
   stage.toggleAttribute('data-pro-has-portrait-trip',!!nodes.narrowTrip);
   const available=cardIds.filter(k=>k==='trip'?!!(nodes.wideTrip||nodes.narrowTrip):!!nodes[k]&&!nodes[k].hidden);
   if(nodes.vehicle&&!nodes.vehicle.hidden)available.push('vehicle');
+  const theme=root.TablohAppearanceRuntime?.current('drive')?.appearance.theme;
+  const referenceVehicle=state.layout==='digital'&&state.cards.trip&&referenceThemes.has(theme)&&available.includes('vehicle');
+  stage.toggleAttribute('data-pro-reference-vehicle',referenceVehicle);
   for(const [name,wide] of [['wide',true],['narrow',false]]){
-   const template=plan(state,{wide,available,tiny:(doc.documentElement?.clientWidth||root.innerWidth)<440,guide:!!nodes.guidance&&!nodes.guidance.hidden});
+   const template=plan(state,{wide,available,referenceVehicle,short:(doc.documentElement?.clientHeight||root.innerHeight)<=430,narrow:(doc.documentElement?.clientWidth||root.innerWidth)<=360,tiny:(doc.documentElement?.clientWidth||root.innerWidth)<440,guide:!!nodes.guidance&&!nodes.guidance.hidden});
    stage.style.setProperty('--pro-'+name+'-columns',template.columns);
    stage.style.setProperty('--pro-'+name+'-areas',template.areas);
    stage.style.setProperty('--pro-'+name+'-rows',template.tracks);

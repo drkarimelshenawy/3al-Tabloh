@@ -39,7 +39,8 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
   });
   await page.addInitScript(()=>{
    localStorage.setItem('3at-lang','en');localStorage.setItem('3al-tabloh:cockpit:guide:v1:autohome','done');
-   localStorage.setItem('3al-tabloh:appearance-active:v1',JSON.stringify({version:1,surfaces:{autohome:{surface:'autohome',theme:'cm-app-carmate',layout:'carmate',display:'dark-blue'}}}));
+   localStorage.setItem('3al-tabloh:cockpit:guide:v1:drive','done');
+   localStorage.setItem('3al-tabloh:appearance-active:v1',JSON.stringify({version:1,surfaces:{autohome:{surface:'autohome',theme:'cm-app-carmate',layout:'carmate',display:'dark-blue'},drive:{version:1,surface:'drive',theme:'future',layout:'digital',display:'dark-blue'}}}));
   });
   await page.goto(origin+'/cockpit/index.html?mode=autohome');page.setDefaultTimeout(5000);
   const card=page.locator('.auto-vehicle');
@@ -60,5 +61,18 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
   await card.locator('select[data-active-vehicle]').selectOption('fixture-a');
   await prior.waitFor();assert.equal(await prior.evaluate(i=>i.naturalWidth),8);
   console.log('PASS Garage photo ownership, distinct two-wheeler fallbacks and correct photo restoration');
+  await page.goto(origin+'/cockpit/index.html?mode=drive');
+  const drive=page.locator('.auto-stage[data-pro-reference-vehicle] > .auto-vehicle');
+  const photo=drive.locator('.garage-photo'),button=drive.locator('[data-auto-action=vehicle]');
+  await photo.waitFor();
+  assert.equal(await button.getAttribute('data-vehicle-id'),'fixture-a');
+  assert.equal(await photo.evaluate(x=>x.naturalWidth),8);
+  await drive.locator('select[data-active-vehicle]').selectOption('fixture-b');
+  await drive.locator('[data-auto-action=vehicle][data-vehicle-id=fixture-b]').waitFor();
+  assert.equal(await photo.count(),0,'Drive never puts the earlier vehicle photo next to the new selection');
+  await drive.locator('select[data-active-vehicle]').selectOption('fixture-a');
+  await photo.waitFor();
+  console.log('PASS Drive reference band uses the real selected Garage vehicle and clears stale artwork');
+
  }finally{await browser?.close();server.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

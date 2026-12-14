@@ -90,6 +90,14 @@ const server=http.createServer(async(req,res)=>{
     await page.evaluate(()=>window.dispatchEvent(new CustomEvent('tabloh-speed',{detail:{source:'none',kmh:0}})));
     await page.waitForFunction(()=>document.querySelector('.approved-speedometer-live')?.dataset.available==='false');
    }
+   const stage=page.locator('.auto-stage'),vehicle=stage.locator('.auto-vehicle');
+   const garage=vehicle.locator('[data-auto-action=vehicle]');
+   assert.equal(await stage.getAttribute('data-pro-reference-vehicle'),'');
+   assert.ok(await vehicle.isVisible(),'real Garage card is visible in both orientations');
+   const [clusterBox,vehicleBox,garageBox]=await Promise.all([stage.locator('.auto-cluster').boundingBox(),vehicle.boundingBox(),garage.boundingBox()]);
+   assert.ok(clusterBox&&vehicleBox&&vehicleBox.y>=clusterBox.y+clusterBox.height-1,'vehicle band follows the gauge cluster '+JSON.stringify([clusterBox,vehicleBox]));
+   assert.ok(garageBox&&garageBox.width>=44&&garageBox.height>=44,'existing Garage button retains a 44px hit target');
+   assert.equal(await garage.getAttribute('data-vehicle-id'),null,'the empty Garage scene never treats art as a selected vehicle');
    assert.equal(await dash.textContent(),'—');
    const a=await dial.boundingBox(),b=await rpm.boundingBox();
    assert.ok(a&&b&&Math.min(a.width,b.width)>=64&&Math.min(a.height,b.height)>=(['future','motorsport','minimal'].includes(theme)?54:64),'paired faces must both be visible '+JSON.stringify([a,b]));
@@ -128,6 +136,7 @@ const server=http.createServer(async(req,res)=>{
    }
    await page.evaluate(()=>{TablohAppearanceRuntime.deactivate('drive');document.dispatchEvent(new CustomEvent('tabloh-p7-appearance-changed',{detail:{surface:'drive'}}))});
    await rpm.waitFor({state:'hidden'});
+   assert.equal(await stage.getAttribute('data-pro-reference-vehicle'),null,'legacy scene returns after deactivation');
    await page.close();
    console.log('PASS '+theme+' paired faces '+w+'x'+h+' '+lang+': real same-vehicle RPM only');
   }
