@@ -31,6 +31,15 @@ const server=http.createServer(async(req,res)=>{
    if(theme==='future')assert.ok(clip.startsWith('polygon('),'Future uses the old angular geometry');
    if(theme==='motorsport')assert.notEqual(transform,'none','Motorsport slanted face');
    if(theme==='retro')assert.match(bg,/rgb\(255, 241, 204\)/,'Retro ivory ring');
+   if(theme==='signature'){
+    const primary=await dial.evaluate(el=>({
+     bg:getComputedStyle(el).backgroundImage,
+     rim:getComputedStyle(el,'::after').backgroundImage,
+     tickLabels:el.querySelectorAll('.drive-gauge-mark').length
+    }));
+    assert.ok(primary.bg.startsWith('radial-gradient(')&&primary.rim.startsWith('linear-gradient('),'Signature primary must use the cool reference finish rather than inherited warm artwork');
+    assert.ok(primary.tickLabels>3,'the original live speed scale is retained');
+   }
    assert.equal(await dash.textContent(),'—');
    const a=await dial.boundingBox(),b=await rpm.boundingBox();
    assert.ok(a&&b&&Math.min(a.width,a.height,b.width,b.height)>=64,'paired faces must both be visible '+JSON.stringify([a,b]));

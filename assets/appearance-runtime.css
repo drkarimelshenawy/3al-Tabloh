@@ -190,3 +190,14 @@ body.precision-ui[data-runtime=drive]:is([data-p7-theme=signature],[data-p7-them
 @media(orientation:portrait){
  .pro-signature-rpm:is([data-reference-face=motorsport],[data-reference-face=future]){width:min(100%,104px)}
 }
+
+/* Signature's earlier Digital reference has a cool, restrained live dial,
+ * not the inherited gold bezel. Keep the tick labels, pointer and speed DOM. */
+body.precision-ui[data-runtime=drive][data-p7-theme=signature][data-p7-mode=dark-blue][data-pro-layout=digital][data-cockpit-gauge=hybrid] .hero-tile .precision-dial-slot .dial{
+ background:radial-gradient(circle,var(--p7-surface) 40%,var(--p7-bg) 75%);
+ border:1px solid var(--p7-edge);box-shadow:inset 0 0 0 3px var(--p7-bg);
+}
+body.precision-ui[data-runtime=drive][data-p7-theme=signature][data-p7-mode=dark-blue][data-pro-layout=digital][data-cockpit-gauge=hybrid] .hero-tile .precision-dial-slot .dial::after{
+ background:linear-gradient(140deg,var(--p7-accent),var(--p7-edge) 44%,transparent 68%);
+}
+body.precision-ui[data-runtime=drive][data-p7-theme=signature][data-p7-mode=dark-blue][data-pro-layout=digital][data-cockpit-gauge=hybrid] .hero-tile .drive-gauge-bezel{stroke:var(--p7-edge)}

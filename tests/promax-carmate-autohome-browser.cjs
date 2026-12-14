@@ -13,6 +13,8 @@ const server=http.createServer(async(req,res)=>{
  try{
   browser=await chromium.launch({executablePath:process.env.TABLOH_CHROMIUM_EXECUTABLE,headless:true,args:['--no-sandbox']});
   const fixtures=[
+   ['alpine','1/7/4/13','1/1/6/5'],['amber','5/7/8/13','1/6/5/9'],['app-amber','5/7/8/13','1/6/5/9'],
+   ['app-cockpit','1/7/3/13','1/1/5/4'],['app-copper','1/7/5/13','1/1/4/6'],['app-emerald','8/7/11/13','1/10/5/13'],
    ['app-lime','8/1/11/7','1/10/7/13'],['mono','8/7/11/13','1/10/6/13'],['stone','1/1/3/7','4/1/9/4'],
    ['terracotta','3/7/7/13','9/1/13/4'],['app-ivory','1/7/3/13','1/1/5/4'],['sunrise','1/7/3/13','1/1/5/4']
   ];
