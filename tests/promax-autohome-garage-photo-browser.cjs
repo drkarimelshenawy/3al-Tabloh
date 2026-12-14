@@ -33,6 +33,7 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
     vs.put({id:'fixture-a',make:'Fixture',model:'Red',status:'active',photoData:pic});
     vs.put({id:'fixture-b',make:'Fixture',model:'Broken',vehicleKind:'motorcycle',status:'inactive',photoData:'data:image/png;base64,YWJj'});
     vs.put({id:'fixture-c',make:'Fixture',model:'Scooter',vehicleKind:'scooter_electric',status:'inactive'});
+    vs.put({id:'fixture-d',make:'Fixture',model:'No Photo',vehicleKind:'car',status:'inactive'});
     tx.objectStore('settings').put({id:'activeVehicleId',value:'fixture-a'});
     tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);
    });store.close();
@@ -70,8 +71,19 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
   await drive.locator('select[data-active-vehicle]').selectOption('fixture-b');
   await drive.locator('[data-auto-action=vehicle][data-vehicle-id=fixture-b]').waitFor();
   assert.equal(await photo.count(),0,'Drive never puts the earlier vehicle photo next to the new selection');
+  const art=drive.locator('.pro-reference-vehicle-art');
+  assert.equal(await art.isVisible(),false,'the generic car cannot replace another vehicle kind');
+  await drive.locator('select[data-active-vehicle]').selectOption('fixture-d');
+  await drive.locator('[data-auto-action=vehicle][data-vehicle-id=fixture-d]').waitFor();
+  await art.waitFor();
+  assert.match(await art.evaluate(n=>getComputedStyle(n).backgroundImage),/drive-generic-side\.svg/);
+  assert.equal(await art.evaluate(async n=>{
+   const url=getComputedStyle(n).backgroundImage.slice(5,-2);
+   const image=new Image();image.src=url;await image.decode();return image.naturalWidth>0;
+  }),true);
   await drive.locator('select[data-active-vehicle]').selectOption('fixture-a');
   await photo.waitFor();
+  assert.equal(await art.isVisible(),false,'the real Garage photo takes priority over the reference art');
   console.log('PASS Drive reference band uses the real selected Garage vehicle and clears stale artwork');
 
  }finally{await browser?.close();server.close();}

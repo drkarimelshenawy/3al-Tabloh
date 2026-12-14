@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="9 31 312 122">
+<!-- Original Tabloh Design Studio sedan side vector, generic illustration only. -->
+<defs><linearGradient id="p" x2="0%" y2="100%"><stop stop-color="#d7dcdf"/><stop offset=".34" stop-color="#b9c2c9"/><stop offset=".56" stop-color="#9099a1"/><stop offset=".75" stop-color="#b7c2ca"/><stop offset="1" stop-color="#263342"/></linearGradient><linearGradient id="g" x2="0%" y2="100%"><stop stop-color="#587388"/><stop offset=".42" stop-color="#2b4557"/><stop offset="1" stop-color="#132533"/></linearGradient></defs>
+<ellipse cx="165" cy="137" rx="141" ry="7" fill="#000" opacity=".18"/><path d="M27 97 L50 83 L92 48 Q135 40 185 49 L231 82 L287 91 Q307 94 309 113 L305 126 H20 L18 110Z" fill="url(#p)" stroke="#5d6d79" stroke-width="1.5"/><path d="M98 51 H181 L224 82 H68Z" fill="url(#g)" stroke="#9faeba" stroke-width="1.5"/>
+<path d="M147 54 V81 M205 65 L212 82" fill="none" stroke="#172a38" stroke-width="3"/>
+<path d="M41 100 Q95 92 145 96 T292 99" fill="none" stroke="#e5f1f8" stroke-width="1"/>
+<path d="M101 118 Q169 124 232 117" fill="none" stroke="#273744" stroke-width="2"/>
+<path d="M112 87 V122 M209 87 V122" fill="none" stroke="#263b4a" stroke-width="1"/>
+<path d="M165 94 H180 M236 94 H251" fill="none" stroke="#c0c9d0" stroke-width="2"/>
+<path d="M285 94 H304" fill="none" stroke="#fff5cc" stroke-width="5"/>
+<path d="M22 98 H39" fill="none" stroke="#f05a5b" stroke-width="5"/>
+<circle cx="77" cy="124" r="25" fill="#111922" stroke="#37434f" stroke-width="2"/><circle cx="77" cy="124" r="18" fill="#aebac3" stroke="#465461" stroke-width="2"/>
+<path d="M77 124 L77.00 110.75" fill="none" stroke="#344554" stroke-width="2"/>
+<path d="M77 124 L84.79 113.28" fill="none" stroke="#344554" stroke-width="2"/>
+<path d="M77 124 L89.60 119.91" fill="none" stroke="#344554" stroke-width="2"/>
+<path d="M77 124 L89.60 128.09" fill="none" stroke="#344554" stroke-width="2"/>
+<path d="M77 124 L84.79 134.72" fill="none" stroke="#344554" stroke-width="2"/>
+<path d="M77 124 L77.00 137.25" fill="none" stroke="#344554" stroke-width="2"/>
+<path d="M77 124 L69.21 134.72" fill="none" stroke="#344554" stroke-width="2"/>
+<path d="M77 124 L64.40 128.09" fill="none" stroke="#344554" stroke-width="2"/>
+<path d="M77 124 L64.40 119.91" fill="none" stroke="#344554" stroke-width="2"/>
+<path d="M77 124 L69.21 113.28" fill="none" stroke="#344554" stroke-width="2"/>
+<circle cx="77" cy="124" r="4.25" fill="#d6dde3"/>
+<circle cx="255" cy="124" r="25" fill="#111922" stroke="#37434f" stroke-width="2"/><circle cx="255" cy="124" r="18" fill="#aebac3" stroke="#465461" stroke-width="2"/>
+<path d="M255 124 L255.00 110.75" fill="none" stroke="#344554" stroke-width="2"/>
+<path d="M255 124 L262.79 113.28" fill="none" stroke="#344554" stroke-width="2"/>
+<path d="M255 124 L267.60 119.91" fill="none" stroke="#344554" stroke-width="2"/>
+<path d="M255 124 L267.60 128.09" fill="none" stroke="#344554" stroke-width="2"/>
+<path d="M255 124 L262.79 134.72" fill="none" stroke="#344554" stroke-width="2"/>
+<path d="M255 124 L255.00 137.25" fill="none" stroke="#344554" stroke-width="2"/>
+<path d="M255 124 L247.21 134.72" fill="none" stroke="#344554" stroke-width="2"/>
+<path d="M255 124 L242.40 128.09" fill="none" stroke="#344554" stroke-width="2"/>
+<path d="M255 124 L242.40 119.91" fill="none" stroke="#344554" stroke-width="2"/>
+<path d="M255 124 L247.21 113.28" fill="none" stroke="#344554" stroke-width="2"/>
+<circle cx="255" cy="124" r="4.25" fill="#d6dde3"/>
+</svg>
