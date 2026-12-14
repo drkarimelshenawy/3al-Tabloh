@@ -844,40 +844,40 @@ body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate]:is([data-
 @media(orientation:portrait){
  /* These reference cards show a source choice in the empty state, not a
     disconnected seek deck. Real local/native playback keeps its full card. */
- body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate]:is([data-p7-theme=cm-ocean],[data-p7-theme=cm-pitlane],[data-p7-theme=cm-stone])
+ body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate]:is([data-p7-theme=cm-ocean],[data-p7-theme=cm-pitlane],[data-p7-theme=cm-stone],[data-p7-theme=cm-aurora],[data-p7-theme=cm-terracotta])
   #cockpit>.auto-stage[data-cm-grid]>.auto-media[data-no-selected-media=true]{
   grid-template: auto minmax(36px,1fr) minmax(44px,auto) / minmax(38px,24%) minmax(0,1fr);
   grid-template-areas:"head head" "art track" "source controls";
   gap:4px;align-items:center;justify-items:stretch;
   padding:clamp(9px,2.6vmin,16px);
  }
- body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate]:is([data-p7-theme=cm-ocean],[data-p7-theme=cm-pitlane],[data-p7-theme=cm-stone])
+ body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate]:is([data-p7-theme=cm-ocean],[data-p7-theme=cm-pitlane],[data-p7-theme=cm-stone],[data-p7-theme=cm-aurora],[data-p7-theme=cm-terracotta])
   #cockpit>.auto-stage[data-cm-grid]>.auto-media[data-no-selected-media=true]>header{
   display:flex!important;grid-area:head;justify-content:start;align-items:center;min-inline-size:0;
   color:var(--p7-ink);font-size:clamp(12px,3vmin,19px);margin:0;
  }
- body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate]:is([data-p7-theme=cm-ocean],[data-p7-theme=cm-pitlane],[data-p7-theme=cm-stone])
+ body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate]:is([data-p7-theme=cm-ocean],[data-p7-theme=cm-pitlane],[data-p7-theme=cm-stone],[data-p7-theme=cm-aurora],[data-p7-theme=cm-terracotta])
   #cockpit>.auto-stage[data-cm-grid]>.auto-media[data-no-selected-media=true] .precision-media-metadata{
   display:grid;grid-area:track;align-content:center;align-self:center;
   grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;min-inline-size:0;
  }
- body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate]:is([data-p7-theme=cm-ocean],[data-p7-theme=cm-pitlane],[data-p7-theme=cm-stone])
+ body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate]:is([data-p7-theme=cm-ocean],[data-p7-theme=cm-pitlane],[data-p7-theme=cm-stone],[data-p7-theme=cm-aurora],[data-p7-theme=cm-terracotta])
   #cockpit>.auto-stage[data-cm-grid]>.auto-media[data-no-selected-media=true] .precision-media-metadata :is(#autoTrack,#autoPlayback){
   font-size:clamp(10px,3vmin,19px);white-space:normal;overflow-wrap:anywhere;line-height:1.22;
  }
- body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate]:is([data-p7-theme=cm-ocean],[data-p7-theme=cm-pitlane],[data-p7-theme=cm-stone])
+ body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate]:is([data-p7-theme=cm-ocean],[data-p7-theme=cm-pitlane],[data-p7-theme=cm-stone],[data-p7-theme=cm-aurora],[data-p7-theme=cm-terracotta])
   #cockpit>.auto-stage[data-cm-grid]>.auto-media[data-no-selected-media=true]>.precision-media-source{
   grid-area:source;position:static;place-self:center;min-inline-size:44px;min-block-size:44px;
  }
- body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate]:is([data-p7-theme=cm-ocean],[data-p7-theme=cm-pitlane],[data-p7-theme=cm-stone])
+ body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate]:is([data-p7-theme=cm-ocean],[data-p7-theme=cm-pitlane],[data-p7-theme=cm-stone],[data-p7-theme=cm-aurora],[data-p7-theme=cm-terracotta])
   #cockpit>.auto-stage[data-cm-grid]>.auto-media[data-no-selected-media=true] .auto-transport{
   grid-area:controls;display:grid;grid-template-columns:minmax(44px,1fr);justify-items:end;min-block-size:44px;
  }
- body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate]:is([data-p7-theme=cm-ocean],[data-p7-theme=cm-pitlane],[data-p7-theme=cm-stone])
+ body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate]:is([data-p7-theme=cm-ocean],[data-p7-theme=cm-pitlane],[data-p7-theme=cm-stone],[data-p7-theme=cm-aurora],[data-p7-theme=cm-terracotta])
   #cockpit>.auto-stage[data-cm-grid]>.auto-media[data-no-selected-media=true] .auto-transport button[data-auto-action=play]{
   min-block-size:44px;min-inline-size:44px;
  }
- body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate]:is([data-p7-theme=cm-ocean],[data-p7-theme=cm-pitlane],[data-p7-theme=cm-stone])
+ body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate]:is([data-p7-theme=cm-ocean],[data-p7-theme=cm-pitlane],[data-p7-theme=cm-stone],[data-p7-theme=cm-aurora],[data-p7-theme=cm-terracotta])
   #cockpit>.auto-stage[data-cm-grid]>.auto-media[data-no-selected-media=true] :is(.precision-seek:disabled,.auto-transport>button:not([data-auto-action=play]):disabled){
   display:none!important;
  }
@@ -1209,4 +1209,30 @@ body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carma
   #cockpit>.auto-stage[data-cm-grid][data-cm-paper]>.pro-home-open-map>.pro-home-map-art{
   background:#1f2830;opacity:1;
  }
+}
+
+/* The two portrait references dedicate different heights to the paired cards.
+   Keep the actual map, weather, prayer and app card owners in their slots. */
+@media(orientation:portrait){
+ body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-aurora] #cockpit>.auto-stage[data-cm-grid]{
+  grid-template-rows:repeat(3,minmax(0,1.18fr)) repeat(3,minmax(0,.87fr)) repeat(3,minmax(0,1.04fr)) repeat(3,minmax(0,.91fr))!important;
+ }
+ body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-terracotta] #cockpit>.auto-stage[data-cm-grid]{
+  grid-template-rows:repeat(2,minmax(0,1.03fr)) repeat(4,minmax(0,.80fr)) repeat(4,minmax(0,.93fr)) repeat(2,minmax(0,1.51fr))!important;
+ }
+}
+
+/* Match portrait card materials independently from wide mode. The source
+   examples use separate cooler and warmer bays; actual data remains visible. */
+@media(orientation:portrait){
+ body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-aurora]:not([data-p7-mode=amoled])
+  #cockpit>.auto-stage[data-cm-grid][data-cm-paper]>:is(.auto-vehicle,.precision-home-clock):not(.autohome-slot-custom){background-color:#2c3754!important}
+ body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-aurora]:not([data-p7-mode=amoled])
+  #cockpit>.auto-stage[data-cm-grid][data-cm-paper]>[data-reference-card=prayer]{background-color:#28314c!important}
+ body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-terracotta]:not([data-p7-mode=amoled])
+  #cockpit>.auto-stage[data-cm-grid][data-cm-paper]>.auto-vehicle:not(.autohome-slot-custom){background-color:#e8d2be!important}
+ body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-terracotta]:not([data-p7-mode=amoled])
+  #cockpit>.auto-stage[data-cm-grid][data-cm-paper]>.auto-media:not(.autohome-slot-custom){background-color:#ead2be!important}
+ body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-terracotta]:not([data-p7-mode=amoled])
+  #cockpit>.auto-stage[data-cm-grid][data-cm-paper]>.ah-reference-shortcuts button{background-color:#e1c8b1!important}
 }
