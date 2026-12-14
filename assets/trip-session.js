@@ -178,25 +178,28 @@
   if(period==='week')start.setDate(start.getDate()-6); // Seven local dates including today.
   if(period==='month')start.setDate(1);
   const days=new Map(),seen=new Set(),totals={count:0,distanceM:0,durationMs:0};
+  const coverage=()=>({distanceSamples:0,durationSamples:0});
+  if(options)Object.assign(totals,coverage());
   for(const row of rows){
    const at=row?.endedAt??row?.startedAt;
    if(!row?.id||row.unavailable||seen.has(row.id)||(scoped!==null&&row.vehicleId!==scoped)||(row.phase&&row.phase!=='finished')||
       !Number.isFinite(at)||at<start.getTime()||at>now||at<=since)continue;
    seen.add(row.id);
    const date=new Date(at);date.setHours(0,0,0,0);
-   const dateKey=date.getTime(),day=days.get(dateKey)||{date:dateKey,count:0,distanceM:0,durationMs:0};
-   const distanceM=Number.isFinite(row.distanceM)&&row.distanceM>0?row.distanceM:0;
-   const durationMs=Number.isFinite(row.durationMs)&&row.durationMs>0?row.durationMs:0;
-   // Recorded duration excludes tracker pauses, but is not proof of continuous motion.
-   // Require a real completed window and a valid distance/time pair; never infer a
-   // moving average, peak speed, fuel consumption or a driving score from summaries.
-   const {startedAt,endedAt}=row;
-   if(options&&row.phase==='finished'&&row.statistics!==false&&Number.isSafeInteger(startedAt)&&startedAt>0&&Number.isSafeInteger(endedAt)&&endedAt>startedAt&&
-      Number.isSafeInteger(row.locationAt)&&row.locationAt>=startedAt&&row.locationAt<=endedAt&&Number.isFinite(row.distanceM)&&row.distanceM>0&&Number.isSafeInteger(row.durationMs)&&durationMs>0&&durationMs<=endedAt-startedAt+2000&&
-      (distanceM/durationMs)*3600<=360){
+   const dateKey=date.getTime(),day=days.get(dateKey)||{date:dateKey,count:0,distanceM:0,durationMs:0,...(options?coverage():{})};
+   // Keep legacy unscoped consumers compatible; the production statistics dialog
+   // uses the same evidence validation as individual saved trip summaries.
+   const verified=options?finishedTripSummary(row,now):null;
+   const distanceM=options?verified?.distanceM??null:Number.isFinite(row.distanceM)&&row.distanceM>0?row.distanceM:0;
+   const durationMs=options?verified?.durationMs??null:Number.isFinite(row.durationMs)&&row.durationMs>0?row.durationMs:0;
+   if(options&&verified?.recordedAverageKmh!=null){
     speedSamples++;speedDistanceM+=distanceM;speedDurationMs+=durationMs;
    }
-   for(const metric of [day,totals]){metric.count++;metric.distanceM+=distanceM;metric.durationMs+=durationMs}
+   for(const metric of [day,totals]){
+    metric.count++;
+    if(distanceM!==null){metric.distanceM+=distanceM;if(options)metric.distanceSamples++}
+    if(durationMs!==null){metric.durationMs+=durationMs;if(options)metric.durationSamples++}
+   }
    days.set(dateKey,day);
   }
   const result={...totals,days:[...days.values()].sort((a,b)=>b.date-a.date)};
@@ -436,7 +439,7 @@
   function display(s){
    const minutes=Math.floor(s.durationMs/60000),hours=Math.floor(minutes/60);
    const time=(hours?format.format(hours)+' '+say('ساعة','h')+' ':'')+format.format(minutes%60)+' '+say('دقيقة','min');
-   return [format.format(s.count)+' '+say('مشوار','trips'),format.format(s.distanceM/1000)+' '+say('كم','km'),time];
+   return [format.format(s.count)+' '+say('مشوار','trips'),s.distanceSamples===0?say('المسافة غير متاحة','Distance unavailable'):format.format(s.distanceM/1000)+' '+say('كم','km'),s.durationSamples===0?say('المدة غير متاحة','Duration unavailable'):time];
   }
   function draw(){
    for(const [id,b] of periodButtons)b.setAttribute('aria-pressed',String(id===period));
@@ -451,6 +454,7 @@
    for(const v of display(s)){const cell=element('bdi',v);summary.append(cell)}
    if(s.recordedAverageKmh!==null)evidence.textContent=say('سرعة تقديرية من المسافة ووقت التسجيل: ','Estimated speed from distance and recording time: ')+format.format(s.recordedAverageKmh)+say(' كم/س',' km/h')+say(' · بيانات صالحة في ',' · usable data in ')+format.format(s.speedSamples)+' / '+format.format(s.count);
    else if(s.count)evidence.textContent=say('مفيش بيانات كافية لحساب متوسط السرعة.','Not enough data for an average speed.');
+   if(s.count)evidence.textContent+=(evidence.textContent?' · ':'')+say('تغطية المسافة: ','Distance coverage: ')+format.format(s.distanceSamples)+' / '+format.format(s.count)+say(' · تغطية المدة: ',' · Duration coverage: ')+format.format(s.durationSamples)+' / '+format.format(s.count);
    if(!s.days.length){breakdown.append(element('p',say('مفيش مشاوير مكتملة في الفترة دي.','No completed trips in this period.')));return}
    for(const day of s.days){
     const row=element('div');row.className='trip-stats-day';
