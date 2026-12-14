@@ -16,7 +16,7 @@ function safeSpeed(reading){
 function clean(s){return typeof s==='string'?s.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g,'').replace(/\s+/g,' ').trim().slice(0,112):''}
 if(typeof module==='object'&&module.exports)module.exports={keys,safeSpeed,clean};
 const doc=root.document;if(!doc)return;
-let stage,rail,card,title,value,note,transport,chip,mounted=false,selected='music',speed=null,expire=null,obd=null,obdVehicle=null,buttons=[];
+let stage,rail,card,title,value,note,mediaArt,cardGlyph,transport,chip,mounted=false,selected='music',speed=null,expire=null,obd=null,obdVehicle=null,buttons=[];
 let observedOwner=null,ownerObserver=null;
 const en=()=>doc.documentElement.lang==='en';
 const t=(a,b)=>en()?b:a;
@@ -60,7 +60,9 @@ function render(){
  for(const {k,b,l} of buttons){put(l,label(k));b.setAttribute('aria-label',label(k));b.setAttribute('aria-pressed',String(k===selected))}
  put(chip,speedText());chip.setAttribute('aria-label',t('السرعة الحالية: ','Current speed: ')+speedText());
  const [heading,detail,media]=reading();
- card.dataset.roadCard=selected;put(title,label(selected));put(value,heading);put(note,detail);
+ if(card.dataset.roadCard!==selected){cardGlyph.replaceChildren(icon(selected));card.dataset.roadCard=selected;}
+ put(title,label(selected));put(value,heading);put(note,detail);
+ mediaArt.hidden=selected!=='music';
  transport.hidden=!media?.canPlay;transport.disabled=!media?.canPlay;
  put(transport,media?.playing?t('إيقاف مؤقت','Pause'):t('تشغيل','Play'));
 }
@@ -89,11 +91,17 @@ function build(){
  buttons=keys.map(k=>{const b=element('button'),l=element('span');b.type='button';b.dataset.roadKey=k;b.append(icon(k),l);b.addEventListener('click',()=>choose(k));launchers.append(b);return {k,b,l}});
  chip=element('span','on-road-speed');rail.append(chip);
  card=element('section','on-road-card auto-surface');card.hidden=true;
- title=element('div','on-road-title');value=element('strong','on-road-value');note=element('span','on-road-note');
+ const header=element('div','on-road-heading');
+ cardGlyph=element('span','on-road-card-glyph');cardGlyph.setAttribute('aria-hidden','true');
+ title=element('span','on-road-title');header.append(cardGlyph,title);
+ value=element('strong','on-road-value');note=element('span','on-road-note');
+ // Static decorative motif from the approved Road preview; never an audio meter.
+ mediaArt=element('div','on-road-media-art');mediaArt.hidden=true;mediaArt.setAttribute('aria-hidden','true');
+ mediaArt.innerHTML='<svg viewBox="0 0 260 126" preserveAspectRatio="none" focusable="false"><circle class="on-road-art-ring" cx="166" cy="53" r="41"/><circle class="on-road-art-ring" cx="166" cy="53" r="30"/><circle class="on-road-art-ring" cx="166" cy="53" r="18"/><path class="on-road-art-halo" d="M0 88C25 54 49 54 76 69S116 89 141 67S168 39 190 60S212 104 236 85S253 60 260 49"/><path class="on-road-art-line" d="M0 88C25 54 49 54 76 69S116 89 141 67S168 39 190 60S212 104 236 85S253 60 260 49"/><circle class="on-road-art-point" cx="166" cy="53" r="4"/></svg>';
  transport=element('button','on-road-transport');transport.type='button';transport.addEventListener('click',()=>{
   if(active()&&(selected==='radio'||selected==='music'))root.TablohMediaCenter?.toggleRoad?.(selected);
  });
- card.append(title,value,note,transport);
+ card.append(header,mediaArt,value,note,transport);
  stage.append(rail,card);
  return true;
 }

@@ -5,7 +5,7 @@ body.precision-ui[data-runtime="drive"][data-pro-layout="on-the-road"] .auto-sta
 body[data-pro-layout="on-the-road"] .auto-stage > .on-road-rail{grid-area:rail!important}
 body[data-pro-layout="on-the-road"] .auto-stage > .on-road-card{grid-area:companion!important}
 html[lang="ar"] body[data-pro-layout="on-the-road"] .auto-stage > :is(.auto-nav,.on-road-card,.precision-trip,.portrait-trip-bar){direction:rtl}
-.on-road-rail[hidden],.on-road-card[hidden],.on-road-transport[hidden],[data-road-owner][hidden]{display:none!important}
+.on-road-rail[hidden],.on-road-card[hidden],.on-road-transport[hidden],.on-road-media-art[hidden],[data-road-owner][hidden]{display:none!important}
 .on-road-rail,.on-road-card{box-sizing:border-box;min-inline-size:0;padding:7px;border-radius:14px}
 .on-road-rail{display:grid;align-content:space-between;gap:5px}
 .on-road-buttons{display:grid;gap:3px}
@@ -21,18 +21,36 @@ html[lang="ar"] body[data-pro-layout="on-the-road"] .auto-stage > :is(.auto-nav,
 .on-road-icon svg{display:block;width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .on-road-speed{text-align:center;font-variant-numeric:tabular-nums;font-size:11px;white-space:nowrap;min-width:0}
 .on-road-card{display:grid;align-content:center;justify-items:start;gap:7px;padding:12px;overflow-wrap:anywhere}
+.on-road-heading{display:flex;align-items:center;gap:6px;max-width:100%}
+.on-road-heading .on-road-icon{display:grid;place-items:center}
 .on-road-title,.on-road-note{font-size:12px}
+.on-road-title{color:var(--p7-accent,#69baff)}
+.on-road-media-art{box-sizing:border-box;width:100%;max-width:100%;aspect-ratio:2.05;min-height:0;
+ border-radius:10px;overflow:hidden;color:var(--p7-accent,#65dcff);
+ background:color-mix(in srgb,currentColor 12%,var(--p7-surface,#142d42));
+ border:1px solid color-mix(in srgb,currentColor 24%,transparent)}
+.on-road-media-art svg{display:block;width:100%;height:100%;fill:none;stroke:currentColor}
+.on-road-art-ring{stroke-opacity:.24}
+.on-road-art-halo{stroke-width:16;stroke-opacity:.16}
+.on-road-art-line{stroke-width:2;stroke-opacity:.86}
+.on-road-art-point{fill:currentColor;stroke:none}
+@media (orientation:landscape) and (min-height:406px) and (min-width:440px){
+ .on-road-card[data-road-card="music"]{align-content:start;padding:16px;gap:10px}
+}
+
 .on-road-value{font-size:clamp(15px,2.4vw,26px);line-height:1.22}
 .on-road-transport{border-color:currentColor;padding-inline:8px;min-width:44px}
 @media (orientation:portrait),(max-width:439px){
  .on-road-buttons{grid-template-columns:repeat(6,minmax(0,1fr));gap:1px}
  .on-road-rail{padding:3px}
  .on-road-card{grid-template-columns:minmax(0,1fr) auto;column-gap:7px;row-gap:3px;padding:5px 8px}
- .on-road-title,.on-road-value,.on-road-note{grid-column:1}
+ .on-road-heading,.on-road-value,.on-road-note{grid-column:1}
+ .on-road-media-art{display:none}
  .on-road-transport{grid-column:2;grid-row:1/span 3}
 }
 @media(max-height:405px) and (min-width:440px) and (orientation:landscape){
  .on-road-buttons{gap:0}
+ .on-road-media-art{display:none}
  .on-road-buttons button{min-height:44px}
 }
 /* Keep buttons reachable when the cockpit's viewport constrains grid tracks. */

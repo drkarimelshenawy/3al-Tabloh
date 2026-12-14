@@ -44,9 +44,14 @@ const server=http.createServer(async(req,res)=>{const f=path.resolve(root,'.'+ne
     assert.ok(mb.height>=height*.69,'portrait map too small: '+JSON.stringify(mb));
     assert.ok(cb.y>=mb.y+mb.height-2,'companion overlaps portrait map');
    }else assert.ok(mb.width>cb.width*1.65,'map should dominate landscape');
+   const artwork=card.locator('.on-road-media-art');
+   if(width>height){assert.equal(await artwork.isVisible(),true,'wide music should show reference-inspired decorative artwork');assert.equal(await artwork.getAttribute('aria-hidden'),'true')}
+   else assert.equal(await artwork.isVisible(),false,'portrait keeps the map and compact music card');
+   if(process.env.TABLOH_ROAD_CAPTURES)await page.screenshot({path:path.join(process.env.TABLOH_ROAD_CAPTURES,width+'-'+height+'-'+lang+'.png'),animations:'disabled'});
    for (const id of ['music','radio','prayer','weather','speed','health']) {
     await rail.locator('[data-road-key='+id+']').click();
     assert.equal(await card.getAttribute('data-road-card'),id);
+    if(id!=='music')assert.equal(await artwork.isVisible(),false,id+' must not inherit the music motif');
     assert.equal(await map.evaluate(node=>node===window.__roadTestMap),true);
     assert.equal(await page.locator('body').getAttribute('data-p7-theme'),'luxury');
    }
