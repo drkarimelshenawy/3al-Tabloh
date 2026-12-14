@@ -110,7 +110,16 @@ const server=http.createServer(async(req,res)=>{
    const metrics=await stage.evaluate(e=>({cols:getComputedStyle(e).gridTemplateColumns.split(/\s+/).map(parseFloat),width:e.clientWidth,scroll:e.scrollWidth}));
    assert.equal(metrics.cols.length,12,'reference tracks may not fall into implicit columns');
    assert.ok(metrics.cols.every(w=>w>0),'reference tracks cannot collapse into implicit zero-width columns');
-   if(w>h&&['app-cockpit','summit','app-ivory','signal'].includes(theme)){
+   if(theme==='aurora'){
+    const columns=w>h?[78.5,78.5,78.5,78.5,9,93,93,8,70.75,70.75,70.75,70.75]:[52,52,52,52,52,11,43.333333333,43.333333333,43.333333333,43.333333333,43.333333333,43.333333333];
+    const rows=w>h?[73.5,73.5,8,12,9,10,8,15.5,15.5,9,31,31]:[78,78,78,11,83,83,11,100,100,11,83.5,83.5];
+    const actualRows=await stage.evaluate(e=>getComputedStyle(e).gridTemplateRows.split(/\s+/).map(parseFloat));
+    for(const [actual,expected] of [[metrics.cols,columns],[actualRows,rows]]){
+     assert.equal(actual.length,12,'Aurora uses twelve explicit tracks including spacer tracks');
+     const a=actual.reduce((x,y)=>x+y,0),b=expected.reduce((x,y)=>x+y,0);
+     actual.forEach((v,i)=>assert.ok(Math.abs(v/a-expected[i]/b)<.002,'Aurora measured track '+i+' differs'));
+    }
+   }else if(w>h&&['app-cockpit','summit','app-ivory','signal'].includes(theme)){
     const groups=theme==='summit'?[4,4,4]:[3,5,4], expectedShare={'app-cockpit':.205,summit:.257,'app-ivory':.280,signal:.202}[theme];
     const total=metrics.cols.reduce((x,y)=>x+y,0);
     const left=metrics.cols.slice(0,groups[0]).reduce((x,y)=>x+y,0)/total;

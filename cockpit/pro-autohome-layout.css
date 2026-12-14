@@ -1333,3 +1333,19 @@ body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carma
   transform:skewX(-22deg);opacity:.64;
   background:repeating-linear-gradient(90deg,var(--p7-muted) 0 2px,transparent 2px 6px);
  }
+
+/* Aurora coordinate reconstruction, measured from native 800x296 and 531x800
+   reference frames. Explicit spacer tracks preserve different row seams in
+   each wide bay. Existing slot routing, card owners and data are unchanged.
+   Fractions are the original pixel distances, scaled to the available stage. */
+body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-aurora] #cockpit>.auto-stage[data-cm-grid]{gap:0!important}
+@media (orientation:landscape){
+ body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-aurora] #cockpit>.auto-stage[data-cm-grid]{
+ grid-template-columns:repeat(4,minmax(0,78.5fr)) minmax(0,9fr) repeat(2,minmax(0,93fr)) minmax(0,8fr) repeat(4,minmax(0,70.75fr))!important;
+ grid-template-rows:repeat(2,minmax(0,73.5fr)) minmax(0,8fr) minmax(0,12fr) minmax(0,9fr) minmax(0,10fr) minmax(0,8fr) repeat(2,minmax(0,15.5fr)) minmax(0,9fr) repeat(2,minmax(0,31fr))!important;
+ }}
+@media (orientation:portrait){
+ body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-aurora] #cockpit>.auto-stage[data-cm-grid]{
+ grid-template-columns:repeat(5,minmax(0,52fr)) minmax(0,11fr) repeat(6,minmax(0,43.333333333fr))!important;
+ grid-template-rows:repeat(3,minmax(0,78fr)) minmax(0,11fr) repeat(2,minmax(0,83fr)) minmax(0,11fr) repeat(2,minmax(0,100fr)) minmax(0,11fr) repeat(2,minmax(0,83.5fr))!important;
+ }}
