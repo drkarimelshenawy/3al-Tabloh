@@ -216,23 +216,34 @@ document.addEventListener('DOMContentLoaded',()=>queueMicrotask(()=>{
      }finally{connection?.close();picker.disabled=false}
     });
    }
-   if(!active){picker.disabled=true;card.querySelector('b').textContent=say('اختر مركبة من الجراج','Choose a Garage vehicle');delete card.querySelector('[data-auto-action=vehicle]').dataset.vehicleId;card.querySelector('.auto-brand-logo')?.remove();const prior=card.querySelector('.garage-photo');if(prior){const fallback=doc.createElement('span');fallback.className='vehicle-fallback';fallback.innerHTML=icon('car');prior.replaceWith(fallback)}return}
+   const garageButton=card.querySelector('[data-auto-action=vehicle]');
+   const resetPhoto=()=>{
+    const photo=card.querySelector('.garage-photo');
+    if(!photo)return;
+    const fallback=doc.createElement('span');fallback.className='vehicle-fallback';fallback.innerHTML=icon('car');
+    photo.replaceWith(fallback);
+   };
+   // An active-vehicle change invalidates the visible photo synchronously.
+   // A failed or pending new image must not be attributed to the next vehicle.
+   if(!active||garageButton.dataset.vehicleId!==active.id)resetPhoto();
+   if(!active){
+    picker.disabled=true;card.querySelector('b').textContent=say('اختر مركبة من الجراج','Choose a Garage vehicle');
+    delete garageButton.dataset.vehicleId;card.querySelector('.auto-brand-logo')?.remove();return;
+   }
    picker.disabled=false;
    picker.value=active.id;picker.dataset.current=active.id;
    const label=card.querySelector('b');
    label.textContent=[active.make,active.model,active.year].filter(Boolean).join(' ');
    label.dir='auto';
-   card.querySelector('[data-auto-action=vehicle]').dataset.vehicleId=active.id;
+   garageButton.dataset.vehicleId=active.id;
    const appearance=root.TablohGarajCore?.imageFor(active);
    const photoData=typeof active.photoData==='string'&&/^data:image\/(?:jpeg|png|webp);base64,/i.test(active.photoData)?active.photoData:null;
-   const oldPhoto=card.querySelector('.garage-photo');
    if(photoData||appearance){
     const photo=doc.createElement('img');photo.className='garage-photo';photo.alt='';photo.decoding='async';
     photo.onload=()=>{if(generation!==vehicleGeneration)return;const prior=card.querySelector('.garage-photo,.vehicle-fallback')||card.querySelector(':scope > svg');if(prior)prior.replaceWith(photo);else card.prepend(photo)};
+    photo.onerror=()=>{if(generation===vehicleGeneration)resetPhoto()};
     photo.src=photoData||'../'+appearance;
-   }else if(oldPhoto){
-    const fallback=doc.createElement('span');fallback.className='vehicle-fallback';fallback.innerHTML=icon('car');oldPhoto.replaceWith(fallback);
-   }
+   }else resetPhoto();
    card.querySelector('.auto-brand-logo')?.remove();
    const catalog=root.TablohGarajData,garaj=root.TablohGarajCore;
    const normal=garaj?.norm||((s)=>String(s||'').toLowerCase());

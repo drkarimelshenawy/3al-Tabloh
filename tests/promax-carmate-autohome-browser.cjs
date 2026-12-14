@@ -14,13 +14,14 @@ const server=http.createServer(async(req,res)=>{
   browser=await chromium.launch({executablePath:process.env.TABLOH_CHROMIUM_EXECUTABLE,headless:true,args:['--no-sandbox']});
   const {referenceLayouts}=require('../cockpit/pro-autohome-layout.js');
   const paperOverride=process.env.TABLOH_PAPER_CASE||'';
+  const paperTheme=process.env.TABLOH_PAPER_THEME||'app-carmate';
   const clockFixture=process.env.TABLOH_CLOCK_FIXTURE==='1';
   const prayerFixture=process.env.TABLOH_PRAYER_FIXTURE==='1';
   const cases=[[320,700,'ar'],[541,902,'ar'],[810,398,'ar'],[1152,634,'en']].map(([w,h,lang])=>({w,h,lang,theme:'app-carmate',mini:false,checkExpiry:w===320}));
   for(const key of Object.keys(referenceLayouts).filter(key=>key!=='cm-app-carmate')){
    cases.push({w:541,h:902,lang:'ar',theme:key.slice(3),mini:true},{w:810,h:398,lang:'ar',theme:key.slice(3),mini:false});
   }
-  if(paperOverride){assert.match(paperOverride,/^(personal|performance|amoled)$/);cases.splice(0,cases.length,{...cases[1]});}
+  if(paperOverride){assert.match(paperOverride,/^(personal|performance|amoled)$/);assert.ok(referenceLayouts['cm-'+paperTheme]);cases.splice(0,cases.length,{...cases[1],theme:paperTheme});}
   if(clockFixture)cases.splice(0,cases.length,{...cases[0],checkExpiry:false},{...cases[3]});
   if(prayerFixture)cases.splice(0,cases.length,{...cases[1]});
   const part=Number(process.env.TABLOH_TEST_PART||0),parts=Number(process.env.TABLOH_TEST_PARTS||1);
@@ -51,11 +52,18 @@ const server=http.createServer(async(req,res)=>{
    await page.goto(origin+'/cockpit/index.html?mode=autohome');
    await page.locator('body[data-pro-home-layout=carmate]').waitFor();
    const names=['.precision-home-clock','.auto-vehicle','.auto-media','[data-reference-card=weather]','[data-reference-card=prayer]',mini?'.auto-nav':'.pro-home-open-map','.ah-reference-shortcuts'];
-   let boxes=[];
-   for(const name of names){
-    const loc=page.locator('.auto-stage > '+name);await loc.waitFor();
-    const b=await loc.boundingBox();assert.ok(b&&b.width>=44&&b.height>=44,name+' unavailable or too small '+JSON.stringify(b));boxes.push(b);
-   }
+   await page.locator('.auto-stage[data-cm-grid]').waitFor();
+   for(const name of names)await page.locator('.auto-stage > '+name).waitFor();
+   // Snapshot all geometry in one actual frame; independently sampled boxes
+   // could span the RTL font loading or responsive layout's settling frame.
+   const boxes=await page.evaluate(async names=>{
+    await document.fonts.ready;
+    return new Promise(resolve=>requestAnimationFrame(()=>resolve(names.map(name=>{
+     const {x,y,width,height}=document.querySelector('.auto-stage > '+name).getBoundingClientRect();
+     return {x,y,width,height};
+    }))));
+   },names);
+   boxes.forEach((b,i)=>assert.ok(b.width>=44&&b.height>=44,names[i]+' unavailable or too small '+JSON.stringify(b)));
    for(let i=0;i<boxes.length;i++)for(let j=i+1;j<boxes.length;j++){
     const [a,b]=[boxes[i],boxes[j]];
     assert.ok(Math.min(a.x+a.width,b.x+b.width)-Math.max(a.x,b.x)<=1||Math.min(a.y+a.height,b.y+b.height)-Math.max(a.y,b.y)<=1,names[i]+' overlaps '+names[j]+JSON.stringify([a,b]));
@@ -72,13 +80,16 @@ const server=http.createServer(async(req,res)=>{
    if(paperOverride==='amoled')assert.equal(surfacePaper.display,'none');
    if(!paperOverride)assert.ok(surfacePaper.image.includes('radial-gradient(')&&!surfacePaper.image.includes('url('),'active theme paper is procedural');
 
-   const matte={'app-lime':'#181c18','app-silver':'#151517','app-emerald':'#102321',dark:'#111b2e','app-violet':'#18232f'}[theme];
+   const matte={
+    'dark-blue':{'app-lime':'#181c18','app-silver':'#151517','app-emerald':'#102321','dark':'#111b2e','app-violet':'#18232f','app-rose':'#231e2c','signal':'#31191f','app-copper':'#231e1c','app-amber':'#2a1b11'},
+    'light':{'alpine':'#e7f0f6','mint':'#d8e8df','light':'#e5e6d9','app-ivory':'#f3f5f6'},
+   }[display]?.[theme];
    const palette=await stage.evaluate(el=>{
     const st=getComputedStyle(el),bodyStyle=getComputedStyle(document.body);
     const visible=getComputedStyle(el.querySelector('.ah-reference-shortcuts'));
     return {matte:st.getPropertyValue('--cm-matte').trim(),surface:visible.backgroundColor,edge:st.getPropertyValue('--p7-edge').trim(),rootEdge:bodyStyle.getPropertyValue('--p7-edge').trim()};
    });
-   if(matte&&display==='dark-blue'&&!paperOverride){
+   if(matte&&!paperOverride){
     assert.equal(palette.matte,matte);
     const rgb=matte.slice(1).match(/../g).map(channel=>parseInt(channel,16)).join(', ');
     assert.equal(palette.surface,'rgb('+rgb+')','shortcut surface uses the rendered matte token');

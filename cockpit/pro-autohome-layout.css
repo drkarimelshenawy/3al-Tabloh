@@ -502,8 +502,8 @@ body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate] #cockpit>
  background:var(--p7-surface)
 }
 
-/* Reference-derived solid materials for these five AutoHome palettes only.
-   Keep interactive border tokens, other modes and personal backgrounds intact. */
+/* Reference-derived matte materials for built-in AutoHome paper only.
+   Keep interactive border tokens, alternate display modes and backgrounds intact. */
 body[data-p7-mode=dark-blue][data-p7-theme=cm-app-lime] .auto-stage[data-cm-grid][data-cm-paper]{
  --cm-matte:#181c18;--cm-panel-line:#373d35
 }
@@ -519,13 +519,43 @@ body[data-p7-mode=dark-blue][data-p7-theme=cm-dark] .auto-stage[data-cm-grid][da
 body[data-p7-mode=dark-blue][data-p7-theme=cm-app-violet] .auto-stage[data-cm-grid][data-cm-paper]{
  --cm-matte:#18232f;--cm-panel-line:#323d50
 }
-body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-surface=autohome][data-p7-mode=dark-blue]:is([data-p7-theme=cm-app-lime],[data-p7-theme=cm-app-silver],[data-p7-theme=cm-app-emerald],[data-p7-theme=cm-dark],[data-p7-theme=cm-app-violet])
+body[data-p7-mode=dark-blue][data-p7-theme=cm-app-rose] .auto-stage[data-cm-grid][data-cm-paper]{
+ --cm-matte:#231e2c;--cm-panel-line:#493b52
+}
+body[data-p7-mode=dark-blue][data-p7-theme=cm-signal] .auto-stage[data-cm-grid][data-cm-paper]{
+ --cm-matte:#31191f;--cm-panel-line:#613845
+}
+body[data-p7-mode=dark-blue][data-p7-theme=cm-app-copper] .auto-stage[data-cm-grid][data-cm-paper]{
+ --cm-matte:#231e1c;--cm-panel-line:#4f3d35
+}
+body[data-p7-mode=dark-blue][data-p7-theme=cm-app-amber] .auto-stage[data-cm-grid][data-cm-paper]{
+ --cm-matte:#2a1b11;--cm-panel-line:#5e432d
+}
+body[data-p7-mode=light][data-p7-theme=cm-alpine] .auto-stage[data-cm-grid][data-cm-paper]{
+ --cm-matte:#e7f0f6;--cm-panel-line:#9faeb9
+}
+body[data-p7-mode=light][data-p7-theme=cm-mint] .auto-stage[data-cm-grid][data-cm-paper]{
+ --cm-matte:#d8e8df;--cm-panel-line:#9eafa4
+}
+body[data-p7-mode=light][data-p7-theme=cm-light] .auto-stage[data-cm-grid][data-cm-paper]{
+ --cm-matte:#e5e6d9;--cm-panel-line:#a5a69a
+}
+body[data-p7-mode=light][data-p7-theme=cm-app-ivory] .auto-stage[data-cm-grid][data-cm-paper]{
+ --cm-matte:#f3f5f6;--cm-panel-line:#afb3b7
+}
+body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-surface=autohome]:is(
+ [data-p7-mode=dark-blue]:is([data-p7-theme=cm-app-lime],[data-p7-theme=cm-app-silver],[data-p7-theme=cm-app-emerald],[data-p7-theme=cm-dark],[data-p7-theme=cm-app-violet],[data-p7-theme=cm-app-rose],[data-p7-theme=cm-signal],[data-p7-theme=cm-app-copper],[data-p7-theme=cm-app-amber]),
+ [data-p7-mode=light]:is([data-p7-theme=cm-alpine],[data-p7-theme=cm-mint],[data-p7-theme=cm-light],[data-p7-theme=cm-app-ivory])
+)
  #cockpit>.auto-stage[data-cm-grid][data-cm-paper]{
  --p7-surface:var(--cm-matte);
  --ah-tile:var(--cm-matte);--ah-surface:var(--cm-matte);
  --cm-panel:var(--cm-matte);--cm-tile:var(--cm-matte);
 }
-body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-surface=autohome][data-p7-mode=dark-blue]:is([data-p7-theme=cm-app-lime],[data-p7-theme=cm-app-silver],[data-p7-theme=cm-app-emerald],[data-p7-theme=cm-dark],[data-p7-theme=cm-app-violet])
+body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-surface=autohome]:is(
+ [data-p7-mode=dark-blue]:is([data-p7-theme=cm-app-lime],[data-p7-theme=cm-app-silver],[data-p7-theme=cm-app-emerald],[data-p7-theme=cm-dark],[data-p7-theme=cm-app-violet],[data-p7-theme=cm-app-rose],[data-p7-theme=cm-signal],[data-p7-theme=cm-app-copper],[data-p7-theme=cm-app-amber]),
+ [data-p7-mode=light]:is([data-p7-theme=cm-alpine],[data-p7-theme=cm-mint],[data-p7-theme=cm-light],[data-p7-theme=cm-app-ivory])
+)
  #cockpit>.auto-stage[data-cm-grid][data-cm-paper]>:is(.auto-vehicle,.auto-media,.precision-home-clock,.auto-nav,.ah-reference-shortcuts,.pro-home-reference-card,.pro-home-open-map){
  border-color:var(--cm-panel-line,var(--p7-edge))!important;
 }
