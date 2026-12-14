@@ -14,11 +14,13 @@ const server=http.createServer(async(req,res)=>{
   browser=await chromium.launch({executablePath:process.env.TABLOH_CHROMIUM_EXECUTABLE,headless:true,args:['--no-sandbox']});
   const {referenceLayouts}=require('../cockpit/pro-autohome-layout.js');
   const paperOverride=process.env.TABLOH_PAPER_CASE||'';
+  const prayerFixture=process.env.TABLOH_PRAYER_FIXTURE==='1';
   const cases=[[320,700,'ar'],[541,902,'ar'],[810,398,'ar'],[1152,634,'en']].map(([w,h,lang])=>({w,h,lang,theme:'app-carmate',mini:false,checkExpiry:w===320}));
   for(const key of Object.keys(referenceLayouts).filter(key=>key!=='cm-app-carmate')){
    cases.push({w:541,h:902,lang:'ar',theme:key.slice(3),mini:true},{w:810,h:398,lang:'ar',theme:key.slice(3),mini:false});
   }
   if(paperOverride){assert.match(paperOverride,/^(personal|performance|amoled)$/);cases.splice(0,cases.length,{...cases[1]});}
+  if(prayerFixture)cases.splice(0,cases.length,{...cases[1]});
   const part=Number(process.env.TABLOH_TEST_PART||0),parts=Number(process.env.TABLOH_TEST_PARTS||1);
   assert.ok(Number.isSafeInteger(part)&&Number.isSafeInteger(parts)&&part>=0&&part<parts);
   for(const {w,h,lang,theme,mini,checkExpiry} of cases.filter((_,i)=>i%parts===part)){
@@ -34,15 +36,16 @@ const server=http.createServer(async(req,res)=>{
     if(url.includes('open-meteo'))weatherRequests++;
     return url.startsWith(origin)?req.continue():req.abort();
    });
-   await page.addInitScript(({lang,theme,mini,display,matchingImages,paperOverride})=>{
+   await page.addInitScript(({lang,theme,mini,display,matchingImages,paperOverride,prayerFixture})=>{
     localStorage.setItem('3at-lang',lang);
     localStorage.setItem('3al-tabloh:cockpit:guide:v1:autohome','done');
     localStorage.setItem('3al-tabloh:autohome:weather:location:v1',JSON.stringify({city:'cairo'}));
+    if(prayerFixture)localStorage.setItem('3al-tabloh:autohome:prayer-place:v1',JSON.stringify({kind:'city',id:'cairo'}));
     if(mini)localStorage.setItem('3al-tabloh:autohome:pro-mini-map:v1','yes');
     const profile={version:1,surface:'autohome',theme:'cm-'+theme,display,layout:'carmate',date:matchingImages,background:paperOverride==='personal'?'personal':'none',performance:paperOverride==='performance'?'performance':'balanced'};
     localStorage.setItem('3al-tabloh:appearance-active:v1',JSON.stringify({version:1,surfaces:{autohome:profile}}));
     window.Capacitor={isNativePlatform:()=>true,getPlatform:()=> 'android',isPluginAvailable:()=>false,Plugins:{}};
-   },{lang,theme,mini,display,matchingImages,paperOverride});
+   },{lang,theme,mini,display,matchingImages,paperOverride,prayerFixture});
    await page.goto(origin+'/cockpit/index.html?mode=autohome');
    await page.locator('body[data-pro-home-layout=carmate]').waitFor();
    const names=['.precision-home-clock','.auto-vehicle','.auto-media','[data-reference-card=weather]','[data-reference-card=prayer]',mini?'.auto-nav':'.pro-home-open-map','.ah-reference-shortcuts'];
@@ -98,6 +101,21 @@ const server=http.createServer(async(req,res)=>{
      const [tile,text]=await Promise.all([map.boundingBox(),map.locator(sel).boundingBox()]);
      assert.ok(tile&&text&&text.y>=tile.y&&text.y+text.height<=tile.y+tile.height+1,theme+' '+sel+' fits '+JSON.stringify([tile,text]));
     }
+   }
+   const prayer=stage.locator('[data-reference-card=prayer]');
+   if(prayerFixture){
+    const next=prayer.locator('.prayer-summary');
+    assert.ok(await next.isVisible()&&(await next.boundingBox()).height>=44);
+    assert.match(await next.locator('time').getAttribute('datetime'),/^\d{4}-\d{2}-\d{2}T/);
+    assert.equal(await prayer.locator('.prayer-times').isVisible(),false);
+    await next.click();
+    const panel=page.locator('dialog.prayer-full[open]');
+    await panel.waitFor();
+    assert.equal(await panel.locator('.prayer-times time').count(),5);
+    await panel.evaluate(el=>el.close());
+   }else{
+    assert.equal(await prayer.locator('.prayer-summary').isVisible(),false);
+    assert.ok(await prayer.locator('.prayer-empty').isVisible());
    }
    assert.equal(weatherRequests,0,'selecting the layout must not start a new weather request');
    const speed=page.locator('.auto-vehicle .pro-home-reference-speed strong');

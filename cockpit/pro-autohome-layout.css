@@ -419,6 +419,30 @@ body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate] #cockpit 
  mask:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 28' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 17V5a3 3 0 0 1 6 0v12a5 5 0 1 1-6 0ZM11 10v11m6-15h4m-4 4h2m-2 4h4'/%3E%3C/svg%3E");
 }
 
+/* Keep the most important real information visible in the weather and
+   prayer tiles. Existing owners still compute, validate, configure and open them. */
+body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate] #cockpit [data-reference-card=weather] .ah-weather-empty:not([hidden]){
+ font-size:clamp(.72rem,5.4cqi,1rem);line-height:1.2;text-align:start;
+}
+body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate] #cockpit [data-reference-card=prayer] .prayer-title{
+ font-size:clamp(12px,6.6cqi,20px)
+}
+body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate] #cockpit [data-reference-card=prayer] .prayer-empty{
+ font-size:clamp(.69rem,5.15cqi,1rem);line-height:1.25
+}
+@container (min-width: 190px) and (min-height: 118px){
+ body[data-pro-home-layout=carmate] #cockpit [data-reference-card=prayer] .prayer-times{display:none}
+ body[data-pro-home-layout=carmate] #cockpit [data-reference-card=prayer] .prayer-summary{
+  display:flex;min-block-size:44px;padding:5px 8px;gap:5px;
+  color:var(--p7-ink);background:var(--p7-surface);border-color:var(--p7-edge)
+ }
+ body[data-pro-home-layout=carmate] #cockpit [data-reference-card=prayer] .prayer-summary time{
+  font-size:clamp(21px,12cqi,34px);font-weight:650;line-height:1
+ }
+ body[data-pro-home-layout=carmate] #cockpit [data-reference-card=prayer] .prayer-count{
+  text-align:start
+ }
+}
 /* Give the replacement shortcuts their own full-size tile instead of a
    floating mini-row. Existing favorites and real media ownership stay intact. */
 body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-surface=autohome]
