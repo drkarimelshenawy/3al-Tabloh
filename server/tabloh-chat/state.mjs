@@ -101,7 +101,7 @@ function createState({tx,random,hash,clock=Date.now}){
    const captured=body.capturedAt===undefined?t:Date.parse(body.capturedAt);
    if(!Number.isFinite(captured)||captured>t+30000||t-captured>day)throw Error("invalid-capture");
    const stamp=Math.min(captured,t);
-   if(a.snapshot&&stamp<Date.parse(a.snapshot.syncedAt))return {syncedAt:a.snapshot.syncedAt,stale:true};
+   if(a.snapshot&&(stamp<Date.parse(a.snapshot.syncedAt)||(auto&&stamp===Date.parse(a.snapshot.syncedAt)))){if(a.snapshot.vehicleId!==body.vehicleId)throw Error("stale-vehicle-switch");return {syncedAt:a.snapshot.syncedAt,stale:true};}
    if(auto&&a.snapshot&&a.snapshot.vehicleId!==body.vehicleId)throw Error("auto-policy-changed");
    if(!auto&&a.autoSync?.vehicleId!==body.vehicleId)delete a.autoSync;
    const reports={};for(const k of reads){if(Object.hasOwn(body.reports,k)){if(!cleanText(body.reports[k],1500)||!body.reports[k].trim())throw Error("invalid-report");reports[k]=body.reports[k];}}
@@ -130,7 +130,7 @@ function createState({tx,random,hash,clock=Date.now}){
    if(s.inbox.length>=200||s.seen.length+s.inbox.length>=10000)return false;
    s.inbox.push({...event,text:event.text.slice(0,501),expires:t+day});return true;
   });},
-  nextWebhook(){return transact(s=>s.inbox[0]||null);},
+  nextWebhook(){return transact(s=>s.outbox.length<1000?s.inbox[0]||null:null);},
   recordWebhookReply(event,text,expectedLink){return transact((s,t)=>{
    if(!s.inbox.some(x=>x.eventId===event.eventId))return;
    const a=Object.values(s.accounts).find(a=>a.actor===event.actorId);
@@ -140,7 +140,7 @@ function createState({tx,random,hash,clock=Date.now}){
    }
    s.inbox=s.inbox.filter(x=>x.eventId!==event.eventId);s.seen.push({id:event.eventId,expires:t+2*day});
   });},
-  nextWorkAt(){return transact((s,t)=>s.inbox.length?t:Math.min(Infinity,...s.outbox.map(x=>x.next)));},
+  nextWorkAt(){return transact((s,t)=>s.inbox.length&&s.outbox.length<1000?t:Math.min(Infinity,...s.outbox.map(x=>x.next)));},
   offset(){return transact(s=>s.offset);},
   nextOffset(n){return transact(s=>{if(!Number.isSafeInteger(n)||n<0)throw Error("invalid-offset");s.offset=Math.max(s.offset,n);});},
   recordReply(event,text,expectedLink){return transact((s,t)=>{

@@ -85,7 +85,16 @@ public final class TablohChatUploadWorker extends Worker {
    byte[] bytes=data.getJSONObject("projection").toString().getBytes(StandardCharsets.UTF_8);connection.setFixedLengthStreamingMode(bytes.length);
    try(OutputStream out=connection.getOutputStream()){out.write(bytes);}
    int status=connection.getResponseCode();
-   if(status>=200&&status<300){finish(c,generation);return Result.success();}
+   if(status>=200&&status<300){
+    String contentType=connection.getContentType();
+    if(contentType==null||!contentType.toLowerCase(Locale.ROOT).contains("application/json"))throw new IllegalStateException("not-chat-response");
+    try(InputStream in=connection.getInputStream();ByteArrayOutputStream out=new ByteArrayOutputStream()){
+     byte[] buf=new byte[1024];int n;while((n=in.read(buf))!=-1){if(out.size()+n>4096)throw new IllegalStateException("response-size");out.write(buf,0,n);}
+     JSONObject response=new JSONObject(out.toString("UTF-8"));
+     if(captured(response.optString("syncedAt",""))<0)throw new IllegalStateException("not-confirmed");
+    }
+    finish(c,generation);return Result.success();
+   }
    if(status==429||status>=500){if(getRunAttemptCount()<8)return Result.retry();} 
    finish(c,generation);return Result.success();
   }catch(Exception e){if(getRunAttemptCount()<8)return Result.retry();finish(c,generation);return Result.success();}
