@@ -38,7 +38,7 @@ function decode(pid,raw){
   // envelope, never a matching hex substring in a different service/PID.
   let payload=plain;
   if(!plain.startsWith(needle)){
-   const frame=/^(?:[0-7][0-9A-F]{2}|18DAF1[0-9A-F]{2})([0-9A-F]{2})([0-9A-F]*)$/.exec(plain);
+   const frame=/^(?:18DAF1[0-9A-F]{2}|[0-7][0-9A-F]{2})([0-9A-F]{2})([0-9A-F]*)$/.exec(plain);
    if(!frame||!frame[2].startsWith(needle))continue;
    const length=parseInt(frame[1],16);
    if(length<spec.bytes+2||length>7||frame[2].length<length*2||frame[2].length>14||frame[2].length%2!==0)return null;
