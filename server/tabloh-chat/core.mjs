@@ -35,7 +35,7 @@ function createChatCore({gateway,links,intents}){
     if(c.kind==="ignore")return null;
     try{
       if(c.kind==="start"||c.kind==="help")return help;
-      if(c.kind==="link"&&c.code){const ok=await links.claim({actor,code:c.code,eventId:event.eventId});return ok===true?"تم ربط حسابك. استخدم /vehicles.":"تعذر الربط. اطلب رمزاً جديداً من التطبيق.";}
+      if(c.kind==="link"&&c.code){const ok=await links.claim({actor,code:c.code,eventId:event.eventId});return ok===true?"تم ربط حسابك. استخدم /vehicles.":ok?.status==="pending"?"ارجع للتطبيق وأكد الربط. رقم حساب تليجرام: "+event.actorId:"تعذر الربط. اطلب رمزاً جديداً من التطبيق.";}
       if(c.kind==="link")return notLinked;
       if(c.kind==="support")return "الدعم الفني متاح من داخل التطبيق. لا تشارك بيانات دخولك.";
       const link=await links.resolve(actor);
