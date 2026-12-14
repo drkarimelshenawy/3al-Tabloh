@@ -78,10 +78,12 @@
     ...(Object.prototype.hasOwnProperty.call(pack,'roadsInstalled')?{roadsInstalled:pack.roadsInstalled===true}:{})}];
   });
  }
- function selectPack(packages,points,margin,cover=covers){
+ function packageOffers(packages,points,margin,cover=covers){
+  if(!Array.isArray(packages)||!Array.isArray(points)||points.length<2||!Number.isFinite(margin)||margin<0||margin>10000)return [];
   const preset=margin>=3000?'extended':margin>=1500?'balanced':'economy';
   const offers=[];
   for(const pack of packages){
+   if(!pack?.profiles)continue;
    for(const profile of profiles){
     const state=pack.profiles[profile];
     if(!state||!Number.isSafeInteger(state.total)||state.total<=0||!cover(state.coverageRows,points,margin,pack.id,profile))continue;
@@ -93,7 +95,17 @@
    }
   }
   return offers.sort((a,b)=>Number(b.state==='installed')-Number(a.state==='installed')||
-   Number(b.region.profile===preset)-Number(a.region.profile===preset)||a.remaining-b.remaining||a.total-b.total)[0]||null;
+   Number(b.region.profile===preset)-Number(a.region.profile===preset)||a.remaining-b.remaining||a.total-b.total);
+ }
+ function selectPack(packages,points,margin,cover=covers){return packageOffers(packages,points,margin,cover)[0]||null;}
+ // Restrict a selection to its current covering package/profile pairs.
+ function areaPackageChoices(offers,packageId,requested){
+  const ids=[...new Set(offers.map(o=>o.region.id))];
+  const selected=ids.includes(packageId)?packageId:ids[0]||'';
+  const matching=offers.filter(o=>o.region.id===selected);
+  const options=profiles.filter(p=>matching.some(o=>o.region.profile===p));
+  const profile=options.includes(requested)?requested:matching[0]?.region.profile||'';
+  return {ids,selected,options,profile};
  }
 
  function packageProfileChoice(available,requested){
@@ -140,6 +152,16 @@
   }
   void observeExisting();
   const packageInfo=packageId=>packages.find(pack=>pack.id===packageId);
+  function planOptions(points,margin){
+   if(!Array.isArray(points)||!Number.isFinite(margin))return [];
+   let cached=cache.get(points);
+   if(!cached){cached={cover:new Map()};cache.set(points,cached)}
+   return packageOffers(packages,points,margin,(rows,path,padding,id,profile)=>{
+    const key=id+':'+profile+':'+padding;
+    if(!cached.cover.has(key))cached.cover.set(key,covers(rows,path,padding));
+    return cached.cover.get(key);
+   });
+  }
   return {
    get region(){return {...region,...(packages[0]?{id:packages[0].id,name:packages[0].name}:{})};},
    get info(){return state;},
@@ -158,17 +180,8 @@
     return result?.published===true;
    },
    async remove(packageId=id){await plugin.remove({packageId});return refresh();},
-   plan(points,margin){
-    if(!Array.isArray(points)||!Number.isFinite(margin))return null;
-    let cached=cache.get(points);
-    if(!cached){cached={cover:new Map()};cache.set(points,cached)}
-    return selectPack(packages,points,margin,(rows,path,padding,id,profile)=>{
-     // Do not walk the route on each progress-only poll; refresh invalidates changed indexes.
-     const key=id+':'+profile+':'+padding;
-     if(!cached.cover.has(key))cached.cover.set(key,covers(rows,path,padding));
-     return cached.cover.get(key);
-    });
-   },
+   plan(points,margin){return planOptions(points,margin)[0]||null;},
+   planOptions,
    async download(signal,report,profile='balanced',requireWifi=false,packageId=id){
     if(!packageInfo(packageId)?.profiles[profile])throw Error('invalid-trip-package');
     signal.throwIfAborted();
@@ -213,6 +226,6 @@
    }
   };
  }
- root.TablohNativeTrip={connect,covers,selectPack,packagesOf,coverageSummary,packageProfileChoice};
+ root.TablohNativeTrip={connect,covers,selectPack,packageOffers,areaPackageChoices,packagesOf,coverageSummary,packageProfileChoice};
  if(typeof module==='object'&&module.exports)module.exports=root.TablohNativeTrip;
 })(typeof globalThis!=='undefined'?globalThis:this);

@@ -1804,7 +1804,13 @@
   const packageFiles=doc.createElement('p'),packageStorage=doc.createElement('p'),packageCoverageDetail=doc.createElement('p');
   let previousCoverageRows=null,packageCoverage=null;
   let regionProfile,regionPackage;
-  let areaPick=null,areaResult='',areaUncovered=false;
+  let areaPick=null,areaPoints=null,areaResult='',areaUncovered=false;
+  function coveringAreaOffers(){
+   if(!areaPoints||!nativeTrip)return [];
+   if(typeof nativeTrip.planOptions==='function')return nativeTrip.planOptions(areaPoints,0);
+   const match=nativeTrip.plan(areaPoints,0);return match?[match]:[];
+  }
+  function clearAreaFilter(){areaPoints=null;areaResult='';areaUncovered=false;}
   const noPackages=doc.createElement('p');
   noPackages.dataset.offlineCatalog='status';noPackages.setAttribute('role','status');
   const noPackagesLabel=say('مفيش حزم خريطة وطرق متاحة للتنزيل هنا دلوقتي.','No map and road packages are available to download here.');
@@ -1819,13 +1825,13 @@
   const areaNote=doc.createElement('p');areaNote.setAttribute('role','status');areaNote.hidden=true;
   const chooseArea=nativeTrip?button(say('حدد منطقة من الخريطة','Choose an area on the map'),()=>{
    if(!safe()||guiding)return;
-   areaPick={first:null};areaResult='';areaUncovered=false;
+   areaPick={first:null};clearAreaFilter();
    if(settingsDialog.open)settingsDialog.close();
    openBigMap();setRouteChoicesOpen(false);refreshTripOffer();
    setText(status,say('اضغط على أول ركن من المنطقة. زر الرجوع يلغي الاختيار.','Tap the first corner. Back cancels the selection.'));
   },nativeTripSettings):null;
   const clearArea=nativeTrip?button(say('عرض الحزم المتاحة','Show available packages'),()=>{
-   areaResult='';areaUncovered=false;refreshNativeTripSettings();
+   clearAreaFilter();refreshNativeTripSettings();
   },nativeTripSettings):null;
   if(nativeTrip){
    const auto=doc.createElement('input'),autoLabel=doc.createElement('label');
@@ -1843,8 +1849,8 @@
    const name=doc.createElement('h4');name.textContent=say('حزم الخرائط والطرق','Map and road packages');
    regionPackage=doc.createElement('select');
    regionPackage.setAttribute('aria-label',say('اختيار حزمة الخرائط والطرق','Choose map and road package'));
-   const clearAreaSelection=()=>{areaResult='';areaUncovered=false;refreshNativeTripSettings();};
-   regionPackage.onchange=clearAreaSelection;
+   const refreshAreaSelection=()=>refreshNativeTripSettings();
+   regionPackage.onchange=refreshAreaSelection;
    nativeTripStatus.setAttribute('role','status');
    const wifi=doc.createElement('input'),label=doc.createElement('label');
    wifi.type='checkbox';wifi.checked=nativeTrip.wifiOnly;
@@ -1853,7 +1859,7 @@
    regionProfile=tripCoverage.cloneNode(true);
    regionProfile.value='balanced';
    regionProfile.setAttribute('aria-label',say('تغطية حزمة الخرائط','Map package coverage'));
-   regionProfile.onchange=clearAreaSelection;
+   regionProfile.onchange=refreshAreaSelection;
    nativeTripSettings.append(name,regionPackage,regionProfile,nativeTripStatus,packageFiles,packageStorage,packageCoverageDetail,tripMeter,label,areaNote);
    regions.insertBefore(nativeTripSettings,legacyRegions);
   }
@@ -1861,7 +1867,7 @@
    const chosen=nativeTrip.packageInfo?.(regionPackage.value)||nativeTrip.packages?.find(pack=>pack.id===regionPackage.value)||
     (nativeTrip.region?.id===regionPackage.value?nativeTrip.region:null);
    const profile=regionProfile.value;
-   if(!safe()||areaUncovered||downloadController||!chosen||tripAvailability({state:'available',region:{id:chosen.id,nativeTrip:true,profile}})!=='available')return;
+   if(!safe()||areaUncovered||downloadController||!chosen||areaPoints&&!coveringAreaOffers().some(o=>o.region.id===chosen.id&&o.region.profile===profile)||tripAvailability({state:'available',region:{id:chosen.id,nativeTrip:true,profile}})!=='available')return;
    await downloadRegion({id:chosen.id,nativeTrip:true,profile});
    refreshNativeTripSettings();refreshTripOffer();
   },nativeTripSettings):null;
@@ -1888,22 +1894,30 @@
    const packages=nativeTrip.packages||[{...nativeTrip.info,...nativeTrip.region}];
    setText(noPackages,noPackagesLabel);
    nativeTripSettings.hidden=!packages.length;noPackages.hidden=!!packages.length;
-   chooseArea.hidden=!packages.length||guiding;clearArea.hidden=!areaResult;areaNote.hidden=!areaResult;setText(areaNote,areaResult);
+   const areaOffers=coveringAreaOffers();
+   if(areaPoints){
+    areaUncovered=!areaOffers.length;
+    areaResult=areaUncovered?say('مفيش حزمة خريطة وطرق واحدة بتغطي كامل المنطقة المحددة.','No single map and road package covers the entire selected area.'):
+     say('اختيارات بتغطي المنطقة بالكامل وفق فهرس الحزم: ','Options covering the entire selected area according to package indexes: ')+areaOffers.length+' · '+say('حجم التنزيل للحزمة كاملة، والتوفر يحتاج تحقق.','Download size is for the full package; availability is checked separately.');
+   }
+   chooseArea.hidden=!packages.length||guiding;clearArea.hidden=!areaPoints;areaNote.hidden=!areaPoints;setText(areaNote,areaResult);
    if(!packages.length)return;
    const active=packages.find(pack=>pack.downloading);
-   const current=packages.find(pack=>pack.id===(transferRow?.id||active?.id||regionPackage.value))||packages[0];
-   const packageIds=packages.map(pack=>pack.id).join(',');
+   const transferring=!!transferRow||!!active;
+   const areaChoice=areaPoints&&!transferring&&areaOffers.length?root.TablohNativeTrip.areaPackageChoices(areaOffers,regionPackage.value,regionProfile.value):null;
+   const visiblePackages=areaChoice?packages.filter(pack=>areaChoice.ids.includes(pack.id)):packages;
+   const current=visiblePackages.find(pack=>pack.id===(transferRow?.id||active?.id||areaChoice?.selected||regionPackage.value))||visiblePackages[0];
+   const packageIds=visiblePackages.map(pack=>pack.id).join(',');
    if(regionPackage.dataset.ids!==packageIds){
     regionPackage.replaceChildren();
-    for(const pack of packages){
+    for(const pack of visiblePackages){
      const option=doc.createElement('option');option.value=pack.id;option.textContent=pack.name;regionPackage.append(option);
     }
     regionPackage.dataset.ids=packageIds;
    }
-   const transferring=!!transferRow||!!active;
    regionPackage.value=current.id;
    const desiredProfile=transferRow?.profile||active?.downloadingProfile||regionProfile.value;
-   const profileChoice=nativeTrip.packageProfileChoice?.(current.profiles,desiredProfile);
+   const profileChoice=areaChoice?{options:areaChoice.options,selected:areaChoice.profile}:nativeTrip.packageProfileChoice?.(current.profiles,desiredProfile);
    if(profileChoice){
     for(const option of regionProfile.options)option.disabled=!profileChoice.options.includes(option.value);
     regionProfile.value=profileChoice.selected;
@@ -1970,14 +1984,12 @@
    }
    areaPick=null;
    // Native coverage tests all tiles inside this diagonal’s bounding rectangle, not only its corners.
-   const matched=nativeTrip.plan([first,point],0);
+   areaPoints=[first.slice(),point.slice()];
+   const offers=coveringAreaOffers(),matched=offers[0];
    areaUncovered=!matched;
-   if(matched){
-    regionPackage.value=matched.region.id;regionProfile.value=matched.region.profile;
-    areaResult=say('الحزمة المحددة بتغطي المنطقة كلها. حجم التنزيل للحزمة كاملة.','The selected package covers the whole area. Download size is for the full package.');
-   }else areaResult=say('مفيش حزمة خريطة وطرق واحدة بتغطي كامل المنطقة المحددة.','No single map and road package covers the entire selected area.');
-   setText(status,areaResult);openSettings();regions.open=true;
-   refreshNativeTripSettings();refreshTripOffer();return true;
+   if(matched){regionPackage.value=matched.region.id;regionProfile.value=matched.region.profile;}
+   openSettings();regions.open=true;
+   refreshNativeTripSettings();setText(status,areaResult);refreshTripOffer();return true;
   }
   function tripPlan(profile=tripCoverage.value){
    if(!route||offlineMode||!root.TablohOfflineTrip)return null;
