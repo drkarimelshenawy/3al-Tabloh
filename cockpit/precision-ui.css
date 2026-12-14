@@ -370,7 +370,7 @@ html[lang=en] .precision-ui .auto-stage > * {direction:ltr}
  display:block;object-fit:contain;object-position:center;
  width:clamp(28px,4.3vmin,58px);height:clamp(20px,3.7vmin,48px);
  max-width:100%;max-height:48px;margin:0 0 3px;
- background:transparent;border:0;filter:none;
+ border:0;filter:none;
 }
 .precision-ui .auto-favorites > small .precision-fav-edit{
  flex:0 0 auto;display:inline-flex;align-items:center;
@@ -803,3 +803,15 @@ body.sovereign-ui.precision-ui[data-drive-skin=pearl] {
 .precision-ui[data-drive-skin=pearl] .dial-inner b {color:#142e42;text-shadow:none}
 .precision-ui[data-drive-skin=pearl] .dial-inner span {color:#3e596a}
 .precision-ui[data-drive-skin=pearl] :is(.precision-trip,.precision-telemetry b) {color:#634625}
+
+
+/* A missing local PNG can use an existing atlas mark. Crop one full sprite
+   cell before scaling; contain would squeeze the entire atlas into the badge. */
+.precision-ui .auto-vehicle img.auto-brand-logo{background:transparent;border:0;filter:none}
+.precision-ui .auto-vehicle .auto-brand-logo.has-brand-logo{
+ width:52px;height:36px;max-width:none;max-height:none;
+ background-size:416px 360px;zoom:.61;
+}
+@media(max-width:460px){
+ .precision-ui .auto-vehicle .auto-brand-logo.has-brand-logo{zoom:.44}
+}

@@ -20,7 +20,13 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
   assert.ok(referenceHome||homeTheme==='cm-app-carmate');
   const page=await browser.newPage({viewport:wide?{width:810,height:398}:{width:541,height:902},reducedMotion:'reduce',serviceWorkers:'block'});
   const origin='http://127.0.0.1:'+server.address().port;
-  await page.route('**/*',r=>r.request().url().startsWith(origin)?r.continue():r.abort());
+  let simulateBadLogo=false;
+  await page.route('**/*',r=>{
+   const url=r.request().url();
+   if(!url.startsWith(origin+'/'))return r.abort();
+   if(simulateBadLogo&&url.endsWith('/assets/garaj/Brand-Logos/toyota.png'))return r.fulfill({status:404});
+   return r.continue();
+  });
   await page.goto(origin+'/seed');
   await page.evaluate(async()=>{
    const canvas=document.createElement('canvas');canvas.width=canvas.height=8;
@@ -37,6 +43,9 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
     vs.put({id:'fixture-b',make:'Fixture',model:'Broken',vehicleKind:'motorcycle',status:'inactive',photoData:'data:image/png;base64,YWJj'});
     vs.put({id:'fixture-c',make:'Fixture',model:'Scooter',vehicleKind:'scooter_electric',status:'inactive'});
     vs.put({id:'fixture-d',make:'Fixture',model:'No Photo',vehicleKind:'car',status:'inactive'});
+    vs.put({id:'logo-aliased',make:'K G Mobility',model:'Korando',status:'inactive'});
+    vs.put({id:'logo-broken',make:'Toyota',model:'Local fallback',status:'inactive'});
+    vs.put({id:'logo-unknown',make:'Brand Without Logo',model:'Test',status:'inactive'});
     tx.objectStore('settings').put({id:'activeVehicleId',value:'fixture-a'});
     tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);
    });store.close();
@@ -78,6 +87,32 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
   await prior.waitFor();assert.equal(await prior.evaluate(i=>i.naturalWidth),8);
   assert.equal(await sideArt.isVisible(),false,'restored Garage photo replaces the generic art');
   console.log('PASS Garage photo ownership, distinct two-wheeler fallbacks and correct photo restoration');
+  await card.locator('select[data-active-vehicle]').selectOption('logo-aliased');
+  await page.waitForFunction(()=>document.querySelector('.auto-brand-logo')?.complete&&document.querySelector('.auto-brand-logo')?.naturalWidth>0,undefined,{timeout:3500});
+  assert.match(await card.locator('.auto-brand-logo').getAttribute('src'),/ssangyong\.png$/);
+  await card.locator('select[data-active-vehicle]').selectOption('logo-unknown');
+  await page.waitForFunction(()=>document.querySelector('.auto-vehicle [data-vehicle-id=logo-unknown]'));
+  assert.equal(await card.locator('.auto-brand-logo').count(),0);
+  simulateBadLogo=true;
+  await card.locator('select[data-active-vehicle]').selectOption('logo-broken');
+  const atlas=card.locator('.auto-brand-logo.has-brand-logo');
+  await atlas.waitFor();
+  assert.equal(await atlas.getAttribute('aria-label'),'Toyota');
+  assert.match(await atlas.evaluate(el=>getComputedStyle(el).backgroundImage),/brand-atlas\.webp/);
+  simulateBadLogo=false;
+  const catalogue=await page.evaluate(async()=>{
+   const names=[...new Set(TablohGarajData.brands.map(b=>TablohGarajCore.brandLogoFile(b)).filter(Boolean))];
+   for(const name of names){
+    const img=new Image();img.src='../'+name;await img.decode();
+    if(!img.naturalWidth||!img.naturalHeight)throw Error('Local logo missing '+name);
+   }
+   return names.length;
+  });
+  assert.equal(catalogue,142);
+  console.log('PASS alternate manufacturer spelling, image fallback and 142 offline logo files');
+  await card.locator('select[data-active-vehicle]').selectOption('fixture-a');
+  await card.locator('[data-auto-action=vehicle][data-vehicle-id=fixture-a]').waitFor();
+  await page.waitForFunction(()=>document.querySelector('.auto-vehicle .garage-photo')?.naturalWidth===8);
   await page.goto(origin+'/cockpit/index.html?mode=drive');
   const drive=page.locator('.auto-stage[data-pro-reference-vehicle] > .auto-vehicle');
   const photo=drive.locator('.garage-photo'),button=drive.locator('[data-auto-action=vehicle]');
@@ -100,6 +135,9 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
   await drive.locator('select[data-active-vehicle]').selectOption('fixture-a');
   await photo.waitFor();
   assert.equal(await art.isVisible(),false,'the real Garage photo takes priority over the reference art');
+  await drive.locator('select[data-active-vehicle]').selectOption('logo-aliased');
+  await page.waitForFunction(()=>document.querySelector('.auto-brand-logo')?.complete&&document.querySelector('.auto-brand-logo')?.naturalWidth>0);
+  assert.match(await drive.locator('.auto-brand-logo').getAttribute('src'),/ssangyong\.png$/);
   console.log('PASS Drive reference band uses the real selected Garage vehicle and clears stale artwork');
 
  }finally{await browser?.close();server.close();}

@@ -10,3 +10,17 @@ test('unmatched brand and no models supported',()=>{const r=C.merge(D);assert.eq
 test('appearance cannot escape the local path and uses only compatible shapes',()=>{assert.equal(C.imageFor({vehicleKind:'car',garajShape:'../x',garajColor:'#f2f2f0'}),null);assert.equal(C.imageFor({vehicleKind:'car',garajShape:'scooter',garajColor:'#f2f2f0'}),null);assert.equal(C.imageFor({vehicleKind:'scooter_petrol',garajShape:'scooter',garajColor:'#f2f2f0'}),'assets/garaj/previews/scooter-f2f2f0.webp');assert.equal(C.imageFor({id:'old'}),null)});
 test('legacy motorcycle ID selected only when model and type match',()=>{const moto={brands:[{id:'honda',name_en:'Honda',name_ar:'هوندا'}],models:[{id:'honda--pcx',brand_id:'honda',name_en:'PCX 160',category:'scooter_petrol',engine_cc:160},{id:'honda--wave',brand_id:'honda',name_en:'Wave 110',category:'commuter'}]};const b=C.merge(D,[],moto).rows.find(x=>x.kind==='motorcycle'&&x.id==='honda');assert.equal(C.motorcycleRef(b,'PCX 160','scooter_petrol','').id,'honda--pcx');assert.equal(C.motorcycleRef(b,'PCX 160','motorcycle',''),null);assert.equal(C.motorcycleRef(b,'Wave 110','motorcycle','').id,'honda--wave');assert.equal(C.motorcycleRef(b,'not a model','motorcycle',''),null)});
 test('Egypt research reference retained as research only',()=>{const r=C.merge(D,[],{},[{id:'eg-1',make:'Toyota',model:'Test research',model_year:2025}]);const model=r.rows.find(b=>b.id==='toyota'&&b.kind==='car').models.find(m=>m.name==='Test research');assert.deepEqual(model.refs,[{source:'egypt-research',n:'Test research',egyptResearchId:'eg-1',year:2025}]);assert.ok(!('approved_for_reminders' in model.refs[0]))});
+test('logos resolve formatted aliases consistently but never guess an ambiguous manufacturer',()=>{
+ const lookup=(make,vehicleKind)=>C.brandFor(D.brands,{make,vehicleKind},D.aliases);
+ for(const make of ['K G Mobility','كي جي إم','سانغ يونغ'])
+  assert.equal(C.brandLogoFile(lookup(make,'car')),'assets/garaj/Brand-Logos/ssangyong.png');
+ assert.equal(lookup('Honda','car').kind,'car');
+ assert.equal(lookup('Honda','scooter_petrol').kind,'motorcycle');
+ assert.equal(lookup('K G Mobility','motorcycle'),null);
+ assert.equal(lookup('Unlisted Brand','car'),null);
+ const a={kind:'car',id:'a',english:'Alpha'}, b={kind:'car',id:'b',english:'Beta'};
+ assert.equal(C.brandFor([a,b],{make:'A L T'},{'a-l-t':'Alpha',alt:'Beta'}),null);
+ assert.equal(C.brandFor([a,b],{make:'Alpha'},{alpha:'Beta'}),a);
+ assert.equal(C.brandFor([a,{...b,aliases:['Alpha']}],{make:'Alpha'}),null);
+ assert.equal(C.brandLogoFile({logo:'Brand-Logos/../../unused.png'}),null);
+});

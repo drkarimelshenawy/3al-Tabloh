@@ -24,7 +24,7 @@ const types={'.html':'text/html','.js':'application/javascript','.mjs':'applicat
     const q=indexedDB.open('3alTablohDB');q.onerror=()=>reject(q.error);
     q.onsuccess=()=>{const db=q.result;const tx=db.transaction(['vehicles','settings','expenseEntries','fuelEntries'],'readwrite');
      const stamp=new Date().toISOString();
-     tx.objectStore('vehicles').put({id:'fixture-1',status:'active',make:'إم جي',model:'IM6',year:2026,currentOdometer:666,vehicleKind:'car',preferredFuel:'بنزين 92',createdAt:stamp,updatedAt:stamp});
+     tx.objectStore('vehicles').put({id:'fixture-1',status:'active',make:'K G Mobility',model:'Korando',year:2026,currentOdometer:666,vehicleKind:'car',preferredFuel:'بنزين 92',createdAt:stamp,updatedAt:stamp});
      tx.objectStore('vehicles').put({id:'fixture-2',status:'inactive',make:'Toyota',model:'Corolla',year:2024,currentOdometer:23400,vehicleKind:'car',preferredFuel:'بنزين 95',createdAt:stamp,updatedAt:stamp});
      for(const [id,value] of [['activeVehicleId','fixture-1'],['uiIntroVersion',version],['localProfile',{name:'QA local',mode:'local'}]])tx.objectStore('settings').put({id,value,updatedAt:stamp});
      tx.objectStore('expenseEntries').put({id:'fixture-exp',vehicleId:'fixture-1',amount:360,recordedAt:stamp,category:'مصروف',description:'QA expense',auto:false});
@@ -46,6 +46,11 @@ const types={'.html':'text/html','.js':'application/javascript','.mjs':'applicat
    await header.waitFor();assert.equal(await header.textContent(),inside);
    assert.match(await page.locator('.tabloh-garage-actions a').textContent(),lang==='ar'?/أدوات المركبة/:/Vehicle tools/);
    const bay=first.locator('.tabloh-bay-scene');
+   const garageLogo=first.locator('.gj-logo img');
+   await garageLogo.waitFor();
+   await garageLogo.evaluate(img=>img.decode());
+   assert.match(await garageLogo.getAttribute('src'),/ssangyong\.png$/);
+
    const layout=await bay.evaluate(async el=>{const m=el.querySelector('.tabloh-bay-media').getBoundingClientRect(),i=el.querySelector('.tabloh-bay-info').getBoundingClientRect(),n=el.querySelector('.tabloh-bay-number');const url=getComputedStyle(el).backgroundImage.match(/url\("(.+)"\)/)?.[1];const img=new Image();img.src=url||'';await img.decode();return {aligned:document.documentElement.dir==='rtl'?m.left>=i.right:i.left>=m.right,rects:m.width>0&&i.width>0,image:img.naturalWidth,number:n.textContent,numberSide:document.documentElement.dir==='rtl'?n.getBoundingClientRect().right<m.left:n.getBoundingClientRect().left>m.right}});
    assert.equal(layout.aligned,true);assert.equal(layout.rects,true);assert.equal(layout.image,1440);assert.equal(layout.number,'01');assert.equal(layout.numberSide,true);
    assert.equal(await first.locator('[data-view]').count(),1);assert.equal(await first.locator('[data-edit]').count(),1);

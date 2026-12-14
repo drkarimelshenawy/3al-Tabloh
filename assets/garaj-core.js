@@ -15,8 +15,26 @@ for(const m of egypt){const r=rows.filter(b=>b.kind==='car'&&keys(b).includes(ca
 return {rows,conflicts,aliases}}
 function matches(b,q,aliases={}){const s=norm(q);if(!s)return true;const a=Object.entries(aliases).filter(([k,v])=>norm(v)===norm(b.id)||b.aliases.some(x=>norm(x)===norm(v))).map(([k])=>k);return [b.id,b.name,b.english,...b.aliases,...a].some(v=>norm(v).includes(s))}
 function available(rows,kind,{all=false,query='',lang='ar',aliases={}}={}){const list=rows.filter(b=>b.kind===group(kind)&&matches(b,query,aliases)),c=new Intl.Collator(lang,{numeric:true,sensitivity:'base'});list.sort((a,b)=>c.compare(lang==='ar'?a.name:a.english,lang==='ar'?b.name:b.english));if(all||norm(query))return list;const selected=popular[group(kind)].map(id=>list.find(b=>norm(b.id)===norm(id)||b.aliases.some(x=>norm(x)===norm(id)))).filter(Boolean);return selected.length?[...new Set(selected)]:list.slice(0,24)}
+// Direct identity wins. A normalized alias is usable only if it identifies
+// one maker within the selected vehicle kind; never guess across categories.
+function brandFor(rows,vehicle,aliases={}){
+ const make=norm(vehicle?.make);
+ const kind=vehicle?.vehicleKind||'car';
+ if(!make||!Array.isArray(rows)||(!kinds.includes(kind)&&kind!=='truck'))return null;
+ const sameKind=rows.filter(row=>row.kind===(kind==='truck'?'truck':group(kind)));
+ const lookup=target=>sameKind.filter(row=>[row.id,row.name,row.english,...(row.aliases||[])].some(x=>norm(x)===target));
+ const direct=lookup(make);
+ if(direct.length)return direct.length===1?direct[0]:null;
+ const mapped=new Set(Object.entries(aliases||{}).filter(([name])=>norm(name)===make).map(([,target])=>norm(target)).filter(Boolean));
+ if(mapped.size!==1)return null;
+ const inferred=lookup(mapped.values().next().value);
+ return inferred.length===1?inferred[0]:null;
+}
+function brandLogoFile(brand){
+ return typeof brand?.logo==='string'&&/^Brand-Logos\/[a-z0-9_-]+\.png$/i.test(brand.logo)?'assets/garaj/'+brand.logo:null;
+}
 function validAppearance(kind,shape,color){return kinds.includes(kind)&&(shapes[kind]||[]).includes(shape)&&palette.includes(color)}
 function imageFor(v){return validAppearance(v.vehicleKind||'car',v.garajShape,v.garajColor)?'assets/garaj/previews/'+v.garajShape+'-'+v.garajColor.slice(1)+'.webp':null}
 function motorcycleRef(b,model,kind,prior){const refs=(b?.models.find(x=>norm(x.name)===norm(model))?.refs||[]).filter(x=>x.source==='existing-moto');const eligible=refs.filter(x=>kind==='scooter_electric'?x.category==='scooter_electric':kind==='scooter_petrol'?['scooter_petrol','maxi_scooter_petrol'].includes(x.category):!['scooter_petrol','maxi_scooter_petrol','scooter_electric','electric_three_wheeler','tricycle_petrol'].includes(x.category));return eligible.find(x=>x.id===prior)||(eligible.length===1?eligible[0]:null)}
-const API={norm,merge,matches,available,group,kinds,shapes,palette,validAppearance,imageFor,motorcycleRef};root.TablohGarajCore=Object.freeze(API);if(typeof module==='object'&&module.exports)module.exports=API;
+const API={norm,merge,matches,available,group,kinds,shapes,palette,validAppearance,imageFor,motorcycleRef,brandFor,brandLogoFile};root.TablohGarajCore=Object.freeze(API);if(typeof module==='object'&&module.exports)module.exports=API;
 })(globalThis);

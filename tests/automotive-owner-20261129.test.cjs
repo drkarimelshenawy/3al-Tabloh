@@ -67,7 +67,8 @@ test('media widget retains reference-style five controls with real session gatin
 });
 test('manufacturer PNG is not recolored and favorites order is persisted',()=>{
  const ui=read('cockpit/sovereign-ui.js'),css=read('cockpit/precision-ui.css');
- assert.match(ui,/Brand-Logos/);
+ assert.match(ui,/brandLogoFile\?\.\(brand\)/);
+ assert.match(read('assets/garaj-core.js'),/Brand-Logos/);
  assert.match(ui,/auto-brand-logo/);
  assert.match(css,/object-fit:contain/);
  assert.match(css,/background:transparent;border:0;filter:none/);

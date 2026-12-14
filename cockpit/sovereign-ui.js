@@ -263,14 +263,21 @@ document.addEventListener('DOMContentLoaded',()=>queueMicrotask(()=>{
    }else resetPhoto();
    card.querySelector('.auto-brand-logo')?.remove();
    const catalog=root.TablohGarajData,garaj=root.TablohGarajCore;
-   const normal=garaj?.norm||((s)=>String(s||'').toLowerCase());
-   const aliases=catalog?.aliases||{},wanted=normal(aliases[active.make]||active.make);
-   const brand=(catalog?.brands||[]).find(b=>b.kind===(garaj?.group(active.vehicleKind||'car')||'car')&&[b.id,b.name,b.english,...(b.aliases||[])].some(name=>normal(name)===wanted));
-   if(brand?.logo&&/^Brand-Logos\/[a-z0-9_-]+\.png$/i.test(brand.logo)){
-    const logo=doc.createElement('img');logo.className='auto-brand-logo';logo.alt=String(active.make);logo.decoding='async';logo.loading='lazy';logo.src='../assets/garaj/'+brand.logo;logo.onerror=()=>logo.remove();card.querySelector('div')?.prepend(logo);
-   }else if(root.TablohBrand?.hasLogo?.(active.make)){
-    const logo=root.TablohBrand.makeElement(active.make);if(logo.style.backgroundImage)logo.style.backgroundImage=logo.style.backgroundImage.replace(/(["'])?assets\//g,'$1../assets/');logo.classList.add('auto-brand-logo');card.querySelector('div')?.prepend(logo);
-   }
+   const brand=garaj?.brandFor?.(catalog?.brands,active,catalog?.aliases);
+   const path=garaj?.brandLogoFile?.(brand);
+   const showFallbackBrand=()=>{
+    const alias=[brand?.english,...(brand?.aliases||[]),brand?.name,active.make].find(name=>name&&root.TablohBrand?.hasLogo?.(name));
+    if(!alias)return;
+    const logo=root.TablohBrand.makeElement(alias);
+    logo.setAttribute('aria-label',String(active.make));
+    if(logo.style.backgroundImage)logo.style.backgroundImage=logo.style.backgroundImage.replace(/(["'])?assets\//g,'$1../assets/');
+    logo.classList.add('auto-brand-logo');card.querySelector('div')?.prepend(logo);
+   };
+   if(path){
+    const logo=doc.createElement('img');logo.className='auto-brand-logo';logo.alt=String(active.make);logo.decoding='async';logo.loading='lazy';
+    logo.onerror=()=>{logo.remove();if(generation===vehicleGeneration&&garageButton.dataset.vehicleId===active.id)showFallbackBrand()};
+    logo.src='../'+path;card.querySelector('div')?.prepend(logo);
+   }else showFallbackBrand();
    bar.querySelector('strong').title=label.textContent;
   }catch{if(generation===vehicleGeneration){card.querySelector('.garage-photo')?.remove();delete card.dataset.proGenericVehicle;let notice=card.querySelector('[data-vehicle-notice]');if(!notice){notice=doc.createElement('small');notice.dataset.vehicleNotice='';notice.setAttribute('role','status');card.querySelector('div')?.append(notice)}notice.textContent=say('تعذرت قراءة الجراج؛ افتح الجراج وحاول مجددًا.','Garage could not be read; open Garage and retry.')}}
   finally{db?.close()}

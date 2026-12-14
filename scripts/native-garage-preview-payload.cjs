@@ -26,10 +26,11 @@ function installGaragePreviewPayload(root,target) {
  // The App/Drive shared source chooses native data only when the marker exists.
  for(const [page,prefix,defer] of [['index.html','',false],['cockpit/index.html','../',true]]){
   const f=path.join(target,page),html=fs.readFileSync(f,'utf8');
-  const marker='<script src="'+prefix+'assets/garaj-core.js"'+(defer?' defer':'')+'></script>';
-  if(html.split(marker).length!==2)throw Error('Native Garage preview entry missing: '+page);
+  const prefixPattern=prefix?'\\.\\./':'';
+  const marker=new RegExp('<script src="'+prefixPattern+'assets/garaj-core\\.js(?:\\?v=\\d+)?"'+(defer?' defer':'')+'></script>','g');
+  if((html.match(marker)||[]).length!==1)throw Error('Native Garage preview entry missing or ambiguous: '+page);
   const tag='<script src="'+prefix+'assets/garaj/compact-preview.js"'+(defer?' defer':'')+'></script>';
-  fs.writeFileSync(f,html.replace(marker,marker+tag));
+  fs.writeFileSync(f,html.replace(marker,match=>match+tag));
  }
  fs.rmSync(originals,{recursive:true});
 }
