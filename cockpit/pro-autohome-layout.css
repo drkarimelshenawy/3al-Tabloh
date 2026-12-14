@@ -368,3 +368,26 @@ body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate] #cockpit 
  content:"";width:23px;height:28px;background:currentColor;
  mask:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 28' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 17V5a3 3 0 0 1 6 0v12a5 5 0 1 1-6 0ZM11 10v11m6-15h4m-4 4h2m-2 4h4'/%3E%3C/svg%3E");
 }
+
+/* Give the replacement shortcuts their own full-size tile instead of a
+   floating mini-row. Existing favorites and real media ownership stay intact. */
+body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-surface=autohome]
+ #cockpit>.auto-stage[data-cm-grid]>.ah-reference-shortcuts{
+ display:grid;align-self:stretch;min-block-size:0;align-content:center;
+ grid-template-columns:repeat(4,minmax(44px,1fr));gap:4px;
+ padding:5px;background:var(--p7-surface);
+ border:1px solid var(--p7-edge);border-radius:var(--p7-radius,18px);
+ box-sizing:border-box;overflow:auto;overscroll-behavior:contain;
+}
+body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-surface=autohome]
+ #cockpit .ah-reference-shortcuts .ah-reference-action{
+ box-sizing:border-box;min-width:44px;min-height:44px;border-color:var(--p7-edge);
+ border-radius:9px;color:var(--p7-ink);
+ background:color-mix(in srgb,var(--p7-accent) 12%,var(--p7-bg));
+}
+body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate]
+ #cockpit>.auto-stage[data-cm-grid]>.auto-media .media-art:not(:has(img)):not([hidden]){
+ border:1px solid var(--p7-edge);border-radius:12px;
+ background:radial-gradient(circle,var(--p7-accent) 0 12%,transparent 13%),
+ repeating-radial-gradient(circle,var(--p7-surface) 0 3px,var(--p7-bg) 4px 6px);
+}
