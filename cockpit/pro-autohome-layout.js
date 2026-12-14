@@ -106,6 +106,17 @@
    const p=JSON.parse(root.localStorage.getItem(clockKey)||'null');
    if(p)clockPrefs={mode:clockModes.includes(p.mode)?p.mode:'original',format:['12','24'].includes(p.format)?p.format:'original',date:p.date!==false};
   }catch{}
+  const themeClockKey=clockKey+':themes';
+  let themeClocks={};
+  try{
+   const raw=root.localStorage.getItem(themeClockKey);
+   const saved=raw&&raw.length<=16384?JSON.parse(raw):null;
+   if(saved&&typeof saved==='object'&&!Array.isArray(saved))themeClocks=saved;
+  }catch{}
+  const clockOverride=theme=>{
+   const v=Object.hasOwn(themeClocks,theme)?themeClocks[theme]:null;
+   return {mode:clockModes.includes(v?.mode)?v.mode:'original',format:['12','24'].includes(v?.format)?v.format:'original',date:typeof v?.date==='boolean'?v.date:null};
+  };
   const dial=make('span','pro-home-analog');
   dial.setAttribute('aria-hidden','true');dial.hidden=true;
   for(let i=0;i<12;i++){const tick=make('i','pro-home-tick');tick.style.setProperty('--pro-angle',i*30+'deg');dial.append(tick)}
@@ -123,18 +134,20 @@
   let secondsTimer=0;
   function paintTime({epoch=Date.now(),originalText}={}){
    const now=new Date(epoch),p=root.TablohAppearanceRuntime?.current('autohome')?.appearance;
-   const baseClock=clockPrefs;
-   const clockPrefsEffective=p?{mode:['analog','luxury','retro'].includes(p.clock)?'analog':p.clock==='large'?'large':p.clock==='minimal'?'compact':'digital',format:p.clockFormat,date:p.date}:baseClock;
+   const override=p?clockOverride(p.theme):null;
+   const themeMode=p&&(['analog','luxury','retro'].includes(p.clock)?'analog':p.clock==='large'?'large':p.clock==='minimal'?'compact':'digital');
+   const clockPrefsEffective=p?{mode:override.mode==='original'?themeMode:override.mode,format:override.format==='original'?p.clockFormat:override.format,date:override.date??p.date}:clockPrefs;
+   const formatted=p&&{...p,clockFormat:clockPrefsEffective.format};
    if(clockPrefsEffective.mode==='original')delete clockHost.dataset.proClock;else clockHost.dataset.proClock=clockPrefsEffective.mode;
    const dualReference=body.dataset.proHomeLayout==='carmate';
    dial.hidden=!dualReference&&clockPrefsEffective.mode!=='analog';
    time.classList.toggle('pro-home-clock-sr',!dualReference&&!dial.hidden);
    date.hidden=!clockPrefsEffective.date;
-   if(p)time.textContent=proTime(p,now);
+   if(formatted)time.textContent=proTime(formatted,now);
    else if(clockPrefsEffective.format!=='original')time.textContent=timeModes.get(clockPrefsEffective.format).format(now);
    else if(originalText)time.textContent=originalText;
-   secondaryClock.hidden=p?.clock!=='dual';
-   if(!secondaryClock.hidden)secondaryClock.textContent='UTC '+proTime(p,now,true);
+   secondaryClock.hidden=p?.clock!=='dual'||override?.mode!=='original';
+   if(!secondaryClock.hidden)secondaryClock.textContent='UTC '+proTime(formatted,now,true);
    else secondaryClock.textContent='';
    clockHost.toggleAttribute('data-pro-clock-seconds',p?.seconds===true);
    second.hidden=dial.hidden||!p?.seconds;
@@ -354,16 +367,34 @@
 
   const clockSettings=make('fieldset','pro-home-clock-settings');
   clockSettings.append(make('legend','',t('الساعة والتاريخ','Clock and date')));
+  const clockControls=[];
   function clockOption(caption,choices,key){
    const label=make('label','',caption),select=make('select','');select.setAttribute('aria-label',caption);
    for(const [id,ar,en] of choices){const option=make('option','',t(ar,en));option.value=id;select.append(option)}
-   select.value=String(clockPrefs[key]);label.append(select);clockSettings.append(label);
+   label.append(select);clockSettings.append(label);
+   const follow=key==='date'?make('option','',t('حسب الثيم','Use theme setting')):select.querySelector('[value=original]');
+   if(key==='date'){follow.value='null';select.prepend(follow)}
+   const fallbackText=follow.textContent;
+   function sync(p){
+    follow.hidden=!p&&key==='date';
+    follow.textContent=p?t('حسب الثيم','Use theme setting'):fallbackText;
+    select.value=String((p?clockOverride(p.theme):clockPrefs)[key]);
+   }
+   clockControls.push(sync);
    select.onchange=()=>{
-    if(!safe()){select.value=String(clockPrefs[key]);return}
-    const value=key==='date'?select.value==='true':select.value;
-    const next={...clockPrefs,[key]:value};
-    try{root.localStorage.setItem(clockKey,JSON.stringify(next))}catch{select.value=String(clockPrefs[key]);return}
-    if(root.TablohAppearanceRuntime?.current('autohome')){if(!root.TablohAppearanceRuntime.deactivate('autohome'))return;doc.dispatchEvent(new CustomEvent('tabloh-p7-appearance-changed',{detail:{surface:'autohome'}}));}clockPrefs=next;paintTime(lastTick);
+    const p=root.TablohAppearanceRuntime?.current('autohome')?.appearance;
+    if(!safe()){sync(p);return}
+    const value=key==='date'?(p&&select.value==='null'?null:select.value==='true'):select.value;
+    try{
+     if(p){
+      const next={...themeClocks,[p.theme]:{...clockOverride(p.theme),[key]:value}};
+      root.localStorage.setItem(themeClockKey,JSON.stringify(next));themeClocks=next;
+     }else{
+      const next={...clockPrefs,[key]:value};
+      root.localStorage.setItem(clockKey,JSON.stringify(next));clockPrefs=next;
+     }
+    }catch{sync(p);return}
+    paintTime(lastTick);
    };
   }
   clockOption(t('شكل الساعة','Clock face'),[['original','الحالية','Original'],['digital','رقمية','Digital'],['large','رقمية كبيرة','Large digital'],['analog','عقارب','Analog'],['compact','مصغرة','Compact']],'mode');
@@ -531,6 +562,7 @@
   function cancelPreview(){if(cardDialog.open)cardDialog.close();draft=null;cardDraft=null;toolbar.hidden=true;apply(activeLayout())}
   toolbar.id='tablohProHomePreview';cancel.dataset.proHomeCancel='true';
   function show(){
+   clockControls.forEach(sync=>sync(root.TablohAppearanceRuntime?.current('autohome')?.appearance));
    const current=activeLayout();
    options.replaceChildren();
    for(const [id,labels] of Object.entries(specs)){

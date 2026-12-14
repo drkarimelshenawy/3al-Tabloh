@@ -113,7 +113,7 @@ const out=process.env.TABLOH_SCREENSHOTS;
    localStorage.setItem('3at-lang',lang);
    localStorage.setItem('3al-tabloh:cockpit:guide:v1:autohome','done');
    localStorage.setItem(key,'apps');
-   const autohome={version:1,surface:'autohome',theme:'cm-app-carmate',display:'dark-blue',layout:'carmate',background:'none',performance:'balanced'};
+   const autohome={version:1,surface:'autohome',theme:'cm-app-carmate',display:'dark-blue',layout:'carmate',date:true,background:'none',performance:'balanced'};
    localStorage.setItem('3al-tabloh:appearance-active:v1',JSON.stringify({version:1,surfaces:{autohome}}));
   },{lang,key});
   await ref.goto(host+home);
@@ -132,12 +132,49 @@ const out=process.env.TABLOH_SCREENSHOTS;
   await toggle.uncheck();
   assert.equal(await ref.locator('body').getAttribute('data-pro-home-layout'),'carmate');
   assert.equal(await ref.locator('body').getAttribute('data-pro-home-mini-map'),null);
+  const settings=ref.locator('.pro-home-clock-settings');
+  const format=settings.getByLabel(lang==='ar'?'نظام الوقت':'Time format',{exact:true});
+  const dateToggle=settings.getByLabel(lang==='ar'?'التاريخ':'Date',{exact:true});
+  assert.equal(await ref.locator('#today').isVisible(),true);
+  const clockText=()=>ref.evaluate(()=>{
+   const now=new Date(2026,11,14,17,41);
+   dispatchEvent(new CustomEvent('tabloh-cockpit-clock',{detail:{epoch:now.getTime()}}));
+   return document.getElementById('time').textContent;
+  });
+  assert.match(await clockText(),/17:41/);
+  await format.selectOption('12');
+  assert.equal(await ref.locator('body').getAttribute('data-pro-home-layout'),'carmate','clock settings must not deactivate the theme');
+  assert.match(await clockText(),/05:41/);
+  await dateToggle.selectOption('false');
+  assert.equal(await ref.locator('#today').isVisible(),false);
+  const clockState=()=>ref.evaluate(()=>({
+   profile:TablohAppearanceRuntime.current('autohome').appearance,
+   overrides:JSON.parse(localStorage.getItem('3al-tabloh:autohome:clock-display:v1:themes'))['cm-app-carmate'],
+   fallback:localStorage.getItem('3al-tabloh:autohome:clock-display:v1')
+  }));
+  const beforeClockReload=await clockState();
+  assert.equal(beforeClockReload.profile.theme,'cm-app-carmate');
+  assert.equal(beforeClockReload.profile.clockFormat,'24');
+  assert.deepEqual(beforeClockReload.overrides,{mode:'original',format:'12',date:false});
+  assert.equal(beforeClockReload.fallback,null,'an active profile does not change the fallback clock');
+  await ref.keyboard.press('Escape');
+  await ref.reload();await ref.locator('body[data-pro-home-layout=carmate]').waitFor();
+  assert.deepEqual(await clockState(),beforeClockReload);
+  assert.equal(await ref.locator('#today').isVisible(),false);
+  await ref.locator('.precision-sidebar [data-auto-action=settings]').click();
+  if(await visual.isVisible())await visual.click();
+  else await ref.evaluate(()=>document.dispatchEvent(new CustomEvent('tabloh-open-cockpit-settings',{detail:{section:'visual'}})));
+  await ref.locator('.pro-home-entry:not([data-touch-lock]):not([data-vehicle-studio])').click();
+  await format.selectOption('original');await dateToggle.selectOption('null');
+  assert.match(await clockText(),/17:41/);
+  assert.equal(await ref.locator('#today').isVisible(),true);
+  assert.equal(await ref.locator('body').getAttribute('data-pro-home-layout'),'carmate');
   await ref.keyboard.press('Escape');
   assert.equal(await ref.evaluate(key=>localStorage.getItem(key),key),'apps','toggling the map never overwrites the saved fallback layout');
   assert.equal(await ref.evaluate(()=>localStorage.getItem('3al-tabloh:online-map-consent:v2')),null);
   await ref.close();
  }
- console.log('PASS active CarMate appearance survives toggling map in AR portrait and EN landscape');
+ console.log('PASS active CarMate survives map and clock changes, reload and theme defaults in AR portrait and EN landscape');
 
  const idle=await browser.newPage({viewport:{width:900,height:500}});
  await idle.route('**/*',r=>r.request().url().startsWith(host)?r.continue():r.abort());
