@@ -7,6 +7,7 @@
   classic:['أوتوموتيف كلاسيك','Automotive Classic','الساعة والمركبة والوسائط أولًا.','Clock, vehicle and media come first.'],
   smart:['لوحة ذكية','Smart Dashboard','واجهة متوازنة مع اختيارات الكروت الحالية.','A balanced screen for your existing card choices.'],
   apps:['مشغّل التطبيقات','App Launcher','المفضلة في الواجهة ودرج التطبيقات على بُعد ضغطة.','Favorites up front and the app drawer one tap away.'],
+  carmate:['شبكة CarMate','CarMate dashboard','شبكة الساعة والطقس والصلاة والمركبة والخريطة والوسائط.','Clock, weather, prayer, vehicle, map, and media.'],
   minimal:['واجهة بسيطة','Minimal Home','ساعة كبيرة ومفضلة ووسائط من غير زحمة.','A large clock, favorites and uncluttered media.']
  });
  const cardIds=['clock','vehicle','media'];
@@ -58,8 +59,9 @@
    const baseClock=clockPrefs;
    const clockPrefsEffective=p?{mode:['analog','luxury','retro'].includes(p.clock)?'analog':p.clock==='large'?'large':p.clock==='minimal'?'compact':'digital',format:p.clockFormat,date:p.date}:baseClock;
    if(clockPrefsEffective.mode==='original')delete clockHost.dataset.proClock;else clockHost.dataset.proClock=clockPrefsEffective.mode;
-   dial.hidden=clockPrefsEffective.mode!=='analog';
-   time.classList.toggle('pro-home-clock-sr',!dial.hidden);
+   const dualReference=body.dataset.proHomeLayout==='carmate';
+   dial.hidden=!dualReference&&clockPrefsEffective.mode!=='analog';
+   time.classList.toggle('pro-home-clock-sr',!dualReference&&!dial.hidden);
    date.hidden=!clockPrefsEffective.date;
    if(p)time.textContent=proTime(p,now);
    else if(clockPrefsEffective.format!=='original')time.textContent=timeModes.get(clockPrefsEffective.format).format(now);
@@ -121,7 +123,7 @@
   clockOption(t('شكل الساعة','Clock face'),[['original','الحالية','Original'],['digital','رقمية','Digital'],['large','رقمية كبيرة','Large digital'],['analog','عقارب','Analog'],['compact','مصغرة','Compact']],'mode');
   clockOption(t('نظام الوقت','Time format'),[['original','إعدادك الحالي','Current setting'],['12','١٢ ساعة','12-hour'],['24','٢٤ ساعة','24-hour']],'format');
   clockOption(t('التاريخ','Date'),[['true','إظهار','Show'],['false','إخفاء','Hide']],'date');
-  const miniLabel=make('label','pro-home-mini-opt',t('إظهار كارت الخريطة في اللوحة الذكية','Show map card in Smart Dashboard'));
+  const miniLabel=make('label','pro-home-mini-opt',t('إظهار كارت الخريطة في اللوحة الذكية وشبكة CarMate','Show map in Smart and CarMate dashboards'));
   const miniToggle=make('input','','');miniToggle.type='checkbox';miniToggle.checked=mini;miniToggle.setAttribute('aria-label',miniLabel.textContent);miniLabel.prepend(miniToggle);
   miniToggle.onchange=()=>{
    if(!safe()){miniToggle.checked=mini;return}
@@ -185,15 +187,37 @@
   const mapButton=btn(t('عرض الخريطة','Open map'),'pro-home-open-map');mapButton.hidden=true;
   mapButton.onclick=()=>doc.dispatchEvent(new CustomEvent('tabloh-open-navigation-map',{detail:{trigger:mapButton}}));
   stage.append(mapButton);
+  const referenceCards=new Map();
+  for(const [name,label] of [['weather',t('الطقس','Weather')],['prayer',t('الصلاة','Prayer times')]]){
+   const card=make('section','pro-home-reference-card auto-surface');card.dataset.referenceCard=name;
+   card.setAttribute('aria-label',label);card.hidden=true;stage.append(card);
+   referenceCards.set(name,{card,mounted:false,cleanup:null});
+  }
+  function referenceWidgets(id){
+   for(const [kind,x] of referenceCards){
+    const duplicate=!!stage.querySelector('.autohome-card-replacement[data-card="'+kind+'"]');
+    x.card.hidden=id!=='carmate'||duplicate;
+    if(x.card.hidden){
+     if(x.mounted){x.cleanup?.();x.card.replaceChildren();x.mounted=false;x.cleanup=null}
+     continue;
+    }
+    if(x.mounted)continue;
+    const factory=root.TablohAutoHomeCards?.[kind];if(typeof factory!=='function')continue;
+    try{x.cleanup=factory(x.card,kind==='weather'?{passive:true}:{locationOnly:true});x.mounted=true}
+    catch{x.card.replaceChildren(make('small','',t('غير متاح حاليًا','Currently unavailable')))}
+   }
+  }
+  doc.addEventListener('tabloh-autohome-card-layout-changed',()=>referenceWidgets(body.dataset.proHomeLayout));
   const status=make('p','pro-home-feedback');status.setAttribute('role','status');settings.prepend(status);
   function apply(id){
    if(id==='original')delete body.dataset.proHomeLayout;else body.dataset.proHomeLayout=id;
-   if(id==='smart'&&mini)body.dataset.proHomeMiniMap='true';else delete body.dataset.proHomeMiniMap;
+   if((id==='smart'||id==='carmate')&&mini)body.dataset.proHomeMiniMap='true';else delete body.dataset.proHomeMiniMap;
    customize.hidden=!customizable(id)||draft===null;
    putCards(id);
    launch.hidden=launcherIntro.hidden=id!=='apps';
-   mapButton.hidden=id!=='classic'&&id!=='smart';
+   mapButton.hidden=id!=='classic'&&id!=='smart'&&(id!=='carmate'||mini);
    doc.dispatchEvent(new CustomEvent('tabloh-pro-home-layout-changed',{detail:{layout:id}}));
+   referenceWidgets(id);paintTime(lastTick);
   }
   const activeLayout=()=>root.TablohAppearanceRuntime?.current('autohome')?.appearance.layout||saved;
   root.TablohProHomeAppearance=Object.freeze({canEdit:safe});

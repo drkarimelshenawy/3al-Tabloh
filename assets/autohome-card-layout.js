@@ -27,7 +27,7 @@
    prayer:t('مواقيت الصلاة','Prayer times'),weather:t('طقس اليوم','Today’s weather'),parking:t('آخر ركنة','Last parking'),obd:t('التشخيص','Diagnostics')};
   const hint=(name,cls,text)=>{const node=doc.createElement(name);if(cls)node.className=cls;if(text)node.textContent=text;return node};
   const button=(label,cls)=>{const b=hint('button',cls,label);b.type='button';return b};
-  const defaults=()=>themeDefaults(doc.body.dataset.cockpitTheme);
+  const defaults=()=>themeDefaults(doc.body.dataset.proHomeLayout==='carmate'?'original':doc.body.dataset.cockpitTheme);
   let layout=defaults(),isDefault=true,draftDefault=false,phase='',speed=null,selected='clock',draft=null,press=null,suppress=null;
   let movingTimeout=0;
   try{
@@ -49,7 +49,7 @@
   }
   function visibleInPreset(slot){
    const preset=doc.body.dataset.proHomeLayout;
-   if(slot==='navigation')return !preset||preset==='smart';
+   if(slot==='navigation')return !preset||preset==='smart'||preset==='carmate';
    if(slot==='vehicle')return !['apps','minimal'].includes(preset);
    return true;
   }
@@ -74,10 +74,11 @@
     try{const cleanup=renderer(content);if(typeof cleanup==='function')mounted.get(slot).cleanup=cleanup}
     catch{stop(slot)}
    }
+   doc.dispatchEvent(new Event('tabloh-autohome-card-layout-changed'));
   }
   for(const slot of slots)if(hosts[slot]){hosts[slot].classList.add('autohome-card-slot');hosts[slot].dataset.autohomeSlot=slot}
   apply();
-  doc.addEventListener('tabloh-pro-home-layout-changed',apply);
+  doc.addEventListener('tabloh-pro-home-layout-changed',()=>{if(isDefault)layout=defaults();apply()});
   doc.addEventListener('tabloh-cockpit-theme-changed',()=>{
    if(!isDefault)return;
    layout=defaults();apply();

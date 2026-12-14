@@ -77,7 +77,7 @@
  const write=(key,value)=>{try{root.localStorage.setItem(key,JSON.stringify(value))}catch{}};
  // Read-only consumer: never fetch, prompt for location or expose coordinates.
  root.TablohStandbyWeather=Object.freeze({read(now=Date.now()){const loc=location(read(PREF)),item=read(CACHE),state=usability(item,loc,now);if(!['fresh','stale'].includes(state))return null;const label=Object.hasOwn(cities,loc.key)?cities[loc.key].slice(0,2):['الموقع المحفوظ','Saved location'];return {state,label,temp:item.temp,condition:condition(item.code,item.isDay).slice(0,2),fetchedAt:item.fetchedAt}}});
- function register(card){
+ function register(card,{passive=false}={}){
   const doc=root.document,ar=doc.documentElement.lang==='ar';
   const say=(a,b)=>ar?a:b,num=new Intl.NumberFormat(ar?'ar-EG':'en',{maximumFractionDigits:0});
   const make=(tag,cls,text)=>{const el=doc.createElement(tag);if(cls)el.className=cls;if(text)el.textContent=text;return el};
@@ -139,7 +139,7 @@
    stamp.textContent=updated?say('آخر تحديث: ','Updated: ')+updated:available?say('تقدير جوي','Model estimate'):'';
   }
   function refresh(force=false){
-   if(removed||active||!loc||doc.hidden||root.navigator?.onLine===false)return draw();
+   if((passive&&!force)||removed||active||!loc||doc.hidden||root.navigator?.onLine===false)return draw();
    const now=Date.now();
    if(!force&&((lastAttempt&&now-lastAttempt<RETRY)||(snapshot?.key===loc.key&&now-snapshot.fetchedAt<FRESH&&usability(snapshot,loc,now)==='fresh')))return draw();
    const requestLoc=loc,controller=new AbortController();active=controller;lastAttempt=now;issue='';

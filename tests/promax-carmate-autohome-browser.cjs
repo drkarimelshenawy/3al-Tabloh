@@ -1,0 +1,63 @@
+'use strict';
+const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs/promises'),http=require('node:http'),path=require('node:path');
+const root=path.resolve(process.env.TABLOH_TEST_SITE||'dist-android');
+const mime={'.html':'text/html','.js':'application/javascript','.mjs':'application/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.webp':'image/webp','.png':'image/png','.woff2':'font/woff2'};
+const server=http.createServer(async(req,res)=>{
+ const f=path.resolve(root,'.'+new URL(req.url,'http://localhost').pathname);
+ if(!f.startsWith(root+path.sep))return res.writeHead(404).end();
+ try{const b=await fs.readFile(f);res.writeHead(200,{'Content-Type':mime[path.extname(f)]||'application/octet-stream'}).end(b)}catch{res.writeHead(404).end()}
+});
+(async()=>{
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ const origin='http://127.0.0.1:'+server.address().port;let browser;
+ try{
+  browser=await chromium.launch({executablePath:process.env.TABLOH_CHROMIUM_EXECUTABLE,headless:true,args:['--no-sandbox']});
+  for(const [w,h,lang] of [[390,844,'ar'],[1152,634,'en']]){
+   const page=await browser.newPage({viewport:{width:w,height:h},serviceWorkers:'block',reducedMotion:'reduce'});
+   page.setDefaultTimeout(7000);
+   let weatherRequests=0;
+   await page.route('**/*', req=>{
+    const url=req.request().url();
+    if(url.includes('open-meteo'))weatherRequests++;
+    return url.startsWith(origin)?req.continue():req.abort();
+   });
+   await page.addInitScript(lang=>{
+    localStorage.setItem('3at-lang',lang);
+    localStorage.setItem('3al-tabloh:cockpit:guide:v1:autohome','done');
+    localStorage.setItem('3al-tabloh:autohome:weather:location:v1',JSON.stringify({city:'cairo'}));
+    const profile={version:1,surface:'autohome',theme:'cm-app-carmate',display:'dark-blue',layout:'carmate'};
+    localStorage.setItem('3al-tabloh:appearance-active:v1',JSON.stringify({version:1,surfaces:{autohome:profile}}));
+    window.Capacitor={isNativePlatform:()=>true,getPlatform:()=> 'android',isPluginAvailable:()=>false,Plugins:{}};
+   },lang);
+   await page.goto(origin+'/cockpit/index.html?mode=autohome');
+   await page.locator('body[data-pro-home-layout=carmate]').waitFor();
+   const names=['.precision-home-clock','.auto-vehicle','.auto-media','[data-reference-card=weather]','[data-reference-card=prayer]','.pro-home-open-map','.ah-reference-shortcuts'];
+   let boxes=[];
+   for(const name of names){
+    const loc=page.locator('.auto-stage > '+name);await loc.waitFor();
+    const b=await loc.boundingBox();assert.ok(b&&b.width>=44&&b.height>=44,name+' unavailable or too small '+JSON.stringify(b));boxes.push(b);
+   }
+   for(let i=0;i<boxes.length;i++)for(let j=i+1;j<boxes.length;j++){
+    const [a,b]=[boxes[i],boxes[j]];
+    assert.ok(Math.min(a.x+a.width,b.x+b.width)-Math.max(a.x,b.x)<=1||Math.min(a.y+a.height,b.y+b.height)-Math.max(a.y,b.y)<=1,names[i]+' overlaps '+names[j]+JSON.stringify([a,b]));
+   }
+   assert.equal(await page.locator('[data-reference-card=prayer] .autohome-prayer-card').count(),1);
+   const clock=page.locator('.precision-home-clock');
+   assert.ok(await clock.locator('.pro-home-analog').isVisible());
+   assert.ok(await clock.locator('#time').isVisible(),'mini analog and digital time are both visible');
+   assert.equal(await page.locator('[data-reference-card=weather].ah-weather').count(),1);
+   assert.equal(weatherRequests,0,'selecting the layout must not start a new weather request');
+   assert.equal(await page.locator(".auto-vehicle.autohome-slot-custom").count(),0,"do not replace the default vehicle with maintenance in the CarMate layout");
+   if(process.env.TABLOH_CARMATE_CAPTURES){
+     await fs.mkdir(process.env.TABLOH_CARMATE_CAPTURES,{recursive:true});
+     await page.screenshot({path:path.join(process.env.TABLOH_CARMATE_CAPTURES,w+'-'+h+'-'+lang+'.png'),animations:'disabled'});
+   }
+   await page.reload();await page.locator('body[data-pro-home-layout=carmate]').waitFor();
+   await page.evaluate(()=>{TablohAppearanceRuntime.deactivate('autohome');document.dispatchEvent(new CustomEvent('tabloh-p7-appearance-changed',{detail:{surface:'autohome'}}));});
+   await page.locator('[data-reference-card=prayer]').waitFor({state:'hidden'});
+   assert.equal(await page.locator('[data-reference-card=prayer] .autohome-prayer-card').count(),0,'widget disposed when leaving layout');
+   console.log('PASS CarMate AutoHome '+w+'x'+h+' '+lang+' actual cards, no overlap, offline-safe activation and revert');
+   await page.close();
+  }
+ } finally{await browser?.close();await new Promise(r=>server.close(r))}
+})().catch(e=>{console.error(e);process.exitCode=1});
