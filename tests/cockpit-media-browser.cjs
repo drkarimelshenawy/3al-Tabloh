@@ -19,13 +19,17 @@ const server=http.createServer((req,res)=>{
  const browser=await chromium.launch({...(process.env.TABLOH_CHROMIUM?{executablePath:process.env.TABLOH_CHROMIUM}:{}),args:['--no-sandbox']});
  try {
  for(const mode of ['drive','autohome']){
-  const page=await browser.newPage({viewport:{width:820,height:380},serviceWorkers:'block'});page.setDefaultTimeout(8000);
+  const carmate=mode==='autohome'&&process.env.TABLOH_TEST_CARMATE_MEDIA==='1';
+  const portrait=carmate&&process.env.TABLOH_CARMATE_MEDIA_PORTRAIT==='1';
+  const viewport=portrait?{width:541,height:902}:{width:820,height:380};
+  const page=await browser.newPage({viewport,serviceWorkers:'block'});page.setDefaultTimeout(8000);
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   const url='http://127.0.0.1:'+server.address().port+'/cockpit/index.html?mode='+mode;
-  const carmate=mode==='autohome'&&process.env.TABLOH_TEST_CARMATE_MEDIA==='1';
-  if(carmate)await page.addInitScript(()=>localStorage.setItem('3al-tabloh:appearance-active:v1',JSON.stringify({
-   version:1,surfaces:{autohome:{version:1,surface:'autohome',theme:'cm-app-carmate',display:'dark-blue',layout:'carmate'}}
-  })));
+  const carmateTheme=process.env.TABLOH_CARMATE_MEDIA_THEME||'cm-app-carmate';
+  assert.match(carmateTheme,/^cm-(app-carmate|ocean|pitlane|stone)$/);
+  if(carmate)await page.addInitScript(theme=>localStorage.setItem('3al-tabloh:appearance-active:v1',JSON.stringify({
+   version:1,surfaces:{autohome:{version:1,surface:'autohome',theme,display:'dark-blue',layout:'carmate'}}
+  })),carmateTheme);
   await page.goto(url);
   await page.waitForSelector('.auto-media .precision-seek',{state:'attached'});
   if(carmate)await page.locator('body[data-pro-home-layout=carmate] .auto-media[data-no-selected-media=true]').waitFor();
@@ -45,7 +49,7 @@ const server=http.createServer((req,res)=>{
    const inside=node=>{const r=node.getBoundingClientRect();return r.height>0&&r.top>=bounds.top-1&&r.bottom<=bounds.bottom+1};
    return [...el.querySelectorAll('.precision-media-source,[data-auto-action="play"]')].every(inside);
   });
-  assert.ok(rects,mode+' media source and play button are fully visible at 820×380');
+  assert.ok(rects,mode+' media source and play button are fully visible at '+viewport.width+'×'+viewport.height);
   await btn.click();await page.waitForFunction(()=>!document.querySelector('#mediaPlayer').paused);
   await btn.click();assert.equal(await aud.evaluate(p=>p.paused),true);
   await seek.fill('50');assert.equal(await aud.evaluate(p=>p.currentTime),4);

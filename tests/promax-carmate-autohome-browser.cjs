@@ -259,7 +259,7 @@ const server=http.createServer(async(req,res)=>{
     assert.equal(await prayer.locator('.prayer-summary').isVisible(),false);
     assert.ok(await prayer.locator('.prayer-empty').isVisible());
    }
-   if(['app-carmate','pitlane'].includes(theme)&&w>h){
+   if((w>h&&['app-carmate','pitlane'].includes(theme))||(w<h&&['ocean','pitlane','stone'].includes(theme))){
     const idle=stage.locator('.auto-media[data-no-selected-media=true]');
     await idle.waitFor();
     assert.equal(await idle.locator('.precision-seek').isVisible(),false);
@@ -270,6 +270,12 @@ const server=http.createServer(async(req,res)=>{
     const titleBox=await idle.locator('#autoTrack').boundingBox();
     assert.ok(titleBox&&idleBox&&titleBox.y>=idleBox.y-1&&titleBox.y+titleBox.height<=idleBox.y+idleBox.height+1,'idle title must not be clipped out of its card');
     assert.ok(sourceBox&&sourceBox.width>=44&&sourceBox.height>=44);
+    if(w<h){
+     const playBox=await idle.locator('[data-auto-action=play]').boundingBox();
+     assert.ok(await idle.locator(':scope > header').isVisible(),'portrait idle media keeps its real heading');
+     assert.ok(playBox&&playBox.width>=44&&playBox.height>=44);
+     assert.ok(sourceBox.x+sourceBox.width<=playBox.x+1||playBox.x+playBox.width<=sourceBox.x+1,'idle touch targets must not overlap');
+    }
     assert.ok(sourceBox.x>=idleBox.x-1&&sourceBox.y>=idleBox.y-1&&
       sourceBox.x+sourceBox.width<=idleBox.x+idleBox.width+1&&
       sourceBox.y+sourceBox.height<=idleBox.y+idleBox.height+1,
