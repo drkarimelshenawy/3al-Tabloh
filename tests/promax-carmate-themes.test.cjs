@@ -14,3 +14,20 @@ test('CarMate adapted themes are additive and persist as data',()=>{
   }
  }
 });
+test('each of the 32 palettes has non-overlapping positions for all seven cards in both orientations',()=>{
+ const {referenceLayouts}=require('../cockpit/pro-autohome-layout.js');
+ a.deepEqual(Object.keys(referenceLayouts).sort(),Object.keys(c.themes).filter(id=>id.startsWith('cm-')).sort());
+ for(const [id,setup] of Object.entries(referenceLayouts))for(const direction of ['tall','wide']){
+  const occupied=new Set();
+  a.equal(setup[direction].length,7,id);
+  for(const location of setup[direction]){
+   const [top,left,bottom,right]=location.split('/').map(Number);
+   a.ok(top>=1&&left>=1&&bottom<=13&&right<=13&&top<bottom&&left<right,id+location);
+   for(let row=top;row<bottom;row++)for(let col=left;col<right;col++){
+    const cell=row+':'+col;
+    a.ok(!occupied.has(cell),id+' '+direction+' '+cell);
+    occupied.add(cell);
+   }
+  }
+ }
+});
