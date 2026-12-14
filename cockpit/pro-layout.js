@@ -264,7 +264,7 @@
  }
  if(doc.readyState==='loading')doc.addEventListener('DOMContentLoaded',()=>root.queueMicrotask(mount),{once:true});
  else root.queueMicrotask(mount);
- doc.addEventListener('tabloh-p7-appearance-changed',e=>{if(e.detail?.surface==='drive'&&canEdit())apply()});
+ doc.addEventListener('tabloh-p7-appearance-changed',e=>{if(e.detail?.surface==='drive'&&(canEdit()||root.TablohAppearanceRuntime?.isRestoring?.()))apply()});
  doc.addEventListener('tabloh-cockpit-ready',mount);
  doc.addEventListener('tabloh-cockpit-visible',mount);
 })(typeof globalThis!=='undefined'?globalThis:this);

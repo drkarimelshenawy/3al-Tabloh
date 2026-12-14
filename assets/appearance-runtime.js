@@ -35,6 +35,39 @@
   if(!entry.results.has(dark))entry.results.set(dark,Object.freeze({appearance:entry.p,tokens:C.resolve(entry.p,dark)}));
   return entry.results.get(dark);
  }
+ // A preview lives only in this document. Keep the original snapshot even
+ // when another tab updates its profile, and refuse conflicting writes.
+ let editing=null,restoring=false;
+ function beginPreview(surface,allowed,refresh){
+  if(editing||!['drive','autohome'].includes(surface)||!allowed())return null;
+  const storage=local(),profileKey=A.profileKey,original=current(surface)?.appearance||null;
+  const previous=session.get(surface),saved=A.loadProfile(storage,surface);
+  const initial=[storage.getItem(key),storage.getItem(profileKey)];
+  const transaction={
+   original,saved,
+   show(raw){
+    if(editing!==transaction||!allowed())return false;
+    session.set(surface,raw?{p:C.normalize({...raw,surface}),results:new Map()}:previous);
+    refresh();return true
+   },
+   cancel(){
+    if(editing!==transaction)return;
+    editing=null;session.set(surface,previous);
+    restoring=true;try{refresh()}finally{restoring=false}
+   },
+   commit(raw){
+    if(editing!==transaction||!allowed())return false;
+    if(initial[0]!==storage.getItem(key)||initial[1]!==storage.getItem(profileKey))throw Error('profile-conflict');
+    A.saveProfile(storage,C.normalize({...raw,surface}));
+    try{changeLocal(surface,true)}catch(error){
+     if(initial[1]===null)storage.removeItem(profileKey);else storage.setItem(profileKey,initial[1]);
+     throw error
+    }
+    editing=null;refresh();return true
+   }
+  };
+  editing=transaction;return transaction
+ }
  function changeLocal(surface,enabled){set(local(),surface,enabled);session.delete(surface);}
  const wallpapers={road:'night-circuit',horizon:'coastal-sunset',mountain:'mountain-sunset',grid:'night-city',gradient:'golden-abstract',ambient:'neon-wave'};
  const materials={signature:'brushed-metal',luxury:'champagne-metal',motorsport:'carbon-fiber',future:'radial-metal',retro:'walnut'};
@@ -98,5 +131,5 @@
  }
  function diagnostics(){const root=globalThis.document?.documentElement;if(root)paint(root,'app',current('app'))}
  function deactivate(surface){try{changeLocal(surface,false);return true}catch{return false}}
- return Object.freeze({key,active,set,current,gauge,shell,paint,controls,diagnostics,deactivate,standbyPreferences,faceArtwork});
+ return Object.freeze({key,active,set,current,beginPreview,isRestoring:()=>restoring,gauge,shell,paint,controls,diagnostics,deactivate,standbyPreferences,faceArtwork});
 })(c,a);if(typeof module==='object'&&module.exports)module.exports=api;else root.TablohAppearanceRuntime=api;})(typeof globalThis==='object'?globalThis:this);

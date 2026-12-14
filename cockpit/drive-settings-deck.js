@@ -24,6 +24,7 @@ function init(){
  rail.setAttribute('aria-label',t('أقسام الإعدادات','Settings categories'));
  shell.append(rail,content);inner.prepend(shell);
  const svgPath={
+  vehicle:'M3 17v-5l3-7h12l3 7v5H3Zm0-6h18M6 14h2m8 0h2M5 17v2m14-2v2',
   visual:'M4 5h16v14H4zM4 9h16M9 9v10', map:'m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16m6-14v16',
   media:'M9 18V5l11-2v13M9 8l11-2M9 18a3 2 0 1 1-6 0 3 2 0 0 1 6 0Zm11-2a3 2 0 1 1-6 0 3 2 0 0 1 6 0Z',
   speed:'M4 18a8 8 0 1 1 16 0H4Zm8-4 4-4',safety:'m12 3 7 3v5a10 10 0 0 1-7 9 10 10 0 0 1-7-9V6l7-3Zm-3 9 2 2 4-4',
@@ -37,12 +38,12 @@ function init(){
   s.setAttribute('viewBox','0 0 24 24');s.setAttribute('fill','none');s.setAttribute('stroke','currentColor');s.setAttribute('stroke-width','1.65');s.setAttribute('stroke-linecap','round');s.setAttribute('stroke-linejoin','round');s.setAttribute('aria-hidden','true');p.setAttribute('d',svgPath[key]);s.append(p);return s;
  }
  const specs=drive?[
-  ['visual','الواجهة والتصميم','Layout and design'],
+  ['visual','تصميم الشاشة','Screen design'],['vehicle','المركبة والجراج','Vehicle and Garage'],
   ['map','الخريطة والتوجيه','Map and guidance'],
   ['media','الميديا','Media'],['speed','السرعة والاتصال','Speed and connections'],
-  ['safety','سلامة القيادة','Driving safety'],['shortcut','الاختصار والجولة','Shortcut and setup guide'],['theme','الثيمات','Themes']
+  ['safety','سلامة القيادة','Driving safety'],['shortcut','الاختصار والجولة','Shortcut and setup guide'],['theme','المظهر المتقدم','Advanced appearance']
  ]:[
-  ['visual','الكروت والساعة','Cards and clock'],['theme','الثيمات','Themes'],['standby','شاشة الاستعداد','Standby screen'],
+  ['visual','تصميم الشاشة','Screen design'],['vehicle','المركبة والجراج','Vehicle and Garage'],['theme','المظهر المتقدم','Advanced appearance'],['standby','شاشة الاستعداد','Standby screen'],
   ['media','الميديا','Media'],['hidden','التطبيقات المخفية','Hidden apps'],
   ['home','الواجهة الرئيسية','Home screen'],['safety','سلامة القيادة','Driving safety'],['shortcut','الاختصار والجولة','Shortcut and setup guide']
  ];
@@ -53,7 +54,7 @@ function init(){
   item.append(icon(name),text,el('span','settings-deck-arrow'));
   const part=el('section','settings-deck-part');part.id='cockpit-settings-'+mode+'-'+name;part.setAttribute('aria-labelledby',part.id+'-title');
   const header=el('header','settings-deck-sectionhead'),back=el('button','settings-deck-subback',t('الأقسام','Categories'));
-  const subTitle=el('h3','',name==='theme'?(drive?t('ثيمات Drive Mode','Drive Mode themes'):t('ثيمات AutoHome','AutoHome themes')):label);subTitle.id=part.id+'-title';subTitle.tabIndex=-1;
+  const subTitle=el('h3','',label);subTitle.id=part.id+'-title';subTitle.tabIndex=-1;
   const body=el('div','settings-deck-rows');header.append(back,subTitle);part.append(header,body);content.append(part);rail.append(item);
   if(name==='theme')body.append(el('p','settings-deck-empty',t('مفيش ثيمات متاحة دلوقتي.','No themes available yet.')));
   sections.set(name,{item,part,body,subTitle});
@@ -67,7 +68,7 @@ function init(){
    part.hidden=id!==name;
    if(id===name)item.setAttribute('aria-current','true');else item.removeAttribute('aria-current');
   }
-  if(focus){panel.scrollTop=0;sections.get(name).subTitle.focus({preventScroll:true})}
+  if(focus){panel.scrollTop=0;content.scrollTop=0;sections.get(name).subTitle.focus({preventScroll:true})}
   return true;
  }
  function index(focus){
@@ -94,6 +95,7 @@ function init(){
   }
  }
  function back(){
+  if(root.TablohLiveDesign?.close())return true;
   if(d.querySelector('dialog[open]'))return false;
   if(external?.open){external.open=false;restoreExternal();return true}
   if(!panel.open||otherDetails().length)return false;
@@ -108,6 +110,11 @@ function init(){
   const host=sections.get(section)?.body;if(!host)return null;
   const b=el('button','settings-deck-row'),name=el('span','',t(ar,label));b.append(name,el('span','settings-deck-arrow'));b.onclick=()=>onClick(b);host.append(b);return b;
  }
+ root.TablohLiveDesign?.install({mode,panel,rail,shell,sections,select,index,t,icon,el});
+ row('vehicle','فتح الجراج واختيار المركبة','Open Garage and select vehicle',()=>{
+  const link=d.querySelector('.auto-vehicle [data-auto-action=vehicle]');
+  if(link&&safe()&&(drive?root.TablohCockpitLayout:root.TablohProHomeAppearance)?.canEdit?.()){panel.open=false;link.click()}
+ });
  if(drive&&root.TablohProLayoutEditor?.open)row('visual','تخصيص شاشة القيادة','Customize Drive Mode',trigger=>root.TablohProLayoutEditor.open(trigger));
  row('map','إعدادات الملاحة','Navigation settings',trigger=>{
   d.dispatchEvent(new CustomEvent('tabloh-open-navigation-settings',{detail:{trigger}}));
@@ -154,6 +161,7 @@ function init(){
    move('safety',panel.querySelector('[data-touch-lock]'));
   }
   if(!drive)move('visual',d.querySelector('[data-autohome-display-settings],#driveLauncherPanel .config-inside > .precision-pref-open,#driveStudio .config-inside > .precision-pref-open'));
+  move('vehicle',panel.querySelector('[data-vehicle-studio]'));
   move('standby',panel.querySelector('.standby-config'));
   const actions=panel.querySelector('[data-drive-open]')?.closest('.settings-actions');
   const state=panel.querySelector('[data-drive-status]');
@@ -188,6 +196,7 @@ function init(){
  organize();select(selected,false,false);updateMedia();
  panel.addEventListener('toggle',()=>{
   if(panel.open){updateMedia();return}
+  root.TablohLiveDesign?.clearSearch();
   if(!external)index(false);
  });
  d.addEventListener('keydown',e=>{

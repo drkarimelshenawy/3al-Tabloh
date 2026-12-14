@@ -6,7 +6,33 @@ const translations={'three-quarter':'ثلاثة أرباع',arc:'قوس',bar:'ش
 const enNames={'three-quarter':'Three-quarter',theme:'Theme default',ring:'Digital ring',analog:'Analog',digital:'Digital',linear:'Segmented linear',minimal:'Minimal',motorcycle:'Motorcycle',dual:'Dual',hud:'HUD', 'luxury-analog':'Luxury analog','retro-analog':'Retro analog','dark-blue':'Dark',amoled:'AMOLED',wallpaper:'Wallpaper'};
 const tr=(a,b)=>ar?a:b, name=(k,v)=>k==='theme'?c.themes[v][ar?'ar':'en']:k==='vehicle'?c.vehicles[v][ar?'ar':'en']:v===true?tr('نعم','Yes'):v===false?tr('لا','No'):ar&&Object.hasOwn(translations,v)?translations[v]:!ar&&Object.hasOwn(enNames,v)?enNames[v]:String(v);
 const choices=()=>({theme:[...c.featured,...Object.keys(c.themes).filter(k=>!c.featured.includes(k))],display:c.modes,variant:['default',...Object.keys(c.variants)],gauge:c.gauges,rpmFace:c.gauges,technicalFace:I.faces,clock:c.clocks,vehicle:Object.keys(c.vehicles),color:Object.keys(c.colors),background:c.backgrounds,standby:c.standbys,performance:c.performance,surface:Object.keys(c.layouts),layout:c.layouts[s.preview().surface],reducedMotion:[false,true],preset:['',...Object.keys(c.packages)],orientation:['landscape','portrait'],vehicleImage:['vector','personal'],view:c.views(s.preview().vehicle),clockFormat:['12','24'],digits:['western','arabic'],seconds:[false,true],date:[false,true],wallDim:[0,15,35,50,65,85]});
-function fields(){const host=by('fields');host.replaceChildren();for(const [key,values] of Object.entries(choices())){const label=document.createElement('label'),select=document.createElement('select');label.textContent=labels[key][ar?0:1];select.id='field-'+key;let group=select;for(const v of values){if(key==='theme'&&(v===values[0]||v===values[c.featured.length])){group=document.createElement('optgroup');group.label=c.featured.includes(v)?tr('المجموعة المختارة','Featured'):tr('باقي التصميمات · تحت التطوير','Other designs · in development');select.append(group)}const o=document.createElement('option');o.value=String(v);o.textContent=v===''?tr('اختر حزمة','Choose package'):name(key,v);group.append(o)}select.value=String(key==='preset'?'':key==='orientation'?orientation:s.preview()[key]);select.addEventListener('change',()=>{const v=select.value;if(key==='preset'){if(v)s.change(c.applyPackage(s.preview(),v))}else if(key==='orientation')orientation=v;else s.change({[key]:['reducedMotion','seconds','date'].includes(key)?v==='true':key==='wallDim'?Number(v):v});if(key==='vehicle'&&c.vehicles[v].type==='motorcycle'&&s.preview().view==='top')s.change({view:'side'});render(['surface','preset','vehicle'].includes(key));});label.append(select);host.append(label)}}
+let toolGroup='all';
+function groupFields(host){
+ const groups=[
+  ['all','الكل','All',[]],
+  ['scene','المظهر والتوزيع','Style and layout',['theme','layout','variant','display','orientation','background','wallDim','preset']],
+  ['instrument','العدادات','Gauges',['gauge','rpmFace','technicalFace']],
+  ['time','الساعة والاستعداد','Clock and standby',['standby','clock','clockFormat','digits','seconds','date']],
+  ['car','المركبة','Vehicle',['vehicle','vehicleImage','view','color']],
+  ['speed','الأداء','Performance',['performance','reducedMotion']]
+ ];
+ const tools=by('studio-tools');
+ tools.replaceChildren();
+ const apply=()=>{
+  const keys=groups.find(row=>row[0]===toolGroup)[3];
+  for(const label of host.children){
+   const key=label.querySelector('select').id.slice(6);
+   label.hidden=key!=='surface'&&keys.length>0&&!keys.includes(key)
+  }
+  for(const b of tools.children)b.setAttribute('aria-pressed',String(b.dataset.group===toolGroup))
+ };
+ for(const [id,a,b] of groups){
+  const button=document.createElement('button');button.type='button';button.dataset.group=id;
+  button.textContent=tr(a,b);button.onclick=()=>{toolGroup=id;apply()};tools.append(button)
+ }
+ apply()
+}
+function fields(){const host=by('fields');host.replaceChildren();for(const [key,values] of Object.entries(choices())){const label=document.createElement('label'),select=document.createElement('select');label.textContent=labels[key][ar?0:1];select.id='field-'+key;let group=select;for(const v of values){if(key==='theme'&&(v===values[0]||v===values[c.featured.length])){group=document.createElement('optgroup');group.label=c.featured.includes(v)?tr('المجموعة المختارة','Featured'):tr('باقي التصميمات · تحت التطوير','Other designs · in development');select.append(group)}const o=document.createElement('option');o.value=String(v);o.textContent=v===''?tr('اختر حزمة','Choose package'):name(key,v);group.append(o)}select.value=String(key==='preset'?'':key==='orientation'?orientation:s.preview()[key]);select.addEventListener('change',()=>{const v=select.value;if(key==='preset'){if(v)s.change(c.applyPackage(s.preview(),v))}else if(key==='orientation')orientation=v;else s.change({[key]:['reducedMotion','seconds','date'].includes(key)?v==='true':key==='wallDim'?Number(v):v});if(key==='vehicle'&&c.vehicles[v].type==='motorcycle'&&s.preview().view==='top')s.change({view:'side'});render(['surface','preset','vehicle'].includes(key));});label.append(select);host.append(label)}groupFields(host)}
 let catalogKey='';
 function catalog(){const host=by('catalog'),focused=host.contains(document.activeElement)?document.activeElement.dataset.vehicle:null;const query=by('catalog-search').value.trim().toLowerCase(),type=by('catalog-type').value,p=s.preview(),t=c.resolve(p,mq.matches),key=JSON.stringify([query,type,ar,t.mode,t.artwork,t.theme]);
 if(key===catalogKey){for(const b of host.querySelectorAll('[data-vehicle]'))b.setAttribute('aria-pressed',String(b.dataset.vehicle===p.vehicle));return}
@@ -81,7 +107,7 @@ by('appearance-backup-restore').onclick=()=>{try{
 function profileLabels(){
  const surface=s.preview().surface;
  by('surface-profile-title').textContent=tr('مظهر مستقل لكل واجهة','Separate surface appearance');
- by('surface-profile-note').textContent=tr('احفظ أو استرجع تصميم الواجهة الحالية فقط. لا يغيّر التطبيق الإنتاجي.','Save or restore the current surface design only. Does not change production.');
+ by('surface-profile-note').textContent=surface==='app'?tr('احفظ تصميم التطبيق هنا وفعّله من إعدادات المظهر.','Save here and activate from appearance settings.'):tr('احفظ للواجهة المختارة، ثم افتح معاينتها المباشرة واختر «المحفوظ» لتجربته قبل التطبيق.','Save this surface, then choose Saved in its live preview to try it before applying.');
  by('surface-save').textContent=tr('حفظ تصميم الواجهة','Save surface design');
  by('surface-load').textContent=tr('معاينة المحفوظ','Preview saved design');
  by('surface-delete').textContent=tr('حذف التصميم المحفوظ','Delete saved design');
