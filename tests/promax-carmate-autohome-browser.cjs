@@ -30,10 +30,10 @@ const server=http.createServer(async(req,res)=>{
   if(clockFixture){
    if(clockTheme==='app-carmate')cases.splice(0,cases.length,{...cases[0],checkExpiry:false},{...cases[3]});
    else{
-    assert.ok(['app-cockpit','summit','app-ice'].includes(clockTheme));
+    assert.ok(['app-cockpit','summit','app-ice','app-ivory'].includes(clockTheme));
     const wideCase={...cases[2],lang:'en',theme:clockTheme};
     const tallCase={...cases[1],theme:clockTheme};
-    cases.splice(0,cases.length,...(clockTheme==='app-ice'?[tallCase,wideCase]:[wideCase]));
+    cases.splice(0,cases.length,...(['app-ice','app-ivory'].includes(clockTheme)?[tallCase,wideCase]:[wideCase]));
    }
   }
   if(prayerFixture)cases.splice(0,cases.length,{...cases[1]},{...cases[2]});
@@ -98,7 +98,7 @@ const server=http.createServer(async(req,res)=>{
    }
    assert.equal(await page.locator('[data-reference-card=prayer] .autohome-prayer-card').count(),1);
    const clock=page.locator('.precision-home-clock');
-   if((w>h&&['app-cockpit','summit'].includes(theme))||theme==='app-ice'){
+   if((w>h&&['app-cockpit','summit'].includes(theme))||['app-ice','app-ivory'].includes(theme)){
     const sizes=await clock.evaluate(el=>{
      const digital=el.querySelector('#time'),analog=el.querySelector('.pro-home-analog');
      return {text:digital.textContent,client:digital.clientWidth,scroll:digital.scrollWidth,digital:digital.getBoundingClientRect().x,analog:analog.getBoundingClientRect().x};
@@ -110,8 +110,8 @@ const server=http.createServer(async(req,res)=>{
    const metrics=await stage.evaluate(e=>({cols:getComputedStyle(e).gridTemplateColumns.split(/\s+/).map(parseFloat),width:e.clientWidth,scroll:e.scrollWidth}));
    assert.equal(metrics.cols.length,12,'reference tracks may not fall into implicit columns');
    assert.ok(metrics.cols.every(w=>w>0),'reference tracks cannot collapse into implicit zero-width columns');
-   if(w>h&&['app-cockpit','summit'].includes(theme)){
-    const groups=theme==='app-cockpit'?[3,5,4]:[4,4,4], expectedShare=theme==='app-cockpit'?.205:.257;
+   if(w>h&&['app-cockpit','summit','app-ivory'].includes(theme)){
+    const groups=theme==='summit'?[4,4,4]:[3,5,4], expectedShare={'app-cockpit':.205,summit:.257,'app-ivory':.280}[theme];
     const total=metrics.cols.reduce((x,y)=>x+y,0);
     const left=metrics.cols.slice(0,groups[0]).reduce((x,y)=>x+y,0)/total;
     assert.ok(Math.abs(left-expectedShare)<.01,theme+' must match the reference utility bay width: '+left);
@@ -147,20 +147,25 @@ const server=http.createServer(async(req,res)=>{
      assert.ok(boxes[0].height/height>=.26&&boxes[0].height/height<.29,'Ice top band follows the tall reference: '+JSON.stringify([boxes[0],height,boxes[0].height/height]));
     }
    }
+   if(['app-ivory','lagoon'].includes(theme)){
+    const color=theme==='app-ivory'?/rgb\(108, 130, 83\)/:/rgb\(153, 180, 199\)/;
+    if(!paperOverride&&display===(theme==='app-ivory'?'light':'dark-blue'))assert.match(surfacePaper.image,color);
+    else assert.doesNotMatch(surfacePaper.image,color,'new default paper does not alter personal, performance, or AMOLED choices');
+   }
    if(theme==='ocean'&&w<h){
     const height=await stage.evaluate(e=>e.clientHeight);
     assert.ok(boxes[2].height/height>=.26&&boxes[2].height/height<.29,'Ocean top band should occupy about 27%');
     assert.ok(boxes[0].height/height>=.16&&boxes[0].height/height<.21,'Ocean clock belongs to the shorter third band');
    }
 
-   if(theme==='stone'){
+   if(['stone','app-ivory'].includes(theme)){
     if(w<h){
-     for(const [a,b] of [[0,4],[3,5],[1,2]]){
+     for(const [a,b] of (theme==='stone'?[[0,4],[3,5],[1,2]]:[[0,4],[3,5],[1,6]])){
       assert.ok(Math.abs(boxes[a].y-boxes[b].y)<=1&&Math.abs(boxes[a].height-boxes[b].height)<=1,
-        'Stone uses equal-height portrait pairs '+JSON.stringify([a,b,boxes[a],boxes[b]]));
+        theme+' uses equal-height portrait pairs '+JSON.stringify([a,b,boxes[a],boxes[b]]));
      }
     }
-    if(w<h&&mini){
+    if(theme==='stone'&&w<h&&mini){
      assert.ok(await stage.locator('.auto-nav header').isVisible(),'the real map header is visible in the Stone portrait mini-map');
      const titleWhenLive=await stage.locator('.auto-nav').evaluate(nav=>{
       const map=nav.querySelector('.nav-compass'),prior=map.getAttribute('data-live-map');
@@ -169,7 +174,7 @@ const server=http.createServer(async(req,res)=>{
      });
      assert.equal(titleWhenLive,'none','the inactive card heading must not cover an active map');
     }
-    if(!paperOverride&&display==='dark-blue'){
+    if(theme==='stone'&&!paperOverride&&display==='dark-blue'){
      assert.match(surfacePaper.image,/rgb\(211, 162, 106\)/,'built-in Stone keeps the amber and slate paper');
     }else assert.doesNotMatch(surfacePaper.image,/rgb\(211, 162, 106\)/);
    }
@@ -303,7 +308,7 @@ const server=http.createServer(async(req,res)=>{
     assert.equal(await prayer.locator('.prayer-summary').isVisible(),false);
     assert.ok(await prayer.locator('.prayer-empty').isVisible());
    }
-   if((w>h&&['app-carmate','pitlane'].includes(theme))||(w<h&&['ocean','pitlane','stone'].includes(theme))){
+   if((w>h&&['app-carmate','pitlane','lagoon'].includes(theme))||(w<h&&['ocean','pitlane','stone'].includes(theme))){
     const idle=stage.locator('.auto-media[data-no-selected-media=true]');
     await idle.waitFor();
     assert.equal(await idle.locator('.precision-seek').isVisible(),false);
