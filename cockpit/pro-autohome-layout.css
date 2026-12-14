@@ -630,3 +630,23 @@ body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-t
  max-block-size:100%;aspect-ratio:1;inline-size:auto;min-block-size:0;
 }
 }
+
+/* The reference pairs the setup glyph with the two lines of weather status.
+   Don't reserve a temperature column until a usable forecast actually exists. */
+body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate] #cockpit .auto-stage>[data-reference-card=weather]:has(>.ah-weather-main[hidden]){
+ grid-template-columns:minmax(0,1fr) 44px;
+ grid-template-rows:minmax(0,auto) minmax(0,auto) auto;
+ grid-template-areas:"title setup" "status setup" "credit credit";
+ column-gap:clamp(3px,3cqi,10px);row-gap:2px;align-content:center;align-items:center;
+}
+body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate] #cockpit [data-reference-card=weather]:has(>.ah-weather-main[hidden])>.ah-weather-header{display:contents}
+body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate] #cockpit [data-reference-card=weather]:has(>.ah-weather-main[hidden]) .ah-weather-title{
+ grid-area:title;align-self:end;font-size:clamp(11px,8cqi,21px);font-weight:550;
+}
+body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate] #cockpit [data-reference-card=weather]:has(>.ah-weather-main[hidden]) .ah-weather-settings{
+ grid-area:setup;inline-size:44px;block-size:44px;justify-self:center;
+}
+body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate] #cockpit [data-reference-card=weather]:has(>.ah-weather-main[hidden])>.ah-weather-empty{
+ grid-area:status;align-self:start;font-size:clamp(10px,5cqi,16px);
+}
+body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate] #cockpit [data-reference-card=weather]:has(>.ah-weather-main[hidden])>.ah-weather-footer{grid-area:credit}

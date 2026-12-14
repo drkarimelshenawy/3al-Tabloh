@@ -1,5 +1,6 @@
 'use strict';
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs/promises'),http=require('node:http'),path=require('node:path');
+const stageWeather=page=>page.locator('.auto-stage > [data-reference-card=weather]');
 const root=path.resolve(process.env.TABLOH_TEST_SITE||'dist-android');
 const mime={'.html':'text/html','.js':'application/javascript','.mjs':'application/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.webp':'image/webp','.png':'image/png','.woff2':'font/woff2'};
 const server=http.createServer(async(req,res)=>{
@@ -17,6 +18,8 @@ const server=http.createServer(async(req,res)=>{
   const paperTheme=process.env.TABLOH_PAPER_THEME||'app-carmate';
   const clockFixture=process.env.TABLOH_CLOCK_FIXTURE==='1';
   const prayerFixture=process.env.TABLOH_PRAYER_FIXTURE==='1';
+  const weatherFixture=process.env.TABLOH_WEATHER_FIXTURE||'';
+  assert.match(weatherFixture,/^(?:fresh|expired|unset)?$/);
   const cases=[[320,700,'ar'],[541,902,'ar'],[810,398,'ar'],[1152,634,'en']].map(([w,h,lang])=>({w,h,lang,theme:'app-carmate',mini:false,checkExpiry:w===320}));
   for(const key of Object.keys(referenceLayouts).filter(key=>key!=='cm-app-carmate')){
    cases.push({w:541,h:902,lang:'ar',theme:key.slice(3),mini:true},{w:810,h:398,lang:'ar',theme:key.slice(3),mini:false});
@@ -24,6 +27,7 @@ const server=http.createServer(async(req,res)=>{
   if(paperOverride){assert.match(paperOverride,/^(personal|performance|amoled)$/);assert.ok(referenceLayouts['cm-'+paperTheme]);cases.splice(0,cases.length,{...cases[1],theme:paperTheme});}
   if(clockFixture)cases.splice(0,cases.length,{...cases[0],checkExpiry:false},{...cases[3]});
   if(prayerFixture)cases.splice(0,cases.length,{...cases[1]});
+  if(weatherFixture)cases.splice(0,cases.length,{...cases[1]},{...cases[2]});
   const part=Number(process.env.TABLOH_TEST_PART||0),parts=Number(process.env.TABLOH_TEST_PARTS||1);
   assert.ok(Number.isSafeInteger(part)&&Number.isSafeInteger(parts)&&part>=0&&part<parts);
   for(const {w,h,lang,theme,mini,checkExpiry} of cases.filter((_,i)=>i%parts===part)){
@@ -31,7 +35,7 @@ const server=http.createServer(async(req,res)=>{
    const matchingImages=process.env.TABLOH_MATCH_CARMATE==='1';
    const display=paperOverride==='amoled'?'amoled':matchingImages&&['alpine','app-ice','app-ivory','light','mint','pearl','terracotta'].includes(theme)?'light':'dark-blue';
    const page=await browser.newPage({viewport:{width:w,height:h},serviceWorkers:'block',reducedMotion:'reduce',timezoneId:'Africa/Cairo'});
-   if(matchingImages)await page.clock.setFixedTime(new Date(w<h?'2026-12-06T15:16:00Z':'2026-12-06T15:15:00Z'));
+   if(matchingImages||weatherFixture)await page.clock.setFixedTime(new Date(w<h?'2026-12-06T15:16:00Z':'2026-12-06T15:15:00Z'));
    page.setDefaultTimeout(7000);
    let weatherRequests=0;
    await page.route('**/*', req=>{
@@ -39,16 +43,23 @@ const server=http.createServer(async(req,res)=>{
     if(url.includes('open-meteo'))weatherRequests++;
     return url.startsWith(origin)?req.continue():req.abort();
    });
-   await page.addInitScript(({lang,theme,mini,display,matchingImages,paperOverride,prayerFixture,clockFixture})=>{
+   await page.addInitScript(({lang,theme,mini,display,matchingImages,paperOverride,prayerFixture,clockFixture,weatherFixture})=>{
     localStorage.setItem('3at-lang',lang);
     localStorage.setItem('3al-tabloh:cockpit:guide:v1:autohome','done');
-    localStorage.setItem('3al-tabloh:autohome:weather:location:v1',JSON.stringify({city:'cairo'}));
+    if(weatherFixture!=='unset')localStorage.setItem('3al-tabloh:autohome:weather:location:v1',JSON.stringify({city:'cairo'}));
+    if(weatherFixture==='fresh'||weatherFixture==='expired'){
+     const freshness=weatherFixture==='fresh'?5:181;
+     localStorage.setItem('3al-tabloh:autohome:weather:cache:v1',JSON.stringify({
+      key:'cairo',zone:'Africa/Cairo',day:'2026-12-06',modelTime:weatherFixture==='fresh'?'2026-12-06T17:15':'2026-12-06T14:00',
+      fetchedAt:Date.now()-freshness*60e3,temp:21,max:25,min:16,code:0,isDay:true
+     }));
+    }
     if(prayerFixture)localStorage.setItem('3al-tabloh:autohome:prayer-place:v1',JSON.stringify({kind:'city',id:'cairo'}));
     if(mini)localStorage.setItem('3al-tabloh:autohome:pro-mini-map:v1','yes');
     const profile={version:1,surface:'autohome',theme:'cm-'+theme,display,layout:'carmate',date:matchingImages||clockFixture,clock:clockFixture?'dual':'digital',seconds:clockFixture,clockFormat:clockFixture?'12':'24',digits:clockFixture&&lang==='ar'?'arabic':'western',background:paperOverride==='personal'?'personal':'none',performance:paperOverride==='performance'?'performance':'balanced'};
     localStorage.setItem('3al-tabloh:appearance-active:v1',JSON.stringify({version:1,surfaces:{autohome:profile}}));
     window.Capacitor={isNativePlatform:()=>true,getPlatform:()=> 'android',isPluginAvailable:()=>false,Plugins:{}};
-   },{lang,theme,mini,display,matchingImages,paperOverride,prayerFixture,clockFixture});
+   },{lang,theme,mini,display,matchingImages,paperOverride,prayerFixture,clockFixture,weatherFixture});
    await page.goto(origin+'/cockpit/index.html?mode=autohome');
    await page.locator('body[data-pro-home-layout=carmate]').waitFor();
    const names=['.precision-home-clock','.auto-vehicle','.auto-media','[data-reference-card=weather]','[data-reference-card=prayer]',mini?'.auto-nav':'.pro-home-open-map','.ah-reference-shortcuts'];
@@ -125,6 +136,24 @@ const server=http.createServer(async(req,res)=>{
    const weatherButton=await page.locator('[data-reference-card=weather] .ah-weather-settings').boundingBox();
    const prayerButton=await page.locator('[data-reference-card=prayer] .prayer-choose').boundingBox();
    assert.ok(weatherButton?.height>=44&&prayerButton?.height>=44,'compact cards preserve usable settings');
+   const weather=stageWeather(page);
+   if(weatherFixture){
+    const main=weather.locator('.ah-weather-main'),empty=weather.locator('.ah-weather-empty');
+    assert.equal(await main.isVisible(),weatherFixture==='fresh');
+    assert.equal(await empty.isVisible(),weatherFixture!=='fresh');
+    if(weatherFixture==='expired')assert.match(await empty.textContent(),/البيانات منتهية/);
+    if(weatherFixture==='unset')assert.match(await empty.textContent(),/اختار مدينة/);
+    if(weatherFixture==='fresh')assert.match(await main.locator('.ah-weather-now').textContent(),/٢١°/);
+    const control=weather.getByRole('button',{name:'اختيار موقع الطقس'});
+    const [tile,btn]=await Promise.all([weather.boundingBox(),control.boundingBox()]);
+    assert.ok(btn&&tile&&btn.width>=44&&btn.height>=44&&btn.x>=tile.x-1&&btn.y>=tile.y-1&&
+      btn.x+btn.width<=tile.x+tile.width+1&&btn.y+btn.height<=tile.y+tile.height+1);
+    await control.focus();await page.keyboard.press('Enter');
+    const dialog=page.locator('.ah-weather-dialog[open]');
+    await dialog.waitFor();
+    assert.equal(await dialog.locator('select').inputValue(),weatherFixture==='unset'?'':'cairo');
+    await page.keyboard.press('Escape');await dialog.waitFor({state:'hidden'});
+   }
    if(mini){
     const emptyMap=page.locator('.auto-nav .nav-compass:not([data-live-map=true])');
     if(await emptyMap.count())assert.ok(!await emptyMap.locator(':scope > svg:not(.drive-route-line)').isVisible(),'an inactive map must not present the decorative locator as live');
