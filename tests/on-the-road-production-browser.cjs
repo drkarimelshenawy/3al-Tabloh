@@ -38,6 +38,7 @@ const server=http.createServer(async(req,res)=>{const f=path.resolve(root,'.'+ne
    await page.locator('.pro-layout-save').click();
    const card=page.locator('.on-road-card'),rail=page.locator('.on-road-rail');
    await rail.waitFor();
+   assert.equal(await page.locator('.on-road-name').textContent(),lang==='ar'?'عَ الطريق':'On the Road');
    await map.evaluate(node=>window.__roadTestMap=node);
    const empty=map.locator('.on-road-map-empty');
    assert.equal(await empty.textContent(),lang==='ar'?'مفيش معاينة للمسار':'No route preview');
@@ -60,13 +61,51 @@ const server=http.createServer(async(req,res)=>{const f=path.resolve(root,'.'+ne
    if(height>width){
     assert.ok(mb.height>=height*.69,'portrait map too small: '+JSON.stringify(mb));
     assert.ok(cb.y>=mb.y+mb.height-2,'companion overlaps portrait map');
+    const rb=await rail.boundingBox();
+    assert.ok(rb.y>=cb.y+cb.height-1,'portrait card sits directly above the app shortcut row');
+    const db=await page.locator('.auto-dock').boundingBox();
+    assert.ok(rb.y+rb.height<=db.y+1,'main portrait actions remain above the lower dock '+JSON.stringify({rb,db,mb,cb}));
    }else assert.ok(mb.width>cb.width*1.65,'map should dominate landscape');
    const railControls=await rail.locator('[data-road-key]').evaluateAll(nodes=>nodes.map(button=>{
     const label=button.querySelector('.on-road-key-label'),box=button.getBoundingClientRect();
     return {label:label.textContent,accessible:button.getAttribute('aria-label'),w:box.width,h:box.height,fit:label.scrollWidth<=label.clientWidth+1};
    }));
    assert.equal(railControls.length,6);
-   assert.equal(await rail.locator('.on-road-speed').isVisible(),width>height&&width>=440,'the duplicate speed chip cannot clip under the portrait app row');
+   assert.equal(await rail.locator('.on-road-speed').isVisible(),false,'duplicate speed chip is not part of the app row');
+   const gear=map.locator('.on-road-settings');
+   const gb=await gear.boundingBox();
+   assert.ok(await gear.locator('svg').isVisible(),'the settings icon itself must be visible');
+   assert.ok(gb.width>=44&&gb.height>=44,'Road settings must be a full-size touch target');
+   await gear.click();
+   assert.equal(await settings.evaluate(x=>x.open),true,'map gear opens existing Drive settings');
+   await settings.evaluate(x=>x.open=false);
+   const appDock=page.locator('.auto-dock [data-auto-action=apps]');
+   await appDock.click();
+   const apps=page.locator('#driveAppsPanel');
+   assert.equal(await apps.evaluate(x=>x.open),true,'existing All Apps remains reachable');
+   await apps.evaluate(x=>x.open=false);
+   await card.locator('.on-road-source').click();
+   const localMedia=page.locator('.smart-media-dialog');
+   assert.equal(await localMedia.evaluate(x=>x.open),true,'empty Road media uses the existing source screen');
+   if(process.env.TABLOH_ROAD_REAL_MEDIA&&width===390){
+    await localMedia.getByRole('button',{name:/اختيار ملف صوتي|Choose a local audio file/}).click();
+    const wave=Buffer.alloc(44+8000*8*2);wave.write('RIFF');wave.writeUInt32LE(wave.length-8,4);wave.write('WAVEfmt ',8);wave.writeUInt32LE(16,16);wave.writeUInt16LE(1,20);wave.writeUInt16LE(1,22);wave.writeUInt32LE(8000,24);wave.writeUInt32LE(16000,28);wave.writeUInt16LE(2,32);wave.writeUInt16LE(16,34);wave.write('data',36);wave.writeUInt32LE(wave.length-44,40);
+    await page.locator('#mediaLocalFile').setInputFiles({name:'Road sample.wav',mimeType:'audio/wav',buffer:wave});
+    await page.waitForFunction(()=>document.querySelector('#mediaPlayer').duration===8);
+    await page.waitForFunction(()=>document.querySelector('.on-road-value')?.textContent==='Road sample.wav');
+    const sourcePanel=page.locator('#localMediaPanel');
+    if(await sourcePanel.evaluate(x=>x.open))await sourcePanel.locator('.runtime-close').click();
+    const realPlay=card.locator('.on-road-transport:not(.on-road-source)');
+    if(!await page.locator('#mediaPlayer').evaluate(x=>x.paused))await realPlay.click();
+    await page.waitForFunction(()=>document.querySelector('#mediaPlayer').paused);
+    await realPlay.click();
+    await page.waitForFunction(()=>!document.querySelector('#mediaPlayer').paused);
+    await realPlay.click();
+    await page.waitForFunction(()=>document.querySelector('#mediaPlayer').paused);
+    console.log('Real local WAV loaded from Road source; same player plays and pauses in the Road card');
+   }else await localMedia.evaluate(x=>x.close());
+   assert.equal(await rail.locator('[aria-pressed=true]').evaluate(x=>getComputedStyle(x).color),'rgb(115, 241, 172)');
+   if(width>height)assert.ok((await rail.boundingBox()).y>=mb.y+mb.height-2,'wide shortcuts belong to the horizontal bottom strip');
    assert.ok(railControls.every(x=>x.w>=44&&x.h>=44&&x.fit&&x.accessible),'rail text and touch targets must fit: '+JSON.stringify(railControls));
    if(lang==='en')assert.equal(railControls[5].accessible,'Diagnostics','short visual label retains full accessible name');
    const artwork=card.locator('.on-road-media-art');
@@ -76,12 +115,20 @@ const server=http.createServer(async(req,res)=>{const f=path.resolve(root,'.'+ne
    for (const id of ['music','radio','prayer','weather','speed','health']) {
     await rail.locator('[data-road-key='+id+']').click();
     assert.equal(await card.getAttribute('data-road-card'),id);
+    if(id==='radio'){
+     const radio=page.locator('#media-radio-panel'),radioMedia=page.locator('#localMediaPanel');
+     await card.locator('.on-road-source').click();
+     assert.equal(await radio.evaluate(x=>x.open),true,'Radio source opens the existing station selector');
+     assert.equal(await radioMedia.evaluate(x=>x.open),true);
+     assert.equal(await page.locator('#mediaPlayer').evaluate(x=>x.dataset.kind==='radio'),false,'opening the source must not start a stream');
+     await radioMedia.locator('.runtime-close').click();
+    }
     if(id!=='music')assert.equal(await artwork.isVisible(),false,id+' must not inherit the music motif');
     assert.equal(await map.evaluate(node=>node===window.__roadTestMap),true);
     assert.equal(await page.locator('body').getAttribute('data-p7-theme'),'luxury');
    }
    await page.reload();await rail.waitFor();
-   if(width===390){
+   if(width===390&&!process.env.TABLOH_ROAD_SKIP_BACKUP){
     // Export through the actual app and restore to fresh origin storage, not the same localStorage.
     const bootBackup=async tab=>{
      await tab.goto(origin+'/index.html#/home');
@@ -131,6 +178,7 @@ const server=http.createServer(async(req,res)=>{const f=path.resolve(root,'.'+ne
    }
    await open();await page.selectOption('[data-pro-layout-focus=pattern]','hybrid');await page.locator('.pro-layout-save').click();
    await rail.waitFor({state:'hidden'});
+   assert.equal(await gear.isVisible(),false,'Road settings shortcut never leaks into another layout');
    assert.equal(await page.locator('body').getAttribute('data-p7-theme'),'luxury');
    console.log(width+'x'+height+' '+lang+': map '+Math.round(mb.height)+'px; 6 direct swaps, Studio coexistence, persistence, rollback');
    await ctx.close();

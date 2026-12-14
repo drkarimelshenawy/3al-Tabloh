@@ -21,7 +21,7 @@
   if(!s||s.error||s.statistics!==true||!['running','paused'].includes(s.phase)||!Number.isFinite(s.distanceM)||s.distanceM<0||!Number.isFinite(s.durationMs)||s.durationMs<0)return null;
   return {km:(s.distanceM/1000).toFixed(1),minutes:Math.floor(s.durationMs/60000),paused:s.phase==='paused'};
  }
- const routeColor=(mode,theme)=>mode==='drive'&&theme==='day-sport'?'#ee6209':mode==='drive'&&theme==='night-gt'?'#28c9e9':'#45dff6';
+ const routeColor=(mode,theme,layout)=>mode==='drive'&&layout==='on-the-road'?'#73f1ac':mode==='drive'&&theme==='day-sport'?'#ee6209':mode==='drive'&&theme==='night-gt'?'#28c9e9':'#45dff6';
  if(typeof module==='object'&&module.exports)module.exports={validFix,mapFixValid,tilePermission,tripSummary,zoomBand,routeColor};
  const doc=root.document;if(!doc)return;
  function init(){
@@ -108,7 +108,7 @@
    const rest=routeIndex>0?presentation.remainingLine(navigationRoute.map(([lat,lon])=>[lon,lat]),routeIndex):[];
    remainingRoute.setLatLngs?.(rest.map(([lon,lat])=>[lat,lon]));
   }
-  const themeRouteColor=()=>routeColor(doc.body.dataset.runtime,doc.body.dataset.cockpitTheme);
+  const themeRouteColor=()=>routeColor(doc.body.dataset.runtime,doc.body.dataset.cockpitTheme,doc.body.dataset.proLayout);
   function paintRoutePalette(){
    if(!mapVisible)return;
    const color=themeRouteColor();
@@ -322,7 +322,7 @@
   }):null;
   slotObserver?.observe(card,{attributes:true,attributeFilter:['class']});
   doc.addEventListener('tabloh-standby-visibility',event=>{standbyVisible=event.detail.open;draw()});
-  if(isDrive){doc.addEventListener('tabloh-cockpit-theme-changed',paintRoutePalette);doc.addEventListener('tabloh-pro-layout-changed',draw);}
+  if(isDrive){doc.addEventListener('tabloh-cockpit-theme-changed',paintRoutePalette);doc.addEventListener('tabloh-pro-layout-changed',()=>{draw();paintRoutePalette()});}
   else doc.addEventListener('tabloh-pro-home-layout-changed',()=>{draw();if(enabled&&!hiddenByHomeLayout()&&!compactSlotReplaced()&&!doc.hidden)void root.TablohGpsScreen?.startIfGranted?.()});
   doc.addEventListener('tabloh-navigation-map-visibility',event=>{
    fullMapVisible=event.detail.full;vectorCardVisible=event.detail.vector;

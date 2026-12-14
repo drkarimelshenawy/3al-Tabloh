@@ -1,6 +1,6 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
-const {validFix,mapFixValid,tilePermission,tripSummary}=require('../cockpit/cockpit-v4.js');
+const {validFix,mapFixValid,tilePermission,tripSummary,routeColor}=require('../cockpit/cockpit-v4.js');
 const {locationFix,createSession}=require('../cockpit/gps-speed.js');
 const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
 const now=100000,agent='Mozilla/5.0 3al-Tabloh (+https://github.com/drkarimelshenawy/3al-Tabloh)';
@@ -56,4 +56,10 @@ test('existing layout HTML/CSS remain untouched; new card content has scoped sel
  assert.doesNotMatch(css,/\.auto-stage|\.auto-dock|\.auto-surface|\.precision-sidebar/);
  assert.ok(nav.includes('root.TablohCockpitV4?.addMapControls(mapSettings)'));assert.ok(live.includes(".cockpit-v4-map,.cockpit-v4-map-control"));
  assert.ok(media.includes('cockpit-v4-media-time'));assert.ok(media.includes("action:'open'"));assert.ok(media.includes("title.dir='auto'"));
+});
+
+test('Road mints the active Drive route without changing other layouts or AutoHome',()=>{
+ assert.equal(routeColor('drive','day-sport','on-the-road'),'#73f1ac');
+ assert.equal(routeColor('drive','day-sport','hybrid'),'#ee6209');
+ assert.equal(routeColor('autohome','day-sport','on-the-road'),'#45dff6');
 });

@@ -1,6 +1,7 @@
 /* Optional Drive layout. The nav element is never moved, replaced or re-created. */
 (function(root){'use strict';
 const symbols={
+settings:'<path d="m10 3-1 3-3 1-3 3 2 2-1 3 3 3 3-1 2 2 3-1 2-2 3-1v-4l-3-1-1-3-3-2-3 1z"/><circle cx="12" cy="11.5" r="3"/>',
 music:'<path d="M9 18V5l11-2v13M9 9l11-2"/><ellipse cx="6" cy="18" rx="3" ry="2"/><ellipse cx="17" cy="16" rx="3" ry="2"/>',
 radio:'<rect x="3" y="8" width="18" height="13" rx="2"/><path d="M5 8l12-5m-3 9h4m-4 4h4"/><circle cx="8.5" cy="14.5" r="2.5"/>',
 prayer:'<path d="M19.6 15.3A8 8 0 0 1 8.7 4.4a8.5 8.5 0 1 0 10.9 10.9zM17 4v5m-2.5-2.5h5"/>',
@@ -16,7 +17,7 @@ function safeSpeed(reading){
 function clean(s){return typeof s==='string'?s.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g,'').replace(/\s+/g,' ').trim().slice(0,112):''}
 if(typeof module==='object'&&module.exports)module.exports={keys,safeSpeed,clean};
 const doc=root.document;if(!doc)return;
-let stage,rail,card,title,value,note,mapEmpty,mediaArt,cardGlyph,transport,chip,mounted=false,selected='music',speed=null,expire=null,obd=null,obdVehicle=null,buttons=[];
+let stage,rail,card,source,title,value,note,mapEmpty,mediaArt,cardGlyph,transport,chip,gear,roadName,mounted=false,selected='music',speed=null,expire=null,obd=null,obdVehicle=null,buttons=[];
 let observedOwner=null,ownerObserver=null;
 const en=()=>doc.documentElement.lang==='en';
 const t=(a,b)=>en()?b:a;
@@ -56,7 +57,9 @@ function reading(){
 }
 function render(){
  if(!rail||!card)return;
- rail.hidden=card.hidden=!active();if(!active())return;
+ rail.hidden=card.hidden=!active();if(gear)gear.hidden=!active();if(roadName)roadName.hidden=!active();if(!active())return;
+ if(roadName)put(roadName,t('عَ الطريق','On the Road'));
+ if(gear){gear.title=t('إعدادات وضع القيادة','Drive Mode settings');gear.setAttribute('aria-label',gear.title);}
  if(mapEmpty)put(mapEmpty,t('مفيش معاينة للمسار','No route preview'));
  rail.setAttribute('aria-label',t('اختصارات التطبيقات','App shortcuts'));card.setAttribute('aria-label',label(selected));
  for(const {k,b,l} of buttons){put(l,shortLabel(k));b.setAttribute('aria-label',label(k));b.setAttribute('aria-pressed',String(k===selected))}
@@ -66,6 +69,9 @@ function render(){
  put(title,label(selected));put(value,heading);put(note,detail);
  mediaArt.hidden=selected!=='music';
  transport.hidden=!media?.canPlay;transport.disabled=!media?.canPlay;
+ source.hidden=!!media?.canPlay||!['music','radio'].includes(selected);
+ if(selected==='music')source.dataset.autoAction='media';else delete source.dataset.autoAction;
+ put(source,t('المصدر','Source'));source.setAttribute('aria-label',selected==='radio'?t('مصدر الراديو','Radio source'):t('مصدر الموسيقى','Music source'));
  put(transport,media?.playing?t('إيقاف مؤقت','Pause'):t('تشغيل','Play'));
 }
 // Optional owners update asynchronously. Watch just the selected owner's output,
@@ -90,6 +96,13 @@ function build(){
  if(rail?.parentElement===stage)return true;
  const preview=nav.querySelector('.nav-compass');
  if(preview){mapEmpty=element('span','on-road-map-empty');preview.append(mapEmpty)}
+ const bar=doc.querySelector('.runtime-bar.auto-status');
+ if(bar){roadName=element('span','on-road-name');roadName.hidden=true;bar.append(roadName);}
+ const tools=nav.querySelector('.navigation-tools');
+ if(tools){
+  gear=element('button','on-road-settings');gear.type='button';gear.hidden=true;
+  gear.dataset.autoAction='settings';gear.append(icon('settings').firstElementChild);tools.append(gear);
+ }
  rail=element('nav','on-road-rail auto-surface');rail.hidden=true;
  const launchers=element('div','on-road-buttons');rail.append(launchers);
  buttons=keys.map(k=>{const b=element('button'),l=element('span','on-road-key-label');b.type='button';b.dataset.roadKey=k;b.append(icon(k),l);b.addEventListener('click',()=>choose(k));launchers.append(b);return {k,b,l}});
@@ -99,13 +112,21 @@ function build(){
  cardGlyph=element('span','on-road-card-glyph');cardGlyph.setAttribute('aria-hidden','true');
  title=element('span','on-road-title');header.append(cardGlyph,title);
  value=element('strong','on-road-value');note=element('span','on-road-note');
- // Static decorative motif from the approved Road preview; never an audio meter.
+ // Original decorative illustration, never represented as the source's album cover.
  mediaArt=element('div','on-road-media-art');mediaArt.hidden=true;mediaArt.setAttribute('aria-hidden','true');
- mediaArt.innerHTML='<svg viewBox="0 0 260 126" preserveAspectRatio="none" focusable="false"><circle class="on-road-art-ring" cx="166" cy="53" r="41"/><circle class="on-road-art-ring" cx="166" cy="53" r="30"/><circle class="on-road-art-ring" cx="166" cy="53" r="18"/><path class="on-road-art-halo" d="M0 88C25 54 49 54 76 69S116 89 141 67S168 39 190 60S212 104 236 85S253 60 260 49"/><path class="on-road-art-line" d="M0 88C25 54 49 54 76 69S116 89 141 67S168 39 190 60S212 104 236 85S253 60 260 49"/><circle class="on-road-art-point" cx="166" cy="53" r="4"/></svg>';
+ mediaArt.innerHTML='<svg viewBox="0 0 260 126" preserveAspectRatio="xMidYMid slice" focusable="false"><circle class="on-road-art-sun" cx="172" cy="45" r="30"/><path class="on-road-art-dune" d="M0 79Q44 34 98 68T188 75Q226 51 260 65V126H0Z"/><path class="on-road-art-valley" d="M0 101Q58 62 121 96T260 82V126H0Z"/><path class="on-road-art-hill" d="M0 126Q55 96 115 111T260 99V126Z"/></svg>';
  transport=element('button','on-road-transport');transport.type='button';transport.addEventListener('click',()=>{
   if(active()&&(selected==='radio'||selected==='music'))root.TablohMediaCenter?.toggleRoad?.(selected);
  });
- card.append(header,mediaArt,value,note,transport);
+ source=element('button','on-road-transport on-road-source');source.type='button';source.hidden=true;
+ source.addEventListener('click',()=>{
+  if(!active()||selected!=='radio')return;
+  const radio=doc.getElementById('media-radio-panel'),panel=radio?.closest('#localMediaPanel');
+  if(!panel)return;
+  radio.open=panel.open=true;
+  root.requestAnimationFrame(()=>{if(active()&&panel.open)radio.querySelector('summary')?.scrollIntoView({block:'nearest'});});
+ });
+ card.append(header,mediaArt,value,note,transport,source);
  stage.append(rail,card);
  return true;
 }

@@ -47,13 +47,14 @@
  function roadPlan(state,{wide=false,available,guide=true,tiny=false}={}){
   const rows=[],heights=[],isWide=wide&&!tiny,withTrip=available?.includes('trip');
   if(isWide){
-   rows.push(state.side==='end'?'"rail companion navigation"':'"rail navigation companion"');
-   heights.push('minmax(250px,1fr)');
-   if(guide){rows.push('"guidance guidance guidance"');heights.push('auto');}
-   if(withTrip){rows.push('"trip trip trip"');heights.push('auto');}
-   return {columns:state.side==='end'?'64px minmax(138px,23%) minmax(0,1fr)':'64px minmax(0,1fr) minmax(138px,23%)',areas:rows.join(' '),tracks:heights.join(' ')};
+   rows.push(state.side==='end'?'"companion navigation"':'"navigation companion"','"rail rail"');
+   heights.push('minmax(250px,1fr)','minmax(54px,auto)');
+   if(guide){rows.push('"guidance guidance"');heights.push('auto');}
+   if(withTrip){rows.push('"trip trip"');heights.push('auto');}
+   const panel='minmax(138px,29%)',map='minmax(0,1fr)';
+   return {columns:state.side==='end'?panel+' '+map:map+' '+panel,areas:rows.join(' '),tracks:heights.join(' ')};
   }
-  rows.push('"navigation"','"rail"','"companion"');heights.push('minmax(max(320px,70svh),1fr)','minmax(64px,auto)','minmax(88px,auto)');
+  rows.push('"navigation"','"companion"','"rail"');heights.push('minmax(max(320px,70svh),1fr)','minmax(52px,auto)','minmax(50px,auto)');
   if(guide){rows.push('"guidance"');heights.push('auto');}
   if(withTrip){rows.push('"trip"');heights.push('auto');}
   return {columns:'minmax(0,1fr)',areas:rows.join(' '),tracks:heights.join(' ')};

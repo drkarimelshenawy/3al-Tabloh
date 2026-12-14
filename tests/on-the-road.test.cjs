@@ -15,6 +15,7 @@ test('one companion with six choices, critical map and speed always on the road 
  assert.equal(layout.profiles['on-the-road'].ar,'عَ الطريق');
  assert.deepEqual(layout.visibility({layout:'on-the-road',cards:{trip:false}}),['navigation','speed','trip','guidance']);
  assert.ok(layout.plan({layout:'on-the-road'},{wide:false}).tracks.includes('70svh'));
- assert.ok(layout.plan({layout:'on-the-road'},{wide:true}).areas.startsWith('"rail navigation companion"'));
- assert.ok(layout.plan({layout:'on-the-road',side:'end'},{wide:true}).areas.startsWith('"rail companion navigation"'));
+ assert.ok(layout.plan({layout:'on-the-road'},{wide:false}).areas.startsWith('"navigation" "companion" "rail"'));
+ assert.ok(layout.plan({layout:'on-the-road'},{wide:true}).areas.startsWith('"navigation companion" "rail rail"'));
+ assert.ok(layout.plan({layout:'on-the-road',side:'end'},{wide:true}).areas.startsWith('"companion navigation" "rail rail"'));
 });

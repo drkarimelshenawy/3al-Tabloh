@@ -61,5 +61,5 @@ test('the separate cockpit mini-map honors both legacy Drive and Pro AutoHome vi
  assert.equal(isBlocked({},false,false,true),true);
  assert.equal(isBlocked({},false,false,false,true),true);
  assert.equal(isBlocked({},false,false,false,false,true),true);
- assert.match(compact,/tabloh-pro-layout-changed',draw/);
+ assert.match(compact,/tabloh-pro-layout-changed',\(\)=>\{draw\(\);paintRoutePalette\(\)\}/);
 });

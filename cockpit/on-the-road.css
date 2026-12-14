@@ -34,10 +34,6 @@ body[data-pro-layout="on-the-road"]:not([data-cockpit-theme]):not([data-p7-theme
  background:color-mix(in srgb,currentColor 12%,var(--p7-surface,#142d42));
  border:1px solid color-mix(in srgb,currentColor 24%,transparent)}
 .on-road-media-art svg{display:block;width:100%;height:100%;fill:none;stroke:currentColor}
-.on-road-art-ring{stroke-opacity:.24}
-.on-road-art-halo{stroke-width:16;stroke-opacity:.16}
-.on-road-art-line{stroke-width:2;stroke-opacity:.86}
-.on-road-art-point{fill:currentColor;stroke:none}
 @media (orientation:landscape) and (min-height:406px) and (min-width:440px){
  .on-road-card[data-road-card="music"]{align-content:start;padding:16px;gap:10px}
 }
@@ -57,12 +53,6 @@ body[data-pro-layout="on-the-road"]:not([data-cockpit-theme]):not([data-p7-theme
  .on-road-media-art{display:none}
  .on-road-buttons button{min-height:44px}
 }
-/* Keep buttons reachable when the cockpit's viewport constrains grid tracks. */
-@media (orientation:portrait),(max-width:439px){
- body[data-pro-layout="on-the-road"] .auto-stage > .on-road-rail{min-block-size:64px}
- body[data-pro-layout="on-the-road"] .auto-stage > .on-road-card{min-block-size:88px}
-}
-
 /* A decorative arrow on an empty canvas looks like a location fix.
    Keep the actual map controls, the route owner and native map intact. */
 .on-road-map-empty{display:none}
@@ -75,8 +65,113 @@ body[data-pro-layout="on-the-road"] .auto-nav .nav-compass:not([data-live-map=tr
  color:var(--p7-ink,#edf7ff);background:var(--p7-surface,#122d46);
  font-size:clamp(12px,2.5vmin,16px);text-align:center;pointer-events:none;
 }
+
+/* Road's approved charcoal and mint treatment is specific to the Road screen.
+   Saved Drive appearances, route renderers and tile palettes stay intact. */
+body.precision-ui[data-runtime="drive"][data-pro-layout="on-the-road"]{
+ --road-ink:#f0f5ed;--road-muted:#b1c6ba;--road-accent:#73f1ac;
+ --road-panel:#172522;--road-border:#42584e;
+}
+body.precision-ui[data-runtime="drive"][data-pro-layout="on-the-road"] :is(.auto-status,.auto-dock,.auto-stage > .on-road-card,.auto-stage > .on-road-rail,.auto-stage > .auto-nav){
+ background:#15201e;border:1px solid var(--road-border);color:var(--road-ink);box-shadow:none;
+}
+body.precision-ui[data-runtime="drive"][data-pro-layout="on-the-road"] .auto-stage>.auto-nav .navigation-tools{
+ grid-template-columns:repeat(5, minmax(0,44px));
+}
+.on-road-settings[hidden]{display:none!important}
+body[data-pro-layout="on-the-road"] .auto-nav .navigation-tools button.on-road-settings{
+ display:grid;place-items:center;grid-template-columns:1fr;
+}
+body[data-pro-layout="on-the-road"] .auto-nav .navigation-tools button,
+body[data-pro-layout="on-the-road"] .auto-dock button{
+ color:var(--road-ink);background:#1b2c27;border-color:var(--road-border);
+}
+body[data-pro-layout="on-the-road"] .on-road-buttons{grid-template-columns:repeat(6,minmax(0,1fr));gap:2px}
+body[data-pro-layout="on-the-road"] .on-road-rail{min-block-size:54px;align-content:center;padding:4px}
+body[data-pro-layout="on-the-road"] .on-road-card{min-block-size:70px}
+body[data-pro-layout="on-the-road"] .on-road-buttons button[aria-pressed=true]{
+ color:var(--road-accent);border-color:var(--road-accent);background:#1e392e;
+}
+body[data-pro-layout="on-the-road"] .on-road-title{color:var(--road-accent);font-weight:650}
+body[data-pro-layout="on-the-road"] .on-road-note{color:var(--road-muted)}
+body[data-pro-layout="on-the-road"] .on-road-transport{color:#0c2116;background:var(--road-accent);font-weight:700}
+body[data-pro-layout="on-the-road"] .on-road-speed{display:none}
+body[data-pro-layout="on-the-road"] .on-road-media-art{background:#526247;aspect-ratio:1.65}
+.on-road-media-art :is(.on-road-art-sun,.on-road-art-dune,.on-road-art-valley,.on-road-art-hill){stroke:none}
+.on-road-art-sun{fill:#edac68}
+.on-road-art-dune{fill:#7b8c4b}
+.on-road-art-valley{fill:#3d5934}
+.on-road-art-hill{fill:#20372b}
+body[data-pro-layout="on-the-road"] .nav-compass:not([data-live-map=true]):not(:has(.drive-route-line,.maplibregl-map,.leaflet-container)){
+ background:#102421;
+}
+body[data-pro-layout="on-the-road"] .nav-compass:not([data-live-map=true]):not(:has(.drive-route-line,.maplibregl-map,.leaflet-container))>.on-road-map-empty{
+ background:#19332a;color:var(--road-ink);
+}
+body[data-pro-layout="on-the-road"] .drive-route-line .drive-route-path{stroke:var(--road-accent)}
+
+/* Existing Drive chrome themes may set these shell paints as important. The
+   user explicitly chose the Road treatment; confine it to the visible chrome. */
+body.sovereign-ui.precision-ui[data-runtime="drive"][data-pro-layout="on-the-road"]{
+ background:#0b1413!important;border-color:#3d5048!important;box-shadow:none;
+}
+body.sovereign-ui.precision-ui[data-runtime="drive"][data-pro-layout="on-the-road"] :is(.runtime-bar.auto-status,.automotive>.auto-dock){
+ background:#15201e!important;color:var(--road-ink)!important;border-color:var(--road-border)!important;
+}
+body.sovereign-ui.precision-ui[data-runtime="drive"][data-pro-layout="on-the-road"] .automotive{background:none}
+body.sovereign-ui.precision-ui[data-runtime="drive"][data-pro-layout="on-the-road"] .auto-status :is(strong,.auto-clock,button),
+body.sovereign-ui.precision-ui[data-runtime="drive"][data-pro-layout="on-the-road"] :is(.navigation-tools,.auto-dock) button{
+ color:var(--road-ink)!important;background:#1a2a25!important;border-color:var(--road-border)!important;
+}
+body.sovereign-ui.precision-ui[data-runtime="drive"][data-pro-layout="on-the-road"] :is(.navigation-tools,.auto-dock) button svg{
+ stroke:currentColor!important;opacity:1;
+}
+body.sovereign-ui.precision-ui[data-runtime="drive"][data-pro-layout="on-the-road"] .navigation-tools .on-road-settings svg{
+ fill:none!important;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;
+}
+body.sovereign-ui.precision-ui[data-runtime="drive"][data-pro-layout="on-the-road"] .nav-compass:not([data-live-map=true]):not(:has(.drive-route-line,.maplibregl-map,.leaflet-container)),
+body.sovereign-ui.precision-ui[data-runtime="drive"][data-pro-layout="on-the-road"] .nav-compass:not([data-live-map=true]):not(:has(.drive-route-line,.maplibregl-map,.leaflet-container))>.on-road-map-empty{
+ background:#142826!important;color:var(--road-ink)!important;
+}
 @media(orientation:portrait),(max-width:439px){
- /* Speed is still in the dedicated card; don't clip a second readout
-    under the six-button row on a narrow screen. */
- .on-road-rail>.on-road-speed{display:none}
+ body.sovereign-ui.precision-ui[data-runtime="drive"][data-pro-layout="on-the-road"]{grid-template-rows:46px minmax(0,1fr)}
+ body.sovereign-ui.precision-ui[data-runtime="drive"][data-pro-layout="on-the-road"] .automotive{grid-template-rows:minmax(0,1fr) 48px;padding:4px;gap:4px}
+ body[data-pro-layout="on-the-road"] .auto-stage[data-pro-layout-stage]{gap:4px}
+ body[data-pro-layout="on-the-road"] .on-road-rail{min-block-size:50px;padding:2px 3px}
+ body[data-pro-layout="on-the-road"] .on-road-card{
+  min-block-size:52px;grid-template-columns:29px minmax(0,1fr) auto;grid-template-rows:auto auto;
+  column-gap:5px;row-gap:0;align-content:center;padding:3px 7px
+ }
+ .on-road-heading{grid-column:1;grid-row:1/span 2;align-self:center}
+ .on-road-title{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .on-road-value,.on-road-note{grid-column:2;font-size:12px}
+ .on-road-transport{grid-column:3;grid-row:1/span 2}
+}
+
+body.sovereign-ui.precision-ui[data-runtime="drive"][data-pro-layout="on-the-road"] .runtime-bar.auto-status :is(strong,.clock,.date,button){
+ color:var(--road-ink)!important;
+}
+body.sovereign-ui.precision-ui[data-runtime="drive"][data-pro-layout="on-the-road"] .runtime-bar.auto-status strong::before{
+ filter:grayscale(1) brightness(0) invert(.92);
+}
+body[data-pro-layout="on-the-road"] .on-road-source{color:var(--road-ink);background:#1b2c27;border-color:#678476}
+@media(orientation:portrait),(max-width:439px){
+ body.sovereign-ui.precision-ui[data-runtime="drive"][data-pro-layout="on-the-road"]{grid-template-rows:46px minmax(0,1fr)!important}
+ body.sovereign-ui.precision-ui[data-runtime="drive"][data-pro-layout="on-the-road"] .automotive{grid-template-rows:minmax(0,1fr) 47px!important;padding:4px!important;gap:4px!important}
+ body.sovereign-ui.precision-ui[data-runtime="drive"][data-pro-layout="on-the-road"] .auto-dock{min-height:0!important;padding:1px!important}
+}
+body.sovereign-ui.precision-ui[data-runtime="drive"][data-pro-layout="on-the-road"] .auto-stage :is(.precision-trip,.portrait-trip-bar),
+body.sovereign-ui.precision-ui[data-runtime="drive"][data-pro-layout="on-the-road"] .auto-stage .portrait-trip-bar button{
+ background:#1a2a25!important;color:var(--road-ink)!important;border-color:var(--road-border)!important;
+}
+/* Fit the compact card and six full-size targets even at 320 CSS pixels. */
+@media (orientation:portrait) and (max-width:360px){
+ body.sovereign-ui.precision-ui[data-runtime="drive"][data-pro-layout="on-the-road"] .auto-stage[data-pro-layout-stage]{gap:1px}
+}
+
+.on-road-name[hidden]{display:none!important}
+body.precision-ui[data-runtime="drive"][data-pro-layout="on-the-road"] .auto-status:has(>.on-road-name:not([hidden]))>strong{visibility:hidden}
+body.precision-ui[data-runtime="drive"][data-pro-layout="on-the-road"] .on-road-name{
+ grid-area:title;z-index:1;align-self:center;justify-self:start;margin-inline:4px;min-width:0;
+ color:var(--road-ink);font-size:clamp(12px,2.9vmin,21px);font-weight:750;white-space:nowrap;
 }
