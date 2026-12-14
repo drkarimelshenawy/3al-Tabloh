@@ -56,7 +56,9 @@
   }
   rows.push('"navigation"','"companion"','"rail"');heights.push('minmax(max(320px,70svh),1fr)','minmax(52px,auto)','minmax(50px,auto)');
   if(guide){rows.push('"guidance"');heights.push('auto');}
-  if(withTrip){rows.push('"trip"');heights.push('auto');}
+  // Keep the trip's 44px actions intact below the map, even on a short phone.
+  // The existing stage scrolls independently of the permanent dock.
+  if(withTrip){rows.push('"trip"');heights.push('minmax(48px,auto)');}
   return {columns:'minmax(0,1fr)',areas:rows.join(' '),tracks:heights.join(' ')};
  }
  const fill=(name,n)=>Array(n).fill(name);

@@ -217,3 +217,34 @@ html[lang="ar"] body.sovereign-ui.precision-ui[data-runtime="drive"][data-pro-la
 body.sovereign-ui.precision-ui[data-runtime="drive"][data-pro-layout="on-the-road"] .cockpit-v4-map .leaflet-control-zoom a{
  box-sizing:border-box;width:44px;height:44px;line-height:42px;
 }
+
+
+/* The Road title replaces the old Night/Day brand. Using a real shared row
+   prevents that old grid from placing the title on an implicit second row. */
+body.sovereign-ui.precision-ui[data-runtime="drive"][data-pro-layout="on-the-road"] .runtime-bar.auto-status{
+ grid-template-areas:"title clock signals exit"!important;
+ grid-template-columns:minmax(0,1fr) max-content max-content max-content!important;
+ grid-template-rows:minmax(0,1fr)!important;
+ align-items:center!important;column-gap:4px!important;row-gap:0!important;
+ padding-block:0!important;padding-inline:clamp(4px,1vw,14px)!important;
+}
+body.sovereign-ui.precision-ui[data-runtime="drive"][data-pro-layout="on-the-road"] .runtime-bar.auto-status>.drive-reference-brand{display:none!important}
+body.sovereign-ui.precision-ui[data-runtime="drive"][data-pro-layout="on-the-road"] .runtime-bar.auto-status>.on-road-name{
+ justify-self:stretch;margin-inline:2px;white-space:normal;line-height:1.05;
+ text-align:start;direction:ltr;overflow-wrap:normal;
+}
+html[lang="ar"] body.sovereign-ui.precision-ui[data-runtime="drive"][data-pro-layout="on-the-road"] .runtime-bar.auto-status>.on-road-name{direction:rtl}
+body.sovereign-ui.precision-ui[data-runtime="drive"][data-pro-layout="on-the-road"] .runtime-bar.auto-status>.auto-signals{
+ display:flex;gap:1px;align-items:center;justify-self:end;
+}
+body.sovereign-ui.precision-ui[data-runtime="drive"][data-pro-layout="on-the-road"] .runtime-bar.auto-status>:is(.auto-signals,.auto-clock,button){
+ align-self:center;margin-block:0;
+}
+@media(orientation:portrait){
+ body.sovereign-ui.precision-ui[data-runtime="drive"][data-pro-layout="on-the-road"] .runtime-bar.auto-status>button{
+  inline-size:clamp(58px,20vw,92px);min-block-size:44px;padding-inline:3px;white-space:normal;line-height:1.1;
+ }
+ body.sovereign-ui.precision-ui[data-runtime="drive"][data-pro-layout="on-the-road"] .runtime-bar.auto-status .date{
+  max-inline-size:48px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+ }
+}

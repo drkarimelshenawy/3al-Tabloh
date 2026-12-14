@@ -48,6 +48,20 @@ const server=http.createServer(async(req,res)=>{const f=path.resolve(root,'.'+ne
    const card=page.locator('.on-road-card'),rail=page.locator('.on-road-rail');
    await rail.waitFor();
    assert.equal(await page.locator('.on-road-name').textContent(),lang==='ar'?'عَ الطريق':'On the Road');
+   const header=await page.locator('.runtime-bar.auto-status').evaluate(el=>{
+    const selectors=['.on-road-name','.auto-clock','.auto-signals',':scope > button'];
+    const r=el.getBoundingClientRect();
+    const parts=selectors.map(sel=>el.querySelector(sel).getBoundingClientRect());
+    const inside=parts.every(x=>x.width>0&&x.height>0&&x.x>=r.x-1&&x.y>=r.y-1&&x.right<=r.right+1&&x.bottom<=r.bottom+1);
+    const touch=el.querySelector(':scope > button');
+    const b=touch.getBoundingClientRect();
+    const hit=document.elementFromPoint(b.x+b.width/2,b.y+b.height/2);
+    return {inside, row:parts.every((x,i)=>i===0||parts[i-1].right<=x.left+1),
+     exit:b.height>=44&&b.width>=44&&(hit===touch||touch.contains(hit)),
+     duplicate:getComputedStyle(el.querySelector('.drive-reference-brand')).display!=='none'};
+   });
+   assert.deepEqual(header,{inside:true,row:true,exit:true,duplicate:false},'Road header keeps the title, clock, signals and Exit in one usable row');
+
    await map.evaluate(node=>window.__roadTestMap=node);
    const empty=map.locator('.on-road-map-empty');
    assert.equal(await empty.textContent(),lang==='ar'?'مفيش معاينة للمسار':'No route preview');
@@ -74,6 +88,17 @@ const server=http.createServer(async(req,res)=>{const f=path.resolve(root,'.'+ne
     assert.ok(rb.y>=cb.y+cb.height-1,'portrait card sits directly above the app shortcut row');
     const db=await page.locator('.auto-dock').boundingBox();
     assert.ok(rb.y+rb.height<=db.y+1,'main portrait actions remain above the lower dock '+JSON.stringify({rb,db,mb,cb}));
+    const trip=await page.locator('.portrait-trip-bar').evaluate(el=>{
+     const stage=el.closest('.auto-stage'), r=el.getBoundingClientRect();
+     const boxes=[...el.querySelectorAll(':scope > button')].filter(n=>n.getClientRects().length).map(n=>n.getBoundingClientRect());
+     const full=boxes.length>=2&&boxes.every(b=>b.height>=44&&b.top>=r.top-1&&b.bottom<=r.bottom+1);
+     stage.scrollTop=stage.scrollHeight;
+     const visible=el.getBoundingClientRect().bottom<=stage.getBoundingClientRect().bottom+1;
+     stage.scrollTop=0;
+     return {full,visible};
+    });
+    assert.deepEqual(trip,{full:true,visible:true},'portrait trip buttons remain full-sized and reachable below the map');
+
    }else assert.ok(mb.width>cb.width*1.65,'map should dominate landscape');
    const railControls=await rail.locator('[data-road-key]').evaluateAll(nodes=>nodes.map(button=>{
     const label=button.querySelector('.on-road-key-label'),box=button.getBoundingClientRect();
