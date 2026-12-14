@@ -19,3 +19,7 @@ The owner requires at least 98% **for each approved design**, legacy Pro and new
 4. Independently keep one-tap switches, genuine app-owned data, accessible touch targets, follow the original driving safety guard, and validate installed Android visually. A screenshot in the background is not a functional implementation.
 
 First deltas: keep Drive theme settings reachable in Focus; implement the static wide music motif and keep portrait compact without touching route ownership or playback. Do not declare the visual review finished merely because the behavior checks pass.
+
+The reproducible numeric check is `python3 scripts/promax/promax_visual_pair.py --case "theme / surface / orientation / language / fixture" --reference ref.png --actual packaged.png` (Pillow). It hashes its inputs, refuses mismatched image dimensions, uses a fixed 8/255 per-channel tolerance, reports actual coverage, and excludes at most 10% with an explicit audited binary mask and reason. The pixel gate is not visual approval. The raw Road preview crop and full app screenshot were intentionally rejected as unaligned; no match percentage was assigned to them.
+
+The app's wide rail originally shrank to 36 CSS px under inherited cockpit padding, clipping names such as Weather. The scoped Road rail now has full-width single-line buttons and a short visual label for Faults while retaining the full accessible Diagnostics name. Checked 44 px targets, retained 70% full-height portrait map and original palette override behavior, no replacement of the map or audio owner.

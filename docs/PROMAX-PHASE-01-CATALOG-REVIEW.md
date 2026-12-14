@@ -12,3 +12,5 @@ python -m unittest discover -s scripts/promax -p 'test_*.py'
 ```
 
 Four focused fixture tests passed locally and the real reference parsed all 1,024 pairs. Full exact-string comparison against the three actual repository files together remains pending in a shared checkout. No source assets, executable commands, catalog rows or runtime consumers were changed. The 22 Horizon GLBs include bodies, component meshes and navigation objects. CarMate credits cover selected scenery only; preserve attribution and do not assume all assets are cleared. Phase 01 remains open.
+
+Source-evidence follow-up: of 516 exact labels, 491 are present in the passenger-car catalog sources; 25 only match other vehicle types or market research. The remaining 508 are exact-label unmatched. The 16 source alias hints currently yield zero additional verified car-label suggestions under a conservative single-target comparison; no automatic additions, fitment approval or vehicle data changes.

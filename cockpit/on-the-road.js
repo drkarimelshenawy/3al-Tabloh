@@ -21,6 +21,7 @@ let observedOwner=null,ownerObserver=null;
 const en=()=>doc.documentElement.lang==='en';
 const t=(a,b)=>en()?b:a;
 const label=k=>t(...labels[k]);
+const shortLabel=k=>en()&&k==='health'?'Faults':label(k);
 const active=()=>mounted&&!doc.hidden&&doc.body?.dataset.runtime==='drive'&&doc.body.dataset.proLayout==='on-the-road';
 const element=(name,cls)=>{const n=doc.createElement(name);if(cls)n.className=cls;return n};
 const put=(node,text='')=>{if(node.textContent!==text)node.textContent=text;};
@@ -57,7 +58,7 @@ function render(){
  if(!rail||!card)return;
  rail.hidden=card.hidden=!active();if(!active())return;
  rail.setAttribute('aria-label',t('اختصارات التطبيقات','App shortcuts'));card.setAttribute('aria-label',label(selected));
- for(const {k,b,l} of buttons){put(l,label(k));b.setAttribute('aria-label',label(k));b.setAttribute('aria-pressed',String(k===selected))}
+ for(const {k,b,l} of buttons){put(l,shortLabel(k));b.setAttribute('aria-label',label(k));b.setAttribute('aria-pressed',String(k===selected))}
  put(chip,speedText());chip.setAttribute('aria-label',t('السرعة الحالية: ','Current speed: ')+speedText());
  const [heading,detail,media]=reading();
  if(card.dataset.roadCard!==selected){cardGlyph.replaceChildren(icon(selected));card.dataset.roadCard=selected;}
@@ -88,7 +89,7 @@ function build(){
  if(rail?.parentElement===stage)return true;
  rail=element('nav','on-road-rail auto-surface');rail.hidden=true;
  const launchers=element('div','on-road-buttons');rail.append(launchers);
- buttons=keys.map(k=>{const b=element('button'),l=element('span');b.type='button';b.dataset.roadKey=k;b.append(icon(k),l);b.addEventListener('click',()=>choose(k));launchers.append(b);return {k,b,l}});
+ buttons=keys.map(k=>{const b=element('button'),l=element('span','on-road-key-label');b.type='button';b.dataset.roadKey=k;b.append(icon(k),l);b.addEventListener('click',()=>choose(k));launchers.append(b);return {k,b,l}});
  chip=element('span','on-road-speed');rail.append(chip);
  card=element('section','on-road-card auto-surface');card.hidden=true;
  const header=element('div','on-road-heading');

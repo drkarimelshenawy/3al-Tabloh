@@ -2,20 +2,24 @@
 body.precision-ui[data-runtime="drive"][data-pro-layout="on-the-road"] .auto-stage[data-pro-layout-stage]{
  direction:ltr;align-items:stretch;
 }
-body[data-pro-layout="on-the-road"] .auto-stage > .on-road-rail{grid-area:rail!important}
+body[data-pro-layout="on-the-road"] .auto-stage > .on-road-rail{grid-area:rail!important;padding-inline:5px}
 body[data-pro-layout="on-the-road"] .auto-stage > .on-road-card{grid-area:companion!important}
 html[lang="ar"] body[data-pro-layout="on-the-road"] .auto-stage > :is(.auto-nav,.on-road-card,.precision-trip,.portrait-trip-bar){direction:rtl}
 .on-road-rail[hidden],.on-road-card[hidden],.on-road-transport[hidden],.on-road-media-art[hidden],[data-road-owner][hidden]{display:none!important}
 .on-road-rail,.on-road-card{box-sizing:border-box;min-inline-size:0;padding:7px;border-radius:14px}
 .on-road-rail{display:grid;align-content:space-between;gap:5px}
-.on-road-buttons{display:grid;gap:3px}
+.on-road-buttons{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:3px}
 .on-road-buttons button,.on-road-transport{
  min-height:44px;min-width:0;border:1px solid transparent;border-radius:9px;
  appearance:none;color:inherit;background:transparent;cursor:pointer;font:inherit;
 }
 .on-road-buttons button{display:grid;align-content:center;justify-items:center;padding:2px 1px;font-size:10px;line-height:1.08}
-.on-road-buttons button span:last-child{max-width:100%;overflow-wrap:anywhere;text-align:center}
-.on-road-buttons button[aria-pressed=true]{border-color:currentColor;background:color-mix(in srgb,currentColor 12%,transparent)}
+.on-road-buttons button{inline-size:100%;box-sizing:border-box}
+.on-road-key-label{max-inline-size:100%;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body[data-pro-layout="on-the-road"]:not([data-cockpit-theme]):not([data-p7-theme]) .auto-stage > :is(.on-road-rail,.on-road-card){
+ background:linear-gradient(145deg,#122d46,#0d2136);border:1px solid #254861;color:#edf7ff
+}
+.on-road-buttons button[aria-pressed=true]{border-color:var(--p7-accent,#68b5fa);background:color-mix(in srgb,var(--p7-accent,#68b5fa) 15%,transparent)}
 .on-road-buttons button:focus-visible,.on-road-transport:focus-visible{outline:2px solid currentColor;outline-offset:1px}
 .on-road-icon{width:21px;height:21px}
 .on-road-icon svg{display:block;width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}

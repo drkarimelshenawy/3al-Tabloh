@@ -44,6 +44,13 @@ const server=http.createServer(async(req,res)=>{const f=path.resolve(root,'.'+ne
     assert.ok(mb.height>=height*.69,'portrait map too small: '+JSON.stringify(mb));
     assert.ok(cb.y>=mb.y+mb.height-2,'companion overlaps portrait map');
    }else assert.ok(mb.width>cb.width*1.65,'map should dominate landscape');
+   const railControls=await rail.locator('[data-road-key]').evaluateAll(nodes=>nodes.map(button=>{
+    const label=button.querySelector('.on-road-key-label'),box=button.getBoundingClientRect();
+    return {label:label.textContent,accessible:button.getAttribute('aria-label'),w:box.width,h:box.height,fit:label.scrollWidth<=label.clientWidth+1};
+   }));
+   assert.equal(railControls.length,6);
+   assert.ok(railControls.every(x=>x.w>=44&&x.h>=44&&x.fit&&x.accessible),'rail text and touch targets must fit: '+JSON.stringify(railControls));
+   if(lang==='en')assert.equal(railControls[5].accessible,'Diagnostics','short visual label retains full accessible name');
    const artwork=card.locator('.on-road-media-art');
    if(width>height){assert.equal(await artwork.isVisible(),true,'wide music should show reference-inspired decorative artwork');assert.equal(await artwork.getAttribute('aria-hidden'),'true')}
    else assert.equal(await artwork.isVisible(),false,'portrait keeps the map and compact music card');
