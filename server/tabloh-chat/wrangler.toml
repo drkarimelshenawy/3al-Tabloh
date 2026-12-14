@@ -1,15 +1,17 @@
-# Cloudflare Workers Builds: deploy from server/tabloh-chat; keep runtime disabled until configured.
+# Deploy from server/tabloh-chat. Runtime requires verified bot identity and webhook.
 name = "tabloh-chat"
 main = "worker.mjs"
 compatibility_date = "2026-12-01"
 compatibility_flags = ["nodejs_compat"]
-workers_dev = false
+workers_dev = true
+keep_vars = true
 preview_urls = false
 
 [vars]
-TABLOH_ENABLED = "false"
-TABLOH_ANDROID_ENABLED = "false"
-TABLOH_APP_ORIGIN = ""
+TABLOH_ENABLED = "true"
+TABLOH_ANDROID_ENABLED = "true"
+TABLOH_APP_ORIGIN = "https://al-tabloh.web.app"
+TABLOH_PUBLIC_ORIGIN = "https://tabloh-chat.dr-karimelshenawy.workers.dev"
 
 [[durable_objects.bindings]]
 name = "CHAT_STATE"

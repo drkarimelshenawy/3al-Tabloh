@@ -1639,7 +1639,7 @@ function chatKey(create=false){let token=localStorage.getItem("3at-chat-device-v
 function chatEndpoint(){
  if(location.protocol!=="https:")return null;
  const native=window.TablohNativeApp===true||window.Capacitor?.isNativePlatform?.()===true;
- if(!native)return location.origin;
+ if(!native)return location.origin==="https://al-tabloh.web.app"?"https://tabloh-chat.dr-karimelshenawy.workers.dev":location.origin;
  const configured=document.querySelector('meta[name="tabloh-chat-origin"]')?.content;
  try{const u=new URL(configured);return u.protocol==="https:"&&u.origin===configured&&u.hostname!=="localhost"?u.origin:null;}catch{return null;}
 }

@@ -1,18 +1,30 @@
 import {DurableObject} from 'cloudflare:workers';
-import {randomBytes,createHash} from 'node:crypto';
+import {randomBytes,createHash,createHmac} from 'node:crypto';
 import {createState,initialState} from './state.mjs';
 import {createChatCore,createWebhook,createTelegramTransport,parseCommand} from './core.mjs';
 import {verifyInitData} from './mini-auth.mjs';
+import {reconcileWebhook} from './bootstrap.mjs';
 
 const json=(body,status=200,headers={})=>new Response(JSON.stringify(body),{status,headers:{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff',...headers}});
 const sha=s=>createHash('sha256').update(s).digest('hex');
 const object=env=>env.CHAT_STATE.get(env.CHAT_STATE.idFromName('tabloh-chat-v1'));
 function configured(env){
- try{return new URL(env.TABLOH_APP_ORIGIN).origin===env.TABLOH_APP_ORIGIN&&env.TABLOH_APP_ORIGIN.startsWith('https://')&&/^\d+:[A-Za-z0-9_-]{20,}$/.test(env.TABLOH_BOT_TOKEN||'')&&/^[A-Za-z0-9_-]{32,256}$/.test(env.TABLOH_WEBHOOK_SECRET||'');}catch{return false;}
+ try{return env.TABLOH_APP_ORIGIN==='https://al-tabloh.web.app'&&env.TABLOH_PUBLIC_ORIGIN==='https://tabloh-chat.dr-karimelshenawy.workers.dev'&&/^\d+:[A-Za-z0-9_-]{20,}$/.test(env.TABLOH_BOT_TOKEN||'')&&(!env.TABLOH_WEBHOOK_SECRET||/^[A-Za-z0-9_-]{32,256}$/.test(env.TABLOH_WEBHOOK_SECRET));}catch{return false;}
+}
+const hookSecret=env=>env.TABLOH_WEBHOOK_SECRET||createHmac('sha256',env.TABLOH_BOT_TOKEN).update('tabloh-chat:webhook:v1').digest('hex');
+const fingerprint=env=>sha(env.TABLOH_BOT_TOKEN+'\n'+hookSecret(env)+'\n'+env.TABLOH_PUBLIC_ORIGIN);
+async function telegramCall(env,method,body){
+ const r=await fetch('https://api.telegram.org/bot'+env.TABLOH_BOT_TOKEN+'/'+method,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),redirect:'error',signal:AbortSignal.timeout(8000)});
+ const x=await r.json();if(!r.ok||x.ok!==true)throw Error('telegram-unavailable');return x.result;
 }
 export default {
  async fetch(request,env){
   const path=new URL(request.url).pathname;
+  if(path==='/health'&&request.method==='GET'){
+   if(env.TABLOH_ENABLED!=='true')return json({service:'tabloh-chat',status:'disabled'},503);
+   if(!configured(env)||!env.CHAT_STATE)return json({service:'tabloh-chat',status:'configuration-required'},503);
+   return object(env).fetch('https://internal.invalid/_health');
+  }
   if(path!=='/tabloh-chat-webhook'&&!path.startsWith('/tabloh-chat-api/'))return json({error:'not-found'},404);
   if(!configured(env)||env.TABLOH_ENABLED!=='true')return json({error:'disabled'},503);
   return object(env).fetch(request);
@@ -40,7 +52,7 @@ export class ChatState extends DurableObject{
   });
   const services=createState({tx,random:n=>randomBytes(n).toString('base64url'),hash:sha});Object.assign(this,services);
   this.handle=createChatCore(services);this.send=createTelegramTransport({token:env.TABLOH_BOT_TOKEN});
-  this.webhook=createWebhook({secret:env.TABLOH_WEBHOOK_SECRET,queue:{enqueue:async event=>this.api.enqueueWebhook(event)}});
+  this.webhook=createWebhook({secret:hookSecret(env),queue:{enqueue:async event=>this.api.enqueueWebhook(event)}});
  }
  limited(key,max=30){
   const t=Date.now();if(this.limits.size>=5000){for(const [k,v] of this.limits)if(v.until<=t)this.limits.delete(k);if(this.limits.size>=5000&&!this.limits.has(key))return true;}
@@ -69,22 +81,30 @@ export class ChatState extends DurableObject{
    const next=this.api.nextWorkAt();if(Number.isFinite(next))await this.arm(Math.max(Date.now()+1100,next));
   }
  }
- async alarm(){if(configured(this.env)&&this.env.TABLOH_ENABLED==='true')await this.drain();}
+ async ready(){const m=await this.ctx.storage.get('bootstrap-v1');return m?.status==='ready'&&m.fingerprint===fingerprint(this.env);}
+ async reconcile(){const marker=await this.ctx.storage.get('bootstrap-v1');const m=await reconcileWebhook({call:(method,body)=>telegramCall(this.env,method,body),url:this.env.TABLOH_PUBLIC_ORIGIN+'/tabloh-chat-webhook',secret:hookSecret(this.env),marker,fingerprint:fingerprint(this.env)});if(m!==marker)await this.ctx.storage.put('bootstrap-v1',m);return m.status;}
+ async alarm(){if(configured(this.env)&&this.env.TABLOH_ENABLED==='true'&&await this.ready())await this.drain();}
  async fetch(req){
   const path=new URL(req.url).pathname,env=this.env;
   if(!configured(env)||env.TABLOH_ENABLED!=='true')return json({error:'disabled'},503);
-  if(path==='/_tick'){await this.drain();return json({ok:true});}
+  if(path==='/_health'){
+   const m=await this.ctx.storage.get('bootstrap-v1'),status=m?.fingerprint===fingerprint(env)?m.status:'initializing';
+   return json({service:'tabloh-chat',status},status==='ready'?200:503);
+  }
+  if(path==='/_tick'){const status=await this.reconcile();if(status==='ready')await this.drain();return json({ok:status==='ready'});}
   if(path==='/tabloh-chat-webhook'){
+   if(!await this.ready())return json({error:'initializing'},503);
    const response=await this.webhook(req);
    if(response.ok)await this.arm(Date.now()+1100);
    return response;
   }
   const origin=req.headers.get('Origin'),native=env.TABLOH_ANDROID_ENABLED==='true'&&origin==='https://localhost';
   if(origin!==env.TABLOH_APP_ORIGIN&&!native)return json({error:'origin'},403);
-  const cors=native?{'Access-Control-Allow-Origin':origin,'Vary':'Origin'}:{};
+  const cors={'Access-Control-Allow-Origin':origin,'Vary':'Origin'};
   const reply=(data,status=200)=>json(data,status,cors);
-  if(req.method==='OPTIONS'&&native)return new Response(null,{status:204,headers:{...cors,'Access-Control-Allow-Methods':'POST','Access-Control-Allow-Headers':'Authorization, Content-Type','Cache-Control':'no-store'}});
+  if(req.method==='OPTIONS')return new Response(null,{status:204,headers:{...cors,'Access-Control-Allow-Methods':'POST','Access-Control-Allow-Headers':'Authorization, Content-Type','Cache-Control':'no-store'}});
   if(req.method!=='POST')return reply({error:'method'},405);
+  if(!await this.ready())return reply({error:'initializing'},503);
   if(this.limited('ip:'+sha(req.headers.get('CF-Connecting-IP')||'unknown'),120))return reply({error:'rate-limit'},429);
   try{
    if(path==='/tabloh-chat-api/mini-summary'){

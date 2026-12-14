@@ -4,7 +4,7 @@ const labels={status:'المركبة',maintenance:'الصيانة',fuel:'الو�
 async function load(){
  reports.replaceChildren();refresh.disabled=true;
  if(!app?.initData){status.textContent='افتح هذه الواجهة من بوت @TablohChatBot.';return;}
- try{const r=await fetch('/tabloh-chat-api/mini-summary',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:app.initData}),cache:'no-store',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(8000)});
+ try{const r=await fetch('https://tabloh-chat.dr-karimelshenawy.workers.dev/tabloh-chat-api/mini-summary',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:app.initData}),cache:'no-store',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(8000)});
  if(r.status===401){status.textContent='انتهت الجلسة. أغلق الواجهة وافتحها من البوت مرة أخرى.';return;}
  if(r.status===403){status.textContent='اربط حسابك من التطبيق أولاً.';return;}
  if(!r.ok)throw Error('unavailable');const data=await r.json();status.textContent=data.syncedAt?'آخر مزامنة: '+new Date(data.syncedAt).toLocaleString('ar-EG'):'لا توجد بيانات متزامنة.';
