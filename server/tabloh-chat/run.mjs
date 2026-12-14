@@ -19,6 +19,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function telegram(method,body){let res;try{res=await fetch('https://api.telegram.org/bot'+token+'/'+method,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),redirect:'error',signal:AbortSignal.timeout(35000)});}catch{throw Error('telegram-unavailable');}const x=await res.json();if(!res.ok||x.ok!==true)throw Error('telegram-request-failed');return x.result;}
 let running=true;
 async function poll(){while(running){try{
+ api.schedule();
  const msg=api.peek();if(msg){let retry=0;try{const r=await send({channel:'telegram',actorId:msg.actorId,conversationId:msg.actorId},msg.text);retry=r.status==='retry'?r.retryAfterSeconds:0;}catch{retry=60;}api.finish(msg.eventId,retry);await sleep(1100);}
  const updates=await telegram('getUpdates',{offset:api.offset(),timeout:msg?0:20,limit:20,allowed_updates:['message']});
  for(const u of updates){if(!running)break;const e=telegramUpdate(u);if(!e){if(Number.isSafeInteger(u.update_id)&&u.update_id>=0)api.nextOffset(u.update_id+1);continue;}const l=await links.resolve({actorId:e.actorId});const reply=await handle(e);api.recordReply(e,reply,e.text.trim().startsWith('/unlink')?null:l?.linkId);}
