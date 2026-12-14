@@ -22,13 +22,23 @@ const server=http.createServer((req,res)=>{
   const page=await browser.newPage({viewport:{width:820,height:380},serviceWorkers:'block'});page.setDefaultTimeout(8000);
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   const url='http://127.0.0.1:'+server.address().port+'/cockpit/index.html?mode='+mode;
-  await page.goto(url);await page.waitForSelector('.auto-media .precision-seek');
+  const carmate=mode==='autohome'&&process.env.TABLOH_TEST_CARMATE_MEDIA==='1';
+  if(carmate)await page.addInitScript(()=>localStorage.setItem('3al-tabloh:appearance-active:v1',JSON.stringify({
+   version:1,surfaces:{autohome:{version:1,surface:'autohome',theme:'cm-app-carmate',display:'dark-blue',layout:'carmate'}}
+  })));
+  await page.goto(url);
+  await page.waitForSelector('.auto-media .precision-seek',{state:'attached'});
+  if(carmate)await page.locator('body[data-pro-home-layout=carmate] .auto-media[data-no-selected-media=true]').waitFor();
   await page.locator('.auto-media .precision-media-source').click().catch(async error=>{console.error(await page.locator('.auto-stage').evaluate(el=>[...el.children].map(n=>({class:n.className,rect:n.getBoundingClientRect().toJSON(),grid:getComputedStyle(n).gridArea}))));throw error});await page.waitForSelector('.smart-media-dialog[open]');
   await page.locator('.smart-media-dialog button').filter({hasText:/اختيار ملف صوتي|Choose a local audio file/}).click();
   await page.locator('#mediaLocalFile').setInputFiles({name:'sample.wav',mimeType:'audio/wav',buffer:wave});
   const aud=page.locator('#mediaPlayer'),seek=page.locator('.precision-seek'),btn=page.locator('.auto-media [data-auto-action=play]');
   await page.waitForFunction(()=>document.querySelector('#mediaPlayer').duration===8);
   assert.equal(await page.locator('#autoTrack').textContent(),'sample.wav');
+  if(carmate){
+   await page.locator('.auto-media[data-no-selected-media=true]').waitFor({state:'detached'});
+   assert.ok(await seek.isVisible(),'playback seek returns after loading a real file');
+  }
   await page.locator('#localMediaPanel .runtime-close').click();
   const rects=await page.locator('.auto-media').evaluate(el=>{
    const bounds=el.getBoundingClientRect();

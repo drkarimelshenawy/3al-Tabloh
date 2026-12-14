@@ -142,6 +142,7 @@ function init(){
    say('التشغيل غير متاح من المصدر الحالي','Playback is unavailable for this source'))}
  function save(){prefsRevision++;pendingResumePackage='';try{root.localStorage.setItem(KEY,JSON.stringify(prefs))}catch{}}
  function describeSession(session){
+  delete media.dataset.noSelectedMedia;
   source='remote';stale=false;lastGoodAt=Date.now();lastPackage=session.packageName;
   if((session.playing&&session.packageName===pendingResumePackage)||!live){feedback='';feedbackUntil=0;pendingResumePackage=''}
   if(live){labels.set(session.packageName,session.label||session.packageName);updateArt(session)}
@@ -171,6 +172,7 @@ function init(){
  }
  function showNativeLocal(state){
   if(!state?.loaded)return false;
+  delete media.dataset.noSelectedMedia;
   stale=false;selected=null;source='native-local';seek.dataset.external='true';updateLocalArt(state);
   title.dir='auto';title.textContent=state.title||say('ملف صوتي','Audio file');
   detail.hidden=false;detail.textContent=state.error?say('تعذر تشغيل الملف','Cannot play this file'):
@@ -196,6 +198,7 @@ function init(){
   stale=false;seekEditing=false;clearArt();title.removeAttribute('dir');title.removeAttribute('title');detail.removeAttribute('title');source='local';selected=null;seek.dataset.external='false';
   const file=doc.getElementById('mediaLocalFile')?.files?.[0],available=!!player.getAttribute('src');
   const radio=player.dataset.kind==='radio';
+  if(available)delete media.dataset.noSelectedMedia;else media.dataset.noSelectedMedia='true';
   title.textContent=(radio?player.dataset.name:file?.name)||say('لا توجد وسائط مختارة','No media selected');
   if(drive)title.dir='auto';
   detail.textContent=radio?(player.error?say('البث غير متاح','Stream unavailable'):say('راديو إنترنت','Internet radio')):available?(player.paused?say('متوقف مؤقتًا • الجهاز','Paused • local'):say('تشغيل محلي','Local playback')):
@@ -216,6 +219,7 @@ function init(){
   if(rep){rep.disabled=!available||radio;rep.setAttribute('aria-pressed',String(player.loop))}
  }
  function showFallback(){
+  media.dataset.noSelectedMedia='true';
   stale=false;seekEditing=false;clearArt();title.removeAttribute('dir');title.removeAttribute('title');detail.removeAttribute('title');source='fallback';selected=null;seek.dataset.external='true';seek.disabled=true;seek.value='0';
   setDriveState(access===false?'unavailable':'idle');
   play.setAttribute('aria-pressed','false');play.querySelector('path')?.setAttribute('d','m9 5 11 7-11 7Z');

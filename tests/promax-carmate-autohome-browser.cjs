@@ -153,6 +153,26 @@ const server=http.createServer(async(req,res)=>{
     assert.equal(await prayer.locator('.prayer-summary').isVisible(),false);
     assert.ok(await prayer.locator('.prayer-empty').isVisible());
    }
+   if(theme==='app-carmate'&&w>h){
+    const idle=stage.locator('.auto-media[data-no-selected-media=true]');
+    await idle.waitFor();
+    assert.equal(await idle.locator('.precision-seek').isVisible(),false);
+    assert.equal(await idle.locator('.precision-media-next').isVisible(),false);
+    const source=idle.locator('.precision-media-source');
+    const sourceBox=await source.boundingBox();
+    const idleBox=await idle.boundingBox();
+    assert.ok(sourceBox&&sourceBox.width>=44&&sourceBox.height>=44);
+    assert.ok(sourceBox.x>=idleBox.x-1&&sourceBox.y>=idleBox.y-1&&
+      sourceBox.x+sourceBox.width<=idleBox.x+idleBox.width+1&&
+      sourceBox.y+sourceBox.height<=idleBox.y+idleBox.height+1,
+      'idle source action must remain inside the media card');
+    if(!clockFixture&&!prayerFixture&&!paperOverride){
+      await source.click();
+      const dialog=page.locator('.smart-media-dialog[open]');
+      await dialog.waitFor();
+      await dialog.evaluate(el=>el.close());
+    }
+   }
    if(theme==='app-carmate'){
     const artStyles=await stage.locator('.auto-media .media-art').evaluate(el=>{
      const img=document.createElement('img');

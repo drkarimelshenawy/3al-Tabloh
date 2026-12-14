@@ -559,3 +559,43 @@ body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carma
  #cockpit>.auto-stage[data-cm-grid][data-cm-paper]>:is(.auto-vehicle,.auto-media,.precision-home-clock,.auto-nav,.ah-reference-shortcuts,.pro-home-reference-card,.pro-home-open-map){
  border-color:var(--cm-panel-line,var(--p7-edge))!important;
 }
+
+@media(orientation:landscape){
+/* An empty media tile is a source picker, not an inactive transport deck.
+   Keep both existing actions, including the configured player resume action. */
+body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-app-carmate] #cockpit>.auto-stage[data-cm-grid]>.auto-media[data-no-selected-media=true]{
+ grid-template: minmax(44px,1fr) / minmax(28px,48px) minmax(0,1fr) 44px 44px;
+ grid-template-areas:"art track source controls";
+ align-content:center;gap:3px;contain:inline-size;
+}
+body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-app-carmate] #cockpit>.auto-stage[data-cm-grid]>.auto-media[data-no-selected-media=true]>:is(header,.precision-seek:disabled),
+body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-app-carmate] #cockpit>.auto-stage[data-cm-grid]>.auto-media[data-no-selected-media=true] .auto-transport>button:not([data-auto-action=play]):disabled{
+ display:none!important;
+}
+body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-app-carmate] #cockpit>.auto-stage[data-cm-grid]>.auto-media[data-no-selected-media=true] .auto-transport{
+ display:grid;grid-template-columns:44px;place-self:center;
+}
+body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-app-carmate] #cockpit>.auto-stage[data-cm-grid]>.auto-media[data-no-selected-media=true] :is(.precision-media-source,[data-auto-action=play]){
+ box-sizing:border-box;position:static;inline-size:44px;block-size:44px;min-inline-size:44px;min-block-size:44px;
+}
+body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-app-carmate] #cockpit>.auto-stage[data-cm-grid]>.auto-media[data-no-selected-media=true] #autoTrack{
+ font-size:clamp(11px,3.2vmin,19px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+
+/* Reserve the bottom row for touch controls even in the shallow reference tile. */
+body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-app-carmate] #cockpit>.auto-stage[data-cm-grid]>.auto-media:not([data-no-selected-media]){
+ grid-template:minmax(16px,1fr) 10px 44px / 36px minmax(0,1fr) 44px;
+ grid-template-areas:"art track track" "seek seek seek" "controls controls source";
+ contain:inline-size;gap:1px 4px;
+}
+body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-app-carmate] #cockpit>.auto-stage[data-cm-grid]>.auto-media:not([data-no-selected-media])>header{
+ display:none!important;
+}
+body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-app-carmate] #cockpit>.auto-stage[data-cm-grid]>.auto-media:not([data-no-selected-media])>.precision-media-source{
+ position:static;grid-area:source;place-self:center;box-sizing:border-box;
+ min-inline-size:44px;min-block-size:44px;
+}
+body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-app-carmate] #cockpit>.auto-stage[data-cm-grid]>.auto-media:not([data-no-selected-media])>.media-art{
+ max-block-size:100%;aspect-ratio:1;inline-size:auto;min-block-size:0;
+}
+}
