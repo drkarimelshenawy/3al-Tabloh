@@ -30,10 +30,10 @@ const server=http.createServer(async(req,res)=>{
   if(clockFixture){
    if(clockTheme==='app-carmate')cases.splice(0,cases.length,{...cases[0],checkExpiry:false},{...cases[3]});
    else{
-    assert.ok(['app-cockpit','summit','app-ice','app-ivory','alpine','signal'].includes(clockTheme));
+    assert.ok(['app-cockpit','summit','app-ice','app-ivory','alpine','signal','app-ruby'].includes(clockTheme));
     const wideCase={...cases[2],lang:'en',theme:clockTheme};
     const tallCase={...cases[1],theme:clockTheme};
-    cases.splice(0,cases.length,...(clockTheme==='alpine'?[tallCase]:['app-ice','app-ivory','signal'].includes(clockTheme)?[tallCase,wideCase]:[wideCase]));
+    cases.splice(0,cases.length,...(clockTheme==='alpine'?[tallCase]:['app-ice','app-ivory','signal','app-ruby'].includes(clockTheme)?[tallCase,wideCase]:[wideCase]));
    }
   }
   if(prayerFixture)cases.splice(0,cases.length,{...cases[1]},{...cases[2]});
@@ -98,7 +98,7 @@ const server=http.createServer(async(req,res)=>{
    }
    assert.equal(await page.locator('[data-reference-card=prayer] .autohome-prayer-card').count(),1);
    const clock=page.locator('.precision-home-clock');
-   if((w>h&&['app-cockpit','summit'].includes(theme))||['app-ice','app-ivory','signal'].includes(theme)||(w<h&&theme==='alpine')){
+   if((w>h&&['app-cockpit','summit'].includes(theme))||['app-ice','app-ivory','signal','app-ruby'].includes(theme)||(w<h&&theme==='alpine')){
     const sizes=await clock.evaluate(el=>{
      const digital=el.querySelector('#time'),analog=el.querySelector('.pro-home-analog');
      return {text:digital.textContent,client:digital.clientWidth,scroll:digital.scrollWidth,digital:digital.getBoundingClientRect().x,analog:analog.getBoundingClientRect().x};
@@ -119,8 +119,8 @@ const server=http.createServer(async(req,res)=>{
      const a=actual.reduce((x,y)=>x+y,0),b=expected.reduce((x,y)=>x+y,0);
      actual.forEach((v,i)=>assert.ok(Math.abs(v/a-expected[i]/b)<.002,'Aurora measured track '+i+' differs'));
     }
-   }else if(w>h&&['app-cockpit','summit','app-ivory','signal'].includes(theme)){
-    const groups=theme==='summit'?[4,4,4]:[3,5,4], expectedShare={'app-cockpit':.205,summit:.257,'app-ivory':.280,signal:.202}[theme];
+   }else if(w>h&&['app-cockpit','summit','app-ivory','signal','app-ruby'].includes(theme)){
+    const groups=theme==='summit'?[4,4,4]:[3,5,4], expectedShare={'app-cockpit':.205,summit:.257,'app-ivory':.280,signal:.202,'app-ruby':.202}[theme];
     const total=metrics.cols.reduce((x,y)=>x+y,0);
     const left=metrics.cols.slice(0,groups[0]).reduce((x,y)=>x+y,0)/total;
     assert.ok(Math.abs(left-expectedShare)<.01,theme+' must match the reference utility bay width: '+left);
@@ -148,7 +148,7 @@ const server=http.createServer(async(req,res)=>{
     if(!paperOverride&&display==='dark-blue')assert.match(surfacePaper.image,paint);
     else assert.doesNotMatch(surfacePaper.image,paint,'theme paper must not replace personal, performance or AMOLED');
    }
-   if(theme==='signal'){
+   if(['signal','app-ruby'].includes(theme)){
     const gauge=await stage.locator('.pro-home-reference-speed').evaluate(el=>{
      const tick=getComputedStyle(el,'::after'), ink=el.querySelector('strong').getBoundingClientRect();
      return {ticks:tick.backgroundImage,transform:tick.transform,valueBelow:ink.top>=el.getBoundingClientRect().top+parseFloat(tick.top)+parseFloat(tick.height)-1};
@@ -332,7 +332,7 @@ const server=http.createServer(async(req,res)=>{
     assert.equal(await prayer.locator('.prayer-summary').isVisible(),false);
     assert.ok(await prayer.locator('.prayer-empty').isVisible());
    }
-   if((w>h&&['app-carmate','pitlane','lagoon','aurora','terracotta','alpine'].includes(theme))||(w<h&&['ocean','pitlane','stone','aurora','terracotta','app-ice'].includes(theme))){
+   if((w>h&&['app-carmate','pitlane','lagoon','aurora','terracotta','alpine','app-ruby'].includes(theme))||(w<h&&['ocean','pitlane','stone','aurora','terracotta','app-ice','app-ruby'].includes(theme))){
     const idle=stage.locator('.auto-media[data-no-selected-media=true]');
     await idle.waitFor();
     assert.equal(await idle.locator('.precision-seek').isVisible(),false);
