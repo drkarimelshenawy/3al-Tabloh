@@ -27,7 +27,7 @@ const server=http.createServer(async(req,res)=>{
   }
   if(paperOverride){assert.match(paperOverride,/^(personal|performance|amoled)$/);assert.ok(referenceLayouts['cm-'+paperTheme]);cases.splice(0,cases.length,{...cases[1],theme:paperTheme});}
   if(clockFixture)cases.splice(0,cases.length,{...cases[0],checkExpiry:false},{...cases[3]});
-  if(prayerFixture)cases.splice(0,cases.length,{...cases[1]});
+  if(prayerFixture)cases.splice(0,cases.length,{...cases[1]},{...cases[2]});
   if(weatherFixture)cases.splice(0,cases.length,{...cases[1]},{...cases[2]});
   const part=Number(process.env.TABLOH_TEST_PART||0),parts=Number(process.env.TABLOH_TEST_PARTS||1);
   assert.ok(Number.isSafeInteger(part)&&Number.isSafeInteger(parts)&&part>=0&&part<parts);
@@ -174,6 +174,14 @@ const server=http.createServer(async(req,res)=>{
     assert.ok(await next.isVisible()&&(await next.boundingBox()).height>=44);
     assert.match(await next.locator('time').getAttribute('datetime'),/^\d{4}-\d{2}-\d{2}T/);
     assert.equal(await prayer.locator('.prayer-times').isVisible(),false);
+    const [tile,settings,summary,clock]=await Promise.all([
+     prayer.boundingBox(),prayer.locator('.prayer-choose').boundingBox(),next.boundingBox(),next.locator('time').boundingBox()
+    ]);
+    assert.ok(settings&&settings.width>=44&&summary&&summary.width>=44);
+    for(const box of [settings,summary,clock]){
+     assert.ok(box&&tile&&box.x>=tile.x-1&&box.y>=tile.y-1&&box.x+box.width<=tile.x+tile.width+1&&
+       box.y+box.height<=tile.y+tile.height+1,JSON.stringify({box,tile}));
+    }
     await next.click();
     const panel=page.locator('dialog.prayer-full[open]');
     await panel.waitFor();

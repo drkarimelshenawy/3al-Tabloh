@@ -650,3 +650,45 @@ body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate] #cockpit 
  grid-area:status;align-self:start;font-size:clamp(10px,5cqi,16px);
 }
 body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate] #cockpit [data-reference-card=weather]:has(>.ah-weather-main[hidden])>.ah-weather-footer{grid-area:credit}
+
+/* Default CarMate shows the real next time and prayer as the main card.
+   Both existing actions stay available: choose a city and open the timetable. */
+body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-app-carmate] #cockpit
+ [data-reference-card=prayer] .autohome-prayer-card:has(>.prayer-summary:not([hidden])){
+ grid-template-columns:minmax(0,1fr) 44px;
+ grid-template-rows:minmax(44px,auto) auto;
+ column-gap:3px;row-gap:2px;align-content:center;
+}
+body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-app-carmate] #cockpit
+ [data-reference-card=prayer] .autohome-prayer-card:has(>.prayer-summary:not([hidden]))>.prayer-head{display:contents!important}
+body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-app-carmate] #cockpit
+ [data-reference-card=prayer] .autohome-prayer-card:has(>.prayer-summary:not([hidden]))
+ :is(.prayer-title,.prayer-times,.prayer-source){display:none!important}
+body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-app-carmate] #cockpit
+ [data-reference-card=prayer] .autohome-prayer-card:has(>.prayer-summary:not([hidden])) .prayer-choose{
+ grid-area:1/2;align-self:center;inline-size:44px;block-size:44px;
+}
+body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-app-carmate] #cockpit
+ [data-reference-card=prayer] .autohome-prayer-card>.prayer-summary:not([hidden]){
+ grid-area:1/1;display:grid;grid-template-columns:minmax(0,1fr) minmax(16px,24%);
+ grid-template-areas:"time crescent" "name crescent";
+ grid-template-rows:auto auto;gap:0 3px;align-content:center;justify-items:start;
+ border-color:transparent;background:transparent;min-block-size:44px;padding:2px 3px;
+ color:var(--p7-ink);
+}
+body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-app-carmate] #cockpit
+ [data-reference-card=prayer] .prayer-summary::before{
+ content:"";grid-area:crescent;justify-self:center;inline-size:min(100%,33px);aspect-ratio:1;
+ background:var(--p7-accent);opacity:.9;
+ mask:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M17 2a10 10 0 1 0 5 15A10.5 10.5 0 0 1 17 2Z'/%3E%3C/svg%3E");
+}
+body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-app-carmate] #cockpit
+ [data-reference-card=prayer] .prayer-summary time{
+ grid-area:time;font-size:clamp(14px,min(14cqi,34cqb),40px);line-height:1.05;font-weight:620;
+}
+body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-app-carmate] #cockpit
+ [data-reference-card=prayer] .prayer-summary strong{grid-area:name;color:var(--p7-muted);font-size:clamp(10px,6.3cqi,19px)}
+body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-app-carmate] #cockpit
+ [data-reference-card=prayer] .autohome-prayer-card:has(>.prayer-summary:not([hidden]))>.prayer-count{
+ grid-area:2/1/3/-1;color:var(--p7-muted);line-height:1.14;text-align:start;
+}
