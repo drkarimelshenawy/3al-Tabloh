@@ -18,6 +18,7 @@
  <script src="../assets/obd-profile-store.js?v=4" defer></script>
  <script src="../assets/encrypted-transfer.js?v=0.9.10.1" defer></script>
  <script src="catalog-core.js" defer></script>
+ <script src="reference-profiles.js" defer></script>
  <script src="diagnostics.js?v=3" defer></script>
  <script src="connection.js?v=1" defer></script>
  <script src="obd-settings.js?v=1" defer></script>
@@ -141,6 +142,19 @@
     </section>
    </section>
    <aside class="obd-sidebar">
+    <details class="obd-panel obd-overview-fold">
+     <summary data-ar="مرجع بروفايلات المركبات" data-en="Vehicle profile reference">مرجع بروفايلات المركبات</summary>
+     <p class="obd-settings-note" data-ar="فهرس اختياري محلي للمراجعة فقط؛ لا يثبت توافق المركبة ولا يشغّل أوامر OBD. يُزال عند مغادرة الصفحة." data-en="Optional local reference index for review only. It establishes no vehicle compatibility and sends no OBD commands. Cleared when leaving this page.">فهرس اختياري محلي للمراجعة فقط؛ لا يثبت توافق المركبة ولا يشغّل أوامر OBD. يُزال عند مغادرة الصفحة.</p>
+     <label class="obd-history-field"><span data-ar="تحميل فهرس JSON" data-en="Load JSON index">تحميل فهرس JSON</span><input id="reference-profile-file" type="file" accept=".json,application/json"></label>
+     <label class="obd-history-field"><span data-ar="الماركة أو الموديل" data-en="Make or model">الماركة أو الموديل</span><input id="reference-profile-search" type="search" maxlength="100" dir="auto" autocomplete="off" disabled></label>
+     <p id="reference-profile-status" role="status" class="obd-settings-note"></p>
+     <ul id="reference-profile-list" class="obd-alert-list"></ul>
+     <div class="obd-hero-actions">
+      <button id="reference-profile-prev" class="obd-button obd-quiet" type="button" disabled data-ar="السابق" data-en="Previous">السابق</button>
+      <button id="reference-profile-next" class="obd-button obd-quiet" type="button" disabled data-ar="التالي" data-en="Next">التالي</button>
+      <button id="reference-profile-clear" class="obd-button obd-quiet" type="button" disabled data-ar="إزالة الفهرس" data-en="Unload index">إزالة الفهرس</button>
+     </div>
+    </details>
     <details class="obd-panel obd-overview-fold">
      <summary data-ar="سجل الفحوصات" data-en="Inspection history">سجل الفحوصات</summary>
      <section id="smart-obd-report-hub" class="obd-report-hub" data-label-ar="سجل الفحوصات" data-label-en="Inspection history"></section>
