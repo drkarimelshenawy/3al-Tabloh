@@ -1,3 +1,4 @@
+# Cloudflare Workers Builds: deploy from server/tabloh-chat; keep runtime disabled until configured.
 name = "tabloh-chat"
 main = "worker.mjs"
 compatibility_date = "2026-12-01"
