@@ -202,14 +202,14 @@ body.precision-ui[data-runtime=drive][data-p7-theme=signature][data-p7-mode=dark
 }
 body.precision-ui[data-runtime=drive][data-p7-theme=signature][data-p7-mode=dark-blue][data-pro-layout=digital][data-cockpit-gauge=hybrid] .hero-tile .drive-gauge-bezel{stroke:var(--p7-edge)}
 
-/* In the original Signature Studio view the primary and companion faces
- * share one diameter. Reserve that geometry without replacing either gauge. */
-body.precision-ui[data-runtime=drive][data-p7-theme=signature][data-pro-layout=digital][data-cockpit-gauge=hybrid] .auto-cluster .hero-tile{
- --signature-face-size:clamp(66px,20vmin,126px);
- grid-template-rows:minmax(var(--signature-face-size),1fr) auto auto;
+/* Original circular Studio pairs share one diameter and alignment.
+ * Keep the selected live gauge and its data owner in each theme. */
+body.precision-ui[data-runtime=drive]:is([data-p7-theme=signature][data-cockpit-gauge=hybrid],:is([data-p7-theme=luxury],[data-p7-theme=retro])[data-cockpit-gauge=pro-classic])[data-pro-layout=digital] .auto-cluster .hero-tile{
+ --p7-circle-face-size:clamp(66px,20vmin,126px);
+ grid-template-rows:minmax(var(--p7-circle-face-size),1fr) auto auto;
 }
-body.precision-ui[data-runtime=drive][data-p7-theme=signature][data-pro-layout=digital][data-cockpit-gauge=hybrid] .hero-tile :is(.precision-dial-slot .dial,.pro-signature-rpm){
- box-sizing:border-box;inline-size:var(--signature-face-size);block-size:var(--signature-face-size);
+body.precision-ui[data-runtime=drive]:is([data-p7-theme=signature][data-cockpit-gauge=hybrid],:is([data-p7-theme=luxury],[data-p7-theme=retro])[data-cockpit-gauge=pro-classic])[data-pro-layout=digital] .hero-tile :is(.precision-dial-slot .dial,.pro-signature-rpm){
+ box-sizing:border-box;inline-size:var(--p7-circle-face-size);block-size:var(--p7-circle-face-size);
 }
 body.precision-ui[data-runtime=drive][data-p7-theme=signature][data-p7-mode=dark-blue][data-pro-layout=digital][data-cockpit-gauge=hybrid] .hero-tile .precision-dial-slot .dial{
  box-shadow:inset 0 0 0 2px var(--p7-bg),inset 0 0 0 3px color-mix(in srgb,var(--p7-accent) 60%,var(--p7-edge));
@@ -221,30 +221,54 @@ body.precision-ui[data-runtime=drive][data-p7-theme=signature][data-p7-mode=dark
  stroke:var(--p7-muted);opacity:.58
 }
 @media(orientation:portrait){
- body.precision-ui[data-runtime=drive][data-p7-theme=signature][data-pro-layout=digital][data-cockpit-gauge=hybrid] .auto-cluster .hero-tile{
-  --signature-face-size:clamp(68px,21vmin,92px);
-  grid-template-rows:minmax(var(--signature-face-size),1fr) minmax(var(--signature-face-size),1fr) auto auto;
+ body.precision-ui[data-runtime=drive]:is([data-p7-theme=signature][data-cockpit-gauge=hybrid],:is([data-p7-theme=luxury],[data-p7-theme=retro])[data-cockpit-gauge=pro-classic])[data-pro-layout=digital] .auto-cluster .hero-tile{
+  --p7-circle-face-size:clamp(68px,21vmin,92px);
+  grid-template-rows:minmax(var(--p7-circle-face-size),1fr) minmax(var(--p7-circle-face-size),1fr) auto auto;
  }
 }
-body.precision-ui[data-runtime=drive][data-p7-theme=signature][data-pro-layout=digital][data-cockpit-gauge=hybrid] .hero-tile>.precision-dial-slot{padding:0}
+body.precision-ui[data-runtime=drive]:is([data-p7-theme=signature][data-cockpit-gauge=hybrid],:is([data-p7-theme=luxury],[data-p7-theme=retro])[data-cockpit-gauge=pro-classic])[data-pro-layout=digital] .hero-tile>.precision-dial-slot{padding:0}
 @media(orientation:landscape) and (max-height:430px){
- body.precision-ui[data-runtime=drive][data-p7-theme=signature][data-pro-layout=digital][data-cockpit-gauge=hybrid] .auto-cluster .hero-tile{
-  grid-template-columns:repeat(2,minmax(var(--signature-face-size),1fr)) minmax(0,1.45fr);
+ body.precision-ui[data-runtime=drive]:is([data-p7-theme=signature][data-cockpit-gauge=hybrid],:is([data-p7-theme=luxury],[data-p7-theme=retro])[data-cockpit-gauge=pro-classic])[data-pro-layout=digital] .auto-cluster .hero-tile{
+  grid-template-columns:repeat(2,minmax(var(--p7-circle-face-size),1fr)) minmax(0,1.45fr);
   grid-template-rows:auto auto;align-content:center
  }
- body.precision-ui[data-runtime=drive][data-p7-theme=signature][data-pro-layout=digital][data-cockpit-gauge=hybrid] .hero-tile>.precision-dial-slot{grid-area:1/1/3/2}
- body.precision-ui[data-runtime=drive][data-p7-theme=signature][data-pro-layout=digital][data-cockpit-gauge=hybrid] .hero-tile>.pro-signature-rpm{grid-area:1/2/3/3}
- body.precision-ui[data-runtime=drive][data-p7-theme=signature][data-pro-layout=digital][data-cockpit-gauge=hybrid] .hero-tile>.drive-speed-source-shortcut{grid-area:1/3;min-inline-size:0}
- body.precision-ui[data-runtime=drive][data-p7-theme=signature][data-pro-layout=digital][data-cockpit-gauge=hybrid] .hero-tile>.cyber-instruments{grid-area:2/3;min-inline-size:0}
+ body.precision-ui[data-runtime=drive]:is([data-p7-theme=signature][data-cockpit-gauge=hybrid],:is([data-p7-theme=luxury],[data-p7-theme=retro])[data-cockpit-gauge=pro-classic])[data-pro-layout=digital] .hero-tile>.precision-dial-slot{grid-area:1/1/3/2}
+ body.precision-ui[data-runtime=drive]:is([data-p7-theme=signature][data-cockpit-gauge=hybrid],:is([data-p7-theme=luxury],[data-p7-theme=retro])[data-cockpit-gauge=pro-classic])[data-pro-layout=digital] .hero-tile>.pro-signature-rpm{grid-area:1/2/3/3}
+ body.precision-ui[data-runtime=drive]:is([data-p7-theme=signature][data-cockpit-gauge=hybrid],:is([data-p7-theme=luxury],[data-p7-theme=retro])[data-cockpit-gauge=pro-classic])[data-pro-layout=digital] .hero-tile>.drive-speed-source-shortcut{grid-area:1/3;min-inline-size:0}
+ body.precision-ui[data-runtime=drive]:is([data-p7-theme=signature][data-cockpit-gauge=hybrid],:is([data-p7-theme=luxury],[data-p7-theme=retro])[data-cockpit-gauge=pro-classic])[data-pro-layout=digital] .hero-tile>.cyber-instruments{grid-area:2/3;min-inline-size:0}
 }
 @media(orientation:portrait) and (max-width:360px){
- body.precision-ui[data-runtime=drive][data-p7-theme=signature][data-pro-layout=digital][data-cockpit-gauge=hybrid] .auto-cluster .hero-tile{
-  --signature-face-size:66px;
+ body.precision-ui[data-runtime=drive]:is([data-p7-theme=signature][data-cockpit-gauge=hybrid],:is([data-p7-theme=luxury],[data-p7-theme=retro])[data-cockpit-gauge=pro-classic])[data-pro-layout=digital] .auto-cluster .hero-tile{
+  --p7-circle-face-size:66px;
  }
- body.precision-ui[data-runtime=drive][data-p7-theme=signature][data-pro-layout=digital][data-cockpit-gauge=hybrid] .hero-tile>.cyber-instruments{
+ body.precision-ui[data-runtime=drive]:is([data-p7-theme=signature][data-cockpit-gauge=hybrid],:is([data-p7-theme=luxury],[data-p7-theme=retro])[data-cockpit-gauge=pro-classic])[data-pro-layout=digital] .hero-tile>.cyber-instruments{
   gap:2px;padding-block:1px
  }
- body.precision-ui[data-runtime=drive][data-p7-theme=signature][data-pro-layout=digital][data-cockpit-gauge=hybrid] .hero-tile .cyber-gauge svg{
+ body.precision-ui[data-runtime=drive]:is([data-p7-theme=signature][data-cockpit-gauge=hybrid],:is([data-p7-theme=luxury],[data-p7-theme=retro])[data-cockpit-gauge=pro-classic])[data-pro-layout=digital] .hero-tile .cyber-gauge svg{
   height:.64rem
  }
+}
+
+/* Legacy Luxury and Retro use their live Classic renderer, with the old
+ * Studio materials applied only to the paired Dark Blue view. */
+body[data-p7-surface=drive][data-p7-theme=luxury][data-p7-mode=dark-blue][data-pro-layout=digital] .approved-speedometer-live[data-face=pro-classic]{
+ --as-bezel:#92794d;--as-inner:#5e4d33;--as-track:#514329;--as-tick:#b9a481;
+}
+body[data-p7-surface=drive][data-p7-theme=luxury][data-p7-mode=dark-blue][data-pro-layout=digital] .approved-speedometer-live[data-face=pro-classic] .approved-speedometer-frame::before{
+ background:radial-gradient(circle at 48% 33%,#1e1a12,#0f0d0a 64%,#3e3220 88%);
+ box-shadow:inset 0 0 0 1px #80663f,inset 0 0 0 3px #1b160f
+}
+body[data-p7-surface=drive][data-p7-theme=retro][data-p7-mode=dark-blue][data-pro-layout=digital] .approved-speedometer-live[data-face=pro-classic]{
+ --as-ink:#251c13;--as-muted:#493820;--as-tick:#594525;--as-track:#916838;
+ --as-bezel:#a17b4d;--as-inner:#c59b60;--as-accent:#6c421d;--as-cursor:#553417;
+}
+body[data-p7-surface=drive][data-p7-theme=retro][data-p7-mode=dark-blue][data-pro-layout=digital] .approved-speedometer-live[data-face=pro-classic] .approved-speedometer-frame::before{
+ background:radial-gradient(circle,#fff1cc 0%,#f2dca6 68%,#d0a366 100%);
+ box-shadow:inset 0 0 0 1px #a37b4b,inset 0 0 0 3px #f0d299
+}
+body.precision-ui[data-runtime=drive][data-p7-theme=retro][data-p7-mode=dark-blue][data-pro-layout=digital] .hero-tile .dial[data-approved-speedometer=pro-classic] .dial-inner b{
+ color:#251c13;letter-spacing:-.035em
+}
+body.precision-ui[data-runtime=drive][data-p7-theme=retro][data-p7-mode=dark-blue][data-pro-layout=digital] .hero-tile .dial[data-approved-speedometer=pro-classic] .dial-inner span{
+ color:#493820
 }
