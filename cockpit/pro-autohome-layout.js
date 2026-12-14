@@ -144,6 +144,25 @@
   const defaults=btn(t('استعادة ترتيب النمط','Reset card order'));
   const cardBox=make('div','pro-home-card-editor');cardDialog.append(cardHeading,cardBox,defaults,cardBack);body.append(cardDialog);
   const cards={clock:clockHost,vehicle:stage.querySelector('.auto-vehicle'),media:stage.querySelector('.auto-media')};
+  // This face only displays the existing verified speed event; it never starts GPS or OBD.
+  const vehicleSpeed=make('section','pro-home-reference-speed');
+  vehicleSpeed.hidden=true;vehicleSpeed.setAttribute('aria-label',t('السرعة ومصدرها','Speed and source'));
+  const referenceValue=make('strong','','—'),referenceUnit=make('small','',t('كم/س','km/h')),referenceSource=make('small','',t('مفيش قراءة حديثة','No recent reading'));
+  vehicleSpeed.append(referenceValue,referenceUnit,referenceSource);cards.vehicle?.prepend(vehicleSpeed);
+  const referenceNumber=new Intl.NumberFormat(doc.documentElement.lang||'ar');
+  let speedExpiry=0;
+  function paintReferenceSpeed(reading=null){
+   root.clearTimeout(speedExpiry);speedExpiry=0;
+   const live=body.dataset.proHomeLayout==='carmate'&&!doc.hidden&&reading&&
+    ['gps','obd'].includes(reading.source)&&Number.isFinite(reading.kmh)&&reading.kmh>=0&&reading.kmh<=360;
+   referenceValue.textContent=live?referenceNumber.format(Math.round(reading.kmh)):'—';
+   referenceSource.textContent=live?reading.source.toUpperCase():t('مفيش قراءة حديثة','No recent reading');
+   if(live)speedExpiry=root.setTimeout(paintReferenceSpeed,2600);
+  }
+  root.addEventListener('tabloh-speed',e=>paintReferenceSpeed(e.detail));
+  root.addEventListener('tabloh-active-vehicle',()=>paintReferenceSpeed());
+  root.addEventListener('pagehide',()=>paintReferenceSpeed());
+  doc.addEventListener('visibilitychange',()=>{if(doc.hidden)paintReferenceSpeed()});
   const cardNames={clock:t('الساعة','Clock'),vehicle:t('المركبة','Vehicle'),media:t('الوسائط','Media')};
   const customizable=id=>['smart','classic'].includes(id);
   function putCards(id){
@@ -217,6 +236,7 @@
    launch.hidden=launcherIntro.hidden=id!=='apps';
    mapButton.hidden=id!=='classic'&&id!=='smart'&&(id!=='carmate'||mini);
    doc.dispatchEvent(new CustomEvent('tabloh-pro-home-layout-changed',{detail:{layout:id}}));
+   const isReference=id==='carmate';if(vehicleSpeed.hidden===isReference){vehicleSpeed.hidden=!isReference;paintReferenceSpeed()}
    referenceWidgets(id);paintTime(lastTick);
   }
   const activeLayout=()=>root.TablohAppearanceRuntime?.current('autohome')?.appearance.layout||saved;

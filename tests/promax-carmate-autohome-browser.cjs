@@ -47,7 +47,18 @@ const server=http.createServer(async(req,res)=>{
    assert.ok(await clock.locator('#time').isVisible(),'mini analog and digital time are both visible');
    assert.equal(await page.locator('[data-reference-card=weather].ah-weather').count(),1);
    assert.equal(weatherRequests,0,'selecting the layout must not start a new weather request');
+   const speed=page.locator('.auto-vehicle .pro-home-reference-speed strong');
+   await speed.waitFor();assert.equal(await speed.textContent(),'—');
+   const reading=(source,kmh)=>page.evaluate(({source,kmh})=>window.dispatchEvent(new CustomEvent('tabloh-speed',{detail:{source,kmh}})),{source,kmh});
+   await reading('unverified',81);assert.equal(await speed.textContent(),'—');
+   await reading('gps',0);assert.equal(await speed.textContent(),await page.evaluate(()=>new Intl.NumberFormat(document.documentElement.lang).format(0)));
+   await page.evaluate(()=>window.dispatchEvent(new CustomEvent('tabloh-active-vehicle',{detail:{vehicleId:'other-test-vehicle'}})));
+   assert.equal(await speed.textContent(),'—');
+
    assert.equal(await page.locator(".auto-vehicle.autohome-slot-custom").count(),0,"do not replace the default vehicle with maintenance in the CarMate layout");
+   await reading('obd',23);
+   assert.notEqual(await speed.textContent(),'—');
+   await page.waitForFunction(()=>document.querySelector('.auto-vehicle .pro-home-reference-speed strong')?.textContent==='—');
    if(process.env.TABLOH_CARMATE_CAPTURES){
      await fs.mkdir(process.env.TABLOH_CARMATE_CAPTURES,{recursive:true});
      await page.screenshot({path:path.join(process.env.TABLOH_CARMATE_CAPTURES,w+'-'+h+'-'+lang+'.png'),animations:'disabled'});
