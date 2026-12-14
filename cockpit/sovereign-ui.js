@@ -223,10 +223,8 @@ document.addEventListener('DOMContentLoaded',()=>queueMicrotask(()=>{
     });
    }
    const garageButton=card.querySelector('[data-auto-action=vehicle]');
-   if(mode==='drive'){
-    if(!active||active.vehicleKind==='car'||!active.vehicleKind)card.dataset.proGenericVehicle='';
-    else delete card.dataset.proGenericVehicle;
-   }
+   if(!active||active.vehicleKind==='car'||!active.vehicleKind)card.dataset.proGenericVehicle='';
+   else delete card.dataset.proGenericVehicle;
    const category=mode==='autohome'?(active?.vehicleKind==='motorcycle'?'motorcycle':
     ['scooter_petrol','scooter_electric'].includes(active?.vehicleKind)?'scooter':'generic'):'generic';
    const resetPhoto=()=>{

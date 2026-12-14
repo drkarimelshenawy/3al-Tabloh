@@ -15,6 +15,9 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
  try{
   browser=await chromium.launch({executablePath:process.env.TABLOH_CHROMIUM_EXECUTABLE,headless:true,args:['--no-sandbox']});
   const wide=process.env.TABLOH_GARAGE_WIDE==='1';
+  const homeTheme=process.env.TABLOH_TEST_GARAGE_CARMATE_THEME||'cm-app-carmate';
+  const referenceHome=['cm-ocean','cm-pitlane','cm-stone'].includes(homeTheme);
+  assert.ok(referenceHome||homeTheme==='cm-app-carmate');
   const page=await browser.newPage({viewport:wide?{width:810,height:398}:{width:541,height:902},reducedMotion:'reduce',serviceWorkers:'block'});
   const origin='http://127.0.0.1:'+server.address().port;
   await page.route('**/*',r=>r.request().url().startsWith(origin)?r.continue():r.abort());
@@ -38,15 +41,18 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
     tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);
    });store.close();
   });
-  await page.addInitScript(()=>{
+  await page.addInitScript(homeTheme=>{
    localStorage.setItem('3at-lang','en');localStorage.setItem('3al-tabloh:cockpit:guide:v1:autohome','done');
    localStorage.setItem('3al-tabloh:cockpit:guide:v1:drive','done');
-   localStorage.setItem('3al-tabloh:appearance-active:v1',JSON.stringify({version:1,surfaces:{autohome:{surface:'autohome',theme:'cm-app-carmate',layout:'carmate',display:'dark-blue'},drive:{version:1,surface:'drive',theme:'future',layout:'digital',display:'dark-blue'}}}));
-  });
+   localStorage.setItem('3al-tabloh:appearance-active:v1',JSON.stringify({version:1,surfaces:{autohome:{version:1,surface:'autohome',theme:homeTheme,layout:'carmate',display:'dark-blue'},drive:{version:1,surface:'drive',theme:'future',layout:'digital',display:'dark-blue'}}}));
+  },homeTheme);
   await page.goto(origin+'/cockpit/index.html?mode=autohome');page.setDefaultTimeout(5000);
   const card=page.locator('.auto-vehicle');
   const prior=card.locator('.garage-photo');
   await prior.waitFor();assert.equal(await prior.evaluate(i=>i.naturalWidth),8);
+  const sideArt=card.locator('.pro-reference-vehicle-art');
+  assert.equal(await sideArt.isVisible(),false,'user photo takes priority in AutoHome');
+
   await card.locator('select[data-active-vehicle]').selectOption('fixture-b');
   await card.locator('[data-auto-action=vehicle][data-vehicle-id=fixture-b]').waitFor();
   assert.equal(await prior.count(),0,'prior vehicle photo must disappear before newly selected photo can load');
@@ -59,8 +65,18 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
   await scooter.waitFor();
   assert.notEqual(await scooter.locator('path').first().getAttribute('d'),motorcyclePath);
   assert.equal(await prior.count(),0);
+  assert.equal(await sideArt.isVisible(),false,'the side car must not replace a scooter');
+  await card.locator('select[data-active-vehicle]').selectOption('fixture-d');
+  await card.locator('[data-auto-action=vehicle][data-vehicle-id=fixture-d]').waitFor();
+  if(referenceHome){
+   await sideArt.waitFor();
+   const box=await sideArt.boundingBox();
+   assert.ok(box&&box.width>=40&&box.height>0&&box.height<=65,'the reference art fits its own tile');
+   assert.match(await sideArt.evaluate(el=>getComputedStyle(el).backgroundImage),/drive-generic-side\.svg/);
+  }else assert.equal(await sideArt.isVisible(),false,'other CarMate themes keep their own original art');
   await card.locator('select[data-active-vehicle]').selectOption('fixture-a');
   await prior.waitFor();assert.equal(await prior.evaluate(i=>i.naturalWidth),8);
+  assert.equal(await sideArt.isVisible(),false,'restored Garage photo replaces the generic art');
   console.log('PASS Garage photo ownership, distinct two-wheeler fallbacks and correct photo restoration');
   await page.goto(origin+'/cockpit/index.html?mode=drive');
   const drive=page.locator('.auto-stage[data-pro-reference-vehicle] > .auto-vehicle');
