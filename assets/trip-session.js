@@ -297,17 +297,36 @@
   return Object.freeze({sample,reset});
  }
  const TRIP_FUEL_KEY='trackedTripFuel:';
+ // Optional additive breakdown for new intervals; legacy aggregate coverage is unknown.
+ function validStationaryBreakdown(value){
+  const b=value.stationary;
+  if(!Object.hasOwn(value,'stationary'))return true;
+  return !!b&&typeof b==='object'&&!Array.isArray(b)&&
+   Object.keys(b).sort().join('|')==='classifiedMs|litres|stationaryMs'&&
+   Number.isSafeInteger(b.classifiedMs)&&b.classifiedMs>0&&b.classifiedMs<=value.coveredMs&&
+   Number.isSafeInteger(b.stationaryMs)&&b.stationaryMs>=0&&b.stationaryMs<=b.classifiedMs&&
+   Number.isFinite(b.litres)&&b.litres>=0&&b.litres<=value.litres&&
+   b.litres<=3276.75*b.stationaryMs/3600000+1e-7&&
+   (b.stationaryMs>0||b.litres===0);
+ }
+ function stationaryFuelEvidence(value,trip){
+  if(!validFuelAggregate(value,trip)||!value.stationary)return null;
+  const b=value.stationary;
+  return Object.freeze({classifiedMs:b.classifiedMs,stationaryMs:b.stationaryMs,
+   litres:b.litres,litresPerHour:b.stationaryMs>0?b.litres*3600000/b.stationaryMs:null,
+   coveragePercent:b.classifiedMs/value.coveredMs*100});
+ }
  function validFuelAggregate(value,trip){
   return value?.schema===1&&value.tripId===trip.id&&value.vehicleId===trip.vehicleId&&value.startedAt===trip.startedAt&&
    Number.isSafeInteger(value.firstAt)&&Number.isSafeInteger(value.lastAt)&&value.firstAt>=trip.startedAt&&value.lastAt>value.firstAt&&
    Number.isSafeInteger(value.coveredMs)&&value.coveredMs>0&&value.coveredMs<=value.lastAt-value.firstAt&&Number.isSafeInteger(value.intervals)&&value.intervals>0&&
    Number.isFinite(value.litres)&&value.litres>=0&&value.litres<=3276.75*value.coveredMs/3600000+1e-7&&
-   Number.isFinite(value.distanceKm)&&value.distanceKm>=0&&value.distanceKm<=255*value.coveredMs/3600000+1e-7;
+   Number.isFinite(value.distanceKm)&&value.distanceKm>=0&&value.distanceKm<=255*value.coveredMs/3600000+1e-7&&validStationaryBreakdown(value);
  }
  function mergeTripFuel(trip,old,intervals){
   if(!/^[a-f0-9-]{36}$/.test(trip?.id||'')||typeof trip.vehicleId!=='string'||!trip.vehicleId||!Number.isSafeInteger(trip.startedAt)||trip.startedAt<=0||!Array.isArray(intervals)||intervals.length>120)throw Error('trip-fuel-invalid');
   if(old&&!validFuelAggregate(old,trip))throw Error('trip-fuel-conflict');
-  let next=old?{schema:1,tripId:old.tripId,vehicleId:old.vehicleId,startedAt:old.startedAt,firstAt:old.firstAt,lastAt:old.lastAt,coveredMs:old.coveredMs,litres:old.litres,distanceKm:old.distanceKm,intervals:old.intervals}:null;
+  let next=old?{schema:1,tripId:old.tripId,vehicleId:old.vehicleId,startedAt:old.startedAt,firstAt:old.firstAt,lastAt:old.lastAt,coveredMs:old.coveredMs,litres:old.litres,distanceKm:old.distanceKm,intervals:old.intervals,...(old.stationary?{stationary:{...old.stationary}}:{})}:null;
   for(const row of intervals){
    const dt=row?.end-row?.start;
    if(!Number.isSafeInteger(row?.start)||!Number.isSafeInteger(row?.end)||row.start<trip.startedAt||dt<=0||dt>5000||
@@ -316,6 +335,11 @@
    if(next&&row.start<next.lastAt)continue; // Duplicate or overlapping writes never count twice.
    if(!next)next={schema:1,tripId:trip.id,vehicleId:trip.vehicleId,startedAt:trip.startedAt,firstAt:row.start,lastAt:row.start,coveredMs:0,litres:0,distanceKm:0,intervals:0};
    next.lastAt=row.end;next.coveredMs+=dt;next.litres+=row.litres;next.distanceKm+=row.distanceKm;next.intervals++;
+   // Zero integrated distance means both sampled endpoint speeds were zero.
+   // It does not establish continuous standstill or prove engine RPM.
+   next.stationary??={classifiedMs:0,stationaryMs:0,litres:0};
+   next.stationary.classifiedMs+=dt;
+   if(row.distanceKm===0){next.stationary.stationaryMs+=dt;next.stationary.litres+=row.litres;}
   }
   return next;
  }
@@ -360,7 +384,7 @@
   if(!allowed()||await profiles.current()!==vehicle||!allowed())return null;
   return tripCaptureEvidence(trip,vehicle,captures,analytics,now);
  }
- if(typeof module==='object'&&module.exports)module.exports={navigationBookmark,createTripFuelCollector,mergeTripFuel,validFuelAggregate,createArrivalFinishGate,tripCaptureEvidence,sampledFuelCost,readTripCaptureEvidence,statistics,tripInspectionWindow,tripInspectionSummaries,readTripInspections,mountTripStatistics,createAutoTripEvidence,autoTripIdle,normalizeEndStopMinutes,endSuggestionScope,normalizeTripMetadata,mirrorTripDecision,finishedTripSummary,recordedTripCsv,routeEvidence,interruptedTripState};
+ if(typeof module==='object'&&module.exports)module.exports={navigationBookmark,createTripFuelCollector,mergeTripFuel,validFuelAggregate,stationaryFuelEvidence,createArrivalFinishGate,tripCaptureEvidence,sampledFuelCost,readTripCaptureEvidence,statistics,tripInspectionWindow,tripInspectionSummaries,readTripInspections,mountTripStatistics,createAutoTripEvidence,autoTripIdle,normalizeEndStopMinutes,endSuggestionScope,normalizeTripMetadata,mirrorTripDecision,finishedTripSummary,recordedTripCsv,routeEvidence,interruptedTripState};
  async function availableStatsRows(){
   const api=plugin(),rowMap=new Map();let nativeOk=false,mirrorOk=false,partial=false,garage=null;
   if(api)try{
@@ -815,7 +839,16 @@
         metric(say('تقدير الوقود المحفوظ تلقائيًا (لتر؛ عينات فقط)','Automatic saved fuel estimate (L; samples only)'),fmt.format(value.litres));
         metric(say('زمن تغطية عينات الوقود بالدقائق','Fuel sample coverage minutes'),fmt.format(value.coveredMs/60000));
         if(value.distanceKm>0)metric(say('استهلاك العينات لتر/١٠٠ كم','Sample consumption L/100 km'),fmt.format(value.litres*100/value.distanceKm));
-        const costLabel=doc.createElement('label'),price=doc.createElement('input'),cost=doc.createElement('p');costLabel.textContent=say('سعر اللتر بالجنيه (اختياري)','Price per litre EGP (optional)');price.type='number';price.min='0.01';price.max='100000';price.step='0.01';costLabel.append(price);price.oninput=()=>{const v=sampledFuelCost({fuel:{litres:value.litres}},price.valueAsNumber);cost.textContent=v===null||summaryToken!==summaryRender||!fold.open||!summarySafe()?'':say('تكلفة العينات فقط: ','Sample cost only: ')+fmt.format(v)+say(' جنيه',' EGP')};body.append(costLabel,cost);
+        const stationary=stationaryFuelEvidence(value,row);
+        if(stationary){
+         const precise=new Intl.NumberFormat(en?'en-GB':'ar-EG',{maximumFractionDigits:3});
+         metric(say('تغطية تصنيف عينات الوقود من العينات المحفوظة','Classified fuel sample coverage of saved samples'),fmt.format(stationary.coveragePercent)+'%');
+         metric(say('فترات سرعة صفر عند طرفي العينة (دقائق)','Zero-speed endpoint intervals (minutes)'),precise.format(stationary.stationaryMs/60000));
+         metric(say('وقود مقدر خلال فترات سرعة صفر (لتر)','Estimated fuel during zero-speed intervals (L)'),precise.format(stationary.litres));
+         if(stationary.litresPerHour!==null)metric(say('معدل الوقود خلال فترات سرعة صفر (لتر/ساعة)','Fuel rate during zero-speed intervals (L/h)'),precise.format(stationary.litresPerHour));
+         metric(say('تنبيه','Note'),say('التقدير من عينات معدل الوقود والسرعة فقط؛ لا يثبت استمرار التوقف أو دوران المحرك، ولا يحسب الغاز أو الشحن.','Estimate from fuel-rate and speed samples only; it proves neither continuous standstill nor engine RPM and does not calculate gas or charging.'));
+        }else metric(say('وقود فترات التوقف','Stationary fuel'),say('لا توجد عينات مصنفة محفوظة','No saved classified samples'));
+        const costLabel=doc.createElement('label'),price=doc.createElement('input'),cost=doc.createElement('p');costLabel.textContent=say('سعر اللتر بالجنيه (اختياري)','Price per litre EGP (optional)');price.type='number';price.min='0.01';price.max='100000';price.step='0.01';costLabel.append(price);price.oninput=()=>{const v=sampledFuelCost({fuel:{litres:value.litres}},price.valueAsNumber);cost.textContent=v===null||summaryToken!==summaryRender||!fold.open||!summarySafe()?'':say('تكلفة العينات فقط: ','Sample cost only: ')+fmt.format(v)+say(' جنيه',' EGP')+(stationary&&stationary.stationaryMs>0?say(' · تكلفة عينات سرعة صفر: ',' · Zero-speed sample cost: ')+fmt.format(stationary.litres*price.valueAsNumber)+say(' جنيه',' EGP'):'')};body.append(costLabel,cost);
         metric(say('تنبيه','Note'),say('لا تجمع هذا التقدير مع تسجيلات OBD اليدوية؛ قد تتداخل العينات.','Do not add this estimate to manual OBD captures; samples may overlap.'));
        }).catch(()=>{});
        const purposes={'':say('غير مصنفة','Unclassified'),personal:say('شخصية','Personal'),work:say('عمل','Work'),commute:say('ذهاب للعمل أو الدراسة','Commute'),errand:say('مشاوير','Errands'),maintenance:say('صيانة','Maintenance'),other:say('أخرى','Other'),custom:say('تصنيف مخصص','Custom category')};

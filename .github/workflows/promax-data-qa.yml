@@ -14,7 +14,7 @@ jobs:
         with:
           node-version: '22'
       - run: node --check assets/local-vehicle-catalog.js && node --check assets/egypt-vehicle-bridge.js
-      - run: node --test tests/promax-local-vehicle-catalog.test.cjs tests/promax-reference-profiles.test.cjs tests/v4-car-catalog-bilingual.test.cjs tests/promax-obd-consensus.test.cjs tests/promax-fuel-intervals.test.cjs tests/fuel-energy.test.cjs tests/promax-trip-coverage.test.cjs tests/phase08-trip-insights.test.cjs tests/phase08-streaming-trip-fuel.test.cjs
+      - run: node --test tests/promax-local-vehicle-catalog.test.cjs tests/promax-reference-profiles.test.cjs tests/v4-car-catalog-bilingual.test.cjs tests/promax-obd-consensus.test.cjs tests/promax-fuel-intervals.test.cjs tests/fuel-energy.test.cjs tests/promax-trip-coverage.test.cjs tests/phase08-trip-insights.test.cjs tests/phase08-streaming-trip-fuel.test.cjs tests/promax-stationary-fuel.test.cjs
   regression:
     runs-on: ubuntu-latest
     steps:
