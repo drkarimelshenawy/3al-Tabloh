@@ -61,3 +61,27 @@ test('coverage envelope uses real tiles without promising covered gaps',()=>{
  assert.equal(covers(disjoint,[[west+.01,south+.01],[east-.01,north-.01]],0),false);
  assert.equal(coverageSummary({'-1':[[0,1]],8000:[[9,2],[0,16384],[0,'5']]}),null);
 });
+
+test('malformed manifest bands never throw or pretend to cover a route',()=>{
+ const bad={...rows};
+ const point=route[0];
+ const tileRow=Math.floor((1-Math.asinh(Math.tan(point[1]*Math.PI/180))/Math.PI)*(2**14)/2);
+ bad[tileRow]=[null,{},"000000",["0","16383"],[-1,16384],[0,16384]];
+ assert.equal(covers(bad,route,0),false);
+ assert.equal(selectPack([pack('invalid','balanced',500,0,false,bad)],route,0),null);
+ const mixed={...rows,[tileRow]:[null,...rows[tileRow]]};
+ assert.equal(covers(mixed,route,0),true,'valid bands in a mixed index still work');
+});
+test('non-boolean installation metadata cannot enable offline routing',async()=>{
+ const invalid=pack('unsafe','balanced',800,0,'false');
+ const good=pack('legit','balanced',900,100,false);
+ const choice=selectPack([invalid,good],route,1500);
+ assert.equal(choice.state,'available');
+ let called=false;
+ const plugin={async info(){return {packages:{unsafe:invalid}}},async route(){called=true;}};
+ const bridge=await new Promise(resolve=>{
+  const instance=connect({getPlatform:()=> 'android',isPluginAvailable:()=>true,registerPlugin:()=>plugin},()=>resolve(instance));
+ });
+ assert.equal(await bridge.route(...route,false,{}),null);
+ assert.equal(called,false);
+});

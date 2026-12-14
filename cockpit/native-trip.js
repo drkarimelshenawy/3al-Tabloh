@@ -5,6 +5,10 @@
  const validId=value=>typeof value==='string'&&/^[a-z0-9][a-z0-9-]{0,63}$/.test(value);
  const profiles=['economy','balanced','extended'];
  const validPoint=value=>Array.isArray(value)&&value.length===2&&value.every(Number.isFinite)&&Math.abs(value[0])<=180&&Math.abs(value[1])<=85;
+ // Package indexes are external metadata, not evidence until their tile ranges are valid.
+ const validTileRange=range=>Array.isArray(range)&&range.length===2&&
+  Number.isInteger(range[0])&&Number.isInteger(range[1])&&
+  range[0]>=0&&range[0]<=range[1]&&range[1]<zoomSize;
  const x=lon=>Math.max(0,Math.min(zoomSize-1,Math.floor((lon+180)*zoomSize/360)));
  const y=lat=>Math.floor((1-Math.asinh(Math.tan(lat*Math.PI/180))/Math.PI)*zoomSize/2);
 
@@ -21,7 +25,8 @@
     const left=x(Math.min(previous[0],current[0])-dx),right=x(Math.max(previous[0],current[0])+dx);
     const top=y(Math.max(previous[1],current[1])+dy),bottom=y(Math.min(previous[1],current[1])-dy);
     for(let row=top;row<=bottom;row++){
-     if(!Array.isArray(rows[row])||!rows[row].some(([first,last])=>first<=left&&right<=last))return false;
+     const ranges=Object.prototype.hasOwnProperty.call(rows,row)?rows[row]:null;
+     if(!Array.isArray(ranges)||!ranges.some(range=>validTileRange(range)&&range[0]<=left&&right<=range[1]))return false;
     }
    }
    previous=current;
@@ -37,9 +42,8 @@
    const row=Number(key);
    if(!Number.isInteger(row)||row<0||row>=zoomSize||!Array.isArray(ranges))continue;
    for(const range of ranges){
-    if(!Array.isArray(range)||range.length!==2)continue;
+    if(!validTileRange(range))continue;
     const [first,last]=range;
-    if(!Number.isInteger(first)||!Number.isInteger(last)||first<0||last>=zoomSize||first>last)continue;
     x0=Math.min(x0,first);x1=Math.max(x1,last);y0=Math.min(y0,row);y1=Math.max(y1,row);
    }
   }
@@ -63,8 +67,9 @@
     const state=pack.profiles[profile];
     if(!state||!Number.isSafeInteger(state.total)||state.total<=0||!cover(state.coverageRows,points,margin,pack.id,profile))continue;
     const received=Number.isFinite(state.received)?Math.min(state.total,Math.max(0,state.received)):0;
-    const remaining=state.installed?0:state.total-received;
-    offers.push({state:state.installed?'installed':'available',region:{id:pack.id,name:pack.name,nativeTrip:true,profile},
+    const installed=state.installed===true;
+    const remaining=installed?0:state.total-received;
+    offers.push({state:installed?'installed':'available',region:{id:pack.id,name:pack.name,nativeTrip:true,profile},
      bytes:remaining,remaining,total:state.total,received});
    }
   }
@@ -137,13 +142,13 @@
      publish();
      await plugin.download({packageId,wifiOnly:requireWifi||wifiOnly,profile});
      await refresh();publish();
-     return !!packageInfo(packageId)?.profiles[profile]?.installed;
+     return packageInfo(packageId)?.profiles[profile]?.installed===true;
     }finally{clearInterval(progress);signal.removeEventListener('abort',pause);await refresh().catch(()=>{})}
    },
    async route(from,to,alternatives,core){
     if(!validPoint(from)||!validPoint(to))return null;
     for(const pack of packages){
-     const installed=profiles.map(profile=>pack.profiles[profile]).filter(p=>p?.installed&&
+     const installed=profiles.map(profile=>pack.profiles[profile]).filter(p=>p?.installed===true&&
       covers(p.coverageRows,[from,from],0)&&covers(p.coverageRows,[to,to],0));
      if(!installed.length)continue;
      try{
