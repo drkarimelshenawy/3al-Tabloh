@@ -175,3 +175,33 @@ body.precision-ui[data-runtime="drive"][data-pro-layout="on-the-road"] .on-road-
  grid-area:title;z-index:1;align-self:center;justify-self:start;margin-inline:4px;min-width:0;
  color:var(--road-ink);font-size:clamp(12px,2.9vmin,21px);font-weight:750;white-space:nowrap;
 }
+
+/* The previous Night/Day appearance can have a more specific route color.
+   Road owns this actual rendered cue and path only while Road is selected. */
+body.sovereign-ui.precision-ui[data-runtime="drive"][data-pro-layout="on-the-road"] .auto-nav .drive-route-line .drive-route-path{
+ stroke:var(--road-accent);
+}
+body.sovereign-ui.precision-ui[data-runtime="drive"][data-pro-layout="on-the-road"] .nav-compass .drive-next-turn{
+ background:#102923f5;border-color:#527e69;
+}
+body.sovereign-ui.precision-ui[data-runtime="drive"][data-pro-layout="on-the-road"] .nav-compass .drive-next-turn svg{stroke:var(--road-accent)}
+body.sovereign-ui.precision-ui[data-runtime="drive"][data-pro-layout="on-the-road"] .drive-next-turn .drive-next-turn-copy{border-color:var(--road-border)}
+body.sovereign-ui.precision-ui[data-runtime="drive"][data-pro-layout="on-the-road"] .drive-next-turn .drive-next-turn-distance{color:var(--road-accent)}
+body.sovereign-ui.precision-ui[data-runtime="drive"][data-pro-layout="on-the-road"] .drive-next-turn :is(.drive-next-turn-words,.drive-next-turn-trip,.drive-next-turn-dismiss){color:var(--road-ink)}
+/* Leave the upper tool row clear at either width; don't let the inherited
+   wide Drive cue share its hit rectangles. The current renderer owns text. */
+body.sovereign-ui.precision-ui[data-runtime="drive"][data-pro-layout="on-the-road"] .nav-compass .drive-next-turn{
+ inset:58px auto auto 8px;margin:0;width:min(360px,calc(100% - 16px));max-width:360px;
+}
+html[lang="ar"] body.sovereign-ui.precision-ui[data-runtime="drive"][data-pro-layout="on-the-road"] .nav-compass .drive-next-turn{
+ inset:58px 8px auto auto;
+}
+body.sovereign-ui.precision-ui[data-runtime="drive"][data-pro-layout="on-the-road"] .nav-compass.has-route:not([data-live-map=true]):not(:has(.maplibregl-map,.leaflet-container)){
+ background:#142826!important;
+}
+body.sovereign-ui.precision-ui[data-runtime="drive"][data-pro-layout="on-the-road"] .drive-next-turn :is(.drive-next-turn-trip,.drive-next-turn-dismiss){
+ background:#1c3931!important;border-color:#527e69!important;color:var(--road-ink)!important;
+}
+body.sovereign-ui.precision-ui[data-runtime="drive"][data-pro-layout="on-the-road"] .runtime-bar.auto-status:has(>.on-road-name:not([hidden]))>strong{
+ visibility:hidden!important;
+}

@@ -112,6 +112,29 @@ const server=http.createServer(async(req,res)=>{const f=path.resolve(root,'.'+ne
    if(width>height){assert.equal(await artwork.isVisible(),true,'wide music should show reference-inspired decorative artwork');assert.equal(await artwork.getAttribute('aria-hidden'),'true')}
    else assert.equal(await artwork.isVisible(),false,'portrait keeps the map and compact music card');
    if(process.env.TABLOH_ROAD_CAPTURES)await page.screenshot({path:path.join(process.env.TABLOH_ROAD_CAPTURES,width+'-'+height+'-'+lang+'.png'),animations:'disabled'});
+   // Recorded-shaped, synthetic navigation input only in this isolated browser.
+   // The production card projects the geometry and renders the turn itself.
+   const preview=map.locator('.nav-compass');
+   const turn=map.locator('.drive-next-turn'),line=map.locator('.drive-route-path');
+   const sendRoute=phase=>page.evaluate(({phase,lang})=>{
+    const points=window.__roadTestRoute??=[{lat:30.4607,lon:31.0256},{lat:30.4719,lon:31.0302},{lat:30.4922,lon:31.0471}];
+    window.dispatchEvent(new CustomEvent('tabloh-drive-navigation-summary',{detail:{
+     phase,points,routeIndex:1,turnKey:'fixture-1',turnDirection:'right',
+     instruction:lang==='ar'?'انعطف يمينًا عند شارع الكورنيش':'Turn right at Corniche Street',
+     distanceLabel:lang==='ar'?'٣٥٠ م':'350 m',tripLabel:lang==='ar'?'١٢ د · ٤٫٣ كم':'12 min · 4.3 km'
+    }}));
+   },{phase,lang});
+   await sendRoute('guidance');
+   await turn.waitFor();
+   assert.equal(await empty.isVisible(),false);
+   assert.equal(await line.evaluate(x=>getComputedStyle(x).stroke),'rgb(115, 241, 172)');
+   assert.equal(await preview.locator('.drive-route-completed').getAttribute('visibility'),'visible');
+   assert.match(await turn.locator('.drive-next-turn-words').textContent(),lang==='ar'?/الكورنيش/:/Corniche/);
+   const routePosition=await turn.boundingBox(), toolsPosition=await map.locator('.navigation-tools').boundingBox(), mapPosition=await preview.boundingBox();
+   assert.ok(routePosition.y>=mapPosition.y&&routePosition.y+routePosition.height<=mapPosition.y+mapPosition.height,'turn stays inside map');
+   assert.ok(routePosition.y>=toolsPosition.y+toolsPosition.height||routePosition.y+routePosition.height<=toolsPosition.y,'turn and map tools must not overlap');
+   const routeHandle=await line.elementHandle();
+   if(process.env.TABLOH_ROAD_CAPTURES)await page.screenshot({path:path.join(process.env.TABLOH_ROAD_CAPTURES,'route-fixture-'+width+'-'+height+'-'+lang+'.png'),animations:'disabled'});
    for (const id of ['music','radio','prayer','weather','speed','health']) {
     await rail.locator('[data-road-key='+id+']').click();
     assert.equal(await card.getAttribute('data-road-card'),id);
@@ -125,8 +148,16 @@ const server=http.createServer(async(req,res)=>{const f=path.resolve(root,'.'+ne
     }
     if(id!=='music')assert.equal(await artwork.isVisible(),false,id+' must not inherit the music motif');
     assert.equal(await map.evaluate(node=>node===window.__roadTestMap),true);
+    assert.equal(await line.evaluate((node,original)=>node===original,routeHandle),true,'companion changes cannot rebuild the route');
+    assert.equal(await turn.isVisible(),true,'the next turn stays visible when switching companions');
     assert.equal(await page.locator('body').getAttribute('data-p7-theme'),'luxury');
    }
+   await sendRoute('waiting');
+   assert.equal(await turn.isVisible(),false,'waiting for GPS clears stale instruction');
+   assert.equal(await empty.isVisible(),false,'waiting does not flash placeholder over a known route');
+   await sendRoute('idle');
+   assert.equal(await line.count(),0);assert.equal(await empty.isVisible(),true);
+   await routeHandle.dispose();
    await page.reload();await rail.waitFor();
    if(width===390&&!process.env.TABLOH_ROAD_SKIP_BACKUP){
     // Export through the actual app and restore to fresh origin storage, not the same localStorage.
