@@ -113,6 +113,27 @@ const server=http.createServer(async(req,res)=>{
     assert.ok(boxes[0].height/height>=.16&&boxes[0].height/height<.21,'Ocean clock belongs to the shorter third band');
    }
 
+   if(theme==='stone'){
+    if(w<h){
+     for(const [a,b] of [[0,4],[3,5],[1,2]]){
+      assert.ok(Math.abs(boxes[a].y-boxes[b].y)<=1&&Math.abs(boxes[a].height-boxes[b].height)<=1,
+        'Stone uses equal-height portrait pairs '+JSON.stringify([a,b,boxes[a],boxes[b]]));
+     }
+    }
+    if(w<h&&mini){
+     assert.ok(await stage.locator('.auto-nav header').isVisible(),'the real map header is visible in the Stone portrait mini-map');
+     const titleWhenLive=await stage.locator('.auto-nav').evaluate(nav=>{
+      const map=nav.querySelector('.nav-compass'),prior=map.getAttribute('data-live-map');
+      try{map.setAttribute('data-live-map','true');return getComputedStyle(nav.querySelector('header')).display}
+      finally{if(prior===null)map.removeAttribute('data-live-map');else map.setAttribute('data-live-map',prior)}
+     });
+     assert.equal(titleWhenLive,'none','the inactive card heading must not cover an active map');
+    }
+    if(!paperOverride&&display==='dark-blue'){
+     assert.match(surfacePaper.image,/rgb\(211, 162, 106\)/,'built-in Stone keeps the amber and slate paper');
+    }else assert.doesNotMatch(surfacePaper.image,/rgb\(211, 162, 106\)/);
+   }
+
    if(theme==='pitlane'){
     if(display==='dark-blue'&&!paperOverride){
      const material=await stage.locator(':scope > .auto-media').evaluate(el=>{
