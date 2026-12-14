@@ -71,6 +71,7 @@ function sourceLink(row){
 function bindForm(form,lang='ar',prior=''){
  const make=form?.querySelector('[name="make"]'),model=form?.querySelector('[name="model"]'),year=form?.querySelector('[name="year"]'),market=form?.querySelector('[name="market"]');
  if(!make||!model||!year||!market||typeof document==='undefined')return false;
+ root.TablohLocalVehicleCatalog?.bindForm(form,lang);
  const ar=lang==='ar',tr=(a,b)=>ar?a:b;
  let field=form.querySelector('[name="egyptResearchId"]');
  if(!field){field=document.createElement('input');field.type='hidden';field.name='egyptResearchId';form.append(field)}

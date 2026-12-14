@@ -1,0 +1,25 @@
+name: Pro Max data QA
+on:
+  push:
+    branches: [feat/altabloh-promax-data]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  targeted:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check assets/local-vehicle-catalog.js && node --check assets/egypt-vehicle-bridge.js
+      - run: node --test tests/promax-local-vehicle-catalog.test.cjs tests/promax-reference-profiles.test.cjs tests/v4-car-catalog-bilingual.test.cjs tests/promax-obd-consensus.test.cjs tests/promax-fuel-intervals.test.cjs tests/fuel-energy.test.cjs tests/promax-trip-coverage.test.cjs tests/phase08-trip-insights.test.cjs tests/phase08-streaming-trip-fuel.test.cjs tests/promax-stationary-fuel.test.cjs tests/promax-navigation-search.test.cjs tests/photon-search.test.cjs tests/promax-area-package-options.test.cjs tests/corridor-pack-selection.test.cjs
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm run verify:bundle && npm run check && npm test
