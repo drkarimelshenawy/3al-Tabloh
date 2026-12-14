@@ -720,3 +720,32 @@ body[data-pro-home-layout=carmate][data-p7-theme=cm-app-carmate] .pro-home-map-c
 body[data-pro-home-layout=carmate][data-p7-theme=cm-app-carmate][data-p7-mode=dark-blue] .pro-home-map-art{
  inset:38% 4px 4px;opacity:1;background:#0c1117
 }
+
+/* Ocean uses the reference's rounded, deep-teal cards over a warm shoreline.
+   This is original, non-map decoration and applies only to built-in paper. */
+body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-mode=dark-blue][data-p7-theme=cm-ocean]
+ #cockpit>.auto-stage[data-cm-grid][data-cm-paper]::before{
+ background:radial-gradient(ellipse at 57% 72%,transparent 37%,#08273555 100%),url(../assets/carmate-ocean-paper.svg) center/cover no-repeat;
+}
+body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-mode=dark-blue][data-p7-theme=cm-ocean]
+ #cockpit>.auto-stage[data-cm-grid][data-cm-paper]>:is(.auto-vehicle,.auto-media,.precision-home-clock,.auto-nav,.ah-reference-shortcuts,.pro-home-reference-card,.pro-home-open-map):not(.autohome-slot-custom){
+ background:linear-gradient(165deg,#184654ee,#124353ed 63%,#0c3848f5);
+ border-radius:clamp(19px,9.4vmin,55px);
+ border-color:#67929a99!important;
+}
+@media(orientation:portrait){
+ body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-ocean] #cockpit>.auto-stage[data-cm-grid]{
+  gap:clamp(5px,1.7vmin,10px);
+  grid-template-rows:repeat(3,minmax(0,.92fr)) repeat(4,minmax(0,.82fr)) repeat(3,minmax(0,.61fr)) repeat(2,minmax(0,.92fr))!important;
+ }
+}
+@media(orientation:portrait){
+ body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-mode=dark-blue][data-p7-theme=cm-ocean]
+  #cockpit>.auto-stage[data-cm-grid][data-cm-paper]{
+  --p7-surface:#114558;
+ }
+ body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-mode=dark-blue][data-p7-theme=cm-ocean]
+  #cockpit>.auto-stage[data-cm-grid][data-cm-paper]>:is(.auto-vehicle,.auto-media,.precision-home-clock,.auto-nav,.ah-reference-shortcuts,.pro-home-reference-card,.pro-home-open-map):not(.autohome-slot-custom){
+  background:linear-gradient(168deg,#16475aee,#06465cea 68%,#0d4455f3);
+ }
+}

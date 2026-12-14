@@ -29,6 +29,13 @@ const server=http.createServer(async(req,res)=>{
   if(clockFixture)cases.splice(0,cases.length,{...cases[0],checkExpiry:false},{...cases[3]});
   if(prayerFixture)cases.splice(0,cases.length,{...cases[1]},{...cases[2]});
   if(weatherFixture)cases.splice(0,cases.length,{...cases[1]},{...cases[2]});
+  const onlyTheme=process.env.TABLOH_CARMATE_THEME||'';
+  if(onlyTheme){
+   assert.ok(referenceLayouts['cm-'+onlyTheme]);
+   const matching=cases.filter(c=>c.theme===onlyTheme);
+   assert.ok(matching.length,'the selected theme has browser fixtures');
+   cases.splice(0,cases.length,...matching);
+  }
   const part=Number(process.env.TABLOH_TEST_PART||0),parts=Number(process.env.TABLOH_TEST_PARTS||1);
   assert.ok(Number.isSafeInteger(part)&&Number.isSafeInteger(parts)&&part>=0&&part<parts);
   for(const {w,h,lang,theme,mini,checkExpiry} of cases.filter((_,i)=>i%parts===part)){
@@ -92,7 +99,19 @@ const server=http.createServer(async(req,res)=>{
     const visual=getComputedStyle(el,'::before');return {display:visual.display,image:visual.backgroundImage};
    });
    if(paperOverride==='amoled')assert.equal(surfacePaper.display,'none');
-   if(!paperOverride)assert.ok(surfacePaper.image.includes('radial-gradient(')&&!surfacePaper.image.includes('url('),'active theme paper is procedural');
+   if(theme==='ocean'&&display==='dark-blue'&&!paperOverride){
+    assert.match(surfacePaper.image,/carmate-ocean-paper\.svg/,'Ocean loads the built-in local shoreline');
+    const radius=await stage.locator(':scope > .auto-media').evaluate(el=>parseFloat(getComputedStyle(el).borderTopLeftRadius));
+    assert.ok(radius>=30,'Ocean slots use the rounded reference profile');
+   }else{
+    assert.doesNotMatch(surfacePaper.image,/carmate-ocean-paper\.svg/,'personal, performance and AMOLED keep their original paper behavior');
+    if(!paperOverride)assert.ok(surfacePaper.image.includes('radial-gradient(')&&!surfacePaper.image.includes('url('),'other themes keep their own procedural paper');
+   }
+   if(theme==='ocean'&&w<h){
+    const height=await stage.evaluate(e=>e.clientHeight);
+    assert.ok(boxes[2].height/height>=.26&&boxes[2].height/height<.29,'Ocean top band should occupy about 27%');
+    assert.ok(boxes[0].height/height>=.16&&boxes[0].height/height<.21,'Ocean clock belongs to the shorter third band');
+   }
 
    const matte={
     'dark-blue':{'app-lime':'#181c18','app-silver':'#151517','app-emerald':'#102321','dark':'#111b2e','app-violet':'#18232f','app-rose':'#231e2c','signal':'#31191f','app-copper':'#231e1c','app-amber':'#2a1b11'},

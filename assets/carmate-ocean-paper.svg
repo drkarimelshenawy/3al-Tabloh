@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice">
+  <title>Original neutral Ocean dashboard decoration</title>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#eaa476"/><stop offset=".37" stop-color="#e5b598"/><stop offset=".73" stop-color="#6e7f9b"/><stop offset="1" stop-color="#3d6a83"/>
+    </linearGradient>
+    <linearGradient id="water" x1=".12" x2=".79" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#5c6280"/><stop offset=".25" stop-color="#487e90"/><stop offset=".52" stop-color="#087485"/><stop offset=".79" stop-color="#16847f"/><stop offset="1" stop-color="#1d5d62"/>
+    </linearGradient>
+    <linearGradient id="banks" x2=".9" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#8a5d50"/><stop offset=".72" stop-color="#a18061"/><stop offset="1" stop-color="#576c5c"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="600" fill="url(#sky)"/>
+  <path d="M0 135L80 96l69 41 42-25 71 48 95-27 54 18 43-12 54 27 117-36 48 20 62-35 65 19v110H0Z" fill="#496678" opacity=".65"/>
+  <path d="M0 236q160-22 304 9t246-21q114-50 250 13v363H0Z" fill="url(#water)"/>
+  <path d="M0 184C38 208 80 245 123 278S40 389 74 428c16 19 75 38 63 78S29 551 37 600H0ZM800 333c-48 30-91 69-115 122-18 44 35 77 2 145h113Z" fill="url(#banks)" opacity=".86"/>
+  <g fill="none" opacity=".34" stroke-linecap="round">
+    <path d="M45 300q110 20 204 14t221 8M131 390q82-16 192 4t237 9M168 477q201-30 389 6M105 538q237-37 547 4" stroke="#80d4c5" stroke-width="6"/>
+    <path d="M25 321q141 27 301 12t339 2M110 414q178-11 395 10M141 559q120-19 257-4t237-8" stroke="#195a72" stroke-width="4"/>
+  </g>
+</svg>
