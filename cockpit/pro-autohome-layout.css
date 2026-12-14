@@ -1140,3 +1140,37 @@ body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carma
   display:none!important;
  }
 }
+
+/* Alpine's portrait clock belongs on the leading side of its analog face.
+   Its original paper and wide card geometry stay unchanged. */
+@media(orientation:portrait){
+ body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-alpine] #cockpit>.auto-stage[data-cm-grid]{
+  gap:clamp(4px,1.6vmin,9px);
+  grid-template-rows:repeat(3,minmax(0,.93fr)) repeat(4,minmax(0,.78fr)) repeat(3,minmax(0,.74fr)) repeat(2,minmax(0,.9fr))!important;
+ }
+ body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-alpine]
+  #cockpit>.auto-stage[data-cm-grid]>.precision-home-clock:not(.autohome-slot-custom){
+  container-type:inline-size;grid-template-columns:minmax(0,1fr) auto;
+  grid-template-rows:auto auto auto;justify-items:start;gap:4px;
+ }
+ body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-alpine]
+  #cockpit>.auto-stage[data-cm-grid]>.precision-home-clock:not(.autohome-slot-custom) #time{
+  grid-area:1/1;font-size:clamp(22px,min(22cqi,12vmin),63px);
+ }
+ body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-alpine]
+  #cockpit>.auto-stage[data-cm-grid]>.precision-home-clock[data-pro-clock-seconds]:not(.autohome-slot-custom) #time{
+  font-size:clamp(12px,min(11.5cqi,6.5vmin),32px);
+ }
+ body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-alpine]
+  #cockpit>.auto-stage[data-cm-grid]>.precision-home-clock>#today{
+  grid-area:2/1;justify-self:start;text-align:start;
+ }
+ body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-alpine]
+  #cockpit>.auto-stage[data-cm-grid]>.precision-home-clock>.pro-home-secondary-clock{
+  grid-area:3/1;font-size:clamp(9px,7cqi,15px);white-space:nowrap;
+ }
+ body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-alpine]
+  #cockpit>.auto-stage[data-cm-grid]>.precision-home-clock>.pro-home-analog{
+  grid-area:1/2/4/3;inline-size:clamp(27px,min(23cqi,12vmin),66px);
+ }
+}

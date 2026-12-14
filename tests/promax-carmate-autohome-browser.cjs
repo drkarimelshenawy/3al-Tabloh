@@ -30,10 +30,10 @@ const server=http.createServer(async(req,res)=>{
   if(clockFixture){
    if(clockTheme==='app-carmate')cases.splice(0,cases.length,{...cases[0],checkExpiry:false},{...cases[3]});
    else{
-    assert.ok(['app-cockpit','summit','app-ice','app-ivory'].includes(clockTheme));
+    assert.ok(['app-cockpit','summit','app-ice','app-ivory','alpine'].includes(clockTheme));
     const wideCase={...cases[2],lang:'en',theme:clockTheme};
     const tallCase={...cases[1],theme:clockTheme};
-    cases.splice(0,cases.length,...(['app-ice','app-ivory'].includes(clockTheme)?[tallCase,wideCase]:[wideCase]));
+    cases.splice(0,cases.length,...(clockTheme==='alpine'?[tallCase]:['app-ice','app-ivory'].includes(clockTheme)?[tallCase,wideCase]:[wideCase]));
    }
   }
   if(prayerFixture)cases.splice(0,cases.length,{...cases[1]},{...cases[2]});
@@ -98,7 +98,7 @@ const server=http.createServer(async(req,res)=>{
    }
    assert.equal(await page.locator('[data-reference-card=prayer] .autohome-prayer-card').count(),1);
    const clock=page.locator('.precision-home-clock');
-   if((w>h&&['app-cockpit','summit'].includes(theme))||['app-ice','app-ivory'].includes(theme)){
+   if((w>h&&['app-cockpit','summit'].includes(theme))||['app-ice','app-ivory'].includes(theme)||(w<h&&theme==='alpine')){
     const sizes=await clock.evaluate(el=>{
      const digital=el.querySelector('#time'),analog=el.querySelector('.pro-home-analog');
      return {text:digital.textContent,client:digital.clientWidth,scroll:digital.scrollWidth,digital:digital.getBoundingClientRect().x,analog:analog.getBoundingClientRect().x};
@@ -145,6 +145,12 @@ const server=http.createServer(async(req,res)=>{
     if(w<h){
      const height=await stage.evaluate(e=>e.clientHeight);
      assert.ok(boxes[0].height/height>=.26&&boxes[0].height/height<.29,'Ice top band follows the tall reference: '+JSON.stringify([boxes[0],height,boxes[0].height/height]));
+    }
+   }
+   if(theme==='alpine'){
+    if(w<h){
+     const height=await stage.evaluate(e=>e.clientHeight);
+     assert.ok(boxes[0].height/height>=.26&&boxes[0].height/height<.29,'Alpine keeps the tall top band of its original');
     }
    }
    if(['app-ivory','lagoon'].includes(theme)){
