@@ -28,6 +28,15 @@ fs.cpSync(source, target, { recursive: true, filter: entry =>
 
 const page = path.join(target, 'index.html');
 let html = fs.readFileSync(page, 'utf8');
+// Operator-selected endpoint; no default remote backend, no runtime URL entry.
+const chatOrigin=process.env.TABLOH_CHAT_ORIGIN;
+if(chatOrigin){
+ const url=new URL(chatOrigin);
+ if(url.protocol!=='https:'||url.origin!==chatOrigin||!/^https:\/\/[A-Za-z0-9.-]+(?::[0-9]+)?$/.test(chatOrigin)||url.hostname==='localhost')throw Error('Invalid Tabloh Chat HTTPS origin');
+ if(!html.includes("connect-src 'self' "))throw Error('Missing CSP marker');
+ html=html.replace("connect-src 'self' ","connect-src 'self' "+chatOrigin+" ");
+ html=html.replace('</head>','<meta name="tabloh-chat-origin" content="'+chatOrigin+'"></head>');
+}
 
 const pwaScript = /<script\s+[^>]*src=["']assets\/pwa\.js(?:\?[^"']*)?["'][^>]*><\/script>/i;
 if (!pwaScript.test(html)) {

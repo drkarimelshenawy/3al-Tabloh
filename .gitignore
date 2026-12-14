@@ -25,3 +25,6 @@ android/captures/
 benchmarks/native-map/.gradle/
 benchmarks/native-map/build/
 benchmarks/native-map/local.properties
+
+# Tabloh Chat private server data
+/tabloh-chat-state/
