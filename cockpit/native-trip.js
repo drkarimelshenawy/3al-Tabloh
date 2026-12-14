@@ -104,7 +104,7 @@
   if(cap?.getPlatform?.()!=='android'||!cap.isPluginAvailable?.('TablohOfflineTrip'))return null;
   const plugin=root.TablohDriveNative?.plugin('TablohOfflineTrip')||cap.registerPlugin('TablohOfflineTrip');
   let state,refreshing,packages=[];
-  const cache=new WeakMap();
+  let cache=new WeakMap(),coverageVersion=null;
   const wifiKey='tabloh.offline-trip.wifi-only';
   let wifiOnly=false;
   try{wifiOnly=root.localStorage?.getItem(wifiKey)==='true';}catch{}
@@ -114,7 +114,17 @@
   }
 
   async function refresh(){
-   if(!refreshing)refreshing=plugin.info().then(info=>{state=info;packages=packagesOf(info);return state}).finally(()=>{refreshing=null});
+   if(!refreshing)refreshing=plugin.info().then(info=>{
+    const next=packagesOf(info);
+    // A bridge may refresh the coverage index under the same package ID.
+    // Progress-only responses keep memoized route checks, but changed tile rows do not.
+    let version=null;
+    try{version=JSON.stringify(next.map(pack=>[pack.id,profiles.map(profile=>pack.profiles[profile]?.coverageRows??null)]))}catch{}
+    if(version===null||version!==coverageVersion)cache=new WeakMap();
+    coverageVersion=version;
+    state=info;packages=next;
+    return state;
+   }).finally(()=>{refreshing=null});
    return refreshing;
   }
   async function observeExisting(){
@@ -143,7 +153,7 @@
     let cached=cache.get(points);
     if(!cached){cached={cover:new Map()};cache.set(points,cached)}
     return selectPack(packages,points,margin,(rows,path,padding,id,profile)=>{
-     // Coverage is immutable for an ID; do not walk the route on each progress poll.
+     // Do not walk the route on each progress-only poll; refresh invalidates changed indexes.
      const key=id+':'+profile+':'+padding;
      if(!cached.cover.has(key))cached.cover.set(key,covers(rows,path,padding));
      return cached.cover.get(key);

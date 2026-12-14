@@ -141,3 +141,28 @@ test('explicit missing maps or shared roads override aggregate installed status 
  assert.equal((await bridge.route(...route,false,{route:r=>r,meters:()=>0}))[0].area,'ready');
  assert.deepEqual(calls,['ready']);
 });
+
+test('same package ID can gain or lose real coverage without cached route offers leaking across refresh',async()=>{
+ let index={},reads=0,received=0;
+ const source=new Proxy(route,{get(target,key,receiver){
+  if(key===Symbol.iterator)reads++;
+  return Reflect.get(target,key,receiver);
+ }});
+ const plugin={
+  async info(){return {packages:{corridor:pack('corridor','balanced',300,received,false,structuredClone(index))}};},
+  async download(){},async pause(){}
+ };
+ const bridge=await new Promise(resolve=>{
+  const instance=connect({getPlatform:()=> 'android',isPluginAvailable:()=>true,registerPlugin:()=>plugin},()=>resolve(instance));
+ });
+ const refresh=()=>bridge.download(new AbortController().signal,()=>{},'balanced',false,'corridor');
+ assert.equal(bridge.plan(source,1500),null);
+ index=rows;await refresh();
+ assert.equal(bridge.plan(source,1500)?.bytes,300);
+ const before=reads;
+ received=100;await refresh();
+ assert.equal(bridge.plan(source,1500)?.bytes,200);
+ assert.equal(reads,before,'a progress-only refresh need not re-walk route coordinates');
+ index={};await refresh();
+ assert.equal(bridge.plan(source,1500),null,'same ID must not keep a stale positive offer');
+});
