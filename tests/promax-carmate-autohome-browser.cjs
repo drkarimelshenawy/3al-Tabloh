@@ -30,10 +30,10 @@ const server=http.createServer(async(req,res)=>{
   if(clockFixture){
    if(clockTheme==='app-carmate')cases.splice(0,cases.length,{...cases[0],checkExpiry:false},{...cases[3]});
    else{
-    assert.ok(['app-cockpit','summit','app-ice','app-ivory','alpine'].includes(clockTheme));
+    assert.ok(['app-cockpit','summit','app-ice','app-ivory','alpine','signal'].includes(clockTheme));
     const wideCase={...cases[2],lang:'en',theme:clockTheme};
     const tallCase={...cases[1],theme:clockTheme};
-    cases.splice(0,cases.length,...(clockTheme==='alpine'?[tallCase]:['app-ice','app-ivory'].includes(clockTheme)?[tallCase,wideCase]:[wideCase]));
+    cases.splice(0,cases.length,...(clockTheme==='alpine'?[tallCase]:['app-ice','app-ivory','signal'].includes(clockTheme)?[tallCase,wideCase]:[wideCase]));
    }
   }
   if(prayerFixture)cases.splice(0,cases.length,{...cases[1]},{...cases[2]});
@@ -98,7 +98,7 @@ const server=http.createServer(async(req,res)=>{
    }
    assert.equal(await page.locator('[data-reference-card=prayer] .autohome-prayer-card').count(),1);
    const clock=page.locator('.precision-home-clock');
-   if((w>h&&['app-cockpit','summit'].includes(theme))||['app-ice','app-ivory'].includes(theme)||(w<h&&theme==='alpine')){
+   if((w>h&&['app-cockpit','summit'].includes(theme))||['app-ice','app-ivory','signal'].includes(theme)||(w<h&&theme==='alpine')){
     const sizes=await clock.evaluate(el=>{
      const digital=el.querySelector('#time'),analog=el.querySelector('.pro-home-analog');
      return {text:digital.textContent,client:digital.clientWidth,scroll:digital.scrollWidth,digital:digital.getBoundingClientRect().x,analog:analog.getBoundingClientRect().x};
@@ -110,8 +110,8 @@ const server=http.createServer(async(req,res)=>{
    const metrics=await stage.evaluate(e=>({cols:getComputedStyle(e).gridTemplateColumns.split(/\s+/).map(parseFloat),width:e.clientWidth,scroll:e.scrollWidth}));
    assert.equal(metrics.cols.length,12,'reference tracks may not fall into implicit columns');
    assert.ok(metrics.cols.every(w=>w>0),'reference tracks cannot collapse into implicit zero-width columns');
-   if(w>h&&['app-cockpit','summit','app-ivory'].includes(theme)){
-    const groups=theme==='summit'?[4,4,4]:[3,5,4], expectedShare={'app-cockpit':.205,summit:.257,'app-ivory':.280}[theme];
+   if(w>h&&['app-cockpit','summit','app-ivory','signal'].includes(theme)){
+    const groups=theme==='summit'?[4,4,4]:[3,5,4], expectedShare={'app-cockpit':.205,summit:.257,'app-ivory':.280,signal:.202}[theme];
     const total=metrics.cols.reduce((x,y)=>x+y,0);
     const left=metrics.cols.slice(0,groups[0]).reduce((x,y)=>x+y,0)/total;
     assert.ok(Math.abs(left-expectedShare)<.01,theme+' must match the reference utility bay width: '+left);
@@ -138,6 +138,15 @@ const server=http.createServer(async(req,res)=>{
     const paint=theme==='app-cockpit'?/rgb\(209, 109, 72\)/:/rgb\(117, 141, 193\)/;
     if(!paperOverride&&display==='dark-blue')assert.match(surfacePaper.image,paint);
     else assert.doesNotMatch(surfacePaper.image,paint,'theme paper must not replace personal, performance or AMOLED');
+   }
+   if(theme==='signal'){
+    const gauge=await stage.locator('.pro-home-reference-speed').evaluate(el=>{
+     const tick=getComputedStyle(el,'::after'), ink=el.querySelector('strong').getBoundingClientRect();
+     return {ticks:tick.backgroundImage,transform:tick.transform,valueBelow:ink.top>=el.getBoundingClientRect().top+parseFloat(tick.top)+parseFloat(tick.height)-1};
+    });
+    assert.match(gauge.ticks,/repeating-linear-gradient/);
+    assert.notEqual(gauge.transform,'none','Signal uses the slanted reference segments');
+    assert.ok(gauge.valueBelow,'the live number must not overlap the decorative segments');
    }
    if(theme==='app-ice'){
     if(!paperOverride&&display==='light')assert.match(surfacePaper.image,/rgb\(146, 168, 207\)/);
