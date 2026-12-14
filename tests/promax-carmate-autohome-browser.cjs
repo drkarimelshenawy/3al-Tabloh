@@ -36,7 +36,11 @@ const server=http.createServer(async(req,res)=>{
     cases.splice(0,cases.length,...(clockTheme==='alpine'?[tallCase]:['app-ice','app-ivory','signal','app-ruby'].includes(clockTheme)?[tallCase,wideCase]:[wideCase]));
    }
   }
-  if(prayerFixture)cases.splice(0,cases.length,{...cases[1]},{...cases[2]});
+  if(prayerFixture){
+   const theme=process.env.TABLOH_CARMATE_THEME||'app-carmate';
+   assert.ok(referenceLayouts['cm-'+theme]);
+   cases.splice(0,cases.length,{...cases[1],theme},{...cases[2],theme});
+  }
   if(weatherFixture)cases.splice(0,cases.length,{...cases[1]},{...cases[2]});
   const onlyTheme=process.env.TABLOH_CARMATE_THEME||'';
   if(onlyTheme){
@@ -347,6 +351,12 @@ const server=http.createServer(async(req,res)=>{
     const titleBox=await idle.locator('#autoTrack').boundingBox();
     assert.ok(titleBox&&idleBox&&titleBox.y>=idleBox.y-1&&titleBox.y+titleBox.height<=idleBox.y+idleBox.height+1,'idle title must not be clipped out of its card');
     assert.ok(sourceBox&&sourceBox.width>=44&&sourceBox.height>=44);
+    if(theme==='aurora'&&display==='dark-blue'&&!paperOverride){
+     const playBox=await idle.locator('[data-auto-action=play]').boundingBox();
+     assert.ok(playBox&&playBox.width>=44&&playBox.height>=44);
+     assert.ok(await idle.locator(':scope > header').isVisible());
+     assert.ok(sourceBox.x>=playBox.x+playBox.width-1,'Aurora separates source and playback actions');
+    }
     if(w<h){
      const playBox=await idle.locator('[data-auto-action=play]').boundingBox();
      assert.ok(await idle.locator(':scope > header').isVisible(),'portrait idle media keeps its real heading');
