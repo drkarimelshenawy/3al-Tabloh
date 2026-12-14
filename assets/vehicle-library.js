@@ -5,8 +5,8 @@
  const sedan=Object.freeze({id:'mint-sedan-v1',kind:'car',make:null,model:null,
   source:'https://mint.gg/free-3d-models/realistic-modern-car',license:'CC0-1.0',
   file:'mint-sedan.glb',bytes:1881256,sha256:'f9ff19ad40c8a066aa0575dc37795ea4697f9d066098d2f56a6afaedd918542a'});
- const {shapes,art,packs}=root.TablohIntake||{shapes:[],art:[],packs:[]};
- const models=Object.freeze([sedan,...shapes]);
+ const {art,packs}=root.TablohIntake||{shapes:[],art:[],packs:[]};
+ const models=Object.freeze([sedan]);
  const norm=s=>String(s||'').normalize('NFKC').trim().toLowerCase();
  const kind=v=>v?.vehicleKind||'car';
  const key=v=>'tabloh:garage:3d:'+JSON.stringify([v?.id||'',kind(v),norm(v?.make),norm(v?.model)]);
@@ -49,23 +49,42 @@
   return entry.sizes.map(size=>{const start=offset;offset+=size;return data.slice(start,offset)})
  }
  async function picture(v,shape){
+  if(!v||kind(v)!=="car")return null;
+  shape=({hatchback:"hatch",microbus:"van"})[shape]||shape;
   const item=artwork(v)||art.find(a=>a.id==='body-'+(shape==='sports'?'coupe':shape));
   if(!item)return null;
   const images=await Promise.all((await slices(item,true)).map(data=>createImageBitmap(new Blob([data],{type:'image/webp'}))));
   const [base,second,third]=images;
+  const aligned=img=>img&&img.width===w&&img.height===h;
   const mask=(!item.my||item.mask)?second:null,black=third||(!mask&&second);
   const canvas=document.createElement('canvas'),w=canvas.width=base.width,h=canvas.height=base.height;
   const ctx=canvas.getContext('2d',{willReadFrequently:true});
   const read=img=>{ctx.clearRect(0,0,w,h);ctx.drawImage(img,0,0,w,h);return ctx.getImageData(0,0,w,h)};
-  const pixels=read(base),paint=mask&&read(mask).data,dark=black&&read(black).data;
+  const pixels=read(base),paint=aligned(mask)&&read(mask).data,dark=aligned(black)&&read(black).data;
   images.forEach(img=>img.close());
-  let last=null;
+  let last;
+  ctx.putImageData(pixels,0,0);
   return {item,tintable:!!paint||!!dark,draw(color){
+   if(!color){if(last)ctx.putImageData(pixels,0,0);last=null;return canvas}
    if(color===last)return canvas;
    const out=ctx.createImageData(w,h);out.data.set(pixels.data);
    const rgb=[1,3,5].map(i=>parseInt(color.slice(i,i+2),16)/255);
    if(paint||dark)for(let i=0;i<out.data.length;i+=4){
-    const a=paint?(item.my?paint[i]:paint[i+3])/255:1;
+    // MyCar Pro classes3.dex VehiclePaint.decode/apply/blend. The bundled
+    // same-size masked originals use the 216 luminance reference.
+    if(item.my&&paint){
+     const r=pixels.data[i],g=pixels.data[i+1],b=pixels.data[i+2];
+     const y=(54*r+183*g+19*b)/256;
+     const unit=n=>Math.min(1,Math.max(0,n));
+     const weight=paint[i+2]/255*unit((73-Math.max(r,g,b)+Math.min(r,g,b))/43)*unit((y-22)/32);
+     for(let c=0;c<3;c++){
+      const value=pixels.data[i+c];
+      const target=Math.min(255,rgb[c]*255*y/216+Math.max(0,y-225)*.55);
+      out.data[i+c]=Math.round(value+(target-value)*weight)
+     }
+     continue
+    }
+    const a=paint?paint[i+3]/255:1;
     for(let c=0;c<3;c++){
      const x=pixels.data[i+c],low=dark?dark[i+c]:x*.09;
      out.data[i+c]=x*(1-a)+a*(low+(x-low)*rgb[c])
@@ -85,26 +104,38 @@
    const id=card.querySelector('button[data-view]')?.dataset.view;
    if(!id||card.querySelector('[data-garage-model]'))continue;
    const button=document.createElement('button');button.type='button';button.dataset.garageModel=id;
-   button.textContent=ar?'مكتبة 3D · السيارة النشطة':'3D library · active car';
-   const select=document.createElement('select');
-   select.setAttribute('aria-label',ar?'هيكل توضيحي':'Illustrative body');
-   const labels=['سيدان Mint','سيدان','ستيشن','هاتشباك','بيك أب','رياضية','SUV','فان'];
-   models.forEach((m,i)=>select.add(new Option(ar?labels[i]:m.shape||'Mint sedan',m.id)));
-   select.onclick=e=>e.stopPropagation();
+   
+   const preview=document.createElement('button');preview.type='button';
+   preview.textContent=ar?'الصورة الأصلية':'Original image';
+   preview.onclick=async e=>{
+    e.stopPropagation();preview.disabled=true;
+    try{
+     const v=await active();
+     if(v?.id!==id){preview.textContent=ar?'فعّل المركبة أولًا':'Select this vehicle first';return}
+     const image=await picture(v,v.garajShape);
+     if(!image){preview.textContent=ar?'لا توجد صورة مطابقة':'No matching artwork';return}
+     if(!card.isConnected||card.querySelector('button[data-view]')?.dataset.view!==id)return;
+     const canvas=image.draw(null);canvas.style.cssText='display:block;max-width:100%;height:auto;margin:auto';
+     card.querySelector('[data-original-art]')?.remove();
+     canvas.dataset.originalArt=image.item.id;card.append(canvas);
+     preview.textContent=image.item.my?'MyCar Pro':'CarMate'
+    }catch{preview.textContent=ar?'أعد المحاولة':'Retry'}finally{preview.disabled=false}
+   };
+   button.textContent=ar?'Mint · مجسم منفصل':'Mint · separate demo';
    button.onclick=async e=>{
     e.stopPropagation();button.disabled=true;
     try{
      const v=await active();
      if(v?.id!==id||kind(v)!=='car'){button.textContent=ar?'اختار سيارة نشطة أولًا':'Select an active car first';return}
-     const target=models[select.selectedIndex],remove=selected(v)===target;
+     const target=sedan,remove=selected(v)===target;
      const prompt=remove?(ar?'إلغاء ربط المجسم التوضيحي؟':'Unlink illustrative model?'):(ar?'ربط هيكل توضيحي وتنزيله للاستخدام دون إنترنت؟':'Link and download illustrative body?');
      if(!confirm([v.make,v.model].filter(Boolean).join(' ')+' — '+prompt))return;
      await choose(v,remove?null:target);
-     if(!remove)await picture(v,target.shape||'sedan').catch(()=>null);
-     button.textContent=remove?'3D · AutoHome':(ar?'تم الربط · ':'Linked · ')+select.selectedOptions[0].text
+     
+     button.textContent=remove?'3D · AutoHome':(ar?'تم الربط · ':'Linked · ')+ 'Mint'
     }catch{button.textContent=ar?'تعذّر الحفظ · أعد المحاولة':'Save failed · retry'}finally{button.disabled=false}
    };
-   card.append(select,button)
+   card.append(preview,button)
   }
  }
  root.TablohModels=Object.freeze({models,active,selected,choose,bytes,decorate,picture,artwork})

@@ -170,107 +170,27 @@
   function safe(){return canEdit({unsafe:doc.hidden||body.dataset.drivingSafety==='active',active:navActive||tripActive,speed:Date.now()-at<=5000?kmh:null})}
   const entry=btn(t('تصميم الشاشة الرئيسية','Home layout'),'pro-home-entry');
   settings.prepend(entry);
-  // Original illustrative coupe. Coordinates in metres: nose +X, up +Y.
-  function drawCoupe(canvas,yaw,zoom,paint,spin,lite,mil){
-   const ctx=canvas.getContext('2d');
-   if(!ctx)return;
-   const w=canvas.width,h=canvas.height,s=Math.min(w/5.6,h/2.95)*zoom;
-   const cos=Math.cos,sin=Math.sin,c=cos(yaw),q=sin(yaw);
-   let mirror=1;
-   const project=([x,y,z])=>[(x*q-z*c)*s+w/2,h*.68+((x*c+z*q)*.26-y*.965*mirror)*s];
-   const line=(pts,fill,stroke,width=1)=>{
-    ctx.beginPath();pts.forEach((p,i)=>ctx[i?'lineTo':'moveTo'](...project(p)));
-    if(fill){ctx.closePath();ctx.fillStyle=fill;ctx.fill()}
-    if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.stroke()}
-   };
-   const tint=k=>'rgb('+[1,3,5].map(i=>Math.min(255,Math.round(parseInt(paint.slice(i,i+2),16)*k+Math.max(0,k-1)*105))).join(',')+')';
-   const grad=(top,bottom,...colors)=>{
-    const g=ctx.createLinearGradient(0,h*.68-top*s,0,h*.68-bottom*s);
-    colors.forEach((v,i)=>g.addColorStop(i/(colors.length-1),v));return g
-   };
-   ctx.clearRect(0,0,w,h);
-   const wheel=(x,side)=>{
-    const circle=(r,z,offset=0,n=lite?18:48)=>Array.from({length:n},(_,i)=>{
-     const a=offset+i*2*Math.PI/n;return [x+r*cos(a),.355+r*sin(a),side*z]
-    });
-    line(circle(.36,.8),'#060a10');
-    line(circle(.355,.946),'#10141c','#252b38',s*.025);
-    line(circle(.263,.952),'#151c28','#a1afbd',s*.019);
-    line(circle(.19,.953),'#45505e');
-    for(let j=0;j<10;j++){
-     const point=(r,d)=>[x+r*cos(spin+j*Math.PI/5+d),.355+r*sin(spin+j*Math.PI/5+d),side*.956];
-     line([point(.055,0),point(.253,.03),point(.253,.17),point(.055,.45)],j%2?'#879aae':'#d6e2eb')
-    }
-    line(circle(.066,.96),'#172331','#98afbd',s*.012)
-   };
-   const side=q>=0?1:-1;
-   const profile=[[-2.22,.42,.72],[-2.17,.81,.81],[-1.87,.94,.89],[-1.57,.98,.92],[-.98,1.36,.75],[-.7,1.43,.71],[.26,1.42,.7],[.48,1.35,.73],[1.16,.93,.89],[1.72,.86,.92],[2.13,.72,.85],[2.23,.51,.78]];
-   const rim=(i,z)=>{const [x,y,b]=profile[i];return [x,y,b*z]};
-   const belt=(i,z)=>[profile[i][0],Math.min(profile[i][1]-.04,.94-.046*profile[i][0]),z*Math.min(.91,profile[i][2]+.17)];
-   function model(){
-    for(const x of [-1.42,1.44])wheel(x,-side);
-    const end=c>0?1:-1;
-    const face=(x,y,z)=>[x*end,y,z];
-    const shell=profile.map((_,i)=>belt(i,side));
-    line([...shell,[2.16,.21,side*.79],[-2.12,.21,side*.81]],grad(1.15,-.1,tint(1.4),tint(.92),tint(.48),tint(1.1),tint(.24)));
-    line(shell,null,tint(1.48),s*.014);
-    line([[-1.12,.29,.93*side],[.99,.29,.93*side],[1.22,.21,.9*side],[-1.2,.21,.9*side]],'#101a27');
-    for(const x of [-.45,.91]){
-     line([[x,.88,.92*side],[x-.06,.36,.93*side]],null,'#07162688',s*.008);
-     line([[x-.26,.81,.93*side],[x-.1,.81,.93*side]],null,'#d2e3eb',s*.018)
-    }
-    for(let k=0;k<profile.length-1;k++){
-     const i=c>0?k:profile.length-2-k,j=i+1;
-     const glass=i===7||i===3;
-     line([rim(i,-1),rim(i,1),rim(j,1),rim(j,-1)],glass?grad(1.56,.61,'#a8cbde','#304969','#091424'):grad(1.7,.4,tint(1.45),tint(1),tint(1.38),tint(.65)),tint(.85),.65);
-     line([rim(i,side),rim(j,side),belt(j,side),belt(i,side)],i>=3&&i<=7?grad(1.57,.73,'#9eafc7','#253b50','#09111d'):tint(.96),'#233248',.65)
-    }
-    line([rim(5,side),belt(5,side)],null,'#121925',s*.05);
-    line(profile.slice(3,9).map((_,i)=>rim(i+3,side)),null,tint(1.48),s*.028);
-    line([belt(3,side),belt(8,side)],null,'#c0d0df',s*.012);
-    const n=end>0?11:0;
-    line([rim(n,-1),rim(n,1),face(2.15,.2,.8),face(2.15,.2,-.8)],tint(.56));
-    line([face(2.24,.47,-.49),face(2.24,.47,.49),face(2.2,.24,.61),face(2.2,.24,-.61)],'#080f1b','#52677e',s*.013);
-    for(const z of [-1,1]){
-     line([face(2.12,.7,.84*z),face(2.22,.56,.34*z),face(2.22,.52,.63*z),face(2.16,.59,.82*z)],'#0a1421');
-     line([face(2.12,.69,.84*z),face(2.22,.56,.42*z)],null,end>0?'#daffff':'#ff4559',s*.034);
-     line([[.8,1,.83*z],[.68,1.04,1.08*z],[.62,.96,1.09*z],[.82,.92,.88*z]],tint(.86),'#102039',1)
-    }
-    for(const x of [-1.42,1.44])wheel(x,side);
-   }
-   if(!lite){
-    ctx.save();mirror=-.55;ctx.globalAlpha=.12;model();mirror=1;ctx.restore()
-   }
-   ctx.save();ctx.translate(w/2,h*.71);ctx.scale(1,.2);
-   const shadow=ctx.createRadialGradient(0,0,0,0,0,s*2.6);
-   shadow.addColorStop(0,'#000b');shadow.addColorStop(1,'#0000');ctx.fillStyle=shadow;
-   ctx.fillRect(-3*s,-3*s,6*s,6*s);ctx.restore();model();
-   if(mil){
-    const [a,b]=project([1.46,.94,0]);ctx.fillStyle='#ffba47';ctx.beginPath();ctx.arc(a,b,13,0,Math.PI*2);ctx.fill();
-    ctx.font='bold 18px sans-serif';ctx.textAlign='center';ctx.fillStyle='#191b23';ctx.fillText('!',a,b+6)
-   }
-  }
   function installVehicleStudio(){
-   const open=btn(t('عرض السيارة · 3D','Vehicle · 3D'),'pro-home-entry');
+   const open=btn(t('عرض المركبة','Vehicle preview'),'pro-home-entry');
    open.dataset.vehicleStudio='';settings.append(open);
    const view=make('dialog','vehicle-studio'),top=make('div',''),title=make('strong','');
-   const close=btn('×'),tag=make('span','',t('مجسم توضيحي عام','Illustrative coupe'));
+   const close=btn('×'),tag=make('span','','');
    close.setAttribute('aria-label',t('إغلاق','Close'));
    view.setAttribute('aria-label',open.textContent);
    const canvas=make('canvas',''),metrics=make('div',''),controls=make('div',''),hint=make('div','');
    const color=make('input',''),lite=make('input',''),label=make('label','');
-   color.type='color';color.setAttribute('aria-label',t('لون المجسم','Paint'));
+   color.type='color';color.setAttribute('aria-label',t('لون السيارة','Paint'));
    lite.type='checkbox';lite.checked=root.navigator.deviceMemory<=4||root.navigator.hardwareConcurrency<=4||root.matchMedia('(prefers-reduced-motion: reduce)').matches;
    label.append(lite,t(' خفيف',' Lite'));
-   const minus=btn('−'),plus=btn('+'),reset=btn('¾');
-   controls.append(minus,reset,plus,color,label);top.append(title,close);
+   const minus=btn('−'),plus=btn('+'),reset=btn('1×'),original=btn(t('الأصل','Original'));
+   controls.append(minus,reset,plus,color,original,label);top.append(title,close);
    const asset=btn(t('تنزيل سيدان توضيحية · 1.9 MB','Get illustrative sedan · 1.9 MB'),'pro-home-entry');
    asset.dataset.sedan='';asset.style.cssText='display:block;margin:5px auto;min-height:44px;max-width:100%;font-size:13px';
    view.append(top,tag,canvas,metrics,controls,hint,asset);body.append(view);
    view.style.cssText='margin:auto;width:min(94vw,940px);max-height:96dvh;overflow:auto;padding:clamp(10px,2vmin,24px);box-sizing:border-box;border:1px solid #94accc55;border-radius:24px;background:var(--p7-bg,#101927);color:var(--p7-text,#eff7ff);text-align:center;box-shadow:0 24px 90px #0008';
    for(const row of [top,metrics,controls])row.style.cssText='display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px';
    top.style.justifyContent='space-between';
-   for(const el of [close,minus,reset,plus,color,label])el.style.cssText='display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;border:1px solid #8da3bf66;border-radius:14px;background:#869fc51c;color:inherit;font:inherit;padding:4px 10px;box-sizing:border-box';
+   for(const el of [close,minus,reset,plus,color,original,label])el.style.cssText='display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;border:1px solid #8da3bf66;border-radius:14px;background:#869fc51c;color:inherit;font:inherit;padding:4px 10px;box-sizing:border-box';
    color.style.width='54px';lite.style.width='18px';
    canvas.style.cssText='display:block;width:100%;height:clamp(130px,min(43dvh,53vw),450px);background:radial-gradient(ellipse at 50% 72%,color-mix(in srgb,var(--p7-accent,#61d5ed) 26%,transparent),transparent 68%);touch-action:none';
    metrics.style.marginBlock='0 8px';hint.style.cssText='font-size:13px;margin-top:6px;opacity:.82';
@@ -281,14 +201,9 @@
    const key=()=>KEY+':studio:'+encodeURIComponent(id);
    let engine=null,epoch=0,busy=false,photo=null;
    const library=root.TablohModels;
-   let picture=null,modelName='';
-   const selector=make('select','');
-   selector.dataset.bodyStyle='';selector.setAttribute('aria-label',t('هيكل توضيحي','Illustrative body'));
-   for(const m of library?.models||[])selector.add(new Option(m.shape?'Horizon · '+m.shape:'Mint · sedan',m.id));
-   selector.style.cssText='max-width:45%;min-height:44px;background:#162338;color:white;border-radius:12px;padding:5px';
-   const row=make('div','');row.style.cssText='display:flex;align-items:center;justify-content:center;gap:8px';
-   asset.style.margin='4px 0';view.append(row);row.append(selector,asset);
-   selector.onchange=()=>{if(parked()&&!busy)void loadAsset(true)};
+   let picture=null;
+   let painted=false;
+   original.onclick=()=>{if(parked()){painted=false;dirty=true;sync()}};
    async function loadAsset(request){
     const token=++epoch;
     busy=true;asset.disabled=true;
@@ -297,27 +212,23 @@
      const v=id?await library.active():null;
      if(!current()||id&&v?.id!==id)return;
      if(v)title.textContent=[v.make,v.model,v.year].filter(Boolean).join(' ')||t('المركبة النشطة','Active vehicle');
-     const m=request?library.models[selector.selectedIndex]:library.selected(v);
-     if(m){
-      selector.value=m.id;
-      if(m.shape)asset.textContent=t('عرض ثلاثي الأبعاد','Show 3D')
+     const m=request?library.models[0]:null;
+     const style=v?.garajShape;
+     if(v?.photoData&&/^data:image\/(?:jpeg|png|webp);base64,/i.test(v.photoData)&&!photo){
+      const image=new Image();image.src=v.photoData;await image.decode();if(!current())return;photo=image
      }
-     const style=m?.shape||(m?'sedan':v?.garajShape);
      const personal=photo?.src?.startsWith('data:');
-     const art=personal?null:await library.picture(v,style).catch(()=>null);
+     const art=personal||!v?null:await library.picture(v,style).catch(()=>null);
      if(!current())return;
      picture=art;dirty=true;
-     if(lite.checked&&!request)return;
-     if(!m)return;
-     if(request&&!parked())return;
-     const data=request?await library.choose(v,m):await library.bytes(m);
+     if(!m||!parked())return;
+     const data=await library.bytes(m,true);
      if(!current())return;
      const module=await import('./vehicle-three.mjs');
      if(!current())return;
      const next=await module.create(data,m.id==='mint-sedan-v1');
      if(!current()){next.dispose();return}
-     if(lite.checked&&!request){next.dispose();return}
-     engine?.dispose();engine=next;modelName=m.shape?("Horizon · "+m.shape):"Mint";lite.checked=false;dirty=true;
+     engine?.dispose();engine=next;lite.checked=false;dirty=true;
      asset.textContent=t('استخدام العرض الخفيف','Use light preview')
     }catch{
      if(current()){engine?.dispose();engine=null;dirty=true;asset.textContent=t('تعذّر العرض · إعادة المحاولة','Preview failed · retry')}
@@ -331,13 +242,20 @@
     if(!view.open)return;
     if(doc.hidden||owner()!==id||body.dataset.drivingSafety==='active'){view.close();return}
     const idle=parked();
-    asset.disabled=selector.disabled=!library||!idle||busy;
-    if((picture?!picture.tintable:photo)&&(!engine||lite.checked))color.disabled=true;
-    if(engine)asset.textContent=lite.checked?t('عرض ثلاثي الأبعاد','Show 3D'):t('استخدام العرض الخفيف','Use light preview');
-    tag.textContent=engine&&!lite.checked?t('هيكل توضيحي · ','Illustrative body · ')+modelName:picture?(picture.item.my?'MyCar · ':'CarMate · ')+(picture.item.names?.[0]||picture.item.shape):photo?t('صورة الجراج','Garage image'):t('مجسم توضيحي عام','Illustrative coupe');
-    for(const el of [minus,plus,reset,color,lite])el.disabled=!idle;
+    asset.disabled=!library||!idle||busy;
+    const demo=engine&&!lite.checked;
+    const available=demo||picture||photo?.naturalWidth;
+    label.style.display=engine?'inline-flex':'none';
+    asset.textContent=demo?t('العودة للصورة','Back to image'):t('تجربة Mint المنفصلة · 1.9 MB','Separate Mint demo · 1.9 MB');
+    tag.textContent=demo?t('سيدان توضيحية · Mint','Illustrative sedan · Mint'):picture?(picture.item.my?'MyCar Pro · ':'CarMate · ')+(picture.item.names?.[0]||t('نوع الهيكل','Body style')):photo?.naturalWidth?t('صورة الجراج','Garage photo'):busy?t('جارٍ التحميل','Loading'):t('لا توجد صورة مطابقة','No matching image');
+    for(const el of [minus,plus,reset,color,lite,original])el.disabled=!idle;
+    for(const el of [minus,plus,reset])el.hidden=!available;
+    original.style.display=!demo&&picture?.tintable?'inline-flex':'none';
+    color.disabled=!idle||!demo&&!picture?.tintable;
+    color.style.display=demo||picture?.tintable?'inline-flex':'none';
+    canvas.style.display=available?'block':'none';
     if(!idle){drag=null;if(zoom!==1||angle!==.86){zoom=1;angle=.86;dirty=true}}
-    hint.textContent=idle?t('اسحب للدوران · استخدم + و− للتكبير والتصغير','Drag to orbit · use + and − to zoom'):t('التحكم متاح بعد تأكيد التوقف','Controls require a verified stop');
+    hint.textContent=idle&&!demo?'':idle?t('اسحب للدوران · استخدم + و− للتكبير والتصغير','Drag to orbit · use + and − to zoom'):t('التحكم متاح بعد تأكيد التوقف','Controls require a verified stop');
     const now=Date.now(),lines=[];
     if(id&&session?.connected===true&&session.vehicleId===id&&Array.isArray(session.rows)){
      for(const [pid,name,unit,min,max] of [['2F',t('وقود','Fuel'),'%',0,100],['05',t('تبريد','Coolant'),'°C',-40,215],['42',t('جهد ECU','ECU'),'V',0,65.535]]){
@@ -355,7 +273,7 @@
    }
    function render(time){
     raf=0;if(!view.open||doc.hidden)return;
-    const moving=(!(photo||picture)||engine)&&!lite.checked&&kmh>0&&Date.now()-at<=5000;
+    const moving=engine&&!lite.checked&&kmh>0&&Date.now()-at<=5000;
     if(engine&&moving&&time-last<32){raf=root.requestAnimationFrame(render);return}
     if(moving&&last){spin=(spin-Math.min(80,time-last)*kmh/3600/.355)%(Math.PI*2);dirty=true}
     last=time;
@@ -369,12 +287,12 @@
       engine.draw(ctx,w,h,angle,zoom,color.value,spin,body.dataset.p7Mode==='light',style.getPropertyValue('--p7-accent').trim());
       if(warning){ctx.fillStyle='#ffbe47';ctx.font='bold 24px sans-serif';ctx.fillText('!',w*.5,h*.18)}
      }else if(picture){
-      const img=picture.draw(color.value),k=Math.min(w/img.width,h/img.height)*zoom;
+      const img=picture.draw(painted?color.value:null),k=Math.min(w/img.width,h/img.height)*zoom;
       ctx.clearRect(0,0,w,h);ctx.drawImage(img,(w-img.width*k)/2,(h-img.height*k)/2,img.width*k,img.height*k)
      }else if(photo?.naturalWidth){
       const k=Math.min(w/photo.naturalWidth,h/photo.naturalHeight)*zoom;
       ctx.clearRect(0,0,w,h);ctx.drawImage(photo,(w-photo.naturalWidth*k)/2,(h-photo.naturalHeight*k)/2,photo.naturalWidth*k,photo.naturalHeight*k)
-     }else drawCoupe(canvas,angle,zoom,color.value,spin,lite.checked,warning>0);
+     }else ctx.clearRect(0,0,w,h);
      dirty=false
     }
     if(moving)raf=root.requestAnimationFrame(render)
@@ -387,19 +305,19 @@
     let saved='';try{saved=root.localStorage.getItem(key())}catch{}
     color.value=/^#[a-f0-9]{6}$/i.test(saved)?saved:'#298ac4';
     busy=false;
-    selector.selectedIndex=0;picture=null;
-    photo=id?card.querySelector('img.garage-photo'):null;
+    painted=false;picture=null;
+    photo=id?card.querySelector('img.garage-photo[src^="data:image/"]'):null;
     asset.textContent=t('تنزيل سيدان توضيحية · 1.9 MB','Get illustrative sedan · 1.9 MB');
-    view.showModal();if(library)void loadAsset(false);sync();timer=root.setInterval(sync,250)
+    view.showModal();if(library&&id)void loadAsset(false);sync();timer=root.setInterval(sync,250)
    };
    close.onclick=()=>view.close();
    view.onclose=()=>{epoch++;busy=false;engine?.dispose();engine=null;picture=null;photo=null;root.clearInterval(timer);root.cancelAnimationFrame(raf);raf=0;drag=null;dirty=true;delete metrics.dataset.lines};
-   canvas.onpointerdown=e=>{if(parked()){drag=[e.pointerId,e.clientX,angle];canvas.setPointerCapture(e.pointerId)}};
+   canvas.onpointerdown=e=>{if(engine&&!lite.checked&&parked()){drag=[e.pointerId,e.clientX,angle];canvas.setPointerCapture(e.pointerId)}};
    canvas.onpointermove=e=>{if(parked()&&drag?.[0]===e.pointerId){angle=drag[2]+(e.clientX-drag[1])*6.283/canvas.clientWidth;dirty=true;sync()}};
    canvas.onlostpointercapture=()=>{drag=null};
    for(const [b,d] of [[plus,.1],[minus,-.1],[reset,0]])b.onclick=()=>{if(parked()){zoom=d?Math.max(.65,Math.min(1.6,zoom+d)):1;if(!d)angle=.86;dirty=true;sync()}};
-   color.oninput=()=>{if(parked()){try{root.localStorage.setItem(key(),color.value)}catch{}dirty=true;sync()}};
-   lite.onchange=()=>{dirty=true;if(!lite.checked&&!busy&&!engine&&library)void loadAsset(false);sync()};
+   color.oninput=()=>{if(parked()){painted=true;try{root.localStorage.setItem(key(),color.value)}catch{}dirty=true;sync()}};
+   lite.onchange=()=>{dirty=true;sync()};
    root.addEventListener('resize',invalidate);
    root.addEventListener('tabloh-obd-readings',e=>{
     session=owner()&&e.detail?.vehicleId===owner()&&e.detail.connected===true?e.detail:null;

@@ -25,7 +25,6 @@ const server=http.createServer(async(req,res)=>{
    await page.evaluate(()=>document.querySelector('[data-vehicle-studio]').click());
    const studio=page.locator('.vehicle-studio');
    await studio.waitFor({timeout:2000});
-   await studio.locator('input[type=checkbox]').uncheck({timeout:5000});
    await page.waitForTimeout(400);await studioSpeed(0);
    page.on('pageerror',e=>console.log(e.message));
    page.on('console',m=>{if(m.type()==='error')console.log(m.text().slice(0,120))});
@@ -37,6 +36,7 @@ const server=http.createServer(async(req,res)=>{
    assert.equal(await page.evaluate(async()=> (await TablohModels.bytes(TablohModels.models[0])).byteLength),1881256);
    await studio.evaluate(d=>d.close());await page.waitForTimeout(100);
    await page.evaluate(()=>document.querySelector('[data-vehicle-studio]').click());
+   await studio.locator('[data-sedan]').click();
    await page.waitForFunction(()=>document.querySelector('.vehicle-studio span').textContent.includes('Mint'),null,{timeout:5000});
    await page.context().setOffline(false);
    await page.waitForTimeout(400);
@@ -52,7 +52,7 @@ const server=http.createServer(async(req,res)=>{
    await page.mouse.move(bounds.x+150,bounds.y+60);await page.mouse.up();
    await page.waitForTimeout(100);
    assert.notEqual(start,await hash());
-   await studio.getByText('¾',{exact:true}).click({timeout:2000});
+   await studio.getByText('1×',{exact:true}).click({timeout:2000});
    await page.waitForTimeout(100);
    assert.equal(start===await hash(),true);
    await studio.getByText('+',{exact:true}).click({timeout:2000});
@@ -92,4 +92,3 @@ const server=http.createServer(async(req,res)=>{
   }
  } finally{await browser?.close();await new Promise(r=>server.close(r))}
 })().catch(e=>{console.error(e);process.exitCode=1});
-
