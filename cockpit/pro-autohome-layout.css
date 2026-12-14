@@ -692,3 +692,31 @@ body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-t
  [data-reference-card=prayer] .autohome-prayer-card:has(>.prayer-summary:not([hidden]))>.prayer-count{
  grid-area:2/1/3/-1;color:var(--p7-muted);line-height:1.14;text-align:start;
 }
+
+/* The inactive default map follows the reference header and lower action
+   without drawing a location or exposing ornamental buttons as controls. */
+.pro-home-map-cta>svg{display:none}
+body[data-pro-home-layout=carmate][data-p7-theme=cm-app-carmate] #cockpit .auto-stage>.pro-home-open-map:not([hidden]){
+ grid-template-rows:auto auto minmax(24px,1fr) auto;
+ align-items:start;gap:3px;
+}
+body[data-pro-home-layout=carmate][data-p7-theme=cm-app-carmate] :is(.pro-home-map-title,.pro-home-map-status){
+ justify-self:start;text-align:start;
+}
+body[data-pro-home-layout=carmate][data-p7-theme=cm-app-carmate] .pro-home-map-title{
+ font-size:clamp(13px,3.25vmin,19px);font-weight:600
+}
+body[data-pro-home-layout=carmate][data-p7-theme=cm-app-carmate] .pro-home-map-status{
+ grid-row:2;font-size:clamp(10px,2.65vmin,15px)
+}
+body[data-pro-home-layout=carmate][data-p7-theme=cm-app-carmate] .pro-home-map-cta{
+ grid-row:4;justify-self:start;display:inline-flex;align-items:center;gap:.45em;
+ border-radius:9px;padding:.42em .55em;background:var(--p7-bg,#101317);max-width:100%;
+}
+body[data-pro-home-layout=carmate][data-p7-theme=cm-app-carmate] .pro-home-map-cta>svg{
+ display:block;width:1.18em;height:1.18em;flex:none;fill:none;stroke:var(--p7-accent,currentColor);
+ stroke-width:1.75;stroke-linejoin:round;stroke-linecap:round;
+}
+body[data-pro-home-layout=carmate][data-p7-theme=cm-app-carmate][data-p7-mode=dark-blue] .pro-home-map-art{
+ inset:38% 4px 4px;opacity:1;background:#0c1117
+}

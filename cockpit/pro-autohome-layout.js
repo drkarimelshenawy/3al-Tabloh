@@ -276,7 +276,13 @@
   const mapArt=make('span','pro-home-map-art');mapArt.setAttribute('aria-hidden','true');
   const mapStatus=make('span','pro-home-map-status',t('معاينة الخريطة متوقفة','Map preview is off'));
   mapButton.setAttribute('aria-label',mapLabel);
-  mapButton.append(mapTitle,mapArt,mapStatus,make('span','pro-home-map-cta',mapLabel));
+  const mapCta=make('span','pro-home-map-cta',mapLabel);
+  const mapIcon=doc.createElementNS('http://www.w3.org/2000/svg','svg');
+  mapIcon.setAttribute('viewBox','0 0 24 24');mapIcon.setAttribute('aria-hidden','true');
+  const mapOutline=doc.createElementNS(mapIcon.namespaceURI,'path');
+  mapOutline.setAttribute('d','M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2V5zm6-2v16m6-14v16');
+  mapIcon.append(mapOutline);mapCta.prepend(mapIcon);
+  mapButton.append(mapTitle,mapArt,mapStatus,mapCta);
   mapButton.onclick=()=>doc.dispatchEvent(new CustomEvent('tabloh-open-navigation-map',{detail:{trigger:mapButton}}));
   stage.append(mapButton);
   const referenceCards=new Map();

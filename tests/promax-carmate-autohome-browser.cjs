@@ -163,6 +163,15 @@ const server=http.createServer(async(req,res)=>{
     const map=stage.locator('.pro-home-open-map');
     const label=lang==='ar'?'عرض الخريطة':'Open map';
     assert.equal(await map.getAttribute('aria-label'),label);
+    const target=await map.boundingBox();
+    assert.ok(target&&target.width>=44&&target.height>=44,'the whole tile is the existing map action');
+    if(theme==='app-carmate'){
+     const [heading,status,action]=await Promise.all(['.pro-home-map-title','.pro-home-map-status','.pro-home-map-cta'].map(sel=>map.locator(sel).boundingBox()));
+     assert.ok(heading&&status&&action&&heading.y+heading.height<=status.y+1&&status.y+status.height<action.y,
+      'map caption belongs just below the heading and the action stays at the bottom');
+     assert.equal(await map.locator('.pro-home-map-cta svg').getAttribute('aria-hidden'),'true');
+     assert.ok(await map.locator('.pro-home-map-cta svg').isVisible());
+    }
     for(const sel of ['.pro-home-map-title','.pro-home-map-status','.pro-home-map-cta']){
      const [tile,text]=await Promise.all([map.boundingBox(),map.locator(sel).boundingBox()]);
      assert.ok(tile&&text&&text.y>=tile.y&&text.y+text.height<=tile.y+tile.height+1,theme+' '+sel+' fits '+JSON.stringify([tile,text]));
@@ -294,6 +303,7 @@ const server=http.createServer(async(req,res)=>{
     },{once:true}));
     await map.focus();await page.keyboard.press('Enter');
     assert.equal(await page.locator('body').getAttribute('data-qa-map-trigger'),'true','keyboard invokes the existing map action');
+    await page.locator('#navigationPanel[open]').waitFor();
    }
    await page.reload();await page.locator('body[data-pro-home-layout=carmate]').waitFor();
    await page.evaluate(()=>{TablohAppearanceRuntime.deactivate('autohome');document.dispatchEvent(new CustomEvent('tabloh-p7-appearance-changed',{detail:{surface:'autohome'}}));});
