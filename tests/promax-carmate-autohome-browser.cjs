@@ -135,12 +135,16 @@ const server=http.createServer(async(req,res)=>{
     const visual=getComputedStyle(el,'::before');return {display:visual.display,image:visual.backgroundImage};
    });
    if(paperOverride==='amoled')assert.equal(surfacePaper.display,'none');
-   if(theme==='ocean'&&display==='dark-blue'&&!paperOverride){
+   if(theme==='aurora'&&display==='dark-blue'&&!paperOverride){
+    assert.match(surfacePaper.image,/carmate-aurora-paper\.svg/);
+    const gap=await stage.evaluate(e=>getComputedStyle(e).gap);
+    assert.equal(gap,'0px','Aurora spacer tracks already contain the gaps');
+   }else if(theme==='ocean'&&display==='dark-blue'&&!paperOverride){
     assert.match(surfacePaper.image,/carmate-ocean-paper\.svg/,'Ocean loads the built-in local shoreline');
     const radius=await stage.locator(':scope > .auto-media').evaluate(el=>parseFloat(getComputedStyle(el).borderTopLeftRadius));
     assert.ok(radius>=30,'Ocean slots use the rounded reference profile');
    }else{
-    assert.doesNotMatch(surfacePaper.image,/carmate-ocean-paper\.svg/,'personal, performance and AMOLED keep their original paper behavior');
+    assert.doesNotMatch(surfacePaper.image,/carmate-(?:ocean|aurora)-paper\.svg/,'personal, performance and AMOLED keep their original paper behavior');
     if(!paperOverride)assert.ok(surfacePaper.image.includes('radial-gradient(')&&!surfacePaper.image.includes('url('),'other themes keep their own procedural paper');
    }
    if(w>h&&['app-cockpit','summit'].includes(theme)){
@@ -382,8 +386,13 @@ const server=http.createServer(async(req,res)=>{
      rim:getComputedStyle(face,'::before').backgroundImage,clip:getComputedStyle(face,'::after').maskComposite};
    });
    assert.match(meter.style,/^(arc|wing|bar)$/);
-   assert.ok(meter.art.startsWith(meter.style==='arc'?'repeating-conic-gradient(':'repeating-linear-gradient('),'decorative meter tracks must render');
-   if(meter.style==='arc'){
+   if(theme==='aurora'&&display==='dark-blue'&&!paperOverride){
+    assert.match(meter.art,/carmate-aurora-dial\.svg/);
+    assert.equal(meter.rim,'none');
+   }else{
+    assert.ok(meter.art.startsWith(meter.style==='arc'?'repeating-conic-gradient(':'repeating-linear-gradient('),'decorative meter tracks must render');
+   }
+   if(meter.style==='arc'&&!(theme==='aurora'&&display==='dark-blue'&&!paperOverride)){
     const framed=(w<h?['terracotta','app-emerald']:['lagoon','app-ivory','light']).includes(theme);
     assert.equal(meter.rim.startsWith('conic-gradient('),!framed);
     assert.match(meter.clip,/intersect/);

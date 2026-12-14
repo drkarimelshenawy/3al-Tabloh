@@ -1349,3 +1349,52 @@ body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carma
  grid-template-columns:repeat(5,minmax(0,52fr)) minmax(0,11fr) repeat(6,minmax(0,43.333333333fr))!important;
  grid-template-rows:repeat(3,minmax(0,78fr)) minmax(0,11fr) repeat(2,minmax(0,83fr)) minmax(0,11fr) repeat(2,minmax(0,100fr)) minmax(0,11fr) repeat(2,minmax(0,83.5fr))!important;
  }}
+
+/* Aurora independent original artwork; no copied UI, simulated readings or map.
+   The coordinate grid already contains spacer tracks, so do not add a second gap. */
+body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-aurora]:not([data-p7-mode=amoled]) #cockpit>.auto-stage[data-cm-grid][data-cm-paper]{gap:0!important}
+body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-aurora][data-p7-mode=dark-blue] #cockpit>.auto-stage[data-cm-grid][data-cm-paper]::before{
+ background:radial-gradient(ellipse at 50% 20%,transparent 30%,#131d3a30 100%),url(../assets/carmate-aurora-paper.svg) center/cover no-repeat;
+}
+body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-aurora][data-p7-mode=dark-blue] #cockpit>.auto-stage[data-cm-grid][data-cm-paper]>:is(.auto-vehicle,.precision-home-clock,.auto-media,.ah-reference-shortcuts,.pro-home-reference-card,.pro-home-open-map):not(.autohome-slot-custom){
+ background:linear-gradient(155deg,#28314eeF,#202940eF)!important;
+ border:1px solid #8494b065!important;
+ border-radius:clamp(20px,8.4vmin,48px)!important;
+ box-shadow:inset 0 1px 0 #b4c2dc1c!important;
+}
+body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-aurora][data-p7-mode=dark-blue] #cockpit>.auto-stage[data-cm-grid][data-cm-paper]>.pro-home-open-map>.pro-home-map-art{background:#1e2b32;opacity:1}
+body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-aurora][data-p7-mode=dark-blue] #cockpit>.auto-stage[data-cm-grid][data-cm-paper]>.auto-vehicle:not(.autohome-slot-custom)>.pro-home-reference-speed[data-reference-meter=arc]:not([hidden]){
+ width:min(100%,160px);min-height:0;aspect-ratio:160/120;
+ padding:0;align-content:center;justify-items:center;gap:1px;
+}
+body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-aurora][data-p7-mode=dark-blue] #cockpit>.auto-stage[data-cm-grid][data-cm-paper]>.auto-vehicle:not(.autohome-slot-custom)>.pro-home-reference-speed[data-reference-meter=arc]:not([hidden])::before{background:none;mask:none;border:0}
+body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-aurora][data-p7-mode=dark-blue] #cockpit>.auto-stage[data-cm-grid][data-cm-paper]>.auto-vehicle:not(.autohome-slot-custom)>.pro-home-reference-speed[data-reference-meter=arc]:not([hidden])::after{
+ inset:0;max-width:none;width:100%;height:100%;
+ background:url(../assets/carmate-aurora-dial.svg) center/100% 100% no-repeat;
+ mask:none;border:0;opacity:1;
+}
+body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-aurora][data-p7-mode=dark-blue] #cockpit>.auto-stage[data-cm-grid][data-cm-paper]>.auto-vehicle:not(.autohome-slot-custom)>.pro-home-reference-speed[data-reference-meter=arc]:not([hidden])>strong{font-size:clamp(20px,6vmin,40px);line-height:1;color:#f3f8ff}
+body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-aurora][data-p7-mode=dark-blue] #cockpit>.auto-stage[data-cm-grid][data-cm-paper]>.auto-vehicle:not(.autohome-slot-custom)>.pro-home-reference-speed[data-reference-meter=arc]:not([hidden])>small{font-size:clamp(8px,2.1vmin,12px);line-height:1.1;max-width:80%}
+body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-aurora][data-p7-mode=dark-blue] #cockpit>.auto-stage[data-cm-grid][data-cm-paper]>.auto-vehicle:not(.autohome-slot-custom)>.pro-home-reference-speed[data-reference-meter=arc]:not([hidden])>small:last-child{font-size:clamp(8px,1.9vmin,11px);color:#c7d4e7}
+body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-aurora][data-p7-mode=dark-blue] #cockpit>.auto-stage[data-cm-grid][data-cm-paper]>.precision-home-clock:not(.autohome-slot-custom){
+ container-type:inline-size;grid-template-columns:minmax(0,1fr) auto;
+ grid-template-rows:auto auto auto;direction:ltr;justify-items:center;gap:3px;
+}
+body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-aurora][data-p7-mode=dark-blue] #cockpit>.auto-stage[data-cm-grid][data-cm-paper]>.precision-home-clock:not(.autohome-slot-custom)>.pro-home-analog{
+ grid-area:1/2/4/3;inline-size:clamp(24px,min(24cqi,13vmin),65px);
+ background:#20384c;border:1px solid #a3ddd6;box-shadow:0 0 0 2px #263b53;
+}
+body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-aurora][data-p7-mode=dark-blue] #cockpit>.auto-stage[data-cm-grid][data-cm-paper]>.precision-home-clock:not(.autohome-slot-custom)>:is(#time,#today,.pro-home-secondary-clock){grid-column:1;min-width:0;justify-self:center}
+body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-aurora][data-p7-mode=dark-blue] #cockpit>.auto-stage[data-cm-grid][data-cm-paper]>.precision-home-clock:not(.autohome-slot-custom):not([data-pro-clock-seconds]) #time{font-size:clamp(19px,25cqi,68px);line-height:1}
+body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-aurora][data-p7-mode=dark-blue] #cockpit>.auto-stage[data-cm-grid][data-cm-paper]>.precision-home-clock:not(.autohome-slot-custom)[data-pro-clock-seconds] #time{font-size:clamp(12px,13cqi,38px)}
+body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-aurora][data-p7-mode=dark-blue] #cockpit>.auto-stage[data-cm-grid][data-cm-paper]>.precision-home-clock:not(.autohome-slot-custom)>#today{font-size:clamp(9px,8cqi,22px);white-space:normal;text-align:center}
+body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-aurora][data-p7-mode=dark-blue] #cockpit>.auto-stage[data-cm-grid][data-cm-paper]>.precision-home-clock:not(.autohome-slot-custom)>.pro-home-secondary-clock{font-size:clamp(8px,6cqi,15px);white-space:nowrap}
+@media(orientation:landscape){
+ body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-aurora][data-p7-mode=dark-blue] #cockpit>.auto-stage[data-cm-grid][data-cm-paper]>.precision-home-clock:not(.autohome-slot-custom):not([data-pro-clock-seconds]) #time{font-size:clamp(18px,min(22cqi,10vmin),52px)}
+ body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-aurora][data-p7-mode=dark-blue] #cockpit>.auto-stage[data-cm-grid][data-cm-paper]>.precision-home-clock:not(.autohome-slot-custom)>#today{font-size:clamp(9px,min(8cqi,5vmin),18px)}
+ body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-aurora][data-p7-mode=dark-blue] #cockpit>.auto-stage[data-cm-grid][data-cm-paper]>.auto-vehicle:not(.autohome-slot-custom)>.pro-home-reference-speed[data-reference-meter=arc]:not([hidden]){max-height:100%;aspect-ratio:auto;height:100%}
+}
+@media(orientation:portrait){
+ body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-aurora][data-p7-mode=dark-blue] #cockpit>.auto-stage[data-cm-grid][data-cm-paper]>.auto-vehicle:not(.autohome-slot-custom){grid-template-rows:minmax(65px,1fr) minmax(32px,.72fr) 44px}
+ body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-aurora][data-p7-mode=dark-blue] #cockpit>.auto-stage[data-cm-grid][data-cm-paper]>.auto-vehicle:not(.autohome-slot-custom)>.pro-home-reference-speed[data-reference-meter=arc]:not([hidden]){height:100%;aspect-ratio:auto;max-height:125px}
+}
