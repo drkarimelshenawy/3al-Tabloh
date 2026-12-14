@@ -11,6 +11,7 @@ function createState({tx,random,hash,clock=Date.now}){
   for(const [k,a] of Object.entries(s.accounts)){
    if(a.expires<=t){delete s.accounts[k];continue;}
    if(a.pair?.expires<=t)delete a.pair;
+   if(a.deviceInvite?.expires<=t)delete a.deviceInvite;
    if(a.snapshot?.expires<=t)delete a.snapshot;
    a.intents=a.intents.filter(i=>i.expires>t);
   }
@@ -19,7 +20,15 @@ function createState({tx,random,hash,clock=Date.now}){
   s.seen=(s.seen||[]).filter(m=>m.expires>t);
  }
  function transact(fn){return tx(s=>{const t=clock();prune(s,t);return fn(s,t);});}
- function byToken(s,token){if(!validToken(token))throw Error("unauthorized");const key=hash(token),a=s.accounts[key];if(!a)throw Error("unauthorized");return [key,a];}
+ function locate(s,token){
+  if(!validToken(token))throw Error("unauthorized");const h=hash(token);
+  for(const [key,a] of Object.entries(s.accounts)){
+   if((a.primaryHash||key)===h)return {key,a,h,role:"primary"};
+   if((a.devices||[]).includes(h))return {key,a,h,role:"secondary"};
+   if(a.deviceInvite?.claim===h)return {key,a,h,role:"pending"};
+  }return null;
+ }
+ function byToken(s,token,primary=true){const found=locate(s,token);if(!found||(primary&&found.role!=="primary")||found.role==="pending")throw Error("unauthorized");return [found.key,found.a,found.role];}
  function linked(s,c){const a=s.accounts[c.accountId];if(!a||a.actor!==c.actor?.actorId||a.linkId!==c.linkId)throw Error("unauthorized");return a;}
  function scopes(a){return [...new Set(reads.map(k=>scopeMap[k]).concat(a.write?["expenses:write"]:[],a.serviceWrite?["fuel:write","maintenance:write"]:[]))];}
  function allowed(a,kind){return kind==="refuel"||kind==="repair"?a.serviceWrite===true:a.write===true;}
@@ -27,13 +36,45 @@ function createState({tx,random,hash,clock=Date.now}){
  const api={
   start(token){return transact((s,t)=>{
    if(!validToken(token))throw Error("unauthorized");const key=hash(token);
-   if(s.accounts[key]?.actor)throw Error("already-linked");
+   if(s.accounts[key]?.actor||locate(s,token)?.role==="secondary"||locate(s,token)?.role==="pending"||(locate(s,token)?.a?.actor))throw Error("already-linked");
    if(!s.accounts[key]&&Object.keys(s.accounts).length>=200)throw Error("capacity");
    const a=s.accounts[key]||{intents:[]};const code=random(32);
    a.pair={hash:hash(code),expires:t+600000};a.expires=t+day;s.accounts[key]=a;
    return {code,expiresAt:a.pair.expires};
   });},
-  status(token){return transact(s=>{const [,a]=byToken(s,token);return {linked:!!a.actor,actorId:a.actor||a.pair?.actor||null,claimed:!!a.pair?.actor,write:a.write===true,serviceWrite:a.serviceWrite===true,notify:a.notify===true,digest:a.digest||"off",digestHour:a.digestHour??9};});},
+  status(token){return transact(s=>{
+   const f=locate(s,token);if(!f)throw Error("unauthorized");const {a,role}=f;
+   if(role==="pending")return {linked:false,role,deviceFingerprint:f.h.slice(0,12)};
+   return {linked:!!a.actor,role,actorId:a.actor||a.pair?.actor||null,claimed:role==="primary"&&!!a.pair?.actor,write:role==="primary"&&a.write===true,serviceWrite:role==="primary"&&a.serviceWrite===true,notify:role==="primary"&&a.notify===true,digest:role==="primary"?(a.digest||"off"):"off",digestHour:a.digestHour??9,deviceClaim:role==="primary"?a.deviceInvite?.claim?.slice(0,12)||null:null,secondaryCount:(a.devices||[]).length};
+  });},
+  deviceInvite(token,mode){return transact((s,t)=>{
+   const [,a]=byToken(s,token);if(!a.actor||!["secondary","transfer"].includes(mode))throw Error("invalid-device-invite");
+   if(mode==="secondary"&&(a.devices||[]).length>=3)throw Error("device-capacity");
+   const code=random(32);a.deviceInvite={hash:hash(code),mode,expires:t+600000};return {code,mode,expiresAt:a.deviceInvite.expires};
+  });},
+  deviceClaim(token,code){return transact(s=>{
+   if(!validToken(token)||!validToken(code)||locate(s,token)||s.accounts[hash(token)])throw Error("invalid-device");
+   const a=Object.values(s.accounts).find(x=>x.actor&&x.deviceInvite?.hash===hash(code));
+   const h=hash(token);if(!a||a.deviceInvite.claim&&a.deviceInvite.claim!==h)throw Error("invalid-device-invite");
+   a.deviceInvite.claim=h;return {pending:true,deviceFingerprint:h.slice(0,12)};
+  });},
+  deviceConfirm(token,fingerprint){return transact((s,t)=>{
+   const [key,a]=byToken(s,token),i=a.deviceInvite;if(!a.actor||!i?.claim||i.claim.slice(0,12)!==fingerprint)throw Error("invalid-device-confirmation");
+   if(i.mode==="secondary"){
+    if((a.devices||[]).length>=3)throw Error("device-capacity");a.devices=[...(a.devices||[]),i.claim];
+   }else{
+    // Never hand over pending financial changes or stale snapshots.
+    if(a.intents.some(x=>["prepared","queued"].includes(x.status)))throw Error("pending-writes");
+    a.primaryHash=i.claim;a.devices=[];delete a.snapshot;a.intents=[];a.write=false;a.serviceWrite=false;a.notify=false;a.digest="off";delete a.lastNotice;delete a.lastDigestDate;
+    s.outbox=s.outbox.filter(x=>x.linkId!==a.linkId);a.linkId=random(24);
+   }
+   const mode=i.mode;delete a.deviceInvite;a.expires=t+30*day;return {confirmed:true,mode};
+  });},
+  deviceSummary(token){return transact(s=>{
+   const [,a]=byToken(s,token,false);if(!a.actor)throw Error("unauthorized");
+   return {reports:a.snapshot?.reports||{},syncedAt:a.snapshot?.syncedAt||null};
+  });},
+  deviceRevokeOthers(token){return transact(s=>{const [,a]=byToken(s,token);a.devices=[];delete a.deviceInvite;return {revoked:true};});},
   confirm(token,actor,write,serviceWrite=false){return transact((s,t)=>{
    const [,a]=byToken(s,token);if(!validActor(actor)||a.actor||a.pair?.actor!==actor)throw Error("pair-mismatch");
    if(Object.values(s.accounts).some(b=>b.actor===actor))throw Error("actor-already-linked");
@@ -68,7 +109,7 @@ function createState({tx,random,hash,clock=Date.now}){
   });},
   pending(token){return transact(s=>{const [,a]=byToken(s,token);if(!a.actor)return [];return a.intents.filter(i=>i.status==="queued"&&allowed(a,i.kind)).map(({id,vehicleId,amount,description,createdAt,kind,odometer,fuelCode,quantity,price,partsCost,laborCost})=>({id,vehicleId,amount,description,createdAt,kind:kind||"expense",odometer,fuelCode,quantity,price,partsCost,laborCost}));});},
   ack(token,id,status){return transact((s,t)=>{const [,a]=byToken(s,token);if(!a.actor||!["applied","rejected"].includes(status))throw Error("unauthorized");const i=a.intents.find(x=>x.id===id);if(!i||!allowed(a,i.kind))throw Error("missing-intent");if(i.status===status)return {status};if(i.status!=="queued")throw Error("invalid-state");i.status=status;i.expires=t+7*day;if(s.outbox.length<1000)s.outbox.push({actorId:a.actor,eventId:"ack:"+i.id,text:status==="applied"?(i.kind==="refuel"||i.kind==="repair"?"تم تأكيد حفظ العملية في عَ التابلوه.":"تم تأكيد حفظ المصروف في عَ التابلوه."):"تم رفض الطلب؛ لم يُحفظ.",linkId:a.linkId,expires:t+day,attempts:0,next:t});return {status};});},
-  revoke(token){return transact(s=>{if(!validToken(token))throw Error("unauthorized");remove(s,hash(token));return {revoked:true};});},
+  revoke(token){return transact(s=>{if(!validToken(token))throw Error("unauthorized");const f=locate(s,token);if(f?.role==="primary")remove(s,f.key);else if(f?.role==="secondary")f.a.devices=f.a.devices.filter(x=>x!==f.h);else if(f?.role==="pending")delete f.a.deviceInvite;return {revoked:true};});},
   enqueueWebhook(event){return transact((s,t)=>{
    if(!event||event.channel!=="telegram"||!validActor(event.actorId)||event.conversationId!==event.actorId||!/^\d{1,16}$/.test(event.eventId)||typeof event.text!=="string")return false;
    if(s.seen.some(x=>x.id===event.eventId)||s.inbox.some(x=>x.eventId===event.eventId))return true;

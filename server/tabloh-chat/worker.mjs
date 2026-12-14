@@ -109,6 +109,11 @@ export class ChatState extends DurableObject{
     case 'sync':out=this.api.sync(k,b);break;
     case 'pending':out=this.api.pending(k);break;
     case 'ack':out=this.api.ack(k,b.id,b.status);break;
+    case 'device-invite':out=this.api.deviceInvite(k,b.mode);break;
+    case 'device-claim':out=this.api.deviceClaim(k,b.code);break;
+    case 'device-confirm':out=this.api.deviceConfirm(k,b.fingerprint);break;
+    case 'device-summary':out=this.api.deviceSummary(k);break;
+    case 'device-revoke-others':out=this.api.deviceRevokeOthers(k);break;
     case 'revoke':out=this.api.revoke(k);break;
     default:return reply({error:'not-found'},404);
    }
