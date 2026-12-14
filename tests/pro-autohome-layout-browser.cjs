@@ -28,14 +28,14 @@ const out=process.env.TABLOH_SCREENSHOTS;
   const page=await browser.newPage({viewport:{width,height}});
   const failures=[];
   page.on('pageerror',e=>failures.push(e.message));
-  const load=async()=>{await page.goto(host+home);await page.locator('.pro-home-entry:not([data-touch-lock])').waitFor({state:'attached'});await page.locator('.auto-stage').waitFor()};
+  const load=async()=>{await page.goto(host+home);await page.locator('.pro-home-entry:not([data-touch-lock]):not([data-vehicle-studio])').waitFor({state:'attached'});await page.locator('.auto-stage').waitFor()};
   const openSettings=async(section)=>{
    const selected=page.locator('[data-settings-section='+section+']');
    if(!await page.locator('#driveLauncherPanel').evaluate(el=>el.open))await page.locator('.precision-sidebar [data-auto-action=settings]').click();
    if(await selected.isVisible())await selected.click();
    else await page.evaluate(section=>document.dispatchEvent(new CustomEvent('tabloh-open-cockpit-settings',{detail:{section}})),section);
   };
-  const open=async()=>{await openSettings('visual');await page.locator('.pro-home-entry:not([data-touch-lock])').click();};
+  const open=async()=>{await openSettings('visual');await page.locator('.pro-home-entry:not([data-touch-lock]):not([data-vehicle-studio])').click();};
   await page.route('**/*',r=>r.request().url().startsWith(host)?r.continue():r.abort());
   await page.addInitScript(({lang})=>localStorage.setItem('3at-lang',lang),{lang});
   await load();
@@ -100,11 +100,44 @@ const out=process.env.TABLOH_SCREENSHOTS;
   await page.keyboard.press('Escape');
   assert.equal(await page.locator('.pro-home-touch-lock').isVisible(),false);
   await page.evaluate(()=>{document.body.dataset.drivingSafety='active';document.getElementById('driveLauncherPanel').open=true});
-  await page.waitForFunction(()=>document.querySelector('.pro-home-entry:not([data-touch-lock])').disabled===true);
+  await page.waitForFunction(()=>document.querySelector('.pro-home-entry:not([data-touch-lock]):not([data-vehicle-studio])').disabled===true);
   assert.deepEqual(failures,[]);
   console.log('PASS AutoHome original, four live previews, Back, restart, drawer, and motion lock '+width+'×'+height+' '+lang);
   await page.close();
  }
+
+ for(const [width,height,lang] of [[390,844,'ar'],[1024,600,'en']]){
+  const ref=await browser.newPage({viewport:{width,height}});
+  await ref.route('**/*',r=>r.request().url().startsWith(host)?r.continue():r.abort());
+  await ref.addInitScript(({lang,key})=>{
+   localStorage.setItem('3at-lang',lang);
+   localStorage.setItem('3al-tabloh:cockpit:guide:v1:autohome','done');
+   localStorage.setItem(key,'apps');
+   const autohome={version:1,surface:'autohome',theme:'cm-app-carmate',display:'dark-blue',layout:'carmate',background:'none',performance:'balanced'};
+   localStorage.setItem('3al-tabloh:appearance-active:v1',JSON.stringify({version:1,surfaces:{autohome}}));
+  },{lang,key});
+  await ref.goto(host+home);
+  await ref.locator('body[data-pro-home-layout=carmate]').waitFor();
+  await ref.locator('.precision-sidebar [data-auto-action=settings]').click();
+  const visual=ref.locator('[data-settings-section=visual]');
+  if(await visual.isVisible())await visual.click();
+  else await ref.evaluate(()=>document.dispatchEvent(new CustomEvent('tabloh-open-cockpit-settings',{detail:{section:'visual'}})));
+  await ref.locator('.pro-home-entry:not([data-touch-lock]):not([data-vehicle-studio])').click();
+  const current=ref.locator('dialog[open] [data-home-layout][aria-pressed=true]');
+  assert.equal(await current.getAttribute('data-home-layout'),'carmate','the active appearance, not earlier Apps, is marked current');
+  const toggle=ref.locator('dialog[open] .pro-home-mini-opt input');
+  await toggle.check();
+  assert.equal(await ref.locator('body').getAttribute('data-pro-home-layout'),'carmate','map preference must not switch away from the active appearance');
+  assert.equal(await ref.locator('body').getAttribute('data-pro-home-mini-map'),'true');
+  await toggle.uncheck();
+  assert.equal(await ref.locator('body').getAttribute('data-pro-home-layout'),'carmate');
+  assert.equal(await ref.locator('body').getAttribute('data-pro-home-mini-map'),null);
+  await ref.keyboard.press('Escape');
+  assert.equal(await ref.evaluate(key=>localStorage.getItem(key),key),'apps','toggling the map never overwrites the saved fallback layout');
+  assert.equal(await ref.evaluate(()=>localStorage.getItem('3al-tabloh:online-map-consent:v2')),null);
+  await ref.close();
+ }
+ console.log('PASS active CarMate appearance survives toggling map in AR portrait and EN landscape');
 
  const idle=await browser.newPage({viewport:{width:900,height:500}});
  await idle.route('**/*',r=>r.request().url().startsWith(host)?r.continue():r.abort());

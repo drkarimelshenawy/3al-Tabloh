@@ -374,7 +374,7 @@
   miniToggle.onchange=()=>{
    if(!safe()){miniToggle.checked=mini;return}
    try{root.localStorage.setItem(miniKey,miniToggle.checked?'yes':'no')}catch{miniToggle.checked=mini;return}
-   mini=miniToggle.checked;apply(draft||saved);
+   mini=miniToggle.checked;apply(draft||activeLayout());
   };
   const row=make('header','cockpit-dialog-heading');row.append(heading);
   const close=btn(t('إغلاق','Close'),'precision-action-close');row.append(close);panel.append(row);close.onclick=()=>panel.close();
@@ -531,11 +531,12 @@
   function cancelPreview(){if(cardDialog.open)cardDialog.close();draft=null;cardDraft=null;toolbar.hidden=true;apply(activeLayout())}
   toolbar.id='tablohProHomePreview';cancel.dataset.proHomeCancel='true';
   function show(){
+   const current=activeLayout();
    options.replaceChildren();
    for(const [id,labels] of Object.entries(specs)){
-    const b=btn('','pro-home-option');b.dataset.homeLayout=id;b.setAttribute('aria-pressed',String(id===saved));
+    const b=btn('','pro-home-option');b.dataset.homeLayout=id;b.setAttribute('aria-pressed',String(id===current));
     b.append(make('strong','',t(labels[0],labels[1])),make('small','',t(labels[2],labels[3])));
-    if(id===saved)b.append(make('small','pro-home-current',t('المستخدم حاليًا','Current layout')));
+    if(id===current)b.append(make('small','pro-home-current',t('المستخدم حاليًا','Current layout')));
     b.onclick=()=>{
      if(!safe())return;
      draft=id;cardDraft=customizable(id)?normalizeCards(savedCards[id]):null;panel.close();const parent=settings.closest('details');if(parent?.open)parent.open=false;
