@@ -191,10 +191,16 @@ const server=http.createServer(async(req,res)=>{
    await speed.waitFor();assert.equal(await speed.textContent(),'—');
    const meter=await speed.evaluate(el=>{
     const face=el.closest('.pro-home-reference-speed');
-    return {style:face.dataset.referenceMeter,art:getComputedStyle(face,'::after').backgroundImage};
+    return {style:face.dataset.referenceMeter,art:getComputedStyle(face,'::after').backgroundImage,
+     rim:getComputedStyle(face,'::before').backgroundImage,clip:getComputedStyle(face,'::after').maskComposite};
    });
    assert.match(meter.style,/^(arc|wing|bar)$/);
    assert.ok(meter.art.startsWith(meter.style==='arc'?'repeating-conic-gradient(':'repeating-linear-gradient('),'decorative meter tracks must render');
+   if(meter.style==='arc'){
+    const framed=(w<h?['terracotta','app-emerald']:['lagoon','app-ivory','light']).includes(theme);
+    assert.equal(meter.rim.startsWith('conic-gradient('),!framed);
+    assert.match(meter.clip,/intersect/);
+   }
    const inside=await page.evaluate(()=>{
     const card=document.querySelector('.auto-vehicle');
     const box=node=>{const r=node.getBoundingClientRect();return {x:r.x,y:r.y,right:r.right,bottom:r.bottom,width:r.width,height:r.height}};

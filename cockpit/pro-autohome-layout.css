@@ -320,11 +320,42 @@ body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate] #cockpit 
 .pro-home-reference-speed[data-reference-meter]::after{
  content:"";position:absolute;pointer-events:none;z-index:-1;
 }
+/* Open rim geometry is decorative, never a speed reading. */
+.pro-home-reference-speed[data-reference-meter=arc]{
+ --cm-rim-inset:0 2px 0;--cm-rim-border:0;--cm-rim-radius:0;
+ --cm-rim-bg:conic-gradient(from 268deg at 50% 94%,var(--p7-accent) 0deg,
+  color-mix(in srgb,var(--p7-accent) 36%,var(--p7-muted)) 88deg,
+  color-mix(in srgb,var(--p7-accent) 55%,#d29b68) 184deg,transparent 185deg);
+ --cm-rim-mask:radial-gradient(ellipse 49% 91% at 50% 94%,transparent 94%,#000 96% 99%,transparent 100%);
+ --cm-tick-inset:1px 5px 3px;--cm-tick-width:auto;--cm-tick-max:none;--cm-tick-radius:0;
+ --cm-tick-paint:repeating-conic-gradient(from 268deg at 50% 94%,transparent 0 8deg,color-mix(in srgb,var(--p7-muted) 74%,transparent) 8deg 9deg);
+ --cm-tick-mask:radial-gradient(ellipse 49% 91% at 50% 94%,transparent 76%,#000 78% 90%,transparent 92%),
+  conic-gradient(from 268deg at 50% 94%,#000 0 184deg,transparent 185deg);
+}
+/* Restore the framed treatment where it was closer to the corresponding preview. */
+@media(orientation:portrait){
+ body:is([data-p7-theme=cm-terracotta],[data-p7-theme=cm-app-emerald]) .pro-home-reference-speed[data-reference-meter=arc]{
+  --cm-rim-inset:initial;--cm-rim-border:initial;--cm-rim-radius:initial;--cm-rim-bg:initial;--cm-rim-mask:initial;--cm-tick-inset:initial;--cm-tick-mask:initial;--cm-tick-width:initial;--cm-tick-max:initial;--cm-tick-radius:initial;--cm-tick-paint:initial;
+ }
+}
+@media(orientation:landscape){
+ body:is([data-p7-theme=cm-lagoon],[data-p7-theme=cm-app-ivory],[data-p7-theme=cm-light]) .pro-home-reference-speed[data-reference-meter=arc]{
+  --cm-rim-inset:initial;--cm-rim-border:initial;--cm-rim-radius:initial;--cm-rim-bg:initial;--cm-rim-mask:initial;--cm-tick-inset:initial;--cm-tick-mask:initial;--cm-tick-width:initial;--cm-tick-max:initial;--cm-tick-radius:initial;--cm-tick-paint:initial;
+ }
+}
+.pro-home-reference-speed[data-reference-meter=arc]::before{
+ inset:var(--cm-rim-inset,0);width:auto;height:auto;
+ border:var(--cm-rim-border,1px solid var(--p7-edge,#47617c));
+ border-block-start:var(--cm-rim-border,2px solid var(--p7-accent,#71c6e5));
+ border-radius:var(--cm-rim-radius,100px 100px 12px 12px);
+ background:var(--cm-rim-bg,var(--p7-bg,#101317));mask:var(--cm-rim-mask,none);
+}
 .pro-home-reference-speed[data-reference-meter=arc]::after{
- inset:3px 4px 5px;margin-inline:auto;width:calc(100% - 8px);max-width:116px;
- border-radius:100px 100px 10px 10px;
- background:repeating-conic-gradient(from 266deg at 50% 92%,transparent 0 8deg,color-mix(in srgb,var(--p7-muted) 66%,transparent) 8deg 9deg);
- mask:radial-gradient(ellipse at 50% 92%,transparent 68%,#000 69% 91%,transparent 92%);
+ inset:var(--cm-tick-inset,3px 4px 5px);margin-inline:auto;width:var(--cm-tick-width,calc(100% - 8px));max-width:var(--cm-tick-max,116px);
+ border-radius:var(--cm-tick-radius,100px 100px 10px 10px);
+ background:var(--cm-tick-paint,repeating-conic-gradient(from 266deg at 50% 92%,transparent 0 8deg,color-mix(in srgb,var(--p7-muted) 66%,transparent) 8deg 9deg));
+ mask:var(--cm-tick-mask,radial-gradient(ellipse at 50% 92%,transparent 68%,#000 69% 91%,transparent 92%));
+ mask-composite:intersect;
 }
 .pro-home-reference-speed[data-reference-meter=bar]::before{
  inset:2px 0 0;border:0;border-radius:4px;
