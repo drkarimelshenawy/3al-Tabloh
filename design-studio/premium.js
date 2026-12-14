@@ -115,7 +115,7 @@
       }
         art.dataset.artReady='yes';
       };
-      if(compactNative){art.dataset.artReady='pending';R.deferArt(art,draw);}else draw();
+      if(compactNative||(category==='theme'&&value.startsWith('cm-'))){art.dataset.artReady='pending';R.deferArt(art,draw);}else draw();
       const label=document.createElement('span'); label.textContent=name(labelKey,value);
       b.append(art,label); return b;
     }));
