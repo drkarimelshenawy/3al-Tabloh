@@ -68,3 +68,9 @@ or connection conditions.
 References: [Android dumpsys](https://developer.android.com/tools/dumpsys),
 [MapLibre Android rendering benchmark](https://maplibre.org/maplibre-native/docs/book/platforms/android/benchmark.html),
 [Android audio focus](https://developer.android.com/media/optimize/audio-focus).
+
+### Package catalogue recovery
+
+The Android-backed map settings distinguish an in-flight read, a catalogue read failure, and a successful empty catalogue. A failed or invalid first bridge response exposes a manual, keyboard-accessible retry; it is not reported as an empty catalogue. Retrying only rereads the index. It does not install a package, delete data, enable automatic downloads, or make new regional coverage available. A previously read index survives a transient progress refresh failure. The legacy browser bundle section stays independent.
+
+Local QA: `node --test tests/navigation-guidance.test.cjs`. After preparing the web payload with `node scripts/build-pages.cjs && node scripts/prepare-android.cjs`, run `node tests/offline-package-catalog-browser.cjs` with local Playwright and Chromium. The browser fixture uses an isolated Android bridge double, not a physical Android acceptance test.

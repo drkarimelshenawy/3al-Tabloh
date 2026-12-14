@@ -120,6 +120,9 @@ async function ui(localPack=null, shared=false,options={}){
  }
  root.sessionStorage={getItem:key=>session.get(key),setItem:(key,value)=>session.set(key,value),removeItem:key=>session.delete(key)};
  root.navigator.onLine=options.online!==false;
+ if(options.nativeCatalog){
+  root.Capacitor={getPlatform:()=> 'android',isPluginAvailable:name=>name==='TablohOfflineTrip',registerPlugin:()=>options.nativeCatalog};
+ }
  if(options.native){
   let installed=false;
   const profiles=Object.fromEntries(['economy','balanced','extended'].map(p=>[p,{total:2000000,received:0,installed:false}]));
@@ -157,6 +160,7 @@ async function ui(localPack=null, shared=false,options={}){
  },clearTimeout:id=>{for(const [ms,t] of timers)if(t.id===id)timers.delete(ms);clearTimeout(id)},setInterval:()=>0,clearInterval:()=>{},SpeechSynthesisUtterance:class{constructor(text){this.text=text}}});
  vm.runInContext(fs.readFileSync(require.resolve('../cockpit/routing-service.js'),'utf8'),cell);
  vm.runInContext(fs.readFileSync(require.resolve('../cockpit/guidance-audio.js'),'utf8'),cell);
+ if(options.nativeCatalog)vm.runInContext(fs.readFileSync(require.resolve('../cockpit/native-trip.js'),'utf8'),cell);
  vm.runInContext(fs.readFileSync(require.resolve('../cockpit/hybrid-navigation.js'),'utf8'),cell);
  document.dispatchEvent({type:'DOMContentLoaded'});
  const children=node=>node?.children?.flatMap(x=>typeof x==='string'?[]:[x,...children(x)])||[];
@@ -172,6 +176,7 @@ async function ui(localPack=null, shared=false,options={}){
   openFromCard:async()=>{document.dispatchEvent({type:'tabloh-open-navigation-map',detail:{center:[30,31],zoom:16,following:true}});await flush()},
   deadline:async ms=>{const t=timers.get(ms);assert.ok(t,'location deadline was installed');clearTimeout(t.id);timers.delete(ms);t.fn();await flush()},
   typeDestination:value=>{elements.navDestination.value=value},
+  catalogStatus:()=>children(elements.navSettings).find(x=>x.dataset.offlineCatalog==='status'),
   offlineStatus:()=>children(elements.navSettings).find(x=>x.getAttribute('role')==='status'&&/Test corridor/.test(x.textContent))?.textContent,
   status:()=>children(elements.navJourney).find(x=>x.className==='tabloh-nav-status')?.textContent,
   button,press:async label=>{button(label).onclick();await flush()},fix:async (p,at,accuracy=4,speed=10,heading)=>{time+=1000;fix({timestamp:at??time,coords:{longitude:p[0],latitude:p[1],accuracy,speed,heading}});await flush()},
@@ -725,4 +730,49 @@ test('motion quality requires a separate fix to confirm jumps, and allows a clea
  assert.equal(g.accept(other,2000,4),false);
  assert.equal(g.accept([31.02003,30],3000,4),true);
  assert.equal(g.accept(p,10000,4),true);
+});
+
+
+test('offline catalogue distinguishes loading, failed read, retry and verified empty inventory',async()=>{
+ let calls=0,rejectFirst,resolveSecond;
+ const screen=await ui(null,false,{nativeCatalog:{
+  info(){calls++;return calls===1?new Promise((_,reject)=>{rejectFirst=reject}):new Promise(resolve=>{resolveSecond=resolve})}
+ }});
+ const tick=()=>new Promise(resolve=>setImmediate(resolve));
+ assert.equal(screen.catalogStatus()?.textContent,'Reading available map and road packages…');
+ assert.equal(screen.button('Retry package list').hidden,true);
+ rejectFirst(Error('bridge temporarily unavailable'));await tick();
+ assert.equal(screen.catalogStatus().textContent,'Could not read the map and road package list.');
+ assert.equal(screen.button('Retry package list').hidden,false);
+ const retry=screen.button('Retry package list');
+ retry.onclick();retry.onclick();await tick();
+ assert.equal(calls,2,'a duplicate tap must not start a second bridge call');
+ assert.equal(screen.catalogStatus().textContent,'Reading available map and road packages…');
+ assert.equal(retry.hidden,true);
+ resolveSecond({packages:{}});await tick();
+ assert.equal(screen.catalogStatus().textContent,'No map and road packages are available to download here.');
+ assert.equal(retry.hidden,true);
+});
+
+test('invalid catalogue data retries to a real listed package without starting a download',async()=>{
+ let calls=0,checks=0,downloads=0;
+ const screen=await ui(null,false,{nativeCatalog:{
+  async info(){
+   if(++calls===1)return {packages:[]};
+   return {packages:{'fixture-region':{name:'Fixture region',roadsInstalled:false,profiles:{balanced:{total:2000000,received:0,mapInstalled:false,installed:false}}}}};
+  },
+  async checkAvailability(){checks++;return {published:false}},
+  async download(){downloads++}
+ }});
+ const tick=()=>new Promise(resolve=>setImmediate(resolve));
+ await tick();
+ assert.equal(screen.catalogStatus().textContent,'Could not read the map and road package list.');
+ await screen.press('Retry package list');
+ assert.equal(screen.catalogStatus().hidden,true);
+ assert.equal(screen.button('Retry package list').hidden,true);
+ const select=screen.button('Choose map and road package');
+ assert.equal(select.value,'fixture-region');
+ assert.equal(select.options[0].textContent,'Fixture region');
+ assert.equal(downloads,0);
+ assert.equal(checks,1,'only the normal availability check may run after recovery');
 });

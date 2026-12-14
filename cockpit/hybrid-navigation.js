@@ -1759,7 +1759,17 @@
   let previousCoverageRows=null,packageCoverage=null;
   let regionProfile,regionPackage;
   let areaPick=null,areaResult='',areaUncovered=false;
-  const noPackages=doc.createElement('p');noPackages.textContent=say('مفيش حزم خريطة وطرق متاحة للتنزيل هنا دلوقتي.','No map and road packages are available to download here.');regions.insertBefore(noPackages,legacyRegions);
+  const noPackages=doc.createElement('p');
+  noPackages.dataset.offlineCatalog='status';noPackages.setAttribute('role','status');
+  const noPackagesLabel=say('مفيش حزم خريطة وطرق متاحة للتنزيل هنا دلوقتي.','No map and road packages are available to download here.');
+  const loadingPackagesLabel=say('جارٍ قراءة حزم الخرائط والطرق…','Reading available map and road packages…');
+  noPackages.textContent=nativeTrip?loadingPackagesLabel:noPackagesLabel;
+  regions.insertBefore(noPackages,legacyRegions);
+  const retryPackages=nativeTrip?button(say('حاول تفتح قائمة الحزم تاني','Retry package list'),()=>{
+   if(!safe())return;
+   nativeTrip.retryCatalog?.();refreshNativeTripSettings();
+  },regions):null;
+  if(retryPackages){retryPackages.hidden=true;regions.insertBefore(retryPackages,legacyRegions);}
   const areaNote=doc.createElement('p');areaNote.setAttribute('role','status');areaNote.hidden=true;
   const chooseArea=nativeTrip?button(say('حدد منطقة من الخريطة','Choose an area on the map'),()=>{
    if(!safe()||guiding)return;
@@ -1821,8 +1831,16 @@
    finally{nativeTripDelete.disabled=false;}
   },nativeTripSettings):null;
   function refreshNativeTripSettings(){
-   if(!nativeTrip?.info)return;
+   if(!nativeTrip)return;
+   const catalogFailed=nativeTrip.catalogState==='error';
+   retryPackages.hidden=!catalogFailed;
+   if(!nativeTrip.info){
+    nativeTripSettings.hidden=true;noPackages.hidden=false;
+    setText(noPackages,catalogFailed?say('ما قدرناش نقرأ قائمة حزم الخرائط والطرق.','Could not read the map and road package list.'):loadingPackagesLabel);
+    return;
+   }
    const packages=nativeTrip.packages||[{...nativeTrip.info,...nativeTrip.region}];
+   setText(noPackages,noPackagesLabel);
    nativeTripSettings.hidden=!packages.length;noPackages.hidden=!!packages.length;
    chooseArea.hidden=!packages.length||guiding;clearArea.hidden=!areaResult;areaNote.hidden=!areaResult;setText(areaNote,areaResult);
    if(!packages.length)return;

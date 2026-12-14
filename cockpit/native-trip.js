@@ -103,7 +103,7 @@
  function connect(cap,onChange){
   if(cap?.getPlatform?.()!=='android'||!cap.isPluginAvailable?.('TablohOfflineTrip'))return null;
   const plugin=root.TablohDriveNative?.plugin('TablohOfflineTrip')||cap.registerPlugin('TablohOfflineTrip');
-  let state,refreshing,packages=[];
+  let state,refreshing,packages=[],catalogState='loading';
   let cache=new WeakMap(),coverageVersion=null;
   const wifiKey='tabloh.offline-trip.wifi-only';
   let wifiOnly=false;
@@ -114,7 +114,9 @@
   }
 
   async function refresh(){
-   if(!refreshing)refreshing=plugin.info().then(info=>{
+   if(!refreshing)refreshing=Promise.resolve().then(()=>plugin.info()).then(info=>{
+    const record=value=>!!value&&typeof value==='object'&&!Array.isArray(value);
+    if(!record(info)||!record(owns(info,'packages')?info.packages:info.profiles))throw Error('invalid-offline-catalog');
     const next=packagesOf(info);
     // A bridge may refresh the coverage index under the same package ID.
     // Progress-only responses keep memoized route checks, but changed tile rows do not.
@@ -122,22 +124,30 @@
     try{version=JSON.stringify(next.map(pack=>[pack.id,profiles.map(profile=>pack.profiles[profile]?.coverageRows??null)]))}catch{}
     if(version===null||version!==coverageVersion)cache=new WeakMap();
     coverageVersion=version;
-    state=info;packages=next;
+    state=info;packages=next;catalogState='ready';
     return state;
    }).finally(()=>{refreshing=null});
    return refreshing;
   }
   async function observeExisting(){
-   try{
-    await refresh();onChange();
-    if(packages.some(pack=>pack.downloading))setTimeout(observeExisting,750);
-   }catch{}
+   try{await refresh();}
+   catch{
+    if(!state){catalogState='error';onChange();}
+    return;
+   }
+   onChange();
+   if(packages.some(pack=>pack.downloading))setTimeout(observeExisting,750);
   }
   void observeExisting();
   const packageInfo=packageId=>packages.find(pack=>pack.id===packageId);
   return {
    get region(){return {...region,...(packages[0]?{id:packages[0].id,name:packages[0].name}:{})};},
    get info(){return state;},
+   get catalogState(){return catalogState;},
+   retryCatalog(){
+    if(catalogState!=='error'||refreshing)return;
+    catalogState='loading';void observeExisting();
+   },
    get packages(){return packages;},
    get wifiOnly(){return wifiOnly;},
    setWifiOnly,packageInfo,coverageSummary,
