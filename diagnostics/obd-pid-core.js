@@ -31,30 +31,35 @@ function decode(pid,raw){
  if(!Object.hasOwn(PIDS,pid))throw Error('unsupported-readonly-pid');
  if(typeof raw!=='string'||raw.length>4096)throw Error('invalid-obd-response');
  const spec=PIDS[pid],needle='41'+pid;
+ let agreed=null,reading=null;
  for(const line of raw.toUpperCase().split(/[\r\n>]+/)){
   const plain=line.replace(/\s+/g,'');
   // Adapters normally honor ATH0. Also accept an actual single-frame CAN
   // envelope, never a matching hex substring in a different service/PID.
   let payload=plain;
   if(!plain.startsWith(needle)){
-   const frame=/^(?:[0-7][0-9A-F]{2}|18DAF1[0-9A-F]{2})(0[1-7])((?:[0-9A-F]{2}){1,7})$/.exec(plain);
-   if(!frame)continue;
+   const frame=/^(?:[0-7][0-9A-F]{2}|18DAF1[0-9A-F]{2})([0-9A-F]{2})([0-9A-F]*)$/.exec(plain);
+   if(!frame||!frame[2].startsWith(needle))continue;
    const length=parseInt(frame[1],16);
-   if(length<spec.bytes+2||frame[2].length<length*2)continue;
+   if(length<spec.bytes+2||length>7||frame[2].length<length*2||frame[2].length>14||frame[2].length%2!==0)return null;
    payload=frame[2].slice(0,length*2);
   }
-  if(!/^(?:[0-9A-F]{2})+$/.test(payload)||!payload.startsWith(needle))continue;
+  if(!payload.startsWith(needle))continue;
+  if(!/^(?:[0-9A-F]{2})+$/.test(payload))return null;
   const part=payload.slice(needle.length,needle.length+spec.bytes*2);
-  if(part.length!==spec.bytes*2||!/^[0-9A-F]+$/.test(part))continue;
+  if(part.length!==spec.bytes*2||!/^[0-9A-F]+$/.test(part))return null;
+  // Reject conflicting data rather than picking whichever controller replied first.
+  if(agreed!==null&&agreed!==part)return null;
+  agreed=part;
   const a=parseInt(part.slice(0,2),16),b=spec.bytes===2?parseInt(part.slice(2,4),16):0;
   const word=a*256+b;
   const value=pid==='0C'?word/4:
    pid==='0D'||pid==='0B'?a:pid==='0A'?a*3:pid==='0E'?(a-128)/2:pid==='14'?a/200:['06','07','08','09'].includes(pid)?Math.round((a-128)*1000/128)/10:['05','0F','46','5C'].includes(pid)?a-40:
    ['04','11','2F'].includes(pid)?Math.round(a*1000/255)/10:
    pid==='10'?word/100:pid==='1F'?word:pid==='5E'?word/20:word/1000;
-  return Object.freeze({pid,metric:spec.name,value,unit:spec.unit,source:'obd-mode01-response'});
+  reading=Object.freeze({pid,metric:spec.name,value,unit:spec.unit,source:'obd-mode01-response'});
  }
- return null; // Missing/incomplete response is never displayed as 0.
+ return reading; // Missing, incomplete or conflicting response is never displayed as 0.
 }
 const api=Object.freeze({PIDS,command,decode});
 root.TablohObdReadOnly=api;

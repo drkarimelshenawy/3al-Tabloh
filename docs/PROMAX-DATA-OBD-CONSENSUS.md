@@ -1,0 +1,5 @@
+# Pro Max data — Mode 01 reading integrity
+
+Current independent workstream base 73aca563ae7f9e56900909a73336a9232fb44388. The existing read-only decoder returned the first valid response even when another controller returned a different value. It now accepts consistent matching data and rejects conflicting or incomplete matching responses. No PID, polling schedule, command, transport, controller selection, formula, or ECU write has been added. Downstream missing-reading behavior remains unchanged: no fabricated zero or arbitrary averaged value. This may withhold an ambiguous reading on vehicles with more than one responding controller; actual hardware acceptance is still required.
+
+Isolated execution: 4 new test callbacks and 5376 single-response comparisons against the original decoder across all 21 existing PID definitions, 5404 assertions total. Real Node CI configured on this branch; no device claim. This is foundational work before approving any CarMate custom profiles. No custom profile has been enabled. Cache revision 308 is branch-local and must be reconciled at merge.
