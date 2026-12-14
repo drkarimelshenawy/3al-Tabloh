@@ -56,12 +56,52 @@ const server=http.createServer(async(req,res)=>{
     for(const [i,a] of rects.entries())for(const b of rects.slice(i+1))assert.ok(Math.min(a.right,b.right)-Math.max(a.x,b.x)<2||Math.min(a.bottom,b.bottom)-Math.max(a.y,b.y)<2,theme)
    }
    if(surface==='drive'){
+    await page.waitForSelector('.deck-face');
+    const emit=(type,detail)=>page.evaluate(([type,detail])=>window.dispatchEvent(new CustomEvent(type,{detail})),[type,detail]);
+    const deck=page.locator('.auto-stage[data-deck]');
+    for(const [panel,selector] of Object.entries({trip:'.auto-vehicle',obd:'.pro-drive-obd',media:'.auto-media'})){
+     await deck.locator('[data-panel="'+panel+'"]').click({timeout:2000});
+     assert.equal(await deck.getAttribute('data-deck'),panel);
+     assert.ok(await deck.locator(selector).isVisible(),panel);
+     assert.ok(await deck.locator('.deck-face').isVisible())
+    }
+    await emit('tabloh-drive-navigation-summary',{phase:'guidance',instruction:'اتجه يمينًا',turnDirection:'right',distanceLabel:'300 m'});
+    assert.equal(await deck.getAttribute('data-deck'),'navigation');
+    assert.ok(await deck.locator('[data-panel="media"]').isDisabled());
+    await deck.locator('.drive-next-turn').waitFor({state:'visible',timeout:2500});
+    assert.equal(await deck.locator('.pro-drive-instruction').isVisible(),false);
+    const cue=await deck.locator('.drive-next-turn').boundingBox();
+    const map=await deck.locator('.auto-nav').boundingBox();
+    assert.ok(cue.y>map.y+44&&cue.y+cue.height<=map.y+map.height+1);
+    if(process.env.TABLOH_CAPTURES&&theme==='egyptian-gt'&&display==='dark-blue')
+     await page.screenshot({path:path.join(process.env.TABLOH_CAPTURES,'guidance-'+width+'.png')});
+    await emit('tabloh-drive-navigation-summary',{phase:'idle'});
+    assert.ok(await deck.locator('[data-panel="media"]').isEnabled());
+    await emit('tabloh-speed',null);
+    assert.equal(await deck.locator('.deck-digits').textContent(),'—');
+    await emit('tabloh-speed-reading',{source:'obd',kmh:53,timestamp:Date.now()});
+    assert.equal(await deck.locator('.deck-face').getAttribute('data-reading'),'obd53');
+    await emit('tabloh-speed-reading',{source:'obd',kmh:53,timestamp:Date.now()-6000});
+    assert.equal(await deck.locator('.deck-digits').textContent(),'—');
+    await emit('tabloh-speed-reading',{source:'gps',timestamp:Date.now(),kmh:87});
+    await page.waitForSelector('.deck-face[data-reading="gps87"]',{timeout:2000});
+    assert.equal(await deck.locator('.deck-digits').textContent(),'87');
     const box=await page.locator('.hero-tile .dial').boundingBox();
     assert.ok(box&&Math.min(box.width,box.height)>=64,JSON.stringify({theme,width,box}))
    }
    if(process.env.TABLOH_CAPTURES)await page.screenshot({path:path.join(process.env.TABLOH_CAPTURES,[surface,theme,display,width].join('-')+'.png'),animations:'disabled'});
    console.log('PASS',surface,theme,display,width)
   }
+  const key='3al-tabloh:pro-layout:v1';
+  await page.evaluate(key=>localStorage.setItem(key,JSON.stringify({selected:'hybrid',profiles:{hybrid:{cards:{media:false}}}})),key);
+  await page.reload();
+  await page.waitForSelector('body[data-pro-layout=hybrid]');
+  assert.equal(await page.locator('.deck-switch').count(),0);
+  assert.equal(await page.evaluate(()=>window.TablohCockpitLayout.getState().cards.media),false);
+  await page.evaluate(key=>localStorage.setItem(key,JSON.stringify({selected:'hybrid',profiles:{hybrid:window.TablohCockpitLayout.preset('hybrid')}})),key);
+  await page.reload();
+  await page.waitForSelector('.deck-switch',{timeout:4000});
+  console.log('PASS custom layout preservation and preset restoration');
   assert.deepEqual(errors,[])
  }finally{await browser?.close();server.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

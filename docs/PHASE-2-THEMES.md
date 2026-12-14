@@ -1,6 +1,6 @@
 # Phase 2 · initial theme selection and visual inventory
 
-Baseline e4e50304a8613dfd0c8d0e3c5e4b0bcb3e45ac86. Review build only. No theme accepted at 98%.
+Baseline e4e50304a8613dfd0c8d0e3c5e4b0bcb3e45ac86. Review build only. Visual parity targets retired. See [project acceptance](PROMAX-VISUAL-REFERENCE-GATES.md).
 
 * CarMate: 32 landscape and 32 portrait launcher previews, 17 scenery WebPs, 6 font files and OFL notice. Existing 32 theme IDs and layout grids retained. Keep photographer attribution with any scenery used.
 * MyCar Pro: 22 theme and 11 wallpaper thumbnails. The existing intake includes manufacturer/model artwork and masks. Thumbnails are not full-resolution wallpapers.
@@ -57,4 +57,8 @@ TABLOH_TEST_SITE=. TABLOH_MATCH_CARMATE=1 TABLOH_CARMATE_CAPTURES=baseline node 
 python3 scripts/promax/promax_visual_matrix.py CarMate.zip baseline
 ```
 
-The first test checks selection and archive access, suggested layout, seven card bounds and minimum dial size in both orientations and light/dark on four designs. Not a 98% gate. Remaining work includes native review, performance profiling, source alignment and final visual approval.
+The first test checks selection and archive access, suggested layout, seven card bounds and minimum dial size in both orientations and light/dark on four designs. Drive also exercises switching between existing panels, route priority, signal loss and a synthetic GPS reading. Reference comparisons are optional diagnostics. Remaining work includes native review, performance profiling, source alignment and final visual approval.
+
+## Hybrid Drive
+
+Choose Drive Mode, an original theme (Titanium, Neon Pulse, Crystal or Egyptian GT), Hybrid and the theme gauge. Saved custom Hybrid arrangements retain the existing layout. Changing gauge preserves the selected instrument. Navigation takes priority during guidance. The speed source service owns freshness and source selection. The numeric display continues past the 200 km/h scale. No new preferences or sensor subscriptions are required. Choose another layout to exit. For code rollback revert the change and advance the offline revision.

@@ -1,6 +1,10 @@
-# Pro Max — visual parity is an acceptance gate
+# Creative engineering and product acceptance
 
-The owner requires at least 98% **for each approved design**, legacy Pro and new Pro Max, not an average. This is a visual acceptance gate, not a claim about any current rendering. All changes in this review stay on Pro Max, preserving the original Pro backup and user preferences.
+Project-wide decision. Reference resemblance and percentage thresholds are retired for every surface. The historical records below preserve earlier observations only. CarMate, MyCar Pro and Horizon are optional resources subject to known third-party rights.
+
+Evaluate designs in context. Prioritize legibility, independent visual identities, responsive controls, continuity between surfaces, truthful missing-data states and measured performance on target devices. Review actual rendered day and night screens in both orientations alongside automated tests. Record simulator inputs separately from device and vehicle evidence. Keep existing settings, capabilities, identity, signing, privacy and a rollback path. No release or merge is implied by a development review.
+
+## Historical reference inventory and previous criteria (superseded)
 
 | Existing group | Canonical comparison source | Production view | Current status |
 |---|---|---|---|

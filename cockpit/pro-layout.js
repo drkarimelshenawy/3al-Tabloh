@@ -146,6 +146,7 @@
   if(!stage)return;
   const state=getState();
   if(state.layout==='legacy'){
+   root.TablohDriveDeck?.mount(stage,null,null,false);
    stage.removeAttribute('data-pro-layout-stage');
    stage.removeAttribute('data-pro-has-portrait-trip');
    stage.removeAttribute('data-pro-reference-vehicle');
@@ -179,6 +180,9 @@
    stage.style.setProperty('--pro-'+name+'-areas',template.areas);
    stage.style.setProperty('--pro-'+name+'-rows',template.tracks);
   }
+  const defaultHybrid=state.layout==='hybrid'&&(!saved.hybrid||JSON.stringify(state)===JSON.stringify(preset('hybrid')));
+  const autoGauge=root.TablohAppearanceRuntime?.current('drive')?.appearance.gauge==='theme';
+  root.TablohDriveDeck?.mount(stage,nodes,theme,defaultHybrid,autoGauge);
   if(slotObserver){
    slotObserver.disconnect();
    for(const n of [nodes.guidance,nodes.obd])if(n)slotObserver.observe(n,{attributes:true,attributeFilter:['hidden']});
