@@ -14,12 +14,14 @@ const server=http.createServer(async(req,res)=>{
   browser=await chromium.launch({executablePath:process.env.TABLOH_CHROMIUM_EXECUTABLE,headless:true,args:['--no-sandbox']});
   const {referenceLayouts}=require('../cockpit/pro-autohome-layout.js');
   const paperOverride=process.env.TABLOH_PAPER_CASE||'';
+  const clockFixture=process.env.TABLOH_CLOCK_FIXTURE==='1';
   const prayerFixture=process.env.TABLOH_PRAYER_FIXTURE==='1';
   const cases=[[320,700,'ar'],[541,902,'ar'],[810,398,'ar'],[1152,634,'en']].map(([w,h,lang])=>({w,h,lang,theme:'app-carmate',mini:false,checkExpiry:w===320}));
   for(const key of Object.keys(referenceLayouts).filter(key=>key!=='cm-app-carmate')){
    cases.push({w:541,h:902,lang:'ar',theme:key.slice(3),mini:true},{w:810,h:398,lang:'ar',theme:key.slice(3),mini:false});
   }
   if(paperOverride){assert.match(paperOverride,/^(personal|performance|amoled)$/);cases.splice(0,cases.length,{...cases[1]});}
+  if(clockFixture)cases.splice(0,cases.length,{...cases[0],checkExpiry:false},{...cases[3]});
   if(prayerFixture)cases.splice(0,cases.length,{...cases[1]});
   const part=Number(process.env.TABLOH_TEST_PART||0),parts=Number(process.env.TABLOH_TEST_PARTS||1);
   assert.ok(Number.isSafeInteger(part)&&Number.isSafeInteger(parts)&&part>=0&&part<parts);
@@ -36,16 +38,16 @@ const server=http.createServer(async(req,res)=>{
     if(url.includes('open-meteo'))weatherRequests++;
     return url.startsWith(origin)?req.continue():req.abort();
    });
-   await page.addInitScript(({lang,theme,mini,display,matchingImages,paperOverride,prayerFixture})=>{
+   await page.addInitScript(({lang,theme,mini,display,matchingImages,paperOverride,prayerFixture,clockFixture})=>{
     localStorage.setItem('3at-lang',lang);
     localStorage.setItem('3al-tabloh:cockpit:guide:v1:autohome','done');
     localStorage.setItem('3al-tabloh:autohome:weather:location:v1',JSON.stringify({city:'cairo'}));
     if(prayerFixture)localStorage.setItem('3al-tabloh:autohome:prayer-place:v1',JSON.stringify({kind:'city',id:'cairo'}));
     if(mini)localStorage.setItem('3al-tabloh:autohome:pro-mini-map:v1','yes');
-    const profile={version:1,surface:'autohome',theme:'cm-'+theme,display,layout:'carmate',date:matchingImages,background:paperOverride==='personal'?'personal':'none',performance:paperOverride==='performance'?'performance':'balanced'};
+    const profile={version:1,surface:'autohome',theme:'cm-'+theme,display,layout:'carmate',date:matchingImages||clockFixture,clock:clockFixture?'dual':'digital',seconds:clockFixture,clockFormat:clockFixture?'12':'24',digits:clockFixture&&lang==='ar'?'arabic':'western',background:paperOverride==='personal'?'personal':'none',performance:paperOverride==='performance'?'performance':'balanced'};
     localStorage.setItem('3al-tabloh:appearance-active:v1',JSON.stringify({version:1,surfaces:{autohome:profile}}));
     window.Capacitor={isNativePlatform:()=>true,getPlatform:()=> 'android',isPluginAvailable:()=>false,Plugins:{}};
-   },{lang,theme,mini,display,matchingImages,paperOverride,prayerFixture});
+   },{lang,theme,mini,display,matchingImages,paperOverride,prayerFixture,clockFixture});
    await page.goto(origin+'/cockpit/index.html?mode=autohome');
    await page.locator('body[data-pro-home-layout=carmate]').waitFor();
    const names=['.precision-home-clock','.auto-vehicle','.auto-media','[data-reference-card=weather]','[data-reference-card=prayer]',mini?'.auto-nav':'.pro-home-open-map','.ah-reference-shortcuts'];
@@ -83,6 +85,16 @@ const server=http.createServer(async(req,res)=>{
    for(const clockPart of ['.pro-home-analog','#time']){
     const [card,part]=await Promise.all([clock.boundingBox(),clock.locator(clockPart).boundingBox()]);
     assert.ok(part&&card&&part.x>=card.x-1&&part.x+part.width<=card.x+card.width+1,theme+' clock face must remain inside its card');
+   }
+
+   if(clockFixture){
+    const secondary=clock.locator('.pro-home-secondary-clock');
+    assert.ok(await secondary.isVisible());
+    assert.match(await secondary.textContent(),/^UTC /);
+    for(const part of ['#time','.pro-home-secondary-clock']){
+     const rect=await clock.locator(part).evaluate(e=>({width:e.clientWidth,scroll:e.scrollWidth}));
+     assert.ok(rect.width>=rect.scroll-1,lang+' seconds and time format are not truncated: '+JSON.stringify(rect));
+    }
    }
 
    assert.equal(await page.locator('article[data-reference-card=weather].ah-weather').count(),1);

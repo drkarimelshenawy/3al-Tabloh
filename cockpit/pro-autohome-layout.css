@@ -410,6 +410,29 @@ body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate] #cockpit 
 body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate] #cockpit .auto-stage[data-cm-grid] .precision-home-clock #today{
  grid-column:2;font-size:clamp(9px,3vmin,17px);line-height:1.23;max-width:100%
 }
+/* Clock rank and weather glyph size follow the preview without changing date,
+   units or location settings. The thermometer opens the existing weather dialog. */
+body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-app-carmate] #cockpit .auto-stage[data-cm-grid]>.precision-home-clock:not(.autohome-slot-custom){
+ justify-items:end;column-gap:4px;container-type:inline-size;
+ grid-template-rows:auto auto auto;
+}
+body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-app-carmate] #cockpit .auto-stage[data-cm-grid] .precision-home-clock #time{
+ font-size:clamp(15px,min(20cqi,9vmin),54px);letter-spacing:-.045em;line-height:1;white-space:nowrap;
+ max-width:100%;overflow:hidden;text-overflow:ellipsis
+}
+body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-app-carmate] #cockpit .auto-stage[data-cm-grid] .precision-home-clock[data-pro-clock-seconds] #time{
+ font-size:clamp(10px,min(10.5cqi,6.5vmin),35px)
+}
+body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-app-carmate] #cockpit .auto-stage[data-cm-grid] .pro-home-analog{
+ inline-size:clamp(21px,min(24cqi,10vmin),62px);grid-row:1/4
+}
+body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-app-carmate] #cockpit .auto-stage[data-cm-grid] .precision-home-clock #today{
+ grid-column:2;font-size:clamp(9px,min(8.5cqi,3vmin),17px);line-height:1.23;max-width:100%
+}
+body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-app-carmate] #cockpit .auto-stage[data-cm-grid] .pro-home-secondary-clock{
+ grid-area:3/2;font-size:clamp(9px,9.5cqi,15px);line-height:1.15;
+ text-align:end;white-space:nowrap;max-inline-size:100%
+}
 body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate] #cockpit [data-reference-card=weather] .ah-weather-settings{
  font-size:0;border-radius:50%;border:1px solid var(--p7-edge);
  background:color-mix(in srgb,var(--p7-accent) 13%,var(--p7-surface));
