@@ -416,6 +416,29 @@ body.precision-ui[data-runtime=drive][data-p7-theme=minimal][data-pro-layout=dig
  font:500 clamp(8px,2.2vmin,13px)/1.15 system-ui,sans-serif;color:var(--p7-muted);
 }
 
+
+/* Retro Studio separates the ivory faces into two shallow brass-edged
+ * panels: paired when wide, stacked when tall. Keep the live dials and
+ * their hit targets above the decorative grid layers. */
+body.precision-ui[data-runtime=drive][data-p7-theme=retro][data-p7-mode=dark-blue][data-pro-layout=digital][data-cockpit-gauge=pro-classic] .hero-tile{isolation:isolate}
+body.precision-ui[data-runtime=drive][data-p7-theme=retro][data-p7-mode=dark-blue][data-pro-layout=digital][data-cockpit-gauge=pro-classic] .hero-tile::before,
+body.precision-ui[data-runtime=drive][data-p7-theme=retro][data-p7-mode=dark-blue][data-pro-layout=digital][data-cockpit-gauge=pro-classic] .hero-tile::after{
+ content:"";display:block;pointer-events:none;z-index:-1;
+ align-self:stretch;justify-self:stretch;margin:0 clamp(1px,1vmin,7px);
+ border:1px solid #82724f;border-radius:clamp(7px,2vmin,16px);
+ background:linear-gradient(145deg,#30291c,#211d15);
+ box-shadow:inset 0 0 0 1px #49402c;
+}
+body.precision-ui[data-runtime=drive][data-p7-theme=retro][data-p7-mode=dark-blue][data-pro-layout=digital][data-cockpit-gauge=pro-classic] .hero-tile::before{grid-area:1/1}
+body.precision-ui[data-runtime=drive][data-p7-theme=retro][data-p7-mode=dark-blue][data-pro-layout=digital][data-cockpit-gauge=pro-classic] .hero-tile::after{grid-area:1/2}
+@media(orientation:portrait){
+ body.precision-ui[data-runtime=drive][data-p7-theme=retro][data-p7-mode=dark-blue][data-pro-layout=digital][data-cockpit-gauge=pro-classic] .hero-tile::after{grid-area:2/1}
+}
+@media(orientation:landscape) and (max-height:430px){
+ body.precision-ui[data-runtime=drive][data-p7-theme=retro][data-p7-mode=dark-blue][data-pro-layout=digital][data-cockpit-gauge=pro-classic] .hero-tile::before{grid-area:1/1/3/2}
+ body.precision-ui[data-runtime=drive][data-p7-theme=retro][data-p7-mode=dark-blue][data-pro-layout=digital][data-cockpit-gauge=pro-classic] .hero-tile::after{grid-area:1/2/3/3}
+}
+
 /* The actual six Studio compositions put the vehicle directly below the
  * instrument cluster. Use the existing Garage-owned card, not sample data. */
 body.precision-ui[data-runtime=drive][data-pro-layout=digital] .auto-stage[data-pro-reference-vehicle]>.auto-vehicle:not([data-pro-suppressed]):not([hidden]){

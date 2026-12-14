@@ -54,7 +54,17 @@ const server=http.createServer(async(req,res)=>{
     await report('none',82);assert.equal(await fill(),0);
     assert.equal(await dial.getAttribute('data-live-gauge-ready'),'false');
    }
-   if(theme==='retro')assert.match(bg,/rgb\(255, 241, 204\)/,'Retro ivory ring');
+   const panels=await page.locator('.auto-cluster .hero-tile').evaluate(el=>['::before','::after'].map(p=>{
+    const c=getComputedStyle(el,p);
+    return {content:c.content,area:c.gridArea,rim:c.borderTopColor,pointer:c.pointerEvents};
+   }));
+   if(theme==='retro'){
+    assert.match(bg,/rgb\(255, 241, 204\)/,'Retro ivory ring');
+    const areas=await page.locator('.auto-cluster .hero-tile').evaluate(el=>
+     [el.querySelector('.precision-dial-slot'),el.querySelector('.pro-signature-rpm')].map(n=>getComputedStyle(n).gridArea));
+    assert.deepEqual(panels.map(p=>p.area),areas,'both separate panels follow their instrument at every shape');
+    assert.ok(panels.every(p=>p.content==='""'&&p.rim==='rgb(130, 114, 79)'&&p.pointer==='none'),'Retro reference frames remain decorative');
+   }else assert.ok(panels.every(p=>p.rim!=='rgb(130, 114, 79)'),'Retro panels are scoped to Retro');
    if(theme==='signature'){
     const primary=await dial.evaluate(el=>({
      bg:getComputedStyle(el).backgroundImage,
