@@ -1174,3 +1174,39 @@ body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carma
   grid-area:1/2/4/3;inline-size:clamp(27px,min(23cqi,12vmin),66px);
  }
 }
+
+
+/* Terracotta's landscape original uses different warm paper for adjacent
+   tiles, not one flat fill. The actual cards/controls and personal paper
+   remain owned by their original renderers. */
+@media(orientation:landscape){
+ body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-terracotta]:not([data-p7-mode=amoled])
+  #cockpit>.auto-stage[data-cm-grid][data-cm-paper]>.auto-vehicle:not(.autohome-slot-custom){background-color:#eed4be!important}
+ body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-terracotta]:not([data-p7-mode=amoled])
+  #cockpit>.auto-stage[data-cm-grid][data-cm-paper]>.auto-media:not(.autohome-slot-custom){background-color:#ead2be!important}
+ body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-terracotta]:not([data-p7-mode=amoled])
+  #cockpit>.auto-stage[data-cm-grid][data-cm-paper]>.precision-home-clock:not(.autohome-slot-custom){background-color:#ead2bf!important}
+ body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-terracotta]:not([data-p7-mode=amoled])
+  #cockpit>.auto-stage[data-cm-grid][data-cm-paper]>[data-reference-card=weather]{background-color:#ecd1bf!important}
+ body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-terracotta]:not([data-p7-mode=amoled])
+  #cockpit>.auto-stage[data-cm-grid][data-cm-paper]>.ah-reference-shortcuts button{background-color:#e1c8b1!important}
+}
+
+/* The Aurora reference separates midnight vehicle/clock tiles from its
+   slightly brighter media and map. Only stock paper receives these paints. */
+@media(orientation:landscape){
+ body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-aurora]:not([data-p7-mode=amoled])
+  #cockpit>.auto-stage[data-cm-grid][data-cm-paper]>:is(.auto-vehicle,.ah-reference-shortcuts):not(.autohome-slot-custom){background-color:#262f48!important}
+ body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-aurora]:not([data-p7-mode=amoled])
+  #cockpit>.auto-stage[data-cm-grid][data-cm-paper]>.precision-home-clock:not(.autohome-slot-custom){background-color:#242f44!important}
+ body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-aurora]:not([data-p7-mode=amoled])
+  #cockpit>.auto-stage[data-cm-grid][data-cm-paper]>.auto-media:not(.autohome-slot-custom){background-color:#2c3552!important}
+ body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-aurora]:not([data-p7-mode=amoled])
+  #cockpit>.auto-stage[data-cm-grid][data-cm-paper]>[data-reference-card=weather]{background-color:#282f48!important}
+ body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-aurora]:not([data-p7-mode=amoled])
+  #cockpit>.auto-stage[data-cm-grid][data-cm-paper]>[data-reference-card=prayer]{background-color:#2a334c!important}
+ body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-aurora]:not([data-p7-mode=amoled])
+  #cockpit>.auto-stage[data-cm-grid][data-cm-paper]>.pro-home-open-map>.pro-home-map-art{
+  background:#1f2830;opacity:1;
+ }
+}
