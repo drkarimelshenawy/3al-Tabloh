@@ -201,9 +201,9 @@
    const key=()=>KEY+':studio:'+encodeURIComponent(id);
    let engine=null,epoch=0,busy=false,photo=null;
    const library=root.TablohModels;
-   let picture=null;
+   let picture=null,studioVehicle=null;
    let painted=false;
-   original.onclick=()=>{if(parked()){painted=false;dirty=true;sync()}};
+   original.onclick=()=>{if(parked()){painted=false;if(studioVehicle)library?.setPaint(studioVehicle,null);dirty=true;sync()}};
    async function loadAsset(request){
     const token=++epoch;
     busy=true;asset.disabled=true;
@@ -211,6 +211,7 @@
     try{
      const v=id?await library.active():null;
      if(!current()||id&&v?.id!==id)return;
+     studioVehicle=v;
      if(v)title.textContent=[v.make,v.model,v.year].filter(Boolean).join(' ')||t('المركبة النشطة','Active vehicle');
      const m=request?library.models[0]:null;
      const style=v?.garajShape;
@@ -218,9 +219,9 @@
       const image=new Image();image.src=v.photoData;await image.decode();if(!current())return;photo=image
      }
      const personal=photo?.src?.startsWith('data:');
-     const art=personal||!v?null:await library.picture(v,style).catch(()=>null);
+     const art=personal||!v?null:await library.picture(v,style,{exactOnly:true}).catch(()=>null);
      if(!current())return;
-     picture=art;dirty=true;
+     picture=art;if(!request&&picture){const saved=library.paintColor(v);painted=!!saved;if(saved)color.value=saved}dirty=true;
      if(!m||!parked())return;
      const data=await library.bytes(m,true);
      if(!current())return;
@@ -306,17 +307,18 @@
     color.value=/^#[a-f0-9]{6}$/i.test(saved)?saved:'#298ac4';
     busy=false;
     painted=false;picture=null;
-    photo=id?card.querySelector('img.garage-photo[src^="data:image/"]'):null;
+    photo=null;studioVehicle=null;
     asset.textContent=t('تنزيل سيدان توضيحية · 1.9 MB','Get illustrative sedan · 1.9 MB');
     view.showModal();if(library&&id)void loadAsset(false);sync();timer=root.setInterval(sync,250)
    };
    close.onclick=()=>view.close();
-   view.onclose=()=>{epoch++;busy=false;engine?.dispose();engine=null;picture=null;photo=null;root.clearInterval(timer);root.cancelAnimationFrame(raf);raf=0;drag=null;dirty=true;delete metrics.dataset.lines};
+   view.onclose=()=>{epoch++;busy=false;engine?.dispose();engine=null;picture=null;photo=null;studioVehicle=null;root.clearInterval(timer);root.cancelAnimationFrame(raf);raf=0;drag=null;dirty=true;delete metrics.dataset.lines};
    canvas.onpointerdown=e=>{if(engine&&!lite.checked&&parked()){drag=[e.pointerId,e.clientX,angle];canvas.setPointerCapture(e.pointerId)}};
    canvas.onpointermove=e=>{if(parked()&&drag?.[0]===e.pointerId){angle=drag[2]+(e.clientX-drag[1])*6.283/canvas.clientWidth;dirty=true;sync()}};
    canvas.onlostpointercapture=()=>{drag=null};
    for(const [b,d] of [[plus,.1],[minus,-.1],[reset,0]])b.onclick=()=>{if(parked()){zoom=d?Math.max(.65,Math.min(1.6,zoom+d)):1;if(!d)angle=.86;dirty=true;sync()}};
    color.oninput=()=>{if(parked()){painted=true;try{root.localStorage.setItem(key(),color.value)}catch{}dirty=true;sync()}};
+   color.onchange=()=>{if(parked()&&studioVehicle&&picture&&!engine)library?.setPaint(studioVehicle,color.value)};
    lite.onchange=()=>{dirty=true;sync()};
    root.addEventListener('resize',invalidate);
    root.addEventListener('tabloh-obd-readings',e=>{

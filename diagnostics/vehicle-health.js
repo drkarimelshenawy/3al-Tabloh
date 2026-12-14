@@ -68,7 +68,8 @@
  if(typeof module==='object'&&module.exports)module.exports=api;
  if(!root.document)return;
  const doc=root.document;
- const state={report:null,sticker:null,readings:null,vehicleId:null};
+ const state={report:null,sticker:null,readings:null,vehicleId:null,preview:null};
+ let loadGeneration=0;
  const say=(ar,text)=>doc.documentElement.lang==='en'?text:ar;
  const lang=()=>doc.documentElement.lang==='en'?'en':'ar';
  const stickerKey=vehicleId=>'obdHealth:sticker:'+vehicleId;
@@ -87,6 +88,12 @@
   const head=node('p','obd-settings-note',view.text);
   head.id='obd-health-state';head.setAttribute('role','status');
   host.append(head);
+  if(state.preview){
+   const figure=node('figure','obd-health-vehicle');
+   const img=node('img');img.src=state.preview.src;img.alt=state.preview.label;img.width=240;img.loading='lazy';
+   img.addEventListener('error',()=>figure.remove(),{once:true});
+   figure.append(img,node('figcaption','obd-settings-note',state.preview.label));host.append(figure);
+  }
   const svgNs='http://www.w3.org/2000/svg';
   const svg=doc.createElementNS(svgNs,'svg');
   svg.setAttribute('viewBox','0 0 240 240');svg.setAttribute('class','obd-health-gauge');svg.setAttribute('aria-hidden','true');
@@ -127,19 +134,33 @@
  }
  async function load(){
   const store=root.TablohObdProfiles;
-  state.report=null;
+  const generation=++loadGeneration;
+  state.report=null;state.sticker=null;state.vehicleId=null;state.preview=null;render();
   if(typeof store?.current==='function'&&typeof store?.listInspections==='function'){
    try{
     const vehicleId=await store.current();
-    state.vehicleId=vehicleId;
     const inspections=await store.listInspections(vehicleId);
+    if(generation!==loadGeneration)return;
+    state.vehicleId=vehicleId;
     state.report=Array.isArray(inspections)&&inspections.length?inspections[0]:null;
     state.sticker=readSticker(vehicleId);
+    render();
+    const library=root.TablohModels;
+    if(library&&vehicleId){
+     const v=await library.active();
+     if(generation!==loadGeneration)return;
+     if(v?.id===vehicleId){
+      const preview=await library.preview(v,{ar:lang()==='ar'}).catch(()=>null);
+      if(generation!==loadGeneration)return;
+      state.preview=preview;
+     }
+    }
    }catch{/* No active vehicle: the state line explains it. */}
   }
-  render();
+  if(generation===loadGeneration)render();
  }
  doc.addEventListener('DOMContentLoaded',()=>{render();void load()});
  root.addEventListener('tabloh-active-vehicle',()=>{void load()});
  root.addEventListener('storage',()=>{void load()});
+ root.addEventListener('tabloh-vehicle-paint',()=>{void load()});
 })(typeof globalThis!=='undefined'?globalThis:this);

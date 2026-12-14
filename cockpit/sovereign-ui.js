@@ -250,11 +250,16 @@ document.addEventListener('DOMContentLoaded',()=>queueMicrotask(()=>{
    garageButton.dataset.vehicleId=active.id;
    const appearance=root.TablohGarajCore?.imageFor(active);
    const photoData=typeof active.photoData==='string'&&/^data:image\/(?:jpeg|png|webp);base64,/i.test(active.photoData)?active.photoData:null;
-   if(photoData||appearance){
-    const photo=doc.createElement('img');photo.className='garage-photo';photo.alt='';photo.decoding='async';
+   let original=null;
+   if(!photoData&&root.TablohModels?.preview){
+    original=await root.TablohModels.preview(active,{ar:!en}).catch(()=>null);
+    if(generation!==vehicleGeneration||garageButton.dataset.vehicleId!==active.id)return;
+   }
+   if(photoData||original||appearance){
+    const photo=doc.createElement('img');photo.className='garage-photo';photo.alt=original?.label||'';photo.title=original?.label||'';photo.decoding='async';
     photo.onload=()=>{if(generation!==vehicleGeneration)return;const prior=card.querySelector('.garage-photo,.vehicle-fallback')||card.querySelector(':scope > svg');if(prior)prior.replaceWith(photo);else card.prepend(photo)};
     photo.onerror=()=>{if(generation===vehicleGeneration)resetPhoto()};
-    photo.src=photoData||'../'+appearance;
+    photo.src=photoData||original?.src||'../'+appearance;
    }else resetPhoto();
    card.querySelector('.auto-brand-logo')?.remove();
    const catalog=root.TablohGarajData,garaj=root.TablohGarajCore;
@@ -267,13 +272,15 @@ document.addEventListener('DOMContentLoaded',()=>queueMicrotask(()=>{
     const logo=root.TablohBrand.makeElement(active.make);if(logo.style.backgroundImage)logo.style.backgroundImage=logo.style.backgroundImage.replace(/(["'])?assets\//g,'$1../assets/');logo.classList.add('auto-brand-logo');card.querySelector('div')?.prepend(logo);
    }
    bar.querySelector('strong').title=label.textContent;
-  }catch{if(generation===vehicleGeneration){delete card.dataset.proGenericVehicle;let notice=card.querySelector('[data-vehicle-notice]');if(!notice){notice=doc.createElement('small');notice.dataset.vehicleNotice='';notice.setAttribute('role','status');card.querySelector('div')?.append(notice)}notice.textContent=say('تعذرت قراءة الجراج؛ افتح الجراج وحاول مجددًا.','Garage could not be read; open Garage and retry.')}}
+  }catch{if(generation===vehicleGeneration){card.querySelector('.garage-photo')?.remove();delete card.dataset.proGenericVehicle;let notice=card.querySelector('[data-vehicle-notice]');if(!notice){notice=doc.createElement('small');notice.dataset.vehicleNotice='';notice.setAttribute('role','status');card.querySelector('div')?.append(notice)}notice.textContent=say('تعذرت قراءة الجراج؛ افتح الجراج وحاول مجددًا.','Garage could not be read; open Garage and retry.')}}
   finally{db?.close()}
  }
  root.addEventListener('tabloh-hidden-apps',draw);
  void vehicleSummary();
  doc.addEventListener('visibilitychange',()=>{if(!doc.hidden)void vehicleSummary()});
  root.addEventListener('tabloh-active-vehicle',()=>{void vehicleSummary()});
+ root.addEventListener('tabloh-vehicle-paint',()=>{void vehicleSummary()});
+ root.addEventListener('storage',e=>{if(e.key?.startsWith('tabloh:original-paint:v1:'))void vehicleSummary()});
  root.addEventListener('tabloh-favorite',e=>{const app=e.detail;if(typeof app?.packageName!=='string'||typeof app.label!=='string')return;favorites=readFavorites();const exists=favorites.some(x=>x.packageName===app.packageName);favorites=favorites.filter(x=>x.packageName!==app.packageName);if(!exists)favorites.push({packageName:app.packageName,label:app.label});favorites=favorites.slice(-24);try{localStorage.setItem(FAVORITES_KEY,JSON.stringify(favorites))}catch{}draw()});draw();
 }));
 })(globalThis);

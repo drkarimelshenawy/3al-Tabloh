@@ -95,3 +95,5 @@ button:hover { border-color: #ffb072; }
   .controls { padding: 12px; }
   .actions > button { flex: 1 1 auto; }
 }
+
+#studio-active-art{margin:12px auto;text-align:center}#studio-active-art img{display:block;width:min(240px,100%);height:auto;max-height:160px;object-fit:contain;margin:auto}#studio-active-art figcaption{overflow-wrap:anywhere}

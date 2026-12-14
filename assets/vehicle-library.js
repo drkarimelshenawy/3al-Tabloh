@@ -48,12 +48,12 @@
   let offset=entry.offset;
   return entry.sizes.map(size=>{const start=offset;offset+=size;return data.slice(start,offset)})
  }
- async function picture(v,shape){
+ async function picture(v,shape,{exactOnly=false,allowDownload=true}={}){
   if(!v||kind(v)!=="car")return null;
   shape=({hatchback:"hatch",microbus:"van"})[shape]||shape;
-  const item=artwork(v)||art.find(a=>a.id==='body-'+(shape==='sports'?'coupe':shape));
+  const item=artwork(v)||(!exactOnly&&art.find(a=>a.id==='body-'+(shape==='sports'?'coupe':shape)));
   if(!item)return null;
-  const images=await Promise.all((await slices(item,true)).map(data=>createImageBitmap(new Blob([data],{type:'image/webp'}))));
+  const images=await Promise.all((await slices(item,allowDownload)).map(data=>createImageBitmap(new Blob([data],{type:'image/webp'}))));
   const [base,second,third]=images;
   const aligned=img=>img&&img.width===w&&img.height===h;
   const mask=(!item.my||item.mask)?second:null,black=third||(!mask&&second);
@@ -65,7 +65,7 @@
   let last;
   ctx.putImageData(pixels,0,0);
   return {item,tintable:!!paint||!!dark,draw(color){
-   if(!color){if(last)ctx.putImageData(pixels,0,0);last=null;return canvas}
+   if(!/^#[0-9a-f]{6}$/i.test(color||'')){if(last)ctx.putImageData(pixels,0,0);last=null;return canvas}
    if(color===last)return canvas;
    const out=ctx.createImageData(w,h);out.data.set(pixels.data);
    const rgb=[1,3,5].map(i=>parseInt(color.slice(i,i+2),16)/255);
@@ -92,6 +92,33 @@
    }
    ctx.putImageData(out,0,0);last=color;return canvas
   }}
+ }
+ // Shared original-art preview for read-only Garage, cockpit and diagnostics surfaces.
+ // Personal photos always win. No body-style or illustrative 3D substitution.
+ function personal(v){return typeof v?.photoData==='string'&&/^data:image\/(?:jpeg|png|webp);base64,/i.test(v.photoData)?v.photoData:null}
+ function description(v,item,ar=false){
+  const name=[v?.make,v?.model].filter(Boolean).join(' ');
+  if(!item)return name+(ar?' · صورة الجراج':' · Garage photo');
+  const source=item.my?'MyCar Pro':'CarMate';
+  return name+' · '+source+(item.year?' · '+item.year:(ar?' · سنة غير محددة':' · year unspecified'))
+ }
+ const paintKey=v=>'tabloh:original-paint:v1:'+JSON.stringify([v.id,kind(v),clean(v.make),clean(v.model),String(v.year||'')]);
+ function paintColor(v){try{const value=v?.id&&root.localStorage.getItem(paintKey(v));return /^#[0-9a-f]{6}$/i.test(value||'')?value:null}catch{return null}}
+ function setPaint(v,color){
+  if(!v?.id||!artwork(v))return false;
+  if(color!==null&&!/^#[0-9a-f]{6}$/i.test(color))return false;
+  try{if(color===null)root.localStorage.removeItem(paintKey(v));else root.localStorage.setItem(paintKey(v),color);
+   root.dispatchEvent(new CustomEvent('tabloh-vehicle-paint',{detail:{vehicleId:v.id}}));return true
+  }catch{return false}
+ }
+ async function preview(v,{allowDownload=true,ar=false}={}){
+  if(!v?.id)return null;
+  const src=personal(v);
+  if(src)return {src,label:description(v,null,ar),source:'personal',item:null};
+  const item=artwork(v);if(!item)return null;
+  const image=await picture(v,null,{exactOnly:true,allowDownload});
+  if(!image)return null;
+  return {src:image.draw(paintColor(v)).toDataURL('image/png'),label:description(v,item,ar),source:'original',item:item.id}
  }
  async function choose(v,m){
   if(!m){localStorage.removeItem(key(v));return}
@@ -138,5 +165,28 @@
    card.append(preview,button)
   }
  }
- root.TablohModels=Object.freeze({models,active,selected,choose,bytes,decorate,picture,artwork})
+ // Design Studio keeps its hypothetical design settings independent of Garage.
+ // A separate active-vehicle preview is read-only and never changes a preset.
+ function bindStudio(){
+  const panel=document.getElementById('studio-active-art');if(!panel)return;
+  const img=panel.querySelector('img'),caption=panel.querySelector('figcaption');let generation=0;
+  async function refresh(){
+   const token=++generation;panel.hidden=true;img.removeAttribute('src');
+   try{
+    const v=await active(),p=await preview(v,{ar:document.documentElement.lang==='ar'});
+    if(token!==generation||!p)return;
+    const probe=new Image();probe.src=p.src;await probe.decode();
+    if(token!==generation)return;
+    img.src=p.src;img.alt=p.label;caption.textContent=p.label;panel.hidden=false
+   }catch{}
+  }
+  root.addEventListener('tabloh-active-vehicle',refresh);
+  root.addEventListener('tabloh-vehicle-paint',refresh);
+  root.addEventListener('storage',e=>{if(e.key?.startsWith('tabloh:original-paint:v1:')||e.key===null)void refresh()});
+  root.addEventListener('pageshow',refresh);
+  new MutationObserver(refresh).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+  void refresh()
+ }
+ if(document.addEventListener)document.addEventListener('DOMContentLoaded',bindStudio);
+ root.TablohModels=Object.freeze({models,active,selected,choose,bytes,decorate,picture,artwork,personal,description,preview,paintColor,setPaint})
 })(window);

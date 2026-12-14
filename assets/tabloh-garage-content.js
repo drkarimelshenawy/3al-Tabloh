@@ -65,8 +65,44 @@
    img.dataset.optionalGarageImage=ID;
   }catch{if(displayed.get(img)===entry)restore(img)}
  }
+ // The explicit pilot selection stays separate. Original matched art takes
+ // precedence over generated placeholders, never over a personal photo.
+ const originals=new WeakMap();
+ let originalGeneration=0;
+ async function renderOriginals(host){
+  const library=root.TablohModels,api=root.TablohActiveVehicle;
+  if(!library?.preview||!api)return;
+  const generation=++originalGeneration;
+  let db,vehicles;
+  try{db=await api.open();({vehicles}=await api.list(db))}catch{return}finally{db?.close()}
+  if(generation!==originalGeneration||!Array.isArray(vehicles))return;
+  for(const card of host.querySelectorAll('.tabloh-garage-bay')){
+   const id=card.querySelector('button[data-view]')?.dataset.view;
+   const v=vehicles.find(row=>row.id===id);
+   const img=card.querySelector('.vehicle-card-media > .vehicle-photo.default-car > img');
+   if(!img)continue;
+   const prior=originals.get(img);
+   const match=v&&!v.photoData&&library.artwork(v)&&selection()?.vehicleId!==id;
+   const key=match?JSON.stringify([id,v.make,v.model,v.year,library.paintColor(v),ar()]):null;
+   if(prior&&prior.key===key)continue;
+   if(prior){if(prior.applied&&img.src===prior.applied){img.setAttribute('src',prior.src);img.alt=prior.alt;img.title=prior.title;delete img.dataset.originalArtwork}originals.delete(img)}
+   if(!key)continue;
+   const entry={key,src:img.getAttribute('src'),alt:img.alt,title:img.title,applied:null};
+   originals.set(img,entry);
+   void (async()=>{
+    try{
+     const p=await library.preview(v,{ar:ar()});
+     if(!p||p.source!=='original'){if(originals.get(img)===entry)originals.delete(img);return}
+     const probe=new root.Image();probe.src=p.src;await probe.decode();
+     if(!img.isConnected||originals.get(img)!==entry||card.querySelector('button[data-view]')?.dataset.view!==id||selection()?.vehicleId===id||card.querySelector('.vehicle-card-media > .vehicle-photo.default-car > img')!==img)return;
+     entry.applied=p.src;img.src=p.src;img.alt=p.label;img.title=p.label;img.dataset.originalArtwork=p.item;
+    }catch{if(originals.get(img)===entry)originals.delete(img)}
+   })()
+  }
+ }
  function renderGarage(host=root.document){
   root.TablohModels?.decorate(host);
+  void renderOriginals(host);
   const selected=selection();
   for(const [img,e] of displayed)if(!img.isConnected||e.vehicleId!==selected?.vehicleId)restore(img);
   if(!sameSecureOrigin||!selected)return;
@@ -75,7 +111,8 @@
    if(img&&card.querySelector('button[data-view]')?.dataset.view===selected.vehicleId)void applyTo(img,selected.vehicleId);
   }
  }
- root.addEventListener('storage',e=>{if(e.key===KEY||e.key===null)renderGarage()});
+ root.addEventListener('storage',e=>{if(e.key===KEY||e.key===null||e.key?.startsWith('tabloh:original-paint:v1:'))renderGarage()});
+ root.addEventListener('tabloh-vehicle-paint',()=>renderGarage());
  root.addEventListener('pagehide',()=>{for(const img of displayed.keys())restore(img)});
  root.addEventListener('pageshow',()=>renderGarage());
  root.TablohGarageContent=Object.freeze({ID,open,activeCar,selection,select,clear,renderGarage});

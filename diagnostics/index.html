@@ -5,7 +5,7 @@
  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
  <meta name="robots" content="noindex,nofollow">
  <meta name="theme-color" content="#071522">
- <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'self'; object-src 'none'">
+ <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'self'; object-src 'none'">
  <title>التشخيص والصيانة الذكية | ع التابلوه</title>
  <link rel="stylesheet" href="../assets/module-shell.css">
  <link rel="stylesheet" href="diagnostics.css?v=3">
@@ -27,7 +27,9 @@
  <script src="obd-report-types.js?v=1" defer></script>
  <script src="ecu-discovery.js?v=1" defer></script>
  <script src="obd-clear-dtc.js?v=1" defer></script>
- <script src="vehicle-health.js?v=1" defer></script>
+ <script src="../assets/vehicle-intake.js" defer></script>
+ <script src="../assets/vehicle-library.js?v=3" defer></script>
+ <script src="vehicle-health.js?v=2" defer></script>
  <script src="connection-diagnostics.js?v=1" defer></script>
  <script src="obd-data-controls.js?v=1" defer></script>
  <script src="live-data-studio.js?v=1" defer></script>
