@@ -341,3 +341,30 @@ body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate] #cockpit 
 body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate] #cockpit .auto-nav .nav-compass.precision-nav-art:not([data-live-map=true])>svg:not(.drive-route-line){
  display:none;
 }
+
+/* Clock rank and weather glyph size follow the preview without changing date,
+   units or location settings. The thermometer opens the existing weather dialog. */
+body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate] #cockpit .auto-stage[data-cm-grid]>.precision-home-clock:not(.autohome-slot-custom){
+ justify-items:end;column-gap:4px;
+}
+body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate] #cockpit .auto-stage[data-cm-grid] .precision-home-clock #time{
+ font-size:clamp(21px,8.2vmin,53px);letter-spacing:-.05em;line-height:1;white-space:nowrap;
+ max-width:100%;overflow:hidden;text-overflow:ellipsis
+}
+body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate] #cockpit .auto-stage[data-cm-grid] .precision-home-clock[data-pro-clock-seconds] #time{
+ font-size:clamp(16px,6.5vmin,49px)
+}
+body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate] #cockpit .auto-stage[data-cm-grid] .pro-home-analog{
+ inline-size:clamp(28px,10vmin,62px)
+}
+body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate] #cockpit .auto-stage[data-cm-grid] .precision-home-clock #today{
+ grid-column:2;font-size:clamp(9px,3vmin,17px);line-height:1.23;max-width:100%
+}
+body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate] #cockpit [data-reference-card=weather] .ah-weather-settings{
+ font-size:0;border-radius:50%;border:1px solid var(--p7-edge);
+ background:color-mix(in srgb,var(--p7-accent) 13%,var(--p7-surface));
+}
+body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate] #cockpit [data-reference-card=weather] .ah-weather-settings::before{
+ content:"";width:23px;height:28px;background:currentColor;
+ mask:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 28' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 17V5a3 3 0 0 1 6 0v12a5 5 0 1 1-6 0ZM11 10v11m6-15h4m-4 4h2m-2 4h4'/%3E%3C/svg%3E");
+}

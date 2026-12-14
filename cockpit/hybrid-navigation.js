@@ -1838,7 +1838,12 @@
    }
    const transferring=!!transferRow||!!active;
    regionPackage.value=current.id;
-   if(transferRow?.profile||active?.downloadingProfile)regionProfile.value=transferRow?.profile||active.downloadingProfile;
+   const desiredProfile=transferRow?.profile||active?.downloadingProfile||regionProfile.value;
+   const profileChoice=nativeTrip.packageProfileChoice?.(current.profiles,desiredProfile);
+   if(profileChoice){
+    for(const option of regionProfile.options)option.disabled=!profileChoice.options.includes(option.value);
+    regionProfile.value=profileChoice.selected;
+   }else regionProfile.value=desiredProfile;
    regionPackage.disabled=regionProfile.disabled=transferring;
    const selected=current.profiles[regionProfile.value];
    const availability=!transferring&&selected&&!selected.installed

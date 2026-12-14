@@ -55,8 +55,21 @@
  function packagesOf(info){
   const raw=info?.packages&&typeof info.packages==='object'?Object.entries(info.packages):[[id,info]];
   return raw.slice(0,64).flatMap(([packageId,pack])=>{
-   if(!validId(packageId)||!pack?.profiles)return [];
-   return [{...pack,id:packageId,name:packageId===id?name:String(pack.name||packageId)}];
+   if(!validId(packageId)||!pack?.profiles||typeof pack.profiles!=='object'||Array.isArray(pack.profiles))return [];
+   const checked={};
+   for(const profile of profiles){
+    if(!Object.prototype.hasOwnProperty.call(pack.profiles,profile))continue;
+    const candidate=pack.profiles[profile];
+    if(!candidate||typeof candidate!=='object'||Array.isArray(candidate)||
+      !Number.isSafeInteger(candidate.total)||candidate.total<=0)continue;
+    checked[profile]={...candidate,installed:candidate.installed===true,
+     ...(Object.prototype.hasOwnProperty.call(candidate,'mapInstalled')?{mapInstalled:candidate.mapInstalled===true}:{}),
+     received:Number.isSafeInteger(candidate.received)?Math.min(candidate.total,Math.max(0,candidate.received)):0};
+   }
+   if(!Object.keys(checked).length)return [];
+   return [{...pack,id:packageId,name:packageId===id?name:String(pack.name||packageId),profiles:checked,
+    installed:pack.installed===true,downloading:pack.downloading===true,
+    ...(Object.prototype.hasOwnProperty.call(pack,'roadsInstalled')?{roadsInstalled:pack.roadsInstalled===true}:{})}];
   });
  }
  function selectPack(packages,points,margin,cover=covers){
@@ -77,6 +90,10 @@
    Number(b.region.profile===preset)-Number(a.region.profile===preset)||a.remaining-b.remaining||a.total-b.total)[0]||null;
  }
 
+ function packageProfileChoice(available,requested){
+  const options=profiles.filter(profile=>available&&Object.prototype.hasOwnProperty.call(available,profile)&&available[profile]);
+  return {options,selected:options.includes(requested)?requested:options.includes('balanced')?'balanced':options[0]||''};
+ }
  function connect(cap,onChange){
   if(cap?.getPlatform?.()!=='android'||!cap.isPluginAvailable?.('TablohOfflineTrip'))return null;
   const plugin=root.TablohDriveNative?.plugin('TablohOfflineTrip')||cap.registerPlugin('TablohOfflineTrip');
@@ -170,6 +187,6 @@
    }
   };
  }
- root.TablohNativeTrip={connect,covers,selectPack,packagesOf,coverageSummary};
+ root.TablohNativeTrip={connect,covers,selectPack,packagesOf,coverageSummary,packageProfileChoice};
  if(typeof module==='object'&&module.exports)module.exports=root.TablohNativeTrip;
 })(typeof globalThis!=='undefined'?globalThis:this);

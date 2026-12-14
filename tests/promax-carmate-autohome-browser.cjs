@@ -64,6 +64,11 @@ const server=http.createServer(async(req,res)=>{
    }
    assert.ok(await clock.locator('.pro-home-analog').isVisible());
    assert.ok(await clock.locator('#time').isVisible(),'mini analog and digital time are both visible');
+   for(const clockPart of ['.pro-home-analog','#time']){
+    const [card,part]=await Promise.all([clock.boundingBox(),clock.locator(clockPart).boundingBox()]);
+    assert.ok(part&&card&&part.x>=card.x-1&&part.x+part.width<=card.x+card.width+1,theme+' clock face must remain inside its card');
+   }
+
    assert.equal(await page.locator('article[data-reference-card=weather].ah-weather').count(),1);
    const weatherButton=await page.locator('[data-reference-card=weather] .ah-weather-settings').boundingBox();
    const prayerButton=await page.locator('[data-reference-card=prayer] .prayer-choose').boundingBox();
@@ -104,6 +109,9 @@ const server=http.createServer(async(req,res)=>{
    assert.notEqual(await reading('obd',23),'—');
    if(checkExpiry)await page.waitForFunction(()=>document.querySelector('.auto-vehicle .pro-home-reference-speed strong')?.textContent==='—');
    if(process.env.TABLOH_CARMATE_CAPTURES){
+     // Keep real package rendering, but use a reproducible QA input and
+     // never rely on the last test's transient reading for the visual fixture.
+     if(matchingImages)await reading('gps',0);
      await fs.mkdir(process.env.TABLOH_CARMATE_CAPTURES,{recursive:true});
      await stage.screenshot({path:path.join(process.env.TABLOH_CARMATE_CAPTURES,theme+'-'+w+'-'+h+'-'+lang+'-stage.png'),animations:'disabled'});
      await page.screenshot({path:path.join(process.env.TABLOH_CARMATE_CAPTURES,theme+'-'+w+'-'+h+'-'+lang+'.png'),animations:'disabled'});

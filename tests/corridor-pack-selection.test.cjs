@@ -1,6 +1,6 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict');
-const {selectPack,connect,packagesOf,covers,coverageSummary}=require('../cockpit/native-trip.js');
+const {selectPack,connect,packagesOf,covers,coverageSummary,packageProfileChoice}=require('../cockpit/native-trip.js');
 const cairo=require('../offline-data/cairo-suez-balanced-v1/manifest.json');
 const route=[[31.2357,30.0444],[31.236,30.045]];
 const rows=cairo.maps.balanced.coverageRows;
@@ -84,4 +84,35 @@ test('non-boolean installation metadata cannot enable offline routing',async()=>
  });
  assert.equal(await bridge.route(...route,false,{}),null);
  assert.equal(called,false);
+});
+
+
+test('package metadata used by the settings UI is normalized before displaying readiness',()=>{
+ const [only]=packagesOf({packages:{trusted:{
+  name:'Test',downloading:'false',roadsInstalled:'false',installed:'true',
+  profiles:{
+   bad:{total:55,installed:true},
+   economy:{total:-1,installed:true},
+   balanced:{total:300,received:900,installed:'true',mapInstalled:'no'},
+   extended:{total:800,received:200,installed:true}
+  }
+ }}});
+ assert.deepEqual(Object.keys(only.profiles),['balanced','extended']);
+ assert.equal(only.profiles.balanced.received,300);
+ assert.equal(only.profiles.balanced.installed,false);
+ assert.equal(only.profiles.balanced.mapInstalled,false);
+ assert.equal(only.profiles.extended.installed,true);
+ assert.equal(only.installed,false);
+ assert.equal(only.roadsInstalled,false);
+ assert.equal(only.downloading,false);
+ assert.deepEqual(packagesOf({packages:{bad:{profiles:{balanced:{total:NaN}}}}}),[]);
+});
+
+test('a package without the preferred profile keeps only its real download choices',()=>{
+ const onlyEconomy={economy:{total:200}};
+ assert.deepEqual(packageProfileChoice(onlyEconomy,'balanced'),{options:['economy'],selected:'economy'});
+ const all={...onlyEconomy,balanced:{total:300},extended:{total:400}};
+ assert.equal(packageProfileChoice(all,'extended').selected,'extended');
+ assert.equal(packageProfileChoice(all,'not-available').selected,'balanced');
+ assert.deepEqual(packageProfileChoice({},'extended'),{options:[],selected:''});
 });
