@@ -13,7 +13,7 @@ test('two-step pairing, scope, durable replay and revocation',()=>{
  assert.equal(intents.commit({...c,code:p.code}).status,'queued');assert.equal(intents.commit({...c,code:p.code}).status,'queued');
  const [i]=api.pending(a);assert.equal(api.ack(a,i.id,'applied').status,'applied');assert.equal(api.ack(a,i.id,'applied').status,'applied');assert.equal(intents.commit({...c,code:p.code}).status,'applied');
  const code2=api.start(b).code;assert.equal(links.claim({actor,code:code2}),false);
- api.recordReply({eventId:'2',actorId:'123'},'reply',c.linkId);assert.equal(api.offset(),3);assert.equal(api.peek().text,'reply');api.recordReply({eventId:'2',actorId:'123'},'duplicate',c.linkId);assert.equal(s.outbox.length,1);
+ api.recordReply({eventId:'2',actorId:'123'},'reply',c.linkId);assert.equal(api.offset(),3);assert.equal(api.peek().text,'تم تأكيد حفظ المصروف في عَ التابلوه.');api.finish('ack:'+i.id,0);assert.equal(api.peek().text,'reply');api.recordReply({eventId:'2',actorId:'123'},'duplicate',c.linkId);assert.equal(s.outbox.length,1);
  api.revoke(a);assert.equal(links.resolve(actor),null);assert.equal(api.peek(),null);assert.throws(()=>gateway.read({...c,operation:'status'}));
  assert.equal(links.claim({actor,code:code2}).status,'pending');t+=600001;assert.equal(api.status(b).claimed,false);
 });
