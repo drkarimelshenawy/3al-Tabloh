@@ -157,6 +157,185 @@
   function safe(){return canEdit({unsafe:doc.hidden||body.dataset.drivingSafety==='active',active:navActive||tripActive,speed:Date.now()-at<=5000?kmh:null})}
   const entry=btn(t('تصميم الشاشة الرئيسية','Home layout'),'pro-home-entry');
   settings.prepend(entry);
+  // Original illustrative coupe. Coordinates in metres: nose +X, up +Y.
+  function drawCoupe(canvas,yaw,zoom,paint,spin,lite,mil){
+   const ctx=canvas.getContext('2d');
+   if(!ctx)return;
+   const w=canvas.width,h=canvas.height,s=Math.min(w/5.6,h/2.95)*zoom;
+   const cos=Math.cos,sin=Math.sin,c=cos(yaw),q=sin(yaw);
+   let mirror=1;
+   const project=([x,y,z])=>[(x*q-z*c)*s+w/2,h*.68+((x*c+z*q)*.26-y*.965*mirror)*s];
+   const line=(pts,fill,stroke,width=1)=>{
+    ctx.beginPath();pts.forEach((p,i)=>ctx[i?'lineTo':'moveTo'](...project(p)));
+    if(fill){ctx.closePath();ctx.fillStyle=fill;ctx.fill()}
+    if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.stroke()}
+   };
+   const tint=k=>'rgb('+[1,3,5].map(i=>Math.min(255,Math.round(parseInt(paint.slice(i,i+2),16)*k+Math.max(0,k-1)*105))).join(',')+')';
+   const grad=(top,bottom,...colors)=>{
+    const g=ctx.createLinearGradient(0,h*.68-top*s,0,h*.68-bottom*s);
+    colors.forEach((v,i)=>g.addColorStop(i/(colors.length-1),v));return g
+   };
+   ctx.clearRect(0,0,w,h);
+   const wheel=(x,side)=>{
+    const circle=(r,z,offset=0,n=lite?18:48)=>Array.from({length:n},(_,i)=>{
+     const a=offset+i*2*Math.PI/n;return [x+r*cos(a),.355+r*sin(a),side*z]
+    });
+    line(circle(.36,.8),'#060a10');
+    line(circle(.355,.946),'#10141c','#252b38',s*.025);
+    line(circle(.263,.952),'#151c28','#a1afbd',s*.019);
+    line(circle(.19,.953),'#45505e');
+    for(let j=0;j<10;j++){
+     const point=(r,d)=>[x+r*cos(spin+j*Math.PI/5+d),.355+r*sin(spin+j*Math.PI/5+d),side*.956];
+     line([point(.055,0),point(.253,.03),point(.253,.17),point(.055,.45)],j%2?'#879aae':'#d6e2eb')
+    }
+    line(circle(.066,.96),'#172331','#98afbd',s*.012)
+   };
+   const side=q>=0?1:-1;
+   const profile=[[-2.22,.42,.72],[-2.17,.81,.81],[-1.87,.94,.89],[-1.57,.98,.92],[-.98,1.36,.75],[-.7,1.43,.71],[.26,1.42,.7],[.48,1.35,.73],[1.16,.93,.89],[1.72,.86,.92],[2.13,.72,.85],[2.23,.51,.78]];
+   const rim=(i,z)=>{const [x,y,b]=profile[i];return [x,y,b*z]};
+   const belt=(i,z)=>[profile[i][0],Math.min(profile[i][1]-.04,.94-.046*profile[i][0]),z*Math.min(.91,profile[i][2]+.17)];
+   function model(){
+    for(const x of [-1.42,1.44])wheel(x,-side);
+    const end=c>0?1:-1;
+    const face=(x,y,z)=>[x*end,y,z];
+    const shell=profile.map((_,i)=>belt(i,side));
+    line([...shell,[2.16,.21,side*.79],[-2.12,.21,side*.81]],grad(1.15,-.1,tint(1.4),tint(.92),tint(.48),tint(1.1),tint(.24)));
+    line(shell,null,tint(1.48),s*.014);
+    line([[-1.12,.29,.93*side],[.99,.29,.93*side],[1.22,.21,.9*side],[-1.2,.21,.9*side]],'#101a27');
+    for(const x of [-.45,.91]){
+     line([[x,.88,.92*side],[x-.06,.36,.93*side]],null,'#07162688',s*.008);
+     line([[x-.26,.81,.93*side],[x-.1,.81,.93*side]],null,'#d2e3eb',s*.018)
+    }
+    for(let k=0;k<profile.length-1;k++){
+     const i=c>0?k:profile.length-2-k,j=i+1;
+     const glass=i===7||i===3;
+     line([rim(i,-1),rim(i,1),rim(j,1),rim(j,-1)],glass?grad(1.56,.61,'#a8cbde','#304969','#091424'):grad(1.7,.4,tint(1.45),tint(1),tint(1.38),tint(.65)),tint(.85),.65);
+     line([rim(i,side),rim(j,side),belt(j,side),belt(i,side)],i>=3&&i<=7?grad(1.57,.73,'#9eafc7','#253b50','#09111d'):tint(.96),'#233248',.65)
+    }
+    line([rim(5,side),belt(5,side)],null,'#121925',s*.05);
+    line(profile.slice(3,9).map((_,i)=>rim(i+3,side)),null,tint(1.48),s*.028);
+    line([belt(3,side),belt(8,side)],null,'#c0d0df',s*.012);
+    const n=end>0?11:0;
+    line([rim(n,-1),rim(n,1),face(2.15,.2,.8),face(2.15,.2,-.8)],tint(.56));
+    line([face(2.24,.47,-.49),face(2.24,.47,.49),face(2.2,.24,.61),face(2.2,.24,-.61)],'#080f1b','#52677e',s*.013);
+    for(const z of [-1,1]){
+     line([face(2.12,.7,.84*z),face(2.22,.56,.34*z),face(2.22,.52,.63*z),face(2.16,.59,.82*z)],'#0a1421');
+     line([face(2.12,.69,.84*z),face(2.22,.56,.42*z)],null,end>0?'#daffff':'#ff4559',s*.034);
+     line([[.8,1,.83*z],[.68,1.04,1.08*z],[.62,.96,1.09*z],[.82,.92,.88*z]],tint(.86),'#102039',1)
+    }
+    for(const x of [-1.42,1.44])wheel(x,side);
+   }
+   if(!lite){
+    ctx.save();mirror=-.55;ctx.globalAlpha=.12;model();mirror=1;ctx.restore()
+   }
+   ctx.save();ctx.translate(w/2,h*.71);ctx.scale(1,.2);
+   const shadow=ctx.createRadialGradient(0,0,0,0,0,s*2.6);
+   shadow.addColorStop(0,'#000b');shadow.addColorStop(1,'#0000');ctx.fillStyle=shadow;
+   ctx.fillRect(-3*s,-3*s,6*s,6*s);ctx.restore();model();
+   if(mil){
+    const [a,b]=project([1.46,.94,0]);ctx.fillStyle='#ffba47';ctx.beginPath();ctx.arc(a,b,13,0,Math.PI*2);ctx.fill();
+    ctx.font='bold 18px sans-serif';ctx.textAlign='center';ctx.fillStyle='#191b23';ctx.fillText('!',a,b+6)
+   }
+  }
+  function installVehicleStudio(){
+   const open=btn(t('عرض السيارة · 3D','Vehicle · 3D'),'pro-home-entry');
+   open.dataset.vehicleStudio='';settings.append(open);
+   const view=make('dialog','vehicle-studio'),top=make('div',''),title=make('strong','');
+   const close=btn('×'),tag=make('span','',t('مجسم توضيحي عام','Illustrative coupe'));
+   close.setAttribute('aria-label',t('إغلاق','Close'));
+   view.setAttribute('aria-label',open.textContent);
+   const canvas=make('canvas',''),metrics=make('div',''),controls=make('div',''),hint=make('div','');
+   const color=make('input',''),lite=make('input',''),label=make('label','');
+   color.type='color';color.setAttribute('aria-label',t('لون المجسم','Paint'));
+   lite.type='checkbox';lite.checked=root.navigator.deviceMemory<=4||root.navigator.hardwareConcurrency<=4||root.matchMedia('(prefers-reduced-motion: reduce)').matches;
+   label.append(lite,t(' خفيف',' Lite'));
+   const minus=btn('−'),plus=btn('+'),reset=btn('¾');
+   controls.append(minus,reset,plus,color,label);top.append(title,close);
+   view.append(top,tag,canvas,metrics,controls,hint);body.append(view);
+   view.style.cssText='margin:auto;width:min(94vw,940px);max-height:96dvh;overflow:auto;padding:clamp(10px,2vmin,24px);box-sizing:border-box;border:1px solid #94accc55;border-radius:24px;background:var(--p7-bg,#101927);color:var(--p7-text,#eff7ff);text-align:center;box-shadow:0 24px 90px #0008';
+   for(const row of [top,metrics,controls])row.style.cssText='display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px';
+   top.style.justifyContent='space-between';
+   for(const el of [close,minus,reset,plus,color,label])el.style.cssText='display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;border:1px solid #8da3bf66;border-radius:14px;background:#869fc51c;color:inherit;font:inherit;padding:4px 10px;box-sizing:border-box';
+   color.style.width='54px';lite.style.width='18px';
+   canvas.style.cssText='display:block;width:100%;height:clamp(130px,min(49dvh,53vw),450px);background:radial-gradient(ellipse at 50% 72%,color-mix(in srgb,var(--p7-accent,#61d5ed) 26%,transparent),transparent 68%);touch-action:none';
+   metrics.style.marginBlock='0 8px';hint.style.cssText='font-size:13px;margin-top:6px;opacity:.82';
+   tag.style.cssText='color:var(--p7-accent,#6bdfea);font-size:15px';
+   const card=stage.querySelector('.auto-vehicle');
+   const owner=()=>card?.querySelector('[data-auto-action=vehicle]')?.dataset.vehicleId||'';
+   let id='',session=null,warning=0,angle=.86,zoom=1,spin=0,drag=null,raf=0,last=0,timer=0,dirty=true;
+   const key=()=>KEY+':studio:'+encodeURIComponent(id);
+   function parked(){return safe()&&kmh===0&&Date.now()-at<=5000}
+   function invalidate(){dirty=true}
+   function cancel(){session=null;warning=0;drag=null;dirty=true;metrics.replaceChildren()}
+   function sync(){
+    if(!view.open)return;
+    if(doc.hidden||owner()!==id||body.dataset.drivingSafety==='active'){view.close();return}
+    const idle=parked();
+    for(const el of [minus,plus,reset,color,lite])el.disabled=!idle;
+    if(!idle){drag=null;if(zoom!==1||angle!==.86){zoom=1;angle=.86;dirty=true}}
+    hint.textContent=idle?t('اسحب للدوران · استخدم + و− للتكبير والتصغير','Drag to orbit · use + and − to zoom'):t('التحكم متاح بعد تأكيد التوقف','Controls require a verified stop');
+    const now=Date.now(),lines=[];
+    if(id&&session?.connected===true&&session.vehicleId===id&&Array.isArray(session.rows)){
+     for(const [pid,name,unit,min,max] of [['2F',t('وقود','Fuel'),'%',0,100],['05',t('تبريد','Coolant'),'°C',-40,215],['42',t('جهد ECU','ECU'),'V',0,65.535]]){
+      const r=session.rows.find(r=>r?.pid===pid),v=r?.reading?.value;
+      if(Number.isFinite(v)&&v>=min&&v<=max&&r.reading.unit===unit&&Number.isFinite(r.timestamp)&&now>=r.timestamp&&now-r.timestamp<=5000)lines.push(name+' '+v.toFixed(unit==='V'?1:0)+' '+unit)
+     }
+    }
+    if(warning&&warning<=now){warning=0;dirty=true}
+    if(warning)lines.push(t('لمبة الأعطال','Check engine'));
+    if(lines.join('|')!==metrics.dataset.lines){
+     metrics.dataset.lines=lines.join('|');metrics.replaceChildren();
+     for(const text of lines){const item=make('span','',text);item.style.cssText='padding:5px 12px;border-radius:16px;background:#8199bb26';metrics.append(item)}
+    }
+    if(!raf)raf=root.requestAnimationFrame(render)
+   }
+   function render(time){
+    raf=0;if(!view.open||doc.hidden)return;
+    const moving=!lite.checked&&kmh>0&&Date.now()-at<=5000;
+    if(moving&&last){spin=(spin-Math.min(80,time-last)*kmh/3600/.355)%(Math.PI*2);dirty=true}
+    last=time;
+    if(dirty){
+     const scale=lite.checked?1:Math.min(root.devicePixelRatio||1,2);
+     const w=Math.round(canvas.clientWidth*scale),h=Math.round(canvas.clientHeight*scale);
+     if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
+     drawCoupe(canvas,angle,zoom,color.value,spin,lite.checked,warning>0);dirty=false
+    }
+    if(moving)raf=root.requestAnimationFrame(render)
+   }
+   open.onclick=()=>{
+    if(!safe()||view.open)return;
+    id=owner();if(id&&!card.hasAttribute('data-pro-generic-vehicle'))return;
+    angle=.86;zoom=1;
+    title.textContent=id?card.querySelector('b')?.textContent:t('معاينة السيارة','Vehicle preview');
+    let saved='';try{saved=root.localStorage.getItem(key())}catch{}
+    color.value=/^#[a-f0-9]{6}$/i.test(saved)?saved:'#298ac4';
+    view.showModal();sync();timer=root.setInterval(sync,250)
+   };
+   close.onclick=()=>view.close();
+   view.onclose=()=>{root.clearInterval(timer);root.cancelAnimationFrame(raf);raf=0;drag=null;dirty=true;delete metrics.dataset.lines};
+   canvas.onpointerdown=e=>{if(parked()){drag=[e.pointerId,e.clientX,angle];canvas.setPointerCapture(e.pointerId)}};
+   canvas.onpointermove=e=>{if(parked()&&drag?.[0]===e.pointerId){angle=drag[2]+(e.clientX-drag[1])*6.283/canvas.clientWidth;dirty=true;sync()}};
+   canvas.onlostpointercapture=()=>{drag=null};
+   for(const [b,d] of [[plus,.1],[minus,-.1],[reset,0]])b.onclick=()=>{if(parked()){zoom=d?Math.max(.65,Math.min(1.6,zoom+d)):1;if(!d)angle=.86;dirty=true;sync()}};
+   color.oninput=()=>{if(parked()){try{root.localStorage.setItem(key(),color.value)}catch{}dirty=true;sync()}};
+   lite.onchange=()=>{dirty=true;sync()};
+   root.addEventListener('resize',invalidate);
+   root.addEventListener('tabloh-obd-readings',e=>{
+    session=owner()&&e.detail?.vehicleId===owner()&&e.detail.connected===true?e.detail:null;
+    if(!session){warning=0;dirty=true}sync()
+   });
+   root.addEventListener('tabloh-obd-capabilities',e=>{
+    const p=e.detail;
+    warning=p?.connected===true&&p.vehicleId===owner()&&owner()&&p.mil===true?Date.now()+5000:0;
+    dirty=true;sync()
+   });
+   root.addEventListener('tabloh-active-vehicle',()=>{cancel();kmh=null;at=0;if(view.open)view.close()});
+   doc.addEventListener('visibilitychange',sync);
+   root.addEventListener('tabloh-speed-reading',()=>root.queueMicrotask(sync));
+   const refresh=()=>{open.disabled=!!owner()&&!card.hasAttribute('data-pro-generic-vehicle');sync()};
+   if(card){new root.MutationObserver(refresh).observe(card,{subtree:true,attributes:true,attributeFilter:['data-vehicle-id','data-pro-generic-vehicle']});refresh()}
+  }
+  installVehicleStudio();
 
   const touchLock=btn(t('قفل اللمس داخل AutoHome','Lock AutoHome touch'),'pro-home-entry');
   touchLock.dataset.touchLock='true';
