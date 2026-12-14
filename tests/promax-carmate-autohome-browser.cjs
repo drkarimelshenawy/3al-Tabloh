@@ -113,6 +113,23 @@ const server=http.createServer(async(req,res)=>{
     assert.ok(boxes[0].height/height>=.16&&boxes[0].height/height<.21,'Ocean clock belongs to the shorter third band');
    }
 
+   if(theme==='pitlane'){
+    if(display==='dark-blue'&&!paperOverride){
+     const material=await stage.locator(':scope > .auto-media').evaluate(el=>{
+      const c=getComputedStyle(el);
+      return {radius:parseFloat(c.borderTopLeftRadius),fill:c.backgroundImage};
+     });
+     assert.ok(material.radius<=6,'Pitlane uses the low-radius reference tile shape');
+     assert.match(material.fill,/rgba\(37, 49, 49,/,'Pitlane uses its own smoky panel instead of a shared teal surface');
+    }
+    if(paperOverride)assert.doesNotMatch(surfacePaper.image,/rgb\(67, 63, 105\)/,'Pitlane paper must not override personal, performance or AMOLED');
+    if(w<h){
+     const height=await stage.evaluate(e=>e.clientHeight);
+     assert.ok(boxes[1].height/height>.30&&boxes[1].height/height<.35,'Pitlane starts with the tall vehicle band');
+     assert.ok(boxes[0].height/height>=.16&&boxes[0].height/height<.21,'Pitlane has the reference short clock band');
+    }
+   }
+
    const matte={
     'dark-blue':{'app-lime':'#181c18','app-silver':'#151517','app-emerald':'#102321','dark':'#111b2e','app-violet':'#18232f','app-rose':'#231e2c','signal':'#31191f','app-copper':'#231e1c','app-amber':'#2a1b11'},
     'light':{'alpine':'#e7f0f6','mint':'#d8e8df','light':'#e5e6d9','app-ivory':'#f3f5f6'},
@@ -221,7 +238,7 @@ const server=http.createServer(async(req,res)=>{
     assert.equal(await prayer.locator('.prayer-summary').isVisible(),false);
     assert.ok(await prayer.locator('.prayer-empty').isVisible());
    }
-   if(theme==='app-carmate'&&w>h){
+   if(['app-carmate','pitlane'].includes(theme)&&w>h){
     const idle=stage.locator('.auto-media[data-no-selected-media=true]');
     await idle.waitFor();
     assert.equal(await idle.locator('.precision-seek').isVisible(),false);
@@ -229,6 +246,8 @@ const server=http.createServer(async(req,res)=>{
     const source=idle.locator('.precision-media-source');
     const sourceBox=await source.boundingBox();
     const idleBox=await idle.boundingBox();
+    const titleBox=await idle.locator('#autoTrack').boundingBox();
+    assert.ok(titleBox&&idleBox&&titleBox.y>=idleBox.y-1&&titleBox.y+titleBox.height<=idleBox.y+idleBox.height+1,'idle title must not be clipped out of its card');
     assert.ok(sourceBox&&sourceBox.width>=44&&sourceBox.height>=44);
     assert.ok(sourceBox.x>=idleBox.x-1&&sourceBox.y>=idleBox.y-1&&
       sourceBox.x+sourceBox.width<=idleBox.x+idleBox.width+1&&
