@@ -199,6 +199,37 @@ body.sovereign-ui.precision-ui[data-runtime=autohome][data-p7-surface=autohome][
 body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate] #cockpit .auto-stage>.pro-home-open-map:not([hidden]){
  align-self:stretch;justify-self:stretch
 }
+/* Reference map card when preview is explicitly off. One real map action,
+   never a location fix, a fake map, or decorative zoom controls. */
+.pro-home-open-map > :not(.pro-home-map-cta){display:none}
+body[data-pro-home-layout=carmate] #cockpit .auto-stage>.pro-home-open-map:not([hidden]){
+ display:grid;position:relative;isolation:isolate;grid-template-rows:auto minmax(0,1fr) auto;
+ grid-template-columns:minmax(0,1fr);justify-items:center;gap:2px;overflow:hidden;
+ padding:clamp(3px,1.3vmin,10px);text-align:center;line-height:1.2
+}
+body[data-pro-home-layout=carmate] .pro-home-open-map > :not(.pro-home-map-cta){display:block}
+body[data-pro-home-layout=carmate] .pro-home-map-title{
+ justify-self:start;font-size:clamp(10px,2.6vmin,17px);font-weight:700
+}
+body[data-pro-home-layout=carmate] .pro-home-map-art{
+ position:absolute;inset:34% 4px 4px;z-index:-1;pointer-events:none;border-radius:0 0 10px 10px;
+ background:repeating-linear-gradient(0deg,transparent 0 16px,currentColor 16px 17px),
+            repeating-linear-gradient(90deg,transparent 0 16px,currentColor 16px 17px);
+ opacity:.07
+}
+body[data-pro-home-layout=carmate][data-p7-mode=dark-blue] .pro-home-map-art{
+ background:#10161d;opacity:.72
+}
+body[data-pro-home-layout=carmate] .pro-home-map-status{
+ align-self:center;color:var(--p7-muted,#b3c5d6);font-size:clamp(9px,2.25vmin,14px)
+}
+body[data-pro-home-layout=carmate] .pro-home-map-cta{
+ border:1px solid var(--p7-edge,#47617c);border-radius:999px;
+ padding:.2em .55em;font-size:clamp(10px,2.45vmin,15px);font-weight:700
+}
+body[data-pro-home-layout=carmate] .pro-home-open-map:focus-visible{
+ outline:2px solid currentColor;outline-offset:-3px
+}
 body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate] #cockpit .auto-stage>[data-reference-card=weather]:not([hidden]){
  display:grid;align-content:center
 }
@@ -260,6 +291,10 @@ body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate] #cockpit 
 body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate] #cockpit .auto-stage[data-cm-grid]>.auto-media,
 body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate] #cockpit .auto-stage[data-cm-grid]>.ah-reference-shortcuts{overflow:auto;overscroll-behavior:contain}
 @media(orientation:portrait){
+ /* Default reference joins tracks after the short header, middle pair and map row. */
+ body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-app-carmate] #cockpit>.auto-stage[data-cm-grid]{
+  grid-template-rows:repeat(3,minmax(7px,.65fr)) repeat(4,minmax(10px,.97fr)) repeat(3,minmax(10px,1.07fr)) repeat(2,minmax(10px,1.48fr))!important
+ }
  body[data-pro-home-layout=carmate] #cockpit .auto-stage[data-cm-grid]>.precision-home-clock{--p4-target-area:var(--cm-clock-tall)}
  body[data-pro-home-layout=carmate] #cockpit .auto-stage[data-cm-grid]>.auto-vehicle{--p4-target-area:var(--cm-vehicle-tall)}
  body[data-pro-home-layout=carmate] #cockpit .auto-stage[data-cm-grid]>.auto-media{--p4-target-area:var(--cm-media-tall)}

@@ -270,7 +270,13 @@
   const launcherIntro=make('section','pro-home-launcher-intro auto-surface');launcherIntro.hidden=true;
   launcherIntro.append(make('strong','',t('التطبيقات','Apps')),make('p','',t('افتح تطبيقات جهازك أو ثبّت مفضلاتك للوصول السريع.','Open installed apps, or pin your favorites for quicker access.')));stage.append(launcherIntro);
   stage.append(launch);
-  const mapButton=btn(t('عرض الخريطة','Open map'),'pro-home-open-map');mapButton.hidden=true;
+  const mapButton=btn('','pro-home-open-map');mapButton.hidden=true;
+  const mapLabel=t('عرض الخريطة','Open map');
+  const mapTitle=make('span','pro-home-map-title',t('الخريطة','Map'));
+  const mapArt=make('span','pro-home-map-art');mapArt.setAttribute('aria-hidden','true');
+  const mapStatus=make('span','pro-home-map-status',t('معاينة الخريطة متوقفة','Map preview is off'));
+  mapButton.setAttribute('aria-label',mapLabel);
+  mapButton.append(mapTitle,mapArt,mapStatus,make('span','pro-home-map-cta',mapLabel));
   mapButton.onclick=()=>doc.dispatchEvent(new CustomEvent('tabloh-open-navigation-map',{detail:{trigger:mapButton}}));
   stage.append(mapButton);
   const referenceCards=new Map();

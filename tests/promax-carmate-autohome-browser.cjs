@@ -58,6 +58,10 @@ const server=http.createServer(async(req,res)=>{
    const stage=page.locator('.auto-stage[data-cm-grid]');
    const metrics=await stage.evaluate(e=>({cols:getComputedStyle(e).gridTemplateColumns.split(/\s+/).length, width:e.clientWidth, scroll:e.scrollWidth}));
    assert.equal(metrics.cols,12,'reference tracks may not fall into implicit columns');
+   if(theme==='app-carmate'&&w<h){
+    const height=await stage.evaluate(e=>e.clientHeight);
+    assert.ok(boxes[0].height/height>.15&&boxes[0].height/height<.21,'default portrait uses the reference short header');
+   }
    assert.ok(metrics.scroll<=metrics.width+1,'reference tracks must fit the stage '+JSON.stringify(metrics));
    for(const [i,selector] of ['.precision-home-clock','[data-reference-card=weather]','[data-reference-card=prayer]','.auto-vehicle',mini?'.auto-nav':'.pro-home-open-map','.auto-media','.ah-reference-shortcuts'].entries()){
     assert.equal(await stage.locator(':scope > '+selector).evaluate(el=>getComputedStyle(el).gridArea.replaceAll(' ','')),config[i],theme+' position '+selector);
@@ -76,6 +80,15 @@ const server=http.createServer(async(req,res)=>{
    if(mini){
     const emptyMap=page.locator('.auto-nav .nav-compass:not([data-live-map=true])');
     if(await emptyMap.count())assert.ok(!await emptyMap.locator(':scope > svg:not(.drive-route-line)').isVisible(),'an inactive map must not present the decorative locator as live');
+   }
+   if(!mini){
+    const map=stage.locator('.pro-home-open-map');
+    const label=lang==='ar'?'عرض الخريطة':'Open map';
+    assert.equal(await map.getAttribute('aria-label'),label);
+    for(const sel of ['.pro-home-map-title','.pro-home-map-status','.pro-home-map-cta']){
+     const [tile,text]=await Promise.all([map.boundingBox(),map.locator(sel).boundingBox()]);
+     assert.ok(tile&&text&&text.y>=tile.y&&text.y+text.height<=tile.y+tile.height+1,theme+' '+sel+' fits '+JSON.stringify([tile,text]));
+    }
    }
    assert.equal(weatherRequests,0,'selecting the layout must not start a new weather request');
    const speed=page.locator('.auto-vehicle .pro-home-reference-speed strong');
@@ -115,6 +128,14 @@ const server=http.createServer(async(req,res)=>{
      await fs.mkdir(process.env.TABLOH_CARMATE_CAPTURES,{recursive:true});
      await stage.screenshot({path:path.join(process.env.TABLOH_CARMATE_CAPTURES,theme+'-'+w+'-'+h+'-'+lang+'-stage.png'),animations:'disabled'});
      await page.screenshot({path:path.join(process.env.TABLOH_CARMATE_CAPTURES,theme+'-'+w+'-'+h+'-'+lang+'.png'),animations:'disabled'});
+   }
+   if(!mini&&theme==='app-carmate'){
+    const map=stage.getByRole('button',{name:lang==='ar'?'عرض الخريطة':'Open map',exact:true});
+    await page.evaluate(()=>document.addEventListener('tabloh-open-navigation-map',e=>{
+     document.body.dataset.qaMapTrigger=String(e.detail.trigger.matches('.pro-home-open-map'));
+    },{once:true}));
+    await map.focus();await page.keyboard.press('Enter');
+    assert.equal(await page.locator('body').getAttribute('data-qa-map-trigger'),'true','keyboard invokes the existing map action');
    }
    await page.reload();await page.locator('body[data-pro-home-layout=carmate]').waitFor();
    await page.evaluate(()=>{TablohAppearanceRuntime.deactivate('autohome');document.dispatchEvent(new CustomEvent('tabloh-p7-appearance-changed',{detail:{surface:'autohome'}}));});
