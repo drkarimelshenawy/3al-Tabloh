@@ -15,6 +15,8 @@ function createState({tx,random,hash,clock=Date.now}){
    a.intents=a.intents.filter(i=>i.expires>t);
   }
   s.outbox=s.outbox.filter(m=>m.expires>t);
+  s.inbox=(s.inbox||[]).filter(m=>m.expires>t);
+  s.seen=(s.seen||[]).filter(m=>m.expires>t);
  }
  function transact(fn){return tx(s=>{const t=clock();prune(s,t);return fn(s,t);});}
  function byToken(s,token){if(!validToken(token))throw Error("unauthorized");const key=hash(token),a=s.accounts[key];if(!a)throw Error("unauthorized");return [key,a];}
@@ -67,6 +69,23 @@ function createState({tx,random,hash,clock=Date.now}){
   pending(token){return transact(s=>{const [,a]=byToken(s,token);if(!a.actor)return [];return a.intents.filter(i=>i.status==="queued"&&allowed(a,i.kind)).map(({id,vehicleId,amount,description,createdAt,kind,odometer,fuelCode,quantity,price,partsCost,laborCost})=>({id,vehicleId,amount,description,createdAt,kind:kind||"expense",odometer,fuelCode,quantity,price,partsCost,laborCost}));});},
   ack(token,id,status){return transact((s,t)=>{const [,a]=byToken(s,token);if(!a.actor||!["applied","rejected"].includes(status))throw Error("unauthorized");const i=a.intents.find(x=>x.id===id);if(!i||!allowed(a,i.kind))throw Error("missing-intent");if(i.status===status)return {status};if(i.status!=="queued")throw Error("invalid-state");i.status=status;i.expires=t+7*day;if(s.outbox.length<1000)s.outbox.push({actorId:a.actor,eventId:"ack:"+i.id,text:status==="applied"?(i.kind==="refuel"||i.kind==="repair"?"تم تأكيد حفظ العملية في عَ التابلوه.":"تم تأكيد حفظ المصروف في عَ التابلوه."):"تم رفض الطلب؛ لم يُحفظ.",linkId:a.linkId,expires:t+day,attempts:0,next:t});return {status};});},
   revoke(token){return transact(s=>{if(!validToken(token))throw Error("unauthorized");remove(s,hash(token));return {revoked:true};});},
+  enqueueWebhook(event){return transact((s,t)=>{
+   if(!event||event.channel!=="telegram"||!validActor(event.actorId)||event.conversationId!==event.actorId||!/^\d{1,16}$/.test(event.eventId)||typeof event.text!=="string")return false;
+   if(s.seen.some(x=>x.id===event.eventId)||s.inbox.some(x=>x.eventId===event.eventId))return true;
+   if(s.inbox.length>=200||s.seen.length+s.inbox.length>=10000)return false;
+   s.inbox.push({...event,text:event.text.slice(0,501),expires:t+day});return true;
+  });},
+  nextWebhook(){return transact(s=>s.inbox[0]||null);},
+  recordWebhookReply(event,text,expectedLink){return transact((s,t)=>{
+   if(!s.inbox.some(x=>x.eventId===event.eventId))return;
+   const a=Object.values(s.accounts).find(a=>a.actor===event.actorId);
+   if(text&&(!expectedLink||a?.linkId===expectedLink)){
+    if(s.outbox.length>=1000)throw Error("outbox-capacity");
+    s.outbox.push({actorId:event.actorId,eventId:"webhook:"+event.eventId,text,linkId:expectedLink||null,expires:t+day,attempts:0,next:t});
+   }
+   s.inbox=s.inbox.filter(x=>x.eventId!==event.eventId);s.seen.push({id:event.eventId,expires:t+2*day});
+  });},
+  nextWorkAt(){return transact((s,t)=>s.inbox.length?t:Math.min(Infinity,...s.outbox.map(x=>x.next)));},
   offset(){return transact(s=>s.offset);},
   nextOffset(n){return transact(s=>{if(!Number.isSafeInteger(n)||n<0)throw Error("invalid-offset");s.offset=Math.max(s.offset,n);});},
   recordReply(event,text,expectedLink){return transact((s,t)=>{

@@ -1,0 +1,25 @@
+name = "tabloh-chat"
+main = "worker.mjs"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = false
+preview_urls = false
+
+[vars]
+TABLOH_ENABLED = "false"
+TABLOH_ANDROID_ENABLED = "false"
+TABLOH_APP_ORIGIN = ""
+
+[[durable_objects.bindings]]
+name = "CHAT_STATE"
+class_name = "ChatState"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["ChatState"]
+
+[triggers]
+crons = ["*/5 * * * *"]
+
+[observability]
+enabled = false
