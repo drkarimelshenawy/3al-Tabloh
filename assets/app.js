@@ -1636,11 +1636,18 @@ async function settingsBackup(){
 
 function chatKey(create=false){let token=localStorage.getItem("3at-chat-device-v1");if(!token&&create){token=btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");localStorage.setItem("3at-chat-device-v1",token);}return /^[A-Za-z0-9_-]{43}$/.test(token||"")?token:null;}
 
-function chatAvailable(){return location.protocol==="https:"&&window.TablohNativeApp!==true&&!window.Capacitor?.isNativePlatform?.();}
+function chatEndpoint(){
+ if(location.protocol!=="https:")return null;
+ const native=window.TablohNativeApp===true||window.Capacitor?.isNativePlatform?.()===true;
+ if(!native)return location.origin;
+ const configured=document.querySelector('meta[name="tabloh-chat-origin"]')?.content;
+ try{const u=new URL(configured);return u.protocol==="https:"&&u.origin===configured&&u.hostname!=="localhost"?u.origin:null;}catch{return null;}
+}
+function chatAvailable(){return !!chatEndpoint();}
 
 async function chatRequest(token,action,body={}){
  if(!chatAvailable()||!token)throw Error("chat-unavailable");
- const response=await fetch("/tabloh-chat-api/"+action,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify(body),credentials:"omit",redirect:"error",cache:"no-store",signal:AbortSignal.timeout(8000)});
+ const response=await fetch(chatEndpoint()+"/tabloh-chat-api/"+action,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify(body),credentials:"omit",redirect:"error",cache:"no-store",signal:AbortSignal.timeout(8000)});
  if(!response.ok||!response.headers.get("content-type")?.includes("application/json"))throw Error("chat-unavailable");
  return response.json();
 }

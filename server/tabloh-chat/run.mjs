@@ -4,6 +4,7 @@ import {join,resolve} from 'node:path';
 import {randomBytes,createHash} from 'node:crypto';
 import {createState,initialState} from './state.mjs';
 import {createChatCore,telegramUpdate,createTelegramTransport} from './core.mjs';
+import {verifyInitData} from './mini-auth.mjs';
 const token=process.env.TABLOH_BOT_TOKEN;
 if(!token||!/^\d+:[A-Za-z0-9_-]{20,}$/.test(token))throw Error('TABLOH_BOT_TOKEN missing');
 const origin=new URL(process.env.TABLOH_APP_ORIGIN||'https://invalid.invalid');
@@ -23,15 +24,32 @@ async function poll(){while(running){try{
  for(const u of updates){if(!running)break;const e=telegramUpdate(u);if(!e){if(Number.isSafeInteger(u.update_id)&&u.update_id>=0)api.nextOffset(u.update_id+1);continue;}const l=await links.resolve({actorId:e.actorId});const reply=await handle(e);api.recordReply(e,reply,e.text.trim().startsWith('/unlink')?null:l?.linkId);}
  }catch{await sleep(5000);}}}
 const limits=new Map();
-function limited(key){const now=Date.now();if(limits.size>5000)for(const [k,v] of limits)if(v.until<now)limits.delete(k);if(limits.size>10000&&!limits.has(key))return true;let v=limits.get(key);if(!v||v.until<now){v={until:now+60000,n:0};limits.set(key,v);}return ++v.n>30;}
+function limited(key,maximum=30){const now=Date.now();if(limits.size>5000)for(const [k,v] of limits)if(v.until<now)limits.delete(k);if(limits.size>10000&&!limits.has(key))return true;let v=limits.get(key);if(!v||v.until<now){v={until:now+60000,n:0};limits.set(key,v);}return ++v.n>maximum;}
 const server=createServer(async(req,res)=>{
  res.setHeader('Cache-Control','no-store');res.setHeader('Content-Type','application/json');res.setHeader('X-Content-Type-Options','nosniff');
  const respond=(code,obj)=>{res.writeHead(code);res.end(JSON.stringify(obj));};
- if(req.method!=='POST'||!req.url?.startsWith('/tabloh-chat-api/'))return respond(404,{error:'not-found'});
- if(req.headers.origin!==origin.origin)return respond(403,{error:'origin'});
- if(limited(req.socket.remoteAddress))return respond(429,{error:'rate-limit'});
+ if(!req.url?.startsWith('/tabloh-chat-api/'))return respond(404,{error:'not-found'});
+ const requestOrigin=req.headers.origin;
+ const nativeAllowed=process.env.TABLOH_ANDROID_ENABLED==='true'&&requestOrigin==='https://localhost';
+ if(requestOrigin!==origin.origin&&!nativeAllowed)return respond(403,{error:'origin'});
+ if(nativeAllowed){res.setHeader('Access-Control-Allow-Origin','https://localhost');res.setHeader('Vary','Origin');}
+ if(req.method==='OPTIONS'&&nativeAllowed){res.setHeader('Access-Control-Allow-Methods','POST');res.setHeader('Access-Control-Allow-Headers','Authorization, Content-Type');res.writeHead(204);res.end();return;}
+ if(req.method!=='POST')return respond(405,{error:'method'});
+ if(limited('ip:'+req.socket.remoteAddress,300))return respond(429,{error:'rate-limit'});
+ if(req.url==='/tabloh-chat-api/mini-summary'){
+  if(requestOrigin!==origin.origin)return respond(403,{error:'origin'});
+  try{let chunks=[],size=0;for await(const part of req){size+=part.length;if(size>12000)return respond(413,{error:'size'});chunks.push(part);}
+   const b=JSON.parse(Buffer.concat(chunks).toString('utf8'));const actor=verifyInitData(b.initData,token);
+   if(!actor)return respond(401,{error:'invalid-telegram-session'});
+   if(limited('mini:'+actor.actorId))return respond(429,{error:'rate-limit'});
+   const link=await links.resolve(actor);if(!link)return respond(403,{error:'not-linked'});
+   const operations=['status','maintenance','fuel','expenses','reports','alerts','trips','diagnostics'];
+   const reports={};let syncedAt=null;for(const operation of operations){const r=await gateway.read({...link,actor,operation});if(r.status==='ok'){reports[operation]=r.text;syncedAt=r.syncedAt;}}
+   return respond(200,{reports,syncedAt});
+  }catch{return respond(400,{error:'request-failed'});}
+ }
  const auth=/^Bearer ([A-Za-z0-9_-]{43})$/.exec(req.headers.authorization||'');if(!auth)return respond(401,{error:'unauthorized'});
- if(limited(auth[1]))return respond(429,{error:'rate-limit'});
+ if(limited('device:'+createHash('sha256').update(auth[1]).digest('hex')))return respond(429,{error:'rate-limit'});
  try{let chunks=[],size=0;for await(const part of req){size+=part.length;if(size>24000){res.writeHead(413);res.end();return;}chunks.push(part);}const b=JSON.parse(Buffer.concat(chunks).toString('utf8')||'{}'),k=auth[1],p=req.url.slice('/tabloh-chat-api/'.length);
  let out;switch(p){case 'start':out=api.start(k);break;case 'status':out=api.status(k);break;case 'confirm':out=api.confirm(k,b.actorId,b.write);break;case 'preferences':out=api.preferences(k,b);break;case 'sync':out=api.sync(k,b);break;case 'pending':out=api.pending(k);break;case 'ack':out=api.ack(k,b.id,b.status);break;case 'revoke':out=api.revoke(k);break;default:return respond(404,{error:'not-found'});}return respond(200,out);
  }catch(e){return respond(e.message==='unauthorized'?401:400,{error:'request-failed'});}
