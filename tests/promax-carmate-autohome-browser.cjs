@@ -82,6 +82,20 @@ const server=http.createServer(async(req,res)=>{
    const names=['.precision-home-clock','.auto-vehicle','.auto-media','[data-reference-card=weather]','[data-reference-card=prayer]',mini?'.auto-nav':'.pro-home-open-map','.ah-reference-shortcuts'];
    await page.locator('.auto-stage[data-cm-grid]').waitFor();
    for(const name of names)await page.locator('.auto-stage > '+name).waitFor();
+   // Isolated QA evidence before assertions, even when a later gate fails.
+   if(process.env.TABLOH_CARMATE_CAPTURES){
+    const out=process.env.TABLOH_CARMATE_CAPTURES;
+    await fs.mkdir(out,{recursive:true});
+    await page.evaluate(()=>document.fonts.ready);
+    if(matchingImages)await page.evaluate(()=>window.dispatchEvent(new CustomEvent('tabloh-speed',{detail:{source:'gps',kmh:0}})));
+    const target=page.locator('.auto-stage[data-cm-grid]');
+    const prefix=path.join(out,theme+'-'+w+'-'+h+'-'+lang+'-initial');
+    const dimensions=await target.boundingBox();
+    const bytes=await target.screenshot({path:prefix+'-stage.png',animations:'disabled'});
+    await page.screenshot({path:prefix+'-viewport.png',animations:'disabled'});
+    await fs.writeFile(prefix+'.json',JSON.stringify({sourceCommit:process.env.GITHUB_SHA,viewport:[w,h],stage:dimensions,theme,lang,display,mini,fixtureSpeed:matchingImages?0:null,imageSha256:createHash('sha256').update(bytes).digest('hex')},null,2));
+    if(matchingImages)await page.evaluate(()=>window.dispatchEvent(new CustomEvent('tabloh-active-vehicle')));
+   }
    // Snapshot all geometry in one actual frame; independently sampled boxes
    // could span the RTL font loading or responsive layout's settling frame.
    const boxes=await page.evaluate(async names=>{

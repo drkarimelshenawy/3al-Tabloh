@@ -1,0 +1,55 @@
+name: Aurora isolated visual QA
+on:
+  push:
+    branches: ['review/aurora-visual-qa-20261214']
+    paths: ['.github/workflows/aurora-isolated-visual-qa.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: aurora-isolated-visual-qa
+  cancel-in-progress: true
+jobs:
+  chromium:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Package current source
+        run: |
+          mkdir -p "$RUNNER_TEMP/aurora-evidence"
+          git rev-parse HEAD | tee "$RUNNER_TEMP/aurora-evidence/commit.txt"
+          npm run verify:bundle
+          node scripts/build-pages.cjs
+          node scripts/prepare-android.cjs
+      - name: Prepare Chromium
+        run: |
+          npm install --prefix "$RUNNER_TEMP/tabloh-browser" --no-save playwright@1.51.1
+          "$RUNNER_TEMP/tabloh-browser/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Aurora portrait and landscape (independent results)
+        env:
+          NODE_PATH: ${{ runner.temp }}/tabloh-browser/node_modules
+          TABLOH_CARMATE_THEME: aurora
+          TABLOH_MATCH_CARMATE: '1'
+          TABLOH_TEST_PARTS: '2'
+          TABLOH_CARMATE_CAPTURES: ${{ runner.temp }}/aurora-evidence
+        run: |
+          set -o pipefail
+          status=0
+          for part in 0 1; do
+            TABLOH_TEST_PART=$part node tests/promax-carmate-autohome-browser.cjs 2>&1 | tee "$TABLOH_CARMATE_CAPTURES/part-$part.log" || status=1
+          done
+          exit "$status"
+      - name: Save evidence even on failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: aurora-visual-evidence
+          path: ${{ runner.temp }}/aurora-evidence
+          retention-days: 1
+          if-no-files-found: warn
