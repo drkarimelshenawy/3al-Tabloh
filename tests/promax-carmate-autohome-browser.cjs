@@ -30,7 +30,7 @@ const server=http.createServer(async(req,res)=>{
   if(clockFixture){
    if(clockTheme==='app-carmate')cases.splice(0,cases.length,{...cases[0],checkExpiry:false},{...cases[3]});
    else{
-    assert.ok(['app-cockpit','summit','app-ice','app-ivory','alpine','signal','app-ruby'].includes(clockTheme));
+    assert.ok(['app-cockpit','summit','app-ice','app-ivory','alpine','signal','app-ruby','lagoon'].includes(clockTheme));
     const wideCase={...cases[2],lang:'en',theme:clockTheme};
     const tallCase={...cases[1],theme:clockTheme};
     cases.splice(0,cases.length,...(clockTheme==='alpine'?[tallCase]:['app-ice','app-ivory','signal','app-ruby'].includes(clockTheme)?[tallCase,wideCase]:[wideCase]));
@@ -261,6 +261,17 @@ const server=http.createServer(async(req,res)=>{
    for(const clockPart of ['.pro-home-analog','#time']){
     const [card,part]=await Promise.all([clock.boundingBox(),clock.locator(clockPart).boundingBox()]);
     assert.ok(part&&card&&part.x>=card.x-1&&part.x+part.width<=card.x+card.width+1,theme+' clock face must remain inside its card');
+   }
+
+   if(theme==='lagoon'&&w>h&&!paperOverride){
+    const [analogue,digital,date]=await Promise.all(['.pro-home-analog','#time','#today'].map(x=>clock.locator(x).boundingBox()));
+    assert.ok(analogue&&digital&&analogue.x+analogue.width<=digital.x+1,'Lagoon puts the analogue face beside the digital time');
+    if(date)assert.ok(date.y>=digital.y+digital.height-1,'Lagoon keeps the date below the digital time');
+    const map=page.locator('.pro-home-open-map');
+    if(await map.isVisible()){
+     const [tile,action]=await Promise.all([map.boundingBox(),map.locator('.pro-home-map-cta').boundingBox()]);
+     assert.ok(action?.height>=44&&action.width>=tile.width*.6,'Lagoon map action legible at short heights');
+    }
    }
 
    if(clockFixture){
