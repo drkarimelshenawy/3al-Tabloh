@@ -44,7 +44,7 @@ body.precision-ui[data-runtime="drive"][data-pro-layout] .auto-stage>[data-pro-c
 body.precision-ui[data-runtime="drive"][data-pro-layout] .automotive>.auto-dock{
  width:100%;margin:0;box-sizing:border-box;
 }
-body.precision-ui[data-runtime="drive"][data-pro-layout="focus"] .automotive>.auto-dock>[data-auto-action]:not(:is([data-auto-action="launcher"],[data-auto-action="design"],[data-pro-essential])){display:none!important}
+body.precision-ui[data-runtime="drive"][data-pro-layout="focus"] .automotive>.auto-dock>[data-auto-action]:not(:is([data-auto-action="launcher"],[data-auto-action="settings"],[data-auto-action="design"],[data-pro-essential])){display:none!important}
 body.precision-ui[data-runtime="drive"][data-pro-layout="focus"] .automotive>.auto-dock{
  display:flex;justify-content:center;gap:8px;
 }
