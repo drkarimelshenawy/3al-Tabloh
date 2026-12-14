@@ -60,12 +60,28 @@ function parity(web,native){
  }
  const added=new Map(['native-platform.js','native-platform.css','native-update-notice.js']
   .map(file=>['assets/'+file,hash(path.join(root,'src','native',file))]));
+ // Native-only lossless representation of these exact generic images.
+ const previewSource='assets/garaj/previews/',previewTarget='assets/garaj/preview-data/';
+ const previewBase=path.join(root,'src','native','garage-preview-data');
+ const previewManifest=path.join(previewBase,'manifest.json');
+ const derivatives=JSON.parse(fs.readFileSync(previewManifest,'utf8'));
+ const previewNames=Object.keys(derivatives).sort();
+ if(previewNames.length!==96)throw Error('Missing entries in native Garage preview manifest');
+ added.set('assets/garaj/compact-preview.js',hash(path.join(root,'src/native/garage-preview.js')));
+ added.set(previewTarget+'manifest.json',hash(previewManifest));
+ for(const [file,entry] of Object.entries(derivatives)){
+  if(!/^[a-z-]+[a-f0-9]{6}\.webp$/.test(file)||
+     w.get(previewSource+file)!==entry.sourceSha||
+     hash(path.join(previewBase,file))!==entry.encodedSha)throw Error('Unverified native Garage preview '+file);
+  removed.add(previewSource+file);
+  added.set(previewTarget+file,entry.encodedSha);
+ }
  const changed=new Set(['index.html','trips/parking.html',...['transfer','egypt-market','cockpit','diagnostics','roadside','trips','install','privacy','terms','content','design-studio'].map(x=>x+'/index.html')]);
  const shared=[];
  for(const [p,h] of w){
   if(added.has(p))throw Error('Android adapter leaked into Web bundle '+p);
   if(hosted.has(p)){if(n.has(p))throw Error('Hosted trip download included in Android '+p);continue}
-  if(removed.has(p)){if(n.has(p))throw Error('Unexpected Android PWA asset '+p);continue}
+  if(removed.has(p)){if(n.has(p))throw Error('Unexpected web-only asset in Android '+p);continue}
   if(!n.has(p))throw Error('Missing Android asset '+p);
   if(changed.has(p)){if(h===n.get(p))throw Error('Missing Android HTML adaptation '+p);continue}
   if(h!==n.get(p))throw Error('Shared bundle mismatch '+p);
@@ -77,7 +93,7 @@ function parity(web,native){
   if(n.get(p)!==expected)throw Error('Android adapter does not match source '+p);
  }
  for(const p of changed)if(!n.has(p))throw Error('Missing Android adapter '+p);
- for(const p of removed)if(!w.has(p))throw Error('Missing Web PWA asset '+p);
+ for(const p of removed)if(!w.has(p))throw Error('Missing web-only asset '+p);
  return {shared,web:Object.fromEntries(w),android:Object.fromEntries(n)};
 }
 if(require.main===module){

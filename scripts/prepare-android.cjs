@@ -9,6 +9,7 @@
  */
 const fs = require('node:fs');
 const path = require('node:path');
+const {installGaragePreviewPayload}=require('./native-garage-preview-payload.cjs');
 
 const root = path.resolve(__dirname, '..');
 const source = path.join(root, 'dist');
@@ -97,6 +98,7 @@ function prepareStandalone(directory,filename='index.html'){
 }
 for(const directory of moduleDirectories)prepareStandalone(directory);
 prepareStandalone('trips','parking.html');
+installGaragePreviewPayload(root,target);
 
 // Neither artifact is required in the APK; the PWA remains unchanged.
 fs.rmSync(path.join(target, 'sw.js'), { force: true });

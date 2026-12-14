@@ -16,13 +16,14 @@ test('Android staging excludes the retired browser map trial without mutating it
     fs.writeFileSync(target, value);
   }
   const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+  require('./garage-preview-fixture.cjs')(root,'dist');
   const exists = file => fs.existsSync(path.join(root, file));
   write('scripts/prepare-android.cjs', fs.readFileSync(require.resolve('../scripts/prepare-android.cjs')));
   for (const f of ['scripts/release-manifest.cjs','scripts/release-version.cjs','package.json']) {
     write(f, fs.readFileSync(path.join(__dirname, '..', f)));
   }
   for (const f of ['sw.js','manifest.webmanifest','assets/pwa.js','version.json']) write('dist/' + f, '{}');
-  write('dist/index.html', '<head><link rel="manifest" href="manifest.webmanifest"><script src="https://accounts.google.com/gsi/client"></script><script src="assets/pwa.js"></script><script src="assets/app.js"></script></head><main id="app"></main>');
+  write('dist/index.html', '<head><link rel="manifest" href="manifest.webmanifest"><script src="https://accounts.google.com/gsi/client"></script><script src="assets/pwa.js"></script><script src="assets/garaj-core.js"></script><script src="assets/app.js"></script></head><main id="app"></main>');
   for (const f of ['transfer','egypt-market','content','diagnostics','roadside','trips','install','privacy','terms','design-studio']) {
     write('dist/' + f + '/index.html', '<head></head>');
   }

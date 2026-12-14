@@ -47,6 +47,23 @@ nativeTest('native-specific changes do not change published PWA build assets',()
  assert.equal(hash(path.join(web,'assets/data-services.js')),hash(path.join(native,'assets/data-services.js')));
 });
 
+nativeTest('compact Android Garage keeps all generated colors and never changes web previews',()=>{
+ const folder='assets/garaj/preview-data',original='assets/garaj/previews';
+ const manifest=JSON.parse(read(native,folder+'/manifest.json'));
+ const names=Object.keys(manifest).sort();
+ assert.equal(names.length,96);
+ assert.deepEqual(names,fs.readdirSync(path.join(web,original)).sort());
+ assert.equal(fs.existsSync(path.join(web,folder)),false);
+ assert.equal(fs.existsSync(path.join(native,original)),false);
+ for(const [file,entry] of Object.entries(manifest)){
+  assert.equal(hash(path.join(web,original,file)),entry.sourceSha);
+  assert.equal(hash(path.join(native,folder,file)),entry.encodedSha);
+  assert.equal(fs.statSync(path.join(native,folder,file)).size,entry.bytes);
+ }
+ assert.match(read(native,'index.html'),/assets\/garaj\/compact-preview\.js/);
+ assert.match(read(native,'cockpit/index.html'),/assets\/garaj\/compact-preview\.js/);
+ assert.doesNotMatch(read(web,'index.html'),/compact-preview/);
+});
 nativeTest('web notifications are guarded and do not await an unregistered worker forever',()=>{
  const app=read(native,'assets/app.js');
  assert.match(app,/!window\.TablohNativeApp&&'Notification'in window/);
@@ -74,11 +91,21 @@ nativeTest('no broken local scripts or styles and no unexpectedly huge app shell
   ...['maplibre-gl-csp.js','maplibre-gl-csp-worker.js','maplibre-gl.css','LICENSE.txt'].map(file=>'assets/vendor/maplibre/'+file)];
  for(const file of browserTrial)assert.ok(!fs.existsSync(path.join(native,file)),'browser map trial packed in Android: '+file);
  assert.ok(!fs.existsSync(path.join(native,'assets/vendor/maplibre')),'browser MapLibre vendor directory packed in Android');
+ // The immutable vehicle packs are read lazily by the Garage vehicle library.
+ // Count only registered packs and the two explicit local optional 3D extras.
+ const registry=/^window\.TablohIntake=(\{.*\});\s*$/s.exec(read(native,'assets/vehicle-intake.js'));
+ assert.ok(registry,'expected a static vehicle registry');
+ const fleet=JSON.parse(registry[1]).packs.map(p=>p.file);
+ assert.equal(new Set(fleet).size,fleet.length);
+ assert.ok(fleet.length>0&&fleet.every(f=>/^fleet\/[0-9a-f]{16}\.bin$/.test(f)));
+ const garageExtras=new Set(['cockpit/mint-sedan.glb','cockpit/vehicle-three.mjs',...fleet.map(f=>'cockpit/'+f)]);
+ for(const rel of garageExtras)assert.equal(hash(path.join(web,rel)),hash(path.join(native,rel)),'bundled vehicle library changed: '+rel);
  const totals={core:0,garaj:0,studio:0};
  for(const x of fs.readdirSync(native,{recursive:true,withFileTypes:true}).filter(x=>x.isFile())){
   const pathname=path.join(x.parentPath||x.path,x.name);
   const rel=path.relative(native,pathname).split(path.sep).join('/');
-  totals[rel.startsWith('design-studio/')?'studio':/^assets\/(?:garaj|garaj-pro)\//.test(rel)?'garaj':'core']+=fs.statSync(pathname).size;
+  const ownedByGarage=garageExtras.has(rel)||rel.startsWith('assets/garaj/')||rel.startsWith('assets/garaj-pro/');
+  totals[rel.startsWith('design-studio/')?'studio':ownedByGarage?'garaj':'core']+=fs.statSync(pathname).size;
  }
  const parking=read(native,'trips/parking.html');
  assert.match(parking,/assets\/native-platform\.js/,'parking has the existing native bridge');

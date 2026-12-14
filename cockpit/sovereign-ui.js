@@ -259,7 +259,7 @@ document.addEventListener('DOMContentLoaded',()=>queueMicrotask(()=>{
     const photo=doc.createElement('img');photo.className='garage-photo';photo.alt=original?.label||'';photo.title=original?.label||'';photo.decoding='async';
     photo.onload=()=>{if(generation!==vehicleGeneration)return;const prior=card.querySelector('.garage-photo,.vehicle-fallback')||card.querySelector(':scope > svg');if(prior)prior.replaceWith(photo);else card.prepend(photo)};
     photo.onerror=()=>{if(generation===vehicleGeneration)resetPhoto()};
-    photo.src=photoData||original?.src||'../'+appearance;
+    if(photoData||original||!root.TablohCompactGaraj)photo.src=photoData||original?.src||'../'+appearance;else root.TablohCompactGaraj.bind(photo,'../'+appearance);
    }else resetPhoto();
    card.querySelector('.auto-brand-logo')?.remove();
    const catalog=root.TablohGarajData,garaj=root.TablohGarajCore;

@@ -16,6 +16,16 @@ test('parity rejects modified, missing and extra non-platform files',()=>{
   for(const f of ['sw.js','manifest.webmanifest','assets/pwa.js','version.json'])put(w,f,'web');
   for(const file of ['native-platform.js','native-platform.css','native-update-notice.js'])
    put(n,'assets/'+file,fs.readFileSync(path.join(__dirname,'..','src','native',file)));
+  const src=path.join(__dirname,'..','src','native');
+  const compact=path.join(src,'garage-preview-data');
+  const vanilla=path.join(__dirname,'..','assets','garaj','previews');
+  fs.cpSync(compact,path.join(n,'assets/garaj/preview-data'),{recursive:true});
+  fs.cpSync(vanilla,path.join(w,'assets/garaj/previews'),{recursive:true});
+  put(n,'assets/garaj/compact-preview.js',fs.readFileSync(path.join(src,'garage-preview.js')));
+  const nativeColor='assets/garaj/preview-data/sedan-b3121a.webp';
+  const byteFixture=fs.readFileSync(path.join(n,nativeColor));
+  put(n,nativeColor,'changed');assert.throws(()=>parity(w,n),/Android adapter does not match source/);
+  put(n,nativeColor,byteFixture);
   put(w,'assets/shared.js','same');put(n,'assets/shared.js','same');
   put(w,'design-studio/core.js','same studio code');put(n,'design-studio/core.js','same studio code');
   assert.equal(parity(w,n).shared.length,2);
