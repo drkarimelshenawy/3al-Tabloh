@@ -21,10 +21,19 @@
  }
  function search(rows,query='',page=0){
   if(!Array.isArray(rows)||typeof query!=='string'||query.length>100||!Number.isSafeInteger(page)||page<0)throw Error('invalid-search');
-  const words=fold(query).split(' ').filter(Boolean);
-  const matched=rows.filter(r=>{const key=fold(r.brand+' '+r.name);return words.every(w=>key.includes(w));});
-  const last=Math.max(0,Math.ceil(matched.length/PAGE)-1);page=Math.min(page,last);
-  return {total:matched.length,page,pages:last+1,rows:matched.slice(page*PAGE,(page+1)*PAGE)};
+  const queryKey=fold(query),words=queryKey.split(' ').filter(Boolean);
+  const ranked=rows.flatMap((row,order)=>{
+   if(!words.length)return [{row,order,rank:0}];
+   const make=fold(row.brand),model=fold(row.name),key=make+' '+model;
+   if(!words.every(word=>key.includes(word)))return [];
+   const allWords=new Set(key.split(' '));
+   // Exact text lifts the result only; it never proves vehicle fitment or protocol compatibility.
+   const rank=[model,key,make].includes(queryKey)?3:words.every(word=>allWords.has(word))?2:
+    key.includes(queryKey)?1:0;
+   return [{row,rank,order}];
+  }).sort((a,b)=>b.rank-a.rank||a.order-b.order);
+  const last=Math.max(0,Math.ceil(ranked.length/PAGE)-1);page=Math.min(page,last);
+  return {total:ranked.length,page,pages:last+1,rows:ranked.slice(page*PAGE,(page+1)*PAGE).map(item=>item.row)};
  }
  const api=Object.freeze({parse,search,MAX_BYTES,PAGE});
  if(typeof module==='object'&&module.exports){module.exports=api;return}
