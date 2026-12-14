@@ -13,7 +13,7 @@ const server=http.createServer(async(req,res)=>{
  let browser;
  try{
   browser=await chromium.launch({headless:true,executablePath:process.env.TABLOH_CHROMIUM_EXECUTABLE,args:['--no-sandbox']});
-  for (const theme of ['signature','luxury','motorsport','future','minimal','retro']) for(const [w,h,lang] of [[390,844,'ar'],[1152,634,'en'],...(['signature','luxury','retro','future','motorsport'].includes(theme)?[[320,690,'ar'],[740,360,'en']]:[])]){
+  for (const theme of ['signature','luxury','motorsport','future','minimal','retro']) for(const [w,h,lang] of [[390,844,'ar'],[1152,634,'en'],...(['signature','luxury','retro','future','motorsport','minimal'].includes(theme)?[[320,690,'ar'],[740,360,'en']]:[])]){
    const page=await browser.newPage({viewport:{width:w,height:h},serviceWorkers:'block',reducedMotion:'reduce'});
    await page.route('**/*', r=>r.request().url().startsWith(origin)?r.continue():r.abort());
    await page.addInitScript(({lang,theme})=>{
@@ -64,10 +64,16 @@ const server=http.createServer(async(req,res)=>{
     assert.ok(primary.bg.startsWith('radial-gradient(')&&primary.rim.startsWith('linear-gradient('),'Signature primary must use the cool reference finish rather than inherited warm artwork');
     assert.ok(primary.tickLabels>3,'the original live speed scale is retained');
    }
-   if(['retro','luxury','future'].includes(theme)){
-    const face=dial.locator('.approved-speedometer-live[data-face='+ (theme==='future'?'pro-digital':'pro-classic') +']');
+   if(theme==='minimal'){
+    const frame=dial.locator('.approved-speedometer-frame');
+    const rim=await frame.evaluate(el=>{const c=getComputedStyle(el,'::before');return {image:c.backgroundImage,edge:c.borderBottomWidth}});
+    assert.ok(rim.image.includes('url(')&&rim.image===bg,'Minimal speed and RPM share the open rim');
+    assert.equal(rim.edge,'0px','Minimal primary underline is removed');
+   }
+   if(['retro','luxury','future','minimal'].includes(theme)){
+    const face=dial.locator('.approved-speedometer-live[data-face='+ (theme==='future'?'pro-digital':theme==='minimal'?'pro-minimal':'pro-classic') +']');
     assert.ok(await face.isVisible(),'existing live speed renderer remains selected');
-    if(theme!=='future'){
+    if(theme!=='future'&&theme!=='minimal'){
     const colors=await dial.evaluate(el=>{
      const face=el.querySelector('.approved-speedometer-frame'),tick=face.querySelector('.as-number');
      return {surface:getComputedStyle(face,'::before').backgroundImage,ink:getComputedStyle(el.querySelector('.dial-inner b')).color,scale:getComputedStyle(tick).fill};
@@ -86,9 +92,9 @@ const server=http.createServer(async(req,res)=>{
    }
    assert.equal(await dash.textContent(),'—');
    const a=await dial.boundingBox(),b=await rpm.boundingBox();
-   assert.ok(a&&b&&Math.min(a.width,b.width)>=64&&Math.min(a.height,b.height)>=(['future','motorsport'].includes(theme)?54:64),'paired faces must both be visible '+JSON.stringify([a,b]));
+   assert.ok(a&&b&&Math.min(a.width,b.width)>=64&&Math.min(a.height,b.height)>=(['future','motorsport','minimal'].includes(theme)?54:64),'paired faces must both be visible '+JSON.stringify([a,b]));
    assert.ok(h>w?a.y+a.height<=b.y+1:(a.x+a.width<=b.x+1||b.x+b.width<=a.x+1),'gauge faces collide '+JSON.stringify([a,b]));
-   if(['signature','luxury','retro','future','motorsport'].includes(theme)){
+   if(['signature','luxury','retro','future','motorsport','minimal'].includes(theme)){
     assert.ok(Math.abs(a.width-b.width)<=1&&Math.abs(a.height-b.height)<=1,
      theme+' reference uses two equally sized faces '+JSON.stringify([a,b]));
     assert.ok(h>w?Math.abs(a.x+a.width/2-b.x-b.width/2)<=1:Math.abs(a.y+a.height/2-b.y-b.height/2)<=1,
