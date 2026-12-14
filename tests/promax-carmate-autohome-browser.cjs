@@ -30,8 +30,10 @@ const server=http.createServer(async(req,res)=>{
   if(clockFixture){
    if(clockTheme==='app-carmate')cases.splice(0,cases.length,{...cases[0],checkExpiry:false},{...cases[3]});
    else{
-    assert.ok(['app-cockpit','summit'].includes(clockTheme));
-    cases.splice(0,cases.length,{...cases[2],lang:'en',theme:clockTheme});
+    assert.ok(['app-cockpit','summit','app-ice'].includes(clockTheme));
+    const wideCase={...cases[2],lang:'en',theme:clockTheme};
+    const tallCase={...cases[1],theme:clockTheme};
+    cases.splice(0,cases.length,...(clockTheme==='app-ice'?[tallCase,wideCase]:[wideCase]));
    }
   }
   if(prayerFixture)cases.splice(0,cases.length,{...cases[1]},{...cases[2]});
@@ -96,13 +98,13 @@ const server=http.createServer(async(req,res)=>{
    }
    assert.equal(await page.locator('[data-reference-card=prayer] .autohome-prayer-card').count(),1);
    const clock=page.locator('.precision-home-clock');
-   if(w>h&&['app-cockpit','summit'].includes(theme)){
+   if((w>h&&['app-cockpit','summit'].includes(theme))||theme==='app-ice'){
     const sizes=await clock.evaluate(el=>{
      const digital=el.querySelector('#time'),analog=el.querySelector('.pro-home-analog');
      return {text:digital.textContent,client:digital.clientWidth,scroll:digital.scrollWidth,digital:digital.getBoundingClientRect().x,analog:analog.getBoundingClientRect().x};
     });
     assert.ok(sizes.client>0&&sizes.scroll<=sizes.client+1,'the reference digital time must not cut off: '+JSON.stringify(sizes));
-    assert.ok(theme==='app-cockpit'?sizes.digital<sizes.analog:sizes.digital>sizes.analog,'keep the analog face on its reference side');
+    assert.ok(theme==='summit'?sizes.digital>sizes.analog:sizes.digital<sizes.analog,'keep the analog face on its reference side');
    }
    const stage=page.locator('.auto-stage[data-cm-grid]');
    const metrics=await stage.evaluate(e=>({cols:getComputedStyle(e).gridTemplateColumns.split(/\s+/).map(parseFloat),width:e.clientWidth,scroll:e.scrollWidth}));
@@ -136,6 +138,14 @@ const server=http.createServer(async(req,res)=>{
     const paint=theme==='app-cockpit'?/rgb\(209, 109, 72\)/:/rgb\(117, 141, 193\)/;
     if(!paperOverride&&display==='dark-blue')assert.match(surfacePaper.image,paint);
     else assert.doesNotMatch(surfacePaper.image,paint,'theme paper must not replace personal, performance or AMOLED');
+   }
+   if(theme==='app-ice'){
+    if(!paperOverride&&display==='light')assert.match(surfacePaper.image,/rgb\(146, 168, 207\)/);
+    else assert.doesNotMatch(surfacePaper.image,/rgb\(146, 168, 207\)/,'Ice retains a personal, performance or AMOLED background');
+    if(w<h){
+     const height=await stage.evaluate(e=>e.clientHeight);
+     assert.ok(boxes[0].height/height>=.26&&boxes[0].height/height<.29,'Ice top band follows the tall reference: '+JSON.stringify([boxes[0],height,boxes[0].height/height]));
+    }
    }
    if(theme==='ocean'&&w<h){
     const height=await stage.evaluate(e=>e.clientHeight);

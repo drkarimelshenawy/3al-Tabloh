@@ -977,3 +977,69 @@ body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carma
   grid-column:2;
  }
 }
+
+/* App Ice balances the upper clock/map row against the car band, then
+   keeps the lower prayer panel broad. Typed clocks remain actual app time. */
+body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-app-ice] #cockpit>.auto-stage[data-cm-grid]{
+ gap:clamp(4px,1.6vmin,9px);
+}
+@media(orientation:portrait){
+ body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-app-ice] #cockpit>.auto-stage[data-cm-grid]{
+  grid-template-rows:repeat(3,minmax(0,.93fr)) repeat(4,minmax(0,.78fr)) repeat(3,minmax(0,.74fr)) repeat(2,minmax(0,.9fr))!important;
+ }
+}
+@media(orientation:landscape){
+ body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-app-ice] #cockpit>.auto-stage[data-cm-grid]{
+  grid-template-rows:repeat(5,minmax(0,.88fr)) repeat(4,minmax(0,1.1fr)) repeat(3,minmax(0,1.14fr))!important;
+ }
+}
+body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-mode=light][data-p7-theme=cm-app-ice]
+ #cockpit>.auto-stage[data-cm-grid][data-cm-paper]{
+ --p7-surface:#eff1f4;--p7-muted:#45515b;
+}
+body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-mode=light][data-p7-theme=cm-app-ice]
+ #cockpit>.auto-stage[data-cm-grid][data-cm-paper]::before{
+ background:radial-gradient(ellipse at 35% 2%,#92a8cf,transparent 63%),
+  radial-gradient(ellipse at 77% 64%,#d5b28a,transparent 58%),
+  linear-gradient(161deg,#8195bf,#4b5b87 57%,#827696 100%);
+}
+body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-mode=light][data-p7-theme=cm-app-ice]
+ #cockpit>.auto-stage[data-cm-grid][data-cm-paper]>:is(.auto-vehicle,.auto-media,.precision-home-clock,.auto-nav,.ah-reference-shortcuts,.pro-home-reference-card,.pro-home-open-map):not(.autohome-slot-custom){
+ background:linear-gradient(145deg,#f3f5fafa,#f1eff0f8 64%,#e9edf1fa)!important;
+ border-color:#afbac8!important;border-radius:clamp(7px,2vmin,13px);
+}
+body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-mode=light][data-p7-theme=cm-app-ice]
+ #cockpit>.auto-stage[data-cm-grid][data-cm-paper]>[data-reference-card=weather]:not(.autohome-slot-custom){
+ background:linear-gradient(154deg,#f5f6f8fa,#f6f0e8fa 80%,#eef0f5fa)!important;
+}
+body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-app-ice]
+ #cockpit>.auto-stage[data-cm-grid]>.precision-home-clock:not(.autohome-slot-custom){
+ container-type:inline-size;grid-template-columns:minmax(0,1fr) auto;
+ grid-template-rows:auto auto auto;justify-items:start;gap:4px;
+}
+body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-app-ice]
+ #cockpit>.auto-stage[data-cm-grid]>.precision-home-clock:not(.autohome-slot-custom) #time{
+ grid-area:1/1;font-size:clamp(22px,min(22cqi,12vmin),63px);
+}
+body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-app-ice]
+ #cockpit>.auto-stage[data-cm-grid]>.precision-home-clock[data-pro-clock-seconds]:not(.autohome-slot-custom) #time{
+ font-size:clamp(12px,min(11.5cqi,6.5vmin),32px);
+}
+body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-app-ice]
+ #cockpit>.auto-stage[data-cm-grid]>.precision-home-clock>#today{
+ grid-area:2/1;justify-self:start;text-align:start;
+}
+body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-app-ice]
+ #cockpit>.auto-stage[data-cm-grid]>.precision-home-clock>.pro-home-secondary-clock{
+ grid-area:3/1;font-size:clamp(9px,7cqi,15px);white-space:nowrap;
+}
+body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-app-ice]
+ #cockpit>.auto-stage[data-cm-grid]>.precision-home-clock>.pro-home-analog{
+ grid-area:1/2/4/3;inline-size:clamp(27px,min(23cqi,12vmin),66px);
+}
+@media(orientation:landscape){
+ body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-mode=light][data-p7-theme=cm-app-ice]
+  #cockpit>.auto-stage[data-cm-grid][data-cm-paper]>:is(.precision-home-clock,.auto-vehicle,.ah-reference-shortcuts):not(.autohome-slot-custom){
+  background:linear-gradient(152deg,#f6f8fc,#f6f4f7 70%,#f2f5fa)!important;
+ }
+}
