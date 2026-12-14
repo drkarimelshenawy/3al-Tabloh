@@ -75,3 +75,7 @@ Five CarMate dark palettes now use individual matte card materials and quieter b
 Eight more built-in AutoHome palettes received their own material: App Rose, Signal, App Copper and App Amber in dark, plus Alpine, Mint, Light and App Ivory in light. The Aurora experiment is deliberately excluded after its portrait comparison regressed. Personal surfaces, performance and AMOLED retain their original paths. No design was approved on the raw score.
 
 Garage visual integrity: switching the active vehicle now immediately removes the previous vehicle's displayed photo. A pending or invalid new photo leaves the generic fallback, instead of putting the previous vehicle's image next to the newly selected vehicle's details. The packaged browser reproduces the broken-image switch and verifies restoration of the correct valid photo.
+
+For a regional diagnostic of a raw comparison, rerun the matrix with `--regions`. This reports 12 fixed screen regions per orientation, covers every pixel exactly once and preserves the original full-image gate. A region can direct the next card/layout correction but is never a component match or acceptance decision.
+
+For a selected motorcycle or scooter with no valid photo, AutoHome uses distinct generic illustrations painted by the app. It only uses the existing stored vehicle kind, not inferred trim or a manufacturer image. User photos and existing user-selected Garage visuals keep the existing precedence. The legacy Studio V3 candidate artwork is still documented as review-only; the fallback does not ship any of it.

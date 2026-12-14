@@ -15,7 +15,28 @@ from promax_visual_pair import MAX_PIXELS, load, measure
 _PREVIEW = re.compile(r'assets/launcher-theme-previews/(?:(portrait)/)?([a-z0-9-]{1,64})\.webp')
 
 
-def compare(archive, captures):
+def region_diagnostics(reference, actual):
+    """Partition the full stage without masks, resizing or a pass decision."""
+    if reference.size != actual.size or min(reference.size) < 4:
+        raise ValueError('region diagnostics require aligned frames >= 4 px')
+    if reference.width * reference.height > MAX_PIXELS:
+        raise ValueError('oversized region diagnostics')
+    width, height = reference.size
+    cols, rows = (3, 4) if height > width else (4, 3)
+    zones = []
+    for row in range(rows):
+        for col in range(cols):
+            bounds = (col * width // cols, row * height // rows,
+                      (col + 1) * width // cols, (row + 1) * height // rows)
+            stats = measure(reference.crop(bounds), actual.crop(bounds))
+            zones.append({'row': row + 1, 'column': col + 1, 'bounds': list(bounds),
+                          'compared': stats['compared'], 'matched': stats['matched'],
+                          'mismatched': stats['compared'] - stats['matched'],
+                          'similarityPercent': stats['similarityPercent']})
+    return zones
+
+
+def compare(archive, captures, regions=False):
     rows = {}
     for path in sorted(archive.namelist()):
         parsed = _PREVIEW.fullmatch(path)
@@ -38,7 +59,10 @@ def compare(archive, captures):
                 # WEBP preview modes may be RGBA; accept only fully opaque data.
                 if reference.mode == 'RGBA' and reference.getchannel('A').getextrema() == (255, 255):
                     reference = reference.convert('RGB')
-                stats = measure(reference, load(actual_path))
+                actual = load(actual_path)
+                stats = measure(reference, actual)
+                if regions:
+                    row['regions'] = region_diagnostics(reference, actual)
             row.update(state='raw-diagnostic', referenceSha256=digest(raw), actualSha256=digest(actual_path.read_bytes()), **stats)
         except (KeyError, OSError, ValueError) as error:
             row.update(state='unscored', reason=type(error).__name__)
@@ -52,11 +76,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('reference')
     parser.add_argument('capture_directory', type=Path)
+    parser.add_argument('--regions', action='store_true', help='list every diagnostic screen region without altering the full score')
     args = parser.parse_args()
     if not args.capture_directory.is_dir():
         parser.error('capture directory does not exist')
     with zipfile.ZipFile(io.BytesIO(open_reference(args.reference))) as archive:
-        print(json.dumps(compare(archive, args.capture_directory), indent=2))
+        print(json.dumps(compare(archive, args.capture_directory, regions=args.regions), indent=2))
 
 
 if __name__ == '__main__':

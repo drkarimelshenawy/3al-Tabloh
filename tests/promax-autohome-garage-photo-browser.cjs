@@ -14,7 +14,8 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
  let browser;
  try{
   browser=await chromium.launch({executablePath:process.env.TABLOH_CHROMIUM_EXECUTABLE,headless:true,args:['--no-sandbox']});
-  const page=await browser.newPage({viewport:{width:541,height:902},reducedMotion:'reduce',serviceWorkers:'block'});
+  const wide=process.env.TABLOH_GARAGE_WIDE==='1';
+  const page=await browser.newPage({viewport:wide?{width:810,height:398}:{width:541,height:902},reducedMotion:'reduce',serviceWorkers:'block'});
   const origin='http://127.0.0.1:'+server.address().port;
   await page.route('**/*',r=>r.request().url().startsWith(origin)?r.continue():r.abort());
   await page.goto(origin+'/seed');
@@ -30,7 +31,8 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
    await new Promise((resolve,reject)=>{
     const tx=store.transaction(['vehicles','settings'],'readwrite');const vs=tx.objectStore('vehicles');
     vs.put({id:'fixture-a',make:'Fixture',model:'Red',status:'active',photoData:pic});
-    vs.put({id:'fixture-b',make:'Fixture',model:'Broken',status:'inactive',photoData:'data:image/png;base64,YWJj'});
+    vs.put({id:'fixture-b',make:'Fixture',model:'Broken',vehicleKind:'motorcycle',status:'inactive',photoData:'data:image/png;base64,YWJj'});
+    vs.put({id:'fixture-c',make:'Fixture',model:'Scooter',vehicleKind:'scooter_electric',status:'inactive'});
     tx.objectStore('settings').put({id:'activeVehicleId',value:'fixture-a'});
     tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);
    });store.close();
@@ -46,9 +48,17 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
   await card.locator('select[data-active-vehicle]').selectOption('fixture-b');
   await card.locator('[data-auto-action=vehicle][data-vehicle-id=fixture-b]').waitFor();
   assert.equal(await prior.count(),0,'prior vehicle photo must disappear before newly selected photo can load');
-  assert.equal(await card.locator('.vehicle-fallback').count(),1);
+  const motorcycle=card.locator('.vehicle-fallback[data-vehicle-art=motorcycle] svg');
+  await motorcycle.waitFor();
+  const bikeBox=await motorcycle.boundingBox();assert.ok(bikeBox?.width>0&&bikeBox.height>0);
+  const motorcyclePath=await motorcycle.locator('path').first().getAttribute('d');
+  await card.locator('select[data-active-vehicle]').selectOption('fixture-c');
+  const scooter=card.locator('.vehicle-fallback[data-vehicle-art=scooter] svg');
+  await scooter.waitFor();
+  assert.notEqual(await scooter.locator('path').first().getAttribute('d'),motorcyclePath);
+  assert.equal(await prior.count(),0);
   await card.locator('select[data-active-vehicle]').selectOption('fixture-a');
   await prior.waitFor();assert.equal(await prior.evaluate(i=>i.naturalWidth),8);
-  console.log('PASS switched vehicle drops stale Garage photo and restores the correct valid photo');
+  console.log('PASS Garage photo ownership, distinct two-wheeler fallbacks and correct photo restoration');
  }finally{await browser?.close();server.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

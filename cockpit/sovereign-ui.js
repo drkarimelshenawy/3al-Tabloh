@@ -3,6 +3,12 @@
 const paths={nav:'M12 3 3 21l9-5 9 5Z',media:'M9 18V5l12-2v13M9 8l12-2M9 18a3 3 0 1 1-3-3c2 0 3 1 3 3Zm12-2a3 3 0 1 1-3-3c2 0 3 1 3 3Z',apps:'M3 3h7v7H3Zm11 0h7v7h-7ZM3 14h7v7H3Zm11 0h7v7h-7Z',gps:'M12 3v3m0 12v3M3 12h3m12 0h3M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10Z',obd:'M7 5h10v4h3v10H4V9h3Zm1 8h8m-4-3v6',settings:'M4 7h16M4 17h16M8 4v6m8 4v6',back:'m14 5-7 7 7 7M7 12h14',phone:'M22 16.9v3a2 2 0 0 1-2.2 2A19 19 0 0 1 2 4.2 2 2 0 0 1 4 2h3a2 2 0 0 1 2 1.6l.5 3a2 2 0 0 1-.6 1.8l-1.6 1.5a15 15 0 0 0 6.8 6.8l1.5-1.6a2 2 0 0 1 1.8-.6l3 .5a2 2 0 0 1 1.6 1.9Z',car:'m4 11 2-6h12l2 6M3 11h18v8H3Zm3 8v2m12-2v2M6 14h2m8 0h2',play:'m9 5 11 7-11 7Z',trip:'m7 3-4 18M17 3l4 18M12 3v3m0 4v4m0 4v3',home:'m3 11 9-8 9 8M6 9v12h12V9'};
 const family={nav:'map',media:'music',apps:'apps',gps:'map',obd:'diagnostics',settings:'settings',back:'back',phone:'phone',car:'car',play:'play',trip:'trip',home:'home'};
 const icon=n=>(root.TablohGarajProUI?.semanticIcon(family[n]||n))||'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+(paths[n]||paths.settings)+'"/></svg>';
+// Generic, project-owned silhouettes; the stored vehicle kind is the only
+// input, and no model-specific detail or manufacturer artwork is inferred.
+const twoWheelerArt={
+ motorcycle:'<path d="M14 24h7l5-7h9l5-5h5m-17 11-6-8h-7m20 10 6-13 7 12m-35 2h10m9 0h9"/><path d="M11 29a6 6 0 1 0 0-.1m33 .1a6 6 0 1 0 0-.1"/>',
+ scooter:'<path d="M13 25l4-9h12l3 9h7l5-13-3-5m1 3h6M17 15h12m-9 11h20m5-7 6 7"/><path d="M11 29a6 6 0 1 0 0-.1m33 .1a6 6 0 1 0 0-.1"/>'
+};
 document.addEventListener('DOMContentLoaded',()=>queueMicrotask(()=>{
  if(!document.body.dataset.runtime)return;
  const mode=document.body.dataset.runtime,en=document.documentElement.lang==='en',say=(ar,english)=>en?english:ar,doc=document;
@@ -217,11 +223,15 @@ document.addEventListener('DOMContentLoaded',()=>queueMicrotask(()=>{
     });
    }
    const garageButton=card.querySelector('[data-auto-action=vehicle]');
+   const category=mode==='autohome'?(active?.vehicleKind==='motorcycle'?'motorcycle':
+    ['scooter_petrol','scooter_electric'].includes(active?.vehicleKind)?'scooter':'generic'):'generic';
    const resetPhoto=()=>{
-    const photo=card.querySelector('.garage-photo');
-    if(!photo)return;
-    const fallback=doc.createElement('span');fallback.className='vehicle-fallback';fallback.innerHTML=icon('car');
-    photo.replaceWith(fallback);
+    const prior=card.querySelector('.garage-photo,.vehicle-fallback')||card.querySelector(':scope > svg');
+    if(prior?.dataset?.vehicleArt===category||category==='generic'&&!prior?.matches('.garage-photo,.vehicle-fallback'))return;
+    const fallback=doc.createElement('span');fallback.className='vehicle-fallback';fallback.dataset.vehicleArt=category;
+    fallback.innerHTML=category==='generic'?icon('car'):
+     '<svg viewBox="0 0 64 44" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+twoWheelerArt[category]+'</svg>';
+    if(prior)prior.replaceWith(fallback);else card.prepend(fallback);
    };
    // An active-vehicle change invalidates the visible photo synchronously.
    // A failed or pending new image must not be attributed to the next vehicle.
