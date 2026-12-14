@@ -207,7 +207,7 @@ transformFile(gradle,text=>{
 });
 
 // Optional WorkManager queue, generated native project only.
-for(const name of ['TablohReminderQueuePlugin.java','TablohReminderWorker.java']){
+for(const name of ['TablohReminderQueuePlugin.java','TablohReminderWorker.java','TablohChatUploadPlugin.java','TablohChatUploadWorker.java']){
  const source=path.join(root,'src','native','android',name),target=path.join(javaDir,name),content=fs.readFileSync(source,'utf8');
  if(!content.startsWith('package com.altabloh.app;'))throw Error('Reminder identity mismatch');
  if(check){if(!fs.existsSync(target)||fs.readFileSync(target,'utf8')!==content)throw Error('Reminder native file missing '+name)}
@@ -215,6 +215,11 @@ for(const name of ['TablohReminderQueuePlugin.java','TablohReminderWorker.java']
 }
 transformFile(activity,text=>{
  const call='registerPlugin(TablohReminderQueuePlugin.class);';if(text.includes(call))return text;
+ const anchor='super.onCreate(savedInstanceState);';if(text.split(anchor).length!==2)throw Error('Unknown MainActivity');
+ return text.replace(anchor,call+'\n        '+anchor);
+});
+transformFile(activity,text=>{
+ const call='registerPlugin(TablohChatUploadPlugin.class);';if(text.includes(call))return text;
  const anchor='super.onCreate(savedInstanceState);';if(text.split(anchor).length!==2)throw Error('Unknown MainActivity');
  return text.replace(anchor,call+'\n        '+anchor);
 });

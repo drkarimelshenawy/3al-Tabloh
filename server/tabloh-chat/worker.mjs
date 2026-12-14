@@ -106,6 +106,7 @@ export class ChatState extends DurableObject{
     case 'status':out=this.api.status(k);break;
     case 'confirm':out=this.api.confirm(k,b.actorId,b.write,b.serviceWrite);break;
     case 'preferences':out=this.api.preferences(k,b);break;
+    case 'auto-policy':out=this.api.autoPolicy(k,b.vehicleId);break;
     case 'sync':out=this.api.sync(k,b);break;
     case 'pending':out=this.api.pending(k);break;
     case 'ack':out=this.api.ack(k,b.id,b.status);break;

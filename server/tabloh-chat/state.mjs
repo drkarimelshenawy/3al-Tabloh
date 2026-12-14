@@ -65,7 +65,7 @@ function createState({tx,random,hash,clock=Date.now}){
    }else{
     // Never hand over pending financial changes or stale snapshots.
     if(a.intents.some(x=>["prepared","queued"].includes(x.status)))throw Error("pending-writes");
-    a.primaryHash=i.claim;a.devices=[];delete a.snapshot;a.intents=[];a.write=false;a.serviceWrite=false;a.notify=false;a.digest="off";delete a.lastNotice;delete a.lastDigestDate;
+    a.primaryHash=i.claim;a.devices=[];delete a.snapshot;delete a.autoSync;a.intents=[];a.write=false;a.serviceWrite=false;a.notify=false;a.digest="off";delete a.lastNotice;delete a.lastDigestDate;
     s.outbox=s.outbox.filter(x=>x.linkId!==a.linkId);a.linkId=random(24);
    }
    const mode=i.mode;delete a.deviceInvite;a.expires=t+30*day;return {confirmed:true,mode};
@@ -87,15 +87,29 @@ function createState({tx,random,hash,clock=Date.now}){
    }
    if(!a.notify)s.outbox=s.outbox.filter(m=>m.linkId!==a.linkId||!m.notice);
    return {notify:a.notify,write:a.write===true,serviceWrite:a.serviceWrite===true,digest:a.digest||"off",digestHour:a.digestHour??9};});},
+  autoPolicy(token,vehicleId){return transact(s=>{
+   const [,a]=byToken(s,token);if(!a.actor)throw Error("unauthorized");
+   if(vehicleId===null){delete a.autoSync;return {enabled:false};}
+   if(typeof vehicleId!=="string"||a.snapshot?.vehicleId!==vehicleId)throw Error("share-vehicle-first");
+   const id=random(24);a.autoSync={vehicleId,id};return {enabled:true,id};
+  });},
   sync(token,body){return transact((s,t)=>{
    const [,a]=byToken(s,token);if(!a.actor)throw Error("not-linked");
    if(!body||!cleanText(body.vehicleId,200)||!/^[A-Za-z0-9_.:-]+$/.test(body.vehicleId)||!cleanText(body.label,120)||!body.label.trim()||!body.reports||typeof body.reports!=="object"||Array.isArray(body.reports))throw Error("invalid-snapshot");
+   const auto=body.autoId!==undefined;
+   if(auto&&(!a.autoSync||a.autoSync.id!==body.autoId||a.autoSync.vehicleId!==body.vehicleId||typeof body.capturedAt!=="string"))throw Error("auto-policy-changed");
+   const captured=body.capturedAt===undefined?t:Date.parse(body.capturedAt);
+   if(!Number.isFinite(captured)||captured>t+30000||t-captured>day)throw Error("invalid-capture");
+   const stamp=Math.min(captured,t);
+   if(a.snapshot&&stamp<Date.parse(a.snapshot.syncedAt))return {syncedAt:a.snapshot.syncedAt,stale:true};
+   if(auto&&a.snapshot&&a.snapshot.vehicleId!==body.vehicleId)throw Error("auto-policy-changed");
+   if(!auto&&a.autoSync?.vehicleId!==body.vehicleId)delete a.autoSync;
    const reports={};for(const k of reads){if(Object.hasOwn(body.reports,k)){if(!cleanText(body.reports[k],1500)||!body.reports[k].trim())throw Error("invalid-report");reports[k]=body.reports[k];}}
    if(!reports.status||!reports.vehicles)throw Error("invalid-snapshot");
    const urgent=Number.isSafeInteger(body.urgent)&&body.urgent>=0&&body.urgent<=10000?body.urgent:null;
    const previous=a.snapshot;
    if(a.notify&&urgent!==null&&urgent>0&&(!previous||previous.vehicleId!==body.vehicleId||previous.urgent!==urgent)&&(!a.lastNotice||t-a.lastNotice>=3600000)&&s.outbox.length<1000){s.outbox.push({actorId:a.actor,eventId:"notice:"+random(24),text:body.label+"\nتنبيهات عاجلة أو متأخرة: "+urgent+"\nراجع /alerts أو افتح التطبيق. البيانات من آخر مزامنة وليست مراقبة لحظية.",linkId:a.linkId,notice:true,vehicleId:body.vehicleId,urgent,expires:t+3600000,attempts:0,next:t});a.lastNotice=t;}
-   a.snapshot={vehicleId:body.vehicleId,label:body.label,reports,urgent,syncedAt:new Date(t).toISOString(),expires:t+7*day};a.expires=t+30*day;return {syncedAt:a.snapshot.syncedAt};
+   a.snapshot={vehicleId:body.vehicleId,label:body.label,reports,urgent,syncedAt:new Date(stamp).toISOString(),expires:stamp+7*day};a.expires=t+30*day;return {syncedAt:a.snapshot.syncedAt};
   });},
   schedule(){return transact((s,t)=>{
    const parts=Object.fromEntries(cairoClock.formatToParts(new Date(t)).filter(p=>p.type!=="literal").map(p=>[p.type,p.value]));
