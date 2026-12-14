@@ -72,6 +72,19 @@ const server=http.createServer(async(req,res)=>{
    if(paperOverride==='amoled')assert.equal(surfacePaper.display,'none');
    if(!paperOverride)assert.ok(surfacePaper.image.includes('radial-gradient(')&&!surfacePaper.image.includes('url('),'active theme paper is procedural');
 
+   const matte={'app-lime':'#181c18','app-silver':'#151517','app-emerald':'#102321',dark:'#111b2e','app-violet':'#18232f'}[theme];
+   const palette=await stage.evaluate(el=>{
+    const st=getComputedStyle(el),bodyStyle=getComputedStyle(document.body);
+    const visible=getComputedStyle(el.querySelector('.ah-reference-shortcuts'));
+    return {matte:st.getPropertyValue('--cm-matte').trim(),surface:visible.backgroundColor,edge:st.getPropertyValue('--p7-edge').trim(),rootEdge:bodyStyle.getPropertyValue('--p7-edge').trim()};
+   });
+   if(matte&&display==='dark-blue'&&!paperOverride){
+    assert.equal(palette.matte,matte);
+    const rgb=matte.slice(1).match(/../g).map(channel=>parseInt(channel,16)).join(', ');
+    assert.equal(palette.surface,'rgb('+rgb+')','shortcut surface uses the rendered matte token');
+    assert.equal(palette.edge,palette.rootEdge,'interactive controls retain their border token');
+   }else assert.equal(palette.matte,'');
+
    if(theme==='app-carmate'&&w<h){
     const height=await stage.evaluate(e=>e.clientHeight);
     assert.ok(boxes[0].height/height>.15&&boxes[0].height/height<.21,'default portrait uses the reference short header');

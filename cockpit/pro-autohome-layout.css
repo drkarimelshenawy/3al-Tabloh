@@ -501,3 +501,31 @@ body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate] #cockpit>
  border:1px solid var(--p7-edge);border-radius:12px;overflow:hidden;
  background:var(--p7-surface)
 }
+
+/* Reference-derived solid materials for these five AutoHome palettes only.
+   Keep interactive border tokens, other modes and personal backgrounds intact. */
+body[data-p7-mode=dark-blue][data-p7-theme=cm-app-lime] .auto-stage[data-cm-grid][data-cm-paper]{
+ --cm-matte:#181c18;--cm-panel-line:#373d35
+}
+body[data-p7-mode=dark-blue][data-p7-theme=cm-app-silver] .auto-stage[data-cm-grid][data-cm-paper]{
+ --cm-matte:#151517;--cm-panel-line:#38393d
+}
+body[data-p7-mode=dark-blue][data-p7-theme=cm-app-emerald] .auto-stage[data-cm-grid][data-cm-paper]{
+ --cm-matte:#102321;--cm-panel-line:#294747
+}
+body[data-p7-mode=dark-blue][data-p7-theme=cm-dark] .auto-stage[data-cm-grid][data-cm-paper]{
+ --cm-matte:#111b2e;--cm-panel-line:#273955
+}
+body[data-p7-mode=dark-blue][data-p7-theme=cm-app-violet] .auto-stage[data-cm-grid][data-cm-paper]{
+ --cm-matte:#18232f;--cm-panel-line:#323d50
+}
+body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-surface=autohome][data-p7-mode=dark-blue]:is([data-p7-theme=cm-app-lime],[data-p7-theme=cm-app-silver],[data-p7-theme=cm-app-emerald],[data-p7-theme=cm-dark],[data-p7-theme=cm-app-violet])
+ #cockpit>.auto-stage[data-cm-grid][data-cm-paper]{
+ --p7-surface:var(--cm-matte);
+ --ah-tile:var(--cm-matte);--ah-surface:var(--cm-matte);
+ --cm-panel:var(--cm-matte);--cm-tile:var(--cm-matte);
+}
+body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-surface=autohome][data-p7-mode=dark-blue]:is([data-p7-theme=cm-app-lime],[data-p7-theme=cm-app-silver],[data-p7-theme=cm-app-emerald],[data-p7-theme=cm-dark],[data-p7-theme=cm-app-violet])
+ #cockpit>.auto-stage[data-cm-grid][data-cm-paper]>:is(.auto-vehicle,.auto-media,.precision-home-clock,.auto-nav,.ah-reference-shortcuts,.pro-home-reference-card,.pro-home-open-map){
+ border-color:var(--cm-panel-line,var(--p7-edge))!important;
+}
