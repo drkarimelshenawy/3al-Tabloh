@@ -36,6 +36,39 @@ def region_diagnostics(reference, actual):
     return zones
 
 
+
+_FIXTURE_STATES = {
+    'display': {'dark-blue', 'light', 'amoled'},
+    'map': {'off', 'preview', 'live'},
+    'weather': {'forecast', 'unavailable'},
+    'prayer': {'configured', 'unavailable'},
+    'media': {'idle', 'selected'},
+    'reading': {'gps-fixture', 'none'},
+}
+
+
+def capture_context(image_path, image_sha, theme, viewport):
+    """Optional observed browser state, bound to the exact PNG; never the reference state."""
+    try:
+        with image_path.with_suffix('.json').open('rb') as stream:
+            raw = stream.read(4097)
+        if len(raw) > 4096:
+            raise ValueError('oversized capture context')
+        ctx = json.loads(raw)
+        if (not isinstance(ctx, dict) or ctx.get('schema') != 'promax-browser-capture/1'
+                or ctx.get('imageSha256') != image_sha
+                or ctx.get('theme') != 'cm-' + theme or ctx.get('language') != 'ar'
+                or ctx.get('viewport') != [int(n) for n in viewport.split('-')]
+                or any(not isinstance(ctx.get(k), str) or ctx[k] not in allowed
+                       for k, allowed in _FIXTURE_STATES.items())):
+            raise ValueError('mismatched capture context')
+    except FileNotFoundError:
+        return {'state': 'not-recorded'}
+    except (OSError, ValueError, RecursionError):
+        return {'state': 'invalid'}
+    return {'state': 'recorded', **{k: ctx[k] for k in _FIXTURE_STATES}}
+
+
 def compare(archive, captures, regions=False):
     rows = {}
     for path in sorted(archive.namelist()):
@@ -63,7 +96,10 @@ def compare(archive, captures, regions=False):
                 stats = measure(reference, actual)
                 if regions:
                     row['regions'] = region_diagnostics(reference, actual)
-            row.update(state='raw-diagnostic', referenceSha256=digest(raw), actualSha256=digest(actual_path.read_bytes()), **stats)
+            actual_sha = digest(actual_path.read_bytes())
+            row.update(state='raw-diagnostic', referenceSha256=digest(raw), actualSha256=actual_sha,
+                       actualFixture=capture_context(actual_path, actual_sha, theme, viewport),
+                       referenceFixture='not-verified', **stats)
         except (KeyError, OSError, ValueError) as error:
             row.update(state='unscored', reason=type(error).__name__)
     return {'policy': 'same-size, fixed tolerance, no masking; live content is not an acceptance fixture',

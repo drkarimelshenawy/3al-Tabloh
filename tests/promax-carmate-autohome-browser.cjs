@@ -1,4 +1,5 @@
 'use strict';
+const {createHash}=require('node:crypto');
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs/promises'),http=require('node:http'),path=require('node:path');
 const stageWeather=page=>page.locator('.auto-stage > [data-reference-card=weather]');
 const root=path.resolve(process.env.TABLOH_TEST_SITE||'dist-android');
@@ -257,7 +258,25 @@ const server=http.createServer(async(req,res)=>{
      // never rely on the last test's transient reading for the visual fixture.
      if(matchingImages)await reading('gps',0);
      await fs.mkdir(process.env.TABLOH_CARMATE_CAPTURES,{recursive:true});
-     await stage.screenshot({path:path.join(process.env.TABLOH_CARMATE_CAPTURES,theme+'-'+w+'-'+h+'-'+lang+'-stage.png'),animations:'disabled'});
+     const stem=theme+'-'+w+'-'+h+'-'+lang+'-stage';
+     const stagePath=path.join(process.env.TABLOH_CARMATE_CAPTURES,stem+'.png');
+     const fixture=await stage.evaluate(root=>{
+      const shown=selector=>{const node=root.querySelector(selector);return !!node&&!node.hidden&&node.getClientRects().length>0};
+      return {
+       theme:document.body.dataset.p7Theme,display:document.body.dataset.p7Mode,
+       language:document.documentElement.lang,
+       viewport:[innerWidth,innerHeight],
+       map:shown('.auto-nav')?(root.querySelector('.nav-compass[data-live-map=true]')?'live':'preview'):'off',
+       weather:shown('.ah-weather-main')?'forecast':'unavailable',
+       prayer:shown('.prayer-summary')||shown('.prayer-times')?'configured':'unavailable',
+       media:root.querySelector('.auto-media[data-no-selected-media=true]')?'idle':'selected',
+       reading:root.querySelector('.pro-home-reference-speed small:last-child')?.textContent==='GPS'?'gps-fixture':'none'
+      };
+     });
+     const captured=await stage.screenshot({path:stagePath,animations:'disabled'});
+     await fs.writeFile(path.join(process.env.TABLOH_CARMATE_CAPTURES,stem+'.json'),JSON.stringify({
+      schema:'promax-browser-capture/1',imageSha256:createHash('sha256').update(captured).digest('hex'),...fixture
+     }));
      await page.screenshot({path:path.join(process.env.TABLOH_CARMATE_CAPTURES,theme+'-'+w+'-'+h+'-'+lang+'.png'),animations:'disabled'});
    }
    if(!mini&&theme==='app-carmate'){
