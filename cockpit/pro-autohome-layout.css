@@ -844,40 +844,40 @@ body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate]:is([data-
 @media(orientation:portrait){
  /* These reference cards show a source choice in the empty state, not a
     disconnected seek deck. Real local/native playback keeps its full card. */
- body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate]:is([data-p7-theme=cm-ocean],[data-p7-theme=cm-pitlane],[data-p7-theme=cm-stone],[data-p7-theme=cm-aurora],[data-p7-theme=cm-terracotta],[data-p7-theme=cm-app-ice],[data-p7-theme=cm-app-ruby])
+ body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate]:is([data-p7-theme=cm-ocean],[data-p7-theme=cm-pitlane],[data-p7-theme=cm-stone],[data-p7-theme=cm-aurora],[data-p7-theme=cm-terracotta],[data-p7-theme=cm-app-ice],[data-p7-theme=cm-app-ruby],[data-p7-theme=cm-app-copper])
   #cockpit>.auto-stage[data-cm-grid]>.auto-media[data-no-selected-media=true]{
   grid-template: auto minmax(36px,1fr) minmax(44px,auto) / minmax(38px,24%) minmax(0,1fr);
   grid-template-areas:"head head" "art track" "source controls";
   gap:4px;align-items:center;justify-items:stretch;
   padding:clamp(9px,2.6vmin,16px);
  }
- body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate]:is([data-p7-theme=cm-ocean],[data-p7-theme=cm-pitlane],[data-p7-theme=cm-stone],[data-p7-theme=cm-aurora],[data-p7-theme=cm-terracotta],[data-p7-theme=cm-app-ice],[data-p7-theme=cm-app-ruby])
+ body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate]:is([data-p7-theme=cm-ocean],[data-p7-theme=cm-pitlane],[data-p7-theme=cm-stone],[data-p7-theme=cm-aurora],[data-p7-theme=cm-terracotta],[data-p7-theme=cm-app-ice],[data-p7-theme=cm-app-ruby],[data-p7-theme=cm-app-copper])
   #cockpit>.auto-stage[data-cm-grid]>.auto-media[data-no-selected-media=true]>header{
   display:flex!important;grid-area:head;justify-content:start;align-items:center;min-inline-size:0;
   color:var(--p7-ink);font-size:clamp(12px,3vmin,19px);margin:0;
  }
- body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate]:is([data-p7-theme=cm-ocean],[data-p7-theme=cm-pitlane],[data-p7-theme=cm-stone],[data-p7-theme=cm-aurora],[data-p7-theme=cm-terracotta],[data-p7-theme=cm-app-ice],[data-p7-theme=cm-app-ruby])
+ body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate]:is([data-p7-theme=cm-ocean],[data-p7-theme=cm-pitlane],[data-p7-theme=cm-stone],[data-p7-theme=cm-aurora],[data-p7-theme=cm-terracotta],[data-p7-theme=cm-app-ice],[data-p7-theme=cm-app-ruby],[data-p7-theme=cm-app-copper])
   #cockpit>.auto-stage[data-cm-grid]>.auto-media[data-no-selected-media=true] .precision-media-metadata{
   display:grid;grid-area:track;align-content:center;align-self:center;
   grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;min-inline-size:0;
  }
- body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate]:is([data-p7-theme=cm-ocean],[data-p7-theme=cm-pitlane],[data-p7-theme=cm-stone],[data-p7-theme=cm-aurora],[data-p7-theme=cm-terracotta],[data-p7-theme=cm-app-ice],[data-p7-theme=cm-app-ruby])
+ body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate]:is([data-p7-theme=cm-ocean],[data-p7-theme=cm-pitlane],[data-p7-theme=cm-stone],[data-p7-theme=cm-aurora],[data-p7-theme=cm-terracotta],[data-p7-theme=cm-app-ice],[data-p7-theme=cm-app-ruby],[data-p7-theme=cm-app-copper])
   #cockpit>.auto-stage[data-cm-grid]>.auto-media[data-no-selected-media=true] .precision-media-metadata :is(#autoTrack,#autoPlayback){
   font-size:clamp(10px,3vmin,19px);white-space:normal;overflow-wrap:anywhere;line-height:1.22;
  }
- body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate]:is([data-p7-theme=cm-ocean],[data-p7-theme=cm-pitlane],[data-p7-theme=cm-stone],[data-p7-theme=cm-aurora],[data-p7-theme=cm-terracotta],[data-p7-theme=cm-app-ice],[data-p7-theme=cm-app-ruby])
+ body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate]:is([data-p7-theme=cm-ocean],[data-p7-theme=cm-pitlane],[data-p7-theme=cm-stone],[data-p7-theme=cm-aurora],[data-p7-theme=cm-terracotta],[data-p7-theme=cm-app-ice],[data-p7-theme=cm-app-ruby],[data-p7-theme=cm-app-copper])
   #cockpit>.auto-stage[data-cm-grid]>.auto-media[data-no-selected-media=true]>.precision-media-source{
   grid-area:source;position:static;place-self:center;min-inline-size:44px;min-block-size:44px;
  }
- body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate]:is([data-p7-theme=cm-ocean],[data-p7-theme=cm-pitlane],[data-p7-theme=cm-stone],[data-p7-theme=cm-aurora],[data-p7-theme=cm-terracotta],[data-p7-theme=cm-app-ice],[data-p7-theme=cm-app-ruby])
+ body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate]:is([data-p7-theme=cm-ocean],[data-p7-theme=cm-pitlane],[data-p7-theme=cm-stone],[data-p7-theme=cm-aurora],[data-p7-theme=cm-terracotta],[data-p7-theme=cm-app-ice],[data-p7-theme=cm-app-ruby],[data-p7-theme=cm-app-copper])
   #cockpit>.auto-stage[data-cm-grid]>.auto-media[data-no-selected-media=true] .auto-transport{
   grid-area:controls;display:grid;grid-template-columns:minmax(44px,1fr);justify-items:end;min-block-size:44px;
  }
- body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate]:is([data-p7-theme=cm-ocean],[data-p7-theme=cm-pitlane],[data-p7-theme=cm-stone],[data-p7-theme=cm-aurora],[data-p7-theme=cm-terracotta],[data-p7-theme=cm-app-ice],[data-p7-theme=cm-app-ruby])
+ body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate]:is([data-p7-theme=cm-ocean],[data-p7-theme=cm-pitlane],[data-p7-theme=cm-stone],[data-p7-theme=cm-aurora],[data-p7-theme=cm-terracotta],[data-p7-theme=cm-app-ice],[data-p7-theme=cm-app-ruby],[data-p7-theme=cm-app-copper])
   #cockpit>.auto-stage[data-cm-grid]>.auto-media[data-no-selected-media=true] .auto-transport button[data-auto-action=play]{
   min-block-size:44px;min-inline-size:44px;
  }
- body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate]:is([data-p7-theme=cm-ocean],[data-p7-theme=cm-pitlane],[data-p7-theme=cm-stone],[data-p7-theme=cm-aurora],[data-p7-theme=cm-terracotta],[data-p7-theme=cm-app-ice],[data-p7-theme=cm-app-ruby])
+ body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate]:is([data-p7-theme=cm-ocean],[data-p7-theme=cm-pitlane],[data-p7-theme=cm-stone],[data-p7-theme=cm-aurora],[data-p7-theme=cm-terracotta],[data-p7-theme=cm-app-ice],[data-p7-theme=cm-app-ruby],[data-p7-theme=cm-app-copper])
   #cockpit>.auto-stage[data-cm-grid]>.auto-media[data-no-selected-media=true] :is(.precision-seek:disabled,.auto-transport>button:not([data-auto-action=play]):disabled){
   display:none!important;
  }
@@ -1088,23 +1088,23 @@ body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carma
  border-color:#6e9c9a99!important;border-radius:clamp(19px,9.6vmin,55px);
 }
 @media(orientation:landscape){
- body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate]:is([data-p7-theme=cm-lagoon],[data-p7-theme=cm-aurora],[data-p7-theme=cm-terracotta],[data-p7-theme=cm-alpine],[data-p7-theme=cm-app-ruby])
+ body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate]:is([data-p7-theme=cm-lagoon],[data-p7-theme=cm-aurora],[data-p7-theme=cm-terracotta],[data-p7-theme=cm-alpine],[data-p7-theme=cm-app-ruby],[data-p7-theme=cm-app-copper])
   #cockpit>.auto-stage[data-cm-grid]>.auto-media[data-no-selected-media=true]{
   grid-template:minmax(20px,1fr) minmax(44px,auto)/32px minmax(0,1fr) 44px;
   grid-template-areas:"art track track" "art controls source";
   gap:2px 4px;padding:4px 8px;align-items:center;
  }
- body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate]:is([data-p7-theme=cm-lagoon],[data-p7-theme=cm-aurora],[data-p7-theme=cm-terracotta],[data-p7-theme=cm-alpine],[data-p7-theme=cm-app-ruby])
+ body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate]:is([data-p7-theme=cm-lagoon],[data-p7-theme=cm-aurora],[data-p7-theme=cm-terracotta],[data-p7-theme=cm-alpine],[data-p7-theme=cm-app-ruby],[data-p7-theme=cm-app-copper])
   #cockpit>.auto-stage[data-cm-grid]>.auto-media[data-no-selected-media=true]>:is(header,.precision-seek:disabled),
- body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate]:is([data-p7-theme=cm-lagoon],[data-p7-theme=cm-aurora],[data-p7-theme=cm-terracotta],[data-p7-theme=cm-alpine],[data-p7-theme=cm-app-ruby])
+ body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate]:is([data-p7-theme=cm-lagoon],[data-p7-theme=cm-aurora],[data-p7-theme=cm-terracotta],[data-p7-theme=cm-alpine],[data-p7-theme=cm-app-ruby],[data-p7-theme=cm-app-copper])
   #cockpit>.auto-stage[data-cm-grid]>.auto-media[data-no-selected-media=true] .auto-transport>button:not([data-auto-action=play]):disabled{
   display:none!important;
  }
- body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate]:is([data-p7-theme=cm-lagoon],[data-p7-theme=cm-aurora],[data-p7-theme=cm-terracotta],[data-p7-theme=cm-alpine],[data-p7-theme=cm-app-ruby])
+ body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate]:is([data-p7-theme=cm-lagoon],[data-p7-theme=cm-aurora],[data-p7-theme=cm-terracotta],[data-p7-theme=cm-alpine],[data-p7-theme=cm-app-ruby],[data-p7-theme=cm-app-copper])
   #cockpit>.auto-stage[data-cm-grid]>.auto-media[data-no-selected-media=true]>.precision-media-source{
   position:static;min-block-size:44px;min-inline-size:44px;
  }
- body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate]:is([data-p7-theme=cm-lagoon],[data-p7-theme=cm-aurora],[data-p7-theme=cm-terracotta],[data-p7-theme=cm-alpine],[data-p7-theme=cm-app-ruby])
+ body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate]:is([data-p7-theme=cm-lagoon],[data-p7-theme=cm-aurora],[data-p7-theme=cm-terracotta],[data-p7-theme=cm-alpine],[data-p7-theme=cm-app-ruby],[data-p7-theme=cm-app-copper])
   #cockpit>.auto-stage[data-cm-grid]>.auto-media[data-no-selected-media=true] .auto-transport{
   display:grid;grid-template-columns:44px;place-self:center;
  }
@@ -1112,30 +1112,30 @@ body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carma
 @media(orientation:landscape){
  /* Keep the real seek and transport available in the short live cards.
     The control strip may scroll when a connected player exposes all actions. */
- body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate]:is([data-p7-theme=cm-lagoon],[data-p7-theme=cm-aurora],[data-p7-theme=cm-terracotta],[data-p7-theme=cm-alpine],[data-p7-theme=cm-app-ruby])
+ body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate]:is([data-p7-theme=cm-lagoon],[data-p7-theme=cm-aurora],[data-p7-theme=cm-terracotta],[data-p7-theme=cm-alpine],[data-p7-theme=cm-app-ruby],[data-p7-theme=cm-app-copper])
   #cockpit>.auto-stage[data-cm-grid]>.auto-media:not([data-no-selected-media]){
   grid-template:minmax(16px,1fr) 8px 44px / 28px minmax(0,1fr) 44px;
   grid-template-areas:"art track track" "seek seek seek" "controls controls source";
   gap:1px 4px;padding:3px 7px;
  }
- body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate]:is([data-p7-theme=cm-lagoon],[data-p7-theme=cm-aurora],[data-p7-theme=cm-terracotta],[data-p7-theme=cm-alpine],[data-p7-theme=cm-app-ruby])
+ body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate]:is([data-p7-theme=cm-lagoon],[data-p7-theme=cm-aurora],[data-p7-theme=cm-terracotta],[data-p7-theme=cm-alpine],[data-p7-theme=cm-app-ruby],[data-p7-theme=cm-app-copper])
   #cockpit>.auto-stage[data-cm-grid]>.auto-media:not([data-no-selected-media])>header{
   display:none!important;
  }
- body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate]:is([data-p7-theme=cm-lagoon],[data-p7-theme=cm-aurora],[data-p7-theme=cm-terracotta],[data-p7-theme=cm-alpine],[data-p7-theme=cm-app-ruby])
+ body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate]:is([data-p7-theme=cm-lagoon],[data-p7-theme=cm-aurora],[data-p7-theme=cm-terracotta],[data-p7-theme=cm-alpine],[data-p7-theme=cm-app-ruby],[data-p7-theme=cm-app-copper])
   #cockpit>.auto-stage[data-cm-grid]>.auto-media:not([data-no-selected-media])>.precision-media-source{
   grid-area:source;position:static;min-inline-size:44px;min-block-size:44px;place-self:center;
  }
- body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate]:is([data-p7-theme=cm-lagoon],[data-p7-theme=cm-aurora],[data-p7-theme=cm-terracotta],[data-p7-theme=cm-alpine],[data-p7-theme=cm-app-ruby])
+ body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate]:is([data-p7-theme=cm-lagoon],[data-p7-theme=cm-aurora],[data-p7-theme=cm-terracotta],[data-p7-theme=cm-alpine],[data-p7-theme=cm-app-ruby],[data-p7-theme=cm-app-copper])
   #cockpit>.auto-stage[data-cm-grid]>.auto-media:not([data-no-selected-media])>.auto-transport{
   grid-area:controls;display:flex;justify-content:start;min-width:0;max-inline-size:100%;
   overflow-x:auto;gap:1px;scrollbar-width:thin;
  }
- body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate]:is([data-p7-theme=cm-lagoon],[data-p7-theme=cm-aurora],[data-p7-theme=cm-terracotta],[data-p7-theme=cm-alpine],[data-p7-theme=cm-app-ruby])
+ body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate]:is([data-p7-theme=cm-lagoon],[data-p7-theme=cm-aurora],[data-p7-theme=cm-terracotta],[data-p7-theme=cm-alpine],[data-p7-theme=cm-app-ruby],[data-p7-theme=cm-app-copper])
   #cockpit>.auto-stage[data-cm-grid]>.auto-media:not([data-no-selected-media])>.auto-transport>button{
   flex:0 0 44px;min-block-size:44px;
  }
- body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate]:is([data-p7-theme=cm-lagoon],[data-p7-theme=cm-aurora],[data-p7-theme=cm-terracotta],[data-p7-theme=cm-alpine],[data-p7-theme=cm-app-ruby])
+ body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate]:is([data-p7-theme=cm-lagoon],[data-p7-theme=cm-aurora],[data-p7-theme=cm-terracotta],[data-p7-theme=cm-alpine],[data-p7-theme=cm-app-ruby],[data-p7-theme=cm-app-copper])
   #cockpit>.auto-stage[data-cm-grid]>.auto-media:not([data-no-selected-media])>.auto-transport>button:not([data-auto-action=play]):disabled{
   display:none!important;
  }

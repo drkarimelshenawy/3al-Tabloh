@@ -332,7 +332,7 @@ const server=http.createServer(async(req,res)=>{
     assert.equal(await prayer.locator('.prayer-summary').isVisible(),false);
     assert.ok(await prayer.locator('.prayer-empty').isVisible());
    }
-   if((w>h&&['app-carmate','pitlane','lagoon','aurora','terracotta','alpine','app-ruby'].includes(theme))||(w<h&&['ocean','pitlane','stone','aurora','terracotta','app-ice','app-ruby'].includes(theme))){
+   if((w>h&&['app-carmate','pitlane','lagoon','aurora','terracotta','alpine','app-ruby','app-copper'].includes(theme))||(w<h&&['ocean','pitlane','stone','aurora','terracotta','app-ice','app-ruby','app-copper'].includes(theme))){
     const idle=stage.locator('.auto-media[data-no-selected-media=true]');
     await idle.waitFor();
     assert.equal(await idle.locator('.precision-seek').isVisible(),false);
