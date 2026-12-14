@@ -12,7 +12,7 @@ const server=http.createServer(async(req,res)=>{
  const origin='http://127.0.0.1:'+server.address().port;let browser;
  try{
   browser=await chromium.launch({executablePath:process.env.TABLOH_CHROMIUM_EXECUTABLE,headless:true,args:['--no-sandbox']});
-  for(const [w,h,lang] of [[390,844,'ar'],[1152,634,'en']]){
+  for(const [w,h,lang] of [[320,700,'ar'],[541,902,'ar'],[810,398,'ar'],[1152,634,'en']]){
    const page=await browser.newPage({viewport:{width:w,height:h},serviceWorkers:'block',reducedMotion:'reduce'});
    page.setDefaultTimeout(7000);
    let weatherRequests=0;
@@ -49,6 +49,14 @@ const server=http.createServer(async(req,res)=>{
    assert.equal(weatherRequests,0,'selecting the layout must not start a new weather request');
    const speed=page.locator('.auto-vehicle .pro-home-reference-speed strong');
    await speed.waitFor();assert.equal(await speed.textContent(),'—');
+   const inside=await page.evaluate(()=>{
+    const card=document.querySelector('.auto-vehicle');
+    const box=node=>{const r=node.getBoundingClientRect();return {x:r.x,y:r.y,right:r.right,bottom:r.bottom,width:r.width,height:r.height}};
+    return [box(card.querySelector('.pro-home-reference-speed')),box(card.querySelector(':scope > :is(svg,.garage-photo,.vehicle-fallback)')),box(card.querySelector('.vehicle-open')),box(card)];
+   });
+   const [dial,car,garage,card]=inside;
+   assert.ok(w<h?dial.bottom<=car.y+1:dial.right<=car.x+1,'reference speed and Garage image must be side by side in landscape, stacked in portrait: '+JSON.stringify(inside));
+   assert.ok(garage.width>=44&&garage.height>=44&&garage.bottom<=card.bottom+1,'Garage remains reachable '+JSON.stringify(inside));
    const reading=(source,kmh)=>page.evaluate(({source,kmh})=>window.dispatchEvent(new CustomEvent('tabloh-speed',{detail:{source,kmh}})),{source,kmh});
    await reading('unverified',81);assert.equal(await speed.textContent(),'—');
    await reading('gps',0);assert.equal(await speed.textContent(),await page.evaluate(()=>new Intl.NumberFormat(document.documentElement.lang).format(0)));
