@@ -14,7 +14,9 @@ function configured(env){
 const hookSecret=env=>env.TABLOH_WEBHOOK_SECRET||createHmac('sha256',env.TABLOH_BOT_TOKEN).update('tabloh-chat:webhook:v1').digest('hex');
 const fingerprint=env=>sha(env.TABLOH_BOT_TOKEN+'\n'+hookSecret(env)+'\n'+env.TABLOH_PUBLIC_ORIGIN);
 async function telegramCall(env,method,body){
- const r=await fetch('https://api.telegram.org/bot'+env.TABLOH_BOT_TOKEN+'/'+method,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),redirect:'error',signal:AbortSignal.timeout(8000)});
+ const r=await fetch('https://api.telegram.org/bot'+env.TABLOH_BOT_TOKEN+'/'+method,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),redirect:'manual',signal:AbortSignal.timeout(8000)});
+ // Never follow redirects containing the bot token. Workers supports manual mode across compatibility dates.
+ if(r.status>=300&&r.status<400)throw Object.assign(Error('telegram-redirect'),{telegramCode:r.status});
  let x;try{x=await r.json();}catch{if(!r.ok)throw Object.assign(Error('telegram-http'),{telegramCode:r.status});throw Error('invalid-response');}
  if(!r.ok||x.ok!==true)throw Object.assign(Error('telegram-http'),{telegramCode:Number.isInteger(x?.error_code)?x.error_code:r.status});return x.result;
 }

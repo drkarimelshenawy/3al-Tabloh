@@ -20,3 +20,10 @@ test('diagnostics identify failure stage and redact exception text',async()=>{
   const out=await reconcileWebhook({...args,call});assert.equal(out.status,'telegram-unavailable');assert.deepEqual(out.detail,{stage,reason:'telegram-http',code:401});assert.equal(JSON.stringify(out).includes('never expose'),false);
  }
 });
+
+test('Worker bootstrap uses compatible fetch mode and blocks credential redirects',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const src=await readFile(new URL('../server/tabloh-chat/worker.mjs',import.meta.url),'utf8');
+ assert.equal(src.includes("redirect:'manual'"),true);assert.equal(src.includes("redirect:'error'"),false);
+ assert.equal(src.includes('if(r.status>=300&&r.status<400)'),true);
+});
