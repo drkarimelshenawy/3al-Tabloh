@@ -16,7 +16,7 @@ function safeSpeed(reading){
 function clean(s){return typeof s==='string'?s.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g,'').replace(/\s+/g,' ').trim().slice(0,112):''}
 if(typeof module==='object'&&module.exports)module.exports={keys,safeSpeed,clean};
 const doc=root.document;if(!doc)return;
-let stage,rail,card,title,value,note,mediaArt,cardGlyph,transport,chip,mounted=false,selected='music',speed=null,expire=null,obd=null,obdVehicle=null,buttons=[];
+let stage,rail,card,title,value,note,mapEmpty,mediaArt,cardGlyph,transport,chip,mounted=false,selected='music',speed=null,expire=null,obd=null,obdVehicle=null,buttons=[];
 let observedOwner=null,ownerObserver=null;
 const en=()=>doc.documentElement.lang==='en';
 const t=(a,b)=>en()?b:a;
@@ -57,6 +57,7 @@ function reading(){
 function render(){
  if(!rail||!card)return;
  rail.hidden=card.hidden=!active();if(!active())return;
+ if(mapEmpty)put(mapEmpty,t('مفيش معاينة للمسار','No route preview'));
  rail.setAttribute('aria-label',t('اختصارات التطبيقات','App shortcuts'));card.setAttribute('aria-label',label(selected));
  for(const {k,b,l} of buttons){put(l,shortLabel(k));b.setAttribute('aria-label',label(k));b.setAttribute('aria-pressed',String(k===selected))}
  put(chip,speedText());chip.setAttribute('aria-label',t('السرعة الحالية: ','Current speed: ')+speedText());
@@ -87,6 +88,8 @@ function build(){
  const nav=stage?.querySelector(':scope > .auto-nav');
  if(!stage||!nav)return false;
  if(rail?.parentElement===stage)return true;
+ const preview=nav.querySelector('.nav-compass');
+ if(preview){mapEmpty=element('span','on-road-map-empty');preview.append(mapEmpty)}
  rail=element('nav','on-road-rail auto-surface');rail.hidden=true;
  const launchers=element('div','on-road-buttons');rail.append(launchers);
  buttons=keys.map(k=>{const b=element('button'),l=element('span','on-road-key-label');b.type='button';b.dataset.roadKey=k;b.append(icon(k),l);b.addEventListener('click',()=>choose(k));launchers.append(b);return {k,b,l}});

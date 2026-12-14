@@ -62,3 +62,21 @@ body[data-pro-layout="on-the-road"]:not([data-cockpit-theme]):not([data-p7-theme
  body[data-pro-layout="on-the-road"] .auto-stage > .on-road-rail{min-block-size:64px}
  body[data-pro-layout="on-the-road"] .auto-stage > .on-road-card{min-block-size:88px}
 }
+
+/* A decorative arrow on an empty canvas looks like a location fix.
+   Keep the actual map controls, the route owner and native map intact. */
+.on-road-map-empty{display:none}
+body[data-pro-layout="on-the-road"] .auto-nav .nav-compass:not([data-live-map=true]):not(:has(.drive-route-line,.maplibregl-map,.leaflet-container))>svg{
+ display:none;
+}
+body[data-pro-layout="on-the-road"] .auto-nav .nav-compass:not([data-live-map=true]):not(:has(.drive-route-line,.maplibregl-map,.leaflet-container))>.on-road-map-empty{
+ display:block;position:absolute;inset:50% auto auto 50%;transform:translate(-50%,-50%);
+ max-inline-size:calc(100% - 22px);border-radius:9px;padding:.35em .7em;
+ color:var(--p7-ink,#edf7ff);background:var(--p7-surface,#122d46);
+ font-size:clamp(12px,2.5vmin,16px);text-align:center;pointer-events:none;
+}
+@media(orientation:portrait),(max-width:439px){
+ /* Speed is still in the dedicated card; don't clip a second readout
+    under the six-button row on a narrow screen. */
+ .on-road-rail>.on-road-speed{display:none}
+}

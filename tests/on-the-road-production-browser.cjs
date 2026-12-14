@@ -39,6 +39,23 @@ const server=http.createServer(async(req,res)=>{const f=path.resolve(root,'.'+ne
    const card=page.locator('.on-road-card'),rail=page.locator('.on-road-rail');
    await rail.waitFor();
    await map.evaluate(node=>window.__roadTestMap=node);
+   const empty=map.locator('.on-road-map-empty');
+   assert.equal(await empty.textContent(),lang==='ar'?'مفيش معاينة للمسار':'No route preview');
+   assert.ok(await empty.isVisible(),'empty map must show an honest placeholder');
+   const modes=await map.locator('.nav-compass').evaluate(preview=>{
+    const hint=preview.querySelector('.on-road-map-empty');
+    const shown=()=>getComputedStyle(hint).display!=='none';
+    const placeholderArrow=preview.querySelector(':scope > svg:not(.drive-route-line)');
+    const arrowHidden=!placeholderArrow||getComputedStyle(placeholderArrow).display==='none';
+    const route=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    route.classList.add('drive-route-line');
+    preview.append(route);const onRoute=shown();route.remove();
+    const was=preview.dataset.liveMap;
+    preview.dataset.liveMap='true';const live=shown();
+    if(was===undefined)delete preview.dataset.liveMap;else preview.dataset.liveMap=was;
+    return {arrowHidden,onRoute,live,empty:shown()};
+   });
+   assert.deepEqual(modes,{arrowHidden:true,onRoute:false,live:false,empty:true},'placeholder disappears for a real renderer or route owner');
    const mb=await map.boundingBox(), cb=await card.boundingBox();
    if(height>width){
     assert.ok(mb.height>=height*.69,'portrait map too small: '+JSON.stringify(mb));
@@ -49,6 +66,7 @@ const server=http.createServer(async(req,res)=>{const f=path.resolve(root,'.'+ne
     return {label:label.textContent,accessible:button.getAttribute('aria-label'),w:box.width,h:box.height,fit:label.scrollWidth<=label.clientWidth+1};
    }));
    assert.equal(railControls.length,6);
+   assert.equal(await rail.locator('.on-road-speed').isVisible(),width>height&&width>=440,'the duplicate speed chip cannot clip under the portrait app row');
    assert.ok(railControls.every(x=>x.w>=44&&x.h>=44&&x.fit&&x.accessible),'rail text and touch targets must fit: '+JSON.stringify(railControls));
    if(lang==='en')assert.equal(railControls[5].accessible,'Diagnostics','short visual label retains full accessible name');
    const artwork=card.locator('.on-road-media-art');
