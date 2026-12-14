@@ -10,10 +10,19 @@ const server=http.createServer(async(req,res)=>{const f=path.resolve(root,'.'+ne
   browser=await chromium.launch({headless:true,executablePath:process.env.TABLOH_CHROMIUM_EXECUTABLE,args:['--no-sandbox']});
 
   for(const [width,height,lang] of [[390,844,'ar'],[1280,720,'en'],[320,740,'en']]){
-   const ctx=await browser.newContext({viewport:{width,height},reducedMotion:'reduce',serviceWorkers:'block'});
+   const ctx=await browser.newContext({viewport:{width,height},reducedMotion:'reduce',serviceWorkers:'block',userAgent:'3al-Tabloh (+https://github.com/drkarimelshenawy/3al-Tabloh)'});
    const page=await ctx.newPage();
    page.setDefaultTimeout(12000);
-   await ctx.route('**/*',r=>r.request().url().startsWith(origin)?r.continue():r.abort());
+   let tiles=0;
+   await ctx.route('**/*',r=>{
+    const u=new URL(r.request().url());
+    if(process.env.TABLOH_ROAD_LIVE_MAP&&u.hostname==='tile.openstreetmap.org'){
+     tiles++;
+     const tile='<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="256" height="256" fill="#e9eee3"/><path d="M-32 0l186 256M61 0l149 256M0 80l256 65M0 150l256 65" fill="none" stroke="#c8d2ca" stroke-width="3"/></svg>';
+     return r.fulfill({contentType:'image/svg+xml',body:tile});
+    }
+    return u.origin===origin?r.continue():r.abort();
+   });
    await page.addInitScript(lang=>{
     localStorage.setItem('3at-lang',lang);
     localStorage.setItem('3al-tabloh:cockpit:guide:v1:drive','done');
@@ -158,6 +167,57 @@ const server=http.createServer(async(req,res)=>{const f=path.resolve(root,'.'+ne
    await sendRoute('idle');
    assert.equal(await line.count(),0);assert.equal(await empty.isVisible(),true);
    await routeHandle.dispose();
+   if(process.env.TABLOH_ROAD_LIVE_MAP){
+    // Exercise the actual Leaflet constructor, tile layer, render canvas and map controls.
+    // Keep location and tiles isolated; no requests leave this browser fixture.
+    await page.evaluate(()=>{
+     const old=window.L.polyline;
+     window.__roadFixtureLayers=[];
+     window.L.polyline=function(...args){const line=old.apply(this,args);window.__roadFixtureLayers.push(line);return line;};
+     const gps=()=>{const fix={lat:30.4607,lon:31.0256,accuracy:5,heading:42,timestamp:Date.now()};window.dispatchEvent(new CustomEvent('tabloh-gps-fix',{detail:{phase:'tracking',fix,mapFix:fix}}));};
+     window.__roadFixtureFix=gps;
+     window.__roadTestRoute=[{lat:30.4607,lon:31.0256},{lat:30.4612,lon:31.0259},{lat:30.4618,lon:31.0265},{lat:30.4622,lon:31.0263}];
+     gps();
+    });
+    page.on('dialog',dialog=>dialog.accept());
+    await map.locator('[data-nav-live-toggle]').click();
+    await page.evaluate(()=>window.__roadFixtureFix());
+    const live=map.locator('.cockpit-v4-map.leaflet-container');
+    await live.waitFor();
+    await live.locator('.leaflet-tile-loaded').first().waitFor();
+    assert.ok(tiles>0,'real Leaflet requested isolated visible tiles');
+    assert.match(await live.locator('.leaflet-control-attribution').textContent(),/OpenStreetMap/);
+    await sendRoute('guidance');
+    await page.waitForFunction(()=>window.__roadFixtureLayers.some(l=>{
+     if(l.options.color!=='#73f1ac'||!l._map)return false;
+     const canvas=l._renderer?._container;
+     if(typeof canvas?.getContext!=='function'||!canvas.width||!canvas.height)return false;
+     const bytes=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data;
+     for(let i=0;i<bytes.length;i+=4)if(bytes[i]===115&&bytes[i+1]===241&&bytes[i+2]===172&&bytes[i+3]>128)return true;
+     return false;
+    }),undefined,{timeout:7000});
+    assert.equal(await empty.isVisible(),false);
+    assert.equal(await map.locator('.drive-route-line').isVisible(),false,'live renderer replaces the projected SVG');
+    const zoom=live.locator('.leaflet-control-zoom'), cue=await turn.boundingBox(), controls=await zoom.boundingBox();
+    assert.ok(cue.x+cue.width<=controls.x||controls.x+controls.width<=cue.x||cue.y+cue.height<=controls.y||controls.y+controls.height<=cue.y,'live zoom and turn cue cannot overlap '+JSON.stringify({cue,controls}));
+    const zoomButtons=await zoom.locator('a').evaluateAll(elements=>elements.map(n=>n.getBoundingClientRect().toJSON()));
+    assert.equal(zoomButtons.length,2);
+    assert.ok(zoomButtons.every(b=>b.width>=44&&b.height>=44),'zoom buttons must remain 44px');
+    const handle=await live.elementHandle();
+    await rail.locator('[data-road-key=music]').click();
+    await rail.locator('[data-road-key=radio]').click();
+    assert.equal(await live.evaluate((x,before)=>x===before,handle),true,'switching companions must preserve live map');
+    if(process.env.TABLOH_ROAD_CAPTURES)await page.screenshot({path:path.join(process.env.TABLOH_ROAD_CAPTURES,'leaflet-fixture-'+width+'-'+height+'-'+lang+'.png'),animations:'disabled'});
+    await page.evaluate(()=>{document.body.dataset.drivingSafety='active';window.dispatchEvent(new CustomEvent('tabloh-speed',{detail:{kmh:52}}));});
+    assert.equal(await zoom.isVisible(),false,'driving lock still protects map controls');
+    await page.evaluate(()=>{delete document.body.dataset.drivingSafety;window.dispatchEvent(new CustomEvent('tabloh-speed',{detail:{kmh:0}}));});
+    await sendRoute('idle');
+    await map.locator('[data-nav-live-toggle]').click();
+    await live.waitFor({state:'hidden'});
+    await handle.dispose();
+    assert.equal(await empty.isVisible(),true,'disabling live map returns to the honest empty state');
+    console.log(width+'x'+height+': isolated Leaflet tiles, mint Canvas route, same live map and driving lock');
+   }
    await page.reload();await rail.waitFor();
    if(width===390&&!process.env.TABLOH_ROAD_SKIP_BACKUP){
     // Export through the actual app and restore to fresh origin storage, not the same localStorage.

@@ -205,3 +205,15 @@ body.sovereign-ui.precision-ui[data-runtime="drive"][data-pro-layout="on-the-roa
 body.sovereign-ui.precision-ui[data-runtime="drive"][data-pro-layout="on-the-road"] .runtime-bar.auto-status:has(>.on-road-name:not([hidden]))>strong{
  visibility:hidden!important;
 }
+
+/* Leaflet mounts its zoom stack inside the map, independently of the Road
+   toolbar. Reserve its left edge in both languages (Leaflet stays LTR). */
+body.sovereign-ui.precision-ui[data-runtime="drive"][data-pro-layout="on-the-road"] .nav-compass[data-live-map=true] .drive-next-turn{
+ inset:58px 8px auto 64px;width:auto;max-width:360px;
+}
+html[lang="ar"] body.sovereign-ui.precision-ui[data-runtime="drive"][data-pro-layout="on-the-road"] .nav-compass[data-live-map=true] .drive-next-turn{
+ inset:58px 8px auto auto;width:min(360px,calc(100% - 72px));
+}
+body.sovereign-ui.precision-ui[data-runtime="drive"][data-pro-layout="on-the-road"] .cockpit-v4-map .leaflet-control-zoom a{
+ box-sizing:border-box;width:44px;height:44px;line-height:42px;
+}
