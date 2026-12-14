@@ -13,19 +13,24 @@ const server=http.createServer(async(req,res)=>{
  let browser;
  try{
   browser=await chromium.launch({headless:true,executablePath:process.env.TABLOH_CHROMIUM_EXECUTABLE,args:['--no-sandbox']});
-  for(const [w,h,lang] of [[320,690,'ar'],[390,844,'ar'],[1152,634,'en']]){
+  for (const theme of ['signature','luxury','motorsport','future','minimal','retro']) for(const [w,h,lang] of [[390,844,'ar'],[1152,634,'en'],...(theme==='signature'?[[320,690,'ar']]:[])]){
    const page=await browser.newPage({viewport:{width:w,height:h},serviceWorkers:'block',reducedMotion:'reduce'});
    await page.route('**/*', r=>r.request().url().startsWith(origin)?r.continue():r.abort());
-   await page.addInitScript(lang=>{
+   await page.addInitScript(({lang,theme})=>{
     localStorage.setItem('3at-lang',lang);
     localStorage.setItem('3al-tabloh:cockpit:guide:v1:drive','done');
-    const profile={version:1,surface:'drive',theme:'signature',display:'dark-blue',layout:'digital'};
+    const profile={version:1,surface:'drive',theme,display:'dark-blue',layout:'digital'};
     localStorage.setItem('3al-tabloh:appearance-active:v1',JSON.stringify({version:1,surfaces:{drive:profile}}));
     window.Capacitor={isNativePlatform:()=>true,getPlatform:()=> 'android',isPluginAvailable:()=>false,Plugins:{}};
-   },lang);
+   },{lang,theme});
    await page.goto(origin+'/cockpit/index.html?mode=drive');
    const rpm=page.locator('.pro-signature-rpm'),dash=rpm.locator('strong'),dial=page.locator('.auto-cluster .dial');
    await rpm.waitFor();
+   assert.equal(await rpm.getAttribute('data-reference-face'),theme);
+   const {clip,bg,transform}=await rpm.evaluate(n=>{const c=getComputedStyle(n);return {clip:c.clipPath,bg:c.backgroundImage,transform:c.transform}});
+   if(theme==='future')assert.ok(clip.startsWith('polygon('),'Future uses the old angular geometry');
+   if(theme==='motorsport')assert.notEqual(transform,'none','Motorsport slanted face');
+   if(theme==='retro')assert.match(bg,/rgb\(255, 241, 204\)/,'Retro ivory ring');
    assert.equal(await dash.textContent(),'—');
    const a=await dial.boundingBox(),b=await rpm.boundingBox();
    assert.ok(a&&b&&Math.min(a.width,a.height,b.width,b.height)>=64,'paired faces must both be visible '+JSON.stringify([a,b]));
@@ -45,12 +50,12 @@ const server=http.createServer(async(req,res)=>{
    await page.evaluate(()=>window.dispatchEvent(new CustomEvent('tabloh-active-vehicle',{detail:{vehicleId:'qa-b'}})));
    assert.equal(await dash.textContent(),'—','vehicle change clears old reading');
    if(process.env.TABLOH_SIGNATURE_CAPTURES){
-    await fs.mkdir(process.env.TABLOH_SIGNATURE_CAPTURES,{recursive:true});await page.screenshot({path:path.join(process.env.TABLOH_SIGNATURE_CAPTURES,w+'-'+h+'-'+lang+'.png'),animations:'disabled'});
+    await fs.mkdir(process.env.TABLOH_SIGNATURE_CAPTURES,{recursive:true});await page.screenshot({path:path.join(process.env.TABLOH_SIGNATURE_CAPTURES,theme+'-'+w+'-'+h+'-'+lang+'.png'),animations:'disabled'});
    }
    await page.evaluate(()=>{TablohAppearanceRuntime.deactivate('drive');document.dispatchEvent(new CustomEvent('tabloh-p7-appearance-changed',{detail:{surface:'drive'}}))});
    await rpm.waitFor({state:'hidden'});
    await page.close();
-   console.log('PASS Signature instruments '+w+'x'+h+' '+lang+': real same-vehicle RPM only');
+   console.log('PASS '+theme+' paired faces '+w+'x'+h+' '+lang+': real same-vehicle RPM only');
   }
  }finally{await browser?.close();await new Promise(r=>server.close(r))}
 })().catch(e=>{console.error(e);process.exitCode=1});

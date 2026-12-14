@@ -77,7 +77,7 @@ doc.addEventListener('tabloh-cockpit-ready',()=>queueMicrotask(()=>{
   panel.append(heading,connection,summary);container.prepend(panel);
   return {panel,fields,speedField,connection};
  }
- // Signature's second ring is a view of the existing session, never a second OBD reader.
+ // Reference-inspired second face, reusing the existing view session without polling.
  const hero=doc.querySelector('.auto-cluster .hero-tile');
  const rpmDial=doc.createElement('section'),rpmNumber=doc.createElement('strong'),rpmLabel=doc.createElement('span');
  rpmDial.className='pro-signature-rpm';rpmDial.hidden=true;
@@ -101,11 +101,14 @@ doc.addEventListener('tabloh-cockpit-ready',()=>queueMicrotask(()=>{
  let session=null,coverage=null,speed=null,timer=null;
  function paint(){
   const now=Date.now(),current=!doc.hidden&&speedReading(speed),visibleSession=doc.hidden?null:session;
-  const signature=doc.body.dataset.p7Theme==='signature'&&doc.body.dataset.proLayout==='digital';
-  rpmDial.hidden=!signature;
+  const theme=doc.body.dataset.p7Theme;
+  const paired=['signature','luxury','motorsport','future','minimal','retro'].includes(theme)&&doc.body.dataset.proLayout==='digital';
+  rpmDial.hidden=!paired;
+  if(paired)rpmDial.dataset.referenceFace=theme;
+  else delete rpmDial.dataset.referenceFace;
   const owner=visibleSession?.vehicleId;
   const rows=Array.isArray(visibleSession?.rows)?visibleSession.rows:[];
-  const rpm=signature&&typeof owner==='string'&&owner&&(!observedVehicle||owner===observedVehicle)?
+  const rpm=paired&&typeof owner==='string'&&owner&&(!observedVehicle||owner===observedVehicle)?
    obdReading(metrics[0],{connected:visibleSession.connected,rows:rows.filter(r=>r?.pid==='0C'&&r?.reading?.pid==='0C'&&r.reading.source==='obd-mode01-response')},null,now).value:null;
   rpmDial.dataset.quality=rpm===null?'unavailable':'live';
   write(rpmNumber,rpm===null?'—':rpmFormat.format(rpm));

@@ -121,16 +121,16 @@ body.precision-ui[data-p7-surface=drive] #cockpit .auto-media .precision-media-m
  body.sovereign-ui.precision-ui[data-runtime=autohome][data-p7-surface=autohome][data-pro-home-layout=smart] #cockpit .auto-stage > .pro-home-open-map{grid-area:11/5/13/7!important;width:100%;min-width:0;justify-self:stretch;padding-inline:3px}
 }
 
-/* The old Signature preview used two instrument faces. Scope to its digital dashboard only. */
+/* Earlier Studio references use paired faces; apply only to the matching Digital dashboard. */
 .pro-signature-rpm[hidden]{display:none!important}
-body.precision-ui[data-runtime=drive][data-p7-theme=signature][data-pro-layout=digital] .auto-cluster .hero-tile{
+body.precision-ui[data-runtime=drive]:is([data-p7-theme=signature],[data-p7-theme=luxury],[data-p7-theme=motorsport],[data-p7-theme=future],[data-p7-theme=minimal],[data-p7-theme=retro])[data-pro-layout=digital] .auto-cluster .hero-tile{
  grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:minmax(0,1fr) auto auto;gap:4px
 }
-body.precision-ui[data-runtime=drive][data-p7-theme=signature][data-pro-layout=digital] .hero-tile>.precision-dial-slot{grid-area:1/1}
-body.precision-ui[data-runtime=drive][data-p7-theme=signature][data-pro-layout=digital] .hero-tile>.drive-speed-source-shortcut{grid-area:2/1/3/-1}
-body.precision-ui[data-runtime=drive][data-p7-theme=signature][data-pro-layout=digital] .hero-tile>.cyber-instruments{grid-area:3/1/4/-1}
-body.precision-ui[data-runtime=drive][data-p7-theme=signature][data-pro-layout=digital] .hero-tile>.cyber-instruments [data-pid="0C"]{display:none}
-body.precision-ui[data-runtime=drive][data-p7-theme=signature][data-pro-layout=digital] .pro-signature-rpm{
+body.precision-ui[data-runtime=drive]:is([data-p7-theme=signature],[data-p7-theme=luxury],[data-p7-theme=motorsport],[data-p7-theme=future],[data-p7-theme=minimal],[data-p7-theme=retro])[data-pro-layout=digital] .hero-tile>.precision-dial-slot{grid-area:1/1}
+body.precision-ui[data-runtime=drive]:is([data-p7-theme=signature],[data-p7-theme=luxury],[data-p7-theme=motorsport],[data-p7-theme=future],[data-p7-theme=minimal],[data-p7-theme=retro])[data-pro-layout=digital] .hero-tile>.drive-speed-source-shortcut{grid-area:2/1/3/-1}
+body.precision-ui[data-runtime=drive]:is([data-p7-theme=signature],[data-p7-theme=luxury],[data-p7-theme=motorsport],[data-p7-theme=future],[data-p7-theme=minimal],[data-p7-theme=retro])[data-pro-layout=digital] .hero-tile>.cyber-instruments{grid-area:3/1/4/-1}
+body.precision-ui[data-runtime=drive]:is([data-p7-theme=signature],[data-p7-theme=luxury],[data-p7-theme=motorsport],[data-p7-theme=future],[data-p7-theme=minimal],[data-p7-theme=retro])[data-pro-layout=digital] .hero-tile>.cyber-instruments [data-pid="0C"]{display:none}
+:where(body.precision-ui[data-runtime=drive]:is([data-p7-theme=signature],[data-p7-theme=luxury],[data-p7-theme=motorsport],[data-p7-theme=future],[data-p7-theme=minimal],[data-p7-theme=retro])[data-pro-layout=digital]) .pro-signature-rpm{
  grid-area:1/2;position:relative;box-sizing:border-box;width:min(100%,clamp(66px,24vmin,210px));aspect-ratio:1;
  align-self:center;justify-self:center;display:grid;align-content:center;justify-items:center;
  color:var(--p7-ink);border:1px solid var(--p7-edge);border-radius:50%;
@@ -144,11 +144,49 @@ body.precision-ui[data-runtime=drive][data-p7-theme=signature][data-pro-layout=d
 .pro-signature-rpm strong{position:relative;font-size:clamp(20px,5vmin,44px);line-height:1}
 .pro-signature-rpm span{font-size:11px;color:var(--p7-muted)}
 @media (orientation:portrait){
- body.precision-ui[data-runtime=drive][data-p7-theme=signature][data-pro-layout=digital] .auto-cluster .hero-tile{
+ body.precision-ui[data-runtime=drive]:is([data-p7-theme=signature],[data-p7-theme=luxury],[data-p7-theme=motorsport],[data-p7-theme=future],[data-p7-theme=minimal],[data-p7-theme=retro])[data-pro-layout=digital] .auto-cluster .hero-tile{
   grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(73px,1fr) minmax(73px,1fr) auto auto
  }
- body.precision-ui[data-runtime=drive][data-p7-theme=signature][data-pro-layout=digital] .pro-signature-rpm{grid-area:2/1;width:min(100%,73px,28vmin)}
- body.precision-ui[data-runtime=drive][data-p7-theme=signature][data-pro-layout=digital] .hero-tile>.drive-speed-source-shortcut{grid-area:3/1/4/-1}
- body.precision-ui[data-runtime=drive][data-p7-theme=signature][data-pro-layout=digital] .hero-tile>.cyber-instruments{grid-area:4/1/5/-1}
- body.precision-ui[data-runtime=drive][data-p7-theme=signature][data-pro-layout=digital] .auto-stage>.auto-cluster{min-block-size:238px}
+ :where(body.precision-ui[data-runtime=drive]:is([data-p7-theme=signature],[data-p7-theme=luxury],[data-p7-theme=motorsport],[data-p7-theme=future],[data-p7-theme=minimal],[data-p7-theme=retro])[data-pro-layout=digital]) .pro-signature-rpm{grid-area:2/1;width:min(100%,73px,28vmin)}
+ body.precision-ui[data-runtime=drive]:is([data-p7-theme=signature],[data-p7-theme=luxury],[data-p7-theme=motorsport],[data-p7-theme=future],[data-p7-theme=minimal],[data-p7-theme=retro])[data-pro-layout=digital] .hero-tile>.drive-speed-source-shortcut{grid-area:3/1/4/-1}
+ body.precision-ui[data-runtime=drive]:is([data-p7-theme=signature],[data-p7-theme=luxury],[data-p7-theme=motorsport],[data-p7-theme=future],[data-p7-theme=minimal],[data-p7-theme=retro])[data-pro-layout=digital] .hero-tile>.cyber-instruments{grid-area:4/1/5/-1}
+ body.precision-ui[data-runtime=drive]:is([data-p7-theme=signature],[data-p7-theme=luxury],[data-p7-theme=motorsport],[data-p7-theme=future],[data-p7-theme=minimal],[data-p7-theme=retro])[data-pro-layout=digital] .auto-stage>.auto-cluster{min-block-size:238px}
+}
+
+
+/* Reference geometry belongs to the face, not the telemetry or its legends. */
+.pro-signature-rpm[data-reference-face=luxury]{
+ background:radial-gradient(circle,var(--p7-surface) 58%,transparent 59%),
+ radial-gradient(circle,color-mix(in srgb,var(--p7-accent) 17%,var(--p7-bg)) 67%,var(--p7-bg) 68%);
+ box-shadow:inset 0 0 0 3px var(--p7-bg),inset 0 0 0 4px var(--p7-accent),inset 0 0 0 7px var(--p7-bg),inset 0 0 0 8px var(--p7-edge)
+}
+.pro-signature-rpm[data-reference-face=future]{
+ border-radius:0;aspect-ratio:1.55;clip-path:polygon(12% 0,88% 0,100% 18%,100% 82%,88% 100%,12% 100%,0 82%,0 18%);
+ background:linear-gradient(140deg,var(--p7-edge),var(--p7-surface) 13%,var(--p7-bg) 48%,var(--p7-surface));
+ box-shadow:inset 0 0 0 4px var(--p7-bg),inset 0 0 0 5px var(--p7-accent)
+}
+.pro-signature-rpm[data-reference-face=motorsport]{
+ position:relative;border-radius:3px;aspect-ratio:1.55;transform:skewX(-7deg);
+ background:linear-gradient(160deg,var(--p7-surface),var(--p7-bg));box-shadow:none;
+ border-block-start:2px solid var(--p7-accent)
+}
+.pro-signature-rpm[data-reference-face=motorsport]>:is(strong,span){transform:skewX(7deg)}
+.pro-signature-rpm:is([data-reference-face=motorsport],[data-reference-face=future]){width:min(100%,clamp(104px,35vmin,240px))}
+.pro-signature-rpm[data-reference-face=motorsport]::before{
+ content:"";width:70%;height:4px;
+ background:repeating-linear-gradient(90deg,var(--p7-edge) 0 4px,transparent 4px 7px)
+}
+.pro-signature-rpm:is([data-reference-face=motorsport],[data-reference-face=future]) svg{display:none}
+.pro-signature-rpm[data-reference-face=minimal]{box-shadow:none;border-color:transparent;background:none}
+.pro-signature-rpm[data-reference-face=minimal] svg path:not(.pro-signature-rpm-rim){display:none}
+.pro-signature-rpm[data-reference-face=minimal] .pro-signature-rpm-rim{stroke:var(--p7-muted);stroke-width:.9}
+.pro-signature-rpm[data-reference-face=retro]{
+ color:#251f15;background:radial-gradient(circle,#fff1cc 0,#f2dca6 67%,#be9756 69%,#302717 72%);
+ box-shadow:inset 0 0 0 3px #412e17,inset 0 0 0 5px #bc9557
+}
+.pro-signature-rpm[data-reference-face=retro] span{color:#3c301f}
+.pro-signature-rpm[data-reference-face=retro] svg{stroke:#655031}
+.pro-signature-rpm[data-reference-face=retro] svg path{stroke:#655031}
+@media(orientation:portrait){
+ .pro-signature-rpm:is([data-reference-face=motorsport],[data-reference-face=future]){width:min(100%,104px)}
 }
