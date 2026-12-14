@@ -10,6 +10,29 @@
   carmate:['شبكة CarMate','CarMate dashboard','شبكة الساعة والطقس والصلاة والمركبة والخريطة والوسائط.','Clock, weather, prayer, vehicle, map, and media.'],
   minimal:['واجهة بسيطة','Minimal Home','ساعة كبيرة ومفضلة ووسائط من غير زحمة.','A large clock, favorites and uncluttered media.']
  });
+ // Positions are measured from the paired original previews. The sports slot is
+ // mapped to existing app shortcuts, not to a fabricated scoreboard.
+ const referenceSlots=['clock','weather','prayer','vehicle','map','media','apps'];
+ const referenceLayouts=Object.freeze({
+  'cm-app-lime':{
+   wide:['1/10/7/13','10/1/13/5','7/10/13/13','4/1/10/5','5/5/13/10','1/1/4/5','1/5/5/10'],
+   tall:['8/1/11/7','8/7/11/13','11/1/13/13','1/1/5/7','5/1/8/7','1/7/5/13','5/7/8/13']},
+  'cm-mono':{
+   wide:['1/10/6/13','10/10/13/13','6/10/10/13','1/1/9/6','6/6/13/10','9/1/13/6','1/6/6/10'],
+   tall:['8/7/11/13','11/1/13/13','8/1/11/7','1/7/5/13','5/1/8/7','1/1/5/7','5/7/8/13']},
+  'cm-stone':{
+   wide:['4/1/9/4','9/1/13/4','1/1/4/4','9/4/13/9','1/4/9/9','1/9/7/13','7/9/13/13'],
+   tall:['1/1/3/7','3/7/7/13','1/7/3/13','7/7/11/13','3/1/6/7','6/1/11/7','11/1/13/13']},
+  'cm-terracotta':{
+   wide:['9/1/13/4','5/1/9/4','1/1/5/4','1/9/9/13','1/4/8/9','8/4/13/9','9/9/13/13'],
+   tall:['3/7/7/13','1/1/3/7','1/7/3/13','7/1/11/7','3/1/7/7','7/7/11/13','11/1/13/13']},
+  'cm-app-ivory':{
+   wide:['1/1/5/4','9/1/13/4','5/1/9/4','9/4/13/9','1/4/9/9','6/9/13/13','1/9/6/13'],
+   tall:['1/7/3/13','3/7/7/13','1/1/3/7','7/7/11/13','3/1/7/7','11/1/13/13','7/1/11/7']},
+  'cm-sunrise':{
+   wide:['1/1/5/4','5/1/9/4','9/1/13/4','9/4/13/9','1/4/9/9','1/9/8/13','8/9/13/13'],
+   tall:['1/7/3/13','1/1/3/7','3/7/7/13','7/7/11/13','3/1/6/7','6/1/11/7','11/1/13/13']}
+ });
  const cardIds=['clock','vehicle','media'];
  const normalize=id=>Object.hasOwn(specs,id)?id:'original';
  function normalizeCards(value){
@@ -228,7 +251,18 @@
   }
   doc.addEventListener('tabloh-autohome-card-layout-changed',()=>referenceWidgets(body.dataset.proHomeLayout));
   const status=make('p','pro-home-feedback');status.setAttribute('role','status');settings.prepend(status);
+  function paintReferenceGrid(id){
+   const theme=root.TablohAppearanceRuntime?.current('autohome')?.appearance?.theme;
+   const layout=id==='carmate'&&Object.hasOwn(referenceLayouts,theme)?referenceLayouts[theme]:null;
+   stage.toggleAttribute('data-cm-grid',!!layout);
+   for(const [i,slot] of referenceSlots.entries())for(const mode of ['wide','tall']){
+    const key='--cm-'+slot+'-'+mode;
+    if(layout)stage.style.setProperty(key,layout[mode][i]);
+    else stage.style.removeProperty(key);
+   }
+  }
   function apply(id){
+   paintReferenceGrid(id);
    if(id==='original')delete body.dataset.proHomeLayout;else body.dataset.proHomeLayout=id;
    if((id==='smart'||id==='carmate')&&mini)body.dataset.proHomeMiniMap='true';else delete body.dataset.proHomeMiniMap;
    customize.hidden=!customizable(id)||draft===null;

@@ -241,3 +241,42 @@ body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate] #cockpit 
  body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate] #cockpit .auto-vehicle:not(.autohome-slot-custom)>div{grid-area:3/1/4/3}
  body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate] #cockpit .auto-vehicle:not(.autohome-slot-custom)>.vehicle-open{grid-area:3/3/4/4}
 }
+
+
+/* Per-theme placement follows the individual portrait and landscape references. */
+body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate] #cockpit>.auto-stage[data-cm-grid]{
+ direction:ltr;grid-template-columns:repeat(12,minmax(0,1fr))!important;
+}
+html[lang=ar] body[data-pro-home-layout=carmate] #cockpit .auto-stage[data-cm-grid]>:not(.precision-home-clock){direction:rtl}
+body[data-pro-home-layout=carmate] #cockpit .auto-stage[data-cm-grid]>.precision-home-clock{--p4-target-area:var(--cm-clock-wide)}
+body[data-pro-home-layout=carmate] #cockpit .auto-stage[data-cm-grid]>.auto-vehicle{--p4-target-area:var(--cm-vehicle-wide)}
+body[data-pro-home-layout=carmate] #cockpit .auto-stage[data-cm-grid]>.auto-media{--p4-target-area:var(--cm-media-wide)}
+body[data-pro-home-layout=carmate] #cockpit .auto-stage[data-cm-grid]>:is(.pro-home-open-map,.auto-nav){--p4-target-area:var(--cm-map-wide)}
+body[data-pro-home-layout=carmate] #cockpit .auto-stage[data-cm-grid]>#autoFavorites{--p4-target-area:var(--cm-apps-wide)}
+body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate] #cockpit .auto-stage[data-cm-grid]>.ah-reference-shortcuts{grid-area:var(--cm-apps-wide)!important}
+body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate] #cockpit .auto-stage[data-cm-grid]>[data-reference-card=weather]{--p4-area:var(--cm-weather-wide)}
+body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate] #cockpit .auto-stage[data-cm-grid]>[data-reference-card=prayer]{--p4-area:var(--cm-prayer-wide)}
+body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate] #cockpit .auto-stage[data-cm-grid]>.auto-vehicle:not(.autohome-slot-custom){direction:ltr}
+body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate] #cockpit .auto-stage[data-cm-grid]>.auto-media,
+body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate] #cockpit .auto-stage[data-cm-grid]>.ah-reference-shortcuts{overflow:auto;overscroll-behavior:contain}
+@media(orientation:portrait){
+ body[data-pro-home-layout=carmate] #cockpit .auto-stage[data-cm-grid]>.precision-home-clock{--p4-target-area:var(--cm-clock-tall)}
+ body[data-pro-home-layout=carmate] #cockpit .auto-stage[data-cm-grid]>.auto-vehicle{--p4-target-area:var(--cm-vehicle-tall)}
+ body[data-pro-home-layout=carmate] #cockpit .auto-stage[data-cm-grid]>.auto-media{--p4-target-area:var(--cm-media-tall)}
+ body[data-pro-home-layout=carmate] #cockpit .auto-stage[data-cm-grid]>:is(.pro-home-open-map,.auto-nav){--p4-target-area:var(--cm-map-tall)}
+ body[data-pro-home-layout=carmate] #cockpit .auto-stage[data-cm-grid]>#autoFavorites{--p4-target-area:var(--cm-apps-tall)}
+ body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate] #cockpit .auto-stage[data-cm-grid]>.ah-reference-shortcuts{grid-area:var(--cm-apps-tall)!important}
+ body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate] #cockpit .auto-stage[data-cm-grid]>[data-reference-card=weather]{--p4-area:var(--cm-weather-tall)}
+ body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate] #cockpit .auto-stage[data-cm-grid]>[data-reference-card=prayer]{--p4-area:var(--cm-prayer-tall)}
+}
+
+/* Short wide reference cards still reserve a full touch target for Garage. */
+@media(orientation:landscape) and (max-height:440px){
+ body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate] #cockpit .auto-stage[data-cm-grid]>.auto-vehicle:not(.autohome-slot-custom){
+  grid-template-rows:minmax(32px,1fr) 44px;
+ }
+ body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate] #cockpit .auto-stage[data-cm-grid] .pro-home-reference-speed:not([hidden]){
+  min-height:0;padding:2px 4px;font-size:10px;
+ }
+ body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate] #cockpit .auto-stage[data-cm-grid] .pro-home-reference-speed strong{font-size:18px}
+}

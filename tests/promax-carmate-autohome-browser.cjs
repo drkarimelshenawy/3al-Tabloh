@@ -12,7 +12,16 @@ const server=http.createServer(async(req,res)=>{
  const origin='http://127.0.0.1:'+server.address().port;let browser;
  try{
   browser=await chromium.launch({executablePath:process.env.TABLOH_CHROMIUM_EXECUTABLE,headless:true,args:['--no-sandbox']});
-  for(const [w,h,lang] of [[320,700,'ar'],[541,902,'ar'],[810,398,'ar'],[1152,634,'en']]){
+  const fixtures=[
+   ['app-lime','8/1/11/7','1/10/7/13'],['mono','8/7/11/13','1/10/6/13'],['stone','1/1/3/7','4/1/9/4'],
+   ['terracotta','3/7/7/13','9/1/13/4'],['app-ivory','1/7/3/13','1/1/5/4'],['sunrise','1/7/3/13','1/1/5/4']
+  ];
+  const dimensions=[[320,700,'ar'],[541,902,'ar'],[810,398,'ar'],[1152,634,'en']];
+  const cases=dimensions.map(([w,h,lang])=>({w,h,lang,theme:'app-carmate',position:null,mini:false}));
+  for(const [theme,tall,wide] of fixtures){
+   cases.push({w:541,h:902,lang:'ar',theme,position:tall,mini:true},{w:810,h:398,lang:'ar',theme,position:wide,mini:false});
+  }
+  for(const {w,h,lang,theme,position,mini} of cases){
    const page=await browser.newPage({viewport:{width:w,height:h},serviceWorkers:'block',reducedMotion:'reduce'});
    page.setDefaultTimeout(7000);
    let weatherRequests=0;
@@ -21,17 +30,18 @@ const server=http.createServer(async(req,res)=>{
     if(url.includes('open-meteo'))weatherRequests++;
     return url.startsWith(origin)?req.continue():req.abort();
    });
-   await page.addInitScript(lang=>{
+   await page.addInitScript(({lang,theme,mini})=>{
     localStorage.setItem('3at-lang',lang);
     localStorage.setItem('3al-tabloh:cockpit:guide:v1:autohome','done');
     localStorage.setItem('3al-tabloh:autohome:weather:location:v1',JSON.stringify({city:'cairo'}));
-    const profile={version:1,surface:'autohome',theme:'cm-app-carmate',display:'dark-blue',layout:'carmate'};
+    if(mini)localStorage.setItem('3al-tabloh:autohome:pro-mini-map:v1','yes');
+    const profile={version:1,surface:'autohome',theme:'cm-'+theme,display:'dark-blue',layout:'carmate'};
     localStorage.setItem('3al-tabloh:appearance-active:v1',JSON.stringify({version:1,surfaces:{autohome:profile}}));
     window.Capacitor={isNativePlatform:()=>true,getPlatform:()=> 'android',isPluginAvailable:()=>false,Plugins:{}};
-   },lang);
+   },{lang,theme,mini});
    await page.goto(origin+'/cockpit/index.html?mode=autohome');
    await page.locator('body[data-pro-home-layout=carmate]').waitFor();
-   const names=['.precision-home-clock','.auto-vehicle','.auto-media','[data-reference-card=weather]','[data-reference-card=prayer]','.pro-home-open-map','.ah-reference-shortcuts'];
+   const names=['.precision-home-clock','.auto-vehicle','.auto-media','[data-reference-card=weather]','[data-reference-card=prayer]',mini?'.auto-nav':'.pro-home-open-map','.ah-reference-shortcuts'];
    let boxes=[];
    for(const name of names){
     const loc=page.locator('.auto-stage > '+name);await loc.waitFor();
@@ -43,6 +53,14 @@ const server=http.createServer(async(req,res)=>{
    }
    assert.equal(await page.locator('[data-reference-card=prayer] .autohome-prayer-card').count(),1);
    const clock=page.locator('.precision-home-clock');
+   assert.equal(await page.locator('.auto-stage[data-cm-grid]').count(),position?1:0);
+   if(position){
+    const stage=page.locator('.auto-stage[data-cm-grid]');
+    const metrics=await stage.evaluate(e=>({cols:getComputedStyle(e).gridTemplateColumns.split(/\s+/).length, width:e.clientWidth, scroll:e.scrollWidth}));
+    assert.equal(metrics.cols,12,'reference tracks may not fall into implicit columns');
+    assert.ok(metrics.scroll<=metrics.width+1,'reference tracks must fit the stage '+JSON.stringify(metrics));
+   }
+   if(position)assert.equal(await clock.evaluate(el=>getComputedStyle(el).gridArea.replaceAll(' ','')),position,'original clock position for '+theme);
    assert.ok(await clock.locator('.pro-home-analog').isVisible());
    assert.ok(await clock.locator('#time').isVisible(),'mini analog and digital time are both visible');
    assert.equal(await page.locator('[data-reference-card=weather].ah-weather').count(),1);
@@ -66,16 +84,17 @@ const server=http.createServer(async(req,res)=>{
    assert.equal(await page.locator(".auto-vehicle.autohome-slot-custom").count(),0,"do not replace the default vehicle with maintenance in the CarMate layout");
    await reading('obd',23);
    assert.notEqual(await speed.textContent(),'—');
-   await page.waitForFunction(()=>document.querySelector('.auto-vehicle .pro-home-reference-speed strong')?.textContent==='—');
+   if(!position)await page.waitForFunction(()=>document.querySelector('.auto-vehicle .pro-home-reference-speed strong')?.textContent==='—');
    if(process.env.TABLOH_CARMATE_CAPTURES){
      await fs.mkdir(process.env.TABLOH_CARMATE_CAPTURES,{recursive:true});
-     await page.screenshot({path:path.join(process.env.TABLOH_CARMATE_CAPTURES,w+'-'+h+'-'+lang+'.png'),animations:'disabled'});
+     await page.screenshot({path:path.join(process.env.TABLOH_CARMATE_CAPTURES,theme+'-'+w+'-'+h+'-'+lang+'.png'),animations:'disabled'});
    }
    await page.reload();await page.locator('body[data-pro-home-layout=carmate]').waitFor();
    await page.evaluate(()=>{TablohAppearanceRuntime.deactivate('autohome');document.dispatchEvent(new CustomEvent('tabloh-p7-appearance-changed',{detail:{surface:'autohome'}}));});
    await page.locator('[data-reference-card=prayer]').waitFor({state:'hidden'});
    assert.equal(await page.locator('[data-reference-card=prayer] .autohome-prayer-card').count(),0,'widget disposed when leaving layout');
-   console.log('PASS CarMate AutoHome '+w+'x'+h+' '+lang+' actual cards, no overlap, offline-safe activation and revert');
+   assert.equal(await page.locator('.auto-stage[data-cm-grid]').count(),0,'variant override clears on leaving');
+   console.log('PASS CarMate AutoHome '+theme+' '+w+'x'+h+' '+lang+' actual cards, no overlap, offline-safe activation and revert');
    await page.close();
   }
  } finally{await browser?.close();await new Promise(r=>server.close(r))}
