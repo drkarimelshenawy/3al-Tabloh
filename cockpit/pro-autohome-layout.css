@@ -844,40 +844,40 @@ body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate]:is([data-
 @media(orientation:portrait){
  /* These reference cards show a source choice in the empty state, not a
     disconnected seek deck. Real local/native playback keeps its full card. */
- body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate]:is([data-p7-theme=cm-ocean],[data-p7-theme=cm-pitlane],[data-p7-theme=cm-stone],[data-p7-theme=cm-aurora],[data-p7-theme=cm-terracotta])
+ body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate]:is([data-p7-theme=cm-ocean],[data-p7-theme=cm-pitlane],[data-p7-theme=cm-stone],[data-p7-theme=cm-aurora],[data-p7-theme=cm-terracotta],[data-p7-theme=cm-app-ice])
   #cockpit>.auto-stage[data-cm-grid]>.auto-media[data-no-selected-media=true]{
   grid-template: auto minmax(36px,1fr) minmax(44px,auto) / minmax(38px,24%) minmax(0,1fr);
   grid-template-areas:"head head" "art track" "source controls";
   gap:4px;align-items:center;justify-items:stretch;
   padding:clamp(9px,2.6vmin,16px);
  }
- body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate]:is([data-p7-theme=cm-ocean],[data-p7-theme=cm-pitlane],[data-p7-theme=cm-stone],[data-p7-theme=cm-aurora],[data-p7-theme=cm-terracotta])
+ body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate]:is([data-p7-theme=cm-ocean],[data-p7-theme=cm-pitlane],[data-p7-theme=cm-stone],[data-p7-theme=cm-aurora],[data-p7-theme=cm-terracotta],[data-p7-theme=cm-app-ice])
   #cockpit>.auto-stage[data-cm-grid]>.auto-media[data-no-selected-media=true]>header{
   display:flex!important;grid-area:head;justify-content:start;align-items:center;min-inline-size:0;
   color:var(--p7-ink);font-size:clamp(12px,3vmin,19px);margin:0;
  }
- body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate]:is([data-p7-theme=cm-ocean],[data-p7-theme=cm-pitlane],[data-p7-theme=cm-stone],[data-p7-theme=cm-aurora],[data-p7-theme=cm-terracotta])
+ body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate]:is([data-p7-theme=cm-ocean],[data-p7-theme=cm-pitlane],[data-p7-theme=cm-stone],[data-p7-theme=cm-aurora],[data-p7-theme=cm-terracotta],[data-p7-theme=cm-app-ice])
   #cockpit>.auto-stage[data-cm-grid]>.auto-media[data-no-selected-media=true] .precision-media-metadata{
   display:grid;grid-area:track;align-content:center;align-self:center;
   grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;min-inline-size:0;
  }
- body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate]:is([data-p7-theme=cm-ocean],[data-p7-theme=cm-pitlane],[data-p7-theme=cm-stone],[data-p7-theme=cm-aurora],[data-p7-theme=cm-terracotta])
+ body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate]:is([data-p7-theme=cm-ocean],[data-p7-theme=cm-pitlane],[data-p7-theme=cm-stone],[data-p7-theme=cm-aurora],[data-p7-theme=cm-terracotta],[data-p7-theme=cm-app-ice])
   #cockpit>.auto-stage[data-cm-grid]>.auto-media[data-no-selected-media=true] .precision-media-metadata :is(#autoTrack,#autoPlayback){
   font-size:clamp(10px,3vmin,19px);white-space:normal;overflow-wrap:anywhere;line-height:1.22;
  }
- body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate]:is([data-p7-theme=cm-ocean],[data-p7-theme=cm-pitlane],[data-p7-theme=cm-stone],[data-p7-theme=cm-aurora],[data-p7-theme=cm-terracotta])
+ body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate]:is([data-p7-theme=cm-ocean],[data-p7-theme=cm-pitlane],[data-p7-theme=cm-stone],[data-p7-theme=cm-aurora],[data-p7-theme=cm-terracotta],[data-p7-theme=cm-app-ice])
   #cockpit>.auto-stage[data-cm-grid]>.auto-media[data-no-selected-media=true]>.precision-media-source{
   grid-area:source;position:static;place-self:center;min-inline-size:44px;min-block-size:44px;
  }
- body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate]:is([data-p7-theme=cm-ocean],[data-p7-theme=cm-pitlane],[data-p7-theme=cm-stone],[data-p7-theme=cm-aurora],[data-p7-theme=cm-terracotta])
+ body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate]:is([data-p7-theme=cm-ocean],[data-p7-theme=cm-pitlane],[data-p7-theme=cm-stone],[data-p7-theme=cm-aurora],[data-p7-theme=cm-terracotta],[data-p7-theme=cm-app-ice])
   #cockpit>.auto-stage[data-cm-grid]>.auto-media[data-no-selected-media=true] .auto-transport{
   grid-area:controls;display:grid;grid-template-columns:minmax(44px,1fr);justify-items:end;min-block-size:44px;
  }
- body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate]:is([data-p7-theme=cm-ocean],[data-p7-theme=cm-pitlane],[data-p7-theme=cm-stone],[data-p7-theme=cm-aurora],[data-p7-theme=cm-terracotta])
+ body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate]:is([data-p7-theme=cm-ocean],[data-p7-theme=cm-pitlane],[data-p7-theme=cm-stone],[data-p7-theme=cm-aurora],[data-p7-theme=cm-terracotta],[data-p7-theme=cm-app-ice])
   #cockpit>.auto-stage[data-cm-grid]>.auto-media[data-no-selected-media=true] .auto-transport button[data-auto-action=play]{
   min-block-size:44px;min-inline-size:44px;
  }
- body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate]:is([data-p7-theme=cm-ocean],[data-p7-theme=cm-pitlane],[data-p7-theme=cm-stone],[data-p7-theme=cm-aurora],[data-p7-theme=cm-terracotta])
+ body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate]:is([data-p7-theme=cm-ocean],[data-p7-theme=cm-pitlane],[data-p7-theme=cm-stone],[data-p7-theme=cm-aurora],[data-p7-theme=cm-terracotta],[data-p7-theme=cm-app-ice])
   #cockpit>.auto-stage[data-cm-grid]>.auto-media[data-no-selected-media=true] :is(.precision-seek:disabled,.auto-transport>button:not([data-auto-action=play]):disabled){
   display:none!important;
  }
@@ -1263,4 +1263,37 @@ body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carma
  --cm-tick-paint:repeating-conic-gradient(from 268deg at 50% 94%,transparent 0 4.4deg,#a5bfd7 4.4deg 5deg);
  --cm-tick-mask:radial-gradient(ellipse 49% 91% at 50% 94%,transparent 86%,#000 87% 93%,transparent 94%),conic-gradient(from 268deg at 50% 94%,#000 0 184deg,transparent 185deg);
  padding-block-start:clamp(5px,2vmin,12px);
+}
+
+/* Ice and Stone use a distinct finish on each stock surface. Keep live
+   map renderers, custom cards, and user-selected paper outside these rules. */
+@media(orientation:portrait){
+ body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-app-ice][data-p7-mode=light]
+ #cockpit>.auto-stage[data-cm-grid][data-cm-paper]>.auto-media:not(.autohome-slot-custom){background:#f2f3f4!important}
+body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-app-ice][data-p7-mode=light]
+ #cockpit>.auto-stage[data-cm-grid][data-cm-paper]>.pro-home-open-map{background:#f1f1ee!important}
+ body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-app-ice][data-p7-mode=light]
+  #cockpit>.auto-stage[data-cm-grid][data-cm-paper]>.precision-home-clock:not(.autohome-slot-custom){background:#f4f9f9!important}
+ body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-app-ice][data-p7-mode=light]
+  #cockpit>.auto-stage[data-cm-grid][data-cm-paper]>.auto-vehicle:not(.autohome-slot-custom){background:#f5f5f6!important}
+ body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-app-ice][data-p7-mode=light]
+  #cockpit>.auto-stage[data-cm-grid][data-cm-paper]>[data-reference-card=weather]{background:#f7f6f1!important}
+ body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-app-ice][data-p7-mode=light]
+  #cockpit>.auto-stage[data-cm-grid][data-cm-paper]>[data-reference-card=prayer]{background:#f2f4f6!important}
+}
+body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-stone][data-p7-mode=dark-blue]
+ #cockpit>.auto-stage[data-cm-grid][data-cm-paper]>.pro-home-open-map>.pro-home-map-art{background:#23292f;opacity:1}
+@media(orientation:landscape){
+ body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-stone][data-p7-mode=dark-blue]
+  #cockpit>.auto-stage[data-cm-grid][data-cm-paper]>.precision-home-clock:not(.autohome-slot-custom){background:#282f30!important}
+ body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-stone][data-p7-mode=dark-blue]
+  #cockpit>.auto-stage[data-cm-grid][data-cm-paper]>[data-reference-card=weather]{background:#282c2a!important}
+ body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-stone][data-p7-mode=dark-blue]
+  #cockpit>.auto-stage[data-cm-grid][data-cm-paper]>.auto-media:not(.autohome-slot-custom){background:#2d3436!important}
+}
+@media(orientation:portrait){
+ body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-stone][data-p7-mode=dark-blue]
+  #cockpit>.auto-stage[data-cm-grid][data-cm-paper]>[data-reference-card=weather]{background:#343533!important}
+ body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-stone][data-p7-mode=dark-blue]
+  #cockpit>.auto-stage[data-cm-grid][data-cm-paper]>.auto-media:not(.autohome-slot-custom){background:#292e2e!important}
 }

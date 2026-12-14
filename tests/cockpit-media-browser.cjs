@@ -26,7 +26,7 @@ const server=http.createServer((req,res)=>{
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   const url='http://127.0.0.1:'+server.address().port+'/cockpit/index.html?mode='+mode;
   const carmateTheme=process.env.TABLOH_CARMATE_MEDIA_THEME||'cm-app-carmate';
-  assert.match(carmateTheme,/^cm-(app-carmate|ocean|pitlane|stone|lagoon|aurora|terracotta|alpine)$/);
+  assert.match(carmateTheme,/^cm-(app-carmate|app-ice|ocean|pitlane|stone|lagoon|aurora|terracotta|alpine)$/);
   if(carmate)await page.addInitScript(theme=>localStorage.setItem('3al-tabloh:appearance-active:v1',JSON.stringify({
    version:1,surfaces:{autohome:{version:1,surface:'autohome',theme,display:'dark-blue',layout:'carmate'}}
   })),carmateTheme);
