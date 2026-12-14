@@ -302,9 +302,11 @@
   doc.addEventListener('tabloh-autohome-card-layout-changed',()=>referenceWidgets(body.dataset.proHomeLayout));
   const status=make('p','pro-home-feedback');status.setAttribute('role','status');settings.prepend(status);
   function paintReferenceGrid(id){
-   const theme=root.TablohAppearanceRuntime?.current('autohome')?.appearance?.theme;
+   const appearance=root.TablohAppearanceRuntime?.current('autohome')?.appearance;
+   const theme=appearance?.theme;
    const layout=id==='carmate'&&Object.hasOwn(referenceLayouts,theme)?referenceLayouts[theme]:null;
    stage.toggleAttribute('data-cm-grid',!!layout);
+   stage.toggleAttribute('data-cm-paper',!!layout&&appearance.background==='none'&&appearance.performance!=='performance');
    const meter=layout?referenceMeter(theme):null;
    if(meter)vehicleSpeed.dataset.referenceMeter=meter;
    else delete vehicleSpeed.dataset.referenceMeter;

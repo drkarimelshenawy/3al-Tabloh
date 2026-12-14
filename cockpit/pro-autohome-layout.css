@@ -350,6 +350,21 @@ body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carma
  background:radial-gradient(ellipse at 12% 18%,color-mix(in srgb,var(--p7-accent) 22%,transparent),transparent 62%),
   radial-gradient(ellipse at 82% 75%,color-mix(in srgb,var(--p7-edge) 26%,transparent),transparent 68%),var(--p7-bg);
 }
+/* Local, procedural material only; do not substitute for a personal wallpaper.
+   The legacy Lounge/Studio pseudo backdrop remains owned by those modes. */
+body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-mode=dark-blue] #cockpit>.auto-stage[data-cm-paper]::before{
+ content:"";display:block;position:absolute;inset:0;height:auto;z-index:-1;pointer-events:none;
+ background:
+  radial-gradient(ellipse at 7% 106%,color-mix(in srgb,var(--p7-edge) 65%,#b66549),transparent 51%),
+  radial-gradient(ellipse at 103% -7%,color-mix(in srgb,var(--p7-accent) 50%,#5a52b5),transparent 72%),
+  linear-gradient(167deg,var(--p7-bg) 16%,color-mix(in srgb,var(--p7-accent) 30%,var(--p7-bg)) 61%,var(--p7-bg));
+}
+body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-mode=light] #cockpit>.auto-stage[data-cm-paper]::before{
+ content:"";display:block;position:absolute;inset:0;height:auto;z-index:-1;pointer-events:none;
+ background:radial-gradient(ellipse at 100% 2%,color-mix(in srgb,var(--p7-accent) 25%,var(--p7-surface)),transparent 66%),
+  linear-gradient(160deg,var(--p7-bg),var(--p7-surface));
+}
+body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-mode=amoled] #cockpit>.auto-stage[data-cm-paper]::before{display:none}
 body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate] #cockpit .auto-stage>.pro-home-reference-card{
  container-type:size;
 }
