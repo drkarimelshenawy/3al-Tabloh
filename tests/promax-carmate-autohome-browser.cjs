@@ -25,8 +25,15 @@ const server=http.createServer(async(req,res)=>{
   for(const key of Object.keys(referenceLayouts).filter(key=>key!=='cm-app-carmate')){
    cases.push({w:541,h:902,lang:'ar',theme:key.slice(3),mini:true},{w:810,h:398,lang:'ar',theme:key.slice(3),mini:false});
   }
-  if(paperOverride){assert.match(paperOverride,/^(personal|performance|amoled)$/);assert.ok(referenceLayouts['cm-'+paperTheme]);cases.splice(0,cases.length,{...cases[1],theme:paperTheme});}
-  if(clockFixture)cases.splice(0,cases.length,{...cases[0],checkExpiry:false},{...cases[3]});
+  if(paperOverride){assert.match(paperOverride,/^(personal|performance|amoled)$/);assert.ok(referenceLayouts['cm-'+paperTheme]);cases.splice(0,cases.length,{...cases[process.env.TABLOH_PAPER_WIDE==='1'?2:1],theme:paperTheme});}
+  const clockTheme=process.env.TABLOH_CARMATE_THEME||'app-carmate';
+  if(clockFixture){
+   if(clockTheme==='app-carmate')cases.splice(0,cases.length,{...cases[0],checkExpiry:false},{...cases[3]});
+   else{
+    assert.ok(['app-cockpit','summit'].includes(clockTheme));
+    cases.splice(0,cases.length,{...cases[2],lang:'en',theme:clockTheme});
+   }
+  }
   if(prayerFixture)cases.splice(0,cases.length,{...cases[1]},{...cases[2]});
   if(weatherFixture)cases.splice(0,cases.length,{...cases[1]},{...cases[2]});
   const onlyTheme=process.env.TABLOH_CARMATE_THEME||'';
@@ -89,10 +96,28 @@ const server=http.createServer(async(req,res)=>{
    }
    assert.equal(await page.locator('[data-reference-card=prayer] .autohome-prayer-card').count(),1);
    const clock=page.locator('.precision-home-clock');
+   if(w>h&&['app-cockpit','summit'].includes(theme)){
+    const sizes=await clock.evaluate(el=>{
+     const digital=el.querySelector('#time'),analog=el.querySelector('.pro-home-analog');
+     return {text:digital.textContent,client:digital.clientWidth,scroll:digital.scrollWidth,digital:digital.getBoundingClientRect().x,analog:analog.getBoundingClientRect().x};
+    });
+    assert.ok(sizes.client>0&&sizes.scroll<=sizes.client+1,'the reference digital time must not cut off: '+JSON.stringify(sizes));
+    assert.ok(theme==='app-cockpit'?sizes.digital<sizes.analog:sizes.digital>sizes.analog,'keep the analog face on its reference side');
+   }
    const stage=page.locator('.auto-stage[data-cm-grid]');
    const metrics=await stage.evaluate(e=>({cols:getComputedStyle(e).gridTemplateColumns.split(/\s+/).map(parseFloat),width:e.clientWidth,scroll:e.scrollWidth}));
    assert.equal(metrics.cols.length,12,'reference tracks may not fall into implicit columns');
-   assert.ok(metrics.cols.every(w=>w>0)&&Math.max(...metrics.cols)-Math.min(...metrics.cols)<1,
+   assert.ok(metrics.cols.every(w=>w>0),'reference tracks cannot collapse into implicit zero-width columns');
+   if(w>h&&['app-cockpit','summit'].includes(theme)){
+    const groups=theme==='app-cockpit'?[3,5,4]:[4,4,4], expectedShare=theme==='app-cockpit'?.205:.257;
+    const total=metrics.cols.reduce((x,y)=>x+y,0);
+    const left=metrics.cols.slice(0,groups[0]).reduce((x,y)=>x+y,0)/total;
+    assert.ok(Math.abs(left-expectedShare)<.01,theme+' must match the reference utility bay width: '+left);
+    for(let i=0,start=0;i<groups.length;start+=groups[i++]){
+     const band=metrics.cols.slice(start,start+groups[i]);
+     assert.ok(Math.max(...band)-Math.min(...band)<1,theme+' bay uses explicit proportional tracks');
+    }
+   }else assert.ok(Math.max(...metrics.cols)-Math.min(...metrics.cols)<1,
     theme+' must have twelve equally sized tracks, not six overridden plus implicit ones: '+metrics.cols.join(','));
    assert.equal(await stage.getAttribute('data-cm-paper'),['personal','performance'].includes(paperOverride)?null:'');
    const surfacePaper=await stage.evaluate(el=>{
@@ -106,6 +131,11 @@ const server=http.createServer(async(req,res)=>{
    }else{
     assert.doesNotMatch(surfacePaper.image,/carmate-ocean-paper\.svg/,'personal, performance and AMOLED keep their original paper behavior');
     if(!paperOverride)assert.ok(surfacePaper.image.includes('radial-gradient(')&&!surfacePaper.image.includes('url('),'other themes keep their own procedural paper');
+   }
+   if(w>h&&['app-cockpit','summit'].includes(theme)){
+    const paint=theme==='app-cockpit'?/rgb\(209, 109, 72\)/:/rgb\(117, 141, 193\)/;
+    if(!paperOverride&&display==='dark-blue')assert.match(surfacePaper.image,paint);
+    else assert.doesNotMatch(surfacePaper.image,paint,'theme paper must not replace personal, performance or AMOLED');
    }
    if(theme==='ocean'&&w<h){
     const height=await stage.evaluate(e=>e.clientHeight);
@@ -167,6 +197,10 @@ const server=http.createServer(async(req,res)=>{
     assert.equal(palette.edge,palette.rootEdge,'interactive controls retain their border token');
    }else assert.equal(palette.matte,'');
 
+   if(w<h&&theme==='summit'){
+    const hgt=await stage.evaluate(el=>el.clientHeight);
+    assert.ok(boxes[6].height/hgt>.18&&boxes[6].height/hgt<.24,'the bottom bay matches its reference weight');
+   }
    if(theme==='app-carmate'&&w<h){
     const height=await stage.evaluate(e=>e.clientHeight);
     assert.ok(boxes[0].height/height>.15&&boxes[0].height/height<.21,'default portrait uses the reference short header');

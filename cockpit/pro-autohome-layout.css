@@ -882,3 +882,98 @@ body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate]:is([data-
   display:none!important;
  }
 }
+
+/* App Cockpit and Summit share card locations, not identical column widths.
+   Keep twelve explicit tracks so the clock and utility bay cannot swell. */
+@media(orientation:landscape){
+ body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-app-cockpit] #cockpit>.auto-stage[data-cm-grid]{
+  grid-template-columns:repeat(3,minmax(0,.82fr)) repeat(5,minmax(0,1.03fr)) repeat(4,minmax(0,1.09fr))!important;
+ }
+ body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-summit] #cockpit>.auto-stage[data-cm-grid]{
+  grid-template-columns:repeat(4,minmax(0,.77fr)) repeat(4,minmax(0,1.06fr)) repeat(4,minmax(0,1.17fr))!important;
+ }
+}
+@media(orientation:portrait){
+ body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-summit] #cockpit>.auto-stage[data-cm-grid]{
+  gap:clamp(4px,1.5vmin,9px);
+  grid-template-rows:repeat(2,minmax(0,.9fr)) repeat(4,minmax(0,.8fr)) repeat(4,minmax(0,.7fr)) repeat(2,minmax(0,1.13fr))!important;
+ }
+}
+@media(orientation:landscape){
+body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-mode=dark-blue][data-p7-theme=cm-app-cockpit]
+ #cockpit>.auto-stage[data-cm-grid][data-cm-paper]{
+ --p7-surface:#1a1a23;--cm-panel-ink:#423645;
+ --cm-panel-top:#211e2cf4;--cm-panel-low:#15171df8;
+}
+body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-mode=dark-blue][data-p7-theme=cm-app-cockpit]
+ #cockpit>.auto-stage[data-cm-grid][data-cm-paper]::before{
+ background:radial-gradient(ellipse at 24% 58%,#d16d48,transparent 52%),
+  radial-gradient(ellipse at 72% 18%,#8c648b,transparent 60%),
+  linear-gradient(160deg,#37334e,#ad684d 56%,#241e28);
+}
+}
+body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-mode=dark-blue][data-p7-theme=cm-summit]
+ #cockpit>.auto-stage[data-cm-grid][data-cm-paper]{
+ --p7-surface:#192c49;--p7-accent:#73d3d7;--cm-panel-ink:#52748d;
+ --cm-panel-top:#192e4cf4;--cm-panel-low:#13233ef8;
+}
+body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-mode=dark-blue][data-p7-theme=cm-summit]
+ #cockpit>.auto-stage[data-cm-grid][data-cm-paper]::before{
+ background:radial-gradient(ellipse at 12% 86%,#82615d,transparent 62%),
+  radial-gradient(ellipse at 70% 2%,#758dc1,transparent 65%),
+  linear-gradient(155deg,#5576bb,#4d5b87 54%,#766997 100%);
+}
+body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-mode=dark-blue][data-p7-theme=cm-summit]
+ #cockpit>.auto-stage[data-cm-grid][data-cm-paper]>:is(.auto-vehicle,.auto-media,.precision-home-clock,.auto-nav,.ah-reference-shortcuts,.pro-home-reference-card,.pro-home-open-map):not(.autohome-slot-custom){
+ background:linear-gradient(155deg,var(--cm-panel-top),var(--cm-panel-low));
+ border-color:var(--cm-panel-ink)!important;
+}
+@media(orientation:landscape){
+body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-mode=dark-blue][data-p7-theme=cm-app-cockpit]
+ #cockpit>.auto-stage[data-cm-grid][data-cm-paper]>:is(.auto-vehicle,.auto-media,.precision-home-clock,.auto-nav,.ah-reference-shortcuts,.pro-home-reference-card,.pro-home-open-map):not(.autohome-slot-custom){
+ background:linear-gradient(155deg,var(--cm-panel-top),var(--cm-panel-low));
+ border-color:var(--cm-panel-ink)!important;
+}
+}
+
+body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-mode=dark-blue][data-p7-theme=cm-summit]
+ #cockpit>.auto-stage[data-cm-grid][data-cm-paper]>:is(.auto-vehicle,.auto-media,.precision-home-clock,.auto-nav,.ah-reference-shortcuts,.pro-home-reference-card,.pro-home-open-map):not(.autohome-slot-custom){
+ border-radius:clamp(17px,6.6vmin,39px);
+}
+
+/* Scale the actual clock against the narrower utility bay. In App Cockpit
+   the analog face belongs on the right; Summit keeps it on the left. */
+@media(orientation:landscape){
+ body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate]:is([data-p7-theme=cm-app-cockpit],[data-p7-theme=cm-summit])
+  #cockpit>.auto-stage[data-cm-grid]>.precision-home-clock:not(.autohome-slot-custom){
+  container-type:inline-size;grid-template-rows:auto auto auto;gap:3px;
+ }
+ body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate]:is([data-p7-theme=cm-app-cockpit],[data-p7-theme=cm-summit])
+  #cockpit>.auto-stage[data-cm-grid]>.precision-home-clock:not(.autohome-slot-custom) #time{
+  font-size:clamp(13px,min(19.5cqi,8.6vmin),36px);
+ }
+ body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate]:is([data-p7-theme=cm-app-cockpit],[data-p7-theme=cm-summit])
+  #cockpit>.auto-stage[data-cm-grid]>.precision-home-clock[data-pro-clock-seconds]:not(.autohome-slot-custom) #time{
+  font-size:clamp(10px,min(10.3cqi,5vmin),25px);
+ }
+ body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate]:is([data-p7-theme=cm-app-cockpit],[data-p7-theme=cm-summit])
+  #cockpit>.auto-stage[data-cm-grid]>.precision-home-clock>.pro-home-analog{
+  inline-size:clamp(21px,min(23cqi,9vmin),42px);grid-row:1/4;
+ }
+ body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate]:is([data-p7-theme=cm-app-cockpit],[data-p7-theme=cm-summit])
+  #cockpit>.auto-stage[data-cm-grid]>.precision-home-clock> .pro-home-secondary-clock{
+  grid-area:3/2;font-size:clamp(8px,6.8cqi,12px);white-space:nowrap;
+ }
+ body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-app-cockpit]
+  #cockpit>.auto-stage[data-cm-grid]>.precision-home-clock:not(.autohome-slot-custom){
+  grid-template-columns:minmax(0,1fr) auto;justify-items:start;
+ }
+ body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-app-cockpit]
+  #cockpit>.auto-stage[data-cm-grid]>.precision-home-clock>:is(#time,#today,.pro-home-secondary-clock){
+  grid-column:1;
+ }
+ body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-app-cockpit]
+  #cockpit>.auto-stage[data-cm-grid]>.precision-home-clock>.pro-home-analog{
+  grid-column:2;
+ }
+}
