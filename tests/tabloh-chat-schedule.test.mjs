@@ -17,3 +17,9 @@ test('disabling expense writes discards unconfirmed and queued requests',()=>{
  const token='b'.repeat(43),actor={actorId:'456'},code=api.start(token).code;links.claim({actor,code});api.confirm(token,'456',true);api.sync(token,{vehicleId:'v',label:'Car',reports:{vehicles:'Car',status:'OK'}});
  const c={...links.resolve(actor),actor,eventId:'1',currency:'EGP',amount:10,description:'test'};const p=intents.prepare(c);assert.ok(p);assert.equal(intents.commit({...c,code:p.code}).status,'queued');api.preferences(token,{notify:false,write:false});assert.equal(api.pending(token).length,0);assert.equal(intents.commit({...c,code:p.code}),null);
 });
+
+test('queued notices do not survive vehicle switching or resolved urgent count',()=>{
+ let s=initialState(),i=0,t=Date.parse('2026-12-18T07:00:00Z');const {api,links}=createState({tx:fn=>{const c=structuredClone(s);const r=fn(c);s=c;return r;},random:n=>String(++i).padStart(n===32?43:32,'x'),hash:x=>'h'+x,clock:()=>t});
+ const token='c'.repeat(43),actor={actorId:'789'},code=api.start(token).code;links.claim({actor,code});api.confirm(token,'789',false);
+ api.preferences(token,{notify:true,digest:'daily',digestHour:9});const snap={vehicleId:'v1',label:'Car',reports:{vehicles:'Car',status:'OK',reports:'100 EGP'},urgent:2};api.sync(token,snap);assert.ok(api.peek().notice);api.schedule();t+=1000;api.sync(token,{...snap,urgent:0});assert.ok(api.peek().digest);api.sync(token,{...snap,vehicleId:'v2',urgent:0});assert.equal(api.peek(),null);
+});

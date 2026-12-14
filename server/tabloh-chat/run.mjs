@@ -11,6 +11,8 @@ const origin=new URL(process.env.TABLOH_APP_ORIGIN||'https://invalid.invalid');
 if(origin.protocol!=='https:'||origin.origin!==process.env.TABLOH_APP_ORIGIN)throw Error('Set exact HTTPS TABLOH_APP_ORIGIN');
 const dir=resolve(process.env.TABLOH_STATE_DIR||'./tabloh-chat-state');mkdirSync(dir,{recursive:true,mode:0o700});
 const file=join(dir,'state.json'),lock=join(dir,'instance.lock');const fd=openSync(lock,'wx',0o600);writeFileSync(fd,String(process.pid));closeSync(fd);
+// Only this process created the lock; release it on normal startup failure or shutdown.
+process.once('exit',()=>{try{unlinkSync(lock);}catch{}});
 let state;try{state=JSON.parse(readFileSync(file,'utf8'));}catch(e){if(e.code!=='ENOENT')throw e;state=initialState();}
 function tx(fn){const copy=structuredClone(state),value=fn(copy),data=JSON.stringify(copy);if(data!==JSON.stringify(state)){const temp=file+'.tmp',f=openSync(temp,'w',0o600);try{writeFileSync(f,data);fsyncSync(f);}finally{closeSync(f);}renameSync(temp,file);const d=openSync(dir,'r');try{fsyncSync(d);}finally{closeSync(d);}state=copy;}return value;}
 const {api,links,gateway,intents}=createState({tx,random:n=>randomBytes(n).toString('base64url'),hash:s=>createHash('sha256').update(s).digest('hex')});
@@ -59,4 +61,4 @@ server.requestTimeout=15000;server.headersTimeout=10000;
 const me=await telegram('getMe',{});if(me.username?.toLowerCase()!=='tablohchatbot')throw Error('Unexpected bot identity');
 const webhook=await telegram('getWebhookInfo',{});if(webhook.url)throw Error('Remove existing webhook explicitly before polling');
 server.listen(Number(process.env.PORT||8788),'127.0.0.1',()=>{console.log('Tabloh Chat local gateway listening');void poll();});
-for(const sig of ['SIGINT','SIGTERM'])process.on(sig,()=>{running=false;server.close(()=>{try{unlinkSync(lock);}catch{}process.exit(0);});});
+for(const sig of ['SIGINT','SIGTERM'])process.on(sig,()=>{running=false;server.close(()=>{process.exit(0);});});
