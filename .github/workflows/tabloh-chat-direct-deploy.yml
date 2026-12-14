@@ -1,0 +1,52 @@
+name: Tabloh Chat direct deployment
+on:
+  push:
+    branches: ['review/altabloh-tabloh-chat-integration']
+    paths: ['server/tabloh-chat/**', 'tests/tabloh-chat-*.test.mjs', '.github/workflows/tabloh-chat-direct-deploy.yml']
+permissions:
+  contents: read
+concurrency:
+  group: tabloh-chat-direct-deploy
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Test Tabloh Chat
+        run: node --test tests/tabloh-chat-*.test.mjs
+      - name: Verify Worker bundle without deploying
+        working-directory: server/tabloh-chat
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+        run: npx --yes wrangler@4 deploy --config wrangler.toml --dry-run --outdir "$RUNNER_TEMP/tabloh-chat"
+  deploy:
+    needs: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Deploy existing Worker if authorized
+        working-directory: server/tabloh-chat
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.TABLOH_CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ec32544909cda91060f2db1f027e2e61
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::notice::Deployment not attempted: TABLOH_CLOUDFLARE_API_TOKEN repository secret missing."
+            echo 'Verified only; not deployed. Add the scoped repository secret and rerun this job.' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          npx --yes wrangler@4 deploy --config wrangler.toml
