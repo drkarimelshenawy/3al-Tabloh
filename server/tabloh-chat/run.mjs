@@ -51,7 +51,7 @@ const server=createServer(async(req,res)=>{
  const auth=/^Bearer ([A-Za-z0-9_-]{43})$/.exec(req.headers.authorization||'');if(!auth)return respond(401,{error:'unauthorized'});
  if(limited('device:'+createHash('sha256').update(auth[1]).digest('hex')))return respond(429,{error:'rate-limit'});
  try{let chunks=[],size=0;for await(const part of req){size+=part.length;if(size>24000){res.writeHead(413);res.end();return;}chunks.push(part);}const b=JSON.parse(Buffer.concat(chunks).toString('utf8')||'{}'),k=auth[1],p=req.url.slice('/tabloh-chat-api/'.length);
- let out;switch(p){case 'start':out=api.start(k);break;case 'status':out=api.status(k);break;case 'confirm':out=api.confirm(k,b.actorId,b.write);break;case 'preferences':out=api.preferences(k,b);break;case 'sync':out=api.sync(k,b);break;case 'pending':out=api.pending(k);break;case 'ack':out=api.ack(k,b.id,b.status);break;case 'revoke':out=api.revoke(k);break;default:return respond(404,{error:'not-found'});}return respond(200,out);
+ let out;switch(p){case 'start':out=api.start(k);break;case 'status':out=api.status(k);break;case 'confirm':out=api.confirm(k,b.actorId,b.write,b.serviceWrite);break;case 'preferences':out=api.preferences(k,b);break;case 'sync':out=api.sync(k,b);break;case 'pending':out=api.pending(k);break;case 'ack':out=api.ack(k,b.id,b.status);break;case 'revoke':out=api.revoke(k);break;default:return respond(404,{error:'not-found'});}return respond(200,out);
  }catch(e){return respond(e.message==='unauthorized'?401:400,{error:'request-failed'});}
 });
 server.requestTimeout=15000;server.headersTimeout=10000;

@@ -104,5 +104,30 @@ globalThis.createTablohDataServices=({database,stores,uid,now})=>{
  guard(tx,row.vehicleId,()=>{ss.get(key).onsuccess=e=>{const old=e.target.result;if(old){if(old.value?.rowId!==row.id||old.value?.vehicleId!==row.vehicleId)return fail(tx,"chat-receipt-conflict");return;}es.get(row.id).onsuccess=q=>{if(q.target.result)return fail(tx,"chat-row-conflict");es.add(row);ss.add({id:key,value:{rowId:row.id,vehicleId:row.vehicleId},updatedAt:now()});};};});
  return done.then(()=>row.id);
 }
- return Object.freeze({applyChatExpense,complete,fail,guard,purgeRetiredSettings,odometerStores,recordOdometer,put,list,snapshot,vehicleRows,active,document,deleteVehicle,removeAttachment,restore,commitDriveSync,expense,editOdometer,deleteDocument});
+ async function applyChatService(item){
+  const kind=item?.kind,id=item?.id,vehicleId=item?.vehicleId,odo=item?.odometer,t=item?.createdAt;
+  if(!["refuel","repair"].includes(kind)||!/^[A-Za-z0-9_-]{32}$/.test(id||"")||typeof vehicleId!=="string"||!Number.isSafeInteger(odo)||odo<0||odo>9999999||!TablohCore.validDate(t)||Date.parse(t)>Date.now()+30000)throw Error("invalid-chat-service");
+  const money=n=>typeof n==="number"&&Number.isFinite(n)&&n>=0&&n<=9999999.99&&Math.abs(n*100-Math.round(n*100))<1e-5;
+  const round=n=>Math.round(n*100)/100,base="chat-"+id,expenseId=base+"-cost";
+  let row,expense,name,source;
+  if(kind==="refuel"){
+   const types={80:"بنزين 80",92:"بنزين 92",95:"بنزين 95",diesel:"سولار",cng:"غاز طبيعي",ev:"كهرباء"};
+   const q=item.quantity,p=item.price,code=item.fuelCode;
+   if(!Object.hasOwn(types,code)||!Number.isFinite(q)||q<=0||q>100000||!money(p)||(!p&&code!=="ev")||!money(round(q*p))||round(q*p)!==item.amount||(item.amount===0&&!(code==="ev"&&p===0)))throw Error("invalid-chat-fuel");
+   const unit=code==="cng"?"m3":code==="ev"?"kWh":"L",type=types[code];
+   row={id:base,vehicleId,recordedAt:t,odometer:odo,fuelType:type,entryMode:unit==="L"?"liters":"quantity",...(unit==="L"?{liters:q,pricePerLiter:p}:{quantity:q,quantityUnit:unit,pricePerUnit:p}),total:item.amount,isFull:false,station:"",notes:""};
+   name="fuelEntries";source="fuel";expense={id:expenseId,vehicleId,recordedAt:t,category:"وقود",amount:item.amount,odometer:odo,description:type+" • "+q+" "+unit,source,sourceRef:base,auto:true};
+  }else{
+   if(!money(item.partsCost)||!money(item.laborCost)||!money(item.amount)||round(item.partsCost+item.laborCost)!==item.amount||typeof item.description!=="string"||!item.description.trim()||item.description.length>100)throw Error("invalid-chat-repair");
+   row={id:base,visitId:base,vehicleId,recordedAt:t,odometer:odo,type:item.description.trim(),maintenanceKind:"repair",status:"completed",partsCost:item.partsCost,laborCost:item.laborCost,total:item.amount,place:"",notes:"",attachments:[],receiptData:null,recurrenceMode:"none",nextKm:null,nextDueOdometer:null,nextMonths:null,nextDueDate:null};
+   name="maintenanceEntries";source="maintenance";expense={id:expenseId,vehicleId,recordedAt:t,category:"صيانة",amount:item.amount,odometer:odo,description:row.type,source,sourceRef:base,auto:true};
+  }
+  TablohCore.validateRow(name,row);if(item.amount>0)TablohCore.validateRow("expenseEntries",expense);
+  const tx=database().transaction([...odometerStores,"settings"],"readwrite"),done=complete(tx),ss=tx.objectStore("settings"),key="chatReceipt:"+id;
+  guard(tx,vehicleId,vehicle=>{ss.get(key).onsuccess=e=>{const existing=e.target.result;if(existing){if(existing.value?.rowId!==base||existing.value?.vehicleId!==vehicleId||existing.value?.kind!==kind)return fail(tx,"chat-receipt-conflict");return;}
+   if(odo<Number(vehicle.currentOdometer)||(kind==="refuel"&&vehicle.vehicleKind==="scooter_electric"&&item.fuelCode!=="ev"))return fail(tx,"chat-vehicle-conflict");
+   const target=tx.objectStore(name);target.get(base).onsuccess=q=>{if(q.target.result)return fail(tx,"chat-row-conflict");target.add(row);if(item.amount>0)tx.objectStore("expenseEntries").add(expense);recordOdometer(tx,vehicleId,odo,source,t);ss.add({id:key,value:{rowId:base,vehicleId,kind},updatedAt:now()});};
+  };});await done;return base;
+ }
+ return Object.freeze({applyChatService,applyChatExpense,complete,fail,guard,purgeRetiredSettings,odometerStores,recordOdometer,put,list,snapshot,vehicleRows,active,document,deleteVehicle,removeAttachment,restore,commitDriveSync,expense,editOdometer,deleteDocument});
 };
