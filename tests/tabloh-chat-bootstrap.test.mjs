@@ -11,3 +11,12 @@ test('bootstrap verifies bot and registers only its own webhook',async()=>{
  assert.equal((await reconcileWebhook({...args,call:async()=>({is_bot:true,username:'WrongBot'})})).status,'wrong-bot');
  assert.equal((await reconcileWebhook({...args,call:async()=>{throw Error('secret must not be returned')}})).status,'telegram-unavailable');
 });
+
+test('diagnostics identify failure stage and redact exception text',async()=>{
+ const args={url:'https://example.invalid/hook',secret:'s'.repeat(64),fingerprint:'f',now:123};
+ for(const stage of ['getMe','getWebhookInfo','setWebhook','verifyWebhook']){
+  let infos=0;
+  const call=async(method)=>{const current=method==='getWebhookInfo'&&++infos>1?'verifyWebhook':method;if(current===stage)throw Object.assign(Error('never expose token'),{telegramCode:401});if(method==='getMe')return {is_bot:true,username:'TablohChatBot'};if(method==='getWebhookInfo')return {url:''};return true;};
+  const out=await reconcileWebhook({...args,call});assert.equal(out.status,'telegram-unavailable');assert.deepEqual(out.detail,{stage,reason:'telegram-http',code:401});assert.equal(JSON.stringify(out).includes('never expose'),false);
+ }
+});

@@ -15,7 +15,8 @@ const hookSecret=env=>env.TABLOH_WEBHOOK_SECRET||createHmac('sha256',env.TABLOH_
 const fingerprint=env=>sha(env.TABLOH_BOT_TOKEN+'\n'+hookSecret(env)+'\n'+env.TABLOH_PUBLIC_ORIGIN);
 async function telegramCall(env,method,body){
  const r=await fetch('https://api.telegram.org/bot'+env.TABLOH_BOT_TOKEN+'/'+method,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),redirect:'error',signal:AbortSignal.timeout(8000)});
- const x=await r.json();if(!r.ok||x.ok!==true)throw Error('telegram-unavailable');return x.result;
+ let x;try{x=await r.json();}catch{if(!r.ok)throw Object.assign(Error('telegram-http'),{telegramCode:r.status});throw Error('invalid-response');}
+ if(!r.ok||x.ok!==true)throw Object.assign(Error('telegram-http'),{telegramCode:Number.isInteger(x?.error_code)?x.error_code:r.status});return x.result;
 }
 export default {
  async fetch(request,env){
@@ -89,7 +90,8 @@ export class ChatState extends DurableObject{
   if(!configured(env)||env.TABLOH_ENABLED!=='true')return json({error:'disabled'},503);
   if(path==='/_health'){
    const m=await this.ctx.storage.get('bootstrap-v1'),status=m?.fingerprint===fingerprint(env)?m.status:'initializing';
-   return json({service:'tabloh-chat',status},status==='ready'?200:503);
+   const current=m?.fingerprint===fingerprint(env)?m:null;
+   return json({service:'tabloh-chat',status,checkedAt:current?.checkedAt??null,...(current?.detail?{detail:current.detail}:{})},status==='ready'?200:503);
   }
   if(path==='/_tick'){const status=await this.reconcile();if(status==='ready')await this.drain();return json({ok:status==='ready'});}
   if(path==='/tabloh-chat-webhook'){
