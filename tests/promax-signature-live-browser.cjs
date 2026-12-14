@@ -13,7 +13,7 @@ const server=http.createServer(async(req,res)=>{
  let browser;
  try{
   browser=await chromium.launch({headless:true,executablePath:process.env.TABLOH_CHROMIUM_EXECUTABLE,args:['--no-sandbox']});
-  for (const theme of ['signature','luxury','motorsport','future','minimal','retro']) for(const [w,h,lang] of [[390,844,'ar'],[1152,634,'en'],...(['signature','luxury','retro','future'].includes(theme)?[[320,690,'ar'],[740,360,'en']]:[])]){
+  for (const theme of ['signature','luxury','motorsport','future','minimal','retro']) for(const [w,h,lang] of [[390,844,'ar'],[1152,634,'en'],...(['signature','luxury','retro','future','motorsport'].includes(theme)?[[320,690,'ar'],[740,360,'en']]:[])]){
    const page=await browser.newPage({viewport:{width:w,height:h},serviceWorkers:'block',reducedMotion:'reduce'});
    await page.route('**/*', r=>r.request().url().startsWith(origin)?r.continue():r.abort());
    await page.addInitScript(({lang,theme})=>{
@@ -38,7 +38,22 @@ const server=http.createServer(async(req,res)=>{
     assert.ok(clip.startsWith('polygon(')&&clip===shape.clip,'Future speed and RPM share the original clipped shape');
     assert.ok(shape.lines.includes('url(')&&shape.lines===bg,'Future has two nested lines on both faces');
    }
-   if(theme==='motorsport')assert.notEqual(transform,'none','Motorsport slanted face');
+   if(theme==='motorsport'){
+    const scale=dial.locator('.drive-sport-scale'), number=dial.locator('.dial-inner b'), parts=scale.locator('.drive-sport-track i');
+    const style=await dial.evaluate(el=>getComputedStyle(el).backgroundImage);
+    assert.ok(style.includes('url(')&&style===bg,'Motorsport uses a shared sloped frame');
+    assert.equal(transform,'none','only the decoration is sloped, not the reading');
+    const [scaleBox,numberBox]=await Promise.all([scale.boundingBox(),number.boundingBox()]);
+    assert.ok(scaleBox&&numberBox&&scaleBox.y+scaleBox.height<=numberBox.y+2,'speed tracks sit above the value '+JSON.stringify([scaleBox,numberBox]));
+    assert.equal(await parts.count(),20);
+    const fill=()=>parts.evaluateAll(nodes=>nodes.reduce((sum,node)=>sum+Number(node.style.getPropertyValue('--drive-segment-fill')||0),0));
+    assert.equal(await fill(),0);
+    const report=(source,kmh)=>page.evaluate(({source,kmh})=>window.dispatchEvent(new CustomEvent('tabloh-speed',{detail:{source,kmh}})),{source,kmh});
+    await report('gps',82);assert.ok(Math.abs(await fill() - 82/240*20)<.0001);
+    assert.equal(await dial.getAttribute('data-live-gauge-ready'),'true');
+    await report('none',82);assert.equal(await fill(),0);
+    assert.equal(await dial.getAttribute('data-live-gauge-ready'),'false');
+   }
    if(theme==='retro')assert.match(bg,/rgb\(255, 241, 204\)/,'Retro ivory ring');
    if(theme==='signature'){
     const primary=await dial.evaluate(el=>({
@@ -71,9 +86,9 @@ const server=http.createServer(async(req,res)=>{
    }
    assert.equal(await dash.textContent(),'—');
    const a=await dial.boundingBox(),b=await rpm.boundingBox();
-   assert.ok(a&&b&&Math.min(a.width,b.width)>=64&&Math.min(a.height,b.height)>=(theme==='future'?54:64),'paired faces must both be visible '+JSON.stringify([a,b]));
+   assert.ok(a&&b&&Math.min(a.width,b.width)>=64&&Math.min(a.height,b.height)>=(['future','motorsport'].includes(theme)?54:64),'paired faces must both be visible '+JSON.stringify([a,b]));
    assert.ok(h>w?a.y+a.height<=b.y+1:(a.x+a.width<=b.x+1||b.x+b.width<=a.x+1),'gauge faces collide '+JSON.stringify([a,b]));
-   if(['signature','luxury','retro','future'].includes(theme)){
+   if(['signature','luxury','retro','future','motorsport'].includes(theme)){
     assert.ok(Math.abs(a.width-b.width)<=1&&Math.abs(a.height-b.height)<=1,
      theme+' reference uses two equally sized faces '+JSON.stringify([a,b]));
     assert.ok(h>w?Math.abs(a.x+a.width/2-b.x-b.width/2)<=1:Math.abs(a.y+a.height/2-b.y-b.height/2)<=1,

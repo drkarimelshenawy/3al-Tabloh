@@ -329,3 +329,69 @@ body.precision-ui[data-runtime=drive][data-p7-theme=future][data-pro-layout=digi
   height:.64rem
  }
 }
+
+/* Motorsport uses the sloped, segmented pair from the Studio reference.
+ * Only the stock speed scale is filled by the production speed renderer. */
+body.precision-ui[data-runtime=drive][data-p7-theme=motorsport][data-pro-layout=digital][data-cockpit-gauge=sport-bar] .auto-cluster .hero-tile{
+ --p7-motor-w:clamp(96px,30vmin,190px);
+ --p7-motor-h:calc(var(--p7-motor-w) * .65);
+ --p7-motor-outline:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 100' preserveAspectRatio='none'%3E%3Cpath d='M5 34L16 10L146 2L155 23' fill='none' stroke='%23de5347' stroke-width='1'/%3E%3C/svg%3E");
+ --p7-motor-bg:var(--p7-motor-outline) center / 100% 100% no-repeat,linear-gradient(145deg,var(--p7-surface),var(--p7-bg));
+ grid-template-rows:minmax(var(--p7-motor-h),1fr) auto auto;
+}
+body.precision-ui[data-runtime=drive][data-p7-theme=motorsport][data-pro-layout=digital][data-cockpit-gauge=sport-bar] .hero-tile>.precision-dial-slot{padding:0}
+body.precision-ui[data-runtime=drive][data-p7-theme=motorsport][data-pro-layout=digital][data-cockpit-gauge=sport-bar] .hero-tile :is(.dial,.pro-signature-rpm){
+ box-sizing:border-box;inline-size:var(--p7-motor-w);block-size:var(--p7-motor-h);
+ max-inline-size:100%;max-block-size:100%;aspect-ratio:auto;border-radius:3px;
+ background:var(--p7-motor-bg);border:1px solid var(--p7-edge);box-shadow:none;transform:none;
+}
+body.precision-ui[data-runtime=drive][data-p7-theme=motorsport][data-pro-layout=digital][data-cockpit-gauge=sport-bar] .hero-tile .dial-inner,
+body.precision-ui[data-runtime=drive][data-p7-theme=motorsport][data-pro-layout=digital][data-cockpit-gauge=sport-bar] .hero-tile .pro-signature-rpm{justify-items:center;align-content:start}
+body.precision-ui[data-runtime=drive][data-p7-theme=motorsport][data-pro-layout=digital][data-cockpit-gauge=sport-bar] .hero-tile .dial-inner{
+ display:grid;block-size:auto;position:absolute;inset:35% 0 0;gap:2px;
+}
+body.precision-ui[data-runtime=drive][data-p7-theme=motorsport][data-pro-layout=digital][data-cockpit-gauge=sport-bar] .hero-tile .pro-signature-rpm{position:relative;padding-block-start:calc(var(--p7-motor-h) * .35)}
+body.precision-ui[data-runtime=drive][data-p7-theme=motorsport][data-pro-layout=digital][data-cockpit-gauge=sport-bar] .hero-tile .pro-signature-rpm>:is(strong,span){transform:none}
+body.precision-ui[data-runtime=drive][data-p7-theme=motorsport][data-pro-layout=digital][data-cockpit-gauge=sport-bar] .hero-tile :is(.dial-inner b,.pro-signature-rpm strong){
+ font:italic 600 clamp(20px,5.3vmin,43px)/1 system-ui,sans-serif;
+ color:var(--p7-ink);font-variant-numeric:tabular-nums;
+}
+body.precision-ui[data-runtime=drive][data-p7-theme=motorsport][data-pro-layout=digital][data-cockpit-gauge=sport-bar] .hero-tile :is(.dial-inner span,.pro-signature-rpm span){
+ font:500 clamp(8px,2.3vmin,13px)/1.15 system-ui,sans-serif;color:var(--p7-muted);
+ transform:none;
+}
+body.precision-ui[data-runtime=drive][data-p7-theme=motorsport][data-pro-layout=digital][data-cockpit-gauge=sport-bar] .hero-tile .drive-sport-scale{
+ inset:12% 10% auto;transform:rotate(-5deg);gap:0;
+}
+body.precision-ui[data-runtime=drive][data-p7-theme=motorsport][data-pro-layout=digital][data-cockpit-gauge=sport-bar] .hero-tile .drive-sport-track{
+ height:clamp(5px,1.55vmin,10px);gap:clamp(1px,.4vmin,3px);
+ --live-gauge-accent:#ff6458;
+}
+body.precision-ui[data-runtime=drive][data-p7-theme=motorsport][data-pro-layout=digital][data-cockpit-gauge=sport-bar] .hero-tile .drive-sport-track i{transform:skewX(-16deg)}
+body.precision-ui[data-runtime=drive][data-p7-theme=motorsport][data-pro-layout=digital][data-cockpit-gauge=sport-bar] .hero-tile .drive-sport-marks{font-size:clamp(6px,1.5vmin,9px);transform:rotate(5deg)}
+body.precision-ui[data-runtime=drive][data-p7-theme=motorsport][data-pro-layout=digital][data-cockpit-gauge=sport-bar] .hero-tile .pro-signature-rpm::before{
+ position:absolute;inset:12% 10% auto;width:auto;height:clamp(5px,1.55vmin,10px);
+ background:repeating-linear-gradient(90deg,color-mix(in srgb,var(--p7-muted) 24%,transparent) 0 3.8%,transparent 3.8% 5%);
+ transform:rotate(-5deg) skewX(-16deg);pointer-events:none;
+}
+@media(orientation:portrait){
+ body.precision-ui[data-runtime=drive][data-p7-theme=motorsport][data-pro-layout=digital][data-cockpit-gauge=sport-bar] .auto-cluster .hero-tile{
+  --p7-motor-w:clamp(102px,36vmin,146px);
+  grid-template-rows:minmax(var(--p7-motor-h),1fr) minmax(var(--p7-motor-h),1fr) auto auto;
+ }
+}
+@media(orientation:portrait) and (max-width:360px){
+ body.precision-ui[data-runtime=drive][data-p7-theme=motorsport][data-pro-layout=digital][data-cockpit-gauge=sport-bar] .auto-cluster .hero-tile{--p7-motor-w:96px}
+ body.precision-ui[data-runtime=drive][data-p7-theme=motorsport][data-pro-layout=digital][data-cockpit-gauge=sport-bar] .hero-tile>.cyber-instruments{gap:2px;padding-block:1px}
+ body.precision-ui[data-runtime=drive][data-p7-theme=motorsport][data-pro-layout=digital][data-cockpit-gauge=sport-bar] .hero-tile .cyber-gauge svg{height:.64rem}
+}
+@media(orientation:landscape) and (max-height:430px){
+ body.precision-ui[data-runtime=drive][data-p7-theme=motorsport][data-pro-layout=digital][data-cockpit-gauge=sport-bar] .auto-cluster .hero-tile{
+  grid-template-columns:repeat(2,minmax(var(--p7-motor-w),1fr)) minmax(0,1.45fr);
+  grid-template-rows:auto auto;align-content:center;
+ }
+ body.precision-ui[data-runtime=drive][data-p7-theme=motorsport][data-pro-layout=digital][data-cockpit-gauge=sport-bar] .hero-tile>.precision-dial-slot{grid-area:1/1/3/2}
+ body.precision-ui[data-runtime=drive][data-p7-theme=motorsport][data-pro-layout=digital][data-cockpit-gauge=sport-bar] .hero-tile>.pro-signature-rpm{grid-area:1/2/3/3}
+ body.precision-ui[data-runtime=drive][data-p7-theme=motorsport][data-pro-layout=digital][data-cockpit-gauge=sport-bar] .hero-tile>.drive-speed-source-shortcut{grid-area:1/3;min-inline-size:0}
+ body.precision-ui[data-runtime=drive][data-p7-theme=motorsport][data-pro-layout=digital][data-cockpit-gauge=sport-bar] .hero-tile>.cyber-instruments{grid-area:2/3;min-inline-size:0}
+}
