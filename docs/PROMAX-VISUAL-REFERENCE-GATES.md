@@ -47,3 +47,9 @@ Second paired-layout sweep: Alpine, Amber, App Amber, App Cockpit, App Copper an
 ### Entire CarMate set: individual layouts and capture baseline
 
 All 32 CarMate themes now have independently transcribed positions for their portrait and landscape cards. The packaged-browser test checked 64 exact-size reference configurations plus two additional default-theme sizes. With both screenshot pairs extracted at their original dimensions, the raw initial pixel pass measured 64/64, zero at 98%. It used the corresponding light/dark mode, Arabic, fixed local clock and full card-stage crop; map, weather, vehicle and media fixture data are not identical, and no pixels were masked. The raw range was 5.73–43.18%; the default layout was 29.86% portrait and 30.49% landscape. Treat these as a visual backlog baseline, not approved same-state scores. Shapes, texts, media and permission states, backdrop artwork and native-device rendering still need work.
+
+### Meter faces and artwork intake
+
+The CarMate speed card now has its own reference family: 17 arc, 8 segmented bar, and 7 wing faces. These are static CSS geometry around the existing verified speed, not fabricated indicators. All 64 source-sized browser configurations and two additional sizes rendered the assigned dial; missing, stale, reset, and verified zero speeds remain distinct. The updated raw image scan still has zero pairs at 98%. The car and environment are not pixel-matched.
+
+An offline artwork review verified all 9 CarMate model base/mask pairs against the manifest's content hashes and fingerprinted 17 scenery WebP containers. None of the model rows declares a redistribution license. Container validity, an illustration credit, and a source link do not by themselves prove reuse permission. The scanner emits metadata only, verifies no ownership, and does not activate or bundle any artwork.

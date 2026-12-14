@@ -280,3 +280,32 @@ body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate] #cockpit 
  }
  body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate] #cockpit .auto-stage[data-cm-grid] .pro-home-reference-speed strong{font-size:18px}
 }
+
+/* Original display families reconstructed with live values, independent of their finish. */
+.pro-home-reference-speed[data-reference-meter]::after{
+ content:"";position:absolute;pointer-events:none;z-index:-1;
+}
+.pro-home-reference-speed[data-reference-meter=arc]::after{
+ inset:3px 4px 5px;margin-inline:auto;width:calc(100% - 8px);max-width:116px;
+ border-radius:100px 100px 10px 10px;
+ background:repeating-conic-gradient(from 266deg at 50% 92%,transparent 0 8deg,color-mix(in srgb,var(--p7-muted) 66%,transparent) 8deg 9deg);
+ mask:radial-gradient(ellipse at 50% 92%,transparent 68%,#000 69% 91%,transparent 92%);
+}
+.pro-home-reference-speed[data-reference-meter=bar]::before{
+ inset:2px 0 0;border:0;border-radius:4px;
+ background:linear-gradient(165deg,var(--p7-surface),var(--p7-bg));
+}
+.pro-home-reference-speed[data-reference-meter=bar]::after{
+ inset:4px 2px auto;height:6px;
+ background:repeating-linear-gradient(90deg,var(--p7-muted) 0 1px,transparent 1px 5px);
+ border-block-end:1px solid var(--p7-edge);
+}
+.pro-home-reference-speed[data-reference-meter=wing]::before{
+ inset:0 1px 1px;border:0;border-radius:3px;
+ background:linear-gradient(160deg,var(--p7-surface),var(--p7-bg));
+}
+.pro-home-reference-speed[data-reference-meter=wing]::after{
+ inset:12% 3% 28%;opacity:.55;
+ background:repeating-linear-gradient(45deg,var(--p7-accent) 0 1px,transparent 1px 3px);
+ clip-path:polygon(0 0,28% 18%,38% 66%,62% 66%,72% 18%,100% 0,90% 100%,63% 73%,37% 73%,10% 100%);
+}

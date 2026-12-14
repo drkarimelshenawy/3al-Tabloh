@@ -71,6 +71,12 @@
    wide:['1/1/5/4','5/1/9/4','9/1/13/4','9/4/13/9','1/4/9/9','1/9/8/13','8/9/13/13'],
    tall:['1/7/3/13','1/1/3/7','3/7/7/13','7/7/11/13','3/1/6/7','6/1/11/7','11/1/13/13']}
  });
+ const wingMeters=new Set(['cm-app-rose','cm-app-silver','cm-app-violet','cm-dark','cm-mono','cm-pearl','cm-violet']);
+ const barMeters=new Set(['cm-amber','cm-app-amber','cm-app-cockpit','cm-app-lime','cm-app-ruby','cm-mint','cm-pitlane','cm-signal']);
+ function referenceMeter(theme){
+  if(!Object.hasOwn(referenceLayouts,theme))return null;
+  return wingMeters.has(theme)?'wing':barMeters.has(theme)?'bar':'arc';
+ }
  const cardIds=['clock','vehicle','media'];
  const normalize=id=>Object.hasOwn(specs,id)?id:'original';
  function normalizeCards(value){
@@ -80,7 +86,7 @@
   return {order,sizes};
  }
  const canEdit=({unsafe=false,active=false,speed=null}={})=>!unsafe&&!(Number.isFinite(speed)&&speed>=1)&&(!active||(Number.isFinite(speed)&&speed>=0&&speed<1));
- if(typeof module!=='undefined'&&module.exports){module.exports={KEY,specs,normalize,canEdit,normalizeCards,referenceLayouts};return}
+ if(typeof module!=='undefined'&&module.exports){module.exports={KEY,specs,normalize,canEdit,normalizeCards,referenceLayouts,referenceMeter};return}
  const doc=root.document;
  function init(){
   const body=doc.body,stage=doc.querySelector('#cockpit > .auto-stage');
@@ -293,6 +299,9 @@
    const theme=root.TablohAppearanceRuntime?.current('autohome')?.appearance?.theme;
    const layout=id==='carmate'&&Object.hasOwn(referenceLayouts,theme)?referenceLayouts[theme]:null;
    stage.toggleAttribute('data-cm-grid',!!layout);
+   const meter=layout?referenceMeter(theme):null;
+   if(meter)vehicleSpeed.dataset.referenceMeter=meter;
+   else delete vehicleSpeed.dataset.referenceMeter;
    for(const [i,slot] of referenceSlots.entries())for(const mode of ['wide','tall']){
     const key='--cm-'+slot+'-'+mode;
     if(layout)stage.style.setProperty(key,layout[mode][i]);

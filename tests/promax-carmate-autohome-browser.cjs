@@ -68,6 +68,12 @@ const server=http.createServer(async(req,res)=>{
    assert.equal(weatherRequests,0,'selecting the layout must not start a new weather request');
    const speed=page.locator('.auto-vehicle .pro-home-reference-speed strong');
    await speed.waitFor();assert.equal(await speed.textContent(),'—');
+   const meter=await speed.evaluate(el=>{
+    const face=el.closest('.pro-home-reference-speed');
+    return {style:face.dataset.referenceMeter,art:getComputedStyle(face,'::after').backgroundImage};
+   });
+   assert.match(meter.style,/^(arc|wing|bar)$/);
+   assert.ok(meter.art.startsWith(meter.style==='arc'?'repeating-conic-gradient(':'repeating-linear-gradient('),'decorative meter tracks must render');
    const inside=await page.evaluate(()=>{
     const card=document.querySelector('.auto-vehicle');
     const box=node=>{const r=node.getBoundingClientRect();return {x:r.x,y:r.y,right:r.right,bottom:r.bottom,width:r.width,height:r.height}};
@@ -76,15 +82,19 @@ const server=http.createServer(async(req,res)=>{
    const [dial,car,garage,card]=inside;
    assert.ok(w<h?dial.bottom<=car.y+1:dial.right<=car.x+1,'reference speed and Garage image must be side by side in landscape, stacked in portrait: '+JSON.stringify(inside));
    assert.ok(garage.width>=44&&garage.height>=44&&garage.bottom<=card.bottom+1,'Garage remains reachable '+JSON.stringify(inside));
-   const reading=(source,kmh)=>page.evaluate(({source,kmh})=>window.dispatchEvent(new CustomEvent('tabloh-speed',{detail:{source,kmh}})),{source,kmh});
-   await reading('unverified',81);assert.equal(await speed.textContent(),'—');
-   await reading('gps',0);assert.equal(await speed.textContent(),await page.evaluate(()=>new Intl.NumberFormat(document.documentElement.lang).format(0)));
+   // Sample synchronously with the event so startup's asynchronous vehicle
+   // identity clearing cannot race the assertion between Playwright calls.
+   const reading=(source,kmh)=>page.evaluate(({source,kmh})=>{
+    window.dispatchEvent(new CustomEvent('tabloh-speed',{detail:{source,kmh}}));
+    return document.querySelector('.auto-vehicle .pro-home-reference-speed strong').textContent;
+   },{source,kmh});
+   assert.equal(await reading('unverified',81),'—');
+   assert.equal(await reading('gps',0),await page.evaluate(()=>new Intl.NumberFormat(document.documentElement.lang).format(0)));
    await page.evaluate(()=>window.dispatchEvent(new CustomEvent('tabloh-active-vehicle',{detail:{vehicleId:'other-test-vehicle'}})));
    assert.equal(await speed.textContent(),'—');
 
    assert.equal(await page.locator(".auto-vehicle.autohome-slot-custom").count(),0,"do not replace the default vehicle with maintenance in the CarMate layout");
-   await reading('obd',23);
-   assert.notEqual(await speed.textContent(),'—');
+   assert.notEqual(await reading('obd',23),'—');
    if(checkExpiry)await page.waitForFunction(()=>document.querySelector('.auto-vehicle .pro-home-reference-speed strong')?.textContent==='—');
    if(process.env.TABLOH_CARMATE_CAPTURES){
      await fs.mkdir(process.env.TABLOH_CARMATE_CAPTURES,{recursive:true});

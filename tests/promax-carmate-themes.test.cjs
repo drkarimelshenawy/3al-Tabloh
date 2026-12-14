@@ -31,3 +31,11 @@ test('each of the 32 palettes has non-overlapping positions for all seven cards 
   }
  }
 });
+test('all source variants choose one static meter family without replacing the live reading',()=>{
+ const {referenceLayouts,referenceMeter}=require('../cockpit/pro-autohome-layout.js');
+ const counts={arc:0,bar:0,wing:0};
+ for(const theme of Object.keys(referenceLayouts))counts[referenceMeter(theme)]++;
+ a.deepEqual(counts,{arc:17,bar:8,wing:7});
+ a.equal(referenceMeter('signature'),null);
+ a.equal(referenceMeter('__proto__'),null);
+});
