@@ -460,8 +460,21 @@ body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carma
  background:color-mix(in srgb,var(--p7-accent) 12%,var(--p7-bg));
 }
 body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate]
- #cockpit>.auto-stage[data-cm-grid]>.auto-media .media-art:not(:has(img)):not([hidden]){
+ #cockpit>.auto-stage[data-cm-grid]>.auto-media .media-art:not(:has(img:not([hidden]))):not([hidden]){
  border:1px solid var(--p7-edge);border-radius:12px;
  background:radial-gradient(circle,var(--p7-accent) 0 12%,transparent 13%),
  repeating-radial-gradient(circle,var(--p7-surface) 0 3px,var(--p7-bg) 4px 6px);
+}
+
+/* A hidden, cleared session cover is not artwork. Keep the live track
+   and source visually distinct without touching playback or source state. */
+body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate] #cockpit>.auto-stage[data-cm-grid]>.auto-media .precision-media-metadata #autoTrack{
+ color:var(--p7-ink);font-size:clamp(12px,3.55vmin,21px);font-weight:650;line-height:1.15
+}
+body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate] #cockpit>.auto-stage[data-cm-grid]>.auto-media .precision-media-metadata #autoPlayback{
+ color:var(--p7-muted);font-size:clamp(10px,2.75vmin,15px)
+}
+body.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate] #cockpit>.auto-stage[data-cm-grid]>.auto-media .media-art:has(img:not([hidden])){
+ border:1px solid var(--p7-edge);border-radius:12px;overflow:hidden;
+ background:var(--p7-surface)
 }

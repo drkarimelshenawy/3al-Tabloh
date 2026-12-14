@@ -117,6 +117,19 @@ const server=http.createServer(async(req,res)=>{
     assert.equal(await prayer.locator('.prayer-summary').isVisible(),false);
     assert.ok(await prayer.locator('.prayer-empty').isVisible());
    }
+   if(theme==='app-carmate'){
+    const artStyles=await stage.locator('.auto-media .media-art').evaluate(el=>{
+     const img=document.createElement('img');
+     img.className='integration-live-art';img.alt='';img.hidden=true;el.append(img);
+     const hidden=getComputedStyle(el).backgroundImage;
+     img.hidden=false;const active=getComputedStyle(el).backgroundImage;
+     img.hidden=true;const cleared=getComputedStyle(el).backgroundImage;
+     img.remove();return {hidden,active,cleared};
+    });
+    assert.ok(artStyles.hidden.includes('repeating-radial-gradient('));
+    assert.equal(artStyles.active,'none');
+    assert.equal(artStyles.cleared,artStyles.hidden);
+   }
    assert.equal(weatherRequests,0,'selecting the layout must not start a new weather request');
    const speed=page.locator('.auto-vehicle .pro-home-reference-speed strong');
    await speed.waitFor();assert.equal(await speed.textContent(),'—');
