@@ -283,7 +283,19 @@
   mapOutline.setAttribute('d','M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2V5zm6-2v16m6-14v16');
   mapIcon.append(mapOutline);mapCta.prepend(mapIcon);
   mapButton.append(mapTitle,mapArt,mapStatus,mapCta);
-  mapButton.onclick=()=>doc.dispatchEvent(new CustomEvent('tabloh-open-navigation-map',{detail:{trigger:mapButton}}));
+  mapButton.onclick=()=>{
+   doc.dispatchEvent(new CustomEvent('tabloh-open-navigation-map',{detail:{trigger:mapButton}}));
+   // Opening the card never grants access. Let the existing decline handler
+   // close its consent-only view and restore focus to this exact trigger.
+   const consent=doc.querySelector('#navigationPanel[open].tabloh-map-consent-only .tabloh-search-consent:not([hidden])');
+   const decline=consent?.querySelector(':scope > button:last-of-type');
+   if(!decline)return;
+   consent.onkeydown=event=>{
+    if(event.key!=='Escape'||!consent.closest('#navigationPanel[open].tabloh-map-consent-only'))return;
+    event.preventDefault();event.stopPropagation();decline.click();
+   };
+   decline.focus({preventScroll:true});
+  };
   stage.append(mapButton);
   const referenceCards=new Map();
   for(const [name,label] of [['weather',t('الطقس','Weather')],['prayer',t('الصلاة','Prayer times')]]){

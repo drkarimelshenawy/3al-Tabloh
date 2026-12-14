@@ -443,7 +443,26 @@ const server=http.createServer(async(req,res)=>{
     },{once:true}));
     await map.focus();await page.keyboard.press('Enter');
     assert.equal(await page.locator('body').getAttribute('data-qa-map-trigger'),'true','keyboard invokes the existing map action');
-    await page.locator('#navigationPanel[open]').waitFor();
+    const consentPanel=page.locator('#navigationPanel[open].tabloh-map-consent-only');
+    const prompt=consentPanel.locator('.tabloh-search-consent');
+    const decline=prompt.getByRole('button',{name:lang==='ar'?'مش دلوقتي':'Not now'});
+    const allow=prompt.getByRole('button',{name:lang==='ar'?'اعرض الخريطة':'Show the map'});
+    const noConsent=()=>page.evaluate(()=>localStorage.getItem('3al-tabloh:online-map-consent:v2'));
+    await consentPanel.waitFor();
+    await decline.waitFor();
+    assert.equal(await decline.evaluate(e=>document.activeElement===e),true,'keyboard focus must move to the non-consenting choice');
+    assert.equal(await noConsent(),null,'opening a preview must not store consent');
+    assert.equal(await consentPanel.locator('.tabloh-map').isVisible(),false,'the consent prompt must not open live map tiles');
+    await page.keyboard.press('Escape');
+    await consentPanel.waitFor({state:'hidden'});
+    assert.equal(await map.evaluate(e=>document.activeElement===e),true,'Escape returns focus to the map tile');
+    assert.equal(await noConsent(),null);
+    await page.keyboard.press('Enter');
+    await allow.waitFor();
+    await decline.click();
+    await consentPanel.waitFor({state:'hidden'});
+    assert.equal(await map.evaluate(e=>document.activeElement===e),true,'Not now returns focus to the map tile');
+    assert.equal(await noConsent(),null,'canceling twice never grants consent');
    }
    await page.reload();await page.locator('body[data-pro-home-layout=carmate]').waitFor();
    await page.evaluate(()=>{TablohAppearanceRuntime.deactivate('autohome');document.dispatchEvent(new CustomEvent('tabloh-p7-appearance-changed',{detail:{surface:'autohome'}}));});
