@@ -1,9 +1,957 @@
 {
   "sourceGraphSha256": "133968c4ca0192ba413470bb858dd6373802815f7f3c95a7d61daa6d56c8a335",
-  "boundaryStatus": "Original ADM1 GeoJSON unavailable; regional selection used pinned map manifest extents and named city probes. Exact polygon containment and automatic map switching remain unverified.",
+  "boundaryStatus": "Original ADM1 GeoJSON unavailable. Regional selection used pinned map manifest extents and named city probes. Exact polygon containment and automatic map switching remain unverified.",
   "androidAccepted": false,
   "groups": {
-    "western-desert": {
+    "eg-canal-sinai-routing-20261215": {
+      "graph": {
+        "name": "routing.tar.gz",
+        "bytes": 142621801,
+        "sha256": "595a77f4ddccac14747b5368e5032cdd662470ec9db35a079332bcb5039da4d5",
+        "installedBytes": 383139840,
+        "installedSha256": "87379f3bcb2530f90ef9271e197f67e2d4aea2164a8c1c0dce9605f779dfccb5"
+      },
+      "tiles": 216,
+      "probeCount": 6,
+      "maxDistanceRatio": 1.0,
+      "maxTimeRatio": 1.0,
+      "probes": [
+        {
+          "name": "canal-sinai-0-auto",
+          "costing": "auto",
+          "points": [
+            [
+              31.2357,
+              30.0444
+            ],
+            [
+              32.272,
+              30.596
+            ]
+          ],
+          "legs": 1,
+          "distanceKm": 128.482,
+          "seconds": 5243.5
+        },
+        {
+          "name": "canal-sinai-0-motorcycle",
+          "costing": "motorcycle",
+          "points": [
+            [
+              31.2357,
+              30.0444
+            ],
+            [
+              32.272,
+              30.596
+            ]
+          ],
+          "legs": 1,
+          "distanceKm": 128.482,
+          "seconds": 5243.5
+        },
+        {
+          "name": "canal-sinai-1-auto",
+          "costing": "auto",
+          "points": [
+            [
+              32.272,
+              30.596
+            ],
+            [
+              32.548,
+              29.969
+            ]
+          ],
+          "legs": 1,
+          "distanceKm": 89.855,
+          "seconds": 4004.95
+        },
+        {
+          "name": "canal-sinai-1-motorcycle",
+          "costing": "motorcycle",
+          "points": [
+            [
+              32.272,
+              30.596
+            ],
+            [
+              32.548,
+              29.969
+            ]
+          ],
+          "legs": 1,
+          "distanceKm": 89.855,
+          "seconds": 4004.95
+        },
+        {
+          "name": "canal-sinai-2-auto",
+          "costing": "auto",
+          "points": [
+            [
+              32.3019,
+              31.2653
+            ],
+            [
+              32.272,
+              30.596
+            ],
+            [
+              32.548,
+              29.969
+            ]
+          ],
+          "legs": 2,
+          "distanceKm": 172.527,
+          "seconds": 7536.944
+        },
+        {
+          "name": "canal-sinai-2-motorcycle",
+          "costing": "motorcycle",
+          "points": [
+            [
+              32.3019,
+              31.2653
+            ],
+            [
+              32.272,
+              30.596
+            ],
+            [
+              32.548,
+              29.969
+            ]
+          ],
+          "legs": 2,
+          "distanceKm": 172.527,
+          "seconds": 7536.944
+        }
+      ],
+      "baseline": [
+        {
+          "name": "canal-sinai-0-auto",
+          "costing": "auto",
+          "points": [
+            [
+              31.2357,
+              30.0444
+            ],
+            [
+              32.272,
+              30.596
+            ]
+          ],
+          "legs": 1,
+          "distanceKm": 128.482,
+          "seconds": 5243.5
+        },
+        {
+          "name": "canal-sinai-0-motorcycle",
+          "costing": "motorcycle",
+          "points": [
+            [
+              31.2357,
+              30.0444
+            ],
+            [
+              32.272,
+              30.596
+            ]
+          ],
+          "legs": 1,
+          "distanceKm": 128.482,
+          "seconds": 5243.5
+        },
+        {
+          "name": "canal-sinai-1-auto",
+          "costing": "auto",
+          "points": [
+            [
+              32.272,
+              30.596
+            ],
+            [
+              32.548,
+              29.969
+            ]
+          ],
+          "legs": 1,
+          "distanceKm": 89.855,
+          "seconds": 4004.95
+        },
+        {
+          "name": "canal-sinai-1-motorcycle",
+          "costing": "motorcycle",
+          "points": [
+            [
+              32.272,
+              30.596
+            ],
+            [
+              32.548,
+              29.969
+            ]
+          ],
+          "legs": 1,
+          "distanceKm": 89.855,
+          "seconds": 4004.95
+        },
+        {
+          "name": "canal-sinai-2-auto",
+          "costing": "auto",
+          "points": [
+            [
+              32.3019,
+              31.2653
+            ],
+            [
+              32.272,
+              30.596
+            ],
+            [
+              32.548,
+              29.969
+            ]
+          ],
+          "legs": 2,
+          "distanceKm": 172.527,
+          "seconds": 7536.944
+        },
+        {
+          "name": "canal-sinai-2-motorcycle",
+          "costing": "motorcycle",
+          "points": [
+            [
+              32.3019,
+              31.2653
+            ],
+            [
+              32.272,
+              30.596
+            ],
+            [
+              32.548,
+              29.969
+            ]
+          ],
+          "legs": 2,
+          "distanceKm": 172.527,
+          "seconds": 7536.944
+        }
+      ]
+    },
+    "eg-delta-routing-20261215": {
+      "graph": {
+        "name": "routing.tar.gz",
+        "bytes": 207264230,
+        "sha256": "7a61859b641e405b02daa63ce1a9b30df65f6f1ec32a07a92bba41a84ba1f279",
+        "installedBytes": 555376640,
+        "installedSha256": "ff9777aa1c345d8006dd492df1e045b6786eb1502841ca203a251535749423e2"
+      },
+      "tiles": 416,
+      "probeCount": 6,
+      "maxDistanceRatio": 1.0,
+      "maxTimeRatio": 1.0,
+      "probes": [
+        {
+          "name": "delta-0-auto",
+          "costing": "auto",
+          "points": [
+            [
+              29.898,
+              31.199
+            ],
+            [
+              30.47,
+              31.03
+            ]
+          ],
+          "legs": 1,
+          "distanceKm": 70.422,
+          "seconds": 2949.057
+        },
+        {
+          "name": "delta-0-motorcycle",
+          "costing": "motorcycle",
+          "points": [
+            [
+              29.898,
+              31.199
+            ],
+            [
+              30.47,
+              31.03
+            ]
+          ],
+          "legs": 1,
+          "distanceKm": 70.422,
+          "seconds": 2949.057
+        },
+        {
+          "name": "delta-1-auto",
+          "costing": "auto",
+          "points": [
+            [
+              31.0,
+              30.786
+            ],
+            [
+              31.378,
+              31.04
+            ]
+          ],
+          "legs": 1,
+          "distanceKm": 60.14,
+          "seconds": 2685.241
+        },
+        {
+          "name": "delta-1-motorcycle",
+          "costing": "motorcycle",
+          "points": [
+            [
+              31.0,
+              30.786
+            ],
+            [
+              31.378,
+              31.04
+            ]
+          ],
+          "legs": 1,
+          "distanceKm": 60.14,
+          "seconds": 2685.241
+        },
+        {
+          "name": "delta-2-auto",
+          "costing": "auto",
+          "points": [
+            [
+              29.898,
+              31.199
+            ],
+            [
+              30.47,
+              31.03
+            ],
+            [
+              31.0,
+              30.786
+            ]
+          ],
+          "legs": 2,
+          "distanceKm": 135.311,
+          "seconds": 5898.75
+        },
+        {
+          "name": "delta-2-motorcycle",
+          "costing": "motorcycle",
+          "points": [
+            [
+              29.898,
+              31.199
+            ],
+            [
+              30.47,
+              31.03
+            ],
+            [
+              31.0,
+              30.786
+            ]
+          ],
+          "legs": 2,
+          "distanceKm": 135.311,
+          "seconds": 5898.75
+        }
+      ],
+      "baseline": [
+        {
+          "name": "delta-0-auto",
+          "costing": "auto",
+          "points": [
+            [
+              29.898,
+              31.199
+            ],
+            [
+              30.47,
+              31.03
+            ]
+          ],
+          "legs": 1,
+          "distanceKm": 70.422,
+          "seconds": 2949.057
+        },
+        {
+          "name": "delta-0-motorcycle",
+          "costing": "motorcycle",
+          "points": [
+            [
+              29.898,
+              31.199
+            ],
+            [
+              30.47,
+              31.03
+            ]
+          ],
+          "legs": 1,
+          "distanceKm": 70.422,
+          "seconds": 2949.057
+        },
+        {
+          "name": "delta-1-auto",
+          "costing": "auto",
+          "points": [
+            [
+              31.0,
+              30.786
+            ],
+            [
+              31.378,
+              31.04
+            ]
+          ],
+          "legs": 1,
+          "distanceKm": 60.14,
+          "seconds": 2685.241
+        },
+        {
+          "name": "delta-1-motorcycle",
+          "costing": "motorcycle",
+          "points": [
+            [
+              31.0,
+              30.786
+            ],
+            [
+              31.378,
+              31.04
+            ]
+          ],
+          "legs": 1,
+          "distanceKm": 60.14,
+          "seconds": 2685.241
+        },
+        {
+          "name": "delta-2-auto",
+          "costing": "auto",
+          "points": [
+            [
+              29.898,
+              31.199
+            ],
+            [
+              30.47,
+              31.03
+            ],
+            [
+              31.0,
+              30.786
+            ]
+          ],
+          "legs": 2,
+          "distanceKm": 135.311,
+          "seconds": 5898.75
+        },
+        {
+          "name": "delta-2-motorcycle",
+          "costing": "motorcycle",
+          "points": [
+            [
+              29.898,
+              31.199
+            ],
+            [
+              30.47,
+              31.03
+            ],
+            [
+              31.0,
+              30.786
+            ]
+          ],
+          "legs": 2,
+          "distanceKm": 135.311,
+          "seconds": 5898.75
+        }
+      ]
+    },
+    "eg-red-sea-routing-20261215": {
+      "graph": {
+        "name": "routing.tar.gz",
+        "bytes": 68968196,
+        "sha256": "611c3bc62b7646007532723d1f43c0d053bebdc459177943e7a8dee8db8aad28",
+        "installedBytes": 179036160,
+        "installedSha256": "6e27158841f565ab4b3209318455d300b9b13283d64d59f2732f6afe69dacf58"
+      },
+      "tiles": 462,
+      "probeCount": 6,
+      "maxDistanceRatio": 1.0,
+      "maxTimeRatio": 1.0,
+      "probes": [
+        {
+          "name": "red-sea-0-auto",
+          "costing": "auto",
+          "points": [
+            [
+              33.812,
+              27.2579
+            ],
+            [
+              32.718,
+              26.15
+            ]
+          ],
+          "legs": 1,
+          "distanceKm": 230.604,
+          "seconds": 9099.374
+        },
+        {
+          "name": "red-sea-0-motorcycle",
+          "costing": "motorcycle",
+          "points": [
+            [
+              33.812,
+              27.2579
+            ],
+            [
+              32.718,
+              26.15
+            ]
+          ],
+          "legs": 1,
+          "distanceKm": 230.604,
+          "seconds": 9099.374
+        },
+        {
+          "name": "red-sea-1-auto",
+          "costing": "auto",
+          "points": [
+            [
+              32.718,
+              26.15
+            ],
+            [
+              32.6396,
+              25.6872
+            ]
+          ],
+          "legs": 1,
+          "distanceKm": 68.155,
+          "seconds": 3171.348
+        },
+        {
+          "name": "red-sea-1-motorcycle",
+          "costing": "motorcycle",
+          "points": [
+            [
+              32.718,
+              26.15
+            ],
+            [
+              32.6396,
+              25.6872
+            ]
+          ],
+          "legs": 1,
+          "distanceKm": 68.155,
+          "seconds": 3171.348
+        },
+        {
+          "name": "red-sea-2-auto",
+          "costing": "auto",
+          "points": [
+            [
+              33.812,
+              27.2579
+            ],
+            [
+              32.718,
+              26.15
+            ],
+            [
+              32.6396,
+              25.6872
+            ]
+          ],
+          "legs": 2,
+          "distanceKm": 298.759,
+          "seconds": 12270.722
+        },
+        {
+          "name": "red-sea-2-motorcycle",
+          "costing": "motorcycle",
+          "points": [
+            [
+              33.812,
+              27.2579
+            ],
+            [
+              32.718,
+              26.15
+            ],
+            [
+              32.6396,
+              25.6872
+            ]
+          ],
+          "legs": 2,
+          "distanceKm": 298.759,
+          "seconds": 12270.722
+        }
+      ],
+      "baseline": [
+        {
+          "name": "red-sea-0-auto",
+          "costing": "auto",
+          "points": [
+            [
+              33.812,
+              27.2579
+            ],
+            [
+              32.718,
+              26.15
+            ]
+          ],
+          "legs": 1,
+          "distanceKm": 230.604,
+          "seconds": 9099.374
+        },
+        {
+          "name": "red-sea-0-motorcycle",
+          "costing": "motorcycle",
+          "points": [
+            [
+              33.812,
+              27.2579
+            ],
+            [
+              32.718,
+              26.15
+            ]
+          ],
+          "legs": 1,
+          "distanceKm": 230.604,
+          "seconds": 9099.374
+        },
+        {
+          "name": "red-sea-1-auto",
+          "costing": "auto",
+          "points": [
+            [
+              32.718,
+              26.15
+            ],
+            [
+              32.6396,
+              25.6872
+            ]
+          ],
+          "legs": 1,
+          "distanceKm": 68.155,
+          "seconds": 3171.348
+        },
+        {
+          "name": "red-sea-1-motorcycle",
+          "costing": "motorcycle",
+          "points": [
+            [
+              32.718,
+              26.15
+            ],
+            [
+              32.6396,
+              25.6872
+            ]
+          ],
+          "legs": 1,
+          "distanceKm": 68.155,
+          "seconds": 3171.348
+        },
+        {
+          "name": "red-sea-2-auto",
+          "costing": "auto",
+          "points": [
+            [
+              33.812,
+              27.2579
+            ],
+            [
+              32.718,
+              26.15
+            ],
+            [
+              32.6396,
+              25.6872
+            ]
+          ],
+          "legs": 2,
+          "distanceKm": 298.759,
+          "seconds": 12270.722
+        },
+        {
+          "name": "red-sea-2-motorcycle",
+          "costing": "motorcycle",
+          "points": [
+            [
+              33.812,
+              27.2579
+            ],
+            [
+              32.718,
+              26.15
+            ],
+            [
+              32.6396,
+              25.6872
+            ]
+          ],
+          "legs": 2,
+          "distanceKm": 298.759,
+          "seconds": 12270.722
+        }
+      ]
+    },
+    "eg-upper-egypt-routing-20261215": {
+      "graph": {
+        "name": "routing.tar.gz",
+        "bytes": 146278958,
+        "sha256": "cfff48871391dddf3ea9f63f50f2b8d59663be33225ce590ebbbde1e9e9005f8",
+        "installedBytes": 389928960,
+        "installedSha256": "1d9165f52ed0e54f51a179551d1afceddc338aec865a16743681a8f51e60ae6c"
+      },
+      "tiles": 464,
+      "probeCount": 6,
+      "maxDistanceRatio": 1.0,
+      "maxTimeRatio": 1.0,
+      "probes": [
+        {
+          "name": "upper-egypt-0-auto",
+          "costing": "auto",
+          "points": [
+            [
+              31.2357,
+              30.0444
+            ],
+            [
+              31.1,
+              29.07
+            ]
+          ],
+          "legs": 1,
+          "distanceKm": 146.601,
+          "seconds": 5716.87
+        },
+        {
+          "name": "upper-egypt-0-motorcycle",
+          "costing": "motorcycle",
+          "points": [
+            [
+              31.2357,
+              30.0444
+            ],
+            [
+              31.1,
+              29.07
+            ]
+          ],
+          "legs": 1,
+          "distanceKm": 146.601,
+          "seconds": 5716.87
+        },
+        {
+          "name": "upper-egypt-1-auto",
+          "costing": "auto",
+          "points": [
+            [
+              30.75,
+              28.11
+            ],
+            [
+              31.184,
+              27.18
+            ]
+          ],
+          "legs": 1,
+          "distanceKm": 136.064,
+          "seconds": 5701.492
+        },
+        {
+          "name": "upper-egypt-1-motorcycle",
+          "costing": "motorcycle",
+          "points": [
+            [
+              30.75,
+              28.11
+            ],
+            [
+              31.184,
+              27.18
+            ]
+          ],
+          "legs": 1,
+          "distanceKm": 136.064,
+          "seconds": 5701.492
+        },
+        {
+          "name": "upper-egypt-2-auto",
+          "costing": "auto",
+          "points": [
+            [
+              31.1,
+              29.07
+            ],
+            [
+              30.75,
+              28.11
+            ],
+            [
+              31.184,
+              27.18
+            ]
+          ],
+          "legs": 2,
+          "distanceKm": 279.467,
+          "seconds": 11295.7
+        },
+        {
+          "name": "upper-egypt-2-motorcycle",
+          "costing": "motorcycle",
+          "points": [
+            [
+              31.1,
+              29.07
+            ],
+            [
+              30.75,
+              28.11
+            ],
+            [
+              31.184,
+              27.18
+            ]
+          ],
+          "legs": 2,
+          "distanceKm": 279.467,
+          "seconds": 11295.7
+        }
+      ],
+      "baseline": [
+        {
+          "name": "upper-egypt-0-auto",
+          "costing": "auto",
+          "points": [
+            [
+              31.2357,
+              30.0444
+            ],
+            [
+              31.1,
+              29.07
+            ]
+          ],
+          "legs": 1,
+          "distanceKm": 146.601,
+          "seconds": 5716.87
+        },
+        {
+          "name": "upper-egypt-0-motorcycle",
+          "costing": "motorcycle",
+          "points": [
+            [
+              31.2357,
+              30.0444
+            ],
+            [
+              31.1,
+              29.07
+            ]
+          ],
+          "legs": 1,
+          "distanceKm": 146.601,
+          "seconds": 5716.87
+        },
+        {
+          "name": "upper-egypt-1-auto",
+          "costing": "auto",
+          "points": [
+            [
+              30.75,
+              28.11
+            ],
+            [
+              31.184,
+              27.18
+            ]
+          ],
+          "legs": 1,
+          "distanceKm": 136.064,
+          "seconds": 5701.492
+        },
+        {
+          "name": "upper-egypt-1-motorcycle",
+          "costing": "motorcycle",
+          "points": [
+            [
+              30.75,
+              28.11
+            ],
+            [
+              31.184,
+              27.18
+            ]
+          ],
+          "legs": 1,
+          "distanceKm": 136.064,
+          "seconds": 5701.492
+        },
+        {
+          "name": "upper-egypt-2-auto",
+          "costing": "auto",
+          "points": [
+            [
+              31.1,
+              29.07
+            ],
+            [
+              30.75,
+              28.11
+            ],
+            [
+              31.184,
+              27.18
+            ]
+          ],
+          "legs": 2,
+          "distanceKm": 279.467,
+          "seconds": 11295.7
+        },
+        {
+          "name": "upper-egypt-2-motorcycle",
+          "costing": "motorcycle",
+          "points": [
+            [
+              31.1,
+              29.07
+            ],
+            [
+              30.75,
+              28.11
+            ],
+            [
+              31.184,
+              27.18
+            ]
+          ],
+          "legs": 2,
+          "distanceKm": 279.467,
+          "seconds": 11295.7
+        }
+      ]
+    },
+    "eg-western-desert-routing-20261215": {
       "graph": {
         "name": "routing.tar.gz",
         "bytes": 204905247,
