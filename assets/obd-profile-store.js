@@ -120,12 +120,53 @@
    tx.oncomplete=()=>resolve(out);tx.onabort=()=>reject(failure||tx.error||Error('history-transaction-aborted'));
   })}finally{db.close()}
  }
+ // Keep archived evidence distinct from current vehicle condition.
+ function summarizeInspection(report){
+  const modes=['storedDtc','pendingDtc','permanentDtc'];
+  const observed=[...new Set(modes.flatMap(key=>Array.isArray(report?.[key])?report[key]:[]).filter(code=>typeof code==='string'&&DTC.test(code)))].sort();
+  const modeVerified=key=>Array.isArray(report?.[key])&&report.dtcEvidence?.[key]?.partial!==true&&report[key].every(code=>typeof code==='string'&&DTC.test(code));
+  const mil=report?.readiness?.mil===true?true:report?.readiness?.mil===false&&report.readiness.partial!==true?false:null;
+  const complete=modes.every(modeVerified)&&mil!==null;
+  return {codes:observed,mil,complete,state:!report?'empty':observed.length||mil===true?'attention':complete?'verified':'incomplete'};
+ }
+ function createInspectionReader(store,apply,{alerts=false}={}){
+  let generation=0;
+  const invalidate=()=>{generation++;apply({vehicleId:null,report:null,alerts:[]})};
+  async function refresh(){
+   const ticket=++generation;
+   let snapshot={vehicleId:null,report:null,alerts:[]};
+   try{
+    const vehicleId=await store.current();
+    if(ticket!==generation)return;
+    if(typeof vehicleId!=='string'||!vehicleId)throw Error('vehicle-required');
+    const noticesTask=alerts&&typeof store.listAlerts==='function'?Promise.resolve().then(()=>store.listAlerts(vehicleId)).catch(()=>[]):[];
+    const [reports,notices]=await Promise.all([store.listInspections(vehicleId),noticesTask]);
+    if(ticket!==generation)return;
+    if(await store.current()!==vehicleId)return;
+    snapshot={vehicleId,report:Array.isArray(reports)?reports[0]||null:null,alerts:Array.isArray(notices)?notices:[]};
+   }catch{/* No verified per-vehicle history is available. */}
+   if(ticket===generation)apply(snapshot);
+  }
+  return {refresh,invalidate,cancel(){generation++}};
+ }
+ const voltageMaxAgeMs=5000;
+ function verifiedLiveVoltage(event,vehicleId,now=Date.now()){
+  if(!vehicleId||event?.vehicleId!==vehicleId||event.connected!==true||event.live!==true||!Array.isArray(event.rows))return null;
+  const row=event.rows.find(r=>r?.pid==='42');
+  const reading=row?.reading;
+  return reading?.pid==='42'&&reading.unit==='V'&&reading.source==='obd-mode01-response'&&Number.isFinite(reading.value)&&reading.value>=0&&reading.value<=65.535&&Number.isFinite(row.timestamp)&&row.timestamp<=now&&now-row.timestamp<=voltageMaxAgeMs?{value:reading.value,at:row.timestamp}:null;
+ }
+ async function changeInspection(vehicleId,mutate){
+  const result=await historyTransaction(vehicleId,mutate);
+  if(typeof root.CustomEvent==='function')root.dispatchEvent?.(new root.CustomEvent('tabloh-obd-inspection-changed',{detail:{vehicleId}}));
+  return result;
+ }
  async function saveInspection(vehicleId,report){
   const safe=normalizeInspection(report);if(!safe)throw Error('inspection-unavailable');
-  return historyTransaction(vehicleId,rows=>[safe,...rows.filter(x=>x.id!==safe.id)].sort((a,b)=>b.at-a.at));
+  return changeInspection(vehicleId,rows=>[safe,...rows.filter(x=>x.id!==safe.id)].sort((a,b)=>b.at-a.at));
  }
  const listInspections=vehicleId=>historyTransaction(vehicleId);
- const deleteInspection=(vehicleId,id)=>historyTransaction(vehicleId,rows=>rows.filter(x=>x.id!==id));
+ const deleteInspection=(vehicleId,id)=>changeInspection(vehicleId,rows=>rows.filter(x=>x.id!==id));
  function mergeInspections(current,incoming){
   const kept=historyRows(current),seen=new Set(kept.map(r=>r.id));
   return [...kept,...historyRows(incoming).filter(r=>{if(seen.has(r.id))return false;seen.add(r.id);return true})].sort((a,b)=>b.at-a.at).slice(0,MAX_INSPECTIONS);
@@ -303,7 +344,7 @@
    tx.oncomplete=()=>resolve(rows);tx.onabort=()=>reject(failure||tx.error||Error('adapter-bindings-unavailable'));
   })}finally{db.close()}
  }
- const api=Object.freeze({current,read,write,adapterBindings,normalizeInspection,normalizeDtcEvidence,normalizeFreezeEvidence,freezeFrameNotices,diagnosticCodeLines,compareInspections,saveInspection,listInspections,deleteInspection,normalizeCoverage,saveCoverage,listCoverage,mergeInspections,inspectionsBackup,verifyInspectionBackup,restoreInspections,adapterFingerprint,normalizeAlert,saveAlert,listAlerts,clearAlerts,normalizeLiveCapture,liveCaptureCsv,saveLiveCapture,listLiveCaptures,loadLiveCapture,deleteLiveCapture});
+ const api=Object.freeze({summarizeInspection,createInspectionReader,verifiedLiveVoltage,voltageMaxAgeMs,current,read,write,adapterBindings,normalizeInspection,normalizeDtcEvidence,normalizeFreezeEvidence,freezeFrameNotices,diagnosticCodeLines,compareInspections,saveInspection,listInspections,deleteInspection,normalizeCoverage,saveCoverage,listCoverage,mergeInspections,inspectionsBackup,verifyInspectionBackup,restoreInspections,adapterFingerprint,normalizeAlert,saveAlert,listAlerts,clearAlerts,normalizeLiveCapture,liveCaptureCsv,saveLiveCapture,listLiveCaptures,loadLiveCapture,deleteLiveCapture});
  root.TablohObdProfiles=api;
  if(typeof module==='object'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

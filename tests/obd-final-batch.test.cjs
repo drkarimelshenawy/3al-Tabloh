@@ -20,7 +20,7 @@ test('the AutoHome cards follow the stored inspection and the live voltage',()=>
  assert.deepEqual(view.obd.codes,['P0300']);
  assert.equal(view.battery.state,'attention');
  assert.equal(view.alerts,2);
- const ok=cards.cardData({report:{at,storedDtc:[],readiness:{monitors:[{complete:true}]}},voltage:12.6,lang:'en'});
+ const ok=cards.cardData({report:{at,storedDtc:[],pendingDtc:[],permanentDtc:[],readiness:{mil:false,monitors:[{complete:true}]}},voltage:12.6,lang:'en'});
  assert.equal(ok.health.state,'ok');
  assert.equal(ok.battery.state,'ok');
  assert.match(ok.battery.text,/12.6 V/);

@@ -58,12 +58,12 @@ test('the assistant lists only steps the stored data supports',()=>{
  assert.match(view.limit,/ليست تشخيصًا/);
  assert.deepEqual(view.codes,['P0300']);
 });
-test('the assistant says plainly when nothing needs action',()=>{
+test('the assistant reports a clean scan without certifying vehicle health',()=>{
  const report={at,storedDtc:[],pendingDtc:[],permanentDtc:[],readiness:{mil:false,monitors:[{name:'Catalyst',complete:true}]}};
  const view=assistant.steps({report,voltage:12.4},'en');
  assert.equal(view.steps.length,1);
  assert.equal(view.steps[0].id,'clear');
- assert.match(view.steps[0].because,/No stored codes/);
+ assert.match(view.steps[0].because,/no codes; this does not verify overall vehicle condition/);
 });
 test('the simulator is deterministic, bounded and clearly labelled',()=>{
  const one=sim.scenario({pids:['05','0C','99'],samples:4,stepMs:100,startAt:at,seed:42});

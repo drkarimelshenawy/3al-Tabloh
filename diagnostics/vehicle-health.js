@@ -4,6 +4,7 @@
    a tire with no reading says so, and a vehicle with no recorded sticker says
    that instead of comparing against a default. */
 (function(root){'use strict';
+ const evidence=root.TablohObdProfiles||(typeof module==='object'&&module.exports?require('../assets/obd-profile-store.js'):null);
  const TIRES=Object.freeze([{id:'fl',ar:'أمامي شمال',en:'Front left'},{id:'fr',ar:'أمامي يمين',en:'Front right'},
   {id:'rl',ar:'خلفي شمال',en:'Rear left'},{id:'rr',ar:'خلفي يمين',en:'Rear right'}]);
  const KPA_MIN=100,KPA_MAX=450,TOLERANCE_KPA=20;
@@ -54,14 +55,15 @@
  function verdict(gauge,tyres,report,lang='ar'){
   const en=lang==='en';
   if(!report)return {state:'no-scan',text:en?'No stored inspection':'لا يوجد فحص محفوظ'};
-  if(report.storedDtc?.length)return {state:'attention',text:en?'Stored codes need inspection':'توجد أعطال محفوظة تحتاج فحص'};
+  const scan=evidence.summarizeInspection(report);
+  if(scan.codes.length)return {state:'attention',text:en?'Codes observed in the last inspection':'آخر فحص فيه أكواد تستحق المراجعة'};
   if(report.readiness?.mil===true)return {state:'attention',text:en?'Malfunction indicator reported on':'لمبة الأعطال مضاءة حسب الفحص'};
   if(report.readiness?.partial===true||report.dtcEvidence?.storedDtc?.partial===true||!Array.isArray(report.storedDtc))
    return {state:'partial',text:en?'Scan incomplete; vehicle health is not verified':'الفحص غير مكتمل؛ حالة المركبة لسه مش مؤكدة'};
   if(gauge.fraction===null)return {state:'unknown',text:en?'Health cannot be judged without readiness':'الحالة مش قابلة للحكم بدون قراءة الجاهزية'};
-  if(report.readiness?.mil!==false)return {state:'partial',text:en?'Malfunction indicator status is not verified':'حالة لمبة الأعطال مش مؤكدة'};
+  if(!scan.complete)return {state:'partial',text:en?'Not all diagnostic code groups were verified':'مش كل مجموعات الأكواد اتقرأت بشكل مؤكد'};
   if(tyres.stickerMissing&&tyres.measured)return {state:'partial',text:en?'Tire pressures have no sticker to compare against':'في قراءات إطارات بس مفيش ضغط استيكر للمقارنة'};
-  return {state:gauge.fraction===1?'ok':'follow',text:gauge.fraction===1?(en?'Monitors complete, no stored codes':'المراقبات مكتملة ومفيش أعطال محفوظة'):(en?'Some monitors are still incomplete':'فيه مراقبات لسه غير مكتملة')};
+  return {state:gauge.fraction===1?'ok':'follow',text:gauge.fraction===1?(en?'Last scan: monitors complete, no codes observed':'آخر فحص: المراقبات مكتملة ولم تُرصد أكواد'):(en?'Some monitors are still incomplete':'فيه مراقبات لسه غير مكتملة')};
 }
  const api=Object.freeze({TIRES,KPA_MIN,KPA_MAX,TOLERANCE_KPA,stickerValue,gaugeArc,readinessGauge,tyreRow,tyreDiagram,verdict});
  root.TablohVehicleHealth=api;
@@ -124,6 +126,7 @@
   save.addEventListener('click',()=>{
    const next=stickerValue({kpa:Number(input.value),at:Date.now()});
    if(!next){head.textContent=say('اكتب ضغط بين '+KPA_MIN+' و'+KPA_MAX+' كيلوباسكال.','Enter a pressure between '+KPA_MIN+' and '+KPA_MAX+' kPa.');return}
+   if(!state.vehicleId){head.textContent=say('اختار مركبة قبل الحفظ.','Select a vehicle before saving.');return}
    state.sticker=next;
    if(state.vehicleId)writeSticker(state.vehicleId,next);
    render();
@@ -140,7 +143,7 @@
    try{
     const vehicleId=await store.current();
     const inspections=await store.listInspections(vehicleId);
-    if(generation!==loadGeneration)return;
+    if(generation!==loadGeneration||await store.current()!==vehicleId||generation!==loadGeneration)return;
     state.vehicleId=vehicleId;
     state.report=Array.isArray(inspections)&&inspections.length?inspections[0]:null;
     state.sticker=readSticker(vehicleId);
@@ -161,6 +164,7 @@
  }
  doc.addEventListener('DOMContentLoaded',()=>{render();void load()});
  root.addEventListener('tabloh-active-vehicle',()=>{void load()});
+ root.addEventListener('tabloh-obd-inspection-changed',event=>{if(!state.vehicleId||event.detail?.vehicleId===state.vehicleId)void load()});
  root.addEventListener('storage',()=>{void load()});
  root.addEventListener('tabloh-vehicle-paint',()=>{void load()});
 })(typeof globalThis!=='undefined'?globalThis:this);

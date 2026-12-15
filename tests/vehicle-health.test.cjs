@@ -56,12 +56,12 @@ test('a sticker pressure outside the plausible range is refused',()=>{
 });
 test('the verdict follows the data it has',()=>{
  const tyres=health.tyreDiagram(null,health.stickerValue({kpa:230}),'en');
- const clean={storedDtc:[],readiness:{mil:false,monitors:[{complete:true},{complete:true}]}};
+ const clean={...report,readiness:{mil:false,monitors:[{complete:true},{complete:true}]}};
  assert.equal(health.verdict(health.readinessGauge(clean),tyres,clean,'en').state,'ok');
  assert.equal(health.verdict(health.readinessGauge(report),tyres,report,'en').state,'follow');
  const codes=health.verdict(health.readinessGauge(report),tyres,{storedDtc:['P0300']},'en');
  assert.equal(codes.state,'attention');
- assert.match(codes.text,/Stored codes/);
+ assert.match(codes.text,/Codes observed/);
 });
 test('partial readiness never fills the gauge or returns a healthy verdict',()=>{
  const partial={...report,storedDtc:null,readiness:{mil:false,partial:true,monitors:[{complete:true}]}};
@@ -82,4 +82,12 @@ test('a missing stored-code read or unverified MIL cannot be interpreted as heal
  const on=check({...clean,readiness:{...clean.readiness,mil:true}});
  assert.equal(on.state,'attention');
  assert.match(on.text,/Malfunction indicator/);
+});
+
+test('pending faults and incomplete permanent coverage remain distinct from a clean scan',()=>{
+ const clean={...report,readiness:{mil:false,monitors:[{complete:true}]}};
+ const check=r=>health.verdict(health.readinessGauge(r),health.tyreDiagram(null,null,'en'),r,'en').state;
+ assert.equal(check({...clean,pendingDtc:['P0300']}),'attention');
+ assert.equal(check({...clean,permanentDtc:null}),'partial');
+ assert.equal(check({...clean,dtcEvidence:{permanentDtc:{partial:true}}}),'partial');
 });
