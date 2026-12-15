@@ -324,6 +324,18 @@ public class TablohOfflineTripPlugin extends Plugin {
                     installed++;
                     hits.addAll(s.search(query,match,x,y));
                 }
+                // A missing address tag must not prevent a geographically verified nearby match.
+                TripLandmarkSearch.Plan nearbyPlan=TripLandmarkSearch.split(TripSearchQuery.normalize(query));
+                if(nearbyPlan!=null&&!match.isEmpty()&&hits.stream().noneMatch(hit->hit.rank>=30)){
+                    java.util.ArrayList<TripSearchStore.Hit> landmarks=new java.util.ArrayList<>(),candidates=new java.util.ArrayList<>();
+                    for(TripSearchStore s:searchStores.values())if(s.installed()){
+                        landmarks.addAll(s.search(nearbyPlan.landmark,TripSearchQuery.match(nearbyPlan.landmark),x,y));
+                        candidates.addAll(s.search(nearbyPlan.name,TripSearchQuery.match(nearbyPlan.name),x,y));
+                    }
+                    java.util.Comparator<TripSearchStore.Hit> order=java.util.Comparator.comparingInt((TripSearchStore.Hit hit)->hit.rank).reversed().thenComparingDouble(hit->hit.distance).thenComparing(hit->hit.key);
+                    landmarks.sort(order);candidates.sort(order);
+                    hits.addAll(TripSearchStore.nearLandmarks(nearbyPlan,landmarks,candidates));
+                }
                 hits.sort(java.util.Comparator.comparingInt((TripSearchStore.Hit hit)->hit.rank).reversed().thenComparingDouble(hit->hit.distance).thenComparing(hit->hit.key));
                 JSONArray rows=new JSONArray();java.util.HashSet<String> seen=new java.util.HashSet<>();
                 for(TripSearchStore.Hit hit:hits)if(seen.add(hit.key)){

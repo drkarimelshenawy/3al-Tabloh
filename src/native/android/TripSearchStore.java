@@ -82,6 +82,33 @@ final class TripSearchStore {
         final JSONObject item;final int rank;final double distance;final String key;
         Hit(JSONObject item,int rank,double distance,String key){this.item=item;this.rank=rank;this.distance=distance;this.key=key;}
     }
+    private static boolean named(Hit hit,String name){
+        return TripLandmarkSearch.named(TripSearchQuery.normalize(hit.item.optString("name","")),name)
+            ||TripLandmarkSearch.named(TripSearchQuery.normalize(hit.item.optString("nameEn","")),name);
+    }
+    static List<Hit> nearLandmarks(TripLandmarkSearch.Plan plan,List<Hit> landmarks,List<Hit> candidates)throws JSONException{
+        List<TripLandmarkSearch.Anchor> anchors=new ArrayList<>();Set<String> seen=new HashSet<>();
+        for(Hit hit:landmarks){
+            if(!named(hit,plan.landmark)||!seen.add(hit.key))continue;
+            JSONArray point=hit.item.optJSONArray("location");if(point==null)continue;
+            anchors.add(new TripLandmarkSearch.Anchor(hit.item.optString("name"),point.optDouble(0),point.optDouble(1)));
+            if(anchors.size()>=128)break;
+        }
+        List<Hit> result=new ArrayList<>();seen.clear();
+        if(anchors.isEmpty())return result;
+        for(Hit hit:candidates){
+            if(!named(hit,plan.name)||(plan.category!=null&&!plan.category.equals(hit.item.optString("category")))||!seen.add(hit.key))continue;
+            JSONArray point=hit.item.optJSONArray("location");if(point==null)continue;
+            double x=point.optDouble(0),y=point.optDouble(1);
+            TripLandmarkSearch.Anchor near=TripLandmarkSearch.nearest(x,y,anchors);
+            if(near==null)continue;
+            double distance=TripLandmarkSearch.meters(x,y,near.lon,near.lat);
+            JSONObject item=new JSONObject(hit.item.toString()).put("matchQuality","nearby")
+                .put("landmark",near.name).put("landmarkDistance",distance);
+            result.add(new Hit(item,25,distance,hit.key));
+        }
+        return result;
+    }
     synchronized List<Hit> search(String query,String expression,double lon,double lat) throws Exception {
         List<Hit> result=new ArrayList<>();
         if(!installed()||expression.isEmpty())return result;

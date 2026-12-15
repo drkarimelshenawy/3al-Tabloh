@@ -2592,7 +2592,7 @@
          if(!enabled||!map){setSearchStatus(label+' · '+place.location[1].toFixed(6)+', '+place.location[0].toFixed(6));return;}
          selectPlanPoint(place.location,place.name);map.setView([place.location[1],place.location[0]],16);results.replaceChildren();
         },results);
-        const caption=doc.createElement('small');caption.textContent=[place.address,place.governorate,place.matchQuality==='partial'?say('تطابق جزئي؛ راجع العنوان','Partial match; verify address'):place.matchQuality==='variant'?say('كتابة بديلة','Alternate spelling'):'',Number.isFinite(place.distance)?fmtDistance(place.distance):''].filter(Boolean).join(' · ');b.append(caption);
+        const caption=doc.createElement('small');caption.textContent=[place.address,place.governorate,place.matchQuality==='nearby'&&typeof place.landmark==='string'&&Number.isFinite(place.landmarkDistance)?say('قريب من ','Near ')+place.landmark+' · '+fmtDistance(place.landmarkDistance)+' '+say('(مسافة مباشرة، راجع العنوان)','(straight-line distance; verify address)'):place.matchQuality==='partial'?say('تطابق جزئي؛ راجع العنوان','Partial match; verify address'):place.matchQuality==='variant'?say('كتابة بديلة','Alternate spelling'):'',Number.isFinite(place.distance)?fmtDistance(place.distance):''].filter(Boolean).join(' · ');b.append(caption);
        }
        setSearchStatus(say('بحث في المحافظات المحمّلة • تغطية حسب المصدر','Search in downloaded governorates • source-dependent coverage')+' · © OpenStreetMap contributors');return;
       }
