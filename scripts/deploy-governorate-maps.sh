@@ -37,6 +37,7 @@ if [ -z "$SOURCE" ] || [ ! -f "$SOURCE/manifest.json" ]; then
   echo "BLOCKED: original 27-map export directory was not recovered. No maps regenerated; no deployment or GitHub changes."
   exit 2
 fi
+SOURCE="$(python3 -c 'from pathlib import Path; import sys; print(Path(sys.argv[1]).resolve(strict=True))' "$SOURCE")"
 PROJECT="${TABLOH_PAGES_PROJECT:-tabloh-egypt-maps-20261215}"
 [[ "$PROJECT" =~ ^[a-z0-9][a-z0-9-]{2,58}$ ]] || { echo "Invalid project name"; exit 2; }
 WORK="$(mktemp -d "$HOME/.tabloh-map-release.XXXXXX")"
@@ -63,7 +64,12 @@ if [ -n "${PREFIX:-}" ] && [[ "$PREFIX" == *com.termux* ]]; then
   # Wrangler runs in Debian rather than native Android. No API token is printed.
   proot-distro login debian --bind "$WORK/site:/mnt/tabloh-site" -- bash -lc '
     set -e
-    node -e "if(+process.versions.node.split(\".\")[0]<22) process.exit(1)" || { echo "Debian needs Node 22+"; exit 3; }
+    if ! node -e "if(+process.versions.node.split(\".\")[0]<22) process.exit(1)"; then
+      command -v npm >/dev/null || { echo "Debian needs npm"; exit 3; }
+      npm install --prefix "$HOME/.tabloh-publish-tools" --no-audit --no-fund node@22
+      export PATH="$HOME/.tabloh-publish-tools/node_modules/.bin:$PATH"
+    fi
+    node -e "if(+process.versions.node.split(\".\")[0]<22) process.exit(1)"
     cd /tmp
     npx --yes wrangler@4 whoami || npx --yes wrangler@4 login
     npx --yes wrangler@4 pages project create "$1" --production-branch production
