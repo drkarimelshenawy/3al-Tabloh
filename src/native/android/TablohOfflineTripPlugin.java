@@ -57,13 +57,15 @@ public class TablohOfflineTripPlugin extends Plugin {
     private JSObject state(TripPackageStore store) {
         JSObject profiles = new JSObject();
         for (String profile : TripPackageStore.PROFILES) {
+            if (store.metadata(profile)==null) continue;
             profiles.put(profile, new JSObject().put("installed", store.ready(profile))
                 .put("received", store.received(profile)).put("total", store.total(profile))
                 .put("mapInstalled", store.mapInstalled(profile)).put("partialBytes", store.partialBytes(profile))
                 .put("requiredBytes", store.requiredBytes(profile))
-                .put("coverageRows", store.metadata(profile).optJSONObject("coverageRows")));
+                .put("coverageRows", store.metadata(profile).optJSONObject("coverageRows"))
+                .put("bounds", store.metadata(profile).optJSONArray("bounds")));
         }
-        return new JSObject().put("id",store.id).put("name",store.name).put("installed",store.ready()).put("profiles", profiles)
+        return new JSObject().put("id",store.id).put("name",store.name).put("mapOnly",store.mapOnly).put("installed",store.ready()).put("profiles", profiles)
             .put("received", store.received("balanced")).put("total", store.total("balanced"))
             .put("coverageRows",store.metadata("balanced").optJSONObject("coverageRows"))
             .put("installedBytes",store.installedBytes()).put("updated",store.updated())

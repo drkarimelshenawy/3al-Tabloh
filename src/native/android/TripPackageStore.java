@@ -24,6 +24,7 @@ final class TripPackageStore {
     private final JSONObject manifest;
     final String id;
     final String name;
+    final boolean mapOnly;
     private final long graphBytes;
     private final File stage;
     final File installed;
@@ -36,8 +37,11 @@ final class TripPackageStore {
             "tabloh-trip/manifests/" + id + ".json"));
         if (!id.equals(manifest.getString("id"))) throw new IOException("invalid-trip-id");
         name = manifest.getString("name");
-        graphBytes = manifest.getJSONObject("graph").getLong("installedBytes");
-        if (graphBytes <= 0 || graphBytes > 1000L * 1024 * 1024) throw new IOException("invalid-trip-graph-size");
+        mapOnly = manifest.optBoolean("mapOnly",false);
+        if (mapOnly && (manifest.has("graph") || manifest.getJSONObject("maps").length()!=1 || metadata("balanced")==null))
+            throw new IOException("invalid-map-only-package");
+        graphBytes = mapOnly ? 0 : manifest.getJSONObject("graph").getLong("installedBytes");
+        if (!mapOnly && (graphBytes <= 0 || graphBytes > 1000L * 1024 * 1024)) throw new IOException("invalid-trip-graph-size");
         File root = new File(context.getNoBackupFilesDir(), "navigation-packages");
         installed = new File(root, id);
         stage = new File(root, id + ".partial");
@@ -67,10 +71,10 @@ final class TripPackageStore {
         try {
             TripPackageStore store = new TripPackageStore(context, id);
             if (profile != null && !profile.isEmpty()) {
-                return store.ready(profile) ? new File(store.installed, mapName(profile)) : unavailable;
+                return (store.mapOnly ? store.mapInstalled(profile) : store.ready(profile)) ? new File(store.installed, mapName(profile)) : unavailable;
             }
             for (int i = PROFILES.length - 1; i >= 0; i--) {
-                if (store.ready(PROFILES[i])) return new File(store.installed, mapName(PROFILES[i]));
+                if (store.mapOnly ? store.mapInstalled(PROFILES[i]) : store.ready(PROFILES[i])) return new File(store.installed, mapName(PROFILES[i]));
             }
         } catch (Exception ignored) {}
         return unavailable;
@@ -85,6 +89,7 @@ final class TripPackageStore {
     }
 
     boolean graphInstalled() {
+        if (mapOnly) return false;
         File graph = new File(installed, "routing.tar");
         return graph.isFile() && graph.length() == graphBytes;
     }
@@ -132,7 +137,7 @@ final class TripPackageStore {
     }
 
     long total(String profile) {
-        return metadata(profile).optLong("bytes") + manifest.optJSONObject("graph").optLong("bytes");
+        return metadata(profile).optLong("bytes") + (mapOnly ? 0 : manifest.optJSONObject("graph").optLong("bytes"));
     }
 
     private long stagedBytes(String file, long expected) {
@@ -140,7 +145,7 @@ final class TripPackageStore {
     }
 
     long partialBytes(String profile) {
-        return (graphInstalled() ? 0 : stagedBytes("routing.tar.gz", manifest.optJSONObject("graph").optLong("bytes")))
+        return (mapOnly || graphInstalled() ? 0 : stagedBytes("routing.tar.gz", manifest.optJSONObject("graph").optLong("bytes")))
             + stagedBytes(mapName(profile), metadata(profile).optLong("bytes"));
     }
 
@@ -156,13 +161,13 @@ final class TripPackageStore {
     }
 
     long received(String profile) {
-        if (ready(profile)) return total(profile);
+        if (mapOnly ? mapInstalled(profile) : ready(profile)) return total(profile);
         long shared = graphInstalled() ? manifest.optJSONObject("graph").optLong("bytes") : 0;
         return Math.min(total(profile), shared + partialBytes(profile));
     }
 
     long requiredBytes(String profile) {
-        if (ready(profile)) return 0;
+        if (mapOnly ? mapInstalled(profile) : ready(profile)) return 0;
         return (graphInstalled() ? 0 : graphBytes) + Math.max(0L, total(profile) - received(profile)) + 8L * 1024 * 1024;
     }
 
@@ -182,7 +187,7 @@ final class TripPackageStore {
     }
 
     private URL endpoint(String name) throws Exception {
-        String base = asset(context, "tabloh-trip/endpoint.txt").trim();
+        String base = asset(context, mapOnly ? "tabloh-trip/maps-endpoint.txt" : "tabloh-trip/endpoint.txt").trim();
         if (name == null || !name.matches("[a-z0-9][a-z0-9.-]{0,95}") || name.contains(".."))
             throw new IOException("invalid-trip-file");
         URL url = new URL(base + "/" + id + "/" + name);
@@ -208,29 +213,31 @@ final class TripPackageStore {
     boolean published(String profile) throws Exception {
         JSONObject map = metadata(profile);
         if (map == null) return false;
-        String mapName = map.getString("name"), graphName = manifest.getJSONObject("graph").getString("name");
+        JSONObject graph = mapOnly ? null : manifest.getJSONObject("graph");
+        boolean needGraph = graph != null && !graphInstalled();
+        String mapName = map.getString("name"), graphName = needGraph ? graph.getString("name") : "";
+        long expectedMap = map.getLong("bytes"), expectedGraph = needGraph ? graph.getLong("bytes") : 0;
+        if (expectedMap <= 0 || (needGraph && expectedGraph <= 0)) return false;
         JSONArray chunks = manifest.getJSONArray("chunks");
-        boolean mapFound = false, graphFound = graphInstalled();
-        final boolean reuseGraph = graphFound;
-        final long deadline = android.os.SystemClock.elapsedRealtime() + 8000;
+        java.util.ArrayList<java.util.concurrent.Callable<Boolean>> checks = new java.util.ArrayList<>();
+        java.util.HashSet<String> seen = new java.util.HashSet<>();
+        long mapTotal = 0, graphTotal = 0;
         for (int i = 0; i < chunks.length(); i++) {
             JSONObject chunk = chunks.getJSONObject(i);
             String source = chunk.getString("source");
-            if (!(mapName.equals(source) || graphName.equals(source) && !reuseGraph)) continue;
-            int remaining = (int) Math.min(3000, deadline - android.os.SystemClock.elapsedRealtime());
-            if (remaining <= 0) return false;
-            HttpURLConnection request = connect(endpoint(chunk.getString("file")),false);
-            request.setRequestMethod("HEAD");
-            request.setRequestProperty("Accept-Encoding","identity");
-            request.setInstanceFollowRedirects(false);
-            request.setConnectTimeout(remaining);
-            request.setReadTimeout(remaining);
-            try {
-                if (request.getResponseCode()!=200 || request.getContentLengthLong()!=chunk.getLong("bytes")) return false;
-            } finally { request.disconnect(); }
-            if (mapName.equals(source)) mapFound = true; else graphFound = true;
+            boolean isMap = mapName.equals(source);
+            if (!isMap && !(needGraph && graphName.equals(source))) continue;
+            int size = chunk.getInt("bytes");
+            String name = chunk.getString("file");
+            if (size <= 0 || size > CHUNK_BYTES || !seen.add(name) || checks.size() >= 2048
+                    || !chunk.getString("sha256").matches("[a-f0-9]{64}")) return false;
+            if (isMap) mapTotal = Math.addExact(mapTotal, size);
+            else graphTotal = Math.addExact(graphTotal, size);
+            if (mapTotal > expectedMap || graphTotal > expectedGraph) return false;
+            checks.add(TripChunkProbe.head(endpoint(name), size));
         }
-        return mapFound && graphFound;
+        if (mapTotal != expectedMap || graphTotal != expectedGraph) return false;
+        return TripChunkProbe.all(checks, 8, 45000);
     }
 
     private byte[] fetchChunk(JSONObject entry, AtomicBoolean paused, boolean wifiOnly) throws Exception {
@@ -324,8 +331,18 @@ final class TripPackageStore {
         synchronized (TripPackageStore.class) {
             JSONObject map = metadata(profile);
             if (map == null) throw new IOException("invalid-trip-profile");
-            if (ready(profile)) return;
+            if (mapOnly ? mapInstalled(profile) : ready(profile)) return;
             if (!stage.isDirectory() && !stage.mkdirs()) throw new IOException("trip-storage-unavailable");
+            if (mapOnly) {
+                if (stage.getUsableSpace() < requiredBytes(profile)) throw new IOException("insufficient-trip-storage");
+                transfer(map, paused, wifiOnly);
+                checkPause(paused);
+                if (!installed.isDirectory() && !installed.mkdirs()) throw new IOException("trip-storage-unavailable");
+                if (!new File(stage,mapName(profile)).renameTo(new File(installed,mapName(profile))))
+                    throw new IOException("trip-install-failed");
+                stage.delete();
+                return;
+            }
             File build = new File(stage, "install");
             if (!build.isDirectory() && !build.mkdirs()) throw new IOException("trip-storage-unavailable");
             File expanded = new File(build, "routing.tar");

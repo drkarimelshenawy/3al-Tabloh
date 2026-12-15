@@ -1393,8 +1393,8 @@
     }
     const data={compact,arabic:!en,left:Math.max(0,clip.left,r.left),right:Math.min(root.innerWidth,clip.right,r.right),
      top:Math.max(0,clip.top,r.top),bottom:Math.min(root.visualViewport?.height||root.innerHeight,clip.bottom,r.bottom),
-     viewportWidth:root.innerWidth,showBuildings:perspectiveMode==='buildings',onlineStyle:preferredMapStyle,dark:trialTheme()==='dark',cockpitPalette:cockpitPalette(),tripPackageId:displayedTripPack?.id||'',
-     tripPackageProfile:displayedTripPack?.profile||'',mode:offlineMode||(root.navigator.onLine===false&&(displayedTripPack||roads?.length))?'offline':trialTheme()==='dark'?'dark':'light'};
+     viewportWidth:root.innerWidth,showBuildings:perspectiveMode==='buildings',onlineStyle:preferredMapStyle,dark:trialTheme()==='dark',cockpitPalette:cockpitPalette(),tripPackageId:(displayedTripPack||viewMapPack)?.id||'',
+     tripPackageProfile:(displayedTripPack||viewMapPack)?.profile||'',mode:!!viewMapPack||offlineMode||(root.navigator.onLine===false&&(displayedTripPack||roads?.length))?'offline':trialTheme()==='dark'?'dark':'light'};
     syncPerspective(data.mode==='offline');
     if(data.right-data.left<40||data.bottom-data.top<40){hide();return;}
     const key=JSON.stringify(data);
@@ -2026,7 +2026,7 @@
   tripDismiss.textContent='×';tripDismiss.className='tabloh-trip-dismiss';
   tripDismiss.setAttribute('aria-label',say('إغلاق تنويه تنزيل الخريطة','Dismiss'));
   guidance.append(tripOffer);
-  let downloadController=null,dismissedOffer=-1,transferRow=null,transferProgress=null,transferMessage='',autoDownload=false,autoTransfer=false,autoTried='',offlineRerouteBlocked=false,tripCoverageReady=false,displayedTripPack=null;
+  let downloadController=null,dismissedOffer=-1,transferRow=null,transferProgress=null,transferMessage='',autoDownload=false,autoTransfer=false,autoTried='',offlineRerouteBlocked=false,tripCoverageReady=false,displayedTripPack=null,viewMapPack=null;
   try{autoDownload=root.localStorage?.getItem(AUTO_TRIP_KEY)==='true'}catch{}
   const isOffline=()=>root.navigator?.onLine===false;
   const nativeTrip=root.TablohNativeTrip?.connect(root.Capacitor,()=>{
@@ -2103,6 +2103,20 @@
    await downloadRegion({id:chosen.id,nativeTrip:true,profile});
    refreshNativeTripSettings();refreshTripOffer();
   },nativeTripSettings):null;
+  const viewGovernorate=nativeTrip?button(say('عرض خريطة المحافظة بدون نت','View offline governorate map'),()=>{
+   if(!safe()||guiding||downloadController)return;
+   const pack=nativeTrip.packageInfo(regionPackage.value),profile=regionProfile.value;
+   if(pack?.mapOnly!==true||pack.profiles[profile]?.mapInstalled!==true)return;
+   if(!nativeMap){setText(nativeTripStatus,say('افتح الخريطة بمحرك MapLibre الأصلي أولًا.','Open the native MapLibre map first.'));return;}
+   invalidateRoute();viewMapPack={id:pack.id,profile};
+   settingsDialog.close();openBigMap();resizeMap();
+   const bounds=pack.profiles[profile].bounds;
+   if(Array.isArray(bounds)&&bounds.length===4&&bounds.every(Number.isFinite))map?.setView?.([(bounds[1]+bounds[3])/2,(bounds[0]+bounds[2])/2],9,{animate:false});
+   setText(status,say('خريطة محمّلة فقط • لا تتضمن طرق التوجيه.','Downloaded map only • routing data not included.'));
+  },nativeTripSettings):null;
+  const closeGovernorate=nativeTrip?button(say('العودة للخريطة العادية','Return to standard map'),()=>{
+   if(!safe()||guiding)return;viewMapPack=null;resizeMap();refreshNativeTripSettings();
+  },nativeTripSettings):null;
   const nativeTripPause=nativeTrip?button(say('إيقاف مؤقت','Pause'),()=>{
    if(downloadController)downloadController.abort();else void nativeTrip.pause().catch(()=>{});
   },nativeTripSettings):null;
@@ -2110,7 +2124,7 @@
    if(!safe()||guiding||downloadController||nativeTripDelete.disabled||
     !root.confirm(say('تحذف الخريطة والطرق من الجهاز؟','Delete this map and its roads from the device?')))return;
    nativeTripDelete.disabled=true;
-   try{await nativeTrip.remove(regionPackage.value);transferMessage='';refreshNativeTripSettings();refreshTripOffer();}
+   try{if(viewMapPack?.id===regionPackage.value){viewMapPack=null;resizeMap()}await nativeTrip.remove(regionPackage.value);transferMessage='';refreshNativeTripSettings();refreshTripOffer();}
    catch{setText(nativeTripStatus,say('تعذّر حذف الحزمة.','Could not delete the package.'));}
    finally{nativeTripDelete.disabled=false;}
   },nativeTripSettings):null;
@@ -2143,7 +2157,7 @@
    if(regionPackage.dataset.ids!==packageIds){
     regionPackage.replaceChildren();
     for(const pack of visiblePackages){
-     const option=doc.createElement('option');option.value=pack.id;option.textContent=pack.name;regionPackage.append(option);
+     const option=doc.createElement('option');option.value=pack.id;option.textContent=pack.name+(pack.mapOnly===true?say(' • خريطة فقط',' • map only'):'');regionPackage.append(option);
     }
     regionPackage.dataset.ids=packageIds;
    }
@@ -2164,6 +2178,8 @@
    nativeTripDelete.hidden=transferring||!current.installed&&!current.installedBytes&&!current.storedPartialBytes&&!Object.values(current.profiles).some(profile=>profile.received);
    nativeTripDelete.disabled=guiding||transferring;
    tripMeter.hidden=!transferring;
+   viewGovernorate.hidden=current.mapOnly!==true||selected?.mapInstalled!==true||transferring||guiding;
+   closeGovernorate.hidden=!viewMapPack||guiding;
    if(!selected)return;
    const mb=bytes=>formatPackageBytes.format(bytes/1000000)+' MB';
    const remoteProgress=active?.profiles[active.downloadingProfile];
@@ -2171,7 +2187,7 @@
    const amount=mb(Math.max(0,selected.total-selected.received));
    const resumed=(selected.partialBytes??selected.received)>0;
    const files=[say('الخريطة','Map')+': '+((selected.mapInstalled??selected.installed)?say('محفّظة','stored'):say('غير محمّلة','not installed')),
-    say('بيانات المسارات','Routing data')+': '+((current.roadsInstalled??selected.installed)?say('محفّظة','stored'):say('غير محمّلة','not installed'))];
+    say('بيانات المسارات','Routing data')+': '+(current.mapOnly===true?say('غير مشمولة في الحزمة','not included in package'):(current.roadsInstalled??selected.installed)?say('محفّظة','stored'):say('غير محمّلة','not installed'))];
    if(typeof current.updated==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(current.updated))files.push(say('تحديث البيانات','Data updated')+': '+current.updated);
    setText(packageFiles,files.join(' · '));
    const sizes=[];
@@ -2259,6 +2275,10 @@
    const plan=tripPlan();
    const native=plan?.region?.nativeTrip?plan:null;
    tripCoverageReady=plan?.state==='installed';
+   if(viewMapPack){
+    const selected=nativeTrip?.packageInfo(viewMapPack.id)?.profiles?.[viewMapPack.profile];
+    if(!selected?.mapInstalled){viewMapPack=null;resizeMap()}
+   }
    const previousMap=displayedTripPack;
    displayedTripPack=native?.state==='installed'?native.region:null;
    if(nativeMap&&(previousMap?.id!==displayedTripPack?.id||previousMap?.profile!==displayedTripPack?.profile))resizeMap();

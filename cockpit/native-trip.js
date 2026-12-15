@@ -7,7 +7,7 @@
  const owns=(object,key)=>Object.prototype.hasOwnProperty.call(object,key);
  // Older bridges may not emit the two component flags. An explicit flag
  // from a newer bridge has to agree before offline routing is offered.
- const pairedPackage=(pack,profile)=>profile.installed===true&&
+ const pairedPackage=(pack,profile)=>pack.mapOnly!==true&&profile.installed===true&&
   (!owns(pack,'roadsInstalled')||pack.roadsInstalled===true)&&
   (!owns(profile,'mapInstalled')||profile.mapInstalled===true);
  const validPoint=value=>Array.isArray(value)&&value.length===2&&value.every(Number.isFinite)&&Math.abs(value[0])<=180&&Math.abs(value[1])<=85;
@@ -68,13 +68,13 @@
     const candidate=pack.profiles[profile];
     if(!candidate||typeof candidate!=='object'||Array.isArray(candidate)||
       !Number.isSafeInteger(candidate.total)||candidate.total<=0)continue;
-    checked[profile]={...candidate,installed:pairedPackage(pack,candidate),
+    checked[profile]={...candidate,installed:pack.mapOnly===true?candidate.mapInstalled===true:pairedPackage(pack,candidate),
      ...(Object.prototype.hasOwnProperty.call(candidate,'mapInstalled')?{mapInstalled:candidate.mapInstalled===true}:{}),
      received:Number.isSafeInteger(candidate.received)?Math.min(candidate.total,Math.max(0,candidate.received)):0};
    }
    if(!Object.keys(checked).length)return [];
    return [{...pack,id:packageId,name:packageId===id?name:String(pack.name||packageId),profiles:checked,
-    installed:pack.installed===true&&Object.values(checked).some(profile=>profile.installed),downloading:pack.downloading===true,
+    installed:(pack.mapOnly===true||pack.installed===true)&&Object.values(checked).some(profile=>profile.installed),downloading:pack.downloading===true,
     ...(Object.prototype.hasOwnProperty.call(pack,'roadsInstalled')?{roadsInstalled:pack.roadsInstalled===true}:{})}];
   });
  }
@@ -83,7 +83,7 @@
   const preset=margin>=3000?'extended':margin>=1500?'balanced':'economy';
   const offers=[];
   for(const pack of packages){
-   if(!pack?.profiles)continue;
+   if(!pack?.profiles||pack.mapOnly===true)continue;
    for(const profile of profiles){
     const state=pack.profiles[profile];
     if(!state||!Number.isSafeInteger(state.total)||state.total<=0||!cover(state.coverageRows,points,margin,pack.id,profile))continue;
@@ -207,6 +207,7 @@
     if(!Array.isArray(via)||via.length>10||!via.every(validPoint)||!['auto','motorcycle'].includes(costing))return null;
     const waypoints=[from,...via,to],extended=via.length>0||costing!=='auto';
     for(const pack of packages){
+     if(pack.mapOnly===true)continue;
      const installed=profiles.map(profile=>pack.profiles[profile]).filter(p=>p?.installed===true&&
       waypoints.every(point=>covers(p.coverageRows,[point,point],0)));
      if(!installed.length)continue;
