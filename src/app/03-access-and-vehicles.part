@@ -170,6 +170,10 @@ function fuelQuantities(rows){
  return totals;
 }
 function fuelQuantitiesText(totals){return [...totals].map(([unit,value])=>num(value)+' '+fuelUnitLabel(unit)).join(' · ')||'—'}
+function energyPurchasesText(rows){
+ const labels={petrol:T('بنزين','Petrol'),diesel:T('سولار','Diesel'),cng:T('غاز طبيعي','CNG'),electric:T('شحن','Charging')};
+ return TablohCore.recordedEnergyPurchases(rows).map(x=>labels[x.family]+': '+num(x.quantity)+' '+fuelUnitLabel(x.unit)).join(' · ')||'—';
+}
 function preferredFuelType(v){
  if(v?.vehicleKind==='scooter_electric')return FUEL_ELECTRIC;
  const preferred=[v?.preferredFuel,v?.fuelType].find(type=>FUEL_TYPES.includes(type));if(preferred)return preferred;

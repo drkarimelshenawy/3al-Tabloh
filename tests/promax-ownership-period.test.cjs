@@ -39,3 +39,15 @@ test('dashboard and print call the same scoped report; no data is not zero',()=>
  a.match(dash,/fuelConsumptionMetrics\(v,fuels,periodOdos\)/);a.match(pdf,/fuelConsumptionMetrics\(v,s\.fuels,s\.odos\)/);
  a.match(dash,/km===null\?'—'/);a.match(pdf,/x\.distance===null\?'—'/);
 });
+test('purchase breakdown separates fuel families even if measured in the same unit',()=>{
+ const input=[
+  {fuelType:'بنزين 80',liters:12},{fuelType:'بنزين 92',quantity:9},
+  {fuelType:'سولار',liters:5},{fuelType:'غاز طبيعي',quantity:8},
+  {fuelType:'كهرباء',quantity:11},{fuelType:'كهرباء',liters:100},
+  {fuelType:'legacy unknown',liters:500}
+ ];
+ a.deepEqual(core.recordedEnergyPurchases(input),[
+  {family:'cng',unit:'m3',quantity:8},{family:'diesel',unit:'L',quantity:5},
+  {family:'electric',unit:'kWh',quantity:11},{family:'petrol',unit:'L',quantity:21}
+ ]);
+});

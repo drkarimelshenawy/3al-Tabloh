@@ -100,6 +100,24 @@ function recordedOdometerDistance(vehicleId,rows,start=null,end=new Date()){
  }
  return {km:intervals?km:null,intervals,conflicts};
 }
+// Purchases by energy source, not consumption. Same physical unit is not
+// enough to combine petrol and diesel, and legacy unspecified fuel is not guessed.
+function recordedEnergyPurchases(rows){
+ const types=new Map([
+  ['بنزين 80',['petrol','L']],['بنزين 92',['petrol','L']],['بنزين 95',['petrol','L']],
+  ['سولار',['diesel','L']],['غاز طبيعي',['cng','m3']],['كهرباء',['electric','kWh']]
+ ]);
+ const totals=new Map();
+ for(const r of Array.isArray(rows)?rows:[]){
+  const type=types.get(r?.fuelType);if(!type)continue;
+  const [family,unit]=type,raw=r.quantity??(unit==='L'?r.liters:null);
+  if((typeof raw!=='number'&&typeof raw!=='string')||!String(raw).trim())continue;
+  const q=Number(raw);if(!Number.isFinite(q)||q<=0)continue;
+  const x=totals.get(family)||{family,unit,quantity:0};
+  x.quantity+=q;totals.set(family,x);
+ }
+ return [...totals.values()].filter(x=>Number.isFinite(x.quantity)).sort((a,b)=>a.family.localeCompare(b.family));
+}
 function recordedVehicleReport(vehicleId,sets,start=null,end=new Date()){
  const keys=['fuels','maint','exp','docs','inc','odos'];
  const source=Object.fromEntries(keys.map(key=>[key,(Array.isArray(sets?.[key])?sets[key]:[]).filter(r=>typeof vehicleId==='string'&&vehicleId&&r?.vehicleId===vehicleId)]));
@@ -221,4 +239,4 @@ function from64(s){return Uint8Array.from(atob(s),c=>c.charCodeAt(0))}
 async function cryptKey(password,salt,iterations){let key=await crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt,iterations},key,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
 async function encryptBackup(data,password){if(password.length<8)throw Error('password-short');let salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),iterations=250000,key=await cryptKey(password,salt,iterations),cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(JSON.stringify(data)));return {format:'3al-tabloh-encrypted',version:1,kdf:'PBKDF2-SHA256',iterations,salt:bytes64(salt),iv:bytes64(iv),ciphertext:bytes64(cipher)}}
 async function decryptBackup(data,password){if(data.version!==1||data.kdf!=='PBKDF2-SHA256'||data.iterations!==250000||typeof data.ciphertext!=='string'||data.ciphertext.length>150000000)throw Error('invalid-encryption-format');let salt=from64(data.salt),iv=from64(data.iv);if(salt.length!==16||iv.length!==12)throw Error('invalid-encryption-format');let key=await cryptKey(password,salt,data.iterations),plain=await crypto.subtle.decrypt({name:'AES-GCM',iv},key,from64(data.ciphertext));return JSON.parse(new TextDecoder().decode(plain))}
-globalThis.TablohCore=Object.freeze({validateDrivers,validDate,calendarDays,safeMedia,validateRow,validateBackup,odometerPoints,validateOdometerTimeline,isCurrentDocument,ledger,finance,recordedVehicleReport,recordedOdometerDistance,intelligencePeriods,maintenanceUsageEstimate,maintenanceScheduleOutlook,smartMaintenanceOutlook,periodStart,encryptBackup,decryptBackup});})();
+globalThis.TablohCore=Object.freeze({validateDrivers,validDate,calendarDays,safeMedia,validateRow,validateBackup,odometerPoints,validateOdometerTimeline,isCurrentDocument,ledger,finance,recordedEnergyPurchases,recordedVehicleReport,recordedOdometerDistance,intelligencePeriods,maintenanceUsageEstimate,maintenanceScheduleOutlook,smartMaintenanceOutlook,periodStart,encryptBackup,decryptBackup});})();
