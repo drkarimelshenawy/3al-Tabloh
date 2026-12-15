@@ -40,6 +40,49 @@
   });
   return {rows,dictionary,area};
  }
+ // Keep ranking and dictionary order identical to the original linear scan.
+ const lookupCache=new WeakMap();
+ function termMatches(dictionary,term){
+  let state=lookupCache.get(dictionary);
+  if(!state){
+   const ordered=[...dictionary.keys()],lengths=new Map();
+   for(let i=0;i<ordered.length;i++){
+    const size=ordered[i].length;
+    if(!lengths.has(size))lengths.set(size,[]);
+    lengths.get(size).push(i);
+   }
+   state={ordered,lengths,sorted:ordered.map((_,i)=>i).sort((a,b)=>ordered[a]<ordered[b]?-1:ordered[a]>ordered[b]?1:0),cache:new Map(),cachedWords:0};
+   lookupCache.set(dictionary,state);
+  }
+  if(state.cache.has(term)){
+   const hit=state.cache.get(term);state.cache.delete(term);state.cache.set(term,hit);return hit;
+  }
+  const {ordered,lengths,sorted}=state,candidates=new Map();
+  const prefix=term.length>=2&&!/\d/.test(term);
+  let lo=0,hi=sorted.length;
+  while(lo<hi){const mid=(lo+hi)>>1;if(ordered[sorted[mid]]<term)lo=mid+1;else hi=mid}
+  for(let k=lo;k<sorted.length;k++){
+   const i=sorted[k],word=ordered[i];
+   if(word===term)candidates.set(i,16);
+   else if(prefix&&word.startsWith(term))candidates.set(i,10);
+   else break;
+  }
+  if(term.length>=4&&!/\d/.test(term)){
+   for(let n=Math.max(4,term.length-1);n<=term.length+1;n++){
+    for(const i of lengths.get(n)||[]){
+     if(!candidates.has(i)&&near(term,ordered[i]))candidates.set(i,4);
+    }
+   }
+  }
+  const result=[...candidates].sort((a,b)=>a[0]-b[0]).map(([i,rank])=>[dictionary.get(ordered[i]),rank]);
+  if(result.length<=2048){
+   while(state.cache.size&&(state.cache.size>=48||state.cachedWords+result.length>8192)){
+    const key=state.cache.keys().next().value;state.cachedWords-=state.cache.get(key).length;state.cache.delete(key);
+   }
+   state.cache.set(term,result);state.cachedWords+=result.length;
+  }
+  return result;
+ }
  function search(groups,query,point,meters){
   if(query.length>160)return [];
   const terms=[...new Set(tokens(query))];
@@ -53,9 +96,7 @@
     const areaMatch=area.some(w=>w===term||(prefix&&w.startsWith(term)));
     weights.fill(areaMatch?3:0);
     const hits=[];
-    for(const [word,ids] of dictionary){
-     const rank=word===term?16:prefix&&word.startsWith(term)?10:near(term,word)?4:0;
-     if(!rank)continue;
+    for(const [ids,rank] of termMatches(dictionary,term)){
      for(const id of ids){
       const i=id<0?~id:id;
       if(weights[i]<=3)hits.push(i);
