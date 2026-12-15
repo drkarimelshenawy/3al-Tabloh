@@ -3,11 +3,10 @@ async function printVehicleReport(v,period='all'){
   if(!w)return toast(T('اسمح بفتح نافذة التقرير','Allow the report popup'));
   w.document.write('<p>…</p>');w.document.close();
   try {
-    const {renderVehicleReport}=await import('./vehicle-report.mjs?v=3');
+    const {renderVehicleReport}=await import('./vehicle-report.mjs?v=4');
     if(w.closed)return;
     await renderVehicleReport(w,v,period,ar,{
-      data,list,TablohCore,fuelConsumptionMetrics,vehicleSnapshot,financialMetrics,
-      distanceForPeriod,esc,T,date,localDay,APP_VERSION,
+      data,TablohCore,fuelConsumptionMetrics,vehicleSnapshot,esc,T,date,localDay,APP_VERSION,
       detailRow,num,fuelName,fuelQuantity,fuelUnitLabel,fuelUnit,
       fuelUnitPrice,money,maintenanceRecordName,UI_EN,isCurrentDocument,fuelRateLabel,
       energyPurchasesText

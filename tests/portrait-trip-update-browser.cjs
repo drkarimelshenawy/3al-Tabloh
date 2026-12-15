@@ -15,7 +15,7 @@ const src=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
   window.TablohDriveNative={plugin:()=>geo};
   window.Capacitor={isNativePlatform:()=>true,Plugins:{TablohTrip:{
    status:async()=>window.fakeTrip,
-   control:async({command,vehicleId,vehicleLabel})=>{commands.push([command,vehicleId]);if(command==='start')window.fakeTrip={phase:'running',vehicleId,vehicleLabel}},
+   control:async({command,vehicleId,vehicleLabel})=>{commands.push([command,vehicleId]);if(command==='start')window.fakeTrip={phase:'running',id:'demo-trip',vehicleId,vehicleLabel};else if(command==='pause')window.fakeTrip.phase='paused';else if(command==='resume')window.fakeTrip.phase='running';else if(command==='finish')window.fakeTrip={phase:'idle'}},
    history:async()=>({trips:[]})
   }}};
   window.TablohActiveVehicle={open:async()=>({close(){}}),list:async()=>({active:cars[0],vehicles:cars})};
@@ -32,6 +32,12 @@ const src=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
   assert.equal(await page.locator('.portrait-vehicle-pick').isDisabled(),true);
   await page.locator('.portrait-trip-action').click();
   assert.equal(await page.locator('#tripTrackingPanel').evaluate(d=>d.open),true);
+  await page.locator('[data-trip-command=pause]').click();
+  await page.locator('[data-trip-command=resume]').click();
+  page.once('dialog',d=>d.accept());
+  await page.locator('[data-trip-command=finish]').click();
+  await page.locator('[data-trip-command=start]').waitFor({timeout:6000});
+  assert.deepEqual(await page.evaluate(()=>commands.map(row=>row[0])),['start','pause','resume','finish']);
   await page.setViewportSize({width:640,height:240});
   assert.equal(await page.locator('.portrait-trip-bar').isVisible(),false);
   assert.deepEqual(errors,[]);

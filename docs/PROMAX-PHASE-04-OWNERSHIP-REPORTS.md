@@ -26,6 +26,25 @@ change, or APK publication.
     node --test tests/promax-ownership-period.test.cjs tests/promax-fuel-intervals.test.cjs tests/promax-trip-coverage.test.cjs
     npm run verify:bundle
 
-This batch covers report periods, registered costs and odometer evidence.
-Remaining phase scope should be tracked separately: vehicle/maintenance
-workflow and trip UI review, and any changes to mixed-energy reporting.
+## Browser and packaging verification
+
+The printable odometer table reads the same scoped rows as the dashboard.
+There is no consumption estimate label when there is no sufficient evidence.
+Manual trip journal writes now pass the stored, versioned envelope back to the
+domain validator. Empty journals work; corrupted journals still block writes.
+The existing IndexedDB schema and trip fee deduplication policy are unchanged.
+The report module and trip store cache keys changed so old offline clients can
+receive both fixes together.
+
+For browser regression on a locally staged distribution:
+
+    node tests/vehicle-report-browser.cjs
+    node tests/maintenance-unified-browser.cjs
+    node tests/maintenance-repair-browser.cjs
+    node tests/fuel-energy-browser.cjs
+    node tests/portrait-trip-update-browser.cjs
+
+The existing Android core payload limit is 8 MiB. It was already exceeded before
+Phase 04 on the integrated branch. No limit was raised, no first-install photo
+or map payload was removed, and no APK was built. The native recorder's hardware
+behavior is separate from the browser command simulation.

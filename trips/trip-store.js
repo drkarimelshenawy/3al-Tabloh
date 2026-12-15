@@ -35,10 +35,11 @@
    tx.objectStore('vehicles').get(vehicleId).onsuccess=e=>{
      if(!e.target.result)return stop('vehicle-missing');
      const ss=tx.objectStore('settings');ss.get(KEY+vehicleId).onsuccess=e=>{
-       const old=core().validateJournal(e.target.result?.value,vehicleId);
+       const previous=e.target.result?.value;
+       const old=core().validateJournal(previous,vehicleId);
        if(old.invalidCount>0)return stop('journal-corrupt');
        if(old.revision!==revision)return stop('edit-conflict');
-       try{result=core().nextJournal(old,action,vehicleId);ss.put({id:KEY+vehicleId,value:result,updatedAt:new Date().toISOString()})}
+       try{result=core().nextJournal(previous,action,vehicleId);ss.put({id:KEY+vehicleId,value:result,updatedAt:new Date().toISOString()})}
        catch(error){stop(error.message||'save-failed')}
      };
    };

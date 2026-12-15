@@ -75,7 +75,7 @@
   try{
    await window.TablohActiveVehicle.select(state.db,requested);
    selected=true;
-   state.vehicleId=requested;state.editingId=null;resetForm();await refresh();message('');
+   state.vehicleId=requested;state.editingId=null;resetForm();message('');await refresh();
   }catch(error){if(!selected)$('car').value=previous;message(describe(error))}
   finally{state.switching=false;$('car').disabled=false}
  }
@@ -91,7 +91,7 @@
    for(const car of vehicles){const opt=el('option','',`${car.make||''} ${car.model||''} · ${car.year||''}`);opt.value=car.id;picker.append(opt)}
    if(!vehicles.length){message(t('مفيش عربيات مسجلة؛ ارجع للتطبيق واضف أول عربية.','No cars yet. Add your first car in the main app.'));return}
    picker.disabled=false;state.vehicleId=vehicles.find(x=>x.id===active)?.id||vehicles.find(x=>x.status==='active')?.id||vehicles[0].id;
-   picker.value=state.vehicleId;$('content').hidden=false;resetForm();await refresh();message('');
+   picker.value=state.vehicleId;$('content').hidden=false;resetForm();message('');await refresh();
   }catch(error){message(describe(error))}
  }
  start();
