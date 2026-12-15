@@ -61,11 +61,13 @@ def main(path):
             if 'highway' not in obj.tags and not any(k in obj.tags for k in ('name','name:ar','name:en','addr:housenumber')):
                 continue
             refs = [n.ref for n in obj.nodes]
-            if not refs or not all(n in nodes for n in refs):
+            if not refs or not any(n in nodes for n in refs):
                 continue
             tags = dict(obj.tags)
             if 'highway' in tags:
                 ways[obj.id] = dict(type='way',id=obj.id,nodes=refs,tags=tags)
+            if not all(i in nodes for i in refs):
+                continue
             mid = nodes[refs[len(refs)//2]]
             x,y = mid['lon'],mid['lat']
             row = place(tags,x,y)
@@ -78,8 +80,12 @@ def main(path):
                 dict(type={'w':'way','n':'node','r':'relation'}[m.type], ref=m.ref, role=m.role) for m in obj.members]))
     for key,(name,en,x,y) in districts.items():
         local = {i:n for i,n in nodes.items() if abs(n['lon']-x)<=.008 and abs(n['lat']-y)<=.007}
-        roads = [w for w in ways.values() if all(i in local for i in w['nodes'])]
-        data = dict(elements=list(local.values())+roads+restrictions, osm3s=dict(timestamp_osm_base=stamp))
+        # Keep the original sequence. The compiler checks BOTH endpoints for
+        # each pair. Filtering the sequence itself would bridge missing nodes.
+        roads = [w for w in ways.values() if any(i in local for i in w['nodes'])]
+        ids = {w['id'] for w in roads}
+        relevant = [r for r in restrictions if any(m['type']=='way' and m['ref'] in ids for m in r['members'])]
+        data = dict(elements=list(local.values())+roads+relevant, osm3s=dict(timestamp_osm_base=stamp))
         graph = compile_roads(data,[y-.007,x-.008,y+.007,x+.008], 'eg-'+key, name)
         graph['source'] = source
         search = {k:graph[k] for k in ('source','attribution','license','updated','name')}

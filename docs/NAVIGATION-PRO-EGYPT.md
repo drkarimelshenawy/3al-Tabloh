@@ -1,6 +1,6 @@
 # Navigation PRO • Egyptian district pilot • 2026-12-15
 
-The complete parent tree and rollback point is ce77dc90f29f2cbb839b0c34699b831a506f49df on feat/altabloh-promax. Revert this change on the same branch with [skip ci] to roll back without rewriting history. Remove optional packs in navigation settings first if storage reclamation is needed. No changes to signing, app identity, account data, default provider or renderer.
+The complete parent tree and rollback point is ce77dc90f29f2cbb839b0c34699b831a506f49df on feat/altabloh-promax. Revert the boundary correction and then 3c29dc7254b6ee42103b459bacf0cba95da310b9 on the same branch with [skip ci] to roll back without rewriting history. Remove optional packs in navigation settings first if storage reclamation is needed. No changes to signing, app identity, account data, default provider or renderer.
 
 ## Data and use
 
@@ -8,15 +8,15 @@ Open navigation settings → Egypt • places and roads. Select search or roads 
 
 | Central footprint | Search records | Directed graph edges | Search bytes | Graph bytes |
 | --- | ---: | ---: | ---: | ---: |
-| Raml Station | 5229 | 5687 | 80698 | 73990 |
-| Smouha | 3837 | 4715 | 53144 | 59954 |
-| Tahrir | 5296 | 5714 | 78716 | 70244 |
-| Mansoura | 16237 | 16347 | 190692 | 184571 |
-| Aswan | 2500 | 10926 | 36007 | 118026 |
+| Raml Station | 5229 | 6875 | 80698 | 90687 |
+| Smouha | 3837 | 5714 | 53144 | 74825 |
+| Tahrir | 5296 | 6478 | 78716 | 82649 |
+| Mansoura | 16237 | 18806 | 190692 | 215550 |
+| Aswan | 2500 | 12415 | 36007 | 137181 |
 
 These are small rectangles, approximately 2.3 × 2.2 km for search and 1.5 × 1.6 km for roads. Actual bounds are in assets/egypt-districts.js. Search counts include addresses and repeated street segments. A way uses its middle vertex for search, which can differ from the entrance. Area and route filters suggest intersecting search footprints, using roughly 500 m margin for a route. They do not generate missing tiles, join graphs or guarantee end-to-end coverage. The route list is memory-only. Select each leg while parked. It uses the existing route engine from the current position without transmitting future stops.
 
-Data © OpenStreetMap contributors, [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1.0/), [attribution](https://www.openstreetmap.org/copyright). The derived databases in assets/offline-regions remain under ODbL 1.0. Source [Geofabrik Egypt](https://download.geofabrik.de/africa/egypt/egypt-261214.osm.pbf), MD5 bc3dfb3e739e15a3b0aef2c9c19329a6. Rebuild from repo root with Python 3.12, osmium 4.4.0 and `python scripts/build-egypt-districts.py egypt-261214.osm.pbf`. The compiler preserves source access tags and passes restrictions to the existing bounded motorcar compiler. Partial ways are omitted. Road signs prevail. These graphs have no live traffic, complete street guarantee or motorcycle profile. The new pack URLs are same-origin, outside the SW precache. APK builds copying assets may include all 946042 compressed bytes. Installed searches are replaceable Cache Storage entries, roads use the existing settings database. Integrity uses manifest SHA-256, not a new signing authority. Range resume requires server ETag and partial response support. No binary delta patching.
+Data © OpenStreetMap contributors, [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1.0/), [attribution](https://www.openstreetmap.org/copyright). The derived databases in assets/offline-regions remain under ODbL 1.0. Source [Geofabrik Egypt](https://download.geofabrik.de/africa/egypt/egypt-261214.osm.pbf), MD5 bc3dfb3e739e15a3b0aef2c9c19329a6. Rebuild from repo root with Python 3.12, osmium 4.4.0 and `python scripts/build-egypt-districts.py egypt-261214.osm.pbf`. The compiler preserves source access tags and passes restrictions to the existing bounded motorcar compiler. Ways extending outside the search rectangle are omitted from lookup. For routing, retain each inside segment of a crossing way without bridging any missing node. Road signs prevail. These graphs have no live traffic, complete street guarantee or motorcycle profile. The new pack URLs are same-origin, outside the SW precache. APK builds copying assets may include all 1040149 compressed bytes. Installed searches are replaceable Cache Storage entries, roads use the existing settings database. Integrity uses manifest SHA-256, not a new signing authority. Range resume requires server ETag and partial response support. No binary delta patching.
 
 ## Reference inspection
 
@@ -25,10 +25,10 @@ Inspected nested APK entries and CRCs in the supplied archives. HorizonNav-publi
 ## Local verification and comparison
 
 - Node 24.24.0. `node --test tests/navigation-guidance.test.cjs tests/district-search.test.cjs` passed 52 of 52. The existing 45 also passed on the parent. Checks include graph endpoints, bounds, pack digests, rejection of corruption, synthetic ETag/Range resume, addresses, bilingual queries, typo handling, proximity, corridor clipping and lane evidence.
-- `python3 tests/offline_compiler_test.py` passed 3 of 3.
+- `python3 tests/offline_compiler_test.py` passed 4 of 4.
 - With Playwright and Chromium available run `TABLOH_TEST_SITE=. TABLOH_CHROMIUM_EXECUTABLE=/path/to/chromium node tests/navigation-districts.cjs`. Set SHOTS to an existing directory for screenshots. Passed both Design Studio links, Drive 412×870 Arabic and AutoHome 900×430 English, each light and dark. The test seeds an empty Garage schema, installs both Raml packs, reloads, disables connectivity, reorders and removes stops, selects the saved roads and searches for the pharmacy. Service workers were blocked. This is a local partial checkout with branch-pinned navigation files, not an Android build or deployed cold-start PWA test.
-- Local comparison for “صيدلية الطيبي محطة الرمل” with 10 warmups and 100 timed calls using performance.now in Node. Parent localRoadResults over 1517 road name records returned zero hits (median 13.03 ms, p95 16.42 ms). The new prebuilt in-memory index over 33099 records returned صيدليات د. أسامة الطيبي (median 2.40 ms, p95 4.77 ms). Dataset and algorithm both change. Excludes installation, indexing, UI debounce, rendering and networking. Neither path requires a paid API.
-- For each graph, 25 deterministic pairs used nodes[3*i] and nodes[length-1-5*i]. Trips over 200 m numbered 14, 7, 12, 3 and 7 respectively in table order. Other pairs include disconnected sections and short trips. Each graph produced at least one connected route. This does not establish field reliability.
+- Local comparison for “صيدلية الطيبي محطة الرمل” with 10 warmups and 100 timed calls using performance.now in Node. Parent localRoadResults over 1765 road name records returned zero hits (median 14.03 ms, p95 16.26 ms). The new prebuilt in-memory index over 33099 records returned صيدليات د. أسامة الطيبي (median 2.15 ms, p95 2.86 ms). Dataset and algorithm both change. Excludes installation, indexing, UI debounce, rendering and networking. Neither path requires a paid API.
+- Fixed-coordinate comparison against the first pilot (3c29dc7). For each original graph the first 25 pairs used nodes[3*i] and nodes[length-1-5*i]. The next 25 pairs used two sequential node indices per pair, resetting seed 1991 per district. For each index update seed = (Math.imul(seed,1664525)+1013904223) >>> 0 and use floor(seed * nodeCount / 4294967296). Reuse the same original coordinates with both builds. Connected routes increased from 44 to 101 of 125 boundary-biased pairs and from 58 to 86 of 125 seeded pairs. Combined results per 50 attempts were Raml 22 → 34, Smouha 16 → 23, Tahrir 21 → 35, Mansoura 23 → 45 and Aswan 20 → 50. The extra 94107 compressed bytes preserve in-bounds segments of crossing ways. 63 of 250 requests still had no route. These synthetic pairs on real roads do not measure real-world success. Refuse disconnected paths. Use Update roads to replace older packs.
 - Visual review of Raml uncovered a hidden-map resize offset. Corrected the centering and added day/night road outlines and bounded street labels. Labels hide during active following. Lane arrows are limited to a confirmed first intersection at the maneuver with explicit single indications within 600 m. No inferred lanes.
 
 ## Remaining acceptance work

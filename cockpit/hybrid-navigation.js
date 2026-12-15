@@ -1956,14 +1956,15 @@
         if(!root.confirm(say('حذف بحث المنطقة؟','Delete local places?')))return;
         await districtSearch.remove(row);results.replaceChildren();note.textContent='';return;
        }
-       if(!places&&packs.has(row.id)){
+       if(!places&&packs.get(row.id)?.districtDigest===row.sha256){
         regionList.value=row.id;legacyRegions.open=regions.open=true;
         offlineButton.onclick();note.textContent=regionInfo.textContent;return;
        }
        if(places)await districtSearch.install(row,options);
        else{
+        if(packs.has(row.id)&&!root.confirm(say('استبدال حزمة الطرق المحفوظة بالإصدار الجديد؟','Replace the stored road pack with this version?')))return;
         const ready=await root.TablohRegionDownload.download(row,options);
-        await installRegion(ready.pack,ready.bytes);await ready.complete();
+        await installRegion({...ready.pack,districtDigest:row.sha256},ready.bytes);await ready.complete();
        }
        note.textContent=places?say('جاهز للبحث دون نت','Available offline'):say('الطرق جاهزة. اختر استخدامها أو احذفها من الخرائط المحمّلة.','Roads ready. Select to use or delete under Downloaded maps.');
       }catch(e){note.textContent=e.message==='storage-unavailable'?say('افتح التطبيق الرئيسي لتهيئة التخزين ثم عُد للملاحة','Open the main app to initialize storage first'):controller.signal.aborted?say('تم الإيقاف','Paused'):say('تعذر إتمام العملية. تحقق من الاتصال والمساحة ثم أعد المحاولة.','Check storage and connection and retry.')}
@@ -1971,10 +1972,10 @@
      },item);
      action.dataset.pack=row.id;
      const render=()=>{
-      const installed=places?districtSearch.has(row.id):packs.has(row.id);
+      const installed=places?districtSearch.has(row.id):packs.get(row.id)?.districtDigest===row.sha256;
       action.disabled=busy;action.dataset.installed=String(installed);
       action.textContent=(installed?(places?say('حذف البحث','Delete places'):say('استخدم الطرق','Use roads')):
-       (places?say('تنزيل البحث','Get places'):say('تنزيل الطرق','Get roads')))+' · '+Math.ceil(row.bytes/1024)+' KB';
+       (places?say('تنزيل البحث','Get places'):packs.has(row.id)?say('تحديث الطرق','Update roads'):say('تنزيل الطرق','Get roads')))+' · '+Math.ceil(row.bytes/1024)+' KB';
      };
      renderers.push(render);action.disabled=true;
      (places?districtSearch.restore(row):regionsReady).catch(()=>{note.textContent=say('أعد تنزيل الحزمة','Download again')}).finally(render);

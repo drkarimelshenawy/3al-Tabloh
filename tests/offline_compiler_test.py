@@ -16,4 +16,12 @@ class CompilerTest(unittest.TestCase):
   self.assertFalse(any(e[5] in [10,20] for e in graph['edges']))
  def test_private_road_is_not_routable(self):
   data=self.data();data['elements'][6]['tags']['access']='private';graph=self.compile(data);self.assertFalse(any(e[5]==30 for e in graph['edges']))
+ def test_clipped_way_keeps_inside_segments_without_bridging_a_gap(self):
+  data=self.data()
+  data['elements']=data['elements'][:4]+[{'type':'way','id':70,'nodes':[90,1,2,91,3,4,92],'tags':{'highway':'residential'}}]
+  graph=self.compile(data)
+  pairs={(tuple(graph['nodes'][a]),tuple(graph['nodes'][b])) for a,b,*_ in graph['edges']}
+  self.assertIn(((31,30),(31.001,30)),pairs)
+  self.assertIn(((31.001,30.001),(31.002,30)),pairs)
+  self.assertNotIn(((31.001,30),(31.001,30.001)),pairs)
 if __name__=='__main__':unittest.main()

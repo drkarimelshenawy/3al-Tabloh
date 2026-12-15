@@ -32,10 +32,10 @@ globalThis.TablohDistricts = [
     "updated": "2026-12-14",
     "url": "/assets/offline-regions/eg-raml.roads",
     "compression": "gzip",
-    "bytes": 73990,
-    "expandedBytes": 399548,
-    "sha256": "dba6cca82a7e2c5fa1d6e791e452e160b65977b52b2930cc1da2f14e6686d010",
-    "count": 5687
+    "bytes": 90687,
+    "expandedBytes": 492183,
+    "sha256": "104c3e8784885068583bc651ea8eda9374eaa0362a7186c6ff78bf87310a4dd4",
+    "count": 6875
   },
   {
     "id": "poi-smouha",
@@ -70,10 +70,10 @@ globalThis.TablohDistricts = [
     "updated": "2026-12-14",
     "url": "/assets/offline-regions/eg-smouha.roads",
     "compression": "gzip",
-    "bytes": 59954,
-    "expandedBytes": 327252,
-    "sha256": "85a9ce01bfdcab1b6854fd8cff6661a15ffc582d3ffb63e44408e1f8a68ad7c6",
-    "count": 4715
+    "bytes": 74825,
+    "expandedBytes": 405475,
+    "sha256": "d73ad157f3227c9f48be3a4f0c0be6863ed8e99ea4dca06c5588337a74af8809",
+    "count": 5714
   },
   {
     "id": "poi-tahrir",
@@ -108,10 +108,10 @@ globalThis.TablohDistricts = [
     "updated": "2026-12-14",
     "url": "/assets/offline-regions/eg-tahrir.roads",
     "compression": "gzip",
-    "bytes": 70244,
-    "expandedBytes": 376515,
-    "sha256": "8c0cf5f3c154e65515b5648d5afaadfeffa8a8e1148dff0795bdd9832e255ce7",
-    "count": 5714
+    "bytes": 82649,
+    "expandedBytes": 438633,
+    "sha256": "83ef0056dc149a1cf1fca8b98370906e78f9a9a181812e3108e785e42d31853c",
+    "count": 6478
   },
   {
     "id": "poi-mansoura",
@@ -146,10 +146,10 @@ globalThis.TablohDistricts = [
     "updated": "2026-12-14",
     "url": "/assets/offline-regions/eg-mansoura.roads",
     "compression": "gzip",
-    "bytes": 184571,
-    "expandedBytes": 1185414,
-    "sha256": "d7a5e81712090d79b5af07ca53db1b45656a071a24274117c4c36ecd222d227b",
-    "count": 16347
+    "bytes": 215550,
+    "expandedBytes": 1371918,
+    "sha256": "160bfde48c27f684348af63c26e974324f26a08d466380a75bf21f413dab792d",
+    "count": 18806
   },
   {
     "id": "poi-aswan",
@@ -184,9 +184,9 @@ globalThis.TablohDistricts = [
     "updated": "2026-12-14",
     "url": "/assets/offline-regions/eg-aswan.roads",
     "compression": "gzip",
-    "bytes": 118026,
-    "expandedBytes": 733233,
-    "sha256": "1262fcbd9cfc6ec74ccefa4738dad62114ff82b9f72c847510794b08e45cb936",
-    "count": 10926
+    "bytes": 137181,
+    "expandedBytes": 839808,
+    "sha256": "1a7ea9f9060df7703cff6f8d965d7b6ae49382116d6e09acb7b3f8eda1ebf222",
+    "count": 12415
   }
 ];
