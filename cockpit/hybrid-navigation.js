@@ -1393,8 +1393,8 @@
     }
     const data={compact,arabic:!en,left:Math.max(0,clip.left,r.left),right:Math.min(root.innerWidth,clip.right,r.right),
      top:Math.max(0,clip.top,r.top),bottom:Math.min(root.visualViewport?.height||root.innerHeight,clip.bottom,r.bottom),
-     viewportWidth:root.innerWidth,showBuildings:perspectiveMode==='buildings',onlineStyle:preferredMapStyle,dark:trialTheme()==='dark',cockpitPalette:cockpitPalette(),tripPackageId:(displayedTripPack||viewMapPack)?.id||'',
-     tripPackageProfile:(displayedTripPack||viewMapPack)?.profile||'',mode:!!viewMapPack||offlineMode||(root.navigator.onLine===false&&(displayedTripPack||roads?.length))?'offline':trialTheme()==='dark'?'dark':'light'};
+     viewportWidth:root.innerWidth,showBuildings:perspectiveMode==='buildings',onlineStyle:preferredMapStyle,dark:trialTheme()==='dark',cockpitPalette:cockpitPalette(),tripPackageId:(viewMapPack||displayedTripPack||automaticGovernorate)?.id||'',
+     tripPackageProfile:(viewMapPack||displayedTripPack||automaticGovernorate)?.profile||'',mode:!!(viewMapPack||automaticGovernorate)||offlineMode||(root.navigator.onLine===false&&(displayedTripPack||roads?.length))?'offline':trialTheme()==='dark'?'dark':'light'};
     syncPerspective(data.mode==='offline');
     if(data.right-data.left<40||data.bottom-data.top<40){hide();return;}
     const key=JSON.stringify(data);
@@ -1765,7 +1765,7 @@
    const age=lastMeasureFix?Math.max(0,(Date.now()-lastMeasureFix.at)/1000):null;
    const online=typeof root.navigator?.onLine==='boolean'?root.navigator.onLine?'online':'offline':'unknown';
    const renderer=map?nativeMap?'maplibre':'leaflet':'not-open';
-   const usingLocalVector=!!(nativeMap&&displayedTripPack&&(online==='offline'||offlineMode));
+   const usingLocalVector=!!(nativeMap&&(displayedTripPack||viewMapPack||automaticGovernorate)&&(online==='offline'||offlineMode||viewMapPack));
    const localRoute=route?.source==='downloaded'||offlineMode;
    const snapshot=navigationDiagnostics({...navMetrics,
     gps:isFresh()?'fresh':activeFix?'approximate':navPermission==='denied'?'denied':lastMeasureFix?'stale':enabled?'waiting':'inactive',
@@ -1773,7 +1773,7 @@
     heading:Number.isFinite(latestHeading)&&activeFix?'reliable':'unavailable',
     renderer,mapSource:usingLocalVector?'local-vector':offlineMode?'local-roads':renderer==='maplibre'?'openfreemap':renderer==='leaflet'?'osm-raster':'none',
     routeEngine:localRoute?'local':route?.provider|| (route?'online':'none'),network:online,
-    localMap:displayedTripPack?'ready':route?'missing':'unchecked',
+    localMap:displayedTripPack||viewMapPack||automaticGovernorate?'ready':route?'missing':'unchecked',
     localRouting:displayedTripPack?'ready':tripCoverageReady||localRoute?'roads-only':route?'missing':'unchecked',
     activity:guiding?'guiding':route?'preview':'idle'
    });
@@ -2032,6 +2032,18 @@
   const nativeTrip=root.TablohNativeTrip?.connect(root.Capacitor,()=>{
    refreshTripOffer();refreshNativeTripSettings();if(guiding)updateProgress(false);maybeDownloadTrip();
   });
+  const governorateTracker=root.TablohNativeTrip?.governorateTracker?.();
+  let automaticGovernorate=null;
+  function syncGovernorate(fix,force=false){
+   if(!governorateTracker||!nativeTrip||viewMapPack||displayedTripPack||!(offlineMode||isOffline())){
+    governorateTracker?.reset();
+    if(automaticGovernorate){automaticGovernorate=null;resizeMap();}
+    return;
+   }
+   if(!fix||fix.approximatePermission||!Number.isFinite(fix.accuracy)||fix.accuracy>50)return;
+   const next=governorateTracker.update(nativeTrip.packages,fix.point,fix.timestamp,force);
+   if(next?.id!==automaticGovernorate?.id){automaticGovernorate=next;resizeMap();}
+  }
   const nativeTripSettings=doc.createElement('section'),nativeTripStatus=doc.createElement('p');
   const packageFiles=doc.createElement('p'),packageStorage=doc.createElement('p'),packageCoverageDetail=doc.createElement('p');
   let previousCoverageRows=null,packageCoverage=null;
@@ -2156,7 +2168,7 @@
    setText(status,say('خريطة محمّلة فقط • لا تتضمن طرق التوجيه.','Downloaded map only • routing data not included.'));
   },nativeTripSettings):null;
   const closeGovernorate=nativeTrip?button(say('العودة للخريطة العادية','Return to standard map'),()=>{
-   if(!safe()||guiding)return;viewMapPack=null;resizeMap();refreshNativeTripSettings();
+   if(!safe()||guiding)return;viewMapPack=null;syncGovernorate(freshMapFix(),true);resizeMap();refreshNativeTripSettings();
   },nativeTripSettings):null;
   const nativeTripPause=nativeTrip?button(say('إيقاف مؤقت','Pause'),()=>{
    if(downloadController)downloadController.abort();else void nativeTrip.pause().catch(()=>{});
@@ -2323,6 +2335,7 @@
    }
    const previousMap=displayedTripPack;
    displayedTripPack=native?.state==='installed'?native.region:null;
+   syncGovernorate(freshMapFix());
    if(nativeMap&&(previousMap?.id!==displayedTripPack?.id||previousMap?.profile!==displayedTripPack?.profile))resizeMap();
 
    const availability=route&&!guiding?tripAvailability(native):'unavailable';
@@ -2579,7 +2592,7 @@
          if(!enabled||!map){setSearchStatus(label+' · '+place.location[1].toFixed(6)+', '+place.location[0].toFixed(6));return;}
          selectPlanPoint(place.location,place.name);map.setView([place.location[1],place.location[0]],16);results.replaceChildren();
         },results);
-        const caption=doc.createElement('small');caption.textContent=[place.address,place.governorate,Number.isFinite(place.distance)?fmtDistance(place.distance):''].filter(Boolean).join(' · ');b.append(caption);
+        const caption=doc.createElement('small');caption.textContent=[place.address,place.governorate,place.matchQuality==='partial'?say('تطابق جزئي؛ راجع العنوان','Partial match; verify address'):place.matchQuality==='variant'?say('كتابة بديلة','Alternate spelling'):'',Number.isFinite(place.distance)?fmtDistance(place.distance):''].filter(Boolean).join(' · ');b.append(caption);
        }
        setSearchStatus(say('بحث في المحافظات المحمّلة • تغطية حسب المصدر','Search in downloaded governorates • source-dependent coverage')+' · © OpenStreetMap contributors');return;
       }
@@ -3186,7 +3199,7 @@
    const display=render?motionFix.display(point,timestamp,c.accuracy,speed,trustworthyHeading):null;
    if(display){lastKnown=display.point;latestHeading=display.heading;}
    if(reliable&&timestamp>positionAt){position=point;positionAt=timestamp;positionAccuracy=c.accuracy;positionSpeed=speed;}
-   if(reliable)guideCameraZoom(kmh);
+   if(reliable){guideCameraZoom(kmh);syncGovernorate(mapFix);}
    if(display)useTrialFix({lon:display.point[0],lat:display.point[1],timestamp,heading:latestHeading});
    const recenter=recenterPending,preview=previewAfterFix,near=reliable?pendingNear:null;
    if(guiding&&!following&&mapFollowDue&&now>=mapFollowDue&&mapIsVisible()&&reliable&&!mapPointers.size&&!nativeMapTouch){

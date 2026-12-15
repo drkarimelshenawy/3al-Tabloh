@@ -86,20 +86,28 @@ final class TripSearchStore {
         List<Hit> result=new ArrayList<>();
         if(!installed()||expression.isEmpty())return result;
         String normalized=TripSearchQuery.normalize(query);
-        try(SQLiteDatabase db=open(database());Cursor c=db.rawQuery(
-                "SELECT p.name,p.name_en,p.address,p.category,p.lon,p.lat FROM search JOIN places p ON p.id=search.docid WHERE search MATCH ? LIMIT 150",new String[]{expression})){
+        Set<String> seen=new HashSet<>();
+        try(SQLiteDatabase db=open(database())){
+         for(TripSearchQuery.Variant variant:TripSearchQuery.variants(query)){
+          try(Cursor c=db.rawQuery(
+                "SELECT p.name,p.name_en,p.address,p.category,p.lon,p.lat FROM search JOIN places p ON p.id=search.docid WHERE search MATCH ? ORDER BY p.id LIMIT 150",new String[]{variant.expression})){
             while(c.moveToNext()){
                 String ar=c.getString(0),en=c.getString(1),address=c.getString(2),category=c.getString(3);
                 double x=c.getDouble(4),y=c.getDouble(5);
                 if(ar==null||ar.isEmpty()||!Double.isFinite(x)||!Double.isFinite(y)||x<24||x>37.5||y<21.5||y>33)continue;
                 String a=TripSearchQuery.normalize(ar),b=TripSearchQuery.normalize(en);
-                int rank=a.equals(normalized)||b.equals(normalized)?3:a.startsWith(normalized+" ")||b.startsWith(normalized+" ")?2:1;
+                String key=a+"|"+b+"|"+x+"|"+y;
+                if(!seen.add(key))continue;
+                int rank=variant.quality*10+(a.equals(normalized)||b.equals(normalized)?3:a.startsWith(normalized+" ")||b.startsWith(normalized+" ")?2:1);
                 double distance=Double.isFinite(lon)&&Double.isFinite(lat)?TripSearchQuery.distance(lon,lat,x,y):Double.POSITIVE_INFINITY;
                 JSONObject item=new JSONObject().put("name",ar).put("nameEn",en).put("address",address).put("category",category)
                         .put("governorate",name).put("location",new JSONArray().put(x).put(y))
-                        .put("distance",Double.isFinite(distance)?distance:JSONObject.NULL);
-                result.add(new Hit(item,rank,distance,a+"|"+b+"|"+x+"|"+y));
+                        .put("distance",Double.isFinite(distance)?distance:JSONObject.NULL)
+                        .put("matchQuality",variant.quality==3?"full":variant.quality==2?"variant":"partial");
+                result.add(new Hit(item,rank,distance,key));
             }
+          }catch(android.database.sqlite.SQLiteException unsupported){if(variant.quality==3)throw unsupported;}
+         }
         }
         return result;
     }

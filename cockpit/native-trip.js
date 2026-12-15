@@ -78,6 +78,35 @@
     ...(Object.prototype.hasOwnProperty.call(pack,'roadsInstalled')?{roadsInstalled:pack.roadsInstalled===true}:{})}];
   });
  }
+ // Bounds are display hints, never proof of administrative or routing coverage.
+ function governorateMap(packages,point,previous=null){
+  if(!validPoint(point)||!Array.isArray(packages))return null;
+  const available=packages.filter(p=>p.mapOnly===true&&p.profiles?.balanced?.mapInstalled===true&&validId(p.id))
+   .map(p=>({id:p.id,name:p.name,profile:'balanced',bounds:p.profiles.balanced.bounds,mapOnly:true}))
+   .filter(p=>Array.isArray(p.bounds)&&p.bounds.length===4&&p.bounds.every(Number.isFinite)&&p.bounds[0]<p.bounds[2]&&p.bounds[1]<p.bounds[3]);
+  const inside=(p,pad=0)=>point[0]>=p.bounds[0]-pad&&point[0]<=p.bounds[2]+pad&&point[1]>=p.bounds[1]-pad&&point[1]<=p.bounds[3]+pad;
+  const prior=available.find(p=>p.id===previous?.id);
+  if(prior&&inside(prior,.001))return prior;
+  return available.filter(p=>inside(p)).sort((a,b)=>(a.bounds[2]-a.bounds[0])*(a.bounds[3]-a.bounds[1])-(b.bounds[2]-b.bounds[0])*(b.bounds[3]-b.bounds[1])||a.id.localeCompare(b.id))[0]||null;
+ }
+ function governorateTracker(){
+  let current=null,pending=null,count=0,first=0,last=-Infinity;
+  return {
+   reset(){current=null;pending=null;count=0;first=0;last=-Infinity;},
+   update(packages,point,at,force=false){
+    if(!validPoint(point)||!Number.isFinite(at)||(!force&&at<=last))return current;
+    last=Math.max(last,at);
+    const installed=packages.some(p=>p.id===current?.id&&p.mapOnly===true&&p.profiles?.balanced?.mapInstalled===true);
+    const next=governorateMap(packages,point,current);
+    if(!installed||force){current=next;pending=null;count=0;return current;}
+    if(next?.id===current?.id){pending=null;count=0;return current;}
+    const key=next?.id||'missing';
+    if(pending!==key){pending=key;count=1;first=at;}else count++;
+    if(count>=3&&at-first>=2000){current=next;pending=null;count=0;}
+    return current;
+   }
+  };
+ }
  function packageOffers(packages,points,margin,cover=covers){
   if(!Array.isArray(packages)||!Array.isArray(points)||points.length<2||!Number.isFinite(margin)||margin<0||margin>10000)return [];
   const preset=margin>=3000?'extended':margin>=1500?'balanced':'economy';
@@ -280,6 +309,6 @@
    }
   };
  }
- root.TablohNativeTrip={connect,covers,selectPack,packageOffers,areaPackageChoices,packagesOf,coverageSummary,packageProfileChoice};
+ root.TablohNativeTrip={connect,covers,selectPack,packageOffers,areaPackageChoices,packagesOf,coverageSummary,packageProfileChoice,governorateMap,governorateTracker};
  if(typeof module==='object'&&module.exports)module.exports=root.TablohNativeTrip;
 })(typeof globalThis!=='undefined'?globalThis:this);
