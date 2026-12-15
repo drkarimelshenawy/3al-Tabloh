@@ -1,6 +1,7 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict');
 const {vehicleHealthSnapshot:h}=require('../cockpit/obd-transports.js');
+const decoder=require('../diagnostics/obd-pid-core.js');
 const empty={storedDtc:[],pendingDtc:[],permanentDtc:[],readiness:{mil:false}};
 test('connected is not healthy and incomplete coverage never claims no codes',()=>{
  assert.equal(h().status,'disconnected');
@@ -14,7 +15,7 @@ test('verified codes or MIL are retained even when another response is missing',
  assert.equal(h({connected:true,report:{...empty,readiness:{mil:true}}}).status,'review');
 });
 test('fresh real zero is shown but stale, missing and unsupported values are not',()=>{
- const samples=[{pid:'05',timestamp:10000,reading:{value:90,unit:'°C'}},{pid:'0C',timestamp:10000,reading:{value:0,unit:'rpm'}},{pid:'42',timestamp:4000,reading:{value:14,unit:'V'}},{pid:'2F',timestamp:10000,reading:null}];
+ const samples=[{pid:'05',timestamp:10000,reading:decoder.decode('05','410582')},{pid:'0C',timestamp:10000,reading:decoder.decode('0C','410C0000')},{pid:'42',timestamp:4000,reading:decoder.decode('42','414236B0')},{pid:'2F',timestamp:10000,reading:null}];
  const result=h({connected:true,samples,supported:new Set(['05','0C','42','2F','04']),now:10000});
  assert.deepEqual(result.readings.map(r=>[r.pid,r.state,r.value]),[['05','live',90],['0C','live',0],['42','stale',null],['2F','missing',null],['04','waiting',null],['0F','unsupported',null]]);
 });

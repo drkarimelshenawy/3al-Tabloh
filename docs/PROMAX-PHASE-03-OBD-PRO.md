@@ -36,3 +36,15 @@ Reproduce using the authorized CarMate archive (database SHA-256
 
 No database, adapter initialization strings, commands, headers, formulas, thresholds,
 or free-form definition text are bundled. No CarMate profile is activated.
+
+### Local adapter replay
+
+The existing read-only snapshot path now has deterministic replay cases for
+plain responses, 11-bit CAN and 29-bit CAN. The production decoder and both
+Vehicle Health and powertrain evidence views are checked together. Unknown
+or failed replies are not zeros, genuine zero stays visible, disconnected
+readings disappear, and simulated rows, wrong units and invalid sources do
+not become live values. The fixtures are synthetic and contain no vehicle,
+adapter identifiers, or real telemetry. They do not qualify a CarMate profile.
+
+    node --test tests/promax-obd-replay.test.cjs

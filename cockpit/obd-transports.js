@@ -92,6 +92,27 @@
   const age=now-row.timestamp;
   return age>=0&&age<=FRESH_MS?'live':'stale';
  }
+ // A sample displayed as live must come from the decoder for this PID and unit.
+ // Share the same provenance and newest-sample rules across the two dashboards.
+ const HEALTH_SIGNALS=Object.freeze([['05','°C'],['0C','rpm'],['42','V'],['2F','%'],['04','%'],['0F','°C']]);
+ function newestSamples(samples){
+  const rows=new Map();
+  const input=Array.isArray(samples)?samples:samples instanceof Map?[...samples.values()]:[];
+  for(const row of input){
+   if(typeof row?.pid!=='string'||row.simulated===true||row.reading?.simulated===true)continue;
+   const old=rows.get(row.pid);
+   if(!old||(Number.isFinite(row.timestamp)&&(!Number.isFinite(old.timestamp)||row.timestamp>=old.timestamp)))rows.set(row.pid,row);
+  }
+  return rows;
+ }
+ function liveEvidence(rows,pid,unit,supported,connected,now){
+  const row=rows.get(pid),observed=row?.reading;
+  const valid=observed?.pid===pid&&observed.unit===unit&&observed.source==='obd-mode01-response';
+  const checked=valid?row:row?{reading:null,timestamp:row.timestamp}:null;
+  const state=readingState(checked,supported?supported.has(pid):null,connected,now);
+  return {pid,state,value:state==='live'?observed.value:null,unit:state==='live'?unit:null,
+   timestamp:state==='live'||state==='stale'?row.timestamp:null,source:state==='live'?'obd-mode01-response':null};
+ }
  // A health overview is evidence, not a vehicle-wide safety assessment.
  function vehicleHealthSnapshot({connected=false,report=null,scanAt=null,scanning=false,samples=[],supported=null,now=Date.now()}={}){
   const modes=['storedDtc','pendingDtc','permanentDtc'];
@@ -104,10 +125,10 @@
   const hasFault=mil===true||scan.some(x=>x.codes?.length);
   const complete=scan.every(x=>x.state==='empty')&&mil===false;
   const status=!connected?'disconnected':scanning?'scanning':!report?'not-scanned':hasFault?'review':complete?'no-codes-observed':'incomplete';
-  const readings=['05','0C','42','2F','04','0F'].map(pid=>{
-   const row=samples.find(x=>x.pid===pid);
-   const state=readingState(row,supported?supported.has(pid):null,connected,now);
-   return {pid,state,value:state==='live'?row.reading.value:null,unit:state==='live'?row.reading.unit:null};
+  const rows=newestSamples(samples);
+  const readings=HEALTH_SIGNALS.map(([pid,unit])=>{
+   const {state,value}=liveEvidence(rows,pid,unit,supported,connected,now);
+   return {pid,state,value,unit:state==='live'?unit:null};
   });
   return {status,mil:connected&&!scanning?mil:null,scan:connected&&!scanning&&report?scan:[],scanAt:connected&&!scanning&&Number.isFinite(scanAt)?scanAt:null,readings};
  }
@@ -119,21 +140,8 @@
  });
  const POWERTRAIN_RATE_MAX_SAMPLE_SKEW_MS=2000;
  function powertrainEvidence({connected=false,samples=[],supported=null,now=Date.now()}={}){
-  const rows=new Map();
-  const input=Array.isArray(samples)?samples:samples instanceof Map?[...samples.values()]:[];
-  for(const row of input){
-   if(typeof row?.pid!=='string')continue;
-   const old=rows.get(row.pid);
-   if(!old||(Number.isFinite(row.timestamp)&&(!Number.isFinite(old.timestamp)||row.timestamp>=old.timestamp)))rows.set(row.pid,row);
-  }
-  const direct=(pid,unit)=>{
-   const row=rows.get(pid),observed=row?.reading;
-   const sampleValid=observed?.pid===pid&&observed.unit===unit&&observed.source==='obd-mode01-response';
-   const checked=sampleValid?row:row?{reading:null,timestamp:row.timestamp}:null;
-   const state=readingState(checked,supported?supported.has(pid):null,connected,now);
-   return {pid,state,value:state==='live'?observed.value:null,unit:state==='live'?unit:null,
-    timestamp:state==='live'||state==='stale'?row.timestamp:null,source:state==='live'?'obd-mode01-response':null};
-  };
+  const rows=newestSamples(samples);
+  const direct=(pid,unit)=>liveEvidence(rows,pid,unit,supported,connected,now);
   const group=name=>POWERTRAIN_SIGNALS[name].map(([pid,unit])=>direct(pid,unit));
   const engine=group('engine'),battery=group('battery'),fuel=group('fuel');
   const speed=direct('0D','km/h'),rate=fuel.find(r=>r.pid==='5E');
