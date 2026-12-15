@@ -74,6 +74,56 @@ function validateBackup(x,stores,version){if(!x||typeof x!=='object'||Array.isAr
 function isCurrentDocument(d){return !d.superseded&&d.status!=='previous'&&!d.renewedBy}
 function ledger(s){let entries=[],linked=new Map();for(let e of s.exp||[])if(['fuel','maintenance'].includes(e.source)&&e.sourceRef){let k=e.source+':'+e.sourceRef;if(!linked.has(k))linked.set(k,e)}for(let f of s.fuels||[])if(!linked.has('fuel:'+f.id))entries.push({kind:'fuel',amount:Number(f.total||0),date:f.recordedAt,id:f.id});let visits=new Map();for(let m of s.maint||[]){let k=m.visitId||m.id;if(linked.has('maintenance:'+k))continue;let x=visits.get(k)||{kind:'maintenance',amount:0,date:m.recordedAt,id:k};x.amount+=Number(m.total||0);visits.set(k,x)}entries.push(...visits.values());for(let e of s.exp||[]){let linkedKind=['fuel','maintenance'].includes(e.source);if(linkedKind&&e.sourceRef&&linked.get(e.source+':'+e.sourceRef)!==e)continue;entries.push({kind:linkedKind?e.source:'expenses',amount:Number(e.amount||0),date:e.recordedAt,id:e.id})}for(let [key,kind] of [['docs','documents'],['inc','incidents']])for(let r of s[key]||[])entries.push({kind,amount:Number(r.cost||0),date:r.recordedAt||r.createdAt||r.issueDate,id:r.id});return entries}
 function finance(s,start=null,end=null){let entries=ledger(s).filter(x=>(!start||new Date(x.date)>=start)&&(!end||new Date(x.date)<=end)),out={fuel:0,maintenance:0,expenses:0,documents:0,incidents:0,total:0,entries};for(let e of entries){out[e.kind]+=e.amount;out.total+=e.amount}return out}
+// Report only chronological intervals fully inside the selected window. Never
+// infer the day of travel from a later odometer value or bridge a meter reset.
+function recordedOdometerDistance(vehicleId,rows,start=null,end=new Date()){
+ const missing={km:null,intervals:0,conflicts:0};
+ if(typeof vehicleId!=='string'||!vehicleId||!Number.isFinite(+end)||(start!==null&&!Number.isFinite(+start))||(start!==null&&+start>+end))return missing;
+ const byTime=new Map();
+ for(const r of rows||[]){
+  if(r?.vehicleId!==vehicleId||!validDate(r.recordedAt))continue;
+  const at=Date.parse(r.recordedAt);
+  if(at>+end||(start!==null&&at<+start))continue;
+  const raw=r.reading;
+  const n=typeof raw==='number'||typeof raw==='string'&&/^\d+$/.test(raw.trim())?Number(raw):NaN;
+  const old=byTime.get(at),next=Number.isSafeInteger(n)&&n>=0&&n<=9999999?n:null;
+  byTime.set(at,old===undefined?next:old===next?old:null);
+ }
+ let km=0,intervals=0,conflicts=0,previous=null;
+ for(const [,reading] of [...byTime].sort((a,b)=>a[0]-b[0])){
+  if(reading===null){conflicts++;previous=null;continue}
+  if(previous!==null){
+   if(reading>=previous){km+=reading-previous;intervals++}
+   else conflicts++;
+  }
+  previous=reading;
+ }
+ return {km:intervals?km:null,intervals,conflicts};
+}
+function recordedVehicleReport(vehicleId,sets,start=null,end=new Date()){
+ const keys=['fuels','maint','exp','docs','inc','odos'];
+ const source=Object.fromEntries(keys.map(key=>[key,(Array.isArray(sets?.[key])?sets[key]:[]).filter(r=>typeof vehicleId==='string'&&vehicleId&&r?.vehicleId===vehicleId)]));
+ source.maint=source.maint.filter(r=>!['planned','fulfilled','generated','smart'].includes(r.status));
+ // Exclude linked payment placeholders for non-performed maintenance, without
+ // dropping old payments whose source record is genuinely absent.
+ const excluded=new Set((Array.isArray(sets?.maint)?sets.maint:[]).filter(
+  r=>r?.vehicleId===vehicleId&&['planned','fulfilled','generated','smart'].includes(r.status)
+ ).map(r=>r.visitId||r.id));
+ const performed=new Set(source.maint.map(r=>r.visitId||r.id));
+ source.exp=source.exp.filter(r=>!(r.source==='maintenance'&&r.sourceRef&&excluded.has(r.sourceRef)&&!performed.has(r.sourceRef)));
+ const inside=stamp=>{
+  if(!validDate(stamp)||!Number.isFinite(+end)||(start!==null&&!Number.isFinite(+start)))return false;
+  const at=Date.parse(stamp);return at<=+end&&(start===null||at>=+start);
+ };
+ const rows=Object.fromEntries(keys.map(key=>[key,source[key].filter(r=>inside(r.recordedAt||r.createdAt||r.issueDate))]));
+ const entries=ledger(source).filter(r=>inside(r.date));
+ const finances={fuel:0,maintenance:0,expenses:0,documents:0,incidents:0,total:0,entries:[],invalidCosts:0};
+ for(const r of entries){
+  if(!Number.isFinite(r.amount)||r.amount<0){finances.invalidCosts++;continue}
+  finances[r.kind]+=r.amount;finances.total+=r.amount;finances.entries.push(r);
+ }
+ return {rows,finances,distance:recordedOdometerDistance(vehicleId,source.odos,start,end)};
+}
 function intelligencePeriods(vehicle,sets,now=new Date()){
  const id=vehicle?.id,today=new Date(now);if(typeof id!=='string'||!id||!Number.isFinite(today.getTime()))return null;
  today.setHours(0,0,0,0);
@@ -171,4 +221,4 @@ function from64(s){return Uint8Array.from(atob(s),c=>c.charCodeAt(0))}
 async function cryptKey(password,salt,iterations){let key=await crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt,iterations},key,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
 async function encryptBackup(data,password){if(password.length<8)throw Error('password-short');let salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),iterations=250000,key=await cryptKey(password,salt,iterations),cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(JSON.stringify(data)));return {format:'3al-tabloh-encrypted',version:1,kdf:'PBKDF2-SHA256',iterations,salt:bytes64(salt),iv:bytes64(iv),ciphertext:bytes64(cipher)}}
 async function decryptBackup(data,password){if(data.version!==1||data.kdf!=='PBKDF2-SHA256'||data.iterations!==250000||typeof data.ciphertext!=='string'||data.ciphertext.length>150000000)throw Error('invalid-encryption-format');let salt=from64(data.salt),iv=from64(data.iv);if(salt.length!==16||iv.length!==12)throw Error('invalid-encryption-format');let key=await cryptKey(password,salt,data.iterations),plain=await crypto.subtle.decrypt({name:'AES-GCM',iv},key,from64(data.ciphertext));return JSON.parse(new TextDecoder().decode(plain))}
-globalThis.TablohCore=Object.freeze({validateDrivers,validDate,calendarDays,safeMedia,validateRow,validateBackup,odometerPoints,validateOdometerTimeline,isCurrentDocument,ledger,finance,intelligencePeriods,maintenanceUsageEstimate,maintenanceScheduleOutlook,smartMaintenanceOutlook,periodStart,encryptBackup,decryptBackup});})();
+globalThis.TablohCore=Object.freeze({validateDrivers,validDate,calendarDays,safeMedia,validateRow,validateBackup,odometerPoints,validateOdometerTimeline,isCurrentDocument,ledger,finance,recordedVehicleReport,recordedOdometerDistance,intelligencePeriods,maintenanceUsageEstimate,maintenanceScheduleOutlook,smartMaintenanceOutlook,periodStart,encryptBackup,decryptBackup});})();
