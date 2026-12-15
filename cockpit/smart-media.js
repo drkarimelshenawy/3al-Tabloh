@@ -585,6 +585,8 @@ function init(){
   },live?2000:3000);
   void refresh();
  }
+ // Read back the existing player after connectivity returns; never issue play.
+ root.TablohServiceRecovery?.online.register('media',{allowed:()=>!disposed&&!doc.hidden&&!ticking&&!commandBusy&&!resuming&&!!live&&(stale||source==='fallback')&&prefs.mode!=='local',run:refresh});
  const onMediaChanged=()=>{if(live&&!doc.hidden)void refresh()};
  doc.addEventListener('tabloh-drive-media-default-changed',()=>{
   prefs=safePrefs(root.localStorage);prefsRevision++;pendingResumePackage='';
@@ -666,3 +668,4 @@ if(typeof document!=='undefined')document.addEventListener('DOMContentLoaded',()
  root.requestAnimationFrame(()=>root.requestAnimationFrame(init));
 });
 })(typeof globalThis!=='undefined'?globalThis:this);
+

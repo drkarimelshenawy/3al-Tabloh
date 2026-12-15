@@ -320,9 +320,10 @@
    }
    else if((wanted||navigationWanted)&&!session.isActive()&&!session.isPending())void session.start(false);
   });
-  root.addEventListener('online',()=>{
-   if(networkRecovery.claim({phase:currentPhase,wanted,navigationWanted,hidden:doc.hidden,explicitStopped,retrying,pending:session.isPending()}))void retry(wanted,false);
-  });
+  const networkRetry=()=>{if(networkRecovery.claim({phase:currentPhase,wanted,navigationWanted,hidden:doc.hidden,explicitStopped,retrying,pending:session.isPending()}))return retry(wanted,false)};
+  const networkAllowed=()=>currentPhase==='error-active'&&(wanted||navigationWanted)&&!doc.hidden&&!explicitStopped&&!retrying&&!session.isPending();
+  if(root.TablohServiceRecovery)root.TablohServiceRecovery.online.register('navigation',{allowed:networkAllowed,run:networkRetry});
+  else root.addEventListener('online',networkRetry);
   root.addEventListener('pagehide',()=>{request++;void session.stop();},{once:true});
   update({phase:'stopped'});
  }

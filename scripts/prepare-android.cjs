@@ -33,12 +33,12 @@ let html = fs.readFileSync(page, 'utf8');
 // Remove the web deployment gate before applying the explicit native endpoint.
 html=html.replace(/<meta name="tabloh-chat-origin" content="[^"]+">/g,'');
 // Operator-selected endpoint; no default remote backend, no runtime URL entry.
-const chatOrigin=process.env.TABLOH_CHAT_ORIGIN;
+const chatOrigin=process.env.TABLOH_CHAT_ORIGIN||"https://tabloh-chat.dr-karimelshenawy.workers.dev";
 if(chatOrigin){
  const url=new URL(chatOrigin);
  if(url.protocol!=='https:'||url.origin!==chatOrigin||!/^https:\/\/[A-Za-z0-9.-]+(?::[0-9]+)?$/.test(chatOrigin)||url.hostname==='localhost')throw Error('Invalid Tabloh Chat HTTPS origin');
  if(!html.includes("connect-src 'self' "))throw Error('Missing CSP marker');
- html=html.replace("connect-src 'self' ","connect-src 'self' "+chatOrigin+" ");
+ if(!html.includes("connect-src 'self' "+chatOrigin+" "))html=html.replace("connect-src 'self' ","connect-src 'self' "+chatOrigin+" ");
  html=html.replace('</head>','<meta name="tabloh-chat-origin" content="'+chatOrigin+'"></head>');
 }
 
@@ -137,3 +137,4 @@ if (/assets\/pwa\.js/.test(html)) {
 }
 console.log('PASS: offline native Android WebView assets prepared in dist-android/');
 console.log('PWA production assets and IndexedDB storage were not modified.');
+

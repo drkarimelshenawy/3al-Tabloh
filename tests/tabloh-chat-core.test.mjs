@@ -35,3 +35,12 @@ async function checks(assert){
  }
 }
 test('Tabloh Chat foundation contracts',()=>checks((value,message)=>assert.ok(value,message)));
+
+test('Telegram transport supports legacy Workers and never follows redirects',async()=>{
+ const event={channel:'telegram',actorId:'123',conversationId:'123'},token='123:'+'x'.repeat(25);
+ let calls=0;
+ const send=createTelegramTransport({token,fetcher:async(url,options)=>{calls++;assert.equal(options.redirect,'manual');return {status:200,ok:true,json:async()=>({ok:true})};}});
+ assert.deepEqual(await send(event,'hello'),{status:'sent'});assert.equal(calls,1);
+ const redirect=createTelegramTransport({token,fetcher:async(url,options)=>{assert.equal(options.redirect,'manual');return {status:302,ok:false,json:async()=>{throw Error('must not parse redirect');}};}});
+ await assert.rejects(()=>redirect(event,'hello'),/telegram-redirect/);
+});

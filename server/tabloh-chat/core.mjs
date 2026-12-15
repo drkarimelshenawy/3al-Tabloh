@@ -101,7 +101,8 @@ function createTelegramTransport({token,fetcher=globalThis.fetch}){
   return async function send(event,text){
     if(event?.channel!=="telegram"||event.actorId!==event.conversationId||!/^[1-9]\d{0,15}$/.test(event.conversationId)||typeof text!=="string"||!text||text.length>4096)throw Error("invalid-reply");
     let res;
-    try{res=await fetcher("https://api.telegram.org/bot"+token+"/sendMessage",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({chat_id:event.conversationId,text,link_preview_options:{is_disabled:true}}),redirect:"error",signal:AbortSignal.timeout(10000)});}catch{throw Error("telegram-unavailable");}
+    try{res=await fetcher("https://api.telegram.org/bot"+token+"/sendMessage",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({chat_id:event.conversationId,text,link_preview_options:{is_disabled:true}}),redirect:"manual",signal:AbortSignal.timeout(10000)});}catch{throw Error("telegram-unavailable");}
+    if(res.status>=300&&res.status<400)throw Error("telegram-redirect");
     let body;try{body=await res.json();}catch{throw Error("telegram-invalid-response");}
     if(res.status===429){const seconds=Number(body?.parameters?.retry_after);return {status:"retry",retryAfterSeconds:Number.isFinite(seconds)?Math.max(1,Math.ceil(seconds)):30};}
     if(!res.ok||body?.ok!==true)throw Error("telegram-send-failed");

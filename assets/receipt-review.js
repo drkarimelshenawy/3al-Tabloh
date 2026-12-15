@@ -1,4 +1,4 @@
-/* Local receipt text review. This module does not recognize images or upload text. */
+/* Local receipt text review. Optional local OCR supplies reviewed text; this module never uploads it. */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.TablohReceiptReview=api})(globalThis,function(){
 'use strict';
 function normalize(s){return String(s).normalize('NFKC').replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-1632)).replace(/[۰-۹]/g,c=>String(c.charCodeAt(0)-1776)).replace(/[أإآ]/g,'ا').replace(/[\u064B-\u065F\u0670\u0640\u200E\u200F]/g,'').replace(/٫/g,'.').replace(/٬/g,',').trim().toLowerCase()}
@@ -13,6 +13,10 @@ const target=form.querySelector(kind==='fuel'?'.rf-actions':'button.primary');if
 const labels={amount:t('المبلغ','Amount'),price:t('سعر الوحدة','Unit price'),quantity:t('الكمية','Quantity'),date:t('التاريخ','Date')};
 let selected=[],version=0;input.addEventListener('input',()=>{version++;result.replaceChildren()});
 const active=()=>form.isConnected&&!form.dataset.saving;
+if(globalThis.TablohReceiptImageUI?.mount({form,panel,input,language})){
+ const info=panel.querySelector('p');if(info)info.textContent=t('اختر صورة فاتورة أو الصق النص. راجع النص والحقول قبل الحفظ.','Choose a receipt image or paste text. Review text and fields before saving.');
+}
+
 read.onclick=()=>{if(!active())return;const stamp=++version,{fields,ambiguous}=extract(input.value);result.replaceChildren();selected=[];
 for(const [key,value] of Object.entries(fields)){if(kind!=='fuel'&&!['amount','date'].includes(key))continue;const label=node('label'),check=node('input');check.type='checkbox';label.append(check,doc.createTextNode(' '+labels[key]+': '+value));result.append(label);selected.push({key,value,check})}
 if(ambiguous.length)result.append(node('p',t('حقول متعارضة لم تُنقل: ','Conflicting fields excluded: ')+ambiguous.map(k=>labels[k]).join('، ')));
@@ -24,3 +28,4 @@ if(kind==='fuel'){if(chosen.price!==undefined)set('price',chosen.price);if(chose
 }
 return Object.freeze({extract,attach});
 });
+
