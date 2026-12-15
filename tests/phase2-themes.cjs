@@ -38,7 +38,14 @@ const server=http.createServer(async(req,res)=>{
   await page.locator('#series-look').evaluate(x=>x.click());
   assert.equal(await page.inputValue('#field-layout'),'carmate');
   assert.equal(await page.inputValue('#field-clock'),'luxury');
-  console.log('PASS featured library and archive');
+  await page.selectOption('#field-surface','drive');
+  await page.locator('#series-look').evaluate(x=>x.click());
+  for(const theme of originals){
+   await page.locator('[data-control="theme:'+theme+'"]').evaluate(x=>x.click());
+   await page.waitForSelector('#gauge .deck-face[data-design="'+theme+'"]',{state:'attached'});
+   assert.equal(await page.locator('#gauge .deck-digits').textContent(),'82')
+  }
+  console.log('PASS featured library, archive and shared dial previews');
   for(const surface of ['autohome','drive'])for(const theme of originals)for(const display of ['light','dark-blue'])for(const [width,height] of [[810,398],[541,902]]){
    await page.setViewportSize({width,height});
    await page.evaluate(({theme,surface,display})=>{

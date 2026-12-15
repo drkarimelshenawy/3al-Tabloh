@@ -98,7 +98,7 @@
       if(['theme','gauge','rpmFace'].includes(category)) {
         const g=svg(), tach=category==='rpmFace';
         g.setAttribute('aria-hidden','true');
-        R.gauge(g,category==='theme'||value==='theme'?C.themes[t.theme].face:value,t,
+        if(category!=='theme'||!root.TablohSignatureDials?.preview(g,value,t))R.gauge(g,category==='theme'||value==='theme'?C.themes[t.theme].face:value,t,
           tach?I.demo('rpm',demo).value:82,tach?7000:200,tach?'rpm':'km/h');
         art.append(g);
         if(category==='theme'){const vehicle=svg();vehicle.setAttribute('aria-hidden','true');R.vehicle(vehicle,{...p,vehicle:'sedan',view:'three-quarter',color:'silver'},t,true);art.append(vehicle);}

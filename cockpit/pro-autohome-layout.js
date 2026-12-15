@@ -74,7 +74,21 @@
  const wingMeters=new Set(['cm-app-rose','cm-app-silver','cm-app-violet','cm-dark','cm-mono','cm-pearl','cm-violet']);
  const barMeters=new Set(['cm-amber','cm-app-amber','cm-app-cockpit','cm-app-lime','cm-app-ruby','cm-mint','cm-pitlane','cm-signal']);
  // Reuse tested seven-widget grids, without adding new archive references.
- const originalGrids=Object.freeze({titanium:'cm-app-carmate','neon-pulse':'cm-app-ruby',crystal:'cm-blueprint','egyptian-gt':'cm-app-rose'});
+ const originalGrids=Object.freeze({
+  // 12×12. Each row lists clock, weather, prayer, vehicle, map, media and shortcuts.
+  titanium:{meter:'arc',
+   wide:['1/1/7/5','7/1/10/5','10/1/13/5','1/5/8/9','1/9/8/13','8/5/13/9','8/9/13/13'],
+   tall:['1/1/4/13','4/1/6/7','4/7/6/13','6/1/9/7','6/7/9/13','9/1/13/7','9/7/13/13']},
+  'neon-pulse':{meter:'bar',
+   wide:['1/9/5/13','5/9/9/13','9/9/13/13','1/5/8/9','1/1/8/5','8/1/13/5','8/5/13/9'],
+   tall:['1/1/4/7','7/1/9/7','7/7/9/13','1/7/4/13','4/1/7/13','9/1/13/7','9/7/13/13']},
+  crystal:{meter:'arc',
+   wide:['1/5/7/9','7/5/10/9','10/5/13/9','1/9/7/13','1/1/8/5','8/1/13/5','7/9/13/13'],
+   tall:['1/1/4/7','4/7/7/13','4/1/7/7','1/7/4/13','7/1/11/7','7/7/11/13','11/1/13/13']},
+  'egyptian-gt':{meter:'wing',
+   wide:['1/1/6/5','1/9/5/13','5/9/9/13','1/5/7/9','7/5/13/9','6/1/13/5','9/9/13/13'],
+   tall:['1/1/4/7','4/1/6/7','4/7/6/13','1/7/4/13','6/1/10/7','6/7/10/13','10/1/13/13']}
+ });
  function referenceMeter(theme){
   if(!Object.hasOwn(referenceLayouts,theme))return null;
   return wingMeters.has(theme)?'wing':barMeters.has(theme)?'bar':'arc';
@@ -88,7 +102,7 @@
   return {order,sizes};
  }
  const canEdit=({unsafe=false,active=false,speed=null}={})=>!unsafe&&!(Number.isFinite(speed)&&speed>=1)&&(!active||(Number.isFinite(speed)&&speed>=0&&speed<1));
- if(typeof module!=='undefined'&&module.exports){module.exports={KEY,specs,normalize,canEdit,normalizeCards,referenceLayouts,referenceMeter};return}
+ if(typeof module!=='undefined'&&module.exports){module.exports={KEY,specs,normalize,canEdit,normalizeCards,referenceLayouts,referenceMeter,originalGrids};return}
  const doc=root.document;
  function init(){
   const body=doc.body,stage=doc.querySelector('#cockpit > .auto-stage');
@@ -153,7 +167,7 @@
    else secondaryClock.textContent='';
    clockHost.toggleAttribute('data-pro-clock-seconds',p?.seconds===true);
    second.hidden=dial.hidden||!p?.seconds;
-   if(!dial.hidden){hour.style.setProperty('--pro-angle',(now.getHours()%12*30+now.getMinutes()/2)+'deg');minute.style.setProperty('--pro-angle',now.getMinutes()*6+'deg');if(!second.hidden)second.style.setProperty('--pro-angle',now.getSeconds()*6+'deg')}
+   if(!dial.hidden){hour.style.setProperty('--pro-angle',(now.getHours()%12*30+now.getMinutes()/2)+'deg');minute.style.setProperty('--pro-angle',(now.getMinutes()*6+(p?.seconds?now.getSeconds()/10:0))+'deg');if(!second.hidden)second.style.setProperty('--pro-angle',now.getSeconds()*6+'deg')}
    root.clearTimeout(secondsTimer);secondsTimer=0;
    if(p?.seconds&&!doc.hidden&&clockHost.getClientRects().length)secondsTimer=root.setTimeout(()=>paintTime(),1000-Date.now()%1000+15);
   }
@@ -521,11 +535,12 @@
   const status=make('p','pro-home-feedback');status.setAttribute('role','status');settings.prepend(status);
   function paintReferenceGrid(id){
    const appearance=root.TablohAppearanceRuntime?.current('autohome')?.appearance;
-   const theme=Object.hasOwn(originalGrids,appearance?.theme)?originalGrids[appearance.theme]:appearance?.theme;
-   const layout=id==='carmate'&&Object.hasOwn(referenceLayouts,theme)?referenceLayouts[theme]:null;
+   const theme=appearance?.theme;
+   const original=id==='carmate'&&Object.hasOwn(originalGrids,theme)?originalGrids[theme]:null;
+   const layout=original||(id==='carmate'&&Object.hasOwn(referenceLayouts,theme)?referenceLayouts[theme]:null);
    stage.toggleAttribute('data-cm-grid',!!layout);
    stage.toggleAttribute('data-cm-paper',!!layout&&appearance.background==='none'&&appearance.performance!=='performance');
-   const meter=layout?referenceMeter(theme):null;
+   const meter=original?.meter||(layout?referenceMeter(theme):null);
    if(meter)vehicleSpeed.dataset.referenceMeter=meter;
    else delete vehicleSpeed.dataset.referenceMeter;
    for(const [i,slot] of referenceSlots.entries())for(const mode of ['wide','tall']){

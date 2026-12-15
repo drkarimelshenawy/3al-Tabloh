@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 400" preserveAspectRatio="xMidYMid slice">
+<defs>
+ <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#FFEBAC"/><stop offset="1" stop-color="#EB9532"/></linearGradient>
+ <pattern id="inlay" width="54" height="25" patternUnits="userSpaceOnUse"><path d="M0 23 27 2 54 23M9 23 27 9 45 23" fill="none" stroke="#FFCB6B" stroke-width="1.8"/></pattern>
+</defs>
+<circle cx="750" cy="161" r="109" fill="none" stroke="#FFCA72" stroke-width="18" stroke-dasharray="2 6"/>
+<circle cx="750" cy="161" r="92" fill="url(#gold)" opacity=".7"/>
+<path d="M0 309Q150 204 444 309T1000 245M0 324Q150 219 444 324T1000 260" stroke="#5CDFCD" stroke-width="3" fill="none"/>
+<path d="M300 305 524 107 745 305ZM617 305 793 154 967 305ZM90 305 276 205 389 305Z" stroke="#FFD87F" stroke-width="3" fill="#144959" fill-opacity=".92"/>
+<path d="M524 107 604 305H745ZM793 154 845 305H967ZM276 205 306 305H389Z" fill="url(#gold)" opacity=".72"/>
+<path d="M0 305H1000" stroke="#FFCD6C" stroke-width="3"/><rect y="349" width="1000" height="27" fill="url(#inlay)"/>
+</svg>

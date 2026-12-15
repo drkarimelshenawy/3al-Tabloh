@@ -163,6 +163,7 @@
      draft=studio.normalize({...draft,[field]:value});comparing=false;preview();
      position();for(const n of list.querySelectorAll('[data-value]'))n.setAttribute('aria-pressed',String(n===item))
     });
+    if(field==='theme'&&root.TablohSignatureDials?.designs.includes(value))item.dataset.scenery=value;
     item.dataset.value=String(value);item.setAttribute('aria-pressed',String(draft[field]===value));
     if(field==='theme'||field==='variant'){
      const mark=el('i');mark.style.background=field==='theme'?studio.themes[value].accent:studio.variants[value]||'currentColor';item.prepend(mark)
