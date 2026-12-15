@@ -43,12 +43,14 @@ final class TripGraphStore {
             JSONObject p=checks.getJSONObject(i);String mode=p.getString("costing");JSONArray points=p.getJSONArray("points");
             if((!"auto".equals(mode)&&!"motorcycle".equals(mode))||points.length()<2||points.length()>12||p.getInt("legs")!=points.length()-1)throw new IOException("invalid-graph-probe");
             for(int j=0;j<points.length();j++)point(points.getJSONArray(j));
+            probes.add(p);
             if(auto==null&&"auto".equals(mode))auto=p;
             if(moto==null&&"motorcycle".equals(mode))moto=p;
             if(multi==null&&points.length()>2)multi=p;
         }
         if(auto==null||moto==null||multi==null)throw new IOException("missing-graph-probes");
-        probes.add(auto);probes.add(moto);if(multi!=auto&&multi!=moto)probes.add(multi);
+        // Validate every accepted host probe on the actual Android engine at installation.
+        // New regional manifests are capped at 100 by the provisioning tool.
         File root=new File(this.context.getNoBackupFilesDir(),"navigation-graphs");directory=new File(root,id);
         if(!directory.getCanonicalFile().equals(new File(root.getCanonicalFile(),id)))throw new IOException("invalid-graph-path");
     }
@@ -87,7 +89,8 @@ final class TripGraphStore {
         if(!"Ok".equals(response.optString("code")))throw new IOException("graph-native-probe-failed");
         JSONObject route=response.getJSONArray("routes").getJSONObject(0);
         JSONArray points=probe.getJSONArray("points"),legs=route.getJSONArray("legs");
-        if(legs.length()!=points.length()-1||route.getDouble("distance")<=0||route.getDouble("duration")<=0)throw new IOException("graph-native-probe-failed");
+        double distance=route.getDouble("distance"),duration=route.getDouble("duration");
+        if(legs.length()!=points.length()-1||!Double.isFinite(distance)||!Double.isFinite(duration)||distance<=0||duration<=0)throw new IOException("graph-native-probe-failed");
         for(int i=0;i<legs.length();i++){
             JSONArray steps=legs.getJSONObject(i).getJSONArray("steps");
             if(steps.length()==0||!near(steps.getJSONObject(0).getJSONObject("maneuver").getJSONArray("location"),points.getJSONArray(i))

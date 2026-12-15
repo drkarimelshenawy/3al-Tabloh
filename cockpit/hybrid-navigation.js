@@ -1922,7 +1922,7 @@
    else map.fitBounds(offlineRoadLayer.getBounds());
    regionInfo.textContent=say('بتستخدم حزمة طرق قديمة؛ الخريطة الكاملة مش متاحة.','Using a legacy roads-only bundle; full map unavailable.')+' · '+region.attribution;
   };
-  onlineButton.onclick=()=>{if(!offlineMode||!allowOnline())return;invalidateRoute();offlineMode=false;activate.hidden=false;activate.disabled=false;hideDownloadedRoads();attachTiles();resizeMap()};
+  onlineButton.onclick=()=>{if(!offlineMode||!allowOnline())return;invalidateRoute();offlineMode=false;syncGovernorate(freshMapFix(),true);activate.hidden=false;activate.disabled=false;hideDownloadedRoads();attachTiles();resizeMap()};
   removeRegion.onclick=async()=>{const id=regionList.value;if(!id||!root.confirm(say('حذف بيانات المنطقة؟','Delete region data?')))return;let db;try{db=await regionDB();await new Promise((resolve,reject)=>{const tx=db.transaction('settings','readwrite');tx.objectStore('settings').delete('offlineRoads:'+id);tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error)});if(region?.id===id){invalidateRoute();region=null;hideDownloadedRoads()}await refreshRegions();syncDistricts();syncDownloadedMap();refreshTripOffer()}catch(error){regionInfo.textContent=error.message}finally{db?.close()}};
   let offlineRoadLayer,offlineRenderer,lastRoadAttribution='';const regionsReady=refreshRegions();
   let showDistrictArea=null;
@@ -2033,15 +2033,19 @@
    refreshTripOffer();refreshNativeTripSettings();if(guiding)updateProgress(false);maybeDownloadTrip();
   });
   const governorateTracker=root.TablohNativeTrip?.governorateTracker?.();
-  let automaticGovernorate=null;
+  let automaticGovernorate=null,lastBoundaryCatalog=null;
   function syncGovernorate(fix,force=false){
    if(!governorateTracker||!nativeTrip||viewMapPack||displayedTripPack||!(offlineMode||isOffline())){
-    governorateTracker?.reset();
+    governorateTracker?.reset();lastBoundaryCatalog=null;
     if(automaticGovernorate){automaticGovernorate=null;resizeMap();}
     return;
    }
    if(!fix||fix.approximatePermission||!Number.isFinite(fix.accuracy)||fix.accuracy>50)return;
-   const next=governorateTracker.update(nativeTrip.packages,fix.point,fix.timestamp,force,nativeTrip.governorateBoundaries);
+   const polygons=nativeTrip.governorateBoundaries;
+   const catalogChanged=polygons!==lastBoundaryCatalog;
+   lastBoundaryCatalog=polygons;
+   const removed=automaticGovernorate&&!nativeTrip.packageInfo(automaticGovernorate.id)?.profiles?.balanced?.mapInstalled;
+   const next=governorateTracker.update(nativeTrip.packages,fix.point,fix.timestamp,force||catalogChanged||!!removed,polygons);
    if(next?.id!==automaticGovernorate?.id){automaticGovernorate=next;resizeMap();}
   }
   const nativeTripSettings=doc.createElement('section'),nativeTripStatus=doc.createElement('p');
@@ -2982,6 +2986,8 @@
    if(!route||!isFresh()||requesting){start.disabled=!route||!isFresh();return}
    if(core.progress(route,position).away>70){status.textContent=say('موقعك بعيد عن المعاينة. احسب المسار من موقعك الحالي.','You are away from the preview route. Calculate from your current location.');return}
    if(!saved)rememberRecent(destination,selectedText);
+   // A manual map preview must not pin the next driving session to one governorate.
+   if(viewMapPack){viewMapPack=null;syncGovernorate(freshMapFix(),true);}
    const via=route.tablohVia||[];remainingVia=via.slice(via.length-(saved?.remainingStops??via.length)).map(point=>point.slice());
    lastNavAlert='';lastNavAlertAt=0;cancelMapFollow(true);tripStart.hidden=true;tripOffer.hidden=true;previewFitPending=false;guiding=true;following=true;panel.classList?.remove('tabloh-map-show-options');openPicker.setAttribute('aria-expanded','false');resizeMap();stage.classList?.add('tabloh-guiding');resetNearby();start.hidden=true;calculate.hidden=true;stopButton.hidden=false;start.disabled=true;setRouteChoicesOpen(false);resetJourney();lastReroute=0;
    if(saved&&Number.isFinite(saved.along)){matched=saved.along;matchedFix=position;}else if(core.meters(route.geometry.coordinates[0],position)<=70){matched=0;matchedFix=route.geometry.coordinates[0]}

@@ -131,6 +131,21 @@
    }
   };
  }
+ // Selection hints only: actual successful route geometry remains the acceptance test.
+ // Prefer a smaller group covering every stop, then the national graph. Never
+ // reject a graph solely on administrative boundaries (roads can cross them).
+ function graphOrder(graphs,points,polygons){
+  if(!Array.isArray(graphs)||!Array.isArray(points)||points.length<2||!points.every(validPoint))return [];
+  const regions=polygons?points.map(point=>Object.entries(polygons).filter(([,geometry])=>polygonContains(point,geometry)).map(([code])=>code)):null;
+  const rank=pack=>{
+   const codes=new Set(Array.isArray(pack.governorates)?pack.governorates:[]);
+   if(codes.size===27)return 1;
+   if(regions&&regions.every(options=>options.some(code=>codes.has(code))))return 0;
+   return 2;
+  };
+  return graphs.filter(p=>p?.installed===true&&validId(p.id)&&Number.isSafeInteger(p.bytes)&&p.bytes>0)
+    .sort((a,b)=>rank(a)-rank(b)||a.bytes-b.bytes||a.id.localeCompare(b.id));
+ }
  function packageOffers(packages,points,margin,cover=covers){
   if(!Array.isArray(packages)||!Array.isArray(points)||points.length<2||!Number.isFinite(margin)||margin<0||margin>10000)return [];
   const preset=margin>=3000?'extended':margin>=1500?'balanced':'economy';
@@ -317,7 +332,7 @@
     // Each graph group must produce a complete local route; no false map-only coverage.
     try{
      const catalog=await this.graphCatalog();
-     for(const pack of catalog.packages.filter(p=>p.installed===true).slice(0,32)){
+     for(const pack of graphOrder(catalog.packages,waypoints,boundaryPolygons).slice(0,32)){
       try{
        const result=await plugin.route({packageId:pack.id,from,to,via,costing,alternatives:via.length?false:alternatives});
        if(result?.code!=='Ok'||result.tablohCosting!==costing||result.tablohWaypointCount!==waypoints.length)continue;
@@ -341,6 +356,6 @@
    }
   };
  }
- root.TablohNativeTrip={connect,covers,selectPack,packageOffers,areaPackageChoices,packagesOf,coverageSummary,packageProfileChoice,governorateMap,governorateTracker,polygonContains};
+ root.TablohNativeTrip={connect,covers,selectPack,packageOffers,areaPackageChoices,packagesOf,coverageSummary,packageProfileChoice,governorateMap,governorateTracker,polygonContains,graphOrder};
  if(typeof module==='object'&&module.exports)module.exports=root.TablohNativeTrip;
 })(typeof globalThis!=='undefined'?globalThis:this);
