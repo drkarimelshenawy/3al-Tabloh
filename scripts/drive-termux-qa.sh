@@ -3,7 +3,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 ROOT="$(pwd)"
-EXPECTED_BRANCH="feat/3al-tabloh-drive-launcher-20261129"
+EXPECTED_BRANCH="${TABLOH_QA_BRANCH:-feat/3al-tabloh-drive-launcher-20261129}"
+case "$EXPECTED_BRANCH" in feat/3al-tabloh-drive-launcher-20261129|feat/altabloh-promax) ;; *) echo "Unsupported QA branch"; exit 2;; esac
 git diff --quiet && git diff --cached --quiet || { echo "ERROR: dirty tracked source"; exit 2; }
 [ "$(git branch --show-current)" = "$EXPECTED_BRANCH" ] || { echo "ERROR: switch to $EXPECTED_BRANCH"; exit 2; }
 git fetch origin "$EXPECTED_BRANCH"
@@ -20,15 +21,17 @@ command -v node >/dev/null && command -v npm >/dev/null && command -v git >/dev/
 if [ "${1:-}" != "" ] && [ "$1" != "--web-only" ]; then echo "Usage: bash scripts/drive-termux-qa.sh [--web-only]"; exit 2; fi
 MODE="${1:---android}"
 STAMP="$(date -u +%Y%m%d-%H%M%S)"
-OUT="$HOME/AlTabloh-Drive-$STAMP-QA"
+OUT="${TABLOH_QA_OUT:-$HOME/AlTabloh-Drive-$STAMP-QA}"
 mkdir -p "$OUT"
 printf 'branch=%s\ncommit=%s\nversion=%s\nmode=%s\n' "$EXPECTED_BRANCH" "$(git rev-parse HEAD)" "$VERSION" "$MODE" >"$OUT/manifest.txt"
 run(){
   local title="$1"; shift
   echo "=== $title ==="
   if "$@" >"$OUT/$title.log" 2>&1; then
+    echo "$title: PASS" >> "$OUT/stages.txt"
     tail -n 8 "$OUT/$title.log"
   else
+    echo "$title: FAIL" >> "$OUT/stages.txt"
     echo "FAILED: $title"; tail -n 70 "$OUT/$title.log"; echo "Logs: $OUT"; return 1
   fi
 }
@@ -38,14 +41,34 @@ else run npm-deps npm install --no-audit --no-fund; fi
 run generate npm run build
 run source-check npm run verify:bundle
 run js-check npm run check
-run tests npm test
 run native-syntax npm run check:android:native
 run pages node scripts/build-pages.cjs
 run web-bundle node scripts/prepare-android.cjs
+# Native tests require the generated WebView package; do not silently skip them.
+run tests env TABLOH_REQUIRE_NATIVE_BUNDLE=1 npm test
 run native-bundle node scripts/verify-native-bundle.cjs
+VISUAL_RESULT=0
+if [ "${TABLOH_QA_VISUAL:-0}" = 1 ]; then
+  if node -e "require.resolve('playwright')" >/dev/null 2>&1; then
+    mkdir -p "$OUT/captures"
+    if run visual env TABLOH_PHASE2_PERF=1 TABLOH_CAPTURES="$OUT/captures" npm run qa:phase2:visual; then
+      :
+    else
+      VISUAL_RESULT=1
+    fi
+    if run live-design env TABLOH_CAPTURES="$OUT/captures" node tests/live-design.cjs; then
+      :
+    else
+      VISUAL_RESULT=1
+    fi
+  else
+    echo "visual: BLOCKED (Playwright unavailable)" | tee -a "$OUT/stages.txt"
+    VISUAL_RESULT=2
+  fi
+fi
 if [ "$MODE" = "--web-only" ]; then
   echo "PASS WEB QA — Android compilation was intentionally skipped." | tee "$OUT/result.txt"
-  exit 0
+  exit "$VISUAL_RESULT"
 fi
 [ -n "${PREFIX:-}" ] || { echo "ERROR: run under Termux (PREFIX not set)"; exit 2; }
 export JAVA_HOME="${JAVA_HOME:-$PREFIX/lib/jvm/java-21-openjdk}"
@@ -87,3 +110,4 @@ fi
 echo "PASS QA DEBUG — package com.altabloh.app.qa, ready for side-by-side installation; not installed." | tee -a "$OUT/result.txt"
 echo "Artifact: $OUT/$NAME"
 echo "No auto-install and no production signing. Device data and installed original app untouched."
+exit "$VISUAL_RESULT"

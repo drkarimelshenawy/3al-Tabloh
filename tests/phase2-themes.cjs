@@ -21,6 +21,30 @@ const server=http.createServer(async(req,res)=>{
   const page=await browser.newPage({viewport:{width:1096,height:760},serviceWorkers:'block'});
   page.setDefaultTimeout(5000);
   const errors=[];page.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});
+  const perfEnabled=process.env.TABLOH_PHASE2_PERF==='1', measurements=[];
+  const cdp=perfEnabled?await page.context().newCDPSession(page):null;
+  if(cdp)await cdp.send('Performance.enable');
+  const metrics=async()=>Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map(x=>[x.name,x.value]));
+  async function measureFrames(surface){
+   const before=await metrics();
+   const frame=await page.evaluate(surface=>new Promise(resolve=>{
+    const samples=[];let last=null,raf=0,finished=false,updates=0;
+    const finish=timedOut=>{
+     if(finished)return;finished=true;cancelAnimationFrame(raf);clearTimeout(timer);
+     const sorted=samples.slice().sort((a,b)=>a-b);
+     resolve({frames:samples.length,p95FrameMs:sorted.length?sorted[Math.ceil(sorted.length*.95)-1]:null,maxFrameMs:sorted.length?Math.max(...sorted):null,updates,timedOut});
+    };
+    const timer=setTimeout(()=>finish(true),2000);
+    function tick(now){
+     if(last!==null)samples.push(now-last);last=now;
+     if(surface==='drive'&&samples.length%12===0){window.dispatchEvent(new CustomEvent('tabloh-speed-reading',{detail:{source:'gps',timestamp:Date.now(),kmh:60+updates++}}));}
+     if(samples.length>=32)finish(false);else raf=requestAnimationFrame(tick);
+    }
+    raf=requestAnimationFrame(tick);
+   }),surface);
+   const after=await metrics();
+   return {...frame,heapBeforeBytes:before.JSHeapUsedSize,heapAfterBytes:after.JSHeapUsedSize,nodesBefore:before.Nodes,nodesAfter:after.Nodes};
+  }
   await page.route('**/*',r=>r.request().url().startsWith(origin)?r.continue():r.abort());
   await page.goto(origin+'/design-studio/index.html');
   await page.waitForSelector('#design-grid .design-card',{state:'attached'});
@@ -54,16 +78,18 @@ const server=http.createServer(async(req,res)=>{
     const profile={version:1,surface,theme,display,clock:({titanium:'analog','neon-pulse':'sport',crystal:'dual','egyptian-gt':'luxury'})[theme],gauge:'theme',layout:surface==='drive'?'hybrid':'carmate',background:'none',date:true};
     localStorage.setItem('3al-tabloh:appearance-active:v1',JSON.stringify({version:1,surfaces:{[surface]:profile}}))
    },{theme,surface,display});
+   const loadStarted=Date.now();
    await page.goto(origin+'/cockpit/index.html?mode='+surface);
    await page.waitForSelector('body[data-p7-theme="'+theme+'"][data-p7-mode="'+display+'"]');
+   let readyMs;
    if(surface==='autohome'){
-    await page.waitForSelector('.auto-stage[data-cm-grid]');
+    await page.waitForSelector('.auto-stage[data-cm-grid]');readyMs=Date.now()-loadStarted;
     const rects=await page.locator('.auto-stage > :is(.precision-home-clock,.auto-vehicle,.auto-media,[data-reference-card=weather],[data-reference-card=prayer],.pro-home-open-map,.ah-reference-shortcuts)').evaluateAll(els=>els.filter(e=>e.offsetWidth).map(e=>e.getBoundingClientRect().toJSON()));
     assert.equal(rects.length,7);
     for(const [i,a] of rects.entries())for(const b of rects.slice(i+1))assert.ok(Math.min(a.right,b.right)-Math.max(a.x,b.x)<2||Math.min(a.bottom,b.bottom)-Math.max(a.y,b.y)<2,theme)
    }
    if(surface==='drive'){
-    await page.waitForSelector('.deck-face');
+    await page.waitForSelector('.deck-face');readyMs=Date.now()-loadStarted;
     const emit=(type,detail)=>page.evaluate(([type,detail])=>window.dispatchEvent(new CustomEvent(type,{detail})),[type,detail]);
     const deck=page.locator('.auto-stage[data-deck]');
     for(const [panel,selector] of Object.entries({trip:'.auto-vehicle',obd:'.pro-drive-obd',media:'.auto-media'})){
@@ -97,8 +123,10 @@ const server=http.createServer(async(req,res)=>{
     assert.ok(box&&Math.min(box.width,box.height)>=64,JSON.stringify({theme,width,box}))
    }
    if(process.env.TABLOH_CAPTURES)await page.screenshot({path:path.join(process.env.TABLOH_CAPTURES,[surface,theme,display,width].join('-')+'.png'),animations:'disabled'});
+   if(perfEnabled){const entry={surface,theme,display,width,height,readyMs,...await measureFrames(surface)};measurements.push(entry);console.log('PERF',JSON.stringify(entry))}
    console.log('PASS',surface,theme,display,width)
   }
+  if(perfEnabled&&process.env.TABLOH_CAPTURES)await fs.writeFile(path.join(process.env.TABLOH_CAPTURES,'performance.json'),JSON.stringify(measurements,null,2));
   const key='3al-tabloh:pro-layout:v1';
   await page.evaluate(key=>localStorage.setItem(key,JSON.stringify({selected:'hybrid',profiles:{hybrid:{cards:{media:false}}}})),key);
   await page.reload();
