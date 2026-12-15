@@ -23,7 +23,7 @@ if(!java.includes('registerPlugin(TablohTripPlugin.class);'))java=java.replace('
 if(!java.includes('registerPlugin(TablohNavigationPlugin.class);'))java=java.replace('super.onCreate(savedInstanceState);','registerPlugin(TablohNavigationPlugin.class);\n        super.onCreate(savedInstanceState);');
 if(!java.includes('registerPlugin(TablohOfflineTripPlugin.class);'))java=java.replace('super.onCreate(savedInstanceState);','registerPlugin(TablohOfflineTripPlugin.class);\n        super.onCreate(savedInstanceState);');
 update(activity,java);
-for(const name of ['TablohTripPlugin.java','TablohTripService.java','TablohNavigationPlugin.java','TablohNativeMapActivity.java','TablohNavigationMap.java','TripPackageStore.java','TripChunkProbe.java','TripDirectMapDownload.java','TripDataInstaller.java','TripSearchQuery.java','TripSearchStore.java','TablohOfflineTripPlugin.java'])update(path.join(base,'java/com/altabloh/app',name),fs.readFileSync(path.join(root,'src/native/android',name),'utf8'));
+for(const name of ['TablohTripPlugin.java','TablohTripService.java','TablohNavigationPlugin.java','TablohNativeMapActivity.java','TablohNavigationMap.java','TripPackageStore.java','TripChunkProbe.java','TripDirectMapDownload.java','TripDataInstaller.java','TripSearchQuery.java','TripSearchStore.java','TripGraphStore.java','TablohOfflineTripPlugin.java'])update(path.join(base,'java/com/altabloh/app',name),fs.readFileSync(path.join(root,'src/native/android',name),'utf8'));
 
 for(const name of ['TripServiceTest.java','ObdDiagnosticPolicyTest.java']){const testSource=path.join(root,'src/native/tests',name),testTarget=path.join(base,'..','test/java/com/altabloh/app',name);if(!check)fs.mkdirSync(path.dirname(testTarget),{recursive:true});update(testTarget,fs.readFileSync(testSource,'utf8'));}
 for(const [folder,labels] of [
@@ -86,6 +86,21 @@ if(fs.existsSync(searchRoot)){
  }
 }
 update(path.join(offlineAssets,'search-catalog.json'),JSON.stringify(searchCatalog)+'\n');
+// Independently verified regional graph manifests; never ship the road binaries in the APK.
+const graphRoot=path.join(root,'offline-routing-data'),graphCatalog=[];
+if(fs.existsSync(graphRoot)){
+ for(const id of fs.readdirSync(graphRoot,{withFileTypes:true}).filter(e=>e.isDirectory()).map(e=>e.name).sort()){
+  const m=JSON.parse(fs.readFileSync(path.join(graphRoot,id,'manifest.json'),'utf8')),g=m.graph;
+  const validBytes=v=>Number.isSafeInteger(v)&&v>0&&v<=1000*1024*1024;
+  const sha=v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v);
+  const govs=m.governorates,probes=m.hostProbes;
+  if(m.schema!=='tabloh-routing-graph/1'||m.license!=='ODbL-1.0'||m.id!==id||!/^[a-z0-9][a-z0-9-]{0,63}$/.test(id)||packIds.includes(id)||searchCatalog.some(p=>p.id===id)||!Number.isSafeInteger(m.graphTiles)||m.graphTiles<1||!sha(m.sourceSha256)||!Array.isArray(govs)||!govs.length||new Set(govs).size!==govs.length||!govs.every(gov=>typeof gov==='string'&&packIds.some(p=>p.startsWith(gov+'-map-')))||g?.name!=='routing.tar.gz'||!validBytes(g.bytes)||!validBytes(g.installedBytes)||!sha(g.sha256)||!sha(g.installedSha256)||!Array.isArray(m.chunks)||!m.chunks.length||m.chunks.length>2048||!m.chunks.every((c,i)=>c.source==='routing.tar.gz'&&c.file==='routing.tar.gz.'+String(i).padStart(4,'0')&&Number.isSafeInteger(c.bytes)&&c.bytes>0&&c.bytes<=2*1024*1024&&sha(c.sha256))||m.chunks.reduce((n,c)=>n+c.bytes,0)!==g.bytes||!Array.isArray(probes)||!probes.length||probes.length>1000||!probes.some(p=>p.costing==='auto')||!probes.some(p=>p.costing==='motorcycle')||!probes.some(p=>p.points?.length>2))throw Error('Invalid independent graph manifest: '+id);
+  const labels=govs.map(gov=>JSON.parse(fs.readFileSync(path.join(published,packIds.find(p=>p.startsWith(gov+'-map-')),'manifest.json'),'utf8')).name.split(' / ')[0]);
+  graphCatalog.push({...m,name:typeof m.name==='string'&&m.name.trim()&&m.name.length<=180?m.name:'طرق '+labels.slice(0,5).join(' – ')+(labels.length>5?' +'+(labels.length-5):'')});
+ }
+}
+if(graphCatalog.length>32)throw Error('Too many independent graphs');
+update(path.join(offlineAssets,'graph-catalog.json'),JSON.stringify(graphCatalog)+'\n');
 
 update(path.join(offlineAssets,'endpoint.txt'),'https://al-tabloh.web.app/offline-data\n');
 const mapsEndpoint=process.env.TABLOH_MAP_PACK_ENDPOINT||'https://3al-tabloh-egypt-maps.pages.dev/offline-data';

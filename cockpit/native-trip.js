@@ -115,7 +115,7 @@
  function connect(cap,onChange){
   if(cap?.getPlatform?.()!=='android'||!cap.isPluginAvailable?.('TablohOfflineTrip'))return null;
   const plugin=root.TablohDriveNative?.plugin('TablohOfflineTrip')||cap.registerPlugin('TablohOfflineTrip');
-  let state,refreshing,packages=[],catalogState='loading';
+  let state,refreshing,packages=[],catalogState='loading',graphPackages=[];
   let cache=new WeakMap(),coverageVersion=null;
   const wifiKey='tabloh.offline-trip.wifi-only';
   let wifiOnly=false;
@@ -178,6 +178,15 @@
     const r=await plugin.searchCatalog();
     return {packages:Array.isArray(r?.packages)?r.packages.filter(p=>validId(p?.id)&&Number.isSafeInteger(p.bytes)&&p.bytes>0):[],busy:r?.busy===true};
    },
+   async graphCatalog(){
+    const r=await plugin.graphCatalog();
+    graphPackages=Array.isArray(r?.packages)?r.packages.filter(p=>validId(p?.id)&&Number.isSafeInteger(p.bytes)&&p.bytes>0):[];
+    return {packages:graphPackages,busy:r?.busy===true};
+   },
+   get graphPackages(){return graphPackages;},
+   downloadGraph:packageId=>plugin.graphDownload({packageId,wifiOnly}),
+   pauseGraph:()=>plugin.graphPause(),
+   removeGraph:packageId=>plugin.graphRemove({packageId}),
    downloadSearch:packageId=>plugin.searchDownload({packageId,wifiOnly}),
    pauseSearch:()=>plugin.searchPause(),
    removeSearch:packageId=>plugin.searchRemove({packageId}),
@@ -244,6 +253,29 @@
       if(normalized.length)return normalized;
      }catch{}
     }
+    // Each graph group must produce a complete local route; no false map-only coverage.
+    try{
+     const catalog=await this.graphCatalog();
+     for(const pack of catalog.packages.filter(p=>p.installed===true).slice(0,32)){
+      try{
+       const result=await plugin.route({packageId:pack.id,from,to,via,costing,alternatives:via.length?false:alternatives});
+       if(result?.code!=='Ok'||result.tablohCosting!==costing||result.tablohWaypointCount!==waypoints.length)continue;
+       const normalized=[];
+       for(const raw of (Array.isArray(result.routes)?result.routes:[]).slice(0,4)){
+        try{
+         if(!Array.isArray(raw.legs)||raw.legs.length!==waypoints.length-1||!raw.legs.every((leg,i)=>{
+          const first=leg?.steps?.[0]?.maneuver?.location,last=leg?.steps?.at(-1)?.maneuver?.location;
+          return validPoint(first)&&validPoint(last)&&core.meters(waypoints[i],first)<=300&&core.meters(waypoints[i+1],last)<=300;
+         }))continue;
+         const parsed=core.route(raw),points=parsed.geometry.coordinates;
+         if(parsed.distance>0&&parsed.duration>0&&core.meters(from,points[0])<=300&&core.meters(to,points.at(-1))<=300)
+          normalized.push({...parsed,source:'downloaded',area:pack.name,tablohGraphId:pack.id});
+        }catch{}
+       }
+       if(normalized.length)return normalized;
+      }catch{}
+     }
+    }catch{}
     return null;
    }
   };

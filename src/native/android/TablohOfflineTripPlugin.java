@@ -38,6 +38,10 @@ public class TablohOfflineTripPlugin extends Plugin {
     private final AtomicBoolean searchBusy = new AtomicBoolean();
     private final AtomicBoolean searchPaused = new AtomicBoolean();
     private volatile String searchingDownload;
+    private final Map<String,TripGraphStore> graphStores = new LinkedHashMap<>();
+    private final ExecutorService graphTransfers = Executors.newSingleThreadExecutor();
+    private final AtomicBoolean graphBusy = new AtomicBoolean(),graphPaused = new AtomicBoolean(),graphRemoving = new AtomicBoolean();
+    private volatile String graphDownloadId;
     private Valhalla actor;
     private String actorPack;
     private volatile String downloadingId, downloadingProfile;
@@ -53,6 +57,15 @@ public class TablohOfflineTripPlugin extends Plugin {
                 searchStores.put(s.id,s);
             }
         } catch(Exception invalid){searchStores.clear();}
+        try{
+            JSONArray catalog=new JSONArray(TripPackageStore.asset(getContext(),"tabloh-trip/graph-catalog.json"));
+            if(catalog.length()>32)throw new IOException("invalid-graph-catalog");
+            for(int i=0;i<catalog.length();i++){
+                TripGraphStore s=new TripGraphStore(getContext(),catalog.getJSONObject(i));
+                if(searchStores.containsKey(s.id)||graphStores.containsKey(s.id))throw new IOException("duplicate-graph-id");
+                graphStores.put(s.id,s);
+            }
+        }catch(Exception invalid){graphStores.clear();}
         addStore(TripPackageStore.ID);
         try {
             JSONArray ids = new JSONArray(TripPackageStore.asset(getContext(),"tabloh-trip/catalog.json"));
@@ -321,6 +334,44 @@ public class TablohOfflineTripPlugin extends Plugin {
         });
     }
 
+    @PluginMethod public void graphCatalog(PluginCall call){
+        try{
+            JSONArray rows=new JSONArray();
+            for(TripGraphStore s:graphStores.values())rows.put(s.info().put("downloading",s.id.equals(graphDownloadId)));
+            call.resolve(new JSObject().put("packages",rows).put("busy",graphBusy.get()));
+        }catch(Exception e){call.reject("graph-catalog-unavailable");}
+    }
+
+    @PluginMethod public void graphDownload(PluginCall call){
+        TripGraphStore s=graphStores.get(call.getString("packageId"));
+        if(s==null||!graphBusy.compareAndSet(false,true)){call.reject("graph-package-unavailable-or-busy");return;}
+        graphPaused.set(false);graphDownloadId=s.id;
+        boolean wifi=Boolean.TRUE.equals(call.getBoolean("wifiOnly",false));
+        graphTransfers.execute(()->{
+            try{
+                s.install(graphPaused,wifi,file->{
+                    Valhalla local=openEngine(s.directory,file);
+                    try{for(JSONObject probe:s.probes){
+                        TripDataInstaller.pause(graphPaused);
+                        TripGraphStore.validateProbe(new JSONObject(local.routeRaw(TripGraphStore.request(probe))),probe);
+                    }}finally{local.close();}
+                });
+                call.resolve(new JSObject().put("installed",true));
+            }catch(Exception|LinkageError failure){call.reject(graphPaused.get()?"data-download-paused":"graph-download-or-engine-validation-failed");}
+            finally{graphDownloadId=null;graphBusy.set(false);}
+        });
+    }
+    @PluginMethod public void graphPause(PluginCall call){graphPaused.set(true);call.resolve();}
+    @PluginMethod public void graphRemove(PluginCall call){
+        TripGraphStore s=graphStores.get(call.getString("packageId"));
+        if(s==null||!graphBusy.compareAndSet(false,true)){call.reject("graph-package-unavailable-or-busy");return;}
+        graphRemoving.set(true);
+        routes.execute(()->{
+            try{if(s.id.equals(actorPack))closeActor();s.remove();call.resolve();}
+            catch(Exception|LinkageError failure){call.reject("graph-remove-failed");}
+            finally{graphRemoving.set(false);graphBusy.set(false);}
+        });
+    }
     private void closeActor() {
         if (actor == null) return;
         try { actor.close(); }
@@ -336,9 +387,12 @@ public class TablohOfflineTripPlugin extends Plugin {
         return new JSONObject().put("lon", lon).put("lat", lat);
     }
 
-    private Valhalla engine(TripPackageStore store) throws Exception {
-        if (actor != null && store.id.equals(actorPack)) return actor;
-        closeActor();
+    private Valhalla engine(String id,File directory,File archive) throws Exception {
+        if(actor!=null&&id.equals(actorPack))return actor;
+        closeActor();actor=openEngine(directory,archive);actorPack=id;return actor;
+    }
+
+    private Valhalla openEngine(File directory,File archive) throws Exception {
         Context context = getContext();
         JSONObject config;
         try (InputStream in = Valhalla.class.getResourceAsStream("/com/valhalla/valhalla/default.json");
@@ -349,8 +403,8 @@ public class TablohOfflineTripPlugin extends Plugin {
             config = new JSONObject(bytes.toString("UTF-8"));
         }
         JSONObject graph = config.getJSONObject("mjolnir");
-        graph.put("tile_dir", store.installed.getAbsolutePath());
-        graph.put("tile_extract", new File(store.installed, "routing.tar").getAbsolutePath());
+        graph.put("tile_dir",directory.getAbsolutePath());
+        graph.put("tile_extract",archive.getAbsolutePath());
         graph.put("max_cache_size", 64000000).put("use_lru_mem_cache", true).put("lru_mem_cache_hard_control", true);
         graph.remove("tile_url");
         graph.remove("traffic_extract");
@@ -359,15 +413,14 @@ public class TablohOfflineTripPlugin extends Plugin {
             try (FileOutputStream out = new FileOutputStream(file)) {
                 out.write(config.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
             }
-            actor = new Valhalla(file.getAbsolutePath());
-            actorPack = store.id;
-            return actor;
+            return new Valhalla(file.getAbsolutePath());
         } finally { file.delete(); }
     }
 
     @PluginMethod public void route(PluginCall call) {
         TripPackageStore store=requested(call);
-        if (store == null || !store.ready()) { call.reject("offline-trip-not-installed"); return; }
+        TripGraphStore graph=store==null?graphStores.get(call.getString("packageId")):null;
+        if(store==null?(graph==null||!graph.installed()):!store.ready()){call.reject("offline-trip-not-installed");return;}
         final String request, costing;
         final int waypointCount;
         try {
@@ -390,8 +443,9 @@ public class TablohOfflineTripPlugin extends Plugin {
         } catch (Exception error) { call.reject("invalid-route-endpoints"); return; }
         routes.execute(() -> {
             try {
-                if (removing.get() || !store.ready()) { call.reject("offline-trip-not-installed"); return; }
-                JSObject response = new JSObject(engine(store).routeRaw(request));
+                if(store==null?(graphRemoving.get()||!graph.installed()):(removing.get()||!store.ready())){call.reject("offline-trip-not-installed");return;}
+                Valhalla local=store==null?engine(graph.id,graph.directory,graph.archive()):engine(store.id,store.installed,new File(store.installed,"routing.tar"));
+                JSObject response=new JSObject(local.routeRaw(request));
                 if (!"Ok".equals(response.optString("code"))) { call.reject("no-local-trip-route"); return; }
                 response.put("tablohCosting",costing).put("tablohWaypointCount",waypointCount);
                 call.resolve(response);
@@ -400,8 +454,8 @@ public class TablohOfflineTripPlugin extends Plugin {
     }
 
     @Override protected void handleOnDestroy() {
-        paused.set(true);
-        downloads.shutdown();
+        paused.set(true);searchPaused.set(true);graphPaused.set(true);
+        downloads.shutdown();searchTransfers.shutdown();searchQueries.shutdownNow();graphTransfers.shutdown();
         metadata.shutdownNow();
         routes.execute(this::closeActor);
         routes.shutdown();

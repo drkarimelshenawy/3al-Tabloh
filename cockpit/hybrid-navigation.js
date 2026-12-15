@@ -2095,10 +2095,16 @@
    nativeTripSettings.append(name,regionPackage,regionProfile,nativeTripStatus,packageFiles,packageStorage,packageCoverageDetail,tripMeter,label,areaNote);
    regions.insertBefore(nativeTripSettings,legacyRegions);
   }
-  // Search data are independent of map and routing downloads.
-  if(nativeTrip?.searchCatalog){
+  // Search and regional road groups are independent of map downloads.
+  function independentDataPanel(kind){
+   if(!nativeTrip)return;
+   const graph=kind==='graph';
+   const catalog=()=>graph?nativeTrip.graphCatalog():nativeTrip.searchCatalog();
+   const download=id=>graph?nativeTrip.downloadGraph(id):nativeTrip.downloadSearch(id);
+   const pause=()=>graph?nativeTrip.pauseGraph():nativeTrip.pauseSearch();
+   const remove=id=>graph?nativeTrip.removeGraph(id):nativeTrip.removeSearch(id);
    const searchData=doc.createElement('section'),heading=doc.createElement('h4'),choice=doc.createElement('select'),notice=doc.createElement('p');
-   heading.textContent=say('بيانات البحث بدون نت','Offline search data');
+   heading.textContent=graph?say('حزم الطرق الإقليمية بدون نت','Offline regional road groups'):say('بيانات البحث بدون نت','Offline search data');
    choice.setAttribute('aria-label',heading.textContent);
    notice.setAttribute('role','status');searchData.append(heading,choice,notice);
    let rows=[],busy=false,working=false,poll=null,sequence=0;
@@ -2108,27 +2114,28 @@
     getSearch.hidden=!item||item.installed||busy;getSearch.disabled=working;
     removeSearch.hidden=!item||(!item.installed&&!item.received)||busy;removeSearch.disabled=working;
     pauseSearch.hidden=!busy&&!working;
-    setText(notice,item?((item.installed?say('محفّظة','Installed'):say('حجم التنزيل','Download size'))+' · '+(item.bytes/1000000).toFixed(2)+' MB · '+item.records+' '+say('سجل','records')+(busy?say(' · جارٍ التنزيل…',' · Downloading…'):'')):say('بيانات البحث للمحافظات لم تُنشر بعد.','Governorate search data have not been published yet.'));
+    setText(notice,item?((item.installed?say('محفّظة','Installed'):say('حجم التنزيل','Download size'))+' · '+(item.bytes/1000000).toFixed(2)+' MB · '+(graph?(item.governorates?.length||0)+' '+say('محافظة','governorates'):item.records+' '+say('سجل','records'))+(busy?say(' · جارٍ التنزيل…',' · Downloading…'):'')):(graph?say('حزم الطرق الإقليمية لم تُنشر بعد.','Regional road groups have not been published yet.'):say('بيانات البحث للمحافظات لم تُنشر بعد.','Governorate search data have not been published yet.')));
    };
    const refresh=async()=>{
     const mark=++sequence;
     try{
-     const catalog=await nativeTrip.searchCatalog();if(mark!==sequence)return;
-     rows=catalog.packages;busy=catalog.busy;const selected=choice.value;
+     const data=await catalog();if(mark!==sequence)return;
+     rows=data.packages;busy=data.busy;const selected=choice.value;
      choice.replaceChildren();for(const p of rows){const option=doc.createElement('option');option.value=p.id;option.textContent=p.name+' · '+(p.bytes/1000000).toFixed(2)+' MB';choice.append(option);}
      if(rows.some(p=>p.id===selected))choice.value=selected;show();
-    }catch{if(mark===sequence)setText(notice,say('تعذر قراءة بيانات البحث.','Could not read the search catalog.'));}
+    }catch{if(mark===sequence)setText(notice,say('تعذر قراءة قائمة البيانات.','Could not read the data catalog.'));}
    };
    const act=async(action)=>{
     const item=choose();if(!safe()||working||busy||!item)return;
     working=true;show();poll=setInterval(()=>void refresh(),750);
     let failure=false;try{await action(item.id)}catch{failure=true}finally{clearInterval(poll);poll=null;working=false;await refresh();if(failure)setText(notice,say('لم تكتمل العملية؛ يمكن إعادة المحاولة.','Operation incomplete; retry is available.'))}
    };
-   const getSearch=button(say('تنزيل بيانات البحث','Download search data'),()=>void act(id=>nativeTrip.downloadSearch(id)),searchData);
-   const pauseSearch=button(say('إيقاف مؤقت','Pause'),()=>{if(safe())void nativeTrip.pauseSearch().catch(()=>{})},searchData);
-   const removeSearch=button(say('حذف بيانات البحث','Delete search data'),()=>{if(safe()&&root.confirm(say('تحذف بيانات البحث المحمّلة؟','Delete downloaded search data?')))void act(id=>nativeTrip.removeSearch(id))},searchData);
+   const getSearch=button(graph?say('تنزيل حزمة الطرق','Download road group'):say('تنزيل بيانات البحث','Download search data'),()=>void act(download),searchData);
+   const pauseSearch=button(say('إيقاف مؤقت','Pause'),()=>{if(safe())void pause().catch(()=>{})},searchData);
+   const removeSearch=button(graph?say('حذف حزمة الطرق','Delete road group'):say('حذف بيانات البحث','Delete search data'),()=>{if(safe()&&!guiding&&root.confirm(say('تحذف البيانات المحمّلة؟','Delete downloaded data?')))void act(remove)},searchData);
    choice.onchange=show;show();regions.insertBefore(searchData,legacyRegions);void refresh();
   }
+  independentDataPanel('search');independentDataPanel('graph');
   const nativeTripDownload=nativeTrip?button(say('تنزيل','Download'),async()=>{
    const chosen=nativeTrip.packageInfo?.(regionPackage.value)||nativeTrip.packages?.find(pack=>pack.id===regionPackage.value)||
     (nativeTrip.region?.id===regionPackage.value?nativeTrip.region:null);
@@ -2308,7 +2315,8 @@
   function refreshTripOffer(){
    const plan=tripPlan();
    const native=plan?.region?.nativeTrip?plan:null;
-   tripCoverageReady=plan?.state==='installed';
+   const graphReady=!!route?.tablohGraphId&&nativeTrip?.graphPackages?.some(p=>p.id===route.tablohGraphId&&p.installed===true);
+   tripCoverageReady=plan?.state==='installed'||graphReady===true;
    if(viewMapPack){
     const selected=nativeTrip?.packageInfo(viewMapPack.id)?.profiles?.[viewMapPack.profile];
     if(!selected?.mapInstalled){viewMapPack=null;resizeMap()}
@@ -2322,7 +2330,7 @@
    const canDownload=availability==='available';
    tripOffer.dataset.state=availability;
    tripOffer.hidden=!route||!!areaPick||guiding||offlineMode||!safe()||transferring||dismissedOffer===routeRevision||
-     plan?.state==='installed'||availability==='checking';
+     tripCoverageReady||availability==='checking';
    tripDownload.hidden=!canDownload;tripDownload.disabled=transferring||!canDownload;
    refreshContinueOnline();
    if(tripOffer.hidden)return;
@@ -2708,7 +2716,7 @@
     try{return {...root.TablohOfflineRouting.route(candidate,origin,target),source:'downloaded',area:candidate.name}}catch{}
    }return null;
   }
-  const routerOptions={core,local:findLocalRoute,timeout:6500,singleProviderTimeout:10500,localTimeout:2500};
+  const routerOptions={core,local:findLocalRoute,timeout:6500,singleProviderTimeout:10500,localTimeout:nativeTrip?15000:2500};
   const routeForMap=root.TablohRoutingService.createMapRouter({
    ...routerOptions,legacyOsrmBase:'https://router.project-osrm.org',
    readProviders:supportsNativeRenderer?()=>
