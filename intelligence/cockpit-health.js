@@ -315,10 +315,25 @@
    permissions:['permissions','check permissions','الاذونات','الصلاحيات','فحص الصلاحيات'],
    thermal:['temperature','thermal status','الحرارة','الحالة الحرارية'],
    checks:['suggest checks','system check','فحص النظام','اقترح فحص'],
-   report:['support report','preview report','تقرير الدعم','معاينة التقرير']
+   report:['support report','preview report','تقرير الدعم','معاينة التقرير'],
+   maps:['open maps','open navigation','افتح الخرائط','افتح الملاحة'],
+   trips:['open trips','open trip manager','افتح الرحلات','افتح ادارة الرحلة'],
+   media:['open media','افتح الوسائط','افتح الموسيقى'],
+   notices:['open notifications','افتح التنبيهات','افتح الاشعارات'],
+   automation:['open automation','افتح الاتمتة','افتح القواعد']
   }).flatMap(([id,words])=>words.map(word=>[commandKey(word),id]))));
   function assistantCommand(value){
    const key=commandKey(value);return Object.hasOwn(COMMANDS,key)?COMMANDS[key]:null;
+  }
+  const ASSISTANT_TARGETS=Object.freeze({maps:'navigationPanel',trips:'tripTrackingPanel',media:'localMediaPanel',notices:'[data-local-notification-center]',automation:'[data-automation-center]'});
+  function openAssistantTarget(doc,id,allowed){
+   if(!Object.hasOwn(ASSISTANT_TARGETS,id)||typeof allowed!=='function'||!allowed())return false;
+   const selector=ASSISTANT_TARGETS[id],target=selector.startsWith('[')?doc.querySelector(selector):doc.getElementById(selector);
+   if(!target||!target.isConnected||target.tagName!=='DETAILS')return false;
+   const chain=[];for(let n=target;n;n=n.parentElement)if(n.tagName==='DETAILS')chain.unshift(n);
+   if(chain.some(n=>n.hidden)||!allowed())return false;
+   for(const n of chain)n.open=true;
+   target.querySelector('summary')?.scrollIntoView?.({block:'nearest'});return true;
   }
   function localVoiceAvailable(win){
    const api=win.SpeechRecognition||win.webkitSpeechRecognition;
@@ -336,7 +351,7 @@
  const command=doc.createElement('input'),runCommand=doc.createElement('button'),voice=doc.createElement('button'),commandHelp=doc.createElement('p'),commandOut=doc.createElement('div');
  command.type='text';command.maxLength=120;command.autocomplete='off';command.placeholder=say('مثال: فحص البطارية','Example: check battery');command.setAttribute('aria-label',say('أمر المساعد المحلي','Local assistant command'));
  runCommand.type=voice.type='button';runCommand.textContent=say('عرض نتيجة الأمر','Review command');voice.textContent=say('أمر صوتي محلي','Local voice command');
- commandHelp.textContent=say('الأوامر: الموقع، المحول، الشبكة، البطارية، التخزين، الصلاحيات، الحرارة، فحص النظام، تقرير الدعم. الصوت يحتاج تعرفًا محليًا مثبتًا؛ لا يوجد بديل سحابي.','Commands: GPS, adapter, network, battery, storage, permissions, thermal status, system check, support report. Voice requires installed local recognition; no cloud fallback.');
+ commandHelp.textContent=say('الأوامر: الموقع، المحول، الشبكة، البطارية، التخزين، الصلاحيات، الحرارة، فحص النظام، تقرير الدعم، افتح الخرائط أو الرحلات أو الوسائط أو التنبيهات أو الأتمتة. الصوت يحتاج تعرفًا محليًا مثبتًا؛ لا يوجد بديل سحابي.','Commands: GPS, adapter, network, battery, storage, permissions, thermal status, system check, support report, open maps/trips/media/notifications/automation. Voice requires installed local recognition; no cloud fallback.');
  voice.hidden=!localVoiceAvailable(win);commandOut.setAttribute('role','status');area.append(commandHelp,command,runCommand,voice,commandOut);
  let prepared=null,commandEpoch=0,recognizer=null,voicePending=false;const stationarity=createStationaryGate(win,()=>clear());
  const assistantEnabled=()=>win.TablohManagement?.allowed?.('assistant')!==false;
@@ -355,6 +370,7 @@
   const show=text=>{if(valid()){const row=doc.createElement('p');row.textContent=text;commandOut.append(row)}};
   const unknown=say('غير متحقق','Not verified');
   if(!id){show(say('الأمر غير معروف؛ استخدم أحد الأوامر المحددة.','Unknown command; use a listed command.'));return}
+  if(Object.hasOwn(ASSISTANT_TARGETS,id)){show(openAssistantTarget(doc,id,valid)?say('تم فتح المراجعة.','Review opened.'):say('واجهة المراجعة غير متاحة.','Review unavailable.'));return}
   if(id==='checks'){ask.onclick();return}
   if(id==='report'){preview.onclick();return}
   if(['gps','obd','internet'].includes(id)){
@@ -521,5 +537,5 @@
     offline();
   }
 
-  return Object.freeze({ collect, mount, guidance, nativeDeviceSnapshot, createStationaryGate, checkup, mountCheckup, assistantSuggestions, assistantCommand, localVoiceAvailable, mountAssistant, journeyAdvice, mountJourney });
+  return Object.freeze({ collect, mount, guidance, nativeDeviceSnapshot, createStationaryGate, checkup, mountCheckup, assistantSuggestions, assistantCommand, openAssistantTarget, localVoiceAvailable, mountAssistant, journeyAdvice, mountJourney });
 });

@@ -62,7 +62,7 @@
   return Object.freeze({update,snapshot});
  }
  const CONDITIONS=Object.freeze(['vehicleId','motion','gps','obd','bluetooth','internet','batteryLow','navigation','trip','media','screen','light','storageLow']);
- const ACTIONS=Object.freeze(['suggest.drive','suggest.autohome','suggest.trip.start','suggest.trip.end','suggest.parking','suggest.maps','suggest.health','notify','profile.select','theme.temporary','sync.request']);
+ const ACTIONS=Object.freeze(['suggest.drive','suggest.autohome','suggest.trip.start','suggest.trip.end','suggest.parking','suggest.maps','suggest.health','notify','profile.select','theme.temporary','sync.request','review.health','review.maps','review.trip','review.media','recover.gps']);
  function createAutomation({clock=Date.now,handlers={},maxHistory=200,cooldownMs=30000}={}){
   let enabled=false,rules=[],history=[],busy=false,generation=0;const executed=new Map(),lastAction=new Map();
   const invalidate=()=>{generation++};

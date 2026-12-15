@@ -1,8 +1,8 @@
-/* Phase 08: local suggestion rules; no automatic native actions. */
+/* Smart Services: opt-in stationary review and current-session recovery. */
 (function(root,factory){if(typeof module==='object'&&module.exports)module.exports=factory(require('../intelligence/core.js'));else if(root.TablohIntelligenceCore)root.document.addEventListener('DOMContentLoaded',()=>factory(root.TablohIntelligenceCore).mount(root));})(globalThis,function factory(core){
  'use strict';
- const EVENTS=Object.freeze(['obd.connected','obd.lost','gps.lost','gps.restored','internet.lost','trip.ended','navigation.started','navigation.ended','vehicle.alert','power.changed']);
- const ACTIONS=Object.freeze(['suggest.health','suggest.parking','suggest.maps','suggest.trip.end','notify']);
+ const EVENTS=Object.freeze(['obd.connected','obd.lost','gps.lost','gps.restored','internet.lost','trip.ended','navigation.started','navigation.ended','vehicle.alert','power.changed','internet.restored']);
+ const ACTIONS=Object.freeze(['suggest.health','suggest.parking','suggest.maps','suggest.trip.end','notify','review.health','review.maps','review.trip','review.media','recover.gps']);
  const CONDITIONS=Object.freeze(['always','offline','obd-disconnected','low-battery','navigation-active','gps-ready','motion-stationary']);
  const KEY='3al-tabloh:automation-center:v1';
  const HISTORY_KEY='3al-tabloh:automation-history:v1';
@@ -35,14 +35,16 @@
   {when:'vehicle.alert',action:'suggest.health',condition:'always',enabled:false,priority:5},
   {when:'power.changed',action:'notify',condition:'low-battery',enabled:false,priority:2}
  ]}
- function createSession({clock=Date.now,onSuggestion=()=>{},onEvent=null}={}){
-  const handlers=Object.fromEntries(ACTIONS.map(action=>[action,()=>{onSuggestion(action);return true}]));
+ const DIRECT_ACTIONS=Object.freeze(['review.health','review.maps','review.trip','review.media','recover.gps']);
+ function conditionsForRule(r){const conditions=ruleConditions(r.condition);if(DIRECT_ACTIONS.includes(r.action)&&r.condition!=='motion-stationary')conditions.push({key:'motion',equals:'stationary'});return conditions}
+ function createSession({clock=Date.now,onSuggestion=()=>{},onEvent=null,onAction=()=>false}={}){
+  const handlers=Object.fromEntries(ACTIONS.map(action=>[action,()=>{if(DIRECT_ACTIONS.includes(action))return onAction(action);onSuggestion(action);return true}]));
   const engine=core.createAutomation({clock,handlers,maxHistory:50,cooldownMs:60000});
   const bus=core.createBus({clock,maxEntries:256});
   let config=defaults(),states={},context={},obdAt=null,powerAt=null,navAt=null,lastAlertAt=null,gpsAt=null,gpsGoodAt=null,gpsLastSample=null,gpsBarrier=null,motionAt=null,motionLastSample=null,counter=0,epoch=0,delivery=Promise.resolve([]);
   function snapshot(){const copy={...context};if(obdAt===null||clock()-obdAt>15000||clock()<obdAt)delete copy.obd;if(powerAt===null||clock()-powerAt>15000||clock()<powerAt)delete copy.batteryLow;if(navAt===null||clock()-navAt>30000||clock()<navAt)delete copy.navigation;if(gpsAt===null||clock()-gpsAt>15000||clock()<gpsAt)delete copy.gps;if(motionAt===null||clock()-motionAt>5000||clock()<motionAt)delete copy.motion;return copy}
   bus.subscribe('*',event=>{const mark=epoch,current=snapshot();delivery=engine.run(event,current).then(rows=>mark===epoch?rows:[])});
-  function configure(value){config=normalize(value);engine.setEnabled(false);engine.setRules(config.rules.map(r=>({id:r.id,when:r.when,action:r.action,enabled:r.enabled,priority:r.priority,conditions:ruleConditions(r.condition)})));engine.setEnabled(config.enabled);reset();return config}
+  function configure(value){config=normalize(value);engine.setEnabled(false);engine.setRules(config.rules.map(r=>({id:r.id,when:r.when,action:r.action,enabled:r.enabled,priority:r.priority,conditions:conditionsForRule(r)})));engine.setEnabled(config.enabled);reset();return config}
   function reset(){states={};context={};obdAt=null;powerAt=null;navAt=null;lastAlertAt=null;gpsAt=null;gpsGoodAt=null;gpsLastSample=null;gpsBarrier=null;motionAt=null;motionLastSample=null;epoch++;engine.invalidate();}
   function edge(key,value,on,off){
    const previous=states[key];states[key]=value;
@@ -56,7 +58,7 @@
     context.obd=detail.connected;obdAt=clock();type=edge('obd',detail.connected,'obd.connected','obd.lost');
    }else if(channel==='network'){
     context.internet=detail===false?false:undefined;
-    if(typeof detail==='boolean')type=edge('network',detail,null,'internet.lost');else delete states.network;
+    if(typeof detail==='boolean')type=edge('network',detail,'internet.restored','internet.lost');else delete states.network;
    }else if(channel==='gps'){
     const now=clock(),phase=detail?.phase,fix=detail?.fix||detail?.mapFix;
     if(['tracking','located','approximate','weak'].includes(phase)){
@@ -110,12 +112,12 @@
    if(!rule)return [];
    // Separate engine prevents simulation changing production history or cooldown.
    const preview=core.createAutomation({clock,handlers:Object.fromEntries(ACTIONS.map(a=>[a,()=>{throw Error('dry-run-only')}]))});
-   preview.setRules([{id:rule.id,when:rule.when,action:rule.action,enabled:true,conditions:ruleConditions(rule.condition)}]);
+   preview.setRules([{id:rule.id,when:rule.when,action:rule.action,enabled:true,conditions:conditionsForRule(rule)}]);
    return preview.run({id:'preview',source:'preview',type:rule.when,at:clock()},snapshot(),{dryRun:true});
   }
   return Object.freeze({configure,observe,reset,simulate,history:engine.history,clearHistory:engine.clearHistory});
  }
- const SERVICE_NOTICES=Object.freeze({'gps.lost':'notice','gps.restored':'info','internet.lost':'notice','power.changed':'notice','navigation.ended':'info'});
+ const SERVICE_NOTICES=Object.freeze({'gps.lost':'notice','gps.restored':'info','internet.lost':'notice','power.changed':'notice','navigation.ended':'info','navigation.started':'info','trip.ended':'notice','internet.restored':'info','obd.connected':'info','obd.lost':'notice'});
  // Retain only device-level notices, not OBD, navigation, trip or vehicle data.
  const NOTICE_KEY='tabloh:local-device-notices:v1',NOTICE_AGE=7*24*60*60*1000;
  const RETAINED_NOTICE_KINDS=Object.freeze(['gps.lost','gps.restored','internet.lost','power.changed']);
@@ -134,21 +136,21 @@
  const REVIEW_TARGETS=Object.freeze({
   'suggest.health':'phase08-system-health','suggest.maps':'navigationPanel','suggest.parking':'tripTrackingPanel','suggest.trip.end':'tripTrackingPanel',
   notify:'phase08-system-health','gps.lost':'phase08-system-health','gps.restored':'phase08-system-health','internet.lost':'navigationPanel','power.changed':'phase08-system-health',
-  'navigation.ended':'tripTrackingPanel',mil:'phase08-system-health','new-codes':'phase08-system-health',disconnect:'phase08-system-health'
+  'navigation.ended':'tripTrackingPanel','navigation.started':'navigationPanel','trip.ended':'tripTrackingPanel','internet.restored':'phase08-system-health','obd.connected':'phase08-system-health','obd.lost':'phase08-system-health','review.health':'phase08-system-health','review.maps':'navigationPanel','review.trip':'tripTrackingPanel','review.media':'localMediaPanel','recover.gps':'phase08-system-health',mil:'phase08-system-health','new-codes':'phase08-system-health',disconnect:'phase08-system-health'
  });
  function reviewTarget(kind){return Object.hasOwn(REVIEW_TARGETS,kind)?REVIEW_TARGETS[kind]:null}
- function openReview(doc,kind,allowed){
+ function openReview(doc,kind,allowed,focus=true){
   if(typeof allowed!=='function'||!allowed())return false;
   const id=reviewTarget(kind),target=id&&doc.getElementById(id);
   if(!target||target.tagName!=='DETAILS'||!target.isConnected||target.hidden||!allowed())return false;
   const chain=[];for(let node=target;node;node=node.parentElement)if(node.tagName==='DETAILS')chain.unshift(node);
   if(chain.some(node=>node.hidden)||!allowed())return false;
   for(const node of chain)node.open=true;
-  const title=target.querySelector('summary');if(title){title.scrollIntoView?.({block:'nearest'});title.focus?.({preventScroll:true})}
+  const title=target.querySelector('summary');if(focus&&title){title.scrollIntoView?.({block:'nearest'});title.focus?.({preventScroll:true})}
   return true;
  }
  function createNoticeInbox(clock=Date.now){
- const kinds=Object.freeze({mil:'warning','new-codes':'notice',disconnect:'info','suggest.health':'notice','suggest.maps':'info','suggest.parking':'info','suggest.trip.end':'info',notify:'notice',...SERVICE_NOTICES});
+ const kinds=Object.freeze({mil:'warning','new-codes':'notice',disconnect:'info','suggest.health':'notice','suggest.maps':'info','suggest.parking':'info','suggest.trip.end':'info',notify:'notice',...SERVICE_NOTICES,'review.health':'info','review.maps':'info','review.trip':'info','review.media':'info','recover.gps':'notice'});
  let rows=[],sequence=0,quiet=false;const last=new Map();
  function add(kind,at=clock()){
   const now=clock();
@@ -181,12 +183,12 @@
    'suggest.health':['اقتراح فحص النظام','Suggest system checkup'],'suggest.parking':['اقتراح حفظ الركنة بعد التوقف','Suggest parking after stopping'],'suggest.maps':['اقتراح مراجعة الخرائط غير المتصلة','Suggest reviewing offline maps'],
    'navigation.started':['بدء الملاحة','Navigation started'],'navigation.ended':['انتهاء الملاحة','Navigation ended'],'vehicle.alert':['تنبيه فحص المركبة','Vehicle check alert'],'power.changed':['قراءة انخفاض البطارية','Low battery observation'],'suggest.trip.end':['اقتراح مراجعة الرحلة بعد الركن','Suggest reviewing trip after parking'],notify:['اقتراح مراجعة الطاقة','Suggest reviewing power'],'low-battery':['بطارية منخفضة حسب الفحص','Low battery reported by checkup'],'navigation-active':['الملاحة نشطة حسب آخر حالة','Navigation active in last observation'],
    'gps-ready':['موقع دقيق وحديث','Recent precise location'],'motion-stationary':['آخر قراءة سرعة حديثة تشير للتوقف','Recent speed reading indicates stationary'],always:['بدون شرط إضافي','No additional condition'],offline:['الجهاز يبلغ عن عدم الاتصال','Device reports offline'],'obd-disconnected':['محول OBD غير متصل','OBD disconnected'],
-   executed:['تم تسجيل الاقتراح','Suggestion recorded'],'would-run':['كان سيُسجل اقتراح','Would record suggestion'],'unknown-condition':['الشرط غير متحقق','Condition unverified'],'condition-false':['الشرط غير مستوفى','Condition false'],cooldown:['فترة منع التكرار','Cooldown'],conflict:['تعارض','Conflict'],duplicate:['مكرر','Duplicate']
+   'internet.restored':['استعادة اتصال الشبكة','Network connection restored'],'review.health':['فتح فحص النظام بعد التوقف','Open health review when stationary'],'review.maps':['فتح مراجعة الخرائط بعد التوقف','Open map review when stationary'],'review.trip':['فتح إدارة الرحلة بعد التوقف','Open trip review when stationary'],'review.media':['فتح الوسائط بعد التوقف','Open media review when stationary'],'recover.gps':['طلب استعادة جلسة GPS الحالية بعد التوقف','Request current GPS recovery when stationary'],declined:['لم يُنفذ الإجراء','Action declined'],failed:['تعذر الإجراء','Action failed'],executed:['تم تنفيذ الإجراء أو تسجيل الاقتراح','Action executed or suggestion recorded'],'would-run':['كان سينفذ الإجراء أو الاقتراح','Would execute action or suggestion'],'unknown-condition':['الشرط غير متحقق','Condition unverified'],'condition-false':['الشرط غير مستوفى','Condition false'],cooldown:['فترة منع التكرار','Cooldown'],conflict:['تعارض','Conflict'],duplicate:['مكرر','Duplicate']
   };
   const label=x=>names[x]?.[en()?1:0]||say('غير متاح','Unavailable');
   const el=(tag,text)=>{const n=doc.createElement(tag);if(text)n.textContent=text;return n};
   const section=el('details');section.dataset.automationCenter='true';section.append(el('summary',say('مركز الأتمتة الذكية','Smart Automation Center')));
-  const note=el('p',say('اقتراحات محلية أثناء فتح الشاشة، مع فتح المراجعة يدويًا من مركز التنبيهات. لا تشغيل تلقائي للخدمات أو حفظ موقع أو تغيير مركبة. عدّل القواعد بعد الركن مع وجود قراءة سرعة حديثة تؤكد التوقف.','Local suggestions while the screen is open, with explicit review actions in the notice center. No automatic service launch, location save or vehicle change. Edit rules while parked with a fresh stationary speed reading.'));
+  const note=el('p',say('قواعد محلية أثناء فتح الشاشة. يمكنك اختيار فتح مراجعة محددة أو طلب استعادة GPS الحالية تلقائيًا، فقط مع قراءة توقف حديثة ودون وضع أمان القيادة. لا حفظ موقع أو تغيير مركبة أو بدء رحلة تلقائيًا. عدّل القواعد بعد الركن.','Local rules while the screen is open. Explicitly select automatic review opening or current GPS recovery; only with fresh stationary evidence and inactive driving safety. No automatic location save, vehicle selection or trip start. Edit rules while parked.'));
   const controls=el('div'),rows=el('div'),history=el('div'),status=el('p');
   const retain=el('input'),retainLabel=el('label'),filter=el('select');retain.type='checkbox';retainLabel.append(retain,doc.createTextNode(say(' حفظ سجل منقح على الجهاز لمدة 7 أيام',' Keep redacted history on device for 7 days')));
   for(const value of ['all',...RESULTS]){const option=el('option',value==='all'?say('كل النتائج','All results'):label(value));option.value=value;filter.append(option)}
@@ -216,7 +218,12 @@
   try{if(config.retainHistory)storedHistory=normalizeHistory(JSON.parse(win.localStorage.getItem(HISTORY_KEY)||'[]'));else win.localStorage.removeItem(HISTORY_KEY)}catch{}
   function persistHistory(){try{if(config.retainHistory)win.localStorage.setItem(HISTORY_KEY,JSON.stringify(normalizeHistory(storedHistory)));else win.localStorage.removeItem(HISTORY_KEY)}catch{status.textContent=say('تعذر تحديث سجل الجهاز.','Could not update on-device history.')}}
   persistHistory();
-  const session=createSession({onEvent:event=>{if(serviceNoticeOptIn&&Object.hasOwn(SERVICE_NOTICES,event.type)&&running()&&inbox.add(event.type,event.at)){persistNotices();drawInbox()}}});
+  const actionAllowed=()=>running()&&panel.open&&!section.open&&stationary&&stationaryAt!==null&&Date.now()>=stationaryAt&&Date.now()-stationaryAt<=5000&&doc.body.dataset.drivingSafety!=='active'&&config.enabled;
+  const session=createSession({onAction:async action=>{
+   const previous=config,allowed=()=>config===previous&&actionAllowed();if(!allowed())return false;
+   if(action==='recover.gps'){const api=win.TablohGpsScreen;if(typeof api?.requestReviewedRecovery!=='function')return false;return await api.requestReviewedRecovery(allowed)==='requested'}
+   return openReview(doc,action,allowed,false);
+  },onEvent:event=>{if(serviceNoticeOptIn&&Object.hasOwn(SERVICE_NOTICES,event.type)&&running()&&inbox.add(event.type,event.at)){persistNotices();drawInbox()}}});
   session.configure(config);
   const running=()=>!doc.hidden&&['drive','autohome'].includes(doc.body?.dataset.runtime)&&!doc.documentElement.dataset.managedCockpitBlocked;
   let stationaryAt=null;
@@ -285,7 +292,7 @@
     preview.onclick=async()=>{if(!editing())return;const result=await session.simulate(rule.id);if(editing())status.textContent=say('المحاكاة: ','Simulation: ')+label(result[0]?.result)};
     remove.onclick=()=>save({...config,rules:config.rules.filter(x=>x.id!==rule.id)});
     const priority=el('input'),priorityLabel=el('label',say('الأولوية (-10 إلى 10) ','Priority (-10 to 10) '));priority.type='number';priority.min='-10';priority.max='10';priority.step='1';priority.value=String(rule.priority??0);priority.onchange=()=>{const n=priority.valueAsNumber;if(Number.isInteger(n)&&n>=-10&&n<=10)modify(rule.id,{priority:n});else priority.value=String(rule.priority??0)};priorityLabel.append(priority);
-    row.append(check,priorityLabel,selector(say('عندما','When'),EVENTS,rule.when,when=>modify(rule.id,{when})),selector(say('إذا','If'),CONDITIONS,rule.condition,condition=>modify(rule.id,{condition})),selector(say('نفّذ اقتراحًا','Then suggest'),ACTIONS,rule.action,action=>modify(rule.id,{action})),preview,remove);rows.append(row);
+    row.append(check,priorityLabel,selector(say('عندما','When'),EVENTS,rule.when,when=>modify(rule.id,{when})),selector(say('إذا','If'),CONDITIONS,rule.condition,condition=>modify(rule.id,{condition})),selector(say('نفّذ','Then'),ACTIONS,rule.action,action=>modify(rule.id,{action})),preview,remove);rows.append(row);
    }
    add.disabled=config.rules.length>=20;templates.disabled=config.rules.length>=20;drawHistory();
   }
@@ -310,5 +317,5 @@
   if(win.MutationObserver&&doc.body)new win.MutationObserver(render).observe(doc.body,{attributes:true,attributeFilter:['data-driving-safety']});
   receive('network',win.navigator?.onLine);render();
  }
- return Object.freeze({normalize,defaults,createSession,mount,normalizeHistory,createNoticeInbox,normalizeDeviceNotices,additionalTemplates,ruleConditions,reviewTarget,openReview});
+ return Object.freeze({normalize,defaults,createSession,mount,normalizeHistory,createNoticeInbox,normalizeDeviceNotices,additionalTemplates,ruleConditions,reviewTarget,openReview,conditionsForRule});
 });
