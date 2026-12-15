@@ -54,4 +54,61 @@ for(const theme of designs){
  check(digits.textContent==='—','sample leaked into runtime')
 }
 check(!preview(new Element('svg'),'cm-aurora',{}),'legacy theme changed');
-console.log('PASS',grids,'layouts,',readings,'input states and four isolated previews');
+// Repaint translated status even when the numeric reading has not changed.
+const localized=face(new Element('div'),'titanium');
+update(localized,null);
+check(localized.attributes['aria-label']==='السرعة غير متاحة','Arabic missing speed label');
+document.documentElement.lang='en';
+update(localized,null);
+check(localized.querySelector('.deck-source').textContent==='NO SIGNAL','stale locale');
+check(localized.attributes['aria-label']==='Speed unavailable','English missing speed label');
+update(localized,{kmh:42,source:'gps'});
+document.documentElement.lang='ar';
+update(localized,{kmh:42,source:'gps'});
+check(localized.attributes['aria-label']==='42 كم/س GPS','same-speed locale change');
+document.documentElement.lang='en';
+update(localized,{kmh:82},true);
+check(localized.querySelector('.deck-source').textContent==='PREVIEW','English sample');
+document.documentElement.lang='ar';
+update(localized,{kmh:82},true);
+check(localized.querySelector('.deck-source').textContent==='معاينة','same-sample locale change');
+
+// Mount the real deck controller with an isolated DOM and simulate lifecycle events.
+const listeners=new Map(),docListeners=new Map();
+const on=(map,type,fn)=>{if(!map.has(type))map.set(type,[]);map.get(type).push(fn)};
+const fire=(map,type,detail)=>{for(const fn of map.get(type)||[])fn({detail})};
+function node(){
+ const attrs=new Set();
+ return {dataset:{},hidden:false,append(){},hasAttribute:k=>attrs.has(k)||(k==='data-deck'&&!!stage.dataset.deck),
+ toggleAttribute(k,v){v?attrs.add(k):attrs.delete(k)},setAttribute(k,v){this[k]=String(v)}};
+}
+const host=new Element('div');
+const stage=node();
+stage.querySelector=q=>q==='.deck-face'?host.querySelector(q):null;
+const speed={querySelector:()=>host};
+host.toggleAttribute=()=>{};
+const deckDoc={...document,hidden:false,body:{dataset:{}},createElement:node,addEventListener:(t,fn)=>on(docListeners,t,fn)};
+globalThis.window={document:deckDoc,TablohSignatureDials:globalThis.TablohSignatureDials,addEventListener:(t,fn)=>on(listeners,t,fn)};
+globalThis.MutationObserver=class{observe(){}};
+require('../cockpit/drive-deck.js');
+window.TablohDriveDeck.mount(stage,{speed,navigation:node(),media:node(),vehicle:node(),obd:node()},'titanium',true,true);
+const current=host.querySelector('.deck-digits');
+fire(listeners,'tabloh-speed',{source:'gps',kmh:86});
+check(current.textContent==='86','deck receives speed');
+fire(listeners,'pagehide');
+check(current.textContent==='—','history-cached page retains old speed');
+fire(listeners,'tabloh-speed',{source:'obd',kmh:53});
+check(current.textContent==='53','fresh reading after page lifecycle');
+fire(listeners,'tabloh-active-vehicle');
+check(current.textContent==='—','vehicle change retains old speed');
+deckDoc.hidden=true;
+fire(listeners,'tabloh-speed',{source:'gps',kmh:20});
+check(current.textContent==='—','hidden deck accepted reading');
+deckDoc.hidden=false;
+fire(listeners,'tabloh-speed',{source:'gps',kmh:25});
+fire(docListeners,'visibilitychange');
+check(current.textContent==='25','visible change cleared fresh reading');
+deckDoc.hidden=true;
+fire(docListeners,'visibilitychange');
+check(current.textContent==='—','visibility change retains old speed');
+console.log('PASS',grids,'layouts,',readings,'input states, four isolated previews, locale and deck lifecycle regressions');

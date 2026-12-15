@@ -57,6 +57,8 @@
  root.TablohDriveDeck={mount};
  root.addEventListener('tabloh-speed',e=>{last=doc.hidden?null:e.detail;draw()});
  root.addEventListener('tabloh-active-vehicle',reset);
+ // A history-cached page may remain visible while pagehide fires. Do not retain its last reading.
+ root.addEventListener('pagehide',reset);
  doc.addEventListener('visibilitychange',()=>{if(doc.hidden)reset()});
  root.addEventListener('tabloh-drive-navigation-summary',e=>{
   locked=e.detail?.guiding===true||['guidance','waiting','rerouting','guiding'].includes(e.detail?.phase);choose(active);queueMicrotask(()=>choose(active))

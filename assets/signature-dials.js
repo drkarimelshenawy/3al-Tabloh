@@ -75,12 +75,14 @@
  function update(el,last,sample=false){
   const n=last?.kmh,valid=Number.isFinite(n)&&n>=0&&n<=360&&(sample||['gps','obd'].includes(last.source));
   const key=valid?(sample?'demo':last.source)+Math.round(n):'-';
-  if(el.dataset.reading===key)return;
-  el.dataset.reading=key;
-  const source=sample?(doc.documentElement.lang.startsWith('ar')?'معاينة':'PREVIEW'):valid?last.source.toUpperCase():'';
-  el.setAttribute('aria-label',valid?Math.round(n)+' km/h '+source:'—');
+  const ar=doc.documentElement.lang.startsWith('ar');
+  const locale=ar?'ar':'en';
+  if(el.dataset.reading===key&&el.dataset.readingLocale===locale)return;
+  el.dataset.reading=key;el.dataset.readingLocale=locale;
+  const source=sample?(ar?'معاينة':'PREVIEW'):valid?last.source.toUpperCase():'';
+  el.setAttribute('aria-label',valid?Math.round(n)+' '+(ar?'كم/س':'km/h')+' '+source:(ar?'السرعة غير متاحة':'Speed unavailable'));
   el.querySelector('.deck-digits').textContent=valid?String(Math.round(n)):'—';
-  el.querySelector('.deck-source').textContent=valid?source:(doc.documentElement.lang.startsWith('ar')?'بانتظار السرعة':'NO SIGNAL');
+  el.querySelector('.deck-source').textContent=valid?source:(ar?'بانتظار السرعة':'NO SIGNAL');
   if(el.dataset.design==='crystal'){
    el.querySelectorAll('.deck-facet').forEach((facet,i)=>facet.setAttribute('opacity',valid&&i%20<Math.round(Math.round(n)/10)?1:.16));
    return
