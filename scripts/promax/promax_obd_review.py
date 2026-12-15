@@ -11,8 +11,8 @@ import sqlite3
 import tempfile
 import zipfile
 
-# Snapshot of diagnostics/obd-pid-core.js at 03c5b120. No new decoder/transport.
-KNOWN = frozenset('05 0C 0D 0F 11 2F 42 06 07 08 09 0A 0E 14 04 0B 10 1F 46 5C 5E'.split())
+# Canonical label overlap with the application decoder. No transport or CarMate activation.
+KNOWN = frozenset('05 0C 0D 0F 11 2F 42 06 07 08 09 0A 0E 14 04 0B 10 1F 46 5C 33 45 49 5E'.split())
 
 
 def category(definition):

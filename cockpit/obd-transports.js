@@ -17,13 +17,17 @@
   '04':['حِمل المحرك','Engine load'],'0B':['ضغط مجمع السحب','Intake manifold pressure'],
   '10':['تدفق الهواء','Mass air flow'],'1F':['مدة تشغيل المحرك','Engine run time'],
   '46':['الحرارة الخارجية','Ambient temperature'],'5C':['حرارة الزيت','Engine oil temperature'],
+  '33':['ضغط الجو','Barometric pressure'],
+  '45':['موضع الخانق النسبي','Relative throttle position'],
+  '49':['موضع دواسة الوقود · D','Accelerator pedal position D'],
   '5E':['معدل استهلاك الوقود','Engine fuel rate']});
  const GROUPS=Object.freeze([
-  {labels:['المحرك والحركة','Engine & motion'],icon:'◉',pids:['0C','0D','04','11','0E','1F']},
-  {labels:['الحرارة والهواء','Temperature & air'],icon:'≈',pids:['05','5C','0F','46','0B','10']},
+  {labels:['المحرك والحركة','Engine & motion'],icon:'◉',pids:['0C','0D','04','11','0E','1F','45','49']},
+  {labels:['الحرارة والهواء','Temperature & air'],icon:'≈',pids:['05','5C','0F','46','0B','10','33']},
   {labels:['الوقود والكهرباء','Fuel & electrical'],icon:'ϟ',pids:['2F','5E','0A','42','06','07','08','09','14']}
  ]);
  const EXTRA=Object.freeze(Object.keys(LABELS).filter(pid=>!PIDS.includes(pid)));
+ const advertisedOptionalPids=advertised=>advertised instanceof Set?EXTRA.filter(pid=>advertised.has(pid)):[];
  const TRANSPORT_NAMES=Object.freeze({wifi:'Wi-Fi TCP',classic:'Bluetooth Classic',ble:'Bluetooth LE',usb:'USB OTG'});
  const READ_ONLY_DIAGNOSTIC=/^(?:01[0-9A-F]{2}|020[25]00|020[CD]00|03|07|0A|06[0-9A-F]{2}|ATDPN|0900|0902)$/;
  const DTC_QUERIES=Object.freeze([['storedDtc','03','43'],['pendingDtc','07','47'],['permanentDtc','0A','4A']]);
@@ -134,7 +138,7 @@
  }
 
  const POWERTRAIN_SIGNALS=Object.freeze({
-  engine:Object.freeze([['0C','rpm'],['05','°C'],['04','%'],['0F','°C'],['5C','°C'],['11','%'],['0B','kPa'],['10','g/s'],['1F','s']]),
+  engine:Object.freeze([['0C','rpm'],['05','°C'],['04','%'],['0F','°C'],['5C','°C'],['11','%'],['0B','kPa'],['10','g/s'],['1F','s'],['33','kPa'],['45','%'],['49','%']]),
   battery:Object.freeze([['42','V']]),
   fuel:Object.freeze([['2F','%'],['5E','L/h'],['0A','kPa'],['06','%'],['07','%'],['08','%'],['09','%']])
  });
@@ -1101,7 +1105,7 @@
   savedBox.addEventListener('toggle',()=>{if(savedBox.open)void displaySavedCaptures();else{savedGeneration++;savedRows.replaceChildren();savedStatus.textContent=''}});
   function updateChartMetrics(){
    const old=chartMetric.value;
-   const usable=[...PIDS.filter(pid=>!supportedSet||supportedSet.has(pid)),...EXTRA.filter(pid=>advertisedSet.has(pid))];
+   const usable=[...PIDS.filter(pid=>!supportedSet||supportedSet.has(pid)),...advertisedOptionalPids(advertisedSet)];
    chartMetric.replaceChildren();
    for(const pid of usable){const option=doc.createElement('option');option.value=pid;option.textContent=LABELS[pid][language()==='ar'?0:1];chartMetric.append(option)}
    chartMetric.value=usable.includes(old)?old:usable.includes('0D')?'0D':usable[0]||'';
@@ -1344,10 +1348,10 @@
     const rows=await snapshot(adapter,root.TablohObdReadOnly,()=>mark===token,supportedSet,partial=>{if(mark===token)render(partial)},startedLive,startedLive?liveSchedule:null);
     if(mark!==token)return;
     render(rows);
-    const optional=EXTRA.filter(pid=>advertisedSet.has(pid));
+    const optional=advertisedOptionalPids(advertisedSet);
     for(let i=0;i<optional.length&&allowOptionalRead({startedLive,live,driving:isDriving(),hidden:doc.hidden,attempted:i,elapsedMs:performance.now()-cycleStarted});i++){
      const pid=optional[extraCursor++%optional.length];
-     const raw=await diagnostic('01'+pid),reading=root.TablohObdReadOnly.decode(pid,raw);
+     const raw=await diagnostic(root.TablohObdReadOnly.command(pid)),reading=root.TablohObdReadOnly.decode(pid,raw);
      if(mark!==token)return;
      render([{pid,reading,timestamp:Date.now()}]);
     }
@@ -1382,7 +1386,7 @@
   root.addEventListener('pagehide',()=>clearTimeout(retryTimer));
   doc.addEventListener('visibilitychange',()=>{if(doc.hidden)clearTimeout(retryTimer)});
  }
- const api=Object.freeze({savedCaptureSummary,drivingPatternEvidence,compareSavedCaptures,verifyHandoffBinding,TRANSPORTS,PIDS,EXTRA,available,options,snapshot,livePollPlan,allowOptionalRead,selfTest,adapterPrecheck,adapterStabilityCheck,readingState,capabilitySnapshot,vehicleHealthSnapshot,powertrainEvidence,liveSeriesStats,recordedFuelEstimate,createLiveCapture,diagnosticAssistantEvidence,probeExtendedModes,scanDiagnostics,init});
+ const api=Object.freeze({savedCaptureSummary,drivingPatternEvidence,compareSavedCaptures,verifyHandoffBinding,TRANSPORTS,PIDS,EXTRA,available,options,snapshot,livePollPlan,allowOptionalRead,advertisedOptionalPids,selfTest,adapterPrecheck,adapterStabilityCheck,readingState,capabilitySnapshot,vehicleHealthSnapshot,powertrainEvidence,liveSeriesStats,recordedFuelEstimate,createLiveCapture,diagnosticAssistantEvidence,probeExtendedModes,scanDiagnostics,init});
  root.TablohObdTransports=api;
  if(typeof module!=='undefined'&&module.exports)module.exports=api;
  if(typeof document!=='undefined')document.addEventListener('DOMContentLoaded',init);

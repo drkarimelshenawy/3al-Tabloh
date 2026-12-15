@@ -48,3 +48,18 @@ not become live values. The fixtures are synthetic and contain no vehicle,
 adapter identifiers, or real telemetry. They do not qualify a CarMate profile.
 
     node --test tests/promax-obd-replay.test.cjs
+
+### Standard optional live readings
+
+Diagnostics can now display absolute barometric pressure, relative throttle
+position, and accelerator pedal position D when the connected vehicle
+advertises the individual Mode 01 readings. Use **Detect sensors**, then
+the existing read controls while parked. The default basic polling loop,
+vehicle data, and native command policy are unchanged. Missing, truncated, or
+conflicting replies do not produce guessed readings. The optional poll stays
+subject to the existing parked/visibility and time budget. These are standard
+readings, not CarMate-specific profiles; none of those profiles are enabled.
+Formula reference: [python-OBD command table](https://github.com/brendan-w/python-OBD/blob/master/obd/commands.py)
+and [decoder source](https://github.com/brendan-w/python-OBD/blob/master/obd/decoders.py).
+
+    node --test tests/promax-obd-optional-standard.test.cjs

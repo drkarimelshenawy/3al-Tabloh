@@ -24,6 +24,9 @@ const PIDS=Object.freeze({
  '1F':Object.freeze({name:'runTime',bytes:2,unit:'s'}),
  '46':Object.freeze({name:'ambient',bytes:1,unit:'°C'}),
  '5C':Object.freeze({name:'oil',bytes:1,unit:'°C'}),
+ '33':Object.freeze({name:'barometricPressure',bytes:1,unit:'kPa'}),
+ '45':Object.freeze({name:'relativeThrottle',bytes:1,unit:'%'}),
+ '49':Object.freeze({name:'acceleratorPedalD',bytes:1,unit:'%'}),
  '5E':Object.freeze({name:'fuelRate',bytes:2,unit:'L/h'})
 });
 function command(pid){if(!Object.hasOwn(PIDS,pid))throw Error('unsupported-readonly-pid');return '01'+pid;}
@@ -54,8 +57,8 @@ function decode(pid,raw){
   const a=parseInt(part.slice(0,2),16),b=spec.bytes===2?parseInt(part.slice(2,4),16):0;
   const word=a*256+b;
   const value=pid==='0C'?word/4:
-   pid==='0D'||pid==='0B'?a:pid==='0A'?a*3:pid==='0E'?(a-128)/2:pid==='14'?a/200:['06','07','08','09'].includes(pid)?Math.round((a-128)*1000/128)/10:['05','0F','46','5C'].includes(pid)?a-40:
-   ['04','11','2F'].includes(pid)?Math.round(a*1000/255)/10:
+   ['0D','0B','33'].includes(pid)?a:pid==='0A'?a*3:pid==='0E'?(a-128)/2:pid==='14'?a/200:['06','07','08','09'].includes(pid)?Math.round((a-128)*1000/128)/10:['05','0F','46','5C'].includes(pid)?a-40:
+   ['04','11','2F','45','49'].includes(pid)?Math.round(a*1000/255)/10:
    pid==='10'?word/100:pid==='1F'?word:pid==='5E'?word/20:word/1000;
   reading=Object.freeze({pid,metric:spec.name,value,unit:spec.unit,source:'obd-mode01-response'});
  }
