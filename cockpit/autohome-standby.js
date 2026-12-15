@@ -8,13 +8,16 @@
    format:p.format==='12'?'12':'24',palette:palettes.includes(p.palette)?p.palette:'green',controls:p.controls===true,size:sizes.includes(p.size)?p.size:'medium',date:p.date===true,music:p.music===true,battery:p.battery===true,
    dim:Number.isInteger(p.dim)?Math.max(35,Math.min(100,p.dim)):85,economy:['manual','low-battery','android-adaptive'].includes(p.economy)?p.economy:'off',windowBrightness:[50,65,80,100].includes(p.windowBrightness)?p.windowBrightness:null};
  }
- function economyActive(mode,battery,device=null,now=Date.now()){
-  const low=Number.isFinite(battery?.level)&&battery.level>=0&&battery.level<=0.15&&battery.charging===false;
+ function batteryEconomy(mode,battery,device=null,now=Date.now(),previous=false){
+  if(!['android-adaptive','low-battery'].includes(mode))return false;
+  const low=level=>Number.isFinite(level)&&level>=0&&level<=1&&(previous?level<0.20:level<=0.15);
+  if(Number.isFinite(battery?.level)&&battery.level>=0&&battery.level<=1&&typeof battery.charging==='boolean')return !battery.charging&&low(battery.level);
+  return Number.isSafeInteger(device?.at)&&device.at<=now&&now-device.at<=120000&&Number.isInteger(device.batteryPercent)&&device.charging===false&&low(device.batteryPercent/100);
+ }
+ function economyActive(mode,battery,device=null,now=Date.now(),previous=false){
   if(mode==='manual')return true;
-  if(['low-battery','android-adaptive'].includes(mode)&&low)return true;
-  if(!['android-adaptive','low-battery'].includes(mode)||!Number.isSafeInteger(device?.at)||device.at>now||now-device.at>120000)return false;
-  const nativeLow=Number.isInteger(device.batteryPercent)&&device.batteryPercent>=0&&device.batteryPercent<=15&&device.charging===false;
-  return nativeLow||mode==='android-adaptive'&&(low||device.powerSaver===true||[3,4,5,6].includes(device.thermalStatus));
+  if(batteryEconomy(mode,battery,device,now,previous))return true;
+  return mode==='android-adaptive'&&Number.isSafeInteger(device?.at)&&device.at<=now&&now-device.at<=120000&&(device.powerSaver===true||[3,4,5,6].includes(device.thermalStatus));
  }
  function clockFormatter(lang,format,profile=null){
   const locale=profile?(profile.digits==='arabic'?'ar-EG-u-nu-arab':lang+'-u-nu-latn'):lang;
@@ -28,7 +31,7 @@
   return visible&&!unsafe&&!trip&&!busy&&Number.isFinite(stationaryAt)&&stationaryAt<=now&&now-stationaryAt<=5000;
  }
  function clockStep(saving,sport,seconds){return !saving&&(sport||seconds)?1000:60000}
- if(typeof module==='object'&&module.exports)module.exports={preferences,angles,isDouble,blocksRoute,idleAllowed,clockParts,economyActive,clockStep};
+ if(typeof module==='object'&&module.exports)module.exports={preferences,angles,isDouble,blocksRoute,idleAllowed,clockParts,economyActive,batteryEconomy,clockStep};
  if(!root.document)return;
  const doc=root.document;
  const sportsDigits=[
@@ -75,6 +78,7 @@
   const node=(tag,cls,text)=>{const el=doc.createElement(tag);if(cls)el.className=cls;if(text)el.textContent=text;return el};
   const addBtn=(label,cls)=>{const b=node('button',cls,label);b.type='button';return b};
   const safe=()=>doc.body.dataset.drivingSafety!=='active'&&!blocksRoute(route)&&Date.now()>=speedUntil;
+  let batteryEconomyLatched=false;
   const start=addBtn('','standby-open');
   start.setAttribute('aria-label',say('فتح شاشة الاستعداد','Open standby'));start.title=start.getAttribute('aria-label');
   start.innerHTML='<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M20 15.1A8.3 8.3 0 0 1 8.9 4 8.3 8.3 0 1 0 20 15.1Z" stroke-linejoin="round"/></svg>';
@@ -127,7 +131,7 @@
    playerSource[action]=b;playback.append(b);
   }
   function batteryChanged(){if(standby.open&&!doc.hidden)tick()}
-  function releaseBattery(){deviceEpoch++;device=null;devicePending=false;deviceAttempt=null;batteryEpoch++;batteryPending=false;battery?.removeEventListener?.('levelchange',batteryChanged);battery?.removeEventListener?.('chargingchange',batteryChanged);battery=null}
+  function releaseBattery(){batteryEconomyLatched=false;deviceEpoch++;device=null;devicePending=false;deviceAttempt=null;batteryEpoch++;batteryPending=false;battery?.removeEventListener?.('levelchange',batteryChanged);battery?.removeEventListener?.('chargingchange',batteryChanged);battery=null}
   function captureBattery(){
    if(previewing||(!shown.battery&&!['low-battery','android-adaptive'].includes(shown.economy))||battery||batteryPending||typeof root.navigator?.getBattery!=='function')return;
    const epoch=++batteryEpoch;
@@ -200,7 +204,8 @@
     face.style.setProperty('--standby-shift-x',(m%5-2)*2+'px');face.style.setProperty('--standby-shift-y',((m*3)%5-2)*2+'px');
    }
    captureDevice();
-   const saving=economyActive(shown.economy,battery,device,now.getTime()),dial=designer[shown.theme], seconds=now.getSeconds(), highRate=shown.theme==='sport-analog'&&!saving;
+   batteryEconomyLatched=batteryEconomy(shown.economy,battery,device,now.getTime(),batteryEconomyLatched);
+   const saving=economyActive(shown.economy,battery,device,now.getTime(),batteryEconomyLatched),dial=designer[shown.theme], seconds=now.getSeconds(), highRate=shown.theme==='sport-analog'&&!saving;
    standby.dataset.economy=saving?'active':'off';
    if(dial){
     const mid=now.getMinutes()+(highRate?seconds/60:0),rot=angles(now.getHours(),mid);
@@ -319,7 +324,7 @@
    proClock=draft?null:profile;contextMinute=-1;contextFace=null;
    proFormatter=proClock?clockFormatter(lang,config.format,proClock):null;
    standby.toggleAttribute('data-pro-seconds',proClock?.seconds===true);
-   shown=config;previewing=draft;standby.dataset.theme=shown.theme;standby.dataset.size=shown.size;standby.dataset.palette=shown.palette;
+   shown=config;previewing=draft;batteryEconomyLatched=false;standby.dataset.theme=shown.theme;standby.dataset.size=shown.size;standby.dataset.palette=shown.palette;
    standby.dataset.preview=draft?'true':'false';standby.dataset.controls=shown.controls?'on':'off';tell('');
    standby.setAttribute('aria-label',draft?say('معاينة شاشة الاستعداد','Standby preview'):say('شاشة الاستعداد','Standby'));
    closePreview.hidden=!draft;lock.hidden=draft||!android();
@@ -413,7 +418,7 @@
   const format=select(say('نظام عرض الوقت','Time format'),[['24',say('٢٤ ساعة','24-hour')],['12',say('١٢ ساعة','12-hour')]]);
   const dim=node('input');dim.type='range';dim.min='35';dim.max='100';dim.step='5';setting(form,say('سطوع عناصر الشاشة','Clock and widget brightness'),dim);
   const toggle=(parent,label)=>{const box=node('input');box.type='checkbox';return setting(parent,label,box)};
-  const economy=select(say('تقليل تحديث الساعة (لا يغيّر خدمات القيادة)','Reduce clock updates (driving services unchanged)'),[['off',say('متوقف','Off')],['manual',say('دائمًا في الاستعداد','Always in standby')],['low-battery',say('عند انخفاض البطارية إلى 15%','At 15% battery or lower')],['android-adaptive',say('حسب البطارية وتوفير الطاقة والضغط الحراري في Android','Android battery, power saver and thermal status')]]);
+  const economy=select(say('تقليل تحديث الساعة (لا يغيّر خدمات القيادة)','Reduce clock updates (driving services unchanged)'),[['off',say('متوقف','Off')],['manual',say('دائمًا في الاستعداد','Always in standby')],['low-battery',say('عند 15% حتى 20%','At 15% until recovery to 20%')],['android-adaptive',say('حسب البطارية وتوفير الطاقة والضغط الحراري في Android','Android battery, power saver and thermal status')]]);
   const windowBrightness=select(say('سطوع نافذة الاستعداد فقط (Android)','Standby window brightness only (Android)'),[['system',say('إعداد النظام','System default')],... [50,65,80,100].map(v=>[String(v),v+'%'])]);
   windowBrightness.disabled=!android()||typeof bridge()?.setStandbyBrightness!=='function';
   const double=toggle(form,say('الضغط مرتين على الخلفية الفارغة','Double-tap the empty background'));
