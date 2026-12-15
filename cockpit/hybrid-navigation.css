@@ -659,3 +659,30 @@ body[data-driving-safety="active"] #navJourney .tabloh-trip-download:not([hidden
   max-inline-size:min(calc(100% - 70px),23rem);
  }
 }
+
+.tabloh-districts{display:grid;gap:.6rem;min-width:0}
+.tabloh-districts section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(9rem,100%),1fr));gap:.45rem;padding-block:.7rem;border-block-start:1px solid #8299b450}
+.tabloh-districts strong,.tabloh-districts small{grid-column:1/-1}
+.tabloh-districts button{min-height:44px;white-space:normal;font-variant-numeric:tabular-nums}
+.tabloh-districts button[data-installed="true"]{border-color:#20ad92;box-shadow:inset 0 -3px #20ad92}
+.tabloh-districts a,.tabloh-nav-results button small{display:block;font-size:.84rem;color:inherit;opacity:.85}
+.tabloh-lanes:not([hidden]){display:flex;direction:ltr;justify-content:center;grid-column:1/-1;gap:3px;font:700 1.45rem/1.5 system-ui}
+.tabloh-lanes span{flex:0 1 2.8rem;text-align:center;border-radius:.4rem;background:#142338;color:#a4b5c9}
+.tabloh-lanes span[data-allowed="true"]{background:#89ffde;color:#092a2d;box-shadow:inset 0 -3px white}
+#navSettingsDialog .tabloh-district-group[open]{grid-column:1/-1}
+#navSettingsDialog .tabloh-districts p{margin:.4em 0}
+#navSettingsDialog .tabloh-districts section{scroll-margin-top:70px}
+#navSettingsDialog .tabloh-districts small:empty{display:none}
+#navSettingsDialog .tabloh-districts small{line-height:1.35}
+#navSettingsDialog .tabloh-districts section{grid-template-columns:repeat(2,minmax(0,1fr))}
+#navSettingsDialog .tabloh-districts section button{width:100%;max-width:none}
+@media(max-width:360px){#navSettingsDialog .tabloh-districts section{grid-template-columns:minmax(0,1fr)}}
+.tabloh-districts section[hidden],.tabloh-districts p:empty{display:none!important}
+.tabloh-itinerary select{max-width:100%;min-inline-size:0}
+.tabloh-itinerary .tabloh-nav-tools{margin-block:6px}
+.tabloh-itinerary button:first-child{flex:1;overflow-wrap:anywhere}
+#navigationPanel .tabloh-map.tabloh-district-map{background-color:#12283b;background-image:radial-gradient(circle at 45% 42%,#203f56,transparent 80%)}
+.tabloh-street-label{display:grid;place-items:center;pointer-events:none!important}
+.tabloh-street-label span{box-sizing:border-box;display:block;max-width:136px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:1px 7px;border:1px solid #7291ac70;background:#10283de8;color:#fff7e4;line-height:20px;font:600 12px/20px system-ui;border-radius:6px}
+body[data-p7-mode="light"] #navigationPanel .tabloh-map.tabloh-district-map{background:#e0ebef}
+body[data-p7-mode="light"] .tabloh-street-label span{background:#fffffff2;color:#16354b}
