@@ -290,11 +290,24 @@ public class TablohOfflineTripPlugin extends Plugin {
     @PluginMethod public void route(PluginCall call) {
         TripPackageStore store=requested(call);
         if (store == null || !store.ready()) { call.reject("offline-trip-not-installed"); return; }
-        final String request;
+        final String request, costing;
+        final int waypointCount;
         try {
-            JSONArray locations = new JSONArray().put(waypoint(call.getArray("from"))).put(waypoint(call.getArray("to")));
-            request = new JSONObject().put("locations", locations).put("costing", "auto")
-                .put("alternates", Boolean.TRUE.equals(call.getBoolean("alternatives", false)) ? 1 : 0)
+            Object rawCosting = call.getData().opt("costing");
+            if (rawCosting != null && !"auto".equals(rawCosting) && !"motorcycle".equals(rawCosting))
+                throw new IllegalArgumentException("invalid-costing");
+            costing = rawCosting == null ? "auto" : (String)rawCosting;
+            Object rawVia = call.getData().opt("via");
+            if (rawVia != null && !(rawVia instanceof JSONArray))
+                throw new IllegalArgumentException("invalid-waypoints");
+            JSONArray via = rawVia == null ? new JSONArray() : (JSONArray)rawVia;
+            if (via.length() > 10) throw new IllegalArgumentException("too-many-waypoints");
+            JSONArray locations = new JSONArray().put(waypoint(call.getArray("from")));
+            for (int i = 0; i < via.length(); i++) locations.put(waypoint(via.getJSONArray(i)));
+            locations.put(waypoint(call.getArray("to")));
+            waypointCount = locations.length();
+            request = new JSONObject().put("locations", locations).put("costing", costing)
+                .put("alternates", waypointCount == 2 && Boolean.TRUE.equals(call.getBoolean("alternatives", false)) ? 1 : 0)
                 .put("format","osrm").put("shape_format","geojson").put("directions_type","maneuvers").toString();
         } catch (Exception error) { call.reject("invalid-route-endpoints"); return; }
         routes.execute(() -> {
@@ -302,6 +315,7 @@ public class TablohOfflineTripPlugin extends Plugin {
                 if (removing.get() || !store.ready()) { call.reject("offline-trip-not-installed"); return; }
                 JSObject response = new JSObject(engine(store).routeRaw(request));
                 if (!"Ok".equals(response.optString("code"))) { call.reject("no-local-trip-route"); return; }
+                response.put("tablohCosting",costing).put("tablohWaypointCount",waypointCount);
                 call.resolve(response);
             } catch (Exception | LinkageError e) { call.reject("no-local-trip-route"); }
         });

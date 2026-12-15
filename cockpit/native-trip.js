@@ -201,18 +201,26 @@
      return packageInfo(packageId)?.profiles[profile]?.installed===true;
     }finally{clearInterval(progress);signal.removeEventListener('abort',pause);await refresh().catch(()=>{})}
    },
-   async route(from,to,alternatives,core){
-    if(!validPoint(from)||!validPoint(to))return null;
+   async route(from,to,alternatives,core,options={}){
+    if(!validPoint(from)||!validPoint(to)||!options||typeof options!=='object'||Array.isArray(options))return null;
+    const via=options.via===undefined?[]:options.via,costing=options.costing===undefined?'auto':options.costing;
+    if(!Array.isArray(via)||via.length>10||!via.every(validPoint)||!['auto','motorcycle'].includes(costing))return null;
+    const waypoints=[from,...via,to],extended=via.length>0||costing!=='auto';
     for(const pack of packages){
      const installed=profiles.map(profile=>pack.profiles[profile]).filter(p=>p?.installed===true&&
-      covers(p.coverageRows,[from,from],0)&&covers(p.coverageRows,[to,to],0));
+      waypoints.every(point=>covers(p.coverageRows,[point,point],0)));
      if(!installed.length)continue;
      try{
-      const result=await plugin.route({packageId:pack.id,from,to,alternatives});
-      if(result?.code!=='Ok')continue;
+      const result=await plugin.route({packageId:pack.id,from,to,alternatives:via.length?false:alternatives,...(extended?{via,costing}:{})});
+      if(result?.code!=='Ok'||(extended&&(result.tablohCosting!==costing||result.tablohWaypointCount!==waypoints.length)))continue;
       const normalized=[];
       for(const raw of (result.routes||[]).slice(0,4)){
        try{
+        if(extended&&(!Array.isArray(raw.legs)||raw.legs.length!==waypoints.length-1||
+         !raw.legs.every((leg,i)=>{
+          const first=leg?.steps?.[0]?.maneuver?.location,last=leg?.steps?.at(-1)?.maneuver?.location;
+          return validPoint(first)&&validPoint(last)&&core.meters(waypoints[i],first)<=300&&core.meters(waypoints[i+1],last)<=300;
+         })))continue;
         const parsed=core.route(raw),points=parsed.geometry.coordinates;
         if(core.meters(from,points[0])<=300&&core.meters(to,points.at(-1))<=300&&
           installed.some(p=>covers(p.coverageRows,points,0)))

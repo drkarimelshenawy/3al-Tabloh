@@ -25,7 +25,18 @@
    }
    return cumulative[cursor];
   });
-  return {...raw,steps,cumulative,maneuverAlong,length:sum,matchBlocks:buildMatchBlocks(coords)};
+  const waypointSteps=[];
+  if(raw.tablohVia!==undefined){
+   const via=raw.tablohVia,legs=raw.legs;
+   if(!Array.isArray(via)||via.length>10||!via.every(valid)||!Array.isArray(legs)||legs.length!==via.length+1)throw Error('invalid-waypoint-legs');
+   let offset=0;
+   for(let i=0;i<via.length;i++){
+    const leg=legs[i],last=leg?.steps?.at(-1);
+    if(!last||last.maneuver.type!=='arrive'||meters(last.maneuver.location,via[i])>300)throw Error('invalid-waypoint-arrival');
+    offset+=leg.steps.length;waypointSteps.push(offset-1);
+   }
+  }
+  return {...raw,steps,cumulative,maneuverAlong,waypointSteps,length:sum,matchBlocks:buildMatchBlocks(coords)};
  }
  // Consecutive chunks keep crossings in travel order, but skip distant geometry
  // using a lower bound on its great-circle distance.
@@ -68,19 +79,26 @@
   const remaining=Math.max(0,r.length-along),seconds=r.length?remaining/r.length*r.duration:0;return {index,away,along,remaining,seconds};
  }
 
- function upcoming(r,point,{along=null,lastPoint=null,stepIndex=1,accuracy=null,speed=null}={}){
+ function upcoming(r,point,{along=null,lastPoint=null,stepIndex=1,accuracy=null,speed=null,confirmedStops=0}={}){
   const forward=valid(lastPoint)?Math.max(70,meters(lastPoint,point)*1.75+45):100;
   const p=progress(r,point,along===null?null:{along,forward});
   if(p.away>70)return {...p,offRoute:true};
   const last=r.steps.length-1;
-  let index=Math.min(stepIndex,last);
-  while(index<last&&p.along>r.maneuverAlong[index]+9)index++;
+  const waypoints=r.waypointSteps||[];
+  const confirmed=Number.isInteger(confirmedStops)&&confirmedStops>=0&&confirmedStops<=waypoints.length?confirmedStops:0;
+  const next=waypoints[confirmed]??last,minimum=confirmed?waypoints[confirmed-1]+1:0;
+  let index=Math.min(next,Math.max(minimum,stepIndex));
+  while(index<next&&p.along>r.maneuverAlong[index]+9)index++;
   const step=r.steps[index],arrival=step.maneuver.type==='arrive';
+  const waypoint=confirmed<waypoints.length&&index===next;
   const metersToTurn=Math.max(0,r.maneuverAlong[index]-p.along);
   const reliable=accuracy===null||(Number.isFinite(accuracy)&&accuracy>0&&accuracy<=25);
-  const arrived=arrival&&reliable&&p.remaining<=25&&meters(point,step.maneuver.location)<=25&&(!Number.isFinite(speed)||speed<=9);
-  const stage=arrived?'arrived':arrival?(metersToTurn<=220?'arrival-approach':null):metersToTurn<=22?'now':metersToTurn<=220?'advance':null;
-  return {...p,index,step,metersToTurn,arrived,stage};
+  const near=arrival&&reliable&&meters(point,step.maneuver.location)<=25&&(!Number.isFinite(speed)||speed<=9);
+  const waypointReached=waypoint&&near&&Math.abs(p.along-r.maneuverAlong[index])<=25;
+  if(waypoint&&!waypointReached&&p.along>r.maneuverAlong[index]+35)return {...p,index,step,offRoute:true,missedWaypoint:true};
+  const arrived=arrival&&!waypoint&&near&&p.remaining<=25;
+  const stage=waypoint?(waypointReached?'waypoint':metersToTurn<=220?'waypoint-approach':null):arrived?'arrived':arrival?(metersToTurn<=220?'arrival-approach':null):metersToTurn<=22?'now':metersToTurn<=220?'advance':null;
+  return {...p,index,step,metersToTurn,arrived,stage,waypoint,waypointReached};
  }
  function instruction(step,lang){const en=lang==='en',m=step.maneuver||{},modifier=m.modifier||'',words={left:['يسارًا','left'],right:['يمينًا','right'],'slight left':['قليلًا لليسار','slight left'],'slight right':['قليلًا لليمين','slight right'],'sharp left':['يسارًا بحدة','sharp left'],'sharp right':['يمينًا بحدة','sharp right'],straight:['مباشرة','straight'],uturn:['ارجع للخلف','make a U-turn']};
   const direction=words[modifier]?.[en?1:0]||(en?'ahead':'إلى الأمام'),name=String(step.name||'').slice(0,100);
