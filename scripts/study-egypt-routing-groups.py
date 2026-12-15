@@ -67,7 +67,7 @@ def run(graph, repo):
         raise ValueError("unexpected governorate set")
     result=[]
     with tarfile.open(graph,"r:") as archive:
-        files=[m for m in archive.getmembers() if m.isfile()]
+        files=[m for m in archive.getmembers() if m.isfile() and m.name != "index.bin"]
         if len(files)!=manifest["graphTiles"] or len({m.name for m in files})!=len(files) or any(tile_bounds(m.name) is None for m in files):
             raise ValueError("unexpected Valhalla tile archive")
         membership={}
@@ -90,3 +90,4 @@ if __name__=="__main__":
     p.add_argument("--repo",type=Path,default=Path(__file__).resolve().parents[1])
     a=p.parse_args()
     print(json.dumps(run(a.graph,a.repo),indent=2))
+

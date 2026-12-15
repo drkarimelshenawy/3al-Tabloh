@@ -1,0 +1,244 @@
+{
+  "sourceGraphSha256": "133968c4ca0192ba413470bb858dd6373802815f7f3c95a7d61daa6d56c8a335",
+  "boundaryStatus": "Original ADM1 GeoJSON unavailable; regional selection used pinned map manifest extents and named city probes. Exact polygon containment and automatic map switching remain unverified.",
+  "androidAccepted": false,
+  "groups": {
+    "western-desert": {
+      "graph": {
+        "name": "routing.tar.gz",
+        "bytes": 204905247,
+        "sha256": "7799e53c0c6e54bd6e59bc943826722e05f6c1f0b1ed4de3f0df109eeeabb907",
+        "installedBytes": 545249280,
+        "installedSha256": "89d9af957a308ccb402a0ad569d4579176f1566ce23a56f1bc9698a3f0e8b751"
+      },
+      "tiles": 787,
+      "probeCount": 6,
+      "maxDistanceRatio": 1.0,
+      "maxTimeRatio": 1.0,
+      "probes": [
+        {
+          "name": "western-desert-0-auto",
+          "costing": "auto",
+          "points": [
+            [
+              27.237,
+              31.3545
+            ],
+            [
+              30.47,
+              31.03
+            ]
+          ],
+          "legs": 1,
+          "distanceKm": 351.998,
+          "seconds": 13615.921
+        },
+        {
+          "name": "western-desert-0-motorcycle",
+          "costing": "motorcycle",
+          "points": [
+            [
+              27.237,
+              31.3545
+            ],
+            [
+              30.47,
+              31.03
+            ]
+          ],
+          "legs": 1,
+          "distanceKm": 351.998,
+          "seconds": 13615.921
+        },
+        {
+          "name": "western-desert-1-auto",
+          "costing": "auto",
+          "points": [
+            [
+              30.55,
+              25.45
+            ],
+            [
+              31.184,
+              27.18
+            ]
+          ],
+          "legs": 1,
+          "distanceKm": 232.788,
+          "seconds": 9540.642
+        },
+        {
+          "name": "western-desert-1-motorcycle",
+          "costing": "motorcycle",
+          "points": [
+            [
+              30.55,
+              25.45
+            ],
+            [
+              31.184,
+              27.18
+            ]
+          ],
+          "legs": 1,
+          "distanceKm": 232.788,
+          "seconds": 9540.642
+        },
+        {
+          "name": "western-desert-2-auto",
+          "costing": "auto",
+          "points": [
+            [
+              27.237,
+              31.3545
+            ],
+            [
+              30.47,
+              31.03
+            ],
+            [
+              31.21,
+              30.01
+            ]
+          ],
+          "legs": 2,
+          "distanceKm": 517.94,
+          "seconds": 20115.09
+        },
+        {
+          "name": "western-desert-2-motorcycle",
+          "costing": "motorcycle",
+          "points": [
+            [
+              27.237,
+              31.3545
+            ],
+            [
+              30.47,
+              31.03
+            ],
+            [
+              31.21,
+              30.01
+            ]
+          ],
+          "legs": 2,
+          "distanceKm": 517.94,
+          "seconds": 20115.09
+        }
+      ],
+      "baseline": [
+        {
+          "name": "western-desert-0-auto",
+          "costing": "auto",
+          "points": [
+            [
+              27.237,
+              31.3545
+            ],
+            [
+              30.47,
+              31.03
+            ]
+          ],
+          "legs": 1,
+          "distanceKm": 351.998,
+          "seconds": 13615.921
+        },
+        {
+          "name": "western-desert-0-motorcycle",
+          "costing": "motorcycle",
+          "points": [
+            [
+              27.237,
+              31.3545
+            ],
+            [
+              30.47,
+              31.03
+            ]
+          ],
+          "legs": 1,
+          "distanceKm": 351.998,
+          "seconds": 13615.921
+        },
+        {
+          "name": "western-desert-1-auto",
+          "costing": "auto",
+          "points": [
+            [
+              30.55,
+              25.45
+            ],
+            [
+              31.184,
+              27.18
+            ]
+          ],
+          "legs": 1,
+          "distanceKm": 232.788,
+          "seconds": 9540.642
+        },
+        {
+          "name": "western-desert-1-motorcycle",
+          "costing": "motorcycle",
+          "points": [
+            [
+              30.55,
+              25.45
+            ],
+            [
+              31.184,
+              27.18
+            ]
+          ],
+          "legs": 1,
+          "distanceKm": 232.788,
+          "seconds": 9540.642
+        },
+        {
+          "name": "western-desert-2-auto",
+          "costing": "auto",
+          "points": [
+            [
+              27.237,
+              31.3545
+            ],
+            [
+              30.47,
+              31.03
+            ],
+            [
+              31.21,
+              30.01
+            ]
+          ],
+          "legs": 2,
+          "distanceKm": 517.94,
+          "seconds": 20115.09
+        },
+        {
+          "name": "western-desert-2-motorcycle",
+          "costing": "motorcycle",
+          "points": [
+            [
+              27.237,
+              31.3545
+            ],
+            [
+              30.47,
+              31.03
+            ],
+            [
+              31.21,
+              30.01
+            ]
+          ],
+          "legs": 2,
+          "distanceKm": 517.94,
+          "seconds": 20115.09
+        }
+      ]
+    }
+  }
+}

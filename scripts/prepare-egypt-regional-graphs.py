@@ -142,7 +142,7 @@ def run(repo, graph, probes, output, groups):
     with tempfile.TemporaryDirectory(prefix='.regional-release-',dir=output.parent) as tmp:
         stage = Path(tmp)/'release'; stage.mkdir(); results=[]
         with tarfile.open(graph,'r:') as archive:
-            files = [m for m in archive.getmembers() if m.isfile()]
+            files = [m for m in archive.getmembers() if m.isfile() and m.name != "index.bin"]
             if len(files)!=parent['graphTiles'] or len({m.name for m in files})!=len(files) or any(study.tile_bounds(m.name) is None for m in files):
                 raise ValueError('Unexpected Valhalla tile archive')
             for label in groups:
@@ -169,3 +169,4 @@ if __name__=='__main__':
     p.add_argument('--group',action='append',choices=LABELS,help='Repeat to select groups; default all five')
     a=p.parse_args(); groups=list(dict.fromkeys(a.group or LABELS))
     print(json.dumps(run(a.repo,a.graph,a.probes,a.output,groups),ensure_ascii=False,indent=2))
+
