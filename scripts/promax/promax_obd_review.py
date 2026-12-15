@@ -29,30 +29,53 @@ def category(definition):
     return 'other-service-review'
 
 
+
+def overlap_metadata(entries, has_init):
+    """Count review barriers without exporting identifiers, values or code."""
+    counts = Counter()
+    overlaps = [row for row in entries if category(row) == 'known-standard-label']
+    for row in overlaps:
+        counts['rows'] += 1
+        counts['rowsInProfilesWithInit'] += has_init
+        counts['rowsWithHeaderField'] += bool(str(row.get('HDR') or '').strip())
+        counts['rowsWithFormulaField'] += bool(str(row.get('FR') or '').strip())
+        counts['rowsWithDecodingMetadata'] += any(
+            key in row and row[key] is not None and row[key] != ''
+            for key in ('SBI', 'DL', 'MUL', 'DIV', 'OFS', 'SIG', 'TP', 'BIT', 'ORD')
+        )
+    return counts
+
 def review(database):
     with tempfile.TemporaryDirectory() as folder:
         path = Path(folder) / 'reference.db'
         path.write_bytes(database)
         totals = Counter()
+        overlaps = Counter()
         profiles = 0
         with sqlite3.connect(path.as_uri() + '?mode=ro&immutable=1', uri=True) as db:
             if db.execute('PRAGMA quick_check').fetchall() != [('ok',)]:
                 raise ValueError('invalid database')
             for init, raw in db.execute('SELECT init_seq,pids_json FROM profiles'):
                 profiles += 1
-                totals['profilesWithInit'] += bool(init and init.strip())
+                has_init = bool(init and init.strip())
+                totals['profilesWithInit'] += has_init
                 entries = json.loads(raw) if raw and raw.strip() else []
                 if not isinstance(entries, list):
                     raise ValueError('invalid definitions')
                 totals['profilesWithDefinitions'] += bool(entries)
                 counts = Counter(category(d) for d in entries)
                 totals.update(counts)
+                overlaps.update(overlap_metadata(entries, has_init))
                 totals['definitions'] += len(entries)
                 totals['profilesWithKnownLabel'] += counts['known-standard-label'] > 0
                 totals['profilesWithOtherService'] += counts['other-service-review'] > 0
-    return {'schema': 1, 'policy': 'review-only; zero commands approved',
+    return {'schema': 2, 'policy': 'review-only; zero commands approved',
             'databaseSha256': hashlib.sha256(database).hexdigest(),
-            'profiles': profiles, 'counts': dict(sorted(totals.items()))}
+            'profiles': profiles, 'counts': dict(sorted(totals.items())),
+            'standardOverlapReview': {key: overlaps[key] for key in (
+                'rows', 'rowsInProfilesWithInit', 'rowsWithHeaderField',
+                'rowsWithFormulaField', 'rowsWithDecodingMetadata')},
+            'approvedProfiles': 0}
 
 
 def main():
