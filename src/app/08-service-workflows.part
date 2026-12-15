@@ -112,6 +112,7 @@ async function fuelForm(v){
  const validateOdo=()=>{const bad=!validReading(+f.odo.value,v,false,true);f.odo.setCustomValidity(bad?readingWarning():'');document.getElementById('rfError').hidden=!bad;document.getElementById('rfError').textContent=bad?readingWarning():''};f.odo.oninput=validateOdo;
  f.querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>{f.odo.value=Math.max(0,Math.min(9999999,(+f.odo.value||0)+Number(b.dataset.step)));validateOdo()});
  f.onsubmit=async e=>{e.preventDefault();if(f.dataset.saving)return;validateOdo();if(!f.reportValidity())return;f.dataset.saving='1';const button=f.querySelector('[type=submit]');button.disabled=true;try{const latest=await req(store('vehicles').get(v.id));if(!latest){toast(T('المركبة لم تعد متاحة','Vehicle is no longer available'));return}if(!validReading(+f.odo.value,latest,false,true)){v=latest;validateOdo();delete f.dataset.saving;button.disabled=false;return}await saveFuel(e,latest,mode,editedPrices.get(f.fuelType.value)?.at??null)}catch{toast(T('تعذر الحفظ، حاول مرة أخرى','Save failed. Please retry'))}finally{delete f.dataset.saving;button.disabled=false}};choose(preferred);
+ globalThis.TablohReceiptReview?.attach(f,{kind:'fuel',language:currentLang});
 }
 
 
