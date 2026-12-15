@@ -23,7 +23,7 @@ if(!java.includes('registerPlugin(TablohTripPlugin.class);'))java=java.replace('
 if(!java.includes('registerPlugin(TablohNavigationPlugin.class);'))java=java.replace('super.onCreate(savedInstanceState);','registerPlugin(TablohNavigationPlugin.class);\n        super.onCreate(savedInstanceState);');
 if(!java.includes('registerPlugin(TablohOfflineTripPlugin.class);'))java=java.replace('super.onCreate(savedInstanceState);','registerPlugin(TablohOfflineTripPlugin.class);\n        super.onCreate(savedInstanceState);');
 update(activity,java);
-for(const name of ['TablohTripPlugin.java','TablohTripService.java','TablohNavigationPlugin.java','TablohNativeMapActivity.java','TablohNavigationMap.java','TripPackageStore.java','TripChunkProbe.java','TripDirectMapDownload.java','TablohOfflineTripPlugin.java'])update(path.join(base,'java/com/altabloh/app',name),fs.readFileSync(path.join(root,'src/native/android',name),'utf8'));
+for(const name of ['TablohTripPlugin.java','TablohTripService.java','TablohNavigationPlugin.java','TablohNativeMapActivity.java','TablohNavigationMap.java','TripPackageStore.java','TripChunkProbe.java','TripDirectMapDownload.java','TripDataInstaller.java','TripSearchQuery.java','TripSearchStore.java','TablohOfflineTripPlugin.java'])update(path.join(base,'java/com/altabloh/app',name),fs.readFileSync(path.join(root,'src/native/android',name),'utf8'));
 
 for(const name of ['TripServiceTest.java','ObdDiagnosticPolicyTest.java']){const testSource=path.join(root,'src/native/tests',name),testTarget=path.join(base,'..','test/java/com/altabloh/app',name);if(!check)fs.mkdirSync(path.dirname(testTarget),{recursive:true});update(testTarget,fs.readFileSync(testSource,'utf8'));}
 for(const [folder,labels] of [
@@ -73,6 +73,19 @@ for(const id of packIds){
  if(id!=='cairo-suez-balanced-v1')update(path.join(manifestDir,id+'.json'),source);
 }
 update(path.join(offlineAssets,'catalog.json'),JSON.stringify(packIds)+'\n');
+// Independent search manifests are embedded only after a real release is staged in the repo.
+const searchRoot=path.join(root,'offline-search-data'),searchCatalog=[],searchRegions=new Set();
+if(fs.existsSync(searchRoot)){
+ for(const id of fs.readdirSync(searchRoot,{withFileTypes:true}).filter(e=>e.isDirectory()).map(e=>e.name).sort()){
+  const m=JSON.parse(fs.readFileSync(path.join(searchRoot,id,'manifest.json'),'utf8'));
+  const gov=m.governorate,mapId=packIds.find(p=>p.startsWith(gov+'-map-'));
+  const validFile=(f,name)=>f?.name===name&&Number.isSafeInteger(f.bytes)&&f.bytes>0&&f.bytes<=1000*1024*1024&&/^[a-f0-9]{64}$/.test(f.sha256);
+  if(m.schema!=='tabloh-search-sqlite/1'||m.license!=='ODbL-1.0'||m.id!==id||!/^eg-[a-z0-9]{1,4}-search-[0-9]{8}$/.test(id)||typeof gov!=='string'||!id.startsWith(gov+'-search-')||!mapId||searchRegions.has(gov)||!Number.isSafeInteger(m.records)||m.records<1||m.records>10000000||!validFile(m.database,'places.sqlite')||!validFile(m.compressed,'places.sqlite.gz')||!Array.isArray(m.chunks)||!m.chunks.length||m.chunks.length>2048||!m.chunks.every((c,i)=>c.file==='places.sqlite.gz.'+String(i).padStart(4,'0')&&Number.isSafeInteger(c.bytes)&&c.bytes>0&&c.bytes<=2*1024*1024&&/^[a-f0-9]{64}$/.test(c.sha256))||m.chunks.reduce((n,c)=>n+c.bytes,0)!==m.compressed.bytes)throw Error('Invalid independent search manifest: '+id);
+  const map=JSON.parse(fs.readFileSync(path.join(published,mapId,'manifest.json'),'utf8'));
+  searchRegions.add(gov);searchCatalog.push({...m,name:map.name});
+ }
+}
+update(path.join(offlineAssets,'search-catalog.json'),JSON.stringify(searchCatalog)+'\n');
 
 update(path.join(offlineAssets,'endpoint.txt'),'https://al-tabloh.web.app/offline-data\n');
 const mapsEndpoint=process.env.TABLOH_MAP_PACK_ENDPOINT||'https://3al-tabloh-egypt-maps.pages.dev/offline-data';

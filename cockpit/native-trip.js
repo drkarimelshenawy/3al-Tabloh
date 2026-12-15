@@ -174,6 +174,19 @@
    get wifiOnly(){return wifiOnly;},
    setWifiOnly,packageInfo,coverageSummary,
    pause:()=>plugin.pause(),
+   async searchCatalog(){
+    const r=await plugin.searchCatalog();
+    return {packages:Array.isArray(r?.packages)?r.packages.filter(p=>validId(p?.id)&&Number.isSafeInteger(p.bytes)&&p.bytes>0):[],busy:r?.busy===true};
+   },
+   downloadSearch:packageId=>plugin.searchDownload({packageId,wifiOnly}),
+   pauseSearch:()=>plugin.searchPause(),
+   removeSearch:packageId=>plugin.searchRemove({packageId}),
+   async searchPlaces(query,origin){
+    if(typeof query!=='string'||query.length>160)return {results:[],installedRegions:0};
+    const r=await plugin.searchPlaces({query,...(validPoint(origin)?{origin}:{})});
+    return {installedRegions:Number.isInteger(r?.installedRegions)?r.installedRegions:0,
+     results:(Array.isArray(r?.results)?r.results:[]).filter(p=>validPoint(p?.location)&&typeof p.name==='string'&&p.name.length>0).slice(0,20)};
+   },
    async checkAvailability(pack){
     if(typeof plugin.checkAvailability!=='function')return null;
     const result=await plugin.checkAvailability({packageId:pack.id,profile:pack.profile});

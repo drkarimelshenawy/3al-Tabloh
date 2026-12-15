@@ -32,11 +32,27 @@ public class TablohOfflineTripPlugin extends Plugin {
     private final AtomicBoolean paused = new AtomicBoolean();
     private final AtomicBoolean removing = new AtomicBoolean();
     private final Map<String,TripPackageStore> stores = new LinkedHashMap<>();
+    private final Map<String,TripSearchStore> searchStores = new LinkedHashMap<>();
+    private final ExecutorService searchTransfers = Executors.newSingleThreadExecutor();
+    private final ExecutorService searchQueries = Executors.newSingleThreadExecutor();
+    private final AtomicBoolean searchBusy = new AtomicBoolean();
+    private final AtomicBoolean searchPaused = new AtomicBoolean();
+    private volatile String searchingDownload;
     private Valhalla actor;
     private String actorPack;
     private volatile String downloadingId, downloadingProfile;
 
     @Override public void load() {
+        try {
+            JSONArray catalog=new JSONArray(TripPackageStore.asset(getContext(),"tabloh-trip/search-catalog.json"));
+            java.util.HashSet<String> regions=new java.util.HashSet<>();
+            if(catalog.length()>27)throw new IOException("invalid-search-catalog");
+            for(int i=0;i<catalog.length();i++){
+                TripSearchStore s=new TripSearchStore(getContext(),catalog.getJSONObject(i));
+                if(!regions.add(s.governorate)||searchStores.containsKey(s.id))throw new IOException("invalid-search-catalog");
+                searchStores.put(s.id,s);
+            }
+        } catch(Exception invalid){searchStores.clear();}
         addStore(TripPackageStore.ID);
         try {
             JSONArray ids = new JSONArray(TripPackageStore.asset(getContext(),"tabloh-trip/catalog.json"));
@@ -242,6 +258,66 @@ public class TablohOfflineTripPlugin extends Plugin {
                 removing.set(false);
                 active.set(false);
             }
+        });
+    }
+
+    @PluginMethod public void searchCatalog(PluginCall call) {
+        try {
+            JSONArray rows=new JSONArray();
+            for(TripSearchStore s:searchStores.values())rows.put(s.info().put("downloading",s.id.equals(searchingDownload)));
+            call.resolve(new JSObject().put("packages",rows).put("busy",searchBusy.get()));
+        } catch(Exception failure){call.reject("search-catalog-unavailable");}
+    }
+
+    @PluginMethod public void searchDownload(PluginCall call) {
+        TripSearchStore s=searchStores.get(call.getString("packageId"));
+        if(s==null||!searchBusy.compareAndSet(false,true)){call.reject("search-package-unavailable-or-busy");return;}
+        searchPaused.set(false);searchingDownload=s.id;
+        boolean wifi=Boolean.TRUE.equals(call.getBoolean("wifiOnly",false));
+        searchTransfers.execute(()->{
+            try{s.install(searchPaused,wifi);call.resolve(new JSObject().put("installed",true));}
+            catch(Exception failure){call.reject(searchPaused.get()?"data-download-paused":"search-download-failed");}
+            finally{searchingDownload=null;searchBusy.set(false);}
+        });
+    }
+
+    @PluginMethod public void searchPause(PluginCall call){searchPaused.set(true);call.resolve();}
+
+    @PluginMethod public void searchRemove(PluginCall call) {
+        TripSearchStore s=searchStores.get(call.getString("packageId"));
+        if(s==null||!searchBusy.compareAndSet(false,true)){call.reject("search-package-unavailable-or-busy");return;}
+        searchTransfers.execute(()->{
+            try{s.remove();call.resolve();}
+            catch(Exception failure){call.reject("search-remove-failed");}
+            finally{searchBusy.set(false);}
+        });
+    }
+
+    @PluginMethod public void searchPlaces(PluginCall call) {
+        String query=call.getString("query","");
+        String match=TripSearchQuery.match(query);
+        double lon=Double.NaN,lat=Double.NaN;
+        JSONArray origin=call.getData().optJSONArray("origin");
+        if(origin!=null&&origin.length()==2){
+            lon=origin.optDouble(0,Double.NaN);lat=origin.optDouble(1,Double.NaN);
+            if(Math.abs(lon)>180||Math.abs(lat)>85){lon=Double.NaN;lat=Double.NaN;}
+        }
+        final double x=lon,y=lat;
+        searchQueries.execute(()->{
+            try{
+                java.util.ArrayList<TripSearchStore.Hit> hits=new java.util.ArrayList<>();
+                int installed=0;
+                for(TripSearchStore s:searchStores.values())if(s.installed()){
+                    installed++;
+                    hits.addAll(s.search(query,match,x,y));
+                }
+                hits.sort(java.util.Comparator.comparingInt((TripSearchStore.Hit hit)->hit.rank).reversed().thenComparingDouble(hit->hit.distance).thenComparing(hit->hit.key));
+                JSONArray rows=new JSONArray();java.util.HashSet<String> seen=new java.util.HashSet<>();
+                for(TripSearchStore.Hit hit:hits)if(seen.add(hit.key)){
+                    rows.put(hit.item);if(rows.length()>=20)break;
+                }
+                call.resolve(new JSObject().put("results",rows).put("installedRegions",installed));
+            }catch(Exception failure){call.reject("offline-search-failed");}
         });
     }
 

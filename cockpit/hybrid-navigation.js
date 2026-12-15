@@ -2095,6 +2095,40 @@
    nativeTripSettings.append(name,regionPackage,regionProfile,nativeTripStatus,packageFiles,packageStorage,packageCoverageDetail,tripMeter,label,areaNote);
    regions.insertBefore(nativeTripSettings,legacyRegions);
   }
+  // Search data are independent of map and routing downloads.
+  if(nativeTrip?.searchCatalog){
+   const searchData=doc.createElement('section'),heading=doc.createElement('h4'),choice=doc.createElement('select'),notice=doc.createElement('p');
+   heading.textContent=say('بيانات البحث بدون نت','Offline search data');
+   choice.setAttribute('aria-label',heading.textContent);
+   notice.setAttribute('role','status');searchData.append(heading,choice,notice);
+   let rows=[],busy=false,working=false,poll=null,sequence=0;
+   const choose=()=>rows.find(p=>p.id===choice.value);
+   const show=()=>{
+    const item=choose();choice.hidden=!rows.length;choice.disabled=busy||working;
+    getSearch.hidden=!item||item.installed||busy;getSearch.disabled=working;
+    removeSearch.hidden=!item||(!item.installed&&!item.received)||busy;removeSearch.disabled=working;
+    pauseSearch.hidden=!busy&&!working;
+    setText(notice,item?((item.installed?say('محفّظة','Installed'):say('حجم التنزيل','Download size'))+' · '+(item.bytes/1000000).toFixed(2)+' MB · '+item.records+' '+say('سجل','records')+(busy?say(' · جارٍ التنزيل…',' · Downloading…'):'')):say('بيانات البحث للمحافظات لم تُنشر بعد.','Governorate search data have not been published yet.'));
+   };
+   const refresh=async()=>{
+    const mark=++sequence;
+    try{
+     const catalog=await nativeTrip.searchCatalog();if(mark!==sequence)return;
+     rows=catalog.packages;busy=catalog.busy;const selected=choice.value;
+     choice.replaceChildren();for(const p of rows){const option=doc.createElement('option');option.value=p.id;option.textContent=p.name+' · '+(p.bytes/1000000).toFixed(2)+' MB';choice.append(option);}
+     if(rows.some(p=>p.id===selected))choice.value=selected;show();
+    }catch{if(mark===sequence)setText(notice,say('تعذر قراءة بيانات البحث.','Could not read the search catalog.'));}
+   };
+   const act=async(action)=>{
+    const item=choose();if(!safe()||working||busy||!item)return;
+    working=true;show();poll=setInterval(()=>void refresh(),750);
+    let failure=false;try{await action(item.id)}catch{failure=true}finally{clearInterval(poll);poll=null;working=false;await refresh();if(failure)setText(notice,say('لم تكتمل العملية؛ يمكن إعادة المحاولة.','Operation incomplete; retry is available.'))}
+   };
+   const getSearch=button(say('تنزيل بيانات البحث','Download search data'),()=>void act(id=>nativeTrip.downloadSearch(id)),searchData);
+   const pauseSearch=button(say('إيقاف مؤقت','Pause'),()=>{if(safe())void nativeTrip.pauseSearch().catch(()=>{})},searchData);
+   const removeSearch=button(say('حذف بيانات البحث','Delete search data'),()=>{if(safe()&&root.confirm(say('تحذف بيانات البحث المحمّلة؟','Delete downloaded search data?')))void act(id=>nativeTrip.removeSearch(id))},searchData);
+   choice.onchange=show;show();regions.insertBefore(searchData,legacyRegions);void refresh();
+  }
   const nativeTripDownload=nativeTrip?button(say('تنزيل','Download'),async()=>{
    const chosen=nativeTrip.packageInfo?.(regionPackage.value)||nativeTrip.packages?.find(pack=>pack.id===regionPackage.value)||
     (nativeTrip.region?.id===regionPackage.value?nativeTrip.region:null);
@@ -2520,9 +2554,30 @@
    const point=parseCoordinateQuery(input.value);
    if(point===null){coordinateOutOfRange();return}
    if(point){selectPlanPoint(point,'');map.setView([point[1],point[0]],15);results.replaceChildren();return}
-   if(offlineMode){
+   if(offlineMode||(root.navigator?.onLine===false&&nativeTrip?.searchPlaces)){
     results.replaceChildren();const term=input.value.trim();
     if(!term)return;
+    const searchMark=++searchGeneration;
+    if(nativeTrip?.searchPlaces){
+     try{
+      const found=await nativeTrip.searchPlaces(term,freshMapFix()?.point);
+      if(searchMark!==searchGeneration||input.value.trim()!==term)return;
+      if(found.results.length){
+       results.replaceChildren();
+       for(const place of found.results){
+        const label=place.name+(place.nameEn?' · '+place.nameEn:'');
+        const b=button(label,()=>{
+         if(!safe()||input.value.trim()!==term)return;
+         if(!enabled||!map){setSearchStatus(label+' · '+place.location[1].toFixed(6)+', '+place.location[0].toFixed(6));return;}
+         selectPlanPoint(place.location,place.name);map.setView([place.location[1],place.location[0]],16);results.replaceChildren();
+        },results);
+        const caption=doc.createElement('small');caption.textContent=[place.address,place.governorate,Number.isFinite(place.distance)?fmtDistance(place.distance):''].filter(Boolean).join(' · ');b.append(caption);
+       }
+       setSearchStatus(say('بحث في المحافظات المحمّلة • تغطية حسب المصدر','Search in downloaded governorates • source-dependent coverage')+' · © OpenStreetMap contributors');return;
+      }
+     }catch{}
+    }
+    if(searchMark!==searchGeneration||input.value.trim()!==term)return;
     const local=showDistrictResults(term);
     const matches=localRoadResults(region?.places||[],term,freshMapFix()?.point,core.meters);
     for(const place of matches){const b=doc.createElement('button');b.type='button';b.textContent=place.name+(place.nameEn?' · '+place.nameEn:'')+(Number.isFinite(place.distance)?' · '+fmtDistance(place.distance):'');b.onclick=()=>{selectPlanPoint(place.location,place.name);map.setView([place.location[1],place.location[0]],16);results.replaceChildren()};results.append(b)}

@@ -208,6 +208,10 @@ final class TripPackageStore {
     }
 
     private HttpURLConnection connect(URL url, boolean wifiOnly) throws IOException {
+        return connect(context,url,wifiOnly);
+    }
+
+    static HttpURLConnection connect(Context context, URL url, boolean wifiOnly) throws IOException {
         if (!wifiOnly) return (HttpURLConnection) url.openConnection();
         ConnectivityManager manager = context.getSystemService(ConnectivityManager.class);
         Network network = manager == null ? null : manager.getActiveNetwork();
