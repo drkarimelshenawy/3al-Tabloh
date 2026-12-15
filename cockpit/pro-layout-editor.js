@@ -35,6 +35,7 @@ const element=(tag,cls,text)=>{const n=d.createElement(tag);if(cls)n.className=c
 const button=(style,text,press)=>{const n=element('button',style,text);n.type='button';n.onclick=press;return n};
 const permitted=()=>!d.hidden&&d.body.dataset.runtime==='drive'&&d.body.dataset.drivingSafety!=='active'&&engine()?.canEdit?.()===true;
 const parked=()=>t('التخصيص متاح والعربية واقفة، بعد تأكيد إشارة السرعة.','Customization is available once a fresh speed reading confirms the vehicle is stopped.');
+let gaugeEdited=false;
 let dialog,trigger,notice,preview,editable,save,heading,draft,frame='landscape',checkTimer,gaugeView,orientationButtons;
 function explain(origin,message){
  if(!origin?.isConnected)return;
@@ -57,7 +58,7 @@ function switchBy(action){
 function close(){if(dialog?.open)dialog.close()}
 function reset(){
  switchBy(()=>{
-  draft=copy(engine().preset(draft.layout));
+  draft=copy(engine().preset(draft.layout));gaugeEdited=false;
  });
  if(dialog?.open)notice.textContent=t('اترجع ترتيب النمط الافتراضي في المعاينة. احفظ لو عايز تطبّقه.','Preset defaults are in the preview. Save to apply.');
 }
@@ -85,7 +86,7 @@ function makeDialog(){
  const footer=element('footer','pro-layout-footer');
  save=button('pro-layout-save',t('حفظ الترتيب','Save layout'),()=>{
   if(!permitted()){close();return}
-  if(!engine().update(copy(draft))){notice.textContent=t('الترتيب ما اتحفظش. جرّب تاني والعربية واقفة.','Layout was not saved. Try again while stopped.');return}
+  if(!engine().update({...copy(draft),gaugeEdited})){notice.textContent=t('الترتيب ما اتحفظش. جرّب تاني والعربية واقفة.','Layout was not saved. Try again while stopped.');return}
   explain(trigger,t('ترتيب شاشة القيادة اتحفظ.','Drive layout saved.'));
   close();
  });
@@ -105,13 +106,15 @@ function draw(){
  const sliders=engine().capabilities||{};
  editable.replaceChildren(picker(t('شكل الشاشة الأساسي','Base layout'),modes.map(id=>[id,label(id)]),draft.layout,id=>{
   const saved=engine().getState(id);
-  draft=copy(saved?.layout===id?saved:engine().preset(id));draw();
+  draft=copy(saved?.layout===id?saved:engine().preset(id));gaugeEdited=false;draw();
  },'pattern'));
  const gauges=appearance()?.driveGaugeOptions?.();
+ const R=root.TablohAppearanceRuntime,active=R?.current('drive')?.appearance;
+ const activeGauge=!gaugeEdited&&active?.layout===draft.layout?(active.gauge==='theme'?'theme':R.gauge(active)):null;
  if(draft.layout!=='on-the-road'&&gauges?.length){
   editable.append(picker(t('شكل عداد السرعة','Speedometer style'),
    [['',t('احتفظ باختيار المظهر','Keep appearance setting')],...gauges.map(([id,ar,en])=>[id,t(ar,en)])],
-   draft.gauge||'',id=>{draft.gauge=id||null;draw()},'gauge'));
+   activeGauge||draft.gauge||'',id=>{draft.gauge=id||null;gaugeEdited=true;draw()},'gauge'));
  }
  editable.append(picker(t('جانب الخريطة في الأفقي','Map side in landscape'),['start','end'].map(id=>[id,label(id)]),draft.side,side=>{draft.side=side;draw()},'side'));
  const cards=element('fieldset','pro-layout-card-list');
@@ -151,7 +154,7 @@ function draw(){
  const slots=element('div','pro-layout-preview-critical');
  const map=critical('map'),speed=critical('speed'),guide=critical('guide',t('↱  ٢٥٠ م','↱  250 m'));
  const gaugeSample=element('div','pro-layout-gauge-sample');speed.append(gaugeSample);
- gaugeView=appearance()?.previewDriveGauge?.(draft.gauge,gaugeSample);
+ gaugeView=appearance()?.previewDriveGauge?.(activeGauge??draft.gauge,gaugeSample);
  if(!gaugeView){gaugeSample.append(element('strong','','80'),element('small','','km/h'))}
  if(draft.layout==='digital'||draft.layout==='focus')slots.append(speed,guide);
  else slots.append(map,speed,guide);
@@ -169,7 +172,7 @@ function safeWhileOpen(){
 function open(origin=d.activeElement){
  if(!permitted()){explain(origin,parked());return false}
  makeDialog();if(dialog.open)return true;
- trigger=origin;draft=copy(engine().getState());
+ trigger=origin;draft=copy(engine().getState());gaugeEdited=false;
  frame=root.matchMedia?.('(orientation: portrait)').matches?'portrait':'landscape';
  heading.textContent=t('ترتيب شاشة القيادة','Drive layout');
  draw();dialog.showModal();heading.focus({preventScroll:true});

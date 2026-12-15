@@ -139,3 +139,23 @@
 .drive-obd-overview dt,.drive-obd-overview dd{font-size:.84rem;overflow-wrap:anywhere}
 .drive-obd-overview dd{margin:0;font-weight:750;font-variant-numeric:tabular-nums}
 .drive-obd-overview dd[data-quality]:not([data-quality=live]){font-weight:500;color:var(--cm-muted,#b0c0cf)}
+
+/* Explicit signature selection is independent of theme and arrangement. */
+.signature-speedometer-preview{position:relative;inline-size:min(100%,240px);aspect-ratio:1;margin-inline:auto}
+.signature-speedometer-live{position:absolute;inset:0;z-index:3;pointer-events:none}
+.signature-speedometer-face{display:block;width:100%;height:100%;direction:ltr;color:var(--p7-ink,#eff5ff);font-family:system-ui,sans-serif;text-anchor:middle;font-variant-numeric:tabular-nums}
+.signature-speedometer-preview,.signature-speedometer-live{--signature-fallback:#2cceff}
+.signature-speedometer-face [stroke="var(--p7-accent)"]{stroke:var(--p7-accent,var(--signature-fallback))}
+.signature-speedometer-face [fill="var(--p7-accent)"]{fill:var(--p7-accent,var(--signature-fallback))}
+.signature-speedometer-face [stroke="var(--p7-bg)"]{stroke:var(--p7-bg,#071322)}
+.signature-speedometer-face text{fill:currentColor}
+.signature-speedometer-face .deck-scale{font-size:13px;font-weight:600}
+.signature-speedometer-face .deck-digits{font-size:76px;font-weight:750;letter-spacing:-3px}
+.signature-speedometer-face .deck-unit{font-size:16px;letter-spacing:2px}
+.signature-speedometer-face .deck-source{font-size:15px;fill:var(--p7-accent,#2cceff);font-weight:bold}
+.signature-speedometer-face[data-design=egyptian-gt] .deck-digits{font-family:Georgia,serif}
+.signature-speedometer-face[data-design=neon-pulse] .deck-digits{font-style:italic}
+.signature-speedometer-face[data-design=crystal] .deck-digits{font-weight:350;font-size:67px}
+body[data-runtime=drive] .auto-cluster .dial[data-signature-speedometer]{border:0!important;box-shadow:none!important;background:none!important}
+body[data-runtime=drive] .auto-cluster .dial[data-signature-speedometer]::after{content:none!important}
+body[data-runtime=drive] .auto-cluster .dial[data-signature-speedometer]>:not(.signature-speedometer-live){display:none!important}

@@ -19,7 +19,7 @@
   hybrid:{order:['obd','trip','media','maintenance','prayer','weather'],cards:{obd:true,trip:true,media:true},sizes:{obd:'medium',trip:'compact',media:'compact'}},
   focus:{order:[],cards:{},sizes:{}},'on-the-road':{order:[],cards:{},sizes:{}}
  };
- const gauges=Object.freeze(['theme','classic','hybrid','digital','sport-bar','track-sport','pit-lane','apex-gt','light-arc','road-sport','blue-hud','pro-classic','pro-digital','pro-sport','pro-minimal']);
+ const gauges=Object.freeze(['theme','classic','hybrid','digital','sport-bar','track-sport','pit-lane','apex-gt','light-arc','road-sport','blue-hud','pro-classic','pro-digital','pro-sport','pro-minimal','titanium','neon-pulse','crystal','egyptian-gt']);
  const sizes=Object.freeze(['compact','medium','wide']),slots=Object.freeze(['auto','start','end']);
  function preset(layout='navigation'){
   if(!Object.hasOwn(profiles,layout))layout='navigation';
@@ -204,12 +204,20 @@
   doc.dispatchEvent(new root.CustomEvent(CHANGE,{detail:{...state,visible,mapVisible}}));
   return true;
  }
- function persist(state){
+ function persist(state,changeGauge=false){
   if(!canEdit()||!stage)return false;
-  const next={...saved,[state.layout]:state};
-  try{root.localStorage.setItem(KEY,JSON.stringify({selected:state.layout,profiles:next}));}
-  catch{return false;}
+  const next={...saved,[state.layout]:state},R=root.TablohAppearanceRuntime,active=R?.current('drive');
+  const editActiveGauge=changeGauge&&state.gauge!==null&&active?.appearance.layout===state.layout;
+  try{
+   const previous=root.localStorage.getItem(KEY);
+   root.localStorage.setItem(KEY,JSON.stringify({selected:state.layout,profiles:next}));
+   if(editActiveGauge&&!R.changeDriveGauge(state.gauge)){
+    if(previous===null)root.localStorage.removeItem(KEY);else root.localStorage.setItem(KEY,previous);
+    return false;
+   }
+  }catch{return false;}
   saved=next;selected=state.layout;
+  if(editActiveGauge)doc.dispatchEvent(new root.CustomEvent('tabloh-p7-appearance-changed',{detail:{surface:'drive'}}));
   // The Road override changes only the arrangement, not the saved Studio palette.
   const studio=root.TablohAppearanceRuntime?.current('drive');
   if(studio&&state.layout!=='on-the-road'&&state.layout!==studio.appearance.layout){
@@ -222,7 +230,7 @@
   if(!patch||typeof patch!=='object'||(patch.layout!==undefined&&!Object.hasOwn(profiles,patch.layout)))return false;
   const previous=getState(patch.layout||selected);
   return persist(normalize({...previous,...patch,cards:{...previous.cards,...patch.cards},sizes:{...previous.sizes,...patch.sizes},
-   slots:{...previous.slots,...patch.slots}}));
+   slots:{...previous.slots,...patch.slots}}),patch.gaugeEdited===true);
  }
  function reset(){return persist(preset(selected));}
  root.TablohCockpitLayout=Object.freeze({profiles,gauges,sizes,slots,preset,getState,update,reset,canEdit,visibility,plan});

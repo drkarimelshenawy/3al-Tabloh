@@ -23,7 +23,7 @@
   storage.setItem(key,JSON.stringify({version:1,surfaces:state}));
  }
  const gaugeMap={theme:'theme',ring:'hybrid',analog:'pro-classic',digital:'pro-digital',linear:'sport-bar',minimal:'pro-minimal',motorcycle:'pro-classic',dual:'hybrid',hud:'blue-hud','luxury-analog':'pro-classic','retro-analog':'pro-classic'};
- function gauge(p){const id=p.gauge==='theme'?C.themes[p.theme].face:p.gauge;return gaugeMap[id]||'theme'}
+ function gauge(p){const id=p.gauge==='theme'?C.themes[p.theme].face:p.gauge;return id==='legacy-digital'?'digital':Object.hasOwn(C.speedometerNames,id)?id:gaugeMap[id]||'theme'}
  function shell(surface,t){return surface==='drive'?(t.mode==='light'?'day-sport':'night-gt'):(t.mode==='light'?'studio':'lounge')}
  function local(){try{return globalThis.localStorage}catch{return null}}
  // A document retains its activated snapshot. Another tab cannot change the layout while driving.
@@ -69,6 +69,22 @@
   editing=transaction;return transaction
  }
  function changeLocal(surface,enabled){set(local(),surface,enabled);session.delete(surface);}
+ // A legacy/layout gauge choice updates only the gauge of the active Studio design.
+ function changeDriveGauge(value){
+  const id=value==='digital'?'legacy-digital':value;
+  if(editing||!C.gauges.includes(id)||globalThis.TablohCockpitLayout?.canEdit?.()!==true)return false;
+  const storage=local();if(!storage)return false;
+  try{
+   const before=current('drive')?.appearance,state=all(storage);
+   if(!before||JSON.stringify(state.drive)!==JSON.stringify(before))return false;
+   const next=C.normalize({...before,gauge:id});
+   const saved=A.loadProfile(storage,'drive'),backup=storage.getItem(A.profileKey);
+   A.saveProfile(storage,{...(saved||before),gauge:id});
+   try{storage.setItem(key,JSON.stringify({version:1,surfaces:{...state,drive:next}}))}
+   catch(error){if(backup===null)storage.removeItem(A.profileKey);else storage.setItem(A.profileKey,backup);throw error}
+   session.delete('drive');return true;
+  }catch{return false}
+ }
  const wallpapers={road:'night-circuit',horizon:'coastal-sunset',mountain:'mountain-sunset',grid:'night-city',gradient:'golden-abstract',ambient:'neon-wave'};
  const materials={signature:'brushed-metal',luxury:'champagne-metal',motorsport:'carbon-fiber',future:'radial-metal',retro:'walnut'};
  const assetBase=typeof document==='object'&&document.currentScript?new URL('../design-studio/production-assets/',document.currentScript.src).href:null;
@@ -131,5 +147,5 @@
  }
  function diagnostics(){const root=globalThis.document?.documentElement;if(root)paint(root,'app',current('app'))}
  function deactivate(surface){try{changeLocal(surface,false);return true}catch{return false}}
- return Object.freeze({key,active,set,current,beginPreview,isRestoring:()=>restoring,gauge,shell,paint,controls,diagnostics,deactivate,standbyPreferences,faceArtwork});
+ return Object.freeze({key,active,set,current,beginPreview,changeDriveGauge,isRestoring:()=>restoring,gauge,shell,paint,controls,diagnostics,deactivate,standbyPreferences,faceArtwork});
 })(c,a);if(typeof module==='object'&&module.exports)module.exports=api;else root.TablohAppearanceRuntime=api;})(typeof globalThis==='object'?globalThis:this);

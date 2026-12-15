@@ -65,7 +65,7 @@
     more.onchange=gallery;
     by('theme-archive-label').hidden=more.hidden;
     by('theme-archive-text').textContent=tr('إظهار باقي التصميمات · تحت التطوير','Include remaining designs · in development');
-    const values={theme:more.checked?Object.keys(C.themes):C.featured,gauge:C.gauges,rpmFace:C.gauges,technicalFace:I.faces,clock:C.clocks,standby:C.standbys,background:C.backgrounds}[active];
+    const values={theme:more.checked?Object.keys(C.themes):C.featured,gauge:C.gauges,rpmFace:C.rpmFaces,technicalFace:I.faces,clock:C.clocks,standby:C.standbys,background:C.backgrounds}[active];
     const labelKey=active==='rpmFace'?'gauge':active;
     const query=by('gallery-search').value.trim().toLowerCase();
     const matches=values.filter(x=>name(labelKey,x).toLowerCase().includes(query)||x.includes(query));
@@ -98,7 +98,7 @@
       if(['theme','gauge','rpmFace'].includes(category)) {
         const g=svg(), tach=category==='rpmFace';
         g.setAttribute('aria-hidden','true');
-        if(category!=='theme'||!root.TablohSignatureDials?.preview(g,value,t))R.gauge(g,category==='theme'||value==='theme'?C.themes[t.theme].face:value,t,
+        if(!((category==='theme'||category==='gauge'&&value==='theme'&&p.surface==='drive'&&p.layout==='hybrid')&&root.TablohSignatureDials?.preview(g,category==='theme'?value:p.theme,t)))R.gauge(g,category==='theme'||value==='theme'?C.themes[t.theme].face:value,t,
           tach?I.demo('rpm',demo).value:82,tach?7000:200,tach?'rpm':'km/h');
         art.append(g);
         if(category==='theme'){const vehicle=svg();vehicle.setAttribute('aria-hidden','true');R.vehicle(vehicle,{...p,vehicle:'sedan',view:'three-quarter',color:'silver'},t,true);art.append(vehicle);}

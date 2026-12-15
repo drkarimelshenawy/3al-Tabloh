@@ -110,23 +110,41 @@ function construct(id,container,preview){
  setSpeed(null);
  return {setSpeed,destroy(){wrapper.remove()}};
 }
-const mount=(id,container)=>construct(id,container,true);
+// Named signature faces use the same geometry and reading validation as the hybrid deck.
+function signature(id,container,preview){
+ const api=root.TablohSignatureDials;
+ if(!api?.designs.includes(id)||!container?.append)return null;
+ const wrapper=el('div',preview?'signature-speedometer-preview':'signature-speedometer-live');
+ wrapper.dataset.face=id;container.append(wrapper);
+ const art=api.face(wrapper,id);
+ // The automatic theme deck owns only its own .deck-face, never this independent face.
+ art.setAttribute('class','signature-speedometer-face');
+ api.update(art,null);
+ return {setSpeed(kmh){api.update(art,{kmh},true)},setReading(reading){api.update(art,reading)},destroy(){wrapper.remove()}};
+}
+const mount=(id,container)=>construct(id,container,true)||signature(id,container,true);
 root.TablohApprovedSpeedometers=Object.freeze({ids,mount});
-let selected=null,dial=null,instance=null,lastSpeed=null;
+let selected=null,dial=null,instance=null,lastSpeed=null,lastReading=null;
+function paintReading(){if(instance?.setReading)instance.setReading(lastReading);else instance?.setSpeed(lastSpeed)}
+function clearReading(){lastReading=null;lastSpeed=null;paintReading()}
 function sync(){
  if(doc.body?.dataset.runtime!=='drive')return;
  const target=doc.querySelector('.auto-cluster .dial');if(!target)return;
- const raw=doc.body.dataset.cockpitGauge,id=ids.includes(raw)?raw:null;
+ const raw=doc.body.dataset.cockpitGauge,isSignature=root.TablohSignatureDials?.designs.includes(raw)===true,id=ids.includes(raw)||isSignature?raw:null;
  if(selected===id&&dial===target)return;
- if(dial)delete dial.dataset.approvedSpeedometer;
+ if(dial){delete dial.dataset.approvedSpeedometer;delete dial.dataset.signatureSpeedometer;}
  instance?.destroy();instance=null;selected=id;dial=target;
  if(!id)return;
- dial.dataset.approvedSpeedometer=id;instance=construct(id,dial,false);instance?.setSpeed(lastSpeed);
+ if(isSignature){dial.dataset.signatureSpeedometer=id;instance=signature(id,dial,false)}
+ else{dial.dataset.approvedSpeedometer=id;instance=construct(id,dial,false)}
+ paintReading();
 }
 root.addEventListener('tabloh-speed',event=>{
- const reading=event.detail;lastSpeed=!doc.hidden&&reading&&['obd','gps'].includes(reading.source)?reading.kmh:null;instance?.setSpeed(lastSpeed);
+ const reading=event.detail;lastReading=!doc.hidden&&reading&&['obd','gps'].includes(reading.source)?reading:null;lastSpeed=lastReading?.kmh??null;paintReading();
 });
-doc.addEventListener('visibilitychange',()=>{if(doc.hidden){lastSpeed=null;instance?.setSpeed(null)}});
+doc.addEventListener('visibilitychange',()=>{if(doc.hidden)clearReading()});
+root.addEventListener('pagehide',clearReading);
+root.addEventListener('tabloh-active-vehicle',clearReading);
 doc.addEventListener('tabloh-cockpit-ready',sync);
 doc.addEventListener('tabloh-cockpit-theme-changed',sync);
 if(doc.readyState!=='loading')sync();

@@ -56,6 +56,22 @@ function photoVehicle(g,p,t,lazy) {
  if(lazy)deferArt(g,mount);else mount();
 }
 function gauge(g, face, t, value=82, max=200, unit='km/h', auxiliary=null) {
+ // Use the actual approved renderer, not a substitute generic illustration.
+ if(unit==='km/h'){
+  if(root.TablohSignatureDials?.preview(g,face,t))return;
+  if(root.TablohApprovedSpeedometers?.ids.includes(face)){
+   const width=face==='blue-hud'?328:240,height=face==='blue-hud'?191:240;
+   g.replaceChildren();delete g.dataset.v3Frame;g.dataset.face=face;
+   g.setAttribute('viewBox','0 0 '+width+' '+height);
+   g.setAttribute('aria-label',face+' '+(Number.isFinite(value)?value+' km/h (sample)':'speed unavailable'));
+   const holder=el('foreignObject',{x:0,y:0,width,height});
+   const host=document.createElementNS('http://www.w3.org/1999/xhtml','div');
+   host.className='studio-approved-face';holder.append(host);g.append(holder);
+   root.TablohApprovedSpeedometers.mount(face,host)?.setSpeed(value);
+   return;
+  }
+  face=({'classic':'analog','hybrid':'ring','sport-bar':'linear','legacy-digital':'digital'})[face]||face;
+ }
  const valid=Number.isFinite(value), scaled=valid&&Number.isFinite(max)&&max>0;
  const fraction=scaled?Math.max(0,Math.min(1,value/max)):0;
  const tach=unit==='rpm', shown=valid?new Intl.NumberFormat('en',{maximumFractionDigits:0}).format(value):'—';

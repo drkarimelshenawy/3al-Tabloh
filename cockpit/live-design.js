@@ -45,7 +45,7 @@
    wallDim:[0,15,35,50,65,85],performance:studio.performance,reducedMotion:[false,true]};
   if(!drive)Object.assign(options,{date:[false,true],seconds:[false,true],clockFormat:['12','24'],digits:['western','arabic']});
   const names={carmate:'كار ميت',automatic:'حسب النظام',light:'نهاري','dark-blue':'ليلي',amoled:'أسود',original:'الأصلي',classic:'كلاسيكي',smart:'ذكي',apps:'التطبيقات',minimal:'بسيط',legacy:'الأصلي',navigation:'ملاحة',digital:'رقمي',hybrid:'متوازن',focus:'تركيز',theme:'حسب الثيم',ring:'حلقي',analog:'عقارب',linear:'خطي',motorcycle:'دراجة',dual:'مزدوج',hud:'عرض أمامي','luxury-analog':'فاخر','retro-analog':'كلاسيكي',large:'كبير',luxury:'فاخر',sport:'رياضي',retro:'كلاسيكي',future:'مستقبلي',vehicle:'المركبة',none:'بدون',gradient:'تدرّج',road:'الطريق',solid:'موحّد',carbon:'كربون',horizon:'الأفق',mountain:'جبال',grid:'المدينة',ambient:'موجات',default:'تلقائي',ocean:'محيطي',emerald:'زمردي',titanium:'تيتانيوم',amber:'كهرماني',red:'أحمر',graphite:'جرافيت',sand:'رملي',high:'جودة عالية',balanced:'متوازن',performance:'خفيف',true:'تشغيل',false:'إيقاف',arabic:'١٢٣',western:'123'};
-  const name=(k,v)=>k==='theme'?studio.themes[v][t('ar','en')].replace(/^(كار ميت|CarMate)\s*[—·-]\s*/i,''):k==='wallDim'?v+'%':t(names[v]||String(v),v===true?'On':v===false?'Off':String(v).replace(/-/g,' '));
+  const name=(k,v)=>k==='gauge'&&Object.hasOwn(studio.speedometerNames,v)?studio.speedometerNames[v][t(0,1)]:k==='theme'?studio.themes[v][t('ar','en')].replace(/^(كار ميت|CarMate)\s*[—·-]\s*/i,''):k==='wallDim'?v+'%':t(names[v]||String(v),v===true?'On':v===false?'Off':String(v).replace(/-/g,' '));
   shortcut.append(button(t('استوديو التصميم','Design Studio'),()=>{if(allowed())root.location.assign('../design-studio/index.html?surface='+mode);else msg.textContent=t('بعد التوقف','When parked')},'live-studio'));
   const groups=['layout',drive?'gauge':'clock','background','display'];
   for(const k of groups)shortcut.append(button(labels[k],()=>open(k)));
@@ -188,7 +188,8 @@
    msg.textContent='';
    try{tx=runtime.beginPreview(mode,allowed,refresh)}catch{msg.textContent=t('تعذرت قراءة التصميم','Unable to read design');return}
    if(!tx){msg.textContent=t('التخصيص متاح بعد التوقف','Customize when parked');return}
-   draft=tx.original||tx.saved||studio.normalize({surface:mode,layout:drive?'hybrid':'carmate',theme:'titanium',display:'dark-blue',clock:'analog',date:true});
+   const initial=studio.normalize({surface:mode,layout:drive?'hybrid':'carmate',theme:'titanium',display:'dark-blue',clock:'analog',date:true});
+   draft=tx.original||tx.saved||(drive?root.TablohAppearanceIntegration.previewLegacy(root.localStorage,mode,initial).appearance:initial);
    archive=!studio.featured.includes(draft.theme);comparing=false;load.hidden=!tx.saved;
    panel.open=false;doc.body.dataset.liveDesign=mode;
    dialog.showModal();size();tab(k);preview();

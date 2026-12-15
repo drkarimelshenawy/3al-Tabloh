@@ -70,6 +70,38 @@ const server=http.createServer(async(req,res)=>{
    assert.equal(await page.locator('#gauge .deck-digits').textContent(),'82')
   }
   console.log('PASS featured library, archive and shared dial previews');
+  const approved=require('../cockpit/approved-speedometers.js').ids;
+  const named=[...approved,...originals];
+  for(const id of named){
+   await page.selectOption('#field-gauge',id);
+   const selector=approved.includes(id)?'#gauge .approved-speedometer-preview[data-face="'+id+'"]':'#gauge .deck-face[data-design="'+id+'"]';
+   await page.waitForSelector(selector,{state:'visible'});
+   assert.equal(await page.inputValue('#field-gauge'),id);
+   await page.selectOption('#field-theme','signature');
+   assert.equal(await page.inputValue('#field-gauge'),id,'theme change must retain explicit face');
+  }
+  await page.selectOption('#field-gauge','theme');
+  for(const [i,id] of named.entries()){
+   const theme=i%2?'titanium':'signature',layout=i%2?'hybrid':'digital';
+   await page.evaluate(({id,theme,layout})=>{
+    localStorage.setItem('3al-tabloh:cockpit:guide:v1:drive','done');
+    const profile={version:1,surface:'drive',theme,display:'dark-blue',layout,gauge:id};
+    localStorage.setItem('3al-tabloh:appearance-active:v1',JSON.stringify({version:1,surfaces:{drive:profile}}));
+   },{id,theme,layout});
+   await page.goto(origin+'/cockpit/index.html?mode=drive');
+   await page.waitForSelector('body[data-cockpit-gauge="'+id+'"][data-p7-theme="'+theme+'"]');
+   const original=approved.includes(id),selector=original?'.approved-speedometer-live[data-face="'+id+'"]':'.signature-speedometer-face[data-design="'+id+'"]';
+   await page.waitForSelector(selector,{state:'visible'});
+   await page.evaluate(()=>window.dispatchEvent(new CustomEvent('tabloh-speed',{detail:{source:'gps',kmh:53}})));
+   const face=page.locator(selector);
+   if(original)assert.equal(await face.getAttribute('data-available'),'true');
+   else assert.equal(await face.locator('.deck-digits').textContent(),'53');
+   await page.evaluate(()=>window.dispatchEvent(new Event('tabloh-active-vehicle')));
+   if(original)assert.equal(await face.getAttribute('data-available'),'false');
+   else assert.equal(await face.locator('.deck-digits').textContent(),'—');
+  }
+  console.log('PASS independent legacy and signature speedometer previews and live rendering');
+
   for(const surface of ['autohome','drive'])for(const theme of originals)for(const display of ['light','dark-blue'])for(const [width,height] of [[810,398],[541,902]]){
    await page.setViewportSize({width,height});
    await page.evaluate(({theme,surface,display})=>{

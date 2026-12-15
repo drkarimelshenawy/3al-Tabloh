@@ -8,7 +8,7 @@
  background:{none:'none',glow:'gradient',titanium:'solid'},
  driveTheme:{'night-gt':'luxury','day-sport':'motorsport'},
  homeTheme:{lounge:'luxury',studio:'minimal'},
- gauge:{theme:'theme',classic:'analog',hybrid:'ring',digital:'digital','sport-bar':'linear','pro-classic':'analog','pro-digital':'digital','pro-sport':'linear','pro-minimal':'minimal','blue-hud':'hud'},
+ gauge:{theme:'theme',...Object.fromEntries(Object.keys(C.speedometerNames).map(id=>[id,id])),digital:'legacy-digital'},
  clock:{digital:'digital',large:'large',analog:'analog',compact:'minimal'},
  standby:{signature:'digital',mono:'minimal',night:'digital',split:'digital',orbit:'analog',instrument:'analog',led:'digital','mono-xl':'minimal','flip-gt':'digital',champagne:'analog',midnight:'digital','sport-analog':'analog','night-tunnel':'scenic',vehicle:'vehicle',minimal:'minimal'}
  };
