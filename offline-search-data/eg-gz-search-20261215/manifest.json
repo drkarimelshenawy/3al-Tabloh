@@ -1,0 +1,38 @@
+{
+  "schema": "tabloh-search-sqlite/1",
+  "id": "eg-gz-search-20261215",
+  "governorate": "eg-gz",
+  "name": "الجيزة",
+  "license": "ODbL-1.0",
+  "attribution": "© OpenStreetMap contributors — https://www.openstreetmap.org/copyright",
+  "source": "https://download.geofabrik.de/africa/egypt-latest.osm.pbf",
+  "sourceSha256": "b6ed5bd6aaf1de94789e11a1ee802818f41d345580bb0abfc820644f2ed15ab4",
+  "records": 46445,
+  "database": {
+    "name": "places.sqlite",
+    "bytes": 16674816,
+    "sha256": "9d51b679b809f9628c20026a370aa51695c417c2c1897cb4da6178ae49deefff"
+  },
+  "compressed": {
+    "name": "places.sqlite.gz",
+    "bytes": 4774219,
+    "sha256": "1f6966aefad4c0f8fc937b32383c0e87393d887fee1686698b4eccfa3055372a"
+  },
+  "chunks": [
+    {
+      "file": "places.sqlite.gz.0000",
+      "bytes": 2097152,
+      "sha256": "5f2c81772fd369d7f6827a5165b749d8a17b3399281f32035020ab9243d08cc3"
+    },
+    {
+      "file": "places.sqlite.gz.0001",
+      "bytes": 2097152,
+      "sha256": "baad9a0f9b32e1f181d14882913d9a45290f98b924e75316da54356030272f8a"
+    },
+    {
+      "file": "places.sqlite.gz.0002",
+      "bytes": 579915,
+      "sha256": "d659efed66df916c17078b5c8653ad31072920dddc9167478178bc2b715969b0"
+    }
+  ]
+}

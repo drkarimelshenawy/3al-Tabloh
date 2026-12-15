@@ -1,0 +1,28 @@
+{
+  "schema": "tabloh-search-sqlite/1",
+  "id": "eg-js-search-20261215",
+  "governorate": "eg-js",
+  "name": "جنوب سيناء",
+  "license": "ODbL-1.0",
+  "attribution": "© OpenStreetMap contributors — https://www.openstreetmap.org/copyright",
+  "source": "https://download.geofabrik.de/africa/egypt-latest.osm.pbf",
+  "sourceSha256": "b6ed5bd6aaf1de94789e11a1ee802818f41d345580bb0abfc820644f2ed15ab4",
+  "records": 3667,
+  "database": {
+    "name": "places.sqlite",
+    "bytes": 946176,
+    "sha256": "82f29f24f520be0a0d29a6bf56c59206970c302cf52fc7fb2205628e33bedb3d"
+  },
+  "compressed": {
+    "name": "places.sqlite.gz",
+    "bytes": 282018,
+    "sha256": "2410e1b1a8bf90a86e5b38b44ad29c34677571101c79865db560f2a536266440"
+  },
+  "chunks": [
+    {
+      "file": "places.sqlite.gz.0000",
+      "bytes": 282018,
+      "sha256": "2410e1b1a8bf90a86e5b38b44ad29c34677571101c79865db560f2a536266440"
+    }
+  ]
+}
