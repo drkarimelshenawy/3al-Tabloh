@@ -1,0 +1,670 @@
+{
+  "schema": "tabloh-routing-graph/1",
+  "id": "eg-canal-sinai-routing-20261215",
+  "name": "طرق القناة وسيناء",
+  "updated": "2026-12-15",
+  "license": "ODbL-1.0",
+  "attribution": "© OpenStreetMap contributors — https://www.openstreetmap.org/copyright",
+  "source": "https://download.geofabrik.de/africa/egypt-latest.osm.pbf",
+  "sourceSha256": "b6ed5bd6aaf1de94789e11a1ee802818f41d345580bb0abfc820644f2ed15ab4",
+  "parentGraphSha256": "133968c4ca0192ba413470bb858dd6373802815f7f3c95a7d61daa6d56c8a335",
+  "governorates": [
+    "eg-c",
+    "eg-is",
+    "eg-js",
+    "eg-kb",
+    "eg-pts",
+    "eg-shr",
+    "eg-sin",
+    "eg-suz"
+  ],
+  "graphTiles": 216,
+  "hostProbes": [
+    {
+      "name": "canal-sinai-0-auto",
+      "costing": "auto",
+      "points": [
+        [
+          31.2357,
+          30.0444
+        ],
+        [
+          32.272,
+          30.596
+        ]
+      ],
+      "legs": 1,
+      "distanceKm": 128.482,
+      "seconds": 5243.5
+    },
+    {
+      "name": "canal-sinai-0-motorcycle",
+      "costing": "motorcycle",
+      "points": [
+        [
+          31.2357,
+          30.0444
+        ],
+        [
+          32.272,
+          30.596
+        ]
+      ],
+      "legs": 1,
+      "distanceKm": 128.482,
+      "seconds": 5243.5
+    },
+    {
+      "name": "canal-sinai-1-auto",
+      "costing": "auto",
+      "points": [
+        [
+          32.272,
+          30.596
+        ],
+        [
+          32.548,
+          29.969
+        ]
+      ],
+      "legs": 1,
+      "distanceKm": 89.855,
+      "seconds": 4004.95
+    },
+    {
+      "name": "canal-sinai-1-motorcycle",
+      "costing": "motorcycle",
+      "points": [
+        [
+          32.272,
+          30.596
+        ],
+        [
+          32.548,
+          29.969
+        ]
+      ],
+      "legs": 1,
+      "distanceKm": 89.855,
+      "seconds": 4004.95
+    },
+    {
+      "name": "canal-sinai-2-auto",
+      "costing": "auto",
+      "points": [
+        [
+          32.3019,
+          31.2653
+        ],
+        [
+          32.272,
+          30.596
+        ],
+        [
+          32.548,
+          29.969
+        ]
+      ],
+      "legs": 2,
+      "distanceKm": 172.527,
+      "seconds": 7536.944
+    },
+    {
+      "name": "canal-sinai-2-motorcycle",
+      "costing": "motorcycle",
+      "points": [
+        [
+          32.3019,
+          31.2653
+        ],
+        [
+          32.272,
+          30.596
+        ],
+        [
+          32.548,
+          29.969
+        ]
+      ],
+      "legs": 2,
+      "distanceKm": 172.527,
+      "seconds": 7536.944
+    }
+  ],
+  "baselineProbes": [
+    {
+      "name": "canal-sinai-0-auto",
+      "costing": "auto",
+      "points": [
+        [
+          31.2357,
+          30.0444
+        ],
+        [
+          32.272,
+          30.596
+        ]
+      ],
+      "legs": 1,
+      "distanceKm": 128.482,
+      "seconds": 5243.5
+    },
+    {
+      "name": "canal-sinai-0-motorcycle",
+      "costing": "motorcycle",
+      "points": [
+        [
+          31.2357,
+          30.0444
+        ],
+        [
+          32.272,
+          30.596
+        ]
+      ],
+      "legs": 1,
+      "distanceKm": 128.482,
+      "seconds": 5243.5
+    },
+    {
+      "name": "canal-sinai-1-auto",
+      "costing": "auto",
+      "points": [
+        [
+          32.272,
+          30.596
+        ],
+        [
+          32.548,
+          29.969
+        ]
+      ],
+      "legs": 1,
+      "distanceKm": 89.855,
+      "seconds": 4004.95
+    },
+    {
+      "name": "canal-sinai-1-motorcycle",
+      "costing": "motorcycle",
+      "points": [
+        [
+          32.272,
+          30.596
+        ],
+        [
+          32.548,
+          29.969
+        ]
+      ],
+      "legs": 1,
+      "distanceKm": 89.855,
+      "seconds": 4004.95
+    },
+    {
+      "name": "canal-sinai-2-auto",
+      "costing": "auto",
+      "points": [
+        [
+          32.3019,
+          31.2653
+        ],
+        [
+          32.272,
+          30.596
+        ],
+        [
+          32.548,
+          29.969
+        ]
+      ],
+      "legs": 2,
+      "distanceKm": 172.527,
+      "seconds": 7536.944
+    },
+    {
+      "name": "canal-sinai-2-motorcycle",
+      "costing": "motorcycle",
+      "points": [
+        [
+          32.3019,
+          31.2653
+        ],
+        [
+          32.272,
+          30.596
+        ],
+        [
+          32.548,
+          29.969
+        ]
+      ],
+      "legs": 2,
+      "distanceKm": 172.527,
+      "seconds": 7536.944
+    }
+  ],
+  "graph": {
+    "name": "routing.tar.gz",
+    "bytes": 142621801,
+    "sha256": "595a77f4ddccac14747b5368e5032cdd662470ec9db35a079332bcb5039da4d5",
+    "installedBytes": 383139840,
+    "installedSha256": "87379f3bcb2530f90ef9271e197f67e2d4aea2164a8c1c0dce9605f779dfccb5"
+  },
+  "chunks": [
+    {
+      "file": "routing.tar.gz.0000",
+      "source": "routing.tar.gz",
+      "bytes": 2097152,
+      "sha256": "b9af83c31edc8634bf03651bd9a054dea21915b5b49a75de0399935819cea1c4"
+    },
+    {
+      "file": "routing.tar.gz.0001",
+      "source": "routing.tar.gz",
+      "bytes": 2097152,
+      "sha256": "b22398dfd748a3f7f62848bae7fa561fa20e9cda1ddc075c8e694d2f4f8f4a6d"
+    },
+    {
+      "file": "routing.tar.gz.0002",
+      "source": "routing.tar.gz",
+      "bytes": 2097152,
+      "sha256": "713f680a6f2ab4831e2ca97735281a9af30c9dcb8539beb5e49087ed9d02249c"
+    },
+    {
+      "file": "routing.tar.gz.0003",
+      "source": "routing.tar.gz",
+      "bytes": 2097152,
+      "sha256": "33297fcfdeda5337a9e93f5e7f4eb29d4fa55eade1b7ce3f54f846090c449fd5"
+    },
+    {
+      "file": "routing.tar.gz.0004",
+      "source": "routing.tar.gz",
+      "bytes": 2097152,
+      "sha256": "1a2c3b2174cfe9079837cba3b688c8d0ef89a586b911c6e483de920a6cfcca8d"
+    },
+    {
+      "file": "routing.tar.gz.0005",
+      "source": "routing.tar.gz",
+      "bytes": 2097152,
+      "sha256": "ecd3126238259cccfd432a74c11f2d371dc9c555d8cb7882cc2194c64922982b"
+    },
+    {
+      "file": "routing.tar.gz.0006",
+      "source": "routing.tar.gz",
+      "bytes": 2097152,
+      "sha256": "7ec43755e92ca71d9d05da6f3042ffdcce0b8bba6778b8d5c73117106970c9c9"
+    },
+    {
+      "file": "routing.tar.gz.0007",
+      "source": "routing.tar.gz",
+      "bytes": 2097152,
+      "sha256": "f84e0c46a131194c06686ad85f00b481b6b32852821d423be935f8872ad5c2a1"
+    },
+    {
+      "file": "routing.tar.gz.0008",
+      "source": "routing.tar.gz",
+      "bytes": 2097152,
+      "sha256": "8c3cb005ffff122623be93ee92aaf7c70a7848016d0e9a5b1bfad9f79e7ce911"
+    },
+    {
+      "file": "routing.tar.gz.0009",
+      "source": "routing.tar.gz",
+      "bytes": 2097152,
+      "sha256": "37ff6780ffb37f8de8682732204ddc49a61032e76b9c5d730a457cec391b0e3f"
+    },
+    {
+      "file": "routing.tar.gz.0010",
+      "source": "routing.tar.gz",
+      "bytes": 2097152,
+      "sha256": "1c92cd810bcdc943f61e0b67300ea785be26b37369c5d1aab9051d77778fc4d7"
+    },
+    {
+      "file": "routing.tar.gz.0011",
+      "source": "routing.tar.gz",
+      "bytes": 2097152,
+      "sha256": "d2299749676600489b6eb101b68df6d0a8b87d0b031ccc7ac8c9600ad4c6239f"
+    },
+    {
+      "file": "routing.tar.gz.0012",
+      "source": "routing.tar.gz",
+      "bytes": 2097152,
+      "sha256": "7237e3facab16dda7e9101a28e4f0b7836b776bbf015bc9fba9e785891555679"
+    },
+    {
+      "file": "routing.tar.gz.0013",
+      "source": "routing.tar.gz",
+      "bytes": 2097152,
+      "sha256": "351b4be930165cacfcb8e784ccc140daca99866f155f812c52a3cca3a0769457"
+    },
+    {
+      "file": "routing.tar.gz.0014",
+      "source": "routing.tar.gz",
+      "bytes": 2097152,
+      "sha256": "d357264766b2dc97ebbdc8c4fda1081ba161c4b8d11a0cdea4b74515ff2eb0d8"
+    },
+    {
+      "file": "routing.tar.gz.0015",
+      "source": "routing.tar.gz",
+      "bytes": 2097152,
+      "sha256": "642601a41ce10b789dbe2b1fc3f6c1b38b76febfbb18551bf542309c3c72e92e"
+    },
+    {
+      "file": "routing.tar.gz.0016",
+      "source": "routing.tar.gz",
+      "bytes": 2097152,
+      "sha256": "12f7ac491405d4d348a6b41a6996f72e83e03436f97bcbc4cbf12e6c0c5f8400"
+    },
+    {
+      "file": "routing.tar.gz.0017",
+      "source": "routing.tar.gz",
+      "bytes": 2097152,
+      "sha256": "3e9d3d7b9c719045855dcbf908eee315fcb21835b88b9b1529de3abd55e7a03c"
+    },
+    {
+      "file": "routing.tar.gz.0018",
+      "source": "routing.tar.gz",
+      "bytes": 2097152,
+      "sha256": "8c1c99e7c11efe6d600f150ddf88cd85db618c3ed901cbc68de88a8e69499993"
+    },
+    {
+      "file": "routing.tar.gz.0019",
+      "source": "routing.tar.gz",
+      "bytes": 2097152,
+      "sha256": "74b0a0908ac3c3d8fed816132d4cdd78e3f359ba5f08a7f76e13008f517f4d98"
+    },
+    {
+      "file": "routing.tar.gz.0020",
+      "source": "routing.tar.gz",
+      "bytes": 2097152,
+      "sha256": "5d5547ba7cd4019d0eafb40514e888c2e1ffa55b2e6aac18d47f06bfbafde06c"
+    },
+    {
+      "file": "routing.tar.gz.0021",
+      "source": "routing.tar.gz",
+      "bytes": 2097152,
+      "sha256": "a6c8642fa476583036176f8c6e1e9c0e579e329273605bf97330ad29b2116425"
+    },
+    {
+      "file": "routing.tar.gz.0022",
+      "source": "routing.tar.gz",
+      "bytes": 2097152,
+      "sha256": "92a7a2cfc8477a6b83eb29a4b01928f5be61f9ac6fb544f2be96ad5727b45f9a"
+    },
+    {
+      "file": "routing.tar.gz.0023",
+      "source": "routing.tar.gz",
+      "bytes": 2097152,
+      "sha256": "f43faba6bbc5b4ee3ad1e4da137daff655274801cc1c3dbd250d3589288270fb"
+    },
+    {
+      "file": "routing.tar.gz.0024",
+      "source": "routing.tar.gz",
+      "bytes": 2097152,
+      "sha256": "b9a7d7f8aee8c7291e3e8aab8c272e95d5c0d0705524d3a5e1be1e35bdc7d154"
+    },
+    {
+      "file": "routing.tar.gz.0025",
+      "source": "routing.tar.gz",
+      "bytes": 2097152,
+      "sha256": "994aba8a375a5be620215d37740e8f539c2cd64cb032b8c4e583336d3bc39f5b"
+    },
+    {
+      "file": "routing.tar.gz.0026",
+      "source": "routing.tar.gz",
+      "bytes": 2097152,
+      "sha256": "79e401726af9ae384df9fe3600f096fc3d10d1cf1d17fe65501df674063ad29e"
+    },
+    {
+      "file": "routing.tar.gz.0027",
+      "source": "routing.tar.gz",
+      "bytes": 2097152,
+      "sha256": "ead1e14f515bf0c6ae58ef914c7aaad3a0c8840d1841f348502d19845d0d477e"
+    },
+    {
+      "file": "routing.tar.gz.0028",
+      "source": "routing.tar.gz",
+      "bytes": 2097152,
+      "sha256": "6a51b7fd81659c763c6991e26642b784ca12fb67116f6765030a07d3ca4881be"
+    },
+    {
+      "file": "routing.tar.gz.0029",
+      "source": "routing.tar.gz",
+      "bytes": 2097152,
+      "sha256": "4b6a6dcba1155e32cf80e03055cc81ff2f0a24c9c34980077a6800d5a5ebf929"
+    },
+    {
+      "file": "routing.tar.gz.0030",
+      "source": "routing.tar.gz",
+      "bytes": 2097152,
+      "sha256": "ac64f0fdc35eb14985f02ea9a979899b0c01c23085f77d51561a8a4fd0146418"
+    },
+    {
+      "file": "routing.tar.gz.0031",
+      "source": "routing.tar.gz",
+      "bytes": 2097152,
+      "sha256": "a29e6a931801333f58497e02f589d5dc4110f530fc439c9a6de4cf54f740e2f0"
+    },
+    {
+      "file": "routing.tar.gz.0032",
+      "source": "routing.tar.gz",
+      "bytes": 2097152,
+      "sha256": "7789b6ac7d0c2d40172f21dcde75afd30120041e6e6f62e3a1d2ef22cb6d9038"
+    },
+    {
+      "file": "routing.tar.gz.0033",
+      "source": "routing.tar.gz",
+      "bytes": 2097152,
+      "sha256": "69cb2cff743223910b6b2b989940e2d9f40645df0399a1f11a92fa242a1b6b1e"
+    },
+    {
+      "file": "routing.tar.gz.0034",
+      "source": "routing.tar.gz",
+      "bytes": 2097152,
+      "sha256": "4e24609d1731d2b8c9c8b16adbb1a45ef460e9cccdae9ac22a278df98cda2f88"
+    },
+    {
+      "file": "routing.tar.gz.0035",
+      "source": "routing.tar.gz",
+      "bytes": 2097152,
+      "sha256": "ce05d8e09cf246825bc0f49c00ed0497b55c223327a8534950e2640b491b991e"
+    },
+    {
+      "file": "routing.tar.gz.0036",
+      "source": "routing.tar.gz",
+      "bytes": 2097152,
+      "sha256": "bf15be64a64cbdb98bc03f0ed923394389fcd46a9388ea819ccd6ab8a8a755af"
+    },
+    {
+      "file": "routing.tar.gz.0037",
+      "source": "routing.tar.gz",
+      "bytes": 2097152,
+      "sha256": "b115e2393a21729c148e96f69cb2fdd9080520f7944bcd7709d6eda007e8ae49"
+    },
+    {
+      "file": "routing.tar.gz.0038",
+      "source": "routing.tar.gz",
+      "bytes": 2097152,
+      "sha256": "734fbb1765fa80ea5c54d27517530bf183029cdb5ea5dc88794775f0b15fd041"
+    },
+    {
+      "file": "routing.tar.gz.0039",
+      "source": "routing.tar.gz",
+      "bytes": 2097152,
+      "sha256": "3821bc890b282437760ac492e0066aa58756748e629b1ce5afdd9b36e40adafb"
+    },
+    {
+      "file": "routing.tar.gz.0040",
+      "source": "routing.tar.gz",
+      "bytes": 2097152,
+      "sha256": "978d52807db4f74eb048dbcf07e36e70268fd6ce91a8b50303864298ddfa233d"
+    },
+    {
+      "file": "routing.tar.gz.0041",
+      "source": "routing.tar.gz",
+      "bytes": 2097152,
+      "sha256": "57676843be97488c6f43d0e8b05721e4a2eee654bf8e85cd0fb35124d6171181"
+    },
+    {
+      "file": "routing.tar.gz.0042",
+      "source": "routing.tar.gz",
+      "bytes": 2097152,
+      "sha256": "a1ac685c30851003f74b6c8c1074448e8bfa49210706ed2be924b54bcf810537"
+    },
+    {
+      "file": "routing.tar.gz.0043",
+      "source": "routing.tar.gz",
+      "bytes": 2097152,
+      "sha256": "2a5b9a338a7d785f33142a8c9c56a94ee48da4d37fa0e26ce489d7bc7404d07f"
+    },
+    {
+      "file": "routing.tar.gz.0044",
+      "source": "routing.tar.gz",
+      "bytes": 2097152,
+      "sha256": "3148d8d22a6c89094468e3c270123d01bccf52a08f673379e1a866bf5c18d482"
+    },
+    {
+      "file": "routing.tar.gz.0045",
+      "source": "routing.tar.gz",
+      "bytes": 2097152,
+      "sha256": "f32d06213df5045408ca7c333c3e8ed54a23e725ad307c2feff216913df7e245"
+    },
+    {
+      "file": "routing.tar.gz.0046",
+      "source": "routing.tar.gz",
+      "bytes": 2097152,
+      "sha256": "352008c6328d9fbfc0aa83e9b32348889f2843aa61db35c663162c006cac38d8"
+    },
+    {
+      "file": "routing.tar.gz.0047",
+      "source": "routing.tar.gz",
+      "bytes": 2097152,
+      "sha256": "274461ad34ce36bfabd6e21a6c6f247841f2208d3ccd0e125e22f6342ee76d27"
+    },
+    {
+      "file": "routing.tar.gz.0048",
+      "source": "routing.tar.gz",
+      "bytes": 2097152,
+      "sha256": "241e648e794501fa829c5579e5011bec55ea2d932892aa33be3eb4ba8d54ab48"
+    },
+    {
+      "file": "routing.tar.gz.0049",
+      "source": "routing.tar.gz",
+      "bytes": 2097152,
+      "sha256": "64f7e3e86ffd5c8350f49186debc4a25ddc543fb929635c73e3604f10da8adcb"
+    },
+    {
+      "file": "routing.tar.gz.0050",
+      "source": "routing.tar.gz",
+      "bytes": 2097152,
+      "sha256": "c750605ec246aa1626b94fb138b6a129b0f4256cb0a4b1042b2270411a400501"
+    },
+    {
+      "file": "routing.tar.gz.0051",
+      "source": "routing.tar.gz",
+      "bytes": 2097152,
+      "sha256": "fc78d6bd837ccd07688a5da802914a94ad4f35cebbff98cd80b31421ce10ae05"
+    },
+    {
+      "file": "routing.tar.gz.0052",
+      "source": "routing.tar.gz",
+      "bytes": 2097152,
+      "sha256": "d132e873333411818c40a92881ea01cc789a76df62f0ca779f1731ab422dc510"
+    },
+    {
+      "file": "routing.tar.gz.0053",
+      "source": "routing.tar.gz",
+      "bytes": 2097152,
+      "sha256": "5df1653edb0ac5cf7c11f9a000f5312b7f81ace91da4ec8569c3322fa9ca9f4c"
+    },
+    {
+      "file": "routing.tar.gz.0054",
+      "source": "routing.tar.gz",
+      "bytes": 2097152,
+      "sha256": "d95e48854350131c06baba598fcc989900b88175729d6b0ed0c8c5ab47c71447"
+    },
+    {
+      "file": "routing.tar.gz.0055",
+      "source": "routing.tar.gz",
+      "bytes": 2097152,
+      "sha256": "1c437b7fee43a3f22ec4cfe53547702dc1f1bc62d4b2d29a97a260ff2e5b5739"
+    },
+    {
+      "file": "routing.tar.gz.0056",
+      "source": "routing.tar.gz",
+      "bytes": 2097152,
+      "sha256": "e7d3c58032a9a548e97e177ac65bfd2de0263b8eaf46ccdaa27389308a8f25da"
+    },
+    {
+      "file": "routing.tar.gz.0057",
+      "source": "routing.tar.gz",
+      "bytes": 2097152,
+      "sha256": "f8ef44a7f3d5e06993c8503f05f9d3f3568203faf91e28df535167939928e8c9"
+    },
+    {
+      "file": "routing.tar.gz.0058",
+      "source": "routing.tar.gz",
+      "bytes": 2097152,
+      "sha256": "17ac350e11779ab5d7d09cd429ac077a5b8a2cb5081f992341894a5205fe9073"
+    },
+    {
+      "file": "routing.tar.gz.0059",
+      "source": "routing.tar.gz",
+      "bytes": 2097152,
+      "sha256": "c9363aaa1f766ee41336d2ae57de53214e55503bbaff9211a3008a7e5f8dc1ad"
+    },
+    {
+      "file": "routing.tar.gz.0060",
+      "source": "routing.tar.gz",
+      "bytes": 2097152,
+      "sha256": "f9a0a2a2df6891273b364d1a2c43e71f4078d32c9f063facc50aa68d678d0e69"
+    },
+    {
+      "file": "routing.tar.gz.0061",
+      "source": "routing.tar.gz",
+      "bytes": 2097152,
+      "sha256": "458df740fd6ce237401676713f98a0dee516076d65923a7dabfe29f153f8273b"
+    },
+    {
+      "file": "routing.tar.gz.0062",
+      "source": "routing.tar.gz",
+      "bytes": 2097152,
+      "sha256": "536f2ca318aa09c3b220ef9c070fddec39c3ef240e72776eba744907c393d5b1"
+    },
+    {
+      "file": "routing.tar.gz.0063",
+      "source": "routing.tar.gz",
+      "bytes": 2097152,
+      "sha256": "0f1877cb0540a4b0f817dceb346bdb4a8923056808a2085216054d4b6d2dd9c4"
+    },
+    {
+      "file": "routing.tar.gz.0064",
+      "source": "routing.tar.gz",
+      "bytes": 2097152,
+      "sha256": "a033d1af4c088dc4bd67d5e7f1fabbcdd11999206f5c41d92b730a2c5b7cb641"
+    },
+    {
+      "file": "routing.tar.gz.0065",
+      "source": "routing.tar.gz",
+      "bytes": 2097152,
+      "sha256": "5744a1d74cbbd2ba43390a3db7b05d66e34c788913a865e61bbe815206f383ac"
+    },
+    {
+      "file": "routing.tar.gz.0066",
+      "source": "routing.tar.gz",
+      "bytes": 2097152,
+      "sha256": "c8b68df20b02f75c0d4fb55229215ce891923bdcf19442bb8b06b2d4bc966933"
+    },
+    {
+      "file": "routing.tar.gz.0067",
+      "source": "routing.tar.gz",
+      "bytes": 2097152,
+      "sha256": "08027883e72c46a311dc46398e6423a16b704848aec2f5e73974f49b3249fed1"
+    },
+    {
+      "file": "routing.tar.gz.0068",
+      "source": "routing.tar.gz",
+      "bytes": 15465,
+      "sha256": "6aeea0bde2029f2388e0fb4209dc30f97445d470a9d602ce6d4c4259d2b9e749"
+    }
+  ],
+  "coverage": "One connected candidate group; host probes passed, Android validation still required."
+}
