@@ -16,3 +16,23 @@ Acceptance on a parked vehicle remains separate: confirm a known compatible adap
 ## CarMate source audit (local, original archive)
 
 SQLite quick check passed. Of 1,953 profiles and 345,615 definition rows, only five rows exactly matched a command label already in the existing safe decoder. All five came from profiles with initialization text and had dedicated header, formula and decoding fields. These are counts of fields present, not a claim about their effects or equivalence. The review tool now records those barriers without exporting field values or profile identities. Five Python tests passed, including parity with the production allowlist. No reference profile is approved on this evidence alone.
+
+## CarMate offline lookup
+
+Diagnostics → Vehicle profile reference → Open CarMate reference. The built-in index
+includes 1,953 reference profiles across 119 source brand labels. The total count
+of 345,615 source definitions is metadata, not a count of supported readings.
+The UI exposes source model names, definition counts, and a fixed vocabulary of
+generic sensor-name matches. Exact sensor-name overlap does not verify equivalent
+units, decoding, vehicle fitment, or live support. The Garage, scanning,
+fault clearing and live transport do not read the index. Manual JSON import still
+works, and the built-in pack ships with Android web assets and the web offline cache.
+
+Reproduce using the authorized CarMate archive (database SHA-256
+`aad031e7f35c2e2f79ed51e479414f3dad970f90c0260b5eb2d779e796036c51`):
+
+    python3 scripts/promax/promax_obd_review.py --carmate CarMate.zip --reference-index --output /tmp/carmate-reference.json
+    cmp /tmp/carmate-reference.json diagnostics/carmate-vehicle-reference.json
+
+No database, adapter initialization strings, commands, headers, formulas, thresholds,
+or free-form definition text are bundled. No CarMate profile is activated.

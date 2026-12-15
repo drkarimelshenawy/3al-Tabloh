@@ -78,12 +78,24 @@ def review(database):
             'approvedProfiles': 0}
 
 
-def main():
-    p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--carmate', required=True, type=Path)
-    p.add_argument('--output', required=True, type=Path)
-    a = p.parse_args()
-    with zipfile.ZipFile(a.carmate) as outer:
+# Compare displayed labels only. Never ship free-form sensor strings or decode metadata.
+SENSOR_NAMES = {
+    'engine-rpm': {'engine rpm', 'engine speed', 'engine revolutions'},
+    'vehicle-speed': {'vehicle speed'},
+    'coolant-temp': {'engine coolant temperature', 'coolant temperature'},
+    'oil-temp': {'engine oil temperature', 'oil temperature'},
+    'intake-temp': {'intake air temperature'},
+    'fuel-level': {'fuel level', 'fuel tank level'},
+    'fuel-temp': {'fuel temperature'},
+    'battery-voltage': {'battery voltage', 'control module voltage'},
+    'odometer': {'odometer'},
+    'transmission-temp': {'transmission fluid temperature'},
+    'throttle-position': {'throttle position', 'absolute throttle position'},
+}
+
+
+def read_database(archive):
+    with zipfile.ZipFile(archive) as outer:
         apks = [i for i in outer.infolist() if not i.is_dir() and i.filename.lower().endswith('.apk')]
         if len(apks) != 1 or apks[0].file_size > 150 * 1024 * 1024:
             raise ValueError('invalid APK archive')
@@ -91,9 +103,57 @@ def main():
             name = 'assets/vehicles_pids.db'
             if apk.namelist().count(name) != 1 or apk.getinfo(name).file_size > 150 * 1024 * 1024:
                 raise ValueError('invalid database entry')
-            result = review(apk.read(name))
+            return apk.read(name)
+
+
+def label(value, limit):
+    if not isinstance(value, str) or re.search(
+        r'[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]', value
+    ):
+        raise ValueError('invalid profile label')
+    clean = ' '.join(value.split())
+    if not clean or len(clean.encode('utf-16-le')) // 2 > limit:
+        raise ValueError('invalid profile label length')
+    return clean
+
+
+def reference_index(database):
+    rows = []
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / 'reference.db'
+        path.write_bytes(database)
+        with sqlite3.connect(path.as_uri() + '?mode=ro&immutable=1', uri=True) as db:
+            if db.execute('PRAGMA quick_check').fetchall() != [('ok',)]:
+                raise ValueError('invalid database')
+            for identity, brand, model, has_init, raw in db.execute(
+                'SELECT id,brand,name,length(trim(coalesce(init_seq, char(32))))>0,pids_json '
+                'FROM profiles ORDER BY id'
+            ):
+                entries = json.loads(raw) if raw and raw.strip() else []
+                if not isinstance(entries, list) or not 0 < identity < 2**53 or len(entries) > 100000:
+                    raise ValueError('invalid profile')
+                names = {' '.join(row['NM'].lower().split()) for row in entries
+                         if isinstance(row, dict) and isinstance(row.get('NM'), str)}
+                rows.append({'sourceId': identity, 'brand': label(brand, 100), 'name': label(model, 1024),
+                             'definitionCount': len(entries), 'hasInit': bool(has_init),
+                             'status': 'review-required',
+                             'sensorLabels': sorted(key for key, aliases in SENSOR_NAMES.items() if names & aliases)})
+    if not 0 < len(rows) <= 5000:
+        raise ValueError('invalid index size')
+    return rows
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--carmate', required=True, type=Path)
+    p.add_argument('--output', required=True, type=Path)
+    p.add_argument('--reference-index', action='store_true')
+    a = p.parse_args()
+    database = read_database(a.carmate)
+    result = reference_index(database) if a.reference_index else review(database)
     with a.output.open('x', encoding='utf-8') as f:
-        json.dump(result, f, indent=2)
+        json.dump(result, f, ensure_ascii=False, indent=None if a.reference_index else 2,
+                  separators=(',', ':') if a.reference_index else None)
         f.write('\n')
 
 

@@ -18,7 +18,7 @@
  <script src="../assets/obd-profile-store.js?v=5" defer></script>
  <script src="../assets/encrypted-transfer.js?v=0.9.10.1" defer></script>
  <script src="catalog-core.js" defer></script>
- <script src="reference-profiles.js?v=2" defer></script>
+ <script src="reference-profiles.js?v=3" defer></script>
  <script src="diagnostics.js?v=3" defer></script>
  <script src="connection.js?v=1" defer></script>
  <script src="obd-settings.js?v=1" defer></script>
@@ -147,6 +147,8 @@
     <details class="obd-panel obd-overview-fold">
      <summary data-ar="مرجع بروفايلات المركبات" data-en="Vehicle profile reference">مرجع بروفايلات المركبات</summary>
      <p class="obd-settings-note" data-ar="فهرس اختياري محلي للمراجعة فقط؛ لا يثبت توافق المركبة ولا يشغّل أوامر OBD. يُزال عند مغادرة الصفحة." data-en="Optional local reference index for review only. It establishes no vehicle compatibility and sends no OBD commands. Cleared when leaving this page.">فهرس اختياري محلي للمراجعة فقط؛ لا يثبت توافق المركبة ولا يشغّل أوامر OBD. يُزال عند مغادرة الصفحة.</p>
+     <button id="reference-profile-bundled" class="obd-button obd-quiet" type="button" data-ar="فتح مرجع CarMate" data-en="Open CarMate reference">فتح مرجع CarMate</button>
+     <p class="obd-settings-note" data-ar="مسميات الحساسات مأخوذة من المرجع، مش قراءات مباشرة ولا إثبات توافق." data-en="Sensor labels come from the reference; they are not live readings or proof of compatibility.">مسميات الحساسات مأخوذة من المرجع، مش قراءات مباشرة ولا إثبات توافق.</p>
      <label class="obd-history-field"><span data-ar="تحميل فهرس JSON" data-en="Load JSON index">تحميل فهرس JSON</span><input id="reference-profile-file" type="file" accept=".json,application/json"></label>
      <label class="obd-history-field"><span data-ar="الماركة أو الموديل" data-en="Make or model">الماركة أو الموديل</span><input id="reference-profile-search" type="search" maxlength="100" dir="auto" autocomplete="off" disabled></label>
      <p id="reference-profile-status" role="status" class="obd-settings-note"></p>
