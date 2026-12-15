@@ -128,7 +128,7 @@ async function ui(localPack=null, shared=false,options={}){
   const profiles=Object.fromEntries(['economy','balanced','extended'].map(p=>[p,{total:2000000,received:0,installed:false}]));
   root.TablohOfflineTrip=require('../cockpit/offline-trip.js');
   let received=0;
-  root.TablohNativeTrip={connect(cap,onChange){return {
+  root.TablohNativeTrip={areaPackageChoices:require('../cockpit/native-trip.js').areaPackageChoices,connect(cap,onChange){return {
    get info(){return {profiles,installed,installedBytes:installed?2000000:0}},setWifiOnly(){},region:{id:'test',profile:'balanced',name:'Test corridor'},
    plan(points,margin){if(options.coverage===false||(margin===0&&options.checkArea&&!options.checkArea(points)))return null;return {state:installed?'installed':'available',bytes:2000000-received,total:2000000,received,remaining:2000000-received,region:{id:'test',nativeTrip:true,profile:'balanced'}}},
    async checkAvailability(){return options.published!==false;},
@@ -626,22 +626,32 @@ test('Leaflet tracker renders intermediate frames at zoom 21 and zoom stays vehi
 });
 
 test('custom area uses two map corners, preserves the trip, and refuses uncovered rectangles',async()=>{
+ const {covers}=require('../cockpit/native-trip.js');
  const checks=[];
- const a=await ui(null,false,{native:true,checkArea(points){checks.push(points);return checks.length===1}});
+ // Use the actual tile-coverage predicate with a small rectangular index.
+ // Rechecking identical coordinates must give the same answer.
+ const x=lon=>Math.floor((lon+180)*(2**14)/360);
+ const y=lat=>Math.floor((1-Math.asinh(Math.tan(lat*Math.PI/180))/Math.PI)*(2**14)/2);
+ const rows={};
+ for(let row=y(30.01);row<=y(30);row++)rows[row]=[[x(31),x(31.01)]];
+ const a=await ui(null,false,{native:true,checkArea(points){checks.push(JSON.stringify(points));return covers(rows,points,0)}});
  await a.press('Choose on map');
  a.choose(coords.at(-1));await a.press('Preview route');await a.fix(point(0));
  const originalRequests=a.requests();
  await a.press('Choose an area on the map');
  a.choose([31,30]);assert.match(a.status(),/opposite corner/);
  a.choose([31.01,30.01]);
- assert.ok(a.button('The selected package covers the whole area. Download size is for the full package.'));
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.ok(a.button('Options covering the entire selected area according to package indexes: 1 · Download size is for the full package; availability is checked separately.'));
+ assert.equal(a.button('Download package').hidden,false);
  assert.equal(a.requests(),originalRequests);
  await a.press('Choose an area on the map');
  a.choose([31,30]);a.choose([31.10,30.10]);
  assert.ok(a.button('No single map and road package covers the entire selected area.'));
  assert.ok(a.button('Download package').hidden);
  assert.equal(a.requests(),originalRequests);
- assert.deepEqual(JSON.parse(JSON.stringify(checks)),[[[31,30],[31.01,30.01]],[[31,30],[31.1,30.1]]]);
+ assert.deepEqual([...new Set(checks)].map(value=>JSON.parse(value)),[[[31,30],[31.01,30.01]],[[31,30],[31.1,30.1]]]);
+ assert.equal(a.downloads.length,0,'selecting an area never starts a download');
 });
 
 test('recent destinations store only confirmed guidance and can be cleared on the device',async()=>{
