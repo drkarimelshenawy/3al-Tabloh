@@ -56,7 +56,7 @@ if [ "${TABLOH_QA_VISUAL:-0}" = 1 ]; then
     else
       VISUAL_RESULT=1
     fi
-    if run live-design env TABLOH_CAPTURES="$OUT/captures" node tests/live-design.cjs; then
+    if run live-design env TABLOH_PHASE2_PERF=1 TABLOH_CAPTURES="$OUT/captures" node tests/live-design.cjs; then
       :
     else
       VISUAL_RESULT=1
@@ -66,8 +66,17 @@ if [ "${TABLOH_QA_VISUAL:-0}" = 1 ]; then
     VISUAL_RESULT=2
   fi
 fi
+# A successful build alone must not mark a failed or blocked visual run as passed.
+summary(){
+  local target="$1"
+  case "$VISUAL_RESULT" in
+    0) echo "PASS $target" ;;
+    1) echo "FAIL $target (visual checks failed)" ;;
+    *) echo "BLOCKED $target (visual checks unavailable)" ;;
+  esac
+}
 if [ "$MODE" = "--web-only" ]; then
-  echo "PASS WEB QA — Android compilation was intentionally skipped." | tee "$OUT/result.txt"
+  summary "WEB QA" | tee "$OUT/result.txt"
   exit "$VISUAL_RESULT"
 fi
 [ -n "${PREFIX:-}" ] || { echo "ERROR: run under Termux (PREFIX not set)"; exit 2; }
@@ -107,7 +116,7 @@ if [ -d "$HOME/storage/downloads" ] && [ -w "$HOME/storage/downloads" ]; then
 else
   echo "NOTE: Downloads not mounted or writable. Run termux-setup-storage to enable copying."
 fi
-echo "PASS QA DEBUG — package com.altabloh.app.qa, ready for side-by-side installation; not installed." | tee -a "$OUT/result.txt"
+summary "QA DEBUG (com.altabloh.app.qa, built without installation)" | tee -a "$OUT/result.txt"
 echo "Artifact: $OUT/$NAME"
 echo "No auto-install and no production signing. Device data and installed original app untouched."
 exit "$VISUAL_RESULT"

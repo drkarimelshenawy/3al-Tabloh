@@ -191,6 +191,7 @@ async function checkLibraries(page) {
         assert.equal(await page.locator('#preview').evaluate(x=>getComputedStyle(x).animationName),'none');
         if(width===1280&&!rtl) {
           await page.locator('[data-control="display:dark-blue"]').click();
+          await page.locator('#theme-archive').check();
           await page.locator('[data-control="theme:signature"]').click();
           await checkLibraries(page);
         }

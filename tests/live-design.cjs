@@ -66,6 +66,31 @@ const server=http.createServer(async(req,res)=>{
    await choose('display','dark-blue');
    await choose(drive?'gauge':'clock',drive?'theme':'analog');
    await choose('theme',drive?'neon-pulse':'egyptian-gt');
+   if(process.env.TABLOH_PHASE2_PERF==='1'){
+    const cdp=await page.context().newCDPSession(page);
+    const measure=async()=>{
+     await cdp.send('HeapProfiler.collectGarbage');
+     const {usedSize}=await cdp.send('Runtime.getHeapUsage');
+     const {nodes,jsEventListeners}=await cdp.send('Memory.getDOMCounters');
+     return {usedSize,nodes,jsEventListeners}
+    };
+    const cycle=()=>page.evaluate(async end=>{
+     for(const theme of ['titanium','crystal',end==='neon-pulse'?'egyptian-gt':'neon-pulse',end]){
+      document.querySelector('#live-design [data-value="'+theme+'"]').click();
+      await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+      if(document.body.dataset.p7Theme!==theme)throw Error('preview failed '+theme)
+     }
+    },drive?'neon-pulse':'egyptian-gt');
+    await cycle();
+    const start=await measure();
+    for(let n=0;n<10;n++)await cycle();
+    const end=await measure();
+    await cdp.detach();
+    console.log('SWITCH',JSON.stringify({mode,switches:40,start,end}));
+    assert.equal(await page.locator('#live-design[open]').count(),1);
+    assert.equal(await page.locator(drive?'.deck-face':'.precision-home-clock').count(),1);
+    assert.deepEqual(await snapshot(),before)
+   }
    const theme=await page.getAttribute('body','data-p7-theme');
    assert.equal(theme,drive?'neon-pulse':'egyptian-gt');
    await page.waitForTimeout(300);await shot('editor-'+mode);

@@ -17,8 +17,13 @@
  function open(){return new Promise((resolve,reject)=>{
   if(!root.indexedDB)return reject(Error('storage-unavailable'));
   const request=root.indexedDB.open(DB);
-  request.onupgradeneeded=()=>request.transaction.abort();
-  request.onerror=()=>reject(Error('storage-unavailable'));
+  let firstOpen=false;
+  request.onupgradeneeded=event=>{firstOpen=event.oldVersion===0;request.transaction.abort()};
+  request.onerror=()=>{
+   const error=Error('storage-unavailable');
+   if(firstOpen&&request.error?.name==='AbortError')error.garageNotInitialized=true;
+   reject(error)
+  };
   request.onblocked=()=>reject(Error('storage-blocked'));
   request.onsuccess=()=>{
    const db=request.result;

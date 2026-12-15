@@ -109,3 +109,14 @@ body.sovereign-ui.precision-ui[data-runtime=drive][data-pro-layout=hybrid][data-
  body[data-p7-motion="160"] .deck-facet{transition:opacity .15s}
  body[data-p7-motion="160"] .deck-switch button{transition:background-color .16s,box-shadow .16s}
 }
+
+/* Keep the location action and both text rows inside short prayer slots. */
+body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-surface=autohome]:is([data-p7-theme=titanium],[data-p7-theme=neon-pulse],[data-p7-theme=crystal],[data-p7-theme=egyptian-gt]) #cockpit>.auto-stage[data-cm-grid] [data-reference-card=prayer] .autohome-prayer-card:has(>.prayer-empty:not([hidden])){
+ display:grid!important;grid-template-columns:minmax(0,1fr) 44px;grid-template-rows:auto auto;
+ align-content:center;align-items:center;gap:2px 5px;min-height:0
+}
+body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-surface=autohome]:is([data-p7-theme=titanium],[data-p7-theme=neon-pulse],[data-p7-theme=crystal],[data-p7-theme=egyptian-gt]) #cockpit>.auto-stage[data-cm-grid] .autohome-prayer-card:has(>.prayer-empty:not([hidden])) .prayer-head{display:contents!important}
+body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-surface=autohome]:is([data-p7-theme=titanium],[data-p7-theme=neon-pulse],[data-p7-theme=crystal],[data-p7-theme=egyptian-gt]) #cockpit>.auto-stage[data-cm-grid] .autohome-prayer-card:has(>.prayer-empty:not([hidden])) .prayer-choose{grid-area:1/2/3/3;align-self:center}
+body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-surface=autohome]:is([data-p7-theme=titanium],[data-p7-theme=neon-pulse],[data-p7-theme=crystal],[data-p7-theme=egyptian-gt]) #cockpit>.auto-stage[data-cm-grid] .autohome-prayer-card:has(>.prayer-empty:not([hidden])) .prayer-title{grid-area:1/1;min-width:0;justify-self:start;font-size:clamp(12px,6cqi,18px)}
+body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-surface=autohome]:is([data-p7-theme=titanium],[data-p7-theme=neon-pulse],[data-p7-theme=crystal],[data-p7-theme=egyptian-gt]) #cockpit>.auto-stage[data-cm-grid] .prayer-empty:not([hidden]){grid-area:2/1;margin:0;min-width:0;text-align:start;font-size:clamp(10px,4.7cqi,14px)}
+body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-surface=autohome]:is([data-p7-theme=titanium],[data-p7-theme=neon-pulse],[data-p7-theme=crystal],[data-p7-theme=egyptian-gt]) #cockpit>.auto-stage[data-cm-grid] .auto-vehicle select[data-active-vehicle]:disabled:empty{display:none!important}

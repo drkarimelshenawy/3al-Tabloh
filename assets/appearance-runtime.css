@@ -100,7 +100,7 @@ body.sovereign-ui.precision-ui[data-runtime=autohome][data-p7-surface=autohome][
  grid-template-rows:repeat(12,minmax(0,1fr))!important;
  grid-template-areas:none!important;
 }
-body.sovereign-ui.precision-ui[data-runtime=autohome][data-p7-surface=autohome][data-pro-home-layout]:not([data-pro-home-layout=carmate]) #cockpit .auto-stage > .ah-reference-shortcuts{
+body.sovereign-ui.precision-ui[data-runtime=autohome][data-p7-surface=autohome][data-pro-home-layout]:where(:not([data-pro-home-layout=carmate])) #cockpit .auto-stage > .ah-reference-shortcuts{
  grid-area:12/1/13/7!important;min-width:0;min-height:0;
 }
 body.sovereign-ui.precision-ui[data-runtime=autohome][data-p7-surface=autohome][data-pro-home-layout] #cockpit .auto-stage:has(>#autoFavorites:not([hidden])) > .ah-reference-shortcuts{

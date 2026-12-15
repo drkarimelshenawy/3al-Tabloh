@@ -86,6 +86,11 @@ const server=http.createServer(async(req,res)=>{
     await page.waitForSelector('.auto-stage[data-cm-grid]');readyMs=Date.now()-loadStarted;
     const rects=await page.locator('.auto-stage > :is(.precision-home-clock,.auto-vehicle,.auto-media,[data-reference-card=weather],[data-reference-card=prayer],.pro-home-open-map,.ah-reference-shortcuts)').evaluateAll(els=>els.filter(e=>e.offsetWidth).map(e=>e.getBoundingClientRect().toJSON()));
     assert.equal(rects.length,7);
+    await page.waitForSelector('.auto-vehicle select[data-active-vehicle]:disabled:empty',{state:'attached'});
+    assert.equal(await page.locator('.auto-vehicle [data-vehicle-notice]').count(),0);
+    const prayer=page.locator('[data-reference-card=prayer]');
+    const prompt=await prayer.locator('.prayer-empty').boundingBox(),card=await prayer.boundingBox();
+    assert.ok(prompt&&prompt.y>=card.y-1&&prompt.y+prompt.height<=card.y+card.height+1,'prayer prompt clipped '+theme);
     for(const [i,a] of rects.entries())for(const b of rects.slice(i+1))assert.ok(Math.min(a.right,b.right)-Math.max(a.x,b.x)<2||Math.min(a.bottom,b.bottom)-Math.max(a.y,b.y)<2,theme)
    }
    if(surface==='drive'){
@@ -127,6 +132,10 @@ const server=http.createServer(async(req,res)=>{
    console.log('PASS',surface,theme,display,width)
   }
   if(perfEnabled&&process.env.TABLOH_CAPTURES)await fs.writeFile(path.join(process.env.TABLOH_CAPTURES,'performance.json'),JSON.stringify(measurements,null,2));
+  if(perfEnabled){
+   assert.equal(measurements.length,32);
+   assert.ok(measurements.every(x=>!x.timedOut&&x.frames===32&&x.p95FrameMs>0),'incomplete frame samples')
+  }
   const key='3al-tabloh:pro-layout:v1';
   await page.evaluate(key=>localStorage.setItem(key,JSON.stringify({selected:'hybrid',profiles:{hybrid:{cards:{media:false}}}})),key);
   await page.reload();
@@ -137,6 +146,32 @@ const server=http.createServer(async(req,res)=>{
   await page.reload();
   await page.waitForSelector('.deck-switch',{timeout:4000});
   console.log('PASS custom layout preservation and preset restoration');
+  // Isolated browser context. No user database is mounted here.
+  await page.evaluate(async()=>{
+   const api=window.TablohActiveVehicle;
+   // Simulate a blocked read separately from first launch.
+   window.TablohActiveVehicle={...api,open:async()=>{throw Error('storage-blocked')}};
+   dispatchEvent(new Event('tabloh-active-vehicle'));
+   await new Promise(r=>setTimeout(r,0));
+   window.TablohActiveVehicle=api;
+  });
+  await page.waitForSelector('.auto-vehicle [data-vehicle-notice]',{state:'attached'});
+  await page.evaluate(async()=>{
+   await new Promise((resolve,reject)=>{
+    const req=indexedDB.open('3alTablohDB',1);
+    req.onupgradeneeded=()=>{
+     const db=req.result;
+     db.createObjectStore('settings');
+     db.createObjectStore('vehicles',{keyPath:'id'}).add({id:'qa',make:'QA',model:'Fixture',status:'active'})
+    };
+    req.onerror=()=>reject(req.error);
+    req.onsuccess=()=>{req.result.close();resolve()}
+   });
+   dispatchEvent(new Event('tabloh-active-vehicle'))
+  });
+  await page.waitForSelector('.auto-vehicle [data-vehicle-id="qa"]',{state:'attached'});
+  assert.equal(await page.locator('.auto-vehicle [data-vehicle-notice]').count(),0);
+  console.log('PASS first launch, blocked Garage and vehicle recovery');
   assert.deepEqual(errors,[])
  }finally{await browser?.close();server.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

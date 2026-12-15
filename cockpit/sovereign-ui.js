@@ -183,9 +183,11 @@ document.addEventListener('DOMContentLoaded',()=>queueMicrotask(()=>{
   if(!api||!card)return;
   let db;
   try{
-   db=await api.open();
-   const {vehicles,active}=await api.list(db);
+   // A standalone first launch precedes Garage database creation.
+   try{db=await api.open()}catch(error){if(!error?.garageNotInitialized)throw error}
+   const {vehicles,active}=db?await api.list(db):{vehicles:[],active:null};
    if(generation!==vehicleGeneration)return;
+   card.querySelector('[data-vehicle-notice]')?.remove();
    const oldPicker=card.querySelector('[data-active-vehicle]');
    const picker=oldPicker||doc.createElement('select');
    picker.dataset.activeVehicle='';
