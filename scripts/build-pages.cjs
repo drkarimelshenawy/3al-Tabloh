@@ -13,7 +13,7 @@ const excluded = new Set(['cockpit/maplibre-trial.js','cockpit/maplibre-trial.cs
 const isExcluded = relative => excluded.has(relative) ||
  relative === 'assets/vendor/maplibre' || relative.startsWith('assets/vendor/maplibre/');
 const publishedFiles=['index.html','sw.js','manifest.webmanifest','intelligence/system-health.js','intelligence/cockpit-health.js','intelligence/core.js','intelligence/support-report.js'];
-const publishedDirectories=['assets','diagnostics','roadside','trips','transfer','install','privacy','terms','egypt-market','cockpit','content','design-studio'];
+const publishedDirectories=['assets','diagnostics','roadside','trips','transfer','install','privacy','terms','egypt-market','cockpit','content','design-studio','tabloh-chat'];
 fs.rmSync(destination,{recursive:true,force:true});fs.mkdirSync(destination,{recursive:true});
 function copyPublic(relativePath){
  const source=path.join(root,relativePath);
@@ -33,6 +33,15 @@ function copyPublic(relativePath){
 }
 for(const filename of publishedFiles)copyPublic(filename);
 for(const directory of publishedDirectories)copyPublic(directory);
+// Web pairing is disabled unless the operator explicitly selects the actual same-origin API host.
+const webChatOrigin=process.env.TABLOH_CHAT_WEB_ORIGIN;
+if(webChatOrigin){
+ const u=new URL(webChatOrigin);
+ if(u.protocol!=='https:'||u.origin!==webChatOrigin||!/^https:\/\/[A-Za-z0-9.-]+(?::[0-9]+)?$/.test(webChatOrigin)||u.hostname==='localhost')throw Error('Invalid web Tabloh Chat origin');
+ const page=path.join(destination,'index.html'),html=fs.readFileSync(page,'utf8');
+ if(!html.includes('</head>'))throw Error('Missing app head');
+ fs.writeFileSync(page,html.replace('</head>','<meta name="tabloh-chat-origin" content="'+webChatOrigin+'"></head>'));
+}
 const contentPage = path.join(destination,'content','index.html');
 const appVersion = require('../package.json').version;
 const contentHtml = fs.readFileSync(contentPage,'utf8');
