@@ -1,0 +1,12 @@
+'use strict';
+const {test}=require('node:test'),assert=require('node:assert/strict');
+const api=require('../cockpit/native-trip.js');
+const map={id:'eg-alx-map-20261215',name:'Alex',mapOnly:true,installed:false,roadsInstalled:false,profiles:{balanced:{total:300,received:300,installed:false,mapInstalled:true,coverageRows:{}}}};
+const pair={id:'corridor',name:'Corridor',installed:true,roadsInstalled:true,profiles:{balanced:{total:500,received:500,installed:true,mapInstalled:true,coverageRows:{}}}};
+const points=[[31,30],[31.01,30.01]];
+const packages=api.packagesOf({packages:{[map.id]:map,[pair.id]:pair}});
+test('map only installation visible',()=>assert.equal(packages[0].installed,true));
+test('partial map not installed',()=>assert.equal(api.packagesOf({packages:{[map.id]:{...map,profiles:{balanced:{...map.profiles.balanced,mapInstalled:false,received:20}}}}})[0].installed,false));
+test('paired corridor unchanged',()=>assert.equal(packages[1].installed,true));
+test('map only excluded from route offers even if coverage appears complete',()=>assert.ok(api.packageOffers(packages,points,0,()=>true).every(o=>o.region.id!==map.id)));
+test('map only never invokes native route',async()=>{let calls=0,ready;const wait=new Promise(r=>ready=r);const trip=api.connect({getPlatform:()=> 'android',isPluginAvailable:()=>true,registerPlugin:()=>({info:async()=>({packages:{[map.id]:map}}),route:async()=>{calls++;return {code:'Ok'}}})},ready);await wait;assert.equal(await trip.route(...points,false,{}),null);assert.equal(calls,0)});
