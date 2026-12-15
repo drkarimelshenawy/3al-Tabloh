@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "id": "eg-kb-map-20261215",
+  "name": "القليوبية / Qalyubia Governorate",
+  "updated": "2026-12-15",
+  "mapOnly": true,
+  "maps": {
+    "balanced": {
+      "name": "map.pmtiles",
+      "directFile": "eg-kb.pmtiles",
+      "bytes": 10359183,
+      "sha256": "9c0be49816c85c92f897242bfd1e09cbd567297409bce094556a07a6cd52ebc3",
+      "bounds": [
+        31.0548452,
+        30.093036,
+        31.630124,
+        30.5746206
+      ],
+      "coverageRows": {},
+      "minZoom": 0,
+      "maxZoom": 14,
+      "tiles": 486
+    }
+  },
+  "chunks": [],
+  "license": "ODbL-1.0",
+  "attribution": "© <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap contributors</a>",
+  "boundarySource": "geoBoundaries EGY-ADM1-46179711, OpenStreetMap and Wambacher (ODbL-1.0)",
+  "source": "https://download.geofabrik.de/africa/egypt/egypt-shortbread-1.0.mbtiles",
+  "sourceSha256": "3888aee79d0890d9dfad5c89ec2f1e59e2fcb580cfa319f40b86db3218ca0e6f"
+}

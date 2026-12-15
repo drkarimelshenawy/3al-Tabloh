@@ -40,6 +40,15 @@ final class TripPackageStore {
         mapOnly = manifest.optBoolean("mapOnly",false);
         if (mapOnly && (manifest.has("graph") || manifest.getJSONObject("maps").length()!=1 || metadata("balanced")==null))
             throw new IOException("invalid-map-only-package");
+        if (mapOnly && metadata("balanced").has("directFile")) {
+            JSONObject map = metadata("balanced");
+            String remote = map.getString("directFile");
+            if (!remote.matches("eg-[a-z0-9]{1,4}\\.pmtiles")
+                    || !id.startsWith(remote.substring(0,remote.length()-8)+"-map-")
+                    || !mapName("balanced").equals(map.getString("name"))
+                    || !TripDirectMapDownload.valid(map.getLong("bytes"),map.getString("sha256")))
+                throw new IOException("invalid-trip-direct-map");
+        }
         graphBytes = mapOnly ? 0 : manifest.getJSONObject("graph").getLong("installedBytes");
         if (!mapOnly && (graphBytes <= 0 || graphBytes > 1000L * 1024 * 1024)) throw new IOException("invalid-trip-graph-size");
         File root = new File(context.getNoBackupFilesDir(), "navigation-packages");
@@ -190,7 +199,8 @@ final class TripPackageStore {
         String base = asset(context, mapOnly ? "tabloh-trip/maps-endpoint.txt" : "tabloh-trip/endpoint.txt").trim();
         if (name == null || !name.matches("[a-z0-9][a-z0-9.-]{0,95}") || name.contains(".."))
             throw new IOException("invalid-trip-file");
-        URL url = new URL(base + "/" + id + "/" + name);
+        boolean direct = mapOnly && name.equals(metadata("balanced").optString("directFile",""));
+        URL url = new URL(base + (direct ? "/" : "/" + id + "/") + name);
         boolean debugLoopback = (context.getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0
             && "http".equals(url.getProtocol()) && "127.0.0.1".equals(url.getHost());
         if (!"https".equals(url.getProtocol()) && !debugLoopback) throw new IOException("invalid-trip-host");
@@ -213,6 +223,8 @@ final class TripPackageStore {
     boolean published(String profile) throws Exception {
         JSONObject map = metadata(profile);
         if (map == null) return false;
+        if (mapOnly && map.has("directFile"))
+            return TripDirectMapDownload.published(endpoint(map.getString("directFile")),map.getLong("bytes"));
         JSONObject graph = mapOnly ? null : manifest.getJSONObject("graph");
         boolean needGraph = graph != null && !graphInstalled();
         String mapName = map.getString("name"), graphName = needGraph ? graph.getString("name") : "";
@@ -271,6 +283,12 @@ final class TripPackageStore {
 
     private void transfer(JSONObject file, AtomicBoolean paused, boolean wifiOnly) throws Exception {
         String name = file.getString("name");
+        if (mapOnly && file.has("directFile")) {
+            if (!mapName("balanced").equals(name)) throw new IOException("invalid-trip-direct-map");
+            TripDirectMapDownload.transfer(endpoint(file.getString("directFile")),new File(stage,name),
+                file.getLong("bytes"),file.getString("sha256"),paused,url -> connect(url,wifiOnly));
+            return;
+        }
         JSONArray chunks = manifest.getJSONArray("chunks");
         MessageDigest whole = MessageDigest.getInstance("SHA-256");
         try (RandomAccessFile output = new RandomAccessFile(new File(stage, name), "rw")) {

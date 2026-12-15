@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "id": "eg-gh-map-20261215",
+  "name": "الغربية / Gharbiyya Governorate",
+  "updated": "2026-12-15",
+  "mapOnly": true,
+  "maps": {
+    "balanced": {
+      "name": "map.pmtiles",
+      "directFile": "eg-gh.pmtiles",
+      "bytes": 6016132,
+      "sha256": "620ff61e7b738e7fc8fa228d600d55f45aea7a4b73f06d81a5b6dd29a7c904c8",
+      "bounds": [
+        30.7471591,
+        30.5746206,
+        31.3013265,
+        31.1038078
+      ],
+      "coverageRows": {},
+      "minZoom": 0,
+      "maxZoom": 14,
+      "tiles": 711
+    }
+  },
+  "chunks": [],
+  "license": "ODbL-1.0",
+  "attribution": "© <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap contributors</a>",
+  "boundarySource": "geoBoundaries EGY-ADM1-46179711, OpenStreetMap and Wambacher (ODbL-1.0)",
+  "source": "https://download.geofabrik.de/africa/egypt/egypt-shortbread-1.0.mbtiles",
+  "sourceSha256": "3888aee79d0890d9dfad5c89ec2f1e59e2fcb580cfa319f40b86db3218ca0e6f"
+}

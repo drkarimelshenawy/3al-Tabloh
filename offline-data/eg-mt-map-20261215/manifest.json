@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "id": "eg-mt-map-20261215",
+  "name": "مطروح / Matrouh Governorate",
+  "updated": "2026-12-15",
+  "mapOnly": true,
+  "maps": {
+    "balanced": {
+      "name": "map.pmtiles",
+      "directFile": "eg-mt.pmtiles",
+      "bytes": 8393077,
+      "sha256": "e55e1652591515f6477251b5a6b904e0c4f73588b8b29003a280db17bb7c27e6",
+      "bounds": [
+        24.706667,
+        27.7380042,
+        30.3111901,
+        31.676203486114183
+      ],
+      "coverageRows": {},
+      "minZoom": 0,
+      "maxZoom": 14,
+      "tiles": 33281
+    }
+  },
+  "chunks": [],
+  "license": "ODbL-1.0",
+  "attribution": "© <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap contributors</a>",
+  "boundarySource": "geoBoundaries EGY-ADM1-46179711, OpenStreetMap and Wambacher (ODbL-1.0)",
+  "source": "https://download.geofabrik.de/africa/egypt/egypt-shortbread-1.0.mbtiles",
+  "sourceSha256": "3888aee79d0890d9dfad5c89ec2f1e59e2fcb580cfa319f40b86db3218ca0e6f"
+}

@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "id": "eg-alx-map-20261215",
+  "name": "الإسكندرية / Alexandria Governorate",
+  "updated": "2026-12-15",
+  "mapOnly": true,
+  "maps": {
+    "balanced": {
+      "name": "map.pmtiles",
+      "directFile": "eg-alx.pmtiles",
+      "bytes": 6356091,
+      "sha256": "d0f52dda17fc8b5e4b5ee5248a283d52baa31236cae3c868fe7a6be375184629",
+      "bounds": [
+        29.58751951802413,
+        30.3596751,
+        30.0931217,
+        31.3323063
+      ],
+      "coverageRows": {},
+      "minZoom": 0,
+      "maxZoom": 14,
+      "tiles": 881
+    }
+  },
+  "chunks": [],
+  "license": "ODbL-1.0",
+  "attribution": "© <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap contributors</a>",
+  "boundarySource": "geoBoundaries EGY-ADM1-46179711, OpenStreetMap and Wambacher (ODbL-1.0)",
+  "source": "https://download.geofabrik.de/africa/egypt/egypt-shortbread-1.0.mbtiles",
+  "sourceSha256": "3888aee79d0890d9dfad5c89ec2f1e59e2fcb580cfa319f40b86db3218ca0e6f"
+}

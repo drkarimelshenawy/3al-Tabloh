@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "id": "eg-c-map-20261215",
+  "name": "القاهرة / Cairo Governorate",
+  "updated": "2026-12-15",
+  "mapOnly": true,
+  "maps": {
+    "balanced": {
+      "name": "map.pmtiles",
+      "directFile": "eg-c.pmtiles",
+      "bytes": 16516836,
+      "sha256": "c5d8f32133e8dedb3c77b54a6b820f7b656811062f0901ca454a579dc0743eab",
+      "bounds": [
+        31.2208221,
+        29.7483062,
+        31.9090054,
+        30.3209168
+      ],
+      "coverageRows": {},
+      "minZoom": 0,
+      "maxZoom": 14,
+      "tiles": 1040
+    }
+  },
+  "chunks": [],
+  "license": "ODbL-1.0",
+  "attribution": "© <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap contributors</a>",
+  "boundarySource": "geoBoundaries EGY-ADM1-46179711, OpenStreetMap and Wambacher (ODbL-1.0)",
+  "source": "https://download.geofabrik.de/africa/egypt/egypt-shortbread-1.0.mbtiles",
+  "sourceSha256": "3888aee79d0890d9dfad5c89ec2f1e59e2fcb580cfa319f40b86db3218ca0e6f"
+}

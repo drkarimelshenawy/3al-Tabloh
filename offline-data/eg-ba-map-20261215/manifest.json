@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "id": "eg-ba-map-20261215",
+  "name": "البحر الأحمر / Red Sea Governorate",
+  "updated": "2026-12-15",
+  "mapOnly": true,
+  "maps": {
+    "balanced": {
+      "name": "map.pmtiles",
+      "directFile": "eg-ba.pmtiles",
+      "bytes": 5561143,
+      "sha256": "7ffb1ee6468fa8bbef8392c7a89aa1ca43f281593f3ecccaf3d172e2dcdb6780",
+      "bounds": [
+        31.7881142,
+        22.0000004,
+        36.8945668,
+        29.1371551
+      ],
+      "coverageRows": {},
+      "minZoom": 0,
+      "maxZoom": 14,
+      "tiles": 18542
+    }
+  },
+  "chunks": [],
+  "license": "ODbL-1.0",
+  "attribution": "© <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap contributors</a>",
+  "boundarySource": "geoBoundaries EGY-ADM1-46179711, OpenStreetMap and Wambacher (ODbL-1.0)",
+  "source": "https://download.geofabrik.de/africa/egypt/egypt-shortbread-1.0.mbtiles",
+  "sourceSha256": "3888aee79d0890d9dfad5c89ec2f1e59e2fcb580cfa319f40b86db3218ca0e6f"
+}

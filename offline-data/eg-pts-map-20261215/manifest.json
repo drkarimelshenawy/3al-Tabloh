@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "id": "eg-pts-map-20261215",
+  "name": "بورسعيد / Port Said Governorate",
+  "updated": "2026-12-15",
+  "mapOnly": true,
+  "maps": {
+    "balanced": {
+      "name": "map.pmtiles",
+      "directFile": "eg-pts.pmtiles",
+      "bytes": 1686118,
+      "sha256": "64bbdd28d7d1542c6caeabf0946888552f95f410fd006d879e3daf40dc6aeaeb",
+      "bounds": [
+        32.0335783,
+        30.868452,
+        32.593976,
+        31.2999279
+      ],
+      "coverageRows": {},
+      "minZoom": 0,
+      "maxZoom": 14,
+      "tiles": 548
+    }
+  },
+  "chunks": [],
+  "license": "ODbL-1.0",
+  "attribution": "© <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap contributors</a>",
+  "boundarySource": "geoBoundaries EGY-ADM1-46179711, OpenStreetMap and Wambacher (ODbL-1.0)",
+  "source": "https://download.geofabrik.de/africa/egypt/egypt-shortbread-1.0.mbtiles",
+  "sourceSha256": "3888aee79d0890d9dfad5c89ec2f1e59e2fcb580cfa319f40b86db3218ca0e6f"
+}

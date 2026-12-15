@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "id": "eg-shg-map-20261215",
+  "name": "سوهاج / Sohag Governorate",
+  "updated": "2026-12-15",
+  "mapOnly": true,
+  "maps": {
+    "balanced": {
+      "name": "map.pmtiles",
+      "directFile": "eg-shg.pmtiles",
+      "bytes": 3729296,
+      "sha256": "fb92f20b9b6ed71ef6250e31fc2bf452fa8777a3936171463b7367c40d3c56e9",
+      "bounds": [
+        31.2962958,
+        26.1918127,
+        32.7986863,
+        27.3742778
+      ],
+      "coverageRows": {},
+      "minZoom": 0,
+      "maxZoom": 14,
+      "tiles": 1343
+    }
+  },
+  "chunks": [],
+  "license": "ODbL-1.0",
+  "attribution": "© <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap contributors</a>",
+  "boundarySource": "geoBoundaries EGY-ADM1-46179711, OpenStreetMap and Wambacher (ODbL-1.0)",
+  "source": "https://download.geofabrik.de/africa/egypt/egypt-shortbread-1.0.mbtiles",
+  "sourceSha256": "3888aee79d0890d9dfad5c89ec2f1e59e2fcb580cfa319f40b86db3218ca0e6f"
+}

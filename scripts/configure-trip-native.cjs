@@ -23,7 +23,7 @@ if(!java.includes('registerPlugin(TablohTripPlugin.class);'))java=java.replace('
 if(!java.includes('registerPlugin(TablohNavigationPlugin.class);'))java=java.replace('super.onCreate(savedInstanceState);','registerPlugin(TablohNavigationPlugin.class);\n        super.onCreate(savedInstanceState);');
 if(!java.includes('registerPlugin(TablohOfflineTripPlugin.class);'))java=java.replace('super.onCreate(savedInstanceState);','registerPlugin(TablohOfflineTripPlugin.class);\n        super.onCreate(savedInstanceState);');
 update(activity,java);
-for(const name of ['TablohTripPlugin.java','TablohTripService.java','TablohNavigationPlugin.java','TablohNativeMapActivity.java','TablohNavigationMap.java','TripPackageStore.java','TripChunkProbe.java','TablohOfflineTripPlugin.java'])update(path.join(base,'java/com/altabloh/app',name),fs.readFileSync(path.join(root,'src/native/android',name),'utf8'));
+for(const name of ['TablohTripPlugin.java','TablohTripService.java','TablohNavigationPlugin.java','TablohNativeMapActivity.java','TablohNavigationMap.java','TripPackageStore.java','TripChunkProbe.java','TripDirectMapDownload.java','TablohOfflineTripPlugin.java'])update(path.join(base,'java/com/altabloh/app',name),fs.readFileSync(path.join(root,'src/native/android',name),'utf8'));
 
 for(const name of ['TripServiceTest.java','ObdDiagnosticPolicyTest.java']){const testSource=path.join(root,'src/native/tests',name),testTarget=path.join(base,'..','test/java/com/altabloh/app',name);if(!check)fs.mkdirSync(path.dirname(testTarget),{recursive:true});update(testTarget,fs.readFileSync(testSource,'utf8'));}
 for(const [folder,labels] of [
@@ -64,7 +64,10 @@ for(const id of packIds){
  if(!/^[a-z0-9][a-z0-9-]{0,63}$/.test(id))throw Error('Invalid offline corridor ID: '+id);
  const source=fs.readFileSync(path.join(published,id,'manifest.json'),'utf8'),data=JSON.parse(source);
  const mapOnly=data.mapOnly===true;
- const validMapOnly=mapOnly&&!data.graph&&Object.keys(data.maps||{}).length===1&&data.maps?.balanced?.name==='map.pmtiles'&&Array.isArray(data.maps.balanced.bounds)&&data.maps.balanced.coverageRows&&Array.isArray(data.chunks);
+ const map=data.maps?.balanced;
+ const direct=map&&Object.prototype.hasOwnProperty.call(map,'directFile');
+ const validDirect=!direct||(/^eg-[a-z0-9]{1,4}\.pmtiles$/.test(map.directFile)&&id.startsWith(map.directFile.slice(0,-8)+'-map-')&&Number.isSafeInteger(map.bytes)&&map.bytes>=127&&map.bytes<=25*1024*1024&&/^[a-f0-9]{64}$/.test(map.sha256)&&data.chunks?.length===0);
+ const validMapOnly=mapOnly&&!data.graph&&Object.keys(data.maps||{}).length===1&&map?.name==='map.pmtiles'&&Array.isArray(map.bounds)&&map.bounds.length===4&&map.bounds.every(Number.isFinite)&&map.coverageRows&&Array.isArray(data.chunks)&&validDirect;
  const validPair=!mapOnly&&data.graph&&['economy','balanced','extended'].every(profile=>data.maps?.[profile]?.coverageRows);
  if(data.id!==id||!(validMapOnly||validPair))throw Error('Invalid offline package manifest: '+id);
  if(id!=='cairo-suez-balanced-v1')update(path.join(manifestDir,id+'.json'),source);
@@ -72,7 +75,7 @@ for(const id of packIds){
 update(path.join(offlineAssets,'catalog.json'),JSON.stringify(packIds)+'\n');
 
 update(path.join(offlineAssets,'endpoint.txt'),'https://al-tabloh.web.app/offline-data\n');
-const mapsEndpoint=process.env.TABLOH_MAP_PACK_ENDPOINT||'https://al-tabloh.web.app/offline-data';
+const mapsEndpoint=process.env.TABLOH_MAP_PACK_ENDPOINT||'https://3al-tabloh-egypt-maps.pages.dev/offline-data';
 const mapsUrl=new URL(mapsEndpoint);
 if(mapsUrl.protocol!=='https:'||mapsUrl.username||mapsUrl.password||mapsUrl.search||mapsUrl.hash||!mapsUrl.pathname.endsWith('/offline-data'))throw Error('Invalid governorate data endpoint');
 update(path.join(offlineAssets,'maps-endpoint.txt'),mapsUrl.href+'\n');

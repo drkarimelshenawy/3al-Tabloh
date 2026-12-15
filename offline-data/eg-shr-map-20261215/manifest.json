@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "id": "eg-shr-map-20261215",
+  "name": "الشرقية / Al Sharqia Governorate",
+  "updated": "2026-12-15",
+  "mapOnly": true,
+  "maps": {
+    "balanced": {
+      "name": "map.pmtiles",
+      "directFile": "eg-shr.pmtiles",
+      "bytes": 10852050,
+      "sha256": "9842b58174eaf8e41360deaa7c8f28b41203fbcea503c0095f8b4133060cd962",
+      "bounds": [
+        31.2789568,
+        30.1979663,
+        32.2255444,
+        31.0622437
+      ],
+      "coverageRows": {},
+      "minZoom": 0,
+      "maxZoom": 14,
+      "tiles": 1659
+    }
+  },
+  "chunks": [],
+  "license": "ODbL-1.0",
+  "attribution": "© <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap contributors</a>",
+  "boundarySource": "geoBoundaries EGY-ADM1-46179711, OpenStreetMap and Wambacher (ODbL-1.0)",
+  "source": "https://download.geofabrik.de/africa/egypt/egypt-shortbread-1.0.mbtiles",
+  "sourceSha256": "3888aee79d0890d9dfad5c89ec2f1e59e2fcb580cfa319f40b86db3218ca0e6f"
+}
