@@ -2,7 +2,7 @@ const test=require('node:test');const a=require('node:assert/strict');const c=re
 const lum=h=>h.slice(1).match(/../g).map(v=>parseInt(v,16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((n,v,i)=>n+v*[.2126,.7152,.0722][i],0);
 function contrast(x,y){const l=[lum(x),lum(y)].sort((a,b)=>a-b);return (l[1]+.05)/(l[0]+.05)}
 test('CarMate adapted themes are additive and persist as data',()=>{
- const ids=Object.keys(c.themes);a.deepEqual(ids.slice(0,6),['signature','luxury','motorsport','future','minimal','retro']);a.equal(ids.filter(id=>id.startsWith('cm-')).length,32);
+ const ids=Object.keys(c.themes);for(const id of ['signature','luxury','motorsport','future','minimal','retro','titanium','neon-pulse','crystal','egyptian-gt'])a.ok(ids.includes(id),id+' must remain available');a.equal(ids.filter(id=>id.startsWith('cm-')).length,32);
  for(const id of ids.filter(id=>id.startsWith('cm-'))){
   const mem=new Map(),storage={getItem:k=>mem.get(k),setItem:(k,v)=>mem.set(k,v)},s=c.store(storage);
   s.begin();s.change({theme:id});s.save();a.equal(c.store(storage).get().theme,id);

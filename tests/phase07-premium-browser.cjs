@@ -65,10 +65,16 @@ async function checkFrame(page, theme, mode, rtl) {
 async function checkLibraries(page) {
   const nav = page.locator('#studio-nav');
   for(const [category,count,option] of [
-    ['theme',38,'future'],['gauge',11,'hud'],['rpmFace',11,'linear'],
+    ['theme',42,'future'],['gauge',11,'hud'],['rpmFace',11,'linear'],
     ['technicalFace',4,'bar'],['clock',10,'luxury'],['standby',9,'scenic'],['background',10,'mountain']
   ]) {
     await nav.locator('[data-control="'+category+'"]').click();
+    if(category==='theme'){
+      const archive=page.locator('#theme-archive');
+      await archive.uncheck();
+      assert.equal(await page.locator('.design-card').count(),12);
+      await archive.check();
+    }
     assert.equal(await page.locator('.design-card').count(),count);
     await page.locator('[data-control="'+category+':'+option+'"]').click();
     assert.equal(await page.locator('#field-'+category).inputValue(),option);

@@ -99,7 +99,9 @@ const server=http.createServer((req,res)=>{
  const compact=await browser.newPage({viewport:{width:320,height:568},colorScheme:'dark'});
  const compactErrors=[];compact.on('pageerror',e=>compactErrors.push(e.message));await compact.addInitScript(()=>{window.TablohNativeApp=true});
  await compact.goto(origin+'/design-studio/index.html?surface=drive');await compact.locator('#field-theme').waitFor();
- const cards=compact.locator('#design-grid .design-card');assert.equal(await cards.count(),6);
+ const cards=compact.locator('#design-grid .design-card');assert.equal(await cards.count(),12);
+ await compact.locator('#theme-archive').check();assert.equal(await cards.count(),42);
+ await compact.locator('#theme-archive').uncheck();assert.equal(await cards.count(),12);
  await compact.locator('#studio-nav [data-control="gauge"]').click();assert.equal(await cards.count(),11);
  const last=cards.last();await last.scrollIntoViewIfNeeded();await last.locator('.design-art[data-art-ready=yes]').waitFor();
  assert.ok(await last.locator('svg').count()>0);await last.click();assert.equal(await last.getAttribute('aria-pressed'),'true');
