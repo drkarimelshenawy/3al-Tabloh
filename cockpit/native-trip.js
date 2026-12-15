@@ -78,13 +78,37 @@
     ...(Object.prototype.hasOwnProperty.call(pack,'roadsInstalled')?{roadsInstalled:pack.roadsInstalled===true}:{})}];
   });
  }
- // Bounds are display hints, never proof of administrative or routing coverage.
- function governorateMap(packages,point,previous=null){
+ // GeoJSON ring membership includes shared borders; holes exclude their interiors.
+ function ringLocation(point,ring){
+  if(!Array.isArray(ring)||ring.length<4)return -1;
+  const [x,y]=point;let inside=false;
+  for(let i=0,j=ring.length-1;i<ring.length;j=i++){
+   const a=ring[j],b=ring[i];
+   if(!validPoint(a)||!validPoint(b))return -1;
+   const dx=b[0]-a[0],dy=b[1]-a[1],length=Math.hypot(dx,dy);
+   if(length>0&&Math.abs((x-a[0])*dy-(y-a[1])*dx)<=1e-9*length&&
+      x>=Math.min(a[0],b[0])-1e-9&&x<=Math.max(a[0],b[0])+1e-9&&y>=Math.min(a[1],b[1])-1e-9&&y<=Math.max(a[1],b[1])+1e-9)return 0;
+   if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])inside=!inside;
+  }
+  return inside?1:-1;
+ }
+ function polygonContains(point,geometry){
+  if(!validPoint(point)||!geometry)return false;
+  const polygons=geometry.type==='Polygon'?[geometry.coordinates]:geometry.type==='MultiPolygon'?geometry.coordinates:[];
+  if(!Array.isArray(polygons))return false;
+  return polygons.some(rings=>Array.isArray(rings)&&rings.length>0&&ringLocation(point,rings[0])>=0&&rings.slice(1).every(ring=>ringLocation(point,ring)!==1));
+ }
+ // Bounds only prefilter the exact polygon catalog when installed.
+ function governorateMap(packages,point,previous=null,polygons=null){
   if(!validPoint(point)||!Array.isArray(packages))return null;
   const available=packages.filter(p=>p.mapOnly===true&&p.profiles?.balanced?.mapInstalled===true&&validId(p.id))
    .map(p=>({id:p.id,name:p.name,profile:'balanced',bounds:p.profiles.balanced.bounds,mapOnly:true}))
    .filter(p=>Array.isArray(p.bounds)&&p.bounds.length===4&&p.bounds.every(Number.isFinite)&&p.bounds[0]<p.bounds[2]&&p.bounds[1]<p.bounds[3]);
-  const inside=(p,pad=0)=>point[0]>=p.bounds[0]-pad&&point[0]<=p.bounds[2]+pad&&point[1]>=p.bounds[1]-pad&&point[1]<=p.bounds[3]+pad;
+  const inside=(p,pad=0)=>{
+   if(polygons)pad=0;
+   return point[0]>=p.bounds[0]-pad&&point[0]<=p.bounds[2]+pad&&point[1]>=p.bounds[1]-pad&&point[1]<=p.bounds[3]+pad&&
+    (!polygons||polygonContains(point,polygons[p.id.split('-map-')[0]]));
+  };
   const prior=available.find(p=>p.id===previous?.id);
   if(prior&&inside(prior,.001))return prior;
   return available.filter(p=>inside(p)).sort((a,b)=>(a.bounds[2]-a.bounds[0])*(a.bounds[3]-a.bounds[1])-(b.bounds[2]-b.bounds[0])*(b.bounds[3]-b.bounds[1])||a.id.localeCompare(b.id))[0]||null;
@@ -93,11 +117,11 @@
   let current=null,pending=null,count=0,first=0,last=-Infinity;
   return {
    reset(){current=null;pending=null;count=0;first=0;last=-Infinity;},
-   update(packages,point,at,force=false){
+   update(packages,point,at,force=false,polygons=null){
     if(!validPoint(point)||!Number.isFinite(at)||(!force&&at<=last))return current;
     last=Math.max(last,at);
     const installed=packages.some(p=>p.id===current?.id&&p.mapOnly===true&&p.profiles?.balanced?.mapInstalled===true);
-    const next=governorateMap(packages,point,current);
+    const next=governorateMap(packages,point,current,polygons);
     if(!installed||force){current=next;pending=null;count=0;return current;}
     if(next?.id===current?.id){pending=null;count=0;return current;}
     const key=next?.id||'missing';
@@ -144,7 +168,7 @@
  function connect(cap,onChange){
   if(cap?.getPlatform?.()!=='android'||!cap.isPluginAvailable?.('TablohOfflineTrip'))return null;
   const plugin=root.TablohDriveNative?.plugin('TablohOfflineTrip')||cap.registerPlugin('TablohOfflineTrip');
-  let state,refreshing,packages=[],catalogState='loading',graphPackages=[];
+  let state,refreshing,packages=[],catalogState='loading',graphPackages=[],boundaryPolygons=null;
   let cache=new WeakMap(),coverageVersion=null;
   const wifiKey='tabloh.offline-trip.wifi-only';
   let wifiOnly=false;
@@ -180,6 +204,13 @@
    if(packages.some(pack=>pack.downloading))setTimeout(observeExisting,750);
   }
   void observeExisting();
+  // Read once: do not attach large geometry to every download/progress response.
+  if(typeof plugin.governorateBoundaries==='function')void Promise.resolve().then(()=>plugin.governorateBoundaries()).then(result=>{
+   const catalog=result?.catalog,polygons=catalog?.polygons;
+   if(catalog?.schema==='tabloh-governorate-boundaries/1'&&polygons&&typeof polygons==='object'&&Object.keys(polygons).length===27){
+    boundaryPolygons=polygons;onChange();
+   }
+  }).catch(()=>{});
   const packageInfo=packageId=>packages.find(pack=>pack.id===packageId);
   function planOptions(points,margin){
    if(!Array.isArray(points)||!Number.isFinite(margin))return [];
@@ -200,6 +231,7 @@
     catalogState='loading';void observeExisting();
    },
    get packages(){return packages;},
+   get governorateBoundaries(){return boundaryPolygons;},
    get wifiOnly(){return wifiOnly;},
    setWifiOnly,packageInfo,coverageSummary,
    pause:()=>plugin.pause(),
@@ -309,6 +341,6 @@
    }
   };
  }
- root.TablohNativeTrip={connect,covers,selectPack,packageOffers,areaPackageChoices,packagesOf,coverageSummary,packageProfileChoice,governorateMap,governorateTracker};
+ root.TablohNativeTrip={connect,covers,selectPack,packageOffers,areaPackageChoices,packagesOf,coverageSummary,packageProfileChoice,governorateMap,governorateTracker,polygonContains};
  if(typeof module==='object'&&module.exports)module.exports=root.TablohNativeTrip;
 })(typeof globalThis!=='undefined'?globalThis:this);

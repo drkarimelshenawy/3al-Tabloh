@@ -73,6 +73,17 @@ for(const id of packIds){
  if(id!=='cairo-suez-balanced-v1')update(path.join(manifestDir,id+'.json'),source);
 }
 update(path.join(offlineAssets,'catalog.json'),JSON.stringify(packIds)+'\n');
+// Optional exact ADM1 polygons derived from the preserved original boundary input.
+const boundaryPath=path.join(published,'egypt-governorate-boundaries.json');
+let boundaryCatalog=null;
+if(fs.existsSync(boundaryPath)){
+ if(fs.statSync(boundaryPath).size>12*1024*1024)throw Error('Boundary catalog too large');
+ boundaryCatalog=JSON.parse(fs.readFileSync(boundaryPath,'utf8'));
+ const expected=packIds.filter(id=>/^eg-[a-z0-9]{1,4}-map-/.test(id)).map(id=>id.split('-map-')[0]);
+ const polygons=boundaryCatalog.polygons;
+ if(boundaryCatalog.schema!=='tabloh-governorate-boundaries/1'||boundaryCatalog.source!=='geoBoundaries EGY-ADM1-46179711, OpenStreetMap and Wambacher (ODbL-1.0)'||boundaryCatalog.license!=='ODbL-1.0'||!/^[a-f0-9]{64}$/.test(boundaryCatalog.sourceSha256)||expected.length!==27||!polygons||Object.keys(polygons).length!==27||!expected.every(id=>['Polygon','MultiPolygon'].includes(polygons[id]?.type)&&Array.isArray(polygons[id].coordinates)))throw Error('Invalid exact ADM1 boundary catalog');
+}
+update(path.join(offlineAssets,'governorate-boundaries.json'),JSON.stringify(boundaryCatalog)+'\n');
 // Independent search manifests are embedded only after a real release is staged in the repo.
 const searchRoot=path.join(root,'offline-search-data'),searchCatalog=[],searchRegions=new Set();
 if(fs.existsSync(searchRoot)){

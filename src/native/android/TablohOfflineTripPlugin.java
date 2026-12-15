@@ -306,6 +306,16 @@ public class TablohOfflineTripPlugin extends Plugin {
         });
     }
 
+    @PluginMethod public void governorateBoundaries(PluginCall call) {
+        metadata.execute(()->{
+            try {
+                JSONObject catalog=new JSONObject(TripPackageStore.asset(getContext(),"tabloh-trip/governorate-boundaries.json"));
+                if(!"tabloh-governorate-boundaries/1".equals(catalog.optString("schema")))throw new IOException("boundary-schema");
+                call.resolve(new JSObject().put("catalog",catalog));
+            }catch(Exception absent){call.resolve(new JSObject().put("available",false));}
+        });
+    }
+
     @PluginMethod public void searchPlaces(PluginCall call) {
         String query=call.getString("query","");
         String match=TripSearchQuery.match(query);

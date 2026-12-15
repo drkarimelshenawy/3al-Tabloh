@@ -2041,7 +2041,7 @@
     return;
    }
    if(!fix||fix.approximatePermission||!Number.isFinite(fix.accuracy)||fix.accuracy>50)return;
-   const next=governorateTracker.update(nativeTrip.packages,fix.point,fix.timestamp,force);
+   const next=governorateTracker.update(nativeTrip.packages,fix.point,fix.timestamp,force,nativeTrip.governorateBoundaries);
    if(next?.id!==automaticGovernorate?.id){automaticGovernorate=next;resizeMap();}
   }
   const nativeTripSettings=doc.createElement('section'),nativeTripStatus=doc.createElement('p');
