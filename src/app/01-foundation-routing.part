@@ -139,6 +139,7 @@ async function route(){
       if(sub==='fuel')return await (settingsFuel());
       if(sub==='language')return await (settingsLanguage());
       if(sub==='backup')return await (settingsBackup());
+      if(sub==='tabloh-chat')return await settingsTablohChat();
       if(sub==='data')return await (settingsData());
       if(sub==='privacy-controls')return await settingsPrivacyControls();
       if(sub==='about')return await (settingsAbout());
