@@ -1,0 +1,493 @@
+{
+  "schema": "tabloh-shortbread-export/1",
+  "attribution": "© <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap contributors</a>",
+  "boundarySource": "geoBoundaries EGY-ADM1-46179711, OpenStreetMap and Wambacher (ODbL-1.0)",
+  "maps": [
+    {
+      "file": "eg-sin.pmtiles",
+      "name": "North Sinai Governorate",
+      "bounds": [
+        32.5735377,
+        29.5344688,
+        34.880253,
+        31.3235798
+      ],
+      "tiles": 7683,
+      "minZoom": 0,
+      "maxZoom": 14,
+      "bytes": 3846125,
+      "sha256": "5335223150482bcb59f334448b6a6dc6c80c7485748b98d98c30a52d5c99f19b",
+      "license": "ODbL-1.0",
+      "source": "https://download.geofabrik.de/africa/egypt/egypt-shortbread-1.0.mbtiles",
+      "sourceSha256": "3888aee79d0890d9dfad5c89ec2f1e59e2fcb580cfa319f40b86db3218ca0e6f"
+    },
+    {
+      "file": "eg-js.pmtiles",
+      "name": "South Sinai Governorate",
+      "bounds": [
+        32.632239410218716,
+        27.7241399,
+        34.9036183,
+        29.9232502
+      ],
+      "tiles": 9005,
+      "minZoom": 0,
+      "maxZoom": 14,
+      "bytes": 5824851,
+      "sha256": "330d495c9fc69e6ea196a0b43a6141cf205d723fc678049e6d515c6b39ec3bc5",
+      "license": "ODbL-1.0",
+      "source": "https://download.geofabrik.de/africa/egypt/egypt-shortbread-1.0.mbtiles",
+      "sourceSha256": "3888aee79d0890d9dfad5c89ec2f1e59e2fcb580cfa319f40b86db3218ca0e6f"
+    },
+    {
+      "file": "eg-asn.pmtiles",
+      "name": "Aswan Governorate",
+      "bounds": [
+        31.0981462,
+        22.0,
+        33.4691341,
+        25.3369457
+      ],
+      "tiles": 12676,
+      "minZoom": 0,
+      "maxZoom": 14,
+      "bytes": 8737704,
+      "sha256": "420d29c0f361549c8bb36b1b9aff0b7e4cd38d3f398f1cd6d33af412a4740fa5",
+      "license": "ODbL-1.0",
+      "source": "https://download.geofabrik.de/africa/egypt/egypt-shortbread-1.0.mbtiles",
+      "sourceSha256": "3888aee79d0890d9dfad5c89ec2f1e59e2fcb580cfa319f40b86db3218ca0e6f"
+    },
+    {
+      "file": "eg-ba.pmtiles",
+      "name": "Red Sea Governorate",
+      "bounds": [
+        31.7881142,
+        22.0000004,
+        36.8945668,
+        29.1371551
+      ],
+      "tiles": 18542,
+      "minZoom": 0,
+      "maxZoom": 14,
+      "bytes": 5561143,
+      "sha256": "7ffb1ee6468fa8bbef8392c7a89aa1ca43f281593f3ecccaf3d172e2dcdb6780",
+      "license": "ODbL-1.0",
+      "source": "https://download.geofabrik.de/africa/egypt/egypt-shortbread-1.0.mbtiles",
+      "sourceSha256": "3888aee79d0890d9dfad5c89ec2f1e59e2fcb580cfa319f40b86db3218ca0e6f"
+    },
+    {
+      "file": "eg-mt.pmtiles",
+      "name": "Matrouh Governorate",
+      "bounds": [
+        24.706667,
+        27.7380042,
+        30.3111901,
+        31.676203486114183
+      ],
+      "tiles": 33281,
+      "minZoom": 0,
+      "maxZoom": 14,
+      "bytes": 8393077,
+      "sha256": "e55e1652591515f6477251b5a6b904e0c4f73588b8b29003a280db17bb7c27e6",
+      "license": "ODbL-1.0",
+      "source": "https://download.geofabrik.de/africa/egypt/egypt-shortbread-1.0.mbtiles",
+      "sourceSha256": "3888aee79d0890d9dfad5c89ec2f1e59e2fcb580cfa319f40b86db3218ca0e6f"
+    },
+    {
+      "file": "eg-wad.pmtiles",
+      "name": "New Valley Governorate",
+      "bounds": [
+        24.997222,
+        22.0,
+        32.740192,
+        27.7489122
+      ],
+      "tiles": 71426,
+      "minZoom": 0,
+      "maxZoom": 14,
+      "bytes": 10475983,
+      "sha256": "45e360c22c35e5633e565300d1d3fc47b478146dd086f5732fcfe82727ebb2f8",
+      "license": "ODbL-1.0",
+      "source": "https://download.geofabrik.de/africa/egypt/egypt-shortbread-1.0.mbtiles",
+      "sourceSha256": "3888aee79d0890d9dfad5c89ec2f1e59e2fcb580cfa319f40b86db3218ca0e6f"
+    },
+    {
+      "file": "eg-alx.pmtiles",
+      "name": "Alexandria Governorate",
+      "bounds": [
+        29.58751951802413,
+        30.3596751,
+        30.0931217,
+        31.3323063
+      ],
+      "tiles": 881,
+      "minZoom": 0,
+      "maxZoom": 14,
+      "bytes": 6356091,
+      "sha256": "d0f52dda17fc8b5e4b5ee5248a283d52baa31236cae3c868fe7a6be375184629",
+      "license": "ODbL-1.0",
+      "source": "https://download.geofabrik.de/africa/egypt/egypt-shortbread-1.0.mbtiles",
+      "sourceSha256": "3888aee79d0890d9dfad5c89ec2f1e59e2fcb580cfa319f40b86db3218ca0e6f"
+    },
+    {
+      "file": "eg-is.pmtiles",
+      "name": "Ismailia Governorate",
+      "bounds": [
+        31.7458189,
+        30.2027155,
+        32.7817949,
+        30.9643425
+      ],
+      "tiles": 1535,
+      "minZoom": 0,
+      "maxZoom": 14,
+      "bytes": 3161631,
+      "sha256": "87f3922d700e9ea6a927a91385104b1ffc0e9c7ca37a485f742f8ae52dc1bd75",
+      "license": "ODbL-1.0",
+      "source": "https://download.geofabrik.de/africa/egypt/egypt-shortbread-1.0.mbtiles",
+      "sourceSha256": "3888aee79d0890d9dfad5c89ec2f1e59e2fcb580cfa319f40b86db3218ca0e6f"
+    },
+    {
+      "file": "eg-suz.pmtiles",
+      "name": "Suez Governorate",
+      "bounds": [
+        31.8445406,
+        28.9894901,
+        32.8329848,
+        30.2615089
+      ],
+      "tiles": 2330,
+      "minZoom": 0,
+      "maxZoom": 14,
+      "bytes": 2794670,
+      "sha256": "84e2c32fcb04a88e9c214b6093419bdb5bf1069197e7b25a7da13fa22d68d119",
+      "license": "ODbL-1.0",
+      "source": "https://download.geofabrik.de/africa/egypt/egypt-shortbread-1.0.mbtiles",
+      "sourceSha256": "3888aee79d0890d9dfad5c89ec2f1e59e2fcb580cfa319f40b86db3218ca0e6f"
+    },
+    {
+      "file": "eg-gh.pmtiles",
+      "name": "Gharbiyya Governorate",
+      "bounds": [
+        30.7471591,
+        30.5746206,
+        31.3013265,
+        31.1038078
+      ],
+      "tiles": 711,
+      "minZoom": 0,
+      "maxZoom": 14,
+      "bytes": 6016132,
+      "sha256": "620ff61e7b738e7fc8fa228d600d55f45aea7a4b73f06d81a5b6dd29a7c904c8",
+      "license": "ODbL-1.0",
+      "source": "https://download.geofabrik.de/africa/egypt/egypt-shortbread-1.0.mbtiles",
+      "sourceSha256": "3888aee79d0890d9dfad5c89ec2f1e59e2fcb580cfa319f40b86db3218ca0e6f"
+    },
+    {
+      "file": "eg-fym.pmtiles",
+      "name": "Faiyum Governorate",
+      "bounds": [
+        29.8499503,
+        28.9614586,
+        31.1223899,
+        29.71627
+      ],
+      "tiles": 1641,
+      "minZoom": 0,
+      "maxZoom": 14,
+      "bytes": 3757841,
+      "sha256": "61e67ce56cf40c635f0c49bcc7f1c1c1764289e91d441eca5fc6789183f20a32",
+      "license": "ODbL-1.0",
+      "source": "https://download.geofabrik.de/africa/egypt/egypt-shortbread-1.0.mbtiles",
+      "sourceSha256": "3888aee79d0890d9dfad5c89ec2f1e59e2fcb580cfa319f40b86db3218ca0e6f"
+    },
+    {
+      "file": "eg-bns.pmtiles",
+      "name": "Beni Suef Governorate",
+      "bounds": [
+        29.7796533,
+        28.2690955,
+        31.9711097,
+        29.4361592
+      ],
+      "tiles": 1823,
+      "minZoom": 0,
+      "maxZoom": 14,
+      "bytes": 3666776,
+      "sha256": "756db0bb57c4cc04c09a88ccfa17b4db5c9992d8ecec7bc4cb70f34f375ee12c",
+      "license": "ODbL-1.0",
+      "source": "https://download.geofabrik.de/africa/egypt/egypt-shortbread-1.0.mbtiles",
+      "sourceSha256": "3888aee79d0890d9dfad5c89ec2f1e59e2fcb580cfa319f40b86db3218ca0e6f"
+    },
+    {
+      "file": "eg-mn.pmtiles",
+      "name": "Minya Governate",
+      "bounds": [
+        28.625062,
+        27.6182248,
+        32.6539287,
+        28.8026312
+      ],
+      "tiles": 5413,
+      "minZoom": 0,
+      "maxZoom": 14,
+      "bytes": 5256003,
+      "sha256": "d6c3d926fa05e995f372f171ba1c89079619bd12b09ac71065b2373ac700ad7c",
+      "license": "ODbL-1.0",
+      "source": "https://download.geofabrik.de/africa/egypt/egypt-shortbread-1.0.mbtiles",
+      "sourceSha256": "3888aee79d0890d9dfad5c89ec2f1e59e2fcb580cfa319f40b86db3218ca0e6f"
+    },
+    {
+      "file": "eg-ast.pmtiles",
+      "name": "Asyut Governorate",
+      "bounds": [
+        30.6541675,
+        26.8930728,
+        32.7536203,
+        27.909764
+      ],
+      "tiles": 2002,
+      "minZoom": 0,
+      "maxZoom": 14,
+      "bytes": 4075781,
+      "sha256": "d6d1b23edcf003b1c2a798f9bc29538589ed6d1fbbebf44e7fb69d475ffee448",
+      "license": "ODbL-1.0",
+      "source": "https://download.geofabrik.de/africa/egypt/egypt-shortbread-1.0.mbtiles",
+      "sourceSha256": "3888aee79d0890d9dfad5c89ec2f1e59e2fcb580cfa319f40b86db3218ca0e6f"
+    },
+    {
+      "file": "eg-shg.pmtiles",
+      "name": "Sohag Governorate",
+      "bounds": [
+        31.2962958,
+        26.1918127,
+        32.7986863,
+        27.3742778
+      ],
+      "tiles": 1343,
+      "minZoom": 0,
+      "maxZoom": 14,
+      "bytes": 3729296,
+      "sha256": "fb92f20b9b6ed71ef6250e31fc2bf452fa8777a3936171463b7367c40d3c56e9",
+      "license": "ODbL-1.0",
+      "source": "https://download.geofabrik.de/africa/egypt/egypt-shortbread-1.0.mbtiles",
+      "sourceSha256": "3888aee79d0890d9dfad5c89ec2f1e59e2fcb580cfa319f40b86db3218ca0e6f"
+    },
+    {
+      "file": "eg-kn.pmtiles",
+      "name": "Qena Governorate",
+      "bounds": [
+        31.929943,
+        25.2101383,
+        33.5661748,
+        26.8002707
+      ],
+      "tiles": 1514,
+      "minZoom": 0,
+      "maxZoom": 14,
+      "bytes": 3342622,
+      "sha256": "41338eb7eac570dc6cf6f6a8e21a7c6d467b9037475bee6938fc42c373e84198",
+      "license": "ODbL-1.0",
+      "source": "https://download.geofabrik.de/africa/egypt/egypt-shortbread-1.0.mbtiles",
+      "sourceSha256": "3888aee79d0890d9dfad5c89ec2f1e59e2fcb580cfa319f40b86db3218ca0e6f"
+    },
+    {
+      "file": "eg-lx.pmtiles",
+      "name": "Luxor Governate",
+      "bounds": [
+        32.4321266,
+        25.4083885,
+        32.9679476,
+        25.984598
+      ],
+      "tiles": 560,
+      "minZoom": 0,
+      "maxZoom": 14,
+      "bytes": 2646794,
+      "sha256": "c0d68abdfb7dc28d7d63be16c64cc06fd63fea40c8dda2f0921e5795fe2e1297",
+      "license": "ODbL-1.0",
+      "source": "https://download.geofabrik.de/africa/egypt/egypt-shortbread-1.0.mbtiles",
+      "sourceSha256": "3888aee79d0890d9dfad5c89ec2f1e59e2fcb580cfa319f40b86db3218ca0e6f"
+    },
+    {
+      "file": "eg-gz.pmtiles",
+      "name": "Giza Governorate",
+      "bounds": [
+        27.3105948,
+        27.7380042,
+        31.9062825,
+        30.3400879
+      ],
+      "tiles": 8216,
+      "minZoom": 0,
+      "maxZoom": 14,
+      "bytes": 16202496,
+      "sha256": "f3de34d5bd46747e2af158f88091bb4404dba9b3b81f116b66b3f113c3eb01eb",
+      "license": "ODbL-1.0",
+      "source": "https://download.geofabrik.de/africa/egypt/egypt-shortbread-1.0.mbtiles",
+      "sourceSha256": "3888aee79d0890d9dfad5c89ec2f1e59e2fcb580cfa319f40b86db3218ca0e6f"
+    },
+    {
+      "file": "eg-mnf.pmtiles",
+      "name": "Monufia Governorate",
+      "bounds": [
+        30.4858538,
+        30.1709431,
+        31.2575863,
+        30.7022285
+      ],
+      "tiles": 808,
+      "minZoom": 0,
+      "maxZoom": 14,
+      "bytes": 5510299,
+      "sha256": "6498800e24de7b30fa8d0353863553203569052eb222fb21e390be34d47a8adc",
+      "license": "ODbL-1.0",
+      "source": "https://download.geofabrik.de/africa/egypt/egypt-shortbread-1.0.mbtiles",
+      "sourceSha256": "3888aee79d0890d9dfad5c89ec2f1e59e2fcb580cfa319f40b86db3218ca0e6f"
+    },
+    {
+      "file": "eg-bh.pmtiles",
+      "name": "Beheira Governorate",
+      "bounds": [
+        29.6168674,
+        29.9202949,
+        30.8515282,
+        31.4668734
+      ],
+      "tiles": 3607,
+      "minZoom": 0,
+      "maxZoom": 14,
+      "bytes": 9580086,
+      "sha256": "9bce8b69d83ad437642ed51306c0ffcc108e6ad70176dc9e772a8be60d643ea8",
+      "license": "ODbL-1.0",
+      "source": "https://download.geofabrik.de/africa/egypt/egypt-shortbread-1.0.mbtiles",
+      "sourceSha256": "3888aee79d0890d9dfad5c89ec2f1e59e2fcb580cfa319f40b86db3218ca0e6f"
+    },
+    {
+      "file": "eg-c.pmtiles",
+      "name": "Cairo Governorate",
+      "bounds": [
+        31.2208221,
+        29.7483062,
+        31.9090054,
+        30.3209168
+      ],
+      "tiles": 1040,
+      "minZoom": 0,
+      "maxZoom": 14,
+      "bytes": 16516836,
+      "sha256": "c5d8f32133e8dedb3c77b54a6b820f7b656811062f0901ca454a579dc0743eab",
+      "license": "ODbL-1.0",
+      "source": "https://download.geofabrik.de/africa/egypt/egypt-shortbread-1.0.mbtiles",
+      "sourceSha256": "3888aee79d0890d9dfad5c89ec2f1e59e2fcb580cfa319f40b86db3218ca0e6f"
+    },
+    {
+      "file": "eg-kb.pmtiles",
+      "name": "Qalyubia Governorate",
+      "bounds": [
+        31.0548452,
+        30.093036,
+        31.630124,
+        30.5746206
+      ],
+      "tiles": 486,
+      "minZoom": 0,
+      "maxZoom": 14,
+      "bytes": 10359183,
+      "sha256": "9c0be49816c85c92f897242bfd1e09cbd567297409bce094556a07a6cd52ebc3",
+      "license": "ODbL-1.0",
+      "source": "https://download.geofabrik.de/africa/egypt/egypt-shortbread-1.0.mbtiles",
+      "sourceSha256": "3888aee79d0890d9dfad5c89ec2f1e59e2fcb580cfa319f40b86db3218ca0e6f"
+    },
+    {
+      "file": "eg-dk.pmtiles",
+      "name": "Dakahlia Governorate",
+      "bounds": [
+        31.2004237,
+        30.5581873,
+        32.20110262386651,
+        31.515973809992627
+      ],
+      "tiles": 1588,
+      "minZoom": 0,
+      "maxZoom": 14,
+      "bytes": 9258076,
+      "sha256": "45ebcaaa817de6eae76b2f82af7ba6b565e73cbd6fc4f8dede7e8295645388d6",
+      "license": "ODbL-1.0",
+      "source": "https://download.geofabrik.de/africa/egypt/egypt-shortbread-1.0.mbtiles",
+      "sourceSha256": "3888aee79d0890d9dfad5c89ec2f1e59e2fcb580cfa319f40b86db3218ca0e6f"
+    },
+    {
+      "file": "eg-dt.pmtiles",
+      "name": "Damietta Governorate",
+      "bounds": [
+        31.4908698,
+        31.1053105,
+        31.96167540476446,
+        31.5277875
+      ],
+      "tiles": 417,
+      "minZoom": 0,
+      "maxZoom": 14,
+      "bytes": 2767131,
+      "sha256": "25fae39a207a78bdc428c06a03fac65f3a77cd955d40f10ce75b464205457740",
+      "license": "ODbL-1.0",
+      "source": "https://download.geofabrik.de/africa/egypt/egypt-shortbread-1.0.mbtiles",
+      "sourceSha256": "3888aee79d0890d9dfad5c89ec2f1e59e2fcb580cfa319f40b86db3218ca0e6f"
+    },
+    {
+      "file": "eg-kfs.pmtiles",
+      "name": "Kafr el-Sheikh Governorate",
+      "bounds": [
+        30.368041,
+        30.9628538,
+        31.378567973210018,
+        31.6015163
+      ],
+      "tiles": 1477,
+      "minZoom": 0,
+      "maxZoom": 14,
+      "bytes": 6436366,
+      "sha256": "9d5c3f81358063db106c295b87cc476e946698abe0804e0211baa0206ca528ff",
+      "license": "ODbL-1.0",
+      "source": "https://download.geofabrik.de/africa/egypt/egypt-shortbread-1.0.mbtiles",
+      "sourceSha256": "3888aee79d0890d9dfad5c89ec2f1e59e2fcb580cfa319f40b86db3218ca0e6f"
+    },
+    {
+      "file": "eg-pts.pmtiles",
+      "name": "Port Said Governorate",
+      "bounds": [
+        32.0335783,
+        30.868452,
+        32.593976,
+        31.2999279
+      ],
+      "tiles": 548,
+      "minZoom": 0,
+      "maxZoom": 14,
+      "bytes": 1686118,
+      "sha256": "64bbdd28d7d1542c6caeabf0946888552f95f410fd006d879e3daf40dc6aeaeb",
+      "license": "ODbL-1.0",
+      "source": "https://download.geofabrik.de/africa/egypt/egypt-shortbread-1.0.mbtiles",
+      "sourceSha256": "3888aee79d0890d9dfad5c89ec2f1e59e2fcb580cfa319f40b86db3218ca0e6f"
+    },
+    {
+      "file": "eg-shr.pmtiles",
+      "name": "Al Sharqia Governorate",
+      "bounds": [
+        31.2789568,
+        30.1979663,
+        32.2255444,
+        31.0622437
+      ],
+      "tiles": 1659,
+      "minZoom": 0,
+      "maxZoom": 14,
+      "bytes": 10852050,
+      "sha256": "9842b58174eaf8e41360deaa7c8f28b41203fbcea503c0095f8b4133060cd962",
+      "license": "ODbL-1.0",
+      "source": "https://download.geofabrik.de/africa/egypt/egypt-shortbread-1.0.mbtiles",
+      "sourceSha256": "3888aee79d0890d9dfad5c89ec2f1e59e2fcb580cfa319f40b86db3218ca0e6f"
+    }
+  ]
+}

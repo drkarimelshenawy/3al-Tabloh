@@ -1,0 +1,49 @@
+{
+  "schema": "tabloh-byte-parts/1",
+  "maps": [
+    {
+      "file": "eg-c.pmtiles",
+      "bytes": 16516836,
+      "sha256": "c5d8f32133e8dedb3c77b54a6b820f7b656811062f0901ca454a579dc0743eab",
+      "parts": [
+        {
+          "file": "eg-c.pmtiles.part-000",
+          "bytes": 6000000,
+          "sha256": "d4b66c6c39bec6cccaa7f152cad9ee6f96d9a6f01f2b0295581ed70e15997f08"
+        },
+        {
+          "file": "eg-c.pmtiles.part-001",
+          "bytes": 6000000,
+          "sha256": "3733130ace160ece867c236e6d1205352ab6f7c117d78bd38848fbe21929d1cf"
+        },
+        {
+          "file": "eg-c.pmtiles.part-002",
+          "bytes": 4516836,
+          "sha256": "0894b5bbffaab6c2eaab90baefe1703db74825d4ab5c7c3728664f1270f81d34"
+        }
+      ]
+    },
+    {
+      "file": "eg-gz.pmtiles",
+      "bytes": 16202496,
+      "sha256": "f3de34d5bd46747e2af158f88091bb4404dba9b3b81f116b66b3f113c3eb01eb",
+      "parts": [
+        {
+          "file": "eg-gz.pmtiles.part-000",
+          "bytes": 6000000,
+          "sha256": "31724f9913ba8b754fdff75190fcc046f8a8c3dee59defed7ab28d5dc5a9ccda"
+        },
+        {
+          "file": "eg-gz.pmtiles.part-001",
+          "bytes": 6000000,
+          "sha256": "c991246bca9954cecd941befefe182b8dd25a22bb93dd84684bd6c4d890a5a60"
+        },
+        {
+          "file": "eg-gz.pmtiles.part-002",
+          "bytes": 4202496,
+          "sha256": "45513b8e1bd2ea270c9b771b64b3fc2567b7042d09a2acc0634c36b880332375"
+        }
+      ]
+    }
+  ]
+}
