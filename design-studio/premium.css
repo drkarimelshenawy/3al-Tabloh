@@ -147,3 +147,54 @@ header p{margin:.25rem 0;font-size:.84rem}
 .preview[data-performance=performance] .panel { box-shadow:none; }
 /* The existing artwork includes dark lettering; give it a neutral plate. */
 .brand{background:#edf3f9;padding:4px}
+
+
+/* Pro Max 1.2.0 Studio recovery: consumer-first controls, responsive header and
+   no fake vehicle angles. Developer/backup plumbing stays available on demand. */
+#advanced-tools-toggle{margin-block:0 10px;width:100%;background:#0d1726;border-color:#46627e}
+body:not(.studio-advanced-open) #settings :is(
+ .legacy-import[aria-labelledby="appearance-backup-title"],
+ .legacy-import[aria-labelledby="legacy-title"],
+ #preset-label,#preset,#export,#import
+){display:none!important}
+body:not(.studio-advanced-open) #vehicle-library :is(
+ #model-title,#model-note,#model-search,#model-results,#assets-title,#assets-status,#verify-bundled,#bundled-result
+){display:none!important}
+body:not(.studio-advanced-open) #preview .technical-heading label{display:none!important}
+
+.design-art[data-layout="navigation"]{grid-template-columns:1.45fr .7fr;gap:3px}
+.design-art[data-layout="digital"]{grid-template-columns:1fr 1fr;gap:2px}
+.design-art[data-layout="hybrid"]{grid-template-columns:1.2fr .8fr;gap:3px}
+.design-art[data-layout="focus"]{grid-template-columns:1fr}
+.design-art[data-layout="focus"] svg:last-of-type{display:none}
+.design-art[data-layout="legacy"]{border-radius:16px}
+
+@media(max-width:690px){
+ body{padding:8px}
+ body>header{
+  display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"brand title language" "back back back";
+  align-items:center;gap:7px 10px;margin-bottom:10px;padding:4px 0 10px;
+ }
+ body>header .brand{grid-area:brand;inline-size:82px;max-width:none;margin:0}
+ body>header>div{grid-area:title;min-width:0}
+ body>header h1{font-size:clamp(18px,5.8vw,24px);line-height:1.15;white-space:normal;word-break:keep-all;overflow-wrap:normal}
+ body>header p{display:none}
+ #language{grid-area:language;min-width:72px;padding-inline:8px}
+ #studio-back{grid-area:back;justify-self:start;min-height:36px;padding:5px 9px}
+ #studio-nav{
+  display:flex;flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-inline:contain;scrollbar-width:thin;
+  gap:5px;padding-block:2px
+ }
+ #studio-nav :is(button,a){flex:0 0 auto;white-space:nowrap}
+ #preview{padding:10px}
+ .preview-heading{align-items:center}
+ .preview-heading h2{font-size:18px}
+ .surface-controls{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .gallery.controls,#settings.controls,#vehicle-library.controls{padding:10px}
+}
+@media(max-width:390px){
+ body>header{grid-template-columns:76px minmax(0,1fr) 72px}
+ body>header .brand{inline-size:72px}
+ body>header h1{font-size:18px}
+ #language{font-size:14px}
+}

@@ -27,9 +27,9 @@
   const vehicleId=(key,view)=>Object.hasOwn(cars,key)?cars[key][view]:
     view==='three-quarter'&&bikes.includes(key)?key:undefined;
   const views=(key,type)=>{
-    const result=type==='car'?['side','front','rear','top']:['side','front','rear'];
-    if(vehicleId(key,'three-quarter')) result.splice(1,0,'three-quarter');
-    return result;
+    const preferred=type==='car'?['side','three-quarter']:['three-quarter'];
+    const result=preferred.filter(view=>vehicleId(key,view));
+    return result.length?result:['side'];
   };
   const frame=(face,t)=>{
     if(!enabled(t)||['minimal','hud','linear'].includes(face)||t.theme==='minimal') return null;

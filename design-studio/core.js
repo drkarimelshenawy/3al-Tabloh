@@ -158,12 +158,14 @@
  const composition=(surface,theme)=>Object.hasOwn(compositions,surface)&&Object.hasOwn(compositions[surface],theme)?compositions[surface][theme]:null;
  const variants=freeze({ocean:'#1676bb',emerald:'#16865c',titanium:'#8696a5',amber:'#be812a',red:'#d94343',graphite:'#697681',sand:'#a98759'});
  const vehicles=freeze({sedan:freeze({type:'car',ar:'سيدان',en:'Generic Sedan'}),hatchback:freeze({type:'car',ar:'هاتشباك',en:'Generic Hatchback'}),suv:freeze({type:'car',ar:'دفع رباعي',en:'Generic SUV'}),coupe:freeze({type:'car',ar:'كوبيه',en:'Generic Coupe'}),pickup:freeze({type:'car',ar:'بيك أب',en:'Generic Pickup'}),van:freeze({type:'car',ar:'فان',en:'Generic Van'}),wagon:freeze({type:'car',ar:'ستيشن',en:'Generic Wagon'}),scooter:freeze({type:'motorcycle',ar:'سكوتر',en:'Generic Scooter'}),motorcycle:freeze({type:'motorcycle',ar:'موتوسيكل',en:'Generic Motorcycle'}),sportbike:freeze({type:'motorcycle',ar:'موتوسيكل رياضي',en:'Generic Sport Bike'}),cruiser:freeze({type:'motorcycle',ar:'كروزر',en:'Generic Cruiser'}),adventure:freeze({type:'motorcycle',ar:'مغامرات',en:'Generic Adventure Bike'})});
- const quarterVehicles=freeze(['sedan','coupe','suv','scooter','motorcycle','sportbike','cruiser','adventure']);
+ const productionViews=freeze({
+  sedan:freeze(['side','three-quarter']),coupe:freeze(['side','three-quarter']),suv:freeze(['side','three-quarter']),
+  hatchback:freeze(['side']),pickup:freeze(['side']),
+  scooter:freeze(['three-quarter']),motorcycle:freeze(['three-quarter']),sportbike:freeze(['three-quarter']),cruiser:freeze(['three-quarter']),adventure:freeze(['three-quarter'])
+ });
  function views(vehicle) {
   if(!own(vehicles,vehicle)) vehicle=defaults.vehicle;
-  const options=vehicles[vehicle].type==='car'?['side','front','rear','top']:['side','front','rear'];
-  if(quarterVehicles.includes(vehicle)) options.splice(1,0,'three-quarter');
-  return options;
+  return productionViews[vehicle]?[...productionViews[vehicle]]:['side'];
  }
  const colors=freeze({white:'#e8edf2',black:'#32363b',silver:'#9aa7b5',blue:'#317ac2',red:'#c43e43',green:'#308268',sand:'#b39b78'});
  const backgrounds=freeze(['none','gradient','road','solid','carbon','horizon','mountain','grid','ambient','personal']), standbys=freeze(['digital','analog','vehicle','minimal','sport','scenic','weather','prayer','media']), performance=freeze(['balanced','high','performance']);
