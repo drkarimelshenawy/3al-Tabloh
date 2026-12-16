@@ -82,7 +82,9 @@ nativeTest('no broken local scripts or styles and no unexpectedly huge app shell
   assert.ok(fs.existsSync(path.join(native,base)),base+' referenced but missing');
  }
  const bytes=(file)=>fs.statSync(path.join(native,file)).size;
- assert.ok(bytes('assets/app.js')<400*1024,'main JS grew beyond reasonable envelope');
+ // 1.2.0 includes the reviewed Chat pairing and receipt form integrations.
+ // Keep this finite cap close to the measured 434750-byte generated bundle.
+ assert.ok(bytes('assets/app.js')<450*1024,'main JS exceeds 450KiB: '+bytes('assets/app.js'));
  assert.ok(bytes('assets/app.css')<320*1024,'main CSS grew beyond reasonable envelope');
  // Preserve the original core budget. Explicitly budget the newly bundled offline
  // GARAJ catalogs, brand art and color previews separately; do not waive size checks.
@@ -104,12 +106,14 @@ nativeTest('no broken local scripts or styles and no unexpectedly huge app shell
  // narrow cap without changing the existing core or full payload ceilings.
  const reference='diagnostics/carmate-vehicle-reference.json';
  assert.equal(hash(path.join(web,reference)),hash(path.join(native,reference)),'offline CarMate reference missing or modified');
- const totals={core:0,garaj:0,studio:0,reference:0};
+ // Local OCR and optional diagnostic/road datasets have their own narrow caps;
+ // they are not part of the interactive shell and must not hide core growth.
+ const totals={core:0,garaj:0,studio:0,reference:0,ocr:0,roads:0,codes:0};
  for(const x of fs.readdirSync(native,{recursive:true,withFileTypes:true}).filter(x=>x.isFile())){
   const pathname=path.join(x.parentPath||x.path,x.name);
   const rel=path.relative(native,pathname).split(path.sep).join('/');
   const ownedByGarage=garageExtras.has(rel)||rel.startsWith('assets/garaj/')||rel.startsWith('assets/garaj-pro/');
-  totals[rel===reference?'reference':rel.startsWith('design-studio/')?'studio':ownedByGarage?'garaj':'core']+=fs.statSync(pathname).size;
+  totals[rel===reference?'reference':rel.startsWith('assets/vendor/receipt-ocr/')?'ocr':rel.startsWith('assets/offline-regions/')?'roads':rel==='diagnostics/codes.json'?'codes':rel.startsWith('design-studio/')?'studio':ownedByGarage?'garaj':'core']+=fs.statSync(pathname).size;
  }
  const parking=read(native,'trips/parking.html');
  assert.match(parking,/assets\/native-platform\.js/,'parking has the existing native bridge');
@@ -120,6 +124,10 @@ nativeTest('no broken local scripts or styles and no unexpectedly huge app shell
  assert.ok(totals.core+totals.garaj<33*1024*1024,'existing native assets exceed combined 33MiB budget');
  assert.ok(totals.studio>0&&totals.studio<3*1024*1024,'Studio missing or exceeds separate 3MiB budget: '+totals.studio);
  assert.ok(totals.core+totals.garaj+totals.studio+totals.reference<36*1024*1024,'integrated native payload exceeds 36MiB budget');
+ assert.ok(totals.ocr>0&&totals.ocr<7*1024*1024,'local OCR missing or exceeds 7MiB: '+totals.ocr);
+ assert.ok(totals.roads>0&&totals.roads<1152*1024,'optional road datasets missing or exceed 1152KiB: '+totals.roads);
+ assert.ok(totals.codes>0&&totals.codes<600*1024,'diagnostic codes missing or exceed 600KiB: '+totals.codes);
+ assert.ok(Object.values(totals).reduce((a,b)=>a+b,0)<45*1024*1024,'complete native payload exceeds 45MiB');
  for(const file of ['design-studio/index.html','design-studio/core.js','design-studio/appearance-integration.js','assets/appearance-runtime.js','design-studio/production-assets/manifest.json'])assert.ok(fs.existsSync(path.join(native,file)),file+' not packaged');
  console.log('Native payload bytes:',JSON.stringify(totals));
 });

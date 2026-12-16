@@ -15,6 +15,11 @@ function hostedTripFiles(web){
  const hosted=new Set(),packages=new Set();
  for(const file of web.keys()){
   if(!file.startsWith('offline-data/'))continue;
+  // Published governorate geometry is metadata, not a chunked trip package.
+  if(file==='offline-data/egypt-governorate-boundaries.json'){
+   if(web.get(file)!==hash(path.join(root,file)))throw Error('Hosted boundary metadata does not match source');
+   hosted.add(file);continue;
+  }
   const match=/^offline-data\/([a-z0-9][a-z0-9-]*)\//.exec(file);
   if(!match)throw Error('Invalid hosted trip asset '+file);
   packages.add(match[1]);
@@ -27,6 +32,15 @@ function hostedTripFiles(web){
    throw Error('Hosted trip manifest does not match source '+pack);
   const manifest=JSON.parse(fs.readFileSync(source,'utf8'));
   hosted.add(manifestPath);
+  // Governorate map manifests are pointers to separately hosted PMTiles.
+  // They carry inline attribution and deliberately contain no local chunks.
+  if(manifest.mapOnly===true&&manifest.schema===1&&manifest.id===pack&&
+     Array.isArray(manifest.chunks)&&manifest.chunks.length===0&&
+     manifest.license&&manifest.attribution&&manifest.maps?.balanced?.directFile){
+   if([...web.keys()].some(file=>file.startsWith(prefix)&&file!==manifestPath))
+    throw Error('Unexpected file beside hosted map metadata '+pack);
+   continue;
+  }
   if(web.get(readmePath)!==hash(path.join(root,readmePath)))throw Error('Hosted trip attribution does not match source '+pack);
   hosted.add(readmePath);
   for(const chunk of manifest.chunks){

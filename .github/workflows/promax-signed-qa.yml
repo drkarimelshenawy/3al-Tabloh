@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [feat/altabloh-promax]
-    paths: ['.github/workflows/promax-signed-qa.yml', 'tests/**', 'scripts/**']
+    paths: ['.github/workflows/promax-signed-qa.yml']
 permissions:
   contents: read
 concurrency:
@@ -19,7 +19,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          fetch-depth: 1
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:

@@ -29,6 +29,18 @@ test('parity rejects modified, missing and extra non-platform files',()=>{
   put(w,'assets/shared.js','same');put(n,'assets/shared.js','same');
   put(w,'design-studio/core.js','same studio code');put(n,'design-studio/core.js','same studio code');
   assert.equal(parity(w,n).shared.length,2);
+  // Hosted metadata stays outside the APK and must match the tracked source.
+  const boundary='offline-data/egypt-governorate-boundaries.json';
+  const mapManifest='offline-data/eg-alx-map-20261215/manifest.json';
+  for(const file of [boundary,mapManifest])put(w,file,fs.readFileSync(path.join(__dirname,'..',file)));
+  assert.equal(parity(w,n).shared.length,2);
+  put(w,boundary,'modified');assert.throws(()=>parity(w,n),/boundary metadata does not match source/);
+  put(w,boundary,fs.readFileSync(path.join(__dirname,'..',boundary)));
+  put(n,boundary,'unexpected');assert.throws(()=>parity(w,n),/Hosted trip download included in Android/);
+  fs.rmSync(path.join(n,'offline-data'),{recursive:true});
+  const extra='offline-data/eg-alx-map-20261215/unlisted.pmtiles';
+  put(w,extra,'unexpected');assert.throws(()=>parity(w,n),/Unexpected file beside hosted map metadata/);
+  fs.rmSync(path.join(w,'offline-data'),{recursive:true});
   const invalidDownload='offline-data/unlisted-region/map.pmtiles';
   put(w,invalidDownload,'unexpected');
   assert.throws(()=>parity(w,n),/Hosted trip manifest does not match source/);
