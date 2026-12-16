@@ -172,6 +172,7 @@ function init(){
   if(!drive){
    move('visual',panel.querySelector('.pro-home-entry:not([data-touch-lock]):not([data-vehicle-studio])'));
    move('visual',panel.querySelector('.pro-home-feedback'));
+   move('visual',panel.querySelector('[data-home-grid-editor]'));
    move('safety',panel.querySelector('[data-touch-lock]'));
   }
   if(!drive)move('visual',d.querySelector('[data-autohome-display-settings],#driveLauncherPanel .config-inside > .precision-pref-open,#driveStudio .config-inside > .precision-pref-open'));

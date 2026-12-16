@@ -86,6 +86,16 @@ test('Drive Mode public API persists per-profile preferences without replacing c
  assert.equal(root.document.body.dataset.proLayout,undefined);
  assert.equal(root.document.body.dataset.proMapVisible,'true');
  assert.equal(map.attrs.has('data-pro-suppressed'),false);
+ let theme='titanium';root.TablohAppearanceRuntime={current:()=>({appearance:{theme,layout:'hybrid'}})};
+ assert.equal(api.update({cards:{media:false},sizes:{obd:'wide'}}),true);
+ assert.equal(api.getState().cards.media,false);
+ theme='crystal';assert.equal(api.getState().cards.media,true);
+ assert.equal(api.update({cards:{trip:false}}),true);
+ theme='titanium';assert.equal(api.getState().cards.trip,true);assert.equal(api.getState().sizes.obd,'wide');
+ const storage=JSON.parse(saved.get('3al-tabloh:pro-layout:v1'));
+ assert.equal(storage.identities.titanium.hybrid.cards.media,false);assert.equal(storage.identities.crystal.hybrid.cards.trip,false);
+ assert.equal(api.reset(),true);assert.equal(api.getState().cards.media,true);
+ theme='crystal';assert.equal(api.getState().cards.trip,false);
 });
 
 test('reference Digital composition places the existing vehicle once below the cluster at both widths',()=>{
@@ -100,3 +110,4 @@ test('reference Digital composition places the existing vehicle once below the c
   assert.doesNotMatch(plan(state,{...opts,available:['obd','trip']}).areas,/vehicle/u);
  }
 });
+

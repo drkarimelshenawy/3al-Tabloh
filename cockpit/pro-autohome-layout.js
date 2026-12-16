@@ -92,6 +92,31 @@
    wide:['1/9/4/13','4/9/7/13','7/9/10/13','10/9/13/13','1/1/9/9','9/1/13/6','9/6/13/9'],
    tall:['6/1/8/7','6/7/8/13','8/7/10/13','8/1/12/7','1/1/6/13','10/7/12/13','12/1/13/13']}
  });
+ const gridModes=['wide','tall'];
+ function validGrid(grid,mode){
+  if(!gridModes.includes(mode)||!Array.isArray(grid)||grid.length!==referenceSlots.length)return false;
+  const cells=new Set();
+  for(const [i,area] of grid.entries()){
+   if(typeof area!=='string'||!/^\d+\/\d+\/\d+\/\d+$/.test(area))return false;
+   const [r,c,b,e]=area.split('/').map(Number);
+   if(r<1||c<1||b>13||e>13||b-r<1||e-c<1)return false;
+   if(i===4&&(mode==='tall'?(c!==1||e!==13||b-r<4):(b-r<4||e-c<4)))return false;
+   for(let y=r;y<b;y++)for(let x=c;x<e;x++){const cell=y*13+x;if(cells.has(cell))return false;cells.add(cell)}
+  }return true;
+ }
+ function identityGrid(theme,mode,value){
+  if(!Object.hasOwn(originalGrids,theme)||!gridModes.includes(mode))return null;
+  return [...(validGrid(value,mode)?value:originalGrids[theme][mode])];
+ }
+ function swapGrid(grid,mode,a,b){
+  const i=referenceSlots.indexOf(a),j=referenceSlots.indexOf(b);
+  if(!validGrid(grid,mode)||i<0||j<0||i===4||j===4)return null;
+  const next=[...grid];[next[i],next[j]]=[next[j],next[i]];return validGrid(next,mode)?next:null;
+ }
+ function resizeGrid(grid,mode,slot,area){
+  const i=referenceSlots.indexOf(slot);if(i<0||!validGrid(grid,mode))return null;
+  const next=[...grid];next[i]=area;return validGrid(next,mode)?next:null;
+ }
  function referenceMeter(theme){
   if(!Object.hasOwn(referenceLayouts,theme))return null;
   return wingMeters.has(theme)?'wing':barMeters.has(theme)?'bar':'arc';
@@ -105,7 +130,7 @@
   return {order,sizes};
  }
  const canEdit=({unsafe=false,active=false,speed=null}={})=>!unsafe&&!(Number.isFinite(speed)&&speed>=1)&&(!active||(Number.isFinite(speed)&&speed>=0&&speed<1));
- if(typeof module!=='undefined'&&module.exports){module.exports={KEY,specs,normalize,canEdit,normalizeCards,referenceLayouts,referenceMeter,originalGrids};return}
+ if(typeof module!=='undefined'&&module.exports){module.exports={KEY,specs,normalize,canEdit,normalizeCards,referenceLayouts,referenceMeter,originalGrids,validGrid,identityGrid,swapGrid,resizeGrid};return}
  const doc=root.document;
  function init(){
   const body=doc.body,stage=doc.querySelector('#cockpit > .auto-stage');
@@ -183,6 +208,10 @@
   let mini=false;try{mini=root.localStorage.getItem(miniKey)==='yes'}catch{}
   const arrangementKey=KEY+':cards';
   let savedCards={};try{const p=JSON.parse(root.localStorage.getItem(arrangementKey)||'null');if(p&&typeof p==='object')savedCards=p}catch{}
+  const gridKey=KEY+':identity-grids:v1';let savedGrids={},gridDraft=null;
+  try{const raw=root.localStorage.getItem(gridKey);const data=raw&&raw.length<24000?JSON.parse(raw):null;
+   for(const id of Object.keys(originalGrids))for(const mode of gridModes)if(validGrid(data?.[id]?.[mode],mode))(savedGrids[id]??={})[mode]=data[id][mode];
+  }catch{}
   let cardDraft=null,frame=0;
   let saved='original',draft=null,navActive=false,tripActive=false,kmh=null,at=0;
   try{saved=normalize(root.localStorage.getItem(KEY));}catch{}
@@ -536,6 +565,38 @@
   }
   doc.addEventListener('tabloh-autohome-card-layout-changed',()=>referenceWidgets(body.dataset.proHomeLayout));
   const status=make('p','pro-home-feedback');status.setAttribute('role','status');settings.prepend(status);
+  const activeIdentity=()=>root.TablohAppearanceRuntime?.current('autohome')?.appearance.theme;
+  const gridEntry=btn(t('ترتيب بطاقات الثيم','Theme card layout'),'pro-home-entry');gridEntry.dataset.homeGridEditor='';settings.append(gridEntry);
+  const gridDialog=make('dialog','home-grid-editor');gridDialog.setAttribute('aria-label',gridEntry.textContent);body.append(gridDialog);
+  const gridTitle=make('h2','',gridEntry.textContent),gridModesRow=make('div','home-grid-actions'),gridBoard=make('div','home-grid-board');
+  const gridTools=make('div','home-grid-actions'),gridStatus=make('p','home-grid-status');gridStatus.setAttribute('role','status');
+  const gridFields=make('div','home-grid-fields'),gridFooter=make('div','home-grid-actions');
+  const gridNames={clock:t('الساعة','Clock'),weather:t('الطقس','Weather'),prayer:t('الصلاة','Prayer'),vehicle:t('المركبة','Vehicle'),map:t('الخريطة','Map'),media:t('الوسائط','Media'),apps:t('التطبيقات','Apps')};
+  let gridMode='tall',chosen='clock';
+  const modeButtons=gridModes.map(mode=>{const b=btn(mode==='wide'?t('أفقي','Landscape'):t('رأسي','Portrait'));b.onclick=()=>{if(safe()&&gridDraft){gridMode=mode;renderGrid()}};gridModesRow.append(b);return b});
+  const swap=make('select','');swap.setAttribute('aria-label',t('تبديل مع بطاقة','Swap with card'));
+  const swapButton=btn(t('تبديل','Swap')),resizeButton=btn(t('تطبيق الأبعاد','Apply dimensions'));
+  gridTools.append(swap,swapButton,resizeButton);
+  const fields=[t('الصف','Row'),t('العمود','Column'),t('الارتفاع','Height'),t('العرض','Width')].map(name=>{const label=make('label','',name),input=make('input','');input.type='number';input.min='1';input.max='12';input.step='1';label.append(input);gridFields.append(label);return input});
+  const revert=btn(t('استعادة الافتراضي','Reset this orientation')),discard=btn(t('إلغاء','Cancel')),confirm=btn(t('حفظ','Save'));
+  gridFooter.append(revert,discard,confirm);gridDialog.append(gridTitle,gridModesRow,gridBoard,gridFields,gridTools,gridStatus,gridFooter);
+  function renderGrid(){
+   if(!gridDraft)return;const g=gridDraft[gridMode];gridBoard.dataset.orientation=gridMode;gridBoard.replaceChildren();
+   modeButtons.forEach((b,i)=>b.setAttribute('aria-pressed',String(gridModes[i]===gridMode)));
+   referenceSlots.forEach((id,i)=>{const b=btn(gridNames[id]);b.dataset.gridSlot=id;b.style.gridArea=g[i];b.setAttribute('aria-pressed',String(id===chosen));b.onclick=()=>{chosen=id;renderGrid()};gridBoard.append(b)});
+   const [r,c,b,e]=g[referenceSlots.indexOf(chosen)].split('/').map(Number);[r,c,b-r,e-c].forEach((v,i)=>fields[i].value=v);
+   swap.replaceChildren();for(const id of referenceSlots.filter(id=>id!==chosen&&id!=='map')){const option=make('option','',gridNames[id]);option.value=id;swap.append(option)}
+   swap.disabled=swapButton.disabled=chosen==='map';gridStatus.textContent='';paintReferenceGrid(activeLayout());
+  }
+  function changeGrid(next){if(!safe()||!gridDraft)return;if(!next){gridStatus.textContent=t('المساحة غير متاحة أو الخريطة أصغر من الحد المسموح.','Space overlaps or the map is too small.');return}gridDraft[gridMode]=next;renderGrid()}
+  swapButton.onclick=()=>{if(gridDraft)changeGrid(swapGrid(gridDraft[gridMode],gridMode,chosen,swap.value))};
+  resizeButton.onclick=()=>{if(!gridDraft)return;const [r,c,h,w]=fields.map(x=>Number(x.value));changeGrid(resizeGrid(gridDraft[gridMode],gridMode,chosen,[r,c,r+h,c+w].join('/')))};
+  revert.onclick=()=>{if(safe()&&gridDraft)changeGrid(identityGrid(gridDraft.theme,gridMode))};
+  function closeGrid(){gridDraft=null;if(gridDialog.open)gridDialog.close();paintReferenceGrid(activeLayout());}
+  discard.onclick=closeGrid;gridDialog.addEventListener('cancel',e=>{e.preventDefault();closeGrid()});
+  confirm.onclick=()=>{if(!safe()||!gridDraft||gridDraft.theme!==activeIdentity())return;const {theme,wide,tall}=gridDraft,next={...savedGrids,[theme]:{wide,tall}};try{root.localStorage.setItem(gridKey,JSON.stringify(next));savedGrids=next;closeGrid()}catch{gridStatus.textContent=t('تعذّر الحفظ','Could not save')}};
+  gridDialog.addEventListener('close',()=>{if(gridDraft)closeGrid()});
+  gridEntry.onclick=()=>{const theme=activeIdentity();if(!safe()||activeLayout()!=='carmate'||!Object.hasOwn(originalGrids,theme))return;gridMode=root.matchMedia('(orientation: landscape)').matches?'wide':'tall';chosen='clock';gridDraft={theme,...Object.fromEntries(gridModes.map(mode=>[mode,identityGrid(theme,mode,savedGrids[theme]?.[mode])]))};renderGrid();gridDialog.showModal()};
   function paintReferenceGrid(id){
    const appearance=root.TablohAppearanceRuntime?.current('autohome')?.appearance;
    const theme=appearance?.theme;
@@ -548,11 +609,12 @@
    else delete vehicleSpeed.dataset.referenceMeter;
    for(const [i,slot] of referenceSlots.entries())for(const mode of ['wide','tall']){
     const key='--cm-'+slot+'-'+mode;
-    if(layout)stage.style.setProperty(key,layout[mode][i]);
+    if(layout)stage.style.setProperty(key,original?identityGrid(theme,mode,gridDraft?.theme===theme?gridDraft[mode]:savedGrids[theme]?.[mode])[i]:layout[mode][i]);
     else stage.style.removeProperty(key);
    }
   }
   function apply(id){
+   gridEntry.hidden=id!=='carmate'||!Object.hasOwn(originalGrids,activeIdentity());
    paintReferenceGrid(id);
    if(id==='original')delete body.dataset.proHomeLayout;else body.dataset.proHomeLayout=id;
    if((id==='smart'||id==='carmate')&&mini)body.dataset.proHomeMiniMap='true';else delete body.dataset.proHomeMiniMap;
@@ -573,7 +635,7 @@
    apply(saved);return true;
   }
   root.TablohProHomeAppearance=Object.freeze({canEdit:safe,select:selectLayout});
-  doc.addEventListener('tabloh-p7-appearance-changed',e=>{if(e.detail?.surface==='autohome'&&(safe()||root.TablohAppearanceRuntime?.isRestoring?.())){apply(activeLayout());paintTime(lastTick)}});
+  doc.addEventListener('tabloh-p7-appearance-changed',e=>{if(e.detail?.surface==='autohome'&&(safe()||root.TablohAppearanceRuntime?.isRestoring?.())){if(gridDraft&&gridDraft.theme!==activeIdentity())closeGrid();apply(activeLayout());paintTime(lastTick)}});
   function cancelPreview(){if(cardDialog.open)cardDialog.close();draft=null;cardDraft=null;toolbar.hidden=true;apply(activeLayout())}
   toolbar.id='tablohProHomePreview';cancel.dataset.proHomeCancel='true';
   function show(){
@@ -603,11 +665,11 @@
   doc.addEventListener('keydown',e=>{if(draft!==null&&!cardDialog.open&&e.key==='Escape'){e.preventDefault();cancelPreview()}});
   let previousLocked=null;
   function guard(){
-   const locked=!safe();if(locked!==previousLocked){entry.disabled=locked;
+   const locked=!safe();if(locked!==previousLocked){entry.disabled=gridEntry.disabled=locked;
    status.textContent=locked?t('غيّر التصميم بعد التوقف.','Customize when parked.'):'';previousLocked=locked}
    touchLock.disabled=locked||navActive||tripActive;
    if(touchLock.disabled&&lockDialog.open)lockDialog.close();
-   if(locked){if(panel.open)panel.close();if(draft!==null)cancelPreview()}
+   if(locked){if(gridDraft)closeGrid();if(panel.open)panel.close();if(draft!==null)cancelPreview()}
   }
   root.addEventListener('tabloh-speed-reading',e=>{
    const r=e.detail,now=Date.now();
@@ -616,7 +678,7 @@
   });
   root.addEventListener('tabloh-drive-navigation-summary',e=>{navActive=e.detail?.guiding===true||['guidance','guiding','waiting','rerouting'].includes(e.detail?.phase);guard()});
   doc.addEventListener('visibilitychange',guard);
-  root.addEventListener('pagehide',()=>{if(draft!==null)cancelPreview()});
+  root.addEventListener('pagehide',()=>{if(gridDraft)closeGrid();if(draft!==null)cancelPreview()});
   root.addEventListener('tabloh-trip-summary',e=>{const phase=e.detail?.phase||e.detail?.state||e.detail?.status;tripActive=e.detail?.active===true||['running','recording','paused'].includes(phase);guard()});
   new MutationObserver(guard).observe(body,{attributes:true,attributeFilter:['data-driving-safety']});
   apply(activeLayout());guard();
