@@ -11,7 +11,27 @@ for(const theme of C.featured){
  assert.ok(C.composition('autohome',theme),'autohome composition '+theme);
 }
 assert.ok(new Set(C.featured.map(t=>C.composition('drive',t).layout)).size>=4,'drive themes must change geometry');
-assert.ok(new Set(C.featured.map(t=>C.composition('autohome',t).layout)).size>=5,'autohome themes must change geometry');
+const {referenceLayouts,originalGrids}=require('../cockpit/pro-autohome-layout.js');
+for(const direction of ['tall','wide']){
+ const geometries=C.featured.map(theme=>{
+  assert.strictEqual(C.composition('autohome',theme).layout,'carmate');
+  const grid=originalGrids[theme]||referenceLayouts[theme];
+  assert.ok(grid,'autohome runtime grid '+theme);
+  const cells=new Set();
+  assert.strictEqual(grid[direction].length,7,'seven cards '+theme);
+  for(const location of grid[direction]){
+   const [top,left,bottom,right]=location.split('/').map(Number);
+   assert.ok(top>=1&&left>=1&&bottom<=13&&right<=13&&top<bottom&&left<right,theme+' '+location);
+   for(let row=top;row<bottom;row++)for(let col=left;col<right;col++){
+    const cell=row+':'+col;
+    assert.ok(!cells.has(cell),'overlapping cards '+theme+' '+direction+' '+cell);
+    cells.add(cell);
+   }
+  }
+  return JSON.stringify(grid[direction]);
+ });
+ assert.ok(new Set(geometries).size>=5,'autohome runtime themes must change geometry '+direction);
+}
 assert.deepStrictEqual(C.views('sedan'),['side','three-quarter']);
 assert.deepStrictEqual(C.views('motorcycle'),['three-quarter']);
 assert.deepStrictEqual(C.views('hatchback'),['side']);
@@ -33,3 +53,4 @@ assert.match(studio,/studio-advanced-open/,'developer tools must be gated');
 assert.match(studio,/production Garage vehicle authoritative/,'generic vehicle controls must stay advanced');
 
 console.log('promax-120-ui-recovery: ok');
+
