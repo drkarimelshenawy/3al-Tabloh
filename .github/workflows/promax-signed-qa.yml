@@ -60,6 +60,9 @@ jobs:
           python scripts/brand-android.py
           env -u TABLOH_ROUTING_OWNER_QA -u TABLOH_TRIP_LOOPBACK_QA node scripts/configure-android.cjs
           env -u TABLOH_ROUTING_OWNER_QA -u TABLOH_TRIP_LOOPBACK_QA node scripts/configure-android.cjs --check
+          # Keep versionName 1.2.0, but advance Android's versionCode for an in-place update.
+          sed -i -E 's/(versionCode[[:space:]]+)1020000/\\11020001/' android/app/build.gradle
+          grep -Eq 'versionCode[[:space:]]+1020001' android/app/build.gradle
           cat >> android/app/build.gradle <<'GRADLE'
           android {
               defaultConfig {
@@ -98,7 +101,7 @@ jobs:
           zipalign -c -P 16 4 "$APK"
           unzip -tq "$APK"
           aapt dump badging "$APK" > verified-apk/badging.txt
-          grep -F "package: name='com.altabloh.app' versionCode='1020000' versionName='1.2.0'" verified-apk/badging.txt
+          grep -F "package: name='com.altabloh.app' versionCode='1020001' versionName='1.2.0'" verified-apk/badging.txt
           if grep -q 'application-debuggable' verified-apk/badging.txt; then exit 1; fi
           (cd verified-apk && sha256sum AlTabloh-1.2.0.apk > SHA256SUMS)
           printf '%s\n' "$GITHUB_SHA" > verified-apk/SOURCE-COMMIT.txt
@@ -106,7 +109,7 @@ jobs:
       - name: Upload temporary QA download only
         uses: actions/upload-artifact@v4
         with:
-          name: AlTabloh-1.2.0-Release
+          name: AlTabloh-1.2.0-Update-signed
           path: verified-apk/
           if-no-files-found: error
           retention-days: 7
