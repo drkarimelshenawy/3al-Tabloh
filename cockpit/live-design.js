@@ -49,7 +49,7 @@
   shortcut.append(button(t('ع التابلوه الأصلي','Original Tabloh'),()=>{
    if(!allowed()){msg.textContent=t('غيّر المظهر بعد التوقف.','Change appearance when parked.');return}
    const ok=drive?root.TablohCockpitLayout?.update?.({layout:'legacy'})===true:root.TablohProHomeAppearance?.select?.('original')===true;
-   if(ok){runtime.deactivate(mode);doc.dispatchEvent(new CustomEvent('tabloh-p7-appearance-changed',{detail:{surface:mode}}));msg.textContent=t('تم الرجوع للتصميم الأصلي.','Original design restored.');sync()}
+   if(ok){runtime.deactivate(mode);doc.dispatchEvent(new CustomEvent('tabloh-p7-appearance-changed',{detail:{surface:mode}}));msg.textContent=t('تم الرجوع للتصميم الأصلي.','Original design restored.');sync()}else msg.textContent=t('تعذر استعادة التصميم الأصلي.','Unable to restore original design.')
   },'live-original'));
   shortcut.append(button(drive?t('استوديو Drive Mode','Drive Mode Studio'):t('استوديو AutoHome','AutoHome Studio'),()=>{if(allowed())root.location.assign('../design-studio/index.html?surface='+mode);else msg.textContent=t('بعد التوقف','When parked')},'live-studio'));
   const groups=['layout',drive?'gauge':'clock','background','display'];
@@ -102,7 +102,7 @@
    }
   },'live-save');
   const cancel=button(t('إلغاء','Cancel'),()=>finish(true));
-  const load=button(t('المحفوظ','Saved'),()=>{if(tx?.saved){draft=tx.saved;archive=!studio.featured.includes(draft.theme);comparing=false;preview();choices()}});
+  const load=button(t('المحفوظ','Saved'),()=>{if(guard()&&tx.saved){draft=tx.saved;archive=!studio.featured.includes(draft.theme);comparing=false;preview();choices()}});
   bar.append(title,category,load);footer.append(cancel,compare,save);
   const expand=button(t('ملء الشاشة','Full screen'),()=>full(!dialog.hasAttribute('data-full')),'live-expand');
   const tools=el('div','live-tools');tools.append(note,expand);
@@ -165,7 +165,7 @@
    for(const value of values){
     const item=button(name(field,value),()=>{
      if(!guard())return;
-     const composed=field==='theme'?studio.composition?.(mode,value):null;draft=studio.normalize({...draft,[field]:value,...(composed||{})});comparing=false;preview();
+     const composed=field==='theme'?studio.composition?.(mode,value):null;draft=studio.normalize({...draft,[field]:value,...(composed?{variant:'default',...composed}:{})});comparing=false;preview();
      position();for(const n of list.querySelectorAll('[data-value]'))n.setAttribute('aria-pressed',String(n===item))
     });
     if(field==='theme'&&root.TablohSignatureDials?.designs.includes(value))item.dataset.scenery=value;
