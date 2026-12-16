@@ -100,3 +100,21 @@ body.precision-ui[data-runtime] #driveLauncherPanel[data-settings-deck] > .confi
 
 /* Keep every cockpit modal above Leaflet (controls reach z-index:1000). */
 body.sovereign-ui.precision-ui[data-runtime] .automotive>details[open]{z-index:5000!important}
+
+/* The live Leaflet map must never paint above a settings sheet.
+   Trap the entire driving stage (including Leaflet panes/controls) in a
+   lower stacking context; the sheet is a sibling under .automotive. */
+body.precision-ui[data-runtime] .automotive > .auto-stage{
+ position:relative;
+ z-index:0;
+ isolation:isolate;
+}
+body.precision-ui[data-runtime] .automotive > #driveLauncherPanel.runtime-menu[open]{
+ position:fixed!important;
+ z-index:5000!important;
+ isolation:isolate;
+}
+/* Do not let any other compact Leaflet map escape its card context. */
+body.precision-ui[data-runtime] .auto-stage .cockpit-v4-map-card{
+ isolation:isolate;
+}
