@@ -29,11 +29,11 @@ test('local candidate inventory has distinct assets with exact bytes and matchin
   }
   assert.ok(bytes<=2500000);
 });
-test('three-quarter views are limited to supported candidate classes and retain existing choices',()=>{
+test('three-quarter views are limited to supported candidate classes and reject unsupported asset angles',()=>{
   assert.equal(C.normalize({vehicle:'sedan',view:'three-quarter'}).view,'three-quarter');
   assert.equal(C.normalize({vehicle:'scooter',view:'three-quarter'}).view,'three-quarter');
   assert.equal(C.normalize({vehicle:'van',view:'three-quarter'}).view,'side');
-  assert.equal(C.normalize({vehicle:'sedan',view:'top'}).view,'top');
+  assert.equal(C.normalize({vehicle:'sedan',view:'top'}).view,'side');
   assert.equal(C.normalize({vehicle:'scooter',view:'top'}).view,'side');
   assert.equal(C.resolve({performance:'performance'}).artwork,false);
 });
