@@ -23,7 +23,7 @@ test('Android staging excludes the retired browser map trial without mutating it
     write(f, fs.readFileSync(path.join(__dirname, '..', f)));
   }
   for (const f of ['sw.js','manifest.webmanifest','assets/pwa.js','version.json']) write('dist/' + f, '{}');
-  write('dist/index.html', '<head><meta http-equiv="Content-Security-Policy" content="connect-src 'self' https://example.test"><link rel="manifest" href="manifest.webmanifest"><script src="https://accounts.google.com/gsi/client"></script><script src="assets/pwa.js"></script><script src="assets/garaj-core.js"></script><script src="assets/app.js"></script></head><main id="app"></main>');
+  write('dist/index.html', '<head><meta http-equiv="Content-Security-Policy" content="connect-src \'self\' https://example.test"><link rel="manifest" href="manifest.webmanifest"><script src="https://accounts.google.com/gsi/client"></script><script src="assets/pwa.js"></script><script src="assets/garaj-core.js"></script><script src="assets/app.js"></script></head><main id="app"></main>');
   for (const f of ['transfer','egypt-market','content','diagnostics','roadside','trips','install','privacy','terms','design-studio']) {
     write('dist/' + f + '/index.html', '<head></head>');
   }
