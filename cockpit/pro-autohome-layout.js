@@ -574,16 +574,21 @@
   const gridNames={clock:t('الساعة','Clock'),weather:t('الطقس','Weather'),prayer:t('الصلاة','Prayer'),vehicle:t('المركبة','Vehicle'),map:t('الخريطة','Map'),media:t('الوسائط','Media'),apps:t('التطبيقات','Apps')};
   let gridMode='tall',chosen='clock';
   const modeButtons=gridModes.map(mode=>{const b=btn(mode==='wide'?t('أفقي','Landscape'):t('رأسي','Portrait'));b.onclick=()=>{if(safe()&&gridDraft){gridMode=mode;renderGrid()}};gridModesRow.append(b);return b});
+  const cardPicker=make('select','');cardPicker.setAttribute('aria-label',t('البطاقة المراد تعديلها','Card to edit'));
+  for(const id of referenceSlots){const option=make('option','',gridNames[id]);option.value=id;cardPicker.append(option)}
+  const pickerLabel=make('label','home-grid-picker',t('البطاقة','Card'));pickerLabel.append(cardPicker);
+  cardPicker.onchange=()=>{if(safe()&&gridDraft&&referenceSlots.includes(cardPicker.value)){chosen=cardPicker.value;renderGrid()}};
   const swap=make('select','');swap.setAttribute('aria-label',t('تبديل مع بطاقة','Swap with card'));
   const swapButton=btn(t('تبديل','Swap')),resizeButton=btn(t('تطبيق الأبعاد','Apply dimensions'));
   gridTools.append(swap,swapButton,resizeButton);
   const fields=[t('الصف','Row'),t('العمود','Column'),t('الارتفاع','Height'),t('العرض','Width')].map(name=>{const label=make('label','',name),input=make('input','');input.type='number';input.min='1';input.max='12';input.step='1';label.append(input);gridFields.append(label);return input});
   const revert=btn(t('استعادة الافتراضي','Reset this orientation')),discard=btn(t('إلغاء','Cancel')),confirm=btn(t('حفظ','Save'));
-  gridFooter.append(revert,discard,confirm);gridDialog.append(gridTitle,gridModesRow,gridBoard,gridFields,gridTools,gridStatus,gridFooter);
+  gridFooter.append(revert,discard,confirm);gridDialog.append(gridTitle,gridModesRow,gridBoard,pickerLabel,gridFields,gridTools,gridStatus,gridFooter);
   function renderGrid(){
    if(!gridDraft)return;const g=gridDraft[gridMode];gridBoard.dataset.orientation=gridMode;gridBoard.replaceChildren();
    modeButtons.forEach((b,i)=>b.setAttribute('aria-pressed',String(gridModes[i]===gridMode)));
    referenceSlots.forEach((id,i)=>{const b=btn(gridNames[id]);b.dataset.gridSlot=id;b.style.gridArea=g[i];b.setAttribute('aria-pressed',String(id===chosen));b.onclick=()=>{chosen=id;renderGrid()};gridBoard.append(b)});
+   cardPicker.value=chosen;
    const [r,c,b,e]=g[referenceSlots.indexOf(chosen)].split('/').map(Number);[r,c,b-r,e-c].forEach((v,i)=>fields[i].value=v);
    swap.replaceChildren();for(const id of referenceSlots.filter(id=>id!==chosen&&id!=='map')){const option=make('option','',gridNames[id]);option.value=id;swap.append(option)}
    swap.disabled=swapButton.disabled=chosen==='map';gridStatus.textContent='';paintReferenceGrid(activeLayout());
@@ -607,10 +612,9 @@
    const meter=original?.meter||(layout?referenceMeter(theme):null);
    if(meter)vehicleSpeed.dataset.referenceMeter=meter;
    else delete vehicleSpeed.dataset.referenceMeter;
-   for(const [i,slot] of referenceSlots.entries())for(const mode of ['wide','tall']){
-    const key='--cm-'+slot+'-'+mode;
-    if(layout)stage.style.setProperty(key,original?identityGrid(theme,mode,gridDraft?.theme===theme?gridDraft[mode]:savedGrids[theme]?.[mode])[i]:layout[mode][i]);
-    else stage.style.removeProperty(key);
+   for(const mode of gridModes){
+    const positions=layout&&(original?identityGrid(theme,mode,gridDraft?.theme===theme?gridDraft[mode]:savedGrids[theme]?.[mode]):layout[mode]);
+    for(const [i,slot] of referenceSlots.entries()){const key='--cm-'+slot+'-'+mode;if(positions)stage.style.setProperty(key,positions[i]);else stage.style.removeProperty(key)}
    }
   }
   function apply(id){

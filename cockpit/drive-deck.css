@@ -103,3 +103,26 @@ body.sovereign-ui.precision-ui[data-runtime=drive][data-pro-layout=hybrid][data-
   grid-row-end:3!important;
  }
 }
+
+/* All five identities: when the map is selected, keep it above the cluster
+   and give it a real minimum height, even on compact portrait screens. */
+@media(orientation:portrait){
+ body.sovereign-ui.precision-ui[data-runtime=drive][data-pro-layout=hybrid][data-p7-theme] #cockpit .auto-stage[data-deck=navigation]{
+  grid-template-areas:"companion" "companion" "cluster" "cluster" "switch"!important;
+  grid-template-rows:repeat(2,minmax(110px,1fr)) repeat(2,minmax(72px,.65fr)) 46px!important;
+ }
+ body.sovereign-ui.precision-ui[data-runtime=drive][data-pro-layout=hybrid][data-p7-theme] #cockpit .auto-stage[data-deck=navigation][data-deck-guiding]:has(.has-next-turn){
+  grid-template-areas:"companion" "companion" "cluster" "cluster"!important;
+  grid-template-rows:repeat(2,minmax(110px,1fr)) repeat(2,minmax(72px,.65fr))!important;
+ }
+ body.sovereign-ui.precision-ui[data-runtime=drive][data-pro-layout=hybrid][data-p7-theme] #cockpit .auto-stage[data-deck=navigation][data-deck-guiding]:has(.has-next-turn)>.auto-nav{grid-row-end:3!important}
+}
+/* The additional card occupies the existing companion area, not a new grid row. */
+body.sovereign-ui.precision-ui[data-runtime=drive][data-pro-layout=hybrid] #cockpit .auto-stage[data-deck]>.deck-temporary-card{
+ grid-area:companion!important;min-width:0;min-height:0!important;max-height:none!important;overflow:auto!important;align-self:stretch;
+ border:1px solid var(--line)!important;border-radius:18px!important;background:var(--deck-panel)!important;container-type:size;
+}
+body.sovereign-ui.precision-ui[data-runtime=drive][data-pro-layout=hybrid] #cockpit .auto-stage[data-deck]>.deck-switch{min-width:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain}
+body.sovereign-ui.precision-ui[data-runtime=drive][data-pro-layout=hybrid] #cockpit .auto-stage[data-deck]>.deck-switch::-webkit-scrollbar{display:none}
+body.sovereign-ui.precision-ui[data-runtime=drive][data-pro-layout=hybrid] #cockpit .auto-stage[data-deck]>.deck-switch button{flex:1 0 auto;min-width:44px;white-space:nowrap}
+body.sovereign-ui.precision-ui[data-runtime=drive][data-pro-layout=hybrid] #cockpit .auto-stage[data-deck]>.deck-switch .deck-more{flex:1 0 82px;min-width:82px;max-width:122px;min-height:44px;font-size:clamp(11px,1.35vw,14px);border:1px solid var(--line);border-radius:10px;background:var(--deck-panel);color:var(--p7-ink);padding:0 4px}
