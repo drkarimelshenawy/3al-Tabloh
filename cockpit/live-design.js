@@ -27,7 +27,7 @@
   const heading=el('strong'),lead=button('',()=>open('theme'),'live-launch');
   const dial=el('span','live-emblem');dial.setAttribute('aria-hidden','true');
   const copy=el('span');
-  copy.append(el('small','',t('معاينة مباشرة','Live preview')),heading);
+  copy.append(el('small','',drive?t('سمات Drive Mode','Drive Mode themes'):t('سمات AutoHome','AutoHome themes')),heading);
   lead.append(dial,copy,icon('theme'));
   const shortcut=el('div','live-shortcuts');
   visual.append(lead,shortcut,msg);
@@ -46,7 +46,12 @@
   if(!drive)Object.assign(options,{date:[false,true],seconds:[false,true],clockFormat:['12','24'],digits:['western','arabic']});
   const names={carmate:'كار ميت',automatic:'حسب النظام',light:'نهاري','dark-blue':'ليلي',amoled:'أسود',original:'الأصلي',classic:'كلاسيكي',smart:'ذكي',apps:'التطبيقات',minimal:'بسيط',legacy:'الأصلي',navigation:'ملاحة',digital:'رقمي',hybrid:'متوازن',focus:'تركيز',theme:'حسب الثيم',ring:'حلقي',analog:'عقارب',linear:'خطي',motorcycle:'دراجة',dual:'مزدوج',hud:'عرض أمامي','luxury-analog':'فاخر','retro-analog':'كلاسيكي',large:'كبير',luxury:'فاخر',sport:'رياضي',retro:'كلاسيكي',future:'مستقبلي',vehicle:'المركبة',none:'بدون',gradient:'تدرّج',road:'الطريق',solid:'موحّد',carbon:'كربون',horizon:'الأفق',mountain:'جبال',grid:'المدينة',ambient:'موجات',default:'تلقائي',ocean:'محيطي',emerald:'زمردي',titanium:'تيتانيوم',amber:'كهرماني',red:'أحمر',graphite:'جرافيت',sand:'رملي',high:'جودة عالية',balanced:'متوازن',performance:'خفيف',true:'تشغيل',false:'إيقاف',arabic:'١٢٣',western:'123'};
   const name=(k,v)=>k==='gauge'&&Object.hasOwn(studio.speedometerNames,v)?studio.speedometerNames[v][t(0,1)]:k==='theme'?studio.themes[v][t('ar','en')].replace(/^(كار ميت|CarMate)\s*[—·-]\s*/i,''):k==='wallDim'?v+'%':t(names[v]||String(v),v===true?'On':v===false?'Off':String(v).replace(/-/g,' '));
-  shortcut.append(button(t('استوديو التصميم','Design Studio'),()=>{if(allowed())root.location.assign('../design-studio/index.html?surface='+mode);else msg.textContent=t('بعد التوقف','When parked')},'live-studio'));
+  shortcut.append(button(t('ع التابلوه الأصلي','Original Tabloh'),()=>{
+   if(!allowed()){msg.textContent=t('غيّر المظهر بعد التوقف.','Change appearance when parked.');return}
+   const ok=drive?root.TablohCockpitLayout?.update?.({layout:'legacy'})===true:root.TablohProHomeAppearance?.select?.('original')===true;
+   if(ok){runtime.deactivate(mode);doc.dispatchEvent(new CustomEvent('tabloh-p7-appearance-changed',{detail:{surface:mode}}));msg.textContent=t('تم الرجوع للتصميم الأصلي.','Original design restored.');sync()}
+  },'live-original'));
+  shortcut.append(button(drive?t('استوديو Drive Mode','Drive Mode Studio'):t('استوديو AutoHome','AutoHome Studio'),()=>{if(allowed())root.location.assign('../design-studio/index.html?surface='+mode);else msg.textContent=t('بعد التوقف','When parked')},'live-studio'));
   const groups=['layout',drive?'gauge':'clock','background','display'];
   for(const k of groups)shortcut.append(button(labels[k],()=>open(k)));
   function sync(){
@@ -160,7 +165,7 @@
    for(const value of values){
     const item=button(name(field,value),()=>{
      if(!guard())return;
-     draft=studio.normalize({...draft,[field]:value});comparing=false;preview();
+     const composed=field==='theme'?studio.composition?.(mode,value):null;draft=studio.normalize({...draft,[field]:value,...(composed||{})});comparing=false;preview();
      position();for(const n of list.querySelectorAll('[data-value]'))n.setAttribute('aria-pressed',String(n===item))
     });
     if(field==='theme'&&root.TablohSignatureDials?.designs.includes(value))item.dataset.scenery=value;

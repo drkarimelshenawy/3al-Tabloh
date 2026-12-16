@@ -90,15 +90,17 @@
       const b=button('',()=>choose(active,value),p[active]===value);
       b.className='design-card'; b.dataset.control=active+':'+value;
       const art=document.createElement('div'); art.className='design-art';
-      const t=C.resolve(active==='theme'?{...p,theme:value,gauge:'theme'}:p,dark);
-      decorate(art,t);art.dataset.gallery=active;
+      const composed=active==='theme'?(C.composition?.(p.surface,value)||{}):null;
+      const previewP=active==='theme'?{...p,theme:value,...composed}:p;
+      const t=C.resolve(previewP,dark);
+      decorate(art,t);art.dataset.gallery=active;if(active==='theme'&&previewP.layout)art.dataset.layout=previewP.layout;
       if(active==='theme')art.dataset.theme=value;
       const draw=()=>{
       if(category==='background') A.surface(art,{...p,background:value},t);
       if(['theme','gauge','rpmFace'].includes(category)) {
         const g=svg(), tach=category==='rpmFace';
         g.setAttribute('aria-hidden','true');
-        if(!((category==='theme'||category==='gauge'&&value==='theme'&&p.surface==='drive'&&p.layout==='hybrid')&&root.TablohSignatureDials?.preview(g,category==='theme'?value:p.theme,t)))R.gauge(g,category==='theme'||value==='theme'?C.themes[t.theme].face:value,t,
+        if(!((category==='theme'||category==='gauge'&&value==='theme'&&previewP.surface==='drive'&&previewP.layout==='hybrid')&&root.TablohSignatureDials?.preview(g,category==='theme'?value:p.theme,t)))R.gauge(g,category==='theme'||value==='theme'?C.themes[t.theme].face:value,t,
           tach?I.demo('rpm',demo).value:82,tach?7000:200,tach?'rpm':'km/h');
         art.append(g);
         if(category==='theme'){const vehicle=svg();vehicle.setAttribute('aria-hidden','true');R.vehicle(vehicle,{...p,vehicle:'sedan',view:'three-quarter',color:'silver'},t,true);art.append(vehicle);}

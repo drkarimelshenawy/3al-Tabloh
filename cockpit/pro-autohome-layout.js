@@ -562,7 +562,14 @@
    referenceWidgets(id);paintTime(lastTick);
   }
   const activeLayout=()=>root.TablohAppearanceRuntime?.current('autohome')?.appearance.layout||saved;
-  root.TablohProHomeAppearance=Object.freeze({canEdit:safe});
+  function selectLayout(id){
+   if(!safe()||!Object.hasOwn(specs,id))return false;
+   try{root.localStorage.setItem(KEY,id)}catch{return false}
+   saved=id;draft=null;cardDraft=null;toolbar.hidden=true;
+   if(root.TablohAppearanceRuntime?.current('autohome'))root.TablohAppearanceRuntime.deactivate('autohome');
+   apply(saved);return true;
+  }
+  root.TablohProHomeAppearance=Object.freeze({canEdit:safe,select:selectLayout});
   doc.addEventListener('tabloh-p7-appearance-changed',e=>{if(e.detail?.surface==='autohome'&&(safe()||root.TablohAppearanceRuntime?.isRestoring?.())){apply(activeLayout());paintTime(lastTick)}});
   function cancelPreview(){if(cardDialog.open)cardDialog.close();draft=null;cardDraft=null;toolbar.hidden=true;apply(activeLayout())}
   toolbar.id='tablohProHomePreview';cancel.dataset.proHomeCancel='true';
