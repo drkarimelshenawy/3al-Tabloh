@@ -143,8 +143,8 @@
    'cm-lagoon':freeze({layout:'hybrid',gauge:'ring',background:'horizon'}),'cm-app-copper':freeze({layout:'legacy',gauge:'analog',background:'carbon'}),
    'cm-app-carmate':freeze({layout:'navigation',gauge:'digital',background:'road'}),'cm-pitlane':freeze({layout:'focus',gauge:'linear',background:'road'}),
    'cm-app-rose':freeze({layout:'digital',gauge:'ring',background:'gradient'}),'cm-terracotta':freeze({layout:'hybrid',gauge:'analog',background:'mountain'}),
-   titanium:freeze({layout:'digital',gauge:'titanium',background:'carbon'}),'neon-pulse':freeze({layout:'focus',gauge:'neon-pulse',background:'ambient'}),
-   crystal:freeze({layout:'navigation',gauge:'crystal',background:'horizon'}),'egyptian-gt':freeze({layout:'hybrid',gauge:'egyptian-gt',background:'mountain'})
+   titanium:freeze({layout:'hybrid',gauge:'theme',background:'carbon'}),'neon-pulse':freeze({layout:'hybrid',gauge:'theme',background:'ambient'}),
+   crystal:freeze({layout:'hybrid',gauge:'theme',background:'horizon'}),'egyptian-gt':freeze({layout:'hybrid',gauge:'theme',background:'mountain'})
   }),
   autohome:freeze({
    'cm-aurora':freeze({layout:'carmate',clock:'digital',background:'gradient'}),'cm-alpine':freeze({layout:'carmate',clock:'analog',background:'mountain'}),
