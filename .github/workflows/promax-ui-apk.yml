@@ -92,7 +92,10 @@ jobs:
           test -s android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
 
       - name: Verify original brand image quality
-        run: python scripts/optimize_logos.py --verify
+        run: |
+          git fetch --depth=1 origin main:refs/remotes/origin/main
+          git fetch --depth=1 origin 678b284a6340a135ee7ef5821a2ad57e260582fd
+          python scripts/optimize_logos.py --verify
 
       - name: Fix and verify Android version and backup privacy settings
         run: |
