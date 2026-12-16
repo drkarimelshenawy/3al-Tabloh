@@ -72,7 +72,7 @@
     by('gallery-count').textContent=String(matches.length);
     // Selection alone does not require replacing decoded artwork or keyboard focus.
     const visual={...p};
-    delete visual.surface;delete visual.layout;delete visual.technicalFace;
+    delete visual.layout;delete visual.technicalFace;
     if(active!=='standby'){delete visual.vehicle;delete visual.view;delete visual.color;delete visual.vehicleImage;}
     if(active==='theme'){delete visual.theme;delete visual.gauge;}
     if(active==='gauge')delete visual.gauge;
@@ -97,10 +97,13 @@
       if(active==='theme')art.dataset.theme=value;
       const draw=()=>{
       if(category==='background') A.surface(art,{...p,background:value},t);
-      if(['theme','gauge','rpmFace'].includes(category)) {
+      if(category==='theme') A.surface(art,previewP,t);
+      if(category==='theme'&&previewP.surface==='autohome') {
+        const clock=document.createElement('div'); R.clock(clock,previewP,t); art.append(clock);
+      } else if(['theme','gauge','rpmFace'].includes(category)) {
         const g=svg(), tach=category==='rpmFace';
         g.setAttribute('aria-hidden','true');
-        if(!((category==='theme'||category==='gauge'&&value==='theme'&&previewP.surface==='drive'&&previewP.layout==='hybrid')&&root.TablohSignatureDials?.preview(g,category==='theme'?value:p.theme,t)))R.gauge(g,category==='theme'||value==='theme'?C.themes[t.theme].face:value,t,
+        if(!((category==='theme'||category==='gauge'&&value==='theme'&&previewP.surface==='drive'&&previewP.layout==='hybrid')&&root.TablohSignatureDials?.preview(g,category==='theme'?value:p.theme,t)))R.gauge(g,category==='theme'?(previewP.gauge==='theme'?C.themes[t.theme].face:previewP.gauge):value==='theme'?C.themes[t.theme].face:value,t,
           tach?I.demo('rpm',demo).value:82,tach?7000:200,tach?'rpm':'km/h');
         art.append(g);
         if(category==='theme'){const vehicle=svg();vehicle.setAttribute('aria-hidden','true');R.vehicle(vehicle,{...p,vehicle:'sedan',view:'three-quarter',color:'silver'},t,true);art.append(vehicle);}
