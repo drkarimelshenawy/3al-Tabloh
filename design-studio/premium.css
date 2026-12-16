@@ -198,3 +198,15 @@ body:not(.studio-advanced-open) #preview .technical-heading label{display:none!i
  body>header h1{font-size:18px}
  #language{font-size:14px}
 }
+
+
+/* Keep the production Garage vehicle authoritative. Generic Studio vehicles are
+   an advanced preview playground, not a production vehicle setting. */
+#vehicle-library-note{margin:0 0 10px;color:#b4c1cf;font-size:.82rem;line-height:1.5}
+#studio-active-art{padding:10px;border:1px solid var(--studio-border);border-radius:12px;background:#0d1726}
+body:not(.studio-advanced-open) #vehicle-library :is(.vehicle-workspace,#saved-title,#preset-name,#save-preset,#update-preset,#delete-preset,#saved-presets,#load-preset,#photos-title,#photo-kind-label,#photo-kind,#photo-file,#crop-preview,#crop-x,#crop-y,#crop-zoom,#photo-save,#photo-delete){display:none!important}
+body:not(.studio-advanced-open) #settings #studio-tools button[data-group="car"]{display:none!important}
+body:not(.studio-advanced-open) #settings #fields>[data-field="vehicle"],
+body:not(.studio-advanced-open) #settings #fields>[data-field="vehicleImage"],
+body:not(.studio-advanced-open) #settings #fields>[data-field="view"],
+body:not(.studio-advanced-open) #settings #fields>[data-field="color"]{display:none!important}

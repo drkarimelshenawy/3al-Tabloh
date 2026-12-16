@@ -144,7 +144,7 @@
       b.dataset.control=id;b.prepend(A.icon({theme:'customize',gauge:'speed',rpmFace:'rpm'}[id],icon(shape)));return b;
     }).concat(['vehicle-library','settings'].map((id,i)=>{
       const a=document.createElement('a');a.href='#'+id;
-      a.textContent=i?tr('الإعدادات','Settings'):tr('مكتبة المركبات','Vehicle library');
+      a.textContent=i?tr('الإعدادات','Settings'):tr('مركبة المعاينة','Preview vehicle');
       a.prepend(A.icon(i?'settings':'garage',icon(i?I.icons.load:launcher[2][2])));return a;
     })));
     by('gallery-search').oninput=gallery;
