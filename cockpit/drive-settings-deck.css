@@ -9,6 +9,8 @@ body.precision-ui[data-runtime] .automotive > #driveLauncherPanel.runtime-menu[o
  backdrop-filter:none;
  -webkit-backdrop-filter:none;
  scrollbar-gutter:auto;
+ z-index:5000!important;
+ isolation:isolate;
 }
 body.precision-ui[data-runtime] #driveLauncherPanel[data-settings-deck] > .runtime-menu-header{
  background:var(--cm-sheet,#0c2233)!important;
@@ -94,3 +96,7 @@ body.precision-ui[data-runtime] #driveLauncherPanel[data-settings-deck] > .confi
   color:var(--cm-accent,#e7c78d);background:var(--cm-control,#183244);border-radius:7px;
  }
 }
+
+
+/* Keep every cockpit modal above Leaflet (controls reach z-index:1000). */
+body.sovereign-ui.precision-ui[data-runtime] .automotive>details[open]{z-index:5000!important}

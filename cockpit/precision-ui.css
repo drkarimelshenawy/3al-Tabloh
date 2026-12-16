@@ -815,3 +815,29 @@ body.sovereign-ui.precision-ui[data-drive-skin=pearl] {
 @media(max-width:460px){
  .precision-ui .auto-vehicle .auto-brand-logo.has-brand-logo{zoom:.44}
 }
+
+
+/* Pro Max 1.2.0 recovery: keep the product identity visible and trap map layers
+   inside their card so Leaflet panes cannot paint over sibling UI. */
+.precision-ui .tabloh-runtime-brand{
+ display:flex;align-items:center;justify-content:center;flex:0 0 auto;min-inline-size:44px;min-block-size:44px;
+ padding:2px 4px;border-radius:8px;text-decoration:none;color:inherit;overflow:hidden;
+}
+.precision-ui .tabloh-runtime-brand img{display:block;inline-size:clamp(72px,10vw,112px);block-size:auto;max-block-size:38px;object-fit:contain}
+.precision-ui :is(.auto-nav,.nav-compass.precision-nav-art){
+ position:relative;isolation:isolate;overflow:hidden;
+}
+.precision-ui .auto-nav{z-index:0}
+@media (orientation:portrait){
+ .precision-ui[data-runtime=drive] .runtime-bar.auto-status{
+  grid-template-columns:minmax(70px,.95fr) minmax(82px,1.1fr) 90px minmax(49px,.75fr);
+  grid-template-areas:"clock brand signals exit";
+ }
+ .precision-ui[data-runtime=drive] .tabloh-runtime-brand{grid-area:brand;min-inline-size:0}
+ .precision-ui[data-runtime=drive] .tabloh-runtime-brand img{inline-size:min(100%,96px)}
+ .precision-ui[data-runtime=drive] .auto-status>strong{
+  position:absolute!important;inline-size:1px!important;block-size:1px!important;margin:-1px!important;
+  padding:0!important;overflow:hidden!important;clip-path:inset(50%)!important;white-space:nowrap!important;
+ }
+ .precision-ui[data-runtime=drive] .auto-status>strong::before{display:none!important}
+}

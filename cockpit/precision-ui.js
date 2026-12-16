@@ -5,7 +5,14 @@ document.addEventListener('DOMContentLoaded',()=>queueMicrotask(()=>queueMicrota
  body.classList.add('precision-ui');
  const en=document.documentElement.lang==='en',say=(ar,enText)=>en?enText:ar,mode=body.dataset.runtime;
  const main=document.getElementById('cockpit'),bar=document.querySelector('.auto-status'),cluster=document.getElementById('autoCluster');
- bar.querySelector('strong').textContent=mode==='autohome'?(window.TablohAutoHomePrefs?.title()||'AutoHome'):'DRIVE MODE';
+ const runtimeTitle=bar.querySelector('strong');
+ runtimeTitle.textContent=mode==='autohome'?(window.TablohAutoHomePrefs?.title()||'AutoHome'):'DRIVE MODE';
+ if(!bar.querySelector('.tabloh-runtime-brand')){
+  const brand=document.createElement('a');brand.className='tabloh-runtime-brand';brand.href='../index.html#/home';
+  brand.setAttribute('aria-label',say('ع التابلوه','3al-Tabloh'));
+  const mark=document.createElement('img');mark.src='../assets/logo-horizontal.png';mark.alt=say('ع التابلوه','3al-Tabloh');
+  mark.width=112;mark.height=36;mark.decoding='async';brand.append(mark);runtimeTitle.before(brand);
+ }
  const dial=cluster.querySelector('.dial');
  if(dial){
   // Only the graduated bezel is decorative. The controller retains the live speed nodes.

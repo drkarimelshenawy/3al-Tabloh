@@ -156,3 +156,28 @@
  .precision-ui[data-runtime="drive"] { --cockpit-mode-icon: url("../assets/studio/drive-mode.png"); }
  .precision-ui[data-runtime="autohome"] { --cockpit-mode-icon: url("../assets/studio/autohome.png"); }
 }
+
+
+/* Pro Max 1.2.0 recovery: Drive Mode is a fixed dashboard, never a scrolling page. */
+body.sovereign-ui.precision-ui[data-runtime=drive]{
+ height:100dvh;min-height:0;max-height:100dvh;overflow:hidden;box-sizing:border-box;
+}
+body.sovereign-ui.precision-ui[data-runtime=drive] .automotive{
+ min-height:0;max-height:100%;overflow:hidden;
+}
+body.sovereign-ui.precision-ui[data-runtime=drive] .auto-stage{
+ min-height:0;max-height:100%;overflow:hidden;
+}
+body.sovereign-ui.precision-ui[data-runtime=drive] :is(.auto-nav,.nav-compass.precision-nav-art){
+ min-height:0;max-height:100%;overflow:hidden;isolation:isolate;
+}
+@media (orientation:portrait){
+ body.sovereign-ui.precision-ui[data-runtime=drive] .auto-stage{
+  grid-template-rows:minmax(0,1fr) 48px minmax(138px,22dvh)!important;
+ }
+}
+@media (orientation:portrait) and (max-height:720px){
+ body.sovereign-ui.precision-ui[data-runtime=drive] .auto-stage{
+  grid-template-rows:minmax(0,1fr) 48px minmax(126px,20dvh)!important;
+ }
+}
