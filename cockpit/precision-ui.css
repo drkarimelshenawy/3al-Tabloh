@@ -841,3 +841,34 @@ body.sovereign-ui.precision-ui[data-drive-skin=pearl] {
  }
  .precision-ui[data-runtime=drive] .auto-status>strong::before{display:none!important}
 }
+
+/* v1.2.1 / Drive Mode: one compact header and the original round mode mark.
+   Shared across every Drive skin; theme-specific colors remain untouched. */
+.precision-ui[data-runtime="drive"] .runtime-bar.auto-status{
+ grid-template-columns:minmax(0,1fr) 56px minmax(90px,auto) minmax(44px,1fr);
+ grid-template-areas:"clock brand signals exit";
+ grid-template-rows:minmax(0,1fr);
+ align-items:center;
+}
+.precision-ui[data-runtime="drive"] .tabloh-runtime-brand{
+ grid-area:brand;justify-self:center;inline-size:52px;block-size:52px;
+ min-inline-size:0;min-block-size:0;padding:2px;
+ border-radius:50%;background:center / contain no-repeat url("../assets/studio/drive-mode.png");
+}
+.precision-ui[data-runtime="drive"] .tabloh-runtime-brand img{visibility:hidden!important;inline-size:1px!important;block-size:1px!important}
+.precision-ui[data-runtime="drive"] .auto-status>strong{
+ position:absolute!important;inline-size:1px!important;block-size:1px!important;
+ margin:-1px!important;padding:0!important;overflow:hidden!important;
+ clip-path:inset(50%)!important;white-space:nowrap!important;
+}
+.precision-ui[data-runtime="drive"] .auto-status>strong::before{display:none!important}
+@media (orientation:portrait){
+ .precision-ui[data-runtime="drive"] .runtime-bar.auto-status{
+  grid-template-columns:minmax(0,1fr) 48px 90px minmax(44px,.8fr);
+  grid-template-areas:"clock brand signals exit";gap:3px;padding-inline:4px;
+ }
+ .precision-ui[data-runtime="drive"] .tabloh-runtime-brand{inline-size:46px;block-size:46px}
+}
+@media (orientation:landscape) and (max-height:520px){
+ .precision-ui[data-runtime="drive"] .tabloh-runtime-brand{inline-size:44px;block-size:44px}
+}
