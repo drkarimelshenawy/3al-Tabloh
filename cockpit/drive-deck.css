@@ -64,3 +64,17 @@ body.sovereign-ui.precision-ui[data-runtime=drive][data-pro-layout=hybrid] #cock
 body.sovereign-ui.precision-ui[data-runtime=drive][data-pro-layout=hybrid] #cockpit .auto-stage[data-deck][data-deck-guiding]:has(.has-next-turn)>.auto-nav{grid-row-end:-1!important}
 
 body.sovereign-ui.precision-ui[data-runtime=drive][data-pro-layout=hybrid] #cockpit .auto-stage[data-deck][data-deck-guiding] .drive-next-turn{top:auto!important;bottom:7px!important}
+
+/* Signature compositions: keep the companion and guidance in their existing grid rows. */
+@media(orientation:landscape){
+body.sovereign-ui.precision-ui[data-runtime=drive][data-pro-layout=hybrid][data-p7-theme=titanium] #cockpit .auto-stage[data-deck]{grid-template-columns:minmax(0,2fr) minmax(0,3fr)!important}
+body.sovereign-ui.precision-ui[data-runtime=drive][data-pro-layout=hybrid][data-p7-theme=neon-pulse] #cockpit .auto-stage[data-deck]{grid-template-areas:"companion cluster" "companion cluster" "switch cluster"!important;grid-template-columns:minmax(0,3fr) minmax(0,2fr)!important}
+body.sovereign-ui.precision-ui[data-runtime=drive][data-pro-layout=hybrid][data-p7-theme=crystal] #cockpit .auto-stage[data-deck]{grid-template-columns:minmax(0,1fr) minmax(0,2fr)!important}
+body.sovereign-ui.precision-ui[data-runtime=drive][data-pro-layout=hybrid][data-p7-theme=egyptian-gt] #cockpit .auto-stage[data-deck]{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}
+}
+@media(orientation:portrait){
+body.sovereign-ui.precision-ui[data-runtime=drive][data-pro-layout=hybrid][data-p7-theme=titanium] #cockpit .auto-stage[data-deck]{grid-template-rows:repeat(2,minmax(0,.65fr)) repeat(2,minmax(0,1fr)) 46px!important}
+body.sovereign-ui.precision-ui[data-runtime=drive][data-pro-layout=hybrid][data-p7-theme=neon-pulse] #cockpit .auto-stage[data-deck]{grid-template-rows:repeat(2,minmax(0,.75fr)) repeat(2,minmax(0,1fr)) 46px!important}
+body.sovereign-ui.precision-ui[data-runtime=drive][data-pro-layout=hybrid][data-p7-theme=crystal] #cockpit .auto-stage[data-deck]{grid-template-rows:repeat(2,minmax(0,.55fr)) repeat(2,minmax(0,1fr)) 46px!important}
+body.sovereign-ui.precision-ui[data-runtime=drive][data-pro-layout=hybrid][data-p7-theme=egyptian-gt] #cockpit .auto-stage[data-deck]{grid-template-rows:repeat(2,minmax(0,.85fr)) repeat(2,minmax(0,1fr)) 46px!important}
+}
