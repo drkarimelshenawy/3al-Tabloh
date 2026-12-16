@@ -62,7 +62,7 @@ test('existing records require two separate approvals, including confirmation of
   TablohDriveSession:require('../assets/google-drive-session.js'),TablohCore:{validateBackup:()=>clean},STORES,VER:6,APP_VERSION:'0.9.10.1',
   dataServices:{snapshot:async()=>existing,restore:async()=>{writes++}},
   T:(_,en)=>en,currentLang:'en',getSetting:async()=>null,uiGoogleProfile:null,
-  confirm:message=>{questions.push(message);return questions.length===1}
+  chatForget:async()=>{},confirm:message=>{questions.push(message);return questions.length===1}
  };
  const fn=vm.runInNewContext(source('applyBackupObject'),ctx);
  assert.equal(await fn(backup()),false);
