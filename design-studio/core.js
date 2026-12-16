@@ -147,12 +147,12 @@
    crystal:freeze({layout:'navigation',gauge:'crystal',background:'horizon'}),'egyptian-gt':freeze({layout:'hybrid',gauge:'egyptian-gt',background:'mountain'})
   }),
   autohome:freeze({
-   'cm-aurora':freeze({layout:'smart',clock:'digital',background:'gradient'}),'cm-alpine':freeze({layout:'classic',clock:'analog',background:'mountain'}),
-   'cm-lagoon':freeze({layout:'carmate',clock:'dual',background:'horizon'}),'cm-app-copper':freeze({layout:'minimal',clock:'retro',background:'carbon'}),
-   'cm-app-carmate':freeze({layout:'apps',clock:'digital',background:'road'}),'cm-pitlane':freeze({layout:'smart',clock:'sport',background:'road'}),
-   'cm-app-rose':freeze({layout:'classic',clock:'large',background:'gradient'}),'cm-terracotta':freeze({layout:'carmate',clock:'analog',background:'mountain'}),
-   titanium:freeze({layout:'smart',clock:'analog',background:'carbon'}),'neon-pulse':freeze({layout:'apps',clock:'sport',background:'ambient'}),
-   crystal:freeze({layout:'minimal',clock:'dual',background:'horizon'}),'egyptian-gt':freeze({layout:'carmate',clock:'luxury',background:'mountain'})
+   'cm-aurora':freeze({layout:'carmate',clock:'digital',background:'gradient'}),'cm-alpine':freeze({layout:'carmate',clock:'analog',background:'mountain'}),
+   'cm-lagoon':freeze({layout:'carmate',clock:'dual',background:'horizon'}),'cm-app-copper':freeze({layout:'carmate',clock:'retro',background:'carbon'}),
+   'cm-app-carmate':freeze({layout:'carmate',clock:'digital',background:'road'}),'cm-pitlane':freeze({layout:'carmate',clock:'sport',background:'road'}),
+   'cm-app-rose':freeze({layout:'carmate',clock:'large',background:'gradient'}),'cm-terracotta':freeze({layout:'carmate',clock:'analog',background:'mountain'}),
+   titanium:freeze({layout:'carmate',clock:'analog',background:'carbon'}),'neon-pulse':freeze({layout:'carmate',clock:'sport',background:'ambient'}),
+   crystal:freeze({layout:'carmate',clock:'dual',background:'horizon'}),'egyptian-gt':freeze({layout:'carmate',clock:'luxury',background:'mountain'})
   })
  });
  const composition=(surface,theme)=>Object.hasOwn(compositions,surface)&&Object.hasOwn(compositions[surface],theme)?compositions[surface][theme]:null;
