@@ -1,4 +1,4 @@
-name: Pro Max 1.1.7 signed QA APK
+name: Pro Max 1.2.0 signed QA APK
 on:
   push:
     branches: [feat/altabloh-promax]
@@ -41,7 +41,7 @@ jobs:
       - name: Verify and build Android bundle
         run: |
           set -euo pipefail
-          test "$(node -p 'require("./package.json").version')" = 1.1.7
+          test "$(node -p 'require("./package.json").version')" = 1.2.0
           test "$(node -p 'require("./capacitor.config.json").appId')" = com.altabloh.app
           npm ci --no-audit --no-fund
           npm run build
@@ -86,7 +86,7 @@ jobs:
           printf '%s' "$KEYSTORE_B64" | base64 --decode > "$KS"
           mkdir -p verified-apk
           INPUT=android/app/build/outputs/apk/release/app-release-unsigned.apk
-          APK=verified-apk/AlTabloh-1.1.7-QA-signed.apk
+          APK=verified-apk/AlTabloh-1.2.0-QA-signed.apk
           test -s "$INPUT"
           zipalign -P 16 -f 4 "$INPUT" "$RUNNER_TEMP/aligned.apk"
           apksigner sign --ks "$KS" --ks-key-alias "$KEY_ALIAS" --ks-pass env:KS_PASS --key-pass env:KEY_PASS --v2-signing-enabled true --v3-signing-enabled true --out "$APK" "$RUNNER_TEMP/aligned.apk"
@@ -97,15 +97,15 @@ jobs:
           zipalign -c -P 16 4 "$APK"
           unzip -tq "$APK"
           aapt dump badging "$APK" > verified-apk/badging.txt
-          grep -F "package: name='com.altabloh.app' versionCode='1010700' versionName='1.1.7'" verified-apk/badging.txt
+          grep -F "package: name='com.altabloh.app' versionCode='1020000' versionName='1.2.0'" verified-apk/badging.txt
           if grep -q 'application-debuggable' verified-apk/badging.txt; then exit 1; fi
-          (cd verified-apk && sha256sum AlTabloh-1.1.7-QA-signed.apk > SHA256SUMS)
+          (cd verified-apk && sha256sum AlTabloh-1.2.0-QA-signed.apk > SHA256SUMS)
           printf '%s\n' "$GITHUB_SHA" > verified-apk/SOURCE-COMMIT.txt
           stat -c 'APK bytes: %s' "$APK"
       - name: Upload temporary QA download only
         uses: actions/upload-artifact@v4
         with:
-          name: AlTabloh-1.1.7-ProMax-QA-signed
+          name: AlTabloh-1.2.0-ProMax-QA-signed
           path: verified-apk/
           if-no-files-found: error
           retention-days: 1
