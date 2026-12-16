@@ -194,3 +194,35 @@ html.dark .settings-about .about-developer-art .about-developer-dark {display:bl
  min-height:44px;max-width:100%;display:inline-flex;align-items:center;color:var(--info-muted);
  font-size:.81rem;text-underline-offset:.19em;padding-inline:2px;
 }
+
+
+/* Settings navigation: responsive groups, searchable rows, and consistent control geometry. */
+.settings-home.settings-organized{width:min(100%,960px);gap:14px}
+.settings-home .settings-category-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
+.settings-home .settings-category-grid>.settings-group{min-inline-size:0}
+.settings-home .settings-search-box{display:grid;grid-template-columns:22px minmax(0,1fr);align-items:center;gap:8px;margin:8px 0 0;padding:0 12px;min-height:48px;border:1px solid var(--set-line);border-radius:12px;background:var(--set-surface);color:var(--set-muted)}
+.settings-home .settings-search-box input{width:100%;min-width:0;min-height:46px;margin:0;padding:5px 0;border:0;background:transparent;color:var(--set-text);font:inherit;box-shadow:none}
+.settings-home .settings-search-box:focus-within{outline:2px solid var(--set-accent);outline-offset:1px}
+.settings-home .settings-search-box input:focus{outline:none}
+.settings-home .settings-search-box span{font-size:24px;line-height:1}
+.settings-home .settings-search-empty{padding:18px;color:var(--set-muted);text-align:center}
+.settings-home :is(.settings-tile,.settings-group,.settings-search-empty)[hidden]{display:none!important}
+.settings-home .settings-group-rows>.settings-tile{min-height:64px;grid-template-columns:40px minmax(0,1fr) 17px;gap:10px;padding:9px 12px}
+.settings-home .settings-tile>b{inline-size:40px;block-size:40px}
+.settings-home .settings-group-rows>.settings-tile strong{font-size:.94rem}
+@media(min-width:720px) and (orientation:landscape){.settings-home .settings-category-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}}
+:root[data-p7-surface=app] .settings-organized{
+ --set-surface:var(--p7-surface);--set-text:var(--p7-ink);--set-muted:var(--p7-muted);--set-line:var(--p7-edge);
+ --set-tint:color-mix(in srgb,var(--p7-accent) 10%,var(--p7-surface));--set-accent:var(--p7-accent);
+}
+/* Drawer and form sheets share the same card family without touching form handlers. */
+.navigation-drawer .drawer-group-title{font-size:.76rem;line-height:1.4;font-weight:700;color:var(--gpro-muted,#587080);margin:8px 9px 4px}
+.navigation-drawer .drawer-links{gap:4px}
+.navigation-drawer .drawer-links button{border:1px solid transparent;border-radius:11px}
+.navigation-drawer .drawer-links button:focus-visible{outline:2px solid var(--gpro-accent,#b96419);outline-offset:-2px}
+.navigation-drawer .drawer-links button:hover{border-color:var(--gpro-border,#dbe5ef)}
+.sheet-shade .bottom-sheet:not(.maint-record-sheet){border-start-start-radius:20px;border-start-end-radius:20px}
+.sheet-shade .bottom-sheet:not(.maint-record-sheet)>.sheet-head{gap:10px;border-block-end:1px solid var(--gpro-border,#dbe5ef);padding-block-end:10px}
+.sheet-shade .bottom-sheet>.sheet-head h2{min-inline-size:0;overflow-wrap:anywhere;line-height:1.35}
+.sheet-shade .bottom-sheet>.sheet-head .sheet-close{flex:none;min-width:44px;min-height:44px;border-radius:12px}
+.sheet-shade .bottom-sheet .sheet-form :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea){min-inline-size:0;max-inline-size:100%;border-radius:10px}

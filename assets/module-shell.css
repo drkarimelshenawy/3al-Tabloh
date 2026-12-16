@@ -81,3 +81,24 @@ html[data-app-theme] body:not([data-layout]) main :is(button.primary,button.seco
   }
   .main-landscape #metrics { grid-column: 1 / -1; }
 }
+
+
+/* Common standalone/embedded list and form surfaces; exclude the driving stage. */
+html[data-app-theme] body:not([data-runtime]):not([data-layout]) main{
+ --module-active:var(--module-accent,#2878a8);
+ color:var(--module-text);
+}
+html[data-app-theme] body:not([data-runtime]):not([data-layout]) main :is(.panel,.section,.card,.info){
+ min-inline-size:0;box-sizing:border-box;
+}
+html[data-app-theme] body:not([data-runtime]):not([data-layout]) main :is(.panel,.section,.card,.info) :is(h2,h3){
+ line-height:1.4;overflow-wrap:anywhere;
+}
+html[data-app-theme] body:not([data-runtime]):not([data-layout]) main :is(button,select,input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea){
+ max-inline-size:100%;box-sizing:border-box;
+}
+html[data-app-theme] body:not([data-runtime]):not([data-layout]) main :is(button.primary,button.secondary,select,input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color])){
+ min-block-size:44px;border-radius:10px;
+}
+html[data-app-theme] body:not([data-runtime]):not([data-layout]) main :is(.panel,.section,.card,.info)>header{min-inline-size:0}
+:root[data-p7-surface=app]{--module-bg:var(--p7-bg);--module-card:var(--p7-surface);--module-text:var(--p7-ink);--module-border:var(--p7-edge);--module-accent:var(--p7-accent)}

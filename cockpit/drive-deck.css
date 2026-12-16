@@ -78,3 +78,28 @@ body.sovereign-ui.precision-ui[data-runtime=drive][data-pro-layout=hybrid][data-
 body.sovereign-ui.precision-ui[data-runtime=drive][data-pro-layout=hybrid][data-p7-theme=crystal] #cockpit .auto-stage[data-deck]{grid-template-rows:repeat(2,minmax(0,.55fr)) repeat(2,minmax(0,1fr)) 46px!important}
 body.sovereign-ui.precision-ui[data-runtime=drive][data-pro-layout=hybrid][data-p7-theme=egyptian-gt] #cockpit .auto-stage[data-deck]{grid-template-rows:repeat(2,minmax(0,.85fr)) repeat(2,minmax(0,1fr)) 46px!important}
 }
+
+/* Touring and Crystal are map-led compositions with fully legible primary instruments. */
+@media(orientation:landscape){
+ body.sovereign-ui.precision-ui[data-runtime=drive][data-pro-layout=hybrid][data-p7-theme=horizon-touring] #cockpit .auto-stage[data-deck]{
+  grid-template-areas:"companion cluster" "companion cluster" "switch cluster"!important;
+  grid-template-columns:minmax(0,7fr) minmax(0,3fr)!important;
+ }
+}
+@media(orientation:portrait){
+ body.sovereign-ui.precision-ui[data-runtime=drive][data-pro-layout=hybrid]:is([data-p7-theme=crystal],[data-p7-theme=horizon-touring]) #cockpit .auto-stage[data-deck=navigation]{
+  grid-template-areas:"companion" "companion" "cluster" "cluster" "switch"!important;
+  grid-template-rows:repeat(2,minmax(0,1fr)) repeat(2,minmax(0,.65fr)) 46px!important;
+ }
+ body.sovereign-ui.precision-ui[data-runtime=drive][data-pro-layout=hybrid][data-p7-theme=horizon-touring] #cockpit .auto-stage[data-deck=navigation]{
+  grid-template-rows:repeat(2,minmax(0,1fr)) repeat(2,minmax(0,.55fr)) 46px!important;
+ }
+}
+.deck-face[data-design=horizon-touring] .deck-digits{font-weight:770;font-size:72px;font-variant-numeric:tabular-nums}
+.deck-face[data-design=horizon-touring] .deck-scale{font-size:12px}
+/* The map starts at row one in these two portraits. Do not extend it across the speedometer. */
+@media(orientation:portrait){
+ body.sovereign-ui.precision-ui[data-runtime=drive][data-pro-layout=hybrid]:is([data-p7-theme=crystal],[data-p7-theme=horizon-touring]) #cockpit .auto-stage[data-deck=navigation][data-deck-guiding]:has(.has-next-turn)>.auto-nav{
+  grid-row-end:3!important;
+ }
+}

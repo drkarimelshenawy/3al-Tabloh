@@ -516,3 +516,11 @@ body.precision-ui[data-p7-surface=drive][data-pro-layout=hybrid]:is([data-p7-the
  body.precision-ui[data-p7-surface=drive][data-pro-layout=hybrid]:is([data-p7-theme=titanium],[data-p7-theme=neon-pulse],[data-p7-theme=crystal],[data-p7-theme=egyptian-gt]) #cockpit .auto-stage>.auto-cluster .hero-tile>.cyber-instruments{grid-area:1/2!important;width:100%;min-width:0}
  body.precision-ui[data-p7-surface=drive][data-pro-layout=hybrid]:is([data-p7-theme=titanium],[data-p7-theme=neon-pulse],[data-p7-theme=crystal],[data-p7-theme=egyptian-gt]) #cockpit .auto-stage>.auto-cluster .hero-tile>.drive-speed-source-shortcut{grid-area:2/2!important}
 }
+
+/* Touring: quieter navigation-oriented panels, not an additional palette-only variant. */
+body[data-p7-theme=horizon-touring][data-p7-surface] #cockpit :is(.auto-stage>.precision-home-clock,.auto-stage>.auto-vehicle,.auto-stage>.auto-media,.auto-cluster):not(.autohome-slot-custom){
+ border-radius:16px!important;
+ background-color:var(--p7-surface)!important;
+ border-color:var(--p7-edge)!important;
+}
+body[data-p7-theme=horizon-touring][data-p7-surface] :is(.precision-home-clock #time,.hero-tile .dial-inner b){font-variant-numeric:tabular-nums;font-weight:750;letter-spacing:-.03em}

@@ -147,8 +147,8 @@
    'cm-app-carmate':freeze({layout:'navigation',gauge:'digital',background:'road'}),'cm-pitlane':freeze({layout:'focus',gauge:'linear',background:'road'}),
    'cm-app-rose':freeze({layout:'digital',gauge:'ring',background:'gradient'}),'cm-terracotta':freeze({layout:'hybrid',gauge:'analog',background:'mountain'}),
    titanium:freeze({layout:'hybrid',gauge:'theme',background:'carbon'}),'neon-pulse':freeze({layout:'hybrid',gauge:'theme',background:'ambient'}),
-   crystal:freeze({layout:'navigation',gauge:'crystal',background:'none'}),'egyptian-gt':freeze({layout:'hybrid',gauge:'theme',background:'mountain'}),
-   'horizon-touring':freeze({layout:'navigation',gauge:'pro-digital',background:'horizon'})
+   crystal:freeze({layout:'hybrid',gauge:'theme',background:'none'}),'egyptian-gt':freeze({layout:'hybrid',gauge:'theme',background:'mountain'}),
+   'horizon-touring':freeze({layout:'hybrid',gauge:'theme',background:'horizon'})
   }),
   autohome:freeze({
    'cm-aurora':freeze({layout:'carmate',clock:'digital',background:'gradient'}),'cm-alpine':freeze({layout:'carmate',clock:'analog',background:'mountain'}),

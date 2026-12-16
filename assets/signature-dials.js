@@ -2,7 +2,7 @@
 (function(root){
  'use strict';
  const doc=root.document;
- const designs=['titanium','neon-pulse','crystal','egyptian-gt'];
+ const designs=['titanium','neon-pulse','crystal','egyptian-gt','horizon-touring'];
  const ns='http://www.w3.org/2000/svg';
  function svg(parent,type,attrs,label){
   const node=doc.createElementNS(ns,type);
@@ -16,6 +16,17 @@
   old?.remove();
   const el=svg(dial,'svg',{viewBox:'0 0 320 320',class:'deck-face',role:'img','data-design':theme});
   const bar=theme==='neon-pulse',gt=theme==='egyptian-gt',glass=theme==='crystal';
+  // Touring prioritizes a large numeric reading and a horizontal speed scale.
+  // Segments represent 10 km/h each, not an invented speed limit.
+  if(theme==='horizon-touring'){
+   svg(el,'rect',{x:17,y:50,width:286,height:220,rx:26,fill:'none',stroke:'currentColor',opacity:.18});
+   svg(el,'text',{x:160,y:83,class:'deck-source'},'');
+   svg(el,'text',{x:160,y:166,class:'deck-digits'},'—');
+   svg(el,'text',{x:160,y:193,class:'deck-unit'},'km/h');
+   for(let i=0;i<20;i++)svg(el,'rect',{class:'deck-tour-segment',x:28+i*13.3,y:215,width:10.3,height:13,rx:2,fill:'var(--p7-accent)',opacity:.15});
+   for(let i=0;i<=4;i++)svg(el,'text',{class:'deck-scale',x:32+i*64,y:251},String(i*50));
+   return el
+  }
   const point=(i,r)=>{const a=(135+i*2.7)*Math.PI/180;return [160+r*Math.cos(a),160+r*Math.sin(a)]};
   const path=r=>'M'+point(0,r)+'A'+r+' '+r+' 0 1 1 '+point(100,r);
   const rail=bar?'M22 211L88 89H298':path(137);
@@ -83,6 +94,10 @@
   el.setAttribute('aria-label',valid?Math.round(n)+' '+(ar?'كم/س':'km/h')+' '+source:(ar?'السرعة غير متاحة':'Speed unavailable'));
   el.querySelector('.deck-digits').textContent=valid?String(Math.round(n)):'—';
   el.querySelector('.deck-source').textContent=valid?source:(ar?'بانتظار السرعة':'NO SIGNAL');
+  if(el.dataset.design==='horizon-touring'){
+   el.querySelectorAll('.deck-tour-segment').forEach((segment,i)=>segment.setAttribute('opacity',valid&&i<Math.floor(n/10)?1:.15));
+   return
+  }
   if(el.dataset.design==='crystal'){
    el.querySelectorAll('.deck-facet').forEach((facet,i)=>facet.setAttribute('opacity',valid&&i%20<Math.round(Math.round(n)/10)?1:.16));
    return
