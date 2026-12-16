@@ -12,7 +12,7 @@
   const advanced=sections.get('theme').body;
   queueMicrotask(()=>{
    const sets=[
-    [t('التصميمات الكلاسيكية','Classic designs'),'.cockpit-theme-choices,.cockpit-gauge-options'],
+    [t('أشكال العدادات','Gauge styles'),'.cockpit-gauge-options'],
     [t('النهار والليل تلقائيًا','Automatic day and night'),'.cockpit-adaptive-appearance']
    ];
    for(const [title,selector] of sets){
@@ -101,9 +101,15 @@
     note.textContent=err.message==='profile-conflict'?t('تغيّر التصميم المحفوظ. ألغِ وأعد الفتح.','Design changed. Cancel and reopen.'):t('تعذّر الحفظ','Save failed')
    }
   },'live-save');
+  const reset=button(t('إعادة ضبط','Reset'),()=>{
+   if(!guard())return;
+   const identity=studio.featured.includes(draft.theme)?draft.theme:studio.featured[0];
+   draft=studio.normalize({...studio.defaults,surface:mode,theme:identity,display:'dark-blue',date:true,...studio.composition(mode,identity)});
+   comparing=false;preview();choices()
+  });
   const cancel=button(t('إلغاء','Cancel'),()=>finish(true));
-  const load=button(t('المحفوظ','Saved'),()=>{if(guard()&&tx.saved){draft=tx.saved;archive=!studio.featured.includes(draft.theme);comparing=false;preview();choices()}});
-  bar.append(title,category,load);footer.append(cancel,compare,save);
+  const load=button(t('المحفوظ','Saved'),()=>{if(guard()&&tx.saved){draft=tx.saved;comparing=false;preview();choices()}});
+  bar.append(title,category,load);footer.append(cancel,reset,compare,save);
   const expand=button(t('ملء الشاشة','Full screen'),()=>full(!dialog.hasAttribute('data-full')),'live-expand');
   const tools=el('div','live-tools');tools.append(note,expand);
   const scale=el('div','live-ruler');scale.setAttribute('aria-hidden','true');
@@ -115,7 +121,7 @@
    expand.setAttribute('aria-expanded',String(enabled));
    if(!enabled)size()
   }
-  let tx=null,draft,field,comparing=false,archive=false,observer,timer;
+  let tx=null,draft,field,comparing=false,observer,timer;
   const allowed=()=>!doc.hidden&&doc.body.dataset.drivingSafety!=='active'&&
    (drive?root.TablohCockpitLayout:root.TablohProHomeAppearance)?.canEdit?.()===true;
   const refresh=()=>doc.dispatchEvent(new CustomEvent('tabloh-p7-appearance-changed',{detail:{surface:mode}}));
@@ -155,13 +161,13 @@
    dialog.style.setProperty('--tone',p?studio.resolve({...p,display:'dark-blue'},true).accent:'#94ebdb')
   }
   function position(){
-   const values=field==='theme'&&archive?Object.keys(studio.themes):options[field];
+   const values=options[field];
    const value=values.indexOf(draft[field]);
    scale.style.setProperty('--progress',Math.max(0,value)*100/(values.length-1)+'%')
   }
   function choices(){
    list.replaceChildren();
-   const values=field==='theme'&&archive?Object.keys(studio.themes):options[field];
+   const values=options[field];
    for(const value of values){
     const item=button(name(field,value),()=>{
      if(!guard())return;
@@ -175,7 +181,7 @@
     }
     list.append(item)
    }
-   if(field==='theme')list.append(button(archive?t('المختارة','Featured'):t('كل الثيمات','All themes'),()=>{archive=!archive;choices()}));
+
    list.scrollTop=0;
    list.querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest'});position()
   }
@@ -195,7 +201,7 @@
    if(!tx){msg.textContent=t('التخصيص متاح بعد التوقف','Customize when parked');return}
    const initial=studio.normalize({surface:mode,layout:drive?'hybrid':'carmate',theme:'titanium',display:'dark-blue',clock:'analog',date:true,...(studio.composition?.(mode,'titanium')||{})});
    draft=tx.original||tx.saved||(drive?root.TablohAppearanceIntegration.previewLegacy(root.localStorage,mode,initial).appearance:initial);
-   archive=!studio.featured.includes(draft.theme);comparing=false;load.hidden=!tx.saved;
+   comparing=false;load.hidden=!tx.saved;
    panel.open=false;doc.body.dataset.liveDesign=mode;
    dialog.showModal();size();tab(k);preview();
    if(!tx)return;
@@ -209,3 +215,4 @@
   root.addEventListener('pagehide',()=>{if(tx)finish(false)})
  }
 })(window);
+

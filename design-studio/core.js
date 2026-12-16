@@ -3,8 +3,9 @@
  'use strict';
  const freeze=Object.freeze;
  // CarMate reference-derived, Tabloh-native palettes; no foreign executable code.
- const featured=freeze(["cm-aurora","cm-alpine","cm-lagoon","cm-app-copper","cm-app-carmate","cm-pitlane","cm-app-rose","cm-terracotta","titanium","neon-pulse","crystal","egyptian-gt"]);
+ const featured=freeze(["titanium","neon-pulse","crystal","egyptian-gt","horizon-touring"]);
  const themes=freeze({
+  'horizon-touring':freeze({ar:'هورايزون تورينج',en:'Horizon Touring',accent:'#80e5cb',radius:16,face:'digital',style:'minimal'}),
   titanium:freeze({ar:'تيتانيوم',en:'Titanium',accent:'#c3daf3',radius:10,face:'analog',style:'signature'}),
   'neon-pulse':freeze({ar:'نبض النيون',en:'Neon Pulse',accent:'#3dfada',radius:6,face:'linear',style:'motorsport'}),
   crystal:freeze({ar:'كريستال',en:'Crystal',accent:'#9ee8ff',radius:26,face:'ring',style:'future'}),
@@ -48,6 +49,7 @@
   "cm-terracotta":freeze({ar:"كار ميت — طيني",en:"CarMate — Terracotta",accent:'#f5c095',radius:18,face:'analog',style:'signature'}),
   "cm-violet":freeze({ar:"كار ميت — بنفسجي",en:"CarMate — Violet",accent:'#d5b1ff',radius:22,face:'ring',style:'signature'})});
  const palettes=freeze({
+ 'horizon-touring':freeze(['#0b2026','#18363c','#e3f2ef','#f7fcfa']),
  titanium:freeze(['#10151d','#232d38','#e1e8ef','#f7f9fc']),
  'neon-pulse':freeze(['#08091c','#191634','#eeebff','#fcfaff']),
  crystal:freeze(['#0b2540','#173f58','#dff5fc','#f6fdff']),
@@ -92,6 +94,7 @@
   "cm-violet":freeze(['#2a1e3e','#3a284f','#ece4f9','#faf6ff'])
  });
  const lightAccents=freeze({
+ 'horizon-touring':'#126b58',
  titanium:'#314b63','neon-pulse':'#5c2197',crystal:'#03587a','egyptian-gt':'#824b0a',
   signature:'#1262b3',luxury:'#856018',motorsport:'#b02923',future:'#087485',minimal:'#505e77',retro:'#805814',
   ocean:'#125d93',emerald:'#116c4a',titanium:'#4d6578',amber:'#85590d',red:'#a92c31',graphite:'#52606e',sand:'#725629',
@@ -144,7 +147,8 @@
    'cm-app-carmate':freeze({layout:'navigation',gauge:'digital',background:'road'}),'cm-pitlane':freeze({layout:'focus',gauge:'linear',background:'road'}),
    'cm-app-rose':freeze({layout:'digital',gauge:'ring',background:'gradient'}),'cm-terracotta':freeze({layout:'hybrid',gauge:'analog',background:'mountain'}),
    titanium:freeze({layout:'hybrid',gauge:'theme',background:'carbon'}),'neon-pulse':freeze({layout:'hybrid',gauge:'theme',background:'ambient'}),
-   crystal:freeze({layout:'hybrid',gauge:'theme',background:'horizon'}),'egyptian-gt':freeze({layout:'hybrid',gauge:'theme',background:'mountain'})
+   crystal:freeze({layout:'navigation',gauge:'crystal',background:'none'}),'egyptian-gt':freeze({layout:'hybrid',gauge:'theme',background:'mountain'}),
+   'horizon-touring':freeze({layout:'navigation',gauge:'pro-digital',background:'horizon'})
   }),
   autohome:freeze({
    'cm-aurora':freeze({layout:'carmate',clock:'digital',background:'gradient'}),'cm-alpine':freeze({layout:'carmate',clock:'analog',background:'mountain'}),
@@ -152,7 +156,8 @@
    'cm-app-carmate':freeze({layout:'carmate',clock:'digital',background:'road'}),'cm-pitlane':freeze({layout:'carmate',clock:'sport',background:'road'}),
    'cm-app-rose':freeze({layout:'carmate',clock:'large',background:'gradient'}),'cm-terracotta':freeze({layout:'carmate',clock:'analog',background:'mountain'}),
    titanium:freeze({layout:'carmate',clock:'analog',background:'carbon'}),'neon-pulse':freeze({layout:'carmate',clock:'sport',background:'ambient'}),
-   crystal:freeze({layout:'carmate',clock:'dual',background:'horizon'}),'egyptian-gt':freeze({layout:'carmate',clock:'luxury',background:'mountain'})
+   crystal:freeze({layout:'carmate',clock:'minimal',background:'none'}),'egyptian-gt':freeze({layout:'carmate',clock:'luxury',background:'mountain'}),
+   'horizon-touring':freeze({layout:'carmate',clock:'dual',background:'horizon'})
   })
  });
  const composition=(surface,theme)=>Object.hasOwn(compositions,surface)&&Object.hasOwn(compositions[surface],theme)?compositions[surface][theme]:null;
@@ -188,9 +193,10 @@
   try{const raw=storage?.getItem(key);if(raw)saved=normalize(JSON.parse(raw));}catch{}
   return freeze({get:()=>saved,preview:()=>draft||saved,begin(){draft=saved;return draft},change(patch){if(!draft)throw Error('no-draft');draft=normalize({...draft,...object(patch)});return draft},cancel(){draft=null;return saved},save(){if(!draft)throw Error('no-draft');if(!storage)throw Error('storage-unavailable');storage.setItem(key,JSON.stringify(draft));saved=draft;draft=null;return saved}});
  }
- const packages=freeze({luxury:freeze({theme:'luxury',gauge:'analog',clock:'analog',background:'gradient'}),sport:freeze({theme:'motorsport',gauge:'linear',clock:'digital',background:'road'}),digital:freeze({theme:'future',gauge:'digital',clock:'digital',background:'gradient'}),minimal:freeze({theme:'minimal',gauge:'minimal',clock:'large',background:'none',reducedMotion:true}),motorcycle:freeze({vehicle:'motorcycle',gauge:'motorcycle',clock:'digital'})});
+ const packages=freeze({luxury:freeze({theme:'titanium',gauge:'analog',clock:'analog',background:'gradient'}),sport:freeze({theme:'egyptian-gt',gauge:'linear',clock:'digital',background:'road'}),digital:freeze({theme:'neon-pulse',gauge:'digital',clock:'digital',background:'gradient'}),minimal:freeze({theme:'crystal',gauge:'minimal',clock:'large',background:'none',reducedMotion:true}),motorcycle:freeze({vehicle:'motorcycle',gauge:'motorcycle',clock:'digital'})});
  function applyPackage(current,id){if(!own(packages,id))throw Error('unknown-preset');return normalize({...normalize(current),...packages[id]})}
  function exportPreset(raw){return JSON.stringify({format:'tabloh-visual-preset',version:1,appearance:normalize(raw)})}
  function importPreset(raw){if(typeof raw!=='string'||raw.length>8192)throw Error('invalid-size');const x=JSON.parse(raw);if(x?.format!=='tabloh-visual-preset'||x.version!==1||x.appearance?.version!==1||typeof x.appearance!=='object'||Array.isArray(x.appearance))throw Error('unsupported-preset');return normalize(x.appearance)}
  return freeze({featured,themes,modes,gauges,rpmFaces,speedometerNames,clocks,layouts,compositions,composition,vehicles,views,colors,variants,backgrounds,standbys,performance,defaults,normalize,resolve,store,packages,applyPackage,exportPreset,importPreset,key});
 })();if(typeof module==='object'&&module.exports)module.exports=api;else root.TablohDesignStudio=api;})(typeof globalThis==='object'?globalThis:this);
+

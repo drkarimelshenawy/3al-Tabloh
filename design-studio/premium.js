@@ -61,11 +61,11 @@
   function gallery() {
     const {p,tr,name,choose,dark,demo}=state;
     const more=by('theme-archive');
-    more.hidden=active!=='theme';
+    more.hidden=true;more.checked=false;
     more.onchange=gallery;
     by('theme-archive-label').hidden=more.hidden;
     by('theme-archive-text').textContent=tr('إظهار باقي التصميمات · تحت التطوير','Include remaining designs · in development');
-    const values={theme:more.checked?Object.keys(C.themes):C.featured,gauge:C.gauges,rpmFace:C.rpmFaces,technicalFace:I.faces,clock:C.clocks,standby:C.standbys,background:C.backgrounds}[active];
+    const values={theme:C.featured,gauge:C.gauges,rpmFace:C.rpmFaces,technicalFace:I.faces,clock:C.clocks,standby:C.standbys,background:C.backgrounds}[active];
     const labelKey=active==='rpmFace'?'gauge':active;
     const query=by('gallery-search').value.trim().toLowerCase();
     const matches=values.filter(x=>name(labelKey,x).toLowerCase().includes(query)||x.includes(query));
@@ -202,3 +202,4 @@
   }
   root.TablohPremium=Object.freeze({render,standby});
 })(window);
+

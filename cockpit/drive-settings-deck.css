@@ -118,3 +118,25 @@ body.precision-ui[data-runtime] .automotive > #driveLauncherPanel.runtime-menu[o
 body.precision-ui[data-runtime] .auto-stage .cockpit-v4-map-card{
  isolation:isolate;
 }
+
+
+/* Category cards: distinct hierarchy, large touch targets and no duplicate navigation. */
+#driveLauncherPanel .settings-deck-rail{display:grid;align-content:start;gap:7px}
+#driveLauncherPanel .settings-deck-shell .settings-deck-item{
+ grid-template-columns:32px minmax(0,1fr) 9px;min-block-size:62px;padding:9px 10px;
+ border:1px solid var(--cm-line,#3e5b70);border-radius:12px;background:var(--cm-control,#142b3d);
+}
+#driveLauncherPanel .settings-deck-copy{display:grid;gap:3px;min-inline-size:0}
+#driveLauncherPanel .settings-deck-copy strong{font-weight:650;line-height:1.35}
+#driveLauncherPanel .settings-deck-copy small{font-size:.73rem;color:var(--cm-muted,#a8bdcc);line-height:1.35}
+#driveLauncherPanel .settings-deck-shell .settings-deck-item svg{
+ inline-size:32px;block-size:32px;padding:6px;box-sizing:border-box;
+ background:color-mix(in srgb,var(--cm-accent,#e7c78d) 13%,transparent);border-radius:9px;
+}
+#driveLauncherPanel .settings-deck-shell .settings-deck-item[aria-current=true]{
+ border-color:var(--cm-accent,#e7c78d);background:var(--cm-active,#213a4c);
+}
+#driveLauncherPanel .settings-deck-shell .settings-deck-row{
+ border:1px solid var(--cm-line,#3e5b70);border-radius:10px;min-block-size:48px;background:var(--cm-control,#142b3d);
+}
+#driveLauncherPanel .live-search{inline-size:100%;min-inline-size:0;min-block-size:44px;box-sizing:border-box}

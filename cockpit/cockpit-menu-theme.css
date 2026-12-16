@@ -94,3 +94,23 @@ body.sovereign-ui.precision-ui[data-runtime][data-drive-skin=pearl]:not([data-co
  --cm-accent:var(--instrument,#126fa0);--cm-base:#e1eef5;--cm-tile:#fff;
  --cm-text:#142e42;--cm-muted:#3e596a;--cm-line:#98afbf;
 }
+
+
+/* Shared identity tokens for cockpit sheets and controls. Map content is excluded. */
+body.sovereign-ui.precision-ui[data-runtime][data-p7-theme]{
+ --cm-text:var(--p7-ink);--cm-muted:var(--p7-muted);--cm-accent:var(--p7-accent);
+ --cm-base:var(--p7-bg);--cm-tile:var(--p7-surface);--cm-sheet:var(--p7-bg);--cm-header:var(--p7-surface);
+ --cm-ink:var(--p7-ink);--cm-control:var(--p7-surface);
+ --cm-line:color-mix(in srgb,var(--p7-ink) 22%,var(--p7-surface));
+ --cm-active:color-mix(in srgb,var(--p7-accent) 16%,var(--p7-surface));
+ --cm-panel:var(--p7-bg);
+}
+body.sovereign-ui.precision-ui[data-runtime] :is(.automotive>details.runtime-menu[open]:not(.tabloh-map-expanded),.precision-action-dialog,.smart-media-dialog){
+ border-radius:16px;
+}
+body.sovereign-ui.precision-ui[data-runtime] #driveAppsPanel .drive-app-button{
+ border:1px solid var(--cm-line);border-radius:12px;background:var(--cm-control);
+}
+body.sovereign-ui.precision-ui[data-runtime] #driveAppsPanel .drive-app-button:focus-visible{
+ outline:2px solid var(--cm-accent);outline-offset:2px;
+}

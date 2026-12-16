@@ -47,9 +47,23 @@ function init(){
   ['media','الميديا','Media'],['hidden','التطبيقات المخفية','Hidden apps'],
   ['home','الواجهة الرئيسية','Home screen'],['safety','سلامة القيادة','Driving safety'],['shortcut','الاختصار والجولة','Shortcut and setup guide']
  ];
+ const descriptions={
+  visual:['الثيم والتوزيع والبطاقات والعدادات','Themes, layout, cards and gauges'],
+  vehicle:['اختيار المركبة وبيانات الجراج','Vehicle selection and garage'],
+  map:['البحث والخرائط وإرشادات الطريق','Search, maps and route guidance'],
+  media:['المشغّل ومصادر الصوت','Player and audio sources'],
+  speed:['GPS وOBD وتسجيل الرحلة','GPS, OBD and trip recording'],
+  safety:['التحكم الآمن أثناء الحركة','Safe controls while moving'],
+  shortcut:['الاختصارات ودليل الاستخدام','Shortcuts and setup guide'],
+  theme:['خيارات المظهر والعدادات المتقدمة','Advanced appearance and gauges'],
+  standby:['الساعة ومحتوى شاشة الانتظار','Clock and standby content'],
+  hidden:['إدارة ظهور التطبيقات','Manage app visibility'],
+  home:['تعيين اللانشر وأذونات التشغيل','Launcher and startup permissions']
+ };
  const sections=new Map();let selected=specs[0][0],inside=false,external=null,entry=null;
  for(const [name,ar,enLabel] of specs){
-  const label=t(ar,enLabel),item=el('button','settings-deck-item'),text=el('span','',label);
+  const label=t(ar,enLabel),item=el('button','settings-deck-item'),text=el('span','settings-deck-copy');
+  text.append(el('strong','',label),el('small','',t(...descriptions[name])));
   item.dataset.settingsSection=name;item.setAttribute('aria-controls','cockpit-settings-'+mode+'-'+name);
   item.append(icon(name),text,el('span','settings-deck-arrow'));
   const part=el('section','settings-deck-part');part.id='cockpit-settings-'+mode+'-'+name;part.setAttribute('aria-labelledby',part.id+'-title');
@@ -213,3 +227,4 @@ function init(){
 d.addEventListener('tabloh-cockpit-ready',init,{once:true});
 if(d.readyState!=='loading'&&d.body?.dataset.runtime&&d.querySelector('.auto-stage'))init();
 })(globalThis);
+

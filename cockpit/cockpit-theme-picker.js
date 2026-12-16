@@ -207,12 +207,8 @@ function init(){
  const make=(tag,cls,text)=>{const e=d.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e};
  const deck=make('div','cockpit-theme-choices');
  const control=(type,id,label)=>{const b=make('button',type==='theme'?'cockpit-theme-tile':'cockpit-gauge-choice');b.type='button';b.value=id;b.dataset.cockpitChoice=type;b.setAttribute('aria-label',label);b.addEventListener('click',()=>preview(type,id,label,b));return b};
- for(const [id,ar,en,noteAr,noteEn] of themes[mode]){
-  const b=control('theme',id,t(ar,en)),graphic=make('span','cockpit-theme-swatch');
-  graphic.dataset.swatch=id;graphic.dataset.swatchMode=mode;graphic.setAttribute('aria-hidden','true');
-  graphic.append(make('i'),make('i'),make('i'));
-  b.append(graphic,make('strong',null,t(ar,en)),make('small',null,t(noteAr,noteEn)));deck.append(b);
- }
+ const launch=make('button','settings-deck-row',t('اختيار الهوية من الخمس ثيمات','Choose from five themes'));
+ launch.type='button';launch.onclick=()=>d.querySelector('.live-launch')?.click();deck.append(launch);
  saveNotice=make('p','cockpit-theme-status');saveNotice.setAttribute('role','status');host.replaceChildren(deck);
  if(mode==='drive'){
   const group=make('div','cockpit-gauge-options');
@@ -245,3 +241,4 @@ d.addEventListener('tabloh-pro-layout-changed',()=>{if(currentMode==='drive')app
 d.addEventListener('tabloh-cockpit-ready',init);
 if(d.readyState!=='loading')init();
 })(typeof globalThis!=='undefined'?globalThis:this);
+
