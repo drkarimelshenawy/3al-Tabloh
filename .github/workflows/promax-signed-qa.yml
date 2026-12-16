@@ -61,7 +61,7 @@ jobs:
           env -u TABLOH_ROUTING_OWNER_QA -u TABLOH_TRIP_LOOPBACK_QA node scripts/configure-android.cjs
           env -u TABLOH_ROUTING_OWNER_QA -u TABLOH_TRIP_LOOPBACK_QA node scripts/configure-android.cjs --check
           # Keep versionName 1.2.0, but advance Android's versionCode for an in-place update.
-          sed -i -E 's/(versionCode[[:space:]]+)1020000/\\11020001/' android/app/build.gradle
+          sed -i -E 's/versionCode[[:space:]]+1020000/versionCode 1020001/' android/app/build.gradle
           grep -Eq 'versionCode[[:space:]]+1020001' android/app/build.gradle
           cat >> android/app/build.gradle <<'GRADLE'
           android {
