@@ -26,10 +26,7 @@
   if(doc.body?.dataset.runtime!=='drive')return;
   const status=doc.querySelector('.runtime-bar.auto-status'),map=doc.querySelector('.auto-nav .nav-compass');
   if(!status||!map||ribbon)return;
-  const brand=doc.createElement('div');brand.className='drive-reference-brand';
-  const title=doc.createElement('bdi');title.textContent=doc.documentElement.lang==='en'?'3al-Tabloh':'عَ التابلوه';
-  brand.append(art('M3 13v6m18-6v6M5 12l2-5h10l2 5M3 13l2-1h14l2 1v4H3zm3 2h2m8 0h2'),title);
-  status.prepend(brand);
+  // The unified Drive Mode emblem is rendered by precision-ui.js for all themes.
   ribbon=doc.createElement('div');ribbon.className='drive-reference-eta';ribbon.hidden=true;ribbon.dir='auto';
   // Existing directions announce the source information, so its duplicate ribbon is decorative to AT.
   ribbon.setAttribute('aria-hidden','true');
