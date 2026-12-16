@@ -1,0 +1,188 @@
+name: Pro Max UI verification and APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [feat/altabloh-promax]
+    paths: ['.github/workflows/promax-ui-apk.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-capacitor-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android-debug:
+    name: Build Android APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Checkout sources
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Install Android API 36 using runner SDK
+        run: |
+          echo "ANDROID_HOME=${ANDROID_HOME}"
+          test -d "${ANDROID_HOME}/cmdline-tools"
+          SDKMGR="$(find "${ANDROID_HOME}/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
+          test -n "${SDKMGR}"
+          yes | "${SDKMGR}" --licenses >/dev/null || true
+          "${SDKMGR}" "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Install pinned Capacitor dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Run web validation and prepare native assets
+        run: |
+          node --check scripts/prepare-android.cjs
+          npm run verify:bundle
+          npm run check
+          npm run check:android:native
+          node scripts/build-pages.cjs
+          node scripts/prepare-android.cjs
+          test -f dist/index.html && test -f dist/sw.js && test -f dist/assets/app.js
+          test ! -e dist/src && test ! -e dist/tests && test ! -e dist/package.json
+          TABLOH_REQUIRE_NATIVE_BUNDLE=1 npm test
+
+      - name: Install mobile browser for automated UI smoke tests
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1.56.1
+          npx playwright install --with-deps chromium
+
+      - name: Test Android web bundle on 320px and 390px virtual phones
+        run: |
+          TABLOH_TEST_SITE=dist-android node tests/phase2-themes.cjs
+          node tests/android-web-smoke.cjs
+          node tests/functional-closure-browser.cjs
+
+      - name: Generate and sync native Android project
+        run: |
+          npx cap add android
+          npx cap sync android
+          node scripts/inject-obd-wifi-native.cjs
+          node scripts/inject-obd-wifi-native.cjs --check
+
+      - name: Set up Python for image assets
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Restore and verify approved app launcher identity
+        run: |
+          python -m pip install --disable-pip-version-check Pillow==12.3.0
+          python tests/offline_compiler_test.py
+          python scripts/brand-android.py
+          python scripts/brand-android.py --check
+          test -s android/app/src/main/res/drawable-nodpi/brand_launcher_foreground.png
+          test -s android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+
+      - name: Verify original brand image quality
+        run: python scripts/optimize_logos.py --verify
+
+      - name: Fix and verify Android version and backup privacy settings
+        run: |
+          node scripts/configure-android.cjs
+          node scripts/configure-android.cjs --check
+
+      - name: Verify trip lifecycle and explicit OBD diagnostic consent
+        working-directory: android
+        run: bash ./gradlew --no-daemon :app:testDebugUnitTest --tests com.altabloh.app.TripServiceTest --tests com.altabloh.app.ObdDiagnosticPolicyTest
+
+      - name: Compile debug APK
+        working-directory: android
+        run: bash ./gradlew --no-daemon assembleDebug
+
+      - name: Run Android lint
+        working-directory: android
+        run: bash ./gradlew --no-daemon :app:lintDebug
+
+      - name: Print Android lint details after failure
+        if: failure()
+        run: |
+          REPORT=android/app/build/intermediates/lint_intermediate_text_report/debug/lintReportDebug/lint-results-debug.txt
+          if [ -f "$REPORT" ]; then sed -n '1,260p' "$REPORT"; else echo 'Lint text report not found'; fi
+
+      - name: Verify APK exists
+        run: |
+          test -s android/app/build/outputs/apk/debug/app-debug.apk
+          sha256sum android/app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Sign and verify APK with permanent certificate
+        if: github.ref == 'refs/heads/feat/unified-source-foundation'
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          EXPECTED_SIGNER_SHA256: ${{ secrets.ANDROID_SIGNER_SHA256 }}
+        run: |
+          set -euo pipefail
+          : "${KEYSTORE_B64:?Original keystore required}" "${KS_PASS:?Missing store password}" "${KEY_PASS:?Missing key password}" "${KEY_ALIAS:?Missing key alias}" "${EXPECTED_SIGNER_SHA256:?Original certificate digest required}"
+          umask 077
+          KS="$(mktemp)"
+          trap 'rm -f "$KS"' EXIT
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > "$KS"
+          export PATH="$ANDROID_HOME/build-tools/36.0.0:$PATH"
+          mkdir -p verified-apk
+          VERSION=$(node -p 'require("./package.json").version')
+          apksigner sign --ks "$KS" --ks-key-alias "$KEY_ALIAS" --ks-pass env:KS_PASS --key-pass env:KEY_PASS --out verified-apk/AlTabloh-${VERSION}.apk android/app/build/outputs/apk/debug/app-debug.apk
+          bash scripts/verify-apk-signature.sh verified-apk/AlTabloh-${VERSION}.apk
+            VERSION=$(node -p 'require("./package.json").version')
+            CODE=$(node -p 'require("./package.json").version.split(".").reduce((v,n)=>v*100+Number(n),0)')
+            aapt dump badging verified-apk/AlTabloh-${VERSION}.apk | grep -F "package: name='com.altabloh.app' versionCode='$CODE' versionName='$VERSION'"
+      - name: Produce build manifest and hashes
+        if: github.ref == 'refs/heads/feat/unified-source-foundation'
+        run: node scripts/release-manifest.cjs verified-apk/AlTabloh-*.apk
+
+      - name: Upload verified update APK
+        if: github.ref == 'refs/heads/feat/unified-source-foundation'
+        uses: actions/upload-artifact@v4
+        with:
+          name: AlTabloh-verified
+          path: verified-apk/AlTabloh-*.apk
+          if-no-files-found: error
+
+      - name: Upload debug APK
+        if: github.ref != 'refs/heads/feat/unified-source-foundation'
+        uses: actions/upload-artifact@v4
+        with:
+          name: 3al-tabloh-android-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload release evidence and Web production bundle
+        if: github.ref == 'refs/heads/feat/unified-source-foundation'
+        uses: actions/upload-artifact@v4
+        with:
+          name: AlTabloh-web-and-manifest
+          path: |
+            dist/
+            dist-android/
+            release/build-manifest.json
+            release/SHA256SUMS
+          if-no-files-found: error
+
+      - name: Upload dependency lockfile for pinning review
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: 3al-tabloh-android-npm-lockfile
+          path: package-lock.json
+          if-no-files-found: ignore
+          retention-days: 14
