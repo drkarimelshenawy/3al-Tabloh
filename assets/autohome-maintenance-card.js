@@ -59,9 +59,9 @@
   action.append(icon,copy,arrow);
   card.classList.add('autohome-maintenance-card');card.replaceChildren(action);
   const dialog=el('dialog','','autohome-maint-detail');dialog.setAttribute('aria-label',label);
-  const exit=el('button',t('رجوع','Back'));exit.type='button';exit.onclick=()=>dialog.close();
-  const details=el('div');const workshop=el('a',t('فتح ورشة الصيانات','Open maintenance workshop'));workshop.href='../index.html#/maintenance';
-  dialog.append(details,exit,workshop);document.body.append(dialog);
+  const header=el('header','','cockpit-service-head');const heading=el('h2',label);const exit=el('button',t('إغلاق','Close'));exit.type='button';exit.onclick=()=>dialog.close();header.append(heading,exit);
+  const details=el('div','','cockpit-maint-detail-body');const workshop=el('a',t('فتح ورشة الصيانات','Open maintenance workshop'),'cockpit-service-link');workshop.href='../index.html#/maintenance';
+  dialog.append(header,details,workshop);document.body.append(dialog);
   let selected=null,v=null,active=true,stamp=0;
   const taskName=row=>{
    const smartRule=row.smartKey&&root.TablohSmart?.ruleFor(row.smartKey);
@@ -98,21 +98,34 @@
    const lines=item?showDue(item):['',''];
    due.textContent=lines[0];due.hidden=!lines[0];secondary.textContent=[lines[1],item?.row.estimated?t('تقديرية','Estimated'):''].filter(Boolean).join(' · ');secondary.hidden=!secondary.textContent;
    action.setAttribute('aria-label',[label,task.textContent,car.textContent,due.textContent,secondary.textContent].filter(Boolean).join('، '));
+   if(dialog.open)renderDetails();
   }
-  action.onclick=()=>{
-   if(!selected){root.location.assign(workshop.href);return}
-   details.replaceChildren(el('h2',taskName(selected.row)),el('p',carName(v)));
-   if(selected.date!==null)details.append(el('p',t('الموعد: ','Scheduled date: ')+fmt.format(selected.date)));
-   if(selected.odometer!==null)details.append(el('p',t('عند عداد ','At odometer ')+num.format(selected.odometer)+t(' كم',' km')));
-   const lines=showDue(selected);if(lines[0])details.append(el('p',lines[0]));
+  const parked=()=>!document.hidden&&document.body.dataset.drivingSafety!=='active'&&(document.body.dataset.runtime==='drive'?root.TablohCockpitLayout?.canEdit?.():root.TablohProHomeAppearance?.canEdit?.())===true;
+  function renderDetails(){
+   details.replaceChildren(el('h3',selected?taskName(selected.row):task.textContent||t('جارٍ قراءة الصيانة…','Loading maintenance…')));
+   if(v)details.append(el('p',carName(v),'cockpit-maint-vehicle'));
+   if(!selected)return;
+   const [primary,secondary]=showDue(selected),rows=el('dl','','cockpit-maint-facts');
+   const fact=(name,value)=>{const row=el('div');row.append(el('dt',name),el('dd',value));rows.append(row)};
+   if(primary){const state=el('p',primary,'cockpit-maint-due');state.dataset.overdue=String(selected.overdue);details.append(state)}
+   if(selected.date!==null)fact(t('الموعد','Scheduled date'),fmt.format(selected.date));
+   if(selected.odometer!==null)fact(t('عداد الاستحقاق','Due odometer'),num.format(selected.odometer)+t(' كم',' km'));
+   if(secondary)fact(t('شرط الاستحقاق','Due condition'),secondary);
+   if(rows.childElementCount)details.append(rows);
    if(selected.row.estimated)details.append(el('p',t('موعد تقديري من الصيانة الذكية.','Estimated by smart maintenance.')));
    if(selected.row.workDescription)details.append(el('p',String(selected.row.workDescription)));
-   dialog.showModal();
-  };
+  }
+  function openDetails(){if(!parked()||dialog.open)return;renderDetails();dialog.showModal()}
+  action.onclick=openDetails;
+  workshop.addEventListener('click',e=>{if(!parked())e.preventDefault()});
+  const guard=()=>{if(dialog.open&&!parked())dialog.close()};
+  const onSpeed=()=>root.queueMicrotask(guard);root.addEventListener('tabloh-speed-reading',onSpeed);document.addEventListener('tabloh-pro-layout-editability',guard);document.addEventListener('visibilitychange',guard);
+  const safetyObserver=new root.MutationObserver(guard);safetyObserver.observe(document.body,{attributes:true,attributeFilter:['data-driving-safety']});
   const visible=()=>{if(!document.hidden)void refresh()};
   root.addEventListener('tabloh-active-vehicle',visible);root.addEventListener('focus',visible);root.addEventListener('pageshow',visible);
   document.addEventListener('visibilitychange',visible);
   const timer=root.setInterval(visible,60000);void refresh();
-  return ()=>{active=false;root.clearInterval(timer);root.removeEventListener('tabloh-active-vehicle',visible);root.removeEventListener('focus',visible);root.removeEventListener('pageshow',visible);document.removeEventListener('visibilitychange',visible);dialog.remove();card.classList.remove('autohome-maintenance-card');delete card.dataset.maintenanceOverdue};
+  const stop=()=>{active=false;safetyObserver.disconnect();root.removeEventListener('tabloh-speed-reading',onSpeed);document.removeEventListener('tabloh-pro-layout-editability',guard);document.removeEventListener('visibilitychange',guard);root.clearInterval(timer);root.removeEventListener('tabloh-active-vehicle',visible);root.removeEventListener('focus',visible);root.removeEventListener('pageshow',visible);document.removeEventListener('visibilitychange',visible);dialog.remove();card.classList.remove('autohome-maintenance-card');delete card.dataset.maintenanceOverdue};
+  stop.open=openDetails;stop.dialog=dialog;return stop;
  };
 })(globalThis);

@@ -143,3 +143,41 @@ body.sovereign-ui.precision-ui[data-runtime] #driveAppsPanel .drive-app-button:f
 #media-center .obd-alert-row{min-width:0;overflow-wrap:anywhere}
 #media-center .obd-alert-row[aria-current=true]{border-color:var(--cm-accent);background:var(--cm-active)}
 #media-center .obd-alert-head{display:flex;flex-wrap:wrap;gap:5px;justify-content:space-between;align-items:center}
+
+/* Cockpit service windows. The full Garage/Workshop/Diagnostics pages are untouched. */
+body.precision-ui[data-runtime] :is(.cockpit-service-dialog,.autohome-maint-detail){
+ box-sizing:border-box;width:min(94dvw,560px);max-width:94dvw;max-height:92dvh;overflow:auto;overscroll-behavior:contain;margin:auto;padding:12px;color:var(--cm-text);background:var(--cm-sheet);border:1px solid var(--cm-line);border-radius:16px;
+}
+body.precision-ui[data-runtime] .cockpit-service-head{position:sticky;top:0;z-index:1;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0 12px;background:var(--cm-sheet);border-bottom:1px solid var(--cm-line);margin-bottom:10px}
+body.precision-ui[data-runtime] .cockpit-service-head h2{font-size:1.08rem;line-height:1.5;color:var(--cm-text);margin:0}
+.cockpit-service-head button{min-height:44px;min-width:64px;flex:none;padding-inline:10px}
+.cockpit-service-status{font-size:.85rem;line-height:1.5;color:var(--cm-muted);margin:0 0 8px}
+.cockpit-vehicle-list{display:grid;gap:8px;margin-block:8px}
+.cockpit-vehicle-row{display:flex;align-items:center;justify-content:space-between;text-align:start;gap:10px;width:100%;min-height:58px;padding:12px;min-width:0}
+.cockpit-vehicle-name{font-weight:700;overflow-wrap:anywhere;min-width:0}.cockpit-vehicle-state{font-size:.8rem;flex:none;color:var(--cm-muted)}
+.cockpit-vehicle-row[aria-pressed=true] .cockpit-vehicle-state{color:var(--cm-accent);font-weight:700}
+body.precision-ui[data-runtime] .cockpit-service-link{display:flex;min-height:44px;padding:9px 10px;align-items:center;justify-content:center;text-align:center;border:1px solid var(--cm-line);background:var(--cm-control);border-radius:10px;color:var(--cm-text);text-decoration:none;margin-top:12px;box-sizing:border-box;font-size:.88rem}
+.cockpit-maint-detail-body h3{font-size:1.12rem;line-height:1.4;margin:6px 0;overflow-wrap:anywhere}.cockpit-maint-vehicle{color:var(--cm-muted);font-size:.86rem}
+.cockpit-maint-due{padding:10px;border:1px solid var(--cm-accent);background:var(--cm-active);border-radius:10px;font-weight:700;color:var(--cm-text)}
+.cockpit-maint-due[data-overdue=true]{border-color:#d47b6d;color:var(--cm-text)}
+.cockpit-maint-facts{display:grid;gap:6px;margin:10px 0}.cockpit-maint-facts>div{border:1px solid var(--cm-line);border-radius:10px;padding:8px 10px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}.cockpit-maint-facts dt{color:var(--cm-muted);font-size:.82rem}.cockpit-maint-facts dd{margin:0;font-weight:650;overflow-wrap:anywhere}
+/* OBD sections hide only presentation; native sessions and existing safety logic continue unchanged. */
+body.precision-ui[data-runtime] #obdWifi .cockpit-obd-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:4px 0 12px}
+body.precision-ui[data-runtime] #obdWifi .cockpit-obd-tabs button{min-height:44px;padding:6px 3px;min-width:0;white-space:normal;font-size:.8rem;line-height:1.3;font-weight:650}
+#obdWifi[data-obd-workspace=connection] [data-obd-panes]:not([data-obd-panes~="connection"]),
+#obdWifi[data-obd-workspace=live] [data-obd-panes]:not([data-obd-panes~="live"]),
+#obdWifi[data-obd-workspace=diagnostics] [data-obd-panes]:not([data-obd-panes~="diagnostics"]),
+#obdWifi[data-obd-workspace=recordings] [data-obd-panes]:not([data-obd-panes~="recordings"]),
+#obdWifi[data-obd-workspace=connection] #obdResults{display:none!important}
+body.precision-ui[data-runtime] #obdWifi .obd-inner{padding:0 3px 10px;min-width:0}
+body.precision-ui[data-runtime] #obdWifi :is(.obd-dashboard-header,.obd-sensor-group,.obd-chart,.obd-advanced,.obd-reading,.obd-dtc-item,.obd-history-row){background:var(--cm-control);border-color:var(--cm-line);border-radius:10px;color:var(--cm-text)}
+body.precision-ui[data-runtime] #obdWifi :is(.obd-sensor-name,.obd-sensor-quality,.obd-dashboard-subtitle,.obd-diagnostic-status,.obd-warning){color:var(--cm-muted)}
+body.precision-ui[data-runtime] #obdWifi .obd-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:8px 0}
+body.precision-ui[data-runtime] #obdWifi .obd-actions button{min-height:44px;min-width:0;padding:7px;white-space:normal}
+body.precision-ui[data-runtime] #obdWifi #obdConnect:not(:disabled),body.precision-ui[data-runtime] #obdWifi #obdLive:not(:disabled){background:var(--cm-active);border-color:var(--cm-accent)}
+body.precision-ui[data-runtime] #obdWifi #obdStatus{min-height:0;line-height:1.5;margin:8px 0;color:var(--cm-text)}
+body.precision-ui[data-runtime] #obdWifi #obdSummary{min-height:0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+body.precision-ui[data-runtime] #obdWifi .obd-entry-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+body.precision-ui[data-runtime] #obdWifi :is(.obd-transport-box,.obd-device-fields,.obd-fields){max-width:none}
+@media(orientation:landscape) and (min-width:640px){body.precision-ui[data-runtime] #obdWifi .obd-actions{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:340px){body.precision-ui[data-runtime] #obdWifi .cockpit-obd-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}}

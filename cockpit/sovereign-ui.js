@@ -50,7 +50,7 @@ document.addEventListener('DOMContentLoaded',()=>queueMicrotask(()=>{
    const native=root.TablohDriveNative?.plugin('TablohDrive');
    if(native?.openDialer)void native.openDialer().catch(()=>root.alert(say('لا يوجد تطبيق هاتف متاح على هذا الجهاز.','No dialer available on this device.')));
    else root.alert(say('فتح الهاتف متاح على أجهزة Android المدعومة.','Phone shortcut requires compatible Android.'));
-  }if(a==='vehicle')location.assign('../index.html#/cars'+(b.dataset.vehicleId?'/'+encodeURIComponent(b.dataset.vehicleId):''));if(a==='trips')location.assign('../trips/index.html');if(a==='play'){const p=doc.getElementById('mediaPlayer');if(!p?.getAttribute('src'))return open('media');if(p.paused)void p.play().catch(()=>open('media'));else p.pause()}});
+  }if(a==='vehicle'){if(root.TablohServiceWindows)return root.TablohServiceWindows.openGarage(b);location.assign('../index.html#/cars'+(b.dataset.vehicleId?'/'+encodeURIComponent(b.dataset.vehicleId):''));}if(a==='trips')location.assign('../trips/index.html');if(a==='play'){const p=doc.getElementById('mediaPlayer');if(!p?.getAttribute('src'))return open('media');if(p.paused)void p.play().catch(()=>open('media'));else p.pause()}});
  doc.addEventListener('keydown',e=>{if(e.key==='Escape')closeAll()});
  if(mode==='drive'){
   const status=doc.getElementById('gpsDescription');

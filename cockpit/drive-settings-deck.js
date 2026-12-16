@@ -125,10 +125,12 @@ function init(){
   const b=el('button','settings-deck-row'),name=el('span','',t(ar,label));b.append(name,el('span','settings-deck-arrow'));b.onclick=()=>onClick(b);host.append(b);return b;
  }
  root.TablohLiveDesign?.install({mode,panel,rail,shell,sections,select,index,t,icon,el});
- row('vehicle','فتح الجراج واختيار المركبة','Open Garage and select vehicle',()=>{
-  const link=d.querySelector('.auto-vehicle [data-auto-action=vehicle]');
-  if(link&&safe()&&(drive?root.TablohCockpitLayout:root.TablohProHomeAppearance)?.canEdit?.()){panel.open=false;link.click()}
+ row('vehicle','اختيار المركبة من الجراج','Select Garage vehicle',trigger=>{
+  if(!safe()||!(drive?root.TablohCockpitLayout:root.TablohProHomeAppearance)?.canEdit?.())return;
+  if(root.TablohServiceWindows?.openGarage(trigger))panel.open=false;
  });
+ row('vehicle','الصيانة القادمة','Upcoming maintenance',()=>{if(safe()&&root.TablohServiceWindows?.openMaintenance())panel.open=false});
+ row('vehicle','التشخيص وصحة المركبة','Diagnostics and vehicle health',()=>{if(safe()){openExternal('obdWifi');root.TablohServiceWindows?.openObd('live')}});
  if(drive&&root.TablohProLayoutEditor?.open)row('visual','تخصيص شاشة القيادة','Customize Drive Mode',trigger=>root.TablohProLayoutEditor.open(trigger));
  row('map','إعدادات الملاحة','Navigation settings',trigger=>{
   d.dispatchEvent(new CustomEvent('tabloh-open-navigation-settings',{detail:{trigger}}));
