@@ -193,7 +193,7 @@
    msg.textContent='';
    try{tx=runtime.beginPreview(mode,allowed,refresh)}catch{msg.textContent=t('تعذرت قراءة التصميم','Unable to read design');return}
    if(!tx){msg.textContent=t('التخصيص متاح بعد التوقف','Customize when parked');return}
-   const initial=studio.normalize({surface:mode,layout:drive?'hybrid':'carmate',theme:'titanium',display:'dark-blue',clock:'analog',date:true});
+   const initial=studio.normalize({surface:mode,layout:drive?'hybrid':'carmate',theme:'titanium',display:'dark-blue',clock:'analog',date:true,...(studio.composition?.(mode,'titanium')||{})});
    draft=tx.original||tx.saved||(drive?root.TablohAppearanceIntegration.previewLegacy(root.localStorage,mode,initial).appearance:initial);
    archive=!studio.featured.includes(draft.theme);comparing=false;load.hidden=!tx.saved;
    panel.open=false;doc.body.dataset.liveDesign=mode;
