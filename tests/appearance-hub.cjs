@@ -55,7 +55,8 @@ const server=http.createServer(async(req,res)=>{
   assert.equal(await live.locator('.live-category option[value=theme]').getAttribute('hidden'),'');
   await live.locator('.live-footer button').first().click();
   await page.locator('#driveLauncherPanel .runtime-close').click();
-  await page.locator('#unifiedStatusBar [data-chrome-action=edit]').click();
+  // The live board owns the pencil now. Exercise the separate legacy editor directly.
+  await page.evaluate(()=>TablohProLayoutEditor.open(document.querySelector('#unifiedStatusBar [data-chrome-action=edit]')));
   const layout=page.locator('#pro-drive-layout-editor[open]');
   await layout.waitFor();
   const portrait=layout.getByRole('button',{name:'Portrait',exact:true});
@@ -65,7 +66,7 @@ const server=http.createServer(async(req,res)=>{
   await layout.locator('[data-pro-layout-focus=media-toggle]').check();
   await layout.locator('[data-pro-layout-focus=media-size]').selectOption('wide');
   await layout.getByRole('button',{name:'Save all changes',exact:true}).click();
-  await page.locator('#unifiedStatusBar [data-chrome-action=edit]').click();
+  await page.evaluate(()=>TablohProLayoutEditor.open(document.querySelector('#unifiedStatusBar [data-chrome-action=edit]')));
   await landscape.click();
   assert.equal(await layout.locator('.pro-layout-preview').getAttribute('data-frame'),'landscape');
   await layout.locator('[data-pro-layout-focus=media-toggle]').check();
@@ -80,7 +81,7 @@ const server=http.createServer(async(req,res)=>{
   await entry('theme').click();await choice('theme','titanium-metal');
   await live.locator('.live-category').selectOption('variant');
   assert.notEqual(await live.locator('[data-value=red]').getAttribute('aria-pressed'),'true','different mode keeps independent themes');
-  await live.locator('.live-footer button').first().click();
+  await live.locator('.live-save').click();await live.waitFor({state:'hidden'});
   await entry('customize').click();
   await changes('vehicleArt','generic');await changes('vehicle','suv');await changes('color','red');
   await page.locator('.appearance-vehicle-art').waitFor({state:'attached'});
