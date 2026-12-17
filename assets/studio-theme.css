@@ -562,3 +562,32 @@ html[dir=ltr] #app .pg7-vehicle .tabloh-bay-info .vehicle-name-row{direction:ltr
 .workshop-connection summary{cursor:pointer;font-weight:700;min-height:36px}
 .workshop-connection label,.workshop-connection small{margin-block:6px;display:block}
 @media(max-height:420px) and (orientation:landscape){.workshop-assistant-page .workshop-messages{max-height:48dvh}}
+
+/* Notification settings: compact controls with diagnostics kept out of the main path. */
+.notification-settings-v5 .settings-card{gap:8px;padding:12px}
+.notification-settings-v5 h3{font-size:1rem;line-height:1.35}
+.notification-settings-v5 small{display:block;font-size:.82rem;line-height:1.45}
+.notification-settings-v5 .notify-row{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:44px;min-width:0}
+.notification-settings-v5 .notify-row>span{min-width:0}
+.notification-settings-v5 .notify-row strong{font-size:.96rem;line-height:1.4}
+.notification-settings-v5 .notify-status-card .notify-row{border-block-start:1px solid var(--line,#dce5eb);padding-block-start:6px}
+.notification-settings-v5 .notify-row button{padding:6px 9px;font-size:.82rem;max-width:52%;white-space:normal}
+.notification-settings-v5 .notify-toggle{cursor:pointer}
+.notification-settings-v5 .notify-toggle input{appearance:none;flex:0 0 48px;width:48px;height:26px;margin:0;display:grid;place-items:center start;border:1px solid #687c90;border-radius:999px;background:#42576b;cursor:pointer}
+.notification-settings-v5 .notify-toggle input::before{content:"";height:18px;width:18px;margin-inline:4px;background:#fff;border-radius:50%}
+.notification-settings-v5 .notify-toggle input:checked{background:#ac4904;border-color:#ac4904;justify-items:end}
+.notification-settings-v5 .notify-toggle input:disabled{opacity:.55;cursor:default}
+.notification-settings-v5 input:focus-visible,.notification-settings-v5 summary:focus-visible{outline:2px solid #ad540d;outline-offset:3px}
+.notification-settings-v5 .reminder-choice-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.notification-settings-v5 .reminder-choice-grid label{min-height:44px;min-width:0;padding:4px 6px;font-size:.83rem;line-height:1.25;gap:4px;cursor:pointer}
+.notification-settings-v5 .reminder-choice-grid label:has(:checked){border-color:#ba630e;background:color-mix(in srgb,#f89122 12%,transparent)}
+.notification-settings-v5 .reminder-choice-grid input{flex:none;width:16px;height:16px;margin:0}
+.notification-settings-v5 .reminder-choice-grid span{min-width:0}
+.notification-settings-v5 .notify-advanced{display:block;margin:0}
+.notification-settings-v5 .notify-advanced summary{font-weight:700}
+.notification-settings-v5 .notify-advanced-body{display:grid;gap:8px}
+.notification-settings-v5 .notify-technical{margin:0}
+.notification-settings-v5 .notify-technical dl{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0 0 8px}
+.notification-settings-v5 .notify-technical dl div{padding:6px;border:1px solid var(--line,#dce5eb);border-radius:8px;font-size:.85rem}
+.notification-settings-v5 .notify-technical dt,.notification-settings-v5 .notify-technical dd{margin:0;overflow-wrap:anywhere}
+@media(max-width:360px){.notification-settings-v5 .reminder-choice-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
