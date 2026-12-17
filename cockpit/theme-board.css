@@ -17,3 +17,17 @@ body[data-theme-board-editing] #cockpit>.auto-stage{position:relative}
 .theme-board-toolbar :is(button,select,input){box-sizing:border-box;min-block-size:40px!important;padding:3px 6px!important;font:inherit;max-inline-size:100%;background:#223a54;color:#fff;border:1px solid #7192ae;border-radius:7px}
 .theme-board-toolbar [role=status]{flex-basis:100%;text-align:center;margin:0}
 .theme-board-toolbar [role=status]:empty{display:none}
+
+body.sovereign-ui.precision-ui[data-runtime=drive] #cockpit.automotive>.auto-stage[data-drive-theme-board]>[data-drive-board-card]:not([hidden]):not([data-drive-board-hidden]){
+ display:grid!important;box-sizing:border-box;min-height:0!important;min-width:0;max-height:100%;overflow:hidden;overflow-wrap:anywhere;
+}
+html[lang^=ar] #cockpit .auto-stage[data-drive-theme-board]>[data-drive-board-card]{direction:rtl}
+body.sovereign-ui.precision-ui[data-runtime=drive] #cockpit.automotive>.auto-stage[data-drive-theme-board]>[data-drive-board-hidden]{display:none!important}
+body.sovereign-ui.precision-ui[data-runtime=drive] #cockpit.automotive>.auto-stage[data-drive-theme-board]>.pro-drive-instruction{display:none!important}
+body.sovereign-ui.precision-ui[data-runtime=drive] #cockpit.automotive>.auto-stage[data-drive-theme-board]>.pro-drive-obd{overflow:auto}
+body.sovereign-ui.precision-ui[data-runtime=drive] #cockpit.automotive>.auto-stage[data-drive-theme-board]>[data-theme-board-shape=soft]{border-radius:24px!important;clip-path:none!important}
+body.sovereign-ui.precision-ui[data-runtime=drive] #cockpit.automotive>.auto-stage[data-drive-theme-board]>[data-theme-board-shape=square]{border-radius:3px!important;clip-path:none!important}
+body.sovereign-ui.precision-ui[data-runtime=autohome] #cockpit.automotive>.auto-stage[data-cm-grid]>[data-theme-board-shape=soft]{border-radius:24px!important;clip-path:none!important}
+body.sovereign-ui.precision-ui[data-runtime=autohome] #cockpit.automotive>.auto-stage[data-cm-grid]>[data-theme-board-shape=square]{border-radius:3px!important;clip-path:none!important}
+.theme-board-id{font-weight:650;opacity:.9}
+body.sovereign-ui.precision-ui[data-runtime=drive] #cockpit.automotive>.auto-stage[data-drive-theme-board]>[data-drive-board-tone]{background-image:linear-gradient(150deg,color-mix(in srgb,var(--custom-card-tone) 28%,var(--drive-panel,#223043)),var(--drive-panel,#223043))!important}

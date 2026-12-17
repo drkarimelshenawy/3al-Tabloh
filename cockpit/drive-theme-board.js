@@ -1,0 +1,151 @@
+/* Obsidian Drive adapter for the same theme board used by AutoHome. */
+(function(root){
+'use strict';
+const d=root.document;
+if(!d)return;
+const key='3al-tabloh:theme-board:v1:drive:obsidian';
+const selectors={map:'.auto-nav',speed:'.auto-cluster',trip:'.precision-trip',obd:'.pro-drive-obd',
+ media:'.auto-media',maintenance:'[data-pro-zone="maintenance"]',prayer:'[data-pro-zone="prayer"]',weather:'[data-pro-zone="weather"]'};
+const protectedCards=['map','speed'],optional=['maintenance','prayer','weather'];
+let stage,slots=[],draft=null,saved={},published=null,queued=false,observer,work;
+const scopeNow=()=>({theme:'obsidian',mode:root.matchMedia('(orientation:landscape)').matches?'landscape':'portrait'});
+const engine=()=>root.TablohCockpitLayout;
+const matches=()=>d.body.dataset.runtime==='drive'&&root.TablohAppearanceRuntime?.current('drive')?.appearance.theme==='obsidian'&&engine()?.getState()?.layout==='obsidian';
+const ready=scope=>matches()&&engine()?.canEditBoard?.()===true&&scope?.theme==='obsidian'&&scope.mode===scopeNow().mode;
+const select=(id,mode=scopeNow().mode)=>stage?.querySelector(':scope > '+(id==='trip'&&mode==='portrait'?'.portrait-trip-bar':selectors[id]));
+const parts=area=>typeof area==='string'&&/^\d+\/\d+\/\d+\/\d+$/.test(area)?area.split('/').map(Number):[];
+function valid(frame){
+ if(!frame||frame.cells?.length!==slots.length||!Array.isArray(frame.hidden)||frame.hidden.some(id=>!slots.includes(id)||protectedCards.includes(id)))return false;
+ const cells=new Set();
+ for(const [i,id] of slots.entries()){
+  const [y,x,b,e]=parts(frame.cells[i]);
+  if(!(x>=1&&y>=1&&e<=13&&b<=13&&e-x>=(id==='map'?4:id==='speed'?3:2)&&b-y>=(id==='map'?4:id==='speed'?3:2)))return false;
+  if(frame.hidden.includes(id))continue;
+  for(let row=y;row<b;row++)for(let col=x;col<e;col++){
+   const c=row*13+col;if(cells.has(c))return false;cells.add(c);
+  }
+ }
+ return Object.entries(frame.tones||{}).every(([id,v])=>slots.includes(id)&&typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v))&&
+  Object.entries(frame.variants||{}).every(([id,v])=>slots.includes(id)&&root.TablohThemeDefinitions.cards[id].variants.includes(v));
+}
+function copy(frame){return {cells:[...frame.cells],hidden:[...frame.hidden],tones:{...frame.tones},variants:{...frame.variants}};}
+function effective(){
+ if(!matches()||engine()?.boardBusy?.()===true)return null;
+ const scope=scopeNow();
+ const frame=draft?.scope.mode===scope.mode?draft.frame:saved[scope.mode];
+ return valid(frame)?frame:null;
+}
+function optionalVisibility(){
+ const frame=effective();
+ return frame?optional.filter(id=>slots.includes(id)&&!frame.hidden.includes(id)):null;
+}
+function own(node,property,value){
+ let originals=work.get(node);
+ if(!originals){originals=new Map();work.set(node,originals);}
+ if(!originals.has(property))originals.set(property,[node.style.getPropertyValue(property),node.style.getPropertyPriority(property)]);
+ if(node.style.getPropertyValue(property)!==value||node.style.getPropertyPriority(property)!=='important')node.style.setProperty(property,value,'important');
+}
+function reset(){
+ if(!work?.size)return;
+ delete stage.dataset.driveThemeBoard;
+ for(const [node,prop] of work){
+  for(const [name,[value,priority]] of prop){if(value)node.style.setProperty(name,value,priority);else node.style.removeProperty(name);}
+  delete node.dataset.driveBoardCard;delete node.dataset.driveBoardHidden;delete node.dataset.themeBoardShape;delete node.dataset.driveBoardTone;
+ }
+ work.clear();
+}
+function sync(){
+ if(!stage)return;
+ const frame=effective(),visibility=optionalVisibility();
+ const announcement=visibility?.join(',')??null;
+ if(announcement!==published){
+  published=announcement;
+  d.dispatchEvent(new Event('tabloh-drive-board-visibility'));
+ }
+ if(!frame){reset();return;}
+ if(!select('map')||!select('speed')){reset();return;}
+ stage.dataset.driveThemeBoard='true';
+ own(stage,'grid-template-columns','repeat(12,minmax(0,1fr))');
+ own(stage,'grid-template-rows','repeat(12,minmax(0,1fr))');
+ own(stage,'grid-template-areas','none');
+ own(stage,'direction','ltr');
+ const current=new Set([stage]);
+ for(const [index,id] of slots.entries()){
+  const node=select(id);if(!node)continue;current.add(node);
+  node.dataset.driveBoardCard=id;
+  node.toggleAttribute('data-drive-board-hidden',frame.hidden.includes(id));
+  node.dataset.themeBoardShape=frame.variants?.[id]||root.TablohThemeDefinitions.themes.obsidian.surfaces.drive.cards[index].variant;
+  own(node,'grid-area',frame.cells[index]);
+  node.toggleAttribute('data-drive-board-tone',!!frame.tones?.[id]);
+  if(frame.tones?.[id])own(node,'--custom-card-tone',frame.tones[id]);
+  else if(work.get(node)?.has('--custom-card-tone')){
+   const [value,priority]=work.get(node).get('--custom-card-tone');
+   if(value)node.style.setProperty('--custom-card-tone',value,priority);else node.style.removeProperty('--custom-card-tone');
+   work.get(node).delete('--custom-card-tone');
+  }
+ }
+ for(const [node,prop] of work)if(!current.has(node)){
+  for(const [name,[value,priority]] of prop){if(value)node.style.setProperty(name,value,priority);else node.style.removeProperty(name);}
+  delete node.dataset.driveBoardCard;delete node.dataset.driveBoardHidden;delete node.dataset.themeBoardShape;delete node.dataset.driveBoardTone;work.delete(node);
+ }
+}
+function schedule(){if(queued)return;queued=true;root.queueMicrotask(()=>{queued=false;sync();});}
+function baseline(mode){
+ const state=engine().getState(undefined,mode);
+ const authored=root.TablohThemeDefinitions.themes.obsidian.surfaces.drive.presets[mode];
+ const explicit=authored.cells;
+ const colors=Object.fromEntries(Object.entries(state.colors||{}).flatMap(([id,v])=>{const mapped=id==='navigation'?'map':id;return slots.includes(mapped)?[[mapped,v]]:[]}));
+ const r=stage.getBoundingClientRect();
+ const frame={cells:explicit.slice(),hidden:[],tones:colors,variants:{}};
+ for(const [i,id] of slots.entries()){
+  const el=select(id,mode);
+  if(!protectedCards.includes(id)&&(!state.cards?.[id]||!el||el.hidden||!el.getClientRects().length)){frame.hidden.push(id);continue;}
+  if(!el||r.width<=0||r.height<=0)continue;
+  const b=el.getBoundingClientRect();
+  if(b.width&&b.height){
+   const sx=x=>Math.min(13,Math.max(1,1+Math.round((x-r.left)*12/r.width)));
+   const sy=y=>Math.min(13,Math.max(1,1+Math.round((y-r.top)*12/r.height)));
+   frame.cells[i]=[sy(b.top),sx(b.left),sy(b.bottom),sx(b.right)].join('/');
+  }
+ }
+ if(valid(frame))return frame;
+ const fixed={cells:explicit,hidden:authored.hidden.concat(state.cards?.obd?[]:['obd']),tones:colors,variants:{}};
+ return valid(fixed)?fixed:null;
+}
+function mount(){
+ if(stage||d.body.dataset.runtime!=='drive'||!root.TablohThemeBoard)return;
+ const rootStage=d.querySelector('#cockpit>.auto-stage');
+ const definition=root.TablohThemeDefinitions?.themes.obsidian.surfaces.drive;
+ if(!rootStage||!definition)return;
+ stage=rootStage;slots=definition.cards.map(c=>c.id);work=new Map();
+ try{const raw=JSON.parse(root.localStorage.getItem(key)||'{}');
+  for(const mode of ['portrait','landscape'])if(valid(raw[mode]))saved[mode]=copy(raw[mode]);
+ }catch{}
+ root.TablohDriveThemeBoard=Object.freeze({optionalVisibility});
+ root.TablohThemeBoard.register('drive',{
+  stage,ready,valid,shapes:true,
+  begin(){
+   const scope=scopeNow();if(!ready(scope))return null;
+   const frame=saved[scope.mode]||baseline(scope.mode);
+   return frame?{scope,slots:[...slots],frame:copy(frame),protected:[...protectedCards]}:null;
+  },
+  node(id){const el=select(id);return el&&!el.hidden&&el.getClientRects().length?el:null},
+  preview(next,scope){
+   if(!next){draft=null;sync();return true;}
+   if(!ready(scope)||!valid(next))return false;
+   draft={scope,frame:copy(next)};sync();return true;
+  },
+  save(next,scope){
+   if(!ready(scope)||!valid(next))return false;
+   const settings={...saved,[scope.mode]:copy(next)};
+   try{root.localStorage.setItem(key,JSON.stringify(settings));}catch{return false;}
+   saved=settings;draft=null;sync();return true;
+  }
+ });
+ if(root.MutationObserver){observer=new root.MutationObserver(schedule);observer.observe(stage,{childList:true});}
+ schedule();
+}
+d.addEventListener('tabloh-cockpit-ready',mount);
+for(const type of ['tabloh-pro-layout-changed','tabloh-p7-appearance-changed','visibilitychange'])d.addEventListener(type,schedule);
+for(const type of ['resize','tabloh-drive-navigation-summary','tabloh-trip-summary','pageshow'])root.addEventListener(type,schedule);
+})(globalThis);

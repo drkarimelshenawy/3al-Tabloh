@@ -1,7 +1,7 @@
 /* Theme authoring format: definitions reference real, registered card renderers. */
 (function(root){
 'use strict';
-const item=(ar,en,modes)=>Object.freeze({ar,en,modes:Object.freeze(modes),variants:Object.freeze(['theme'])});
+const item=(ar,en,modes)=>Object.freeze({ar,en,modes:Object.freeze(modes),variants:Object.freeze(['theme','soft','square'])});
 const both=['autohome','drive'];
 const cards=Object.freeze({
  map:item('الخريطة','Map',both),speed:item('عداد السرعة','Speedometer',['drive']),
@@ -12,14 +12,25 @@ const cards=Object.freeze({
 });
 const backdrops=['theme','solid','gradient','local-photo'];
 const geometry=Object.freeze({columns:12,rows:12});
-function preset(value,count){
+function preset(value,options){
+ const count=options.length;
+ if(value?.source==='current-layout'){
+  const ids=options.map(c=>c.id),hidden=value.hidden;
+  if(!Array.isArray(hidden)||hidden.some(id=>!ids.includes(id)||id==='map'||id==='speed')||new Set(hidden).size!==hidden.length)
+   throw new TypeError('Invalid hidden defaults');
+  return Object.freeze({source:value.source,cells:checkCells(value.cells,count,new Set(hidden.map(id=>ids.indexOf(id)))),hidden:Object.freeze(hidden.slice())});
+ }
  if(typeof value==='string'&&/^[a-z][a-z0-9-]+$/.test(value))return value;
+ return checkCells(value,count);
+}
+function checkCells(value,count,ignored=new Set()){
  if(!Array.isArray(value)||value.length!==count)throw new TypeError('Invalid board preset');
  const occupied=new Set();
- for(const area of value){
+ for(const [index,area] of value.entries()){
   if(typeof area!=='string'||!/^\d+\/\d+\/\d+\/\d+$/.test(area))throw new TypeError('Invalid card area');
   const [top,left,bottom,right]=area.split('/').map(Number);
   if(top<1||left<1||bottom>13||right>13||bottom<=top||right<=left)throw new TypeError('Card outside the board');
+  if(ignored.has(index))continue;
   for(let row=top;row<bottom;row++)for(let col=left;col<right;col++){
    const cell=row*13+col;if(occupied.has(cell))throw new TypeError('Overlapping preset cards');occupied.add(cell);
   }
@@ -41,19 +52,23 @@ function define(spec){
    seen.add(c.id);return Object.freeze({id:c.id,variant:c.variant});
   });
   if(!seen.has('map')||mode==='drive'&&!seen.has('speed'))throw new TypeError('Required cockpit card missing');
-  surfaces[mode]=Object.freeze({cards:Object.freeze(options),presets:Object.freeze({portrait:preset(surface.presets.portrait,options.length),landscape:preset(surface.presets.landscape,options.length)})});
+  surfaces[mode]=Object.freeze({cards:Object.freeze(options),presets:Object.freeze({portrait:preset(surface.presets.portrait,options),landscape:preset(surface.presets.landscape,options)})});
  }
- return Object.freeze({id:spec.id,background:Object.freeze({...spec.background}),geometry,surfaces:Object.freeze(surfaces)});
+ const title=Object.freeze({ar:String(spec.title?.ar||spec.id).slice(0,60),en:String(spec.title?.en||spec.id).slice(0,60)});
+ return Object.freeze({id:spec.id,title,modes:Object.freeze(Object.keys(surfaces)),background:Object.freeze({...spec.background}),geometry,surfaces:Object.freeze(surfaces)});
 }
 const refs=(...ids)=>ids.map(id=>({id,variant:'theme'}));
 const obsidian=define({
- id:'obsidian',background:{kind:'theme',provider:'appearance-runtime'},
+ id:'obsidian',title:{ar:'أوبسيديان',en:'Obsidian'},background:{kind:'gradient',provider:'appearance-runtime',stylesheet:'cockpit/obsidian.css'},
  surfaces:{
   autohome:{cards:refs('clock','weather','prayer','vehicle','map','media','apps'),presets:{
    landscape:['1/1/6/4','1/4/6/6','11/6/13/9','1/6/11/13','9/1/13/6','6/1/9/6','11/9/13/13'],
    portrait:['1/1/3/8','1/8/3/13','11/1/13/5','3/1/7/13','7/1/11/13','11/5/13/9','11/9/13/13']
   }},
-  drive:{cards:refs('map','speed','trip','obd','media','maintenance','prayer','weather'),presets:{portrait:'obsidian-drive-portrait',landscape:'obsidian-drive-landscape'}}
+  drive:{cards:refs('map','speed','trip','obd','media','maintenance','prayer','weather'),presets:{
+   portrait:{source:'current-layout',cells:['1/1/8/13','8/1/13/7','11/1/13/7','8/7/13/13','2/2/5/5','2/2/5/5','2/2/5/5','2/2/5/5'],hidden:['trip','media','maintenance','prayer','weather']},
+   landscape:{source:'current-layout',cells:['1/1/13/8','1/8/7/13','8/8/10/13','7/8/13/13','2/2/5/5','2/2/5/5','2/2/5/5','2/2/5/5'],hidden:['trip','media','maintenance','prayer','weather']}
+  }}
  }
 });
 const api=Object.freeze({cards,define,themes:Object.freeze({obsidian})});

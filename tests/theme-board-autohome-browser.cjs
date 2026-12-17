@@ -44,6 +44,7 @@ try{
  assert.equal(await stage.evaluate(el=>el.style.getPropertyValue('--cm-clock-tall')),original);
  assert.equal(await weather.evaluate(el=>el.inert),false);
  await open();await weatherBox().click();await toolbar.getByRole('button',{name:'Hide card',exact:true}).click();
+ await clockBox().click();await toolbar.getByRole('combobox',{name:'Card shape'}).selectOption('square');
  const clock=clockBox(),r=await clock.boundingBox(),cdp=await page.context().newCDPSession(page);
  const send=(type,x,y)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y,id:1}]});
  const x=r.x+r.width/2,y=r.y+r.height/2;
@@ -51,7 +52,7 @@ try{
  const moved=await stage.evaluate(el=>el.style.getPropertyValue('--cm-clock-tall'));assert.notEqual(moved,original);
  await toolbar.getByRole('button',{name:'Save',exact:true}).click();await editor.waitFor({state:'hidden'});
  const record=JSON.parse(await read()).obsidian;
- assert.equal(record.tall[0],moved);assert.notEqual(record.wide[0],moved);
+ assert.equal(record.tall[0],moved);assert.notEqual(record.wide[0],moved);assert.equal(record.variants.tall.clock,'square');
  await page.reload();assert.equal(await stage.evaluate(el=>el.style.getPropertyValue('--cm-clock-tall')),moved);
  await open();await page.evaluate(()=>dispatchEvent(new CustomEvent('tabloh-speed-reading',{detail:{source:'gps',kmh:17,timestamp:Date.now()}})));
  await editor.waitFor({state:'hidden'});assert.equal(JSON.parse(await read()).obsidian.tall[0],moved);

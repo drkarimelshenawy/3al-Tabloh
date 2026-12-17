@@ -8,11 +8,13 @@ let stage=null,visible=[],road=false,roadChoice=null,mounted=new Map();
 function sync(){
  if(doc.body?.dataset.runtime!=='drive')return;
  stage=doc.querySelector('.auto-stage');if(!stage)return;
+ const overridden=!road?root.TablohDriveThemeBoard?.optionalVisibility?.():null;
+ const wanted=id=>road?roadChoice===id:(overridden??visible).includes(id);
  for(const id of names){
   const existing=mounted.get(id);
-  if(!(road?roadChoice===id:visible.includes(id))||doc.hidden||existing&&existing.road!==road){
+  if(!wanted(id)||doc.hidden||existing&&existing.road!==road){
    if(existing){existing.stop?.();existing.card.remove();mounted.delete(id)}
-   if(!(road?roadChoice===id:visible.includes(id))||doc.hidden)continue;
+   if(!wanted(id)||doc.hidden)continue;
   }else if(existing)continue;
   const factory=root.TablohAutoHomeCards?.[id];
   if(typeof factory!=='function')continue;
@@ -30,6 +32,7 @@ function sync(){
 }
 doc.addEventListener('tabloh-pro-layout-changed',e=>{road=e.detail?.layout==='on-the-road';if(!road)roadChoice=null;visible=e.detail?.layout==='legacy'?[]:e.detail?.visible||[];sync()});
 doc.addEventListener('tabloh-on-the-road-card',e=>{if(road){roadChoice=names.includes(e.detail?.id)&&e.detail.id!=='maintenance'?e.detail.id:null;sync();}});
+doc.addEventListener('tabloh-drive-board-visibility',sync);
 doc.addEventListener('visibilitychange',sync);
 root.addEventListener('pagehide',()=>{for(const value of mounted.values()){value.stop?.();value.card.remove()}mounted.clear();});
 root.addEventListener('pageshow',sync);

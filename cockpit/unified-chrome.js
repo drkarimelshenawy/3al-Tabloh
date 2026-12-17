@@ -87,8 +87,9 @@ function init(){
  const gps=button('gps','GPS',e=>void openSystem('location',e.currentTarget));
  const edit=button('edit',t('تعديل الكروت','Edit cards'),e=>{
   if(!parked())return;
+  if(root.TablohThemeBoard?.open?.(e.currentTarget))return;
   if(drive)root.TablohProLayoutEditor?.open?.(e.currentTarget);
-  else if(!root.TablohThemeBoard?.open?.(e.currentTarget)&&!root.TablohProHomeAppearance?.editCards?.())tell(t('ترتيب الكروت مش متاح في التوزيع ده.','Card editing is unavailable in this layout.'));
+  else if(!root.TablohProHomeAppearance?.editCards?.())tell(t('ترتيب الكروت مش متاح في التوزيع ده.','Card editing is unavailable in this layout.'));
  });
  const spacer=make('span');spacer.className='unified-status-spacer';
  const clockHint=t('الساعة، اضغط مطولًا لإعدادات الوقت','Clock, hold for time settings');

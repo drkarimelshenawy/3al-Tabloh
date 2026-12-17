@@ -41,3 +41,13 @@ test('Obsidian authored cells match the live grid adapter in both directions',()
   autohome:{cards:[{id:'map',variant:'theme'}],presets:{portrait:['1/1/14/13'],landscape:['1/1/13/13']}}
  }}));
 });
+
+test('one reusable format can declare a theme for only one mode',()=>{
+ const solo=define({id:'solo',title:{ar:'سولو',en:'Solo'},background:{kind:'solid',provider:'appearance-runtime'},surfaces:{autohome:{
+  cards:[{id:'map',variant:'soft'}],presets:{portrait:['1/1/13/13'],landscape:['1/1/13/13']}
+ }}});
+ assert.deepEqual(solo.modes,['autohome']);
+ assert.equal(solo.title.ar,'سولو');
+ assert.equal(solo.surfaces.autohome.cards[0].variant,'soft');
+ assert.equal(solo.surfaces.drive,undefined);
+});

@@ -345,7 +345,7 @@
   return persist(normalized[current],gaugeEdited,current,normalized);
  }
  function reset(){return persist(preset(getState().layout));}
- root.TablohCockpitLayout=Object.freeze({profiles,gauges,sizes,slots,preset,getState,update,updateOrientations,reset,canEdit,visibility,plan});
+ root.TablohCockpitLayout=Object.freeze({profiles,gauges,sizes,slots,preset,getState,update,updateOrientations,reset,canEdit,canEditBoard:()=>canEdit()&&!navActive&&!tripActive,boardBusy:()=>navActive||tripActive,visibility,plan});
  root.addEventListener('tabloh-speed-reading',event=>{
   const r=event.detail,now=Date.now();
   if(!r||!['gps','obd'].includes(r.source))return;

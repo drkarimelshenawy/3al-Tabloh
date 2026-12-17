@@ -108,6 +108,9 @@
  function cardColors(raw){
   return Object.fromEntries(referenceSlots.flatMap(id=>typeof raw?.[id]==='string'&&/^#[0-9a-f]{6}$/i.test(raw[id])?[[id,raw[id].toLowerCase()]]:[]));
  }
+ function boardShapes(raw){
+  return Object.fromEntries(referenceSlots.flatMap(id=>['soft','square'].includes(raw?.[id])?[[id,raw[id]]]:[]));
+ }
  function hiddenSlots(value){
   return Array.isArray(value)?referenceSlots.filter(id=>id!=='map'&&value.includes(id)):[];
  }
@@ -239,6 +242,7 @@
     if(data?.[id]?.hidden)(savedGrids[id]??={}).hidden=Object.fromEntries(gridModes.map(mode=>[mode,hiddenSlots(data[id].hidden[mode])]));
     for(const mode of gridModes)if(validGrid(data?.[id]?.[mode],mode,savedGrids[id]?.hidden?.[mode]))(savedGrids[id]??={})[mode]=data[id][mode];
     if(data?.[id]?.tones)(savedGrids[id]??={}).tones=Object.fromEntries(gridModes.map(mode=>[mode,cardColors(data[id].tones[mode])]));
+    if(data?.[id]?.variants)(savedGrids[id]??={}).variants=Object.fromEntries(gridModes.map(mode=>[mode,boardShapes(data[id].variants[mode])]));
    }
   }catch{}
   let cardDraft=null,frame=0;
@@ -714,7 +718,7 @@
   revert.onclick=()=>{if(safe()&&gridDraft){gridDraft.tones[gridMode]={};gridDraft.hidden[gridMode]=[];changeGrid(identityGrid(gridDraft.theme,gridMode))}};
   function closeGrid(){gridDraft=null;if(gridDialog.open)gridDialog.close();paintReferenceGrid(activeLayout());}
   discard.onclick=closeGrid;gridDialog.addEventListener('cancel',e=>{e.preventDefault();closeGrid()});
-  confirm.onclick=()=>{if(!safe()||!gridDraft||gridDraft.theme!==activeIdentity())return;const {theme,wide,tall,tones,hidden}=gridDraft,next={...savedGrids,[theme]:{wide,tall,tones,hidden}};try{root.localStorage.setItem(gridKey,JSON.stringify(next));savedGrids=next;closeGrid();status.textContent=t('اتحفظ ترتيب الرأسي والأفقي.','Portrait and landscape layouts saved.')}catch{gridStatus.textContent=t('تعذّر الحفظ','Could not save')}};
+  confirm.onclick=()=>{if(!safe()||!gridDraft||gridDraft.theme!==activeIdentity())return;const {theme,wide,tall,tones,hidden}=gridDraft,next={...savedGrids,[theme]:{wide,tall,tones,hidden,variants:savedGrids[theme]?.variants}};try{root.localStorage.setItem(gridKey,JSON.stringify(next));savedGrids=next;closeGrid();status.textContent=t('اتحفظ ترتيب الرأسي والأفقي.','Portrait and landscape layouts saved.')}catch{gridStatus.textContent=t('تعذّر الحفظ','Could not save')}};
   gridDialog.addEventListener('close',()=>{if(gridDraft)closeGrid()});
   gridEntry.onclick=()=>{const theme=activeIdentity();if(!safe()||activeLayout()!=='carmate'||!Object.hasOwn(originalGrids,theme))return;gridMode=root.matchMedia('(orientation: landscape)').matches?'wide':'tall';chosen='clock';gridDraft={theme,hidden:Object.fromEntries(gridModes.map(mode=>[mode,hiddenSlots(savedGrids[theme]?.hidden?.[mode])])),tones:Object.fromEntries(gridModes.map(mode=>[mode,cardColors(savedGrids[theme]?.tones?.[mode])])),...Object.fromEntries(gridModes.map(mode=>[mode,identityGrid(theme,mode,savedGrids[theme]?.[mode],savedGrids[theme]?.hidden?.[mode])]))};renderGrid();gridDialog.showModal()};
   function setCardTone(node,color){
@@ -734,7 +738,8 @@
    const stored=savedGrids[theme];
    const hidden=Object.fromEntries(gridModes.map(mode=>[mode,hiddenSlots(stored?.hidden?.[mode])]));
    const tones=Object.fromEntries(gridModes.map(mode=>[mode,cardColors(stored?.tones?.[mode])]));
-   return {theme,hidden,tones,...Object.fromEntries(gridModes.map(mode=>[mode,identityGrid(theme,mode,stored?.[mode],hidden[mode])]))};
+   const variants=Object.fromEntries(gridModes.map(mode=>[mode,boardShapes(stored?.variants?.[mode])]));
+   return {theme,hidden,tones,variants,...Object.fromEntries(gridModes.map(mode=>[mode,identityGrid(theme,mode,stored?.[mode],hidden[mode])]))};
   }
   function validBoardFrame(frame,mode){
    return !!frame&&Array.isArray(frame.hidden)&&frame.hidden.every(id=>id!=='map'&&referenceSlots.includes(id))&&
@@ -744,24 +749,24 @@
    if(!frame){boardDraft=null;paintReferenceGrid(activeLayout());return true;}
    if(!boardReady(scope)||!validBoardFrame(frame,scope.mode))return false;
    const info=boardRecord(scope.theme);
-   info[scope.mode]=frame.cells.slice();info.hidden[scope.mode]=hiddenSlots(frame.hidden);info.tones[scope.mode]=cardColors(frame.tones);
+   info[scope.mode]=frame.cells.slice();info.hidden[scope.mode]=hiddenSlots(frame.hidden);info.tones[scope.mode]=cardColors(frame.tones);info.variants[scope.mode]=boardShapes(frame.variants);
    boardDraft=info;paintReferenceGrid(activeLayout());return true;
   }
   if(root.TablohThemeBoard)root.TablohThemeBoard.register('autohome',{
-   stage,ready:boardReady,
+   stage,ready:boardReady,shapes:true,
    begin(){
     const scope={theme:activeIdentity(),mode:orientationNow()};
     if(!boardReady(scope))return null;
     const info=boardRecord(scope.theme);
-    return {scope,slots:[...referenceSlots],frame:{cells:info[scope.mode],hidden:info.hidden[scope.mode],tones:info.tones[scope.mode]}};
+    return {scope,slots:[...referenceSlots],frame:{cells:info[scope.mode],hidden:info.hidden[scope.mode],tones:info.tones[scope.mode],variants:info.variants[scope.mode]}};
    },
    node(id){return [...stage.querySelectorAll(cardSelectors[id])].find(node=>!node.hidden&&node.getClientRects().length)},
    valid(frame){return validBoardFrame(frame,orientationNow());},
    preview:boardPreview,
    save(frame,scope){
     if(!boardPreview(frame,scope))return false;
-    const {theme,wide,tall,tones,hidden}=boardDraft;
-    const next={...savedGrids,[theme]:{wide,tall,tones,hidden}};
+    const {theme,wide,tall,tones,hidden,variants}=boardDraft;
+    const next={...savedGrids,[theme]:{wide,tall,tones,hidden,variants}};
     try{root.localStorage.setItem(gridKey,JSON.stringify(next))}catch{return false;}
     savedGrids=next;boardDraft=null;paintReferenceGrid(activeLayout());return true;
    }
@@ -779,8 +784,10 @@
    const liveMode=root.matchMedia('(orientation: landscape)').matches?'wide':'tall';
    const selected=boardDraft?.theme===theme?boardDraft:gridDraft?.theme===theme?gridDraft:savedGrids[theme];
    const tones=original&&selected?.tones?.[liveMode];
+   const variants=original&&selected?.variants?.[liveMode];
+   const defaults=definitions?.themes?.[theme]?.surfaces?.autohome?.cards;
    const hidden=original?hiddenSlots(selected?.hidden?.[liveMode]):[];
-   for(const slot of referenceSlots)for(const node of stage.querySelectorAll(cardSelectors[slot])){setCardTone(node,tones?.[slot]);node.toggleAttribute('data-home-grid-hidden',hidden.includes(slot));}
+   for(const slot of referenceSlots)for(const node of stage.querySelectorAll(cardSelectors[slot])){setCardTone(node,tones?.[slot]);const variant=variants?.[slot]||defaults?.find(card=>card.id===slot)?.variant;if(variant&&variant!=='theme')node.dataset.themeBoardShape=variant;else delete node.dataset.themeBoardShape;node.toggleAttribute('data-home-grid-hidden',hidden.includes(slot));}
    for(const mode of gridModes){
     const positions=layout&&(original?identityGrid(theme,mode,selected?.[mode],selected?.hidden?.[mode]):layout[mode]);
     for(const [i,slot] of referenceSlots.entries()){const key='--cm-'+slot+'-'+mode;if(positions)stage.style.setProperty(key,positions[i]);else stage.style.removeProperty(key)}

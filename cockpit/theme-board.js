@@ -3,7 +3,7 @@
 'use strict';
 const SIZE=12;
 const edges=['nw','ne','sw','se'];
-const copy=frame=>({cells:frame.cells.slice(),hidden:frame.hidden.slice(),tones:{...frame.tones}});
+const copy=frame=>({cells:frame.cells.slice(),hidden:frame.hidden.slice(),tones:{...frame.tones},variants:{...frame.variants}});
 const rect=area=>typeof area==='string'?area.split('/').map(Number):[];
 function candidate(area,grip,dx,dy){
  const [r,c,b,e]=rect(area);
@@ -38,8 +38,8 @@ const t=(a,b)=>d.documentElement.lang?.startsWith('ar')?a:b;
 const make=(tag,cls,label)=>{const n=d.createElement(tag);if(cls)n.className=cls;if(label)n.textContent=label;return n;};
 const button=(label,handler)=>{const b=make('button','',label);b.type='button';b.onclick=handler;return b;};
 const title=id=>{const card=root.TablohThemeDefinitions?.cards[id];return card?t(card.ar,card.en):id;};
-let adapter,session;
-function register(surface,api){if(surface==='autohome')adapter=api;}
+const adapters=new Map();let session;
+function register(surface,api){if(['autohome','drive'].includes(surface))adapters.set(surface,api);}
 function close({saved=false,focus=true}={}){
  const s=session;if(!s)return;
  session=null;
@@ -61,6 +61,7 @@ function geometry(s){
  const base=s.layer.getBoundingClientRect();
  for(const [id,box] of s.boxes){
   const target=s.api.node(id);
+  if(target&&!s.inert.has(target)){s.inert.set(target,target.inert);target.inert=true;}
   const live=s.frame.hidden.includes(id)?null:target?.getBoundingClientRect();
   box.hidden=!(live&&live.width>0&&live.height>0);
   if(box.hidden)continue;
@@ -69,7 +70,9 @@ function geometry(s){
   box.querySelector('.theme-board-move').setAttribute('aria-pressed',String(id===s.selected));
  }
  s.toolbar.querySelector('.theme-board-card').textContent=title(s.selected);
- s.remove.disabled=s.selected==='map'||s.frame.hidden.includes(s.selected);
+ s.remove.disabled=s.protected.includes(s.selected)||s.frame.hidden.includes(s.selected);
+ s.replace.disabled=s.remove.disabled||!s.frame.hidden.length;
+ if(s.variant)s.variant.value=s.frame.variants?.[s.selected]||'theme';
  s.tone.value=s.frame.tones[s.selected]||'#8094a8';
 }
 function refreshAdd(s){
@@ -77,6 +80,10 @@ function refreshAdd(s){
  const placeholder=make('option','',t('＋ إضافة كارت','＋ Add card'));placeholder.value='';s.add.append(placeholder);
  for(const id of s.frame.hidden){const option=make('option','',title(id));option.value=id;s.add.append(option);}
  s.add.disabled=!s.frame.hidden.length;
+ s.replace.replaceChildren();
+ const swapOption=make('option','',t('استبدال الكارت','Replace card'));swapOption.value='';s.replace.append(swapOption);
+ for(const id of s.frame.hidden){const option=make('option','',title(id));option.value=id;s.replace.append(option);}
+ s.replace.disabled=s.protected.includes(s.selected)||!s.frame.hidden.length;
 }
 function apply(s,next,{updateList=false}={}){
  if(!next||!guarded(s))return false;
@@ -119,14 +126,15 @@ function gesture(s,node,id,grip){
 }
 function open(origin){
  if(session)return true;
- if(!adapter||d.body.dataset.runtime!=='autohome')return false;
+ const mode=d.body.dataset.runtime,adapter=adapters.get(mode);
+ if(!adapter)return false;
  const seed=adapter.begin();if(!seed)return false;
- const layout=root.TablohThemeDefinitions?.themes[seed.scope.theme]?.surfaces.autohome;
+ const layout=root.TablohThemeDefinitions?.themes[seed.scope.theme]?.surfaces[mode];
  if(!layout||layout.cards.map(c=>c.id).join(',')!==seed.slots.join(','))return false;
  const api=adapter,layer=make('div','theme-board-layer'),toolbar=make('section','theme-board-toolbar');
  layer.setAttribute('role','group');layer.setAttribute('aria-label',t('لوحة الثيم','Theme board'));
  toolbar.setAttribute('aria-label',t('أدوات لوحة الثيم','Theme board controls'));
- const s={api,layer,toolbar,origin,scope:seed.scope,frame:seed.frame,slots:seed.slots,selected:seed.slots.find(id=>!seed.frame.hidden.includes(id)),boxes:new Map(),inert:new Map()};
+ const s={api,layer,toolbar,origin,scope:seed.scope,frame:seed.frame,slots:seed.slots,protected:seed.protected||['map'],selected:seed.slots.find(id=>!seed.frame.hidden.includes(id)),boxes:new Map(),inert:new Map()};
  if(!s.selected)return false;
  s.status=make('p','theme-board-status');s.status.setAttribute('role','status');
  s.add=make('select');s.add.setAttribute('aria-label',t('إضافة كارت','Add card'));
@@ -134,8 +142,24 @@ function open(origin){
   if(next){s.selected=id;apply(s,next,{updateList:true});}
   else{s.status.textContent=t('صغّر أو اخفِ كارت الأول عشان تفضّي مكان.','Resize or hide a card to make room first.');s.add.value='';}
  };
+ s.replace=make('select');s.replace.setAttribute('aria-label',t('استبدال الكارت المختار','Replace selected card'));
+ s.replace.onchange=()=>{
+  if(!guarded(s)||s.protected.includes(s.selected))return;
+  const id=s.replace.value,i=s.slots.indexOf(s.selected),j=s.slots.indexOf(id);
+  if(i<0||j<0||!s.frame.hidden.includes(id))return;
+  const next=copy(s.frame);next.cells[j]=next.cells[i];next.hidden=next.hidden.filter(x=>x!==id).concat(s.selected);
+  if(s.api.valid(next)){s.selected=id;apply(s,next,{updateList:true});}
+  else{s.replace.value='';s.status.textContent=t('المقاس الحالي مش مناسب للكارت الجديد.','The new card does not fit this space.');}
+ };
+ if(s.api.shapes){
+  s.variant=make('select');s.variant.setAttribute('aria-label',t('شكل الكارت','Card shape'));
+  for(const [id,a,b] of [['theme','شكل الثيم','Theme shape'],['soft','حواف دائرية','Rounded'],['square','حواف مستقيمة','Square']]){
+   const o=make('option','',t(a,b));o.value=id;s.variant.append(o);
+  }
+  s.variant.onchange=()=>{if(!guarded(s))return;const next=copy(s.frame);if(s.variant.value==='theme')delete next.variants[s.selected];else next.variants[s.selected]=s.variant.value;apply(s,next);};
+ }
  s.remove=button(t('إخفاء الكارت','Hide card'),()=>{
-  if(!guarded(s)||s.selected==='map')return;
+  if(!guarded(s)||s.protected.includes(s.selected))return;
   const next=copy(s.frame);next.hidden.push(s.selected);
   s.selected=s.slots.find(id=>!next.hidden.includes(id));apply(s,next,{updateList:true});
  });
@@ -147,7 +171,8 @@ function open(origin){
   if(s.api.save(s.frame,s.scope))close({saved:true});
   else s.status.textContent=t('تعذّر حفظ اللوحة.','Could not save the board.');
  });
- toolbar.append(make('strong','theme-board-card'),s.add,s.remove,s.tone,resetTone,button(t('إلغاء','Cancel'),()=>close()),save,s.status);
+ const definition=root.TablohThemeDefinitions.themes[seed.scope.theme];
+ toolbar.append(make('span','theme-board-id',t(definition.title.ar,definition.title.en)+' · '+(mode==='drive'?'Drive Mode':'AutoHome')),make('strong','theme-board-card'),s.add,s.replace,s.remove,s.tone,resetTone,...(s.variant?[s.variant]:[]),button(t('إلغاء','Cancel'),()=>close()),save,s.status);
  for(const id of s.slots){
   const box=make('div','theme-board-box');box.dataset.boardCard=id;
   const move=button('✥ '+title(id),()=>{});move.className='theme-board-move';
