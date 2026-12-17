@@ -58,3 +58,19 @@ body[data-unified-chrome] .unified-dock-settings{display:flex;gap:6px;flex-wrap:
  #unifiedStatusBar button:not([data-chrome-action=clock]){width:clamp(30px,11vw,39px)}
  #unifiedStatusBar svg{width:19px;height:19px}
 }
+
+/* Hiding the dock removes its track, not just its buttons. The outer body
+   still owns the Android bottom inset. Keep the theme's saved grid intact. */
+body.sovereign-ui.precision-ui[data-unified-chrome][data-unified-dock=hidden] #cockpit.automotive{
+ grid-template-rows:minmax(0,1fr)!important;
+ row-gap:0!important;
+ padding-block-end:0!important;
+}
+body.sovereign-ui.precision-ui[data-unified-chrome][data-unified-dock=hidden] #cockpit.automotive>.auto-stage{
+ flex:1 1 0;
+ min-block-size:0;
+ align-self:stretch;
+}
+body.sovereign-ui.precision-ui[data-unified-chrome][data-unified-dock=hidden][data-runtime=drive] #cockpit.automotive>.auto-stage>.auto-nav{
+ margin-block-end:0!important;
+}
