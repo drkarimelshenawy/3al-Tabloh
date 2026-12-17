@@ -1347,14 +1347,26 @@
     announceMapVisibility();
     for(const pending of subscriptions)void pending.then(handle=>handle.remove()).catch(()=>{});
     nativeObserver.disconnect();
+    overlayObserver.disconnect();
     root.removeEventListener('pagehide',dispose);
     root.removeEventListener('scroll',resizeMap,true);
     root.removeEventListener('resize',resizeMap);
     root.visualViewport?.removeEventListener('resize',resizeMap);
     void send('dispose');
    }
+   // Android renders this surface above the WebView, outside CSS stacking.
+   // Suppress it for every HTML overlay, including the compact map behind menus.
+   const nativeOverlaySelector='dialog[open],details.runtime-menu[open],#cockpit > details[open],.sheet-shade,.notification-layer,#portraitTripVehicles:not([hidden]),#tablohQuickNav:not([hidden]),#parked-video-panel:not([hidden])';
+   function nativeMapOccluded(){
+    return [...doc.querySelectorAll(nativeOverlaySelector)].some(node=>{
+     if(node===panel||panel.contains(node))return node.tagName==='DIALOG';
+     if(node.hidden||!node.getClientRects().length)return false;
+     const style=root.getComputedStyle(node);
+     return style.display!=='none'&&style.visibility!=='hidden'&&style.visibility!=='collapse';
+    });
+   }
    function layout(){
-    if(settingsDialog.open){hide();return}
+    if(settingsDialog.open||nativeMapOccluded()){hide();return}
     if(disposed||doc.hidden||standby){hide();return;}
     const compact=!mapIsVisible();
     const slot=compact&&liveCard&&!panel.open&&compactLayoutAllowed()?doc.querySelector('.precision-ui .nav-compass'):compact?null:mapBox;
@@ -1416,6 +1428,16 @@
    const nativeObserver=new root.MutationObserver(resizeMap);
    nativeObserver.observe(doc.documentElement,{attributes:true,attributeFilter:['data-theme']});
    nativeObserver.observe(doc.body,{attributes:true,attributeFilter:['data-theme']});
+   // Observe open/close and dynamically mounted sheets. Hide synchronously in
+   // the mutation callback so no animation frame can raise the map over a menu.
+   const overlayNodes='dialog,details.runtime-menu,#cockpit > details,.sheet-shade,.notification-layer,#portraitTripVehicles,#tablohQuickNav,#parked-video-panel';
+   const touchesOverlay=node=>node.nodeType===1&&(node.matches(overlayNodes)||!!node.querySelector(overlayNodes));
+   const overlayObserver=new root.MutationObserver(records=>{
+    if(!records.some(record=>record.type==='attributes'?record.target.matches(overlayNodes):
+     [...record.addedNodes,...record.removedNodes].some(touchesOverlay)))return;
+    if(nativeMapOccluded())hide();else resizeMap();
+   });
+   overlayObserver.observe(doc.body,{subtree:true,childList:true,attributes:true,attributeFilter:['open','hidden','class','style']});
    navBoxSize?.observe(picker);
    listen('mapChooseRoute',p=>{if(visible&&routeChoicesOpen&&p?.revision===routeChoiceRevision)chooseRoute(p.index)});
    listen('mapPick',p=>{if(visible&&safe()&&!routeChoicesOpen&&!guiding&&(doc.body.dataset.runtime!=='drive'||panel.open)&&!handleOfflineAreaPoint([p.lon,p.lat]))selectPlanPoint([p.lon,p.lat])});

@@ -1,0 +1,50 @@
+'use strict';
+const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=require('playwright');
+const src=fs.readFileSync('cockpit/hybrid-navigation.js','utf8');
+const start=src.indexOf('  function showNativeMap(view){'),end=src.indexOf('  function trialReady()',start);
+assert.ok(start>=0&&end>start);
+(async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox','--no-zygote','--single-process','--disable-gpu','--disable-dev-shm-usage']});
+ const page=await browser.newPage();
+ try{
+  for(const mode of ['drive','autohome'])for(const viewport of [{width:390,height:844},{width:873,height:403}]){
+   await page.setViewportSize(viewport);
+   await page.setContent(`<html lang="ar" dir="rtl"><style>#navigationPanel[open]{position:fixed;inset:0}</style><body class="precision-ui" data-runtime="${mode}" style="margin:0;background:#132434;color:white"><main id="cockpit"><div class="auto-stage"><div class="auto-nav"><div class="nav-compass" style="position:absolute;inset:20% 4%;background:#567"></div></div></div><details id="navigationPanel" class="runtime-menu"><div id="mapBox" style="position:absolute;inset:0"></div></details><details id="driveLauncherPanel" class="runtime-menu" style="position:fixed;inset:8px;background:#f6ecd5;color:#222;padding:15px"><summary>إعدادات Drive Mode</summary><h2>تصميم الشاشة</h2><p>المركبة والجراج</p><p>الخريطة والتوجيه</p><p>السرعة والاتصال</p></details></main><dialog id="navSettingsDialog">إعدادات الملاحة</dialog></body></html>`);
+   await page.evaluate(source=>{
+    const root=window,doc=document,panel=doc.getElementById('navigationPanel'),settingsDialog=doc.getElementById('navSettingsDialog'),mapBox=doc.getElementById('mapBox');
+    let nativeMap,standby=false,liveCard=true,routeChoicesOpen=false,preferredMapStyle='liberty',viewMapPack=null,displayedTripPack=null,automaticGovernorate=null,offlineMode=false,destination=null,startPoint=null,latestHeading=0,chosenMarker='horizon';
+    const en=false,navBoxSize=null,picker=doc.createElement('div'),planBar={hidden:true},mapTools=doc.createElement('div'),capMapPreview={},subscriptions=[];
+    const compactLayoutAllowed=()=>true,mapIsVisible=()=>panel.open,trialTheme=()=>'light',cockpitPalette=()=>'',say=(a,b)=>a,safe=()=>true;
+    const resizeMap=()=>requestAnimationFrame(()=>nativeMap.layout()),announceMapVisibility=()=>{};
+    const button=(label,fn)=>{const b=doc.createElement('button');b.textContent=label;b.onclick=fn;return b};
+    const nativeSurface=doc.createElement('div');nativeSurface.id='native-surface';nativeSurface.textContent='خريطة أندرويد';nativeSurface.style.cssText='position:fixed;z-index:2147483647;background:#77b4a1;color:#123;display:none;pointer-events:auto';doc.body.append(nativeSurface);
+    window.mapCalls=[];
+    const plugin={addListener:async()=>({remove(){}}),updateMap:async data=>{window.mapCalls.push(data);if(data.operation==='hide'||data.operation==='dispose')nativeSurface.style.display='none';if(data.operation==='layout'){Object.assign(nativeSurface.style,{display:'block',left:data.left+'px',top:data.top+'px',width:(data.right-data.left)+'px',height:(data.bottom-data.top)+'px'})}return {}}};
+    root.TablohDriveNative={plugin:()=>plugin};
+    eval(source+';nativeMap=showNativeMap({});');nativeMap.layout();window.nativeMap=nativeMap;
+   },src.slice(start,end));
+   const surface=page.locator('#native-surface');await surface.waitFor({state:'visible'});
+   for(const theme of ['titanium','neon-pulse','crystal','egyptian-gt','horizon-touring']){
+    await page.evaluate(t=>document.body.dataset.p7Theme=t,theme);
+    for(const expanded of [false,true]){
+     await page.evaluate(open=>{document.getElementById('navigationPanel').open=open;window.nativeMap.layout()},expanded);
+     await surface.waitFor({state:'visible'});
+     await page.evaluate(()=>document.getElementById('driveLauncherPanel').open=true);await surface.waitFor({state:'hidden'});
+     if(theme==='titanium'&&!expanded)await page.screenshot({path:'/tmp/native-map-menu-'+mode+'-'+viewport.width+'.png'});
+     // Re-layout and native resume callbacks cannot raise a suppressed surface.
+     await page.evaluate(()=>window.nativeMap.layout());assert.equal(await surface.isVisible(),false);
+     await page.evaluate(()=>document.getElementById('driveLauncherPanel').open=false);await surface.waitFor({state:'visible'});
+    }
+   }
+   for(const kind of ['garage','maintenance','diagnostics','design']){
+    await page.evaluate(kind=>{const d=document.createElement('dialog');d.id='test-dialog';d.textContent=kind;document.body.append(d);d.showModal()},kind);await surface.waitFor({state:'hidden'});
+    await page.evaluate(()=>document.getElementById('test-dialog').remove());await surface.waitFor({state:'visible'});
+   }
+   await page.evaluate(()=>{const n=document.createElement('div');n.id='sheet';n.className='sheet-shade';n.textContent='نافذة';document.body.append(n)});await surface.waitFor({state:'hidden'});
+   await page.evaluate(()=>{document.getElementById('driveLauncherPanel').open=true;document.getElementById('sheet').remove()});assert.equal(await surface.isVisible(),false);
+   await page.evaluate(()=>document.getElementById('driveLauncherPanel').open=false);await surface.waitFor({state:'visible'});
+   await page.evaluate(()=>window.nativeMap.dispose());await surface.waitFor({state:'hidden'});
+   console.log('PASS native overlay hide/restore: 5 themes, compact/full map, dialogs, nested sheets, disposal',mode,viewport.width);
+  }
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});
