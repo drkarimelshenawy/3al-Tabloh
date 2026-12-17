@@ -1,6 +1,6 @@
 /* Optional telemetry. No operational records, identifiers or offline event queue. */
 (()=>{'use strict';try{
-const VERSION='1.2.3',HOST='al-tabloh.web.app',GA='G-CJ63RLCSKS';
+const VERSION='1.2.4',HOST='al-tabloh.web.app',GA='G-CJ63RLCSKS';
 const production=location.origin==='https://'+HOST;
 const ATTR='3at-telemetry-attribution-v1',OFFLINE='3at-telemetry-offline-v1';
 const UTM=['utm_source','utm_medium','utm_campaign','utm_content','utm_term'];
