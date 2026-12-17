@@ -75,17 +75,17 @@
  const barMeters=new Set(['cm-amber','cm-app-amber','cm-app-cockpit','cm-app-lime','cm-app-ruby','cm-mint','cm-pitlane','cm-signal']);
  // Reuse tested seven-widget grids, without adding new archive references.
  const definitions=typeof module==='object'&&module.exports?require('./theme-board-definition.js'):root.TablohThemeDefinitions;
- const obsidianPreset=definitions?.themes.obsidian.surfaces.autohome.presets;
- const obsidianGrid=obsidianPreset?{meter:'arc',wide:obsidianPreset.landscape,tall:obsidianPreset.portrait}:null;
+ const definedGrid=(id,meter)=>{const surface=definitions?.themes?.[id]?.surfaces?.autohome;
+  return surface?{meter,wide:surface.presets.landscape,tall:surface.presets.portrait}:null;};
  const originalGrids=Object.freeze({
   // 12×12. Each row lists clock, weather, prayer, vehicle, map, media and shortcuts.
-  'titanium-metal':{meter:'arc',
+  'titanium-metal':definedGrid('titanium-metal','arc')||{meter:'arc',
    wide:['1/9/6/13','6/9/9/13','9/6/13/8','1/1/9/9','9/1/13/6','9/8/13/11','9/11/13/13'],
    tall:['1/1/3/13','3/9/7/13','11/1/13/5','3/1/7/9','7/1/11/13','11/5/13/9','11/9/13/13']},
-  'silver-light':{meter:'arc',
+  'silver-light':definedGrid('silver-light','arc')||{meter:'arc',
    wide:['1/8/6/11','1/11/6/13','11/1/13/4','1/1/11/8','9/8/13/13','6/8/9/13','11/4/13/8'],
    tall:['5/1/7/8','5/8/7/13','11/1/13/5','1/1/5/13','7/1/11/13','11/5/13/9','11/9/13/13']},
-  obsidian:obsidianGrid||{meter:'arc',
+  obsidian:definedGrid('obsidian','arc')||{meter:'arc',
    wide:['1/1/6/4','1/4/6/6','11/6/13/9','1/6/11/13','9/1/13/6','6/1/9/6','11/9/13/13'],
    tall:['1/1/3/8','1/8/3/13','11/1/13/5','3/1/7/13','7/1/11/13','11/5/13/9','11/9/13/13']},
   titanium:{meter:'arc',
@@ -94,10 +94,10 @@
   'neon-pulse':{meter:'bar',
    wide:['1/9/5/13','5/9/9/13','9/9/13/13','1/5/8/9','1/1/8/5','8/1/13/5','8/5/13/9'],
    tall:['1/1/3/7','7/1/9/7','7/7/9/13','1/7/3/13','3/1/7/13','9/1/13/7','9/7/13/13']},
-  crystal:{meter:'arc',
+  crystal:definedGrid('crystal','arc')||{meter:'arc',
    wide:['1/5/7/9','7/5/10/9','10/5/13/9','1/9/7/13','1/1/8/5','8/1/13/5','7/9/13/13'],
    tall:['1/1/3/7','1/7/3/13','11/1/13/7','7/1/11/7','3/1/7/13','7/7/11/13','11/7/13/13']},
-  'egyptian-gt':{meter:'wing',
+  'egyptian-gt':definedGrid('egyptian-gt','wing')||{meter:'wing',
    wide:['1/1/6/5','1/9/5/13','5/9/9/13','1/5/7/9','7/5/13/9','6/1/13/5','9/9/13/13'],
    tall:['1/1/4/7','4/1/6/7','4/7/6/13','1/7/4/13','6/1/10/13','10/1/13/7','10/7/13/13']},
   'horizon-touring':{meter:'bar',
@@ -731,7 +731,7 @@
   };
   function orientationNow(){return root.matchMedia('(orientation: landscape)').matches?'wide':'tall'}
   function boardReady(scope){
-   return safe()&&!gridDialog.open&&scope?.theme==='obsidian'&&activeIdentity()===scope.theme&&
+   return safe()&&!gridDialog.open&&!!definitions?.themes?.[scope?.theme]?.surfaces?.autohome&&activeIdentity()===scope.theme&&
     activeLayout()==='carmate'&&orientationNow()===scope.mode;
   }
   function boardRecord(theme){

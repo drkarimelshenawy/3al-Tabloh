@@ -51,3 +51,14 @@ test('one reusable format can declare a theme for only one mode',()=>{
  assert.equal(solo.surfaces.autohome.cards[0].variant,'soft');
  assert.equal(solo.surfaces.drive,undefined);
 });
+
+test('the five featured definitions follow the existing appearance layouts and home grids',()=>{
+ const core=require('../design-studio/core.js');
+ const {originalGrids}=require('../cockpit/pro-autohome-layout.js');
+ assert.deepEqual(Object.keys(themes),core.featured);
+ for(const [id,theme] of Object.entries(themes)){
+  for(const mode of ['drive','autohome'])assert.equal(theme.surfaces[mode].layout,core.composition(mode,id).layout);
+  assert.deepEqual(theme.surfaces.autohome.presets.portrait,originalGrids[id].tall);
+  assert.deepEqual(theme.surfaces.autohome.presets.landscape,originalGrids[id].wide);
+ }
+});

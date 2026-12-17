@@ -279,7 +279,7 @@
   const {colors:unusedColors,...geometry}=state;
   const defaultHybrid=state.layout==='hybrid'&&JSON.stringify(geometry)===JSON.stringify(preset('hybrid'));
   const autoGauge=root.TablohAppearanceRuntime?.current('drive')?.appearance.gauge==='theme';
-  root.TablohDriveDeck?.mount(stage,nodes,theme,defaultHybrid,autoGauge);
+  root.TablohDriveDeck?.mount(stage,nodes,theme,defaultHybrid&&!root.TablohDriveThemeBoard?.takesDeck?.(),autoGauge);
   if(slotObserver){
    slotObserver.disconnect();
    for(const n of [nodes.guidance,nodes.obd])if(n)slotObserver.observe(n,{attributes:true,attributeFilter:['hidden']});
@@ -345,7 +345,7 @@
   return persist(normalized[current],gaugeEdited,current,normalized);
  }
  function reset(){return persist(preset(getState().layout));}
- root.TablohCockpitLayout=Object.freeze({profiles,gauges,sizes,slots,preset,getState,update,updateOrientations,reset,canEdit,canEditBoard:()=>canEdit()&&!navActive&&!tripActive,boardBusy:()=>navActive||tripActive,visibility,plan});
+ root.TablohCockpitLayout=Object.freeze({profiles,gauges,sizes,slots,preset,getState,update,updateOrientations,reset,canEdit,refreshBoardGeometry:scheduleGeometry,canEditBoard:()=>canEdit()&&!navActive&&!tripActive,boardBusy:()=>navActive||tripActive,visibility,plan});
  root.addEventListener('tabloh-speed-reading',event=>{
   const r=event.detail,now=Date.now();
   if(!r||!['gps','obd'].includes(r.source))return;

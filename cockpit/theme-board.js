@@ -51,7 +51,7 @@ function refreshDensity(){
  const mode=d.body.dataset.runtime,appearance=root.TablohAppearanceRuntime?.current(mode)?.appearance;
  const layout=root.TablohThemeDefinitions?.themes[appearance?.theme]?.surfaces[mode];
  const api=adapters.get(mode),wanted=new Map();
- if(layout&&api&&(mode==='drive'?root.TablohCockpitLayout?.getState?.()?.layout==='obsidian':appearance.layout==='carmate')){
+ if(layout&&api&&(mode==='drive'?root.TablohCockpitLayout?.getState?.()?.layout===layout.layout:appearance.layout===layout.layout)){
   for(const card of layout.cards){const node=api.node(card.id);if(node)wanted.set(node,card.id);}
  }
  for(const node of resizeTargets)if(!wanted.has(node)){

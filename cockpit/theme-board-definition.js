@@ -52,7 +52,7 @@ function define(spec){
    seen.add(c.id);return Object.freeze({id:c.id,variant:c.variant});
   });
   if(!seen.has('map')||mode==='drive'&&!seen.has('speed'))throw new TypeError('Required cockpit card missing');
-  surfaces[mode]=Object.freeze({cards:Object.freeze(options),presets:Object.freeze({portrait:preset(surface.presets.portrait,options),landscape:preset(surface.presets.landscape,options)})});
+  surfaces[mode]=Object.freeze({layout:typeof surface.layout==='string'?surface.layout:(mode==='autohome'?'carmate':spec.id),cards:Object.freeze(options),presets:Object.freeze({portrait:preset(surface.presets.portrait,options),landscape:preset(surface.presets.landscape,options)})});
  }
  const title=Object.freeze({ar:String(spec.title?.ar||spec.id).slice(0,60),en:String(spec.title?.en||spec.id).slice(0,60)});
  return Object.freeze({id:spec.id,title,modes:Object.freeze(Object.keys(surfaces)),background:Object.freeze({...spec.background}),geometry,surfaces:Object.freeze(surfaces)});
@@ -71,7 +71,40 @@ const obsidian=define({
   }}
  }
 });
-const api=Object.freeze({cards,define,themes:Object.freeze({obsidian})});
+const home=(landscape,portrait)=>({layout:'carmate',cards:refs('clock','weather','prayer','vehicle','map','media','apps'),presets:{landscape,portrait}});
+const off=['trip','media','maintenance','prayer','weather'];
+const drive=(layout,portrait,landscape)=>({layout,cards:refs('map','speed','trip','obd','media','maintenance','prayer','weather'),presets:{
+ portrait:{source:'current-layout',cells:portrait,hidden:off},
+ landscape:{source:'current-layout',cells:landscape,hidden:off}
+}});
+const tail=['2/2/5/5','2/2/5/5','2/2/5/5','2/2/5/5'];
+const boardPortrait=(mapEnd=8)=>['1/1/'+mapEnd+'/13',mapEnd+'/1/13/7','11/1/13/7',mapEnd+'/7/13/13',...tail];
+const boardSide=(span=8)=>['1/1/13/'+span,'1/'+span+'/7/13','8/'+span+'/10/13','7/'+span+'/13/13',...tail];
+const silver=define({id:'silver-light',title:{ar:'سيلفر لايت',en:'Silver Light'},
+ background:{kind:'gradient',provider:'appearance-runtime',stylesheet:'cockpit/silver-light.css'},
+ surfaces:{autohome:home(
+ ['1/8/6/11','1/11/6/13','11/1/13/4','1/1/11/8','9/8/13/13','6/8/9/13','11/4/13/8'],
+ ['5/1/7/8','5/8/7/13','11/1/13/5','1/1/5/13','7/1/11/13','11/5/13/9','11/9/13/13']),
+ drive:drive('silver-light',boardPortrait(),boardSide(9))}});
+const titanium=define({id:'titanium-metal',title:{ar:'تيتانيوم',en:'Titanium'},
+ background:{kind:'gradient',provider:'appearance-runtime',stylesheet:'cockpit/titanium-metal.css'},
+ surfaces:{autohome:home(
+ ['1/9/6/13','6/9/9/13','9/6/13/8','1/1/9/9','9/1/13/6','9/8/13/11','9/11/13/13'],
+ ['1/1/3/13','3/9/7/13','11/1/13/5','3/1/7/9','7/1/11/13','11/5/13/9','11/9/13/13']),
+ drive:drive('titanium-metal',boardPortrait(9),['1/1/8/13','8/4/13/10','8/1/13/4','8/10/13/13',...tail])}});
+const crystal=define({id:'crystal',title:{ar:'كريستال',en:'Crystal'},
+ background:{kind:'gradient',provider:'appearance-runtime',stylesheet:'cockpit/drive-reference-themes.css'},
+ surfaces:{autohome:home(
+ ['1/5/7/9','7/5/10/9','10/5/13/9','1/9/7/13','1/1/8/5','8/1/13/5','7/9/13/13'],
+ ['1/1/3/7','1/7/3/13','11/1/13/7','7/1/11/7','3/1/7/13','7/7/11/13','11/7/13/13']),
+ drive:drive('hybrid',boardPortrait(),boardSide())}});
+const egyptian=define({id:'egyptian-gt',title:{ar:'إيجيبشن GT',en:'Egyptian GT'},
+ background:{kind:'theme',provider:'appearance-runtime',asset:'mountain',stylesheet:'cockpit/drive-reference-themes.css'},
+ surfaces:{autohome:home(
+ ['1/1/6/5','1/9/5/13','5/9/9/13','1/5/7/9','7/5/13/9','6/1/13/5','9/9/13/13'],
+ ['1/1/4/7','4/1/6/7','4/7/6/13','1/7/4/13','6/1/10/13','10/1/13/7','10/7/13/13']),
+ drive:drive('hybrid',boardPortrait(),boardSide(7))}});
+const api=Object.freeze({cards,define,themes:Object.freeze({obsidian,'silver-light':silver,'titanium-metal':titanium,crystal,'egyptian-gt':egyptian})});
 if(typeof module==='object'&&module.exports)module.exports=api;
 if(root.document)root.TablohThemeDefinitions=api;
 })(globalThis);

@@ -76,3 +76,12 @@ body.precision-ui[data-runtime] #cockpit [data-theme-board-kind=obd]:not([data-t
 body.precision-ui[data-runtime] #cockpit [data-theme-board-kind=map]:not([data-theme-board-density=roomy]) .navigation-tools{
  max-inline-size:100%;gap:2px;grid-template-columns:repeat(4,minmax(0,1fr));
 }
+
+body.sovereign-ui.precision-ui[data-runtime=drive] #cockpit.automotive>.auto-stage[data-drive-theme-board]>.deck-switch{display:none!important}
+/* Keep the middle grab area reachable on narrow or short widget cells. */
+@container (max-width:94px) or (max-height:94px){
+ .theme-board-handle:is([data-board-handle=n],[data-board-handle=e],[data-board-handle=s],[data-board-handle=w]){display:none!important}
+}
+@container (max-width:58px) or (max-height:58px){
+ .theme-board-layer .theme-board-handle{width:20px!important;height:20px!important;min-width:20px!important;min-height:20px!important}
+}
