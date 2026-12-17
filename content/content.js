@@ -28,7 +28,7 @@
   device:T('على جهازك','On your device'),refresh:T('تحديث','Refresh'),
   meaning:T('حجم ملف التطبيق مش هو الحجم بعد التثبيت. القياسات اللي الجهاز ما بيتيحهاش بنعرضها كـ«غير متاح».','APK archive size is not installed size. Measurements not exposed by the device are shown as unavailable.'),
   safe:T('المركز ما بيمسحش بيانات المركبات أو الرحلات أو الكاش العام أو خرائط الملاحة المثبتة.','The center does not delete vehicles, trips, general cache, or installed navigation maps.'),
-  mapsManaged:T('إدارة حزم الملاحة بتفضل في إعدادات Drive Mode.','Manage navigation packages in Drive Mode settings.'),
+  mapsManaged:T('تنزيل حزم الخرائط من إعدادات الملاحة.','Download map packages from Navigation settings.'),
   navSettings:T('افتح الملاحة','Open navigation'),close:T('إغلاق','Close')
  };
  doc.title=labels.title+' · '+labels.brand;
@@ -234,6 +234,13 @@
  by('refresh').addEventListener('click',()=>void refreshStorage());
  doc.addEventListener('visibilitychange',()=>{if(doc.hidden){epoch++;by('partial-cleanup').hidden=true;by('partial-cleanup').replaceChildren()}else if(!by('storage-area').hidden)void refreshStorage()});
  by('native-maps-link').hidden=!storageBridge();
+ const entry=new URLSearchParams(root.location?.search||''),mode=entry.get('from');
+ if(mode==='drive'||mode==='autohome'){
+  const back=doc.querySelector('.content-back');
+  back.href='../cockpit/index.html?mode='+mode+'&panel=navigation&navigationSettings=1&offlineMaps=1';
+  back.textContent=T('رجوع لخرائط دون إنترنت','Back to Offline maps');
+ }
+ if(entry.get('view')==='storage')doc.querySelector('[data-view="storage"]').click();
  (async()=>{
   const api=root.TablohAssetManager;
   if(!api){by('asset-empty').textContent=unavailable;return;}

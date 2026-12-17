@@ -1859,12 +1859,12 @@
    extras.append(picker);stage.append(mapTools,extras,alternatives,guidance,mapBox,status,planBar);renderFavorites();
   const regions=doc.createElement('details'),regionTitle=doc.createElement('summary'),regionList=doc.createElement('select'),regionInfo=doc.createElement('p'),file=doc.createElement('input');
   const legacyRegions=doc.createElement('details'),legacyTitle=doc.createElement('summary');
-  regionTitle.textContent=say('الخرائط المحمّلة','Downloaded maps');
+  regionTitle.textContent=say('خرائط دون إنترنت','Offline maps');
   legacyTitle.textContent=say('استيراد وإدارة حزم الطرق','Import and manage road-only bundles');
   file.type='file';file.accept='.json,.roads,application/json,application/octet-stream';file.setAttribute('aria-label',say('استيراد حزمة طرق','Import roads bundle'));
   regionList.setAttribute('aria-label',say('حزمة طرق محلية','Local road bundle'));
   regions.className='tabloh-settings-group tabloh-settings-offline';
-  legacyRegions.append(legacyTitle,regionInfo,regionList,file);regions.append(regionTitle,legacyRegions);groups.insertBefore(regions,advancedGroup);
+  legacyRegions.append(legacyTitle,regionInfo,regionList,file);regions.append(regionTitle,legacyRegions);groups.prepend(regions);
   const offlineButton=button(say('استخدم الطرق المحمّلة','Use downloaded roads'),()=>{},legacyRegions);
   const onlineButton=button(say('ارجع للأونلاين','Return online'),()=>{},legacyRegions);
   const removeRegion=button(say('احذف حزمة الطرق','Delete road bundle'),()=>{},legacyRegions);
@@ -1965,7 +1965,7 @@
   if(districtSearch&&root.TablohDistricts&&root.caches){
    const shelf=doc.createElement('div');shelf.className='tabloh-districts';
    const districtGroup=settingGroup(say('مناطق مصر • بحث وطرق','Egypt • places and roads'),shelf,true);
-   districtGroup.classList.add('tabloh-district-group');groups.insertBefore(districtGroup,regions);
+   districtGroup.classList.add('tabloh-district-group');regions.insertBefore(districtGroup,legacyRegions);
    const info=doc.createElement('p'),credit=doc.createElement('a');
    info.textContent=say('تغطية محدودة حول كل مركز. البحث أوسع من الطرق. طرق سيارات فقط بدون خريطة كاملة.','Limited central coverage. Search extends beyond roads. Car roads only, no full basemap.');
    credit.textContent='© OpenStreetMap contributors · ODbL 1.0 · '+root.TablohDistricts[0].updated;
@@ -1996,7 +1996,7 @@
     filterDistricts(points,false);
    },filters);
    button(say('الكل','All'),()=>filterDistricts(null),filters);
-   showDistrictArea=points=>{filterDistricts(points,true);openSettings();districtGroup.open=true;districtGroup.scrollIntoView?.({block:'center'})};
+   showDistrictArea=points=>{filterDistricts(points,true);openSettings();regions.open=true;districtGroup.open=true;districtGroup.scrollIntoView?.({block:'center'})};
    const renderers=[];
    let busy=false;
    for(const meta of root.TablohDistricts.filter(m=>m.kind==='search')){
@@ -2026,7 +2026,7 @@
         const ready=await root.TablohRegionDownload.download(row,options);
         await installRegion({...ready.pack,districtDigest:row.sha256},ready.bytes);await ready.complete();
        }
-       note.textContent=places?say('جاهز للبحث دون نت','Available offline'):say('الطرق جاهزة. اختر استخدامها أو احذفها من الخرائط المحمّلة.','Roads ready. Select to use or delete under Downloaded maps.');
+       note.textContent=places?say('جاهز للبحث دون نت','Available offline'):say('الطرق جاهزة. اختر استخدامها أو احذفها من خرائط دون إنترنت.','Roads ready. Select to use or delete under Offline maps.');
       }catch(e){note.textContent=e.message==='storage-unavailable'?say('افتح التطبيق الرئيسي لتهيئة التخزين ثم عُد للملاحة','Open the main app to initialize storage first'):controller.signal.aborted?say('تم الإيقاف','Paused'):say('تعذر إتمام العملية. تحقق من الاتصال والمساحة ثم أعد المحاولة.','Check storage and connection and retry.')}
       finally{busy=false;cancel.remove();renderers.forEach(f=>f())}
      },item);
@@ -3351,8 +3351,24 @@
    if(report){recenterPending=false;previewAfterFix=false;status.textContent=say('تم إيقاف الإرشاد؛ المسار المعروض للمعاينة.','Guidance stopped; displayed route is a preview.');}
    await stopping;
   }
-  if(root.location?.search&&new URLSearchParams(root.location.search).get('navigationSettings')==='1'){
-   root.addEventListener('load',()=>{if(!guiding&&safe())openSettings()},{once:true});
+  const navEntry=new URLSearchParams(root.location?.search||'');
+  const storageEntry=doc.createElement('a');
+  const navigationMode=navEntry.get('mode')==='autohome'||doc.body.dataset.runtime==='autohome'?'autohome':'drive';
+  storageEntry.href='../content/index.html?view=storage&from='+navigationMode;
+  storageEntry.className='tabloh-settings-privacy tabloh-offline-storage';
+  storageEntry.textContent=say('إدارة المساحة والمحتويات الاختيارية','Storage and optional content');
+  storageEntry.addEventListener('click',event=>{if(!safe()||guiding)event.preventDefault()});
+  regions.append(storageEntry);
+  if(navEntry.get('navigationSettings')==='1'){
+   root.addEventListener('load',()=>{
+    if(guiding||!safe())return;
+    openSettings();
+    if(settingsDialog.open&&navEntry.get('offlineMaps')==='1'){
+     regions.open=true;
+     settingsDialog.scrollTop=0;
+     regionTitle.focus({preventScroll:true});
+    }
+   },{once:true});
   }
   const emergencyPlace=root.location?.search&&new URLSearchParams(root.location.search).get('nearby');
   if(['hospital','pharmacy','police','fuel'].includes(emergencyPlace)){

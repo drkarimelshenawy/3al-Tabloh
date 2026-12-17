@@ -97,7 +97,7 @@ await page.waitForFunction(()=>navSummaries.at(-1)?.phase==='preview'&&window.na
 const region={schema:'tabloh-offline-roads/1',profile:'motorcar-directed-turn-aware',id:'browser-test-only',name:'Synthetic test region',source:'https://example.test/test-only',license:'Test fixture',attribution:'Synthetic data, never production',updated:'2026-11-30',bounds:[31.23,30.04,31.25,30.06],nodes:[[31.2357,30.0444],[31.2367,30.0444]],edges:[[0,1,100,10,'Test road']]};
 await page.getByRole('button',{name:'Navigation settings',exact:true}).click();
 const navSettings=page.getByRole('dialog',{name:'Navigation settings'});
-await navSettings.getByText('Downloaded maps',{exact:true}).click();
+await navSettings.getByText('Offline maps',{exact:true}).click();
 await navSettings.getByText('Import and manage road-only bundles',{exact:true}).click();
 const regionInput=navSettings.getByLabel('Import roads bundle',{exact:true}),regionSelect=navSettings.getByRole('combobox',{name:'Local road bundle',exact:true});
 await regionInput.setInputFiles({name:'test.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(region))});

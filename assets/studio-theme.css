@@ -681,3 +681,10 @@ html[dir=ltr] #app .pg7-vehicle .tabloh-bay-info .vehicle-name-row{direction:ltr
 .settings-about .settings-about-meta .settings-about-update{width:auto;min-height:44px;padding:6px 12px;font-size:.84rem}
 .settings-about .settings-about-links{width:fit-content;max-width:100%;padding-inline:9px;gap:0 12px;border:1px solid var(--info-border);border-radius:13px;background:var(--info-surface)}
 .settings-about .settings-about-links a{color:var(--info-text);padding-inline:1px}
+
+/* Settings index: grouped rows without stacked-card spacing. */
+.settings-home.settings-organized .settings-category-grid{row-gap:12px}
+.settings-home.settings-organized .settings-group-rows>.settings-tile{min-height:52px;padding:5px 10px}
+.settings-home.settings-organized .settings-group-rows .settings-tile small{margin-top:0;line-height:1.35}
+.settings-home.settings-organized .settings-search-box{margin-block-start:5px}
+.settings-home.settings-organized .settings-group[hidden]{display:none}

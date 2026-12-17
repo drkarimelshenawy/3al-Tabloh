@@ -59,20 +59,20 @@ async function showMore(){
    row('fuel','fuel',T('أسعار الوقود والشحن','Fuel and charging prices'),T('البنزين والسولار والغاز وشحن الكهرباء','Petrol, diesel, CNG and electric charging'))
   ]),
   group(T('تفضيلات التطبيق','App preferences'),[
-   row('notifications','bell',T('الإشعارات والتذكيرات','Notifications and reminders'),T('المواعيد والأذونات','Timing and permissions')),
-   row('appearance','sun',T('المظهر','Appearance'),T('الثيم والخلفية واللون المميز','Theme, background and accent')),
-   row('content-center','attachments',T('مركز المحتويات','Content Center'),T('المحتويات الاختيارية ومساحة التخزين','Optional content and storage')),
+   row('appearance','sun',T('المظهر','Appearance'),T('مظهر التطبيق والخلفية واللون','App appearance, background and accent')),
    row('language','language',T('اللغة','Language'),T('العربية','English')),
-   ...(cockpitShortcutBridge()?[row('cockpit-shortcuts','car',T('اختصارات الشاشة الرئيسية','Home screen shortcuts'),T('وضع القيادة وAutoHome','Drive Mode and AutoHome'))]:[])
+   row('notifications','bell',T('الإشعارات والتذكيرات','Notifications and reminders'),T('إذن الإشعارات ومواعيد التذكير','Notification permission and reminder timing')),
+   ...(cockpitShortcutBridge()?[row('cockpit-shortcuts','car',T('اختصارات الشاشة الرئيسية','Home screen shortcuts'),T('إضافة اختصارات وضع القيادة وAutoHome للموبايل','Add Drive Mode and AutoHome shortcuts to your phone'))]:[])
   ]),
   group(T('معلومات التطبيق','App information'),[
    row('about','about',T('حول التطبيق','About'),T('الإصدار والتحديثات والدعم','Version, updates and support'))
   ])
  ];
  const ordered=[groups[2],groups[1],groups[0],groups[3]];
- shell(`${appHeader()}<section class="settings-home settings-organized" aria-labelledby="settingsHomeTitle"><header class="settings-section-header"><h1 id="settingsHomeTitle">${T('الإعدادات','Settings')}</h1><label class="settings-search-box"><span aria-hidden="true">⌕</span><input id="settingsSearch" type="search" autocomplete="off" placeholder="${T('ابحث في الإعدادات','Search settings')}" aria-label="${T('ابحث في الإعدادات','Search settings')}"></label></header><p id="settingsSearchEmpty" class="settings-search-empty" role="status" hidden>${T('لا توجد نتائج مطابقة','No matching settings')}</p><div class="settings-category-grid">${ordered.join('')}</div></section>`,'settings');
- const search=document.getElementById('settingsSearch'),empty=document.getElementById('settingsSearchEmpty'),sections=[...document.querySelectorAll('.settings-home .settings-group')];
- const aliases={appearance:'ثيم الوان لون theme design customization studio',fuel:'بنزين سولار غاز شحن fuel petrol',backup:'نسخه احتياطيه google drive account sync',drivers:'رخصه سائق driver licence',notifications:'اشعار تنبيه notification','cockpit-shortcuts':'autohome drive mode لانشر قياده','privacy-controls':'بيانات حذف privacy delete','tabloh-chat':'telegram تليجرام تلجرام','content-center':'تحميل تخزين download storage'};
+ const offlineRow=row('offline-maps','map',T('خرائط دون إنترنت','Offline maps'),T('تنزيل حزم الخرائط والبحث والطرق من الملاحة','Map, search and routing packages in Navigation'));
+ shell(`${appHeader()}<section class="settings-home settings-organized" aria-labelledby="settingsHomeTitle"><header class="settings-section-header"><h1 id="settingsHomeTitle">${T('الإعدادات','Settings')}</h1><label class="settings-search-box"><span aria-hidden="true">⌕</span><input id="settingsSearch" type="search" autocomplete="off" placeholder="${T('ابحث في الإعدادات','Search settings')}" aria-label="${T('ابحث في الإعدادات','Search settings')}"></label></header><p id="settingsSearchEmpty" class="settings-search-empty" role="status" hidden>${T('لا توجد نتائج مطابقة','No matching settings')}</p><div class="settings-category-grid">${ordered.join('')}<section id="settingsNavigationResult" class="settings-group" hidden><h2>${T('الملاحة','Navigation')}</h2><div class="settings-group-rows">${offlineRow}</div></section></div></section>`,'settings');
+ const search=document.getElementById('settingsSearch'),empty=document.getElementById('settingsSearchEmpty'),offline=document.getElementById('settingsNavigationResult'),sections=[...document.querySelectorAll('.settings-home .settings-group:not(#settingsNavigationResult)')];
+ const aliases={appearance:'ثيم الوان لون theme design customization studio',fuel:'بنزين سولار غاز شحن fuel petrol',backup:'نسخه احتياطيه google drive account sync',drivers:'رخصه سائق driver licence',notifications:'اشعار تنبيه notification','cockpit-shortcuts':'autohome drive mode لانشر قياده','privacy-controls':'بيانات حذف privacy delete','tabloh-chat':'telegram تليجرام تلجرام'};
  function filterSettings(){
   let total=0;for(const section of sections){
    const group=section.querySelector('h2').textContent;let visible=0;
@@ -82,12 +82,15 @@ async function showMore(){
    }
    section.hidden=!visible;total+=visible;
   }
-  empty.hidden=total>0;
+  const query=search.value.trim();
+  const offlineWords=T('خرائط خريطة دون انترنت بدون نت اوفلاين ملاحة تنزيل تحميل تخزين حزم توجيه الطرق بحث مركز المحتويات','offline maps navigation download packages map search routing storage content center')+' offline maps navigation download';
+  offline.hidden=!(query.length>=2&&settingsQueryMatches(offlineWords,query));
+  empty.hidden=total>0||!offline.hidden;
  }
  search.addEventListener('input',filterSettings);
- search.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();document.querySelector('.settings-home .settings-tile:not([hidden])')?.click()}});
+ search.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();document.querySelector('.settings-home .settings-group:not([hidden]) .settings-tile:not([hidden])')?.click()}});
  document.querySelectorAll('.settings-organized [data-settings]').forEach(b=>b.onclick=()=>{
-  const x=b.dataset.settings;if(x==='content-center'){location.assign('content/index.html');return}routePath(x==='cars'?'#/cars':'#/settings/'+x);
+  const x=b.dataset.settings;if(x==='offline-maps'){location.assign('cockpit/index.html?mode=drive&panel=navigation&navigationSettings=1&offlineMaps=1');return}routePath(x==='cars'?'#/cars':'#/settings/'+x);
  });
 }
 function cockpitShortcutBridge(){

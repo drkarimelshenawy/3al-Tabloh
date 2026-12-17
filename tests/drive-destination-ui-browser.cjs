@@ -70,7 +70,7 @@ const routed={distance:270,duration:40,geometry:{type:'LineString',coordinates:p
   await prefs.waitFor({state:'visible'});
   assert.equal(await prefs.locator('#navDestination').count(),0);
   assert.equal(await prefs.getByText('Map and location',{exact:true}).count(),1);
-  assert.equal(await prefs.getByText('Downloaded maps',{exact:true}).count(),1);
+  assert.equal(await prefs.getByText('Offline maps',{exact:true}).count(),1);
   assert.equal(await prefs.getByText(/send map tile areas/i).count(),0);
   await prefs.getByRole('button',{name:'Navigation audio · Full guidance',exact:true}).click();
   await prefs.getByRole('button',{name:'Mute',exact:true}).click();
