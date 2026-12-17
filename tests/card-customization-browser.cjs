@@ -23,6 +23,23 @@ const server=http.createServer(async(req,res)=>{
    localStorage.setItem('3at-lang','en');
    for(const mode of ['drive','autohome'])localStorage.setItem('3al-tabloh:cockpit:guide:v1:'+mode,'done');
   });
+  const drag=async(locator,dx,dy,touch=false)=>{
+   await locator.scrollIntoViewIfNeeded();
+   const {x,y,width,height}=await locator.boundingBox();
+   const origin={x:x+width/2,y:y+height/2};
+   if(touch){
+    const cdp=await page.context().newCDPSession(page);
+    await cdp.send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[origin]});
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:origin.x+dx,y:origin.y+dy}]});
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+    await cdp.send('Emulation.setTouchEmulationEnabled',{enabled:false});
+    await cdp.detach();
+   }else{
+    await page.mouse.move(origin.x,origin.y);await page.mouse.down();
+    await page.mouse.move(origin.x+dx,origin.y+dy,{steps:8});await page.mouse.up();
+   }
+  };
   const tint=async(locator,value)=>locator.evaluate((n,v)=>{n.value=v;n.dispatchEvent(new Event('change',{bubbles:true}))},value);
   const choice=async(page,theme)=>{
    const hub=page.locator('.appearance-hub');
@@ -49,9 +66,15 @@ const server=http.createServer(async(req,res)=>{
   assert.equal(await clock.getAttribute('data-custom-card-tone'),null);
   await edit();await home.locator('[data-grid-slot=clock]').click();
   await tint(homeColor,'#a43376');
-  const width=home.getByRole('spinbutton',{name:'Width',exact:true});
-  await width.fill('5');await home.getByRole('button',{name:'Apply dimensions',exact:true}).click();
-  assert.equal(await home.locator('[data-grid-slot=clock]').evaluate(n=>n.style.gridArea),'1 / 1 / 3 / 6');
+  const pitch=(await home.locator('.home-grid-board').boundingBox()).width/12;
+  await drag(home.locator('[data-home-card-resize=clock]'),-pitch,0,true);
+  const clockGrid=()=>home.locator('[data-grid-slot=clock]').evaluate(n=>n.style.gridArea);
+  assert.equal(await clockGrid(),'1 / 1 / 3 / 12','touch resizes the tile itself');
+  await home.locator('[data-grid-slot=clock]').press('Shift+ArrowRight');
+  assert.equal(await clockGrid(),'1 / 1 / 3 / 13','keyboard resizes the same draft');
+  await drag(home.locator('[data-home-card-resize=clock]'),0,50);
+  assert.equal(await clockGrid(),'1 / 1 / 3 / 13','tiles cannot expand over their neighbors');
+
   await home.getByRole('combobox',{name:'Swap with card',exact:true}).selectOption('weather');
   await home.getByRole('button',{name:'Swap',exact:true}).click();
   assert.equal(await home.locator('[data-grid-slot=clock]').evaluate(n=>n.style.gridArea),'3 / 1 / 5 / 7');
@@ -71,7 +94,14 @@ const server=http.createServer(async(req,res)=>{
   await edit();const drive=page.locator('#pro-drive-layout-editor[open]');
   const pick=id=>drive.locator('[data-pro-layout-focus="'+id+'"]');
   await pick('media-toggle').check();
-  await pick('media-size').selectOption('compact');await pick('media-slot').selectOption('end');
+  const driveGrip=drive.locator('[data-drive-card-resize=media]');
+  await driveGrip.press('ArrowRight');
+  await driveGrip.press('ArrowRight');
+  assert.equal(await pick('media-size').inputValue(),'wide');
+  await drag(driveGrip,-70,0);
+  assert.equal(await pick('media-size').inputValue(),'compact','drag adjusts the actual selected Drive card size');
+  await pick('media-slot').selectOption('end');
+
   await tint(pick('media-color'),'#3373a4');await tint(pick('navigation-color'),'#884424');
   await pick('primary-space').selectOption('map');
   await drive.getByRole('button',{name:'Save this orientation',exact:true}).click();

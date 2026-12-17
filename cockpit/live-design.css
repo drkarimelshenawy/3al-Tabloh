@@ -176,3 +176,27 @@ html body #cockpit#cockpit .auto-stage [data-custom-card-tone]{
 .pro-layout-color-options{display:flex;align-items:end;gap:.5rem;flex-wrap:wrap;margin-block-start:.45rem}
 .pro-layout-preview[data-frame=landscape][data-emphasis=map] .pro-layout-preview-critical{grid-template-columns:2fr 1fr}
 .pro-layout-preview[data-frame=landscape][data-emphasis=map][data-side=end] .pro-layout-preview-critical{grid-template-columns:1fr 2fr}
+
+/* Direct manipulation lives in the editor preview, never on a running dashboard. */
+.card-resize-help{font-size:.8rem;margin:.25rem 0 .5rem}
+.home-grid-board [data-grid-slot],.pro-layout-preview .pro-layout-tile{position:relative}
+.home-grid-board [data-grid-slot]{padding-block-end:.65rem}
+.home-grid-board [data-grid-slot]>.card-resize-grip,.pro-layout-preview .card-resize-grip{
+ touch-action:none;position:absolute;right:0;bottom:0;display:grid;place-content:center;cursor:nwse-resize;
+ inline-size:clamp(17px,70%,24px);block-size:clamp(16px,85%,23px);border:1px solid #a8bdd1;border-radius:5px 0 5px 0;padding:0;
+ background:#ebf3f9;color:#223750;font:700 .9rem/1 system-ui;z-index:1;user-select:none;
+}
+.pro-layout-preview .card-resize-grip{inline-size:28px;block-size:25px}
+[dir=rtl] .pro-layout-preview-options .card-resize-grip{left:0;right:auto;cursor:nesw-resize}
+.card-resize-grip[data-dragging]{background:#b9d8ee!important;color:#163853!important}
+.card-resize-grip[data-blocked]{background:#f8dbcf!important;color:#772c21!important}
+.pro-layout-preview[data-frame=portrait][data-emphasis=map] .pro-layout-tile-map{min-block-size:7.5rem}
+.pro-layout-preview[data-frame=portrait][data-emphasis=speed] :is(.pro-layout-tile-speed,.pro-layout-tile-companion){min-block-size:5.5rem}
+.pro-layout-preview-options{grid-template-columns:repeat(6,minmax(0,1fr))}
+.pro-layout-preview-options [data-size=compact]{grid-column:span 2;min-block-size:2.4rem}
+.pro-layout-preview-options [data-size=medium]{grid-column:span 3;min-block-size:3rem}
+.pro-layout-preview-options [data-size=wide]{grid-column:1/-1;min-block-size:3.55rem}
+.pro-layout-preview-options [data-slot=start][data-size=compact]{grid-column:1/span 2}
+.pro-layout-preview-options [data-slot=start][data-size=medium]{grid-column:1/span 3}
+.pro-layout-preview-options [data-slot=end][data-size=compact]{grid-column:-3/-1}
+.pro-layout-preview-options [data-slot=end][data-size=medium]{grid-column:-4/-1}

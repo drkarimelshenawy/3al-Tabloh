@@ -20,12 +20,16 @@ function copy(state){
  return {layout,cards:{...state?.cards},order,
   sizes:{...state?.sizes},slots:{...state?.slots},colors:{...state?.colors},emphasis:state?.emphasis??null,vehicle:state?.vehicle?{...state.vehicle}:null,side:state?.side==='end'?'end':'start',gauge:state?.gauge??null};
 }
+function resizeStep(value,delta,options){
+ const index=Math.max(0,options.indexOf(value));
+ return options[Math.max(0,Math.min(options.length-1,index+Math.round(delta)))];
+}
 function move(order,key,amount){
  const next=order.slice(),a=next.indexOf(key),b=a+amount;
  if(a>=0&&b>=0&&b<next.length)[next[a],next[b]]=[next[b],next[a]];
  return next;
 }
-if(typeof module==='object'&&module.exports)module.exports={copy,move};
+if(typeof module==='object'&&module.exports)module.exports={copy,move,resizeStep};
 if(!d)return;
 const t=(ar,en)=>d.documentElement.lang==='en'?en:ar;
 const label=id=>t(...(names[id]||[id,id]));
@@ -90,8 +94,8 @@ function makeDialog(){
   b.value=key;tabs.append(b);return b;
  });
  preview=element('div','pro-layout-preview');
- preview.setAttribute('aria-label',t('معاينة ثابتة للتوزيع','Static layout preview'));preview.setAttribute('role','img');
- aside.append(element('h3','',t('المعاينة','Preview')),tabs,preview,element('small','',t('عرض توضيحي، مش خريطة أو سرعة حية.','Illustration only, not a live map or speed reading.')));
+ preview.setAttribute('aria-label',t('معاينة توزيع الكروت','Card layout preview'));preview.setAttribute('role','group');
+ aside.append(element('h3','',t('المعاينة','Preview')),tabs,preview,element('small','',t('اسحب زاوية الكارت لتغيير حجمه. المعاينة مش خريطة أو سرعة حية.','Drag a card corner to resize. This is not a live map or speed reading.')));
  editable=element('div','pro-layout-fields');section.append(editable);
  body.append(aside,section);
  notice=element('p','pro-layout-status');notice.setAttribute('role','status');
@@ -110,6 +114,48 @@ function makeDialog(){
   if(trigger?.isConnected&&trigger.getClientRects().length)trigger.focus({preventScroll:true});
   trigger=null;
  });
+}
+function resizeHandle(tile,key,values,apply,primary=false){
+ const grip=button('card-resize-grip','↘',()=>{});
+ grip.dataset.driveCardResize=key;
+ grip.setAttribute('aria-label',t('تغيير حجم: ','Resize: ')+label(key));
+ grip.setAttribute('aria-keyshortcuts','ArrowLeft ArrowRight ArrowUp ArrowDown');
+ grip.title=t('اسحب لتغيير الحجم، أو استخدم الأسهم','Drag to resize, or use the arrows');
+ let drag=null;
+ const current=()=>primary?(draft?.emphasis||''):key==='vehicle'?(draft?.vehicle?.size||'medium'):(draft?.sizes[key]||'medium');
+ const painted=value=>{if(primary)preview.dataset.emphasis=value||'';else tile.dataset.size=value;};
+ const refocus=()=>preview.querySelector('[data-drive-card-resize="'+key+'"]')?.focus({preventScroll:true});
+ function change(value){if(!permitted()||!draft)return;apply(value);draw();refocus()}
+ grip.onpointerdown=e=>{
+  if(e.button!==0||!permitted()||!draft)return;
+  e.preventDefault();e.stopPropagation();grip.setPointerCapture(e.pointerId);
+  const rect=tile.getBoundingClientRect(), shell=preview.getBoundingClientRect();
+  const direction=primary&&frame==='landscape'?(rect.left<shell.left+shell.width/2?1:-1):
+   (root.getComputedStyle(tile).direction==='rtl'?-1:1);
+  const useY=primary&&(frame==='portrait'||draft.layout==='digital'||draft.layout==='focus');
+  drag={id:e.pointerId,from:current(),next:current(),draft,x:e.clientX,y:e.clientY,direction,useY};
+  grip.setAttribute('data-dragging','');
+ };
+ grip.onpointermove=e=>{
+  if(!drag||e.pointerId!==drag.id||drag.draft!==draft||!permitted())return;
+  const delta=drag.useY?e.clientY-drag.y:(e.clientX-drag.x)*drag.direction;
+  drag.next=resizeStep(drag.from,delta/30,values);painted(drag.next);
+ };
+ function end(e,cancel){
+  if(!drag||e.pointerId!==drag.id)return;
+  const state=drag;drag=null;grip.removeAttribute('data-dragging');
+  if(state.draft!==draft||!permitted())return;
+  if(cancel){painted(state.from);return}
+  change(state.next);
+ }
+ grip.onpointerup=e=>end(e,false);grip.onpointercancel=e=>end(e,true);grip.onlostpointercapture=e=>end(e,true);
+ grip.onkeydown=e=>{
+  const step={ArrowLeft:-1,ArrowRight:1,ArrowUp:-1,ArrowDown:1}[e.key];
+  if(!step||!permitted()||!draft)return;
+  e.preventDefault();change(resizeStep(current(),step,values));
+ };
+ grip.onclick=e=>{e?.stopPropagation?.();e?.preventDefault?.();};
+ tile.append(grip);
 }
 function draw(){
  if(!dialog||!draft)return;
@@ -185,15 +231,23 @@ function draw(){
  const gaugeSample=element('div','pro-layout-gauge-sample');speed.append(gaugeSample);
  gaugeView=appearance()?.previewDriveGauge?.(activeGauge??draft.gauge,gaugeSample);
  if(!gaugeView){gaugeSample.append(element('strong','','80'),element('small','','km/h'))}
+ if(['hybrid','navigation','on-the-road'].includes(draft.layout)){
+  resizeHandle(map,'map',['speed','','map'],id=>{draft.emphasis=id||null},true);
+  if(draft.layout!=='on-the-road')resizeHandle(speed,'speed',['map','','speed'],id=>{draft.emphasis=id||null},true);
+ }
  if(draft.layout==='digital'||draft.layout==='focus')slots.append(speed,guide);
  else slots.append(map,speed,guide);
- if(draft.layout==='on-the-road')slots.append(critical('companion'));
+ if(draft.layout==='on-the-road'){
+  const quick=critical('companion');
+  resizeHandle(quick,'companion',['map','','speed'],id=>{draft.emphasis=id||null},true);
+  slots.append(quick);
+ }
  preview.append(slots);
  const optionals=element('div','pro-layout-preview-options');
  for(const key of draft.order.filter(key=>draft.cards[key]===true)){
-  const card=critical(key);card.dataset.size=draft.sizes[key]||'medium';card.dataset.slot=draft.slots[key]||'auto';optionals.append(card);
+  const card=critical(key);card.dataset.size=draft.sizes[key]||'medium';card.dataset.slot=draft.slots[key]||'auto';resizeHandle(card,key,['compact','medium','wide'],id=>{draft.sizes[key]=id});optionals.append(card);
  }
- if(['hybrid','digital'].includes(draft.layout)&&draft.cards.trip){const tile=critical('vehicle');tile.dataset.size=draft.vehicle?.size||'medium';tile.dataset.slot=draft.vehicle?.slot||'auto';optionals.append(tile)}
+ if(['hybrid','digital'].includes(draft.layout)&&draft.cards.trip){const tile=critical('vehicle');tile.dataset.size=draft.vehicle?.size||'medium';tile.dataset.slot=draft.vehicle?.slot||'auto';resizeHandle(tile,'vehicle',['compact','medium','wide'],id=>{draft.vehicle={size:id,slot:draft.vehicle?.slot||'auto'}});optionals.append(tile)}
  preview.append(optionals);
 }
 function safeWhileOpen(){

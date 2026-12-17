@@ -120,6 +120,12 @@
   const i=referenceSlots.indexOf(slot);if(i<0||!validGrid(grid,mode))return null;
   const next=[...grid];next[i]=area;return validGrid(next,mode)?next:null;
  }
+ function dragGrid(grid,mode,slot,dx,dy){
+  const i=referenceSlots.indexOf(slot);
+  if(i<0||!validGrid(grid,mode)||!Number.isInteger(dx)||!Number.isInteger(dy))return null;
+  const [r,c,b,e]=grid[i].split('/').map(Number);
+  return resizeGrid(grid,mode,slot,[r,c,b+dy,e+dx].join('/'));
+ }
  function referenceMeter(theme){
   if(!Object.hasOwn(referenceLayouts,theme))return null;
   return wingMeters.has(theme)?'wing':barMeters.has(theme)?'bar':'arc';
@@ -133,7 +139,7 @@
   return {order,sizes};
  }
  const canEdit=({unsafe=false,active=false,speed=null}={})=>!unsafe&&!(Number.isFinite(speed)&&speed>=1)&&(!active||(Number.isFinite(speed)&&speed>=0&&speed<1));
- if(typeof module!=='undefined'&&module.exports){module.exports={KEY,specs,normalize,canEdit,normalizeCards,referenceLayouts,referenceMeter,originalGrids,validGrid,identityGrid,swapGrid,resizeGrid,cardColors};return}
+ if(typeof module!=='undefined'&&module.exports){module.exports={KEY,specs,normalize,canEdit,normalizeCards,referenceLayouts,referenceMeter,originalGrids,validGrid,identityGrid,swapGrid,resizeGrid,dragGrid,cardColors};return}
  const doc=root.document;
  function init(){
   const body=doc.body,stage=doc.querySelector('#cockpit > .auto-stage');
@@ -577,6 +583,7 @@
   const gridTitle=make('h2','',gridEntry.textContent),gridModesRow=make('div','home-grid-actions'),gridBoard=make('div','home-grid-board');
   const gridTools=make('div','home-grid-actions'),gridStatus=make('p','home-grid-status');gridStatus.setAttribute('role','status');
   const gridFields=make('div','home-grid-fields'),gridFooter=make('div','home-grid-actions');
+  const resizeHelp=make('p','card-resize-help',t('اسحب زاوية الكارت لتكبيره أو تصغيره. بالكيبورد: Shift مع الأسهم.','Drag a card corner to resize. Keyboard: Shift + arrow keys.'));
   const gridNames={clock:t('الساعة','Clock'),weather:t('الطقس','Weather'),prayer:t('الصلاة','Prayer'),vehicle:t('المركبة','Vehicle'),map:t('الخريطة','Map'),media:t('الوسائط','Media'),apps:t('التطبيقات','Apps')};
   let gridMode='tall',chosen='clock';
   const modeButtons=gridModes.map(mode=>{const b=btn(mode==='wide'?t('أفقي','Landscape'):t('رأسي','Portrait'));b.onclick=()=>{if(safe()&&gridDraft){gridMode=mode;renderGrid()}};gridModesRow.append(b);return b});
@@ -595,15 +602,63 @@
   toneReset.onclick=()=>{if(safe()&&gridDraft){delete gridDraft.tones[gridMode][chosen];renderGrid()}};
   gridTools.append(toneLabel,toneReset);
   const revert=btn(t('استعادة الافتراضي','Reset this orientation')),discard=btn(t('إلغاء','Cancel')),confirm=btn(t('حفظ','Save'));
-  gridFooter.append(revert,discard,confirm);gridDialog.append(gridTitle,gridModesRow,gridBoard,pickerLabel,gridFields,gridTools,gridStatus,gridFooter);
+  gridFooter.append(revert,discard,confirm);gridDialog.append(gridTitle,gridModesRow,resizeHelp,gridBoard,pickerLabel,gridFields,gridTools,gridStatus,gridFooter);
   function renderGrid(){
    if(!gridDraft)return;const g=gridDraft[gridMode];gridBoard.dataset.orientation=gridMode;gridBoard.replaceChildren();
    modeButtons.forEach((b,i)=>b.setAttribute('aria-pressed',String(gridModes[i]===gridMode)));
-   referenceSlots.forEach((id,i)=>{const b=btn(gridNames[id]);b.dataset.gridSlot=id;b.style.gridArea=g[i];setCardTone(b,gridDraft.tones[gridMode][id]);b.setAttribute('aria-pressed',String(id===chosen));b.onclick=()=>{if(safe()&&gridDraft){chosen=id;renderGrid()}};gridBoard.append(b)});
+   referenceSlots.forEach((id,i)=>{
+    const b=btn(gridNames[id]);b.dataset.gridSlot=id;b.style.gridArea=g[i];
+    b.setAttribute('aria-keyshortcuts','Shift+ArrowRight Shift+ArrowLeft Shift+ArrowDown Shift+ArrowUp');
+    setCardTone(b,gridDraft.tones[gridMode][id]);
+    b.setAttribute('aria-pressed',String(id===chosen));
+    b.onclick=()=>{if(safe()&&gridDraft){chosen=id;renderGrid()}};
+    addGridGrip(b,id,i);
+    gridBoard.append(b);
+   });
    cardPicker.value=chosen;tone.value=gridDraft.tones[gridMode][chosen]||'#8094a8';toneReset.disabled=!gridDraft.tones[gridMode][chosen];
    const [r,c,b,e]=g[referenceSlots.indexOf(chosen)].split('/').map(Number);[r,c,b-r,e-c].forEach((v,i)=>fields[i].value=v);
    swap.replaceChildren();for(const id of referenceSlots.filter(id=>id!==chosen&&id!=='map')){const option=make('option','',gridNames[id]);option.value=id;swap.append(option)}
    swap.disabled=swapButton.disabled=chosen==='map';gridStatus.textContent='';paintReferenceGrid(activeLayout());
+  }
+  function addGridGrip(tile,id,index){
+   const grip=make('span','card-resize-grip','↘');
+   grip.dataset.homeCardResize=id;grip.setAttribute('aria-hidden','true');
+   tile.append(grip);
+   const refocus=()=>gridBoard.querySelector('[data-grid-slot="'+id+'"]')?.focus({preventScroll:true});
+   let session=null;
+   grip.onpointerdown=e=>{
+    if(e.button!==0||!safe()||!gridDraft)return;
+    e.preventDefault();e.stopPropagation();
+    grip.setPointerCapture(e.pointerId);chosen=id;
+    const rect=gridBoard.getBoundingClientRect();
+    session={token:e.pointerId,draft:gridDraft,mode:gridMode,grid:gridDraft[gridMode],x:e.clientX,y:e.clientY,
+      pitchX:Math.max(1,(rect.width-8)/12),pitchY:Math.max(1,(rect.height-8)/12)};
+    grip.setAttribute('data-dragging','');tile.setAttribute('aria-pressed','true');
+   };
+   grip.onpointermove=e=>{
+    const p=session;if(!p||e.pointerId!==p.token||p.draft!==gridDraft||p.mode!==gridMode||!safe())return;
+    const next=dragGrid(p.grid,p.mode,id,Math.round((e.clientX-p.x)/p.pitchX),Math.round((e.clientY-p.y)/p.pitchY));
+    if(!next){grip.setAttribute('data-blocked','');gridStatus.textContent=t('المقاس ده بيتداخل مع كارت تاني أو بيصغّر الخريطة زيادة.','That size overlaps another card or makes the map too small.');return}
+    grip.removeAttribute('data-blocked');gridStatus.textContent='';
+    gridDraft[p.mode]=next;tile.style.gridArea=next[index];
+    const [r,c,b,end]=next[index].split('/').map(Number);
+    [r,c,b-r,end-c].forEach((v,i)=>fields[i].value=v);paintReferenceGrid(activeLayout());
+   };
+   function end(e,revert){
+    const p=session;if(!p||e.pointerId!==p.token)return;session=null;
+    if(!safe()||p.draft!==gridDraft||p.mode!==gridMode)return;
+    if(revert)gridDraft[p.mode]=p.grid;
+    const blocked=grip.hasAttribute('data-blocked');renderGrid();
+    if(blocked&&!revert)gridStatus.textContent=t('اتحفظ آخر مقاس ما فيهوش تداخل في المعاينة.','The last size without overlap is kept in the preview.');
+    refocus();
+   }
+   grip.onpointerup=e=>end(e,false);grip.onpointercancel=e=>end(e,true);grip.onlostpointercapture=e=>end(e,true);
+   grip.onclick=e=>{e.preventDefault();e.stopPropagation()};
+   tile.onkeydown=e=>{
+    const step={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
+    if(!e.shiftKey||!step||!safe()||!gridDraft)return;
+    e.preventDefault();chosen=id;changeGrid(dragGrid(gridDraft[gridMode],gridMode,id,...step));refocus();
+   };
   }
   function changeGrid(next){if(!safe()||!gridDraft)return;if(!next){gridStatus.textContent=t('المساحة غير متاحة أو الخريطة أصغر من الحد المسموح.','Space overlaps or the map is too small.');return}gridDraft[gridMode]=next;renderGrid()}
   swapButton.onclick=()=>{if(gridDraft)changeGrid(swapGrid(gridDraft[gridMode],gridMode,chosen,swap.value))};

@@ -26,3 +26,14 @@ test('AutoHome rejects overlapping moves and preserves a full-width portrait map
  assert.equal(H.resizeGrid(grid,'tall','map','5/1/9/10'),null);
  assert.ok(H.swapGrid(grid,'tall','clock','vehicle'));
 });
+
+test('drag resize snaps to grid cells and clamps supported drive card sizes',()=>{
+ const base=H.identityGrid('titanium','tall');
+ const smaller=H.dragGrid(base,'tall','clock',-1,0);
+ assert.equal(smaller[0],'1/1/3/12');
+ assert.equal(base[0],'1/1/3/13');
+ assert.equal(H.dragGrid(base,'tall','map',-1,0),null);
+ assert.equal(H.dragGrid(base,'tall','clock',0,1),null);
+ assert.equal(E.resizeStep('medium',1,['compact','medium','wide']),'wide');
+ assert.equal(E.resizeStep('compact',-2,['compact','medium','wide']),'compact');
+});
