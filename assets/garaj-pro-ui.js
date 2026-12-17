@@ -97,7 +97,24 @@ function bindDocFields(host=document){for(const group of host.querySelectorAll('
 function docSummary(doc,ar){const p=core.prefs(doc);return '<p class="gpro-reminder-summary">'+img('bell')+' '+(p.enabled&&p.days.length?t(ar,'التذكير قبل: ','Remind before: ')+p.days.join(' · ')+t(ar,' يوم',' days'):t(ar,'التذكيرات متوقفة','Reminders off'))+'</p>'}
 function empty(name,ar,a,b){return '<div class="gpro-empty">'+img(name,'illustrations','gpro-empty-art')+'<p>'+t(ar,a,b)+'</p></div>'}
 function apply(theme,background='none'){const e=document.documentElement;e.dataset.gproTheme=theme.mode;e.dataset.gproAccent=theme.accentKey;e.dataset.gproBackground=['glow','titanium'].includes(background)?background:'none';for(const k of ['bg','surface','text','muted','border','accent'])e.style.setProperty('--gpro-'+k,theme[k])}
-function settings(ar,mode,accent,background='none'){return '<section class="pg7-appearance"><article class="panel pg7-preview"><small>'+t(ar,'معاينة مباشرة','Live preview')+'</small><div class="pg7-preview-art">'+semanticIcon('gauge')+'<strong>'+t(ar,'ع التابلوه','3al-Tabloh')+'</strong></div><div class="pg7-preview-copy"><h3>'+t(ar,'بطاقة المركبة','Vehicle card')+'</h3><p>'+t(ar,'نموذج للنصوص والألوان','Sample text and colors')+'</p><span class="pg7-preview-action">'+t(ar,'زر رئيسي','Primary action')+'</span></div><div class="pg7-preview-nav">'+['home','cars','maintenance','settings'].map(semanticIcon).join('')+'</div></article><section class="panel gpro-appearance"><label>'+t(ar,'الوضع','Mode')+'<select id="gproMode">'+[['auto','تلقائي','System'],['dark','داكن','Dark'],['light','فاتح','Light']].map(([v,a,b])=>'<option value="'+v+'" '+((mode==='system'?'auto':mode)===v?'selected':'')+'>'+t(ar,a,b)+'</option>').join('')+'</select></label><h3>'+t(ar,'خلفية التطبيق','App background')+'</h3><div id="gproBackground" class="pg7-background-grid">'+[['none','بدون زخرفة','Plain'],['glow','إضاءة متدرجة','Glow'],['titanium','تيتانيوم','Titanium']].map(([v,a,b])=>'<button type="button" data-pg7-background="'+v+'" aria-pressed="'+String(background===v)+'"><span class="pg7-background-sample"></span>'+t(ar,a,b)+'</button>').join('')+'</div><h3>'+t(ar,'اللون المميز','Accent color')+'</h3><div class="gpro-accent-grid" role="group" aria-label="'+t(ar,'اللون المميز','Accent color')+'">'+[['orange','برتقالي','Orange'],['teal','فيروزي','Teal'],['blue','أزرق','Blue'],['purple','بنفسجي','Purple']].map(([v,a,b])=>'<button type="button" data-gpro-accent="'+v+'" aria-pressed="'+String(accent===v)+'"><i></i>'+t(ar,a,b)+'</button>').join('')+'</div><small>'+t(ar,'تُحفظ الاختيارات تلقائيًا.','Choices are saved automatically.')+'</small></section></section>'}
+function settings(ar,mode,accent,background='none'){
+ const T=(a,b)=>t(ar,a,b),selected=['light','dark'].includes(mode)?mode:'auto';
+ const modes=[['auto','تلقائي','System'],['light','فاتح','Light'],['dark','داكن','Dark']];
+ const backgrounds=[['none','سادة','Plain'],['glow','إضاءة متدرجة','Glow'],['titanium','تيتانيوم','Titanium']];
+ const colors=[['orange','برتقالي','Orange'],['teal','فيروزي','Teal'],['blue','أزرق','Blue'],['purple','بنفسجي','Purple']];
+ return `<section class="pg7-appearance app-appearance-clean">
+ <section class="panel gpro-appearance" aria-label="${T('اختيارات المظهر','Appearance options')}">
+  <fieldset id="gproMode" class="app-mode-group"><legend>${T('الوضع','Mode')}</legend><div class="app-mode-grid">${modes.map(([v,a,b])=>`<label class="app-mode-choice"><input type="radio" name="appAppearanceMode" value="${v}" ${selected===v?'checked':''}><span>${T(a,b)}</span></label>`).join('')}</div></fieldset>
+  <h3 id="appBgLabel">${T('الخلفية','Background')}</h3><div id="gproBackground" class="pg7-background-grid" role="group" aria-labelledby="appBgLabel">${backgrounds.map(([v,a,b])=>`<button type="button" data-pg7-background="${v}" aria-pressed="${background===v}"><span class="pg7-background-sample" aria-hidden="true"></span>${T(a,b)}</button>`).join('')}</div>
+  <h3 id="appAccentLabel">${T('اللون المميز','Accent color')}</h3><div class="gpro-accent-grid" role="group" aria-labelledby="appAccentLabel">${colors.map(([v,a,b])=>`<button type="button" data-gpro-accent="${v}" aria-pressed="${accent===v}"><i aria-hidden="true"></i>${T(a,b)}</button>`).join('')}</div>
+ </section>
+ <article class="panel pg7-preview" aria-label="${T('معاينة المظهر','Appearance preview')}">
+  <small>${T('معاينة مباشرة','Live preview')}</small>
+  <div class="pg7-preview-art"><div class="pg7-preview-copy"><strong>${semanticIcon('cars')} ${T('بطاقة المركبة','Vehicle card')}</strong><span class="pg7-preview-action">${T('زر رئيسي','Primary action')}</span></div></div>
+ </article>
+ <details class="panel clean-disclosure app-appearance-advanced"><summary>${T('خيارات متقدمة','Advanced options')}</summary><div id="appAppearanceTools"></div></details>
+ </section>`;
+}
 
 function maintenanceAsset(item){
  const s=String(item||'').toLowerCase();

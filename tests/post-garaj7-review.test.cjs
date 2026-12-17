@@ -10,7 +10,9 @@ test('standalone appearance actually renders preview, three samples and four sel
   assert.equal((html.match(/data-gpro-accent=/g)||[]).length,4);
   assert.ok(html.includes('data-gpro-accent="'+accent+'" aria-pressed="true"'));
   assert.ok(html.includes('data-pg7-background="glow" aria-pressed="true"'));
-  assert.doesNotMatch(html,/<details/);
+  assert.match(html,/<details class="panel clean-disclosure app-appearance-advanced">/);
+  assert.ok(html.indexOf('id="gproMode"')<html.indexOf('class="panel pg7-preview"'));
+  assert.equal((html.match(/name="appAppearanceMode"/g)||[]).length,3);
  }
  const settings=read('src/app/05-vehicle-profile.part'),routes=read('src/app/01-foundation-routing.part');
  assert.match(routes,/sub==='appearance'\)return settingsAppearance/);

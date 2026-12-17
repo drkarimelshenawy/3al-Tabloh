@@ -591,3 +591,37 @@ html[dir=ltr] #app .pg7-vehicle .tabloh-bay-info .vehicle-name-row{direction:ltr
 .notification-settings-v5 .notify-technical dl div{padding:6px;border:1px solid var(--line,#dce5eb);border-radius:8px;font-size:.85rem}
 .notification-settings-v5 .notify-technical dt,.notification-settings-v5 .notify-technical dd{margin:0;overflow-wrap:anywhere}
 @media(max-width:360px){.notification-settings-v5 .reminder-choice-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Main app only: look and feel controls sit above a compact, live sample. */
+.settings-organized:has(.app-appearance-clean) .settings-section-header{margin-block-end:8px}
+.app-appearance-clean{gap:8px}
+.app-appearance-clean .panel{padding:11px 12px;border:1px solid var(--gpro-border);border-radius:14px;background:var(--gpro-surface);color:var(--gpro-text)}
+.app-appearance-clean .gpro-appearance{display:grid;gap:7px}
+.app-appearance-clean .gpro-appearance h3,.app-appearance-clean legend{margin:0;padding:0;font-size:.94rem;font-weight:750}
+.app-appearance-clean .app-mode-group{margin:0;min-width:0;padding:0;border:0}
+.app-appearance-clean .app-mode-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-block-start:4px}
+.app-appearance-clean .app-mode-choice{position:relative;display:grid;place-items:center;min-height:44px;padding:3px 5px;margin:0;text-align:center;cursor:pointer;border:1px solid var(--gpro-border);border-radius:9px;color:var(--gpro-text);font-size:.9rem;font-weight:650}
+.app-appearance-clean .app-mode-choice input{position:absolute;width:1px;height:1px;opacity:0;margin:0;padding:0}
+.app-appearance-clean .app-mode-choice:has(input:checked){border-color:var(--gpro-accent);box-shadow:inset 0 0 0 1px var(--gpro-accent);background:color-mix(in srgb,var(--gpro-accent) 13%,var(--gpro-surface))}
+.app-appearance-clean .app-mode-choice:focus-within,.app-appearance-clean summary:focus-visible{outline:2px solid var(--gpro-accent);outline-offset:2px}
+.app-appearance-clean :is(.pg7-background-grid,.gpro-accent-grid){gap:5px;margin:0}
+.app-appearance-clean .pg7-background-grid button{min-height:54px;gap:3px;padding:4px;line-height:1.24;font-size:.81rem;border-radius:9px}
+.app-appearance-clean .pg7-background-sample{height:18px;border-radius:5px}
+.app-appearance-clean .gpro-accent-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+.app-appearance-clean .gpro-accent-grid button{min-width:0;min-height:46px;display:flex;flex-direction:column;gap:3px;align-items:center;justify-content:center;padding:4px 2px;font-size:.8rem;line-height:1.2;border-radius:9px}
+.app-appearance-clean .gpro-accent-grid button i{width:14px;height:14px;flex:none}
+.app-appearance-clean .pg7-preview{padding:7px 10px;gap:4px}
+.app-appearance-clean .pg7-preview>small{font-size:.8rem}
+.app-appearance-clean .pg7-preview-art{display:block;padding:4px}
+.app-appearance-clean .pg7-preview-copy{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:4px 6px;border-radius:8px;font-size:.84rem}
+.app-appearance-clean .pg7-preview-copy strong{display:flex;align-items:center;gap:4px}
+.app-appearance-clean .pg7-preview-copy svg,.app-appearance-clean .pg7-preview-copy img{width:17px;height:17px}
+.app-appearance-clean .pg7-preview-action{padding:4px 6px;font-size:.78rem;border-radius:6px}
+.app-appearance-clean .app-appearance-advanced{padding-block:2px}
+.app-appearance-clean .app-appearance-advanced summary{font-weight:750}
+.app-appearance-clean .p7-controls{border:0;padding:0 0 8px;margin:0;gap:5px}
+.app-appearance-clean .p7-controls button{background:var(--gpro-surface);border:1px solid var(--gpro-border);border-radius:9px;color:var(--gpro-text);padding:5px 8px;min-height:44px;white-space:normal;font-weight:650}
+.app-appearance-clean .p7-controls button:disabled{opacity:.53}
+.app-appearance-clean .p7-surface-switch{display:grid;grid-template-columns:1fr 1fr;gap:5px;border-block-start:1px solid var(--gpro-border);margin-block-start:3px;padding-block-start:5px}
+.app-appearance-clean .p7-surface-switch small{grid-column:1/-1}
+@media(max-width:340px){.app-appearance-clean .gpro-accent-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
