@@ -21,8 +21,8 @@ const observer=new IntersectionObserver(entries=>{
 },{rootMargin:'160px'});
 function deferArt(node,draw){deferred.set(node,draw);observer.observe(node);}
 function photoVehicle(g,p,t,lazy) {
- const id=A.vehicleId(p.vehicle,p.view);
- if(!id||!A.enabled(t)) return;
+ const id=A?.vehicleId(p.vehicle,p.view);
+ if(!id||!(A.vehicleEnabled?.(t)??A.enabled(t))) return;
  const fallback=el('g');
  fallback.append(...g.childNodes);
  g.append(fallback);

@@ -22,8 +22,14 @@
     grid:'night-city',gradient:'golden-abstract',ambient:'neon-wave'
   };
   const icons=['navigation','music','car','settings','speed','rpm','garage','customize','home','apps'];
-  const url=(group,id)=>'production-assets/'+group+'/'+id+'.webp';
+  const source=root.document?.currentScript?.src;
+  const cockpit=/\/cockpit(?:\/|$)/.test(root.location?.pathname||'');
+  const url=(group,id)=>{
+    const relative='production-assets/'+group+'/'+id+'.webp';
+    return cockpit&&source?new URL(relative,source).href:relative;
+  };
   const enabled=t=>t.artwork&&t.mode!=='amoled';
+  const vehicleEnabled=t=>cockpit||enabled(t);
   const vehicleId=(key,view)=>Object.hasOwn(cars,key)?cars[key][view]:
     view==='three-quarter'&&bikes.includes(key)?key:undefined;
   const views=(key,type)=>{
@@ -32,7 +38,7 @@
     return result.length?result:['side'];
   };
   const frame=(face,t)=>{
-    if(!enabled(t)||['minimal','hud','linear'].includes(face)||t.theme==='minimal') return null;
+    if(cockpit||!enabled(t)||['minimal','hud','linear'].includes(face)||t.theme==='minimal') return null;
     // The rendered scale must fit the physical opening; dark artwork is not a light-mode text background.
     if(t.mode==='light'&&face!=='retro-analog') return null;
     if(face==='retro-analog') return 'retro-brass';
@@ -40,7 +46,7 @@
     if(face==='digital') return t.theme==='future'?'future-octagon':'digital-rect';
     return t.theme==='motorsport'?'motorsport-carbon':'signature-steel';
   };
-  const clock=(face,t)=>enabled(t)&&face!=='minimal'&&t.theme!=='minimal'&&
+  const clock=(face,t)=>!cockpit&&enabled(t)&&face!=='minimal'&&t.theme!=='minimal'&&
     (t.mode!=='light'||face==='retro')&&Object.hasOwn(clockFaces,face)?url('clock-faces',clockFaces[face]):null;
   const cssUrl=location=>'url("'+location+'")';
   function surface(node,p,t) {
@@ -62,5 +68,5 @@
     img.src=url('icons',id);
     return img;
   }
-  root.TablohProductionArt=Object.freeze({enabled,url,frame,clock,vehicleId,views,surface,icon});
+  root.TablohProductionArt=Object.freeze({enabled,vehicleEnabled,url,frame,clock,vehicleId,views,surface,icon});
 })(window);

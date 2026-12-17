@@ -55,7 +55,7 @@
   Object.assign(options,{seconds:[false,true],clockFormat:['12','24'],digits:['western','arabic']});
   if(!drive)options.date=[false,true];
   const names={carmate:'كار ميت',automatic:'حسب النظام',light:'نهاري','dark-blue':'ليلي',amoled:'أسود',original:'الأصلي',classic:'كلاسيكي',smart:'ذكي',apps:'التطبيقات',minimal:'بسيط',legacy:'الأصلي',navigation:'ملاحة',digital:'رقمي',hybrid:'متوازن',focus:'تركيز',theme:'حسب الثيم',ring:'حلقي',analog:'عقارب',linear:'خطي',motorcycle:'دراجة',dual:'مزدوج',hud:'عرض أمامي','luxury-analog':'فاخر','retro-analog':'كلاسيكي',large:'كبير',luxury:'فاخر',sport:'رياضي',retro:'كلاسيكي',future:'مستقبلي',vehicle:'المركبة',none:'بدون',gradient:'تدرّج',road:'الطريق',solid:'موحّد',carbon:'كربون',horizon:'الأفق',mountain:'جبال',grid:'المدينة',ambient:'موجات',default:'تلقائي',ocean:'محيطي',emerald:'زمردي',titanium:'تيتانيوم',amber:'كهرماني',red:'أحمر',graphite:'جرافيت',sand:'رملي',high:'جودة عالية',balanced:'متوازن',performance:'خفيف',true:'تشغيل',false:'إيقاف',arabic:'١٢٣',western:'123'};
-  Object.assign(names,{system:'خط النظام',serif:'كلاسيكي',mono:'ثابت العرض',compact:'صغير',normal:'عادي',warm:'دافئ',cool:'بارد',crisp:'حواف هادية',round:'مدوّر',garage:'مركبة الجراج',generic:'رسم مخصص للثيم',vector:'من غير صورة شخصية',personal:'صورة شخصية',side:'جانبي',front:'أمامي',rear:'خلفي',top:'علوي'});
+  Object.assign(names,{system:'خط النظام',serif:'كلاسيكي',mono:'ثابت العرض',compact:'صغير',normal:'عادي',warm:'دافئ',cool:'بارد',crisp:'حواف هادية',round:'مدوّر',garage:'مركبة الجراج',generic:'رسم مخصص للثيم',vector:'من غير صورة شخصية',personal:'صورة شخصية',side:'جانبي',front:'أمامي',rear:'خلفي',top:'علوي','three-quarter':'٣/٤ مائل'});
   const baseValues={textFont:'system',textScale:'normal',textTone:'theme',cardShape:'theme',vehicleArt:'garage'};
   const readField=k=>draft[k]??baseValues[k];
   const name=(k,v)=>k==='gauge'&&Object.hasOwn(studio.speedometerNames,v)?studio.speedometerNames[v][t(0,1)]:k==='vehicle'?studio.vehicles[v][t('ar','en')]:k==='theme'?studio.themes[v][t('ar','en')].replace(/^(كار ميت|CarMate)\s*[—·-]\s*/i,''):k==='wallDim'?v+'%':t(names[v]||String(v),v===true?'On':v===false?'Off':String(v).replace(/-/g,' '));
@@ -340,7 +340,7 @@
   }
   function choices(){
    list.replaceChildren();
-   options.view=studio.views(draft.vehicle).filter(v=>v!=='three-quarter');
+   options.view=studio.views(draft.vehicle).filter(v=>v!=='three-quarter'||root.TablohProductionArt?.vehicleId(draft.vehicle,v));
    const values=options[field];
    for(const value of values){
     const item=button(name(field,value),()=>{

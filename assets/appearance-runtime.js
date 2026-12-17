@@ -118,8 +118,13 @@
   const d=node.ownerDocument;
   const art=data?d.createElement('img'):d.createElementNS('http://www.w3.org/2000/svg','svg');
   art.setAttribute('class','appearance-vehicle-art');art.setAttribute('aria-hidden','true');
-  if(data){art.alt='';art.src=data}else globalThis.TablohStudioRender.vectorVehicle(art,p,t);
   if(prior)prior.replaceWith(art);else card.prepend(art);
+  if(data){art.alt='';art.src=data}
+  else{
+   const renderer=globalThis.TablohStudioRender;
+   if(globalThis.TablohProductionArt?.vehicleId(p.vehicle,p.view)&&renderer.vehicle)renderer.vehicle(art,p,t);
+   else renderer.vectorVehicle(art,p,t);
+  }
  }
  const painted=new WeakMap();
  function paint(node,surface,result=current(surface)){
