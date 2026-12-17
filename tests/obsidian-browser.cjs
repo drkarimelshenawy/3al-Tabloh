@@ -49,6 +49,9 @@ const server=http.createServer(async(req,res)=>{
   assert.equal(await page.locator('body').getAttribute('data-p7-theme'),theme);
   for(const [width,height] of [[1280,720],[390,844],[320,568]]){
    await page.setViewportSize({width,height});
+   await page.waitForFunction(({width,height})=>window.innerWidth===width&&window.innerHeight===height&&matchMedia('(orientation: landscape)').matches===(width>height),{width,height});
+   await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+
    const status=page.locator('#unifiedStatusBar');await status.waitFor();
    assert.equal(await status.locator('[data-chrome-action=settings]').isVisible(),true);
    if(mode==='autohome'){
@@ -65,7 +68,12 @@ const server=http.createServer(async(req,res)=>{
      assert.equal(feature.panel,'rgb(59, 49, 70)','Titanium clock must retain dark contrast');
      assert.equal(feature.time,'rgb(255, 248, 245)');
     }
-    else assert.ok(state.map.width>=state.stage.width*.9,'Full-width portrait map');
+    if(width<height){
+     await page.waitForFunction(()=>{
+      const stage=document.querySelector('.auto-stage'),map=stage?.querySelector('.pro-home-open-map');
+      return stage&&map&&map.getBoundingClientRect().width>=stage.getBoundingClientRect().width*.9;
+     },null,{timeout:5000});
+    }
    }else{
     const stage=page.locator('.auto-stage');
     assert.equal(await page.locator('body').getAttribute('data-pro-layout'),theme);
