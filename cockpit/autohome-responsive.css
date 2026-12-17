@@ -239,3 +239,21 @@
   grid-template-areas:"clock navigation" "vehicle media";
  }
 }
+
+/* Shallow displays: keep play and source in the same touch row, below track text. */
+@media(orientation:landscape) and (max-height:450px){
+ body.precision-ui[data-runtime=autohome]:is([data-p7-theme=obsidian],[data-p7-theme=silver-light],[data-p7-theme=titanium-metal]) #cockpit#cockpit>.auto-stage>.auto-media:not(.autohome-slot-custom){
+  grid-template-columns:minmax(0,1fr) 44px!important;
+  grid-template-rows:minmax(0,1fr) minmax(8px,12px) 44px!important;
+  grid-template-areas:"track track" "seek seek" "controls source"!important;
+  padding:3px 4px;gap:0 3px;overflow:auto;
+ }
+ body.precision-ui[data-runtime=autohome]:is([data-p7-theme=obsidian],[data-p7-theme=silver-light],[data-p7-theme=titanium-metal]) #cockpit#cockpit .auto-stage>.auto-media:not(.autohome-slot-custom)>:is(header,.media-art){display:none!important}
+ body.precision-ui[data-runtime=autohome]:is([data-p7-theme=obsidian],[data-p7-theme=silver-light],[data-p7-theme=titanium-metal]) #cockpit#cockpit .auto-media>.auto-transport{
+  display:flex!important;justify-content:start;align-items:center;flex-wrap:nowrap;min-width:0;overflow:auto;scrollbar-width:none;
+ }
+ body.precision-ui[data-runtime=autohome]:is([data-p7-theme=obsidian],[data-p7-theme=silver-light],[data-p7-theme=titanium-metal]) #cockpit#cockpit .auto-media>.auto-transport>button{
+  flex:0 0 44px;min-width:44px;min-height:44px;
+ }
+ body.precision-ui[data-runtime=autohome]:is([data-p7-theme=obsidian],[data-p7-theme=silver-light],[data-p7-theme=titanium-metal]) #cockpit#cockpit .auto-media>.auto-transport>[data-auto-action=play]{order:-1}
+}

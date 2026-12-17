@@ -52,3 +52,15 @@ test('identity grid permits independent edits but protects the portrait map and 
  }
  const g=identityGrid('titanium','tall');a.ok(resizeGrid(g,'tall','clock','1/1/2/13'));
 });
+
+test('AutoHome hidden cards free grid cells, with validated movement and a protected map',()=>{
+ const grid=H.identityGrid('obsidian','wide');
+ a.deepEqual(H.hiddenSlots(['weather','map','weather','bad']),['weather']);
+ a.equal(H.dragGrid(grid,'wide','clock',1,0,[],true),null);
+ const moved=H.dragGrid(grid,'wide','clock',1,0,['weather'],true);
+ a.equal(moved[0],'1/2/6/5');
+ a.equal(H.validGrid(moved,'wide',['weather']),true);
+ a.equal(H.validGrid(moved,'wide',[]),false,'cannot restore a card into an occupied space');
+ a.equal(H.dragGrid(H.identityGrid('obsidian','tall'),'tall','map',1,0,['map'],true),null);
+ a.deepEqual(H.identityGrid('obsidian','wide',moved,['weather']),moved,'valid hidden layout survives reload');
+});

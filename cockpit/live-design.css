@@ -200,3 +200,11 @@ html body #cockpit#cockpit .auto-stage [data-custom-card-tone]{
 .pro-layout-preview-options [data-slot=start][data-size=medium]{grid-column:1/span 3}
 .pro-layout-preview-options [data-slot=end][data-size=compact]{grid-column:-3/-1}
 .pro-layout-preview-options [data-slot=end][data-size=medium]{grid-column:-4/-1}
+/* The editor hides the tile, not its service, and can reclaim that space. */
+html body #cockpit#cockpit>.auto-stage [data-home-grid-hidden]{display:none!important}
+.home-grid-board [data-grid-slot]>.home-card-move-grip{
+ position:absolute;inset:0 auto auto 0;width:29px;height:25px;display:grid;place-items:center;
+ border-radius:5px;background:#254c68;color:#eff9ff;cursor:grab;touch-action:none;user-select:none;
+}
+.home-card-move-grip[data-dragging]{cursor:grabbing;background:#b9d8ee;color:#163853}
+.home-card-move-grip[data-blocked]{background:#f8dbcf;color:#772c21}

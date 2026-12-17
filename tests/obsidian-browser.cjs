@@ -54,6 +54,13 @@ const server=http.createServer(async(req,res)=>{
 
    const status=page.locator('#unifiedStatusBar');await status.waitFor();
    assert.equal(await status.locator('[data-chrome-action=settings]').isVisible(),true);
+   const overlaps=await page.locator('#cockpit>.auto-stage').evaluate(stage=>{
+    const list=[...stage.children].filter(el=>{const r=el.getBoundingClientRect();return r.width>1&&r.height>1&&getComputedStyle(el).visibility==='visible'&&getComputedStyle(el).position!=='absolute';});
+    const hit=(a,b)=>Math.min(a.right,b.right)-Math.max(a.left,b.left)>2&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>2;
+    return list.flatMap((a,i)=>list.slice(i+1).filter(b=>hit(a.getBoundingClientRect(),b.getBoundingClientRect())).map(b=>[a.className,b.className]));
+   });
+   assert.deepEqual(overlaps,[],theme+' '+mode+' '+width+'×'+height+' has overlapping cards');
+
    if(mode==='autohome'){
     const car=page.locator('#cockpit .auto-stage > .auto-vehicle');
     await car.locator('.garage-photo').waitFor();
@@ -90,6 +97,44 @@ const server=http.createServer(async(req,res)=>{
    }
    if(out&&width!==320){await page.locator('#tabloh-startup').waitFor({state:'hidden'});await fs.mkdir(out,{recursive:true});await page.screenshot({path:path.join(out,theme+'-'+mode+'-'+width+'.png')});}
   }
+  if(mode==='autohome'){
+   await page.setViewportSize({width:1280,height:720});
+   await page.locator('#tabloh-startup').waitFor({state:'hidden'});
+   const edit=page.locator('#unifiedStatusBar [data-chrome-action=edit]'),dialog=page.locator('.home-grid-editor[open]');
+   const clock=dialog.locator('[data-grid-slot=clock]'),weather=dialog.locator('[data-grid-slot=weather]');
+   const area=slot=>slot.evaluate(n=>n.style.gridArea);
+   const weatherCard=page.locator('.auto-stage [data-reference-card=weather]');
+   await edit.click();await dialog.waitFor();
+   const initialClock=await area(clock),initialWeather=await area(weather);
+   await dialog.locator('[aria-label="تبديل مع بطاقة"]').selectOption('weather');
+   await dialog.getByRole('button',{name:'تبديل',exact:true}).click();
+   assert.equal(await area(clock),initialWeather);
+   assert.equal(await area(weather),initialClock);
+   const picker=dialog.locator('[aria-label="البطاقة المراد تعديلها"]');
+   const toggle=dialog.locator('[data-home-grid-visibility]');
+   await picker.selectOption('weather');await toggle.click();assert.equal(await weatherCard.isVisible(),false);
+   await toggle.click();assert.equal(await weatherCard.isVisible(),true);
+   await toggle.click();assert.equal(await weatherCard.isVisible(),false);
+   await picker.selectOption('map');assert.equal(await toggle.isDisabled(),true);
+   await picker.selectOption('clock');
+   await clock.press('Shift+ArrowLeft');const smaller=await area(clock);
+   assert.notEqual(smaller,initialWeather);
+   const grip=clock.locator('[data-home-card-move]');
+   const bounds=await grip.boundingBox(),board=await dialog.locator('.home-grid-board').boundingBox();
+   await page.mouse.move(bounds.x+bounds.width/2,bounds.y+bounds.height/2);
+   await page.mouse.down();
+   await page.mouse.move(bounds.x+bounds.width/2+(board.width-8)/12,bounds.y+bounds.height/2,{steps:6});
+   await page.mouse.up();
+   assert.notEqual(await area(clock),smaller,'drag must move an optional card to free space');
+   const chosenArea=await area(clock);
+   await dialog.getByRole('button',{name:'حفظ',exact:true}).click();await dialog.waitFor({state:'hidden'});
+   await page.reload();await page.locator('body[data-p7-theme='+theme+']').waitFor();
+   await page.locator('#tabloh-startup').waitFor({state:'hidden'});
+   assert.equal(await weatherCard.isVisible(),false);
+   assert.equal(await page.locator('.auto-stage').evaluate(n=>n.style.getPropertyValue('--cm-clock-wide').replaceAll(' ','')),chosenArea.replaceAll(' ',''));
+   await page.setViewportSize({width:390,height:844});
+   await weatherCard.waitFor({state:'visible'});
+  }
   if(mode==='drive'){
    await page.setViewportSize({width:1280,height:720});
    await page.reload();
@@ -97,6 +142,17 @@ const server=http.createServer(async(req,res)=>{
    await page.locator('#unifiedStatusBar [data-chrome-action=edit]').click();
    const editor=page.locator('#pro-drive-layout-editor[open]');
    await editor.waitFor();
+   await editor.locator('[data-pro-layout-focus=side]').selectOption(silver||titanium?'end':'start');
+   const obd=editor.locator('[data-pro-layout-focus=obd-toggle]');
+   await obd.uncheck();assert.equal(await editor.locator('[data-pro-layout-focus=obd-size]').count(),0);
+   await editor.locator('.pro-layout-save').click();await editor.waitFor({state:'hidden'});
+   await page.locator('#cockpit .auto-stage > .pro-drive-obd').waitFor({state:'hidden'});
+   await page.reload();await page.locator('body[data-p7-theme='+theme+']').waitFor();
+   assert.equal(await page.evaluate(theme=>TablohCockpitLayout.getState(theme,'landscape').cards.obd),false, 'Drive hide must persist');
+   await page.locator('#tabloh-startup').waitFor({state:'hidden'});
+   await page.locator('#unifiedStatusBar [data-chrome-action=edit]').click();
+   await editor.waitFor();
+   await obd.check();
    await editor.locator('[data-pro-layout-focus=side]').selectOption(silver||titanium?'end':'start');
    await editor.locator('[data-pro-layout-focus=obd-size]').selectOption('wide');
    const tint=editor.locator('[data-pro-layout-focus=obd-color]');
@@ -107,6 +163,7 @@ const server=http.createServer(async(req,res)=>{
    await page.locator('#unifiedStatusBar').waitFor();
   await page.locator('body[data-p7-theme='+theme+']').waitFor();
    const state=await page.evaluate(theme=>['landscape','portrait'].map(orientation=>TablohCockpitLayout.getState(theme,orientation)),theme);
+   await page.locator('#cockpit .auto-stage > .pro-drive-obd').waitFor({state:'visible'});
    assert.deepEqual(state.map(x=>[x.side,x.sizes.obd,x.colors?.obd]),[[silver||titanium?'end':'start','wide','#334455'],[silver||titanium?'start':'end','medium',undefined]]);
   }
  }

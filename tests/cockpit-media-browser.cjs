@@ -30,6 +30,12 @@ const server=http.createServer((req,res)=>{
   if(carmate)await page.addInitScript(theme=>localStorage.setItem('3al-tabloh:appearance-active:v1',JSON.stringify({
    version:1,surfaces:{autohome:{version:1,surface:'autohome',theme,display:'dark-blue',layout:'carmate'}}
   })),carmateTheme);
+  const design=mode==='autohome'&&process.env.TABLOH_VISUAL_THEME;
+  if(design){
+   const C=require('../design-studio/core.js');
+   const profile=C.normalize({surface:'autohome',theme:design,display:'dark-blue',...C.composition('autohome',design)});
+   await page.addInitScript(profile=>localStorage.setItem('3al-tabloh:appearance-active:v1',JSON.stringify({version:1,surfaces:{autohome:profile}})),profile);
+  }
   await page.goto(url);
   await page.waitForSelector('.auto-media .precision-seek',{state:'attached'});
   if(carmate)await page.locator('body[data-pro-home-layout=carmate] .auto-media[data-no-selected-media=true]').waitFor();

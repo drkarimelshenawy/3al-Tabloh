@@ -25,6 +25,12 @@ const path=require('node:path'),http=require('node:http');
    navigator.geolocation.clearWatch=id=>listeners.delete(id);
    globalThis.activeNavigationWatches=()=>listeners.size;
    globalThis.driveTestFix=(lon,lat,heading,speed)=>{if(!listeners.size)throw Error('No active navigation GPS watch');for(const ok of listeners.values())ok(make(lon,lat,heading,speed))};});
+  const testTheme=process.env.TABLOH_VISUAL_THEME;
+  if(testTheme){
+   const C=require('../design-studio/core.js');
+   const profile=C.normalize({surface:'drive',theme:testTheme,display:'dark-blue',...C.composition('drive',testTheme)});
+   await page.addInitScript(profile=>localStorage.setItem('3al-tabloh:appearance-active:v1',JSON.stringify({version:1,surfaces:{drive:profile}})),profile);
+  }
   page.on('dialog',dlg=>dlg.accept());
   await page.route('**/*',r=>r.request().url().startsWith(origin)?r.continue():r.abort());
   let searches=0,routes=0;
