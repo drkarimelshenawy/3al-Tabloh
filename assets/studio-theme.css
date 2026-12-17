@@ -625,3 +625,33 @@ html[dir=ltr] #app .pg7-vehicle .tabloh-bay-info .vehicle-name-row{direction:ltr
 .app-appearance-clean .p7-surface-switch{display:grid;grid-template-columns:1fr 1fr;gap:5px;border-block-start:1px solid var(--gpro-border);margin-block-start:3px;padding-block-start:5px}
 .app-appearance-clean .p7-surface-switch small{grid-column:1/-1}
 @media(max-width:340px){.app-appearance-clean .gpro-accent-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Main settings: driver profiles and per-unit prices. */
+.driver-settings-clean .settings-driver-overview{gap:8px;padding:0 0 3px}
+.driver-settings-clean .settings-driver-overview strong{font-size:.94rem}
+.driver-settings-clean .settings-driver-card{padding:10px 11px;gap:7px}
+.driver-settings-clean .settings-driver-head h3{margin:0;font-size:1rem}
+.driver-settings-clean .settings-driver-meta{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:3px 8px}
+.driver-settings-clean .settings-driver-meta :is(p,.gpro-reminder-summary){margin:0}
+.driver-settings-clean .settings-driver-import summary{min-height:44px;align-content:center}
+.driver-form-clean{gap:8px}
+.driver-form-clean .driver-form-dates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.driver-form-clean .driver-form-dates :is(label,input){min-width:0}
+.driver-form-clean .driver-form-dates input{width:100%;padding-inline:6px}
+.driver-form-clean .gpro-reminders{margin-block:0}
+.driver-form-clean .driver-form-more{margin:0;border:1px solid var(--gpro-border,#ccd7e0);border-radius:10px;padding-inline:9px}
+.driver-form-clean .driver-form-more:not([open])>*:not(summary){display:none}
+.driver-form-clean .driver-form-more summary{font-weight:700}
+.driver-form-clean .driver-form-more label{margin-block-end:5px}
+.fuel-settings-compact{margin:0;max-width:none;padding:0}
+.fuel-settings-compact>p{margin:0 0 6px;font-size:.86rem}
+.fuel-settings-compact .fuel-settings-form{gap:8px}
+.fuel-settings-compact .fuel-settings-group{margin:0;padding:7px 10px;border:1px solid var(--gpro-border);border-radius:13px;background:var(--gpro-surface);color:var(--gpro-text)}
+.fuel-settings-compact .fuel-settings-group h2{margin:0;font-size:.95rem;line-height:1.3}
+.fuel-settings-compact .fuel-settings-form label.fuel-settings-row{display:grid;align-items:center;grid-template-columns:minmax(0,1fr) minmax(100px,45%);gap:6px;min-height:48px;padding:4px 0;margin:0;border:0;border-radius:0;background:none}
+.fuel-settings-compact .fuel-settings-form label.fuel-settings-row+label{border-block-start:1px solid var(--gpro-border)}
+.fuel-settings-compact .fuel-settings-row b{font-size:.9rem}
+.fuel-settings-compact .fuel-settings-row .price-input{min-width:0;display:flex;align-items:center;gap:4px;direction:ltr;justify-content:flex-start}
+.fuel-settings-compact .fuel-settings-row input{width:100%;min-width:0;height:44px;padding:4px 5px;margin:0;text-align:center}
+.fuel-settings-compact .fuel-settings-row em{flex:none;font-size:.73rem;white-space:nowrap}
+@media(max-width:335px){.driver-form-clean .driver-form-dates{grid-template-columns:1fr}}

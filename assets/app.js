@@ -1591,20 +1591,21 @@ async function mutateDriverProfiles(edit,source=null){
 async function settingsDrivers(){
  const ar=currentLang==='ar',data=await getDriverProfiles(),vehicles=await all('vehicles'),docs=(await all('documents')).filter(x=>x.type==='رخصة قيادة'&&isCurrentDocument(x)&&!data.drivers.some(d=>d.sourceDocumentId===x.id));
  const panel=data.drivers.map((d,i)=>{
-  const l=d.licence,st=TablohGarajPro.state(l,localDay());
+  const l=d.licence,st=TablohGarajPro.state(l,localDay()),prefs=TablohGarajPro.prefs(l);
+  const reminder=prefs.enabled&&prefs.days.length?prefs.days.map(n=>n===0?T('يوم الانتهاء','Due day'):n===1?T('قبل بيوم','1 day before'):T('قبل ','')+num(n)+T(' أيام',' days before')).join(' · '):T('التذكيرات متوقفة','Reminders off');
   const state=st.days===null?T('بدون تاريخ','No expiry date'):st.days<0?T('منتهية','Expired'):st.days===0?T('تنتهي اليوم','Expires today'):T('متبقي ','Remaining ')+num(st.days)+T(' يوم',' days');
   const tone=st.days===null?'neutral':st.days<0?'expired':st.days<=30?'soon':'valid';
   const linked=vehicles.filter(v=>d.vehicleIds.includes(v.id)).map(v=>v.make+' '+v.model).join(' · ');
   return `<article class="settings-privacy-card settings-driver-card g3-driver">
-   <header class="settings-driver-head"><div class="settings-control-title"><span class="settings-about-icon" aria-hidden="true">${drawerIcon('user')}</span><h3>${esc(d.name)}</h3></div><span class="settings-licence-status" data-tone="${tone}">${esc(state)}</span></header>
+   <header class="settings-driver-head"><div class="settings-control-title"><h3>${esc(d.name)}</h3></div><span class="settings-licence-status" data-tone="${tone}">${esc(state)}</span></header>
    <dl class="settings-driver-details"><div><dt>${T('رقم الرخصة','Licence number')}</dt><dd><bdi>${esc(l.number||'—')}</bdi></dd></div><div><dt>${T('تاريخ الانتهاء','Expiry date')}</dt><dd><bdi>${esc(l.expiryDate||'—')}</bdi></dd></div></dl>
-   <div class="settings-driver-meta">${TablohGarajProUI.docSummary(l,ar)}<p>${esc(linked||T('غير مرتبطة بمركبة','Not linked to a vehicle'))}</p></div>
+   <div class="settings-driver-meta"><p class="settings-driver-reminder">${esc(reminder)}</p><p>${esc(linked||T('غير مرتبطة بمركبة','Not linked to a vehicle'))}</p></div>
    <div class="settings-account-actions"><button type="button" class="secondary" data-g3-edit="${i}">${T('تعديل','Edit')}</button><button type="button" class="secondary settings-driver-delete" data-g3-delete="${i}">${T('حذف','Delete')}</button></div>
   </article>`;
  }).join('');
- settingsBack(T('ملفات السائقين','Driver profiles'),`<section class="settings-data-stack settings-driver-list">
-  <div class="settings-driver-overview"><p>${T('رخص السائقين وتذكيرات انتهائها. الرخص بتتحفظ مع النسخة الاحتياطية.','Manage licences and expiry reminders. Licences are included in backups.')}</p><button type="button" id="g3AddDriver" class="primary"><span aria-hidden="true">＋</span> ${T('إضافة سائق','Add driver')}</button></div>
-  ${panel||`<div class="settings-privacy-card settings-driver-empty"><strong>${T('لسه مفيش ملفات سائقين','No driver profiles yet')}</strong><p>${T('أضف سائقًا عشان تحفظ رخصته وتحدد تذكيرًا بانتهائها.','Add a driver to save their licence and set an expiry reminder.')}</p></div>`}
+ settingsBack(T('ملفات السائقين','Driver profiles'),`<section class="settings-data-stack settings-driver-list driver-settings-clean">
+  <div class="settings-driver-overview"><strong>${data.drivers.length?T('السائقون','Drivers')+' · '+num(data.drivers.length):T('السائقون','Drivers')}</strong><button type="button" id="g3AddDriver" class="primary"><span aria-hidden="true">＋</span> ${T('إضافة سائق','Add driver')}</button></div>
+  ${panel||`<div class="settings-privacy-card settings-driver-empty"><strong>${T('لسه مفيش ملفات سائقين','No driver profiles yet')}</strong><p>${T('احفظ بيانات الرخصة وحدّد تذكير التجديد.','Save licence details and set a renewal reminder.')}</p></div>`}
   ${docs.length?`<details class="settings-privacy-card settings-driver-import"><summary>${T('نقل رخصة مسجلة سابقًا','Move an existing licence')} <bdi>(${num(docs.length)})</bdi></summary><p>${T('المستند وتكاليفه هيفضلوا في سجل المركبة. لو أكدت النقل، التذكير القديم هيتوقف.','The original document and its costs stay in vehicle history. Confirming the move turns off its previous reminder.')}</p>${docs.map((d,i)=>`<button type="button" class="secondary" data-g3-import="${i}">${esc([vehicles.find(v=>v.id===d.vehicleId)?.make,d.number,d.expiryDate].filter(Boolean).join(' · ')||T('رخصة قيادة','Driving licence'))}</button>`).join('')}</details>`:''}
  </section>`);
  document.getElementById('g3AddDriver').onclick=()=>driverProfileForm(null,null,vehicles);
@@ -1614,7 +1615,23 @@ async function settingsDrivers(){
 }
 function driverProfileForm(existing,source,vehicles){
  const ar=currentLang==='ar',base=existing?.licence||source||{},prefs=TablohGarajPro.prefs(base),selected=existing?.vehicleIds||(source?[source.vehicleId]:[]);
- bottomSheet(T('ملف السائق','Driver profile'),'<form id="g3DriverForm" class="form sheet-form"><label>'+T('اسم السائق','Driver name')+'<input name="name" required maxlength="120" value="'+esc(existing?.name||'')+'"></label><label>'+T('رقم الرخصة','Licence number')+'<input name="number" maxlength="200" value="'+esc(base.number||'')+'"></label><label>'+T('تاريخ الإصدار','Issue date')+'<input name="issueDate" type="date" value="'+esc(base.issueDate||'')+'"></label><label>'+T('تاريخ الانتهاء','Expiry date')+'<input name="expiryDate" type="date" value="'+esc(base.expiryDate||'')+'"></label>'+TablohGarajProUI.docFields({...base,reminderEnabled:prefs.enabled,reminderLeadDays:prefs.days},ar)+'<label>'+T('ملاحظات','Notes')+'<textarea name="notes" maxlength="2000">'+esc(existing?.notes||'')+'</textarea></label><fieldset><legend>'+T('ربط اختياري بالمركبات','Optional vehicle links')+'</legend>'+vehicles.map(v=>'<label class="gpro-check"><input type="checkbox" name="vehicleIds" value="'+esc(v.id)+'" '+(selected.includes(v.id)?'checked':'')+'>'+esc(v.make+' '+v.model)+'</label>').join('')+'</fieldset><div id="g3DriverAttachments"></div><button class="primary">'+T('حفظ','Save')+'</button></form>');
+ const title=existing?T('تعديل ملف السائق','Edit driver'):source?T('نقل رخصة مسجلة','Move an existing licence'):T('إضافة سائق','Add driver');
+ bottomSheet(title,`<form id="g3DriverForm" class="form sheet-form driver-form-clean">
+  <label>${T('اسم السائق','Driver name')}<input name="name" required maxlength="120" value="${esc(existing?.name||'')}"></label>
+  <label>${T('رقم الرخصة','Licence number')}<input name="number" maxlength="200" value="${esc(base.number||'')}"></label>
+  <div class="driver-form-dates">
+   <label>${T('تاريخ الإصدار','Issue date')}<input name="issueDate" type="date" value="${esc(base.issueDate||'')}"></label>
+   <label>${T('تاريخ الانتهاء','Expiry date')}<input name="expiryDate" type="date" value="${esc(base.expiryDate||'')}"></label>
+  </div>
+  ${TablohGarajProUI.docFields({...base,reminderEnabled:prefs.enabled,reminderLeadDays:prefs.days},ar)}
+  <details class="driver-form-more clean-disclosure"><summary>${T('المركبات والمرفقات والملاحظات','Vehicles, attachments & notes')}</summary>
+   ${vehicles.length?`<fieldset><legend>${T('ربط بالمركبات (اختياري)','Vehicle links (optional)')}</legend>${vehicles.map(v=>`<label class="gpro-check"><input type="checkbox" name="vehicleIds" value="${esc(v.id)}" ${selected.includes(v.id)?'checked':''}>${esc(v.make+' '+v.model)}</label>`).join('')}</fieldset>`:''}
+   <div id="g3DriverAttachments"></div>
+   <label>${T('ملاحظات','Notes')}<textarea name="notes" maxlength="2000">${esc(existing?.notes||'')}</textarea></label>
+  </details>
+  <button type="submit" class="primary">${T('حفظ السائق','Save driver')}</button>
+ </form>`);
+
  const form=document.getElementById('g3DriverForm'),picker=attachmentPicker(document.getElementById('g3DriverAttachments'),base.attachments||[]);
  form.onsubmit=e=>guardSubmit(e,async()=>{if(!picker.ready())return toast(T('انتظر تجهيز المرفقات','Wait for attachments'));const f=new FormData(form);let leadDays;try{leadDays=TablohGarajPro.parseDays(f.get('reminderLeadDays'))}catch{return toast(T('أيام تذكير غير صحيحة','Invalid reminder days'))}
  const record={id:existing?.id||uid(),name:String(f.get('name')).trim(),notes:String(f.get('notes')),vehicleIds:f.getAll('vehicleIds'),licence:{number:String(f.get('number')).trim(),issueDate:String(f.get('issueDate')),expiryDate:String(f.get('expiryDate')),reminderEnabled:f.get('reminderEnabled')==='on',reminderLeadDays:leadDays,attachments:picker.values()}};
@@ -1628,7 +1645,20 @@ function driverProfileForm(existing,source,vehicles){
 }
 
 function settingsUser(){return settingsBackup()}
-async function settingsFuel(){let ar=currentLang==='ar',prices=await fuelPrices();settingsBack(T('أسعار الوقود والشحن','Fuel and charging prices'),`<section class="panel fuel-price-panel"><p class="muted">${T('الأسعار بالجنيه المصري. تغيير السعر لا يغيّر العمليات القديمة. سعر الشحن ممكن يختلف حسب المحطة.','Prices in Egyptian pounds. Changes do not affect past entries. Charging prices may vary by station.')}</p><form id="fuelSettings" class="fuel-settings clean-fuel-settings">${FUEL_TYPES.map(x=>`<label><span><b>${fuelName(x)}</b><small>${ar?'السعر الحالي':'Current price'}</small></span><div class="price-input"><input name="${x}" type="number" step=".01" min="0" max="99999" placeholder="—" value="${prices[x]||''}"><em>${T('ج','EGP')}/${fuelUnitLabel(fuelUnit(x))}</em></div></label>`).join('')}<button class="primary settings-save">${T('حفظ الأسعار','Save prices')}</button></form></section>`);const form=document.getElementById('fuelSettings'),dirty=new Set();
+async function settingsFuel(){
+ const prices=await fuelPrices();
+ const row=x=>`<label class="fuel-settings-row"><span><b>${fuelUnit(x)==='L'?fuelName(x):T('السعر','Price')}</b></span><div class="price-input"><input name="${x}" type="number" inputmode="decimal" step=".01" min="0" max="99999" placeholder="—" value="${prices[x]||''}" aria-label="${esc(T('سعر ','Price for ')+fuelName(x))}"><em>${T('ج','EGP')}/${fuelUnitLabel(fuelUnit(x))}</em></div></label>`;
+ const group=(title,types)=>`<section class="panel fuel-settings-group"><h2>${title}</h2>${types.map(row).join('')}</section>`;
+ settingsBack(T('أسعار الوقود والشحن','Fuel and charging prices'),`<section class="fuel-price-panel fuel-settings-compact">
+  <p class="muted">${T('بالجنيه المصري. التعديل ما بيغيّرش السجلات القديمة.','In Egyptian pounds. Edits don’t change past records.')}</p>
+  <form id="fuelSettings" class="fuel-settings fuel-settings-form">
+   ${group(T('البنزين والسولار','Petrol & diesel'),FUEL_TYPES.filter(x=>fuelUnit(x)==='L'))}
+   ${group(T('الغاز الطبيعي','Natural gas'),FUEL_TYPES.filter(x=>fuelUnit(x)==='m3'))}
+   ${group(T('الشحن الكهربائي','Electric charging'),FUEL_TYPES.filter(x=>fuelUnit(x)==='kWh'))}
+   <button type="submit" class="primary settings-save">${T('حفظ الأسعار','Save prices')}</button>
+  </form>
+ </section>`);
+ const form=document.getElementById('fuelSettings'),dirty=new Set();
  for(const key of FUEL_TYPES)form.elements.namedItem(key).addEventListener('input',()=>dirty.add(key));
  const display=(values,preserveDirty)=>{for(const key of FUEL_TYPES)if(!preserveDirty||!dirty.has(key))form.elements.namedItem(key).value=values[key]||''};
  watchFuelPriceForm(form,values=>display(values,true));
