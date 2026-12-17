@@ -20,3 +20,12 @@ test('legacy profiles remain in their existing store and cannot become a sixth b
  store.setItem('3al-tabloh:appearance-identities:v1:drive','{"titanium":{"surface":"autohome","theme":"titanium","version":1}}');
  assert.equal(S.load(store,'drive','titanium'),null);
 });
+
+test('saving Obsidian does not discard an archived Horizon Touring profile',()=>{
+ const local=storage();
+ S.save(local,{...S.defaults('drive','horizon-touring'),variant:'amber'});
+ S.save(local,S.defaults('drive','obsidian'));
+ assert.equal(S.load(local,'drive','horizon-touring').variant,'amber');
+ assert.equal(S.load(local,'drive','obsidian').gauge,'theme');
+ assert.equal(S.load(local,'autohome','obsidian'),null);
+});

@@ -1,0 +1,99 @@
+'use strict';
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict'),fs=require('node:fs/promises'),path=require('node:path'),http=require('node:http');
+const root=path.resolve(process.env.TABLOH_TEST_SITE||'dist-android'),out=process.env.TABLOH_CAPTURE_DIR;
+const type={'.html':'text/html','.js':'application/javascript','.mjs':'application/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.webp':'image/webp','.png':'image/png','.woff2':'font/woff2'};
+const server=http.createServer(async(req,res)=>{
+ const file=path.resolve(root,'.'+new URL(req.url,'http://localhost').pathname);
+ if(!file.startsWith(root+path.sep))return res.writeHead(404).end();
+ try{const bytes=await fs.readFile(file);res.writeHead(200,{'Content-Type':type[path.extname(file)]||'application/octet-stream'}).end(bytes)}
+ catch{if(!res.headersSent)res.writeHead(404);res.end()}
+});
+(async()=>{
+ let browser;
+ try{
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));
+ const origin='http://127.0.0.1:'+server.address().port;
+ browser=await chromium.launch({executablePath:process.env.TABLOH_CHROMIUM_EXECUTABLE,headless:true,args:['--no-sandbox']});
+ const page=await browser.newPage({viewport:{width:1280,height:720},serviceWorkers:'allow'});
+ const errors=[];page.on('pageerror',e=>errors.push(e.stack));
+ await page.route('**/*',r=>r.request().url().startsWith(origin)?r.continue():r.abort());
+ await page.addInitScript(()=>{
+  if(!localStorage.getItem('3at-lang'))localStorage.setItem('3at-lang','ar');
+  for(const m of ['drive','autohome'])localStorage.setItem('3al-tabloh:cockpit:guide:v1:'+m,'done');
+ });
+ await page.goto(origin+'/index.html#/home');await page.locator('.onboarding-v05').waitFor();
+ await page.evaluate(()=>new Promise((resolve,reject)=>{
+  const q=indexedDB.open('3alTablohDB');q.onerror=()=>reject(q.error);
+  q.onsuccess=()=>{
+   const db=q.result,tx=db.transaction(['vehicles','settings'],'readwrite');
+   tx.objectStore('vehicles').put({id:'obsidian-fixture',status:'active',make:'Chevrolet',model:'Lanos',year:2019,vehicleKind:'car'});
+   tx.objectStore('settings').put({id:'activeVehicleId',value:'obsidian-fixture'});
+   tx.oncomplete=()=>{db.close();resolve()};tx.onerror=()=>reject(tx.error);
+  };
+ }));
+ for(const mode of ['autohome','drive']){
+  await page.goto(origin+'/cockpit/index.html?mode='+mode+'&appearance=1');
+  await page.locator('[data-appearance-entry=theme]').click();
+  assert.equal(await page.locator('#live-design [data-value]').count(),5);
+  await page.locator('#live-design [data-value=obsidian]').click();
+  await page.locator('#live-design .live-save').click();
+  await page.locator('body[data-p7-theme=obsidian]').waitFor();
+  await page.goto(origin+'/cockpit/index.html?mode='+mode);
+  await page.locator('#unifiedStatusBar').waitFor();
+  await page.locator('body[data-p7-theme=obsidian]').waitFor();
+  assert.equal(await page.locator('body').getAttribute('data-p7-theme'),'obsidian');
+  for(const [width,height] of [[1280,720],[390,844],[320,568]]){
+   await page.setViewportSize({width,height});
+   const status=page.locator('#unifiedStatusBar');await status.waitFor();
+   assert.equal(await status.locator('[data-chrome-action=settings]').isVisible(),true);
+   if(mode==='autohome'){
+    const car=page.locator('#cockpit .auto-stage > .auto-vehicle');
+    await car.locator('.garage-photo').waitFor();
+    assert.match(await car.locator('.garage-photo').getAttribute('alt'),/Chevrolet Lanos/);
+    const state=await page.evaluate(()=>{
+     const box=q=>document.querySelector(q).getBoundingClientRect();
+     return {car:box('.auto-stage>.auto-vehicle').toJSON(),time:box('.auto-stage>.precision-home-clock').toJSON(),map:box('.auto-stage>.pro-home-open-map').toJSON(),stage:box('.auto-stage').toJSON()};
+    });
+    if(width>height)assert.ok(state.car.left>state.time.right&&state.car.width>state.stage.width/2);
+    else assert.ok(state.map.width>=state.stage.width*.9,'Full-width portrait map');
+   }else{
+    const stage=page.locator('.auto-stage');
+    assert.equal(await page.locator('body').getAttribute('data-pro-layout'),'obsidian');
+    assert.equal(await page.locator('body').getAttribute('data-cockpit-gauge'),'pro-classic');
+    const map=await stage.locator('.auto-nav').boundingBox(),speed=await stage.locator('.auto-cluster').boundingBox();
+    if(width>height)assert.ok(map.x>=speed.x+speed.width&&map.width>speed.width*1.5,JSON.stringify({map,speed}));
+    else assert.ok(map.y<speed.y&&map.width>=width*.9&&map.height>height*.48,JSON.stringify({map,speed}));
+    await page.evaluate(()=>window.dispatchEvent(new CustomEvent('tabloh-drive-navigation-summary',{detail:{
+     phase:'guidance',instruction:'كمّل مستقيم',turnDirection:'straight',distanceLabel:'٣٥٠ متر',tripLabel:'١٢ دقيقة · تجربة',
+     points:[{lon:31.22,lat:30.025},{lon:31.23,lat:30.029},{lon:31.235,lat:30.055},{lon:31.27,lat:30.06}]
+    }})));
+    assert.equal(await page.locator('.drive-route-path').evaluate(n=>getComputedStyle(n).stroke),'rgb(241, 186, 144)');
+    assert.equal(await page.locator('.drive-map-end-trip').isVisible(),true);
+   }
+   if(out&&width!==320){await page.locator('#tabloh-startup').waitFor({state:'hidden'});await fs.mkdir(out,{recursive:true});await page.screenshot({path:path.join(out,'Obsidian-'+mode+'-'+width+'.png')});}
+  }
+  if(mode==='drive'){
+   await page.setViewportSize({width:1280,height:720});
+   await page.reload();
+   await page.locator('#tabloh-startup').waitFor({state:'hidden'});
+   await page.locator('#unifiedStatusBar [data-chrome-action=edit]').click();
+   const editor=page.locator('#pro-drive-layout-editor[open]');
+   await editor.waitFor();
+   await editor.locator('[data-pro-layout-focus=side]').selectOption('start');
+   await editor.locator('[data-pro-layout-focus=obd-size]').selectOption('wide');
+   const tint=editor.locator('[data-pro-layout-focus=obd-color]');
+   await tint.evaluate(n=>{n.value='#334455';n.dispatchEvent(new Event('change',{bubbles:true}))});
+   await editor.locator('.pro-layout-save').click();
+   await editor.waitFor({state:'hidden'});
+   await page.reload();
+   await page.locator('#unifiedStatusBar').waitFor();
+  await page.locator('body[data-p7-theme=obsidian]').waitFor();
+   const state=await page.evaluate(()=>['landscape','portrait'].map(orientation=>TablohCockpitLayout.getState('obsidian',orientation)));
+   assert.deepEqual(state.map(x=>[x.side,x.sizes.obd,x.colors?.obd]),[['start','wide','#334455'],['end','medium',undefined]]);
+  }
+ }
+ assert.deepEqual(errors,[]);
+ console.log('PASS Obsidian: both independent UI pickers, persisted after reload; six mode/size cases, original Garage vehicle, Copper route, classic gauge, and protected portrait map.');
+ }finally{await browser?.close();server.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});

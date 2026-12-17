@@ -1181,11 +1181,11 @@
   const trialStatus=doc.createElement('small');trialStatus.className='tabloh-vector-status';trialStatus.setAttribute('role','status');
   const trialButton=eligible?button(say('تجربة MapLibre في الكارت','Try MapLibre on the card'),toggleTrial,settingsTools):null;
   if(trialButton){trialButton.setAttribute('aria-pressed','false');settingsTools.append(trialStatus)}
-  const cockpitPalette=()=>doc.body.dataset.runtime==='drive'?doc.body.dataset.cockpitTheme||'':'';
-  const routeTint=()=>cockpitPalette()==='night-gt'?'#28c9e9':'#135fcd';
+  const cockpitPalette=()=>doc.body.dataset.runtime==='drive'?(doc.body.dataset.p7Theme==='obsidian'?'obsidian':doc.body.dataset.cockpitTheme||''):'';
+  const routeTint=()=>cockpitPalette()==='obsidian'?(doc.body.dataset.p7Mode==='light'?'#933b20':'#f1ba90'):cockpitPalette()==='night-gt'?'#28c9e9':'#135fcd';
   const completedRouteTint='#798995';
   const alternateRouteTint='#538ee0';
-  const trialTheme=()=>cockpitPalette()==='night-gt'?'dark':cockpitPalette()==='day-sport'?'liberty':
+  const trialTheme=()=>cockpitPalette()==='obsidian'?(doc.body.dataset.p7Mode==='light'?'liberty':'dark'):cockpitPalette()==='night-gt'?'dark':cockpitPalette()==='day-sport'?'liberty':
    doc.documentElement.dataset.theme==='light'||doc.body.dataset.theme==='light'||root.matchMedia?.('(prefers-color-scheme: light)')?.matches?'liberty':'dark';
   doc.addEventListener('tabloh-cockpit-theme-changed',()=>{
    const color=routeTint();

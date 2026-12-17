@@ -3,7 +3,9 @@
  'use strict';
  const C=typeof module==='object'&&module.exports?require('../design-studio/core.js'):root.TablohDesignStudio;
  const key=surface=>'3al-tabloh:appearance-identities:v1:'+surface;
- const eligible=(surface,theme)=>['drive','autohome'].includes(surface)&&C.featured.includes(theme);
+ // Retain archived identity settings and image references when a built-in slot is replaced.
+ const shelfThemes=[...C.featured,'horizon-touring'];
+ const eligible=(surface,theme)=>['drive','autohome'].includes(surface)&&shelfThemes.includes(theme);
  function load(storage,surface,theme){
   if(!eligible(surface,theme))return null;
   try{
@@ -20,7 +22,7 @@
  function save(storage,raw){
   if(!eligible(raw?.surface,raw?.theme))return false;
   const row=C.normalize(raw),next={};
-  for(const id of C.featured){const previous=load(storage,row.surface,id);if(previous)next[id]=previous}
+  for(const id of shelfThemes){const previous=load(storage,row.surface,id);if(previous)next[id]=previous}
   next[row.theme]=row;storage.setItem(key(row.surface),JSON.stringify(next));return true;
  }
  const api=Object.freeze({load,save,defaults});

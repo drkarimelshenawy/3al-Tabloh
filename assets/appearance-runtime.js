@@ -126,12 +126,13 @@
   if(!node)return;
   const before=painted.get(node);
   if(before&&before.surface===surface&&before.result===result)return;
-  if(!result){vehicleArt(node,null,null);for(const key of ['p7Surface','p7Theme','p7Mode','p7Face','p7Motion','p7Clock','p7WallpaperPhoto'])delete node.dataset[key];for(const k of vars)node.style.removeProperty('--p7-'+k);painted.set(node,{surface,result});return}
+  if(!result){vehicleArt(node,null,null);for(const key of ['p7Surface','p7Theme','p7Mode','p7Face','p7Motion','p7Clock','p7WallpaperPhoto','p7CardShape','p7Background'])delete node.dataset[key];for(const k of vars)node.style.removeProperty('--p7-'+k);painted.set(node,{surface,result});return}
   const t=result.tokens,p=result.appearance;
   vehicleArt(node,p,t);
   node.dataset.p7Surface=surface;node.dataset.p7Theme=t.theme;node.dataset.p7Mode=t.mode;
   node.dataset.p7Face=p.gauge==='theme'?C.themes[p.theme].face:p.gauge;
-  node.dataset.p7Clock=p.clock;node.dataset.p7Motion=String(t.motion);
+  node.dataset.p7Clock=p.clock;node.dataset.p7Background=p.background;
+  if(p.cardShape)node.dataset.p7CardShape=p.cardShape;else delete node.dataset.p7CardShape;node.dataset.p7Motion=String(t.motion);
   if(p.background==='personal')node.dataset.p7WallpaperPhoto='true';else delete node.dataset.p7WallpaperPhoto;
   const rgb=t.accent.slice(1).match(/../g).map(s=>parseInt(s,16)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);
   const luminance=.2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2];

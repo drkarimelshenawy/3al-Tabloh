@@ -7,17 +7,19 @@
   legacy:Object.freeze({ar:'الواجهة الحالية',en:'Original interface',optional:Object.freeze([])}),
   navigation:Object.freeze({ar:'الملاحة',en:'Navigation',optional:Object.freeze(['trip','media','maintenance','prayer','weather'])}),
   digital:Object.freeze({ar:'العدادات الرقمية',en:'Digital',optional:Object.freeze(['obd','trip','media','maintenance','prayer','weather'])}),
+  obsidian:Object.freeze({ar:'أوبسيديان',en:'Obsidian',optional:Object.freeze(['obd','trip','media','maintenance','prayer','weather'])}),
   hybrid:Object.freeze({ar:'متوازن',en:'Hybrid',optional:Object.freeze(['obd','trip','media','maintenance','prayer','weather'])}),
   'on-the-road':Object.freeze({ar:'عَ الطريق',en:'On the Road',optional:Object.freeze([])}),
   focus:Object.freeze({ar:'تركيز',en:'Focus',optional:Object.freeze([])})
  });
  const referenceThemes=new Set(['signature','luxury','motorsport','future','minimal','retro']);
- const identityThemes=new Set(['titanium','neon-pulse','crystal','egyptian-gt','horizon-touring']);
+ const identityThemes=new Set(['obsidian','titanium','neon-pulse','crystal','egyptian-gt','horizon-touring']);
  const cardIds=Object.freeze(['trip','media','obd','maintenance','prayer','weather']);
  const presets={
   legacy:{order:[],cards:{},sizes:{}},
   navigation:{order:['trip','media','maintenance','prayer','weather'],cards:{trip:true,media:true},sizes:{trip:'medium',media:'medium'}},
   digital:{order:['obd','trip','media','maintenance','prayer','weather'],cards:{obd:true,trip:true,media:false},sizes:{obd:'wide',trip:'medium',media:'medium'}},
+  obsidian:{order:['obd','trip','media','maintenance','prayer','weather'],cards:{obd:true},sizes:{obd:'medium'}},
   hybrid:{order:['obd','trip','media','maintenance','prayer','weather'],cards:{obd:true,trip:true,media:true},sizes:{obd:'medium',trip:'compact',media:'compact'}},
   focus:{order:[],cards:{},sizes:{}},'on-the-road':{order:[],cards:{},sizes:{}}
  };
@@ -28,12 +30,12 @@
  function preset(layout='navigation'){
   if(!Object.hasOwn(profiles,layout))layout='navigation';
   const p=presets[layout];
-  return {layout,side:'start',order:[...p.order],cards:{trip:false,media:false,obd:false,maintenance:false,prayer:false,weather:false,...p.cards},
+  return {layout,side:layout==='obsidian'?'end':'start',order:[...p.order],cards:{trip:false,media:false,obd:false,maintenance:false,prayer:false,weather:false,...p.cards},
    sizes:{trip:'medium',media:'medium',obd:'medium',maintenance:'medium',prayer:'medium',weather:'medium',...p.sizes},slots:{trip:'auto',media:'auto',obd:'auto',maintenance:'auto',prayer:'auto',weather:'auto'},gauge:layout==='digital'?'pro-digital':layout==='focus'?'pro-minimal':null};
  }
  function normalize(value){
   const state=preset(value?.layout),allowed=profiles[state.layout].optional;
-  if(value?.side==='end')state.side='end';
+  if(['start','end'].includes(value?.side))state.side=value.side;
   if(Array.isArray(value?.order))state.order=[...new Set([...value.order.slice(0,12),...state.order].filter(id=>allowed.includes(id)))];
   for(const id of allowed){
    if(typeof value?.cards?.[id]==='boolean')state.cards[id]=value.cards[id];
@@ -50,7 +52,7 @@
   return state;
  }
  function visibility(value){
-  const s=normalize(value),map=['legacy','navigation','hybrid'].includes(s.layout);
+  const s=normalize(value),map=['legacy','navigation','hybrid','obsidian'].includes(s.layout);
   if(s.layout==='on-the-road')return ['navigation','speed','trip','guidance'];
   return ['speed',map?'navigation':'guidance',...s.order.filter(id=>s.cards[id])];
  }
@@ -73,7 +75,7 @@
   return {columns:'minmax(0,1fr)',areas:rows.join(' '),tracks:heights.join(' ')};
  }
  const fill=(name,n)=>Array(n).fill(name);
- function plan(value,{wide=false,available,guide=true,tiny=false,referenceVehicle=false,short=false,narrow=false}={}){
+ function plan(value,{wide=false,available,guide=true,tiny=false,referenceVehicle=false,short=false,narrow=false,mirrored=false}={}){
   const s=normalize(value);
   if(s.layout==='on-the-road')return roadPlan(s,{wide,available,guide,tiny});
   const columns=s.layout==='navigation'||s.layout==='digital'?5:4;
@@ -81,8 +83,22 @@
   const entire=id=>fill(id,columns);
   const push=(row,height)=>{rows.push(row);tracks.push(height)};
   const pair=(a,n,b)=>s.side==='start'?[...fill(a,n),...fill(b,columns-n)]:[...fill(b,columns-n),...fill(a,n)];
-  const map=['navigation','hybrid'].includes(s.layout);
+  const map=['navigation','hybrid','obsidian'].includes(s.layout);
   const first=s.layout==='navigation'?(s.emphasis==='map'?4:3):s.layout==='digital'?3:s.emphasis==='map'?3:2;
+  if(wide&&s.layout==='obsidian'){
+   const r=(side,cell)=>side==='start'?'"navigation '+cell+'"':'"'+cell+' navigation"';
+   const mapWidth=s.emphasis==='map'?73:s.emphasis==='speed'?58:66;
+   const weight='minmax(0,'+mapWidth+'fr)',rail='repeat(2,minmax(76px,'+((100-mapWidth)/2)+'fr))';
+   const side=mirrored?(s.side==='start'?'end':'start'):s.side;
+   const areas=[r(side,'cluster cluster')],heights=['minmax(130px,1fr)'];
+   for(const id of s.order){
+    if(!s.cards[id]||(available&&!available.includes(id)))continue;
+    const act=Math.max(id==='media'?88:68,{compact:68,medium:102,wide:128}[s.sizes[id]]);
+    const slot=s.sizes[id]!=='compact'||id==='trip'?id+' '+id:s.slots[id]==='end'?'. '+id:id+' .';
+    areas.push(r(side,slot));heights.push('minmax('+act+'px,auto)');
+   }
+   return {columns:side==='start'?weight+' '+rail:rail+' '+weight,areas:areas.join(' '),tracks:heights.join(' ')};
+  }
   if(wide&&s.layout==='navigation'){
    // The map spans the stack instead of getting one short row above media.
    push(pair('navigation',first,'cluster'),s.emphasis==='speed'?'minmax(160px,1.35fr)':'minmax(100px,1fr)');
@@ -103,7 +119,7 @@
    push(map?pair('navigation',first,'cluster'):guide?pair('cluster',first,'guidance'):entire('cluster'),
     s.layout==='focus'?'minmax(140px,1fr)':fullVehicle?(short?'minmax(145px,1fr)':'minmax(254px,1fr)'):'minmax(112px,1fr)');
   }else{
-   if(map)push(entire('navigation'),s.emphasis==='map'?'minmax(220px,2fr)':'minmax(170px,1.45fr)');
+   if(map)push(entire('navigation'),s.layout==='obsidian'?(s.emphasis==='speed'?'minmax(200px,1fr)':'minmax(max(230px,54svh),1fr)'):s.emphasis==='map'?'minmax(220px,2fr)':'minmax(170px,1.45fr)');
    push(entire('cluster'),s.emphasis==='speed'?'minmax(150px,1fr)':s.layout==='navigation'?'minmax(96px,.55fr)':s.layout==='hybrid'?'minmax(112px,.8fr)':fullVehicle?(narrow?'minmax(238px,1.4fr)':'minmax(320px,1.4fr)'):'minmax(170px,1.4fr)');
    if(fullVehicle)push(entire('vehicle'),'minmax(88px,auto)');
    if(!map&&guide)push(entire('guidance'),fullVehicle?'minmax(48px,auto)':'minmax(72px,.65fr)');
@@ -160,7 +176,7 @@
   const pro=root.TablohAppearanceRuntime?.current('drive');
   const id=layout??(selected==='on-the-road'?selected:pro?.appearance.layout??selected);
   const theme=pro?.appearance.theme, scoped=identityThemes.has(theme)&&(id===pro?.appearance.layout||id==='on-the-road');
-  const base=(scoped?identitySaved[theme]?.[id]:null)||saved[id]||{layout:id};
+  const base=(scoped?identitySaved[theme]?.[id]:null)||(scoped&&id==='obsidian'?{layout:id}:saved[id])||{layout:id};
   const override=oriented[scoped?theme:'legacy']?.[id]?.[orientation];
   // Only card arrangement and map side vary by orientation. Gauge ownership stays unchanged.
   return normalize(override?{...base,order:override.order,cards:override.cards,sizes:override.sizes,slots:override.slots,side:override.side,colors:override.colors,emphasis:override.emphasis,vehicle:override.vehicle}:base);
@@ -216,7 +232,7 @@
   const referenceVehicle=state.layout==='digital'&&state.cards.trip&&referenceThemes.has(theme)&&available.includes('vehicle');
   stage.toggleAttribute('data-pro-reference-vehicle',referenceVehicle);
   for(const [name,wide] of [['wide',true],['narrow',false]]){
-   const template=plan(state,{wide,available,referenceVehicle,short:(doc.documentElement?.clientHeight||root.innerHeight)<=430,narrow:(doc.documentElement?.clientWidth||root.innerWidth)<=360,tiny:(doc.documentElement?.clientWidth||root.innerWidth)<440,guide:!!nodes.guidance&&!nodes.guidance.hidden});
+   const template=plan(state,{wide,available,referenceVehicle,mirrored:doc.documentElement?.lang?.startsWith('ar')===true,short:(doc.documentElement?.clientHeight||root.innerHeight)<=430,narrow:(doc.documentElement?.clientWidth||root.innerWidth)<=360,tiny:(doc.documentElement?.clientWidth||root.innerWidth)<440,guide:!!nodes.guidance&&!nodes.guidance.hidden});
    stage.style.setProperty('--pro-'+name+'-columns',template.columns);
    stage.style.setProperty('--pro-'+name+'-areas',template.areas);
    stage.style.setProperty('--pro-'+name+'-rows',template.tracks);

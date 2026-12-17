@@ -108,7 +108,7 @@
    const rest=routeIndex>0?presentation.remainingLine(navigationRoute.map(([lat,lon])=>[lon,lat]),routeIndex):[];
    remainingRoute.setLatLngs?.(rest.map(([lon,lat])=>[lat,lon]));
   }
-  const themeRouteColor=()=>routeColor(doc.body.dataset.runtime,doc.body.dataset.cockpitTheme,doc.body.dataset.proLayout);
+  const themeRouteColor=()=>doc.body.dataset.runtime==='drive'&&doc.body.dataset.p7Theme==='obsidian'?(doc.body.dataset.p7Mode==='light'?'#933b20':'#f1ba90'):routeColor(doc.body.dataset.runtime,doc.body.dataset.cockpitTheme,doc.body.dataset.proLayout);
   function paintRoutePalette(){
    if(!mapVisible)return;
    const color=themeRouteColor();

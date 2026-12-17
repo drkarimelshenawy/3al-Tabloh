@@ -59,7 +59,10 @@ final class TablohNavigationMap {
     private MapLibreMap map;
     private Style style;
     private boolean darkOnlineStyle() { return "dark".equals(onlineStyle) || "fiord".equals(onlineStyle); }
+    private boolean obsidianRoute;
+    private boolean obsidianDay;
     private int routeColor() {
+        if (obsidianRoute) return obsidianDay ? 0xff933b20 : 0xfff1ba90;
         return ("offline".equals(mode) ? "night".equals(offlineTheme) : darkOnlineStyle()) ? 0xff42dbfb : 0xff145bc9;
     }
     private int alternativeRouteColor() { return darkOnlineStyle() ? 0xffa3b6ef : 0xff6457a9; }
@@ -313,6 +316,8 @@ final class TablohNavigationMap {
         offlinePackProfile = bounds.optString("tripPackageProfile","");
         offlineMapArchive = null;
         int previousRouteColor = routeColor(), previousAlternativeColor = alternativeRouteColor();
+        obsidianRoute = "obsidian".equals(bounds.optString("cockpitPalette"));
+        obsidianDay = !bounds.optBoolean("dark");
         mode = nextMode;
         offlineTheme = bounds.optBoolean("dark") ? "night" : "day";
         compact = bounds.optBoolean("compact");

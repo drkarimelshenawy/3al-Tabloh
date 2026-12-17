@@ -1,0 +1,120 @@
+/* Obsidian: graphite/copper architecture, not a replacement for live widgets. */
+body.precision-ui[data-p7-theme=obsidian] {
+ --obs-shadow:#0b111b;
+ --obs-raised:#38434e;
+ --obs-base:#18222e;
+ --obs-line:#8c7262;
+ --obs-map:#223849;
+ --obs-route:#f1ba90;
+}
+body.precision-ui[data-p7-theme=obsidian][data-p7-mode=light] {
+ --obs-shadow:#a3968c;
+ --obs-raised:#f8f4ef;
+ --obs-base:#e1d9d3;
+ --obs-line:#a7836e;
+ --obs-map:#d8e2e7;
+ --obs-route:#933b20;
+}
+body.precision-ui[data-p7-theme=obsidian][data-p7-mode=dark-blue] #cockpit {
+ background:radial-gradient(ellipse at 70% 0%,#332b30 0%,transparent 51%),linear-gradient(136deg,#161b23,#101319 78%);
+}
+body.sovereign-ui.precision-ui[data-p7-theme=obsidian] #cockpit>.auto-stage {
+ gap:clamp(5px,1.25vw,16px);
+}
+body.sovereign-ui.precision-ui[data-p7-theme=obsidian] #cockpit#cockpit>.auto-stage>:is(.auto-vehicle,.auto-cluster,.auto-media,.auto-nav,.precision-home-clock,.pro-home-reference-card,.pro-home-open-map,.ah-reference-shortcuts,.pro-drive-obd,.pro-drive-optional,.portrait-trip-bar,.precision-trip):not([data-custom-card-tone]),
+body.precision-ui[data-p7-theme=obsidian] #unifiedAppDock {
+ border:1px solid color-mix(in srgb,var(--obs-line) 60%,var(--obs-base));
+ border-block-start-color:var(--obs-line);
+ box-shadow:inset 0 2px #ffffff19,inset 0 -5px var(--obs-shadow),0 8px 22px #060b1227;
+ background-image:linear-gradient(150deg,var(--obs-raised),var(--p7-surface) 30%,var(--obs-base));
+}
+body.precision-ui[data-p7-theme=obsidian] #cockpit#cockpit>.auto-stage>:is(.auto-vehicle,.auto-cluster,.auto-media,.auto-nav,.precision-home-clock,.pro-home-reference-card,.pro-home-open-map,.ah-reference-shortcuts,.pro-drive-obd,.pro-drive-optional,.portrait-trip-bar,.precision-trip),
+body.precision-ui[data-p7-theme=obsidian] #unifiedAppDock {
+ --obs-cut:clamp(6px,1.4vw,20px);
+ clip-path:polygon(var(--obs-cut) 0,100% 0,100% calc(100% - var(--obs-cut)),calc(100% - var(--obs-cut)) 100%,0 100%,0 var(--obs-cut));
+ border-radius:3px;
+}
+body.precision-ui[data-p7-theme=obsidian][data-p7-card-shape=round] #cockpit#cockpit>.auto-stage>*,
+body.precision-ui[data-p7-theme=obsidian][data-p7-card-shape=crisp] #cockpit#cockpit>.auto-stage>*{
+ clip-path:none;border-radius:var(--p7-radius);
+}
+body.precision-ui[data-p7-theme=obsidian] #unifiedStatusBar {
+ border-block-end:1px solid var(--obs-line);
+}
+body.precision-ui[data-p7-theme=obsidian] #cockpit .nav-compass .drive-route-path,
+body.precision-ui[data-p7-theme=obsidian] #cockpit .nav-compass .drive-route-end {
+ stroke:var(--obs-route);
+}
+body.precision-ui[data-p7-theme=obsidian] #cockpit .nav-compass.precision-nav-art.has-route:not([data-live-map=true]) {
+ background:
+  linear-gradient(#7890a338 1px,transparent 1px),
+  linear-gradient(90deg,#7890a338 1px,transparent 1px),var(--obs-map);
+ background-size:25px 25px;
+}
+body.precision-ui[data-p7-theme=obsidian] #cockpit .drive-next-turn {
+ border-color:#b68568;background:linear-gradient(132deg,#70463b,#332c38);color:#fff6ed;
+}
+body.precision-ui[data-p7-theme=obsidian] #cockpit .drive-next-turn :is(strong,span,button){color:#fff1e7}
+body.precision-ui[data-p7-theme=obsidian] #cockpit .drive-next-turn svg{stroke:#ffccab}
+body.precision-ui[data-p7-theme=obsidian] #cockpit .approved-speedometer[data-face=pro-classic] {
+ --as-bezel:#c2977d;--as-inner:#8b7569;--as-tick:#cdbab0;--as-cursor:#ffad7e;--as-accent:#f1ba90;
+}
+body.sovereign-ui.precision-ui[data-p7-theme=obsidian][data-pro-home-layout=carmate] #cockpit>.auto-stage[data-cm-grid]>.auto-vehicle:not(.autohome-slot-custom) {
+ position:relative;isolation:isolate;
+ grid-template-columns:minmax(0,1fr) auto;
+ grid-template-rows:minmax(72px,1fr) auto;
+ padding:clamp(10px,2vmin,28px);
+}
+body.sovereign-ui.precision-ui[data-p7-theme=obsidian][data-p7-mode=dark-blue][data-pro-home-layout=carmate] #cockpit#cockpit>.auto-stage[data-cm-grid]>.auto-vehicle:not([data-custom-card-tone]) {
+ background-image:radial-gradient(ellipse at 54% 66%,#395365 0%,#243443 40%,#17232f 74%);
+}
+body.sovereign-ui.precision-ui[data-p7-theme=obsidian][data-pro-home-layout=carmate] #cockpit>.auto-stage[data-cm-grid]>.auto-vehicle:has(>.garage-photo):not(.autohome-slot-custom)::before {
+ content:"";position:absolute;inset:63% 8% auto;height:14%;z-index:-1;pointer-events:none;
+ background:linear-gradient(180deg,#454d54,#262f36 45%,#1b2027);
+ border:2px solid #b68c6a;border-bottom-width:6px;border-radius:50%;
+ transform:perspective(210px) rotateX(55deg);box-shadow:0 14px 18px #090f18aa;
+}
+body.sovereign-ui.precision-ui[data-p7-theme=obsidian][data-pro-home-layout=carmate] #cockpit>.auto-stage[data-cm-grid]>.auto-vehicle:not(.autohome-slot-custom)>:is(.garage-photo,.vehicle-fallback,svg) {
+ grid-area:1/1/2/-1;width:94%;height:100%;object-fit:contain;filter:drop-shadow(0 10px 10px #080d1290);
+}
+body.sovereign-ui.precision-ui[data-p7-theme=obsidian][data-pro-home-layout=carmate] #cockpit>.auto-stage[data-cm-grid]>.auto-vehicle:not(.autohome-slot-custom)>div {
+ grid-area:2/1/3/2;min-width:0;
+}
+body.sovereign-ui.precision-ui[data-p7-theme=obsidian][data-pro-home-layout=carmate] #cockpit>.auto-stage[data-cm-grid]>.auto-vehicle:not(.autohome-slot-custom)>.vehicle-open {
+ grid-area:2/2/3/3;
+}
+body.sovereign-ui.precision-ui[data-p7-theme=obsidian][data-pro-home-layout=carmate] #cockpit>.auto-stage[data-cm-grid]>.auto-vehicle:not(.autohome-slot-custom)>.pro-home-reference-speed {
+ position:absolute;inset:9px auto auto 9px;width:auto;min-height:0;font-size:10px;pointer-events:none;
+}
+body.sovereign-ui.precision-ui[data-p7-theme=obsidian][data-pro-home-layout=carmate] #cockpit>.auto-stage[data-cm-grid]>.auto-vehicle .pro-home-reference-speed>strong {font-size:14px}
+body.sovereign-ui.precision-ui[data-p7-theme=obsidian] #cockpit>.auto-stage[data-cm-grid]>.precision-home-clock #time {
+ color:var(--p7-ink);font-size:clamp(24px,5.5vmin,64px);font-variant-numeric:tabular-nums;
+}
+@media(orientation:landscape){
+ body.precision-ui[data-pro-layout=obsidian] #cockpit>.auto-stage>.auto-cluster{min-width:0}
+ .pro-layout-preview[data-frame=landscape][data-layout=obsidian] .pro-layout-preview-critical{grid-template-columns:2fr 1fr}
+ .pro-layout-preview[data-frame=landscape][data-layout=obsidian][data-side=end] .pro-layout-preview-critical{grid-template-columns:1fr 2fr}
+}
+body.sovereign-ui.precision-ui[data-p7-theme=obsidian][data-runtime=drive] #cockpit .nav-compass>.drive-map-end-trip{
+ width:max-content;min-width:44px;background:#521c25;color:#fff3f3;border-color:#ffabaf;
+}
+body.sovereign-ui.precision-ui[data-p7-theme=obsidian][data-runtime=drive] #cockpit .nav-compass>.drive-next-turn{
+ top:auto!important;bottom:56px!important;max-height:max-content;margin-inline:auto;
+}
+@media(orientation:landscape){
+ body.sovereign-ui.precision-ui[data-p7-theme=obsidian][data-runtime=drive] #cockpit .nav-compass>.drive-next-turn{
+  inset:58px 10px auto auto!important;max-width:min(270px,calc(100% - 64px));margin:0;
+ }
+ body.precision-ui[data-p7-theme=obsidian][data-unified-dock=bottom] #unifiedAppDock{width:100%}
+}
+body.sovereign-ui.precision-ui[data-p7-theme=obsidian][data-p7-background=none] #cockpit#cockpit>.auto-stage[data-cm-grid]{
+ background:transparent!important;
+}
+body.sovereign-ui.precision-ui[data-p7-theme=obsidian] #cockpit>.auto-stage[data-cm-grid]>.precision-home-clock[data-pro-clock=large]:not([data-pro-clock-seconds]) #time{
+ font-size:clamp(25px,6.8vmin,68px);letter-spacing:-.035em;
+}
+@media(orientation:landscape) and (min-height:460px){
+ body.precision-ui[data-p7-theme=obsidian][data-cockpit-gauge=pro-classic] #cockpit .hero-tile .dial {
+  max-width:clamp(200px,37vh,270px);
+ }
+}

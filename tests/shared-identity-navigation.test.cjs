@@ -33,7 +33,7 @@ function fakeDocument(){
 test('five signature dials use valid real readings and clear unavailable ones',()=>{
  const document=fakeDocument(),world={document};vm.runInNewContext(read('assets/signature-dials.js'),world);
  const api=world.TablohSignatureDials,C=require('../design-studio/core.js');
- assert.deepEqual(Array.from(api.designs),C.featured);
+ assert.deepEqual(Array.from(api.designs),[...C.featured.filter(id=>id!=="obsidian"),"horizon-touring"]);
  for(const id of api.designs){
   const dial=api.face(new document.Node('div'),id);
   api.update(dial,{kmh:82,source:'gps'});
