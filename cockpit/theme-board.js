@@ -2,7 +2,7 @@
 (function(root){
 'use strict';
 const SIZE=12;
-const edges=['nw','ne','sw','se'];
+const edges=['nw','ne','sw','se','n','e','s','w'];
 const copy=frame=>({cells:frame.cells.slice(),hidden:frame.hidden.slice(),tones:{...frame.tones},variants:{...frame.variants}});
 const rect=area=>typeof area==='string'?area.split('/').map(Number):[];
 function candidate(area,grip,dx,dy){
@@ -10,7 +10,7 @@ function candidate(area,grip,dx,dy){
  if(![r,c,b,e,dx,dy].every(Number.isInteger))return null;
  let next;
  if(grip==='move')next=[r+dy,c+dx,b+dy,e+dx];
- else if(edges.includes(grip))next=[r+(grip[0]==='n'?dy:0),c+(grip[1]==='w'?dx:0),b+(grip[0]==='s'?dy:0),e+(grip[1]==='e'?dx:0)];
+ else if(edges.includes(grip))next=[r+(grip.includes('n')?dy:0),c+(grip.includes('w')?dx:0),b+(grip.includes('s')?dy:0),e+(grip.includes('e')?dx:0)];
  if(!next||next[0]<1||next[1]<1||next[2]>SIZE+1||next[3]>SIZE+1||next[2]-next[0]<2||next[3]-next[1]<2)return null;
  return next.join('/');
 }
@@ -38,11 +38,49 @@ const t=(a,b)=>d.documentElement.lang?.startsWith('ar')?a:b;
 const make=(tag,cls,label)=>{const n=d.createElement(tag);if(cls)n.className=cls;if(label)n.textContent=label;return n;};
 const button=(label,handler)=>{const b=make('button','',label);b.type='button';b.onclick=handler;return b;};
 const title=id=>{const card=root.TablohThemeDefinitions?.cards[id];return card?t(card.ar,card.en):id;};
-const adapters=new Map();let session;
-function register(surface,api){if(['autohome','drive'].includes(surface))adapters.set(surface,api);}
+const adapters=new Map(),resizeTargets=new Set();let session,densityResize,densityMount,densityPending=false;
+function density(node){
+ const box=node.getBoundingClientRect();
+ if(box.width<=0||box.height<=0)return;
+ // Classify the rendered card, not the phone: a wide screen can hold narrow cards.
+ const value=box.width<175||box.height<105?'tiny':box.width<270||box.height<170?'compact':'roomy';
+ if(node.dataset.themeBoardDensity!==value)node.dataset.themeBoardDensity=value;
+}
+function refreshDensity(){
+ densityPending=false;
+ const mode=d.body.dataset.runtime,appearance=root.TablohAppearanceRuntime?.current(mode)?.appearance;
+ const layout=root.TablohThemeDefinitions?.themes[appearance?.theme]?.surfaces[mode];
+ const api=adapters.get(mode),wanted=new Map();
+ if(layout&&api&&(mode==='drive'?root.TablohCockpitLayout?.getState?.()?.layout==='obsidian':appearance.layout==='carmate')){
+  for(const card of layout.cards){const node=api.node(card.id);if(node)wanted.set(node,card.id);}
+ }
+ for(const node of resizeTargets)if(!wanted.has(node)){
+  resizeTargets.delete(node);densityResize?.unobserve(node);
+  delete node.dataset.themeBoardKind;delete node.dataset.themeBoardDensity;
+ }
+ for(const [node,id] of wanted){
+  if(!resizeTargets.has(node)){resizeTargets.add(node);densityResize?.observe(node);}
+  if(node.dataset.themeBoardKind!==id)node.dataset.themeBoardKind=id;
+  density(node);
+ }
+}
+function scheduleDensity(){if(densityPending)return;densityPending=true;root.requestAnimationFrame(refreshDensity);}
+function register(surface,api){
+ if(!['autohome','drive'].includes(surface))return;
+ adapters.set(surface,api);
+ if(!densityResize&&root.ResizeObserver)densityResize=new root.ResizeObserver(entries=>{
+  for(const e of entries)if(resizeTargets.has(e.target))density(e.target);
+ });
+ if(!densityMount&&root.MutationObserver)densityMount=new root.MutationObserver(records=>{if(records.some(r=>!r.target.closest?.('.theme-board-layer')))scheduleDensity();});
+ densityMount?.observe(api.stage,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden','data-home-grid-hidden','data-drive-board-hidden','data-pro-suppressed']});
+ scheduleDensity();
+}
+for(const event of ['tabloh-p7-appearance-changed','tabloh-pro-layout-changed','tabloh-autohome-card-layout-changed','tabloh-drive-board-visibility'])
+ d.addEventListener(event,scheduleDensity);
+root.addEventListener('resize',scheduleDensity);
 function close({saved=false,focus=true}={}){
  const s=session;if(!s)return;
- session=null;
+ clearDrag(s);session=null;
  root.clearInterval(s.timer);
  s.observer?.disconnect();
  if(!saved)s.api.preview(null);
@@ -93,25 +131,73 @@ function apply(s,next,{updateList=false}={}){
  s.status.textContent='';
  return true;
 }
+function dragBounds(rect,grip,dx,dy,bounds){
+ const clamp=(value,a,b)=>Math.max(a,Math.min(value,b));
+ const w=Math.min(24,rect.right-rect.left),h=Math.min(24,rect.bottom-rect.top);
+ if(grip==='move'){
+  const x=clamp(dx,-rect.left,bounds.width-rect.right),y=clamp(dy,-rect.top,bounds.height-rect.bottom);
+  return {left:rect.left+x,top:rect.top+y,right:rect.right+x,bottom:rect.bottom+y};
+ }
+ return {left:grip.includes('w')?clamp(rect.left+dx,0,rect.right-w):rect.left,
+  top:grip.includes('n')?clamp(rect.top+dy,0,rect.bottom-h):rect.top,
+  right:grip.includes('e')?clamp(rect.right+dx,rect.left+w,bounds.width):rect.right,
+  bottom:grip.includes('s')?clamp(rect.bottom+dy,rect.top+h,bounds.height):rect.bottom};
+}
+function positionGuide(node,r){
+ Object.assign(node.style,{translate:r.left+'px '+r.top+'px',width:(r.right-r.left)+'px',height:(r.bottom-r.top)+'px'});
+}
+function clearDrag(s){
+ if(!s.drag)return;
+ if(s.drag.raf!==null)root.cancelAnimationFrame(s.drag.raf);
+ s.boxes.get(s.drag.id)?.removeAttribute('data-dragging');
+ s.ghost.hidden=true;s.dropTarget.hidden=true;
+ s.drag=null;
+}
 function gesture(s,node,id,grip){
  node.onpointerdown=e=>{
-  if(e.button!==0||!guarded(s))return;
+  if(e.button!==0||s.drag||!guarded(s))return;
   e.preventDefault();e.stopPropagation();
   s.selected=id;geometry(s);
+  const layer=s.layer.getBoundingClientRect(),box=s.boxes.get(id),r=box.getBoundingClientRect();
+  if(!r.width||!r.height)return;
   node.setPointerCapture(e.pointerId);
-  const r=s.api.stage.getBoundingClientRect();
-  s.drag={id,grip,key:e.pointerId,x:e.clientX,y:e.clientY,px:r.width/SIZE,py:r.height/SIZE,base:copy(s.frame)};
+  const css=root.getComputedStyle(s.api.stage),index=s.slots.indexOf(id);
+  const px=(layer.width+(parseFloat(css.columnGap)||0))/SIZE,py=(layer.height+(parseFloat(css.rowGap)||0))/SIZE;
+  const region={left:r.left-layer.left,top:r.top-layer.top,right:r.right-layer.left,bottom:r.bottom-layer.top};
+  s.drag={id,index,grip,key:e.pointerId,x:e.clientX,y:e.clientY,px,py,region,layer,raf:null,base:copy(s.frame)};
+  s.status.textContent='';
+ };
+ const update=(drag,x,y)=>{
+  const rx=x-drag.x,ry=y-drag.y;
+  const dx=Math.round(rx/drag.px),dy=Math.round(ry/drag.py);
+  return {rx,ry,next:place(drag.base,drag.index,grip,dx,dy,s.api.valid)};
  };
  node.onpointermove=e=>{
-  const drag=s.drag;if(!drag||drag.key!==e.pointerId||!guarded(s)||!(drag.px>0&&drag.py>0))return;
-  const dx=Math.round((e.clientX-drag.x)/drag.px),dy=Math.round((e.clientY-drag.y)/drag.py);
-  const next=place(drag.base,s.slots.indexOf(id),grip,dx,dy,s.api.valid);
-  if(next)apply(s,next);
-  else s.status.textContent=t('المكان مش فاضي أو الحجم خارج حدود اللوحة.','Occupied space or outside the board.');
+  const drag=s.drag;if(!drag||drag.key!==e.pointerId||!guarded(s))return;
+  drag.latest={x:e.clientX,y:e.clientY};
+  if(drag.raf!==null)return;
+  drag.raf=root.requestAnimationFrame(()=>{
+   drag.raf=null;if(s.drag!==drag||!guarded(s))return;
+   const {rx,ry,next}=update(drag,drag.latest.x,drag.latest.y);
+   if(!drag.moved&&Math.abs(rx)+Math.abs(ry)<4)return;
+   drag.moved=true;s.boxes.get(id).dataset.dragging='true';
+   s.ghost.hidden=false;s.ghost.textContent=title(id);s.ghost.dataset.blocked=String(!next);
+   positionGuide(s.ghost,dragBounds(drag.region,grip,rx,ry,drag.layer));
+   s.dropTarget.hidden=!next;
+   if(next){
+    const [r,c,b,a]=rect(next.cells[drag.index]),[sr,sc,sb,sa]=rect(drag.base.cells[drag.index]);
+    positionGuide(s.dropTarget,{left:drag.region.left+(c-sc)*drag.px,top:drag.region.top+(r-sr)*drag.py,right:drag.region.right+(a-sa)*drag.px,bottom:drag.region.bottom+(b-sb)*drag.py});
+   }
+  });
  };
  const end=(e,revert)=>{
   const drag=s.drag;if(!drag||drag.key!==e.pointerId)return;
-  s.drag=null;if(revert)apply(s,drag.base);
+  const next=revert?null:update(drag,e.clientX,e.clientY).next;
+  const moved=drag.moved||Math.abs(e.clientX-drag.x)+Math.abs(e.clientY-drag.y)>=4;
+  clearDrag(s);
+  if(revert||!moved||!guarded(s))return;
+  if(next)apply(s,next);
+  else s.status.textContent=t('الكارت فضل في مكانه: المساحة دي مش متاحة.','Card kept in place: this space is unavailable.');
  };
  node.onpointerup=e=>end(e,false);
  node.onpointercancel=node.onlostpointercapture=e=>end(e,true);
@@ -136,6 +222,9 @@ function open(origin){
  toolbar.setAttribute('aria-label',t('أدوات لوحة الثيم','Theme board controls'));
  const s={api,layer,toolbar,origin,scope:seed.scope,frame:seed.frame,slots:seed.slots,protected:seed.protected||['map'],selected:seed.slots.find(id=>!seed.frame.hidden.includes(id)),boxes:new Map(),inert:new Map()};
  if(!s.selected)return false;
+ s.dropTarget=make('div','theme-board-drop-target');s.dropTarget.hidden=true;s.dropTarget.setAttribute('aria-hidden','true');
+ s.ghost=make('div','theme-board-drag-ghost');s.ghost.hidden=true;s.ghost.setAttribute('aria-hidden','true');
+ layer.append(s.dropTarget,s.ghost);
  s.status=make('p','theme-board-status');s.status.setAttribute('role','status');
  s.add=make('select');s.add.setAttribute('aria-label',t('إضافة كارت','Add card'));
  s.add.onchange=()=>{if(!guarded(s))return;const id=s.add.value;if(!id)return;const next=show(s.frame,s.slots,id,s.api.valid);

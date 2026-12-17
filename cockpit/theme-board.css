@@ -31,3 +31,48 @@ body.sovereign-ui.precision-ui[data-runtime=autohome] #cockpit.automotive>.auto-
 body.sovereign-ui.precision-ui[data-runtime=autohome] #cockpit.automotive>.auto-stage[data-cm-grid]>[data-theme-board-shape=square]{border-radius:3px!important;clip-path:none!important}
 .theme-board-id{font-weight:650;opacity:.9}
 body.sovereign-ui.precision-ui[data-runtime=drive] #cockpit.automotive>.auto-stage[data-drive-theme-board]>[data-drive-board-tone]{background-image:linear-gradient(150deg,color-mix(in srgb,var(--custom-card-tone) 28%,var(--drive-panel,#223043)),var(--drive-panel,#223043))!important}
+
+/* Draw the smooth finger-following tile and the legal grid target independently. */
+.theme-board-drop-target,.theme-board-drag-ghost{
+ position:absolute;left:0;top:0;box-sizing:border-box;pointer-events:none;border-radius:10px;
+}
+.theme-board-drop-target{z-index:3;border:2px solid #8fe0ff;background:#6acbff23}
+.theme-board-drag-ghost{z-index:4;display:grid;place-items:center;padding:4px;background:#152d44df;color:#fff;border:2px solid #d5f1ff;box-shadow:0 6px 14px #0007;overflow:hidden;text-align:center;overflow-wrap:anywhere}
+.theme-board-drag-ghost[data-blocked=true]{border-color:#ffab99;background:#713729dc}
+.theme-board-drop-target[hidden],.theme-board-drag-ghost[hidden]{display:none!important}
+.theme-board-box[data-dragging]>.theme-board-move{opacity:.5}
+.theme-board-handle[data-board-handle=n]{left:50%;top:0;translate:-50% 0;cursor:ns-resize}
+.theme-board-handle[data-board-handle=s]{left:50%;bottom:0;translate:-50% 0;cursor:ns-resize}
+.theme-board-handle[data-board-handle=w]{left:0;top:50%;translate:0 -50%;cursor:ew-resize}
+.theme-board-handle[data-board-handle=e]{right:0;top:50%;translate:0 -50%;cursor:ew-resize}
+.theme-board-handle:is([data-board-handle=n],[data-board-handle=s],[data-board-handle=w],[data-board-handle=e])::after{border-radius:8px}
+.theme-board-box{container-type:size}
+@container (max-width:94px){.theme-board-handle:is([data-board-handle=n],[data-board-handle=s]){display:none!important}}
+@container (max-height:94px){.theme-board-handle:is([data-board-handle=w],[data-board-handle=e]){display:none!important}}
+
+/* A widget adapts to its own cell in either orientation, not to the viewport width. */
+body.precision-ui[data-runtime] #cockpit .auto-stage>[data-theme-board-density]{
+ min-inline-size:0;min-block-size:0;max-inline-size:100%;overflow-wrap:anywhere;
+}
+body.precision-ui[data-runtime] #cockpit .auto-stage>[data-theme-board-density=compact],
+body.precision-ui[data-runtime] #cockpit .auto-stage>[data-theme-board-density=tiny]{
+ --theme-board-detail-size:clamp(.74rem,2.8vmin,.9rem);
+}
+body.precision-ui[data-runtime] #cockpit [data-theme-board-kind=weather]:not([data-theme-board-density=roomy]) :is(.ah-weather-city,.ah-weather-sky,.ah-weather-bounds,.ah-weather-footer),
+body.precision-ui[data-runtime] #cockpit [data-theme-board-kind=obd]:not([data-theme-board-density=roomy]) :is(dt,dd),
+body.precision-ui[data-runtime] #cockpit [data-theme-board-kind=media]:not([data-theme-board-density=roomy]) .precision-media-metadata{
+ font-size:var(--theme-board-detail-size,.82rem)!important;line-height:1.18;min-inline-size:0;overflow-wrap:anywhere;
+}
+body.precision-ui[data-runtime] #cockpit [data-theme-board-kind=weather][data-theme-board-density=tiny] .ah-weather-main{
+ grid-template-columns:minmax(0,1fr)!important;gap:2px!important;
+}
+body.precision-ui[data-runtime] #cockpit [data-theme-board-kind=weather][data-theme-board-density=tiny] :is(.ah-weather-bounds,.ah-weather-stamp,.ah-weather-icon){display:none}
+body.precision-ui[data-runtime] #cockpit [data-theme-board-kind=weather][data-theme-board-density=tiny] .ah-weather-now{font-size:clamp(1rem,4.5vmin,1.5rem)!important}
+body.precision-ui[data-runtime] #cockpit [data-theme-board-kind=prayer][data-theme-board-density=tiny] .prayer-times{display:none}
+body.precision-ui[data-runtime] #cockpit [data-theme-board-kind=prayer][data-theme-board-density=tiny] .prayer-summary:not([hidden]){
+ display:flex!important;width:100%;min-width:0;white-space:normal;font-size:var(--theme-board-detail-size,.82rem);
+}
+body.precision-ui[data-runtime] #cockpit [data-theme-board-kind=obd]:not([data-theme-board-density=roomy]) dl>div{padding:2px 4px;min-width:0}
+body.precision-ui[data-runtime] #cockpit [data-theme-board-kind=map]:not([data-theme-board-density=roomy]) .navigation-tools{
+ max-inline-size:100%;gap:2px;grid-template-columns:repeat(4,minmax(0,1fr));
+}
