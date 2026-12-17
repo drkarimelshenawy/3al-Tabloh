@@ -1,6 +1,9 @@
 'use strict';
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict'),fs=require('node:fs/promises'),path=require('node:path'),http=require('node:http');
+const theme=process.env.TABLOH_VISUAL_THEME||'obsidian';
+const silver=theme==='silver-light';
+const palette=silver?'rgb(45, 99, 141)':'rgb(241, 186, 144)';
 const root=path.resolve(process.env.TABLOH_TEST_SITE||'dist-android'),out=process.env.TABLOH_CAPTURE_DIR;
 const type={'.html':'text/html','.js':'application/javascript','.mjs':'application/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.webp':'image/webp','.png':'image/png','.woff2':'font/woff2'};
 const server=http.createServer(async(req,res)=>{
@@ -36,13 +39,14 @@ const server=http.createServer(async(req,res)=>{
   await page.goto(origin+'/cockpit/index.html?mode='+mode+'&appearance=1');
   await page.locator('[data-appearance-entry=theme]').click();
   assert.equal(await page.locator('#live-design [data-value]').count(),5);
-  await page.locator('#live-design [data-value=obsidian]').click();
+  await page.locator('#live-design [data-value='+theme+']').click();
   await page.locator('#live-design .live-save').click();
-  await page.locator('body[data-p7-theme=obsidian]').waitFor();
+  await page.waitForFunction(({mode,theme})=>JSON.parse(localStorage.getItem('3al-tabloh:appearance-active:v1')||'{}').surfaces?.[mode]?.theme===theme,{mode,theme});
+  await page.locator('body[data-p7-theme='+theme+']').waitFor();
   await page.goto(origin+'/cockpit/index.html?mode='+mode);
   await page.locator('#unifiedStatusBar').waitFor();
-  await page.locator('body[data-p7-theme=obsidian]').waitFor();
-  assert.equal(await page.locator('body').getAttribute('data-p7-theme'),'obsidian');
+  await page.locator('body[data-p7-theme='+theme+']').waitFor();
+  assert.equal(await page.locator('body').getAttribute('data-p7-theme'),theme);
   for(const [width,height] of [[1280,720],[390,844],[320,568]]){
    await page.setViewportSize({width,height});
    const status=page.locator('#unifiedStatusBar');await status.waitFor();
@@ -55,23 +59,23 @@ const server=http.createServer(async(req,res)=>{
      const box=q=>document.querySelector(q).getBoundingClientRect();
      return {car:box('.auto-stage>.auto-vehicle').toJSON(),time:box('.auto-stage>.precision-home-clock').toJSON(),map:box('.auto-stage>.pro-home-open-map').toJSON(),stage:box('.auto-stage').toJSON()};
     });
-    if(width>height)assert.ok(state.car.left>state.time.right&&state.car.width>state.stage.width/2);
+    if(width>height)assert.ok((silver?state.car.right<state.time.left:state.car.left>state.time.right)&&state.car.width>state.stage.width/2);
     else assert.ok(state.map.width>=state.stage.width*.9,'Full-width portrait map');
    }else{
     const stage=page.locator('.auto-stage');
-    assert.equal(await page.locator('body').getAttribute('data-pro-layout'),'obsidian');
-    assert.equal(await page.locator('body').getAttribute('data-cockpit-gauge'),'pro-classic');
+    assert.equal(await page.locator('body').getAttribute('data-pro-layout'),theme);
+    assert.equal(await page.locator('body').getAttribute('data-cockpit-gauge'),silver?'pro-digital':'pro-classic');
     const map=await stage.locator('.auto-nav').boundingBox(),speed=await stage.locator('.auto-cluster').boundingBox();
-    if(width>height)assert.ok(map.x>=speed.x+speed.width&&map.width>speed.width*1.5,JSON.stringify({map,speed}));
+    if(width>height)assert.ok((silver?map.x+map.width<=speed.x:map.x>=speed.x+speed.width)&&map.width>speed.width*1.5,JSON.stringify({map,speed}));
     else assert.ok(map.y<speed.y&&map.width>=width*.9&&map.height>height*.48,JSON.stringify({map,speed}));
     await page.evaluate(()=>window.dispatchEvent(new CustomEvent('tabloh-drive-navigation-summary',{detail:{
      phase:'guidance',instruction:'كمّل مستقيم',turnDirection:'straight',distanceLabel:'٣٥٠ متر',tripLabel:'١٢ دقيقة · تجربة',
      points:[{lon:31.22,lat:30.025},{lon:31.23,lat:30.029},{lon:31.235,lat:30.055},{lon:31.27,lat:30.06}]
     }})));
-    assert.equal(await page.locator('.drive-route-path').evaluate(n=>getComputedStyle(n).stroke),'rgb(241, 186, 144)');
+    assert.equal(await page.locator('.drive-route-path').evaluate(n=>getComputedStyle(n).stroke),palette);
     assert.equal(await page.locator('.drive-map-end-trip').isVisible(),true);
    }
-   if(out&&width!==320){await page.locator('#tabloh-startup').waitFor({state:'hidden'});await fs.mkdir(out,{recursive:true});await page.screenshot({path:path.join(out,'Obsidian-'+mode+'-'+width+'.png')});}
+   if(out&&width!==320){await page.locator('#tabloh-startup').waitFor({state:'hidden'});await fs.mkdir(out,{recursive:true});await page.screenshot({path:path.join(out,theme+'-'+mode+'-'+width+'.png')});}
   }
   if(mode==='drive'){
    await page.setViewportSize({width:1280,height:720});
@@ -80,7 +84,7 @@ const server=http.createServer(async(req,res)=>{
    await page.locator('#unifiedStatusBar [data-chrome-action=edit]').click();
    const editor=page.locator('#pro-drive-layout-editor[open]');
    await editor.waitFor();
-   await editor.locator('[data-pro-layout-focus=side]').selectOption('start');
+   await editor.locator('[data-pro-layout-focus=side]').selectOption(silver?'end':'start');
    await editor.locator('[data-pro-layout-focus=obd-size]').selectOption('wide');
    const tint=editor.locator('[data-pro-layout-focus=obd-color]');
    await tint.evaluate(n=>{n.value='#334455';n.dispatchEvent(new Event('change',{bubbles:true}))});
@@ -88,12 +92,12 @@ const server=http.createServer(async(req,res)=>{
    await editor.waitFor({state:'hidden'});
    await page.reload();
    await page.locator('#unifiedStatusBar').waitFor();
-  await page.locator('body[data-p7-theme=obsidian]').waitFor();
-   const state=await page.evaluate(()=>['landscape','portrait'].map(orientation=>TablohCockpitLayout.getState('obsidian',orientation)));
-   assert.deepEqual(state.map(x=>[x.side,x.sizes.obd,x.colors?.obd]),[['start','wide','#334455'],['end','medium',undefined]]);
+  await page.locator('body[data-p7-theme='+theme+']').waitFor();
+   const state=await page.evaluate(theme=>['landscape','portrait'].map(orientation=>TablohCockpitLayout.getState(theme,orientation)),theme);
+   assert.deepEqual(state.map(x=>[x.side,x.sizes.obd,x.colors?.obd]),[[silver?'end':'start','wide','#334455'],[silver?'start':'end','medium',undefined]]);
   }
  }
  assert.deepEqual(errors,[]);
- console.log('PASS Obsidian: both independent UI pickers, persisted after reload; six mode/size cases, original Garage vehicle, Copper route, classic gauge, and protected portrait map.');
+ console.log(theme+': PASS both independent UI pickers, persisted after reload; six mode/size cases, original Garage vehicle, themed route and gauge, and protected portrait map.');
  }finally{await browser?.close();server.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

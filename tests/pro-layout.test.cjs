@@ -16,10 +16,10 @@ test('layouts contain only expected roles, with map and speed prioritized predic
   const actual=rows(plan(preset(id),{wide,available:['trip','media','obd','vehicle']})),cells=actual.flat();
   assert.equal(cells.includes('cluster'),id!=='on-the-road');
   if(id==='on-the-road'){assert.ok(cells.includes('rail'));assert.ok(cells.includes('companion'));assert.ok(visibility(preset(id)).includes('speed'));}
-  assert.equal(cells.includes('navigation'),['navigation','hybrid','obsidian','on-the-road'].includes(id));
+  assert.equal(cells.includes('navigation'),['navigation','hybrid','obsidian','silver-light','on-the-road'].includes(id));
   assert.equal(cells.includes('guidance'),['digital','focus','on-the-road'].includes(id));
-  assert.equal(cells.includes('obd'),['digital','hybrid','obsidian'].includes(id));
-  assert.equal(cells.includes('trip'),!['focus','obsidian'].includes(id));
+  assert.equal(cells.includes('obd'),['digital','hybrid','obsidian','silver-light'].includes(id));
+  assert.equal(cells.includes('trip'),!['focus','obsidian','silver-light'].includes(id));
   assert.ok(actual.every(row=>row.length===actual[0].length));
   for(const area of new Set(cells.filter(x=>x!=='.'))){
    const occupied=actual.flatMap((row,y)=>row.flatMap((cell,x)=>cell===area?[[x,y]]:[]));

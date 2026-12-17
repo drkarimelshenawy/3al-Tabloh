@@ -10,7 +10,7 @@ for(const theme of C.featured){
  assert.ok(C.composition('drive',theme),'drive composition '+theme);
  assert.ok(C.composition('autohome',theme),'autohome composition '+theme);
 }
-assert.ok(C.featured.every(t=>C.composition('drive',t).layout===(t==='obsidian'?'obsidian':'hybrid')),'Obsidian has its own map-and-gauge layout without changing older presets');
+assert.ok(C.featured.every(t=>C.composition('drive',t).layout===(['obsidian','silver-light'].includes(t)?t:'hybrid')),'Obsidian has its own map-and-gauge layout without changing older presets');
 const {referenceLayouts,originalGrids}=require('../cockpit/pro-autohome-layout.js');
 for(const direction of ['tall','wide']){
  const geometries=C.featured.map(theme=>{
