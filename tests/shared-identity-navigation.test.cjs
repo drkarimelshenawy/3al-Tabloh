@@ -2,7 +2,11 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
 test('settings search handles Arabic, English, punctuation and multiword queries',()=>{
  const source=read('assets/app.js');
- const fn=source.match(/function settingsQueryMatches\(value,query\)\{[\s\S]*?\n\}/)[0];
+ const start=source.indexOf('function settingsQueryMatches(value,query){');
+ assert.notEqual(start,-1,'settings search matcher must exist');
+ const end=source.indexOf('\nasync function showMore()',start);
+ assert.ok(end>start,'settings search matcher boundary must exist');
+ const fn=source.slice(start,end);
  const matches=vm.runInNewContext(fn+';settingsQueryMatches');
  assert.equal(matches('إعدادات المظهر والثِّيم','اعدادات ثيم'),true);
  assert.equal(matches('الخصوصية والبيانات','خصوصيه بيانات'),true);
