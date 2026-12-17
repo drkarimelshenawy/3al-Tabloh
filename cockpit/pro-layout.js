@@ -169,6 +169,23 @@
   flush();
   return {columns:'repeat('+columns+',minmax(0,1fr))',areas:rows.map(r=>'"'+r.join(' ')+'"').join(' '),tracks:tracks.join(' ')};
  }
+ // Keep the same grid areas, but fit their tracks to the dashboard viewport.
+ function fitDashboardTracks(template,{wide=false,emphasis=null}={}){
+  const rows=template.areas.match(/"[^"]+"/g)||[];
+  const tracks=template.tracks.match(/minmax\((?:[^()]|\([^()]*\))*\)|[^\s]+/g)||[];
+  return rows.map((row,i)=>{
+   const roles=row.slice(1,-1).trim().split(/\s+/);
+   const track=tracks[i]||'';
+   const base=Number(track.match(/([\d.]+)fr/)?.[1])||null;
+   const pixels=Number(track.match(/(\d+)px/)?.[1])||0;
+   if(roles.every(id=>id==='navigation'))
+    return 'minmax(0,'+(wide?Math.max(1.15,base||0):emphasis==='speed'?2.05:Math.max(2.8,base||0))+'fr)';
+   if(roles.includes('cluster'))return 'minmax('+(roles.includes('trip')?'min(44px,13dvh)':'0')+','+(emphasis==='speed'?1.6:wide?Math.max(1,base||0):1.0)+'fr)';
+   if(roles.includes('rail')||roles.includes('trip')||roles.includes('companion')||roles.includes('guidance'))
+    return 'minmax(min(44px,13dvh),'+Math.min(.75,Math.max(.38,pixels/160))+'fr)';
+   return 'minmax(0,'+Math.min(.82,Math.max(.35,base||pixels/160||.48))+'fr)';
+  }).join(' ');
+ }
  function editingAllowed({hidden=false,safety=false,active=false,unresolvedMotion=false,readings={}}={},now=Date.now()){
   if(hidden||safety)return false;
   const fresh=Object.values(readings).filter(r=>Number.isFinite(r?.timestamp)&&r.timestamp<=now&&now-r.timestamp<=(r.source==='obd'?3500:5000)&&
@@ -176,7 +193,7 @@
   if(fresh.some(v=>v.kmh>0))return false;
   return fresh.some(v=>v.kmh===0)||(!active&&!unresolvedMotion);
  }
- if(typeof module==='object'&&module.exports)module.exports={profiles,preset,normalize,visibility,plan,editingAllowed,cardColors};
+ if(typeof module==='object'&&module.exports)module.exports={profiles,preset,normalize,visibility,plan,fitDashboardTracks,editingAllowed,cardColors};
  const doc=root.document;
  if(!doc)return;
  let stage=null,selected='legacy',saved={},identitySaved={},oriented={},navActive=false,tripActive=false,unresolvedMotion=false;
@@ -257,6 +274,7 @@
    stage.style.setProperty('--pro-'+name+'-columns',template.columns);
    stage.style.setProperty('--pro-'+name+'-areas',template.areas);
    stage.style.setProperty('--pro-'+name+'-rows',template.tracks);
+   stage.style.setProperty('--pro-'+name+'-fit-rows',fitDashboardTracks(template,{wide,emphasis:state.emphasis}));
   }
   const {colors:unusedColors,...geometry}=state;
   const defaultHybrid=state.layout==='hybrid'&&JSON.stringify(geometry)===JSON.stringify(preset('hybrid'));

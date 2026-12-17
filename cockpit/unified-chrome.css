@@ -76,3 +76,41 @@ body.sovereign-ui.precision-ui[data-unified-chrome][data-unified-dock=hidden][da
 }
 
 body[data-runtime=autohome][data-unified-chrome] #cockpit #autoFavorites{display:none!important}
+
+/* The dashboard uses exactly the safe viewport. Keep dialogs and details independent. */
+html:has(>body.sovereign-ui.precision-ui[data-unified-chrome]:is([data-runtime=drive],[data-runtime=autohome])){
+ overflow:clip;overscroll-behavior:none;
+}
+body.sovereign-ui.precision-ui[data-unified-chrome]:is([data-runtime=drive],[data-runtime=autohome]){
+ box-sizing:border-box;display:grid!important;grid-template-rows:auto minmax(0,1fr)!important;
+ width:100%;max-width:100%;height:100dvh!important;max-height:100dvh;min-height:0;
+ margin:0!important;gap:0;overflow:clip!important;overscroll-behavior:none;
+}
+body.sovereign-ui.precision-ui[data-unified-chrome] #cockpit.automotive{
+ box-sizing:border-box;display:flex!important;flex-direction:column!important;
+ inline-size:100%;block-size:100%;min-inline-size:0;min-block-size:0;
+ max-inline-size:100%;max-block-size:100%;margin:0!important;overflow:clip!important;
+ padding-block:clamp(2px,1vmin,7px)!important;padding-inline:clamp(2px,1vmin,7px);
+ gap:clamp(3px,1vmin,8px)!important;
+}
+body.sovereign-ui.precision-ui[data-unified-chrome] #cockpit.automotive>.auto-stage{
+ box-sizing:border-box;flex:1 1 0!important;min-inline-size:0!important;min-block-size:0!important;
+ align-self:stretch;max-block-size:100%;overflow:clip!important;overscroll-behavior:none;
+}
+body.sovereign-ui.precision-ui[data-unified-chrome][data-runtime=autohome][data-pro-home-layout] #cockpit.automotive>.auto-stage{
+ grid-template-rows:repeat(12,minmax(0,1fr))!important;
+}
+body.sovereign-ui.precision-ui[data-unified-chrome][data-runtime=drive][data-pro-layout] #cockpit.automotive>.auto-stage[data-pro-layout-stage]:not([data-deck]){
+ grid-template-rows:var(--pro-narrow-fit-rows,var(--pro-narrow-rows))!important;
+}
+@media(orientation:landscape){
+ body.sovereign-ui.precision-ui[data-unified-chrome][data-runtime=drive][data-pro-layout] #cockpit.automotive>.auto-stage[data-pro-layout-stage]:not([data-deck]){
+  grid-template-rows:var(--pro-wide-fit-rows,var(--pro-wide-rows))!important;
+ }
+}
+body.sovereign-ui.precision-ui[data-unified-chrome] #cockpit.automotive>.auto-stage>:is(.auto-surface,.precision-trip,.portrait-trip-bar,.pro-drive-obd,.pro-drive-optional){
+ box-sizing:border-box;min-block-size:0!important;min-inline-size:0;max-block-size:100%;max-inline-size:100%;
+ overflow-wrap:anywhere;overscroll-behavior:contain;
+}
+body.sovereign-ui.precision-ui[data-unified-chrome] #cockpit.automotive>.auto-stage>:is(.auto-nav,.auto-cluster){overflow:hidden}
+body.sovereign-ui.precision-ui[data-unified-chrome][data-unified-dock=hidden] #cockpit.automotive{padding-block-end:0!important}
