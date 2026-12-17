@@ -50,7 +50,7 @@ async function showMore(){
  const groups=[
   group(T('الحساب والخصوصية','Account and privacy'),[
    row('backup','user',T('الحساب والنسخ الاحتياطي','Account & backups'),userSub),
-   row('tabloh-chat','bell','Tabloh Chat',T('ربط تليجرام ومشاركة بيانات المركبة','Link Telegram and share vehicle summaries')),
+   row('tabloh-chat','telegram','Tabloh Chat',T('ربط تليجرام ومشاركة بيانات المركبة','Link Telegram and share vehicle summaries')),
    row('privacy-controls','insurance',T('الخصوصية والبيانات','Privacy and data'),T('تسجيل الجهاز والتشخيص وحذف البيانات','Device registration, diagnostics and data deletion'))
   ]),
   group(T('المركبات والسائقون','Vehicles and drivers'),[

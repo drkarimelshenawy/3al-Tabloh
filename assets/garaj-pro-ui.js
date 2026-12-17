@@ -3,6 +3,7 @@
 const t=(ar,a,b)=>ar?a:b;
 // 24px optical grid. The glyphs are fixed markup, never user or catalog HTML.
 const lineGlyphs=Object.freeze({
+ telegram:'<path d="M21 4 3 11l6 2 2 6 3-4 4 3zM9 13l7-5-5 7"/>',
  home:'<path d="m3 10 9-7 9 7M5 9v11h5v-6h4v6h5V9"/>',
  car:'<path d="M4 17v3m16-3v3M3 12l2-1 2-5h10l2 5 2 1v5H3zm3-1h12M6.5 14h1m9 0h1"/>',
  settings:'<circle cx="12" cy="12" r="3"/><path d="M10 3h4l.5 2.4 1.7.9 2.3-.7 2 3.5-1.7 1.7v2l1.7 1.7-2 3.5-2.3-.7-1.7.9L14 21h-4l-.5-2.4-1.7-.9-2.3.7-2-3.5 1.7-1.7v-2L3.5 9.5l2-3.5 2.3.7 1.7-.9z"/>',

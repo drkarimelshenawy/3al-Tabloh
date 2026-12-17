@@ -655,3 +655,23 @@ html[dir=ltr] #app .pg7-vehicle .tabloh-bay-info .vehicle-name-row{direction:ltr
 .fuel-settings-compact .fuel-settings-row input{width:100%;min-width:0;height:44px;padding:4px 5px;margin:0;text-align:center}
 .fuel-settings-compact .fuel-settings-row em{flex:none;font-size:.73rem;white-space:nowrap}
 @media(max-width:335px){.driver-form-clean .driver-form-dates{grid-template-columns:1fr}}
+
+/* Account, privacy and Telegram: primary actions first, details when needed. */
+.settings-organized :is(.account-settings-clean,.chat-settings-clean,.privacy-settings-clean) .settings-privacy-card{padding:10px 12px;gap:6px}
+.settings-organized :is(.account-settings-clean,.chat-settings-clean,.privacy-settings-clean) .settings-about-icon{width:32px;height:32px}
+.chat-settings-clean .settings-control-title h2,.chat-settings-clean .settings-privacy-card h2{font-size:1rem;margin:0}
+.settings-organized :is(.account-settings-clean,.chat-settings-clean) summary{font-weight:700}
+.chat-settings-clean .clean-disclosure{margin:0}
+.chat-settings-clean .clean-disclosure summary{font-size:.88rem}
+.chat-settings-clean .settings-account-actions>button,.chat-settings-clean .chat-choices>button{min-height:44px;padding:5px 8px;border-radius:9px;font-size:.85rem}
+.chat-settings-clean details.chat-settings-fold{display:block;padding-block:2px}
+.chat-settings-clean :is(.chat-choices,#chatApprove){display:grid;gap:6px}
+.chat-settings-clean [hidden]{display:none!important}
+.chat-settings-clean .chat-choices label,.chat-settings-clean #chatApprove label{display:flex;align-items:center;flex-wrap:wrap;gap:6px;min-height:44px;font-size:.86rem}
+.chat-settings-clean input[type=checkbox]{width:17px;height:17px;accent-color:var(--gpro-accent)}
+.chat-settings-clean :is(select,input[type=number]){min-height:44px;max-width:100%;padding:4px 8px;border:1px solid var(--gpro-border);border-radius:8px;background:var(--gpro-surface);color:var(--gpro-text);font:inherit}
+.chat-settings-clean input[type=number]{width:76px}
+.chat-settings-clean #chatOpen:not([hidden]){min-height:44px;display:flex;align-items:center}
+.chat-settings-clean #chatDeviceOutput{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.chat-settings-clean #chatDeviceOutput:empty,.chat-settings-clean #chatAutoState:empty{display:none}
+.chat-settings-clean button:disabled,.privacy-settings-clean button:disabled{opacity:.56;cursor:default}

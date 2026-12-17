@@ -259,30 +259,30 @@ async function settingsBackup(){
  uiGoogleProfile=gp;
  const icon=(name)=>`<span class="settings-about-icon" aria-hidden="true">${drawerIcon(name)}</span>`;
  const section=(name,title)=>`<div class="settings-control-title">${icon(name)}<h2>${title}</h2></div>`;
- settingsBack(T('الحساب والنسخ الاحتياطي','Account & backups'),`<section class="settings-data-stack settings-account">
+ settingsBack(T('الحساب والنسخ الاحتياطي','Account & backups'),`<section class="settings-data-stack settings-account account-settings-clean">
   <article class="settings-privacy-card">
    <div class="settings-control-title">${gp?.picture?`<img class="settings-account-avatar" src="${esc(gp.picture)}" alt="">`:icon('user')}<div>
     <h2>${gp?esc(gp.name||'Google'):T('مستخدم محلي','Local user')}</h2>
     <p class="settings-account-meta">${gp?esc(gp.email||T('حساب Google مرتبط','Google account linked')):T('بياناتك محفوظة على الجهاز.','Your data is stored on this device.')}</p>
    </div></div>
-   <div class="settings-account-actions"><button type="button" id="${gp?'accountLogout':'accountLogin'}" class="${gp?'secondary':'primary'}">${gp?T('تسجيل الخروج','Sign out'):T('الدخول إلى حساب عَ التابلوه','Sign in to 3al-Tabloh')}</button><a href="privacy/" data-legal-link>${T('سياسة الخصوصية','Privacy policy')}</a></div>
+   <div class="settings-account-actions"><button type="button" id="${gp?'accountLogout':'accountLogin'}" class="${gp?'secondary':'primary'}">${gp?T('تسجيل الخروج','Sign out'):T('الدخول باستخدام Google','Sign in with Google')}</button><a href="privacy/" data-legal-link>${T('سياسة الخصوصية','Privacy policy')}</a></div>
   </article>
   <article class="settings-privacy-card">
-   ${section('backup','Google Drive')}
-   ${gp?`<p>${T('يطلب التطبيق إذن Drive عند استخدام النسخ أو الاستعادة، مش أثناء تسجيل الدخول.','Drive permission is requested when backing up or restoring, not at sign-in.')}</p>
-    ${last?`<p>${T('آخر نسخة: ','Last backup: ')}${esc(date(last.modifiedTime||last.createdAt))}</p>`:''}
-    <div class="settings-account-actions"><button type="button" id="driveBackup" class="primary">${T('نسخ إلى Drive','Back up to Drive')}</button><button type="button" id="driveRestore" class="secondary">${T('استعادة من Drive','Restore from Drive')}</button></div>
-    <button type="button" id="driveSync" class="secondary">${T('مزامنة الآن','Sync now')}</button><p>${T('المزامنة بطلبك مع مراجعة التعارضات. النسخ السابقة تفضل محفوظة.','Sync on demand with conflict review. Earlier backups are kept.')}</p>`
-   :`<p>${T('سجّل الدخول إلى حساب عَ التابلوه لاستخدام النسخ والاستعادة عبر Drive. التطبيق بيطلب إذن Drive بشكل منفصل.','Sign in to your 3al-Tabloh account to back up to or restore from Drive. Drive permission is requested separately.')}</p>`}
-  </article>
-  <article class="settings-privacy-card">
-   ${section('documents',T('نسخ محلي ونقل بين الأجهزة','Local backups and device transfer'))}
-   <p>${T('صدّر أو استورد نسخة كاملة. استخدم النسخة المشفّرة لو هتشارك الملف.','Export or import a full backup. Use encrypted export when sharing.')}</p>
+   ${section('documents',T('النسخ المحلي','Local backup'))}
+   <p>${T('النسخة العادية مش مشفّرة. استخدم التصدير المشفّر لو هتشارك الملف.','Plain backups are not encrypted. Use encrypted export if you share the file.')}</p>
    <div class="settings-account-actions"><button type="button" id="export" class="primary">${T('تصدير نسخة','Export backup')}</button><label class="secondary filelabel">${T('استيراد نسخة','Import backup')}<input id="import" class="hidden" type="file" accept="application/json"></label></div>
    <div class="settings-account-actions"><button type="button" id="exportEncrypted" class="secondary">${T('تصدير مشفّر','Encrypted export')}</button><a href="#/module/transfer">${T('نقل مشفّر بين جهازين','Encrypted device transfer')}</a></div>
   </article>
-  <details class="settings-privacy-card settings-account-storage"><summary>${T('التخزين على الجهاز','Device storage')}</summary>
-   <p>${T('تغيير حساب Google مش بيغيّر البيانات أو السيارات على الجهاز. النسخة المحلية العادية غير مشفّرة.','Changing Google accounts does not switch device data or cars. Plain local backups are not encrypted.')}</p>
+  <article class="settings-privacy-card">
+   ${section('backup','Google Drive')}
+   ${gp?`<p>${T('إذن Drive منفصل عن تسجيل الدخول.','Drive access is separate from sign-in.')}</p>
+    ${last?`<p>${T('آخر نسخة: ','Last backup: ')}${esc(date(last.modifiedTime||last.createdAt))}</p>`:''}
+    <div class="settings-account-actions"><button type="button" id="driveBackup" class="primary">${T('نسخ إلى Drive','Back up to Drive')}</button><button type="button" id="driveRestore" class="secondary">${T('استعادة من Drive','Restore from Drive')}</button>
+    <button type="button" id="driveSync" class="secondary">${T('مزامنة الآن','Sync now')}</button></div><p>${T('المزامنة يدوية، والتعارضات بتراجعها قبل التغيير. النسخ السابقة بتفضل محفوظة.','Sync is manual with conflict review. Earlier backups are kept.')}</p>`
+   :`<p>${T('سجّل الدخول لاستخدام Drive. النسخ المحلي متاح من غير حساب.','Sign in to use Drive. Local backups work without an account.')}</p>`}
+  </article>
+  <details class="settings-privacy-card settings-account-storage clean-disclosure"><summary>${T('التخزين على الجهاز','Device storage')}</summary>
+   <p>${T('تغيير حساب Google ما بيغيّرش العربيات والبيانات على الجهاز.','Changing Google accounts does not switch local vehicles or data.')}</p>
    <p id="storageEstimate"></p><button type="button" id="persistStorage" class="secondary">${T('طلب الاحتفاظ بالبيانات','Request persistent storage')}</button>
   </details>
  </section>`);
@@ -368,7 +368,48 @@ setInterval(()=>void chatAutoSync(),300000);
 
 async function settingsTablohChat(){
  const available=chatAvailable(),token=chatKey();
- settingsBack("Tabloh Chat",'<section class="settings-data-stack"><article class="settings-privacy-card"><h2>Telegram · @TablohChatBot</h2><p>'+T("ربط هذا الجهاز اختياري. تتم مشاركة ملخص المركبة المختارة فقط، بما فيه ملخص الرحلات وأكواد آخر فحص OBD، عند طلب المزامنة أو تفعيلها. لا يتم إرسال مستندات أو نسخ احتياطية أو بيانات دخول Google. محادثات البوت ليست مشفرة من طرف لطرف.","Optional device link. Only selected vehicle summaries, including trip totals and last OBD codes, are shared on request or opt-in. No documents, backups or Google credentials. Bot conversations are not end-to-end encrypted.")+'</p><p>'+T("النسخة التجريبية تحتاج خادماً معتمداً؛ المزامنة يدوية أو تلقائية اختيارية؛ أندرويد يستطيع إكمال إرسال الملخص الذي التقطه التطبيق بعد إغلاقه. لا تُقرأ سجلات جديدة والتطبيق مغلق.","Pilot requires an approved server; sync is manual or optional; Android can retry sending a captured summary after closing. No new local records are read while closed.")+'</p><p id="tablohChatState" role="status"></p><details><summary>'+T("ربط جهاز إضافي أو نقل الجهاز الأساسي","Link another device or transfer primary device")+'</summary><p>'+T("جهاز أساسي واحد للمزامنة والحفظ؛ حتى ثلاثة أجهزة إضافية للقراءة. نقل المسؤولية يلغي الأجهزة القديمة ويحذف الملخص السابق، ويتطلب تأكيد الجهاز الأساسي.","One primary device for sync and writes; up to three read-only devices. Transfer revokes old devices and clears the old summary, with primary confirmation.")+'</p><div class="settings-account-actions"><button id="chatDeviceInvite" class="secondary">'+T("دعوة جهاز للقراءة","Invite read-only device")+'</button><button id="chatDeviceTransfer" class="secondary">'+T("نقل الجهاز الأساسي","Transfer primary device")+'</button><button id="chatDeviceClaim" class="secondary">'+T("إدخال رمز الدعوة","Enter invite code")+'</button><button id="chatDeviceConfirm" class="secondary">'+T("تأكيد الجهاز الجديد","Confirm new device")+'</button><button id="chatDeviceOthers" class="secondary">'+T("إلغاء الأجهزة الإضافية","Revoke other devices")+'</button><button id="chatDeviceSummary" class="secondary">'+T("عرض آخر ملخص","View last summary")+'</button></div><pre id="chatDeviceOutput" style="white-space:pre-wrap;overflow-wrap:anywhere" aria-live="polite"></pre></details><p id="chatAutoState"></p><div class="settings-account-actions"><button id="chatAuto" class="secondary">'+T("تفعيل المزامنة التلقائية للمركبة الحالية","Enable automatic sync for current vehicle")+'</button><button id="chatAutoOff" class="secondary">'+T("إيقاف المزامنة التلقائية","Stop automatic sync")+'</button></div><label><input type="checkbox" id="chatNotice"> '+T("إرسال تنبيه عند تغير عدد التنبيهات العاجلة","Notify on changed urgent alert count")+'</label><label><input type="checkbox" id="chatServiceWrite"> '+T("السماح بطلب تسجيل الوقود والإصلاحات","Allow fuel and repair requests")+'</label><label><input type="checkbox" id="chatExpenseWrite"> '+T("السماح بطلب تسجيل المصروفات","Allow expense requests")+'</label><label>'+T("التقرير المجدول (توقيت القاهرة)","Scheduled summary (Cairo time)")+'<select id="chatDigest"><option value="off">'+T("متوقف","Off")+'</option><option value="daily">'+T("يومي","Daily")+'</option><option value="weekly">'+T("أسبوعي يوم الجمعة","Weekly on Friday")+'</option></select></label><label>'+T("ساعة الإرسال (0–23)","Delivery hour (0–23)")+'<input id="chatDigestHour" type="number" min="0" max="23" step="1" value="9"></label><p>'+T("يُرسل آخر ملخص إذا كانت المزامنة خلال 48 ساعة، حتى لو التطبيق مقفول. لا يحسب مصروفات اليوم أو الأسبوع فقط.","Sends the last summary if synced within 48 hours, even when the app is closed. Not a daily or weekly spending total.")+'</p><button id="chatNoticeSave" class="secondary">'+T("حفظ الصلاحيات والتنبيهات والتقارير","Save permissions, alerts and reports")+'</button><div class="settings-account-actions"><button class="primary" id="chatStart">'+T("بدء الربط","Start linking")+'</button><button class="secondary" id="chatCheck">'+T("تحقق من الربط","Check link")+'</button></div><a id="chatOpen" target="_blank" rel="noopener noreferrer" hidden>'+T("افتح البوت وأرسل Start","Open bot and press Start")+'</a><div id="chatApprove" hidden><p id="chatActor"></p><label><input id="chatWrite" type="checkbox"> '+T("السماح بطلب تسجيل المصروفات","Allow expense requests")+'</label><button class="primary" id="chatConfirm">'+T("تأكيد الحساب بعد مطابقته","Confirm matching account")+'</button></div><div class="settings-account-actions"><button class="secondary" id="chatSync">'+T("مزامنة ملخص المركبة","Sync vehicle summary")+'</button><button class="secondary" id="chatPending">'+T("مراجعة طلبات التسجيل","Review write requests")+'</button><button class="secondary" id="chatRevoke">'+T("إلغاء الربط وحذف بيانات الخادم","Unlink and remove server data")+'</button></div><p>'+T("تنتهي نسخة البيانات بعد 7 أيام بدون مزامنة. إلغاء الربط لا يحذف الرسائل السابقة من تليجرام.","Shared snapshot expires after 7 days without sync. Unlinking does not delete old Telegram messages.")+'</p></article></section>');
+ settingsBack("Tabloh Chat",`<section class="settings-data-stack chat-settings-clean">
+ <article class="settings-privacy-card">
+  <div class="settings-control-title"><span class="settings-about-icon" aria-hidden="true">${TablohGarajProUI.semanticIcon('telegram')}</span><h2 dir="ltr">@TablohChatBot</h2></div>
+  <p>${T("الربط اختياري. بيتشارك ملخص المركبة المختارة فقط عند المزامنة، من غير المستندات أو النسخ الاحتياطية أو بيانات دخول Google.","Linking is optional. Sync shares only a summary of the selected vehicle, not documents, backups or Google credentials.")}</p>
+  <details class="clean-disclosure chat-info"><summary>${T("إيه اللي بيتشارك؟","What gets shared?")}</summary>
+   <p>${T("الملخص يشمل إجمالي الرحلات وأكواد آخر فحص OBD. محادثات البوت مش مشفرة من طرف لطرف. البيانات المشتركة بتنتهي بعد ٧ أيام من غير مزامنة، وإلغاء الربط ما بيمسحش الرسائل القديمة من تليجرام.","Summaries include trip totals and last OBD codes. Bot chats are not end-to-end encrypted. Shared data expires after 7 days without sync, and unlinking does not erase Telegram messages.")}</p>
+  </details>
+  <p id="tablohChatState" role="status"></p>
+  <div class="settings-account-actions"><button type="button" class="primary" id="chatStart">${T("بدء الربط","Start linking")}</button><button type="button" class="secondary" id="chatCheck">${T("تحقق من الربط","Check link")}</button></div>
+  <a id="chatOpen" target="_blank" rel="noopener noreferrer" hidden>${T("افتح البوت وأرسل Start","Open bot and press Start")}</a>
+  <div id="chatApprove" hidden><p id="chatActor"></p><label><input id="chatWrite" type="checkbox"> ${T("السماح بطلب تسجيل المصروفات","Allow expense requests")}</label><button type="button" class="primary" id="chatConfirm">${T("تأكيد الحساب بعد مطابقته","Confirm matching account")}</button></div>
+ </article>
+ <article class="settings-privacy-card">
+  <h2>${T("المزامنة والطلبات","Sync & requests")}</h2>
+  <p id="chatAutoState"></p>
+  <div class="settings-account-actions"><button type="button" class="secondary" id="chatSync">${T("مزامنة ملخص المركبة","Sync vehicle summary")}</button><button type="button" class="secondary" id="chatPending">${T("مراجعة طلبات التسجيل","Review write requests")}</button></div>
+  <details class="clean-disclosure chat-info"><summary>${T("المزامنة التلقائية","Automatic sync")}</summary>
+   <p>${T("اختيارية للمركبة اللي وافقت عليها. أندرويد ممكن يكمل إرسال ملخص جاهز بعد إغلاق التطبيق، من غير قراءة سجلات جديدة.","Optional for the approved vehicle. Android can send a previously captured summary after the app closes without reading new records.")}</p>
+   <div class="settings-account-actions"><button type="button" id="chatAuto" class="secondary">${T("تفعيل للمركبة الحالية","Enable for current vehicle")}</button><button type="button" id="chatAutoOff" class="secondary">${T("إيقاف المزامنة التلقائية","Stop automatic sync")}</button></div>
+  </details>
+ </article>
+ <details class="settings-privacy-card clean-disclosure chat-settings-fold"><summary>${T("الصلاحيات والتنبيهات والتقارير","Permissions, alerts & reports")}</summary>
+  <div class="chat-choices">
+   <label><input type="checkbox" id="chatNotice"> ${T("تنبيه عند تغيّر عدد التنبيهات العاجلة","Notify on changed urgent alert count")}</label>
+   <label><input type="checkbox" id="chatServiceWrite"> ${T("السماح بطلب تسجيل الوقود والإصلاحات","Allow fuel and repair requests")}</label>
+   <label><input type="checkbox" id="chatExpenseWrite"> ${T("السماح بطلب تسجيل المصروفات","Allow expense requests")}</label>
+   <label>${T("التقرير المجدول (توقيت القاهرة)","Scheduled summary (Cairo time)")}<select id="chatDigest"><option value="off">${T("متوقف","Off")}</option><option value="daily">${T("يومي","Daily")}</option><option value="weekly">${T("أسبوعي يوم الجمعة","Weekly on Friday")}</option></select></label>
+   <label>${T("ساعة الإرسال (0–23)","Delivery hour (0–23)")}<input id="chatDigestHour" type="number" min="0" max="23" step="1" value="9"></label>
+   <p>${T("التقرير بيبعت آخر ملخص لو اتزامن خلال ٤٨ ساعة، حتى لو التطبيق مقفول. مش إجمالي مصروفات اليوم أو الأسبوع.","Reports send the last summary if synced within 48 hours, even when closed. They are not daily or weekly spending totals.")}</p>
+   <button type="button" id="chatNoticeSave" class="secondary">${T("حفظ التفضيلات","Save preferences")}</button>
+  </div>
+ </details>
+ <details class="settings-privacy-card clean-disclosure chat-settings-fold"><summary>${T("الأجهزة وإلغاء الربط","Devices & unlinking")}</summary>
+  <div class="chat-choices">
+   <p>${T("جهاز أساسي واحد للمزامنة والحفظ، وحتى ٣ للقراءة. النقل يلغي الأجهزة القديمة ويحذف الملخص السابق ويتطلب تأكيد الجهاز الأساسي.","One primary device for sync and writes; up to three read-only devices. Transfer revokes old devices and clears the previous summary with primary confirmation.")}</p>
+   <div class="settings-account-actions"><button type="button" id="chatDeviceInvite" class="secondary">${T("دعوة جهاز للقراءة","Invite read-only device")}</button><button type="button" id="chatDeviceTransfer" class="secondary">${T("نقل الجهاز الأساسي","Transfer primary device")}</button><button type="button" id="chatDeviceClaim" class="secondary">${T("إدخال رمز الدعوة","Enter invite code")}</button><button type="button" id="chatDeviceConfirm" class="secondary">${T("تأكيد الجهاز الجديد","Confirm new device")}</button><button type="button" id="chatDeviceOthers" class="secondary">${T("إلغاء الأجهزة الإضافية","Revoke other devices")}</button><button type="button" id="chatDeviceSummary" class="secondary">${T("عرض آخر ملخص","View last summary")}</button></div>
+   <pre id="chatDeviceOutput" aria-live="polite"></pre>
+   <button type="button" class="secondary settings-driver-delete" id="chatRevoke">${T("إلغاء الربط وحذف بيانات الخادم","Unlink and remove server data")}</button>
+  </div>
+ </details>
+ </section>`);
+
  const el=id=>document.getElementById(id),panel=el("tablohChatState");let actor=null,busy=false;
  const msg=s=>{if(panel?.isConnected)panel.textContent=s;};
  const work=fn=>async()=>{if(busy||!panel?.isConnected)return;busy=true;try{await fn();}catch{msg(T("الخدمة غير متاحة أو العملية لم تكتمل. لم يتم تأكيد أي تغيير.","Service unavailable or action incomplete. No change confirmed."));}finally{busy=false;}};
@@ -431,14 +472,14 @@ function settingsAbout(){
 }
 async function settingsPrivacyControls(){
  const ar=currentLang==='ar',native=globalThis.Capacitor?.isNativePlatform?.()===true;
- settingsBack(T('الخصوصية والبيانات','Privacy and data'),`<section class="settings-privacy-controls settings-data-stack">
+ settingsBack(T('الخصوصية والبيانات','Privacy and data'),`<section class="settings-privacy-controls settings-data-stack privacy-settings-clean">
  <h2 class="settings-group-label">${T('الخصوصية','Privacy')}</h2>
- <article class="settings-privacy-card"><div class="settings-control-title"><span class="settings-about-icon" aria-hidden="true">${drawerIcon('insurance')}</span><h3>${T('تسجيل هذا الجهاز','Device registration')}</h3></div><p>${T('يستخدم التطبيق معرّفًا عشوائيًا ورقم الإصدار لتسجيل الجهاز. إيقاف التسجيل لا يحذف سجلات السيارة أو حساب Google.','The app uses a random identifier and version number to register this installation. Turning it off does not delete vehicle records or your Google account.')}</p><div class="settings-control-actions"><p id="settingsRegistryStatus" role="status"></p><button type="button" id="settingsRegistryAction" class="secondary" disabled>${T('جارٍ قراءة الحالة…','Checking status…')}</button></div></article>
+ <article class="settings-privacy-card"><div class="settings-control-title"><span class="settings-about-icon" aria-hidden="true">${drawerIcon('insurance')}</span><h3>${T('تسجيل هذا الجهاز','Device registration')}</h3></div><p>${T('التسجيل يستخدم معرّفًا عشوائيًا ورقم الإصدار. إيقافه ما بيحذفش بيانات العربيات أو حساب Google.','Registration uses a random ID and version number. Turning it off does not delete vehicle data or the Google account.')}</p><div class="settings-control-actions"><p id="settingsRegistryStatus" role="status"></p><button type="button" id="settingsRegistryAction" class="secondary" disabled>${T('جارٍ قراءة الحالة…','Checking status…')}</button></div></article>
  <div id="settingsDiagnostics"></div>
  <h2 class="settings-group-label">${T('إدارة البيانات','Data management')}</h2>
  <div class="settings-group-rows settings-data-links">
  <a href="#/settings/backup"><span class="settings-about-icon" aria-hidden="true">${TablohGarajProUI.semanticIcon('backup')}</span><span><strong>${T('الحساب والنسخ الاحتياطي','Account & backups')}</strong><small>${T('احفظ نسخة أو استعد بياناتك','Save a backup or restore your data')}</small></span></a>
- <a class="settings-risk-link" href="#/settings/data"><span class="settings-about-icon" aria-hidden="true">⌫</span><span><strong>${T('حذف بيانات التطبيق','Delete app data')}</strong><small>${T('اختار البيانات اللي عايز تحذفها بنفسك','Choose which data to delete')}</small></span></a>
+ <a class="settings-risk-link" href="#/settings/data"><span class="settings-about-icon" aria-hidden="true">⌫</span><span><strong>${T('حذف بيانات التطبيق','Delete app data')}</strong><small>${T('راجع خيارات الحذف قبل التأكيد','Review what to delete before confirming')}</small></span></a>
  </div></section>`);
  const action=document.getElementById('settingsRegistryAction'),status=document.getElementById('settingsRegistryStatus');
  const plugin=globalThis.Capacitor?.Plugins?.TablohAppCore;
