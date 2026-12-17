@@ -12,7 +12,7 @@ function apps(raw,max=2000){
  }
  return out;
 }
-function normalize(raw){return {position:positions.includes(raw?.position)?raw.position:'bottom',music:validPackage(raw?.music)?raw.music:'',apps:apps(raw?.apps,10)}}
+function normalize(raw){return {position:positions.includes(raw?.position)?raw.position:'bottom',music:validPackage(raw?.music)?raw.music:'',musicLabel:typeof raw?.musicLabel==='string'?raw.musicLabel.trim().slice(0,100):'',apps:apps(raw?.apps,10)}}
 if(typeof module==='object'&&module.exports)module.exports={key,normalize,validPackage};
 const d=root.document;if(!d)return;
 const icons={
@@ -102,7 +102,7 @@ function init(){
   if(!parked())return false;
   const saved=normalize(next);
   try{root.localStorage.setItem(key(mode),JSON.stringify(saved))}catch{tell(t('تعذّر حفظ الشريط.','Could not save dock.'));return false}
-  state=saved;render();return true;
+  state=saved;render();d.dispatchEvent(new Event('tabloh-unified-dock-changed'));return true;
  };
  const launch=async(id,trigger)=>{
   if(!safety()||!allowed(id))return;
@@ -174,7 +174,7 @@ function init(){
    return;
   }
   action(picker,t('رجوع','Back'),()=>void openEditor('manage'));
-  if(view==='music')action(picker,t('مركز الوسائط الداخلي','Built-in Media Center'),()=>{if(persist({...state,music:''}))dialog.close()});
+  if(view==='music')action(picker,t('مركز الوسائط الداخلي','Built-in Media Center'),()=>{if(persist({...state,music:'',musicLabel:''}))dialog.close()});
   const search=make('input');search.type='search';search.placeholder=t('ابحث عن تطبيق','Search apps');search.setAttribute('aria-label',search.placeholder);picker.append(search);
   const populate=()=>{
    list.replaceChildren();
@@ -182,7 +182,7 @@ function init(){
    if(!rows.length){list.append(make('p',t('مفيش تطبيقات متاحة هنا.','No apps available here.')));return}
    for(const app of rows)action(list,app.label,()=>{
     if(view!=='music'&&state.apps.length>=10){tell(t('الحد الأقصى ١٠ اختصارات.','Up to 10 shortcuts.'));return}
-    if(persist(view==='music'?{...state,music:app.packageName}:{...state,apps:[...state.apps,app]}))dialog.close();
+    if(persist(view==='music'?{...state,music:app.packageName,musicLabel:app.label}:{...state,apps:[...state.apps,app]}))dialog.close();
    });
   };
   search.oninput=populate;populate();
@@ -233,7 +233,11 @@ function init(){
    signal(gps,readout.location==='disabled'?'disabled':Date.now()<gpsExpiry?'fix':readout.location,'GPS');
   }finally{pending=false}
  }
- d.body.dataset.unifiedChrome='true';render();tick();void refresh();
+ root.TablohUnifiedChrome=Object.freeze({
+  openMusic:()=>openEditor('music'),
+  musicLabel:()=>allowed(state.music)?(state.musicLabel||state.music):t('مركز الوسائط الداخلي','Built-in Media Center')
+ });
+ d.body.dataset.unifiedChrome='true';render();tick();void refresh();d.dispatchEvent(new Event('tabloh-unified-dock-changed'));
  const poll=setInterval(()=>{tick();void refresh();syncSafety()},6000);
  root.addEventListener('pagehide',e=>{if(!e.persisted){clearInterval(poll);lock.disconnect()}});
  for(const event of ['online','offline','focus','pageshow'])root.addEventListener(event,()=>void refresh());

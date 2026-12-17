@@ -137,17 +137,19 @@ function init(){
  });
  const media=row('media','المشغّل الافتراضي','Default player',trigger=>{
   if(!safe())return;
-  if(drive&&root.TablohDriveMediaDock?.open)root.TablohDriveMediaDock.open(trigger);
+  if(root.TablohUnifiedChrome?.openMusic)void root.TablohUnifiedChrome.openMusic();
+  else if(drive&&root.TablohDriveMediaDock?.open)root.TablohDriveMediaDock.open(trigger);
   else d.querySelector('.precision-media-source')?.click();
  });
  const mediaValue=el('small','settings-deck-value');
  media?.insertBefore(mediaValue,media.lastElementChild);
  const updateMedia=()=>{
   let prior='';try{prior=JSON.parse(root.localStorage.getItem('3al-tabloh:smart-media:v1')||'{}').defaultApp||''}catch{}
-  mediaValue.textContent=(drive&&root.TablohDriveMediaDock?.currentLabel?.())|| (prior==='com.spotify.music'?'Spotify':prior)||t('تلقائي','Auto');
+  mediaValue.textContent=root.TablohUnifiedChrome?.musicLabel?.()||(drive&&root.TablohDriveMediaDock?.currentLabel?.())|| (prior==='com.spotify.music'?'Spotify':prior)||t('تلقائي','Auto');
   mediaValue.dir='auto';
  };
  d.addEventListener('tabloh-drive-media-default-changed',updateMedia);
+ d.addEventListener('tabloh-unified-dock-changed',updateMedia);
  const speed=d.querySelector('#gpsPanel > label select');
  if(drive&&speed){
   const wrap=el('label','settings-deck-labeled',t('مصدر السرعة','Speed source')),picker=el('select');
