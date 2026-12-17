@@ -162,3 +162,17 @@ body[data-p7-surface] .auto-vehicle:has(>.appearance-vehicle-art)>:is(.garage-ph
 body[data-p7-surface] .auto-vehicle>.appearance-vehicle-art{display:block;block-size:clamp(30px,12vh,104px);max-inline-size:100%;object-fit:contain;flex:none}
 
 #driveLauncherPanel [data-appearance-retired]{display:none!important}
+
+/* Optional per-card tint. Blend into the current theme's surface to keep the existing foreground readable. */
+html body #cockpit#cockpit .auto-stage [data-custom-card-tone]{
+ background:color-mix(in srgb,var(--custom-card-tone) 24%,var(--p7-surface,#162438))!important;
+}
+.home-grid-board [data-custom-card-tone],.pro-layout-preview [data-custom-card-tone]{
+ background:color-mix(in srgb,var(--custom-card-tone) 42%,#172535)!important;color:#fff!important;
+}
+.home-grid-picker input[type=color],.pro-layout-color-options input[type=color]{
+ inline-size:3rem;block-size:2.75rem;padding:.18rem;cursor:pointer;border-radius:.55rem;
+}
+.pro-layout-color-options{display:flex;align-items:end;gap:.5rem;flex-wrap:wrap;margin-block-start:.45rem}
+.pro-layout-preview[data-frame=landscape][data-emphasis=map] .pro-layout-preview-critical{grid-template-columns:2fr 1fr}
+.pro-layout-preview[data-frame=landscape][data-emphasis=map][data-side=end] .pro-layout-preview-critical{grid-template-columns:1fr 2fr}

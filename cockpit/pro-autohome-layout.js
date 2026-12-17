@@ -93,6 +93,9 @@
    tall:['6/1/8/7','6/7/8/13','8/7/10/13','8/1/12/7','1/1/6/13','10/7/12/13','12/1/13/13']}
  });
  const gridModes=['wide','tall'];
+ function cardColors(raw){
+  return Object.fromEntries(referenceSlots.flatMap(id=>typeof raw?.[id]==='string'&&/^#[0-9a-f]{6}$/i.test(raw[id])?[[id,raw[id].toLowerCase()]]:[]));
+ }
  function validGrid(grid,mode){
   if(!gridModes.includes(mode)||!Array.isArray(grid)||grid.length!==referenceSlots.length)return false;
   const cells=new Set();
@@ -130,7 +133,7 @@
   return {order,sizes};
  }
  const canEdit=({unsafe=false,active=false,speed=null}={})=>!unsafe&&!(Number.isFinite(speed)&&speed>=1)&&(!active||(Number.isFinite(speed)&&speed>=0&&speed<1));
- if(typeof module!=='undefined'&&module.exports){module.exports={KEY,specs,normalize,canEdit,normalizeCards,referenceLayouts,referenceMeter,originalGrids,validGrid,identityGrid,swapGrid,resizeGrid};return}
+ if(typeof module!=='undefined'&&module.exports){module.exports={KEY,specs,normalize,canEdit,normalizeCards,referenceLayouts,referenceMeter,originalGrids,validGrid,identityGrid,swapGrid,resizeGrid,cardColors};return}
  const doc=root.document;
  function init(){
   const body=doc.body,stage=doc.querySelector('#cockpit > .auto-stage');
@@ -209,8 +212,11 @@
   const arrangementKey=KEY+':cards';
   let savedCards={};try{const p=JSON.parse(root.localStorage.getItem(arrangementKey)||'null');if(p&&typeof p==='object')savedCards=p}catch{}
   const gridKey=KEY+':identity-grids:v1';let savedGrids={},gridDraft=null;
-  try{const raw=root.localStorage.getItem(gridKey);const data=raw&&raw.length<24000?JSON.parse(raw):null;
-   for(const id of Object.keys(originalGrids))for(const mode of gridModes)if(validGrid(data?.[id]?.[mode],mode))(savedGrids[id]??={})[mode]=data[id][mode];
+  try{const raw=root.localStorage.getItem(gridKey);const data=raw&&raw.length<32000?JSON.parse(raw):null;
+   for(const id of Object.keys(originalGrids)){
+    for(const mode of gridModes)if(validGrid(data?.[id]?.[mode],mode))(savedGrids[id]??={})[mode]=data[id][mode];
+    if(data?.[id]?.tones)(savedGrids[id]??={}).tones=Object.fromEntries(gridModes.map(mode=>[mode,cardColors(data[id].tones[mode])]));
+   }
   }catch{}
   let cardDraft=null,frame=0;
   let saved='original',draft=null,navActive=false,tripActive=false,kmh=null,at=0;
@@ -582,13 +588,19 @@
   const swapButton=btn(t('تبديل','Swap')),resizeButton=btn(t('تطبيق الأبعاد','Apply dimensions'));
   gridTools.append(swap,swapButton,resizeButton);
   const fields=[t('الصف','Row'),t('العمود','Column'),t('الارتفاع','Height'),t('العرض','Width')].map(name=>{const label=make('label','',name),input=make('input','');input.type='number';input.min='1';input.max='12';input.step='1';label.append(input);gridFields.append(label);return input});
+  const tone=make('input','home-grid-color');tone.type='color';tone.dataset.homeGridColor='';
+  const toneLabel=make('label','home-grid-picker',t('لون البطاقة','Card color'));toneLabel.append(tone);
+  const toneReset=btn(t('لون الثيم','Use theme color'));toneReset.dataset.homeGridColorReset='';
+  tone.onchange=()=>{if(safe()&&gridDraft){gridDraft.tones[gridMode][chosen]=tone.value;renderGrid()}};
+  toneReset.onclick=()=>{if(safe()&&gridDraft){delete gridDraft.tones[gridMode][chosen];renderGrid()}};
+  gridTools.append(toneLabel,toneReset);
   const revert=btn(t('استعادة الافتراضي','Reset this orientation')),discard=btn(t('إلغاء','Cancel')),confirm=btn(t('حفظ','Save'));
   gridFooter.append(revert,discard,confirm);gridDialog.append(gridTitle,gridModesRow,gridBoard,pickerLabel,gridFields,gridTools,gridStatus,gridFooter);
   function renderGrid(){
    if(!gridDraft)return;const g=gridDraft[gridMode];gridBoard.dataset.orientation=gridMode;gridBoard.replaceChildren();
    modeButtons.forEach((b,i)=>b.setAttribute('aria-pressed',String(gridModes[i]===gridMode)));
-   referenceSlots.forEach((id,i)=>{const b=btn(gridNames[id]);b.dataset.gridSlot=id;b.style.gridArea=g[i];b.setAttribute('aria-pressed',String(id===chosen));b.onclick=()=>{chosen=id;renderGrid()};gridBoard.append(b)});
-   cardPicker.value=chosen;
+   referenceSlots.forEach((id,i)=>{const b=btn(gridNames[id]);b.dataset.gridSlot=id;b.style.gridArea=g[i];setCardTone(b,gridDraft.tones[gridMode][id]);b.setAttribute('aria-pressed',String(id===chosen));b.onclick=()=>{if(safe()&&gridDraft){chosen=id;renderGrid()}};gridBoard.append(b)});
+   cardPicker.value=chosen;tone.value=gridDraft.tones[gridMode][chosen]||'#8094a8';toneReset.disabled=!gridDraft.tones[gridMode][chosen];
    const [r,c,b,e]=g[referenceSlots.indexOf(chosen)].split('/').map(Number);[r,c,b-r,e-c].forEach((v,i)=>fields[i].value=v);
    swap.replaceChildren();for(const id of referenceSlots.filter(id=>id!==chosen&&id!=='map')){const option=make('option','',gridNames[id]);option.value=id;swap.append(option)}
    swap.disabled=swapButton.disabled=chosen==='map';gridStatus.textContent='';paintReferenceGrid(activeLayout());
@@ -596,12 +608,20 @@
   function changeGrid(next){if(!safe()||!gridDraft)return;if(!next){gridStatus.textContent=t('المساحة غير متاحة أو الخريطة أصغر من الحد المسموح.','Space overlaps or the map is too small.');return}gridDraft[gridMode]=next;renderGrid()}
   swapButton.onclick=()=>{if(gridDraft)changeGrid(swapGrid(gridDraft[gridMode],gridMode,chosen,swap.value))};
   resizeButton.onclick=()=>{if(!gridDraft)return;const [r,c,h,w]=fields.map(x=>Number(x.value));changeGrid(resizeGrid(gridDraft[gridMode],gridMode,chosen,[r,c,r+h,c+w].join('/')))};
-  revert.onclick=()=>{if(safe()&&gridDraft)changeGrid(identityGrid(gridDraft.theme,gridMode))};
+  revert.onclick=()=>{if(safe()&&gridDraft){gridDraft.tones[gridMode]={};changeGrid(identityGrid(gridDraft.theme,gridMode))}};
   function closeGrid(){gridDraft=null;if(gridDialog.open)gridDialog.close();paintReferenceGrid(activeLayout());}
   discard.onclick=closeGrid;gridDialog.addEventListener('cancel',e=>{e.preventDefault();closeGrid()});
-  confirm.onclick=()=>{if(!safe()||!gridDraft||gridDraft.theme!==activeIdentity())return;const {theme,wide,tall}=gridDraft,next={...savedGrids,[theme]:{wide,tall}};try{root.localStorage.setItem(gridKey,JSON.stringify(next));savedGrids=next;closeGrid()}catch{gridStatus.textContent=t('تعذّر الحفظ','Could not save')}};
+  confirm.onclick=()=>{if(!safe()||!gridDraft||gridDraft.theme!==activeIdentity())return;const {theme,wide,tall,tones}=gridDraft,next={...savedGrids,[theme]:{wide,tall,tones}};try{root.localStorage.setItem(gridKey,JSON.stringify(next));savedGrids=next;closeGrid()}catch{gridStatus.textContent=t('تعذّر الحفظ','Could not save')}};
   gridDialog.addEventListener('close',()=>{if(gridDraft)closeGrid()});
-  gridEntry.onclick=()=>{const theme=activeIdentity();if(!safe()||activeLayout()!=='carmate'||!Object.hasOwn(originalGrids,theme))return;gridMode=root.matchMedia('(orientation: landscape)').matches?'wide':'tall';chosen='clock';gridDraft={theme,...Object.fromEntries(gridModes.map(mode=>[mode,identityGrid(theme,mode,savedGrids[theme]?.[mode])]))};renderGrid();gridDialog.showModal()};
+  gridEntry.onclick=()=>{const theme=activeIdentity();if(!safe()||activeLayout()!=='carmate'||!Object.hasOwn(originalGrids,theme))return;gridMode=root.matchMedia('(orientation: landscape)').matches?'wide':'tall';chosen='clock';gridDraft={theme,tones:Object.fromEntries(gridModes.map(mode=>[mode,cardColors(savedGrids[theme]?.tones?.[mode])])),...Object.fromEntries(gridModes.map(mode=>[mode,identityGrid(theme,mode,savedGrids[theme]?.[mode])]))};renderGrid();gridDialog.showModal()};
+  function setCardTone(node,color){
+   node.toggleAttribute('data-custom-card-tone',!!color);
+   if(color)node.style.setProperty('--custom-card-tone',color);else node.style.removeProperty('--custom-card-tone');
+  }
+  const cardSelectors={
+   clock:'.precision-home-clock',weather:'[data-reference-card=weather]',prayer:'[data-reference-card=prayer]',
+   vehicle:'.auto-vehicle',map:'.auto-nav,.pro-home-open-map',media:'.auto-media',apps:'.ah-reference-shortcuts,#autoFavorites'
+  };
   function paintReferenceGrid(id){
    const appearance=root.TablohAppearanceRuntime?.current('autohome')?.appearance;
    const theme=appearance?.theme;
@@ -612,6 +632,9 @@
    const meter=original?.meter||(layout?referenceMeter(theme):null);
    if(meter)vehicleSpeed.dataset.referenceMeter=meter;
    else delete vehicleSpeed.dataset.referenceMeter;
+   const liveMode=root.matchMedia('(orientation: landscape)').matches?'wide':'tall';
+   const tones=original&&(gridDraft?.theme===theme?gridDraft.tones:savedGrids[theme]?.tones)?.[liveMode];
+   for(const slot of referenceSlots)for(const node of stage.querySelectorAll(cardSelectors[slot]))setCardTone(node,tones?.[slot]);
    for(const mode of gridModes){
     const positions=layout&&(original?identityGrid(theme,mode,gridDraft?.theme===theme?gridDraft[mode]:savedGrids[theme]?.[mode]):layout[mode]);
     for(const [i,slot] of referenceSlots.entries()){const key='--cm-'+slot+'-'+mode;if(positions)stage.style.setProperty(key,positions[i]);else stage.style.removeProperty(key)}
@@ -674,7 +697,7 @@
    if(root.TablohAppearanceRuntime?.current('autohome')){if(!root.TablohAppearanceRuntime.deactivate('autohome'))return;doc.dispatchEvent(new CustomEvent('tabloh-p7-appearance-changed',{detail:{surface:'autohome'}}));}saved=draft;draft=null;cardDraft=null;toolbar.hidden=true;apply(saved);
   };
   cancel.onclick=cancelPreview;
-  root.addEventListener('resize',()=>{if(!frame)frame=root.requestAnimationFrame(()=>{frame=0;putCards(draft||activeLayout())})});
+  root.addEventListener('resize',()=>{if(!frame)frame=root.requestAnimationFrame(()=>{frame=0;paintReferenceGrid(draft||activeLayout());putCards(draft||activeLayout())})});
   doc.addEventListener('keydown',e=>{if(draft!==null&&!cardDialog.open&&e.key==='Escape'){e.preventDefault();cancelPreview()}});
   let previousLocked=null;
   function guard(){

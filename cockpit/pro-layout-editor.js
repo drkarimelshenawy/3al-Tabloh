@@ -7,7 +7,7 @@ const names={
  legacy:['الواجهة الحالية','Original interface'],
  navigation:['ملاحة','Navigation'],digital:['رقمي','Digital'],hybrid:['متوازن','Hybrid'],focus:['تركيز','Focus'],
  'on-the-road':['عَ الطريق','On the Road'],
- map:['الخريطة','Map'],speed:['عداد السرعة','Speedometer'],guide:['التوجيه','Guidance'],
+ map:['الخريطة','Map'],speed:['عداد السرعة','Speedometer'],guide:['التوجيه','Guidance'],vehicle:['المركبة','Vehicle'],companion:['الكارت السريع','Quick card'],
  maintenance:['الصيانة','Maintenance'],prayer:['مواقيت الصلاة','Prayer times'],weather:['الطقس','Weather'],
  media:['الوسائط','Media'],obd:['بيانات OBD','OBD data'],trip:['الرحلة','Trip'],
  compact:['صغير','Compact'],medium:['متوسط','Medium'],wide:['عريض','Wide'],
@@ -18,7 +18,7 @@ function copy(state){
  const allowed=['focus','legacy','on-the-road'].includes(layout)?[]:layout==='navigation'?keys.filter(key=>key!=='obd'):keys;
  const order=[...new Set([...(Array.isArray(state?.order)?state.order:[]),...allowed].filter(key=>allowed.includes(key)))];
  return {layout,cards:{...state?.cards},order,
-  sizes:{...state?.sizes},slots:{...state?.slots},side:state?.side==='end'?'end':'start',gauge:state?.gauge??null};
+  sizes:{...state?.sizes},slots:{...state?.slots},colors:{...state?.colors},emphasis:state?.emphasis??null,vehicle:state?.vehicle?{...state.vehicle}:null,side:state?.side==='end'?'end':'start',gauge:state?.gauge??null};
 }
 function move(order,key,amount){
  const next=order.slice(),a=next.indexOf(key),b=a+amount;
@@ -51,6 +51,18 @@ function picker(title, options, current, handler, focusId){
  select.value=current;select.onchange=()=>{if(!permitted()){close();return}handler(select.value)};
  node.append(select);return node;
 }
+function colorEditor(key){
+ const holder=element('div','pro-layout-color-options'),labelNode=element('label','pro-layout-picker',t('لون الكارت','Card color')),input=element('input');
+ input.type='color';input.value=draft.colors[key]||'#8094a8';input.dataset.proLayoutFocus=key+'-color';
+ input.onchange=()=>switchBy(()=>{if(/^#[0-9a-f]{6}$/i.test(input.value))draft.colors[key]=input.value});
+ const reset=button('',t('لون الثيم','Use theme color'),()=>switchBy(()=>{delete draft.colors[key]}));
+ reset.dataset.proLayoutFocus=key+'-color-reset';reset.disabled=!draft.colors[key];
+ labelNode.append(input);holder.append(labelNode,reset);return holder;
+}
+function tintTile(node,key){
+ const color=draft.colors[key];
+ if(color){node.setAttribute('data-custom-card-tone','');node.style?.setProperty('--custom-card-tone',color)}
+}
 function switchBy(action){
  if(!permitted()){close();return}
  action();draw();
@@ -68,7 +80,7 @@ function makeDialog(){
  dialog.id='pro-drive-layout-editor';dialog.setAttribute('aria-labelledby','pro-drive-layout-title');
  const header=element('header','pro-layout-head'),copyBox=element('div');
  heading=element('h2','','');heading.id='pro-drive-layout-title';heading.tabIndex=-1;
- copyBox.append(heading,element('p','',t('اختار رأسي أو أفقي، وعدّل الترتيب واحفظ الاتجاه ده. الخريطة والسرعة والتوجيه ثابتين.','Choose portrait or landscape, arrange and save that orientation. The map, speed and guidance stay in place.')));
+ copyBox.append(heading,element('p','',t('اختار الاتجاه وعدّل الحجم واللون والمكان. الخريطة والتوجيه ليهم حدود ثابتة عشان يفضلوا واضحين.','Choose an orientation, then edit card size, color and position. Map and guidance have protected limits.')));
  const dismiss=button('pro-layout-cross','×',close);dismiss.setAttribute('aria-label',t('إغلاق','Close'));
  header.append(copyBox,dismiss);
  const body=element('div','pro-layout-body'),aside=element('section','pro-layout-preview-pane'),section=element('section','pro-layout-form');
@@ -116,7 +128,17 @@ function draw(){
    [['',t('احتفظ باختيار المظهر','Keep appearance setting')],...gauges.map(([id,ar,en])=>[id,t(ar,en)])],
    activeGauge||draft.gauge||'',id=>{draft.gauge=id||null;gaugeEdited=true;draw()},'gauge'));
  }
- editable.append(picker(t('جانب الخريطة في الأفقي','Map side in landscape'),['start','end'].map(id=>[id,label(id)]),draft.side,side=>{draft.side=side;draw()},'side'));
+ if(['navigation','hybrid','on-the-road'].includes(draft.layout))editable.append(picker(t('جانب الخريطة في الأفقي','Map side in landscape'),['start','end'].map(id=>[id,label(id)]),draft.side,side=>{draft.side=side;draw()},'side'));
+ if(['navigation','hybrid','on-the-road'].includes(draft.layout))editable.append(picker(t('المساحة الأساسية','Primary card space'),
+  [['',t('حسب التصميم','Theme default')],['map',t('خريطة أكبر','Larger map')],['speed',draft.layout==='on-the-road'?t('كارت جانبي أكبر','Larger companion card'):t('مساحة أكبر للسرعة','Larger speed area')]],draft.emphasis||'',id=>{draft.emphasis=id||null;draw()},'primary-space'));
+ const primary=element('fieldset','pro-layout-card-list');
+ primary.append(element('legend','',t('الكروت الأساسية','Primary cards')));
+ const primaryIds=draft.layout==='on-the-road'?['navigation','speed','companion']:['navigation','hybrid'].includes(draft.layout)?['navigation','speed']:['digital','focus'].includes(draft.layout)?['speed']:[];
+ for(const id of primaryIds){
+  const row=element('section','pro-layout-card-row');
+  row.append(element('strong','',label(id==='navigation'?'map':id)),colorEditor(id));primary.append(row);
+ }
+ if(primaryIds.length)editable.append(primary);
  const cards=element('fieldset','pro-layout-card-list');
  cards.append(element('legend','',t('الكروت الاختيارية','Optional cards')));
  for(const [index,key] of draft.order.entries()){
@@ -136,9 +158,16 @@ function draw(){
    down.setAttribute('aria-label',t('أخّر '+label(key),'Move '+label(key)+' later'));
    up.disabled=index===0;down.disabled=index===draft.order.length-1;
    up.dataset.proLayoutFocus=key+'-up';down.dataset.proLayoutFocus=key+'-down';
-   actions.append(size,slot,up,down);row.append(actions);
+   actions.append(size,slot,up,down);row.append(actions,colorEditor(key));
   }
   cards.append(row);
+ }
+ if(['hybrid','digital'].includes(draft.layout)&&draft.cards.trip){
+  const row=element('section','pro-layout-card-row'),options=element('div','pro-layout-card-options');
+  const update=(key,value)=>{draft.vehicle={size:draft.vehicle?.size||'medium',slot:draft.vehicle?.slot||'auto',[key]:value};draw()};
+  options.append(picker(t('الحجم','Size'),['compact','medium','wide'].map(id=>[id,label(id)]),draft.vehicle?.size||'medium',v=>update('size',v),'vehicle-size'),
+   picker(t('الموضع','Position'),['auto','start','end'].map(id=>[id,label(id)]),draft.vehicle?.slot||'auto',v=>update('slot',v),'vehicle-slot'));
+  row.append(element('strong','',label('vehicle')),options,colorEditor('vehicle'));cards.append(row);
  }
  if(draft.layout==='on-the-road')editable.append(element('p','',t('الخريطة بتفضل ظاهرة؛ افتح الكارت من شريط الاختصارات بعد الحفظ.','The map stays visible. After saving, open a card from the shortcut rail.')));
  else editable.append(cards);
@@ -148,9 +177,9 @@ function draw(){
   else if(replacement)editable.querySelector('[data-pro-layout-focus="'+focused.split('-')[0]+'-toggle"]')?.focus({preventScroll:true});
  }
  for(const b of orientationButtons)b.setAttribute('aria-pressed',String(b.value===frame));
- preview.dataset.frame=frame;preview.dataset.layout=draft.layout;preview.dataset.side=draft.side;
+ preview.dataset.frame=frame;preview.dataset.layout=draft.layout;preview.dataset.side=draft.side;preview.dataset.emphasis=draft.emphasis||'';
  gaugeView?.destroy?.();gaugeView=null;preview.replaceChildren();
- const critical=(key,sample)=>{const n=element('div','pro-layout-tile pro-layout-tile-'+key);n.append(element('small','',label(key)));if(sample)n.append(element('strong','',sample));return n};
+ const critical=(key,sample)=>{const n=element('div','pro-layout-tile pro-layout-tile-'+key);tintTile(n,key==='map'?'navigation':key);n.append(element('small','',label(key)));if(sample)n.append(element('strong','',sample));return n};
  const slots=element('div','pro-layout-preview-critical');
  const map=critical('map'),speed=critical('speed'),guide=critical('guide',t('↱  ٢٥٠ م','↱  250 m'));
  const gaugeSample=element('div','pro-layout-gauge-sample');speed.append(gaugeSample);
@@ -158,11 +187,13 @@ function draw(){
  if(!gaugeView){gaugeSample.append(element('strong','','80'),element('small','','km/h'))}
  if(draft.layout==='digital'||draft.layout==='focus')slots.append(speed,guide);
  else slots.append(map,speed,guide);
+ if(draft.layout==='on-the-road')slots.append(critical('companion'));
  preview.append(slots);
  const optionals=element('div','pro-layout-preview-options');
  for(const key of draft.order.filter(key=>draft.cards[key]===true)){
   const card=critical(key);card.dataset.size=draft.sizes[key]||'medium';card.dataset.slot=draft.slots[key]||'auto';optionals.append(card);
  }
+ if(['hybrid','digital'].includes(draft.layout)&&draft.cards.trip){const tile=critical('vehicle');tile.dataset.size=draft.vehicle?.size||'medium';tile.dataset.slot=draft.vehicle?.slot||'auto';optionals.append(tile)}
  preview.append(optionals);
 }
 function safeWhileOpen(){

@@ -21,6 +21,8 @@
   hybrid:{order:['obd','trip','media','maintenance','prayer','weather'],cards:{obd:true,trip:true,media:true},sizes:{obd:'medium',trip:'compact',media:'compact'}},
   focus:{order:[],cards:{},sizes:{}},'on-the-road':{order:[],cards:{},sizes:{}}
  };
+ const toneIds=['navigation','speed','guidance','vehicle','companion',...cardIds];
+ function cardColors(raw){return Object.fromEntries(toneIds.flatMap(id=>typeof raw?.[id]==='string'&&/^#[0-9a-f]{6}$/i.test(raw[id])?[[id,raw[id].toLowerCase()]]:[]));}
  const gauges=Object.freeze(['theme','classic','hybrid','digital','sport-bar','track-sport','pit-lane','apex-gt','light-arc','road-sport','blue-hud','pro-classic','pro-digital','pro-sport','pro-minimal','titanium','neon-pulse','crystal','egyptian-gt']);
  const sizes=Object.freeze(['compact','medium','wide']),slots=Object.freeze(['auto','start','end']);
  function preset(layout='navigation'){
@@ -39,6 +41,12 @@
    if(slots.includes(value?.slots?.[id]))state.slots[id]=value.slots[id];
   }
   if(value?.gauge===null||gauges.includes(value?.gauge))state.gauge=value.gauge;
+  const colors=cardColors(value?.colors);
+  if(Object.keys(colors).length)state.colors=colors;
+  if(['map','speed'].includes(value?.emphasis))state.emphasis=value.emphasis;
+  if(profiles[state.layout].optional.includes('trip')&&value?.vehicle){
+   if(sizes.includes(value.vehicle.size)&&slots.includes(value.vehicle.slot))state.vehicle={size:value.vehicle.size,slot:value.vehicle.slot};
+  }
   return state;
  }
  function visibility(value){
@@ -53,7 +61,8 @@
    heights.push('minmax(250px,1fr)','minmax(54px,auto)');
    if(guide){rows.push('"guidance guidance"');heights.push('auto');}
    if(withTrip){rows.push('"trip trip"');heights.push('auto');}
-   const panel='minmax(138px,29%)',map='minmax(0,1fr)';
+   const width=state.emphasis==='map'?24:state.emphasis==='speed'?32:29;
+   const panel='minmax(138px,'+width+'%)',map='minmax(0,1fr)';
    return {columns:state.side==='end'?panel+' '+map:map+' '+panel,areas:rows.join(' '),tracks:heights.join(' ')};
   }
   rows.push('"navigation"','"companion"','"rail"');heights.push('minmax(max(320px,70svh),1fr)','minmax(52px,auto)','minmax(50px,auto)');
@@ -72,13 +81,20 @@
   const entire=id=>fill(id,columns);
   const push=(row,height)=>{rows.push(row);tracks.push(height)};
   const pair=(a,n,b)=>s.side==='start'?[...fill(a,n),...fill(b,columns-n)]:[...fill(b,columns-n),...fill(a,n)];
-  const map=['navigation','hybrid'].includes(s.layout),first=s.layout==='navigation'?3:s.layout==='digital'?3:2;
+  const map=['navigation','hybrid'].includes(s.layout);
+  const first=s.layout==='navigation'?(s.emphasis==='map'?4:3):s.layout==='digital'?3:s.emphasis==='map'?3:2;
   if(wide&&s.layout==='navigation'){
    // The map spans the stack instead of getting one short row above media.
-   push(pair('navigation',first,'cluster'),'minmax(100px,1fr)');
+   push(pair('navigation',first,'cluster'),s.emphasis==='speed'?'minmax(160px,1.35fr)':'minmax(100px,1fr)');
    for(const id of s.order){
     if(!s.cards[id]||(available&&!available.includes(id)))continue;
-    push(pair('navigation',first,id),'minmax('+ (id==='trip'?'44px':id==='media'?'88px':'104px') +',auto)');
+    const zone=columns-first;
+    const span=id==='trip'||s.sizes[id]!=='compact'?zone:Math.max(1,zone-1);
+    const pad=zone-span;
+    const tile=s.slots[id]==='end'?[...fill('.',pad),...fill(id,span)]:[...fill(id,span),...fill('.',pad)];
+    push(s.side==='start'?[...fill('navigation',first),...tile]:[...tile,...fill('navigation',first)],
+      'minmax('+ (id==='trip'?'44px':s.sizes[id]==='wide'?'120px':id==='media'?'88px':'104px') +',auto)');
+
    }
    return {columns:'repeat('+columns+',minmax(0,1fr))',areas:rows.map(r=>'"'+r.join(' ')+'"').join(' '),tracks:tracks.join(' ')};
   }
@@ -87,8 +103,8 @@
    push(map?pair('navigation',first,'cluster'):guide?pair('cluster',first,'guidance'):entire('cluster'),
     s.layout==='focus'?'minmax(140px,1fr)':fullVehicle?(short?'minmax(145px,1fr)':'minmax(254px,1fr)'):'minmax(112px,1fr)');
   }else{
-   if(map)push(entire('navigation'),'minmax(170px,1.45fr)');
-   push(entire('cluster'),s.layout==='navigation'?'minmax(96px,.55fr)':s.layout==='hybrid'?'minmax(112px,.8fr)':fullVehicle?(narrow?'minmax(238px,1.4fr)':'minmax(320px,1.4fr)'):'minmax(170px,1.4fr)');
+   if(map)push(entire('navigation'),s.emphasis==='map'?'minmax(220px,2fr)':'minmax(170px,1.45fr)');
+   push(entire('cluster'),s.emphasis==='speed'?'minmax(150px,1fr)':s.layout==='navigation'?'minmax(96px,.55fr)':s.layout==='hybrid'?'minmax(112px,.8fr)':fullVehicle?(narrow?'minmax(238px,1.4fr)':'minmax(320px,1.4fr)'):'minmax(170px,1.4fr)');
    if(fullVehicle)push(entire('vehicle'),'minmax(88px,auto)');
    if(!map&&guide)push(entire('guidance'),fullVehicle?'minmax(48px,auto)':'minmax(72px,.65fr)');
   }
@@ -100,11 +116,12 @@
   for(const id of secondary){
    const setting=id==='vehicle'?'trip':id;
    if(!s.cards[setting]||(available&&!available.includes(id)))continue;
-   let span=id==='vehicle'?Math.floor(columns/2):s.sizes[id]==='wide'?columns:s.sizes[id]==='medium'?Math.ceil(columns/2):1;
+   const size=id==='vehicle'?s.vehicle?.size:s.sizes[id];
+   let span=id==='vehicle'&&!size?Math.floor(columns/2):size==='wide'?columns:size==='medium'?Math.ceil(columns/2):1;
    // Keep touch targets readable on a narrow phone. The trip bar contains three controls.
    if(!wide&&id==='trip')span=columns;
    if(!wide&&['obd','media','maintenance','prayer','weather'].includes(id))span=tiny?columns:Math.max(span,Math.ceil(columns/2));
-   const pref=id==='vehicle'?'auto':s.slots[id],edge=pref==='start'?0:pref==='end'?columns-span:null;
+   const pref=id==='vehicle'?(s.vehicle?.slot||'auto'):s.slots[id],edge=pref==='start'?0:pref==='end'?columns-span:null;
    const empty=i=>row.slice(i,i+span).every(name=>name==='.');
    const find=()=>{for(let i=0;i<=columns-span;i++)if(empty(i))return i;return -1;};
    let at=edge??find();
@@ -122,7 +139,7 @@
   if(fresh.some(v=>v.kmh>0))return false;
   return fresh.some(v=>v.kmh===0)||(!active&&!unresolvedMotion);
  }
- if(typeof module==='object'&&module.exports)module.exports={profiles,preset,normalize,visibility,plan,editingAllowed};
+ if(typeof module==='object'&&module.exports)module.exports={profiles,preset,normalize,visibility,plan,editingAllowed,cardColors};
  const doc=root.document;
  if(!doc)return;
  let stage=null,selected='legacy',saved={},identitySaved={},oriented={},navActive=false,tripActive=false,unresolvedMotion=false;
@@ -142,11 +159,11 @@
  function getState(layout,orientation=physicalOrientation()){
   const pro=root.TablohAppearanceRuntime?.current('drive');
   const id=layout??(selected==='on-the-road'?selected:pro?.appearance.layout??selected);
-  const theme=pro?.appearance.theme, scoped=identityThemes.has(theme)&&id===pro?.appearance.layout;
+  const theme=pro?.appearance.theme, scoped=identityThemes.has(theme)&&(id===pro?.appearance.layout||id==='on-the-road');
   const base=(scoped?identitySaved[theme]?.[id]:null)||saved[id]||{layout:id};
   const override=oriented[scoped?theme:'legacy']?.[id]?.[orientation];
   // Only card arrangement and map side vary by orientation. Gauge ownership stays unchanged.
-  return normalize(override?{...base,order:override.order,cards:override.cards,sizes:override.sizes,slots:override.slots,side:override.side}:base);
+  return normalize(override?{...base,order:override.order,cards:override.cards,sizes:override.sizes,slots:override.slots,side:override.side,colors:override.colors,emphasis:override.emphasis,vehicle:override.vehicle}:base);
  }
  function canEdit(){
   return doc.body?.dataset.runtime==='drive'&&editingAllowed({hidden:doc.hidden,safety:doc.body.dataset.drivingSafety==='active',active:navActive||tripActive,unresolvedMotion,readings});
@@ -158,9 +175,15 @@
   doc.dispatchEvent(new root.CustomEvent(GUARD,{detail:{allowed}}));
  }
  const by=(command)=>stage?.querySelector(command);
+ function tone(node,color){
+  if(!node)return;
+  node.toggleAttribute('data-custom-card-tone',!!color);
+  if(color)node.style?.setProperty('--custom-card-tone',color);else node.style?.removeProperty('--custom-card-tone');
+ }
  function updateGeometry(){
   if(!stage)return;
   const state=getState();
+  for(const el of stage.querySelectorAll?.('[data-custom-card-tone]:not(.on-road-card,.on-road-speed)')||[])tone(el,null);
   if(state.layout==='legacy'){
    root.TablohDriveDeck?.mount(stage,null,null,false);
    stage.removeAttribute('data-pro-layout-stage');
@@ -176,6 +199,7 @@
    wideTrip:by('.precision-trip'),narrowTrip:by('.portrait-trip-bar'),
    vehicle:by('.auto-vehicle'),maintenance:by('[data-pro-zone=maintenance]'),prayer:by('[data-pro-zone=prayer]'),weather:by('[data-pro-zone=weather]')
   };
+  for(const [id,node] of Object.entries(nodes))tone(node,state.colors?.[id==='wideTrip'||id==='narrowTrip'?'trip':id]);
   const visible=visibility(state);
   function suppress(node,hide){if(node)node.toggleAttribute('data-pro-suppressed',hide);}
   for(const k of ['navigation','speed','media','obd','guidance','maintenance','prayer','weather'])suppress(nodes[k],!visible.includes(k)||(k==='speed'&&state.layout==='on-the-road'));
@@ -184,6 +208,7 @@
   for(const [kind,node] of [['media',nodes.media],['obd',nodes.obd],['trip',nodes.wideTrip],['trip',nodes.narrowTrip]])
    if(node)node.dataset.proCardSize=state.sizes[kind];
   for(const id of ['maintenance','prayer','weather'])if(nodes[id])nodes[id].dataset.proCardSize=state.sizes[id];
+  if(nodes.vehicle){if(state.vehicle)nodes.vehicle.dataset.proCardSize=state.vehicle.size;else nodes.vehicle.removeAttribute('data-pro-card-size');}
   stage.toggleAttribute('data-pro-has-portrait-trip',!!nodes.narrowTrip);
   const available=cardIds.filter(k=>k==='trip'?!!(nodes.wideTrip||nodes.narrowTrip):!!nodes[k]&&!nodes[k].hidden);
   if(nodes.vehicle&&!nodes.vehicle.hidden)available.push('vehicle');
@@ -196,7 +221,8 @@
    stage.style.setProperty('--pro-'+name+'-areas',template.areas);
    stage.style.setProperty('--pro-'+name+'-rows',template.tracks);
   }
-  const defaultHybrid=state.layout==='hybrid'&&JSON.stringify(state)===JSON.stringify(preset('hybrid'));
+  const {colors:unusedColors,...geometry}=state;
+  const defaultHybrid=state.layout==='hybrid'&&JSON.stringify(geometry)===JSON.stringify(preset('hybrid'));
   const autoGauge=root.TablohAppearanceRuntime?.current('drive')?.appearance.gauge==='theme';
   root.TablohDriveDeck?.mount(stage,nodes,theme,defaultHybrid,autoGauge);
   if(slotObserver){
@@ -223,7 +249,7 @@
  function persist(state,changeGauge=false,orientation=null){
   if(!canEdit()||!stage)return false;
   const R=root.TablohAppearanceRuntime,active=R?.current('drive'),theme=active?.appearance.theme;
-  const scoped=identityThemes.has(theme)&&active.appearance.layout===state.layout&&state.layout!=='on-the-road';
+  const scoped=identityThemes.has(theme)&&(active.appearance.layout===state.layout||state.layout==='on-the-road');
   const scope=scoped?theme:'legacy',layout=state.layout;
   const base=orientation?normalize({...getState(layout,null),...(changeGauge?{gauge:state.gauge}:{})}):state;
   const next=scoped?saved:{...saved,[layout]:base},nextIdentities=scoped?{...identitySaved,[theme]:{...identitySaved[theme],[layout]:base}}:identitySaved;
@@ -252,7 +278,7 @@
   if(orientation!==null&&!orientations.has(orientation))return false;
   const previous=getState(patch.layout,orientation);
   return persist(normalize({...previous,...patch,cards:{...previous.cards,...patch.cards},sizes:{...previous.sizes,...patch.sizes},
-   slots:{...previous.slots,...patch.slots}}),patch.gaugeEdited===true,orientation);
+   slots:{...previous.slots,...patch.slots},colors:patch.colors??previous.colors}),patch.gaugeEdited===true,orientation);
  }
  function reset(){return persist(preset(getState().layout));}
  root.TablohCockpitLayout=Object.freeze({profiles,gauges,sizes,slots,preset,getState,update,reset,canEdit,visibility,plan});

@@ -132,7 +132,14 @@ function build(){
 }
 doc.addEventListener('tabloh-pro-layout-changed',event=>{
  if(event.detail?.layout!=='on-the-road'){mounted=false;watchOwner();render();return}
- if(doc.body.dataset.runtime==='drive'&&build()){mounted=true;choose(selected)}
+ if(doc.body.dataset.runtime==='drive'&&build()){
+  for(const [node,color] of [[card,event.detail?.colors?.companion],[chip,event.detail?.colors?.speed]]){
+   const tint=typeof color==='string'&&/^#[0-9a-f]{6}$/i.test(color);
+   node.toggleAttribute('data-custom-card-tone',tint);
+   if(tint)node.style.setProperty('--custom-card-tone',color);else node.style.removeProperty('--custom-card-tone');
+  }
+  mounted=true;choose(selected);
+ }
 });
 root.addEventListener('tabloh-speed',event=>{
  root.clearTimeout(expire);speed=doc.hidden?null:safeSpeed(event.detail);
