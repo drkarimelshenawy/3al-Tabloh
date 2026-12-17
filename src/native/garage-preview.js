@@ -85,8 +85,8 @@ function url(file){
 function bind(img,file){
  const token={};requested.set(img,token);
  if(!file){img.removeAttribute('src');return;}
- return url(file).then(src=>{if(requested.get(img)===token)img.src=src;},()=>{
-  if(requested.get(img)===token){img.removeAttribute('src');img.dispatchEvent(new Event('error'));}
+ return url(file).then(src=>{if(requested.get(img)===token&&!img.hasAttribute('data-original-artwork'))img.src=src;},()=>{
+  if(requested.get(img)===token&&!img.hasAttribute('data-original-artwork')){img.removeAttribute('src');img.dispatchEvent(new Event('error'));}
  });
 }
 function include(node){

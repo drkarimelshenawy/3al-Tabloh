@@ -40,11 +40,14 @@
  }
  function clear(){root.localStorage.removeItem(KEY)}
  const displayed=new Map();
+ // Save the element's own fallback; a photo-less Garage slot starts with no src.
+ const restoreSrc=(img,value)=>value==null?img.removeAttribute('src'):img.setAttribute('src',value);
+ const inlineSelector='.vehicle-card-media > .vehicle-photo:is(.default-car,.gj-vehicle-render) > img';
  function restore(img){
   const entry=displayed.get(img);if(!entry)return;
   displayed.delete(img);
   if(entry.blobUrl&&img.getAttribute('src')===entry.blobUrl){
-   img.setAttribute('src',entry.src);img.alt=entry.alt;delete img.dataset.optionalGarageImage;
+   restoreSrc(img,entry.src);img.alt=entry.alt;delete img.dataset.optionalGarageImage;
   }
   if(entry.blobUrl)root.URL.revokeObjectURL(entry.blobUrl);
  }
@@ -71,21 +74,24 @@
  let originalGeneration=0;
  async function renderOriginals(host){
   const library=root.TablohModels,api=root.TablohActiveVehicle;
-  if(!library?.preview||!api)return;
+  if(!library?.preview||!api)return new Set();
   const generation=++originalGeneration;
   let db,vehicles;
-  try{db=await api.open();({vehicles}=await api.list(db))}catch{return}finally{db?.close()}
-  if(generation!==originalGeneration||!Array.isArray(vehicles))return;
+  try{db=await api.open();({vehicles}=await api.list(db))}catch{return new Set()}finally{db?.close()}
+  if(generation!==originalGeneration)return null;
+  const matchingIds=new Set();
+  if(!Array.isArray(vehicles))return matchingIds;
   for(const card of host.querySelectorAll('.tabloh-garage-bay')){
    const id=card.querySelector('button[data-view]')?.dataset.view;
    const v=vehicles.find(row=>row.id===id);
-   const img=card.querySelector('.vehicle-card-media > .vehicle-photo.default-car > img');
+   const img=card.querySelector(inlineSelector);
    if(!img)continue;
+   const match=v&&!v.photoData&&library.artwork(v);
+   if(match){matchingIds.add(id);restore(img);}
    const prior=originals.get(img);
-   const match=v&&!v.photoData&&library.artwork(v)&&selection()?.vehicleId!==id;
    const key=match?JSON.stringify([id,v.make,v.model,v.year,library.paintColor(v),ar()]):null;
    if(prior&&prior.key===key)continue;
-   if(prior){if(prior.applied&&img.src===prior.applied){img.setAttribute('src',prior.src);img.alt=prior.alt;img.title=prior.title;delete img.dataset.originalArtwork}originals.delete(img)}
+   if(prior){if(prior.applied&&img.src===prior.applied){restoreSrc(img,prior.src);img.alt=prior.alt;img.title=prior.title;delete img.dataset.originalArtwork}originals.delete(img)}
    if(!key)continue;
    const entry={key,src:img.getAttribute('src'),alt:img.alt,title:img.title,applied:null};
    originals.set(img,entry);
@@ -94,18 +100,20 @@
      const p=await library.preview(v,{ar:ar()});
      if(!p||p.source!=='original'){if(originals.get(img)===entry)originals.delete(img);return}
      const probe=new root.Image();probe.src=p.src;await probe.decode();
-     if(!img.isConnected||originals.get(img)!==entry||card.querySelector('button[data-view]')?.dataset.view!==id||selection()?.vehicleId===id||card.querySelector('.vehicle-card-media > .vehicle-photo.default-car > img')!==img)return;
-     entry.applied=p.src;img.src=p.src;img.alt=p.label;img.title=p.label;img.dataset.originalArtwork=p.item;
+     if(!img.isConnected||originals.get(img)!==entry||card.querySelector('button[data-view]')?.dataset.view!==id||card.querySelector(inlineSelector)!==img)return;
+     const label=[v.make,v.model,v.year].filter(Boolean).join(' ');
+     entry.applied=p.src;img.src=p.src;img.alt=label;img.title=label;img.dataset.originalArtwork=p.item;
     }catch{if(originals.get(img)===entry)originals.delete(img)}
    })()
   }
+  return matchingIds;
  }
- function renderGarage(host=root.document){
-  root.TablohModels?.decorate(host);
-  void renderOriginals(host);
+ async function renderGarage(host=root.document){
+  // The production card has only its own View/Edit/Set current actions.
   const selected=selection();
   for(const [img,e] of displayed)if(!img.isConnected||e.vehicleId!==selected?.vehicleId)restore(img);
-  if(!sameSecureOrigin||!selected)return;
+  const matchingIds=await renderOriginals(host);
+  if(!sameSecureOrigin||!selected||!matchingIds||matchingIds.has(selected.vehicleId)||selection()?.vehicleId!==selected.vehicleId)return;
   for(const card of host.querySelectorAll('.tabloh-garage-bay')){
    const img=card.querySelector('.vehicle-card-media > .vehicle-photo.default-car > img');
    if(img&&card.querySelector('button[data-view]')?.dataset.view===selected.vehicleId)void applyTo(img,selected.vehicleId);

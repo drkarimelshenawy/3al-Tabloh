@@ -193,3 +193,20 @@
 .global-menu .tabloh-line-icon,.head-bell .tabloh-line-icon{width:25px;height:25px}
 .drawer-disclosure .tabloh-line-icon{width:17px;height:17px}
 :root[dir=rtl] .drawer-disclosure .tabloh-line-icon{transform:scaleX(-1)}
+
+/* Garage displays one image in the parking bay, never an extra demo preview. */
+.tabloh-garage-bay .garage-photo-slot > img:not([data-original-artwork]):not([data-optional-garage-image]){display:none!important}
+.tabloh-garage-bay .garage-photo-slot > .garage-photo-placeholder{
+ position:absolute;inset:13% 15% auto;width:70%;height:61%;color:#e2eef6;
+ filter:drop-shadow(0 2px 3px #0d1a2c8c);pointer-events:none;
+}
+.tabloh-garage-bay .garage-photo-slot:has(>img:is([data-original-artwork],[data-optional-garage-image]))>.garage-photo-placeholder{display:none!important}
+.tabloh-garage-bay .vehicle-card-media:has(img[data-original-artwork]) img[data-original-artwork]{object-fit:contain}
+.tabloh-garage-bay .gj-vehicle-render:has(>img[data-original-artwork])>small{display:none!important}
+.tabloh-garage-bay .garage-photo-illustration{
+ display:none;position:absolute;inset:auto 5px 42px auto;padding:4px 7px;border-radius:7px;
+ color:#f8fbff;background:#14293b;font-size:11px;pointer-events:none;
+}
+.tabloh-garage-bay .garage-photo-slot:has(>img[data-optional-garage-image])>.garage-photo-illustration{display:block}
+#app .tabloh-bay-media>.tabloh-garage-photo{min-height:44px;max-width:calc(100% - 8px);inset-block-end:2px!important;white-space:normal}
+#app .tabloh-bay-media:has(img[data-original-artwork])>button[data-garage-photo]{display:none!important}
