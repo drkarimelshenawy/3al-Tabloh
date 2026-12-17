@@ -18,7 +18,9 @@ test('Android About contains only customer information, verified update entry an
  assert.match(html,/header-logo\.webp/);assert.match(html,/ka-dark\.webp/);assert.match(html,/ka-light\.webp/);
  assert.match(html,/#\/settings\/install\?from=about/);assert.match(html,/التحقق من وجود تحديثات/);
  assert.ok(html.indexOf('settings-about-version')<html.indexOf('settings-about-update'));
+ assert.ok(html.indexOf('settings-about-update')<html.indexOf('about-tagline'));
  assert.ok(html.indexOf('settings-about-update')<html.indexOf('settings-about-credit'));
+ assert.match(html,/class="settings-about-links" role="navigation"/);
  assert.match(html,/data-appcore-update/);
  assert.match(source,/if\(approved\)showRelease\(approved\);else if\(appCoreUpdateTask&&ongoing\(appCoreUpdateTask\.status\)\)showRelease\(appCoreUpdateTask\.release\);else void check\(\)/);
  const boot=read('src/app/09-reports-and-boot.part');

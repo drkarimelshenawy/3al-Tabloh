@@ -444,19 +444,21 @@ async function settingsTablohChat(){
 function settingsAbout(){
  const native=window.TablohNativeApp===true;
  const rows=[
+  ['mailto:AppCore.web@gmail.com',T('الدعم والتواصل','Support and contact')],
   ['privacy/',T('سياسة الخصوصية','Privacy policy')],
-  ['terms/',T('شروط الاستخدام','Terms of service')],
-  ['mailto:AppCore.web@gmail.com',T('الدعم والتواصل','Support and contact')]
+  ['terms/',T('شروط الاستخدام','Terms of service')]
  ];
  settingsBack(T('حول التطبيق','About'),`<section class="settings-about" aria-label="${T('معلومات التطبيق','App information')}">
  <header class="settings-about-hero">
   <h2 class="about-wordmark"><img src="assets/studio/header-logo.webp" width="720" height="240" alt="${T('عَ التابلوه','3al-Tabloh')}"></h2>
   <p class="about-subtitle">${T('مساعدك على الطريق','Your driving companion')}</p>
  </header>
- <span class="settings-about-version">${T('الإصدار','Version')} <bdi>${esc(APP_VERSION)}</bdi></span>
+ <div class="settings-about-meta" role="group" aria-label="${T('الإصدار والتحديث','Version and updates')}">
+  <span class="settings-about-version">${T('الإصدار','Version')} <bdi>${esc(APP_VERSION)}</bdi></span>
+  ${native?`<a href="#/settings/install?from=about" data-appcore-update class="settings-about-update">${T('التحقق من وجود تحديثات','Check for updates')}</a>`:''}
+ </div>
  <p class="about-tagline">${T('عربيتك. صيانتها. مشاويرك.','Your vehicle. Its maintenance. Your trips.')}</p>
  <p class="about-description">${T('تابع الصيانة والمصروفات والرحلات، وخلّي أدوات القيادة في مكان واحد.','Track maintenance, expenses and trips, and keep your driving tools in one place.')}</p>
- ${native?`<a href="#/settings/install?from=about" data-appcore-update class="settings-about-update">${T('التحقق من وجود تحديثات','Check for updates')}</a>`:''}
  <section class="settings-about-credit" aria-labelledby="aboutDeveloper">
   <h3 id="aboutDeveloper">${T('تطوير','Developed by')}</h3>
   <div class="about-developer-art" aria-hidden="true">
@@ -466,7 +468,7 @@ function settingsAbout(){
   <strong dir="ltr">K.A</strong>
   <small>${T('© 2026 K.A · جميع الحقوق محفوظة.','© 2026 K.A · All rights reserved.')}</small>
  </section>
- <nav class="settings-about-links" aria-label="${T('روابط التطبيق','App links')}">${rows.map(([href,label])=>`<a href="${href}" ${href==='privacy/'||href==='terms/'?'data-legal-link':''}>${label}</a>`).join('')}</nav>
+ <div class="settings-about-links" role="navigation" aria-label="${T('روابط التطبيق','App links')}">${rows.map(([href,label])=>`<a href="${href}" ${href==='privacy/'||href==='terms/'?'data-legal-link':''}>${label}</a>`).join('')}</div>
  </section>`);
  bindLegalLinks();
 }

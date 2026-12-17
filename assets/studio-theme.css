@@ -675,3 +675,9 @@ html[dir=ltr] #app .pg7-vehicle .tabloh-bay-info .vehicle-name-row{direction:ltr
 .chat-settings-clean #chatDeviceOutput{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
 .chat-settings-clean #chatDeviceOutput:empty,.chat-settings-clean #chatAutoState:empty{display:none}
 .chat-settings-clean button:disabled,.privacy-settings-clean button:disabled{opacity:.56;cursor:default}
+
+/* About keeps its artwork and credit; only the practical links are regrouped. */
+.settings-about .settings-about-meta{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:6px 9px;width:100%}
+.settings-about .settings-about-meta .settings-about-update{width:auto;min-height:44px;padding:6px 12px;font-size:.84rem}
+.settings-about .settings-about-links{width:fit-content;max-width:100%;padding-inline:9px;gap:0 12px;border:1px solid var(--info-border);border-radius:13px;background:var(--info-surface)}
+.settings-about .settings-about-links a{color:var(--info-text);padding-inline:1px}
