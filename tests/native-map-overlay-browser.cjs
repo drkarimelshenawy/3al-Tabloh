@@ -9,7 +9,7 @@ assert.ok(start>=0&&end>start);
  try{
   for(const mode of ['drive','autohome'])for(const viewport of [{width:390,height:844},{width:873,height:403}]){
    await page.setViewportSize(viewport);
-   await page.setContent(`<html lang="ar" dir="rtl"><style>#navigationPanel[open]{position:fixed;inset:0}</style><body class="precision-ui" data-runtime="${mode}" style="margin:0;background:#132434;color:white"><main id="cockpit"><div class="auto-stage"><div class="auto-nav"><div class="nav-compass" style="position:absolute;inset:20% 4%;background:#567"></div></div></div><details id="navigationPanel" class="runtime-menu"><div id="mapBox" style="position:absolute;inset:0"></div></details><details id="driveLauncherPanel" class="runtime-menu" style="position:fixed;inset:8px;background:#f6ecd5;color:#222;padding:15px"><summary>إعدادات Drive Mode</summary><h2>تصميم الشاشة</h2><p>المركبة والجراج</p><p>الخريطة والتوجيه</p><p>السرعة والاتصال</p></details></main><dialog id="navSettingsDialog">إعدادات الملاحة</dialog></body></html>`);
+   await page.setContent(`<html lang="ar" dir="rtl"><style>#navigationPanel[open]{position:fixed;inset:0}</style><body class="precision-ui" data-runtime="${mode}" style="margin:0;background:#132434;color:white"><main id="cockpit"><header id="unifiedStatusBar" style="position:fixed;top:0;left:0;width:100%;height:54px">الحالة</header><div class="auto-stage" style="position:fixed;inset:45px 0 55px"><div class="auto-nav" style="position:absolute;inset:0"><div class="nav-compass" style="position:absolute;inset:-28px 4% -28px;background:#567"></div></div></div><details id="navigationPanel" class="runtime-menu"><div id="mapBox" style="position:absolute;inset:0"></div></details><details id="driveLauncherPanel" class="runtime-menu" style="position:fixed;inset:8px;background:#f6ecd5;color:#222;padding:15px"><summary>إعدادات Drive Mode</summary><h2>تصميم الشاشة</h2><p>المركبة والجراج</p><p>الخريطة والتوجيه</p><p>السرعة والاتصال</p></details></main><dialog id="navSettingsDialog">إعدادات الملاحة</dialog></body></html>`);
    await page.evaluate(source=>{
     const root=window,doc=document,panel=doc.getElementById('navigationPanel'),settingsDialog=doc.getElementById('navSettingsDialog'),mapBox=doc.getElementById('mapBox');
     let nativeMap,standby=false,liveCard=true,routeChoicesOpen=false,preferredMapStyle='liberty',viewMapPack=null,displayedTripPack=null,automaticGovernorate=null,offlineMode=false,destination=null,startPoint=null,latestHeading=0,chosenMarker='horizon';
@@ -24,10 +24,22 @@ assert.ok(start>=0&&end>start);
     eval(source+';nativeMap=showNativeMap({});');nativeMap.layout();window.nativeMap=nativeMap;
    },src.slice(start,end));
    const surface=page.locator('#native-surface');await surface.waitFor({state:'visible'});
+   if(mode==='drive'){
+    const rect=await surface.boundingBox();assert.ok(rect.y>=54&&rect.y+rect.height<=viewport.height-55);
+    await page.evaluate(()=>document.querySelector('.auto-stage').dataset.deck='trip');
+    await surface.waitFor({state:'hidden'});
+    await page.evaluate(()=>window.nativeMap.layout());assert.equal(await surface.isVisible(),false);
+    await page.evaluate(()=>document.querySelector('.auto-stage').dataset.deck='navigation');
+    await surface.waitFor({state:'visible'});
+    await page.evaluate(()=>document.querySelector('.auto-nav').setAttribute('data-deck-off',''));
+    await surface.waitFor({state:'hidden'});
+    await page.evaluate(()=>document.querySelector('.auto-nav').removeAttribute('data-deck-off'));
+    await surface.waitFor({state:'visible'});
+   }
    for(const theme of ['titanium','neon-pulse','crystal','egyptian-gt','horizon-touring']){
     await page.evaluate(t=>document.body.dataset.p7Theme=t,theme);
     for(const expanded of [false,true]){
-     await page.evaluate(open=>{document.getElementById('navigationPanel').open=open;window.nativeMap.layout()},expanded);
+     await page.evaluate(open=>{document.getElementById('navigationPanel').open=open;document.getElementById('navigationPanel').classList.toggle('tabloh-map-expanded',open);window.nativeMap.layout()},expanded);
      await surface.waitFor({state:'visible'});
      await page.evaluate(()=>document.getElementById('driveLauncherPanel').open=true);await surface.waitFor({state:'hidden'});
      if(theme==='titanium'&&!expanded)await page.screenshot({path:'/tmp/native-map-menu-'+mode+'-'+viewport.width+'.png'});

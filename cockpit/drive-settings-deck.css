@@ -140,3 +140,12 @@ body.precision-ui[data-runtime] .auto-stage .cockpit-v4-map-card{
  border:1px solid var(--cm-line,#3e5b70);border-radius:10px;min-block-size:48px;background:var(--cm-control,#142b3d);
 }
 #driveLauncherPanel .live-search{inline-size:100%;min-inline-size:0;min-block-size:44px;box-sizing:border-box}
+
+/* Long Arabic subtitles determine the category height; theme button sizes don't. */
+body.precision-ui[data-runtime] #driveLauncherPanel .settings-deck-shell .settings-deck-item{
+ height:auto!important;block-size:auto!important;max-height:none!important;max-block-size:none!important;
+ box-sizing:border-box;grid-auto-rows:auto;align-content:center;
+}
+#driveLauncherPanel .settings-deck-copy :is(strong,small){
+ white-space:normal;overflow-wrap:anywhere;max-inline-size:100%;margin:0;
+}

@@ -13,12 +13,17 @@ function apps(raw,max=2000){
  return out;
 }
 function normalize(raw){return {position:positions.includes(raw?.position)?raw.position:'bottom',music:validPackage(raw?.music)?raw.music:'',musicLabel:typeof raw?.musicLabel==='string'?raw.musicLabel.trim().slice(0,100):'',apps:apps(raw?.apps,10)}}
+function mergeLegacyFavorites(saved,favorites,order){
+ const pins=apps(favorites,32),byId=new Map(pins.map(pin=>['app:'+pin.packageName,pin]));
+ const ranked=(Array.isArray(order)?order:[]).map(id=>byId.get(id)).filter(Boolean);
+ return normalize({...saved,apps:[...apps(saved?.apps,10),...ranked,...pins]});
+}
 function connectionIcon(state){
  if(state==='wifi'||state==='noInternet')return 'wifi';
  if(state==='cellular'||state==='cellularNoInternet')return 'cellular';
  return 'internet';
 }
-if(typeof module==='object'&&module.exports)module.exports={key,normalize,validPackage,connectionIcon};
+if(typeof module==='object'&&module.exports)module.exports={key,normalize,validPackage,mergeLegacyFavorites,connectionIcon};
 const d=root.document;if(!d)return;
 const icons={
  settings:'M4 6h16M4 12h16M4 18h16M8 4v4m8 2v4m-6 2v4',
@@ -120,14 +125,25 @@ function init(){
  let state=normalize(null),token=0,view='manage',currentItems=[],readout={},drag=null,iconCache=new Map();
  try{
   const stored=root.localStorage.getItem(key(mode));
-  state=normalize(stored?JSON.parse(stored):drive?{music:JSON.parse(root.localStorage.getItem('3al-tabloh:smart-media:v1')||'{}')?.defaultApp}:null);
+  const raw=stored?JSON.parse(stored):null;
+  state=normalize(raw|| (drive?{music:JSON.parse(root.localStorage.getItem('3al-tabloh:smart-media:v1')||'{}')?.defaultApp}:null));
+  if(mode==='autohome'&&!raw?.legacyFavoritesImported){
+   const read=(k)=>{try{return JSON.parse(root.localStorage.getItem(k)||'[]')}catch{return []}};
+   state=mergeLegacyFavorites(state,read('3al-tabloh:drive:favorites:v1'),read('3al-tabloh:autohome:favorite-order:v1'));
+   root.localStorage.setItem(key(mode),JSON.stringify({...state,legacyFavoritesImported:true}));
+  }
  }catch{}
  const persist=next=>{
   if(!parked())return false;
   const saved=normalize(next);
-  try{root.localStorage.setItem(key(mode),JSON.stringify(saved))}catch{tell(t('تعذّر حفظ الشريط.','Could not save dock.'));return false}
+  try{root.localStorage.setItem(key(mode),JSON.stringify(mode==='autohome'?{...saved,legacyFavoritesImported:true}:saved))}catch{tell(t('تعذّر حفظ الشريط.','Could not save dock.'));return false}
   state=saved;render();d.dispatchEvent(new Event('tabloh-unified-dock-changed'));return true;
  };
+ if(mode==='autohome')root.addEventListener('tabloh-favorite',e=>{
+  const app=apps([e.detail],1)[0];
+  if(app&&allowed(app.packageName)&&state.apps.length<10&&!state.apps.some(x=>x.packageName===app.packageName))
+   persist({...state,apps:[...state.apps,app]});
+ });
  const launch=async(id,trigger)=>{
   if(!safety()||!allowed(id))return;
   try{const api=plugin();if(!api)throw Error();await api.launchApp({packageName:id})}

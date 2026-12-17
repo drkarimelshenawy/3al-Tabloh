@@ -101,8 +101,8 @@
    }
    const count=cards.length,areas=['"'+fill('navigation',count).join(' ')+'"','"'+cards.join(' ')+'"'];
    const height=s.emphasis==='speed'?164:s.emphasis==='map'?120:138;
-   const heights=['minmax(220px,1fr)','minmax('+height+'px,auto)'];
-   for(const id of extra){areas.push('"'+fill(id,count).join(' ')+'"');heights.push('minmax('+({compact:68,medium:100,wide:128}[s.sizes[id]])+'px,auto)')}
+   const heights=['minmax(0,'+(s.emphasis==='speed'?1.08:1.35)+'fr)','minmax(0,'+(height/138)+'fr)'];
+   for(const id of extra){areas.push('"'+fill(id,count).join(' ')+'"');heights.push('minmax(0,'+({compact:.34,medium:.46,wide:.58}[s.sizes[id]])+'fr)')}
    const widths=cards.map(id=>'minmax(0,'+(id==='cluster'?(s.emphasis==='speed'?1.35:1):{compact:.82,medium:1.15,wide:1.55}[s.sizes[id]])+'fr)');
    return {columns:widths.join(' '),areas:areas.join(' '),tracks:heights.join(' ')};
   }
@@ -140,14 +140,14 @@
    push(map?pair('navigation',first,'cluster'):guide?pair('cluster',first,'guidance'):entire('cluster'),
     s.layout==='focus'?'minmax(140px,1fr)':fullVehicle?(short?'minmax(145px,1fr)':'minmax(254px,1fr)'):'minmax(112px,1fr)');
   }else{
-   if(map)push(entire('navigation'),['obsidian','silver-light','titanium-metal'].includes(s.layout)?(s.emphasis==='speed'?'minmax(200px,1fr)':'minmax(max(230px,54svh),1fr)'):s.emphasis==='map'?'minmax(220px,2fr)':'minmax(170px,1.45fr)');
-   push(entire('cluster'),s.emphasis==='speed'?'minmax(150px,1fr)':s.layout==='navigation'?'minmax(96px,.55fr)':s.layout==='hybrid'?'minmax(112px,.8fr)':fullVehicle?(narrow?'minmax(238px,1.4fr)':'minmax(320px,1.4fr)'):'minmax(170px,1.4fr)');
+   if(map)push(entire('navigation'),s.layout==='titanium-metal'?(s.emphasis==='speed'?'minmax(0,1.75fr)':'minmax(0,2.8fr)'):['obsidian','silver-light'].includes(s.layout)?(s.emphasis==='speed'?'minmax(200px,1fr)':'minmax(max(230px,54svh),1fr)'):s.emphasis==='map'?'minmax(220px,2fr)':'minmax(170px,1.45fr)');
+   push(entire('cluster'),s.layout==='titanium-metal'?(s.emphasis==='speed'?'minmax(0,1.6fr)':'minmax(0,1fr)'):s.emphasis==='speed'?'minmax(150px,1fr)':s.layout==='navigation'?'minmax(96px,.55fr)':s.layout==='hybrid'?'minmax(112px,.8fr)':fullVehicle?(narrow?'minmax(238px,1.4fr)':'minmax(320px,1.4fr)'):'minmax(170px,1.4fr)');
    if(fullVehicle)push(entire('vehicle'),'minmax(88px,auto)');
    if(!map&&guide)push(entire('guidance'),fullVehicle?'minmax(48px,auto)':'minmax(72px,.65fr)');
   }
   if(wide&&fullVehicle)push(entire('vehicle'),'minmax(78px,auto)');
   let row=entire('.'),capacity=0;
-  const flush=()=>{if(capacity)push(row,'minmax(max-content,auto)');row=entire('.');capacity=0};
+  const flush=()=>{if(capacity)push(row,s.layout==='titanium-metal'?(row.includes('trip')?'minmax(44px,.45fr)':'minmax(0,.48fr)'):'minmax(max-content,auto)');row=entire('.');capacity=0};
   const secondary=wide&&!fullVehicle&&available?.includes('vehicle')&&['digital','hybrid'].includes(s.layout)
    ?s.order.flatMap(id=>id==='trip'?['trip','vehicle']:[id]):s.order;
   for(const id of secondary){

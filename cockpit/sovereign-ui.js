@@ -141,7 +141,7 @@ document.addEventListener('DOMContentLoaded',()=>queueMicrotask(()=>{
  function draw(){
   if(mode!=='autohome')return;
   const items=entries().slice(0,24);
-  box.hidden=!items.length;
+  box.hidden=doc.body.dataset.unifiedChrome==='true'||!items.length;
   edit.hidden=!items.length;
   const offset=list.scrollLeft;
   list.replaceChildren();
@@ -172,6 +172,7 @@ document.addEventListener('DOMContentLoaded',()=>queueMicrotask(()=>{
   }
   list.scrollLeft=offset;
  }
+ doc.addEventListener('tabloh-unified-dock-changed',()=>{if(mode==='autohome'&&doc.body.dataset.unifiedChrome==='true')box.hidden=true});
  root.addEventListener('storage',event=>{if(event.key===FAVORITES_KEY){favorites=readFavorites();draw()}});
  doc.getElementById('driveAppsPanel')?.addEventListener('toggle',e=>{
   if(e.currentTarget.open){favorites=readFavorites();draw()}

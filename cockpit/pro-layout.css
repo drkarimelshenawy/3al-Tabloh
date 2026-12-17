@@ -103,3 +103,24 @@ body.precision-ui[data-runtime="drive"][data-pro-layout] .auto-stage>.pro-drive-
  min-inline-size:0;min-block-size:104px;overflow:hidden;align-self:stretch
 }
 body.precision-ui[data-runtime="drive"][data-pro-layout] .auto-stage>.pro-drive-optional[data-pro-card-size=wide]{min-block-size:138px}
+
+/* Titanium's dashboard is fixed. Only card details and settings can scroll. */
+body.sovereign-ui.precision-ui[data-runtime=drive][data-pro-layout=titanium-metal] #cockpit.automotive{
+ min-block-size:0;max-block-size:100dvh;overflow:clip!important;
+}
+body.sovereign-ui.precision-ui[data-runtime=drive][data-pro-layout=titanium-metal] #cockpit>.auto-stage[data-pro-layout-stage]{
+ min-block-size:0;overflow:clip!important;overscroll-behavior:none;
+}
+body.sovereign-ui.precision-ui[data-runtime=drive][data-pro-layout=titanium-metal] #cockpit>.auto-stage[data-pro-layout-stage]>:is(.auto-cluster,.auto-nav,.auto-media,.pro-drive-optional,.pro-drive-obd,.portrait-trip-bar,.precision-trip){
+ box-sizing:border-box;min-block-size:0!important;min-inline-size:0;max-block-size:100%;
+ overflow:hidden;overflow-wrap:anywhere;
+}
+body.sovereign-ui.precision-ui[data-runtime=drive][data-pro-layout=titanium-metal] #cockpit>.auto-stage[data-pro-layout-stage]>:is(.pro-drive-optional,.pro-drive-obd){
+ overflow:auto;overscroll-behavior:contain;
+}
+@media(orientation:landscape) and (max-height:440px){
+ body.sovereign-ui.precision-ui[data-runtime=drive][data-pro-layout=titanium-metal] #cockpit .pro-drive-obd{padding:5px 8px!important}
+ body.sovereign-ui.precision-ui[data-runtime=drive][data-pro-layout=titanium-metal] #cockpit .pro-drive-obd :is(h2,p,dt,dd){font-size:clamp(.65rem,1.8vw,.85rem)!important;line-height:1.16;margin-block:0}
+ body.sovereign-ui.precision-ui[data-runtime=drive][data-pro-layout=titanium-metal] #cockpit .pro-drive-obd dl{margin-block:3px 0;gap:3px}
+ body.sovereign-ui.precision-ui[data-runtime=drive][data-pro-layout=titanium-metal] #cockpit .pro-drive-obd dl>div{padding:2px 4px}
+}

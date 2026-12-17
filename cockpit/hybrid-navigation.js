@@ -1355,6 +1355,7 @@
     root.removeEventListener('scroll',resizeMap,true);
     root.removeEventListener('resize',resizeMap);
     root.visualViewport?.removeEventListener('resize',resizeMap);
+    root.visualViewport?.removeEventListener('scroll',resizeMap);
     void send('dispose');
    }
    // Android renders this surface above the WebView, outside CSS stacking.
@@ -1373,7 +1374,13 @@
     if(disposed||doc.hidden||standby){hide();return;}
     const compact=!mapIsVisible();
     const slot=compact&&liveCard&&!panel.open&&compactLayoutAllowed()?doc.querySelector('.precision-ui .nav-compass'):compact?null:mapBox;
-    if(!slot){hide();return;}
+    const drive=doc.body.dataset.runtime==='drive';
+    const expanded=!!(panel.open&&panel.classList.contains('tabloh-map-expanded'));
+    const stageBounds=drive&&!expanded?doc.querySelector('#cockpit > .auto-stage'):null;
+    const deck=stageBounds?.dataset.deck;
+    if(!slot||!slot.getClientRects().length||(deck&&deck!=='navigation')||
+      slot.closest('[hidden],[data-deck-off],[data-pro-suppressed]')||
+      root.getComputedStyle(slot).visibility!=='visible'){hide();return;}
     let r=slot.getBoundingClientRect();const clip=compact?r:panel.getBoundingClientRect();
     if(compact){
      const toolbar=slot.closest('.auto-nav')?.querySelector('.navigation-tools')?.getBoundingClientRect();
@@ -1416,8 +1423,17 @@
      const list=alternatives.getBoundingClientRect();
      if(list.width>0&&list.height>0)r={left:r.left,top:r.top,right:root.innerWidth>=580&&root.innerWidth>root.innerHeight?Math.min(r.right,list.left-6):r.right,bottom:root.innerWidth>=580&&root.innerWidth>root.innerHeight?r.bottom:Math.min(r.bottom,list.top-6)};
     }
-    const data={compact,arabic:!en,left:Math.max(0,clip.left,r.left),right:Math.min(root.innerWidth,clip.right,r.right),
-     top:Math.max(0,clip.top,r.top),bottom:Math.min(root.visualViewport?.height||root.innerHeight,clip.bottom,r.bottom),
+    // Android's native MapView sits above the WebView; CSS clipping is not enough.
+    const stageRect=stageBounds?.getBoundingClientRect();
+    const navCard=drive&&!expanded?slot.closest('.auto-nav')?.getBoundingClientRect():null;
+    const header=drive&&!expanded?doc.querySelector('#unifiedStatusBar')?.getBoundingClientRect():null;
+    const rail=stageBounds?.querySelector('.deck-switch')?.getBoundingClientRect();
+    const viewport=root.visualViewport;
+    const data={compact,arabic:!en,
+     left:Math.max(viewport?.offsetLeft||0,clip.left,r.left,stageRect?.left??-Infinity,navCard?.left??-Infinity),
+     right:Math.min(Number.isFinite(viewport?.width)?(viewport.offsetLeft||0)+viewport.width:root.innerWidth,clip.right,r.right,stageRect?.right??Infinity,navCard?.right??Infinity),
+     top:Math.max(viewport?.offsetTop||0,clip.top,r.top,stageRect?.top??-Infinity,navCard?.top??-Infinity,header?.height?header.bottom:0),
+     bottom:Math.min(Number.isFinite(viewport?.height)?(viewport.offsetTop||0)+viewport.height:root.innerHeight,clip.bottom,r.bottom,stageRect?.bottom??Infinity,navCard?.bottom??Infinity,rail?.height?rail.top:Infinity),
      viewportWidth:root.innerWidth,showBuildings:perspectiveMode==='buildings',onlineStyle:preferredMapStyle,dark:trialTheme()==='dark',cockpitPalette:cockpitPalette(),tripPackageId:(viewMapPack||displayedTripPack||automaticGovernorate)?.id||'',
      tripPackageProfile:(viewMapPack||displayedTripPack||automaticGovernorate)?.profile||'',mode:!!(viewMapPack||automaticGovernorate)||offlineMode||(root.navigator.onLine===false&&(displayedTripPack||roads?.length))?'offline':trialTheme()==='dark'?'dark':'light'};
     syncPerspective(data.mode==='offline');
@@ -1446,11 +1462,14 @@
    const overlayNodes='dialog,details.runtime-menu,#cockpit > details,.sheet-shade,.notification-layer,#portraitTripVehicles,#tablohQuickNav,#parked-video-panel';
    const touchesOverlay=node=>node.nodeType===1&&(node.matches(overlayNodes)||!!node.querySelector(overlayNodes));
    const overlayObserver=new root.MutationObserver(records=>{
+    if(records.some(record=>record.type==='attributes'&&['data-deck','data-deck-off','data-pro-suppressed'].includes(record.attributeName))){
+     layout();return;
+    }
     if(!records.some(record=>record.type==='attributes'?record.target.matches(overlayNodes):
      [...record.addedNodes,...record.removedNodes].some(touchesOverlay)))return;
     if(nativeMapOccluded())hide();else resizeMap();
    });
-   overlayObserver.observe(doc.body,{subtree:true,childList:true,attributes:true,attributeFilter:['open','hidden','class','style']});
+   overlayObserver.observe(doc.body,{subtree:true,childList:true,attributes:true,attributeFilter:['open','hidden','class','style','data-deck','data-deck-off','data-pro-suppressed']});
    navBoxSize?.observe(picker);
    listen('mapChooseRoute',p=>{if(visible&&routeChoicesOpen&&p?.revision===routeChoiceRevision)chooseRoute(p.index)});
    listen('mapPick',p=>{if(visible&&safe()&&!routeChoicesOpen&&!guiding&&(doc.body.dataset.runtime!=='drive'||panel.open)&&!handleOfflineAreaPoint([p.lon,p.lat]))selectPlanPoint([p.lon,p.lat])});
@@ -1465,6 +1484,7 @@
    root.addEventListener('scroll',resizeMap,true);
    root.addEventListener('resize',resizeMap);
    root.visualViewport?.addEventListener('resize',resizeMap);
+   root.visualViewport?.addEventListener('scroll',resizeMap);
    root.addEventListener('pagehide',dispose,{once:true});
    const compassMode=button(say('اتجاه السير','Heading up'),()=>{
     if(!safe()||guiding)return;
