@@ -94,10 +94,10 @@ const server=http.createServer(async(req,res)=>{
    const theme=await page.getAttribute('body','data-p7-theme');
    assert.equal(theme,drive?'neon-pulse':'egyptian-gt');
    await page.waitForTimeout(300);await shot('editor-'+mode);
-   await page.click('.live-footer button:nth-child(2)');
+   await page.click('[data-appearance-compare]');
    assert.equal(await page.getAttribute('body','data-p7-theme'),null);
    assert.ok(await page.isDisabled('.live-save'));
-   await page.click('.live-footer button:nth-child(2)');
+   await page.click('[data-appearance-compare]');
    assert.deepEqual(await snapshot(),before);
    await page.press('body','Escape');
    await page.waitForSelector('#live-design',{state:'hidden'});

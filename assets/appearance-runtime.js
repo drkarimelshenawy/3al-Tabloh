@@ -132,7 +132,7 @@
   if(!host||host.querySelector('[data-p7-controls]'))return;
   const d=host.ownerDocument,en=d.documentElement.lang==='en',t=(a,b)=>en?b:a;
   const wrap=d.createElement('section');wrap.dataset.p7Controls='true';wrap.className='p7-controls';
-  const h=d.createElement('strong');h.textContent=t('استوديو التصميم Pro','Pro Design Studio');
+  const h=d.createElement('strong');h.textContent=surface==='app'?t('المظهر والتصميم','Appearance and design'):t('تصميمات سابقة','Legacy designs');
   const note=d.createElement('p');note.textContent=t('احفظ تصميم الواجهة في الاستوديو، ثم طبّقه هنا. يمكنك الرجوع للمظهر السابق.','Save a surface design in Studio, then apply it here. You can return to the previous appearance.');
   const info=d.createElement('small');info.setAttribute('role','status');
   const button=(label,fn)=>{const b=d.createElement('button');b.type='button';b.textContent=label;b.addEventListener('click',fn);return b};
@@ -141,9 +141,19 @@
    const selected=current(surface);info.textContent=selected?t('مظهر Pro مفعّل','Pro appearance active'):saved?t('تصميم محفوظ جاهز للتطبيق','Saved design ready'):t('لا يوجد تصميم محفوظ لهذه الواجهة','No saved design for this surface');}
   const use=button(t('تطبيق التصميم المحفوظ','Apply saved design'),()=>{if(!can())return;try{changeLocal(surface,true);apply();refresh()}catch{info.textContent=t('تعذّر التطبيق؛ احفظ تصميم الواجهة أولًا.','Could not apply; save the surface design first.')}});
   const revert=button(t('الرجوع للمظهر السابق','Return to previous appearance'),()=>{if(!can())return;try{changeLocal(surface,false);apply();refresh()}catch{info.textContent=t('تعذّر الرجوع','Could not restore previous appearance')}});
-  const open=button(t('فتح الاستوديو','Open Design Studio'),()=>{if(can())globalThis.location.assign(studioPath+'?surface='+surface)});
+  const open=button(t('أدوات التصميم والنسخ الاحتياطي','Design tools and backup'),()=>{if(can())globalThis.location.assign(studioPath+'?surface='+surface+'&tools=archive')});
   open.dataset.p7Action='open';use.dataset.p7Action='apply';revert.dataset.p7Action='revert';
-  wrap.append(h,note,open,use,revert,info);host.append(wrap);refresh();wrap.addEventListener('p7-refresh',refresh);
+  wrap.append(h);
+  if(surface==='app'){
+   const modes=d.createElement('nav');modes.className='p7-surface-switch';
+   modes.setAttribute('aria-label',t('تصميم واجهات القيادة','Cockpit appearance'));
+   for(const [id,title] of [['autohome','AutoHome'],['drive','Drive Mode']]){
+    const b=button(title,()=>globalThis.location.assign('cockpit/index.html?mode='+id+'&appearance=1'));
+    modes.append(b)
+   }
+   wrap.append(modes)
+  }
+  wrap.append(note,open,use,revert,info);host.append(wrap);refresh();wrap.addEventListener('p7-refresh',refresh);
  }
  function diagnostics(){const root=globalThis.document?.documentElement;if(root)paint(root,'app',current('app'))}
  function deactivate(surface){try{changeLocal(surface,false);return true}catch{return false}}

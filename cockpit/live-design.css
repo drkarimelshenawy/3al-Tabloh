@@ -121,3 +121,25 @@ body[data-live-full] .runtime-bar.auto-status{visibility:visible!important}
 @media(orientation:landscape) and (min-width:560px){
  #driveLauncherPanel .settings-deck-shell :is(.settings-deck-content,.settings-deck-rail){max-height:calc(100dvh - 136px);overflow:auto;scrollbar-width:thin;overscroll-behavior:contain}
 }
+
+/* Appearance is grouped by the user's task, not by the old tool that owns it. */
+.appearance-hub{display:grid;gap:10px;min-width:0}
+.appearance-hub>.live-shortcuts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr));gap:8px}
+.appearance-hub .appearance-hub-entry{min-height:44px}
+.appearance-mode-switch{display:flex;gap:6px;flex-wrap:wrap}
+.appearance-mode-switch :is(a,span){padding:7px 12px;border:1px solid currentColor;border-radius:18px;color:inherit;text-decoration:none}
+.appearance-mode-switch [aria-current]{background:var(--drive-panel,#172c3d);font-weight:700}
+.appearance-migration{padding:10px;border-radius:12px;border:1px solid var(--line,#566272)}
+.appearance-migration button{display:block;margin-block:7px;min-height:40px}
+#live-design .appearance-preset-row{display:flex;align-items:center;gap:6px;padding:3px 8px}
+#live-design .appearance-preset-row input{min-width:0;flex:1;color:inherit;background:#192630;border:1px solid #6d8596;border-radius:9px;padding:5px}
+#live-design .appearance-preset-row button{white-space:normal;min-height:36px}
+#live-design .appearance-custom-library{flex:0 0 auto;min-width:130px;max-width:100%;padding:5px;border-radius:10px;border:1px solid #6d8596}
+#live-design .appearance-library-row{display:flex;gap:3px;flex-wrap:wrap;margin-top:3px;max-width:100%}
+#live-design .appearance-library-row input:not([type=checkbox]){max-width:100%}
+#live-design [hidden]{display:none!important}
+
+#live-design .live-console{grid-template-rows:auto auto minmax(0,1fr) auto auto}
+@media(max-height:350px) and (orientation:landscape){#live-design .live-console{grid-template-rows:auto minmax(0,1fr) auto auto}}
+#live-design .live-footer{flex-wrap:wrap;justify-content:flex-end}
+#live-design .live-footer>button{min-height:44px}

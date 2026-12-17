@@ -7,7 +7,7 @@
  function install({mode,panel,rail,shell,sections,select,index,t,icon,el}){
   const drive=mode==='drive',studio=root.TablohDesignStudio,runtime=root.TablohAppearanceRuntime;
   if(!studio||!runtime?.beginPreview)return;
-  const visual=sections.get('visual').body;
+  const visual=sections.get('visual').body,shelves=root.TablohAppearanceShelves;
   // Preserve classic handlers and focus management on the original nodes.
   const advanced=sections.get('theme').body;
   queueMicrotask(()=>{
@@ -26,34 +26,72 @@
   const msg=el('p','live-message');msg.setAttribute('role','status');
   const heading=el('strong'),lead=button('',()=>open('theme'),'live-launch');
   const dial=el('span','live-emblem');dial.setAttribute('aria-hidden','true');
-  const copy=el('span');
-  copy.append(el('small','',drive?t('سمات Drive Mode','Drive Mode themes'):t('سمات AutoHome','AutoHome themes')),heading);
+  const copy=el('span');lead.dataset.appearanceEntry='theme';
+  copy.append(el('small','',t('ثيم الواجهة','Interface theme')),heading);
   lead.append(dial,copy,icon('theme'));
   const shortcut=el('div','live-shortcuts');
-  visual.append(lead,shortcut,msg);
+  const workspace=el('div','appearance-hub');workspace.dataset.surface=mode;
+  const modes=el('nav','appearance-mode-switch');modes.setAttribute('aria-label',t('الواجهة المراد تخصيصها','Surface to customize'));
+  for(const id of ['autohome','drive']){
+   const label=id==='drive'?'Drive Mode':'AutoHome';
+   const item=id===mode?el('span','',label):el('a','',label);
+   if(id===mode)item.setAttribute('aria-current','page');else item.href='index.html?mode='+id+'&appearance=1';
+   modes.append(item);
+  }
+  workspace.append(modes,lead,shortcut,msg);visual.prepend(workspace);
   const labels={
    theme:t('الثيم','Theme'),layout:t('التوزيع','Layout'),display:t('الإضاءة','Display'),
-   gauge:t('العداد','Gauge'),clock:t('الساعة','Clock'),variant:t('اللون','Accent'),
+   gauge:t('عداد السرعة','Speedometer'),rpmFace:t('عداد دوران المحرك','RPM gauge'),technicalFace:t('العدادات الفنية','Technical gauges'),standby:t('شاشة الانتظار','Standby screen'),clock:t('الساعة','Clock'),variant:t('اللون','Accent'),
    background:t('الخلفية','Wallpaper'),performance:t('الأداء','Performance'),
    reducedMotion:t('تقليل الحركة','Reduce motion'),date:t('التاريخ','Date'),
    seconds:t('الثواني','Seconds'),clockFormat:t('تنسيق الوقت','Time format'),
    digits:t('الأرقام','Digits'),wallDim:t('تعتيم الخلفية','Dimming')
   };
   const options={theme:studio.featured,layout:studio.layouts[mode],display:studio.modes,
-   [drive?'gauge':'clock']:drive?studio.gauges:studio.clocks,
+   gauge:studio.gauges,rpmFace:studio.rpmFaces,technicalFace:['arc','bar','numeric','segment'],clock:studio.clocks,
    variant:['default',...Object.keys(studio.variants)],background:studio.backgrounds.filter(x=>x!=='personal'),
    wallDim:[0,15,35,50,65,85],performance:studio.performance,reducedMotion:[false,true]};
+  if(!drive)options.standby=studio.standbys;
   if(!drive)Object.assign(options,{date:[false,true],seconds:[false,true],clockFormat:['12','24'],digits:['western','arabic']});
   const names={carmate:'كار ميت',automatic:'حسب النظام',light:'نهاري','dark-blue':'ليلي',amoled:'أسود',original:'الأصلي',classic:'كلاسيكي',smart:'ذكي',apps:'التطبيقات',minimal:'بسيط',legacy:'الأصلي',navigation:'ملاحة',digital:'رقمي',hybrid:'متوازن',focus:'تركيز',theme:'حسب الثيم',ring:'حلقي',analog:'عقارب',linear:'خطي',motorcycle:'دراجة',dual:'مزدوج',hud:'عرض أمامي','luxury-analog':'فاخر','retro-analog':'كلاسيكي',large:'كبير',luxury:'فاخر',sport:'رياضي',retro:'كلاسيكي',future:'مستقبلي',vehicle:'المركبة',none:'بدون',gradient:'تدرّج',road:'الطريق',solid:'موحّد',carbon:'كربون',horizon:'الأفق',mountain:'جبال',grid:'المدينة',ambient:'موجات',default:'تلقائي',ocean:'محيطي',emerald:'زمردي',titanium:'تيتانيوم',amber:'كهرماني',red:'أحمر',graphite:'جرافيت',sand:'رملي',high:'جودة عالية',balanced:'متوازن',performance:'خفيف',true:'تشغيل',false:'إيقاف',arabic:'١٢٣',western:'123'};
   const name=(k,v)=>k==='gauge'&&Object.hasOwn(studio.speedometerNames,v)?studio.speedometerNames[v][t(0,1)]:k==='theme'?studio.themes[v][t('ar','en')].replace(/^(كار ميت|CarMate)\s*[—·-]\s*/i,''):k==='wallDim'?v+'%':t(names[v]||String(v),v===true?'On':v===false?'Off':String(v).replace(/-/g,' '));
-  shortcut.append(button(t('ع التابلوه الأصلي','Original Tabloh'),()=>{
-   if(!allowed()){msg.textContent=t('غيّر المظهر بعد التوقف.','Change appearance when parked.');return}
+  const selectEntry=(id,label,action)=>{
+   const item=button(label,action,'appearance-hub-entry');
+   item.dataset.appearanceEntry=id;shortcut.append(item);return item
+  };
+  selectEntry('customize',t('تخصيص الثيم المختار','Customize selected theme'),()=>open('variant','customize'));
+  selectEntry('standby',t('شاشة الانتظار','Standby screen'),()=>{
+   if(!allowed())return blocked();
+   if(!drive){
+    const config=panel.querySelector('.standby-config');
+    if(config){config.click();return}
+    open('standby','standby');return
+   }
+   root.location.assign('index.html?mode=autohome&appearance=standby');
+  });
+  selectEntry('clocks',t('الساعات','Clocks'),()=>open('clock','clocks'));
+  if(new URLSearchParams(root.location.search).has('appearance')){
+   queueMicrotask(()=>{
+    const query=new URLSearchParams(root.location.search);
+    const url=new URL(root.location.href);url.searchParams.delete('appearance');root.history.replaceState(null,'',url);
+    doc.dispatchEvent(new CustomEvent('tabloh-open-cockpit-settings',{detail:{section:'visual'}}));
+    if(query.get('appearance')==='standby')workspace.querySelector('[data-appearance-entry=standby]')?.click();
+   });
+  }
+  // Preserve legacy assets, snapshots and transfer tools, without a second primary studio.
+  const migration=el('details','appearance-migration');
+  migration.append(el('summary','',t('تصميمات سابقة ونسخ احتياطي','Legacy designs and backup')));
+  const legacy=button(t('استيراد الإعدادات والصور القديمة','Import previous settings and photos'),()=>{
+   if(allowed())root.location.assign('../design-studio/index.html?surface='+mode+'&tools=archive');else blocked()
+  });
+  migration.append(legacy);
+  migration.append(button(t('استعادة تصميم ع التابلوه الأصلي','Restore original Tabloh design'),()=>{
+   if(!allowed())return blocked();
    const ok=drive?root.TablohCockpitLayout?.update?.({layout:'legacy'})===true:root.TablohProHomeAppearance?.select?.('original')===true;
-   if(ok){runtime.deactivate(mode);doc.dispatchEvent(new CustomEvent('tabloh-p7-appearance-changed',{detail:{surface:mode}}));msg.textContent=t('تم الرجوع للتصميم الأصلي.','Original design restored.');sync()}else msg.textContent=t('تعذر استعادة التصميم الأصلي.','Unable to restore original design.')
+   if(ok){runtime.deactivate(mode);refresh();msg.textContent=t('تم استرجاع التصميم الأصلي. ثيماتك المحفوظة زي ما هي.','Original restored. Saved themes are unchanged.');sync()}
   },'live-original'));
-  shortcut.append(button(drive?t('استوديو Drive Mode','Drive Mode Studio'):t('استوديو AutoHome','AutoHome Studio'),()=>{if(allowed())root.location.assign('../design-studio/index.html?surface='+mode);else msg.textContent=t('بعد التوقف','When parked')},'live-studio'));
-  const groups=['layout',drive?'gauge':'clock','background','display'];
-  for(const k of groups)shortcut.append(button(labels[k],()=>open(k)));
+  advanced.prepend(migration);
+  function blocked(){msg.textContent=t('التخصيص متاح بعد التوقف','Customize when parked')}
   function sync(){
    const p=runtime.current(mode)?.appearance;
    heading.textContent=p?name('theme',p.theme):t('صمّم شاشتك','Design your screen');
@@ -80,7 +118,7 @@
   clearSearch=()=>{if(search.value){search.value='';filter()}};
   const dialog=el('dialog');dialog.id='live-design';
   const surface=drive?'Drive Mode':'AutoHome';
-  dialog.setAttribute('aria-label',surface+' · Design Studio');
+  dialog.setAttribute('aria-label',surface+' · '+t('المظهر والتصميم','Appearance and design'));
   const controls=el('div','live-console'),nav=el('div','live-nav'),list=el('div','live-list');
   const category=el('select','live-category');
   category.setAttribute('aria-label',t('كل خيارات التصميم','All design tools'));
@@ -92,28 +130,49 @@
    if(!guard())return;
    comparing=!comparing;preview()
   });
-  const save=button(t('تطبيق','Apply'),()=>{
+  compare.dataset.appearanceCompare='';
+  const save=button(t('حفظ وتطبيق','Save and apply'),()=>{
    if(!guard())return;
    try{
     if(!tx.commit(draft))return;
-    tx=null;finish(false);msg.textContent=t('تم التطبيق والحفظ في الاستوديو','Applied and saved to Studio')
+    const saved=draft;tx=null;finish(true);
+    try{shelves?.save(root.localStorage,saved);msg.textContent=t('تم الحفظ والتطبيق','Saved and applied')}
+    catch{msg.textContent=t('اتطبق التصميم، لكن تعذّر حفظ نسخة الثيم.','Applied, but the per-theme copy could not be saved.')}
+
    }catch(err){
     note.textContent=err.message==='profile-conflict'?t('تغيّر التصميم المحفوظ. ألغِ وأعد الفتح.','Design changed. Cancel and reopen.'):t('تعذّر الحفظ','Save failed')
    }
   },'live-save');
-  const reset=button(t('إعادة ضبط','Reset'),()=>{
+  const reset=button(t('استعادة الثيم','Reset theme'),()=>{
    if(!guard())return;
    const identity=studio.featured.includes(draft.theme)?draft.theme:studio.featured[0];
    draft=studio.normalize({...studio.defaults,surface:mode,theme:identity,display:'dark-blue',date:true,...studio.composition(mode,identity)});
    comparing=false;preview();choices()
   });
+  const resetSection=button(t('استعادة القسم','Reset section'),()=>{
+   if(!guard()||!shelves)return;
+   const base=shelves.defaults(mode,studio.featured.includes(draft.theme)?draft.theme:studio.featured[0]);
+   const keys=entry==='clocks'?['clock','date','seconds','clockFormat','digits']:field==='theme'?[]:[field];
+   draft=studio.normalize({...draft,...Object.fromEntries(keys.map(k=>[k,base[k]]))});comparing=false;preview();choices()
+  });
   const cancel=button(t('إلغاء','Cancel'),()=>finish(true));
   const load=button(t('المحفوظ','Saved'),()=>{if(guard()&&tx.saved){draft=tx.saved;comparing=false;preview();choices()}});
   bar.append(title,category,load);footer.append(cancel,reset,compare,save);
+  const nameField=el('input','appearance-preset-name');nameField.maxLength=60;nameField.placeholder=t('اسم الثيم المخصص','Custom theme name');nameField.setAttribute('aria-label',nameField.placeholder);
+  const addPreset=button(t('حفظ كثيم مخصص','Save as custom theme'),()=>{
+   if(!guard()||comparing)return;
+   const store=presetStore();if(!store)return;
+   try{
+    store.put('p-'+(root.crypto?.randomUUID?.()||Date.now().toString(36)),nameField.value,draft);
+    nameField.value='';note.textContent=t('اتحفظ في ثيماتي المخصصة، من غير تغيير الثيم الحالي.','Saved in My themes without changing the active theme.');
+    if(field==='theme')choices()
+   }catch{note.textContent=t('اكتب اسم للثيم وتأكد إن فيه مساحة.','Name the theme and check storage.')}
+  },'appearance-preset-save');
+  const presetRow=el('div','appearance-preset-row');presetRow.append(nameField,addPreset,resetSection);
   const expand=button(t('ملء الشاشة','Full screen'),()=>full(!dialog.hasAttribute('data-full')),'live-expand');
   const tools=el('div','live-tools');tools.append(note,expand);
   const scale=el('div','live-ruler');scale.setAttribute('aria-hidden','true');
-  controls.append(bar,nav,list,footer);dialog.append(controls,tools,scale);doc.body.append(dialog);
+  controls.append(bar,nav,list,presetRow,footer);dialog.append(controls,tools,scale);doc.body.append(dialog);
   function full(enabled){
    dialog.toggleAttribute('data-full',enabled);
    doc.body.toggleAttribute('data-live-full',enabled);
@@ -121,7 +180,7 @@
    expand.setAttribute('aria-expanded',String(enabled));
    if(!enabled)size()
   }
-  let tx=null,draft,field,comparing=false,observer,timer;
+  let tx=null,draft,field,entry='theme',comparing=false,observer,timer,priorFocus;
   const allowed=()=>!doc.hidden&&doc.body.dataset.drivingSafety!=='active'&&
    (drive?root.TablohCockpitLayout:root.TablohProHomeAppearance)?.canEdit?.()===true;
   const refresh=()=>doc.dispatchEvent(new CustomEvent('tabloh-p7-appearance-changed',{detail:{surface:mode}}));
@@ -136,7 +195,7 @@
    full(false);doc.body.removeAttribute('data-live-design');
    doc.body.style.removeProperty('--live-scale');
    dialog.close();
-   if(restore&&!unsafe&&allowed()){panel.open=true;select('visual',true,false);lead.focus({preventScroll:true})}
+   if(restore&&!unsafe&&allowed()){panel.open=true;select('visual',true,false);(priorFocus?.isConnected?priorFocus:lead).focus({preventScroll:true})}
   }
   close=()=>{if(!dialog.open)return false;if(dialog.hasAttribute('data-full'))full(false);else finish(true);return true};
   dialog.oncancel=e=>{e.preventDefault();close()};
@@ -163,7 +222,33 @@
   function position(){
    const values=options[field];
    const value=values.indexOf(draft[field]);
-   scale.style.setProperty('--progress',Math.max(0,value)*100/(values.length-1)+'%')
+   scale.style.setProperty('--progress',Math.max(0,value)*100/Math.max(1,values.length-1)+'%')
+  }
+  function presetStore(){try{return root.TablohStudioLibrary?.presets(root.localStorage)}catch{return null}}
+  let libraryOpen=false;
+  function library(){
+   const store=presetStore();if(!store)return;
+   const box=el('details','appearance-custom-library');box.open=libraryOpen;
+   box.addEventListener('toggle',()=>{libraryOpen=box.open});
+   box.append(el('summary','',t('ثيماتي المخصصة','My custom themes')));
+   const rows=store.list().filter(r=>r.appearance.surface===mode);
+   if(!rows.length)box.append(el('p','',t('الثيمات اللي تحفظها هتظهر هنا.','Themes you save appear here.')));
+   for(const row of rows){
+    const line=el('div','appearance-library-row');
+    line.append(button(row.name,()=>{if(!guard())return;draft=row.appearance;comparing=false;preview();choices()}));
+    line.append(button(t('إدارة','Manage'),()=>{
+     if(!guard())return;
+     const title=el('input');title.maxLength=60;title.setAttribute('aria-label',t('اسم الثيم','Theme name'));title.value=row.name;
+     const confirm=el('input');confirm.type='checkbox';
+     const check=el('label');check.append(confirm,doc.createTextNode(t('أيوه، احذف الثيم المحفوظ','Yes, delete saved theme')));
+     function mutate(fn){if(!guard())return;try{fn();choices()}catch{note.textContent=t('تعذّر حفظ التعديل','Could not save change')}}
+     line.replaceChildren(title,
+      button(t('تسمية','Rename'),()=>mutate(()=>store.put(row.id,title.value,row.appearance))),
+      button(t('نسخ','Duplicate'),()=>mutate(()=>store.put('p-'+(root.crypto?.randomUUID?.()||Date.now().toString(36)),title.value+' '+t('نسخة','copy'),row.appearance))),
+      check,button(t('حذف','Delete'),()=>{if(confirm.checked)mutate(()=>store.remove(row.id))}));
+    }));box.append(line)
+   }
+   list.append(box)
   }
   function choices(){
    list.replaceChildren();
@@ -171,7 +256,10 @@
    for(const value of values){
     const item=button(name(field,value),()=>{
      if(!guard())return;
-     const composed=field==='theme'?studio.composition?.(mode,value):null;draft=studio.normalize({...draft,[field]:value,...(composed?{variant:'default',...composed}:{})});comparing=false;preview();
+     if(field==='theme'){
+      if(value!==draft.theme)draft=shelves?.load(root.localStorage,mode,value)||shelves?.defaults(mode,value)||studio.normalize({...draft,theme:value,variant:'default',...studio.composition(mode,value)});
+     }else draft=studio.normalize({...draft,[field]:value});
+     comparing=false;preview();
      position();for(const n of list.querySelectorAll('[data-value]'))n.setAttribute('aria-pressed',String(n===item))
     });
     if(field==='theme'&&root.TablohSignatureDials?.designs.includes(value))item.dataset.scenery=value;
@@ -182,11 +270,12 @@
     list.append(item)
    }
 
+   if(field==='theme')library();
    list.scrollTop=0;
    list.querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest'});position()
   }
   function tab(k){
-   field=k;category.value=k;
+   field=k;category.value=k;resetSection.hidden=k==='theme';
    for(const b of nav.children)b.setAttribute('aria-pressed',String(b.dataset.field===field));
    nav.querySelector('[aria-pressed=true]').scrollIntoView({block:'nearest',inline:'nearest'});
    choices()
@@ -194,14 +283,18 @@
   for(const k of Object.keys(options)){
    const b=button(labels[k],()=>tab(k));b.dataset.field=k;nav.append(b)
   }
-  function open(k){
+  function open(k,kind='theme'){
    if(tx)return;
-   msg.textContent='';
+   msg.textContent='';priorFocus=doc.activeElement;entry=kind;
    try{tx=runtime.beginPreview(mode,allowed,refresh)}catch{msg.textContent=t('تعذرت قراءة التصميم','Unable to read design');return}
    if(!tx){msg.textContent=t('التخصيص متاح بعد التوقف','Customize when parked');return}
    const initial=studio.normalize({surface:mode,layout:drive?'hybrid':'carmate',theme:'titanium',display:'dark-blue',clock:'analog',date:true,...(studio.composition?.(mode,'titanium')||{})});
    draft=tx.original||tx.saved||(drive?root.TablohAppearanceIntegration.previewLegacy(root.localStorage,mode,initial).appearance:initial);
    comparing=false;load.hidden=!tx.saved;
+   for(const item of category.options)item.hidden=kind==='clocks'&&!['clock','date','seconds','clockFormat','digits'].includes(item.value);
+   for(const item of nav.children)item.hidden=kind==='clocks'&&!['clock','date','seconds','clockFormat','digits'].includes(item.dataset.field);
+   resetSection.hidden=k==='theme';libraryOpen=false;
+
    panel.open=false;doc.body.dataset.liveDesign=mode;
    dialog.showModal();size();tab(k);preview();
    if(!tx)return;

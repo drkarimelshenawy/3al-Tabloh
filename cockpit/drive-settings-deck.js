@@ -38,12 +38,12 @@ function init(){
   s.setAttribute('viewBox','0 0 24 24');s.setAttribute('fill','none');s.setAttribute('stroke','currentColor');s.setAttribute('stroke-width','1.65');s.setAttribute('stroke-linecap','round');s.setAttribute('stroke-linejoin','round');s.setAttribute('aria-hidden','true');p.setAttribute('d',svgPath[key]);s.append(p);return s;
  }
  const specs=drive?[
-  ['visual','تصميم الشاشة','Screen design'],['vehicle','المركبة والجراج','Vehicle and Garage'],
+  ['visual','المظهر والتصميم','Appearance and design'],['vehicle','المركبة والجراج','Vehicle and Garage'],
   ['map','الخريطة والتوجيه','Map and guidance'],
   ['media','الميديا','Media'],['speed','السرعة والاتصال','Speed and connections'],
-  ['safety','سلامة القيادة','Driving safety'],['shortcut','الاختصار والجولة','Shortcut and setup guide'],['theme','المظهر المتقدم','Advanced appearance']
+  ['safety','سلامة القيادة','Driving safety'],['shortcut','الاختصار والجولة','Shortcut and setup guide'],['theme','أدوات التصميم السابقة','Legacy design tools']
  ]:[
-  ['visual','تصميم الشاشة','Screen design'],['vehicle','المركبة والجراج','Vehicle and Garage'],['theme','المظهر المتقدم','Advanced appearance'],['standby','شاشة الاستعداد','Standby screen'],
+  ['visual','المظهر والتصميم','Appearance and design'],['vehicle','المركبة والجراج','Vehicle and Garage'],['theme','أدوات التصميم السابقة','Legacy design tools'],['standby','شاشة الاستعداد','Standby screen'],
   ['media','الميديا','Media'],['hidden','التطبيقات المخفية','Hidden apps'],
   ['home','الواجهة الرئيسية','Home screen'],['safety','سلامة القيادة','Driving safety'],['shortcut','الاختصار والجولة','Shortcut and setup guide']
  ];
