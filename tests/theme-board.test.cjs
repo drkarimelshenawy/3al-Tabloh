@@ -1,7 +1,7 @@
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict');
 const {themes,define}=require('../cockpit/theme-board-definition.js');
-const {candidate,place,show}=require('../cockpit/theme-board.js');
+const {candidate,place,show,drop}=require('../cockpit/theme-board.js');
 test('registered themes specify a backdrop, known defaults and two presets per surface',()=>{
  assert.equal(themes.obsidian.geometry.columns,12);
  assert.equal(themes.obsidian.background.provider,'appearance-runtime');
@@ -61,4 +61,23 @@ test('the five featured definitions follow the existing appearance layouts and h
   assert.deepEqual(theme.surfaces.autohome.presets.portrait,originalGrids[id].tall);
   assert.deepEqual(theme.surfaces.autohome.presets.landscape,originalGrids[id].wide);
  }
+});
+
+test('dragging over another optional card exchanges locations without changing card settings',()=>{
+ const frame={cells:['1/1/5/5','1/5/7/10','7/1/13/13','5/1/7/5'],hidden:['weather'],tones:{media:'#aabbcc'},variants:{prayer:'soft'}};
+ const slots=['media','prayer','map','weather'];
+ const moved=drop(frame,slots,0,'move',4,0,1,['map'],()=>true);
+ assert.deepEqual(moved,{...frame,cells:['1/5/7/10','1/1/5/5','7/1/13/13','5/1/7/5']});
+ assert.deepEqual(frame.cells,['1/1/5/5','1/5/7/10','7/1/13/13','5/1/7/5']);
+});
+test('drag swap cannot move protected or hidden cards or bypass board validation',()=>{
+ const frame={cells:['1/1/5/5','1/5/7/10','7/1/13/13','5/1/7/5','2/2/5/5'],hidden:['weather'],tones:{},variants:{}};
+ const slots=['media','prayer','map','weather','speed'], pinned=['map','speed'];
+ assert.equal(drop(frame,slots,0,'move',0,0,2,pinned,()=>true),null);
+ assert.equal(drop(frame,slots,0,'move',0,0,4,pinned,()=>true),null);
+ assert.equal(drop(frame,slots,2,'move',0,0,0,pinned,()=>true),null);
+ assert.equal(drop(frame,slots,0,'move',0,0,3,pinned,()=>true),null);
+ assert.equal(drop(frame,slots,0,'move',0,0,1,pinned,()=>false),null);
+ assert.equal(drop(frame,slots,0,'move',0,3,-1,pinned,()=>true).cells[0],'4/1/8/5');
+ assert.equal(drop(frame,slots,0,'se',0,1,1,pinned,()=>true).cells[0],'1/1/6/5');
 });

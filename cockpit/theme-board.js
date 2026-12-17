@@ -19,6 +19,16 @@ function place(frame,index,grip,dx,dy,valid){
  const next=copy(frame);next.cells[index]=area;
  return valid(next)?next:null;
 }
+function drop(frame,slots,index,grip,dx,dy,target,protectedCards,valid){
+ if(grip==='move'&&target>=0&&target<slots.length&&target!==index){
+  const ids=[slots[index],slots[target]];
+  if(ids.some(id=>!id||protectedCards.includes(id)||frame.hidden.includes(id)))return null;
+  const next=copy(frame);
+  [next.cells[index],next.cells[target]]=[next.cells[target],next.cells[index]];
+  return valid(next)?next:null;
+ }
+ return place(frame,index,grip,dx,dy,valid);
+}
 function show(frame,slots,id,valid){
  const index=slots.indexOf(id);if(index<0||!frame.hidden.includes(id))return null;
  const next=copy(frame);next.hidden=next.hidden.filter(x=>x!==id);if(valid(next))return next;
@@ -32,7 +42,7 @@ function show(frame,slots,id,valid){
  }
  return null;
 }
-if(typeof module==='object'&&module.exports)module.exports={candidate,place,show};
+if(typeof module==='object'&&module.exports)module.exports={candidate,place,show,drop};
 const d=root.document;if(!d)return;
 const t=(a,b)=>d.documentElement.lang?.startsWith('ar')?a:b;
 const make=(tag,cls,label)=>{const n=d.createElement(tag);if(cls)n.className=cls;if(label)n.textContent=label;return n;};
@@ -170,7 +180,17 @@ function gesture(s,node,id,grip){
  const update=(drag,x,y)=>{
   const rx=x-drag.x,ry=y-drag.y;
   const dx=Math.round(rx/drag.px),dy=Math.round(ry/drag.py);
-  return {rx,ry,next:place(drag.base,drag.index,grip,dx,dy,s.api.valid)};
+  let target=-1;
+  if(grip==='move'){
+   target=s.slots.findIndex(other=>{
+    if(other===id||drag.base.hidden.includes(other))return false;
+    const box=s.boxes.get(other);
+    if(!box||box.hidden)return false;
+    const b=box.getBoundingClientRect();
+    return x>=b.left&&x<b.right&&y>=b.top&&y<b.bottom;
+   });
+  }
+  return {rx,ry,next:drop(drag.base,s.slots,drag.index,grip,dx,dy,target,s.protected,s.api.valid)};
  };
  node.onpointermove=e=>{
   const drag=s.drag;if(!drag||drag.key!==e.pointerId||!guarded(s))return;
@@ -197,7 +217,7 @@ function gesture(s,node,id,grip){
   clearDrag(s);
   if(revert||!moved||!guarded(s))return;
   if(next)apply(s,next);
-  else s.status.textContent=t('الكارت فضل في مكانه: المساحة دي مش متاحة.','Card kept in place: this space is unavailable.');
+  else s.status.textContent=t('الكارت فضل في مكانه: النقل أو التبديل هنا مش متاح.','Card kept in place: it cannot move or swap here.');
  };
  node.onpointerup=e=>end(e,false);
  node.onpointercancel=node.onlostpointercapture=e=>end(e,true);

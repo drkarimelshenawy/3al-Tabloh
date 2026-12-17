@@ -40,6 +40,25 @@ try{
  await stage.evaluate(el=>{el.style.maxWidth='';el.style.width='';el.style.height=''});
  await page.waitForFunction(()=>document.querySelector('[data-reference-card=weather]').dataset.themeBoardDensity==='tiny');
  assert.equal(await weather.evaluate(el=>el.inert),true);
+ const existingWeather=await stage.evaluate(el=>el.style.getPropertyValue('--cm-weather-tall'));
+ const swapTouch=await page.context().newCDPSession(page);
+ const touch=(type,x,y)=>swapTouch.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y,id:1}]});
+ const swap=async()=>{
+  const a=await clockBox().boundingBox(),b=await weatherBox().boundingBox();
+  await touch('touchStart',a.x+a.width/2,a.y+a.height/2);
+  await touch('touchMove',b.x+b.width/2,b.y+b.height/2);
+  const preview=editor.locator('.theme-board-drop-target');
+  await preview.waitFor();
+  assert.ok(Math.abs((await preview.boundingBox()).x-b.x)<3);
+  await touch('touchEnd');
+  await preview.waitFor({state:'hidden'});
+ };
+ await swap();
+ assert.equal(await stage.evaluate(el=>el.style.getPropertyValue('--cm-clock-tall')),existingWeather);
+ assert.equal(await stage.evaluate(el=>el.style.getPropertyValue('--cm-weather-tall')),original);
+ assert.equal(await read(),null);
+ await swap();
+ assert.equal(await stage.evaluate(el=>el.style.getPropertyValue('--cm-clock-tall')),original);
  await weatherBox().click();await toolbar.getByRole('button',{name:'Hide card',exact:true}).click();assert.equal(await weather.isVisible(),false);
  await toolbar.getByRole('combobox',{name:'Add card'}).selectOption('weather');await weather.waitFor({state:'visible'});
  await weatherBox().click();await toolbar.getByRole('button',{name:'Hide card',exact:true}).click();
