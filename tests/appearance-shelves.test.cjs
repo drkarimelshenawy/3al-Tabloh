@@ -29,3 +29,12 @@ test('saving Obsidian does not discard an archived Horizon Touring profile',()=>
  assert.equal(S.load(local,'drive','obsidian').gauge,'theme');
  assert.equal(S.load(local,'autohome','obsidian'),null);
 });
+
+test('new Titanium never relabels or drops saved legacy Titanium designs',()=>{
+ const local=storage();
+ S.save(local,{...S.defaults('drive','titanium'),variant:'emerald'});
+ S.save(local,S.defaults('drive','titanium-metal'));
+ assert.equal(S.load(local,'drive','titanium').variant,'emerald');
+ assert.equal(S.load(local,'drive','titanium-metal').layout,'titanium-metal');
+ assert.equal(S.load(local,'drive','titanium-metal').display,'light');
+});

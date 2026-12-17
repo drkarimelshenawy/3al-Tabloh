@@ -1,6 +1,6 @@
 const test=require('node:test'),a=require('node:assert/strict');
 const C=require('../design-studio/core.js'),H=require('../cockpit/pro-autohome-layout.js'),D=require('../cockpit/pro-layout.js');
-const identities=['obsidian','silver-light','titanium','crystal','egyptian-gt'];
+const identities=['obsidian','silver-light','titanium-metal','crystal','egyptian-gt'];
 test('five shared identities have complete presets in both independent surfaces',()=>{
  a.deepEqual(C.featured,identities);
  for(const id of identities){

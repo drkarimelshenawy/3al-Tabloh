@@ -7,6 +7,7 @@
   legacy:Object.freeze({ar:'الواجهة الحالية',en:'Original interface',optional:Object.freeze([])}),
   navigation:Object.freeze({ar:'الملاحة',en:'Navigation',optional:Object.freeze(['trip','media','maintenance','prayer','weather'])}),
   digital:Object.freeze({ar:'العدادات الرقمية',en:'Digital',optional:Object.freeze(['obd','trip','media','maintenance','prayer','weather'])}),
+  'titanium-metal':Object.freeze({ar:'تيتانيوم',en:'Titanium',optional:Object.freeze(['obd','trip','media','maintenance','prayer','weather'])}),
   'silver-light':Object.freeze({ar:'سيلفر لايت',en:'Silver Light',optional:Object.freeze(['obd','trip','media','maintenance','prayer','weather'])}),
   obsidian:Object.freeze({ar:'أوبسيديان',en:'Obsidian',optional:Object.freeze(['obd','trip','media','maintenance','prayer','weather'])}),
   hybrid:Object.freeze({ar:'متوازن',en:'Hybrid',optional:Object.freeze(['obd','trip','media','maintenance','prayer','weather'])}),
@@ -14,12 +15,13 @@
   focus:Object.freeze({ar:'تركيز',en:'Focus',optional:Object.freeze([])})
  });
  const referenceThemes=new Set(['signature','luxury','motorsport','future','minimal','retro']);
- const identityThemes=new Set(['silver-light','obsidian','titanium','neon-pulse','crystal','egyptian-gt','horizon-touring']);
+ const identityThemes=new Set(['titanium-metal','silver-light','obsidian','titanium','neon-pulse','crystal','egyptian-gt','horizon-touring']);
  const cardIds=Object.freeze(['trip','media','obd','maintenance','prayer','weather']);
  const presets={
   legacy:{order:[],cards:{},sizes:{}},
   navigation:{order:['trip','media','maintenance','prayer','weather'],cards:{trip:true,media:true},sizes:{trip:'medium',media:'medium'}},
   digital:{order:['obd','trip','media','maintenance','prayer','weather'],cards:{obd:true,trip:true,media:false},sizes:{obd:'wide',trip:'medium',media:'medium'}},
+  'titanium-metal':{order:['trip','obd','media','maintenance','prayer','weather'],cards:{obd:true,trip:true},sizes:{obd:'medium',trip:'medium'}},
   'silver-light':{order:['obd','trip','media','maintenance','prayer','weather'],cards:{obd:true},sizes:{obd:'medium'}},
   obsidian:{order:['obd','trip','media','maintenance','prayer','weather'],cards:{obd:true},sizes:{obd:'medium'}},
   hybrid:{order:['obd','trip','media','maintenance','prayer','weather'],cards:{obd:true,trip:true,media:true},sizes:{obd:'medium',trip:'compact',media:'compact'}},
@@ -54,7 +56,7 @@
   return state;
  }
  function visibility(value){
-  const s=normalize(value),map=['legacy','navigation','hybrid','obsidian','silver-light'].includes(s.layout);
+  const s=normalize(value),map=['legacy','navigation','hybrid','obsidian','silver-light','titanium-metal'].includes(s.layout);
   if(s.layout==='on-the-road')return ['navigation','speed','trip','guidance'];
   return ['speed',map?'navigation':'guidance',...s.order.filter(id=>s.cards[id])];
  }
@@ -85,8 +87,25 @@
   const entire=id=>fill(id,columns);
   const push=(row,height)=>{rows.push(row);tracks.push(height)};
   const pair=(a,n,b)=>s.side==='start'?[...fill(a,n),...fill(b,columns-n)]:[...fill(b,columns-n),...fill(a,n)];
-  const map=['navigation','hybrid','obsidian','silver-light'].includes(s.layout);
+  const map=['navigation','hybrid','obsidian','silver-light','titanium-metal'].includes(s.layout);
   const first=s.layout==='navigation'?(s.emphasis==='map'?4:3):s.layout==='digital'?3:s.emphasis==='map'?3:2;
+  if(wide&&s.layout==='titanium-metal'){
+   const enabled=s.order.filter(id=>s.cards[id]&&(!available||available.includes(id)));
+   const main=enabled.slice(0,2),extra=enabled.slice(2);
+   const cards=main.length===2?[main[0],'cluster',main[1]]:main.length===1?['cluster',main[0]]:['cluster'];
+   if(s.side==='end')cards.reverse();
+   for(const id of main){
+    const at=cards.indexOf(id);
+    if(s.slots[id]==='start'&&at>0){cards.splice(at,1);cards.unshift(id)}
+    else if(s.slots[id]==='end'&&at<cards.length-1){cards.splice(at,1);cards.push(id)}
+   }
+   const count=cards.length,areas=['"'+fill('navigation',count).join(' ')+'"','"'+cards.join(' ')+'"'];
+   const height=s.emphasis==='speed'?164:s.emphasis==='map'?120:138;
+   const heights=['minmax(220px,1fr)','minmax('+height+'px,auto)'];
+   for(const id of extra){areas.push('"'+fill(id,count).join(' ')+'"');heights.push('minmax('+({compact:68,medium:100,wide:128}[s.sizes[id]])+'px,auto)')}
+   const widths=cards.map(id=>'minmax(0,'+(id==='cluster'?(s.emphasis==='speed'?1.35:1):{compact:.82,medium:1.15,wide:1.55}[s.sizes[id]])+'fr)');
+   return {columns:widths.join(' '),areas:areas.join(' '),tracks:heights.join(' ')};
+  }
   if(wide&&['obsidian','silver-light'].includes(s.layout)){
    const r=(side,cell)=>side==='start'?'"navigation '+cell+'"':'"'+cell+' navigation"';
    const mapWidth=s.layout==='silver-light'?(s.emphasis==='map'?77:s.emphasis==='speed'?61:72):(s.emphasis==='map'?73:s.emphasis==='speed'?58:66);
@@ -121,7 +140,7 @@
    push(map?pair('navigation',first,'cluster'):guide?pair('cluster',first,'guidance'):entire('cluster'),
     s.layout==='focus'?'minmax(140px,1fr)':fullVehicle?(short?'minmax(145px,1fr)':'minmax(254px,1fr)'):'minmax(112px,1fr)');
   }else{
-   if(map)push(entire('navigation'),['obsidian','silver-light'].includes(s.layout)?(s.emphasis==='speed'?'minmax(200px,1fr)':'minmax(max(230px,54svh),1fr)'):s.emphasis==='map'?'minmax(220px,2fr)':'minmax(170px,1.45fr)');
+   if(map)push(entire('navigation'),['obsidian','silver-light','titanium-metal'].includes(s.layout)?(s.emphasis==='speed'?'minmax(200px,1fr)':'minmax(max(230px,54svh),1fr)'):s.emphasis==='map'?'minmax(220px,2fr)':'minmax(170px,1.45fr)');
    push(entire('cluster'),s.emphasis==='speed'?'minmax(150px,1fr)':s.layout==='navigation'?'minmax(96px,.55fr)':s.layout==='hybrid'?'minmax(112px,.8fr)':fullVehicle?(narrow?'minmax(238px,1.4fr)':'minmax(320px,1.4fr)'):'minmax(170px,1.4fr)');
    if(fullVehicle)push(entire('vehicle'),'minmax(88px,auto)');
    if(!map&&guide)push(entire('guidance'),fullVehicle?'minmax(48px,auto)':'minmax(72px,.65fr)');
@@ -178,7 +197,7 @@
   const pro=root.TablohAppearanceRuntime?.current('drive');
   const id=layout??(selected==='on-the-road'?selected:pro?.appearance.layout??selected);
   const theme=pro?.appearance.theme, scoped=identityThemes.has(theme)&&(id===pro?.appearance.layout||id==='on-the-road');
-  const base=(scoped?identitySaved[theme]?.[id]:null)||(scoped&&['obsidian','silver-light'].includes(id)?{layout:id}:saved[id])||{layout:id};
+  const base=(scoped?identitySaved[theme]?.[id]:null)||(scoped&&['obsidian','silver-light','titanium-metal'].includes(id)?{layout:id}:saved[id])||{layout:id};
   const override=oriented[scoped?theme:'legacy']?.[id]?.[orientation];
   // Only card arrangement and map side vary by orientation. Gauge ownership stays unchanged.
   return normalize(override?{...base,order:override.order,cards:override.cards,sizes:override.sizes,slots:override.slots,side:override.side,colors:override.colors,emphasis:override.emphasis,vehicle:override.vehicle}:base);

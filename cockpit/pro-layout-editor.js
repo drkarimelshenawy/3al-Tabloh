@@ -2,11 +2,11 @@
 (function(root){
 'use strict';
 const d=root.document;
-const modes=['legacy','navigation','digital','hybrid','obsidian','silver-light','focus','on-the-road'],keys=['media','obd','trip','maintenance','prayer','weather'];
+const modes=['legacy','navigation','digital','hybrid','obsidian','silver-light','titanium-metal','focus','on-the-road'],keys=['media','obd','trip','maintenance','prayer','weather'];
 const names={
  legacy:['الواجهة الحالية','Original interface'],
  navigation:['ملاحة','Navigation'],digital:['رقمي','Digital'],hybrid:['متوازن','Hybrid'],focus:['تركيز','Focus'],
- obsidian:['أوبسيديان','Obsidian'],'silver-light':['سيلفر لايت','Silver Light'],
+ obsidian:['أوبسيديان','Obsidian'],'silver-light':['سيلفر لايت','Silver Light'],'titanium-metal':['تيتانيوم','Titanium'],
  'on-the-road':['عَ الطريق','On the Road'],
  map:['الخريطة','Map'],speed:['عداد السرعة','Speedometer'],guide:['التوجيه','Guidance'],vehicle:['المركبة','Vehicle'],companion:['الكارت السريع','Quick card'],
  maintenance:['الصيانة','Maintenance'],prayer:['مواقيت الصلاة','Prayer times'],weather:['الطقس','Weather'],
@@ -175,12 +175,12 @@ function draw(){
    [['',t('احتفظ باختيار المظهر','Keep appearance setting')],...gauges.map(([id,ar,en])=>[id,t(ar,en)])],
    activeGauge||draft.gauge||'',id=>{draft.gauge=id||null;gaugeEdited=true;draw()},'gauge'));
  }
- if(['navigation','hybrid','obsidian','silver-light','on-the-road'].includes(draft.layout))editable.append(picker(t('جانب الخريطة في الأفقي','Map side in landscape'),['start','end'].map(id=>[id,label(id)]),draft.side,side=>{draft.side=side;draw()},'side'));
- if(['navigation','hybrid','obsidian','silver-light','on-the-road'].includes(draft.layout))editable.append(picker(t('المساحة الأساسية','Primary card space'),
+ if(['navigation','hybrid','obsidian','silver-light','titanium-metal','on-the-road'].includes(draft.layout))editable.append(picker((draft.layout==='titanium-metal'?t('ترتيب كروت الشريط في الأفقي','Landscape rail order'):t('جانب الخريطة في الأفقي','Map side in landscape')),['start','end'].map(id=>[id,label(id)]),draft.side,side=>{draft.side=side;draw()},'side'));
+ if(['navigation','hybrid','obsidian','silver-light','titanium-metal','on-the-road'].includes(draft.layout))editable.append(picker(t('المساحة الأساسية','Primary card space'),
   [['',t('حسب التصميم','Theme default')],['map',t('خريطة أكبر','Larger map')],['speed',draft.layout==='on-the-road'?t('كارت جانبي أكبر','Larger companion card'):t('مساحة أكبر للسرعة','Larger speed area')]],draft.emphasis||'',id=>{draft.emphasis=id||null;draw()},'primary-space'));
  const primary=element('fieldset','pro-layout-card-list');
  primary.append(element('legend','',t('الكروت الأساسية','Primary cards')));
- const primaryIds=draft.layout==='on-the-road'?['navigation','speed','companion']:['navigation','hybrid','obsidian','silver-light'].includes(draft.layout)?['navigation','speed']:['digital','focus'].includes(draft.layout)?['speed']:[];
+ const primaryIds=draft.layout==='on-the-road'?['navigation','speed','companion']:['navigation','hybrid','obsidian','silver-light','titanium-metal'].includes(draft.layout)?['navigation','speed']:['digital','focus'].includes(draft.layout)?['speed']:[];
  for(const id of primaryIds){
   const row=element('section','pro-layout-card-row');
   row.append(element('strong','',label(id==='navigation'?'map':id)),colorEditor(id));primary.append(row);

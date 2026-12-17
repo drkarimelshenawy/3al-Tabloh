@@ -2,8 +2,8 @@
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict'),fs=require('node:fs/promises'),path=require('node:path'),http=require('node:http');
 const theme=process.env.TABLOH_VISUAL_THEME||'obsidian';
-const silver=theme==='silver-light';
-const palette=silver?'rgb(45, 99, 141)':'rgb(241, 186, 144)';
+const silver=theme==='silver-light',titanium=theme==='titanium-metal';
+const palette=titanium?'rgb(101, 77, 125)':silver?'rgb(45, 99, 141)':'rgb(241, 186, 144)';
 const root=path.resolve(process.env.TABLOH_TEST_SITE||'dist-android'),out=process.env.TABLOH_CAPTURE_DIR;
 const type={'.html':'text/html','.js':'application/javascript','.mjs':'application/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.webp':'image/webp','.png':'image/png','.woff2':'font/woff2'};
 const server=http.createServer(async(req,res)=>{
@@ -59,14 +59,19 @@ const server=http.createServer(async(req,res)=>{
      const box=q=>document.querySelector(q).getBoundingClientRect();
      return {car:box('.auto-stage>.auto-vehicle').toJSON(),time:box('.auto-stage>.precision-home-clock').toJSON(),map:box('.auto-stage>.pro-home-open-map').toJSON(),stage:box('.auto-stage').toJSON()};
     });
-    if(width>height)assert.ok((silver?state.car.right<state.time.left:state.car.left>state.time.right)&&state.car.width>state.stage.width/2);
+    if(width>height)assert.ok((silver||titanium?state.car.right<state.time.left:state.car.left>state.time.right)&&state.car.width>state.stage.width/2);
+    if(titanium){
+     const feature=await page.locator('.precision-home-clock').evaluate(n=>({panel:getComputedStyle(n).backgroundColor,time:getComputedStyle(n.querySelector('#time')).color}));
+     assert.equal(feature.panel,'rgb(59, 49, 70)','Titanium clock must retain dark contrast');
+     assert.equal(feature.time,'rgb(255, 248, 245)');
+    }
     else assert.ok(state.map.width>=state.stage.width*.9,'Full-width portrait map');
    }else{
     const stage=page.locator('.auto-stage');
     assert.equal(await page.locator('body').getAttribute('data-pro-layout'),theme);
-    assert.equal(await page.locator('body').getAttribute('data-cockpit-gauge'),silver?'pro-digital':'pro-classic');
+    assert.equal(await page.locator('body').getAttribute('data-cockpit-gauge'),titanium?'pro-minimal':silver?'pro-digital':'pro-classic');
     const map=await stage.locator('.auto-nav').boundingBox(),speed=await stage.locator('.auto-cluster').boundingBox();
-    if(width>height)assert.ok((silver?map.x+map.width<=speed.x:map.x>=speed.x+speed.width)&&map.width>speed.width*1.5,JSON.stringify({map,speed}));
+    if(width>height)assert.ok(titanium?map.y+map.height<=speed.y&&map.width>=width*.92:(silver?map.x+map.width<=speed.x:map.x>=speed.x+speed.width)&&map.width>speed.width*1.5,JSON.stringify({map,speed}));
     else assert.ok(map.y<speed.y&&map.width>=width*.9&&map.height>height*.48,JSON.stringify({map,speed}));
     await page.evaluate(()=>window.dispatchEvent(new CustomEvent('tabloh-drive-navigation-summary',{detail:{
      phase:'guidance',instruction:'كمّل مستقيم',turnDirection:'straight',distanceLabel:'٣٥٠ متر',tripLabel:'١٢ دقيقة · تجربة',
@@ -84,7 +89,7 @@ const server=http.createServer(async(req,res)=>{
    await page.locator('#unifiedStatusBar [data-chrome-action=edit]').click();
    const editor=page.locator('#pro-drive-layout-editor[open]');
    await editor.waitFor();
-   await editor.locator('[data-pro-layout-focus=side]').selectOption(silver?'end':'start');
+   await editor.locator('[data-pro-layout-focus=side]').selectOption(silver||titanium?'end':'start');
    await editor.locator('[data-pro-layout-focus=obd-size]').selectOption('wide');
    const tint=editor.locator('[data-pro-layout-focus=obd-color]');
    await tint.evaluate(n=>{n.value='#334455';n.dispatchEvent(new Event('change',{bubbles:true}))});
@@ -94,7 +99,7 @@ const server=http.createServer(async(req,res)=>{
    await page.locator('#unifiedStatusBar').waitFor();
   await page.locator('body[data-p7-theme='+theme+']').waitFor();
    const state=await page.evaluate(theme=>['landscape','portrait'].map(orientation=>TablohCockpitLayout.getState(theme,orientation)),theme);
-   assert.deepEqual(state.map(x=>[x.side,x.sizes.obd,x.colors?.obd]),[[silver?'end':'start','wide','#334455'],[silver?'start':'end','medium',undefined]]);
+   assert.deepEqual(state.map(x=>[x.side,x.sizes.obd,x.colors?.obd]),[[silver||titanium?'end':'start','wide','#334455'],[silver||titanium?'start':'end','medium',undefined]]);
   }
  }
  assert.deepEqual(errors,[]);

@@ -76,6 +76,9 @@
  // Reuse tested seven-widget grids, without adding new archive references.
  const originalGrids=Object.freeze({
   // 12×12. Each row lists clock, weather, prayer, vehicle, map, media and shortcuts.
+  'titanium-metal':{meter:'arc',
+   wide:['1/9/6/13','6/9/9/13','9/6/13/8','1/1/9/9','9/1/13/6','9/8/13/11','9/11/13/13'],
+   tall:['1/1/3/13','3/9/7/13','11/1/13/5','3/1/7/9','7/1/11/13','11/5/13/9','11/9/13/13']},
   'silver-light':{meter:'arc',
    wide:['1/8/6/11','1/11/6/13','11/1/13/4','1/1/11/8','9/8/13/13','6/8/9/13','11/4/13/8'],
    tall:['5/1/7/8','5/8/7/13','11/1/13/5','1/1/5/13','7/1/11/13','11/5/13/9','11/9/13/13']},
@@ -198,7 +201,7 @@
    const clockPrefsEffective=p?{mode:override.mode==='original'?themeMode:override.mode,format:override.format==='original'?p.clockFormat:override.format,date:override.date??p.date}:clockPrefs;
    const formatted=p&&{...p,clockFormat:clockPrefsEffective.format};
    if(clockPrefsEffective.mode==='original')delete clockHost.dataset.proClock;else clockHost.dataset.proClock=clockPrefsEffective.mode;
-   const dualReference=body.dataset.proHomeLayout==='carmate'&&(!['obsidian','silver-light'].includes(p?.theme)||p.clock==='dual'&&override.mode==='original');
+   const dualReference=body.dataset.proHomeLayout==='carmate'&&(!['obsidian','silver-light','titanium-metal'].includes(p?.theme)||p.clock==='dual'&&override.mode==='original');
    dial.hidden=!dualReference&&clockPrefsEffective.mode!=='analog';
    time.classList.toggle('pro-home-clock-sr',!dualReference&&!dial.hidden);
    date.hidden=!clockPrefsEffective.date;

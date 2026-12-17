@@ -59,7 +59,7 @@ look.onclick=()=>{
 };
 by('stage-name').textContent=c.themes[p.theme][ar?'ar':'en']+' · '+name('layout',p.layout);
 by('stage-sample').textContent=tr('معاينة فقط','Preview only');
-by('navigation-preview').hidden=p.surface!=='drive'||!['navigation','hybrid','obsidian','silver-light'].includes(p.layout);
+by('navigation-preview').hidden=p.surface!=='drive'||!['navigation','hybrid','obsidian','silver-light','titanium-metal'].includes(p.layout);
 const navSettings=by('nav-design-settings');
 navSettings.hidden=!['drive','autohome'].includes(p.surface);
 navSettings.href='../cockpit/index.html?mode='+(p.surface==='drive'?'drive':'autohome')+'&navigationSettings=1';

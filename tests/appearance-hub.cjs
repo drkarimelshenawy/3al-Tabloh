@@ -31,7 +31,7 @@ const server=http.createServer(async(req,res)=>{
   await hub.waitFor();
   assert.deepEqual(await hub.locator('[data-appearance-entry]').evaluateAll(nodes=>nodes.map(n=>n.dataset.appearanceEntry)),['theme','customize','standby','clocks']);
   await entry('theme').click();assert.equal(await live.locator('[data-value]').count(),5);
-  await choice('theme','titanium');
+  await choice('theme','titanium-metal');
   await changes('variant','red');
   await changes('textFont','mono');
   await changes('textScale','large');
@@ -41,14 +41,14 @@ const server=http.createServer(async(req,res)=>{
   assert.equal(await page.evaluate(key=>localStorage.getItem(key),active),null,'custom preset does not apply a draft');
   await live.locator('.live-save').click();
   await entry('theme').click();await choice('theme','crystal');await live.locator('.live-save').click();
-  await entry('theme').click();await choice('theme','titanium');
+  await entry('theme').click();await choice('theme','titanium-metal');
   await live.locator('.live-category').selectOption('variant');
   assert.equal(await live.locator('[data-value=red]').getAttribute('aria-pressed'),'true','per-theme draft restored');
   await live.locator('.live-footer button').first().click();
   await entry('theme').click();
   await live.locator('.appearance-custom-library summary').click();
   await live.getByRole('button',{name:'My red drive',exact:true}).click();
-  assert.equal(await page.locator('body').getAttribute('data-p7-theme'),'titanium');
+  assert.equal(await page.locator('body').getAttribute('data-p7-theme'),'titanium-metal');
   await live.locator('.live-footer button').first().click();
   await entry('clocks').click();
   assert.equal(await live.locator('.live-category').inputValue(),'clock');
@@ -77,7 +77,7 @@ const server=http.createServer(async(req,res)=>{
   await page.locator('#unifiedStatusBar [data-chrome-action=settings]').click();
   await page.locator('[data-settings-section=visual]').click();
   await hub.getByRole('link',{name:'AutoHome',exact:true}).click();await hub.waitFor();
-  await entry('theme').click();await choice('theme','titanium');
+  await entry('theme').click();await choice('theme','titanium-metal');
   await live.locator('.live-category').selectOption('variant');
   assert.notEqual(await live.locator('[data-value=red]').getAttribute('aria-pressed'),'true','different mode keeps independent themes');
   await live.locator('.live-footer button').first().click();
@@ -97,11 +97,11 @@ const server=http.createServer(async(req,res)=>{
   await page.waitForFunction(()=>document.body.style.getPropertyValue('--p7-wall').startsWith('url("data:image/jpeg;base64,'));
   await live.locator('.live-save').click();await live.waitFor({state:'hidden'});assert.equal(await count(),1,'apply persists exactly one private photo');
   const photoKeyPrefix='3al-tabloh:appearance-image:v1:';
-  const shelfPhoto=()=>page.evaluate(()=>TablohAppearanceShelves.load(localStorage,'autohome','titanium')?.wallpaperRef);
+  const shelfPhoto=()=>page.evaluate(()=>TablohAppearanceShelves.load(localStorage,'autohome','titanium-metal')?.wallpaperRef);
   const oldPhoto=await shelfPhoto();
   assert.ok(oldPhoto,'first photo is recorded in the AutoHome theme shelf');
   await entry('theme').click();
-  await choice('theme','titanium');
+  await choice('theme','titanium-metal');
   await live.locator('.appearance-preset-name').fill('Keep this wallpaper');
   await live.locator('.appearance-preset-save').click();
   await live.locator('.live-footer button').first().click();
