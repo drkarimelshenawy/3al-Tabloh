@@ -1,0 +1,43 @@
+'use strict';
+const {test}=require('node:test'),assert=require('node:assert/strict');
+const {themes,define}=require('../cockpit/theme-board-definition.js');
+const {candidate,place,show}=require('../cockpit/theme-board.js');
+test('registered themes specify a backdrop, known defaults and two presets per surface',()=>{
+ assert.equal(themes.obsidian.geometry.columns,12);
+ assert.equal(themes.obsidian.background.provider,'appearance-runtime');
+ assert.ok(themes.obsidian.surfaces.autohome.cards.find(x=>x.id==='weather'));
+ assert.ok(themes.obsidian.surfaces.drive.cards.find(x=>x.id==='speed'));
+ assert.throws(()=>define({id:'demo',background:{kind:'remote',provider:'bad'},surfaces:{}}));
+ assert.throws(()=>define({id:'demo',background:{kind:'solid',provider:'local'},surfaces:{
+  autohome:{cards:[{id:'speed',variant:'theme'}],presets:{landscape:'test',portrait:'demo'}}
+ }}));
+});
+test('move and four-corner resize preserve empty space, previous state and bounds',()=>{
+ const frame={cells:['3/3/7/7','3/7/7/10'],hidden:[],tones:{}};
+ const valid=f=>f.cells[0]!=='3/4/7/8';
+ assert.equal(candidate(frame.cells[0],'nw',-1,-1),'2/2/7/7');
+ assert.equal(candidate(frame.cells[0],'ne',1,-2),'1/3/7/8');
+ assert.equal(candidate(frame.cells[0],'sw',-1,1),'3/2/8/7');
+ assert.equal(candidate(frame.cells[0],'se',2,1),'3/3/8/9');
+ assert.equal(place(frame,0,'move',1,0,valid),null);
+ assert.equal(place(frame,0,'move',-3,0,valid),null);
+ assert.equal(place(frame,0,'move',1,2,valid).cells[0],'5/4/9/8');
+ assert.deepEqual(frame.cells,['3/3/7/7','3/7/7/10']);
+});
+test('hidden card can be added into a valid free position without changing neighbors',()=>{
+ const frame={cells:['1/1/5/5','1/1/3/3'],hidden:['media'],tones:{}};
+ const next=show(frame,['clock','media'],'media',f=>Number(f.cells[1].split('/')[1])>=5);
+ assert.deepEqual(next.cells,['1/1/5/5','1/5/3/7']);
+ assert.deepEqual(next.hidden,[]);
+ assert.deepEqual(frame.hidden,['media']);
+});
+
+test('Obsidian authored cells match the live grid adapter in both directions',()=>{
+ const {originalGrids}=require('../cockpit/pro-autohome-layout.js');
+ const home=themes.obsidian.surfaces.autohome.presets;
+ assert.equal(home.portrait,originalGrids.obsidian.tall);
+ assert.equal(home.landscape,originalGrids.obsidian.wide);
+ assert.throws(()=>define({id:'invalid-grid',background:{kind:'solid',provider:'local'},surfaces:{
+  autohome:{cards:[{id:'map',variant:'theme'}],presets:{portrait:['1/1/14/13'],landscape:['1/1/13/13']}}
+ }}));
+});

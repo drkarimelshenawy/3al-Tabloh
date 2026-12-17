@@ -24,6 +24,11 @@ assert.ok(start>=0&&end>start);
     eval(source+';nativeMap=showNativeMap({});');nativeMap.layout();window.nativeMap=nativeMap;
    },src.slice(start,end));
    const surface=page.locator('#native-surface');await surface.waitFor({state:'visible'});
+   await page.evaluate(()=>document.body.dataset.themeBoardEditing='true');
+   await surface.waitFor({state:'hidden'});
+   await page.evaluate(()=>window.nativeMap.layout());assert.equal(await surface.isVisible(),false);
+   await page.evaluate(()=>delete document.body.dataset.themeBoardEditing);
+   await surface.waitFor({state:'visible'});
    if(mode==='drive'){
     const rect=await surface.boundingBox();assert.ok(rect.y>=54&&rect.y+rect.height<=viewport.height-55);
     await page.evaluate(()=>document.querySelector('.auto-stage').dataset.deck='trip');

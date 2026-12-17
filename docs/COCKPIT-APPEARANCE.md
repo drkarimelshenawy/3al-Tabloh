@@ -15,3 +15,10 @@ Legacy appearance and backup tooling remains reachable as a secondary entry; its
 The shared status bar switches its Internet symbol between the active Wi‑Fi and mobile-data transports on Android. If the platform reports no unambiguous transport, the symbol stays generic; it never guesses signal strength. The moon opens standby from either mode without leaving that mode. In Drive Mode it needs a fresh stationary reading and never auto-starts; it is disabled during active guidance or a trip.
 
 Browser and packaged WebView assets can be verified locally without GitHub Actions. Android hardware, native UI and Android gesture acceptance require a signed build and physical device.
+
+## Theme board authoring foundation
+
+- `cockpit/theme-board-definition.js` is the authoring registry: theme ID, background provider, shared 12×12 grid, registered real card IDs, default variants, and portrait/landscape preset references for each surface. A theme supplies defaults, not a second dashboard or data service. Theme defaults inherit existing card artwork; new variants must be registered with a working renderer before a definition can use them.
+- `cockpit/theme-board.js` and `theme-board.css` are the shared edit layer: drag the card body, resize at four corners, add/hide cards, preview tint, save or cancel. They do not clone cards, request permissions, or mutate the saved layout while dragging.
+- Obsidian AutoHome is the first live adapter in `pro-autohome-layout.js`. It reads and saves the existing per-theme grids (no reset or data migration). The edit pencil opens the board only while safe; rotation, vehicle motion or leaving the view cancels uncommitted edits. The map stays present and within its original minimum constraints. The native map is temporarily suppressed during canvas editing so Android cannot capture a drag.
+- The Drive Mode preset is described in the registry for future integration; Drive still uses its existing layout editor for now. Do not advertise more themes, extra variants or Drive editing as enabled until their adapters are validated.

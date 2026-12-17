@@ -1,0 +1,177 @@
+/* Shared direct-manipulation board. Surface adapters own real cards and storage. */
+(function(root){
+'use strict';
+const SIZE=12;
+const edges=['nw','ne','sw','se'];
+const copy=frame=>({cells:frame.cells.slice(),hidden:frame.hidden.slice(),tones:{...frame.tones}});
+const rect=area=>typeof area==='string'?area.split('/').map(Number):[];
+function candidate(area,grip,dx,dy){
+ const [r,c,b,e]=rect(area);
+ if(![r,c,b,e,dx,dy].every(Number.isInteger))return null;
+ let next;
+ if(grip==='move')next=[r+dy,c+dx,b+dy,e+dx];
+ else if(edges.includes(grip))next=[r+(grip[0]==='n'?dy:0),c+(grip[1]==='w'?dx:0),b+(grip[0]==='s'?dy:0),e+(grip[1]==='e'?dx:0)];
+ if(!next||next[0]<1||next[1]<1||next[2]>SIZE+1||next[3]>SIZE+1||next[2]-next[0]<2||next[3]-next[1]<2)return null;
+ return next.join('/');
+}
+function place(frame,index,grip,dx,dy,valid){
+ const area=candidate(frame.cells[index],grip,dx,dy);if(!area)return null;
+ const next=copy(frame);next.cells[index]=area;
+ return valid(next)?next:null;
+}
+function show(frame,slots,id,valid){
+ const index=slots.indexOf(id);if(index<0||!frame.hidden.includes(id))return null;
+ const next=copy(frame);next.hidden=next.hidden.filter(x=>x!==id);if(valid(next))return next;
+ const [r,c,b,e]=rect(next.cells[index]);
+ for(let size=0;size<Math.max(b-r,e-c);size++){
+  const h=Math.max(2,b-r-size),w=Math.max(2,e-c-size);
+  for(let y=1;y+h<=SIZE+1;y++)for(let x=1;x+w<=SIZE+1;x++){
+   next.cells[index]=[y,x,y+h,x+w].join('/');
+   if(valid(next))return next;
+  }
+ }
+ return null;
+}
+if(typeof module==='object'&&module.exports)module.exports={candidate,place,show};
+const d=root.document;if(!d)return;
+const t=(a,b)=>d.documentElement.lang?.startsWith('ar')?a:b;
+const make=(tag,cls,label)=>{const n=d.createElement(tag);if(cls)n.className=cls;if(label)n.textContent=label;return n;};
+const button=(label,handler)=>{const b=make('button','',label);b.type='button';b.onclick=handler;return b;};
+const title=id=>{const card=root.TablohThemeDefinitions?.cards[id];return card?t(card.ar,card.en):id;};
+let adapter,session;
+function register(surface,api){if(surface==='autohome')adapter=api;}
+function close({saved=false,focus=true}={}){
+ const s=session;if(!s)return;
+ session=null;
+ root.clearInterval(s.timer);
+ s.observer?.disconnect();
+ if(!saved)s.api.preview(null);
+ s.layer.remove();s.toolbar.remove();
+ for(const [node,wasInert] of s.inert)node.inert=wasInert;
+ delete d.body.dataset.themeBoardEditing;
+ if(focus&&s.origin?.isConnected&&!s.origin.disabled)s.origin.focus({preventScroll:true});
+}
+function guarded(s){
+ if(s!==session)return false;
+ if(d.hidden||!s.api.ready(s.scope)){close({focus:!d.hidden});return false;}
+ return true;
+}
+function geometry(s){
+ if(!guarded(s))return;
+ const base=s.layer.getBoundingClientRect();
+ for(const [id,box] of s.boxes){
+  const target=s.api.node(id);
+  const live=s.frame.hidden.includes(id)?null:target?.getBoundingClientRect();
+  box.hidden=!(live&&live.width>0&&live.height>0);
+  if(box.hidden)continue;
+  Object.assign(box.style,{left:live.left-base.left+'px',top:live.top-base.top+'px',width:live.width+'px',height:live.height+'px'});
+  box.dataset.selected=String(id===s.selected);
+  box.querySelector('.theme-board-move').setAttribute('aria-pressed',String(id===s.selected));
+ }
+ s.toolbar.querySelector('.theme-board-card').textContent=title(s.selected);
+ s.remove.disabled=s.selected==='map'||s.frame.hidden.includes(s.selected);
+ s.tone.value=s.frame.tones[s.selected]||'#8094a8';
+}
+function refreshAdd(s){
+ s.add.replaceChildren();
+ const placeholder=make('option','',t('＋ إضافة كارت','＋ Add card'));placeholder.value='';s.add.append(placeholder);
+ for(const id of s.frame.hidden){const option=make('option','',title(id));option.value=id;s.add.append(option);}
+ s.add.disabled=!s.frame.hidden.length;
+}
+function apply(s,next,{updateList=false}={}){
+ if(!next||!guarded(s))return false;
+ if(!s.api.preview(next,s.scope)){close();return false;}
+ s.frame=next;
+ geometry(s);if(updateList)refreshAdd(s);
+ s.status.textContent='';
+ return true;
+}
+function gesture(s,node,id,grip){
+ node.onpointerdown=e=>{
+  if(e.button!==0||!guarded(s))return;
+  e.preventDefault();e.stopPropagation();
+  s.selected=id;geometry(s);
+  node.setPointerCapture(e.pointerId);
+  const r=s.api.stage.getBoundingClientRect();
+  s.drag={id,grip,key:e.pointerId,x:e.clientX,y:e.clientY,px:r.width/SIZE,py:r.height/SIZE,base:copy(s.frame)};
+ };
+ node.onpointermove=e=>{
+  const drag=s.drag;if(!drag||drag.key!==e.pointerId||!guarded(s)||!(drag.px>0&&drag.py>0))return;
+  const dx=Math.round((e.clientX-drag.x)/drag.px),dy=Math.round((e.clientY-drag.y)/drag.py);
+  const next=place(drag.base,s.slots.indexOf(id),grip,dx,dy,s.api.valid);
+  if(next)apply(s,next);
+  else s.status.textContent=t('المكان مش فاضي أو الحجم خارج حدود اللوحة.','Occupied space or outside the board.');
+ };
+ const end=(e,revert)=>{
+  const drag=s.drag;if(!drag||drag.key!==e.pointerId)return;
+  s.drag=null;if(revert)apply(s,drag.base);
+ };
+ node.onpointerup=e=>end(e,false);
+ node.onpointercancel=node.onlostpointercapture=e=>end(e,true);
+ node.onclick=()=>{if(guarded(s)){s.selected=id;geometry(s)}};
+ node.onkeydown=e=>{
+  const step={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
+  if(!step||!guarded(s))return;
+  e.preventDefault();s.selected=id;
+  if(!apply(s,place(s.frame,s.slots.indexOf(id),grip,...step,s.api.valid)))
+   s.status.textContent=t('مفيش مساحة في الاتجاه ده.','No room in that direction.');
+ };
+}
+function open(origin){
+ if(session)return true;
+ if(!adapter||d.body.dataset.runtime!=='autohome')return false;
+ const seed=adapter.begin();if(!seed)return false;
+ const layout=root.TablohThemeDefinitions?.themes[seed.scope.theme]?.surfaces.autohome;
+ if(!layout||layout.cards.map(c=>c.id).join(',')!==seed.slots.join(','))return false;
+ const api=adapter,layer=make('div','theme-board-layer'),toolbar=make('section','theme-board-toolbar');
+ layer.setAttribute('role','group');layer.setAttribute('aria-label',t('لوحة الثيم','Theme board'));
+ toolbar.setAttribute('aria-label',t('أدوات لوحة الثيم','Theme board controls'));
+ const s={api,layer,toolbar,origin,scope:seed.scope,frame:seed.frame,slots:seed.slots,selected:seed.slots.find(id=>!seed.frame.hidden.includes(id)),boxes:new Map(),inert:new Map()};
+ if(!s.selected)return false;
+ s.status=make('p','theme-board-status');s.status.setAttribute('role','status');
+ s.add=make('select');s.add.setAttribute('aria-label',t('إضافة كارت','Add card'));
+ s.add.onchange=()=>{if(!guarded(s))return;const id=s.add.value;if(!id)return;const next=show(s.frame,s.slots,id,s.api.valid);
+  if(next){s.selected=id;apply(s,next,{updateList:true});}
+  else{s.status.textContent=t('صغّر أو اخفِ كارت الأول عشان تفضّي مكان.','Resize or hide a card to make room first.');s.add.value='';}
+ };
+ s.remove=button(t('إخفاء الكارت','Hide card'),()=>{
+  if(!guarded(s)||s.selected==='map')return;
+  const next=copy(s.frame);next.hidden.push(s.selected);
+  s.selected=s.slots.find(id=>!next.hidden.includes(id));apply(s,next,{updateList:true});
+ });
+ s.tone=make('input');s.tone.type='color';s.tone.setAttribute('aria-label',t('لون الكارت','Card color'));
+ s.tone.onchange=()=>{if(!guarded(s))return;const next=copy(s.frame);next.tones[s.selected]=s.tone.value;apply(s,next);};
+ const resetTone=button(t('لون الثيم','Theme color'),()=>{if(!guarded(s))return;const next=copy(s.frame);delete next.tones[s.selected];apply(s,next);});
+ const save=button(t('حفظ','Save'),()=>{
+  if(!guarded(s))return;
+  if(s.api.save(s.frame,s.scope))close({saved:true});
+  else s.status.textContent=t('تعذّر حفظ اللوحة.','Could not save the board.');
+ });
+ toolbar.append(make('strong','theme-board-card'),s.add,s.remove,s.tone,resetTone,button(t('إلغاء','Cancel'),()=>close()),save,s.status);
+ for(const id of s.slots){
+  const box=make('div','theme-board-box');box.dataset.boardCard=id;
+  const move=button('✥ '+title(id),()=>{});move.className='theme-board-move';
+  move.setAttribute('aria-label',t('حرّك ','Move ')+title(id));gesture(s,move,id,'move');box.append(move);
+  for(const edge of edges){
+   const grip=button('',()=>{});grip.className='theme-board-handle';grip.dataset.boardHandle=edge;
+   grip.setAttribute('aria-label',t('غيّر الحجم: ','Resize: ')+title(id)+' '+edge);gesture(s,grip,id,edge);box.append(grip);
+  }
+  s.boxes.set(id,box);layer.append(box);
+ }
+ session=s;d.body.dataset.themeBoardEditing='true';
+ for(const node of api.stage.children){s.inert.set(node,node.inert);node.inert=true;}
+ api.stage.append(layer);d.body.append(toolbar);
+ if(!apply(s,s.frame,{updateList:true}))return false;
+ if(root.ResizeObserver){s.observer=new root.ResizeObserver(()=>geometry(s));s.observer.observe(api.stage);}
+ s.timer=root.setInterval(()=>guarded(s),250);
+ layer.querySelector('[data-selected=true] button')?.focus({preventScroll:true});
+ return true;
+}
+d.addEventListener('keydown',e=>{if(session&&e.key==='Escape'){e.preventDefault();close();}});
+d.addEventListener('visibilitychange',()=>{if(session)guarded(session);});
+for(const ev of ['tabloh-speed-reading','tabloh-speed','tabloh-drive-navigation-summary','tabloh-trip-summary','resize'])
+ root.addEventListener(ev,()=>{root.queueMicrotask(()=>{if(session)geometry(session);});});
+d.addEventListener('tabloh-p7-appearance-changed',()=>{if(session)guarded(session);});
+root.addEventListener('pagehide',()=>close({focus:false}));
+root.TablohThemeBoard=Object.freeze({open,register});
+})(globalThis);

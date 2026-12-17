@@ -74,6 +74,9 @@
  const wingMeters=new Set(['cm-app-rose','cm-app-silver','cm-app-violet','cm-dark','cm-mono','cm-pearl','cm-violet']);
  const barMeters=new Set(['cm-amber','cm-app-amber','cm-app-cockpit','cm-app-lime','cm-app-ruby','cm-mint','cm-pitlane','cm-signal']);
  // Reuse tested seven-widget grids, without adding new archive references.
+ const definitions=typeof module==='object'&&module.exports?require('./theme-board-definition.js'):root.TablohThemeDefinitions;
+ const obsidianPreset=definitions?.themes.obsidian.surfaces.autohome.presets;
+ const obsidianGrid=obsidianPreset?{meter:'arc',wide:obsidianPreset.landscape,tall:obsidianPreset.portrait}:null;
  const originalGrids=Object.freeze({
   // 12×12. Each row lists clock, weather, prayer, vehicle, map, media and shortcuts.
   'titanium-metal':{meter:'arc',
@@ -82,7 +85,7 @@
   'silver-light':{meter:'arc',
    wide:['1/8/6/11','1/11/6/13','11/1/13/4','1/1/11/8','9/8/13/13','6/8/9/13','11/4/13/8'],
    tall:['5/1/7/8','5/8/7/13','11/1/13/5','1/1/5/13','7/1/11/13','11/5/13/9','11/9/13/13']},
-  obsidian:{meter:'arc',
+  obsidian:obsidianGrid||{meter:'arc',
    wide:['1/1/6/4','1/4/6/6','11/6/13/9','1/6/11/13','9/1/13/6','6/1/9/6','11/9/13/13'],
    tall:['1/1/3/8','1/8/3/13','11/1/13/5','3/1/7/13','7/1/11/13','11/5/13/9','11/9/13/13']},
   titanium:{meter:'arc',
@@ -230,7 +233,7 @@
   let mini=false;try{mini=root.localStorage.getItem(miniKey)==='yes'}catch{}
   const arrangementKey=KEY+':cards';
   let savedCards={};try{const p=JSON.parse(root.localStorage.getItem(arrangementKey)||'null');if(p&&typeof p==='object')savedCards=p}catch{}
-  const gridKey=KEY+':identity-grids:v1';let savedGrids={},gridDraft=null;
+  const gridKey=KEY+':identity-grids:v1';let savedGrids={},gridDraft=null,boardDraft=null;
   try{const raw=root.localStorage.getItem(gridKey);const data=raw&&raw.length<32000?JSON.parse(raw):null;
    for(const id of Object.keys(originalGrids)){
     if(data?.[id]?.hidden)(savedGrids[id]??={}).hidden=Object.fromEntries(gridModes.map(mode=>[mode,hiddenSlots(data[id].hidden[mode])]));
@@ -722,6 +725,47 @@
    clock:'.precision-home-clock',weather:'[data-reference-card=weather]',prayer:'[data-reference-card=prayer]',
    vehicle:'.auto-vehicle',map:'.auto-nav,.pro-home-open-map',media:'.auto-media',apps:'.ah-reference-shortcuts,#autoFavorites'
   };
+  function orientationNow(){return root.matchMedia('(orientation: landscape)').matches?'wide':'tall'}
+  function boardReady(scope){
+   return safe()&&!gridDialog.open&&scope?.theme==='obsidian'&&activeIdentity()===scope.theme&&
+    activeLayout()==='carmate'&&orientationNow()===scope.mode;
+  }
+  function boardRecord(theme){
+   const stored=savedGrids[theme];
+   const hidden=Object.fromEntries(gridModes.map(mode=>[mode,hiddenSlots(stored?.hidden?.[mode])]));
+   const tones=Object.fromEntries(gridModes.map(mode=>[mode,cardColors(stored?.tones?.[mode])]));
+   return {theme,hidden,tones,...Object.fromEntries(gridModes.map(mode=>[mode,identityGrid(theme,mode,stored?.[mode],hidden[mode])]))};
+  }
+  function validBoardFrame(frame,mode){
+   return !!frame&&Array.isArray(frame.hidden)&&frame.hidden.every(id=>id!=='map'&&referenceSlots.includes(id))&&
+    validGrid(frame.cells,mode,frame.hidden)&&Object.keys(frame.tones||{}).every(id=>Object.hasOwn(cardColors(frame.tones),id));
+  }
+  function boardPreview(frame,scope){
+   if(!frame){boardDraft=null;paintReferenceGrid(activeLayout());return true;}
+   if(!boardReady(scope)||!validBoardFrame(frame,scope.mode))return false;
+   const info=boardRecord(scope.theme);
+   info[scope.mode]=frame.cells.slice();info.hidden[scope.mode]=hiddenSlots(frame.hidden);info.tones[scope.mode]=cardColors(frame.tones);
+   boardDraft=info;paintReferenceGrid(activeLayout());return true;
+  }
+  if(root.TablohThemeBoard)root.TablohThemeBoard.register('autohome',{
+   stage,ready:boardReady,
+   begin(){
+    const scope={theme:activeIdentity(),mode:orientationNow()};
+    if(!boardReady(scope))return null;
+    const info=boardRecord(scope.theme);
+    return {scope,slots:[...referenceSlots],frame:{cells:info[scope.mode],hidden:info.hidden[scope.mode],tones:info.tones[scope.mode]}};
+   },
+   node(id){return [...stage.querySelectorAll(cardSelectors[id])].find(node=>!node.hidden&&node.getClientRects().length)},
+   valid(frame){return validBoardFrame(frame,orientationNow());},
+   preview:boardPreview,
+   save(frame,scope){
+    if(!boardPreview(frame,scope))return false;
+    const {theme,wide,tall,tones,hidden}=boardDraft;
+    const next={...savedGrids,[theme]:{wide,tall,tones,hidden}};
+    try{root.localStorage.setItem(gridKey,JSON.stringify(next))}catch{return false;}
+    savedGrids=next;boardDraft=null;paintReferenceGrid(activeLayout());return true;
+   }
+  });
   function paintReferenceGrid(id){
    const appearance=root.TablohAppearanceRuntime?.current('autohome')?.appearance;
    const theme=appearance?.theme;
@@ -733,7 +777,7 @@
    if(meter)vehicleSpeed.dataset.referenceMeter=meter;
    else delete vehicleSpeed.dataset.referenceMeter;
    const liveMode=root.matchMedia('(orientation: landscape)').matches?'wide':'tall';
-   const selected=gridDraft?.theme===theme?gridDraft:savedGrids[theme];
+   const selected=boardDraft?.theme===theme?boardDraft:gridDraft?.theme===theme?gridDraft:savedGrids[theme];
    const tones=original&&selected?.tones?.[liveMode];
    const hidden=original?hiddenSlots(selected?.hidden?.[liveMode]):[];
    for(const slot of referenceSlots)for(const node of stage.querySelectorAll(cardSelectors[slot])){setCardTone(node,tones?.[slot]);node.toggleAttribute('data-home-grid-hidden',hidden.includes(slot));}

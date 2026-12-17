@@ -1362,6 +1362,7 @@
    // Suppress it for every HTML overlay, including the compact map behind menus.
    const nativeOverlaySelector='dialog[open],details.runtime-menu[open],#cockpit > details[open],.sheet-shade,.notification-layer,#portraitTripVehicles:not([hidden]),#tablohQuickNav:not([hidden]),#parked-video-panel:not([hidden])';
    function nativeMapOccluded(){
+    if(doc.body.hasAttribute('data-theme-board-editing'))return true;
     return [...doc.querySelectorAll(nativeOverlaySelector)].some(node=>{
      if(node===panel||panel.contains(node))return node.tagName==='DIALOG';
      if(node.hidden||!node.getClientRects().length)return false;
@@ -1462,14 +1463,14 @@
    const overlayNodes='dialog,details.runtime-menu,#cockpit > details,.sheet-shade,.notification-layer,#portraitTripVehicles,#tablohQuickNav,#parked-video-panel';
    const touchesOverlay=node=>node.nodeType===1&&(node.matches(overlayNodes)||!!node.querySelector(overlayNodes));
    const overlayObserver=new root.MutationObserver(records=>{
-    if(records.some(record=>record.type==='attributes'&&['data-deck','data-deck-off','data-pro-suppressed'].includes(record.attributeName))){
+    if(records.some(record=>record.type==='attributes'&&['data-deck','data-deck-off','data-pro-suppressed','data-theme-board-editing'].includes(record.attributeName))){
      layout();return;
     }
     if(!records.some(record=>record.type==='attributes'?record.target.matches(overlayNodes):
      [...record.addedNodes,...record.removedNodes].some(touchesOverlay)))return;
     if(nativeMapOccluded())hide();else resizeMap();
    });
-   overlayObserver.observe(doc.body,{subtree:true,childList:true,attributes:true,attributeFilter:['open','hidden','class','style','data-deck','data-deck-off','data-pro-suppressed']});
+   overlayObserver.observe(doc.body,{subtree:true,childList:true,attributes:true,attributeFilter:['open','hidden','class','style','data-deck','data-deck-off','data-pro-suppressed','data-theme-board-editing']});
    navBoxSize?.observe(picker);
    listen('mapChooseRoute',p=>{if(visible&&routeChoicesOpen&&p?.revision===routeChoiceRevision)chooseRoute(p.index)});
    listen('mapPick',p=>{if(visible&&safe()&&!routeChoicesOpen&&!guiding&&(doc.body.dataset.runtime!=='drive'||panel.open)&&!handleOfflineAreaPoint([p.lon,p.lat]))selectPlanPoint([p.lon,p.lat])});

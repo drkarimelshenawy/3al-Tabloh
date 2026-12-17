@@ -1,0 +1,19 @@
+/* Editing layer follows the real cards without taking over their services. */
+body[data-theme-board-editing] #cockpit>.auto-stage{position:relative}
+.theme-board-layer{position:absolute;inset:0;z-index:20;direction:ltr;touch-action:none;background:#0001}
+.theme-board-box{box-sizing:border-box;position:absolute;border:1px dashed #dbeafe;color:#eef6ff;pointer-events:none}
+.theme-board-box[data-selected=true]{border:2px dashed #ffcf7a;z-index:2}
+.theme-board-box[hidden]{display:none!important}
+.theme-board-layer button{pointer-events:auto;touch-action:none}
+.theme-board-layer .theme-board-move{position:absolute;inset:0;width:100%;min-height:0!important;padding:2px!important;background:#0003!important;color:#fff!important;border:0!important;border-radius:0!important;text-shadow:0 1px 4px black;cursor:move;overflow-wrap:anywhere}
+.theme-board-layer .theme-board-handle{position:absolute;z-index:2;display:none;width:28px!important;height:28px!important;min-width:28px!important;min-height:28px!important;padding:0!important;border:0!important;border-radius:7px!important;background:#171f2bcc!important;place-items:center}
+.theme-board-box[data-selected=true] .theme-board-handle{display:grid}
+.theme-board-handle::after{content:'';block-size:10px;inline-size:10px;border-radius:2px;background:#ffd482;border:1px solid #523415;pointer-events:none}
+.theme-board-handle[data-board-handle=nw]{left:0;top:0;cursor:nwse-resize}
+.theme-board-handle[data-board-handle=ne]{right:0;top:0;cursor:nesw-resize}
+.theme-board-handle[data-board-handle=sw]{left:0;bottom:0;cursor:nesw-resize}
+.theme-board-handle[data-board-handle=se]{right:0;bottom:0;cursor:nwse-resize}
+.theme-board-toolbar{position:fixed;z-index:2050;inset-inline:8px;inset-block-end:calc(6px + env(safe-area-inset-bottom,0px));margin-inline:auto;inline-size:max-content;max-inline-size:calc(100% - 16px);display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px;padding:6px;background:#142332;color:#fff;border:1px solid #65839c;border-radius:10px;font-size:.8rem}
+.theme-board-toolbar :is(button,select,input){box-sizing:border-box;min-block-size:40px!important;padding:3px 6px!important;font:inherit;max-inline-size:100%;background:#223a54;color:#fff;border:1px solid #7192ae;border-radius:7px}
+.theme-board-toolbar [role=status]{flex-basis:100%;text-align:center;margin:0}
+.theme-board-toolbar [role=status]:empty{display:none}
