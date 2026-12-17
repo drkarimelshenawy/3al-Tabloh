@@ -1,0 +1,60 @@
+/* A single fixed-order status row; themes provide palette, not control placement. */
+body[data-unified-chrome] .runtime-bar.auto-status{
+ display:block!important;height:auto!important;min-height:0!important;
+ padding:3px max(4px,env(safe-area-inset-right)) 3px max(4px,env(safe-area-inset-left))!important;
+}
+body[data-unified-chrome] .runtime-bar.auto-status>:not(#unifiedStatusBar),
+body[data-unified-chrome] #cockpit>.auto-dock,
+body[data-unified-chrome] #cockpit>.precision-sidebar{display:none!important}
+#unifiedStatusBar{
+ display:flex;direction:ltr;align-items:center;gap:1px;min-inline-size:0;
+ color:var(--drive-text,var(--text,#f2f6fa));font-variant-numeric:tabular-nums;
+}
+#unifiedStatusBar .unified-status-logo{width:clamp(30px,10vw,42px);height:clamp(30px,10vw,42px);object-fit:contain;border-radius:50%;flex:none}
+#unifiedStatusBar .unified-status-spacer{flex:1;min-width:0}
+#unifiedStatusBar button,#unifiedAppDock button{
+ display:grid;place-items:center;flex:0 0 auto;position:relative;
+ width:44px;height:44px;min-width:0;min-height:0;
+ color:inherit;background:transparent;border:1px solid transparent;border-radius:12px;padding:2px;margin:0;
+}
+#unifiedStatusBar button[data-chrome-action=clock]{width:auto;min-width:36px;white-space:nowrap;font-size:clamp(10px,3vw,15px)}
+#unifiedStatusBar svg,#unifiedAppDock svg,.unified-dock-settings svg,
+#unifiedAppDock img{width:21px;height:21px;display:block;pointer-events:none}
+#unifiedStatusBar button:focus-visible,#unifiedAppDock button:focus-visible,.unified-dock-settings button:focus-visible{outline:2px solid currentColor;outline-offset:-2px}
+#unifiedStatusBar button:disabled,#unifiedAppDock button:disabled{opacity:.54}
+#unifiedStatusBar [data-signal]::after{content:'';position:absolute;right:4px;bottom:4px;width:6px;height:6px;border:1px solid currentColor;border-radius:50%;background:#64748b}
+#unifiedStatusBar :is([data-signal=wifi],[data-signal=connected],[data-signal=fix])::after{background:#47cd87}
+#unifiedStatusBar :is([data-signal=enabled],[data-signal=noInternet],[data-signal=online])::after{background:#e8bb58}
+#unifiedStatusBar :is([data-signal=disabled],[data-signal=offline])::after{background:#ed7070}
+#unifiedAppDock{
+ direction:ltr;display:flex;align-items:center;justify-content:safe center;gap:5px;
+ box-sizing:border-box;flex:none;grid-column:1/-1;min-width:0;max-width:100%;
+ margin-inline:auto;padding:3px min(12px,2vw);overflow:auto;overscroll-behavior:contain;
+ border-radius:16px;border:1px solid var(--drive-line,var(--line,#627487));
+ color:var(--drive-text,var(--text,#f2f6fa));background:var(--drive-panel,#111e2a);
+}
+#unifiedAppDock[hidden]{display:none!important}
+body[data-unified-dock=compact] #unifiedAppDock{align-self:center}
+body:is([data-unified-dock=left],[data-unified-dock=right]) #unifiedAppDock{
+ position:fixed;top:50%;bottom:auto;transform:translateY(-50%);z-index:8;
+ width:52px;max-height:calc(100dvh - 84px);flex-direction:column;align-items:center;padding:3px;
+}
+body[data-unified-dock=left] #unifiedAppDock{left:max(2px,env(safe-area-inset-left));right:auto}
+body[data-unified-dock=right] #unifiedAppDock{right:max(2px,env(safe-area-inset-right));left:auto}
+body[data-unified-dock=left] #cockpit.automotive{padding-left:calc(54px + env(safe-area-inset-left))!important}
+body[data-unified-dock=right] #cockpit.automotive{padding-right:calc(54px + env(safe-area-inset-right))!important}
+body[data-unified-chrome][data-runtime=autohome] #cockpit.automotive{display:flex;flex-direction:column}
+body[data-unified-chrome] #cockpit.automotive>.auto-stage{min-width:0}
+body[data-unified-chrome] .unified-dock-settings{display:flex;gap:6px;flex-wrap:wrap;padding:8px}
+.unified-dock-settings button{display:inline-flex;gap:6px;align-items:center}
+.unified-dock-dialog{max-width:min(500px,calc(100vw - 22px));max-height:min(76dvh,580px);overflow:auto}
+.unified-dock-dialog :is(input,button){margin:3px}
+.unified-dock-dialog button[aria-pressed=true]{outline:2px solid currentColor}
+.unified-dock-app-row{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+.unified-dock-app-row span{flex:1;min-width:100px;overflow-wrap:anywhere}
+.unified-chrome-notice{position:fixed;z-index:2000;bottom:14px;inset-inline:10px;padding:10px;border-radius:12px;background:#17283b;color:white;text-align:center;pointer-events:none}
+@media(max-width:355px){
+ #unifiedStatusBar{gap:0}
+ #unifiedStatusBar button:not([data-chrome-action=clock]){width:clamp(30px,11vw,39px)}
+ #unifiedStatusBar svg{width:19px;height:19px}
+}

@@ -207,6 +207,83 @@ public class TablohDrivePlugin extends Plugin {
         } catch (RuntimeException unavailable) { return "unknown"; }
     }
 
+    /** Foreground cockpit state, without scanning, identifiers or permission prompts. */
+    @PluginMethod public void cockpitSignals(PluginCall call) {
+        JSObject state = new JSObject();
+        try {
+            android.net.ConnectivityManager manager =
+                    getContext().getSystemService(android.net.ConnectivityManager.class);
+            if (manager != null) {
+                android.net.Network network = manager.getActiveNetwork();
+                android.net.NetworkCapabilities caps = network == null ? null : manager.getNetworkCapabilities(network);
+                String value = "offline";
+                if (caps != null) {
+                    boolean validated = caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED);
+                    boolean wifi = caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI);
+                    value = wifi ? (validated ? "wifi" : "noInternet") : (validated ? "online" : "offline");
+                }
+                state.put("network", value);
+            }
+        } catch (RuntimeException unavailable) { /* Unknown is not disconnected. */ }
+        try {
+            android.bluetooth.BluetoothManager manager =
+                    getContext().getSystemService(android.bluetooth.BluetoothManager.class);
+            android.bluetooth.BluetoothAdapter adapter = manager == null ? null : manager.getAdapter();
+            String permission = devicePermission(Manifest.permission.BLUETOOTH_CONNECT, 31);
+            if (adapter == null) state.put("bluetooth", "unsupported");
+            else if ("granted".equals(permission) || "not-required".equals(permission)) {
+                String value = adapter.isEnabled() ? "enabled" : "disabled";
+                if ("enabled".equals(value)) {
+                    for (int profile : new int[]{android.bluetooth.BluetoothProfile.A2DP, android.bluetooth.BluetoothProfile.HEADSET}) {
+                        if (adapter.getProfileConnectionState(profile) == android.bluetooth.BluetoothProfile.STATE_CONNECTED) {
+                            value = "connected";
+                            break;
+                        }
+                    }
+                }
+                state.put("bluetooth", value);
+            }
+        } catch (RuntimeException unavailable) { /* Other Bluetooth profiles can remain unknown. */ }
+        try {
+            android.location.LocationManager manager =
+                    getContext().getSystemService(android.location.LocationManager.class);
+            if (manager != null) {
+                boolean enabled = Build.VERSION.SDK_INT >= 28 ? manager.isLocationEnabled()
+                        : manager.isProviderEnabled(android.location.LocationManager.GPS_PROVIDER)
+                          || manager.isProviderEnabled(android.location.LocationManager.NETWORK_PROVIDER);
+                state.put("location", enabled ? "enabled" : "disabled");
+            }
+        } catch (RuntimeException unavailable) { /* Never infer a location fix here. */ }
+        call.resolve(state);
+    }
+
+    /** Only explicit user gestures open well-known Android panels; no state is toggled. */
+    @PluginMethod public void openCockpitSystemSettings(PluginCall call) {
+        String kind = call.getString("kind", "");
+        String action;
+        switch (kind) {
+            case "network": action = Build.VERSION.SDK_INT >= 29
+                    ? Settings.Panel.ACTION_INTERNET_CONNECTIVITY : Settings.ACTION_WIFI_SETTINGS; break;
+            case "bluetooth": action = Settings.ACTION_BLUETOOTH_SETTINGS; break;
+            case "location": action = Settings.ACTION_LOCATION_SOURCE_SETTINGS; break;
+            case "date": action = Settings.ACTION_DATE_SETTINGS; break;
+            default: call.reject("INVALID_COCKPIT_SETTINGS"); return;
+        }
+        try {
+            getActivity().startActivity(new Intent(action));
+            call.resolve();
+        } catch (RuntimeException unavailable) {
+            if ("network".equals(kind) && Build.VERSION.SDK_INT >= 29) {
+                try {
+                    getActivity().startActivity(new Intent(Settings.ACTION_WIFI_SETTINGS));
+                    call.resolve();
+                    return;
+                } catch (RuntimeException ignored) { /* No Android settings activity. */ }
+            }
+            call.reject("COCKPIT_SETTINGS_UNAVAILABLE");
+        }
+    }
+
     @PluginMethod public void deviceCheckup(PluginCall call) {
         JSObject result = new JSObject();
         result.put("schema", 1);

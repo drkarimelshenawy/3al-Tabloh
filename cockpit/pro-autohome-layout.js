@@ -638,7 +638,16 @@
    if(root.TablohAppearanceRuntime?.current('autohome'))root.TablohAppearanceRuntime.deactivate('autohome');
    apply(saved);return true;
   }
-  root.TablohProHomeAppearance=Object.freeze({canEdit:safe,select:selectLayout});
+  function editCards(){
+   if(!safe())return false;
+   if(!gridEntry.hidden){gridEntry.click();return gridDialog.open}
+   const id=activeLayout();
+   if(!customizable(id))return false;
+   draft=id;cardDraft=normalizeCards(savedCards[id]);apply(id);
+   badge.textContent=t('معاينة ترتيب الكروت','Card order preview');toolbar.hidden=false;
+   customize.click();return cardDialog.open;
+  }
+  root.TablohProHomeAppearance=Object.freeze({canEdit:safe,select:selectLayout,editCards});
   doc.addEventListener('tabloh-p7-appearance-changed',e=>{if(e.detail?.surface==='autohome'&&(safe()||root.TablohAppearanceRuntime?.isRestoring?.())){if(gridDraft&&gridDraft.theme!==activeIdentity())closeGrid();apply(activeLayout());paintTime(lastTick)}});
   function cancelPreview(){if(cardDialog.open)cardDialog.close();draft=null;cardDraft=null;toolbar.hidden=true;apply(activeLayout())}
   toolbar.id='tablohProHomePreview';cancel.dataset.proHomeCancel='true';
