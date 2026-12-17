@@ -283,14 +283,14 @@
   doc.dispatchEvent(new root.CustomEvent(CHANGE,{detail:{...state,visible,mapVisible}}));
   return true;
  }
- function persist(state,changeGauge=false,orientation=null){
+ function persist(state,changeGauge=false,orientation=null,frameStates=null){
   if(!canEdit()||!stage)return false;
   const R=root.TablohAppearanceRuntime,active=R?.current('drive'),theme=active?.appearance.theme;
   const scoped=identityThemes.has(theme)&&(active.appearance.layout===state.layout||state.layout==='on-the-road');
   const scope=scoped?theme:'legacy',layout=state.layout;
   const base=orientation?normalize({...getState(layout,null),...(changeGauge?{gauge:state.gauge}:{})}):state;
   const next=scoped?saved:{...saved,[layout]:base},nextIdentities=scoped?{...identitySaved,[theme]:{...identitySaved[theme],[layout]:base}}:identitySaved;
-  const nextOriented=orientation?{...oriented,[scope]:{...oriented[scope],[layout]:{...oriented[scope]?.[layout],[orientation]:state}}}:oriented;
+  const nextOriented=orientation?{...oriented,[scope]:{...oriented[scope],[layout]:{...oriented[scope]?.[layout],...(frameStates||{[orientation]:state})}}}:oriented;
   const editActiveGauge=changeGauge&&state.gauge!==null&&active?.appearance.layout===state.layout;
   try{
    const previous=root.localStorage.getItem(KEY);
@@ -317,8 +317,17 @@
   return persist(normalize({...previous,...patch,cards:{...previous.cards,...patch.cards},sizes:{...previous.sizes,...patch.sizes},
    slots:{...previous.slots,...patch.slots},colors:patch.colors??previous.colors}),patch.gaugeEdited===true,orientation);
  }
+ function updateOrientations(frames,current,gaugeEdited=false){
+  if(!orientations.has(current)||!frames?.[current]||!Object.hasOwn(profiles,frames[current].layout))return false;
+  const layout=frames[current].layout,normalized={};
+  for(const [key,value] of Object.entries(frames)){
+   if(!orientations.has(key)||!value||value.layout!==layout)return false;
+   normalized[key]=normalize(value);
+  }
+  return persist(normalized[current],gaugeEdited,current,normalized);
+ }
  function reset(){return persist(preset(getState().layout));}
- root.TablohCockpitLayout=Object.freeze({profiles,gauges,sizes,slots,preset,getState,update,reset,canEdit,visibility,plan});
+ root.TablohCockpitLayout=Object.freeze({profiles,gauges,sizes,slots,preset,getState,update,updateOrientations,reset,canEdit,visibility,plan});
  root.addEventListener('tabloh-speed-reading',event=>{
   const r=event.detail,now=Date.now();
   if(!r||!['gps','obd'].includes(r.source))return;

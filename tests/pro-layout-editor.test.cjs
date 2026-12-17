@@ -32,19 +32,19 @@ function fixture(){
  doc.createElement=tag=>new Node(tag);
  doc.hidden=false;
  const root=new EventTarget();let stationary=true,commitSucceeds=true;
- const writes=[];
+ const writes=[], frameWrites=[];
  const base={layout:'navigation',cards:{media:true,obd:false,trip:true},order:['trip','media','obd'],side:'start',gauge:null,sizes:{media:'medium',obd:'medium',trip:'medium'},slots:{media:'auto',obd:'auto',trip:'auto'}};
  const draft=()=>plain(base);
  Object.assign(root,{document:doc,matchMedia:()=>({matches:false}),setInterval:()=>5,clearInterval(){},
   TablohCockpitLayout:{canEdit:()=>stationary,getState:draft,preset:layout=>({...draft(),layout}),
-   update:state=>{if(!stationary||!commitSucceeds)return false;writes.push(plain(state));return true}},
+   updateOrientations:(frames,active,gaugeEdited)=>{if(!stationary||!commitSucceeds)return false;frameWrites.push(plain(frames));writes.push(plain({...frames[active],gaugeEdited}));return true}},
   TablohCockpitAppearance:{driveGaugeOptions:()=>[['track-sport','مضمار','Track Sport']],
    previewDriveGauge(value,n){n.dataset.mockGauge=value||'existing';return {destroy(){}}}}});
  vm.runInNewContext(source,root);
  const settings=new Node('section'),entry=new Node('button');
  doc.body.append(settings);settings.append(entry);
  entry.onclick=()=>root.TablohProLayoutEditor.open(entry);
- return {root,doc,entry,writes,get dialog(){return doc.body.querySelector('.pro-layout-editor')},
+ return {root,doc,entry,writes,frameWrites,get dialog(){return doc.body.querySelector('.pro-layout-editor')},
   setStationary:x=>{stationary=x},rejectCommit:()=>{commitSucceeds=false}};
 }
 test('settings entry opens an independent dialog; cancelled draft changes never write',()=>{
@@ -84,4 +84,17 @@ test('failed commit keeps draft open and does not claim it was saved',()=>{
  const h=fixture();h.entry.onclick();h.rejectCommit();h.dialog.querySelector('.pro-layout-save').onclick();
  assert.equal(h.dialog.open,true);assert.match(h.dialog.querySelector('.pro-layout-status').textContent,/not saved/);
  assert.equal(h.writes.length,0);
+});
+
+test('one save preserves independent portrait and landscape drafts',()=>{
+ const h=fixture();h.entry.onclick();const d=h.dialog;
+ const setSize=value=>{const size=d.querySelector('[data-pro-layout-focus="media-size"]');size.value=value;size.onchange()};
+ setSize('wide');
+ d.querySelector('.pro-layout-orientation').nodes.find(b=>b.value==='portrait').onclick();
+ setSize('compact');
+ assert.equal(h.frameWrites.length,0);
+ d.querySelector('.pro-layout-save').onclick();
+ assert.equal(h.frameWrites.length,1);
+ assert.equal(h.frameWrites[0].landscape.sizes.media,'wide');
+ assert.equal(h.frameWrites[0].portrait.sizes.media,'compact');
 });

@@ -11,3 +11,14 @@ test('editing is blocked for live navigation, moving vehicle and enforced safety
  assert.equal(startAllowed({speed:{kmh:0,at:now-100},now}),true);
  assert.equal(startAllowed({guard:'active',now}),false);
 });
+
+test('resizing still works when a hidden card overlaps the visible grid',()=>{
+ const {originalGrids,dragGrid,validGrid}=require('../cockpit/pro-autohome-layout.js');
+ const hidden=['weather'],base=originalGrids.obsidian.tall;
+ const wider=dragGrid(base,'tall','clock',1,0,hidden);
+ assert.ok(wider);
+ assert.equal(validGrid(wider,'tall'),false);
+ assert.equal(validGrid(wider,'tall',hidden),true);
+ assert.ok(dragGrid(wider,'tall','clock',1,0,hidden));
+ assert.equal(dragGrid(wider,'tall','map',-1,0,hidden),null);
+});

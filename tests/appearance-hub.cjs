@@ -64,13 +64,13 @@ const server=http.createServer(async(req,res)=>{
   await portrait.click();await speedLayout.selectOption('hybrid');
   await layout.locator('[data-pro-layout-focus=media-toggle]').check();
   await layout.locator('[data-pro-layout-focus=media-size]').selectOption('wide');
-  await layout.getByRole('button',{name:'Save this orientation',exact:true}).click();
+  await layout.getByRole('button',{name:'Save all changes',exact:true}).click();
   await page.locator('#unifiedStatusBar [data-chrome-action=edit]').click();
   await landscape.click();
   assert.equal(await layout.locator('.pro-layout-preview').getAttribute('data-frame'),'landscape');
   await layout.locator('[data-pro-layout-focus=media-toggle]').check();
   await layout.locator('[data-pro-layout-focus=media-size]').selectOption('compact');
-  await layout.getByRole('button',{name:'Save this orientation',exact:true}).click();
+  await layout.getByRole('button',{name:'Save all changes',exact:true}).click();
   await page.reload();
   await page.locator('#unifiedStatusBar').waitFor();
   assert.deepEqual(await page.evaluate(()=>['portrait','landscape'].map(o=>TablohCockpitLayout.getState('hybrid',o).sizes.media)),['wide','compact']);

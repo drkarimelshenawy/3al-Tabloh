@@ -1551,3 +1551,9 @@ body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carma
  body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-aurora][data-p7-mode=dark-blue] #cockpit>.auto-stage[data-cm-grid][data-cm-paper]>.precision-home-clock:not(.autohome-slot-custom):not([data-pro-clock-seconds]) #time{font-size:clamp(26px,27cqi,72px);letter-spacing:-.045em}
  body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=cm-aurora][data-p7-mode=dark-blue] #cockpit>.auto-stage[data-cm-grid][data-cm-paper]>.precision-home-clock:not(.autohome-slot-custom)>#today{font-weight:400;line-height:1.18}
 }
+
+.home-grid-editor .card-editor-sticky{position:sticky;inset-block-end:0;z-index:2;background:#101722;padding:.65rem 0;border-block-start:1px solid #536379}
+.home-grid-editor [data-grid-size-step]{min-block-size:44px}
+.home-grid-board :is(.card-resize-grip,.home-card-move-grip){min-inline-size:32px;min-block-size:32px;display:grid;place-items:center;touch-action:none}
+.home-grid-board [data-card-drop-target]{outline:3px solid #efc96e;outline-offset:-3px}
+@media (pointer:coarse){.home-grid-board [aria-pressed="false"] :is(.card-resize-grip,.home-card-move-grip){visibility:hidden}}

@@ -40,7 +40,7 @@ const element=(tag,cls,text)=>{const n=d.createElement(tag);if(cls)n.className=c
 const button=(style,text,press)=>{const n=element('button',style,text);n.type='button';n.onclick=press;return n};
 const permitted=()=>!d.hidden&&d.body.dataset.runtime==='drive'&&d.body.dataset.drivingSafety!=='active'&&engine()?.canEdit?.()===true;
 const parked=()=>t('التخصيص متاح والعربية واقفة، بعد تأكيد إشارة السرعة.','Customization is available once a fresh speed reading confirms the vehicle is stopped.');
-let gaugeEdited=false,frameDrafts={};
+let gaugeEdited=false,frameDrafts={},selectedCard=null;
 let dialog,trigger,notice,preview,editable,save,heading,draft,frame='landscape',checkTimer,gaugeView,orientationButtons;
 function explain(origin,message){
  if(!origin?.isConnected)return;
@@ -101,9 +101,10 @@ function makeDialog(){
  body.append(aside,section);
  notice=element('p','pro-layout-status');notice.setAttribute('role','status');
  const footer=element('footer','pro-layout-footer');
- save=button('pro-layout-save',t('حفظ الاتجاه الحالي','Save this orientation'),()=>{
+ save=button('pro-layout-save',t('حفظ كل التعديلات','Save all changes'),()=>{
   if(!permitted()){close();return}
-  if(!engine().update({...copy(draft),gaugeEdited},frame)){notice.textContent=t('الترتيب ما اتحفظش. جرّب تاني والعربية واقفة.','Layout was not saved. Try again while stopped.');return}
+  const sameLayout=Object.fromEntries(Object.entries({...frameDrafts,[frame]:copy(draft)}).filter(([,state])=>state.layout===draft.layout));
+   if(!engine().updateOrientations(sameLayout,frame,gaugeEdited)){notice.textContent=t('الترتيب ما اتحفظش. جرّب تاني والعربية واقفة.','Layout was not saved. Try again while stopped.');return}
   explain(trigger,t('ترتيب شاشة القيادة اتحفظ.','Drive layout saved.'));
   close();
  });
@@ -192,7 +193,7 @@ function draw(){
   const row=element('section','pro-layout-card-row'),check=element('input'),toggle=element('label','pro-layout-card-toggle',label(key));
   check.type='checkbox';check.checked=draft.cards[key]===true;check.dataset.proLayoutFocus=key+'-toggle';
   check.onchange=()=>switchBy(()=>{draft.cards[key]=check.checked});
-  toggle.prepend(check);row.append(toggle);
+  toggle.prepend(check);row.append(toggle);row.dataset.driveCardControls=key;
   if(check.checked){
    const actions=element('div','pro-layout-card-options');
    const sizes=sliders.sizes?.[key]||['compact','medium','wide'],slots=sliders.slots?.[key]||['auto','start','end'];
@@ -246,7 +247,22 @@ function draw(){
  preview.append(slots);
  const optionals=element('div','pro-layout-preview-options');
  for(const key of draft.order.filter(key=>draft.cards[key]===true)){
-  const card=critical(key);card.dataset.size=draft.sizes[key]||'medium';card.dataset.slot=draft.slots[key]||'auto';resizeHandle(card,key,['compact','medium','wide'],id=>{draft.sizes[key]=id});optionals.append(card);
+  const card=critical(key);
+   const selectCard=button('card-select-overlay',t('تعديل: ','Edit: ')+label(key),()=>{selectedCard=key;editable.querySelector('[data-drive-card-controls="'+key+'"]')?.scrollIntoView({block:'nearest'});editable.querySelector('[data-pro-layout-focus="'+key+'-size"]')?.focus({preventScroll:true});});
+   selectCard.setAttribute('aria-pressed',String(selectedCard===key));card.append(selectCard);
+   const grip=button('card-resize-grip drive-card-move','↔',()=>{});grip.setAttribute('aria-label',t('اسحب لتبديل: ','Drag to swap: ')+label(key));
+   let moving=null;
+   grip.onpointerdown=e=>{if(e.button!==0||!permitted())return;e.preventDefault();grip.setPointerCapture(e.pointerId);moving=e.pointerId;};
+   const target=e=>d.elementFromPoint(e.clientX,e.clientY)?.closest('[data-drive-swap-key]');
+   const clear=()=>preview.querySelector('[data-card-drop-target]')?.removeAttribute('data-card-drop-target');
+   grip.onpointermove=e=>{if(moving!==e.pointerId||!permitted())return;clear();const hit=target(e);if(hit&&hit!==card)hit.setAttribute('data-card-drop-target','');};
+   grip.onpointerup=e=>{if(moving!==e.pointerId)return;moving=null;clear();const other=target(e)?.dataset.driveSwapKey;if(!other||other===key||!permitted())return;
+    const a=draft.order.indexOf(key),b=draft.order.indexOf(other);if(a<0||b<0)return;
+    [draft.order[a],draft.order[b]]=[draft.order[b],draft.order[a]];
+    const x=draft.slots[key]||'auto',y=draft.slots[other]||'auto';draft.slots[key]=y;draft.slots[other]=x;draw();
+   };
+   grip.onpointercancel=grip.onlostpointercapture=()=>{moving=null;clear();};
+   card.append(grip);card.dataset.driveSwapKey=key;card.dataset.size=draft.sizes[key]||'medium';card.dataset.slot=draft.slots[key]||'auto';resizeHandle(card,key,['compact','medium','wide'],id=>{draft.sizes[key]=id});optionals.append(card);
  }
  if(['hybrid','digital'].includes(draft.layout)&&draft.cards.trip){const tile=critical('vehicle');tile.dataset.size=draft.vehicle?.size||'medium';tile.dataset.slot=draft.vehicle?.slot||'auto';resizeHandle(tile,'vehicle',['compact','medium','wide'],id=>{draft.vehicle={size:id,slot:draft.vehicle?.slot||'auto'}});optionals.append(tile)}
  preview.append(optionals);
@@ -258,7 +274,7 @@ function safeWhileOpen(){
 function open(origin=d.activeElement){
  if(!permitted()){explain(origin,parked());return false}
  makeDialog();if(dialog.open)return true;
- trigger=origin;gaugeEdited=false;frameDrafts={};
+ trigger=origin;gaugeEdited=false;frameDrafts={};selectedCard=null;
  frame=root.matchMedia?.('(orientation: portrait)').matches?'portrait':'landscape';
  draft=copy(engine().getState(undefined,frame));
  heading.textContent=t('ترتيب شاشة القيادة','Drive layout');

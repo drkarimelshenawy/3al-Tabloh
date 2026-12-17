@@ -72,3 +72,13 @@ body.sovereign-ui.precision-ui[data-runtime=drive][data-drive-skin=pearl] dialog
 }
 body[data-drive-skin=pearl] .pro-layout-head p{color:#36566f}
 .pro-layout-preview[data-layout=focus] .pro-layout-preview-critical{grid-template-columns:repeat(2,minmax(0,1fr))}
+
+.pro-layout-tile[data-drive-swap-key]{position:relative;min-block-size:4.2rem;padding-block-end:2.1rem}
+.pro-layout-editor .card-select-overlay{position:absolute;inset:0;min-block-size:0;border:0;background:transparent;color:transparent}
+.pro-layout-editor .card-select-overlay:focus-visible{outline-offset:-3px}
+.pro-layout-editor .card-resize-grip{touch-action:none;z-index:1}
+.pro-layout-editor .drive-card-move{position:absolute;inset-block-start:auto;inset-block-end:0;inset-inline-start:0;inset-inline-end:auto;min-inline-size:36px;min-block-size:34px;padding:0}
+.pro-layout-editor [data-card-drop-target]{outline:3px solid #efc96e;outline-offset:-3px}
+.pro-layout-editor .pro-layout-footer button{touch-action:manipulation}
+.pro-layout-preview-options [data-drive-swap-key]>.drive-card-move{left:0;right:auto;cursor:grab}
+[dir=rtl] .pro-layout-preview-options [data-drive-swap-key]>.drive-card-move{left:auto;right:0;cursor:grab}
