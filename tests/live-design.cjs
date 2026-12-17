@@ -116,6 +116,7 @@ const server=http.createServer(async(req,res)=>{
    // A concurrent writer must win. Reverting this fixture is test-only.
    await page.evaluate(key=>localStorage.setItem(key,localStorage.getItem(key)+' '),profiles);
    await page.click('.live-save');
+   await page.waitForFunction(()=>/Design changed|تغيّر التصميم/.test(document.querySelector('.live-note')?.textContent||''));
    assert.ok(await page.isVisible('#live-design'));
    assert.equal((await snapshot())[0],before[0]);
    await page.evaluate(([key,value])=>localStorage.setItem(key,value),[profiles,before[1]]);
@@ -127,8 +128,10 @@ const server=http.createServer(async(req,res)=>{
     }
    },active);
    await page.click('.live-save');
+   await page.waitForFunction(()=>/Save failed|تعذّر الحفظ/.test(document.querySelector('.live-note')?.textContent||''));
    assert.deepEqual(await snapshot(),before);
    await page.click('.live-save');
+   await page.waitForSelector('#live-design',{state:'hidden'});
    const after=await snapshot(),surfaces=JSON.parse(after[0]).surfaces;
    assert.deepEqual(surfaces[mode],JSON.parse(after[1]).profiles[mode]);
    if(!drive)assert.deepEqual(surfaces.drive,JSON.parse(before[0]).surfaces.drive);

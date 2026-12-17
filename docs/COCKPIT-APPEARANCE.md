@@ -8,7 +8,7 @@ Open **Settings → Appearance and design**. Switch between AutoHome and Drive M
 - **Clocks:** choose the clock style and time formatting. On compact headers seconds are suppressed to keep all status controls reachable.
 - **Performance** and **Navigation** are reached from their own settings sections. App dock settings are also reachable from the existing dock settings.
 
-Named presets use the existing library and can be previewed, renamed, duplicated, deleted explicitly or transferred as settings text. Local theme photos are previewed without writing to storage, then saved only on apply or save as a custom theme. They are not uploaded or included in the custom preset text. Rendered vehicle art affects the theme only, not Garage records, photos or live sensors.
+Named presets use the existing library and can be previewed, renamed, duplicated, deleted explicitly or transferred as settings text. Local theme photos are previewed without writing to storage, then saved only on apply or save as a custom theme. They are not uploaded or included in the custom preset text. Replacing a photo reclaims old copies only if no appearance record or named preset still references them, and only on browsers that can coordinate storage writes across tabs. Rendered vehicle art affects the theme only, not Garage records, photos or live sensors.
 
 Legacy appearance and backup tooling remains reachable as a secondary entry; its saved data is not deleted. The old standalone URL is retained for links and legacy functions. Tooling preserves the existing source for real vehicle/OBD data and the existing parked-to-edit gates.
 

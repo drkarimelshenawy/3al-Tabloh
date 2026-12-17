@@ -95,7 +95,29 @@ const server=http.createServer(async(req,res)=>{
   await entry('customize').click();await live.locator('.live-category').selectOption('background');
   await live.locator('input[type=file]').setInputFiles({name:'private-test.png',mimeType:'image/png',buffer:Buffer.from(img,'base64')});
   await page.waitForFunction(()=>document.body.style.getPropertyValue('--p7-wall').startsWith('url("data:image/jpeg;base64,'));
-  await live.locator('.live-save').click();assert.equal(await count(),1,'apply persists exactly one private photo');
+  await live.locator('.live-save').click();await live.waitFor({state:'hidden'});assert.equal(await count(),1,'apply persists exactly one private photo');
+  const photoKeyPrefix='3al-tabloh:appearance-image:v1:';
+  const shelfPhoto=()=>page.evaluate(()=>TablohAppearanceShelves.load(localStorage,'autohome','titanium')?.wallpaperRef);
+  const oldPhoto=await shelfPhoto();
+  assert.ok(oldPhoto,'first photo is recorded in the AutoHome theme shelf');
+  await entry('theme').click();
+  await choice('theme','titanium');
+  await live.locator('.appearance-preset-name').fill('Keep this wallpaper');
+  await live.locator('.appearance-preset-save').click();
+  await live.locator('.live-footer button').first().click();
+  for(let i=0;i<13;i++){
+   await entry('customize').click();
+   await live.locator('.live-category').selectOption('background');
+   const before=await shelfPhoto();
+   const picker=await live.locator('input[type=file]').elementHandle();
+   await picker.setInputFiles({name:'replacement-'+i+'.png',mimeType:'image/png',buffer:Buffer.from(img,'base64')});
+   await page.waitForFunction(input=>!input.isConnected,picker);
+   await live.locator('.live-save').click();
+   await live.waitFor({state:'hidden'});
+   assert.notEqual(await shelfPhoto(),before,'replacement '+i+' was actually applied');
+  }
+  assert.equal(await count(),2,'only the current wallpaper and retained preset wallpaper occupy photo storage');
+  assert.ok(await page.evaluate(k=>localStorage.getItem(k),photoKeyPrefix+oldPhoto),'preset retains its original photo');
   await entry('standby').click();await page.locator('.standby-settings[open]').waitFor();
   assert.deepEqual(errors,[]);
   console.log('PASS appearance entries, preset save, per-theme/per-mode restore, clock and standby');

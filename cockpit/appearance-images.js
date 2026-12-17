@@ -15,12 +15,42 @@
   const id=root.crypto.randomUUID();
   draft.set(id,data);return id;
  }
- function keep(raw){
-  const ids=[...new Set([raw?.wallpaperRef,raw?.vehiclePhotoRef])].filter(id=>draft.has(id));
+ // All vault writers share a same-origin lock. Old WebViews can still save;
+ // they do not delete photos without the cross-tab exclusion guarantee.
+ async function transaction(fn){
+  const locks=root.navigator?.locks;
+  return locks?.request?locks.request(modulePrefix,()=>fn(true)):fn(false);
+ }
+ function photoKeys(store){
+  return Array.from({length:store.length},(_,i)=>store.key(i))
+   .filter(k=>k?.startsWith(modulePrefix)&&key(k.slice(modulePrefix.length))===k);
+ }
+ function collect(locked){
+  if(!locked)return;
+  try{
+   const store=root.localStorage,found=new Set(photoKeys(store));
+   // Scan every non-vault record, not just today's active profile keys. A
+   // shelf, preset, backup, or either mode can retain an otherwise old photo.
+   for(let i=0;i<store.length&&found.size;i++){
+    const k=store.key(i);
+    if(!k||k.startsWith(modulePrefix))continue;
+    const value=store.getItem(k);
+    if(value===null)return; // A concurrent storage change; retry on a later save.
+    for(const photoKey of found){
+     if(value.includes(photoKey.slice(modulePrefix.length)))found.delete(photoKey);
+    }
+   }
+   for(const photoKey of found)store.removeItem(photoKey);
+  }catch{/* A failed sweep must not fail a save or clear all storage. */}
+ }
+ function keep(raw,locked){
+  const refs=[...new Set([raw?.wallpaperRef,raw?.vehiclePhotoRef].filter(key))];
+  const ids=refs.filter(id=>draft.has(id));
   const store=root.localStorage,added=[];
   try{
-   const count=Array.from({length:store.length},(_,i)=>store.key(i)).filter(k=>k?.startsWith(modulePrefix)).length;
-   if(ids.length&&count+ids.length>maxCount)throw Error('photo-capacity');
+   for(const id of refs)if(!read(id))throw Error('photo-missing');
+   if(ids.length&&photoKeys(store).length+ids.length>maxCount)collect(locked);
+   if(ids.length&&photoKeys(store).length+ids.length>maxCount)throw Error('photo-capacity');
    for(const id of ids){const k=key(id);store.setItem(k,draft.get(id));added.push(k)}
    return {undo(){for(const k of added)store.removeItem(k)},done(){for(const id of ids)draft.delete(id)}};
   }catch(error){for(const k of added)store.removeItem(k);throw error}
@@ -39,5 +69,5 @@
    return data;
   }finally{URL.revokeObjectURL(url)}
  }
- root.TablohAppearanceImages=Object.freeze({read,stage,keep,prepare,clear:()=>draft.clear()});
+ root.TablohAppearanceImages=Object.freeze({read,stage,keep,prepare,transaction,collect,clear:()=>draft.clear()});
 })(globalThis);

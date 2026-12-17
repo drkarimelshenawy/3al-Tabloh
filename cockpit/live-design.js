@@ -168,23 +168,35 @@
    comparing=!comparing;preview()
   });
   compare.dataset.appearanceCompare='';
-  const save=button(t('حفظ وتطبيق','Save and apply'),()=>{
-   if(!guard())return;
-   let images;
+  const imageVault=root.TablohAppearanceImages;
+  async function photoTransaction(work,onError){
+   const session=tx;
+   const run=locked=>{
+    if(session!==tx||!guard()||comparing)return;
+    return work(locked);
+   };
+   try{if(imageVault)await imageVault.transaction(run);else run(false)}
+   catch(error){if(session===tx)onError(error)}
+  }
+  function photoError(err,fallback){
+   return err.message==='photo-capacity'?t('مكتبة الصور مليانة. اختار خلفية جاهزة أو احذف ثيم محفوظ مش محتاجه.','Photo library is full. Choose a built-in background or delete an unused saved theme.'):
+    err.message==='photo-missing'?t('الصورة دي مش متاحة. اختارها تاني قبل الحفظ.','This photo is no longer available. Choose it again before saving.'):fallback;
+  }
+  const save=button(t('حفظ وتطبيق','Save and apply'),()=>photoTransaction(locked=>{
+   const previous=tx.original||tx.saved,images=imageVault?.keep(draft,locked);
+   try{if(!tx.commit(draft)){images?.undo();return}}
+   catch(error){images?.undo();throw error}
+   images?.done();
+   const saved=draft;tx=null;finish(true);
    try{
-    const previous=tx.original||tx.saved;
-    images=root.TablohAppearanceImages?.keep(draft);
-    if(!tx.commit(draft)){images?.undo();return}
-    images?.done();
-    const saved=draft;tx=null;finish(true);
-    try{if(previous&&previous.theme!==saved.theme)shelves?.save(root.localStorage,previous);shelves?.save(root.localStorage,saved);msg.textContent=t('تم الحفظ والتطبيق','Saved and applied')}
-    catch{msg.textContent=t('اتطبق التصميم، لكن تعذّر حفظ نسخة الثيم.','Applied, but the per-theme copy could not be saved.')}
-
-   }catch(err){
-    images?.undo();
-    note.textContent=err.message==='profile-conflict'?t('تغيّر التصميم المحفوظ. ألغِ وأعد الفتح.','Design changed. Cancel and reopen.'):err.message==='photo-capacity'?t('مكتبة الصور مليانة. اختار صورة محفوظة أو خلفية جاهزة.','Photo library is full. Choose a saved photo or a built-in background.'):t('تعذّر الحفظ','Save failed')
-   }
-  },'live-save');
+    if(previous&&previous.theme!==saved.theme)shelves?.save(root.localStorage,previous);
+    shelves?.save(root.localStorage,saved);
+    imageVault?.collect(locked);
+    msg.textContent=t('تم الحفظ والتطبيق','Saved and applied');
+   }catch{msg.textContent=t('اتطبق التصميم، لكن تعذّر حفظ نسخة الثيم.','Applied, but the per-theme copy could not be saved.')}
+  },err=>{
+   note.textContent=err.message==='profile-conflict'?t('تغيّر التصميم المحفوظ. ألغِ وأعد الفتح.','Design changed. Cancel and reopen.'):photoError(err,t('تعذّر الحفظ','Save failed'));
+  }),'live-save');
   const reset=button(t('استعادة الثيم','Reset theme'),()=>{
    if(!guard())return;
    const identity=studio.featured.includes(draft.theme)?draft.theme:studio.featured[0];
@@ -201,17 +213,15 @@
   const load=button(t('المحفوظ','Saved'),()=>{if(guard()&&tx.saved){draft=tx.saved;comparing=false;preview();choices()}});
   bar.append(title,category,load);footer.append(cancel,reset,compare,save);
   const nameField=el('input','appearance-preset-name');nameField.maxLength=60;nameField.placeholder=t('اسم الثيم المخصص','Custom theme name');nameField.setAttribute('aria-label',nameField.placeholder);
-  const addPreset=button(t('حفظ كثيم مخصص','Save as custom theme'),()=>{
-   if(!guard()||comparing)return;
+  const addPreset=button(t('حفظ كثيم مخصص','Save as custom theme'),()=>photoTransaction(locked=>{
    const store=presetStore();if(!store)return;
-   let images;
-   try{
-    images=root.TablohAppearanceImages?.keep(draft);
-    store.put('p-'+(root.crypto?.randomUUID?.()||Date.now().toString(36)),nameField.value,draft);images?.done();
-    nameField.value='';note.textContent=t('اتحفظ في ثيماتي المخصصة، من غير تغيير الثيم الحالي.','Saved in My themes without changing the active theme.');
-    if(field==='theme')choices()
-   }catch{images?.undo();note.textContent=t('اكتب اسم للثيم وتأكد إن فيه مساحة.','Name the theme and check storage.')}
-  },'appearance-preset-save');
+   const images=imageVault?.keep(draft,locked);
+   try{store.put('p-'+(root.crypto?.randomUUID?.()||Date.now().toString(36)),nameField.value,draft)}
+   catch(error){images?.undo();throw error}
+   images?.done();imageVault?.collect(locked);
+   nameField.value='';note.textContent=t('اتحفظ في ثيماتي المخصصة، من غير تغيير الثيم الحالي.','Saved in My themes without changing the active theme.');
+   if(field==='theme')choices();
+  },err=>{note.textContent=photoError(err,t('اكتب اسم للثيم وتأكد إن فيه مساحة.','Name the theme and check storage.'));}),'appearance-preset-save');
   const presetRow=el('div','appearance-preset-row');presetRow.append(nameField,addPreset,resetSection);
   const expand=button(t('ملء الشاشة','Full screen'),()=>full(!dialog.hasAttribute('data-full')),'live-expand');
   const tools=el('div','live-tools');tools.append(note,expand);
