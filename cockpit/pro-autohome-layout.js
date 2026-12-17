@@ -76,8 +76,13 @@
  // Reuse tested seven-widget grids, without adding new archive references.
  const definitions=typeof module==='object'&&module.exports?require('./theme-board-definition.js'):root.TablohThemeDefinitions;
  const definedGrid=(id,meter)=>{const surface=definitions?.themes?.[id]?.surfaces?.autohome;
-  return surface?{meter,wide:surface.presets.landscape,tall:surface.presets.portrait}:null;};
+  if(!surface)return null;
+  const {portrait:tall,landscape:wide}=surface.presets;
+  return {meter,wide:wide.cells||wide,tall:tall.cells||tall,hidden:{wide:wide.hidden||[],tall:tall.hidden||[]}};
+ };
+ const startingHidden=(theme,mode)=>originalGrids[theme]?.hidden?.[mode]||[];
  const originalGrids=Object.freeze({
+  ...(definitions?.themes?.sirocco?{sirocco:definedGrid('sirocco','bar')}:{}),
   // 12×12. Each row lists clock, weather, prayer, vehicle, map, media and shortcuts.
   'titanium-metal':definedGrid('titanium-metal','arc')||{meter:'arc',
    wide:['1/9/6/13','6/9/9/13','9/6/13/8','1/1/9/9','9/1/13/6','9/8/13/11','9/11/13/13'],
@@ -715,12 +720,12 @@
   function changeGrid(next){if(!safe()||!gridDraft)return;if(!next){gridStatus.textContent=t('المساحة غير متاحة أو الخريطة أصغر من الحد المسموح.','Space overlaps or the map is too small.');return}gridDraft[gridMode]=next;renderGrid()}
   swapButton.onclick=()=>{if(gridDraft)changeGrid(swapGrid(gridDraft[gridMode],gridMode,chosen,swap.value,gridDraft.hidden[gridMode]))};
   resizeButton.onclick=()=>{if(!gridDraft)return;const [r,c,h,w]=fields.map(x=>Number(x.value));changeGrid(resizeGrid(gridDraft[gridMode],gridMode,chosen,[r,c,r+h,c+w].join('/'),gridDraft.hidden[gridMode]))};
-  revert.onclick=()=>{if(safe()&&gridDraft){gridDraft.tones[gridMode]={};gridDraft.hidden[gridMode]=[];changeGrid(identityGrid(gridDraft.theme,gridMode))}};
+  revert.onclick=()=>{if(safe()&&gridDraft){gridDraft.tones[gridMode]={};gridDraft.hidden[gridMode]=[...startingHidden(gridDraft.theme,gridMode)];changeGrid(identityGrid(gridDraft.theme,gridMode))}};
   function closeGrid(){gridDraft=null;if(gridDialog.open)gridDialog.close();paintReferenceGrid(activeLayout());}
   discard.onclick=closeGrid;gridDialog.addEventListener('cancel',e=>{e.preventDefault();closeGrid()});
   confirm.onclick=()=>{if(!safe()||!gridDraft||gridDraft.theme!==activeIdentity())return;const {theme,wide,tall,tones,hidden}=gridDraft,next={...savedGrids,[theme]:{wide,tall,tones,hidden,variants:savedGrids[theme]?.variants}};try{root.localStorage.setItem(gridKey,JSON.stringify(next));savedGrids=next;closeGrid();status.textContent=t('اتحفظ ترتيب الرأسي والأفقي.','Portrait and landscape layouts saved.')}catch{gridStatus.textContent=t('تعذّر الحفظ','Could not save')}};
   gridDialog.addEventListener('close',()=>{if(gridDraft)closeGrid()});
-  gridEntry.onclick=()=>{const theme=activeIdentity();if(!safe()||activeLayout()!=='carmate'||!Object.hasOwn(originalGrids,theme))return;gridMode=root.matchMedia('(orientation: landscape)').matches?'wide':'tall';chosen='clock';gridDraft={theme,hidden:Object.fromEntries(gridModes.map(mode=>[mode,hiddenSlots(savedGrids[theme]?.hidden?.[mode])])),tones:Object.fromEntries(gridModes.map(mode=>[mode,cardColors(savedGrids[theme]?.tones?.[mode])])),...Object.fromEntries(gridModes.map(mode=>[mode,identityGrid(theme,mode,savedGrids[theme]?.[mode],savedGrids[theme]?.hidden?.[mode])]))};renderGrid();gridDialog.showModal()};
+  gridEntry.onclick=()=>{const theme=activeIdentity();if(!safe()||activeLayout()!=='carmate'||!Object.hasOwn(originalGrids,theme))return;gridMode=root.matchMedia('(orientation: landscape)').matches?'wide':'tall';chosen='clock';gridDraft={theme,hidden:Object.fromEntries(gridModes.map(mode=>[mode,hiddenSlots(savedGrids[theme]?.hidden?.[mode]??startingHidden(theme,mode))])),tones:Object.fromEntries(gridModes.map(mode=>[mode,cardColors(savedGrids[theme]?.tones?.[mode])])),...Object.fromEntries(gridModes.map(mode=>[mode,identityGrid(theme,mode,savedGrids[theme]?.[mode],savedGrids[theme]?.hidden?.[mode])]))};renderGrid();gridDialog.showModal()};
   function setCardTone(node,color){
    node.toggleAttribute('data-custom-card-tone',!!color);
    if(color)node.style.setProperty('--custom-card-tone',color);else node.style.removeProperty('--custom-card-tone');
@@ -736,7 +741,7 @@
   }
   function boardRecord(theme){
    const stored=savedGrids[theme];
-   const hidden=Object.fromEntries(gridModes.map(mode=>[mode,hiddenSlots(stored?.hidden?.[mode])]));
+   const hidden=Object.fromEntries(gridModes.map(mode=>[mode,hiddenSlots(stored?.hidden?.[mode]??startingHidden(theme,mode))]));
    const tones=Object.fromEntries(gridModes.map(mode=>[mode,cardColors(stored?.tones?.[mode])]));
    const variants=Object.fromEntries(gridModes.map(mode=>[mode,boardShapes(stored?.variants?.[mode])]));
    return {theme,hidden,tones,variants,...Object.fromEntries(gridModes.map(mode=>[mode,identityGrid(theme,mode,stored?.[mode],hidden[mode])]))};
@@ -786,10 +791,10 @@
    const tones=original&&selected?.tones?.[liveMode];
    const variants=original&&selected?.variants?.[liveMode];
    const defaults=definitions?.themes?.[theme]?.surfaces?.autohome?.cards;
-   const hidden=original?hiddenSlots(selected?.hidden?.[liveMode]):[];
+   const hidden=original?hiddenSlots(selected?.hidden?.[liveMode]??startingHidden(theme,liveMode)):[];
    for(const slot of referenceSlots)for(const node of stage.querySelectorAll(cardSelectors[slot])){setCardTone(node,tones?.[slot]);const variant=variants?.[slot]||defaults?.find(card=>card.id===slot)?.variant;if(variant&&variant!=='theme')node.dataset.themeBoardShape=variant;else delete node.dataset.themeBoardShape;node.toggleAttribute('data-home-grid-hidden',hidden.includes(slot));}
    for(const mode of gridModes){
-    const positions=layout&&(original?identityGrid(theme,mode,selected?.[mode],selected?.hidden?.[mode]):layout[mode]);
+    const positions=layout&&(original?identityGrid(theme,mode,selected?.[mode],selected?.hidden?.[mode]??startingHidden(theme,mode)):layout[mode]);
     for(const [i,slot] of referenceSlots.entries()){const key='--cm-'+slot+'-'+mode;if(positions)stage.style.setProperty(key,positions[i]);else stage.style.removeProperty(key)}
    }
   }

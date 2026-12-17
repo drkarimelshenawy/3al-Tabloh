@@ -30,7 +30,7 @@ const server=http.createServer(async(req,res)=>{
   const changes=async(key,value)=>{await live.locator('.live-category').selectOption(key);await choice(key,value)};
   await hub.waitFor();
   assert.deepEqual(await hub.locator('[data-appearance-entry]').evaluateAll(nodes=>nodes.map(n=>n.dataset.appearanceEntry)),['theme','customize','standby','clocks']);
-  await entry('theme').click();assert.equal(await live.locator('[data-value]').count(),5);
+  await entry('theme').click();assert.equal(await live.locator('[data-value]:not([data-experimental-theme])').count(),5);
   await choice('theme','titanium-metal');
   await changes('variant','red');
   await changes('textFont','mono');

@@ -14,7 +14,7 @@ const backdrops=['theme','solid','gradient','local-photo'];
 const geometry=Object.freeze({columns:12,rows:12});
 function preset(value,options){
  const count=options.length;
- if(value?.source==='current-layout'){
+ if(['current-layout','authored'].includes(value?.source)){
   const ids=options.map(c=>c.id),hidden=value.hidden;
   if(!Array.isArray(hidden)||hidden.some(id=>!ids.includes(id)||id==='map'||id==='speed')||new Set(hidden).size!==hidden.length)
    throw new TypeError('Invalid hidden defaults');
@@ -104,7 +104,12 @@ const egyptian=define({id:'egyptian-gt',title:{ar:'إيجيبشن GT',en:'Egypti
  ['1/1/6/5','1/9/5/13','5/9/9/13','1/5/7/9','7/5/13/9','6/1/13/5','9/9/13/13'],
  ['1/1/4/7','4/1/6/7','4/7/6/13','1/7/4/13','6/1/10/13','10/1/13/7','10/7/13/13']),
  drive:drive('hybrid',boardPortrait(),boardSide(7))}});
-const api=Object.freeze({cards,define,themes:Object.freeze({obsidian,'silver-light':silver,'titanium-metal':titanium,crystal,'egyptian-gt':egyptian})});
+const sirocco=define({id:'sirocco',title:{ar:'سيروكو',en:'Sirocco'},
+ background:{kind:'gradient',provider:'appearance-runtime',stylesheet:'cockpit/sirocco.css'},
+ surfaces:{autohome:{layout:'carmate',cards:refs('clock','weather','prayer','vehicle','map','media','apps'),presets:{landscape:{source:'authored',cells:["2/2/5/5","9/7/13/10","9/10/13/13","1/1/9/8","1/8/9/13","9/1/13/7","2/2/5/5"],hidden:["clock","apps"]},portrait:{source:'authored',cells:["2/2/5/5","11/1/13/7","11/7/13/13","1/1/5/13","5/1/9/13","9/1/11/13","2/2/5/5"],hidden:["clock","apps"]}}},
+  drive:{layout:'hybrid',cards:refs('map','speed','trip','obd','media','maintenance','prayer','weather','vehicle'),presets:{landscape:{source:'authored',cells:["1/1/13/8","1/8/7/13","11/8/13/13","2/2/5/5","2/2/5/5","2/2/5/5","2/2/5/5","2/2/5/5","7/8/11/13"],hidden:["obd","media","maintenance","prayer","weather"]},portrait:{source:'authored',cells:["1/1/8/13","8/1/11/7","11/1/13/13","2/2/5/5","2/2/5/5","2/2/5/5","2/2/5/5","2/2/5/5","8/7/11/13"],hidden:["obd","media","maintenance","prayer","weather"]}}}
+ }});
+const api=Object.freeze({cards,define,themes:Object.freeze({obsidian,'silver-light':silver,'titanium-metal':titanium,crystal,'egyptian-gt':egyptian,sirocco})});
 if(typeof module==='object'&&module.exports)module.exports=api;
 if(root.document)root.TablohThemeDefinitions=api;
 })(globalThis);

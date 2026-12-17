@@ -4,7 +4,9 @@
  const freeze=Object.freeze;
  // CarMate reference-derived, Tabloh-native palettes; no foreign executable code.
  const featured=freeze(["obsidian","silver-light","titanium-metal","crystal","egyptian-gt"]);
+ const experimental=freeze(['sirocco']);
  const themes=freeze({
+  sirocco:freeze({ar:'سيروكو',en:'Sirocco',accent:'#f3a17e',radius:8,face:'linear',style:'motorsport'}),
   'titanium-metal':freeze({ar:'تيتانيوم',en:'Titanium',accent:'#e1c3eb',radius:20,face:'pro-minimal',style:'minimal'}),
   'silver-light':freeze({ar:'سيلفر لايت',en:'Silver Light',accent:'#9ad4ff',radius:10,face:'pro-digital',style:'future'}),
   obsidian:freeze({ar:"أوبسيديان",en:"Obsidian",accent:"#f1ba90",radius:4,face:"pro-classic",style:"signature"}),
@@ -53,6 +55,7 @@
   "cm-violet":freeze({ar:"كار ميت — بنفسجي",en:"CarMate — Violet",accent:'#d5b1ff',radius:22,face:'ring',style:'signature'})});
  const palettes=freeze({
  'titanium-metal':freeze(['#322b3b','#423747','#dcd3d2','#f3ede7']),
+ sirocco:freeze(['#142421','#24443d','#eadbbe','#f7ebd0']),
  'silver-light':freeze(['#182733','#243647','#dce4eb','#f3f6f9']),
  obsidian:freeze(["#151b22","#26323e","#e9e1db","#f9f5f0"]),
  'horizon-touring':freeze(['#0b2026','#18363c','#e3f2ef','#f7fcfa']),
@@ -101,7 +104,7 @@
  });
  const lightAccents=freeze({
  'horizon-touring':'#126b58',
- 'titanium-metal':'#59456b','silver-light':'#244b73', obsidian:'#88432e', titanium:'#314b63','neon-pulse':'#5c2197',crystal:'#03587a','egyptian-gt':'#824b0a',
+ sirocco:'#963c29','titanium-metal':'#59456b','silver-light':'#244b73', obsidian:'#88432e', titanium:'#314b63','neon-pulse':'#5c2197',crystal:'#03587a','egyptian-gt':'#824b0a',
   signature:'#1262b3',luxury:'#856018',motorsport:'#b02923',future:'#087485',minimal:'#505e77',retro:'#805814',
   ocean:'#125d93',emerald:'#116c4a',titanium:'#4d6578',amber:'#85590d',red:'#a92c31',graphite:'#52606e',sand:'#725629',
   "cm-alpine":'#185b83',
@@ -148,6 +151,7 @@
  gauges=freeze([...rpmFaces,...Object.keys(speedometerNames)]), clocks=freeze(['digital','analog','large','minimal','luxury','sport','retro','future','dual','vehicle']), layouts=freeze({app:freeze(['original']),drive:freeze(['legacy','navigation','digital','hybrid','obsidian','silver-light','titanium-metal','focus']),autohome:freeze(['original','classic','smart','apps','minimal','carmate'])});
  const compositions=freeze({
   drive:freeze({
+   sirocco:freeze({layout:'hybrid',gauge:'linear',display:'light',background:'none',vehicle:'sedan',view:'three-quarter',vehicleArt:'generic'}),
    'titanium-metal':freeze({layout:'titanium-metal',gauge:'theme',display:'light',background:'none',view:'three-quarter'}),
    'silver-light':freeze({layout:'silver-light',gauge:'theme',display:'light',background:'none',view:'side'}),
    obsidian:freeze({layout:'obsidian',gauge:'theme',background:'none',view:'three-quarter'}),
@@ -160,6 +164,7 @@
    'horizon-touring':freeze({layout:'hybrid',gauge:'theme',background:'horizon'})
   }),
   autohome:freeze({
+   sirocco:freeze({layout:'carmate',clock:'digital',display:'light',background:'none',vehicle:'sedan',view:'three-quarter',vehicleArt:'generic'}),
    'titanium-metal':freeze({layout:'carmate',clock:'large',display:'light',background:'none',view:'three-quarter'}),
    'silver-light':freeze({layout:'carmate',clock:'large',display:'light',background:'none',view:'side'}),
    obsidian:freeze({layout:'carmate',clock:'large',background:'none',view:'three-quarter'}),
@@ -216,6 +221,6 @@
  function applyPackage(current,id){if(!own(packages,id))throw Error('unknown-preset');return normalize({...normalize(current),...packages[id]})}
  function exportPreset(raw){const {wallpaperRef,vehiclePhotoRef,...appearance}=normalize(raw);return JSON.stringify({format:'tabloh-visual-preset',version:1,appearance})}
  function importPreset(raw){if(typeof raw!=='string'||raw.length>8192)throw Error('invalid-size');const x=JSON.parse(raw);if(x?.format!=='tabloh-visual-preset'||x.version!==1||x.appearance?.version!==1||typeof x.appearance!=='object'||Array.isArray(x.appearance))throw Error('unsupported-preset');return normalize(x.appearance)}
- return freeze({featured,themes,modes,gauges,rpmFaces,speedometerNames,clocks,layouts,compositions,composition,vehicles,views,colors,variants,backgrounds,standbys,performance,defaults,normalize,resolve,store,packages,applyPackage,exportPreset,importPreset,key});
+ return freeze({featured,experimental,themes,modes,gauges,rpmFaces,speedometerNames,clocks,layouts,compositions,composition,vehicles,views,colors,variants,backgrounds,standbys,performance,defaults,normalize,resolve,store,packages,applyPackage,exportPreset,importPreset,key});
 })();if(typeof module==='object'&&module.exports)module.exports=api;else root.TablohDesignStudio=api;})(typeof globalThis==='object'?globalThis:this);
 

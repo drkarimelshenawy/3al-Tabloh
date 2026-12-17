@@ -118,11 +118,15 @@
   const d=node.ownerDocument;
   const art=data?d.createElement('img'):d.createElementNS('http://www.w3.org/2000/svg','svg');
   art.setAttribute('class','appearance-vehicle-art');art.setAttribute('aria-hidden','true');
+  if(p.theme==='sirocco')art.dataset.siroccoVehicle=data?'photo':'illustration';
   if(prior)prior.replaceWith(art);else card.prepend(art);
   if(data){art.alt='';art.src=data}
   else{
    const renderer=globalThis.TablohStudioRender;
-   if(globalThis.TablohProductionArt?.vehicleId(p.vehicle,p.view)&&renderer.vehicle)renderer.vehicle(art,p,t);
+   const production=globalThis.TablohProductionArt;
+   const view=p.theme==='sirocco'&&!production?.vehicleId(p.vehicle,p.view)
+    ?production?.views(p.vehicle,C.vehicles[p.vehicle]?.type)?.find(angle=>production.vehicleId(p.vehicle,angle)):p.view;
+   if(production?.vehicleId(p.vehicle,view)&&renderer.vehicle)renderer.vehicle(art,{...p,view},t);
    else renderer.vectorVehicle(art,p,t);
   }
  }

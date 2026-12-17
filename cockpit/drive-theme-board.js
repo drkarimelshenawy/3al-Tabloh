@@ -4,20 +4,22 @@
 const d=root.document;
 if(!d)return;
 const key=id=>'3al-tabloh:theme-board:v1:drive:'+id;
-const selectors={map:'.auto-nav',speed:'.auto-cluster',trip:'.precision-trip',obd:'.pro-drive-obd',
+const selectors={vehicle:'.auto-vehicle',map:'.auto-nav',speed:'.auto-cluster',trip:'.precision-trip',obd:'.pro-drive-obd',
  media:'.auto-media',maintenance:'[data-pro-zone="maintenance"]',prayer:'[data-pro-zone="prayer"]',weather:'[data-pro-zone="weather"]'};
 const protectedCards=['map','speed'],optional=['maintenance','prayer','weather'];
-let stage,slots=[],draft=null,published=null,queued=false,observer,work,boardOwnsDeck=false;
+let stage,draft=null,published=null,queued=false,observer,work,boardOwnsDeck=false;
 const saved=new Map();
 const activeTheme=()=>root.TablohAppearanceRuntime?.current('drive')?.appearance.theme;
 const definition=(id=activeTheme())=>Object.hasOwn(root.TablohThemeDefinitions?.themes||{},id)?root.TablohThemeDefinitions.themes[id].surfaces.drive:null;
+const slotsFor=id=>definition(id)?.cards.map(c=>c.id)||[];
 const scopeNow=()=>({theme:activeTheme(),mode:root.matchMedia('(orientation:landscape)').matches?'landscape':'portrait'});
 const engine=()=>root.TablohCockpitLayout;
 const matches=()=>{const config=definition();return d.body.dataset.runtime==='drive'&&!!config&&engine()?.getState()?.layout===config.layout;};
 const ready=scope=>matches()&&engine()?.canEditBoard?.()===true&&scope?.theme===activeTheme()&&scope.mode===scopeNow().mode;
 const select=(id,mode=scopeNow().mode)=>stage?.querySelector(':scope > '+(id==='trip'&&mode==='portrait'?'.portrait-trip-bar':selectors[id]));
 const parts=area=>typeof area==='string'&&/^\d+\/\d+\/\d+\/\d+$/.test(area)?area.split('/').map(Number):[];
-function valid(frame){
+function valid(frame,theme=activeTheme()){
+ const slots=slotsFor(theme);
  if(!frame||frame.cells?.length!==slots.length||!Array.isArray(frame.hidden)||frame.hidden.some(id=>!slots.includes(id)||protectedCards.includes(id)))return false;
  const cells=new Set();
  for(const [i,id] of slots.entries()){
@@ -36,21 +38,25 @@ function getSaved(id){
  if(!saved.has(id)){
   const settings={};
   try{const raw=JSON.parse(root.localStorage.getItem(key(id))||'{}');
-   for(const mode of ['portrait','landscape'])if(valid(raw[mode]))settings[mode]=copy(raw[mode]);
+   for(const mode of ['portrait','landscape'])if(valid(raw[mode],id))settings[mode]=copy(raw[mode]);
   }catch{}
   saved.set(id,settings);
  }
  return saved.get(id);
 }
+function authoredFrame(mode,theme=activeTheme()){
+ const preset=definition(theme)?.presets[mode];
+ return preset?.source==='authored'?{cells:preset.cells,hidden:preset.hidden,tones:{},variants:{}}:null;
+}
 function effective(){
  if(!matches()||engine()?.boardBusy?.()===true)return null;
  const scope=scopeNow();
- const frame=draft?.scope.theme===scope.theme&&draft.scope.mode===scope.mode?draft.frame:getSaved(scope.theme)[scope.mode];
+ const frame=draft?.scope.theme===scope.theme&&draft.scope.mode===scope.mode?draft.frame:(getSaved(scope.theme)[scope.mode]||authoredFrame(scope.mode,scope.theme));
  return valid(frame)?frame:null;
 }
 function optionalVisibility(){
  const frame=effective();
- return frame?optional.filter(id=>slots.includes(id)&&!frame.hidden.includes(id)):null;
+ return frame?optional.filter(id=>slotsFor().includes(id)&&!frame.hidden.includes(id)):null;
 }
 function own(node,property,value){
  let originals=work.get(node);
@@ -87,7 +93,7 @@ function sync(){
  own(stage,'grid-template-areas','none');
  own(stage,'direction','ltr');
  const current=new Set([stage]);
- for(const [index,id] of slots.entries()){
+ for(const [index,id] of slotsFor().entries()){
   const node=select(id);if(!node)continue;current.add(node);
   node.dataset.driveBoardCard=id;
   node.toggleAttribute('data-drive-board-hidden',frame.hidden.includes(id));
@@ -108,9 +114,11 @@ function sync(){
 }
 function schedule(){if(queued)return;queued=true;root.queueMicrotask(()=>{queued=false;sync();});}
 function baseline(mode){
+ const authored=authoredFrame(mode);if(authored)return copy(authored);
+ const slots=slotsFor();
  const state=engine().getState(undefined,mode);
- const authored=definition().presets[mode];
- const explicit=authored.cells;
+ const preset=definition().presets[mode];
+ const explicit=preset.cells;
  const colors=Object.fromEntries(Object.entries(state.colors||{}).flatMap(([id,v])=>{const mapped=id==='navigation'?'map':id;return slots.includes(mapped)?[[mapped,v]]:[]}));
  const r=stage.getBoundingClientRect();
  const frame={cells:explicit.slice(),hidden:[],tones:colors,variants:{}};
@@ -126,22 +134,21 @@ function baseline(mode){
   }
  }
  if(valid(frame))return frame;
- const fixed={cells:explicit,hidden:authored.hidden.concat(state.cards?.obd?[]:['obd']),tones:colors,variants:{}};
+ const fixed={cells:explicit,hidden:preset.hidden.concat(state.cards?.obd?[]:['obd']),tones:colors,variants:{}};
  return valid(fixed)?fixed:null;
 }
 function mount(){
  if(stage||d.body.dataset.runtime!=='drive'||!root.TablohThemeBoard)return;
  const rootStage=d.querySelector('#cockpit>.auto-stage');
- const contract=root.TablohThemeDefinitions?.themes.obsidian.surfaces.drive;
- if(!rootStage||!contract)return;
- stage=rootStage;slots=contract.cards.map(c=>c.id);work=new Map();
+ if(!rootStage||!root.TablohThemeDefinitions)return;
+ stage=rootStage;work=new Map();
  root.TablohDriveThemeBoard=Object.freeze({optionalVisibility,takesDeck:()=>!!effective()});
  root.TablohThemeBoard.register('drive',{
   stage,ready,valid,shapes:true,
   begin(){
    const scope=scopeNow();if(!ready(scope))return null;
    const frame=getSaved(scope.theme)[scope.mode]||baseline(scope.mode);
-   return frame?{scope,slots:[...slots],frame:copy(frame),protected:[...protectedCards]}:null;
+   return frame?{scope,slots:slotsFor(scope.theme),frame:copy(frame),protected:[...protectedCards]}:null;
   },
   node(id){const el=select(id);return el&&!el.hidden&&el.getClientRects().length?el:null},
   preview(next,scope){

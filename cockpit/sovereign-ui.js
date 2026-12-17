@@ -231,7 +231,7 @@ document.addEventListener('DOMContentLoaded',()=>queueMicrotask(()=>{
    const category=mode==='autohome'?(active?.vehicleKind==='motorcycle'?'motorcycle':
     ['scooter_petrol','scooter_electric'].includes(active?.vehicleKind)?'scooter':'generic'):'generic';
    const resetPhoto=()=>{
-    const prior=card.querySelector('.garage-photo,.vehicle-fallback')||card.querySelector(':scope > svg');
+    const prior=card.querySelector('.garage-photo,.vehicle-fallback')||card.querySelector(':scope > svg:not(.appearance-vehicle-art)');
     if(prior?.dataset?.vehicleArt===category||category==='generic'&&!prior?.matches('.garage-photo,.vehicle-fallback'))return;
     const fallback=doc.createElement('span');fallback.className='vehicle-fallback';fallback.dataset.vehicleArt=category;
     fallback.innerHTML=category==='generic'?icon('car'):
@@ -260,7 +260,7 @@ document.addEventListener('DOMContentLoaded',()=>queueMicrotask(()=>{
    }
    if(photoData||original||appearance){
     const photo=doc.createElement('img');photo.className='garage-photo';photo.alt=original?.label||'';photo.title=original?.label||'';photo.decoding='async';
-    photo.onload=()=>{if(generation!==vehicleGeneration)return;const prior=card.querySelector('.garage-photo,.vehicle-fallback')||card.querySelector(':scope > svg');if(prior)prior.replaceWith(photo);else card.prepend(photo)};
+    photo.onload=()=>{if(generation!==vehicleGeneration)return;const prior=card.querySelector('.garage-photo,.vehicle-fallback')||card.querySelector(':scope > svg:not(.appearance-vehicle-art)');if(prior)prior.replaceWith(photo);else card.prepend(photo)};
     photo.onerror=()=>{if(generation===vehicleGeneration)resetPhoto()};
     if(photoData||original||!root.TablohCompactGaraj)photo.src=photoData||original?.src||'../'+appearance;else root.TablohCompactGaraj.bind(photo,'../'+appearance);
    }else resetPhoto();

@@ -55,8 +55,9 @@ test('one reusable format can declare a theme for only one mode',()=>{
 test('the five featured definitions follow the existing appearance layouts and home grids',()=>{
  const core=require('../design-studio/core.js');
  const {originalGrids}=require('../cockpit/pro-autohome-layout.js');
- assert.deepEqual(Object.keys(themes),core.featured);
- for(const [id,theme] of Object.entries(themes)){
+ assert.deepEqual(Object.keys(themes).filter(id=>!core.experimental.includes(id)),core.featured);
+ for(const id of core.featured){
+  const theme=themes[id];
   for(const mode of ['drive','autohome'])assert.equal(theme.surfaces[mode].layout,core.composition(mode,id).layout);
   assert.deepEqual(theme.surfaces.autohome.presets.portrait,originalGrids[id].tall);
   assert.deepEqual(theme.surfaces.autohome.presets.landscape,originalGrids[id].wide);
@@ -80,4 +81,25 @@ test('drag swap cannot move protected or hidden cards or bypass board validation
  assert.equal(drop(frame,slots,0,'move',0,0,1,pinned,()=>false),null);
  assert.equal(drop(frame,slots,0,'move',0,3,-1,pinned,()=>true).cells[0],'4/1/8/5');
  assert.equal(drop(frame,slots,0,'se',0,1,1,pinned,()=>true).cells[0],'1/1/6/5');
+});
+
+test('experimental Sirocco is not featured, and its default vehicle and safety-critical cards are visible',()=>{
+ const core=require('../design-studio/core.js'),{originalGrids,validGrid}=require('../cockpit/pro-autohome-layout.js');
+ assert.equal(core.featured.length,5);
+ assert.deepEqual(core.experimental,['sirocco']);
+ for(const mode of ['drive','autohome']){
+  const def=themes.sirocco.surfaces[mode],settings=core.composition(mode,'sirocco');
+  assert.equal(def.layout,settings.layout);
+  assert.equal(settings.view,'three-quarter');
+  assert.equal(settings.vehicleArt,'generic');
+  for(const orientation of ['portrait','landscape']){
+   const preset=def.presets[orientation];
+   assert.equal(preset.source,'authored');
+   for(const id of mode==='drive'?['vehicle','speed','map']:['vehicle','map'])assert.ok(def.cards.some(c=>c.id===id)&&!preset.hidden.includes(id));
+   if(mode==='autohome'){
+    const key=orientation==='portrait'?'tall':'wide';
+    assert.ok(validGrid(originalGrids.sirocco[key],key,preset.hidden));
+   }
+  }
+ }
 });

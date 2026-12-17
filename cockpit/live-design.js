@@ -47,7 +47,8 @@
    seconds:t('الثواني','Seconds'),clockFormat:t('تنسيق الوقت','Time format'),
    digits:t('الأرقام','Digits'),wallDim:t('تعتيم الخلفية','Dimming')
   };
-  const options={theme:studio.featured,layout:studio.layouts[mode],display:studio.modes,
+  const themeIds=[...studio.featured,...(studio.experimental||[])];
+  const options={theme:themeIds,layout:studio.layouts[mode],display:studio.modes,
    gauge:studio.gauges,rpmFace:studio.rpmFaces,technicalFace:['arc','bar','numeric','segment'],clock:studio.clocks,
    variant:['default',...Object.keys(studio.variants)],background:studio.backgrounds,vehicleArt:['garage','generic'],vehicle:Object.keys(studio.vehicles),color:Object.keys(studio.colors),view:['side'],vehicleImage:['vector','personal'],
    textFont:['system','serif','mono'],textScale:['compact','normal','large'],textTone:['theme','warm','cool'],cardShape:['theme','crisp','round'],wallDim:[0,15,35,50,65,85],performance:studio.performance,reducedMotion:[false,true]};
@@ -199,13 +200,13 @@
   }),'live-save');
   const reset=button(t('استعادة الثيم','Reset theme'),()=>{
    if(!guard())return;
-   const identity=studio.featured.includes(draft.theme)?draft.theme:studio.featured[0];
+   const identity=themeIds.includes(draft.theme)?draft.theme:studio.featured[0];
    draft=studio.normalize({...studio.defaults,surface:mode,theme:identity,display:'dark-blue',date:true,...studio.composition(mode,identity)});
    comparing=false;preview();choices()
   });
   const resetSection=button(t('استعادة القسم','Reset section'),()=>{
    if(!guard()||!shelves)return;
-   const base=shelves.defaults(mode,studio.featured.includes(draft.theme)?draft.theme:studio.featured[0]);
+   const base=shelves.defaults(mode,themeIds.includes(draft.theme)?draft.theme:studio.featured[0]);
    const keys=entry==='clocks'?['clock','date','seconds','clockFormat','digits']:field==='theme'?[]:[field];
    draft=studio.normalize({...draft,...Object.fromEntries(keys.map(k=>[k,base[k]]))});comparing=false;preview();choices()
   });
@@ -343,6 +344,8 @@
    options.view=studio.views(draft.vehicle).filter(v=>v!=='three-quarter'||root.TablohProductionArt?.vehicleId(draft.vehicle,v));
    const values=options[field];
    for(const value of values){
+    const experimental=field==='theme'&&studio.experimental?.includes(value);
+    if(experimental)list.append(el('p','appearance-experimental-label',t('ثيم تجريبي','Experimental theme')));
     const item=button(name(field,value),()=>{
      if(!guard())return;
      if(field==='theme'){
@@ -361,6 +364,7 @@
      position();for(const n of list.querySelectorAll('[data-value]'))n.setAttribute('aria-pressed',String(n===item))
     });
     if(field==='theme'&&root.TablohSignatureDials?.designs.includes(value))item.dataset.scenery=value;
+    if(experimental)item.dataset.experimentalTheme='';
     item.dataset.value=String(value);item.setAttribute('aria-pressed',String(readField(field)===value));
     if(field==='theme'||field==='variant'){
      const mark=el('i');mark.style.background=field==='theme'?studio.themes[value].accent:studio.variants[value]||'currentColor';item.prepend(mark)
@@ -375,7 +379,7 @@
      note.textContent=t('احفظ التعديلات أو الغيها قبل فتح ترتيب الكروت.','Save or cancel appearance changes before arranging cards.');return
     }
     const origin=priorFocus||lead;finish(false);
-    if(drive)root.TablohProLayoutEditor?.open?.(origin);
+    if(drive){if(!root.TablohThemeBoard?.open?.(origin))root.TablohProLayoutEditor?.open?.(origin);}
     else if(!root.TablohProHomeAppearance?.editCards?.()){panel.open=true;select('visual',true,false);msg.textContent=t('الترتيب مش متاح للتوزيع الحالي.','This layout does not have an editable card grid.')}
    }));
    if(field==='layout'&&root.TablohUnifiedChrome?.openManage)list.append(button(t('شريط الاختصارات','App dock'),()=>{

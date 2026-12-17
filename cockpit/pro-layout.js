@@ -15,7 +15,7 @@
   focus:Object.freeze({ar:'تركيز',en:'Focus',optional:Object.freeze([])})
  });
  const referenceThemes=new Set(['signature','luxury','motorsport','future','minimal','retro']);
- const identityThemes=new Set(['titanium-metal','silver-light','obsidian','titanium','neon-pulse','crystal','egyptian-gt','horizon-touring']);
+ const identityThemes=new Set(['sirocco','titanium-metal','silver-light','obsidian','titanium','neon-pulse','crystal','egyptian-gt','horizon-touring']);
  const cardIds=Object.freeze(['trip','media','obd','maintenance','prayer','weather']);
  const presets={
   legacy:{order:[],cards:{},sizes:{}},

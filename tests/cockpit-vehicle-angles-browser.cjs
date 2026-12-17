@@ -4,7 +4,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
 try{
  const page=await browser.newPage({viewport:{width:390,height:844}});page.setDefaultTimeout(7000);
  const errors=[],images=[];page.on('pageerror',e=>errors.push(e.message));
- const scripts=['design-studio/core.js','design-studio/library.js','design-studio/production-art.js','design-studio/render.js','design-studio/appearance-integration.js','assets/appearance-runtime.js','cockpit/live-design.js'];
+ const scripts=['design-studio/core.js','design-studio/library.js','design-studio/production-art.js','design-studio/render.js','design-studio/appearance-integration.js','assets/appearance-runtime.js','cockpit/appearance-shelves.js','cockpit/live-design.js'];
  await page.route('https://vehicle.test/**',r=>{
   const u=new URL(r.request().url()),key=u.pathname.slice(1);
   if(key==='cockpit/index.html'){
@@ -29,8 +29,16 @@ try{
  for(const mode of ['autohome','drive']){
   await page.goto('https://vehicle.test/cockpit/index.html?mode='+mode);
   const open=page.getByRole('button',{name:'Customize selected theme',exact:true});
-  await open.click();
+  await page.locator('[data-appearance-entry=theme]').click();
   const studio=page.locator('dialog[open]').first();
+  await studio.locator('[data-experimental-theme][data-value=sirocco]').click();
+  await page.locator('.appearance-vehicle-art[data-v3-vehicle=sedan-three-quarter]').waitFor({state:'attached'});
+  await studio.getByRole('button',{name:'Save and apply',exact:true}).click();
+  await studio.waitFor({state:'hidden'});
+  await page.reload();
+  await page.locator('.appearance-vehicle-art[data-v3-vehicle=sedan-three-quarter]').waitFor({state:'attached'});
+  assert.equal(await page.evaluate(m=>TablohAppearanceRuntime.current(m).appearance.theme,mode),'sirocco');
+  await open.click();
   await studio.locator('button[data-field=vehicle]').click();
   await studio.locator('select.live-category').selectOption('vehicle');
   await studio.locator('[data-value=sedan]').click();
