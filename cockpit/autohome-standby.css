@@ -32,7 +32,7 @@
  padding:max(10px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));
  opacity:var(--standby-dim,.85);
 }
-.precision-ui[data-runtime=autohome] .tabloh-standby .standby-tap-zone{
+.precision-ui .tabloh-standby .standby-tap-zone{
  position:absolute;inset:0;display:block;width:100%;height:100%;background:transparent;color:transparent;border:0;border-radius:0;box-shadow:none;padding:0;touch-action:manipulation
 }
 .standby-tap-zone:focus{outline:none}

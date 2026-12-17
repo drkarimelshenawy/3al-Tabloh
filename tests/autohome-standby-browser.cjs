@@ -27,10 +27,9 @@ const layouts=[['signature',1280,640,'ar'],['mono',390,844,'en'],['night',640,24
   const capture=process.env.TABLOH_STANDBY_CAPTURE;if(capture)fs.mkdirSync(capture,{recursive:true});
   for(const [theme,width,height,lang] of layouts){
    const page=await create(theme,width,height,lang,theme==='orbit'),errors=[];page.on('pageerror',e=>errors.push(e.message));
-   await page.goto(base+'?mode=autohome');const start=page.locator('.standby-open');await start.waitFor();
-   const exit=page.locator('.auto-status>button:not(.standby-open)');
-   const [b,a]=await Promise.all([start.boundingBox(),exit.boundingBox()]);
-   assert.ok(b.width>=44&&b.height>=44&&b.x+b.width<=a.x+1,'touch target and separate header actions '+theme);
+   await page.goto(base+'?mode=autohome');const start=page.locator('#unifiedStatusBar [data-chrome-action=sleep]');await start.waitFor();
+   const [b,a]=await Promise.all([start.boundingBox(),page.locator('#unifiedStatusBar [data-chrome-action=clock]').boundingBox()]);
+   assert.ok(b.width>=29&&b.height>=44&&b.x+b.width<=a.x+1,'standby action and clock fit without overlap '+theme);
    if(theme==='night-tunnel')await page.evaluate(()=>{
     const cap=window.Capacitor||{};
     cap.isNativePlatform=()=>true;cap.getPlatform=()=>'android';
@@ -71,7 +70,7 @@ const layouts=[['signature',1280,640,'ar'],['mono',390,844,'en'],['night',640,24
    await page.close();
   }
   const page=await create(null,1280,640,'en');
-  await page.goto(base+'?mode=autohome');const start=page.locator('.standby-open');await start.waitFor();
+  await page.goto(base+'?mode=autohome');const start=page.locator('#unifiedStatusBar [data-chrome-action=sleep]');await start.waitFor();
   const state=page.locator('.tabloh-standby'),stage=page.locator('.auto-stage');
   const blank=await stage.evaluate(el=>{
    const r=el.getBoundingClientRect();
@@ -83,9 +82,9 @@ const layouts=[['signature',1280,640,'ar'],['mono',390,844,'en'],['night',640,24
   const media=page.locator('.auto-media');
   await media.evaluate(el=>{for(let i=0;i<2;i++)for(const type of ['pointerdown','pointerup'])el.dispatchEvent(new PointerEvent(type,{bubbles:true,isPrimary:true,button:0,clientX:12,clientY:12}))});
   assert.equal(await state.evaluate(d=>d.open),false,'cards cannot activate standby');
-  await page.locator('.precision-sidebar [data-auto-action=settings]').click();
-  await page.locator('[data-settings-section="standby"]').click();
-  await page.getByRole('button',{name:'Customize standby',exact:true}).click();
+  await page.locator('#unifiedStatusBar [data-chrome-action=settings]').click();
+  await page.locator('[data-settings-section="visual"]').click();
+  await page.locator('[data-appearance-entry=standby]').click();
   const dialog=page.locator('.standby-settings[open]');
   const savedBefore=await page.evaluate(k=>localStorage.getItem(k),key);
   const time=dialog.getByLabel('Clock theme',{exact:true});

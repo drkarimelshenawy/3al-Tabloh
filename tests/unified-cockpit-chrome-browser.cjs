@@ -41,7 +41,7 @@ const action=id=>'[data-chrome-action="'+id+'"]';
      dispatchEvent(new Event('focus'));
      dispatchEvent(new CustomEvent('tabloh-speed-reading',{detail:{source:'gps',timestamp:Date.now(),kmh:0}}));
     });
-    const names=['settings','wifi','bluetooth','gps','edit','clock',...(mode==='drive'?['exit']:[])];
+    const names=['settings','wifi','bluetooth','gps','edit','sleep','clock',...(mode==='drive'?['exit']:[])];
     assert.deepEqual(await header.locator('button').evaluateAll(nodes=>nodes.map(n=>n.dataset.chromeAction)),names);
     let edge=(await header.locator('img').boundingBox()).x;
     for(const name of names){const b=await header.locator(action(name)).boundingBox();assert.ok(b&&b.x>=edge&&b.x+b.width<=size[0]+1,name+' fits in physical left to right order');edge=b.x+b.width}

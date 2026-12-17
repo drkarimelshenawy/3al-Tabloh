@@ -23,8 +23,8 @@ body[data-unified-chrome] #cockpit>.precision-sidebar{display:none!important}
 #unifiedStatusBar button:focus-visible,#unifiedAppDock button:focus-visible,.unified-dock-settings button:focus-visible{outline:2px solid currentColor;outline-offset:-2px}
 #unifiedStatusBar button:disabled,#unifiedAppDock button:disabled{opacity:.54}
 #unifiedStatusBar [data-signal]::after{content:'';position:absolute;right:4px;bottom:4px;width:6px;height:6px;border:1px solid currentColor;border-radius:50%;background:#64748b}
-#unifiedStatusBar :is([data-signal=wifi],[data-signal=connected],[data-signal=fix])::after{background:#47cd87}
-#unifiedStatusBar :is([data-signal=enabled],[data-signal=noInternet],[data-signal=online])::after{background:#e8bb58}
+#unifiedStatusBar :is([data-signal=wifi],[data-signal=cellular],[data-signal=connected],[data-signal=fix])::after{background:#47cd87}
+#unifiedStatusBar :is([data-signal=enabled],[data-signal=noInternet],[data-signal=cellularNoInternet],[data-signal=online])::after{background:#e8bb58}
 #unifiedStatusBar :is([data-signal=disabled],[data-signal=offline])::after{background:#ed7070}
 #unifiedAppDock{
  direction:ltr;display:flex;align-items:center;justify-content:safe center;gap:5px;
@@ -53,9 +53,9 @@ body[data-unified-chrome] .unified-dock-settings{display:flex;gap:6px;flex-wrap:
 .unified-dock-app-row{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
 .unified-dock-app-row span{flex:1;min-width:100px;overflow-wrap:anywhere}
 .unified-chrome-notice{position:fixed;z-index:2000;bottom:14px;inset-inline:10px;padding:10px;border-radius:12px;background:#17283b;color:white;text-align:center;pointer-events:none}
-@media(max-width:355px){
+@media(max-width:429px){
  #unifiedStatusBar{gap:0}
- #unifiedStatusBar button:not([data-chrome-action=clock]){width:clamp(30px,11vw,39px)}
+ #unifiedStatusBar button:not([data-chrome-action=clock]){width:clamp(29px,9.8vw,39px)}
  #unifiedStatusBar svg{width:19px;height:19px}
 }
 

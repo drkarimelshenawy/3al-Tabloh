@@ -12,4 +12,6 @@ Named presets use the existing library and can be previewed, renamed, duplicated
 
 Legacy appearance and backup tooling remains reachable as a secondary entry; its saved data is not deleted. The old standalone URL is retained for links and legacy functions. Tooling preserves the existing source for real vehicle/OBD data and the existing parked-to-edit gates.
 
+The shared status bar switches its Internet symbol between the active Wi‑Fi and mobile-data transports on Android. If the platform reports no unambiguous transport, the symbol stays generic; it never guesses signal strength. The moon opens standby from either mode without leaving that mode. In Drive Mode it needs a fresh stationary reading and never auto-starts; it is disabled during active guidance or a trip.
+
 Browser and packaged WebView assets can be verified locally without GitHub Actions. Android hardware, native UI and Android gesture acceptance require a signed build and physical device.

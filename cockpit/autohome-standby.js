@@ -69,7 +69,8 @@
   return outer;
  }
  doc.addEventListener('tabloh-cockpit-ready',()=>{
-  if(doc.body.dataset.runtime!=='autohome')return;
+  const mode=doc.body.dataset.runtime,autoHome=mode==='autohome';
+  if(!autoHome&&mode!=='drive')return;
   const bar=doc.querySelector('.runtime-bar.auto-status'),stage=doc.querySelector('#cockpit .auto-stage'),panel=doc.getElementById('driveLauncherPanel');
   if(!bar||!stage||!panel)return;
   const en=doc.documentElement.lang==='en',say=(ar,english)=>en?english:ar,lang=en?'en-GB':'ar-EG';
@@ -77,7 +78,11 @@
   try{prefs=preferences(JSON.parse(root.localStorage.getItem(key)||'null'))}catch{}
   const node=(tag,cls,text)=>{const el=doc.createElement(tag);if(cls)el.className=cls;if(text)el.textContent=text;return el};
   const addBtn=(label,cls)=>{const b=node('button',cls,label);b.type='button';return b};
-  const safe=()=>doc.body.dataset.drivingSafety!=='active'&&!blocksRoute(route)&&Date.now()>=speedUntil;
+  let tripActive=false,verifiedStop=null;
+  const safe=()=>!doc.hidden&&doc.body.dataset.drivingSafety!=='active'&&!blocksRoute(route)&&!tripActive&&Date.now()>=speedUntil;
+  // In Drive Mode the header shortcut is manual only and needs a fresh stop
+  // reading. It never navigates away, enables idle sleep, or stops a trip.
+  const canOpen=()=>safe()&&(autoHome||verifiedStop!==null&&Date.now()-verifiedStop<=5000&&root.TablohCockpitLayout?.canEdit?.()===true);
   let batteryEconomyLatched=false;
   const start=addBtn('','standby-open');
   start.setAttribute('aria-label',say('فتح شاشة الاستعداد','Open standby'));start.title=start.getAttribute('aria-label');
@@ -87,7 +92,7 @@
   const face=node('section','standby-face'),view=node('div','standby-watch');face.append(view);standby.append(face);
   const android=()=>root.Capacitor?.isNativePlatform?.()&&root.Capacitor?.getPlatform?.()==='android';
   const bridge=()=>android()&&(root.TablohDriveNative?.plugin('TablohDrive')||root.Capacitor?.Plugins?.TablohDrive);
-  const tapExit=addBtn('','standby-tap-zone');tapExit.setAttribute('aria-label',say('العودة إلى AutoHome','Return to AutoHome'));tapExit.autofocus=true;standby.append(tapExit);
+  const tapExit=addBtn('','standby-tap-zone');tapExit.setAttribute('aria-label',autoHome?say('العودة إلى AutoHome','Return to AutoHome'):say('العودة إلى وضع القيادة','Return to Drive Mode'));tapExit.autofocus=true;standby.append(tapExit);
   const closePreview=addBtn(say('إنهاء المعاينة','Close preview'),'standby-preview-close');
   closePreview.hidden=true;closePreview.onclick=()=>standby.close();standby.append(closePreview);
   const lock=addBtn('','standby-lock');lock.setAttribute('aria-label',say('إطفاء وقفل الشاشة','Turn off and lock screen'));lock.title=lock.getAttribute('aria-label');
@@ -267,14 +272,14 @@
    finally{lock.disabled=false}
   };
   // A same-document entry lets Android WebView Back dismiss only the saver.
-  const historyKey='tablohAutoHomeStandby';
+  const historyKey=autoHome?'tablohAutoHomeStandby':'tablohDriveStandby';
   let returning=false,leaving=false;
   const historyIsStandby=()=>root.history?.state?.[historyKey]===true;
   function rememberStandby(){
    if(historyIsStandby())return;
    try{root.history.pushState({...root.history.state,[historyKey]:true},'')}catch{}
   }
-  function returnToAutoHome(){
+  function returnFromStandby(){
    if(leaving||returning||!historyIsStandby())return;
    returning=true;
    try{root.history.back()}catch{returning=false}
@@ -283,12 +288,12 @@
    returning=false;
    if(previewing){if(standby.open)standby.close();return}
    if(!historyIsStandby()){if(standby.open)standby.close();return}
-   if(!standby.open){open();if(!standby.open)returnToAutoHome()}
+   if(!standby.open){open();if(!standby.open)returnFromStandby()}
   });
   root.addEventListener('pageshow',()=>{leaving=false;returning=false});
-  let idleTimer=0,idleSince=Date.now(),stationaryAt=null,tripActive=false;
+  let idleTimer=0,idleSince=Date.now(),stationaryAt=null,stopExpiry=0;
   const cancelIdle=()=>{root.clearTimeout(idleTimer);idleTimer=0};
-  const idleEnabled=()=>prefs.idleSeconds>0&&!doc.hidden&&safe()&&!tripActive&&!gated();
+  const idleEnabled=()=>autoHome&&prefs.idleSeconds>0&&!doc.hidden&&safe()&&!tripActive&&!gated();
   const gated=()=>!!doc.querySelector('dialog[open], #cockpit > details[open], #tablohProHomePreview:not([hidden])');
   function scheduleIdle(){
    if(idleTimer||!idleEnabled())return;
@@ -306,19 +311,26 @@
   root.addEventListener('tabloh-speed-reading',e=>{
    const r=e.detail,now=Date.now();
    if(!['gps','obd'].includes(r?.source)||!Number.isFinite(r.timestamp)||r.timestamp>now)return;
-   if(!Number.isFinite(r.kmh)||r.kmh<0||r.kmh>=1){stationaryAt=null;bumpIdle();return}
-   stationaryAt=r.timestamp;scheduleIdle();
+   if(!Number.isFinite(r.kmh)||r.kmh<0||r.kmh>0.5){
+    stationaryAt=null;verifiedStop=null;
+    if(Number.isFinite(r.kmh)&&r.kmh>0.5)speedUntil=now+15000;
+    bumpIdle();syncSafety();return;
+   }
+   stationaryAt=r.timestamp;verifiedStop=r.kmh===0?r.timestamp:null;
+   root.clearTimeout(stopExpiry);stopExpiry=root.setTimeout(syncSafety,5050);
+   scheduleIdle();syncSafety();
   });
   root.addEventListener('tabloh-trip-summary',e=>{
-   const next=['running','paused','recording'].includes(e.detail?.phase);
-   if(next!==tripActive){tripActive=next;bumpIdle()}
+   if(!e.detail||e.detail.error)return;
+   const next=e.detail.active===true||['running','paused','recording'].includes(e.detail.phase||e.detail.state);
+   if(next!==tripActive){tripActive=next;bumpIdle();syncSafety()}
   });
   function open(){
    tap=null;down=null;
-   if(!safe()||returning||standby.open||gated())return;
-   const R=root.TablohAppearanceRuntime,p=R?.current('autohome')?.appearance;
+   if(!canOpen()||returning||standby.open||gated())return false;
+   const R=root.TablohAppearanceRuntime,p=R?.current(mode)?.appearance;
    // Appearance does not change the legacy idle, wake, touch, widget or media policy.
-   present(preferences(R?.standbyPreferences(prefs,p)||prefs),false,p||null);
+   present(preferences(R?.standbyPreferences(prefs,p)||prefs),false,p||null);return true;
   }
   function present(config,draft,profile=null){
    proClock=draft?null:profile;contextMinute=-1;contextFace=null;
@@ -348,17 +360,19 @@
    tick();
   }
   function syncSafety(){
-   start.disabled=!safe();
+   start.disabled=!canOpen();
    if(!safe()){cancelIdle();if(standby.open)standby.close();doc.querySelector('.standby-settings[open]')?.close()}
+   doc.dispatchEvent(new Event('tabloh-cockpit-standby-safety'));
   }
+  root.TablohCockpitStandby=Object.freeze({canOpen,open,isReturning:()=>returning});
   start.onclick=open;tapExit.onclick=()=>standby.close();
   standby.addEventListener('close',()=>{
    root.clearTimeout(timer);timer=0;proClock=null;proFormatter=null;standby.removeAttribute('data-pro-seconds');releaseBattery();bumpIdle();
-   if(previewing){previewing=false;shown=prefs;if(settings.open)preview.focus();return;}
-   doc.dispatchEvent(new CustomEvent('tabloh-standby-visibility',{detail:{open:false}}));awake(false);returnToAutoHome();
+   if(previewing){previewing=false;shown=prefs;doc.querySelector('.standby-settings[open] .standby-preview-action')?.focus();return;}
+   doc.dispatchEvent(new CustomEvent('tabloh-standby-visibility',{detail:{open:false}}));awake(false);returnFromStandby();
   });
-  doc.addEventListener('visibilitychange',()=>{if(doc.hidden){releaseBattery();cancelIdle();stationaryAt=null;awake(false);root.clearTimeout(timer);timer=0;tap=null;down=null}else{bumpIdle();syncSafety();if(standby.open&&safe()&&!previewing){awake(true);captureBattery()}tick()}});
-  root.addEventListener('pagehide',()=>{leaving=true;cancelIdle();awake(false);root.clearTimeout(timer);timer=0;if(standby.open)standby.close()});
+  doc.addEventListener('visibilitychange',()=>{if(doc.hidden){releaseBattery();cancelIdle();stationaryAt=null;verifiedStop=null;awake(false);root.clearTimeout(timer);timer=0;tap=null;down=null}else{bumpIdle();syncSafety();if(standby.open&&safe()&&!previewing){awake(true);captureBattery()}tick()}});
+  root.addEventListener('pagehide',()=>{leaving=true;root.clearTimeout(stopExpiry);cancelIdle();awake(false);root.clearTimeout(timer);timer=0;if(standby.open)standby.close()});
   root.addEventListener('tabloh-drive-navigation-summary',e=>{route=e.detail?.phase||'';syncSafety()});
   let speedTimer=0;
   root.addEventListener('tabloh-speed',e=>{
@@ -371,7 +385,9 @@
   const media=new MutationObserver(refreshWidgets);
   if(track)media.observe(track,{subtree:true,characterData:true,childList:true});
   for(const [action] of actions){const t=actionTarget(action);if(t)media.observe(t,{attributes:true,attributeFilter:['aria-pressed','disabled','hidden']})}
+  doc.addEventListener('tabloh-pro-layout-editability',syncSafety);
   syncSafety();
+  if(!autoHome)return;
   function point(e){return {x:e.clientX,y:e.clientY,at:e.timeStamp}}
   const shell=stage.closest('#cockpit');
   const empty=target=>target===stage||target===shell;

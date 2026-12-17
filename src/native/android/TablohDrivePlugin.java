@@ -220,7 +220,12 @@ public class TablohDrivePlugin extends Plugin {
                 if (caps != null) {
                     boolean validated = caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED);
                     boolean wifi = caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI);
-                    value = wifi ? (validated ? "wifi" : "noInternet") : (validated ? "online" : "offline");
+                    boolean cellular = caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_CELLULAR);
+                    // Some VPNs expose no underlying transport, or more than one.
+                    // Only display a transport-specific icon when it is unambiguous.
+                    if (wifi && !cellular) value = validated ? "wifi" : "noInternet";
+                    else if (cellular && !wifi) value = validated ? "cellular" : "cellularNoInternet";
+                    else value = validated ? "online" : "offline";
                 }
                 state.put("network", value);
             }

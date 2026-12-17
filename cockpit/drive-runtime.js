@@ -192,7 +192,7 @@
   const panelIds={obd:'obdWifi',gps:'gpsPanel',navigation:'navigationPanel',trips:'tripTrackingPanel'};
   if(panelIds[requestedPanel])root.requestAnimationFrame(()=>{const p=document.getElementById(panelIds[requestedPanel]);if(p){p.open=true;p.scrollIntoView({block:'start'})}});
   root.addEventListener('popstate',()=>{
-   if(mode==='drive'&&!root.TablohCockpitBack?.handle())location.replace('../index.html#/home');
+   if(mode==='drive'&&!root.TablohCockpitStandby?.isReturning()&&!root.TablohCockpitBack?.handle())location.replace('../index.html#/home');
   });
  });
 })(globalThis);

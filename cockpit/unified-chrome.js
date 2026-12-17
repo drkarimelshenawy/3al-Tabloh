@@ -13,11 +13,19 @@ function apps(raw,max=2000){
  return out;
 }
 function normalize(raw){return {position:positions.includes(raw?.position)?raw.position:'bottom',music:validPackage(raw?.music)?raw.music:'',musicLabel:typeof raw?.musicLabel==='string'?raw.musicLabel.trim().slice(0,100):'',apps:apps(raw?.apps,10)}}
-if(typeof module==='object'&&module.exports)module.exports={key,normalize,validPackage};
+function connectionIcon(state){
+ if(state==='wifi'||state==='noInternet')return 'wifi';
+ if(state==='cellular'||state==='cellularNoInternet')return 'cellular';
+ return 'internet';
+}
+if(typeof module==='object'&&module.exports)module.exports={key,normalize,validPackage,connectionIcon};
 const d=root.document;if(!d)return;
 const icons={
  settings:'M4 6h16M4 12h16M4 18h16M8 4v4m8 2v4m-6 2v4',
  wifi:'M2 8a16 16 0 0 1 20 0M5 12a11 11 0 0 1 14 0m-11 4a6 6 0 0 1 8 0m-4 4h.01',
+ cellular:'M4 19v-3m5 3v-6m5 6V9m5 10V5',
+ internet:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM3 12h18M12 3a15 15 0 0 1 0 18 15 15 0 0 1 0-18Z',
+ sleep:'M20 15.1A8.3 8.3 0 0 1 8.9 4 8.3 8.3 0 1 0 20 15.1Z',
  bluetooth:'M7 7l10 10-5 4V3l5 4L7 17',
  gps:'M12 21S5 14 5 9a7 7 0 0 1 14 0c0 5-7 12-7 12Zm0-9a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z',
  edit:'M4 20l5-1L20 8l-4-4L5 15l-1 5Zm10-14 4 4',
@@ -66,7 +74,10 @@ function init(){
  const header=make('div');header.id='unifiedStatusBar';header.dir='ltr';
  const brand=make('img');brand.className='unified-status-logo';brand.alt=drive?'Drive Mode':'AutoHome';brand.src='../assets/studio/'+(drive?'drive-mode':'autohome')+'.png';
  const gear=button('settings',t('الإعدادات','Settings'),e=>settings(e.currentTarget));
- const wifi=button('wifi','Wi-Fi',e=>void openSystem('network',e.currentTarget));
+ const wifi=button('wifi',t('الاتصال بالإنترنت','Internet connection'),e=>void openSystem('network',e.currentTarget));
+ const sleep=button('sleep',t('وضع الاستعداد','Standby'),()=>{
+  if(safety()&&root.TablohCockpitStandby?.canOpen())root.TablohCockpitStandby.open();
+ });
  const bt=button('bluetooth','Bluetooth',e=>void openSystem('bluetooth',e.currentTarget));
  const gps=button('gps','GPS',e=>void openSystem('location',e.currentTarget));
  const edit=button('edit',t('تعديل الكروت','Edit cards'),e=>{
@@ -97,7 +108,7 @@ function init(){
   const next=fmt.format(new Date());if(clock.textContent!==next)clock.textContent=next;
  };
  d.addEventListener('tabloh-p7-appearance-changed',tick);
- header.append(brand,gear,wifi,bt,gps,edit,spacer,clock);
+ header.append(brand,gear,wifi,bt,gps,edit,sleep,spacer,clock);
  if(drive)header.append(button('exit',t('خروج من وضع القيادة','Exit Drive Mode'),()=>previousExit?.click()));
  bar.append(header);
  const rail=make('nav');rail.id='unifiedAppDock';rail.setAttribute('aria-label',t('شريط الاختصارات','App shortcuts'));main.append(rail);
@@ -224,7 +235,7 @@ function init(){
  const settingsHost=d.querySelector('#cockpit-settings-'+mode+'-shortcut>.settings-deck-rows')||d.getElementById('driveLauncherPanel');
  settingsHost?.append(links);
  function syncSafety(){
-  const can=parked();edit.disabled=customize.disabled=!can;
+  const can=parked();edit.disabled=customize.disabled=!can;sleep.disabled=!safety()||root.TablohCockpitStandby?.canOpen()!==true;
   for(const b of [wifi,bt,gps])b.disabled=!can;
   const add=rail.querySelector('[data-chrome-action="add"]');if(add)add.disabled=!can;
   for(const b of rail.querySelectorAll('[draggable]'))b.draggable=can;
@@ -232,9 +243,15 @@ function init(){
  }
  let pending=false,gpsExpiry=0;
  function signal(b,state,name){
-  const words={online:t('إنترنت متاح','Internet available'),wifi:t('Wi-Fi متصل بالإنترنت','Wi-Fi with internet'),noInternet:t('Wi-Fi بدون إنترنت','Wi-Fi without internet'),offline:t('لا يوجد إنترنت','No internet'),connected:t('متصل','Connected'),enabled:b===gps?t('الموقع مفعّل، لا يوجد تحديد حديث','Location enabled, no recent fix'):t('مفعّل، الاتصال غير مؤكد','Enabled, connection not verified'),disabled:t('متوقف','Off'),unknown:t('غير متحقق','Not verified'),unsupported:t('غير مدعوم','Unsupported'),fix:t('موقع حديث','Recent location fix')};
+  const words={online:t('إنترنت متاح','Internet available'),wifi:t('Wi-Fi متصل بالإنترنت','Wi-Fi with internet'),noInternet:t('Wi-Fi بدون إنترنت','Wi-Fi without internet'),cellular:t('داتا الموبايل متصلة','Mobile data with internet'),cellularNoInternet:t('شبكة موبايل بدون إنترنت متحقق','Mobile network without verified internet'),offline:t('لا يوجد إنترنت','No internet'),connected:t('متصل','Connected'),enabled:b===gps?t('الموقع مفعّل، لا يوجد تحديد حديث','Location enabled, no recent fix'):t('مفعّل، الاتصال غير مؤكد','Enabled, connection not verified'),disabled:t('متوقف','Off'),unknown:t('غير متحقق','Not verified'),unsupported:t('غير مدعوم','Unsupported'),fix:t('موقع حديث','Recent location fix')};
   const value=Object.hasOwn(words,state)?state:'unknown';
-  b.dataset.signal=value;b.title=name+': '+words[value];b.setAttribute('aria-label',b.title);
+  b.dataset.signal=value;
+  if(b===wifi){
+   const kind=connectionIcon(value);
+   if(b.dataset.networkIcon!==kind){b.dataset.networkIcon=kind;b.querySelector('path')?.setAttribute('d',icons[kind]);}
+   b.title=words[value];b.setAttribute('aria-label',words[value]);
+  }else{b.title=name+': '+words[value];b.setAttribute('aria-label',b.title);}
+
  }
  async function refresh(){
   if(d.hidden||pending)return;
@@ -242,7 +259,7 @@ function init(){
   try{
    const api=plugin();
    try{readout=api?await api.cockpitSignals():{network:navigator.onLine?'unknown':'offline'}}catch{readout={}}
-   signal(wifi,readout.network,'Wi-Fi');signal(bt,readout.bluetooth,'Bluetooth');
+   signal(wifi,readout.network,t('الإنترنت','Internet'));signal(bt,readout.bluetooth,'Bluetooth');
    signal(gps,readout.location==='disabled'?'disabled':Date.now()<gpsExpiry?'fix':readout.location,'GPS');
   }finally{pending=false}
  }
@@ -251,6 +268,7 @@ function init(){
   openManage:()=>openEditor('manage'),
   musicLabel:()=>allowed(state.music)?(state.musicLabel||state.music):t('مركز الوسائط الداخلي','Built-in Media Center')
  });
+ sleep.disabled=true;signal(wifi,'unknown',t('الإنترنت','Internet'));
  d.body.dataset.unifiedChrome='true';render();tick();void refresh();d.dispatchEvent(new Event('tabloh-unified-dock-changed'));
  const clockPoll=setInterval(tick,1000);
  const poll=setInterval(()=>{void refresh();syncSafety()},6000);
@@ -264,6 +282,8 @@ function init(){
  root.addEventListener('tabloh-speed',()=>queueMicrotask(syncSafety));
  root.addEventListener('tabloh-hidden-apps',render);
  d.addEventListener('tabloh-pro-layout-editability',syncSafety);
+ d.addEventListener('tabloh-cockpit-standby-safety',syncSafety);
+ syncSafety();
  const lock=new MutationObserver(syncSafety);lock.observe(d.body,{attributes:true,attributeFilter:['data-driving-safety']});
 }
 d.addEventListener('tabloh-cockpit-ready',init,{once:true});

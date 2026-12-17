@@ -11,7 +11,7 @@ test('dock state is isolated by mode and stays bounded and launchable',()=>{
 });
 test('both runtime surfaces load the same offline chrome and Android exposes read-only signals',()=>{
  const html=read('cockpit/index.html'),sw=read('sw.js'),android=read('src/native/android/TablohDrivePlugin.java');
- for(const file of ['unified-chrome.css?v=2','unified-chrome.js?v=4','pro-autohome-layout.js?v=27']){
+ for(const file of ['unified-chrome.css?v=3','unified-chrome.js?v=5','pro-autohome-layout.js?v=27']){
   assert.ok(html.includes(file));assert.ok(sw.includes('./cockpit/'+file));
  }
  assert.match(android,/cockpitSignals\(PluginCall call\)/);
@@ -19,4 +19,14 @@ test('both runtime surfaces load the same offline chrome and Android exposes rea
  assert.match(android,/ACTION_BLUETOOTH_SETTINGS/);
  assert.match(android,/ACTION_LOCATION_SOURCE_SETTINGS/);
  assert.match(android,/COCKPIT_SETTINGS_UNAVAILABLE/);
+});
+test('the connection slot distinguishes mobile data, Wi-Fi and unidentified networks',()=>{
+ const {connectionIcon}=require('../cockpit/unified-chrome.js');
+ assert.equal(connectionIcon('wifi'),'wifi');assert.equal(connectionIcon('noInternet'),'wifi');
+ assert.equal(connectionIcon('cellular'),'cellular');assert.equal(connectionIcon('cellularNoInternet'),'cellular');
+ for(const state of ['online','offline','unknown','fake-vpn',undefined])assert.equal(connectionIcon(state),'internet');
+ const android=read('src/native/android/TablohDrivePlugin.java');
+ assert.match(android,/getActiveNetwork\(\)/);
+ assert.match(android,/TRANSPORT_CELLULAR/);
+ assert.match(android,/cellular && !wifi/);
 });
