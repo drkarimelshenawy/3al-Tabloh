@@ -15,7 +15,7 @@ class Element {
 globalThis.document={documentElement:{lang:'ar'},createElementNS:(_,tag)=>new Element(tag)};
 require('../assets/signature-dials.js');
 const {designs,face,update,preview}=globalThis.TablohSignatureDials;
-check(designs.length===4,'expected four designs');
+check(designs.length===5,'expected five designs');
 let grids=0,readings=0;
 for(const theme of designs){
  for(const direction of ['wide','tall']){
@@ -111,4 +111,4 @@ check(current.textContent==='25','visible change cleared fresh reading');
 deckDoc.hidden=true;
 fire(docListeners,'visibilitychange');
 check(current.textContent==='—','visibility change retains old speed');
-console.log('PASS',grids,'layouts,',readings,'input states, four isolated previews, locale and deck lifecycle regressions');
+console.log('PASS',grids,'layouts,',readings,'input states, five isolated previews, locale and deck lifecycle regressions');
