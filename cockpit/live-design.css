@@ -143,3 +143,12 @@ body[data-live-full] .runtime-bar.auto-status{visibility:visible!important}
 @media(max-height:350px) and (orientation:landscape){#live-design .live-console{grid-template-rows:auto minmax(0,1fr) auto auto}}
 #live-design .live-footer{flex-wrap:wrap;justify-content:flex-end}
 #live-design .live-footer>button{min-height:44px}
+/* Scope readable typography to cockpit copy, not target sizes or safety gauges. */
+body[data-p7-surface] :is(.auto-surface header,.auto-surface p,.pro-home-open-map h2,.runtime-menu-header h2,.settings-deck-title){
+ font-family:var(--p7-ui-font,inherit)!important;
+}
+body[data-p7-surface] :is(.auto-surface p,.auto-vehicle small,.settings-deck-copy small){
+ font-size:calc(var(--p7-ui-text,1) * .9rem)!important;
+}
+body[data-p7-surface] .auto-surface{border-radius:var(--p7-radius,16px)}
+.appearance-custom-library textarea{display:block;max-width:100%;min-height:70px}

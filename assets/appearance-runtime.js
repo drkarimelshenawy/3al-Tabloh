@@ -108,7 +108,7 @@
   if(['ring','analog','dual','motorcycle'].includes(face))return 'signature-steel';
   return null;
  }
- const vars=['bg','surface','ink','muted','accent','edge','button-ink','radius','wall','material','dim','gauge-art','clock-art','motion'];
+ const vars=['bg','surface','ink','muted','accent','edge','button-ink','radius','wall','material','dim','gauge-art','clock-art','motion','ui-font','ui-text'];
  const painted=new WeakMap();
  function paint(node,surface,result=current(surface)){
   if(!node)return;
@@ -124,7 +124,13 @@
   const face=faceArtwork(result.appearance,t);
   const clockFaces={analog:'minimal',luxury:'luxury',retro:'retro'};
   const clock=t.artwork&&t.mode==='dark-blue'&&t.theme!=='minimal'&&Object.hasOwn(clockFaces,result.appearance.clock)?clockFaces[result.appearance.clock]:null;
-  const values={'gauge-art':assetBase&&face?'url("'+assetBase+'gauge-frames/'+face+'.webp")':'none','clock-art':assetBase&&clock?'url("'+assetBase+'clock-faces/'+clock+'.webp")':'none',bg:t.background,surface:t.surface,ink:t.ink,muted:t.muted,accent:t.accent,edge:`color-mix(in srgb,${t.muted} 42%,${t.surface})`,'button-ink':luminance>.179?'#000':'#fff',radius:t.radius+'px',motion:t.motion+'ms',...artwork(result)};
+  const tones={warm:t.mode==='light'?'#523924':'#fff2d7',cool:t.mode==='light'?'#153d63':'#d4efff'};
+  const fonts={serif:'"Tabloh Arabic", Georgia, serif',mono:'"Tabloh Arabic", ui-monospace, monospace'};
+  const ink=Object.hasOwn(tones,p.textTone)?tones[p.textTone]:t.ink;
+  const radius=p.cardShape==='crisp'?8:p.cardShape==='round'?26:t.radius;
+  const uiFont=Object.hasOwn(fonts,p.textFont)?fonts[p.textFont]:'inherit';
+  const uiText=p.textScale==='compact'?'.94':p.textScale==='large'?'1.12':'1';
+  const values={'gauge-art':assetBase&&face?'url("'+assetBase+'gauge-frames/'+face+'.webp")':'none','clock-art':assetBase&&clock?'url("'+assetBase+'clock-faces/'+clock+'.webp")':'none',bg:t.background,surface:t.surface,ink,muted:t.muted,accent:t.accent,edge:`color-mix(in srgb,${t.muted} 42%,${t.surface})`,'button-ink':luminance>.179?'#000':'#fff',radius:radius+'px','ui-font':uiFont,'ui-text':uiText,motion:t.motion+'ms',...artwork(result)};
   for(const [k,v] of Object.entries(values))node.style.setProperty('--p7-'+k,v);
   painted.set(node,{surface,result});
  }

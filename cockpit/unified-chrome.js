@@ -82,8 +82,21 @@ function init(){
  clock.onpointerup=clock.onpointercancel=clock.onpointerleave=cancelHold;
  clock.oncontextmenu=e=>{e.preventDefault();if(e.detail===0&&hold===null)void openSystem('date',clock)};
  clock.onkeydown=e=>{if(e.key==='ContextMenu'||e.shiftKey&&e.key==='F10'){e.preventDefault();void openSystem('date',clock)}};
- const fmt=new Intl.DateTimeFormat(d.documentElement.lang||'ar',{hour:'2-digit',minute:'2-digit'});
- const tick=()=>{if(!d.hidden)clock.textContent=fmt.format(new Date())};
+ let clockKey='',fmt;
+ const tick=()=>{
+  if(d.hidden)return;
+  const p=root.TablohAppearanceRuntime?.current(mode)?.appearance;
+  const locale=d.documentElement.lang||'ar';
+  const showSeconds=p?.seconds===true&&root.innerWidth>=360;
+  const key=[locale,p?.clockFormat,p?.digits,showSeconds].join(':');
+  if(key!==clockKey){
+   clockKey=key;fmt=new Intl.DateTimeFormat(locale,{hour:'2-digit',minute:'2-digit',
+    ...(p?{hourCycle:p.clockFormat==='12'?'h12':'h23',numberingSystem:p.digits==='arabic'?'arab':'latn'}:{}),
+    ...(showSeconds?{second:'2-digit'}:{})});
+  }
+  const next=fmt.format(new Date());if(clock.textContent!==next)clock.textContent=next;
+ };
+ d.addEventListener('tabloh-p7-appearance-changed',tick);
  header.append(brand,gear,wifi,bt,gps,edit,spacer,clock);
  if(drive)header.append(button('exit',t('خروج من وضع القيادة','Exit Drive Mode'),()=>previousExit?.click()));
  bar.append(header);
@@ -238,8 +251,9 @@ function init(){
   musicLabel:()=>allowed(state.music)?(state.musicLabel||state.music):t('مركز الوسائط الداخلي','Built-in Media Center')
  });
  d.body.dataset.unifiedChrome='true';render();tick();void refresh();d.dispatchEvent(new Event('tabloh-unified-dock-changed'));
- const poll=setInterval(()=>{tick();void refresh();syncSafety()},6000);
- root.addEventListener('pagehide',e=>{if(!e.persisted){clearInterval(poll);lock.disconnect()}});
+ const clockPoll=setInterval(tick,1000);
+ const poll=setInterval(()=>{void refresh();syncSafety()},6000);
+ root.addEventListener('pagehide',e=>{if(!e.persisted){clearInterval(poll);clearInterval(clockPoll);lock.disconnect()}});
  for(const event of ['online','offline','focus','pageshow'])root.addEventListener(event,()=>void refresh());
  d.addEventListener('visibilitychange',()=>{tick();syncSafety();void refresh()});
  root.addEventListener('tabloh-speed-reading',e=>{

@@ -35,7 +35,7 @@ const element=(tag,cls,text)=>{const n=d.createElement(tag);if(cls)n.className=c
 const button=(style,text,press)=>{const n=element('button',style,text);n.type='button';n.onclick=press;return n};
 const permitted=()=>!d.hidden&&d.body.dataset.runtime==='drive'&&d.body.dataset.drivingSafety!=='active'&&engine()?.canEdit?.()===true;
 const parked=()=>t('التخصيص متاح والعربية واقفة، بعد تأكيد إشارة السرعة.','Customization is available once a fresh speed reading confirms the vehicle is stopped.');
-let gaugeEdited=false;
+let gaugeEdited=false,frameDrafts={};
 let dialog,trigger,notice,preview,editable,save,heading,draft,frame='landscape',checkTimer,gaugeView,orientationButtons;
 function explain(origin,message){
  if(!origin?.isConnected)return;
@@ -68,13 +68,13 @@ function makeDialog(){
  dialog.id='pro-drive-layout-editor';dialog.setAttribute('aria-labelledby','pro-drive-layout-title');
  const header=element('header','pro-layout-head'),copyBox=element('div');
  heading=element('h2','','');heading.id='pro-drive-layout-title';heading.tabIndex=-1;
- copyBox.append(heading,element('p','',t('عدّل الترتيب وشوفه قبل الحفظ. الخريطة والسرعة والتوجيه ثابتين.','Preview changes before saving. The map, speed and guidance stay in place.')));
+ copyBox.append(heading,element('p','',t('اختار رأسي أو أفقي، وعدّل الترتيب واحفظ الاتجاه ده. الخريطة والسرعة والتوجيه ثابتين.','Choose portrait or landscape, arrange and save that orientation. The map, speed and guidance stay in place.')));
  const dismiss=button('pro-layout-cross','×',close);dismiss.setAttribute('aria-label',t('إغلاق','Close'));
  header.append(copyBox,dismiss);
  const body=element('div','pro-layout-body'),aside=element('section','pro-layout-preview-pane'),section=element('section','pro-layout-form');
  const tabs=element('div','pro-layout-orientation');tabs.setAttribute('role','group');tabs.setAttribute('aria-label',t('اتجاه المعاينة','Preview orientation'));
  orientationButtons=['portrait','landscape'].map(key=>{
-  const b=button('',key==='portrait'?t('رأسي','Portrait'):t('أفقي','Landscape'),()=>switchBy(()=>{frame=key}));
+  const b=button('',key==='portrait'?t('رأسي','Portrait'):t('أفقي','Landscape'),()=>switchBy(()=>{if(frame===key)return;frameDrafts[frame]=copy(draft);const id=draft.layout;frame=key;draft=copy(frameDrafts[frame]?.layout===id?frameDrafts[frame]:engine().getState(id,frame))}));
   b.value=key;tabs.append(b);return b;
  });
  preview=element('div','pro-layout-preview');
@@ -84,9 +84,9 @@ function makeDialog(){
  body.append(aside,section);
  notice=element('p','pro-layout-status');notice.setAttribute('role','status');
  const footer=element('footer','pro-layout-footer');
- save=button('pro-layout-save',t('حفظ الترتيب','Save layout'),()=>{
+ save=button('pro-layout-save',t('حفظ الاتجاه الحالي','Save this orientation'),()=>{
   if(!permitted()){close();return}
-  if(!engine().update({...copy(draft),gaugeEdited})){notice.textContent=t('الترتيب ما اتحفظش. جرّب تاني والعربية واقفة.','Layout was not saved. Try again while stopped.');return}
+  if(!engine().update({...copy(draft),gaugeEdited},frame)){notice.textContent=t('الترتيب ما اتحفظش. جرّب تاني والعربية واقفة.','Layout was not saved. Try again while stopped.');return}
   explain(trigger,t('ترتيب شاشة القيادة اتحفظ.','Drive layout saved.'));
   close();
  });
@@ -105,7 +105,7 @@ function draw(){
  notice.textContent='';
  const sliders=engine().capabilities||{};
  editable.replaceChildren(picker(t('شكل الشاشة الأساسي','Base layout'),modes.map(id=>[id,label(id)]),draft.layout,id=>{
-  const saved=engine().getState(id);
+  const saved=engine().getState(id,frame);
   draft=copy(saved?.layout===id?saved:engine().preset(id));gaugeEdited=false;draw();
  },'pattern'));
  const gauges=appearance()?.driveGaugeOptions?.();
@@ -172,8 +172,9 @@ function safeWhileOpen(){
 function open(origin=d.activeElement){
  if(!permitted()){explain(origin,parked());return false}
  makeDialog();if(dialog.open)return true;
- trigger=origin;draft=copy(engine().getState());gaugeEdited=false;
+ trigger=origin;gaugeEdited=false;frameDrafts={};
  frame=root.matchMedia?.('(orientation: portrait)').matches?'portrait':'landscape';
+ draft=copy(engine().getState(undefined,frame));
  heading.textContent=t('ترتيب شاشة القيادة','Drive layout');
  draw();dialog.showModal();heading.focus({preventScroll:true});
  checkTimer=root.setInterval(safeWhileOpen,500);

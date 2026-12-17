@@ -2,6 +2,7 @@
 (function(root){'use strict';
  const KEY='3al-tabloh:pro-layout:v1';
  const CHANGE='tabloh-pro-layout-changed',GUARD='tabloh-pro-layout-editability';
+ const orientations=new Set(['portrait','landscape']);
  const profiles=Object.freeze({
   legacy:Object.freeze({ar:'الواجهة الحالية',en:'Original interface',optional:Object.freeze([])}),
   navigation:Object.freeze({ar:'الملاحة',en:'Navigation',optional:Object.freeze(['trip','media','maintenance','prayer','weather'])}),
@@ -124,16 +125,29 @@
  if(typeof module==='object'&&module.exports)module.exports={profiles,preset,normalize,visibility,plan,editingAllowed};
  const doc=root.document;
  if(!doc)return;
- let stage=null,selected='legacy',saved={},identitySaved={},navActive=false,tripActive=false,unresolvedMotion=false;
+ let stage=null,selected='legacy',saved={},identitySaved={},oriented={},navActive=false,tripActive=false,unresolvedMotion=false;
  let lastGuard=null,refreshQueued=false,childrenObserver,slotObserver;
  const readings=Object.create(null);
  try{
   const raw=JSON.parse(root.localStorage.getItem(KEY)||'null');
   for(const id of Object.keys(profiles))if(raw?.profiles?.[id])saved[id]=normalize({...raw.profiles[id],layout:id});
   for(const theme of identityThemes)for(const id of Object.keys(profiles))if(raw?.identities?.[theme]?.[id])(identitySaved[theme]??={})[id]=normalize({...raw.identities[theme][id],layout:id});
+  for(const scope of ['legacy',...identityThemes])for(const id of Object.keys(profiles))for(const orientation of orientations){
+   const value=raw?.oriented?.[scope]?.[id]?.[orientation];
+   if(value&&typeof value==='object')((oriented[scope]??={})[id]??={})[orientation]=normalize({...value,layout:id});
+  }
   if(Object.hasOwn(profiles,raw?.selected))selected=raw.selected;
  }catch{}
- function getState(layout){const pro=root.TablohAppearanceRuntime?.current('drive');const id=layout??(selected==='on-the-road'?selected:pro?.appearance.layout??selected);const theme=pro?.appearance.theme;return normalize(identityThemes.has(theme)&&id===pro.appearance.layout?(identitySaved[theme]?.[id]||saved[id]||{layout:id}):(saved[id]||{layout:id}));}
+ const physicalOrientation=()=>root.matchMedia?.('(orientation: portrait)').matches?'portrait':'landscape';
+ function getState(layout,orientation=physicalOrientation()){
+  const pro=root.TablohAppearanceRuntime?.current('drive');
+  const id=layout??(selected==='on-the-road'?selected:pro?.appearance.layout??selected);
+  const theme=pro?.appearance.theme, scoped=identityThemes.has(theme)&&id===pro?.appearance.layout;
+  const base=(scoped?identitySaved[theme]?.[id]:null)||saved[id]||{layout:id};
+  const override=oriented[scoped?theme:'legacy']?.[id]?.[orientation];
+  // Only card arrangement and map side vary by orientation. Gauge ownership stays unchanged.
+  return normalize(override?{...base,order:override.order,cards:override.cards,sizes:override.sizes,slots:override.slots,side:override.side}:base);
+ }
  function canEdit(){
   return doc.body?.dataset.runtime==='drive'&&editingAllowed({hidden:doc.hidden,safety:doc.body.dataset.drivingSafety==='active',active:navActive||tripActive,unresolvedMotion,readings});
  }
@@ -206,21 +220,24 @@
   doc.dispatchEvent(new root.CustomEvent(CHANGE,{detail:{...state,visible,mapVisible}}));
   return true;
  }
- function persist(state,changeGauge=false){
+ function persist(state,changeGauge=false,orientation=null){
   if(!canEdit()||!stage)return false;
   const R=root.TablohAppearanceRuntime,active=R?.current('drive'),theme=active?.appearance.theme;
   const scoped=identityThemes.has(theme)&&active.appearance.layout===state.layout&&state.layout!=='on-the-road';
-  const next=scoped?saved:{...saved,[state.layout]:state},nextIdentities=scoped?{...identitySaved,[theme]:{...identitySaved[theme],[state.layout]:state}}:identitySaved;
+  const scope=scoped?theme:'legacy',layout=state.layout;
+  const base=orientation?normalize({...getState(layout,null),...(changeGauge?{gauge:state.gauge}:{})}):state;
+  const next=scoped?saved:{...saved,[layout]:base},nextIdentities=scoped?{...identitySaved,[theme]:{...identitySaved[theme],[layout]:base}}:identitySaved;
+  const nextOriented=orientation?{...oriented,[scope]:{...oriented[scope],[layout]:{...oriented[scope]?.[layout],[orientation]:state}}}:oriented;
   const editActiveGauge=changeGauge&&state.gauge!==null&&active?.appearance.layout===state.layout;
   try{
    const previous=root.localStorage.getItem(KEY);
-   root.localStorage.setItem(KEY,JSON.stringify({selected:state.layout,profiles:next,identities:nextIdentities}));
+   root.localStorage.setItem(KEY,JSON.stringify({selected:state.layout,profiles:next,identities:nextIdentities,oriented:nextOriented}));
    if(editActiveGauge&&!R.changeDriveGauge(state.gauge)){
     if(previous===null)root.localStorage.removeItem(KEY);else root.localStorage.setItem(KEY,previous);
     return false;
    }
   }catch{return false;}
-  saved=next;identitySaved=nextIdentities;selected=state.layout;
+  saved=next;identitySaved=nextIdentities;oriented=nextOriented;selected=state.layout;
   if(editActiveGauge)doc.dispatchEvent(new root.CustomEvent('tabloh-p7-appearance-changed',{detail:{surface:'drive'}}));
   // The Road override changes only the arrangement, not the saved Studio palette.
   const studio=root.TablohAppearanceRuntime?.current('drive');
@@ -230,11 +247,12 @@
   }
   return apply();
  }
- function update(patch={}){
+ function update(patch={},orientation=null){
   if(!patch||typeof patch!=='object'||(patch.layout!==undefined&&!Object.hasOwn(profiles,patch.layout)))return false;
-  const previous=getState(patch.layout);
+  if(orientation!==null&&!orientations.has(orientation))return false;
+  const previous=getState(patch.layout,orientation);
   return persist(normalize({...previous,...patch,cards:{...previous.cards,...patch.cards},sizes:{...previous.sizes,...patch.sizes},
-   slots:{...previous.slots,...patch.slots}}),patch.gaugeEdited===true);
+   slots:{...previous.slots,...patch.slots}}),patch.gaugeEdited===true,orientation);
  }
  function reset(){return persist(preset(getState().layout));}
  root.TablohCockpitLayout=Object.freeze({profiles,gauges,sizes,slots,preset,getState,update,reset,canEdit,visibility,plan});
