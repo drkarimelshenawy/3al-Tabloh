@@ -1,28 +1,51 @@
 /* A single fixed-order status row; themes provide palette, not control placement. */
-body[data-unified-chrome] .runtime-bar.auto-status{
- display:block!important;height:auto!important;min-height:0!important;
- padding:3px max(4px,env(safe-area-inset-right)) 3px max(4px,env(safe-area-inset-left))!important;
+body.sovereign-ui.precision-ui[data-unified-chrome] .runtime-bar.auto-status{
+ display:block!important;
+ container-type:inline-size;
+ box-sizing:border-box;inline-size:100%;min-inline-size:0;max-inline-size:100%;
+ height:auto!important;block-size:auto!important;min-height:0!important;
+ grid-column:1!important;grid-row:1!important;
+ margin:0!important;padding:2px clamp(2px,1.1vw,10px)!important;
 }
 body[data-unified-chrome] .runtime-bar.auto-status>:not(#unifiedStatusBar),
 body[data-unified-chrome] #cockpit>.auto-dock,
 body[data-unified-chrome] #cockpit>.precision-sidebar{display:none!important}
 #unifiedStatusBar{
- display:flex;direction:ltr;align-items:center;gap:1px;min-inline-size:0;
+ --status-count:8; /* logo plus the 7 Drive icon buttons; clock is reserved separately */
+ --status-unit:clamp(20px,calc((100cqi - 68px) / var(--status-count)),48px);
+ --status-icon:clamp(16px,calc(var(--status-unit) * .56),23px);
+ box-sizing:border-box;display:flex;direction:ltr;align-items:center;flex-wrap:nowrap;
+ gap:0;inline-size:100%;min-inline-size:0;max-inline-size:100%;min-block-size:46px;
  color:var(--drive-text,var(--text,#f2f6fa));font-variant-numeric:tabular-nums;
 }
-#unifiedStatusBar .unified-status-logo{width:clamp(30px,10vw,42px);height:clamp(30px,10vw,42px);object-fit:contain;border-radius:50%;flex:none}
-#unifiedStatusBar .unified-status-spacer{flex:1;min-width:0}
-#unifiedStatusBar button,#unifiedAppDock button{
+body[data-runtime=autohome] #unifiedStatusBar{--status-count:7}
+#unifiedStatusBar>.unified-status-logo{
+ display:block;flex:0 0 var(--status-unit);inline-size:var(--status-unit);min-inline-size:0;
+ block-size:min(42px,var(--status-unit));object-fit:contain;border-radius:50%;margin:0;
+}
+#unifiedStatusBar>.unified-status-spacer{flex:1 1 0;min-inline-size:0}
+#unifiedStatusBar>button,#unifiedAppDock button{
  display:grid;place-items:center;flex:0 0 auto;position:relative;
  width:44px;height:44px;min-width:0;min-height:0;
  color:inherit;background:transparent;border:1px solid transparent;border-radius:12px;padding:2px;margin:0;
 }
-#unifiedStatusBar button[data-chrome-action=clock]{width:auto;min-width:36px;white-space:nowrap;font-size:clamp(10px,3vw,15px)}
+#unifiedStatusBar>button{
+ flex:0 0 var(--status-unit);inline-size:var(--status-unit)!important;min-inline-size:0!important;
+ block-size:44px!important;min-block-size:44px!important;
+ padding:0!important;line-height:1;touch-action:manipulation;
+}
+#unifiedStatusBar>button[data-chrome-action=clock]{
+ flex:0 0 auto;inline-size:auto!important;min-inline-size:clamp(39px,13cqi,64px)!important;
+ padding-inline:2px!important;white-space:nowrap;font-size:clamp(11px,3.45cqi,17px);
+ unicode-bidi:isolate;
+}
 #unifiedStatusBar svg,#unifiedAppDock svg,.unified-dock-settings svg,
 #unifiedAppDock img{width:21px;height:21px;display:block;pointer-events:none}
+#unifiedStatusBar>button svg{inline-size:var(--status-icon);block-size:var(--status-icon)}
+#unifiedStatusBar>button[data-signal] svg{translate:0 -2px}
 #unifiedStatusBar button:focus-visible,#unifiedAppDock button:focus-visible,.unified-dock-settings button:focus-visible{outline:2px solid currentColor;outline-offset:-2px}
 #unifiedStatusBar button:disabled,#unifiedAppDock button:disabled{opacity:.54}
-#unifiedStatusBar [data-signal]::after{content:'';position:absolute;right:4px;bottom:4px;width:6px;height:6px;border:1px solid currentColor;border-radius:50%;background:#64748b}
+#unifiedStatusBar [data-signal]::after{content:'';position:absolute;left:50%;translate:-50% 0;bottom:3px;width:6px;height:6px;border:1px solid currentColor;border-radius:50%;background:#64748b}
 #unifiedStatusBar :is([data-signal=wifi],[data-signal=cellular],[data-signal=connected],[data-signal=fix])::after{background:#47cd87}
 #unifiedStatusBar :is([data-signal=enabled],[data-signal=noInternet],[data-signal=cellularNoInternet],[data-signal=online])::after{background:#e8bb58}
 #unifiedStatusBar :is([data-signal=disabled],[data-signal=offline])::after{background:#ed7070}
@@ -53,12 +76,6 @@ body[data-unified-chrome] .unified-dock-settings{display:flex;gap:6px;flex-wrap:
 .unified-dock-app-row{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
 .unified-dock-app-row span{flex:1;min-width:100px;overflow-wrap:anywhere}
 .unified-chrome-notice{position:fixed;z-index:2000;bottom:14px;inset-inline:10px;padding:10px;border-radius:12px;background:#17283b;color:white;text-align:center;pointer-events:none}
-@media(max-width:429px){
- #unifiedStatusBar{gap:0}
- #unifiedStatusBar button:not([data-chrome-action=clock]){width:clamp(29px,9.8vw,39px)}
- #unifiedStatusBar svg{width:19px;height:19px}
-}
-
 /* Hiding the dock removes its track, not just its buttons. The outer body
    still owns the Android bottom inset. Keep the theme's saved grid intact. */
 body.sovereign-ui.precision-ui[data-unified-chrome][data-unified-dock=hidden] #cockpit.automotive{
@@ -83,11 +100,13 @@ html:has(>body.sovereign-ui.precision-ui[data-unified-chrome]:is([data-runtime=d
 }
 body.sovereign-ui.precision-ui[data-unified-chrome]:is([data-runtime=drive],[data-runtime=autohome]){
  box-sizing:border-box;display:grid!important;grid-template-rows:auto minmax(0,1fr)!important;
+ grid-template-columns:minmax(0,1fr)!important;grid-template-areas:none!important;
  width:100%;max-width:100%;height:100dvh!important;max-height:100dvh;min-height:0;
  margin:0!important;gap:0;overflow:clip!important;overscroll-behavior:none;
 }
 body.sovereign-ui.precision-ui[data-unified-chrome] #cockpit.automotive{
  box-sizing:border-box;display:flex!important;flex-direction:column!important;
+ grid-column:1!important;grid-row:2!important;
  inline-size:100%;block-size:100%;min-inline-size:0;min-block-size:0;
  max-inline-size:100%;max-block-size:100%;margin:0!important;overflow:clip!important;
  padding-block:clamp(2px,1vmin,7px)!important;padding-inline:clamp(2px,1vmin,7px);

@@ -91,7 +91,8 @@ function init(){
   else if(!root.TablohProHomeAppearance?.editCards?.())tell(t('ترتيب الكروت مش متاح في التوزيع ده.','Card editing is unavailable in this layout.'));
  });
  const spacer=make('span');spacer.className='unified-status-spacer';
- const clock=button('clock',t('الساعة، اضغط مطولًا لإعدادات الوقت','Clock, hold for time settings'),()=>{});
+ const clockHint=t('الساعة، اضغط مطولًا لإعدادات الوقت','Clock, hold for time settings');
+ const clock=button('clock',clockHint,()=>{});
  let hold=null;
  const cancelHold=()=>{clearTimeout(hold);hold=null};
  clock.onpointerdown=e=>{if(!e.isPrimary||e.button!==0)return;cancelHold();const trigger=e.currentTarget;hold=setTimeout(()=>void openSystem('date',trigger),550)};
@@ -103,19 +104,21 @@ function init(){
   if(d.hidden)return;
   const p=root.TablohAppearanceRuntime?.current(mode)?.appearance;
   const locale=d.documentElement.lang||'ar';
-  const showSeconds=p?.seconds===true&&root.innerWidth>=360;
+  const showSeconds=p?.seconds===true&&header.clientWidth>=(drive?500:450);
   const key=[locale,p?.clockFormat,p?.digits,showSeconds].join(':');
   if(key!==clockKey){
    clockKey=key;fmt=new Intl.DateTimeFormat(locale,{hour:'2-digit',minute:'2-digit',
     ...(p?{hourCycle:p.clockFormat==='12'?'h12':'h23',numberingSystem:p.digits==='arabic'?'arab':'latn'}:{}),
     ...(showSeconds?{second:'2-digit'}:{})});
   }
-  const next=fmt.format(new Date());if(clock.textContent!==next)clock.textContent=next;
+  const next=fmt.format(new Date());if(clock.textContent!==next){clock.textContent=next;clock.setAttribute('aria-label',clockHint+': '+next);}
  };
  d.addEventListener('tabloh-p7-appearance-changed',tick);
  header.append(brand,gear,wifi,bt,gps,edit,sleep,spacer,clock);
  if(drive)header.append(button('exit',t('خروج من وضع القيادة','Exit Drive Mode'),()=>previousExit?.click()));
  bar.append(header);
+ const clockWidthObserver=typeof root.ResizeObserver==='function'?new root.ResizeObserver(tick):null;
+ clockWidthObserver?.observe(header);
  const rail=make('nav');rail.id='unifiedAppDock';rail.setAttribute('aria-label',t('شريط الاختصارات','App shortcuts'));main.append(rail);
  const dialog=make('dialog');dialog.className='unified-dock-dialog precision-action-dialog';
  const heading=make('h2',t('شريط الاختصارات','App dock'));heading.id='unifiedDockTitle';dialog.setAttribute('aria-labelledby',heading.id);
@@ -288,7 +291,7 @@ function init(){
  d.body.dataset.unifiedChrome='true';render();tick();void refresh();d.dispatchEvent(new Event('tabloh-unified-dock-changed'));
  const clockPoll=setInterval(tick,1000);
  const poll=setInterval(()=>{void refresh();syncSafety()},6000);
- root.addEventListener('pagehide',e=>{if(!e.persisted){clearInterval(poll);clearInterval(clockPoll);lock.disconnect()}});
+ root.addEventListener('pagehide',e=>{if(!e.persisted){clearInterval(poll);clearInterval(clockPoll);clockWidthObserver?.disconnect();lock.disconnect()}});
  for(const event of ['online','offline','focus','pageshow'])root.addEventListener(event,()=>void refresh());
  d.addEventListener('visibilitychange',()=>{tick();syncSafety();void refresh()});
  root.addEventListener('tabloh-speed-reading',e=>{
