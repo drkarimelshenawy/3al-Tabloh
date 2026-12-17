@@ -5,12 +5,12 @@ const path=require('path');
 const root=path.resolve(__dirname,'..');
 const C=require('../design-studio/core.js');
 
-assert.strictEqual(C.featured.length,12,'featured theme count');
+assert.strictEqual(C.featured.length,5,'featured theme count');
 for(const theme of C.featured){
  assert.ok(C.composition('drive',theme),'drive composition '+theme);
  assert.ok(C.composition('autohome',theme),'autohome composition '+theme);
 }
-assert.ok(new Set(C.featured.map(t=>C.composition('drive',t).layout)).size>=4,'drive themes must change geometry');
+assert.ok(C.featured.every(t=>C.composition('drive',t).layout==='hybrid'),'all five drive identities use the customizable hybrid deck');
 const {referenceLayouts,originalGrids}=require('../cockpit/pro-autohome-layout.js');
 for(const direction of ['tall','wide']){
  const geometries=C.featured.map(theme=>{

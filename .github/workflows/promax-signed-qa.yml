@@ -1,4 +1,5 @@
 name: Pro Max 1.2.1 signed Release APK
+# Build verified source fragments and all five identity regression fixtures.
 on:
   workflow_dispatch:
   push:

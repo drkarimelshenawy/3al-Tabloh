@@ -40,6 +40,7 @@ for(const theme of designs){
    check(digits.textContent===String(kmh),theme+' speed');
    check(dial.querySelector('.deck-source').textContent===source.toUpperCase(),theme+' source');
    if(marker)check(marker.attributes.visibility==='visible'&&!/NaN|Infinity/.test(marker.attributes.transform),'marker');
+   else if(theme==='horizon-touring')check(dial.querySelectorAll('.deck-tour-segment').filter(x=>x.attributes.opacity==='1').length===Math.min(20,Math.floor(kmh/10)),'touring segments');
    else check(dial.querySelectorAll('.deck-facet').filter(x=>x.attributes.opacity==='1').length===2*Math.min(20,Math.round(kmh/10)),'facets')
   }
  }
@@ -79,7 +80,7 @@ const on=(map,type,fn)=>{if(!map.has(type))map.set(type,[]);map.get(type).push(f
 const fire=(map,type,detail)=>{for(const fn of map.get(type)||[])fn({detail})};
 function node(){
  const attrs=new Set();
- return {dataset:{},hidden:false,append(){},hasAttribute:k=>attrs.has(k)||(k==='data-deck'&&!!stage.dataset.deck),
+ return {dataset:{},hidden:false,children:[],append(n){this.children.push(n)},get options(){return this.children},hasAttribute:k=>attrs.has(k)||(k==='data-deck'&&!!stage.dataset.deck),
  toggleAttribute(k,v){v?attrs.add(k):attrs.delete(k)},setAttribute(k,v){this[k]=String(v)}};
 }
 const host=new Element('div');
@@ -90,7 +91,7 @@ host.toggleAttribute=()=>{};
 const deckDoc={...document,hidden:false,body:{dataset:{}},createElement:node,addEventListener:(t,fn)=>on(docListeners,t,fn)};
 globalThis.window={document:deckDoc,TablohSignatureDials:globalThis.TablohSignatureDials,addEventListener:(t,fn)=>on(listeners,t,fn)};
 globalThis.MutationObserver=class{observe(){}};
-require('../cockpit/drive-deck.js');
+require('node:vm').runInNewContext(require('node:fs').readFileSync(require.resolve('../cockpit/drive-deck.js'),'utf8'),{window,MutationObserver:globalThis.MutationObserver,queueMicrotask});
 window.TablohDriveDeck.mount(stage,{speed,navigation:node(),media:node(),vehicle:node(),obd:node()},'titanium',true,true);
 const current=host.querySelector('.deck-digits');
 fire(listeners,'tabloh-speed',{source:'gps',kmh:86});
