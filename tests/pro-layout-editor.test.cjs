@@ -32,10 +32,10 @@ function fixture(){
  doc.createElement=tag=>new Node(tag);
  doc.hidden=false;
  const root=new EventTarget();let stationary=true,commitSucceeds=true;
- const writes=[], frameWrites=[];
+ const writes=[], frameWrites=[];let timeout;
  const base={layout:'navigation',cards:{media:true,obd:false,trip:true},order:['trip','media','obd'],side:'start',gauge:null,sizes:{media:'medium',obd:'medium',trip:'medium'},slots:{media:'auto',obd:'auto',trip:'auto'}};
  const draft=()=>plain(base);
- Object.assign(root,{document:doc,matchMedia:()=>({matches:false}),setInterval:()=>5,clearInterval(){},
+ Object.assign(root,{document:doc,matchMedia:()=>({matches:false}),setInterval:()=>5,clearInterval(){},setTimeout:fn=>{timeout=fn;return 9},clearTimeout(){timeout=null},
   TablohCockpitLayout:{canEdit:()=>stationary,getState:draft,preset:layout=>({...draft(),layout}),
    updateOrientations:(frames,active,gaugeEdited)=>{if(!stationary||!commitSucceeds)return false;frameWrites.push(plain(frames));writes.push(plain({...frames[active],gaugeEdited}));return true}},
   TablohCockpitAppearance:{driveGaugeOptions:()=>[['track-sport','مضمار','Track Sport']],
@@ -44,7 +44,7 @@ function fixture(){
  const settings=new Node('section'),entry=new Node('button');
  doc.body.append(settings);settings.append(entry);
  entry.onclick=()=>root.TablohProLayoutEditor.open(entry);
- return {root,doc,entry,writes,frameWrites,get dialog(){return doc.body.querySelector('.pro-layout-editor')},
+ return {root,doc,entry,writes,frameWrites,expireFeedback:()=>timeout?.(),get dialog(){return doc.body.querySelector('.pro-layout-editor')},
   setStationary:x=>{stationary=x},rejectCommit:()=>{commitSucceeds=false}};
 }
 test('settings entry opens an independent dialog; cancelled draft changes never write',()=>{
@@ -97,4 +97,14 @@ test('one save preserves independent portrait and landscape drafts',()=>{
  assert.equal(h.frameWrites.length,1);
  assert.equal(h.frameWrites[0].landscape.sizes.media,'wide');
  assert.equal(h.frameWrites[0].portrait.sizes.media,'compact');
+});
+
+test('save confirmation stays outside the header and dismisses itself',()=>{
+ const h=fixture();h.entry.onclick();h.dialog.querySelector('.pro-layout-save').onclick();
+ const note=h.doc.body.querySelector('.pro-layout-feedback');
+ assert.equal(note.parentElement,h.doc.body);
+ assert.equal(note.attributes.role,'status');
+ assert.equal(note.textContent,'Drive layout saved.');
+ assert.equal(h.entry.parentElement.querySelector('.pro-layout-feedback'),undefined);
+ h.expireFeedback();assert.equal(note.textContent,'');
 });

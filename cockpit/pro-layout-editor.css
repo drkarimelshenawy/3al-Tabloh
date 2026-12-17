@@ -60,8 +60,8 @@
 .pro-layout-card-options button{inline-size:44px;padding:0}
 .pro-layout-footer{position:sticky;inset-block-end:0;background:#101722;border-block-start:1px solid #374454;flex-wrap:wrap}
 .pro-layout-footer .pro-layout-save{color:#101722;background:#ead097;border-color:#ead097;font-weight:700}
-.pro-layout-status,.pro-layout-entry-note{font-size:.88rem;color:#e6ca98;margin:.25rem 1rem}
-.pro-layout-status:empty,.pro-layout-entry-note:empty{display:none}
+.pro-layout-status{font-size:.88rem;color:#e6ca98;margin:.25rem 1rem}
+.pro-layout-status:empty{display:none}
 @media(max-width:620px){.pro-layout-body{grid-template-columns:1fr}.pro-layout-head,.pro-layout-footer{padding:.65rem}.pro-layout-preview[data-frame="landscape"]{max-inline-size:20rem}}
 body.sovereign-ui.precision-ui[data-runtime=drive] dialog.pro-layout-editor{
  background:#101c29;color:#f1f6fb;border-color:#527487;backdrop-filter:none
@@ -82,3 +82,13 @@ body[data-drive-skin=pearl] .pro-layout-head p{color:#36566f}
 .pro-layout-editor .pro-layout-footer button{touch-action:manipulation}
 .pro-layout-preview-options [data-drive-swap-key]>.drive-card-move{left:0;right:auto;cursor:grab}
 [dir=rtl] .pro-layout-preview-options [data-drive-swap-key]>.drive-card-move{left:auto;right:0;cursor:grab}
+
+/* Feedback is outside the status strip and does not affect card or map bounds. */
+.pro-layout-feedback{
+ position:fixed;z-index:120;inset-inline:0;inset-block-end:calc(1rem + env(safe-area-inset-bottom,0px));
+ inline-size:max-content;max-inline-size:min(30rem,calc(100% - 2rem));box-sizing:border-box;
+ margin:0 auto;padding:.6rem .85rem;border-radius:.65rem;pointer-events:none;
+ background:#111e2c;color:#f5f7fb;box-shadow:0 .2rem .8rem #0006;
+ text-align:center;overflow-wrap:anywhere;font-size:.9rem;line-height:1.4;
+}
+.pro-layout-feedback:empty{opacity:0;box-shadow:none}
