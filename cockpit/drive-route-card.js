@@ -1,6 +1,7 @@
 /* The stage shows a summary of the same navigation session. No second GPS or map request. */
 (function(root){
 'use strict';
+const ACTIVE_PHASES=new Set(['guidance','waiting','rerouting']);
 const PHASES=new Set(['idle','preview','guidance','waiting','rerouting','arrived']);
 const SVG='http://www.w3.org/2000/svg';
 const renderedRoutes=new WeakMap(),dismissedTurns=new WeakMap();
@@ -83,6 +84,22 @@ function projectRoute(points){
 function render(target,caption,summary,say){
  const phase=PHASES.has(summary?.phase)?summary.phase:'idle';
  const doc=target.ownerDocument;
+ let end=target.querySelector('.drive-map-end-trip');
+ if(doc.body.dataset.runtime==='drive'&&ACTIVE_PHASES.has(phase)){
+  if(!end){
+   end=doc.createElement('button');end.type='button';end.className='drive-map-end-trip';
+   end.textContent=say('إنهاء الرحلة','End trip');
+   end.addEventListener('click',event=>{
+    event.stopPropagation();
+    doc.dispatchEvent(new CustomEvent('tabloh-end-map-guidance'));
+   });
+   target.append(end);
+  }
+ }else if(end){
+  const hadFocus=doc.activeElement===end;
+  end.remove();
+  if(hadFocus)target.closest('.auto-nav')?.querySelector('[data-nav-expand-map]')?.focus({preventScroll:true});
+ }
  const geometry=phase==='idle'?null:summary?.points||null;
  target.dataset.routePhase=phase;
  if(renderedRoutes.get(target)!==geometry){

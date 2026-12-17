@@ -51,12 +51,14 @@ const path=require('node:path'),http=require('node:http');
   const nickname=panel.locator('.tabloh-nav-picker input[maxlength="64"]');
   await nickname.fill('Saved hospital');await nickname.locator('..').getByRole('button',{name:'Save',exact:true}).click();
   await panel.getByRole('button',{name:'Saved hospital',exact:true}).click();
-  const quick=panel.locator('.tabloh-map-route-action');
+  const card=page.locator('.auto-nav .nav-compass');
+  const endTrip=card.getByRole('button',{name:'End trip',exact:true});
   // The current expanded map uses the planner's explicit Directions and Start actions.
   await panel.getByRole('button',{name:'Directions',exact:true}).click();
   const planStart=panel.locator('.tabloh-full-plan-action');
   await panel.locator('.tabloh-nav-guidance[data-mode=preview]').waitFor();
   await page.waitForFunction(()=>{const b=document.querySelector('.tabloh-full-plan-action');return b?.textContent==='Start'&&!b.hidden&&!b.disabled});
+  assert.equal(await card.locator('.drive-map-end-trip').count(),0,'route preview does not offer to end a trip');
   assert.equal(routes,1);await planStart.click();
   await panel.locator('.tabloh-nav-guidance[data-mode=live]').waitFor();
   await panel.locator('.tabloh-nav-turn-icon').waitFor();
@@ -89,7 +91,26 @@ const path=require('node:path'),http=require('node:http');
   assert.equal(tapHighlight,'rgba(0, 0, 0, 0)');
   if(process.env.TABLOH_MENU_CAPTURES)await page.screenshot({path:path.join(process.env.TABLOH_MENU_CAPTURES,'compact-turn-1024.png')});
   assert.equal(await compass.isDisabled(),true,'heading-up is locked during guidance');
-  await panel.locator('.tabloh-map-route-action').click();await page.waitForFunction(()=>!document.querySelector('#navJourney').classList.contains('tabloh-guiding'));
+  assert.equal(await page.evaluate(()=>TablohPlatform.handleBack()),'map-card');
+  await panel.waitFor({state:'hidden'});
+  for(const [width,height] of [[320,568],[1024,350]]){
+   await page.setViewportSize({width,height});
+   await endTrip.waitFor();
+   assert.equal(await endTrip.evaluate(button=>{
+    const a=button.getBoundingClientRect(),b=button.parentElement.getBoundingClientRect();
+    const cue=button.parentElement.querySelector('.drive-next-turn')?.getBoundingClientRect();
+    return a.height>=44&&a.left>=b.left&&a.right<=b.right&&a.top>=b.top&&a.bottom<=b.bottom
+     &&(!cue||a.bottom<=cue.top||a.top>=cue.bottom||a.right<=cue.left||a.left>=cue.right);
+   }),true,'End trip must fit inside the map and avoid the instruction '+width+'×'+height);
+   await endTrip.click({trial:true});
+  }
+  await endTrip.click();
+  await page.waitForFunction(()=>!document.querySelector('#navJourney').classList.contains('tabloh-guiding'));
+  await endTrip.waitFor({state:'hidden'});
+  assert.equal(await page.locator('#navigationPanel').evaluate(p=>p.open),false,'ending the trip must not reopen the full map');
+  assert.equal(await card.getAttribute('data-route-phase'),'preview');
+  await page.locator('.auto-nav [data-nav-expand-map]').click();
+  await panel.waitFor();
   await page.waitForFunction(()=>activeNavigationWatches()===0);
   // Stop releases the watch. Recenter explicitly requests a fresh stationary fix.
   await panel.locator('.tabloh-map-location-control').getByRole('button',{name:'My location',exact:true}).click();

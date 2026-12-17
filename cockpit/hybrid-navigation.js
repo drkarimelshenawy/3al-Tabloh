@@ -601,6 +601,9 @@
   const calculate=button(say('معاينة المسار','Preview route'),()=>void previewRoute());calculate.className='tabloh-nav-preview';calculate.disabled=true;
   const start=button(say('ابدأ','Start guidance'),beginGuidance);start.className='tabloh-nav-start';start.hidden=true;start.disabled=true;
   const stopButton=button(say('إيقاف التوجيه','Stop guidance'),()=>void stop());stopButton.className='tabloh-nav-stop';stopButton.hidden=true;
+  doc.addEventListener('tabloh-end-map-guidance',()=>{
+   if(guiding&&doc.body.dataset.runtime==='drive')void stop();
+  });
   const mapTools=doc.createElement('div');mapTools.className='tabloh-nav-map-tools';
   const planBar=doc.createElement('section');planBar.className='tabloh-route-plan';planBar.hidden=true;
   const startValue=doc.createElement('bdi'),endValue=doc.createElement('bdi');
@@ -1375,10 +1378,20 @@
     if(compact){
      const toolbar=slot.closest('.auto-nav')?.querySelector('.navigation-tools')?.getBoundingClientRect();
      const instruction=slot.querySelector('.drive-next-turn')?.getBoundingClientRect();
+     const endTrip=slot.querySelector('.drive-map-end-trip')?.getBoundingClientRect();
      // MapLibre is above the WebView. Reserve the actual HTML hit targets and
      // turn instruction; they must stay reachable when toggling the eye off.
      const overlaps=b=>b&&b.width>0&&b.height>0&&b.left<r.right&&b.right>r.left&&b.top<r.bottom&&b.bottom>r.top;
-     r={left:r.left,right:r.right,top:overlaps(toolbar)?toolbar.bottom+4:r.top,bottom:overlaps(instruction)?instruction.top-4:r.bottom};
+     const top=overlaps(toolbar)?toolbar.bottom+4:r.top;
+     const bottom=overlaps(endTrip)?endTrip.top-4:r.bottom;
+     // Some layouts position the cue above the route, others below it.
+     // Keep the larger contiguous part of the native map clear of both.
+     r={left:r.left,right:r.right,top,bottom};
+     if(overlaps(instruction)){
+      const above=instruction.top-4-top,below=bottom-instruction.bottom-4;
+      if(above>=below)r.bottom=instruction.top-4;
+      else r.top=instruction.bottom+4;
+     }
     }
     if(!compact&&panel.classList.contains('tabloh-map-show-options')){
      const bounds=picker.getBoundingClientRect();
@@ -2707,7 +2720,7 @@
    setText(turnIcon,nextTurn&&Object.hasOwn(turnGlyphs,nextTurn.direction)?turnGlyphs[nextTurn.direction]:'');
    const summary={phase,lanes,routeRevision,source:route?.source||(route?(offlineMode?'downloaded':'online'):null),destination:route?selectedText.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g,'').slice(0,160):'',instruction:cue.textContent,turnDirection:turn?.direction??null,turnLabel:turn&&!en?turn.label:null,distanceLabel:distanceLabel.textContent,tripLabel:progress.textContent,turnKey:nextTurn?routeRevision+':'+stepIndex:null,points:route?summaryPoints:[],nextTurn,routeIndex:routeIndex};
    const {points,...state}=summary;const signature=JSON.stringify([routeRevision,state]);
-   if(signature!==summarySignature){summarySignature=signature;root.dispatchEvent(new CustomEvent('tabloh-drive-navigation-summary',{detail:summary}))}
+   if(signature!==summarySignature){summarySignature=signature;root.dispatchEvent(new CustomEvent('tabloh-drive-navigation-summary',{detail:summary}));if(nativeMap&&liveCard&&!panel.open)resizeMap();}
   }
   const format=new Intl.NumberFormat(en?'en':'ar-EG',{maximumFractionDigits:1});
   const arrivalClock=new Intl.DateTimeFormat(en?'en':'ar-EG',{hour:'2-digit',minute:'2-digit'});

@@ -632,6 +632,22 @@ html[lang=ar] .precision-ui .drive-next-turn-copy {direction:rtl}
 
 .precision-ui .nav-compass .drive-route-caption[hidden]{display:none!important}
 
+/* A compact label, with a full touch target and separation from map gestures. */
+.precision-ui[data-runtime=drive] .nav-compass > .drive-map-end-trip{
+ position:absolute;z-index:4;inset:auto auto 6px 50%;transform:translateX(-50%);
+ min-width:44px;min-height:44px;padding:3px 10px;box-sizing:border-box;
+ border:1px solid #ffabaf;border-radius:9px;background:#521c25;color:#fff3f3;
+ font-family:inherit;font-size:12px;font-weight:700;line-height:1.2;
+ white-space:nowrap;pointer-events:auto;touch-action:manipulation;cursor:pointer;
+}
+.precision-ui[data-runtime=drive] .nav-compass > .drive-map-end-trip:focus-visible{outline:2px solid white;outline-offset:2px}
+body.precision-ui[data-runtime=drive]:not([data-pro-layout=on-the-road]) .nav-compass:has(>.drive-map-end-trip) .drive-next-turn{
+ bottom:54px;
+}
+body.sovereign-ui.precision-ui[data-runtime=drive][data-pro-layout=hybrid] #cockpit .auto-stage[data-deck][data-deck-guiding] .nav-compass:has(>.drive-map-end-trip) .drive-next-turn{bottom:54px!important}
+.precision-ui[data-runtime=drive] .nav-compass[data-route-phase=rerouting]:has(>.drive-map-end-trip) .drive-route-caption{inset-block-end:54px}
+
+
 /* Landscape navigation-first layout. CSS viewport units account for Android
    density; a wide physical screen may report well under 820 CSS px. */
 @media (orientation:landscape) and (min-width:500px) and (min-height:240px) {
