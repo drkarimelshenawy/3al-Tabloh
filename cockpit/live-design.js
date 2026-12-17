@@ -379,7 +379,8 @@
      note.textContent=t('احفظ التعديلات أو الغيها قبل فتح ترتيب الكروت.','Save or cancel appearance changes before arranging cards.');return
     }
     const origin=priorFocus||lead;finish(false);
-    if(drive){if(!root.TablohThemeBoard?.open?.(origin))root.TablohProLayoutEditor?.open?.(origin);}
+    if(runtime.current(mode)?.appearance.theme==='sirocco'&&root.TablohThemeBoard?.open?.(origin))return;
+    if(drive)root.TablohProLayoutEditor?.open?.(origin);
     else if(!root.TablohProHomeAppearance?.editCards?.()){panel.open=true;select('visual',true,false);msg.textContent=t('الترتيب مش متاح للتوزيع الحالي.','This layout does not have an editable card grid.')}
    }));
    if(field==='layout'&&root.TablohUnifiedChrome?.openManage)list.append(button(t('شريط الاختصارات','App dock'),()=>{
