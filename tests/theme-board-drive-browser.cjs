@@ -24,7 +24,7 @@ try{
  const bar=page.locator('#unifiedStatusBar'),pencil=bar.locator('[data-chrome-action=edit]');
  const toolbar=page.locator('.theme-board-toolbar'),board=page.locator('.theme-board-layer');
  const stage=page.locator('.auto-stage'),weather=page.locator('[data-pro-zone=weather]'),obd=page.locator('.pro-drive-obd');
- const open=async()=>{await pencil.click();await board.waitFor()};
+ const open=async()=>{await pencil.click();await board.waitFor();await toolbar.getByRole('button',{name:'Card options',exact:true}).click();};
  const storage='3al-tabloh:theme-board:v1:drive:obsidian';
  const saved=()=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)||'{}'),storage);
  await open();

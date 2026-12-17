@@ -51,7 +51,27 @@ const server=http.createServer(async(req,res)=>{
     assert.equal(positions.area,positions.expected);
     assert.ok(positions.map&&positions.inside,JSON.stringify({mode,orientation,...positions}));
     await page.locator('#unifiedStatusBar [data-chrome-action=edit]').click();await board.waitFor();
+    const checkToolbar=async(expanded)=>{
+     assert.equal(await toolbar.getByRole('button',{name:'Card options',exact:true}).getAttribute('aria-expanded'),String(expanded));
+     const result=await page.evaluate(()=>{
+      const board=document.querySelector('.theme-board-layer'),toolbar=document.querySelector('.theme-board-toolbar');
+      const stage=board.parentElement.getBoundingClientRect(),bar=toolbar.getBoundingClientRect(),overlay=board.getBoundingClientRect();
+      const boxes=[...board.querySelectorAll('.theme-board-box:not([hidden])')].map(n=>n.getBoundingClientRect());
+      const handles=[...board.querySelectorAll('.theme-board-handle')].filter(n=>n.getClientRects().length).map(n=>n.getBoundingClientRect());
+      const edge=document.querySelector('#unifiedStatusBar').getBoundingClientRect().bottom;
+      return {below:bar.top>=stage.bottom-1&&bar.top>=overlay.bottom-1,
+       boxes:boxes.length>0&&boxes.every(rect=>rect.bottom<=bar.top+1),
+       handles:handles.length>0&&handles.every(rect=>rect.bottom<=bar.top+1),
+       within:bar.bottom<=innerHeight+1&&stage.top>=edge-1,
+       dock:document.querySelector('#unifiedAppDock')?.getClientRects().length||0};
+     });
+     assert.deepEqual(result,{below:true,boxes:true,handles:true,within:true,dock:0});
+     for(const name of ['Cancel','Save'])assert.ok(await toolbar.getByRole('button',{name,exact:true}).isVisible());
+    };
     await board.locator('[data-board-card=vehicle] .theme-board-move').click();
+    await checkToolbar(false);
+    await toolbar.getByRole('button',{name:'Card options',exact:true}).click();
+    await checkToolbar(true);
     await toolbar.getByRole('combobox',{name:'Card shape'}).selectOption('square');
     await toolbar.getByRole('button',{name:'Save',exact:true}).click();await board.waitFor({state:'hidden'});
     await page.reload();await stationary();

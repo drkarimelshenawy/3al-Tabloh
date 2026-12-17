@@ -40,7 +40,7 @@ try{
  });
  const stage=page.locator('.auto-stage'),board=page.locator('.theme-board-layer'),toolbar=page.locator('.theme-board-toolbar');
  const pencil=page.locator('#unifiedStatusBar [data-chrome-action=edit]');
- const open=async()=>{await pencil.click();await board.waitFor();};
+ const open=async()=>{await pencil.click();await board.waitFor();await toolbar.getByRole('button',{name:'Card options',exact:true}).click();};
  const storage=key=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)||'{}'),key);
  let count=0;
  for(const mode of ['autohome','drive'])for(const [id,def] of Object.entries(themes))for(const [orientation,viewport] of [['portrait',{width:390,height:844}],['landscape',{width:820,height:420}]]){

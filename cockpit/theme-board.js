@@ -281,7 +281,20 @@ function open(origin){
   else s.status.textContent=t('تعذّر حفظ اللوحة.','Could not save the board.');
  });
  const definition=root.TablohThemeDefinitions.themes[seed.scope.theme];
- toolbar.append(make('span','theme-board-id',t(definition.title.ar,definition.title.en)+' · '+(mode==='drive'?'Drive Mode':'AutoHome')),make('strong','theme-board-card'),s.add,s.replace,s.remove,s.tone,resetTone,...(s.variant?[s.variant]:[]),button(t('إلغاء','Cancel'),()=>close()),save,s.status);
+ const row=make('div','theme-board-toolbar-row'),tools=make('div','theme-board-tools');
+ tools.id='theme-board-card-tools';tools.hidden=true;
+ const more=button(t('خيارات الكارت','Card options'),()=>{
+  if(!guarded(s))return;
+  clearDrag(s);tools.hidden=!tools.hidden;
+  more.setAttribute('aria-expanded',String(!tools.hidden));
+  geometry(s);
+ });
+ more.setAttribute('aria-controls',tools.id);more.setAttribute('aria-expanded','false');
+ const label=make('div','theme-board-toolbar-label');
+ label.append(make('span','theme-board-id',t(definition.title.ar,definition.title.en)+' · '+(mode==='drive'?'Drive Mode':'AutoHome')),make('strong','theme-board-card'));
+ row.append(label,more,button(t('إلغاء','Cancel'),()=>close()),save);
+ tools.append(s.add,s.replace,s.remove,s.tone,resetTone,...(s.variant?[s.variant]:[]));
+ toolbar.append(row,tools,s.status);
  for(const id of s.slots){
   const box=make('div','theme-board-box');box.dataset.boardCard=id;
   const move=button('✥ '+title(id),()=>{});move.className='theme-board-move';
@@ -294,7 +307,9 @@ function open(origin){
  }
  session=s;d.body.dataset.themeBoardEditing='true';
  for(const node of api.stage.children){s.inert.set(node,node.inert);node.inert=true;}
- api.stage.append(layer);d.body.append(toolbar);
+ // The editor replaces the app dock with an in-flow row. The board and its
+ // handles resize together above the controls, so neither can be covered.
+ api.stage.append(layer);api.stage.after(toolbar);
  if(!apply(s,s.frame,{updateList:true}))return false;
  if(root.ResizeObserver){s.observer=new root.ResizeObserver(()=>geometry(s));s.observer.observe(api.stage);}
  s.timer=root.setInterval(()=>guarded(s),250);

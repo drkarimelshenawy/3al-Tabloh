@@ -13,7 +13,22 @@ body[data-theme-board-editing] #cockpit>.auto-stage{position:relative}
 .theme-board-handle[data-board-handle=ne]{right:0;top:0;cursor:nesw-resize}
 .theme-board-handle[data-board-handle=sw]{left:0;bottom:0;cursor:nesw-resize}
 .theme-board-handle[data-board-handle=se]{right:0;bottom:0;cursor:nwse-resize}
-.theme-board-toolbar{position:fixed;z-index:2050;inset-inline:8px;inset-block-end:calc(6px + env(safe-area-inset-bottom,0px));margin-inline:auto;inline-size:max-content;max-inline-size:calc(100% - 16px);display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px;padding:6px;background:#142332;color:#fff;border:1px solid #65839c;border-radius:10px;font-size:.8rem}
+.theme-board-toolbar{
+ flex:0 0 auto;position:relative;z-index:21;box-sizing:border-box;align-self:stretch;min-inline-size:0;
+ max-inline-size:100%;padding:3px 5px;color:#fff;background:#142332;border:1px solid #65839c;border-radius:9px;font-size:.8rem;
+}
+.theme-board-toolbar-row{display:flex;align-items:center;justify-content:flex-end;gap:3px;min-inline-size:0}
+.theme-board-toolbar-row>button{flex:0 0 auto;white-space:nowrap}
+.theme-board-toolbar-label{display:flex;gap:.5em;flex:1 1 0;align-items:center;min-inline-size:0;overflow:hidden}
+.theme-board-toolbar-label>*{min-inline-size:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.theme-board-tools{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-block-start:4px;max-block-size:min(30dvh,128px);overflow:auto;overscroll-behavior:contain}
+.theme-board-tools[hidden]{display:none!important}
+body[data-theme-board-editing] #unifiedAppDock{display:none!important}
+body.sovereign-ui.precision-ui[data-unified-chrome][data-theme-board-editing]:is([data-unified-dock=left],[data-unified-dock=right]) #cockpit.automotive{
+ padding-inline:clamp(2px,1vmin,7px)!important;
+}
+@media(max-width:570px){.theme-board-toolbar-label>.theme-board-id{display:none}}
+@media(max-width:300px){.theme-board-toolbar-label{display:none}.theme-board-toolbar-row{justify-content:center}}
 .theme-board-toolbar :is(button,select,input){box-sizing:border-box;min-block-size:40px!important;padding:3px 6px!important;font:inherit;max-inline-size:100%;background:#223a54;color:#fff;border:1px solid #7192ae;border-radius:7px}
 .theme-board-toolbar [role=status]{flex-basis:100%;text-align:center;margin:0}
 .theme-board-toolbar [role=status]:empty{display:none}

@@ -27,7 +27,7 @@ try{
  const storage='3al-tabloh:autohome:pro-layout:v1:identity-grids:v1';
  const original=await stage.evaluate(el=>el.style.getPropertyValue('--cm-clock-tall'));
  const read=()=>page.evaluate(key=>localStorage.getItem(key),storage);
- const open=async()=>{await pencil.click();await editor.waitFor();};
+ const open=async()=>{await pencil.click();await editor.waitFor();await toolbar.getByRole('button',{name:'Card options',exact:true}).click();};
  const weather=page.locator('[data-reference-card=weather]');
  const weatherBox=()=>editor.locator('[data-board-card=weather] .theme-board-move');
  const clockBox=()=>editor.locator('[data-board-card=clock] .theme-board-move');
