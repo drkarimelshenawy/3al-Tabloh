@@ -74,7 +74,7 @@ function makeDialog(){
  const body=element('div','pro-layout-body'),aside=element('section','pro-layout-preview-pane'),section=element('section','pro-layout-form');
  const tabs=element('div','pro-layout-orientation');tabs.setAttribute('role','group');tabs.setAttribute('aria-label',t('اتجاه المعاينة','Preview orientation'));
  orientationButtons=['portrait','landscape'].map(key=>{
-  const b=button('',key==='portrait'?t('رأسي','Portrait'):t('أفقي','Landscape'),()=>switchBy(()=>{if(frame===key)return;frameDrafts[frame]=copy(draft);const id=draft.layout;frame=key;draft=copy(frameDrafts[frame]?.layout===id?frameDrafts[frame]:engine().getState(id,frame))}));
+  const b=button('',key==='portrait'?t('رأسي','Portrait'):t('أفقي','Landscape'),()=>switchBy(()=>{if(frame===key)return;frameDrafts[frame]=copy(draft);const id=draft.layout,gauge=draft.gauge;frame=key;draft=copy(frameDrafts[frame]?.layout===id?frameDrafts[frame]:engine().getState(id,frame));if(gaugeEdited)draft.gauge=gauge}));
   b.value=key;tabs.append(b);return b;
  });
  preview=element('div','pro-layout-preview');

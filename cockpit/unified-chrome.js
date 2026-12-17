@@ -248,6 +248,7 @@ function init(){
  }
  root.TablohUnifiedChrome=Object.freeze({
   openMusic:()=>openEditor('music'),
+  openManage:()=>openEditor('manage'),
   musicLabel:()=>allowed(state.music)?(state.musicLabel||state.music):t('مركز الوسائط الداخلي','Built-in Media Center')
  });
  d.body.dataset.unifiedChrome='true';render();tick();void refresh();d.dispatchEvent(new Event('tabloh-unified-dock-changed'));

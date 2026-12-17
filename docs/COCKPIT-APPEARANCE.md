@@ -1,0 +1,15 @@
+# Appearance and design in AutoHome and Drive Mode
+
+Open **Settings → Appearance and design**. Switch between AutoHome and Drive Mode at the top. Each mode has five base identities; My Custom Themes is a separate collection, not a sixth built-in identity.
+
+- **Interface theme:** preview a base theme or a saved custom theme. Applying writes only the current surface. Previously applied settings are retained per identity and surface.
+- **Customize selected theme:** live before/after, apply or cancel, section/theme defaults, text style/size/tone, lighting, wallpapers, card shapes, gauges and vehicle visuals. Arrange cards through the existing layout editors. In Drive Mode use the orientation tabs and save each orientation separately; a never-edited orientation falls back to its existing settings. AutoHome keeps its existing independent grids.
+- **Standby:** opens AutoHome's real standby controls. Automatic standby remains opt-in and requires a verified stop; it cannot interrupt an active route or trip.
+- **Clocks:** choose the clock style and time formatting. On compact headers seconds are suppressed to keep all status controls reachable.
+- **Performance** and **Navigation** are reached from their own settings sections. App dock settings are also reachable from the existing dock settings.
+
+Named presets use the existing library and can be previewed, renamed, duplicated, deleted explicitly or transferred as settings text. Local theme photos are previewed without writing to storage, then saved only on apply or save as a custom theme. They are not uploaded or included in the custom preset text. Rendered vehicle art affects the theme only, not Garage records, photos or live sensors.
+
+Legacy appearance and backup tooling remains reachable as a secondary entry; its saved data is not deleted. The old standalone URL is retained for links and legacy functions. Tooling preserves the existing source for real vehicle/OBD data and the existing parked-to-edit gates.
+
+Browser and packaged WebView assets can be verified locally without GitHub Actions. Android hardware, native UI and Android gesture acceptance require a signed build and physical device.

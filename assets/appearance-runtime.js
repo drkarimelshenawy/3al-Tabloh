@@ -91,8 +91,9 @@
  function artwork(result){
   const p=result.appearance,t=result.tokens,enabled=t.artwork&&t.mode!=='amoled'&&t.mode!=='light'&&t.theme!=='minimal';
   const wall=enabled&&Object.hasOwn(wallpapers,p.background)?wallpapers[p.background]:null;
+  const photo=p.background==='personal'&&t.mode!=='amoled'&&(p.wallpaperRef?globalThis.TablohAppearanceImages?.read(p.wallpaperRef):globalThis.TablohStudioLibrary?.photoStore(local())?.get('wallpaper'));
   const material=enabled&&Object.hasOwn(materials,p.theme)?materials[p.theme]:null;
-  return {wall:wall&&assetBase?'url("'+assetBase+'wallpapers/'+wall+'.webp")':'none',material:material&&assetBase?'url("'+assetBase+'materials/'+material+'.webp")':'none',dim:String(Math.min(.92,.72+p.wallDim/500))};
+  return {wall:photo?'url('+JSON.stringify(photo)+')':wall&&assetBase?'url("'+assetBase+'wallpapers/'+wall+'.webp")':'none',material:material&&assetBase?'url("'+assetBase+'materials/'+material+'.webp")':'none',dim:String(Math.min(.92,.72+p.wallDim/500))};
  }
  function standbyPreferences(base,p){
   if(!p)return base;
@@ -109,16 +110,29 @@
   return null;
  }
  const vars=['bg','surface','ink','muted','accent','edge','button-ink','radius','wall','material','dim','gauge-art','clock-art','motion','ui-font','ui-text'];
+ function vehicleArt(node,p,t){
+  const card=node.querySelector?.('.auto-vehicle');if(!card)return;
+  const prior=card.querySelector(':scope > .appearance-vehicle-art');
+  const data=p?.vehicleImage==='personal'&&(p.vehiclePhotoRef?globalThis.TablohAppearanceImages?.read(p.vehiclePhotoRef):globalThis.TablohStudioLibrary?.photoStore(local())?.get('vehicle'));
+  if(!data&&(p?.vehicleArt!=='generic'||!globalThis.TablohStudioRender?.vectorVehicle)){prior?.remove();return}
+  const d=node.ownerDocument;
+  const art=data?d.createElement('img'):d.createElementNS('http://www.w3.org/2000/svg','svg');
+  art.setAttribute('class','appearance-vehicle-art');art.setAttribute('aria-hidden','true');
+  if(data){art.alt='';art.src=data}else globalThis.TablohStudioRender.vectorVehicle(art,p,t);
+  if(prior)prior.replaceWith(art);else card.prepend(art);
+ }
  const painted=new WeakMap();
  function paint(node,surface,result=current(surface)){
   if(!node)return;
   const before=painted.get(node);
   if(before&&before.surface===surface&&before.result===result)return;
-  if(!result){for(const key of ['p7Surface','p7Theme','p7Mode','p7Face','p7Motion','p7Clock'])delete node.dataset[key];for(const k of vars)node.style.removeProperty('--p7-'+k);painted.set(node,{surface,result});return}
+  if(!result){vehicleArt(node,null,null);for(const key of ['p7Surface','p7Theme','p7Mode','p7Face','p7Motion','p7Clock','p7WallpaperPhoto'])delete node.dataset[key];for(const k of vars)node.style.removeProperty('--p7-'+k);painted.set(node,{surface,result});return}
   const t=result.tokens,p=result.appearance;
+  vehicleArt(node,p,t);
   node.dataset.p7Surface=surface;node.dataset.p7Theme=t.theme;node.dataset.p7Mode=t.mode;
   node.dataset.p7Face=p.gauge==='theme'?C.themes[p.theme].face:p.gauge;
   node.dataset.p7Clock=p.clock;node.dataset.p7Motion=String(t.motion);
+  if(p.background==='personal')node.dataset.p7WallpaperPhoto='true';else delete node.dataset.p7WallpaperPhoto;
   const rgb=t.accent.slice(1).match(/../g).map(s=>parseInt(s,16)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);
   const luminance=.2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2];
   const face=faceArtwork(result.appearance,t);

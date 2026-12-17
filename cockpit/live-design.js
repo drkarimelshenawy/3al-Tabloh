@@ -42,23 +42,23 @@
   const labels={
    theme:t('الثيم','Theme'),layout:t('التوزيع','Layout'),display:t('الإضاءة','Display'),
    gauge:t('عداد السرعة','Speedometer'),rpmFace:t('عداد دوران المحرك','RPM gauge'),technicalFace:t('العدادات الفنية','Technical gauges'),standby:t('شاشة الانتظار','Standby screen'),clock:t('الساعة','Clock'),variant:t('اللون','Accent'),
-   background:t('الخلفية','Wallpaper'),textFont:t('نوع الخط','Font style'),textScale:t('حجم الخط','Text size'),textTone:t('لون الخط','Text tone'),cardShape:t('شكل الكروت','Card shape'),performance:t('الأداء','Performance'),
+   background:t('الخلفية','Wallpaper'),textFont:t('نوع الخط','Font style'),textScale:t('حجم الخط','Text size'),textTone:t('لون الخط','Text tone'),cardShape:t('شكل الكروت','Card shape'),vehicleArt:t('رسم المركبة','Vehicle illustration'),vehicle:t('شكل المركبة','Vehicle shape'),color:t('لون الرسم','Illustration color'),view:t('زاوية العرض','Viewing angle'),vehicleImage:t('صورة المركبة','Vehicle image'),performance:t('الأداء','Performance'),
    reducedMotion:t('تقليل الحركة','Reduce motion'),date:t('التاريخ','Date'),
    seconds:t('الثواني','Seconds'),clockFormat:t('تنسيق الوقت','Time format'),
    digits:t('الأرقام','Digits'),wallDim:t('تعتيم الخلفية','Dimming')
   };
   const options={theme:studio.featured,layout:studio.layouts[mode],display:studio.modes,
    gauge:studio.gauges,rpmFace:studio.rpmFaces,technicalFace:['arc','bar','numeric','segment'],clock:studio.clocks,
-   variant:['default',...Object.keys(studio.variants)],background:studio.backgrounds.filter(x=>x!=='personal'),
+   variant:['default',...Object.keys(studio.variants)],background:studio.backgrounds,vehicleArt:['garage','generic'],vehicle:Object.keys(studio.vehicles),color:Object.keys(studio.colors),view:['side'],vehicleImage:['vector','personal'],
    textFont:['system','serif','mono'],textScale:['compact','normal','large'],textTone:['theme','warm','cool'],cardShape:['theme','crisp','round'],wallDim:[0,15,35,50,65,85],performance:studio.performance,reducedMotion:[false,true]};
   if(!drive)options.standby=studio.standbys;
   Object.assign(options,{seconds:[false,true],clockFormat:['12','24'],digits:['western','arabic']});
   if(!drive)options.date=[false,true];
   const names={carmate:'كار ميت',automatic:'حسب النظام',light:'نهاري','dark-blue':'ليلي',amoled:'أسود',original:'الأصلي',classic:'كلاسيكي',smart:'ذكي',apps:'التطبيقات',minimal:'بسيط',legacy:'الأصلي',navigation:'ملاحة',digital:'رقمي',hybrid:'متوازن',focus:'تركيز',theme:'حسب الثيم',ring:'حلقي',analog:'عقارب',linear:'خطي',motorcycle:'دراجة',dual:'مزدوج',hud:'عرض أمامي','luxury-analog':'فاخر','retro-analog':'كلاسيكي',large:'كبير',luxury:'فاخر',sport:'رياضي',retro:'كلاسيكي',future:'مستقبلي',vehicle:'المركبة',none:'بدون',gradient:'تدرّج',road:'الطريق',solid:'موحّد',carbon:'كربون',horizon:'الأفق',mountain:'جبال',grid:'المدينة',ambient:'موجات',default:'تلقائي',ocean:'محيطي',emerald:'زمردي',titanium:'تيتانيوم',amber:'كهرماني',red:'أحمر',graphite:'جرافيت',sand:'رملي',high:'جودة عالية',balanced:'متوازن',performance:'خفيف',true:'تشغيل',false:'إيقاف',arabic:'١٢٣',western:'123'};
-  Object.assign(names,{system:'خط النظام',serif:'كلاسيكي',mono:'ثابت العرض',compact:'صغير',normal:'عادي',warm:'دافئ',cool:'بارد',crisp:'حواف هادية',round:'مدوّر'});
-  const baseValues={textFont:'system',textScale:'normal',textTone:'theme',cardShape:'theme'};
+  Object.assign(names,{system:'خط النظام',serif:'كلاسيكي',mono:'ثابت العرض',compact:'صغير',normal:'عادي',warm:'دافئ',cool:'بارد',crisp:'حواف هادية',round:'مدوّر',garage:'مركبة الجراج',generic:'رسم مخصص للثيم',vector:'من غير صورة شخصية',personal:'صورة شخصية',side:'جانبي',front:'أمامي',rear:'خلفي',top:'علوي'});
+  const baseValues={textFont:'system',textScale:'normal',textTone:'theme',cardShape:'theme',vehicleArt:'garage'};
   const readField=k=>draft[k]??baseValues[k];
-  const name=(k,v)=>k==='gauge'&&Object.hasOwn(studio.speedometerNames,v)?studio.speedometerNames[v][t(0,1)]:k==='theme'?studio.themes[v][t('ar','en')].replace(/^(كار ميت|CarMate)\s*[—·-]\s*/i,''):k==='wallDim'?v+'%':t(names[v]||String(v),v===true?'On':v===false?'Off':String(v).replace(/-/g,' '));
+  const name=(k,v)=>k==='gauge'&&Object.hasOwn(studio.speedometerNames,v)?studio.speedometerNames[v][t(0,1)]:k==='vehicle'?studio.vehicles[v][t('ar','en')]:k==='theme'?studio.themes[v][t('ar','en')].replace(/^(كار ميت|CarMate)\s*[—·-]\s*/i,''):k==='wallDim'?v+'%':t(names[v]||String(v),v===true?'On':v===false?'Off':String(v).replace(/-/g,' '));
   const selectEntry=(id,label,action)=>{
    const item=button(label,action,'appearance-hub-entry');
    item.dataset.appearanceEntry=id;shortcut.append(item);return item
@@ -94,7 +94,26 @@
    const ok=drive?root.TablohCockpitLayout?.update?.({layout:'legacy'})===true:root.TablohProHomeAppearance?.select?.('original')===true;
    if(ok){runtime.deactivate(mode);refresh();msg.textContent=t('تم استرجاع التصميم الأصلي. ثيماتك المحفوظة زي ما هي.','Original restored. Saved themes are unchanged.');sync()}
   },'live-original'));
-  advanced.prepend(migration);
+  queueMicrotask(()=>{
+   // The legacy picker mounts on cockpit-ready and owns these nodes. Move them
+   // after initialization, preserving handlers and hiding its duplicate theme button.
+   const nested=el('div','appearance-legacy-controls');
+   nested.append(advanced);
+   advanced.querySelector('.cockpit-theme-choices')?.remove();
+   migration.append(nested);visual.append(migration);
+   const old=sections.get('theme').item;old.dataset.appearanceRetired='true';old.hidden=true;
+   const standby=sections.get('standby');
+   if(standby){
+    standby.item.dataset.appearanceRetired='true';standby.item.hidden=true;
+   }
+   const controls=el('details','appearance-migration');controls.append(el('summary','',t('خيارات الواجهة والكروت','Interface and card tools')));
+   for(const selector of ['[data-appearance-layout-tool]','.autohome-card-config','.favorite-arc-toggle','.pro-home-entry:not([data-touch-lock]):not([data-vehicle-studio])','[data-home-grid-editor]','[data-autohome-display-settings]']){
+    const item=visual.querySelector(selector);if(item)controls.append(item)
+   }
+   if(controls.children.length>1)visual.append(controls)
+  });
+  const performanceBody=sections.get('performance')?.body;
+  if(performanceBody)performanceBody.append(button(t('جودة المؤثرات وتقليل الحركة','Effects quality and reduced motion'),()=>open('performance','performance'),'settings-deck-row'));
   function blocked(){msg.textContent=t('التخصيص متاح بعد التوقف','Customize when parked')}
   function sync(){
    const p=runtime.current(mode)?.appearance;
@@ -132,6 +151,7 @@
    ['layout',t('الكروت والتوزيع','Cards and layout'),['layout','cardShape']],
    ['display',t('الإضاءة والخلفيات','Lighting and wallpaper'),['display','background','wallDim']],
    ['gauges',t('العدادات','Gauges'),['gauge','rpmFace','technicalFace']],
+   ['vehicle',t('مظهر المركبة','Vehicle appearance'),['vehicleArt','vehicle','color','view','vehicleImage']],
    ['clock',t('الساعة والانتظار','Clock and standby'),['clock','date','seconds','clockFormat','digits','standby']],
    ['performance',t('الأداء','Performance'),['performance','reducedMotion']]
   ];
@@ -150,15 +170,19 @@
   compare.dataset.appearanceCompare='';
   const save=button(t('حفظ وتطبيق','Save and apply'),()=>{
    if(!guard())return;
+   let images;
    try{
     const previous=tx.original||tx.saved;
-    if(!tx.commit(draft))return;
+    images=root.TablohAppearanceImages?.keep(draft);
+    if(!tx.commit(draft)){images?.undo();return}
+    images?.done();
     const saved=draft;tx=null;finish(true);
     try{if(previous&&previous.theme!==saved.theme)shelves?.save(root.localStorage,previous);shelves?.save(root.localStorage,saved);msg.textContent=t('تم الحفظ والتطبيق','Saved and applied')}
     catch{msg.textContent=t('اتطبق التصميم، لكن تعذّر حفظ نسخة الثيم.','Applied, but the per-theme copy could not be saved.')}
 
    }catch(err){
-    note.textContent=err.message==='profile-conflict'?t('تغيّر التصميم المحفوظ. ألغِ وأعد الفتح.','Design changed. Cancel and reopen.'):t('تعذّر الحفظ','Save failed')
+    images?.undo();
+    note.textContent=err.message==='profile-conflict'?t('تغيّر التصميم المحفوظ. ألغِ وأعد الفتح.','Design changed. Cancel and reopen.'):err.message==='photo-capacity'?t('مكتبة الصور مليانة. اختار صورة محفوظة أو خلفية جاهزة.','Photo library is full. Choose a saved photo or a built-in background.'):t('تعذّر الحفظ','Save failed')
    }
   },'live-save');
   const reset=button(t('استعادة الثيم','Reset theme'),()=>{
@@ -180,11 +204,13 @@
   const addPreset=button(t('حفظ كثيم مخصص','Save as custom theme'),()=>{
    if(!guard()||comparing)return;
    const store=presetStore();if(!store)return;
+   let images;
    try{
-    store.put('p-'+(root.crypto?.randomUUID?.()||Date.now().toString(36)),nameField.value,draft);
+    images=root.TablohAppearanceImages?.keep(draft);
+    store.put('p-'+(root.crypto?.randomUUID?.()||Date.now().toString(36)),nameField.value,draft);images?.done();
     nameField.value='';note.textContent=t('اتحفظ في ثيماتي المخصصة، من غير تغيير الثيم الحالي.','Saved in My themes without changing the active theme.');
     if(field==='theme')choices()
-   }catch{note.textContent=t('اكتب اسم للثيم وتأكد إن فيه مساحة.','Name the theme and check storage.')}
+   }catch{images?.undo();note.textContent=t('اكتب اسم للثيم وتأكد إن فيه مساحة.','Name the theme and check storage.')}
   },'appearance-preset-save');
   const presetRow=el('div','appearance-preset-row');presetRow.append(nameField,addPreset,resetSection);
   const expand=button(t('ملء الشاشة','Full screen'),()=>full(!dialog.hasAttribute('data-full')),'live-expand');
@@ -198,7 +224,7 @@
    expand.setAttribute('aria-expanded',String(enabled));
    if(!enabled)size()
   }
-  let tx=null,draft,field,entry='theme',comparing=false,observer,timer,priorFocus;
+  let tx=null,draft,startDraft,field,entry='theme',comparing=false,observer,timer,priorFocus;
   const allowed=()=>!doc.hidden&&doc.body.dataset.drivingSafety!=='active'&&
    (drive?root.TablohCockpitLayout:root.TablohProHomeAppearance)?.canEdit?.()===true;
   const refresh=()=>doc.dispatchEvent(new CustomEvent('tabloh-p7-appearance-changed',{detail:{surface:mode}}));
@@ -209,11 +235,11 @@
   }
   function finish(restore,unsafe=false){
    clearInterval(timer);observer?.disconnect();
-   const session=tx;tx=null;session?.cancel();
+   const session=tx;tx=null;session?.cancel();root.TablohAppearanceImages?.clear();
    full(false);doc.body.removeAttribute('data-live-design');
    doc.body.style.removeProperty('--live-scale');
    dialog.close();
-   if(restore&&!unsafe&&allowed()){panel.open=true;select('visual',true,false);(priorFocus?.isConnected?priorFocus:lead).focus({preventScroll:true})}
+   if(restore&&!unsafe&&allowed()){panel.open=true;select(entry==='performance'?'performance':'visual',true,false);(priorFocus?.isConnected?priorFocus:lead).focus({preventScroll:true})}
   }
   close=()=>{if(!dialog.open)return false;if(dialog.hasAttribute('data-full'))full(false);else finish(true);return true};
   dialog.oncancel=e=>{e.preventDefault();close()};
@@ -285,15 +311,42 @@
     }));input.focus()
    }));list.append(box)
   }
+  function photoPicker(kind){
+   const title=t('اختار صورة محلية','Choose a local photo');
+   const label=el('label','appearance-photo-picker',title),input=el('input');
+   input.type='file';input.accept='image/jpeg,image/png,image/webp';input.setAttribute('aria-label',title);label.append(input);
+   input.onchange=async()=>{
+    if(!guard()||!input.files?.[0])return;
+    const session=tx;
+    try{
+     const image=await root.TablohAppearanceImages.prepare(input.files[0]);
+     if(session!==tx||!guard())return;
+     const id=root.TablohAppearanceImages.stage(image);
+     draft=studio.normalize({...draft,...(kind==='vehicle'?{vehicleImage:'personal',vehiclePhotoRef:id}:{background:'personal',wallpaperRef:id})});
+     comparing=false;preview();choices();
+    }catch{if(session===tx)note.textContent=t('تعذّر فتح الصورة. جرّب JPG أو PNG أو WebP أصغر.','Could not open image. Try a smaller JPG, PNG or WebP.')}
+   };
+   list.append(label);
+  }
   function choices(){
    list.replaceChildren();
+   options.view=studio.views(draft.vehicle).filter(v=>v!=='three-quarter');
    const values=options[field];
    for(const value of values){
     const item=button(name(field,value),()=>{
      if(!guard())return;
      if(field==='theme'){
       if(value!==draft.theme)draft=shelves?.load(root.localStorage,mode,value)||shelves?.defaults(mode,value)||studio.normalize({...draft,theme:value,variant:'default',...studio.composition(mode,value)});
-     }else draft=studio.normalize({...draft,[field]:value});
+     }else{
+      if(field==='background'&&value==='personal'&&!draft.wallpaperRef&&!root.TablohStudioLibrary?.photoStore(root.localStorage).get('wallpaper')){
+       list.querySelector('input[type=file]')?.click();return
+      }
+      if(field==='vehicleImage'&&value==='personal'&&!draft.vehiclePhotoRef&&!root.TablohStudioLibrary?.photoStore(root.localStorage).get('vehicle')){
+       list.querySelector('input[type=file]')?.click();return
+      }
+      const patch=field==='vehicleArt'?{vehicleImage:'vector'}:['vehicle','color','view'].includes(field)?{vehicleArt:'generic',vehicleImage:'vector'}:{};
+      draft=studio.normalize({...draft,[field]:value,...patch});
+     }
      comparing=false;preview();
      position();for(const n of list.querySelectorAll('[data-value]'))n.setAttribute('aria-pressed',String(n===item))
     });
@@ -306,6 +359,27 @@
    }
 
    if(field==='theme')library();
+   if(field==='layout'||field==='cardShape')list.append(button(t('ترتيب الكروت حسب الاتجاه','Arrange cards by orientation'),()=>{
+    if(!guard())return;
+    if(JSON.stringify(draft)!==JSON.stringify(startDraft)){
+     note.textContent=t('احفظ التعديلات أو الغيها قبل فتح ترتيب الكروت.','Save or cancel appearance changes before arranging cards.');return
+    }
+    const origin=priorFocus||lead;finish(false);
+    if(drive)root.TablohProLayoutEditor?.open?.(origin);
+    else if(!root.TablohProHomeAppearance?.editCards?.()){panel.open=true;select('visual',true,false);msg.textContent=t('الترتيب مش متاح للتوزيع الحالي.','This layout does not have an editable card grid.')}
+   }));
+   if(field==='layout'&&root.TablohUnifiedChrome?.openManage)list.append(button(t('شريط الاختصارات','App dock'),()=>{
+    if(!guard())return;
+    if(JSON.stringify(draft)!==JSON.stringify(startDraft)){
+     note.textContent=t('احفظ التعديلات أو الغيها قبل تخصيص الاختصارات.','Save or cancel appearance changes before editing shortcuts.');return
+    }
+    finish(false);void root.TablohUnifiedChrome.openManage();
+   }));
+   if(['vehicleArt','vehicle','color','view','vehicleImage'].includes(field)){
+    const hint=el('small','appearance-vehicle-note',t('التعديلات دي للصورة في الثيم بس. بيانات المركبة وصورها الأصلية بتفضل في الجراج.','Changes affect this theme only. Garage records and original photos are unchanged.'));
+    list.append(hint);
+   }
+   if(field==='background'||field==='vehicleImage')photoPicker(field==='vehicleImage'?'vehicle':'wallpaper');
    list.scrollTop=0;
    list.querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest'});position()
   }
@@ -326,9 +400,12 @@
    if(!tx){msg.textContent=t('التخصيص متاح بعد التوقف','Customize when parked');return}
    const initial=studio.normalize({surface:mode,layout:drive?'hybrid':'carmate',theme:'titanium',display:'dark-blue',clock:'analog',date:true,...(studio.composition?.(mode,'titanium')||{})});
    draft=tx.original||tx.saved||(drive?root.TablohAppearanceIntegration.previewLegacy(root.localStorage,mode,initial).appearance:initial);
+   startDraft=draft;
    comparing=false;load.hidden=!tx.saved;
-   for(const item of category.options)item.hidden=kind==='clocks'&&!['clock','date','seconds','clockFormat','digits'].includes(item.value);
-   for(const item of nav.children)item.hidden=kind==='clocks'&&item.dataset.field!=='clock';
+   for(const item of category.options)item.hidden=kind==='clocks'?!['clock','date','seconds','clockFormat','digits'].includes(item.value)
+    :kind==='performance'?!['performance','reducedMotion'].includes(item.value):['performance','reducedMotion'].includes(item.value);
+   for(const item of nav.children)item.hidden=kind==='clocks'?item.dataset.field!=='clock'
+    :kind==='performance'?item.dataset.field!=='performance':item.dataset.field==='performance';
    resetSection.hidden=k==='theme';libraryOpen=false;
 
    panel.open=false;doc.body.dataset.liveDesign=mode;

@@ -242,5 +242,5 @@ function clock(host,p,t){
  if(p.date){const d=document.createElement('small');d.textContent=digits('13 / 12 / 2026');host.append(d);}
 }
 function release(host){for(const g of host.querySelectorAll('svg,.design-art')){if(deferred.has(g)){observer.unobserve(g);deferred.delete(g);}}}
-root.TablohStudioRender=Object.freeze({gauge,vehicle,clock,release,deferArt});
+root.TablohStudioRender=Object.freeze({gauge,vehicle,vectorVehicle,clock,release,deferArt});
 })(window);

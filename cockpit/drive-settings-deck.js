@@ -41,11 +41,11 @@ function init(){
   ['visual','المظهر والتصميم','Appearance and design'],['vehicle','المركبة والجراج','Vehicle and Garage'],
   ['map','الخريطة والتوجيه','Map and guidance'],
   ['media','الميديا','Media'],['speed','السرعة والاتصال','Speed and connections'],
-  ['safety','سلامة القيادة','Driving safety'],['shortcut','الاختصار والجولة','Shortcut and setup guide'],['theme','أدوات التصميم السابقة','Legacy design tools']
+  ['performance','الأداء','Performance'],['safety','سلامة القيادة','Driving safety'],['shortcut','الاختصار والجولة','Shortcut and setup guide'],['theme','أدوات التصميم السابقة','Legacy design tools']
  ]:[
   ['visual','المظهر والتصميم','Appearance and design'],['vehicle','المركبة والجراج','Vehicle and Garage'],['theme','أدوات التصميم السابقة','Legacy design tools'],['standby','شاشة الاستعداد','Standby screen'],
   ['media','الميديا','Media'],['hidden','التطبيقات المخفية','Hidden apps'],
-  ['home','الواجهة الرئيسية','Home screen'],['safety','سلامة القيادة','Driving safety'],['shortcut','الاختصار والجولة','Shortcut and setup guide']
+  ['home','الواجهة الرئيسية','Home screen'],['performance','الأداء','Performance'],['safety','سلامة القيادة','Driving safety'],['shortcut','الاختصار والجولة','Shortcut and setup guide']
  ];
  const descriptions={
   visual:['الثيم والتوزيع والبطاقات والعدادات','Themes, layout, cards and gauges'],
@@ -53,6 +53,7 @@ function init(){
   map:['البحث والخرائط وإرشادات الطريق','Search, maps and route guidance'],
   media:['المشغّل ومصادر الصوت','Player and audio sources'],
   speed:['GPS وOBD وتسجيل الرحلة','GPS, OBD and trip recording'],
+  performance:['جودة المؤثرات وتقليل الحركة','Effects quality and reduced motion'],
   safety:['التحكم الآمن أثناء الحركة','Safe controls while moving'],
   shortcut:['الاختصارات ودليل الاستخدام','Shortcuts and setup guide'],
   theme:['خيارات المظهر والعدادات المتقدمة','Advanced appearance and gauges'],
@@ -131,7 +132,10 @@ function init(){
  });
  row('vehicle','الصيانة القادمة','Upcoming maintenance',()=>{if(safe()&&root.TablohServiceWindows?.openMaintenance())panel.open=false});
  row('vehicle','التشخيص وصحة المركبة','Diagnostics and vehicle health',()=>{if(safe()){openExternal('obdWifi');root.TablohServiceWindows?.openObd('live')}});
- if(drive&&root.TablohProLayoutEditor?.open)row('visual','تخصيص شاشة القيادة','Customize Drive Mode',trigger=>root.TablohProLayoutEditor.open(trigger));
+ if(drive&&root.TablohProLayoutEditor?.open){
+  const layoutTool=row('visual','ترتيب كروت القيادة','Arrange Drive Mode cards',trigger=>root.TablohProLayoutEditor.open(trigger));
+  if(layoutTool)layoutTool.dataset.appearanceLayoutTool='true';
+ }
  row('map','إعدادات الملاحة','Navigation settings',trigger=>{
   d.dispatchEvent(new CustomEvent('tabloh-open-navigation-settings',{detail:{trigger}}));
  });
