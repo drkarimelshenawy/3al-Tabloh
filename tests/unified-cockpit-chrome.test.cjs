@@ -11,8 +11,9 @@ test('dock state is isolated by mode and stays bounded and launchable',()=>{
 });
 test('both runtime surfaces load the same offline chrome and Android exposes read-only signals',()=>{
  const html=read('cockpit/index.html'),sw=read('sw.js'),android=read('src/native/android/TablohDrivePlugin.java');
- for(const file of ['unified-chrome.css?v=3','unified-chrome.js?v=5','pro-autohome-layout.js?v=31']){
-  assert.ok(html.includes(file));assert.ok(sw.includes('./cockpit/'+file));
+ for(const asset of ['unified-chrome.css','unified-chrome.js','pro-autohome-layout.js']){
+  const urls=[...html.matchAll(/(?:src|href)="([^"]+)"/g)].map(m=>m[1]).filter(url=>url.startsWith(asset+'?v='));
+  assert.equal(urls.length,1,asset+' must load exactly once');assert.ok(sw.includes("'./cockpit/"+urls[0]+"'"),asset+' exact URL is precached');
  }
  assert.match(android,/cockpitSignals\(PluginCall call\)/);
  assert.match(android,/NET_CAPABILITY_VALIDATED/);

@@ -45,6 +45,7 @@ class Element{
  }
  setAttribute(key,value){this.attributes[key]=String(value);if(key==='hidden')this.hidden=true}
  getAttribute(key){return this.attributes[key]??null}
+ hasAttribute(key){return Object.hasOwn(this.attributes,key)}
  removeAttribute(key){delete this.attributes[key];if(key==='hidden')this.hidden=false}
  append(...children){for(const child of children)this.insertBefore(child,null)}
  prepend(...children){for(const child of children)this.insertBefore(child,this.children[0]??null)}
@@ -75,7 +76,18 @@ class Element{
  showModal(){this.open=true}
  close(){this.open=false;this.dispatchEvent({type:'close'})}
  focus(){}
- getBoundingClientRect(){return {left:0,top:0,right:800,bottom:480}}
+ closest(selector){
+  for(let n=this;n;n=n.parentNode){
+   if(selector.split(',').some(s=>s.startsWith('[')&&n.hasAttribute?.(s.slice(1,-1))))return n;
+  }
+  return null;
+ }
+ getClientRects(){return this.closest('[hidden]')?[]:[this.getBoundingClientRect()]}
+ getBoundingClientRect(){
+  if(this.className==='tabloh-route-plan')return {left:568,top:62,right:796,bottom:396,width:228,height:334};
+  if(this.className==='tabloh-nav-picker')return {left:568,top:20,right:796,bottom:360,width:228,height:340};
+  return {left:0,top:0,right:800,bottom:480,width:800,height:480};
+ }
  get childElementCount(){return this.children.filter(x=>x instanceof Element).length}
  get options(){return this.children.filter(x=>x.tagName==='OPTION')}
 }
@@ -92,7 +104,10 @@ async function ui(localPack=null, shared=false,options={}){
   slot.getBoundingClientRect=()=>({left:20,top:60,right:520,bottom:450,width:500,height:390});
   toolbar.getBoundingClientRect=()=>({left:300,top:64,right:510,bottom:108,width:210,height:44});
   instruction.getBoundingClientRect=()=>({left:70,top:375,right:400,bottom:438,width:330,height:63});
-  slot.closest=()=>({querySelector:()=>toolbar});slot.querySelector=()=>instruction;
+  const card=new Element();card.getBoundingClientRect=()=>slot.getBoundingClientRect();
+  card.querySelector=selector=>selector==='.navigation-tools'?toolbar:null;
+  slot.closest=selector=>selector==='.auto-nav'?card:null;
+  slot.querySelector=selector=>selector==='.drive-next-turn'?instruction:null;
   document.querySelector=selector=>selector==='.precision-ui .nav-compass'?slot:null;
  }
  let fix,failedFix,mapClick,latest,requests=0,clearWatches=0,time=options.time??Date.now(),pending,hold=false,fail=false;
@@ -103,7 +118,7 @@ async function ui(localPack=null, shared=false,options={}){
  let utterance;
  const handle={addTo(){return this},remove(){},setLatLng(){},getBounds(){return []}};
  const L={map(){let center={lat:30,lng:31};return {setView([lat,lng]){center={lat,lng};return this},panTo([lat,lng]){center={lat,lng}},getCenter(){return center},distance({lat,lng},[y,x]){return Math.hypot(y-lat,x-lng)*111000},getZoom(){return 16},fitBounds(){},invalidateSize(){},on(type,handler){if(type==='click')mapClick=handler}}},tileLayer:()=>handle,circleMarker:()=>handle,geoJSON:()=>handle};
- const root={document,confirm:()=>true,localStorage:{getItem:key=>places.get(key),setItem:(key,value)=>places.set(key,value),removeItem:key=>places.delete(key)},TablohNavigationCore:core,L,navigator:{geolocation:{watchPosition(success,failure){fix=success;failedFix=failure;return 0},clearWatch(){clearWatches++}}},speechSynthesis:{cancel(){},speak(msg){utterance=msg;lines.push(msg.text);msg.onstart?.();if(!options.holdSpeech)msg.onend?.()}},TablohMediaStreams:{beginGuidance(){audioEvents.push('duck');return ()=>audioEvents.push('restore')}},addEventListener(type,handler){const list=listeners.get(type)||[];list.push(handler);listeners.set(type,list)},dispatchEvent(e){if(e.type==='tabloh-drive-navigation-summary'){latest=e.detail;summary.push(e.detail.phase)}for(const fn of listeners.get(e.type)||[])fn(e);}};
+ const root={document,getComputedStyle:node=>({visibility:node.style?.visibility||'visible',display:node.hidden?'none':node.style?.display||'block'}),confirm:()=>true,localStorage:{getItem:key=>places.get(key),setItem:(key,value)=>places.set(key,value),removeItem:key=>places.delete(key)},TablohNavigationCore:core,L,navigator:{geolocation:{watchPosition(success,failure){fix=success;failedFix=failure;return 0},clearWatch(){clearWatches++}}},speechSynthesis:{cancel(){},speak(msg){utterance=msg;lines.push(msg.text);msg.onstart?.();if(!options.holdSpeech)msg.onend?.()}},TablohMediaStreams:{beginGuidance(){audioEvents.push('duck');return ()=>audioEvents.push('restore')}},addEventListener(type,handler){const list=listeners.get(type)||[];list.push(handler);listeners.set(type,list)},dispatchEvent(e){if(e.type==='tabloh-drive-navigation-summary'){latest=e.detail;summary.push(e.detail.phase)}for(const fn of listeners.get(e.type)||[])fn(e);}};
  if(options.renderer){
   root.innerWidth=800;root.innerHeight=480;
   root.requestAnimationFrame=setImmediate;root.cancelAnimationFrame=clearImmediate;

@@ -42,11 +42,12 @@ test('old saved profiles still round trip without rewriting their identity',()=>
 test('identity grid permits independent edits but protects the portrait map and rejects overlaps',()=>{
  const {originalGrids,validGrid,identityGrid,swapGrid,resizeGrid}=require('../cockpit/pro-autohome-layout.js');
  for(const theme of Object.keys(originalGrids))for(const mode of ['wide','tall']){
-  const original=identityGrid(theme,mode);a.ok(validGrid(original,mode));
-  const swap=swapGrid(original,mode,'weather','prayer');a.ok(validGrid(swap,mode));a.equal(swap[1],original[2]);a.notEqual(swap,original);
-  a.equal(swapGrid(original,mode,'map','clock'),null);
-  a.equal(resizeGrid(original,mode,'clock',original[4]),null);
-  a.equal(resizeGrid(original,mode,'map','1/1/2/2'),null);
+  const hidden=originalGrids[theme].hidden?.[mode]||[];
+  const original=identityGrid(theme,mode);a.ok(validGrid(original,mode,hidden));
+  const swap=swapGrid(original,mode,'weather','prayer',hidden);a.ok(validGrid(swap,mode,hidden));a.equal(swap[1],original[2]);a.notEqual(swap,original);
+  a.equal(swapGrid(original,mode,'map','clock',hidden),null);
+  a.equal(resizeGrid(original,mode,'weather',original[4],hidden),null);
+  a.equal(resizeGrid(original,mode,'map','1/1/2/2',hidden),null);
   a.deepEqual(identityGrid(theme,mode,['1/1/2/2']),original);
   a.deepEqual(identityGrid(theme,mode),originalGrids[theme][mode]);
  }
