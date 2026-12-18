@@ -62,12 +62,17 @@ final class TripDataInstaller {
             throw new IOException("invalid-data-path");
         return file;
     }
+    static IOException httpFailure(int status, String permanent) {
+        return new IOException(status == 408 || status == 429 || (status >= 500 && status < 600)
+            ? "offline-http-retry" : permanent);
+    }
     static byte[] fetch(URL url,Part part,AtomicBoolean paused,Connection factory) throws Exception {
         HttpURLConnection c=factory.open(url);
         try {
             c.setInstanceFollowRedirects(false);c.setUseCaches(false);c.setConnectTimeout(10000);c.setReadTimeout(10000);
             c.setRequestProperty("Accept-Encoding","identity");
-            if(c.getResponseCode()!=200)throw new IOException("data-unavailable");
+            int status=c.getResponseCode();
+            if(status!=200)throw httpFailure(status,"data-unavailable");
             String encoding=c.getHeaderField("Content-Encoding");
             if(encoding!=null&&!"identity".equalsIgnoreCase(encoding))throw new IOException("invalid-data-encoding");
             if(c.getContentLengthLong()>=0&&c.getContentLengthLong()!=part.bytes)throw new IOException("invalid-data-size");

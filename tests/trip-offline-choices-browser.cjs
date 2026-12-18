@@ -12,7 +12,7 @@ const routed={distance:270,duration:40,geometry:{type:'LineString',coordinates:p
  {name:'South Rd',maneuver:{type:'depart',location:origin}},{name:'East Rd',maneuver:{type:'turn',modifier:'left',location:points[1]}},{name:'End',maneuver:{type:'arrive',location:end}}
 ]}]};
 (async()=>{
- const nativeMode=process.env.TABLOH_TEST_NATIVE_HTTP==='1';
+ const nativeMode=process.env.TABLOH_TEST_NATIVE_HTTP==='1', background=process.env.TABLOH_TEST_BACKGROUND==='1';
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
  try{
   const page=await browser.newPage({viewport:{width:Number(process.env.QA_WIDTH)||420,height:Number(process.env.QA_HEIGHT)||860}});
@@ -44,13 +44,22 @@ const routed={distance:270,duration:40,geometry:{type:'LineString',coordinates:p
    if(u.hostname==='router.project-osrm.org')return r.fulfill({json:{code:'Ok',routes:[routed]},headers:{'Access-Control-Allow-Origin':'*'}});
    return r.fulfill({status:404,body:''});
   });
-  await page.addInitScript(nativeMode=>{
+  await page.addInitScript(({nativeMode,background})=>{
    const boundaries=Object.fromEntries(Array.from({length:27},(_,i)=>[i===0?'eg-c':i===1?'eg-gz':'eg-test'+i,{type:'Polygon',coordinates:[i===0?[[30.9,29.9],[31.0005,29.9],[31.0005,30.2],[30.9,30.2],[30.9,29.9]]:i===1?[[31.0005,29.9],[31.3,29.9],[31.3,30.2],[31.0005,30.2],[31.0005,29.9]]:[]]}]));
    const mockMap=(id,name,bounds)=>({id,name,mapOnly:true,profiles:{balanced:{total:4000000,received:1000000,requiredBytes:7000000,bounds}}});
    const maps=[mockMap('eg-c-map-fixture','Cairo',[30.9,29.9,31.0005,30.2]),mockMap('eg-gz-map-fixture','Giza',[31.0005,29.9,31.3,30.2])];
    const graph={id:'delta-roads',name:'Delta roads',bytes:12000000,installedBytes:20000000,governorates:['eg-c','eg-gz']};
-   window.transfers=[];window.packageChecks=[];
-   const offline={info:async()=>({packages:Object.fromEntries(maps.map(p=>[p.id,p]))}),
+   window.transfers=[];window.packageChecks=[];window.nativeJobs=[];window.finishDownload=null;
+   let nativeRunning=false;
+   if(background)localStorage.setItem('tabloh.offline-trip.wifi-only','true');
+   const offline={info:async()=>({packages:Object.fromEntries(maps.map(p=>[p.id,p])),backgroundDownloads:background,transferState:nativeRunning?'running':''}),
+     downloadSelection:async data=>{
+      window.nativeJobs.push(data);nativeRunning=true;
+      await new Promise(resolve=>{window.finishDownload=resolve});
+      for(const {kind,id} of data.packs){window.transfers.push(id);if(kind==='map')maps.find(p=>p.id===id).profiles.balanced.mapInstalled=true;else graph.installed=true}
+      nativeRunning=false;return {installed:true};
+     },
+     pauseSelection:async()=>{throw Error('Download should not be paused by closing the panel')},
      governorateBoundaries:async()=>({catalog:{schema:'tabloh-governorate-boundaries/1',polygons:boundaries}}),
      graphCatalog:async()=>({packages:[graph]}),
      searchPlaces:async()=>({results:[{name:'Damanhur',location:[31.0018,29.9992]}],installedRegions:1}),
@@ -65,7 +74,7 @@ const routed={distance:270,duration:40,geometry:{type:'LineString',coordinates:p
    window.explicitLocationRequests=0;window.TablohGpsScreen={acquireNavigation(){window.explicitLocationRequests++},releaseNavigation(){}};
    window.addEventListener('tabloh-drive-navigation-summary',e=>window.report=e.detail);
    window.fix=()=>{const fix={lat:30,lon:31,heading:180,accuracy:4,timestamp:Date.now()};window.dispatchEvent(new CustomEvent('tabloh-gps-fix',{detail:{phase:'tracking',kmh:36,fix,mapFix:fix}}))};
-  },nativeMode);
+  },{nativeMode,background});
   await page.goto('http://test.invalid/');
   const input=page.locator('#navDestination'),status=page.locator('#navSearchStatus');
   const button=name=>page.getByRole('button',{name,exact:true});
@@ -95,6 +104,16 @@ const routed={distance:270,duration:40,geometry:{type:'LineString',coordinates:p
   assert.deepEqual(await page.evaluate(()=>window.packageChecks),['eg-c-map-fixture','eg-gz-map-fixture','delta-roads']);
   assert.deepEqual(await page.evaluate(()=>window.transfers),[]);
   await maps.first().check();await dialog.getByRole('button',{name:'Download selection'}).click();
+  if(background){
+   await dialog.getByText('Downloading in the background.',{exact:false}).waitFor();
+   assert.deepEqual(await page.evaluate(()=>window.nativeJobs),[{packs:[
+    {kind:'map',id:'eg-c-map-fixture',profile:'balanced'},{kind:'graph',id:'delta-roads',profile:''}],wifiOnly:true}]);
+   await dialog.getByRole('button',{name:'Close',exact:true}).click();
+   assert.deepEqual(await page.evaluate(()=>window.transfers),[]);
+   await offlineButton.click();
+   await dialog.getByText('Cairo',{exact:true}).waitFor();
+   await page.evaluate(()=>window.finishDownload());
+  }
   await dialog.getByText('Selected packages downloaded.').waitFor();
   assert.deepEqual(await page.evaluate(()=>window.transfers),['eg-c-map-fixture','delta-roads']);
   await page.evaluate(()=>document.body.dataset.drivingSafety='active');await dialog.waitFor({state:'hidden'});

@@ -243,15 +243,18 @@
    }).finally(()=>{refreshing=null});
    return refreshing;
   }
+  let observerTimer;
   async function observeExisting(){
+   clearTimeout(observerTimer);
    try{await refresh();}
    catch{
     if(!state){catalogState='error';onChange();}
     return;
    }
    onChange();
-   if(packages.some(pack=>pack.downloading))setTimeout(observeExisting,750);
+   if((state?.transferState||packages.some(pack=>pack.downloading))&&!root.document?.hidden)observerTimer=setTimeout(observeExisting,1500);
   }
+  root.document?.addEventListener?.('visibilitychange',()=>{if(!root.document.hidden)void observeExisting()});
   void observeExisting();
   // Read once: do not attach large geometry to every download/progress response.
   if(typeof plugin.governorateBoundaries==='function')void Promise.resolve().then(()=>plugin.governorateBoundaries()).then(result=>{
@@ -273,6 +276,7 @@
   }
   return {
    get info(){return state;},
+   get backgroundDownloads(){return state?.backgroundDownloads===true;},
    get catalogState(){return catalogState;},
    retryCatalog(){
     if(catalogState!=='error'||refreshing)return;
@@ -283,14 +287,24 @@
    get wifiOnly(){return wifiOnly;},
    setWifiOnly,packageInfo,coverageSummary,
    pause:()=>plugin.pause(),
+   async downloadSelection(rows){
+    if(state?.backgroundDownloads!==true||!Array.isArray(rows)||!rows.length||rows.length>28||
+      rows.some(row=>!validId(row?.id)||!['map','graph','search'].includes(row.kind)||
+       (row.kind==='map'&&!packageInfo(row.id)?.profiles[row.profile])))throw Error('invalid-offline-selection');
+    const work=plugin.downloadSelection({packs:rows.map(({kind,id,profile})=>({kind,id,profile:kind==='map'?profile:''})),wifiOnly});
+    if(!root.document?.hidden)observerTimer=setTimeout(observeExisting,500);
+    try{return await work}
+    finally{await observeExisting()}
+   },
+   pauseSelection:()=>plugin.pauseSelection(),
    async searchCatalog(){
     const r=await plugin.searchCatalog();
-    return {packages:Array.isArray(r?.packages)?r.packages.filter(p=>validId(p?.id)&&Number.isSafeInteger(p.bytes)&&p.bytes>0):[],busy:r?.busy===true};
+    return {packages:Array.isArray(r?.packages)?r.packages.filter(p=>validId(p?.id)&&Number.isSafeInteger(p.bytes)&&p.bytes>0):[],busy:r?.busy===true,transferState:r?.transferState};
    },
    async graphCatalog(){
     const r=await plugin.graphCatalog();
     graphPackages=Array.isArray(r?.packages)?r.packages.filter(p=>validId(p?.id)&&Number.isSafeInteger(p.bytes)&&p.bytes>0):[];
-    return {packages:graphPackages,busy:r?.busy===true};
+    return {packages:graphPackages,busy:r?.busy===true,transferState:r?.transferState};
    },
    get graphPackages(){return graphPackages;},
    async checkDataAvailability({kind,id}={}){

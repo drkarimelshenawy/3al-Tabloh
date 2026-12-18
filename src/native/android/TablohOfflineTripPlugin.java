@@ -7,6 +7,9 @@ import android.os.Build;
 import android.os.Process;
 import android.os.storage.StorageManager;
 import android.content.pm.ApplicationInfo;
+import androidx.work.OneTimeWorkRequest;
+import androidx.work.WorkInfo;
+import androidx.work.WorkManager;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -20,6 +23,7 @@ import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -29,23 +33,18 @@ public class TablohOfflineTripPlugin extends Plugin {
     private final ExecutorService downloads = Executors.newSingleThreadExecutor();
     private final ExecutorService routes = Executors.newSingleThreadExecutor();
     private final ExecutorService metadata = Executors.newSingleThreadExecutor();
-    private final AtomicBoolean active = new AtomicBoolean();
-    private final AtomicBoolean paused = new AtomicBoolean();
-    private final AtomicBoolean removing = new AtomicBoolean();
+    private static final AtomicBoolean active = new AtomicBoolean();
+    private static final AtomicBoolean removing = new AtomicBoolean();
     private final Map<String,TripPackageStore> stores = new LinkedHashMap<>();
     private final Map<String,TripSearchStore> searchStores = new LinkedHashMap<>();
     private final ExecutorService searchTransfers = Executors.newSingleThreadExecutor();
     private final ExecutorService searchQueries = Executors.newSingleThreadExecutor();
-    private final AtomicBoolean searchBusy = new AtomicBoolean();
-    private final AtomicBoolean searchPaused = new AtomicBoolean();
-    private volatile String searchingDownload;
+    private static final AtomicBoolean searchBusy = new AtomicBoolean();
     private final Map<String,TripGraphStore> graphStores = new LinkedHashMap<>();
-    private final ExecutorService graphTransfers = Executors.newSingleThreadExecutor();
-    private final AtomicBoolean graphBusy = new AtomicBoolean(),graphPaused = new AtomicBoolean(),graphRemoving = new AtomicBoolean();
-    private volatile String graphDownloadId;
+    private final ExecutorService completion = Executors.newSingleThreadExecutor();
+    private static final AtomicBoolean graphBusy = new AtomicBoolean(), graphRemoving = new AtomicBoolean();
     private Valhalla actor;
     private String actorPack;
-    private volatile String downloadingId, downloadingProfile;
     private boolean legacyDemoQa;
 
     @Override public void load() {
@@ -108,7 +107,7 @@ public class TablohOfflineTripPlugin extends Plugin {
         return store!=null && availableStore(store) ? store : null;
     }
 
-    private JSObject state(TripPackageStore store) {
+    private JSObject state(TripPackageStore store, WorkInfo job) {
         JSObject profiles = new JSObject();
         for (String profile : TripPackageStore.PROFILES) {
             if (store.metadata(profile)==null) continue;
@@ -119,25 +118,28 @@ public class TablohOfflineTripPlugin extends Plugin {
                 .put("coverageRows", store.metadata(profile).optJSONObject("coverageRows"))
                 .put("bounds", store.metadata(profile).optJSONArray("bounds")));
         }
+        String profile = TablohOfflineDownloadWorker.profile(job, store.id);
         return new JSObject().put("id",store.id).put("name",store.name).put("mapOnly",store.mapOnly).put("installed",store.ready()).put("profiles", profiles)
             .put("received", store.received("balanced")).put("total", store.total("balanced"))
             .put("coverageRows",store.metadata("balanced").optJSONObject("coverageRows"))
             .put("installedBytes",store.installedBytes()).put("updated",store.updated())
             .put("roadsInstalled",store.graphInstalled()).put("storedPartialBytes",store.storedPartialBytes())
             .put("usableBytes",store.usableBytes())
-            .put("downloading",active.get() && store.id.equals(downloadingId))
-            .put("downloadingProfile",store.id.equals(downloadingId) ? downloadingProfile : "");
+            .put("downloading",!profile.isEmpty() && !(store.mapOnly ? store.mapInstalled(profile) : store.ready(profile)))
+            .put("downloadingProfile",profile);
     }
 
     private JSObject allState() {
+        WorkInfo job = currentWork();
         JSObject packages=new JSObject(), first=null;
         for (TripPackageStore store : stores.values()) {
             if (!availableStore(store)) continue;
-            JSObject row=state(store);
+            JSObject row=state(store,job);
             if (first==null) first=row;
             packages.put(store.id,row);
         }
-        return (first==null ? new JSObject() : first).put("packages",packages);
+        return (first==null ? new JSObject() : first).put("packages",packages)
+            .put("backgroundDownloads",true).put("transferState",transferState(job));
     }
 
     @PluginMethod public void info(PluginCall call) {
@@ -200,7 +202,7 @@ public class TablohOfflineTripPlugin extends Plugin {
         long mapBytes = 0, routingBytes = 0, partialBytes = 0;
         int readyPackages = 0;
         JSONArray packages = new JSONArray();
-        boolean busyBefore = active.get();
+        boolean busyBefore = active.get() || currentWork()!=null;
         for (TripPackageStore store : stores.values()) {
             if (!availableStore(store)) continue;
             long maps = store.storedMapBytes(), roads = store.storedGraphBytes(), partial = store.storedPartialBytes();
@@ -217,7 +219,7 @@ public class TablohOfflineTripPlugin extends Plugin {
             .put("availableBytes", context.getNoBackupFilesDir().getUsableSpace())
             .put("mapBytes", mapBytes).put("routingBytes", routingBytes).put("partialBytes", partialBytes)
             .put("readyPackages", readyPackages).put("knownPackages", packages.length()).put("packages", packages)
-            .put("packageBusy", busyBefore || active.get()));
+            .put("packageBusy", busyBefore || active.get() || currentWork()!=null));
     }
 
     @PluginMethod public void checkAvailability(PluginCall call) {
@@ -232,32 +234,90 @@ public class TablohOfflineTripPlugin extends Plugin {
         });
     }
 
-    @PluginMethod public void download(PluginCall call) {
-        TripPackageStore store=requested(call);
-        if (store == null) { call.reject("trip-package-unavailable"); return; }
-        String profile = call.getString("profile", "balanced");
-        if (profile == null || store.metadata(profile) == null) { call.reject("invalid-trip-profile"); return; }
-        if (!active.compareAndSet(false, true)) { call.reject("trip-download-in-progress"); return; }
-        paused.set(false);
-        downloadingProfile=profile; downloadingId=store.id;
-        boolean wifiOnly = Boolean.TRUE.equals(call.getBoolean("wifiOnly", false));
-        downloads.execute(() -> {
-            try {
-                store.install(profile, paused, wifiOnly);
-                call.resolve(new JSObject().put("installed",true));
-            } catch (Exception e) {
-                String reason = e.getMessage();
-                call.reject(paused.get() ? "trip-download-paused" :
-                    ("insufficient-trip-storage".equals(reason) || "trip-wifi-unavailable".equals(reason))
-                        ? reason : "trip-download-failed");
-            } finally { downloadingId=null; downloadingProfile=null; active.set(false); }
-        });
+    private WorkInfo currentWork() {
+        try { return TablohOfflineDownloadWorker.active(getContext()); }
+        catch (Exception unavailable) { return null; }
     }
 
-    @PluginMethod public void pause(PluginCall call) {
-        paused.set(true);
-        call.resolve();
+    private static String transferState(WorkInfo job) {
+        return job == null ? "" : job.getState() == WorkInfo.State.RUNNING ? "running" : "waiting";
     }
+
+    private boolean reserveMutation(AtomicBoolean flag) {
+        synchronized (TablohOfflineDownloadWorker.QUEUE_GATE) {
+            try {
+                return TablohOfflineDownloadWorker.active(getContext()) == null
+                    && !TablohOfflineDownloadWorker.FILE_GATE.isLocked() && flag.compareAndSet(false, true);
+            } catch (Exception unavailable) { return false; }
+        }
+    }
+
+    private void installSelection(PluginCall call, JSONArray requestedRows, String pausedCode) {
+        try {
+            JSONArray rows = new JSONArray();
+            for (TablohOfflineDownloadWorker.Pack pack : TablohOfflineDownloadWorker.parse(requestedRows)) {
+                if ("map".equals(pack.kind)) {
+                    TripPackageStore store=stores.get(pack.id);
+                    if (store==null || !availableStore(store) || store.metadata(pack.profile)==null)
+                        throw new IOException("trip-package-unavailable");
+                } else if ("graph".equals(pack.kind) ? !graphStores.containsKey(pack.id) : !searchStores.containsKey(pack.id))
+                    throw new IOException("offline-package-unavailable");
+                // Only catalog identifiers and profile go into the persistent request.
+                rows.put(new JSONObject().put("kind",pack.kind).put("id",pack.id).put("profile",pack.profile));
+            }
+            Context context=getContext().getApplicationContext();
+            final OneTimeWorkRequest work;
+            synchronized (TablohOfflineDownloadWorker.QUEUE_GATE) {
+                if (active.get() || searchBusy.get() || graphBusy.get() || TablohOfflineDownloadWorker.active(context)!=null) {
+                    call.reject("trip-download-in-progress");return;
+                }
+                work=TablohOfflineDownloadWorker.schedule(context,rows,Boolean.TRUE.equals(call.getBoolean("wifiOnly",false)));
+            }
+            // Observing a result is optional; destroying this plugin never stops the work.
+            completion.execute(() -> {
+                WorkManager manager=WorkManager.getInstance(context);
+                try {
+                    for (;;) {
+                        WorkInfo info=manager.getWorkInfoById(work.getId()).get(6,TimeUnit.SECONDS);
+                        if (info==null) { call.reject("offline-download-status-unavailable");return; }
+                        switch (info.getState()) {
+                            case SUCCEEDED: call.resolve(new JSObject().put("installed",true));return;
+                            case CANCELLED: call.reject(pausedCode);return;
+                            case FAILED: call.reject(info.getOutputData().getString("reason")==null
+                                ? "offline-download-incomplete" : info.getOutputData().getString("reason"));return;
+                            default: Thread.sleep(1200);
+                        }
+                    }
+                } catch (InterruptedException detached) { Thread.currentThread().interrupt(); }
+                catch (Exception unavailable) { call.reject("offline-download-status-unavailable"); }
+            });
+        } catch (Exception unavailable) { call.reject("offline-transfer-not-scheduled"); }
+    }
+
+    private void installOne(PluginCall call, String kind, String profile, String pausedCode) {
+        installSelection(call,new JSONArray().put(new JSObject().put("kind",kind)
+            .put("id",call.getString("packageId","")).put("profile",profile)),pausedCode);
+    }
+
+    private void pauseWork(PluginCall call, String kind) {
+        synchronized (TablohOfflineDownloadWorker.QUEUE_GATE) {
+            try {
+                WorkInfo job=TablohOfflineDownloadWorker.active(getContext());
+                if (job!=null && (kind==null || TablohOfflineDownloadWorker.includes(job,kind,null)))
+                    WorkManager.getInstance(getContext()).cancelWorkById(job.getId()).getResult().get(6,TimeUnit.SECONDS);
+                call.resolve();
+            } catch (Exception unavailable) { call.reject("offline-pause-unavailable"); }
+        }
+    }
+
+    @PluginMethod public void download(PluginCall call) {
+        installOne(call,"map",call.getString("profile","balanced"),"trip-download-paused");
+    }
+    @PluginMethod public void pause(PluginCall call) { pauseWork(call,"map"); }
+    @PluginMethod public void downloadSelection(PluginCall call) {
+        installSelection(call,call.getData().optJSONArray("packs"),"data-download-paused");
+    }
+    @PluginMethod public void pauseSelection(PluginCall call) { pauseWork(call,null); }
 
     @PluginMethod public void discardPartial(PluginCall call) {
         TripPackageStore store = stores.get(call.getString("packageId"));
@@ -267,7 +327,7 @@ public class TablohOfflineTripPlugin extends Plugin {
         long expected = ((Number)input).longValue();
         if (!Double.isFinite(number) || expected <= 0 || number != (double)expected
                 || expected > 9007199254740991L) { call.reject("trip-partial-invalid"); return; }
-        if (!active.compareAndSet(false, true)) { call.reject("trip-package-busy"); return; }
+        if (!reserveMutation(active)) { call.reject("trip-package-busy"); return; }
         try {
             downloads.execute(() -> {
                 long freed = 0;
@@ -288,7 +348,7 @@ public class TablohOfflineTripPlugin extends Plugin {
 
     @PluginMethod public void remove(PluginCall call) {
         TripPackageStore store=requested(call);
-        if (store == null || !active.compareAndSet(false, true)) { call.reject("trip-package-busy"); return; }
+        if (store == null || !reserveMutation(active)) { call.reject("trip-package-busy"); return; }
         removing.set(true);
         routes.execute(() -> {
             try {
@@ -307,28 +367,20 @@ public class TablohOfflineTripPlugin extends Plugin {
     @PluginMethod public void searchCatalog(PluginCall call) {
         try {
             JSONArray rows=new JSONArray();
-            for(TripSearchStore s:searchStores.values())rows.put(s.info().put("downloading",s.id.equals(searchingDownload)));
-            call.resolve(new JSObject().put("packages",rows).put("busy",searchBusy.get()));
+            WorkInfo job=currentWork();
+            for(TripSearchStore s:searchStores.values())
+                rows.put(s.info().put("downloading",!s.installed() && TablohOfflineDownloadWorker.includes(job,"search",s.id)));
+            call.resolve(new JSObject().put("packages",rows).put("busy",searchBusy.get() || TablohOfflineDownloadWorker.includes(job,"search",null))
+                .put("transferState",TablohOfflineDownloadWorker.includes(job,"search",null)?transferState(job):""));
         } catch(Exception failure){call.reject("search-catalog-unavailable");}
     }
 
-    @PluginMethod public void searchDownload(PluginCall call) {
-        TripSearchStore s=searchStores.get(call.getString("packageId"));
-        if(s==null||!searchBusy.compareAndSet(false,true)){call.reject("search-package-unavailable-or-busy");return;}
-        searchPaused.set(false);searchingDownload=s.id;
-        boolean wifi=Boolean.TRUE.equals(call.getBoolean("wifiOnly",false));
-        searchTransfers.execute(()->{
-            try{s.install(searchPaused,wifi);call.resolve(new JSObject().put("installed",true));}
-            catch(Exception failure){call.reject(searchPaused.get()?"data-download-paused":"search-download-failed");}
-            finally{searchingDownload=null;searchBusy.set(false);}
-        });
-    }
-
-    @PluginMethod public void searchPause(PluginCall call){searchPaused.set(true);call.resolve();}
+    @PluginMethod public void searchDownload(PluginCall call) { installOne(call,"search","","data-download-paused"); }
+    @PluginMethod public void searchPause(PluginCall call) { pauseWork(call,"search"); }
 
     @PluginMethod public void searchRemove(PluginCall call) {
         TripSearchStore s=searchStores.get(call.getString("packageId"));
-        if(s==null||!searchBusy.compareAndSet(false,true)){call.reject("search-package-unavailable-or-busy");return;}
+        if(s==null||!reserveMutation(searchBusy)){call.reject("search-package-unavailable-or-busy");return;}
         searchTransfers.execute(()->{
             try{s.remove();call.resolve();}
             catch(Exception failure){call.reject("search-remove-failed");}
@@ -389,8 +441,11 @@ public class TablohOfflineTripPlugin extends Plugin {
     @PluginMethod public void graphCatalog(PluginCall call){
         try{
             JSONArray rows=new JSONArray();
-            for(TripGraphStore s:graphStores.values())rows.put(s.info().put("downloading",s.id.equals(graphDownloadId)));
-            call.resolve(new JSObject().put("packages",rows).put("busy",graphBusy.get()));
+            WorkInfo job=currentWork();
+            for(TripGraphStore s:graphStores.values())
+                rows.put(s.info().put("downloading",!s.installed() && TablohOfflineDownloadWorker.includes(job,"graph",s.id)));
+            call.resolve(new JSObject().put("packages",rows).put("busy",graphBusy.get() || TablohOfflineDownloadWorker.includes(job,"graph",null))
+                .put("transferState",TablohOfflineDownloadWorker.includes(job,"graph",null)?transferState(job):""));
         }catch(Exception e){call.reject("graph-catalog-unavailable");}
     }
 
@@ -418,29 +473,11 @@ public class TablohOfflineTripPlugin extends Plugin {
         });
     }
 
-    @PluginMethod public void graphDownload(PluginCall call){
-        TripGraphStore s=graphStores.get(call.getString("packageId"));
-        if(s==null||!graphBusy.compareAndSet(false,true)){call.reject("graph-package-unavailable-or-busy");return;}
-        graphPaused.set(false);graphDownloadId=s.id;
-        boolean wifi=Boolean.TRUE.equals(call.getBoolean("wifiOnly",false));
-        graphTransfers.execute(()->{
-            try{
-                s.install(graphPaused,wifi,file->{
-                    Valhalla local=openEngine(s.directory,file);
-                    try{for(JSONObject probe:s.probes){
-                        TripDataInstaller.pause(graphPaused);
-                        TripGraphStore.validateProbe(new JSONObject(local.routeRaw(TripGraphStore.request(probe))),probe);
-                    }}finally{local.close();}
-                });
-                call.resolve(new JSObject().put("installed",true));
-            }catch(Exception|LinkageError failure){call.reject(graphPaused.get()?"data-download-paused":"graph-download-or-engine-validation-failed");}
-            finally{graphDownloadId=null;graphBusy.set(false);}
-        });
-    }
-    @PluginMethod public void graphPause(PluginCall call){graphPaused.set(true);call.resolve();}
+    @PluginMethod public void graphDownload(PluginCall call) { installOne(call,"graph","","data-download-paused"); }
+    @PluginMethod public void graphPause(PluginCall call) { pauseWork(call,"graph"); }
     @PluginMethod public void graphRemove(PluginCall call){
         TripGraphStore s=graphStores.get(call.getString("packageId"));
-        if(s==null||!graphBusy.compareAndSet(false,true)){call.reject("graph-package-unavailable-or-busy");return;}
+        if(s==null||!reserveMutation(graphBusy)){call.reject("graph-package-unavailable-or-busy");return;}
         graphRemoving.set(true);
         routes.execute(()->{
             try{if(s.id.equals(actorPack))closeActor();s.remove();call.resolve();}
@@ -465,32 +502,7 @@ public class TablohOfflineTripPlugin extends Plugin {
 
     private Valhalla engine(String id,File directory,File archive) throws Exception {
         if(actor!=null&&id.equals(actorPack))return actor;
-        closeActor();actor=openEngine(directory,archive);actorPack=id;return actor;
-    }
-
-    private Valhalla openEngine(File directory,File archive) throws Exception {
-        Context context = getContext();
-        JSONObject config;
-        try (InputStream in = Valhalla.class.getResourceAsStream("/com/valhalla/valhalla/default.json");
-             ByteArrayOutputStream bytes = new ByteArrayOutputStream()) {
-            if (in == null) throw new IOException("missing-engine-defaults");
-            byte[] buffer = new byte[8192];
-            for (int n; (n = in.read(buffer)) != -1;) bytes.write(buffer, 0, n);
-            config = new JSONObject(bytes.toString("UTF-8"));
-        }
-        JSONObject graph = config.getJSONObject("mjolnir");
-        graph.put("tile_dir",directory.getAbsolutePath());
-        graph.put("tile_extract",archive.getAbsolutePath());
-        graph.put("max_cache_size", 64000000).put("use_lru_mem_cache", true).put("lru_mem_cache_hard_control", true);
-        graph.remove("tile_url");
-        graph.remove("traffic_extract");
-        File file = File.createTempFile("valhalla-", ".json", context.getCacheDir());
-        try {
-            try (FileOutputStream out = new FileOutputStream(file)) {
-                out.write(config.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
-            }
-            return new Valhalla(file.getAbsolutePath());
-        } finally { file.delete(); }
+        closeActor();actor=TripGraphStore.openEngine(getContext(),directory,archive);actorPack=id;return actor;
     }
 
     @PluginMethod public void route(PluginCall call) {
@@ -530,8 +542,8 @@ public class TablohOfflineTripPlugin extends Plugin {
     }
 
     @Override protected void handleOnDestroy() {
-        paused.set(true);searchPaused.set(true);graphPaused.set(true);
-        downloads.shutdown();searchTransfers.shutdown();searchQueries.shutdownNow();graphTransfers.shutdown();
+        completion.shutdownNow();
+        downloads.shutdown();searchTransfers.shutdown();searchQueries.shutdownNow();
         metadata.shutdownNow();
         routes.execute(this::closeActor);
         routes.shutdown();

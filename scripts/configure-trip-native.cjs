@@ -6,8 +6,13 @@ const root=path.resolve(__dirname,'..'),base=path.join(root,'android/app/src/mai
 function update(file,value){if(check){if(!fs.existsSync(file)||fs.readFileSync(file,'utf8')!==value)throw Error('Trip integration out of date: '+file)}else fs.writeFileSync(file,value)}
 const manifest=path.join(base,'AndroidManifest.xml'),activity=path.join(base,'java/com/altabloh/app/MainActivity.java');
 let xml=fs.readFileSync(manifest,'utf8');
-for(const permission of ['FOREGROUND_SERVICE','FOREGROUND_SERVICE_LOCATION','ACCESS_FINE_LOCATION','ACCESS_COARSE_LOCATION','ACCESS_NETWORK_STATE','POST_NOTIFICATIONS'])if(!xml.includes('android.permission.'+permission+'"'))xml=xml.replace('<application','<uses-permission android:name="android.permission.'+permission+'" />\n    <application');
+for(const permission of ['FOREGROUND_SERVICE','FOREGROUND_SERVICE_LOCATION','FOREGROUND_SERVICE_DATA_SYNC','ACCESS_FINE_LOCATION','ACCESS_COARSE_LOCATION','ACCESS_NETWORK_STATE','POST_NOTIFICATIONS'])if(!xml.includes('android.permission.'+permission+'"'))xml=xml.replace('<application','<uses-permission android:name="android.permission.'+permission+'" />\n    <application');
 if(!xml.includes('android:name=".TablohTripService"'))xml=xml.replace('</application>','<service android:name=".TablohTripService" android:exported="false" android:foregroundServiceType="location" android:stopWithTask="false" />\n    </application>');
+// Merge the dataSync type onto WorkManager's single foreground service.
+if(!xml.includes('xmlns:tools='))xml=xml.replace(/<manifest(?=\s)/,'<manifest xmlns:tools="http://schemas.android.com/tools"');
+const transferService='<service android:name="androidx.work.impl.foreground.SystemForegroundService" android:foregroundServiceType="dataSync" tools:node="merge" />';
+if(!xml.includes('androidx.work.impl.foreground.SystemForegroundService'))xml=xml.replace('</application>',transferService+'\n    </application>');
+else if(!xml.includes(transferService))throw Error('Offline transfer service manifest registration differs');
 const ttsQuery='<intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>';
 if(!xml.includes('android.intent.action.TTS_SERVICE')){
  xml=xml.includes('</queries>')?xml.replace('</queries>',ttsQuery+'\n    </queries>'):
@@ -25,7 +30,7 @@ if(!java.includes('registerPlugin(TablohTripPlugin.class);'))java=java.replace('
 if(!java.includes('registerPlugin(TablohNavigationPlugin.class);'))java=java.replace('super.onCreate(savedInstanceState);','registerPlugin(TablohNavigationPlugin.class);\n        super.onCreate(savedInstanceState);');
 if(!java.includes('registerPlugin(TablohOfflineTripPlugin.class);'))java=java.replace('super.onCreate(savedInstanceState);','registerPlugin(TablohOfflineTripPlugin.class);\n        super.onCreate(savedInstanceState);');
 update(activity,java);
-for(const name of ['TablohTripPlugin.java','TablohTripService.java','TablohNavigationPlugin.java','TablohNativeMapActivity.java','TablohNavigationMap.java','TripPackageStore.java','TripChunkProbe.java','TripDirectMapDownload.java','TripDataInstaller.java','TripSearchQuery.java','TripLandmarkSearch.java','TripSearchStore.java','TripGraphStore.java','TablohOfflineTripPlugin.java'])update(path.join(base,'java/com/altabloh/app',name),fs.readFileSync(path.join(root,'src/native/android',name),'utf8'));
+for(const name of ['TablohTripPlugin.java','TablohTripService.java','TablohNavigationPlugin.java','TablohNativeMapActivity.java','TablohNavigationMap.java','TripPackageStore.java','TripChunkProbe.java','TripDirectMapDownload.java','TripDataInstaller.java','TripSearchQuery.java','TripLandmarkSearch.java','TripSearchStore.java','TripGraphStore.java','TablohOfflineTripPlugin.java','TablohOfflineDownloadWorker.java'])update(path.join(base,'java/com/altabloh/app',name),fs.readFileSync(path.join(root,'src/native/android',name),'utf8'));
 
 for(const name of ['TripServiceTest.java','ObdDiagnosticPolicyTest.java']){const testSource=path.join(root,'src/native/tests',name),testTarget=path.join(base,'..','test/java/com/altabloh/app',name);if(!check)fs.mkdirSync(path.dirname(testTarget),{recursive:true});update(testTarget,fs.readFileSync(testSource,'utf8'));}
 for(const [folder,labels] of [

@@ -78,7 +78,7 @@ final class TripDirectMapDownload {
                     start = offset;
                 } else if (status == 200) {
                     start = 0; // Range unsupported: restart, never append a full response.
-                } else throw new IOException("trip-download-unavailable");
+                } else throw TripDataInstaller.httpFailure(status,"trip-download-unavailable");
                 long declared = c.getContentLengthLong();
                 if (declared >= 0 && declared != size - start) throw new IOException("invalid-trip-size");
                 try (InputStream input = c.getInputStream(); RandomAccessFile output = new RandomAccessFile(partial, "rw")) {

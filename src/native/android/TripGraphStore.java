@@ -1,6 +1,7 @@
 package com.altabloh.app;
 
 import android.content.Context;
+import com.valhalla.valhalla.Valhalla;
 import org.json.*;
 import java.io.*;
 import java.net.URL;
@@ -97,4 +98,28 @@ final class TripGraphStore {
                 ||!near(steps.getJSONObject(steps.length()-1).getJSONObject("maneuver").getJSONArray("location"),points.getJSONArray(i+1)))throw new IOException("graph-native-probe-endpoint");
         }
     }
+    static Valhalla openEngine(Context context,File directory,File archive) throws Exception {
+        JSONObject config;
+        try (InputStream in = Valhalla.class.getResourceAsStream("/com/valhalla/valhalla/default.json");
+             ByteArrayOutputStream bytes = new ByteArrayOutputStream()) {
+            if (in == null) throw new IOException("missing-engine-defaults");
+            byte[] buffer = new byte[8192];
+            for (int n; (n = in.read(buffer)) != -1;) bytes.write(buffer, 0, n);
+            config = new JSONObject(bytes.toString("UTF-8"));
+        }
+        JSONObject graph = config.getJSONObject("mjolnir");
+        graph.put("tile_dir",directory.getAbsolutePath());
+        graph.put("tile_extract",archive.getAbsolutePath());
+        graph.put("max_cache_size", 64000000).put("use_lru_mem_cache", true).put("lru_mem_cache_hard_control", true);
+        graph.remove("tile_url");
+        graph.remove("traffic_extract");
+        File file = File.createTempFile("valhalla-", ".json", context.getCacheDir());
+        try {
+            try (FileOutputStream out = new FileOutputStream(file)) {
+                out.write(config.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            }
+            return new Valhalla(file.getAbsolutePath());
+        } finally { file.delete(); }
+    }
+
 }

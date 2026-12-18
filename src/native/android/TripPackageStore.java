@@ -213,15 +213,20 @@ final class TripPackageStore {
 
     static HttpURLConnection connect(Context context, URL url, boolean wifiOnly) throws IOException {
         if (!wifiOnly) return (HttpURLConnection) url.openConnection();
+        Network network = wifiNetwork(context);
+        if (network == null) throw new IOException("trip-wifi-unavailable");
+        return (HttpURLConnection) network.openConnection(url);
+    }
+
+    static boolean hasWifi(Context context) { return wifiNetwork(context) != null; }
+
+    private static Network wifiNetwork(Context context) {
         ConnectivityManager manager = context.getSystemService(ConnectivityManager.class);
         Network network = manager == null ? null : manager.getActiveNetwork();
         NetworkCapabilities caps = network == null ? null : manager.getNetworkCapabilities(network);
-        if (caps != null && caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
+        return caps != null && caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
                 && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-                && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)) {
-            return (HttpURLConnection) network.openConnection(url);
-        }
-        throw new IOException("trip-wifi-unavailable");
+                && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) ? network : null;
     }
 
     boolean published(String profile) throws Exception {
@@ -266,7 +271,8 @@ final class TripPackageStore {
         connection.setUseCaches(false);
         connection.setRequestProperty("Accept-Encoding", "identity");
         try {
-            if (connection.getResponseCode() != 200) throw new IOException("trip-download-unavailable");
+            int status = connection.getResponseCode();
+            if (status != 200) throw TripDataInstaller.httpFailure(status, "trip-download-unavailable");
             byte[] bytes = new byte[size];
             try (InputStream input = connection.getInputStream()) {
                 int offset = 0;
