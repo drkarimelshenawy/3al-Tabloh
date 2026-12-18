@@ -147,8 +147,10 @@ function createFetchHandler({apiKey,origin='https://localhost',fetcher=fetch,tim
       return retry(Math.min(86400,Math.ceil(seconds)));
      }
     }
+    // Workers with older compatibility dates reject redirect:'manual' before I/O.
+    // Manual never follows a redirect; the non-OK branch below rejects the response.
     const remote=await fetcher(requestGeoapify(points,apiKey),{
-     method:'GET',redirect:'error',cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:controller.signal,
+     method:'GET',redirect:'manual',cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:controller.signal,
      headers:{Accept:'application/geo+json, application/json'}
     });
     if(controller.signal.aborted){void remote.body?.cancel().catch(()=>{});throw Error('timeout');}
