@@ -72,27 +72,26 @@
   catch (error) { cleanup(); throw error; }
  }
 
- function createRouter({ core, valhallaEndpoint, orsEndpoint, osrmBase, local, fetcher = (...args) => fetch(...args),
+ function createRouter({ core, geoapifyEndpoint, valhallaEndpoint, orsEndpoint, osrmBase, local, fetcher = (...args) => fetch(...args),
   timeout = 6500, singleProviderTimeout = timeout, valhallaTimeout = 5000, localTimeout = 2500, now = Date.now }) {
   // ORS expects an authorized endpoint that holds the API key on the server.
   // An absent endpoint leaves that provider inactive.
   const providers = [];
-  if (valhallaEndpoint) providers.push({
-   // Use the documented OSRM-compatible GeoJSON output, already validated by
-   // the shared route normalization path. No coordinates in URLs or logs.
-   request: ({ from, to, alternatives }) => [
-    secureEndpoint(valhallaEndpoint),
-    { method: 'POST', headers: { 'Content-Type': 'application/json' },
-      cache: 'no-store', referrerPolicy: 'no-referrer',
-      body: JSON.stringify({
-       locations: [from, to].map(([lon, lat]) => ({ lat, lon })),
-       costing: 'auto', format: 'osrm', shape_format: 'geojson',
-       language: 'en-US', units: 'kilometers',
-       ...(alternatives ? { alternates: 2 } : {})
-      }) }
-   ],
-   id: 'valhalla', parse: osrmRoutes
-  });
+  const osrmPost = (endpoint, includeAlternatives) => ({ from, to, alternatives }) => [
+   secureEndpoint(endpoint),
+   { method: 'POST', headers: { 'Content-Type': 'application/json' },
+     cache: 'no-store', referrerPolicy: 'no-referrer',
+     body: JSON.stringify({
+      locations: [from, to].map(([lon, lat]) => ({ lat, lon })),
+      costing: 'auto', format: 'osrm', shape_format: 'geojson',
+      language: 'en-US', units: 'kilometers',
+      ...(includeAlternatives && alternatives ? { alternates: 2 } : {})
+     }) }
+  ];
+  // Geoapify credentials are held by the operator's relay, never by the APK.
+  // Request only one simple route on this path, to keep quota use predictable.
+  if (geoapifyEndpoint) providers.push({id:'geoapify',parse:osrmRoutes,request:osrmPost(geoapifyEndpoint,false)});
+  if (valhallaEndpoint) providers.push({id:'valhalla',parse:osrmRoutes,request:osrmPost(valhallaEndpoint,true)});
   if (orsEndpoint) providers.push({
    request: ({ from, to, alternatives }) => [
     secureEndpoint(orsEndpoint),
@@ -113,7 +112,7 @@
 
   function attempt(provider, query, signal) {
    const budget = providers.length > 1 ? timeout : singleProviderTimeout;
-   const deadline = provider.id === 'valhalla' ? Math.min(budget, valhallaTimeout) : budget;
+   const deadline = ['valhalla','geoapify'].includes(provider.id) ? Math.min(budget, valhallaTimeout) : budget;
    return bounded(async attemptSignal => {
     const [url, options] = provider.request(query);
     const response = await fetcher(url, { ...options, signal: attemptSignal, credentials: 'omit', redirect: 'error' });
@@ -121,7 +120,8 @@
     if (response.status === 429) {
      const retry = response.headers?.get('Retry-After');
      const delay = retry && /^\d+$/.test(retry) ? Number(retry) * 1000 : Date.parse(retry) - now();
-     blockedUntil.set(provider, now() + Math.max(60000, Number.isFinite(delay) ? delay : 0));
+     const floor=provider.id==='geoapify'&&Number.isFinite(delay)?2000:60000;
+     blockedUntil.set(provider, now() + Math.max(floor, Number.isFinite(delay) ? delay : 0));
     }
     if (!response.ok) throw Error(response.status === 429 ? 'routing-quota' : 'routing-http-' + response.status);
     const body = await response.json();
@@ -139,7 +139,7 @@
    }, signal, deadline);
   }
 
-  return async function route(query, { signal, online = true } = {}) {
+  return async function route(query, { signal, online = true, skipLocal = false } = {}) {
    signal?.throwIfAborted();
    if (!core.valid(query.from) || !core.valid(query.to)) throw Error('invalid-route-endpoints');
    let failure = Error(online ? 'routing-provider-unavailable' : 'offline-connectivity');
@@ -155,7 +155,7 @@
     }
    }
    let downloaded;
-   if (local) try {
+   if (local && !skipLocal) try {
     downloaded = await bounded(localSignal => local(query.from, query.to, query.alternatives, localSignal), signal, localTimeout);
    } catch (error) {
     signal?.throwIfAborted();
@@ -173,7 +173,9 @@
  // The renderer doesn't select the service when this Android build has an authorized
  // provider. Preserve the deployed Leaflet fallback without enabling it for MapLibre
  // in signed builds whose routing configuration is absent.
- function createMapRouter({ readProviders, legacyOsrmBase, providerConfigTimeout = 2500, ...options }) {
+ function createMapRouter({
+  readProviders, legacyOsrmBase, providerConfigTimeout = 2500, preferLocal = false, localHeadStart = 2800, ...options
+ }) {
   const legacy = createRouter({ ...options, osrmBase: legacyOsrmBase });
   const localOnly = createRouter(options);
   let configured;
@@ -182,9 +184,9 @@
     // Bound the shared read independently; a canceled request cannot kill
     // configuration for another valid destination.
     configured = bounded(() => Promise.resolve().then(readProviders), null, providerConfigTimeout).then(config => {
-     const { valhallaEndpoint, orsEndpoint, osrmBase } = config || {};
-     if (!valhallaEndpoint && !orsEndpoint && !osrmBase) { configured = null; return null; }
-     return createRouter({ ...options, valhallaEndpoint, orsEndpoint, osrmBase });
+     const { geoapifyEndpoint, valhallaEndpoint, orsEndpoint, osrmBase } = config || {};
+     if (!geoapifyEndpoint && !valhallaEndpoint && !orsEndpoint && !osrmBase) { configured = null; return null; }
+     return createRouter({ ...options, geoapifyEndpoint, valhallaEndpoint, orsEndpoint, osrmBase });
     }).catch(() => { configured = null; return null; });
    }
    return configured;
@@ -192,17 +194,35 @@
   return async function route(query, { native = false, ...request } = {}) {
    request.signal?.throwIfAborted();
    if (request.online === false) return localOnly(query, request);
+   // Give an installed graph first chance. If an old device takes longer than
+   // the foreground budget, start online without repeating the native work.
+   let localAttempt;
+   if (preferLocal && options.local) {
+    localAttempt = localOnly(query,{...request,online:false}).catch(() => null);
+    try {
+     const result = await bounded(() => localAttempt,request.signal,localHeadStart);
+     if (result) return result;
+    } catch { request.signal?.throwIfAborted(); }
+   }
    const shared = readProviders ? await bounded(getConfiguredRouter, request.signal, providerConfigTimeout + 500) : null;
    request.signal?.throwIfAborted();
-   if (shared) return shared(query, request);
-   if (!native) return legacy(query, request);
    try {
-    return await localOnly(query, request);
+    if (shared) return await shared(query,{...request,skipLocal:!!localAttempt});
+    if (!native) return await legacy(query,{...request,skipLocal:!!localAttempt});
+    if (!localAttempt) return await localOnly(query, request);
+    throw Error('routing-not-configured');
    } catch (error) {
-    if (error.message === 'routing-provider-unavailable') throw Error('routing-not-configured');
+    request.signal?.throwIfAborted();
+    if (localAttempt) {
+     const result = await localAttempt;
+     request.signal?.throwIfAborted();
+     if (result) return result;
+    }
+    if (!shared && native && error.message === 'routing-provider-unavailable') throw Error('routing-not-configured');
     throw error;
    }
   };
+ 
  }
 
  const api = { createRouter, createMapRouter };

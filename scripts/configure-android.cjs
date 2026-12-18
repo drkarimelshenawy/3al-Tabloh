@@ -296,6 +296,8 @@ if(process.env.TABLOH_ROUTING_OWNER_QA==='1'){
 }
 require('./configure-valhalla-routing.cjs').configureAndroidRouting(
  path.join(android,'src','main','assets'), process.env.TABLOH_VALHALLA_ENDPOINT, {check});
+require('./configure-geoapify-routing.cjs').configureAndroidGeoapify(
+ path.join(android,'src','main','assets'), process.env.TABLOH_GEOAPIFY_ENDPOINT, {check});
 require('./configure-drive-launcher.cjs');
 
 require('./configure-local-media.cjs');

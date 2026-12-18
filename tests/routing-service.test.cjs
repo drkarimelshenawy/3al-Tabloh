@@ -186,3 +186,58 @@ test('a slow Valhalla endpoint reaches installed routing before the old online d
  assert.equal(ended,true);
  assert.equal(result[0].source,'downloaded');
 });
+
+test('offline first returns a covering local route without reading provider config or sending coordinates',async()=>{
+ const {createMapRouter}=require('../cockpit/routing-service.js');
+ const localRoute={...core.route(JSON.parse(online).routes[0]),source:'downloaded'};
+ let providerReads=0,onlineRequests=0,localCalls=0;
+ const route=createMapRouter({core,preferLocal:true,local:async()=>{localCalls++;return [localRoute]},
+  readProviders:async()=>{providerReads++;return {geoapifyEndpoint:'https://routing.example.test/route'}},
+  fetcher:async()=>{onlineRequests++;return new Response(online);}});
+ for(const native of [false,true])assert.equal((await route(query,{native}))[0].source,'downloaded');
+ assert.deepEqual([localCalls,providerReads,onlineRequests],[2,0,0]);
+});
+test('uncovered local route uses configured Geoapify on either renderer, no demo or extra alternatives',async()=>{
+ const {createMapRouter}=require('../cockpit/routing-service.js'); const calls=[];
+ const route=createMapRouter({core,preferLocal:true,local:async()=>null,legacyOsrmBase:'https://legacy.example.test',
+  readProviders:async()=>({geoapifyEndpoint:'https://routing.example.test/route'}),fetcher:async(url,init)=>{
+   calls.push(url);assert.equal(init.method,'POST');assert.equal(init.cache,'no-store');
+   assert.deepEqual(JSON.parse(init.body).locations,[from,to].map(([lon,lat])=>({lat,lon})));
+   assert.equal(JSON.parse(init.body).alternates,undefined);
+   return new Response(online);
+  }});
+ for(const native of [false,true])assert.equal((await route(query,{native}))[0].provider,'geoapify');
+ await assert.rejects(route(query,{native:true,online:false}),/offline-connectivity/);
+ assert.deepEqual(calls,['https://routing.example.test/route','https://routing.example.test/route']);
+});
+test('slow local lookup is bounded at start, and a provider failure reuses the same local job',async()=>{
+ const {createMapRouter}=require('../cockpit/routing-service.js');
+ let called=0,request=0;
+ const localRoute={...core.route(JSON.parse(online).routes[0]),source:'downloaded'};
+ let complete;
+ const pending=new Promise(resolve=>{complete=resolve});
+ const route=createMapRouter({core,preferLocal:true,localHeadStart:15,localTimeout:500,local:()=>{called++;return pending},
+  readProviders:async()=>({geoapifyEndpoint:'https://routing.example.test/route'}),
+  fetcher:async()=>{request++;complete([localRoute]);return new Response(null,{status:429})}});
+ const result=await route(query,{native:true});
+ assert.equal(result[0].source,'downloaded');assert.deepEqual([called,request],[1,1]);
+});
+test('Geoapify quota does not silently redirect to the old public server',async()=>{
+ const {createMapRouter}=require('../cockpit/routing-service.js');
+ const calls=[];
+ const route=createMapRouter({core,preferLocal:true,local:async()=>null,legacyOsrmBase:'https://legacy.example.test',
+  readProviders:async()=>({geoapifyEndpoint:'https://routing.example.test/route'}),
+  fetcher:async url=>{calls.push(url);return new Response(null,{status:429})}});
+ await assert.rejects(route(query,{native:false}),/routing-quota/);
+ assert.deepEqual(calls,['https://routing.example.test/route']);
+});
+
+
+test('Geoapify burst cooldown honors short measured Retry-After without requiring a full-minute wait',async()=>{
+ let clock=1000,calls=0;
+ const route=createRouter({core,geoapifyEndpoint:'https://routing.example.test/route',now:()=>clock,
+  fetcher:async()=>{calls++;return calls===1?new Response(null,{status:429,headers:{'Retry-After':'2'}}):new Response(online);}});
+ await assert.rejects(route(query),/routing-quota/);
+ clock+=1000; await assert.rejects(route(query),/routing-provider-unavailable/); assert.equal(calls,1);
+ clock+=1500; assert.equal((await route(query))[0].provider,'geoapify');assert.equal(calls,2);
+});

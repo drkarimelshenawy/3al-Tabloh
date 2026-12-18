@@ -281,6 +281,7 @@ public class TablohNavigationPlugin extends Plugin {
         String legacyDebugDefault = debug && valhallaEndpoint.isEmpty() ? "https://router.project-osrm.org" : "";
         call.resolve(new JSObject()
             .put("valhallaEndpoint", valhallaEndpoint)
+            .put("geoapifyEndpoint", getConfig().getString("geoapifyEndpoint", ""))
             .put("orsEndpoint", getConfig().getString("orsEndpoint", ""))
             .put("osrmBase", getConfig().getString("osrmBase", legacyDebugDefault)));
     }

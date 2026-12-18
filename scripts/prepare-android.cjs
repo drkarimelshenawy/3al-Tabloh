@@ -104,7 +104,7 @@ function prepareStandalone(directory,filename='index.html'){
       throw Error('Browser-only MapLibre trial still referenced by Android cockpit');
 
     for(const file of ['integration-lab.js','integration-lab.css','integration-live.js','integration-live.css','cockpit-v4.js','cockpit-v4.css'])if(!fs.existsSync(path.join(target,directory,file)))throw Error('Missing integration lab '+file);
-    moduleHtml=moduleHtml.replace(/<\/head>/i,'<link rel="stylesheet" href="integration-lab.css"><link rel="stylesheet" href="integration-live.css"><script src="integration-lab.js" defer></script><script src="integration-live.js?v=2" defer></script><link rel="stylesheet" href="cockpit-v4.css"><script src="cockpit-v4.js?v=2" defer></script></head>');
+    moduleHtml=moduleHtml.replace(/<\/head>/i,'<link rel="stylesheet" href="integration-lab.css"><link rel="stylesheet" href="integration-live.css"><script src="integration-lab.js" defer></script><script src="integration-live.js?v=2" defer></script><link rel="stylesheet" href="cockpit-v4.css"><script src="cockpit-v4.js?v=3" defer></script></head>');
   }
   fs.writeFileSync(targetPage,moduleHtml,'utf8');
 }

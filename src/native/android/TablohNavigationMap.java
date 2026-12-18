@@ -104,6 +104,7 @@ final class TablohNavigationMap {
     private String alternatives = EMPTY;
     private String roads = EMPTY;
     private final TextView credits;
+    private boolean geoapifyCredit;
     private final LinearLayout tools;
     private final FrameLayout cardTools;
     private String cardToolsSignature = "";
@@ -161,15 +162,19 @@ final class TablohNavigationMap {
         credits.setTextColor(Color.WHITE);
         credits.setTextSize(11);
         credits.setFocusable(true);
-        credits.setOnClickListener(v -> new android.app.AlertDialog.Builder(activity)
-            .setTitle(arabic ? "مصادر بيانات الخريطة" : "Map data credits")
-            .setItems("offline".equals(mode)
-                ? new String[]{"OpenStreetMap"}
-                : new String[]{"OpenStreetMap", "OpenMapTiles"}, (dialog, index) -> {
-                    String url = index == 0 ? "https://www.openstreetmap.org/copyright" : "https://openmaptiles.org/terms/";
-                    try { activity.startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))); }
+        credits.setOnClickListener(v -> {
+            final java.util.ArrayList<String> labels = new java.util.ArrayList<>();
+            final java.util.ArrayList<String> urls = new java.util.ArrayList<>();
+            labels.add("OpenStreetMap"); urls.add("https://www.openstreetmap.org/copyright");
+            if (!"offline".equals(mode)) { labels.add("OpenMapTiles"); urls.add("https://openmaptiles.org/terms/"); }
+            if (geoapifyCredit) { labels.add("Geoapify"); urls.add("https://www.geoapify.com/"); }
+            new android.app.AlertDialog.Builder(activity)
+                .setTitle(arabic ? "مصادر بيانات الخريطة والمسار" : "Map and route data credits")
+                .setItems(labels.toArray(new String[0]), (dialog, index) -> {
+                    try { activity.startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(urls.get(index)))); }
                     catch (android.content.ActivityNotFoundException ignored) {}
-                }).setNegativeButton(arabic ? "إغلاق" : "Close", null).show());
+                }).setNegativeButton(arabic ? "إغلاق" : "Close", null).show();
+        });
         credits.setPadding(dp(4), dp(2), dp(4), dp(2));
         credits.setBackgroundColor(0xe6152739);
         frame.addView(credits, new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.RIGHT));
@@ -497,6 +502,7 @@ final class TablohNavigationMap {
         offlineTheme = bounds.optBoolean("dark") ? "night" : "day";
         compact = bounds.optBoolean("compact");
         arabic = bounds.optBoolean("arabic");
+        geoapifyCredit = bounds.optBoolean("geoapifyCredit");
         showBuildings = !"offline".equals(nextMode) && bounds.optBoolean("showBuildings");
         updateBuildingsVisibility();
         String preferredStyle = bounds.optString("onlineStyle", "auto");
@@ -682,8 +688,8 @@ final class TablohNavigationMap {
     private void updateCredits() {
         boolean offline = "offline".equals(mode);
         String attribution = offline ? "© OpenStreetMap" : "© OpenStreetMap · © OpenMapTiles";
-        credits.setText(attribution);
-        credits.setVisibility(offline && EMPTY.equals(roads) && EMPTY.equals(route) && !offlineArchive().isFile() ? View.GONE : View.VISIBLE);
+        credits.setText(attribution + (geoapifyCredit ? " · Powered by Geoapify" : ""));
+        credits.setVisibility(!geoapifyCredit && offline && EMPTY.equals(roads) && EMPTY.equals(route) && !offlineArchive().isFile() ? View.GONE : View.VISIBLE);
     }
 
     private static LatLng point(JSObject data) {
