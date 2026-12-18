@@ -1270,8 +1270,9 @@
   const mapStyles={auto:say('حسب مظهر التطبيق','Match app appearance'),positron:'Positron',bright:'Bright',liberty:'Liberty',dark:'Dark',fiord:'Fiord'};
   let preferredMapStyle='auto';
   try{const saved=root.localStorage?.getItem(mapStyleKey);if(Object.hasOwn(mapStyles,saved))preferredMapStyle=saved}catch{}
-  const defaultRenderer=supportsNativeRenderer?'maplibre':'leaflet';
-  let preferredRenderer=defaultRenderer;
+  // Safe start on Android: a persisted MapLibre preference is not permission
+  // to create a native map on cockpit entry. Manual activation is session-only.
+  let preferredRenderer='leaflet',sessionRenderer='leaflet';
   try{
    const saved=root.localStorage?.getItem(rendererKey);
    if(saved==='leaflet'||saved==='maplibre'&&supportsNativeRenderer)preferredRenderer=saved;
@@ -1284,7 +1285,7 @@
    // The eye is exclusively a card display control. A legacy directions
    // panel left open by a launcher action must not claim the renderer.
    if(panel.open&&!panel.classList.contains('tabloh-map-expanded'))panel.open=false;
-   if(on&&supportsNativeRenderer&&preferredRenderer==='maplibre'&&!enabled&&!enable())return;
+   if(on&&supportsNativeRenderer&&sessionRenderer==='maplibre'&&!enabled&&!enable())return;
    liveCard=on;
    root.TablohCockpitV4?.setDriveLive(liveCard&&!nativeSelected&&!savedRouteOnly);
    doc.dispatchEvent(new CustomEvent('tabloh-drive-live-card-state',{detail:liveCard}));
@@ -1326,7 +1327,7 @@
    };
    const hint=doc.createElement('small');hint.setAttribute('role','status');
    function choose(value){
-    if(!safe()||value===preferredRenderer)return;
+    if(!safe()||(value===sessionRenderer&&value===preferredRenderer))return;
     if(guiding||requesting){
      hint.textContent=say('التبديل متاح بعد انتهاء حساب المسار أو إيقاف التوجيه.','Switch after calculating the route or stopping guidance.');
      return;
@@ -1334,17 +1335,19 @@
     try{root.localStorage.setItem(rendererKey,value)}catch{
      hint.textContent=say('تعذر حفظ الاختيار.','Could not save the selection.');return;
     }
-    preferredRenderer=value;
-    if(map)switchRenderer();
+    const changed=value!==sessionRenderer;
+    preferredRenderer=sessionRenderer=value;
+    if(map&&changed)switchRenderer();
     refreshRendererChoice();
    }
    const leafletChoice=button(labels.leaflet,()=>choose('leaflet'),choices);
    const maplibreChoice=button(labels.maplibre,()=>choose('maplibre'),choices);
    refreshRendererChoice=()=>{
-    leafletChoice.setAttribute('aria-pressed',String(preferredRenderer==='leaflet'));
-    maplibreChoice.setAttribute('aria-pressed',String(preferredRenderer==='maplibre'));
+    leafletChoice.setAttribute('aria-pressed',String(sessionRenderer==='leaflet'));
+    maplibreChoice.setAttribute('aria-pressed',String(sessionRenderer==='maplibre'));
     hint.textContent=(map?say('العارض الحالي: ','Current renderer: '):say('العارض المختار: ','Selected renderer: '))+
-     labels[map?(nativeSelected?'maplibre':'leaflet'):preferredRenderer];
+     labels[map?(nativeSelected?'maplibre':'leaflet'):sessionRenderer]+
+     (sessionRenderer==='leaflet'?say(' · شغّل MapLibre يدويًا والسيارة متوقفة لهذه الجلسة.',' · Enable MapLibre manually while parked for this session.'):'');
    };
    const refreshChoice=refreshRendererChoice;
    const styleOptions=doc.createElement('label');
@@ -1363,7 +1366,7 @@
     preferredMapStyle=value;resizeMap();
    });
    styleOptions.append(stylePicker);choices.append(styleOptions);
-   refreshRendererChoice=()=>{refreshChoice();styleOptions.hidden=preferredRenderer!=='maplibre';stylePicker.value=preferredMapStyle};
+   refreshRendererChoice=()=>{refreshChoice();styleOptions.hidden=sessionRenderer!=='maplibre';stylePicker.value=preferredMapStyle};
    choices.append(hint);parent.prepend(choices);refreshRendererChoice();
    settingsDialog.addEventListener('tabloh-nav-settings-opened',refreshRendererChoice);
   }
@@ -2901,7 +2904,7 @@
   const headingUI=doc.body.dataset.runtime==='drive'?root.TablohMapHeading:null;
   function initMap(view){
    if(map)return;
-   nativeSelected=supportsNativeRenderer&&preferredRenderer==='maplibre';
+   nativeSelected=supportsNativeRenderer&&sessionRenderer==='maplibre';
    if(nativeSelected){
     map=nativeMap=showNativeMap(view);
     panel.classList.add('tabloh-native-navigation');

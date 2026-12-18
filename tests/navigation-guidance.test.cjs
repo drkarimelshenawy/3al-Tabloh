@@ -468,11 +468,11 @@ test('off-route without internet can reroute on a real local graph covering the 
  assert.equal(a.requests(),0,'no online routing or rerouting when the graph covers it');
 });
 
-test('renderer choice defaults to MapLibre, preserves a Leaflet choice, and shares configured Valhalla',async()=>{
+test('Android safe-start opens Leaflet until explicit MapLibre, preserves the saved choice, and shares Valhalla',async()=>{
  const config={renderer:true,routing:{valhallaEndpoint:'https://qa-routing.example.test/route'}};
  const initial=await ui(null,false,config);
- assert.equal(initial.button('MapLibre (vector rendering)').getAttribute('aria-pressed'),'true');
- await initial.press('Leaflet (raster tiles)');
+ assert.equal(initial.button('Leaflet (raster tiles)').getAttribute('aria-pressed'),'true');
+ await initial.press('MapLibre (vector rendering)');
  const leaflet=await ui(null,false,{...config,preferences:initial.preferences});
  assert.equal(leaflet.button('Leaflet (raster tiles)').getAttribute('aria-pressed'),'true');
  await leaflet.press('Choose on map');
@@ -482,7 +482,8 @@ test('renderer choice defaults to MapLibre, preserves a Leaflet choice, and shar
  assert.equal(leaflet.bridgeCalls.length,0);
  await leaflet.press('Stop guidance');
  const native=await ui(null,false,config);
- assert.equal(native.button('MapLibre (vector rendering)').getAttribute('aria-pressed'),'true');
+ assert.equal(native.button('Leaflet (raster tiles)').getAttribute('aria-pressed'),'true');
+ await native.press('MapLibre (vector rendering)');
  await native.openFromCard();
  native.typeDestination('12 El Geish Street Damanhur');await native.press('Search destination');
  await native.press('Train station · El Geish Street 12 · Damanhur · Egypt');
@@ -815,6 +816,7 @@ test('invalid catalogue data retries to a real listed package without starting a
 
 test('Geoapify route on the actual native navigation entry receives attribution and the preview continues when the network drops',async()=>{
  const a=await ui(null,false,{renderer:true,routing:{geoapifyEndpoint:'https://qa-routing.example.test/route'}});
+ await a.press('MapLibre (vector rendering)');
  await a.openFromCard();
  a.choose(coords.at(-1));await a.press('Preview route');await a.fix(point(0));
  assert.equal(a.latest().phase,'preview');assert.equal(a.latest().provider,'geoapify');
