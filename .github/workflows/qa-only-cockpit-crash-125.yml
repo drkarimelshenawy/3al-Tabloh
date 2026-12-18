@@ -33,24 +33,32 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/releases/assets/$asset" -H 'Accept: application/octet-stream' > "$RUNNER_TEMP/signed-125.apk"
           printf '%s  %s\n' "$expected" "$RUNNER_TEMP/signed-125.apk" | sha256sum -c
           echo "Verified signed APK 1.2.5 against the owner's exact SHA-256."
-      - name: Start dedicated Android 15 emulator
+      - name: Boot Android 15, install the verified APK and open both modes
         run: |
           set -euo pipefail
           sdk="$ANDROID_HOME/cmdline-tools/latest/bin"
-          printf '%s\n' "$ANDROID_HOME/emulator" "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+          export ANDROID_SERIAL=emulator-5554
+          export ANDROID_USER_HOME="$RUNNER_TEMP/tabloh-android"
+          export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules >/dev/null
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
           image='system-images;android-35;google_apis;x86_64'
           "$sdk/sdkmanager" emulator platform-tools "$image"
-          "$ANDROID_HOME/emulator/emulator" -accel-check
-          printf 'no\n' | "$sdk/avdmanager" create avd --force --name tabloh-qa --package "$image" --device pixel_5
-          nohup "$ANDROID_HOME/emulator/emulator" @tabloh-qa -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -feature -Vulkan -memory 3072 > "$RUNNER_TEMP/emulator.log" 2>&1 </dev/null &
-          echo 'ANDROID_SERIAL=emulator-5554' >> "$GITHUB_ENV"
-      - name: Exercise Drive Mode and AutoHome on installed APK
-        run: |
-          set -euo pipefail
-          timeout 220 bash -c 'until [[ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" == 1 ]]; do sleep 3; done' || { tail -60 "$RUNNER_TEMP/emulator.log"; exit 1; }
+          emulator -accel-check
+          printf 'no\n' | "$sdk/avdmanager" create avd --force --name tabloh-qa --package "$image" --path "$ANDROID_AVD_HOME/tabloh-qa.avd" --device pixel_5
+          test -s "$ANDROID_AVD_HOME/tabloh-qa.ini" || { echo "::error::AVD descriptor was not created"; ls -la "$ANDROID_AVD_HOME"; exit 1; }
+          test -s "$ANDROID_AVD_HOME/tabloh-qa.avd/config.ini" || { echo "::error::AVD configuration was not created"; exit 1; }
+          emulator -list-avds | grep -Fx tabloh-qa || { echo "::error::Emulator and AVD manager disagree on AVD location"; exit 1; }
+          emulator @tabloh-qa -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -feature -Vulkan -memory 3072 > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          emu_pid=$!
+          trap 'kill "$emu_pid" 2>/dev/null || true' EXIT
+          timeout 245 bash -c 'until [[ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" == 1 ]]; do kill -0 "$1" || exit 1; sleep 3; done' _ "$emu_pid" || { tail -80 "$RUNNER_TEMP/emulator.log"; exit 1; }
+          [[ "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" == 1 ]]
+          echo "Android booted; installing the verified APK."
           adb shell input keyevent 82
           adb install "$RUNNER_TEMP/signed-125.apk"
           pkg=com.altabloh.app
@@ -82,6 +90,7 @@ jobs:
               fi
               echo "$mode retained foreground without an app crash"
             fi
+            adb shell dumpsys activity exit-info "$pkg" | head -70 || true
             echo "::endgroup::"
           done
           exit "$failure"
