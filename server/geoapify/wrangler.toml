@@ -1,6 +1,8 @@
 name = "tabloh-geoapify-routing"
 main = "worker.mjs"
 compatibility_date = "2025-04-07"
+# Required at this compatibility date before a fetch using redirect: "error".
+compatibility_flags = ["fetch_redirect_error"]
 workers_dev = true
 preview_urls = false
 
