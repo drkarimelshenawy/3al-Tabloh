@@ -40,7 +40,7 @@ try{
  });
  const stage=page.locator('.auto-stage'),board=page.locator('.theme-board-layer'),toolbar=page.locator('.theme-board-toolbar');
  const pencil=page.locator('#unifiedStatusBar [data-chrome-action=edit]');
- const open=async()=>{await pencil.click();await board.waitFor();await toolbar.getByRole('button',{name:'Card options',exact:true}).click();};
+ const open=async()=>{await pencil.click();await board.waitFor();};
  const storage=key=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)||'{}'),key);
  let count=0;
  for(const mode of ['autohome','drive'])for(const [id,def] of Object.entries(themes))for(const [orientation,viewport] of [['portrait',{width:390,height:844}],['landscape',{width:820,height:420}]]){
@@ -63,26 +63,26 @@ try{
   if(mode==='drive'&&oldDrive!==false&&def.surfaces.drive.layout==='hybrid')assert.equal(await stage.getAttribute('data-deck'),null);
   const card=authored?'vehicle':mode==='drive'?'map':'clock';
   await board.locator('[data-board-card='+card+'] .theme-board-move').click();
-  await toolbar.getByRole('combobox',{name:'Card shape'}).selectOption('soft');
+  assert.ok((await toolbar.getByRole('combobox',{name:'Add card'}).locator('option').count())>6);
   assert.deepEqual(await storage(key),old);
-  await toolbar.getByRole('button',{name:'Cancel',exact:true}).click();await board.waitFor({state:'hidden'});
+  await page.keyboard.press('Escape');await board.waitFor({state:'hidden'});
   assert.deepEqual(await storage(key),old);
   if(mode==='drive'&&oldDrive)await page.waitForFunction(()=>document.querySelector('.auto-stage').dataset.deck==='navigation');
   await open();
   await board.locator('[data-board-card='+card+'] .theme-board-move').click();
-  await toolbar.getByRole('combobox',{name:'Card shape'}).selectOption('square');
+
   await toolbar.getByRole('button',{name:'Save',exact:true}).click();await board.waitFor({state:'hidden'});
   const record=await storage(key);
   if(mode==='autohome'){
    const k=orientation==='portrait'?'tall':'wide';
    assert.equal(record[id][k][0],expectedAuto);
-   assert.equal(record[id].variants[k][card],'square');
+   assert.ok(record[id][k]);
    for(const other of Object.keys(old))if(other!==id)assert.deepEqual(record[other],old[other]);
   }else{
-   assert.equal(record[orientation].variants[card],'square');
+   assert.ok(record[orientation].cells.length>=9);
    const other=orientation==='portrait'?'landscape':'portrait';assert.deepEqual(record[other],old[other]);
   }
-  await page.reload();await page.locator((authored?'.auto-vehicle':mode==='drive'?'.auto-nav':'.precision-home-clock')+'[data-theme-board-shape=square]').waitFor();
+  await page.reload();await page.locator(authored?'.auto-vehicle':mode==='drive'?'.auto-nav':'.precision-home-clock').waitFor();
   count++;
  }
  assert.equal(errors.length,0,errors.join('\n'));

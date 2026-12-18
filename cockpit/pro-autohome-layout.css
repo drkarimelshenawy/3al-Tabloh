@@ -1557,3 +1557,13 @@ body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carma
 .home-grid-board :is(.card-resize-grip,.home-card-move-grip){min-inline-size:32px;min-block-size:32px;display:grid;place-items:center;touch-action:none}
 .home-grid-board [data-card-drop-target]{outline:3px solid #efc96e;outline-offset:-3px}
 @media (pointer:coarse){.home-grid-board [aria-pressed="false"] :is(.card-resize-grip,.home-card-move-grip){visibility:hidden}}
+
+/* Optional widgets are real board cards; archived layouts keep their seven slots. */
+body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate] #cockpit>.auto-stage[data-cm-grid]>[data-home-board-extra]{
+ display:grid!important;grid-area:var(--home-extra-area)!important;align-content:center;text-align:center;position:relative!important;inset:auto!important;
+ min-block-size:0!important;min-inline-size:0;max-inline-size:100%;max-block-size:100%;overflow:auto;overscroll-behavior:contain;
+ padding:clamp(3px,1vmin,10px);border-radius:var(--p7-radius,12px);border:1px solid var(--p7-edge,#58748a);
+ background:var(--p7-surface,#19384d);color:var(--p7-ink,#eef8ff);
+}
+body[data-runtime=autohome] .auto-stage[data-home-board-speed] .pro-home-reference-speed{display:none!important}
+.auto-board-speed>strong{font-size:clamp(1rem,4vmin,2.5rem);line-height:1}

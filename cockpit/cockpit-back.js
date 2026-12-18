@@ -65,7 +65,7 @@
   const parked = doc.querySelector('#parked-video-panel:not([hidden]) .parked-video-actions button:last-child');
   const panel = ordered([...doc.querySelectorAll(panelSelector)])[0];
   if (!panel && parked) { parked.click(); return 'cockpit-parked-video'; }
-  if (!panel) return null;
+  if (!panel) return root.TablohThemeBoard?.close?.()?'theme-board':null;
   const options = panel.querySelector('.tabloh-map-destination[aria-expanded="true"]');
   if (panel.classList.contains('tabloh-map-expanded') && panel.classList.contains('tabloh-map-show-options') && options) {
    options.click();

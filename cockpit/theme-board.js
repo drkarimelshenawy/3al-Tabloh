@@ -62,7 +62,7 @@ function refreshDensity(){
  const layout=root.TablohThemeDefinitions?.themes[appearance?.theme]?.surfaces[mode];
  const api=adapters.get(mode),wanted=new Map();
  if(layout&&api&&(mode==='drive'?root.TablohCockpitLayout?.getState?.()?.layout===layout.layout:appearance.layout===layout.layout)){
-  for(const card of layout.cards){const node=api.node(card.id);if(node)wanted.set(node,card.id);}
+  for(const card of root.TablohThemeDefinitions.catalogue(layout,mode)){const node=api.node(card.id);if(node)wanted.set(node,card.id);}
  }
  for(const node of resizeTargets)if(!wanted.has(node)){
   resizeTargets.delete(node);densityResize?.unobserve(node);
@@ -120,23 +120,28 @@ function geometry(s){
  s.toolbar.querySelector('.theme-board-card').textContent=title(s.selected);
  s.remove.disabled=s.protected.includes(s.selected)||s.frame.hidden.includes(s.selected);
  s.replace.disabled=s.remove.disabled||!s.frame.hidden.length;
- if(s.variant)s.variant.value=s.frame.variants?.[s.selected]||'theme';
- s.tone.value=s.frame.tones[s.selected]||'#8094a8';
+ s.undo.disabled=!s.history.length;
 }
 function refreshAdd(s){
- s.add.replaceChildren();
- const placeholder=make('option','',t('＋ إضافة كارت','＋ Add card'));placeholder.value='';s.add.append(placeholder);
- for(const id of s.frame.hidden){const option=make('option','',title(id));option.value=id;s.add.append(option);}
- s.add.disabled=!s.frame.hidden.length;
- s.replace.replaceChildren();
- const swapOption=make('option','',t('استبدال الكارت','Replace card'));swapOption.value='';s.replace.append(swapOption);
- for(const id of s.frame.hidden){const option=make('option','',title(id));option.value=id;s.replace.append(option);}
+ for(const [select,label] of [[s.add,t('إضافة','Add')],[s.replace,t('استبدال','Replace')]]){
+  select.replaceChildren();
+  const placeholder=make('option','',label);placeholder.value='';select.append(placeholder);
+  for(const id of s.slots){
+   const already=!s.frame.hidden.includes(id);
+   const option=make('option','',title(id)+(already?t(' · ظاهر',' · on board'):''));
+   option.value=id;option.disabled=already;select.append(option);
+  }
+ }
  s.replace.disabled=s.protected.includes(s.selected)||!s.frame.hidden.length;
 }
-function apply(s,next,{updateList=false}={}){
+function apply(s,next,{updateList=false,selected=s.selected,remember=true}={}){
  if(!next||!guarded(s))return false;
  if(!s.api.preview(next,s.scope)){close();return false;}
- s.frame=next;
+ if(remember&&JSON.stringify(next)!==JSON.stringify(s.frame)){
+  s.history.push({frame:copy(s.frame),selected:s.selected});
+  if(s.history.length>40)s.history.shift();
+ }
+ s.selected=selected;s.frame=next;
  geometry(s);if(updateList)refreshAdd(s);
  s.status.textContent='';
  return true;
@@ -236,11 +241,11 @@ function open(origin){
  if(!adapter)return false;
  const seed=adapter.begin();if(!seed)return false;
  const layout=root.TablohThemeDefinitions?.themes[seed.scope.theme]?.surfaces[mode];
- if(!layout||layout.cards.map(c=>c.id).join(',')!==seed.slots.join(','))return false;
+ if(!layout||root.TablohThemeDefinitions.catalogue(layout,mode).map(c=>c.id).join(',')!==seed.slots.join(','))return false;
  const api=adapter,layer=make('div','theme-board-layer'),toolbar=make('section','theme-board-toolbar');
  layer.setAttribute('role','group');layer.setAttribute('aria-label',t('لوحة الثيم','Theme board'));
  toolbar.setAttribute('aria-label',t('أدوات لوحة الثيم','Theme board controls'));
- const s={api,layer,toolbar,origin,scope:seed.scope,frame:seed.frame,slots:seed.slots,protected:seed.protected||['map'],selected:seed.slots.find(id=>!seed.frame.hidden.includes(id)),boxes:new Map(),inert:new Map()};
+ const s={api,layer,toolbar,origin,scope:seed.scope,frame:seed.frame,slots:seed.slots,protected:seed.protected||['map'],selected:seed.slots.find(id=>!seed.frame.hidden.includes(id)),boxes:new Map(),inert:new Map(),history:[]};
  if(!s.selected)return false;
  s.dropTarget=make('div','theme-board-drop-target');s.dropTarget.hidden=true;s.dropTarget.setAttribute('aria-hidden','true');
  s.ghost=make('div','theme-board-drag-ghost');s.ghost.hidden=true;s.ghost.setAttribute('aria-hidden','true');
@@ -248,7 +253,7 @@ function open(origin){
  s.status=make('p','theme-board-status');s.status.setAttribute('role','status');
  s.add=make('select');s.add.setAttribute('aria-label',t('إضافة كارت','Add card'));
  s.add.onchange=()=>{if(!guarded(s))return;const id=s.add.value;if(!id)return;const next=show(s.frame,s.slots,id,s.api.valid);
-  if(next){s.selected=id;apply(s,next,{updateList:true});}
+  if(next){apply(s,next,{updateList:true,selected:id});}
   else{s.status.textContent=t('صغّر أو اخفِ كارت الأول عشان تفضّي مكان.','Resize or hide a card to make room first.');s.add.value='';}
  };
  s.replace=make('select');s.replace.setAttribute('aria-label',t('استبدال الكارت المختار','Replace selected card'));
@@ -257,44 +262,32 @@ function open(origin){
   const id=s.replace.value,i=s.slots.indexOf(s.selected),j=s.slots.indexOf(id);
   if(i<0||j<0||!s.frame.hidden.includes(id))return;
   const next=copy(s.frame);next.cells[j]=next.cells[i];next.hidden=next.hidden.filter(x=>x!==id).concat(s.selected);
-  if(s.api.valid(next)){s.selected=id;apply(s,next,{updateList:true});}
+  if(s.api.valid(next)){apply(s,next,{updateList:true,selected:id});}
   else{s.replace.value='';s.status.textContent=t('المقاس الحالي مش مناسب للكارت الجديد.','The new card does not fit this space.');}
  };
- if(s.api.shapes){
-  s.variant=make('select');s.variant.setAttribute('aria-label',t('شكل الكارت','Card shape'));
-  for(const [id,a,b] of [['theme','شكل الثيم','Theme shape'],['soft','حواف دائرية','Rounded'],['square','حواف مستقيمة','Square']]){
-   const o=make('option','',t(a,b));o.value=id;s.variant.append(o);
-  }
-  s.variant.onchange=()=>{if(!guarded(s))return;const next=copy(s.frame);if(s.variant.value==='theme')delete next.variants[s.selected];else next.variants[s.selected]=s.variant.value;apply(s,next);};
- }
- s.remove=button(t('إخفاء الكارت','Hide card'),()=>{
+ s.remove=button(t('إزالة','Remove'),()=>{
   if(!guarded(s)||s.protected.includes(s.selected))return;
   const next=copy(s.frame);next.hidden.push(s.selected);
-  s.selected=s.slots.find(id=>!next.hidden.includes(id));apply(s,next,{updateList:true});
+  apply(s,next,{updateList:true,selected:s.slots.find(id=>!next.hidden.includes(id))});
  });
- s.tone=make('input');s.tone.type='color';s.tone.setAttribute('aria-label',t('لون الكارت','Card color'));
- s.tone.onchange=()=>{if(!guarded(s))return;const next=copy(s.frame);next.tones[s.selected]=s.tone.value;apply(s,next);};
- const resetTone=button(t('لون الثيم','Theme color'),()=>{if(!guarded(s))return;const next=copy(s.frame);delete next.tones[s.selected];apply(s,next);});
+ s.remove.setAttribute('aria-label',t('إزالة الكارت','Remove card'));
+ s.undo=button(t('تراجع','Undo'),()=>{
+  if(!guarded(s)||!s.history.length)return;
+  clearDrag(s);
+  const previous=s.history.pop();
+  apply(s,previous.frame,{selected:previous.selected,updateList:true,remember:false});
+ });
  const save=button(t('حفظ','Save'),()=>{
   if(!guarded(s))return;
   if(s.api.save(s.frame,s.scope))close({saved:true});
   else s.status.textContent=t('تعذّر حفظ اللوحة.','Could not save the board.');
  });
  const definition=root.TablohThemeDefinitions.themes[seed.scope.theme];
- const row=make('div','theme-board-toolbar-row'),tools=make('div','theme-board-tools');
- tools.id='theme-board-card-tools';tools.hidden=true;
- const more=button(t('خيارات الكارت','Card options'),()=>{
-  if(!guarded(s))return;
-  clearDrag(s);tools.hidden=!tools.hidden;
-  more.setAttribute('aria-expanded',String(!tools.hidden));
-  geometry(s);
- });
- more.setAttribute('aria-controls',tools.id);more.setAttribute('aria-expanded','false');
+ const row=make('div','theme-board-toolbar-row');
  const label=make('div','theme-board-toolbar-label');
  label.append(make('span','theme-board-id',t(definition.title.ar,definition.title.en)+' · '+(mode==='drive'?'Drive Mode':'AutoHome')),make('strong','theme-board-card'));
- row.append(label,more,button(t('إلغاء','Cancel'),()=>close()),save);
- tools.append(s.add,s.replace,s.remove,s.tone,resetTone,...(s.variant?[s.variant]:[]));
- toolbar.append(row,tools,s.status);
+ row.append(label,s.add,s.replace,s.remove,s.undo,save);
+ toolbar.append(row,s.status);
  for(const id of s.slots){
   const box=make('div','theme-board-box');box.dataset.boardCard=id;
   const move=button('✥ '+title(id),()=>{});move.className='theme-board-move';
@@ -310,7 +303,7 @@ function open(origin){
  // The editor replaces the app dock with an in-flow row. The board and its
  // handles resize together above the controls, so neither can be covered.
  api.stage.append(layer);api.stage.after(toolbar);
- if(!apply(s,s.frame,{updateList:true}))return false;
+ if(!apply(s,s.frame,{updateList:true,remember:false}))return false;
  if(root.ResizeObserver){s.observer=new root.ResizeObserver(()=>geometry(s));s.observer.observe(api.stage);}
  s.timer=root.setInterval(()=>guarded(s),250);
  layer.querySelector('[data-selected=true] button')?.focus({preventScroll:true});
@@ -322,5 +315,5 @@ for(const ev of ['tabloh-speed-reading','tabloh-speed','tabloh-drive-navigation-
  root.addEventListener(ev,()=>{root.queueMicrotask(()=>{if(session)geometry(session);});});
 d.addEventListener('tabloh-p7-appearance-changed',()=>{if(session)guarded(session);});
 root.addEventListener('pagehide',()=>close({focus:false}));
-root.TablohThemeBoard=Object.freeze({open,register});
+root.TablohThemeBoard=Object.freeze({open,register,close:()=>{if(!session)return false;close();return true;}});
 })(globalThis);

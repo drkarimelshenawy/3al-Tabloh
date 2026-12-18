@@ -11,7 +11,8 @@ let stage,draft=null,published=null,queued=false,observer,work,boardOwnsDeck=fal
 const saved=new Map();
 const activeTheme=()=>root.TablohAppearanceRuntime?.current('drive')?.appearance.theme;
 const definition=(id=activeTheme())=>Object.hasOwn(root.TablohThemeDefinitions?.themes||{},id)?root.TablohThemeDefinitions.themes[id].surfaces.drive:null;
-const slotsFor=id=>definition(id)?.cards.map(c=>c.id)||[];
+const slotsFor=id=>root.TablohThemeDefinitions?.catalogue(definition(id),'drive').map(c=>c.id)||[];
+const extraCells=(cells,ids)=>cells.concat(ids.map(()=>'2/2/5/5'));
 const scopeNow=()=>({theme:activeTheme(),mode:root.matchMedia('(orientation:landscape)').matches?'landscape':'portrait'});
 const engine=()=>root.TablohCockpitLayout;
 const matches=()=>{const config=definition();return d.body.dataset.runtime==='drive'&&!!config&&engine()?.getState()?.layout===config.layout;};
@@ -38,7 +39,13 @@ function getSaved(id){
  if(!saved.has(id)){
   const settings={};
   try{const raw=JSON.parse(root.localStorage.getItem(key(id))||'{}');
-   for(const mode of ['portrait','landscape'])if(valid(raw[mode],id))settings[mode]=copy(raw[mode]);
+   for(const mode of ['portrait','landscape']){
+    let frame=raw[mode];
+    const known=definition(id)?.cards.length,extra=slotsFor(id).slice(known);
+    if(extra.length&&frame?.cells?.length===known&&Array.isArray(frame.hidden))
+     frame={...frame,cells:extraCells(frame.cells,extra),hidden:frame.hidden.concat(extra)};
+    if(valid(frame,id))settings[mode]=copy(frame);
+   }
   }catch{}
   saved.set(id,settings);
  }
@@ -97,7 +104,7 @@ function sync(){
   const node=select(id);if(!node)continue;current.add(node);
   node.dataset.driveBoardCard=id;
   node.toggleAttribute('data-drive-board-hidden',frame.hidden.includes(id));
-  node.dataset.themeBoardShape=frame.variants?.[id]||definition().cards[index].variant;
+  node.dataset.themeBoardShape=frame.variants?.[id]||definition().cards[index]?.variant||'theme';
   own(node,'grid-area',frame.cells[index]);
   node.toggleAttribute('data-drive-board-tone',!!frame.tones?.[id]);
   if(frame.tones?.[id])own(node,'--custom-card-tone',frame.tones[id]);
@@ -118,7 +125,7 @@ function baseline(mode){
  const slots=slotsFor();
  const state=engine().getState(undefined,mode);
  const preset=definition().presets[mode];
- const explicit=preset.cells;
+ const extra=slots.slice(definition().cards.length),explicit=extraCells(preset.cells,extra);
  const colors=Object.fromEntries(Object.entries(state.colors||{}).flatMap(([id,v])=>{const mapped=id==='navigation'?'map':id;return slots.includes(mapped)?[[mapped,v]]:[]}));
  const r=stage.getBoundingClientRect();
  const frame={cells:explicit.slice(),hidden:[],tones:colors,variants:{}};
@@ -134,7 +141,7 @@ function baseline(mode){
   }
  }
  if(valid(frame))return frame;
- const fixed={cells:explicit,hidden:preset.hidden.concat(state.cards?.obd?[]:['obd']),tones:colors,variants:{}};
+ const fixed={cells:explicit,hidden:preset.hidden.concat(extra,state.cards?.obd?[]:['obd']),tones:colors,variants:{}};
  return valid(fixed)?fixed:null;
 }
 function mount(){

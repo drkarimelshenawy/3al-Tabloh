@@ -4,11 +4,11 @@
 const item=(ar,en,modes)=>Object.freeze({ar,en,modes:Object.freeze(modes),variants:Object.freeze(['theme','soft','square'])});
 const both=['autohome','drive'];
 const cards=Object.freeze({
- map:item('الخريطة','Map',both),speed:item('عداد السرعة','Speedometer',['drive']),
- trip:item('الرحلة','Trip',['drive']),obd:item('الفحص','Vehicle readings',['drive']),
+ map:item('الخريطة','Map',both),speed:item('عداد السرعة','Speedometer',both),
+ trip:item('الرحلة','Trip',both),obd:item('الفحص','Vehicle readings',both),
  media:item('الموسيقى','Music',both),prayer:item('الصلاة','Prayer',both),weather:item('الطقس','Weather',both),
  vehicle:item('المركبة','Vehicle',both),clock:item('الساعة','Clock',['autohome']),apps:item('الاختصارات','Shortcuts',['autohome']),
- maintenance:item('الصيانة','Maintenance',['drive'])
+ maintenance:item('الصيانة','Maintenance',both)
 });
 const backdrops=['theme','solid','gradient','local-photo'];
 const geometry=Object.freeze({columns:12,rows:12});
@@ -109,7 +109,12 @@ const sirocco=define({id:'sirocco',title:{ar:'سيروكو',en:'Sirocco'},
  surfaces:{autohome:{layout:'carmate',cards:refs('clock','weather','prayer','vehicle','map','media','apps'),presets:{landscape:{source:'authored',cells:["2/2/5/5","9/7/13/10","9/10/13/13","1/1/9/8","1/8/9/13","9/1/13/7","2/2/5/5"],hidden:["clock","apps"]},portrait:{source:'authored',cells:["2/2/5/5","11/1/13/7","11/7/13/13","1/1/5/13","5/1/9/13","9/1/11/13","2/2/5/5"],hidden:["clock","apps"]}}},
   drive:{layout:'hybrid',cards:refs('map','speed','trip','obd','media','maintenance','prayer','weather','vehicle'),presets:{landscape:{source:'authored',cells:["1/1/13/8","1/8/7/13","11/8/13/13","2/2/5/5","2/2/5/5","2/2/5/5","2/2/5/5","2/2/5/5","7/8/11/13"],hidden:["obd","media","maintenance","prayer","weather"]},portrait:{source:'authored',cells:["1/1/8/13","8/1/11/7","11/1/13/13","2/2/5/5","2/2/5/5","2/2/5/5","2/2/5/5","2/2/5/5","8/7/11/13"],hidden:["obd","media","maintenance","prayer","weather"]}}}
  }});
-const api=Object.freeze({cards,define,themes:Object.freeze({obsidian,'silver-light':silver,'titanium-metal':titanium,crystal,'egyptian-gt':egyptian,sirocco})});
+const additional=Object.freeze({autohome:Object.freeze(['speed','trip','obd','maintenance']),drive:Object.freeze(['vehicle'])});
+function catalogue(surface,mode){
+ const base=surface?.cards||[],extras=additional[mode]||[];
+ return [...base,...refs(...extras.filter(id=>!base.some(c=>c.id===id)))];
+}
+const api=Object.freeze({cards,define,catalogue,additional,themes:Object.freeze({obsidian,'silver-light':silver,'titanium-metal':titanium,crystal,'egyptian-gt':egyptian,sirocco})});
 if(typeof module==='object'&&module.exports)module.exports=api;
 if(root.document)root.TablohThemeDefinitions=api;
 })(globalThis);
