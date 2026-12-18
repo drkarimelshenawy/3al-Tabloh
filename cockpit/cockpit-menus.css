@@ -257,7 +257,7 @@ body.precision-ui[data-runtime] .smart-media-dialog>.precision-pref-open{margin:
 }
 .precision-ui[data-runtime] #driveAppsPanel .drive-app-toolbar .drive-app-icon-action,
 .precision-ui[data-runtime] #driveAppsPanel .runtime-menu-header>.runtime-close{width:44px;min-width:44px;min-block-size:44px}
-.precision-ui[data-runtime] #driveAppsPanel :is(.drive-app-options,.drive-app-pages)[hidden]{display:none}
+.precision-ui[data-runtime] #driveAppsPanel .drive-app-options[hidden]{display:none}
 .precision-ui[data-runtime] #driveAppsPanel .drive-app-options{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
 .precision-ui[data-runtime] #driveAppsPanel .drive-apps-inner>.precision-fav-edit{display:none!important}
 .precision-ui[data-runtime] #driveAppsPanel .drive-app-options>.precision-fav-edit{inline-size:auto;min-inline-size:0;grid-column:auto;margin:0}
@@ -284,16 +284,6 @@ body.precision-ui[data-runtime] .smart-media-dialog>.precision-pref-open{margin:
  display:none;position:absolute;inset-inline-end:0;inset-block-start:0;width:44px;min-height:44px;padding:0;
 }
 .precision-ui[data-runtime] #driveAppsPanel[data-managing-apps=true] .drive-app-item-options{display:grid;place-items:center}
-.precision-ui[data-runtime] #driveAppsPanel .drive-app-pages{display:flex;justify-content:center;gap:3px;align-items:center;margin:-4px 0 0}
-.precision-ui[data-runtime] #driveAppsPanel .drive-app-pages button{
- display:grid;place-items:center;inline-size:30px;min-block-size:32px;padding:0;border:0;box-shadow:none;background:none;
-}
-.precision-ui[data-runtime] #driveAppsPanel .drive-page-dot::before{
- content:"";inline-size:7px;block-size:7px;border-radius:50%;box-shadow:inset 0 0 0 1px currentColor;opacity:.66;
-}
-.precision-ui[data-runtime] #driveAppsPanel .drive-page-dot[aria-current]::before{
- background:var(--cm-accent,var(--gold,#eac995));opacity:1
-}
 .precision-ui[data-runtime] .drive-app-context[open]{
  position:fixed;inset:auto;top:var(--drawer-context-top,8px);left:var(--drawer-context-inline,10px);margin:0;
  width:min(280px,calc(100vw - 20px));max-block-size:calc(100dvb - 16px);padding:7px 9px;
@@ -334,3 +324,62 @@ body.precision-ui[data-runtime] #gpsPanel.runtime-menu>details>summary{min-block
 body.precision-ui[data-runtime] #gpsPanel.runtime-menu>details{border:1px solid var(--cm-line,var(--line));border-radius:10px}
 body.precision-ui[data-runtime] #gpsPanel.runtime-menu>label input[type=checkbox]{flex:none;inline-size:24px;block-size:24px;margin:0}
 @media(orientation:landscape){body.precision-ui[data-runtime] .automotive>#gpsPanel.runtime-menu[open]{inline-size:min(calc(100% - 16px),620px)}}
+
+/* The search and pinned strip stay put; only the device catalog scrolls. */
+body.precision-ui[data-runtime] .automotive>#driveAppsPanel.runtime-menu[open]{
+ display:flex;flex-direction:column;overflow:clip;min-block-size:0;margin-block:0;inset-block-start:max(8px,env(safe-area-inset-top));
+ --drawer-cap:min(740px,calc(100dvb - max(8px,env(safe-area-inset-top)) - max(8px,env(safe-area-inset-bottom))));
+ max-block-size:var(--drawer-cap);
+ padding-block-end:clamp(6px,1.5dvb,13px);
+}
+body.precision-ui[data-runtime] #driveAppsPanel>.runtime-menu-header{
+ display:flex;flex:none;align-items:center;position:static;min-block-size:44px;
+}
+body.precision-ui[data-runtime] #driveAppsPanel>.runtime-menu-header>h2{
+ flex:1 1 auto;position:static;inline-size:auto;block-size:auto;clip-path:none;
+}
+body.precision-ui[data-runtime] #driveAppsPanel>.drive-apps-inner{
+ display:flex;flex-direction:column;min-height:0;max-block-size:calc(var(--drawer-cap) - 67px);overflow:hidden;gap:clamp(3px,1.2dvb,8px);
+}
+body.precision-ui[data-runtime] #driveAppsPanel .drive-app-query{
+ display:flex;flex:none;gap:5px;flex-wrap:wrap;
+}
+body.precision-ui[data-runtime] #driveAppsPanel .drive-app-query>[hidden],
+body.precision-ui[data-runtime] #driveAppsPanel :is(.drive-app-pins,.drive-app-scroll,.drive-app-toolbar button)[hidden]{display:none}
+body.precision-ui[data-runtime] #driveAppsPanel .drive-app-search-field{
+ position:relative;display:flex;align-items:center;flex:1 1 180px;min-inline-size:0;
+}
+body.precision-ui[data-runtime] #driveAppsPanel .drive-app-search-field>span{
+ position:absolute;inset-inline-start:12px;color:var(--cm-muted,var(--text));display:grid;pointer-events:none;
+}
+body.precision-ui[data-runtime] #driveAppsPanel .drive-app-search-field>input{
+ margin:0;inline-size:100%;min-inline-size:0;block-size:44px;min-block-size:44px;
+ padding:4px 10px;padding-inline-start:38px;text-align:start;font-size:16px;
+}
+body.precision-ui[data-runtime] #driveAppsPanel .drive-app-query>select{
+ margin:0;flex:1 1 150px;min-block-size:44px;min-inline-size:0;
+}
+body.precision-ui[data-runtime] #driveAppsPanel .drive-app-pins{
+ flex:none;padding-block:1px 4px;border-block-end:1px solid color-mix(in srgb,var(--cm-line,var(--text)) 50%,transparent);
+}
+body.precision-ui[data-runtime] #driveAppsPanel .drive-app-pins>h3{
+ margin:0 3px 1px;color:var(--cm-accent,var(--text));font-size:clamp(11px,2.35vi,14px);line-height:1.25;
+}
+body.precision-ui[data-runtime] #driveAppsPanel .drive-app-pin-grid{
+ display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;
+}
+body.precision-ui[data-runtime] #driveAppsPanel .drive-app-scroll{
+ flex:1 1 auto;min-block-size:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;
+ overscroll-behavior:contain;touch-action:pan-y;scroll-padding-block:4px;
+}
+body.precision-ui[data-runtime] #driveAppsPanel .drive-app-scroll:focus-visible{outline-offset:-2px}
+body.precision-ui[data-runtime] #driveAppsPanel .drive-app-sentinel{block-size:1px}
+body.precision-ui[data-runtime] #driveAppsPanel[data-managing-apps] .drive-app-button{
+ min-block-size:clamp(56px,15dvb,77px);padding-block:3px;gap:3px;
+}
+body.precision-ui[data-runtime] #driveAppsPanel[data-managing-apps] .drive-app-symbol{
+ inline-size:clamp(29px,8.5dvb,45px);block-size:clamp(29px,8.5dvb,45px);
+}
+body.precision-ui[data-runtime] #driveAppsPanel[data-managing-apps=true] .drive-app-options{
+ max-block-size:clamp(48px,25dvb,140px);overflow:auto;flex:none;overscroll-behavior:contain;
+}

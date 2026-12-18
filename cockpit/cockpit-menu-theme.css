@@ -79,7 +79,7 @@ body.sovereign-ui.precision-ui[data-runtime] #driveAppsPanel .drive-app-symbol{
  background:color-mix(in srgb,var(--cm-control) 70%,var(--cm-accent));border:0;box-shadow:none;
 }
 body.sovereign-ui.precision-ui[data-runtime] #driveAppsPanel .drive-app-symbol:has(.drive-app-icon){background:transparent}
-body.sovereign-ui.precision-ui[data-runtime] #driveAppsPanel :is(.drive-app-item-options,.drive-app-pages button){
+body.sovereign-ui.precision-ui[data-runtime] #driveAppsPanel .drive-app-item-options{
  background:transparent;border:0;color:var(--cm-accent);box-shadow:none;
 }
 body.sovereign-ui.precision-ui[data-runtime] .drive-app-context::backdrop{background:#0002}
@@ -107,9 +107,6 @@ body.sovereign-ui.precision-ui[data-runtime][data-p7-theme]{
 }
 body.sovereign-ui.precision-ui[data-runtime] :is(.automotive>details.runtime-menu[open]:not(.tabloh-map-expanded),.precision-action-dialog,.smart-media-dialog){
  border-radius:16px;
-}
-body.sovereign-ui.precision-ui[data-runtime] #driveAppsPanel .drive-app-button{
- border:1px solid var(--cm-line);border-radius:12px;background:var(--cm-control);
 }
 body.sovereign-ui.precision-ui[data-runtime] #driveAppsPanel .drive-app-button:focus-visible{
  outline:2px solid var(--cm-accent);outline-offset:2px;

@@ -552,18 +552,19 @@ test('inline offline offer dismisses once per route and progress moves to settin
  assert.equal(a.latest().phase,'guidance');
  assert.equal(a.downloads.length,2);
 });
-test('unpublished and uncovered routes have a dismissible notice but no download action',async()=>{
+test('unpublished and uncovered routes do not show a dead download panel or block online guidance',async()=>{
  const pack={schema:'tabloh-offline-roads/1',id:'graph-only',bounds:[30.90,29.90,31.10,30.10]};
  for(const options of [{native:true,published:false},{native:true,coverage:false}]){
   const a=await ui(pack,false,options);
   await a.press('Choose on map');
   a.choose(coords.at(-1));await a.press('Preview route');await a.fix(point(0));
-  assert.equal(a.button('Offline trip package').hidden,false);
-  assert.ok(a.button('No offline package for this trip'));
-  assert.equal(a.button('Download trip roads').hidden,true);
-  await a.press('Dismiss');await a.fix(point(1));
   assert.equal(a.button('Offline trip package').hidden,true);
+  assert.equal(a.button('Download trip roads').hidden,true);
+  await a.fix(point(1));
+  assert.deepEqual(a.downloads,[]);
   assert.equal(a.button('Start guidance').hidden,false);
+  await a.press('Start guidance');
+  assert.equal(a.latest().phase,'guidance');
  }
 });
 

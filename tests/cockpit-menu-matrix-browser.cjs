@@ -87,7 +87,7 @@ async function check(page,panel,control,expectSticky,label){
      await page.evaluate(value=>{if(value)document.body.dataset.driveSkin=value;else delete document.body.dataset.driveSkin;},old);
     }
     const use=async(action,selected,dialog=false)=>{
-     const trigger=page.locator(rail+' [data-auto-action="'+action+'"]');
+     const trigger=page.locator(action==='apps'?'#unifiedAppDock [data-chrome-action=apps]':rail+' [data-auto-action="'+action+'"]');
      try {
       await trigger.click({timeout:2500});
       const panel=page.locator(selected+'[open]');
@@ -96,35 +96,21 @@ async function check(page,panel,control,expectSticky,label){
        await panel.locator('.drive-app-button').first().waitFor({timeout:2500});
        assert.equal(await panel.locator('.drive-app-row select:visible').count(),0);
        const search=panel.locator('#driveAppsSearch');
-       assert.equal(await search.isVisible(),false);
-       const count=await panel.locator('.drive-app-button').count();
-       assert.equal(count,width>height?8:(width<360?3:4)*(height<660?3:4));
-       const layout=await panel.locator('.drive-app-button').evaluateAll(buttons=>{
+       assert.equal(await search.isVisible(),true);
+       assert.equal(await search.evaluate(input=>input===document.activeElement),false,'Opening the drawer does not focus the search keyboard');
+       assert.equal(await panel.locator('.drive-app-pages,.drive-page-step').count(),0);
+       const layout=await panel.locator('.drive-app-button').first().evaluate(first=>{
         const box=n=>n.getBoundingClientRect();
-        const slots=buttons.map(box), first=buttons[0];
-        return [new Set(slots.map(a=>Math.round(a.top))).size,getComputedStyle(first).backgroundColor,box(first.querySelector('.drive-app-symbol')).bottom,box(first.querySelector('.drive-app-label')).top];
+        return [getComputedStyle(first).backgroundColor,box(first.querySelector('.drive-app-symbol')).bottom,box(first.querySelector('.drive-app-label')).top];
        });
-       if(width>height)assert.equal(layout[0],2,'Landscape drawer has two complete rows');
-       assert.equal(layout[1],'rgba(0, 0, 0, 0)','No card surface around each app');
-       assert.ok(layout[2]<=layout[3],'Label appears below icon');
+       assert.equal(layout[0],'rgba(0, 0, 0, 0)','No card surface around each app');
+       assert.ok(layout[1]<=layout[2],'Label appears below icon');
        assert.equal(await panel.locator('.precision-fav-edit:visible').count(),0);
-       const firstPage=await panel.locator('.drive-app-label').first().textContent();
-       await panel.locator('.drive-page-step').last().click();
-       assert.notEqual(await panel.locator('.drive-app-label').first().textContent(),firstPage);
-       await panel.locator('.drive-page-step').first().click();
-       assert.equal(await panel.locator('.drive-app-label').first().textContent(),firstPage);
-       const grid=await panel.locator('.drive-apps-list').boundingBox();
-       const y=grid.y+grid.height*.5;
-       const from=language==='ar'?grid.x+grid.width*.22:grid.x+grid.width*.78;
-       const to=language==='ar'?grid.x+grid.width*.78:grid.x+grid.width*.22;
-       await page.mouse.move(from,y);await page.mouse.down();await page.mouse.move(to,y,{steps:8});await page.mouse.up();
-       assert.notEqual(await panel.locator('.drive-app-label').first().textContent(),firstPage,'Horizontal swipe turns a page');
-       assert.equal(await page.evaluate(()=>window.fixtureLaunched??null),null,'No accidental app launch after swipe');
-       await panel.locator('.drive-page-step').first().click();
-       const lean=await panel.evaluate(el=>el.querySelector('.drive-app-button').getBoundingClientRect().top-el.getBoundingClientRect().top);
-       assert.ok(lean<=78,'Drawer grid starts '+lean+'px below its top');
-       const searchAction=panel.locator('.drive-app-toolbar [aria-expanded]');
-       await searchAction.click();
+       const scroll=panel.locator('.drive-app-scroll');
+       await scroll.evaluate(el=>el.scrollTop=el.scrollHeight);
+       assert.ok(await scroll.evaluate(el=>el.scrollTop>0),'The grid, not the page, scrolls');
+       assert.equal(await panel.evaluate(el=>el.scrollTop),0);
+       assert.equal(await page.evaluate(()=>window.fixtureLaunched??null),null,'Scrolling does not launch an app');
        await search.fill('Test Music');
        const app=panel.locator('.drive-app-button');
        assert.equal(await app.count(),1);
@@ -148,7 +134,17 @@ async function check(page,panel,control,expectSticky,label){
        assert.equal(await panel.locator('.drive-app-button').count(),1);
        await filters.locator('[aria-pressed]').click();
        await manage.click();
-       assert.equal(await search.isVisible(),false);
+       assert.equal(await search.isVisible(),true);
+       await search.fill('');
+       await panel.locator('.drive-app-pins .drive-app-button').waitFor();
+       if(mode==='drive'){
+        await page.evaluate(()=>dispatchEvent(new CustomEvent('tabloh-speed',{detail:{kmh:23}})));
+        await search.waitFor({state:'hidden'});
+        assert.equal(await panel.locator('.drive-apps-list .drive-app-button').count(),0);
+        assert.equal(await manage.isVisible(),false);
+        await page.evaluate(()=>dispatchEvent(new CustomEvent('tabloh-speed',{detail:{kmh:0}})));
+        await search.waitFor({state:'visible'});
+       }
        if(process.env.TABLOH_MENU_CAPTURES&&[390,1024].includes(width)){
         await page.screenshot({path:path.join(process.env.TABLOH_MENU_CAPTURES,'app-drawer-'+mode+'-'+width+'.png')});
        }
