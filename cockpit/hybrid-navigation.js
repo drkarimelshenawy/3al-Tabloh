@@ -1370,6 +1370,24 @@
      return style.display!=='none'&&style.visibility!=='hidden'&&style.visibility!=='collapse';
     });
    }
+   const compactActions={
+    live:'[data-nav-live-toggle]',settings:'[data-nav-settings]',search:'[data-choose-destination]',
+    expand:'[data-nav-expand-map],[data-auto-action="navigation"]',cockpit:'.on-road-settings'
+   };
+   function compactControls(toolbar,rect){
+    if(!toolbar?.querySelectorAll)return [];
+    const buttons=[...toolbar.querySelectorAll('button')].filter(node=>!node.hidden&&node.getClientRects().length&&root.getComputedStyle(node).visibility==='visible');
+    const controls=[];
+    for(const node of buttons){
+     const key=Object.keys(compactActions).find(id=>node.matches(compactActions[id]));
+     const b=node.getBoundingClientRect();
+     if(b.bottom<=rect.top||b.top>=rect.bottom||b.right<=rect.left||b.left>=rect.right)continue;
+     if(!key||b.left<rect.left-1||b.right>rect.right+1||b.top<rect.top-1||b.bottom>rect.bottom+1)return [];
+     controls.push({key,label:node.getAttribute('aria-label')||node.title||node.textContent.trim()||say('إعدادات القيادة','Driving settings'),
+      enabled:!node.disabled,left:b.left,top:b.top,right:b.right,bottom:b.bottom});
+    }
+    return controls;
+   }
    function layout(){
     if(settingsDialog.open||nativeMapOccluded()){hide();return}
     if(disposed||doc.hidden||standby){hide();return;}
@@ -1383,14 +1401,17 @@
       slot.closest('[hidden],[data-deck-off],[data-pro-suppressed]')||
       root.getComputedStyle(slot).visibility!=='visible'){hide();return;}
     let r=slot.getBoundingClientRect();const clip=compact?r:panel.getBoundingClientRect();
+    let cardControls=[];
     if(compact){
-     const toolbar=slot.closest('.auto-nav')?.querySelector('.navigation-tools')?.getBoundingClientRect();
+     const toolbar=slot.closest('.auto-nav')?.querySelector('.navigation-tools');
      const instruction=slot.querySelector('.drive-next-turn')?.getBoundingClientRect();
      const endTrip=slot.querySelector('.drive-map-end-trip')?.getBoundingClientRect();
      // MapLibre is above the WebView. Reserve the actual HTML hit targets and
      // turn instruction; they must stay reachable when toggling the eye off.
      const overlaps=b=>b&&b.width>0&&b.height>0&&b.left<r.right&&b.right>r.left&&b.top<r.bottom&&b.bottom>r.top;
-     const top=overlaps(toolbar)?toolbar.bottom+4:r.top;
+     const toolbarRect=toolbar?.getBoundingClientRect();
+     cardControls=compactControls(toolbar,r);
+     const top=!cardControls.length&&overlaps(toolbarRect)?toolbarRect.bottom+4:r.top;
      const bottom=overlaps(endTrip)?endTrip.top-4:r.bottom;
      // Some layouts position the cue above the route, others below it.
      // Keep the larger contiguous part of the native map clear of both.
@@ -1437,6 +1458,7 @@
      bottom:Math.min(Number.isFinite(viewport?.height)?(viewport.offsetTop||0)+viewport.height:root.innerHeight,clip.bottom,r.bottom,stageRect?.bottom??Infinity,navCard?.bottom??Infinity,rail?.height?rail.top:Infinity),
      viewportWidth:root.innerWidth,showBuildings:perspectiveMode==='buildings',onlineStyle:preferredMapStyle,dark:trialTheme()==='dark',cockpitPalette:cockpitPalette(),tripPackageId:(viewMapPack||displayedTripPack||automaticGovernorate)?.id||'',
      tripPackageProfile:(viewMapPack||displayedTripPack||automaticGovernorate)?.profile||'',mode:!!(viewMapPack||automaticGovernorate)||offlineMode||(root.navigator.onLine===false&&(displayedTripPack||roads?.length))?'offline':trialTheme()==='dark'?'dark':'light'};
+    data.cardControls=cardControls.filter(control=>control.left>=data.left-1&&control.right<=data.right+1&&control.top>=data.top-1&&control.bottom<=data.bottom+1);
     syncPerspective(data.mode==='offline');
     if(data.right-data.left<40||data.bottom-data.top<40){hide();return;}
     const key=JSON.stringify(data);
@@ -1480,6 +1502,11 @@
     if(nativeMapTouch)cancelMapFollow();else scheduleMapFollow(true);
    });
    listen('mapGesture',p=>{if(validPoint([p.lon,p.lat])){center=[p.lat,p.lon];zoom=p.zoom;rememberZoom(zoom);bearing=p.bearing;}scheduleMapFollow(true)});
+   listen('mapCardAction',p=>{
+    if(!visible||panel.open||nativeMapOccluded()||!liveCard||!Object.hasOwn(compactActions,p?.key))return;
+    const control=doc.querySelector('.precision-ui .nav-compass')?.closest('.auto-nav')?.querySelector('.navigation-tools')?.querySelector(compactActions[p.key]);
+    if(control&&!control.hidden&&!control.disabled&&control.getClientRects().length)control.click();
+   });
    listen('mapRecenter',()=>{if(visible&&safe())void locate()});
    listen('mapResume',()=>{visible=false;layoutKey='';resizeMap();});
    root.addEventListener('scroll',resizeMap,true);

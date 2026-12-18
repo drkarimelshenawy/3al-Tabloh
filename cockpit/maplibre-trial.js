@@ -25,7 +25,7 @@ function load(){
  }).catch(error=>{library=null;throw error});
  return library;
 }
-const credits='© OpenStreetMap · OpenMapTiles · OpenFreeMap';
+const credits='© OpenStreetMap · © OpenMapTiles';
 function surface(container,mode,first,{ready,unavailable}){
  const doc=container.ownerDocument,view=doc.createElement('div'),art=doc.createElement('div'),credit=doc.createElement('small');
  view.className='tabloh-vector-trial';view.setAttribute('aria-hidden','true');

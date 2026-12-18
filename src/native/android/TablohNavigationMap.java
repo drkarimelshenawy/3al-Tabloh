@@ -40,6 +40,7 @@ import org.maplibre.android.style.layers.LineLayer;
 import org.maplibre.android.style.layers.FillExtrusionLayer;
 import org.maplibre.android.style.sources.GeoJsonSource;
 import org.json.JSONArray;
+import org.json.JSONObject;
 import org.maplibre.android.style.layers.Property;
 import static org.maplibre.android.style.layers.PropertyFactory.*;
 
@@ -101,6 +102,8 @@ final class TablohNavigationMap {
     private String roads = EMPTY;
     private final TextView credits;
     private final LinearLayout tools;
+    private final FrameLayout cardTools;
+    private String cardToolsSignature = "";
     private final TextView compass;
     private String vehicle = EMPTY;
     private LatLng drawnVehicle;
@@ -134,8 +137,11 @@ final class TablohNavigationMap {
                 }
                 if (!compact || action != MotionEvent.ACTION_DOWN) return super.dispatchTouchEvent(event);
                 android.graphics.Rect r = new android.graphics.Rect();
-                tools.getHitRect(r);
-                return r.contains((int) event.getX(), (int) event.getY()) && super.dispatchTouchEvent(event);
+                if (hits(tools, r, event) || hits(credits, r, event) || hits(status, r, event)) return super.dispatchTouchEvent(event);
+                for (int i = 0; i < cardTools.getChildCount(); i++) {
+                    if (hits(cardTools.getChildAt(i), r, event)) return super.dispatchTouchEvent(event);
+                }
+                return false;
             }
         };
         frame.setVisibility(View.INVISIBLE);
@@ -149,10 +155,20 @@ final class TablohNavigationMap {
         frame.addView(status, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
         credits = new TextView(activity);
         credits.setTextColor(Color.WHITE);
-        credits.setTextSize(10);
+        credits.setTextSize(11);
+        credits.setFocusable(true);
+        credits.setOnClickListener(v -> new android.app.AlertDialog.Builder(activity)
+            .setTitle(arabic ? "مصادر بيانات الخريطة" : "Map data credits")
+            .setItems("offline".equals(mode)
+                ? new String[]{"OpenStreetMap"}
+                : new String[]{"OpenStreetMap", "OpenMapTiles"}, (dialog, index) -> {
+                    String url = index == 0 ? "https://www.openstreetmap.org/copyright" : "https://openmaptiles.org/terms/";
+                    try { activity.startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))); }
+                    catch (android.content.ActivityNotFoundException ignored) {}
+                }).setNegativeButton(arabic ? "إغلاق" : "Close", null).show());
         credits.setPadding(dp(4), dp(2), dp(4), dp(2));
         credits.setBackgroundColor(0xe6152739);
-        frame.addView(credits, new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.START));
+        frame.addView(credits, new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.RIGHT));
         tools = new LinearLayout(activity);
         tools.setOrientation(LinearLayout.VERTICAL);
         FrameLayout.LayoutParams toolParams = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.LEFT);
@@ -163,6 +179,8 @@ final class TablohNavigationMap {
         control("−", "Zoom out", () -> changeZoom(-1));
         control("◎", "My location", () -> event.accept("mapRecenter", new JSObject()));
         compass = control("▲", "Map orientation", null);
+        cardTools = new FrameLayout(activity);
+        frame.addView(cardTools, new FrameLayout.LayoutParams(-1, -1));
         ((FrameLayout) activity.findViewById(android.R.id.content)).addView(frame, new FrameLayout.LayoutParams(0, 0));
         view.addOnDidFailLoadingMapListener(error -> failed());
         view.addOnDidFinishRenderingMapListener(fully -> {
@@ -223,6 +241,76 @@ final class TablohNavigationMap {
             applyPendingCamera();
             loadStyle();
         });
+    }
+
+    private static boolean hits(View view, android.graphics.Rect rect, MotionEvent event) {
+        if (view.getVisibility() != View.VISIBLE) return false;
+        view.getHitRect(rect);
+        return rect.contains((int) event.getX(), (int) event.getY());
+    }
+
+    private void updateCardTools(JSONArray controls, double scale, int left, int top, int width, int height) {
+        String signature = controls == null || !compact ? "" : controls + ":" + scale + ":" + left + ":" + top;
+        if (signature.equals(cardToolsSignature)) return;
+        cardToolsSignature = signature;
+        cardTools.removeAllViews();
+        if (!compact || controls == null) return;
+        for (int i = 0; i < Math.min(5, controls.length()); i++) {
+            JSONObject action = controls.optJSONObject(i);
+            if (action == null) continue;
+            String key = action.optString("key");
+            if (!("live".equals(key) || "settings".equals(key) || "search".equals(key)
+                    || "expand".equals(key) || "cockpit".equals(key))) continue;
+            int x = Math.max(0, (int) Math.round(action.optDouble("left") * scale) - left);
+            int y = Math.max(0, (int) Math.round(action.optDouble("top") * scale) - top);
+            int right = Math.min(width, (int) Math.round(action.optDouble("right") * scale) - left);
+            int bottom = Math.min(height, (int) Math.round(action.optDouble("bottom") * scale) - top);
+            if (right <= x || bottom <= y) continue;
+            Button control = new Button(activity) {
+                final Paint ink = new Paint(Paint.ANTI_ALIAS_FLAG);
+                @Override protected void onDraw(Canvas canvas) {
+                    super.onDraw(canvas);
+                    float scale = Math.min(Math.min(getWidth(), getHeight()) * .56f, dp(24)) / 24f;
+                    canvas.save();
+                    canvas.translate((getWidth() - 24 * scale) / 2f, (getHeight() - 24 * scale) / 2f);
+                    canvas.scale(scale, scale);
+                    ink.setColor(isEnabled() ? 0xff152739 : 0xff718696);
+                    ink.setStrokeWidth(1.8f);
+                    ink.setStrokeCap(Paint.Cap.ROUND);
+                    ink.setStyle(Paint.Style.STROKE);
+                    if ("live".equals(key)) {
+                        Path eye = new Path();
+                        eye.moveTo(2, 12); eye.quadTo(12, 1, 22, 12); eye.quadTo(12, 23, 2, 12);
+                        canvas.drawPath(eye, ink); canvas.drawCircle(12, 12, 2.7f, ink);
+                    } else if ("search".equals(key)) {
+                        canvas.drawCircle(10, 10, 6, ink); canvas.drawLine(14.5f, 14.5f, 21, 21, ink);
+                    } else if ("expand".equals(key)) {
+                        Path corners = new Path();
+                        corners.moveTo(4, 10); corners.lineTo(4, 4); corners.lineTo(10, 4);
+                        corners.moveTo(14, 4); corners.lineTo(20, 4); corners.lineTo(20, 10);
+                        corners.moveTo(20, 14); corners.lineTo(20, 20); corners.lineTo(14, 20);
+                        corners.moveTo(10, 20); corners.lineTo(4, 20); corners.lineTo(4, 14);
+                        canvas.drawPath(corners, ink);
+                    } else {
+                        canvas.drawLine(3, 8, 7, 8, ink); canvas.drawCircle(9, 8, 2, ink); canvas.drawLine(11, 8, 21, 8, ink);
+                        canvas.drawLine(3, 16, 13, 16, ink); canvas.drawCircle(15, 16, 2, ink); canvas.drawLine(17, 16, 21, 16, ink);
+                    }
+                    canvas.restore();
+                }
+            };
+            control.setContentDescription(action.optString("label"));
+            control.setEnabled(action.optBoolean("enabled"));
+            GradientDrawable background = new GradientDrawable();
+            background.setColor(0xeef5f8fb);
+            background.setCornerRadius(dp(9));
+            background.setStroke(dp(1), 0x77152739);
+            control.setBackground(background);
+            control.setOnClickListener(v -> event.accept("mapCardAction", new JSObject().put("key", key)));
+            FrameLayout.LayoutParams position = new FrameLayout.LayoutParams(right - x, bottom - y, Gravity.TOP | Gravity.LEFT);
+            position.leftMargin = x;
+            position.topMargin = y;
+            cardTools.addView(control, position);
+        }
     }
 
     private TextView control(String mark, String description, Runnable click) {
@@ -368,6 +456,7 @@ final class TablohNavigationMap {
             lastBounds = position;
             frame.setLayoutParams(position);
         }
+        updateCardTools(bounds.optJSONArray("cardControls"), scale, left, top, right - left, bottom - top);
         if (!running) {
             frame.setVisibility(View.VISIBLE);
             view.onStart();
@@ -506,7 +595,7 @@ final class TablohNavigationMap {
 
     private void updateCredits() {
         boolean offline = "offline".equals(mode);
-        String attribution = offline ? "© OpenStreetMap contributors" : "OpenFreeMap · © OpenStreetMap contributors";
+        String attribution = offline ? "© OpenStreetMap" : "© OpenStreetMap · © OpenMapTiles";
         credits.setText(attribution);
         credits.setVisibility(offline && EMPTY.equals(roads) && EMPTY.equals(route) && !offlineArchive().isFile() ? View.GONE : View.VISIBLE);
     }
@@ -767,7 +856,7 @@ final class TablohNavigationMap {
                 .withFilter(Expression.has("bearing"))
                 .withProperties(iconImage(Expression.get("icon")), iconRotate(Expression.get("bearing")),
                     iconRotationAlignment(Property.ICON_ROTATION_ALIGNMENT_MAP), iconPitchAlignment(Property.ICON_PITCH_ALIGNMENT_VIEWPORT), iconAllowOverlap(true), iconIgnorePlacement(true)));
-            map.getUiSettings().setAttributionEnabled(!offline);
+            map.getUiSettings().setAttributionEnabled(false); // Linked, source-specific credit is drawn above the map.
             applyPendingCamera();
         });
     }

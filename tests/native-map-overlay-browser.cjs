@@ -9,7 +9,7 @@ assert.ok(start>=0&&end>start);
  try{
   for(const mode of ['drive','autohome'])for(const viewport of [{width:390,height:844},{width:873,height:403}]){
    await page.setViewportSize(viewport);
-   await page.setContent(`<html lang="ar" dir="rtl"><style>#navigationPanel[open]{position:fixed;inset:0}</style><body class="precision-ui" data-runtime="${mode}" style="margin:0;background:#132434;color:white"><main id="cockpit"><header id="unifiedStatusBar" style="position:fixed;top:0;left:0;width:100%;height:54px">الحالة</header><div class="auto-stage" style="position:fixed;inset:45px 0 55px"><div class="auto-nav" style="position:absolute;inset:0"><div class="nav-compass" style="position:absolute;inset:-28px 4% -28px;background:#567"></div></div></div><details id="navigationPanel" class="runtime-menu"><div id="mapBox" style="position:absolute;inset:0"></div></details><details id="driveLauncherPanel" class="runtime-menu" style="position:fixed;inset:8px;background:#f6ecd5;color:#222;padding:15px"><summary>إعدادات Drive Mode</summary><h2>تصميم الشاشة</h2><p>المركبة والجراج</p><p>الخريطة والتوجيه</p><p>السرعة والاتصال</p></details></main><dialog id="navSettingsDialog">إعدادات الملاحة</dialog></body></html>`);
+   await page.setContent(`<html lang="ar" dir="rtl"><style>#navigationPanel[open]{position:fixed;inset:0}</style><body class="precision-ui" data-runtime="${mode}" style="margin:0;background:#132434;color:white"><main id="cockpit"><header id="unifiedStatusBar" style="position:fixed;top:0;left:0;width:100%;height:54px">الحالة</header><div class="auto-stage" style="position:fixed;inset:45px 0 55px"><div class="auto-nav" style="position:absolute;inset:0"><div class="nav-compass" style="position:absolute;inset:-28px 4% -28px;background:#567"></div><div class="navigation-tools" style="position:absolute;display:flex;gap:4px;top:18px;right:5%"><button data-nav-live-toggle style="width:40px;height:40px">Eye</button><button data-nav-settings style="width:40px;height:40px">Settings</button><button data-choose-destination style="width:40px;height:40px">Search</button><button data-nav-expand-map style="width:40px;height:40px">Expand</button></div></div></div><details id="navigationPanel" class="runtime-menu"><div id="mapBox" style="position:absolute;inset:0"></div></details><details id="driveLauncherPanel" class="runtime-menu" style="position:fixed;inset:8px;background:#f6ecd5;color:#222;padding:15px"><summary>إعدادات Drive Mode</summary><h2>تصميم الشاشة</h2><p>المركبة والجراج</p><p>الخريطة والتوجيه</p><p>السرعة والاتصال</p></details></main><dialog id="navSettingsDialog">إعدادات الملاحة</dialog></body></html>`);
    await page.evaluate(source=>{
     const root=window,doc=document,panel=doc.getElementById('navigationPanel'),settingsDialog=doc.getElementById('navSettingsDialog'),mapBox=doc.getElementById('mapBox');
     let nativeMap,standby=false,liveCard=true,routeChoicesOpen=false,preferredMapStyle='liberty',viewMapPack=null,displayedTripPack=null,automaticGovernorate=null,offlineMode=false,destination=null,startPoint=null,latestHeading=0,chosenMarker='horizon';
@@ -18,15 +18,31 @@ assert.ok(start>=0&&end>start);
     const resizeMap=()=>requestAnimationFrame(()=>nativeMap.layout()),announceMapVisibility=()=>{};
     const button=(label,fn)=>{const b=doc.createElement('button');b.textContent=label;b.onclick=fn;return b};
     const nativeSurface=doc.createElement('div');nativeSurface.id='native-surface';nativeSurface.textContent='خريطة أندرويد';nativeSurface.style.cssText='position:fixed;z-index:2147483647;background:#77b4a1;color:#123;display:none;pointer-events:auto';doc.body.append(nativeSurface);
-    window.mapCalls=[];
-    const plugin={addListener:async()=>({remove(){}}),updateMap:async data=>{window.mapCalls.push(data);if(data.operation==='hide'||data.operation==='dispose')nativeSurface.style.display='none';if(data.operation==='layout'){Object.assign(nativeSurface.style,{display:'block',left:data.left+'px',top:data.top+'px',width:(data.right-data.left)+'px',height:(data.bottom-data.top)+'px'})}return {}}};
+    window.mapCalls=[];window.nativeEvents={};window.actionClicks=[];
+    doc.querySelectorAll('.navigation-tools button').forEach(button=>button.addEventListener('click',()=>window.actionClicks.push(button.textContent)));
+    const plugin={addListener:async(name,listener)=>{window.nativeEvents[name]=listener;return {remove(){delete window.nativeEvents[name]}}},updateMap:async data=>{window.mapCalls.push(data);if(data.operation==='hide'||data.operation==='dispose')nativeSurface.style.display='none';if(data.operation==='layout'){Object.assign(nativeSurface.style,{display:'block',left:data.left+'px',top:data.top+'px',width:(data.right-data.left)+'px',height:(data.bottom-data.top)+'px'});
+      nativeSurface.replaceChildren();
+      for(const item of data.cardControls){
+       const node=doc.createElement('button');node.textContent=item.label;node.dataset.nativeCardAction=item.key;
+       Object.assign(node.style,{position:'absolute',top:(item.top-data.top)+'px',left:(item.left-data.left)+'px',width:(item.right-item.left)+'px',height:(item.bottom-item.top)+'px'});
+       node.onclick=()=>window.nativeEvents.mapCardAction?.({key:item.key});nativeSurface.append(node);
+      }
+     }return {}}};
     root.TablohDriveNative={plugin:()=>plugin};
     eval(source+';nativeMap=showNativeMap({});');nativeMap.layout();window.nativeMap=nativeMap;
    },src.slice(start,end));
    const surface=page.locator('#native-surface');await surface.waitFor({state:'visible'});
+   const controls=await page.evaluate(()=>window.mapCalls.filter(x=>x.operation==='layout').at(-1));
+   assert.deepEqual(controls.cardControls.map(x=>x.key),['live','settings','search','expand']);
+   const toolbar=await page.locator('.navigation-tools').boundingBox();
+   assert.ok(controls.top<toolbar.y,'native surface must extend above the compact tools');
+   for(const key of ['live','settings','search','expand'])await page.locator('[data-native-card-action="'+key+'"]').click();
+   assert.deepEqual(await page.evaluate(()=>window.actionClicks),['Eye','Settings','Search','Expand']);
    await page.evaluate(()=>document.body.dataset.themeBoardEditing='true');
    await surface.waitFor({state:'hidden'});
    await page.evaluate(()=>window.nativeMap.layout());assert.equal(await surface.isVisible(),false);
+   await page.evaluate(()=>window.nativeEvents.mapCardAction({key:'settings'}));
+   assert.equal(await page.evaluate(()=>window.actionClicks.length),4,'hidden map cannot reopen a covered control');
    await page.evaluate(()=>delete document.body.dataset.themeBoardEditing);
    await surface.waitFor({state:'visible'});
    if(mode==='drive'){
