@@ -369,3 +369,91 @@ body[data-runtime=autohome][data-p7-theme=circuit] .ah-weather .ah-weather-credi
  body[data-runtime=drive][data-p7-theme=circuit] .hero-tile>.precision-dial-slot:has(.dial[data-circuit-face]){translate:0 -7dvh}
  body[data-runtime=drive][data-p7-theme=circuit] .auto-cluster .circuit-face-pin{inline-size:clamp(30px,9vmin,75px);block-size:auto;margin-bottom:4dvh}
 }
+
+/* Match the reference aspect while leaving user-authored positions untouched. */
+body[data-p7-theme=circuit] .circuit-status-title em::before{
+ content:"—";display:inline-block;margin-inline-end:.46em;color:#ff8a24;
+}
+body[data-runtime=drive][data-p7-theme=circuit] .circuit-status-title em::before{content:"|";color:#d5e0e7}
+body[data-runtime=autohome][data-p7-theme=circuit] .circuit-trip-label{
+ display:block;font-size:clamp(.64rem,2vmin,1.15rem);font-weight:500;color:#c7d7df;line-height:1.2;
+}
+@media(orientation:landscape) and (min-width:800px) and (min-height:375px){
+ body.sovereign-ui.precision-ui[data-runtime=autohome][data-p7-theme=circuit]:not([data-theme-board-editing]) #cockpit#cockpit>.auto-stage[data-circuit-reference]>[data-reference-card=weather]{
+  margin-right:clamp(6px,1.8vw,34px);
+ }
+ body.sovereign-ui.precision-ui[data-runtime=autohome][data-p7-theme=circuit]:not([data-theme-board-editing]) #cockpit#cockpit>.auto-stage[data-circuit-reference]>[data-home-board-extra=trip]{
+  margin-left:clamp(6px,1.8vw,34px);
+ }
+ body.sovereign-ui.precision-ui[data-runtime=autohome][data-p7-theme=circuit]:not([data-theme-board-editing]) #cockpit#cockpit>.auto-stage[data-circuit-reference]>.auto-vehicle>.garage-photo{
+  max-inline-size:min(48%,19vw)!important;object-position:center 92%;
+ }
+ body.sovereign-ui.precision-ui[data-runtime=autohome][data-p7-theme=circuit]:not([data-theme-board-editing]) #cockpit#cockpit>.auto-stage[data-circuit-reference]>.auto-media:not(.autohome-slot-custom){
+  margin:clamp(4px,1.8vmin,15px) 6% clamp(4px,1.9vmin,17px);
+ }
+ body.sovereign-ui.precision-ui[data-runtime=autohome][data-p7-theme=circuit] #cockpit#cockpit>.auto-stage[data-cm-grid]>.auto-media>.auto-transport>
+  :is(.precision-media-previous,.precision-media-next){
+  display:grid!important;place-items:center;inline-size:clamp(26px,5vmin,54px)!important;block-size:clamp(27px,5vmin,54px)!important;
+  min-inline-size:0!important;min-block-size:0!important;padding:0!important;
+ }
+ body[data-runtime=autohome][data-p7-theme=circuit] .auto-media .auto-transport>:is(.precision-media-previous,.precision-media-next):disabled{opacity:.42}
+ body.sovereign-ui.precision-ui[data-runtime=autohome][data-p7-theme=circuit] #cockpit#cockpit>.auto-stage[data-cm-grid]>.auto-media .auto-transport>[data-auto-action=play]{border-radius:50%!important}
+
+ body.sovereign-ui.precision-ui[data-runtime=drive][data-p7-theme=circuit]:has(.auto-stage[data-theme-board-guidance]) .runtime-bar.auto-status{
+  padding:0!important;
+ }
+ body[data-runtime=drive][data-p7-theme=circuit]:has(.auto-stage[data-theme-board-guidance]) #unifiedStatusBar{
+  position:relative;min-block-size:clamp(44px,8.2dvh,72px);
+ }
+ body[data-runtime=drive][data-p7-theme=circuit]:has(.auto-stage[data-theme-board-guidance]) .circuit-status-title{
+  position:absolute;width:max-content;max-width:36vw;inset-inline-start:50%;translate:-50% 0;
+  overflow:hidden;pointer-events:none;
+ }
+ body.sovereign-ui.precision-ui[data-runtime=drive][data-p7-theme=circuit]:has(.auto-stage[data-theme-board-guidance]) #cockpit.automotive{
+  padding:0!important;
+ }
+ body.sovereign-ui.precision-ui[data-runtime=drive][data-p7-theme=circuit] #cockpit#cockpit .auto-stage[data-theme-board-guidance] .nav-compass:has(>.drive-next-turn){
+  --drive-cue-lane:clamp(62px,14.7dvh,125px);
+ }
+ body.sovereign-ui.precision-ui[data-runtime=drive][data-p7-theme=circuit] #cockpit#cockpit .auto-stage[data-theme-board-guidance] .nav-compass>.drive-next-turn{
+  display:grid;grid-template-columns:clamp(44px,6.5vw,106px) minmax(0,1fr) minmax(0,30%) 44px;
+  grid-template-rows:1fr 1fr;align-items:center;column-gap:clamp(6px,1vw,16px);
+  padding-inline:clamp(5px,1vw,18px);box-sizing:border-box;
+ }
+ body[data-runtime=drive][data-p7-theme=circuit] .drive-next-turn>.drive-next-turn-copy{display:contents}
+ body[data-runtime=drive][data-p7-theme=circuit] .drive-next-turn>svg{grid-column:1;grid-row:1/-1;justify-self:center}
+ body[data-runtime=drive][data-p7-theme=circuit] .drive-next-turn .drive-next-turn-distance{
+  grid-column:2;grid-row:1;align-self:end;font-size:clamp(13px,3vmin,27px);
+ }
+ body[data-runtime=drive][data-p7-theme=circuit] .drive-next-turn .drive-next-turn-words{
+  grid-column:2;grid-row:2;align-self:start;font-size:clamp(16px,3.8vmin,36px);
+ }
+ body[data-runtime=drive][data-p7-theme=circuit] .auto-nav .drive-next-turn .drive-next-turn-trip:not([hidden]){
+  display:block;grid-column:3;grid-row:1/-1;justify-self:stretch;min-width:0;
+  border-inline-start:1px solid #51707f;border-radius:0;padding-inline:.45em;
+  text-align:start;font-size:clamp(10px,2.35vmin,24px);
+ }
+ body[data-runtime=drive][data-p7-theme=circuit] .drive-next-turn .drive-next-turn-dismiss{
+  grid-column:4;grid-row:1/-1;justify-self:center;
+ }
+}
+@media(orientation:landscape) and (min-width:800px) and (min-height:375px){
+ body[data-p7-theme=circuit] #unifiedStatusBar{--status-icon:clamp(21px,4vmin,39px)}
+ body.sovereign-ui.precision-ui[data-runtime=autohome][data-p7-theme=circuit][data-unified-dock=bottom] #unifiedAppDock button{
+  font-size:clamp(.88rem,3.15vmin,1.8rem);
+ }
+ body[data-runtime=autohome][data-p7-theme=circuit] #cockpit .auto-stage[data-cm-grid]>.ah-weather .ah-weather-header{
+  container-type:inline-size;position:relative;min-block-size:clamp(29px,5.75vmin,56px);
+ }
+ body[data-runtime=autohome][data-p7-theme=circuit] #cockpit .auto-stage[data-cm-grid]>.ah-weather .ah-weather-title{
+  font-size:clamp(13px,3.15vmin,27px);
+ }
+ body[data-runtime=autohome][data-p7-theme=circuit] #cockpit .auto-stage[data-cm-grid]>.ah-weather .ah-weather-settings{
+  position:absolute;inset-inline-end:0;inset-block-start:50%;translate:0 -50%;inline-size:clamp(24px,5vmin,40px);min-inline-size:0;min-block-size:32px;
+  background:none!important;border-color:transparent!important;color:#90bdce;
+ }
+ body[data-runtime=autohome][data-p7-theme=circuit] #cockpit .auto-stage[data-cm-grid]>.ah-weather .ah-weather-icon svg{
+  inline-size:clamp(33px,7.5vmin,72px)!important;max-inline-size:100%;
+ }
+ body[data-runtime=autohome][data-p7-theme=circuit] #cockpit .auto-stage[data-cm-grid]>.ah-weather .weather-sun{stroke:#34d1ee}
+}

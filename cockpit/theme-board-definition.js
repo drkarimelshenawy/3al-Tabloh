@@ -118,7 +118,7 @@ const circuit=define({id:'circuit',title:{ar:'الحلبة',en:'The Circuit'},
  background:{kind:'theme',provider:'appearance-runtime',asset:'cockpit/circuit-dusk.webp',stylesheet:'cockpit/circuit.css'},
  surfaces:{autohome:{layout:'carmate',cards:refs('clock','weather','prayer','vehicle','map','media','apps','speed','trip'),
  presets:{
-  landscape:{source:'authored',cells:['2/2/5/5','3/1/8/4','1/1/3/4','4/4/9/10','9/1/13/5','9/4/11/10','2/2/5/5','1/4/4/10','3/10/8/13'],hidden:['clock','prayer','apps','map']},
+  landscape:{source:'authored',cells:['2/2/5/5','4/1/9/4','1/1/3/4','4/4/10/10','9/1/13/5','10/4/13/10','2/2/5/5','1/4/4/10','4/10/9/13'],hidden:['clock','prayer','apps','map']},
   portrait:{source:'authored',cells:['2/2/5/5','7/1/10/7','1/1/3/4','3/1/7/13','9/1/13/13','10/1/13/13','2/2/5/5','1/1/3/13','7/7/10/13'],hidden:['clock','prayer','apps','map']}
  }},drive:{layout:'hybrid',cards:refs('map','speed','trip','obd','media','maintenance','prayer','weather','vehicle'),
  presets:{

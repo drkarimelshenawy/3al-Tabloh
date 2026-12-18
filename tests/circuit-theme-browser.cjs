@@ -18,7 +18,7 @@ const server=http.createServer(async(req,res)=>{
   const host='http://127.0.0.1:'+server.address().port;
   browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||process.env.TABLOH_CHROMIUM_EXECUTABLE,args:['--no-sandbox']});
   const errors=[];
-  for(const [locale,width,height] of [['ar',1024,550],['en',390,844],['ar',640,320]]){
+  for(const [locale,width,height] of [['ar',1024,550],['ar',1280,592],['en',390,844],['ar',640,320]]){
    const page=await browser.newPage({viewport:{width,height},hasTouch:true,isMobile:true,serviceWorkers:'block',reducedMotion:'reduce'});
    await page.route('**/*',r=>r.request().url().startsWith(host)?r.continue():r.abort());
    await page.goto(host+'/seed');
@@ -82,6 +82,21 @@ const server=http.createServer(async(req,res)=>{
    console.log('PASS AutoHome: theme picker, Garage, speed, trip privacy and layout',locale,width,height);
    assert.ok(bounds.nodes.every(n=>n[5]>0&&n[6]>0&&n[7]),JSON.stringify(bounds));
    assert.ok(bounds.doc.w<=width+1&&bounds.doc.h<=height+1,JSON.stringify(bounds));
+   if(width>=1024){
+    const design=await stage.evaluate(node=>{
+     const rect=sel=>{const r=(node.querySelector(sel)||document.querySelector(sel)).getBoundingClientRect();
+      return {x:r.x/innerWidth,y:r.y/innerHeight,w:r.width/innerWidth,h:r.height/innerHeight,mid:(r.left+r.width/2)/innerWidth,b:r.bottom/innerHeight}};
+     return {weather:rect('[data-reference-card=weather]'),trip:rect('[data-home-board-extra=trip]'),
+      speed:rect('[data-home-board-extra=speed]'),car:rect('.auto-vehicle'),media:rect('.auto-media'),dock:rect('#unifiedAppDock')};
+    });
+    const within=(v,min,max)=>v>=min&&v<=max;
+    assert.ok(within(design.weather.x,.02,.045)&&within(design.weather.w,.19,.23),JSON.stringify(design));
+    assert.ok(within(design.trip.x,.74,.79)&&within(design.trip.w,.19,.23),JSON.stringify(design));
+    assert.ok(within(design.weather.y,.246,.31)&&Math.abs(design.weather.y-design.trip.y)<.012&&Math.abs(design.weather.b-design.trip.b)<.012,JSON.stringify(design));
+    assert.ok(Math.abs(design.speed.mid-.5)<.012&&Math.abs(design.car.mid-.5)<.012&&Math.abs(design.media.mid-.5)<.012,JSON.stringify(design));
+    assert.ok(within(design.media.w,.37,.46)&&within(design.media.y,.60,.68)&&design.media.b<design.dock.y,JSON.stringify(design));
+   }
+
    if(process.env.TABLOH_CIRCUIT_SCREENSHOTS){
     await page.evaluate(()=>dispatchEvent(new CustomEvent('tabloh-trip-summary',{detail:{phase:'running',statistics:true,distanceM:32000}})));
     await page.screenshot({path:process.env.TABLOH_CIRCUIT_SCREENSHOTS+'/circuit-'+width+'.png'});
@@ -140,6 +155,15 @@ const server=http.createServer(async(req,res)=>{
     },width>height);
     if(process.env.TABLOH_CIRCUIT_SCREENSHOTS)await page.screenshot({path:process.env.TABLOH_CIRCUIT_SCREENSHOTS+'/circuit-drive-'+width+'.png'});
     assert.ok(layout.map>=.63&&layout.maps&&layout.cluster&&layout.cue&&layout.stop&&layout.graph,JSON.stringify(layout));
+    if(width>=1024){
+     const guide=await driveStage.evaluate(n=>{
+      const rect=s=>n.querySelector(s).getBoundingClientRect();
+      const map=rect('.auto-nav'),dock=rect('.drive-next-turn'),eta=rect('.drive-next-turn-trip'),instruction=rect('.drive-next-turn-words'),arrow=rect('.drive-next-turn>svg');
+      return {mapStart:map.x/innerWidth, cueHeight:dock.height/innerHeight, etaLeft:eta.right<instruction.right&&eta.left<instruction.left,arrowRight:arrow.left>=instruction.right-2};
+     });
+     assert.ok(guide.mapStart>=.28&&guide.mapStart<=.32&&guide.cueHeight>=.125&&guide.cueHeight<=.165&&guide.etaLeft&&guide.arrowRight,JSON.stringify(guide));
+    }
+
     await nav('idle');
     await driveStage.locator(':scope>.auto-vehicle .garage-photo').waitFor();
     assert.equal(await maps.evaluate(n=>getComputedStyle(n).gridArea),baseArea);

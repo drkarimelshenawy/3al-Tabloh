@@ -879,6 +879,7 @@
    const definition=definitions?.themes?.[theme]?.surfaces?.autohome,defaults=definition?.cards;
    const record=original&&definition?(boardDraft?.theme===theme?boardDraft:boardRecord(theme)):null;
    const activeTemplate=record?.templates?.[liveMode];
+   stage.toggleAttribute('data-circuit-reference',theme==='circuit'&&!!record&&!boardDraft&&!gridDraft&&!selected?.[liveMode]&&!selected?.templates?.[liveMode]);
    const validExtras=activeTemplate?Object.fromEntries(extraSlots.flatMap((id,i)=>activeTemplate.hidden.includes(id)?[]:[[id,activeTemplate.cells[referenceSlots.length+i]]])):record?.extras?.[liveMode]||{};
    syncExtras(validExtras);
    const hidden=activeTemplate?activeTemplate.hidden:original?hiddenSlots(selected?.hidden?.[liveMode]??startingHidden(theme,liveMode)):[];
@@ -964,12 +965,15 @@
   doc.addEventListener('visibilitychange',guard);
   root.addEventListener('pagehide',()=>{if(gridDraft)closeGrid();if(draft!==null)cancelPreview()});
   const circuitTrip=make('strong','circuit-trip-distance');
+  const circuitTripLabel=make('small','circuit-trip-label',t('المسافة','Distance'));circuitTrip.append(circuitTripLabel);
   circuitTrip.hidden=true;stage.querySelector('.precision-trip')?.append(circuitTrip);
   root.addEventListener('tabloh-trip-summary',e=>{
    const data=e.detail;
    const real=!!data.statistics&&!data.error&&['running','recording','paused'].includes(data.phase)&&Number.isFinite(data.distanceM)&&data.distanceM>=0;
    circuitTrip.hidden=!real;
-   circuitTrip.textContent=real?new Intl.NumberFormat(doc.documentElement.lang||'ar',{maximumFractionDigits:1}).format(data.distanceM/1000)+' '+t('كم','km'):'';
+   const distance=real?new Intl.NumberFormat(doc.documentElement.lang.startsWith('ar')?'ar-EG':doc.documentElement.lang||'en',{maximumFractionDigits:1,numberingSystem:doc.documentElement.lang.startsWith('ar')?'arab':'latn'}).format(data.distanceM/1000)+' '+t('كم','km'):'';
+   if(circuitTrip.firstChild?.nodeType!==3)circuitTrip.prepend(doc.createTextNode(distance));
+   else circuitTrip.firstChild.nodeValue=distance;
    const phase=e.detail?.phase||e.detail?.state||e.detail?.status;tripActive=e.detail?.active===true||['running','recording','paused'].includes(phase);guard()});
   new MutationObserver(guard).observe(body,{attributes:true,attributeFilter:['data-driving-safety']});
   apply(activeLayout());guard();
