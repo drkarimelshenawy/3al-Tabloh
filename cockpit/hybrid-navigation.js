@@ -1381,7 +1381,7 @@
    }
    const compactActions={
     live:'[data-nav-live-toggle]',settings:'[data-nav-settings]',search:'[data-choose-destination]',
-    expand:'[data-nav-expand-map],[data-auto-action="navigation"]',cockpit:'.on-road-settings'
+    expand:'[data-nav-expand-map],[data-auto-action="navigation"]',cockpit:'.on-road-settings',end:'.drive-map-end-trip'
    };
    function compactControls(toolbar,rect){
     if(!toolbar?.querySelectorAll)return [];
@@ -1491,7 +1491,7 @@
    nativeObserver.observe(doc.body,{attributes:true,attributeFilter:['data-theme']});
    // Observe open/close and dynamically mounted sheets. Hide synchronously in
    // the mutation callback so no animation frame can raise the map over a menu.
-   const overlayNodes='dialog,details.runtime-menu,#cockpit > details,.sheet-shade,.notification-layer,#portraitTripVehicles,#tablohQuickNav,#parked-video-panel';
+   const overlayNodes='dialog,details.runtime-menu,#cockpit > details,.sheet-shade,.notification-layer,#portraitTripVehicles,#tablohQuickNav,#parked-video-panel,.drive-next-turn,.drive-map-end-trip';
    const touchesOverlay=node=>node.nodeType===1&&(node.matches(overlayNodes)||!!node.querySelector(overlayNodes));
    const overlayObserver=new root.MutationObserver(records=>{
     if(records.some(record=>record.type==='attributes'&&['data-deck','data-deck-off','data-pro-suppressed','data-theme-board-editing'].includes(record.attributeName))){

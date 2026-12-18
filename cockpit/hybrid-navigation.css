@@ -686,3 +686,29 @@ body[data-driving-safety="active"] #navJourney .tabloh-trip-download:not([hidden
 .tabloh-street-label span{box-sizing:border-box;display:block;max-width:136px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:1px 7px;border:1px solid #7291ac70;background:#10283de8;color:#fff7e4;line-height:20px;font:600 12px/20px system-ui;border-radius:6px}
 body[data-p7-mode="light"] #navigationPanel .tabloh-map.tabloh-district-map{background:#e0ebef}
 body[data-p7-mode="light"] .tabloh-street-label span{background:#fffffff2;color:#16354b}
+
+/* Route values must use the navigation surface palette, not the dashboard theme
+   foreground (which can be dark even when the route planner stays navy). */
+#navigationPanel.tabloh-map-expanded .tabloh-route-plan,
+#tablohQuickNav .tabloh-route-plan {
+ background:#0d2438;
+ color:#eff7ff;
+}
+#navigationPanel.tabloh-map-expanded .tabloh-route-plan .tabloh-plan-row,
+#tablohQuickNav .tabloh-route-plan .tabloh-plan-row {
+ background:#142e44;
+ color:#eff7ff;
+}
+#navigationPanel.tabloh-map-expanded .tabloh-route-plan .tabloh-plan-row bdi,
+#tablohQuickNav .tabloh-route-plan .tabloh-plan-row bdi {
+ color:#eff7ff;
+}
+#navigationPanel.tabloh-map-expanded .tabloh-route-plan .tabloh-plan-label,
+#tablohQuickNav .tabloh-route-plan .tabloh-plan-label {
+ color:#f3ce96;
+}
+#navigationPanel.tabloh-map-expanded .tabloh-route-plan .tabloh-plan-row:focus-visible,
+#tablohQuickNav .tabloh-route-plan .tabloh-plan-row:focus-visible {
+ outline:2px solid #f3ce96;
+ outline-offset:-2px;
+}

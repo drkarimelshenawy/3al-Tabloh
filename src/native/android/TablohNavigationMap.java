@@ -1,6 +1,7 @@
 package com.altabloh.app;
 
 import android.app.Activity;
+import android.content.res.ColorStateList;
 import android.os.SystemClock;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
@@ -14,6 +15,8 @@ import org.maplibre.android.gestures.RotateGestureDetector;
 import org.maplibre.android.gestures.StandardScaleGestureDetector;
 import android.graphics.Path;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.InsetDrawable;
+import android.graphics.drawable.RippleDrawable;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
@@ -104,7 +107,8 @@ final class TablohNavigationMap {
     private final LinearLayout tools;
     private final FrameLayout cardTools;
     private String cardToolsSignature = "";
-    private final TextView compass;
+    private final MapTool compass;
+    private Boolean darkTools;
     private String vehicle = EMPTY;
     private LatLng drawnVehicle;
     private LatLng fromVehicle;
@@ -175,10 +179,11 @@ final class TablohNavigationMap {
         toolParams.leftMargin = dp(8);
         toolParams.topMargin = dp(12);
         frame.addView(tools, toolParams);
-        control("+", "Zoom in", () -> changeZoom(1));
-        control("−", "Zoom out", () -> changeZoom(-1));
-        control("◎", "My location", () -> event.accept("mapRecenter", new JSObject()));
-        compass = control("▲", "Map orientation", null);
+        addMapTool("plus", "Zoom in", () -> changeZoom(1));
+        addMapTool("minus", "Zoom out", () -> changeZoom(-1));
+        addMapTool("locate", "My location", () -> event.accept("mapRecenter", new JSObject()));
+        compass = addMapTool("compass", "Map orientation", null);
+        styleMapTools(false);
         cardTools = new FrameLayout(activity);
         frame.addView(cardTools, new FrameLayout.LayoutParams(-1, -1));
         ((FrameLayout) activity.findViewById(android.R.id.content)).addView(frame, new FrameLayout.LayoutParams(0, 0));
@@ -234,7 +239,7 @@ final class TablohNavigationMap {
                     sendGesturePosition();
                 }
             });
-            map.addOnCameraMoveListener(() -> compass.setRotation((float) -map.getCameraPosition().bearing));
+            map.addOnCameraMoveListener(() -> compass.setNeedleBearing((float) -map.getCameraPosition().bearing));
             map.addOnCameraIdleListener(() -> {
                 if (userCameraChange && !scaling) { userCameraChange = false; sendGesturePosition(); }
             });
@@ -255,12 +260,12 @@ final class TablohNavigationMap {
         cardToolsSignature = signature;
         cardTools.removeAllViews();
         if (!compact || controls == null) return;
-        for (int i = 0; i < Math.min(5, controls.length()); i++) {
+        for (int i = 0; i < Math.min(6, controls.length()); i++) {
             JSONObject action = controls.optJSONObject(i);
             if (action == null) continue;
             String key = action.optString("key");
             if (!("live".equals(key) || "settings".equals(key) || "search".equals(key)
-                    || "expand".equals(key) || "cockpit".equals(key))) continue;
+                    || "expand".equals(key) || "cockpit".equals(key) || "end".equals(key))) continue;
             int x = Math.max(0, (int) Math.round(action.optDouble("left") * scale) - left);
             int y = Math.max(0, (int) Math.round(action.optDouble("top") * scale) - top);
             int right = Math.min(width, (int) Math.round(action.optDouble("right") * scale) - left);
@@ -274,11 +279,14 @@ final class TablohNavigationMap {
                     canvas.save();
                     canvas.translate((getWidth() - 24 * scale) / 2f, (getHeight() - 24 * scale) / 2f);
                     canvas.scale(scale, scale);
-                    ink.setColor(isEnabled() ? 0xff152739 : 0xff718696);
+                    ink.setColor(isEnabled() ? ("end".equals(key) ? 0xfffff3f3 : 0xff152739) : 0xff718696);
                     ink.setStrokeWidth(1.8f);
                     ink.setStrokeCap(Paint.Cap.ROUND);
                     ink.setStyle(Paint.Style.STROKE);
-                    if ("live".equals(key)) {
+                    if ("end".equals(key)) {
+                        ink.setStyle(Paint.Style.FILL);
+                        canvas.drawRoundRect(6, 6, 18, 18, 2, 2, ink);
+                    } else if ("live".equals(key)) {
                         Path eye = new Path();
                         eye.moveTo(2, 12); eye.quadTo(12, 1, 22, 12); eye.quadTo(12, 23, 2, 12);
                         canvas.drawPath(eye, ink); canvas.drawCircle(12, 12, 2.7f, ink);
@@ -301,9 +309,9 @@ final class TablohNavigationMap {
             control.setContentDescription(action.optString("label"));
             control.setEnabled(action.optBoolean("enabled"));
             GradientDrawable background = new GradientDrawable();
-            background.setColor(0xeef5f8fb);
+            background.setColor("end".equals(key) ? 0xff521c25 : 0xeef5f8fb);
             background.setCornerRadius(dp(9));
-            background.setStroke(dp(1), 0x77152739);
+            background.setStroke(dp(1), "end".equals(key) ? 0xffffabaf : 0x77152739);
             control.setBackground(background);
             control.setOnClickListener(v -> event.accept("mapCardAction", new JSObject().put("key", key)));
             FrameLayout.LayoutParams position = new FrameLayout.LayoutParams(right - x, bottom - y, Gravity.TOP | Gravity.LEFT);
@@ -313,25 +321,102 @@ final class TablohNavigationMap {
         }
     }
 
-    private TextView control(String mark, String description, Runnable click) {
-        TextView control = new TextView(activity);
-        control.setText(mark);
-        control.setTextSize(23);
-        control.setTextColor(Color.WHITE);
-        control.setGravity(Gravity.CENTER);
-        control.setContentDescription(description);
-        GradientDrawable background = new GradientDrawable();
-        background.setColor(0xf2152739);
-        background.setCornerRadius(dp(9));
-        control.setBackground(background);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(44), dp(44));
-        lp.bottomMargin = dp(3);
-        tools.addView(control, lp);
-        if (click != null) {
-            control.setFocusable(true);
-            control.setOnClickListener(v -> click.run());
+    private final class MapTool extends View {
+        private final String icon;
+        private final Paint ink = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private boolean dark;
+        private float needleBearing;
+
+        MapTool(String icon, String description, Runnable click) {
+            super(activity);
+            this.icon = icon;
+            setContentDescription(description);
+            setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+            if (click != null) {
+                setFocusable(true);
+                setOnClickListener(v -> click.run());
+            }
         }
+
+        @Override public CharSequence getAccessibilityClassName() {
+            return isClickable() ? Button.class.getName() : View.class.getName();
+        }
+
+        void setNeedleBearing(float bearing) {
+            if (needleBearing != bearing) { needleBearing = bearing; invalidate(); }
+        }
+
+        void style(boolean dark) {
+            this.dark = dark;
+            GradientDrawable surface = new GradientDrawable();
+            surface.setColor(dark ? 0xd927343f : 0xdffdfefe);
+            surface.setStroke(dp(1), dark ? 0x80bec9d6 : 0x42627280);
+            float radius = dp(12);
+            if ("plus".equals(icon)) surface.setCornerRadii(new float[]{radius,radius,radius,radius,0,0,0,0});
+            else if ("minus".equals(icon)) surface.setCornerRadii(new float[]{0,0,0,0,radius,radius,radius,radius});
+            else surface.setCornerRadius(radius);
+            int top = "minus".equals(icon) ? 0 : dp(2);
+            int bottom = "plus".equals(icon) ? 0 : dp(2);
+            InsetDrawable inset = new InsetDrawable(surface, dp(3), top, dp(3), bottom);
+            setBackground(isClickable() ? new RippleDrawable(ColorStateList.valueOf(dark ? 0x50c4def4 : 0x3826517d), inset, null) : inset);
+            invalidate();
+        }
+
+        @Override protected void onDraw(Canvas canvas) {
+            super.onDraw(canvas);
+            float scale = Math.min(Math.min(getWidth(), getHeight()), dp(23)) / 24f;
+            canvas.save();
+            canvas.translate((getWidth() - scale * 24) / 2f, (getHeight() - scale * 24) / 2f);
+            canvas.scale(scale, scale);
+            ink.setStrokeWidth(2.0f);
+            ink.setStrokeCap(Paint.Cap.ROUND);
+            ink.setStyle(Paint.Style.STROKE);
+            ink.setColor(dark ? 0xffeff6fd : 0xff243a4b);
+            switch (icon) {
+                case "plus":
+                    canvas.drawLine(12, 6, 12, 18, ink);
+                    // fall through to the shared horizontal stroke.
+                case "minus":
+                    canvas.drawLine(6, 12, 18, 12, ink);
+                    break;
+                case "locate":
+                    canvas.drawCircle(12, 12, 6.1f, ink);
+                    canvas.drawLine(12, 2.8f, 12, 5.8f, ink);
+                    canvas.drawLine(12, 18.2f, 12, 21.2f, ink);
+                    canvas.drawLine(2.8f, 12, 5.8f, 12, ink);
+                    canvas.drawLine(18.2f, 12, 21.2f, 12, ink);
+                    ink.setStyle(Paint.Style.FILL);
+                    canvas.drawCircle(12, 12, 2.5f, ink);
+                    break;
+                default:
+                    canvas.rotate(needleBearing, 12, 12);
+                    ink.setStyle(Paint.Style.FILL);
+                    Path north = new Path();
+                    north.moveTo(12, 2.5f); north.lineTo(17, 12); north.lineTo(7, 12); north.close();
+                    ink.setColor(dark ? 0xffff8a80 : 0xffbf3537);
+                    canvas.drawPath(north, ink);
+                    Path south = new Path();
+                    south.moveTo(12, 21.5f); south.lineTo(7, 12); south.lineTo(17, 12); south.close();
+                    ink.setColor(dark ? 0xffc2ced8 : 0xff4d6171);
+                    canvas.drawPath(south, ink);
+                    break;
+            }
+            canvas.restore();
+        }
+    }
+
+    private MapTool addMapTool(String icon, String description, Runnable click) {
+        MapTool control = new MapTool(icon, description, click);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(44), dp(44));
+        lp.bottomMargin = "plus".equals(icon) ? 0 : dp(4);
+        tools.addView(control, lp);
         return control;
+    }
+
+    private void styleMapTools(boolean dark) {
+        if (darkTools != null && darkTools == dark) return;
+        darkTools = dark;
+        for (int i = 0; i < tools.getChildCount(); i++) ((MapTool) tools.getChildAt(i)).style(dark);
     }
 
     private void changeZoom(int delta) {
@@ -421,6 +506,7 @@ final class TablohNavigationMap {
             default: onlineStyle = "dark".equals(mode) ? "dark" : "liberty";
         }
         if (previousRouteColor != routeColor() || previousAlternativeColor != alternativeRouteColor()) updateRoutePalette();
+        styleMapTools("offline".equals(mode) ? "night".equals(offlineTheme) : darkOnlineStyle());
         tools.getChildAt(0).setContentDescription(arabic ? "تكبير الخريطة" : "Zoom in");
         tools.getChildAt(1).setContentDescription(arabic ? "تصغير الخريطة" : "Zoom out");
         tools.getChildAt(2).setContentDescription(arabic ? "موقعي" : "My location");

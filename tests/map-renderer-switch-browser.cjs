@@ -40,6 +40,21 @@ const server=http.createServer((req,res)=>{
    await page.evaluate(()=>window.navEvents.mapPick({lon:31.24,lat:30.05}));
    const destination=await page.locator('#navDestination').inputValue();
    assert.ok(destination);
+   for(const theme of ['sirocco','obsidian','silver-light','titanium-metal','crystal','egyptian-gt']){
+    const contrast=await page.evaluate(theme=>{
+     document.body.dataset.p7Theme=theme;
+     const row=document.querySelector('#navigationPanel .tabloh-plan-row'),value=row.querySelector('bdi');
+     function level(color){
+      const channels=color.match(/\d+(?:\.\d+)?/g).slice(0,3).map(n=>{
+       const s=Number(n)/255;return s<=.04045?s/12.92:((s+.055)/1.055)**2.4;
+      });
+      return .2126*channels[0]+.7152*channels[1]+.0722*channels[2];
+     }
+     const a=level(getComputedStyle(value).color),b=level(getComputedStyle(row).backgroundColor);
+     return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+    },theme);
+    assert.ok(contrast>=4.5,'route field text must be legible in '+theme+': '+contrast);
+   }
    await page.evaluate(()=>document.dispatchEvent(new CustomEvent('tabloh-open-navigation-settings')));
    const settings=page.locator('#navSettingsDialog');
    await settings.waitFor();

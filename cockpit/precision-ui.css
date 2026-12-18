@@ -603,14 +603,14 @@ html[lang=en] .precision-ui .auto-stage > * {direction:ltr}
  }
 }
 
-/* Keep the turn strip between the left controls and lower-right recenter target. */
+/* Keep the maneuver in a dedicated bottom lane, clear of map markers and controls. */
 .precision-ui[data-runtime=drive] .nav-compass.has-next-turn .drive-route-caption {visibility:hidden}
 .precision-ui .drive-next-turn {
- position:absolute;z-index:4;inset:auto 62px 12px 54px;margin-inline:auto;
+ position:absolute;z-index:4;inset:auto 5px 5px;margin-inline:auto;min-height:44px;
  display:grid;grid-template-columns:auto minmax(0,1fr) 44px;direction:ltr;align-items:center;
  gap:clamp(4px,1vmin,9px);max-width:360px;box-sizing:border-box;
  padding:4px 3px 4px 7px;border:1px solid #d8b575;
- border-radius:12px;background:rgb(8 23 35 / .88);box-shadow:0 2px 8px #0005;pointer-events:none;
+ border-radius:12px;background:#081723;box-shadow:0 2px 8px #0005;pointer-events:none;
 }
 .precision-ui .nav-compass .drive-next-turn svg {
  flex:none;width:clamp(22px,6.6vmin,40px);height:auto;fill:none;stroke:#64e7fb;stroke-width:4;
@@ -632,20 +632,54 @@ html[lang=ar] .precision-ui .drive-next-turn-copy {direction:rtl}
 
 .precision-ui .nav-compass .drive-route-caption[hidden]{display:none!important}
 
-/* A compact label, with a full touch target and separation from map gestures. */
-.precision-ui[data-runtime=drive] .nav-compass > .drive-map-end-trip{
- position:absolute;z-index:4;inset:auto auto 6px 50%;transform:translateX(-50%);
- min-width:44px;min-height:44px;padding:3px 10px;box-sizing:border-box;
- border:1px solid #ffabaf;border-radius:9px;background:#521c25;color:#fff3f3;
- font-family:inherit;font-size:12px;font-weight:700;line-height:1.2;
- white-space:nowrap;pointer-events:auto;touch-action:manipulation;cursor:pointer;
+/* Stop lives beside the map tools, not on top of the vehicle marker. */
+body.precision-ui[data-runtime=drive] .auto-nav .navigation-tools:has(>.drive-map-end-trip){
+ position:absolute!important;top:6px!important;right:6px!important;bottom:auto!important;left:auto!important;
+ z-index:6;display:flex!important;flex-wrap:wrap;justify-content:flex-end;align-items:center;
+ inline-size:max-content!important;max-inline-size:calc(100% - 12px)!important;gap:3px!important;
+ margin:0;padding:0!important;background:transparent!important;border:0!important;pointer-events:none;
 }
-.precision-ui[data-runtime=drive] .nav-compass > .drive-map-end-trip:focus-visible{outline:2px solid white;outline-offset:2px}
-body.precision-ui[data-runtime=drive]:not([data-pro-layout=on-the-road]) .nav-compass:has(>.drive-map-end-trip) .drive-next-turn{
- bottom:54px;
+body.precision-ui[data-runtime=drive] .auto-nav .navigation-tools:has(>.drive-map-end-trip)>button{
+ inline-size:44px!important;min-inline-size:44px!important;max-inline-size:44px!important;
+ block-size:44px!important;min-block-size:44px!important;flex:none;pointer-events:auto;
 }
-body.sovereign-ui.precision-ui[data-runtime=drive][data-pro-layout=hybrid] #cockpit .auto-stage[data-deck][data-deck-guiding] .nav-compass:has(>.drive-map-end-trip) .drive-next-turn{bottom:54px!important}
-.precision-ui[data-runtime=drive] .nav-compass[data-route-phase=rerouting]:has(>.drive-map-end-trip) .drive-route-caption{inset-block-end:54px}
+body.precision-ui[data-runtime=drive] .auto-nav .navigation-tools:has(>.drive-map-end-trip)>button>span{display:none}
+body.precision-ui[data-runtime=drive] .auto-nav button.drive-map-end-trip{
+ display:grid;place-items:center;box-sizing:border-box;min-width:44px;min-height:44px;padding:0;
+ border:1px solid #ffabaf!important;border-radius:9px;background:#521c25!important;color:#fff3f3!important;
+ pointer-events:auto;touch-action:manipulation;cursor:pointer;
+}
+.precision-ui .drive-map-end-trip svg{width:24px;height:24px;fill:currentColor;stroke:none}
+.precision-ui .drive-map-end-trip:focus-visible{outline:2px solid white;outline-offset:2px}
+.precision-ui .nav-compass>.drive-map-end-trip{position:absolute;z-index:6;top:6px;right:6px}
+
+body.precision-ui[data-runtime=drive] #cockpit .nav-compass:has(>.drive-next-turn),
+body.precision-ui[data-runtime=drive] .nav-compass:has(>.drive-next-turn){
+ --drive-cue-lane:72px;
+}
+body.precision-ui[data-runtime=drive] .nav-compass:has(>.drive-next-turn)>:is(.cockpit-v4-map,.tabloh-vector-trial,svg.drive-route-line){
+ bottom:var(--drive-cue-lane)!important;
+ height:calc(100% - var(--drive-cue-lane))!important;
+ min-height:0!important;
+}
+body.precision-ui[data-runtime=drive] .nav-compass>.drive-next-turn{
+ bottom:0!important;max-width:none;max-height:var(--drive-cue-lane);
+ min-height:var(--drive-cue-lane);margin:0;left:0;right:0;
+ border-radius:0 0 10px 10px;box-shadow:none;
+}
+@media(orientation:landscape),(max-height:600px){
+ body.precision-ui[data-runtime=drive] #cockpit .nav-compass:has(>.drive-next-turn),
+ body.precision-ui[data-runtime=drive] .nav-compass:has(>.drive-next-turn){--drive-cue-lane:52px}
+ body.precision-ui[data-runtime=drive] .nav-compass>.drive-next-turn .drive-next-turn-trip{display:none}
+ body.precision-ui[data-runtime=drive] .nav-compass>.drive-next-turn .drive-next-turn-words{-webkit-line-clamp:1}
+}
+
+@media(orientation:landscape) and (max-height:360px){
+ body.precision-ui[data-runtime=drive] .nav-compass:has(>.drive-next-turn) .cockpit-v4-map .leaflet-top.leaflet-left{top:3px}
+ body.precision-ui[data-runtime=drive] .nav-compass:has(>.drive-next-turn) .cockpit-v4-map .tabloh-map-compass.leaflet-control{
+  top:auto;bottom:4px;left:10px;
+ }
+}
 
 
 /* Landscape navigation-first layout. CSS viewport units account for Android
