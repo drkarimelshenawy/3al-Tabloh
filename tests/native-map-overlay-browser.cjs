@@ -17,6 +17,7 @@ assert.ok(start>=0&&end>start);
     const compactLayoutAllowed=()=>true,mapIsVisible=()=>panel.open,trialTheme=()=>'light',cockpitPalette=()=>'',say=(a,b)=>a,safe=()=>true;
     const resizeMap=()=>requestAnimationFrame(()=>nativeMap.layout()),announceMapVisibility=()=>{};
     const button=(label,fn)=>{const b=doc.createElement('button');b.textContent=label;b.onclick=fn;return b};
+    const iconAction=(control,svg)=>{control.setAttribute('aria-label',control.textContent);control.innerHTML='<svg>'+svg+'</svg>';return control};
     const nativeSurface=doc.createElement('div');nativeSurface.id='native-surface';nativeSurface.textContent='خريطة أندرويد';nativeSurface.style.cssText='position:fixed;z-index:2147483647;background:#77b4a1;color:#123;display:none;pointer-events:auto';doc.body.append(nativeSurface);
     window.mapCalls=[];window.nativeEvents={};window.actionClicks=[];
     doc.querySelectorAll('.navigation-tools button').forEach(button=>button.addEventListener('click',()=>window.actionClicks.push(button.textContent)));

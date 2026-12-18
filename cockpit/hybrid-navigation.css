@@ -712,3 +712,116 @@ body[data-p7-mode="light"] .tabloh-street-label span{background:#fffffff2;color:
  outline:2px solid #f3ce96;
  outline-offset:-2px;
 }
+
+
+/* Full map destination search is a compact glass overlay; only results and
+   optional place details scroll. The native MapView gets a content-sized row. */
+.tabloh-picker-extra{display:contents}
+.tabloh-picker-more{display:none!important}
+#tablohQuickNav .tabloh-picker-extra{display:none}
+#navigationPanel.tabloh-map-expanded:not(.tabloh-map-consent-only) .tabloh-map-options{
+ box-sizing:border-box;top:var(--tabloh-toolbar-edge,62px);bottom:auto;right:8px;left:auto;
+ width:min(43%,370px);max-height:none;max-block-size:none;overflow:visible;padding:0;
+ border:0;border-radius:0;background:transparent;box-shadow:none;z-index:5;
+}
+#navigationPanel.tabloh-map-expanded:not(.tabloh-map-consent-only) .tabloh-nav-picker{
+ display:flex;flex-direction:column;gap:4px;min-height:0;max-block-size:min(42dvb,17rem);overflow:hidden;
+ padding:5px;color:#f3f8fb;border:1px solid #9fb8caa0;border-radius:13px;
+ background:rgb(13 34 51 / .83);backdrop-filter:blur(9px);box-shadow:0 5px 15px #06172645;
+}
+#navigationPanel.tabloh-map-expanded:not(.tabloh-map-consent-only) .tabloh-nav-picker>h3,
+#navigationPanel.tabloh-map-expanded:not(.tabloh-map-consent-only) .tabloh-search-status:empty{display:none}
+#navigationPanel.tabloh-map-expanded:not(.tabloh-map-consent-only) .tabloh-nav-picker>.tabloh-search-line{
+ grid-template-columns:minmax(0,1fr) 44px 44px;flex:none;gap:4px;align-items:center;
+}
+#navigationPanel.tabloh-map-expanded #navJourney:not(.tabloh-guiding) .tabloh-picker-more{display:grid!important;place-items:center}
+#navigationPanel.tabloh-map-expanded .tabloh-search-line>button:not([hidden]){
+ border-radius:9px;padding:0;
+}
+#navigationPanel.tabloh-map-expanded .tabloh-search-line input{
+ background:rgb(6 22 36 / .8);color:#fff;border:1px solid #99b6c7;border-radius:9px;line-height:1.2;
+}
+#navigationPanel.tabloh-map-expanded .tabloh-search-line input::placeholder{color:#d2e1eb;opacity:1}
+#navigationPanel.tabloh-map-expanded .tabloh-search-line :is(input,button):focus-visible{
+ outline:2px solid #e6bc73;outline-offset:-2px;
+}
+#navigationPanel.tabloh-map-expanded:not(.tabloh-map-consent-only) .tabloh-picker-extra,
+#navigationPanel.tabloh-map-expanded:not(.tabloh-map-consent-only) .tabloh-nav-picker[data-search-extras=open]>.tabloh-nav-results{display:none}
+#navigationPanel.tabloh-map-expanded:not(.tabloh-map-consent-only) .tabloh-nav-picker[data-search-extras=open]>.tabloh-picker-extra{
+ display:grid;grid-auto-rows:max-content;gap:4px;min-block-size:0;overflow:auto;overscroll-behavior:contain;
+}
+#navigationPanel.tabloh-map-expanded:not(.tabloh-map-consent-only) .tabloh-nav-picker>.tabloh-nav-results:not(:empty){
+ min-block-size:0;max-block-size:min(22dvb,9rem);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
+}
+#navigationPanel.tabloh-map-expanded:not(.tabloh-map-consent-only) .tabloh-nav-picker>.tabloh-nav-results button{
+ padding:3px 7px;line-height:1.15;white-space:normal;
+}
+#navigationPanel.tabloh-map-expanded:not(.tabloh-map-consent-only) .tabloh-nav-picker>.tabloh-search-consent:not([hidden]){
+ min-block-size:0;overflow:auto;overscroll-behavior:contain;
+}
+@media(orientation:portrait),(max-width:579px){
+ #navigationPanel.tabloh-map-expanded:not(.tabloh-map-consent-only) .tabloh-map-options{
+  right:8px;left:58px;width:auto;
+ }
+}
+#navigationPanel.tabloh-native-navigation.tabloh-map-expanded:not(.tabloh-map-consent-only) #navJourney>.tabloh-map-options{
+ width:min(100%,370px);margin-left:auto;margin-right:0;
+ max-height:none;
+}
+#navigationPanel.tabloh-native-navigation.tabloh-map-expanded:not(.tabloh-map-consent-only) #navJourney>.tabloh-map{
+ position:static!important;min-height:0;height:auto;
+}
+@media(orientation:landscape) and (max-height:380px){
+ #navigationPanel.tabloh-map-expanded:not(.tabloh-map-consent-only) .tabloh-nav-picker{max-block-size:min(45dvb,9rem)}
+}
+
+/* Native surfaces cannot sit under WebView search controls. Keep a compact
+   full-width map when typing, then dock populated search beside the map on
+   wide screens instead of spending the entire map width on a results row. */
+@media(orientation:landscape) and (min-width:580px){
+ #navigationPanel.tabloh-native-navigation.tabloh-map-expanded.tabloh-map-show-options:not(.tabloh-map-consent-only) #navJourney:has(>.tabloh-map-options :is(.tabloh-nav-results:not(:empty),[data-search-extras=open],.tabloh-search-consent:not([hidden]))){
+  grid-template-columns:minmax(0,1fr) minmax(200px,30%);grid-template-rows:auto minmax(0,1fr) auto;
+  grid-template-areas:"tools tools" "map search" "status status";
+ }
+ [dir=rtl] #navigationPanel.tabloh-native-navigation.tabloh-map-expanded.tabloh-map-show-options:not(.tabloh-map-consent-only) #navJourney:has(>.tabloh-map-options :is(.tabloh-nav-results:not(:empty),[data-search-extras=open],.tabloh-search-consent:not([hidden]))){
+  grid-template-columns:minmax(200px,30%) minmax(0,1fr);
+  grid-template-areas:"tools tools" "search map" "status status";
+ }
+ #navigationPanel.tabloh-native-navigation.tabloh-map-expanded.tabloh-map-show-options:not(.tabloh-map-consent-only) #navJourney:has(>.tabloh-map-options :is(.tabloh-nav-results:not(:empty),[data-search-extras=open],.tabloh-search-consent:not([hidden])))>.tabloh-nav-map-tools{grid-area:tools}
+ #navigationPanel.tabloh-native-navigation.tabloh-map-expanded.tabloh-map-show-options:not(.tabloh-map-consent-only) #navJourney:has(>.tabloh-map-options :is(.tabloh-nav-results:not(:empty),[data-search-extras=open],.tabloh-search-consent:not([hidden])))>.tabloh-map-options{grid-area:search;width:100%;align-self:start}
+ #navigationPanel.tabloh-native-navigation.tabloh-map-expanded.tabloh-map-show-options:not(.tabloh-map-consent-only) #navJourney:has(>.tabloh-map-options :is(.tabloh-nav-results:not(:empty),[data-search-extras=open],.tabloh-search-consent:not([hidden])))>.tabloh-map{grid-area:map}
+ #navigationPanel.tabloh-native-navigation.tabloh-map-expanded.tabloh-map-show-options:not(.tabloh-map-consent-only) #navJourney:has(>.tabloh-map-options :is(.tabloh-nav-results:not(:empty),[data-search-extras=open],.tabloh-search-consent:not([hidden])))>.tabloh-nav-status{grid-area:status}
+ #navigationPanel.tabloh-native-navigation.tabloh-map-expanded.tabloh-map-show-options:not(.tabloh-map-consent-only) #navJourney:has(>.tabloh-map-options :is(.tabloh-nav-results:not(:empty),[data-search-extras=open],.tabloh-search-consent:not([hidden])))>.tabloh-nav-guidance{display:none!important}
+}
+
+
+/* Full screen controls keep touch targets without a tall wall of buttons. */
+#navigationPanel.tabloh-map-expanded #navJourney>.tabloh-nav-map-tools>button.tabloh-map-icon-action {
+ flex:0 0 44px;
+ inline-size:44px;
+ block-size:44px;
+ border-radius:12px;
+ background:rgb(234 244 251 / .86);
+ color:#142b3d;
+ border:1px solid #97b4c9;
+}
+#navigationPanel.tabloh-map-expanded #navJourney>.tabloh-nav-map-tools>button.tabloh-map-icon-action[aria-pressed="true"],
+#navigationPanel.tabloh-map-expanded #navJourney>.tabloh-nav-map-tools>button.tabloh-map-icon-action[aria-expanded="true"] {
+ background:#245879;
+ color:#fff;
+}
+#navigationPanel.tabloh-map-expanded #navJourney>.tabloh-nav-map-tools>button.tabloh-plan-launch {
+ flex:1 1 128px;
+ min-inline-size:min(112px,100%);
+ max-inline-size:20rem;
+ border-radius:22px;
+ padding-inline:12px;
+ background:rgb(234 244 251 / .9);
+ color:#142b3d;
+}
+#navigationPanel.tabloh-map-expanded #navJourney .tabloh-nav-map-tools>.tabloh-map-perspective {
+ min-inline-size:5.75rem;
+ max-inline-size:12rem;
+ flex:0 1 auto;
+ background:rgb(16 40 61 / .86);
+}
