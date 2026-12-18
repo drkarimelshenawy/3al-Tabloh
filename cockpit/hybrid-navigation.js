@@ -2242,6 +2242,122 @@
   tripDismiss.textContent='×';tripDismiss.className='tabloh-trip-dismiss';
   tripDismiss.setAttribute('aria-label',say('إغلاق تنويه تنزيل الخريطة','Dismiss'));
   guidance.append(tripOffer);
+  const offlineLauncher=button(say('ملاحة أوفلاين','Offline navigation'),()=>void openTripDownloads(),mapTools);
+  offlineLauncher.className='tabloh-trip-offline-launcher';offlineLauncher.hidden=true;
+  iconAction(offlineLauncher,'<path d="M12 3v11m-4-4 4 4 4-4M5 16v4h14v-4"/>');
+  offlineLauncher.setAttribute('aria-haspopup','dialog');offlineLauncher.setAttribute('aria-controls','tablohTripOfflineDialog');
+  const offlineDialog=doc.createElement('dialog'),offlineHead=doc.createElement('header'),offlineTitle=doc.createElement('h2');
+  offlineDialog.id='tablohTripOfflineDialog';offlineDialog.className='tabloh-nav-settings-dialog tabloh-trip-offline-dialog';
+  offlineTitle.id='tablohTripOfflineTitle';offlineTitle.textContent=say('ملاحة أوفلاين للرحلة','Offline navigation for this trip');
+  offlineDialog.setAttribute('aria-labelledby',offlineTitle.id);
+  offlineHead.className='cockpit-dialog-heading';offlineHead.append(offlineTitle);
+  const closeOffline=button(say('إغلاق','Close'),()=>offlineDialog.close(),offlineHead);
+  const offlineHelp=doc.createElement('p'),offlineList=doc.createElement('div'),offlineMessage=doc.createElement('p'),offlineTotal=doc.createElement('p'),offlineActions=doc.createElement('div');
+  offlineHelp.textContent=say('اختار اللي تحتاجه. التطبيق هينزّل حزم المناطق الموجودة، مش ملف مخصوص لخط الرحلة.','Choose what you need. Downloads use existing regional packages, not a custom file along the route.');
+  offlineMessage.setAttribute('role','status');offlineActions.className='tabloh-trip-offline-actions';
+  offlineDialog.append(offlineHead,offlineHelp,offlineList,offlineMessage,offlineTotal,offlineActions);
+  const offlineVerify=button(say('تحقّق من التوفر','Check availability'),()=>void verifyTripDownloads(),offlineActions);
+  const offlineDownload=button(say('تنزيل المختار','Download selection'),()=>void startTripDownloads(),offlineActions);
+  const offlinePause=button(say('إيقاف مؤقت','Pause'),()=>{if(safe()&&offlineJob){offlineJob.paused=true;if(offlineJob.kind==='graph')void nativeTrip.pauseGraph().catch(()=>{});else downloadController?.abort();}},offlineActions);
+  doc.body.append(offlineDialog);
+  let offlineDraft=null,offlineJob=null;
+  offlineDialog.addEventListener('close',()=>{offlineDraft=null;resizeMap();if(!offlineLauncher.hidden)offlineLauncher.focus({preventScroll:true})});
+  if(root.MutationObserver)new root.MutationObserver(()=>{if(!safe()&&offlineDialog.open)offlineDialog.close()}).observe(doc.body,{attributes:true,attributeFilter:['data-driving-safety']});
+  const tripDownloadAllowed=()=>!!(nativeTrip&&route&&!guiding&&!savedRouteOnly&&!offlineMode&&safe());
+  const tripDownloadMB=bytes=>Number.isFinite(bytes)?formatPackageBytes.format(bytes/1000000)+' MB':'';
+  const tripRemaining=row=>Math.max(0,row.bytes-(row.received||0));
+  function displayTripDownloads(draft=offlineDraft){
+   if(!draft||draft!==offlineDraft)return;
+   offlineList.replaceChildren();
+   for(const [kind,ar,enName,whyAr,whyEn] of [
+    ['map','خرائط العرض','Map display','عرض الشوارع من غير نت.','Show streets offline.'],
+    ['graph','بيانات حساب الطريق','Route calculation data','حساب طريق جديد أو إعادة الحساب داخل التغطية.','Calculate a new route or reroute within coverage.']]){
+    const section=doc.createElement('section'),heading=doc.createElement('h3'),help=doc.createElement('p');
+    heading.textContent=say(ar,enName);help.textContent=say(whyAr,whyEn);section.append(heading,help);offlineList.append(section);
+    const rows=draft.rows.filter(row=>row.kind===kind);
+    if(!rows.length){const empty=doc.createElement('p');empty.textContent=draft.loading?say('جارٍ قراءة الحزم…','Reading packages…'):say('مفيش حزمة مطابقة مؤكدة هنا.','No matching package could be identified.');section.append(empty);}
+    for(const row of rows){
+     const line=doc.createElement('label'),check=doc.createElement('input'),details=doc.createElement('span'),name=doc.createElement('strong'),size=doc.createElement('small'),state=doc.createElement('small');
+     line.className='tabloh-trip-offline-row';line.dataset.packageState=row.status;check.type='checkbox';check.checked=draft.selected.has(row.id);
+     check.disabled=!!offlineJob||draft.checking||row.status!=='available'||isOffline();
+     check.onchange=()=>{if(check.checked)draft.selected.add(row.id);else draft.selected.delete(row.id);syncTripDownloadTotal(draft)};
+     name.textContent=cleanName(row.name||row.id,90);
+     size.textContent=[say('متبقي للتنزيل','Still to download')+': '+tripDownloadMB(tripRemaining(row)),say('بعد التثبيت','After installation')+': '+tripDownloadMB(row.installedBytes)].join(' · ');
+     state.textContent=({installed:say('متثبّتة بالفعل','Already installed'),available:say('متاحة للتنزيل','Available'),unavailable:say('الملفات غير متاحة حاليًا','Files unavailable'),unknown:say('تعذّر التحقق؛ حاول تاني','Could not verify; try again'),listed:say('تحقّق من التوفر الأول','Check availability first')})[row.status];
+     details.append(name,size,state);line.append(check,details);section.append(line);
+    }
+   }
+   offlineVerify.disabled=!!offlineJob||draft.loading||draft.checking||isOffline()||!draft.rows.some(r=>['listed','unknown','unavailable'].includes(r.status));
+   offlinePause.hidden=!offlineJob||offlineJob.draft!==draft;
+   syncTripDownloadTotal(draft);
+  }
+  function syncTripDownloadTotal(draft){
+   const selection=draft.rows.filter(row=>row.status==='available'&&draft.selected.has(row.id));
+   const total=selection.reduce((sum,row)=>sum+tripRemaining(row),0);
+   // Conservative peak: previously installed selections, then the active extraction.
+   let space=0,previous=0;
+   for(const row of selection){space=Math.max(space,previous+(row.requiredBytes||tripRemaining(row)+row.installedBytes+8*1024*1024));previous+=row.installedBytes}
+   offlineTotal.textContent=selection.length?say('التنزيل','Download')+': '+tripDownloadMB(total)+' · '+say('مساحة فاضية تقديرية','Estimated free space needed')+': '+tripDownloadMB(space):'';
+   offlineDownload.disabled=!selection.length||!!offlineJob||draft.checking||isOffline()||!tripDownloadAllowed()||draft.revision!==routeRevision;
+  }
+  async function openTripDownloads(){
+   if(!tripDownloadAllowed()||offlineDialog.open)return;
+   if(offlineJob?.draft.revision===routeRevision){offlineDraft=offlineJob.draft;offlineDialog.showModal();resizeMap();displayTripDownloads();return}
+   const draft={revision:routeRevision,rows:[],selected:new Set(),loading:true,checking:false};
+   offlineDraft=draft;offlineMessage.textContent='';offlineDialog.showModal();closeOffline.focus({preventScroll:true});resizeMap();displayTripDownloads(draft);
+   try{
+    const graph=await nativeTrip.graphCatalog();
+    if(offlineDraft!==draft||draft.revision!==routeRevision)return;
+    const result=root.TablohNativeTrip.tripDownloads(nativeTrip.packages,graph.packages,route.geometry.coordinates,nativeTrip.governorateBoundaries);
+    draft.rows=[...result.maps.map(m=>({...m,kind:'map'})),...(result.road?[{...result.road,kind:'graph'}]:[])].map(m=>({...m,status:m.installed?'installed':'listed'}));
+    if(!result.complete)offlineMessage.textContent=say('مش كل أجزاء المسار اتطابقت مع مناطق الخريطة.','Some parts of the route could not be matched to map regions.');
+    else if(graph.busy||nativeTrip.packages.some(p=>p.downloading))offlineMessage.textContent=say('فيه تنزيل شغّال. استنى ما يخلص.','A transfer is running. Wait for it to finish.');
+   }catch{if(offlineDraft===draft)offlineMessage.textContent=say('تعذّر قراءة الحزم. اقفل النافذة وافتحها تاني.','Could not read packages. Close and reopen this panel.')}
+   finally{draft.loading=false;displayTripDownloads(draft)}
+  }
+  async function verifyTripDownloads(){
+   const draft=offlineDraft;
+   if(!draft||draft.checking||offlineJob||!tripDownloadAllowed()||isOffline()||draft.revision!==routeRevision)return;
+   draft.checking=true;displayTripDownloads(draft);offlineMessage.textContent=say('جارٍ التحقق من توفر الملفات…','Checking file availability…');
+   try{
+    for(const row of draft.rows){
+     if(offlineDraft!==draft||draft.revision!==routeRevision||!tripDownloadAllowed()||isOffline())return;
+     if(row.status==='installed'||row.status==='available')continue;
+     try{const result=row.kind==='map'?await nativeTrip.checkAvailability(row):
+      (await nativeTrip.checkDataAvailability({kind:'graph',id:row.id})).state;
+      row.status=result===true||result==='available'?'available':result===false||result==='unavailable'?'unavailable':'unknown';
+     }catch{row.status='unknown'}
+    }
+   }finally{draft.checking=false;if(offlineDraft===draft){offlineMessage.textContent=say('اختار الحزم المتاحة للتنزيل.','Select the available packages to download.');displayTripDownloads(draft)}}
+  }
+  async function startTripDownloads(){
+   const draft=offlineDraft;
+   if(!draft||offlineJob||draft.checking||!tripDownloadAllowed()||isOffline()||downloadController||draft.revision!==routeRevision)return;
+   const rows=draft.rows.filter(r=>r.status==='available'&&draft.selected.has(r.id));if(!rows.length)return;
+   const job={draft,kind:null,paused:false};offlineJob=job;displayTripDownloads(draft);let complete=0;
+   try{
+    for(const row of rows){
+     if(job.paused||isOffline()||!safe()||guiding||draft.revision!==routeRevision)break;
+     job.kind=row.kind;
+     if(offlineDraft===draft)offlineMessage.textContent=say('جارٍ تنزيل ','Downloading ')+cleanName(row.name||row.id,90);
+     if(row.kind==='map'){
+      const done=await downloadRegion({id:row.id,nativeTrip:true,profile:row.profile},msg=>{if(offlineDraft===draft)offlineMessage.textContent=msg;});
+      if(!done)break;
+     }else{
+      try{await nativeTrip.downloadGraph(row.id);await nativeTrip.graphCatalog()}catch{break}
+     }
+     row.status='installed';row.received=row.bytes;draft.selected.delete(row.id);complete++;
+    }
+   }finally{
+    offlineJob=null;
+    if(offlineDraft===draft){
+     offlineMessage.textContent=complete===rows.length?say('تم تنزيل الحزم المختارة.','Selected packages downloaded.'):
+      say('التنزيل ما اكتملش. تقدر تحاول تاني؛ الأجزاء المحفوظة مش بتتنزّل من الأول.','Download incomplete. Retry to resume retained partial files.');
+     displayTripDownloads(draft);
+    }
+   }
+  }
+  root.addEventListener('online',()=>displayTripDownloads());root.addEventListener('offline',()=>displayTripDownloads());
   let downloadController=null,dismissedOffer=-1,transferRow=null,transferProgress=null,transferMessage='',autoDownload=false,autoTransfer=false,autoTried='',offlineRerouteBlocked=false,tripCoverageReady=false,displayedTripPack=null,viewMapPack=null;
   try{autoDownload=root.localStorage?.getItem(AUTO_TRIP_KEY)==='true'}catch{}
   const isOffline=()=>root.navigator?.onLine===false;
@@ -2628,6 +2744,8 @@
    tripStart.disabled=!isFresh()||requesting;
   }
   function refreshTripOffer(){
+   offlineLauncher.hidden=!tripDownloadAllowed();
+   if(offlineDialog.open&&(!tripDownloadAllowed()||offlineDraft?.revision!==routeRevision))offlineDialog.close();
    const plan=tripPlan();
    const native=plan?.region?.nativeTrip?plan:null;
    const graphReady=!!route?.tablohGraphId&&nativeTrip?.graphPackages?.some(p=>p.id===route.tablohGraphId&&p.installed===true);
@@ -2646,7 +2764,7 @@
    const canDownload=availability==='available';
    tripOffer.dataset.state=availability;
    tripOffer.hidden=!route||!!areaPick||guiding||offlineMode||savedRouteOnly||!safe()||transferring||dismissedOffer===routeRevision||
-     tripCoverageReady||availability==='checking';
+     tripCoverageReady||availability==='checking'||(!!nativeTrip&&!canDownload);
    tripDownload.hidden=!canDownload;tripDownload.disabled=transferring||!canDownload;
    refreshContinueOnline();
    if(tripOffer.hidden)return;

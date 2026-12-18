@@ -843,3 +843,18 @@ body[data-driving-safety="active"] #navigationPanel :is(.tabloh-save-route,.tabl
 .tabloh-offline-kind>.tabloh-offline-sizes{font-size:.86rem}
 .tabloh-offline-kind>select{min-block-size:44px;max-inline-size:100%;margin-block:5px}
 .tabloh-offline-kind button{min-block-size:44px}
+
+/* Trip-scoped offline chooser. Use a native dialog to avoid covering the map
+   until deliberately opened and to keep native-map overlays behind it. */
+.tabloh-trip-offline-launcher[hidden]{display:none}
+.tabloh-trip-offline-launcher{min-block-size:44px}
+.tabloh-trip-offline-dialog{inline-size:min(95vw,41rem);max-block-size:86dvh;overflow:auto}
+.tabloh-trip-offline-dialog section{margin-block:.65rem;padding:.75rem;border:1px solid currentColor;border-radius:1rem}
+.tabloh-trip-offline-dialog h3,.tabloh-trip-offline-dialog p{margin-block:.3rem}
+.tabloh-trip-offline-row{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:.65rem;min-block-size:44px;padding:.55rem;border-block-start:1px solid color-mix(in srgb,currentColor 25%,transparent)}
+.tabloh-trip-offline-row span{min-inline-size:0;overflow-wrap:anywhere}
+.tabloh-trip-offline-row small{display:block}
+.tabloh-trip-offline-actions{display:flex;flex-wrap:wrap;gap:.5rem}
+.tabloh-trip-offline-actions button{min-block-size:44px}
+#navigationPanel .tabloh-nav-map-tools>.tabloh-trip-offline-launcher{flex:0 0 44px;inline-size:44px;max-inline-size:44px;padding:6px}
+.tabloh-trip-offline-dialog .tabloh-trip-offline-actions{position:sticky;inset-block-end:0;padding-block:.45rem;background:var(--cm-panel,#12263a);border-block-start:1px solid var(--cm-line,#627a8b)}

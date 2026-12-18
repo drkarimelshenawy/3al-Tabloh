@@ -145,6 +145,41 @@
   return graphs.filter(p=>p?.installed===true&&validId(p.id)&&Number.isSafeInteger(p.bytes)&&p.bytes>0)
     .sort((a,b)=>rank(a)-rank(b)||a.bytes-b.bytes||a.id.localeCompare(b.id));
  }
+ // Suggest data for the previewed path, not just its endpoints. Published
+ // governorate polygons identify regions; this is not a Valhalla route proof.
+ function tripDownloads(packages,graphs,points,polygons){
+  const empty={maps:[],road:null,complete:false};
+  if(!polygons||!Array.isArray(points)||points.length<2||points.length>50000||!points.every(validPoint))return empty;
+  const mapsByCode=new Map();
+  for(const pack of packages||[]){
+   const profile=pack?.profiles?.balanced,code=pack?.id?.match(/^(eg-[a-z0-9]+)-map-/)?.[1];
+   if(pack?.mapOnly!==true||!code||!polygons[code]||!Array.isArray(profile?.bounds)||profile.bounds.length!==4)continue;
+   mapsByCode.set(code,{code,id:pack.id,name:pack.name,profile:'balanced',bounds:profile.bounds,
+    installed:profile.mapInstalled===true,bytes:profile.total,received:profile.received||0,
+    installedBytes:profile.total,requiredBytes:profile.requiredBytes});
+  }
+  const selected=new Set();
+  let complete=true,totalSamples=0;
+  for(let i=1;i<points.length;i++){
+   const [x0,y0]=points[i-1],[x1,y1]=points[i];
+   const count=Math.max(1,Math.ceil(Math.max(Math.abs(x1-x0),Math.abs(y1-y0))/.008));
+   if((totalSamples+=count)>55000)return empty;
+   for(let k=i===1?0:1;k<=count;k++){
+    const point=[x0+(x1-x0)*k/count,y0+(y1-y0)*k/count];
+    const matches=[...mapsByCode.values()].filter(({bounds:[w,s,e,n],code})=>
+     point[0]>=w-.0001&&point[0]<=e+.0001&&point[1]>=s-.0001&&point[1]<=n+.0001&&polygonContains(point,polygons[code]));
+    if(!matches.length){complete=false;continue}
+    // A point on a shared border can use an already selected or installed map.
+    selected.add((matches.find(m=>selected.has(m.code))||matches.find(m=>m.installed)||matches[0]).code);
+   }
+  }
+  const maps=[...selected].map(code=>mapsByCode.get(code));
+  const found=complete&&selected.size?[...(graphs||[])].filter(p=>Array.isArray(p.governorates)&&
+   [...selected].every(code=>p.governorates.includes(code))).sort((a,b)=>
+    Number(!!b.installed)-Number(!!a.installed)||(a.bytes-(a.received||0))-(b.bytes-(b.received||0))||a.bytes-b.bytes)[0]:null;
+  const road=found?{...found,requiredBytes:Math.max(0,found.bytes-(found.received||0))+found.installedBytes+8*1024*1024}:null;
+  return {maps,road,complete};
+ }
  function packageOffers(packages,points,margin,cover=covers){
   if(!Array.isArray(packages)||!Array.isArray(points)||points.length<2||!Number.isFinite(margin)||margin<0||margin>10000)return [];
   const preset=margin>=3000?'extended':margin>=1500?'balanced':'economy';
@@ -361,6 +396,6 @@
    }
   };
  }
- root.TablohNativeTrip={connect,covers,selectPack,packageOffers,areaPackageChoices,packagesOf,coverageSummary,packageProfileChoice,governorateMap,governorateTracker,polygonContains,graphOrder};
+ root.TablohNativeTrip={connect,covers,selectPack,packageOffers,areaPackageChoices,packagesOf,coverageSummary,packageProfileChoice,governorateMap,governorateTracker,polygonContains,graphOrder,tripDownloads};
  if(typeof module==='object'&&module.exports)module.exports=root.TablohNativeTrip;
 })(typeof globalThis!=='undefined'?globalThis:this);
