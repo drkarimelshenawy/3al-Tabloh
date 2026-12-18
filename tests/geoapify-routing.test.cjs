@@ -64,7 +64,7 @@ test('HTTP fixture only: origin restrictions, normalization, quota and no key le
   assert.equal(url.searchParams.get('apiKey'),key);
   assert.equal(url.searchParams.get('mode'),'drive');
   assert.equal(url.searchParams.get('details'),'instruction_details');
-  assert.equal(url.searchParams.has('alternates'),false); assert.equal(opts.redirect,'error'); assert.equal(opts.cache,'no-store');
+  assert.equal(url.searchParams.has('alternates'),false); assert.equal(opts.redirect,'manual'); assert.equal(opts.cache,'no-store');
   if(calls===2)return new Response('upstream deliberately echoed '+key,{status:429,headers:{'Retry-After':'120'}});
   if(calls===3){const echo=fixture();echo.features[0].properties.legs[0].steps[1].name=key;return Response.json(echo);}
   return Response.json({...fixture(),unmappedApiKey:key});
