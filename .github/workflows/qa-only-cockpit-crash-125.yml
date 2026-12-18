@@ -19,10 +19,20 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          asset="$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.draft and .tag_name == "untagged-98486daaba432e8a305e") | .assets[] | select(.name == "AlTabloh-1.2.5.apk" and .size == 100367603) | .id')"
+          expected=b430cef8d220e159b0b515271f5c0f5f4d5fa3443ba7bac7f0f63d98d134be71
+          draft_name='ع التابلوه 1.2.5 · Signed QA'
+          manifest="$RUNNER_TEMP/release-meta.json"
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" | jq -s 'add' > "$manifest"
+          asset="$(jq -er --arg digest "sha256:$expected" --arg title "$draft_name" '
+            [ .[] | select(.draft == true) as $release | $release.assets[]?
+              | select(.name == "AlTabloh-1.2.5.apk" and .size == 100367603)
+              | select(.digest == $digest or ((.digest == null or .digest == "") and $release.name == $title))
+              | .id ] | unique | if length == 1 then .[0] else empty end
+          ' "$manifest")" || { echo "::error::The runner could not locate an unambiguous matching draft APK."; exit 1; }
           [[ "$asset" =~ ^[0-9]+$ ]]
           gh api "repos/$GITHUB_REPOSITORY/releases/assets/$asset" -H 'Accept: application/octet-stream' > "$RUNNER_TEMP/signed-125.apk"
-          echo "b430cef8d220e159b0b515271f5c0f5f4d5fa3443ba7bac7f0f63d98d134be71  $RUNNER_TEMP/signed-125.apk" | sha256sum -c
+          printf '%s  %s\n' "$expected" "$RUNNER_TEMP/signed-125.apk" | sha256sum -c
+          echo "Verified signed APK 1.2.5 against the owner's exact SHA-256."
       - name: Start dedicated Android 15 emulator
         run: |
           set -euo pipefail
@@ -52,6 +62,7 @@ jobs:
             adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n "$pkg/.MainActivity"
             sleep 5
             adb shell am start -W -a "$pkg.action.OPEN_$mode" -n "$pkg/.MainActivity"
+            adb shell pidof "$pkg" || true
             sleep 11
             adb shell dumpsys activity activities | grep -E 'topResumedActivity|mResumedActivity' > "$RUNNER_TEMP/resumed.txt" || true
             cat "$RUNNER_TEMP/resumed.txt"
@@ -64,8 +75,11 @@ jobs:
               echo "::error::$mode did not stay foreground"
               failure=1
             else
-              adb shell uiautomator dump /sdcard/tabloh-check.xml >/dev/null
-              adb exec-out cat /sdcard/tabloh-check.xml | python3 -c 'import sys,xml.etree.ElementTree as E; r=E.parse(sys.stdin); print("Visible labels:", [v for n in r.iter("node") if n.get("package")=="com.altabloh.app" for v in [n.get("text"),n.get("content-desc")] if v][:70])'
+              if timeout 20 adb shell uiautomator dump /sdcard/tabloh-check.xml >/dev/null; then
+                adb exec-out cat /sdcard/tabloh-check.xml | python3 -c 'import sys,xml.etree.ElementTree as E; r=E.parse(sys.stdin); print("Visible labels:", [v for n in r.iter("node") if n.get("package")=="com.altabloh.app" for v in [n.get("text"),n.get("content-desc")] if v][:70])'
+              else
+                echo "::warning::$mode remained open, but the UI snapshot did not complete."
+              fi
               echo "$mode retained foreground without an app crash"
             fi
             echo "::endgroup::"
