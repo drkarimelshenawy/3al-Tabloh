@@ -78,13 +78,21 @@
  const definedGrid=(id,meter)=>{const surface=definitions?.themes?.[id]?.surfaces?.autohome;
   if(!surface)return null;
   const {portrait:tall,landscape:wide}=surface.presets;
-  return {meter,wide:wide.cells||wide,tall:tall.cells||tall,hidden:{wide:wide.hidden||[],tall:tall.hidden||[]}};
+  function resolve(preset){
+   const cells=preset.cells||preset,hidden=preset.hidden||[];
+   const area=id=>cells[surface.cards.findIndex(c=>c.id===id)];
+   return {grid:cells.length===referenceSlots.length?cells:referenceSlots.map(area),hidden:hidden.filter(id=>referenceSlots.includes(id)),
+    extras:Object.fromEntries(surface.cards.filter(c=>!referenceSlots.includes(c.id)&&!hidden.includes(c.id)).map(c=>[c.id,area(c.id)]))};
+  }
+  const w=resolve(wide),p=resolve(tall);
+  return {meter,wide:w.grid,tall:p.grid,hidden:{wide:w.hidden,tall:p.hidden},extras:{wide:w.extras,tall:p.extras}};
  };
  const startingHidden=(theme,mode)=>originalGrids[theme]?.hidden?.[mode]||[];
  const extraSlots=definitions?.additional?.autohome||[];
  const boardSlots=referenceSlots.concat(extraSlots);
  function safeExtras(raw){return Object.fromEntries(extraSlots.flatMap(id=>typeof raw?.[id]==='string'&&/^\d{1,2}(\/\d{1,2}){3}$/.test(raw[id])?[[id,raw[id]]]:[]));}
  const originalGrids=Object.freeze({
+  ...(definitions?.themes?.circuit?{circuit:definedGrid('circuit','bar')}:{ }),
   ...(definitions?.themes?.sirocco?{sirocco:definedGrid('sirocco','bar')}:{}),
   // 12×12. Each row lists clock, weather, prayer, vehicle, map, media and shortcuts.
   'titanium-metal':definedGrid('titanium-metal','arc')||{meter:'arc',
@@ -755,7 +763,7 @@
    const variants=Object.fromEntries(gridModes.map(mode=>[mode,boardShapes(stored?.variants?.[mode])]));
    const record={theme,hidden,tones,variants,extras:{},templates:{...stored?.templates},...Object.fromEntries(gridModes.map(mode=>[mode,identityGrid(theme,mode,stored?.[mode],hidden[mode])]))};
    for(const mode of gridModes){
-    record.extras[mode]=safeExtras(stored?.extras?.[mode]);
+    record.extras[mode]=safeExtras(stored?.extras?.[mode]??originalGrids[theme]?.extras?.[mode]);
     if(!validBoardFrame(fullFrame(record,mode),mode))record.extras[mode]={};
    }
    return record;
@@ -938,7 +946,14 @@
   root.addEventListener('tabloh-drive-navigation-summary',e=>{navActive=e.detail?.guiding===true||['guidance','guiding','waiting','rerouting'].includes(e.detail?.phase);guard()});
   doc.addEventListener('visibilitychange',guard);
   root.addEventListener('pagehide',()=>{if(gridDraft)closeGrid();if(draft!==null)cancelPreview()});
-  root.addEventListener('tabloh-trip-summary',e=>{const phase=e.detail?.phase||e.detail?.state||e.detail?.status;tripActive=e.detail?.active===true||['running','recording','paused'].includes(phase);guard()});
+  const circuitTrip=make('strong','circuit-trip-distance');
+  circuitTrip.hidden=true;stage.querySelector('.precision-trip')?.append(circuitTrip);
+  root.addEventListener('tabloh-trip-summary',e=>{
+   const data=e.detail;
+   const real=!!data.statistics&&!data.error&&['running','recording','paused'].includes(data.phase)&&Number.isFinite(data.distanceM)&&data.distanceM>=0;
+   circuitTrip.hidden=!real;
+   circuitTrip.textContent=real?new Intl.NumberFormat(doc.documentElement.lang||'ar',{maximumFractionDigits:1}).format(data.distanceM/1000)+' '+t('كم','km'):'';
+   const phase=e.detail?.phase||e.detail?.state||e.detail?.status;tripActive=e.detail?.active===true||['running','recording','paused'].includes(phase);guard()});
   new MutationObserver(guard).observe(body,{attributes:true,attributeFilter:['data-driving-safety']});
   apply(activeLayout());guard();
  }

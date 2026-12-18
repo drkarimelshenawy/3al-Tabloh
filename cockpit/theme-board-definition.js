@@ -52,7 +52,11 @@ function define(spec){
    seen.add(c.id);return Object.freeze({id:c.id,variant:c.variant});
   });
   if(!seen.has('map')||mode==='drive'&&!seen.has('speed'))throw new TypeError('Required cockpit card missing');
-  surfaces[mode]=Object.freeze({layout:typeof surface.layout==='string'?surface.layout:(mode==='autohome'?'carmate':spec.id),cards:Object.freeze(options),presets:Object.freeze({portrait:preset(surface.presets.portrait,options),landscape:preset(surface.presets.landscape,options)})});
+  const guidance=mode==='drive'&&surface.guidance?Object.freeze({
+   portrait:preset(surface.guidance.portrait,options),landscape:preset(surface.guidance.landscape,options)
+  }):null;
+  if(guidance&&Object.values(guidance).some(frame=>frame?.source!=='authored'))throw new TypeError('Guidance needs authored board areas');
+  surfaces[mode]=Object.freeze({...(guidance?{guidance}:{}),layout:typeof surface.layout==='string'?surface.layout:(mode==='autohome'?'carmate':spec.id),cards:Object.freeze(options),presets:Object.freeze({portrait:preset(surface.presets.portrait,options),landscape:preset(surface.presets.landscape,options)})});
  }
  const title=Object.freeze({ar:String(spec.title?.ar||spec.id).slice(0,60),en:String(spec.title?.en||spec.id).slice(0,60)});
  return Object.freeze({id:spec.id,title,modes:Object.freeze(Object.keys(surfaces)),background:Object.freeze({...spec.background}),geometry,surfaces:Object.freeze(surfaces)});
@@ -109,6 +113,21 @@ const sirocco=define({id:'sirocco',title:{ar:'سيروكو',en:'Sirocco'},
  surfaces:{autohome:{layout:'carmate',cards:refs('clock','weather','prayer','vehicle','map','media','apps'),presets:{landscape:{source:'authored',cells:["2/2/5/5","9/7/13/10","9/10/13/13","1/1/9/8","1/8/9/13","9/1/13/7","2/2/5/5"],hidden:["clock","apps"]},portrait:{source:'authored',cells:["2/2/5/5","11/1/13/7","11/7/13/13","1/1/5/13","5/1/9/13","9/1/11/13","2/2/5/5"],hidden:["clock","apps"]}}},
   drive:{layout:'hybrid',cards:refs('map','speed','trip','obd','media','maintenance','prayer','weather','vehicle'),presets:{landscape:{source:'authored',cells:["1/1/13/8","1/8/7/13","11/8/13/13","2/2/5/5","2/2/5/5","2/2/5/5","2/2/5/5","2/2/5/5","7/8/11/13"],hidden:["obd","media","maintenance","prayer","weather"]},portrait:{source:'authored',cells:["1/1/8/13","8/1/11/7","11/1/13/13","2/2/5/5","2/2/5/5","2/2/5/5","2/2/5/5","2/2/5/5","8/7/11/13"],hidden:["obd","media","maintenance","prayer","weather"]}}}
  }});
+const circuit=define({id:'circuit',title:{ar:'الحلبة',en:'The Circuit'},
+ background:{kind:'theme',provider:'appearance-runtime',asset:'cockpit/circuit-dusk.webp',stylesheet:'cockpit/circuit.css'},
+ surfaces:{autohome:{layout:'carmate',cards:refs('clock','weather','prayer','vehicle','map','media','apps','speed','trip'),
+ presets:{
+  landscape:{source:'authored',cells:['2/2/5/5','3/1/10/4','1/1/3/4','4/4/10/9','7/9/13/13','10/4/13/9','2/2/5/5','1/4/4/9','3/9/7/13'],hidden:['clock','prayer','apps']},
+  portrait:{source:'authored',cells:['2/2/5/5','5/1/7/7','1/1/3/4','3/1/5/13','9/1/13/13','7/1/9/13','2/2/5/5','1/1/3/13','5/7/7/13'],hidden:['clock','prayer','apps']}
+ }},drive:{layout:'hybrid',cards:refs('map','speed','trip','obd','media','maintenance','prayer','weather','vehicle'),
+ presets:{
+  landscape:{source:'authored',cells:['1/5/13/13','1/1/7/5','11/1/13/5',...tail,'2/2/5/5','7/1/11/5'],hidden:['obd','media','maintenance','prayer','weather']},
+  portrait:{source:'authored',cells:['1/1/9/13','9/1/13/7',...tail,'2/2/5/5','2/2/5/5','9/7/13/13'],hidden:['trip','obd','media','maintenance','prayer','weather']}
+ },
+ guidance:{
+  landscape:{source:'authored',cells:['1/5/13/13','1/1/13/5',...tail,'2/2/5/5','2/2/5/5','2/2/5/5'],hidden:['trip','obd','media','maintenance','prayer','weather','vehicle']},
+  portrait:{source:'authored',cells:['1/1/10/13','10/1/13/13',...tail,'2/2/5/5','2/2/5/5','2/2/5/5'],hidden:['trip','obd','media','maintenance','prayer','weather','vehicle']}
+ }}}});
 const additional=Object.freeze({autohome:Object.freeze(['speed','trip','obd','maintenance']),drive:Object.freeze(['vehicle'])});
 function catalogue(surface,mode){
  const base=surface?.cards||[],extras=additional[mode]||[];
@@ -127,7 +146,7 @@ function layoutPlan(id,mode,orientation){
  const wide=['wide','landscape'].includes(orientation);
  return layouts[id][mode==='drive'?'drive':'home'][wide?'wide':'tall'].slice();
 }
-const api=Object.freeze({cards,define,catalogue,additional,layouts,layoutPlan,themes:Object.freeze({obsidian,'silver-light':silver,'titanium-metal':titanium,crystal,'egyptian-gt':egyptian,sirocco})});
+const api=Object.freeze({cards,define,catalogue,additional,layouts,layoutPlan,themes:Object.freeze({obsidian,'silver-light':silver,'titanium-metal':titanium,crystal,'egyptian-gt':egyptian,sirocco,circuit})});
 if(typeof module==='object'&&module.exports)module.exports=api;
 if(root.document)root.TablohThemeDefinitions=api;
 })(globalThis);

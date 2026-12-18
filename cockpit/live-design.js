@@ -372,9 +372,10 @@
     }
     legacyLayouts.append(el('summary','',t('التوزيعات القديمة','Legacy layouts')));list.append(legacyLayouts);
    }
+   let experimentalLabel=false;
    for(const value of values){
     const experimental=field==='theme'&&studio.experimental?.includes(value);
-    if(experimental)list.append(el('p','appearance-experimental-label',t('ثيم تجريبي','Experimental theme')));
+    if(experimental&&!experimentalLabel){experimentalLabel=true;list.append(el('p','appearance-experimental-label',t('ثيمات إضافية','Additional themes')));}
     const item=button(name(field,value),()=>{
      if(!guard())return;
      if(field==='theme'){

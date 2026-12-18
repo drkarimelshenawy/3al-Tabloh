@@ -7,7 +7,7 @@ const key=id=>'3al-tabloh:theme-board:v1:drive:'+id;
 const selectors={vehicle:'.auto-vehicle',map:'.auto-nav',speed:'.auto-cluster',trip:'.precision-trip',obd:'.pro-drive-obd',
  media:'.auto-media',maintenance:'[data-pro-zone="maintenance"]',prayer:'[data-pro-zone="prayer"]',weather:'[data-pro-zone="weather"]'};
 const protectedCards=['map','speed'],optional=['maintenance','prayer','weather'];
-let stage,draft=null,published=null,queued=false,observer,work,boardOwnsDeck=false;
+let stage,draft=null,published=null,queued=false,observer,work,boardOwnsDeck=false,navGuidance=false;
 const saved=new Map();
 const activeTheme=()=>root.TablohAppearanceRuntime?.current('drive')?.appearance.theme;
 const definition=(id=activeTheme())=>Object.hasOwn(root.TablohThemeDefinitions?.themes||{},id)?root.TablohThemeDefinitions.themes[id].surfaces.drive:null;
@@ -52,12 +52,17 @@ function getSaved(id){
  return saved.get(id);
 }
 function authoredFrame(mode,theme=activeTheme()){
- const preset=definition(theme)?.presets[mode];
+ const config=definition(theme);
+ const preset=navGuidance&&config?.guidance?config.guidance[mode]:config?.presets[mode];
  return preset?.source==='authored'?{cells:preset.cells,hidden:preset.hidden,tones:{},variants:{}}:null;
 }
 function effective(){
- if(!matches()||engine()?.boardBusy?.()===true)return null;
+ if(!matches())return null;
+ const guide=!!definition()?.guidance;
+ if(!guide&&engine()?.boardBusy?.()===true)return null;
  const scope=scopeNow();
+ // Active navigation uses a read-only map-first frame, never overwriting the parked board.
+ if(guide&&navGuidance){const frame=authoredFrame(scope.mode,scope.theme);return valid(frame)?frame:null;}
  const frame=draft?.scope.theme===scope.theme&&draft.scope.mode===scope.mode?draft.frame:(getSaved(scope.theme)[scope.mode]||authoredFrame(scope.mode,scope.theme));
  return valid(frame)?frame:null;
 }
@@ -73,7 +78,7 @@ function own(node,property,value){
 }
 function reset(){
  if(!work?.size)return;
- delete stage.dataset.driveThemeBoard;
+ delete stage.dataset.driveThemeBoard;delete stage.dataset.themeBoardGuidance;
  for(const [node,prop] of work){
   for(const [name,[value,priority]] of prop){if(value)node.style.setProperty(name,value,priority);else node.style.removeProperty(name);}
   delete node.dataset.driveBoardCard;delete node.dataset.driveBoardHidden;delete node.dataset.themeBoardShape;delete node.dataset.driveBoardTone;
@@ -95,6 +100,7 @@ function sync(){
  if(!frame){reset();return;}
  if(!select('map')||!select('speed')){reset();return;}
  stage.dataset.driveThemeBoard='true';
+ stage.toggleAttribute('data-theme-board-guidance',!!definition()?.guidance&&navGuidance);
  own(stage,'grid-template-columns','repeat(12,minmax(0,1fr))');
  own(stage,'grid-template-rows','repeat(12,minmax(0,1fr))');
  own(stage,'grid-template-areas','none');
@@ -175,5 +181,9 @@ function mount(){
 }
 d.addEventListener('tabloh-cockpit-ready',mount);
 for(const type of ['tabloh-pro-layout-changed','tabloh-p7-appearance-changed','visibilitychange'])d.addEventListener(type,schedule);
-for(const type of ['resize','tabloh-drive-navigation-summary','tabloh-trip-summary','pageshow'])root.addEventListener(type,schedule);
+root.addEventListener('tabloh-drive-navigation-summary',e=>{
+ navGuidance=['guidance','waiting','rerouting'].includes(e.detail?.phase);
+ schedule();
+});
+for(const type of ['resize','tabloh-trip-summary','pageshow'])root.addEventListener(type,schedule);
 })(globalThis);
