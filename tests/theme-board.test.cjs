@@ -103,3 +103,23 @@ test('experimental Sirocco is not featured, and its default vehicle and safety-c
   }
  }
 });
+
+test('geometry-only layouts start without optional cards and keep independent shapes',()=>{
+ const {layoutPlan,catalogue,layouts}=require('../cockpit/theme-board-definition.js');
+ const {fromTemplate,fillSpace,moveSpace,validSpaces}=require('../cockpit/theme-board.js');
+ for(const mode of ['autohome','drive'])for(const orientation of ['portrait','landscape'])for(const id of Object.keys(layouts)){
+  const slots=catalogue(themes.sirocco.surfaces[mode],mode).map(c=>c.id),required=mode==='drive'?['map','speed']:[];
+  const plan=layoutPlan(id,mode,orientation),frame={cells:slots.map(()=> '2/2/5/5'),hidden:slots.slice(),tones:{},variants:{}};
+  const initial=fromTemplate(frame,slots,plan,required,()=>true);
+  assert.equal(initial.spaces.length,plan.length-required.length);
+  assert.deepEqual(slots.filter(x=>!initial.hidden.includes(x)),required);
+  assert.equal(validSpaces(initial,slots),true);
+  assert.equal(validSpaces({...initial,spaces:[initial.spaces[0],initial.spaces[0]]},slots),false);
+  const filled=fillSpace(initial,slots,'vehicle',0,()=>true);
+  assert.equal(filled.cells[slots.indexOf('vehicle')],initial.spaces[0]);
+  assert.equal(filled.spaces.length,initial.spaces.length-1);
+  assert.equal(fillSpace(filled,slots,'vehicle',0,()=>true),null);
+  assert.equal(moveSpace(initial,slots,0,'move',20,0,()=>true),null);
+  assert.deepEqual(frame.hidden,slots);
+ }
+});

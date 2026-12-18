@@ -101,3 +101,27 @@ body.sovereign-ui.precision-ui[data-runtime=drive] #cockpit.automotive>.auto-sta
 @container (max-width:58px) or (max-height:58px){
  .theme-board-layer .theme-board-handle{width:20px!important;height:20px!important;min-width:20px!important;min-height:20px!important}
 }
+
+/* Empty areas share the 12×12 canvas but are never live widgets. */
+.theme-board-empty{
+ position:absolute;box-sizing:border-box;border:2px dashed #ecbc72;border-radius:9px;
+ background:repeating-linear-gradient(135deg,#1b304063 0 6px,#18304740 6px 12px);
+ display:grid;place-items:center;z-index:1;touch-action:none;pointer-events:none;
+}
+.theme-board-empty select,.theme-board-space-grip{pointer-events:auto}
+.theme-board-empty .theme-board-space-add{
+ appearance:none;inline-size:34px;block-size:34px;min-block-size:0!important;padding:0!important;text-align:center;
+ border:1px solid #efcb9a;border-radius:50%;background:#1b3145;color:#ffe1a4;font:800 20px system-ui;touch-action:manipulation;
+}
+.theme-board-empty .theme-board-space-grip{
+ position:absolute;min-block-size:0!important;min-inline-size:0!important;inline-size:18px;block-size:18px;padding:0!important;
+ border:1px solid #edc481;border-radius:4px;background:#182a3c;color:#ffdfac;display:grid;place-items:center;font-size:11px;z-index:1;
+}
+.theme-board-space-grip::after{content:'';inline-size:5px;block-size:5px;border-radius:2px;background:#f4cc86}
+.theme-board-space-grip[data-space-grip=move]{top:2px;left:2px;cursor:move}
+.theme-board-space-grip[data-space-grip=move]::after{display:none}
+.theme-board-space-grip[data-space-grip=n]{top:0;left:50%;translate:-50% 0;cursor:ns-resize}
+.theme-board-space-grip[data-space-grip=s]{bottom:0;left:50%;translate:-50% 0;cursor:ns-resize}
+.theme-board-space-grip[data-space-grip=e]{right:0;top:50%;translate:0 -50%;cursor:ew-resize}
+.theme-board-space-grip[data-space-grip=w]{left:0;top:50%;translate:0 -50%;cursor:ew-resize}
+.theme-board-space-grip[data-space-grip=se]{bottom:0;right:0;cursor:nwse-resize}

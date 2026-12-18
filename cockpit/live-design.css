@@ -208,3 +208,11 @@ html body #cockpit#cockpit>.auto-stage [data-home-grid-hidden]{display:none!impo
 }
 .home-card-move-grip[data-dragging]{cursor:grabbing;background:#b9d8ee;color:#163853}
 .home-card-move-grip[data-blocked]{background:#f8dbcf;color:#772c21}
+
+.appearance-slot-layouts{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;min-width:0}
+.appearance-slot-layouts>button{min-inline-size:0;display:grid;gap:3px;justify-items:center;white-space:normal;line-height:1.25}
+.appearance-slot-layout-preview{display:grid;inline-size:min(100%,75px);aspect-ratio:1.7;grid-template:repeat(12,minmax(0,1fr))/repeat(12,minmax(0,1fr));direction:ltr;gap:0}
+.appearance-slot-layout-preview>i{border:1px dashed currentColor;margin:1px;border-radius:2px}
+.appearance-slot-layout-preview>i.required{border-style:solid;background:#91a8c246}
+.appearance-layout-legacy{grid-column:1/-1;min-inline-size:0}
+.appearance-layout-legacy:not([open]) button{display:none!important}

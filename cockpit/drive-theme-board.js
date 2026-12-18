@@ -31,10 +31,10 @@ function valid(frame,theme=activeTheme()){
    const c=row*13+col;if(cells.has(c))return false;cells.add(c);
   }
  }
- return Object.entries(frame.tones||{}).every(([id,v])=>slots.includes(id)&&typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v))&&
+ return root.TablohThemeBoard?.validSpaces(frame,slots)===true&&Object.entries(frame.tones||{}).every(([id,v])=>slots.includes(id)&&typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v))&&
   Object.entries(frame.variants||{}).every(([id,v])=>slots.includes(id)&&root.TablohThemeDefinitions.cards[id].variants.includes(v));
 }
-function copy(frame){return {cells:[...frame.cells],hidden:[...frame.hidden],tones:{...frame.tones},variants:{...frame.variants}};}
+function copy(frame){return {cells:[...frame.cells],hidden:[...frame.hidden],tones:{...frame.tones},variants:{...frame.variants},...(Array.isArray(frame.spaces)?{spaces:frame.spaces.slice()}:{})};}
 function getSaved(id){
  if(!saved.has(id)){
   const settings={};
