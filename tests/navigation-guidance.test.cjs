@@ -465,17 +465,20 @@ test('off-route without internet can reroute on a real local graph covering the 
  assert.equal(a.requests(),1,'no online route request after disconnect');
 });
 
-test('renderer choice defaults to Leaflet and survives reopening; both preview and guide on one configured route',async()=>{
- const config={renderer:true,routing:{osrmBase:'https://qa-routing.example.test'}};
- const leaflet=await ui(null,false,config);
+test('renderer choice defaults to MapLibre, preserves a Leaflet choice, and shares configured Valhalla',async()=>{
+ const config={renderer:true,routing:{valhallaEndpoint:'https://qa-routing.example.test/route'}};
+ const initial=await ui(null,false,config);
+ assert.equal(initial.button('MapLibre (vector rendering)').getAttribute('aria-pressed'),'true');
+ await initial.press('Leaflet (raster tiles)');
+ const leaflet=await ui(null,false,{...config,preferences:initial.preferences});
  assert.equal(leaflet.button('Leaflet (raster tiles)').getAttribute('aria-pressed'),'true');
  await leaflet.press('Choose on map');
  leaflet.choose(coords.at(-1));await leaflet.press('Preview route');await leaflet.fix(point(0));
  assert.equal(leaflet.latest().phase,'preview');await leaflet.press('Start guidance');
  assert.equal(leaflet.latest().phase,'guidance');
  assert.equal(leaflet.bridgeCalls.length,0);
- await leaflet.press('Stop guidance');await leaflet.press('MapLibre (vector rendering)');
- const native=await ui(null,false,{...config,preferences:leaflet.preferences});
+ await leaflet.press('Stop guidance');
+ const native=await ui(null,false,config);
  assert.equal(native.button('MapLibre (vector rendering)').getAttribute('aria-pressed'),'true');
  await native.openFromCard();
  native.typeDestination('12 El Geish Street Damanhur');await native.press('Search destination');
@@ -483,7 +486,7 @@ test('renderer choice defaults to Leaflet and survives reopening; both preview a
  await native.press('Preview route');await native.fix(point(0));
  assert.equal(native.latest().phase,'preview');
  assert.deepEqual(native.requestUrls,leaflet.requestUrls);
- assert.match(native.requestUrls[0],/^https:\/\/qa-routing\.example\.test/);
+ assert.equal(native.requestUrls[0],'https://qa-routing.example.test/route');
  assert.ok(native.bridgeCalls.some(x=>x.operation==='draw'&&x.route?.length===coords.length));
  assert.ok(!native.bridgeCalls.some(x=>x.operation==='standalone-preview'));
  await native.press('Start guidance');assert.equal(native.latest().phase,'guidance');

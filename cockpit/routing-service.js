@@ -72,11 +72,27 @@
   catch (error) { cleanup(); throw error; }
  }
 
- function createRouter({ core, orsEndpoint, osrmBase, local, fetcher = (...args) => fetch(...args),
+ function createRouter({ core, valhallaEndpoint, orsEndpoint, osrmBase, local, fetcher = (...args) => fetch(...args),
   timeout = 6500, singleProviderTimeout = timeout, localTimeout = 2500, now = Date.now }) {
   // ORS expects an authorized endpoint that holds the API key on the server.
   // An absent endpoint leaves that provider inactive.
   const providers = [];
+  if (valhallaEndpoint) providers.push({
+   // Use the documented OSRM-compatible GeoJSON output, already validated by
+   // the shared route normalization path. No coordinates in URLs or logs.
+   request: ({ from, to, alternatives }) => [
+    secureEndpoint(valhallaEndpoint),
+    { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      cache: 'no-store', referrerPolicy: 'no-referrer',
+      body: JSON.stringify({
+       locations: [from, to].map(([lon, lat]) => ({ lat, lon })),
+       costing: 'auto', format: 'osrm', shape_format: 'geojson',
+       language: 'en-US', units: 'kilometers',
+       ...(alternatives ? { alternates: 2 } : {})
+      }) }
+   ],
+   id: 'valhalla', parse: osrmRoutes
+  });
   if (orsEndpoint) providers.push({
    request: ({ from, to, alternatives }) => [
     secureEndpoint(orsEndpoint),
@@ -164,9 +180,9 @@
     // Bound the shared read independently; a canceled request cannot kill
     // configuration for another valid destination.
     configured = bounded(() => Promise.resolve().then(readProviders), null, providerConfigTimeout).then(config => {
-     const { orsEndpoint, osrmBase } = config || {};
-     if (!orsEndpoint && !osrmBase) { configured = null; return null; }
-     return createRouter({ ...options, orsEndpoint, osrmBase });
+     const { valhallaEndpoint, orsEndpoint, osrmBase } = config || {};
+     if (!valhallaEndpoint && !orsEndpoint && !osrmBase) { configured = null; return null; }
+     return createRouter({ ...options, valhallaEndpoint, orsEndpoint, osrmBase });
     }).catch(() => { configured = null; return null; });
    }
    return configured;

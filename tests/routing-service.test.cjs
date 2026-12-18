@@ -123,3 +123,54 @@ test('configuration timeout recovers on next request; cancellation does not wait
  await assert.rejects(route(query,{native:true}),/routing-not-configured/);
  assert.equal((await route(query,{native:true}))[0].provider,'osrm');
 });
+
+const valhallaEndpoint='https://routing.example.test/route';
+test('both map renderers share explicitly configured Valhalla with no legacy or URL coordinate fallback', async () => {
+ const {createMapRouter}=require('../cockpit/routing-service.js');
+ const requests=[];
+ const route=createMapRouter({core,legacyOsrmBase:osrmBase,readProviders:async()=>({valhallaEndpoint}),
+  fetcher:async (url,options)=>{
+   requests.push(url);
+   assert.equal(options.method,'POST');
+   assert.equal(options.credentials,'omit');
+   assert.equal(options.redirect,'error');
+   assert.equal(options.cache,'no-store');
+   assert.equal(options.referrerPolicy,'no-referrer');
+   assert.deepEqual(JSON.parse(options.body),{
+    locations:[{lat:from[1],lon:from[0]},{lat:to[1],lon:to[0]}],costing:'auto',format:'osrm',
+    shape_format:'geojson',language:'en-US',units:'kilometers',alternates:2
+   });
+   return new Response(online);
+  }});
+ for(const native of [true,false]){
+  const [result]=await route(query,{native});
+  assert.equal(result.provider,'valhalla');
+  assert.deepEqual(result.geometry.coordinates,geometry.coordinates);
+  assert.equal(result.steps.at(-1).maneuver.type,'arrive');
+ }
+ assert.deepEqual(requests,[valhallaEndpoint,valhallaEndpoint]);
+});
+
+test('configured routing errors fall back to installed data and explicitly offline requests never read providers', async () => {
+ const {createMapRouter}=require('../cockpit/routing-service.js');
+ const local={source:'downloaded'};
+ let reads=0,calls=0;
+ const route=createMapRouter({core,legacyOsrmBase:osrmBase,readProviders:async()=>{reads++;return {valhallaEndpoint}},
+  local:async()=>local,fetcher:async url=>{calls++;assert.equal(url,valhallaEndpoint);return new Response(null,{status:503})}});
+ assert.deepEqual(await route(query,{native:true,online:false}),[local]);
+ assert.equal(reads,0);
+ assert.equal(calls,0);
+ assert.deepEqual(await route(query,{native:true}),[local]);
+ assert.equal(reads,1);
+ assert.equal(calls,1);
+});
+
+test('Valhalla refuses non-HTTPS, credentials, query and fragment without contacting them', async () => {
+ for(const valhallaEndpoint of ['http://routing.example.test/route','https://user:pass@routing.example.test/route',
+    'https://routing.example.test/route?key=x','https://routing.example.test/route#x']){
+  let observed=false;
+  const route=createRouter({core,valhallaEndpoint,fetcher:async()=>{observed=true}});
+  await assert.rejects(route(query),/invalid-routing-endpoint/);
+  assert.equal(observed,false);
+ }
+});

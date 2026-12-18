@@ -277,9 +277,12 @@ public class TablohNavigationPlugin extends Plugin {
 
     @PluginMethod public void routingProviders(PluginCall call) {
         boolean debug = (getContext().getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0;
+        String valhallaEndpoint = getConfig().getString("valhallaEndpoint", "");
+        String legacyDebugDefault = debug && valhallaEndpoint.isEmpty() ? "https://router.project-osrm.org" : "";
         call.resolve(new JSObject()
+            .put("valhallaEndpoint", valhallaEndpoint)
             .put("orsEndpoint", getConfig().getString("orsEndpoint", ""))
-            .put("osrmBase", getConfig().getString("osrmBase", debug ? "https://router.project-osrm.org" : "")));
+            .put("osrmBase", getConfig().getString("osrmBase", legacyDebugDefault)));
     }
 
     private void disposeMap() {
