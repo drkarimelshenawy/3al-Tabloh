@@ -10,6 +10,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const {installGaragePreviewPayload}=require('./native-garage-preview-payload.cjs');
+const {isOfflinePayload,assertNoOfflinePayload}=require('./offline-package-payload.cjs');
 
 const root = path.resolve(__dirname, '..');
 const source = path.join(root, 'dist');
@@ -21,10 +22,12 @@ if (!fs.existsSync(path.join(source, 'index.html'))) {
 fs.rmSync(target, { recursive: true, force: true });
 // The browser-only MapLibre GL experiment is explicitly disabled on Android.
 // Keep the native MapLibre SDK, Leaflet and shared navigation assets untouched.
-const webOnlyAssets = new Set(['offline-data', 'assets/vendor/maplibre',
+const webOnlyAssets = new Set(['assets/vendor/maplibre',
   'cockpit/maplibre-trial.js', 'cockpit/maplibre-trial.css']);
-fs.cpSync(source, target, { recursive: true, filter: entry =>
-  !webOnlyAssets.has(path.relative(source, entry).split(path.sep).join('/')) });
+fs.cpSync(source, target, { recursive: true, filter: entry => {
+ const relative=path.relative(source,entry).split(path.sep).join('/');
+ return !webOnlyAssets.has(relative) && !isOfflinePayload(relative);
+} });
 
 
 const page = path.join(target, 'index.html');
@@ -135,6 +138,7 @@ for (const required of ['assets/app.js', 'assets/app.css', 'assets/data-services
 if (/assets\/pwa\.js/.test(html)) {
   throw new Error('PWA registration unexpectedly remains in packaged index.html');
 }
-console.log('PASS: offline native Android WebView assets prepared in dist-android/');
+assertNoOfflinePayload(target);
+console.log('PASS: native WebView assets prepared in dist-android/; no packaged map, graph or search payload.');
 console.log('PWA production assets and IndexedDB storage were not modified.');
 

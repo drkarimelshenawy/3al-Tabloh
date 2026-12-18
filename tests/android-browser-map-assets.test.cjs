@@ -19,7 +19,7 @@ test('Android staging excludes the retired browser map trial without mutating it
   require('./garage-preview-fixture.cjs')(root,'dist');
   const exists = file => fs.existsSync(path.join(root, file));
   write('scripts/prepare-android.cjs', fs.readFileSync(require.resolve('../scripts/prepare-android.cjs')));
-  for (const f of ['scripts/release-manifest.cjs','scripts/release-version.cjs','package.json']) {
+  for (const f of ['scripts/release-manifest.cjs','scripts/release-version.cjs','scripts/offline-package-payload.cjs','package.json']) {
     write(f, fs.readFileSync(path.join(__dirname, '..', f)));
   }
   for (const f of ['sw.js','manifest.webmanifest','assets/pwa.js','version.json']) write('dist/' + f, '{}');
@@ -53,7 +53,15 @@ test('Android staging excludes the retired browser map trial without mutating it
     write('dist/' + prefix + file, value);
   }
 
+  const payloadAliases=['offline-routing-data/example/routing.tar.gz.0000','offline-search-data/example/places.sqlite.gz.0000',
+    'assets/old-map.pmtiles.00','assets/roads.tar','assets/old-lookup.sqlite','assets/old-sq.sqlite3-wal'];
+  for(const f of payloadAliases)write('dist/'+f,chunk);
   const proc = spawnSync(process.execPath, [path.join(root, 'scripts/prepare-android.cjs')], {encoding:'utf8'});
+  for(const f of payloadAliases){
+    assert.equal(exists('dist-android/'+f),false,f);
+    assert.equal(read('dist/'+f),chunk);
+    fs.rmSync(path.join(root,'dist',f),{force:true});
+  }
   assert.equal(proc.status, 0, proc.stderr);
   for (const f of omitted) {
     assert.equal(exists('dist-android/' + f), false, f);

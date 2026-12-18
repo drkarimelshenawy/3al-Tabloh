@@ -1,7 +1,6 @@
 (function(root){
  'use strict';
- const id='cairo-suez-balanced-v1', name='القاهرة – السويس / Cairo–Suez', zoomSize=2**14;
- const region={id,name,nativeTrip:true,profile:'balanced'};
+ const zoomSize=2**14;
  const validId=value=>typeof value==='string'&&/^[a-z0-9][a-z0-9-]{0,63}$/.test(value);
  const profiles=['economy','balanced','extended'];
  const owns=(object,key)=>Object.prototype.hasOwnProperty.call(object,key);
@@ -59,7 +58,7 @@
   return [lon(x0),lat(y1+1),lon(x1+1),lat(y0)];
  }
  function packagesOf(info){
-  const raw=info?.packages&&typeof info.packages==='object'?Object.entries(info.packages):[[id,info]];
+  const raw=info?.packages&&typeof info.packages==='object'?Object.entries(info.packages):validId(info?.id)?[[info.id,info]]:[];
   return raw.slice(0,64).flatMap(([packageId,pack])=>{
    if(!validId(packageId)||!pack?.profiles||typeof pack.profiles!=='object'||Array.isArray(pack.profiles))return [];
    const checked={};
@@ -73,7 +72,7 @@
      received:Number.isSafeInteger(candidate.received)?Math.min(candidate.total,Math.max(0,candidate.received)):0};
    }
    if(!Object.keys(checked).length)return [];
-   return [{...pack,id:packageId,name:packageId===id?name:String(pack.name||packageId),profiles:checked,
+   return [{...pack,id:packageId,name:String(pack.name||packageId),profiles:checked,
     installed:(pack.mapOnly===true||pack.installed===true)&&Object.values(checked).some(profile=>profile.installed),downloading:pack.downloading===true,
     ...(Object.prototype.hasOwnProperty.call(pack,'roadsInstalled')?{roadsInstalled:pack.roadsInstalled===true}:{})}];
   });
@@ -238,7 +237,6 @@
    });
   }
   return {
-   get region(){return {...region,...(packages[0]?{id:packages[0].id,name:packages[0].name}:{})};},
    get info(){return state;},
    get catalogState(){return catalogState;},
    retryCatalog(){
@@ -260,6 +258,13 @@
     return {packages:graphPackages,busy:r?.busy===true};
    },
    get graphPackages(){return graphPackages;},
+   async checkDataAvailability({kind,id}={}){
+    if(!['graph','search'].includes(kind)||!validId(id))return {state:'unknown'};
+    try{
+     const result=await plugin.checkDataAvailability({kind,id});
+     return {state:['available','unavailable'].includes(result?.state)?result.state:'unknown'};
+    }catch{return {state:'unknown'}}
+   },
    downloadGraph:packageId=>plugin.graphDownload({packageId,wifiOnly}),
    pauseGraph:()=>plugin.graphPause(),
    removeGraph:packageId=>plugin.graphRemove({packageId}),
@@ -277,10 +282,10 @@
     const result=await plugin.checkAvailability({packageId:pack.id,profile:pack.profile});
     return result?.published===true;
    },
-   async remove(packageId=id){await plugin.remove({packageId});return refresh();},
+   async remove(packageId){if(!packageInfo(packageId))throw Error('invalid-trip-package');await plugin.remove({packageId});return refresh();},
    plan(points,margin){return planOptions(points,margin)[0]||null;},
    planOptions,
-   async download(signal,report,profile='balanced',requireWifi=false,packageId=id){
+   async download(signal,report,profile='balanced',requireWifi=false,packageId){
     if(!packageInfo(packageId)?.profiles[profile])throw Error('invalid-trip-package');
     signal.throwIfAborted();
     const pause=()=>{void plugin.pause().catch(()=>{})};

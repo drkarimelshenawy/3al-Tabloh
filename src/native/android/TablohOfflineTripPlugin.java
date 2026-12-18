@@ -14,6 +14,7 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import com.valhalla.valhalla.Valhalla;
 import java.io.*;
+import java.net.URL;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.Map;
@@ -45,6 +46,7 @@ public class TablohOfflineTripPlugin extends Plugin {
     private Valhalla actor;
     private String actorPack;
     private volatile String downloadingId, downloadingProfile;
+    private boolean legacyDemoQa;
 
     @Override public void load() {
         try {
@@ -66,11 +68,32 @@ public class TablohOfflineTripPlugin extends Plugin {
                 graphStores.put(s.id,s);
             }
         }catch(Exception invalid){graphStores.clear();}
-        addStore(TripPackageStore.ID);
         try {
             JSONArray ids = new JSONArray(TripPackageStore.asset(getContext(),"tabloh-trip/catalog.json"));
-            for (int i=0; i<Math.min(ids.length(),64); i++) addStore(ids.getString(i));
+            for (int i=0; i<Math.min(ids.length(),64); i++) {
+                String id=ids.getString(i);
+                if (!TripPackageStore.ID.equals(id)) addStore(id);
+            }
         } catch (Exception ignored) {}
+        // Older users can keep using or managing maps they previously fetched.
+        // A fresh production install never registers the engineering demo.
+        Context context=getContext();
+        try {
+            legacyDemoQa=(context.getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE)!=0
+                && "debug-loopback-only".equals(TripPackageStore.asset(context,"tabloh-trip/legacy-demo.txt").trim());
+        } catch (Exception ignored) {}
+        try {
+            TripPackageStore legacy=new TripPackageStore(context,TripPackageStore.ID);
+            if (legacyVisible(legacy)) stores.put(legacy.id,legacy);
+        } catch (Exception ignored) {}
+    }
+
+    private boolean legacyVisible(TripPackageStore store) {
+        return legacyDemoQa || store.storedMapBytes()>0 || store.storedGraphBytes()>0 || store.storedPartialBytes()>0;
+    }
+
+    private boolean availableStore(TripPackageStore store) {
+        return !TripPackageStore.ID.equals(store.id) || legacyVisible(store);
     }
 
     private void addStore(String id) {
@@ -80,7 +103,9 @@ public class TablohOfflineTripPlugin extends Plugin {
     }
 
     private TripPackageStore requested(PluginCall call) {
-        return stores.get(call.getString("packageId",TripPackageStore.ID));
+        // Every transfer, availability check, removal and local route identifies a package.
+        TripPackageStore store=stores.get(call.getString("packageId"));
+        return store!=null && availableStore(store) ? store : null;
     }
 
     private JSObject state(TripPackageStore store) {
@@ -105,10 +130,14 @@ public class TablohOfflineTripPlugin extends Plugin {
     }
 
     private JSObject allState() {
-        TripPackageStore first=stores.values().iterator().next();
-        JSObject packages=new JSObject();
-        for (TripPackageStore store : stores.values()) packages.put(store.id,state(store));
-        return state(first).put("packages",packages);
+        JSObject packages=new JSObject(), first=null;
+        for (TripPackageStore store : stores.values()) {
+            if (!availableStore(store)) continue;
+            JSObject row=state(store);
+            if (first==null) first=row;
+            packages.put(store.id,row);
+        }
+        return (first==null ? new JSObject() : first).put("packages",packages);
     }
 
     @PluginMethod public void info(PluginCall call) {
@@ -173,6 +202,7 @@ public class TablohOfflineTripPlugin extends Plugin {
         JSONArray packages = new JSONArray();
         boolean busyBefore = active.get();
         for (TripPackageStore store : stores.values()) {
+            if (!availableStore(store)) continue;
             long maps = store.storedMapBytes(), roads = store.storedGraphBytes(), partial = store.storedPartialBytes();
             boolean readyMap = false;
             for (String profile : TripPackageStore.PROFILES) readyMap |= store.mapInstalled(profile);
@@ -186,7 +216,7 @@ public class TablohOfflineTripPlugin extends Plugin {
         call.resolve(new JSObject().put("schema", 1).put("apkArchiveBytes", apkArchiveBytes(context))
             .put("availableBytes", context.getNoBackupFilesDir().getUsableSpace())
             .put("mapBytes", mapBytes).put("routingBytes", routingBytes).put("partialBytes", partialBytes)
-            .put("readyPackages", readyPackages).put("knownPackages", stores.size()).put("packages", packages)
+            .put("readyPackages", readyPackages).put("knownPackages", packages.length()).put("packages", packages)
             .put("packageBusy", busyBefore || active.get()));
     }
 
@@ -362,6 +392,30 @@ public class TablohOfflineTripPlugin extends Plugin {
             for(TripGraphStore s:graphStores.values())rows.put(s.info().put("downloading",s.id.equals(graphDownloadId)));
             call.resolve(new JSObject().put("packages",rows).put("busy",graphBusy.get()));
         }catch(Exception e){call.reject("graph-catalog-unavailable");}
+    }
+
+    private final AtomicBoolean availabilityCheck = new AtomicBoolean();
+    @PluginMethod public void checkDataAvailability(PluginCall call) {
+        String kind = call.getString("kind", ""), id = call.getString("id", "");
+        TripGraphStore graph = "graph".equals(kind) ? graphStores.get(id) : null;
+        TripSearchStore search = "search".equals(kind) ? searchStores.get(id) : null;
+        if (graph == null && search == null) { call.resolve(new JSObject().put("state", "unavailable")); return; }
+        if ((graph != null && graph.installed()) || (search != null && search.installed())) {
+            call.resolve(new JSObject().put("state", "available")); return;
+        }
+        if (!availabilityCheck.compareAndSet(false, true)) {
+            call.resolve(new JSObject().put("state", "unknown")); return;
+        }
+        metadata.execute(() -> {
+            String state = "unknown";
+            try {
+                URL base = new URL(TripPackageStore.asset(getContext(),"tabloh-trip/maps-endpoint.txt").trim());
+                state = TripDataInstaller.availability(graph != null ? graph.spec : search.spec, base,
+                    url -> TripPackageStore.connect(getContext(), url, false));
+            } catch (Exception ignored) {
+            } finally { availabilityCheck.set(false); }
+            call.resolve(new JSObject().put("state", state));
+        });
     }
 
     @PluginMethod public void graphDownload(PluginCall call){

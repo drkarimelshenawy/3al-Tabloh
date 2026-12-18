@@ -833,3 +833,13 @@ body[data-driving-safety="active"] #navigationPanel :is(.tabloh-save-route,.tabl
 #navSettings .tabloh-saved-route-list{display:grid;gap:6px}
 #navSettings .tabloh-saved-route-list>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:stretch}
 #navSettings .tabloh-saved-route-list button{min-block-size:44px;white-space:normal;overflow-wrap:anywhere}
+
+/* Independent downloads: each type has its own purpose, status and actions. */
+.tabloh-settings-offline>.tabloh-offline-kind{box-sizing:border-box;padding:8px;border:1px solid #557184;border-radius:10px;min-inline-size:0}
+.tabloh-offline-kind>summary{min-block-size:44px;display:flex;align-items:center;font-weight:700;cursor:pointer}
+.tabloh-offline-kind>summary::after{content:"+";margin-inline-start:auto}
+.tabloh-offline-kind[open]>summary::after{content:"−"}
+.tabloh-offline-kind>p{line-height:1.35;margin:4px 0}
+.tabloh-offline-kind>.tabloh-offline-sizes{font-size:.86rem}
+.tabloh-offline-kind>select{min-block-size:44px;max-inline-size:100%;margin-block:5px}
+.tabloh-offline-kind button{min-block-size:44px}

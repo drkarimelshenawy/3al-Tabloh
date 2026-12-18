@@ -144,7 +144,7 @@ async function ui(localPack=null, shared=false,options={}){
   root.TablohOfflineTrip=require('../cockpit/offline-trip.js');
   let received=0;
   root.TablohNativeTrip={areaPackageChoices:require('../cockpit/native-trip.js').areaPackageChoices,connect(cap,onChange){return {
-   get info(){return {profiles,installed,installedBytes:installed?2000000:0}},setWifiOnly(){},region:{id:'test',profile:'balanced',name:'Test corridor'},
+   get info(){return {packages:{}}},get packages(){return [{id:'test',name:'Test corridor',profiles,installed,installedBytes:installed?2000000:0}]},setWifiOnly(){},
    plan(points,margin){if(options.coverage===false||(margin===0&&options.checkArea&&!options.checkArea(points)))return null;return {state:installed?'installed':'available',bytes:2000000-received,total:2000000,received,remaining:2000000-received,region:{id:'test',nativeTrip:true,profile:'balanced'}}},
    async checkAvailability(){return options.published!==false;},
    async download(signal,report,profile,requireWifi){
@@ -802,10 +802,14 @@ test('invalid catalogue data retries to a real listed package without starting a
  assert.equal(screen.catalogStatus().hidden,true);
  assert.equal(screen.button('Retry package list').hidden,true);
  const select=screen.button('Choose map and road package');
- assert.equal(select.value,'fixture-region');
- assert.equal(select.options[0].textContent,'Fixture region');
+ assert.equal(select.value,'','recovery never auto-selects a package');
+ assert.match(select.options[1].textContent,/^Fixture region/);
+ assert.equal(checks,0,'opening a recovered catalogue never polls publication');
+ select.value='fixture-region';select.onchange();
+ assert.equal(checks,0,'selection still does not poll publication');
+ await screen.press('Verify map availability');
  assert.equal(downloads,0);
- assert.equal(checks,1,'only the normal availability check may run after recovery');
+ assert.equal(checks,1,'only the explicit verify action polls publication');
 });
 
 test('Geoapify route on the actual native navigation entry receives attribution and the preview continues when the network drops',async()=>{

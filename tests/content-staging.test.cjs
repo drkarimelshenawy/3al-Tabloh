@@ -7,8 +7,9 @@ test('publishes Content Center with a trusted app version and no retired map exp
  t.after(()=>fs.rmSync(tmp,{recursive:true,force:true}));
  const write=(relative,body='fixture')=>{const f=path.join(tmp,relative);fs.mkdirSync(path.dirname(f),{recursive:true});fs.writeFileSync(f,body)};
  const copy=relative=>write(relative,fs.readFileSync(path.join(root,relative)));
- for(const p of ['scripts/build-pages.cjs','scripts/prepare-android.cjs','scripts/release-manifest.cjs','scripts/release-version.cjs','index.html','package.json','sw.js','content/index.html','content/content.css','content/content.js','assets/tabloh-asset-manager.js','intelligence/system-health.js','intelligence/cockpit-health.js','intelligence/core.js','intelligence/support-report.js','cockpit/automation-center.js'])copy(p);
+ for(const p of ['scripts/build-pages.cjs','scripts/prepare-android.cjs','scripts/offline-package-payload.cjs','scripts/release-manifest.cjs','scripts/release-version.cjs','index.html','package.json','sw.js','content/index.html','content/content.css','content/content.js','assets/tabloh-asset-manager.js','intelligence/system-health.js','intelligence/cockpit-health.js','intelligence/core.js','intelligence/support-report.js','cockpit/automation-center.js'])copy(p);
  write('assets/garaj-pro/asset-manifest.json','[]');
+ write('assets/offline-regions/legacy-demo.roads','synthetic historical source');
  write('manifest.webmanifest','{"icons":[]}');
  // Explicit minimal assets, no real personal data or network dependence.
  for(const d of ['diagnostics','roadside','trips','transfer','install','privacy','terms','egypt-market','design-studio'])write(d+'/index.html','<head></head>');
@@ -51,6 +52,8 @@ test('publishes Content Center with a trusted app version and no retired map exp
  assert.match(body('dist-android/content/index.html'),/native-platform\.js/);
  assert.match(body('dist-android/design-studio/index.html'),/native-platform\.js/);
  assert.ok(!exists('dist-android/sw.js'));
+ assert.ok(exists('dist/assets/offline-regions/legacy-demo.roads'));
+ assert.ok(!exists('dist-android/assets/offline-regions/legacy-demo.roads'));
  const {parity}=require(path.join(tmp,'scripts/release-manifest.cjs'));
  assert.ok(parity(path.join(tmp,'dist'),path.join(tmp,'dist-android')).shared.some(i=>i.path==='assets/tabloh-asset-manager.js'));
 });
