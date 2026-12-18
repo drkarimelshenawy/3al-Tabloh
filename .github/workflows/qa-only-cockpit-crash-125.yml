@@ -1,0 +1,73 @@
+name: 1.2.5 signed APK Android launch check
+on:
+  push:
+    branches: [qa/only-cockpit-crash-125-20261218]
+    paths: ['.github/workflows/qa-only-cockpit-crash-125.yml']
+concurrency:
+  group: single-cockpit-crash-125
+  cancel-in-progress: false
+permissions:
+  contents: write
+jobs:
+  installed-apk-smoke:
+    if: github.repository == 'drkarimelshenawy/3al-Tabloh' && github.ref == 'refs/heads/qa/only-cockpit-crash-125-20261218'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    steps:
+      - name: Retrieve exact signed APK from existing draft without publishing
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          asset="$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.draft and .tag_name == "untagged-98486daaba432e8a305e") | .assets[] | select(.name == "AlTabloh-1.2.5.apk" and .size == 100367603) | .id')"
+          [[ "$asset" =~ ^[0-9]+$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/releases/assets/$asset" -H 'Accept: application/octet-stream' > "$RUNNER_TEMP/signed-125.apk"
+          echo "b430cef8d220e159b0b515271f5c0f5f4d5fa3443ba7bac7f0f63d98d134be71  $RUNNER_TEMP/signed-125.apk" | sha256sum -c
+      - name: Start dedicated Android 15 emulator
+        run: |
+          set -euo pipefail
+          sdk="$ANDROID_HOME/cmdline-tools/latest/bin"
+          printf '%s\n' "$ANDROID_HOME/emulator" "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules >/dev/null
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          image='system-images;android-35;google_apis;x86_64'
+          "$sdk/sdkmanager" emulator platform-tools "$image"
+          "$ANDROID_HOME/emulator/emulator" -accel-check
+          printf 'no\n' | "$sdk/avdmanager" create avd --force --name tabloh-qa --package "$image" --device pixel_5
+          nohup "$ANDROID_HOME/emulator/emulator" @tabloh-qa -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -feature -Vulkan -memory 3072 > "$RUNNER_TEMP/emulator.log" 2>&1 </dev/null &
+          echo 'ANDROID_SERIAL=emulator-5554' >> "$GITHUB_ENV"
+      - name: Exercise Drive Mode and AutoHome on installed APK
+        run: |
+          set -euo pipefail
+          timeout 220 bash -c 'until [[ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" == 1 ]]; do sleep 3; done' || { tail -60 "$RUNNER_TEMP/emulator.log"; exit 1; }
+          adb shell input keyevent 82
+          adb install "$RUNNER_TEMP/signed-125.apk"
+          pkg=com.altabloh.app
+          failure=0
+          for mode in DRIVE AUTOHOME; do
+            echo "::group::Launch $mode"
+            adb logcat -b crash -c
+            adb shell am force-stop "$pkg"
+            adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n "$pkg/.MainActivity"
+            sleep 5
+            adb shell am start -W -a "$pkg.action.OPEN_$mode" -n "$pkg/.MainActivity"
+            sleep 11
+            adb shell dumpsys activity activities | grep -E 'topResumedActivity|mResumedActivity' > "$RUNNER_TEMP/resumed.txt" || true
+            cat "$RUNNER_TEMP/resumed.txt"
+            adb logcat -b crash -d -v threadtime > "$RUNNER_TEMP/cockpit-crash.txt"
+            if grep -Fq "$pkg" "$RUNNER_TEMP/cockpit-crash.txt"; then
+              cat "$RUNNER_TEMP/cockpit-crash.txt"
+              echo "::error::$mode crashed on the emulator"
+              failure=1
+            elif ! grep -Fq "$pkg/.MainActivity" "$RUNNER_TEMP/resumed.txt"; then
+              echo "::error::$mode did not stay foreground"
+              failure=1
+            else
+              adb shell uiautomator dump /sdcard/tabloh-check.xml >/dev/null
+              adb exec-out cat /sdcard/tabloh-check.xml | python3 -c 'import sys,xml.etree.ElementTree as E; r=E.parse(sys.stdin); print("Visible labels:", [v for n in r.iter("node") if n.get("package")=="com.altabloh.app" for v in [n.get("text"),n.get("content-desc")] if v][:70])'
+              echo "$mode retained foreground without an app crash"
+            fi
+            echo "::endgroup::"
+          done
+          exit "$failure"
