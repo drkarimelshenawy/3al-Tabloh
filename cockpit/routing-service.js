@@ -73,7 +73,7 @@
  }
 
  function createRouter({ core, valhallaEndpoint, orsEndpoint, osrmBase, local, fetcher = (...args) => fetch(...args),
-  timeout = 6500, singleProviderTimeout = timeout, localTimeout = 2500, now = Date.now }) {
+  timeout = 6500, singleProviderTimeout = timeout, valhallaTimeout = 5000, localTimeout = 2500, now = Date.now }) {
   // ORS expects an authorized endpoint that holds the API key on the server.
   // An absent endpoint leaves that provider inactive.
   const providers = [];
@@ -112,6 +112,8 @@
   const blockedUntil = new Map();
 
   function attempt(provider, query, signal) {
+   const budget = providers.length > 1 ? timeout : singleProviderTimeout;
+   const deadline = provider.id === 'valhalla' ? Math.min(budget, valhallaTimeout) : budget;
    return bounded(async attemptSignal => {
     const [url, options] = provider.request(query);
     const response = await fetcher(url, { ...options, signal: attemptSignal, credentials: 'omit', redirect: 'error' });
@@ -134,7 +136,7 @@
     });
     if (!routes.length) throw Error('no-route');
     return routes;
-   }, signal, providers.length > 1 ? timeout : singleProviderTimeout);
+   }, signal, deadline);
   }
 
   return async function route(query, { signal, online = true } = {}) {

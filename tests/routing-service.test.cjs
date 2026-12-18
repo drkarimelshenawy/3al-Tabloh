@@ -174,3 +174,15 @@ test('Valhalla refuses non-HTTPS, credentials, query and fragment without contac
   assert.equal(observed,false);
  }
 });
+
+test('a slow Valhalla endpoint reaches installed routing before the old online deadline',async()=>{
+ const localRoute={...core.route(JSON.parse(online).routes[0]),source:'downloaded'};
+ let ended=false;
+ const route=createRouter({core,valhallaEndpoint:'https://routing.example.test/route',
+  valhallaTimeout:15,singleProviderTimeout:1200,
+  fetcher:async(_url,{signal})=>new Promise((_,reject)=>signal.addEventListener('abort',()=>{ended=true;reject(signal.reason)},{once:true})),
+  local:async()=>[localRoute]});
+ const result=await route(query);
+ assert.equal(ended,true);
+ assert.equal(result[0].source,'downloaded');
+});
