@@ -1232,11 +1232,11 @@
   const trialStatus=doc.createElement('small');trialStatus.className='tabloh-vector-status';trialStatus.setAttribute('role','status');
   const trialButton=eligible?button(say('تجربة MapLibre في الكارت','Try MapLibre on the card'),toggleTrial,settingsTools):null;
   if(trialButton){trialButton.setAttribute('aria-pressed','false');settingsTools.append(trialStatus)}
-  const cockpitPalette=()=>doc.body.dataset.runtime==='drive'?(['obsidian','silver-light','titanium-metal'].includes(doc.body.dataset.p7Theme)?doc.body.dataset.p7Theme:doc.body.dataset.cockpitTheme||''):'';
-  const routeTint=()=>cockpitPalette()==='titanium-metal'?(doc.body.dataset.p7Mode==='light'?'#654d7d':'#e1c3eb'):cockpitPalette()==='silver-light'?(doc.body.dataset.p7Mode==='light'?'#2d638d':'#91cdf6'):cockpitPalette()==='obsidian'?(doc.body.dataset.p7Mode==='light'?'#933b20':'#f1ba90'):cockpitPalette()==='night-gt'?'#28c9e9':'#135fcd';
+  const cockpitPalette=()=>doc.body.dataset.runtime==='drive'?(['circuit','obsidian','silver-light','titanium-metal'].includes(doc.body.dataset.p7Theme)?doc.body.dataset.p7Theme:doc.body.dataset.cockpitTheme||''):'';
+  const routeTint=()=>cockpitPalette()==='circuit'?'#ff8a24':cockpitPalette()==='titanium-metal'?(doc.body.dataset.p7Mode==='light'?'#654d7d':'#e1c3eb'):cockpitPalette()==='silver-light'?(doc.body.dataset.p7Mode==='light'?'#2d638d':'#91cdf6'):cockpitPalette()==='obsidian'?(doc.body.dataset.p7Mode==='light'?'#933b20':'#f1ba90'):cockpitPalette()==='night-gt'?'#28c9e9':'#135fcd';
   const completedRouteTint='#798995';
   const alternateRouteTint='#538ee0';
-  const trialTheme=()=>['obsidian','silver-light','titanium-metal'].includes(cockpitPalette())?(doc.body.dataset.p7Mode==='light'?'liberty':'dark'):cockpitPalette()==='night-gt'?'dark':cockpitPalette()==='day-sport'?'liberty':
+  const trialTheme=()=>['circuit','obsidian','silver-light','titanium-metal'].includes(cockpitPalette())?(doc.body.dataset.p7Mode==='light'?'liberty':'dark'):cockpitPalette()==='night-gt'?'dark':cockpitPalette()==='day-sport'?'liberty':
    doc.documentElement.dataset.theme==='light'||doc.body.dataset.theme==='light'||root.matchMedia?.('(prefers-color-scheme: light)')?.matches?'liberty':'dark';
   doc.addEventListener('tabloh-cockpit-theme-changed',()=>{
    const color=routeTint();
@@ -3147,7 +3147,7 @@
     setSearchStatus(timeout?say('البحث اتأخر ومردّش.','Search timed out.'):say('البحث غير متاح حاليًا.','Search unavailable.'),true,true);
    }}finally{if(searchRequest===controller){navMetrics.searchMs=measureNow()-measureSearchAt;searchRequest=null;search.disabled=false}}
   }
-  let summaryPoints=[],summarySignature='',routeRevision=0,remainingLayer=null,routeTipLayer=null,paintedTailSegment=-1,routeIndex=0,pendingRouteIndex=0,lastPaintAt=0,paintedRouteIndex=0;
+  let circuitAutoCard=false,summaryPoints=[],summarySignature='',routeRevision=0,remainingLayer=null,routeTipLayer=null,paintedTailSegment=-1,routeIndex=0,pendingRouteIndex=0,lastPaintAt=0,paintedRouteIndex=0;
   const laneStrip=doc.createElement('div');laneStrip.className='tabloh-lanes';laneStrip.dir='ltr';laneStrip.hidden=true;guidance.append(laneStrip);
   let previousLanes='';
   function emitSummary(phase,turn,turnPoint=null,lanes=[]){
@@ -3166,7 +3166,22 @@
    setText(turnIcon,nextTurn&&Object.hasOwn(turnGlyphs,nextTurn.direction)?turnGlyphs[nextTurn.direction]:'');
    const summary={phase,lanes,routeRevision,provider:route?.provider==='geoapify'?'geoapify':null,source:route?.source||(route?(offlineMode?'downloaded':'online'):null),destination:route?selectedText.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g,'').slice(0,160):'',instruction:cue.textContent,turnDirection:turn?.direction??null,turnLabel:turn&&!en?turn.label:null,distanceLabel:distanceLabel.textContent,tripLabel:progress.textContent,turnKey:nextTurn?routeRevision+':'+stepIndex:null,points:route?summaryPoints:[],nextTurn,routeIndex:routeIndex};
    const {points,...state}=summary;const signature=JSON.stringify([routeRevision,state]);
-   if(signature!==summarySignature){summarySignature=signature;root.dispatchEvent(new CustomEvent('tabloh-drive-navigation-summary',{detail:summary}));if(nativeMap&&liveCard&&!panel.open)resizeMap();}
+   if(signature!==summarySignature){
+    summarySignature=signature;
+    // The Circuit foregrounds the map already opened for this live trip.
+    // Never prompt again, start a provider or fetch online data for a saved-only route.
+    const circuitLive=doc.body.dataset.p7Theme==='circuit'&&guiding&&enabled&&!savedRouteOnly&&onlineConsent&&['guidance','waiting','rerouting'].includes(phase);
+    if(circuitLive&&!liveCard&&!circuitAutoCard){
+     circuitAutoCard=true;
+     liveCard=true;root.TablohCockpitV4?.setDriveLive(!nativeSelected);
+     doc.dispatchEvent(new CustomEvent('tabloh-drive-live-card-state',{detail:true}));
+    }else if(!circuitLive&&circuitAutoCard){
+     circuitAutoCard=false;liveCard=false;root.TablohCockpitV4?.setDriveLive(false);
+     doc.dispatchEvent(new CustomEvent('tabloh-drive-live-card-state',{detail:false}));
+    }
+    root.dispatchEvent(new CustomEvent('tabloh-drive-navigation-summary',{detail:summary}));
+    if(nativeMap&&liveCard&&!panel.open)resizeMap();
+   }
   }
   const format=new Intl.NumberFormat(en?'en':'ar-EG',{maximumFractionDigits:1});
   const arrivalClock=new Intl.DateTimeFormat(en?'en':'ar-EG',{hour:'2-digit',minute:'2-digit'});

@@ -96,6 +96,7 @@ function render(target,caption,summary,say){
    const shape=doc.createElementNS(SVG,'rect');
    for(const [key,value] of Object.entries({x:6,y:6,width:12,height:12,rx:2}))shape.setAttribute(key,String(value));
    stop.append(shape);end.append(stop);
+   if(doc.body.dataset.p7Theme==='circuit'){const label=doc.createElement('span');label.className='circuit-stop-label';label.textContent=endLabel;end.append(label);}
    end.addEventListener('click',event=>{
     event.stopPropagation();
     doc.dispatchEvent(new CustomEvent('tabloh-end-map-guidance'));

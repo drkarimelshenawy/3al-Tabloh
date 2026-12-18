@@ -153,7 +153,7 @@
  gauges=freeze([...rpmFaces,...Object.keys(speedometerNames)]), clocks=freeze(['digital','analog','large','minimal','luxury','sport','retro','future','dual','vehicle']), layouts=freeze({app:freeze(['original']),drive:freeze(['legacy','navigation','digital','hybrid','obsidian','silver-light','titanium-metal','focus']),autohome:freeze(['original','classic','smart','apps','minimal','carmate'])});
  const compositions=freeze({
   drive:freeze({
-   circuit:freeze({layout:'hybrid',gauge:'apex-gt',display:'dark-blue',background:'none',wallDim:35}),
+   circuit:freeze({layout:'hybrid',gauge:'theme',display:'dark-blue',digits:'arabic',clockFormat:'12',background:'none',wallDim:35}),
    sirocco:freeze({layout:'hybrid',gauge:'linear',display:'light',background:'none',vehicle:'sedan',view:'three-quarter',vehicleArt:'generic'}),
    'titanium-metal':freeze({layout:'titanium-metal',gauge:'theme',display:'light',background:'none',view:'three-quarter'}),
    'silver-light':freeze({layout:'silver-light',gauge:'theme',display:'light',background:'none',view:'side'}),
@@ -167,7 +167,7 @@
    'horizon-touring':freeze({layout:'hybrid',gauge:'theme',background:'horizon'})
   }),
   autohome:freeze({
-   circuit:freeze({layout:'carmate',clock:'digital',display:'dark-blue',background:'none',wallDim:15}),
+   circuit:freeze({layout:'carmate',clock:'digital',display:'dark-blue',digits:'arabic',clockFormat:'12',background:'none',wallDim:15}),
    sirocco:freeze({layout:'carmate',clock:'digital',display:'light',background:'none',vehicle:'sedan',view:'three-quarter',vehicleArt:'generic'}),
    'titanium-metal':freeze({layout:'carmate',clock:'large',display:'light',background:'none',view:'three-quarter'}),
    'silver-light':freeze({layout:'carmate',clock:'large',display:'light',background:'none',view:'side'}),

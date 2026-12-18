@@ -101,7 +101,8 @@ function sync(){
  if(!select('map')||!select('speed')){reset();return;}
  stage.dataset.driveThemeBoard='true';
  stage.toggleAttribute('data-theme-board-guidance',!!definition()?.guidance&&navGuidance);
- own(stage,'grid-template-columns','repeat(12,minmax(0,1fr))');
+ const referenceWide=stage.hasAttribute('data-theme-board-guidance')&&activeTheme()==='circuit'&&scopeNow().mode==='landscape';
+ own(stage,'grid-template-columns',referenceWide?'repeat(4,minmax(0,0.833fr)) repeat(8,minmax(0,1fr))':'repeat(12,minmax(0,1fr))');
  own(stage,'grid-template-rows','repeat(12,minmax(0,1fr))');
  own(stage,'grid-template-areas','none');
  own(stage,'direction','ltr');

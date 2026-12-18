@@ -25,6 +25,11 @@ const server=http.createServer(async(req,res)=>{
    await page.evaluate(async locale=>{
     localStorage.setItem('3at-lang',locale);
     for(const mode of ['drive','autohome'])localStorage.setItem('3al-tabloh:cockpit:guide:v1:'+mode,'done');
+    const time=new Date().toISOString().slice(0,16);
+    localStorage.setItem('3al-tabloh:autohome:weather:location:v1',JSON.stringify({city:'cairo'}));
+    localStorage.setItem('3al-tabloh:autohome:weather:cache:v1',JSON.stringify({
+     key:'cairo',zone:'UTC',fetchedAt:Date.now(),day:time.slice(0,10),modelTime:time,temp:27,max:29,min:19,code:0,isDay:true
+    }));
     const connection=await new Promise((resolve,reject)=>{
      const req=indexedDB.open('3alTablohDB',1);
      req.onupgradeneeded=()=>{req.result.createObjectStore('vehicles',{keyPath:'id'});req.result.createObjectStore('settings',{keyPath:'id'})};
@@ -61,6 +66,8 @@ const server=http.createServer(async(req,res)=>{
    await page.evaluate(()=>dispatchEvent(new CustomEvent('tabloh-speed',{detail:{kmh:84,source:'gps'}})));
    assert.match(await speed.locator('strong').textContent(),/^(84|٨٤)$/);
    assert.equal(await stage.locator('[data-home-board-extra=trip]').isVisible(),true);
+   assert.equal(await stage.locator('.pro-home-open-map').isVisible(),false);
+   for(const id of ['apps','music','phone','map'])await page.locator('#unifiedAppDock [data-chrome-action='+id+']').waitFor();
    await page.evaluate(()=>dispatchEvent(new CustomEvent('tabloh-trip-summary',{detail:{phase:'running',statistics:false,distanceM:999}})));
    assert.equal(await stage.locator('.circuit-trip-distance').isVisible(),false);
    await page.evaluate(()=>dispatchEvent(new CustomEvent('tabloh-trip-summary',{detail:{phase:'running',statistics:true,distanceM:4200}})));
@@ -75,7 +82,11 @@ const server=http.createServer(async(req,res)=>{
    console.log('PASS AutoHome: theme picker, Garage, speed, trip privacy and layout',locale,width,height);
    assert.ok(bounds.nodes.every(n=>n[5]>0&&n[6]>0&&n[7]),JSON.stringify(bounds));
    assert.ok(bounds.doc.w<=width+1&&bounds.doc.h<=height+1,JSON.stringify(bounds));
-   if(process.env.TABLOH_CIRCUIT_SCREENSHOTS)await page.screenshot({path:process.env.TABLOH_CIRCUIT_SCREENSHOTS+'/circuit-'+width+'.png'});
+   if(process.env.TABLOH_CIRCUIT_SCREENSHOTS){
+    await page.evaluate(()=>dispatchEvent(new CustomEvent('tabloh-trip-summary',{detail:{phase:'running',statistics:true,distanceM:32000}})));
+    await page.screenshot({path:process.env.TABLOH_CIRCUIT_SCREENSHOTS+'/circuit-'+width+'.png'});
+    await page.evaluate(()=>dispatchEvent(new CustomEvent('tabloh-trip-summary',{detail:{phase:'idle'}})));
+   }
    const previousPhoto=await vehicle.locator('.garage-photo').getAttribute('src');
    await vehicle.locator('select[data-active-vehicle]').selectOption('blue');
    await vehicle.locator('[data-auto-action=vehicle][data-vehicle-id=blue]').waitFor();
@@ -84,7 +95,7 @@ const server=http.createServer(async(req,res)=>{
    if(width===1024){
     await stationary();await page.locator('#unifiedStatusBar [data-chrome-action=edit]').click();
     const board=page.locator('.theme-board-layer');await board.waitFor();
-    for(const id of ['vehicle','map','weather','speed','trip','media'])await board.locator('[data-board-card='+id+']').waitFor();
+    for(const id of ['vehicle','weather','speed','trip','media'])await board.locator('[data-board-card='+id+']').waitFor();
     await board.locator('[data-board-card=vehicle] .theme-board-move').click();
     assert.equal(await page.locator('.theme-board-toolbar button', {hasText:'تراجع'}).isVisible(),true);
     await page.locator('.theme-board-toolbar').getByRole('button',{name:'حفظ',exact:true}).click();
@@ -108,8 +119,10 @@ const server=http.createServer(async(req,res)=>{
     },{phase,locale});
     await nav('guidance');
     await driveStage.locator('.drive-next-turn').waitFor();
+    await cluster.locator('svg.circuit-ring').waitFor();
     assert.ok(await driveStage.evaluate(n=>n.hasAttribute('data-theme-board-guidance')));
     assert.equal(await driveStage.locator(':scope>.auto-vehicle').isVisible(),false);
+    assert.equal(await page.locator('#unifiedAppDock').isVisible(),false);
     for(const phase of ['waiting','rerouting','guidance']){
      await nav(phase);
      assert.equal(await driveStage.locator(':scope>.auto-vehicle').isVisible(),false);
@@ -117,6 +130,8 @@ const server=http.createServer(async(req,res)=>{
     }
     await driveStage.locator('.drive-next-turn').waitFor();
     await driveStage.locator('.drive-map-end-trip').first().waitFor();
+    await page.evaluate(()=>dispatchEvent(new CustomEvent('tabloh-speed-reading',{detail:{source:'gps',kmh:84,timestamp:Date.now()}})));
+    await page.waitForFunction(()=>Number(document.querySelector('.circuit-ring-fill')?.getAttribute('stroke-dashoffset'))<100);
     const layout=await driveStage.evaluate((s,wide)=>{
      const sr=s.getBoundingClientRect(),m=s.querySelector('.auto-nav').getBoundingClientRect(),g=s.querySelector('.auto-cluster').getBoundingClientRect(),cue=s.querySelector('.drive-next-turn').getBoundingClientRect(),button=s.querySelector('.drive-map-end-trip').getBoundingClientRect();
      const surface=s.querySelector('.nav-compass > :is(.cockpit-v4-map,.tabloh-vector-trial,svg.drive-route-line)');

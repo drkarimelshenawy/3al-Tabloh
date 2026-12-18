@@ -92,7 +92,13 @@
  const boardSlots=referenceSlots.concat(extraSlots);
  function safeExtras(raw){return Object.fromEntries(extraSlots.flatMap(id=>typeof raw?.[id]==='string'&&/^\d{1,2}(\/\d{1,2}){3}$/.test(raw[id])?[[id,raw[id]]]:[]));}
  const originalGrids=Object.freeze({
-  ...(definitions?.themes?.circuit?{circuit:definedGrid('circuit','bar')}:{ }),
+  ...(definitions?.themes?.circuit?{circuit:{...definedGrid('circuit','bar'),
+   // Keep the optional legacy grid tool valid. The shared editor uses the full
+   // authored frame (including the hidden map and the two extra cards) below.
+   wide:['2/2/5/5','3/1/10/4','1/1/3/4','4/4/10/9','7/9/13/13','10/4/13/9','2/2/5/5'],
+   tall:['2/2/5/5','5/1/7/7','1/1/3/4','3/1/5/13','9/1/13/13','7/1/9/13','2/2/5/5'],
+   hidden:{wide:['clock','prayer','apps'],tall:['clock','prayer','apps']}
+  }}:{ }),
   ...(definitions?.themes?.sirocco?{sirocco:definedGrid('sirocco','bar')}:{}),
   // 12×12. Each row lists clock, weather, prayer, vehicle, map, media and shortcuts.
   'titanium-metal':definedGrid('titanium-metal','arc')||{meter:'arc',
@@ -522,7 +528,10 @@
    root.clearTimeout(speedExpiry);speedExpiry=0;
    const live=body.dataset.proHomeLayout==='carmate'&&!doc.hidden&&reading&&
     ['gps','obd'].includes(reading.source)&&Number.isFinite(reading.kmh)&&reading.kmh>=0&&reading.kmh<=360;
-   referenceValue.textContent=live?referenceNumber.format(Math.round(reading.kmh)):'—';
+   const appearance=root.TablohAppearanceRuntime?.current('autohome')?.appearance;
+   const numeral=appearance?.theme==='circuit'&&doc.documentElement.lang.startsWith('ar')?
+    new Intl.NumberFormat('ar-EG',{numberingSystem:appearance.digits==='arabic'?'arab':'latn'}):referenceNumber;
+   referenceValue.textContent=live?numeral.format(Math.round(reading.kmh)):'—';
    referenceSource.textContent=live?reading.source.toUpperCase():t('مفيش قراءة حديثة','No recent reading');
    speedValue.textContent=referenceValue.textContent;speedSource.textContent=referenceSource.textContent;
    if(live)speedExpiry=root.setTimeout(paintReferenceSpeed,2600);
@@ -756,6 +765,12 @@
    return safe()&&!gridDialog.open&&!!definitions?.themes?.[scope?.theme]?.surfaces?.autohome&&activeIdentity()===scope.theme&&
     activeLayout()==='carmate'&&orientationNow()===scope.mode;
   }
+  function circuitFrame(mode){
+   const preset=definitions.themes.circuit.surfaces.autohome.presets[mode==='wide'?'landscape':'portrait'];
+   const ids=definitions.themes.circuit.surfaces.autohome.cards.map(c=>c.id);
+   return {cells:boardSlots.map(id=>preset.cells[ids.indexOf(id)]||'2/2/5/5'),
+    hidden:[...preset.hidden,...boardSlots.filter(id=>!ids.includes(id))],tones:{},variants:{},spaces:[]};
+  }
   function boardRecord(theme){
    const stored=savedGrids[theme];
    const hidden=Object.fromEntries(gridModes.map(mode=>[mode,hiddenSlots(stored?.hidden?.[mode]??startingHidden(theme,mode))]));
@@ -763,6 +778,8 @@
    const variants=Object.fromEntries(gridModes.map(mode=>[mode,boardShapes(stored?.variants?.[mode])]));
    const record={theme,hidden,tones,variants,extras:{},templates:{...stored?.templates},...Object.fromEntries(gridModes.map(mode=>[mode,identityGrid(theme,mode,stored?.[mode],hidden[mode])]))};
    for(const mode of gridModes){
+    // The reference exposes maps from the dock; users can still add a map card.
+    if(theme==='circuit'&&!stored?.[mode]&&!record.templates[mode])record.templates[mode]=circuitFrame(mode);
     record.extras[mode]=safeExtras(stored?.extras?.[mode]??originalGrids[theme]?.extras?.[mode]);
     if(!validBoardFrame(fullFrame(record,mode),mode))record.extras[mode]={};
    }
@@ -832,7 +849,7 @@
     const scope={theme:activeIdentity(),mode:orientationNow()};
     if(!boardReady(scope))return null;
     const info=boardRecord(scope.theme);
-    return {scope,slots:[...boardSlots],frame:fullFrame(info,scope.mode),protected:['map'],templateProtected:[]};
+    return {scope,slots:[...boardSlots],frame:fullFrame(info,scope.mode),protected:scope.theme==='circuit'?[]:['map'],templateProtected:[]};
    },
    node(id){return (cardSelectors[id]?[...stage.querySelectorAll(cardSelectors[id])]:[mountedExtras.get(id)?.node]).find(node=>node&&!node.hidden&&node.getClientRects().length)},
    valid(frame){return validBoardFrame(frame,orientationNow());},

@@ -8,3 +8,6 @@ An opt-in theme sharing the cockpit appearance picker and 12×12 board; the five
 - **Colors:** navy/asphalt, signature orange and restrained cyan. Day/AMOLED and reduced-art settings do not load a decorative wallpaper.
 
 Browser integration: `NODE_PATH=<path containing playwright> CHROMIUM_PATH=<chromium> node tests/circuit-theme-browser.cjs`, using the production WebView staging folder or `TABLOH_TEST_SITE`. Device acceptance remains separate from browser checks.
+
+## Approved reference redraw
+The outdoor plates are separate inpainted assets made from the supplied AutoHome straightaway and Drive curve. Keep the sunset perspectives independent. The visible car is still the selected Garage asset; a rear view cannot be fabricated if that vehicle only has a different angle. The existing renderer draws the actual streets and route; the illustrated road line in the reference is never used for directions. The active Drive map shares the established consent and offline boundaries.

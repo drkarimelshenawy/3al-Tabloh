@@ -67,6 +67,7 @@ final class TablohNavigationMap {
     private boolean lightCockpit;
     private int routeColor() {
         if ("obsidian".equals(cockpitRoutePalette)) return lightCockpit ? 0xff933b20 : 0xfff1ba90;
+        if ("circuit".equals(cockpitRoutePalette)) return lightCockpit ? 0xffaf470c : 0xffff8a24;
         if ("titanium-metal".equals(cockpitRoutePalette)) return lightCockpit ? 0xff654d7d : 0xffe1c3eb;
         if ("silver-light".equals(cockpitRoutePalette)) return lightCockpit ? 0xff2d638d : 0xff91cdf6;
         return ("offline".equals(mode) ? "night".equals(offlineTheme) : darkOnlineStyle()) ? 0xff42dbfb : 0xff145bc9;

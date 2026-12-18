@@ -37,6 +37,8 @@ const icons={
  exit:'M11 4H5v16h6m-1-8h11m-4-4 4 4-4 4',
  apps:'M4 4h6v6H4Zm10 0h6v6h-6ZM4 14h6v6H4Zm10 0h6v6h-6Z',
  music:'M9 18V5l11-2v13M9 8l11-2M9 18a3 2 0 1 1-6 0 3 2 0 1 1 6 0Zm11-2a3 2 0 1 1-6 0 3 2 0 1 1 6 0Z',
+ phone:'M6 3h4l2 5-2 2c1 3 3 4 5 5l2-2 5 2v4c0 2-2 3-3 3C10 21 3 14 3 7c0-2 1-4 3-4Z',
+ map:'M2 6l7-3 6 3 7-3v15l-7 3-6-3-7 3Zm7-3v15m6-12v15',
  add:'M12 5v14M5 12h14'
 };
 function init(){
@@ -91,7 +93,12 @@ function init(){
   if(drive)root.TablohProLayoutEditor?.open?.(e.currentTarget);
   else if(!root.TablohProHomeAppearance?.editCards?.())tell(t('ترتيب الكروت مش متاح في التوزيع ده.','Card editing is unavailable in this layout.'));
  });
+ const isCircuit=()=>d.body.dataset.p7Theme==='circuit';
  const spacer=make('span');spacer.className='unified-status-spacer';
+ const circuitTitle=make('span');circuitTitle.className='circuit-status-title';
+ circuitTitle.append(make('strong',drive?t('الحلبة','The Circuit'):t('ع التابلوه','3al Tabloh')),make('em',drive?'Drive':t('الحلبة','The Circuit')));
+ circuitTitle.dir=drive?'ltr':(d.documentElement.lang==='en'?'ltr':'rtl');
+ spacer.append(circuitTitle);
  const clockHint=t('الساعة، اضغط مطولًا لإعدادات الوقت','Clock, hold for time settings');
  const clock=button('clock',clockHint,()=>{});
  let hold=null;
@@ -182,6 +189,16 @@ function init(){
    if(allowed(state.music))void launch(state.music,e.currentTarget);else openPanel('localMediaPanel',e.currentTarget)
   });rail.append(music);if(allowed(state.music))iconApp(music,{packageName:state.music});
   longPress(music,()=>void openEditor('music'));
+  if(!drive&&isCircuit()&&state.position==='bottom'){
+   const phone=button('phone',t('الهاتف','Phone'),()=>{if(parked())main.querySelector('.auto-home-actions [data-auto-action=phone]')?.click()});
+   const map=button('map',t('الخرائط','Maps'),e=>{if(!safety())return;
+    if(d.getElementById('navigationPanel')?.querySelector('.tabloh-map'))d.dispatchEvent(new Event('tabloh-open-navigation-map'));
+    else openPanel('navigationPanel',e.currentTarget);
+   });
+   for(const [node,label] of [[all,t('التطبيقات','Apps')],[music,t('الموسيقى','Music')],[phone,t('الهاتف','Phone')],[map,t('الخرائط','Maps')]])node.append(make('span',label));
+   rail.append(phone,map);
+   if(!state.apps.length){syncSafety();return}
+  }
   for(const app of state.apps){
    if(!allowed(app.packageName))continue;
    const i=state.apps.indexOf(app),b=button('apps',app.label,e=>void launch(app.packageName,e.currentTarget));
@@ -257,6 +274,7 @@ function init(){
  function syncSafety(){
   const can=parked();edit.disabled=customize.disabled=!can;sleep.disabled=!safety()||root.TablohCockpitStandby?.canOpen()!==true;
   for(const b of [wifi,bt,gps])b.disabled=!can;
+  const dial=rail.querySelector('[data-chrome-action=phone]');if(dial)dial.disabled=!can;
   const add=rail.querySelector('[data-chrome-action="add"]');if(add)add.disabled=!can;
   for(const b of rail.querySelectorAll('[draggable]'))b.draggable=can;
   if(!can&&dialog.open)dialog.close();
@@ -289,6 +307,7 @@ function init(){
   musicLabel:()=>allowed(state.music)?(state.musicLabel||state.music):t('مركز الوسائط الداخلي','Built-in Media Center')
  });
  sleep.disabled=true;signal(wifi,'unknown',t('الإنترنت','Internet'));
+ d.addEventListener('tabloh-p7-appearance-changed',render);
  d.body.dataset.unifiedChrome='true';render();tick();void refresh();d.dispatchEvent(new Event('tabloh-unified-dock-changed'));
  const clockPoll=setInterval(tick,1000);
  const poll=setInterval(()=>{void refresh();syncSafety()},6000);
