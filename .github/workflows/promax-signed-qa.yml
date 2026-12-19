@@ -40,6 +40,29 @@ jobs:
         with:
           packages: 'platform-tools platforms;android-36 build-tools;36.0.0 ndk;27.3.13750724'
           log-accepted-android-sdk-licenses: 'false'
+      - name: Select and verify the Android emulator backend
+        id: backend
+        run: |
+          set -euo pipefail
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          sudo udevadm settle
+          if ! test -c /dev/kvm; then
+            sudo modprobe kvm || true
+            sudo modprobe kvm_intel || sudo modprobe kvm_amd || true
+          fi
+          if test -c /dev/kvm; then
+            sudo chmod a+rw /dev/kvm
+            ls -l /dev/kvm
+          fi
+          if test -r /dev/kvm && test -w /dev/kvm; then
+            echo 'disable=false' >> "$GITHUB_OUTPUT"
+            echo 'KVM accessible'
+          else
+            echo 'disable=true' >> "$GITHUB_OUTPUT"
+            echo 'KVM absent or inaccessible; attempt real API 36 via software CPU emulation'
+          fi
       - name: Verify and prepare Android bundle
         run: |
           set -euo pipefail
@@ -126,13 +149,9 @@ jobs:
           (cd android && ./gradlew --no-daemon --init-script "$RUNNER_TEMP/central-mirror.init.gradle" :app:assembleDebug)
           cp "$RUNNER_TEMP/MainActivity.clean.java" "$MAIN"
           ! grep -q 'QA_FORCE_JAVA_CRASH\|QA_VERIFY_CRASH_CLIPBOARD' "$MAIN"
-      - name: Enable hardware acceleration
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-          test -r /dev/kvm && test -w /dev/kvm
       - name: Android 36 real process crash, reopen and copy gate
+        env:
+          ANDROID_I_WANT_MY_TCG: "yes"
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 36
@@ -140,7 +159,8 @@ jobs:
           arch: x86_64
           profile: pixel_5
           disable-animations: true
-          emulator-boot-timeout: 900
+          emulator-boot-timeout: 1500
+          disable-linux-hw-accel: ${{ steps.backend.outputs.disable }}
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: bash tests/android-java-crash-qa.sh
       - name: Archive synthetic Android test evidence
