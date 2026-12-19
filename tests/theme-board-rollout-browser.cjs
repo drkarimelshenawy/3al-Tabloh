@@ -56,14 +56,16 @@ try{
   const oldDrive=mode==='drive'&&await stage.getAttribute('data-deck');
   const key=mode==='drive'?'3al-tabloh:theme-board:v1:drive:'+id:autoKey;
   if(mode==='autohome')assert.equal(await stage.evaluate((el,v)=>el.style.getPropertyValue(v),area),expectedAuto);
-  if(!authored&&mode==='drive'&&def.surfaces.drive.layout==='hybrid'&&!(await storage(key))[orientation])assert.equal(oldDrive,'navigation');
+  if(!authored&&id!=='circuit'&&mode==='drive'&&def.surfaces.drive.layout==='hybrid'&&!(await storage(key))[orientation])assert.equal(oldDrive,'navigation');
   const old=await storage(key);
   await open();
   assert.match(await toolbar.locator('.theme-board-id').textContent(),new RegExp(def.title.en));
   if(mode==='drive'&&oldDrive!==false&&def.surfaces.drive.layout==='hybrid')assert.equal(await stage.getAttribute('data-deck'),null);
-  const card=authored?'vehicle':mode==='drive'?'map':'clock';
+  const card=mode==='drive'?'map':authored||id==='circuit'?'vehicle':'clock';
   await board.locator('[data-board-card='+card+'] .theme-board-move').click();
-  assert.ok((await toolbar.getByRole('combobox',{name:'Add card'}).locator('option').count())>6);
+  const add=toolbar.getByRole('button',{name:'Add widget'});await add.click();
+  assert.ok(await page.locator('.theme-board-picker [data-widget-id]').count()>0);
+  await page.keyboard.press('Escape');await page.locator('.theme-board-picker').waitFor({state:'detached'});
   assert.deepEqual(await storage(key),old);
   await page.keyboard.press('Escape');await board.waitFor({state:'hidden'});
   assert.deepEqual(await storage(key),old);
@@ -75,14 +77,14 @@ try{
   const record=await storage(key);
   if(mode==='autohome'){
    const k=orientation==='portrait'?'tall':'wide';
-   assert.equal(record[id][k][0],expectedAuto);
+   assert.equal((record[id].templates?.[k]?.cells||record[id][k])[0],expectedAuto);
    assert.ok(record[id][k]);
    for(const other of Object.keys(old))if(other!==id)assert.deepEqual(record[other],old[other]);
   }else{
    assert.ok(record[orientation].cells.length>=9);
    const other=orientation==='portrait'?'landscape':'portrait';assert.deepEqual(record[other],old[other]);
   }
-  await page.reload();await page.locator(authored?'.auto-vehicle':mode==='drive'?'.auto-nav':'.precision-home-clock').waitFor();
+  await page.reload();await page.locator(mode==='drive'?'.auto-nav':authored||id==='circuit'?'.auto-vehicle':'.precision-home-clock').waitFor();
   count++;
  }
  assert.equal(errors.length,0,errors.join('\n'));

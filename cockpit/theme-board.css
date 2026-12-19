@@ -1,12 +1,12 @@
 /* Editing layer follows the real cards without taking over their services. */
 body[data-theme-board-editing] #cockpit>.auto-stage{position:relative}
 .theme-board-layer{position:absolute;inset:0;z-index:20;direction:ltr;touch-action:none;background:#0001}
-.theme-board-box{box-sizing:border-box;position:absolute;border:1px dashed #dbeafe;color:#eef6ff;pointer-events:none}
+.theme-board-box{box-sizing:border-box;container-type:size;position:absolute;border:1px dashed #dbeafe;color:#eef6ff;pointer-events:none}
 .theme-board-box[data-selected=true]{border:2px dashed #ffcf7a;z-index:2}
 .theme-board-box[hidden]{display:none!important}
 .theme-board-layer button{pointer-events:auto;touch-action:none}
 .theme-board-layer .theme-board-move{position:absolute;inset:0;width:100%;min-height:0!important;padding:2px!important;background:#0003!important;color:#fff!important;border:0!important;border-radius:0!important;text-shadow:0 1px 4px black;cursor:move;overflow-wrap:anywhere}
-.theme-board-layer .theme-board-handle{position:absolute;z-index:2;display:none;width:28px!important;height:28px!important;min-width:28px!important;min-height:28px!important;padding:0!important;border:0!important;border-radius:7px!important;background:#171f2bcc!important;place-items:center}
+.theme-board-layer .theme-board-handle{position:absolute;z-index:2;display:none;width:clamp(22px,26cqmin,44px)!important;height:clamp(22px,26cqmin,44px)!important;min-width:0!important;min-height:0!important;padding:0!important;border:0!important;border-radius:7px!important;background:#171f2bcc!important;place-items:center}
 .theme-board-box[data-selected=true] .theme-board-handle{display:grid}
 .theme-board-handle::after{content:'';block-size:10px;inline-size:10px;border-radius:2px;background:#ffd482;border:1px solid #523415;pointer-events:none}
 .theme-board-handle[data-board-handle=nw]{left:0;top:0;cursor:nwse-resize}
@@ -108,9 +108,9 @@ body.sovereign-ui.precision-ui[data-runtime=drive] #cockpit.automotive>.auto-sta
  background:repeating-linear-gradient(135deg,#1b304063 0 6px,#18304740 6px 12px);
  display:grid;place-items:center;z-index:1;touch-action:none;pointer-events:none;
 }
-.theme-board-empty select,.theme-board-space-grip{pointer-events:auto}
+.theme-board-space-add,.theme-board-space-grip{pointer-events:auto}
 .theme-board-empty .theme-board-space-add{
- appearance:none;inline-size:34px;block-size:34px;min-block-size:0!important;padding:0!important;text-align:center;
+ appearance:none;inline-size:min(44px,100%);block-size:min(44px,100%);min-block-size:0!important;padding:0!important;text-align:center;
  border:1px solid #efcb9a;border-radius:50%;background:#1b3145;color:#ffe1a4;font:800 20px system-ui;touch-action:manipulation;
 }
 .theme-board-empty .theme-board-space-grip{
@@ -125,3 +125,21 @@ body.sovereign-ui.precision-ui[data-runtime=drive] #cockpit.automotive>.auto-sta
 .theme-board-space-grip[data-space-grip=e]{right:0;top:50%;translate:0 -50%;cursor:ew-resize}
 .theme-board-space-grip[data-space-grip=w]{left:0;top:50%;translate:0 -50%;cursor:ew-resize}
 .theme-board-space-grip[data-space-grip=se]{bottom:0;right:0;cursor:nwse-resize}
+
+.theme-board-picker{
+ box-sizing:border-box;inline-size:min(440px,calc(100% - 24px));max-block-size:65dvh;
+ margin:auto auto max(12px,env(safe-area-inset-bottom));padding:12px;overflow:auto;
+ border:1px solid #65839c;border-radius:16px;color:#f3f8fe;background:#142332;color-scheme:dark;
+ overscroll-behavior:contain;
+}
+.theme-board-picker::backdrop{background:#0005}
+.theme-board-picker>header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.theme-board-picker h2{font-size:1.05rem;margin:0}
+.theme-board-picker-tip{font-size:.82rem;color:#d4e2ee;margin:.5rem 0}
+.theme-board-widget-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.theme-board-picker button{
+ min-block-size:44px;padding:5px 8px;border:1px solid #7c9cb3;border-radius:8px;
+ background:#1b3247;color:#f6fbff;font:inherit;white-space:normal;text-align:start;
+}
+.theme-board-picker button:disabled{opacity:.5}
+.theme-board-picker button:focus-visible{outline:2px solid #ffdf96;outline-offset:-3px}

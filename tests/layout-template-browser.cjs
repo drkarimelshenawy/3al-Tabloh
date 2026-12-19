@@ -47,13 +47,15 @@ const server=http.createServer(async(req,res)=>{
    const first=slots.first(),before=await first.boundingBox();
    await first.locator('[data-space-grip=e]').press('ArrowLeft');
    assert.ok((await slots.first().boundingBox()).width<before.width);
-   await slots.first().locator('select').selectOption('vehicle');
+   await slots.first().locator('.theme-board-space-add').click();
+   await page.locator('.theme-board-picker [data-widget-id=vehicle]').click();
    await stage.locator('.auto-vehicle').waitFor();
    assert.equal(await slots.count(),count-1);
    await toolbar.getByRole('button',{name:'Undo',exact:true}).click();
    await stage.locator('.auto-vehicle').waitFor({state:'hidden'});
    assert.equal(await slots.count(),count);
-   await slots.first().locator('select').selectOption('vehicle');
+   await slots.first().locator('.theme-board-space-add').click();
+   await page.locator('.theme-board-picker [data-widget-id=vehicle]').click();
    await toolbar.getByRole('button',{name:'Save',exact:true}).click();
    await board.waitFor({state:'hidden'});
    await page.goto(host+'/cockpit/index.html?mode='+mode);await parked();

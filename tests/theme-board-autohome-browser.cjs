@@ -60,7 +60,7 @@ try{
  await swap();
  assert.equal(await stage.evaluate(el=>el.style.getPropertyValue('--cm-clock-tall')),original);
  await weatherBox().click();await toolbar.getByRole('button',{name:'Remove card',exact:true}).click();assert.equal(await weather.isVisible(),false);
- await toolbar.getByRole('combobox',{name:'Add card'}).selectOption('weather');await weather.waitFor({state:'visible'});
+ await toolbar.getByRole('button',{name:'Add widget'}).click();await page.locator('.theme-board-picker [data-widget-id=weather]').click();await weather.waitFor({state:'visible'});
  await weatherBox().click();await toolbar.getByRole('button',{name:'Remove card',exact:true}).click();
  await clockBox().click();const handle=editor.locator('[data-board-card=clock] [data-board-handle=se]');
  await handle.press('ArrowRight');

@@ -82,7 +82,19 @@ const server=http.createServer(async(req,res)=>{
    const weather=page.locator('[data-reference-card=weather]');
    await weather.locator('.ah-weather-now').waitFor();
    await stationary();
-   await page.locator('#unifiedStatusBar').getByRole('button',{name:'تعديل الكروت'}).click();
+   const touch=await page.context().newCDPSession(page);
+   const blank=await page.locator('#cockpit>.auto-stage').evaluate(stage=>{
+    const r=stage.getBoundingClientRect();
+    for(let y=Math.ceil(r.top)+10;y<r.bottom-10;y+=8)for(let x=Math.ceil(r.left)+10;x<r.right-10;x+=8){
+     if(document.elementFromPoint(x,y)===stage)return {x,y};
+    }
+    return null;
+   });
+   assert.ok(blank,'a Circuit background area is free for the Home-style long press');
+   await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[blank]});
+   await page.locator('.theme-board-layer').waitFor({state:'visible'});
+   await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+   await touch.detach();
    const board=page.locator('.theme-board-layer'),weatherBox=board.locator('[data-board-card=weather]');
    const tripBox=board.locator('[data-board-card=trip]');
    await weatherBox.locator('button.theme-board-move').click();

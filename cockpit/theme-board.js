@@ -142,7 +142,7 @@ function close({saved=false,focus=true}={}){
  root.clearInterval(s.timer);
  s.observer?.disconnect();
  if(!saved)s.api.preview(null);
- s.layer.remove();s.toolbar.remove();
+ s.picker?.close();s.picker?.remove();s.layer.remove();s.toolbar.remove();
  for(const [node,wasInert] of s.inert)node.inert=wasInert;
  delete d.body.dataset.themeBoardEditing;
  if(focus&&s.origin?.isConnected&&!s.origin.disabled)s.origin.focus({preventScroll:true});
@@ -172,7 +172,7 @@ function geometry(s){
  s.undo.disabled=!s.history.length;
 }
 function refreshAdd(s){
- for(const [select,label] of [[s.add,t('إضافة','Add')],[s.replace,t('استبدال','Replace')]]){
+ for(const [select,label] of [[s.replace,t('استبدال','Replace')]]){
   select.replaceChildren();
   const placeholder=make('option','',label);placeholder.value='';select.append(placeholder);
   for(const id of s.slots){
@@ -182,6 +182,40 @@ function refreshAdd(s){
   }
  }
  s.replace.disabled=!s.selected||s.protected.includes(s.selected)||!s.frame.hidden.length;
+}
+function openWidgetPicker(s,trigger,index=null){
+ if(!guarded(s)||s.picker?.open)return;
+ const dialog=make('dialog','theme-board-picker'),header=make('header'),heading=make('h2','',t('إضافة ويدجت','Add widget'));
+ heading.id='themeBoardPickerTitle';dialog.setAttribute('aria-labelledby',heading.id);
+ const end=()=>{if(dialog.open)dialog.close();};
+ const cancel=button(t('إلغاء','Cancel'),end);
+ header.append(heading,cancel);
+ const list=make('div','theme-board-widget-list');
+ const applyWidget=id=>index===null?show(s.frame,s.slots,id,s.api.valid):fillSpace(s.frame,s.slots,id,index,s.api.valid);
+ let available=0;
+ for(const id of s.frame.hidden){
+  const option=button(title(id),()=>{
+   if(!guarded(s))return;
+   const next=applyWidget(id);
+   if(!next)return;
+   end();
+   if(apply(s,next,{selected:id,updateList:true}))s.boxes.get(id)?.querySelector('.theme-board-move')?.focus({preventScroll:true});
+  });
+  option.dataset.widgetId=id;
+  option.disabled=!applyWidget(id);if(!option.disabled)available++;
+  list.append(option);
+ }
+ dialog.addEventListener('close',()=>{
+  dialog.remove();if(s.picker===dialog)s.picker=null;
+  if(s===session&&trigger?.isConnected&&d.activeElement===d.body)trigger.focus({preventScroll:true});
+ },{once:true});
+ const note=make('p','theme-board-picker-tip',available
+  ?t('اختار ويدجت عشان يتحط على اللوحة.','Choose a widget to place it on the board.')
+  :s.frame.hidden.length
+   ?t('مفيش مساحة كفاية. صغّر ويدجت أو فضّي خانة الأول.','Not enough room. Resize a widget or free up a slot first.')
+   :t('كل الويدجتس المتاحة موجودة على اللوحة.','All available widgets are already on the board.'));
+ dialog.append(header,note,list);s.picker=dialog;d.body.append(dialog);
+ dialog.showModal();
 }
 function apply(s,next,{updateList=false,selected=s.selected,remember=true}={}){
  if(!next||!guarded(s))return false;
@@ -248,19 +282,9 @@ function renderSpaces(s){
  for(const box of s.emptyBoxes)box.remove();
  s.emptyBoxes=(s.frame.spaces||[]).map((_,index)=>{
   const box=make('div','theme-board-empty');box.dataset.emptySlot=String(index);
-  const add=make('select','theme-board-space-add');
-  add.setAttribute('aria-label',t('إضافة كارت في الخانة ','Add card in slot ')+(index+1));
-  const plus=make('option','','＋');plus.value='';add.append(plus);
-  for(const id of s.frame.hidden){
-   const opt=make('option','',title(id));opt.value=id;
-   opt.disabled=!fillSpace(s.frame,s.slots,id,index,s.api.valid);
-   add.append(opt);
-  }
-  add.onchange=()=>{
-   if(!guarded(s)||!add.value)return;
-   const id=add.value,next=fillSpace(s.frame,s.slots,id,index,s.api.valid);
-   if(apply(s,next,{selected:id,updateList:true}))s.boxes.get(id)?.querySelector('.theme-board-move')?.focus({preventScroll:true});
-  };
+  const add=button('＋',()=>openWidgetPicker(s,add,index));add.className='theme-board-space-add';
+  add.setAttribute('aria-label',t('إضافة ويدجت في الخانة ','Add widget in slot ')+(index+1));
+  add.setAttribute('aria-haspopup','dialog');
   for(const grip of ['move','n','e','s','w','se']){
    const handle=button(grip==='move'?'✥':'',()=>{});handle.className='theme-board-space-grip';
    handle.dataset.spaceGrip=grip;
@@ -386,11 +410,9 @@ function open(origin,{template}={}){
  s.ghost=make('div','theme-board-drag-ghost');s.ghost.hidden=true;s.ghost.setAttribute('aria-hidden','true');
  layer.append(s.dropTarget,s.ghost);
  s.status=make('p','theme-board-status');s.status.setAttribute('role','status');
- s.add=make('select');s.add.setAttribute('aria-label',t('إضافة كارت','Add card'));
- s.add.onchange=()=>{if(!guarded(s))return;const id=s.add.value;if(!id)return;const next=show(s.frame,s.slots,id,s.api.valid);
-  if(next){apply(s,next,{updateList:true,selected:id});}
-  else{s.status.textContent=t('صغّر أو اخفِ كارت الأول عشان تفضّي مكان.','Resize or hide a card to make room first.');s.add.value='';}
- };
+ s.add=button(t('＋ إضافة','＋ Add'),()=>openWidgetPicker(s,s.add));
+ s.add.setAttribute('aria-label',t('إضافة ويدجت','Add widget'));
+ s.add.setAttribute('aria-haspopup','dialog');
  s.replace=make('select');s.replace.setAttribute('aria-label',t('استبدال الكارت المختار','Replace selected card'));
  s.replace.onchange=()=>{
   if(!guarded(s)||s.protected.includes(s.selected))return;
@@ -442,10 +464,28 @@ function open(origin,{template}={}){
  if(!apply(s,s.frame,{updateList:true,remember:false}))return false;
  if(root.ResizeObserver){s.observer=new root.ResizeObserver(()=>geometry(s));s.observer.observe(api.stage);}
  s.timer=root.setInterval(()=>guarded(s),250);
- (layer.querySelector('[data-selected=true] button')||layer.querySelector('.theme-board-empty select'))?.focus({preventScroll:true});
+ (layer.querySelector('[data-selected=true] button')||layer.querySelector('.theme-board-space-add'))?.focus({preventScroll:true});
  return true;
 }
-d.addEventListener('keydown',e=>{if(session&&e.key==='Escape'){e.preventDefault();close();}});
+// A long press on an empty part of the launcher canvas is the same editor
+// as the pencil. Don't intercept card controls, scrolling, or a second touch.
+let hold=null;
+function clearHold(){if(hold)root.clearTimeout(hold.timer);hold=null;}
+d.addEventListener('pointerdown',e=>{
+ if(hold){clearHold();return;}
+ if(session||e.button!==0||e.pointerType!=='touch'||d.hidden||d.body.dataset.drivingSafety==='active')return;
+ const adapter=adapters.get(d.body.dataset.runtime);
+ if(!adapter||e.target!==adapter.stage)return;
+ const trigger=d.querySelector('#unifiedStatusBar [data-chrome-action=edit]')||null;
+ hold={id:e.pointerId,x:e.clientX,y:e.clientY,timer:root.setTimeout(()=>{
+  hold=null;
+  if(!d.hidden&&d.body.dataset.drivingSafety!=='active'&&!d.querySelector('dialog[open]'))open(trigger);
+ },480)};
+},{passive:true});
+d.addEventListener('pointermove',e=>{if(hold&&hold.id===e.pointerId&&Math.hypot(e.clientX-hold.x,e.clientY-hold.y)>9)clearHold()},{passive:true});
+for(const evt of ['pointerup','pointercancel','visibilitychange'])d.addEventListener(evt,clearHold);
+root.addEventListener('scroll',clearHold,true);
+d.addEventListener('keydown',e=>{if(session&&e.key==='Escape'&&!session.picker?.open){e.preventDefault();close();}});
 d.addEventListener('visibilitychange',()=>{if(session)guarded(session);});
 for(const ev of ['tabloh-speed-reading','tabloh-speed','tabloh-drive-navigation-summary','tabloh-trip-summary','resize'])
  root.addEventListener(ev,()=>{root.queueMicrotask(()=>{if(session)geometry(session);});});
