@@ -1,5 +1,5 @@
 name: Pro Max 1.2.7 signed offline catalog hotfix
-# Retry the signed Android UI gate with explicit vehicle catalog selection; production code unchanged.
+# Test fixed signed cockpit first; recognize model ToggleButton; production code unchanged.
 on:
   push:
     branches: [fix/altabloh-127-offline-catalog-cycle]
