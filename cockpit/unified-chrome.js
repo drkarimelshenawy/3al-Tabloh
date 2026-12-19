@@ -70,6 +70,7 @@ function init(){
  const plugin=()=>root.TablohDriveNative?.plugin('TablohDrive');
  const safety=()=>!d.hidden&&d.body.dataset.drivingSafety!=='active';
  const parked=()=>safety()&&(drive?root.TablohCockpitLayout:root.TablohProHomeAppearance)?.canEdit?.()===true;
+ const canEditCards=()=>drive?safety()&&root.TablohCockpitLayout?.canEditBoard?.()===true:parked();
  const allowed=pkg=>validPackage(pkg)&&!root.TablohHiddenApps?.has?.(pkg);
  const settings=trigger=>{
   const panel=d.getElementById('driveLauncherPanel');if(!panel)return;
@@ -106,7 +107,7 @@ function init(){
  const bt=button('bluetooth','Bluetooth',e=>void openSystem('bluetooth',e.currentTarget));
  const gps=button('gps','GPS',e=>void openSystem('location',e.currentTarget));
  const edit=button('edit',t('تعديل الكروت','Edit cards'),e=>{
-  if(!parked())return;
+  if(!canEditCards())return;
   if(root.TablohThemeBoard?.close?.()||root.TablohThemeBoard?.open?.(e.currentTarget))return;
   if(drive)root.TablohProLayoutEditor?.open?.(e.currentTarget);
   else if(!root.TablohProHomeAppearance?.editCards?.())tell(t('ترتيب الكروت مش متاح في التوزيع ده.','Card editing is unavailable in this layout.'));
@@ -366,7 +367,7 @@ function init(){
  const settingsHost=d.querySelector('#cockpit-settings-'+mode+'-shortcut>.settings-deck-rows')||d.getElementById('driveLauncherPanel');
  settingsHost?.append(links);
  function syncSafety(){
-  const can=parked();edit.disabled=customize.disabled=!can;sleep.disabled=!safety()||root.TablohCockpitStandby?.canOpen()!==true;
+  const can=parked();edit.disabled=!canEditCards();customize.disabled=!can;sleep.disabled=!safety()||root.TablohCockpitStandby?.canOpen()!==true;
   for(const b of [wifi,bt,gps])b.disabled=!can;
   for(const control of rail.querySelectorAll('[data-chrome-action=phone],[data-chrome-action=radio]'))control.disabled=!can;
   const add=rail.querySelector('[data-chrome-action="add"]');if(add)add.disabled=!can;

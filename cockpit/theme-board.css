@@ -7,7 +7,8 @@ body[data-theme-board-editing] #cockpit>.auto-stage{position:relative}
 .theme-board-layer button{pointer-events:auto;touch-action:none}
 .theme-board-layer .theme-board-move{position:absolute;inset:0;width:100%;min-height:0!important;padding:2px!important;background:#0003!important;color:#fff!important;border:0!important;border-radius:0!important;text-shadow:0 1px 4px black;cursor:move;overflow-wrap:anywhere}
 .theme-board-layer .theme-board-handle{position:absolute;z-index:2;display:none;width:clamp(22px,26cqmin,44px)!important;height:clamp(22px,26cqmin,44px)!important;min-width:0!important;min-height:0!important;padding:0!important;border:0!important;border-radius:7px!important;background:#171f2bcc!important;place-items:center}
-.theme-board-box[data-selected=true] .theme-board-handle{display:grid}
+.theme-board-box[data-selected=true] .theme-board-handle:not([hidden]){display:grid}
+.theme-board-handle[hidden]{display:none!important}
 .theme-board-handle::after{content:'';block-size:10px;inline-size:10px;border-radius:2px;background:#ffd482;border:1px solid #523415;pointer-events:none}
 .theme-board-handle[data-board-handle=nw]{left:0;top:0;cursor:nwse-resize}
 .theme-board-handle[data-board-handle=ne]{right:0;top:0;cursor:nesw-resize}
@@ -18,7 +19,7 @@ body[data-theme-board-editing] #cockpit>.auto-stage{position:relative}
  inline-size:min(100%,650px);max-inline-size:100%;padding:3px 5px;color:#fff;background:#142332;border:1px solid #65839c;border-radius:14px;box-shadow:0 3px 10px #0003;font-size:.8rem;
 }
 .theme-board-toolbar-row{
- display:grid;grid-template-columns:minmax(0,.85fr) repeat(2,minmax(0,1.2fr)) repeat(3,minmax(0,.8fr));
+ display:grid;grid-template-columns:minmax(0,.85fr) repeat(2,minmax(0,1.2fr)) repeat(4,minmax(0,.8fr));
  align-items:center;gap:3px;min-inline-size:0;max-inline-size:640px;margin-inline:auto;
 }
 .theme-board-toolbar-row>:is(button,select){min-inline-size:0;inline-size:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -29,7 +30,7 @@ body[data-theme-board-editing] #unifiedAppDock{display:none!important}
 body.sovereign-ui.precision-ui[data-unified-chrome][data-theme-board-editing]:is([data-unified-dock=left],[data-unified-dock=right]) #cockpit.automotive{
  padding-inline:clamp(2px,1vmin,7px)!important;
 }
-@media(max-width:570px){.theme-board-toolbar-label{position:absolute;width:1px;height:1px;clip-path:inset(50%)}.theme-board-toolbar-row{grid-template-columns:repeat(2,minmax(0,1.2fr)) repeat(3,minmax(0,.8fr))}}
+@media(max-width:570px){.theme-board-toolbar-label{position:absolute;width:1px;height:1px;clip-path:inset(50%)}.theme-board-toolbar-row{grid-template-columns:repeat(2,minmax(0,1.2fr)) repeat(4,minmax(0,.8fr))}}
 .theme-board-toolbar :is(button,select,input){box-sizing:border-box;min-block-size:40px!important;padding:3px 6px!important;font:inherit;max-inline-size:100%;background:#223a54;color:#fff;border:1px solid #7192ae;border-radius:7px}
 .theme-board-toolbar [role=status]{flex-basis:100%;text-align:center;margin:0}
 .theme-board-toolbar [role=status]:empty{display:none}
@@ -63,8 +64,8 @@ body.sovereign-ui.precision-ui[data-runtime=drive] #cockpit.automotive>.auto-sta
 .theme-board-handle[data-board-handle=e]{right:0;top:50%;translate:0 -50%;cursor:ew-resize}
 .theme-board-handle:is([data-board-handle=n],[data-board-handle=s],[data-board-handle=w],[data-board-handle=e])::after{border-radius:8px}
 .theme-board-box{container-type:size}
-@container (max-width:94px){.theme-board-handle:is([data-board-handle=n],[data-board-handle=s]){display:none!important}}
-@container (max-height:94px){.theme-board-handle:is([data-board-handle=w],[data-board-handle=e]){display:none!important}}
+@container (max-width:94px){.theme-board-box:not([data-resize-axis=y]) .theme-board-handle:is([data-board-handle=n],[data-board-handle=s]){display:none!important}}
+@container (max-height:94px){.theme-board-box:not([data-resize-axis=x]) .theme-board-handle:is([data-board-handle=w],[data-board-handle=e]){display:none!important}}
 
 /* A widget adapts to its own cell in either orientation, not to the viewport width. */
 body.precision-ui[data-runtime] #cockpit .auto-stage>[data-theme-board-density]{
@@ -96,7 +97,8 @@ body.precision-ui[data-runtime] #cockpit [data-theme-board-kind=map]:not([data-t
 body.sovereign-ui.precision-ui[data-runtime=drive] #cockpit.automotive>.auto-stage[data-drive-theme-board]>.deck-switch{display:none!important}
 /* Keep the middle grab area reachable on narrow or short widget cells. */
 @container (max-width:94px) or (max-height:94px){
- .theme-board-handle:is([data-board-handle=n],[data-board-handle=e],[data-board-handle=s],[data-board-handle=w]){display:none!important}
+ .theme-board-box:not([data-resize-axis=y]) .theme-board-handle:is([data-board-handle=n],[data-board-handle=s]),
+ .theme-board-box:not([data-resize-axis=x]) .theme-board-handle:is([data-board-handle=e],[data-board-handle=w]){display:none!important}
 }
 @container (max-width:58px) or (max-height:58px){
  .theme-board-layer .theme-board-handle{width:20px!important;height:20px!important;min-width:20px!important;min-height:20px!important}
@@ -143,3 +145,14 @@ body.sovereign-ui.precision-ui[data-runtime=drive] #cockpit.automotive>.auto-sta
 }
 .theme-board-picker button:disabled{opacity:.5}
 .theme-board-picker button:focus-visible{outline:2px solid #ffdf96;outline-offset:-3px}
+
+
+.theme-board-widget-styles{font-size:.76rem;color:inherit;min-inline-size:0}
+.theme-board-widget-styles summary{min-block-size:27px;cursor:pointer;padding-inline:4px}
+.theme-board-widget-options{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+.theme-board-widget-options :is(select,input,button)[hidden]{display:none!important}
+.theme-board-widget-options :is(select,input,button){min-block-size:36px!important}
+.theme-board-notice{position:fixed;z-index:3000;bottom:max(16px,env(safe-area-inset-bottom));inset-inline:10px;margin:0 auto;width:max-content;max-width:calc(100vw - 20px);border-radius:12px;background:#17283b;color:#fff;text-align:center;padding:10px;pointer-events:none}
+@media(max-width:360px){
+ .theme-board-toolbar-row{gap:2px}.theme-board-toolbar-row>:is(button,select){padding-inline:2px!important;font-size:.7rem}
+}

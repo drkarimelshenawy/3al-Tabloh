@@ -71,31 +71,41 @@ function place(frame,index,grip,dx,dy,valid){
  const next=copy(frame);next.cells[index]=area;
  return valid(next)?next:null;
 }
+function swap(frame,slots,index,target,protectedCards,valid){
+ if(index===target||!slots[index]||!slots[target])return null;
+ const ids=[slots[index],slots[target]];
+ if(ids.some(id=>protectedCards.includes(id)||frame.hidden.includes(id)))return null;
+ const next=copy(frame);
+ [next.cells[index],next.cells[target]]=[next.cells[target],next.cells[index]];
+ return valid(next)?next:null;
+}
+function replaceCard(frame,slots,from,to,protectedCards,valid){
+ const i=slots.indexOf(from),j=slots.indexOf(to);
+ if(i<0||j<0||protectedCards.includes(from)||frame.hidden.includes(from)||!frame.hidden.includes(to))return null;
+ const next=copy(frame);next.cells[j]=next.cells[i];next.hidden=next.hidden.filter(id=>id!==to).concat(from);
+ if(next.widgets)delete next.widgets[from];
+ return valid(next)?next:null;
+}
 function drop(frame,slots,index,grip,dx,dy,target,protectedCards,valid){
- if(grip==='move'&&target>=0&&target<slots.length&&target!==index){
-  const ids=[slots[index],slots[target]];
-  if(ids.some(id=>!id||protectedCards.includes(id)||frame.hidden.includes(id)))return null;
-  const next=copy(frame);
-  [next.cells[index],next.cells[target]]=[next.cells[target],next.cells[index]];
-  return valid(next)?next:null;
- }
+ if(grip==='move'&&target>=0&&target<slots.length&&target!==index)return swap(frame,slots,index,target,protectedCards,valid);
  return resizeWithin(grip,dx,dy,(x,y)=>place(frame,index,grip,x,y,valid));
 }
-function show(frame,slots,id,valid){
+function show(frame,slots,id,valid,{expand=false}={}){
  const index=slots.indexOf(id);if(index<0||!frame.hidden.includes(id))return null;
  if(frame.spaces)for(const i of frame.spaces.keys()){const placed=fillSpace(frame,slots,id,i,valid);if(placed)return placed;}
  const fits=next=>validSpaces(next,slots)&&valid(next);
  const next=copy(frame);next.hidden=next.hidden.filter(x=>x!==id);if(fits(next))return next;
  const [r,c,b,e]=rect(next.cells[index]);
  const initialH=b-r,initialW=e-c;
- for(let loss=0;loss<=initialH+initialW-4;loss++){
-  // Keep as much of the original size as possible, including in narrow strips.
-  for(let trimH=0;trimH<=loss;trimH++){
-   const h=initialH-trimH,w=initialW-(loss-trimH);if(h<2||w<2)continue;
-   for(let y=1;y+h<=SIZE+1;y++)for(let x=1;x+w<=SIZE+1;x++){
-    next.cells[index]=[y,x,y+h,x+w].join('/');
-    if(fits(next))return next;
-   }
+ const dimensions=[];
+ for(let h=2;h<=(expand?SIZE:initialH);h++)for(let w=2;w<=(expand?SIZE:initialW);w++)dimensions.push([h,w]);
+ // Native providers can need bigger cells than the generic placeholder.
+ // Try sizes closest to the saved default first; never resize other widgets.
+ dimensions.sort(([h,w],[j,k])=>(Math.abs(h-initialH)+Math.abs(w-initialW))-(Math.abs(j-initialH)+Math.abs(k-initialW))||h-j||w-k);
+ for(const [h,w] of dimensions){
+  for(let y=1;y+h<=SIZE+1;y++)for(let x=1;x+w<=SIZE+1;x++){
+   next.cells[index]=[y,x,y+h,x+w].join('/');
+   if(fits(next))return next;
   }
  }
  return null;
@@ -116,7 +126,7 @@ function gridDelta(axis,line,delta,end=false){
  return best+1-line;
 }
 
-if(typeof module==='object'&&module.exports)module.exports={candidate,place,show,drop,validSpaces,fromTemplate,fillSpace,moveSpace,gridAxis,gridDelta};
+if(typeof module==='object'&&module.exports)module.exports={candidate,place,show,drop,swap,replaceCard,validSpaces,fromTemplate,fillSpace,moveSpace,gridAxis,gridDelta};
 const d=root.document;if(!d)return;
 const t=(a,b)=>d.documentElement.lang?.startsWith('ar')?a:b;
 const make=(tag,cls,label)=>{const n=d.createElement(tag);if(cls)n.className=cls;if(label)n.textContent=label;return n;};
@@ -124,9 +134,9 @@ const button=(label,handler)=>{const b=make('button','',label);b.type='button';b
 const isNativeWidget=id=>root.TablohAndroidWidgets?.ids.includes(id)===true;
 const title=(id,s)=>s?.frame.widgets?.[id]?.label||(()=>{const card=root.TablohThemeDefinitions?.cards[id];return card?t(card.ar,card.en):id;})();
 const nativeIds=(s,frame)=>new Set(s.slots.flatMap(id=>!frame.hidden.includes(id)&&frame.widgets?.[id]?.id?[frame.widgets[id].id]:[]));
-function validWidgetSizes(s,frame,before=s.frame){
+function validWidgetSizes(s,frame,before=s.frame,grid){
  const live=Object.keys(frame.widgets||{}).filter(id=>!frame.hidden.includes(id));if(!live.length)return true;
- const grid=boardGrid(s);
+ grid??=boardGrid(s);
  for(const id of live){
   const i=s.slots.indexOf(id),w=frame.widgets[id],area=frame.cells[i];
   if(i<0||!area)return false;
@@ -140,7 +150,7 @@ function validWidgetSizes(s,frame,before=s.frame){
  }
  return true;
 }
-const boardValid=(s,frame)=>validSpaces(frame,s.slots)&&s.api.valid(frame)&&validWidgetSizes(s,frame);
+const boardValid=(s,frame,grid)=>validSpaces(frame,s.slots)&&s.api.valid(frame)&&validWidgetSizes(s,frame,s.frame,grid);
 const adapters=new Map(),resizeTargets=new Set();let session,densityResize,densityMount,densityPending=false;
 function density(node){
  const box=node.getBoundingClientRect();
@@ -195,10 +205,24 @@ function close({saved=false,focus=true}={}){
  delete d.body.dataset.themeBoardEditing;
  if(focus&&s.origin?.isConnected&&!s.origin.disabled)s.origin.focus({preventScroll:true});
 }
+let boardNoticeTimer=0;
+function layoutNotice(text){
+ const old=d.querySelector('.theme-board-notice');old?.remove();root.clearTimeout(boardNoticeTimer);
+ const notice=make('p','theme-board-notice',text);notice.setAttribute('role','status');d.body.append(notice);
+ boardNoticeTimer=root.setTimeout(()=>notice.remove(),3500);
+}
 function guarded(s){
  if(s!==session)return false;
  if(d.hidden&&s.awaitingWidget)return false;
- if(d.hidden||!s.api.ready(s.scope)){close({focus:!d.hidden});return false;}
+ if(d.hidden||!s.api.ready(s.scope)){
+  const rotated=(['landscape','wide'].includes(s.scope.mode)!==root.matchMedia('(orientation:landscape)').matches);
+  const edited=s.history.length>0;
+  close({focus:!d.hidden});
+  if(rotated&&edited&&!d.hidden&&d.body.dataset.drivingSafety!=='active')layoutNotice(t(
+   'غيّرت الاتجاه. التعديلات اللي ما حفظتهاش ما اتطبقتش.',
+   'Orientation changed. Unsaved edits were not applied.'));
+  return false;
+ }
  return true;
 }
 function geometry(s){
@@ -213,8 +237,10 @@ function geometry(s){
   Object.assign(box.style,{left:live.left-base.left+'px',top:live.top-base.top+'px',width:live.width+'px',height:live.height+'px'});
   box.dataset.selected=String(id===s.selected);
   const move=box.querySelector('.theme-board-move');move.setAttribute('aria-pressed',String(id===s.selected));move.textContent='✥ '+title(id,s);
-  if(isNativeWidget(id))for(const handle of box.querySelectorAll('.theme-board-handle')){
-   const axis=handle.dataset.boardHandle,mode=s.frame.widgets?.[id]?.resizeMode||0;
+  const mode=isNativeWidget(id)?s.frame.widgets?.[id]?.resizeMode||0:3;
+  box.dataset.resizeAxis=mode===1?'x':mode===2?'y':mode===3?'both':'none';
+  for(const handle of box.querySelectorAll('.theme-board-handle')){
+   const axis=handle.dataset.boardHandle;
    handle.hidden=(/[ew]/.test(axis)&&!(mode&1))||(/[ns]/.test(axis)&&!(mode&2));
   }
  }
@@ -227,7 +253,8 @@ function geometry(s){
  }
  if(s.styles){
   const current=s.selected,enabled=!!current&&!s.frame.hidden.includes(current),allowed=(root.TablohThemeDefinitions.cards[current]?.variants||[]).filter(v=>v==='theme'||v==='soft'||v==='square'||v==='masar'&&s.scope.mode!=='drive'&&s.api.stage.ownerDocument.body.dataset.runtime==='autohome');
-  s.styles.hidden=!enabled;
+  s.styles.hidden=!enabled&&!s.redo.length;
+  s.colour.disabled=!enabled;
   const key=allowed.join('|');
   if(s.styleSelect.dataset.choices!==key){
    s.styleSelect.dataset.choices=key;
@@ -245,21 +272,24 @@ function geometry(s){
   s.resetColour.disabled=!s.frame.tones[current];
  }
  s.remove.disabled=!s.selected||s.protected.includes(s.selected)||s.frame.hidden.includes(s.selected);
- s.replace.disabled=s.remove.disabled||!s.frame.hidden.some(id=>!isNativeWidget(id));
- s.undo.disabled=!s.history.length;
+ refreshActions(s);
+ s.undo.disabled=!s.history.length;s.redoButton.disabled=!s.redo.length;
 }
-function refreshAdd(s){
- for(const [select,label] of [[s.replace,t('استبدال','Replace')]]){
-  select.replaceChildren();
-  const placeholder=make('option','',label);placeholder.value='';select.append(placeholder);
-  for(const id of s.slots){
-   if(isNativeWidget(id))continue;
-   const already=!s.frame.hidden.includes(id);
-   const option=make('option','',title(id)+(already?t(' · ظاهر',' · on board'):''));
-   option.value=id;option.disabled=already;select.append(option);
+function refreshActions(s){
+ const index=s.slots.indexOf(s.selected),valid=frame=>boardValid(s,frame);
+ const options=[
+  [s.replace,t('استبدال','Replace'),s.frame.hidden.filter(id=>!isNativeWidget(id)).map(id=>[id,!!replaceCard(s.frame,s.slots,s.selected,id,s.protected,valid)])],
+  [s.swapPicker,t('تبديل المكان مع…','Swap positions with…'),s.slots.filter(id=>id!==s.selected&&!s.frame.hidden.includes(id)&&!s.protected.includes(id)).map(id=>[id,!!swap(s.frame,s.slots,index,s.slots.indexOf(id),s.protected,valid)])]
+ ];
+ for(const [select,label,rows] of options){
+  const signature=JSON.stringify(rows.map(([id,available])=>[id,available,title(id,s)]));
+  if(select.dataset.choices!==signature){
+   select.dataset.choices=signature;
+   const placeholder=make('option','',label);placeholder.value='';select.replaceChildren(placeholder);
+   for(const [id,enabled] of rows){const option=make('option','',title(id,s));option.value=id;option.disabled=!enabled;select.append(option);}
   }
+  select.value='';select.disabled=!rows.some(([,enabled])=>enabled);
  }
- s.replace.disabled=!s.selected||s.protected.includes(s.selected)||!s.frame.hidden.some(id=>!isNativeWidget(id));
 }
 function openWidgetPicker(s,trigger,index=null){
  if(!guarded(s)||s.picker?.open)return;
@@ -349,7 +379,8 @@ function openWidgetPicker(s,trigger,index=null){
    const frame=copy(s.frame);
    frame.widgets={...frame.widgets,[id]:provider};
    // Avoid duplicating an existing system ID; the probe before binding is local only.
-   const next=index===null?show(frame,s.slots,id,f=>boardValid(s,f)):fillSpace(frame,s.slots,id,index,f=>boardValid(s,f));
+   const grid=boardGrid(s),valid=f=>boardValid(s,f,grid);
+   const next=index===null?show(frame,s.slots,id,valid,{expand:true}):fillSpace(frame,s.slots,id,index,valid);
    return next?{id,next}:null;
   }
   const retryText=t('الويدجت ما اتضافش. تقدر تختاره تاني.','Widget not added. You can choose it again.');
@@ -374,18 +405,19 @@ function openWidgetPicker(s,trigger,index=null){
  s.picker=dialog;d.body.append(dialog);
  dialog.showModal();
 }
-function apply(s,next,{updateList=false,selected=s.selected,remember=true}={}){
+function apply(s,next,{updateList=false,selected=s.selected,remember=true,replaying=false}={}){
  if(!next||!guarded(s))return false;
- if(!boardValid(s,next))return false;
+ if(replaying?!(validSpaces(next,s.slots)&&s.api.valid(next)):!boardValid(s,next))return false;
  if(!s.api.preview(next,s.scope)){close();return false;}
  if(remember&&JSON.stringify(next)!==JSON.stringify(s.frame)){
   s.history.push({frame:copy(s.frame),selected:s.selected});
+  s.redo=[];
   if(s.history.length>40)s.history.shift();
  }
  s.selected=selected;s.frame=next;
  s.protected=Array.isArray(next.spaces)?s.templateProtected:s.originalProtected;
  renderSpaces(s);
- geometry(s);if(updateList)refreshAdd(s);
+ geometry(s);
  s.status.textContent='';
  return true;
 }
@@ -414,9 +446,9 @@ function drawSpace(s,index,node,area){
 function dragSpace(s,handle,index,grip){
  let drag=null;
  handle.onpointerdown=e=>{
-  if(e.button!==0||!guarded(s))return;
+  if(e.button!==0||e.isPrimary===false||s.drag||s.spacePointer!=null||!guarded(s))return;
   e.preventDefault();e.stopPropagation();
-  handle.setPointerCapture(e.pointerId);
+  handle.setPointerCapture(e.pointerId);s.spacePointer=e.pointerId;
   drag={id:e.pointerId,x:e.clientX,y:e.clientY,grid:boardGrid(s)};
  };
  const nextAt=e=>moveSpace(s.frame,s.slots,index,grip,...gestureDelta(drag.grid,s.frame.spaces[index],grip,e.clientX-drag.x,e.clientY-drag.y),s.api.valid);
@@ -426,10 +458,10 @@ function dragSpace(s,handle,index,grip){
   s.dropTarget.hidden=!next;
   if(next)positionGuide(s.dropTarget,spaceRect(s,next.spaces[index]));
  };
- handle.onlostpointercapture=handle.onpointercancel=()=>{drag=null;s.dropTarget.hidden=true};
+ handle.onlostpointercapture=handle.onpointercancel=e=>{if(!drag||drag.id!==e.pointerId)return;drag=null;s.spacePointer=null;s.dropTarget.hidden=true};
  handle.onpointerup=e=>{
   if(!drag||drag.id!==e.pointerId)return;
-  const next=nextAt(e);drag=null;s.dropTarget.hidden=true;
+  const next=nextAt(e);drag=null;s.spacePointer=null;s.dropTarget.hidden=true;
   if(next)apply(s,next);
   else s.status.textContent=t('الخانة مش هتتحرك: المساحة مش متاحة.','That space is not available.');
  };
@@ -484,7 +516,7 @@ function clearDrag(s){
 }
 function gesture(s,node,id,grip){
  node.onpointerdown=e=>{
-  if(e.button!==0||s.drag||!guarded(s))return;
+  if(e.button!==0||e.isPrimary===false||s.drag||s.spacePointer!=null||!guarded(s))return;
   e.preventDefault();e.stopPropagation();
   s.selected=id;geometry(s);
   const layer=s.layer.getBoundingClientRect(),box=s.boxes.get(id),r=box.getBoundingClientRect();
@@ -572,7 +604,7 @@ function open(origin,{template}={}){
  const originalProtected=seed.protected||['map'],templateProtected=seed.templateProtected||originalProtected;
  const initial=template?fromTemplate(seed.frame,seed.slots,root.TablohThemeDefinitions.layoutPlan(template,mode,seed.scope.mode),templateProtected,api.valid):seed.frame;
  if(!initial)return false;
- const s={api,layer,toolbar,origin,scope:seed.scope,frame:initial,slots:seed.slots,originalProtected,templateProtected,protected:Array.isArray(initial.spaces)?templateProtected:originalProtected,selected:seed.slots.find(id=>!initial.hidden.includes(id)),boxes:new Map(),emptyBoxes:[],inert:new Map(),history:template?[{frame:copy(seed.frame),selected:seed.slots.find(id=>!seed.frame.hidden.includes(id))}]:[]};
+ const s={api,layer,toolbar,origin,scope:seed.scope,frame:initial,slots:seed.slots,originalProtected,templateProtected,protected:Array.isArray(initial.spaces)?templateProtected:originalProtected,selected:seed.slots.find(id=>!initial.hidden.includes(id)),boxes:new Map(),emptyBoxes:[],inert:new Map(),redo:[],history:template?[{frame:copy(seed.frame),selected:seed.slots.find(id=>!seed.frame.hidden.includes(id))}]:[]};
  s.originalWidgets=nativeIds(s,seed.frame);s.addedWidgets=new Set();
  s.dropTarget=make('div','theme-board-drop-target');s.dropTarget.hidden=true;s.dropTarget.setAttribute('aria-hidden','true');
  s.ghost=make('div','theme-board-drag-ghost');s.ghost.hidden=true;s.ghost.setAttribute('aria-hidden','true');
@@ -583,12 +615,17 @@ function open(origin,{template}={}){
  s.add.setAttribute('aria-haspopup','dialog');
  s.replace=make('select');s.replace.setAttribute('aria-label',t('استبدال الكارت المختار','Replace selected card'));
  s.replace.onchange=()=>{
-  if(!guarded(s)||s.protected.includes(s.selected))return;
-  const id=s.replace.value,i=s.slots.indexOf(s.selected),j=s.slots.indexOf(id);
-  if(i<0||j<0||isNativeWidget(id)||!s.frame.hidden.includes(id))return;
-  const next=copy(s.frame);next.cells[j]=next.cells[i];next.hidden=next.hidden.filter(x=>x!==id).concat(s.selected);
-  if(boardValid(s,next)){apply(s,next,{updateList:true,selected:id});}
-  else{s.replace.value='';s.status.textContent=t('المقاس الحالي مش مناسب للكارت الجديد.','The new card does not fit this space.');}
+  if(!guarded(s))return;
+  const id=s.replace.value;
+  if(isNativeWidget(id))return;
+  const next=replaceCard(s.frame,s.slots,s.selected,id,s.protected,f=>boardValid(s,f));
+  if(next)apply(s,next,{selected:id});else geometry(s);
+ };
+ s.swapPicker=make('select');s.swapPicker.setAttribute('aria-label',t('تبديل مكان الويدجت','Swap widget positions'));
+ s.swapPicker.onchange=()=>{
+  if(!guarded(s))return;
+  const next=swap(s.frame,s.slots,s.slots.indexOf(s.selected),s.slots.indexOf(s.swapPicker.value),s.protected,f=>boardValid(s,f));
+  if(next)apply(s,next);else geometry(s);
  };
  s.remove=button(t('إزالة','Remove'),()=>{
   if(!guarded(s)||!s.selected||s.protected.includes(s.selected))return;
@@ -597,12 +634,21 @@ function open(origin,{template}={}){
   apply(s,next,{updateList:true,selected:s.slots.find(id=>!next.hidden.includes(id))});
  });
  s.remove.setAttribute('aria-label',t('إزالة الكارت','Remove card'));
- s.undo=button(t('تراجع','Undo'),()=>{
-  if(!guarded(s)||!s.history.length)return;
+ function replay(from,to){
+  if(!guarded(s)||!from.length)return;
   clearDrag(s);
-  const previous=s.history.pop();
-  apply(s,previous.frame,{selected:previous.selected,updateList:true,remember:false});
- });
+  const previous=from.at(-1),current={frame:copy(s.frame),selected:s.selected};
+  // History recorded earlier in this transaction is trusted for provider-size
+  // purposes; a viewport change still cannot bypass the adapter's guard.
+  from.pop();to.push(current);
+  if(!apply(s,previous.frame,{selected:previous.selected,remember:false,replaying:true})){
+   to.pop();from.push(previous);if(s===session){geometry(s);s.status.textContent=t('مقدرناش نرجع الخطوة دي.','Could not restore this step.');}
+  }
+ }
+ s.undo=button(t('تراجع','Undo'),()=>replay(s.history,s.redo));
+ s.redoButton=button(t('إعادة','Redo'),()=>replay(s.redo,s.history));
+ const cancel=button(t('إلغاء','Cancel'),()=>{if(guarded(s))close();});
+ cancel.className='theme-board-cancel';
  const save=button(t('حفظ','Save'),()=>{
   if(!guarded(s))return;
   if(s.api.save(s.frame,s.scope))close({saved:true});
@@ -612,7 +658,7 @@ function open(origin,{template}={}){
  const row=make('div','theme-board-toolbar-row');
  const label=make('div','theme-board-toolbar-label');
  label.append(make('span','theme-board-id',t(definition.title.ar,definition.title.en)+' · '+(mode==='drive'?'Drive Mode':'AutoHome')),make('strong','theme-board-card'));
- row.append(label,s.add,s.replace,s.remove,s.undo,save);
+ row.append(label,s.add,s.replace,s.remove,s.undo,cancel,save);
  toolbar.append(row);
  if(s.slots.includes('maquette')&&root.TablohMaquetteWidget){
   const picker=root.TablohMaquetteWidget.picker(d,d.documentElement.lang.startsWith('ar'));
@@ -623,9 +669,9 @@ function open(origin,{template}={}){
   };
   s.maquettePicker=picker;toolbar.append(picker);
  }
- if(mode==='autohome'){
+ if(s.api.shapes!==false){
   const styles=make('details','theme-board-widget-styles');
-  const summary=make('summary','',t('شكل ولون الويدجت','Widget style and color'));styles.append(summary);
+  const summary=make('summary','',t('المزيد: تبديل وشكل','More: swap and style'));styles.append(summary);
   const line=make('div','theme-board-widget-options');
   s.styleSelect=make('select');s.styleSelect.setAttribute('aria-label',t('شكل الويدجت','Widget appearance'));
   s.colour=make('input');s.colour.type='color';s.colour.setAttribute('aria-label',t('لون الويدجت','Widget color'));
@@ -638,7 +684,7 @@ function open(origin,{template}={}){
   }
   s.styleSelect.onchange=()=>updateStyle('variants',s.styleSelect.value);
   s.colour.onchange=()=>updateStyle('tones',s.colour.value);
-  line.append(s.styleSelect,s.colour);
+  line.append(s.swapPicker,s.redoButton,s.styleSelect,s.colour);
   if(s.slots.includes('maquette')&&root.TablohMaquetteWidget?.paintPicker){
    s.maquettePaint=root.TablohMaquetteWidget.paintPicker(d,d.documentElement.lang.startsWith('ar'));
    s.maquettePaint.onchange=()=>{
@@ -671,7 +717,7 @@ function open(origin,{template}={}){
  // The editor replaces the app dock with an in-flow row. The board and its
  // handles resize together above the controls, so neither can be covered.
  api.stage.append(layer);api.stage.after(toolbar);
- if(!apply(s,s.frame,{updateList:true,remember:false}))return false;
+ if(!apply(s,s.frame,{updateList:true,remember:false})){if(s===session)close();return false;}
  if(root.ResizeObserver){s.observer=new root.ResizeObserver(()=>geometry(s));s.observer.observe(api.stage);}
  s.timer=root.setInterval(()=>guarded(s),250);
  (layer.querySelector('[data-selected=true] button')||layer.querySelector('.theme-board-space-add'))?.focus({preventScroll:true});

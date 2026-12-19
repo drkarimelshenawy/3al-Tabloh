@@ -220,3 +220,34 @@ test("Masar's configured shortcut catalog caps visible actions without altering 
  assert.equal(themes.masar.surfaces.autohome.cards.some(c=>c.id==='drive-mode'),false);
  assert.ok(themes.masar.modes.includes('autohome'));
 });
+
+
+test('automatic native placement can grow beyond its placeholder with no other card moved',()=>{
+ const {show,fillSpace,validSpaces}=require('../cockpit/theme-board.js');
+ const slots=['map','app-widget-1'];
+ const frame={cells:['1/1/3/13','2/2/6/8'],hidden:['app-widget-1'],tones:{},variants:{},spaces:[]};
+ const fit=next=>{
+  const [r,c,b,e]=next.cells[1].split('/').map(Number);
+  return r>=3&&b-r>=3&&e-c>=8;
+ };
+ assert.equal(show(frame,slots,'app-widget-1',fit),null);
+ const withWidget=show(frame,slots,'app-widget-1',f=>fit(f)&&validSpaces(f,slots),{expand:true});
+ assert.ok(withWidget);
+ assert.equal(withWidget.cells[0],frame.cells[0]);
+ assert.equal(withWidget.cells[1].split('/').map(Number)[3]-withWidget.cells[1].split('/').map(Number)[1],8);
+ assert.deepEqual(frame.hidden,['app-widget-1']);
+ assert.equal(fillSpace({...frame,spaces:['3/1/6/7']},slots,'app-widget-1',0,fit),null);
+});
+
+test('explicit swap honors protected cards; replace drops a hidden provider reference but leaves the source immutable',()=>{
+ const {swap,replaceCard}=require('../cockpit/theme-board.js');
+ const slots=['map','app-widget-1','weather','trip'],provider={id:12};
+ const frame={cells:['1/1/6/8','1/8/6/13','6/1/13/8','1/8/6/13'],hidden:['trip'],tones:{weather:'#fdc699'},variants:{weather:'square'},widgets:{'app-widget-1':provider}};
+ assert.equal(swap(frame,slots,0,1,['map'],()=>true),null);
+ const swapped=swap(frame,slots,1,2,['map'],()=>true);
+ assert.deepEqual(swapped.cells,['1/1/6/8','6/1/13/8','1/8/6/13','1/8/6/13']);
+ assert.deepEqual(swapped.variants,frame.variants);
+ const replaced=replaceCard(frame,slots,'app-widget-1','trip',['map'],()=>true);
+ assert.deepEqual(replaced.hidden,['app-widget-1']);assert.equal(replaced.widgets['app-widget-1'],undefined);
+ assert.deepEqual(frame.widgets['app-widget-1'],provider);
+});

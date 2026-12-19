@@ -197,7 +197,7 @@
  const doc=root.document;
  if(!doc)return;
  let stage=null,selected='legacy',saved={},identitySaved={},oriented={},navActive=false,tripActive=false,unresolvedMotion=false;
- let lastGuard=null,refreshQueued=false,childrenObserver,slotObserver;
+ let lastGuard=null,lastBoardGuard=null,refreshQueued=false,childrenObserver,slotObserver;
  const readings=Object.create(null);
  try{
   const raw=JSON.parse(root.localStorage.getItem(KEY)||'null');
@@ -222,11 +222,12 @@
  function canEdit(){
   return doc.body?.dataset.runtime==='drive'&&editingAllowed({hidden:doc.hidden,safety:doc.body.dataset.drivingSafety==='active',active:navActive||tripActive,unresolvedMotion,readings});
  }
+ function canEditBoard(){return canEdit()&&!navActive&&!tripActive;}
  function guardChanged(){
-  const allowed=canEdit();
-  if(lastGuard===allowed)return;
-  lastGuard=allowed;
-  doc.dispatchEvent(new root.CustomEvent(GUARD,{detail:{allowed}}));
+  const allowed=canEdit(),boardAllowed=allowed&&!navActive&&!tripActive;
+  if(lastGuard===allowed&&lastBoardGuard===boardAllowed)return;
+  lastGuard=allowed;lastBoardGuard=boardAllowed;
+  doc.dispatchEvent(new root.CustomEvent(GUARD,{detail:{allowed,boardAllowed}}));
  }
  const by=(command)=>stage?.querySelector(command);
  function tone(node,color){
@@ -336,7 +337,7 @@
    slots:{...previous.slots,...patch.slots},colors:patch.colors??previous.colors}),patch.gaugeEdited===true,orientation);
  }
  function updateOrientations(frames,current,gaugeEdited=false){
-  if(!orientations.has(current)||!frames?.[current]||!Object.hasOwn(profiles,frames[current].layout))return false;
+  if(!canEditBoard()||!orientations.has(current)||!frames?.[current]||!Object.hasOwn(profiles,frames[current].layout))return false;
   const layout=frames[current].layout,normalized={};
   for(const [key,value] of Object.entries(frames)){
    if(!orientations.has(key)||!value||value.layout!==layout)return false;
@@ -345,7 +346,7 @@
   return persist(normalized[current],gaugeEdited,current,normalized);
  }
  function reset(){return persist(preset(getState().layout));}
- root.TablohCockpitLayout=Object.freeze({profiles,gauges,sizes,slots,preset,getState,update,updateOrientations,reset,canEdit,refreshBoardGeometry:scheduleGeometry,canEditBoard:()=>canEdit()&&!navActive&&!tripActive,boardBusy:()=>navActive||tripActive,visibility,plan});
+ root.TablohCockpitLayout=Object.freeze({profiles,gauges,sizes,slots,preset,getState,update,updateOrientations,reset,canEdit,refreshBoardGeometry:scheduleGeometry,canEditBoard,boardBusy:()=>navActive||tripActive,visibility,plan});
  root.addEventListener('tabloh-speed-reading',event=>{
   const r=event.detail,now=Date.now();
   if(!r||!['gps','obd'].includes(r.source))return;
@@ -388,4 +389,3 @@
  doc.addEventListener('tabloh-cockpit-ready',mount);
  doc.addEventListener('tabloh-cockpit-visible',mount);
 })(typeof globalThis!=='undefined'?globalThis:this);
-

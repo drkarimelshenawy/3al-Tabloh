@@ -132,9 +132,23 @@ function init(){
  });
  row('vehicle','الصيانة القادمة','Upcoming maintenance',()=>{if(safe()&&root.TablohServiceWindows?.openMaintenance())panel.open=false});
  row('vehicle','التشخيص وصحة المركبة','Diagnostics and vehicle health',()=>{if(safe()){openExternal('obdWifi');root.TablohServiceWindows?.openObd('live')}});
- if(drive&&root.TablohProLayoutEditor?.open){
-  const layoutTool=row('visual','ترتيب كروت القيادة','Arrange Drive Mode cards',trigger=>root.TablohProLayoutEditor.open(trigger));
-  if(layoutTool)layoutTool.dataset.appearanceLayoutTool='true';
+ if(drive&&(root.TablohProLayoutEditor?.open||root.TablohThemeBoard?.open)){
+  const canArrange=()=>safe()&&root.TablohCockpitLayout?.canEditBoard?.()===true;
+  const layoutTool=row('visual','ترتيب كروت القيادة','Arrange Drive Mode cards',()=>{
+   if(!canArrange()||d.querySelector('dialog[open]'))return;
+   const origin=d.querySelector('#unifiedStatusBar [data-chrome-action=edit]:not(:disabled)')||entry;
+   const wasOpen=panel.open;
+   panel.open=false;
+   if(root.TablohThemeBoard?.open?.(origin)||root.TablohProLayoutEditor?.open?.(origin))return;
+   if(wasOpen)panel.open=true;
+  });
+  if(layoutTool){
+   layoutTool.dataset.appearanceLayoutTool='true';
+   const syncArrange=()=>{layoutTool.disabled=!canArrange();};
+   d.addEventListener('tabloh-pro-layout-editability',syncArrange);
+   d.addEventListener('visibilitychange',syncArrange);
+   syncArrange();
+  }
  }
  row('map','إعدادات الملاحة','Navigation settings',trigger=>{
   d.dispatchEvent(new CustomEvent('tabloh-open-navigation-settings',{detail:{trigger}}));
@@ -236,4 +250,3 @@ function init(){
 d.addEventListener('tabloh-cockpit-ready',init,{once:true});
 if(d.readyState!=='loading'&&d.body?.dataset.runtime&&d.querySelector('.auto-stage'))init();
 })(globalThis);
-
