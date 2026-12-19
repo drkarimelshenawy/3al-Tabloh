@@ -8,7 +8,8 @@ const cards=Object.freeze({
  trip:item('الرحلة','Trip',both),obd:item('الفحص','Vehicle readings',both),
  media:item('الموسيقى','Music',both),prayer:item('الصلاة','Prayer',both),weather:item('الطقس','Weather',both),
  vehicle:item('المركبة','Vehicle',both),clock:item('الساعة','Clock',['autohome']),apps:item('الاختصارات','Shortcuts',['autohome']),
- maintenance:item('الصيانة','Maintenance',both)
+ maintenance:item('الصيانة','Maintenance',both),
+ ...Object.fromEntries((root.TablohAndroidWidgets?.ids||[]).map(id=>[id,item('ويدجت تطبيق','App widget',['autohome'])]))
 });
 const backdrops=['theme','solid','gradient','local-photo'];
 const geometry=Object.freeze({columns:12,rows:12});
@@ -129,7 +130,7 @@ const circuit=define({id:'circuit',title:{ar:'الحلبة',en:'The Circuit'},
   landscape:{source:'authored',cells:['1/5/13/13','1/1/13/5',...tail,'2/2/5/5','2/2/5/5','2/2/5/5'],hidden:['trip','obd','media','maintenance','prayer','weather','vehicle']},
   portrait:{source:'authored',cells:['1/1/10/13','10/1/13/13',...tail,'2/2/5/5','2/2/5/5','2/2/5/5'],hidden:['trip','obd','media','maintenance','prayer','weather','vehicle']}
  }}}});
-const additional=Object.freeze({autohome:Object.freeze(['speed','trip','obd','maintenance']),drive:Object.freeze(['vehicle'])});
+const additional=Object.freeze({autohome:Object.freeze(['speed','trip','obd','maintenance',...(root.TablohAndroidWidgets?.available()?root.TablohAndroidWidgets.ids:[])]),drive:Object.freeze(['vehicle'])});
 function catalogue(surface,mode){
  const base=surface?.cards||[],extras=additional[mode]||[];
  return [...base,...refs(...extras.filter(id=>!base.some(c=>c.id===id)))];

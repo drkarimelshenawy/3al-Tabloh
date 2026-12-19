@@ -15,6 +15,7 @@ function verifyOrWrite(file,updated){
  else if(old!==updated)fs.writeFileSync(file,updated);
 }
 let xml=fs.readFileSync(manifest,'utf8');
+if(!xml.includes('android.permission.BIND_APPWIDGET'))xml=xml.replace('<application','<uses-permission android:name="android.permission.BIND_APPWIDGET" />\n    <application');
 if(!xml.includes('android.permission.USE_BIOMETRIC'))xml=xml.replace('<application','<uses-permission android:name="android.permission.USE_BIOMETRIC" />\n    <application');
 const marker='<!-- 3al-Tabloh AutoHome optional HOME -->';
 const alias=`    ${marker}
@@ -215,6 +216,28 @@ for(const name of ['TablohIntegrationPlugin.java','TablohIntegrationPolicy.java'
 }
 const integrationCall='registerPlugin(TablohIntegrationPlugin.class);';
 if(!java.includes(integrationCall))java=java.replace('super.onCreate(savedInstanceState);',integrationCall+'\n        super.onCreate(savedInstanceState);');
+const widgetHostName='TablohWidgetsPlugin.java';
+const widgetHostSource=path.resolve(__dirname,'..','src','native','android',widgetHostName);
+verifyOrWrite(path.join(base,'java','com','altabloh','app',widgetHostName),fs.readFileSync(widgetHostSource,'utf8'));
+const widgetRegistration='registerPlugin(TablohWidgetsPlugin.class);';
+if(!java.includes(widgetRegistration))java=java.replace('super.onCreate(savedInstanceState);',widgetRegistration+'\n        super.onCreate(savedInstanceState);');
+const widgetCallback='// 3al-Tabloh Android widget provider configuration result';
+if(!java.includes(widgetCallback)){
+ const last=java.lastIndexOf('}');
+ if(last<0||/void\s+onActivityResult\s*\(/.test(java))throw Error('Unknown MainActivity activity result handler');
+ const method=`
+    ${widgetCallback}
+    @Override public void onActivityResult(int requestCode, int resultCode, android.content.Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != TablohWidgetsPlugin.CONFIGURE_REQUEST || getBridge() == null) return;
+        com.getcapacitor.PluginHandle handle = getBridge().getPlugin("TablohWidgets");
+        if (handle != null && handle.getInstance() instanceof TablohWidgetsPlugin) {
+            ((TablohWidgetsPlugin)handle.getInstance()).configurationResult(resultCode, data);
+        }
+    }
+`;
+ java=java.slice(0,last)+method+java.slice(last);
+}
 verifyOrWrite(activity,java);
 require('./configure-trip-native.cjs');
 console.log('PASS: optional HOME, trips and navigation native bridges configured.');

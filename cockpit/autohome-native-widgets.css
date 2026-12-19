@@ -1,0 +1,19 @@
+/* Native widget views are clipped independently; keep a readable standby tile. */
+body[data-runtime=autohome] #cockpit>.auto-stage>[data-android-widget]{
+ min-inline-size:0;min-block-size:0;overflow:hidden;background:var(--p7-surface,#142332);
+}
+.android-widget-caption{text-align:center;overflow-wrap:anywhere}
+[data-android-widget]>small{display:none;}
+[data-android-widget][data-missing-widget]>small{display:block;}
+[data-android-widget][data-hosted-widget]>.android-widget-caption{visibility:hidden;}
+.theme-board-widget-tabs{display:flex;gap:6px;margin-block:8px}
+.theme-board-widget-tabs>button{flex:1;text-align:center}
+.theme-board-widget-tabs>button[aria-pressed=true]{border-color:#ffe3b4;background:#354b60}
+.theme-board-picker-search{box-sizing:border-box;inline-size:100%;min-block-size:44px;font:inherit;color:inherit;background:#0e1c28;border:1px solid #66849c;border-radius:8px;padding:7px 10px;margin-block-end:6px;}
+.theme-board-native-groups details{margin-block:5px;border:1px solid #47617a;border-radius:8px}
+.theme-board-native-groups summary{min-height:40px;display:list-item;padding:8px;box-sizing:border-box;cursor:pointer;}
+.theme-board-native-groups .native-widget-choice{margin:4px;display:grid;gap:4px;width:calc(100% - 8px);}
+.native-widget-choice img{display:block;max-inline-size:100%;max-block-size:90px;object-fit:contain;}
+.native-widget-choice small{color:#d0dbeb}
+
+.theme-board-handle[hidden]{display:none!important;}

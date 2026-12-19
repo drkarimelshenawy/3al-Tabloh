@@ -90,6 +90,21 @@
  const startingHidden=(theme,mode)=>originalGrids[theme]?.hidden?.[mode]||[];
  const extraSlots=definitions?.additional?.autohome||[];
  const boardSlots=referenceSlots.concat(extraSlots);
+ const nativeWidgetSlots=extraSlots.filter(id=>id.startsWith('app-widget-'));
+ const defaultCell=id=>nativeWidgetSlots.includes(id)?'2/2/6/8':'2/2/5/5';
+ function cleanWidgets(raw,hidden=[]){
+  return Object.fromEntries(nativeWidgetSlots.flatMap(id=>{
+   const data=root.TablohAndroidWidgets?.widgetData(raw?.[id]);
+   return data&&!hidden.includes(id)?[[id,data]]:[];
+  }));
+ }
+ function migrateTemplate(raw){
+  if(!Array.isArray(raw?.spaces)||!Array.isArray(raw.cells)||!Array.isArray(raw.hidden))return raw;
+  if(nativeWidgetSlots.length&&raw.cells.length===boardSlots.length-nativeWidgetSlots.length){
+   return {...raw,cells:[...raw.cells,...nativeWidgetSlots.map(defaultCell)],hidden:[...raw.hidden,...nativeWidgetSlots]};
+  }
+  return raw;
+ }
  function safeExtras(raw){return Object.fromEntries(extraSlots.flatMap(id=>typeof raw?.[id]==='string'&&/^\d{1,2}(\/\d{1,2}){3}$/.test(raw[id])?[[id,raw[id]]]:[]));}
  const originalGrids=Object.freeze({
   ...(definitions?.themes?.circuit?{circuit:{...definedGrid('circuit','bar'),
@@ -266,7 +281,8 @@
     if(data?.[id]?.tones)(savedGrids[id]??={}).tones=Object.fromEntries(gridModes.map(mode=>[mode,cardColors(data[id].tones[mode])]));
     if(data?.[id]?.variants)(savedGrids[id]??={}).variants=Object.fromEntries(gridModes.map(mode=>[mode,boardShapes(data[id].variants[mode])]));
     if(data?.[id]?.extras)(savedGrids[id]??={}).extras=Object.fromEntries(gridModes.map(mode=>[mode,safeExtras(data[id].extras[mode])]));
-    if(data?.[id]?.templates)(savedGrids[id]??={}).templates=Object.fromEntries(gridModes.flatMap(mode=>{const v=data[id].templates[mode];return Array.isArray(v?.spaces)&&validBoardFrame(v,mode)?[[mode,v]]:[]}));
+    if(data?.[id]?.widgets)(savedGrids[id]??={}).widgets=Object.fromEntries(gridModes.map(mode=>[mode,cleanWidgets(data[id].widgets[mode])]));
+    if(data?.[id]?.templates)(savedGrids[id]??={}).templates=Object.fromEntries(gridModes.flatMap(mode=>{const v=migrateTemplate(data[id].templates[mode]);return Array.isArray(v?.spaces)&&validBoardFrame(v,mode)?[[mode,v]]:[]}));
    }
   }catch{}
   let cardDraft=null,frame=0;
@@ -773,7 +789,7 @@
   revert.onclick=()=>{if(safe()&&gridDraft){gridDraft.tones[gridMode]={};gridDraft.hidden[gridMode]=[...startingHidden(gridDraft.theme,gridMode)];changeGrid(identityGrid(gridDraft.theme,gridMode))}};
   function closeGrid(){gridDraft=null;if(gridDialog.open)gridDialog.close();paintReferenceGrid(activeLayout());}
   discard.onclick=closeGrid;gridDialog.addEventListener('cancel',e=>{e.preventDefault();closeGrid()});
-  confirm.onclick=()=>{if(!safe()||!gridDraft||gridDraft.theme!==activeIdentity())return;const {theme,wide,tall,tones,hidden}=gridDraft,next={...savedGrids,[theme]:{wide,tall,tones,hidden,variants:savedGrids[theme]?.variants,extras:savedGrids[theme]?.extras,templates:savedGrids[theme]?.templates}};try{root.localStorage.setItem(gridKey,JSON.stringify(next));savedGrids=next;closeGrid();status.textContent=t('اتحفظ ترتيب الرأسي والأفقي.','Portrait and landscape layouts saved.')}catch{gridStatus.textContent=t('تعذّر الحفظ','Could not save')}};
+  confirm.onclick=()=>{if(!safe()||!gridDraft||gridDraft.theme!==activeIdentity())return;const {theme,wide,tall,tones,hidden}=gridDraft,next={...savedGrids,[theme]:{wide,tall,tones,hidden,variants:savedGrids[theme]?.variants,extras:savedGrids[theme]?.extras,templates:savedGrids[theme]?.templates,widgets:savedGrids[theme]?.widgets}};try{root.localStorage.setItem(gridKey,JSON.stringify(next));savedGrids=next;closeGrid();status.textContent=t('اتحفظ ترتيب الرأسي والأفقي.','Portrait and landscape layouts saved.')}catch{gridStatus.textContent=t('تعذّر الحفظ','Could not save')}};
   gridDialog.addEventListener('close',()=>{if(gridDraft)closeGrid()});
   gridEntry.onclick=()=>{const theme=activeIdentity();if(!safe()||activeLayout()!=='carmate'||!Object.hasOwn(originalGrids,theme))return;gridMode=root.matchMedia('(orientation: landscape)').matches?'wide':'tall';chosen='clock';gridDraft={theme,hidden:Object.fromEntries(gridModes.map(mode=>[mode,hiddenSlots(savedGrids[theme]?.hidden?.[mode]??startingHidden(theme,mode))])),tones:Object.fromEntries(gridModes.map(mode=>[mode,cardColors(savedGrids[theme]?.tones?.[mode])])),...Object.fromEntries(gridModes.map(mode=>[mode,identityGrid(theme,mode,savedGrids[theme]?.[mode],savedGrids[theme]?.hidden?.[mode])]))};renderGrid();gridDialog.showModal()};
   function setCardTone(node,color){
@@ -792,7 +808,7 @@
   function circuitFrame(mode){
    const preset=definitions.themes.circuit.surfaces.autohome.presets[mode==='wide'?'landscape':'portrait'];
    const ids=definitions.themes.circuit.surfaces.autohome.cards.map(c=>c.id);
-   return {cells:boardSlots.map(id=>preset.cells[ids.indexOf(id)]||'2/2/5/5'),
+   return {cells:boardSlots.map(id=>preset.cells[ids.indexOf(id)]||defaultCell(id)),
     hidden:[...preset.hidden,...boardSlots.filter(id=>!ids.includes(id))],tones:{},variants:{},spaces:[]};
   }
   function boardRecord(theme){
@@ -800,7 +816,7 @@
    const hidden=Object.fromEntries(gridModes.map(mode=>[mode,hiddenSlots(stored?.hidden?.[mode]??startingHidden(theme,mode))]));
    const tones=Object.fromEntries(gridModes.map(mode=>[mode,cardColors(stored?.tones?.[mode])]));
    const variants=Object.fromEntries(gridModes.map(mode=>[mode,boardShapes(stored?.variants?.[mode])]));
-   const record={theme,hidden,tones,variants,extras:{},templates:{...stored?.templates},...Object.fromEntries(gridModes.map(mode=>[mode,identityGrid(theme,mode,stored?.[mode],hidden[mode])]))};
+   const record={theme,hidden,tones,variants,extras:{},templates:{...stored?.templates},widgets:{...stored?.widgets},...Object.fromEntries(gridModes.map(mode=>[mode,identityGrid(theme,mode,stored?.[mode],hidden[mode])]))};
    for(const mode of gridModes){
     // The reference exposes maps from the dock; users can still add a map card.
     if(theme==='circuit'&&!stored?.[mode]&&!record.templates[mode])record.templates[mode]=circuitFrame(mode);
@@ -812,19 +828,20 @@
   function fullFrame(info,mode){
    if(info.templates?.[mode])return info.templates[mode];
    const extras=info.extras?.[mode]||{};
-   return {cells:info[mode].concat(extraSlots.map(id=>extras[id]||'2/2/5/5')),
-    hidden:info.hidden[mode].concat(extraSlots.filter(id=>!extras[id])),tones:info.tones[mode],variants:info.variants[mode]};
+   return {cells:info[mode].concat(extraSlots.map(id=>extras[id]||defaultCell(id))),
+    hidden:info.hidden[mode].concat(extraSlots.filter(id=>!extras[id])),tones:info.tones[mode],variants:info.variants[mode],widgets:cleanWidgets(info.widgets?.[mode],info.hidden[mode].concat(extraSlots.filter(id=>!extras[id])))};
   }
   function validBoardFrame(frame,mode){
    const template=Array.isArray(frame?.spaces);
    return !!frame&&Array.isArray(frame.hidden)&&frame.hidden.every(id=>(template||id!=='map')&&boardSlots.includes(id))&&
     validGrid(frame.cells,mode,frame.hidden,boardSlots,template)&&root.TablohThemeBoard?.validSpaces(frame,boardSlots)===true&&
+    nativeWidgetSlots.every(id=>frame.hidden.includes(id)||!!cleanWidgets(frame.widgets)[id])&&
     Object.keys(frame.tones||{}).every(id=>Object.hasOwn(cardColors(frame.tones),id));
   }
   const mountedExtras=new Map();
-  function syncExtras(extras){
+  function syncExtras(extras,widgets){
    for(const id of extraSlots){
-    const existing=mountedExtras.get(id),area=extras[id];
+    const existing=mountedExtras.get(id),data=widgets?.[id],area=nativeWidgetSlots.includes(id)&&!data?null:extras[id];
     if(!area){
      if(existing){
       existing.stop?.();
@@ -834,11 +851,12 @@
      }
      continue;
     }
-    if(existing){existing.node.style.setProperty('--home-extra-area',area);continue;}
+    if(existing){existing.node.style.setProperty('--home-extra-area',area);if(data)root.TablohAndroidWidgets.configureTile(existing.node,data);continue;}
     const node=id==='speed'?speedCard:id==='trip'?stage.querySelector('.precision-trip'):
      make('article','auto-surface auto-board-extra');
     if(!node)continue;
     let stop;
+    if(data){root.TablohAndroidWidgets.configureTile(node,data);stop=()=>root.TablohAndroidWidgets.dismissTile(node);}
     if(id==='obd'||id==='maintenance'){
      const factory=root.TablohAutoHomeCards?.[id];
      if(typeof factory!=='function')continue;
@@ -859,6 +877,7 @@
    if(!frame){boardDraft=null;paintReferenceGrid(activeLayout());return true;}
    if(!boardReady(scope)||!validBoardFrame(frame,scope.mode))return false;
    const info=boardRecord(scope.theme);
+   info.widgets[scope.mode]=cleanWidgets(frame.widgets,frame.hidden);
    if(Array.isArray(frame.spaces))info.templates[scope.mode]=frame;
    else delete info.templates[scope.mode];
    if(!Array.isArray(frame.spaces)){
@@ -880,8 +899,8 @@
    preview:boardPreview,
    save(frame,scope){
     if(!boardPreview(frame,scope))return false;
-    const {theme,wide,tall,tones,hidden,variants,extras,templates}=boardDraft;
-    const next={...savedGrids,[theme]:{wide,tall,tones,hidden,variants,extras,templates}};
+    const {theme,wide,tall,tones,hidden,variants,extras,templates,widgets}=boardDraft;
+    const next={...savedGrids,[theme]:{wide,tall,tones,hidden,variants,extras,templates,widgets}};
     try{root.localStorage.setItem(gridKey,JSON.stringify(next))}catch{return false;}
     savedGrids=next;boardDraft=null;paintReferenceGrid(activeLayout());return true;
    }
@@ -905,7 +924,7 @@
    const activeTemplate=record?.templates?.[liveMode];
    stage.toggleAttribute('data-circuit-reference',theme==='circuit'&&!!record&&!boardDraft&&!gridDraft&&!selected?.[liveMode]&&!selected?.templates?.[liveMode]);
    const validExtras=activeTemplate?Object.fromEntries(extraSlots.flatMap((id,i)=>activeTemplate.hidden.includes(id)?[]:[[id,activeTemplate.cells[referenceSlots.length+i]]])):record?.extras?.[liveMode]||{};
-   syncExtras(validExtras);
+   syncExtras(validExtras,cleanWidgets(activeTemplate?.widgets||record?.widgets?.[liveMode],activeTemplate?.hidden));
    const hidden=activeTemplate?activeTemplate.hidden:original?hiddenSlots(selected?.hidden?.[liveMode]??startingHidden(theme,liveMode)):[];
    for(const slot of referenceSlots)for(const node of stage.querySelectorAll(cardSelectors[slot])){setCardTone(node,tones?.[slot]);const variant=variants?.[slot]||defaults?.find(card=>card.id===slot)?.variant;if(variant&&variant!=='theme')node.dataset.themeBoardShape=variant;else delete node.dataset.themeBoardShape;node.toggleAttribute('data-home-grid-hidden',hidden.includes(slot));}
    for(const mode of gridModes){
