@@ -20,7 +20,7 @@ try{
  [data-reference-card=weather]{grid-area:var(--cm-weather-wide)}[data-reference-card=prayer]{grid-area:var(--cm-prayer-wide)}.ah-reference-shortcuts{grid-area:var(--cm-apps-wide)}}
  body[data-runtime=drive] .auto-stage[data-deck]>[data-deck-off]{display:none}
  .auto-stage article{border:1px solid #567}`;
- assert.deepEqual(Object.keys(themes).filter(id=>!core.experimental.includes(id)),core.featured);
+ assert.deepEqual(Object.keys(themes).filter(id=>!core.experimental.includes(id)&&!core.autohomeThemes.includes(id)),core.featured);
  await page.route('https://rollout.test/**',route=>{
   const u=new URL(route.request().url()),mode=u.searchParams.get('mode'),id=u.searchParams.get('theme');
   if(!themes[id]?.surfaces[mode])return route.fulfill({status:404});
@@ -44,6 +44,7 @@ try{
  const storage=key=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)||'{}'),key);
  let count=0;
  for(const mode of ['autohome','drive'])for(const [id,def] of Object.entries(themes))for(const [orientation,viewport] of [['portrait',{width:390,height:844}],['landscape',{width:820,height:420}]]){
+  if(id==='masar')continue; // The AutoHome-only identity has its own real-entry browser suite.
   await page.setViewportSize(viewport);const url='https://rollout.test/?mode='+mode+'&theme='+id;
   await page.goto(url);const area='--cm-clock-'+(orientation==='portrait'?'tall':'wide');
   const authored=id==='sirocco',preset=def.surfaces[mode].presets[orientation];

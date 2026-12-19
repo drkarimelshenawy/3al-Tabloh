@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="340" viewBox="0 0 760 340" preserveAspectRatio="none">
+ <defs><linearGradient id="line" x1="0%" y1="100%" x2="100%" y2="0%"><stop stop-color="#76c5bb" stop-opacity=".73"/><stop offset=".54" stop-color="#80adbb" stop-opacity=".38"/><stop offset="1" stop-color="#f4a67f" stop-opacity=".15"/></linearGradient><linearGradient id="road"><stop stop-color="#53797b" stop-opacity=".20"/><stop offset="1" stop-color="#738289" stop-opacity="0"/></linearGradient></defs>
+ <path d="M0 337Q330 290 454 204T750 48L760 84Q626 125 543 224T231 340z" fill="url(#road)"/>
+ <g stroke="url(#line)" fill="none" stroke-width="1.4"><path d="M0 337Q330 290 454 204T750 48M231 340Q455 324 543 224T760 84"/><path d="M100 340Q385 301 501 216T757 64" stroke-dasharray="14 16"/><path d="M0 291Q276 268 418 183T748 21M303 338Q501 324 595 222T760 106" stroke-opacity=".43"/><path d="M0 245Q252 234 391 151T746 0M381 340Q543 321 651 221T760 126" stroke-opacity=".22"/></g>
+</svg>

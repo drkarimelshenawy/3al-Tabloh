@@ -45,19 +45,19 @@
    background:t('الخلفية','Wallpaper'),textFont:t('نوع الخط','Font style'),textScale:t('حجم الخط','Text size'),textTone:t('لون الخط','Text tone'),cardShape:t('شكل الكروت','Card shape'),vehicleArt:t('رسم المركبة','Vehicle illustration'),vehicle:t('شكل المركبة','Vehicle shape'),color:t('لون الرسم','Illustration color'),view:t('زاوية العرض','Viewing angle'),vehicleImage:t('صورة المركبة','Vehicle image'),performance:t('الأداء','Performance'),
    reducedMotion:t('تقليل الحركة','Reduce motion'),date:t('التاريخ','Date'),
    seconds:t('الثواني','Seconds'),clockFormat:t('تنسيق الوقت','Time format'),
-   digits:t('الأرقام','Digits'),wallDim:t('تعتيم الخلفية','Dimming')
+   digits:t('الأرقام','Digits'),wallDim:t('تعتيم الخلفية','Dimming'),masarRoad:t('خطوط الطريق','Road lines'),masarHeader:t('شريط الحالة','Status bar'),masarBackdrop:t('لون خلفية مسار','Masar background color')
   };
-  const themeIds=[...studio.featured,...(studio.experimental||[])];
+  const themeIds=[...studio.featured,...(studio.experimental||[]),...(drive?[]:studio.autohomeThemes||[])];
   const options={theme:themeIds,layout:studio.layouts[mode],display:studio.modes,
    gauge:studio.gauges,rpmFace:studio.rpmFaces,technicalFace:['arc','bar','numeric','segment'],clock:studio.clocks,
    variant:['default',...Object.keys(studio.variants)],background:studio.backgrounds,vehicleArt:['garage','generic'],vehicle:Object.keys(studio.vehicles),color:Object.keys(studio.colors),view:['side'],vehicleImage:['vector','personal'],
    textFont:['system','serif','mono'],textScale:['compact','normal','large'],textTone:['theme','warm','cool'],cardShape:['theme','crisp','round'],wallDim:[0,15,35,50,65,85],performance:studio.performance,reducedMotion:[false,true]};
-  if(!drive)options.standby=studio.standbys;
+  if(!drive)Object.assign(options,{standby:studio.standbys,masarRoad:[true,false],masarHeader:['full','compact']});
   Object.assign(options,{seconds:[false,true],clockFormat:['12','24'],digits:['western','arabic']});
   if(!drive)options.date=[false,true];
   const names={carmate:'كار ميت',automatic:'حسب النظام',light:'نهاري','dark-blue':'ليلي',amoled:'أسود',original:'الأصلي',classic:'كلاسيكي',smart:'ذكي',apps:'التطبيقات',minimal:'بسيط',legacy:'الأصلي',navigation:'ملاحة',digital:'رقمي',hybrid:'متوازن',focus:'تركيز',theme:'حسب الثيم',ring:'حلقي',analog:'عقارب',linear:'خطي',motorcycle:'دراجة',dual:'مزدوج',hud:'عرض أمامي','luxury-analog':'فاخر','retro-analog':'كلاسيكي',large:'كبير',luxury:'فاخر',sport:'رياضي',retro:'كلاسيكي',future:'مستقبلي',vehicle:'المركبة',none:'بدون',gradient:'تدرّج',road:'الطريق',solid:'موحّد',carbon:'كربون',horizon:'الأفق',mountain:'جبال',grid:'المدينة',ambient:'موجات',default:'تلقائي',ocean:'محيطي',emerald:'زمردي',titanium:'تيتانيوم',amber:'كهرماني',red:'أحمر',graphite:'جرافيت',sand:'رملي',high:'جودة عالية',balanced:'متوازن',performance:'خفيف',true:'تشغيل',false:'إيقاف',arabic:'١٢٣',western:'123'};
-  Object.assign(names,{system:'خط النظام',serif:'كلاسيكي',mono:'ثابت العرض',compact:'صغير',normal:'عادي',warm:'دافئ',cool:'بارد',crisp:'حواف هادية',round:'مدوّر',garage:'مركبة الجراج',generic:'رسم مخصص للثيم',vector:'من غير صورة شخصية',personal:'صورة شخصية',side:'جانبي',front:'أمامي',rear:'خلفي',top:'علوي','three-quarter':'٣/٤ مائل'});
-  const baseValues={textFont:'system',textScale:'normal',textTone:'theme',cardShape:'theme',vehicleArt:'garage'};
+  Object.assign(names,{full:'كامل',system:'خط النظام',serif:'كلاسيكي',mono:'ثابت العرض',compact:'صغير',normal:'عادي',warm:'دافئ',cool:'بارد',crisp:'حواف هادية',round:'مدوّر',garage:'مركبة الجراج',generic:'رسم مخصص للثيم',vector:'من غير صورة شخصية',personal:'صورة شخصية',side:'جانبي',front:'أمامي',rear:'خلفي',top:'علوي','three-quarter':'٣/٤ مائل'});
+  const baseValues={masarRoad:true,masarHeader:'full',textFont:'system',textScale:'normal',textTone:'theme',cardShape:'theme',vehicleArt:'garage'};
   const readField=k=>draft[k]??baseValues[k];
   const name=(k,v)=>k==='gauge'&&Object.hasOwn(studio.speedometerNames,v)?studio.speedometerNames[v][t(0,1)]:k==='vehicle'?studio.vehicles[v][t('ar','en')]:k==='theme'?studio.themes[v][t('ar','en')].replace(/^(كار ميت|CarMate)\s*[—·-]\s*/i,''):k==='wallDim'?v+'%':t(names[v]||String(v),v===true?'On':v===false?'Off':String(v).replace(/-/g,' '));
   const selectEntry=(id,label,action)=>{
@@ -150,7 +150,7 @@
    ['theme',t('الثيمات','Themes'),['theme']],
    ['text',t('الألوان والخطوط','Colors and fonts'),['variant','textFont','textScale','textTone']],
    ['layout',t('الكروت والتوزيع','Cards and layout'),['layout','cardShape']],
-   ['display',t('الإضاءة والخلفيات','Lighting and wallpaper'),['display','background','wallDim']],
+   ['display',t('الإضاءة والخلفيات','Lighting and wallpaper'),['display','background','wallDim',...(!drive?['masarRoad','masarHeader']:[])]],
    ['gauges',t('العدادات','Gauges'),['gauge','rpmFace','technicalFace']],
    ['vehicle',t('مظهر المركبة','Vehicle appearance'),['vehicleArt','vehicle','color','view','vehicleImage']],
    ['clock',t('الساعة والانتظار','Clock and standby'),['clock','date','seconds','clockFormat','digits','standby']],
@@ -268,6 +268,7 @@
   function preview(){
    if(!guard())return;
    const p=comparing?tx.original:draft;
+   for(const option of category.querySelectorAll('option[value=masarRoad],option[value=masarHeader]'))option.hidden=draft.theme!=='masar';
    tx.show(p);compare.textContent=comparing?t('بعد','After'):t('قبل','Before');
    compare.setAttribute('aria-pressed',String(comparing));save.disabled=comparing;
    title.textContent=drive?'Drive':'AutoHome';
@@ -372,9 +373,18 @@
     }
     legacyLayouts.append(el('summary','',t('التوزيعات القديمة','Legacy layouts')));list.append(legacyLayouts);
    }
+   if(field==='background'&&draft.theme==='masar'){
+    const swatch=el('input','masar-background-input');swatch.type='color';swatch.value=draft.masarBackdrop||'#0a1018';
+    swatch.setAttribute('aria-label',labels.masarBackdrop);
+    const swatchLabel=el('label','masar-background-label',labels.masarBackdrop);swatchLabel.append(swatch);
+    swatch.onchange=()=>{if(guard()){draft=studio.normalize({...draft,masarBackdrop:swatch.value});preview();}};
+    list.append(swatchLabel,button(t('استعادة لون الخلفية','Restore background color'),()=>{
+     if(!guard())return;draft=studio.normalize({...draft,masarBackdrop:undefined});swatch.value='#0a1018';preview();
+    }));
+   }
    let experimentalLabel=false;
    for(const value of values){
-    const experimental=field==='theme'&&studio.experimental?.includes(value);
+    const experimental=field==='theme'&&(studio.experimental?.includes(value)||studio.autohomeThemes?.includes(value));
     if(experimental&&!experimentalLabel){experimentalLabel=true;list.append(el('p','appearance-experimental-label',t('ثيمات إضافية','Additional themes')));}
     const item=button(name(field,value),()=>{
      if(!guard())return;
@@ -429,6 +439,7 @@
    list.querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest'});position()
   }
   function tab(k){
+   if(['masarRoad','masarHeader'].includes(k)&&draft.theme!=='masar')k='background';
    field=k;category.value=k;resetSection.hidden=k==='theme';
    const active=families.find(row=>row[2].includes(field))?.[0];
    for(const b of nav.children)b.setAttribute('aria-pressed',String(b.dataset.field===active));
@@ -466,4 +477,3 @@
   root.addEventListener('pagehide',()=>{if(tx)finish(false)})
  }
 })(window);
-

@@ -225,6 +225,20 @@ function geometry(s){
   const variant=s.frame.variants?.maquette;
   s.maquettePicker.value=variant&&variant!=='theme'?variant:root.TablohMaquetteWidget.defaultVariant;
  }
+ if(s.styles){
+  const current=s.selected,enabled=!!current&&!s.frame.hidden.includes(current),allowed=(root.TablohThemeDefinitions.cards[current]?.variants||[]).filter(v=>v==='theme'||v==='soft'||v==='square'||v==='masar'&&s.scope.mode!=='drive'&&s.api.stage.ownerDocument.body.dataset.runtime==='autohome');
+  s.styles.hidden=!enabled;
+  const key=allowed.join('|');
+  if(s.styleSelect.dataset.choices!==key){
+   s.styleSelect.dataset.choices=key;
+   const names={theme:t('الافتراضي','Default appearance'),soft:t('حواف ناعمة','Rounded'),square:t('حواف حادة','Square'),masar:t('مسار','Masar')};
+   s.styleSelect.replaceChildren(...allowed.map(v=>{const o=make('option','',names[v]);o.value=v;return o;}));
+  }
+  s.styleSelect.hidden=allowed.length<2;
+  s.styleSelect.value=s.frame.variants[current]||'theme';
+  s.colour.value=s.frame.tones[current]||'#364454';
+  s.resetColour.disabled=!s.frame.tones[current];
+ }
  s.remove.disabled=!s.selected||s.protected.includes(s.selected)||s.frame.hidden.includes(s.selected);
  s.replace.disabled=s.remove.disabled||!s.frame.hidden.some(id=>!isNativeWidget(id));
  s.undo.disabled=!s.history.length;
@@ -604,6 +618,28 @@ function open(origin,{template}={}){
   };
   s.maquettePicker=picker;toolbar.append(picker);
  }
+ if(mode==='autohome'){
+  const styles=make('details','theme-board-widget-styles');
+  const summary=make('summary','',t('شكل ولون الويدجت','Widget style and color'));styles.append(summary);
+  const line=make('div','theme-board-widget-options');
+  s.styleSelect=make('select');s.styleSelect.setAttribute('aria-label',t('شكل الويدجت','Widget appearance'));
+  s.colour=make('input');s.colour.type='color';s.colour.setAttribute('aria-label',t('لون الويدجت','Widget color'));
+  s.resetColour=button(t('اللون الافتراضي','Default color'),()=>updateStyle('tones',null));
+  function updateStyle(kind,value){
+   if(!guarded(s)||!s.selected||s.frame.hidden.includes(s.selected))return;
+   const next=copy(s.frame);
+   if(value===null)delete next[kind][s.selected];else next[kind][s.selected]=value;
+   apply(s,next);
+  }
+  s.styleSelect.onchange=()=>updateStyle('variants',s.styleSelect.value);
+  s.colour.onchange=()=>updateStyle('tones',s.colour.value);
+  line.append(s.styleSelect,s.colour,s.resetColour);
+  if(s.api.defaults&&s.scope.theme==='masar')line.append(button(t('استعادة توزيع الاتجاه','Reset this orientation'),()=>{
+   if(!guarded(s))return;
+   const frame=s.api.defaults(s.scope);if(frame)apply(s,frame,{updateList:true,selected:s.slots.find(id=>!frame.hidden.includes(id))});
+  }));
+  styles.append(line);toolbar.append(styles);s.styles=styles;
+ }
  toolbar.append(s.status);
  for(const id of s.slots){
   const box=make('div','theme-board-box');box.dataset.boardCard=id;
@@ -652,4 +688,3 @@ d.addEventListener('tabloh-p7-appearance-changed',()=>{if(session)guarded(sessio
 root.addEventListener('pagehide',()=>close({focus:false}));
 root.TablohThemeBoard=Object.freeze({open,register,validSpaces,available:()=>!!adapters.get(d.body.dataset.runtime)?.begin(),close:()=>{if(!session)return false;close();return true;}});
 })(globalThis);
-

@@ -4,8 +4,9 @@
  const freeze=Object.freeze;
  // CarMate reference-derived, Tabloh-native palettes; no foreign executable code.
  const featured=freeze(["obsidian","silver-light","titanium-metal","crystal","egyptian-gt"]);
- const experimental=freeze(['sirocco','circuit']);
+ const experimental=freeze(['sirocco','circuit']),autohomeThemes=freeze(['masar']);
  const themes=freeze({
+  masar:freeze({ar:"مسار · جرافيت ونحاس",en:"Masar · Graphite and Copper",accent:"#ff9965",radius:22,face:"digital",style:"motorsport"}),
   circuit:freeze({ar:'الحلبة',en:'The Circuit',accent:'#ff8a24',radius:17,face:'digital',style:'motorsport'}),
   sirocco:freeze({ar:'سيروكو',en:'Sirocco',accent:'#f3a17e',radius:8,face:'linear',style:'motorsport'}),
   'titanium-metal':freeze({ar:'تيتانيوم',en:'Titanium',accent:'#e1c3eb',radius:20,face:'pro-minimal',style:'minimal'}),
@@ -56,6 +57,7 @@
   "cm-violet":freeze({ar:"كار ميت — بنفسجي",en:"CarMate — Violet",accent:'#d5b1ff',radius:22,face:'ring',style:'signature'})});
  const palettes=freeze({
  'titanium-metal':freeze(['#322b3b','#423747','#dcd3d2','#f3ede7']),
+ masar:freeze(['#0a1018','#17212b','#dce8e9','#f8f6f1']),
  circuit:freeze(['#0b1825','#122432','#e9f2f7','#f9fcff']),
  sirocco:freeze(['#142421','#24443d','#eadbbe','#f7ebd0']),
  'silver-light':freeze(['#182733','#243647','#dce4eb','#f3f6f9']),
@@ -106,7 +108,7 @@
  });
  const lightAccents=freeze({
  'horizon-touring':'#126b58',
- circuit:'#a24104',sirocco:'#963c29','titanium-metal':'#59456b','silver-light':'#244b73', obsidian:'#88432e', titanium:'#314b63','neon-pulse':'#5c2197',crystal:'#03587a','egyptian-gt':'#824b0a',
+ masar:'#a13e23',circuit:'#a24104',sirocco:'#963c29','titanium-metal':'#59456b','silver-light':'#244b73', obsidian:'#88432e', titanium:'#314b63','neon-pulse':'#5c2197',crystal:'#03587a','egyptian-gt':'#824b0a',
   signature:'#1262b3',luxury:'#856018',motorsport:'#b02923',future:'#087485',minimal:'#505e77',retro:'#805814',
   ocean:'#125d93',emerald:'#116c4a',titanium:'#4d6578',amber:'#85590d',red:'#a92c31',graphite:'#52606e',sand:'#725629',
   "cm-alpine":'#185b83',
@@ -167,6 +169,7 @@
    'horizon-touring':freeze({layout:'hybrid',gauge:'theme',background:'horizon'})
   }),
   autohome:freeze({
+   masar:freeze({layout:'carmate',display:'dark-blue',gauge:'theme',digits:'western',clockFormat:'12',background:'none',wallDim:15}),
    circuit:freeze({layout:'carmate',clock:'digital',display:'dark-blue',digits:'arabic',clockFormat:'12',background:'none',wallDim:15}),
    sirocco:freeze({layout:'carmate',clock:'digital',display:'light',background:'none',vehicle:'sedan',view:'three-quarter',vehicleArt:'generic'}),
    'titanium-metal':freeze({layout:'carmate',clock:'large',display:'light',background:'none',view:'three-quarter'}),
@@ -201,14 +204,17 @@
  const defaults=freeze({version:1,theme:'signature',display:'automatic',variant:'default',gauge:'theme',rpmFace:'theme',technicalFace:'arc',clock:'digital',vehicle:'sedan',color:'silver',view:'side',vehicleImage:'vector',clockFormat:'24',digits:'western',seconds:false,date:false,wallDim:35,background:'none',standby:'digital',performance:'balanced',surface:'app',layout:'original',reducedMotion:false});
  function normalize(raw){
   const x=object(raw),surface=own(layouts,x.surface)?x.surface:defaults.surface;
-  return freeze({version:1,theme:own(themes,x.theme)?x.theme:defaults.theme,display:pick(modes,x.display,defaults.display),variant:own(variants,x.variant)?x.variant:'default',gauge:pick(gauges,x.gauge,'theme'),rpmFace:pick(rpmFaces,x.rpmFace,'theme'),technicalFace:pick(['arc','bar','numeric','segment'],x.technicalFace,'arc'),clock:pick(clocks,x.clock,'digital'),vehicle:own(vehicles,x.vehicle)?x.vehicle:'sedan',color:own(colors,x.color)?x.color:'silver',view:pick(views(x.vehicle),x.view,'side'),vehicleImage:pick(['vector','personal'],x.vehicleImage,'vector'),clockFormat:pick(['12','24'],x.clockFormat,'24'),digits:pick(['western','arabic'],x.digits,'western'),seconds:x.seconds===true,date:x.date===true,wallDim:Number.isFinite(x.wallDim)?Math.max(0,Math.min(85,Math.round(x.wallDim))):35,background:pick(backgrounds,x.background,'none'),standby:pick(standbys,x.standby,'digital'),performance:pick(performance,x.performance,'balanced'),surface,layout:pick(layouts[surface],x.layout,layouts[surface][0]),reducedMotion:x.reducedMotion===true,
+  return freeze({version:1,theme:own(themes,x.theme)&&(!autohomeThemes.includes(x.theme)||surface==='autohome')?x.theme:defaults.theme,display:pick(modes,x.display,defaults.display),variant:own(variants,x.variant)?x.variant:'default',gauge:pick(gauges,x.gauge,'theme'),rpmFace:pick(rpmFaces,x.rpmFace,'theme'),technicalFace:pick(['arc','bar','numeric','segment'],x.technicalFace,'arc'),clock:pick(clocks,x.clock,'digital'),vehicle:own(vehicles,x.vehicle)?x.vehicle:'sedan',color:own(colors,x.color)?x.color:'silver',view:pick(views(x.vehicle),x.view,'side'),vehicleImage:pick(['vector','personal'],x.vehicleImage,'vector'),clockFormat:pick(['12','24'],x.clockFormat,'24'),digits:pick(['western','arabic'],x.digits,'western'),seconds:x.seconds===true,date:x.date===true,wallDim:Number.isFinite(x.wallDim)?Math.max(0,Math.min(85,Math.round(x.wallDim))):35,background:pick(backgrounds,x.background,'none'),standby:pick(standbys,x.standby,'digital'),performance:pick(performance,x.performance,'balanced'),surface,layout:pick(layouts[surface],x.layout,layouts[surface][0]),reducedMotion:x.reducedMotion===true,
    ...(pick(['system','serif','mono'],x.textFont,'system')!=='system'?{textFont:x.textFont}:{}),
    ...(pick(['compact','normal','large'],x.textScale,'normal')!=='normal'?{textScale:x.textScale}:{}),
    ...(pick(['theme','warm','cool'],x.textTone,'theme')!=='theme'?{textTone:x.textTone}:{}),
    ...(pick(['theme','crisp','round'],x.cardShape,'theme')!=='theme'?{cardShape:x.cardShape}:{}),
    ...(typeof x.wallpaperRef==='string'&&/^[a-f0-9-]{36}$/.test(x.wallpaperRef)?{wallpaperRef:x.wallpaperRef}:{}),
    ...(typeof x.vehiclePhotoRef==='string'&&/^[a-f0-9-]{36}$/.test(x.vehiclePhotoRef)?{vehiclePhotoRef:x.vehiclePhotoRef}:{}),
-   ...(x.vehicleArt==='generic'?{vehicleArt:'generic'}:{})});
+   ...(x.vehicleArt==='generic'?{vehicleArt:'generic'}:{}),
+   ...(surface==='autohome'&&x.theme==='masar'&&x.masarRoad===false?{masarRoad:false}:{}),
+   ...(surface==='autohome'&&x.theme==='masar'&&x.masarHeader==='compact'?{masarHeader:'compact'}:{}),
+   ...(surface==='autohome'&&x.theme==='masar'&&typeof x.masarBackdrop==='string'&&/^#[0-9a-f]{6}$/i.test(x.masarBackdrop)?{masarBackdrop:x.masarBackdrop.toLowerCase()}:{})});
  }
  function resolve(raw,systemDark=false){
   const p=normalize(raw),t=themes[p.theme],mode=p.display==='automatic'?(systemDark?'dark-blue':'light'):p.display;
@@ -225,6 +231,5 @@
  function applyPackage(current,id){if(!own(packages,id))throw Error('unknown-preset');return normalize({...normalize(current),...packages[id]})}
  function exportPreset(raw){const {wallpaperRef,vehiclePhotoRef,...appearance}=normalize(raw);return JSON.stringify({format:'tabloh-visual-preset',version:1,appearance})}
  function importPreset(raw){if(typeof raw!=='string'||raw.length>8192)throw Error('invalid-size');const x=JSON.parse(raw);if(x?.format!=='tabloh-visual-preset'||x.version!==1||x.appearance?.version!==1||typeof x.appearance!=='object'||Array.isArray(x.appearance))throw Error('unsupported-preset');return normalize(x.appearance)}
- return freeze({featured,experimental,themes,modes,gauges,rpmFaces,speedometerNames,clocks,layouts,compositions,composition,vehicles,views,colors,variants,backgrounds,standbys,performance,defaults,normalize,resolve,store,packages,applyPackage,exportPreset,importPreset,key});
+ return freeze({featured,experimental,autohomeThemes,themes,modes,gauges,rpmFaces,speedometerNames,clocks,layouts,compositions,composition,vehicles,views,colors,variants,backgrounds,standbys,performance,defaults,normalize,resolve,store,packages,applyPackage,exportPreset,importPreset,key});
 })();if(typeof module==='object'&&module.exports)module.exports=api;else root.TablohDesignStudio=api;})(typeof globalThis==='object'?globalThis:this);
-

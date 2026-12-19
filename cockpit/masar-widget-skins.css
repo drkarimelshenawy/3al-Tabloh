@@ -1,0 +1,175 @@
+/* Masar Copper: opt-in presentation for existing AutoHome widgets only. */
+.masar-trip-original{display:contents}
+.masar-trip-copy{display:none}
+body.sovereign-ui.precision-ui[data-runtime=autohome] #cockpit#cockpit>.auto-stage[data-cm-grid]>
+:is(.precision-trip[data-home-board-extra=trip],.ah-weather[data-reference-card=weather],.auto-media)[data-theme-board-shape=masar]:not([hidden],[data-home-grid-hidden]){
+ --masar-widget-copper:#ff9d64;--masar-widget-teal:#8bddce;--masar-widget-text:#fbf4ea;--masar-widget-muted:#aabee0;
+ --masar-widget-surface:color-mix(in srgb,var(--custom-card-tone,#202936) 42%,#202936);--masar-widget-edge:#344454;
+ position:relative;isolation:isolate;box-sizing:border-box;overflow:hidden;min-inline-size:0!important;min-block-size:0!important;
+ border:1px solid var(--masar-widget-edge)!important;border-radius:clamp(12px,3.2vmin,22px)!important;
+ box-shadow:inset 0 1px #b9d4e215,0 8px 19px #01070c40!important;color:var(--masar-widget-text)!important;
+ background:linear-gradient(135deg,var(--masar-widget-surface),#151c27 64%,#141b24)!important;
+}
+
+/* Existing trip button remains the action target. Ride values come only from the trip controller. */
+body.sovereign-ui.precision-ui[data-runtime=autohome] #cockpit#cockpit>.auto-stage[data-cm-grid]>
+.precision-trip[data-home-board-extra=trip][data-theme-board-shape=masar]:not([hidden],[data-home-grid-hidden]){
+ display:grid!important;align-items:center;grid-template:minmax(0,1fr)/minmax(0,1fr);padding:clamp(5px,1.6vmin,17px)!important;
+ container:masar-trip / size;text-align:start;
+ background:radial-gradient(ellipse at 12% 56%,#f5a37016,transparent 67%),linear-gradient(135deg,var(--masar-widget-surface),#151c27 64%,#141b24)!important;
+}
+body.sovereign-ui.precision-ui[data-runtime=autohome] #cockpit#cockpit>.auto-stage[data-cm-grid]>
+.precision-trip[data-home-board-extra=trip][data-theme-board-shape=masar]::before{
+ position:absolute;z-index:1;inset:50% auto auto 11%;translate:0 -50%;min-inline-size:0;width:clamp(22px,16%,62px);height:auto;aspect-ratio:1;
+ content:"";border-radius:32%;box-shadow:inset 0 0 0 1px #e9a5862d;
+ background:#ed895d1c center/58% 58% no-repeat url("data:image/svg+xml,%3Csvg viewBox='0 0 24 24' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='m8 3-5 18m13-18 5 18M12 3v3m0 4v4m0 4v3' fill='none' stroke='%23ffa474' stroke-linecap='round' stroke-width='1.7'/%3E%3C/svg%3E");
+ pointer-events:none;
+}
+html[dir=ltr] body.sovereign-ui.precision-ui[data-runtime=autohome] #cockpit#cockpit>.auto-stage[data-cm-grid]>
+.precision-trip[data-home-board-extra=trip][data-theme-board-shape=masar]::before{inset:50% 11% auto auto}
+body[data-runtime=autohome] .precision-trip[data-theme-board-shape=masar] > :is(.masar-trip-original,.circuit-trip-distance){display:none!important}
+body[data-runtime=autohome] .precision-trip[data-theme-board-shape=masar]>.masar-trip-copy{
+ display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(1px,3cqb,7px);max-inline-size:76%;min-inline-size:0;color:var(--masar-widget-text);
+}
+body[data-runtime=autohome] .precision-trip[data-theme-board-shape=masar] .masar-trip-title{
+ font-size:clamp(10px,min(6cqi,15cqb),19px);font-weight:750;line-height:1.2;color:#dce0e7;
+}
+body[data-runtime=autohome] .precision-trip[data-theme-board-shape=masar] .masar-trip-reading{
+ display:flex;align-items:baseline;gap:clamp(2px,3cqi,7px);min-inline-size:0;white-space:nowrap;
+}
+body[data-runtime=autohome] .precision-trip[data-theme-board-shape=masar] .masar-trip-number{
+ font-size:clamp(17px,min(16cqi,36cqb),52px);font-weight:850;line-height:.97;letter-spacing:-.035em;
+ unicode-bidi:isolate;font-variant-numeric:tabular-nums;
+}
+body[data-runtime=autohome] .precision-trip[data-theme-board-shape=masar] .masar-trip-unit{
+ font-size:clamp(9px,min(6cqi,15cqb),16px);color:#a3bbc4;
+}
+body[data-runtime=autohome] .precision-trip[data-theme-board-shape=masar] .masar-trip-detail{
+ font-size:clamp(9px,min(6cqi,14cqb),14px);line-height:1.22;color:var(--masar-widget-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+@media(orientation:portrait){
+ body.sovereign-ui.precision-ui[data-runtime=autohome] #cockpit#cockpit>.auto-stage[data-cm-grid]>
+ .precision-trip[data-home-board-extra=trip][data-theme-board-shape=masar]::before{inset:9% auto auto 8%;translate:none}
+ html[dir=ltr] body.sovereign-ui.precision-ui[data-runtime=autohome] #cockpit#cockpit>.auto-stage[data-cm-grid]>
+ .precision-trip[data-home-board-extra=trip][data-theme-board-shape=masar]::before{inset:9% 8% auto auto;translate:none}
+ body[data-runtime=autohome] .precision-trip[data-theme-board-shape=masar]>.masar-trip-copy{max-inline-size:86%}
+}
+@container masar-trip (height < 56px){
+ body[data-runtime=autohome] .precision-trip[data-theme-board-shape=masar] .masar-trip-copy{grid-template-columns:auto minmax(0,1fr);align-items:center;gap:1px 5px;max-inline-size:86%}
+ body[data-runtime=autohome] .precision-trip[data-theme-board-shape=masar] .masar-trip-detail{grid-column:1/-1}
+}
+
+/* The built-in weather renderer owns the actual temperature, conditions, location and attribution. */
+body.sovereign-ui.precision-ui[data-runtime=autohome] #cockpit#cockpit>.auto-stage[data-cm-grid]>
+.ah-weather[data-theme-board-shape=masar]:not([hidden],[data-home-grid-hidden]){
+ display:grid!important;grid-template:minmax(20px,auto) minmax(0,1fr) minmax(0,auto) / minmax(0,1fr)!important;
+ align-content:stretch!important;align-items:center;gap:clamp(0px,.45vmin,5px)!important;padding:clamp(3px,1.45vmin,16px)!important;
+ container:masar-weather / size;
+ background:radial-gradient(ellipse at 12% 56%,#79dfcb25,transparent 66%),linear-gradient(135deg,var(--masar-widget-surface),#151c27 64%,#141b24)!important;
+}
+body[data-runtime=autohome] #cockpit .ah-weather[data-theme-board-shape=masar] .ah-weather-header{position:relative;z-index:1;min-block-size:0;font-size:clamp(10px,7cqi,18px)}
+body[data-runtime=autohome] #cockpit .ah-weather[data-theme-board-shape=masar] .ah-weather-title{font:inherit;font-weight:750;color:#dce0e7;line-height:1.1}
+body[data-runtime=autohome] #cockpit .ah-weather[data-theme-board-shape=masar] .ah-weather-settings{
+ min-inline-size:0!important;min-block-size:0!important;inline-size:clamp(20px,23cqb,32px);block-size:clamp(20px,23cqb,32px);
+ color:var(--masar-widget-teal);font-size:clamp(10px,16cqb,15px);background:#4bcab51a;box-shadow:inset 0 0 0 1px #9ae7d323;
+}
+body[data-runtime=autohome] #cockpit .ah-weather[data-theme-board-shape=masar] .ah-weather-main:not([hidden]){
+ display:grid!important;grid-template:"temp condition icon" minmax(0,1fr) "city city icon" minmax(0,auto) / auto minmax(0,1fr) auto!important;
+ gap:0 clamp(2px,3cqi,7px);align-items:center;justify-items:start;min-block-size:0;
+}
+body[data-runtime=autohome] #cockpit .ah-weather[data-theme-board-shape=masar] :is(.ah-weather-measure,.ah-weather-info){display:contents!important}
+body[data-runtime=autohome] #cockpit .ah-weather[data-theme-board-shape=masar] .ah-weather-now{
+ grid-area:temp;font-size:clamp(16px,min(15cqi,36cqb),49px)!important;font-weight:850;line-height:.98;
+ letter-spacing:-.035em;color:var(--masar-widget-text);white-space:nowrap;
+}
+body[data-runtime=autohome] #cockpit .ah-weather[data-theme-board-shape=masar] .ah-weather-sky{
+ grid-area:condition;max-inline-size:100%;font-size:clamp(9px,min(5cqi,11cqb),14px);color:#a3bbc4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+body[data-runtime=autohome] #cockpit .ah-weather[data-theme-board-shape=masar] .ah-weather-city{
+ grid-area:city;max-inline-size:100%;font-size:clamp(9px,min(6cqi,13cqb),15px);color:#afc8c8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+body[data-runtime=autohome] #cockpit .ah-weather[data-theme-board-shape=masar] .ah-weather-bounds{display:none!important}
+body[data-runtime=autohome] #cockpit .ah-weather[data-theme-board-shape=masar] .ah-weather-icon{
+ grid-area:icon;display:grid!important;place-items:center;justify-self:end;pointer-events:none;
+ inline-size:clamp(19px,min(22cqi,50cqb),64px);aspect-ratio:1;border-radius:32%;
+ background:#4bcab51a;box-shadow:inset 0 0 0 1px #9ae7d323;
+}
+body[data-runtime=autohome] #cockpit .ah-weather[data-theme-board-shape=masar] .ah-weather-icon svg{inline-size:70%;max-inline-size:70%;block-size:auto}
+body[data-runtime=autohome] #cockpit .ah-weather[data-theme-board-shape=masar] .ah-weather-icon .weather-sun{fill:none;stroke:var(--masar-widget-teal)}
+body[data-runtime=autohome] #cockpit .ah-weather[data-theme-board-shape=masar] .ah-weather-icon[data-kind=clear-day] svg{transform:translate(-12%,9%)}
+body[data-runtime=autohome] #cockpit .ah-weather[data-theme-board-shape=masar] .ah-weather-empty{
+ font-size:clamp(9px,min(6cqi,18cqb),15px);line-height:1.2;color:#a1c1bf;
+}
+body[data-runtime=autohome] #cockpit .ah-weather[data-theme-board-shape=masar] .ah-weather-footer{
+ gap:1px 4px;min-block-size:0;color:#a1c1bf;font-size:clamp(8px,min(4.3cqi,10cqb),12px);line-height:1.03;
+}
+body[data-runtime=autohome] #cockpit .ah-weather[data-theme-board-shape=masar] .ah-weather-footer .ah-weather-credit{color:#b2ccc9}
+@container masar-weather (width < 119px){
+ body[data-runtime=autohome] #cockpit .ah-weather[data-theme-board-shape=masar] .ah-weather-main:not([hidden]){
+  grid-template:"temp icon" minmax(0,1fr) "city icon" minmax(0,auto) / minmax(0,1fr) auto!important;
+ }
+ body[data-runtime=autohome] #cockpit .ah-weather[data-theme-board-shape=masar] .ah-weather-sky{display:none}
+}
+
+/* Existing player/session state and button handlers are unchanged. */
+body.sovereign-ui.precision-ui[data-runtime=autohome] #cockpit#cockpit>.auto-stage[data-cm-grid]>
+.auto-media[data-theme-board-shape=masar]:not([hidden],[data-home-grid-hidden]){
+ display:grid!important;grid-template:"controls metadata" minmax(0,1fr) / max-content minmax(0,1fr)!important;
+ align-items:center;direction:ltr;gap:clamp(2px,1.3vmin,13px)!important;padding:clamp(3px,1.5vmin,14px)!important;
+ container:masar-music / size;--masar-widget-edge:#5c4644;border-color:#5c4644!important;
+ background:linear-gradient(130deg,color-mix(in srgb,var(--custom-card-tone,#2e2425) 42%,#2e2425),#1a2028 56%)!important;
+}
+body.sovereign-ui.precision-ui[data-runtime=autohome] #cockpit#cockpit>.auto-stage[data-cm-grid]>
+.auto-media[data-theme-board-shape=masar]>:not(.auto-transport,.precision-media-metadata){display:none!important}
+body.sovereign-ui.precision-ui[data-runtime=autohome] #cockpit#cockpit>.auto-stage[data-cm-grid]>
+.auto-media[data-theme-board-shape=masar]>.precision-media-metadata{
+ grid-area:metadata!important;position:relative;min-inline-size:0;max-inline-size:100%;display:grid!important;gap:1px;
+ padding-inline-end:clamp(13px,8cqi,23px);text-align:end;overflow:hidden;
+}
+html[dir=rtl] body[data-runtime=autohome] #cockpit .auto-media[data-theme-board-shape=masar]>.precision-media-metadata{
+ direction:rtl;text-align:start;padding-inline-start:clamp(13px,8cqi,23px);padding-inline-end:0;
+}
+body[data-runtime=autohome] #cockpit .auto-media[data-theme-board-shape=masar]>.precision-media-metadata::before{
+ content:"";position:absolute;inset:50% 0 auto auto;translate:0 -50%;width:clamp(10px,6cqi,19px);aspect-ratio:1;
+ background:#ffba94;pointer-events:none;
+ mask: center/contain no-repeat url("data:image/svg+xml,%3Csvg viewBox='0 0 24 24' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M9 18V6l12-3v12M9 9l12-3M9 18c0 1.1-1.6 2-3.5 2S2 19.1 2 18s1.6-2 3.5-2S9 16.9 9 18ZM21 15c0 1.1-1.6 2-3.5 2s-3.5-.9-3.5-2 1.6-2 3.5-2 3.5.9 3.5 2Z' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+body[data-runtime=autohome] #cockpit#cockpit .auto-media[data-theme-board-shape=masar] :is(#autoTrack,.circuit-choose-music){
+ color:#fff1e6;width:100%;min-inline-size:0;max-inline-size:100%;box-sizing:border-box;
+ margin:0!important;padding:0!important;font-size:clamp(9px,min(6.2cqi,33cqb),20px)!important;font-weight:750;
+ line-height:1.16!important;text-align:inherit;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+body[data-runtime=autohome] #cockpit#cockpit .auto-media[data-theme-board-shape=masar] #autoTrack{display:block!important}
+body[data-runtime=autohome] #cockpit#cockpit .auto-media[data-theme-board-shape=masar] #autoPlayback{display:none!important}
+body[data-runtime=autohome] #cockpit#cockpit .auto-media[data-theme-board-shape=masar] .circuit-choose-music{
+ display:none!important;min-inline-size:0!important;min-block-size:0!important;border:0;background:transparent!important;box-shadow:none;cursor:pointer;
+}
+body[data-runtime=autohome] #cockpit#cockpit .auto-media[data-theme-board-shape=masar][data-no-selected-media=true] .circuit-choose-music{display:block!important}
+body[data-runtime=autohome] #cockpit#cockpit .auto-media[data-theme-board-shape=masar][data-no-selected-media=true]:has(.circuit-choose-music) #autoTrack{display:none!important}
+body.sovereign-ui.precision-ui[data-runtime=autohome] #cockpit#cockpit>.auto-stage[data-cm-grid]>
+.auto-media[data-theme-board-shape=masar]>.auto-transport{
+ grid-area:controls!important;display:flex!important;align-items:center;justify-content:flex-start;direction:ltr;
+ position:static!important;inset:auto!important;inline-size:auto!important;min-block-size:0!important;min-inline-size:0!important;
+ margin:0!important;padding:0!important;gap:clamp(1px,3cqi,12px);align-self:center;
+}
+body.sovereign-ui.precision-ui[data-runtime=autohome] #cockpit#cockpit>.auto-stage[data-cm-grid]>
+.auto-media[data-theme-board-shape=masar]>.auto-transport>button{display:none!important}
+body.sovereign-ui.precision-ui[data-runtime=autohome] #cockpit#cockpit>.auto-stage[data-cm-grid]>
+.auto-media[data-theme-board-shape=masar]>.auto-transport>button:is([data-auto-action=play],.precision-media-next,.precision-media-previous){
+ display:grid!important;place-items:center;flex:none;inline-size:clamp(22px,min(18cqi,72cqb),52px)!important;
+ block-size:clamp(22px,min(18cqi,72cqb),52px)!important;min-inline-size:0!important;min-block-size:0!important;
+ margin:0!important;padding:0!important;border:0;color:#aab6c6!important;background:none!important;box-shadow:none;
+}
+body.sovereign-ui.precision-ui[data-runtime=autohome] #cockpit#cockpit>.auto-stage[data-cm-grid]>
+.auto-media[data-theme-board-shape=masar]>.auto-transport>button[data-auto-action=play]{
+ color:#1a222a!important;background:var(--masar-widget-copper)!important;border-radius:50%!important;box-shadow:0 0 16px #e9854f44;
+}
+body[data-runtime=autohome] #cockpit .auto-media[data-theme-board-shape=masar] .auto-transport>button:disabled{opacity:.46}
+body.sovereign-ui.precision-ui[data-runtime=autohome] #cockpit#cockpit>.auto-stage[data-cm-grid]>
+.auto-media[data-theme-board-shape=masar]>.auto-transport>button>svg{
+ inline-size:clamp(12px,min(7cqi,31cqb),21px)!important;block-size:auto!important;
+}
+@container masar-music (width < 135px){
+ body.sovereign-ui.precision-ui[data-runtime=autohome] #cockpit#cockpit>.auto-stage[data-cm-grid]>
+ .auto-media[data-theme-board-shape=masar]>.auto-transport>button:is(.precision-media-next,.precision-media-previous){display:none!important}
+}

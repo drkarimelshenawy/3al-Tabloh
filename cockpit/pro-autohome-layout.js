@@ -108,6 +108,11 @@
  }
  function safeExtras(raw){return Object.fromEntries(extraSlots.flatMap(id=>typeof raw?.[id]==='string'&&/^\d{1,2}(\/\d{1,2}){3}$/.test(raw[id])?[[id,raw[id]]]:[]));}
  const originalGrids=Object.freeze({
+  ...(definitions?.themes?.masar?{masar:{...definedGrid('masar','bar'),
+   wide:['2/2/5/5','6/1/10/6','2/2/5/5','2/2/5/5','1/6/13/13','10/1/13/6','2/2/5/5'],
+   tall:['2/2/5/5','8/1/11/7','2/2/5/5','2/2/5/5','1/1/8/13','11/1/13/13','2/2/5/5'],
+   hidden:{wide:['clock','prayer','vehicle','apps'],tall:['clock','prayer','vehicle','apps']}
+  }}:{}),
   ...(definitions?.themes?.circuit?{circuit:{...definedGrid('circuit','bar'),
    // Keep the optional legacy grid tool valid. The shared editor uses the full
    // authored frame (including the hidden map and the two extra cards) below.
@@ -144,10 +149,10 @@
  });
  const gridModes=['wide','tall'];
  function cardColors(raw){
-  return Object.fromEntries(referenceSlots.concat('radio').flatMap(id=>typeof raw?.[id]==='string'&&/^#[0-9a-f]{6}$/i.test(raw[id])?[[id,raw[id].toLowerCase()]]:[]));
+  return Object.fromEntries(boardSlots.flatMap(id=>typeof raw?.[id]==='string'&&/^#[0-9a-f]{6}$/i.test(raw[id])?[[id,raw[id].toLowerCase()]]:[]));
  }
  function boardShapes(raw){
-  return Object.fromEntries(boardSlots.flatMap(id=>raw?.[id]!=='theme'&&definitions?.cards?.[id]?.variants.includes(raw?.[id])?[[id,raw[id]]]:[]));
+  return Object.fromEntries(boardSlots.flatMap(id=>definitions?.cards?.[id]?.variants.includes(raw?.[id])?[[id,raw[id]]]:[]));
  }
  function hiddenSlots(value){
   return Array.isArray(value)?referenceSlots.filter(id=>id!=='map'&&value.includes(id)):[];
@@ -548,7 +553,8 @@
   };
   function renderCircuitSpeed(){
    const appearance=root.TablohAppearanceRuntime?.current('autohome')?.appearance;
-   const gauge=appearance?.theme==='circuit'?appearance.gauge:'theme';
+   const gauge=['circuit','masar'].includes(appearance?.theme)||speedCard.dataset.themeBoardShape==='masar'?appearance?.gauge||'theme':'theme';
+   root.TablohMasarWidget?.speed(speedCard,speedCard.dataset.themeBoardShape==='masar'&&gauge==='theme');
    if((speedCard.dataset.circuitGauge||'theme')===gauge)return;
    speedFace?.destroy();speedFace=null;
    delete speedCard.dataset.circuitGauge;
@@ -575,6 +581,7 @@
    referenceSource.textContent=live?reading.source.toUpperCase():t('مفيش قراءة حديثة','No recent reading');
    speedValue.textContent=referenceValue.textContent;speedSource.textContent=referenceSource.textContent;
    currentSpeed=live?reading.kmh:null;speedFace?.setSpeed(currentSpeed);
+   root.TablohMasarWidget?.updateSpeed(speedCard,currentSpeed,live?reading.source:null);
    if(live)speedExpiry=root.setTimeout(paintReferenceSpeed,2600);
   }
   root.addEventListener('tabloh-speed',e=>paintReferenceSpeed(e.detail));
@@ -792,7 +799,7 @@
   discard.onclick=closeGrid;gridDialog.addEventListener('cancel',e=>{e.preventDefault();closeGrid()});
   confirm.onclick=()=>{if(!safe()||!gridDraft||gridDraft.theme!==activeIdentity())return;const {theme,wide,tall,tones,hidden}=gridDraft,next={...savedGrids,[theme]:{wide,tall,tones,hidden,variants:savedGrids[theme]?.variants,extras:savedGrids[theme]?.extras,templates:savedGrids[theme]?.templates,widgets:savedGrids[theme]?.widgets}};try{root.localStorage.setItem(gridKey,JSON.stringify(next));savedGrids=next;closeGrid();status.textContent=t('اتحفظ ترتيب الرأسي والأفقي.','Portrait and landscape layouts saved.')}catch{gridStatus.textContent=t('تعذّر الحفظ','Could not save')}};
   gridDialog.addEventListener('close',()=>{if(gridDraft)closeGrid()});
-  gridEntry.onclick=()=>{const theme=activeIdentity();if(!safe()||activeLayout()!=='carmate'||!Object.hasOwn(originalGrids,theme))return;gridMode=root.matchMedia('(orientation: landscape)').matches?'wide':'tall';chosen='clock';gridDraft={theme,hidden:Object.fromEntries(gridModes.map(mode=>[mode,hiddenSlots(savedGrids[theme]?.hidden?.[mode]??startingHidden(theme,mode))])),tones:Object.fromEntries(gridModes.map(mode=>[mode,cardColors(savedGrids[theme]?.tones?.[mode])])),...Object.fromEntries(gridModes.map(mode=>[mode,identityGrid(theme,mode,savedGrids[theme]?.[mode],savedGrids[theme]?.hidden?.[mode])]))};renderGrid();gridDialog.showModal()};
+  gridEntry.onclick=()=>{const theme=activeIdentity();if(!safe()||activeLayout()!=='carmate'||theme==='masar'||!Object.hasOwn(originalGrids,theme))return;gridMode=root.matchMedia('(orientation: landscape)').matches?'wide':'tall';chosen='clock';gridDraft={theme,hidden:Object.fromEntries(gridModes.map(mode=>[mode,hiddenSlots(savedGrids[theme]?.hidden?.[mode]??startingHidden(theme,mode))])),tones:Object.fromEntries(gridModes.map(mode=>[mode,cardColors(savedGrids[theme]?.tones?.[mode])])),...Object.fromEntries(gridModes.map(mode=>[mode,identityGrid(theme,mode,savedGrids[theme]?.[mode],savedGrids[theme]?.hidden?.[mode])]))};renderGrid();gridDialog.showModal()};
   function setCardTone(node,color){
    node.toggleAttribute('data-custom-card-tone',!!color);
    if(color)node.style.setProperty('--custom-card-tone',color);else node.style.removeProperty('--custom-card-tone');
@@ -806,11 +813,13 @@
    return safe()&&!gridDialog.open&&!!definitions?.themes?.[scope?.theme]?.surfaces?.autohome&&activeIdentity()===scope.theme&&
     activeLayout()==='carmate'&&orientationNow()===scope.mode;
   }
-  function circuitFrame(mode){
-   const preset=definitions.themes.circuit.surfaces.autohome.presets[mode==='wide'?'landscape':'portrait'];
-   const ids=definitions.themes.circuit.surfaces.autohome.cards.map(c=>c.id);
+  function authoredHomeFrame(theme,mode){
+   const surface=definitions.themes[theme].surfaces.autohome;
+   const preset=surface.presets[mode==='wide'?'landscape':'portrait'];
+   const ids=surface.cards.map(c=>c.id);
+   const variants=Object.fromEntries(surface.cards.filter(c=>c.variant!=='theme').map(c=>[c.id,c.variant]));
    return {cells:boardSlots.map(id=>preset.cells[ids.indexOf(id)]||defaultCell(id)),
-    hidden:[...preset.hidden,...boardSlots.filter(id=>!ids.includes(id))],tones:{},variants:{},spaces:[]};
+    hidden:[...preset.hidden,...boardSlots.filter(id=>!ids.includes(id))],tones:{},variants,spaces:[]};
   }
   function boardRecord(theme){
    const stored=savedGrids[theme];
@@ -820,7 +829,7 @@
    const record={theme,hidden,tones,variants,extras:{},templates:{...stored?.templates},widgets:{...stored?.widgets},...Object.fromEntries(gridModes.map(mode=>[mode,identityGrid(theme,mode,stored?.[mode],hidden[mode])]))};
    for(const mode of gridModes){
     // The reference exposes maps from the dock; users can still add a map card.
-    if(theme==='circuit'&&!stored?.[mode]&&!record.templates[mode])record.templates[mode]=circuitFrame(mode);
+    if(['circuit','masar'].includes(theme)&&!stored?.[mode]&&!record.templates[mode])record.templates[mode]=authoredHomeFrame(theme,mode);
     record.extras[mode]=safeExtras(stored?.extras?.[mode]??originalGrids[theme]?.extras?.[mode]);
     if(!validBoardFrame(fullFrame(record,mode),mode))record.extras[mode]={};
    }
@@ -837,7 +846,8 @@
    return !!frame&&Array.isArray(frame.hidden)&&frame.hidden.every(id=>(template||id!=='map')&&boardSlots.includes(id))&&
     validGrid(frame.cells,mode,frame.hidden,boardSlots,template)&&root.TablohThemeBoard?.validSpaces(frame,boardSlots)===true&&
     nativeWidgetSlots.every(id=>frame.hidden.includes(id)||!!cleanWidgets(frame.widgets)[id])&&
-    Object.keys(frame.tones||{}).every(id=>Object.hasOwn(cardColors(frame.tones),id));
+    Object.keys(frame.tones||{}).every(id=>Object.hasOwn(cardColors(frame.tones),id))&&
+    Object.keys(frame.variants||{}).every(id=>Object.hasOwn(boardShapes(frame.variants),id));
   }
   const mountedExtras=new Map();
   function syncExtras(extras,widgets,variants,tones){
@@ -854,10 +864,9 @@
     }
     const decorate=node=>{
      if(id==='maquette')root.TablohMaquetteWidget?.render(node,variants?.[id]);
-     if(id==='radio'){
-      node.dataset.themeBoardShape=variants?.[id]||'theme';
-      setCardTone(node,tones?.[id]);
-     }
+     node.dataset.themeBoardShape=variants?.[id]||'theme';
+     setCardTone(node,tones?.[id]);
+     if(id==='speed')renderCircuitSpeed();
     };
     if(existing){existing.node.style.setProperty('--home-extra-area',area);if(data)root.TablohAndroidWidgets.configureTile(existing.node,data);decorate(existing.node);continue;}
     const node=id==='speed'?speedCard:id==='trip'?stage.querySelector('.precision-trip'):
@@ -902,11 +911,12 @@
     const scope={theme:activeIdentity(),mode:orientationNow()};
     if(!boardReady(scope))return null;
     const info=boardRecord(scope.theme);
-    return {scope,slots:[...boardSlots],frame:fullFrame(info,scope.mode),protected:scope.theme==='circuit'?[]:['map'],templateProtected:[]};
+    return {scope,slots:[...boardSlots],frame:fullFrame(info,scope.mode),protected:['circuit','masar'].includes(scope.theme)?[]:['map'],templateProtected:[]};
    },
    node(id){return (cardSelectors[id]?[...stage.querySelectorAll(cardSelectors[id])]:[mountedExtras.get(id)?.node]).find(node=>node&&!node.hidden&&node.getClientRects().length)},
    valid(frame){return validBoardFrame(frame,orientationNow());},
    preview:boardPreview,
+   defaults(scope){return boardReady(scope)&&scope.theme==='masar'?authoredHomeFrame('masar',scope.mode):null;},
    save(frame,scope){
     if(!boardPreview(frame,scope))return false;
     const {theme,wide,tall,tones,hidden,variants,extras,templates,widgets}=boardDraft;
@@ -921,17 +931,19 @@
    const original=id==='carmate'&&Object.hasOwn(originalGrids,theme)?originalGrids[theme]:null;
    const layout=original||(id==='carmate'&&Object.hasOwn(referenceLayouts,theme)?referenceLayouts[theme]:null);
    stage.toggleAttribute('data-cm-grid',!!layout);
-   stage.toggleAttribute('data-cm-paper',!!layout&&appearance.background==='none'&&appearance.performance!=='performance');
+   stage.toggleAttribute('data-cm-paper',!!layout&&theme!=='masar'&&appearance.background==='none'&&appearance.performance!=='performance');
    const meter=original?.meter||(layout?referenceMeter(theme):null);
    if(meter)vehicleSpeed.dataset.referenceMeter=meter;
    else delete vehicleSpeed.dataset.referenceMeter;
    const liveMode=root.matchMedia('(orientation: landscape)').matches?'wide':'tall';
    const selected=boardDraft?.theme===theme?boardDraft:gridDraft?.theme===theme?gridDraft:savedGrids[theme];
-   const tones=original&&selected?.tones?.[liveMode];
-   const variants=original&&selected?.variants?.[liveMode];
+
    const definition=definitions?.themes?.[theme]?.surfaces?.autohome,defaults=definition?.cards;
    const record=original&&definition?(boardDraft?.theme===theme?boardDraft:boardRecord(theme)):null;
    const activeTemplate=record?.templates?.[liveMode];
+   const tones=activeTemplate?.tones||(original&&selected?.tones?.[liveMode]);
+   const variants=activeTemplate?.variants||(original&&selected?.variants?.[liveMode]);
+   stage.toggleAttribute('data-masar-board',theme==='masar'&&!!record);
    stage.toggleAttribute('data-circuit-reference',theme==='circuit'&&!!record&&!boardDraft&&!gridDraft&&!selected?.[liveMode]&&!selected?.templates?.[liveMode]);
    const validExtras=activeTemplate?Object.fromEntries(extraSlots.flatMap((id,i)=>activeTemplate.hidden.includes(id)?[]:[[id,activeTemplate.cells[referenceSlots.length+i]]])):record?.extras?.[liveMode]||{};
    syncExtras(validExtras,cleanWidgets(activeTemplate?.widgets||record?.widgets?.[liveMode],activeTemplate?.hidden),
@@ -944,7 +956,7 @@
    }
   }
   function apply(id){
-   gridEntry.hidden=id!=='carmate'||!Object.hasOwn(originalGrids,activeIdentity());
+   gridEntry.hidden=id!=='carmate'||activeIdentity()==='masar'||!Object.hasOwn(originalGrids,activeIdentity());
    paintReferenceGrid(id);
    if(id==='original')delete body.dataset.proHomeLayout;else body.dataset.proHomeLayout=id;
    if((id==='smart'||id==='carmate')&&mini)body.dataset.proHomeMiniMap='true';else delete body.dataset.proHomeMiniMap;
@@ -1035,4 +1047,3 @@
  doc.addEventListener('tabloh-cockpit-ready',init);
  if(doc.readyState==='loading')doc.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })(typeof window==='undefined'?globalThis:window);
-

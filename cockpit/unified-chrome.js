@@ -1,6 +1,12 @@
 /* Shared Drive Mode / AutoHome chrome. Theme, routing and accessory state remain independent. */
 (function(root){'use strict';
 const positions=['bottom','right','left','compact','hidden'];
+const masarDefault=Object.freeze(['map','phone','music','radio','apps']);
+function normalizeMasarDock(raw){
+ const order=[...new Set((Array.isArray(raw?.order)?raw.order:[]).filter(id=>masarDefault.includes(id)))];
+ return {order:[...order,...masarDefault.filter(id=>!order.includes(id))],
+  hidden:[...new Set((Array.isArray(raw?.hidden)?raw.hidden:[]).filter(id=>masarDefault.includes(id)))]};
+}
 const key=mode=>'3al-tabloh:unified-dock:v1:'+mode;
 const validPackage=x=>typeof x==='string'&&x.length<=180&&/^[\w]+(?:\.[\w]+)+$/.test(x)&&!['com.altabloh.app','com.altabloh.app.qa'].includes(x);
 function apps(raw,max=2000){
@@ -23,7 +29,7 @@ function connectionIcon(state){
  if(state==='cellular'||state==='cellularNoInternet')return 'cellular';
  return 'internet';
 }
-if(typeof module==='object'&&module.exports)module.exports={key,normalize,validPackage,mergeLegacyFavorites,connectionIcon};
+if(typeof module==='object'&&module.exports)module.exports={key,normalize,validPackage,mergeLegacyFavorites,connectionIcon,normalizeMasarDock};
 const d=root.document;if(!d)return;
 const icons={
  settings:'M4 6h16M4 12h16M4 18h16M8 4v4m8 2v4m-6 2v4',
@@ -39,6 +45,7 @@ const icons={
  music:'M9 18V5l11-2v13M9 8l11-2M9 18a3 2 0 1 1-6 0 3 2 0 1 1 6 0Zm11-2a3 2 0 1 1-6 0 3 2 0 1 1 6 0Z',
  phone:'M6 3h4l2 5-2 2c1 3 3 4 5 5l2-2 5 2v4c0 2-2 3-3 3C10 21 3 14 3 7c0-2 1-4 3-4Z',
  map:'M2 6l7-3 6 3 7-3v15l-7 3-6-3-7 3Zm7-3v15m6-12v15',
+ radio:'M5 8l13-5M3 8h18v12H3zM12 12h6m-6 4h4M8 14a2 2 0 1 0-4 0 2 2 0 0 0 4 0Z',
  add:'M12 5v14M5 12h14'
 };
 function init(){
@@ -94,11 +101,22 @@ function init(){
   else if(!root.TablohProHomeAppearance?.editCards?.())tell(t('ترتيب الكروت مش متاح في التوزيع ده.','Card editing is unavailable in this layout.'));
  });
  const isCircuit=()=>d.body.dataset.p7Theme==='circuit';
+ const isMasar=()=>!drive&&d.body.dataset.p7Theme==='masar';
+ const wideMasar=root.matchMedia('(orientation:landscape)');
+ const masarKey=()=>key('autohome')+':masar:'+(wideMasar.matches?'wide':'tall');
+ const masarDock=()=>{try{return normalizeMasarDock(JSON.parse(root.localStorage.getItem(masarKey())||'null'))}catch{return normalizeMasarDock(null)}};
+ function changeMasarDock(next){
+  if(!parked()||!isMasar())return;
+  try{root.localStorage.setItem(masarKey(),JSON.stringify(normalizeMasarDock(next)));render();renderPicker()}catch{tell(t('تعذّر حفظ الشريط.','Could not save dock.'))}
+ }
  const spacer=make('span');spacer.className='unified-status-spacer';
  const circuitTitle=make('span');circuitTitle.className='circuit-status-title';
  circuitTitle.append(make('strong',drive?t('الحلبة','The Circuit'):t('ع التابلوه','3al Tabloh')),make('em',drive?'Drive':t('الحلبة','The Circuit')));
  circuitTitle.dir=drive?'ltr':(d.documentElement.lang==='en'?'ltr':'rtl');
  spacer.append(circuitTitle);
+ const masarTitle=make('span');masarTitle.className='masar-status-title';
+ masarTitle.append(make('strong',t('ع التابلوه','3al Tabloh')),make('small','AUTOHOME'));
+ spacer.append(masarTitle);
  const clockHint=t('الساعة، اضغط مطولًا لإعدادات الوقت','Clock, hold for time settings');
  const clock=button('clock',clockHint,()=>{});
  let hold=null;
@@ -189,6 +207,19 @@ function init(){
    if(allowed(state.music))void launch(state.music,e.currentTarget);else openPanel('localMediaPanel',e.currentTarget)
   });rail.append(music);if(allowed(state.music))iconApp(music,{packageName:state.music});
   longPress(music,()=>void openEditor('music'));
+  if(isMasar()){
+   const phone=button('phone',t('الهاتف','Phone'),()=>{if(parked())main.querySelector('.auto-home-actions [data-auto-action=phone]')?.click()});
+   const map=button('map',t('الخرائط','Maps'),e=>{if(safety())d.dispatchEvent(new CustomEvent('tabloh-open-navigation-map',{detail:{trigger:e.currentTarget}}));});
+   const radio=button('radio',t('الراديو','Radio'),()=>{if(parked())root.TablohRadio?.board?.open?.()});
+   const built={map,phone,music,radio,apps:all},labels={map:t('الخرائط','Maps'),phone:t('الهاتف','Phone'),music:t('الموسيقى','Music'),radio:t('الراديو','Radio'),apps:t('التطبيقات','Apps')};
+   const {order,hidden}=masarDock();rail.replaceChildren();
+   for(const id of order){
+    if(hidden.includes(id))continue;
+    if(state.position==='bottom')built[id].append(make('span',labels[id]));
+    rail.append(built[id]);
+   }
+   if(!state.apps.length){syncSafety();return;}
+  }
   if(!drive&&isCircuit()&&state.position==='bottom'){
    const phone=button('phone',t('الهاتف','Phone'),()=>{if(parked())main.querySelector('.auto-home-actions [data-auto-action=phone]')?.click()});
    const map=button('map',t('الخرائط','Maps'),e=>{if(!safety())return;
@@ -225,6 +256,19 @@ function init(){
    positions.forEach((p,i)=>{const b=action(picker,names[i],()=>{persist({...state,position:p});renderPicker()});b.setAttribute('aria-pressed',String(p===state.position))});
    action(picker,t('المشغّل الافتراضي','Default music player'),()=>void openEditor('music'));
    action(picker,t('إضافة تطبيق','Add app'),()=>void openEditor('add'));
+   if(isMasar()){
+    const current=masarDock(),labels={map:t('الخرائط','Maps'),phone:t('الهاتف','Phone'),music:t('الموسيقى','Music'),radio:t('الراديو','Radio'),apps:t('التطبيقات','Apps')};
+    picker.append(make('p',t('اختصارات مسار للاتجاه الحالي','Masar shortcuts for this orientation')));
+    action(picker,t('استعادة اختصارات الاتجاه','Reset shortcuts for this orientation'),()=>changeMasarDock(null));
+    current.order.forEach((id,index)=>{
+     const row=make('div');row.className='unified-dock-app-row';row.append(make('span',labels[id]));
+     const moveBy=step=>{const order=current.order.slice(),to=index+step;if(to<0||to>=order.length)return;[order[index],order[to]]=[order[to],order[index]];changeMasarDock({...current,order});};
+     action(row,t('لأعلى','Move up'),()=>moveBy(-1)).disabled=index===0;
+     action(row,t('لأسفل','Move down'),()=>moveBy(1)).disabled=index===current.order.length-1;
+     action(row,current.hidden.includes(id)?t('إظهار','Show'):t('إخفاء','Hide'),()=>changeMasarDock({...current,hidden:current.hidden.includes(id)?current.hidden.filter(x=>x!==id):[...current.hidden,id]}));
+     list.append(row);
+    });
+   }
    state.apps.forEach((app,index)=>{
     const row=make('div');row.className='unified-dock-app-row';row.append(make('span',app.label));
     const up=action(row,t('لأعلى','Move up'),()=>move(index,index-1));up.disabled=index===0;
@@ -273,7 +317,7 @@ function init(){
  function syncSafety(){
   const can=parked();edit.disabled=customize.disabled=!can;sleep.disabled=!safety()||root.TablohCockpitStandby?.canOpen()!==true;
   for(const b of [wifi,bt,gps])b.disabled=!can;
-  const dial=rail.querySelector('[data-chrome-action=phone]');if(dial)dial.disabled=!can;
+  for(const control of rail.querySelectorAll('[data-chrome-action=phone],[data-chrome-action=radio]'))control.disabled=!can;
   const add=rail.querySelector('[data-chrome-action="add"]');if(add)add.disabled=!can;
   for(const b of rail.querySelectorAll('[draggable]'))b.draggable=can;
   if(!can&&dialog.open)dialog.close();
@@ -307,6 +351,7 @@ function init(){
  });
  sleep.disabled=true;signal(wifi,'unknown',t('الإنترنت','Internet'));
  d.addEventListener('tabloh-p7-appearance-changed',render);
+ wideMasar.addEventListener?.('change',()=>{if(isMasar())render()});
  d.body.dataset.unifiedChrome='true';render();tick();void refresh();d.dispatchEvent(new Event('tabloh-unified-dock-changed'));
  const clockPoll=setInterval(tick,1000);
  const poll=setInterval(()=>{void refresh();syncSafety()},6000);

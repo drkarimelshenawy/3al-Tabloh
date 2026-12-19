@@ -3,13 +3,14 @@
 'use strict';
 const item=(ar,en,modes)=>Object.freeze({ar,en,modes:Object.freeze(modes),variants:Object.freeze(['theme','soft','square'])});
 const both=['autohome','drive'];
+const variantItem=(ar,en)=>Object.freeze({...item(ar,en,both),variants:Object.freeze(['theme','soft','square','masar'])});
 const cards=Object.freeze({
- map:item('الخريطة','Map',both),speed:item('عداد السرعة','Speedometer',both),
- trip:item('الرحلة','Trip',both),obd:item('الفحص','Vehicle readings',both),
- media:item('الموسيقى','Music',both),radio:item('الراديو','Radio',both),
+ map:item('الخريطة','Map',both),speed:variantItem('عداد السرعة','Speedometer'),
+ trip:variantItem('الرحلة','Trip'),obd:item('الفحص','Vehicle readings',both),
+ media:variantItem('الموسيقى','Music'),radio:item('الراديو','Radio',both),
  maquette:Object.freeze({ar:'ماكيت العربية',en:'Car model',modes:Object.freeze(both),
-  variants:(root.TablohMaquetteWidget||(typeof module==='object'&&module.exports?require('./maquette-widget.js'):null))?.variants||['theme']}),
- prayer:item('الصلاة','Prayer',both),weather:item('الطقس','Weather',both),
+  variants:(root.TablohMaquetteWidget||(typeof module==='object'&&module.exports?require('./maquette-widget.js'):null))?.variants||Object.freeze(['theme','sedan-side'])}),
+ prayer:item('الصلاة','Prayer',both),weather:variantItem('الطقس','Weather'),
  vehicle:item('المركبة','Vehicle',both),clock:item('الساعة','Clock',['autohome']),apps:item('الاختصارات','Shortcuts',['autohome']),
  maintenance:item('الصيانة','Maintenance',both),
  ...Object.fromEntries((root.TablohAndroidWidgets?.ids||[]).map(id=>[id,item('ويدجت تطبيق','App widget',['autohome'])]))
@@ -56,7 +57,7 @@ function define(spec){
    seen.add(c.id);return Object.freeze({id:c.id,variant:c.variant});
   });
   if(!seen.has('map')||mode==='drive'&&!seen.has('speed'))throw new TypeError('Required cockpit card missing');
-  const pins=spec.id==='circuit'&&mode==='autohome'?['speed']:['map','speed'];
+  const pins=['circuit','masar'].includes(spec.id)&&mode==='autohome'?['speed']:['map','speed'];
   const guidance=mode==='drive'&&surface.guidance?Object.freeze({
    portrait:preset(surface.guidance.portrait,options),landscape:preset(surface.guidance.landscape,options)
   }):null;
@@ -133,9 +134,18 @@ const circuit=define({id:'circuit',title:{ar:'الحلبة',en:'The Circuit'},
   landscape:{source:'authored',cells:['1/5/13/13','1/1/13/5',...tail,'2/2/5/5','2/2/5/5','2/2/5/5'],hidden:['trip','obd','media','maintenance','prayer','weather','vehicle']},
   portrait:{source:'authored',cells:['1/1/10/13','10/1/13/13',...tail,'2/2/5/5','2/2/5/5','2/2/5/5'],hidden:['trip','obd','media','maintenance','prayer','weather','vehicle']}
  }}}});
+const masar=define({id:'masar',title:{ar:'مسار · جرافيت ونحاس',en:'Masar · Graphite and Copper'},
+ background:{kind:'gradient',provider:'appearance-runtime',stylesheet:'cockpit/masar-autohome.css',asset:'cockpit/masar-road.svg'},
+ surfaces:{autohome:{layout:'carmate',cards:[
+  ...refs('clock'),{id:'weather',variant:'masar'},...refs('prayer','vehicle','map'),{id:'media',variant:'masar'},...refs('apps'),
+  {id:'speed',variant:'masar'},{id:'trip',variant:'masar'},{id:'maquette',variant:'sedan-side'}],presets:{
+  landscape:{source:'authored',cells:['2/2/5/5','6/1/10/6','2/2/5/5','2/2/5/5','2/2/5/5','10/1/13/6','2/2/5/5','1/9/6/13','1/1/6/6','6/6/13/13'],hidden:['clock','prayer','vehicle','map','apps']},
+  portrait:{source:'authored',cells:['2/2/5/5','8/1/11/7','2/2/5/5','2/2/5/5','2/2/5/5','11/1/13/13','2/2/5/5','1/5/4/13','8/7/11/13','4/1/8/13'],hidden:['clock','prayer','vehicle','map','apps']}
+ }}}});
 const additional=Object.freeze({autohome:Object.freeze(['speed','trip','obd','maintenance',...(root.TablohAndroidWidgets?.available()?root.TablohAndroidWidgets.ids:[]),'radio','maquette']),drive:Object.freeze(['vehicle','radio','maquette'])});
 function catalogue(surface,mode){
  const base=surface?.cards||[],extras=additional[mode]||[];
+ if(surface===masar.surfaces.autohome)return [...base.filter(c=>!extras.includes(c.id)),...extras.map(id=>base.find(c=>c.id===id)||{id,variant:'theme'})];
  return [...base,...refs(...extras.filter(id=>!base.some(c=>c.id===id)))];
 }
 const layouts=Object.freeze({
@@ -160,7 +170,7 @@ function layoutPlan(id,mode,orientation){
   return {...frame,cells:slots.map(id=>cells.has(id)?cells.get(id):defaultCell(id)),
     hidden:[...new Set([...frame.hidden,...slots.filter(id=>!cells.has(id))])]};
  }
- const api=Object.freeze({cards,define,catalogue,additional,layouts,layoutPlan,migrateFrame,themes:Object.freeze({obsidian,'silver-light':silver,'titanium-metal':titanium,crystal,'egyptian-gt':egyptian,sirocco,circuit})});
+ const api=Object.freeze({cards,define,catalogue,additional,layouts,layoutPlan,migrateFrame,themes:Object.freeze({obsidian,'silver-light':silver,'titanium-metal':titanium,crystal,'egyptian-gt':egyptian,sirocco,circuit,masar})});
 if(typeof module==='object'&&module.exports)module.exports=api;
 if(root.document)root.TablohThemeDefinitions=api;
 })(globalThis);

@@ -135,12 +135,17 @@
   if(!node)return;
   const before=painted.get(node);
   if(before&&before.surface===surface&&before.result===result)return;
-  if(!result){vehicleArt(node,null,null);for(const key of ['p7Surface','p7Theme','p7Mode','p7Face','p7Motion','p7Clock','p7WallpaperPhoto','p7CardShape','p7Background'])delete node.dataset[key];for(const k of vars)node.style.removeProperty('--p7-'+k);painted.set(node,{surface,result});return}
+  if(!result){vehicleArt(node,null,null);for(const key of ['p7Surface','p7Theme','p7Mode','p7Face','p7Motion','p7Clock','p7WallpaperPhoto','p7CardShape','p7Background','masarRoad','masarHeader'])delete node.dataset[key];for(const k of vars)node.style.removeProperty('--p7-'+k);painted.set(node,{surface,result});return}
   const t=result.tokens,p=result.appearance;
   vehicleArt(node,p,t);
   node.dataset.p7Surface=surface;node.dataset.p7Theme=t.theme;node.dataset.p7Mode=t.mode;
   node.dataset.p7Face=p.gauge==='theme'?C.themes[p.theme].face:p.gauge;
   node.dataset.p7Clock=p.clock;node.dataset.p7Background=p.background;
+  if(t.theme==='masar'&&surface==='autohome'){
+   node.dataset.masarRoad=String(p.masarRoad!==false);
+   node.dataset.masarHeader=p.masarHeader||'full';
+  }else {delete node.dataset.masarRoad;delete node.dataset.masarHeader;}
+
   if(p.cardShape)node.dataset.p7CardShape=p.cardShape;else delete node.dataset.p7CardShape;node.dataset.p7Motion=String(t.motion);
   if(p.background==='personal')node.dataset.p7WallpaperPhoto='true';else delete node.dataset.p7WallpaperPhoto;
   const rgb=t.accent.slice(1).match(/../g).map(s=>parseInt(s,16)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);
@@ -154,7 +159,7 @@
   const radius=p.cardShape==='crisp'?8:p.cardShape==='round'?26:t.radius;
   const uiFont=Object.hasOwn(fonts,p.textFont)?fonts[p.textFont]:'inherit';
   const uiText=p.textScale==='compact'?'.94':p.textScale==='large'?'1.12':'1';
-  const values={'gauge-art':assetBase&&face?'url("'+assetBase+'gauge-frames/'+face+'.webp")':'none','clock-art':assetBase&&clock?'url("'+assetBase+'clock-faces/'+clock+'.webp")':'none',bg:t.background,surface:t.surface,ink,muted:t.muted,accent:t.accent,edge:`color-mix(in srgb,${t.muted} 42%,${t.surface})`,'button-ink':luminance>.179?'#000':'#fff',radius:radius+'px','ui-font':uiFont,'ui-text':uiText,motion:t.motion+'ms',...artwork(result)};
+  const values={'gauge-art':assetBase&&face?'url("'+assetBase+'gauge-frames/'+face+'.webp")':'none','clock-art':assetBase&&clock?'url("'+assetBase+'clock-faces/'+clock+'.webp")':'none',bg:p.masarBackdrop||t.background,surface:t.surface,ink,muted:t.muted,accent:t.accent,edge:`color-mix(in srgb,${t.muted} 42%,${t.surface})`,'button-ink':luminance>.179?'#000':'#fff',radius:radius+'px','ui-font':uiFont,'ui-text':uiText,motion:t.motion+'ms',...artwork(result)};
   for(const [k,v] of Object.entries(values))node.style.setProperty('--p7-'+k,v);
   painted.set(node,{surface,result});
  }

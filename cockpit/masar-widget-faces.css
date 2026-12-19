@@ -1,0 +1,54 @@
+/* Masar visual skin for the existing speed and cutout widgets. No added box around the vehicle. */
+body[data-runtime=autohome][data-p7-theme=masar] #cockpit .auto-stage>.maquette-widget> :is(img,svg){
+ filter:drop-shadow(0 clamp(4px,2vmin,17px) clamp(4px,2.7vmin,21px) #001216d9) saturate(.84) contrast(1.04);
+}
+body.sovereign-ui.precision-ui[data-runtime=autohome] #cockpit#cockpit>.auto-stage[data-cm-grid]>.auto-board-speed[data-masar-speed]{
+ container-type:size;
+ grid-template:minmax(0,auto) minmax(0,auto) minmax(0,auto) minmax(0,auto) / minmax(0,1fr) max-content!important;
+ align-content:center!important;align-items:baseline;justify-items:end;justify-content:stretch;
+ gap:3px clamp(4px,1vmin,8px);direction:ltr;
+ padding:clamp(3px,3.2%,16px)!important;color:#fff3e7;overflow:hidden;line-height:1.1;
+ background:linear-gradient(142deg,#27262a,#171f2b 57%,#172c2d)!important;
+ border:1px solid #78879065!important;box-shadow:inset 0 1px #b9d4e216;
+}
+body.sovereign-ui.precision-ui[data-runtime=autohome][data-p7-theme=masar] #cockpit#cockpit>.auto-stage[data-cm-grid]>.auto-board-speed[data-masar-speed]{
+ background:transparent!important;border:0!important;box-shadow:none!important;
+}
+body.sovereign-ui.precision-ui[data-runtime=autohome] #cockpit#cockpit>.auto-stage[data-cm-grid]>.auto-board-speed[data-masar-speed]::before,
+body.sovereign-ui.precision-ui[data-runtime=autohome] #cockpit#cockpit>.auto-stage[data-cm-grid]>.auto-board-speed[data-masar-speed]::after{
+ display:none!important;content:none!important;
+}
+body[data-runtime=autohome] #cockpit.automotive .auto-stage>.auto-board-speed[data-masar-speed]>b{
+ display:block;grid-column:1/-1;grid-row:1;font-weight:650;color:#d3c6bd;
+ font-size:min(1rem,9cqb,12cqi);white-space:nowrap;
+}
+body[data-runtime=autohome] #cockpit.automotive .auto-stage>.auto-board-speed[data-masar-speed]>strong{
+ grid-column:1;grid-row:2;font:750 min(7.2rem,43cqb,28cqi)/.94 system-ui,Arial,sans-serif;letter-spacing:-.065em;
+ font-variant-numeric:tabular-nums;color:#fff3e7;text-shadow:0 0 32px #f2a57a35;
+}
+body[data-runtime=autohome] #cockpit.automotive .auto-stage>.auto-board-speed[data-masar-speed]>small:first-of-type{
+ grid-column:2;grid-row:2;color:#d2c8c6;font-size:min(1.06rem,11cqb,13cqi);white-space:nowrap;
+}
+body[data-runtime=autohome] #cockpit.automotive .auto-stage>.auto-board-speed[data-masar-speed]>small:last-of-type{
+ grid-column:1/-1;grid-row:4;min-inline-size:0;max-inline-size:100%;
+ font-size:min(.84rem,10cqb,10cqi);color:#c4bbc0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+html[lang^=ar] .auto-board-speed[data-masar-speed]>:is(b,small){direction:rtl}
+body[data-runtime=autohome] #cockpit.automotive .auto-stage>.auto-board-speed[data-masar-speed][data-masar-source]>small:last-of-type{color:#b8ddd8}
+.auto-board-speed[data-masar-speed][data-masar-source]>small:last-of-type::before{
+ content:'';display:inline-block;inline-size:clamp(3px,4cqb,6px);aspect-ratio:1;
+ background:#8ee5bf;border-radius:50%;margin-inline-end:.36em;vertical-align:.09em;
+}
+.masar-speed-scale{
+ --masar-speed-fill:0%;grid-column:1/-1;grid-row:3;display:block;position:relative;direction:ltr;
+ inline-size:min(10.4rem,94cqi);block-size:clamp(3px,5cqb,8px);margin-block:clamp(1px,.85cqb,5px);
+ background:repeating-linear-gradient(90deg,#8c9ea07a 0% 6%,transparent 6% 8.4%);
+}
+.masar-speed-scale::before{
+ content:'';position:absolute;inset:0;
+ clip-path:inset(0 calc(100% - var(--masar-speed-fill)) 0 0);
+ background:repeating-linear-gradient(90deg,#ff9d63 0% 6%,transparent 6% 8.4%);
+}
+@container (max-height:80px){
+ body[data-runtime=autohome] #cockpit.automotive .auto-stage>.auto-board-speed[data-masar-speed]>b{display:none}
+}

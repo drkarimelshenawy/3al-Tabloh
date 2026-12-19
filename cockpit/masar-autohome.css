@@ -1,0 +1,85 @@
+/* AutoHome only. Decoration occupies grid tracks but is not an interactive widget. */
+.masar-status-title{display:none}
+body.sovereign-ui.precision-ui[data-runtime=autohome][data-p7-theme=masar] #cockpit#cockpit{
+ background:var(--p7-bg,#0a1018)!important;
+ row-gap:clamp(4px,1.45vmin,16px)!important;
+}
+body.sovereign-ui.precision-ui[data-runtime=autohome][data-p7-theme=masar][data-p7-background=none] #cockpit#cockpit{
+ background:radial-gradient(ellipse at 73% 0,color-mix(in srgb,var(--p7-accent,#ff9965) 9%,transparent),transparent 52%),
+ radial-gradient(ellipse at 8% 100%,#19333255,transparent 58%),var(--p7-bg,#0a1018)!important;
+}
+body.sovereign-ui.precision-ui[data-runtime=autohome][data-p7-theme=masar]:is([data-p7-background=personal],[data-p7-background=gradient],[data-p7-background=road],[data-p7-background=horizon],[data-p7-background=mountain],[data-p7-background=grid],[data-p7-background=ambient]) #cockpit#cockpit{
+ background:linear-gradient(color-mix(in srgb,var(--p7-bg) calc(var(--p7-dim,.77) * 100%),transparent),color-mix(in srgb,var(--p7-bg) calc(var(--p7-dim,.77) * 100%),transparent)),var(--p7-wall) center/cover no-repeat,var(--p7-bg)!important;
+}
+body.sovereign-ui.precision-ui[data-runtime=autohome][data-p7-theme=masar][data-p7-background=carbon] #cockpit#cockpit{
+ background:repeating-linear-gradient(135deg,#7888991a 0 1px,transparent 1px 6px),var(--p7-bg)!important;
+}
+body.sovereign-ui.precision-ui[data-runtime=autohome][data-p7-theme=masar] #cockpit#cockpit>.auto-stage[data-masar-board]{
+ --masar-hero:radial-gradient(ellipse at 19% 76%,#304c4f,transparent 66%),radial-gradient(ellipse at 82% 12%,#3d302b99,transparent 57%),linear-gradient(140deg,#171f2b,#121b24 68%,#132b2d);
+ --masar-road:url("masar-road.svg");--masar-hero-area:1/6/13/13;
+ isolation:isolate;position:relative!important;flex:1 1 0;min-block-size:0!important;
+ grid-template-columns:repeat(5,minmax(0,.91fr)) repeat(7,minmax(0,1.065fr))!important;
+ grid-template-rows:repeat(12,minmax(0,1fr))!important;
+ gap:clamp(2px,.85vmin,8px)!important;
+}
+body.sovereign-ui.precision-ui[data-runtime=autohome][data-p7-theme=masar] #cockpit#cockpit>.auto-stage[data-masar-board]::before{
+ content:""!important;display:block!important;position:relative!important;inset:auto!important;z-index:-1;
+ grid-area:var(--masar-hero-area);pointer-events:none;border:1px solid #78879058;border-radius:calc(var(--p7-radius,22px) + 4px);
+ background:var(--masar-road) bottom center/100% 75% no-repeat,
+ repeating-linear-gradient(140deg,#cee5f004 0 1px,transparent 1px 9px),var(--masar-hero)!important;
+ box-shadow:inset 0 1px #c9dee626,0 12px 24px #02060b77;opacity:1!important;transform:none!important;
+}
+body.sovereign-ui.precision-ui[data-runtime=autohome][data-p7-theme=masar]:is([data-masar-road=false],[data-p7-mode=amoled]) #cockpit#cockpit>.auto-stage[data-masar-board]{--masar-road:none}
+body.sovereign-ui.precision-ui[data-runtime=autohome][data-p7-theme=masar][data-p7-mode=amoled] #cockpit#cockpit>.auto-stage[data-masar-board]{--masar-hero:#101010}
+body.sovereign-ui.precision-ui[data-runtime=autohome][data-p7-theme=masar] #cockpit#cockpit>.auto-stage[data-masar-board]::after{display:none!important}
+body[data-runtime=autohome][data-p7-theme=masar] .masar-status-title{display:flex;align-items:baseline;justify-content:flex-end;gap:7px;white-space:nowrap;color:var(--p7-ink)}
+body[data-runtime=autohome][data-p7-theme=masar] .masar-status-title strong{font-size:clamp(.7rem,2.7vmin,1.3rem)}
+body[data-runtime=autohome][data-p7-theme=masar] .masar-status-title small{font:700 max(7px,.67em) system-ui;letter-spacing:.1em;color:var(--p7-accent)}
+body.sovereign-ui.precision-ui[data-runtime=autohome][data-p7-theme=masar] .runtime-bar.auto-status{background:transparent!important;border-color:transparent!important;box-shadow:none!important}
+body[data-runtime=autohome][data-p7-theme=masar] #unifiedStatusBar{color:var(--p7-ink)}
+body[data-runtime=autohome][data-p7-theme=masar] #unifiedStatusBar :is([data-chrome-action=wifi],[data-chrome-action=gps]) svg{color:#8cddd5}
+body[data-runtime=autohome][data-p7-theme=masar][data-masar-header=compact] #unifiedStatusBar :is([data-chrome-action=bluetooth],[data-chrome-action=sleep]){display:none}
+body[data-runtime=autohome][data-p7-theme=masar] #unifiedAppDock{
+ border-color:color-mix(in srgb,var(--p7-ink) 22%,transparent);color:var(--p7-ink);
+ background:linear-gradient(155deg,color-mix(in srgb,var(--p7-surface) 74%,#4a6270),var(--p7-surface));
+}
+body[data-runtime=autohome][data-p7-theme=masar][data-unified-dock=bottom] #unifiedAppDock{
+ direction:rtl;width:100%;min-block-size:0;padding:3px;gap:1px;margin-inline:0;
+}
+body[data-runtime=autohome][data-p7-theme=masar][data-unified-dock=bottom] #unifiedAppDock button{
+ flex:1 1 0;min-width:44px;max-width:none;height:clamp(44px,7.5vmin,63px);
+ display:flex;align-items:center;justify-content:center;gap:6px;color:var(--p7-ink);font-size:clamp(9px,2vmin,16px);
+}
+body[data-runtime=autohome][data-p7-theme=masar] #unifiedAppDock button svg{color:#a6d4d7}
+body[data-runtime=autohome][data-p7-theme=masar] #unifiedAppDock button:is([data-chrome-action=map],[data-chrome-action=radio]) svg{color:var(--p7-accent)}
+body[data-runtime=autohome][data-p7-theme=masar] #unifiedAppDock [data-chrome-action=map]{background:color-mix(in srgb,var(--p7-accent) 24%,var(--p7-surface))}
+body[data-runtime=autohome][data-p7-theme=masar] [data-home-board-extra=maquette][data-custom-card-tone]>:is(img,svg){
+ filter:drop-shadow(0 0 12px var(--custom-card-tone)) drop-shadow(0 8px 12px #06101288);
+}
+body[data-runtime=autohome] .theme-board-widget-styles{font-size:12px;color:inherit;min-width:0}
+body[data-runtime=autohome] .theme-board-widget-styles summary{min-height:24px;cursor:pointer}
+.theme-board-widget-options{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+.theme-board-widget-options select[hidden]{display:none!important}
+.theme-board-widget-options :is(select,input[type=color],button){min-height:36px;max-width:100%}
+.theme-board-widget-options input[type=color]{width:44px;padding:2px}
+.masar-background-label{display:flex;align-items:center;gap:6px}
+@media(orientation:portrait){
+ body.sovereign-ui.precision-ui[data-runtime=autohome][data-p7-theme=masar] #cockpit#cockpit>.auto-stage[data-masar-board]{
+  --masar-hero-area:1/1/8/13;grid-template-columns:repeat(12,minmax(0,1fr))!important;
+ }
+ body[data-runtime=autohome][data-p7-theme=masar][data-unified-dock=bottom] #unifiedAppDock button{flex-direction:column;gap:2px;font-size:clamp(8px,2.6vw,14px)}
+ body[data-runtime=autohome][data-p7-theme=masar] .masar-status-title small{display:none}
+}
+@media(max-width:420px){
+ body[data-runtime=autohome][data-p7-theme=masar] .masar-status-title{display:none}
+}
+/* The selected widget's hue affects its own accent; it does not bleed into the theme. */
+body[data-runtime=autohome] #cockpit#cockpit .auto-board-speed[data-masar-speed][data-custom-card-tone] .masar-speed-scale::before{
+ background:repeating-linear-gradient(90deg,var(--custom-card-tone) 0% 6%,transparent 6% 8.4%);
+}
+body.sovereign-ui.precision-ui[data-runtime=autohome] #cockpit#cockpit>.auto-stage[data-cm-grid]>.auto-media[data-theme-board-shape=masar]>.auto-transport>[data-auto-action=play]{
+ background:var(--p7-accent,#ff9d64)!important;color:var(--p7-button-ink,#19202a)!important;border-radius:50%!important;box-shadow:0 0 16px #e9854f37;
+}
+@media(max-width:500px){
+ body[data-runtime=autohome][data-p7-theme=masar] .masar-status-title{display:none}
+}

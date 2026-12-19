@@ -55,7 +55,7 @@ test('one reusable format can declare a theme for only one mode',()=>{
 test('the five featured definitions follow the existing appearance layouts and home grids',()=>{
  const core=require('../design-studio/core.js');
  const {originalGrids}=require('../cockpit/pro-autohome-layout.js');
- assert.deepEqual(Object.keys(themes).filter(id=>!core.experimental.includes(id)),core.featured);
+ assert.deepEqual(Object.keys(themes).filter(id=>!core.experimental.includes(id)&&!core.autohomeThemes.includes(id)),core.featured);
  for(const id of core.featured){
   const theme=themes[id];
   for(const mode of ['drive','autohome'])assert.equal(theme.surfaces[mode].layout,core.composition(mode,id).layout);
@@ -185,4 +185,25 @@ test('a diagonal resize keeps the free axis instead of snapping all the way back
  const next=drop(frame,['vehicle','trip'],0,'se',2,3,-1,[],valid);
  assert.equal(next.cells[0],'1/1/7/4');
  assert.equal(next.cells[1],frame.cells[1]);
+});
+
+test('Masar is independently optional on AutoHome and keeps each authored orientation valid',()=>{
+ const core=require('../design-studio/core.js');
+ const shelf=require('../cockpit/appearance-shelves.js');
+ const {normalizeMasarDock}=require('../cockpit/unified-chrome.js');
+ const values=new Map(),storage={getItem:key=>values.get(key),setItem:(key,value)=>values.set(key,value)};
+ assert.deepEqual(core.autohomeThemes,['masar']);
+ assert.ok(!core.featured.includes('masar'));
+ assert.equal(themes.masar.surfaces.drive,undefined);
+ assert.equal(core.normalize({surface:'drive',theme:'masar'}).theme,'signature');
+ const home=shelf.defaults('autohome','masar');
+ assert.equal(home.layout,'carmate');assert.equal(home.theme,'masar');
+ assert.throws(()=>shelf.defaults('drive','masar'));
+ const custom={...home,masarRoad:false,masarHeader:'compact',masarBackdrop:'#405060'};
+ assert.ok(shelf.save(storage,custom));assert.deepEqual(shelf.load(storage,'autohome','masar'),custom);
+ assert.equal(core.normalize({...custom,masarBackdrop:'url(evil)'}).masarBackdrop,undefined);
+ const dirs=themes.masar.surfaces.autohome.presets;
+ assert.notDeepEqual(dirs.landscape.cells,dirs.portrait.cells);
+ assert.ok(dirs.landscape.hidden.includes('map')&&dirs.portrait.hidden.includes('vehicle'));
+ assert.deepEqual(normalizeMasarDock({order:['radio','radio','wrong'],hidden:['map','bad']}),{order:['radio','map','phone','music','apps'],hidden:['map']});
 });

@@ -4,8 +4,8 @@
  const C=typeof module==='object'&&module.exports?require('../design-studio/core.js'):root.TablohDesignStudio;
  const key=surface=>'3al-tabloh:appearance-identities:v1:'+surface;
  // Retain archived identity settings and image references when a built-in slot is replaced.
- const shelfThemes=[...C.featured,...(C.experimental||[]),'horizon-touring','neon-pulse','titanium'];
- const eligible=(surface,theme)=>['drive','autohome'].includes(surface)&&shelfThemes.includes(theme);
+ const shelfThemes=[...C.featured,...(C.experimental||[]),...(C.autohomeThemes||[]),'horizon-touring','neon-pulse','titanium'];
+ const eligible=(surface,theme)=>['drive','autohome'].includes(surface)&&shelfThemes.includes(theme)&&(!(C.autohomeThemes||[]).includes(theme)||surface==='autohome');
  function load(storage,surface,theme){
   if(!eligible(surface,theme))return null;
   try{
