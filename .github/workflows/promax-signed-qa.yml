@@ -1,5 +1,5 @@
 name: 3al-Tabloh 1.2.8 signed owner build
-# Owner-approved release APK handoff: build and verify signature without emulator QA.
+# Owner-approved release APK handoff. Preserve the 8 MiB core-assets gate; preflight is retried after optimizing images.
 on:
   push:
     branches: [release/altabloh-128-signed]
