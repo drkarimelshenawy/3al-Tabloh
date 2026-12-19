@@ -63,7 +63,7 @@ def pid():
     return shell("pidof","-s",PKG,check=False)
 def fill(index,value,clear=False):
     root=dump()
-    fields=[n for n in root.iter("node") if n.get("class")=="android.widget.EditText" and n.get("enabled")=="true"]
+    fields=[n for n in root.iter("node") if n.get("class")=="android.widget.EditText" and n.get("enabled")=="true" and n.get("bounds") and (lambda b: len(b)==4 and b[2]>b[0] and b[3]>b[1])(list(map(int,re.findall(r"\d+",n.get("bounds","")))))]
     assert len(fields)>index, "Missing input field"
     b=list(map(int,re.findall(r"\d+",fields[index].get("bounds","")))); tap(b)
     if clear:
@@ -72,6 +72,26 @@ def fill(index,value,clear=False):
     shell("input","text",value)
     shell("input","keyevent","4")
     time.sleep(2)
+def wait_step(number,timeout=35):
+    end=time.monotonic()+timeout
+    while time.monotonic()<end:
+        root=dump()
+        if target(root,[f"Step {number} of 5",f"المرحلة {number} من 5"],contains=True):
+            print("Wizard confirmed step",number,flush=True)
+            capture("wizard-step-"+str(number))
+            return
+        # The heading may be offscreen after keyboard interaction; scroll to top.
+        shell("input","swipe","540","450","540","1500","350")
+        time.sleep(1)
+    raise AssertionError("Wizard did not reach step "+str(number))
+def choose_button(words,timeout=25):
+    end=time.monotonic()+timeout
+    while time.monotonic()<end:
+        root=dump()
+        b=target(root,words,classes=["android.widget.Button"],contains=True)
+        if b: tap(b); return
+        time.sleep(1)
+    raise AssertionError("Catalog button missing: "+str(words))
 def onboard():
     for _ in range(20):
         root=dump()
@@ -88,13 +108,20 @@ def onboard():
         b=target(root,["Continue without an account","المتابعة بدون حساب"],contains=True)
         if b: tap(b); continue
         if target(root,["Add your first vehicle","إضافة مركبتك الأولى"],contains=True):
+            wait_step(1)
             click(["Next","التالي"],contains=True)
+            wait_step(2)
             fill(0,"Toyota")
+            choose_button(["Toyota","تويوتا"])
             click(["Next","التالي"],contains=True)
+            wait_step(3)
             fill(0,"Corolla")
+            choose_button(["Corolla","كورولا"])
             click(["Next","التالي"],contains=True)
+            wait_step(4)
             fill(0,"12345")
             click(["Next","التالي"],contains=True)
+            wait_step(5)
             click(["Add vehicle","إضافة مركبة"],contains=True)
             continue
         time.sleep(2)
@@ -148,7 +175,7 @@ try:
     start()
     root=dump()
     assert target(root,["Drive Mode"]),"Previous dashboard data not retained"
-    assert target(root,["Corolla"],contains=True),"Previously created vehicle not retained"
+    assert target(root,["Corolla","كورولا"],contains=True),"Previously created vehicle not retained"
     modes("upgrade-124-to-fixed")
     uninstall(); install(fixed)
     modes("clean-fixed")
