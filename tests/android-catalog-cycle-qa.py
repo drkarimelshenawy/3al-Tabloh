@@ -1,0 +1,137 @@
+#!/usr/bin/env python3
+"""Exercise the real signed application on Android API 36 via its visible UI."""
+import os, re, subprocess, sys, time, xml.etree.ElementTree as ET
+from pathlib import Path
+PKG="com.altabloh.app"
+ACT=PKG+"/.MainActivity"
+OUT=Path(os.environ.get("RUNNER_TEMP","/tmp"))/"tabloh-catalog-fix-qa"
+OUT.mkdir(parents=True,exist_ok=True)
+def adb(*args,check=True):
+    return subprocess.run(["adb",*args],check=check,stdout=subprocess.PIPE,stderr=subprocess.STDOUT).stdout
+def shell(*args,check=True):
+    return adb("shell",*args,check=check).decode(errors="replace").strip()
+def dump():
+    shell("uiautomator","dump","/sdcard/tabloh-ui.xml",check=False)
+    data=adb("exec-out","cat","/sdcard/tabloh-ui.xml")
+    return ET.fromstring(data)
+def labels(n):
+    return [n.get("text","").strip(),n.get("content-desc","").strip()]
+def target(root,words,classes=None,contains=False):
+    for n in root.iter("node"):
+        if classes and n.get("class") not in classes: continue
+        if not any(w.casefold()==v.casefold() or (contains and w.casefold() in v.casefold()) for w in words for v in labels(n)): continue
+        nums=list(map(int,re.findall(r"\d+",n.get("bounds",""))))
+        if len(nums)==4 and nums[2]>nums[0] and nums[3]>nums[1]: return nums
+    return None
+def tap(b):
+    shell("input","tap",str((b[0]+b[2])//2),str((b[1]+b[3])//2))
+    time.sleep(1)
+def click(words,timeout=25,contains=False):
+    end=time.monotonic()+timeout
+    while time.monotonic()<end:
+        try:
+            root=dump(); b=target(root,words,contains=contains)
+            if b: tap(b); return
+        except (ET.ParseError,subprocess.CalledProcessError): pass
+        time.sleep(1)
+    raise AssertionError("UI missing: "+str(words))
+def capture(name):
+    (OUT/(name+".xml")).write_bytes(ET.tostring(dump(),encoding="utf-8"))
+    (OUT/(name+".png")).write_bytes(adb("exec-out","screencap","-p"))
+def start():
+    shell("am","force-stop",PKG)
+    shell("am","start","-W","-n",ACT)
+    time.sleep(5)
+def pid():
+    return shell("pidof","-s",PKG,check=False)
+def fill(index,value,clear=False):
+    root=dump()
+    fields=[n for n in root.iter("node") if n.get("class")=="android.widget.EditText" and n.get("enabled")=="true"]
+    assert len(fields)>index, "Missing input field"
+    b=list(map(int,re.findall(r"\d+",fields[index].get("bounds","")))); tap(b)
+    if clear:
+        shell("input","keyevent","KEYCODE_MOVE_END")
+        for _ in range(12): shell("input","keyevent","KEYCODE_DEL")
+    shell("input","text",value)
+    shell("input","keyevent","4")
+    time.sleep(1)
+def onboard():
+    for _ in range(20):
+        root=dump()
+        if target(root,["Drive Mode"],contains=False): return
+        b=target(root,["English"])
+        if b and target(root,["Next","التالي","Get Started","ابدأ الآن"],contains=True):
+            tap(b)
+            click(["Next","التالي"],contains=True); click(["Next","التالي"],contains=True)
+            click(["Get Started","ابدأ الآن"],contains=True)
+            continue
+        b=target(root,["Continue without an account","المتابعة بدون حساب"],contains=True)
+        if b: tap(b); continue
+        if target(root,["Add your first vehicle","إضافة مركبتك الأولى"],contains=True):
+            click(["Next","التالي"],contains=True)
+            fill(0,"Toyota")
+            click(["Next","التالي"],contains=True)
+            fill(0,"Corolla")
+            click(["Next","التالي"],contains=True)
+            fill(0,"12345")
+            click(["Next","التالي"],contains=True)
+            click(["Add vehicle","إضافة مركبة"],contains=True)
+            continue
+        time.sleep(2)
+    capture("onboarding-failure")
+    raise AssertionError("Dashboard did not become available")
+def wait_mode(mode,name):
+    words=["Exit Drive Mode","خروج من وضع القيادة"] if mode=="drive" else ["AutoHome"]
+    first=pid(); assert first and first.isdigit(),"App process missing"
+    deadline=time.monotonic()+45
+    while time.monotonic()<deadline:
+        try:
+            root=dump()
+            if target(root,words): break
+        except (ET.ParseError,subprocess.CalledProcessError): pass
+        assert pid()==first,"Process exited while loading "+mode
+        time.sleep(2)
+    else: capture(name+"-missing"); raise AssertionError("Mode not visible: "+mode)
+    capture(name+"-visible")
+    time.sleep(30)
+    assert pid()==first,"Process changed after opening "+mode
+    root=dump()
+    assert target(root,words),"Mode no longer visible: "+mode
+    assert any(n.get("package")==PKG for n in root.iter("node")),"App not in foreground"
+    capture(name+"-stable")
+    print("PASS: "+name+" visible and stayed open 30 seconds",flush=True)
+def modes(name):
+    start()
+    onboard()
+    capture(name+"-dashboard")
+    click(["Drive Mode"])
+    wait_mode("drive",name+"-drive")
+    shell("am","force-stop",PKG)
+    shell("am","start","-W","-n",PKG+"/.DriveHome","-a","android.intent.action.MAIN","-c","android.intent.category.HOME")
+    time.sleep(5)
+    wait_mode("autohome",name+"-autohome")
+def install(apk):
+    print(adb("install","--no-streaming","-r","-g",str(apk)).decode(),flush=True)
+def uninstall():
+    adb("uninstall",PKG,check=False)
+assert shell("getprop","ro.build.version.sdk")=="36"
+assert shell("getprop","sys.boot_completed")=="1"
+print(shell("getprop","ro.product.model"),shell("dumpsys","webviewupdate"),flush=True)
+shell("settings","put","global","show_first_crash_dialog","0")
+shell("input","keyevent","82")
+baseline,fixed=map(Path,sys.argv[1:3])
+try:
+    uninstall(); install(baseline)
+    modes("baseline-124")
+    install(fixed)
+    # No uninstall or clear between the baseline and update.
+    start()
+    root=dump()
+    assert target(root,["Drive Mode"]),"Previous dashboard data not retained"
+    assert target(root,["Corolla"],contains=True),"Previously created vehicle not retained"
+    modes("upgrade-124-to-fixed")
+    uninstall(); install(fixed)
+    modes("clean-fixed")
+    print("PASS: signed candidate confirmed on clean install and in-place upgrade",flush=True)
+finally:
+    (OUT/"android-runtime.txt").write_bytes(adb("logcat","-d","-v","threadtime","AndroidRuntime:V","chromium:V","ActivityTaskManager:V","*:S",check=False))
