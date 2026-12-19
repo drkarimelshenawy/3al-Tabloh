@@ -12,4 +12,10 @@
         <intent android:action="com.altabloh.app.action.OPEN_AUTOHOME"
             android:targetPackage="com.altabloh.app" android:targetClass="com.altabloh.app.MainActivity" />
     </shortcut>
+    <shortcut android:shortcutId="tabloh-exit-diagnostics" android:enabled="true"
+        android:icon="@drawable/tabloh_shortcut_drive"
+        android:shortcutShortLabel="@string/tabloh_exit_diagnostics_label">
+        <intent android:action="com.altabloh.app.action.STARTUP_DIAGNOSTICS"
+            android:targetPackage="com.altabloh.app" android:targetClass="com.altabloh.app.MainActivity" />
+    </shortcut>
 </shortcuts>

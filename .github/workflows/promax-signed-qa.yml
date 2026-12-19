@@ -1,17 +1,17 @@
-name: Pro Max 1.2.7 signed Release APK
+name: Pro Max 1.2.7 signed exit diagnostic
 # One signed QA build; no public release or distribution changes.
 on:
   push:
-    branches: [qa/altabloh-127-signed-private]
+    branches: [qa/altabloh-127-exit-diagnostics]
     paths: ['.github/workflows/promax-signed-qa.yml']
 permissions:
   contents: read
 concurrency:
-  group: promax-signed-qa-127-private
+  group: promax-signed-qa-127-exit-diagnostics
   cancel-in-progress: false
 jobs:
   signed-apk:
-    if: github.repository == 'drkarimelshenawy/3al-Tabloh' && github.ref == 'refs/heads/qa/altabloh-127-signed-private'
+    if: github.repository == 'drkarimelshenawy/3al-Tabloh' && github.ref == 'refs/heads/qa/altabloh-127-exit-diagnostics'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
@@ -72,6 +72,11 @@ jobs:
           env -u TABLOH_ROUTING_OWNER_QA -u TABLOH_TRIP_LOOPBACK_QA node scripts/configure-android.cjs
           env -u TABLOH_ROUTING_OWNER_QA -u TABLOH_TRIP_LOOPBACK_QA node scripts/configure-android.cjs --check
           grep -Eq 'versionCode[[:space:]]+1020700' android/app/build.gradle
+          # Diagnostic update remains 1.2.7 in-app, with a strictly newer install code.
+          sed -i -E 's/versionCode[[:space:]]+1020700/versionCode 1020701/' android/app/build.gradle
+          grep -Eq 'versionCode[[:space:]]+1020701' android/app/build.gradle
+          grep -F 'TablohStartupDiagnostics.ACTION.equals(action)' android/app/src/main/java/com/altabloh/app/MainActivity.java
+          grep -F 'tabloh-exit-diagnostics' android/app/src/main/res/xml/tabloh_cockpit_shortcuts.xml
           cat >> android/app/build.gradle <<'GRADLE'
           android {
               defaultConfig {
@@ -128,7 +133,7 @@ jobs:
           printf '%s' "$KEYSTORE_B64" | base64 --decode > "$KS"
           mkdir -p verified-apk
           INPUT=android/app/build/outputs/apk/release/app-release-unsigned.apk
-          APK=verified-apk/AlTabloh-1.2.7.apk
+          APK=verified-apk/AlTabloh-1.2.7-Diagnostics.apk
           test -s "$INPUT"
           zipalign -P 16 -f 4 "$INPUT" "$RUNNER_TEMP/aligned.apk"
           apksigner sign --ks "$KS" --ks-key-alias "$KEY_ALIAS" --ks-pass env:KS_PASS --key-pass env:KEY_PASS --v2-signing-enabled true --v3-signing-enabled true --out "$APK" "$RUNNER_TEMP/aligned.apk"
@@ -139,9 +144,9 @@ jobs:
           zipalign -c -P 16 4 "$APK"
           unzip -tq "$APK"
           aapt dump badging "$APK" > verified-apk/badging.txt
-          grep -F "package: name='com.altabloh.app' versionCode='1020700' versionName='1.2.7'" verified-apk/badging.txt
+          grep -F "package: name='com.altabloh.app' versionCode='1020701' versionName='1.2.7'" verified-apk/badging.txt
           if grep -q 'application-debuggable' verified-apk/badging.txt; then exit 1; fi
-          (cd verified-apk && sha256sum AlTabloh-1.2.7.apk > SHA256SUMS)
+          (cd verified-apk && sha256sum AlTabloh-1.2.7-Diagnostics.apk > SHA256SUMS)
           printf '%s\n' "$GITHUB_SHA" > verified-apk/SOURCE-COMMIT.txt
           stat -c 'APK bytes: %s' "$APK"
       - name: Encrypt temporary download for the private handoff
@@ -174,14 +179,14 @@ jobs:
           FnKbki8r9mCyCD8/aVVW7tmw/Q==
           -----END CERTIFICATE-----
           RECIPIENT
-          (cd verified-apk && zip -q -0 "$RUNNER_TEMP/AlTabloh-1.2.7-verified.zip" AlTabloh-1.2.7.apk signature.txt badging.txt SHA256SUMS SOURCE-COMMIT.txt)
+          (cd verified-apk && zip -q -0 "$RUNNER_TEMP/AlTabloh-1.2.7-Diagnostics-verified.zip" AlTabloh-1.2.7-Diagnostics.apk signature.txt badging.txt SHA256SUMS SOURCE-COMMIT.txt)
           mkdir private-handoff
-          openssl cms -encrypt -aes-256-gcm -binary -in "$RUNNER_TEMP/AlTabloh-1.2.7-verified.zip" -outform DER -out private-handoff/AlTabloh-1.2.7-Update.cms "$RUNNER_TEMP/tabloh-recipient.pem"
-          test -s private-handoff/AlTabloh-1.2.7-Update.cms
+          openssl cms -encrypt -aes-256-gcm -binary -in "$RUNNER_TEMP/AlTabloh-1.2.7-Diagnostics-verified.zip" -outform DER -out private-handoff/AlTabloh-1.2.7-Diagnostics-Update.cms "$RUNNER_TEMP/tabloh-recipient.pem"
+          test -s private-handoff/AlTabloh-1.2.7-Diagnostics-Update.cms
       - name: Upload temporary QA download only
         uses: actions/upload-artifact@v4
         with:
-          name: AlTabloh-1.2.7-Update-encrypted
+          name: AlTabloh-1.2.7-Diagnostics-Update-encrypted
           path: private-handoff/
           if-no-files-found: error
           retention-days: 7

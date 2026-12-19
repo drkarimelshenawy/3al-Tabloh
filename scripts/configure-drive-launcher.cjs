@@ -10,7 +10,7 @@ const activity=path.join(base,'java','com','altabloh','app','MainActivity.java')
 const check=process.argv.includes('--check');
 if(!fs.existsSync(manifest)||!fs.existsSync(activity))throw Error('Android project missing; generate and configure first');
 function verifyOrWrite(file,updated){
- const old=fs.readFileSync(file,'utf8');
+ const old=fs.existsSync(file)?fs.readFileSync(file,'utf8'):null;
  if(check){if(old!==updated)throw Error('Drive HOME integration out of date: '+file);}
  else if(old!==updated)fs.writeFileSync(file,updated);
 }
@@ -114,6 +114,9 @@ if(!java.includes(dispatch)){
  if(!java.includes('super.onCreate(savedInstanceState);'))throw Error('Capacitor MainActivity onCreate not found');
  java=java.replace('super.onCreate(savedInstanceState);','super.onCreate(savedInstanceState);\n        '+dispatch);
 }
+const diagnosticSource=path.resolve(__dirname,'..','src','native','android','TablohStartupDiagnostics.java');
+const diagnosticTarget=path.join(base,'java','com','altabloh','app','TablohStartupDiagnostics.java');
+verifyOrWrite(diagnosticTarget,fs.readFileSync(diagnosticSource,'utf8'));
 const pluginSource=path.resolve(__dirname,'..','src','native','android','TablohDrivePlugin.java');
 const pluginTarget=path.join(base,'java','com','altabloh','app','TablohDrivePlugin.java');
 if(!fs.existsSync(pluginSource))throw Error('Drive native plugin source missing');
@@ -142,8 +145,14 @@ if(!java.includes(intentMarker)){
  const method=`
     ${intentMarker}
     private void dispatchTablohCockpitIntent(android.content.Intent intent) {
-        if (intent == null || getBridge() == null || getBridge().getWebView() == null) return;
+        if (intent == null) return;
         final String action = intent.getAction();
+        if (TablohStartupDiagnostics.ACTION.equals(action)) {
+            new android.os.Handler(android.os.Looper.getMainLooper())
+                .post(() -> TablohStartupDiagnostics.show(this));
+            return;
+        }
+        if (getBridge() == null || getBridge().getWebView() == null) return;
         final String mode;
         if (intent.hasCategory(android.content.Intent.CATEGORY_HOME)
                 || TablohDrivePlugin.OPEN_AUTOHOME.equals(action)) mode = "autohome";
