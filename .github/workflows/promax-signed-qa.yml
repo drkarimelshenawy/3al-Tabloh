@@ -1,5 +1,5 @@
 name: Pro Max 1.2.7 signed offline catalog hotfix
-# Test fixed signed cockpit first; recognize model ToggleButton; production code unchanged.
+# Recheck the signed candidate with explicit handling of the Android fullscreen prompt.
 on:
   push:
     branches: [fix/altabloh-127-offline-catalog-cycle]
