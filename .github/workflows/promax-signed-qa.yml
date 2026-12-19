@@ -1,18 +1,18 @@
-name: Pro Max 1.2.7 signed local Java crash diagnostic
-# Build signed diagnostic only after real Android API 36 crash/restore/copy QA.
+name: Pro Max 1.2.7 signed offline catalog hotfix
+# Deliver only after signed Android API 36 real cockpit smoke and upgrade tests.
 on:
   push:
-    branches: [qa/altabloh-127-java-crash-diagnostics]
+    branches: [fix/altabloh-127-offline-catalog-cycle]
     paths: ['.github/workflows/promax-signed-qa.yml']
 permissions:
   contents: write
   actions: read
 concurrency:
-  group: promax-signed-qa-127-java-crash-diagnostics
+  group: promax-signed-qa-127-catalog-fix
   cancel-in-progress: false
 jobs:
   signed-apk:
-    if: github.repository == 'drkarimelshenawy/3al-Tabloh' && github.ref == 'refs/heads/qa/altabloh-127-java-crash-diagnostics'
+    if: github.repository == 'drkarimelshenawy/3al-Tabloh' && github.ref == 'refs/heads/fix/altabloh-127-offline-catalog-cycle'
     runs-on: ubuntu-24.04
     timeout-minutes: 65
     env:
@@ -96,9 +96,9 @@ jobs:
           env -u TABLOH_ROUTING_OWNER_QA -u TABLOH_TRIP_LOOPBACK_QA node scripts/configure-android.cjs
           env -u TABLOH_ROUTING_OWNER_QA -u TABLOH_TRIP_LOOPBACK_QA node scripts/configure-android.cjs --check
           grep -Eq 'versionCode[[:space:]]+1020700' android/app/build.gradle
-          # Diagnostic update remains 1.2.7 in-app, with a strictly newer install code.
-          sed -i -E 's/versionCode[[:space:]]+1020700/versionCode 1020702/' android/app/build.gradle
-          grep -Eq 'versionCode[[:space:]]+1020702' android/app/build.gradle
+          # Hotfix remains 1.2.7 in-app, with a strictly newer install code.
+          sed -i -E 's/versionCode[[:space:]]+1020700/versionCode 1020703/' android/app/build.gradle
+          grep -Eq 'versionCode[[:space:]]+1020703' android/app/build.gradle
           grep -F 'TablohStartupDiagnostics.install(this);' android/app/src/main/java/com/altabloh/app/MainActivity.java
           test -s android/app/src/main/java/com/altabloh/app/TablohJavaCrashCapture.java
           grep -F 'TablohStartupDiagnostics.ACTION.equals(action)' android/app/src/main/java/com/altabloh/app/MainActivity.java
@@ -141,49 +141,10 @@ jobs:
               mirrorCentral(project.repositories)
           }
           GRADLE_INIT
-      - name: Build debug-only intentional crash fixture
+      - name: Assemble hotfix candidate
         run: |
           set -euo pipefail
           MAIN=android/app/src/main/java/com/altabloh/app/MainActivity.java
-          cp "$MAIN" "$RUNNER_TEMP/MainActivity.clean.java"
-          python3 tests/android-java-crash-qa-inject.py
-          (cd android && ./gradlew --no-daemon --init-script "$RUNNER_TEMP/central-mirror.init.gradle" :app:assembleDebug)
-          cp "$RUNNER_TEMP/MainActivity.clean.java" "$MAIN"
-          ! grep -q 'QA_FORCE_JAVA_CRASH\|QA_VERIFY_CRASH_CLIPBOARD' "$MAIN"
-      - name: Retrieve the previously verified real Android crash record
-        uses: actions/download-artifact@v4
-        with:
-          name: synthetic-java-crash-qa-evidence
-          path: ${{ runner.temp }}/previous-crash-qa
-          run-id: 50491623094
-          github-token: ${{ github.token }}
-      - name: Android 36 resume report reopen and copy gate
-        env:
-          ANDROID_I_WANT_MY_TCG: "yes"
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 36
-          target: google_apis
-          arch: x86_64
-          profile: pixel_5
-          disable-animations: true
-          emulator-boot-timeout: 1500
-          disable-linux-hw-accel: ${{ steps.backend.outputs.disable }}
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          script: bash tests/android-java-crash-qa.sh "$RUNNER_TEMP/previous-crash-qa/persisted.txt"
-      - name: Archive synthetic Android test evidence
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: synthetic-java-crash-qa-evidence
-          path: ${{ runner.temp }}/tabloh-java-crash-qa/
-          if-no-files-found: ignore
-          retention-days: 7
-      - name: Assemble release only after device test passes
-        run: |
-          set -euo pipefail
-          MAIN=android/app/src/main/java/com/altabloh/app/MainActivity.java
-          cmp "$RUNNER_TEMP/MainActivity.clean.java" "$MAIN"
           ! grep -q 'QA_FORCE_JAVA_CRASH\|QA_VERIFY_CRASH_CLIPBOARD' "$MAIN"
           (cd android && ./gradlew --no-daemon --init-script "$RUNNER_TEMP/central-mirror.init.gradle" :app:assembleRelease)
           python3 - <<'PY_RELEASE'
@@ -209,7 +170,7 @@ jobs:
           printf '%s' "$KEYSTORE_B64" | base64 --decode > "$KS"
           mkdir -p verified-apk
           INPUT=android/app/build/outputs/apk/release/app-release-unsigned.apk
-          APK=verified-apk/AlTabloh-1.2.7-JavaCrashDiagnostics.apk
+          APK=verified-apk/AlTabloh-1.2.7-DriveMode-Hotfix.apk
           test -s "$INPUT"
           zipalign -P 16 -f 4 "$INPUT" "$RUNNER_TEMP/aligned.apk"
           apksigner sign --ks "$KS" --ks-key-alias "$KEY_ALIAS" --ks-pass env:KS_PASS --key-pass env:KEY_PASS --v2-signing-enabled true --v3-signing-enabled true --out "$APK" "$RUNNER_TEMP/aligned.apk"
@@ -220,22 +181,58 @@ jobs:
           zipalign -c -P 16 4 "$APK"
           unzip -tq "$APK"
           aapt dump badging "$APK" > verified-apk/badging.txt
-          grep -F "package: name='com.altabloh.app' versionCode='1020702' versionName='1.2.7'" verified-apk/badging.txt
+          grep -F "package: name='com.altabloh.app' versionCode='1020703' versionName='1.2.7'" verified-apk/badging.txt
           if grep -q 'application-debuggable' verified-apk/badging.txt; then exit 1; fi
-          (cd verified-apk && sha256sum AlTabloh-1.2.7-JavaCrashDiagnostics.apk > SHA256SUMS)
+          (cd verified-apk && sha256sum AlTabloh-1.2.7-DriveMode-Hotfix.apk > SHA256SUMS)
           printf '%s\n' "$GITHUB_SHA" > verified-apk/SOURCE-COMMIT.txt
           stat -c 'APK bytes: %s' "$APK"
-      - name: Create unpublished draft with one verified diagnostic APK
+      - name: Retrieve verified original signed 1.2.4
+        uses: actions/download-artifact@v4
+        with:
+          name: AlTabloh-1.2.4-Update-signed
+          path: ${{ runner.temp }}/baseline-124
+          run-id: 50183936920
+          github-token: ${{ github.token }}
+      - name: Verify prior baseline APK and original certificate
+        run: |
+          set -euo pipefail
+          export PATH="$ANDROID_HOME/build-tools/36.0.0:$PATH"
+          (cd "$RUNNER_TEMP/baseline-124" && sha256sum -c SHA256SUMS)
+          test "$(tr -d '\r\n' < "$RUNNER_TEMP/baseline-124/SOURCE-COMMIT.txt")" = 968fb1e757708453709c29c9305fb57b3875cbdb
+          bash scripts/verify-apk-signature.sh "$RUNNER_TEMP/baseline-124/AlTabloh-1.2.4.apk"
+      - name: Android 36 signed real cockpit clean install and upgrade gate
+        env:
+          ANDROID_I_WANT_MY_TCG: "yes"
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          emulator-boot-timeout: 1500
+          disable-linux-hw-accel: ${{ steps.backend.outputs.disable }}
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: python3 tests/android-catalog-cycle-qa.py "$RUNNER_TEMP/baseline-124/AlTabloh-1.2.4.apk" verified-apk/AlTabloh-1.2.7-DriveMode-Hotfix.apk
+      - name: Archive Android cockpit QA evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-catalog-cycle-qa-evidence
+          path: ${{ runner.temp }}/tabloh-catalog-fix-qa/
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Create unpublished draft with one verified hotfix APK
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          TAG=qa-1.2.7-java-crash-1020702
-          APK=verified-apk/AlTabloh-1.2.7-JavaCrashDiagnostics.apk
+          TAG=qa-1.2.7-drive-hotfix-1020703
+          APK=verified-apk/AlTabloh-1.2.7-DriveMode-Hotfix.apk
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "Refusing to replace an existing release"; exit 1
           fi
-          gh release create "$TAG" "$APK" --draft --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "1.2.7 Java crash diagnostics (1020702)" --notes "Owner-only diagnostic update. Android API 36 intentional Java crash and persistence verified in run 50491623094; exact recorded crash restored and reopening and clipboard verified in the current run. No test crash trigger in release; not a Drive Mode fix."
+          gh release create "$TAG" "$APK" --draft --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "1.2.7 Drive Mode hotfix (1020703)" --notes "Owner-only hotfix: separate offline catalog response root prevents circular JSON and StackOverflowError. Signed Android API 36 cockpit visibility and in-place upgrade gates passed."
           gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft,url,assets > "$RUNNER_TEMP/release.json"
           jq -e '.isDraft == true and (.assets | length == 1)' "$RUNNER_TEMP/release.json"
           cat "$RUNNER_TEMP/release.json"
