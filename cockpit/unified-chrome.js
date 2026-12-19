@@ -192,8 +192,7 @@ function init(){
   if(!drive&&isCircuit()&&state.position==='bottom'){
    const phone=button('phone',t('الهاتف','Phone'),()=>{if(parked())main.querySelector('.auto-home-actions [data-auto-action=phone]')?.click()});
    const map=button('map',t('الخرائط','Maps'),e=>{if(!safety())return;
-    if(d.getElementById('navigationPanel')?.querySelector('.tabloh-map'))d.dispatchEvent(new Event('tabloh-open-navigation-map'));
-    else openPanel('navigationPanel',e.currentTarget);
+    d.dispatchEvent(new CustomEvent('tabloh-open-navigation-map',{detail:{trigger:e.currentTarget}}));
    });
    for(const [node,label] of [[all,t('التطبيقات','Apps')],[music,t('الموسيقى','Music')],[phone,t('الهاتف','Phone')],[map,t('الخرائط','Maps')]])node.append(make('span',label));
    rail.append(phone,map);

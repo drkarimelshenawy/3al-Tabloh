@@ -525,10 +525,10 @@
   catch{return []}
  }
  if(typeof module==='object'&&module.exports)module.exports={cleanSavedRoute,readSavedRoutes,approachLanes,navigationDiagnostics,parseRecents,parseCoordinateQuery,photonQuery,photonQueryVariants,safeSearchCorrection,photonSearchUrl,photonResults,localRoadResults,fetchPhotonSearch,parsePlaces,parseFavorites,nearbyUrl,nearbyPlaces,interpolatePoint,createMotionFixFilter,zoomForSpeed,turnZoom,crossedHoldRadius,turnCue,arabicVoice,egyptianNumber,egyptianRoadName,screenHeading,followCenter,offscreen,remainingLine,routeIndexAt,routeCutForMarker};
- root.document?.addEventListener('DOMContentLoaded',()=>{
+ function mountNavigation(late=false){
   const doc=root.document,panel=doc.getElementById('navigationPanel'),core=root.TablohNavigationCore,L=root.L;
   if(!panel)return;
-  if(!core||!L){const notice=doc.createElement('p');notice.setAttribute('role','alert');notice.textContent=doc.documentElement.lang==='en'?'Internal map is unavailable. External directions remain available.':'الخريطة الداخلية غير متاحة؛ يمكنك استخدام الملاحة الخارجية.';panel.append(notice);return}
+  if(!core||!L){const notice=doc.createElement('p');notice.setAttribute('role','alert');notice.textContent=doc.documentElement.lang==='en'?'Internal map is unavailable. External directions remain available.':'الخريطة الداخلية غير متاحة؛ يمكنك استخدام الملاحة الخارجية.';panel.append(notice);if(late)panel.open=true;return false}
   const en=doc.documentElement.lang==='en',say=(a,b)=>en?b:a;
   let map,tiles,position,destination,marker,positionMarker,routeLayer,route,watch=null,lastRoute=0,generation=0,stepIndex=1,offRoute=0,enabled=false,requesting=false,guiding=false,following=false,matched=null,matchedFix=null,lastReroute=0,routeRequest=null,offlineMode=false,region=null,positionAt=0,locationGeneration=0,selectedText='',positionAccuracy=null,positionSpeed=null,suspendedFollow=null;
   const spoken=new Set();
@@ -1824,7 +1824,9 @@
   }
   refreshZoomLock();
   addMarkerChoice();
-  doc.addEventListener('tabloh-cockpit-ready',()=>queueMicrotask(()=>root.TablohCockpitV4?.addMapControls(mapSettings)),{once:true});
+  const attachCompactControls=()=>queueMicrotask(()=>root.TablohCockpitV4?.addMapControls(mapSettings));
+  if(late)attachCompactControls();
+  else doc.addEventListener('tabloh-cockpit-ready',attachCompactControls,{once:true});
   settingGroup(say('التوجيه والرحلة','Guidance and trip'),guidanceSettings);
   settingGroup(say('الأماكن المحفوظة','Saved places'),managePlaces,true);
   // Native itinerary requests never fall back to a different vehicle or omit stops.
@@ -3892,5 +3894,23 @@
     suspendedFollow=null;
    }
   });root.addEventListener('pagehide',()=>{if(guiding)saveTripSession();keepNativeDownload=true;void stop(false)});
+ }
+ root.document?.addEventListener('DOMContentLoaded',()=>{
+  const doc=root.document,query=new URLSearchParams(root.location?.search||'');
+  if(doc.documentElement.hasAttribute('data-managed-cockpit-blocked'))return;
+  if(doc.body.dataset.runtime!=='autohome'||query.get('navigationSettings')==='1'||
+     ['hospital','pharmacy','police','fuel'].includes(query.get('nearby'))||!root.TablohSurfaceStartup){
+   mountNavigation();return;
+  }
+  root.TablohSurfaceStartup.mountOnDemand({
+   panel:doc.getElementById('navigationPanel'),
+   events:['tabloh-open-navigation-map','tabloh-open-destination-search','tabloh-open-navigation-settings'],
+   visibleCard:()=>{
+    const card=doc.querySelector('#cockpit>.auto-stage>.auto-nav');
+    return !!card?.getClientRects().length&&root.getComputedStyle(card).visibility!=='hidden';
+   },
+   watchAttributes:['data-home-grid-hidden','data-pro-home-layout','data-pro-home-mini-map','data-pro-map-visible','hidden'],
+   start:()=>mountNavigation(true)
+  });
  });
 })(typeof globalThis!=='undefined'?globalThis:this);

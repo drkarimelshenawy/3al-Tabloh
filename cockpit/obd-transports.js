@@ -1390,5 +1390,14 @@
  const api=Object.freeze({savedCaptureSummary,drivingPatternEvidence,compareSavedCaptures,verifyHandoffBinding,TRANSPORTS,PIDS,EXTRA,available,options,snapshot,livePollPlan,allowOptionalRead,advertisedOptionalPids,selfTest,adapterPrecheck,adapterStabilityCheck,readingState,capabilitySnapshot,vehicleHealthSnapshot,powertrainEvidence,liveSeriesStats,recordedFuelEstimate,createLiveCapture,diagnosticAssistantEvidence,probeExtendedModes,scanDiagnostics,init});
  root.TablohObdTransports=api;
  if(typeof module!=='undefined'&&module.exports)module.exports=api;
- if(typeof document!=='undefined')document.addEventListener('DOMContentLoaded',init);
+ if(typeof document!=='undefined')document.addEventListener('DOMContentLoaded',()=>{
+  if(document.documentElement.hasAttribute('data-managed-cockpit-blocked'))return;
+  // An active, verified cross-screen handoff keeps the existing resume path.
+  let handoff=false;try{
+   const value=JSON.parse(root.sessionStorage?.getItem('3at:obd:handoff')||'null');
+   handoff=value?.destination===root.location.href&&Date.now()-value.at>=0&&Date.now()-value.at<15000;
+  }catch{}
+  if(document.body.dataset.runtime!=='autohome'||handoff||!root.TablohSurfaceStartup){init();return}
+  root.TablohSurfaceStartup.mountOnDemand({panel:document.getElementById('obdWifi'),start:init});
+ });
 })(typeof globalThis!=='undefined'?globalThis:this);
