@@ -6,7 +6,10 @@ const both=['autohome','drive'];
 const cards=Object.freeze({
  map:item('الخريطة','Map',both),speed:item('عداد السرعة','Speedometer',both),
  trip:item('الرحلة','Trip',both),obd:item('الفحص','Vehicle readings',both),
- media:item('الموسيقى','Music',both),prayer:item('الصلاة','Prayer',both),weather:item('الطقس','Weather',both),
+ media:item('الموسيقى','Music',both),radio:item('الراديو','Radio',both),
+ maquette:Object.freeze({ar:'ماكيت العربية',en:'Car model',modes:Object.freeze(both),
+  variants:(root.TablohMaquetteWidget||(typeof module==='object'&&module.exports?require('./maquette-widget.js'):null))?.variants||['theme']}),
+ prayer:item('الصلاة','Prayer',both),weather:item('الطقس','Weather',both),
  vehicle:item('المركبة','Vehicle',both),clock:item('الساعة','Clock',['autohome']),apps:item('الاختصارات','Shortcuts',['autohome']),
  maintenance:item('الصيانة','Maintenance',both),
  ...Object.fromEntries((root.TablohAndroidWidgets?.ids||[]).map(id=>[id,item('ويدجت تطبيق','App widget',['autohome'])]))
@@ -130,7 +133,7 @@ const circuit=define({id:'circuit',title:{ar:'الحلبة',en:'The Circuit'},
   landscape:{source:'authored',cells:['1/5/13/13','1/1/13/5',...tail,'2/2/5/5','2/2/5/5','2/2/5/5'],hidden:['trip','obd','media','maintenance','prayer','weather','vehicle']},
   portrait:{source:'authored',cells:['1/1/10/13','10/1/13/13',...tail,'2/2/5/5','2/2/5/5','2/2/5/5'],hidden:['trip','obd','media','maintenance','prayer','weather','vehicle']}
  }}}});
-const additional=Object.freeze({autohome:Object.freeze(['speed','trip','obd','maintenance',...(root.TablohAndroidWidgets?.available()?root.TablohAndroidWidgets.ids:[])]),drive:Object.freeze(['vehicle'])});
+const additional=Object.freeze({autohome:Object.freeze(['speed','trip','obd','maintenance',...(root.TablohAndroidWidgets?.available()?root.TablohAndroidWidgets.ids:[]),'radio','maquette']),drive:Object.freeze(['vehicle','radio','maquette'])});
 function catalogue(surface,mode){
  const base=surface?.cards||[],extras=additional[mode]||[];
  return [...base,...refs(...extras.filter(id=>!base.some(c=>c.id===id)))];
@@ -148,7 +151,16 @@ function layoutPlan(id,mode,orientation){
  const wide=['wide','landscape'].includes(orientation);
  return layouts[id][mode==='drive'?'drive':'home'][wide?'wide':'tall'].slice();
 }
-const api=Object.freeze({cards,define,catalogue,additional,layouts,layoutPlan,themes:Object.freeze({obsidian,'silver-light':silver,'titanium-metal':titanium,crystal,'egyptian-gt':egyptian,sirocco,circuit})});
+// Layout records written before optional slots were added stored cells by index.
+ // Map by ID, not by inserting in the middle or shifting another widget.
+ function migrateFrame(frame,legacySlots,slots,defaultCell){
+  if(!Array.isArray(frame?.cells)||!Array.isArray(frame?.hidden)||frame.cells.length!==legacySlots.length||
+    legacySlots.some(id=>!slots.includes(id))||new Set(legacySlots).size!==legacySlots.length)return frame;
+  const cells=new Map(legacySlots.map((id,i)=>[id,frame.cells[i]]));
+  return {...frame,cells:slots.map(id=>cells.has(id)?cells.get(id):defaultCell(id)),
+    hidden:[...new Set([...frame.hidden,...slots.filter(id=>!cells.has(id))])]};
+ }
+ const api=Object.freeze({cards,define,catalogue,additional,layouts,layoutPlan,migrateFrame,themes:Object.freeze({obsidian,'silver-light':silver,'titanium-metal':titanium,crystal,'egyptian-gt':egyptian,sirocco,circuit})});
 if(typeof module==='object'&&module.exports)module.exports=api;
 if(root.document)root.TablohThemeDefinitions=api;
 })(globalThis);

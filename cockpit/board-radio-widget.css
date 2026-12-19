@@ -1,0 +1,35 @@
+/* Small, independent radio transport using the shared Internet-radio player. */
+.board-radio-widget{
+ box-sizing:border-box;min-width:0;min-height:0;container-type:size;overflow:hidden;
+ display:grid;align-content:center;align-items:center;justify-items:stretch;gap:.18rem;
+ padding:clamp(3px,2.5%,12px);color:inherit;
+}
+.board-radio-copy{display:grid;gap:.14em;min-inline-size:0;text-align:start;line-height:1.17}
+.board-radio-title,.board-radio-status{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.board-radio-title{font-size:clamp(.7rem,8cqw,1.05rem)}
+.board-radio-status{font-size:clamp(.58rem,6cqw,.78rem);opacity:.78}
+.board-radio-controls{display:flex;align-items:center;justify-content:center;gap:clamp(1px,1.5cqw,7px);direction:ltr;min-width:0;}
+.board-radio-widget .board-radio-control{
+ display:grid;place-items:center;flex:0 1 2.65rem;min-inline-size:0;min-block-size:0;
+ block-size:clamp(25px,47cqh,42px);padding:0;border:1px solid currentColor;
+ border-radius:999px;background:transparent;color:inherit;cursor:pointer;
+}
+.board-radio-widget .board-radio-control svg{
+ inline-size:clamp(11px,14cqw,20px);block-size:clamp(11px,14cqw,20px);
+ fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round;
+}
+.board-radio-widget .board-radio-control[data-radio-action="play"]{
+ color:#161616;background:var(--circuit-orange,#d66e2c);border-color:transparent;
+}
+.board-radio-widget .board-radio-control:disabled{opacity:.42;cursor:default}
+.board-radio-widget:not([data-radio-has-station]) [data-radio-action="stations"]{display:none}
+@container (min-width:230px){
+ .board-radio-widget>.board-radio-copy{grid-column:1}
+ .board-radio-widget>.board-radio-controls{grid-column:2;grid-row:1;justify-self:end}
+}
+@container (max-height:58px){
+ .board-radio-status{display:none}
+}
+@container (max-width:90px){
+ .board-radio-widget [data-radio-action="previous"],.board-radio-widget [data-radio-action="next"]{display:none}
+}

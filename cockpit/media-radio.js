@@ -55,7 +55,55 @@
   const data=normalize(value);
   try{store?.setItem(KEY,JSON.stringify(data));return Boolean(store)}catch{return false}
  }
- const api={KEY,MAX,WAIT_MS,GENRES,LANGUAGES,station,categorized,normalize,filterStations,read,write};
+ function mountWidget(tile){
+  const doc=tile.ownerDocument;
+  const s=(ar,en)=>doc.documentElement.lang==='en'?en:ar;
+  const el=(tag,className)=>{const node=doc.createElement(tag);node.className=className;return node;};
+  tile.classList.add('board-radio-widget');
+  tile.setAttribute('aria-label',s('راديو الإنترنت','Internet radio'));
+  const copy=el('div','board-radio-copy'),title=el('strong','board-radio-title'),details=el('small','board-radio-status');
+  title.dir='auto';copy.append(title,details);
+  const controls=el('div','board-radio-controls');
+  const paths={
+   previous:'M6 6v12m12-12-9 6 9 6Z',next:'m6 6 9 6-9 6Zm12 0v12',
+   play:'m9 5 11 7-11 7Z',pause:'M9 6v12m6-12v12',stations:'M4 10h16v10H4zM4 10l14-6M7 15h2m5 0h3',
+   retry:'M19 8a8 8 0 1 0 1 7m-1-11v4h-4'
+  };
+  function makeButton(action,label,run){
+   const button=el('button','board-radio-control');button.type='button';button.dataset.radioAction=action;
+   button.setAttribute('aria-label',label);button.title=label;button.onclick=()=>run?.(root.TablohRadio?.board);
+   const ns='http://www.w3.org/2000/svg',svg=doc.createElementNS(ns,'svg'),path=doc.createElementNS(ns,'path');
+   svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');path.setAttribute('d',paths[action]||paths.stations);
+   svg.append(path);button.append(svg);return {button,path};
+  }
+  const previous=makeButton('previous',s('المحطة السابقة','Previous station'),b=>b?.step(-1));
+  const primary=makeButton('play',s('تشغيل الراديو','Play radio'),b=>{if(b?.read().hasStation)b.toggle();else b?.open();});
+  const next=makeButton('next',s('المحطة التالية','Next station'),b=>b?.step(1));
+  const stations=makeButton('stations',s('اختيار المحطات','Choose stations'),b=>b?.open());
+  controls.append(previous.button,primary.button,next.button,stations.button);tile.replaceChildren(copy,controls);
+  function sync(){
+   const state=root.TablohRadio?.board?.read();
+   const label=state?.station||s('اختار محطة','Choose a station');
+   if(title.textContent!==label)title.textContent=label;
+   title.title=label;
+   const phases={playing:s('بث مباشر','Live'),connecting:s('جارٍ الاتصال…','Connecting…'),buffering:s('جارٍ التحميل…','Buffering…'),failed:s('البث مش متاح','Stream unavailable'),paused:s('متوقف مؤقتًا','Paused')};
+   const status=state?.online===false?s('الإنترنت مش متاح','Offline'):(phases[state?.phase]||s('راديو الإنترنت','Internet radio'));
+   if(details.textContent!==status)details.textContent=status;
+   const action=!state?.hasStation?'stations':state.playing?'pause':state.phase==='failed'?'retry':'play';
+   const actionText={stations:s('اختيار محطة','Choose a station'),pause:s('إيقاف مؤقت للراديو','Pause radio'),play:s('تشغيل الراديو','Play radio'),retry:s('إعادة اتصال الراديو','Retry radio')};
+   const labelForAction=actionText[action];
+   if(primary.path.getAttribute('d')!==paths[action])primary.path.setAttribute('d',paths[action]);
+   if(primary.button.getAttribute('aria-label')!==labelForAction){primary.button.setAttribute('aria-label',labelForAction);primary.button.title=labelForAction;}
+   primary.button.disabled=!(state?.hasStation?state.canToggle:state?.canManage);
+   previous.button.disabled=next.button.disabled=!state?.canStep;
+   stations.button.disabled=!state?.canManage;
+   tile.toggleAttribute('data-radio-has-station',!!state?.hasStation);
+  }
+  const announce=()=>root.queueMicrotask(()=>root.dispatchEvent(new root.Event('tabloh-radio-widget-presence')));
+  root.addEventListener('tabloh-radio-state',sync);sync();announce();
+  return ()=>{root.removeEventListener('tabloh-radio-state',sync);tile.replaceChildren();tile.classList.remove('board-radio-widget');announce();};
+ }
+ const api={KEY,MAX,WAIT_MS,GENRES,LANGUAGES,station,categorized,normalize,filterStations,read,write,mountWidget};
  if(typeof module==='object'&&module.exports){module.exports=api;return}
  root.TablohRadio=api;
  const doc=root.document;
@@ -115,6 +163,7 @@
    play.disabled=!isRadio()||doc.hidden||busy||!online();
    stop.disabled=!isRadio()||doc.hidden||busy;
    play.textContent=streamState==='failed'?s('جرّب اتصال تاني','Retry stream'):s('تشغيل / إيقاف مؤقت','Play / pause');
+   if(typeof root.Event==='function')root.dispatchEvent(new root.Event('tabloh-radio-state'));
   }
   function chosen(){
    const entry=categorized(hostName.value,address.value,{country:country.value,genre:genre.value,language:language.value});
@@ -124,9 +173,8 @@
   presets.addEventListener('change',()=>{if(parked()&&listed.has(presets.value))form(listed.get(presets.value))});
   search.addEventListener('input',()=>{if(parked())list()});
   for(const filter of [genreFilter,languageFilter])filter.addEventListener('change',()=>{if(parked())list()});
-  load.addEventListener('click',async()=>{
-   if(!parked()||busy)return;
-   const entry=chosen();if(!entry)return;
+  async function loadStation(entry,shouldPlay=false){
+   if(!entry||!parked()||busy||(shouldPlay&&!online()))return false;
    busy=true;sync();
    try{
     const native=root.TablohNativeLocal;
@@ -134,13 +182,16 @@
      await native.command('stop');
      if(native.read().loaded)throw Error('NATIVE_QUEUE_ACTIVE');
     }
-    if(!parked())return;
+    if(!parked()||(shouldPlay&&(!online()||doc.body.dataset.themeBoardEditing)))return false;
     if(!root.TablohLocalMedia?.setRadio?.(entry))throw Error('RADIO_UNAVAILABLE');
     const saved=read(root.localStorage);saved.last=entry;write(root.localStorage,saved);list();
     say(s('المحطة جاهزة. اضغط تشغيل عشان تتصل بالبث.','Station ready. Press Play to connect.'));
-   }catch{say(s('ماكنّاش قادرين نجهّز المحطة.','Could not load this station.'))}
+   }catch{say(s('ماكنّاش قادرين نجهّز المحطة.','Could not load this station.'));return false;}
    finally{busy=false;sync()}
-  });
+   if(shouldPlay&&parked()&&!doc.body.dataset.themeBoardEditing)togglePlayback();
+   return true;
+  }
+  load.addEventListener('click',()=>{if(parked()&&!busy)void loadStation(chosen());});
   function endWait(){
    if(timeout!==null){root.clearTimeout(timeout);timeout=null}
   }
@@ -160,7 +211,7 @@
     failStream(s('البث اتأخر. اضغط جرّب اتصال تاني لو تحب.','Stream timed out. Retry to reconnect.'));
    },WAIT_MS);
   }
-  play.addEventListener('click',()=>{
+  function togglePlayback(){
    if(!isRadio()||doc.hidden||busy||!online())return;
    if(!player.paused){player.pause();return}
    const retry=streamState==='failed'||!!player.error;
@@ -172,7 +223,8 @@
     if(epoch===streamEpoch&&isRadio())failStream(s('البث ما اشتغلش. جرّب تاني أو غيّر الرابط.','Stream unavailable. Retry or choose a different URL.'));
    };
    try{void player.play().catch(failed)}catch{failed()}
-  });
+  }
+  play.addEventListener('click',togglePlayback);
   stop.addEventListener('click',()=>{if(isRadio())root.TablohLocalMedia.clearRadio();say(s('البث اتوقف.','Stream stopped.'));sync()});
   function toggle(add){
    if(!parked())return;
@@ -180,7 +232,7 @@
    const saved=read(root.localStorage);
    saved.favorites=saved.favorites.filter(st=>st.url!==entry.url);
    if(add){saved.favorites.unshift(entry);if(saved.last?.url===entry.url)saved.last=entry}
-   if(write(root.localStorage,saved)){list();say(add?s('اتحفظت في المفضلة.','Added to favourites.'):s('اتشالت من المفضلة.','Removed from favourites.'))}
+   if(write(root.localStorage,saved)){list();say(add?s('اتحفظت في المفضلة.','Added to favourites.'):s('اتشالت من المفضلة.','Removed from favourites.'));sync();}
    else say(s('الحفظ المحلي غير متاح.','Local storage is unavailable.'));
   }
   fav.onclick=()=>toggle(true);remove.onclick=()=>toggle(false);
@@ -220,9 +272,44 @@
   root.addEventListener('pagehide',()=>{endWait();streamEpoch++});
   root.addEventListener('tabloh-media-deleted',()=>{root.TablohLocalMedia?.clearRadio?.();form(null);list();sync()});
   doc.addEventListener('visibilitychange',sync);
-  if(root.MutationObserver)new root.MutationObserver(sync).observe(doc.body,{attributes:true,attributeFilter:['data-driving-safety']});
+  if(root.MutationObserver)new root.MutationObserver(sync).observe(doc.body,{attributes:true,attributeFilter:['data-driving-safety','data-theme-board-editing']});
   const rights=el('p',s('مفيش محطات جاهزة مضافة لحد ما يتم اعتماد حق استخدامها داخل التطبيق.','No bundled stations until in-app playback rights are confirmed.'));
   row.append(load,play,stop,fav,remove);host.append(note,chooser,presets,hostName,address,stationFields,row,state,rights);
+  // Expose state + genuine user actions to the board. A widget has no player,
+  // no retry timer, and never opens a connection simply because it appeared.
+  const editing=()=>Boolean(doc.body.dataset.themeBoardEditing);
+  const widgetBlocked=()=>doc.hidden||editing()||busy;
+  function widgetRead(){
+   const saved=read(root.localStorage),favorites=filterStations(saved);
+   const active=isRadio();
+   const selected=active?favorites.find(item=>item.url===player.getAttribute('src')):saved.last||favorites[0];
+   const moving=!parked(),connected=online(),blocked=widgetBlocked(),canManage=!blocked&&!moving;
+   return {active,playing:active&&!player.paused,busy,station:selected?.name||(active?player.dataset.name:''),phase:active?streamState:'idle',
+    online:connected,canManage,canStep:canManage&&connected&&favorites.length>1,
+    canToggle:!blocked&&connected&&(active||(!moving&&!!selected)),hasStation:active||!!selected};
+  }
+  function openStations(){
+   if(!widgetRead().canManage)return;
+   const outer=doc.getElementById('localMediaPanel'),panel=doc.getElementById('media-radio-panel');
+   if(outer&&panel){panel.open=true;outer.open=true;root.requestAnimationFrame(()=>{if(outer.open&&panel.open&&parked())search.focus({preventScroll:true});});}
+  }
+  api.board=Object.freeze({read:widgetRead,open:openStations,toggle(){
+   const state=widgetRead();
+   if(!state.canToggle)return;
+   if(state.active)togglePlayback();
+   else{
+    const saved=read(root.localStorage),entry=saved.last||saved.favorites[0];
+    if(entry){form(entry);void loadStation(entry,true);}
+   }
+  },step(direction){
+   if(!widgetRead().canStep||![-1,1].includes(direction))return;
+   const saved=read(root.localStorage);
+   const entries=[...saved.favorites,...(saved.last&&!saved.favorites.some(item=>item.url===saved.last.url)?[saved.last]:[])];
+   const selected=isRadio()?player.getAttribute('src'):saved.last?.url||entries[0]?.url;
+   const index=entries.findIndex(item=>item.url===selected);
+   const entry=entries[(index+direction+entries.length)%entries.length];
+   if(entry){form(entry);void loadStation(entry,true);}
+  }});
   list();form(read(root.localStorage).last);sync(); // Restore the form, never fetch or autoplay.
  });
 })(typeof globalThis!=='undefined'?globalThis:this);

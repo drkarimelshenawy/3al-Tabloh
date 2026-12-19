@@ -73,6 +73,17 @@ function init(){
  const localNative=root.TablohNativeLocal, nativeState=()=>localNative?.read();
  const supported=()=>!!(root.Capacitor?.isNativePlatform?.()&&native()?.mediaSessions&&native()?.controlMedia);
  const title=doc.getElementById('autoTrack'),detail=doc.getElementById('autoPlayback');
+ if(!drive&&title?.parentElement?.classList.contains('precision-media-metadata')){
+  const chooseMusic=doc.createElement('button');
+  chooseMusic.type='button';
+  chooseMusic.className='circuit-choose-music';
+  chooseMusic.textContent=say('اختار موسيقى','Choose music');
+  chooseMusic.addEventListener('click',event=>{
+   event.stopPropagation();
+   if(!doc.hidden&&doc.body.dataset.drivingSafety!=='active'&&!doc.body.hasAttribute('data-theme-board-editing'))openDialog();
+  });
+  title.parentElement.append(chooseMusic);
+ }
  const live=root.TablohIntegrationLive?.available()?root.TablohIntegrationLive:null;
  const stateBadge=drive?doc.createElement('span'):null;
  if(stateBadge){stateBadge.className='drive-media-state';stateBadge.hidden=true;detail?.before(stateBadge);}
@@ -125,6 +136,8 @@ function init(){
   volume.title=say('صوت الوسائط فقط، مش صوت الملاحة','Media volume only, not navigation guidance');
  }
  let source=live?'fallback':'local',resuming=false,feedback='',feedbackUntil=0,commandBusy=false,queued=false,lastGoodAt=0,lastPackage='',stale=false,prefsRevision=0,pendingResumePackage='',seekEditing=false;
+ const radioSeparated=()=>player.dataset.kind==='radio'&&[...main.querySelectorAll('.auto-stage > .board-radio-widget')]
+  .some(card=>!card.hidden&&card.getClientRects().length>0);
  const prefersLocal=()=>player.dataset.kind==='radio'||useLocal(prefs,!!player.getAttribute('src'),source==='local',player.paused);
  function feedbackMessage(text){
   feedback=text;feedbackUntil=Date.now()+15000;
@@ -132,6 +145,7 @@ function init(){
  }
  let disposed=false;
  function actionForPlay(){
+  if(source==='local'&&radioSeparated())return {kind:doc.hidden||commandBusy||doc.body.dataset.drivingSafety==='active'?'disabled':'picker'};
   if(source==='native-local')return {kind:doc.hidden||commandBusy?'disabled':'native-local'};
   return primaryAction({source,session:selected,prefs,lastPackage,canResume:supported()&&!!native()?.resumeMedia,
    driving:doc.body.dataset.drivingSafety==='active',blocked:doc.hidden||resuming||commandBusy||stale});
@@ -198,6 +212,14 @@ function init(){
   stale=false;seekEditing=false;clearArt();title.removeAttribute('dir');title.removeAttribute('title');detail.removeAttribute('title');source='local';selected=null;seek.dataset.external='false';
   const file=doc.getElementById('mediaLocalFile')?.files?.[0],available=!!player.getAttribute('src');
   const radio=player.dataset.kind==='radio';
+  if(available&&radioSeparated()){
+   showFallback();
+   source='local';
+   title.textContent=say('اختار موسيقى','Choose music');detail.textContent='';
+   play.setAttribute('aria-label',title.textContent);
+   syncPlay();
+   return;
+  }
   if(available)delete media.dataset.noSelectedMedia;else media.dataset.noSelectedMedia='true';
   title.textContent=(radio?player.dataset.name:file?.name)||say('لا توجد وسائط مختارة','No media selected');
   if(drive)title.dir='auto';
@@ -597,6 +619,7 @@ function init(){
  root.addEventListener('tabloh-native-local-media',onNativeLocal);
  const onRadio=()=>{void refresh()};
  root.addEventListener('tabloh-radio-source',onRadio);
+ root.addEventListener('tabloh-radio-widget-presence',onRadio);
  const onSurfaceTransport=event=>{
   const action=event.detail?.action;
   if(doc.hidden||disposed||!['play','pause','previous','next','seek','queue'].includes(action))return;
@@ -631,7 +654,7 @@ function init(){
    void refresh();
   });
  }
- root.addEventListener('pagehide',()=>{disposed=true;stopPoll();root.removeEventListener('tabloh-media-changed',onMediaChanged);root.removeEventListener('tabloh-native-local-media',onNativeLocal);root.removeEventListener('tabloh-radio-source',onRadio);root.removeEventListener('tabloh-media-transport',onSurfaceTransport);root.removeEventListener('tabloh-speed',syncPlay);clearArt()},{once:true});
+ root.addEventListener('pagehide',()=>{disposed=true;stopPoll();root.removeEventListener('tabloh-media-changed',onMediaChanged);root.removeEventListener('tabloh-native-local-media',onNativeLocal);root.removeEventListener('tabloh-radio-source',onRadio);root.removeEventListener('tabloh-radio-widget-presence',onRadio);root.removeEventListener('tabloh-media-transport',onSurfaceTransport);root.removeEventListener('tabloh-speed',syncPlay);clearArt()},{once:true});
  startPoll();
 }
 // One honest session event for the surfaces that read it. The payload is built

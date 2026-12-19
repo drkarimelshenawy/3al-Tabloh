@@ -1,0 +1,19 @@
+/* The widget shares the editor grid, not the frame or materials of a card. */
+body.precision-ui[data-runtime] #cockpit.automotive>.auto-stage>.maquette-widget{
+ background:transparent!important;border:0!important;border-radius:0!important;
+ box-shadow:none!important;backdrop-filter:none!important;clip-path:none!important;
+ outline:0!important;padding:0!important;min-inline-size:0;min-block-size:0;
+ place-items:center;grid-template: minmax(0,1fr) / minmax(0,1fr);
+}
+body.precision-ui[data-runtime] #cockpit.automotive>.auto-stage>.maquette-widget::before,
+body.precision-ui[data-runtime] #cockpit.automotive>.auto-stage>.maquette-widget::after{
+ display:none!important;content:none!important;
+}
+.maquette-widget>svg,.maquette-widget>img{
+ display:block;inline-size:100%;block-size:100%;min-inline-size:0;min-block-size:0;
+ object-fit:contain;pointer-events:none;
+}
+.theme-board-toolbar>.maquette-widget-picker{
+ display:block;width:100%;margin-block-start:3px;
+}
+.theme-board-toolbar>.maquette-widget-picker[hidden]{display:none!important}

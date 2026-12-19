@@ -12,12 +12,30 @@ const saved=new Map();
 const activeTheme=()=>root.TablohAppearanceRuntime?.current('drive')?.appearance.theme;
 const definition=(id=activeTheme())=>Object.hasOwn(root.TablohThemeDefinitions?.themes||{},id)?root.TablohThemeDefinitions.themes[id].surfaces.drive:null;
 const slotsFor=id=>root.TablohThemeDefinitions?.catalogue(definition(id),'drive').map(c=>c.id)||[];
-const extraCells=(cells,ids)=>cells.concat(ids.map(()=>'2/2/5/5'));
+const defaultCell=()=> '2/2/5/5';
+const extraCells=(cells,ids)=>cells.concat(ids.map(defaultCell));
+const dynamicWidgets=new Map();
+const widgetIds=['radio','maquette'];
 const scopeNow=()=>({theme:activeTheme(),mode:root.matchMedia('(orientation:landscape)').matches?'landscape':'portrait'});
 const engine=()=>root.TablohCockpitLayout;
 const matches=()=>{const config=definition();return d.body.dataset.runtime==='drive'&&!!config&&engine()?.getState()?.layout===config.layout;};
 const ready=scope=>matches()&&engine()?.canEditBoard?.()===true&&scope?.theme===activeTheme()&&scope.mode===scopeNow().mode;
-const select=(id,mode=scopeNow().mode)=>stage?.querySelector(':scope > '+(id==='trip'&&mode==='portrait'?'.portrait-trip-bar':selectors[id]));
+const select=(id,mode=scopeNow().mode)=>dynamicWidgets.get(id)?.node||
+ (selectors[id]?stage?.querySelector(':scope > '+(id==='trip'&&mode==='portrait'?'.portrait-trip-bar':selectors[id])):null);
+function releaseWidget(id){
+ const widget=dynamicWidgets.get(id);if(!widget)return;
+ widget.stop?.();widget.node.remove();dynamicWidgets.delete(id);
+}
+function syncWidget(id,frame){
+ if(!frame||frame.hidden.includes(id)||!slotsFor().includes(id)){releaseWidget(id);return;}
+ let widget=dynamicWidgets.get(id);
+ if(!widget){
+  const node=d.createElement('article');node.className='auto-surface';
+  const stop=id==='radio'?root.TablohRadio?.mountWidget(node):null;
+  stage.append(node);widget={node,stop};dynamicWidgets.set(id,widget);
+ }
+ if(id==='maquette')root.TablohMaquetteWidget?.render(widget.node,frame.variants?.[id]);
+}
 const parts=area=>typeof area==='string'&&/^\d+\/\d+\/\d+\/\d+$/.test(area)?area.split('/').map(Number):[];
 function valid(frame,theme=activeTheme()){
  const slots=slotsFor(theme);
@@ -41,9 +59,10 @@ function getSaved(id){
   try{const raw=JSON.parse(root.localStorage.getItem(key(id))||'{}');
    for(const mode of ['portrait','landscape']){
     let frame=raw[mode];
-    const known=definition(id)?.cards.length,extra=slotsFor(id).slice(known);
-    if(extra.length&&frame?.cells?.length===known&&Array.isArray(frame.hidden))
-     frame={...frame,cells:extraCells(frame.cells,extra),hidden:frame.hidden.concat(extra)};
+    const base=definition(id)?.cards.map(card=>card.id)||[],slots=slotsFor(id);
+    const oldSlots=slots.filter(slot=>!widgetIds.includes(slot));
+    const previous=[oldSlots,base].find(a=>frame?.cells?.length===a.length);
+    if(previous)frame=root.TablohThemeDefinitions.migrateFrame(frame,previous,slots,defaultCell);
     if(valid(frame,id))settings[mode]=copy(frame);
    }
   }catch{}
@@ -54,7 +73,9 @@ function getSaved(id){
 function authoredFrame(mode,theme=activeTheme()){
  const config=definition(theme);
  const preset=navGuidance&&config?.guidance?config.guidance[mode]:config?.presets[mode];
- return preset?.source==='authored'?{cells:preset.cells,hidden:preset.hidden,tones:{},variants:{}}:null;
+ if(preset?.source!=='authored')return null;
+ return root.TablohThemeDefinitions.migrateFrame({cells:preset.cells,hidden:preset.hidden,tones:{},variants:{}},
+  config.cards.map(card=>card.id),slotsFor(theme),defaultCell);
 }
 function effective(){
  if(!matches())return null;
@@ -77,6 +98,7 @@ function own(node,property,value){
  if(node.style.getPropertyValue(property)!==value||node.style.getPropertyPriority(property)!=='important')node.style.setProperty(property,value,'important');
 }
 function reset(){
+ for(const id of widgetIds)releaseWidget(id);
  if(!work?.size)return;
  delete stage.dataset.driveThemeBoard;delete stage.dataset.themeBoardGuidance;
  for(const [node,prop] of work){
@@ -106,6 +128,7 @@ function sync(){
  own(stage,'grid-template-rows','repeat(12,minmax(0,1fr))');
  own(stage,'grid-template-areas','none');
  own(stage,'direction','ltr');
+ for(const id of widgetIds)syncWidget(id,frame);
  const current=new Set([stage]);
  for(const [index,id] of slotsFor().entries()){
   const node=select(id);if(!node)continue;current.add(node);

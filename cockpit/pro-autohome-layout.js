@@ -100,10 +100,11 @@
  }
  function migrateTemplate(raw){
   if(!Array.isArray(raw?.spaces)||!Array.isArray(raw.cells)||!Array.isArray(raw.hidden))return raw;
-  if(nativeWidgetSlots.length&&raw.cells.length===boardSlots.length-nativeWidgetSlots.length){
-   return {...raw,cells:[...raw.cells,...nativeWidgetSlots.map(defaultCell)],hidden:[...raw.hidden,...nativeWidgetSlots]};
-  }
-  return raw;
+  if(raw.cells.length===boardSlots.length)return raw;
+  const oldSlots=boardSlots.filter(id=>!['radio','maquette'].includes(id));
+  const withoutNative=list=>list.filter(id=>!nativeWidgetSlots.includes(id));
+  const previous=[oldSlots,withoutNative(oldSlots),withoutNative(boardSlots)].find(slots=>slots.length===raw.cells.length);
+  return previous?definitions.migrateFrame(raw,previous,boardSlots,defaultCell):raw;
  }
  function safeExtras(raw){return Object.fromEntries(extraSlots.flatMap(id=>typeof raw?.[id]==='string'&&/^\d{1,2}(\/\d{1,2}){3}$/.test(raw[id])?[[id,raw[id]]]:[]));}
  const originalGrids=Object.freeze({
@@ -143,10 +144,10 @@
  });
  const gridModes=['wide','tall'];
  function cardColors(raw){
-  return Object.fromEntries(referenceSlots.flatMap(id=>typeof raw?.[id]==='string'&&/^#[0-9a-f]{6}$/i.test(raw[id])?[[id,raw[id].toLowerCase()]]:[]));
+  return Object.fromEntries(referenceSlots.concat('radio').flatMap(id=>typeof raw?.[id]==='string'&&/^#[0-9a-f]{6}$/i.test(raw[id])?[[id,raw[id].toLowerCase()]]:[]));
  }
  function boardShapes(raw){
-  return Object.fromEntries(referenceSlots.flatMap(id=>['soft','square'].includes(raw?.[id])?[[id,raw[id]]]:[]));
+  return Object.fromEntries(boardSlots.flatMap(id=>raw?.[id]!=='theme'&&definitions?.cards?.[id]?.variants.includes(raw?.[id])?[[id,raw[id]]]:[]));
  }
  function hiddenSlots(value){
   return Array.isArray(value)?referenceSlots.filter(id=>id!=='map'&&value.includes(id)):[];
@@ -195,7 +196,7 @@
   return {order,sizes};
  }
  const canEdit=({unsafe=false,active=false,speed=null}={})=>!unsafe&&!(Number.isFinite(speed)&&speed>=1)&&(!active||(Number.isFinite(speed)&&speed>=0&&speed<1));
- if(typeof module!=='undefined'&&module.exports){module.exports={KEY,specs,normalize,canEdit,normalizeCards,referenceLayouts,referenceMeter,originalGrids,validGrid,identityGrid,swapGrid,resizeGrid,dragGrid,hiddenSlots,cardColors};return}
+ if(typeof module!=='undefined'&&module.exports){module.exports={KEY,specs,normalize,canEdit,normalizeCards,referenceLayouts,referenceMeter,originalGrids,validGrid,identityGrid,swapGrid,resizeGrid,dragGrid,hiddenSlots,cardColors,migrateTemplate};return}
  const doc=root.document;
  function init(){
   const body=doc.body,stage=doc.querySelector('#cockpit > .auto-stage');
@@ -839,7 +840,7 @@
     Object.keys(frame.tones||{}).every(id=>Object.hasOwn(cardColors(frame.tones),id));
   }
   const mountedExtras=new Map();
-  function syncExtras(extras,widgets){
+  function syncExtras(extras,widgets,variants,tones){
    for(const id of extraSlots){
     const existing=mountedExtras.get(id),data=widgets?.[id],area=nativeWidgetSlots.includes(id)&&!data?null:extras[id];
     if(!area){
@@ -851,12 +852,21 @@
      }
      continue;
     }
-    if(existing){existing.node.style.setProperty('--home-extra-area',area);if(data)root.TablohAndroidWidgets.configureTile(existing.node,data);continue;}
+    const decorate=node=>{
+     if(id==='maquette')root.TablohMaquetteWidget?.render(node,variants?.[id]);
+     if(id==='radio'){
+      node.dataset.themeBoardShape=variants?.[id]||'theme';
+      setCardTone(node,tones?.[id]);
+     }
+    };
+    if(existing){existing.node.style.setProperty('--home-extra-area',area);if(data)root.TablohAndroidWidgets.configureTile(existing.node,data);decorate(existing.node);continue;}
     const node=id==='speed'?speedCard:id==='trip'?stage.querySelector('.precision-trip'):
      make('article','auto-surface auto-board-extra');
     if(!node)continue;
     let stop;
     if(data){root.TablohAndroidWidgets.configureTile(node,data);stop=()=>root.TablohAndroidWidgets.dismissTile(node);}
+    if(id==='radio')stop=root.TablohRadio?.mountWidget(node);
+    decorate(node);
     if(id==='obd'||id==='maintenance'){
      const factory=root.TablohAutoHomeCards?.[id];
      if(typeof factory!=='function')continue;
@@ -924,7 +934,8 @@
    const activeTemplate=record?.templates?.[liveMode];
    stage.toggleAttribute('data-circuit-reference',theme==='circuit'&&!!record&&!boardDraft&&!gridDraft&&!selected?.[liveMode]&&!selected?.templates?.[liveMode]);
    const validExtras=activeTemplate?Object.fromEntries(extraSlots.flatMap((id,i)=>activeTemplate.hidden.includes(id)?[]:[[id,activeTemplate.cells[referenceSlots.length+i]]])):record?.extras?.[liveMode]||{};
-   syncExtras(validExtras,cleanWidgets(activeTemplate?.widgets||record?.widgets?.[liveMode],activeTemplate?.hidden));
+   syncExtras(validExtras,cleanWidgets(activeTemplate?.widgets||record?.widgets?.[liveMode],activeTemplate?.hidden),
+    activeTemplate?.variants||record?.variants?.[liveMode],activeTemplate?.tones||record?.tones?.[liveMode]);
    const hidden=activeTemplate?activeTemplate.hidden:original?hiddenSlots(selected?.hidden?.[liveMode]??startingHidden(theme,liveMode)):[];
    for(const slot of referenceSlots)for(const node of stage.querySelectorAll(cardSelectors[slot])){setCardTone(node,tones?.[slot]);const variant=variants?.[slot]||defaults?.find(card=>card.id===slot)?.variant;if(variant&&variant!=='theme')node.dataset.themeBoardShape=variant;else delete node.dataset.themeBoardShape;node.toggleAttribute('data-home-grid-hidden',hidden.includes(slot));}
    for(const mode of gridModes){

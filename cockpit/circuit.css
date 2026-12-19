@@ -62,28 +62,34 @@ body[data-p7-theme=circuit] .auto-board-speed>strong{
 body[data-p7-theme=circuit] .auto-board-speed>small:last-of-type{grid-column:1/-1;color:var(--p7-accent);font-size:clamp(9px,2.25vmin,13px);line-height:1.15}
 body:not([data-p7-theme=circuit]) .circuit-trip-distance,.circuit-trip-distance[hidden]{display:none!important}
 body[data-p7-theme=circuit] .circuit-trip-distance{display:block;font-size:clamp(1rem,5vmin,2.3rem);color:var(--p7-ink)}
-body.sovereign-ui.precision-ui[data-p7-theme=circuit] #cockpit#cockpit>.auto-stage[data-cm-grid]>.auto-media:not(.autohome-slot-custom){
- display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr);
- grid-template-areas:"controls metadata source";align-items:center;gap:4px;padding:4px 8px;
- border-radius:min(40px,var(--p7-radius,17px));overflow:hidden;
+/* Keep the original media engine; Circuit has a compact, horizontal player. */
+.circuit-choose-music{display:none}
+body.sovereign-ui.precision-ui[data-runtime=autohome][data-p7-theme=circuit] #cockpit#cockpit>.auto-stage[data-cm-grid]>.auto-media{
+ display:grid;grid-template:minmax(0,1fr) / max-content minmax(0,1fr)!important;
+ grid-template-areas:"controls metadata"!important;align-items:center;direction:ltr;
+ gap:clamp(3px,1.5vmin,14px);padding:2px clamp(4px,1.6vmin,16px);
+ container:circuit-media / inline-size;
 }
-body[data-p7-theme=circuit] .auto-stage[data-cm-grid]>.auto-media:not(.autohome-slot-custom)>:not(.auto-transport,.precision-media-metadata,.precision-media-source){display:none!important}
-body[data-p7-theme=circuit] .auto-stage[data-cm-grid]>.auto-media:not(.autohome-slot-custom)>.precision-media-metadata{grid-area:metadata!important;min-inline-size:0;overflow:hidden}
-body[data-p7-theme=circuit] .auto-stage[data-cm-grid]>.auto-media:not(.autohome-slot-custom)>.auto-transport{
- grid-area:controls;min-inline-size:0;display:flex;align-items:center;justify-content:center;gap:0;
+body[data-runtime=autohome][data-p7-theme=circuit] .auto-stage[data-cm-grid]>.auto-media>:not(.auto-transport,.precision-media-metadata){display:none!important}
+body[data-runtime=autohome][data-p7-theme=circuit] .auto-stage[data-cm-grid]>.auto-media>.precision-media-metadata{
+ grid-area:metadata!important;min-inline-size:0;display:block!important;overflow:hidden;
 }
-body[data-p7-theme=circuit] .auto-stage[data-cm-grid]>.auto-media:not(.autohome-slot-custom)>.auto-transport>button:not([data-auto-action=play],[data-auto-action=prev],[data-auto-action=next]){display:none}
-body[data-p7-theme=circuit] .auto-stage[data-cm-grid]>.auto-media .auto-transport>[data-auto-action=play]{
- color:var(--p7-button-ink)!important;background:var(--p7-accent)!important;border-radius:50%;
+body[data-runtime=autohome][data-p7-theme=circuit] .auto-stage[data-cm-grid]>.auto-media :is(#autoTrack,.circuit-choose-music){
+ margin:0;padding:0!important;min-inline-size:0;max-inline-size:100%;
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.25;text-align:inherit;
 }
-body[data-p7-theme=circuit] .auto-stage[data-cm-grid]>.auto-media .precision-media-metadata>*{
- white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-inline-size:100%;line-height:1.2;
+body[data-runtime=autohome][data-p7-theme=circuit] .auto-stage[data-cm-grid]>.auto-media[data-no-selected-media=true] .circuit-choose-music{display:block!important}
+body[data-runtime=autohome][data-p7-theme=circuit] .auto-stage[data-cm-grid]>.auto-media #autoTrack{display:block!important}
+body[data-runtime=autohome][data-p7-theme=circuit] .auto-stage[data-cm-grid]>.auto-media #autoPlayback,
+body[data-runtime=autohome][data-p7-theme=circuit] .auto-stage[data-cm-grid]>.auto-media[data-no-selected-media=true]:has(.circuit-choose-music) #autoTrack{
+ display:none!important;
 }
+body[data-runtime=autohome][data-p7-theme=circuit] .auto-stage[data-cm-grid]>.auto-media .circuit-choose-music{
+ background:none;border:0;box-shadow:none;color:var(--p7-ink);min-block-size:28px;font:inherit;font-weight:650;cursor:pointer;
+}
+html[lang=ar] body[data-runtime=autohome][data-p7-theme=circuit] .auto-stage[data-cm-grid]>.auto-media .circuit-choose-music{margin-left:auto;margin-right:0}
 @media (orientation:portrait){
  body[data-runtime=autohome][data-p7-theme=circuit][data-p7-background=none]:not([data-p7-mode=amoled],[data-p7-mode=light]) #cockpit#cockpit{background-position:center 29%}
-}
-@media (max-height:355px) and (orientation:landscape){
- body[data-p7-theme=circuit] .auto-stage[data-cm-grid]>.auto-media .precision-media-metadata>:last-child{display:none}
 }
 
 /* Replace the generic CarMate paper layer only for this theme. */
@@ -92,14 +98,26 @@ body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carma
 }
 body.sovereign-ui.precision-ui[data-runtime=autohome][data-p7-theme=circuit] #cockpit#cockpit>.auto-stage[data-cm-grid]>.auto-media>.auto-transport{
  position:static!important;inset:auto!important;inline-size:auto!important;grid-area:controls!important;
- padding:0!important;margin:0!important;min-block-size:0!important;overflow:hidden;
+ display:flex!important;flex-flow:row nowrap;align-items:center;justify-content:center;align-self:center;direction:ltr;
+ padding:0!important;margin:0!important;min-block-size:0!important;gap:clamp(1px,1vmin,8px);
 }
-body.sovereign-ui.precision-ui[data-runtime=autohome][data-p7-theme=circuit] #cockpit#cockpit>.auto-stage[data-cm-grid]>.auto-media>.auto-transport>button:is([data-auto-action=play],[data-auto-action=prev],[data-auto-action=next]){
- inline-size:44px!important;min-inline-size:0!important;
- block-size:44px!important;min-block-size:0!important;flex:none;aspect-ratio:1;padding:0!important;
+body.sovereign-ui.precision-ui[data-runtime=autohome][data-p7-theme=circuit] #cockpit#cockpit>.auto-stage[data-cm-grid]>.auto-media>.auto-transport>button{
+ display:none!important;
 }
+body.sovereign-ui.precision-ui[data-runtime=autohome][data-p7-theme=circuit] #cockpit#cockpit>.auto-stage[data-cm-grid]>.auto-media>.auto-transport>button:is([data-auto-action=play],.precision-media-previous,.precision-media-next){
+ display:grid!important;place-items:center;flex:none;aspect-ratio:1;
+ inline-size:clamp(26px,15cqi,44px)!important;block-size:clamp(26px,15cqi,44px)!important;
+ min-inline-size:0!important;min-block-size:0!important;padding:0!important;margin:0!important;
+}
+body.sovereign-ui.precision-ui[data-runtime=autohome][data-p7-theme=circuit] #cockpit#cockpit>.auto-stage[data-cm-grid]>.auto-media>.auto-transport>[data-auto-action=play]{
+ color:var(--p7-button-ink)!important;background:var(--p7-accent)!important;border-radius:50%!important;
+}
+body[data-runtime=autohome][data-p7-theme=circuit] .auto-media .auto-transport>:is(.precision-media-previous,.precision-media-next):disabled{opacity:.42}
 body.sovereign-ui.precision-ui[data-runtime=autohome][data-p7-theme=circuit] #cockpit#cockpit>.auto-stage[data-cm-grid]>.auto-media>.auto-transport>button>svg{
- inline-size:clamp(15px,4vmin,24px)!important;block-size:auto!important;
+ inline-size:clamp(13px,4vmin,24px)!important;block-size:auto!important;
+}
+@container circuit-media (width < 155px){
+ body.sovereign-ui.precision-ui[data-runtime=autohome][data-p7-theme=circuit] #cockpit#cockpit>.auto-stage[data-cm-grid]>.auto-media>.auto-transport>button:is(.precision-media-previous,.precision-media-next){display:none!important}
 }
 body[data-p7-theme=circuit] :is([data-reference-card=weather],[data-home-board-extra=trip]){--circuit-edge:color-mix(in srgb,#55c9e9 52%,transparent)}
 body[data-runtime=drive][data-p7-theme=circuit]{
@@ -177,11 +195,6 @@ body[data-runtime=drive][data-p7-theme=circuit] .auto-nav .drive-next-turn-trip:
  color:#bfdbea;background:none;border:0;border-radius:0;padding:0;white-space:nowrap!important;overflow:hidden;text-overflow:ellipsis;
 }
 body[data-runtime=drive][data-p7-theme=circuit] .auto-nav .drive-next-turn-trip[hidden]{display:none!important}
-
-body.sovereign-ui.precision-ui[data-runtime=autohome][data-p7-theme=circuit] #cockpit#cockpit>.auto-stage[data-cm-grid]>.auto-media>.precision-media-source{
- grid-area:source!important;position:static!important;min-inline-size:44px;min-block-size:44px;padding:0;overflow:hidden;
-}
-body[data-runtime=autohome][data-p7-theme=circuit] .auto-stage[data-cm-grid]>.auto-media>.auto-transport>button:disabled{display:none!important}
 
 /* Reference redraw: retain real cards, but match the approved silhouette. */
 .circuit-status-title,.circuit-ring,.circuit-face-wordmark,.circuit-face-pin,.circuit-stop-label{display:none}
@@ -278,7 +291,6 @@ body[data-runtime=autohome][data-p7-theme=circuit] #cockpit .auto-stage[data-cm-
 }
 body[data-runtime=autohome][data-p7-theme=circuit] #cockpit .auto-stage[data-cm-grid]>.ah-weather .ah-weather-now{color:#f4f8fb}
 body.sovereign-ui.precision-ui[data-runtime=autohome][data-p7-theme=circuit] #cockpit#cockpit>.auto-stage[data-cm-grid]>.auto-media:not(.autohome-slot-custom){
- grid-template-columns:auto minmax(0,1fr);grid-template-areas:"controls metadata";direction:ltr;justify-content:center;
  border-radius:999px;background:#0b1b27f0;border:1px solid #6f8792;padding-inline:clamp(8px,2vmin,20px);
 }
 body[data-runtime=autohome][data-p7-theme=circuit] #cockpit .auto-stage[data-cm-grid]>.auto-media .precision-media-source{display:none!important}
@@ -391,13 +403,7 @@ body[data-runtime=autohome][data-p7-theme=circuit] .circuit-trip-label{
  body.sovereign-ui.precision-ui[data-runtime=autohome][data-p7-theme=circuit]:not([data-theme-board-editing]) #cockpit#cockpit>.auto-stage[data-circuit-reference]>.auto-media:not(.autohome-slot-custom){
   margin:clamp(4px,1.8vmin,15px) 6% clamp(4px,1.9vmin,17px);
  }
- body.sovereign-ui.precision-ui[data-runtime=autohome][data-p7-theme=circuit] #cockpit#cockpit>.auto-stage[data-cm-grid]>.auto-media>.auto-transport>
-  :is(.precision-media-previous,.precision-media-next){
-  display:grid!important;place-items:center;inline-size:clamp(26px,5vmin,54px)!important;block-size:clamp(27px,5vmin,54px)!important;
-  min-inline-size:0!important;min-block-size:0!important;padding:0!important;
- }
- body[data-runtime=autohome][data-p7-theme=circuit] .auto-media .auto-transport>:is(.precision-media-previous,.precision-media-next):disabled{opacity:.42}
- body.sovereign-ui.precision-ui[data-runtime=autohome][data-p7-theme=circuit] #cockpit#cockpit>.auto-stage[data-cm-grid]>.auto-media .auto-transport>[data-auto-action=play]{border-radius:50%!important}
+
 
  body.sovereign-ui.precision-ui[data-runtime=drive][data-p7-theme=circuit]:has(.auto-stage[data-theme-board-guidance]) .runtime-bar.auto-status{
   padding:0!important;

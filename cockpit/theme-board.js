@@ -220,6 +220,11 @@ function geometry(s){
  }
  for(const [i,box] of s.emptyBoxes.entries())drawSpace(s,i,box,s.frame.spaces[i]);
  s.toolbar.querySelector('.theme-board-card').textContent=s.selected?title(s.selected,s):t('خانات فارغة','Empty slots');
+ if(s.maquettePicker){
+  s.maquettePicker.hidden=s.selected!=='maquette'||s.frame.hidden.includes('maquette');
+  const variant=s.frame.variants?.maquette;
+  s.maquettePicker.value=variant&&variant!=='theme'?variant:root.TablohMaquetteWidget.defaultVariant;
+ }
  s.remove.disabled=!s.selected||s.protected.includes(s.selected)||s.frame.hidden.includes(s.selected);
  s.replace.disabled=s.remove.disabled||!s.frame.hidden.some(id=>!isNativeWidget(id));
  s.undo.disabled=!s.history.length;
@@ -589,7 +594,17 @@ function open(origin,{template}={}){
  const label=make('div','theme-board-toolbar-label');
  label.append(make('span','theme-board-id',t(definition.title.ar,definition.title.en)+' · '+(mode==='drive'?'Drive Mode':'AutoHome')),make('strong','theme-board-card'));
  row.append(label,s.add,s.replace,s.remove,s.undo,save);
- toolbar.append(row,s.status);
+ toolbar.append(row);
+ if(s.slots.includes('maquette')&&root.TablohMaquetteWidget){
+  const picker=root.TablohMaquetteWidget.picker(d,d.documentElement.lang.startsWith('ar'));
+  picker.onchange=()=>{
+   if(!guarded(s)||s.selected!=='maquette'||!root.TablohMaquetteWidget.variants.includes(picker.value))return;
+   const next=copy(s.frame);next.variants.maquette=picker.value;
+   if(!apply(s,next))geometry(s);
+  };
+  s.maquettePicker=picker;toolbar.append(picker);
+ }
+ toolbar.append(s.status);
  for(const id of s.slots){
   const box=make('div','theme-board-box');box.dataset.boardCard=id;
   const move=button('✥ '+title(id),()=>{});move.className='theme-board-move';
