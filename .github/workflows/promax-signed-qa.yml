@@ -1,5 +1,5 @@
 name: Pro Max 1.2.7 signed exit diagnostic
-# One signed QA build; no public release or distribution changes.
+# One signed diagnostic APK; compile only after all three shortcut contracts pass.
 on:
   push:
     branches: [qa/altabloh-127-exit-diagnostics]

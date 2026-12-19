@@ -45,7 +45,13 @@ test('Static shortcut IDs and explicit actions match the native pinned shortcut 
   assert.match(java,new RegExp('SHORTCUT_'+action+' = "tabloh-'+id+'"'));
   assert.match(java,new RegExp('OPEN_'+action+' = "com.altabloh.app.action.OPEN_'+action+'"'));
  }
- assert.equal((xml.match(/android:targetClass="com.altabloh.app.MainActivity"/g)||[]).length,2);
+ const diagnostic=fs.readFileSync('src/native/android/TablohStartupDiagnostics.java','utf8');
+ const generator=fs.readFileSync('scripts/configure-drive-launcher.cjs','utf8');
+ assert.match(xml,/android:shortcutId="tabloh-exit-diagnostics"[\s\S]*?android:action="com\.altabloh\.app\.action\.STARTUP_DIAGNOSTICS"/);
+ assert.match(diagnostic,/getHistoricalProcessExitReasons\(activity\.getPackageName\(\), 0, 12\)/);
+ assert.doesNotMatch(diagnostic,/getTraceInputStream|getDescription|java\.net/);
+ assert.match(generator,/TablohStartupDiagnostics\.ACTION\.equals\(action\)[\s\S]*?TablohStartupDiagnostics\.show\(this\)/);
+ assert.equal((xml.match(/android:targetClass="com.altabloh.app.MainActivity"/g)||[]).length,3);
 });
 test('The same branded notification mask is used in the local, Firebase default and trip paths',()=>{
  const icon=fs.readFileSync('src/native/android/tabloh_notification_small.xml','utf8');
