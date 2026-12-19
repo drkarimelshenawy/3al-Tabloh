@@ -147,3 +147,42 @@ test('The Circuit declares a shared optional identity and only map and speed in 
   }
  }
 });
+
+
+test('Add can use free grid space on a filled template without dropping into a reserved outline',()=>{
+ const {show,validSpaces}=require('../cockpit/theme-board.js');
+ const slots=['vehicle','clock','weather'];
+ const frame={cells:['1/1/13/10','1/1/7/7','2/2/5/5'],hidden:['clock','weather'],spaces:[],tones:{},variants:{}};
+ const valid=next=>{
+  const occupied=next.cells.filter((_,i)=>!next.hidden.includes(slots[i])).map(x=>x.split('/').map(Number));
+  return occupied.every(([a,b,c,d],i)=>occupied.slice(0,i).every(([w,x,y,z])=>a>=y||c<=w||b>=z||d<=x));
+ };
+ const added=show(frame,slots,'clock',valid);
+ assert.ok(added,'a narrow free strip can still fit a clock');
+ assert.equal(added.cells[1],'1/10/7/13');
+ assert.deepEqual(frame.hidden,['clock','weather']);
+ const reserved={...frame,spaces:['1/10/4/13']};
+ const preferred=show(reserved,slots,'clock',valid);
+ assert.equal(preferred.cells[1],'1/10/4/13');
+ assert.deepEqual(preferred.spaces,[]);
+ assert.ok(validSpaces(preferred,slots));
+});
+test('sizing snaps to actual unequal CSS tracks and their gaps',()=>{
+ const {gridAxis,gridDelta}=require('../cockpit/theme-board.js');
+ const axis=gridAxis('18px 18px 18px 44px 44px 44px 44px 60px 60px 60px 60px 60px',600,6,3);
+ assert.deepEqual(axis.lines.slice(0,5),[6,27,48,69,116]);
+ assert.equal(gridDelta(axis,1,13),1);
+ assert.equal(gridDelta(axis,4,13),0);
+ assert.equal(gridDelta(axis,4,-13,true),-1,'edge respects the end of the preceding track');
+ assert.equal(gridDelta(axis,4,26),1);
+ const equal=gridAxis('none',131,5,1);
+ assert.deepEqual(equal.lines.slice(0,3),[5,16,27]);
+});
+test('a diagonal resize keeps the free axis instead of snapping all the way back',()=>{
+ const {drop}=require('../cockpit/theme-board.js');
+ const frame={cells:['1/1/4/4','1/4/4/7'],hidden:[],tones:{},variants:{}};
+ const valid=({cells})=>{const [r,c,b,e]=cells[0].split('/').map(Number);return e<=4;};
+ const next=drop(frame,['vehicle','trip'],0,'se',2,3,-1,[],valid);
+ assert.equal(next.cells[0],'1/1/7/4');
+ assert.equal(next.cells[1],frame.cells[1]);
+});

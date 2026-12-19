@@ -32,11 +32,30 @@ function fillSpace(frame,slots,id,index,valid){
  next.hidden=next.hidden.filter(x=>x!==id);
  return validSpaces(next,slots)&&valid(next)?next:null;
 }
+function resizeWithin(grip,dx,dy,attempt){
+ const exact=attempt(dx,dy);if(exact||!edges.includes(grip))return exact;
+ dx=Math.max(-SIZE,Math.min(SIZE,dx));dy=Math.max(-SIZE,Math.min(SIZE,dy));
+ let best=null,score=Infinity;
+ // Keep the best legal resize along the gesture and its free axis, without
+ // shifting another widget or making the user hit an exact grid boundary.
+ for(const [endX,endY] of [[dx,dy],[dx,0],[0,dy]]){
+  const steps=Math.max(Math.abs(endX),Math.abs(endY));
+  for(let i=1;i<=steps;i++){
+   const x=Math.round(endX*i/steps),y=Math.round(endY*i/steps);
+   const next=attempt(x,y);if(!next)break;
+   const distance=(dx-x)**2+(dy-y)**2;
+   if(distance<score){best=next;score=distance;}
+  }
+ }
+ return best;
+}
 function moveSpace(frame,slots,index,grip,dx,dy,valid){
- const area=candidate(frame.spaces?.[index],grip,dx,dy);
- if(!area)return null;
- const next=copy(frame);next.spaces[index]=area;
- return validSpaces(next,slots)&&valid(next)?next:null;
+ return resizeWithin(grip,dx,dy,(x,y)=>{
+  const area=candidate(frame.spaces?.[index],grip,x,y);
+  if(!area)return null;
+  const next=copy(frame);next.spaces[index]=area;
+  return validSpaces(next,slots)&&valid(next)?next:null;
+ });
 }
 function candidate(area,grip,dx,dy){
  const [r,c,b,e]=rect(area);
@@ -60,37 +79,44 @@ function drop(frame,slots,index,grip,dx,dy,target,protectedCards,valid){
   [next.cells[index],next.cells[target]]=[next.cells[target],next.cells[index]];
   return valid(next)?next:null;
  }
- const exact=place(frame,index,grip,dx,dy,valid);
- if(exact||!edges.includes(grip))return exact;
- // Overshooting a neighbour or the edge should keep the last usable size.
- // Don't move through the neighbour or change a different card.
- const steps=Math.min(SIZE,Math.max(Math.abs(dx),Math.abs(dy)));
- let nearest=null;
- for(let i=1;i<=steps;i++){
-  const x=Math.round(Math.max(-SIZE,Math.min(SIZE,dx))*i/steps);
-  const y=Math.round(Math.max(-SIZE,Math.min(SIZE,dy))*i/steps);
-  const next=place(frame,index,grip,x,y,valid);
-  if(next&&next.cells[index]!==frame.cells[index])nearest=next;
-  else if(!next)break;
- }
- return nearest;
+ return resizeWithin(grip,dx,dy,(x,y)=>place(frame,index,grip,x,y,valid));
 }
 function show(frame,slots,id,valid){
  const index=slots.indexOf(id);if(index<0||!frame.hidden.includes(id))return null;
  if(frame.spaces)for(const i of frame.spaces.keys()){const placed=fillSpace(frame,slots,id,i,valid);if(placed)return placed;}
- if(frame.spaces)return null;
- const next=copy(frame);next.hidden=next.hidden.filter(x=>x!==id);if(valid(next))return next;
+ const fits=next=>validSpaces(next,slots)&&valid(next);
+ const next=copy(frame);next.hidden=next.hidden.filter(x=>x!==id);if(fits(next))return next;
  const [r,c,b,e]=rect(next.cells[index]);
- for(let size=0;size<Math.max(b-r,e-c);size++){
-  const h=Math.max(2,b-r-size),w=Math.max(2,e-c-size);
-  for(let y=1;y+h<=SIZE+1;y++)for(let x=1;x+w<=SIZE+1;x++){
-   next.cells[index]=[y,x,y+h,x+w].join('/');
-   if(valid(next))return next;
+ const initialH=b-r,initialW=e-c;
+ for(let loss=0;loss<=initialH+initialW-4;loss++){
+  // Keep as much of the original size as possible, including in narrow strips.
+  for(let trimH=0;trimH<=loss;trimH++){
+   const h=initialH-trimH,w=initialW-(loss-trimH);if(h<2||w<2)continue;
+   for(let y=1;y+h<=SIZE+1;y++)for(let x=1;x+w<=SIZE+1;x++){
+    next.cells[index]=[y,x,y+h,x+w].join('/');
+    if(fits(next))return next;
+   }
   }
  }
  return null;
 }
-if(typeof module==='object'&&module.exports)module.exports={candidate,place,show,drop,validSpaces,fromTemplate,fillSpace,moveSpace};
+function gridAxis(tracks,span,offset,gap){
+ const values=String(tracks).trim().split(/\s+/);
+ const sizes=values.length===SIZE&&values.every(n=>/^\d+(?:\.\d+)?px$/.test(n))
+  ?values.map(parseFloat):Array(SIZE).fill(Math.max(0,(span-(SIZE-1)*gap)/SIZE));
+ const lines=[offset];
+ for(let i=0;i<SIZE;i++)lines.push(lines[i]+sizes[i]+(i===SIZE-1?0:gap));
+ return {lines,gap};
+}
+function gridDelta(axis,line,delta,end=false){
+ const {lines,gap}=axis,edge=i=>lines[i]-(end&&i>0&&i<SIZE?gap:0),target=edge(line-1)+delta;
+ let best=line-1;for(let i=0;i<lines.length;i++){
+  if(Math.abs(target-edge(i))<Math.abs(target-edge(best)))best=i;
+ }
+ return best+1-line;
+}
+
+if(typeof module==='object'&&module.exports)module.exports={candidate,place,show,drop,validSpaces,fromTemplate,fillSpace,moveSpace,gridAxis,gridDelta};
 const d=root.document;if(!d)return;
 const t=(a,b)=>d.documentElement.lang?.startsWith('ar')?a:b;
 const make=(tag,cls,label)=>{const n=d.createElement(tag);if(cls)n.className=cls;if(label)n.textContent=label;return n;};
@@ -232,13 +258,22 @@ function apply(s,next,{updateList=false,selected=s.selected,remember=true}={}){
  s.status.textContent='';
  return true;
 }
-function spaceRect(s,area){
+function boardGrid(s){
  const box=s.layer.getBoundingClientRect(),css=root.getComputedStyle(s.api.stage);
- const len=key=>parseFloat(css[key])||0;
- const left=len('paddingLeft'),top=len('paddingTop'),gx=len('columnGap'),gy=len('rowGap');
- const sx=(box.width-left-len('paddingRight')+gx)/SIZE,sy=(box.height-top-len('paddingBottom')+gy)/SIZE;
+ const len=key=>parseFloat(css[key])||0,left=len('paddingLeft'),top=len('paddingTop');
+ return {
+  x:gridAxis(css.gridTemplateColumns,box.width-left-len('paddingRight'),left,len('columnGap')),
+  y:gridAxis(css.gridTemplateRows,box.height-top-len('paddingBottom'),top,len('rowGap'))
+ };
+}
+function spaceRect(s,area,grid=boardGrid(s)){
+ const [r,c,b,e]=rect(area),{x,y}=grid;
+ return {left:x.lines[c-1],top:y.lines[r-1],right:x.lines[e-1]-(e<=SIZE?x.gap:0),bottom:y.lines[b-1]-(b<=SIZE?y.gap:0)};
+}
+function gestureDelta(grid,area,grip,dx,dy){
  const [r,c,b,e]=rect(area);
- return {left:left+(c-1)*sx,top:top+(r-1)*sy,right:left+(e-1)*sx-gx,bottom:top+(b-1)*sy-gy,sx,sy};
+ return [gridDelta(grid.x,grip.includes('e')&&grip!=='move'?e:c,dx,grip!=='move'&&grip.includes('e')),
+  gridDelta(grid.y,grip.includes('s')?b:r,dy,grip.includes('s'))];
 }
 function drawSpace(s,index,node,area){
  if(!area)return;
@@ -251,9 +286,9 @@ function dragSpace(s,handle,index,grip){
   if(e.button!==0||!guarded(s))return;
   e.preventDefault();e.stopPropagation();
   handle.setPointerCapture(e.pointerId);
-  const {sx,sy}=spaceRect(s,s.frame.spaces[index]);drag={id:e.pointerId,x:e.clientX,y:e.clientY,sx,sy};
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY,grid:boardGrid(s)};
  };
- const nextAt=e=>moveSpace(s.frame,s.slots,index,grip,Math.round((e.clientX-drag.x)/drag.sx),Math.round((e.clientY-drag.y)/drag.sy),s.api.valid);
+ const nextAt=e=>moveSpace(s.frame,s.slots,index,grip,...gestureDelta(drag.grid,s.frame.spaces[index],grip,e.clientX-drag.x,e.clientY-drag.y),s.api.valid);
  handle.onpointermove=e=>{
   if(!drag||drag.id!==e.pointerId||!guarded(s))return;
   const next=nextAt(e);
@@ -324,15 +359,14 @@ function gesture(s,node,id,grip){
   const layer=s.layer.getBoundingClientRect(),box=s.boxes.get(id),r=box.getBoundingClientRect();
   if(!r.width||!r.height)return;
   node.setPointerCapture(e.pointerId);
-  const css=root.getComputedStyle(s.api.stage),index=s.slots.indexOf(id);
-  const px=(layer.width+(parseFloat(css.columnGap)||0))/SIZE,py=(layer.height+(parseFloat(css.rowGap)||0))/SIZE;
+  const index=s.slots.indexOf(id),grid=boardGrid(s);
   const region={left:r.left-layer.left,top:r.top-layer.top,right:r.right-layer.left,bottom:r.bottom-layer.top};
-  s.drag={id,index,grip,key:e.pointerId,x:e.clientX,y:e.clientY,px,py,region,layer,raf:null,base:copy(s.frame)};
+  s.drag={id,index,grip,key:e.pointerId,x:e.clientX,y:e.clientY,grid,region,layer,raf:null,base:copy(s.frame)};
   s.status.textContent='';
  };
  const update=(drag,x,y)=>{
   const rx=x-drag.x,ry=y-drag.y;
-  const dx=Math.round(rx/drag.px),dy=Math.round(ry/drag.py);
+  const [dx,dy]=gestureDelta(drag.grid,drag.base.cells[drag.index],grip,rx,ry);
   let target=-1;
   if(grip==='move'){
    target=s.slots.findIndex(other=>{
@@ -367,8 +401,10 @@ function gesture(s,node,id,grip){
    positionGuide(s.ghost,dragBounds(drag.region,grip,rx,ry,drag.layer));
    s.dropTarget.hidden=!next;
    if(next){
-    const [r,c,b,a]=rect(next.cells[drag.index]),[sr,sc,sb,sa]=rect(drag.base.cells[drag.index]);
-    positionGuide(s.dropTarget,{left:drag.region.left+(c-sc)*drag.px,top:drag.region.top+(r-sr)*drag.py,right:drag.region.right+(a-sa)*drag.px,bottom:drag.region.bottom+(b-sb)*drag.py});
+    const area=next.cells[drag.index],before=drag.base.cells[drag.index];
+    const [r,c,b,e]=rect(area);
+    positionGuide(s.dropTarget,spaceRect(s,area,drag.grid));
+    if(grip!=='move'&&area!==before)s.ghost.textContent=title(id)+' · '+(e-c)+' × '+(b-r);
    }
   });
  };
@@ -388,7 +424,7 @@ function gesture(s,node,id,grip){
   const step={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
   if(!step||!guarded(s))return;
   e.preventDefault();s.selected=id;
-  if(!apply(s,place(s.frame,s.slots.indexOf(id),grip,...step,s.api.valid)))
+  if(!apply(s,place(s.frame,s.slots.indexOf(id),grip,...step,frame=>validSpaces(frame,s.slots)&&s.api.valid(frame))))
    s.status.textContent=t('مفيش مساحة في الاتجاه ده.','No room in that direction.');
  };
 }

@@ -97,6 +97,27 @@ const server=http.createServer(async(req,res)=>{
    await touch.detach();
    const board=page.locator('.theme-board-layer'),weatherBox=board.locator('[data-board-card=weather]');
    const tripBox=board.locator('[data-board-card=trip]');
+   // The default Circuit board has free grid area but no predefined plus slots.
+   // The global picker must still be able to place a widget there.
+   const add=page.locator('.theme-board-toolbar').getByRole('button',{name:'إضافة ويدجت'});
+   const picker=page.locator('.theme-board-picker');
+   if(height>width){
+    // Portrait starts completely full. The picker must not overlap a card,
+    // and shrinking the vehicle unlocks Add without creating a preset slot.
+    await add.click();assert.equal(await picker.locator('[data-widget-id=clock]').isEnabled(),false);
+    await page.keyboard.press('Escape');await picker.waitFor({state:'detached'});
+    const vehicle=board.locator('[data-board-card=vehicle]');
+    await vehicle.locator('.theme-board-move').click();
+    const bounds=await vehicle.boundingBox(),grip=await vehicle.locator('[data-board-handle=s]').boundingBox();
+    await page.mouse.move(grip.x+grip.width/2,grip.y+grip.height/2);await page.mouse.down();
+    await page.mouse.move(grip.x+grip.width/2,bounds.y+2,{steps:12});await page.mouse.up();
+    assert.ok((await vehicle.boundingBox()).height<bounds.height);
+   }
+   await add.click();await picker.locator('[data-widget-id=clock]').click();
+   await board.locator('[data-board-card=clock]').waitFor({state:'visible'});
+   const undo=page.locator('.theme-board-toolbar').getByRole('button',{name:'تراجع',exact:true});
+   await undo.click();await board.locator('[data-board-card=clock]').waitFor({state:'hidden'});
+   if(height>width)await undo.click();
    await weatherBox.locator('button.theme-board-move').click();
    const initial=await weatherBox.boundingBox();
    const handle=await weatherBox.locator('[data-board-handle=s]').boundingBox();
@@ -125,3 +146,4 @@ const server=http.createServer(async(req,res)=>{
   assert.deepEqual(errors,[]);
  }finally{await browser?.close();server.close();}
 })().catch(error=>{console.error(error);process.exitCode=1});
+
