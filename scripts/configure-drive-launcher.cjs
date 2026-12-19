@@ -117,6 +117,16 @@ if(!java.includes(dispatch)){
 const diagnosticSource=path.resolve(__dirname,'..','src','native','android','TablohStartupDiagnostics.java');
 const diagnosticTarget=path.join(base,'java','com','altabloh','app','TablohStartupDiagnostics.java');
 verifyOrWrite(diagnosticTarget,fs.readFileSync(diagnosticSource,'utf8'));
+const captureName='TablohJavaCrashCapture.java';
+verifyOrWrite(path.join(base,'java','com','altabloh','app',captureName),
+ fs.readFileSync(path.resolve(__dirname,'..','src','native','android',captureName),'utf8'));
+const crashInstall='TablohStartupDiagnostics.install(this);';
+if(!java.includes(crashInstall)){
+ const onCreate=/(\bvoid\s+onCreate\s*\([^)]*\)\s*\{)/;
+ if(!onCreate.test(java))throw Error('MainActivity onCreate not found for crash recording');
+ java=java.replace(onCreate,'$1\n        '+crashInstall);
+}
+
 const pluginSource=path.resolve(__dirname,'..','src','native','android','TablohDrivePlugin.java');
 const pluginTarget=path.join(base,'java','com','altabloh','app','TablohDrivePlugin.java');
 if(!fs.existsSync(pluginSource))throw Error('Drive native plugin source missing');

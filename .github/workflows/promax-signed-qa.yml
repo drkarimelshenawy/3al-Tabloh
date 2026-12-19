@@ -1,19 +1,19 @@
-name: Pro Max 1.2.7 signed exit diagnostic
-# One signed diagnostic APK; compile only after all three shortcut contracts pass.
+name: Pro Max 1.2.7 signed local Java crash diagnostic
+# Build signed diagnostic only after real Android API 36 crash/restore/copy QA.
 on:
   push:
-    branches: [qa/altabloh-127-exit-diagnostics]
+    branches: [qa/altabloh-127-java-crash-diagnostics]
     paths: ['.github/workflows/promax-signed-qa.yml']
 permissions:
-  contents: read
+  contents: write
 concurrency:
-  group: promax-signed-qa-127-exit-diagnostics
+  group: promax-signed-qa-127-java-crash-diagnostics
   cancel-in-progress: false
 jobs:
   signed-apk:
-    if: github.repository == 'drkarimelshenawy/3al-Tabloh' && github.ref == 'refs/heads/qa/altabloh-127-exit-diagnostics'
+    if: github.repository == 'drkarimelshenawy/3al-Tabloh' && github.ref == 'refs/heads/qa/altabloh-127-java-crash-diagnostics'
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 65
     env:
       TABLOH_GEOAPIFY_ENDPOINT: https://tabloh-geoapify-routing.dr-karimelshenawy.workers.dev/route
       EXPECTED_SIGNER_SHA256: d37d7e20cddce4324f0f6f5d88b0995773fbacf4f1d898351d06887e3194eda3
@@ -40,7 +40,7 @@ jobs:
         with:
           packages: 'platform-tools platforms;android-36 build-tools;36.0.0 ndk;27.3.13750724'
           log-accepted-android-sdk-licenses: 'false'
-      - name: Verify and build Android bundle
+      - name: Verify and prepare Android bundle
         run: |
           set -euo pipefail
           test "$(node -p 'require("./package.json").version')" = 1.2.7
@@ -73,8 +73,10 @@ jobs:
           env -u TABLOH_ROUTING_OWNER_QA -u TABLOH_TRIP_LOOPBACK_QA node scripts/configure-android.cjs --check
           grep -Eq 'versionCode[[:space:]]+1020700' android/app/build.gradle
           # Diagnostic update remains 1.2.7 in-app, with a strictly newer install code.
-          sed -i -E 's/versionCode[[:space:]]+1020700/versionCode 1020701/' android/app/build.gradle
-          grep -Eq 'versionCode[[:space:]]+1020701' android/app/build.gradle
+          sed -i -E 's/versionCode[[:space:]]+1020700/versionCode 1020702/' android/app/build.gradle
+          grep -Eq 'versionCode[[:space:]]+1020702' android/app/build.gradle
+          grep -F 'TablohStartupDiagnostics.install(this);' android/app/src/main/java/com/altabloh/app/MainActivity.java
+          test -s android/app/src/main/java/com/altabloh/app/TablohJavaCrashCapture.java
           grep -F 'TablohStartupDiagnostics.ACTION.equals(action)' android/app/src/main/java/com/altabloh/app/MainActivity.java
           grep -F 'tabloh-exit-diagnostics' android/app/src/main/res/xml/tabloh_cockpit_shortcuts.xml
           cat >> android/app/build.gradle <<'GRADLE'
@@ -115,8 +117,54 @@ jobs:
               mirrorCentral(project.repositories)
           }
           GRADLE_INIT
-          cd android
-          ./gradlew --no-daemon --init-script "$RUNNER_TEMP/central-mirror.init.gradle" :app:assembleRelease
+      - name: Build debug-only intentional crash fixture
+        run: |
+          set -euo pipefail
+          MAIN=android/app/src/main/java/com/altabloh/app/MainActivity.java
+          cp "$MAIN" "$RUNNER_TEMP/MainActivity.clean.java"
+          python3 tests/android-java-crash-qa-inject.py
+          (cd android && ./gradlew --no-daemon --init-script "$RUNNER_TEMP/central-mirror.init.gradle" :app:assembleDebug)
+          cp "$RUNNER_TEMP/MainActivity.clean.java" "$MAIN"
+          ! grep -q 'QA_FORCE_JAVA_CRASH\|QA_VERIFY_CRASH_CLIPBOARD' "$MAIN"
+      - name: Enable hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          test -r /dev/kvm && test -w /dev/kvm
+      - name: Android 36 real process crash, reopen and copy gate
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          emulator-boot-timeout: 900
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: bash tests/android-java-crash-qa.sh
+      - name: Archive synthetic Android test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: synthetic-java-crash-qa-evidence
+          path: ${{ runner.temp }}/tabloh-java-crash-qa/
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Assemble release only after device test passes
+        run: |
+          set -euo pipefail
+          MAIN=android/app/src/main/java/com/altabloh/app/MainActivity.java
+          cmp "$RUNNER_TEMP/MainActivity.clean.java" "$MAIN"
+          ! grep -q 'QA_FORCE_JAVA_CRASH\|QA_VERIFY_CRASH_CLIPBOARD' "$MAIN"
+          (cd android && ./gradlew --no-daemon --init-script "$RUNNER_TEMP/central-mirror.init.gradle" :app:assembleRelease)
+          python3 - <<'PY_RELEASE'
+          import zipfile
+          with zipfile.ZipFile("android/app/build/outputs/apk/release/app-release-unsigned.apk") as z:
+              dex = [z.read(n) for n in z.namelist() if n.startswith("classes") and n.endswith(".dex")]
+              assert dex
+              assert not any(b"QA_FORCE_JAVA_CRASH" in d or b"QA_VERIFY_CRASH_CLIPBOARD" in d for d in dex)
+          PY_RELEASE
       - name: Sign and verify the original application certificate
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -133,7 +181,7 @@ jobs:
           printf '%s' "$KEYSTORE_B64" | base64 --decode > "$KS"
           mkdir -p verified-apk
           INPUT=android/app/build/outputs/apk/release/app-release-unsigned.apk
-          APK=verified-apk/AlTabloh-1.2.7-Diagnostics.apk
+          APK=verified-apk/AlTabloh-1.2.7-JavaCrashDiagnostics.apk
           test -s "$INPUT"
           zipalign -P 16 -f 4 "$INPUT" "$RUNNER_TEMP/aligned.apk"
           apksigner sign --ks "$KS" --ks-key-alias "$KEY_ALIAS" --ks-pass env:KS_PASS --key-pass env:KEY_PASS --v2-signing-enabled true --v3-signing-enabled true --out "$APK" "$RUNNER_TEMP/aligned.apk"
@@ -144,50 +192,22 @@ jobs:
           zipalign -c -P 16 4 "$APK"
           unzip -tq "$APK"
           aapt dump badging "$APK" > verified-apk/badging.txt
-          grep -F "package: name='com.altabloh.app' versionCode='1020701' versionName='1.2.7'" verified-apk/badging.txt
+          grep -F "package: name='com.altabloh.app' versionCode='1020702' versionName='1.2.7'" verified-apk/badging.txt
           if grep -q 'application-debuggable' verified-apk/badging.txt; then exit 1; fi
-          (cd verified-apk && sha256sum AlTabloh-1.2.7-Diagnostics.apk > SHA256SUMS)
+          (cd verified-apk && sha256sum AlTabloh-1.2.7-JavaCrashDiagnostics.apk > SHA256SUMS)
           printf '%s\n' "$GITHUB_SHA" > verified-apk/SOURCE-COMMIT.txt
           stat -c 'APK bytes: %s' "$APK"
-      - name: Encrypt temporary download for the private handoff
+      - name: Create unpublished draft with one verified diagnostic APK
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          cat > "$RUNNER_TEMP/tabloh-recipient.pem" <<'RECIPIENT'
-          -----BEGIN CERTIFICATE-----
-          MIIELzCCApegAwIBAgIUL2ejS4wKXu7m/DWpfpF9MW5i9kkwDQYJKoZIhvcNAQEL
-          BQAwJzElMCMGA1UEAwwcQWxUYWJsb2gtMTI3LXByaXZhdGUtaGFuZG9mZjAeFw0y
-          NjEyMTkwMTMyMTNaFw0yNzAxMDIwMTMyMTNaMCcxJTAjBgNVBAMMHEFsVGFibG9o
-          LTEyNy1wcml2YXRlLWhhbmRvZmYwggGiMA0GCSqGSIb3DQEBAQUAA4IBjwAwggGK
-          AoIBgQDIe9puVYSu0ztXGcj2P/4cwpi2bZ3oq/yBFsAEBboA+uVv8BgA9HqIvIgP
-          Lsp5xDkiYtICeoeBlaDIXSVNe2pFuDqCFocsS3JM0YD6PQ4/WRv0omYp2MSOs0Qm
-          VA8AkLkgAs+HSCVlkRZIQ7X91/DPQ56KQTr/wGo8T9sTmDFaymZ9lPbIrf5OFJAz
-          ORd6/I1+x4QnthblwBRdpw6/iNXh+BDovBbcLijU5vRajIMHP7b/9nRd6I5B6jaE
-          FG/wroSn1CjI2imxynes9BgVxWvd0GSbwKv+P9ziXz5txaRxkrjlk3xnonVooXnS
-          GxiovIkVmTQjsT8GoZQzNQoZjHuu6SQRx27ERm+lAPDAhYrZ8kV3rkU9uThuN0rq
-          4rAU6cBnbfMB8VWLIPdmY/cENny3xCJrCyFMDntfNgY8cNVTCnYXlr/OZ/RbqIn/
-          QD1L82+0eHPiV9vGtTaVO0XzkNdAOfoWn3s9HBC4iJVX8XiYUndaHlL1cFpRVTsm
-          tQq9DOsCAwEAAaNTMFEwHQYDVR0OBBYEFHicqZFdOQ9yUCg8n4NB4Jbgimc/MB8G
-          A1UdIwQYMBaAFHicqZFdOQ9yUCg8n4NB4Jbgimc/MA8GA1UdEwEB/wQFMAMBAf8w
-          DQYJKoZIhvcNAQELBQADggGBADXjzaOQFs43/XAQhk5J2MTBazRkv7ij4kJK203u
-          POj7mlQMV1/uU28EBzvxszz5cdUWH/bH3ieXw9JAtcokJ5VQrEot/bhGqMrLl/hd
-          aJwuFe1r0Lw16GLHD0M5Ypob9nWL6oN1Sgff+zBi2lqy0D7Bjaukna13IIcHBB8x
-          C6LkGdfiqHNKa9jbqXRJzz+R0vhwlcMS16dgd4j9wMAsWfTgAlLG7o11g8R0tqL/
-          +Yhlljuahxy2yEV08KC0MXZVPgAiYz+GMuMXDKphRRrNR+Zl+EZrYD37k8izny+i
-          nULtwxmaRLaF0sdObb/PdlqA8YreeMhunSbfd0CMJUQhiVZJ7D1399fhgerWP5ti
-          TuyrjDElvuju7472aEQHsSrJMW44dCUZ8AVXs6Kr7aQ+qmGyDUgojSMCDCzz7BYS
-          wmAXhCgBBic/79y7/4s6kl4EnGLi1slQ1Eycr0cwvidLZ6sA6iUvQ9LkuyrW3l8K
-          FnKbki8r9mCyCD8/aVVW7tmw/Q==
-          -----END CERTIFICATE-----
-          RECIPIENT
-          (cd verified-apk && zip -q -0 "$RUNNER_TEMP/AlTabloh-1.2.7-Diagnostics-verified.zip" AlTabloh-1.2.7-Diagnostics.apk signature.txt badging.txt SHA256SUMS SOURCE-COMMIT.txt)
-          mkdir private-handoff
-          openssl cms -encrypt -aes-256-gcm -binary -in "$RUNNER_TEMP/AlTabloh-1.2.7-Diagnostics-verified.zip" -outform DER -out private-handoff/AlTabloh-1.2.7-Diagnostics-Update.cms "$RUNNER_TEMP/tabloh-recipient.pem"
-          test -s private-handoff/AlTabloh-1.2.7-Diagnostics-Update.cms
-      - name: Upload temporary QA download only
-        uses: actions/upload-artifact@v4
-        with:
-          name: AlTabloh-1.2.7-Diagnostics-Update-encrypted
-          path: private-handoff/
-          if-no-files-found: error
-          retention-days: 7
-          compression-level: 0
+          TAG=qa-1.2.7-java-crash-1020702
+          APK=verified-apk/AlTabloh-1.2.7-JavaCrashDiagnostics.apk
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Refusing to replace an existing release"; exit 1
+          fi
+          gh release create "$TAG" "$APK" --draft --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "1.2.7 Java crash diagnostics (1020702)" --notes "Owner-only diagnostic update. Android API 36 intentional Java crash, persistence, reopening and clipboard verified. No test crash trigger in release; not a Drive Mode fix."
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft,url,assets > "$RUNNER_TEMP/release.json"
+          jq -e '.isDraft == true and (.assets | length == 1)' "$RUNNER_TEMP/release.json"
+          cat "$RUNNER_TEMP/release.json"
