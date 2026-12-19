@@ -22,3 +22,11 @@ This checkpoint is based on 64922b94420894798a7b6c2d110fcafa621cc637. Restore th
 The theme can style the existing map palette and display an already active navigation summary. The recovery batch leaves renderer selection, GPS/route providers, consent, offline packages, Android source and map lifecycle unchanged. The old native map keeps its existing palette implementation until the separate map batch; there is no new automatic activation of a live map. Browser guidance fixtures are not a device or real-route acceptance test.
 
 Circuit-specific CSS adapts the 1.2.4 card structure: the stop button stays above the directions and the web route surface stops before the direction lane. Both background plates are included in the app-shell cache. Do not treat the Circuit colors as a map-renderer default.
+
+## Batch 4: map presentation, search and renderer switch
+
+Based on 3aa0e4bb5f5598bcdcacc6131b8ac87a30ddfe4c. Bring back map card fill and native overlay controls (fc25052), the renderer lifecycle subset of 4a00b8d, compact guidance controls and readable route fields (7d4771c), and non-obscuring full-screen search (6b7a4cf). Keep Circuit's orange route and compact labeled stop affordance. Required OpenStreetMap/OpenMapTiles attribution remains. The optional provider brand is not a substitute for the data attribution.
+
+A fresh installation still starts with Leaflet in this recovery branch; a saved valid renderer choice is respected. Explicitly selecting MapLibre on Android with the renderer bridge switches immediately without page reload. Switching back disposes the old surface, removes its pointer listeners, and carries across the camera, entered destination and already computed route. Do not switch during route calculation or active guidance. Do not make MapLibre the automatic default before affected-device acceptance.
+
+No Valhalla/Geoapify gateway, online provider registration, offline pack, saved-route feature or worker is reintroduced in this batch. Native source changes are restricted to the Android map view. Browser passes use a simulated Android map bridge, not Android's native view. Verify the actual native overlay, touch actions, rotation, search dismissal and switching both ways on the affected device before signing off on the regression.

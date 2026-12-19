@@ -84,16 +84,24 @@ function projectRoute(points){
 function render(target,caption,summary,say){
  const phase=PHASES.has(summary?.phase)?summary.phase:'idle';
  const doc=target.ownerDocument;
- let end=target.querySelector('.drive-map-end-trip');
+ const tools=target.closest('.auto-nav')?.querySelector('.navigation-tools');
+ let end=tools?.querySelector('.drive-map-end-trip')||target.querySelector('.drive-map-end-trip');
  if(doc.body.dataset.runtime==='drive'&&ACTIVE_PHASES.has(phase)){
   if(!end){
    end=doc.createElement('button');end.type='button';end.className='drive-map-end-trip';
-   end.textContent=say('إنهاء الرحلة','End trip');
+   const endLabel=say('إنهاء الرحلة','End trip');
+   end.setAttribute('aria-label',endLabel);end.title=endLabel;
+   const stop=doc.createElementNS(SVG,'svg');
+   stop.setAttribute('viewBox','0 0 24 24');stop.setAttribute('aria-hidden','true');
+   const shape=doc.createElementNS(SVG,'rect');
+   for(const [key,value] of Object.entries({x:6,y:6,width:12,height:12,rx:2}))shape.setAttribute(key,String(value));
+   stop.append(shape);end.append(stop);
+   if(doc.body.dataset.p7Theme==='circuit'){const label=doc.createElement('span');label.className='circuit-stop-label';label.textContent=endLabel;end.append(label);}
    end.addEventListener('click',event=>{
     event.stopPropagation();
     doc.dispatchEvent(new CustomEvent('tabloh-end-map-guidance'));
    });
-   target.append(end);
+   (tools||target).append(end);
   }
  }else if(end){
   const hadFocus=doc.activeElement===end;

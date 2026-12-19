@@ -575,6 +575,7 @@
   }
   function runSearch(){
    if(!safe()||!input.value.trim()||searchRequest)return;
+   setSearchExtras(false);
    const coordinates=parseCoordinateQuery(input.value);
    if(coordinates===null){coordinateOutOfRange();return}
    clearTimeout(suggestionTimer);
@@ -741,6 +742,7 @@
   function showPlanSearch(target){
    if(!safe()||guiding)return;
    searchGeneration++;searchRequest?.abort();searchRequest=null;search.disabled=false;
+   setSearchExtras(false);
    searchTarget=target;editingDestination=target==='destination';pinTarget=target;originChoices.hidden=true;results.replaceChildren();setSearchStatus('');
    input.placeholder=target==='start'?say('ابدأ منين؟','Where from?'):say('رايح فين؟','Where to?');
    input.value=target==='start'?'':destinationDraft||selectedText;
@@ -986,6 +988,17 @@
   let favorites=[];try{favorites=parseFavorites(root.localStorage?.getItem(FAV_KEY))}catch{}
   const picker=doc.createElement('section');picker.className='tabloh-nav-picker';
   const heading=doc.createElement('h3');heading.textContent=say('حدد وجهتك','Choose destination');
+  const searchExtras=doc.createElement('div');searchExtras.className='tabloh-picker-extra';searchExtras.id='tablohPickerExtra';
+  const moreSearch=button(say('خيارات البحث والأماكن','Search options and places'),()=>{
+   if(!safe()||guiding)return;
+   setSearchExtras(picker.dataset.searchExtras!=='open');resizeMap();
+  },searchActions);
+  moreSearch.className='tabloh-picker-more';moreSearch.setAttribute('aria-controls',searchExtras.id);
+  iconAction(moreSearch,'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>');
+  function setSearchExtras(show){
+   picker.dataset.searchExtras=show?'open':'closed';moreSearch.setAttribute('aria-expanded',String(show));
+  }
+  setSearchExtras(false);
   const favoriteTitle=doc.createElement('h4');favoriteTitle.textContent=say('المفضلة','Favorites');
   const favoriteRows=doc.createElement('div');favoriteRows.className='tabloh-nav-places';
   const favoriteEdit=doc.createElement('div');favoriteEdit.className='tabloh-nav-tools';favoriteEdit.hidden=true;
@@ -1094,7 +1107,7 @@
    const show=panel.classList.toggle('tabloh-map-show-options');
    openPicker.setAttribute('aria-expanded',String(show));
    if(show){setRouteChoicesOpen(false);showPlanSearch('destination')}else restoreDestinationField();
-   openPicker.focus?.({preventScroll:true});
+   if(!show)openPicker.focus?.({preventScroll:true});
    resizeMap();
   },mapTools);openPicker.className='tabloh-map-destination';openPicker.setAttribute('aria-expanded','false');iconAction(openPicker,'<circle cx="10" cy="10" r="5.5"/><path d="m14 14 5 5"/>');
   const routeChoiceToggle=button(say('الطرق','Routes'),()=>{if(!safe()||(!guiding&&routeChoices.length<2))return;setRouteChoicesOpen(!routeChoicesOpen);if(guiding&&routeChoicesOpen)void refreshLiveRoutes()},mapTools);
@@ -1175,7 +1188,7 @@
   const compactLayoutAllowed=()=>doc.body.dataset.proMapVisible!=='false'&&!doc.body.dataset.proHomeLayout;
   doc.addEventListener('tabloh-pro-layout-changed',resizeMap);
   doc.addEventListener('tabloh-pro-home-layout-changed',resizeMap);
-  navBoxSize?.observe(mapBox);navBoxSize?.observe(planBar);navBoxSize?.observe(mapTools);
+  navBoxSize?.observe(mapBox);navBoxSize?.observe(planBar);navBoxSize?.observe(mapTools);navBoxSize?.observe(picker);
   const engine=root.TablohMapLibreTrial;
   const eligible=doc.body.dataset.runtime==='drive'&&!!engine&&root.Capacitor?.getPlatform?.()!=='android';
   const trialStatus=doc.createElement('small');trialStatus.className='tabloh-vector-status';trialStatus.setAttribute('role','status');
@@ -1219,9 +1232,13 @@
   const mapStyles={auto:say('حسب مظهر التطبيق','Match app appearance'),positron:'Positron',bright:'Bright',liberty:'Liberty',dark:'Dark',fiord:'Fiord'};
   let preferredMapStyle='auto';
   try{const saved=root.localStorage?.getItem(mapStyleKey);if(Object.hasOwn(mapStyles,saved))preferredMapStyle=saved}catch{}
-  let preferredRenderer='leaflet';
-  try{if(supportsNativeRenderer&&root.localStorage?.getItem(rendererKey)==='maplibre')preferredRenderer='maplibre'}catch{}
-  let nativeMap=null,nativeSelected=false,refreshRendererChoice,liveCard=false;
+  const defaultRenderer='leaflet'; // Verify recovery on Android before changing the default.
+  let preferredRenderer=defaultRenderer;
+  try{
+   const saved=root.localStorage?.getItem(rendererKey);
+   if(saved==='leaflet'||saved==='maplibre'&&supportsNativeRenderer)preferredRenderer=saved;
+  }catch{}
+  let nativeMap=null,nativeSelected=false,refreshRendererChoice,liveCard=false,leafletMapEvents=null,mapPerspective='flat';
   function showLiveCard(on){
    if(!safe()||doc.body.dataset.runtime!=='drive')return;
    if(on&&!allowOnline())return;
@@ -1270,11 +1287,16 @@
    };
    const hint=doc.createElement('small');hint.setAttribute('role','status');
    function choose(value){
-    if(!safe()||guiding||requesting||value===preferredRenderer)return;
+    if(!safe()||value===preferredRenderer)return;
+    if(guiding||requesting){
+     hint.textContent=say('التبديل متاح بعد انتهاء حساب المسار أو إيقاف التوجيه.','Switch after calculating the route or stopping guidance.');
+     return;
+    }
     try{root.localStorage.setItem(rendererKey,value)}catch{
      hint.textContent=say('تعذر حفظ الاختيار.','Could not save the selection.');return;
     }
     preferredRenderer=value;
+    if(map)switchRenderer();
     refreshRendererChoice();
    }
    const leafletChoice=button(labels.leaflet,()=>choose('leaflet'),choices);
@@ -1282,10 +1304,8 @@
    refreshRendererChoice=()=>{
     leafletChoice.setAttribute('aria-pressed',String(preferredRenderer==='leaflet'));
     maplibreChoice.setAttribute('aria-pressed',String(preferredRenderer==='maplibre'));
-    const activeRenderer=nativeSelected?'maplibre':'leaflet';
-    hint.textContent=enabled&&activeRenderer!==preferredRenderer
-     ?say('الحالي: ','Current: ')+labels[activeRenderer]+say(' · الاختيار الجديد بعد الخروج من Drive Mode وفتحه تاني.',' · New selection applies after reopening Drive Mode.')
-     :say('Leaflet هو الافتراضي.','Leaflet is the default.');
+    hint.textContent=(map?say('العارض الحالي: ','Current renderer: '):say('العارض المختار: ','Selected renderer: '))+
+     labels[map?(nativeSelected?'maplibre':'leaflet'):preferredRenderer];
    };
    const refreshChoice=refreshRendererChoice;
    const styleOptions=doc.createElement('label');
@@ -1310,8 +1330,8 @@
   }
   function showNativeMap(view){
    const plugin=root.TablohDriveNative?.plugin('TablohNavigation')||capMapPreview.registerPlugin('TablohNavigation');
-   let center=view?.center||[30.0444,31.2357],zoom=view?.zoom||11,bearing=0,tilt=0,headingUp=false;
-   let perspectiveMode='flat';
+   let center=view?.center||[30.0444,31.2357],zoom=view?.zoom||11,bearing=0,tilt=mapPerspective==='flat'?0:52,headingUp=false;
+   let perspectiveMode=mapPerspective;
    let layoutKey='',visible=false,disposed=false,routePoints=[],remainingIndex=0,alternativesData=null,vehiclePoint=null,stale=false;
    let pendingBounds=null,roads=[],visibleRoads=null;
    const subscriptions=[],cameraCourse=root.TablohMapHeading?.courseLatch();
@@ -1356,6 +1376,8 @@
     root.removeEventListener('resize',resizeMap);
     root.visualViewport?.removeEventListener('resize',resizeMap);
     root.visualViewport?.removeEventListener('scroll',resizeMap);
+    compassMode.remove();
+    perspective.remove();
     void send('dispose');
    }
    // Android renders this surface above the WebView, outside CSS stacking.
@@ -1370,6 +1392,24 @@
      return style.display!=='none'&&style.visibility!=='hidden'&&style.visibility!=='collapse';
     });
    }
+   const compactActions={
+    live:'[data-nav-live-toggle]',settings:'[data-nav-settings]',search:'[data-choose-destination]',
+    expand:'[data-nav-expand-map],[data-auto-action="navigation"]',cockpit:'.on-road-settings',end:'.drive-map-end-trip'
+   };
+   function compactControls(toolbar,rect){
+    if(!toolbar?.querySelectorAll)return [];
+    const buttons=[...toolbar.querySelectorAll('button')].filter(node=>!node.hidden&&node.getClientRects().length&&root.getComputedStyle(node).visibility==='visible');
+    const controls=[];
+    for(const node of buttons){
+     const key=Object.keys(compactActions).find(id=>node.matches(compactActions[id]));
+     const b=node.getBoundingClientRect();
+     if(b.bottom<=rect.top||b.top>=rect.bottom||b.right<=rect.left||b.left>=rect.right)continue;
+     if(!key||b.left<rect.left-1||b.right>rect.right+1||b.top<rect.top-1||b.bottom>rect.bottom+1)return [];
+     controls.push({key,label:node.getAttribute('aria-label')||node.title||node.textContent.trim()||say('إعدادات القيادة','Driving settings'),
+      enabled:!node.disabled,left:b.left,top:b.top,right:b.right,bottom:b.bottom});
+    }
+    return controls;
+   }
    function layout(){
     if(settingsDialog.open||nativeMapOccluded()){hide();return}
     if(disposed||doc.hidden||standby){hide();return;}
@@ -1383,14 +1423,17 @@
       slot.closest('[hidden],[data-deck-off],[data-pro-suppressed]')||
       root.getComputedStyle(slot).visibility!=='visible'){hide();return;}
     let r=slot.getBoundingClientRect();const clip=compact?r:panel.getBoundingClientRect();
+    let cardControls=[];
     if(compact){
-     const toolbar=slot.closest('.auto-nav')?.querySelector('.navigation-tools')?.getBoundingClientRect();
+     const toolbar=slot.closest('.auto-nav')?.querySelector('.navigation-tools');
      const instruction=slot.querySelector('.drive-next-turn')?.getBoundingClientRect();
      const endTrip=slot.querySelector('.drive-map-end-trip')?.getBoundingClientRect();
      // MapLibre is above the WebView. Reserve the actual HTML hit targets and
      // turn instruction; they must stay reachable when toggling the eye off.
      const overlaps=b=>b&&b.width>0&&b.height>0&&b.left<r.right&&b.right>r.left&&b.top<r.bottom&&b.bottom>r.top;
-     const top=overlaps(toolbar)?toolbar.bottom+4:r.top;
+     const toolbarRect=toolbar?.getBoundingClientRect();
+     cardControls=compactControls(toolbar,r);
+     const top=!cardControls.length&&overlaps(toolbarRect)?toolbarRect.bottom+4:r.top;
      const bottom=overlaps(endTrip)?endTrip.top-4:r.bottom;
      // Some layouts position the cue above the route, others below it.
      // Keep the larger contiguous part of the native map clear of both.
@@ -1437,6 +1480,7 @@
      bottom:Math.min(Number.isFinite(viewport?.height)?(viewport.offsetTop||0)+viewport.height:root.innerHeight,clip.bottom,r.bottom,stageRect?.bottom??Infinity,navCard?.bottom??Infinity,rail?.height?rail.top:Infinity),
      viewportWidth:root.innerWidth,showBuildings:perspectiveMode==='buildings',onlineStyle:preferredMapStyle,dark:trialTheme()==='dark',cockpitPalette:cockpitPalette(),tripPackageId:(viewMapPack||displayedTripPack||automaticGovernorate)?.id||'',
      tripPackageProfile:(viewMapPack||displayedTripPack||automaticGovernorate)?.profile||'',mode:!!(viewMapPack||automaticGovernorate)||offlineMode||(root.navigator.onLine===false&&(displayedTripPack||roads?.length))?'offline':trialTheme()==='dark'?'dark':'light'};
+    data.cardControls=cardControls.filter(control=>control.left>=data.left-1&&control.right<=data.right+1&&control.top>=data.top-1&&control.bottom<=data.bottom+1);
     syncPerspective(data.mode==='offline');
     if(data.right-data.left<40||data.bottom-data.top<40){hide();return;}
     const key=JSON.stringify(data);
@@ -1460,7 +1504,7 @@
    nativeObserver.observe(doc.body,{attributes:true,attributeFilter:['data-theme']});
    // Observe open/close and dynamically mounted sheets. Hide synchronously in
    // the mutation callback so no animation frame can raise the map over a menu.
-   const overlayNodes='dialog,details.runtime-menu,#cockpit > details,.sheet-shade,.notification-layer,#portraitTripVehicles,#tablohQuickNav,#parked-video-panel';
+   const overlayNodes='dialog,details.runtime-menu,#cockpit > details,.sheet-shade,.notification-layer,#portraitTripVehicles,#tablohQuickNav,#parked-video-panel,.drive-next-turn,.drive-map-end-trip';
    const touchesOverlay=node=>node.nodeType===1&&(node.matches(overlayNodes)||!!node.querySelector(overlayNodes));
    const overlayObserver=new root.MutationObserver(records=>{
     if(records.some(record=>record.type==='attributes'&&['data-deck','data-deck-off','data-pro-suppressed','data-theme-board-editing'].includes(record.attributeName))){
@@ -1471,7 +1515,6 @@
     if(nativeMapOccluded())hide();else resizeMap();
    });
    overlayObserver.observe(doc.body,{subtree:true,childList:true,attributes:true,attributeFilter:['open','hidden','class','style','data-deck','data-deck-off','data-pro-suppressed','data-theme-board-editing']});
-   navBoxSize?.observe(picker);
    listen('mapChooseRoute',p=>{if(visible&&routeChoicesOpen&&p?.revision===routeChoiceRevision)chooseRoute(p.index)});
    listen('mapPick',p=>{if(visible&&safe()&&!routeChoicesOpen&&!guiding&&(doc.body.dataset.runtime!=='drive'||panel.open)&&!handleOfflineAreaPoint([p.lon,p.lat]))selectPlanPoint([p.lon,p.lat])});
    listen('mapGestureStart',p=>{if(p?.kind==='zoom')manualZoom=true;else exploreMap()});
@@ -1480,6 +1523,11 @@
     if(nativeMapTouch)cancelMapFollow();else scheduleMapFollow(true);
    });
    listen('mapGesture',p=>{if(validPoint([p.lon,p.lat])){center=[p.lat,p.lon];zoom=p.zoom;rememberZoom(zoom);bearing=p.bearing;}scheduleMapFollow(true)});
+   listen('mapCardAction',p=>{
+    if(!visible||panel.open||nativeMapOccluded()||!liveCard||!Object.hasOwn(compactActions,p?.key))return;
+    const control=doc.querySelector('.precision-ui .nav-compass')?.closest('.auto-nav')?.querySelector('.navigation-tools')?.querySelector(compactActions[p.key]);
+    if(control&&!control.hidden&&!control.disabled&&control.getClientRects().length)control.click();
+   });
    listen('mapRecenter',()=>{if(visible&&safe())void locate()});
    listen('mapResume',()=>{visible=false;layoutKey='';resizeMap();});
    root.addEventListener('scroll',resizeMap,true);
@@ -1494,6 +1542,8 @@
     if(!headingUp){bearing=0;move();}
     else if(Number.isFinite(latestHeading)){bearing=latestHeading;move(true);}
    },mapTools);
+   compassMode.className='tabloh-map-heading-mode';
+   iconAction(compassMode,'<path d="M12 3l7 17-7-4-7 4 7-17z"/>');
    compassMode.setAttribute('aria-pressed','false');
    const perspective=doc.createElement('select');
    perspective.className='tabloh-map-perspective';
@@ -1517,7 +1567,7 @@
        (selected==='buildings'&&perspective.options[2].disabled)){
      perspective.value=perspectiveMode;return;
     }
-    perspectiveMode=selected;
+    mapPerspective=perspectiveMode=selected;
     tilt=selected==='flat'?0:52;
     resizeMap();
     if(guiding&&following&&vehiclePoint&&!stale)nativeMap.follow(vehiclePoint,latestHeading,zoom,false);
@@ -1873,7 +1923,8 @@
    secondary.append(activate,favoriteAdd);
    const nearbyFold=doc.createElement('details');nearbyFold.className='tabloh-nav-nearby';
    nearbyFold.append(nearTitle,nearButtons,nearStatus,nearResults);
-   picker.append(heading,searchActions,searchStatus,onlinePrompt,results,controls,secondary,openGoogle,favoriteEdit,shortcuts,favoriteTitle,favoriteRows,recentFold,nearbyFold);
+   searchExtras.append(secondary,favoriteEdit,shortcuts,favoriteTitle,favoriteRows,recentFold,nearbyFold);
+   picker.append(heading,searchActions,searchStatus,onlinePrompt,results,controls,openGoogle,searchExtras);
    const extras=doc.createElement('div');extras.className='tabloh-map-options';
    alternatives.className='tabloh-route-choices';alternatives.id='tabloh-route-choices';alternatives.hidden=true;
    alternatives.setAttribute('aria-label',say('اختيار المسار','Choose a route'));
@@ -2529,8 +2580,12 @@
    compass?.setSuspended(!mapIsVisible());
    tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:21,maxNativeZoom:19,keepBuffer:3,updateWhenIdle:false,updateInterval:180,updateWhenZooming:false,attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors · OSRM · Photon'});
    tileWatch=root.TablohMapTiles?.watch(tiles,tileStatus);
+   const mapEvents=new AbortController();
+   leafletMapEvents=mapEvents;
+   const options={signal:mapEvents.signal};
    let held=null,timer=null,ignoreTapUntil=0;
    const clearHold=()=>{clearTimeout(timer);timer=null;held=null};
+   options.signal.addEventListener('abort',clearHold,{once:true});
    mapBox.addEventListener('pointerdown',e=>{
     if(!safe()||guiding||routeChoicesOpen||!e.isPrimary||e.button!==0||e.target.closest('.leaflet-control'))return;
     clearHold();const point={x:e.clientX,y:e.clientY,id:e.pointerId,event:e};held=point;
@@ -2539,10 +2594,10 @@
      const fix=map.mouseEventToLatLng(point.event);
      ignoreTapUntil=Date.now()+650;if(!handleOfflineAreaPoint([fix.lng,fix.lat]))selectPlanPoint([fix.lng,fix.lat]);clearHold();
     },550);
-   });
-   mapBox.addEventListener('pointermove',e=>{if(held?.id===e.pointerId&&crossedHoldRadius(e.clientX,e.clientY,held.x,held.y))clearHold()});
-   for(const name of ['pointerup','pointercancel','pointerleave'])mapBox.addEventListener(name,clearHold);
-   mapBox.addEventListener('contextmenu',e=>{if(guiding||!safe()||held||Date.now()<ignoreTapUntil)e.preventDefault()});
+   },options);
+   mapBox.addEventListener('pointermove',e=>{if(held?.id===e.pointerId&&crossedHoldRadius(e.clientX,e.clientY,held.x,held.y))clearHold()},options);
+   for(const name of ['pointerup','pointercancel','pointerleave'])mapBox.addEventListener(name,clearHold,options);
+   mapBox.addEventListener('contextmenu',e=>{if(guiding||!safe()||held||Date.now()<ignoreTapUntil)e.preventDefault()},options);
    map.on('click',event=>{
     if(Date.now()<ignoreTapUntil||!safe())return;
     if(routeChoicesOpen){
@@ -2565,10 +2620,10 @@
    mapBox.addEventListener('pointerdown',e=>{
     if(e.target.closest('.leaflet-control'))return;
     mapPointers.add(e.pointerId);cancelMapFollow();
-   });
+   },options);
    const finishMapPointer=e=>{if(mapPointers.delete(e.pointerId)&&!mapPointers.size)scheduleMapFollow(true)};
-   root.addEventListener('pointerup',finishMapPointer);
-   root.addEventListener('pointercancel',finishMapPointer);
+   root.addEventListener('pointerup',finishMapPointer,options);
+   root.addEventListener('pointercancel',finishMapPointer,options);
    map.on('dragstart rotatestart',()=>{clearHold();exploreMap();refreshMapOverlays()});
    map.on('dragend rotateend zoomend',()=>{if(!following)scheduleMapFollow(true)});
    map.on('moveend zoomend',refreshMapOverlays);
@@ -2577,11 +2632,35 @@
    map.on('zoomend',()=>{if(!autoZoomPending&&!autoZoom)rememberZoom(map.getZoom());autoZoomPending=false});
    syncMapVisibility();
   }
-  function select(point,label){if(!core.valid(point))return;plannedVia=[];remainingVia=[];destinationDraft='';destination=point;invalidateRoute();renderPlaces();
-   if(nativeMap)nativeMap.destination();
-   else{
-    marker?.remove();marker=L.circleMarker([point[1],point[0]],{renderer:routeRenderer,radius:8,color:'#ff515d',fillOpacity:.8}).addTo(map);
+  function switchRenderer(){
+   const center=map.getCenter(),zoom=map.getZoom(),cachedRoute=route;
+   cancelResize();cancelMapFollow(true);cancelMotion();turnMarker.clear();hideDownloadedRoads();
+   leafletMapEvents?.abort();leafletMapEvents=null;
+   tileWatch?.dispose();tileWatch=null;compass?.destroy();compass=null;
+   if(nativeMap)nativeMap.dispose();else{
+    map.remove();
+    for(const name of [...mapBox.classList])if(name.startsWith('leaflet-'))mapBox.classList.remove(name);
    }
+   map=nativeMap=tiles=routeRenderer=offlineRenderer=undefined;
+   marker=positionMarker=startMarker=routeLayer=remainingLayer=routeTipLayer=null;routeChoiceLayers=[];
+   fullMapVisible=false;panel.classList.remove('tabloh-native-navigation');mapBox.classList.remove('tabloh-map-stale');
+   initMap({center:[center.lat,center.lng],zoom});
+   root.TablohCockpitV4?.setDriveLive(liveCard&&!nativeSelected);
+   if(offlineMode&&region)showDownloadedRoads(region);else if(autoRegion)showDownloadedRoads(autoRegion);
+   paintSelectedDestination();paintStartPoint();
+   if(cachedRoute){paintRouteLayers(cachedRoute);refreshRouteChoices();}
+   if(!cachedRoute){setText(status,'');clearRetry();}
+   lastRoute=-Infinity;
+   syncMapVisibility();resizeMap();
+  }
+  function paintSelectedDestination(){
+   if(nativeMap){nativeMap.destination();return;}
+   const point=destination;
+   marker?.remove();marker=null;
+   if(point)marker=L.circleMarker([point[1],point[0]],{renderer:routeRenderer,radius:8,color:'#ff515d',fillOpacity:.8}).addTo(map);
+  }
+  function select(point,label){if(!core.valid(point))return;plannedVia=[];remainingVia=[];destinationDraft='';destination=point;invalidateRoute();renderPlaces();
+   paintSelectedDestination();
    const input=doc.getElementById('navDestination');input.value=label||point[1].toFixed(6)+','+point[0].toFixed(6);selectedText=input.value;input.dispatchEvent(new Event('input'));
    searchGeneration++;searchRequest?.abort();searchRequest=null;search.disabled=false;results.replaceChildren();
    pendingOnline=null;onlinePrompt.hidden=true;
@@ -2976,10 +3055,15 @@
    routeTipLayer.setLatLngs?.(segment>=0&&segment<points.length-1
     ?[interpolatePoint(points[segment],points[segment+1],index-segment),points[segment+1]].map(([x,y])=>[y,x]):[]);
   }
+  function paintRouteLayers(r){
+   const coords=r.geometry.coordinates;
+   if(nativeMap)nativeMap.route(coords);else{routeLayer?.remove();remainingLayer?.remove();routeLayer=L.geoJSON(r.geometry,{style:{renderer:routeRenderer,color:routeTint(),weight:8,opacity:.98,lineCap:'round',lineJoin:'round'},interactive:false}).addTo(map);routeTipLayer?.remove();const style={renderer:routeRenderer,color:routeTint(),weight:8,opacity:.98,lineCap:'round',lineJoin:'round',interactive:false};remainingLayer=L.polyline?.([],style)?.addTo(map);routeTipLayer=L.polyline?.([],style)?.addTo(map);paintedTailSegment=-1;paintedRouteIndex=0;positionMarker?.bringToFront?.();}
+   paintedRouteIndex=0;
+  }
   function useRoute(r,preview,approximate=false){
    plannedVia=(r.tablohVia||[]).map(point=>point.slice());remainingVia=plannedVia.map(point=>point.slice());
-   route=r;routeRevision++;const coords=r.geometry.coordinates,count=Math.min(192,coords.length);summaryPoints=Array.from({length:count},(_,i)=>{const [lon,lat]=coords[Math.round(i*(coords.length-1)/(count-1))];return {lat,lon}});resetJourney();if(nativeMap)nativeMap.route(coords);else{routeLayer?.remove();remainingLayer?.remove();routeLayer=L.geoJSON(r.geometry,{style:{renderer:routeRenderer,color:routeTint(),weight:8,opacity:.98,lineCap:'round',lineJoin:'round'},interactive:false}).addTo(map);routeTipLayer?.remove();const style={renderer:routeRenderer,color:routeTint(),weight:8,opacity:.98,lineCap:'round',lineJoin:'round',interactive:false};remainingLayer=L.polyline?.([],style)?.addTo(map);routeTipLayer=L.polyline?.([],style)?.addTo(map);paintedTailSegment=-1;paintedRouteIndex=0;positionMarker?.bringToFront?.();}
-   paintedRouteIndex=0;refreshRouteChoices();
+   route=r;routeRevision++;const coords=r.geometry.coordinates,count=Math.min(192,coords.length);summaryPoints=Array.from({length:count},(_,i)=>{const [lon,lat]=coords[Math.round(i*(coords.length-1)/(count-1))];return {lat,lon}});resetJourney();
+   paintRouteLayers(r);refreshRouteChoices();
    root.dispatchEvent(new CustomEvent('tabloh-navigation-route',{detail:{destination:[...destination],distance:r.distance,duration:r.duration,routeRevision}}));
    syncDownloadedMap();refreshTripOffer();
    if(preview){showPreview();fitPreview();status.textContent=r.source==='downloaded'?say('مسار من الطرق المحمّلة: ','Route from downloaded roads: ')+r.area:offlineMode?say('مسار محلي من بيانات الطرق المحمّلة.','Local route from downloaded roads.'):say('اختَر «بدء التوجيه» عند الاستعداد.','Choose Start guidance when ready.')}
@@ -3406,7 +3490,7 @@
     if(guiding)waitForNavigationFix();else start.disabled=true;
    }
   },1000);
-  root.addEventListener('pagehide',()=>{clearInterval(freshnessTimer);cancelMapFollow(true);resetNearby();cancelMotion();turnMarker.clear();compass?.destroy();compass=null});
+  root.addEventListener('pagehide',()=>{clearInterval(freshnessTimer);cancelMapFollow(true);resetNearby();cancelMotion();turnMarker.clear();compass?.destroy();compass=null;leafletMapEvents?.abort()});
   doc.addEventListener('visibilitychange',()=>{
    if(doc.hidden){
     cancelVoice();

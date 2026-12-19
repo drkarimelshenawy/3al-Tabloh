@@ -41,7 +41,7 @@ class Element{
   this.children=[];this.handlers=new Map();this.dataset={};this.style={setProperty(k,v){this[k]=v}};this.attributes={};
   this.value='';this.checked=false;this.textContent='';
   const classes=new Set();
-  this.classList={add:(...x)=>x.forEach(y=>classes.add(y)),remove:(...x)=>x.forEach(y=>classes.delete(y)),contains:x=>classes.has(x),toggle:(x,force)=>{const next=force??!classes.has(x);next?classes.add(x):classes.delete(x);return next}};
+  this.classList={[Symbol.iterator]:()=>classes.values(),add:(...x)=>x.forEach(y=>classes.add(y)),remove:(...x)=>x.forEach(y=>classes.delete(y)),contains:x=>classes.has(x),toggle:(x,force)=>{const next=force??!classes.has(x);next?classes.add(x):classes.delete(x);return next}};
  }
  setAttribute(key,value){this.attributes[key]=String(value);if(key==='hidden')this.hidden=true}
  getAttribute(key){return this.attributes[key]??null}
@@ -117,7 +117,7 @@ async function ui(localPack=null, shared=false,options={}){
  const summary=[],lines=[],bridgeCalls=[],requestUrls=[],nativeListeners=new Map(),audioEvents=[];
  let utterance;
  const handle={addTo(){return this},remove(){},setLatLng(){},getBounds(){return []}};
- const L={map(){let center={lat:30,lng:31};return {setView([lat,lng]){center={lat,lng};return this},panTo([lat,lng]){center={lat,lng}},getCenter(){return center},distance({lat,lng},[y,x]){return Math.hypot(y-lat,x-lng)*111000},getZoom(){return 16},fitBounds(){},invalidateSize(){},on(type,handler){if(type==='click')mapClick=handler}}},tileLayer:()=>handle,circleMarker:()=>handle,geoJSON:()=>handle};
+ const L={map(){let center={lat:30,lng:31};return {setView([lat,lng]){center={lat,lng};return this},panTo([lat,lng]){center={lat,lng}},getCenter(){return center},distance({lat,lng},[y,x]){return Math.hypot(y-lat,x-lng)*111000},getZoom(){return 16},fitBounds(){},invalidateSize(){},remove(){mapClick=null},on(type,handler){if(type==='click')mapClick=handler}}},tileLayer:()=>handle,circleMarker:()=>handle,geoJSON:()=>handle};
  const root={document,getComputedStyle:node=>({visibility:node.style?.visibility||'visible',display:node.hidden?'none':node.style?.display||'block'}),confirm:()=>true,localStorage:{getItem:key=>places.get(key),setItem:(key,value)=>places.set(key,value),removeItem:key=>places.delete(key)},TablohNavigationCore:core,L,navigator:{geolocation:{watchPosition(success,failure){fix=success;failedFix=failure;return 0},clearWatch(){clearWatches++}}},speechSynthesis:{cancel(){},speak(msg){utterance=msg;lines.push(msg.text);msg.onstart?.();if(!options.holdSpeech)msg.onend?.()}},TablohMediaStreams:{beginGuidance(){audioEvents.push('duck');return ()=>audioEvents.push('restore')}},addEventListener(type,handler){const list=listeners.get(type)||[];list.push(handler);listeners.set(type,list)},dispatchEvent(e){if(e.type==='tabloh-drive-navigation-summary'){latest=e.detail;summary.push(e.detail.phase)}for(const fn of listeners.get(e.type)||[])fn(e);}};
  if(options.renderer){
   root.innerWidth=800;root.innerHeight=480;
