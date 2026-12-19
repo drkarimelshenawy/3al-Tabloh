@@ -88,7 +88,7 @@ def choose_button(words,timeout=25):
     end=time.monotonic()+timeout
     while time.monotonic()<end:
         root=dump()
-        b=target(root,words,classes=["android.widget.Button"],contains=True)
+        b=target(root,words,classes=["android.widget.Button","android.widget.ToggleButton"],contains=True)
         if b: tap(b); return
         time.sleep(1)
     raise AssertionError("Catalog button missing: "+str(words))
@@ -168,6 +168,15 @@ shell("settings","put","global","show_first_crash_dialog","0")
 shell("input","keyevent","82")
 baseline,fixed=map(Path,sys.argv[1:3])
 try:
+    # Start with the signed candidate before any vehicle onboarding. These native
+    # shortcut smoke checks supplement, not replace, actual in-app dashboard clicks.
+    uninstall(); install(fixed)
+    for mode,action in [("drive","OPEN_DRIVE"),("autohome","OPEN_AUTOHOME")]:
+        shell("am","force-stop",PKG)
+        print(shell("am","start","-W","-n",ACT,"-a",PKG+".action."+action),flush=True)
+        time.sleep(8)
+        wait_mode(mode,"clean-fixed-shortcut-"+mode)
+    modes("clean-fixed")
     uninstall(); install(baseline)
     modes("baseline-124")
     install(fixed)
@@ -177,8 +186,6 @@ try:
     assert target(root,["Drive Mode"]),"Previous dashboard data not retained"
     assert target(root,["Corolla","كورولا"],contains=True),"Previously created vehicle not retained"
     modes("upgrade-124-to-fixed")
-    uninstall(); install(fixed)
-    modes("clean-fixed")
     print("PASS: signed candidate confirmed on clean install and in-place upgrade",flush=True)
 except Exception:
     (OUT/"failure-screen.png").write_bytes(adb("exec-out","screencap","-p",check=False))
