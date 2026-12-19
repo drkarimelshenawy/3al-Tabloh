@@ -79,6 +79,14 @@ test('real Chromium: preview, orientation, playback routing and driving lockout'
  assert.equal(await page.evaluate(k=>JSON.parse(localStorage.getItem(k)).companionTheme,key),'rafiq-pixel');
  await page.reload();await page.locator('.standby-open').click();
  await page.locator(dlg+'[open][data-theme=rafiq-pixel]').waitFor();
+ await page.locator('.standby-transport').waitFor({state:'hidden'});
+ await page.locator('.standby-companion-wave').waitFor({state:'hidden'});
+ await page.waitForFunction(()=>document.querySelector('.standby-companion-art')?.dataset.rafiqExpression);
+ await page.mouse.click(8,8);
+ await page.locator(dlg+'[open]').waitFor({state:'hidden'});
+ await page.waitForFunction(()=>!history.state?.tablohAutoHomeStandby);
+ await page.locator('.standby-open').click();
+ await page.evaluate(()=>window.dispatchEvent(new CustomEvent('tabloh-media-session',{detail:{id:'test',title:'مزيكا',playing:true}})));
  await page.locator('.standby-transport-next').click();assert.equal(await page.evaluate(()=>playHits),1);
  await page.evaluate(()=>{window.radioHits=[]; window.TablohRadio={board:{read:()=>({active:true,canToggle:true,canStep:true,playing:true,station:'راديو حي'}),toggle:()=>radioHits.push('toggle'),step:n=>radioHits.push(n)}};window.dispatchEvent(new Event('tabloh-radio-source'))});
  assert.equal(await page.locator('.standby-track').textContent(),'راديو حي');

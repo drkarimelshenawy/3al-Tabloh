@@ -87,7 +87,7 @@ const layouts=[['signature',1280,640,'ar'],['mono',390,844,'en'],['night',640,24
   await page.locator('[data-appearance-entry=standby]').click();
   const dialog=page.locator('.standby-settings[open]');
   const savedBefore=await page.evaluate(k=>localStorage.getItem(k),key);
-  const time=dialog.getByLabel('Clock theme',{exact:true});
+  const time=dialog.getByLabel('Standby appearance',{exact:true});
   const color=dialog.getByLabel('Sport Analog color',{exact:true});
   const preview=dialog.getByRole('button',{name:'Preview full screen',exact:true});
   await time.selectOption('sport-analog');
@@ -135,3 +135,4 @@ const layouts=[['signature',1280,640,'ar'],['mono',390,844,'en'],['night',640,24
   console.log('PASS: 15 rendered layout cases, preview and three palettes, true black, header geometry, edit/persist, double-tap guard, widgets, motion/navigation and AutoHome-only.');
  }finally{await browser?.close();server.close()}
 })().catch(error=>{console.error(error);process.exitCode=1});
+

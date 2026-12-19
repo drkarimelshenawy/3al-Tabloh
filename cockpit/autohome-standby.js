@@ -184,6 +184,7 @@
     const animation=action==='previous'?'look-left':action==='next'?'look-right':'smile';
     if(previewing){if(standby.hasAttribute('data-companion')){if(action==='play')previewPlaying=!previewPlaying;express(animation);refreshWidgets()}return}
     if(standby.hasAttribute('data-companion')){
+     if(!shown.controls||playback.hidden)return;
      const radio=radioStatus();
      if(radio){if(action==='play'?radio.state.canToggle:radio.state.canStep){if(action==='play')radio.board.toggle();else radio.board.step(action==='previous'?-1:1);express(animation)}return}
     }
@@ -235,20 +236,22 @@
    const creative=standby.hasAttribute('data-companion'),moving=standby.hasAttribute('data-rafiq-moving');
    const existingPlaying=transport?.getAttribute('aria-pressed')==='true',liveTitle=typeof mediaSession?.title==='string'?mediaSession.title.trim():'';
    const radio=creative&&!previewing&&!moving?radioStatus():null;
-   const song=creative?(previewing?say('معاينة الصوتيات','Media preview'):radio?.state.station||liveTitle||(existingPlaying?(track?.textContent||'').trim():'')||say('لا يوجد تشغيل الآن','Nothing playing')):(existingPlaying?(track?.textContent||'').trim():'');
+   const song=creative?(previewing?say('معاينة الصوتيات','Media preview'):radio?.state.station||liveTitle||(existingPlaying?(track?.textContent||'').trim():'')):(existingPlaying?(track?.textContent||'').trim():'');
    music.hidden=moving||!shown.music||!song;if(!music.hidden)music.textContent=song.slice(0,160);
    const level=Number.isFinite(battery?.level)?battery.level:device&&Date.now()-device.at<=120000&&Date.now()>=device.at&&Number.isInteger(device.batteryPercent)&&device.batteryPercent>=0&&device.batteryPercent<=100?device.batteryPercent/100:null;
    power.hidden=!shown.battery||!Number.isFinite(level)||level<0||level>1;
    if(!power.hidden)power.textContent=say('البطارية ','Battery ')+percent.format(level);
    refreshContext(song);date.hidden=moving||!shown.date;if(moving){power.hidden=true;context.hidden=true}
    extra.hidden=date.hidden&&music.hidden&&power.hidden&&context.hidden;
-   playback.hidden=moving||!shown.controls||(!previewing&&!transport&&!radio);
+   const creativeMedia=Boolean(radio||mediaSession?.id||existingPlaying);
+   playback.hidden=moving||!shown.controls||(!previewing&&(creative?!creativeMedia||!transport&&!radio:!transport));
    for(const [action] of actions){
     const b=playerSource[action],t=actionTarget(action);b.hidden=!previewing&&!radio&&(!t||t.hidden);
     b.disabled=moving||(previewing?!creative:radio?!(action==='play'?radio.state.canToggle:radio.state.canStep):!t||t.disabled);
    }
    const playing=creative?(previewing?previewPlaying:radio?radio.state.playing:mediaSession?.id?mediaSession.playing===true:existingPlaying):existingPlaying;
    standby.toggleAttribute('data-rafiq-playing',creative&&!moving&&playing);
+   wave.hidden=!creative||moving||!shown.controls||!(playing||previewing);
    const p=playerSource.play;p.setAttribute('aria-pressed',String(playing));
    p.setAttribute('aria-label',playing?say('إيقاف مؤقت','Pause'):say('تشغيل','Play'));
    const icon=playing?pauseIcon:playIcon;if(p.dataset.icon!==(playing?'pause':'play')){p.dataset.icon=playing?'pause':'play';p.innerHTML=icon}
