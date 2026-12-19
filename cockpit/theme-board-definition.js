@@ -12,7 +12,7 @@ const cards=Object.freeze({
   variants:(root.TablohMaquetteWidget||(typeof module==='object'&&module.exports?require('./maquette-widget.js'):null))?.variants||Object.freeze(['theme','sedan-side'])}),
  prayer:item('الصلاة','Prayer',both),weather:variantItem('الطقس','Weather'),
  vehicle:item('المركبة','Vehicle',both),clock:item('الساعة','Clock',['autohome']),apps:item('الاختصارات','Shortcuts',['autohome']),
- maintenance:item('الصيانة','Maintenance',both),
+ maintenance:item('الصيانة','Maintenance',both),'drive-mode':item('وضع القيادة','Drive Mode',['autohome']),
  ...Object.fromEntries((root.TablohAndroidWidgets?.ids||[]).map(id=>[id,item('ويدجت تطبيق','App widget',['autohome'])]))
 });
 const backdrops=['theme','solid','gradient','local-photo'];
@@ -142,7 +142,7 @@ const masar=define({id:'masar',title:{ar:'مسار · جرافيت ونحاس',e
   landscape:{source:'authored',cells:['2/2/5/5','6/1/10/6','2/2/5/5','2/2/5/5','2/2/5/5','10/1/13/6','2/2/5/5','1/9/6/13','1/1/6/6','6/6/13/13'],hidden:['clock','prayer','vehicle','map','apps']},
   portrait:{source:'authored',cells:['2/2/5/5','8/1/11/7','2/2/5/5','2/2/5/5','2/2/5/5','11/1/13/13','2/2/5/5','1/5/4/13','8/7/11/13','4/1/8/13'],hidden:['clock','prayer','vehicle','map','apps']}
  }}}});
-const additional=Object.freeze({autohome:Object.freeze(['speed','trip','obd','maintenance',...(root.TablohAndroidWidgets?.available()?root.TablohAndroidWidgets.ids:[]),'radio','maquette']),drive:Object.freeze(['vehicle','radio','maquette'])});
+const additional=Object.freeze({autohome:Object.freeze(['speed','trip','obd','maintenance',...(root.TablohAndroidWidgets?.available()?root.TablohAndroidWidgets.ids:[]),'radio','maquette','drive-mode']),drive:Object.freeze(['vehicle','radio','maquette'])});
 function catalogue(surface,mode){
  const base=surface?.cards||[],extras=additional[mode]||[];
  if(surface===masar.surfaces.autohome)return [...base.filter(c=>!extras.includes(c.id)),...extras.map(id=>base.find(c=>c.id===id)||{id,variant:'theme'})];

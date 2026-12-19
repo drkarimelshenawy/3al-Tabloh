@@ -1,11 +1,20 @@
 /* Shared Drive Mode / AutoHome chrome. Theme, routing and accessory state remain independent. */
 (function(root){'use strict';
 const positions=['bottom','right','left','compact','hidden'];
-const masarDefault=Object.freeze(['map','phone','music','radio','apps']);
+const masarDefault=Object.freeze(['drive','map','phone','radio','apps']);
+const masarBuiltins=Object.freeze([...masarDefault,'music']),masarLimit=5;
+const appId=app=>'app:'+app.packageName;
 function normalizeMasarDock(raw){
- const order=[...new Set((Array.isArray(raw?.order)?raw.order:[]).filter(id=>masarDefault.includes(id)))];
- return {order:[...order,...masarDefault.filter(id=>!order.includes(id))],
-  hidden:[...new Set((Array.isArray(raw?.hidden)?raw.hidden:[]).filter(id=>masarDefault.includes(id)))],
+ const picked=apps(raw?.apps,masarLimit);
+ const catalog=[...masarBuiltins,...picked.map(appId)];
+ const previous=Array.isArray(raw?.order)?raw.order:[];
+ const ranked=raw?.version===1?previous:['drive',...previous.filter(id=>id!=='drive')];
+ const order=[...new Set([...ranked,...catalog].filter(id=>catalog.includes(id)))];
+ const hidden=new Set((Array.isArray(raw?.hidden)?raw.hidden:[]).filter(id=>catalog.includes(id)));
+ if(raw?.version!==1)hidden.add('music');
+ let visible=0;
+ for(const id of order)if(!hidden.has(id)&&++visible>masarLimit)hidden.add(id);
+ return {version:1,order,hidden:[...hidden],apps:picked,
   ...(positions.includes(raw?.position)?{position:raw.position}:{})};
 }
 const key=mode=>'3al-tabloh:unified-dock:v1:'+mode;
@@ -43,6 +52,7 @@ const icons={
  edit:'M4 20l5-1L20 8l-4-4L5 15l-1 5Zm10-14 4 4',
  exit:'M11 4H5v16h6m-1-8h11m-4-4 4 4-4 4',
  apps:'M4 4h6v6H4Zm10 0h6v6h-6ZM4 14h6v6H4Zm10 0h6v6h-6Z',
+ drive:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM4 9l5 2m11-2-5 2m-3 4v6m3-9a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z',
  music:'M9 18V5l11-2v13M9 8l11-2M9 18a3 2 0 1 1-6 0 3 2 0 1 1 6 0Zm11-2a3 2 0 1 1-6 0 3 2 0 1 1 6 0Z',
  phone:'M6 3h4l2 5-2 2c1 3 3 4 5 5l2-2 5 2v4c0 2-2 3-3 3C10 21 3 14 3 7c0-2 1-4 3-4Z',
  map:'M2 6l7-3 6 3 7-3v15l-7 3-6-3-7 3Zm7-3v15m6-12v15',
@@ -106,10 +116,13 @@ function init(){
  const wideMasar=root.matchMedia('(orientation:landscape)');
  const masarKey=()=>key('autohome')+':masar:'+(wideMasar.matches?'wide':'tall');
  const masarDock=()=>{try{return normalizeMasarDock(JSON.parse(root.localStorage.getItem(masarKey())||'null'))}catch{return normalizeMasarDock(null)}};
+ const masarLabels=()=>({drive:t('وضع القيادة','Drive Mode'),map:t('الخرائط','Maps'),phone:t('الهاتف','Phone'),music:t('الموسيقى','Music'),radio:t('الراديو','Radio'),apps:t('التطبيقات','Apps')});
+ const masarCount=current=>current.order.filter(id=>!current.hidden.includes(id)).length;
+ const fullMasar=()=>tell(t('اخفِ اختصار الأول؛ الشريط يشيل خمسة.','Hide a shortcut first; the dock fits five.'));
  const positionNow=()=>isMasar()?masarDock().position||'bottom':state.position;
  function changeMasarDock(next){
-  if(!parked()||!isMasar())return;
-  try{root.localStorage.setItem(masarKey(),JSON.stringify(normalizeMasarDock(next)));render();renderPicker()}catch{tell(t('تعذّر حفظ الشريط.','Could not save dock.'))}
+  if(!parked()||!isMasar())return false;
+  try{root.localStorage.setItem(masarKey(),JSON.stringify(normalizeMasarDock(next)));render();if(dialog.open)renderPicker();return true;}catch{tell(t('تعذّر حفظ الشريط.','Could not save dock.'));return false;}
  }
  const spacer=make('span');spacer.className='unified-status-spacer';
  const circuitTitle=make('span');circuitTitle.className='circuit-status-title';
@@ -172,6 +185,11 @@ function init(){
  };
  if(mode==='autohome')root.addEventListener('tabloh-favorite',e=>{
   const app=apps([e.detail],1)[0];
+  if(isMasar()){
+   const current=masarDock();if(!app||!allowed(app.packageName)||current.apps.some(x=>x.packageName===app.packageName))return;
+   if(masarCount(current)>=masarLimit||current.apps.length>=masarLimit){fullMasar();return;}
+   changeMasarDock({...current,apps:[...current.apps,app],order:[...current.order,appId(app)]});return;
+  }
   if(app&&allowed(app.packageName)&&state.apps.length<10&&!state.apps.some(x=>x.packageName===app.packageName))
    persist({...state,apps:[...state.apps,app]});
  });
@@ -181,7 +199,7 @@ function init(){
   catch{tell(t('التطبيق مش متاح.','App is unavailable.'));trigger?.focus()}
  };
  function iconApp(b,app){
-  const put=value=>{if(!b.isConnected||!/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(value||''))return;const img=make('img');img.alt='';img.src=value;b.replaceChildren(img)};
+  const put=value=>{if(!b.isConnected||!/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(value||''))return;const img=make('img');img.alt='';img.src=value;const old=b.querySelector(':scope > :is(svg,img)');if(old)old.replaceWith(img);else b.prepend(img)};
   if(iconCache.has(app.packageName)){queueMicrotask(()=>put(iconCache.get(app.packageName)));return}
   const api=plugin();if(!api||!allowed(app.packageName))return;
   Promise.resolve().then(()=>api.getAppIcon({packageName:app.packageName})).then(r=>{if(r?.dataUrl){iconCache.set(app.packageName,r.dataUrl);put(r.dataUrl)}}).catch(()=>{});
@@ -214,14 +232,23 @@ function init(){
    const phone=button('phone',t('الهاتف','Phone'),()=>{if(parked())main.querySelector('.auto-home-actions [data-auto-action=phone]')?.click()});
    const map=button('map',t('الخرائط','Maps'),e=>{if(safety())d.dispatchEvent(new CustomEvent('tabloh-open-navigation-map',{detail:{trigger:e.currentTarget}}));});
    const radio=button('radio',t('الراديو','Radio'),()=>{if(parked())root.TablohRadio?.board?.open?.()});
-   const built={map,phone,music,radio,apps:all},labels={map:t('الخرائط','Maps'),phone:t('الهاتف','Phone'),music:t('الموسيقى','Music'),radio:t('الراديو','Radio'),apps:t('التطبيقات','Apps')};
-   const {order,hidden}=masarDock();rail.replaceChildren();
+   const openDrive=button('drive',t('وضع القيادة','Drive Mode'),()=>root.TablohDriveModeWidget?.open());
+   const built={drive:openDrive,map,phone,music,radio,apps:all},labels=masarLabels();
+   const {order,hidden,apps:custom}=masarDock();rail.replaceChildren();
    for(const id of order){
     if(hidden.includes(id))continue;
-    if(position==='bottom')built[id].append(make('span',labels[id]));
-    rail.append(built[id]);
+    const app=custom.find(x=>appId(x)===id);
+    if(app){
+     if(!allowed(app.packageName))continue;
+     const b=button('apps',app.label,e=>void launch(app.packageName,e.currentTarget));b.dataset.chromeAction='launch';
+     if(position==='bottom')b.append(make('span',app.label));rail.append(b);iconApp(b,app);
+     longPress(b,()=>void openEditor('remove',app));
+    }else if(built[id]){
+     if(position==='bottom')built[id].append(make('span',labels[id]));
+     rail.append(built[id]);
+    }
    }
-   if(!state.apps.length){syncSafety();return;}
+   syncSafety();return;
   }
   if(!drive&&isCircuit()&&position==='bottom'){
    const phone=button('phone',t('الهاتف','Phone'),()=>{if(parked())main.querySelector('.auto-home-actions [data-auto-action=phone]')?.click()});
@@ -250,7 +277,12 @@ function init(){
   const action=(host,label,fn)=>{const b=make('button',label);b.type='button';b.onclick=()=>{if(parked())fn()};host.append(b);return b};
   if(view==='remove'&&selected){
    picker.append(make('p',selected.label));
-   action(picker,t('حذف الاختصار','Remove shortcut'),()=>{if(persist({...state,apps:state.apps.filter(x=>x.packageName!==selected.packageName)}))dialog.close()});
+   action(picker,t('حذف الاختصار','Remove shortcut'),()=>{
+    if(isMasar()){
+     const current=masarDock(),id=appId(selected);
+     if(changeMasarDock({...current,apps:current.apps.filter(x=>appId(x)!==id),order:current.order.filter(x=>x!==id)}))dialog.close();
+    }else if(persist({...state,apps:state.apps.filter(x=>x.packageName!==selected.packageName)}))dialog.close()
+   });
    return;
   }
   const names=[t('أسفل','Bottom'),t('يمين','Right'),t('يسار','Left'),t('أيقونة فقط','Compact'),t('مخفي','Hidden')];
@@ -261,19 +293,27 @@ function init(){
     b.setAttribute('aria-pressed',String(p===positionNow()));b.dataset.dockPlacement=p;
    });
    action(picker,t('المشغّل الافتراضي','Default music player'),()=>void openEditor('music'));
-   action(picker,t('إضافة تطبيق','Add app'),()=>void openEditor('add'));
+   action(picker,t('إضافة تطبيق','Add app'),()=>{if(isMasar()&&masarCount(masarDock())>=masarLimit){fullMasar();return;}void openEditor('add');});
    if(isMasar()){
-    const current=masarDock(),labels={map:t('الخرائط','Maps'),phone:t('الهاتف','Phone'),music:t('الموسيقى','Music'),radio:t('الراديو','Radio'),apps:t('التطبيقات','Apps')};
-    picker.append(make('p',t('اختصارات مسار للاتجاه الحالي','Masar shortcuts for this orientation')));
+    const current=masarDock(),labels=masarLabels();
+    picker.append(make('p',t('اختصارات مسار للاتجاه الحالي (حتى ٥ ظاهرة)','Masar shortcuts for this orientation (up to five visible)')));
     action(picker,t('استعادة اختصارات الاتجاه','Reset shortcuts for this orientation'),()=>changeMasarDock(null));
     current.order.forEach((id,index)=>{
-     const row=make('div');row.className='unified-dock-app-row';row.append(make('span',labels[id]));
+     const app=current.apps.find(x=>appId(x)===id);
+     const row=make('div');row.className='unified-dock-app-row';row.dataset.shortcutId=id;
+     row.append(make('span',app?.label||labels[id]));
      const moveBy=step=>{const order=current.order.slice(),to=index+step;if(to<0||to>=order.length)return;[order[index],order[to]]=[order[to],order[index]];changeMasarDock({...current,order});};
      action(row,t('لأعلى','Move up'),()=>moveBy(-1)).disabled=index===0;
      action(row,t('لأسفل','Move down'),()=>moveBy(1)).disabled=index===current.order.length-1;
-     action(row,current.hidden.includes(id)?t('إظهار','Show'):t('إخفاء','Hide'),()=>changeMasarDock({...current,hidden:current.hidden.includes(id)?current.hidden.filter(x=>x!==id):[...current.hidden,id]}));
+     const hidden=current.hidden.includes(id);
+     action(row,hidden?t('إظهار','Show'):t('إخفاء','Hide'),()=>{
+      if(hidden&&masarCount(current)>=masarLimit){fullMasar();return;}
+      changeMasarDock({...current,hidden:hidden?current.hidden.filter(x=>x!==id):[...current.hidden,id]});
+     });
+     if(app)action(row,t('حذف','Remove'),()=>void openEditor('remove',app));
      list.append(row);
     });
+    return;
    }
    state.apps.forEach((app,index)=>{
     const row=make('div');row.className='unified-dock-app-row';row.append(make('span',app.label));
@@ -288,9 +328,14 @@ function init(){
   const search=make('input');search.type='search';search.placeholder=t('ابحث عن تطبيق','Search apps');search.setAttribute('aria-label',search.placeholder);picker.append(search);
   const populate=()=>{
    list.replaceChildren();
-   const rows=currentItems.filter(x=>allowed(x.packageName)&&x.label.toLocaleLowerCase().includes(search.value.trim().toLocaleLowerCase())&&(view==='music'||!state.apps.some(y=>y.packageName===x.packageName))).slice(0,50);
+   const rows=currentItems.filter(x=>allowed(x.packageName)&&x.label.toLocaleLowerCase().includes(search.value.trim().toLocaleLowerCase())&&(view==='music'||!(isMasar()?masarDock().apps:state.apps).some(y=>y.packageName===x.packageName))).slice(0,50);
    if(!rows.length){list.append(make('p',t('مفيش تطبيقات متاحة هنا.','No apps available here.')));return}
    for(const app of rows)action(list,app.label,()=>{
+    if(view==='add'&&isMasar()){
+     const current=masarDock();
+     if(masarCount(current)>=masarLimit||current.apps.length>=masarLimit){fullMasar();return;}
+     view='manage';changeMasarDock({...current,apps:[...current.apps,app],order:[...current.order,appId(app)]});return;
+    }
     if(view!=='music'&&state.apps.length>=10){tell(t('الحد الأقصى ١٠ اختصارات.','Up to 10 shortcuts.'));return}
     if(persist(view==='music'?{...state,music:app.packageName,musicLabel:app.label}:{...state,apps:[...state.apps,app]}))dialog.close();
    });

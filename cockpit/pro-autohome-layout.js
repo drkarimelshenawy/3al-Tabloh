@@ -91,7 +91,7 @@
  const extraSlots=definitions?.additional?.autohome||[];
  const boardSlots=referenceSlots.concat(extraSlots);
  const nativeWidgetSlots=extraSlots.filter(id=>id.startsWith('app-widget-'));
- const defaultCell=id=>nativeWidgetSlots.includes(id)?'2/2/6/8':'2/2/5/5';
+ const defaultCell=id=>nativeWidgetSlots.includes(id)?'2/2/6/8':id==='drive-mode'?'2/2/4/4':'2/2/5/5';
  function cleanWidgets(raw,hidden=[]){
   return Object.fromEntries(nativeWidgetSlots.flatMap(id=>{
    const data=root.TablohAndroidWidgets?.widgetData(raw?.[id]);
@@ -101,9 +101,10 @@
  function migrateTemplate(raw){
   if(!Array.isArray(raw?.spaces)||!Array.isArray(raw.cells)||!Array.isArray(raw.hidden))return raw;
   if(raw.cells.length===boardSlots.length)return raw;
-  const oldSlots=boardSlots.filter(id=>!['radio','maquette'].includes(id));
+  const beforeShortcut=boardSlots.filter(id=>id!=='drive-mode');
+  const oldSlots=beforeShortcut.filter(id=>!['radio','maquette'].includes(id));
   const withoutNative=list=>list.filter(id=>!nativeWidgetSlots.includes(id));
-  const previous=[oldSlots,withoutNative(oldSlots),withoutNative(boardSlots)].find(slots=>slots.length===raw.cells.length);
+  const previous=[beforeShortcut,withoutNative(beforeShortcut),oldSlots,withoutNative(oldSlots),withoutNative(boardSlots)].find(slots=>slots.length===raw.cells.length);
   return previous?definitions.migrateFrame(raw,previous,boardSlots,defaultCell):raw;
  }
  function safeExtras(raw){return Object.fromEntries(extraSlots.flatMap(id=>typeof raw?.[id]==='string'&&/^\d{1,2}(\/\d{1,2}){3}$/.test(raw[id])?[[id,raw[id]]]:[]));}
@@ -875,6 +876,7 @@
     let stop;
     if(data){root.TablohAndroidWidgets.configureTile(node,data);stop=()=>root.TablohAndroidWidgets.dismissTile(node);}
     if(id==='radio')stop=root.TablohRadio?.mountWidget(node);
+    if(id==='drive-mode')root.TablohDriveModeWidget?.mount(node);
     decorate(node);
     if(id==='obd'||id==='maintenance'){
      const factory=root.TablohAutoHomeCards?.[id];

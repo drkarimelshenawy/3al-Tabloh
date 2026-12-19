@@ -205,5 +205,18 @@ test('Masar is independently optional on AutoHome and keeps each authored orient
  const dirs=themes.masar.surfaces.autohome.presets;
  assert.notDeepEqual(dirs.landscape.cells,dirs.portrait.cells);
  assert.ok(dirs.landscape.hidden.includes('map')&&dirs.portrait.hidden.includes('vehicle'));
- assert.deepEqual(normalizeMasarDock({order:['radio','radio','wrong'],hidden:['map','bad']}),{order:['radio','map','phone','music','apps'],hidden:['map']});
+ assert.deepEqual(normalizeMasarDock({order:['radio','radio','wrong'],hidden:['map','bad']}),{version:1,order:['drive','radio','map','phone','apps','music'],hidden:['map','music'],apps:[]});
+});
+
+
+test("Masar's configured shortcut catalog caps visible actions without altering other profiles",()=>{
+ const {normalizeMasarDock}=require('../cockpit/unified-chrome.js');
+ const d=normalizeMasarDock(null);
+ assert.deepEqual(d.order.filter(id=>!d.hidden.includes(id)),['drive','map','phone','radio','apps']);
+ const a={packageName:'com.example.demo',label:'Demo'},id='app:'+a.packageName;
+ const fit=normalizeMasarDock({...d,apps:[a,a],order:[id,...d.order],hidden:['music','radio'],position:'left'});
+ assert.equal(fit.apps.length,1);assert.equal(fit.position,'left');
+ assert.deepEqual(fit.order.filter(id=>!fit.hidden.includes(id)),[id,'drive','map','phone','apps']);
+ assert.equal(themes.masar.surfaces.autohome.cards.some(c=>c.id==='drive-mode'),false);
+ assert.ok(themes.masar.modes.includes('autohome'));
 });

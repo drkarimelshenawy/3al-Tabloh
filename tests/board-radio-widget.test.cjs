@@ -67,7 +67,7 @@ test('empty state opens existing station chooser, never creates an audio element
 test('Drive authored/saved frames preserve all old slots and append hidden widgets',()=>{
  const d=require('../cockpit/theme-board-definition.js');
  for(const theme of Object.values(d.themes)){
-  const cfg=theme.surfaces.drive,base=cfg.cards.map(c=>c.id),after=d.catalogue(cfg,'drive').map(c=>c.id);
+  const cfg=theme.surfaces.drive;if(!cfg)continue; const base=cfg.cards.map(c=>c.id),after=d.catalogue(cfg,'drive').map(c=>c.id);
   const old=after.filter(id=>!['radio','maquette'].includes(id));
   assert.equal(after.indexOf('radio'),old.length);assert.equal(after.at(-1),'maquette');
   for(const p of [...Object.values(cfg.presets),...Object.values(cfg.guidance||{})]){
@@ -93,15 +93,20 @@ test('legacy AutoHome arrays migrate without losing native widget positions, pro
   const oldNative={cells:Array.from({length:14},(_,i)=>String(i)),hidden:['clock'],spaces:[],variants:{},widgets:{'app-widget-1':{appWidgetId:17}}};
   const upgraded=migrateTemplate(oldNative);
   assert.deepEqual(upgraded.cells.slice(0,14),oldNative.cells);
-  assert.deepEqual(upgraded.hidden,['clock','radio','maquette']);
+  assert.deepEqual(upgraded.hidden,['clock','radio','maquette','drive-mode']);
   assert.equal(upgraded.widgets['app-widget-1'].appWidgetId,17);
   assert.equal(migrateTemplate(upgraded),upgraded);
+  const beforeDrive={...upgraded,cells:upgraded.cells.slice(0,-1),hidden:upgraded.hidden.filter(id=>id!=='drive-mode')};
+  const withDrive=migrateTemplate(beforeDrive);
+  assert.deepEqual(withDrive.cells.slice(0,-1),beforeDrive.cells);
+  assert.deepEqual(withDrive.hidden,[...beforeDrive.hidden,'drive-mode']);
+  assert.deepEqual(withDrive.widgets,beforeDrive.widgets);
   const oldWeb={cells:oldNative.cells.slice(0,11),hidden:['clock'],spaces:[]};
   const restored=migrateTemplate(oldWeb);
-  assert.deepEqual(restored.hidden,['clock',...native,'radio','maquette']);
+  assert.deepEqual(restored.hidden,['clock',...native,'radio','maquette','drive-mode']);
   const recentWeb={cells:[...oldWeb.cells,'radio-cell','maquette-cell'],hidden:[],spaces:[]};
   const restoredRecent=migrateTemplate(recentWeb);
-  assert.deepEqual(restoredRecent.hidden,native);
-  assert.deepEqual(restoredRecent.cells.slice(-2),['radio-cell','maquette-cell']);
+  assert.deepEqual(restoredRecent.hidden,[...native,'drive-mode']);
+  assert.deepEqual(restoredRecent.cells.slice(-3,-1),['radio-cell','maquette-cell']);
  }finally{delete global.TablohAndroidWidgets;delete require.cache[p];delete require.cache[d];}
 });

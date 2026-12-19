@@ -30,3 +30,11 @@ layouts and pinned app shortcuts are retained.
 `tests/masar-autohome-browser.cjs` uses the production cockpit entry in a real
 browser. Test readings used in screenshots are explicitly fixtures. The
 browser is not an Android or signed-APK acceptance test.
+
+Drive Mode is the first default Masar dock shortcut. It can be reordered or
+hidden like the other entries; the underlying map remains a separate shortcut.
+Music remains in the available dock list. Masar's per-orientation dock can also
+pin installed apps without changing other themes' pins; no more than five
+entries are shown. The independent Drive Mode icon widget is in AutoHome's
+widget library, not on the default Masar board. It can be placed, resized, and
+removed like other tiles.
