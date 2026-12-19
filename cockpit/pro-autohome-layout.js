@@ -2,14 +2,8 @@
 (function(root){
  'use strict';
  const KEY='3al-tabloh:autohome:pro-layout:v1';
- const specs=Object.freeze({
-  original:['الواجهة الحالية','Original interface','نفس الشاشة وإعداداتك الحالية.','Your existing screen and settings.'],
-  classic:['أوتوموتيف كلاسيك','Automotive Classic','الساعة والمركبة والوسائط أولًا.','Clock, vehicle and media come first.'],
-  smart:['لوحة ذكية','Smart Dashboard','واجهة متوازنة مع اختيارات الكروت الحالية.','A balanced screen for your existing card choices.'],
-  apps:['مشغّل التطبيقات','App Launcher','المفضلة في الواجهة ودرج التطبيقات على بُعد ضغطة.','Favorites up front and the app drawer one tap away.'],
-  carmate:['شبكة CarMate','CarMate dashboard','شبكة الساعة والطقس والصلاة والمركبة والخريطة والوسائط.','Clock, weather, prayer, vehicle, map, and media.'],
-  minimal:['واجهة بسيطة','Minimal Home','ساعة كبيرة ومفضلة ووسائط من غير زحمة.','A large clock, favorites and uncluttered media.']
- });
+ // Kept only to render restored and already saved layouts.
+ const compatibleLayoutIds=Object.freeze(['original','classic','smart','apps','carmate','minimal']);
  // Positions are measured from the paired original previews. The sports slot is
  // mapped to existing app shortcuts, not to a fabricated scoreboard.
  const referenceSlots=['clock','weather','prayer','vehicle','map','media','apps'];
@@ -194,7 +188,7 @@
   return wingMeters.has(theme)?'wing':barMeters.has(theme)?'bar':'arc';
  }
  const cardIds=['clock','vehicle','media'];
- const normalize=id=>Object.hasOwn(specs,id)?id:'original';
+ const normalize=id=>compatibleLayoutIds.includes(id)?id:'original';
  function normalizeCards(value){
   const known=new Set(cardIds);
   const order=[...new Set((Array.isArray(value?.order)?value.order:[]).filter(id=>known.has(id)).concat(cardIds))];
@@ -202,7 +196,7 @@
   return {order,sizes};
  }
  const canEdit=({unsafe=false,active=false,speed=null}={})=>!unsafe&&!(Number.isFinite(speed)&&speed>=1)&&(!active||(Number.isFinite(speed)&&speed>=0&&speed<1));
- if(typeof module!=='undefined'&&module.exports){module.exports={KEY,specs,normalize,canEdit,normalizeCards,referenceLayouts,referenceMeter,originalGrids,validGrid,identityGrid,swapGrid,resizeGrid,dragGrid,hiddenSlots,cardColors,migrateTemplate};return}
+ if(typeof module!=='undefined'&&module.exports){module.exports={KEY,normalize,canEdit,normalizeCards,referenceLayouts,referenceMeter,originalGrids,validGrid,identityGrid,swapGrid,resizeGrid,dragGrid,hiddenSlots,cardColors,migrateTemplate};return}
  const doc=root.document;
  function init(){
   const body=doc.body,stage=doc.querySelector('#cockpit > .auto-stage');
@@ -296,7 +290,7 @@
   let saved='original',draft=null,navActive=false,tripActive=false,kmh=null,at=0;
   try{saved=normalize(root.localStorage.getItem(KEY));}catch{}
   function safe(){return canEdit({unsafe:doc.hidden||body.dataset.drivingSafety==='active',active:navActive||tripActive,speed:Date.now()-at<=5000?kmh:null})}
-  const entry=btn(t('تصميم الشاشة الرئيسية','Home layout'),'pro-home-entry');
+  const entry=btn(t('ساعة وخريطة أوتو هوم','AutoHome clock and map'),'pro-home-entry');
   settings.prepend(entry);
   function installVehicleStudio(){
    const open=btn(t('عرض المركبة','Vehicle preview'),'pro-home-entry');
@@ -479,7 +473,7 @@
   unlock.onclick=()=>lockDialog.close();
 
   const panel=make('dialog','pro-home-dialog precision-action-dialog');
-  const heading=make('h2','',t('تصميم الشاشة الرئيسية','Home layout'));heading.id='proHomeHeading';panel.setAttribute('aria-labelledby',heading.id);
+  const heading=make('h2','',t('ساعة وخريطة أوتو هوم','AutoHome clock and map'));heading.id='proHomeHeading';panel.setAttribute('aria-labelledby',heading.id);
 
   const clockSettings=make('fieldset','pro-home-clock-settings');
   clockSettings.append(make('legend','',t('الساعة والتاريخ','Clock and date')));
@@ -525,7 +519,7 @@
   };
   const row=make('header','cockpit-dialog-heading');row.append(heading);
   const close=btn(t('إغلاق','Close'),'precision-action-close');row.append(close);panel.append(row);close.onclick=()=>panel.close();
-  const options=make('div','pro-home-options');panel.append(options,clockSettings,miniLabel);doc.body.append(panel);
+  panel.append(clockSettings,miniLabel);doc.body.append(panel);
   const toolbar=make('aside','pro-home-preview-bar');toolbar.setAttribute('aria-label',t('معاينة التصميم','Layout preview'));toolbar.hidden=true;
   const badge=make('strong','','');badge.setAttribute('role','status');
   const save=btn(t('اعتماد','Apply'));const cancel=btn(t('رجوع','Cancel'));
@@ -967,7 +961,7 @@
   }
   const activeLayout=()=>root.TablohAppearanceRuntime?.current('autohome')?.appearance.layout||saved;
   function selectLayout(id){
-   if(!safe()||!Object.hasOwn(specs,id))return false;
+   if(!safe()||!compatibleLayoutIds.includes(id))return false;
    try{root.localStorage.setItem(KEY,id)}catch{return false}
    saved=id;draft=null;cardDraft=null;toolbar.hidden=true;
    if(root.TablohAppearanceRuntime?.current('autohome'))root.TablohAppearanceRuntime.deactivate('autohome');
@@ -988,18 +982,6 @@
   toolbar.id='tablohProHomePreview';cancel.dataset.proHomeCancel='true';
   function show(){
    clockControls.forEach(sync=>sync(root.TablohAppearanceRuntime?.current('autohome')?.appearance));
-   const current=activeLayout();
-   options.replaceChildren();
-   for(const [id,labels] of Object.entries(specs)){
-    const b=btn('','pro-home-option');b.dataset.homeLayout=id;b.setAttribute('aria-pressed',String(id===current));
-    b.append(make('strong','',t(labels[0],labels[1])),make('small','',t(labels[2],labels[3])));
-    if(id===current)b.append(make('small','pro-home-current',t('المستخدم حاليًا','Current layout')));
-    b.onclick=()=>{
-     if(!safe())return;
-     draft=id;cardDraft=customizable(id)?normalizeCards(savedCards[id]):null;panel.close();const parent=settings.closest('details');if(parent?.open)parent.open=false;
-     apply(id);badge.textContent=t('معاينة: ','Preview: ')+t(labels[0],labels[1]);toolbar.hidden=false;cancel.focus();
-    };options.append(b)
-   }
    panel.showModal()
   }
   entry.onclick=()=>{if(safe())show()};

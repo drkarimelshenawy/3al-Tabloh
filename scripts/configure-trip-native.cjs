@@ -30,7 +30,7 @@ if(!java.includes('registerPlugin(TablohTripPlugin.class);'))java=java.replace('
 if(!java.includes('registerPlugin(TablohNavigationPlugin.class);'))java=java.replace('super.onCreate(savedInstanceState);','registerPlugin(TablohNavigationPlugin.class);\n        super.onCreate(savedInstanceState);');
 if(!java.includes('registerPlugin(TablohOfflineTripPlugin.class);'))java=java.replace('super.onCreate(savedInstanceState);','registerPlugin(TablohOfflineTripPlugin.class);\n        super.onCreate(savedInstanceState);');
 update(activity,java);
-for(const name of ['TablohTripPlugin.java','TablohTripService.java','TablohNavigationPlugin.java','TablohNativeMapActivity.java','TablohNavigationMap.java','TripPackageStore.java','TripChunkProbe.java','TripDirectMapDownload.java','TripDataInstaller.java','TripSearchQuery.java','TripLandmarkSearch.java','TripSearchStore.java','TripGraphStore.java','TablohOfflineTripPlugin.java','TablohOfflineDownloadWorker.java'])update(path.join(base,'java/com/altabloh/app',name),fs.readFileSync(path.join(root,'src/native/android',name),'utf8'));
+for(const name of ['TablohTripPlugin.java','TablohTripService.java','TablohNavigationPlugin.java','TablohNativeMapActivity.java','TablohNavigationMap.java','TripPackageStore.java','TripChunkProbe.java','TripDirectMapDownload.java','TripDataInstaller.java','TripSearchQuery.java','TripLandmarkSearch.java','TripSearchStore.java','TripGraphStore.java','TablohOfflineTripPlugin.java','TablohOfflineDownloadWorker.java','TablohOfflineUpdateWorker.java','OfflinePackUpdateCore.java'])update(path.join(base,'java/com/altabloh/app',name),fs.readFileSync(path.join(root,'src/native/android',name),'utf8'));
 
 for(const name of ['TripServiceTest.java','ObdDiagnosticPolicyTest.java']){const testSource=path.join(root,'src/native/tests',name),testTarget=path.join(base,'..','test/java/com/altabloh/app',name);if(!check)fs.mkdirSync(path.dirname(testTarget),{recursive:true});update(testTarget,fs.readFileSync(testSource,'utf8'));}
 for(const [folder,labels] of [
@@ -87,21 +87,21 @@ let boundaryCatalog=null;
 if(fs.existsSync(boundaryPath)){
  if(fs.statSync(boundaryPath).size>12*1024*1024)throw Error('Boundary catalog too large');
  boundaryCatalog=JSON.parse(fs.readFileSync(boundaryPath,'utf8'));
- const expected=packIds.filter(id=>/^eg-[a-z0-9]{1,4}-map-/.test(id)).map(id=>id.split('-map-')[0]);
+ const expected=[...new Set(packIds.filter(id=>/^eg-[a-z0-9]{1,4}-map-/.test(id)).map(id=>id.split('-map-')[0]))];
  const polygons=boundaryCatalog.polygons;
  if(boundaryCatalog.schema!=='tabloh-governorate-boundaries/1'||boundaryCatalog.source!=='geoBoundaries EGY-ADM1-46179711, OpenStreetMap and Wambacher (ODbL-1.0)'||boundaryCatalog.license!=='ODbL-1.0'||!/^[a-f0-9]{64}$/.test(boundaryCatalog.sourceSha256)||expected.length!==27||!polygons||Object.keys(polygons).length!==27||!expected.every(id=>['Polygon','MultiPolygon'].includes(polygons[id]?.type)&&Array.isArray(polygons[id].coordinates)))throw Error('Invalid exact ADM1 boundary catalog');
 }
 update(path.join(offlineAssets,'governorate-boundaries.json'),JSON.stringify(boundaryCatalog)+'\n');
 // Independent search manifests are embedded only after a real release is staged in the repo.
-const searchRoot=path.join(root,'offline-search-data'),searchCatalog=[],searchRegions=new Set();
+const searchRoot=path.join(root,'offline-search-data'),searchCatalog=[],searchRegions=new Map();
 if(fs.existsSync(searchRoot)){
  for(const id of fs.readdirSync(searchRoot,{withFileTypes:true}).filter(e=>e.isDirectory()).map(e=>e.name).sort()){
   const m=JSON.parse(fs.readFileSync(path.join(searchRoot,id,'manifest.json'),'utf8'));
   const gov=m.governorate,mapId=packIds.find(p=>p.startsWith(gov+'-map-'));
   const validFile=(f,name)=>f?.name===name&&Number.isSafeInteger(f.bytes)&&f.bytes>0&&f.bytes<=1000*1024*1024&&/^[a-f0-9]{64}$/.test(f.sha256);
-  if(m.schema!=='tabloh-search-sqlite/1'||m.license!=='ODbL-1.0'||m.id!==id||!/^eg-[a-z0-9]{1,4}-search-[0-9]{8}$/.test(id)||typeof gov!=='string'||!id.startsWith(gov+'-search-')||!mapId||searchRegions.has(gov)||!Number.isSafeInteger(m.records)||m.records<1||m.records>10000000||!validFile(m.database,'places.sqlite')||!validFile(m.compressed,'places.sqlite.gz')||!Array.isArray(m.chunks)||!m.chunks.length||m.chunks.length>2048||!m.chunks.every((c,i)=>c.file==='places.sqlite.gz.'+String(i).padStart(4,'0')&&Number.isSafeInteger(c.bytes)&&c.bytes>0&&c.bytes<=2*1024*1024&&/^[a-f0-9]{64}$/.test(c.sha256))||m.chunks.reduce((n,c)=>n+c.bytes,0)!==m.compressed.bytes)throw Error('Invalid independent search manifest: '+id);
+  if(m.schema!=='tabloh-search-sqlite/1'||m.license!=='ODbL-1.0'||m.id!==id||!/^eg-[a-z0-9]{1,4}-search-[0-9]{8}$/.test(id)||typeof gov!=='string'||!id.startsWith(gov+'-search-')||!mapId||(searchRegions.get(gov)||0)>=2||!Number.isSafeInteger(m.records)||m.records<1||m.records>10000000||!validFile(m.database,'places.sqlite')||!validFile(m.compressed,'places.sqlite.gz')||!Array.isArray(m.chunks)||!m.chunks.length||m.chunks.length>2048||!m.chunks.every((c,i)=>c.file==='places.sqlite.gz.'+String(i).padStart(4,'0')&&Number.isSafeInteger(c.bytes)&&c.bytes>0&&c.bytes<=2*1024*1024&&/^[a-f0-9]{64}$/.test(c.sha256))||m.chunks.reduce((n,c)=>n+c.bytes,0)!==m.compressed.bytes)throw Error('Invalid independent search manifest: '+id);
   const map=JSON.parse(fs.readFileSync(path.join(published,mapId,'manifest.json'),'utf8'));
-  searchRegions.add(gov);searchCatalog.push({...m,name:map.name});
+  searchRegions.set(gov,(searchRegions.get(gov)||0)+1);searchCatalog.push({...m,name:map.name});
  }
 }
 update(path.join(offlineAssets,'search-catalog.json'),JSON.stringify(searchCatalog)+'\n');

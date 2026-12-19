@@ -17,3 +17,19 @@ test('do not imply coverage when crossing a missing region; prefer the installed
  assert.equal(tripDownloads(maps.slice(0,1),graphs,path,polygons).road,null);
  assert.equal(tripDownloads(maps,graphs,path,null).complete,false);
 });
+
+
+test('installed successor replaces its scope for selection without losing old fallback',()=>{
+ const {governorateMap,graphOrder}=require('../cockpit/native-trip.js');
+ const before={...pack('eg-bh',30,31,true),id:'eg-bh-map-20261215'};
+ const pending={...pack('eg-bh',30,31,false),id:'eg-bh-map-20261220'};
+ const after={...pack('eg-bh',30,31,true),id:pending.id};
+ const track=[[30.2,30.3],[30.4,30.5]];
+ assert.equal(governorateMap([before,pending],track[0]).id,before.id);
+ assert.equal(governorateMap([before,after],track[0],{id:before.id}).id,after.id);
+ assert.equal(tripDownloads([pending,before],[],track,polygons).maps[0].id,before.id);
+ assert.equal(tripDownloads([after,before],[],track,polygons).maps[0].id,after.id);
+ const oldGraph=graph('eg-delta-routing-20261215',['eg-bh'],120,true);
+ const newGraph=graph('eg-delta-routing-20261220',['eg-bh'],150,true);
+ assert.deepEqual(graphOrder([oldGraph,newGraph],track,polygons).map(x=>x.id),[newGraph.id]);
+});

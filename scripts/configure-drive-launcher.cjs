@@ -167,9 +167,10 @@ if(!java.includes(intentMarker)){
         final String mode;
         if (intent.hasCategory(android.content.Intent.CATEGORY_HOME)
                 || TablohDrivePlugin.OPEN_AUTOHOME.equals(action)) mode = "autohome";
-        else if (TablohDrivePlugin.OPEN_DRIVE.equals(action)) mode = "drive";
+        else if (TablohDrivePlugin.OPEN_DRIVE.equals(action) || TablohOfflineUpdateWorker.ACTION.equals(action)) mode = "drive";
         else return;
-        final String url = "https://localhost/cockpit/index.html?mode=" + mode;
+        final String url = "https://localhost/cockpit/index.html?mode=" + mode
+            + (TablohOfflineUpdateWorker.ACTION.equals(action) ? "&navigationSettings=1&offlineMaps=1&packUpdates=1" : "");
         final android.webkit.WebView view = getBridge().getWebView();
         view.post(() -> { if (!url.equals(view.getUrl())) view.loadUrl(url); });
     }
@@ -182,6 +183,9 @@ if(!java.includes(intentMarker)){
 `;
  java=java.slice(0,last)+method+java.slice(last);
 }
+java=java.replace('else if (TablohDrivePlugin.OPEN_DRIVE.equals(action)) mode = "drive";','else if (TablohDrivePlugin.OPEN_DRIVE.equals(action) || TablohOfflineUpdateWorker.ACTION.equals(action)) mode = "drive";')
+ .replace('final String url = "https://localhost/cockpit/index.html?mode=" + mode;',
+ 'final String url = "https://localhost/cockpit/index.html?mode=" + mode\n            + (TablohOfflineUpdateWorker.ACTION.equals(action) ? "&navigationSettings=1&offlineMaps=1&packUpdates=1" : "");');
 for(const [name,asset] of [['tabloh_shortcut_drive','drive-mode'],['tabloh_shortcut_autohome','autohome']]){
  const imageSource=path.resolve(__dirname,'..','src','native','android','shortcut-icons',asset+'.png');
  const imageTarget=path.join(base,'res','drawable-nodpi',name+'_art.png');

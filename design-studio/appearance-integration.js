@@ -28,6 +28,7 @@
   function get(id,json=false){const r=read(storage,keys[id],json);if(r.state!=='ok')note(id,null,r.state);return r.state==='ok'?r.value:undefined}
   function mapped(source,field,value,map){if(value===undefined)return;if(own(map,value)){patch[field]=map[value];note(source,field,'mapped')}else note(source,field,'unmapped')}
   function allowed(source,field,value,values){if(value===undefined)return;if(values.includes(value)){patch[field]=value;note(source,field,'mapped')}else note(source,field,'unmapped')}
+  function compatibleLayout(source,value){if(value===undefined)return false;const ok=C.acceptsLayout(surface,value);if(ok)patch.layout=value;note(source,'layout',ok?'mapped':'unmapped');return ok}
   mapped('display','display',get('display'),maps.display);
   // Main app accents and backgrounds are not asserted to be cockpit preferences.
   if(surface==='app'){
@@ -36,8 +37,8 @@
   }else if(surface==='drive'){
    const appearance=get('drive',true),layout=get('driveLayout',true);
    if(appearance){mapped('drive','theme',appearance.theme,maps.driveTheme);mapped('drive','gauge',appearance.gauge,maps.gauge)}
-   if(layout){allowed('driveLayout','layout',layout.selected,C.layouts.drive);
-    if(own(C.layouts, surface)&&C.layouts.drive.includes(layout.selected)&&obj(layout.profiles)&&Object.hasOwn(layout.profiles,layout.selected)){
+   if(layout){const compatible=compatibleLayout('driveLayout',layout.selected);
+    if(compatible&&obj(layout.profiles)&&Object.hasOwn(layout.profiles,layout.selected)){
      const profile=layout.profiles[layout.selected];
      if(obj(profile)&&profile.gauge!==null)mapped('driveLayout','gauge',profile.gauge,maps.gauge);
     }
@@ -46,7 +47,7 @@
   }else{
    const appearance=get('autohome',true),layout=get('homeLayout'),clock=get('homeClock',true),standby=get('standby',true);
    if(appearance)mapped('autohome','theme',appearance.theme,maps.homeTheme);
-   allowed('homeLayout','layout',layout,C.layouts.autohome);
+   compatibleLayout('homeLayout',layout);
    if(clock){mapped('homeClock','clock',clock.mode,maps.clock);allowed('homeClock','clockFormat',clock.format,['12','24']);allowed('homeClock','date',clock.date,[true,false])}
    if(standby){mapped('standby','standby',standby.theme,maps.standby);note('standby',null,'retained-legacy-only')}
   }

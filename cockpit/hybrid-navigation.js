@@ -2489,6 +2489,68 @@
    nativeTripSettings.append(name,purpose,regionPackage,regionProfile,nativeTripStatus,packageFiles,packageStorage,packageCoverageDetail,tripMeter,label,autoLabel,areaNote);
    regions.insertBefore(nativeTripSettings,legacyRegions);
   }
+  // Publisher metadata is independent of the download queue. Install is always a second explicit action.
+  if(nativeTrip){
+   const details=doc.createElement('details'),title=doc.createElement('summary'),body=doc.createElement('div'),status=doc.createElement('p');
+   const toggle=doc.createElement('input'),label=doc.createElement('label'),offers=doc.createElement('ul');
+   details.className='tabloh-offline-kind';details.dataset.offlineKind='updates';
+   title.textContent=say('تحديثات الحزم المثبّتة','Installed pack updates');toggle.type='checkbox';toggle.disabled=true;
+   label.append(toggle,say('فحص أسبوعي وإشعار لو فيه إصدار جديد','Check weekly and notify on a new release'));
+   status.setAttribute('role','status');
+   const kind={map:say('خريطة','Map'),search:say('بحث','Search'),graph:say('حساب الطرق','Routing')};
+   let loading=false,current=null;
+   const run=async(manual)=>{
+    if(loading||guiding||!safe()||doc.hidden)return;
+    loading=true;check.disabled=true;
+    if(manual)status.textContent=say('بنفحص معلومات الإصدارات بس…','Checking release metadata only…');
+    try{
+     const result=await (manual?nativeTrip.checkOfflineUpdates():nativeTrip.offlineUpdates());
+     if(!details.open||guiding||!safe()||doc.hidden)return;
+     toggle.checked=result?.enabled===true;toggle.disabled=false;
+     current=result;
+     const rows=Array.isArray(result?.packages)?result.packages:[];
+     offers.replaceChildren();
+     for(const row of rows.slice(0,64)){
+      if(!kind[row?.kind]||typeof row.name!=='string'||typeof row.key!=='string'||!Number.isSafeInteger(row.downloadBytes)||row.downloadBytes<1)continue;
+      const item=doc.createElement('li'),heading=doc.createElement('strong'),note=doc.createElement('p');
+      heading.textContent=kind[row.kind]+' · '+row.name+' · '+formatPackageBytes.format(row.downloadBytes/1000000)+' MB';
+      note.textContent=typeof row.reason==='string'&&row.reason.trim()?row.reason:say('الناشر ما وضّحش سبب التحديث.','No release notes from the publisher.');
+      item.append(heading,note);
+      if(row.targetId){
+       button(say('تنزيل التحديث','Download update'),async()=>{
+        if(guiding||!safe()||doc.hidden||loading||isOffline())return;
+        if(!root.confirm(say('تنزّل التحديث؟ الحزمة القديمة هتفضل محفوظة لحد ما تتأكد من الجديدة.','Download the update? Your old pack remains on the device.')))return;
+        if(guiding||!safe()||doc.hidden)return;
+        loading=true;check.disabled=true;
+        try{await nativeTrip.downloadOfflineUpdate(row.key);status.textContent=say('التحديث في طابور التنزيلات.','Update queued for download.');}
+        catch{status.textContent=say('تعذّر بدء التحديث. راجع التنزيلات الحالية وحاول تاني.','Could not queue the update. Check transfers and retry.');}
+        finally{loading=false;check.disabled=false}
+       },item);
+      }else{
+       const hint=doc.createElement('small');hint.textContent=say('الإصدار ده محتاج فهرس حزم متوافق قبل التنزيل. النسخة المحفوظة لسه شغالة.','This release needs a compatible package catalog before it can download. Your installed pack is unchanged.');item.append(hint);
+      }
+      offers.append(item);
+     }
+     const messages={busy:say('فيه فحص شغّال بالفعل.','A check is already running.'),
+      'no-installed':say('مفيش حزم مثبّتة للفحص.','No installed packs to check.'),
+      unpublished:say('الناشر لسه ما نشرش قائمة التحديثات. التنزيلات الحالية شغالة عادي.','The publisher has not posted an update index yet. Existing downloads are unchanged.')};
+     status.textContent=messages[result?.status]||(rows.length?say('راجع حجم وسبب كل تحديث. مفيش تنزيل تلقائي.','Review each update size and reason. Nothing downloads automatically.'):result?.checkedAt?say('مفيش تحديث ظاهر للحزم المثبّتة.','No update listed for installed packs.'):say('لسه مفيش نتيجة فحص.','No check result yet.'));
+    }catch{if(details.open)status.textContent=say('تعذّر التحقق من التحديثات دلوقتي.','Could not check for updates right now.');}
+    finally{loading=false;check.disabled=false}
+   };
+   toggle.onchange=async()=>{
+    if(guiding||!safe()||doc.hidden){toggle.checked=current?.enabled===true;return;}
+    toggle.disabled=true;
+    try{await nativeTrip.setOfflineUpdateChecks(toggle.checked);if(current)current.enabled=toggle.checked;}
+    catch{toggle.checked=current?.enabled===true;}
+    finally{toggle.disabled=false}
+   };
+   const check=button(say('افحص دلوقتي','Check now'),()=>void run(true),body);
+   body.append(label,status,offers);details.append(title,body);
+   details.addEventListener('toggle',()=>{if(details.open)void run(false)});
+   regions.append(details);
+   if(new URLSearchParams(root.location?.search||'').get('packUpdates')==='1')details.open=true;
+  }
   // Search indexes and routing graphs have independent publication and storage states.
   function independentDataPanel(kind){
    if(!nativeTrip)return;

@@ -50,11 +50,13 @@ public class TablohOfflineTripPlugin extends Plugin {
     @Override public void load() {
         try {
             JSONArray catalog=new JSONArray(TripPackageStore.asset(getContext(),"tabloh-trip/search-catalog.json"));
-            java.util.HashSet<String> regions=new java.util.HashSet<>();
-            if(catalog.length()>27)throw new IOException("invalid-search-catalog");
+            java.util.Map<String,Integer> regions=new java.util.HashMap<>();
+            if(catalog.length()>54)throw new IOException("invalid-search-catalog");
             for(int i=0;i<catalog.length();i++){
                 TripSearchStore s=new TripSearchStore(getContext(),catalog.getJSONObject(i));
-                if(!regions.add(s.governorate)||searchStores.containsKey(s.id))throw new IOException("invalid-search-catalog");
+                int editions=regions.getOrDefault(s.governorate,0)+1;
+                if(editions>2||searchStores.containsKey(s.id))throw new IOException("invalid-search-catalog");
+                regions.put(s.governorate,editions);
                 searchStores.put(s.id,s);
             }
         } catch(Exception invalid){searchStores.clear();}
@@ -85,6 +87,49 @@ public class TablohOfflineTripPlugin extends Plugin {
             TripPackageStore legacy=new TripPackageStore(context,TripPackageStore.ID);
             if (legacyVisible(legacy)) stores.put(legacy.id,legacy);
         } catch (Exception ignored) {}
+        TablohOfflineUpdateWorker.schedule(context.getApplicationContext());
+    }
+
+    @PluginMethod public void offlineUpdates(PluginCall call) {
+        Context context=getContext().getApplicationContext();
+        metadata.execute(()->{
+            try{
+                call.resolve(new JSObject().put("enabled",TablohOfflineUpdateWorker.enabled(context))
+                    .put("checkedAt",TablohOfflineUpdateWorker.prefs(context).getLong("checkedAt",0))
+                    .put("status",TablohOfflineUpdateWorker.prefs(context).getBoolean("unavailable",false)?"unpublished":"ready")
+                    .put("packages",TablohOfflineUpdateWorker.cached(context)));
+            }catch(Exception e){call.reject("offline-update-index-unavailable");}
+        });
+    }
+    @PluginMethod public void checkOfflineUpdates(PluginCall call) {
+        Context context=getContext().getApplicationContext();
+        metadata.execute(()->{
+            try{
+                JSONObject result=TablohOfflineUpdateWorker.scan(context,false,()->Thread.currentThread().isInterrupted());
+                call.resolve(new JSObject().put("enabled",TablohOfflineUpdateWorker.enabled(context))
+                    .put("checkedAt",TablohOfflineUpdateWorker.prefs(context).getLong("checkedAt",0))
+                    .put("status",result.optString("status")).put("packages",result.optJSONArray("packages")));
+            }catch(Exception e){call.reject("offline-update-index-unavailable");}
+        });
+    }
+    @PluginMethod public void setOfflineUpdateChecks(PluginCall call) {
+        if(call.getBoolean("enabled")==null){call.reject("invalid-offline-update-setting");return;}
+        TablohOfflineUpdateWorker.setEnabled(getContext().getApplicationContext(),Boolean.TRUE.equals(call.getBoolean("enabled")));
+        call.resolve();
+    }
+    @PluginMethod public void downloadOfflineUpdate(PluginCall call) {
+        Context context=getContext().getApplicationContext();
+        downloads.execute(()->{
+            try{
+                JSONArray rows=TablohOfflineUpdateWorker.selection(context,call.getString("key"));
+                synchronized(TablohOfflineDownloadWorker.QUEUE_GATE){
+                    if(active.get()||searchBusy.get()||graphBusy.get()||removing.get()||graphRemoving.get()
+                       ||TablohOfflineDownloadWorker.active(context)!=null){call.reject("offline-download-running");return;}
+                    TablohOfflineDownloadWorker.schedule(context,rows,Boolean.TRUE.equals(call.getBoolean("wifiOnly",false)));
+                }
+                call.resolve();
+            }catch(Exception unavailable){call.reject("offline-update-catalog-required");}
+        });
     }
 
     private boolean legacyVisible(TripPackageStore store) {
@@ -413,6 +458,15 @@ public class TablohOfflineTripPlugin extends Plugin {
         });
     }
 
+    private java.util.Collection<TripSearchStore> latestInstalledSearches(){
+        Map<String,TripSearchStore> latest=new LinkedHashMap<>();
+        for(TripSearchStore s:searchStores.values())if(s.installed()){
+            TripSearchStore previous=latest.get(s.governorate);
+            if(previous==null||s.id.compareTo(previous.id)>0)latest.put(s.governorate,s);
+        }
+        return latest.values();
+    }
+
     @PluginMethod public void searchPlaces(PluginCall call) {
         String query=call.getString("query","");
         String match=TripSearchQuery.match(query);
@@ -427,7 +481,7 @@ public class TablohOfflineTripPlugin extends Plugin {
             try{
                 java.util.ArrayList<TripSearchStore.Hit> hits=new java.util.ArrayList<>();
                 int installed=0;
-                for(TripSearchStore s:searchStores.values())if(s.installed()){
+                for(TripSearchStore s:latestInstalledSearches()){
                     installed++;
                     hits.addAll(s.search(query,match,x,y));
                 }
@@ -435,7 +489,7 @@ public class TablohOfflineTripPlugin extends Plugin {
                 TripLandmarkSearch.Plan nearbyPlan=TripLandmarkSearch.split(TripSearchQuery.normalize(query));
                 if(nearbyPlan!=null&&!match.isEmpty()&&hits.stream().noneMatch(hit->hit.rank>=30)){
                     java.util.ArrayList<TripSearchStore.Hit> landmarks=new java.util.ArrayList<>(),candidates=new java.util.ArrayList<>();
-                    for(TripSearchStore s:searchStores.values())if(s.installed()){
+                    for(TripSearchStore s:latestInstalledSearches()){
                         landmarks.addAll(s.search(nearbyPlan.landmark,TripSearchQuery.match(nearbyPlan.landmark),x,y));
                         candidates.addAll(s.search(nearbyPlan.name,TripSearchQuery.match(nearbyPlan.name),x,y));
                     }

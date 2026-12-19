@@ -98,6 +98,14 @@
   return polygons.some(rings=>Array.isArray(rings)&&rings.length>0&&ringLocation(point,rings[0])>=0&&rings.slice(1).every(ring=>ringLocation(point,ring)!==1));
  }
  // Bounds only prefilter the exact polygon catalog when installed.
+ const editionScope=id=>String(id||'').replace(/-20[0-9]{6}$/,'');
+ function newestByScope(rows,idOf=row=>row.id){
+  const chosen=new Map();
+  for(const row of rows){const id=idOf(row),scope=editionScope(id),previous=chosen.get(scope);
+   if(!previous||id>idOf(previous))chosen.set(scope,row);
+  }
+  return [...chosen.values()];
+ }
  function governorateMap(packages,point,previous=null,polygons=null){
   if(!validPoint(point)||!Array.isArray(packages))return null;
   const available=packages.filter(p=>p.mapOnly===true&&p.profiles?.balanced?.mapInstalled===true&&validId(p.id))
@@ -108,9 +116,10 @@
    return point[0]>=p.bounds[0]-pad&&point[0]<=p.bounds[2]+pad&&point[1]>=p.bounds[1]-pad&&point[1]<=p.bounds[3]+pad&&
     (!polygons||polygonContains(point,polygons[p.id.split('-map-')[0]]));
   };
-  const prior=available.find(p=>p.id===previous?.id);
+  const current=newestByScope(available);
+  const prior=current.find(p=>p.id===previous?.id);
   if(prior&&inside(prior,.001))return prior;
-  return available.filter(p=>inside(p)).sort((a,b)=>(a.bounds[2]-a.bounds[0])*(a.bounds[3]-a.bounds[1])-(b.bounds[2]-b.bounds[0])*(b.bounds[3]-b.bounds[1])||a.id.localeCompare(b.id))[0]||null;
+  return current.filter(p=>inside(p)).sort((a,b)=>(a.bounds[2]-a.bounds[0])*(a.bounds[3]-a.bounds[1])-(b.bounds[2]-b.bounds[0])*(b.bounds[3]-b.bounds[1])||a.id.localeCompare(b.id))[0]||null;
  }
  function governorateTracker(){
   let current=null,pending=null,count=0,first=0,last=-Infinity;
@@ -142,8 +151,8 @@
    if(regions&&regions.every(options=>options.some(code=>codes.has(code))))return 0;
    return 2;
   };
-  return graphs.filter(p=>p?.installed===true&&validId(p.id)&&Number.isSafeInteger(p.bytes)&&p.bytes>0)
-    .sort((a,b)=>rank(a)-rank(b)||a.bytes-b.bytes||a.id.localeCompare(b.id));
+  const ranked=graphs.filter(p=>p?.installed===true&&validId(p.id)&&Number.isSafeInteger(p.bytes)&&p.bytes>0);
+  return newestByScope(ranked).sort((a,b)=>rank(a)-rank(b)||a.bytes-b.bytes||a.id.localeCompare(b.id));
  }
  // Suggest data for the previewed path, not just its endpoints. Published
  // governorate polygons identify regions; this is not a Valhalla route proof.
@@ -154,6 +163,8 @@
   for(const pack of packages||[]){
    const profile=pack?.profiles?.balanced,code=pack?.id?.match(/^(eg-[a-z0-9]+)-map-/)?.[1];
    if(pack?.mapOnly!==true||!code||!polygons[code]||!Array.isArray(profile?.bounds)||profile.bounds.length!==4)continue;
+   const installed=profile.mapInstalled===true,previous=mapsByCode.get(code);
+   if(previous&&(previous.installed&&!installed||previous.installed===installed&&previous.id>pack.id))continue;
    mapsByCode.set(code,{code,id:pack.id,name:pack.name,profile:'balanced',bounds:profile.bounds,
     installed:profile.mapInstalled===true,bytes:profile.total,received:profile.received||0,
     installedBytes:profile.total,requiredBytes:profile.requiredBytes});
@@ -287,6 +298,11 @@
    get wifiOnly(){return wifiOnly;},
    setWifiOnly,packageInfo,coverageSummary,
    pause:()=>plugin.pause(),
+   offlineUpdates:()=>plugin.offlineUpdates(),
+   checkOfflineUpdates:()=>plugin.checkOfflineUpdates(),
+   setOfflineUpdateChecks:enabled=>plugin.setOfflineUpdateChecks({enabled:enabled===true}),
+   downloadOfflineUpdate:key=>plugin.downloadOfflineUpdate({key,wifiOnly}).finally(()=>void observeExisting()),
+
    async downloadSelection(rows){
     if(state?.backgroundDownloads!==true||!Array.isArray(rows)||!rows.length||rows.length>28||
       rows.some(row=>!validId(row?.id)||!['map','graph','search'].includes(row.kind)||
