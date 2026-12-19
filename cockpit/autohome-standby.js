@@ -5,7 +5,7 @@
  function preferences(value){
   const p=value&&typeof value==='object'?value:{};
   return {idleSeconds:idleChoices.includes(p.idleSeconds)?p.idleSeconds:0,theme:themes.includes(p.theme)?p.theme:'signature',doubleTap:p.doubleTap!==false,
-   format:p.format==='12'?'12':'24',palette:palettes.includes(p.palette)?p.palette:'green',controls:p.controls===true,size:sizes.includes(p.size)?p.size:'medium',companionTheme:/^rafiq-(lamps|pixel|car|road)$/.test(typeof p.companionTheme==='string'?p.companionTheme:'')?p.companionTheme:null,companionMotion:p.companionMotion!==false,date:p.date===true,music:p.music===true,battery:p.battery===true,
+   format:p.format==='12'?'12':'24',palette:palettes.includes(p.palette)?p.palette:'green',controls:p.controls===true,size:sizes.includes(p.size)?p.size:'medium',companionTheme:/^rafiq-(lamps|pixel|car|road|origami|stars)$/.test(typeof p.companionTheme==='string'?p.companionTheme:'')?p.companionTheme:null,companionMotion:p.companionMotion!==false,date:p.date===true,music:p.music===true,battery:p.battery===true,
    dim:Number.isInteger(p.dim)?Math.max(35,Math.min(100,p.dim)):85,economy:['manual','low-battery','android-adaptive'].includes(p.economy)?p.economy:'off',windowBrightness:[50,65,80,100].includes(p.windowBrightness)?p.windowBrightness:null};
  }
  function batteryEconomy(mode,battery,device=null,now=Date.now(),previous=false){
@@ -129,7 +129,7 @@
    root.clearTimeout(expressionIdle);root.clearTimeout(expressionEnd);expressionIdle=0;expressionEnd=0;
    delete companionArt.dataset.rafiqExpression;
   }
-  const canExpress=()=>standby.open&&standby.hasAttribute('data-rafiq-motion')&&companionArt.dataset.skin!=='rafiq-road';
+  const canExpress=()=>standby.open&&standby.hasAttribute('data-rafiq-motion')&&companion?.isFace(companionArt.dataset.skin);
   function queueExpression(){
    if(expressionIdle||expressionEnd||!canExpress())return;
    expressionIdle=root.setTimeout(()=>{expressionIdle=0;if(canExpress())express(companion.pick(lastExpression))},1150+Math.floor(Math.random()*1900));
@@ -152,6 +152,7 @@
    const motion=!!skin&&standby.open&&!doc.hidden&&!reduced?.matches&&shown.companionMotion&&standby.dataset.economy!=='active';
    standby.toggleAttribute('data-road-flow',motion&&skin==='rafiq-road'&&(previewing||moving&&fresh));
    standby.toggleAttribute('data-rafiq-motion',motion);
+   standby.toggleAttribute('data-art-flow',motion&&!moving&&companion?.isArt(skin));
    wave.hidden=!skin||moving;
    if(canExpress())queueExpression();else clearExpressions();
    if(moving)lock.hidden=true;else lock.hidden=previewing||!android();
@@ -441,11 +442,11 @@
   root.TablohCockpitStandby=Object.freeze({canOpen,open,isReturning:()=>returning});
   start.onclick=open;tapExit.onclick=()=>standby.close();
   standby.addEventListener('close',()=>{
-   clearExpressions();wave.hidden=true;standby.removeAttribute('data-road-flow');standby.removeAttribute('data-rafiq-motion');root.clearTimeout(timer);timer=0;proClock=null;proFormatter=null;standby.removeAttribute('data-pro-seconds');releaseBattery();bumpIdle();
+   clearExpressions();wave.hidden=true;standby.removeAttribute('data-road-flow');standby.removeAttribute('data-rafiq-motion');standby.removeAttribute('data-art-flow');root.clearTimeout(timer);timer=0;proClock=null;proFormatter=null;standby.removeAttribute('data-pro-seconds');releaseBattery();bumpIdle();
    if(previewing){previewing=false;shown=prefs;doc.querySelector('.standby-settings[open] .standby-preview-action')?.focus();return;}
    doc.dispatchEvent(new CustomEvent('tabloh-standby-visibility',{detail:{open:false}}));awake(false);returnFromStandby();
   });
-  doc.addEventListener('visibilitychange',()=>{if(doc.hidden){if(standby.open&&standby.hasAttribute('data-companion'))standby.close();clearExpressions();standby.removeAttribute('data-road-flow');standby.removeAttribute('data-rafiq-motion');releaseBattery();cancelIdle();stationaryAt=null;verifiedStop=null;awake(false);root.clearTimeout(timer);timer=0;tap=null;down=null}else{bumpIdle();syncSafety();if(standby.open&&safe()&&!previewing){awake(true);captureBattery()}tick()}});
+  doc.addEventListener('visibilitychange',()=>{if(doc.hidden){if(standby.open&&standby.hasAttribute('data-companion'))standby.close();clearExpressions();standby.removeAttribute('data-road-flow');standby.removeAttribute('data-rafiq-motion');standby.removeAttribute('data-art-flow');releaseBattery();cancelIdle();stationaryAt=null;verifiedStop=null;awake(false);root.clearTimeout(timer);timer=0;tap=null;down=null}else{bumpIdle();syncSafety();if(standby.open&&safe()&&!previewing){awake(true);captureBattery()}tick()}});
   root.addEventListener('pagehide',()=>{leaving=true;root.clearTimeout(stopExpiry);cancelIdle();awake(false);root.clearTimeout(timer);timer=0;if(standby.open)standby.close()});
   root.addEventListener('tabloh-drive-navigation-summary',e=>{route=e.detail?.phase||'';syncSafety()});
   let speedTimer=0;
@@ -523,7 +524,7 @@
    showBattery=toggle(fieldset,say('بطارية الجهاز عند توافرها','Device battery when available'));
   const controls=toggle(fieldset,say('أزرار التحكم في الموسيقى','Music controls'));
   theme.addEventListener('change',()=>{
-   if(companion?.isStyle(theme.value)&&!companion.isStyle(theme.dataset.previous)){showMusic.checked=true;controls.checked=true;palette.value='ice'}
+   if(companion?.isStyle(theme.value)&&!companion.isStyle(theme.dataset.previous)){showMusic.checked=!companion.isArt(theme.value);controls.checked=!companion.isArt(theme.value);palette.value='ice'}
    theme.dataset.previous=theme.value;syncPalette();
   });
   const preview=addBtn(say('معاينة على الشاشة','Preview full screen'),'standby-preview-action');

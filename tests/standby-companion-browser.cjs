@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 const http=require('node:http');
 const fs=require('node:fs/promises');
 const path=require('node:path');
-const {styles,render,pick,movingRoadAllowed}=require('../cockpit/standby-companion.js');
+const {styles,isArt,render,pick,movingRoadAllowed}=require('../cockpit/standby-companion.js');
 const {preferences}=require('../cockpit/autohome-standby.js');
 const key='3al-tabloh:autohome:standby:v1';
 const fixture=`<!doctype html><html lang="ar" dir="rtl"><head><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -17,9 +17,12 @@ const fixture=`<!doctype html><html lang="ar" dir="rtl"><head><meta name="viewpo
 <script src="/standby-companion.js"></script><script src="/autohome-standby.js"></script><script>
 window.playHits=0; document.querySelector('.auto-media .precision-media-next').onclick=()=>playHits++;
 document.dispatchEvent(new Event('tabloh-cockpit-ready'));</script></body></html>`;
-test('four distinct assets, safe defaults, and no repeat of idle expression',()=>{
+test('six distinct assets, safe defaults, and no repeat of idle expression',()=>{
  const all=styles.map(([id])=>render(id));
- assert.equal(new Set(all).size,4);
+ assert.equal(new Set(all).size,6);
+ assert.equal(styles.find(([id])=>id==='rafiq-origami')[1],'تحوّل ورقي');
+ assert.equal(preferences({companionTheme:'rafiq-stars'}).companionTheme,'rafiq-stars');
+ assert.equal(preferences({companionTheme:'rafiq-origami'}).companionTheme,'rafiq-origami');
  for(const svg of all)assert.ok(svg.startsWith('<svg '));
  assert.match(all[3],/rafiq-lane-dash/);assert.match(all[1],/rafiq-dotted/);
  assert.equal(render('invalid'),'');assert.notEqual(pick('blink',()=>0),'blink');
@@ -57,6 +60,19 @@ test('real Chromium: preview, orientation, playback routing and driving lockout'
     const dash=page.locator('.rafiq-lane-dash').first();
     const before=await dash.evaluate(e=>getComputedStyle(e).transform);await page.waitForTimeout(130);
     assert.notEqual(await dash.evaluate(e=>getComputedStyle(e).transform),before);
+   }else if(isArt(id)){
+    await page.locator(dlg+'[open][data-art-flow]').waitFor();
+    const isPaper=id==='rafiq-origami';
+    const sample=await page.locator('.standby-companion-art').evaluate((el,paper)=>{
+     const item=el.querySelector(paper?'.rafiq-fold-facet':'.rafiq-star-dot');
+     const property=paper?'d':'translate';
+     const anim=item.getAnimations()[0];
+     const snap=t=>{anim.currentTime=t;return getComputedStyle(item).getPropertyValue(property)};
+     anim.pause();
+     return [snap(0),snap(paper?6100:6200),snap(paper?10200:12700)];
+    },isPaper);
+    assert.equal(new Set(sample).size,3,JSON.stringify(sample));
+    assert.equal(await page.locator('.standby-companion-art').getAttribute('data-rafiq-expression'),null);
    }else{
     await page.locator('.standby-transport-next').click();
     assert.equal(await page.locator('.standby-companion-art').getAttribute('data-rafiq-expression'),'look-right');
@@ -74,6 +90,35 @@ test('real Chromium: preview, orientation, playback routing and driving lockout'
    assert.equal(await page.evaluate(k=>localStorage.getItem(k),key),null);
   }
  }
+ for(const id of ['rafiq-origami','rafiq-stars']){
+  await page.locator(cfg+' select').first().selectOption(id);
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.locator('.standby-preview-action').click();
+  await page.locator(dlg+'[open][data-theme="'+id+'"]').waitFor();
+  assert.equal(await page.locator(dlg+'[data-art-flow]').count(),0);
+  assert.equal(await page.locator('.standby-companion-art').evaluate(e=>e.getAnimations({subtree:true}).length),0);
+  await page.locator('.standby-preview-close').click();
+  await page.locator(dlg+'[open]').waitFor({state:'hidden'});
+ }
+ await page.emulateMedia({reducedMotion:'no-preference'});
+ const checkbox=page.getByRole('checkbox',{name:'تحريك الشخصية والطريق'});
+ await checkbox.uncheck();
+ await page.locator('.standby-preview-action').click();
+ await page.locator(dlg+'[open][data-theme=rafiq-stars]').waitFor();
+ assert.equal(await page.locator(dlg+'[data-art-flow]').count(),0);
+ await page.locator('.standby-preview-close').click();
+ await page.locator(dlg+'[open]').waitFor({state:'hidden'});
+ await checkbox.check();
+ await page.locator(cfg+' [type=submit]').click();
+ assert.equal(await page.evaluate(k=>JSON.parse(localStorage.getItem(k)).companionTheme,key),'rafiq-stars');
+ await page.reload();
+ await page.locator('.standby-open').click();
+ await page.locator(dlg+'[open][data-art-flow][data-theme=rafiq-stars]').waitFor();
+ await page.locator('.standby-transport').waitFor({state:'hidden'});
+ await page.mouse.click(8,8);
+ await page.locator(dlg+'[open]').waitFor({state:'hidden'});
+ await page.waitForFunction(()=>!history.state?.tablohAutoHomeStandby);
+ await page.locator('.standby-config').click();
  await page.locator(cfg+' select').first().selectOption('rafiq-pixel');
  await page.locator(cfg+' [type=submit]').click();
  assert.equal(await page.evaluate(k=>JSON.parse(localStorage.getItem(k)).companionTheme,key),'rafiq-pixel');

@@ -65,3 +65,26 @@
  .tabloh-standby[data-companion] .standby-preview-close::after{content:"×";font-size:25px}
 }
 .standby-companion-art[data-skin=rafiq-road] svg{overflow:hidden}
+.rafiq-fold-object{transform-origin:240px 110px}
+@supports(d:path('M0 0L1 1')){
+ .tabloh-standby[open][data-art-flow] .rafiq-fold-facet{animation:rafiq-paper-fold 17s cubic-bezier(.48,.05,.32,.99) infinite}
+ .tabloh-standby[open][data-art-flow] .rafiq-fold-object{animation:rafiq-paper-flight 17s ease-in-out infinite}
+ .tabloh-standby[open][data-art-flow] .rafiq-fold-wheels{animation:rafiq-paper-wheels 17s ease-in-out infinite}
+}
+@keyframes rafiq-paper-fold{0%,21%,85%,100%{d:var(--fold-car)}34%,39%,75%,78%{d:var(--fold-sheet)}54%,66%{d:var(--fold-plane)}}
+@keyframes rafiq-paper-flight{0%,45%,80%,100%{transform:none}55%{transform:translate(-16px,12px) rotate(-3deg)}63%{transform:translate(29px,-8px) scale(.9) rotate(-7deg)}69%{transform:translate(9px,-5px) rotate(4deg)}}
+@keyframes rafiq-paper-wheels{0%,21%,86%,100%{opacity:1}27%,80%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.tabloh-standby .rafiq-fold-facet,.tabloh-standby .rafiq-fold-object,.tabloh-standby .rafiq-fold-wheels{animation:none!important}}
+.rafiq-stars-scene{--stars-core:color-mix(in srgb,var(--rafiq-light,#78efed) 54%,#fff)}
+.rafiq-stars-far{fill:var(--stars-core)}
+.rafiq-stars-links{fill:none;stroke:var(--stars-core);stroke-width:.78;stroke-linecap:round;stroke-linejoin:round;opacity:.65}
+.rafiq-stars-wheel{opacity:0}
+.rafiq-stars-dots{fill:var(--stars-core);filter:drop-shadow(0 0 2px var(--rafiq-light,#78efed))}
+@media (prefers-reduced-motion:no-preference){
+ .tabloh-standby[open][data-art-flow] .rafiq-star-dot{animation:rafiq-star-travel 20s cubic-bezier(.36,.03,.27,1) infinite}
+ .tabloh-standby[open][data-art-flow] .rafiq-stars-car{animation:rafiq-star-car-link 20s linear infinite}
+ .tabloh-standby[open][data-art-flow] .rafiq-stars-wheel{animation:rafiq-star-wheel-link 20s linear infinite}
+ @keyframes rafiq-star-travel{0%,100%{translate:var(--star-s)}10%{translate:var(--star-d)}25%,41%{translate:var(--star-c)}57%,70%{translate:var(--star-w)}89%{translate:var(--star-d)}}
+ @keyframes rafiq-star-car-link{0%,23%,44%,100%{opacity:0}27%,40%{opacity:.65}}
+ @keyframes rafiq-star-wheel-link{0%,55%,73%,100%{opacity:0}59%,69%{opacity:.65}}
+}
