@@ -1,20 +1,20 @@
-name: Pro Max 1.2.7 signed offline catalog hotfix
+name: 3al-Tabloh 1.2.8 signed owner build
 # Owner-approved release APK handoff: build and verify signature without emulator QA.
 on:
   push:
-    branches: [fix/altabloh-127-offline-catalog-cycle]
+    branches: [release/altabloh-128-signed]
     paths: ['.github/workflows/promax-signed-qa.yml']
 permissions:
   contents: write
   actions: read
 concurrency:
-  group: promax-signed-qa-127-catalog-fix
+  group: promax-signed-qa-128-signed
   cancel-in-progress: false
 jobs:
   signed-apk:
-    if: github.repository == 'drkarimelshenawy/3al-Tabloh' && github.ref == 'refs/heads/fix/altabloh-127-offline-catalog-cycle'
+    if: github.repository == 'drkarimelshenawy/3al-Tabloh' && github.ref == 'refs/heads/release/altabloh-128-signed'
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 23
     env:
       TABLOH_GEOAPIFY_ENDPOINT: https://tabloh-geoapify-routing.dr-karimelshenawy.workers.dev/route
       EXPECTED_SIGNER_SHA256: d37d7e20cddce4324f0f6f5d88b0995773fbacf4f1d898351d06887e3194eda3
@@ -44,12 +44,14 @@ jobs:
       - name: Verify and prepare Android bundle
         run: |
           set -euo pipefail
-          test "$(node -p 'require("./package.json").version')" = 1.2.7
+          test "$(node -p 'require("./package.json").version')" = 1.2.8
           test "$(node -p 'require("./capacitor.config.json").appId')" = com.altabloh.app
           npm ci --no-audit --no-fund
           npm run build
           npm run verify:bundle
-          # All web/browser regressions passed on the same production source in run 50495700132.
+          node --test tests/autohome-standby.test.cjs tests/phase07-design-core.test.cjs tests/phase07-appearance-integration.test.cjs tests/trip-offline-choices.test.cjs
+          javac -d "$RUNNER_TEMP/pack-core" src/native/android/OfflinePackUpdateCore.java tests/OfflinePackUpdateCoreTest.java
+          java -cp "$RUNNER_TEMP/pack-core" com.altabloh.app.OfflinePackUpdateCoreTest
           npm run check
           npm run check:android:native
           node scripts/build-pages.cjs
@@ -62,10 +64,9 @@ jobs:
           python scripts/brand-android.py
           env -u TABLOH_ROUTING_OWNER_QA -u TABLOH_TRIP_LOOPBACK_QA node scripts/configure-android.cjs
           env -u TABLOH_ROUTING_OWNER_QA -u TABLOH_TRIP_LOOPBACK_QA node scripts/configure-android.cjs --check
-          grep -Eq 'versionCode[[:space:]]+1020700' android/app/build.gradle
-          # Hotfix remains 1.2.7 in-app, with a strictly newer install code.
-          sed -i -E 's/versionCode[[:space:]]+1020700/versionCode 1020703/' android/app/build.gradle
-          grep -Eq 'versionCode[[:space:]]+1020703' android/app/build.gradle
+          grep -Eq 'versionCode[[:space:]]+1020800' android/app/build.gradle
+          grep -Eq 'versionName[[:space:]]+"1\.2\.8"' android/app/build.gradle
+          test -s android/app/src/main/java/com/altabloh/app/TablohOfflineUpdateWorker.java
           grep -F 'TablohStartupDiagnostics.install(this);' android/app/src/main/java/com/altabloh/app/MainActivity.java
           test -s android/app/src/main/java/com/altabloh/app/TablohJavaCrashCapture.java
           grep -F 'TablohStartupDiagnostics.ACTION.equals(action)' android/app/src/main/java/com/altabloh/app/MainActivity.java
@@ -108,7 +109,7 @@ jobs:
               mirrorCentral(project.repositories)
           }
           GRADLE_INIT
-      - name: Assemble hotfix candidate
+      - name: Assemble release candidate
         run: |
           set -euo pipefail
           MAIN=android/app/src/main/java/com/altabloh/app/MainActivity.java
@@ -137,7 +138,7 @@ jobs:
           printf '%s' "$KEYSTORE_B64" | base64 --decode > "$KS"
           mkdir -p verified-apk
           INPUT=android/app/build/outputs/apk/release/app-release-unsigned.apk
-          APK=verified-apk/AlTabloh-1.2.7-DriveMode-Hotfix.apk
+          APK=verified-apk/AlTabloh-1.2.8.apk
           test -s "$INPUT"
           zipalign -P 16 -f 4 "$INPUT" "$RUNNER_TEMP/aligned.apk"
           apksigner sign --ks "$KS" --ks-key-alias "$KEY_ALIAS" --ks-pass env:KS_PASS --key-pass env:KEY_PASS --v2-signing-enabled true --v3-signing-enabled true --out "$APK" "$RUNNER_TEMP/aligned.apk"
@@ -148,22 +149,22 @@ jobs:
           zipalign -c -P 16 4 "$APK"
           unzip -tq "$APK"
           aapt dump badging "$APK" > verified-apk/badging.txt
-          grep -F "package: name='com.altabloh.app' versionCode='1020703' versionName='1.2.7'" verified-apk/badging.txt
+          grep -F "package: name='com.altabloh.app' versionCode='1020800' versionName='1.2.8'" verified-apk/badging.txt
           if grep -q 'application-debuggable' verified-apk/badging.txt; then exit 1; fi
-          (cd verified-apk && sha256sum AlTabloh-1.2.7-DriveMode-Hotfix.apk > SHA256SUMS)
+          (cd verified-apk && sha256sum AlTabloh-1.2.8.apk > SHA256SUMS)
           printf '%s\n' "$GITHUB_SHA" > verified-apk/SOURCE-COMMIT.txt
           stat -c 'APK bytes: %s' "$APK"
-      - name: Create unpublished draft with one verified hotfix APK
+      - name: Create unpublished draft with one verified APK
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          TAG=qa-1.2.7-drive-hotfix-1020703
-          APK=verified-apk/AlTabloh-1.2.7-DriveMode-Hotfix.apk
+          TAG=qa-1.2.8-1020800
+          APK=verified-apk/AlTabloh-1.2.8.apk
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "Refusing to replace an existing release"; exit 1
           fi
-          gh release create "$TAG" "$APK" --draft --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "1.2.7 Drive Mode hotfix (1020703)" --notes "Owner-only signed release build. Offline catalog fix prevents circular JSON and StackOverflowError. Package and original certificate verified. Android cockpit runtime and in-place upgrade not yet verified."
+          gh release create "$TAG" "$APK" --draft --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "3al-Tabloh 1.2.8 (1020800)" --notes "Private draft with the signed 1.2.8 APK. Includes AutoHome, Design Studio, widgets, six standby scenes and offline-pack update checks. Original app ID and certificate verified; full Android device acceptance is pending."
           gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft,url,assets > "$RUNNER_TEMP/release.json"
           jq -e --arg name "$(basename "$APK")" --argjson size "$(stat -c %s "$APK")" --arg digest "sha256:$(cut -d' ' -f1 verified-apk/SHA256SUMS)" '.isDraft == true and (.assets | length == 1) and .assets[0].name == $name and .assets[0].size == $size and .assets[0].state == "uploaded" and .assets[0].digest == $digest' "$RUNNER_TEMP/release.json"
           cat "$RUNNER_TEMP/release.json"
