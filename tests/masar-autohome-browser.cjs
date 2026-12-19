@@ -100,15 +100,43 @@ const server=http.createServer(async(req,res)=>{
     assert.equal(await weather.evaluate(n=>n.style.getPropertyValue('--custom-card-tone')),'#894526');
     await toolbar.getByRole('button',{name:'تراجع',exact:true}).click();
     assert.equal(await weather.evaluate(n=>n.style.getPropertyValue('--custom-card-tone')),'');
+    await board.locator('[data-board-card=maquette] .theme-board-move').click();
+    const paint=toolbar.locator('select[aria-label="لون الماكيت"]');
+    if(!await paint.isVisible())await toolbar.locator('summary').click();
+    await paint.selectOption('#0f3d7a');
+    assert.equal(await car.getAttribute('data-maquette-paint'),'#0f3d7a');
+    const angle=toolbar.locator('select[aria-label="شكل وزاوية الماكيت"]');
+    await angle.selectOption('suv-rear');
+    assert.equal(await car.getAttribute('data-maquette-variant'),'suv-rear');
     await toolbar.getByRole('button',{name:'حفظ',exact:true}).click();
     await board.waitFor({state:'hidden'});await page.reload();
     assert.equal(await weather.getAttribute('data-theme-board-shape'),'square');
+    assert.equal(await car.getAttribute('data-maquette-paint'),'#0f3d7a');
+    assert.equal(await car.getAttribute('data-maquette-variant'),'suv-rear');
     const changed=width>height?[440,900]:[1440,810];
     await page.setViewportSize({width:changed[0],height:changed[1]});
     await weather.locator('.ah-weather-now').waitFor();
     await page.waitForFunction(()=>document.querySelector('[data-reference-card=weather]')?.dataset.themeBoardShape==='masar');
     await page.setViewportSize({width,height});
     await page.waitForFunction(()=>document.querySelector('[data-reference-card=weather]')?.dataset.themeBoardShape==='square');
+    if(width===440){
+     await stationary();
+     const dock=page.locator('#unifiedAppDock'),settings=page.locator('.unified-dock-dialog');
+     await dock.locator('[data-chrome-action=apps]').dispatchEvent('contextmenu');
+     await settings.waitFor({state:'visible'});
+     await settings.locator('[data-dock-placement=left]').click();
+     assert.equal(await page.locator('body').getAttribute('data-unified-dock'),'left');
+     const radioRow=settings.locator('.unified-dock-app-row').filter({hasText:'الراديو'});
+     await radioRow.getByRole('button',{name:'إخفاء',exact:true}).click();
+     assert.equal(await dock.locator('[data-chrome-action=radio]').count(),0);
+     await settings.getByRole('button',{name:'إغلاق',exact:true}).click();
+     await page.reload();assert.equal(await page.locator('body').getAttribute('data-unified-dock'),'left');
+     assert.equal(await dock.locator('[data-chrome-action=radio]').count(),0);
+     await page.setViewportSize({width:1440,height:810});
+     await page.waitForFunction(()=>document.body.dataset.unifiedDock==='bottom');
+     assert.equal(await dock.locator('[data-chrome-action=radio]').count(),1);
+    }
+
    }
    if(width===360){
     await stationary();

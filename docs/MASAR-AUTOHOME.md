@@ -12,7 +12,7 @@ layouts and pinned app shortcuts are retained.
 - The speed, trip, weather, and music treatments are standalone appearances in
   the widget editor. They reuse the existing renderers, readings, player, and
   navigation. The vehicle uses the existing transparent, independently selected
-  Garage artwork; choosing its appearance never changes the active vehicle.
+  Garage artwork; choosing its shape, viewing angle, or paint never changes the active vehicle.
 - A 12×12 grid places trip/weather/music in the left column on wide screens;
   tall screens put trip and weather side by side after the vehicle/cluster, and
   media in the bottom row. The speed and vehicle are separate editable cells.
@@ -21,9 +21,9 @@ layouts and pinned app shortcuts are retained.
   configured in the same editor. Android third-party widgets still control
   their own internal contents and capabilities.
 - The status bar has a full/compact option. Clock, accent, font, and wallpaper
-  use the existing Design Studio. The dock uses the existing position and
-  pinned-app settings, with Masar's built-in shortcuts individually ordered or
-  hidden per orientation. Editing remains subject to the parked guard.
+  use the existing Design Studio. The dock can be positioned separately for each Masar orientation; the
+  built-in shortcuts can be independently ordered or hidden. Pinned Android
+  apps remain shared with AutoHome. Editing remains subject to the parked guard.
 
 ## Verification
 

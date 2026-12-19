@@ -236,7 +236,12 @@ function geometry(s){
   }
   s.styleSelect.hidden=allowed.length<2;
   s.styleSelect.value=s.frame.variants[current]||'theme';
+  s.colour.hidden=current==='maquette';
   s.colour.value=s.frame.tones[current]||'#364454';
+  if(s.maquettePaint){
+   s.maquettePaint.hidden=current!=='maquette';
+   s.maquettePaint.value=(root.TablohMaquetteWidget.paints||[]).some(row=>row[0]===s.frame.tones[current])?s.frame.tones[current]:'';
+  }
   s.resetColour.disabled=!s.frame.tones[current];
  }
  s.remove.disabled=!s.selected||s.protected.includes(s.selected)||s.frame.hidden.includes(s.selected);
@@ -633,7 +638,17 @@ function open(origin,{template}={}){
   }
   s.styleSelect.onchange=()=>updateStyle('variants',s.styleSelect.value);
   s.colour.onchange=()=>updateStyle('tones',s.colour.value);
-  line.append(s.styleSelect,s.colour,s.resetColour);
+  line.append(s.styleSelect,s.colour);
+  if(s.slots.includes('maquette')&&root.TablohMaquetteWidget?.paintPicker){
+   s.maquettePaint=root.TablohMaquetteWidget.paintPicker(d,d.documentElement.lang.startsWith('ar'));
+   s.maquettePaint.onchange=()=>{
+    if(s.selected!=='maquette')return;
+    const value=s.maquettePaint.value;
+    if(!value||root.TablohMaquetteWidget.paints.some(row=>row[0]===value))updateStyle('tones',value||null);
+   };
+   line.append(s.maquettePaint);
+  }
+  line.append(s.resetColour);
   if(s.api.defaults&&s.scope.theme==='masar')line.append(button(t('استعادة توزيع الاتجاه','Reset this orientation'),()=>{
    if(!guarded(s))return;
    const frame=s.api.defaults(s.scope);if(frame)apply(s,frame,{updateList:true,selected:s.slots.find(id=>!frame.hidden.includes(id))});

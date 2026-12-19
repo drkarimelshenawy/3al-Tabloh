@@ -863,7 +863,7 @@
      continue;
     }
     const decorate=node=>{
-     if(id==='maquette')root.TablohMaquetteWidget?.render(node,variants?.[id]);
+     if(id==='maquette')root.TablohMaquetteWidget?.render(node,variants?.[id],tones?.[id]);
      node.dataset.themeBoardShape=variants?.[id]||'theme';
      setCardTone(node,tones?.[id]);
      if(id==='speed')renderCircuitSpeed();

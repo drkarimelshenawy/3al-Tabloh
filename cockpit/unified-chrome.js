@@ -5,7 +5,8 @@ const masarDefault=Object.freeze(['map','phone','music','radio','apps']);
 function normalizeMasarDock(raw){
  const order=[...new Set((Array.isArray(raw?.order)?raw.order:[]).filter(id=>masarDefault.includes(id)))];
  return {order:[...order,...masarDefault.filter(id=>!order.includes(id))],
-  hidden:[...new Set((Array.isArray(raw?.hidden)?raw.hidden:[]).filter(id=>masarDefault.includes(id)))]};
+  hidden:[...new Set((Array.isArray(raw?.hidden)?raw.hidden:[]).filter(id=>masarDefault.includes(id)))],
+  ...(positions.includes(raw?.position)?{position:raw.position}:{})};
 }
 const key=mode=>'3al-tabloh:unified-dock:v1:'+mode;
 const validPackage=x=>typeof x==='string'&&x.length<=180&&/^[\w]+(?:\.[\w]+)+$/.test(x)&&!['com.altabloh.app','com.altabloh.app.qa'].includes(x);
@@ -105,6 +106,7 @@ function init(){
  const wideMasar=root.matchMedia('(orientation:landscape)');
  const masarKey=()=>key('autohome')+':masar:'+(wideMasar.matches?'wide':'tall');
  const masarDock=()=>{try{return normalizeMasarDock(JSON.parse(root.localStorage.getItem(masarKey())||'null'))}catch{return normalizeMasarDock(null)}};
+ const positionNow=()=>isMasar()?masarDock().position||'bottom':state.position;
  function changeMasarDock(next){
   if(!parked()||!isMasar())return;
   try{root.localStorage.setItem(masarKey(),JSON.stringify(normalizeMasarDock(next)));render();renderPicker()}catch{tell(t('تعذّر حفظ الشريط.','Could not save dock.'))}
@@ -197,12 +199,13 @@ function init(){
   b.addEventListener('click',e=>{if(done&&e.detail){e.stopImmediatePropagation();done=false}},true);
  }
  function render(){
-  d.body.dataset.unifiedDock=state.position;
-  rail.hidden=state.position==='hidden';rail.replaceChildren();
+  const position=positionNow();
+  d.body.dataset.unifiedDock=position;
+  rail.hidden=position==='hidden';rail.replaceChildren();
   if(rail.hidden)return;
   const all=button('apps',t('كل التطبيقات','All apps'),e=>openPanel('driveAppsPanel',e.currentTarget));rail.append(all);
   longPress(all,()=>void openEditor('manage'));
-  if(state.position==='compact')return;
+  if(position==='compact')return;
   const music=button('music',t('مشغّل الموسيقى','Music player'),e=>{
    if(allowed(state.music))void launch(state.music,e.currentTarget);else openPanel('localMediaPanel',e.currentTarget)
   });rail.append(music);if(allowed(state.music))iconApp(music,{packageName:state.music});
@@ -215,12 +218,12 @@ function init(){
    const {order,hidden}=masarDock();rail.replaceChildren();
    for(const id of order){
     if(hidden.includes(id))continue;
-    if(state.position==='bottom')built[id].append(make('span',labels[id]));
+    if(position==='bottom')built[id].append(make('span',labels[id]));
     rail.append(built[id]);
    }
    if(!state.apps.length){syncSafety();return;}
   }
-  if(!drive&&isCircuit()&&state.position==='bottom'){
+  if(!drive&&isCircuit()&&position==='bottom'){
    const phone=button('phone',t('الهاتف','Phone'),()=>{if(parked())main.querySelector('.auto-home-actions [data-auto-action=phone]')?.click()});
    const map=button('map',t('الخرائط','Maps'),e=>{if(!safety())return;
     d.dispatchEvent(new CustomEvent('tabloh-open-navigation-map',{detail:{trigger:e.currentTarget}}));
@@ -253,7 +256,10 @@ function init(){
   const names=[t('أسفل','Bottom'),t('يمين','Right'),t('يسار','Left'),t('أيقونة فقط','Compact'),t('مخفي','Hidden')];
   if(view==='manage'){
    picker.append(make('p',t('مكان الشريط','Dock position')));
-   positions.forEach((p,i)=>{const b=action(picker,names[i],()=>{persist({...state,position:p});renderPicker()});b.setAttribute('aria-pressed',String(p===state.position))});
+   positions.forEach((p,i)=>{
+    const b=action(picker,names[i],()=>{if(isMasar())changeMasarDock({...masarDock(),position:p});else{persist({...state,position:p});renderPicker()}});
+    b.setAttribute('aria-pressed',String(p===positionNow()));b.dataset.dockPlacement=p;
+   });
    action(picker,t('المشغّل الافتراضي','Default music player'),()=>void openEditor('music'));
    action(picker,t('إضافة تطبيق','Add app'),()=>void openEditor('add'));
    if(isMasar()){
