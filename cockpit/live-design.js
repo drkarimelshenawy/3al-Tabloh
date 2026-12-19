@@ -343,6 +343,35 @@
    list.replaceChildren();
    options.view=studio.views(draft.vehicle).filter(v=>v!=='three-quarter'||root.TablohProductionArt?.vehicleId(draft.vehicle,v));
    const values=options[field];
+   const board=root.TablohThemeBoard,definitions=root.TablohThemeDefinitions;
+   const usesBoard=field==='layout'&&!!board?.available?.()&&!!definitions?.layouts;
+   const legacyLayouts=usesBoard?el('details','appearance-layout-legacy'):null;
+   if(usesBoard){
+    const toolbar=el('div','appearance-slot-layouts');
+    const description=el('p','',t('اختار تقسيمة فاضية، واضغط + جوّه أي خانة عشان تحط الكارت.','Choose an empty layout, then press + in a slot to add its card.'));
+    list.append(description,toolbar);
+    for(const [id,label] of Object.entries(definitions.layouts)){
+     const previewButton=button(t(label.ar,label.en),()=>{
+      if(!guard())return;
+      if(JSON.stringify(draft)!==JSON.stringify(startDraft)){
+       note.textContent=t('احفظ أو الغي تعديلات الثيم الأول.','Save or cancel the appearance edits first.');return;
+      }
+      const origin=priorFocus||lead;finish(false);
+      if(!board.open(origin,{template:id})){
+       panel.open=true;select('visual',true,false);msg.textContent=t('تعديل اللوحة متاح لما العربية تقف.','Board editing is available when parked.');
+      }
+     });
+     previewButton.dataset.layoutTemplate=id;
+     const mini=el('span','appearance-slot-layout-preview');mini.setAttribute('aria-hidden','true');
+     const orientation=root.matchMedia('(orientation: landscape)').matches?'wide':'tall';
+     const areas=definitions.layoutPlan(id,mode,orientation);
+     for(const [i,area] of areas.entries()){
+      const slot=el('i',mode==='drive'&&i<2?'required':'','');slot.style.gridArea=area;mini.append(slot);
+     }
+     previewButton.prepend(mini);toolbar.append(previewButton);
+    }
+    legacyLayouts.append(el('summary','',t('التوزيعات القديمة','Legacy layouts')));list.append(legacyLayouts);
+   }
    for(const value of values){
     const experimental=field==='theme'&&studio.experimental?.includes(value);
     if(experimental)list.append(el('p','appearance-experimental-label',t('ثيم تجريبي','Experimental theme')));
@@ -369,7 +398,7 @@
     if(field==='theme'||field==='variant'){
      const mark=el('i');mark.style.background=field==='theme'?studio.themes[value].accent:studio.variants[value]||'currentColor';item.prepend(mark)
     }
-    list.append(item)
+    (legacyLayouts||list).append(item)
    }
 
    if(field==='theme')library();
@@ -379,7 +408,7 @@
      note.textContent=t('احفظ التعديلات أو الغيها قبل فتح ترتيب الكروت.','Save or cancel appearance changes before arranging cards.');return
     }
     const origin=priorFocus||lead;finish(false);
-    if(runtime.current(mode)?.appearance.theme==='sirocco'&&root.TablohThemeBoard?.open?.(origin))return;
+    if(root.TablohThemeBoard?.open?.(origin))return;
     if(drive)root.TablohProLayoutEditor?.open?.(origin);
     else if(!root.TablohProHomeAppearance?.editCards?.()){panel.open=true;select('visual',true,false);msg.textContent=t('الترتيب مش متاح للتوزيع الحالي.','This layout does not have an editable card grid.')}
    }));

@@ -51,11 +51,51 @@ const server=http.createServer(async(req,res)=>{
     assert.equal(positions.area,positions.expected);
     assert.ok(positions.map&&positions.inside,JSON.stringify({mode,orientation,...positions}));
     await page.locator('#unifiedStatusBar [data-chrome-action=edit]').click();await board.waitFor();
+    const add=toolbar.getByRole('combobox',{name:'Add card'});
+    const replace=toolbar.getByRole('combobox',{name:'Replace selected card'});
+    const remove=toolbar.getByRole('button',{name:'Remove card',exact:true}),undo=toolbar.getByRole('button',{name:'Undo',exact:true});
+    const ids=await add.locator('option').evaluateAll(n=>n.map(o=>o.value).filter(Boolean));
+    const expected=mode==='drive'?['map','speed','trip','obd','media','maintenance','prayer','weather','vehicle']:
+     ['clock','weather','prayer','vehicle','map','media','apps','speed','trip','obd','maintenance'];
+    assert.deepEqual(ids,expected);
+    for(const name of ['Card color','Card shape','Card options'])assert.equal(await toolbar.getByLabel(name,{exact:true}).count(),0);
     await board.locator('[data-board-card=vehicle] .theme-board-move').click();
-    await toolbar.getByRole('combobox',{name:'Card shape'}).selectOption('square');
+    assert.ok(await undo.isDisabled());
+    const result=await page.evaluate(()=>{
+     const board=document.querySelector('.theme-board-layer'),toolbar=document.querySelector('.theme-board-toolbar');
+     const stage=board.parentElement.getBoundingClientRect(),bar=toolbar.getBoundingClientRect(),overlay=board.getBoundingClientRect();
+     const handles=[...board.querySelectorAll('.theme-board-handle')].filter(n=>n.getClientRects().length).map(n=>n.getBoundingClientRect());
+     return {below:bar.top>=stage.bottom-1&&bar.top>=overlay.bottom-1,handles:handles.length>0&&handles.every(r=>r.bottom<=bar.top+1),
+      within:bar.bottom<=innerHeight+1,dock:document.querySelector('#unifiedAppDock')?.getClientRects().length||0};
+    });
+    assert.deepEqual(result,{below:true,handles:true,within:true,dock:0});
+    if(mode==='autohome'){
+     assert.ok(await add.locator('option[value=speed]').isEnabled());
+     await replace.selectOption('speed');
+     const speed=stage.locator('[data-home-board-extra=speed]');
+     await speed.waitFor();assert.equal(await vehicle.isVisible(),false);
+     await page.evaluate(()=>dispatchEvent(new CustomEvent('tabloh-speed',{detail:{kmh:42,source:'gps'}})));
+     assert.equal(await speed.locator('strong').textContent(),'42');
+     await undo.click();await vehicle.waitFor();assert.equal(await speed.count(),0);
+     for(const id of ['trip','obd','maintenance']){
+      await board.locator('[data-board-card=vehicle] .theme-board-move').click();
+      await replace.selectOption(id);
+      const extra=stage.locator('[data-home-board-extra="'+id+'"]');
+      await extra.waitFor();
+      assert.equal(await extra.count(),1);
+      await undo.click();await vehicle.waitFor();
+     }
+     await board.locator('[data-board-card=vehicle] .theme-board-move').click();
+     await replace.selectOption('speed');await speed.waitFor();
+    }else{
+     assert.ok(await add.locator('option[value=speed]').isDisabled(),'Drive speedometer is present already');
+     await remove.click();await vehicle.waitFor({state:'hidden'});
+     await undo.click();await vehicle.waitFor();
+    }
     await toolbar.getByRole('button',{name:'Save',exact:true}).click();await board.waitFor({state:'hidden'});
     await page.reload();await stationary();
-    await vehicle.locator('xpath=self::*[@data-theme-board-shape="square"]').waitFor();
+    if(mode==='autohome')await stage.locator('[data-home-board-extra=speed]').waitFor();
+    else await vehicle.waitFor();
    }
    if(mode==='drive'){
     await page.evaluate(()=>window.dispatchEvent(new CustomEvent('tabloh-drive-navigation-summary',{detail:{phase:'guidance'}})));
