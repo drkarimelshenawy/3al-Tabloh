@@ -138,8 +138,23 @@ public class TablohOfflineTripPlugin extends Plugin {
             if (first==null) first=row;
             packages.put(store.id,row);
         }
-        return (first==null ? new JSObject() : first).put("packages",packages)
-            .put("backgroundDownloads",true).put("transferState",transferState(job));
+        return catalogResponse(first, packages, transferState(job));
+    }
+
+    // Keep the legacy top-level fields without ever making a package row its own ancestor.
+    // JSObject.put retains object identity, so attaching packages directly to first creates
+    // first -> packages -> first and crashes Android's JSONStringer on serialization.
+    static JSObject catalogResponse(JSObject first, JSObject packages, String transferState) {
+        JSObject result = new JSObject();
+        if (first != null) {
+            java.util.Iterator<String> keys = first.keys();
+            while (keys.hasNext()) {
+                String key = keys.next();
+                result.put(key, first.opt(key));
+            }
+        }
+        return result.put("packages",packages)
+            .put("backgroundDownloads",true).put("transferState",transferState);
     }
 
     @PluginMethod public void info(PluginCall call) {
