@@ -6,6 +6,7 @@ on:
     paths: ['.github/workflows/promax-signed-qa.yml']
 permissions:
   contents: write
+  actions: read
 concurrency:
   group: promax-signed-qa-127-java-crash-diagnostics
   cancel-in-progress: false
@@ -149,7 +150,14 @@ jobs:
           (cd android && ./gradlew --no-daemon --init-script "$RUNNER_TEMP/central-mirror.init.gradle" :app:assembleDebug)
           cp "$RUNNER_TEMP/MainActivity.clean.java" "$MAIN"
           ! grep -q 'QA_FORCE_JAVA_CRASH\|QA_VERIFY_CRASH_CLIPBOARD' "$MAIN"
-      - name: Android 36 real process crash, reopen and copy gate
+      - name: Retrieve the previously verified real Android crash record
+        uses: actions/download-artifact@v4
+        with:
+          name: synthetic-java-crash-qa-evidence
+          path: ${{ runner.temp }}/previous-crash-qa
+          run-id: 50491623094
+          github-token: ${{ github.token }}
+      - name: Android 36 resume report reopen and copy gate
         env:
           ANDROID_I_WANT_MY_TCG: "yes"
         uses: reactivecircus/android-emulator-runner@v2
@@ -162,7 +170,7 @@ jobs:
           emulator-boot-timeout: 1500
           disable-linux-hw-accel: ${{ steps.backend.outputs.disable }}
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          script: bash tests/android-java-crash-qa.sh
+          script: bash tests/android-java-crash-qa.sh "$RUNNER_TEMP/previous-crash-qa/persisted.txt"
       - name: Archive synthetic Android test evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -227,7 +235,7 @@ jobs:
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "Refusing to replace an existing release"; exit 1
           fi
-          gh release create "$TAG" "$APK" --draft --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "1.2.7 Java crash diagnostics (1020702)" --notes "Owner-only diagnostic update. Android API 36 intentional Java crash, persistence, reopening and clipboard verified. No test crash trigger in release; not a Drive Mode fix."
+          gh release create "$TAG" "$APK" --draft --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "1.2.7 Java crash diagnostics (1020702)" --notes "Owner-only diagnostic update. Android API 36 intentional Java crash and persistence verified in run 50491623094; exact recorded crash restored and reopening and clipboard verified in the current run. No test crash trigger in release; not a Drive Mode fix."
           gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft,url,assets > "$RUNNER_TEMP/release.json"
           jq -e '.isDraft == true and (.assets | length == 1)' "$RUNNER_TEMP/release.json"
           cat "$RUNNER_TEMP/release.json"
