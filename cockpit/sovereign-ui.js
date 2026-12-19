@@ -135,7 +135,7 @@ document.addEventListener('DOMContentLoaded',()=>queueMicrotask(()=>{
  const edit=doc.createElement('button');edit.type='button';edit.className='precision-fav-edit';
  edit.textContent=say('ترتيب المفضلة','Reorder favorites');edit.hidden=true;
  const drawer=doc.querySelector('#driveAppsPanel .drive-apps-inner');
- drawer?.insertBefore(edit,doc.getElementById('driveAppsList'));
+ drawer?.insertBefore(edit,drawer.querySelector(':scope>.drive-app-scroll, :scope>#driveAppsList'));
  edit.onclick=()=>{if(doc.body.dataset.drivingSafety==='active')return;manageFavorites();manager.showModal()};
  const iconCache=new Map();
  function draw(){
