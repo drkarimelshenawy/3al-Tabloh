@@ -1,21 +1,21 @@
-name: Pro Max 1.2.2 signed Release APK
-# Build verified source fragments and all five identity regression fixtures.
+name: Pro Max 1.2.7 signed Release APK
+# One signed QA build; no public release or distribution changes.
 on:
-  workflow_dispatch:
   push:
-    branches: [feat/altabloh-promax]
+    branches: [qa/altabloh-127-signed-private]
     paths: ['.github/workflows/promax-signed-qa.yml']
 permissions:
   contents: read
 concurrency:
-  group: promax-signed-qa
+  group: promax-signed-qa-127-private
   cancel-in-progress: false
 jobs:
   signed-apk:
-    if: github.repository == 'drkarimelshenawy/3al-Tabloh' && github.ref == 'refs/heads/feat/altabloh-promax'
+    if: github.repository == 'drkarimelshenawy/3al-Tabloh' && github.ref == 'refs/heads/qa/altabloh-127-signed-private'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
+      TABLOH_GEOAPIFY_ENDPOINT: https://tabloh-geoapify-routing.dr-karimelshenawy.workers.dev/route
       EXPECTED_SIGNER_SHA256: d37d7e20cddce4324f0f6f5d88b0995773fbacf4f1d898351d06887e3194eda3
     steps:
       - uses: actions/checkout@v4
@@ -43,7 +43,7 @@ jobs:
       - name: Verify and build Android bundle
         run: |
           set -euo pipefail
-          test "$(node -p 'require("./package.json").version')" = 1.2.2
+          test "$(node -p 'require("./package.json").version')" = 1.2.7
           test "$(node -p 'require("./capacitor.config.json").appId')" = com.altabloh.app
           npm ci --no-audit --no-fund
           npm run build
@@ -57,6 +57,13 @@ jobs:
           node scripts/build-pages.cjs
           node scripts/prepare-android.cjs
           node scripts/verify-native-bundle.cjs
+          NODE_PATH="$RUNNER_TEMP/map-overlay-qa/node_modules" TABLOH_TEST_SITE=dist-android node tests/circuit-theme-browser.cjs
+          NODE_PATH="$RUNNER_TEMP/map-overlay-qa/node_modules" node tests/map-renderer-switch-browser.cjs dist-android
+          NODE_PATH="$RUNNER_TEMP/map-overlay-qa/node_modules" TABLOH_TEST_SITE=dist-android node tests/drive-app-drawer-browser.cjs
+          NODE_PATH="$RUNNER_TEMP/map-overlay-qa/node_modules" TABLOH_TEST_SITE=dist-android node tests/layout-template-browser.cjs
+          NODE_PATH="$RUNNER_TEMP/map-overlay-qa/node_modules" TABLOH_TEST_SITE=dist-android node tests/offline-data-split-browser.cjs
+          NODE_PATH="$RUNNER_TEMP/map-overlay-qa/node_modules" TABLOH_TEST_NATIVE_HTTP=1 node tests/saved-route-browser.cjs
+          NODE_PATH="$RUNNER_TEMP/map-overlay-qa/node_modules" TABLOH_TEST_BACKGROUND=1 node tests/trip-offline-choices-browser.cjs
           npx cap add android
           npx cap sync android
           node scripts/inject-obd-wifi-native.cjs
@@ -64,9 +71,7 @@ jobs:
           python scripts/brand-android.py
           env -u TABLOH_ROUTING_OWNER_QA -u TABLOH_TRIP_LOOPBACK_QA node scripts/configure-android.cjs
           env -u TABLOH_ROUTING_OWNER_QA -u TABLOH_TRIP_LOOPBACK_QA node scripts/configure-android.cjs --check
-          # Keep versionName 1.2.2, but advance Android's versionCode for an in-place update.
-          sed -i -E 's/versionCode[[:space:]]+1020000/versionCode 1020200/' android/app/build.gradle
-          grep -Eq 'versionCode[[:space:]]+1020200' android/app/build.gradle
+          grep -Eq 'versionCode[[:space:]]+1020700' android/app/build.gradle
           cat >> android/app/build.gradle <<'GRADLE'
           android {
               defaultConfig {
@@ -76,8 +81,37 @@ jobs:
               }
           }
           GRADLE
+          # Use Google's documented HTTPS mirror of Maven Central on this runner.
+          # Other repositories and every dependency coordinate remain unchanged.
+          MIRROR='https://maven-central.storage-download.googleapis.com/maven2'
+          for path in 'org/ow2/asm/asm/9.7.1/asm-9.7.1.pom' 'com/google/guava/guava/33.3.1-jre/guava-33.3.1-jre.pom' 'com/google/errorprone/error_prone_annotations/2.3.1/error_prone_annotations-2.3.1.pom'; do
+            curl --fail --silent --show-error --location --proto '=https' --retry 3 --connect-timeout 12 --max-time 40 "${MIRROR}/${path}" -o /dev/null
+          done
+          cat > "$RUNNER_TEMP/central-mirror.init.gradle" <<'GRADLE_INIT'
+          import org.gradle.api.artifacts.repositories.MavenArtifactRepository
+
+          def mirrorCentral = { repositories ->
+              repositories.withType(MavenArtifactRepository).configureEach { repository ->
+                  def uri = repository.url
+                  if (uri != null && uri.scheme == 'https' &&
+                          (uri.host in ['repo.maven.apache.org', 'repo1.maven.org']) &&
+                          (uri.path in ['/maven2', '/maven2/'])) {
+                      repository.url = URI.create('https://maven-central.storage-download.googleapis.com/maven2/')
+                  }
+              }
+          }
+
+          gradle.beforeSettings { settings ->
+              mirrorCentral(settings.pluginManagement.repositories)
+              mirrorCentral(settings.dependencyResolutionManagement.repositories)
+          }
+          gradle.beforeProject { project ->
+              mirrorCentral(project.buildscript.repositories)
+              mirrorCentral(project.repositories)
+          }
+          GRADLE_INIT
           cd android
-          ./gradlew --no-daemon :app:assembleRelease
+          ./gradlew --no-daemon --init-script "$RUNNER_TEMP/central-mirror.init.gradle" :app:assembleRelease
       - name: Sign and verify the original application certificate
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -94,7 +128,7 @@ jobs:
           printf '%s' "$KEYSTORE_B64" | base64 --decode > "$KS"
           mkdir -p verified-apk
           INPUT=android/app/build/outputs/apk/release/app-release-unsigned.apk
-          APK=verified-apk/AlTabloh-1.2.2.apk
+          APK=verified-apk/AlTabloh-1.2.7.apk
           test -s "$INPUT"
           zipalign -P 16 -f 4 "$INPUT" "$RUNNER_TEMP/aligned.apk"
           apksigner sign --ks "$KS" --ks-key-alias "$KEY_ALIAS" --ks-pass env:KS_PASS --key-pass env:KEY_PASS --v2-signing-enabled true --v3-signing-enabled true --out "$APK" "$RUNNER_TEMP/aligned.apk"
@@ -105,16 +139,50 @@ jobs:
           zipalign -c -P 16 4 "$APK"
           unzip -tq "$APK"
           aapt dump badging "$APK" > verified-apk/badging.txt
-          grep -F "package: name='com.altabloh.app' versionCode='1020200' versionName='1.2.2'" verified-apk/badging.txt
+          grep -F "package: name='com.altabloh.app' versionCode='1020700' versionName='1.2.7'" verified-apk/badging.txt
           if grep -q 'application-debuggable' verified-apk/badging.txt; then exit 1; fi
-          (cd verified-apk && sha256sum AlTabloh-1.2.2.apk > SHA256SUMS)
+          (cd verified-apk && sha256sum AlTabloh-1.2.7.apk > SHA256SUMS)
           printf '%s\n' "$GITHUB_SHA" > verified-apk/SOURCE-COMMIT.txt
           stat -c 'APK bytes: %s' "$APK"
+      - name: Encrypt temporary download for the private handoff
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/tabloh-recipient.pem" <<'RECIPIENT'
+          -----BEGIN CERTIFICATE-----
+          MIIELzCCApegAwIBAgIUL2ejS4wKXu7m/DWpfpF9MW5i9kkwDQYJKoZIhvcNAQEL
+          BQAwJzElMCMGA1UEAwwcQWxUYWJsb2gtMTI3LXByaXZhdGUtaGFuZG9mZjAeFw0y
+          NjEyMTkwMTMyMTNaFw0yNzAxMDIwMTMyMTNaMCcxJTAjBgNVBAMMHEFsVGFibG9o
+          LTEyNy1wcml2YXRlLWhhbmRvZmYwggGiMA0GCSqGSIb3DQEBAQUAA4IBjwAwggGK
+          AoIBgQDIe9puVYSu0ztXGcj2P/4cwpi2bZ3oq/yBFsAEBboA+uVv8BgA9HqIvIgP
+          Lsp5xDkiYtICeoeBlaDIXSVNe2pFuDqCFocsS3JM0YD6PQ4/WRv0omYp2MSOs0Qm
+          VA8AkLkgAs+HSCVlkRZIQ7X91/DPQ56KQTr/wGo8T9sTmDFaymZ9lPbIrf5OFJAz
+          ORd6/I1+x4QnthblwBRdpw6/iNXh+BDovBbcLijU5vRajIMHP7b/9nRd6I5B6jaE
+          FG/wroSn1CjI2imxynes9BgVxWvd0GSbwKv+P9ziXz5txaRxkrjlk3xnonVooXnS
+          GxiovIkVmTQjsT8GoZQzNQoZjHuu6SQRx27ERm+lAPDAhYrZ8kV3rkU9uThuN0rq
+          4rAU6cBnbfMB8VWLIPdmY/cENny3xCJrCyFMDntfNgY8cNVTCnYXlr/OZ/RbqIn/
+          QD1L82+0eHPiV9vGtTaVO0XzkNdAOfoWn3s9HBC4iJVX8XiYUndaHlL1cFpRVTsm
+          tQq9DOsCAwEAAaNTMFEwHQYDVR0OBBYEFHicqZFdOQ9yUCg8n4NB4Jbgimc/MB8G
+          A1UdIwQYMBaAFHicqZFdOQ9yUCg8n4NB4Jbgimc/MA8GA1UdEwEB/wQFMAMBAf8w
+          DQYJKoZIhvcNAQELBQADggGBADXjzaOQFs43/XAQhk5J2MTBazRkv7ij4kJK203u
+          POj7mlQMV1/uU28EBzvxszz5cdUWH/bH3ieXw9JAtcokJ5VQrEot/bhGqMrLl/hd
+          aJwuFe1r0Lw16GLHD0M5Ypob9nWL6oN1Sgff+zBi2lqy0D7Bjaukna13IIcHBB8x
+          C6LkGdfiqHNKa9jbqXRJzz+R0vhwlcMS16dgd4j9wMAsWfTgAlLG7o11g8R0tqL/
+          +Yhlljuahxy2yEV08KC0MXZVPgAiYz+GMuMXDKphRRrNR+Zl+EZrYD37k8izny+i
+          nULtwxmaRLaF0sdObb/PdlqA8YreeMhunSbfd0CMJUQhiVZJ7D1399fhgerWP5ti
+          TuyrjDElvuju7472aEQHsSrJMW44dCUZ8AVXs6Kr7aQ+qmGyDUgojSMCDCzz7BYS
+          wmAXhCgBBic/79y7/4s6kl4EnGLi1slQ1Eycr0cwvidLZ6sA6iUvQ9LkuyrW3l8K
+          FnKbki8r9mCyCD8/aVVW7tmw/Q==
+          -----END CERTIFICATE-----
+          RECIPIENT
+          (cd verified-apk && zip -q -0 "$RUNNER_TEMP/AlTabloh-1.2.7-verified.zip" AlTabloh-1.2.7.apk signature.txt badging.txt SHA256SUMS SOURCE-COMMIT.txt)
+          mkdir private-handoff
+          openssl cms -encrypt -aes-256-gcm -binary -in "$RUNNER_TEMP/AlTabloh-1.2.7-verified.zip" -outform DER -out private-handoff/AlTabloh-1.2.7-Update.cms "$RUNNER_TEMP/tabloh-recipient.pem"
+          test -s private-handoff/AlTabloh-1.2.7-Update.cms
       - name: Upload temporary QA download only
         uses: actions/upload-artifact@v4
         with:
-          name: AlTabloh-1.2.2-Update-signed
-          path: verified-apk/
+          name: AlTabloh-1.2.7-Update-encrypted
+          path: private-handoff/
           if-no-files-found: error
           retention-days: 7
           compression-level: 0
