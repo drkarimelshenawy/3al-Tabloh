@@ -23,6 +23,17 @@ def dump():
             adb("pull",remote,str(local))
             root=ET.parse(local).getroot()
             if root.tag=="hierarchy" and list(root.iter("node")):
+                confirm = next((n for n in root.iter("node")
+                                if n.get("package") == "com.android.systemui"
+                                and n.get("resource-id") == "com.android.systemui:id/ok"), None)
+                title = any(n.get("resource-id") == "com.android.systemui:id/immersive_cling_title"
+                            for n in root.iter("node"))
+                if confirm is not None and title:
+                    bounds = list(map(int, re.findall(r"\d+", confirm.get("bounds", ""))))
+                    if len(bounds) == 4 and bounds[2] > bounds[0] and bounds[3] > bounds[1]:
+                        print("Dismissing Android first-use fullscreen prompt", flush=True)
+                        tap(bounds)
+                        continue
                 return root
             errors.append("empty hierarchy")
         except (ET.ParseError, OSError, subprocess.CalledProcessError) as exc:
@@ -130,10 +141,17 @@ def onboard():
 def wait_mode(mode,name):
     words=["Exit Drive Mode","خروج من وضع القيادة"] if mode=="drive" else ["AutoHome"]
     first=pid(); assert first and first.isdigit(),"App process missing"
-    deadline=time.monotonic()+45
+    deadline=time.monotonic()+90
     while time.monotonic()<deadline:
         try:
             root=dump()
+            # Do not mistake the optional first-use tour for the actual cockpit.
+            tour = target(root,["تخطّي الخطوة","تخطي الخطوة","Skip step","Skip this step"])
+            if tour:
+                print("Skipping optional cockpit tour step: "+mode,flush=True)
+                tap(tour)
+                assert pid()==first,"Process exited during cockpit tour: "+mode
+                continue
             if target(root,words): break
         except (ET.ParseError,subprocess.CalledProcessError): pass
         assert pid()==first,"Process exited while loading "+mode
