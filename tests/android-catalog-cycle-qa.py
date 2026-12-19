@@ -11,9 +11,26 @@ def adb(*args,check=True):
 def shell(*args,check=True):
     return adb("shell",*args,check=check).decode(errors="replace").strip()
 def dump():
-    shell("uiautomator","dump","/sdcard/tabloh-ui.xml",check=False)
-    data=adb("exec-out","cat","/sdcard/tabloh-ui.xml")
-    return ET.fromstring(data)
+    # WebView's changing accessibility tree can prevent the first idle-state dump.
+    remote="/sdcard/tabloh-ui.xml"
+    local=OUT/"last-ui.xml"
+    errors=[]
+    for i in range(8):
+        shell("rm","-f",remote,check=False)
+        status=shell("uiautomator","dump",remote,check=False)
+        try:
+            local.unlink(missing_ok=True)
+            adb("pull",remote,str(local))
+            root=ET.parse(local).getroot()
+            if root.tag=="hierarchy" and list(root.iter("node")):
+                return root
+            errors.append("empty hierarchy")
+        except (ET.ParseError, OSError, subprocess.CalledProcessError) as exc:
+            errors.append(str(exc))
+        print("UI dump retry",i+1,status,errors[-1],flush=True)
+        time.sleep(2)
+    (OUT/"ui-dump-failed.png").write_bytes(adb("exec-out","screencap","-p"))
+    raise AssertionError("No valid accessibility hierarchy: "+repr(errors))
 def labels(n):
     return [n.get("text","").strip(),n.get("content-desc","").strip()]
 def target(root,words,classes=None,contains=False):
@@ -36,12 +53,12 @@ def click(words,timeout=25,contains=False):
         time.sleep(1)
     raise AssertionError("UI missing: "+str(words))
 def capture(name):
-    (OUT/(name+".xml")).write_bytes(ET.tostring(dump(),encoding="utf-8"))
     (OUT/(name+".png")).write_bytes(adb("exec-out","screencap","-p"))
+    (OUT/(name+".xml")).write_bytes(ET.tostring(dump(),encoding="utf-8"))
 def start():
     shell("am","force-stop",PKG)
-    shell("am","start","-W","-n",ACT)
-    time.sleep(5)
+    print(shell("am","start","-W","-n",ACT),flush=True)
+    time.sleep(15)
 def pid():
     return shell("pidof","-s",PKG,check=False)
 def fill(index,value,clear=False):
@@ -54,10 +71,13 @@ def fill(index,value,clear=False):
         for _ in range(12): shell("input","keyevent","KEYCODE_DEL")
     shell("input","text",value)
     shell("input","keyevent","4")
-    time.sleep(1)
+    time.sleep(2)
 def onboard():
     for _ in range(20):
         root=dump()
+        print("Onboarding visible:", [v for n in root.iter("node") for v in labels(n) if v][:30],flush=True)
+        (OUT/"onboarding-last.xml").write_bytes(ET.tostring(root,encoding="utf-8"))
+        (OUT/"onboarding-last.png").write_bytes(adb("exec-out","screencap","-p"))
         if target(root,["Drive Mode"],contains=False): return
         b=target(root,["English"])
         if b and target(root,["Next","التالي","Get Started","ابدأ الآن"],contains=True):
@@ -133,5 +153,9 @@ try:
     uninstall(); install(fixed)
     modes("clean-fixed")
     print("PASS: signed candidate confirmed on clean install and in-place upgrade",flush=True)
+except Exception:
+    (OUT/"failure-screen.png").write_bytes(adb("exec-out","screencap","-p",check=False))
+    (OUT/"failure-activity.txt").write_text(shell("dumpsys","activity","activities",check=False))
+    raise
 finally:
     (OUT/"android-runtime.txt").write_bytes(adb("logcat","-d","-v","threadtime","AndroidRuntime:V","chromium:V","ActivityTaskManager:V","*:S",check=False))
