@@ -825,3 +825,11 @@ body[data-p7-mode="light"] .tabloh-street-label span{background:#fffffff2;color:
  flex:0 1 auto;
  background:rgb(16 40 61 / .86);
 }
+
+/* Saved routes store only the current preview, not a basemap download. */
+#navJourney:not(.tabloh-guiding) .tabloh-save-route:not([hidden]){color:#fff;background:#1d4e65}
+#navigationPanel.tabloh-map-show-options .tabloh-save-route,
+body[data-driving-safety="active"] #navigationPanel :is(.tabloh-save-route,.tabloh-saved-online,.tabloh-saved-locate){display:none!important}
+#navSettings .tabloh-saved-route-list{display:grid;gap:6px}
+#navSettings .tabloh-saved-route-list>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:stretch}
+#navSettings .tabloh-saved-route-list button{min-block-size:44px;white-space:normal;overflow-wrap:anywhere}

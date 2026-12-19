@@ -322,15 +322,16 @@ test('indexed projection is equivalent to a full scan and skips distant route ge
  for(const point of probes){const reference=api.progress(all,point);calls=0;assert.deepEqual(api.progress(r,point),reference);assert.ok(calls<scan/4);}
 });
 
-test('online routing failure switches to a genuinely installed local road graph only within its bounds',async()=>{
+test('a covering installed road graph wins without transmitting coordinates, and out-of-area guidance is not invented',async()=>{
  const pack={schema:'tabloh-offline-roads/1',profile:'motorcar-directed-turn-aware',id:'fixture-roads',name:'QA local area',source:'https://example.test/roads',license:'test',attribution:'Test data',updated:'2026-11-30',bounds:[30.99,29.99,31.01,30.01],nodes:coords,edges:coords.slice(1).map((_,i)=>[i,i+1,100,10,'Road'])};
  const a=await ui(pack);await a.press('Choose on map');await a.press('My location');await a.fix(coords[0]);
- a.choose(coords.at(-1));a.failNext();await a.press('Preview route');await new Promise(r=>setImmediate(r));
+ a.choose(coords.at(-1));await a.press('Preview route');await new Promise(r=>setImmediate(r));
  assert.equal(a.latest().phase,'preview');assert.equal(a.latest().source,'downloaded');
- await a.press('Start guidance');assert.equal(a.latest().phase,'guidance');assert.equal(a.requests(),1);
+ await a.press('Start guidance');assert.equal(a.latest().phase,'guidance');assert.equal(a.requests(),0);
  await a.press('Stop guidance');await a.press('My location');await a.fix(coords[0]);a.stepClock(6000);
  a.choose([32,31]);a.failNext();await a.press('Preview route');
  assert.equal(a.latest().phase,'idle');assert.equal(a.button('Try again').hidden,false);
+ assert.equal(a.requests(),1,'only the uncovered request may reach online routing');
 });
 
 
@@ -458,11 +459,13 @@ test('off-route without internet can reroute on a real local graph covering the 
  const pack={schema:'tabloh-offline-roads/1',profile:'motorcar-directed-turn-aware',id:'fixture-roads',name:'QA local area',source:'https://example.test/roads',license:'test',attribution:'Test data',updated:'2026-11-30',bounds:[30.99,29.99,31.01,30.01],nodes:[...coords,detour],edges:[...coords.slice(1).map((_,i)=>[i,i+1,100,10,'Road']),[5,3,220,22,'Detour']]};
  const a=await ui(pack);
  await a.press('Choose on map');a.choose(coords.at(-1));await a.press('Preview route');
- await a.fix(point(0));await a.press('Start guidance');assert.equal(a.latest().source,'online');
+ await a.fix(point(0));await a.press('Start guidance');assert.equal(a.latest().source,'downloaded');
+ const previous=a.latest().routeRevision;
  await a.network(false);
  for(let i=0;i<4;i++)await a.fix(detour);
  assert.equal(a.latest().phase,'guidance');assert.equal(a.latest().source,'downloaded');
- assert.equal(a.requests(),1,'no online route request after disconnect');
+ assert.ok(a.latest().routeRevision>previous,'genuine local reroute');
+ assert.equal(a.requests(),0,'no online routing or rerouting when the graph covers it');
 });
 
 test('renderer choice defaults to Leaflet and survives reopening; both preview and guide on one configured route',async()=>{
@@ -800,4 +803,18 @@ test('invalid catalogue data retries to a real listed package without starting a
  assert.equal(select.options[0].textContent,'Fixture region');
  assert.equal(downloads,0);
  assert.equal(checks,1,'only the normal availability check may run after recovery');
+});
+
+test('Geoapify route on the actual native navigation entry receives attribution and the preview continues when the network drops',async()=>{
+ const a=await ui(null,false,{renderer:true,routing:{geoapifyEndpoint:'https://qa-routing.example.test/route'}});
+ await a.press('MapLibre (vector rendering)');
+ await a.openFromCard();
+ a.choose(coords.at(-1));await a.press('Preview route');await a.fix(point(0));
+ assert.equal(a.latest().phase,'preview');assert.equal(a.latest().provider,'geoapify');
+ assert.deepEqual(a.requestUrls,['https://qa-routing.example.test/route']);
+ assert.ok(a.bridgeCalls.some(x=>x.operation==='layout'&&x.geoapifyCredit===true));
+ await a.network(false);
+ await a.press('Start guidance');
+ await a.fix(point(1));
+ assert.equal(a.latest().phase,'guidance');assert.equal(a.latest().provider,'geoapify');assert.equal(a.requests(),1);
 });

@@ -30,3 +30,11 @@ Based on 3aa0e4bb5f5598bcdcacc6131b8ac87a30ddfe4c. Bring back map card fill and 
 A fresh installation still starts with Leaflet in this recovery branch; a saved valid renderer choice is respected. Explicitly selecting MapLibre on Android with the renderer bridge switches immediately without page reload. Switching back disposes the old surface, removes its pointer listeners, and carries across the camera, entered destination and already computed route. Do not switch during route calculation or active guidance. Do not make MapLibre the automatic default before affected-device acceptance.
 
 No Valhalla/Geoapify gateway, online provider registration, offline pack, saved-route feature or worker is reintroduced in this batch. Native source changes are restricted to the Android map view. Browser passes use a simulated Android map bridge, not Android's native view. Verify the actual native overlay, touch actions, rotation, search dismissal and switching both ways on the affected device before signing off on the regression.
+
+## Batch 5: routing and explicitly saved routes
+
+Based on e2b52e5df5cc6e121a2d3a51479d50ed416c1b02. Restore the configured-provider portion of 4a00b8d, the short fallback of c7512bb, and the local-first, saved-route and Geoapify gateway portions of 08e0dda with the subsequent gateway redirect corrections. Preserve the recovery renderer default and present the same routing choices to both map renderers.
+
+The on-device road graph takes priority when it covers the request; it does not send coordinates to a network provider. Geoapify is optional: the signed Android build must be configured with the approved HTTPS Worker route URL, the provider key stays outside the APK, and the route request follows existing consent and provider limits. No new configuration, key, deployment, real-location probe, or signed APK is part of this source checkpoint. An explicitly saved preview can be reopened without network requests; calculating a new route after leaving it still requires applicable graph data or a configured, consented online provider.
+
+No offline catalogue restructuring, pack management, work queue or background-download worker is restored here. All route/provider checks in this checkpoint use fixtures rather than actual coordinates or user accounts.

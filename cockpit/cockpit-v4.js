@@ -39,6 +39,16 @@
   const turnMarker=root.TablohMapTurns?.create(L);
   let lastFix=null,map=null,tiles=null,marker=null,canvas=null,follow=true,lastPan=0,disposed=false,resize=null,tileWatch=null,tilePhase='loading',tripAt=0,lastSpeed=null,lastZoom=0,band=16,manualZoom=false,adjusting=false;
   let mapVisible=false,routeDirty=false,cardFollowAfter=0,cardTouches=0;
+  const routeCredit='Powered by <a href="https://www.geoapify.com/" target="_blank" rel="noopener noreferrer">Geoapify</a>';
+  let hasRouteCredit=false,creditMap=null;
+  function syncRouteCredit(){
+   if(creditMap&&(!hasRouteCredit||creditMap!==map)){
+    creditMap.attributionControl?.removeAttribution(routeCredit);creditMap=null;
+   }
+   if(hasRouteCredit&&map&&creditMap!==map&&map.attributionControl?.addAttribution){
+    map.attributionControl.addAttribution(routeCredit);creditMap=map;
+   }
+  }
   function noteCardExploration(){if(isDrive&&navigationGuiding)cardFollowAfter=Date.now()+10000;}
   let compass=null,gpsPhase='stopped',retrying=false,lastKnown=null,drawnPoint=null,drawnAt=0,markerFrame=null,canvasOpen=null,detachFollow=null;
   function cancelMarker(){if(markerFrame!==null){root.cancelAnimationFrame?.(markerFrame);markerFrame=null}detachFollow?.()}
@@ -184,7 +194,7 @@
    try{
     map=L.map(canvas,{...headingUI?.options,trackResize:false,zoomControl:true,attributionControl:true,zoomAnimation:true,fadeAnimation:false,markerZoomAnimation:true,scrollWheelZoom:false,worldCopyJump:false,maxBounds:[[-85,-180],[85,180]],maxBoundsViscosity:1}).setView([lastFix.lat,lastFix.lon],band);
     mapVisible=true;
-    map.attributionControl.setPrefix(false);
+    map.attributionControl.setPrefix(false);syncRouteCredit();
     map.zoomControl.setPosition('topleft');
     tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{minZoom:2,maxZoom:19,keepBuffer:3,updateWhenIdle:false,updateInterval:180,updateWhenZooming:false,noWrap:true,attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>'});
     tileWatch=root.TablohMapTiles?.watch(tiles,phase=>{tilePhase=phase;status()});
@@ -335,7 +345,8 @@
   });
   let lastRoutePoints;
   if(doc.body.dataset.runtime==='drive')root.addEventListener('tabloh-drive-navigation-summary',event=>{
-   const {phase,points,nextTurn:turn,routeIndex:index}=event.detail||{};
+   const {phase,points,nextTurn:turn,routeIndex:index,provider}=event.detail||{};
+   hasRouteCredit=phase!=='idle'&&provider==='geoapify';syncRouteCredit();
    const wasGuiding=navigationGuiding;navigationGuiding=['guidance','waiting','rerouting'].includes(phase);compass?.setGuidance(navigationGuiding);
    if(!navigationGuiding)cardFollowAfter=0;
    if(navigationGuiding&&!wasGuiding){follow=true;cancelMarker();compass?.setExploring(false);if(mapVisible&&lastFix)draw()}
