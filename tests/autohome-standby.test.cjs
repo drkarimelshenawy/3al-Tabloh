@@ -2,9 +2,9 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const {preferences,angles,isDouble,blocksRoute,idleAllowed}=require('../cockpit/autohome-standby.js');
 test('Signature and optional double tap default on; widgets stay off',()=>{
- assert.deepEqual(preferences(),{idleSeconds:0,theme:'signature',doubleTap:true,format:'24',palette:'green',controls:false,size:'medium',date:false,music:false,battery:false,dim:85,economy:'off',windowBrightness:null});
- assert.deepEqual(preferences({theme:'orbit',doubleTap:false,format:'12',size:'large',date:true,music:true,battery:true,dim:10}),
-  {idleSeconds:0,theme:'orbit',doubleTap:false,format:'12',palette:'green',controls:false,size:'large',date:true,music:true,battery:true,dim:35,economy:'off',windowBrightness:null});
+ assert.deepEqual(preferences(),{idleSeconds:0,theme:'signature',doubleTap:true,format:'24',palette:'green',controls:false,size:'medium',companionTheme:null,companionMotion:true,date:false,music:false,battery:false,dim:85,economy:'off',windowBrightness:null});
+ assert.deepEqual(preferences({theme:'orbit',doubleTap:false,format:'12',size:'large',companionTheme:null,companionMotion:true,date:true,music:true,battery:true,dim:10}),
+  {idleSeconds:0,theme:'orbit',doubleTap:false,format:'12',palette:'green',controls:false,size:'large',companionTheme:null,companionMotion:true,date:true,music:true,battery:true,dim:35,economy:'off',windowBrightness:null});
  assert.equal(preferences({theme:'missing',dim:110}).theme,'signature');
  assert.equal(preferences({dim:110}).dim,100);
  assert.equal(preferences({size:'tiny'}).size,'medium');
@@ -47,3 +47,4 @@ test('automatic standby requires a current stationary fix, visible AutoHome and 
 });
 
 test('Pro standby format uses real local time, seconds and selected numeral system',()=>{const {clockParts}=require('../cockpit/autohome-standby.js');const now=new Date(2026,11,13,21,7,9),get=(profile,format='24')=>Object.fromEntries(clockParts(now,'en',format,profile).map(p=>[p.type,p.value]));assert.equal(get(null).hour,'21');assert.equal(get(null).second,undefined);assert.equal(get({digits:'western',seconds:true}).second,'09');assert.equal(get({digits:'arabic',seconds:true}).minute,'٠٧');assert.equal(get({digits:'western',seconds:true},'12').hour,'09');});
+

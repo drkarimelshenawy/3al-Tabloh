@@ -50,7 +50,7 @@ const src=name=>fs.readFileSync(path.join(__dirname,'..','cockpit',name),'utf8')
   const settings=page.locator('#driveLauncherPanel');await settings.locator('summary').click();
   await settings.getByRole('button',{name:'Customize standby'}).click();
   const config=page.locator('.standby-settings');
-  await config.getByRole('combobox',{name:'Clock theme'}).selectOption('led');
+  await config.getByRole('combobox',{name:'Standby appearance'}).selectOption('led');
   await config.getByRole('combobox',{name:'Clock size'}).selectOption('large');
   await config.getByRole('combobox',{name:'Time format'}).selectOption('12');
   await config.getByRole('button',{name:'Save',exact:true}).click();
@@ -126,3 +126,4 @@ const src=name=>fs.readFileSync(path.join(__dirname,'..','cockpit',name),'utf8')
   console.log('PASS Android-style history Back, blank tap, standby gesture, awake lifecycle, separate lock permission, saved clock size and time format, movement guard');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
+
