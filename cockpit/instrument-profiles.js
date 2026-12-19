@@ -48,6 +48,7 @@
  const api=Object.freeze({GAUGES,EXTRA_GAUGES,TTL_MS,gaugeSample,presentation,extendedSample});
  if(typeof module==='object'&&module.exports)module.exports=api;
  if(!root.document)return;
+ root.TablohInstrumentPresentation=Object.freeze({face:(pid,profile)=>presentation({pid},null,profile).face});
  function init(){
   const doc=root.document,host=doc.getElementById('autoCluster')??doc.querySelector('#cockpit .hero-tile');
   if(!host||host.querySelector('.cyber-instruments'))return;

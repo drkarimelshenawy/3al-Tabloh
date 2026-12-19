@@ -1,0 +1,45 @@
+/* Main picker. Draw the actual grid tracks, rather than style nested generic icons. */
+#live-design .appearance-layout-intro,#live-design .appearance-slot-layouts,#live-design .appearance-layout-actions,
+#live-design .appearance-option-search,#live-design .appearance-preset-tools,#live-design .appearance-speed-sample{
+ grid-column:1/-1;min-inline-size:0;
+}
+#live-design .appearance-layout-intro{display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap;margin:0;color:#f0f5fc;font-weight:650;font-size:.85rem;line-height:1.25}
+#live-design .appearance-layout-intro span{color:#b8c9de;font-weight:400;font-size:.72rem}
+#live-design .appearance-slot-layouts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+#live-design .appearance-slot-layouts>button.appearance-layout-card{
+ display:grid;grid-template-rows:minmax(0,1fr) auto;gap:5px;justify-items:center;align-items:center;
+ min-inline-size:0;min-block-size:60px;padding:4px!important;line-height:1.12;color:#e4eefc;
+ background:linear-gradient(145deg,#1b2a3d,#131b28);border:1px solid #8fa7c74d;border-radius:10px;
+}
+#live-design .appearance-slot-layouts>button.appearance-layout-card:focus-visible{outline:2px solid var(--tone,#81b6ef);outline-offset:-2px}
+#live-design .appearance-layout-card .appearance-slot-layout-preview{display:block;width:100%;aspect-ratio:auto;height:clamp(29px,8vh,54px);min-width:0;overflow:visible}
+#live-design .appearance-slot-layout-preview .appearance-layout-outline{fill:#0d1623;stroke:#4c6886;stroke-width:2}
+#live-design .appearance-slot-layout-preview .appearance-layout-slot{fill:#90bcea21;stroke:#9fc7f0;stroke-width:1;stroke-dasharray:3 2}
+#live-design .appearance-slot-layout-preview .required{fill:#b9d5f141;stroke-dasharray:none;stroke:#d4e6fb}
+#live-design .appearance-layout-label{font-size:clamp(.67rem,1.5vw,.9rem);font-weight:650;white-space:normal;overflow-wrap:normal;text-align:center}
+#live-design .appearance-layout-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+#live-design .appearance-layout-actions button{min-width:0;white-space:normal;min-height:36px}
+#live-design .appearance-option-search{width:100%;min-height:36px;padding:5px 9px;color:#fff;background:#17283c;border:1px solid #7794b4;border-radius:8px}
+#live-design .appearance-preset-tools{width:100%;min-width:0}
+#live-design .appearance-preset-tools summary{cursor:pointer;font-size:.82rem;color:#b6cbe5;padding:5px 2px}
+#live-design .appearance-preset-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;gap:5px}
+#live-design .appearance-preset-row input{grid-column:1/-1;min-width:0;width:100%}
+#live-design .appearance-option-with-preview{display:flex;align-items:center;gap:6px;min-width:0;line-height:1.15}
+#live-design .appearance-option-sample{flex:0 0 auto;display:grid;place-items:center;border-radius:5px;min-inline-size:23px;min-block-size:19px;padding:2px 4px;background:#22384c center/cover no-repeat;font-size:.77rem;color:#eff7ff}
+#live-design .appearance-option-sample[data-wall]{width:36px;height:24px}
+#live-design .appearance-option-sample[data-wall=carbon]{background:repeating-linear-gradient(135deg,#485467 0 1px,#131b28 1px 4px)}
+#live-design .appearance-option-sample[data-wall=none]{background:#0f1725;border:1px solid #57687f}
+#live-design .appearance-option-sample[data-wall=solid]{background:#496683}
+#live-design .appearance-option-sample[data-text-value=mono]{font-family:ui-monospace,monospace}
+#live-design .appearance-option-sample[data-text-value=serif]{font-family:Georgia,serif}
+#live-design .appearance-option-sample[data-text-value=compact]{font-size:.66rem}
+#live-design .appearance-option-sample[data-text-value=large]{font-size:.9rem}
+#live-design .appearance-option-sample[data-text-value=warm]{color:#ffdbaf}
+#live-design .appearance-option-sample[data-text-value=cool]{color:#a8daff}
+#live-design .appearance-option-sample[data-sample-shape=round]{border-radius:10px}
+#live-design .appearance-option-sample[data-sample-shape=crisp]{border-radius:1px}
+#live-design .appearance-option-sample[data-sample-road=true]{color:#9ef1e1}
+#live-design [hidden]{display:none!important}
+#live-design .appearance-option-vehicle{width:32px;height:18px;display:block}
+#live-design .appearance-option-sample[data-sample-gauge]{color:#a9e9ff;font:700 .78rem system-ui}
+#live-design .appearance-option-sample[data-sample-standby]{color:#d6f2ff;font-variant-numeric:tabular-nums}

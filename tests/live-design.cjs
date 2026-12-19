@@ -59,13 +59,15 @@ const server=http.createServer(async(req,res)=>{
     })),mode+' '+width)
    }
    if(drive){
-    await page.click('.live-bar button');
+    await page.click('.appearance-preset-tools summary');
+    await page.getByRole('button',{name:/المحفوظ|^Saved$/}).click();
     assert.equal(await page.getAttribute('body','data-p7-clock'),'luxury')
    }
-   await choose('layout',drive?'hybrid':'carmate');
+   await page.selectOption('.live-category','layout');
+   assert.equal(await page.locator('#live-design .appearance-layout-legacy,[data-value=carmate]').count(),0);
    await choose('display','dark-blue');
    await choose(drive?'gauge':'clock',drive?'theme':'analog');
-   await choose('theme',drive?'neon-pulse':'egyptian-gt');
+   await choose('theme',drive?'obsidian':'egyptian-gt');
    if(process.env.TABLOH_PHASE2_PERF==='1'){
     const cdp=await page.context().newCDPSession(page);
     const measure=async()=>{
@@ -75,12 +77,12 @@ const server=http.createServer(async(req,res)=>{
      return {usedSize,nodes,jsEventListeners}
     };
     const cycle=()=>page.evaluate(async end=>{
-     for(const theme of ['titanium','crystal',end==='neon-pulse'?'egyptian-gt':'neon-pulse',end]){
+     for(const theme of ['titanium-metal','crystal',end==='obsidian'?'egyptian-gt':'obsidian',end]){
       document.querySelector('#live-design [data-value="'+theme+'"]').click();
       await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
       if(document.body.dataset.p7Theme!==theme)throw Error('preview failed '+theme)
      }
-    },drive?'neon-pulse':'egyptian-gt');
+    },drive?'obsidian':'egyptian-gt');
     await cycle();
     const start=await measure();
     for(let n=0;n<10;n++)await cycle();
@@ -92,7 +94,7 @@ const server=http.createServer(async(req,res)=>{
     assert.deepEqual(await snapshot(),before)
    }
    const theme=await page.getAttribute('body','data-p7-theme');
-   assert.equal(theme,drive?'neon-pulse':'egyptian-gt');
+   assert.equal(theme,drive?'obsidian':'egyptian-gt');
    await page.waitForTimeout(300);await shot('editor-'+mode);
    await page.click('[data-appearance-compare]');
    assert.equal(await page.getAttribute('body','data-p7-theme'),null);
@@ -104,7 +106,8 @@ const server=http.createServer(async(req,res)=>{
    assert.deepEqual(await snapshot(),before);
    await launch();
    await choose('theme','crystal');
-   await choose('layout',drive?'hybrid':'carmate');
+   await page.selectOption('.live-category','layout');
+   assert.equal(await page.locator('#live-design .appearance-layout-legacy,[data-value=carmate]').count(),0);
    await choose('display','light');
    await page.setViewportSize({width:412,height:830});
    await page.waitForTimeout(340);
@@ -136,7 +139,7 @@ const server=http.createServer(async(req,res)=>{
    assert.deepEqual(surfaces[mode],JSON.parse(after[1]).profiles[mode]);
    if(!drive)assert.deepEqual(surfaces.drive,JSON.parse(before[0]).surfaces.drive);
    await page.reload();await page.waitForSelector('body[data-p7-theme=crystal]');
-   await page.waitForTimeout(1250);await open();await launch();await choose('theme','titanium');
+   await page.waitForTimeout(1250);await open();await launch();await choose('theme','titanium-metal');
    await page.evaluate(()=>dispatchEvent(new CustomEvent('tabloh-speed-reading',{detail:{source:'gps',timestamp:Date.now(),kmh:35}})));
    await page.waitForSelector('#live-design',{state:'hidden',timeout:2200});
    assert.equal(await page.getAttribute('body','data-p7-theme'),'crystal');

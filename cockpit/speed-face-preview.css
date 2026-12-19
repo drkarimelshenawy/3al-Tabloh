@@ -1,0 +1,73 @@
+/* The active gauge occupies the board's existing speed cell, regardless of theme. */
+body.sovereign-ui.precision-ui[data-runtime=autohome] #cockpit#cockpit>.auto-stage[data-cm-grid]>.auto-board-speed[data-circuit-gauge]{
+ isolation:isolate;container-type:size;
+ grid-template:repeat(3,minmax(0,auto))/minmax(0,1fr)!important;
+ place-content:center;justify-items:center;column-gap:0;row-gap:2px;overflow:hidden;
+}
+body[data-runtime=autohome] #cockpit.automotive .auto-board-speed[data-circuit-gauge]>b{display:none}
+body[data-runtime=autohome] #cockpit.automotive .auto-board-speed[data-circuit-gauge]>:is(strong,small){
+ position:relative;z-index:1;grid-column:1;min-inline-size:0;max-inline-size:100%;text-align:center;
+}
+body[data-runtime=autohome] #cockpit.automotive .auto-board-speed[data-circuit-gauge]>strong{
+ grid-row:2;font-size:min(112px,40cqb,33cqi);line-height:.95;font-variant-numeric:tabular-nums;
+}
+body[data-runtime=autohome] #cockpit.automotive .auto-board-speed[data-circuit-gauge]>small{
+ font-size:min(16px,10cqb,12cqi);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+body[data-runtime=autohome] #cockpit.automotive .auto-board-speed[data-circuit-gauge]>small:first-of-type{grid-row:1}
+body[data-runtime=autohome] #cockpit.automotive .auto-board-speed[data-circuit-gauge]>small:last-of-type{grid-row:3}
+body[data-runtime=autohome] #cockpit.automotive .auto-board-speed[data-gauge-kind=art]>strong{
+ font-size:min(56px,27cqb,27cqi);
+}
+body[data-runtime=autohome] #cockpit.automotive .auto-board-speed[data-gauge-kind=art]>:is(.approved-speedometer,.signature-speedometer-live){
+ position:absolute;inset:0;margin:auto;z-index:0;pointer-events:none;
+ inline-size:min(99cqi,99cqb);block-size:min(99cqi,99cqb);--as-accent:var(--p7-accent);
+}
+.auto-board-speed[data-gauge-kind=art]>.signature-speedometer-live svg{display:block;inline-size:100%;block-size:100%}
+.auto-board-speed[data-gauge-kind=art] .approved-speedometer-frame::before{display:none}
+body[data-runtime=autohome] #cockpit.automotive .auto-board-speed[data-gauge-kind=digital]>strong,
+.speed-face-specimen[data-kind=digital] strong{
+ font-family:ui-monospace,monospace;color:var(--p7-accent,var(--sample-accent));letter-spacing:.04em;
+}
+body[data-runtime=autohome] #cockpit.automotive .auto-board-speed:is([data-circuit-gauge=pro-digital],[data-circuit-gauge=legacy-digital])>strong,
+.speed-face-specimen:is([data-face=pro-digital],[data-face=legacy-digital]) strong{
+ border-radius:5px;padding:.04em .16em;background:color-mix(in srgb,currentColor 11%,transparent);
+ text-shadow:0 0 .4em color-mix(in srgb,currentColor 34%,transparent);
+}
+body[data-runtime=autohome] #cockpit.automotive .auto-board-speed[data-gauge-kind=minimal]>strong,
+.speed-face-specimen[data-kind=minimal] strong{font-weight:480;letter-spacing:-.04em}
+body[data-runtime=autohome] #cockpit.automotive .auto-board-speed[data-circuit-gauge=pro-minimal]>strong,
+.speed-face-specimen[data-face=pro-minimal] strong{font-weight:780;border-block-end:1px solid currentColor}
+body[data-runtime=autohome] #cockpit.automotive .auto-board-speed[data-gauge-kind=linear]>.circuit-speed-linear{
+ position:absolute;inset:auto 14% 4%;height:clamp(2px,5cqb,5px);
+ border-radius:999px;background:linear-gradient(to right,var(--p7-accent) var(--circuit-speed-progress,0%),var(--p7-edge) 0);
+}
+.auto-board-speed[data-circuit-gauge=sport-bar]>.circuit-speed-linear,
+.speed-face-specimen[data-face=sport-bar]>.speed-face-specimen-band{
+ mask-image:repeating-linear-gradient(90deg,#000 0% 7%,transparent 7% 8.4%);
+}
+/* An illustrated value appears only inside the editor, never on the dashboard. */
+.live-list>.live-speed-sample{
+ grid-column:1/-1;display:grid;grid-template:minmax(74px,auto) auto/1fr;
+ justify-items:center;align-content:center;text-align:center;gap:3px;min-inline-size:0;
+ margin:0 0 6px;padding:5px;color:var(--sample-ink,#f0f4fa);background:var(--sample-surface,#1a2734);
+ border:1px solid color-mix(in srgb,var(--sample-accent,#a5e2d7) 44%,transparent);border-radius:12px;
+}
+.speed-face-specimen{position:relative;isolation:isolate;display:grid;place-items:center;inline-size:min(100%,160px);block-size:76px;line-height:1;--as-accent:var(--sample-accent)}
+.speed-face-specimen>.approved-speedometer,.speed-face-specimen>.signature-speedometer-live{
+ position:absolute;inset:0;margin:auto;z-index:-1;inline-size:76px;block-size:76px;pointer-events:none;
+}
+.speed-face-specimen>.signature-speedometer-live svg{display:block;inline-size:100%;block-size:100%}
+.speed-face-specimen .approved-speedometer-frame::before{display:none}
+.speed-face-specimen-reading{display:grid;justify-items:center;gap:.2rem}
+.speed-face-specimen-reading strong{font-size:36px;line-height:.85;font-variant-numeric:tabular-nums}
+.speed-face-specimen[data-kind=art] strong{font-size:23px}
+.speed-face-specimen-reading small,.speed-face-specimen-label,.speed-face-specimen-tip{font-size:max(.68rem,10px)}
+.speed-face-specimen-label,.speed-face-specimen-tip{opacity:.9;line-height:1.2}
+.speed-face-specimen-band{
+ position:absolute;inset:auto 14% 7% 14%;height:4px;border-radius:999px;direction:ltr;
+ background:linear-gradient(90deg,var(--sample-accent,#f29a61) var(--reading,0%),#7c899367 0);
+}
+.speed-face-specimen[data-context=masar][data-kind=theme] .speed-face-specimen-band{
+ mask-image:repeating-linear-gradient(90deg,#000 0% 6%,transparent 6% 8.4%);
+}

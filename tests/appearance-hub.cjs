@@ -36,6 +36,7 @@ const server=http.createServer(async(req,res)=>{
   await changes('textFont','mono');
   await changes('textScale','large');
   assert.equal(await page.locator('body').evaluate(n=>n.style.getPropertyValue('--p7-ui-text')),'1.12');
+  await live.locator(".appearance-preset-tools summary").click();
   await live.locator('.appearance-preset-name').fill('My red drive');
   await live.locator('.appearance-preset-save').click();
   assert.equal(await page.evaluate(key=>localStorage.getItem(key),active),null,'custom preset does not apply a draft');
@@ -103,6 +104,7 @@ const server=http.createServer(async(req,res)=>{
   assert.ok(oldPhoto,'first photo is recorded in the AutoHome theme shelf');
   await entry('theme').click();
   await choice('theme','titanium-metal');
+  await live.locator(".appearance-preset-tools summary").click();
   await live.locator('.appearance-preset-name').fill('Keep this wallpaper');
   await live.locator('.appearance-preset-save').click();
   await live.locator('.live-footer button').first().click();

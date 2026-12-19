@@ -55,7 +55,7 @@ const server=http.createServer(async(req,res)=>{
    await page.reload();await stationary();
    const speed=page.locator('[data-home-board-extra=speed]');
    const pick=async id=>{await studio.locator('[data-value="'+id+'"]').click();assert.equal(await speed.getAttribute('data-circuit-gauge'),id)};
-   const openGauges=async()=>{await page.evaluate(()=>document.dispatchEvent(new CustomEvent('tabloh-open-cockpit-settings',{detail:{section:'visual'}})));await page.locator('.appearance-hub [data-appearance-entry=customize]').click();await studio.locator('[data-field=gauges]').click()};
+   const openGauges=async()=>{await page.evaluate(()=>document.dispatchEvent(new CustomEvent('tabloh-open-cockpit-settings',{detail:{section:'visual'}})));await page.locator('.appearance-hub [data-appearance-entry=customize]').click();await studio.locator('.live-category').selectOption('gauge')};
    await openGauges();
    assert.equal(await speed.getAttribute('data-circuit-gauge'),null);
    await pick('analog');

@@ -547,28 +547,23 @@
   speedCard.append(make('b','',t('عداد السرعة','Speedometer')),speedValue,make('small','',t('كم/س','km/h')),speedSource);
   const referenceNumber=new Intl.NumberFormat(doc.documentElement.lang||'ar');
   let speedExpiry=0,currentSpeed=null,speedFace=null;
-  const circuitSpeedAliases={
-   ring:'light-arc',analog:'pro-classic',motorcycle:'pit-lane',dual:'apex-gt',hud:'blue-hud',
-   'luxury-analog':'road-sport','retro-analog':'pro-sport',classic:'pro-classic',hybrid:'apex-gt',
-   'legacy-digital':'digital','sport-bar':'linear'
-  };
   function renderCircuitSpeed(){
    const appearance=root.TablohAppearanceRuntime?.current('autohome')?.appearance;
-   const gauge=['circuit','masar'].includes(appearance?.theme)||speedCard.dataset.themeBoardShape==='masar'?appearance?.gauge||'theme':'theme';
+   const gauge=appearance?.gauge||'theme';
    root.TablohMasarWidget?.speed(speedCard,speedCard.dataset.themeBoardShape==='masar'&&gauge==='theme');
    if((speedCard.dataset.circuitGauge||'theme')===gauge)return;
    speedFace?.destroy();speedFace=null;
-   delete speedCard.dataset.circuitGauge;
+   delete speedCard.dataset.circuitGauge;delete speedCard.dataset.gaugeKind;
    if(gauge==='theme')return;
-   const id=Object.hasOwn(circuitSpeedAliases,gauge)?circuitSpeedAliases[gauge]:gauge;
-   if(id==='linear'){
+   const {id,kind}=root.TablohSpeedFacePreview?.face(gauge)||{id:gauge,kind:'art'};
+   if(kind==='linear'){
     const bar=make('span','circuit-speed-linear');bar.setAttribute('aria-hidden','true');speedCard.append(bar);
     speedFace={setSpeed(kmh){bar.style.setProperty('--circuit-speed-progress',Math.min(kmh??0,200)/2+'%')},destroy(){bar.remove()}};
-   }else if(!['digital','minimal','pro-digital','pro-minimal'].includes(id)){
+   }else if(kind==='art'){
     speedFace=root.TablohApprovedSpeedometers?.mountLive(id,speedCard);
     if(!speedFace)return;
    }
-   speedCard.dataset.circuitGauge=gauge;
+   speedCard.dataset.circuitGauge=gauge;speedCard.dataset.gaugeKind=kind;
    speedFace?.setSpeed(currentSpeed);
   }
   function paintReferenceSpeed(reading=null){
@@ -576,7 +571,7 @@
    const live=body.dataset.proHomeLayout==='carmate'&&!doc.hidden&&reading&&
     ['gps','obd'].includes(reading.source)&&Number.isFinite(reading.kmh)&&reading.kmh>=0&&reading.kmh<=360;
    const appearance=root.TablohAppearanceRuntime?.current('autohome')?.appearance;
-   const numeral=appearance?.theme==='circuit'&&doc.documentElement.lang.startsWith('ar')?
+   const numeral=appearance&&doc.documentElement.lang.startsWith('ar')?
     new Intl.NumberFormat('ar-EG',{numberingSystem:appearance.digits==='arabic'?'arab':'latn'}):referenceNumber;
    referenceValue.textContent=live?numeral.format(Math.round(reading.kmh)):'—';
    referenceSource.textContent=live?reading.source.toUpperCase():t('مفيش قراءة حديثة','No recent reading');
