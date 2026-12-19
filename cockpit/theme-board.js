@@ -333,7 +333,7 @@ function openWidgetPicker(s,trigger,index=null){
    if(!guarded(s)||s.awaitingWidget)return;
    const metadata=root.TablohAndroidWidgets.widgetData({...p,id:Number.MAX_SAFE_INTEGER});
    const proposed=metadata&&locate(metadata);
-   if(!proposed){appStatus.textContent=t('مفيش مساحة كفاية للويدجت. اختار خانة أكبر أو فضّي مساحة.','Choose a larger slot or free up space for this widget.');return}
+   if(!proposed){appStatus.textContent=t('مقاس الخانة مش مناسب للويدجت ده. غيّر مقاسها أو اختار خانة تانية.','This widget does not fit this slot. Resize the slot or choose another.');return}
    let result=null;s.awaitingWidget=true;
    appStatus.textContent=t('كمّل موافقة أندرويد أو إعداد الويدجت.','Complete Android permission or the widget setup.');
    try{result=await root.TablohAndroidWidgets.bind(p.key)}catch{}
@@ -637,3 +637,4 @@ d.addEventListener('tabloh-p7-appearance-changed',()=>{if(session)guarded(sessio
 root.addEventListener('pagehide',()=>close({focus:false}));
 root.TablohThemeBoard=Object.freeze({open,register,validSpaces,available:()=>!!adapters.get(d.body.dataset.runtime)?.begin(),close:()=>{if(!session)return false;close();return true;}});
 })(globalThis);
+

@@ -169,6 +169,8 @@ public final class TablohWidgetsPlugin extends Plugin {
         result.put("minHeight", dp(info.minHeight, density));
         result.put("minResizeWidth", dp(info.minResizeWidth, density));
         result.put("minResizeHeight", dp(info.minResizeHeight, density));
+        result.put("maxResizeWidth", Build.VERSION.SDK_INT >= 31 ? dp(info.maxResizeWidth, density) : 0);
+        result.put("maxResizeHeight", Build.VERSION.SDK_INT >= 31 ? dp(info.maxResizeHeight, density) : 0);
         result.put("resizeMode", info.resizeMode & 3);
         return result;
     }
@@ -433,3 +435,4 @@ public final class TablohWidgetsPlugin extends Plugin {
         super.handleOnDestroy();
     }
 }
+

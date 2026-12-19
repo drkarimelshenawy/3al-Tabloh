@@ -6,12 +6,16 @@ function widgetData(raw){
  if(!Number.isSafeInteger(raw?.id)||raw.id<1)return null;
  const size=k=>Number.isFinite(raw[k])?Math.max(0,Math.min(4096,raw[k])):0;
  return {id:raw.id,label:String(raw.label||raw.app||'Android widget').slice(0,120),minWidth:size('minWidth'),minHeight:size('minHeight'),
-  minResizeWidth:size('minResizeWidth'),minResizeHeight:size('minResizeHeight'),resizeMode:Number(raw.resizeMode)&3};
+  minResizeWidth:size('minResizeWidth'),minResizeHeight:size('minResizeHeight'),
+  maxResizeWidth:size('maxResizeWidth'),maxResizeHeight:size('maxResizeHeight'),resizeMode:Number(raw.resizeMode)&3};
 }
 function fits(raw,width,height){
  const x=(raw.resizeMode&1)&&raw.minResizeWidth>0?raw.minResizeWidth:raw.minWidth;
  const y=(raw.resizeMode&2)&&raw.minResizeHeight>0?raw.minResizeHeight:raw.minHeight;
- return width+1>=x&&height+1>=y;
+ // Zero means the provider has not supplied a maximum. Ignore inconsistent metadata.
+ const maxX=raw.maxResizeWidth>0&&raw.maxResizeWidth>=x?raw.maxResizeWidth:Infinity;
+ const maxY=raw.maxResizeHeight>0&&raw.maxResizeHeight>=y?raw.maxResizeHeight:Infinity;
+ return Number.isFinite(width)&&Number.isFinite(height)&&width+1>=x&&height+1>=y&&width-1<=maxX&&height-1<=maxY;
 }
 function placement(s,rect,bounds){
  const clipped={left:Math.max(0,rect.left,bounds.left),top:Math.max(0,rect.top,bounds.top),
@@ -96,3 +100,4 @@ doc.addEventListener('tabloh-cockpit-visible',()=>{
 },{once:true});
 root.TablohAndroidWidgets=Object.freeze({ids,available,widgetData,fits,list,bind,preview,remove,configureTile,dismissTile,schedule});
 })(globalThis);
+
