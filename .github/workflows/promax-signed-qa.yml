@@ -1,5 +1,5 @@
 name: Pro Max 1.2.7 signed offline catalog hotfix
-# Recheck the signed candidate with explicit handling of the Android fullscreen prompt.
+# Owner-approved release APK handoff: build and verify signature without emulator QA.
 on:
   push:
     branches: [fix/altabloh-127-offline-catalog-cycle]
@@ -14,7 +14,7 @@ jobs:
   signed-apk:
     if: github.repository == 'drkarimelshenawy/3al-Tabloh' && github.ref == 'refs/heads/fix/altabloh-127-offline-catalog-cycle'
     runs-on: ubuntu-24.04
-    timeout-minutes: 65
+    timeout-minutes: 15
     env:
       TABLOH_GEOAPIFY_ENDPOINT: https://tabloh-geoapify-routing.dr-karimelshenawy.workers.dev/route
       EXPECTED_SIGNER_SHA256: d37d7e20cddce4324f0f6f5d88b0995773fbacf4f1d898351d06887e3194eda3
@@ -41,29 +41,6 @@ jobs:
         with:
           packages: 'platform-tools platforms;android-36 build-tools;36.0.0 ndk;27.3.13750724'
           log-accepted-android-sdk-licenses: 'false'
-      - name: Select and verify the Android emulator backend
-        id: backend
-        run: |
-          set -euo pipefail
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-          sudo udevadm settle
-          if ! test -c /dev/kvm; then
-            sudo modprobe kvm || true
-            sudo modprobe kvm_intel || sudo modprobe kvm_amd || true
-          fi
-          if test -c /dev/kvm; then
-            sudo chmod a+rw /dev/kvm
-            ls -l /dev/kvm
-          fi
-          if test -r /dev/kvm && test -w /dev/kvm; then
-            echo 'disable=false' >> "$GITHUB_OUTPUT"
-            echo 'KVM accessible'
-          else
-            echo 'disable=true' >> "$GITHUB_OUTPUT"
-            echo 'KVM absent or inaccessible; attempt real API 36 via software CPU emulation'
-          fi
       - name: Verify and prepare Android bundle
         run: |
           set -euo pipefail
@@ -176,42 +153,6 @@ jobs:
           (cd verified-apk && sha256sum AlTabloh-1.2.7-DriveMode-Hotfix.apk > SHA256SUMS)
           printf '%s\n' "$GITHUB_SHA" > verified-apk/SOURCE-COMMIT.txt
           stat -c 'APK bytes: %s' "$APK"
-      - name: Retrieve verified original signed 1.2.4
-        uses: actions/download-artifact@v4
-        with:
-          name: AlTabloh-1.2.4-Update-signed
-          path: ${{ runner.temp }}/baseline-124
-          run-id: 50183936920
-          github-token: ${{ github.token }}
-      - name: Verify prior baseline APK and original certificate
-        run: |
-          set -euo pipefail
-          export PATH="$ANDROID_HOME/build-tools/36.0.0:$PATH"
-          (cd "$RUNNER_TEMP/baseline-124" && sha256sum -c SHA256SUMS)
-          test "$(tr -d '\r\n' < "$RUNNER_TEMP/baseline-124/SOURCE-COMMIT.txt")" = 968fb1e757708453709c29c9305fb57b3875cbdb
-          bash scripts/verify-apk-signature.sh "$RUNNER_TEMP/baseline-124/AlTabloh-1.2.4.apk"
-      - name: Android 36 signed real cockpit clean install and upgrade gate
-        env:
-          ANDROID_I_WANT_MY_TCG: "yes"
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 36
-          target: google_apis
-          arch: x86_64
-          profile: pixel_5
-          disable-animations: true
-          emulator-boot-timeout: 1500
-          disable-linux-hw-accel: ${{ steps.backend.outputs.disable }}
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          script: python3 tests/android-catalog-cycle-qa.py "$RUNNER_TEMP/baseline-124/AlTabloh-1.2.4.apk" verified-apk/AlTabloh-1.2.7-DriveMode-Hotfix.apk
-      - name: Archive Android cockpit QA evidence
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: android-catalog-cycle-qa-evidence
-          path: ${{ runner.temp }}/tabloh-catalog-fix-qa/
-          if-no-files-found: ignore
-          retention-days: 7
       - name: Create unpublished draft with one verified hotfix APK
         env:
           GH_TOKEN: ${{ github.token }}
@@ -222,7 +163,7 @@ jobs:
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "Refusing to replace an existing release"; exit 1
           fi
-          gh release create "$TAG" "$APK" --draft --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "1.2.7 Drive Mode hotfix (1020703)" --notes "Owner-only hotfix: separate offline catalog response root prevents circular JSON and StackOverflowError. Signed Android API 36 cockpit visibility and in-place upgrade gates passed."
+          gh release create "$TAG" "$APK" --draft --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "1.2.7 Drive Mode hotfix (1020703)" --notes "Owner-only signed release build. Offline catalog fix prevents circular JSON and StackOverflowError. Package and original certificate verified. Android cockpit runtime and in-place upgrade not yet verified."
           gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft,url,assets > "$RUNNER_TEMP/release.json"
-          jq -e '.isDraft == true and (.assets | length == 1)' "$RUNNER_TEMP/release.json"
+          jq -e --arg name "$(basename "$APK")" --argjson size "$(stat -c %s "$APK")" --arg digest "sha256:$(cut -d' ' -f1 verified-apk/SHA256SUMS)" '.isDraft == true and (.assets | length == 1) and .assets[0].name == $name and .assets[0].size == $size and .assets[0].state == "uploaded" and .assets[0].digest == $digest' "$RUNNER_TEMP/release.json"
           cat "$RUNNER_TEMP/release.json"
