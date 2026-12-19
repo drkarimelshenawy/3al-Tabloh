@@ -123,7 +123,7 @@ function signature(id,container,preview){
  return {setSpeed(kmh){api.update(art,{kmh},true)},setReading(reading){api.update(art,reading)},destroy(){wrapper.remove()}};
 }
 const mount=(id,container)=>construct(id,container,true)||signature(id,container,true);
-root.TablohApprovedSpeedometers=Object.freeze({ids,mount});
+root.TablohApprovedSpeedometers=Object.freeze({ids,mount,mountLive:(id,host)=>construct(id,host,false)||signature(id,host,false)});
 let selected=null,dial=null,instance=null,lastSpeed=null,lastReading=null;
 function paintReading(){if(instance?.setReading)instance.setReading(lastReading);else instance?.setSpeed(lastSpeed)}
 function clearReading(){lastReading=null;lastSpeed=null;paintReading()}

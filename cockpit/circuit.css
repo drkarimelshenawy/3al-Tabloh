@@ -59,7 +59,7 @@ body[data-p7-theme=circuit] .auto-board-speed>b{display:none}
 body[data-p7-theme=circuit] .auto-board-speed>strong{
  font-size:clamp(22px,min(11vmin,10vw),66px);font-weight:800;color:var(--p7-ink);font-variant-numeric:tabular-nums;
 }
-body[data-p7-theme=circuit] .auto-board-speed>small:last-child{grid-column:1/-1;color:var(--p7-accent);font-size:clamp(9px,2.25vmin,13px);line-height:1.15}
+body[data-p7-theme=circuit] .auto-board-speed>small:last-of-type{grid-column:1/-1;color:var(--p7-accent);font-size:clamp(9px,2.25vmin,13px);line-height:1.15}
 body:not([data-p7-theme=circuit]) .circuit-trip-distance,.circuit-trip-distance[hidden]{display:none!important}
 body[data-p7-theme=circuit] .circuit-trip-distance{display:block;font-size:clamp(1rem,5vmin,2.3rem);color:var(--p7-ink)}
 body.sovereign-ui.precision-ui[data-p7-theme=circuit] #cockpit#cockpit>.auto-stage[data-cm-grid]>.auto-media:not(.autohome-slot-custom){
@@ -234,16 +234,16 @@ body[data-runtime=autohome][data-p7-theme=circuit] .auto-board-speed>strong{
 body.sovereign-ui.precision-ui[data-runtime=autohome][data-p7-theme=circuit] #cockpit#cockpit>.auto-stage[data-cm-grid]>[data-home-board-extra=speed]{
  grid-template-columns:minmax(8px,.4fr) auto minmax(8px,.4fr);grid-template-rows:auto auto auto;justify-items:center;align-items:center;justify-content:center;column-gap:clamp(7px,2.8vmin,26px);
 }
-body[data-runtime=autohome][data-p7-theme=circuit] .auto-board-speed>small:last-child{
+body[data-runtime=autohome][data-p7-theme=circuit] .auto-board-speed>small:last-of-type{
  grid-column:2;grid-row:3;line-height:1.3;
 }
-body[data-runtime=autohome][data-p7-theme=circuit] .auto-board-speed::before,
-body[data-runtime=autohome][data-p7-theme=circuit] .auto-board-speed::after{
+body[data-runtime=autohome][data-p7-theme=circuit] .auto-board-speed:not([data-circuit-gauge])::before,
+body[data-runtime=autohome][data-p7-theme=circuit] .auto-board-speed:not([data-circuit-gauge])::after{
  content:"";display:block;width:clamp(12px,7vmin,105px);height:clamp(2px,.75vmin,6px);border-radius:12px;
  grid-row:2;background:linear-gradient(90deg,transparent,var(--p7-accent));margin-block-start:4px;
 }
-body[data-runtime=autohome][data-p7-theme=circuit] .auto-board-speed::before{grid-column:1}
-body[data-runtime=autohome][data-p7-theme=circuit] .auto-board-speed::after{grid-column:3;rotate:180deg}
+body[data-runtime=autohome][data-p7-theme=circuit] .auto-board-speed:not([data-circuit-gauge])::before{grid-column:1}
+body[data-runtime=autohome][data-p7-theme=circuit] .auto-board-speed:not([data-circuit-gauge])::after{grid-column:3;rotate:180deg}
 body.sovereign-ui.precision-ui[data-runtime=autohome][data-p7-theme=circuit] #cockpit#cockpit>.auto-stage[data-cm-grid]>.auto-vehicle{
  grid-template-rows:minmax(0,1fr)!important;isolation:isolate;
 }
@@ -471,3 +471,64 @@ body.sovereign-ui.precision-ui[data-runtime=drive][data-p7-theme=circuit] #cockp
  width:100%!important;height:calc(100% - var(--drive-cue-lane))!important;
  max-block-size:calc(100% - var(--drive-cue-lane))!important;margin:0!important;
 }
+
+/* Custom AutoHome faces reuse the existing reading, never their own sensors. */
+body[data-runtime=autohome][data-p7-theme=circuit] .auto-board-speed[data-circuit-gauge]{
+ isolation:isolate;container-type:size;align-content:center;row-gap:0;
+}
+body[data-runtime=autohome][data-p7-theme=circuit] .auto-board-speed[data-circuit-gauge]>:is(strong,small){
+ position:relative;z-index:2;text-align:center;
+}
+body[data-runtime=autohome][data-p7-theme=circuit] .auto-board-speed[data-circuit-gauge]>strong{
+ font-size:min(112px,36cqb,30cqi);line-height:1;
+}
+body[data-runtime=autohome][data-p7-theme=circuit] .auto-board-speed[data-circuit-gauge]>small{
+ font-size:min(16px,12cqb,12cqi);white-space:nowrap;
+}
+body[data-runtime=autohome][data-p7-theme=circuit] .auto-board-speed[data-circuit-gauge]:has(>.approved-speedometer,>.signature-speedometer-live)>strong{
+ font-size:min(56px,24cqb,25cqi);
+}
+body[data-runtime=autohome][data-p7-theme=circuit] .auto-board-speed[data-circuit-gauge]>:is(.approved-speedometer,.signature-speedometer-live){
+ position:absolute;inset:0;margin:auto;z-index:0;pointer-events:none;
+ inline-size:min(96cqi,96cqb);block-size:min(96cqi,96cqb);--as-accent:var(--p7-accent);
+}
+body[data-runtime=autohome][data-p7-theme=circuit] .auto-board-speed[data-circuit-gauge]>.approved-speedometer .approved-speedometer-frame::before{
+ display:none;
+}
+body[data-runtime=autohome][data-p7-theme=circuit] .auto-board-speed[data-circuit-gauge]>.signature-speedometer-live svg{
+ display:block;inline-size:100%;block-size:100%;
+}
+body[data-runtime=autohome][data-p7-theme=circuit] .auto-board-speed:is([data-circuit-gauge=digital],[data-circuit-gauge=pro-digital],[data-circuit-gauge=legacy-digital])>strong{
+ font-family:ui-monospace,monospace;color:var(--p7-accent);letter-spacing:.07em;
+}
+body[data-runtime=autohome][data-p7-theme=circuit] .auto-board-speed[data-circuit-gauge]>.circuit-speed-linear{
+ position:absolute;inset:auto 14% 4%;height:clamp(2px,5cqb,5px);border-radius:999px;
+ background:linear-gradient(to right,var(--p7-accent) var(--circuit-speed-progress,0%),var(--p7-edge) 0);
+}
+
+/* The weather tile can be resized to a short strip in the theme board. */
+body.sovereign-ui.precision-ui[data-runtime=autohome][data-pro-home-layout=carmate][data-p7-theme=circuit] #cockpit>.auto-stage[data-cm-grid]>.ah-weather[data-theme-board-density=tiny]:has(>.ah-weather-main:not([hidden])){
+ grid-template:"title current" minmax(0,1fr) "credit credit" auto / minmax(0,1fr) minmax(0,1.2fr)!important;
+ align-items:center;gap:2px 4px;
+}
+ body[data-runtime=autohome][data-p7-theme=circuit] #cockpit .auto-stage[data-cm-grid]>.ah-weather[data-theme-board-density=tiny]:has(>.ah-weather-main:not([hidden]))>.ah-weather-header{
+  grid-area:title;min-block-size:0;border:0;position:static;container-type:normal;justify-content:start;
+ }
+ body[data-runtime=autohome][data-p7-theme=circuit] #cockpit .auto-stage[data-cm-grid]>.ah-weather[data-theme-board-density=tiny] .ah-weather-title{
+  font-size:clamp(9px,min(8cqi,20cqb),14px);line-height:1.15;
+ }
+ body[data-runtime=autohome][data-p7-theme=circuit] #cockpit .auto-stage[data-cm-grid]>.ah-weather[data-theme-board-density=tiny]:has(>.ah-weather-main:not([hidden])) .ah-weather-settings{
+  position:static;translate:none;min-height:0;min-width:0;inline-size:auto;padding:0 .2em;
+ }
+ body[data-runtime=autohome][data-p7-theme=circuit] .ah-weather[data-theme-board-density=tiny]>.ah-weather-main{
+  grid-area:current;grid-template:"main" minmax(0,1fr) / minmax(0,1fr);
+  gap:3px;block-size:100%;align-items:center;align-content:center;
+ }
+ body[data-runtime=autohome][data-p7-theme=circuit] .ah-weather[data-theme-board-density=tiny] .ah-weather-info{display:none}
+ body[data-runtime=autohome][data-p7-theme=circuit] .ah-weather[data-theme-board-density=tiny] .ah-weather-now{
+  font-size:clamp(10px,min(15cqi,31cqb),24px)!important;line-height:1.1;white-space:nowrap;
+ }
+ body[data-runtime=autohome][data-p7-theme=circuit] #cockpit .auto-stage[data-cm-grid]>.ah-weather[data-theme-board-density=tiny] .ah-weather-icon svg{
+  max-block-size:min(30cqb,28px);
+ }
+ body[data-runtime=autohome][data-p7-theme=circuit] .ah-weather[data-theme-board-density=tiny]>.ah-weather-footer{grid-area:credit;font-size:clamp(7px,9cqb,10px)}

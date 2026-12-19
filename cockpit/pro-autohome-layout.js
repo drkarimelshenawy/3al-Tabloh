@@ -523,7 +523,30 @@
   const speedValue=make('strong','','—'),speedSource=make('small','',t('مفيش قراءة حديثة','No recent reading'));
   speedCard.append(make('b','',t('عداد السرعة','Speedometer')),speedValue,make('small','',t('كم/س','km/h')),speedSource);
   const referenceNumber=new Intl.NumberFormat(doc.documentElement.lang||'ar');
-  let speedExpiry=0;
+  let speedExpiry=0,currentSpeed=null,speedFace=null;
+  const circuitSpeedAliases={
+   ring:'light-arc',analog:'pro-classic',motorcycle:'pit-lane',dual:'apex-gt',hud:'blue-hud',
+   'luxury-analog':'road-sport','retro-analog':'pro-sport',classic:'pro-classic',hybrid:'apex-gt',
+   'legacy-digital':'digital','sport-bar':'linear'
+  };
+  function renderCircuitSpeed(){
+   const appearance=root.TablohAppearanceRuntime?.current('autohome')?.appearance;
+   const gauge=appearance?.theme==='circuit'?appearance.gauge:'theme';
+   if((speedCard.dataset.circuitGauge||'theme')===gauge)return;
+   speedFace?.destroy();speedFace=null;
+   delete speedCard.dataset.circuitGauge;
+   if(gauge==='theme')return;
+   const id=Object.hasOwn(circuitSpeedAliases,gauge)?circuitSpeedAliases[gauge]:gauge;
+   if(id==='linear'){
+    const bar=make('span','circuit-speed-linear');bar.setAttribute('aria-hidden','true');speedCard.append(bar);
+    speedFace={setSpeed(kmh){bar.style.setProperty('--circuit-speed-progress',Math.min(kmh??0,200)/2+'%')},destroy(){bar.remove()}};
+   }else if(!['digital','minimal','pro-digital','pro-minimal'].includes(id)){
+    speedFace=root.TablohApprovedSpeedometers?.mountLive(id,speedCard);
+    if(!speedFace)return;
+   }
+   speedCard.dataset.circuitGauge=gauge;
+   speedFace?.setSpeed(currentSpeed);
+  }
   function paintReferenceSpeed(reading=null){
    root.clearTimeout(speedExpiry);speedExpiry=0;
    const live=body.dataset.proHomeLayout==='carmate'&&!doc.hidden&&reading&&
@@ -534,6 +557,7 @@
    referenceValue.textContent=live?numeral.format(Math.round(reading.kmh)):'—';
    referenceSource.textContent=live?reading.source.toUpperCase():t('مفيش قراءة حديثة','No recent reading');
    speedValue.textContent=referenceValue.textContent;speedSource.textContent=referenceSource.textContent;
+   currentSpeed=live?reading.kmh:null;speedFace?.setSpeed(currentSpeed);
    if(live)speedExpiry=root.setTimeout(paintReferenceSpeed,2600);
   }
   root.addEventListener('tabloh-speed',e=>paintReferenceSpeed(e.detail));
@@ -900,7 +924,7 @@
    mapButton.hidden=id!=='classic'&&id!=='smart'&&(id!=='carmate'||mini);
    doc.dispatchEvent(new CustomEvent('tabloh-pro-home-layout-changed',{detail:{layout:id}}));
    const isReference=id==='carmate';if(vehicleSpeed.hidden===isReference){vehicleSpeed.hidden=!isReference;paintReferenceSpeed()}
-   referenceWidgets(id);paintTime(lastTick);
+   referenceWidgets(id);renderCircuitSpeed();paintTime(lastTick);
   }
   const activeLayout=()=>root.TablohAppearanceRuntime?.current('autohome')?.appearance.layout||saved;
   function selectLayout(id){

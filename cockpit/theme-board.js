@@ -60,7 +60,20 @@ function drop(frame,slots,index,grip,dx,dy,target,protectedCards,valid){
   [next.cells[index],next.cells[target]]=[next.cells[target],next.cells[index]];
   return valid(next)?next:null;
  }
- return place(frame,index,grip,dx,dy,valid);
+ const exact=place(frame,index,grip,dx,dy,valid);
+ if(exact||!edges.includes(grip))return exact;
+ // Overshooting a neighbour or the edge should keep the last usable size.
+ // Don't move through the neighbour or change a different card.
+ const steps=Math.min(SIZE,Math.max(Math.abs(dx),Math.abs(dy)));
+ let nearest=null;
+ for(let i=1;i<=steps;i++){
+  const x=Math.round(Math.max(-SIZE,Math.min(SIZE,dx))*i/steps);
+  const y=Math.round(Math.max(-SIZE,Math.min(SIZE,dy))*i/steps);
+  const next=place(frame,index,grip,x,y,valid);
+  if(next&&next.cells[index]!==frame.cells[index])nearest=next;
+  else if(!next)break;
+ }
+ return nearest;
 }
 function show(frame,slots,id,valid){
  const index=slots.indexOf(id);if(index<0||!frame.hidden.includes(id))return null;
@@ -314,8 +327,8 @@ function gesture(s,node,id,grip){
     return {rx,ry,next:validSpaces(next,s.slots)&&s.api.valid(next)?next:null};
    }
   }
-  const next=drop(drag.base,s.slots,drag.index,grip,dx,dy,target,s.protected,s.api.valid);
-  return {rx,ry,next:next&&validSpaces(next,s.slots)?next:null};
+  const next=drop(drag.base,s.slots,drag.index,grip,dx,dy,target,s.protected,frame=>validSpaces(frame,s.slots)&&s.api.valid(frame));
+  return {rx,ry,next};
  };
  node.onpointermove=e=>{
   const drag=s.drag;if(!drag||drag.key!==e.pointerId||!guarded(s))return;
