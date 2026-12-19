@@ -86,7 +86,7 @@ test('drag swap cannot move protected or hidden cards or bypass board validation
 test('experimental Sirocco is not featured, and its default vehicle and safety-critical cards are visible',()=>{
  const core=require('../design-studio/core.js'),{originalGrids,validGrid}=require('../cockpit/pro-autohome-layout.js');
  assert.equal(core.featured.length,5);
- assert.deepEqual(core.experimental,['sirocco']);
+ assert.ok(core.experimental.includes('sirocco'));
  for(const mode of ['drive','autohome']){
   const def=themes.sirocco.surfaces[mode],settings=core.composition(mode,'sirocco');
   assert.equal(def.layout,settings.layout);
@@ -121,5 +121,29 @@ test('geometry-only layouts start without optional cards and keep independent sh
   assert.equal(fillSpace(filled,slots,'vehicle',0,()=>true),null);
   assert.equal(moveSpace(initial,slots,0,'move',20,0,()=>true),null);
   assert.deepEqual(frame.hidden,slots);
+ }
+});
+
+test('The Circuit declares a shared optional identity and only map and speed in guidance',()=>{
+ const core=require('../design-studio/core.js');
+ const {originalGrids,validGrid}=require('../cockpit/pro-autohome-layout.js');
+ const circuit=themes.circuit;
+ assert.ok(core.experimental.includes('circuit'));
+ assert.ok(!core.featured.includes('circuit'));
+ for(const mode of circuit.modes){
+  const surface=circuit.surfaces[mode],composition=core.composition(mode,'circuit');
+  assert.equal(surface.layout,composition.layout);
+  assert.notEqual(composition.vehicleArt,'generic','Garage vehicle by default');
+  for(const orientation of ['portrait','landscape']){
+   if(mode==='drive'){
+    const frame=surface.guidance[orientation];
+    assert.deepEqual(surface.cards.map(c=>c.id).filter(id=>!frame.hidden.includes(id)),['map','speed']);
+    assert.ok(!surface.presets[orientation].hidden.includes('vehicle'));
+   }else{
+    const grid=orientation==='portrait'?'tall':'wide';
+    assert.ok(validGrid(originalGrids.circuit[grid],grid,originalGrids.circuit.hidden[grid]));
+    assert.deepEqual(Object.keys(originalGrids.circuit.extras[grid]),['speed','trip']);
+   }
+  }
  }
 });

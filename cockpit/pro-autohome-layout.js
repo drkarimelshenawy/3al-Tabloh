@@ -78,13 +78,27 @@
  const definedGrid=(id,meter)=>{const surface=definitions?.themes?.[id]?.surfaces?.autohome;
   if(!surface)return null;
   const {portrait:tall,landscape:wide}=surface.presets;
-  return {meter,wide:wide.cells||wide,tall:tall.cells||tall,hidden:{wide:wide.hidden||[],tall:tall.hidden||[]}};
+  function resolve(preset){
+   const cells=preset.cells||preset,hidden=preset.hidden||[];
+   const area=id=>cells[surface.cards.findIndex(c=>c.id===id)];
+   return {grid:cells.length===referenceSlots.length?cells:referenceSlots.map(area),hidden:hidden.filter(id=>referenceSlots.includes(id)),
+    extras:Object.fromEntries(surface.cards.filter(c=>!referenceSlots.includes(c.id)&&!hidden.includes(c.id)).map(c=>[c.id,area(c.id)]))};
+  }
+  const w=resolve(wide),p=resolve(tall);
+  return {meter,wide:w.grid,tall:p.grid,hidden:{wide:w.hidden,tall:p.hidden},extras:{wide:w.extras,tall:p.extras}};
  };
  const startingHidden=(theme,mode)=>originalGrids[theme]?.hidden?.[mode]||[];
  const extraSlots=definitions?.additional?.autohome||[];
  const boardSlots=referenceSlots.concat(extraSlots);
  function safeExtras(raw){return Object.fromEntries(extraSlots.flatMap(id=>typeof raw?.[id]==='string'&&/^\d{1,2}(\/\d{1,2}){3}$/.test(raw[id])?[[id,raw[id]]]:[]));}
  const originalGrids=Object.freeze({
+  ...(definitions?.themes?.circuit?{circuit:{...definedGrid('circuit','bar'),
+   // Keep the optional legacy grid tool valid. The shared editor uses the full
+   // authored frame (including the hidden map and the two extra cards) below.
+   wide:['2/2/5/5','3/1/10/4','1/1/3/4','4/4/10/9','7/9/13/13','10/4/13/9','2/2/5/5'],
+   tall:['2/2/5/5','5/1/7/7','1/1/3/4','3/1/5/13','9/1/13/13','7/1/9/13','2/2/5/5'],
+   hidden:{wide:['clock','prayer','apps'],tall:['clock','prayer','apps']}
+  }}:{ }),
   ...(definitions?.themes?.sirocco?{sirocco:definedGrid('sirocco','bar')}:{}),
   // 12×12. Each row lists clock, weather, prayer, vehicle, map, media and shortcuts.
   'titanium-metal':definedGrid('titanium-metal','arc')||{meter:'arc',
@@ -514,7 +528,10 @@
    root.clearTimeout(speedExpiry);speedExpiry=0;
    const live=body.dataset.proHomeLayout==='carmate'&&!doc.hidden&&reading&&
     ['gps','obd'].includes(reading.source)&&Number.isFinite(reading.kmh)&&reading.kmh>=0&&reading.kmh<=360;
-   referenceValue.textContent=live?referenceNumber.format(Math.round(reading.kmh)):'—';
+   const appearance=root.TablohAppearanceRuntime?.current('autohome')?.appearance;
+   const numeral=appearance?.theme==='circuit'&&doc.documentElement.lang.startsWith('ar')?
+    new Intl.NumberFormat('ar-EG',{numberingSystem:appearance.digits==='arabic'?'arab':'latn'}):referenceNumber;
+   referenceValue.textContent=live?numeral.format(Math.round(reading.kmh)):'—';
    referenceSource.textContent=live?reading.source.toUpperCase():t('مفيش قراءة حديثة','No recent reading');
    speedValue.textContent=referenceValue.textContent;speedSource.textContent=referenceSource.textContent;
    if(live)speedExpiry=root.setTimeout(paintReferenceSpeed,2600);
@@ -748,6 +765,12 @@
    return safe()&&!gridDialog.open&&!!definitions?.themes?.[scope?.theme]?.surfaces?.autohome&&activeIdentity()===scope.theme&&
     activeLayout()==='carmate'&&orientationNow()===scope.mode;
   }
+  function circuitFrame(mode){
+   const preset=definitions.themes.circuit.surfaces.autohome.presets[mode==='wide'?'landscape':'portrait'];
+   const ids=definitions.themes.circuit.surfaces.autohome.cards.map(c=>c.id);
+   return {cells:boardSlots.map(id=>preset.cells[ids.indexOf(id)]||'2/2/5/5'),
+    hidden:[...preset.hidden,...boardSlots.filter(id=>!ids.includes(id))],tones:{},variants:{},spaces:[]};
+  }
   function boardRecord(theme){
    const stored=savedGrids[theme];
    const hidden=Object.fromEntries(gridModes.map(mode=>[mode,hiddenSlots(stored?.hidden?.[mode]??startingHidden(theme,mode))]));
@@ -755,7 +778,9 @@
    const variants=Object.fromEntries(gridModes.map(mode=>[mode,boardShapes(stored?.variants?.[mode])]));
    const record={theme,hidden,tones,variants,extras:{},templates:{...stored?.templates},...Object.fromEntries(gridModes.map(mode=>[mode,identityGrid(theme,mode,stored?.[mode],hidden[mode])]))};
    for(const mode of gridModes){
-    record.extras[mode]=safeExtras(stored?.extras?.[mode]);
+    // The reference exposes maps from the dock; users can still add a map card.
+    if(theme==='circuit'&&!stored?.[mode]&&!record.templates[mode])record.templates[mode]=circuitFrame(mode);
+    record.extras[mode]=safeExtras(stored?.extras?.[mode]??originalGrids[theme]?.extras?.[mode]);
     if(!validBoardFrame(fullFrame(record,mode),mode))record.extras[mode]={};
    }
    return record;
@@ -824,7 +849,7 @@
     const scope={theme:activeIdentity(),mode:orientationNow()};
     if(!boardReady(scope))return null;
     const info=boardRecord(scope.theme);
-    return {scope,slots:[...boardSlots],frame:fullFrame(info,scope.mode),protected:['map'],templateProtected:[]};
+    return {scope,slots:[...boardSlots],frame:fullFrame(info,scope.mode),protected:scope.theme==='circuit'?[]:['map'],templateProtected:[]};
    },
    node(id){return (cardSelectors[id]?[...stage.querySelectorAll(cardSelectors[id])]:[mountedExtras.get(id)?.node]).find(node=>node&&!node.hidden&&node.getClientRects().length)},
    valid(frame){return validBoardFrame(frame,orientationNow());},
@@ -854,6 +879,7 @@
    const definition=definitions?.themes?.[theme]?.surfaces?.autohome,defaults=definition?.cards;
    const record=original&&definition?(boardDraft?.theme===theme?boardDraft:boardRecord(theme)):null;
    const activeTemplate=record?.templates?.[liveMode];
+   stage.toggleAttribute('data-circuit-reference',theme==='circuit'&&!!record&&!boardDraft&&!gridDraft&&!selected?.[liveMode]&&!selected?.templates?.[liveMode]);
    const validExtras=activeTemplate?Object.fromEntries(extraSlots.flatMap((id,i)=>activeTemplate.hidden.includes(id)?[]:[[id,activeTemplate.cells[referenceSlots.length+i]]])):record?.extras?.[liveMode]||{};
    syncExtras(validExtras);
    const hidden=activeTemplate?activeTemplate.hidden:original?hiddenSlots(selected?.hidden?.[liveMode]??startingHidden(theme,liveMode)):[];
@@ -938,7 +964,17 @@
   root.addEventListener('tabloh-drive-navigation-summary',e=>{navActive=e.detail?.guiding===true||['guidance','guiding','waiting','rerouting'].includes(e.detail?.phase);guard()});
   doc.addEventListener('visibilitychange',guard);
   root.addEventListener('pagehide',()=>{if(gridDraft)closeGrid();if(draft!==null)cancelPreview()});
-  root.addEventListener('tabloh-trip-summary',e=>{const phase=e.detail?.phase||e.detail?.state||e.detail?.status;tripActive=e.detail?.active===true||['running','recording','paused'].includes(phase);guard()});
+  const circuitTrip=make('strong','circuit-trip-distance');
+  const circuitTripLabel=make('small','circuit-trip-label',t('المسافة','Distance'));circuitTrip.append(circuitTripLabel);
+  circuitTrip.hidden=true;stage.querySelector('.precision-trip')?.append(circuitTrip);
+  root.addEventListener('tabloh-trip-summary',e=>{
+   const data=e.detail;
+   const real=!!data.statistics&&!data.error&&['running','recording','paused'].includes(data.phase)&&Number.isFinite(data.distanceM)&&data.distanceM>=0;
+   circuitTrip.hidden=!real;
+   const distance=real?new Intl.NumberFormat(doc.documentElement.lang.startsWith('ar')?'ar-EG':doc.documentElement.lang||'en',{maximumFractionDigits:1,numberingSystem:doc.documentElement.lang.startsWith('ar')?'arab':'latn'}).format(data.distanceM/1000)+' '+t('كم','km'):'';
+   if(circuitTrip.firstChild?.nodeType!==3)circuitTrip.prepend(doc.createTextNode(distance));
+   else circuitTrip.firstChild.nodeValue=distance;
+   const phase=e.detail?.phase||e.detail?.state||e.detail?.status;tripActive=e.detail?.active===true||['running','recording','paused'].includes(phase);guard()});
   new MutationObserver(guard).observe(body,{attributes:true,attributeFilter:['data-driving-safety']});
   apply(activeLayout());guard();
  }

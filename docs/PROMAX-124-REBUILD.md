@@ -14,3 +14,11 @@ This checkpoint is a direct child of 877ab9bd40a23ded63ad5b7ba3512315638829c6 (d
 The editor may suppress its map preview while placing cards; this does not change the navigation engine, renderer selection, provider or Android bridge. The existing Sirocco regression checks its integration with the shared editor; this is not a rollout of The Circuit.
 
 Test both cockpit modes plus Studio through staged UI and the shared-board browser matrix. Do not infer Android or an in-place update from passing browser checks. No signed build is created by this checkpoint.
+
+## Batch 3: The Circuit, appearance only
+
+This checkpoint is based on 64922b94420894798a7b6c2d110fcafa621cc637. Restore the approved straight/curved Circuit artwork and cockpit-specific card geometry from a6f9ccd, 103ca62 and a82df89. The avatar is drawn from the existing Garage vehicle and speed uses the existing verified reading. The optional theme, standard themes and saved choices stay independent by mode and orientation.
+
+The theme can style the existing map palette and display an already active navigation summary. The recovery batch leaves renderer selection, GPS/route providers, consent, offline packages, Android source and map lifecycle unchanged. The old native map keeps its existing palette implementation until the separate map batch; there is no new automatic activation of a live map. Browser guidance fixtures are not a device or real-route acceptance test.
+
+Circuit-specific CSS adapts the 1.2.4 card structure: the stop button stays above the directions and the web route surface stops before the direction lane. Both background plates are included in the app-shell cache. Do not treat the Circuit colors as a map-renderer default.
