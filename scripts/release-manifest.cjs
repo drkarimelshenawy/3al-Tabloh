@@ -56,6 +56,15 @@ function hostedTripFiles(web){
 function parity(web,native){
  const w=inventory(web),n=inventory(native),hosted=hostedTripFiles(w);
  const removed=new Set(['sw.js','manifest.webmanifest','assets/pwa.js','version.json']);
+ // Historical optional Web-only road/place archives must never ride along
+ // with the fresh Android install. Preserve byte-for-byte Web source parity.
+ for(const [name,digest] of w){
+  if(!/^assets\/offline-regions\/[a-z0-9.-]+\.roads(?:\.gz)?$/.test(name))continue;
+  const source=path.join(root,name);
+  if(!fs.existsSync(source)||hash(source)!==digest)throw Error('Unverified legacy Web route payload '+name);
+  removed.add(name);
+ }
+
  const browserTrial=new Set(['cockpit/maplibre-trial.js','cockpit/maplibre-trial.css',
   ...['maplibre-gl-csp.js','maplibre-gl-csp-worker.js','maplibre-gl.css','LICENSE.txt'].map(file=>'assets/vendor/maplibre/'+file)]);
  for(const p of browserTrial){

@@ -9,10 +9,10 @@ function answer(waypoints,costing='auto',echo=true){
  return {code:'Ok',routes:[raw],...(echo?{tablohCosting:costing,tablohWaypointCount:waypoints.length}:{})};
 }
 async function setup(responder){
- const calls=[];const plugin={info:async()=>({profiles:{balanced:{total:1,received:1,installed:true,coverageRows}},installed:true,roadsInstalled:true}),route:async q=>{calls.push(q);return responder(q)}};
+ const calls=[];const plugin={info:async()=>({id:'cairo-suez-balanced-v1',name:'Legacy fixture',profiles:{balanced:{total:1,received:1,installed:true,coverageRows}},installed:true,roadsInstalled:true}),route:async q=>{calls.push(q);return responder(q)}};
  let ready;const promise=new Promise(r=>ready=r);const trip=native.connect({getPlatform:()=> 'android',isPluginAvailable:()=>true,registerPlugin:()=>plugin},ready);await promise;return {trip,calls};
 }
-test('legacy car route',async()=>{let {trip,calls}=await setup(()=>answer([points[0],points[2]],'auto',false));let r=await trip.route(points[0],points[2],true,core);assert.equal(r?.length,1);assert.equal('costing' in calls[0],false);assert.equal(calls[0].alternatives,true)});
+test('legacy car route',async()=>{let {trip,calls}=await setup(()=>answer([points[0],points[2]],'auto',false));let r=await trip.route(points[0],points[2],true,core);assert.equal(r?.length,1);assert.equal(calls[0].packageId,'cairo-suez-balanced-v1');assert.equal('costing' in calls[0],false);assert.equal(calls[0].alternatives,true)});
 test('motorcycle rejects old bridge',async()=>{let {trip}=await setup(()=>answer([points[0],points[2]],'auto',false));assert.equal(await trip.route(points[0],points[2],false,core,{costing:'motorcycle'}),null)});
 test('motorcycle rejects mismatched profile',async()=>{let {trip}=await setup(()=>answer([points[0],points[2]],'auto'));assert.equal(await trip.route(points[0],points[2],false,core,{costing:'motorcycle'}),null)});
 test('motorcycle confirmed',async()=>{let {trip,calls}=await setup(()=>answer([points[0],points[2]],'motorcycle'));assert.equal((await trip.route(points[0],points[2],false,core,{costing:'motorcycle'}))?.length,1);assert.equal(calls[0].costing,'motorcycle')});

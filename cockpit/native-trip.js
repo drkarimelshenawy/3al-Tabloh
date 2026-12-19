@@ -1,7 +1,6 @@
 (function(root){
  'use strict';
- const id='cairo-suez-balanced-v1', name='القاهرة – السويس / Cairo–Suez', zoomSize=2**14;
- const region={id,name,nativeTrip:true,profile:'balanced'};
+ const zoomSize=2**14;
  const validId=value=>typeof value==='string'&&/^[a-z0-9][a-z0-9-]{0,63}$/.test(value);
  const profiles=['economy','balanced','extended'];
  const owns=(object,key)=>Object.prototype.hasOwnProperty.call(object,key);
@@ -59,7 +58,7 @@
   return [lon(x0),lat(y1+1),lon(x1+1),lat(y0)];
  }
  function packagesOf(info){
-  const raw=info?.packages&&typeof info.packages==='object'?Object.entries(info.packages):[[id,info]];
+  const raw=info?.packages&&typeof info.packages==='object'?Object.entries(info.packages):validId(info?.id)?[[info.id,info]]:[];
   return raw.slice(0,64).flatMap(([packageId,pack])=>{
    if(!validId(packageId)||!pack?.profiles||typeof pack.profiles!=='object'||Array.isArray(pack.profiles))return [];
    const checked={};
@@ -73,7 +72,7 @@
      received:Number.isSafeInteger(candidate.received)?Math.min(candidate.total,Math.max(0,candidate.received)):0};
    }
    if(!Object.keys(checked).length)return [];
-   return [{...pack,id:packageId,name:packageId===id?name:String(pack.name||packageId),profiles:checked,
+   return [{...pack,id:packageId,name:String(pack.name||packageId),profiles:checked,
     installed:(pack.mapOnly===true||pack.installed===true)&&Object.values(checked).some(profile=>profile.installed),downloading:pack.downloading===true,
     ...(Object.prototype.hasOwnProperty.call(pack,'roadsInstalled')?{roadsInstalled:pack.roadsInstalled===true}:{})}];
   });
@@ -146,6 +145,41 @@
   return graphs.filter(p=>p?.installed===true&&validId(p.id)&&Number.isSafeInteger(p.bytes)&&p.bytes>0)
     .sort((a,b)=>rank(a)-rank(b)||a.bytes-b.bytes||a.id.localeCompare(b.id));
  }
+ // Suggest data for the previewed path, not just its endpoints. Published
+ // governorate polygons identify regions; this is not a Valhalla route proof.
+ function tripDownloads(packages,graphs,points,polygons){
+  const empty={maps:[],road:null,complete:false};
+  if(!polygons||!Array.isArray(points)||points.length<2||points.length>50000||!points.every(validPoint))return empty;
+  const mapsByCode=new Map();
+  for(const pack of packages||[]){
+   const profile=pack?.profiles?.balanced,code=pack?.id?.match(/^(eg-[a-z0-9]+)-map-/)?.[1];
+   if(pack?.mapOnly!==true||!code||!polygons[code]||!Array.isArray(profile?.bounds)||profile.bounds.length!==4)continue;
+   mapsByCode.set(code,{code,id:pack.id,name:pack.name,profile:'balanced',bounds:profile.bounds,
+    installed:profile.mapInstalled===true,bytes:profile.total,received:profile.received||0,
+    installedBytes:profile.total,requiredBytes:profile.requiredBytes});
+  }
+  const selected=new Set();
+  let complete=true,totalSamples=0;
+  for(let i=1;i<points.length;i++){
+   const [x0,y0]=points[i-1],[x1,y1]=points[i];
+   const count=Math.max(1,Math.ceil(Math.max(Math.abs(x1-x0),Math.abs(y1-y0))/.008));
+   if((totalSamples+=count)>55000)return empty;
+   for(let k=i===1?0:1;k<=count;k++){
+    const point=[x0+(x1-x0)*k/count,y0+(y1-y0)*k/count];
+    const matches=[...mapsByCode.values()].filter(({bounds:[w,s,e,n],code})=>
+     point[0]>=w-.0001&&point[0]<=e+.0001&&point[1]>=s-.0001&&point[1]<=n+.0001&&polygonContains(point,polygons[code]));
+    if(!matches.length){complete=false;continue}
+    // A point on a shared border can use an already selected or installed map.
+    selected.add((matches.find(m=>selected.has(m.code))||matches.find(m=>m.installed)||matches[0]).code);
+   }
+  }
+  const maps=[...selected].map(code=>mapsByCode.get(code));
+  const found=complete&&selected.size?[...(graphs||[])].filter(p=>Array.isArray(p.governorates)&&
+   [...selected].every(code=>p.governorates.includes(code))).sort((a,b)=>
+    Number(!!b.installed)-Number(!!a.installed)||(a.bytes-(a.received||0))-(b.bytes-(b.received||0))||a.bytes-b.bytes)[0]:null;
+  const road=found?{...found,requiredBytes:Math.max(0,found.bytes-(found.received||0))+found.installedBytes+8*1024*1024}:null;
+  return {maps,road,complete};
+ }
  function packageOffers(packages,points,margin,cover=covers){
   if(!Array.isArray(packages)||!Array.isArray(points)||points.length<2||!Number.isFinite(margin)||margin<0||margin>10000)return [];
   const preset=margin>=3000?'extended':margin>=1500?'balanced':'economy';
@@ -209,15 +243,18 @@
    }).finally(()=>{refreshing=null});
    return refreshing;
   }
+  let observerTimer;
   async function observeExisting(){
+   clearTimeout(observerTimer);
    try{await refresh();}
    catch{
     if(!state){catalogState='error';onChange();}
     return;
    }
    onChange();
-   if(packages.some(pack=>pack.downloading))setTimeout(observeExisting,750);
+   if((state?.transferState||packages.some(pack=>pack.downloading))&&!root.document?.hidden)observerTimer=setTimeout(observeExisting,1500);
   }
+  root.document?.addEventListener?.('visibilitychange',()=>{if(!root.document.hidden)void observeExisting()});
   void observeExisting();
   // Read once: do not attach large geometry to every download/progress response.
   if(typeof plugin.governorateBoundaries==='function')void Promise.resolve().then(()=>plugin.governorateBoundaries()).then(result=>{
@@ -238,8 +275,8 @@
    });
   }
   return {
-   get region(){return {...region,...(packages[0]?{id:packages[0].id,name:packages[0].name}:{})};},
    get info(){return state;},
+   get backgroundDownloads(){return state?.backgroundDownloads===true;},
    get catalogState(){return catalogState;},
    retryCatalog(){
     if(catalogState!=='error'||refreshing)return;
@@ -250,16 +287,33 @@
    get wifiOnly(){return wifiOnly;},
    setWifiOnly,packageInfo,coverageSummary,
    pause:()=>plugin.pause(),
+   async downloadSelection(rows){
+    if(state?.backgroundDownloads!==true||!Array.isArray(rows)||!rows.length||rows.length>28||
+      rows.some(row=>!validId(row?.id)||!['map','graph','search'].includes(row.kind)||
+       (row.kind==='map'&&!packageInfo(row.id)?.profiles[row.profile])))throw Error('invalid-offline-selection');
+    const work=plugin.downloadSelection({packs:rows.map(({kind,id,profile})=>({kind,id,profile:kind==='map'?profile:''})),wifiOnly});
+    if(!root.document?.hidden)observerTimer=setTimeout(observeExisting,500);
+    try{return await work}
+    finally{await observeExisting()}
+   },
+   pauseSelection:()=>plugin.pauseSelection(),
    async searchCatalog(){
     const r=await plugin.searchCatalog();
-    return {packages:Array.isArray(r?.packages)?r.packages.filter(p=>validId(p?.id)&&Number.isSafeInteger(p.bytes)&&p.bytes>0):[],busy:r?.busy===true};
+    return {packages:Array.isArray(r?.packages)?r.packages.filter(p=>validId(p?.id)&&Number.isSafeInteger(p.bytes)&&p.bytes>0):[],busy:r?.busy===true,transferState:r?.transferState};
    },
    async graphCatalog(){
     const r=await plugin.graphCatalog();
     graphPackages=Array.isArray(r?.packages)?r.packages.filter(p=>validId(p?.id)&&Number.isSafeInteger(p.bytes)&&p.bytes>0):[];
-    return {packages:graphPackages,busy:r?.busy===true};
+    return {packages:graphPackages,busy:r?.busy===true,transferState:r?.transferState};
    },
    get graphPackages(){return graphPackages;},
+   async checkDataAvailability({kind,id}={}){
+    if(!['graph','search'].includes(kind)||!validId(id))return {state:'unknown'};
+    try{
+     const result=await plugin.checkDataAvailability({kind,id});
+     return {state:['available','unavailable'].includes(result?.state)?result.state:'unknown'};
+    }catch{return {state:'unknown'}}
+   },
    downloadGraph:packageId=>plugin.graphDownload({packageId,wifiOnly}),
    pauseGraph:()=>plugin.graphPause(),
    removeGraph:packageId=>plugin.graphRemove({packageId}),
@@ -277,10 +331,10 @@
     const result=await plugin.checkAvailability({packageId:pack.id,profile:pack.profile});
     return result?.published===true;
    },
-   async remove(packageId=id){await plugin.remove({packageId});return refresh();},
+   async remove(packageId){if(!packageInfo(packageId))throw Error('invalid-trip-package');await plugin.remove({packageId});return refresh();},
    plan(points,margin){return planOptions(points,margin)[0]||null;},
    planOptions,
-   async download(signal,report,profile='balanced',requireWifi=false,packageId=id){
+   async download(signal,report,profile='balanced',requireWifi=false,packageId){
     if(!packageInfo(packageId)?.profiles[profile])throw Error('invalid-trip-package');
     signal.throwIfAborted();
     const pause=()=>{void plugin.pause().catch(()=>{})};
@@ -356,6 +410,6 @@
    }
   };
  }
- root.TablohNativeTrip={connect,covers,selectPack,packageOffers,areaPackageChoices,packagesOf,coverageSummary,packageProfileChoice,governorateMap,governorateTracker,polygonContains,graphOrder};
+ root.TablohNativeTrip={connect,covers,selectPack,packageOffers,areaPackageChoices,packagesOf,coverageSummary,packageProfileChoice,governorateMap,governorateTracker,polygonContains,graphOrder,tripDownloads};
  if(typeof module==='object'&&module.exports)module.exports=root.TablohNativeTrip;
 })(typeof globalThis!=='undefined'?globalThis:this);

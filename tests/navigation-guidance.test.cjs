@@ -144,7 +144,7 @@ async function ui(localPack=null, shared=false,options={}){
   root.TablohOfflineTrip=require('../cockpit/offline-trip.js');
   let received=0;
   root.TablohNativeTrip={areaPackageChoices:require('../cockpit/native-trip.js').areaPackageChoices,connect(cap,onChange){return {
-   get info(){return {profiles,installed,installedBytes:installed?2000000:0}},setWifiOnly(){},region:{id:'test',profile:'balanced',name:'Test corridor'},
+   get info(){return {packages:{}}},get packages(){return [{id:'test',name:'Test corridor',profiles,installed,installedBytes:installed?2000000:0}]},setWifiOnly(){},
    plan(points,margin){if(options.coverage===false||(margin===0&&options.checkArea&&!options.checkArea(points)))return null;return {state:installed?'installed':'available',bytes:2000000-received,total:2000000,received,remaining:2000000-received,region:{id:'test',nativeTrip:true,profile:'balanced'}}},
    async checkAvailability(){return options.published!==false;},
    async download(signal,report,profile,requireWifi){
@@ -549,18 +549,19 @@ test('inline offline offer dismisses once per route and progress moves to settin
  assert.equal(a.latest().phase,'guidance');
  assert.equal(a.downloads.length,2);
 });
-test('unpublished and uncovered routes have a dismissible notice but no download action',async()=>{
+test('unpublished and uncovered routes do not show a dead download panel or block online guidance',async()=>{
  const pack={schema:'tabloh-offline-roads/1',id:'graph-only',bounds:[30.90,29.90,31.10,30.10]};
  for(const options of [{native:true,published:false},{native:true,coverage:false}]){
   const a=await ui(pack,false,options);
   await a.press('Choose on map');
   a.choose(coords.at(-1));await a.press('Preview route');await a.fix(point(0));
-  assert.equal(a.button('Offline trip package').hidden,false);
-  assert.ok(a.button('No offline package for this trip'));
-  assert.equal(a.button('Download trip roads').hidden,true);
-  await a.press('Dismiss');await a.fix(point(1));
   assert.equal(a.button('Offline trip package').hidden,true);
+  assert.equal(a.button('Download trip roads').hidden,true);
+  await a.fix(point(1));
+  assert.deepEqual(a.downloads,[]);
   assert.equal(a.button('Start guidance').hidden,false);
+  await a.press('Start guidance');
+  assert.equal(a.latest().phase,'guidance');
  }
 });
 
@@ -799,10 +800,14 @@ test('invalid catalogue data retries to a real listed package without starting a
  assert.equal(screen.catalogStatus().hidden,true);
  assert.equal(screen.button('Retry package list').hidden,true);
  const select=screen.button('Choose map and road package');
- assert.equal(select.value,'fixture-region');
- assert.equal(select.options[0].textContent,'Fixture region');
+ assert.equal(select.value,'','recovery never auto-selects a package');
+ assert.match(select.options[1].textContent,/^Fixture region/);
+ assert.equal(checks,0,'opening a recovered catalogue never polls publication');
+ select.value='fixture-region';select.onchange();
+ assert.equal(checks,0,'selection still does not poll publication');
+ await screen.press('Verify map availability');
  assert.equal(downloads,0);
- assert.equal(checks,1,'only the normal availability check may run after recovery');
+ assert.equal(checks,1,'only the explicit verify action polls publication');
 });
 
 test('Geoapify route on the actual native navigation entry receives attribution and the preview continues when the network drops',async()=>{

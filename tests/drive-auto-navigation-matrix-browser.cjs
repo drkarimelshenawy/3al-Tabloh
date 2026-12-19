@@ -117,10 +117,10 @@ const path=require('node:path'),http=require('node:http');
      const api={listApps:async()=>({apps:Array.from({length:10},(_,i)=>({packageName:'com.tabloh.fixture'+i,label:'Sample App '+i}))}),launchApp:async({packageName})=>{window.drawerFixtureLaunch=packageName}};
      window.Capacitor={...(window.Capacitor||{}),Plugins:{...window.Capacitor?.Plugins,TablohDrive:api},isNativePlatform:()=>true};
     });
-    await page.locator('.precision-sidebar [data-auto-action=apps]').click();
+    await page.locator('#unifiedAppDock [data-chrome-action="apps"]').click();
     const drawer=page.locator('#driveAppsPanel'),tiles=drawer.locator('.drive-app-button');
     await tiles.first().waitFor();
-    assert.equal(await tiles.count(),width>height?8:10,key+' drawer first page size');
+    assert.equal(await tiles.count(),10,key+' compact grid item count');
     const size=await tiles.first().evaluate(el=>{
      const tile=el.getBoundingClientRect(),icon=el.querySelector('.drive-app-symbol').getBoundingClientRect(),label=el.querySelector('.drive-app-label').getBoundingClientRect();
      return {tile:tile.height,icon:icon.width,separate:icon.bottom<=label.top+1,plain:getComputedStyle(el).backgroundColor==='rgba(0, 0, 0, 0)'};

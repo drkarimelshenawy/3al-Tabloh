@@ -88,11 +88,11 @@ async function main(){
   adb('reverse','tcp:'+port,'tcp:'+port);
   await until('native offline plugin',()=>cdp.evaluate("!!(window.Capacitor?.isPluginAvailable('TablohOfflineTrip') && window.TablohDriveNative?.plugin)"));
   await cdp.evaluate("window.tripQA = window.TablohDriveNative.plugin('TablohOfflineTrip'); true");
-  const info=()=>cdp.evaluate('tripQA.info()');
+  const info=()=>cdp.evaluate('tripQA.info().then(result=>result.packages['+JSON.stringify(id)+'])');
   assert.equal((await info()).installed,false);
   console.log('[offline-trip] start first transfer');
   // Stop the forwarding tunnel and device radios at the first unverified chunk.
-  const first=cdp.evaluate('tripQA.download().then(()=>true,()=>false)');
+  const first=cdp.evaluate('tripQA.download('+JSON.stringify({packageId:id})+').then(()=>true,()=>false)');
   await until('verified prefix transfer',()=>calls.includes(cutAfter));
   adb('reverse','--remove','tcp:'+port);
   network(false);
@@ -105,7 +105,7 @@ async function main(){
   adb('reverse','tcp:'+port,'tcp:'+port);
   interrupt=false;
   const resumeAt=calls.length;
-  await cdp.evaluate('tripQA.download()');
+  await cdp.evaluate('tripQA.download('+JSON.stringify({packageId:id})+')');
   assert.equal(calls[resumeAt],cutAfter,'resume at first missing chunk');
   assert.equal(calls.filter(name=>name===manifest.chunks[0].file).length,1);
   const installed=await info();
@@ -116,7 +116,7 @@ async function main(){
   await until('offline Android WebView',()=>cdp.evaluate('!navigator.onLine'));
   const getRoute=async from=>{
    const start=Date.now();
-   const result=await cdp.evaluate('(async()=>{const r=await tripQA.route('+JSON.stringify({from,to:[32.5498,29.9668],alternatives:false})+');const route=r.routes[0];return {code:r.code,meters:route.distance,vertices:route.geometry.coordinates.length,steps:route.legs[0].steps.length,origin:route.geometry.coordinates[0]}})()');
+   const result=await cdp.evaluate('(async()=>{const r=await tripQA.route('+JSON.stringify({packageId:id,from,to:[32.5498,29.9668],alternatives:false})+');const route=r.routes[0];return {code:r.code,meters:route.distance,vertices:route.geometry.coordinates.length,steps:route.legs[0].steps.length,origin:route.geometry.coordinates[0]}})()');
    assert.equal(result.code,'Ok');assert.ok(result.vertices>500&&result.steps>5);
    return {...result,milliseconds:Date.now()-start};
   };
@@ -138,11 +138,11 @@ async function main(){
   await until('network disconnected again',()=>cdp.evaluate('!navigator.onLine'));
   await require('./android-offline-trip-navigation.cjs').driveOffline({adb,cdp,until});
   await cdp.evaluate("window.tripQA = window.TablohDriveNative.plugin('TablohOfflineTrip'); true");
-  await cdp.evaluate('tripQA.remove()');
+  await cdp.evaluate('tripQA.remove('+JSON.stringify({packageId:id})+')');
   const removed=await info();
   assert.equal(removed.installed,false);
   assert.equal(removed.received,0);
-  assert.equal(await cdp.evaluate('tripQA.download({wifiOnly:true}).then(()=>null,e=>e.message)'),'trip-wifi-unavailable');
+  assert.equal(await cdp.evaluate('tripQA.download('+JSON.stringify({packageId:id,wifiOnly:true})+').then(()=>null,e=>e.message)'),'trip-wifi-unavailable');
   const evidence={device:adb('shell','getprop','ro.product.model'),sdk:adb('shell','getprop','ro.build.version.sdk'),partial:partial.received,bytes:installed.received,resumedAt:calls[resumeAt],route,reroute,offline:true,deleted:true,wifiOnlyWithoutWifi:true};
   fs.writeFileSync('android-offline-trip-result.json',JSON.stringify(evidence));
   console.log('ANDROID_OFFLINE_TRIP '+JSON.stringify(evidence));

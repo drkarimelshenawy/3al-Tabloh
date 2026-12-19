@@ -1,11 +1,18 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path');
+const {assertNoOfflinePayload}=require('./offline-package-payload.cjs');
+const LEGACY_DEMO_ID='cairo-suez-balanced-v1';
 const root=path.resolve(__dirname,'..'),base=path.join(root,'android/app/src/main'),check=process.argv.includes('--check');
 function update(file,value){if(check){if(!fs.existsSync(file)||fs.readFileSync(file,'utf8')!==value)throw Error('Trip integration out of date: '+file)}else fs.writeFileSync(file,value)}
 const manifest=path.join(base,'AndroidManifest.xml'),activity=path.join(base,'java/com/altabloh/app/MainActivity.java');
 let xml=fs.readFileSync(manifest,'utf8');
-for(const permission of ['FOREGROUND_SERVICE','FOREGROUND_SERVICE_LOCATION','ACCESS_FINE_LOCATION','ACCESS_COARSE_LOCATION','ACCESS_NETWORK_STATE','POST_NOTIFICATIONS'])if(!xml.includes('android.permission.'+permission+'"'))xml=xml.replace('<application','<uses-permission android:name="android.permission.'+permission+'" />\n    <application');
+for(const permission of ['FOREGROUND_SERVICE','FOREGROUND_SERVICE_LOCATION','FOREGROUND_SERVICE_DATA_SYNC','ACCESS_FINE_LOCATION','ACCESS_COARSE_LOCATION','ACCESS_NETWORK_STATE','POST_NOTIFICATIONS'])if(!xml.includes('android.permission.'+permission+'"'))xml=xml.replace('<application','<uses-permission android:name="android.permission.'+permission+'" />\n    <application');
 if(!xml.includes('android:name=".TablohTripService"'))xml=xml.replace('</application>','<service android:name=".TablohTripService" android:exported="false" android:foregroundServiceType="location" android:stopWithTask="false" />\n    </application>');
+// Merge the dataSync type onto WorkManager's single foreground service.
+if(!xml.includes('xmlns:tools='))xml=xml.replace(/<manifest(?=\s)/,'<manifest xmlns:tools="http://schemas.android.com/tools"');
+const transferService='<service android:name="androidx.work.impl.foreground.SystemForegroundService" android:foregroundServiceType="dataSync" tools:node="merge" />';
+if(!xml.includes('androidx.work.impl.foreground.SystemForegroundService'))xml=xml.replace('</application>',transferService+'\n    </application>');
+else if(!xml.includes(transferService))throw Error('Offline transfer service manifest registration differs');
 const ttsQuery='<intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>';
 if(!xml.includes('android.intent.action.TTS_SERVICE')){
  xml=xml.includes('</queries>')?xml.replace('</queries>',ttsQuery+'\n    </queries>'):
@@ -23,7 +30,7 @@ if(!java.includes('registerPlugin(TablohTripPlugin.class);'))java=java.replace('
 if(!java.includes('registerPlugin(TablohNavigationPlugin.class);'))java=java.replace('super.onCreate(savedInstanceState);','registerPlugin(TablohNavigationPlugin.class);\n        super.onCreate(savedInstanceState);');
 if(!java.includes('registerPlugin(TablohOfflineTripPlugin.class);'))java=java.replace('super.onCreate(savedInstanceState);','registerPlugin(TablohOfflineTripPlugin.class);\n        super.onCreate(savedInstanceState);');
 update(activity,java);
-for(const name of ['TablohTripPlugin.java','TablohTripService.java','TablohNavigationPlugin.java','TablohNativeMapActivity.java','TablohNavigationMap.java','TripPackageStore.java','TripChunkProbe.java','TripDirectMapDownload.java','TripDataInstaller.java','TripSearchQuery.java','TripLandmarkSearch.java','TripSearchStore.java','TripGraphStore.java','TablohOfflineTripPlugin.java'])update(path.join(base,'java/com/altabloh/app',name),fs.readFileSync(path.join(root,'src/native/android',name),'utf8'));
+for(const name of ['TablohTripPlugin.java','TablohTripService.java','TablohNavigationPlugin.java','TablohNativeMapActivity.java','TablohNavigationMap.java','TripPackageStore.java','TripChunkProbe.java','TripDirectMapDownload.java','TripDataInstaller.java','TripSearchQuery.java','TripLandmarkSearch.java','TripSearchStore.java','TripGraphStore.java','TablohOfflineTripPlugin.java','TablohOfflineDownloadWorker.java'])update(path.join(base,'java/com/altabloh/app',name),fs.readFileSync(path.join(root,'src/native/android',name),'utf8'));
 
 for(const name of ['TripServiceTest.java','ObdDiagnosticPolicyTest.java']){const testSource=path.join(root,'src/native/tests',name),testTarget=path.join(base,'..','test/java/com/altabloh/app',name);if(!check)fs.mkdirSync(path.dirname(testTarget),{recursive:true});update(testTarget,fs.readFileSync(testSource,'utf8'));}
 for(const [folder,labels] of [
@@ -52,7 +59,8 @@ if(!gradle.includes(engineDependency))gradle=gradle.replace('dependencies {','de
 update(appGradle,gradle);
 const offlineAssets=path.join(base,'assets','tabloh-trip');
 if(!check)fs.mkdirSync(offlineAssets,{recursive:true});
-const packManifest=path.join(root,'offline-data','cairo-suez-balanced-v1','manifest.json');
+// Keep the compatibility manifest for upgrades; it is not a fresh catalog offer.
+const packManifest=path.join(root,'offline-data',LEGACY_DEMO_ID,'manifest.json');
 update(path.join(offlineAssets,'manifest.json'),fs.readFileSync(packManifest,'utf8'));
 // Embed trusted immutable manifests only, never the actual map/graph downloads.
 // Hosted chunks are checksum-validated again before installation.
@@ -70,9 +78,9 @@ for(const id of packIds){
  const validMapOnly=mapOnly&&!data.graph&&Object.keys(data.maps||{}).length===1&&map?.name==='map.pmtiles'&&Array.isArray(map.bounds)&&map.bounds.length===4&&map.bounds.every(Number.isFinite)&&map.coverageRows&&Array.isArray(data.chunks)&&validDirect;
  const validPair=!mapOnly&&data.graph&&['economy','balanced','extended'].every(profile=>data.maps?.[profile]?.coverageRows);
  if(data.id!==id||!(validMapOnly||validPair))throw Error('Invalid offline package manifest: '+id);
- if(id!=='cairo-suez-balanced-v1')update(path.join(manifestDir,id+'.json'),source);
+ if(id!==LEGACY_DEMO_ID)update(path.join(manifestDir,id+'.json'),source);
 }
-update(path.join(offlineAssets,'catalog.json'),JSON.stringify(packIds)+'\n');
+update(path.join(offlineAssets,'catalog.json'),JSON.stringify(packIds.filter(id=>id!==LEGACY_DEMO_ID))+'\n');
 // Optional exact ADM1 polygons derived from the preserved original boundary input.
 const boundaryPath=path.join(published,'egypt-governorate-boundaries.json');
 let boundaryCatalog=null;
@@ -122,8 +130,19 @@ const shortbreadStyle=require('../benchmarks/offline-egypt/shortbread-style.js')
 for(const mode of ['day','night'])update(path.join(offlineAssets,mode+'.json'),JSON.stringify(shortbreadStyle('pmtiles://file:///TABLOH_MAP_FILE',mode))+'\n');
 // The emulator-only source set takes precedence over main for the QA debug build.
 const qaAssets=path.join(base,'..','debug','assets','tabloh-trip');
+const qaOverrides={'legacy-demo.txt':'debug-loopback-only\n','endpoint.txt':'http://127.0.0.1:18769/offline-data\n',
+ 'maps-endpoint.txt':'http://127.0.0.1:18769/offline-data\n'};
 if(process.env.TABLOH_TRIP_LOOPBACK_QA==='1'){
  if(!check)fs.mkdirSync(qaAssets,{recursive:true});
- update(path.join(qaAssets,'endpoint.txt'),'http://127.0.0.1:18769/offline-data\n');
- update(path.join(qaAssets,'maps-endpoint.txt'),'http://127.0.0.1:18769/offline-data\n');
+ for(const [name,value] of Object.entries(qaOverrides))update(path.join(qaAssets,name),value);
+}else for(const [name,value] of Object.entries(qaOverrides)){
+ const file=path.join(qaAssets,name);
+ if(!fs.existsSync(file)||fs.readFileSync(file,'utf8')!==value)continue;
+ if(check)throw Error('Stale Android offline fixture override: '+file);
+ fs.rmSync(file);
+}
+// Guard the actual Capacitor/Gradle input too, including any stale native sync.
+const sourceSets=path.join(base,'..');
+for(const entry of fs.readdirSync(sourceSets,{withFileTypes:true})){
+ if(entry.isDirectory())assertNoOfflinePayload(path.join(sourceSets,entry.name,'assets'));
 }

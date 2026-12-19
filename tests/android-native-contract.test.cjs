@@ -125,7 +125,7 @@ nativeTest('no broken local scripts or styles and no unexpectedly huge app shell
  assert.ok(totals.studio>0&&totals.studio<3*1024*1024,'Studio missing or exceeds separate 3MiB budget: '+totals.studio);
  assert.ok(totals.core+totals.garaj+totals.studio+totals.reference<36*1024*1024,'integrated native payload exceeds 36MiB budget');
  assert.ok(totals.ocr>0&&totals.ocr<7*1024*1024,'local OCR missing or exceeds 7MiB: '+totals.ocr);
- assert.ok(totals.roads>0&&totals.roads<1152*1024,'optional road datasets missing or exceed 1152KiB: '+totals.roads);
+ assert.equal(totals.roads,0,'legacy road/search demos must not be shipped in Android assets');
  assert.ok(totals.codes>0&&totals.codes<600*1024,'diagnostic codes missing or exceed 600KiB: '+totals.codes);
  assert.ok(Object.values(totals).reduce((a,b)=>a+b,0)<45*1024*1024,'complete native payload exceeds 45MiB');
  for(const file of ['design-studio/index.html','design-studio/core.js','design-studio/appearance-integration.js','assets/appearance-runtime.js','design-studio/production-assets/manifest.json'])assert.ok(fs.existsSync(path.join(native,file)),file+' not packaged');

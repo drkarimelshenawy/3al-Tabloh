@@ -62,12 +62,17 @@ final class TripDataInstaller {
             throw new IOException("invalid-data-path");
         return file;
     }
+    static IOException httpFailure(int status, String permanent) {
+        return new IOException(status == 408 || status == 429 || (status >= 500 && status < 600)
+            ? "offline-http-retry" : permanent);
+    }
     static byte[] fetch(URL url,Part part,AtomicBoolean paused,Connection factory) throws Exception {
         HttpURLConnection c=factory.open(url);
         try {
             c.setInstanceFollowRedirects(false);c.setUseCaches(false);c.setConnectTimeout(10000);c.setReadTimeout(10000);
             c.setRequestProperty("Accept-Encoding","identity");
-            if(c.getResponseCode()!=200)throw new IOException("data-unavailable");
+            int status=c.getResponseCode();
+            if(status!=200)throw httpFailure(status,"data-unavailable");
             String encoding=c.getHeaderField("Content-Encoding");
             if(encoding!=null&&!"identity".equalsIgnoreCase(encoding))throw new IOException("invalid-data-encoding");
             if(c.getContentLengthLong()>=0&&c.getContentLengthLong()!=part.bytes)throw new IOException("invalid-data-size");
@@ -80,6 +85,49 @@ final class TripDataInstaller {
             return data;
         } finally { c.disconnect(); }
     }
+    /** Checks only response headers; never opens an archive stream or a file. */
+    static String availability(Spec spec, URL base, Connection factory) {
+        if (!"https".equals(base.getProtocol())
+                && !("http".equals(base.getProtocol()) && "127.0.0.1".equals(base.getHost()))) return "unknown";
+        try {
+            String stem = base.toString().replaceAll("/+$", "") + "/" + spec.id + "/";
+            String manifest = metadata(new URL(stem + "manifest.json"), -1, factory);
+            if (!"available".equals(manifest)) return manifest;
+            Set<Integer> samples = new LinkedHashSet<>(Arrays.asList(0, spec.parts.size() / 2, spec.parts.size() - 1));
+            for (int index : samples) {
+                Part part = spec.parts.get(index);
+                String state = metadata(new URL(stem + part.file), part.bytes, factory);
+                if (!"available".equals(state)) return state;
+            }
+            return "available";
+        } catch (Exception failure) { return "unknown"; }
+    }
+
+    private static String metadata(URL url, long bytes, Connection factory) throws IOException {
+        HttpURLConnection c = factory.open(url);
+        try {
+            c.setRequestMethod("HEAD");
+            c.setInstanceFollowRedirects(false);
+            c.setUseCaches(false);
+            c.setConnectTimeout(2800);
+            c.setReadTimeout(2800);
+            c.setRequestProperty("Accept-Encoding", "identity");
+            int status = c.getResponseCode();
+            if (status == 404 || status == 410) return "unavailable";
+            if (status != 200) return "unknown";
+            String type = c.getContentType();
+            if (type != null) type = type.toLowerCase(Locale.ROOT);
+            if (type != null && type.startsWith("text/html")) return "unavailable";
+            if (bytes < 0) return type != null && type.startsWith("application/json") ? "available" : "unknown";
+            long length = c.getContentLengthLong();
+            if (length >= 0 && length != bytes) return "unavailable";
+            boolean binary = type != null && (type.startsWith("application/octet-stream")
+                    || type.startsWith("application/gzip") || type.startsWith("application/x-gzip")
+                    || type.startsWith("binary/octet-stream"));
+            return binary || (type == null && length == bytes) ? "available" : "unknown";
+        } finally { c.disconnect(); }
+    }
+
     static void install(Spec spec,URL base,File directory,AtomicBoolean paused,Connection factory,Validator validator) throws Exception {
         pause(paused);
         if(!"https".equals(base.getProtocol()) && !("http".equals(base.getProtocol())&&"127.0.0.1".equals(base.getHost())))throw new IOException("invalid-data-host");

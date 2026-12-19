@@ -21,7 +21,12 @@ test('production cleanup stays inside the native staging owner and requires an e
  assert.ok(method.includes('file.getCanonicalFile()'));
  assert.doesNotMatch(method,/removeDirectory\(|new File\(installed,|\.renameTo\(/);
  const bridge=plugin.slice(plugin.indexOf('void discardPartial('),plugin.indexOf('void remove('));
- assert.ok(bridge.includes('active.compareAndSet(false, true)'));
+ assert.ok(bridge.includes('reserveMutation(active)'));
+ const reservation=plugin.slice(plugin.indexOf('private boolean reserveMutation('),plugin.indexOf('private void installSelection('));
+ assert.match(reservation,/synchronized \(TablohOfflineDownloadWorker\.QUEUE_GATE\)/);
+ assert.match(reservation,/active\(getContext\(\)\) == null/);
+ assert.match(reservation,/!TablohOfflineDownloadWorker\.FILE_GATE\.isLocked\(\)/);
+ assert.match(reservation,/flag\.compareAndSet\(false, true\)/);
  assert.ok(bridge.includes('store.discardPartial(expected)'));
  assert.doesNotMatch(bridge,/store\.remove\(|closeActor\(/);
  assert.ok(ui.includes('root.confirm('));assert.ok(ui.includes('expectedBytes:row.bytes'));

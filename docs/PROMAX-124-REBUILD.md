@@ -38,3 +38,11 @@ Based on e2b52e5df5cc6e121a2d3a51479d50ed416c1b02. Restore the configured-provid
 The on-device road graph takes priority when it covers the request; it does not send coordinates to a network provider. Geoapify is optional: the signed Android build must be configured with the approved HTTPS Worker route URL, the provider key stays outside the APK, and the route request follows existing consent and provider limits. No new configuration, key, deployment, real-location probe, or signed APK is part of this source checkpoint. An explicitly saved preview can be reopened without network requests; calculating a new route after leaving it still requires applicable graph data or a configured, consented online provider.
 
 No offline catalogue restructuring, pack management, work queue or background-download worker is restored here. All route/provider checks in this checkpoint use fixtures rather than actual coordinates or user accounts.
+
+## Batch 6: optional packs and resumable background transfer
+
+Based on e4591d0baef4612c4bdaa32d54099a417a70bcd6. Restore catalogue separation and verification from 60b14b5, the route preview chooser from 39be013, and the WorkManager queue from 6961659. Include only the affected regression checks from 7f957bd, not its already integrated drawer changes.
+
+Fresh Android payload contains metadata but no map tiles, offline search database or routing graphs. Existing installed/partial packages and the compatibility manifest are retained. The fetch probe checks publication via HEAD without downloading payloads. Route selection shows display and routing separately; the offline page also distinguishes search. The user selects the files explicitly and can prefer Wi-Fi. The queue persists selection, reports native progress, and can pause or resume; Android force-stop suspends scheduled work until the next user launch. No periodic update notification is restored in this batch.
+
+Acceptance: test upgrades with installed and partial packs, Wi-Fi-only versus mobile connectivity, backgrounding/Recents, actual Android cancellation and resumption, and restart. Local JVM checks cover the transfer classes and source-extracted, Android-independent queue validation/retry methods, not WorkManager on a real Android device. Generated Android registration and web payload are checked without producing a signed APK.
