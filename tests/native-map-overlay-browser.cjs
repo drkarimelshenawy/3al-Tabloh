@@ -36,6 +36,21 @@ assert.ok(start>=0&&end>start);
    const controls=await page.evaluate(()=>window.mapCalls.filter(x=>x.operation==='layout').at(-1));
    const keys=['live','settings','search','expand',...(mode==='drive'?['end']:[])];
    assert.deepEqual(controls.cardControls.map(x=>x.key),keys);
+   // The placeholder is bigger than the card on purpose; all modes must respect the card's interior.
+   const clipped=await page.evaluate(()=>{
+    const card=document.querySelector('.auto-nav'),slot=card.querySelector('.nav-compass');
+    const cardStyle=card.getAttribute('style'),slotStyle=slot.getAttribute('style');
+    Object.assign(card.style,{inset:'24.25px 13.5px 22.75px 9.5px',border:'2px solid #fff',borderRadius:'18px'});
+    Object.assign(slot.style,{inset:'-40px -24px -50px -22px'});
+    window.nativeMap.layout();
+    const bounds=card.getBoundingClientRect(),last=window.mapCalls.filter(x=>x.operation==='layout').at(-1);
+    card.setAttribute('style',cardStyle);slot.setAttribute('style',slotStyle);
+    window.nativeMap.layout();
+    return {l:bounds.left+2,r:bounds.right-2,t:bounds.top+2,b:bounds.bottom-2,last};
+   });
+   assert.deepEqual([clipped.last.left,clipped.last.top,clipped.last.right,clipped.last.bottom],
+    [clipped.l,clipped.t,clipped.r,clipped.b],'map follows inner bounds, not an overflowing placeholder');
+   assert.equal(clipped.last.cornerRadius,16,'card border is not painted over at rounded corners');
    const toolbar=await page.locator('.navigation-tools').boundingBox();
    assert.ok(controls.top<toolbar.y,'native surface must extend above the compact tools');
    for(const key of keys)await page.locator('[data-native-card-action="'+key+'"]').click();
@@ -89,8 +104,14 @@ assert.ok(start>=0&&end>start);
    await page.evaluate(()=>{const n=document.createElement('div');n.id='sheet';n.className='sheet-shade';n.textContent='نافذة';document.body.append(n)});await surface.waitFor({state:'hidden'});
    await page.evaluate(()=>{document.getElementById('driveLauncherPanel').open=true;document.getElementById('sheet').remove()});assert.equal(await surface.isVisible(),false);
    await page.evaluate(()=>document.getElementById('driveLauncherPanel').open=false);await surface.waitFor({state:'visible'});
-   await page.evaluate(()=>window.nativeMap.dispose());await surface.waitFor({state:'hidden'});
-   console.log('PASS native overlay hide/restore: 5 themes, compact/full map, dialogs, nested sheets, disposal',mode,viewport.width);
+   await page.evaluate(()=>delete document.body.dataset.runtime);await surface.waitFor({state:'hidden'});
+   await page.evaluate(()=>window.nativeEvents.mapResume());await page.evaluate(()=>window.nativeMap.layout());
+   assert.equal(await surface.isVisible(),false,'a layout/resume after leaving the cockpit cannot restore the map');
+   await page.evaluate(mode=>document.body.dataset.runtime=mode,mode);await surface.waitFor({state:'visible'});
+   await page.evaluate(mode=>window.dispatchEvent(new Event(mode==='drive'?'tabloh-cockpit-leaving':'pagehide')),mode);await surface.waitFor({state:'hidden'});
+   await page.evaluate(()=>window.nativeMap.layout());
+   assert.equal(await surface.isVisible(),false,'a disposed map cannot be reopened by an old layout');
+   console.log('PASS native overlay hide/restore: 5 themes, compact/full map, dialogs, card geometry, runtime exit and disposal',mode,viewport.width);
   }
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

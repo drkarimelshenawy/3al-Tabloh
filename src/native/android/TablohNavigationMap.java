@@ -57,6 +57,7 @@ final class TablohNavigationMap {
     private final WebView web;
     private final BiConsumer<String, JSObject> event;
     private final FrameLayout frame;
+    private float cornerRadius;
     private final MapView view;
     private final Button status;
     private final Runnable timeout = this::failed;
@@ -151,6 +152,19 @@ final class TablohNavigationMap {
             }
         };
         frame.setVisibility(View.INVISIBLE);
+        frame.setClipChildren(true);
+        // The TextureView and Android buttons must share the HTML card's mask.
+        frame.setOutlineProvider(new android.view.ViewOutlineProvider() {
+            @Override public void getOutline(View child, android.graphics.Outline outline) {
+                int width = child.getWidth(), height = child.getHeight();
+                if (width <= 0 || height <= 0) {
+                    outline.setEmpty();
+                    return;
+                }
+                outline.setRoundRect(0, 0, width, height, Math.min(cornerRadius, Math.min(width, height) / 2f));
+            }
+        });
+        frame.setClipToOutline(true);
         view = new MapView(activity, MapLibreMapOptions.createFromAttributes(activity, null).textureMode(true));
         view.onCreate(null);
         view.addOnLayoutChangeListener((v, l, t, r, b, pl, pt, pr, pb) -> applyPendingCamera());
@@ -525,10 +539,24 @@ final class TablohNavigationMap {
             hide();
             return;
         }
-        int left = (int) Math.round(bounds.optDouble("left") * scale);
-        int right = (int) Math.round(bounds.optDouble("right") * scale);
-        int top = (int) Math.round(bounds.optDouble("top") * scale);
-        int bottom = (int) Math.round(bounds.optDouble("bottom") * scale);
+        double l = bounds.optDouble("left"), r = bounds.optDouble("right");
+        double t = bounds.optDouble("top"), b = bounds.optDouble("bottom");
+        if (!Double.isFinite(l) || !Double.isFinite(r) || !Double.isFinite(t) || !Double.isFinite(b)) {
+            hide();
+            return;
+        }
+        // Round toward the slot interior so a fractional Android pixel never
+        // covers the border or a neighbouring card.
+        int left = (int) Math.ceil(l * scale);
+        int right = (int) Math.floor(r * scale);
+        int top = (int) Math.ceil(t * scale);
+        int bottom = (int) Math.floor(b * scale);
+        double round = bounds.optDouble("cornerRadius", 0) * scale;
+        float radius = Double.isFinite(round) ? (float) Math.max(0, Math.min(round, web.getWidth())) : 0;
+        if (radius != cornerRadius) {
+            cornerRadius = radius;
+            frame.invalidateOutline();
+        }
         left = Math.max(0, left);
         right = Math.min(web.getWidth(), right);
         top = Math.max(0, top);
@@ -964,13 +992,13 @@ final class TablohNavigationMap {
     }
 
     void hide() {
+        frame.setVisibility(View.INVISIBLE);
         if (!running) return;
         view.removeCallbacks(nextVehicleFrame);
         motionMillis = 0;
         view.onPause();
         view.onStop();
         running = false;
-        frame.setVisibility(View.INVISIBLE);
     }
 
     void destroy() {

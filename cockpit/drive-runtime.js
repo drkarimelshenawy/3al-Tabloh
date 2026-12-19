@@ -105,8 +105,13 @@
   const dashboard=document.getElementById('cockpit');
   const bar=document.createElement('header');bar.className='runtime-bar';
   const label=document.createElement('strong');label.textContent=displayTitle();bar.append(label);
-  const exit=document.createElement('button');exit.textContent=say('فتح التطبيق','Open app');exit.onclick=()=>location.assign('../index.html#/home');bar.append(exit);
-  if(mode==='drive'){exit.textContent=say('خروج من وضع القيادة','Exit Drive Mode');exit.onclick=()=>{if(root.confirm(say('إنهاء وضع القيادة؟','Exit Drive Mode?')))location.replace('../index.html#/home')};}
+  const leaveCockpit=replace=>{
+   root.dispatchEvent(new Event('tabloh-cockpit-leaving'));
+   const home='../index.html#/home';
+   if(replace)location.replace(home);else location.assign(home);
+  };
+  const exit=document.createElement('button');exit.textContent=say('فتح التطبيق','Open app');exit.onclick=()=>leaveCockpit(false);bar.append(exit);
+  if(mode==='drive'){exit.textContent=say('خروج من وضع القيادة','Exit Drive Mode');exit.onclick=()=>{if(root.confirm(say('إنهاء وضع القيادة؟','Exit Drive Mode?')))leaveCockpit(true)};}
   document.body.prepend(bar);
   const panels=[...dashboard.querySelectorAll(':scope>details')];
   let activePanel=null, pendingTrigger=null, triggerTime=0;
@@ -192,7 +197,7 @@
   const panelIds={obd:'obdWifi',gps:'gpsPanel',navigation:'navigationPanel',trips:'tripTrackingPanel'};
   if(panelIds[requestedPanel])root.requestAnimationFrame(()=>{const p=document.getElementById(panelIds[requestedPanel]);if(p){p.open=true;p.scrollIntoView({block:'start'})}});
   root.addEventListener('popstate',()=>{
-   if(mode==='drive'&&!root.TablohCockpitStandby?.isReturning()&&!root.TablohCockpitBack?.handle())location.replace('../index.html#/home');
+   if(mode==='drive'&&!root.TablohCockpitStandby?.isReturning()&&!root.TablohCockpitBack?.handle())leaveCockpit(true);
   });
  });
 })(globalThis);

@@ -223,15 +223,55 @@ public class TablohNavigationPlugin extends Plugin {
             }catch(RuntimeException error){call.reject("map-preview-unavailable");}
         });
     }
+    // A native overlay is a sibling of the WebView, so DOM/pagehide cleanup
+    // alone cannot guarantee that it leaves with the page.
+    private final java.util.concurrent.atomic.AtomicInteger mapPageGeneration =
+        new java.util.concurrent.atomic.AtomicInteger();
+    private boolean mapPageLoading;
+    private boolean mapInForeground;
+    private boolean mapPageListenerRegistered;
+    private final com.getcapacitor.WebViewListener mapPageListener = new com.getcapacitor.WebViewListener() {
+        @Override public void onPageStarted(android.webkit.WebView web) {
+            mapPageGeneration.incrementAndGet();
+            mapPageLoading = true;
+            disposeMap();
+        }
+        @Override public void onPageLoaded(android.webkit.WebView web) {
+            mapPageLoading = false;
+            if (canRenderMap(web)) notifyListeners("mapResume", new JSObject());
+        }
+        @Override public boolean onRenderProcessGone(android.webkit.WebView web,
+                android.webkit.RenderProcessGoneDetail detail) {
+            onPageStarted(web);
+            return false;
+        }
+    };
+
+    private boolean canRenderMap(android.webkit.WebView web) {
+        if (!mapInForeground || mapPageLoading || web == null || web.getUrl() == null) return false;
+        android.net.Uri url = android.net.Uri.parse(web.getUrl());
+        if (!"https".equals(url.getScheme()) || !"localhost".equals(url.getAuthority())
+                || !"/cockpit/index.html".equals(url.getPath())) return false;
+        String mode = url.getQueryParameter("mode");
+        return "drive".equals(mode) || "autohome".equals(mode);
+    }
+
     @PluginMethod public void updateMap(PluginCall call) {
         String operation = call.getString("operation", "");
         JSObject data = call.getData();
+        final int generation = mapPageGeneration.get();
         getActivity().runOnUiThread(() -> {
             if (getActivity().isFinishing() || getActivity().isDestroyed()) {
                 call.reject("map-unavailable");
                 return;
             }
             try {
+                if (generation != mapPageGeneration.get()
+                        || (!"hide".equals(operation) && !"dispose".equals(operation)
+                            && !canRenderMap(getBridge().getWebView()))) {
+                    call.reject("Cockpit map is not active", "map-inactive");
+                    return;
+                }
                 switch (operation) {
                     case "layout":
                         String mode = call.getString("mode", "light");
@@ -294,6 +334,8 @@ public class TablohNavigationPlugin extends Plugin {
     }
 
     @Override protected void handleOnPause() {
+        mapInForeground = false;
+        mapPageGeneration.incrementAndGet();
         voicePaused = true;
         finishVoice(true);
         if (navigationMap != null) navigationMap.hide();
@@ -303,10 +345,22 @@ public class TablohNavigationPlugin extends Plugin {
     @Override protected void handleOnResume() {
         super.handleOnResume();
         voicePaused = false;
-        if (navigationMap != null) notifyListeners("mapResume", new JSObject());
+        // As with the drive screen guard, register after bridge WebView setup.
+        if (!mapPageListenerRegistered) {
+            getBridge().addWebViewListener(mapPageListener);
+            mapPageListenerRegistered = true;
+        }
+        mapInForeground = true;
+        if (canRenderMap(getBridge().getWebView())) notifyListeners("mapResume", new JSObject());
     }
 
     @Override protected void handleOnDestroy() {
+        mapInForeground = false;
+        mapPageGeneration.incrementAndGet();
+        if (mapPageListenerRegistered && getBridge() != null) {
+            getBridge().removeWebViewListener(mapPageListener);
+            mapPageListenerRegistered = false;
+        }
         disposeMap();
         voiceDestroyed = true;
         ready = false;

@@ -1376,8 +1376,9 @@
    const subscriptions=[],cameraCourse=root.TablohMapHeading?.courseLatch();
    function send(operation,data={}){
     if(disposed&&operation!=='dispose')return;
-    return plugin.updateMap({operation,...data}).catch(()=>{
+    return plugin.updateMap({operation,...data}).catch(error=>{
      if(disposed)return;
+     if(error?.code==='map-inactive'){layoutKey='';return;} // mapResume retries when the cockpit is ready.
      status.textContent=say('تعذر عرض خريطة أندرويد. اقفل شاشة القيادة وافتحها للمحاولة من جديد.','Android map unavailable. Reopen the driving screen to try again.');
      dispose();
     });
@@ -1409,8 +1410,10 @@
     announceMapVisibility();
     for(const pending of subscriptions)void pending.then(handle=>handle.remove()).catch(()=>{});
     nativeObserver.disconnect();
+    cardSizeObserver?.disconnect();
     overlayObserver.disconnect();
     root.removeEventListener('pagehide',dispose);
+    root.removeEventListener('tabloh-cockpit-leaving',dispose);
     root.removeEventListener('scroll',resizeMap,true);
     root.removeEventListener('resize',resizeMap);
     root.visualViewport?.removeEventListener('resize',resizeMap);
@@ -1451,20 +1454,29 @@
    }
    function layout(){
     if(settingsDialog.open||nativeMapOccluded()){hide();return}
-    if(disposed||doc.hidden||standby){hide();return;}
+    if(disposed||doc.hidden||standby||!['drive','autohome'].includes(doc.body.dataset.runtime)){hide();return;}
     const compact=!mapIsVisible();
     const slot=compact&&liveCard&&!panel.open&&compactLayoutAllowed()?doc.querySelector('.precision-ui .nav-compass'):compact?null:mapBox;
     const drive=doc.body.dataset.runtime==='drive';
     const expanded=!!(panel.open&&panel.classList.contains('tabloh-map-expanded'));
-    const stageBounds=drive&&!expanded?doc.querySelector('#cockpit > .auto-stage'):null;
-    const deck=stageBounds?.dataset.deck;
+    const stageBounds=compact?slot?.closest('.auto-stage'):drive&&!expanded?doc.querySelector('#cockpit > .auto-stage'):null;
+    const deck=drive?stageBounds?.dataset.deck:null;
     if(!slot||!slot.getClientRects().length||(deck&&deck!=='navigation')||
       slot.closest('[hidden],[data-deck-off],[data-pro-suppressed]')||
       root.getComputedStyle(slot).visibility!=='visible'){hide();return;}
     let r=slot.getBoundingClientRect();const clip=compact?r:panel.getBoundingClientRect();
+    const card=compact?slot.closest('.auto-nav'):null;
+    const cardBounds=card?.getBoundingClientRect(), cardStyle=card&&root.getComputedStyle(card);
+    const px=value=>value?.endsWith('px')?(Number.parseFloat(value)||0):0;
+    const interior=cardBounds&&{
+     left:cardBounds.left+px(cardStyle.borderLeftWidth),right:cardBounds.right-px(cardStyle.borderRightWidth),
+     top:cardBounds.top+px(cardStyle.borderTopWidth),bottom:cardBounds.bottom-px(cardStyle.borderBottomWidth)
+    };
+    const cornerRadius=cardStyle?Math.max(0,Math.min(...['borderTopLeftRadius','borderTopRightRadius','borderBottomLeftRadius','borderBottomRightRadius']
+     .map(key=>px(cardStyle[key]))) - Math.max(...['borderTopWidth','borderRightWidth','borderBottomWidth','borderLeftWidth'].map(key=>px(cardStyle[key])))):0;
     let cardControls=[];
     if(compact){
-     const toolbar=slot.closest('.auto-nav')?.querySelector('.navigation-tools');
+     const toolbar=card?.querySelector('.navigation-tools');
      const instruction=slot.querySelector('.drive-next-turn')?.getBoundingClientRect();
      const endTrip=slot.querySelector('.drive-map-end-trip')?.getBoundingClientRect();
      // MapLibre is above the WebView. Reserve the actual HTML hit targets and
@@ -1508,8 +1520,8 @@
     }
     // Android's native MapView sits above the WebView; CSS clipping is not enough.
     const stageRect=stageBounds?.getBoundingClientRect();
-    const navCard=drive&&!expanded?slot.closest('.auto-nav')?.getBoundingClientRect():null;
-    const header=drive&&!expanded?doc.querySelector('#unifiedStatusBar')?.getBoundingClientRect():null;
+    const navCard=interior;
+    const header=compact||drive&&!expanded?doc.querySelector('#unifiedStatusBar')?.getBoundingClientRect():null;
     const rail=stageBounds?.querySelector('.deck-switch')?.getBoundingClientRect();
     const viewport=root.visualViewport;
     const data={compact,arabic:!en,geoapifyCredit:typeof route!=='undefined'&&route?.provider==='geoapify',
@@ -1517,7 +1529,7 @@
      right:Math.min(Number.isFinite(viewport?.width)?(viewport.offsetLeft||0)+viewport.width:root.innerWidth,clip.right,r.right,stageRect?.right??Infinity,navCard?.right??Infinity),
      top:Math.max(viewport?.offsetTop||0,clip.top,r.top,stageRect?.top??-Infinity,navCard?.top??-Infinity,header?.height?header.bottom:0),
      bottom:Math.min(Number.isFinite(viewport?.height)?(viewport.offsetTop||0)+viewport.height:root.innerHeight,clip.bottom,r.bottom,stageRect?.bottom??Infinity,navCard?.bottom??Infinity,rail?.height?rail.top:Infinity),
-     viewportWidth:root.innerWidth,showBuildings:perspectiveMode==='buildings',onlineStyle:preferredMapStyle,dark:trialTheme()==='dark',cockpitPalette:cockpitPalette(),tripPackageId:(viewMapPack||displayedTripPack||automaticGovernorate)?.id||'',
+     cornerRadius,viewportWidth:root.innerWidth,showBuildings:perspectiveMode==='buildings',onlineStyle:preferredMapStyle,dark:trialTheme()==='dark',cockpitPalette:cockpitPalette(),tripPackageId:(viewMapPack||displayedTripPack||automaticGovernorate)?.id||'',
      tripPackageProfile:(viewMapPack||displayedTripPack||automaticGovernorate)?.profile||'',mode:!!(viewMapPack||automaticGovernorate)||offlineMode||savedRouteOnly||(root.navigator.onLine===false&&(displayedTripPack||roads?.length))?'offline':trialTheme()==='dark'?'dark':'light'};
     data.cardControls=cardControls.filter(control=>control.left>=data.left-1&&control.right<=data.right+1&&control.top>=data.top-1&&control.bottom<=data.bottom+1);
     syncPerspective(data.mode==='offline');
@@ -1538,12 +1550,18 @@
    function listen(name,action){
     subscriptions.push(plugin.addListener(name,value=>{if(!disposed)action(value)}));
    }
-   const nativeObserver=new root.MutationObserver(resizeMap);
+   const nativeObserver=new root.MutationObserver(records=>{
+    if(records.some(record=>record.attributeName==='data-runtime'))layout();else resizeMap();
+   });
    nativeObserver.observe(doc.documentElement,{attributes:true,attributeFilter:['data-theme']});
-   nativeObserver.observe(doc.body,{attributes:true,attributeFilter:['data-theme']});
+   nativeObserver.observe(doc.body,{attributes:true,attributeFilter:['data-theme','data-runtime']});
+   const cardSizeObserver=typeof root.ResizeObserver==='function'?new root.ResizeObserver(resizeMap):null;
+   if(cardSizeObserver){
+    for(const node of doc.querySelectorAll('#cockpit > .auto-stage,.auto-nav,.auto-nav .nav-compass'))cardSizeObserver.observe(node);
+   }
    // Observe open/close and dynamically mounted sheets. Hide synchronously in
    // the mutation callback so no animation frame can raise the map over a menu.
-   const overlayNodes='dialog,details.runtime-menu,#cockpit > details,.sheet-shade,.notification-layer,#portraitTripVehicles,#tablohQuickNav,#parked-video-panel,.drive-next-turn,.drive-map-end-trip';
+   const overlayNodes='.auto-nav,.nav-compass,dialog,details.runtime-menu,#cockpit > details,.sheet-shade,.notification-layer,#portraitTripVehicles,#tablohQuickNav,#parked-video-panel,.drive-next-turn,.drive-map-end-trip';
    const touchesOverlay=node=>node.nodeType===1&&(node.matches(overlayNodes)||!!node.querySelector(overlayNodes));
    const overlayObserver=new root.MutationObserver(records=>{
     if(records.some(record=>record.type==='attributes'&&['data-deck','data-deck-off','data-pro-suppressed','data-theme-board-editing'].includes(record.attributeName))){
@@ -1574,6 +1592,7 @@
    root.visualViewport?.addEventListener('resize',resizeMap);
    root.visualViewport?.addEventListener('scroll',resizeMap);
    root.addEventListener('pagehide',dispose,{once:true});
+   root.addEventListener('tabloh-cockpit-leaving',dispose,{once:true});
    const compassMode=button(say('اتجاه السير','Heading up'),()=>{
     if(!safe()||guiding)return;
     headingUp=!headingUp;
