@@ -56,7 +56,7 @@ class BlurWallpaperProvider(context: Context) {
     private val mUpdateRunnable = Runnable { updateWallpaper() }
 
     init {
-        isEnabled = mWallpaperManager.wallpaperInfo == null && Utilities.getPrefs(context).enableBlur
+        isEnabled = Build.VERSION.SDK_INT < 29 && mWallpaperManager.wallpaperInfo == null && Utilities.getPrefs(context).enableBlur
         sEnabledFlag = enabledFlag
 
         updateBlurRadius()
@@ -72,11 +72,12 @@ class BlurWallpaperProvider(context: Context) {
 
     private fun updateWallpaper() {
         val launcher = LauncherAppState.getInstance().launcher
+        if(Build.VERSION.SDK_INT >= 29) return
         if(Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1 && !Utilities.hasStoragePermission(context)){
             Utilities.getPrefs(context).enableBlur(false)
             return
         }
-        val enabled = mWallpaperManager.wallpaperInfo == null && Utilities.getPrefs(context).enableBlur
+        val enabled = Build.VERSION.SDK_INT < 29 && mWallpaperManager.wallpaperInfo == null && Utilities.getPrefs(context).enableBlur
         if (enabled != isEnabled || enabledFlag != sEnabledFlag) {
             launcher.scheduleKill()
         }
@@ -85,7 +86,14 @@ class BlurWallpaperProvider(context: Context) {
 
         updateBlurRadius()
 
-        var wallpaper = upscaleToScreenSize((mWallpaperManager.drawable as BitmapDrawable).bitmap)
+        val source = try { (mWallpaperManager.drawable as? BitmapDrawable)?.bitmap }
+        catch (e: SecurityException) { null }
+        if (source == null) {
+            isEnabled = false
+            launcher.runOnUiThread(mNotifyRunnable)
+            return
+        }
+        var wallpaper = upscaleToScreenSize(source)
         val wallpaperHeight = wallpaper.height
         if (wallpaperHeight > mDisplayHeight) {
             wallpaperYOffset = (wallpaperHeight - mDisplayHeight) * 0.5f

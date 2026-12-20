@@ -362,7 +362,7 @@ public final class Utilities {
             } else {
                 icon.setBounds(left, top, left+width, top+height);
             }
-            canvas.save(Canvas.MATRIX_SAVE_FLAG);
+            canvas.save();
             canvas.scale(scale, scale, iconBitmapSize / 2, iconBitmapSize / 2);
             icon.draw(canvas);
             canvas.restore();
@@ -825,8 +825,7 @@ public final class Utilities {
         if (ATLEAST_NOUGAT) {
             try {
                 WallpaperManager wm = context.getSystemService(WallpaperManager.class);
-                return (Boolean) (wm != null ? wm.getClass().getDeclaredMethod("isSetWallpaperAllowed")
-                        .invoke(wm) : false);
+                return wm != null && wm.isSetWallpaperAllowed();
             } catch (Exception ignored) {
             }
         }
@@ -1167,9 +1166,14 @@ public final class Utilities {
 
                 // Create a pending intent so the application is restarted after Process.killProcess() was called.
                 // We use an AlarmManager to call this intent in 50ms
-                PendingIntent pendingIntent = PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_CANCEL_CURRENT | PendingIntent.FLAG_ONE_SHOT);
+                PendingIntent pendingIntent = PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_CANCEL_CURRENT | PendingIntent.FLAG_ONE_SHOT | PendingIntent.FLAG_IMMUTABLE);
                 AlarmManager alarmManager = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
-                alarmManager.setExact(AlarmManager.ELAPSED_REALTIME, SystemClock.elapsedRealtime() + 50, pendingIntent);
+                if (Build.VERSION.SDK_INT >= 31 && !alarmManager.canScheduleExactAlarms()) {
+                    // Do not request exact-alarm access for a launcher restart.
+                    alarmManager.set(AlarmManager.ELAPSED_REALTIME, SystemClock.elapsedRealtime() + 50, pendingIntent);
+                } else {
+                    alarmManager.setExact(AlarmManager.ELAPSED_REALTIME, SystemClock.elapsedRealtime() + 50, pendingIntent);
+                }
 
                 // Kill the application
                 android.os.Process.killProcess(android.os.Process.myPid());

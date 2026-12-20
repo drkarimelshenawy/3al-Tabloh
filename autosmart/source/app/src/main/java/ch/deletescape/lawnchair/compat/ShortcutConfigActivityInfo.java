@@ -70,10 +70,13 @@ public abstract class ShortcutConfigActivityInfo {
                 return super.startConfigActivity(activity, i);
             }
             try {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                    activity.startIntentSenderForResult((IntentSender) LauncherApps.class.getDeclaredMethod("getShortcutConfigActivityIntent", new Class[]{LauncherActivityInfo.class}).invoke(activity.getSystemService(LauncherApps.class), this.mInfo), i, null, 0, 0, 0);
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    IntentSender sender = activity.getSystemService(LauncherApps.class).getShortcutConfigActivityIntent(this.mInfo);
+                    if (sender == null) return false;
+                    activity.startIntentSenderForResult(sender, i, null, 0, 0, 0);
+                    return true;
                 }
-                return true;
+                return false;
             } catch (Throwable e) {
                 Log.e(ShortcutConfigActivityInfo.TAG, "Error calling new API", e);
                 return false;

@@ -15,6 +15,10 @@ class AdaptiveIconProvider {
         const val TAG = "AdaptiveIconProvider"
 
         fun getDrawableForDensity(res: Resources, id: Int, density: Int, shapeInfo: IconShapeOverride.ShapeInfo): Drawable {
+            // Hidden AssetManager APIs are not reliable when targeting recent Android releases.
+            if (android.os.Build.VERSION.SDK_INT >= 28) {
+                return res.getDrawableForDensity(id, density) ?: throw Resources.NotFoundException("Icon $id")
+            }
             var drawable: Drawable? = null
             if (shapeInfo.useRoundIcon && !Utilities.ATLEAST_OREO) {
                 // Backport for < O

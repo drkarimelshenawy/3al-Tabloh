@@ -19,6 +19,16 @@ allprojects {
         google()
         mavenCentral()
         maven { url 'https://jitpack.io' }
+        // Transitional archive for original versions missing from Maven Central.
+        maven {
+            url 'https://maven.aliyun.com/repository/jcenter'
+            content {
+                includeModule('com.pavelsikun', 'vintage-chroma')
+                includeModule('me.jfenn', 'attribouter')
+                includeModule('com.github.florent37', 'fiftyshadesof')
+                includeModule('com.google.android', 'flexbox')
+            }
+        }
     }
 }
 

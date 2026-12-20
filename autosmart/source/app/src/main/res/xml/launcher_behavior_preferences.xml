@@ -15,7 +15,7 @@
     <SwitchPreference
         android:key="pref_enableScreenRotation"
         android:title="@string/enable_screen_rotation"
-        android:defaultValue="false"
+        android:defaultValue="true"
         android:disableDependentsState="true"
         android:persistent="true" />
 

@@ -57,8 +57,39 @@ public class ExtractionUtils {
      * Starts the {@link ColorExtractionService} without checking the wallpaper id
      */
     public static void startColorExtractionService(Context context) {
-        if(Utilities.hasStoragePermission(context)) {
-            context.startService(new Intent(context, ColorExtractionService.class));
+        if (android.os.Build.VERSION.SDK_INT >= 29) {
+            Utilities.THREAD_POOL_EXECUTOR.execute(() -> {
+                try {
+                    WallpaperManager manager = WallpaperManager.getInstance(context);
+                    android.app.WallpaperColors colors = manager.getWallpaperColors(WallpaperManager.FLAG_SYSTEM);
+                    ExtractedColors extracted = new ExtractedColors();
+                    if (colors != null) {
+                        android.graphics.Bitmap sample = android.graphics.Bitmap.createBitmap(3, 1, android.graphics.Bitmap.Config.ARGB_8888);
+                        sample.setPixel(0, 0, colors.getPrimaryColor().toArgb());
+                        sample.setPixel(1, 0, colors.getSecondaryColor() == null ? colors.getPrimaryColor().toArgb() : colors.getSecondaryColor().toArgb());
+                        sample.setPixel(2, 0, colors.getTertiaryColor() == null ? colors.getPrimaryColor().toArgb() : colors.getTertiaryColor().toArgb());
+                        Palette palette = Palette.from(sample).generate();
+                        extracted.updatePalette(palette);
+                        extracted.updateHotseatPalette(palette);
+                        extracted.updateStatusBarPalette(palette);
+                        extracted.updateNavigationBarPalette(palette);
+                        sample.recycle();
+                    }
+                    android.os.Bundle extras = new android.os.Bundle();
+                    extras.putInt(ch.deletescape.lawnchair.LauncherSettings.Settings.EXTRA_WALLPAPER_ID, getWallpaperId(manager));
+                    extras.putString(ch.deletescape.lawnchair.LauncherSettings.Settings.EXTRA_EXTRACTED_COLORS, extracted.encodeAsString());
+                    context.getContentResolver().call(ch.deletescape.lawnchair.LauncherSettings.Settings.CONTENT_URI,
+                            ch.deletescape.lawnchair.LauncherSettings.Settings.METHOD_SET_EXTRACTED_COLORS_AND_WALLPAPER_ID, null, extras);
+                } catch (RuntimeException e) {
+                    android.util.Log.w("AutoSmart", "Wallpaper colors unavailable", e);
+                }
+            });
+        } else if (Utilities.hasStoragePermission(context)) {
+            try {
+                context.startService(new Intent(context, ColorExtractionService.class));
+            } catch (IllegalStateException | SecurityException e) {
+                android.util.Log.w("AutoSmart", "Wallpaper extraction deferred", e);
+            }
         }
     }
 

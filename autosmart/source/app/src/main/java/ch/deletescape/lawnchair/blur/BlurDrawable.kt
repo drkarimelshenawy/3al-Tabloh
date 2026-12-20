@@ -115,7 +115,7 @@ class BlurDrawable internal constructor(private val mProvider: BlurWallpaperProv
 
                 val startTime = System.currentTimeMillis()
 
-                mBlurredView!!.draw(mBlurringCanvas)
+                mBlurredView!!.draw(requireNotNull(mBlurringCanvas))
                 mBlurringCanvas!!.drawColor(mProvider.tintColor)
                 if (mOverlayColor != 0)
                     mBlurringCanvas!!.drawColor(mOverlayColor)

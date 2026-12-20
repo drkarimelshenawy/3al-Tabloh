@@ -14,7 +14,7 @@ class ApiKeyPreference : EditTextPreference {
     constructor(context: Context, attrs: AttributeSet) : super(context, attrs)
     constructor(context: Context, attrs: AttributeSet, defStyle: Int) : super(context, attrs, defStyle)
 
-    override fun onAttachedToHierarchy(preferenceManager: PreferenceManager?) {
+    override fun onAttachedToHierarchy(preferenceManager: PreferenceManager) {
         super.onAttachedToHierarchy(preferenceManager)
         updateSummary()
     }
@@ -24,8 +24,8 @@ class ApiKeyPreference : EditTextPreference {
     }
 
     private fun updateSummary() {
-        val apiKey = sharedPreferences.getString(PreferenceFlags.KEY_WEATHER_API_KEY, PreferenceFlags.PREF_DEFAULT_WEATHER_API_KEY)
-        if (!TextUtils.isEmpty(apiKey))
+        val apiKey = sharedPreferences?.getString(PreferenceFlags.KEY_WEATHER_API_KEY, PreferenceFlags.PREF_DEFAULT_WEATHER_API_KEY)
+        if (!apiKey.isNullOrEmpty())
             summary = apiKey.replace("[A-Za-z0-9]".toRegex(), "*")
         else
             setSummary(R.string.weather_api_key_not_set)

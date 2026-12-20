@@ -211,6 +211,14 @@ public class SettingsActivity extends AppCompatActivity implements
         public void onCreate(Bundle savedInstanceState) {
             super.onCreate(savedInstanceState);
             if (getContent() == R.xml.launcher_theme_preferences) {
+                if (android.os.Build.VERSION.SDK_INT >= 29) {
+                    androidx.preference.SwitchPreference blur = findPreference("pref_enableBlur");
+                    if (blur != null) {
+                        blur.setChecked(false);
+                        blur.setEnabled(false);
+                        blur.setSummary(R.string.wallpaper_blur_unavailable);
+                    }
+                }
                 Preference prefWeatherEnabled = findPreference(FeatureFlags.KEY_PREF_WEATHER);
                 prefWeatherEnabled.setOnPreferenceChangeListener(this);
                 Preference prefWeatherProvider = findPreference(PreferenceFlags.KEY_WEATHER_PROVIDER);
@@ -324,7 +332,7 @@ public class SettingsActivity extends AppCompatActivity implements
         }
 
         private boolean checkStoragePermission() {
-            return checkPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE);
+            return android.os.Build.VERSION.SDK_INT >= 29 || checkPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE);
         }
 
         private boolean checkPermission(String permission) {

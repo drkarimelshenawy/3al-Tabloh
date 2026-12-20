@@ -256,7 +256,7 @@ class LauncherClientImpl(private val launcher: Launcher, targetPackage: String, 
         }
 
         if (sApplicationConnection == null) {
-            sApplicationConnection = AppServiceConnection(serviceIntent.`package`)
+            sApplicationConnection = AppServiceConnection(serviceIntent.`package` ?: return)
 
             if (!connectSafely(launcher.applicationContext, sApplicationConnection!!, Context.BIND_WAIVE_PRIORITY)) {
                 sApplicationConnection = null

@@ -497,4 +497,6 @@
   <string name="about_bio_chris">المبدع، المؤثر منشئ المحتوى. مدير العلاقات العامة والإعلام الاجتماعي.</string>
   <string name="about_bio_msfjarvis">المطور الأساسي في halogenOS و مطور التطبيق في substratum.</string>
   <!-- DT2S -->
+  <string name="wallpaper_blur_unavailable">لا يتيح إصدار أندرويد الحالي قراءة صورة خلفية النظام مباشرة.</string>
+  <string name="wallpaper_backup_unavailable">نسخ صورة خلفية النظام غير متاح في إصدار أندرويد الحالي</string>
 </resources>

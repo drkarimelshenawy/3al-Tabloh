@@ -28,7 +28,7 @@ open class LawnchairBackup(val context: Context, val uri: Uri?) {
 
     protected open fun readMeta(): Meta? {
         try {
-            val pfd = context.contentResolver.openFileDescriptor(uri, "r")
+            val pfd = requireNotNull(context.contentResolver.openFileDescriptor(requireNotNull(uri), "r"))
             val inStream = FileInputStream(pfd.fileDescriptor)
             val zipIs = ZipInputStream(inStream)
             var entry: ZipEntry?
@@ -62,7 +62,7 @@ open class LawnchairBackup(val context: Context, val uri: Uri?) {
             val dir = contextWrapper.cacheDir.parent
             val settingsFile = File(dir, "shared_prefs/" + LauncherFiles.SHARED_PREFERENCES_KEY + ".xml")
 
-            val pfd = context.contentResolver.openFileDescriptor(uri, "r")
+            val pfd = requireNotNull(context.contentResolver.openFileDescriptor(requireNotNull(uri), "r"))
             val inStream = FileInputStream(pfd.fileDescriptor)
             val zipIs = ZipInputStream(inStream)
             val data = ByteArray(BUFFER)
@@ -116,10 +116,10 @@ open class LawnchairBackup(val context: Context, val uri: Uri?) {
 
         override fun readMeta(): Meta? {
             var contents = 0
-            if (DumbImportExportTask.getDbBackupFile().exists()) {
+            if (DumbImportExportTask.getDbBackupFile(context).exists()) {
                 contents = contents or LawnchairBackup.INCLUDE_HOMESCREEN
             }
-            if (DumbImportExportTask.getSettingsBackupFile().exists()) {
+            if (DumbImportExportTask.getSettingsBackupFile(context).exists()) {
                 contents = contents or LawnchairBackup.INCLUDE_SETTINGS
             }
             return Meta(context.getString(R.string.legacy_backup), contents, getTimestamp())
@@ -128,13 +128,13 @@ open class LawnchairBackup(val context: Context, val uri: Uri?) {
         override fun restore(contents: Int): Boolean {
             if (contents and LawnchairBackup.INCLUDE_HOMESCREEN != 0) {
                 val file = context.getDatabasePath(LauncherFiles.LAUNCHER_DB)
-                val backup = DumbImportExportTask.getDbBackupFile()
+                val backup = DumbImportExportTask.getDbBackupFile(context)
                 if (!restoreFile(backup, file)) return false
             }
             if (contents and LawnchairBackup.INCLUDE_SETTINGS != 0) {
                 val dir = context.cacheDir.parent
                 val file = File(dir, "shared_prefs/" + LauncherFiles.SHARED_PREFERENCES_KEY + ".xml")
-                val backup = DumbImportExportTask.getSettingsBackupFile()
+                val backup = DumbImportExportTask.getSettingsBackupFile(context)
                 if (!restoreFile(backup, file)) return false
             }
             return true
@@ -226,8 +226,9 @@ open class LawnchairBackup(val context: Context, val uri: Uri?) {
 
         const val WALLPAPER_FILE_NAME = "wallpaper.png"
 
-        fun getFolder(): File {
-            val folder = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS), "Lawnchair/backup")
+        fun getFolder(context: Context): File {
+            val folder = if (android.os.Build.VERSION.SDK_INT >= 29) File(context.filesDir, "backups")
+            else File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS), "Lawnchair/backup")
             Log.d(TAG, "path: $folder")
             if (!folder.exists()) {
                 folder.mkdirs()
@@ -236,7 +237,7 @@ open class LawnchairBackup(val context: Context, val uri: Uri?) {
         }
 
         fun listLocalBackups(context: Context): List<LawnchairBackup> {
-            val backupList = getFolder().listFiles { file -> file.extension == EXTENSION }
+            val backupList = getFolder(context).listFiles { file -> file.extension == EXTENSION }
                     ?.sortedByDescending { it.lastModified() }
                     ?.map { FileProvider.getUriForFile(context, "${BuildConfig.APPLICATION_ID}.provider", it) }
                     ?.map { LawnchairBackup.fromUri(context, it) }
@@ -273,7 +274,10 @@ open class LawnchairBackup(val context: Context, val uri: Uri?) {
             }
 
             prepareConfig(context)
-            val pfd = context.contentResolver.openFileDescriptor(location, "w")
+            val pfd = context.contentResolver.openFileDescriptor(location, "w") ?: run {
+                cleanupConfig(context)
+                return false
+            }
             val outStream = FileOutputStream(pfd.fileDescriptor)
             val out = ZipOutputStream(BufferedOutputStream(outStream))
             val data = ByteArray(BUFFER)
@@ -282,7 +286,7 @@ open class LawnchairBackup(val context: Context, val uri: Uri?) {
                 val metaEntry = ZipEntry(Meta.FILE_NAME)
                 out.putNextEntry(metaEntry)
                 out.write(getMeta(name, contents).toString().toByteArray())
-                if (contents and INCLUDE_WALLPAPER != 0) {
+                if (contents and INCLUDE_WALLPAPER != 0 && android.os.Build.VERSION.SDK_INT < 29) {
                     val wallpaperManager = WallpaperManager.getInstance(context)
                     val wallpaperDrawable = wallpaperManager.drawable
                     val wallpaperBitmap = Utilities.drawableToBitmap(wallpaperDrawable)

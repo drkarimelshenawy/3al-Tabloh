@@ -165,7 +165,7 @@ public class LauncherIcons {
             } else {
                 drawable.setBounds(i2, i3, intrinsicHeight + i2, intrinsicWidth + i3);
             }
-            canvas.save(Canvas.MATRIX_SAVE_FLAG);
+            canvas.save();
             canvas.scale(f, f, (float) (i / 2), (float) (i / 2));
             drawable.draw(canvas);
             canvas.restore();

@@ -40,12 +40,12 @@ class ClockIconDrawable(val context: Context, val adaptive: Boolean) : Drawable(
     override fun draw(canvas: Canvas) {
         updateLayers()
         if (!adaptive)
-            canvas.drawBitmap(background, 0f, 0f, paint)
+            background?.let { canvas.drawBitmap(it, 0f, 0f, paint) }
         originalIcon.draw(canvas)
         nextFrame()
     }
 
-    override fun onBoundsChange(bounds: Rect?) {
+    override fun onBoundsChange(bounds: Rect) {
         updateBounds()
     }
 
@@ -191,15 +191,15 @@ class ClockIconDrawable(val context: Context, val adaptive: Boolean) : Drawable(
             return bitmap?.height ?: 0
         }
 
-        override fun unscheduleDrawable(p0: Drawable?, p1: Runnable?) {
+        override fun unscheduleDrawable(p0: Drawable, p1: Runnable) {
             unscheduleSelf(p1)
         }
 
-        override fun invalidateDrawable(p0: Drawable?) {
+        override fun invalidateDrawable(p0: Drawable) {
             invalidateSelf()
         }
 
-        override fun scheduleDrawable(p0: Drawable?, p1: Runnable?, p2: Long) {
+        override fun scheduleDrawable(p0: Drawable, p1: Runnable, p2: Long) {
             scheduleSelf(p1, p2)
         }
     }

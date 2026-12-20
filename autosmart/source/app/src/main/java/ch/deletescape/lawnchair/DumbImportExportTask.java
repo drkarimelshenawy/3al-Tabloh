@@ -18,43 +18,43 @@ public class DumbImportExportTask {
     public static void exportDB(Activity activity) {
         ContextWrapper contextWrapper = new ContextWrapper(activity);
         File db = contextWrapper.getDatabasePath(LauncherFiles.LAUNCHER_DB);
-        File backup = getDbBackupFile();
+        File backup = getDbBackupFile(activity);
         exportFile(db, backup, activity);
     }
 
     public static void importDB(Activity activity) {
         ContextWrapper contextWrapper = new ContextWrapper(activity);
         File db = contextWrapper.getDatabasePath(LauncherFiles.LAUNCHER_DB);
-        File backup = getDbBackupFile();
+        File backup = getDbBackupFile(activity);
         importFile(db, backup, activity);
     }
 
     public static void exportPrefs(Activity activity) {
         String dir = new ContextWrapper(activity).getCacheDir().getParent();
         File prefs = new File(dir, "shared_prefs/" + LauncherFiles.SHARED_PREFERENCES_KEY + ".xml");
-        File backup = getSettingsBackupFile();
+        File backup = getSettingsBackupFile(activity);
         exportFile(prefs, backup, activity);
     }
 
     @NonNull
-    public static File getDbBackupFile() {
-        return new File(getFolder(), LauncherFiles.LAUNCHER_DB);
+    public static File getDbBackupFile(android.content.Context context) {
+        return new File(getFolder(context), LauncherFiles.LAUNCHER_DB);
     }
 
     @NonNull
-    public static File getSettingsBackupFile() {
-        return new File(getFolder(), LauncherFiles.OLD_SHARED_PREFERENCES_KEY + ".xml");
+    public static File getSettingsBackupFile(android.content.Context context) {
+        return new File(getFolder(context), LauncherFiles.OLD_SHARED_PREFERENCES_KEY + ".xml");
     }
 
     public static void importPrefs(Activity activity) {
         String dir = new ContextWrapper(activity).getCacheDir().getParent();
         File prefs = new File(dir, "shared_prefs/" + LauncherFiles.SHARED_PREFERENCES_KEY + ".xml");
-        File backup = getSettingsBackupFile();
+        File backup = getSettingsBackupFile(activity);
         importFile(prefs, backup, activity);
     }
 
     private static void exportFile(File file, File backup, Activity activity) {
-        if (!isExternalStorageWritable() || !canWriteStorage(activity)) {
+        if (android.os.Build.VERSION.SDK_INT < 29 && (!isExternalStorageWritable() || !canWriteStorage(activity))) {
             Toast.makeText(activity, activity.getString(R.string.imexport_external_storage_unwritable), Toast.LENGTH_LONG).show();
             return;
         }
@@ -75,7 +75,7 @@ public class DumbImportExportTask {
     }
 
     private static void importFile(File file, File backup, Activity activity) {
-        if (!isExternalStorageReadable() || !canWriteStorage(activity)) {
+        if (android.os.Build.VERSION.SDK_INT < 29 && (!isExternalStorageReadable() || !canWriteStorage(activity))) {
             Toast.makeText(activity, activity.getString(R.string.imexport_external_storage_unreadable), Toast.LENGTH_LONG).show();
             return;
         }
@@ -101,7 +101,8 @@ public class DumbImportExportTask {
     }
 
     @NonNull
-    private static File getFolder() {
+    private static File getFolder(android.content.Context context) {
+        if (android.os.Build.VERSION.SDK_INT >= 29) return ch.deletescape.lawnchair.backup.LawnchairBackup.Companion.getFolder(context);
         File folder = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS), "Lawnchair/backup");
         if (!folder.exists()) {
             folder.mkdirs();

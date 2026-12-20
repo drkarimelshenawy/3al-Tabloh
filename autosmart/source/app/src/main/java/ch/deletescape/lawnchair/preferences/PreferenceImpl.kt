@@ -165,7 +165,7 @@ open class PreferenceImpl(context: Context) : IPreferenceProvider {
     override var hiddenAppsSet: Set<String>
         get() {
             // We need to copy the set, as SharedPreferences doesn't return a copy of the Set object
-            return HashSet<String>(sharedPrefs.getStringSet(PreferenceFlags.KEY_HIDDEN_APPS_SET, HashSet<String>()))
+            return HashSet<String>(sharedPrefs.getStringSet(PreferenceFlags.KEY_HIDDEN_APPS_SET, HashSet<String>()) ?: emptySet())
         }
         set(value) {
             sharedPrefs.edit().putStringSet(PreferenceFlags.KEY_HIDDEN_APPS_SET, value).apply()
@@ -174,7 +174,7 @@ open class PreferenceImpl(context: Context) : IPreferenceProvider {
     override var shortcutBlacklist: Set<String>
         get() {
             // We need to copy the set, as SharedPreferences doesn't return a copy of the Set object
-            return HashSet<String>(sharedPrefs.getStringSet(PreferenceFlags.KEY_SHORTCUT_BLACKLIST, HashSet<String>()))
+            return HashSet<String>(sharedPrefs.getStringSet(PreferenceFlags.KEY_SHORTCUT_BLACKLIST, HashSet<String>()) ?: emptySet())
         }
         set(value) {
             sharedPrefs.edit().putStringSet(PreferenceFlags.KEY_SHORTCUT_BLACKLIST, value).apply()
@@ -237,7 +237,7 @@ open class PreferenceImpl(context: Context) : IPreferenceProvider {
     override val homeOpensDrawer by BooleanPref(FeatureFlags.KEY_HOME_OPENS_DRAWER, true)
     override val usePixelIcons by BooleanPref(FeatureFlags.KEY_PREF_PIXEL_STYLE_ICONS, true)
     override val autoAddShortcuts by BooleanPref(FeatureFlags.KEY_PREF_AUTO_ADD_SHORTCUTS, true)
-    override val enableScreenRotation by BooleanPref(FeatureFlags.KEY_PREF_ENABLE_SCREEN_ROTATION, false)
+    override val enableScreenRotation by BooleanPref(FeatureFlags.KEY_PREF_ENABLE_SCREEN_ROTATION, true)
     override val hideAppLabels by BooleanPref(FeatureFlags.KEY_PREF_HIDE_APP_LABELS, false)
     override val hideAllAppsAppLabels by BooleanPref(PreferenceFlags.KEY_PREF_HIDE_ALL_APPS_APP_LABELS, false)
     override val allowFullWidthWidgets by BooleanPref(FeatureFlags.KEY_PREF_FULL_WIDTH_WIDGETS, false)
@@ -292,7 +292,7 @@ open class PreferenceImpl(context: Context) : IPreferenceProvider {
     }
 
     private fun getString(pref: String, default: String): String {
-        return sharedPrefs.getString(pref, default)
+        return sharedPrefs.getString(pref, default) ?: default
     }
 
     private fun setInt(pref: String, value: Int, commit: Boolean) {
@@ -364,7 +364,7 @@ open class PreferenceImpl(context: Context) : IPreferenceProvider {
 
     private inner open class StringPref(key: String? = null, defaultValue: String = "") :
             PrefDelegate<String>(key, defaultValue) {
-        override fun getValue(thisRef: Any?, property: KProperty<*>): String = sharedPrefs.getString(key ?: property.name, defaultValue)
+        override fun getValue(thisRef: Any?, property: KProperty<*>): String = sharedPrefs.getString(key ?: property.name, defaultValue) ?: defaultValue
     }
 
     private inner class MutableStringSetPref(key: String? = null, defaultValue: Set<String>? = null) :

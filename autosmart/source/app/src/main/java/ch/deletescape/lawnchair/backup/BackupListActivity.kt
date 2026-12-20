@@ -66,7 +66,7 @@ class BackupListActivity : BackupBaseActivity(), BackupListAdapter.Callbacks {
     }
 
     private fun loadLocalBackups() {
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_EXTERNAL_STORAGE)
+        if (android.os.Build.VERSION.SDK_INT < 29 && ContextCompat.checkSelfPermission(this, Manifest.permission.READ_EXTERNAL_STORAGE)
                 != PackageManager.PERMISSION_GRANTED) {
             if (ActivityCompat.shouldShowRequestPermissionRationale(this,
                             Manifest.permission.READ_EXTERNAL_STORAGE)) {
@@ -137,6 +137,7 @@ class BackupListActivity : BackupBaseActivity(), BackupListAdapter.Callbacks {
         val shareIntent = Intent(Intent.ACTION_SEND)
         shareIntent.type = LawnchairBackup.MIME_TYPE
         shareIntent.putExtra(Intent.EXTRA_STREAM, adapter[position].uri)
+        shareIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         shareIntent.putExtra(Intent.EXTRA_SUBJECT, shareTitle)
         shareIntent.putExtra(Intent.EXTRA_TEXT, shareText)
         startActivity(Intent.createChooser(shareIntent, shareTitle))
@@ -154,10 +155,10 @@ class BackupListActivity : BackupBaseActivity(), BackupListAdapter.Callbacks {
             }
         } else if (requestCode == 2 && resultCode == Activity.RESULT_OK) {
             if (resultData != null) {
-                val takeFlags = intent.flags and
+                val takeFlags = resultData.flags and
                         (Intent.FLAG_GRANT_READ_URI_PERMISSION or
                                 Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
-                contentResolver.takePersistableUriPermission(resultData.data, takeFlags)
+                contentResolver.takePersistableUriPermission(resultData.data ?: return, takeFlags)
                 openRestore(0)
             }
         } else {

@@ -47,6 +47,7 @@ class IconShapeOverride {
         const val defaultMask = "M50 0C77.6 0 100 22.4 100 50C100 77.6 77.6 100 50 100C22.4 100 0 77.6 0 50C0 22.4 22.4 0 50 0Z"
 
         fun isSupported(context: Context): Boolean {
+            if (Build.VERSION.SDK_INT >= 28) return false
             if (Utilities.ATLEAST_NOUGAT && prefs(context).backportAdaptiveIcons) {
                 return true
             }

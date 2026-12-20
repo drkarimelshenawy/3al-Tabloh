@@ -372,7 +372,7 @@ public class Launcher extends Activity
         FeatureFlags.INSTANCE.loadThemePreference(this);
         Utilities.setupPirateLocale(this);
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1 && !Utilities.hasStoragePermission(this)) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1 && Build.VERSION.SDK_INT < 29 && !Utilities.hasStoragePermission(this)) {
             Utilities.requestStoragePermission(this);
         }
 
@@ -439,7 +439,7 @@ public class Launcher extends Activity
         Selection.setSelection(mDefaultKeySsb, 0);
 
         IntentFilter filter = new IntentFilter(ACTION_APPWIDGET_HOST_RESET);
-        registerReceiver(mUiBroadcastReceiver, filter);
+        androidx.core.content.ContextCompat.registerReceiver(this, mUiBroadcastReceiver, filter, androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED);
 
         Utilities.showOutdatedLawnfeedPopup(this);
         mLauncherTab = new LauncherTab(this);

@@ -30,7 +30,7 @@ class CustomLocationPreference : EditTextPreference {
     constructor(context: Context, attrs: AttributeSet) : super(context, attrs)
     constructor(context: Context, attrs: AttributeSet, defStyle: Int) : super(context, attrs, defStyle)
 
-    override fun onAttachedToHierarchy(preferenceManager: PreferenceManager?) {
+    override fun onAttachedToHierarchy(preferenceManager: PreferenceManager) {
         super.onAttachedToHierarchy(preferenceManager)
         updateSummary()
     }
@@ -40,7 +40,7 @@ class CustomLocationPreference : EditTextPreference {
     }
 
     private fun updateSummary() {
-        val city = sharedPreferences.getString(PreferenceFlags.KEY_WEATHER_CITY, PreferenceFlags.PREF_WEATHER_DEFAULT_CITY)
+        val city = sharedPreferences?.getString(PreferenceFlags.KEY_WEATHER_CITY, PreferenceFlags.PREF_WEATHER_DEFAULT_CITY)
         summary = if (!TextUtils.isEmpty(city)) city else context.getString(R.string.pref_weather_city_summary)
     }
 

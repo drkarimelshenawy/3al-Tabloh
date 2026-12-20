@@ -57,6 +57,11 @@ class NewBackupActivity : BackupBaseActivity() {
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
 
         backupName.setText(getTimestamp())
+        if (android.os.Build.VERSION.SDK_INT >= 29) {
+            backupWallpaper.isChecked = false
+            backupWallpaper.isEnabled = false
+            backupWallpaper.text = getString(R.string.wallpaper_backup_unavailable)
+        }
 
         startButton.setOnClickListener {
             onStartBackup()
@@ -64,7 +69,7 @@ class NewBackupActivity : BackupBaseActivity() {
     }
 
     private fun onStartBackup() {
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE)
+        if (android.os.Build.VERSION.SDK_INT < 29 && ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE)
                 != PackageManager.PERMISSION_GRANTED) {
             if (ActivityCompat.shouldShowRequestPermissionRationale(this,
                             Manifest.permission.WRITE_EXTERNAL_STORAGE)) {
@@ -77,9 +82,9 @@ class NewBackupActivity : BackupBaseActivity() {
         } else {
             val error = validateOptions()
             if (error == 0) {
-                val fileName = "${backupName.text}.${LawnchairBackup.EXTENSION}"
+                val fileName = "${backupName.text.toString().replace(Regex("[/\\\\:]"), "_")}.${LawnchairBackup.EXTENSION}"
                 if (backupLocationDevice.isChecked) {
-                    backupUri = Uri.fromFile(File(LawnchairBackup.getFolder(), fileName))
+                    backupUri = Uri.fromFile(File(LawnchairBackup.getFolder(this), fileName))
                     startBackup()
                 } else {
                     val intent = Intent(Intent.ACTION_CREATE_DOCUMENT)
@@ -133,10 +138,10 @@ class NewBackupActivity : BackupBaseActivity() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, resultData: Intent?) {
         if (requestCode == 1 && resultCode == Activity.RESULT_OK) {
             if (resultData != null) {
-                val takeFlags = intent.flags and
+                val takeFlags = resultData.flags and
                         (Intent.FLAG_GRANT_READ_URI_PERMISSION or
                                 Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
-                contentResolver.takePersistableUriPermission(resultData.data, takeFlags)
+                contentResolver.takePersistableUriPermission(resultData.data ?: return, takeFlags)
                 backupUri = resultData.data
                 startBackup()
             }

@@ -58,7 +58,7 @@ public class BadgeRenderer {
         if (badgeInfo != null) {
             badgeInfo.getNotificationIconForBadge(mContext, iconPalette.backgroundColor, mSize, iconDrawer.mPadding);
         }
-        canvas.save(Canvas.MATRIX_SAVE_FLAG);
+        canvas.save();
         f *= 0.6f;
         canvas.translate((float) ((rect.right - (mSize / 2)) + Math.min(mOffset, point.x)), (float) ((rect.top + (mSize / 2)) - Math.min(mOffset, point.y)));
         canvas.scale(f, f);

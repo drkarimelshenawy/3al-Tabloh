@@ -7,7 +7,7 @@ import android.util.AttributeSet
 import ch.deletescape.lawnchair.R
 import ch.deletescape.lawnchair.Utilities
 
-class BitSetPreference(context: Context?, attrs: AttributeSet?) :
+class BitSetPreference(context: Context, attrs: AttributeSet?) :
         MultiSelectListPreference(context, attrs) {
 
     val prefs = Utilities.getPrefs(context)

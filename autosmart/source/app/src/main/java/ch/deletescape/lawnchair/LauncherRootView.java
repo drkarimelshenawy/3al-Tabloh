@@ -42,6 +42,17 @@ public class LauncherRootView extends InsettableFrameLayout {
         super.onFinishInflate();
     }
 
+    @Override
+    public android.view.WindowInsets onApplyWindowInsets(android.view.WindowInsets insets) {
+        if (Build.VERSION.SDK_INT >= 30) {
+            android.graphics.Insets bars = insets.getInsets(
+                    android.view.WindowInsets.Type.systemBars() | android.view.WindowInsets.Type.displayCutout());
+            fitSystemWindows(new Rect(bars.left, bars.top, bars.right, bars.bottom));
+            return android.view.WindowInsets.CONSUMED;
+        }
+        return super.onApplyWindowInsets(insets);
+    }
+
     @TargetApi(Build.VERSION_CODES.M)
     @Override
     protected boolean fitSystemWindows(Rect insets) {
@@ -53,12 +64,14 @@ public class LauncherRootView extends InsettableFrameLayout {
         mLeftInsetBarWidth = insets.left;
         setInsets(mDrawSideInsetBar ? new Rect(0, insets.top, 0, insets.bottom) : insets);
 
-        if (mAlignedView != null && mDrawSideInsetBar) {
+        if (mAlignedView != null) {
             // Apply margins on aligned view to handle left/right insets.
             MarginLayoutParams lp = (MarginLayoutParams) mAlignedView.getLayoutParams();
-            if (lp.leftMargin != insets.left || lp.rightMargin != insets.right) {
-                lp.leftMargin = insets.left;
-                lp.rightMargin = insets.right;
+            int left = mDrawSideInsetBar ? insets.left : 0;
+            int right = mDrawSideInsetBar ? insets.right : 0;
+            if (lp.leftMargin != left || lp.rightMargin != right) {
+                lp.leftMargin = left;
+                lp.rightMargin = right;
                 mAlignedView.setLayoutParams(lp);
             }
         }

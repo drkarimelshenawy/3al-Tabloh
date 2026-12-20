@@ -16,7 +16,7 @@ class WindowLayoutParams private constructor() : Parcelable {
     }
 
     fun readFromParcel(parcel: Parcel) {
-        layoutParams = parcel.readParcelable(WindowManager.LayoutParams::class.java.classLoader)
+        layoutParams = requireNotNull(parcel.readParcelable<WindowManager.LayoutParams>(WindowManager.LayoutParams::class.java.classLoader))
     }
 
     override fun writeToParcel(parcel: Parcel, flags: Int) {
