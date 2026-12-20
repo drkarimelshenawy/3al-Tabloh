@@ -61,6 +61,10 @@ public final class CarEditionLayout {
                 .getLong(landscape?"landscape":"portrait", -1);
     }
 
+    public static boolean isDashboardScreen(Context context,long screen) {
+        return screen>=0&&(screen==homeScreen(context,false)||screen==homeScreen(context,true));
+    }
+
     public static long currentHomeScreen(Context context) {
         return homeScreen(context, context.getResources().getConfiguration().orientation
                 == android.content.res.Configuration.ORIENTATION_LANDSCAPE);
@@ -113,28 +117,37 @@ public final class CarEditionLayout {
         }
     }
 
-    static void ensure(Context context, LauncherProvider.DatabaseHelper helper, boolean fresh) {
+    static boolean ensure(Context context, LauncherProvider.DatabaseHelper helper, boolean fresh) {
         SharedPreferences prefs=context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-        if (!fresh && prefs.getBoolean("installed",false)) {
-            moveLegacyIcons(context,helper,prefs);
-            return;
-        }
         SQLiteDatabase db=helper.getWritableDatabase();
-        long port=-1,land=-1;
+        if(prefs.getBoolean("installed",false)
+                && hasScreen(db,homeScreen(context,false)) && hasScreen(db,homeScreen(context,true))) {
+            if(!fresh)moveLegacyIcons(context,helper,prefs);
+            return true;
+        }
+        long port=homeScreen(context,false),land=homeScreen(context,true);
         db.beginTransaction();
         try {
             int rank=nextScreenRank(db);
-            port=addPage(context,helper,db,rank,false);
-            land=addPage(context,helper,db,rank+1,true);
+            if(!hasScreen(db,port))port=addPage(context,helper,db,rank++,false);
+            if(!hasScreen(db,land)||port==land)land=addPage(context,helper,db,rank,true);
             db.setTransactionSuccessful();
         } catch(RuntimeException e) {
             Log.e("AutoSmartCar","Could not seed Car Edition pages",e);
-            return;
+            return false;
         } finally {
             db.endTransaction();
         }
-        prefs.edit().putLong("portrait",port).putLong("landscape",land)
+        return prefs.edit().putLong("portrait",port).putLong("landscape",land)
                 .putBoolean("installed",true).putBoolean("cleanDashboardV1",true).commit();
+    }
+
+    private static boolean hasScreen(SQLiteDatabase db,long screen) {
+        if(screen<0)return false;
+        try(Cursor c=db.query(WorkspaceScreens.TABLE_NAME,new String[]{WorkspaceScreens._ID},
+                WorkspaceScreens._ID+"=?",new String[]{Long.toString(screen)},null,null,null,"1")) {
+            return c.moveToFirst();
+        }
     }
 
     private static long insertScreen(LauncherProvider.DatabaseHelper helper, SQLiteDatabase db,int rank) {

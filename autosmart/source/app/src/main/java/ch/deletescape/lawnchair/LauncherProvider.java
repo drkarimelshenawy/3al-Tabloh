@@ -466,36 +466,12 @@ public class LauncherProvider extends ContentProvider {
      */
     synchronized private void loadDefaultFavoritesIfNecessary() {
         IPreferenceProvider sp = Utilities.getPrefs(getContext());
-
         boolean fresh = sp.getEmptyDatabaseCreated();
-        if (fresh) {
-            Log.d(TAG, "loading default workspace");
-
-            AppWidgetHost widgetHost = new AppWidgetHost(getContext(), Launcher.APPWIDGET_HOST_ID);
-            AutoInstallsLayout loader = createWorkspaceLoaderFromAppRestriction(widgetHost);
-            if (loader == null) {
-                loader = AutoInstallsLayout.get(getContext(), widgetHost, mOpenHelper);
-            }
-
-            final boolean usingExternallyProvidedLayout = loader != null;
-            if (loader == null) {
-                loader = getDefaultLayoutParser(widgetHost);
-            }
-
-            // There might be some partially restored DB items, due to buggy restore logic in
-            // previous versions of launcher.
-            createEmptyDB();
-            // Populate favorites table with initial favorites
-            if ((mOpenHelper.loadFavorites(mOpenHelper.getWritableDatabase(), loader) <= 0)
-                    && usingExternallyProvidedLayout) {
-                // Unable to load external layout. Cleanup and load the internal layout.
-                createEmptyDB();
-                mOpenHelper.loadFavorites(mOpenHelper.getWritableDatabase(),
-                        getDefaultLayoutParser(widgetHost));
-            }
+        // AutoSmart is the default workspace, not a page layered over Lawnchair's defaults.
+        // Keep any rows already present (also on a restored install).
+        if (CarEditionLayout.ensure(getContext(), mOpenHelper, fresh) && fresh) {
             clearFlagEmptyDbCreated();
         }
-        CarEditionLayout.ensure(getContext(), mOpenHelper, fresh);
     }
 
     /**

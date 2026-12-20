@@ -179,3 +179,16 @@ assert "car_themes" in (res/"xml/launcher_preferences.xml").read_text()
 assert "CarDisplayPolicy.safeSides" in root_view and "setInsets(safe)" in root_view
 assert "mInsets.left" in (java/"PagedView.java").read_text()
 print("PASS: theme settings are reachable, status bar mode applies, and camera margins reposition content only.")
+
+provider=(java/"LauncherProvider.java").read_text()
+fresh=provider.split("synchronized private void loadDefaultFavoritesIfNecessary()",1)[1].split("/**",1)[0]
+assert "CarEditionLayout.ensure(getContext(), mOpenHelper, fresh)" in fresh
+assert "createEmptyDB()" not in fresh and "loadFavorites" not in fresh and "getDefaultLayoutParser" not in fresh
+assert "carOnlyFirstFrame" in bind and "lazyPageViews::add" in bind
+assert "callbacks.deferSecondaryWorkspaceViews(lazyPageViews)" in bind
+workspace=(java/"Workspace.java").read_text()
+assert "bindAndInitFirstWorkspaceScreen" not in workspace+launcher
+assert "isWorkspaceLoading() || mLauncher.hasDeferredWorkspaceViews()" in workspace
+assert "mCarSecondaryViews.clear()" in launcher and "mLauncher.bindDeferredWorkspaceViews()" in workspace
+assert manifest.find("application").get(a+"icon")=="@drawable/autosmart_header_brand"
+print("PASS: fresh Car Edition seed, no stock startup page, async model kept, secondary views lazy.")

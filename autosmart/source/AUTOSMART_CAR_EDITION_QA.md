@@ -130,3 +130,23 @@ Run `CarDisplayPolicyTest` and the resource checks. Device acceptance must
 include a simulated display cutout on each side, status bar shown/hidden,
 landscape manual margin and return to portrait, and typing into the app drawer
 to check the IME still receives its own insets.
+
+### Cold launch starts in Car Edition
+
+First install no longer imports Lawnchair's default favorites or a stock page;
+it seeds Car Edition directly and uses the AutoSmart brand for the Android
+launch icon. For an upgrade, user rows and screen IDs are preserved. The loader
+keeps metadata needed for correct placement and backups, but does not inflate
+old page widgets, stock search or hotseat views at first launch. The selected
+orientation is the only dashboard with views attached on first draw. Secondary
+views attach once on deliberate workspace navigation or edit (swipe, overview
+or drag); until then empty shells must not be stripped from the database.
+A legacy search row is added only when that actual old page is used.
+
+Run `CarWorkspaceViewQueueTest`, `CarEditionPagePolicyTest` and the Python
+checks. Device validation: fresh install starts with Car Edition, upgrade a
+fixture with a legacy folder/shortcut/widget, record cold startup in both
+orientations, and verify the old content is present after intentional paging.
+Rebind, remove an app, add a widget, swipe and drag across pages, and verify no
+duplicates or data loss. Static tests do not establish physical-device startup
+time or delivery of a visual capture.

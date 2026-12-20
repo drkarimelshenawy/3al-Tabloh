@@ -413,6 +413,7 @@ public class Workspace extends PagedView
 
     @Override
     public void onDragStart(DropTarget.DragObject dragObject, DragOptions options) {
+        mLauncher.bindDeferredWorkspaceViews();
         if (ENFORCE_DRAG_EVENT_ORDER) {
             enfoceDragParity("onDragStart", 0, 0);
         }
@@ -580,21 +581,13 @@ public class Workspace extends PagedView
      *
      * @param qsb an exisitng qsb to recycle or null.
      */
-    public void bindAndInitFirstWorkspaceScreen(View qsb) {
-
-        // Add the first page
-        CellLayout firstPage = insertNewWorkspaceScreen(Workspace.FIRST_SCREEN_ID, 0);
-
-        if (!Utilities.getPrefs(getContext()).getShowPixelBar())
-            return;
-
-        // Always add a QSB on the first screen.
-        if (qsb == null) {
-            // In transposed layout, we add the QSB in the Grid. As workspace does not touch the
-            // edges, we do not need a full width QSB.
-            qsb = mLauncher.getLayoutInflater().inflate(R.layout.qsb_blocker_view,
-                    firstPage, false);
-        }
+    void restoreLegacySearchIfPresent() {
+        CellLayout firstPage=mWorkspaceScreens.get(FIRST_SCREEN_ID);
+        if(firstPage==null || CarEditionLayout.isDashboardScreen(getContext(),FIRST_SCREEN_ID)
+                || !Utilities.getPrefs(getContext()).getShowPixelBar()
+                || firstPage.findViewById(getEmbeddedQsbId())!=null)return;
+        // Legacy search is only instantiated after an explicit secondary-page action.
+        View qsb = mLauncher.getLayoutInflater().inflate(R.layout.qsb_blocker_view,firstPage,false);
         mQsbView = qsb;
 
         CellLayout.LayoutParams lp = new CellLayout.LayoutParams(0, 0, firstPage.getCountX(), 1);
@@ -631,18 +624,11 @@ public class Workspace extends PagedView
         // custom content screen
         disableLayoutTransitions();
 
-        // Recycle the QSB widget
-        View qsb = findViewById(getEmbeddedQsbId());
-        if (qsb != null) {
-            ((ViewGroup) qsb.getParent()).removeView(qsb);
-        }
+        mQsbView = null;
         // Remove the pages and clear the screen models
         removeAllViews();
         mScreenOrder.clear();
         mWorkspaceScreens.clear();
-
-        // Ensure that the first page is always present
-        bindAndInitFirstWorkspaceScreen(qsb);
 
         // Re-enable the layout transitions
         enableLayoutTransitions();
@@ -886,8 +872,8 @@ public class Workspace extends PagedView
     }
 
     public void stripEmptyScreens() {
-        if (mLauncher.isWorkspaceLoading()) {
-            // Don't strip empty screens if the workspace is still loading.
+        if (mLauncher.isWorkspaceLoading() || mLauncher.hasDeferredWorkspaceViews()) {
+            // A page with no attached views may still have persisted items in its lazy batch.
             // This is dangerous and can result in data loss.
             return;
         }
@@ -904,7 +890,9 @@ public class Workspace extends PagedView
             long id = mWorkspaceScreens.keyAt(i);
             CellLayout cl = mWorkspaceScreens.valueAt(i);
             // FIRST_SCREEN_ID can never be removed.
-            if ((!Utilities.getPrefs(getContext()).getShowPixelBar() || id != FIRST_SCREEN_ID) && cl.getShortcutsAndWidgets().getChildCount() == 0) {
+            if (!CarEditionLayout.isDashboardScreen(getContext(),id)
+                    && (!Utilities.getPrefs(getContext()).getShowPixelBar() || id != FIRST_SCREEN_ID)
+                    && cl.getShortcutsAndWidgets().getChildCount() == 0) {
                 removeScreens.add(id);
             }
         }
@@ -1157,6 +1145,7 @@ public class Workspace extends PagedView
 
     @Override
     protected void onPageBeginMoving() {
+        mLauncher.bindDeferredWorkspaceViews();
         super.onPageBeginMoving();
 
         if (isHardwareAccelerated()) {
@@ -2021,6 +2010,7 @@ public class Workspace extends PagedView
     }
 
     public void startDrag(CellLayout.CellInfo cellInfo, DragOptions options) {
+        mLauncher.bindDeferredWorkspaceViews();
         View view = cellInfo.cell;
         if (view.isInTouchMode()) {
             this.mDragInfo = cellInfo;

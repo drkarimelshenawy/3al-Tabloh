@@ -226,6 +226,7 @@ public class LauncherModel extends BroadcastReceiver
 
         void bindScreens(ArrayList<Long> orderedScreenIds, long firstScreenId);
         boolean shouldBindCarHomeFirst();
+        void deferSecondaryWorkspaceViews(ArrayList<Runnable> tasks);
 
         void finishFirstPageBind(ViewOnDrawExecutor executor);
 
@@ -1719,7 +1720,8 @@ public class LauncherModel extends BroadcastReceiver
 
             if (!occupied.containsKey(item.screenId)) {
                 GridOccupancy screen = new GridOccupancy(countX + 1, countY + 1);
-                if (item.screenId == Workspace.FIRST_SCREEN_ID) {
+                if (item.screenId == Workspace.FIRST_SCREEN_ID
+                        && !CarEditionLayout.isDashboardScreen(mContext,item.screenId)) {
                     // Mark the first row as occupied (if the feature is enabled)
                     // in order to account for the QSB.
                     screen.markCells(0, 0, countX + 1, 1, Utilities.getPrefs(mContext).getShowPixelBar());
@@ -2614,8 +2616,19 @@ public class LauncherModel extends BroadcastReceiver
             ArrayList<LauncherAppWidgetInfo> currentAppWidgets = new ArrayList<>();
             ArrayList<LauncherAppWidgetInfo> otherAppWidgets = new ArrayList<>();
 
+            final boolean carOnlyFirstFrame=validFirstPage
+                    && currentScreenId==CarEditionLayout.currentHomeScreen(mContext);
             filterCurrentWorkspaceItems(currentScreenId, workspaceItems, currentWorkspaceItems,
                     otherWorkspaceItems);
+            if(carOnlyFirstFrame){
+                // The full database remains available to the model: only view creation is deferred.
+                for(Iterator<ItemInfo> it=currentWorkspaceItems.iterator();it.hasNext();){
+                    ItemInfo item=it.next();
+                    if(item.container==LauncherSettings.Favorites.CONTAINER_HOTSEAT){
+                        otherWorkspaceItems.add(item);it.remove();
+                    }
+                }
+            }
             filterCurrentAppWidgets(currentScreenId, appWidgets, currentAppWidgets,
                     otherAppWidgets);
             sortWorkspaceItemsSpatially(currentWorkspaceItems);
@@ -2659,7 +2672,16 @@ public class LauncherModel extends BroadcastReceiver
                 }
             });
 
-            bindWorkspaceItems(oldCallbacks, otherWorkspaceItems, otherAppWidgets, deferredExecutor);
+            if(carOnlyFirstFrame){
+                final ArrayList<Runnable> lazyPageViews=new ArrayList<>();
+                bindWorkspaceItems(oldCallbacks,otherWorkspaceItems,otherAppWidgets,lazyPageViews::add);
+                mainExecutor.execute(()->{
+                    Callbacks callbacks=tryGetCallbacks(oldCallbacks);
+                    if(callbacks!=null)callbacks.deferSecondaryWorkspaceViews(lazyPageViews);
+                });
+            }else{
+                bindWorkspaceItems(oldCallbacks, otherWorkspaceItems, otherAppWidgets, deferredExecutor);
+            }
 
             // Tell the workspace that we're done binding items
             r = new Runnable() {

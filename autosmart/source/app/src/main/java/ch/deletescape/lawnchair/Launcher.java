@@ -279,6 +279,7 @@ public class Launcher extends Activity
     private ArrayList<Runnable> mBindOnResumeCallbacks = new ArrayList<>();
     private ArrayList<Runnable> mOnResumeCallbacks = new ArrayList<>();
     private ViewOnDrawExecutor mPendingExecutor;
+    private final CarWorkspaceViewQueue mCarSecondaryViews=new CarWorkspaceViewQueue();
 
     private LauncherModel mModel;
     private IconCache mIconCache;
@@ -1196,7 +1197,7 @@ public class Launcher extends Activity
         // Until the workspace is bound, ensure that we keep the wallpaper offset locked to the
         // default state, otherwise we will update to the wrong offsets in RTL
         mWorkspace.lockWallpaperToDefaultPage();
-        mWorkspace.bindAndInitFirstWorkspaceScreen(null /* recycled qsb */);
+        // Wait for the model to supply actual Workspace screens. No stock first page.
         mDragController.addDragListener(mWorkspace);
 
         // Get the search/delete/uninstall bar
@@ -1783,6 +1784,7 @@ public class Launcher extends Activity
 
     @Override
     public void onDestroy() {
+        mCarSecondaryViews.clear();
         super.onDestroy();
 
         // Remove all pending runnables
@@ -3003,6 +3005,7 @@ public class Launcher extends Activity
      * onto one of the overview panel buttons.
      */
     void showOverviewMode(boolean animated, boolean requestButtonFocus) {
+        bindDeferredWorkspaceViews();
         Runnable postAnimRunnable = null;
         if (requestButtonFocus) {
             postAnimRunnable = new Runnable() {
@@ -3274,6 +3277,7 @@ public class Launcher extends Activity
      */
     @Override
     public void clearPendingBinds() {
+        mCarSecondaryViews.clear();
         mBindOnResumeCallbacks.clear();
         if (mPendingExecutor != null) {
             mPendingExecutor.markCompleted();
@@ -3301,20 +3305,28 @@ public class Launcher extends Activity
     }
 
     @Override
+    public void deferSecondaryWorkspaceViews(ArrayList<Runnable> tasks) {
+        mCarSecondaryViews.replace(tasks);
+    }
+
+    boolean hasDeferredWorkspaceViews(){return mCarSecondaryViews.pending();}
+
+    void bindDeferredWorkspaceViews(){
+        if (isWorkspaceLoading() || !mCarSecondaryViews.pending()) return;
+        mWorkspace.restoreLegacySearchIfPresent();
+        mCarSecondaryViews.reveal();
+    }
+
+    @Override
     public void bindScreens(ArrayList<Long> orderedScreenIds, long firstScreenId) {
-        // Make sure the first screen is always at the start.
-        if (Utilities.getPrefs(this).getShowPixelBar() && orderedScreenIds.indexOf(Workspace.FIRST_SCREEN_ID) != 0) {
-            orderedScreenIds.remove(Workspace.FIRST_SCREEN_ID);
-            orderedScreenIds.add(0, Workspace.FIRST_SCREEN_ID);
-            mModel.updateWorkspaceScreenOrder(this, orderedScreenIds);
-        }
-        bindAddScreens(orderedScreenIds);
+        if(orderedScreenIds.isEmpty())mWorkspace.addExtraEmptyScreen();
+        else bindAddScreens(orderedScreenIds);
         int firstPage = mWorkspace.getPageIndexForScreenId(firstScreenId);
         if (firstPage >= 0) {
             mWorkspace.selectPageForBind(firstPage);
             if (firstScreenId == CarEditionLayout.currentHomeScreen(this)) {
                 mCarHomeSelected = true;
-            }
+            }else mWorkspace.restoreLegacySearchIfPresent();
         }
 
         // After we have added all the screens, if the wallpaper was locked to the default state,
@@ -3327,8 +3339,7 @@ public class Launcher extends Activity
         int count = orderedScreenIds.size();
         for (int i = 0; i < count; i++) {
             long screenId = orderedScreenIds.get(i);
-            if (screenId != Workspace.FIRST_SCREEN_ID) {
-                // No need to bind the first screen, as its always bound.
+            if (mWorkspace.getScreenWithId(screenId)==null) {
                 mWorkspace.insertNewWorkspaceScreenBeforeEmptyScreen(screenId);
             }
         }
@@ -4008,7 +4019,8 @@ public class Launcher extends Activity
         }
         if (!packageNames.isEmpty()) {
             ItemInfoMatcher matcher = ItemInfoMatcher.ofPackages(packageNames, user);
-            mWorkspace.removeItemsByMatcher(matcher);
+            bindDeferredWorkspaceViews();
+        mWorkspace.removeItemsByMatcher(matcher);
             mDragController.onAppsRemoved(matcher);
 
         }
