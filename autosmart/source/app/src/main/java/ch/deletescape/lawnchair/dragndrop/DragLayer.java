@@ -171,6 +171,11 @@ public class DragLayer extends InsettableFrameLayout {
     }
 
     public void updateTopShadow() {
+        if (ch.deletescape.lawnchair.CarEditionLayout.isRaml(getContext())) {
+            // The warm backdrop stays behind the first-frame fade on the root view.
+            setBackground(null);
+            return;
+        }
         Drawable backdrop = mCarBackdrop;
         if (mTopShadow != null && Utilities.getPrefs(getContext()).getShowTopShadow()) {
             setBackground(new android.graphics.drawable.LayerDrawable(

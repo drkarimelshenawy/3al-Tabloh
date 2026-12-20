@@ -213,6 +213,24 @@
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/car_widget_shortcut" />
         </receiver>
+        <receiver android:name=".widget.car.CarWidgetProvider$Clock"
+            android:exported="false" android:label="@string/car_raml_clock" android:icon="@drawable/car_icon_apps">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/car_widget_raml_clock" />
+        </receiver>
+
+        <receiver android:name=".widget.car.CarWidgetProvider$Camera"
+            android:exported="false" android:label="@string/car_raml_camera" android:icon="@drawable/car_icon_raml_camera">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/car_widget_shortcut" />
+        </receiver>
+
+        <receiver android:name=".widget.car.CarWidgetProvider$Radio"
+            android:exported="false" android:label="@string/car_raml_radio" android:icon="@drawable/car_icon_raml_radio">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/car_widget_shortcut" />
+        </receiver>
+
         <receiver android:name=".widget.car.CarWidgetProvider$AppShortcut"
             android:exported="false" android:label="@string/car_app_shortcut" android:icon="@drawable/car_icon_car">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>

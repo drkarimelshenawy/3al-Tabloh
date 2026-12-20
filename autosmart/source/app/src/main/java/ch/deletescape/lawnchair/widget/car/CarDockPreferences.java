@@ -50,8 +50,18 @@ final class CarDockPreferences {
         for(int i=0;i<out.length;i++)out[i]=new Slot(i<DEFAULTS.length?DEFAULTS[i]:Destination.APPS,AUTO_ICON,"");
         return new Style(out,SLOT_COUNT,REFERENCE_ICON);
     }
+    static Style defaults(Context c) {
+        if (!ch.deletescape.lawnchair.CarEditionLayout.isRaml(c)) return defaults();
+        Destination[] raml = {Destination.PHONE, Destination.MUSIC, Destination.APPS,
+                Destination.MAPS, Destination.SETTINGS};
+        Slot[] out = new Slot[MAX_SLOTS];
+        for (int i=0;i<out.length;i++) out[i]=new Slot(i<raml.length?raml[i]:Destination.APPS,AUTO_ICON,"");
+        return new Style(out, raml.length, REFERENCE_ICON);
+    }
+
     static Style read(Context c,int id){
-        Slot[] out=defaults().slots;SharedPreferences p=prefs(c);
+        Style defaultStyle=defaults(c);
+        Slot[] out=defaultStyle.slots;SharedPreferences p=prefs(c);
         Destination[] choices=Destination.values();
         for(int i=0;i<out.length;i++){
             String k=id+"."+i;
@@ -61,7 +71,7 @@ final class CarDockPreferences {
             if(icon<0||icon>=Destination.APP.ordinal())icon=AUTO_ICON;
             out[i]=new Slot(choices[target],icon,p.getString(k+".component",""));
         }
-        return new Style(out,p.getInt(id+".count",SLOT_COUNT),p.getInt(id+".iconSize",REFERENCE_ICON));
+        return new Style(out,p.getInt(id+".count",defaultStyle.count),p.getInt(id+".iconSize",REFERENCE_ICON));
     }
     static void save(Context c,int id,Style style){
         SharedPreferences.Editor e=prefs(c).edit()

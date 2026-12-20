@@ -604,4 +604,9 @@
     <string name="car_about_copyright">© 2026 K.A</string>
     <string name="car_about_credits">Open-source credits</string>
     <string name="car_about_edition">Car Edition</string>
+    <string name="car_theme_raml">Raml</string>
+    <string name="car_theme_raml_failed">Could not apply the selected theme</string>
+    <string name="car_raml_clock">Clock</string>
+    <string name="car_raml_camera">Camera</string>
+    <string name="car_raml_radio">Radio</string>
 </resources>

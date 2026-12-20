@@ -519,4 +519,9 @@
     <string name="car_about_copyright">© 2026 K.A</string>
     <string name="car_about_credits">تراخيص المكوّنات مفتوحة المصدر</string>
     <string name="car_about_edition">نسخة السيارة</string>
+    <string name="car_theme_raml">رَمْل</string>
+    <string name="car_theme_raml_failed">ماقدرناش نطبّق الثيم المختار</string>
+    <string name="car_raml_clock">الساعة</string>
+    <string name="car_raml_camera">الكاميرا</string>
+    <string name="car_raml_radio">الراديو</string>
 </resources>

@@ -136,7 +136,7 @@ final class CarDockEditor {
         }
         Button reset=new Button(c);reset.setText(R.string.car_dock_reset);content.addView(reset);
         reset.setOnClickListener(v->{
-            Style defaults=CarDockPreferences.defaults();
+            Style defaults=CarDockPreferences.defaults(c);
             System.arraycopy(defaults.slots,0,draft.slots,0,draft.slots.length);
             draft.count=defaults.count;draft.iconSize=defaults.iconSize;render.run();
         });

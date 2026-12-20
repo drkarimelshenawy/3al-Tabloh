@@ -23,6 +23,7 @@ import ch.deletescape.lawnchair.widget.car.CarDockPreferences.Style;
 /** Artwork and responsive native drawing for each separately editable workspace widget. */
 final class CarWidgetSurface extends View {
     private static final int WHITE=0xffecf6ff, MUTED=0xff9baec3, CYAN=0xff50d3ff, BLUE=0xff38a5ff;
+    private static final int INK=0xff432619, SAND_MUTED=0xff754c35, TERRACOTTA=0xffa34725, CREAM=0xfffdf0dc;
     private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
     private final Map<Integer,Drawable> icons=new HashMap<>();
     private final Map<ComponentName,Drawable> dockAppIcons=new HashMap<>();
@@ -72,6 +73,12 @@ final class CarWidgetSurface extends View {
         super.onDraw(canvas);if(getWidth()<4||getHeight()<4)return;
         scale=Math.min(getWidth(),getHeight())/100f;W=getWidth()/scale;H=getHeight()/scale;
         targets.clear();canvas.save();canvas.scale(scale,scale);
+        if (ch.deletescape.lawnchair.CarEditionLayout.isRaml(getContext())
+                && kind != Kind.MAP && kind != Kind.SPEED) {
+            drawRaml(canvas);
+            canvas.restore();
+            return;
+        }
         boolean portraitHero=kind==Kind.SPEED&&!landscape()&&W>H*1.20f;
         boolean portraitDock=kind==Kind.NAVIGATION&&W>H;
         radius=kind==Kind.HEADER?Math.min(H*.46f,42):Math.min(10,Math.min(W,H)*.15f);
@@ -98,6 +105,7 @@ final class CarWidgetSurface extends View {
                 panelBounds.right,panelBounds.bottom,radius,top,bottom,false);
         switch(kind){
             case HEADER:header(canvas);break;
+            case CLOCK:clock(canvas,WHITE,MUTED);break;
             case SPEED:speed(canvas);break;
             case MAP:map(canvas);break;
             case MEDIA:media(canvas);break;
@@ -111,6 +119,99 @@ final class CarWidgetSurface extends View {
         }
         canvas.restore();
     }
+    private void drawRaml(Canvas c) {
+        if (CarWidgetRegistry.isShortcut(kind)) {
+            shortcut(c);
+            return;
+        }
+        float corner = Math.min(14, Math.min(W,H)*.18f);
+        if (kind == Kind.NAVIGATION) {
+            panel(c, 2, H*.11f, W-2, H*.89f, H*.39f, 0xf85a331f, 0xff361d14, false);
+            nav(c);
+            return;
+        }
+        if (kind != Kind.HEADER) panel(c, 2, 2, W-2, H-2, corner, CREAM, 0xfff0d3ab, false);
+        switch (kind) {
+            case HEADER: {
+                HeaderPreferences.Style st=HeaderPreferences.read(getContext(),id,landscape());
+                boolean right=rtl();
+                float margin=Math.max(3,W*.042f), edge=right?W-margin:margin;
+                Paint.Align align=right?Paint.Align.RIGHT:Paint.Align.LEFT;
+                float logo=st.shows(HeaderPreferences.LOGO)?H*.44f:0;
+                if(logo>0) icon(c,R.drawable.car_icon_car,edge+(right?-1:1)*logo*.55f,H*.48f,logo,TERRACOTTA);
+                text(c,"AutoSmart",edge+(right?-1:1)*logo*1.45f,H*.48f,Math.min(H*.36f,W*.11f),
+                        INK,true,align,W*.46f);
+                text(c,s(R.string.car_theme_raml),edge+(right?-1:1)*logo*1.45f,H*.78f,
+                        Math.min(H*.205f,W*.072f),TERRACOTTA,true,align,W*.42f);
+                float opposite=right?margin:W-margin;
+                if(st.shows(HeaderPreferences.SETTINGS)) actionIcon(c,R.drawable.ic_setting,
+                        opposite+(right?1:-1)*H*.21f,H*.49f,H*.32f,TERRACOTTA,
+                        ()->headerAction(HeaderActionActivity.LAUNCHER_SETTINGS));
+                if(st.shows(HeaderPreferences.CLOCK)) text(c,DateFormat.getTimeInstance(DateFormat.SHORT).format(new Date()),
+                        opposite+(right?1:-1)*H*.7f,H*.57f,Math.min(H*.23f,W*.061f),INK,true,
+                        right?Paint.Align.LEFT:Paint.Align.RIGHT,W*.27f);
+                target(right?W*.5f:0,0,W*.5f,H,this::configureHeader);
+                break;
+            }
+            case CLOCK:
+                clock(c, INK, SAND_MUTED);
+                break;
+            case WEATHER: {
+                final boolean known=data.weatherCode>=0;
+                int weatherIcon=known?(data.weatherCode==0?R.drawable.weather_01:R.drawable.weather_02):R.drawable.car_icon_cloud;
+                float size=Math.min(H*.35f,W*.29f);
+                if(known) artworkIcon(c,weatherIcon,W*.23f,H*.47f,size);
+                else icon(c,weatherIcon,W*.23f,H*.44f,size,TERRACOTTA);
+                text(c,data.temperature.isEmpty()?"—":data.temperature,W*.91f,H*.48f,
+                        Math.min(H*.29f,W*.25f),INK,true,Paint.Align.RIGHT,W*.53f);
+                center(c,data.city.isEmpty()?s(R.string.car_no_weather):data.city,W*.63f,H*.76f,
+                        Math.min(H*.15f,W*.115f),SAND_MUTED,false,W*.66f);
+                target(0,0,W,H,()->ask(s(R.string.car_choose_city),data.city,data::setCity));
+                break;
+            }
+            case MEDIA:
+                ramlMedia(c);
+                break;
+            default:
+                shortcut(c);
+                break;
+        }
+    }
+
+    private void clock(Canvas c, int ink, int secondary) {
+        center(c,DateFormat.getTimeInstance(DateFormat.SHORT).format(new Date()),W*.5f,H*.53f,
+                Math.min(H*.34f,W*.27f),ink,true,W*.90f);
+        center(c,android.text.format.DateFormat.format("EEE, d MMM",new Date()).toString(),W*.5f,H*.77f,
+                Math.min(H*.17f,W*.103f),secondary,false,W*.90f);
+    }
+
+    private void ramlMedia(Canvas c) {
+        boolean wide=W>H*2.4f;
+        float art=Math.min(H*(wide?.66f:.38f),W*.28f),x=W*.065f,y=H*(wide?.15f:.12f);
+        panel(c,x,y,x+art,y+art,7,0xffe6a172,TERRACOTTA,false);
+        if(data.artwork!=null){
+            c.save();Path bounds=new Path();
+            RectF box=new RectF(x,y,x+art,y+art);bounds.addRoundRect(box,7,7,Path.Direction.CW);
+            c.clipPath(bounds);c.drawBitmap(data.artwork,null,box,p);c.restore();
+        } else icon(c,R.drawable.car_icon_music,x+art*.5f,y+art*.5f,art*.46f,CREAM);
+        float tx=x+art+Math.min(8,W*.04f), textRight=W*(wide?.58f:.94f);
+        text(c,data.title.isEmpty()?s(R.string.car_music):data.title,tx,H*(wide?.42f:.27f),
+                Math.min(H*.22f,W*.115f),INK,true,Paint.Align.LEFT,Math.max(2,textRight-tx));
+        text(c,data.artist.isEmpty()?s(R.string.car_no_media):data.artist,tx,H*(wide?.68f:.47f),
+                Math.min(H*.16f,W*.093f),SAND_MUTED,false,Paint.Align.LEFT,Math.max(2,textRight-tx));
+        target(0,0,wide?W*.59f:W,wide?H:H*.53f,()->{
+            if(data.title.isEmpty())open(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
+            else launchMusic();
+        });
+        float cy=H*(wide?.49f:.74f), playX=W*(wide?.79f:.5f);
+        float gap=W*(wide?.125f:.24f), size=Math.min(H*.245f,gap*.55f);
+        actionIcon(c,R.drawable.car_icon_prev,playX-gap,cy,size,INK,()->data.media(KeyEvent.KEYCODE_MEDIA_PREVIOUS));
+        circle(c,playX,cy,size*.88f,TERRACOTTA);
+        actionIcon(c,data.playing?R.drawable.car_icon_pause:R.drawable.car_icon_play,playX,cy,size,CREAM,
+                ()->data.media(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE));
+        actionIcon(c,R.drawable.car_icon_next,playX+gap,cy,size,INK,()->data.media(KeyEvent.KEYCODE_MEDIA_NEXT));
+    }
+
     private void rim(Canvas c, RectF box, float r){
         int hot=kind==Kind.MAP?0xff32d6ff:kind==Kind.MEDIA?0xffba6bbb:0xff49a7dc;
         int cool=kind==Kind.HEADER?0x77305b7a:0xff21405b;
@@ -322,7 +423,7 @@ final class CarWidgetSurface extends View {
         target(0,0,W,H,()->ask(s(R.string.car_choose_city),data.city,data::setCity));
     }
     private int iconFor(Kind k){switch(k){
-        case APPS:return R.drawable.car_icon_apps;case MAPS:return R.drawable.car_icon_nav;case MUSIC:return R.drawable.car_icon_music;case PHONE:return R.drawable.car_icon_phone;case VIDEO:return R.drawable.car_icon_youtube;case SETTINGS:return R.drawable.ic_setting;case ADD:case APP_SHORTCUT:return R.drawable.car_icon_add;default:return R.drawable.car_icon_car;}}
+        case CAMERA:return R.drawable.car_icon_raml_camera;case RADIO:return R.drawable.car_icon_raml_radio;case APPS:return R.drawable.car_icon_apps;case MAPS:return R.drawable.car_icon_nav;case MUSIC:return R.drawable.car_icon_music;case PHONE:return R.drawable.car_icon_phone;case VIDEO:return R.drawable.car_icon_youtube;case SETTINGS:return R.drawable.ic_setting;case ADD:case APP_SHORTCUT:return R.drawable.car_icon_add;default:return R.drawable.car_icon_car;}}
     private int colorFor(Kind k){switch(k){case MUSIC:return 0xffbd88ff;case PHONE:return 0xff52dd93;case VIDEO:return 0xffff6177;case SETTINGS:return 0xffa5bacc;default:return CYAN;}}
     private void artworkIcon(Canvas c,int res,float x,float y,float size){
         Drawable d=icons.get(res);if(d==null){d=getResources().getDrawable(res,getContext().getTheme()).mutate();icons.put(res,d);}
@@ -332,11 +433,31 @@ final class CarWidgetSurface extends View {
         String assigned=CarWidgetRegistry.assignedApp(getContext(),id);ComponentName component=ComponentName.unflattenFromString(assigned);Drawable appIcon=null;String title=s(kind.label);
         if(kind==Kind.APP_SHORTCUT&&component==null) title=s(R.string.car_choose_app);
         if(component!=null)try{ActivityInfo a=getContext().getPackageManager().getActivityInfo(component,0);appIcon=a.loadIcon(getContext().getPackageManager());title=a.loadLabel(getContext().getPackageManager()).toString();}catch(PackageManager.NameNotFoundException ignored){}
-        float sz=Math.min(H*.52f,W*.39f),cx=W*.5f,cy=H*.44f;int color=colorFor(kind);
+        boolean raml=ch.deletescape.lawnchair.CarEditionLayout.isRaml(getContext());
+        float sz=Math.min(H*.52f,W*.39f),cx=W*.5f,cy=H*.40f;int color=colorFor(kind);
+        if (raml && appIcon==null) {
+            int key;
+            switch(kind){
+                case MUSIC:key=0xffcc255f;break;
+                case PHONE:key=0xff13776a;break;
+                case RADIO:key=0xff725092;break;
+                case CAMERA:key=0xff41546a;break;
+                case SETTINGS:key=0xff595c62;break;
+                case VIDEO:case MAPS:key=CREAM;break;
+                default:key=TERRACOTTA;break;
+            }
+            float k=sz*.66f;
+            panel(c,cx-k,cy-k,cx+k,cy+k,k*.28f,key,key,false);
+            color=CREAM;
+        }
         if(appIcon!=null){appIcon.setBounds((int)(cx-sz/2),(int)(cy-sz/2),(int)(cx+sz/2),(int)(cy+sz/2));appIcon.draw(c);}else if(kind==Kind.MAPS||kind==Kind.VIDEO){
             artworkIcon(c,kind==Kind.MAPS?R.drawable.car_icon_map_color:R.drawable.car_icon_youtube_color,cx,cy,sz);
         }else icon(c,iconFor(kind),cx,cy,sz,color);
-        center(c,title,cx,H*.83f,Math.min(H*.17f,W*.13f),WHITE,true,W*.93f);
+        if(raml) {
+            float chip=Math.min(W*.94f,title.length()*Math.min(H*.145f,W*.115f)*.55f+12);
+            panel(c,cx-chip/2,H*.72f,cx+chip/2,H*.94f,7,0xeafbe8ce,0xf7f5d8b2,false);
+        }
+        center(c,title,cx,H*.87f,Math.min(H*.15f,W*.12f),raml?INK:WHITE,true,W*.90f);
         final ComponentName app=component;target(0,0,W,H,()->{if(app!=null)open(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(app));else activate(kind);});
     }
     /** Reference blue rail: dark glass frame with cyan edge reflections, not a card grid. */
@@ -355,6 +476,7 @@ final class CarWidgetSurface extends View {
     private void nav(Canvas c){
         if(dockPreview==null&&cachedDockStyle==null)cachedDockStyle=CarDockPreferences.read(getContext(),id);
         Style style=dockPreview!=null?dockPreview:cachedDockStyle;
+        boolean warm=ch.deletescape.lawnchair.CarEditionLayout.isRaml(getContext());
         boolean vertical=H>W;float nativeMargin=vertical?H*.018f:W*.022f;
         float step=((vertical?H:W)-2*nativeMargin)/style.count;
         float multiplier=style.iconSize==0?.78f:style.iconSize==2?1.20f:1f;
@@ -364,7 +486,7 @@ final class CarWidgetSurface extends View {
             float y=vertical?nativeMargin+step*(i+.5f):H*.48f;
             float sz=Math.min(Math.min(W,H)*(vertical?.51f:.36f)*multiplier,step*.67f);
             boolean selected=slot.destination==Destination.HOME;
-            if(selected){
+            if(selected&&!warm){
                 float a=Math.min(sz*.84f,step*.45f);
                 RectF box=new RectF(x-a,y-a,x+a,y+a);
                 p.setShader(new RadialGradient(x,y,a*1.65f,0x8a1279ff,0x001070ff,Shader.TileMode.CLAMP));
@@ -373,7 +495,7 @@ final class CarWidgetSurface extends View {
                 p.setColor(0xff20b6ff);p.setStrokeWidth(.74f);p.setStyle(Paint.Style.STROKE);
                 c.drawRoundRect(box,a*.37f,a*.37f,p);p.setStyle(Paint.Style.FILL);
             }
-            if(i>0){p.setColor(0x203b88af);p.setStrokeWidth(.5f);
+            if(i>0){p.setColor(warm?0x42f7d4ad:0x203b88af);p.setStrokeWidth(.5f);
                 if(vertical)c.drawLine(W*.31f,nativeMargin+step*i,W*.69f,nativeMargin+step*i,p);
                 else c.drawLine(nativeMargin+step*i,H*.32f,nativeMargin+step*i,H*.64f,p);}
             boolean drawn=false;
@@ -395,7 +517,7 @@ final class CarWidgetSurface extends View {
                 }
             }
             if(!drawn)icon(c,slot.icon==CarDockPreferences.AUTO_ICON?slot.destination.icon:Destination.values()[slot.icon].icon,
-                    x,y,sz,selected?0xffd4f5ff:WHITE);
+                    x,y,sz,warm?CREAM:selected?0xffd4f5ff:WHITE);
             if(dockPreview==null)target(vertical?0:nativeMargin+step*i,vertical?nativeMargin+step*i:0,vertical?W:step,vertical?step:H,()->openDockSlot(slot));
         }
     }
@@ -418,7 +540,16 @@ final class CarWidgetSurface extends View {
     private void activate(Kind k){
         switch(k){
             case APPS:launcher.showAppsView(true,false);break;
-            case MAPS:search();break;
+            case MAPS:
+                if(ch.deletescape.lawnchair.CarEditionLayout.isRaml(getContext()))
+                    open(new Intent(Intent.ACTION_VIEW,Uri.parse("geo:0,0")));
+                else search();
+                break;
+            case RADIO:chooseApp();break;
+            case CAMERA:
+                try {launcher.startActivity(new Intent(android.provider.MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA));}
+                catch(android.content.ActivityNotFoundException | SecurityException missing){chooseApp();}
+                break;
             case MUSIC:launchMusic();break;
             case PHONE:open(new Intent(Intent.ACTION_DIAL));break;
             case VIDEO:open(new Intent(Intent.ACTION_VIEW,Uri.parse("https://www.youtube.com/")).setPackage("com.google.android.youtube"),new Intent(Intent.ACTION_VIEW,Uri.parse("https://www.youtube.com/")));break;

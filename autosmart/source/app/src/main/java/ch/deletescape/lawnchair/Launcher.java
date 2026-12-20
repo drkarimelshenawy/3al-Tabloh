@@ -410,9 +410,10 @@ public class Launcher extends Activity
 
         setContentView(R.layout.launcher);
         // Keep the selected car backdrop visible while the first board binds.
-        findViewById(R.id.launcher).setBackgroundResource(R.drawable.car_edition_wallpaper);
+        if (!CarEditionLayout.isRaml(this)) findViewById(R.id.launcher).setBackgroundResource(R.drawable.car_edition_wallpaper);
 
         setupViews();
+        applyCarBackdrop();
         mDeviceProfile.layout(this, false /* notifyListeners */);
         mExtractedColors = new ExtractedColors();
         loadExtractedColorsAndColorItems();
@@ -3693,6 +3694,25 @@ public class Launcher extends Activity
     private boolean mReturnToCarHome;
 
     @Override
+    void onCarThemeChanged() {
+        runOnUiThread(() -> {
+            mCarHomeSelected = false;
+            mReturnToCarHome = true;
+            applyCarBackdrop();
+            if (mDragLayer != null) mDragLayer.setAlpha(0);
+            LauncherAppState.getInstance().reloadWorkspace();
+        });
+    }
+
+    private void applyCarBackdrop() {
+        View root = findViewById(R.id.launcher);
+        if (root != null) {
+            if (CarEditionLayout.isRaml(this)) root.setBackground(new CarReferenceBackdrop(getResources(), true));
+            else root.setBackgroundResource(R.drawable.car_edition_wallpaper);
+        }
+        if (mDragLayer != null) mDragLayer.updateTopShadow();
+    }
+
     public boolean shouldBindCarHomeFirst() { return !mCarHomeSelected; }
 
     public void goToCarHome() { showWorkspace(false); mWorkspace.moveToDefaultScreen(false); }

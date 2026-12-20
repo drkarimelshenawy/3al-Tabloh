@@ -22,14 +22,17 @@ public final class CarWidgetRegistry {
         VIDEO(CarWidgetProvider.Video.class,R.string.car_youtube),
         SETTINGS(CarWidgetProvider.Settings.class,R.string.car_settings),
         ADD(CarWidgetProvider.Add.class,R.string.car_add),
-        APP_SHORTCUT(CarWidgetProvider.AppShortcut.class,R.string.car_app_shortcut);
+        APP_SHORTCUT(CarWidgetProvider.AppShortcut.class,R.string.car_app_shortcut),
+        CLOCK(CarWidgetProvider.Clock.class, R.string.car_raml_clock),
+        CAMERA(CarWidgetProvider.Camera.class, R.string.car_raml_camera),
+        RADIO(CarWidgetProvider.Radio.class, R.string.car_raml_radio);
         final Class<?> provider; public final int label;
         Kind(Class<?> provider,int label){this.provider=provider;this.label=label;}
     }
 
     public static final Kind[] SHORTCUTS={Kind.APPS,Kind.MAPS,Kind.MUSIC,Kind.PHONE,Kind.VIDEO,Kind.SETTINGS,Kind.ADD};
     public static boolean isShortcut(Kind kind) {
-        if (kind == Kind.APP_SHORTCUT) return true;
+        if (kind == Kind.APP_SHORTCUT || kind == Kind.CAMERA || kind == Kind.RADIO) return true;
         for (Kind shortcut : SHORTCUTS) if (shortcut == kind) return true;
         return false;
     }
@@ -49,6 +52,7 @@ public final class CarWidgetRegistry {
     public static int[] spans(Kind kind,boolean landscape){
         switch(kind){
             case HEADER:return new int[]{16,landscape?3:2,4,1};
+            case CLOCK:return new int[]{4,3,2,1};
             case SPEED:return new int[]{landscape?5:16,landscape?16:6,3,3};
             case MAP:return new int[]{landscape?5:16,landscape?16:5,3,3};
             case MEDIA:return new int[]{landscape?5:8,landscape?9:3,3,2};

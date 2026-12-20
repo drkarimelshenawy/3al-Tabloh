@@ -344,6 +344,20 @@ public class LauncherProvider extends ContentProvider {
         createDbIfNotExists();
 
         switch (method) {
+            case CarEditionLayout.SELECT_THEME: {
+                loadDefaultFavoritesIfNecessary();
+                String before = CarEditionLayout.activeTheme(getContext());
+                boolean ok = CarEditionLayout.selectTheme(getContext(), mOpenHelper, arg);
+                LauncherAppState app = LauncherAppState.getInstanceNoCreate();
+                if (ok && !before.equals(arg) && app != null) {
+                    Launcher launcher = app.getLauncher();
+                    if (launcher != null) launcher.onCarThemeChanged();
+                    else app.reloadWorkspace();
+                }
+                Bundle result = new Bundle();
+                result.putBoolean(LauncherSettings.Settings.EXTRA_VALUE, ok);
+                return result;
+            }
             case CarEditionLayout.ADD_PAGE: {
                 boolean added = CarEditionLayout.createExplicitPage(getContext(), mOpenHelper);
                 Bundle result = new Bundle();
