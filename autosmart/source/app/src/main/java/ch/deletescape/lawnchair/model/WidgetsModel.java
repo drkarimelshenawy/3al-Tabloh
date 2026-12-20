@@ -20,6 +20,7 @@ import ch.deletescape.lawnchair.compat.LauncherAppsCompat;
 import ch.deletescape.lawnchair.compat.ShortcutConfigActivityInfo;
 import ch.deletescape.lawnchair.util.MultiHashMap;
 import ch.deletescape.lawnchair.util.PackageUserKey;
+import ch.deletescape.lawnchair.widget.car.AutoSmartHeaderProvider;
 
 public class WidgetsModel {
     private final AppFilter mAppFilter;
@@ -95,7 +96,11 @@ public class WidgetsModel {
                     }
                 }
             }
-            if (this.mAppFilter.shouldShowApp(widgetItem2.componentName, context)) {
+            // The app filter intentionally hides the launcher itself from the app drawer.
+            // Allow only our actual AppWidget provider through this widget-specific filter.
+            boolean ownHeader = widgetItem2.widgetInfo != null
+                    && AutoSmartHeaderProvider.isProvider(context, widgetItem2.componentName);
+            if (ownHeader || this.mAppFilter.shouldShowApp(widgetItem2.componentName, context)) {
                 String packageName = widgetItem2.componentName.getPackageName();
                 if (packageUserKey != null  && !packageUserKey.mPackageName.equals(packageName))
                     continue;

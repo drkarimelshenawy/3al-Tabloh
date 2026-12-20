@@ -81,13 +81,6 @@
             android:layout_height="match_parent"
             android:visibility="invisible"
             launcher:layout_ignoreInsets="true" />
-        <!-- Car Edition first-pass chrome: the existing workspace, widgets and app drawer remain intact. -->
-        <include
-            android:id="@+id/autosmart_car_header"
-            layout="@layout/autosmart_car_header"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_gravity="top" />
     </ch.deletescape.lawnchair.dragndrop.DragLayer>
 
 </ch.deletescape.lawnchair.LauncherRootView>

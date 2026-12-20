@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="autosmart_header_name">هيدر AutoSmart</string>
+    <string name="autosmart_header_customize">تخصيص الهيدر</string>
+    <string name="autosmart_header_logo">شعار AutoSmart</string>
+    <string name="autosmart_header_time">الساعة</string>
+    <string name="autosmart_header_date">التاريخ</string>
+    <string name="autosmart_header_settings">إعدادات اللانشر</string>
+    <string name="autosmart_header_network">الواي فاي / بيانات الهاتف</string>
+    <string name="autosmart_header_bluetooth">البلوتوث</string>
+    <string name="autosmart_header_gps">إعدادات GPS</string>
+    <string name="autosmart_header_edit">تعديل الهيدر</string>
+    <string name="autosmart_header_wifi_active">الواي فاي متصل</string>
+    <string name="autosmart_header_wifi_inactive">الواي فاي غير متصل</string>
+    <string name="autosmart_header_mobile_active">بيانات الهاتف نشطة</string>
+    <string name="autosmart_header_bluetooth_on">البلوتوث مُشغّل</string>
+    <string name="autosmart_header_bluetooth_off">البلوتوث متوقف</string>
+    <string name="autosmart_header_bluetooth_unknown">إعدادات البلوتوث؛ الحالة غير متاحة</string>
+    <string name="autosmart_header_gps_on">GPS مُفعّل</string>
+    <string name="autosmart_header_gps_off">GPS متوقف</string>
+    <string name="autosmart_header_portrait">رأسي</string>
+    <string name="autosmart_header_landscape">أفقي</string>
+    <string name="autosmart_header_accent">لون التمييز</string>
+    <string name="autosmart_header_background">الخلفية</string>
+    <string name="autosmart_header_allow_bluetooth">السماح بقراءة حالة البلوتوث (اختياري)</string>
+    <string name="autosmart_header_reset">استعادة افتراضي الاتجاه الحالي</string>
+    <string name="autosmart_header_save">حفظ</string>
+    <string-array name="autosmart_header_accents">
+        <item>سماوي Car Edition</item>
+        <item>أبيض ثلجي</item>
+        <item>كهرماني</item>
+        <item>لون اللانشر</item>
+    </string-array>
+    <string-array name="autosmart_header_backgrounds">
+        <item>كحلي داكن</item>
+        <item>فحمي</item>
+        <item>شبه شفافة</item>
+    </string-array>
+</resources>

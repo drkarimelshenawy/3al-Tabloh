@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="autosmart_header_name">AutoSmart Header</string>
+    <string name="autosmart_header_customize">Customize header</string>
+    <string name="autosmart_header_logo">AutoSmart logo</string>
+    <string name="autosmart_header_time">Clock</string>
+    <string name="autosmart_header_date">Date</string>
+    <string name="autosmart_header_settings">Launcher settings</string>
+    <string name="autosmart_header_network">Wi-Fi / mobile network</string>
+    <string name="autosmart_header_bluetooth">Bluetooth</string>
+    <string name="autosmart_header_gps">GPS settings</string>
+    <string name="autosmart_header_edit">Edit header</string>
+    <string name="autosmart_header_wifi_active">Wi-Fi active</string>
+    <string name="autosmart_header_wifi_inactive">Wi-Fi not connected</string>
+    <string name="autosmart_header_mobile_active">Mobile data active</string>
+    <string name="autosmart_header_bluetooth_on">Bluetooth on</string>
+    <string name="autosmart_header_bluetooth_off">Bluetooth off</string>
+    <string name="autosmart_header_bluetooth_unknown">Bluetooth settings; status unavailable</string>
+    <string name="autosmart_header_gps_on">GPS enabled</string>
+    <string name="autosmart_header_gps_off">GPS disabled</string>
+    <string name="autosmart_header_portrait">Portrait</string>
+    <string name="autosmart_header_landscape">Landscape</string>
+    <string name="autosmart_header_accent">Accent color</string>
+    <string name="autosmart_header_background">Background</string>
+    <string name="autosmart_header_allow_bluetooth">Allow Bluetooth status access (optional)</string>
+    <string name="autosmart_header_reset">Reset this orientation</string>
+    <string name="autosmart_header_save">Save</string>
+    <string-array name="autosmart_header_accents">
+        <item>Car Edition cyan</item>
+        <item>Ice white</item>
+        <item>Amber</item>
+        <item>Launcher accent</item>
+    </string-array>
+    <string-array name="autosmart_header_backgrounds">
+        <item>Midnight navy</item>
+        <item>Charcoal</item>
+        <item>Translucent</item>
+    </string-array>
+</resources>

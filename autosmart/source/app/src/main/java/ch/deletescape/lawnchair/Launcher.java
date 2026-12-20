@@ -887,9 +887,13 @@ public class Launcher extends Activity
         mLauncherTab.getClient().onStart();
     }
 
+    private final ch.deletescape.lawnchair.widget.car.HeaderStatusMonitor mHeaderStatusMonitor =
+            new ch.deletescape.lawnchair.widget.car.HeaderStatusMonitor();
+
     @Override
     protected void onResume() {
         super.onResume();
+        mHeaderStatusMonitor.start(this);
 
         setScreenOrientation();
         // Restore the previous launcher state
@@ -978,6 +982,7 @@ public class Launcher extends Activity
 
     @Override
     protected void onPause() {
+        mHeaderStatusMonitor.stop(this);
         // Ensure that items added to Launcher are queued until Launcher returns
         InstallShortcutReceiver.enableInstallQueue();
 

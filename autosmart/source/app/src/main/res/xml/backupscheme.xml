@@ -8,4 +8,6 @@
         domain="sharedpref"
         path="ch.deletescape.lawnchair.prefs.xml" />
 
+    <include domain="sharedpref" path="autosmart_header.xml" />
+
 </full-backup-content>
