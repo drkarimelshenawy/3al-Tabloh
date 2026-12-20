@@ -169,7 +169,13 @@ public class DragLayer extends InsettableFrameLayout {
     }
 
     public void updateTopShadow() {
-        setBackground(Utilities.getPrefs(getContext()).getShowTopShadow() ? mTopShadow : null);
+        Drawable backdrop = getResources().getDrawable(R.drawable.car_edition_wallpaper, null);
+        if (mTopShadow != null && Utilities.getPrefs(getContext()).getShowTopShadow()) {
+            setBackground(new android.graphics.drawable.LayerDrawable(
+                    new Drawable[] { backdrop, mTopShadow }));
+        } else {
+            setBackground(backdrop);
+        }
     }
 
     public void setup(Launcher launcher, DragController dragController,

@@ -23,6 +23,13 @@ final class CarWidgetSurface extends View {
     private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
     private final Map<Integer,Drawable> icons=new HashMap<>();
     private static Bitmap car;
+    private static Typeface regular, bold, arabic, arabicBold;
+    private final RectF panelBounds = new RectF();
+    private final Path clip = new Path();
+    private float radius;
+    private boolean rtl() {
+        return getResources().getConfiguration().getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+    }
     private final Launcher launcher;
     private final Kind kind;
     private final int id;
@@ -36,6 +43,12 @@ final class CarWidgetSurface extends View {
     CarWidgetSurface(Context c,int id,Kind kind){
         super(c);launcher=Launcher.getLauncher(c);this.id=id;this.kind=kind;data=CarData.get(c);
         map=kind==Kind.MAP?new CarMapTiles(c,this::postInvalidate):null;
+        if (regular == null) {
+            regular = Typeface.createFromAsset(c.getAssets(), "car-fonts/NotoSans-Regular.ttf");
+            bold = Typeface.createFromAsset(c.getAssets(), "car-fonts/NotoSans-Bold.ttf");
+            arabic = Typeface.createFromAsset(c.getAssets(), "car-fonts/NotoSansArabic-Regular.ttf");
+            arabicBold = Typeface.createFromAsset(c.getAssets(), "car-fonts/NotoSansArabic-Bold.ttf");
+        }
         setClickable(true);setFocusable(true);setContentDescription(c.getString(kind.label));
         if(kind==Kind.SPEED&&car==null)car=BitmapFactory.decodeResource(getResources(),R.drawable.car_front);
     }
@@ -45,13 +58,25 @@ final class CarWidgetSurface extends View {
         super.onDraw(canvas);if(getWidth()<4||getHeight()<4)return;
         scale=Math.min(getWidth(),getHeight())/100f;W=getWidth()/scale;H=getHeight()/scale;
         targets.clear();canvas.save();canvas.scale(scale,scale);
-        int top=0xff071422,bottom=0xff0e263c;
+        radius=kind==Kind.HEADER?Math.min(H*.46f,42):Math.min(10,Math.min(W,H)*.15f);
+        panelBounds.set(1.3f,1.3f,W-1.3f,H-1.3f);
+        clip.reset();clip.addRoundRect(panelBounds,radius,radius,Path.Direction.CW);
+        canvas.save();canvas.clipPath(clip);
+        int top=0xff050e1c,bottom=0xff101d31;
+        switch(kind){
+            case HEADER:top=0xcc020711;bottom=0xdd050d19;break;
+            case MAP:top=0xff030b15;bottom=0xff081d31;break;
+            case MEDIA:top=0xff2a1d37;bottom=0xff071a30;break;
+            case WEATHER:top=0xff143047;bottom=0xff070e1a;break;
+            case MUSIC:top=0xff201b35;break;
+            default:break;
+        }
         if(kind==Kind.HEADER){
             HeaderPreferences.Style style=HeaderPreferences.read(getContext(),id,landscape());
             if(style.background==1){top=0xff161b23;bottom=0xff242b33;}
             else if(style.background==2){top=0x44102030;bottom=0x33102030;}
         }
-        panel(canvas,1,1,W-1,H-1,Math.min(11,Math.min(W,H)*.12f),top,bottom,true);
+        panel(canvas,1.3f,1.3f,W-1.3f,H-1.3f,radius,top,bottom,false);
         switch(kind){
             case HEADER:header(canvas);break;
             case SPEED:speed(canvas);break;
@@ -62,6 +87,19 @@ final class CarWidgetSurface extends View {
             default:shortcut(canvas);break;
         }
         canvas.restore();
+        rim(canvas,panelBounds,radius);
+        canvas.restore();
+    }
+    private void rim(Canvas c, RectF box, float r){
+        int hot=kind==Kind.MAP?0xff32d6ff:kind==Kind.MEDIA?0xffba6bbb:0xff49a7dc;
+        int cool=kind==Kind.HEADER?0x77305b7a:0xff21405b;
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(kind==Kind.MAP?2.5f:1.7f);
+        p.setColor(kind==Kind.MAP?0x553da9ff:0x33236297);c.drawRoundRect(box,r,r,p);
+        p.setStrokeWidth(kind==Kind.MAP?.60f:.47f);
+        p.setShader(new LinearGradient(box.left,box.top,box.right,box.bottom,
+                new int[]{hot,cool,hot,cool},new float[]{0,.34f,.72f,1},Shader.TileMode.CLAMP));
+        c.drawRoundRect(box,r,r,p);p.setShader(null);p.setStyle(Paint.Style.FILL);
     }
     private void panel(Canvas c,float l,float t,float r,float b,float radius,int a,int z,boolean edge){
         if(r<=l||b<=t)return;
@@ -71,9 +109,16 @@ final class CarWidgetSurface extends View {
             p.setStrokeWidth(.70f);p.setColor(0xff34769e);c.drawRoundRect(box,radius,radius,p);p.setStyle(Paint.Style.FILL);}
     }
     private void text(Canvas c,String value,float x,float baseline,float size,int color,boolean bold,Paint.Align align,float limit){
-        if(value==null||limit<=0)return;p.setTypeface(Typeface.create("sans-serif",bold?Typeface.BOLD:Typeface.NORMAL));p.setTextSize(Math.max(2,size));p.setTextAlign(align);p.setColor(color);
+        if(value==null||limit<=0)return;p.setTypeface(containsArabic(value)?(bold?arabicBold:arabic):(bold?CarWidgetSurface.bold:regular));p.setTextSize(Math.max(2,size));p.setTextAlign(align);p.setColor(color);
         String display=value;if(p.measureText(display)>limit){display=android.text.TextUtils.ellipsize(display,new android.text.TextPaint(p),limit,android.text.TextUtils.TruncateAt.END).toString();}
         c.drawText(display,x,baseline,p);
+    }
+    private static boolean containsArabic(String value) {
+        for (int i=0;i<value.length();i++) {
+            char c=value.charAt(i);
+            if ((c>=0x0600&&c<=0x08ff)||(c>=0xfb50&&c<=0xfdff)||(c>=0xfe70&&c<=0xfeff)) return true;
+        }
+        return false;
     }
     private void center(Canvas c,String value,float x,float baseline,float size,int color,boolean bold,float limit){text(c,value,x,baseline,size,color,bold,Paint.Align.CENTER,limit);}
     private void label(Canvas c,String value,float x,float y,float size,float width){text(c,value,x,y,size,MUTED,false,Paint.Align.LEFT,width);}
@@ -89,13 +134,13 @@ final class CarWidgetSurface extends View {
     private void header(Canvas c){
         HeaderPreferences.Style st=HeaderPreferences.read(getContext(),id,landscape());
         HeaderStatus status=HeaderStatus.read(getContext());int accent=st.accent==1?WHITE:st.accent==2?0xffffc46d:st.accent==3?0xff8aafff:CYAN;
-        float brand=Math.min(W*.35f,235),right=Math.max(80,W*.19f),logo=H*.53f;
-        float x=H*.43f;
+        float brand=Math.min(W*.48f, H*4.7f),right=Math.min(W*.23f,H*1.9f),logo=H*.59f;
+        float x=H*.60f;
         if(st.shows(HeaderPreferences.LOGO)){
-            circle(c,x,H*.5f,logo*.60f,0xff16395a);circle(c,x,H*.5f,logo*.51f,0xff0a1a2c);icon(c,R.drawable.car_icon_car,x,H*.5f,logo*.75f,accent);x+=logo*.73f;
+            circle(c,x,H*.5f,logo*.60f,0xff16395a);circle(c,x,H*.5f,logo*.51f,0xff0a1a2c);icon(c,R.drawable.car_icon_car,x,H*.5f,logo*.75f,accent);x+=logo*.97f;
         }else x=6;
-        text(c,"AutoSmart",x,H*.48f,Math.min(H*.30f,(brand-x)/5.5f),WHITE,true,Paint.Align.LEFT,brand-x);
-        label(c,"Car Edition",x,H*.71f,H*.17f,brand-x);
+        text(c,"AutoSmart",x,H*.50f,Math.min(H*.39f,(brand-x)/5.5f),WHITE,true,Paint.Align.LEFT,brand-x);
+        label(c,"Car Edition",x,H*.79f,H*.22f,brand-x);
         target(0,0,brand,H,this::configureHeader);
         float gear=st.shows(HeaderPreferences.SETTINGS)?H*.65f:0;
         float clockRight=W-gear-6;
@@ -103,74 +148,126 @@ final class CarWidgetSurface extends View {
         if(st.shows(HeaderPreferences.DATE))text(c,android.text.format.DateFormat.format("EEE, d MMM",new Date()).toString(),clockRight,H*.70f,H*.16f,MUTED,false,Paint.Align.RIGHT,right);
         if(gear>0)actionIcon(c,R.drawable.ic_setting,W-gear*.48f,H*.5f,H*.33f,WHITE,()->headerAction(HeaderActionActivity.LAUNCHER_SETTINGS));
         ArrayList<Integer> list=new ArrayList<>();if(st.shows(HeaderPreferences.NETWORK))list.add(0);if(st.shows(HeaderPreferences.BLUETOOTH))list.add(1);if(st.shows(HeaderPreferences.GPS))list.add(2);list.add(3);
-        float start=brand+4,end=clockRight-(st.shows(HeaderPreferences.CLOCK)||st.shows(HeaderPreferences.DATE)?right:0)-4;
+        float end=clockRight-(st.shows(HeaderPreferences.CLOCK)||st.shows(HeaderPreferences.DATE)?right:0)-3;
+        float start=Math.max(brand+2,end-H*3.05f);
         if(end>start+8){
-            panel(c,start,H*.14f,end,H*.86f,H*.24f,0xff101f30,0xff132c45,false);
+            panel(c,start,H*.04f,end,H*.96f,H*.45f,0x80213750,0x22060c15,false);
             float gap=(end-start)/list.size();
-            for(int i=0;i<list.size();i++){float cx=start+gap*(i+.5f),size=Math.min(H*.34f,gap*.65f);
+            for(int i=0;i<list.size();i++){float cx=start+gap*(i+.5f),size=Math.min(H*.36f,gap*.57f);
                 switch(list.get(i)){
-                    case 0:actionIcon(c,status.network==HeaderStatus.MOBILE?R.drawable.autosmart_header_mobile:R.drawable.autosmart_header_wifi,cx,H*.5f,size,status.network>0?accent:MUTED,()->headerAction(status.network==HeaderStatus.MOBILE?HeaderActionActivity.MOBILE:HeaderActionActivity.NETWORK));break;
-                    case 1:actionIcon(c,R.drawable.autosmart_header_bluetooth,cx,H*.5f,size,status.bluetooth==1?accent:MUTED,()->headerAction(HeaderActionActivity.BLUETOOTH));break;
-                    case 2:actionIcon(c,R.drawable.autosmart_header_gps,cx,H*.5f,size,status.gps==1?accent:MUTED,()->headerAction(HeaderActionActivity.GPS));break;
+                    case 0:actionIcon(c,status.network==HeaderStatus.MOBILE?R.drawable.autosmart_header_mobile:R.drawable.autosmart_header_wifi,cx,H*.5f,size,status.network>0?WHITE:MUTED,()->headerAction(status.network==HeaderStatus.MOBILE?HeaderActionActivity.MOBILE:HeaderActionActivity.NETWORK));break;
+                    case 1:actionIcon(c,R.drawable.autosmart_header_bluetooth,cx,H*.5f,size,status.bluetooth==1?WHITE:MUTED,()->headerAction(HeaderActionActivity.BLUETOOTH));break;
+                    case 2:actionIcon(c,R.drawable.car_icon_pin,cx,H*.5f,size,status.gps==1?WHITE:MUTED,()->headerAction(HeaderActionActivity.GPS));break;
                     default:actionIcon(c,R.drawable.car_icon_car,cx,H*.5f,size,accent,this::configureHeader);
                 }
             }
         }
     }
     private void speed(Canvas c){
-        float gaugeW=Math.min(W*.90f,H*1.05f),cx=W*.5f,cy=H*.46f,r=Math.min(gaugeW*.40f,H*.32f);
+        float cx=W*.5f,cy=H*.50f,r=Math.min(W*.445f,H*.445f);
         RectF arc=new RectF(cx-r,cy-r,cx+r,cy+r);
-        p.setStyle(Paint.Style.STROKE);p.setStrokeCap(Paint.Cap.ROUND);p.setStrokeWidth(r*.10f);p.setColor(0xff1c3652);c.drawArc(arc,150,240,false,p);
-        p.setShader(new SweepGradient(cx,cy,new int[]{0xff29bfff,0xff3c82ff,0xff8e50ff,0xff25ddff,0xff29bfff},null));c.drawArc(arc,150,240,false,p);p.setShader(null);
-        for(int i=0;i<=22;i++){double a=Math.toRadians(150+240*i/22.0);float ca=(float)Math.cos(a),sa=(float)Math.sin(a);
-            float q=r*(i%2==0?.83f:.90f);p.setColor(i%2==0?0xffd4e7fa:0xff5b81aa);p.setStrokeWidth(i%2==0?1.1f:.55f);c.drawLine(cx+ca*q,cy+sa*q,cx+ca*r*.96f,cy+sa*r*.96f,p);
-            if(i%4==0){p.setStyle(Paint.Style.FILL);center(c,Integer.toString(i*10),cx+ca*r*.70f,cy+sa*r*.70f+r*.055f,r*.11f,MUTED,false,r*.32f);p.setStyle(Paint.Style.STROKE);}
+        p.setStyle(Paint.Style.STROKE);p.setStrokeCap(Paint.Cap.ROUND);
+        p.setStrokeWidth(r*.11f);p.setColor(0x322c70ff);c.drawArc(arc,162,216,false,p);
+        p.setStrokeWidth(r*.052f);
+        p.setShader(new LinearGradient(arc.left,arc.top,arc.right,arc.bottom,
+                new int[]{0xff22e1ff,0xff176bff,0xff9c7dff,0x118357ff},
+                new float[]{0,.43f,.76f,1},Shader.TileMode.CLAMP));
+        c.drawArc(arc,162,216,false,p);p.setShader(null);
+        for(int i=0;i<=22;i++){
+            double a=Math.toRadians(162+216*i/22.0);float ca=(float)Math.cos(a),sa=(float)Math.sin(a);
+            boolean major=i%2==0;float q=r*(major?.87f:.93f);
+            p.setColor(major?0xffdaebff:0xff607b9f);p.setStrokeWidth(major?r*.011f:r*.006f);
+            c.drawLine(cx+ca*q,cy+sa*q,cx+ca*r*.98f,cy+sa*r*.98f,p);
+            if(major&&i>0){p.setStyle(Paint.Style.FILL);
+                center(c,Integer.toString(i*10),cx+ca*r*.75f,cy+sa*r*.75f+r*.038f,r*.106f,WHITE,false,r*.29f);
+                p.setStyle(Paint.Style.STROKE);}
         }
         p.setStyle(Paint.Style.FILL);p.setStrokeCap(Paint.Cap.BUTT);
-        boolean hasSpeed=data.validLocation()&&data.location.hasSpeed();int speed=hasSpeed?Math.max(0,Math.round(data.location.getSpeed()*3.6f)):0;
-        if(hasSpeed){double angle=Math.toRadians(150+240*Math.min(220,speed)/220.0);circle(c,cx+(float)Math.cos(angle)*r,cy+(float)Math.sin(angle)*r,r*.06f,WHITE);}
-        center(c,hasSpeed?Integer.toString(speed):"—",cx,cy-r*.02f,r*.67f,WHITE,true,r*1.3f);
-        center(c,"km/h",cx,cy+r*.30f,r*.21f,MUTED,false,r*1.2f);
-        if(car!=null){float w=Math.min(W*.63f,H*.75f),h=w*car.getHeight()/car.getWidth();if(h>H*.34f){h=H*.34f;w=h*car.getWidth()/car.getHeight();}
-            float y=H*.66f; c.drawBitmap(car,null,new RectF(cx-w/2,y-h*.28f,cx+w/2,y+h*.72f),p);}
-        float f=Math.min(W*.035f,H*.07f);
-        label(c,s(R.string.car_trip),W*.06f,H*.79f,f,W*.25f);
-        text(c,String.format(Locale.US,"%.1f km",data.tripKm),W*.06f,H*.89f,f*1.1f,WHITE,true,Paint.Align.LEFT,W*.27f);
-        text(c,s(R.string.car_odo),W*.94f,H*.79f,f,MUTED,false,Paint.Align.RIGHT,W*.2f);text(c,"—",W*.94f,H*.89f,f*1.1f,WHITE,true,Paint.Align.RIGHT,W*.2f);
-        if(!hasSpeed){center(c,s(R.string.car_location),cx,H*.97f,Math.min(5.2f,W*.045f),MUTED,false,W*.75f);target(0,0,W,H,()->data.requestLocation(launcher));}
+        boolean hasSpeed=data.validLocation()&&data.location.hasSpeed();
+        int speed=hasSpeed?Math.max(0,Math.round(data.location.getSpeed()*3.6f)):0;
+        if(hasSpeed){double a=Math.toRadians(162+216*Math.min(220,speed)/220.0);
+            circle(c,cx+(float)Math.cos(a)*r,cy+(float)Math.sin(a)*r,r*.035f,WHITE);}
+        center(c,hasSpeed?Integer.toString(speed):"—",cx,cy-H*.06f,r*.38f,WHITE,true,r*1.15f);
+        center(c,"km/h",cx,cy+H*.012f,Math.min(r*.12f,H*.055f),WHITE,false,W*.35f);
+        p.setShader(new RadialGradient(cx,H*.76f,Math.max(1,W*.53f),0x942064ad,0x00152e4b,Shader.TileMode.CLAMP));
+        c.drawOval(new RectF(2,H*.60f,W-2,H*.93f),p);p.setShader(null);
+        if(car!=null){
+            float w=Math.min(W*.81f,H*1.12f),h=w*car.getHeight()/car.getWidth();
+            if(h>H*.35f){h=H*.35f;w=h*car.getWidth()/car.getHeight();}
+            c.drawBitmap(car,null,new RectF(cx-w/2,H*.873f-h,cx+w/2,H*.873f),p);
+        }
+        panel(c,W*.055f,H*.877f,W*.945f,H*.984f,H*.048f,0xff050b14,0xff081725,false);
+        float f=Math.min(W*.046f,H*.044f);
+        label(c,s(R.string.car_trip),W*.11f,H*.946f,f,W*.15f);
+        text(c,String.format(Locale.US,"%.1f km",data.tripKm),W*.25f,H*.946f,f,WHITE,true,Paint.Align.LEFT,W*.25f);
+        label(c,s(R.string.car_odo),W*.63f,H*.946f,f,W*.18f);
+        text(c,"—",W*.88f,H*.946f,f,WHITE,true,Paint.Align.RIGHT,W*.16f);
+        if(!hasSpeed)target(0,0,W,H,()->data.requestLocation(launcher));
     }
     private void map(Canvas c){
-        float pad=3,top=Math.min(H*.20f,19),bottom=H-3;
-        mapArea=new RectF(pad,top+2,W-pad,bottom);
+        float top=Math.min(H*.18f,19);
+        mapArea=new RectF(1.5f,1.5f,W-1.5f,H-1.5f);
         int loaded=map.draw(c,mapArea,data,Math.max(.5f,Math.min(2f,getResources().getDisplayMetrics().density/scale)));
-        panel(c,pad,pad,W-pad,top,5,0xff101f31,0xff18314b,false);
-        float f=Math.min(top*.46f,W*.075f);icon(c,R.drawable.car_icon_search,pad+top*.5f,top*.56f,top*.55f,CYAN);
-        text(c,data.destination.isEmpty()?s(R.string.car_where):data.destination,pad+top,top*.72f,f,WHITE,false,Paint.Align.LEFT,W-top*2.5f);
-        actionIcon(c,R.drawable.car_icon_mic,W-top*.55f,top*.56f,top*.50f,CYAN,this::search);
-        target(0,0,W,top+2,this::search);
-        float b=Math.min(15,Math.min(W,H)*.18f),x=W-b*.70f,y=top+b*.9f;
-        mapButton(c,R.drawable.car_icon_add,x,y,b,()->{map.zoom=Math.min(18,map.zoom+1);invalidate();});
-        mapButton(c,R.drawable.car_icon_minus,x,y+b*1.15f,b,()->{map.zoom=Math.max(3,map.zoom-1);invalidate();});
-        mapButton(c,R.drawable.car_icon_compass,x,y+b*2.30f,b,()->{map.follow=true;if(!data.validLocation())data.requestLocation(launcher);invalidate();});
-        if(!data.route.isEmpty()) {panel(c,4,H-17,Math.min(W*.6f,56),H-8,3,0xff18314b,0xff19374c,true);center(c,s(R.string.car_end_route),Math.min(W*.6f,56)/2+2,H-10,5,WHITE,true,W*.5f);target(3,H-19,W*.6f,12,data::clearRoute);}
-        if(!data.routeStatus.isEmpty())center(c,data.routeStatus,W*.5f,H*.77f,5.6f,WHITE,true,W*.75f);
-        if(loaded==0)center(c,s(R.string.car_map_loading),W*.5f,H*.52f,6,WHITE,true,W*.75f);
-        if(!data.validLocation())label(c,s(R.string.car_location),5,top+12,5.5f,W*.65f);
-        panel(c,3,H-7,W-3,H-2,1,0xcc08141e,0xcc08141e,false);
-        text(c,s(R.string.car_map_attribution),5,H-3.1f,3.8f,MUTED,false,Paint.Align.LEFT,W-10);
+        float sy=H*.06f,bh=top*.75f;
+        panel(c,W*.05f,sy,W*.95f,sy+bh,bh*.50f,0xeb14263d,0xf1081425,true);
+        icon(c,R.drawable.car_icon_search,W*.13f,sy+bh/2,bh*.54f,WHITE);
+        float right=W*.72f;
+        text(c,data.destination.isEmpty()?s(R.string.car_where):data.destination,
+                rtl()?right:W*.22f,sy+bh*.69f,bh*.44f,WHITE,false,rtl()?Paint.Align.RIGHT:Paint.Align.LEFT,W*.47f);
+        circle(c,W*.865f,sy+bh/2,bh*.44f,0xff153d65);
+        target(W*.05f,sy,W*.90f,bh,this::search);
+        actionIcon(c,R.drawable.car_icon_mic,W*.865f,sy+bh/2,bh*.52f,WHITE,this::search);
+        float b=Math.min(14,Math.min(W*.15f,(H-sy-bh)*.22f)),x=W-b*.75f,y=H*.34f;
+        mapButton(c,R.drawable.car_icon_compass,x,y,b,()->{map.follow=true;invalidate();});
+        mapButton(c,R.drawable.car_icon_add,x,y+b*1.17f,b,()->{map.zoom=Math.min(18,map.zoom+1);invalidate();});
+        mapButton(c,R.drawable.car_icon_minus,x,y+b*2.34f,b,()->{map.zoom=Math.max(3,map.zoom-1);invalidate();});
+        mapButton(c,R.drawable.car_icon_locate,x,y+b*3.51f,b,()->{map.follow=true;if(!data.validLocation())data.requestLocation(launcher);invalidate();});
+        if(!data.route.isEmpty()){float rightEdge=Math.min(W*.5f,55);panel(c,4,H-18,rightEdge,H-8,4,0xff162c45,0xff0b1729,true);
+            center(c,s(R.string.car_end_route),(rightEdge+4)/2,H-10.8f,4.8f,WHITE,true,rightEdge-6);
+            target(4,H-19,rightEdge-4,12,data::clearRoute);}
+        if(!data.routeStatus.isEmpty())center(c,data.routeStatus,W*.43f,H*.77f,5.6f,WHITE,true,W*.65f);
+        if(loaded==0)center(c,s(R.string.car_map_loading),W*.45f,H*.54f,6,WHITE,true,W*.67f);
+        if(!data.validLocation())label(c,s(R.string.car_location),W*.065f,sy+bh+8,4.6f,W*.64f);
+        panel(c,3,H-6.7f,Math.min(W-3,61),H-1.6f,1,0xaa040b14,0xaa040b14,false);
+        text(c,s(R.string.car_map_attribution),5,H-3.1f,3.5f,MUTED,false,Paint.Align.LEFT,Math.min(W-10,55));
     }
-    private void mapButton(Canvas c,int res,float x,float y,float b,Runnable r){panel(c,x-b/2,y-b/2,x+b/2,y+b/2,4,0xee102236,0xee172c42,true);actionIcon(c,res,x,y,b*.58f,WHITE,r);}
+    private void mapButton(Canvas c,int res,float x,float y,float b,Runnable r){
+        panel(c,x-b/2,y-b/2,x+b/2,y+b/2,b/2,0xf014273d,0xf0081527,true);
+        if(res==R.drawable.car_icon_compass){
+            Path arrow=new Path();arrow.moveTo(x,y-b*.28f);arrow.lineTo(x+b*.12f,y+b*.03f);
+            arrow.lineTo(x,y-b*.015f);arrow.lineTo(x-b*.12f,y+b*.03f);arrow.close();p.setColor(0xfffa4161);c.drawPath(arrow,p);
+            arrow.reset();arrow.moveTo(x,y+b*.27f);arrow.lineTo(x+b*.12f,y+b*.03f);
+            arrow.lineTo(x,y-b*.015f);arrow.lineTo(x-b*.12f,y+b*.03f);arrow.close();p.setColor(WHITE);c.drawPath(arrow,p);
+            target(x-b/2,y-b/2,b,b,r);
+        }else{
+            icon(c,res,x,y,b*.52f,WHITE);target(x-b/2,y-b/2,b,b,r);
+        }
+    }
     private void media(Canvas c){
         float art=Math.min(H*.43f,W*.30f),x=5,y=H*.09f;
-        panel(c,x,y,x+art,y+art,6,0xff163a63,0xff0a2039,true);
-        if(data.artwork!=null)c.drawBitmap(data.artwork,null,new RectF(x+1,y+1,x+art-1,y+art-1),p);else icon(c,R.drawable.car_icon_music,x+art/2,y+art/2,art*.65f,CYAN);
-        float tx=x+art+5;
-        text(c,data.title.isEmpty()?s(R.string.car_no_media):data.title,tx,H*.29f,Math.min(H*.14f,W*.09f),WHITE,true,Paint.Align.LEFT,W-tx-4);
-        label(c,data.artist.isEmpty()?s(R.string.car_music):data.artist,tx,H*.44f,Math.min(H*.11f,W*.07f),W-tx-4);
+        panel(c,x,y,x+art,y+art,6,0xff9542a4,0xff0b3979,true);
+        c.save();
+        Path artClip=new Path();artClip.addRoundRect(new RectF(x+1,y+1,x+art-1,y+art-1),5,5,Path.Direction.CW);c.clipPath(artClip);
+        if(data.artwork!=null)c.drawBitmap(data.artwork,null,new RectF(x+1,y+1,x+art-1,y+art-1),p);
+        else{
+            p.setShader(new LinearGradient(x,y,x+art,y+art,
+                    new int[]{0xffef819b,0xff5754de,0xff091639},new float[]{0,.48f,1},Shader.TileMode.CLAMP));
+            c.drawRect(x,y,x+art,y+art,p);p.setShader(null);
+            float[] bars={.08f,.12f,.18f,.11f,.34f,.20f,.48f,.34f,.62f,.26f,.44f,.29f,.18f,.25f,.10f,.07f};
+            for(int i=0;i<bars.length;i++){
+                float bx=x+art*(.14f+.72f*i/(bars.length-1)),h=art*bars[i]*.5f,mid=y+art*.52f;
+                p.setColor(i%3==0?0xffaff0ff:0xff2dbeff);p.setStrokeWidth(art*.016f);c.drawLine(bx,mid-h,bx,mid+h,p);
+            }
+        }
+        c.restore();
+        float tx=W*.92f;
+        text(c,data.title.isEmpty()?s(R.string.car_music):data.title,tx,H*.29f,Math.min(H*.115f,W*.076f),WHITE,true,Paint.Align.RIGHT,tx-x-art-5);
+        text(c,data.artist.isEmpty()?s(R.string.car_no_media):data.artist,tx,H*.45f,Math.min(H*.095f,W*.06f),MUTED,false,Paint.Align.RIGHT,tx-x-art-5);
         target(0,0,W,H*.53f,()->{if(data.title.isEmpty())open(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));else launchMusic();});
         float cy=H*.75f,sz=Math.min(H*.23f,W*.18f);
         actionIcon(c,R.drawable.car_icon_prev,W*.25f,cy,sz*.82f,WHITE,()->data.media(KeyEvent.KEYCODE_MEDIA_PREVIOUS));
-        circle(c,W*.5f,cy,sz*.77f,0xff185893);actionIcon(c,data.playing?R.drawable.car_icon_pause:R.drawable.car_icon_play,W*.5f,cy,sz,WHITE,()->data.media(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE));
+        panel(c,W*.5f-sz*.76f,cy-sz*.76f,W*.5f+sz*.76f,cy+sz*.76f,sz*.76f,
+                0xff154877,0xff0a233f,true);actionIcon(c,data.playing?R.drawable.car_icon_pause:R.drawable.car_icon_play,W*.5f,cy,sz,WHITE,()->data.media(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE));
         actionIcon(c,R.drawable.car_icon_next,W*.75f,cy,sz*.82f,WHITE,()->data.media(KeyEvent.KEYCODE_MEDIA_NEXT));
         if(data.progress>=0){
             p.setColor(0xff36566d);c.drawRoundRect(new RectF(W*.15f,H*.94f,W*.85f,H*.955f),1,1,p);
@@ -179,23 +276,30 @@ final class CarWidgetSurface extends View {
     }
     private void weather(Canvas c){
         float size=Math.min(W*.34f,H*.56f),x=W*.23f,y=H*.48f;
-        int image=data.weatherCode<0?R.drawable.weather_none_available:data.weatherCode==0?R.drawable.weather_01:data.weatherCode<=3?R.drawable.weather_02:data.weatherCode<=48?R.drawable.weather_50:data.weatherCode<=67?R.drawable.weather_10:data.weatherCode<=77?R.drawable.weather_13:R.drawable.weather_11;
+        int image=data.weatherCode<0?R.drawable.car_icon_cloud:data.weatherCode==0?R.drawable.weather_01:data.weatherCode<=3?R.drawable.weather_02:data.weatherCode<=48?R.drawable.weather_50:data.weatherCode<=67?R.drawable.weather_10:data.weatherCode<=77?R.drawable.weather_13:R.drawable.weather_11;
         Drawable d=icons.get(image);if(d==null){d=getResources().getDrawable(image,getContext().getTheme()).mutate();icons.put(image,d);}
         d.setBounds((int)(x-size/2),(int)(y-size/2),(int)(x+size/2),(int)(y+size/2));d.draw(c);
-        float tx=W*.44f;
-        text(c,data.temperature.isEmpty()?"—":data.temperature,tx,H*.49f,Math.min(H*.31f,W*.23f),WHITE,true,Paint.Align.LEFT,W-tx-3);
-        label(c,data.city.isEmpty()?s(R.string.car_no_weather):data.city,tx,H*.68f,Math.min(H*.12f,W*.09f),W-tx-3);
-        label(c,data.weatherError?s(R.string.car_weather_unavailable):data.weather,tx,H*.82f,Math.min(H*.10f,W*.07f),W-tx-3);
+        float tx=W*.92f;
+        text(c,data.temperature.isEmpty()?"—":data.temperature,tx,H*.36f,Math.min(H*.25f,W*.19f),WHITE,true,Paint.Align.RIGHT,W*.52f);
+        text(c,data.city.isEmpty()?s(R.string.car_no_weather):data.city,tx,H*.60f,Math.min(H*.13f,W*.075f),MUTED,false,Paint.Align.RIGHT,W*.53f);
+        text(c,data.weatherError?s(R.string.car_weather_unavailable):data.weather,W*.08f,H*.86f,
+                Math.min(H*.13f,W*.073f),WHITE,true,Paint.Align.LEFT,W*.84f);
         target(0,0,W,H,()->ask(s(R.string.car_choose_city),data.city,data::setCity));
     }
     private int iconFor(Kind k){switch(k){
         case APPS:return R.drawable.car_icon_apps;case MAPS:return R.drawable.car_icon_nav;case MUSIC:return R.drawable.car_icon_music;case PHONE:return R.drawable.car_icon_phone;case VIDEO:return R.drawable.car_icon_youtube;case SETTINGS:return R.drawable.ic_setting;case ADD:return R.drawable.car_icon_add;default:return R.drawable.car_icon_car;}}
     private int colorFor(Kind k){switch(k){case MUSIC:return 0xffbd88ff;case PHONE:return 0xff52dd93;case VIDEO:return 0xffff6177;case SETTINGS:return 0xffa5bacc;default:return CYAN;}}
+    private void artworkIcon(Canvas c,int res,float x,float y,float size){
+        Drawable d=icons.get(res);if(d==null){d=getResources().getDrawable(res,getContext().getTheme()).mutate();icons.put(res,d);}
+        d.setBounds(Math.round(x-size/2),Math.round(y-size/2),Math.round(x+size/2),Math.round(y+size/2));d.draw(c);
+    }
     private void shortcut(Canvas c){
         String assigned=CarWidgetRegistry.assignedApp(getContext(),id);ComponentName component=ComponentName.unflattenFromString(assigned);Drawable appIcon=null;String title=s(kind.label);
         if(component!=null)try{ActivityInfo a=getContext().getPackageManager().getActivityInfo(component,0);appIcon=a.loadIcon(getContext().getPackageManager());title=a.loadLabel(getContext().getPackageManager()).toString();}catch(PackageManager.NameNotFoundException ignored){}
         float sz=Math.min(H*.52f,W*.39f),cx=W*.5f,cy=H*.44f;int color=colorFor(kind);
-        circle(c,cx,cy,sz*.67f,0xff13324e);if(appIcon!=null){appIcon.setBounds((int)(cx-sz/2),(int)(cy-sz/2),(int)(cx+sz/2),(int)(cy+sz/2));appIcon.draw(c);}else icon(c,iconFor(kind),cx,cy,sz,color);
+        if(appIcon!=null){appIcon.setBounds((int)(cx-sz/2),(int)(cy-sz/2),(int)(cx+sz/2),(int)(cy+sz/2));appIcon.draw(c);}else if(kind==Kind.MAPS||kind==Kind.VIDEO){
+            artworkIcon(c,kind==Kind.MAPS?R.drawable.car_icon_map_color:R.drawable.car_icon_youtube_color,cx,cy,sz);
+        }else icon(c,iconFor(kind),cx,cy,sz,color);
         center(c,title,cx,H*.83f,Math.min(H*.17f,W*.13f),WHITE,true,W*.93f);
         final ComponentName app=component;target(0,0,W,H,()->{if(app!=null)open(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(app));else activate(kind);});
     }
@@ -204,7 +308,8 @@ final class CarWidgetSurface extends View {
         Runnable[] actions={launcher::goToCarHome,()->launcher.showAppsView(true,false),this::launchMusic,this::search,()->activate(Kind.PHONE),launcher::goToCarHome};
         boolean vertical=H>W;float step=(vertical?H:W)/6;
         for(int i=0;i<6;i++){float x=vertical?W/2:step*(i+.5f),y=vertical?step*(i+.5f):H/2,sz=Math.min(Math.min(W,H)*.50f,step*.57f);
-            if(i==0)circle(c,x,y,sz*.82f,0xff13486a);icon(c,icons[i],x,y,sz,i==0?CYAN:WHITE);
+            if(i==0)panel(c,x-sz*.76f,y-sz*.76f,x+sz*.76f,y+sz*.76f,sz*.38f,0xff12273d,0xff0064b4,true);
+            icon(c,icons[i],x,y,sz,i==0?0xffd4f5ff:WHITE);
             target(vertical?0:step*i,vertical?step*i:0,vertical?W:step,vertical?step:H,actions[i]);}
     }
     private void activate(Kind k){
@@ -232,13 +337,14 @@ final class CarWidgetSurface extends View {
         new AlertDialog.Builder(launcher).setTitle(R.string.car_choose_app).setItems(names,(d,i)->{ActivityInfo a=apps.get(i).activityInfo;CarWidgetRegistry.assignApp(getContext(),id,new ComponentName(a.packageName,a.name).flattenToString());invalidate();}).show();
     }
     @Override public boolean onTouchEvent(android.view.MotionEvent e){
+        if(scale<=0f)return false;
         float x=e.getX()/scale,y=e.getY()/scale;
         switch(e.getActionMasked()){
             case MotionEvent.ACTION_DOWN:downX=lastX=x;downY=lastY=y;moved=false;return true;
             case MotionEvent.ACTION_MOVE:
                 if(Math.hypot(x-downX,y-downY)*scale>ViewConfiguration.get(getContext()).getScaledTouchSlop())moved=true;
                 if(moved&&map!=null&&mapArea!=null&&mapArea.contains(downX,downY)){
-                    ((View)getParent()).cancelLongPress();getParent().requestDisallowInterceptTouchEvent(true);map.pan(x-lastX,y-lastY,Math.max(.5f,Math.min(2f,getResources().getDisplayMetrics().density/scale)));invalidate();}
+                    ((View)getParent()).cancelLongPress();getParent().requestDisallowInterceptTouchEvent(true);map.pan(lastX,lastY,x,y,Math.max(.5f,Math.min(2f,getResources().getDisplayMetrics().density/scale)));invalidate();}
                 lastX=x;lastY=y;return true;
             case MotionEvent.ACTION_UP:
                 if(!moved){performClick();for(int i=targets.size()-1;i>=0;i--){Target t=targets.get(i);if(t.rect.contains(x,y)){t.action.run();break;}}}

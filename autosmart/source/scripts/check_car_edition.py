@@ -67,3 +67,24 @@ for p in car.glob("*.java"):
     for name in re.findall(r"R\.string\.(car_\w+)",p.read_text()):
         assert name in localized[0],(p,name)
 print("PASS: 13 framework providers; native database, host, picker/drop, resize/removal, orientation and resources.")
+
+# The stock top-shadow toggle may not remove the Car Edition design, on any layout qualifier.
+drag=(java/"dragndrop/DragLayer.java").read_text()
+shadow=drag.split("void updateTopShadow()",1)[1].split("public void setup",1)[0]
+assert "R.drawable.car_edition_wallpaper" in shadow
+assert "backdrop, mTopShadow" in shadow and "setBackground(backdrop)" in shadow
+for variant in res.glob("layout*/launcher.xml"):
+    assert ET.parse(variant).getroot()[0].get(a+"background")=="@drawable/workspace_bg",variant
+
+surface=(car/"CarWidgetSurface.java").read_text()
+tiles=(car/"CarMapTiles.java").read_text()
+assert "clip.addRoundRect" in surface and "canvas.clipPath(clip)" in surface
+assert "perspective.setPolyToPoly(" in tiles and "inverse.mapPoints(touch)" in tiles
+assert tiles.index("canvas.restore();")<tiles.index("location.hasBearing()")
+assert "data.route.size()>1" in tiles and "if(data.validLocation())" in tiles
+for name in re.findall(r'"car-fonts/([^"]+)"',surface):
+    assert (root/"assets/car-fonts"/name).stat().st_size>1000
+assert (root/"assets/car-fonts/LICENSE.txt").is_file()
+for name in ["cloud","locate","map_color","youtube_color"]:
+    assert ET.parse(res/"drawable"/("car_icon_"+name+".xml")).getroot().tag=="vector"
+print("PASS: Car Edition backdrop, clipped native widget chrome, inverse map drag, data and visual assets.")

@@ -22,7 +22,9 @@ final class CarMapTiles {
     private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
     private final Handler handler=new Handler(Looper.getMainLooper());
     private final ColorMatrixColorFilter tint=new ColorMatrixColorFilter(new float[]{
-        -.20f,-.25f,-.10f,0,82, -.14f,-.21f,-.10f,0,97, -.08f,-.14f,-.12f,0,123, 0,0,0,1,0});
+        -.12f,-.15f,-.08f,0,76, -.16f,-.17f,-.08f,0,103, -.15f,-.22f,-.07f,0,143, 0,0,0,1,0});
+    private final Matrix perspective=new Matrix(), inverse=new Matrix();
+    private final float[] touch=new float[4];
     int zoom=14;
     double lat=30.0444,lon=31.2357;
     boolean follow=true;
@@ -30,7 +32,9 @@ final class CarMapTiles {
     static double worldX(double lon,int zoom){return (lon+180)/360*Math.scalb(256d,zoom);}
     static double worldY(double lat,int zoom){double s=Math.sin(Math.toRadians(Math.max(-85.05,Math.min(85.05,lat))));
         return (.5-Math.log((1+s)/(1-s))/(4*Math.PI))*Math.scalb(256d,zoom);}
-    void pan(float dx,float dy,float scale){
+    void pan(float previousX,float previousY,float screenX,float screenY,float scale){
+        touch[0]=previousX;touch[1]=previousY;touch[2]=screenX;touch[3]=screenY;inverse.mapPoints(touch);
+        float dx=touch[2]-touch[0],dy=touch[3]-touch[1];
         follow=false;double size=Math.scalb(256d,zoom),x=worldX(lon,zoom)-dx/scale,y=worldY(lat,zoom)-dy/scale;
         lon=((x/size*360+180)%360+360)%360-180;lat=Math.toDegrees(Math.atan(Math.sinh(Math.PI*(1-2*Math.max(0,Math.min(size,y))/size))));
     }
@@ -40,7 +44,15 @@ final class CarMapTiles {
         double cx=worldX(lon,zoom),cy=worldY(lat,zoom);float tx=area.centerX(),ty=area.centerY();
         scale=Math.max(.5f,Math.min(2f,scale));
         canvas.save();canvas.clipRect(area);
-        paint.setColor(0xff101e2e);canvas.drawRect(area,paint);
+        paint.setColor(0xff091725);canvas.drawRect(area,paint);
+        // Fixed shallow perspective for the automotive card. Screen-to-map drag uses its inverse.
+        float spread=area.width()*.27f;
+        perspective.reset();
+        perspective.setPolyToPoly(
+                new float[]{area.left,area.top,area.right,area.top,area.right,area.bottom,area.left,area.bottom},0,
+                new float[]{area.left,area.top,area.right,area.top,area.right+spread,area.bottom,area.left-spread,area.bottom},0,4);
+        inverse.reset();perspective.invert(inverse);
+        canvas.save();canvas.concat(perspective);
         int x0=(int)Math.floor((cx-area.width()/2/scale)/256),x1=(int)Math.floor((cx+area.width()/2/scale)/256);
         int y0=(int)Math.floor((cy-area.height()/2/scale)/256),y1=(int)Math.floor((cy+area.height()/2/scale)/256);
         int count=1<<zoom;
@@ -61,9 +73,20 @@ final class CarMapTiles {
             paint.setStyle(Paint.Style.STROKE);paint.setStrokeJoin(Paint.Join.ROUND);paint.setStrokeWidth(7*scale);paint.setColor(0xff0b365f);canvas.drawPath(path,paint);
             paint.setStrokeWidth(4*scale);paint.setColor(0xff35b8ff);canvas.drawPath(path,paint);paint.setStyle(Paint.Style.FILL);
         }
+        canvas.restore();
         if(data.validLocation()){
-            float x=tx+(float)((worldX(data.location.getLongitude(),zoom)-cx)*scale),y=ty+(float)((worldY(data.location.getLatitude(),zoom)-cy)*scale);
-            paint.setColor(0x6647bfff);canvas.drawCircle(x,y,12*scale,paint);paint.setColor(Color.WHITE);canvas.drawCircle(x,y,6*scale,paint);paint.setColor(0xff159fff);canvas.drawCircle(x,y,4*scale,paint);
+            touch[0]=tx+(float)((worldX(data.location.getLongitude(),zoom)-cx)*scale);
+            touch[1]=ty+(float)((worldY(data.location.getLatitude(),zoom)-cy)*scale);
+            perspective.mapPoints(touch,0,touch,0,1);
+            float x=touch[0],y=touch[1],u=Math.min(area.width(),area.height())*.048f;
+            Path pointer=new Path();pointer.moveTo(x,y-u*1.55f);pointer.lineTo(x+u,y+u*.65f);
+            pointer.lineTo(x,y+u*.31f);pointer.lineTo(x-u,y+u*.65f);pointer.close();
+            canvas.save();canvas.rotate(data.location.hasBearing()?data.location.getBearing():0f,x,y);
+            paint.setColor(0x55439eff);canvas.drawCircle(x,y,u*1.26f,paint);
+            paint.setColor(0xff0b98ff);canvas.drawPath(pointer,paint);
+            pointer.reset();pointer.moveTo(x,y-u*.85f);pointer.lineTo(x+u*.60f,y+u*.30f);
+            pointer.lineTo(x,y+u*.075f);pointer.lineTo(x-u*.60f,y+u*.30f);pointer.close();
+            paint.setColor(0xffe9faff);canvas.drawPath(pointer,paint);canvas.restore();
         }
         canvas.restore();return loaded;
     }

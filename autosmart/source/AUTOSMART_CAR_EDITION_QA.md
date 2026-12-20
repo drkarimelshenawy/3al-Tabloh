@@ -36,3 +36,22 @@ shown as unavailable rather than copied from the mock-up.
 - Repeat on older Android car units, API 36, and 800×480 / 1024×600 / vertical screens.
 - No device/emulator is connected in the current build environment; visual pixel
   comparison and interactive behavior remain device acceptance checks.
+
+## Dashboard reference pass
+
+- The Car Edition background belongs to the launcher drag layer on every resource
+  configuration. Its mountain artwork is independent of the optional top shadow
+  and does not set the Android system wallpaper.
+- Reference chrome lives on native widgets: translucent header, clipped blue map
+  panel with perspective and matching pan coordinates, front-car art under the
+  speed dial, media artwork/waveform, weather, and two shortcut rails. The existing
+  database, widget providers, drag/resize code and portrait grid are not replaced.
+- Arabic UI uses the localized strings on an Arabic device. The supplied reference
+  shows sample trip, ODO, temperature and navigation data; those values are never
+  baked into the application. Route and position render only from live data.
+- Verify with `python scripts/check_car_edition.py` and
+  `python scripts/check_header_widget.py`. On an installed build, capture the fresh
+  workspace at 16:9 and in portrait, check wallpaper with the shadow enabled and
+  disabled, then long-press and resize an existing widget. Compare the visible
+  window bounds, typography, and system insets to the reference; static checks
+  do not prove a visual or operational match on a phone.
