@@ -1,8 +1,8 @@
 package ch.deletescape.lawnchair.anim
 
-import android.support.animation.FloatPropertyCompat
-import android.support.animation.SpringAnimation
-import android.support.animation.SpringForce
+import androidx.dynamicanimation.animation.FloatPropertyCompat
+import androidx.dynamicanimation.animation.SpringAnimation
+import androidx.dynamicanimation.animation.SpringForce
 import android.view.MotionEvent
 import android.view.VelocityTracker
 import android.view.View

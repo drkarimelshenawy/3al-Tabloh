@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="ch.deletescape.lawnchair.lawnfeed">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <!-- Let's break some rules... -->
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
@@ -31,7 +30,7 @@
             android:alwaysRetainTaskState="false">
         </activity>
         <provider
-            android:name="android.support.v4.content.FileProvider"
+            android:name="androidx.core.content.FileProvider"
             android:authorities="ch.deletescape.lawnchair.lawnfeed.provider"
             android:exported="false"
             android:grantUriPermissions="true">

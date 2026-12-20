@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<android.support.v7.preference.PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.preference.PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
-    <android.support.v7.preference.PreferenceCategory
+    <androidx.preference.PreferenceCategory
         android:key="prefCat_homeScreen"
         android:title="@string/pref_category_icons">
 
@@ -40,9 +40,9 @@
             android:persistent="true"
             android:summary="@string/animated_clock_icon_alternative_clock_apps_summary"
             android:title="@string/animated_clock_icon_alternative_clock_apps_title" />
-    </android.support.v7.preference.PreferenceCategory>
+    </androidx.preference.PreferenceCategory>
     
-    <android.support.v7.preference.PreferenceCategory
+    <androidx.preference.PreferenceCategory
         android:key="prefCat_uiTheme"
         android:title="@string/pixel_ui_pref_title">
 
@@ -91,9 +91,9 @@
             app:minValue="10"
             app:steps="140"
             app:summaryFormat="%.0f" />
-    </android.support.v7.preference.PreferenceCategory>
+    </androidx.preference.PreferenceCategory>
 
-    <android.support.v7.preference.PreferenceCategory
+    <androidx.preference.PreferenceCategory
         android:key="prefCat_weather"
         android:title="@string/pref_cat_weather">
 
@@ -133,5 +133,5 @@
             android:key="pref_weatherProvider"
             android:summary="%s"
             android:title="@string/pref_weather_provider" />
-    </android.support.v7.preference.PreferenceCategory>
-</android.support.v7.preference.PreferenceScreen>
+    </androidx.preference.PreferenceCategory>
+</androidx.preference.PreferenceScreen>

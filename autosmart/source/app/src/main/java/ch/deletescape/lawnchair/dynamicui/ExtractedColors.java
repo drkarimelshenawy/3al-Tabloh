@@ -18,8 +18,8 @@ package ch.deletescape.lawnchair.dynamicui;
 
 import android.content.Context;
 import android.graphics.Color;
-import android.support.v4.graphics.ColorUtils;
-import android.support.v7.graphics.Palette;
+import androidx.core.graphics.ColorUtils;
+import androidx.palette.graphics.Palette;
 import android.util.Log;
 
 import ch.deletescape.lawnchair.Utilities;

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<android.support.v7.preference.PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.preference.PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
     
-    <android.support.v7.preference.PreferenceCategory
+    <androidx.preference.PreferenceCategory
         android:key="prefCat_drawerOptions"
         android:title="@string/pref_category_drawer">
         
@@ -48,9 +48,9 @@
                 app:summaryFormat="%.0f%%"
                 app:summaryMultiplier="100"
                 android:persistent="true" />
-    </android.support.v7.preference.PreferenceCategory>
+    </androidx.preference.PreferenceCategory>
     
-    <android.support.v7.preference.PreferenceCategory
+    <androidx.preference.PreferenceCategory
         android:key="prefCat_drawerIcon"
         android:title="@string/pref_category_icons">
         
@@ -113,9 +113,9 @@
                 android:defaultValue="false"
                 android:persistent="true" />
 
-    </android.support.v7.preference.PreferenceCategory>
+    </androidx.preference.PreferenceCategory>
     
-    <android.support.v7.preference.PreferenceCategory
+    <androidx.preference.PreferenceCategory
         android:key="prefCat_drawerMisc"
         android:title="@string/pref_category_misc">
         
@@ -131,5 +131,5 @@
                 android:defaultValue="true"
                 android:persistent="true" />
 
-    </android.support.v7.preference.PreferenceCategory>
-</android.support.v7.preference.PreferenceScreen>
+    </androidx.preference.PreferenceCategory>
+</androidx.preference.PreferenceScreen>

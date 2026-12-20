@@ -2,7 +2,7 @@ package ch.deletescape.lawnchair.allapps.theme
 
 import android.content.Context
 import android.graphics.Color
-import android.support.v4.content.ContextCompat
+import androidx.core.content.ContextCompat
 import ch.deletescape.lawnchair.R
 import ch.deletescape.lawnchair.Utilities
 import ch.deletescape.lawnchair.blur.BlurWallpaperProvider

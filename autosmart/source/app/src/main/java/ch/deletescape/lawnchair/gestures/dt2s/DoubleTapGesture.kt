@@ -3,7 +3,7 @@ package ch.deletescape.lawnchair.gestures.dt2s
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
-import android.support.annotation.Keep
+import androidx.annotation.Keep
 import android.view.KeyEvent
 import android.view.MotionEvent
 

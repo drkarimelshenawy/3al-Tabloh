@@ -1,7 +1,7 @@
 package ch.deletescape.lawnchair.util
 
 import android.content.SharedPreferences
-import android.support.v7.preference.PreferenceDataStore
+import androidx.preference.PreferenceDataStore
 
 class SharedPreferenceDataStore(private val prefs: SharedPreferences) : PreferenceDataStore() {
 

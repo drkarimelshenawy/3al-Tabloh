@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<android.support.v7.preference.PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.preference.PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
     
-        <android.support.v7.preference.PreferenceCategory
+        <androidx.preference.PreferenceCategory
             android:key="prefCat_dockOptions"
             android:title="@string/dock_pref_title">
             
@@ -49,9 +49,9 @@
                 android:title="@string/hotseat_show_page_indicator"
                 android:defaultValue="true"
                 android:persistent="true" />  
-        </android.support.v7.preference.PreferenceCategory>
+        </androidx.preference.PreferenceCategory>
     
-        <android.support.v7.preference.PreferenceCategory
+        <androidx.preference.PreferenceCategory
             android:key="prefCat_dockIcons"
             android:title="@string/pref_category_icons">
             
@@ -74,9 +74,9 @@
                 app:defaultSeekbarValue="1.0"
                 app:steps="120"
                 android:persistent="true" />     
-        </android.support.v7.preference.PreferenceCategory>
+        </androidx.preference.PreferenceCategory>
     
-        <android.support.v7.preference.PreferenceCategory
+        <androidx.preference.PreferenceCategory
             android:key="prefCat_dockMisc"
             android:title="@string/pref_category_misc">
             
@@ -101,5 +101,5 @@
                 android:dependency="pref_isHotseatTransparent"
                 android:persistent="true" />
             
-        </android.support.v7.preference.PreferenceCategory>
-</android.support.v7.preference.PreferenceScreen>
+        </androidx.preference.PreferenceCategory>
+</androidx.preference.PreferenceScreen>

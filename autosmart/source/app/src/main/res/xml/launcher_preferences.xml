@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<android.support.v7.preference.PreferenceScreen android:title="Settings"
+<androidx.preference.PreferenceScreen android:title="Settings"
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
@@ -57,4 +57,4 @@
         android:summary="@string/about_pref_summary"
         android:icon="@drawable/ic_information"/>
 
-</android.support.v7.preference.PreferenceScreen>
+</androidx.preference.PreferenceScreen>

@@ -16,7 +16,7 @@
 
 package ch.deletescape.lawnchair.util;
 
-import android.support.annotation.NonNull;
+import androidx.annotation.NonNull;
 import android.util.LongSparseArray;
 
 import java.util.Iterator;

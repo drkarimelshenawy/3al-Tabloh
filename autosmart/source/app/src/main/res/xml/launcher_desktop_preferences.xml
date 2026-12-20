@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<android.support.v7.preference.PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.preference.PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
-    <android.support.v7.preference.PreferenceCategory
+    <androidx.preference.PreferenceCategory
         android:key="prefCat_desktopQsb"
         android:title="@string/pref_category_pixel_searchbar">
 
@@ -47,9 +47,9 @@
             android:persistent="true"
             android:title="@string/show_mic_pref_title" />
 
-    </android.support.v7.preference.PreferenceCategory>
+    </androidx.preference.PreferenceCategory>
 
-    <android.support.v7.preference.PreferenceCategory
+    <androidx.preference.PreferenceCategory
         android:key="prefCat_desktopOptions"
         android:title="@string/pref_category_homescreen">
 
@@ -109,9 +109,9 @@
             app:summaryFormat="%.0f%%"
             app:summaryMultiplier="100" />
 
-    </android.support.v7.preference.PreferenceCategory>
+    </androidx.preference.PreferenceCategory>
 
-    <android.support.v7.preference.PreferenceCategory
+    <androidx.preference.PreferenceCategory
         android:key="prefCat_desktopMisc"
         android:title="@string/pref_category_misc">
 
@@ -157,5 +157,5 @@
             android:summary="%s"
             android:entries="@array/dt2sHandlers"
             android:entryValues="@array/dt2sHandlerClasses" />
-    </android.support.v7.preference.PreferenceCategory>
-</android.support.v7.preference.PreferenceScreen>
+    </androidx.preference.PreferenceCategory>
+</androidx.preference.PreferenceScreen>

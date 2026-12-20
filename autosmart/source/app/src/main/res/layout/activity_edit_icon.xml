@@ -6,7 +6,7 @@
     tools:context="ch.deletescape.lawnchair.iconpack.EditIconActivity"
     android:orientation="vertical">
 
-    <android.support.v7.widget.RecyclerView
+    <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/iconRecyclerView"
         android:padding="16dp"
         android:clipToPadding="false"
@@ -21,7 +21,7 @@
         android:layout_marginEnd="16dp"
         android:background="?android:attr/listDivider" />
 
-    <android.support.v7.widget.RecyclerView
+    <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/iconPackRecyclerView"
         android:layout_width="match_parent"
         android:layout_height="match_parent" />

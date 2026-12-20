@@ -17,8 +17,8 @@
 package ch.deletescape.lawnchair.preferences
 
 import android.content.Context
-import android.support.v7.preference.EditTextPreference
-import android.support.v7.preference.PreferenceManager
+import androidx.preference.EditTextPreference
+import androidx.preference.PreferenceManager
 import android.text.TextUtils
 import android.util.AttributeSet
 

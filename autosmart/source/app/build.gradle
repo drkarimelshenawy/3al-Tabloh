@@ -8,8 +8,19 @@ if (localPropsFile.exists()) {
 }
 
 android {
-    compileSdkVersion 27
-    buildToolsVersion '27.0.3'
+    namespace "ch.deletescape.lawnchair"
+    compileSdk 36
+    buildToolsVersion "36.0.0"
+
+    buildFeatures {
+        buildConfig true
+        aidl true
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    kotlinOptions { jvmTarget = "17" }
 
     defaultConfig {
         minSdkVersion 21
@@ -59,34 +70,34 @@ android {
         }
     }
 
-    lintOptions {
+    lint {
         abortOnError false
     }
 }
 
-afterEvaluate {
-    android.applicationVariants.all { variant ->
-        variant.resValue "string", "application_id", variant.applicationId
-    }
+android.applicationVariants.all { variant ->
+    variant.resValue "string", "application_id", variant.applicationId
 }
 
 dependencies {
     implementation fileTree(include: ['*.jar'], dir: 'libs')
-    def supportLibVersion = '27.1.1'
-    implementation "com.android.support:support-v4:${supportLibVersion}"
-    implementation "com.android.support:recyclerview-v7:${supportLibVersion}"
-    implementation "com.android.support:palette-v7:${supportLibVersion}"
-    implementation "com.android.support:cardview-v7:${supportLibVersion}"
-    implementation "com.android.support:preference-v14:${supportLibVersion}"
-    implementation "com.android.support:design:${supportLibVersion}"
-    implementation "com.android.support:support-dynamic-animation:${supportLibVersion}"
+    implementation "androidx.core:core:1.12.0"
+    implementation "androidx.appcompat:appcompat:1.6.1"
+    implementation "androidx.fragment:fragment:1.6.2"
+    implementation "androidx.customview:customview:1.1.0"
+    implementation "androidx.recyclerview:recyclerview:1.3.2"
+    implementation "androidx.palette:palette:1.0.0"
+    implementation "androidx.cardview:cardview:1.0.0"
+    implementation "androidx.preference:preference:1.2.1"
+    implementation "com.google.android.material:material:1.11.0"
+    implementation "androidx.dynamicanimation:dynamicanimation:1.0.0"
     implementation 'com.github.KwabenBerko:OpenWeatherMap-Android-Library:v1.1.1'
     implementation 'com.google.android.gms:play-services-awareness:15.0.1'
-    implementation "org.jetbrains.kotlin:kotlin-stdlib-jdk7:$kotlin_version"
+    implementation "org.jetbrains.kotlin:kotlin-stdlib:$kotlin_version"
     implementation 'com.pavelsikun:vintage-chroma:1.5'
     implementation project(':launcherclient')
 
-    implementation 'com.android.support.constraint:constraint-layout:1.1.2'
+    implementation 'androidx.constraintlayout:constraintlayout:2.1.4'
     implementation 'com.github.florent37:fiftyshadesof:1.0.0'
     implementation 'me.jfenn:attribouter:0.0.5'
 }
