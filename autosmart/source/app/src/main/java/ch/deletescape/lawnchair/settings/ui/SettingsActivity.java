@@ -98,7 +98,7 @@ public class SettingsActivity extends AppCompatActivity implements
         if (pref instanceof SubPreference) {
             fragment = SubSettingsFragment.newInstance(((SubPreference) pref));
         } else if(pref.getKey().equals("about")){
-            fragment = Attribouter.from(this).withFile(R.xml.attribouter).toFragment();
+            fragment = new CarAboutFragment();
         } else {
             fragment = Fragment.instantiate(this, pref.getFragment());
         }
@@ -113,6 +113,35 @@ public class SettingsActivity extends AppCompatActivity implements
             return true;
         }
         return false;
+    }
+
+    public static class CarAboutFragment extends Fragment {
+        @Override
+        public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle state) {
+            View root = inflater.inflate(R.layout.car_about, container, false);
+            android.widget.TextView version = root.findViewById(R.id.car_about_version);
+            version.setText(getString(R.string.car_about_version,
+                    androidx.core.text.BidiFormatter.getInstance().unicodeWrap(BuildConfig.VERSION_NAME)));
+            android.widget.ImageView signature = root.findViewById(R.id.car_about_signature_art);
+            boolean night = (getResources().getConfiguration().uiMode
+                    & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                    == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+            signature.setImageResource(night ? R.drawable.car_about_ka_dark : R.drawable.car_about_ka_light);
+            root.findViewById(R.id.car_about_credits).setOnClickListener(view -> {
+                SettingsActivity settings = (SettingsActivity) requireActivity();
+                Fragment credits = Attribouter.from(settings).withFile(R.xml.attribouter).toFragment();
+                settings.setTitle(R.string.car_about_credits);
+                settings.getSupportFragmentManager().beginTransaction()
+                        .replace(R.id.content, credits).addToBackStack("AutoSmartCredits").commit();
+            });
+            return root;
+        }
+
+        @Override
+        public void onResume() {
+            super.onResume();
+            requireActivity().setTitle(R.string.car_about);
+        }
     }
 
     @Override

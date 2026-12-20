@@ -509,4 +509,14 @@
     <string name="car_control_summary">تدوير الشاشة والخط وقفل الترتيب</string>
     <string name="car_about">عن أوتو سمارت</string>
     <string name="car_about_summary">معلومات التطبيق وتراخيص المصادر المفتوحة</string>
+    <string name="car_about_brand">AutoSmart</string>
+    <string name="car_about_companion">مساعدك على الطريق</string>
+    <string name="car_about_version">الإصدار %1$s</string>
+    <string name="car_about_tagline">الملاحة. الموسيقى. اختصارات القيادة.</string>
+    <string name="car_about_detail">واجهة قيادة قابلة للتخصيص، تجمع تطبيقاتك وأدوات القيادة في مكان واحد.</string>
+    <string name="car_about_developed">تطوير</string>
+    <string name="car_about_signature">K.A</string>
+    <string name="car_about_copyright">© 2026 K.A</string>
+    <string name="car_about_credits">تراخيص المكوّنات مفتوحة المصدر</string>
+    <string name="car_about_edition">نسخة السيارة</string>
 </resources>

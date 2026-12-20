@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:fillViewport="true">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:gravity="center_horizontal" android:orientation="vertical"
+        android:paddingStart="24dp" android:paddingEnd="24dp"
+        android:paddingTop="24dp" android:paddingBottom="24dp">
+        <ImageView android:layout_width="88dp" android:layout_height="88dp"
+            android:importantForAccessibility="no"
+            android:scaleType="fitCenter" android:src="@drawable/autosmart_header_brand" />
+        <TextView
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="8dp" android:gravity="center"
+            android:textColor="?android:attr/textColorPrimary"
+            android:textSize="30sp" android:text="@string/car_about_brand" android:textStyle="bold" android:textDirection="ltr" />
+        <TextView
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="3dp" android:gravity="center"
+            android:textColor="?android:attr/textColorSecondary"
+            android:textSize="16sp" android:text="@string/car_about_edition" />
+        <TextView
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="10dp" android:gravity="center"
+            android:textColor="?android:attr/textColorSecondary"
+            android:textSize="17sp" android:text="@string/car_about_companion" />
+        <TextView android:id="@+id/car_about_version"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="14dp" android:gravity="center"
+            android:paddingStart="14dp" android:paddingEnd="14dp" android:paddingTop="6dp"
+            android:paddingBottom="6dp" android:background="@drawable/car_about_badge"
+            android:textColor="?android:attr/textColorPrimary" android:textStyle="bold" />
+        <TextView
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="22dp" android:gravity="center"
+            android:textColor="?android:attr/textColorPrimary"
+            android:textSize="19sp" android:text="@string/car_about_tagline" android:textStyle="bold" />
+        <TextView
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="6dp" android:gravity="center"
+            android:textColor="?android:attr/textColorSecondary"
+            android:textSize="15sp" android:text="@string/car_about_detail" />
+        <TextView
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="24dp" android:gravity="center"
+            android:textColor="?android:attr/textColorPrimary"
+            android:textSize="17sp" android:text="@string/car_about_developed" android:textStyle="bold" />
+        <ImageView android:id="@+id/car_about_signature_art"
+            android:layout_width="96dp" android:layout_height="96dp" android:layout_marginTop="4dp"
+            android:importantForAccessibility="no" android:scaleType="fitCenter" />
+        <TextView
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="0dp" android:gravity="center"
+            android:textColor="?android:attr/textColorPrimary"
+            android:textSize="16sp" android:text="@string/car_about_signature" android:textStyle="bold" android:textDirection="ltr" />
+        <TextView
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="5dp" android:gravity="center"
+            android:textColor="?android:attr/textColorSecondary"
+            android:textSize="13sp" android:text="@string/car_about_copyright" android:textDirection="ltr" />
+        <Button android:id="@+id/car_about_credits"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:minHeight="48dp" android:layout_marginTop="16dp"
+            android:textAllCaps="false" android:text="@string/car_about_credits" />
+    </LinearLayout>
+</ScrollView>

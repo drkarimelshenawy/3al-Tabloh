@@ -594,4 +594,14 @@
     <string name="car_control_summary">Rotation, fonts and layout lock</string>
     <string name="car_about">About AutoSmart</string>
     <string name="car_about_summary">App information and open-source credits</string>
+    <string name="car_about_brand">AutoSmart</string>
+    <string name="car_about_companion">Your driving companion</string>
+    <string name="car_about_version">Version %1$s</string>
+    <string name="car_about_tagline">Navigation. Music. Driving shortcuts.</string>
+    <string name="car_about_detail">A customizable dashboard for your car, with your apps and driving tools in one place.</string>
+    <string name="car_about_developed">Developed by</string>
+    <string name="car_about_signature">K.A</string>
+    <string name="car_about_copyright">© 2026 K.A</string>
+    <string name="car_about_credits">Open-source credits</string>
+    <string name="car_about_edition">Car Edition</string>
 </resources>
