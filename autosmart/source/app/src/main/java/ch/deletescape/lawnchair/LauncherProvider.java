@@ -344,6 +344,14 @@ public class LauncherProvider extends ContentProvider {
         createDbIfNotExists();
 
         switch (method) {
+            case CarEditionLayout.ADD_PAGE: {
+                boolean added = CarEditionLayout.createExplicitPage(getContext(), mOpenHelper);
+                Bundle result = new Bundle();
+                result.putBoolean(LauncherSettings.Settings.EXTRA_VALUE, added);
+                LauncherAppState app = LauncherAppState.getInstanceNoCreate();
+                if (added && app != null) app.reloadWorkspace();
+                return result;
+            }
             case LauncherSettings.Settings.METHOD_SET_EXTRACTED_COLORS_AND_WALLPAPER_ID: {
                 String extractedColors = extras.getString(
                         LauncherSettings.Settings.EXTRA_EXTRACTED_COLORS);

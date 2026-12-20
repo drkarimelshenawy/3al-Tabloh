@@ -51,8 +51,11 @@ public class WidgetCell extends LinearLayout implements OnLayoutChangeListener {
     }
 
     private void setContainerWidth() {
-        this.mCellSize = (int) (((float) this.launcher.getDeviceProfile().cellWidthPx) * 2.6f);
-        this.mPresetPreviewSize = (int) (((float) this.mCellSize) * 0.8f);
+        final android.util.DisplayMetrics metrics = getResources().getDisplayMetrics();
+        final int width = metrics.widthPixels / 2;
+        this.mCellSize = Math.min(Math.round(220 * metrics.density),
+                Math.max(Math.round(144 * metrics.density), width));
+        this.mPresetPreviewSize = this.mCellSize - Math.round(20 * metrics.density);
     }
 
     @Override
@@ -75,6 +78,7 @@ public class WidgetCell extends LinearLayout implements OnLayoutChangeListener {
     }
 
     public void applyFromCellItem(WidgetItem widgetItem, WidgetPreviewLoader widgetPreviewLoader) {
+        if (this.mItem != widgetItem) clear();
         this.mItem = widgetItem;
         this.mWidgetName.setText(this.mItem.label);
         this.mWidgetDims.setText(getContext().getString(R.string.widget_dims_format, new Object[]{this.mItem.spanX, this.mItem.spanY}));
@@ -135,7 +139,7 @@ public class WidgetCell extends LinearLayout implements OnLayoutChangeListener {
 
     @Override
     public void setLayoutParams(ViewGroup.LayoutParams params) {
-        params.height = mCellSize;
+        params.height = mPresetPreviewSize + Math.round(76 * getResources().getDisplayMetrics().density);
         params.width = mCellSize;
         super.setLayoutParams(params);
     }

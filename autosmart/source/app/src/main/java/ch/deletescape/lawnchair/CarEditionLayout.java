@@ -65,6 +65,38 @@ public final class CarEditionLayout {
         return screen>=0&&(screen==homeScreen(context,false)||screen==homeScreen(context,true));
     }
 
+    static final String ADD_PAGE = "autosmart_add_page";
+    private static final String EXTRA_PREFIX = "explicit_page_";
+
+    static boolean isExplicitPage(Context context, long id) {
+        return id >= 0 && context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .getBoolean(EXTRA_PREFIX + id, false);
+    }
+
+    static boolean isVisiblePage(Context context, long id, long activeDashboard) {
+        return id == activeDashboard || (!isDashboardScreen(context, id) && isExplicitPage(context, id));
+    }
+
+    public static boolean addEmptyPageFromSettings(Context context) {
+        android.os.Bundle result = LauncherSettings.Settings.call(context.getContentResolver(), ADD_PAGE);
+        return result != null && result.getBoolean(LauncherSettings.Settings.EXTRA_VALUE);
+    }
+
+    static boolean createExplicitPage(Context context, LauncherProvider.DatabaseHelper helper) {
+        if (currentHomeScreen(context) < 0) return false;
+        SQLiteDatabase db = helper.getWritableDatabase();
+        long page;
+        db.beginTransaction();
+        try {
+            page = insertScreen(helper, db, nextScreenRank(db));
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+        }
+        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .edit().putBoolean(EXTRA_PREFIX + page, true).commit();
+    }
+
     public static long currentHomeScreen(Context context) {
         return homeScreen(context, context.getResources().getConfiguration().orientation
                 == android.content.res.Configuration.ORIENTATION_LANDSCAPE);

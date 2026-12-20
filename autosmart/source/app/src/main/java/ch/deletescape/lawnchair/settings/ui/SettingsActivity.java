@@ -236,22 +236,6 @@ public class SettingsActivity extends AppCompatActivity implements
                     ((PreferenceCategory) findPreference("prefCat_homeScreen"))
                         .removePreference(findPreference(PreferenceFlags.KEY_PREF_PIXEL_STYLE_ICONS));
                 }
-            } else if (getContent() == R.xml.launcher_desktop_preferences) {
-                if (!Utilities.ATLEAST_OREO) {
-                    PreferenceCategory cat = ((PreferenceCategory) findPreference("prefCat_desktopMisc"));
-                    cat.removePreference(findPreference(FeatureFlags.KEY_PREF_AUTO_ADD_SHORTCUTS));
-                    cat.removePreference(findPreference("pref_shortcutBlacklist"));
-                }
-            } else if (getContent() == R.xml.launcher_behavior_preferences) {
-                if (Utilities.ATLEAST_NOUGAT_MR1) {
-                    getPreferenceScreen().removePreference(findPreference(FeatureFlags.KEY_PREF_ENABLE_BACKPORT_SHORTCUTS));
-                }
-
-                // Remove Google Now tab option when Lawnfeed is not installed
-                int enabledState = ILauncherClient.Companion.getEnabledState(getContext());
-                if (BuildConfig.ENABLE_LAWNFEED && enabledState == ILauncherClient.Companion.DISABLED_NO_PROXY_APP) {
-                    getPreferenceScreen().removePreference(findPreference(FeatureFlags.KEY_PREF_SHOW_NOW_TAB));
-                }
             }
         }
 
@@ -291,6 +275,12 @@ public class SettingsActivity extends AppCompatActivity implements
         public boolean onPreferenceTreeClick(Preference preference) {
             if (preference.getKey() != null) {
                 switch (preference.getKey()) {
+                    case "car_add_page":
+                        boolean added = ch.deletescape.lawnchair.CarEditionLayout
+                                .addEmptyPageFromSettings(requireContext());
+                        Toast.makeText(requireContext(), added ? R.string.car_page_added
+                                : R.string.car_page_add_unavailable, Toast.LENGTH_SHORT).show();
+                        return true;
                     case "kill":
                         LauncherAppState.getInstance().getLauncher().scheduleKill();
                         break;

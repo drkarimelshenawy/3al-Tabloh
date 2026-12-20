@@ -499,4 +499,14 @@
   <!-- DT2S -->
   <string name="wallpaper_blur_unavailable">لا يتيح إصدار أندرويد الحالي قراءة صورة خلفية النظام مباشرة.</string>
   <string name="wallpaper_backup_unavailable">نسخ صورة خلفية النظام غير متاح في إصدار أندرويد الحالي</string>
+    <string name="car_home_settings">الشاشة الرئيسية</string>
+    <string name="car_home_summary">إدارة صفحات أوتو سمارت</string>
+    <string name="car_add_page">إضافة صفحة</string>
+    <string name="car_add_page_summary">إضافة صفحة فاضية جنب لوحة العربية</string>
+    <string name="car_page_added">تمت إضافة صفحة فاضية</string>
+    <string name="car_page_add_unavailable">افتح أوتو سمارت الأول وبعدين جرّب تاني</string>
+    <string name="car_control_settings">الشاشة والتحكم</string>
+    <string name="car_control_summary">تدوير الشاشة والخط وقفل الترتيب</string>
+    <string name="car_about">عن أوتو سمارت</string>
+    <string name="car_about_summary">معلومات التطبيق وتراخيص المصادر المفتوحة</string>
 </resources>

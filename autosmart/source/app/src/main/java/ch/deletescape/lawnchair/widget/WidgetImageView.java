@@ -73,19 +73,19 @@ public class WidgetImageView extends View {
     }
 
     private void updateDstRectF() {
-        float width2 = (float) mBitmap.getWidth();
-        float f = width2 > (float) getWidth() ? (float) getWidth() / width2 : 1.0f;
-        width2 *= f;
-        f *= (float) this.mBitmap.getHeight();
-        this.mDstRectF.left = ((float) getWidth() - width2) / 2.0f;
-        this.mDstRectF.right = ((float) getWidth() + width2) / 2.0f;
-        if (f > (float) getHeight()) {
-            this.mDstRectF.top = 0.0f;
-            this.mDstRectF.bottom = f;
-        } else {
-            this.mDstRectF.top = ((float) getHeight() - f) / 2.0f;
-            this.mDstRectF.bottom = (f + (float) getHeight()) / 2.0f;
+        if (mBitmap == null) {
+            mDstRectF.setEmpty();
+            return;
         }
+        final float availableWidth = Math.max(0, getWidth() - getPaddingLeft() - getPaddingRight());
+        final float availableHeight = Math.max(0, getHeight() - getPaddingTop() - getPaddingBottom());
+        final float scale = Math.min(1f,
+                Math.min(availableWidth / mBitmap.getWidth(), availableHeight / mBitmap.getHeight()));
+        final float width = mBitmap.getWidth() * scale;
+        final float height = mBitmap.getHeight() * scale;
+        final float left = getPaddingLeft() + (availableWidth - width) / 2;
+        final float top = getPaddingTop() + (availableHeight - height) / 2;
+        mDstRectF.set(left, top, left + width, top + height);
     }
 
     /**

@@ -485,6 +485,18 @@ public class LauncherModel extends BroadcastReceiver
         int[] cordinates = new int[2];
         boolean found = false;
 
+        long activeDashboard = CarEditionLayout.currentHomeScreen(context);
+        if (activeDashboard >= 0) {
+            for (long id : workspaceScreens) {
+                if (CarEditionLayout.isVisiblePage(context, id, activeDashboard)
+                        && findNextAvailableIconSpaceInScreen(screenItems.get(id), cordinates, spanX, spanY)) {
+                    return Pair.create(id, cordinates);
+                }
+            }
+            // A full dashboard does not silently create another page.
+            return null;
+        }
+
         long portraitHome = CarEditionLayout.homeScreen(context, false);
         long landscapeHome = CarEditionLayout.homeScreen(context, true);
         int screenCount = workspaceScreens.size();
@@ -560,6 +572,7 @@ public class LauncherModel extends BroadcastReceiver
                         // Find appropriate space for the item.
                         Pair<Long, int[]> coords = findSpaceForItem(context,
                                 workspaceScreens, addedWorkspaceScreensFinal, 1, 1);
+                        if (coords == null) continue;
                         long screenId = coords.first;
                         int[] cordinates = coords.second;
 
@@ -2396,6 +2409,11 @@ public class LauncherModel extends BroadcastReceiver
                     }
                 }
 
+                for (Iterator<Long> it = unusedScreens.iterator(); it.hasNext();) {
+                    long id = it.next();
+                    if (CarEditionLayout.isDashboardScreen(context, id)
+                            || CarEditionLayout.isExplicitPage(context, id)) it.remove();
+                }
                 // If there are any empty screens remove them, and update.
                 if (unusedScreens.size() != 0) {
                     sBgWorkspaceScreens.removeAll(unusedScreens);
@@ -2599,6 +2617,31 @@ public class LauncherModel extends BroadcastReceiver
                 workspaceItems.addAll(sBgWorkspaceItems);
                 appWidgets.addAll(sBgAppWidgets);
                 orderedScreenIds.addAll(sBgWorkspaceScreens);
+            }
+
+            final long dashboard = CarEditionLayout.currentHomeScreen(mContext);
+            if (orderedScreenIds.contains(dashboard)) {
+                for (Iterator<Long> it = orderedScreenIds.iterator(); it.hasNext();) {
+                    if (!CarEditionLayout.isVisiblePage(mContext, it.next(), dashboard)) it.remove();
+                }
+                orderedScreenIds.remove(Long.valueOf(dashboard));
+                orderedScreenIds.add(0, dashboard);
+                java.util.HashSet<Long> visiblePages = new java.util.HashSet<>(orderedScreenIds);
+                java.util.HashSet<Long> visibleContainers = new java.util.HashSet<>();
+                for (ItemInfo item : workspaceItems) {
+                    if (item.container == LauncherSettings.Favorites.CONTAINER_DESKTOP
+                            && visiblePages.contains(item.screenId)) visibleContainers.add(item.id);
+                }
+                for (Iterator<ItemInfo> it = workspaceItems.iterator(); it.hasNext();) {
+                    ItemInfo item = it.next();
+                    if (!visibleContainers.contains(item.id)
+                            && !visibleContainers.contains(item.container)) it.remove();
+                }
+                for (Iterator<LauncherAppWidgetInfo> it = appWidgets.iterator(); it.hasNext();) {
+                    LauncherAppWidgetInfo widget = it.next();
+                    if (widget.container != LauncherSettings.Favorites.CONTAINER_DESKTOP
+                            || !visiblePages.contains(widget.screenId)) it.remove();
+                }
             }
 
             int requestedPage = synchronizeBindPage != PagedView.INVALID_RESTORE_PAGE

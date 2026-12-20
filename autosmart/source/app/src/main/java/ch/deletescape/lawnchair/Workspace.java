@@ -582,6 +582,7 @@ public class Workspace extends PagedView
      * @param qsb an exisitng qsb to recycle or null.
      */
     void restoreLegacySearchIfPresent() {
+        if (CarEditionLayout.currentHomeScreen(getContext()) >= 0) return;
         CellLayout firstPage=mWorkspaceScreens.get(FIRST_SCREEN_ID);
         if(firstPage==null || CarEditionLayout.isDashboardScreen(getContext(),FIRST_SCREEN_ID)
                 || !Utilities.getPrefs(getContext()).getShowPixelBar()
@@ -672,6 +673,7 @@ public class Workspace extends PagedView
     }
 
     public void addExtraEmptyScreenOnDrag() {
+        if (CarEditionLayout.currentHomeScreen(getContext()) >= 0) return;
         boolean lastChildOnScreen = false;
         boolean childOnFinalScreen = false;
 
@@ -711,6 +713,7 @@ public class Workspace extends PagedView
             return;
         }
 
+        if (CarEditionLayout.currentHomeScreen(getContext()) >= 0) return;
         if (hasExtraEmptyScreen() || mScreenOrder.size() == 0) return;
         long finalScreenId = mScreenOrder.get(mScreenOrder.size() - 1);
 
@@ -839,7 +842,9 @@ public class Workspace extends PagedView
         mScreenOrder.add(newId);
 
         // Update the model for the new screen
-        mLauncher.getModel().updateWorkspaceScreenOrder(mLauncher, mScreenOrder);
+        if (CarEditionLayout.currentHomeScreen(getContext()) < 0) {
+            mLauncher.getModel().updateWorkspaceScreenOrder(mLauncher, mScreenOrder);
+        }
 
         return newId;
     }
@@ -872,6 +877,7 @@ public class Workspace extends PagedView
     }
 
     public void stripEmptyScreens() {
+        if (CarEditionLayout.currentHomeScreen(getContext()) >= 0) return;
         if (mLauncher.isWorkspaceLoading() || mLauncher.hasDeferredWorkspaceViews()) {
             // A page with no attached views may still have persisted items in its lazy batch.
             // This is dangerous and can result in data loss.
@@ -929,7 +935,9 @@ public class Workspace extends PagedView
 
         if (!removeScreens.isEmpty()) {
             // Update the model if we have changed any screens
+            if (CarEditionLayout.currentHomeScreen(getContext()) < 0) {
             mLauncher.getModel().updateWorkspaceScreenOrder(mLauncher, mScreenOrder);
+        }
         }
 
         if (pageShift >= 0) {
@@ -1827,7 +1835,9 @@ public class Workspace extends PagedView
             mScreenOrder.add(getIdForScreen(cl));
         }
 
-        mLauncher.getModel().updateWorkspaceScreenOrder(mLauncher, mScreenOrder);
+        if (CarEditionLayout.currentHomeScreen(getContext()) < 0) {
+            mLauncher.getModel().updateWorkspaceScreenOrder(mLauncher, mScreenOrder);
+        }
 
         // Re-enable auto layout transitions for page deletion.
         enableLayoutTransitions();

@@ -822,6 +822,8 @@ public class Launcher extends Activity
     private long ensurePendingDropLayoutExists(long screenId) {
         CellLayout dropLayout = mWorkspace.getScreenWithId(screenId);
         if (dropLayout == null) {
+            long carHome = CarEditionLayout.currentHomeScreen(this);
+            if (carHome >= 0 && mWorkspace.getScreenWithId(carHome) != null) return carHome;
             // it's possible that the add screen was removed because it was
             // empty and a re-bind occurred
             mWorkspace.addExtraEmptyScreen();
@@ -3326,6 +3328,7 @@ public class Launcher extends Activity
             mWorkspace.selectPageForBind(firstPage);
             if (firstScreenId == CarEditionLayout.currentHomeScreen(this)) {
                 mCarHomeSelected = true;
+                mWorkspace.setLauncherOverlay(null);
             }else mWorkspace.restoreLegacySearchIfPresent();
         }
 
@@ -4154,7 +4157,7 @@ public class Launcher extends Activity
      * Call this after onCreate to set or clear overlay.
      */
     public void setLauncherOverlay(LauncherOverlay overlay) {
-        mWorkspace.setLauncherOverlay(overlay);
+        mWorkspace.setLauncherOverlay(CarEditionLayout.currentHomeScreen(this) >= 0 ? null : overlay);
     }
 
     public void startEditIcon(EditableItemInfo info) {

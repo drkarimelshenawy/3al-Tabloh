@@ -584,4 +584,14 @@
     <string name="dt2s_admin_warning">By disabling device admin, you will not be able to use double tap to lock on your home screen.</string>
     <string name="wallpaper_backup_unavailable">Wallpaper backup unavailable on this Android version</string>
     <string name="wallpaper_blur_unavailable">System wallpaper pixel access is restricted on this Android version.</string>
+    <string name="car_home_settings">Home screen</string>
+    <string name="car_home_summary">Manage your AutoSmart pages</string>
+    <string name="car_add_page">Add a page</string>
+    <string name="car_add_page_summary">Adds an empty page next to the car dashboard</string>
+    <string name="car_page_added">Empty page added</string>
+    <string name="car_page_add_unavailable">Open AutoSmart first, then try again</string>
+    <string name="car_control_settings">Screen and controls</string>
+    <string name="car_control_summary">Rotation, fonts and layout lock</string>
+    <string name="car_about">About AutoSmart</string>
+    <string name="car_about_summary">App information and open-source credits</string>
 </resources>
