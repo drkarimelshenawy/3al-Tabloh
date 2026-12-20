@@ -224,7 +224,8 @@ public class LauncherModel extends BroadcastReceiver
         void bindItems(ArrayList<ItemInfo> shortcuts, int start, int end,
                        boolean forceAnimateIcons);
 
-        void bindScreens(ArrayList<Long> orderedScreenIds);
+        void bindScreens(ArrayList<Long> orderedScreenIds, long firstScreenId);
+        boolean shouldBindCarHomeFirst();
 
         void finishFirstPageBind(ViewOnDrawExecutor executor);
 
@@ -483,21 +484,23 @@ public class LauncherModel extends BroadcastReceiver
         int[] cordinates = new int[2];
         boolean found = false;
 
+        long portraitHome = CarEditionLayout.homeScreen(context, false);
+        long landscapeHome = CarEditionLayout.homeScreen(context, true);
         int screenCount = workspaceScreens.size();
         // First check the preferred screen.
         int preferredScreenIndex = workspaceScreens.isEmpty() ? 0 : 1;
         if (preferredScreenIndex < screenCount) {
             screenId = workspaceScreens.get(preferredScreenIndex);
-            found = findNextAvailableIconSpaceInScreen(
-                    screenItems.get(screenId), cordinates, spanX, spanY);
+            found = screenId != portraitHome && screenId != landscapeHome
+                    && findNextAvailableIconSpaceInScreen(screenItems.get(screenId), cordinates, spanX, spanY);
         }
 
         if (!found) {
             // Search on any of the screens starting from the first screen.
             for (int screen = 1; screen < screenCount; screen++) {
                 screenId = workspaceScreens.get(screen);
-                if (findNextAvailableIconSpaceInScreen(
-                        screenItems.get(screenId), cordinates, spanX, spanY)) {
+                if (screenId != portraitHome && screenId != landscapeHome
+                        && findNextAvailableIconSpaceInScreen(screenItems.get(screenId), cordinates, spanX, spanY)) {
                     // We found a space for it
                     found = true;
                     break;
@@ -2516,13 +2519,14 @@ public class LauncherModel extends BroadcastReceiver
         }
 
         private void bindWorkspaceScreens(final Callbacks oldCallbacks,
-                                          final ArrayList<Long> orderedScreens) {
+                                          final ArrayList<Long> orderedScreens,
+                                          final long firstScreenId) {
             final Runnable r = new Runnable() {
                 @Override
                 public void run() {
                     Callbacks callbacks = tryGetCallbacks(oldCallbacks);
                     if (callbacks != null) {
-                        callbacks.bindScreens(orderedScreens);
+                        callbacks.bindScreens(orderedScreens, firstScreenId);
                     }
                 }
             };
@@ -2595,16 +2599,11 @@ public class LauncherModel extends BroadcastReceiver
                 orderedScreenIds.addAll(sBgWorkspaceScreens);
             }
 
-            final int currentScreen;
-            {
-                int currScreen = synchronizeBindPage != PagedView.INVALID_RESTORE_PAGE
-                        ? synchronizeBindPage : oldCallbacks.getCurrentWorkspaceScreen();
-                if (currScreen >= orderedScreenIds.size()) {
-                    // There may be no workspace screens (just hotseat items and an empty page).
-                    currScreen = PagedView.INVALID_RESTORE_PAGE;
-                }
-                currentScreen = currScreen;
-            }
+            int requestedPage = synchronizeBindPage != PagedView.INVALID_RESTORE_PAGE
+                    ? synchronizeBindPage : oldCallbacks.getCurrentWorkspaceScreen();
+            int preferredPage = CarEditionPagePolicy.firstPage(orderedScreenIds, requestedPage,
+                    CarEditionLayout.currentHomeScreen(mContext), oldCallbacks.shouldBindCarHomeFirst());
+            final int currentScreen = preferredPage < 0 ? PagedView.INVALID_RESTORE_PAGE : preferredPage;
             final boolean validFirstPage = currentScreen >= 0;
             final long currentScreenId =
                     validFirstPage ? orderedScreenIds.get(currentScreen) : INVALID_SCREEN_ID;
@@ -2635,7 +2634,7 @@ public class LauncherModel extends BroadcastReceiver
             };
             runOnMainThread(r);
 
-            bindWorkspaceScreens(oldCallbacks, orderedScreenIds);
+            bindWorkspaceScreens(oldCallbacks, orderedScreenIds, currentScreenId);
 
             Executor mainExecutor = new DeferredMainThreadExecutor();
             // Load items on the current page.

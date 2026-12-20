@@ -4,7 +4,7 @@
     <string name="car_media">Media player</string>
     <string name="car_music">Music</string>
     <string name="car_weather">Weather</string>
-    <string name="car_navigation">Car navigation bar</string>
+    <string name="car_navigation">Driving shortcuts bar</string>
     <string name="car_apps">Apps</string>
     <string name="car_maps">Maps</string>
     <string name="car_phone">Phone</string>
@@ -34,4 +34,16 @@
     <string name="car_route_failed">Route unavailable</string>
     <string name="car_route_loading">Finding route</string>
     <string name="car_location_required">Current GPS position required</string>
+    <string name="car_app_shortcut">App shortcut card</string>
+    <string name="car_add_widget">Add widget</string>
+    <string name="car_card_configure">Edit shortcut card</string>
+    <string name="car_dock_home">Home</string>
+    <string name="car_dock_car">Car dashboard</string>
+    <string name="car_dock_configure">Customize driving shortcuts</string>
+    <string name="car_dock_destination">Opens</string>
+    <string name="car_dock_icon">Icon</string>
+    <string name="car_dock_auto_icon">Automatic</string>
+    <string name="car_dock_slot">%1$d. %2$s · Icon: %3$s</string>
+    <string name="car_dock_reset">Restore defaults</string>
+    <string name="car_dock_save">Save shortcuts</string>
 </resources>

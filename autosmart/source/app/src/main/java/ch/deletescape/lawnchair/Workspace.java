@@ -3978,9 +3978,13 @@ public class Workspace extends PagedView
         }
     }
 
+    void selectPageForBind(int page) {
+        setRestorePage(page);
+        setCurrentPage(page);
+    }
+
     void moveToDefaultScreen(boolean animate) {
-        long screen = CarEditionLayout.homeScreen(mLauncher,
-                getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE);
+        long screen = CarEditionLayout.currentHomeScreen(mLauncher);
         int page = getPageIndexForScreenId(screen);
         moveToScreen(page >= 0 ? page : DEFAULT_PAGE, animate);
     }

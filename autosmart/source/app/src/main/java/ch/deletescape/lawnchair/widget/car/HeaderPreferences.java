@@ -46,7 +46,7 @@ final class HeaderPreferences {
     static Style read(Context context, int id, boolean landscape) {
         SharedPreferences p = prefs(context);
         String k = key(id, landscape);
-        return new Style(p.getInt(k + "elements", ALL),
+        return new Style(p.getInt(k + "elements", landscape ? ALL : ALL & ~SETTINGS),
                 p.getInt(k + "accent", 0), p.getInt(k + "background", 0));
     }
 

@@ -21,12 +21,18 @@ public final class CarWidgetRegistry {
         PHONE(CarWidgetProvider.Phone.class,R.string.car_phone),
         VIDEO(CarWidgetProvider.Video.class,R.string.car_youtube),
         SETTINGS(CarWidgetProvider.Settings.class,R.string.car_settings),
-        ADD(CarWidgetProvider.Add.class,R.string.car_add);
+        ADD(CarWidgetProvider.Add.class,R.string.car_add),
+        APP_SHORTCUT(CarWidgetProvider.AppShortcut.class,R.string.car_app_shortcut);
         final Class<?> provider; public final int label;
         Kind(Class<?> provider,int label){this.provider=provider;this.label=label;}
     }
 
     public static final Kind[] SHORTCUTS={Kind.APPS,Kind.MAPS,Kind.MUSIC,Kind.PHONE,Kind.VIDEO,Kind.SETTINGS,Kind.ADD};
+    public static boolean isShortcut(Kind kind) {
+        if (kind == Kind.APP_SHORTCUT) return true;
+        for (Kind shortcut : SHORTCUTS) if (shortcut == kind) return true;
+        return false;
+    }
     private CarWidgetRegistry(){}
     public static ComponentName component(Context context,Kind kind){return new ComponentName(context,kind.provider);}
     public static Kind kind(Context context,ComponentName component){
@@ -57,5 +63,6 @@ public final class CarWidgetRegistry {
     public static void delete(Context c,int id){
         prefs(c).edit().remove("app."+id).apply();
         HeaderPreferences.delete(c,id);
+        CarDockPreferences.delete(c,id);
     }
 }

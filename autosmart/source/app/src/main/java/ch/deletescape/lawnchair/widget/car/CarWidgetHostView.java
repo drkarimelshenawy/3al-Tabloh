@@ -22,6 +22,8 @@ public final class CarWidgetHostView extends LauncherAppWidgetHostView {
         refresh=surface::invalidate;
         addView(surface,new FrameLayout.LayoutParams(-1,-1));
     }
+    public CarWidgetRegistry.Kind getWidgetKind(){return surface.widgetKind();}
+    public void showWidgetEditor(){surface.showWidgetEditor();}
     @Override public void updateAppWidgetSize(Bundle options,int minWidth,int minHeight,int maxWidth,int maxHeight) {
         // These local IDs do not exist in the Android widget service.
         requestLayout();

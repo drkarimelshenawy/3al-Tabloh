@@ -26,6 +26,7 @@ public abstract class CarWidgetProvider extends AppWidgetProvider {
     public static final class Video extends CarWidgetProvider {}
     public static final class Settings extends CarWidgetProvider {}
     public static final class Add extends CarWidgetProvider {}
+    public static final class AppShortcut extends CarWidgetProvider {}
 
     @Override public void onUpdate(Context context,AppWidgetManager manager,int[] ids) {
         CarWidgetRegistry.Kind kind=CarWidgetRegistry.kind(context,new ComponentName(context,getClass()));

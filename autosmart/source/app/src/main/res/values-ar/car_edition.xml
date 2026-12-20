@@ -4,7 +4,7 @@
     <string name="car_media">مشغل الوسائط</string>
     <string name="car_music">الموسيقى</string>
     <string name="car_weather">الطقس</string>
-    <string name="car_navigation">شريط التنقل</string>
+    <string name="car_navigation">شريط اختصارات القيادة</string>
     <string name="car_apps">التطبيقات</string>
     <string name="car_maps">الخرائط</string>
     <string name="car_phone">الهاتف</string>
@@ -34,4 +34,16 @@
     <string name="car_route_failed">المسار غير متاح</string>
     <string name="car_route_loading">جار حساب المسار</string>
     <string name="car_location_required">الموقع الحالي مطلوب</string>
+    <string name="car_app_shortcut">كارت اختصار تطبيق</string>
+    <string name="car_add_widget">إضافة ويدجت</string>
+    <string name="car_card_configure">تعديل كارت اختصار</string>
+    <string name="car_dock_home">الرئيسية</string>
+    <string name="car_dock_car">لوحة السيارة</string>
+    <string name="car_dock_configure">تخصيص شريط اختصارات القيادة</string>
+    <string name="car_dock_destination">يفتح إيه؟</string>
+    <string name="car_dock_icon">الأيقونة</string>
+    <string name="car_dock_auto_icon">تلقائي</string>
+    <string name="car_dock_slot">%1$d. %2$s · الأيقونة: %3$s</string>
+    <string name="car_dock_reset">استعادة الافتراضي</string>
+    <string name="car_dock_save">حفظ الاختصارات</string>
 </resources>

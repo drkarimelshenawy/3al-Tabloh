@@ -16,12 +16,15 @@ import java.text.DateFormat;
 import ch.deletescape.lawnchair.Launcher;
 import ch.deletescape.lawnchair.R;
 import ch.deletescape.lawnchair.widget.car.CarWidgetRegistry.Kind;
+import ch.deletescape.lawnchair.widget.car.CarDockPreferences.Destination;
+import ch.deletescape.lawnchair.widget.car.CarDockPreferences.Slot;
 
 /** Artwork and responsive native drawing for each separately editable workspace widget. */
 final class CarWidgetSurface extends View {
     private static final int WHITE=0xffecf6ff, MUTED=0xff9baec3, CYAN=0xff50d3ff, BLUE=0xff38a5ff;
     private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
     private final Map<Integer,Drawable> icons=new HashMap<>();
+    private final Map<ComponentName,Drawable> dockAppIcons=new HashMap<>();
     private static Bitmap car;
     private static Typeface regular, bold, arabic, arabicBold;
     private final RectF panelBounds = new RectF();
@@ -32,6 +35,9 @@ final class CarWidgetSurface extends View {
     }
     private final Launcher launcher;
     private final Kind kind;
+    Kind widgetKind(){ return kind; }
+    void refreshShortcutIcons(){dockAppIcons.clear();invalidate();}
+    void showWidgetEditor(){ if(kind==Kind.NAVIGATION)CarDockEditor.show(this,id);else if(CarWidgetRegistry.isShortcut(kind))chooseApp(); }
     private final int id;
     private final CarData data;
     private final CarMapTiles map;
@@ -58,8 +64,11 @@ final class CarWidgetSurface extends View {
         super.onDraw(canvas);if(getWidth()<4||getHeight()<4)return;
         scale=Math.min(getWidth(),getHeight())/100f;W=getWidth()/scale;H=getHeight()/scale;
         targets.clear();canvas.save();canvas.scale(scale,scale);
+        boolean portraitHero=kind==Kind.SPEED&&!landscape()&&W>H*1.20f;
+        boolean portraitDock=kind==Kind.NAVIGATION&&W>H;
         radius=kind==Kind.HEADER?Math.min(H*.46f,42):Math.min(10,Math.min(W,H)*.15f);
-        panelBounds.set(1.3f,1.3f,W-1.3f,H-1.3f);
+        if(portraitDock){radius=Math.min(H*.28f,24);panelBounds.set(4,H*.10f,W-4,H*.86f);}
+        else panelBounds.set(1.3f,1.3f,W-1.3f,H-1.3f);
         clip.reset();clip.addRoundRect(panelBounds,radius,radius,Path.Direction.CW);
         canvas.save();canvas.clipPath(clip);
         int top=0xff050e1c,bottom=0xff101d31;
@@ -76,7 +85,8 @@ final class CarWidgetSurface extends View {
             if(style.background==1){top=0xff161b23;bottom=0xff242b33;}
             else if(style.background==2){top=0x44102030;bottom=0x33102030;}
         }
-        panel(canvas,1.3f,1.3f,W-1.3f,H-1.3f,radius,top,bottom,false);
+        if(!portraitHero)panel(canvas,panelBounds.left,panelBounds.top,
+                panelBounds.right,panelBounds.bottom,radius,top,bottom,false);
         switch(kind){
             case HEADER:header(canvas);break;
             case SPEED:speed(canvas);break;
@@ -87,7 +97,7 @@ final class CarWidgetSurface extends View {
             default:shortcut(canvas);break;
         }
         canvas.restore();
-        rim(canvas,panelBounds,radius);
+        if(!portraitHero)rim(canvas,panelBounds,radius);
         canvas.restore();
     }
     private void rim(Canvas c, RectF box, float r){
@@ -164,7 +174,8 @@ final class CarWidgetSurface extends View {
         }
     }
     private void speed(Canvas c){
-        float cx=W*.5f,cy=H*.50f,r=Math.min(W*.445f,H*.445f);
+        boolean hero=!landscape()&&W>H*1.20f;
+        float cx=W*.5f,cy=H*(hero?.64f:.50f),r=hero?Math.min(W*.30f,H*.59f):Math.min(W*.445f,H*.445f);
         RectF arc=new RectF(cx-r,cy-r,cx+r,cy+r);
         p.setStyle(Paint.Style.STROKE);p.setStrokeCap(Paint.Cap.ROUND);
         p.setStrokeWidth(r*.11f);p.setColor(0x322c70ff);c.drawArc(arc,162,216,false,p);
@@ -187,21 +198,24 @@ final class CarWidgetSurface extends View {
         int speed=hasSpeed?Math.max(0,Math.round(data.location.getSpeed()*3.6f)):0;
         if(hasSpeed){double a=Math.toRadians(162+216*Math.min(220,speed)/220.0);
             circle(c,cx+(float)Math.cos(a)*r,cy+(float)Math.sin(a)*r,r*.035f,WHITE);}
-        center(c,hasSpeed?Integer.toString(speed):"—",cx,cy-H*.06f,r*.38f,WHITE,true,r*1.15f);
-        center(c,"km/h",cx,cy+H*.012f,Math.min(r*.12f,H*.055f),WHITE,false,W*.35f);
+        center(c,hasSpeed?Integer.toString(speed):"—",cx,cy-H*(hero?.20f:.06f),r*.38f,WHITE,true,r*1.15f);
+        center(c,"km/h",cx,cy+H*(hero?-.13f:.012f),Math.min(r*.12f,H*.066f),WHITE,false,W*.35f);
         p.setShader(new RadialGradient(cx,H*.76f,Math.max(1,W*.53f),0x942064ad,0x00152e4b,Shader.TileMode.CLAMP));
         c.drawOval(new RectF(2,H*.60f,W-2,H*.93f),p);p.setShader(null);
         if(car!=null){
-            float w=Math.min(W*.81f,H*1.12f),h=w*car.getHeight()/car.getWidth();
-            if(h>H*.35f){h=H*.35f;w=h*car.getWidth()/car.getHeight();}
-            c.drawBitmap(car,null,new RectF(cx-w/2,H*.873f-h,cx+w/2,H*.873f),p);
+            float w=hero?Math.min(W*.65f,H*1.22f):Math.min(W*.85f,H*1.12f);
+            float h=w*car.getHeight()/car.getWidth(),maxHeight=H*(hero?.45f:.35f);
+            if(h>maxHeight){h=maxHeight;w=h*car.getWidth()/car.getHeight();}
+            float bottom=H*(hero?.865f:.873f);
+            c.drawBitmap(car,null,new RectF(cx-w/2,bottom-h,cx+w/2,bottom),p);
         }
-        panel(c,W*.055f,H*.877f,W*.945f,H*.984f,H*.048f,0xff050b14,0xff081725,false);
-        float f=Math.min(W*.046f,H*.044f);
-        label(c,s(R.string.car_trip),W*.11f,H*.946f,f,W*.15f);
-        text(c,String.format(Locale.US,"%.1f km",data.tripKm),W*.25f,H*.946f,f,WHITE,true,Paint.Align.LEFT,W*.25f);
-        label(c,s(R.string.car_odo),W*.63f,H*.946f,f,W*.18f);
-        text(c,"—",W*.88f,H*.946f,f,WHITE,true,Paint.Align.RIGHT,W*.16f);
+        float left=W*(hero?.15f:.055f),right=W-left,bandWidth=right-left;
+        panel(c,left,H*.877f,right,H*.984f,H*.052f,0xff050b14,0xff081725,hero);
+        float f=Math.min(bandWidth*.052f,H*(hero?.056f:.044f));
+        label(c,s(R.string.car_trip),left+bandWidth*.14f,H*.949f,f,bandWidth*.19f);
+        text(c,String.format(Locale.US,"%.1f km",data.tripKm),left+bandWidth*.34f,H*.949f,f,WHITE,true,Paint.Align.LEFT,bandWidth*.26f);
+        label(c,s(R.string.car_odo),left+bandWidth*.65f,H*.949f,f,bandWidth*.18f);
+        text(c,"—",left+bandWidth*.9f,H*.949f,f,WHITE,true,Paint.Align.RIGHT,bandWidth*.15f);
         if(!hasSpeed)target(0,0,W,H,()->data.requestLocation(launcher));
     }
     private void map(Canvas c){
@@ -287,7 +301,7 @@ final class CarWidgetSurface extends View {
         target(0,0,W,H,()->ask(s(R.string.car_choose_city),data.city,data::setCity));
     }
     private int iconFor(Kind k){switch(k){
-        case APPS:return R.drawable.car_icon_apps;case MAPS:return R.drawable.car_icon_nav;case MUSIC:return R.drawable.car_icon_music;case PHONE:return R.drawable.car_icon_phone;case VIDEO:return R.drawable.car_icon_youtube;case SETTINGS:return R.drawable.ic_setting;case ADD:return R.drawable.car_icon_add;default:return R.drawable.car_icon_car;}}
+        case APPS:return R.drawable.car_icon_apps;case MAPS:return R.drawable.car_icon_nav;case MUSIC:return R.drawable.car_icon_music;case PHONE:return R.drawable.car_icon_phone;case VIDEO:return R.drawable.car_icon_youtube;case SETTINGS:return R.drawable.ic_setting;case ADD:case APP_SHORTCUT:return R.drawable.car_icon_add;default:return R.drawable.car_icon_car;}}
     private int colorFor(Kind k){switch(k){case MUSIC:return 0xffbd88ff;case PHONE:return 0xff52dd93;case VIDEO:return 0xffff6177;case SETTINGS:return 0xffa5bacc;default:return CYAN;}}
     private void artworkIcon(Canvas c,int res,float x,float y,float size){
         Drawable d=icons.get(res);if(d==null){d=getResources().getDrawable(res,getContext().getTheme()).mutate();icons.put(res,d);}
@@ -295,6 +309,7 @@ final class CarWidgetSurface extends View {
     }
     private void shortcut(Canvas c){
         String assigned=CarWidgetRegistry.assignedApp(getContext(),id);ComponentName component=ComponentName.unflattenFromString(assigned);Drawable appIcon=null;String title=s(kind.label);
+        if(kind==Kind.APP_SHORTCUT&&component==null) title=s(R.string.car_choose_app);
         if(component!=null)try{ActivityInfo a=getContext().getPackageManager().getActivityInfo(component,0);appIcon=a.loadIcon(getContext().getPackageManager());title=a.loadLabel(getContext().getPackageManager()).toString();}catch(PackageManager.NameNotFoundException ignored){}
         float sz=Math.min(H*.52f,W*.39f),cx=W*.5f,cy=H*.44f;int color=colorFor(kind);
         if(appIcon!=null){appIcon.setBounds((int)(cx-sz/2),(int)(cy-sz/2),(int)(cx+sz/2),(int)(cy+sz/2));appIcon.draw(c);}else if(kind==Kind.MAPS||kind==Kind.VIDEO){
@@ -304,13 +319,56 @@ final class CarWidgetSurface extends View {
         final ComponentName app=component;target(0,0,W,H,()->{if(app!=null)open(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(app));else activate(kind);});
     }
     private void nav(Canvas c){
-        int[] icons={R.drawable.car_icon_home,R.drawable.car_icon_apps,R.drawable.car_icon_music,R.drawable.car_icon_nav,R.drawable.car_icon_phone,R.drawable.car_icon_car};
-        Runnable[] actions={launcher::goToCarHome,()->launcher.showAppsView(true,false),this::launchMusic,this::search,()->activate(Kind.PHONE),launcher::goToCarHome};
-        boolean vertical=H>W;float step=(vertical?H:W)/6;
-        for(int i=0;i<6;i++){float x=vertical?W/2:step*(i+.5f),y=vertical?step*(i+.5f):H/2,sz=Math.min(Math.min(W,H)*.50f,step*.57f);
-            if(i==0)panel(c,x-sz*.76f,y-sz*.76f,x+sz*.76f,y+sz*.76f,sz*.38f,0xff12273d,0xff0064b4,true);
-            icon(c,icons[i],x,y,sz,i==0?0xffd4f5ff:WHITE);
-            target(vertical?0:step*i,vertical?step*i:0,vertical?W:step,vertical?step:H,actions[i]);}
+        Slot[] slots=CarDockPreferences.read(getContext(),id);
+        boolean vertical=H>W;float nativeMargin=vertical?0:W*.02f;
+        float step=(vertical?H:W-2*nativeMargin)/slots.length;
+        for(int i=0;i<slots.length;i++){
+            final Slot slot=slots[i];
+            float x=vertical?W/2:nativeMargin+step*(i+.5f),y=vertical?step*(i+.5f):H*.48f;
+            float sz=Math.min(Math.min(W,H)*(vertical?.51f:.36f),step*.57f);
+            boolean selected=slot.destination==Destination.HOME;
+            if(selected)panel(c,x-sz*.76f,y-sz*.76f,x+sz*.76f,y+sz*.76f,sz*.38f,0xff12273d,0xff0064b4,true);
+            if(i>0){p.setColor(0x203b88af);p.setStrokeWidth(.5f);
+                if(vertical)c.drawLine(W*.31f,step*i,W*.69f,step*i,p);
+                else c.drawLine(nativeMargin+step*i,H*.32f,nativeMargin+step*i,H*.64f,p);}
+            boolean drawn=false;
+            if(slot.icon==CarDockPreferences.AUTO_ICON&&slot.destination==Destination.APP){
+                ComponentName app=ComponentName.unflattenFromString(slot.component);
+                if(app!=null){
+                    if(!dockAppIcons.containsKey(app)){
+                        Drawable loaded=null;
+                        try{loaded=getContext().getPackageManager().getActivityIcon(app);}
+                        catch(PackageManager.NameNotFoundException ignored){}
+                        dockAppIcons.put(app,loaded);
+                    }
+                    Drawable d=dockAppIcons.get(app);
+                    if(d!=null){
+                        int half=Math.round(sz/2);
+                        d.setBounds(Math.round(x)-half,Math.round(y)-half,Math.round(x)+half,Math.round(y)+half);
+                        d.draw(c);drawn=true;
+                    }
+                }
+            }
+            if(!drawn)icon(c,slot.icon==CarDockPreferences.AUTO_ICON?slot.destination.icon:Destination.values()[slot.icon].icon,
+                    x,y,sz,selected?0xffd4f5ff:WHITE);
+            target(vertical?0:nativeMargin+step*i,vertical?step*i:0,vertical?W:step,vertical?step:H,()->openDockSlot(slot));
+        }
+    }
+    private void openDockSlot(Slot slot){
+        switch(slot.destination){
+            case HOME:case CAR:launcher.goToCarHome();break;
+            case APPS:activate(Kind.APPS);break;
+            case MUSIC:activate(Kind.MUSIC);break;
+            case MAPS:activate(Kind.MAPS);break;
+            case PHONE:activate(Kind.PHONE);break;
+            case SETTINGS:activate(Kind.SETTINGS);break;
+            case VIDEO:activate(Kind.VIDEO);break;
+            case APP:
+                ComponentName app=ComponentName.unflattenFromString(slot.component);
+                if(app!=null)open(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(app));
+                else CarDockEditor.show(this,id);
+                break;
+        }
     }
     private void activate(Kind k){
         switch(k){
@@ -320,7 +378,11 @@ final class CarWidgetSurface extends View {
             case PHONE:open(new Intent(Intent.ACTION_DIAL));break;
             case VIDEO:open(new Intent(Intent.ACTION_VIEW,Uri.parse("https://www.youtube.com/")).setPackage("com.google.android.youtube"),new Intent(Intent.ACTION_VIEW,Uri.parse("https://www.youtube.com/")));break;
             case SETTINGS:headerAction(HeaderActionActivity.LAUNCHER_SETTINGS);break;
-            case ADD:new AlertDialog.Builder(launcher).setItems(new String[]{s(R.string.car_choose_app),s(R.string.car_configure)},(d,i)->{if(i==0)chooseApp();else launcher.showCarWidgetPicker();}).show();break;
+            case ADD:new AlertDialog.Builder(launcher).setItems(new String[]{s(R.string.car_add_widget),
+                    s(R.string.car_dock_configure),s(R.string.car_card_configure)},(d,i)->{
+                    if(i==0)launcher.showCarWidgetPicker();else launcher.editCarShortcutWidget(i==1);
+                }).show();break;
+            case APP_SHORTCUT:chooseApp();break;
         }
     }
     private void launchMusic(){open(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_MUSIC),new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));}
@@ -332,9 +394,19 @@ final class CarWidgetSurface extends View {
     private void ask(String title,String previous,Answer answer){EditText input=new EditText(launcher);input.setSingleLine(true);input.setText(previous);
         new AlertDialog.Builder(launcher).setTitle(title).setView(input).setNegativeButton(android.R.string.cancel,null).setPositiveButton(android.R.string.ok,(d,w)->{String value=input.getText().toString().trim();if(!value.isEmpty())answer.accept(value);}).show();}
     private void chooseApp(){
-        PackageManager pm=getContext().getPackageManager();List<ResolveInfo> apps=pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER),0);
-        Collections.sort(apps,new ResolveInfo.DisplayNameComparator(pm));String[] names=new String[apps.size()];for(int i=0;i<names.length;i++)names[i]=apps.get(i).loadLabel(pm).toString();
-        new AlertDialog.Builder(launcher).setTitle(R.string.car_choose_app).setItems(names,(d,i)->{ActivityInfo a=apps.get(i).activityInfo;CarWidgetRegistry.assignApp(getContext(),id,new ComponentName(a.packageName,a.name).flattenToString());invalidate();}).show();
+        pickInstalledApp(component->{
+            CarWidgetRegistry.assignApp(getContext(),id,component.flattenToString());invalidate();
+        });
+    }
+    interface AppChoice{void accept(ComponentName component);}
+    void pickInstalledApp(AppChoice choice){
+        PackageManager pm=getContext().getPackageManager();
+        List<ResolveInfo> apps=pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER),0);
+        Collections.sort(apps,new ResolveInfo.DisplayNameComparator(pm));String[] names=new String[apps.size()];
+        for(int i=0;i<names.length;i++)names[i]=apps.get(i).loadLabel(pm).toString();
+        new AlertDialog.Builder(launcher).setTitle(R.string.car_choose_app).setItems(names,(d,i)->{
+            ActivityInfo a=apps.get(i).activityInfo;choice.accept(new ComponentName(a.packageName,a.name));
+        }).setNegativeButton(android.R.string.cancel,null).show();
     }
     @Override public boolean onTouchEvent(android.view.MotionEvent e){
         if(scale<=0f)return false;

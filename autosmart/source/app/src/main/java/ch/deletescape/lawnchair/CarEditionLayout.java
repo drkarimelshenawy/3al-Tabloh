@@ -61,17 +61,69 @@ public final class CarEditionLayout {
                 .getLong(landscape?"landscape":"portrait", -1);
     }
 
+    public static long currentHomeScreen(Context context) {
+        return homeScreen(context, context.getResources().getConfiguration().orientation
+                == android.content.res.Configuration.ORIENTATION_LANDSCAPE);
+    }
+
+    /**
+     * One-time upgrade: move icons/folders out of the dashboard, with their IDs intact.
+     * Widget rows, external widgets, folder children and normal pages are untouched.
+     */
+    private static void moveLegacyIcons(Context context, LauncherProvider.DatabaseHelper helper,
+                                        SharedPreferences prefs) {
+        if (prefs.getBoolean("cleanDashboardV1",false)) return;
+        long portrait = homeScreen(context,false), landscape = homeScreen(context,true);
+        if (portrait < 0 || landscape < 0 || portrait == landscape) return;
+        SQLiteDatabase db = helper.getWritableDatabase();
+        db.beginTransaction();
+        try {
+            int rank=nextScreenRank(db);
+            for (long home : new long[]{portrait,landscape}) {
+                String selection=Favorites.CONTAINER+"=? AND "+Favorites.SCREEN+"=? AND "
+                        +Favorites.ITEM_TYPE+" IN ("+Favorites.ITEM_TYPE_APPLICATION+","
+                        +Favorites.ITEM_TYPE_SHORTCUT+","+Favorites.ITEM_TYPE_DEEP_SHORTCUT+","
+                        +Favorites.ITEM_TYPE_FOLDER+")";
+                String[] args={Long.toString(Favorites.CONTAINER_DESKTOP),Long.toString(home)};
+                boolean hasIcons;
+                try(Cursor cursor=db.query(Favorites.TABLE_NAME,new String[]{Favorites._ID},
+                        selection,args,null,null,null,"1")) {
+                    hasIcons=cursor.moveToFirst();
+                }
+                if(hasIcons){
+                    long page=insertScreen(helper,db,rank++);
+                    ContentValues values=new ContentValues();
+                    values.put(Favorites.SCREEN,page);
+                    db.update(Favorites.TABLE_NAME,values,selection,args);
+                }
+            }
+            db.setTransactionSuccessful();
+        } catch(RuntimeException e) {
+            Log.e("AutoSmartCar","Could not move old workspace icons",e);
+            return;
+        } finally {
+            db.endTransaction();
+        }
+        prefs.edit().putBoolean("cleanDashboardV1",true).apply();
+    }
+
+    private static int nextScreenRank(SQLiteDatabase db) {
+        try(Cursor c=db.rawQuery("SELECT COALESCE(MAX(screenRank),-1) FROM "+WorkspaceScreens.TABLE_NAME,null)) {
+            return c.moveToFirst()?c.getInt(0)+1:0;
+        }
+    }
+
     static void ensure(Context context, LauncherProvider.DatabaseHelper helper, boolean fresh) {
         SharedPreferences prefs=context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-        if (!fresh && prefs.getBoolean("installed",false)) return;
+        if (!fresh && prefs.getBoolean("installed",false)) {
+            moveLegacyIcons(context,helper,prefs);
+            return;
+        }
         SQLiteDatabase db=helper.getWritableDatabase();
         long port=-1,land=-1;
         db.beginTransaction();
         try {
-            int rank=0;
-            try(Cursor c=db.rawQuery("SELECT COALESCE(MAX(screenRank),-1) FROM "+WorkspaceScreens.TABLE_NAME,null)) {
-                if(c.moveToFirst()) rank=c.getInt(0)+1;
-            }
+            int rank=nextScreenRank(db);
             port=addPage(context,helper,db,rank,false);
             land=addPage(context,helper,db,rank+1,true);
             db.setTransactionSuccessful();
@@ -82,11 +134,10 @@ public final class CarEditionLayout {
             db.endTransaction();
         }
         prefs.edit().putLong("portrait",port).putLong("landscape",land)
-                .putBoolean("installed",true).commit();
+                .putBoolean("installed",true).putBoolean("cleanDashboardV1",true).commit();
     }
 
-    private static long addPage(Context context, LauncherProvider.DatabaseHelper helper,
-                                SQLiteDatabase db,int rank, boolean landscape) {
+    private static long insertScreen(LauncherProvider.DatabaseHelper helper, SQLiteDatabase db,int rank) {
         long screen=helper.generateNewScreenId();
         ContentValues screenValues = new ContentValues();
         screenValues.put(WorkspaceScreens._ID,screen);
@@ -94,6 +145,12 @@ public final class CarEditionLayout {
         if(db.insertOrThrow(WorkspaceScreens.TABLE_NAME,null,screenValues)<0)
             throw new IllegalStateException("screen");
         helper.checkId(WorkspaceScreens.TABLE_NAME,screenValues);
+        return screen;
+    }
+
+    private static long addPage(Context context, LauncherProvider.DatabaseHelper helper,
+                                SQLiteDatabase db,int rank, boolean landscape) {
+        long screen=insertScreen(helper,db,rank);
         for(Tile tile:tiles(landscape)) {
             long id=helper.generateNewItemId();
             ContentValues row=new ContentValues();

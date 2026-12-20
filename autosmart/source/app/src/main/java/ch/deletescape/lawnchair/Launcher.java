@@ -905,7 +905,8 @@ public class Launcher extends Activity
         setScreenOrientation();
         // Restore the previous launcher state
         if (mOnResumeState == State.WORKSPACE) {
-            showWorkspace(false);
+            if (mReturnToCarHome) goToCarHome(); else showWorkspace(false);
+            mReturnToCarHome = false;
         } else if (mOnResumeState == State.APPS) {
             showAppsView(false /* animated */, mAppsView.shouldRestoreImeState() /* focusSearchBar */);
         } else if (mOnResumeState == State.WIDGETS) {
@@ -1671,10 +1672,6 @@ public class Launcher extends Activity
                 Intent.FLAG_ACTIVITY_BROUGHT_TO_FRONT)
                 != Intent.FLAG_ACTIVITY_BROUGHT_TO_FRONT);
 
-        // Check this condition before handling isActionMain, as this will get reset.
-        boolean shouldMoveToDefaultScreen = alreadyOnHome &&
-                mState == State.WORKSPACE && AbstractFloatingView.getTopOpenView(this) == null;
-
         boolean isActionMain = Intent.ACTION_MAIN.equals(intent.getAction());
         if (isActionMain) {
             // also will cancel mWaitingForResult.
@@ -1691,18 +1688,19 @@ public class Launcher extends Activity
             closeFloatingContainer(alreadyOnHome);
             exitSpringLoadedDragMode();
 
-            // If we are already on home, then just animate back to the workspace,
-            // otherwise, just wait until onResume to set the state back to Workspace
+            // HOME returns directly to the active orientation's dashboard.
             if (alreadyOnHome) {
-                if (!Utilities.getPrefs(this).getHomeOpensDrawer() || mState != State.WORKSPACE || mWorkspace.getCurrentPage() != 0 || mOverviewPanel.getVisibility() == View.VISIBLE) {
-                    showWorkspace(true);
-                } else {
-                    showAppsView(true, false);
-                }
+                int carPage = mWorkspace.getPageIndexForScreenId(CarEditionLayout.currentHomeScreen(this));
+                boolean openDrawer = !isWorkspaceLoading() && carPage >= 0
+                        && mState == State.WORKSPACE && mWorkspace.getCurrentPage() == carPage
+                        && mOverviewPanel.getVisibility() != View.VISIBLE
+                        && Utilities.getPrefs(this).getHomeOpensDrawer();
+                if (openDrawer) showAppsView(true, false);
+                else goToCarHome();
             } else {
+                mReturnToCarHome = true;
                 mOnResumeState = State.WORKSPACE;
             }
-
 
             final View v = getWindow().peekDecorView();
             if (v != null && v.getWindowToken() != null) {
@@ -1722,25 +1720,6 @@ public class Launcher extends Activity
             }
 
             mLauncherTab.getClient().hideOverlay(true);
-        }
-
-        // Defer moving to the default screen until after we callback to the LauncherCallbacks
-        // as slow logic in the callbacks eat into the time the scroller expects for the snapToPage
-        // animation.
-        if (isActionMain) {
-            if (shouldMoveToDefaultScreen && !mWorkspace.isTouchActive()) {
-
-                // We use this flag to suppress noisy callbacks above custom content state
-                // from onResume.
-                mWorkspace.post(new Runnable() {
-                    @Override
-                    public void run() {
-                        if (mWorkspace != null) {
-                            mWorkspace.moveToDefaultScreen(true);
-                        }
-                    }
-                });
-            }
         }
 
         if (mPlanesEnabled && mPlanesAnimator == null) {
@@ -3316,7 +3295,7 @@ public class Launcher extends Activity
     }
 
     @Override
-    public void bindScreens(ArrayList<Long> orderedScreenIds) {
+    public void bindScreens(ArrayList<Long> orderedScreenIds, long firstScreenId) {
         // Make sure the first screen is always at the start.
         if (Utilities.getPrefs(this).getShowPixelBar() && orderedScreenIds.indexOf(Workspace.FIRST_SCREEN_ID) != 0) {
             orderedScreenIds.remove(Workspace.FIRST_SCREEN_ID);
@@ -3324,6 +3303,13 @@ public class Launcher extends Activity
             mModel.updateWorkspaceScreenOrder(this, orderedScreenIds);
         }
         bindAddScreens(orderedScreenIds);
+        int firstPage = mWorkspace.getPageIndexForScreenId(firstScreenId);
+        if (firstPage >= 0) {
+            mWorkspace.selectPageForBind(firstPage);
+            if (firstScreenId == CarEditionLayout.currentHomeScreen(this)) {
+                mCarHomeSelected = true;
+            }
+        }
 
         // After we have added all the screens, if the wallpaper was locked to the default state,
         // then notify to indicate that it can be released and a proper wallpaper offset can be
@@ -3721,11 +3707,6 @@ public class Launcher extends Activity
         }
 
         mWorkspace.restoreInstanceStateForRemainingPages();
-        if (!mCarHomeSelected) {
-            mCarHomeSelected = true;
-            mWorkspace.post(() -> mWorkspace.moveToDefaultScreen(false));
-        }
-
         setWorkspaceLoading(false);
 
         if (mPendingActivityResult != null) {
@@ -3739,9 +3720,38 @@ public class Launcher extends Activity
         InstallShortcutReceiver.disableAndFlushInstallQueue(this);
     }
 
-    private boolean mCarHomeSelected;
-    public void goToCarHome() { showWorkspace(true); mWorkspace.moveToDefaultScreen(true); }
+    private volatile boolean mCarHomeSelected;
+    private boolean mReturnToCarHome;
+
+    @Override
+    public boolean shouldBindCarHomeFirst() { return !mCarHomeSelected; }
+
+    public void goToCarHome() { showWorkspace(false); mWorkspace.moveToDefaultScreen(false); }
     public void showCarWidgetPicker() { showWidgetsView(true,true); }
+
+    public void editCarShortcutWidget(boolean dock) {
+        View page=mWorkspace.getChildAt(mWorkspace.getCurrentPage());
+        ArrayList<CarWidgetHostView> targets=new ArrayList<>();
+        if(page instanceof CellLayout){
+            ViewGroup children=((CellLayout)page).getShortcutsAndWidgets();
+            for(int i=0;i<children.getChildCount();i++){
+                View child=children.getChildAt(i);
+                if(child instanceof CarWidgetHostView){
+                    CarWidgetHostView item=(CarWidgetHostView)child;
+                    CarWidgetRegistry.Kind kind=item.getWidgetKind();
+                    if(dock?kind==CarWidgetRegistry.Kind.NAVIGATION:CarWidgetRegistry.isShortcut(kind)
+                            &&kind!=CarWidgetRegistry.Kind.ADD)targets.add(item);
+                }
+            }
+        }
+        if(targets.isEmpty()){showCarWidgetPicker();return;}
+        if(targets.size()==1){targets.get(0).showWidgetEditor();return;}
+        CharSequence[] names=new CharSequence[targets.size()];
+        for(int i=0;i<names.length;i++)names[i]=(i+1)+". "+getText(targets.get(i).getWidgetKind().label);
+        new android.app.AlertDialog.Builder(this)
+                .setTitle(dock?R.string.car_dock_configure:R.string.car_card_configure)
+                .setItems(names,(dialog,index)->targets.get(index).showWidgetEditor()).show();
+    }
 
     private boolean canRunNewAppsAnimation() {
         long diff = System.currentTimeMillis() - mDragController.getLastGestureUpTime();

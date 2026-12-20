@@ -60,3 +60,29 @@ The native launcher window uses immersive fullscreen with swipe-to-reveal system
 bars. Settings and other apps are not changed. Test the workspace and picker in
 both directions, touch the edge to reveal Android controls, return from Settings,
 and open the keyboard on the Apps search without covering the results controls.
+
+### Stable startup and both reference layouts
+
+The loader binds the orientation-specific Car Edition page before first reveal,
+by screen ID rather than the legacy page number. Existing dashboards and user
+widgets keep their positions. An upgrade moves standalone apps/shortcuts/folders
+already sitting on a Car Edition dashboard to normal neighboring workspace pages;
+their IDs, cell coordinates and folder children are retained. New automatically
+added app icons are placed only on normal pages. A regular rebind preserves the
+open page. Test cold Home, resume, rotation, open/close drawer, and a fresh boot
+with pre-existing shortcuts before calling this verified on Android.
+
+In portrait the enlarged speedometer and car art sit directly on the background,
+while landscape retains the speed card. The shell remains immersive in both.
+
+### Shortcut widgets
+
+- **Driving shortcuts bar** is one six-slot widget. It uses a bottom rail in a wide
+  slot and a vertical rail in a narrow slot. To change the current page's rail:
+  **Add → Customize driving shortcuts**. Each slot can select an internal action
+  or installed application, with automatic or independently chosen icon. Changes
+  persist only on Save and are local to each widget instance.
+- **App shortcut card** is a separate reusable picker widget. Tap a new card to
+  select an installed app; add further copies and move/resize them independently.
+  **Add → Edit shortcut card** can reassign an existing card on the current page.
+  These use the original widget host rather than ordinary loose workspace icons.
