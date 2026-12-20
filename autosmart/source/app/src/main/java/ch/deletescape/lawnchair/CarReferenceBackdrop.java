@@ -16,6 +16,7 @@ public final class CarReferenceBackdrop extends Drawable {
     private final Bitmap art;
     private final boolean raml;
     private final boolean line;
+    private final CarPulsePalette pulse;
     private final android.graphics.Path fold=new android.graphics.Path();
     private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
     private final Rect source=new Rect();
@@ -30,15 +31,21 @@ public final class CarReferenceBackdrop extends Drawable {
     }
 
     public CarReferenceBackdrop(Resources resources, String theme) {
+        this(resources,theme,0);
+    }
+
+    public CarReferenceBackdrop(Resources resources, String theme,int palette) {
         raml=CarEditionLayout.RAML.equals(theme);
         line=CarEditionLayout.LINE.equals(theme);
-        art=line?null:BitmapFactory.decodeResource(resources, raml ? R.drawable.car_raml_dunes : R.drawable.car_mountain);
+        pulse=CarEditionLayout.PULSE.equals(theme)?CarPulsePalette.at(palette):null;
+        art=line||pulse!=null?null:BitmapFactory.decodeResource(resources, raml ? R.drawable.car_raml_dunes : R.drawable.car_mountain);
     }
 
     @Override public void draw(Canvas canvas) {
         Rect b=getBounds();
         if(b.isEmpty())return;
         if(line){drawLine(canvas,b);return;}
+        if(pulse!=null){drawPulse(canvas,b);return;}
         int previous=paint.getColor();
         int alpha=paint.getAlpha();
         paint.setColor((raml ? 0x00f3d5af : 0x00030812)|(alpha<<24));
@@ -65,6 +72,18 @@ public final class CarReferenceBackdrop extends Drawable {
             canvas.drawBitmap(art,source,dest,paint);
         }
     }
+    private void drawPulse(Canvas c,Rect b){
+        c.save();c.translate(b.left,b.top);c.scale(b.width()/100f,b.height()/100f);
+        paint.setShader(new android.graphics.LinearGradient(0,0,82,99,pulse.backdrop,
+                pulse.background,android.graphics.Shader.TileMode.CLAMP));
+        c.drawRect(0,0,100,100,paint);paint.setShader(null);
+        fold.reset();fold.moveTo(-2,24);
+        fold.cubicTo(25,5,51,24,102,12);
+        paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(.55f);paint.setColor(pulse.rim);
+        c.drawPath(fold,paint);paint.setStyle(Paint.Style.FILL);
+        c.restore();
+    }
+
     private void drawLine(Canvas c,Rect b){
         c.save();c.translate(b.left,b.top);c.scale(b.width()/100f,b.height()/100f);
         paint.setShader(new android.graphics.LinearGradient(5,7,89,98,0xfff8f9fd,0xffcfdeee,android.graphics.Shader.TileMode.CLAMP));

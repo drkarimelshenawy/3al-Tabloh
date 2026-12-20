@@ -612,4 +612,11 @@
     <string name="car_theme_line">LINE</string>
     <string name="car_line_bluetooth">Bluetooth</string>
     <string name="car_line_wifi">Wi-Fi</string>
+    <string name="car_theme_pulse">Pulse</string>
+    <string name="car_pulse_graphite">Graphite / Amber</string>
+    <string name="car_pulse_frost">Frost / Cobalt</string>
+    <string name="car_pulse_petrol">Petrol / Copper</string>
+    <string name="car_pulse_colors">Pulse colors</string>
+    <string name="car_pulse_messages">Messages</string>
+    <string name="car_pulse_rpm_missing">No RPM reading</string>
 </resources>

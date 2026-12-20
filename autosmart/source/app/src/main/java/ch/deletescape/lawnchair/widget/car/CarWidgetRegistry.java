@@ -25,14 +25,15 @@ public final class CarWidgetRegistry {
         APP_SHORTCUT(CarWidgetProvider.AppShortcut.class,R.string.car_app_shortcut),
         CLOCK(CarWidgetProvider.Clock.class, R.string.car_raml_clock),
         CAMERA(CarWidgetProvider.Camera.class, R.string.car_raml_camera),
-        RADIO(CarWidgetProvider.Radio.class, R.string.car_raml_radio);
+        RADIO(CarWidgetProvider.Radio.class, R.string.car_raml_radio),
+        MESSAGES(CarWidgetProvider.Messages.class,R.string.car_pulse_messages);
         final Class<?> provider; public final int label;
         Kind(Class<?> provider,int label){this.provider=provider;this.label=label;}
     }
 
     public static final Kind[] SHORTCUTS={Kind.APPS,Kind.MAPS,Kind.MUSIC,Kind.PHONE,Kind.VIDEO,Kind.SETTINGS,Kind.ADD};
     public static boolean isShortcut(Kind kind) {
-        if (kind == Kind.APP_SHORTCUT || kind == Kind.CAMERA || kind == Kind.RADIO) return true;
+        if (kind == Kind.APP_SHORTCUT || kind == Kind.CAMERA || kind == Kind.RADIO || kind == Kind.MESSAGES) return true;
         for (Kind shortcut : SHORTCUTS) if (shortcut == kind) return true;
         return false;
     }

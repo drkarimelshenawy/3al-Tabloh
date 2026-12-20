@@ -30,6 +30,7 @@ public abstract class CarWidgetProvider extends AppWidgetProvider {
     public static final class Clock extends CarWidgetProvider {}
     public static final class Camera extends CarWidgetProvider {}
     public static final class Radio extends CarWidgetProvider {}
+    public static final class Messages extends CarWidgetProvider {}
 
     @Override public void onUpdate(Context context,AppWidgetManager manager,int[] ids) {
         CarWidgetRegistry.Kind kind=CarWidgetRegistry.kind(context,new ComponentName(context,getClass()));

@@ -347,9 +347,13 @@ public class LauncherProvider extends ContentProvider {
             case CarEditionLayout.SELECT_THEME: {
                 loadDefaultFavoritesIfNecessary();
                 String before = CarEditionLayout.activeTheme(getContext());
-                boolean ok = CarEditionLayout.selectTheme(getContext(), mOpenHelper, arg);
+                int previousPalette=CarEditionLayout.pulsePalette(getContext());
+                int palette=extras==null?previousPalette:extras.getInt(CarEditionLayout.PULSE_PALETTE,previousPalette);
+                boolean ok = CarEditionLayout.selectTheme(getContext(), mOpenHelper, arg,palette);
                 LauncherAppState app = LauncherAppState.getInstanceNoCreate();
-                if (ok && !before.equals(arg) && app != null) {
+                boolean paletteChanged=CarEditionLayout.PULSE.equals(arg)
+                        && previousPalette!=CarEditionLayout.pulsePalette(getContext());
+                if (ok && (!before.equals(arg) || paletteChanged) && app != null) {
                     Launcher launcher = app.getLauncher();
                     if (launcher != null) launcher.onCarThemeChanged();
                     else app.reloadWorkspace();

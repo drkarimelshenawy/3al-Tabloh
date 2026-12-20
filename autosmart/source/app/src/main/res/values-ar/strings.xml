@@ -527,4 +527,11 @@
     <string name="car_theme_line">خطّ</string>
     <string name="car_line_bluetooth">البلوتوث</string>
     <string name="car_line_wifi">واي فاي</string>
+    <string name="car_theme_pulse">نبض</string>
+    <string name="car_pulse_graphite">جرافيت وكهرماني</string>
+    <string name="car_pulse_frost">فضي تلجي وكوبالت</string>
+    <string name="car_pulse_petrol">بترولي ونحاس</string>
+    <string name="car_pulse_colors">ألوان نبض</string>
+    <string name="car_pulse_messages">الرسائل</string>
+    <string name="car_pulse_rpm_missing">مفيش قراءة RPM</string>
 </resources>

@@ -53,6 +53,12 @@ final class CarDockPreferences {
         return new Style(out,SLOT_COUNT,REFERENCE_ICON);
     }
     static Style defaults(Context c) {
+        if(ch.deletescape.lawnchair.CarEditionLayout.isPulse(c)){
+            Destination[] keys={Destination.APPS,Destination.HOME,Destination.MUSIC,Destination.PHONE,Destination.SETTINGS};
+            Slot[] slots=new Slot[MAX_SLOTS];
+            for(int i=0;i<slots.length;i++)slots[i]=new Slot(i<keys.length?keys[i]:Destination.APPS,AUTO_ICON,"");
+            return new Style(slots,keys.length,REFERENCE_ICON);
+        }
         if(ch.deletescape.lawnchair.CarEditionLayout.isLine(c)){
             boolean land=c.getResources().getConfiguration().orientation==android.content.res.Configuration.ORIENTATION_LANDSCAPE;
             Destination[] keys={Destination.SETTINGS,Destination.BLUETOOTH,Destination.WIFI};

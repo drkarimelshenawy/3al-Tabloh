@@ -3708,7 +3708,7 @@ public class Launcher extends Activity
         View root = findViewById(R.id.launcher);
         if (root != null) {
             String theme=CarEditionLayout.activeTheme(this);
-            if (!CarEditionLayout.BLUE.equals(theme)) root.setBackground(new CarReferenceBackdrop(getResources(),theme));
+            if (!CarEditionLayout.BLUE.equals(theme)) root.setBackground(new CarReferenceBackdrop(getResources(),theme,CarEditionLayout.pulsePalette(this)));
             else root.setBackgroundResource(R.drawable.car_edition_wallpaper);
         }
         if (mDragLayer != null) mDragLayer.updateTopShadow();

@@ -22,12 +22,14 @@ public final class CarEditionLayout {
     public static final String BLUE = "car_edition";
     public static final String RAML = "raml";
     public static final String LINE = "line";
+    public static final String PULSE = "pulse";
+    static final String PULSE_PALETTE = "pulsePalette";
     static final String SELECT_THEME = "autosmart_select_theme";
 
     public static String activeTheme(Context context) {
         SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         String selected=prefs.getString("activeTheme",BLUE);
-        return LINE.equals(selected)?LINE:RAML.equals(selected)?RAML:BLUE;
+        return PULSE.equals(selected)?PULSE:LINE.equals(selected)?LINE:RAML.equals(selected)?RAML:BLUE;
     }
 
     public static boolean isRaml(Context context) {
@@ -36,22 +38,33 @@ public final class CarEditionLayout {
 
     public static boolean isLine(Context context){return LINE.equals(activeTheme(context));}
 
+    public static boolean isPulse(Context context){return PULSE.equals(activeTheme(context));}
+
+    public static int pulsePalette(Context context){
+        return CarPulsePalette.index(context.getSharedPreferences(PREFS,Context.MODE_PRIVATE)
+                .getInt(PULSE_PALETTE,0));
+    }
+
     private static String key(String theme, boolean landscape) {
         String orientation = landscape ? "landscape" : "portrait";
         return BLUE.equals(theme) ? orientation : theme + "." + orientation;
     }
 
-    public static boolean requestTheme(Context context, String theme) {
+    public static boolean requestTheme(Context context, String theme, int pulsePalette) {
+        android.os.Bundle options = new android.os.Bundle();
+        options.putInt(PULSE_PALETTE,CarPulsePalette.index(pulsePalette));
         android.os.Bundle result = context.getContentResolver().call(
-                LauncherSettings.Settings.CONTENT_URI, SELECT_THEME, theme, null);
+                LauncherSettings.Settings.CONTENT_URI, SELECT_THEME, theme, options);
         return result != null && result.getBoolean(LauncherSettings.Settings.EXTRA_VALUE);
     }
 
-    static boolean selectTheme(Context context, LauncherProvider.DatabaseHelper helper, String theme) {
-        if (!BLUE.equals(theme) && !RAML.equals(theme) && !LINE.equals(theme)) return false;
+    static boolean selectTheme(Context context, LauncherProvider.DatabaseHelper helper, String theme, int palette) {
+        if (!BLUE.equals(theme) && !RAML.equals(theme) && !LINE.equals(theme) && !PULSE.equals(theme)) return false;
         if (!BLUE.equals(theme) && !ensureThemePages(context, helper, theme)) return false;
-        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-                .putString("activeTheme", theme).commit();
+        SharedPreferences.Editor edit=context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+                .putString("activeTheme", theme);
+        if(PULSE.equals(theme))edit.putInt(PULSE_PALETTE,CarPulsePalette.index(palette));
+        return edit.commit();
     }
 
     private static boolean ensureThemePages(Context context, LauncherProvider.DatabaseHelper helper, String theme) {
@@ -111,6 +124,7 @@ public final class CarEditionLayout {
     }
 
     public static List<Tile> tiles(String theme, boolean landscape) {
+        if (PULSE.equals(theme)) return pulseTiles(landscape);
         if (LINE.equals(theme)) return lineTiles(landscape);
         if (!RAML.equals(theme)) return tiles(landscape);
         List<Tile> t = new ArrayList<>();
@@ -131,6 +145,27 @@ public final class CarEditionLayout {
                 t.add(new Tile(favorites[i], 2 + (i % 3) * 4, 7 + (i / 3) * 3, 4, 3));
             t.add(new Tile(Kind.MEDIA, 1, 17, 14, 3));
             t.add(new Tile(Kind.NAVIGATION, 1, 21, 14, 3));
+        }
+        return t;
+    }
+
+    private static List<Tile> pulseTiles(boolean landscape) {
+        ArrayList<Tile> t=new ArrayList<>();
+        t.add(new Tile(Kind.HEADER,0,0,16,2));
+        Kind[] favorites={Kind.MAPS,Kind.PHONE,Kind.MUSIC,Kind.RADIO,
+                Kind.MESSAGES,Kind.CAMERA,Kind.APPS,Kind.SETTINGS};
+        if(landscape){
+            t.add(new Tile(Kind.SPEED,0,3,6,20));
+            int[] x={6,8,11,13}, widths={2,3,2,3};
+            for(int i=0;i<favorites.length;i++)
+                t.add(new Tile(favorites[i],x[i%4],3+(i/4)*7,widths[i%4],6));
+            t.add(new Tile(Kind.MEDIA,6,17,10,5));
+        }else{
+            t.add(new Tile(Kind.SPEED,0,2,16,7));
+            for(int i=0;i<favorites.length;i++)
+                t.add(new Tile(favorites[i],1+(i%2)*7,9+(i/2)*2,7,2));
+            t.add(new Tile(Kind.MEDIA,1,18,14,3));
+            t.add(new Tile(Kind.NAVIGATION,1,21,14,3));
         }
         return t;
     }
@@ -178,7 +213,9 @@ public final class CarEditionLayout {
                 || screen == homeScreen(context, RAML, false)
                 || screen == homeScreen(context, RAML, true)
                 || screen == homeScreen(context, LINE, false)
-                || screen == homeScreen(context, LINE, true));
+                || screen == homeScreen(context, LINE, true)
+                || screen == homeScreen(context, PULSE, false)
+                || screen == homeScreen(context, PULSE, true));
     }
 
     static final String ADD_PAGE = "autosmart_add_page";

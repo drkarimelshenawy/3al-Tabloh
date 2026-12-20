@@ -30,6 +30,8 @@ public final class CarThemesActivity extends Activity {
     private TextView width;
     private ThemePreview preview;
     private String selectedTheme;
+    private Spinner pulsePalette;
+    private int selectedPulsePalette;
     private TextView currentThemeLabel;
 
     @Override protected void onCreate(Bundle state){
@@ -50,20 +52,41 @@ public final class CarThemesActivity extends Activity {
         content.addView(label(R.string.car_themes,25,PALE));
         String activeTheme=CarEditionLayout.activeTheme(this);
         selectedTheme=state==null?activeTheme:state.getString("selectedTheme",activeTheme);
-        currentThemeLabel=label(CarEditionLayout.LINE.equals(activeTheme)?R.string.car_theme_line:CarEditionLayout.RAML.equals(activeTheme)?R.string.car_theme_raml:R.string.car_theme_current,20,PALE);
+        selectedPulsePalette=state==null?CarEditionLayout.pulsePalette(this):CarPulsePalette.index(state.getInt("pulsePalette"));
+        currentThemeLabel=label(CarEditionLayout.PULSE.equals(activeTheme)?R.string.car_theme_pulse:CarEditionLayout.LINE.equals(activeTheme)?R.string.car_theme_line:CarEditionLayout.RAML.equals(activeTheme)?R.string.car_theme_raml:R.string.car_theme_current,20,PALE);
         content.addView(currentThemeLabel);
         content.addView(label(R.string.car_theme_active,14,SUBTLE));
         LinearLayout themes=new LinearLayout(this);
         themes.addView(button(R.string.car_theme_current,()->selectPreview(CarEditionLayout.BLUE)),weight());
         themes.addView(button(R.string.car_theme_raml,()->selectPreview(CarEditionLayout.RAML)),weight());
-        themes.addView(button(R.string.car_theme_line,()->selectPreview(CarEditionLayout.LINE)),weight());
         content.addView(themes);
+        LinearLayout extraThemes=new LinearLayout(this);
+        extraThemes.addView(button(R.string.car_theme_line,()->selectPreview(CarEditionLayout.LINE)),weight());
+        extraThemes.addView(button(R.string.car_theme_pulse,()->selectPreview(CarEditionLayout.PULSE)),weight());
+        content.addView(extraThemes);
+        String[] pulseColors={getString(R.string.car_pulse_graphite),getString(R.string.car_pulse_frost),getString(R.string.car_pulse_petrol)};
+        pulsePalette=new Spinner(this);
+        ArrayAdapter<String> colorsAdapter=new ArrayAdapter<>(this,android.R.layout.simple_spinner_item,pulseColors);
+        colorsAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        pulsePalette.setAdapter(colorsAdapter);
+        pulsePalette.setContentDescription(getString(R.string.car_pulse_colors));
+        pulsePalette.setSelection(selectedPulsePalette);
+        pulsePalette.setVisibility(CarEditionLayout.PULSE.equals(selectedTheme)?View.VISIBLE:View.GONE);
+        pulsePalette.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener(){
+            public void onItemSelected(AdapterView<?> a,View v,int p,long id){
+                selectedPulsePalette=CarPulsePalette.index(p);
+                if(preview!=null)preview.setPulsePalette(selectedPulsePalette);
+            }
+            public void onNothingSelected(AdapterView<?> a){}
+        });
+        content.addView(pulsePalette,new LinearLayout.LayoutParams(-1,dp(49)));
         LinearLayout modes=new LinearLayout(this);
         modes.addView(button(R.string.car_theme_preview_portrait,()->preview.setLandscape(false)),weight());
         modes.addView(button(R.string.car_theme_preview_landscape,()->preview.setLandscape(true)),weight());
         content.addView(modes);
         preview=new ThemePreview(this);
         preview.setTheme(selectedTheme);
+        preview.setPulsePalette(selectedPulsePalette);
         content.addView(preview,new LinearLayout.LayoutParams(-1,dp(230)));
         content.addView(label(R.string.car_theme_preview_hint,13,SUBTLE));
 
@@ -100,7 +123,7 @@ public final class CarThemesActivity extends Activity {
         LinearLayout actions=new LinearLayout(this);
         actions.addView(button(android.R.string.cancel,this::finish),weight());
         actions.addView(button(R.string.car_theme_save,()->{
-            if(!CarEditionLayout.requestTheme(this,selectedTheme)){
+            if(!CarEditionLayout.requestTheme(this,selectedTheme,selectedPulsePalette)){
                 android.widget.Toast.makeText(this,R.string.car_theme_raml_failed,android.widget.Toast.LENGTH_SHORT).show();
                 return;
             }
@@ -113,6 +136,7 @@ public final class CarThemesActivity extends Activity {
     private void selectPreview(String theme) {
         selectedTheme=theme;
         preview.setTheme(theme);
+        pulsePalette.setVisibility(CarEditionLayout.PULSE.equals(theme)?View.VISIBLE:View.GONE);
     }
 
     private void updateWidth() {
@@ -129,6 +153,7 @@ public final class CarThemesActivity extends Activity {
         out.putBoolean("status",status.isChecked());out.putInt("side",side.getSelectedItemPosition());
         out.putInt("dp",manualDp());out.putBoolean("landscape",preview.landscape);
         out.putString("selectedTheme",selectedTheme);
+        out.putInt("pulsePalette",selectedPulsePalette);
     }
     private int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
     private static LinearLayout.LayoutParams weight(){return new LinearLayout.LayoutParams(0,-2,1);}
@@ -143,7 +168,8 @@ public final class CarThemesActivity extends Activity {
     private static final class ThemePreview extends View {
         private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
         private final CarReferenceBackdrop backdrop;
-        private CarReferenceBackdrop ramlBackdrop,lineBackdrop;
+        private CarReferenceBackdrop ramlBackdrop,lineBackdrop,pulseBackdrop;
+        private int pulsePalette;
         private String theme=CarEditionLayout.BLUE;
         private final Bitmap car;
         private boolean landscape=true,showStatus=false;
@@ -154,6 +180,7 @@ public final class CarThemesActivity extends Activity {
             setContentDescription(c.getText(R.string.car_theme_preview_hint));
         }
         void setTheme(String value){theme=value;invalidate();}
+        void setPulsePalette(int value){pulsePalette=CarPulsePalette.index(value);pulseBackdrop=null;invalidate();}
         void setLandscape(boolean value){landscape=value;invalidate();}
         void setSidePreview(int mode,int dp,boolean status){side=mode;manual=dp;showStatus=status;invalidate();}
         @Override protected void onDraw(Canvas c){
@@ -166,7 +193,9 @@ public final class CarThemesActivity extends Activity {
             if(raml&&ramlBackdrop==null)ramlBackdrop=new CarReferenceBackdrop(getResources(),true);
             boolean line=CarEditionLayout.LINE.equals(theme);
             if(line&&lineBackdrop==null)lineBackdrop=new CarReferenceBackdrop(getResources(),CarEditionLayout.LINE);
-            CarReferenceBackdrop current=line?lineBackdrop:raml?ramlBackdrop:backdrop;
+            boolean pulse=CarEditionLayout.PULSE.equals(theme);
+            if(pulse&&pulseBackdrop==null)pulseBackdrop=new CarReferenceBackdrop(getResources(),theme,pulsePalette);
+            CarReferenceBackdrop current=pulse?pulseBackdrop:line?lineBackdrop:raml?ramlBackdrop:backdrop;
             current.setBounds(Math.round(l),Math.round(t),Math.round(l+w),Math.round(t+h));current.draw(c);
             float top=showStatus?h*.048f:0f;
             float margin=landscape?w*manual/900f:0;
@@ -181,6 +210,24 @@ public final class CarThemesActivity extends Activity {
                 RectF frame=new RectF(x+1,y+1,x+tile.w*sx-1,y+tile.h*sy-1);
                 if(frame.isEmpty())continue;
                 float r=Math.min(frame.height(),frame.width())*.14f;
+                if(pulse){
+                    CarPulsePalette colors=CarPulsePalette.at(pulsePalette);
+                    p.setColor(colors.panelTop);c.drawRoundRect(frame,r,r,p);
+                    p.setColor(colors.ink);
+                    if(tile.kind.name().equals("SPEED")){
+                        float size=Math.min(frame.width()*.63f,frame.height()*.91f);
+                        float cx=frame.left+frame.width()*.33f,cy=frame.centerY();
+                        p.setColor(colors.dial);c.drawCircle(cx,cy,size*.5f,p);
+                        c.drawCircle(frame.right-size*.25f,cy+size*.17f,size*.25f,p);
+                        p.setColor(colors.accent);p.setStrokeWidth(Math.max(1,size*.035f));
+                        c.drawLine(cx,cy,cx-size*.26f,cy-size*.25f,p);
+                    }else{
+                        p.setTextAlign(Paint.Align.CENTER);
+                        p.setTextSize(Math.min(frame.height()*.32f,frame.width()*.16f));
+                        c.drawText(getResources().getString(tile.kind.label),frame.centerX(),frame.centerY()+p.getTextSize()*.34f,p);
+                    }
+                    continue;
+                }
                 if(line){
                     p.setColor(tile.kind.name().equals("APPS")?0xff544de3:0xeaf2f6fc);
                     c.drawRoundRect(frame,r,r,p);
