@@ -53,6 +53,17 @@ final class CarDockPreferences {
         return new Style(out,SLOT_COUNT,REFERENCE_ICON);
     }
     static Style defaults(Context c) {
+        String theme=ch.deletescape.lawnchair.CarEditionLayout.activeTheme(c);
+        if(ch.deletescape.lawnchair.CarEditionLayout.isNewSkin(theme)){
+            Destination[] keys=ch.deletescape.lawnchair.CarEditionLayout.SIDE_A.equals(theme)
+                    ?new Destination[]{Destination.APPS,Destination.HOME,Destination.PHONE,Destination.MUSIC}
+                    :ch.deletescape.lawnchair.CarEditionLayout.GOLD_ROAD.equals(theme)
+                    ?new Destination[]{Destination.HOME,Destination.MAPS,Destination.MUSIC,Destination.PHONE,Destination.APPS,Destination.SETTINGS}
+                    :new Destination[]{Destination.HOME,Destination.MUSIC,Destination.PHONE,Destination.APPS,Destination.SETTINGS};
+            Slot[] slots=new Slot[MAX_SLOTS];
+            for(int i=0;i<slots.length;i++)slots[i]=new Slot(i<keys.length?keys[i]:Destination.APPS,AUTO_ICON,"");
+            return new Style(slots,keys.length,REFERENCE_ICON);
+        }
         if(ch.deletescape.lawnchair.CarEditionLayout.isPulse(c)){
             Destination[] keys={Destination.APPS,Destination.HOME,Destination.MUSIC,Destination.PHONE,Destination.SETTINGS};
             Slot[] slots=new Slot[MAX_SLOTS];

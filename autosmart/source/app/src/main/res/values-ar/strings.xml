@@ -534,4 +534,12 @@
     <string name="car_pulse_colors">ألوان نبض</string>
     <string name="car_pulse_messages">الرسائل</string>
     <string name="car_pulse_rpm_missing">مفيش قراءة RPM</string>
+    <string name="car_theme_gold_road">الطريق الذهبي</string>
+    <string name="car_theme_orbit">مدار</string>
+    <string name="car_theme_side_a">وشّ الكاسيت</string>
+    <string name="car_gold_status">حالة العربية والاتصال</string>
+    <string name="car_gold_no_obd">لا توجد قراءة للمحرك</string>
+    <string name="car_orbit_podcasts">البودكاست</string>
+    <string name="car_sidea_files">الملفات</string>
+    <string name="car_theme_favorites">المفضّلة</string>
 </resources>

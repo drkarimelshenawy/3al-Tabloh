@@ -23,13 +23,37 @@ public final class CarEditionLayout {
     public static final String RAML = "raml";
     public static final String LINE = "line";
     public static final String PULSE = "pulse";
+    public static final String GOLD_ROAD = "gold_road";
+    public static final String ORBIT = "orbit";
+    public static final String SIDE_A = "side_a";
+
+    public static final String[] THEMES={BLUE,RAML,LINE,PULSE,GOLD_ROAD,ORBIT,SIDE_A};
+
+    public static boolean isKnownTheme(String theme){
+        for(String candidate:THEMES)if(candidate.equals(theme))return true;
+        return false;
+    }
+
+    public static boolean isNewSkin(String theme){
+        return GOLD_ROAD.equals(theme)||ORBIT.equals(theme)||SIDE_A.equals(theme);
+    }
+
+    public static int themeLabel(String theme){
+        if(RAML.equals(theme))return R.string.car_theme_raml;
+        if(LINE.equals(theme))return R.string.car_theme_line;
+        if(PULSE.equals(theme))return R.string.car_theme_pulse;
+        if(GOLD_ROAD.equals(theme))return R.string.car_theme_gold_road;
+        if(ORBIT.equals(theme))return R.string.car_theme_orbit;
+        if(SIDE_A.equals(theme))return R.string.car_theme_side_a;
+        return R.string.car_theme_current;
+    }
     static final String PULSE_PALETTE = "pulsePalette";
     static final String SELECT_THEME = "autosmart_select_theme";
 
     public static String activeTheme(Context context) {
         SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         String selected=prefs.getString("activeTheme",BLUE);
-        return PULSE.equals(selected)?PULSE:LINE.equals(selected)?LINE:RAML.equals(selected)?RAML:BLUE;
+        return isKnownTheme(selected)?selected:BLUE;
     }
 
     public static boolean isRaml(Context context) {
@@ -59,7 +83,7 @@ public final class CarEditionLayout {
     }
 
     static boolean selectTheme(Context context, LauncherProvider.DatabaseHelper helper, String theme, int palette) {
-        if (!BLUE.equals(theme) && !RAML.equals(theme) && !LINE.equals(theme) && !PULSE.equals(theme)) return false;
+        if (!isKnownTheme(theme)) return false;
         if (!BLUE.equals(theme) && !ensureThemePages(context, helper, theme)) return false;
         SharedPreferences.Editor edit=context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
                 .putString("activeTheme", theme);
@@ -124,6 +148,9 @@ public final class CarEditionLayout {
     }
 
     public static List<Tile> tiles(String theme, boolean landscape) {
+        if (GOLD_ROAD.equals(theme)) return goldRoadTiles(landscape);
+        if (ORBIT.equals(theme)) return orbitTiles(landscape);
+        if (SIDE_A.equals(theme)) return sideATiles(landscape);
         if (PULSE.equals(theme)) return pulseTiles(landscape);
         if (LINE.equals(theme)) return lineTiles(landscape);
         if (!RAML.equals(theme)) return tiles(landscape);
@@ -145,6 +172,71 @@ public final class CarEditionLayout {
                 t.add(new Tile(favorites[i], 2 + (i % 3) * 4, 7 + (i / 3) * 3, 4, 3));
             t.add(new Tile(Kind.MEDIA, 1, 17, 14, 3));
             t.add(new Tile(Kind.NAVIGATION, 1, 21, 14, 3));
+        }
+        return t;
+    }
+
+    private static List<Tile> goldRoadTiles(boolean wide){
+        ArrayList<Tile> t=new ArrayList<>();
+        t.add(new Tile(Kind.HEADER,0,0,16,2));
+        Kind[] apps={Kind.MAPS,Kind.MUSIC,Kind.PHONE,Kind.RADIO,Kind.VIDEO,Kind.APPS};
+        if(wide){
+            t.add(new Tile(Kind.NAVIGATION,0,2,2,21));
+            t.add(new Tile(Kind.CLOCK,2,4,4,7));
+            t.add(new Tile(Kind.ROAD_STATUS,2,11,4,5));
+            t.add(new Tile(Kind.MAP,11,4,5,6));
+            t.add(new Tile(Kind.MEDIA,11,10,5,6));
+            int[] x={2,4,6,8,10,13},w={2,2,2,2,3,3};
+            for(int i=0;i<apps.length;i++)t.add(new Tile(apps[i],x[i],18,w[i],5));
+        }else{
+            t.add(new Tile(Kind.CLOCK,1,2,7,3));
+            t.add(new Tile(Kind.ROAD_STATUS,8,2,7,3));
+            t.add(new Tile(Kind.MAP,1,10,14,3));
+            t.add(new Tile(Kind.MEDIA,1,13,14,3));
+            for(int i=0;i<apps.length;i++)
+                t.add(new Tile(apps[i],2+(i%3)*4,16+(i/3)*2,4,2));
+            t.add(new Tile(Kind.NAVIGATION,1,21,14,3));
+        }
+        return t;
+    }
+
+    private static List<Tile> orbitTiles(boolean wide){
+        ArrayList<Tile> t=new ArrayList<>();
+        t.add(new Tile(Kind.HEADER,0,0,16,2));
+        Kind[] apps={Kind.MAPS,Kind.PHONE,Kind.MUSIC,Kind.RADIO,Kind.MESSAGES,Kind.PODCASTS,Kind.FILES,Kind.SETTINGS};
+        if(wide){
+            t.add(new Tile(Kind.NAVIGATION,0,3,2,20));
+            int[] x={2,5,8,11},w={3,3,3,2};
+            for(int i=0;i<apps.length;i++)t.add(new Tile(apps[i],x[i%4],4+(i/4)*8,w[i%4],7));
+            t.add(new Tile(Kind.MEDIA,13,4,3,7));
+            t.add(new Tile(Kind.CLOCK,13,12,3,3));
+            t.add(new Tile(Kind.WEATHER,13,15,3,4));
+        }else{
+            for(int i=0;i<apps.length;i++)t.add(new Tile(apps[i],1+(i%2)*7,3+(i/2)*3,7,3));
+            t.add(new Tile(Kind.MEDIA,1,15,7,4));
+            t.add(new Tile(Kind.WEATHER,8,15,7,4));
+            t.add(new Tile(Kind.APPS,1,19,11,2));
+            t.add(new Tile(Kind.ADD,12,19,3,2));
+            t.add(new Tile(Kind.NAVIGATION,1,21,14,3));
+        }
+        return t;
+    }
+
+    private static List<Tile> sideATiles(boolean wide){
+        ArrayList<Tile> t=new ArrayList<>();
+        t.add(new Tile(Kind.HEADER,0,0,16,2));
+        Kind[] apps={Kind.MAPS,Kind.PHONE,Kind.MUSIC,Kind.RADIO,Kind.CAMERA,Kind.MESSAGES,Kind.FILES,Kind.SETTINGS};
+        if(wide){
+            t.add(new Tile(Kind.CLOCK,1,3,4,4));
+            t.add(new Tile(Kind.MEDIA,1,7,4,12));
+            for(int i=0;i<apps.length;i++)t.add(new Tile(apps[i],5+(i%4)*2+(i%4>=2?1:0),5+(i/4)*7,i%4==1||i%4==3?3:2,6));
+            t.add(new Tile(Kind.NAVIGATION,1,21,14,3));
+        }else{
+            t.add(new Tile(Kind.CLOCK,1,2,8,3));
+            t.add(new Tile(Kind.WEATHER,9,2,6,3));
+            for(int i=0;i<apps.length;i++)t.add(new Tile(apps[i],1+(i%2)*7,5+(i/2)*3,7,3));
+            t.add(new Tile(Kind.MEDIA,1,17,14,3));
+            t.add(new Tile(Kind.NAVIGATION,1,21,14,3));
         }
         return t;
     }
@@ -208,14 +300,10 @@ public final class CarEditionLayout {
     }
 
     public static boolean isDashboardScreen(Context context,long screen) {
-        return screen >= 0 && (screen == homeScreen(context, BLUE, false)
-                || screen == homeScreen(context, BLUE, true)
-                || screen == homeScreen(context, RAML, false)
-                || screen == homeScreen(context, RAML, true)
-                || screen == homeScreen(context, LINE, false)
-                || screen == homeScreen(context, LINE, true)
-                || screen == homeScreen(context, PULSE, false)
-                || screen == homeScreen(context, PULSE, true));
+        if(screen<0)return false;
+        for(String theme:THEMES)if(screen==homeScreen(context,theme,false)
+                ||screen==homeScreen(context,theme,true))return true;
+        return false;
     }
 
     static final String ADD_PAGE = "autosmart_add_page";

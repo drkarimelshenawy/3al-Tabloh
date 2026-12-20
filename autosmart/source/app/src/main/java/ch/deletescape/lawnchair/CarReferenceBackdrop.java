@@ -15,7 +15,8 @@ import android.graphics.drawable.Drawable;
 public final class CarReferenceBackdrop extends Drawable {
     private final Bitmap art;
     private final boolean raml;
-    private final boolean line;
+    private final boolean line, goldRoad, orbit, sideA;
+    private final String favorites;
     private final CarPulsePalette pulse;
     private final android.graphics.Path fold=new android.graphics.Path();
     private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
@@ -37,14 +38,22 @@ public final class CarReferenceBackdrop extends Drawable {
     public CarReferenceBackdrop(Resources resources, String theme,int palette) {
         raml=CarEditionLayout.RAML.equals(theme);
         line=CarEditionLayout.LINE.equals(theme);
+        goldRoad=CarEditionLayout.GOLD_ROAD.equals(theme);
+        orbit=CarEditionLayout.ORBIT.equals(theme);
+        sideA=CarEditionLayout.SIDE_A.equals(theme);
+        favorites=resources.getString(R.string.car_theme_favorites);
         pulse=CarEditionLayout.PULSE.equals(theme)?CarPulsePalette.at(palette):null;
-        art=line||pulse!=null?null:BitmapFactory.decodeResource(resources, raml ? R.drawable.car_raml_dunes : R.drawable.car_mountain);
+        art=line||orbit||sideA||pulse!=null?null:BitmapFactory.decodeResource(resources,
+                goldRoad?R.drawable.car_gold_road:raml?R.drawable.car_raml_dunes:R.drawable.car_mountain);
     }
 
     @Override public void draw(Canvas canvas) {
         Rect b=getBounds();
         if(b.isEmpty())return;
         if(line){drawLine(canvas,b);return;}
+        if(goldRoad){drawGoldRoad(canvas,b);return;}
+        if(orbit){drawOrbit(canvas,b);return;}
+        if(sideA){drawSideA(canvas,b);return;}
         if(pulse!=null){drawPulse(canvas,b);return;}
         int previous=paint.getColor();
         int alpha=paint.getAlpha();
@@ -72,6 +81,60 @@ public final class CarReferenceBackdrop extends Drawable {
             canvas.drawBitmap(art,source,dest,paint);
         }
     }
+    private void drawGoldRoad(Canvas c,Rect b){
+        float w=b.width(),h=b.height();
+        boolean wide=w>h;
+        c.save();c.translate(b.left,b.top);
+        paint.setColor(0xff05101d);c.drawRect(0,0,w,h,paint);
+        if(art!=null){
+            float top=wide?0:h*.18f, bot=wide?h:h*.449f;
+            source.set(0,0,art.getWidth(),art.getHeight());
+            dest.set(0,top,w,bot);
+            c.drawBitmap(art,source,dest,paint);
+            paint.setShader(new android.graphics.LinearGradient(0,top,0,bot,
+                    new int[]{0xb706121d,0x00061120,0x00061120,0xff07101c},
+                    new float[]{0,.23f,.62f,1},android.graphics.Shader.TileMode.CLAMP));
+            c.drawRect(dest,paint);paint.setShader(null);
+        }
+        float py=h*(wide?.737f:.659f);
+        float f=Math.min(w,h)*(wide?.027f:.023f);
+        paint.setColor(0xfff4d9a2);paint.setTypeface(android.graphics.Typeface.create("sans-serif-medium",0));
+        paint.setTextAlign(Paint.Align.CENTER);paint.setTextSize(f);
+        float text=paint.measureText(favorites)/2+f;
+        float center=wide?w*.56f:w*.5f;
+        paint.setStrokeWidth(Math.max(1,f*.075f));
+        c.drawLine(w*(wide?.18f:.05f),py-f*.3f,center-text,py-f*.3f,paint);
+        c.drawLine(center+text,py-f*.3f,w*.95f,py-f*.3f,paint);
+        c.drawText(favorites,center,py,paint);c.restore();
+    }
+
+    private void drawOrbit(Canvas c,Rect b){
+        float w=b.width(),h=b.height(),m=Math.min(w,h);
+        c.save();c.translate(b.left,b.top);
+        paint.setShader(new android.graphics.LinearGradient(0,0,w,h,0xff202426,0xff0e1013,android.graphics.Shader.TileMode.CLAMP));
+        c.drawRect(0,0,w,h,paint);paint.setShader(null);
+        float x=w*.51f,y=h*(w>h?.56f:.44f);
+        paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(Math.max(.72f,m*.001f));
+        for(int i=0;i<4;i++){float r=m*(.25f+i*.15f);paint.setColor(i==2?0x35aaba52:0x24a4af72);c.drawCircle(x,y,r,paint);}
+        paint.setStyle(Paint.Style.FILL);paint.setColor(0xbbddf45a);
+        for(int i=0;i<3;i++){double a=Math.toRadians(-61+i*96);float r=m*(.4f+i*.15f);
+            c.drawCircle(x+(float)Math.cos(a)*r,y+(float)Math.sin(a)*r,Math.max(1,m*.004f),paint);}
+        c.restore();
+    }
+
+    private void drawSideA(Canvas c,Rect b){
+        c.save();c.translate(b.left,b.top);
+        float w=b.width(),h=b.height();
+        paint.setShader(new android.graphics.LinearGradient(0,0,0,h,0xffe5d3b5,0xffab9878,android.graphics.Shader.TileMode.CLAMP));
+        c.drawRect(0,0,w,h,paint);paint.setShader(null);
+        paint.setStrokeWidth(Math.max(.52f,h/1000));
+        for(int i=0;i<83;i++){
+            float y=h*(i+1)/84f;paint.setColor(i%4==0?0x1cffffff:0x0d443a27);c.drawLine(0,y,w,y,paint);
+        }
+        paint.setColor(0x624e4028);paint.setStrokeWidth(Math.max(.75f,h*.002f));c.drawLine(w*.02f,h*.082f,w*.98f,h*.082f,paint);
+        c.restore();
+    }
+
     private void drawPulse(Canvas c,Rect b){
         c.save();c.translate(b.left,b.top);c.scale(b.width()/100f,b.height()/100f);
         paint.setShader(new android.graphics.LinearGradient(0,0,82,99,pulse.backdrop,

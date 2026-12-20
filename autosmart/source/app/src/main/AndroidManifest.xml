@@ -231,6 +231,21 @@
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/car_widget_shortcut" />
         </receiver>
 
+        <receiver android:name=".widget.car.CarWidgetProvider$RoadStatus"
+            android:exported="false" android:label="@string/car_gold_status" android:icon="@drawable/car_icon_car">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/car_widget_raml_clock" />
+        </receiver>
+        <receiver android:name=".widget.car.CarWidgetProvider$Podcasts"
+            android:exported="false" android:label="@string/car_orbit_podcasts" android:icon="@drawable/car_icon_podcasts">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/car_widget_shortcut" />
+        </receiver>
+        <receiver android:name=".widget.car.CarWidgetProvider$Files"
+            android:exported="false" android:label="@string/car_sidea_files" android:icon="@drawable/car_icon_sidea_files">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/car_widget_shortcut" />
+        </receiver>
         <receiver android:name=".widget.car.CarWidgetProvider$Messages"
             android:exported="false" android:label="@string/car_pulse_messages" android:icon="@drawable/car_icon_pulse_messages">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>

@@ -26,14 +26,17 @@ public final class CarWidgetRegistry {
         CLOCK(CarWidgetProvider.Clock.class, R.string.car_raml_clock),
         CAMERA(CarWidgetProvider.Camera.class, R.string.car_raml_camera),
         RADIO(CarWidgetProvider.Radio.class, R.string.car_raml_radio),
-        MESSAGES(CarWidgetProvider.Messages.class,R.string.car_pulse_messages);
+        MESSAGES(CarWidgetProvider.Messages.class,R.string.car_pulse_messages),
+        ROAD_STATUS(CarWidgetProvider.RoadStatus.class,R.string.car_gold_status),
+        PODCASTS(CarWidgetProvider.Podcasts.class,R.string.car_orbit_podcasts),
+        FILES(CarWidgetProvider.Files.class,R.string.car_sidea_files);
         final Class<?> provider; public final int label;
         Kind(Class<?> provider,int label){this.provider=provider;this.label=label;}
     }
 
     public static final Kind[] SHORTCUTS={Kind.APPS,Kind.MAPS,Kind.MUSIC,Kind.PHONE,Kind.VIDEO,Kind.SETTINGS,Kind.ADD};
     public static boolean isShortcut(Kind kind) {
-        if (kind == Kind.APP_SHORTCUT || kind == Kind.CAMERA || kind == Kind.RADIO || kind == Kind.MESSAGES) return true;
+        if (kind == Kind.APP_SHORTCUT || kind == Kind.CAMERA || kind == Kind.RADIO || kind == Kind.MESSAGES || kind == Kind.PODCASTS || kind == Kind.FILES) return true;
         for (Kind shortcut : SHORTCUTS) if (shortcut == kind) return true;
         return false;
     }
@@ -53,6 +56,7 @@ public final class CarWidgetRegistry {
     public static int[] spans(Kind kind,boolean landscape){
         switch(kind){
             case HEADER:return new int[]{16,landscape?3:2,4,1};
+            case ROAD_STATUS:return new int[]{5,3,3,2};
             case CLOCK:return new int[]{4,3,2,1};
             case SPEED:return new int[]{landscape?5:16,landscape?16:6,3,3};
             case MAP:return new int[]{landscape?5:16,landscape?16:5,3,3};

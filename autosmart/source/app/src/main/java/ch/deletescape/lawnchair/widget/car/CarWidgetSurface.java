@@ -74,6 +74,12 @@ final class CarWidgetSurface extends View {
         super.onDraw(canvas);if(getWidth()<4||getHeight()<4)return;
         scale=Math.min(getWidth(),getHeight())/100f;W=getWidth()/scale;H=getHeight()/scale;
         targets.clear();canvas.save();canvas.scale(scale,scale);
+        String currentTheme=ch.deletescape.lawnchair.CarEditionLayout.activeTheme(getContext());
+        if(ch.deletescape.lawnchair.CarEditionLayout.isNewSkin(currentTheme) && kind!=Kind.SPEED){
+            drawVariant(canvas,currentTheme);
+            canvas.restore();
+            return;
+        }
         if (ch.deletescape.lawnchair.CarEditionLayout.isPulse(getContext()) && kind != Kind.MAP) {
             drawPulseTheme(canvas);
             canvas.restore();
@@ -118,6 +124,7 @@ final class CarWidgetSurface extends View {
         switch(kind){
             case HEADER:header(canvas);break;
             case CLOCK:clock(canvas,WHITE,MUTED);break;
+            case ROAD_STATUS:roadStatus(canvas);break;
             case SPEED:speed(canvas);break;
             case MAP:map(canvas);break;
             case MEDIA:media(canvas);break;
@@ -131,6 +138,251 @@ final class CarWidgetSurface extends View {
         }
         canvas.restore();
     }
+    private static final int GOLD=0xffffd99f, ORBIT_ACCENT=0xffddf45a, SIDE_INK=0xff2a2318,
+            SIDE_CREAM=0xfff7edd8, LCD_INK=0xffd5e494;
+    private boolean gold(String theme){return "gold_road".equals(theme);}
+    private boolean orbit(String theme){return "orbit".equals(theme);}
+    private boolean sideA(String theme){return "side_a".equals(theme);}
+    private int variantAccent(String theme){return gold(theme)?GOLD:orbit(theme)?ORBIT_ACCENT:0xffa33326;}
+    private int variantInk(String theme){return sideA(theme)?SIDE_INK:0xfff3f7fb;}
+
+    private void drawVariant(Canvas c,String theme){
+        boolean gold=gold(theme),orbit=orbit(theme),side=sideA(theme);
+        int ink=variantInk(theme),accent=variantAccent(theme);
+        if(kind==Kind.HEADER){
+            HeaderPreferences.Style st=HeaderPreferences.read(getContext(),id,landscape());
+            HeaderStatus status=HeaderStatus.read(getContext());
+            String name=gold?s(R.string.car_theme_gold_road):"AutoSmart   /   "+s(ch.deletescape.lawnchair.CarEditionLayout.themeLabel(theme));
+            if(gold){
+                Path path=new Path();float y=H*.27f;
+                path.moveTo(1,y);path.lineTo(W*.16f,y);
+                path.cubicTo(W*.19f,y,W*.19f,H*.89f,W*.24f,H*.89f);
+                path.lineTo(W*.62f,H*.89f);path.cubicTo(W*.67f,H*.89f,W*.67f,y,W*.70f,y);
+                path.lineTo(W*.72f,y);
+                p.setColor(GOLD);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(.88f);
+                c.drawPath(path,p);p.setStyle(Paint.Style.FILL);
+                center(c,name,W*.44f,H*.61f,Math.min(H*.37f,W*.085f),GOLD,true,W*.37f);
+            }else{
+                text(c,name,W*.043f,H*.67f,Math.min(H*.36f,W*.089f),ink,true,Paint.Align.LEFT,W*.62f);
+            }
+            float next=W*.81f;
+            if(st.shows(HeaderPreferences.CLOCK))
+                text(c,DateFormat.getTimeInstance(DateFormat.SHORT).format(new Date()),W*.98f,H*.65f,
+                        Math.min(H*.32f,W*.07f),ink,true,Paint.Align.RIGHT,W*.19f);
+            if(st.shows(HeaderPreferences.BLUETOOTH)){
+                actionIcon(c,R.drawable.autosmart_header_bluetooth,next,H*.5f,H*.34f,
+                        status.bluetooth==1?accent:ink,()->headerAction(HeaderActionActivity.BLUETOOTH));
+                next-=H*.60f;
+            }
+            if(st.shows(HeaderPreferences.NETWORK))
+                actionIcon(c,status.network==HeaderStatus.MOBILE?R.drawable.autosmart_header_mobile:R.drawable.autosmart_header_wifi,
+                        next,H*.5f,H*.35f,status.network>0?accent:ink,()->headerAction(HeaderActionActivity.NETWORK));
+            target(0,0,W*.60f,H,this::configureHeader);
+            return;
+        }
+        if(kind==Kind.NAVIGATION){variantDock(c,theme);return;}
+        if(CarWidgetRegistry.isShortcut(kind)){variantShortcut(c,theme);return;}
+        float radius=Math.min(W,H)*.13f;
+        if(side&&(kind==Kind.CLOCK||kind==Kind.WEATHER)){
+            panel(c,1,1,W-1,H-1,radius,0xff1b1813,0xff424036,true);
+            float d=Math.min(W,H)*.091f;
+            panel(c,d,d,W-d,H-d,radius*.78f,0xff333d21,0xff202817,false);
+        }else{
+            panel(c,1,1,W-1,H-1,radius,side?0xff39362c:orbit?0xff282c2f:0xdc152d45,
+                    side?0xff1f1d18:orbit?0xff171a1e:0xd805101e,false);
+            p.setColor(side?0xff786b51:orbit?0xff454b4d:0xff325170);
+            p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(.8f);
+            c.drawRoundRect(1,1,W-1,H-1,radius,radius,p);p.setStyle(Paint.Style.FILL);
+        }
+        switch(kind){
+            case CLOCK:clock(c,side?LCD_INK:ink,side?0xffbac778:0xffc2cede);break;
+            case WEATHER:
+                icon(c,R.drawable.car_icon_cloud,W*.245f,H*.40f,Math.min(W*.28f,H*.34f),side?LCD_INK:accent);
+                center(c,data.temperature.isEmpty()?"—":data.temperature,W*.65f,H*.49f,
+                        Math.min(H*.31f,W*.24f),side?LCD_INK:ink,true,W*.58f);
+                center(c,data.city.isEmpty()?s(R.string.car_no_weather):data.city,W*.50f,H*.78f,
+                        Math.min(H*.15f,W*.118f),side?LCD_INK:ink,false,W*.9f);
+                target(0,0,W,H,()->ask(s(R.string.car_choose_city),data.city,data::setCity));break;
+            case MAP:
+                c.save();Path mapClip=new Path();mapClip.addRoundRect(new RectF(1,1,W-1,H-1),radius,radius,Path.Direction.CW);
+                c.clipPath(mapClip);map(c);c.restore();break;
+            case ROAD_STATUS:roadStatus(c);break;
+            case MEDIA:variantMedia(c,theme);break;
+            default:variantShortcut(c,theme);break;
+        }
+    }
+
+    private void roadStatus(Canvas c) {
+        HeaderStatus st=HeaderStatus.read(getContext());
+        icon(c,R.drawable.car_icon_car,W*.19f,H*.49f,Math.min(W*.28f,H*.57f),0xffebf5ff);
+        p.setColor(0xff294258);p.setStrokeWidth(.75f);c.drawLine(W*.36f,H*.19f,W*.36f,H*.81f,p);
+        float size=Math.min(H*.33f,W*.13f);
+        actionIcon(c,R.drawable.car_icon_pin,W*.48f,H*.41f,size,st.gps==1?CYAN:0xff7e8a97,()->headerAction(HeaderActionActivity.GPS));
+        icon(c,R.drawable.car_gold_engine,W*.68f,H*.41f,size,0xffa9a194);
+        actionIcon(c,st.network==HeaderStatus.MOBILE?R.drawable.autosmart_header_mobile:R.drawable.autosmart_header_wifi,
+                W*.87f,H*.41f,size,st.network>0?CYAN:0xff7e8a97,()->headerAction(HeaderActionActivity.NETWORK));
+        p.setColor(st.gps==1?CYAN:0xff637083);c.drawRoundRect(W*.42f,H*.68f,W*.54f,H*.71f,2,2,p);
+        p.setColor(0xff637083);c.drawRoundRect(W*.62f,H*.68f,W*.74f,H*.71f,2,2,p);
+        p.setColor(st.network>0?BLUE:0xff637083);c.drawRoundRect(W*.81f,H*.68f,W*.93f,H*.71f,2,2,p);
+        target(W*.59f,H*.22f,W*.18f,H*.57f,
+                ()->Toast.makeText(launcher,R.string.car_gold_no_obd,Toast.LENGTH_SHORT).show());
+    }
+
+    private void variantShortcut(Canvas c,String theme){
+        boolean gold=gold(theme),orbit=orbit(theme),side=sideA(theme),red=side&&kind==Kind.MUSIC;
+        int ink=red?SIDE_CREAM:variantInk(theme);
+        float u=Math.min(W,H),r=u*.128f;
+        if(side){
+            panel(c,u*.045f,u*.10f,W-u*.045f,H-u*.035f,r,0xff74634b,0xff3d3324,false);
+            panel(c,u*.045f,u*.035f,W-u*.045f,H-u*.083f,r,red?0xffd38e7c:0xfffff2d7,red?0xff63251e:0xffa08e68,false);
+            panel(c,u*.078f,u*.072f,W-u*.078f,H-u*.13f,r*.80f,red?0xff913a30:0xfffaecd0,red?0xff6e2a22:0xffdfcfad,false);
+            circle(c,W-u*.16f,H-u*.22f,u*.029f,red?0xffedb7a1:0xff9c8b6a);
+        }else{
+            int top=orbit?0xff282c2f:0xff112c48,bottom=orbit?0xff191c20:0xff071724;
+            if(gold){
+                switch(kind){
+                    case MUSIC:top=0xff5c317c;bottom=0xff26133e;break;
+                    case PHONE:top=0xff166638;bottom=0xff092b21;break;
+                    case RADIO:top=0xff73521e;bottom=0xff33200c;break;
+                    case VIDEO:top=0xff822e29;bottom=0xff3d1516;break;
+                    default:break;
+                }
+            }
+            panel(c,2,2,W-2,H-2,r,top,bottom,false);
+            p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(.9f);p.setColor(gold?colorFor(kind):0xff454b4d);
+            c.drawRoundRect(2,2,W-2,H-2,r,r,p);p.setStyle(Paint.Style.FILL);
+        }
+        ComponentName chosen=ComponentName.unflattenFromString(CarWidgetRegistry.assignedApp(getContext(),id));
+        Drawable actual=null;String label=s(kind.label);
+        if(chosen!=null)try{
+            ActivityInfo ai=getContext().getPackageManager().getActivityInfo(chosen,0);
+            label=ai.loadLabel(getContext().getPackageManager()).toString();
+            actual=ai.loadIcon(getContext().getPackageManager());
+        }catch(PackageManager.NameNotFoundException ignored){}
+        boolean wide=W>H*2.45f;
+        float cx=wide?W*.21f:W*.5f,cy=gold?H*.5f:wide?H*.47f:H*.38f;
+        float size=Math.min(W*.44f,H*(gold?.53f:.4f));
+        if(actual!=null){
+            actual.setBounds((int)(cx-size/2),(int)(cy-size/2),(int)(cx+size/2),(int)(cy+size/2));actual.draw(c);
+        }else if(gold&&kind==Kind.VIDEO)artworkIcon(c,R.drawable.car_icon_youtube_color,cx,cy,size);
+        else icon(c,iconFor(kind),cx,cy,size,orbit?colorFor(kind):gold&&kind==Kind.RADIO?GOLD:ink);
+        if(!gold){
+            if(wide)text(c,label,W*.37f,H*.56f,Math.min(H*.27f,W*.13f),ink,true,Paint.Align.LEFT,W*.58f);
+            else center(c,label,W*.50f,H*.77f,Math.min(H*.19f,W*.17f),ink,true,W*.88f);
+        }
+        target(0,0,W,H,()->{
+            if(chosen!=null)open(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(chosen));
+            else activate(kind);
+        });
+    }
+
+    private void variantMedia(Canvas c,String theme){
+        boolean side=sideA(theme),wide=W>H*1.85f;
+        int accent=variantAccent(theme),ink=side?SIDE_CREAM:variantInk(theme);
+        float artW=wide?Math.min(W*.19f,H*.70f):W*.65f;
+        float h=wide?artW:Math.min(H*.30f,artW*.58f);
+        float x=wide?W*.05f:(W-artW)/2, y=wide?(H-h)/2:H*.26f;
+        RectF box=new RectF(x,y,x+artW,y+h);
+        if(data.artwork!=null){
+            c.save();Path mask=new Path();mask.addRoundRect(box,7,7,Path.Direction.CW);
+            c.clipPath(mask);c.drawBitmap(data.artwork,null,box,p);c.restore();
+        }else if(side)drawCassette(c,box);
+        else{
+            panel(c,box.left,box.top,box.right,box.bottom,7,0xff162c47,0xff070f1a,false);
+            if(gold){
+                float[] amp={.14f,.32f,.70f,.45f,.80f,.25f,.48f,.22f};
+                for(int i=0;i<amp.length;i++){
+                    float bx=box.left+box.width()*(i+1)/9, off=box.height()*amp[i]*.37f;
+                    p.setColor(i%2==0?CYAN:0xff8672d8);p.setStrokeWidth(1.1f);
+                    c.drawLine(bx,box.centerY()-off,bx,box.centerY()+off,p);
+                }
+            }else icon(c,R.drawable.car_icon_music,box.centerX(),box.centerY(),h*.46f,accent);
+        }
+        float tx=wide?box.right+W*.028f:W*.08f,tw=wide?W*.61f-tx:W*.84f;
+        String title=data.title.isEmpty()?s(R.string.car_music):data.title;
+        String artist=data.artist.isEmpty()?s(R.string.car_no_media):data.artist;
+        text(c,title,tx,H*(wide?.42f:.132f),Math.min(H*.205f,W*.102f),ink,true,Paint.Align.LEFT,Math.max(3,tw));
+        text(c,artist,tx,H*(wide?.67f:.225f),Math.min(H*.16f,W*.079f),ink,false,Paint.Align.LEFT,Math.max(3,tw));
+        target(0,0,wide?W*.60f:W,wide?H:H*.63f,()->{
+            if(data.title.isEmpty())open(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
+            else launchMusic();
+        });
+        float cy=H*(wide?.53f:.77f),playX=W*(wide?.80f:.5f), dx=W*(wide?.126f:.25f);
+        float sz=Math.min(dx*.57f,H*.267f);
+        actionIcon(c,R.drawable.car_icon_prev,playX-dx,cy,sz,ink,()->data.media(KeyEvent.KEYCODE_MEDIA_PREVIOUS));
+        if(orbit)circle(c,playX,cy,sz*.90f,accent);
+        else{
+            p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(.95f);p.setColor(gold?GOLD:SIDE_CREAM);
+            c.drawCircle(playX,cy,sz*.91f,p);p.setStyle(Paint.Style.FILL);
+        }
+        actionIcon(c,data.playing?R.drawable.car_icon_pause:R.drawable.car_icon_play,playX,cy,sz,
+                orbit?0xff161a10:ink,()->data.media(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE));
+        actionIcon(c,R.drawable.car_icon_next,playX+dx,cy,sz,ink,()->data.media(KeyEvent.KEYCODE_MEDIA_NEXT));
+        if(gold&&data.progress>=0){
+            float x1=wide?W*.59f:W*.14f,x2=W*.95f,y1=H*(wide?.15f:.91f);
+            p.setStrokeWidth(1.8f);p.setColor(0xff4b6379);c.drawLine(x1,y1,x2,y1,p);
+            p.setColor(GOLD);c.drawLine(x1,y1,x1+(x2-x1)*data.progress,y1,p);
+        }
+    }
+
+    private void drawCassette(Canvas c,RectF b){
+        float w=b.width(),h=b.height();
+        panel(c,b.left,b.top,b.right,b.bottom,h*.12f,0xfff0e2c4,0xff9f8c67,false);
+        float x=b.left,y=b.top;
+        panel(c,x+w*.14f,y+h*.27f,x+w*.86f,y+h*.655f,h*.10f,0xff302923,0xff4b4032,false);
+        for(int i=0;i<2;i++){
+            float xx=x+w*(i==0?.27f:.73f),yy=y+h*.46f,r=h*.128f;
+            circle(c,xx,yy,r,0xffc2aa84);circle(c,xx,yy,r*.62f,0xff342c22);circle(c,xx,yy,r*.23f,0xffe4d0a7);
+        }
+        p.setColor(0xff86382e);c.drawRoundRect(x+w*.23f,y+h*.74f,x+w*.77f,y+h*.80f,h*.017f,h*.017f,p);
+    }
+
+    private void variantDock(Canvas c,String theme){
+        if(dockPreview==null&&cachedDockStyle==null)cachedDockStyle=CarDockPreferences.read(getContext(),id);
+        Style st=dockPreview==null?cachedDockStyle:dockPreview;
+        boolean vertical=H>W;boolean side=sideA(theme);boolean gold=gold(theme);
+        float u=Math.min(W,H),step=(vertical?H:W)/st.count;
+        panel(c,1,1,W-1,H-1,u*.23f,side?0xffaa9777:gold?0xff132b42:0xff22272b,
+                side?0xff75664e:gold?0xff051220:0xff0e1115,false);
+        float multiplier=st.iconSize==0?.78f:st.iconSize==2?1.2f:1;
+        for(int i=0;i<st.count;i++){
+            Slot slot=st.slots[i];
+            float x=vertical?W*.5f:step*(i+.5f), y=vertical?step*(i+.5f):H*.50f;
+            float size=Math.min(step*.47f,u*.41f)*multiplier;
+            boolean active=slot.destination==Destination.HOME;
+            float halfW=vertical?W*.42f:step*.46f,halfH=vertical?step*.44f:H*.37f;
+            if(side||active){
+                int a=side?0xfffbefd5:gold?0xff413b2e:0xff323c19;
+                int b=side?0xffdacfaf:gold?0xff122438:0xff1f2813;
+                panel(c,x-halfW,y-halfH,x+halfW,y+halfH,u*.13f,a,b,false);
+                if(active&&!side){
+                    p.setColor(variantAccent(theme));
+                    if(vertical)c.drawRect(x-halfW,y-halfH*.66f,x-halfW+u*.035f,y+halfH*.66f,p);
+                    else c.drawRect(x-halfW*.53f,y+halfH-u*.026f,x+halfW*.53f,y+halfH,p);
+                }
+            }
+            int res=slot.icon==CarDockPreferences.AUTO_ICON?slot.destination.icon:Destination.values()[slot.icon].icon;
+            Drawable app=null;
+            if(slot.icon==CarDockPreferences.AUTO_ICON&&slot.destination==Destination.APP){
+                ComponentName id=ComponentName.unflattenFromString(slot.component);
+                if(id!=null){
+                    if(!dockAppIcons.containsKey(id)){
+                        try{dockAppIcons.put(id,getContext().getPackageManager().getActivityIcon(id));}
+                        catch(PackageManager.NameNotFoundException err){dockAppIcons.put(id,null);}
+                    }
+                    app=dockAppIcons.get(id);
+                }
+            }
+            if(app==null)icon(c,res,x,y,size,side?SIDE_INK:active?variantAccent(theme):variantInk(theme));
+            else{
+                app.setBounds((int)(x-size/2),(int)(y-size/2),(int)(x+size/2),(int)(y+size/2));
+                app.draw(c);
+            }
+            if(dockPreview==null)target(vertical?0:i*step,vertical?i*step:0,
+                    vertical?W:step,vertical?step:H,()->openDockSlot(slot));
+        }
+    }
+
     private void drawPulseTheme(Canvas c){
         ch.deletescape.lawnchair.CarPulsePalette a=ch.deletescape.lawnchair.CarPulsePalette.at(
                 ch.deletescape.lawnchair.CarEditionLayout.pulsePalette(getContext()));
@@ -747,7 +999,7 @@ final class CarWidgetSurface extends View {
         target(0,0,W,H,()->ask(s(R.string.car_choose_city),data.city,data::setCity));
     }
     private int iconFor(Kind k){switch(k){
-        case MESSAGES:return R.drawable.car_icon_pulse_messages;case CAMERA:return R.drawable.car_icon_raml_camera;case RADIO:return R.drawable.car_icon_raml_radio;case APPS:return R.drawable.car_icon_apps;case MAPS:return R.drawable.car_icon_nav;case MUSIC:return R.drawable.car_icon_music;case PHONE:return R.drawable.car_icon_phone;case VIDEO:return R.drawable.car_icon_youtube;case SETTINGS:return R.drawable.ic_setting;case ADD:case APP_SHORTCUT:return R.drawable.car_icon_add;default:return R.drawable.car_icon_car;}}
+        case PODCASTS:return R.drawable.car_icon_podcasts;case FILES:return R.drawable.car_icon_sidea_files;case MESSAGES:return R.drawable.car_icon_pulse_messages;case CAMERA:return R.drawable.car_icon_raml_camera;case RADIO:return R.drawable.car_icon_raml_radio;case APPS:return R.drawable.car_icon_apps;case MAPS:return R.drawable.car_icon_nav;case MUSIC:return R.drawable.car_icon_music;case PHONE:return R.drawable.car_icon_phone;case VIDEO:return R.drawable.car_icon_youtube;case SETTINGS:return R.drawable.ic_setting;case ADD:case APP_SHORTCUT:return R.drawable.car_icon_add;default:return R.drawable.car_icon_car;}}
     private int colorFor(Kind k){switch(k){case MUSIC:return 0xffbd88ff;case PHONE:return 0xff52dd93;case VIDEO:return 0xffff6177;case SETTINGS:return 0xffa5bacc;default:return CYAN;}}
     private void artworkIcon(Canvas c,int res,float x,float y,float size){
         Drawable d=icons.get(res);if(d==null){d=getResources().getDrawable(res,getContext().getTheme()).mutate();icons.put(res,d);}
@@ -867,11 +1119,17 @@ final class CarWidgetSurface extends View {
         switch(k){
             case APPS:launcher.showAppsView(true,false);break;
             case MAPS:
-                if(!ch.deletescape.lawnchair.CarEditionLayout.BLUE.equals(ch.deletescape.lawnchair.CarEditionLayout.activeTheme(getContext())))
+                String theme=ch.deletescape.lawnchair.CarEditionLayout.activeTheme(getContext());
+                if(!ch.deletescape.lawnchair.CarEditionLayout.BLUE.equals(theme)
+                        &&!ch.deletescape.lawnchair.CarEditionLayout.GOLD_ROAD.equals(theme))
                     open(new Intent(Intent.ACTION_VIEW,Uri.parse("geo:0,0")));
                 else search();
                 break;
-            case RADIO:chooseApp();break;
+            case RADIO:case PODCASTS:chooseApp();break;
+            case FILES:
+                try{launcher.startActivity(Intent.makeMainSelectorActivity(Intent.ACTION_MAIN,"android.intent.category.APP_FILES"));}
+                catch(android.content.ActivityNotFoundException | SecurityException missing){chooseApp();}
+                break;
             case MESSAGES:
                 try{launcher.startActivity(Intent.makeMainSelectorActivity(Intent.ACTION_MAIN,Intent.CATEGORY_APP_MESSAGING));}
                 catch(android.content.ActivityNotFoundException | SecurityException missing){chooseApp();}

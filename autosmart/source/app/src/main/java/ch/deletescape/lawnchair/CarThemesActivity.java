@@ -53,17 +53,15 @@ public final class CarThemesActivity extends Activity {
         String activeTheme=CarEditionLayout.activeTheme(this);
         selectedTheme=state==null?activeTheme:state.getString("selectedTheme",activeTheme);
         selectedPulsePalette=state==null?CarEditionLayout.pulsePalette(this):CarPulsePalette.index(state.getInt("pulsePalette"));
-        currentThemeLabel=label(CarEditionLayout.PULSE.equals(activeTheme)?R.string.car_theme_pulse:CarEditionLayout.LINE.equals(activeTheme)?R.string.car_theme_line:CarEditionLayout.RAML.equals(activeTheme)?R.string.car_theme_raml:R.string.car_theme_current,20,PALE);
+        currentThemeLabel=label(CarEditionLayout.themeLabel(activeTheme),20,PALE);
         content.addView(currentThemeLabel);
         content.addView(label(R.string.car_theme_active,14,SUBTLE));
-        LinearLayout themes=new LinearLayout(this);
-        themes.addView(button(R.string.car_theme_current,()->selectPreview(CarEditionLayout.BLUE)),weight());
-        themes.addView(button(R.string.car_theme_raml,()->selectPreview(CarEditionLayout.RAML)),weight());
-        content.addView(themes);
-        LinearLayout extraThemes=new LinearLayout(this);
-        extraThemes.addView(button(R.string.car_theme_line,()->selectPreview(CarEditionLayout.LINE)),weight());
-        extraThemes.addView(button(R.string.car_theme_pulse,()->selectPreview(CarEditionLayout.PULSE)),weight());
-        content.addView(extraThemes);
+        LinearLayout row=null;
+        for(int i=0;i<CarEditionLayout.THEMES.length;i++){
+            final String option=CarEditionLayout.THEMES[i];
+            if(i%2==0){row=new LinearLayout(this);content.addView(row);}
+            row.addView(button(CarEditionLayout.themeLabel(option),()->selectPreview(option)),weight());
+        }
         String[] pulseColors={getString(R.string.car_pulse_graphite),getString(R.string.car_pulse_frost),getString(R.string.car_pulse_petrol)};
         pulsePalette=new Spinner(this);
         ArrayAdapter<String> colorsAdapter=new ArrayAdapter<>(this,android.R.layout.simple_spinner_item,pulseColors);
@@ -168,7 +166,8 @@ public final class CarThemesActivity extends Activity {
     private static final class ThemePreview extends View {
         private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
         private final CarReferenceBackdrop backdrop;
-        private CarReferenceBackdrop ramlBackdrop,lineBackdrop,pulseBackdrop;
+        private CarReferenceBackdrop ramlBackdrop,lineBackdrop,pulseBackdrop,extraBackdrop;
+        private String extraIdentity;
         private int pulsePalette;
         private String theme=CarEditionLayout.BLUE;
         private final Bitmap car;
@@ -195,7 +194,12 @@ public final class CarThemesActivity extends Activity {
             if(line&&lineBackdrop==null)lineBackdrop=new CarReferenceBackdrop(getResources(),CarEditionLayout.LINE);
             boolean pulse=CarEditionLayout.PULSE.equals(theme);
             if(pulse&&pulseBackdrop==null)pulseBackdrop=new CarReferenceBackdrop(getResources(),theme,pulsePalette);
-            CarReferenceBackdrop current=pulse?pulseBackdrop:line?lineBackdrop:raml?ramlBackdrop:backdrop;
+            boolean extra=CarEditionLayout.isNewSkin(theme);
+            if(extra && !theme.equals(extraIdentity)){
+                extraBackdrop=new CarReferenceBackdrop(getResources(),theme);
+                extraIdentity=theme;
+            }
+            CarReferenceBackdrop current=extra?extraBackdrop:pulse?pulseBackdrop:line?lineBackdrop:raml?ramlBackdrop:backdrop;
             current.setBounds(Math.round(l),Math.round(t),Math.round(l+w),Math.round(t+h));current.draw(c);
             float top=showStatus?h*.048f:0f;
             float margin=landscape?w*manual/900f:0;
@@ -210,6 +214,18 @@ public final class CarThemesActivity extends Activity {
                 RectF frame=new RectF(x+1,y+1,x+tile.w*sx-1,y+tile.h*sy-1);
                 if(frame.isEmpty())continue;
                 float r=Math.min(frame.height(),frame.width())*.14f;
+                if(extra){
+                    boolean side=CarEditionLayout.SIDE_A.equals(theme);
+                    boolean orbit=CarEditionLayout.ORBIT.equals(theme);
+                    p.setColor(side?0xffdfcfad:orbit?0xff22272a:0xe0112639);
+                    c.drawRoundRect(frame,r,r,p);
+                    p.setColor(side?0xff2a2318:orbit?0xffe2f466:0xffffdc9d);
+                    p.setTextAlign(Paint.Align.CENTER);
+                    p.setTextSize(Math.min(frame.height()*.30f,frame.width()*.13f));
+                    c.drawText(getResources().getString(tile.kind.label),frame.centerX(),
+                        frame.centerY()+p.getTextSize()*.33f,p);
+                    continue;
+                }
                 if(pulse){
                     CarPulsePalette colors=CarPulsePalette.at(pulsePalette);
                     p.setColor(colors.panelTop);c.drawRoundRect(frame,r,r,p);

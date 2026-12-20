@@ -619,4 +619,12 @@
     <string name="car_pulse_colors">Pulse colors</string>
     <string name="car_pulse_messages">Messages</string>
     <string name="car_pulse_rpm_missing">No RPM reading</string>
+    <string name="car_theme_gold_road">Golden Road</string>
+    <string name="car_theme_orbit">Orbit</string>
+    <string name="car_theme_side_a">Side A</string>
+    <string name="car_gold_status">Vehicle and connections</string>
+    <string name="car_gold_no_obd">No engine data</string>
+    <string name="car_orbit_podcasts">Podcasts</string>
+    <string name="car_sidea_files">Files</string>
+    <string name="car_theme_favorites">FAVORITES</string>
 </resources>
