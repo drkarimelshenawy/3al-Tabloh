@@ -16,7 +16,9 @@ final class CarDockPreferences {
         CAR(R.string.car_dock_car,R.drawable.car_icon_car),
         SETTINGS(R.string.car_settings,R.drawable.ic_setting),
         VIDEO(R.string.car_youtube,R.drawable.car_icon_youtube),
-        APP(R.string.car_choose_app,R.drawable.car_icon_apps);
+        APP(R.string.car_choose_app,R.drawable.car_icon_apps),
+        BLUETOOTH(R.string.car_line_bluetooth,R.drawable.autosmart_header_bluetooth),
+        WIFI(R.string.car_line_wifi,R.drawable.autosmart_header_wifi);
         final int label,icon;
         Destination(int label,int icon){this.label=label;this.icon=icon;}
     }
@@ -51,6 +53,13 @@ final class CarDockPreferences {
         return new Style(out,SLOT_COUNT,REFERENCE_ICON);
     }
     static Style defaults(Context c) {
+        if(ch.deletescape.lawnchair.CarEditionLayout.isLine(c)){
+            boolean land=c.getResources().getConfiguration().orientation==android.content.res.Configuration.ORIENTATION_LANDSCAPE;
+            Destination[] keys={Destination.SETTINGS,Destination.BLUETOOTH,Destination.WIFI};
+            Slot[] slots=new Slot[MAX_SLOTS];
+            for(int i=0;i<slots.length;i++)slots[i]=new Slot(i<keys.length?keys[i]:Destination.APPS,AUTO_ICON,"");
+            return new Style(slots,land?3:1,REFERENCE_ICON);
+        }
         if (!ch.deletescape.lawnchair.CarEditionLayout.isRaml(c)) return defaults();
         Destination[] raml = {Destination.PHONE, Destination.MUSIC, Destination.APPS,
                 Destination.MAPS, Destination.SETTINGS};

@@ -21,20 +21,24 @@ public final class CarEditionLayout {
     static final String PREFS = "autosmart_car_layout";
     public static final String BLUE = "car_edition";
     public static final String RAML = "raml";
+    public static final String LINE = "line";
     static final String SELECT_THEME = "autosmart_select_theme";
 
     public static String activeTheme(Context context) {
         SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-        return RAML.equals(prefs.getString("activeTheme", BLUE)) ? RAML : BLUE;
+        String selected=prefs.getString("activeTheme",BLUE);
+        return LINE.equals(selected)?LINE:RAML.equals(selected)?RAML:BLUE;
     }
 
     public static boolean isRaml(Context context) {
         return RAML.equals(activeTheme(context));
     }
 
+    public static boolean isLine(Context context){return LINE.equals(activeTheme(context));}
+
     private static String key(String theme, boolean landscape) {
         String orientation = landscape ? "landscape" : "portrait";
-        return RAML.equals(theme) ? RAML + "." + orientation : orientation;
+        return BLUE.equals(theme) ? orientation : theme + "." + orientation;
     }
 
     public static boolean requestTheme(Context context, String theme) {
@@ -44,30 +48,30 @@ public final class CarEditionLayout {
     }
 
     static boolean selectTheme(Context context, LauncherProvider.DatabaseHelper helper, String theme) {
-        if (!BLUE.equals(theme) && !RAML.equals(theme)) return false;
-        if (RAML.equals(theme) && !ensureRamlPages(context, helper)) return false;
+        if (!BLUE.equals(theme) && !RAML.equals(theme) && !LINE.equals(theme)) return false;
+        if (!BLUE.equals(theme) && !ensureThemePages(context, helper, theme)) return false;
         return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
                 .putString("activeTheme", theme).commit();
     }
 
-    private static boolean ensureRamlPages(Context context, LauncherProvider.DatabaseHelper helper) {
+    private static boolean ensureThemePages(Context context, LauncherProvider.DatabaseHelper helper, String theme) {
         SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         SQLiteDatabase db = helper.getWritableDatabase();
-        long port = homeScreen(context, RAML, false), land = homeScreen(context, RAML, true);
+        long port = homeScreen(context, theme, false), land = homeScreen(context, theme, true);
         if (port != land && hasScreen(db, port) && hasScreen(db, land)) return true;
         db.beginTransaction();
         try {
             int rank = nextScreenRank(db);
-            if (!hasScreen(db, port)) port = addThemePage(context, helper, db, rank++, false, RAML);
-            if (port == land || !hasScreen(db, land)) land = addThemePage(context, helper, db, rank, true, RAML);
+            if (!hasScreen(db, port)) port = addThemePage(context, helper, db, rank++, false, theme);
+            if (port == land || !hasScreen(db, land)) land = addThemePage(context, helper, db, rank, true, theme);
             db.setTransactionSuccessful();
         } catch (RuntimeException error) {
-            Log.e("AutoSmartCar", "Could not seed Raml", error);
+            Log.e("AutoSmartCar", "Could not seed theme " + theme, error);
             return false;
         } finally {
             db.endTransaction();
         }
-        return prefs.edit().putLong(key(RAML, false), port).putLong(key(RAML, true), land).commit();
+        return prefs.edit().putLong(key(theme, false), port).putLong(key(theme, true), land).commit();
     }
     private CarEditionLayout() {}
 
@@ -107,6 +111,7 @@ public final class CarEditionLayout {
     }
 
     public static List<Tile> tiles(String theme, boolean landscape) {
+        if (LINE.equals(theme)) return lineTiles(landscape);
         if (!RAML.equals(theme)) return tiles(landscape);
         List<Tile> t = new ArrayList<>();
         t.add(new Tile(Kind.HEADER, 0, 0, 16, 2));
@@ -130,6 +135,34 @@ public final class CarEditionLayout {
         return t;
     }
 
+    private static List<Tile> lineTiles(boolean landscape) {
+        List<Tile> t=new ArrayList<>();
+        t.add(new Tile(Kind.HEADER,0,0,16,2));
+        if(landscape){
+            t.add(new Tile(Kind.CLOCK,0,3,7,4));
+            t.add(new Tile(Kind.WEATHER,0,7,7,2));
+            t.add(new Tile(Kind.MEDIA,8,4,8,4));
+            t.add(new Tile(Kind.MAPS,1,11,3,6));
+            t.add(new Tile(Kind.PHONE,4,11,3,6));
+            t.add(new Tile(Kind.MUSIC,7,11,3,6));
+            t.add(new Tile(Kind.RADIO,10,11,3,6));
+            t.add(new Tile(Kind.CAMERA,13,11,3,6));
+            t.add(new Tile(Kind.APPS,0,20,5,3));
+            t.add(new Tile(Kind.NAVIGATION,8,20,8,3));
+        }else{
+            t.add(new Tile(Kind.CLOCK,1,3,13,3));
+            t.add(new Tile(Kind.WEATHER,1,6,13,2));
+            t.add(new Tile(Kind.MAPS,1,9,4,4));
+            t.add(new Tile(Kind.PHONE,6,9,4,4));
+            t.add(new Tile(Kind.MUSIC,11,9,4,4));
+            t.add(new Tile(Kind.RADIO,4,13,4,4));
+            t.add(new Tile(Kind.CAMERA,9,13,4,4));
+            t.add(new Tile(Kind.MEDIA,1,18,14,3));
+            t.add(new Tile(Kind.APPS,1,21,8,3));
+            t.add(new Tile(Kind.NAVIGATION,9,21,6,3));
+        }
+        return t;
+    }
     public static long homeScreen(Context context, boolean landscape) {
         return homeScreen(context, activeTheme(context), landscape);
     }
@@ -143,7 +176,9 @@ public final class CarEditionLayout {
         return screen >= 0 && (screen == homeScreen(context, BLUE, false)
                 || screen == homeScreen(context, BLUE, true)
                 || screen == homeScreen(context, RAML, false)
-                || screen == homeScreen(context, RAML, true));
+                || screen == homeScreen(context, RAML, true)
+                || screen == homeScreen(context, LINE, false)
+                || screen == homeScreen(context, LINE, true));
     }
 
     static final String ADD_PAGE = "autosmart_add_page";
@@ -236,7 +271,7 @@ public final class CarEditionLayout {
         if(prefs.getBoolean("installed",false)
                 && hasScreen(db,homeScreen(context, BLUE, false)) && hasScreen(db,homeScreen(context, BLUE, true))) {
             if(!fresh)moveLegacyIcons(context,helper,prefs);
-            return !isRaml(context) || ensureRamlPages(context, helper);
+            return BLUE.equals(activeTheme(context)) || ensureThemePages(context, helper, activeTheme(context));
         }
         long port=homeScreen(context, BLUE, false),land=homeScreen(context, BLUE, true);
         db.beginTransaction();
@@ -253,7 +288,7 @@ public final class CarEditionLayout {
         }
         return prefs.edit().putLong("portrait",port).putLong("landscape",land)
                 .putBoolean("installed",true).putBoolean("cleanDashboardV1",true).commit()
-                && (!isRaml(context) || ensureRamlPages(context, helper));
+                && (BLUE.equals(activeTheme(context)) || ensureThemePages(context, helper, activeTheme(context)));
     }
 
     private static boolean hasScreen(SQLiteDatabase db,long screen) {

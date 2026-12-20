@@ -410,7 +410,7 @@ public class Launcher extends Activity
 
         setContentView(R.layout.launcher);
         // Keep the selected car backdrop visible while the first board binds.
-        if (!CarEditionLayout.isRaml(this)) findViewById(R.id.launcher).setBackgroundResource(R.drawable.car_edition_wallpaper);
+        if (CarEditionLayout.BLUE.equals(CarEditionLayout.activeTheme(this))) findViewById(R.id.launcher).setBackgroundResource(R.drawable.car_edition_wallpaper);
 
         setupViews();
         applyCarBackdrop();
@@ -3707,7 +3707,8 @@ public class Launcher extends Activity
     private void applyCarBackdrop() {
         View root = findViewById(R.id.launcher);
         if (root != null) {
-            if (CarEditionLayout.isRaml(this)) root.setBackground(new CarReferenceBackdrop(getResources(), true));
+            String theme=CarEditionLayout.activeTheme(this);
+            if (!CarEditionLayout.BLUE.equals(theme)) root.setBackground(new CarReferenceBackdrop(getResources(),theme));
             else root.setBackgroundResource(R.drawable.car_edition_wallpaper);
         }
         if (mDragLayer != null) mDragLayer.updateTopShadow();

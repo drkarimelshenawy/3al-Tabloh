@@ -524,4 +524,7 @@
     <string name="car_raml_clock">الساعة</string>
     <string name="car_raml_camera">الكاميرا</string>
     <string name="car_raml_radio">الراديو</string>
+    <string name="car_theme_line">خطّ</string>
+    <string name="car_line_bluetooth">البلوتوث</string>
+    <string name="car_line_wifi">واي فاي</string>
 </resources>

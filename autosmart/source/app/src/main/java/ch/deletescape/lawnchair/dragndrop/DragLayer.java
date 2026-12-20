@@ -171,7 +171,8 @@ public class DragLayer extends InsettableFrameLayout {
     }
 
     public void updateTopShadow() {
-        if (ch.deletescape.lawnchair.CarEditionLayout.isRaml(getContext())) {
+        if (!ch.deletescape.lawnchair.CarEditionLayout.BLUE.equals(
+                ch.deletescape.lawnchair.CarEditionLayout.activeTheme(getContext()))) {
             // The warm backdrop stays behind the first-frame fade on the root view.
             setBackground(null);
             return;

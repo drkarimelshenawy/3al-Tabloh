@@ -609,4 +609,7 @@
     <string name="car_raml_clock">Clock</string>
     <string name="car_raml_camera">Camera</string>
     <string name="car_raml_radio">Radio</string>
+    <string name="car_theme_line">LINE</string>
+    <string name="car_line_bluetooth">Bluetooth</string>
+    <string name="car_line_wifi">Wi-Fi</string>
 </resources>
