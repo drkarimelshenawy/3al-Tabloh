@@ -23,6 +23,16 @@ final class CarDockPreferences {
     private static final Destination[] DEFAULTS={Destination.HOME,Destination.APPS,Destination.MUSIC,
             Destination.MAPS,Destination.PHONE,Destination.CAR};
     static final int SLOT_COUNT=DEFAULTS.length;
+    static final int MAX_SLOTS=10;
+    static final int REFERENCE_ICON=1;
+    private static int clamp(int value,int min,int max){return Math.max(min,Math.min(value,max));}
+    static final class Style {
+        final Slot[] slots;
+        int count,iconSize;
+        Style(Slot[] slots,int count,int iconSize){
+            this.slots=slots;this.count=clamp(count,1,MAX_SLOTS);this.iconSize=clamp(iconSize,0,2);
+        }
+    }
 
     static final class Slot {
         final Destination destination;
@@ -35,13 +45,13 @@ final class CarDockPreferences {
     private static SharedPreferences prefs(Context c){
         return c.getSharedPreferences("autosmart_car_dock",Context.MODE_PRIVATE);
     }
-    static Slot[] defaults(){
-        Slot[] out=new Slot[SLOT_COUNT];
-        for(int i=0;i<out.length;i++)out[i]=new Slot(DEFAULTS[i],AUTO_ICON,"");
-        return out;
+    static Style defaults(){
+        Slot[] out=new Slot[MAX_SLOTS];
+        for(int i=0;i<out.length;i++)out[i]=new Slot(i<DEFAULTS.length?DEFAULTS[i]:Destination.APPS,AUTO_ICON,"");
+        return new Style(out,SLOT_COUNT,REFERENCE_ICON);
     }
-    static Slot[] read(Context c,int id){
-        Slot[] out=defaults();SharedPreferences p=prefs(c);
+    static Style read(Context c,int id){
+        Slot[] out=defaults().slots;SharedPreferences p=prefs(c);
         Destination[] choices=Destination.values();
         for(int i=0;i<out.length;i++){
             String k=id+"."+i;
@@ -51,11 +61,13 @@ final class CarDockPreferences {
             if(icon<0||icon>=Destination.APP.ordinal())icon=AUTO_ICON;
             out[i]=new Slot(choices[target],icon,p.getString(k+".component",""));
         }
-        return out;
+        return new Style(out,p.getInt(id+".count",SLOT_COUNT),p.getInt(id+".iconSize",REFERENCE_ICON));
     }
-    static void save(Context c,int id,Slot[] slots){
-        SharedPreferences.Editor e=prefs(c).edit();
-        for(int i=0;i<SLOT_COUNT;i++){
+    static void save(Context c,int id,Style style){
+        SharedPreferences.Editor e=prefs(c).edit()
+                .putInt(id+".count",style.count).putInt(id+".iconSize",style.iconSize);
+        Slot[] slots=style.slots;
+        for(int i=0;i<MAX_SLOTS;i++){
             String k=id+"."+i;
             e.putInt(k+".action",slots[i].destination.ordinal())
                     .putInt(k+".icon",slots[i].icon)
@@ -64,8 +76,8 @@ final class CarDockPreferences {
         e.apply();
     }
     static void delete(Context c,int id){
-        SharedPreferences.Editor e=prefs(c).edit();
-        for(int i=0;i<SLOT_COUNT;i++){
+        SharedPreferences.Editor e=prefs(c).edit().remove(id+".count").remove(id+".iconSize");
+        for(int i=0;i<MAX_SLOTS;i++){
             String k=id+"."+i;
             e.remove(k+".action").remove(k+".icon").remove(k+".component");
         }

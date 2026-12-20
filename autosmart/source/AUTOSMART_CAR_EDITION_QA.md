@@ -86,3 +86,18 @@ while landscape retains the speed card. The shell remains immersive in both.
   select an installed app; add further copies and move/resize them independently.
   **Add → Edit shortcut card** can reassign an existing card on the current page.
   These use the original widget host rather than ordinary loose workspace icons.
+
+### Driving bar widget settings
+
+Long-press the rail itself (or use **Add → Customize driving shortcuts**).
+Preview refreshes using the same native renderer as the widget. Set total slots
+(1–10, with 6 by default), move slots up/down in the sequence, select a destination
+or installed app and choose its independent icon. Widget width/height use workspace
+cells. Applying a size tries the nearest overlapping position that fits without
+moving neighbors; if it cannot fit, neither draft settings nor geometry commit.
+“Move widget” starts the normal accessible workspace move and allows choosing a
+cell. Position and style remain per widget instance.
+
+Run the static checks and the Java placement fixture before installing. On Android,
+verify long-press, preview/cancel, applying 3 and 10 icons, resize rejection next
+to another widget, move, and relaunch in both orientations against the reference.

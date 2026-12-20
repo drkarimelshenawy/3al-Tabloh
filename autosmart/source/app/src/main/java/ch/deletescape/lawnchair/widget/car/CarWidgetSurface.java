@@ -18,6 +18,7 @@ import ch.deletescape.lawnchair.R;
 import ch.deletescape.lawnchair.widget.car.CarWidgetRegistry.Kind;
 import ch.deletescape.lawnchair.widget.car.CarDockPreferences.Destination;
 import ch.deletescape.lawnchair.widget.car.CarDockPreferences.Slot;
+import ch.deletescape.lawnchair.widget.car.CarDockPreferences.Style;
 
 /** Artwork and responsive native drawing for each separately editable workspace widget. */
 final class CarWidgetSurface extends View {
@@ -36,7 +37,12 @@ final class CarWidgetSurface extends View {
     private final Launcher launcher;
     private final Kind kind;
     Kind widgetKind(){ return kind; }
-    void refreshShortcutIcons(){dockAppIcons.clear();invalidate();}
+    Launcher launcher(){return launcher;}
+    private Style dockPreview;
+    private Style cachedDockStyle;
+    void setDockPreview(Style style){dockPreview=style;setClickable(false);setFocusable(false);}
+
+    void refreshShortcutIcons(){dockAppIcons.clear();cachedDockStyle=null;invalidate();}
     void showWidgetEditor(){ if(kind==Kind.NAVIGATION)CarDockEditor.show(this,id);else if(CarWidgetRegistry.isShortcut(kind))chooseApp(); }
     private final int id;
     private final CarData data;
@@ -75,6 +81,7 @@ final class CarWidgetSurface extends View {
         switch(kind){
             case HEADER:top=0xcc020711;bottom=0xdd050d19;break;
             case MAP:top=0xff030b15;bottom=0xff081d31;break;
+            case NAVIGATION:top=0xff020813;bottom=0xff091728;break;
             case MEDIA:top=0xff2a1d37;bottom=0xff071a30;break;
             case WEATHER:top=0xff143047;bottom=0xff070e1a;break;
             case MUSIC:top=0xff201b35;break;
@@ -97,7 +104,9 @@ final class CarWidgetSurface extends View {
             default:shortcut(canvas);break;
         }
         canvas.restore();
-        if(!portraitHero)rim(canvas,panelBounds,radius);
+        if(!portraitHero){
+            if(kind==Kind.NAVIGATION)dockRim(canvas);else rim(canvas,panelBounds,radius);
+        }
         canvas.restore();
     }
     private void rim(Canvas c, RectF box, float r){
@@ -318,18 +327,42 @@ final class CarWidgetSurface extends View {
         center(c,title,cx,H*.83f,Math.min(H*.17f,W*.13f),WHITE,true,W*.93f);
         final ComponentName app=component;target(0,0,W,H,()->{if(app!=null)open(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(app));else activate(kind);});
     }
+    /** Reference blue rail: dark glass frame with cyan edge reflections, not a card grid. */
+    private void dockRim(Canvas c){
+        float l=panelBounds.left,t=panelBounds.top,r=panelBounds.right,b=panelBounds.bottom;
+        boolean vertical=H>W;
+        p.setStyle(Paint.Style.STROKE);p.setColor(0xff153458);p.setStrokeWidth(1.10f);
+        c.drawRoundRect(panelBounds,radius,radius,p);
+        p.setStrokeWidth(.48f);
+        p.setShader(new LinearGradient(l,t,vertical?l:r,vertical?b:t,
+                new int[]{0xff173f66,0xff0f2b49,0xff36d5ff,0xff237db7,0xff0f2846},
+                new float[]{0,.24f,.46f,.56f,1},Shader.TileMode.CLAMP));
+        c.drawRoundRect(panelBounds,radius,radius,p);
+        p.setShader(null);p.setStyle(Paint.Style.FILL);
+    }
     private void nav(Canvas c){
-        Slot[] slots=CarDockPreferences.read(getContext(),id);
-        boolean vertical=H>W;float nativeMargin=vertical?0:W*.02f;
-        float step=(vertical?H:W-2*nativeMargin)/slots.length;
-        for(int i=0;i<slots.length;i++){
-            final Slot slot=slots[i];
-            float x=vertical?W/2:nativeMargin+step*(i+.5f),y=vertical?step*(i+.5f):H*.48f;
-            float sz=Math.min(Math.min(W,H)*(vertical?.51f:.36f),step*.57f);
+        if(dockPreview==null&&cachedDockStyle==null)cachedDockStyle=CarDockPreferences.read(getContext(),id);
+        Style style=dockPreview!=null?dockPreview:cachedDockStyle;
+        boolean vertical=H>W;float nativeMargin=vertical?H*.018f:W*.022f;
+        float step=((vertical?H:W)-2*nativeMargin)/style.count;
+        float multiplier=style.iconSize==0?.78f:style.iconSize==2?1.20f:1f;
+        for(int i=0;i<style.count;i++){
+            final Slot slot=style.slots[i];
+            float x=vertical?W/2:nativeMargin+step*(i+.5f);
+            float y=vertical?nativeMargin+step*(i+.5f):H*.48f;
+            float sz=Math.min(Math.min(W,H)*(vertical?.51f:.36f)*multiplier,step*.67f);
             boolean selected=slot.destination==Destination.HOME;
-            if(selected)panel(c,x-sz*.76f,y-sz*.76f,x+sz*.76f,y+sz*.76f,sz*.38f,0xff12273d,0xff0064b4,true);
+            if(selected){
+                float a=Math.min(sz*.84f,step*.45f);
+                RectF box=new RectF(x-a,y-a,x+a,y+a);
+                p.setShader(new RadialGradient(x,y,a*1.65f,0x8a1279ff,0x001070ff,Shader.TileMode.CLAMP));
+                c.drawCircle(x,y,a*1.65f,p);p.setShader(null);
+                panel(c,box.left,box.top,box.right,box.bottom,a*.37f,0xff063354,0xff054e99,false);
+                p.setColor(0xff20b6ff);p.setStrokeWidth(.74f);p.setStyle(Paint.Style.STROKE);
+                c.drawRoundRect(box,a*.37f,a*.37f,p);p.setStyle(Paint.Style.FILL);
+            }
             if(i>0){p.setColor(0x203b88af);p.setStrokeWidth(.5f);
-                if(vertical)c.drawLine(W*.31f,step*i,W*.69f,step*i,p);
+                if(vertical)c.drawLine(W*.31f,nativeMargin+step*i,W*.69f,nativeMargin+step*i,p);
                 else c.drawLine(nativeMargin+step*i,H*.32f,nativeMargin+step*i,H*.64f,p);}
             boolean drawn=false;
             if(slot.icon==CarDockPreferences.AUTO_ICON&&slot.destination==Destination.APP){
@@ -351,7 +384,7 @@ final class CarWidgetSurface extends View {
             }
             if(!drawn)icon(c,slot.icon==CarDockPreferences.AUTO_ICON?slot.destination.icon:Destination.values()[slot.icon].icon,
                     x,y,sz,selected?0xffd4f5ff:WHITE);
-            target(vertical?0:nativeMargin+step*i,vertical?step*i:0,vertical?W:step,vertical?step:H,()->openDockSlot(slot));
+            if(dockPreview==null)target(vertical?0:nativeMargin+step*i,vertical?nativeMargin+step*i:0,vertical?W:step,vertical?step:H,()->openDockSlot(slot));
         }
     }
     private void openDockSlot(Slot slot){
@@ -409,7 +442,7 @@ final class CarWidgetSurface extends View {
         }).setNegativeButton(android.R.string.cancel,null).show();
     }
     @Override public boolean onTouchEvent(android.view.MotionEvent e){
-        if(scale<=0f)return false;
+        if(scale<=0f||dockPreview!=null)return false;
         float x=e.getX()/scale,y=e.getY()/scale;
         switch(e.getActionMasked()){
             case MotionEvent.ACTION_DOWN:downX=lastX=x;downY=lastY=y;moved=false;return true;

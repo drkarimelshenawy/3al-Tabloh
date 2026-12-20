@@ -46,4 +46,20 @@
     <string name="car_dock_slot">%1$d. %2$s · Icon: %3$s</string>
     <string name="car_dock_reset">Restore defaults</string>
     <string name="car_dock_save">Save shortcuts</string>
+    <string name="car_dock_preview">Preview of the driving shortcuts bar</string>
+    <string name="car_dock_small">Small</string>
+    <string name="car_dock_reference">Default</string>
+    <string name="car_dock_large">Large</string>
+    <string name="car_dock_width">Width: %1$d</string>
+    <string name="car_dock_height">Height: %1$d</string>
+    <string name="car_dock_width_title">Widget width in grid cells</string>
+    <string name="car_dock_height_title">Widget height in grid cells</string>
+    <string name="car_dock_count">Icons: %1$d</string>
+    <string name="car_dock_count_title">Number of icons</string>
+    <string name="car_dock_size_title">Icon size: %1$s</string>
+    <string name="car_dock_icon_size">Icon size</string>
+    <string name="car_dock_move">Move widget</string>
+    <string name="car_dock_no_space">This size does not fit here. Pick a smaller size or move the widget.</string>
+    <string name="car_dock_earlier">Move earlier</string>
+    <string name="car_dock_later">Move later</string>
 </resources>

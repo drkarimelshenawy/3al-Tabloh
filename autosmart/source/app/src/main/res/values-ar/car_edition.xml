@@ -46,4 +46,20 @@
     <string name="car_dock_slot">%1$d. %2$s · الأيقونة: %3$s</string>
     <string name="car_dock_reset">استعادة الافتراضي</string>
     <string name="car_dock_save">حفظ الاختصارات</string>
+    <string name="car_dock_preview">معاينة شريط القيادة</string>
+    <string name="car_dock_small">صغير</string>
+    <string name="car_dock_reference">افتراضي</string>
+    <string name="car_dock_large">كبير</string>
+    <string name="car_dock_width">العرض: %1$d</string>
+    <string name="car_dock_height">الارتفاع: %1$d</string>
+    <string name="car_dock_width_title">عرض الويدجت بالخانات</string>
+    <string name="car_dock_height_title">ارتفاع الويدجت بالخانات</string>
+    <string name="car_dock_count">الأيقونات: %1$d</string>
+    <string name="car_dock_count_title">عدد الأيقونات</string>
+    <string name="car_dock_size_title">حجم الأيقونات: %1$s</string>
+    <string name="car_dock_icon_size">حجم الأيقونات</string>
+    <string name="car_dock_move">نقل الويدجت</string>
+    <string name="car_dock_no_space">الحجم ده مش هيركب هنا. اختار حجم أصغر أو انقل الويدجت.</string>
+    <string name="car_dock_earlier">قدّم الأيقونة</string>
+    <string name="car_dock_later">أخّر الأيقونة</string>
 </resources>

@@ -110,7 +110,7 @@ assert launcher.index("mWorkspace.selectPageForBind(firstPage)") < launcher.inde
 assert "mWorkspace.post(() -> mWorkspace.moveToDefaultScreen(false))" not in launcher
 placement=model.split("Pair<Long, int[]> findSpaceForItem(",1)[1].split("if (!found) {\n            // Still no position",1)[0]
 assert placement.count("screenId != portraitHome && screenId != landscapeHome")==2
-assert "if(!portraitHero)rim" in surface and "H*(hero?.64f:.50f)" in surface
+assert "if(!portraitHero){" in surface and "H*(hero?.64f:.50f)" in surface
 
 # Run the relocation's Android SQL semantics against fixture rows: retain row IDs,
 # cells, profile and folder contents. Widgets, hotseat and the normal page are untouched.
@@ -151,3 +151,12 @@ assert "editCarShortcutWidget(i==1)" in surface and "public void editCarShortcut
 assert "case APP_SHORTCUT:chooseApp()" in surface
 assert "APP_SHORTCUT(CarWidgetProvider.AppShortcut.class,R.string.car_app_shortcut)" in registry
 print("PASS: one configurable six-slot driving bar and separate reusable app card.")
+
+# The settings dialog and widget use one saved model and real rendering; Cancel never changes the workspace.
+assert "MAX_SLOTS=10" in dock_prefs and "SLOT_COUNT=DEFAULTS.length" in dock_prefs
+assert "style.count" in surface and "style.iconSize" in surface and "dockRim(canvas)" in surface
+assert "if(dockPreview==null)target" in surface and "preview.setDockPreview(draft)" in dock_editor
+assert dock_editor.index("resizeCarDock(nativeHost") < dock_editor.index("CarDockPreferences.save(c,id,draft)")
+assert "CarDockPlacement.near(" in launcher and "layout::isRegionVacant" in launcher
+assert "showWidgetEditor();" in launcher.split("public boolean onLongClick(View view)",1)[1].split("if (view != mAllAppsHandle)",1)[0]
+print("PASS: long-press settings, live preview, 1–10 slots, separate icon sizes and collision-safe native resizing.")

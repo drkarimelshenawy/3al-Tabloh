@@ -2863,6 +2863,12 @@ public class Launcher extends Activity
         if (!isDraggingEnabled() || isWorkspaceLocked() || this.mState != State.WORKSPACE) {
             return false;
         }
+        if (view instanceof CarWidgetHostView
+                && ((CarWidgetHostView)view).getWidgetKind()==CarWidgetRegistry.Kind.NAVIGATION
+                && !mDragController.isDragging()) {
+            ((CarWidgetHostView)view).showWidgetEditor();
+            return true;
+        }
         if (view != mAllAppsHandle) {
             if (!(view instanceof Workspace)) {
                 View view2;
@@ -3728,6 +3734,51 @@ public class Launcher extends Activity
 
     public void goToCarHome() { showWorkspace(false); mWorkspace.moveToDefaultScreen(false); }
     public void showCarWidgetPicker() { showWidgetsView(true,true); }
+
+    /** Current dock geometry and safe limits, in the workspace's native cells. */
+    public int[] carDockBounds(CarWidgetHostView host) {
+        if (!(host.getTag() instanceof LauncherAppWidgetInfo)) return null;
+        LauncherAppWidgetInfo item=(LauncherAppWidgetInfo)host.getTag();
+        CellLayout layout=getCellLayout(item.container,item.screenId);
+        if(layout==null || host.getParent()!=layout.getShortcutsAndWidgets())return null;
+        int[] spans=CarWidgetRegistry.spans(CarWidgetRegistry.Kind.NAVIGATION,
+                getResources().getConfiguration().orientation==Configuration.ORIENTATION_LANDSCAPE);
+        return new int[]{item.spanX,item.spanY,Math.min(item.spanX,spans[2]),Math.min(item.spanY,spans[3]),
+                layout.getCountX(),layout.getCountY()};
+    }
+
+    public boolean resizeCarDock(CarWidgetHostView host,int width,int height) {
+        int[] allowed=carDockBounds(host);
+        if(allowed==null || isWorkspaceLoading() || mDragController.isDragging()
+                || width<allowed[2] || height<allowed[3] || width>allowed[4] || height>allowed[5])return false;
+        LauncherAppWidgetInfo item=(LauncherAppWidgetInfo)host.getTag();
+        CellLayout layout=getCellLayout(item.container,item.screenId);
+        if(!(host.getLayoutParams() instanceof CellLayout.LayoutParams))return false;
+        mWorkspace.exitWidgetResizeMode();
+        if(width==item.spanX&&height==item.spanY)return true;
+        CellLayout.LayoutParams lp=(CellLayout.LayoutParams)host.getLayoutParams();
+        layout.markCellsAsUnoccupiedForView(host);
+        try{
+            int[] target=CarDockPlacement.near(item.cellX,item.cellY,item.spanX,item.spanY,
+                    width,height,allowed[4],allowed[5],layout::isRegionVacant);
+            if(target==null)return false;
+            lp.cellX=lp.tmpCellX=target[0];lp.cellY=lp.tmpCellY=target[1];
+            lp.cellHSpan=width;lp.cellVSpan=height;
+            LauncherModel.modifyItemInDatabase(this,item,item.container,item.screenId,
+                    target[0],target[1],width,height);
+            AppWidgetResizeFrame.updateWidgetSizeRanges(host,this,width,height);
+            host.requestLayout();
+            return true;
+        } finally {
+            layout.markCellsAsOccupiedForView(host);
+        }
+    }
+
+    public void moveCarDock(CarWidgetHostView host) {
+        if (carDockBounds(host)==null || isWorkspaceLoading() || mDragController.isDragging())return;
+        mWorkspace.exitWidgetResizeMode();
+        getAccessibilityDelegate().beginAccessibleDrag(host,(ItemInfo)host.getTag());
+    }
 
     public void editCarShortcutWidget(boolean dock) {
         View page=mWorkspace.getChildAt(mWorkspace.getCurrentPage());
