@@ -41,12 +41,12 @@ final class CarMapTiles {
     int draw(Canvas canvas,RectF area,CarData data,float scale){
         int loaded=0;
         if(follow&&data.validLocation()){lat=data.location.getLatitude();lon=data.location.getLongitude();}
-        double cx=worldX(lon,zoom),cy=worldY(lat,zoom);float tx=area.centerX(),ty=area.centerY();
+        double cx=worldX(lon,zoom),cy=worldY(lat,zoom);float tx=area.centerX(),ty=area.top+area.height()*.58f;
         scale=Math.max(.5f,Math.min(2f,scale));
         canvas.save();canvas.clipRect(area);
         paint.setColor(0xff091725);canvas.drawRect(area,paint);
         // Fixed shallow perspective for the automotive card. Screen-to-map drag uses its inverse.
-        float spread=area.width()*.27f;
+        float spread=area.width()*(area.width()>=area.height()*1.45f?.52f:.43f);
         perspective.reset();
         perspective.setPolyToPoly(
                 new float[]{area.left,area.top,area.right,area.top,area.right,area.bottom,area.left,area.bottom},0,
@@ -54,7 +54,7 @@ final class CarMapTiles {
         inverse.reset();perspective.invert(inverse);
         canvas.save();canvas.concat(perspective);
         int x0=(int)Math.floor((cx-area.width()/2/scale)/256),x1=(int)Math.floor((cx+area.width()/2/scale)/256);
-        int y0=(int)Math.floor((cy-area.height()/2/scale)/256),y1=(int)Math.floor((cy+area.height()/2/scale)/256);
+        int y0=(int)Math.floor((cy-(ty-area.top)/scale)/256),y1=(int)Math.floor((cy+(area.bottom-ty)/scale)/256);
         int count=1<<zoom;
         paint.setColorFilter(tint);
         for(int x=x0;x<=x1;x++)for(int y=y0;y<=y1;y++){

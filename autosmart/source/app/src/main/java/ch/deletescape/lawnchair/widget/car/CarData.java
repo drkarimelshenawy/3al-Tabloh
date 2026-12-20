@@ -146,7 +146,7 @@ public final class CarData implements LocationListener {
                 JSONObject place=geo.getJSONArray("results").getJSONObject(0);
                 JSONObject current=json("https://api.open-meteo.com/v1/forecast?latitude="+place.getDouble("latitude")+"&longitude="+place.getDouble("longitude")+"&current=temperature_2m,weather_code").getJSONObject("current");
                 temp=Math.round(current.getDouble("temperature_2m"))+"°C";code=current.getInt("weather_code");
-                condition=code==0?"Clear":code<=3?"Partly cloudy":code<=48?"Fog":code<=67?"Rain":code<=77?"Snow":code<=82?"Showers":"Storm";
+                condition=context.getString(code==0?R.string.car_condition_clear:code<=3?R.string.car_condition_clouds:code<=48?R.string.car_condition_fog:code<=67?R.string.car_condition_rain:code<=77?R.string.car_condition_snow:code<=82?R.string.car_condition_showers:R.string.car_condition_storm);
             }catch(Exception e){failure=true;}
             final String t=temp,c=condition;final int w=code;final boolean error=failure;
             handler.post(()->{if(generation!=weatherGeneration)return;temperature=t;weather=c;weatherCode=w;weatherBusy=false;weatherError=error;changed();});

@@ -140,6 +140,7 @@ public class DragLayer extends InsettableFrameLayout {
     private boolean mPreventAllApps;
 
     private final Drawable mTopShadow;
+    private final Drawable mCarBackdrop;
 
     private GestureController mGestureController;
 
@@ -165,11 +166,12 @@ public class DragLayer extends InsettableFrameLayout {
         mFocusIndicatorHelper = new ViewGroupFocusHelper(this);
 
         mTopShadow = getBackground();
+        mCarBackdrop = new ch.deletescape.lawnchair.CarReferenceBackdrop(res);
         updateTopShadow();
     }
 
     public void updateTopShadow() {
-        Drawable backdrop = getResources().getDrawable(R.drawable.car_edition_wallpaper, null);
+        Drawable backdrop = mCarBackdrop;
         if (mTopShadow != null && Utilities.getPrefs(getContext()).getShowTopShadow()) {
             setBackground(new android.graphics.drawable.LayerDrawable(
                     new Drawable[] { backdrop, mTopShadow }));

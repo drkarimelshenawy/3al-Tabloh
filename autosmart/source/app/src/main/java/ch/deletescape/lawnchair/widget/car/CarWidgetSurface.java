@@ -50,6 +50,8 @@ final class CarWidgetSurface extends View {
     private final ArrayList<Target> targets=new ArrayList<>();
     private float W,H,scale,downX,downY,lastX,lastY;
     private boolean moved;
+    private float pinchStart;
+    private boolean pinching;
     private RectF mapArea;
     private static final class Target { final RectF rect;final Runnable action;Target(RectF r,Runnable a){rect=r;action=a;} }
     CarWidgetSurface(Context c,int id,Kind kind){
@@ -79,7 +81,7 @@ final class CarWidgetSurface extends View {
         canvas.save();canvas.clipPath(clip);
         int top=0xff050e1c,bottom=0xff101d31;
         switch(kind){
-            case HEADER:top=0xcc020711;bottom=0xdd050d19;break;
+            case HEADER:top=0x97020711;bottom=0xbb050d19;break;
             case MAP:top=0xff030b15;bottom=0xff081d31;break;
             case NAVIGATION:top=0xff020813;bottom=0xff091728;break;
             case MEDIA:top=0xff2a1d37;bottom=0xff071a30;break;
@@ -161,8 +163,8 @@ final class CarWidgetSurface extends View {
         text(c,"AutoSmart",x,H*.50f,Math.min(H*.39f,(brand-x)/5.5f),WHITE,true,Paint.Align.LEFT,brand-x);
         label(c,"Car Edition",x,H*.79f,H*.22f,brand-x);
         target(0,0,brand,H,this::configureHeader);
-        float gear=st.shows(HeaderPreferences.SETTINGS)?H*.65f:0;
-        float clockRight=W-gear-6;
+        float gear=st.shows(HeaderPreferences.SETTINGS)?H*.66f:0;
+        float clockRight=W-gear-W*(landscape()?.036f:.041f);
         if(st.shows(HeaderPreferences.CLOCK))text(c,DateFormat.getTimeInstance(DateFormat.SHORT).format(new Date()),clockRight,H*.46f,H*.28f,WHITE,true,Paint.Align.RIGHT,right);
         if(st.shows(HeaderPreferences.DATE))text(c,android.text.format.DateFormat.format("EEE, d MMM",new Date()).toString(),clockRight,H*.70f,H*.16f,MUTED,false,Paint.Align.RIGHT,right);
         if(gear>0)actionIcon(c,R.drawable.ic_setting,W-gear*.48f,H*.5f,H*.33f,WHITE,()->headerAction(HeaderActionActivity.LAUNCHER_SETTINGS));
@@ -209,8 +211,13 @@ final class CarWidgetSurface extends View {
             circle(c,cx+(float)Math.cos(a)*r,cy+(float)Math.sin(a)*r,r*.035f,WHITE);}
         center(c,hasSpeed?Integer.toString(speed):"—",cx,cy-H*(hero?.20f:.06f),r*.38f,WHITE,true,r*1.15f);
         center(c,"km/h",cx,cy+H*(hero?-.13f:.012f),Math.min(r*.12f,H*.066f),WHITE,false,W*.35f);
-        p.setShader(new RadialGradient(cx,H*.76f,Math.max(1,W*.53f),0x942064ad,0x00152e4b,Shader.TileMode.CLAMP));
+        p.setShader(new RadialGradient(cx,H*.76f,Math.max(1,W*.53f),0xa12d77c1,0x00152e4b,Shader.TileMode.CLAMP));
         c.drawOval(new RectF(2,H*.60f,W-2,H*.93f),p);p.setShader(null);
+        p.setShader(new LinearGradient(0,H*.75f,W,H*.82f,
+                new int[]{0x0022a5ff,0x784acaff,0x784acaff,0x0022a5ff},
+                new float[]{0,.27f,.73f,1},Shader.TileMode.CLAMP));
+        p.setStrokeWidth(.36f);c.drawLine(W*.06f,H*.87f,W*.47f,H*.744f,p);
+        c.drawLine(W*.94f,H*.87f,W*.53f,H*.744f,p);p.setShader(null);
         if(car!=null){
             float w=hero?Math.min(W*.65f,H*1.22f):Math.min(W*.85f,H*1.12f);
             float h=w*car.getHeight()/car.getWidth(),maxHeight=H*(hero?.45f:.35f);
@@ -228,10 +235,11 @@ final class CarWidgetSurface extends View {
         if(!hasSpeed)target(0,0,W,H,()->data.requestLocation(launcher));
     }
     private void map(Canvas c){
-        float top=Math.min(H*.18f,19);
+        boolean portraitCard=!landscape()&&W>=H*1.45f;
+        CarReferenceGeometry.MapSpec spec=CarReferenceGeometry.map(portraitCard);
         mapArea=new RectF(1.5f,1.5f,W-1.5f,H-1.5f);
         int loaded=map.draw(c,mapArea,data,Math.max(.5f,Math.min(2f,getResources().getDisplayMetrics().density/scale)));
-        float sy=H*.06f,bh=top*.75f;
+        float sy=H*spec.searchTop,bh=H*spec.searchHeight;
         panel(c,W*.05f,sy,W*.95f,sy+bh,bh*.50f,0xeb14263d,0xf1081425,true);
         icon(c,R.drawable.car_icon_search,W*.13f,sy+bh/2,bh*.54f,WHITE);
         float right=W*.72f;
@@ -240,11 +248,13 @@ final class CarWidgetSurface extends View {
         circle(c,W*.865f,sy+bh/2,bh*.44f,0xff153d65);
         target(W*.05f,sy,W*.90f,bh,this::search);
         actionIcon(c,R.drawable.car_icon_mic,W*.865f,sy+bh/2,bh*.52f,WHITE,this::search);
-        float b=Math.min(14,Math.min(W*.15f,(H-sy-bh)*.22f)),x=W-b*.75f,y=H*.34f;
-        mapButton(c,R.drawable.car_icon_compass,x,y,b,()->{map.follow=true;invalidate();});
-        mapButton(c,R.drawable.car_icon_add,x,y+b*1.17f,b,()->{map.zoom=Math.min(18,map.zoom+1);invalidate();});
-        mapButton(c,R.drawable.car_icon_minus,x,y+b*2.34f,b,()->{map.zoom=Math.max(3,map.zoom-1);invalidate();});
-        mapButton(c,R.drawable.car_icon_locate,x,y+b*3.51f,b,()->{map.follow=true;if(!data.validLocation())data.requestLocation(launcher);invalidate();});
+        float b=Math.min(W*.17f,H*spec.controlDiameter),x=W*spec.controlX;
+        mapButton(c,R.drawable.car_icon_compass,x,H*spec.controlY(0),b,()->{map.follow=true;invalidate();});
+        mapButton(c,R.drawable.car_icon_add,x,H*spec.controlY(1),b,()->zoomBy(1));
+        if(spec.showMinus)mapButton(c,R.drawable.car_icon_minus,x,H*spec.controlY(2),b,()->zoomBy(-1));
+        mapButton(c,R.drawable.car_icon_locate,x,H*spec.controlY(spec.showMinus?3:2),b,()->{
+            map.follow=true;if(!data.validLocation())data.requestLocation(launcher);invalidate();
+        });
         if(!data.route.isEmpty()){float rightEdge=Math.min(W*.5f,55);panel(c,4,H-18,rightEdge,H-8,4,0xff162c45,0xff0b1729,true);
             center(c,s(R.string.car_end_route),(rightEdge+4)/2,H-10.8f,4.8f,WHITE,true,rightEdge-6);
             target(4,H-19,rightEdge-4,12,data::clearRoute);}
@@ -254,6 +264,7 @@ final class CarWidgetSurface extends View {
         panel(c,3,H-6.7f,Math.min(W-3,61),H-1.6f,1,0xaa040b14,0xaa040b14,false);
         text(c,s(R.string.car_map_attribution),5,H-3.1f,3.5f,MUTED,false,Paint.Align.LEFT,Math.min(W-10,55));
     }
+    private void zoomBy(int change){map.zoom=Math.max(3,Math.min(18,map.zoom+change));invalidate();}
     private void mapButton(Canvas c,int res,float x,float y,float b,Runnable r){
         panel(c,x-b/2,y-b/2,x+b/2,y+b/2,b/2,0xf014273d,0xf0081527,true);
         if(res==R.drawable.car_icon_compass){
@@ -267,7 +278,7 @@ final class CarWidgetSurface extends View {
         }
     }
     private void media(Canvas c){
-        float art=Math.min(H*.43f,W*.30f),x=5,y=H*.09f;
+        float art=CarReferenceGeometry.mediaArtwork(W,H),x=W*.076f,y=H*.102f;
         panel(c,x,y,x+art,y+art,6,0xff9542a4,0xff0b3979,true);
         c.save();
         Path artClip=new Path();artClip.addRoundRect(new RectF(x+1,y+1,x+art-1,y+art-1),5,5,Path.Direction.CW);c.clipPath(artClip);
@@ -283,11 +294,12 @@ final class CarWidgetSurface extends View {
             }
         }
         c.restore();
-        float tx=W*.92f;
-        text(c,data.title.isEmpty()?s(R.string.car_music):data.title,tx,H*.29f,Math.min(H*.115f,W*.076f),WHITE,true,Paint.Align.RIGHT,tx-x-art-5);
-        text(c,data.artist.isEmpty()?s(R.string.car_no_media):data.artist,tx,H*.45f,Math.min(H*.095f,W*.06f),MUTED,false,Paint.Align.RIGHT,tx-x-art-5);
+        float tx=W*.815f;
+        icon(c,R.drawable.car_icon_music,W*.911f,H*.157f,H*.115f,WHITE);
+        text(c,data.title.isEmpty()?s(R.string.car_music):data.title,tx,H*.25f,Math.min(H*.115f,W*.076f),WHITE,true,Paint.Align.RIGHT,tx-x-art-5);
+        text(c,data.artist.isEmpty()?s(R.string.car_no_media):data.artist,tx,H*.41f,Math.min(H*.095f,W*.06f),MUTED,false,Paint.Align.RIGHT,tx-x-art-5);
         target(0,0,W,H*.53f,()->{if(data.title.isEmpty())open(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));else launchMusic();});
-        float cy=H*.75f,sz=Math.min(H*.23f,W*.18f);
+        float cy=H*.749f,sz=CarReferenceGeometry.mediaPlayDiameter(W,H)/1.52f;
         actionIcon(c,R.drawable.car_icon_prev,W*.25f,cy,sz*.82f,WHITE,()->data.media(KeyEvent.KEYCODE_MEDIA_PREVIOUS));
         panel(c,W*.5f-sz*.76f,cy-sz*.76f,W*.5f+sz*.76f,cy+sz*.76f,sz*.76f,
                 0xff154877,0xff0a233f,true);actionIcon(c,data.playing?R.drawable.car_icon_pause:R.drawable.car_icon_play,W*.5f,cy,sz,WHITE,()->data.media(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE));
@@ -298,14 +310,14 @@ final class CarWidgetSurface extends View {
         }
     }
     private void weather(Canvas c){
-        float size=Math.min(W*.34f,H*.56f),x=W*.23f,y=H*.48f;
+        float size=CarReferenceGeometry.weatherIcon(W,H),x=W*.267f,y=H*.36f;
         int image=data.weatherCode<0?R.drawable.car_icon_cloud:data.weatherCode==0?R.drawable.weather_01:data.weatherCode<=3?R.drawable.weather_02:data.weatherCode<=48?R.drawable.weather_50:data.weatherCode<=67?R.drawable.weather_10:data.weatherCode<=77?R.drawable.weather_13:R.drawable.weather_11;
         Drawable d=icons.get(image);if(d==null){d=getResources().getDrawable(image,getContext().getTheme()).mutate();icons.put(image,d);}
         d.setBounds((int)(x-size/2),(int)(y-size/2),(int)(x+size/2),(int)(y+size/2));d.draw(c);
         float tx=W*.92f;
         text(c,data.temperature.isEmpty()?"—":data.temperature,tx,H*.36f,Math.min(H*.25f,W*.19f),WHITE,true,Paint.Align.RIGHT,W*.52f);
         text(c,data.city.isEmpty()?s(R.string.car_no_weather):data.city,tx,H*.60f,Math.min(H*.13f,W*.075f),MUTED,false,Paint.Align.RIGHT,W*.53f);
-        text(c,data.weatherError?s(R.string.car_weather_unavailable):data.weather,W*.08f,H*.86f,
+        text(c,data.weatherError?s(R.string.car_weather_unavailable):data.weather,W*.17f,H*.81f,
                 Math.min(H*.13f,W*.073f),WHITE,true,Paint.Align.LEFT,W*.84f);
         target(0,0,W,H,()->ask(s(R.string.car_choose_city),data.city,data::setCity));
     }
@@ -445,8 +457,28 @@ final class CarWidgetSurface extends View {
         if(scale<=0f||dockPreview!=null)return false;
         float x=e.getX()/scale,y=e.getY()/scale;
         switch(e.getActionMasked()){
-            case MotionEvent.ACTION_DOWN:downX=lastX=x;downY=lastY=y;moved=false;return true;
+            case MotionEvent.ACTION_DOWN:downX=lastX=x;downY=lastY=y;moved=false;pinching=false;return true;
+            case MotionEvent.ACTION_POINTER_DOWN:
+                if(map!=null&&e.getPointerCount()==2&&mapArea!=null&&mapArea.contains(downX,downY)){
+                    pinchStart=span(e);pinching=true;moved=true;
+                    ((View)getParent()).cancelLongPress();
+                    getParent().requestDisallowInterceptTouchEvent(true);
+                }
+                return true;
+            case MotionEvent.ACTION_POINTER_UP:
+                if(pinching){
+                    pinching=false;
+                    int left=e.getActionIndex()==0?1:0;
+                    lastX=e.getX(left)/scale;lastY=e.getY(left)/scale;
+                }
+                return true;
             case MotionEvent.ACTION_MOVE:
+                if(pinching&&e.getPointerCount()>=2){
+                    float d=span(e);
+                    if(pinchStart>0&&d>pinchStart*1.32f){zoomBy(1);pinchStart=d;}
+                    else if(d>0&&d<pinchStart*.76f){zoomBy(-1);pinchStart=d;}
+                    return true;
+                }
                 if(Math.hypot(x-downX,y-downY)*scale>ViewConfiguration.get(getContext()).getScaledTouchSlop())moved=true;
                 if(moved&&map!=null&&mapArea!=null&&mapArea.contains(downX,downY)){
                     ((View)getParent()).cancelLongPress();getParent().requestDisallowInterceptTouchEvent(true);map.pan(lastX,lastY,x,y,Math.max(.5f,Math.min(2f,getResources().getDisplayMetrics().density/scale)));invalidate();}
@@ -457,6 +489,9 @@ final class CarWidgetSurface extends View {
             case MotionEvent.ACTION_CANCEL:moved=true;return true;
             default:return true;
         }
+    }
+    private static float span(MotionEvent e){
+        return (float)Math.hypot(e.getX(1)-e.getX(0),e.getY(1)-e.getY(0));
     }
     @Override public boolean performClick(){super.performClick();return true;}
 }

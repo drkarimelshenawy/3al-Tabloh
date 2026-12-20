@@ -62,4 +62,11 @@
     <string name="car_dock_no_space">This size does not fit here. Pick a smaller size or move the widget.</string>
     <string name="car_dock_earlier">Move earlier</string>
     <string name="car_dock_later">Move later</string>
+    <string name="car_condition_clear">Clear</string>
+    <string name="car_condition_clouds">Partly cloudy</string>
+    <string name="car_condition_fog">Fog</string>
+    <string name="car_condition_rain">Rain</string>
+    <string name="car_condition_snow">Snow</string>
+    <string name="car_condition_showers">Showers</string>
+    <string name="car_condition_storm">Storm</string>
 </resources>

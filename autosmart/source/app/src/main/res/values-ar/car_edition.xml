@@ -62,4 +62,11 @@
     <string name="car_dock_no_space">الحجم ده مش هيركب هنا. اختار حجم أصغر أو انقل الويدجت.</string>
     <string name="car_dock_earlier">قدّم الأيقونة</string>
     <string name="car_dock_later">أخّر الأيقونة</string>
+    <string name="car_condition_clear">صافي</string>
+    <string name="car_condition_clouds">مشمس جزئيًا</string>
+    <string name="car_condition_fog">ضباب</string>
+    <string name="car_condition_rain">مطر</string>
+    <string name="car_condition_snow">ثلوج</string>
+    <string name="car_condition_showers">زخات مطر</string>
+    <string name="car_condition_storm">عاصفة</string>
 </resources>

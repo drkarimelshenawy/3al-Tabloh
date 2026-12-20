@@ -101,3 +101,17 @@ cell. Position and style remain per widget instance.
 Run the static checks and the Java placement fixture before installing. On Android,
 verify long-press, preview/cancel, applying 3 and 10 icons, resize rejection next
 to another widget, move, and relaunch in both orientations against the reference.
+
+### Reference geometry calibration
+
+The portrait and landscape maps use measured, card-relative positions for search
+and controls; portrait shows compass, plus, and recenter, with pinch for either
+zoom direction. Landscape also shows minus. Media art, play control, and weather
+art use measured proportions, and the mountains and footer reflection use separate
+crops in portrait instead of stretching the landscape asset. Weather labels
+follow the app locale and still come from actual weather readings.
+
+Run `CarReferenceGeometryTest` as a plain Java fixture, in addition to the
+existing Python checks. The fixture verifies reference proportions and control
+bounds; it does not replace screenshots from the installed launcher at 941×1672,
+1672×941, and smaller Android viewports.

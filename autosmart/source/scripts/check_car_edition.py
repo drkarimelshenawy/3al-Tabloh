@@ -71,7 +71,8 @@ print("PASS: 14 widget providers (13 dashboard widgets + one reusable app card);
 # The stock top-shadow toggle may not remove the Car Edition design, on any layout qualifier.
 drag=(java/"dragndrop/DragLayer.java").read_text()
 shadow=drag.split("void updateTopShadow()",1)[1].split("public void setup",1)[0]
-assert "R.drawable.car_edition_wallpaper" in shadow
+assert "new ch.deletescape.lawnchair.CarReferenceBackdrop(res)" in drag
+assert "Drawable backdrop = mCarBackdrop" in shadow
 assert "backdrop, mTopShadow" in shadow and "setBackground(backdrop)" in shadow
 for variant in res.glob("layout*/launcher.xml"):
     assert ET.parse(variant).getroot()[0].get(a+"background")=="@drawable/workspace_bg",variant
@@ -160,3 +161,10 @@ assert dock_editor.index("resizeCarDock(nativeHost") < dock_editor.index("CarDoc
 assert "CarDockPlacement.near(" in launcher and "layout::isRegionVacant" in launcher
 assert "showWidgetEditor();" in launcher.split("public boolean onLongClick(View view)",1)[1].split("if (view != mAllAppsHandle)",1)[0]
 print("PASS: long-press settings, live preview, 1–10 slots, separate icon sizes and collision-safe native resizing.")
+
+backdrop=(java/"CarReferenceBackdrop.java").read_text()
+assert "R.drawable.car_mountain" in backdrop and "if(b.width()>=b.height())" in backdrop
+assert "CarReferenceGeometry.map(portraitCard)" in surface and "MotionEvent.ACTION_POINTER_DOWN" in surface
+assert "if(spec.showMinus)" in surface and "zoomBy(-1)" in surface
+assert "R.string.car_condition_clouds" in (car/"CarData.java").read_text()
+print("PASS: portrait and landscape reference proportions, separate backdrop crop, real map controls and weather labels.")
