@@ -60,7 +60,7 @@
             android:stateNotNeeded="true"
             android:taskAffinity=""
             android:theme="@style/LauncherTheme"
-            android:windowSoftInputMode="adjustPan">
+            android:windowSoftInputMode="adjustPan" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
 
@@ -82,7 +82,7 @@
             android:name=".settings.ui.SettingsActivity"
             android:autoRemoveFromRecents="true"
             android:label="@string/settings_button_text"
-            android:theme="@style/SettingsHome">
+            android:theme="@style/SettingsHome" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.APPLICATION_PREFERENCES" />
 
@@ -94,7 +94,7 @@
             android:finishOnCloseSystemDialogs="true"
             android:label="@string/pick_wallpaper"
             android:screenOrientation="portrait"
-            android:theme="@style/WallpaperTheme.Picker">
+            android:theme="@style/WallpaperTheme.Picker" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.SET_WALLPAPER" />
 
@@ -106,7 +106,7 @@
             android:finishOnCloseSystemDialogs="true"
             android:label="@string/crop_wallpaper"
             android:screenOrientation="portrait"
-            android:theme="@style/WallpaperTheme">
+            android:theme="@style/WallpaperTheme" android:exported="true">
             <intent-filter>
                 <action android:name="android.service.wallpaper.CROP_AND_SET_WALLPAPER" />
 
@@ -133,12 +133,12 @@
 
         <receiver
             android:name=".InstallShortcutReceiver"
-            android:permission="com.android.launcher.permission.INSTALL_SHORTCUT">
+            android:permission="com.android.launcher.permission.INSTALL_SHORTCUT" android:exported="true">
             <intent-filter>
                 <action android:name="com.android.launcher.action.INSTALL_SHORTCUT" />
             </intent-filter>
         </receiver>
-        <receiver android:name=".AppWidgetsRestoredReceiver">
+        <receiver android:name=".AppWidgetsRestoredReceiver" android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_HOST_RESTORED" />
             </intent-filter>
@@ -147,7 +147,7 @@
         <service
             android:name=".notification.NotificationListener"
             android:label="@string/notification_listener_label"
-            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE" android:exported="true">
             <intent-filter>
                 <action android:name="android.service.notification.NotificationListenerService" />
             </intent-filter>
@@ -191,7 +191,7 @@
         <activity-alias
             android:name=".FakeLauncher"
             android:enabled="false"
-            android:targetActivity=".BlankActivity">
+            android:targetActivity=".BlankActivity" android:exported="true">
 
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -229,7 +229,7 @@
             android:theme="@android:style/Theme.Material.Light.Dialog.Alert"
             android:excludeFromRecents="true"
             android:autoRemoveFromRecents="true"
-            android:label="@string/action_add_to_workspace" >
+            android:label="@string/action_add_to_workspace"  android:exported="true">
             <intent-filter>
                 <action android:name="android.content.pm.action.CONFIRM_PIN_SHORTCUT" />
                 <action android:name="android.content.pm.action.CONFIRM_PIN_APPWIDGET" />
@@ -244,7 +244,7 @@
         <receiver
             android:name="ch.deletescape.lawnchair.gestures.dt2s.SleepDeviceAdmin"
             android:description="@string/dt2s_admin_hint"
-            android:permission="android.permission.BIND_DEVICE_ADMIN">
+            android:permission="android.permission.BIND_DEVICE_ADMIN" android:exported="true">
             <meta-data
                 android:name="android.app.device_admin"
                 android:resource="@xml/sleep_admin_policy" />
