@@ -69,4 +69,20 @@
     <string name="car_condition_snow">ثلوج</string>
     <string name="car_condition_showers">زخات مطر</string>
     <string name="car_condition_storm">عاصفة</string>
+    <string name="car_themes">الثيمات</string>
+    <string name="car_theme_current">AutoSmart Car Edition</string>
+    <string name="car_theme_active">الثيم الحالي</string>
+    <string name="car_theme_preview_portrait">رأسي</string>
+    <string name="car_theme_preview_landscape">أفقي</string>
+    <string name="car_theme_preview_hint">معاينة توزيع الثيم</string>
+    <string name="car_theme_show_status">إظهار شريط حالة الموبايل</string>
+    <string name="car_theme_status_hint">اقفل الخيار لملء الشاشة. اسحب من الحافة لإظهار أدوات أندرويد مؤقتًا.</string>
+    <string name="car_theme_camera">مساحة أمان الكاميرا في الأفقي</string>
+    <string name="car_theme_camera_auto">تلقائي</string>
+    <string name="car_theme_camera_right">هامش إضافي يمين</string>
+    <string name="car_theme_camera_left">هامش إضافي شمال</string>
+    <string name="car_theme_camera_off">بدون هامش إضافي</string>
+    <string name="car_theme_camera_hint">النوتش الفعلي يفضل محمي. الهامش اليدوي بيبعد العناصر، مش الخلفية.</string>
+    <string name="car_theme_width">عرض الهامش: %1$d</string>
+    <string name="car_theme_save">تطبيق</string>
 </resources>

@@ -93,7 +93,10 @@ print("PASS: Car Edition backdrop, clipped native widget chrome, inverse map dra
 # Hide only the system bars, not the cutout/IME insets, and permit their temporary return on swipe.
 immersive=(java/"CarEditionImmersive.java").read_text()
 assert "BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE" in immersive
-assert "Type.statusBars() | WindowInsets.Type.navigationBars()" in immersive
+assert "controller.hide(WindowInsets.Type.navigationBars())" in immersive
+assert "controller.show(WindowInsets.Type.statusBars())" in immersive
+assert "controller.hide(WindowInsets.Type.statusBars())" in immersive
+assert "current &= ~View.SYSTEM_UI_FLAG_FULLSCREEN" in immersive
 assert "SYSTEM_UI_FLAG_IMMERSIVE_STICKY" in immersive
 assert launcher.count("CarEditionImmersive.apply(")==3
 root_view=(java/"LauncherRootView.java").read_text()
@@ -168,3 +171,11 @@ assert "CarReferenceGeometry.map(portraitCard)" in surface and "MotionEvent.ACTI
 assert "if(spec.showMinus)" in surface and "zoomBy(-1)" in surface
 assert "R.string.car_condition_clouds" in (car/"CarData.java").read_text()
 print("PASS: portrait and landscape reference proportions, separate backdrop crop, real map controls and weather labels.")
+
+theme=(java/"CarThemesActivity.java").read_text()
+assert "CarEditionLayout.tiles(landscape)" in theme
+assert "CarThemeDisplaySettings.save(this,status.isChecked()" in theme
+assert "car_themes" in (res/"xml/launcher_preferences.xml").read_text()
+assert "CarDisplayPolicy.safeSides" in root_view and "setInsets(safe)" in root_view
+assert "mInsets.left" in (java/"PagedView.java").read_text()
+print("PASS: theme settings are reachable, status bar mode applies, and camera margins reposition content only.")

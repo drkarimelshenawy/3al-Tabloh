@@ -115,3 +115,18 @@ Run `CarReferenceGeometryTest` as a plain Java fixture, in addition to the
 existing Python checks. The fixture verifies reference proportions and control
 bounds; it does not replace screenshots from the installed launcher at 941×1672,
 1672×941, and smaller Android viewports.
+
+### Launcher Themes / camera clearance
+
+Launcher Settings → **Themes** lists the current **AutoSmart Car Edition** with
+portrait and landscape layout thumbnails. The thumbnails show the current
+resource artwork and real widget grid, not a captured device screenshot. In
+the same screen choose the original Android status bar or immersive full screen,
+and choose automatic, extra right, extra left, or no extra camera margin.
+Manual margins only affect landscape and never reduce system/cutout protection;
+the wallpaper remains full bleed. Apply saves both settings for next Home/resume.
+
+Run `CarDisplayPolicyTest` and the resource checks. Device acceptance must
+include a simulated display cutout on each side, status bar shown/hidden,
+landscape manual margin and return to portrait, and typing into the app drawer
+to check the IME still receives its own insets.

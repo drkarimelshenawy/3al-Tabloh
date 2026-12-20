@@ -1,0 +1,185 @@
+package ch.deletescape.lawnchair;
+
+import android.app.Activity;
+import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.RectF;
+import android.os.Build;
+import android.os.Bundle;
+import android.view.Gravity;
+import android.view.View;
+import android.view.WindowInsets;
+import android.widget.ArrayAdapter;
+import android.widget.Button;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.SeekBar;
+import android.widget.Spinner;
+import android.widget.Switch;
+import android.widget.TextView;
+import android.widget.AdapterView;
+
+public final class CarThemesActivity extends Activity {
+    private static final int PALE=0xffeef7ff,SUBTLE=0xffa6bdd0,BG=0xff080f1a;
+    private Switch status;
+    private Spinner side;
+    private SeekBar gutter;
+    private TextView width;
+    private ThemePreview preview;
+
+    @Override protected void onCreate(Bundle state){
+        super.onCreate(state);
+        setTitle(R.string.car_themes);
+        ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setBackgroundColor(BG);
+        LinearLayout content=new LinearLayout(this);content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(dp(20),dp(14),dp(20),dp(16));scroll.addView(content);
+        if(Build.VERSION.SDK_INT>=30){
+            getWindow().setDecorFitsSystemWindows(false);
+            scroll.setOnApplyWindowInsetsListener((v,insets)->{
+                android.graphics.Insets safe=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());
+                v.setPadding(safe.left,safe.top,safe.right,safe.bottom);
+                return WindowInsets.CONSUMED;
+            });
+        }else scroll.setFitsSystemWindows(true);
+        setContentView(scroll);
+        content.addView(label(R.string.car_themes,25,PALE));
+        content.addView(label(R.string.car_theme_current,20,PALE));
+        content.addView(label(R.string.car_theme_active,14,SUBTLE));
+        LinearLayout modes=new LinearLayout(this);
+        modes.addView(button(R.string.car_theme_preview_portrait,()->preview.setLandscape(false)),weight());
+        modes.addView(button(R.string.car_theme_preview_landscape,()->preview.setLandscape(true)),weight());
+        content.addView(modes);
+        preview=new ThemePreview(this);
+        content.addView(preview,new LinearLayout.LayoutParams(-1,dp(230)));
+        content.addView(label(R.string.car_theme_preview_hint,13,SUBTLE));
+
+        status=new Switch(this);status.setText(R.string.car_theme_show_status);
+        status.setTextColor(PALE);status.setMinHeight(dp(49));
+        status.setChecked(state==null?CarThemeDisplaySettings.showStatus(this):state.getBoolean("status"));
+        content.addView(status);
+        content.addView(label(R.string.car_theme_status_hint,14,SUBTLE));
+        content.addView(label(R.string.car_theme_camera,17,PALE));
+        side=new Spinner(this);
+        String[] modesText={getString(R.string.car_theme_camera_auto),getString(R.string.car_theme_camera_right),
+                getString(R.string.car_theme_camera_left),getString(R.string.car_theme_camera_off)};
+        ArrayAdapter<String> adapter=new ArrayAdapter<>(this,android.R.layout.simple_spinner_item,modesText);
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);side.setAdapter(adapter);
+        side.setSelection(state==null?CarThemeDisplaySettings.sideMode(this):state.getInt("side"));
+        content.addView(side,new LinearLayout.LayoutParams(-1,dp(49)));
+        content.addView(label(R.string.car_theme_camera_hint,14,SUBTLE));
+        width=label(R.string.car_theme_width,15,PALE);content.addView(width);
+        gutter=new SeekBar(this);gutter.setMax(CarDisplayPolicy.MAX_MANUAL_DP-CarDisplayPolicy.MIN_MANUAL_DP);
+        int manual=state==null?CarThemeDisplaySettings.manualDp(this):state.getInt("dp");
+        gutter.setProgress(manual-CarDisplayPolicy.MIN_MANUAL_DP);
+        content.addView(gutter,new LinearLayout.LayoutParams(-1,dp(48)));
+        side.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener(){
+            public void onItemSelected(AdapterView<?> a,View v,int p,long id){updateWidth();}
+            public void onNothingSelected(AdapterView<?> a){}
+        });
+        gutter.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
+            public void onProgressChanged(SeekBar bar,int p,boolean fromUser){updateWidth();}
+            public void onStartTrackingTouch(SeekBar bar){}
+            public void onStopTrackingTouch(SeekBar bar){}
+        });
+        updateWidth();
+        if(state!=null)preview.setLandscape(state.getBoolean("landscape"));
+        LinearLayout actions=new LinearLayout(this);
+        actions.addView(button(android.R.string.cancel,this::finish),weight());
+        actions.addView(button(R.string.car_theme_save,()->{
+            CarThemeDisplaySettings.save(this,status.isChecked(),side.getSelectedItemPosition(),manualDp());
+            finish();
+        }),weight());
+        content.addView(actions);
+    }
+
+    private void updateWidth() {
+        int mode=side.getSelectedItemPosition();boolean manual=mode==CarDisplayPolicy.RIGHT||mode==CarDisplayPolicy.LEFT;
+        width.setVisibility(manual?View.VISIBLE:View.GONE);gutter.setVisibility(manual?View.VISIBLE:View.GONE);
+        width.setText(getString(R.string.car_theme_width,manualDp()));
+        preview.setSidePreview(mode,manualDp(),status.isChecked());
+        status.setOnCheckedChangeListener((view,checked)->preview.setSidePreview(side.getSelectedItemPosition(),manualDp(),checked));
+    }
+
+    private int manualDp(){return gutter.getProgress()+CarDisplayPolicy.MIN_MANUAL_DP;}
+    @Override protected void onSaveInstanceState(Bundle out) {
+        super.onSaveInstanceState(out);
+        out.putBoolean("status",status.isChecked());out.putInt("side",side.getSelectedItemPosition());
+        out.putInt("dp",manualDp());out.putBoolean("landscape",preview.landscape);
+    }
+    private int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
+    private static LinearLayout.LayoutParams weight(){return new LinearLayout.LayoutParams(0,-2,1);}
+    private TextView label(int name,int size,int color){
+        TextView v=new TextView(this);v.setText(name);v.setTextSize(size);v.setTextColor(color);v.setPadding(0,dp(5),0,dp(7));return v;
+    }
+    private Button button(int title,Runnable action){
+        Button b=new Button(this);b.setText(title);b.setAllCaps(false);b.setOnClickListener(v->action.run());return b;
+    }
+
+    /** A live, labelled layout thumbnail reusing the current theme art and actual grid. */
+    private static final class ThemePreview extends View {
+        private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
+        private final CarReferenceBackdrop backdrop;
+        private final Bitmap car;
+        private boolean landscape=true,showStatus=false;
+        private int side=CarDisplayPolicy.AUTO,manual=0;
+        ThemePreview(Context c){
+            super(c);backdrop=new CarReferenceBackdrop(getResources());
+            car=BitmapFactory.decodeResource(getResources(),R.drawable.car_front);
+            setContentDescription(c.getText(R.string.car_theme_preview_hint));
+        }
+        void setLandscape(boolean value){landscape=value;invalidate();}
+        void setSidePreview(int mode,int dp,boolean status){side=mode;manual=dp;showStatus=status;invalidate();}
+        @Override protected void onDraw(Canvas c){
+            super.onDraw(c);
+            float aspect=landscape?16f/9f:9f/16f;
+            float w=Math.min(getWidth()-6,(getHeight()-6)*aspect),h=w/aspect;
+            if(w<=0||h<=0)return;
+            float l=(getWidth()-w)/2,t=(getHeight()-h)/2;
+            backdrop.setBounds(Math.round(l),Math.round(t),Math.round(l+w),Math.round(t+h));backdrop.draw(c);
+            float top=showStatus?h*.048f:0f;
+            float margin=landscape?w*manual/900f:0;
+            float left=side==CarDisplayPolicy.LEFT?margin:0,right=side==CarDisplayPolicy.RIGHT?margin:0;
+            float sx=(w-left-right)/16f,sy=(h-top)/24f;
+            if(top>0){
+                p.setColor(0xaa131f2c);c.drawRect(l,t,l+w,t+top,p);
+                p.setColor(0xffbfd5e4);c.drawRect(l+w*.84f,t+top*.31f,l+w*.94f,t+top*.59f,p);
+            }
+            for(CarEditionLayout.Tile tile:CarEditionLayout.tiles(landscape)){
+                float x=l+left+tile.x*sx,y=t+top+tile.y*sy;
+                RectF frame=new RectF(x+1,y+1,x+tile.w*sx-1,y+tile.h*sy-1);
+                if(frame.isEmpty())continue;
+                float r=Math.min(frame.height(),frame.width())*.14f;
+                p.setColor(tile.kind.name().equals("MEDIA")?0xd3302548:0xc80d233d);
+                if(landscape||!tile.kind.name().equals("SPEED"))c.drawRoundRect(frame,r,r,p);
+                p.setColor(0xff2b72a5);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(.8f);
+                if(landscape||!tile.kind.name().equals("SPEED"))c.drawRoundRect(frame,r,r,p);
+                p.setStyle(Paint.Style.FILL);
+                if(tile.kind.name().equals("SPEED")){
+                    float radius=Math.min(frame.width()*.37f,frame.height()*.43f);
+                    p.setColor(0xff2cc9fd);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(Math.max(1,radius*.055f));
+                    c.drawArc(frame.centerX()-radius,frame.top+frame.height()*.13f,frame.centerX()+radius,
+                            frame.top+frame.height()*.13f+radius*2,158,224,false,p);
+                    p.setStyle(Paint.Style.FILL);
+                    if(car!=null){float cw=Math.min(frame.width()*.85f,frame.height()*.92f),ch=cw*car.getHeight()/(float)car.getWidth();
+                        c.drawBitmap(car,null,new RectF(frame.centerX()-cw/2,frame.bottom-ch-2,frame.centerX()+cw/2,frame.bottom-2),p);}
+                }else if(tile.kind.name().equals("MAP")){
+                    p.setColor(0x664d8abb);p.setStrokeWidth(1);
+                    for(int i=1;i<6;i++){
+                        float portion=i/6f;
+                        c.drawLine(frame.left,frame.top+frame.height()*portion,frame.right,frame.top+frame.height()*portion,p);
+                        c.drawLine(frame.left+frame.width()*portion,frame.top,
+                                frame.centerX()+(portion-.5f)*frame.width()*1.35f,frame.bottom,p);
+                    }
+                    p.setColor(0xff188cec);p.setStrokeWidth(2);
+                    c.drawLine(frame.centerX(),frame.bottom-2,frame.centerX()+frame.width()*.13f,frame.top+2,p);
+                }else{
+                    p.setColor(0xff91b8d5);
+                    c.drawCircle(frame.centerX(),frame.centerY(),Math.min(frame.width(),frame.height())*.14f,p);
+                }
+            }
+        }
+    }
+}

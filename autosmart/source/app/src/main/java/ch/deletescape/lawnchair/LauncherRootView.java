@@ -1,105 +1,57 @@
 package ch.deletescape.lawnchair;
 
-import android.annotation.TargetApi;
-import android.app.ActivityManager;
 import android.content.Context;
-import android.graphics.Canvas;
-import android.graphics.Color;
-import android.graphics.Paint;
 import android.graphics.Rect;
 import android.os.Build;
 import android.util.AttributeSet;
-import android.view.View;
-import android.view.ViewDebug;
 
 public class LauncherRootView extends InsettableFrameLayout {
 
-    private final Paint mOpaquePaint;
-    @ViewDebug.ExportedProperty(category = "launcher")
-    private boolean mDrawSideInsetBar;
-    @ViewDebug.ExportedProperty(category = "launcher")
-    private int mLeftInsetBarWidth;
-    @ViewDebug.ExportedProperty(category = "launcher")
-    private int mRightInsetBarWidth;
-
-    private View mAlignedView;
-
     public LauncherRootView(Context context, AttributeSet attrs) {
-        super(context, attrs);
-
-        mOpaquePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        mOpaquePaint.setColor(Color.BLACK);
-        mOpaquePaint.setStyle(Paint.Style.FILL);
+        super(context,attrs);
     }
 
     @Override
-    protected void onFinishInflate() {
-        if (getChildCount() > 0) {
-            // LauncherRootView contains only one child, which should be aligned
-            // based on the horizontal insets.
-            mAlignedView = getChildAt(0);
-        }
-        super.onFinishInflate();
-    }
-
-    @Override
+    @SuppressWarnings("deprecation")
     public android.view.WindowInsets onApplyWindowInsets(android.view.WindowInsets insets) {
         if (Build.VERSION.SDK_INT >= 30) {
-            android.graphics.Insets bars = insets.getInsets(
-                    android.view.WindowInsets.Type.systemBars() | android.view.WindowInsets.Type.displayCutout());
-            // In immersive mode, the IME still needs space when searching or editing.
-            android.graphics.Insets ime = insets.getInsets(android.view.WindowInsets.Type.ime());
-            fitSystemWindows(new Rect(bars.left, bars.top, bars.right, Math.max(bars.bottom, ime.bottom)));
+            android.graphics.Insets bars=insets.getInsets(android.view.WindowInsets.Type.systemBars());
+            android.graphics.Insets cutout=insets.getInsets(android.view.WindowInsets.Type.displayCutout());
+            android.graphics.Insets ime=insets.getInsets(android.view.WindowInsets.Type.ime());
+            applySafeInsets(new Rect(bars.left,Math.max(bars.top,cutout.top),bars.right,
+                    Math.max(Math.max(bars.bottom,cutout.bottom),ime.bottom)),cutout.left,cutout.right);
             return android.view.WindowInsets.CONSUMED;
+        }
+        if (Build.VERSION.SDK_INT >= 28) {
+            android.view.DisplayCutout cutout=insets.getDisplayCutout();
+            applySafeInsets(new Rect(insets.getSystemWindowInsetLeft(),
+                    Math.max(insets.getSystemWindowInsetTop(),cutout==null?0:cutout.getSafeInsetTop()),
+                    insets.getSystemWindowInsetRight(),
+                    Math.max(insets.getSystemWindowInsetBottom(),cutout==null?0:cutout.getSafeInsetBottom())),
+                    cutout==null?0:cutout.getSafeInsetLeft(),cutout==null?0:cutout.getSafeInsetRight());
+            return insets.consumeSystemWindowInsets();
         }
         return super.onApplyWindowInsets(insets);
     }
 
-    @TargetApi(Build.VERSION_CODES.M)
-    @Override
-    protected boolean fitSystemWindows(Rect insets) {
-        boolean rawInsetsChanged = !mInsets.equals(insets);
-        mDrawSideInsetBar = (insets.right > 0 || insets.left > 0) &&
-                (!Utilities.ATLEAST_MARSHMALLOW ||
-                        getContext().getSystemService(ActivityManager.class).isLowRamDevice());
-        mRightInsetBarWidth = insets.right;
-        mLeftInsetBarWidth = insets.left;
-        setInsets(mDrawSideInsetBar ? new Rect(0, insets.top, 0, insets.bottom) : insets);
-
-        if (mAlignedView != null) {
-            // Apply margins on aligned view to handle left/right insets.
-            MarginLayoutParams lp = (MarginLayoutParams) mAlignedView.getLayoutParams();
-            int left = mDrawSideInsetBar ? insets.left : 0;
-            int right = mDrawSideInsetBar ? insets.right : 0;
-            if (lp.leftMargin != left || lp.rightMargin != right) {
-                lp.leftMargin = left;
-                lp.rightMargin = right;
-                mAlignedView.setLayoutParams(lp);
-            }
+    private void applySafeInsets(Rect system,int cutoutLeft,int cutoutRight) {
+        Context context=getContext();
+        boolean landscape=getResources().getConfiguration().orientation
+                == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
+        int manual=Math.round(CarThemeDisplaySettings.manualDp(context)
+                *getResources().getDisplayMetrics().density);
+        int[] sides=CarDisplayPolicy.safeSides(landscape,CarThemeDisplaySettings.sideMode(context),manual,
+                system.left,system.right,cutoutLeft,cutoutRight);
+        Rect safe=new Rect(sides[0],system.top,sides[1],system.bottom);
+        if(!mInsets.equals(safe)){
+            // Insets propagate to the content, not to the wallpaper/background drawing.
+            setInsets(safe);
+            Launcher.getLauncher(context).onInsetsChanged(safe);
         }
-
-        if (rawInsetsChanged) {
-            // Update the grid again
-            Launcher launcher = Launcher.getLauncher(getContext());
-            launcher.onInsetsChanged(insets);
-        }
-
-        return true; // I'll take it from here
     }
 
-    @Override
-    protected void dispatchDraw(Canvas canvas) {
-        super.dispatchDraw(canvas);
-
-        // If the right inset is opaque, draw a black rectangle to ensure that is stays opaque.
-        if (mDrawSideInsetBar) {
-            if (mRightInsetBarWidth > 0) {
-                int width = getWidth();
-                canvas.drawRect(width - mRightInsetBarWidth, 0, width, getHeight(), mOpaquePaint);
-            }
-            if (mLeftInsetBarWidth > 0) {
-                canvas.drawRect(0, 0, mLeftInsetBarWidth, getHeight(), mOpaquePaint);
-            }
-        }
+    @Override protected boolean fitSystemWindows(Rect insets) {
+        applySafeInsets(insets,0,0);
+        return true;
     }
 }

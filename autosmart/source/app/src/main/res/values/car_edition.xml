@@ -69,4 +69,20 @@
     <string name="car_condition_snow">Snow</string>
     <string name="car_condition_showers">Showers</string>
     <string name="car_condition_storm">Storm</string>
+    <string name="car_themes">Themes</string>
+    <string name="car_theme_current">AutoSmart Car Edition</string>
+    <string name="car_theme_active">Current theme</string>
+    <string name="car_theme_preview_portrait">Portrait</string>
+    <string name="car_theme_preview_landscape">Landscape</string>
+    <string name="car_theme_preview_hint">Theme layout preview</string>
+    <string name="car_theme_show_status">Show Android status bar</string>
+    <string name="car_theme_status_hint">Turn off for fullscreen. Swipe an edge to show system controls temporarily.</string>
+    <string name="car_theme_camera">Landscape camera clearance</string>
+    <string name="car_theme_camera_auto">Automatic</string>
+    <string name="car_theme_camera_right">Extra margin on the right</string>
+    <string name="car_theme_camera_left">Extra margin on the left</string>
+    <string name="car_theme_camera_off">No extra margin</string>
+    <string name="car_theme_camera_hint">Keeps the physical cutout clear. A manual margin moves the content, not the background.</string>
+    <string name="car_theme_width">Margin: %1$d dp</string>
+    <string name="car_theme_save">Apply</string>
 </resources>
