@@ -60,3 +60,12 @@ for java in CAR.glob("*.java"):
     for name in re.findall(r"R\.string\.(autosmart_header_\w+)", java.read_text()):
         assert name in strings[0], (java.name, name)
 print("PASS: provider registration, native picker, 3 layouts, resize/callbacks, per-ID/orientation settings, lifecycle and translations")
+
+# Long-press draws the same non-TextView widget in both the preview and outline.
+# Modern Android rejects clipRect(rect, Region.Op.REPLACE) on this path.
+drag_preview = (ROOT / "java/ch/deletescape/lawnchair/graphics/DragPreviewProvider.java").read_text()
+assert not re.search(r"\.clipRect\([^;]+,\s*(?:Region\.)?Op\.(?:REPLACE|UNION|XOR|REVERSE_DIFFERENCE)\b",
+                     drag_preview), "Widget drag uses a prohibited Android Canvas clip operation"
+assert "destCanvas.clipRect(rect);" in drag_preview
+assert drag_preview.count("drawDragView(canvas);") == 2
+print("PASS: widget drag bitmap and outline share Android-compatible clipping")

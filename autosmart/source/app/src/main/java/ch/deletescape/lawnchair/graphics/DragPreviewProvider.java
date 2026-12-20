@@ -19,7 +19,6 @@ package ch.deletescape.lawnchair.graphics;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Rect;
-import android.graphics.Region.Op;
 import android.graphics.drawable.Drawable;
 import android.view.View;
 import android.widget.TextView;
@@ -83,7 +82,9 @@ public class DragPreviewProvider {
                 z = false;
             }
             destCanvas.translate((float) ((-this.mView.getScrollX()) + (this.blurSizeOutline / 2)), (float) ((-this.mView.getScrollY()) + (this.blurSizeOutline / 2)));
-            destCanvas.clipRect(rect, Op.REPLACE);
+            // Android 9+ rejects expanding clip operations for modern target SDKs.
+            // This preview already draws into its own bounded bitmap.
+            destCanvas.clipRect(rect);
             this.mView.draw(destCanvas);
             if (z) {
                 ((FolderIcon) this.mView).setTextVisible(true);
