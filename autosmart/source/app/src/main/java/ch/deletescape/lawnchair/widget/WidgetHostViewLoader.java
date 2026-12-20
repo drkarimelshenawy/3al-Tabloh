@@ -58,8 +58,8 @@ public class WidgetHostViewLoader implements DragController.DragListener {
         // Cleanup up preloading state.
         mLauncher.getDragController().removeDragListener(this);
 
-        mHandler.removeCallbacks(mBindWidgetRunnable);
-        mHandler.removeCallbacks(mInflateWidgetRunnable);
+        if(mBindWidgetRunnable!=null)mHandler.removeCallbacks(mBindWidgetRunnable);
+        if(mInflateWidgetRunnable!=null)mHandler.removeCallbacks(mInflateWidgetRunnable);
 
         // Cleanup widget id
         if (mWidgetLoadingId != -1) {
@@ -80,6 +80,10 @@ public class WidgetHostViewLoader implements DragController.DragListener {
      */
     public boolean preloadWidget() {
         final LauncherAppWidgetProviderInfo pInfo = mInfo.info;
+        if (ch.deletescape.lawnchair.widget.car.CarWidgetRegistry.own(mLauncher,pInfo.provider)) {
+            // Built-in content is hosted locally; never allocate a system ID for it.
+            return false;
+        }
         final Bundle options = getDefaultOptionsForWidget(mLauncher, mInfo);
 
         // If there is a configuration activity, do not follow thru bound and inflate.

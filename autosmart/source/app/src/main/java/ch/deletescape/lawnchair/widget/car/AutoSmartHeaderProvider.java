@@ -23,6 +23,14 @@ public final class AutoSmartHeaderProvider extends AppWidgetProvider {
     private static final int CAR_ACCENT = 0xff5dceff;
 
     static boolean ownsWidget(Context context, int id) {
+        if (CarWidgetRegistry.local(id)) {
+            try (android.database.Cursor cursor = context.getContentResolver().query(
+                    ch.deletescape.lawnchair.LauncherSettings.Favorites.CONTENT_URI,
+                    new String[]{"_id"}, "appWidgetId=? AND appWidgetProvider=?",
+                    new String[]{Integer.toString(id),component(context).flattenToString()},null)) {
+                return cursor != null && cursor.moveToFirst();
+            }
+        }
         AppWidgetProviderInfo info = AppWidgetManager.getInstance(context).getAppWidgetInfo(id);
         return info != null && isProvider(context, info.provider);
     }
@@ -70,6 +78,7 @@ public final class AutoSmartHeaderProvider extends AppWidgetProvider {
 
     private static void update(Context context, AppWidgetManager manager, int id, HeaderStatus status) {
         if (!ownsWidget(context, id)) return;
+        if (CarWidgetRegistry.local(id)) { CarData.get(context).changed(); return; }
         Bundle options = manager.getAppWidgetOptions(id);
         // Legacy widget size ranges report portrait as narrow/tall and landscape as wide/short.
         int minWidth = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 272);

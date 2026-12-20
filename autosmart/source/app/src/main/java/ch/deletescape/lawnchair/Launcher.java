@@ -29,6 +29,9 @@ import android.app.AlertDialog;
 import android.app.Dialog;
 import android.app.SearchManager;
 import android.appwidget.AppWidgetHostView;
+import ch.deletescape.lawnchair.widget.car.CarWidgetRegistry;
+import ch.deletescape.lawnchair.widget.car.CarWidgetHostView;
+import ch.deletescape.lawnchair.widget.car.CarData;
 import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProviderInfo;
 import android.content.ActivityNotFoundException;
@@ -770,6 +773,7 @@ public class Launcher extends Activity
     @Override
     public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions,
                                            @NonNull int[] grantResults) {
+        if (requestCode == CarData.LOCATION_REQUEST) { CarData.get(this).start(); return; }
         PendingRequestArgs pendingArgs = mPendingRequestArgs;
         if (requestCode == REQUEST_PERMISSION_CALL_PHONE && pendingArgs != null
                 && pendingArgs.getRequestCode() == REQUEST_PERMISSION_CALL_PHONE) {
@@ -894,6 +898,7 @@ public class Launcher extends Activity
     protected void onResume() {
         super.onResume();
         mHeaderStatusMonitor.start(this);
+        CarData.get(this).start();
 
         setScreenOrientation();
         // Restore the previous launcher state
@@ -983,6 +988,7 @@ public class Launcher extends Activity
     @Override
     protected void onPause() {
         mHeaderStatusMonitor.stop(this);
+        CarData.get(this).stop();
         // Ensure that items added to Launcher are queued until Launcher returns
         InstallShortcutReceiver.enableInstallQueue();
 
@@ -2042,6 +2048,16 @@ public class Launcher extends Activity
      * Process a widget drop.
      */
     private void addAppWidgetFromDrop(PendingAddWidgetInfo info) {
+        CarWidgetRegistry.Kind kind = CarWidgetRegistry.kind(this, info.info.provider);
+        if (kind != null) {
+            long reserved = LauncherSettings.Settings.call(getContentResolver(),
+                    LauncherSettings.Settings.METHOD_NEW_ITEM_ID).getLong(LauncherSettings.Settings.EXTRA_VALUE);
+            int id = CarWidgetRegistry.localId(reserved);
+            completeAddAppWidget(id, info, new CarWidgetHostView(this,id,info.info,kind), info.info);
+            mWorkspace.removeExtraEmptyScreenDelayed(true,
+                    () -> exitSpringLoadedDragModeDelayed(true,0,null),0,false);
+            return;
+        }
         AppWidgetHostView hostView = info.boundWidget;
         int appWidgetId;
         if (hostView != null) {
@@ -2141,6 +2157,12 @@ public class Launcher extends Activity
      * Deletes the widget info and the widget id.
      */
     private void deleteWidgetInfo(final LauncherAppWidgetInfo widgetInfo) {
+        if (CarWidgetRegistry.local(widgetInfo.appWidgetId)
+                && CarWidgetRegistry.own(this,widgetInfo.providerName)) {
+            CarWidgetRegistry.delete(this,widgetInfo.appWidgetId);
+            LauncherModel.deleteItemFromDatabase(this,widgetInfo);
+            return;
+        }
         final LauncherAppWidgetHost appWidgetHost = getAppWidgetHost();
         if (appWidgetHost != null && widgetInfo.isWidgetIdAllocated()) {
             // Deleting an app widget ID is a void call but writes to disk before returning
@@ -3496,6 +3518,17 @@ public class Launcher extends Activity
             return;
         }
 
+        CarWidgetRegistry.Kind carKind = CarWidgetRegistry.kind(this,item.providerName);
+        if (CarWidgetRegistry.local(item.appWidgetId) && carKind != null) {
+            LauncherAppWidgetProviderInfo provider = mAppWidgetManager.findProvider(item.providerName,item.user);
+            if (provider != null) {
+                item.minSpanX = provider.minSpanX; item.minSpanY = provider.minSpanY;
+                addAppWidgetToWorkspace(new CarWidgetHostView(this,item.appWidgetId,provider,carKind),item,provider,false);
+                mWorkspace.requestLayout();
+            }
+            return;
+        }
+
         final LauncherAppWidgetProviderInfo appWidgetInfo;
 
         if (item.hasRestoreFlag(LauncherAppWidgetInfo.FLAG_PROVIDER_NOT_READY)) {
@@ -3685,6 +3718,10 @@ public class Launcher extends Activity
         }
 
         mWorkspace.restoreInstanceStateForRemainingPages();
+        if (!mCarHomeSelected) {
+            mCarHomeSelected = true;
+            mWorkspace.post(() -> mWorkspace.moveToDefaultScreen(false));
+        }
 
         setWorkspaceLoading(false);
 
@@ -3698,6 +3735,10 @@ public class Launcher extends Activity
         NotificationListener.setNotificationsChangedListener(mPopupDataProvider);
         InstallShortcutReceiver.disableAndFlushInstallQueue(this);
     }
+
+    private boolean mCarHomeSelected;
+    public void goToCarHome() { showWorkspace(true); mWorkspace.moveToDefaultScreen(true); }
+    public void showCarWidgetPicker() { showWidgetsView(true,true); }
 
     private boolean canRunNewAppsAnimation() {
         long diff = System.currentTimeMillis() - mDragController.getLastGestureUpTime();

@@ -44,6 +44,15 @@ public class LauncherAppWidgetProviderInfo extends AppWidgetProviderInfo {
     public void initSpans() {
         LauncherAppState app = LauncherAppState.getInstance();
         InvariantDeviceProfile idp = app.getInvariantDeviceProfile();
+        ch.deletescape.lawnchair.widget.car.CarWidgetRegistry.Kind kind =
+                ch.deletescape.lawnchair.widget.car.CarWidgetRegistry.kind(app.getContext(), provider);
+        if (kind != null) {
+            int[] spans = ch.deletescape.lawnchair.widget.car.CarWidgetRegistry.spans(kind,
+                    app.getContext().getResources().getConfiguration().orientation ==
+                            android.content.res.Configuration.ORIENTATION_LANDSCAPE);
+            spanX=spans[0];spanY=spans[1];minSpanX=spans[2];minSpanY=spans[3];
+            return;
+        }
 
         Point paddingLand = idp.landscapeProfile.getTotalWorkspacePadding();
         Point paddingPort = idp.portraitProfile.getTotalWorkspacePadding();

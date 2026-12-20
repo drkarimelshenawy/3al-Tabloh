@@ -304,7 +304,7 @@ public class LauncherProvider extends ContentProvider {
                 AppWidgetHost host = new AppWidgetHost(getContext(), Launcher.APPWIDGET_HOST_ID);
                 while (c.moveToNext()) {
                     int widgetId = c.getInt(0);
-                    if (widgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
+                    if (widgetId > 0) {
                         try {
                             host.deleteAppWidgetId(widgetId);
                         } catch (RuntimeException e) {
@@ -467,7 +467,8 @@ public class LauncherProvider extends ContentProvider {
     synchronized private void loadDefaultFavoritesIfNecessary() {
         IPreferenceProvider sp = Utilities.getPrefs(getContext());
 
-        if (sp.getEmptyDatabaseCreated()) {
+        boolean fresh = sp.getEmptyDatabaseCreated();
+        if (fresh) {
             Log.d(TAG, "loading default workspace");
 
             AppWidgetHost widgetHost = new AppWidgetHost(getContext(), Launcher.APPWIDGET_HOST_ID);
@@ -494,6 +495,7 @@ public class LauncherProvider extends ContentProvider {
             }
             clearFlagEmptyDbCreated();
         }
+        CarEditionLayout.ensure(getContext(), mOpenHelper, fresh);
     }
 
     /**

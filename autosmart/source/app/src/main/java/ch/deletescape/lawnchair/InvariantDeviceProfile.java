@@ -62,6 +62,8 @@ public class InvariantDeviceProfile {
      */
     public int numRows;
     public int numRowsOriginal;
+    private int drawerRowsOriginal;
+    private int drawerColumnsOriginal;
     public int numColumns;
     public int numColumnsOriginal;
 
@@ -144,12 +146,14 @@ public class InvariantDeviceProfile {
                 invDistWeightedInterpolate(context, minWidthDps, minHeightDps, closestProfiles);
 
         InvariantDeviceProfile closestProfile = closestProfiles.get(0);
-        numRows = closestProfile.numRows;
+        drawerRowsOriginal = closestProfile.numRows;
+        drawerColumnsOriginal = closestProfile.numColumns;
+        numRows = CarEditionLayout.ROWS;
         numRowsOriginal = numRows;
-        numColumns = closestProfile.numColumns;
+        numColumns = CarEditionLayout.COLS;
         numColumnsOriginal = numColumns;
-        numColumnsDrawer = numColumns;
-        numRowsDrawer = numRows;
+        numColumnsDrawer = drawerColumnsOriginal;
+        numRowsDrawer = drawerRowsOriginal;
         numHotseatIcons = closestProfile.numHotseatIcons;
         numHotseatIconsOriginal = numHotseatIcons;
         defaultLayoutId = closestProfile.defaultLayoutId;
@@ -215,15 +219,18 @@ public class InvariantDeviceProfile {
         } else {
             numColumns = numColumnsOriginal;
         }
+        // The dashboard uses a fine native cell grid, without changing the app drawer grid.
+        numRows = Math.max(CarEditionLayout.ROWS, numRows);
+        numColumns = Math.max(CarEditionLayout.COLS, numColumns);
         if (!prefs.numColsDrawer(valueDefault).equals(valueDefault)) {
             numColumnsDrawer = Integer.valueOf(prefs.numColsDrawer(""));
         } else {
-            numColumnsDrawer = numColumnsOriginal;
+            numColumnsDrawer = drawerColumnsOriginal;
         }
         if (!prefs.numRowsDrawer(valueDefault).equals(valueDefault)) {
             numRowsDrawer = Integer.valueOf(prefs.numRowsDrawer(""));
         } else {
-            numRowsDrawer = numRowsOriginal;
+            numRowsDrawer = drawerRowsOriginal;
         }
         if (!prefs.numHotseatIcons(valueDefault).equals(valueDefault)) {
             numHotseatIcons = Integer.valueOf(prefs.numHotseatIcons(""));

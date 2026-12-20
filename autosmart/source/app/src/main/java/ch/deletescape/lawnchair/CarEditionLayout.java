@@ -1,0 +1,114 @@
+package ch.deletescape.lawnchair;
+
+import android.content.ContentValues;
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.database.Cursor;
+import android.database.sqlite.SQLiteDatabase;
+import android.util.Log;
+import java.util.ArrayList;
+import java.util.List;
+
+import ch.deletescape.lawnchair.LauncherSettings.Favorites;
+import ch.deletescape.lawnchair.LauncherSettings.WorkspaceScreens;
+import ch.deletescape.lawnchair.widget.car.CarWidgetRegistry;
+import ch.deletescape.lawnchair.widget.car.CarWidgetRegistry.Kind;
+
+/** Seeds two normal Workspace pages once; user-created pages/items are never replaced. */
+public final class CarEditionLayout {
+    public static final int COLS = 16;
+    public static final int ROWS = 24;
+    static final String PREFS = "autosmart_car_layout";
+    private CarEditionLayout() {}
+
+    public static final class Tile {
+        public final Kind kind;
+        public final int x, y, w, h;
+        Tile(Kind kind, int x, int y, int w, int h) {
+            this.kind = kind; this.x=x; this.y=y; this.w=w; this.h=h;
+        }
+    }
+
+    public static List<Tile> tiles(boolean landscape) {
+        List<Tile> t = new ArrayList<>();
+        t.add(new Tile(Kind.HEADER,0,0,16,landscape?3:2));
+        if (landscape) {
+            t.add(new Tile(Kind.NAVIGATION,0,3,1,21));
+            t.add(new Tile(Kind.SPEED,1,3,5,16));
+            t.add(new Tile(Kind.MAP,6,3,5,16));
+            t.add(new Tile(Kind.MEDIA,11,3,5,9));
+            t.add(new Tile(Kind.WEATHER,11,12,5,7));
+            Kind[] shortcuts=CarWidgetRegistry.SHORTCUTS;
+            for(int i=0;i<shortcuts.length;i++)
+                t.add(new Tile(shortcuts[i],1+i*2,19,i==6?3:2,5));
+        } else {
+            t.add(new Tile(Kind.SPEED,0,2,16,6));
+            t.add(new Tile(Kind.MAP,0,8,16,5));
+            t.add(new Tile(Kind.MEDIA,0,13,8,3));
+            t.add(new Tile(Kind.WEATHER,8,13,8,3));
+            Kind[] shortcuts=CarWidgetRegistry.SHORTCUTS;
+            for(int i=0;i<4;i++) t.add(new Tile(shortcuts[i],i*4,16,4,2));
+            t.add(new Tile(shortcuts[4],0,18,5,2));
+            t.add(new Tile(shortcuts[5],5,18,6,2));
+            t.add(new Tile(shortcuts[6],11,18,5,2));
+            t.add(new Tile(Kind.NAVIGATION,0,21,16,3));
+        }
+        return t;
+    }
+
+    public static long homeScreen(Context context, boolean landscape) {
+        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .getLong(landscape?"landscape":"portrait", -1);
+    }
+
+    static void ensure(Context context, LauncherProvider.DatabaseHelper helper, boolean fresh) {
+        SharedPreferences prefs=context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        if (!fresh && prefs.getBoolean("installed",false)) return;
+        SQLiteDatabase db=helper.getWritableDatabase();
+        long port=-1,land=-1;
+        db.beginTransaction();
+        try {
+            int rank=0;
+            try(Cursor c=db.rawQuery("SELECT COALESCE(MAX(screenRank),-1) FROM "+WorkspaceScreens.TABLE_NAME,null)) {
+                if(c.moveToFirst()) rank=c.getInt(0)+1;
+            }
+            port=addPage(context,helper,db,rank,false);
+            land=addPage(context,helper,db,rank+1,true);
+            db.setTransactionSuccessful();
+        } catch(RuntimeException e) {
+            Log.e("AutoSmartCar","Could not seed Car Edition pages",e);
+            return;
+        } finally {
+            db.endTransaction();
+        }
+        prefs.edit().putLong("portrait",port).putLong("landscape",land)
+                .putBoolean("installed",true).commit();
+    }
+
+    private static long addPage(Context context, LauncherProvider.DatabaseHelper helper,
+                                SQLiteDatabase db,int rank, boolean landscape) {
+        long screen=helper.generateNewScreenId();
+        ContentValues screenValues = new ContentValues();
+        screenValues.put(WorkspaceScreens._ID,screen);
+        screenValues.put(WorkspaceScreens.SCREEN_RANK,rank);
+        if(db.insertOrThrow(WorkspaceScreens.TABLE_NAME,null,screenValues)<0)
+            throw new IllegalStateException("screen");
+        helper.checkId(WorkspaceScreens.TABLE_NAME,screenValues);
+        for(Tile tile:tiles(landscape)) {
+            long id=helper.generateNewItemId();
+            ContentValues row=new ContentValues();
+            row.put(Favorites._ID,id);
+            row.put(Favorites.ITEM_TYPE,Favorites.ITEM_TYPE_APPWIDGET);
+            row.put(Favorites.APPWIDGET_ID,CarWidgetRegistry.localId(id));
+            row.put(Favorites.APPWIDGET_PROVIDER,CarWidgetRegistry.component(context,tile.kind).flattenToString());
+            row.put(Favorites.CONTAINER,Favorites.CONTAINER_DESKTOP);
+            row.put(Favorites.SCREEN,screen);
+            row.put(Favorites.CELLX,tile.x);row.put(Favorites.CELLY,tile.y);
+            row.put(Favorites.SPANX,tile.w);row.put(Favorites.SPANY,tile.h);
+            row.put(Favorites.PROFILE_ID,helper.getDefaultUserSerial());
+            row.put(Favorites.RESTORED,LauncherAppWidgetInfo.RESTORE_COMPLETED);
+            if(helper.insertAndCheck(db,row)<0) throw new IllegalStateException("widget "+tile.kind);
+        }
+        return screen;
+    }
+}

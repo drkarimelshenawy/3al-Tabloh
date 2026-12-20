@@ -32,6 +32,7 @@
     <!-- Only requested from the header configuration screen, to read Bluetooth on/off status. -->
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.WRITE_SETTINGS" />
     <uses-permission android:name="${applicationId}.permission.READ_SETTINGS" />
     <uses-permission android:name="${applicationId}.permission.WRITE_SETTINGS" />
@@ -147,6 +148,67 @@
                 <action android:name="com.android.launcher.action.INSTALL_SHORTCUT" />
             </intent-filter>
         </receiver>
+        <receiver android:name=".widget.car.CarWidgetProvider$Speed"
+            android:exported="false" android:label="@string/car_speed" android:icon="@drawable/car_icon_car">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/car_widget_speed" />
+        </receiver>
+        <receiver android:name=".widget.car.CarWidgetProvider$Map"
+            android:exported="false" android:label="@string/car_map" android:icon="@drawable/car_icon_car">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/car_widget_map" />
+        </receiver>
+        <receiver android:name=".widget.car.CarWidgetProvider$Media"
+            android:exported="false" android:label="@string/car_media" android:icon="@drawable/car_icon_music">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/car_widget_media" />
+        </receiver>
+        <receiver android:name=".widget.car.CarWidgetProvider$Weather"
+            android:exported="false" android:label="@string/car_weather" android:icon="@drawable/car_icon_car">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/car_widget_weather" />
+        </receiver>
+        <receiver android:name=".widget.car.CarWidgetProvider$Navigation"
+            android:exported="false" android:label="@string/car_navigation" android:icon="@drawable/car_icon_nav">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/car_widget_navigation" />
+        </receiver>
+        <receiver android:name=".widget.car.CarWidgetProvider$Apps"
+            android:exported="false" android:label="@string/car_apps" android:icon="@drawable/car_icon_car">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/car_widget_shortcut" />
+        </receiver>
+        <receiver android:name=".widget.car.CarWidgetProvider$Maps"
+            android:exported="false" android:label="@string/car_maps" android:icon="@drawable/car_icon_car">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/car_widget_shortcut" />
+        </receiver>
+        <receiver android:name=".widget.car.CarWidgetProvider$Music"
+            android:exported="false" android:label="@string/car_music" android:icon="@drawable/car_icon_car">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/car_widget_shortcut" />
+        </receiver>
+        <receiver android:name=".widget.car.CarWidgetProvider$Phone"
+            android:exported="false" android:label="@string/car_phone" android:icon="@drawable/car_icon_car">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/car_widget_shortcut" />
+        </receiver>
+        <receiver android:name=".widget.car.CarWidgetProvider$Video"
+            android:exported="false" android:label="@string/car_youtube" android:icon="@drawable/car_icon_car">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/car_widget_shortcut" />
+        </receiver>
+        <receiver android:name=".widget.car.CarWidgetProvider$Settings"
+            android:exported="false" android:label="@string/car_settings" android:icon="@drawable/car_icon_car">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/car_widget_shortcut" />
+        </receiver>
+        <receiver android:name=".widget.car.CarWidgetProvider$Add"
+            android:exported="false" android:label="@string/car_add" android:icon="@drawable/car_icon_car">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/car_widget_shortcut" />
+        </receiver>
+
         <receiver
             android:name=".widget.car.AutoSmartHeaderProvider"
             android:exported="false"

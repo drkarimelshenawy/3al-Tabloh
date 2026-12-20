@@ -419,41 +419,8 @@ public class DeviceProfile {
      */
     public Rect getWorkspacePadding(Rect recycle) {
         Rect padding = recycle == null ? new Rect() : recycle;
-        if (isVerticalBarLayout()) {
-            if (mInsets.left > 0) {
-                padding.set(mInsets.left + pageIndicatorLandGutterLeftNavBarPx, 0,
-                        getHotseatHeight() + hotseatLandGutterPx - mInsets.left, 2 * edgeMarginPx);
-            } else {
-                padding.set(pageIndicatorLandGutterRightNavBarPx, 0,
-                        getHotseatHeight() + hotseatLandGutterPx, 2 * edgeMarginPx);
-            }
-        } else {
-            int paddingBottom = (Utilities.getPrefs(mContext).getTransparentHotseat() && Utilities.getPrefs(mContext).getHideHotseat() ? 0 : getHotseatHeight()) + pageIndicatorHeightPx;
-            if (Utilities.getPrefs(mContext).getAllowFullWidthWidgets()) {
-                padding.set(0, 0, 0, paddingBottom);
-            } else if (isTablet) {
-                // Pad the left and right of the workspace to ensure consistent spacing
-                // between all icons
-                float gapScale = 0.5f;
-                int width = getCurrentWidth();
-                int height = getCurrentHeight();
-                // The amount of screen space available for left/right padding.
-                int availablePaddingX = Math.max(0, width - (int) ((inv.numColumns * cellWidthPx) +
-                        ((inv.numColumns - 1) * gapScale * cellWidthPx)));
-                availablePaddingX = (int) Math.min(availablePaddingX,
-                        width * MAX_HORIZONTAL_PADDING_PERCENT);
-                int availablePaddingY = Math.max(0, height - topWorkspacePadding - paddingBottom
-                        - 2 * inv.numRows * cellHeightPx);
-                padding.set(availablePaddingX / 2, topWorkspacePadding + availablePaddingY / 2,
-                        availablePaddingX / 2, paddingBottom + availablePaddingY / 2);
-            } else {
-                // Pad the top and bottom of the workspace with search/hotseat bar sizes
-                padding.set(desiredWorkspaceLeftRightMarginPx,
-                        topWorkspacePadding,
-                        desiredWorkspaceLeftRightMarginPx,
-                        paddingBottom);
-            }
-        }
+        int edge = Math.max(1, Math.round(mContext.getResources().getDisplayMetrics().density * 3));
+        padding.set(edge, edge, edge, edge);
         return padding;
     }
 
@@ -593,6 +560,8 @@ public class DeviceProfile {
                     hotseatBarTopPaddingPx, hotseatAdjustment + workspacePadding.right,
                     mInsets.bottom);
         }
+        lp.width = 0;
+        lp.height = 0;
         hotseat.setLayoutParams(lp);
 
         // Layout the page indicators
@@ -614,6 +583,8 @@ public class DeviceProfile {
                 lp.height = pageIndicatorHeightPx;
                 lp.bottomMargin = mInsets.bottom + (hideHotseat ? 0 : getHotseatHeight());
             }
+            lp.width = 0;
+            lp.height = 0;
             pageIndicator.setLayoutParams(lp);
         }
 

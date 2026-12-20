@@ -39,8 +39,8 @@ assert not any(p.exists() for p in old)
 assert "autosmart_car_header" not in (RES / "layout/launcher.xml").read_text()
 
 model = (ROOT / "java/ch/deletescape/lawnchair/model/WidgetsModel.java").read_text()
-assert "AutoSmartHeaderProvider.isProvider(context, widgetItem2.componentName)" in model
-assert "ownHeader || this.mAppFilter.shouldShowApp" in model
+assert "CarWidgetRegistry.own(context, widgetItem2.componentName)" in model
+assert "ownCarWidget || this.mAppFilter.shouldShowApp" in model
 implementation = (CAR / "AutoSmartHeaderProvider.java").read_text()
 assert "extends AppWidgetProvider" in implementation
 assert "new RemoteViews(land, port)" in implementation

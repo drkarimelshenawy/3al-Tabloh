@@ -1,0 +1,6 @@
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="120dp" android:minHeight="48dp" android:minResizeWidth="32dp"
+    android:minResizeHeight="32dp" android:resizeMode="horizontal|vertical"
+    android:initialLayout="@layout/car_widget_external"
+    android:previewImage="@drawable/car_icon_home"
+    android:widgetCategory="home_screen" android:updatePeriodMillis="0" />

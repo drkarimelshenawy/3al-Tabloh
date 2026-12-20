@@ -3979,7 +3979,10 @@ public class Workspace extends PagedView
     }
 
     void moveToDefaultScreen(boolean animate) {
-        moveToScreen(DEFAULT_PAGE, animate);
+        long screen = CarEditionLayout.homeScreen(mLauncher,
+                getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE);
+        int page = getPageIndexForScreenId(screen);
+        moveToScreen(page >= 0 ? page : DEFAULT_PAGE, animate);
     }
 
     @Override

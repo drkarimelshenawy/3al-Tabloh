@@ -1,0 +1,37 @@
+<resources>
+    <string name="car_speed">العداد والسيارة</string>
+    <string name="car_map">الخريطة التفاعلية</string>
+    <string name="car_media">مشغل الوسائط</string>
+    <string name="car_music">الموسيقى</string>
+    <string name="car_weather">الطقس</string>
+    <string name="car_navigation">شريط التنقل</string>
+    <string name="car_apps">التطبيقات</string>
+    <string name="car_maps">الخرائط</string>
+    <string name="car_phone">الهاتف</string>
+    <string name="car_youtube">YouTube</string>
+    <string name="car_settings">الإعدادات</string>
+    <string name="car_add">إضافة</string>
+    <string name="car_where">إلى أين؟</string>
+    <string name="car_no_media">غير مشغل</string>
+    <string name="car_no_weather">حدد المدينة</string>
+    <string name="car_weather_unavailable">الطقس غير متاح</string>
+    <string name="car_location">فعّل GPS</string>
+    <string name="car_trip">الرحلة</string>
+    <string name="car_odo">ODO</string>
+    <string name="car_unknown">غير متاح</string>
+    <string name="car_configure">تخصيص الويدجت</string>
+    <string name="car_choose_app">اختيار التطبيق</string>
+    <string name="car_choose_city">مدينة الطقس</string>
+    <string name="car_search_destination">الوجهة</string>
+    <string name="car_notification_access">السماح بالتحكم في الموسيقى</string>
+    <string name="car_no_app">لا يوجد تطبيق مناسب</string>
+    <string name="car_map_loading">جار تحميل الخريطة</string>
+    <string name="car_map_unavailable">الخريطة غير متاحة</string>
+    <string name="car_map_attribution">© OpenStreetMap contributors</string>
+    <string name="car_permission_location">السماح بالموقع لعرض السرعة والموقع الحالي</string>
+    <string name="car_weather_condition">الطقس الحالي</string>
+    <string name="car_end_route">إنهاء الرحلة</string>
+    <string name="car_route_failed">المسار غير متاح</string>
+    <string name="car_route_loading">جار حساب المسار</string>
+    <string name="car_location_required">الموقع الحالي مطلوب</string>
+</resources>
