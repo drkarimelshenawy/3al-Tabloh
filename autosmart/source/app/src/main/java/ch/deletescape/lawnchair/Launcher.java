@@ -273,8 +273,6 @@ public class Launcher extends Activity
 
     private boolean mPaused = true;
     private boolean mOnResumeNeedsLoad;
-    private boolean mPlanesEnabled;
-    private ObjectAnimator mPlanesAnimator;
 
     private ArrayList<Runnable> mBindOnResumeCallbacks = new ArrayList<>();
     private ArrayList<Runnable> mOnResumeCallbacks = new ArrayList<>();
@@ -376,10 +374,6 @@ public class Launcher extends Activity
         FeatureFlags.INSTANCE.loadThemePreference(this);
         Utilities.setupPirateLocale(this);
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1 && Build.VERSION.SDK_INT < 29 && !Utilities.hasStoragePermission(this)) {
-            Utilities.requestStoragePermission(this);
-        }
-
         super.onCreate(savedInstanceState);
 
         setScreenOrientation();
@@ -415,8 +409,9 @@ public class Launcher extends Activity
         mPaused = false;
 
         setContentView(R.layout.launcher);
+        // Keep the selected car backdrop visible while the first board binds.
+        findViewById(R.id.launcher).setBackgroundResource(R.drawable.car_edition_wallpaper);
 
-        mPlanesEnabled = Utilities.getPrefs(this).getEnablePlanes();
         setupViews();
         mDeviceProfile.layout(this, false /* notifyListeners */);
         mExtractedColors = new ExtractedColors();
@@ -445,7 +440,6 @@ public class Launcher extends Activity
         IntentFilter filter = new IntentFilter(ACTION_APPWIDGET_HOST_RESET);
         androidx.core.content.ContextCompat.registerReceiver(this, mUiBroadcastReceiver, filter, androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED);
 
-        Utilities.showOutdatedLawnfeedPopup(this);
         mLauncherTab = new LauncherTab(this);
 
         Window window = getWindow();
@@ -795,20 +789,6 @@ public class Launcher extends Activity
                 // TODO: Show a snack bar with link to settings
                 Toast.makeText(this, getString(R.string.msg_no_phone_permission,
                         getString(R.string.app_name)), Toast.LENGTH_SHORT).show();
-            }
-        }
-        if (requestCode == REQUEST_PERMISSION_STORAGE_ACCESS){
-            if(ActivityCompat.shouldShowRequestPermissionRationale(this, Manifest.permission.READ_EXTERNAL_STORAGE)){
-                final Launcher _this = this;
-                DialogInterface.OnClickListener listener = new DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(DialogInterface di, int i) {
-                        Utilities.requestStoragePermission(_this);
-                    }
-                };
-                new AlertDialog.Builder(this).setTitle(R.string.title_storage_permission_required)
-                        .setMessage(R.string.content_storage_permission_required).setPositiveButton(android.R.string.ok, listener)
-                        .setCancelable(false).show();
             }
         }
     }
@@ -1171,11 +1151,6 @@ public class Launcher extends Activity
         mWorkspace = mDragLayer.findViewById(R.id.workspace);
         mQsbContainer = mDragLayer.findViewById(R.id.qsb_container);
         mWorkspace.initParentViews(mDragLayer);
-
-        if (mPlanesEnabled) {
-            Log.d(TAG, "inflating planes");
-            getLayoutInflater().inflate(R.layout.planes, (ViewGroup) mLauncherView, true);
-        }
 
         mLauncherView.setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
                 | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
@@ -1693,13 +1668,7 @@ public class Launcher extends Activity
 
             // HOME returns directly to the active orientation's dashboard.
             if (alreadyOnHome) {
-                int carPage = mWorkspace.getPageIndexForScreenId(CarEditionLayout.currentHomeScreen(this));
-                boolean openDrawer = !isWorkspaceLoading() && carPage >= 0
-                        && mState == State.WORKSPACE && mWorkspace.getCurrentPage() == carPage
-                        && mOverviewPanel.getVisibility() != View.VISIBLE
-                        && Utilities.getPrefs(this).getHomeOpensDrawer();
-                if (openDrawer) showAppsView(true, false);
-                else goToCarHome();
+                goToCarHome();
             } else {
                 mReturnToCarHome = true;
                 mOnResumeState = State.WORKSPACE;
@@ -1723,26 +1692,6 @@ public class Launcher extends Activity
             }
 
             mLauncherTab.getClient().hideOverlay(true);
-        }
-
-        if (mPlanesEnabled && mPlanesAnimator == null) {
-            int height = findViewById(R.id.launcher).getHeight();
-            final View planes = findViewById(R.id.planes);
-            mPlanesAnimator = ObjectAnimator.ofFloat(planes, "translationY", height, -height);
-            mPlanesAnimator.setDuration(2000);
-            mPlanesAnimator.addListener(new AnimatorListenerAdapter() {
-                @Override
-                public void onAnimationEnd(Animator animation) {
-                    planes.setVisibility(View.GONE);
-                    mPlanesAnimator = null;
-                }
-
-                @Override
-                public void onAnimationStart(Animator animation) {
-                    planes.setVisibility(View.VISIBLE);
-                }
-            });
-            mPlanesAnimator.start();
         }
 
         dismissDialog();

@@ -34,6 +34,11 @@
         <item name="android:colorAccent">@color/accent_material_light</item>
     </style>
 
+    <style name="AutoSmartStartTheme" parent="@style/LauncherTheme">
+        <item name="android:windowBackground">#06101D</item>
+        <item name="android:windowShowWallpaper">false</item>
+    </style>
+
     <style name="LauncherTheme" parent="@style/BaseLauncherTheme">
         <item name="android:windowTranslucentStatus">false</item>
         <item name="android:windowTranslucentNavigation">false</item>

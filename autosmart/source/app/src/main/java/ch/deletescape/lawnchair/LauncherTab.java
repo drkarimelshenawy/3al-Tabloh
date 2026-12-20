@@ -16,36 +16,35 @@
 
 package ch.deletescape.lawnchair;
 
-import ch.deletescape.lawnchair.Launcher.LauncherOverlay;
 import ch.deletescape.lawnchair.overlay.ILauncherClient;
 
 public class LauncherTab {
 
-    private ILauncherClient mLauncherClient;
+    // The car surface owns both edges; don't bind Google's legacy feed service.
+    private final ILauncherClient mLauncherClient = new DisabledOverlay();
 
     public LauncherTab(Launcher launcher) {
-        mLauncherClient = ILauncherClient.Companion.create(launcher);
-        launcher.setLauncherOverlay(new LauncherOverlays());
+        launcher.setLauncherOverlay(null);
     }
 
     protected ILauncherClient getClient() {
         return mLauncherClient;
     }
 
-    private class LauncherOverlays implements LauncherOverlay {
-        @Override
-        public void onScrollInteractionBegin() {
-            mLauncherClient.startMove();
-        }
-
-        @Override
-        public void onScrollInteractionEnd() {
-            mLauncherClient.endMove();
-        }
-
-        @Override
-        public void onScrollChange(float progress, boolean rtl) {
-            mLauncherClient.updateMove(progress);
-        }
+    private static final class DisabledOverlay implements ILauncherClient {
+        @Override public void onStart() {}
+        @Override public void onStop() {}
+        @Override public void onPause() {}
+        @Override public void onResume() {}
+        @Override public void onDestroy() {}
+        @Override public void onAttachedToWindow() {}
+        @Override public void onDetachedFromWindow() {}
+        @Override public void remove() {}
+        @Override public void openOverlay(boolean animate) {}
+        @Override public void hideOverlay(boolean animate) {}
+        @Override public void startMove() {}
+        @Override public void endMove() {}
+        @Override public void updateMove(float progress) {}
+        @Override public boolean isConnected() { return false; }
     }
 }
