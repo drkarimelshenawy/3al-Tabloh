@@ -97,4 +97,6 @@ assert "SYSTEM_UI_FLAG_IMMERSIVE_STICKY" in immersive
 assert launcher.count("CarEditionImmersive.apply(")==3
 root_view=(java/"LauncherRootView.java").read_text()
 assert "Type.displayCutout()" in root_view and "Type.ime()" in root_view
+activity=next(e for e in manifest.findall("./application/activity") if e.get(a+"name")==".Launcher")
+assert activity.get(a+"windowSoftInputMode")=="adjustResize"
 print("PASS: fullscreen for Launcher only, swipe reveal, legacy Android, safe cutout and IME insets.")
