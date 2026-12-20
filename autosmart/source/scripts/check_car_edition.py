@@ -88,3 +88,13 @@ assert (root/"assets/car-fonts/LICENSE.txt").is_file()
 for name in ["cloud","locate","map_color","youtube_color"]:
     assert ET.parse(res/"drawable"/("car_icon_"+name+".xml")).getroot().tag=="vector"
 print("PASS: Car Edition backdrop, clipped native widget chrome, inverse map drag, data and visual assets.")
+
+# Hide only the system bars, not the cutout/IME insets, and permit their temporary return on swipe.
+immersive=(java/"CarEditionImmersive.java").read_text()
+assert "BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE" in immersive
+assert "Type.statusBars() | WindowInsets.Type.navigationBars()" in immersive
+assert "SYSTEM_UI_FLAG_IMMERSIVE_STICKY" in immersive
+assert launcher.count("CarEditionImmersive.apply(")==3
+root_view=(java/"LauncherRootView.java").read_text()
+assert "Type.displayCutout()" in root_view and "Type.ime()" in root_view
+print("PASS: fullscreen for Launcher only, swipe reveal, legacy Android, safe cutout and IME insets.")

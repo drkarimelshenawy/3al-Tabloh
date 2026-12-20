@@ -47,7 +47,9 @@ public class LauncherRootView extends InsettableFrameLayout {
         if (Build.VERSION.SDK_INT >= 30) {
             android.graphics.Insets bars = insets.getInsets(
                     android.view.WindowInsets.Type.systemBars() | android.view.WindowInsets.Type.displayCutout());
-            fitSystemWindows(new Rect(bars.left, bars.top, bars.right, bars.bottom));
+            // In immersive mode, the IME still needs space when searching or editing.
+            android.graphics.Insets ime = insets.getInsets(android.view.WindowInsets.Type.ime());
+            fitSystemWindows(new Rect(bars.left, bars.top, bars.right, Math.max(bars.bottom, ime.bottom)));
             return android.view.WindowInsets.CONSUMED;
         }
         return super.onApplyWindowInsets(insets);

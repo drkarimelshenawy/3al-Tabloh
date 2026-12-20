@@ -455,6 +455,7 @@ public class Launcher extends Activity
         window.setStatusBarColor(0);
         window.setNavigationBarColor(0);
 
+        CarEditionImmersive.apply(window);
         Settings.init(this);
     }
 
@@ -897,6 +898,7 @@ public class Launcher extends Activity
     @Override
     protected void onResume() {
         super.onResume();
+        CarEditionImmersive.apply(getWindow());
         mHeaderStatusMonitor.start(this);
         CarData.get(this).start();
 
@@ -1015,6 +1017,7 @@ public class Launcher extends Activity
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
         mHasFocus = hasFocus;
+        if (hasFocus) CarEditionImmersive.apply(getWindow());
     }
 
     private boolean acceptFilter() {

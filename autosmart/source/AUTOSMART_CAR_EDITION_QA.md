@@ -55,3 +55,8 @@ shown as unavailable rather than copied from the mock-up.
   disabled, then long-press and resize an existing widget. Compare the visible
   window bounds, typography, and system insets to the reference; static checks
   do not prove a visual or operational match on a phone.
+
+The native launcher window uses immersive fullscreen with swipe-to-reveal system
+bars. Settings and other apps are not changed. Test the workspace and picker in
+both directions, touch the edge to reveal Android controls, return from Settings,
+and open the keyboard on the Apps search without covering the results controls.
