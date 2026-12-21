@@ -13,7 +13,7 @@
     "build:android:web": "npm run check:android:native && npm run build:pages && node scripts/prepare-android.cjs",
     "android:add": "npm run build:android:web && cap add android",
     "android:sync": "npm run build:android:web && cap sync android",
-    "check:android:native": "node --check src/native/native-platform.js && node --check scripts/prepare-android.cjs && node --check scripts/configure-android.cjs && node --check scripts/inject-obd-wifi-native.cjs && node --check transfer/transfer.js && node --check scripts/configure-drive-launcher.cjs && node --check scripts/configure-trip-native.cjs",
+    "check:android:native": "node --check src/native/native-platform.js && node --check scripts/prepare-android.cjs && node --check scripts/configure-android.cjs && node --check scripts/inject-obd-wifi-native.cjs && node --check transfer/transfer.js && node --check scripts/configure-drive-launcher.cjs && node --check scripts/configure-trip-native.cjs && node --check scripts/configure-drive-native.cjs",
     "qa:android:bundle": "npm run build:android:web && node scripts/verify-native-bundle.cjs",
     "qa:drive:syntax": "npm run check && npm run check:android:native",
     "test:offline-roads": "python3 tests/offline_compiler_test.py",

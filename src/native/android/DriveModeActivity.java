@@ -1,0 +1,155 @@
+package com.altabloh.app;
+
+import android.app.Activity;
+import android.content.res.Configuration;
+import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Build;
+import android.os.Bundle;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
+import android.view.WindowManager;
+import android.widget.Button;
+import android.widget.LinearLayout;
+import android.widget.TextClock;
+import android.widget.TextView;
+
+/** Parked-only foundation preview. No independent GPS, routing, OBD or media sessions. */
+public final class DriveModeActivity extends Activity {
+    private static final int BG=0xff0b1422, PANEL=0xff17283a, FG=0xffedf5ff, MUTED=0xffb6c8da;
+    private boolean landscape, immersive, ar;
+    private int cutoutSide, cutoutDp;
+    private LinearLayout root;
+    private int dp(float n) { return Math.round(n*getResources().getDisplayMetrics().density); }
+    private String t(String arabic,String english) { return ar?arabic:english; }
+
+    @Override public void onCreate(Bundle state) {
+        super.onCreate(state);
+        ar="ar".equals(getIntent().getStringExtra("language"));
+        immersive=getIntent().getBooleanExtra("immersive",true);
+        cutoutSide=DriveNativeDisplayPolicy.side(getIntent().getIntExtra("cutoutSide",0));
+        cutoutDp=DriveNativeDisplayPolicy.manualDp(getIntent().getIntExtra("cutoutDp",32));
+        landscape=getResources().getConfiguration().orientation==Configuration.ORIENTATION_LANDSCAPE;
+        if (Build.VERSION.SDK_INT>=28) {
+            WindowManager.LayoutParams p=getWindow().getAttributes();
+            p.layoutInDisplayCutoutMode=WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+            getWindow().setAttributes(p);
+        }
+        if(Build.VERSION.SDK_INT>=30)getWindow().setDecorFitsSystemWindows(false);
+        getWindow().setStatusBarColor(BG);
+        getWindow().setNavigationBarColor(BG);
+        root=new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundColor(BG); root.setLayoutDirection(ar?View.LAYOUT_DIRECTION_RTL:View.LAYOUT_DIRECTION_LTR);
+        root.setOnApplyWindowInsetsListener((view,insets)->{
+            applyInsets(insets); return insets;
+        });
+        LinearLayout bar=new LinearLayout(this); bar.setGravity(Gravity.CENTER_VERTICAL);
+        TextView title=text(t("درايف مود — معاينة تجريبية","Drive Mode — foundation preview"),18,FG);
+        bar.addView(title,new LinearLayout.LayoutParams(0,-2,1));
+        Button exit=new Button(this); exit.setText(t("رجوع","Back")); exit.setOnClickListener(v->finish());
+        bar.addView(exit,new LinearLayout.LayoutParams(-2,-2));
+        root.addView(bar,new LinearLayout.LayoutParams(-1,-2));
+        TextView notice=text(t("للتجربة أثناء التوقف فقط. وظائف القيادة في الوضع الأصلي.",
+                "Parked preview only. Driving functions remain in the original mode."),13,MUTED);
+        root.addView(notice,new LinearLayout.LayoutParams(-1,-2));
+        GridView grid=new GridView(DriveNativeLayout.defaults(landscape));
+        root.addView(grid,new LinearLayout.LayoutParams(-1,0,1));
+        setContentView(root); applyChrome(); root.requestApplyInsets();
+    }
+    private TextView text(String value,int size,int color) {
+        TextView v=new TextView(this); v.setText(value); v.setTextSize(size); v.setTextColor(color);
+        v.setGravity(Gravity.CENTER_VERTICAL); return v;
+    }
+    private void applyChrome() {
+        if(Build.VERSION.SDK_INT>=30) {
+            WindowInsetsController controller=getWindow().getInsetsController();
+            if(controller!=null){
+                controller.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                if(immersive)controller.hide(WindowInsets.Type.systemBars());
+                else controller.show(WindowInsets.Type.systemBars());
+            }
+            return;
+        }
+        int flags=View.SYSTEM_UI_FLAG_LAYOUT_STABLE|View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN|View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION;
+        if(immersive) flags|=View.SYSTEM_UI_FLAG_FULLSCREEN|View.SYSTEM_UI_FLAG_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY;
+        getWindow().getDecorView().setSystemUiVisibility(flags);
+    }
+    private void applyInsets(WindowInsets insets) {
+        int left=insets.getSystemWindowInsetLeft(),right=insets.getSystemWindowInsetRight();
+        int top=insets.getSystemWindowInsetTop(),bottom=insets.getSystemWindowInsetBottom();
+        if(Build.VERSION.SDK_INT>=30){
+            android.graphics.Insets visible=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());
+            left=visible.left;right=visible.right;top=visible.top;bottom=visible.bottom;
+            android.graphics.Insets gestures=insets.getInsets(WindowInsets.Type.mandatorySystemGestures());
+            left=Math.max(left,gestures.left);right=Math.max(right,gestures.right);
+            top=Math.max(top,gestures.top);bottom=Math.max(bottom,gestures.bottom);
+        }
+        int cl=0,cr=0;
+        if(Build.VERSION.SDK_INT>=28 && insets.getDisplayCutout()!=null) {
+            android.view.DisplayCutout c=insets.getDisplayCutout();
+            cl=c.getSafeInsetLeft(); cr=c.getSafeInsetRight();
+            top=Math.max(top,c.getSafeInsetTop()); bottom=Math.max(bottom,c.getSafeInsetBottom());
+        }
+        int[] sides=DriveNativeDisplayPolicy.safeSides(landscape,cutoutSide,dp(cutoutDp),left,right,cl,cr);
+        root.setPadding(sides[0]+dp(8),top+dp(6),sides[1]+dp(8),bottom+dp(6));
+    }
+    @Override public void onWindowFocusChanged(boolean focused) {
+        super.onWindowFocusChanged(focused); if(focused&&root!=null){applyChrome();root.requestApplyInsets();}
+    }
+    private String name(DriveNativeLayout.Kind k) {
+        switch(k) {
+            case CLOCK:return t("الساعة","Clock");
+            case SPEED:return t("عداد السرعة","Speed");
+            case MAP:return t("الملاحة","Navigation");
+            case MEDIA:return t("الموسيقى","Media");
+            case TRIP:return t("الرحلات","Trips");
+            case OBD:return "OBD";
+            default:throw new IllegalArgumentException();
+        }
+    }
+    private View card(DriveNativeLayout.Kind kind) {
+        LinearLayout box=new LinearLayout(this);box.setOrientation(LinearLayout.VERTICAL);
+        box.setGravity(Gravity.CENTER);box.setPadding(dp(6),dp(4),dp(6),dp(4));
+        GradientDrawable bg=new GradientDrawable();bg.setColor(PANEL);bg.setCornerRadius(dp(13));
+        bg.setStroke(dp(1),0xff30465b);box.setBackground(bg);
+        TextView label=text(name(kind),15,FG);label.setGravity(Gravity.CENTER);box.addView(label);
+        if(kind==DriveNativeLayout.Kind.CLOCK) {
+            TextClock clock=new TextClock(this); clock.setTextColor(FG);clock.setTextSize(22);
+            clock.setGravity(Gravity.CENTER);box.addView(clock);
+        } else {
+            TextView state=text(t("في الوضع الأصلي","In original mode"),12,MUTED);
+            state.setGravity(Gravity.CENTER);box.addView(state);
+        }
+        return box;
+    }
+    /** Native host uses the same grid coordinates for measurement and rendering. */
+    private final class GridView extends ViewGroup {
+        final DriveNativeLayout layout;
+        GridView(DriveNativeLayout layout) {super(DriveModeActivity.this);this.layout=layout;
+            for(DriveNativeLayout.Card c:layout.cards())addView(card(c.kind),new LayoutParams(-1,-1));
+        }
+        private int edge(int index,int size,int total){return (int)((long)index*size/total);}
+        private int gap(int width,int height){return Math.min(dp(3),Math.min(width,height)/48);}
+        @Override protected void onMeasure(int widthSpec,int heightSpec){
+            int w=MeasureSpec.getSize(widthSpec),h=MeasureSpec.getSize(heightSpec),g=gap(w,h);
+            setMeasuredDimension(w,h);
+            for(int i=0;i<getChildCount();i++){
+                DriveNativeLayout.Card c=layout.cards().get(i);
+                int cw=edge(c.x+c.w,w,12)-edge(c.x,w,12),ch=edge(c.y+c.h,h,12)-edge(c.y,h,12);
+                getChildAt(i).measure(MeasureSpec.makeMeasureSpec(Math.max(0,cw-2*g),MeasureSpec.EXACTLY),
+                    MeasureSpec.makeMeasureSpec(Math.max(0,ch-2*g),MeasureSpec.EXACTLY));
+            }
+        }
+        @Override protected void onLayout(boolean changed,int l,int t,int r,int b){
+            int w=r-l,h=b-t,g=gap(w,h);
+            for(int i=0;i<getChildCount();i++){
+                DriveNativeLayout.Card c=layout.cards().get(i);View child=getChildAt(i);
+                int x=edge(c.x,w,12)+g,y=edge(c.y,h,12)+g;
+                child.layout(x,y,x+child.getMeasuredWidth(),y+child.getMeasuredHeight());
+            }
+        }
+    }
+}

@@ -301,3 +301,6 @@ require('./configure-geoapify-routing.cjs').configureAndroidGeoapify(
 require('./configure-drive-launcher.cjs');
 
 require('./configure-local-media.cjs');
+
+// Independent parked-only Drive Mode foundation; no HOME alias or route changes.
+require('./configure-drive-native.cjs').configure(root,{check});

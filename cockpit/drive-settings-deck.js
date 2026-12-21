@@ -126,6 +126,34 @@ function init(){
   const b=el('button','settings-deck-row'),name=el('span','',t(ar,label));b.append(name,el('span','settings-deck-arrow'));b.onclick=()=>onClick(b);host.append(b);return b;
  }
  root.TablohLiveDesign?.install({mode,panel,rail,shell,sections,select,index,t,icon,el});
+ // Native foundation is a parked-only opt-in. AutoHome and browser builds never see it.
+ const cap=root.Capacitor;
+ if(drive&&cap?.getPlatform?.()==='android'&&cap.isPluginAvailable?.('DriveNativePreview')){
+  const options=el('div','settings-deck-original');
+  const field=(ar,label,choices)=>{
+   const wrap=el('label','settings-deck-labeled',t(ar,label)),selector=el('select');
+   for(const [value,a,e] of choices){const opt=el('option','',t(a,e));opt.value=value;selector.append(opt)}
+   wrap.append(selector);options.append(wrap);return selector;
+  };
+  const fullscreen=field('عرض المعاينة','Preview display',[['full','ملء الشاشة','Fullscreen'],['bars','شريط النظام','System bars']]);
+  const side=field('تعويض فتحة الكاميرا','Camera cutout offset',[['0','تلقائي','Automatic'],['1','يسار','Left'],['2','يمين','Right']]);
+  const width=field('عرض التعويض','Offset width',[['32','32 dp','32 dp'],['16','16 dp','16 dp'],['48','48 dp','48 dp'],['64','64 dp','64 dp'],['96','96 dp','96 dp']]);
+  const status=el('p','',t('معاينة فقط أثناء التوقف؛ الملاحة والرحلات والوسائط في الوضع الأصلي.','Parked preview only; navigation, trips and media remain in the original mode.'));
+  status.setAttribute('role','status');options.append(status);
+  sections.get('visual').body.append(options);
+  row('visual','فتح Drive Mode Native (تجريبي)','Open Drive Mode Native (experimental)',async trigger=>{
+   if(!safe()||root.TablohCockpitLayout?.canEditBoard?.()!==true){
+    status.textContent=t('توقف أولاً وأنهِ الملاحة أو الرحلة النشطة.','Stop first and end active navigation or trip.');return;
+   }
+   trigger.disabled=true;
+   try{
+    const plugin=cap.Plugins?.DriveNativePreview||cap.registerPlugin?.('DriveNativePreview');
+    if(!plugin?.open)throw Error('unavailable');
+    await plugin.open({language:en?'en':'ar',immersive:fullscreen.value==='full',cutoutSide:Number(side.value),cutoutDp:Number(width.value)});
+   }catch{status.textContent=t('تعذّر فتح المعاينة. الوضع الأصلي ما زال متاحًا.','Preview could not open. Original mode remains available.')}
+   finally{trigger.disabled=false}
+  });
+ }
  row('vehicle','اختيار المركبة من الجراج','Select Garage vehicle',trigger=>{
   if(!safe()||!(drive?root.TablohCockpitLayout:root.TablohProHomeAppearance)?.canEdit?.())return;
   if(root.TablohServiceWindows?.openGarage(trigger))panel.open=false;
