@@ -37,7 +37,7 @@ test('Android staging excludes the retired browser map trial without mutating it
   }
   const retained = ['assets/app.js','assets/app.css','assets/data-services.js','assets/vehicle-report.mjs','assets/trip-session.js',
     'assets/vendor/leaflet/leaflet.js','assets/vendor/leaflet-rotate/leaflet-rotate.js',
-    'cockpit/integration-lab.js','cockpit/integration-lab.css','cockpit/integration-live.js',
+    'cockpit/drive-native-live.js','cockpit/integration-lab.js','cockpit/integration-lab.css','cockpit/integration-live.js',
     'cockpit/integration-live.css','cockpit/cockpit-v4.js','cockpit/cockpit-v4.css',
     'cockpit/hybrid-navigation.js','cockpit/native-trip.js','cockpit/offline-routing.js','cockpit/obd-transports.js'];
   const omitted = ['cockpit/maplibre-trial.js','cockpit/maplibre-trial.css',

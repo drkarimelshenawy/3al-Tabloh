@@ -1,7 +1,7 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path');
 const {configure}=require('../scripts/configure-drive-native.cjs');
-const names=['DriveModeActivity.java','DriveNativeLayout.java','DriveNativeDisplayPolicy.java','DriveNativePreviewPlugin.java','DriveNativeDashboard.java','DriveNativeLiveState.java'];
+const names=['DriveModeActivity.java','DriveNativeLayout.java','DriveNativeDisplayPolicy.java','DriveNativePreviewPlugin.java','DriveNativeDashboard.java','DriveNativeLiveState.java','TablohJavaCrashCapture.java','TablohStartupDiagnostics.java'];
 function fixture(t){
  const root=fs.mkdtempSync(path.join(os.tmpdir(),'drive-native-'));
  t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
@@ -10,7 +10,7 @@ function fixture(t){
  for(const name of names)fs.copyFileSync(path.join(__dirname,'../src/native/android',name),path.join(src,name));
  const manifest=path.join(base,'AndroidManifest.xml'),activity=path.join(java,'MainActivity.java');
  fs.writeFileSync(manifest,'<manifest><application><activity-alias android:name=".DriveHome"><intent-filter><category android:name="android.intent.category.HOME" /></intent-filter></activity-alias></application></manifest>');
- fs.writeFileSync(activity,'class MainActivity { void onCreate() { registerPlugin(TablohDrivePlugin.class); super.onCreate(savedInstanceState); } }');
+ fs.writeFileSync(activity,'class MainActivity { public void onCreate(android.os.Bundle savedInstanceState) { registerPlugin(TablohDrivePlugin.class); super.onCreate(savedInstanceState); } }');
  return {root,java,manifest,activity};
 }
 test('generated native activity is private; old HOME alias remains and configure is idempotent',t=>{

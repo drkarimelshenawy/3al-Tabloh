@@ -121,7 +121,7 @@ public class TablohOfflineTripPlugin extends Plugin {
         String profile = TablohOfflineDownloadWorker.profile(job, store.id);
         return new JSObject().put("id",store.id).put("name",store.name).put("mapOnly",store.mapOnly).put("installed",store.ready()).put("profiles", profiles)
             .put("received", store.received("balanced")).put("total", store.total("balanced"))
-            .put("coverageRows",store.metadata("balanced").optJSONObject("coverageRows"))
+            .put("coverageRows",store.metadata("balanced")==null ? null : store.metadata("balanced").optJSONObject("coverageRows"))
             .put("installedBytes",store.installedBytes()).put("updated",store.updated())
             .put("roadsInstalled",store.graphInstalled()).put("storedPartialBytes",store.storedPartialBytes())
             .put("usableBytes",store.usableBytes())
@@ -135,7 +135,7 @@ public class TablohOfflineTripPlugin extends Plugin {
         for (TripPackageStore store : stores.values()) {
             if (!availableStore(store)) continue;
             JSObject row=state(store,job);
-            if (first==null) first=row;
+            if (first==null) first=TripCatalogResponse.copySummary(row);
             packages.put(store.id,row);
         }
         return (first==null ? new JSObject() : first).put("packages",packages)
@@ -144,7 +144,8 @@ public class TablohOfflineTripPlugin extends Plugin {
 
     @PluginMethod public void info(PluginCall call) {
         if (stores.isEmpty()) { call.reject("trip-package-unavailable"); return; }
-        call.resolve(allState());
+        try { call.resolve(allState()); }
+        catch (RuntimeException unavailable) { call.reject("trip-catalog-unavailable", unavailable); }
     }
 
     private static Object apkArchiveBytes(Context context) {

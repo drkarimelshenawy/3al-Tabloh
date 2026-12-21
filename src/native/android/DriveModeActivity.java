@@ -23,12 +23,15 @@ public final class DriveModeActivity extends Activity {
     private boolean landscape, immersive, ar;
     private int cutoutSide, cutoutDp;
     private LinearLayout root;
+    private DriveNativeDashboard standalone;
     private int dp(float n) { return Math.round(n*getResources().getDisplayMetrics().density); }
     private String t(String arabic,String english) { return ar?arabic:english; }
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
-        ar="ar".equals(getIntent().getStringExtra("language"));
+        TablohStartupDiagnostics.install(this);
+        String language=getIntent().getStringExtra("language");
+        ar="ar".equals(language==null?getResources().getConfiguration().getLocales().get(0).getLanguage():language);
         immersive=getIntent().getBooleanExtra("immersive",true);
         cutoutSide=DriveNativeDisplayPolicy.side(getIntent().getIntExtra("cutoutSide",0));
         cutoutDp=DriveNativeDisplayPolicy.manualDp(getIntent().getIntExtra("cutoutDp",32));
@@ -51,6 +54,18 @@ public final class DriveModeActivity extends Activity {
         bar.addView(title,new LinearLayout.LayoutParams(0,-2,1));
         Button exit=new Button(this); exit.setText(t("رجوع","Back")); exit.setOnClickListener(v->finish());
         bar.addView(exit,new LinearLayout.LayoutParams(-2,-2));
+        Button report=new Button(this); report.setText(t("التشخيص","Diagnostics"));
+        report.setOnClickListener(v->TablohStartupDiagnostics.show(this)); bar.addView(report);
+        Button widgets=new Button(this); widgets.setText(t("الويدجت","Widgets"));
+        widgets.setOnClickListener(v->{
+            standalone=new DriveNativeDashboard(this,ar,immersive,cutoutSide,cutoutDp,
+                new DriveNativeDashboard.Events(){
+                    public void action(String action,String id) {} // standalone preview owns no live services
+                    public void closed() {}
+                });
+            standalone.showDashboard();
+        });
+        bar.addView(widgets);
         root.addView(bar,new LinearLayout.LayoutParams(-1,-2));
         TextView notice=text(t("للتجربة أثناء التوقف فقط. وظائف القيادة في الوضع الأصلي.",
                 "Parked preview only. Driving functions remain in the original mode."),13,MUTED);
@@ -58,6 +73,10 @@ public final class DriveModeActivity extends Activity {
         GridView grid=new GridView(DriveNativeLayout.defaults(landscape));
         root.addView(grid,new LinearLayout.LayoutParams(-1,0,1));
         setContentView(root); applyChrome(); root.requestApplyInsets();
+    }
+    @Override protected void onDestroy(){
+        if(standalone!=null&&standalone.isShowing())standalone.dismiss();
+        super.onDestroy();
     }
     private TextView text(String value,int size,int color) {
         TextView v=new TextView(this); v.setText(value); v.setTextSize(size); v.setTextColor(color);

@@ -16,7 +16,7 @@ test('publishes Content Center with a trusted app version and no retired map exp
  write('trips/parking.html','<head></head>');
  for(const f of ['index.html','mini.js','mini.css'])write('tabloh-chat/'+f,'fixture');
  write('cockpit/index.html','<head><link rel="stylesheet" href="maplibre-trial.css"><script src="maplibre-trial.js" defer></script><script src="hybrid-navigation.js"></script><script src="../intelligence/system-health.js" defer></script><script src="../intelligence/support-report.js" defer></script><script src="../intelligence/cockpit-health.js" defer></script><script src="../intelligence/core.js" defer></script><script src="automation-center.js" defer></script><script src="../assets/garaj-core.js" defer></script></head>');
- for(const f of ['hybrid-navigation.js','obd-wifi.js','obd-transports.css','integration-lab.js','integration-lab.css','integration-live.js','integration-live.css','cockpit-v4.js','cockpit-v4.css','maplibre-trial.js','maplibre-trial.css'])write('cockpit/'+f);
+ for(const f of ['hybrid-navigation.js','obd-wifi.js','obd-transports.css','drive-native-live.js','integration-lab.js','integration-lab.css','integration-live.js','integration-live.css','cockpit-v4.js','cockpit-v4.css','maplibre-trial.js','maplibre-trial.css'])write('cockpit/'+f);
  write('assets/vendor/maplibre/maplibre-gl-csp.js');
  write('assets/vendor/leaflet/leaflet.js');
  for(const f of ['assets/app.js','assets/app.css','assets/data-services.js','assets/vehicle-report.mjs','assets/pwa.js','src/native/native-platform.js','src/native/native-platform.css','src/native/native-update-notice.js'])write(f);
