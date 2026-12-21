@@ -1,7 +1,7 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path');
 const {configure}=require('../scripts/configure-drive-native.cjs');
-const names=['DriveModeActivity.java','DriveNativeLayout.java','DriveNativeDisplayPolicy.java','DriveNativePreviewPlugin.java'];
+const names=['DriveModeActivity.java','DriveNativeLayout.java','DriveNativeDisplayPolicy.java','DriveNativePreviewPlugin.java','DriveNativeDashboard.java','DriveNativeLiveState.java'];
 function fixture(t){
  const root=fs.mkdtempSync(path.join(os.tmpdir(),'drive-native-'));
  t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
@@ -34,7 +34,7 @@ test('preview entry is restricted to Android Drive with the existing parked guar
  assert.match(js,/if\(drive&&cap\?\.getPlatform\?\.\(\)==='android'&&cap\.isPluginAvailable\?\.\('DriveNativePreview'\)\)/);
  assert.match(js,/TablohCockpitLayout\?\.canEditBoard\?\.\(\)!==true/);
  const plugin=fs.readFileSync(path.join(__dirname,'../src/native/android/DriveNativePreviewPlugin.java'),'utf8');
- assert.match(plugin,/getQueryParameter\("mode"\)/);assert.match(plugin,/DriveModeActivity.class/);
+ assert.match(plugin,/getQueryParameter\("mode"\)/);assert.match(plugin,/new DriveNativeDashboard/);
 });
 test('preview does not start competing driving services or WebView',()=>{
  const activity=fs.readFileSync(path.join(__dirname,'../src/native/android/DriveModeActivity.java'),'utf8');

@@ -568,6 +568,8 @@ function init(){
    :source==='local'&&player.getAttribute('src')
     ?{source:'local',id:'local',title:(player.dataset.kind==='radio'?player.dataset.name:file?.name)||'',artist:player.dataset.kind==='radio'?say('راديو إنترنت','Internet radio'):'',playing:!!player.getAttribute('src')&&!player.paused,canPlay:true,canPause:true,canNext:false,canPrevious:false,canSeek:player.dataset.kind!=='radio'&&Number.isFinite(player.duration)&&player.duration>0,positionMs:Math.round((player.currentTime||0)*1000)}
     :null;
+  // Reuse this existing foreground poll; only the active Drive Native surface needs a heartbeat.
+  if(drive&&root.TablohNativeWidgetMediaActive===true)emit('tabloh-native-widget-media',current?sessionDetail(current):null);
   const decision=sessionEvent(published,current,Date.now());
   if(decision.emit){published=decision.detail;emit('tabloh-media-session',decision.detail)}
   const available=[{id:'local',label:say('المكتبة المحلية','Local library'),playing:observed?.playing===true||!!player.getAttribute('src')&&!player.paused}].concat(sourcesEvent(lastSessions));

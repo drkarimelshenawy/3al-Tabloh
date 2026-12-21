@@ -31,6 +31,22 @@ public final class DriveNativeFoundationTest {
         check(Arrays.equals(DriveNativeDisplayPolicy.safeSides(false,1,50,10,20,30,40),new int[]{30,40}),"portrait keeps safe cutout");
         check(DriveNativeDisplayPolicy.manualDp(-10)==16&&DriveNativeDisplayPolicy.manualDp(1000)==96,"clamp manual width");
         check(DriveNativeDisplayPolicy.side(99)==0,"unknown mode auto");
+        check(DriveNativeLayout.decode(p.encode(),false).encode().equals(p.encode()),"portrait roundtrip");
+        check(DriveNativeLayout.decode(l.encode(),true).encode().equals(l.encode()),"landscape roundtrip");
+        check(DriveNativeLayout.decode("1;MAP,0,0,999,999",false).encode().equals(p.encode()),"reject malformed storage");
+        check(DriveNativeLayout.decode("1;MAP,0,0,3,3;MAP,4,4,3,3",true).encode().equals(l.encode()),"reject duplicate storage");
+        check(p.add(DriveNativeLayout.Kind.CLOCK)==p,"duplicate add refused");
+        check(removed.add(DriveNativeLayout.Kind.CLOCK).find(DriveNativeLayout.Kind.CLOCK)!=null,"add vacancy");
+        DriveNativeLayout replaced=removed.replace(DriveNativeLayout.Kind.SPEED,DriveNativeLayout.Kind.CLOCK);
+        check(replaced.find(DriveNativeLayout.Kind.SPEED)==null&&replaced.find(DriveNativeLayout.Kind.CLOCK)!=null,"atomic replacement");
+        check(p.replace(DriveNativeLayout.Kind.MAP,DriveNativeLayout.Kind.SPEED)==p,"duplicate replacement rejected");
+        check(DriveNativeLiveState.editable(true,true,10000,9900,0,9500,"gps"),"fresh parked permits edits");
+        check(!DriveNativeLiveState.editable(true,true,10000,9900,1,9500,"gps"),"moving locks edits");
+        check(!DriveNativeLiveState.editable(true,true,10000,9900,0,1000,"gps"),"stale speed locks");
+        check(!DriveNativeLiveState.editable(true,true,10000,7000,0,9500,"gps"),"stale heartbeat locks");
+        check(!DriveNativeLiveState.editable(false,true,10000,9900,0,9500,"gps"),"original guard locks");
+        check(!DriveNativeLiveState.editable(true,false,10000,9900,0,9500,"gps"),"background locks");
+        check(!DriveNativeLiveState.editable(true,true,10000,9900,Double.NaN,9500,"gps"),"unknown speed locks");
         System.out.println("PASS: "+checks+" Drive Native model checks");
     }
 }

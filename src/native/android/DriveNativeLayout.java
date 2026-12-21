@@ -37,8 +37,8 @@ final class DriveNativeLayout {
         } else {
             cards.add(new Card(Kind.CLOCK, 0, 0, 6, 2));
             cards.add(new Card(Kind.SPEED, 6, 0, 6, 2));
-            cards.add(new Card(Kind.MAP, 0, 2, 12, 6));
-            cards.add(new Card(Kind.MEDIA, 0, 8, 12, 2));
+            cards.add(new Card(Kind.MAP, 0, 2, 12, 5));
+            cards.add(new Card(Kind.MEDIA, 0, 7, 12, 3));
             cards.add(new Card(Kind.TRIP, 0, 10, 6, 2));
             cards.add(new Card(Kind.OBD, 6, 10, 6, 2));
         }
@@ -60,6 +60,45 @@ final class DriveNativeLayout {
         if (!vacant(next, proposed)) return this;
         next.add(proposed);
         return new DriveNativeLayout(next);
+    }
+    Card find(Kind kind) {
+        for(Card c:cards)if(c.kind==kind)return c;
+        return null;
+    }
+    DriveNativeLayout add(Kind kind) {
+        if(kind==null||find(kind)!=null)return this;
+        for(int y=0;y<=ROWS-2;y++)for(int x=0;x<=COLUMNS-3;x++){
+            DriveNativeLayout next=place(new Card(kind,x,y,3,2));
+            if(next!=this)return next;
+        }
+        return this;
+    }
+    DriveNativeLayout replace(Kind oldKind,Kind nextKind){
+        Card old=find(oldKind);
+        if(old==null||nextKind==null||find(nextKind)!=null)return this;
+        DriveNativeLayout next=remove(oldKind);
+        return next.place(new Card(nextKind,old.x,old.y,old.w,old.h));
+    }
+    String encode(){
+        StringBuilder out=new StringBuilder("1");
+        for(Card c:cards)out.append(';').append(c.kind.name()).append(',').append(c.x).append(',').append(c.y).append(',').append(c.w).append(',').append(c.h);
+        return out.toString();
+    }
+    static DriveNativeLayout decode(String raw,boolean landscape){
+        if(raw==null||raw.length()>512)return defaults(landscape);
+        try{
+            String[] rows=raw.split(";",-1);
+            if(!"1".equals(rows[0])||rows.length>Kind.values().length+1)throw new IllegalArgumentException();
+            List<Card> cards=new ArrayList<>();
+            for(int i=1;i<rows.length;i++){
+                String[] p=rows[i].split(",",-1);
+                if(p.length!=5)throw new IllegalArgumentException();
+                Card c=new Card(Kind.valueOf(p[0]),Integer.parseInt(p[1]),Integer.parseInt(p[2]),Integer.parseInt(p[3]),Integer.parseInt(p[4]));
+                if(c.w<2||c.h<2)throw new IllegalArgumentException();
+                cards.add(c);
+            }
+            return new DriveNativeLayout(cards);
+        }catch(RuntimeException e){return defaults(landscape);}
     }
     DriveNativeLayout remove(Kind kind) {
         List<Card> next = new ArrayList<>();
