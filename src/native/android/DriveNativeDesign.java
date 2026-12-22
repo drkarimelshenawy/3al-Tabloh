@@ -19,7 +19,7 @@ final class DriveNativeDesign {
     static final String[] FORMATS={"24","12"};
     static final String[] SHAPES={"theme","crisp","round"};
     static final String[] SCALES={"normal","compact","large"};
-    static final String[] FONTS={"system","serif","mono"};
+    static final String[] FONTS={"ui","system","serif","mono"};
     final String display,accent,wall,gauge,shape,scale,font,clock,rpmFace,technicalFace,vehicle,view,clockFormat;
     final EnumMap<DriveNativeLayout.Kind,String> tones,shapes;
     DriveNativeDesign(String display,String accent,String wall,String gauge,String shape,String scale,String font,
@@ -38,7 +38,7 @@ final class DriveNativeDesign {
         if(shapes!=null)for(Map.Entry<DriveNativeLayout.Kind,String> e:shapes.entrySet())this.shapes.put(e.getKey(),pick(SHAPES,e.getValue()));
     }
     static String pick(String[] list,String value){return Arrays.asList(list).contains(value)?value:list[0];}
-    static DriveNativeDesign defaults(){return new DriveNativeDesign("theme","theme","theme","theme","theme","normal","system",null,null);}
+    static DriveNativeDesign defaults(){return new DriveNativeDesign("theme","theme","theme","theme","theme","normal","ui",null,null);}
     static String key(String theme,boolean wide){return "native."+DriveNativeThemeCatalog.get(theme).id+"."+(wide?"landscape":"portrait");}
     static String layoutKey(String theme,boolean wide){return key(theme,wide)+".layout";}
     static String styleKey(String theme,boolean wide){return key(theme,wide)+".style";}
@@ -71,7 +71,7 @@ final class DriveNativeDesign {
         final String mode,wall,gauge,font,clock,rpmFace,technicalFace,vehicle,view,clockFormat;final int background,surface,ink,muted,accent,radius;final float textScale;final boolean dark;
         final DriveNativeDesign design;
         Resolved(DriveNativeThemeCatalog.Spec theme,DriveNativeDesign p,boolean systemDark){
-            design=p;String display="theme".equals(p.display)?theme.display:p.display;
+            design=p;String display="theme".equals(p.display)?("automatic".equals(theme.display)?"dark-blue":theme.display):p.display;
             mode="automatic".equals(display)?(systemDark?"dark-blue":"light"):display;
             dark=!"light".equals(mode);int[] c=dark?theme.dark:theme.light;
             background="amoled".equals(mode)?0xff000000:c[0];surface="amoled".equals(mode)?0xff101010:c[1];ink=c[2];muted=c[3];

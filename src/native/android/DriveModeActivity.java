@@ -55,7 +55,7 @@ public final class DriveModeActivity extends Activity {
             applyInsets(insets); return insets;
         });
         LinearLayout bar=new LinearLayout(this); bar.setGravity(Gravity.CENTER_VERTICAL);
-        TextView title=text(t("درايف مود — معاينة تجريبية","Drive Mode — foundation preview"),18,palette.ink);
+        TextView title=text(t("درايف مود • المختبر","Drive Mode • QA Studio"),18,palette.ink);
         bar.addView(title,new LinearLayout.LayoutParams(0,-2,1));
         Button exit=new Button(this); exit.setText(t("رجوع","Back")); exit.setOnClickListener(v->finish());
         bar.addView(exit,new LinearLayout.LayoutParams(-2,-2));
@@ -123,7 +123,7 @@ public final class DriveModeActivity extends Activity {
         }
     }
     private void updateChromeColors(View v){
-        if(v instanceof Button){((Button)v).setTextColor(palette.ink);v.setBackground(DriveNativeArt.panel(theme,palette,null,false,getResources().getDisplayMetrics().density));}
+        if(v instanceof Button){((Button)v).setTextColor(palette.ink);((Button)v).setAllCaps(false);((Button)v).setTypeface(DriveNativeArt.typeface(palette.font));v.setBackground(art.panel(theme,palette,null,false,getResources().getDisplayMetrics().density));}
         else if(v instanceof TextView)((TextView)v).setTextColor(palette.ink);
         if(v instanceof ViewGroup){ViewGroup g=(ViewGroup)v;for(int i=0;i<g.getChildCount();i++)updateChromeColors(g.getChildAt(i));}
     }
@@ -137,7 +137,7 @@ public final class DriveModeActivity extends Activity {
         super.onDestroy();
     }
     private TextView text(String value,int size,int color) {
-        TextView v=new TextView(this); v.setText(value); v.setTextSize(size); v.setTextColor(color);
+        TextView v=new TextView(this); v.setText(value); v.setTextSize(size); v.setTextColor(color); v.setTypeface(DriveNativeArt.typeface(palette.font));
         v.setGravity(Gravity.CENTER_VERTICAL); return v;
     }
     private void applyChrome() {
@@ -199,12 +199,12 @@ public final class DriveModeActivity extends Activity {
     private View card(DriveNativeLayout.Kind kind) {
         LinearLayout box=new LinearLayout(this);box.setOrientation(LinearLayout.VERTICAL);
         box.setGravity(Gravity.CENTER);box.setPadding(dp(6),dp(4),dp(6),dp(4));
-        box.setBackground(DriveNativeArt.panel(theme,palette,kind,false,getResources().getDisplayMetrics().density));
+        box.setBackground(art.panel(theme,palette,kind,false,getResources().getDisplayMetrics().density));
         TextView label=text(name(kind),15,palette.ink);label.setGravity(Gravity.CENTER);box.addView(label);
         if(kind==DriveNativeLayout.Kind.SPEED||kind==DriveNativeLayout.Kind.RPM||kind==DriveNativeLayout.Kind.ENGINE_TEMP||kind==DriveNativeLayout.Kind.VOLTAGE||kind==DriveNativeLayout.Kind.FUEL){
             box.addView(new DriveNativeArt.Gauge(this,palette,palette.cardAccent(kind),kind),new LinearLayout.LayoutParams(-1,0,1));
         }else if(kind==DriveNativeLayout.Kind.CLOCK) {
-            box.addView(new DriveNativeArt.Clock(this,palette,palette.cardAccent(kind)),new LinearLayout.LayoutParams(-1,0,1));
+            box.addView(new DriveNativeArt.Clock(this,palette,palette.cardAccent(kind),true),new LinearLayout.LayoutParams(-1,0,1));
         }else if(kind==DriveNativeLayout.Kind.VEHICLE){box.addView(art.vehicle(palette),new LinearLayout.LayoutParams(-1,0,1));}
         else {
             TextView state=text(t("في الوضع الأصلي","In original mode"),12,palette.muted);

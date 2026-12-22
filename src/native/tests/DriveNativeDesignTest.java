@@ -22,6 +22,12 @@ public final class DriveNativeDesignTest {
                 check(d.encode().equals(DriveNativeDesign.decode(d.encode()).encode()),"card style roundtrip");
                 DriveNativeDesign.Resolved p=new DriveNativeDesign.Resolved(s,d,true);
                 check(p.cardRadius(DriveNativeLayout.Kind.SPEED)==26,"individual corner override");
+                DriveNativeDesign.Resolved defaultDay=new DriveNativeDesign.Resolved(s,DriveNativeDesign.defaults(),false);
+                check(defaultDay.dark==!"light".equals(s.display),"theme identity default, not phone auto");
+                DriveNativeDesign.Resolved auto=new DriveNativeDesign.Resolved(s,new DriveNativeDesign("automatic","theme","theme","theme","theme","normal","ui",null,null),false);
+                check(!auto.dark,"explicit automatic follows phone");
+                check("ui".equals(defaultDay.font),"new style default uses interface typography");
+
                 check(p.cardAccent(DriveNativeLayout.Kind.SPEED)!=0,"individual hue available");
                 check(DriveNativeDesign.defaults().tones.isEmpty(),"no mutation of defaults");
                 DriveNativeDesign.Resolved light=new DriveNativeDesign.Resolved(s,new DriveNativeDesign("light","theme","theme","theme","theme","normal","system",null,null),false);
@@ -43,6 +49,8 @@ public final class DriveNativeDesignTest {
         check(DriveNativeDesign.decode("1;theme,theme,theme,theme,theme,normal,system").clock.equals("digital"),"phase 4 profile migration");
         check(expanded.wallpaper("mountain").clock.equals("luxury"),"changing wallpaper preserves instrument choices");
         check(DriveNativeLiveState.qaLayoutEditor("com.altabloh.app.driveqa.integrated",true),"isolated QA package supported");
+        check(DriveNativeLiveState.qaLayoutEditor("com.altabloh.app.driveqa.visual",true),"visual QA package supported");
+        check(!DriveNativeLiveState.qaLayoutEditor("com.altabloh.app.driveqa.visual",false),"visual QA requires parking confirmation");
         for(DriveNativeLayout.Kind kind:DriveNativeLayout.Kind.values()){
             DriveNativeLayout empty=new DriveNativeLayout(java.util.Collections.emptyList());
             DriveNativeLayout placed=empty.add(kind);check(placed.find(kind)!=null,"every widget insertable: "+kind);
