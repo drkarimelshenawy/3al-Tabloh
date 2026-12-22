@@ -23,7 +23,7 @@ import java.util.Locale;
 final class DriveNativeDashboard extends Dialog {
     interface Events { void action(String action,String id); void closed(); }
     private final Activity activity; private final Events events;
-    private final boolean ar,immersive; private final int side,offset;
+    private final boolean ar,immersive,layoutOnly; private final int side,offset;
     private final SharedPreferences prefs;
     private final Handler timer=new Handler(Looper.getMainLooper());
     private final EnumMap<DriveNativeLayout.Kind,TextView> values=new EnumMap<>(DriveNativeLayout.Kind.class);
@@ -40,8 +40,13 @@ final class DriveNativeDashboard extends Dialog {
     private AlertDialog chooser;
     private final Runnable tick=new Runnable(){public void run(){if(isShowing()){refresh();timer.postDelayed(this,500);}}};
     DriveNativeDashboard(Activity a,boolean ar,boolean immersive,int side,int offset,Events events){
+        this(a,ar,immersive,side,offset,events,false);
+    }
+    /** Only the independent QA app can open an offline, non-driving layout editor. */
+    DriveNativeDashboard(Activity a,boolean ar,boolean immersive,int side,int offset,Events events,boolean parkedQaConfirmation){
         super(a,android.R.style.Theme_Material_NoActionBar);
         this.activity=a;this.ar=ar;this.immersive=immersive;this.side=side;this.offset=offset;this.events=events;
+        layoutOnly=DriveNativeLiveState.qaLayoutEditor(a.getPackageName(),parkedQaConfirmation);
         prefs=a.getSharedPreferences("drive-native-layout-v1",Activity.MODE_PRIVATE);
         setOnDismissListener(d->{timer.removeCallbacks(tick);if(chooser!=null)chooser.dismiss();events.closed();});
         setCanceledOnTouchOutside(false);
@@ -55,7 +60,7 @@ final class DriveNativeDashboard extends Dialog {
         root=new LinearLayout(activity);root.setOrientation(LinearLayout.VERTICAL);root.setBackgroundColor(0xff081320);
         root.setLayoutDirection(ar?View.LAYOUT_DIRECTION_RTL:View.LAYOUT_DIRECTION_LTR);
         LinearLayout top=new LinearLayout(activity);top.setGravity(Gravity.CENTER_VERTICAL);
-        TextView title=label(t("درايف مود Native • تجريبي","Drive Mode Native • experimental"),18);
+        TextView title=label(layoutOnly?t("اختبار توزيع الويدجت","QA widget layout editor"):t("درايف مود Native • تجريبي","Drive Mode Native • experimental"),18);
         top.addView(title,new LinearLayout.LayoutParams(0,-2,1));
         edit=button(t("تعديل","Edit"),()->{if(editing){cancelEdit();return;}if(allowed()){editing=true;selected=null;undo.clear();render();}});
         top.addView(edit);top.addView(button(t("رجوع","Back"),this::dismiss));root.addView(top);
@@ -66,7 +71,11 @@ final class DriveNativeDashboard extends Dialog {
         addTool(first,t("حذف","Remove"),()->{if(selected!=null){DriveNativeLayout.Kind old=selected;selected=null;change(layout.remove(old));}});
         addTool(second,t("تراجع","Undo"),()->{if(!undo.isEmpty()&&allowed()){layout=undo.pop();selected=null;render();}});
         addTool(second,t("إعادة ضبط","Reset"),()->change(DriveNativeLayout.defaults(landscape)));
-        addTool(second,t("حفظ","Save"),()->{if(allowed()&&prefs.edit().putString(key(),layout.encode()).commit()){saved=layout;editing=false;selected=null;undo.clear();render();}});
+        addTool(second,t("حفظ","Save"),()->{
+            if(!allowed())return;
+            if(prefs.edit().putString(key(),layout.encode()).commit()){saved=layout;editing=false;selected=null;undo.clear();render();}
+            else Toast.makeText(activity,t("تعذر الحفظ، حاول مرة أخرى","Could not save; try again"),Toast.LENGTH_SHORT).show();
+        });
         addTool(second,t("إلغاء","Cancel"),this::cancelEdit);
         tools.addView(first);tools.addView(second);root.addView(tools);
         grid=new Grid();root.addView(grid,new LinearLayout.LayoutParams(-1,0,1));
@@ -88,23 +97,33 @@ final class DriveNativeDashboard extends Dialog {
             boolean next=activity.getResources().getConfiguration().orientation==Configuration.ORIENTATION_LANDSCAPE;
             if(next!=landscape){landscape=next;if(chooser!=null)chooser.dismiss();load();render();root.requestApplyInsets();}
         });
-        root.requestApplyInsets();render();timer.post(tick);
+        root.requestApplyInsets();if(layoutOnly)editing=true;render();timer.post(tick);
     }
     private TextView label(String s,int size){TextView v=new TextView(activity);v.setText(s);v.setTextSize(size);v.setTextColor(Color.WHITE);v.setGravity(Gravity.CENTER);return v;}
     private Button button(String s,Runnable action){Button b=new Button(activity);b.setText(s);b.setAllCaps(false);b.setOnClickListener(v->action.run());return b;}
     private void addTool(LinearLayout row,String title,Runnable action){Button b=button(title,()->{if(allowed()&&editing)action.run();});b.setMinWidth(0);b.setMinimumWidth(0);b.setTextSize(12);row.addView(b,new LinearLayout.LayoutParams(0,-2,1));}
-    private boolean allowed(){return DriveNativeLiveState.editable(guard,isShowing(),System.currentTimeMillis(),heartbeat,speed,speedAt,speedSource);}
+    private boolean allowed(){
+        if(!isShowing()||activity.isFinishing()||activity.isDestroyed())return false;
+        if(layoutOnly)return true; // explicitly confirmed, QA design-only; no live driving controls
+        return DriveNativeLiveState.editable(guard,isShowing(),System.currentTimeMillis(),heartbeat,speed,speedAt,speedSource);
+    }
     private void cancelEdit(){if(!editing)return;editing=false;layout=saved;selected=null;undo.clear();if(chooser!=null)chooser.dismiss();render();}
     private void change(DriveNativeLayout next){if(!editing||!allowed()||next==layout)return;if(undo.size()>=20)undo.removeLast();undo.push(layout);layout=next;render();}
     private String name(DriveNativeLayout.Kind k){switch(k){case CLOCK:return t("الساعة","Clock");case SPEED:return t("السرعة","Speed");case MAP:return t("الملاحة","Navigation");case MEDIA:return t("الموسيقى","Media");case TRIP:return t("الرحلة","Trip");case OBD:return "RPM / OBD";default:return k.name();}}
     private void library(boolean replace){
         if(!editing||!allowed()||(replace&&selected==null))return;
         ArrayList<DriveNativeLayout.Kind> items=new ArrayList<>();ArrayList<String> titles=new ArrayList<>();
-        for(DriveNativeLayout.Kind k:DriveNativeLayout.Kind.values())if(layout.find(k)==null){items.add(k);titles.add(name(k));}
+        for(DriveNativeLayout.Kind k:DriveNativeLayout.Kind.values()){
+            boolean present=layout.find(k)!=null;
+            if((replace&&k!=selected)||(!replace&&!present)){
+                items.add(k);titles.add(name(k)+(present?t(" • تبديل"," • Swap"):""));
+            }
+        }
         if(items.isEmpty()){Toast.makeText(activity,t("كل الويدجت مضافة","All widgets are present"),Toast.LENGTH_SHORT).show();return;}
         chooser=new AlertDialog.Builder(activity).setTitle(t("مكتبة الويدجت","Widget library")).setItems(titles.toArray(new String[0]),(d,i)->{
             if(!allowed()||!editing)return;
-            DriveNativeLayout next=replace?layout.replace(selected,items.get(i)):layout.add(items.get(i));
+            DriveNativeLayout.Kind target=items.get(i);
+            DriveNativeLayout next=replace?(layout.find(target)!=null?layout.swap(selected,target):layout.replace(selected,target)):layout.add(target);
             if(next==layout)Toast.makeText(activity,t("لا توجد مساحة كافية","No free space"),Toast.LENGTH_SHORT).show();
             else{selected=items.get(i);change(next);}
         }).setNegativeButton(t("إلغاء","Cancel"),null).create();chooser.show();
@@ -118,7 +137,7 @@ final class DriveNativeDashboard extends Dialog {
             if(c.kind==DriveNativeLayout.Kind.CLOCK){TextClock clock=new TextClock(activity);clock.setTextColor(Color.WHITE);clock.setTextSize(20);clock.setGravity(Gravity.CENTER);box.addView(clock);}
             else {
                 TextView val=label("—",c.kind==DriveNativeLayout.Kind.SPEED||c.kind==DriveNativeLayout.Kind.OBD?22:14);val.setMaxLines(2);box.addView(val);values.put(c.kind,val);
-                if(c.kind==DriveNativeLayout.Kind.MEDIA&&!editing){LinearLayout controls=new LinearLayout(activity);play=button("▶",()->mediaAction(playing?"pause":"play"));next=button("⏭",()->mediaAction("next"));play.setMinimumHeight(dp(44));next.setMinimumHeight(dp(44));controls.addView(play,new LinearLayout.LayoutParams(0,dp(48),1));controls.addView(next,new LinearLayout.LayoutParams(0,dp(48),1));next.setContentDescription(t("التالي","Next"));box.addView(controls,new LinearLayout.LayoutParams(-1,-2));}
+                if(c.kind==DriveNativeLayout.Kind.MEDIA&&!editing&&!layoutOnly){LinearLayout controls=new LinearLayout(activity);play=button("▶",()->mediaAction(playing?"pause":"play"));next=button("⏭",()->mediaAction("next"));play.setMinimumHeight(dp(44));next.setMinimumHeight(dp(44));controls.addView(play,new LinearLayout.LayoutParams(0,dp(48),1));controls.addView(next,new LinearLayout.LayoutParams(0,dp(48),1));next.setContentDescription(t("التالي","Next"));box.addView(controls,new LinearLayout.LayoutParams(-1,-2));}
             }
             if(editing){TextView hint=label("↘",12);box.addView(hint);box.setOnTouchListener(new View.OnTouchListener(){
                 float x,y;boolean resize;
@@ -132,7 +151,7 @@ final class DriveNativeDashboard extends Dialog {
                             selected=c.kind;
                             if(dx==0&&dy==0){render();return true;}
                             DriveNativeLayout.Card target=resize?new DriveNativeLayout.Card(c.kind,c.x,c.y,Math.max(2,c.w+dx),Math.max(2,c.h+dy)):new DriveNativeLayout.Card(c.kind,c.x+dx,c.y+dy,c.w,c.h);
-                            DriveNativeLayout n=layout.place(target);
+                            DriveNativeLayout n=resize?layout.place(target):layout.moveOrSwap(target);
                             if(n==layout){Toast.makeText(activity,t("المكان غير متاح","Position unavailable"),Toast.LENGTH_SHORT).show();render();}else change(n);return true;
                         case MotionEvent.ACTION_CANCEL:return true;
                         default:return true;
@@ -144,6 +163,7 @@ final class DriveNativeDashboard extends Dialog {
         edit.setText(editing?t("إلغاء","Cancel"):t("تعديل","Edit"));refresh();grid.requestLayout();
     }
     void accept(JSONObject data){
+        if(layoutOnly)return; // never consume live or synthetic telemetry in the QA editor
         heartbeat=System.currentTimeMillis();guard=data.optBoolean("guard",false);
         JSONObject s=data.optJSONObject("speed"),o=data.optJSONObject("rpm"),m=data.optJSONObject("media"),tr=data.optJSONObject("trip");
         speed=s==null?Double.NaN:s.optDouble("value",Double.NaN);speedAt=s==null?0:s.optLong("at",0);speedSource=s==null?"":s.optString("source","");
@@ -157,7 +177,14 @@ final class DriveNativeDashboard extends Dialog {
     private void refresh(){
         if(root==null)return;long now=System.currentTimeMillis();boolean current=DriveNativeLiveState.fresh(now,heartbeat,2500);
         if(editing&&!allowed()){cancelEdit();return;}
-        edit.setEnabled(allowed());status.setText(editing?t("اسحب الكارت أو الحافة ↘ ثم احفظ","Drag card or corner ↘, then save"):allowed()?t("متوقف • التعديل متاح","Parked • editing available"):t("التعديل مقفل حتى قراءة توقف حديثة","Editing locked until a fresh parked reading"));
+        edit.setEnabled(allowed());
+        if(layoutOnly){
+            status.setText(editing?t("اسحب الكارت أو الحافة ↘ ثم احفظ • اختبار فقط","Drag card or corner ↘, then save • QA only")
+                :t("معاينة تصميم فقط • لا توجد بيانات قيادة حية","Layout preview only • No live driving data"));
+            for(DriveNativeLayout.Kind kind:DriveNativeLayout.Kind.values())put(kind,t("معاينة","Preview"));
+            return;
+        }
+        status.setText(editing?t("اسحب الكارت أو الحافة ↘ ثم احفظ","Drag card or corner ↘, then save"):allowed()?t("متوقف • التعديل متاح","Parked • editing available"):t("التعديل مقفل حتى قراءة توقف حديثة","Editing locked until a fresh parked reading"));
         put(DriveNativeLayout.Kind.SPEED,current&&DriveNativeLiveState.fresh(now,speedAt,"obd".equals(speedSource)?3500:5000)&&DriveNativeLiveState.number(speed,360)?Math.round(speed)+" km/h · "+speedSource.toUpperCase(Locale.ROOT):"—");
         put(DriveNativeLayout.Kind.OBD,current&&DriveNativeLiveState.fresh(now,rpmAt,5000)&&DriveNativeLiveState.number(rpm,20000)?Math.round(rpm)+" RPM":"—");
         put(DriveNativeLayout.Kind.MAP,t("الملاحة في الوضع الأصلي","Navigation in original mode"));
@@ -169,7 +196,7 @@ final class DriveNativeDashboard extends Dialog {
         put(DriveNativeLayout.Kind.TRIP,trip&&DriveNativeLiveState.number(distance,1e9)&&DriveNativeLiveState.number(duration,1e12)?String.format(Locale.ROOT,"%.1f km · %d min",distance/1000,(long)(duration/60000)):trip&&"idle".equals(tripPhase)?t("لا توجد رحلة","No trip"):"—");
     }
     private void put(DriveNativeLayout.Kind k,String value){TextView v=values.get(k);if(v!=null&&!value.contentEquals(v.getText()))v.setText(value);}
-    private void mediaAction(String a){long now=System.currentTimeMillis();if(!editing&&DriveNativeLiveState.fresh(now,heartbeat,2500)&&DriveNativeLiveState.fresh(now,mediaAt,6000)&&!mediaId.isEmpty()&&("next".equals(a)&&canNext||"play".equals(a)&&!playing&&canPlay||"pause".equals(a)&&playing&&canPause))events.action(a,mediaId);}
+    private void mediaAction(String a){long now=System.currentTimeMillis();if(!layoutOnly&&!editing&&DriveNativeLiveState.fresh(now,heartbeat,2500)&&DriveNativeLiveState.fresh(now,mediaAt,6000)&&!mediaId.isEmpty()&&("next".equals(a)&&canNext||"play".equals(a)&&!playing&&canPlay||"pause".equals(a)&&playing&&canPause))events.action(a,mediaId);}
     private final class Grid extends ViewGroup{
         Grid(){super(DriveNativeDashboard.this.activity);}
         private int edge(int i,int n){return (int)((long)i*n/12);}

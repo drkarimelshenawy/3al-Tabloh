@@ -39,3 +39,20 @@ test('preview observes owner events and does not create driving sessions',()=>{
  assert.match(media,/if\(drive&&root.TablohNativeWidgetMediaActive===true\)/);
  assert.match(native,/prefs\.edit\(\)\.putString\(key\(\),layout\.encode\(\)\)/);
 });
+test('independent QA layout editor opens through explicit confirmation without disabling the live safety gate',()=>{
+ const read=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');
+ const activity=read('src/native/android/DriveModeActivity.java'),dashboard=read('src/native/android/DriveNativeDashboard.java'),plugin=read('src/native/android/DriveNativePreviewPlugin.java');
+ assert.match(activity,/setPositiveButton\(t\("متوقف • افتح المحرر","Parked • open editor"\),\(d,which\)->openLayoutEditor\(\)\)/);
+ assert.match(activity,/qaLayoutEditor\(getPackageName\(\),true\)/);
+ assert.match(activity,/new DriveNativeDashboard[\s\S]+?\},true\)/);
+ assert.match(dashboard,/this\(a,ar,immersive,side,offset,events,false\)/);
+ assert.match(dashboard,/layoutOnly=DriveNativeLiveState\.qaLayoutEditor\(a\.getPackageName\(\),parkedQaConfirmation\)/);
+ assert.match(dashboard,/if\(layoutOnly\)editing=true;render\(\)/);
+ assert.match(dashboard,/if\(layoutOnly\)return; \/\/ never consume live/);
+ assert.match(dashboard,/!layoutOnly&&!editing&&DriveNativeLiveState\.fresh/);
+ assert.match(dashboard,/return DriveNativeLiveState\.editable\(guard,isShowing\(\),/);
+ assert.match(activity,/onPause\(\)\{\s*if\(standalone!=null&&standalone\.isShowing\(\)\)standalone\.dismiss/);
+ assert.match(activity,/refreshPreview\(\)/);
+ assert.match(plugin,/new DriveNativeDashboard/);
+ assert.doesNotMatch(plugin,/qaLayoutEditor|parkedQaConfirmation/);
+});

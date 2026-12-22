@@ -1,6 +1,7 @@
 package com.altabloh.app;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
@@ -56,23 +57,50 @@ public final class DriveModeActivity extends Activity {
         bar.addView(exit,new LinearLayout.LayoutParams(-2,-2));
         Button report=new Button(this); report.setText(t("التشخيص","Diagnostics"));
         report.setOnClickListener(v->TablohStartupDiagnostics.show(this)); bar.addView(report);
-        Button widgets=new Button(this); widgets.setText(t("الويدجت","Widgets"));
+        Button widgets=new Button(this); widgets.setText(t("تخصيص الويدجت","Edit widgets"));
         widgets.setOnClickListener(v->{
-            standalone=new DriveNativeDashboard(this,ar,immersive,cutoutSide,cutoutDp,
-                new DriveNativeDashboard.Events(){
-                    public void action(String action,String id) {} // standalone preview owns no live services
-                    public void closed() {}
-                });
-            standalone.showDashboard();
+            if(!DriveNativeLiveState.qaLayoutEditor(getPackageName(),true))return;
+            new AlertDialog.Builder(this)
+                .setTitle(t("اختبار التصميم أثناء التوقف","Parked layout test"))
+                .setMessage(t("أكد إنك واقف بأمان. ده محرر تصميم فقط، مش وضع قيادة ولا فيه بيانات حية.",
+                    "Confirm you are safely parked. This is a layout editor only, not a driving screen or live data."))
+                .setNegativeButton(android.R.string.cancel,null)
+                .setPositiveButton(t("متوقف • افتح المحرر","Parked • open editor"),(d,which)->openLayoutEditor())
+                .show();
         });
-        bar.addView(widgets);
+        widgets.setEnabled(DriveNativeLiveState.qaLayoutEditor(getPackageName(),true));
         root.addView(bar,new LinearLayout.LayoutParams(-1,-2));
         TextView notice=text(t("للتجربة أثناء التوقف فقط. وظائف القيادة في الوضع الأصلي.",
                 "Parked preview only. Driving functions remain in the original mode."),13,MUTED);
         root.addView(notice,new LinearLayout.LayoutParams(-1,-2));
-        GridView grid=new GridView(DriveNativeLayout.defaults(landscape));
+        root.addView(widgets,new LinearLayout.LayoutParams(-1,-2));
+        GridView grid=new GridView(DriveNativeLayout.decode(getSharedPreferences("drive-native-layout-v1",MODE_PRIVATE)
+            .getString(landscape?"landscape":"portrait",null),landscape));
         root.addView(grid,new LinearLayout.LayoutParams(-1,0,1));
         setContentView(root); applyChrome(); root.requestApplyInsets();
+    }
+    private void openLayoutEditor(){
+        if(!DriveNativeLiveState.qaLayoutEditor(getPackageName(),true)||isFinishing()||isDestroyed())return;
+        if(standalone!=null&&standalone.isShowing())return;
+        standalone=new DriveNativeDashboard(this,ar,immersive,cutoutSide,cutoutDp,
+            new DriveNativeDashboard.Events(){
+                public void action(String action,String id) {} // design-only, no live commands
+                public void closed(){standalone=null;refreshPreview();}
+            },true);
+        standalone.showDashboard();
+    }
+    private void refreshPreview(){
+        if(root==null||isFinishing()||isDestroyed())return;
+        int index=root.getChildCount()-1;
+        if(index>=0&&root.getChildAt(index) instanceof GridView){
+            root.removeViewAt(index);
+            root.addView(new GridView(DriveNativeLayout.decode(getSharedPreferences("drive-native-layout-v1",MODE_PRIVATE)
+                .getString(landscape?"landscape":"portrait",null),landscape)),new LinearLayout.LayoutParams(-1,0,1));
+        }
+    }
+    @Override protected void onPause(){
+        if(standalone!=null&&standalone.isShowing())standalone.dismiss();
+        super.onPause();
     }
     @Override protected void onDestroy(){
         if(standalone!=null&&standalone.isShowing())standalone.dismiss();

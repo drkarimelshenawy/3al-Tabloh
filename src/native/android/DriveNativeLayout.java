@@ -45,7 +45,7 @@ final class DriveNativeLayout {
         return new DriveNativeLayout(cards);
     }
     private static boolean vacant(List<Card> others, Card c) {
-        if (c == null || c.kind == null || c.x < 0 || c.y < 0 || c.w < 1 || c.h < 1 ||
+        if (c == null || c.kind == null || c.x < 0 || c.y < 0 || c.w < 2 || c.h < 2 ||
                 c.w > COLUMNS || c.h > ROWS || c.x > COLUMNS-c.w || c.y > ROWS-c.h) return false;
         for (Card a : others) {
             if (a.kind == c.kind || (c.x < a.x+a.w && a.x < c.x+c.w && c.y < a.y+a.h && a.y < c.y+c.h)) return false;
@@ -60,6 +60,31 @@ final class DriveNativeLayout {
         if (!vacant(next, proposed)) return this;
         next.add(proposed);
         return new DriveNativeLayout(next);
+    }
+    /** Swap two occupied slots without breaking the grid, even for different card sizes. */
+    DriveNativeLayout swap(Kind first,Kind second){
+        Card a=find(first),b=find(second);
+        if(a==null||b==null||first==second)return this;
+        List<Card> next=new ArrayList<>();
+        for(Card c:cards){
+            if(c.kind==first)next.add(new Card(first,b.x,b.y,b.w,b.h));
+            else if(c.kind==second)next.add(new Card(second,a.x,a.y,a.w,a.h));
+            else next.add(c);
+        }
+        return new DriveNativeLayout(next);
+    }
+    /** Prefer vacant moves; when dropped over another card, exchange their slots. */
+    DriveNativeLayout moveOrSwap(Card proposed){
+        if(proposed==null)return this;
+        Card old=find(proposed.kind);
+        if(old==null||proposed.w!=old.w||proposed.h!=old.h)return this;
+        DriveNativeLayout moved=place(proposed);
+        if(moved!=this)return moved;
+        if(proposed.x<0||proposed.y<0||proposed.x>=COLUMNS||proposed.y>=ROWS)return this;
+        double cx=proposed.x+proposed.w/2.0,cy=proposed.y+proposed.h/2.0;
+        for(Card c:cards)if(c.kind!=proposed.kind&&cx>=c.x&&cx<c.x+c.w&&cy>=c.y&&cy<c.y+c.h)
+            return swap(proposed.kind,c.kind);
+        return this;
     }
     Card find(Kind kind) {
         for(Card c:cards)if(c.kind==kind)return c;

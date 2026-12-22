@@ -24,7 +24,7 @@ public final class DriveNativeFoundationTest {
         check(moved.place(card(DriveNativeLayout.Kind.CLOCK,3,0,3,2))!=moved,"move");
         check(moved.place(card(DriveNativeLayout.Kind.CLOCK,0,0,6,2))!=moved,"resize");
         boolean bad=false;
-        try{new DriveNativeLayout(Arrays.asList(card(DriveNativeLayout.Kind.MAP,0,0,1,1),card(DriveNativeLayout.Kind.MAP,1,0,1,1)));}catch(IllegalArgumentException e){bad=true;}
+        try{new DriveNativeLayout(Arrays.asList(card(DriveNativeLayout.Kind.MAP,0,0,2,2),card(DriveNativeLayout.Kind.MAP,2,0,2,2)));}catch(IllegalArgumentException e){bad=true;}
         check(bad,"reject duplicate");
         check(Arrays.equals(DriveNativeDisplayPolicy.safeSides(true,1,50,10,20,30,40),new int[]{50,40}),"left compensation");
         check(Arrays.equals(DriveNativeDisplayPolicy.safeSides(true,2,50,10,20,30,40),new int[]{30,50}),"right compensation");
@@ -47,6 +47,25 @@ public final class DriveNativeFoundationTest {
         check(!DriveNativeLiveState.editable(false,true,10000,9900,0,9500,"gps"),"original guard locks");
         check(!DriveNativeLiveState.editable(true,false,10000,9900,0,9500,"gps"),"background locks");
         check(!DriveNativeLiveState.editable(true,true,10000,9900,Double.NaN,9500,"gps"),"unknown speed locks");
+        check(DriveNativeLiveState.qaLayoutEditor("com.altabloh.app.driveqa",true),"QA editor permits confirmed parked layout test");
+        check(!DriveNativeLiveState.qaLayoutEditor("com.altabloh.app.driveqa",false),"QA requires explicit confirmation");
+        check(!DriveNativeLiveState.qaLayoutEditor("com.altabloh.app",true),"production cannot bypass live guard");
+        check(!DriveNativeLiveState.qaLayoutEditor("com.altabloh.app.driveqa.other",true),"exact QA package only");
+        for(boolean wide:new boolean[]{false,true}){
+            DriveNativeLayout start=DriveNativeLayout.defaults(wide);
+            DriveNativeLayout.Card clock=start.find(DriveNativeLayout.Kind.CLOCK),speed=start.find(DriveNativeLayout.Kind.SPEED);
+            DriveNativeLayout swapped=start.swap(clock.kind,speed.kind);
+            check(swapped.find(clock.kind).x==speed.x&&swapped.find(clock.kind).y==speed.y&&swapped.find(clock.kind).w==speed.w&&swapped.find(clock.kind).h==speed.h,"swap inherits occupied slot");
+            check(swapped.find(speed.kind).x==clock.x&&swapped.find(speed.kind).y==clock.y,"swap preserves both cards");
+            check(start.encode().equals(swapped.swap(clock.kind,speed.kind).encode()),"swap reverses without mutation");
+            check(DriveNativeLayout.decode(swapped.encode(),wide).encode().equals(swapped.encode()),"saved swapped layout restored");
+            DriveNativeLayout drag=start.moveOrSwap(card(clock.kind,speed.x,speed.y,clock.w,clock.h));
+            check(drag.find(clock.kind).x==speed.x&&drag.find(clock.kind).y==speed.y,"drag to occupied card swaps");
+            DriveNativeLayout empty=start.remove(clock.kind);
+            check(empty.add(clock.kind).find(clock.kind)!=null,"removed widget available again");
+            check(start.place(card(clock.kind,clock.x,clock.y,1,1))==start,"minimum survives save");
+            check(start.swap(clock.kind,null)==start,"invalid swap preserves layout");
+        }
         System.out.println("PASS: "+checks+" Drive Native model checks");
     }
 }
